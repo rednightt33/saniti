@@ -33,7 +33,9 @@ function serve() {
 }
 const local = process.env.CHECK_BASE ? null : await serve(), BASE = process.env.CHECK_BASE || local.base;
 const ONLY = process.env.CHECK_ONLY ? new RegExp(process.env.CHECK_ONLY) : null;
-const browser = await playwright.chromium.launch();
+// the scrollbars drawn as on a desktop (Playwright hides them by default): a row's height and its scrollbar are checked
+// as a viewer sees them (the user's screenshots of 2026-11-28 came from a desktop browser)
+const browser = await playwright.chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
 const fails = [], done = [];
 let ctx, page, errs = [];
 async function open(w, route = '#/radar', theme = 'light', o = {}) {
@@ -95,6 +97,43 @@ await step('RB-2 a click on a card partly under the fade opens that card (the he
   await page.mouse.click(t.x, t.y); await page.waitForSelector('.ct-head', { timeout: 10000 }); await settle(300);
   const h = await page.evaluate(() => location.hash);
   must(h === `#/filter/${t.f}?s=${t.t}`, `clicked ${t.t}, opened ${h}`);
+});
+
+/* ---------- the user's screenshots of 2026-11-28 (after check 3): one height, the scrollbar after 2 s, the heads' top rule ---------- */
+for (const w of [1440, 1152]) for (const theme of ['light', 'dark']) await step(`a filter's head and its stock cards are one height, tops and bottoms level, scrollbars drawn (${w} ${theme})`, async () => {
+  await open(w, '#/radar', theme);
+  const bad = await page.evaluate(() => [...document.querySelectorAll('.kc')].flatMap(k => { const h = k.querySelector('.kh').getBoundingClientRect();
+    return [...k.querySelectorAll('.kl > .ki')].filter(c => { const r = c.getBoundingClientRect(); return Math.abs(r.top - h.top) > 1 || Math.abs(r.bottom - h.bottom) > 1 }).slice(0, 1).map(c => `${k.querySelector('.kh b').textContent} ${c.dataset.stock}: card ${Math.round(c.getBoundingClientRect().height)} px, head ${Math.round(h.height)} px`) }));
+  must(!bad.length, bad.join('; '));
+  // the scrollbar under a row does not reach the next row
+  const over = await page.evaluate(() => { const ks = [...document.querySelectorAll('.kc')]; return ks.slice(0, -1).filter((k, i) => k.querySelector('.kl').getBoundingClientRect().bottom > ks[i + 1].getBoundingClientRect().top + 0.5).length });
+  must(!over, `${over} rows' scrollbars reach the next row`);
+});
+await step('a board row\'s scrollbar shows only once the pointer has rested on the row 2 s, and goes when it leaves', async () => {
+  await open(1440);
+  const row = page.locator('.kc .kl').first(), b = await row.boundingBox();
+  const strip = { x: b.x, y: b.y + b.height - 6, width: Math.min(600, b.width), height: 6 };
+  const before = await page.screenshot({ clip: strip });
+  await page.mouse.move(b.x + 60, b.y + 30);
+  await settle(1000);
+  must(!(await row.evaluate(l => l.classList.contains('sb'))), 'the scrollbar shows before 2 s');
+  must(before.equals(await page.screenshot({ clip: strip })), 'the scrollbar strip changed before 2 s');
+  await settle(1300);
+  must(await row.evaluate(l => l.classList.contains('sb')), 'no scrollbar after 2.3 s on the row');
+  must(!before.equals(await page.screenshot({ clip: strip })), 'the scrollbar is not drawn after 2.3 s');
+  await page.mouse.move(b.x + 60, b.y - 80); await settle(200);
+  must(!(await row.evaluate(l => l.classList.contains('sb'))), 'the scrollbar stays after the pointer left');
+});
+for (const theme of ['light', 'dark']) await step(`the column heads have their top rule across the card, stuck at the top or not (${theme})`, async () => {
+  await open(1440, '#/filter/S1', theme);
+  const rule = () => page.evaluate(() => { const h = document.querySelector('.ct-head'), ct = document.querySelector('.ct').getBoundingClientRect(), hb = h.getBoundingClientRect(), s = getComputedStyle(h);
+    const heads = h.classList.contains('stuck') ? h.querySelector('.sth') : document.querySelector('#tb thead');
+    return { w: s.borderBottomWidth, style: s.borderBottomStyle, span: hb.width >= ct.width - 3, gap: Math.round(heads.getBoundingClientRect().top - hb.bottom), stuck: h.classList.contains('stuck') } });
+  const a = await rule();
+  must(a.w === '1px' && a.style === 'solid' && a.span && Math.abs(a.gap) <= 1 && !a.stuck, `not stuck: ${JSON.stringify(a)}`);
+  await page.evaluate(() => { document.querySelector('#view').scrollTop += 2400 }); await settle(300);
+  const s2 = await rule();
+  must(s2.stuck && s2.w === '1px' && s2.span && s2.gap >= 0 && s2.gap <= 1, `stuck: ${JSON.stringify(s2)}`);
 });
 
 /* ---------- RB-3, RB-6, RD-11: the empty texts name their cause; one stock is "1 stock" ---------- */

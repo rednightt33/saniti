@@ -17,6 +17,15 @@ const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&am
 const ic = (n: string, c = 'ic ic-sm') => `<svg class="${c}"><use href="#i-${n}"/></svg>`;
 const num = (x: number | null, d = 1) => (x == null ? '—' : x.toFixed(d));
 /** a stock's monogram: its first letter in a circle, where it has no logo (the Watchlist's) */
+/** the board's rows (2026-11-28): a row's horizontal scrollbar is taken off its height, so its head and its stock
+    cards are one height; the rows are kept apart by the tallest scrollbar. A scrollbar's thickness is the browser's
+    (4 px here, classic or none elsewhere), so it is measured, not assumed. */
+const SCROLLBAR_DELAY_MS = 2000;
+function fitRows(kb: HTMLElement) {
+  let most = 0;
+  kb.querySelectorAll<HTMLElement>('.kl').forEach(l => { const sb = Math.max(0, l.offsetHeight - l.clientHeight); most = Math.max(most, sb); l.style.setProperty('--kl-sb', sb + 'px') });
+  kb.style.setProperty('--sb', most + 'px');
+}
 /** a selector for the same control after a redraw: its id, or its tag and data attributes (check 3 RD-4) */
 function focusKey(el: HTMLElement | null): string | null {
   if (!el || el === document.body || !el.closest('#view')) return null;
@@ -235,7 +244,14 @@ export function start(api: RadarApi, view: HTMLElement, opts: { example?: boolea
     if (!tot) kb.insertAdjacentHTML('beforeend', `<div class="kb-empty card"><b>No stocks match these settings.</b><span class="muted">${emptyHint()}</span><button class="btn sm" id="rst">Reset settings</button></div>`);
     const r = $('#rst'); if (r) r.onclick = () => { Object.assign(ST, { uni: 'all', gate: 'broad', lv: 1, show: 'all', q: '' }); renderRadar() };
     // EXEC-RADAR-VIEW R-V1 (UD86 "1A"): a filter is a row, its stock cards scroll sideways; a fade marks the side with more
-    $$('.kl', kb).forEach(l => { const cue = () => { l.classList.toggle('xs-r', l.scrollLeft + l.clientWidth < l.scrollWidth - 1); l.classList.toggle('xs-l', l.scrollLeft > 1) }; l.addEventListener('scroll', cue, { passive: true }); cue(); keepFocusClear(l) });
+    $$('.kl', kb).forEach(l => {
+      const cue = () => { l.classList.toggle('xs-r', l.scrollLeft + l.clientWidth < l.scrollWidth - 1); l.classList.toggle('xs-l', l.scrollLeft > 1) };
+      l.addEventListener('scroll', cue, { passive: true }); cue(); keepFocusClear(l);
+      // the scrollbar shows once the pointer has rested on the row 2 s (the user 2026-11-28; radar.css .kl.sb)
+      let t = 0; l.addEventListener('mouseenter', () => { clearTimeout(t); t = window.setTimeout(() => l.classList.add('sb'), SCROLLBAR_DELAY_MS) });
+      l.addEventListener('mouseleave', () => { clearTimeout(t); l.classList.toggle('sb', false) });
+    });
+    fitRows(kb); if (!kb.dataset.fit) { kb.dataset.fit = '1'; new ResizeObserver(() => fitRows(kb)).observe(kb) }
     $$('[data-open]', kb).forEach(b => (b.onclick = () => go(`#/filter/${b.dataset.open}${b.dataset.stock ? '?s=' + b.dataset.stock : ''}`)));
   }
   const emptyCol = (base: number, shown: number) => !base
@@ -343,7 +359,7 @@ export function start(api: RadarApi, view: HTMLElement, opts: { example?: boolea
           wrap.addEventListener('scroll', () => { box!.scrollLeft = wrap.scrollLeft }, { passive: true });
         } else if (box) box.innerHTML = '';
         const th = tb?.querySelector('thead th') as HTMLElement | null, first = (th || $('#cg', view)) as HTMLElement | null;
-        ch.classList.toggle('nosth', !tb);   // Cards: no copied column heads, so the head draws its own bottom edge (RD-12)
+        ch.classList.toggle('nosth', !tb);   // Cards: no copied column heads; the head's own bottom border is its edge (RD-12)
         const mark = () => ch.classList.toggle('stuck', !!first && first.getBoundingClientRect().top < ch.getBoundingClientRect().bottom - 1);
         view.addEventListener('scroll', mark, { passive: true }); mark() } }
     function wireSort(root: HTMLElement) { $$('th[data-k]', root).forEach(x => { const go = () => { msClick(ST.detail.sk, x.dataset.k as string); renderDetail(colId, sel?.t || null) }; x.onclick = e => { e.stopPropagation(); go() }; x.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go() } } }) }

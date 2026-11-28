@@ -810,12 +810,13 @@ html,body{width:auto;height:100%;overflow:hidden}
 *::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--text-3) 40%,transparent);border-radius:999px}
 *::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--text-3) 65%,transparent)}
 @supports not selector(::-webkit-scrollbar){*{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--text-3) 45%,transparent) transparent}}
-/* user 2026-11-15: a board column's scrollbar shows only while the pointer is over that column (or a card in it has the
-   keyboard focus); its 4 px stay reserved, so nothing moves when it appears */
+/* user 2026-11-15: a board row's scrollbar shows only while the pointer is over that row; 2026-11-28 ("Scroll bar hanya
+   appear kalau mouse hover ke certain area, misalkan lebih 2 atau 3 detik"): once the pointer has rested on the row 2 s
+   (app.ts sets .sb). Its 4 px stay reserved, so nothing moves when it appears; the fade at the edge says there is more */
 .kl::-webkit-scrollbar-thumb{background:transparent}
-.kl:hover::-webkit-scrollbar-thumb,.kl:focus-within::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--text-3) 40%,transparent)}
-.kl:hover::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--text-3) 65%,transparent)}
-@supports not selector(::-webkit-scrollbar){.kl{scrollbar-color:transparent transparent}.kl:hover,.kl:focus-within{scrollbar-color:color-mix(in srgb,var(--text-3) 45%,transparent) transparent}}
+.kl.sb::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--text-3) 40%,transparent)}
+.kl.sb::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--text-3) 65%,transparent)}
+@supports not selector(::-webkit-scrollbar){.kl{scrollbar-color:transparent transparent}.kl.sb{scrollbar-color:color-mix(in srgb,var(--text-3) 45%,transparent) transparent}}
 
 /* layout: one width for the right-hand column everywhere (Radar, detail top row, detail candidates row) */
 :root{--rail-w:380px;--ihsg:#1f3a68}
@@ -1013,7 +1014,7 @@ html,body{width:auto;height:100%;overflow:hidden}
 .kb{display:flex;flex-direction:column;gap:var(--s-5);min-height:0;grid-template-columns:none;overflow:visible}
 .kb>.kc{flex:none;display:grid;grid-template-columns:232px minmax(0,1fr);min-height:0;scroll-snap-align:none}
 .kc .kh{border-bottom:0;border-right:1px solid var(--border);border-radius:var(--r-xl) 0 0 var(--r-xl);display:flex;flex-direction:column;justify-content:space-between}
-.kl{flex-direction:row;align-items:stretch;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}
+.kl{flex-direction:row;align-items:stretch;overflow-x:auto;overflow-y:hidden}
 .kl>.ki{flex:0 0 172px}.kl>.empty-col{align-self:center;margin:0 var(--s-4)}
 .kl.xs-r{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 40px),transparent)}
 .kl.xs-l{-webkit-mask-image:linear-gradient(90deg,transparent,#000 40px);mask-image:linear-gradient(90deg,transparent,#000 40px)}
@@ -1049,4 +1050,21 @@ img.slg{object-fit:cover;background:var(--surface-2)}
 .head{flex-wrap:wrap;row-gap:var(--s-5)}.head .actions{flex-wrap:wrap;justify-content:flex-end}
 .rc.nm{opacity:1}.rc.nm .symb,.rc.nm .px b{color:var(--text-2)}.rc.nm .rsp polyline{opacity:.6}
 #view{overflow-anchor:none}
-.ct-head.stuck.nosth{box-shadow:0 1px 0 var(--border)}
+/* 2026-11-28, the user's screenshot of the board ("tinggi ticker ... dengan S1 ... tidak sama"): a filter's head and its
+   stock cards are one height, their tops and bottoms level. Above the phone layout the row is no longer a framed card with
+   the cards inset in it: the head is a card of its own, the stock cards stand beside it at its height, and the row's
+   scrollbar sits under them (its height taken off the row, app.ts --kl-sb; the rows kept apart by the tallest, --sb) */
+@media (min-width:721px){
+ .kb{row-gap:calc(var(--s-5) + var(--sb, 0px))}
+ .kb>.kc{background:none;border:0;border-radius:0;box-shadow:none;overflow:visible;column-gap:var(--s-4);align-items:stretch}
+ .kb>.kc .kh{border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface)}
+ .kb>.kc.on .kh{border-color:var(--border-2);box-shadow:var(--shadow)}
+ .kb>.kc .kh:hover{background:var(--hover)}
+ .kb .kl{padding:0;margin-bottom:calc(-1 * var(--kl-sb, 0px))}
+ .kb .kl>.ki{justify-content:space-between}
+ .kb .kl>.ki .t2{align-items:flex-end}   /* the price line at the card's bottom right, level with the head's last line */
+}
+/* the column heads of the Candidates table draw their top rule too, so they read as one band when they hang at the top
+   of the page (the user's screenshot 2026-11-28: "kolomnya itu kurang grid line yang bagian atas") */
+.ct-head{border-bottom:1px solid var(--border)}   /* the full width of the card: the top rule of the column heads, stuck or not */
+.ct-head .sth{top:calc(100% + 1px)}   /* the copied column heads hang under that rule, not over it */
