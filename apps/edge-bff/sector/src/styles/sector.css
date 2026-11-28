@@ -355,6 +355,10 @@ g.dt{cursor:pointer}
 .bxf{font-size:11px;color:var(--text-3);padding:6px 8px 2px;border-top:1px solid var(--border);margin-top:4px}
 .br-t .tbl{table-layout:fixed;width:100%;min-width:480px}
 .br-t col.c-nm{width:100px}
+/* the "Up <range>" column (UD84 "2A", V12): its head on two lines, not four, and the table wide enough that no other head
+   is cut ("EMA200" is one word): it scrolls under its cue where the card is narrower (1152 px, a phone) */
+.br-t col.c-up{width:72px}
+.br-t .tbl.w-up{min-width:600px}
 .br-t .tbl td,.br-t .tbl th{white-space:nowrap;font-size:11.5px;padding:6px 3px;height:auto}
 .br-t .tbl th:first-child,.br-t .tbl td:first-child{padding-left:var(--s-8);text-align:left;position:sticky;left:0;z-index:3;background:var(--surface)}
 .br-t .tbl th:not(.l){text-align:center;white-space:normal;line-height:1.2}
@@ -380,8 +384,10 @@ g.dt{cursor:pointer}
 .dots .tk .d.p{background:var(--up)}.dots .tk .d.n{background:var(--down)}
 .dots .ax em{position:absolute;top:0;font-style:normal;font-size:10.5px;color:var(--text-3);transform:translateX(-50%)}.dots .ax em:first-child{transform:none}.dots .ax em:last-child{transform:translateX(-100%)}
 .br-a .tb{flex:none}.br-a .tb>*{flex:none}
-.adr{display:flex;flex-direction:column;gap:2px;padding:0 var(--s-8) var(--s-4)}
-.adr>div{display:flex;align-items:center;gap:8px;height:26px;font-size:11.5px;border-radius:3px}
+/* the twelve lines take 26 px each and close up to 20 px where the card's height is fixed, so the legend stays whole under
+   them (V11: the Period switch's fourth choice, Custom, wraps the header to one more line; its legend names the range) */
+.adr{display:flex;flex-direction:column;gap:2px;padding:0 var(--s-8) var(--s-4);min-height:0}
+.adr>div{display:flex;align-items:center;gap:8px;flex:0 1 26px;min-height:20px;font-size:11.5px;border-radius:3px}
 .adr>div.cur:not(.all){background:var(--sel)}            /* the market line: no band, chosen or not (UD85 "3B", V13); its line under it stays */
 .adr>div.all{border-bottom:1px solid var(--border);border-radius:0}
 .adr .nm{width:92px;flex:none;font-weight:var(--fw-semibold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -391,6 +397,7 @@ g.dt{cursor:pointer}
 /* the 50% mark sits above and below the bar, never through its counts (defect D13) */
 .adr .bx i{position:absolute;left:50%;top:-5px;bottom:-5px;width:1.5px;background:linear-gradient(var(--text) 0 4px,transparent 4px calc(100% - 4px),var(--text) calc(100% - 4px))}
 .adr .val{width:58px;flex:none;text-align:right;font-weight:var(--fw-semibold)}
+.br-n .adw{flex:1 1 auto;height:auto;min-height:160px}          /* a Custom range waits for the stock files (V11) */
 .adl{display:flex;flex-wrap:wrap;gap:12px;font-size:11px;color:var(--text-2)}.adl i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px}
 .br-d .tbl{table-layout:auto;width:100%}
 .br-d .tbl th{font-size:11px;padding:0 6px;height:26px;text-align:right;white-space:nowrap;overflow:hidden}

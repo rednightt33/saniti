@@ -3,7 +3,7 @@
    period, ranks, the rotation map, pair spreads, correlations, beta, breadth shares, advancers and decliners of a horizon,
    industry aggregates of the day. The formulas are the user's final prototype's (verification/sector_analysis/final/
    formulas.md, the logic.js line numbers there), with the decisions of CONTRACT section 1 (periods E, no EMA20 C1, weights D1). */
-import type { Breadth, Day, Meta, N, SectorInfo, Series } from './types.ts';
+import type { Breadth, Day, Meta, N, SectorInfo, Series, StocksFile } from './types.ts';
 import { companyName } from '../../shared/company-name.ts';   // UD71: a name "Pt …" shows as "PT …"
 export type { N };
 
@@ -360,6 +360,16 @@ export function axisRange(v: number[], pad = 2): [number, number] {
 export function carryLevels(level: N[]): N[] {
   let last: N = null;
   return level.map(v => (fin(v) ? (last = v) : last));
+}
+/** each stock's % return over a Custom range from its sector's stock file (CONTRACT 3.4, the closes of the series dates):
+    close on `last` ÷ close on `base` − 1, the base being the session before the range's first (as the Overview's Custom
+    and the day file's returns, over market sessions); null when either close is missing (a suspension, a later listing).
+    The dates are the series' (`dates[base]`, `dates[last]`), found by date in the file. User decisions UD83-UD84
+    (2026-11-28, V11-V12): a Custom range on the cards that count every stock reads this, never the day file. */
+export function rangeReturns(f: StocksFile, dates: string[], base: number, last: number): Map<string, N> {
+  const out = new Map<string, N>(), b = f.dates.indexOf(dates[base]), e = f.dates.indexOf(dates[last]);
+  f.ticker.forEach((t, k) => out.set(t, b < 0 || e < 0 ? null : retAt(f.close[k] || [], b, e)));
+  return out;
 }
 /** the item a key moves the focus to in a menu of n items (the menu pattern: arrows, Home, End; check 1 BD-9, MX-6) */
 export function menuStep(n: number, i: number, key: string): number | null {

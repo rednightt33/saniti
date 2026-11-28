@@ -3,7 +3,7 @@
    Feature_08_Group_Daily (sector-series breadth, G4), the stocks' distance from their EMAs and days in status are the day
    file's (G6, G7), and their close and volume too (G8). EMA50 and EMA200 only (decision C1). */
 import * as M from '../model.ts';
-import { customSpan, type Card, type Ctx, type Detail } from '../ctx.ts';
+import { allStocks, customSpan, stockReturns, type Card, type Ctx, type Detail } from '../ctx.ts';
 import { $, $$, DOT, H3, SEG, esc, escPush, heat, msNote, msTh, msWire, na, onSeg, scrollCues, tipHide, tipShow, xHide, xShow, xTag } from '../ui.ts';
 import { customRange, periodOpts, rangeNote, SEL_SECTOR } from './ov.ts';
 import { W } from '../words.ts';
@@ -31,6 +31,37 @@ export function audOf(c: Ctx, g: string, H: 'r1d' | 'r5d' | 'r1m'): M.Counts & {
   return s ? { ...s, of: ms.length, series: true } : { ...M.aud(ms.map(x => x[H])), of: ms.length, series: false };
 }
 const HZL: Record<string, string> = { r1d: '1D', r5d: '1W', r1m: '1M' };
+/** advancers, unchanged and decliners of a group over a Custom range (user decisions UD83-UD84, 2026-11-28, V11-V12): each
+    of the group's stocks of the day against its own close on the session before the range, from its sector's stock file
+    (ctx.ts stockReturns); a stock without both closes, or of no sector file (the market row's "Other" stocks), is not
+    counted and `of` says so, as 1W and 1M do */
+export function audRange(c: Ctx, g: string, ret: Map<string, M.N>): M.Counts & { of: number; series: false } {
+  const ms = rowsOf(c, g);
+  return { ...M.aud(ms.map(x => ret.get(x.t) ?? null)), of: ms.length, series: false };
+}
+/** a stored Custom range on this date: its sessions (base close, last session) and label, or null with the note of why */
+export interface CRange { b: number; e: number; label: string; sessions: number }
+export function rangeOn(c: Ctx, r: M.Range | null, dflt: string): { sp: CRange | null; note: string | null } {
+  const D = c.D; if (!r) return { sp: null, note: null };
+  const { s, note } = customSpan(D, r, dflt);
+  return { sp: s ? { b: s.base, e: s.last, label: M.rangeLabel(D.dates[s.base], D.dates[s.last], D.ref), sessions: s.n } : null, note };
+}
+/** the stocks' returns over a range once every sector file is in (ready), or the state that holds the card back */
+function rangeRet(c: Ctx, sp: CRange): { state: 'ready'; ret: Map<string, M.N> } | { state: 'loading' | 'missing' | 'error' } {
+  const all = allStocks(c);
+  return all.state === 'ready' ? { state: 'ready', ret: stockReturns(c.D, all.files, sp.b, sp.e) } : all;
+}
+/** the period of Advancers and decliners: 1D, 1W or 1M (the series' counts, the day file's returns), or its Custom range
+    (V11), which falls back to 1D with the card's note when this date cannot show it (check 1 RP-1) */
+export function adPeriod(c: Ctx): { H: 'r1d' | 'r5d' | 'r1m' | 'C'; label: string; sp: CRange | null; note: string | null } {
+  const S = c.S;
+  if (S.adH === 'C') {
+    const { sp, note } = rangeOn(c, S.adR, '1D');
+    return sp ? { H: 'C', label: sp.label, sp, note } : { H: 'r1d', label: HZL.r1d, sp: null, note };
+  }
+  const H = (S.adH in HZL ? S.adH : 'r1d') as 'r1d' | 'r5d' | 'r1m';
+  return { H, label: HZL[H], sp: null, note: null };
+}
 
 /* ===================== Breadth vs Price (logic.js L804-878) ===================== */
 export const brH: Card = {
@@ -162,36 +193,56 @@ export const brH: Card = {
 
 /* ===================== Breadth Heatmap Table (logic.js L894-925) ===================== */
 const EXTRA = ([50, 200] as const).flatMap(ms => ([[3, '3D'], [5, '1W'], [20, '1M']] as [number, string][]).map(([n, hz]) => ({ k: `${ms}_${n}`, ms, n, hz, dup: ms === 50 && n === 5 })));
+/** the figures of the Breadth heatmap table: its columns and a row per group (every sector, and the market as `all`).
+    The "Up <range>" column (user decision UD84 "2A", 2026-11-28, V12) comes after Up 1M, over the range the viewer picks
+    with the Custom popover (`btU`); it is not shown until a range is picked (a column of "Set a range" cells would repeat
+    one sentence on twelve rows and take its width on a phone: the control in the header says it instead). Its cells stay
+    empty (`uC` null, `wait` the state), never half counted, until the eleven sectors' stock files are in; Δ EMA50 stays 1W */
+export function breadthTable(c: Ctx) {
+  const D = c.D, S = c.S, E = D.E;
+  const UR = rangeOn(c, S.btU, ''), usp = UR.sp, ur = usp ? rangeRet(c, usp) : null, uret = ur && ur.state === 'ready' ? ur.ret : null;
+  const COLS: [string, string, keyof M.Row | 'C' | null][] = [['u1', W.col.up('1D'), 'r1d'], ['u5', W.col.up('1W'), 'r5d'], ['u21', W.col.up('1M'), 'r1m'], ...(usp ? [['uC', W.col.up(usp.label), 'C'] as [string, string, 'C']] : []), ['e50', '> EMA50', null], ['e200', '> EMA200', null]];
+  const agg = (g: string) => {
+    const ms = rowsOf(c, g), o: any = { nm: g, sn: g === D.market ? W.allShort(D.market) : D.short(g), N: ms.length, cnt: {}, den: {}, of: {} };
+    for (const [k, , f] of COLS) {
+      if (f === 'C') { if (!uret) { o[k] = null; continue } const a = audRange(c, g, uret); o.cnt[k] = a.u; o.den[k] = a.N; o.of[k] = a.of; o[k] = M.share(a.u, a.N) }
+      else if (f) { const a = audOf(c, g, f as 'r1d' | 'r5d' | 'r1m'); o.cnt[k] = a.u; o.den[k] = a.N; o.of[k] = a.series ? null : a.of; o[k] = M.share(a.u, a.N) }
+      else { const s = M.flagShare(ms.map(x => (k === 'e50' ? x.e50 : x.e200))); o.cnt[k] = s.a; o.den[k] = s.n; o[k] = s.p }
+    }
+    const bl = line(c, g, 50); o.dl = M.minus(bl[E], bl[E - 5]);
+    EXTRA.forEach(x => { const l = line(c, g, x.ms); o['x_' + x.k] = M.minus(l[E], l[E - x.n]) });
+    return o;
+  };
+  return { COLS, rows: D.names.map(agg), all: agg(D.market), usp, wait: usp && !uret ? (ur as { state: 'loading' | 'missing' | 'error' }).state : null, note: S.btU && !usp ? W.brT.upNone : UR.note };
+}
 export const brT: Card = {
   id: 'brT', tab: 'br', cls: 'br-t',
   render(el, c) {
     const D = c.D, S = c.S, CNT = S.btC, E = D.E, DEF: M.Level = ['e50', 1];
-    const COLS: [string, string, keyof M.Row | null][] = [['u1', W.col.up('1D'), 'r1d'], ['u5', W.col.up('1W'), 'r5d'], ['u21', W.col.up('1M'), 'r1m'], ['e50', '> EMA50', null], ['e200', '> EMA200', null]];
-    const agg = (g: string) => {
-      const ms = rowsOf(c, g), o: any = { nm: g, sn: g === D.market ? W.allShort(D.market) : D.short(g), N: ms.length, cnt: {}, den: {}, of: {} };
-      for (const [k, , f] of COLS) {
-        if (f) { const a = audOf(c, g, f as 'r1d' | 'r5d' | 'r1m'); o.cnt[k] = a.u; o.den[k] = a.N; o.of[k] = a.series ? null : a.of; o[k] = M.share(a.u, a.N) }
-        else { const s = M.flagShare(ms.map(x => (k === 'e50' ? x.e50 : x.e200))); o.cnt[k] = s.a; o.den[k] = s.n; o[k] = s.p }
-      }
-      const bl = line(c, g, 50); o.dl = M.minus(bl[E], bl[E - 5]);
-      EXTRA.forEach(x => { const l = line(c, g, x.ms); o['x_' + x.k] = M.minus(l[E], l[E - x.n]) });
-      return o;
-    };
+    const { COLS, rows, all, usp, wait, note: unote } = breadthTable(c), ur = wait ? { state: wait } : null, uret = !wait;
     const XS = c.win ? EXTRA.filter(x => S.btX.includes(x.k)) : [];
-    const rows = D.names.map(agg), all = agg(D.market);
     const SK = M.msKeep(S.btTS, k => ['sn', 'N', 'dl', ...COLS.map(x => x[0]), ...XS.map(x => 'x_' + x.k)].includes(k));
     M.msSort(rows, SK, { sn: 1 }, DEF);
     const LAB: Record<string, string> = { sn: W.col.sector, N: W.col.stocks, dl: W.brT.dl, ...Object.fromEntries(COLS.map(x => [x[0], x[1]])), ...Object.fromEntries(XS.map(x => ['x_' + x.k, W.brT.dx(x.ms, x.hz)])) };
-    const NA = na(W.brT.na), hzOf: Record<string, string> = { u1: '1D', u5: '1W', u21: '1M' };
-    const hc = (v: M.N, n: number, N: number, gap: boolean, of: number | null, k: string) => (v == null ? `<td class="hc${gap ? ' gap' : ''}">${NA}</td>` : `<td class="hc${gap ? ' gap' : ''}" style="${heat(v, 50, 50, 0)}" data-tip="${esc(W.brT.cellTip(n, N, v, of, hzOf[k] ?? null))}">${CNT === 'cnt' ? `${n}<small>/${N}</small>` : Math.round(v) + '%'}</td>`);
+    const NA = na(W.brT.na), hzOf: Record<string, string> = { u1: '1D', u5: '1W', u21: '1M', ...(usp ? { uC: usp.label } : {}) };
+    const WAIT = !usp || uret ? '' : `<span class="na" data-tip="${esc(esc(ur?.state === 'loading' ? W.brT.upLoading : ur?.state === 'missing' ? W.brT.upMissing(usp.label) : W.brT.upFailed(usp.label)))}" role="img" aria-label="${esc(ur?.state === 'loading' ? W.brT.upLoading : W.brT.na)}">${ur?.state === 'loading' ? '…' : '—'}</span>`;
+    const hc = (v: M.N, n: number, N: number, gap: boolean, of: number | null, k: string, why = '') => (k === 'uC' && WAIT ? `<td class="hc">${WAIT}</td>` : v == null ? `<td class="hc${gap ? ' gap' : ''}">${NA}</td>` : `<td class="hc${gap ? ' gap' : ''}" style="${heat(v, 50, 50, 0)}" data-tip="${esc(W.brT.cellTip(n, N, v, of, hzOf[k] ?? null, why))}">${CNT === 'cnt' ? `${n}<small>/${N}</small>` : Math.round(v) + '%'}</td>`);
     const dcell = (v: M.N, gap: boolean) => (v == null ? `<td class="hc${gap ? ' gap' : ''}">${NA}</td>` : `<td class="hc${gap ? ' gap' : ''}" style="${heat(v, 25, 0, 0)}">${M.ppx(v, 0)} pp</td>`);
-    const row = (r: any, isAll: boolean) => `<tr class="${isAll ? 'all' : ''}${isSel(c, r.nm) ? ' cur' : ''}" data-n="${esc(r.nm)}" role="button" tabindex="0"><td class="l"><b${isAll && D.other ? ` data-tip="${esc(esc(W.brT.other(D.market, D.other)))}"` : ''}>${esc(r.sn)}</b></td><td>${r.N}</td>${COLS.map(([k], j) => hc(r[k], r.cnt[k], r.den[k], j === 3, r.of[k], k)).join('')}${dcell(r.dl, true)}${XS.map((x, j) => dcell(r['x_' + x.k], j === 0)).join('')}</tr>`;
+    // the market row's Custom cell says why its stocks without an IDX-IC sector are not counted (they have no stock file)
+    const row = (r: any, isAll: boolean) => `<tr class="${isAll ? 'all' : ''}${isSel(c, r.nm) ? ' cur' : ''}" data-n="${esc(r.nm)}" role="button" tabindex="0"><td class="l"><b${isAll && D.other ? ` data-tip="${esc(esc(W.brT.other(D.market, D.other)))}"` : ''}>${esc(r.sn)}</b></td><td>${r.N}</td>${COLS.map(([k]) => hc(r[k], r.cnt[k], r.den[k], k === 'e50', r.of[k], k, k === 'uC' && isAll && D.other ? W.brT.otherC(D.other) : '')).join('')}${dcell(r.dl, true)}${XS.map((x, j) => dcell(r['x_' + x.k], j === 0)).join('')}</tr>`;
     const th = (k: string, lab: string, cl = '', tip = '') => msTh(SK, k, esc(lab), cl, tip, { def: DEF, txt: k === 'sn' });
     const add = c.win ? `<span class="btx"><button class="btn sm" type="button" data-add aria-haspopup="true" aria-expanded="false">${esc(W.brT.addCol(XS.length))}</button><span class="btxp pop" role="group" aria-label="${esc(W.brT.addAria)}" hidden><span class="btxh">${esc(W.brT.addHead)}</span>${([50, 200] as const).map(ms => `<span class="btxr"><b>EMA${ms}</b>${EXTRA.filter(x => x.ms === ms).map(x => `<label><input type="checkbox" value="${x.k}"${XS.includes(x) ? ' checked' : ''}${x.dup ? ` disabled title="${esc(W.brT.shown)}"` : ''}>${x.hz}</label>`).join('')}</span>`).join('')}</span></span>` : '';
-    el.innerHTML = H3(W.brT.title, W.brT.sub, add + SEG('c', W.brT.show, [['pct', '%'], ['cnt', W.brT.count]], CNT), c.win ? null : 'brT')
-      + `<div class="tbl-wrap" data-scroll="x" data-sticky="1"><table class="tbl padat"><colgroup><col class="c-nm">${'<col>'.repeat(7 + XS.length)}</colgroup><thead><tr>${th('sn', LAB.sn, 'l')}${th('N', LAB.N)}${COLS.map(([k, l], j) => th(k, l, j === 3 ? 'gap' : '', W.brT.colTip(k))).join('')}${th('dl', LAB.dl, 'gap', W.brT.dlTip)}${XS.map((x, j) => th('x_' + x.k, LAB['x_' + x.k], j ? '' : 'gap', W.brT.dxTip(x.ms, x.hz))).join('')}</tr></thead><tbody>${row(all, true)}${rows.map(r => row(r, false)).join('')}</tbody></table></div>`
-      + `<div class="lgd">${msNote(SK, LAB, { sn: 1 })}<span>${esc(W.brT.foot)}</span><span class="sp"></span><span>${esc(M.dateIn(D.dates[E], D.ref))}</span></div>`;
+    // "Up over [Custom…]" before a range; "Up over [3 Sep – 26 Nov] [×]" with one (the dates reopen the popover)
+    const up = `<span class="sgrp"><span class="plab">${esc(W.brT.upOver)}</span>${usp ? `<button class="btn sm" type="button" data-ur aria-haspopup="dialog" aria-expanded="false" title="${esc(W.brT.upChange(usp.label))}">${esc(usp.label)}</button><button class="iconbtn sm" type="button" data-urx aria-label="${esc(W.brT.upRemove(usp.label))}" title="${esc(W.brT.upRemove(usp.label))}"><svg class="ic ic-sm"><use href="#i-x"/></svg></button>` : `<button class="btn sm" type="button" data-ur aria-haspopup="dialog" aria-expanded="false" title="${esc(W.brT.upPickTip)}">${esc(W.brT.upPick)}</button>`}</span>`;
+    const foot = usp && !uret ? (ur?.state === 'loading' ? W.brT.upLoadingFoot(usp.label) : ur?.state === 'missing' ? W.brT.upMissing(usp.label) : W.brT.upFailed(usp.label)) : '';
+    el.innerHTML = H3(W.brT.title, W.brT.sub, add + up + SEG('c', W.brT.show, [['pct', '%'], ['cnt', W.brT.count]], CNT), c.win ? null : 'brT')
+      + `<div class="tbl-wrap" data-scroll="x" data-sticky="1" data-scroll-key="${COLS.length + XS.length}"><table class="tbl padat${usp ? ' w-up' : ''}"><colgroup><col class="c-nm"><col>${COLS.map(([k]) => (k === 'uC' ? '<col class="c-up">' : '<col>')).join('')}${'<col>'.repeat(1 + XS.length)}</colgroup><thead><tr>${th('sn', LAB.sn, 'l')}${th('N', LAB.N)}${COLS.map(([k, l]) => th(k, l, k === 'e50' ? 'gap' : '', k === 'uC' ? W.brT.upTip : W.brT.colTip(k))).join('')}${th('dl', LAB.dl, 'gap', W.brT.dlTip)}${XS.map((x, j) => th('x_' + x.k, LAB['x_' + x.k], j ? '' : 'gap', W.brT.dxTip(x.ms, x.hz))).join('')}</tr></thead><tbody>${row(all, true)}${rows.map(r => row(r, false)).join('')}</tbody></table></div>`
+      + `<div class="lgd">${msNote(SK, LAB, { sn: 1 })}<span>${esc(W.brT.foot)}</span>${foot ? `<span${ur?.state === 'loading' ? ' role="status"' : ''}>${esc(foot)}</span>` : ''}${rangeNote(unote)}<span class="sp"></span><span>${esc(M.dateIn(D.dates[E], D.ref))}</span></div>`;
     onSeg(el, 'c', v => { S.btC = v; c.redraw() });
+    ($('[data-ur]', el) as HTMLElement).onclick = e => customRange(c, e.currentTarget as HTMLElement, S.btU, r => { S.btU = r });
+    const rx = $('[data-urx]', el) as HTMLElement | null;
+    // the column removed: the focus goes to the "Custom…" button that took its place
+    if (rx) rx.onclick = () => { S.btU = null; S.btTS = S.btTS.filter(x => x[0] !== 'uC'); c.redraw(); ($('[data-ur]', el) as HTMLElement | null)?.focus({ preventScroll: true }) };
     msWire(el, SK, () => c.redraw(), DEF, 'th[data-k]');
     $$('tbody tr[data-n]', el).forEach(r => {
       const go = () => brSet(c, r.dataset.n as string);
@@ -260,28 +311,43 @@ export const brA: Card = {
 export const brN: Card = {
   id: 'brN', tab: 'br', cls: 'br-n',
   render(el, c) {
-    const D = c.D, S = c.S, H = S.adH as 'r1d' | 'r5d' | 'r1m', HL = W.brN.hz[H];
-    const cnt = (g: string) => audOf(c, g, H);
-    const rows = D.names.map(nm => ({ nm, ...cnt(nm) })).filter(r => r.N > 0).sort((p, q) => q.u / q.N - p.u / p.N), all = { nm: D.market, ...cnt(D.market) };
+    const D = c.D, S = c.S, P = adPeriod(c), H = P.H, HL = P.label;
+    // a Custom range counts every stock from the eleven sectors' stock files: nothing is counted until all are in (V11)
+    const rr = P.sp ? rangeRet(c, P.sp) : null, wait = rr && rr.state !== 'ready' ? rr.state : null;
+    const cnt = (g: string) => (rr ? audRange(c, g, (rr as { ret: Map<string, M.N> }).ret) : audOf(c, g, H as 'r1d' | 'r5d' | 'r1m'));
+    const rows = wait ? [] : D.names.map(nm => ({ nm, ...cnt(nm) })).filter(r => r.N > 0).sort((p, q) => q.u / q.N - p.u / p.N), all = wait ? null : { nm: D.market, ...cnt(D.market) };
     const bar = (r: M.Counts) => { const sg = (v: number, bg: string, fg: string) => (v ? `<span style="width:${((100 * v) / r.N).toFixed(2)}%;background:${bg};color:${fg}" title="${esc(W.stocks(v))}">${(100 * v) / r.N >= 7 ? v : ''}</span>` : ''); return `<div class="bx"><div class="stk">${sg(r.u, 'var(--up)', 'var(--gray-900)')}${sg(r.f, 'var(--gray-300)', 'var(--gray-700)')}${sg(r.d, 'var(--down)', 'var(--gray-900)')}</div><i></i></div>` };
-    const line2 = (r: any, isAll: boolean) => `<div class="${isAll ? 'all' : ''}${isSel(c, r.nm) ? ' cur' : ''}" data-n="${esc(r.nm)}" role="button" tabindex="0" data-tip="${esc(`<b>${esc(isAll ? W.allShort(D.market) : D.short(r.nm))}</b> · ${HL}<br>${esc(W.brN.tip(r.u, r.f, r.d, r.N, r.series ? null : r.of, HL))}${isAll && D.other ? `<br>${esc(W.brT.other(D.market, D.other))}` : ''}`)}"><span class="nm">${esc(isAll ? W.allShort(D.market) : D.short(r.nm))}</span>${bar(r)}<b class="val">${r.u}/${r.N}</b></div>`;
-    el.innerHTML = H3(W.brN.title, W.brN.sub(HL, all.series ? W.brN.den1d : W.brN.den(HL, all.N, all.of)), SEG('h', W.brN.period, [['r1d', '1D'], ['r5d', '1W'], ['r1m', '1M']], H), c.win ? null : 'brN')
-      + `<div class="adr">${line2(all, true)}${rows.map(r => line2(r, false)).join('')}</div>`
-      + `<div class="lgd"><span class="adl"><span><i style="background:var(--up)"></i>${esc(W.brN.up)}</span><span><i style="background:var(--gray-300)"></i>${esc(W.brN.flat)}</span><span><i style="background:var(--down)"></i>${esc(W.brN.down)}</span></span><span>${esc(W.brN.half)}</span><span class="sp"></span><span>${esc(M.dateIn(D.dates[D.E], D.ref))}</span></div>`;
-    onSeg(el, 'h', v => { S.adH = v; c.redraw() });
+    // the market row of a Custom range: the stocks without an IDX-IC sector have no stock file, said in its hint
+    const other = (isAll: boolean) => (!isAll || !D.other ? '' : `<br>${esc(rr ? W.brN.otherC(D.other) : W.brT.other(D.market, D.other))}`);
+    const line2 = (r: any, isAll: boolean) => `<div class="${isAll ? 'all' : ''}${isSel(c, r.nm) ? ' cur' : ''}" data-n="${esc(r.nm)}" role="button" tabindex="0" data-tip="${esc(`<b>${esc(isAll ? W.allShort(D.market) : D.short(r.nm))}</b> · ${esc(HL)}<br>${esc(W.brN.tip(r.u, r.f, r.d, r.N, r.series ? null : r.of, HL))}${other(isAll)}`)}"><span class="nm">${esc(isAll ? W.allShort(D.market) : D.short(r.nm))}</span>${bar(r)}<b class="val">${r.u}/${r.N}</b></div>`;
+    const body = wait ? `<div class="cv-empty adw"${wait === 'loading' ? ' role="status"' : ''}>${wait === 'loading' ? `<span class="ml-loading"><span class="ml-spin" aria-hidden="true"></span>${esc(W.brN.loading)}</span>` : esc(wait === 'missing' ? W.brN.missing : W.brN.failed)}</div>`
+      : `<div class="adr">${line2(all, true)}${rows.map(r => line2(r, false)).join('')}</div>`;
+    el.innerHTML = H3(W.brN.title, W.brN.sub(HL, !all ? '' : all.series ? W.brN.den1d : W.brN.den(HL, all.N, all.of)), SEG('h', W.brN.period, [['r1d', '1D'], ['r5d', '1W'], ['r1m', '1M'], ['C', W.range.custom]], H), c.win ? null : 'brN')
+      + body
+      + `<div class="lgd"><span class="adl"><span><i style="background:var(--up)"></i>${esc(W.brN.up)}</span><span><i style="background:var(--gray-300)"></i>${esc(W.brN.flat)}</span><span><i style="background:var(--down)"></i>${esc(W.brN.down)}</span></span><span>${esc(W.brN.half)}</span>${rangeNote(P.note)}<span class="sp"></span><span>${esc(P.sp ? M.rangeLabel(D.dates[P.sp.b], D.dates[P.sp.e], D.ref) + DOT + W.sessions(P.sp.sessions) : M.dateIn(D.dates[D.E], D.ref))}</span></div>`;
+    onSeg(el, 'h', (v, btn) => {
+      if (v === 'C') { customRange(c, btn, S.adR, r => { S.adH = 'C'; S.adR = r }); return }
+      S.adH = v; c.redraw();
+    });
     $$('.adr>div[data-n]', el).forEach(r => {
       const go = () => brSet(c, r.dataset.n as string);
       r.onclick = go; r.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go() } };
     });
   },
   detail(c): Detail {
-    const D = c.D, H = c.S.adH as 'r1d' | 'r5d' | 'r1m', HL = W.brN.hz[H], SEL = brSel(c);
-    const rows = rowsOf(c, SEL).map(x => { const v = x[H], s = v == null ? null : Math.abs(v) < 1e-9 ? 0 : v > 0 ? 1 : -1; return { ...x, name: x.t, st: s, sth: s == null ? '—' : `<span class="tag ${s > 0 ? 'pos' : s < 0 ? 'neg' : 'neu'}">${esc(s > 0 ? W.brN.adv : s < 0 ? W.brN.dec : W.brN.unch)}</span>`, r: v } });
-    // the counts are the card's (1D: Feature 08's); a stock the day file cannot place is named in the note
-    const a = audOf(c, SEL, H), listed = rows.filter(r => r.st != null).length, k = a.series ? a.N - listed : 0;
+    const D = c.D, P = adPeriod(c), H = P.H, HL = P.label, SEL = brSel(c);
+    const rr = P.sp ? rangeRet(c, P.sp) : null, ret = rr && rr.state === 'ready' ? rr.ret : null;
+    const val = (x: M.Row): M.N => (P.sp ? (ret ? ret.get(x.t) ?? null : null) : x[H as 'r1d' | 'r5d' | 'r1m']);
+    const rows = rowsOf(c, SEL).map(x => { const v = val(x), s = v == null ? null : Math.abs(v) < 1e-9 ? 0 : v > 0 ? 1 : -1; return { ...x, name: x.t, st: s, sth: s == null ? '—' : `<span class="tag ${s > 0 ? 'pos' : s < 0 ? 'neg' : 'neu'}">${esc(s > 0 ? W.brN.adv : s < 0 ? W.brN.dec : W.brN.unch)}</span>`, r: v } });
+    // the counts are the card's (1D: Feature 08's); a stock the day file cannot place is named in the note. A Custom range
+    // counts nothing until every stock file is in (V11)
+    const a = P.sp ? (ret ? audRange(c, SEL, ret) : null) : audOf(c, SEL, H as 'r1d' | 'r5d' | 'r1m');
+    const listed = rows.filter(r => r.st != null).length, k = a && a.series ? a.N - listed : 0;
+    const wait = rr && rr.state !== 'ready' ? (rr.state === 'loading' ? W.brN.loading : rr.state === 'missing' ? W.brN.missing : W.brN.failed) : '';
+    const den = a && !a.series ? W.brN.den(HL, a.N, a.of) + (P.sp && SEL === D.market && D.other ? `. ${W.brN.otherC(D.other)}.` : '') : '';
     return {
-      title: W.brN.dTitle(who(c, SEL), HL), sub: W.brN.dSub(a.u, a.f, a.d), ctl: SEL_SECTOR(c, SEL, true), onSel: v => brSet(c, v), search: W.search.stock,
-      note: k > 0 ? W.brN.dNote(k) : a.series ? '' : W.brN.den(HL, a.N, a.of),
+      title: W.brN.dTitle(who(c, SEL), HL), sub: a ? W.brN.dSub(a.u, a.f, a.d) : '', ctl: SEL_SECTOR(c, SEL, true), onSel: v => brSet(c, v), search: W.search.stock,
+      note: wait || (k > 0 ? W.brN.dNote(k) : a?.series ? '' : den),
       cols: [{ k: 'name', l: W.col.ticker, b: true, term: true }, { k: 'st', l: W.col.status, html: 'sth' }, { k: 'close', l: W.col.close, num: true, f: v => M.level(v, 0) }, { k: 'r', l: W.col.change(HL), num: true, tone: true, f: v => M.pct(v) }, { k: 'vol', l: W.col.volume, num: true, f: v => M.shares(v) }],
       rows, sort: ['r', 1], read: W.brN.read, ex: r => W.brN.ex(r.name, M.level(r.close, 0), r.r, r.st),
     };

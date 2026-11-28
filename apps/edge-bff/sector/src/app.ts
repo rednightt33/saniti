@@ -1,6 +1,7 @@
 /* EXEC-SECTOR-ANALYSIS S4: the Sector Analysis page. It reads the sector files of edge-bff (src/api.ts: the index, then
    sector-meta, sector-series and the chosen date's sector-day; a sector's sector-stocks-<index> only when its stock lines
-   or its stocks' beta are opened) and draws the five tabs of the user's final prototype with them. The viewer's choices
+   or its stocks' beta are opened, and all eleven when a Custom range counts every stock: Advancers and decliners, the
+   Breadth heatmap table's "Up <range>" column, UD83-UD84) and draws the five tabs of the user's final prototype with them. The viewer's choices
    live in the address (as the Overview's); nothing is kept in the browser's storage. */
 import { FILE, SectorError, cached } from './api.ts';
 import { lockOnly } from '../../shared/example-view.ts';
@@ -323,7 +324,7 @@ export function readHash(S: State, hash = typeof location === 'undefined' ? '' :
 function focusKey(a: HTMLElement): string | null {
   const seg = (a.closest('[data-seg]') as HTMLElement | null)?.dataset.seg;
   if (seg && a.dataset.v != null) return `[data-seg="${seg}"] [data-v="${a.dataset.v}"]`;
-  for (const k of ['k', 'n', 't', 'x', 'tg', 'sel', 'ab', 'i']) { const v = a.dataset[k]; if (v != null) return `[data-${k}="${CSS.escape(v)}"]` }
+  for (const k of ['k', 'n', 't', 'x', 'tg', 'sel', 'ab', 'i', 'ur']) { const v = a.dataset[k]; if (v != null) return `[data-${k}="${CSS.escape(v)}"]` }
   if (a.dataset.a != null && a.dataset.b != null) return `[data-a="${CSS.escape(a.dataset.a)}"][data-b="${CSS.escape(a.dataset.b)}"]`;
   return null;
 }
