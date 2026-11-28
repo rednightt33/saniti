@@ -19,29 +19,53 @@ const stockCols = (c: Ctx) => ({
 });
 
 /* ===================== Relative Return (logic.js L188-198) ===================== */
+/** the window of Relative return: 3D / 5D / 10D (rsN, which Rank change ranks too), or its Custom range (user decision
+    UD83 "1A", 2026-11-28, V11: the Custom popover of Cumulative return; base close = the session before From). A stored
+    range this date cannot show falls back to the rsN window with the card's note (check 1 RP-1). Rank change keeps rsN:
+    the rank history of one fixed range has no meaning */
+export interface RelSpan { b: number; e: number; custom: boolean; n: number | string; note: string | null; sessions: number }
+export function relSpan(c: Ctx): RelSpan {
+  const D = c.D, S = c.S, fixed = (note: string | null): RelSpan => ({ b: D.E - S.rsN, e: D.E, custom: false, n: S.rsN, note, sessions: S.rsN });
+  if (!S.rsAc || !S.rsAr) return fixed(null);
+  const K = calc(D), sp = K.span('C', S.rsAr, `${S.rsN}D`);
+  return sp.custom ? { b: sp.b, e: sp.e, custom: true, n: K.plabel(sp), note: sp.note, sessions: sp.e - sp.b } : fixed(sp.note);
+}
+/** each sector's value over the window: its return − IHSG's ('rel') or its index return ('abs'), highest first */
+export function relRows(c: Ctx) {
+  const D = c.D, rel = c.S.rsB === 'rel', w = relSpan(c), ih = M.retAt(D.IH, w.b, w.e);
+  const one = (nm: string): M.N => { const r = M.retAt(D.sec(nm), w.b, w.e); return rel ? M.minus(r, ih) : r };
+  const rows = D.names.map(nm => ({ nm, v: one(nm) })).filter(r => r.v != null).sort((a, b) => (b.v as number) - (a.v as number)) as { nm: string; v: number }[];
+  return { rows, ih, w, rel, one };
+}
 export const rsA: Card = {
   id: 'rsA', tab: 'rs', cls: 'rs-a', fit: ['.tb'],
   render(el, c) {
-    const D = c.D, S = c.S, K = calc(D), n = S.rsN, rel = S.rsB === 'rel';
-    const rows = D.names.map(nm => ({ nm, v: rel ? K.rr(nm, n) : M.ret(D.sec(nm), D.E, n) })).filter(r => r.v != null).sort((a, b) => (b.v as number) - (a.v as number)) as { nm: string; v: number }[];
-    const ih = M.ret(D.IH, D.E, n), mx = Math.max(...rows.map(r => Math.abs(r.v)), rel || ih == null ? 0 : Math.abs(ih)) * 1.1 || 1, X = (v: number) => 50 + (v / mx) * 50;
-    el.innerHTML = H3(W.rsA.title, W.rsA.sub(rel, n, D.market), SEG('n', W.rsA.window, [[3, '3D'], [5, '5D'], [10, '10D']], n) + SEG('b', '', [['rel', W.vs(D.market)], ['abs', W.rsA.abs]], S.rsB), c.win ? null : 'rsA')
-      + `<div class="tb"><div class="dvb">` + rows.map((r, k) => `<div class="r${r.nm === S.pin ? ' pk' : ''}" data-n="${esc(r.nm)}" role="button" tabindex="0" aria-pressed="${r.nm === S.pin}" data-tip="${esc(`<b>${esc(r.nm)}</b> · ${n}D<br>${rel ? `${esc(W.rsA.sector)} ${M.pct(M.ret(D.sec(r.nm), D.E, n))} · ${esc(D.market)} ${M.pct(ih)}<br>${esc(W.rsA.excess)} ${M.pp(r.v)}` : `${esc(W.col.ret)} ${M.pct(r.v)} · ${esc(D.market)} ${M.pct(ih)}`}<br>${esc(W.rsA.rank(k + 1, rows.length))}`)}"><span>${esc(D.short(r.nm))}</span><div class="tr"><span class="z" style="left:50%"></span><span class="bar ${r.v >= 0 ? 'pos' : 'neg'}" style="left:${Math.min(50, X(r.v)).toFixed(2)}%;width:${Math.abs(X(r.v) - 50).toFixed(2)}%"></span>${rel || ih == null ? '' : `<span class="bm" style="left:${X(ih).toFixed(2)}%"></span>`}</div><b class="${M.cls(r.v)}">${rel ? M.pp(r.v) : M.pct(r.v)}</b></div>`).join('')
-      + `</div></div><div class="lgd"><span>${esc(W.rsA.foot(rel, n, M.pct(ih), D.market))}</span><span class="sp"></span><span>${esc(M.rangeLabel(D.dates[D.E - n], D.dates[D.E], D.ref))}</span></div>`;
-    onSeg(el, 'n', v => { S.rsN = +v; c.redraw() });
+    const D = c.D, S = c.S, { rows, ih, w, rel } = relRows(c), hz = W.rsA.hz(w.n);
+    const mx = Math.max(...rows.map(r => Math.abs(r.v)), rel || ih == null ? 0 : Math.abs(ih)) * 1.1 || 1, X = (v: number) => 50 + (v / mx) * 50;
+    el.innerHTML = H3(W.rsA.title, W.rsA.sub(rel, w.n, D.market), SEG('n', W.rsA.window, [[3, '3D'], [5, '5D'], [10, '10D'], ['C', W.range.custom]], w.custom ? 'C' : S.rsN) + SEG('b', '', [['rel', W.vs(D.market)], ['abs', W.rsA.abs]], S.rsB), c.win ? null : 'rsA')
+      + `<div class="tb"><div class="dvb">` + rows.map((r, k) => `<div class="r${r.nm === S.pin ? ' pk' : ''}" data-n="${esc(r.nm)}" role="button" tabindex="0" aria-pressed="${r.nm === S.pin}" data-tip="${esc(`<b>${esc(r.nm)}</b> · ${esc(hz)}<br>${rel ? `${esc(W.rsA.sector)} ${M.pct(M.retAt(D.sec(r.nm), w.b, w.e))} · ${esc(D.market)} ${M.pct(ih)}<br>${esc(W.rsA.excess)} ${M.pp(r.v)}` : `${esc(W.col.ret)} ${M.pct(r.v)} · ${esc(D.market)} ${M.pct(ih)}`}<br>${esc(W.rsA.rank(k + 1, rows.length))}`)}"><span>${esc(D.short(r.nm))}</span><div class="tr"><span class="z" style="left:50%"></span><span class="bar ${r.v >= 0 ? 'pos' : 'neg'}" style="left:${Math.min(50, X(r.v)).toFixed(2)}%;width:${Math.abs(X(r.v) - 50).toFixed(2)}%"></span>${rel || ih == null ? '' : `<span class="bm" style="left:${X(ih).toFixed(2)}%"></span>`}</div><b class="${M.cls(r.v)}">${rel ? M.pp(r.v) : M.pct(r.v)}</b></div>`).join('')
+      + `</div></div><div class="lgd"><span>${esc(W.rsA.foot(rel, w.custom ? W.range.custom : w.n, M.pct(ih), D.market))}</span>${rangeNote(w.note)}<span class="sp"></span><span>${esc(M.rangeLabel(D.dates[w.b], D.dates[w.e], D.ref) + (w.custom ? DOT + W.sessions(w.sessions) : ''))}</span></div>`;
+    onSeg(el, 'n', (v, btn) => {
+      if (v === 'C') { customRange(c, btn, S.rsAr, r => { S.rsAc = true; S.rsAr = r }); return }
+      S.rsN = +v; S.rsAc = false; c.redraw();
+    });
     onSeg(el, 'b', v => { S.rsB = v; c.redraw() });
     rowLocks(el, '.dvb .r', c);
   },
   detail(c): Detail {
-    const D = c.D, K = calc(D), rel = c.S.rsB === 'rel', N = [1, 3, 5, 10, D.P('1M')], L = ['1D', '3D', '5D', '10D', '1M'];
+    const D = c.D, K = calc(D), rel = c.S.rsB === 'rel', N = [1, 3, 5, 10, D.P('1M')], L = ['1D', '3D', '5D', '10D', '1M'], { w, one } = relRows(c);
     const f = (nm: string, n: number) => (rel ? K.rr(nm, n) : M.ret(D.sec(nm), D.E, n));
-    const rows = D.names.map(nm => { const o: any = { nm, name: D.short(nm) }; N.forEach(n => (o['w' + n] = f(nm, n))); return o });
-    [...rows].filter(r => r['w' + c.S.rsN] != null).sort((p, q) => q['w' + c.S.rsN] - p['w' + c.S.rsN]).forEach((r, i) => (r.rk = i + 1));
+    // a Custom range adds its own column, the one the rank column ranks (its dates in the subtitle and the header's hint)
+    const key = w.custom ? 'wC' : 'w' + w.n, fmt = rel ? (v: number) => M.pp(v) : (v: number) => M.pct(v);
+    const rows = D.names.map(nm => { const o: any = { nm, name: D.short(nm) }; N.forEach(n => (o['w' + n] = f(nm, n))); if (w.custom) o.wC = one(nm); return o });
+    [...rows].filter(r => r[key] != null).sort((p, q) => q[key] - p[key]).forEach((r, i) => (r.rk = i + 1));
     return {
-      title: rel ? W.rsA.dTitleRel : W.rsA.dTitleAbs, sub: rel ? W.rsA.dSubRel(D.market) : W.rsA.dSubAbs,
-      cols: [{ k: 'name', l: W.col.sector }, ...N.map((n, i) => ({ k: 'w' + n, l: L[i], num: true, tone: true, f: rel ? (v: number) => M.pp(v) : (v: number) => M.pct(v) })), { k: 'rk', l: W.col.rank(`${c.S.rsN}D`), num: true, f: v => String(v) }],
-      rows, sort: ['w' + c.S.rsN, 1], onRow: r => c.lock(r.nm), isSel: r => r.nm === c.S.pin,
-      read: W.rsA.read(rel, D.market, c.S.rsN), ex: r => W.rsA.ex(r.name, r['w' + c.S.rsN], c.S.rsN, r.rk, rel, D.market),
+      title: rel ? W.rsA.dTitleRel : W.rsA.dTitleAbs, sub: (rel ? W.rsA.dSubRel(D.market) : W.rsA.dSubAbs) + (w.custom ? `${DOT}${W.range.custom} ${w.n}` : ''),
+      cols: [{ k: 'name', l: W.col.sector }, ...N.map((n, i) => ({ k: 'w' + n, l: L[i], num: true, tone: true, f: fmt })),
+             ...(w.custom ? [{ k: 'wC', l: W.range.custom, num: true, tone: true, hl: true, f: fmt, tip: `${w.n}${DOT}${W.sessions(w.sessions)}` }] : []),
+             { k: 'rk', l: W.col.rank(w.custom ? W.range.custom : `${w.n}D`), num: true, f: v => String(v) }],
+      rows, sort: [key, 1], onRow: r => c.lock(r.nm), isSel: r => r.nm === c.S.pin,
+      read: W.rsA.read(rel, D.market, w.n), ex: r => W.rsA.ex(r.name, r[key], w.n, r.rk, rel, D.market),
     };
   },
 };

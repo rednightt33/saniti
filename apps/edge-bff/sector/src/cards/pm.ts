@@ -245,46 +245,72 @@ export const pmT: Card = {
 
 /* ===================== stretched pairs (logic.js L672-690); a pair reads leader first over 1M (defect D19) ===================== */
 const RANK_H = (D: M.Data): Record<string, number> => ({ '3D': 3, '1W': D.P('1W'), '1M': D.P('1M') });
+/** the "Rank by" horizon: 3D / 1W / 1M, or the Custom range (user decision UD83 "1A", 2026-11-28, V11; base close = the
+    session before From). A stored range this date cannot show ranks by 1M with the card's note (check 1 RP-1). `label`
+    names it in the card's words ("1M", "3 Sep – 26 Nov"); `same` = the range is exactly the last 1M, where the filter can
+    keep nothing apart either */
+export interface RankBy { RK: string; b: number; e: number; custom: boolean; label: string; note: string | null; same: boolean }
+export function rankBy(c: Ctx): RankBy {
+  const D = c.D, S = c.S, K = calc(D), mo = D.P('1M'), fixed = (k: string, note: string | null): RankBy => ({ RK: k, b: D.E - RANK_H(D)[k], e: D.E, custom: false, label: k, note, same: k === '1M' });
+  if (S.stH !== 'C') return fixed(RANK_H(D)[S.stH] ? S.stH : '1M', null);
+  const sp = S.stR ? K.span('C', S.stR, '1M') : null;
+  if (!sp || !sp.custom) return fixed('1M', sp?.note ?? null);
+  return { RK: 'C', b: sp.b, e: sp.e, custom: true, label: K.plabel(sp), note: sp.note, same: sp.b === D.E - mo && sp.e === D.E };
+}
 /** every pair, its 1M leader first, with its spread over each horizon (pp) and the card's ranking and filter: ranked by
     the |spread| over the "Rank by" horizon; "Leader still ahead" / "Leader behind" keep the pairs whose spread over that
-    horizon is above / below 0 (all pairs when ranked by 1M, where every leader is ahead by its definition) */
-function stretched(c: Ctx, hz: [number, string][]) {
-  const D = c.D, S = c.S, K = calc(D), mo = D.P('1M'), RK = RANK_H(D)[S.stH] ? S.stH : '1M', F = RK === '1M' ? 'all' : S.stF;
+    horizon is above / below 0 (all pairs when ranked by 1M, where every leader is ahead by its definition, or by a
+    Custom range that is exactly the last 1M). A Custom range's spread is `sC`: the two sectors' returns − IHSG's over the
+    range, as the fixed horizons' (calc rr) */
+export function stretched(c: Ctx, hz: [number, string][]) {
+  const D = c.D, K = calc(D), mo = D.P('1M'), R = rankBy(c), RK = R.RK, F = R.same ? 'all' : c.S.stF;
+  const ih = M.retAt(D.IH, R.b, R.e), over = (x: string) => M.minus(M.retAt(D.sec(x), R.b, R.e), ih);
   let rows: any[] = [];
   D.names.forEach((x, i) => D.names.forEach((y, j) => {
     if (j <= i) return;
     const m = M.minus(K.rr(x, mo), K.rr(y, mo)), [a, b] = (m ?? 0) >= 0 ? [x, y] : [y, x], o: any = { a, b, n: `${D.short(a)} / ${D.short(b)}` };
     hz.forEach(([n, l]) => (o['s' + l] = M.minus(K.rr(a, n), K.rr(b, n))));
-    const sh = M.minus(K.rr(a, RANK_H(D)[RK]), K.rr(b, RANK_H(D)[RK]));
+    const sh = R.custom ? M.minus(over(a), over(b)) : M.minus(K.rr(a, RANK_H(D)[RK]), K.rr(b, RANK_H(D)[RK]));
+    if (R.custom) o.sC = sh;
     o.sh = sh; o.ak = sh == null ? null : Math.abs(sh);
     rows.push(o);
   }));
   const all = rows.length;
   if (F === 'up') rows = rows.filter(r => (r.sh ?? 0) > 0);
   if (F === 'dn') rows = rows.filter(r => (r.sh ?? 0) < 0);
-  return { rows, all, RK, F };
+  return { rows, all, RK, F, R };
 }
 export const pmS: Card = {
   id: 'pmS', tab: 'pm', cls: 'pm-s', stack: true,
   render(el, c) {
     const D = c.D, S = c.S, P0 = pair(c), N = S.stN;
-    const { rows: R, RK, F } = stretched(c, [[3, '3D'], [D.P('1W'), '1W'], [D.P('1M'), '1M']]);
-    let rows = R;
-    const SK = M.msKeep(S.stS, k => ['n', 'ak', 's3D', 's1W', 's1M'].includes(k)), DEF: M.Level = ['ak', 1];
+    const { rows: RR, RK, F, R: by } = stretched(c, [[3, '3D'], [D.P('1W'), '1W'], [D.P('1M'), '1M']]);
+    let rows = RR;
+    // a Custom range shows its own column after the fixed three, the one the pairs are ranked by; its head reads "Custom"
+    // (the range in its hint, the subtitle and the legend), so the four spreads fit the card's 500 px at 1440
+    const KS = ['s3D', 's1W', 's1M', ...(by.custom ? ['sC'] : [])];
+    const SK = M.msKeep(S.stS, k => ['n', 'ak', ...KS].includes(k)), DEF: M.Level = ['ak', 1];
     M.msSort(rows, SK, { n: 1 }, DEF);
     const tot = rows.length; rows = N === 'all' ? rows : rows.slice(0, +N);
-    const LAB = { n: W.col.pair, ak: W.pmS.abs(RK), s3D: W.pmS.sp('3D'), s1W: W.pmS.sp('1W'), s1M: W.pmS.sp('1M') };
-    const th = (k: string, l: string, cl = '') => msTh(SK, k, esc(l), cl, '', { def: DEF, txt: k === 'n' }), td = (v: M.N, k: string) => `<td class="${M.cls(v, 1)}${k === 's' + RK ? ' hz' : ''}">${M.pp(v, 1)}</td>`;
-    const ctl = H3(W.pmS.title, W.pmS.sub(RK), SEG('h', W.pmS.rank, [['3D', '3D'], ['1W', '1W'], ['1M', '1M']], RK), c.win ? null : 'pmS')
-      + `<div class="pmbar">${SEG('f', '', [['all', W.pmS.all], ['up', W.pmS.still], ['dn', W.pmS.turning]], F, RK === '1M' ? { up: W.pmS.disabled, dn: W.pmS.disabled } : {})}<span class="sp"></span>${SEG('n', W.pmS.show, [['7', W.pmS.top(7)], ['all', W.pmS.allRows]], N)}</div>`;
+    // the legend names a Custom range "Custom" as its column does and keeps one line, so the top 7 pairs stay in view (check 1
+    // RP-4); the range itself is in the subtitle and the column's hint
+    const hzL = by.custom ? W.range.custom : by.label;
+    const LAB: Record<string, string> = { n: W.col.pair, ak: W.pmS.abs(hzL), s3D: W.pmS.sp('3D'), s1W: W.pmS.sp('1W'), s1M: W.pmS.sp('1M'), sC: W.range.custom };
+    const th = (k: string, l: string, cl = '', tip = '') => msTh(SK, k, esc(l), cl, tip, { def: DEF, txt: k === 'n' }), td = (v: M.N, k: string) => `<td class="${M.cls(v, 1)}${k === 's' + RK ? ' hz' : ''}">${M.pp(v, 1)}</td>`;
+    const off = by.same ? (by.custom ? W.pmS.disabledC : W.pmS.disabled) : '';
+    const ctl = H3(W.pmS.title, W.pmS.sub(by.label), SEG('h', W.pmS.rank, [['3D', '3D'], ['1W', '1W'], ['1M', '1M'], ['C', W.range.custom]], RK), c.win ? null : 'pmS')
+      + `<div class="pmbar">${SEG('f', '', [['all', W.pmS.all], ['up', W.pmS.still], ['dn', W.pmS.turning]], F, off ? { up: off, dn: off } : {})}<span class="sp"></span>${SEG('n', W.pmS.show, [['7', W.pmS.top(7)], ['all', W.pmS.allRows]], N)}</div>`;
     // the window shows only "Spread across horizons": the card's controls rank, filter and limit it (user 2026-11-27, V7)
     el.classList.toggle('ctlo', c.win);
-    el.innerHTML = c.win ? ctl : ctl
-      + `<div class="tbl-wrap" data-scroll="y"><table class="tbl padat"><thead><tr>${th('n', LAB.n, 'l')}${th('s3D', LAB.s3D)}${th('s1W', LAB.s1W)}${th('s1M', LAB.s1M)}</tr></thead><tbody>`
-      + rows.map(r => { const on = isChosen(P0, r.a, r.b); return `<tr class="${on ? 'on' : ''}" data-a="${esc(r.a)}" data-b="${esc(r.b)}" role="button" tabindex="0" aria-pressed="${on}" title="${esc(on ? W.pmS.rowUnTip : W.pmS.rowTip)}"><td class="l"><b>${esc(r.n)}</b></td>${td(r.s3D, 's3D')}${td(r.s1W, 's1W')}${td(r.s1M, 's1M')}</tr>` }).join('')
-      + `</tbody></table></div><div class="lgd">${msNote(SK, LAB, { n: 1 }, W.pmS.defOrder(RK))}<span>${esc(W.pmS.foot(N === 'all' ? null : Math.min(+N, tot), tot))}</span><span class="sp"></span><span>${esc(M.dateIn(D.dates[D.E], D.ref))}</span></div>`;
+    el.innerHTML = c.win ? ctl + (by.note ? `<div class="lgd">${rangeNote(by.note)}</div>` : '') : ctl
+      + `<div class="tbl-wrap" data-scroll="y"><table class="tbl padat"><thead><tr>${th('n', LAB.n, 'l')}${th('s3D', LAB.s3D)}${th('s1W', LAB.s1W)}${th('s1M', LAB.s1M)}${by.custom ? th('sC', W.range.custom, '', W.pmS.customTip(by.label)) : ''}</tr></thead><tbody>`
+      + rows.map(r => { const on = isChosen(P0, r.a, r.b); return `<tr class="${on ? 'on' : ''}" data-a="${esc(r.a)}" data-b="${esc(r.b)}" role="button" tabindex="0" aria-pressed="${on}" title="${esc(on ? W.pmS.rowUnTip : W.pmS.rowTip)}"><td class="l"><b>${esc(r.n)}</b></td>${td(r.s3D, 's3D')}${td(r.s1W, 's1W')}${td(r.s1M, 's1M')}${by.custom ? td(r.sC, 'sC') : ''}</tr>` }).join('')
+      + `</tbody></table></div><div class="lgd">${msNote(SK, LAB, { n: 1 }, W.pmS.defOrder(hzL))}<span>${esc(W.pmS.foot(N === 'all' ? null : Math.min(+N, tot), tot))}</span>${rangeNote(by.note)}<span class="sp"></span><span>${esc(M.dateIn(D.dates[D.E], D.ref))}</span></div>`;
     // a new ranking horizon ranks the window's table too (its own column sort set back)
-    onSeg(el, 'h', v => { S.stH = v; S.stS = []; if (c.win) S.dS = []; c.redraw() });
+    onSeg(el, 'h', (v, btn) => {
+      if (v === 'C') { customRange(c, btn, S.stR, r => { S.stH = 'C'; S.stR = r; S.stS = []; if (c.win) S.dS = [] }); return }
+      S.stH = v; S.stS = []; if (c.win) S.dS = []; c.redraw();
+    });
     onSeg(el, 'f', v => { S.stF = v; c.redraw() });
     onSeg(el, 'n', v => { S.stN = v; c.redraw() });
     if (c.win) return;
@@ -297,11 +323,14 @@ export const pmS: Card = {
   /** Spread across horizons: every horizon of each pair, ranked, filtered and limited by the card's controls above it */
   detail(c): Detail {
     const D = c.D, S = c.S, P0 = pair(c), H: [number, string][] = [[1, '1D'], [3, '3D'], [D.P('1W'), '1W'], [D.P('2W'), '2W'], [D.P('1M'), '1M'], [D.P('3M'), '3M']];
-    const { rows, all, RK, F } = stretched(c, H), N = S.stN === 'all' ? null : +S.stN;
+    const { rows, all, RK, F, R: by } = stretched(c, H), N = S.stN === 'all' ? null : +S.stN;
     rows.forEach(r => { r.name = r.n; r.pa = r.a; r.pb = r.b });
+    // the six fixed horizons stay; ranked by a Custom range, its column joins them, marked as the ranking one (V11)
+    const pp1 = (v: number) => M.pp(v, 1);
     return {
-      title: W.pmS.dTitle, sub: W.pmS.dSubWin(N == null ? rows.length : Math.min(N, rows.length), rows.length, all, RK, F !== 'all'), search: W.search.pair,
-      cols: [{ k: 'name', l: W.col.pair }, ...H.map(([, l]) => ({ k: 's' + l, l: W.pmS.sp(l), num: true, tone: true, hl: l === RK, f: (v: number) => M.pp(v, 1) }))],
+      title: W.pmS.dTitle, sub: W.pmS.dSubWin(N == null ? rows.length : Math.min(N, rows.length), rows.length, all, by.label, F !== 'all'), search: W.search.pair,
+      cols: [{ k: 'name', l: W.col.pair }, ...H.map(([, l]) => ({ k: 's' + l, l: W.pmS.sp(l), num: true, tone: true, hl: l === RK, f: pp1 })),
+             ...(by.custom ? [{ k: 'sC', l: W.pmS.sp(W.range.custom), num: true, tone: true, hl: true, f: pp1, tip: W.pmS.customTip(by.label) }] : [])],
       rows, sort: ['ak', 1], limit: N ?? undefined, limitNone: q => W.pmS.noneTop(q, N as number),
       onRow: r => setPair(c, r.pa, r.pb), isSel: r => isChosen(P0, r.pa, r.pb),
       read: W.pmS.read, ex: r => W.pmS.ex(D.short(r.pa), D.short(r.pb), r.s1M, r.s1D),

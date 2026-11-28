@@ -13,6 +13,13 @@ import { TOUCH, tap } from '../../shared/touch-words.ts';
 export { TOUCH };
 /** the single-sector cards' sector until one is locked */
 const AUTO = 'the strongest sector this week until you lock one';
+/** a window of n sessions ("5D") or a Custom range's label ("3 Sep – 26 Nov"; UD83, V11) */
+const hzOf = (w: number | string) => (typeof w === 'number' ? `${w}D` : w);
+const overOf = (w: number | string) => (typeof w === 'number' ? `the last ${w} sessions` : w);
+/** "a 1W return", "a return over 8 Sep – 6 Nov" (a Custom range's label holds a date) */
+const retW = (hz: string) => (/\d\s[A-Z][a-z]{2}/.test(hz) ? `return over ${hz}` : `${hz} return`);
+/** the stocks of the market row that no sector file holds (the "Other" stocks): a Custom range cannot count them */
+const otherC = (k: number) => `${plural(k, 'stock')} without an IDX-IC sector ${k === 1 ? 'has' : 'have'} no daily closes file, so a Custom range does not count ${k === 1 ? 'it' : 'them'}`;
 const turnUp = (corner: string | null) => (corner ? `${corner} = turning up: up over the shorter horizon, down over the longer.` : 'The two horizons have the same length.');
 
 export const W = {
@@ -152,13 +159,16 @@ export const W = {
   /* ---------- Relative strength ---------- */
   rsA: {
     title: 'Relative return', window: 'Window', abs: 'Absolute', sector: 'Sector', excess: 'Excess',
-    sub: (rel: boolean, n: number, m: string) => (rel ? `Sector return − ${m} return over the last ${n} sessions (pp)` : `Sector index return over the last ${n} sessions · dashed line = ${m}`),
+    // a window of n sessions or a Custom range's label (UD83 "1A", V11)
+    sub: (rel: boolean, n: number | string, m: string) => (rel ? `Sector return − ${m} return over ${overOf(n)} (pp)` : `Sector index return over ${overOf(n)} · dashed line = ${m}`),
     rank: (k: number, n: number) => `Rank ${k} of ${n}`,
-    foot: (rel: boolean, n: number, v: string, m: string) => (rel ? `${m} ${n}D ${v} is the zero line` : `${m} ${n}D ${v}`),
+    foot: (rel: boolean, n: number | string, v: string, m: string) => (rel ? `${m} ${hzOf(n)} ${v} is the zero line` : `${m} ${hzOf(n)} ${v}`),
+    hz: hzOf,
     dTitleRel: 'Relative return by window', dTitleAbs: 'Return by window', dSubRel: (m: string) => `Sector − ${m} (pp)`, dSubAbs: 'Sector index return',
     // check 1 OR-9: plain wording for the rank's window
-    read: (rel: boolean, m: string, w: number) => (rel ? `Each value = sector return − ${m} return over that window, in percentage points; positive = ahead of ${m}. The rank column ranks the ${w}D window, the one picked on the card.` : `Each value = the sector index return over that window. The rank column ranks the ${w}D window, the one picked on the card.`),
-    ex: (n: string, v: number | null, w: number, rk: number, rel: boolean, m: string) => (rel ? `${n} ${w}D ${pp(v)} = over the last ${w} sessions it ${(v ?? 0) >= 0 ? 'beat' : 'trailed'} ${m} by that much, rank ${rk} on ${w}D` : `${n} ${w}D ${pct(v)} = its index over the last ${w} sessions, rank ${rk} on ${w}D`),
+    read: (rel: boolean, m: string, w: number | string) => (rel ? `Each value = sector return − ${m} return over that window, in percentage points; positive = ahead of ${m}. The rank column ranks the ${hzOf(w)} window, the one picked on the card.` : `Each value = the sector index return over that window. The rank column ranks the ${hzOf(w)} window, the one picked on the card.`)
+      + (typeof w === 'number' ? '' : ' Custom = the range picked on the card, from the close of the session before From.'),
+    ex: (n: string, v: number | null, w: number | string, rk: number, rel: boolean, m: string) => (rel ? `${n} ${hzOf(w)} ${pp(v)} = over ${overOf(w)} it ${(v ?? 0) >= 0 ? 'beat' : 'trailed'} ${m} by that much, rank ${rk} on ${hzOf(w)}` : `${n} ${hzOf(w)} ${pct(v)} = its index over ${overOf(w)}, rank ${rk} on ${hzOf(w)}`),
   },
   rsB: {
     title: 'Rank change', up: 'Up 3+ places', down: 'Down 3+ places',
@@ -336,6 +346,9 @@ export const W = {
     title: 'Stretched pairs', rank: 'Rank by', all: 'All', still: 'Leader still ahead', turning: 'Leader behind', show: 'Show', allRows: 'All',
     sub: (h: string) => `Pairs ranked by their return gap over ${h} · each pair reads its 1M leader first (pp)`,
     disabled: 'Ranked by 1M: every pair has its leader ahead', top: (n: number) => `Top ${n}`,
+    // UD83 "1A", V11: a Custom range that is exactly the last 1M filters nothing either
+    disabledC: 'This range is the last 1M: every pair has its leader ahead',
+    customTip: (r: string) => `Spread over the Custom range ${r}, the one the pairs are ranked by`,
     abs: (h: string) => `|Spread ${h}|`, sp: (h: string) => `Spread ${h}`, rowTip: tap('Click to open in the pair ratio', 'Tap to open in the pair ratio'), rowUnTip: tap('Click again to choose no pair', 'Tap again to choose no pair'),
     defOrder: (h: string) => `Order: |spread ${h}| (default)`,
     foot: (n: number | null, tot: number) => (n == null ? `${plural(tot, 'pair')} · spread = A − B (pp)` : `Top ${n} of ${tot} · spread = A − B (pp)`),
@@ -368,11 +381,21 @@ export const W = {
     sub: '% of stocks up over 1D, 1W and 1M, and above their EMA50 and EMA200 · green ≥ 50%',
     dx: (ms: number, hz: string) => `Δ EMA${ms} ${hz}`,
     // check 1 D-2, BD-6: Up 1D is Feature 08's count (= the Overview); Up 1W and 1M say their denominator
-    cellTip: (n: number, N: number, v: number, of: number | null, hz: string | null) => `${n} of ${N} stocks · ${v.toFixed(1)}%` + (hz && of != null && of > N ? ` · ${of - N} of the ${of} stocks have no ${hz} return and are not counted` : ''),
+    cellTip: (n: number, N: number, v: number, of: number | null, hz: string | null, why = '') => `${n} of ${N} stocks · ${v.toFixed(1)}%` + (hz && of != null && of > N ? ` · ${of - N} of the ${of} stocks have no ${retW(hz)} and are not counted` : '') + (why ? ` · ${why}` : ''),
     colTip: (k: string) => (k === 'u1' ? 'Share of the stocks that closed above their own previous close (as the Overview)' : k.startsWith('u') ? 'Share of the stocks with a return above 0, of the stocks that have that return' : 'Share of the stocks closing above that average (of the stocks that have one)'),
     dlTip: 'Change in % of stocks above EMA50 over 5 sessions (pp)',
     dxTip: (ms: number, hz: string) => `Change in % of stocks above EMA${ms} over ${hz} (pp)`,
     addCol: (n: number) => `+ Column${n ? ' · ' + n : ''}`, addAria: 'Add columns', addHead: 'Change in % of stocks above',
+    // UD84 "2A" (V12): one more Up column over a range the viewer picks, after Up 1M; none until a range is picked
+    upOver: 'Up over', upPick: 'Custom…', upPickTip: 'Add a column: the share of each sector’s stocks up over a date range you pick',
+    upChange: (r: string) => `Change the range of the Up ${r} column`, upRemove: (r: string) => `Remove the Up ${r} column`,
+    upTip: 'Share of the stocks with a return above 0 over the range (from the close of the session before From), of the stocks that have that return',
+    upLoading: 'Loading the stocks’ daily closes for this column…',
+    upLoadingFoot: (r: string) => `Up ${r}: loading the daily closes of the 11 sectors’ stocks…`,
+    upMissing: (r: string) => `Up ${r}: the stocks’ daily closes are not published, so the column cannot be counted.`,
+    upFailed: (r: string) => `Up ${r}: the stocks’ daily closes could not be read. Try again in a minute.`,
+    upNone: 'The Up column’s range has no session up to this date. Pick another range.',
+    otherC,
     foot: tap('Hover a cell for the stock count', 'Tap a cell for the stock count') + ' · Δ = change in % above EMA50 over 1 week',
     // check 1 D-7: the market row's stocks without a sector
     other: (m: string, k: number) => `${m} (all) also counts ${plural(k, 'stock')} without an IDX-IC sector, which no sector row shows`,
@@ -391,16 +414,21 @@ export const W = {
   },
   brN: {
     title: 'Advancers and decliners', period: 'Period', up: 'Up', flat: 'Unchanged', down: 'Down', half: 'Tick = 50%',
-    sub: (h: string, den: string) => `Stocks up, flat and down over ${h} · sorted by share up · ${den}`,
+    sub: (h: string, den: string) => `Stocks up, flat and down over ${h} · sorted by share up` + (den ? ` · ${den}` : ''),
     hz: { r1d: '1D', r5d: '1W', r1m: '1M' } as Record<string, string>,
-    tip: (u: number, f: number, d: number, N: number, of: number | null, hz: string) => `Up ${u} · flat ${f} · down ${d} of ${N}` + (of != null && of > N ? ` · ${of - N} of the ${of} stocks have no ${hz} return` : ''),
+    tip: (u: number, f: number, d: number, N: number, of: number | null, hz: string) => `Up ${u} · flat ${f} · down ${d} of ${N}` + (of != null && of > N ? ` · ${of - N} of the ${of} stocks have no ${retW(hz)}` : ''),
     // check 1 D-2, BD-6: 1D as the Overview; 1W and 1M say who is counted
     den1d: '1D vs each stock’s own previous close',
-    den: (hz: string, N: number, of: number) => (N < of ? `${N} of ${of} stocks have a ${hz} return` : `every stock has a ${hz} return`),
+    den: (hz: string, N: number, of: number) => (N < of ? `${N} of ${of} stocks have a ${retW(hz)}` : `every stock has a ${retW(hz)}`),
     dNote: (k: number) => `${plural(k, 'stock')} did not trade on the previous session: counted against ${k === 1 ? 'its' : 'their'} own last close, shown “—” here.`,
     adv: 'Up', dec: 'Down', unch: 'Flat',
+    // UD83 "1A", V11: a Custom range counts every stock from the eleven sectors' daily closes
+    loading: 'Loading the daily closes of the 11 sectors’ stocks…',
+    missing: 'The stocks’ daily closes are not published, so a Custom range cannot be counted. Pick 1D, 1W or 1M.',
+    failed: 'The stocks’ daily closes could not be read. Try again in a minute, or pick 1D, 1W or 1M.',
+    otherC,
     dTitle: (w: string, h: string) => `${w} · stocks ${h}`, dSub: (u: number, f: number, d: number) => `${u} up · ${f} unchanged · ${d} down`,
-    read: 'Status = the stock’s move over the chosen period: up, flat or down. 1D compares each stock with its own previous close (as the Overview); 1W and 1M count the stocks that have that return. Close and volume are the day’s.',
+    read: 'Status = the stock’s move over the chosen period: up, flat or down. 1D compares each stock with its own previous close (as the Overview); 1W and 1M count the stocks that have that return; a Custom range compares its last close with the close of the session before From, from the sector’s daily closes. Close and volume are the day’s.',
     ex: (n: string, c: string, r: number | null, s: number | null) => `${n} closed at ${c}, ${pct(r)} → ${s == null ? 'not counted' : s > 0 ? 'up' : s < 0 ? 'down' : 'flat'}`,
   },
   brD: {

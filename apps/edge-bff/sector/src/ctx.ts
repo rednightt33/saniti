@@ -20,6 +20,8 @@ export const DEFAULT_STATE = {
   // Relative Strength
   rsN: 5, rsB: 'rel', rbK: '5' as string, rbD: null as string | null, rsWn: '8' as string, rsWr: null as M.Range | null, rsWS: [] as M.Level[],
   rsS: [] as M.Level[], rsOpen: [] as string[], rsLw: '3M' as Pk, rsLr: null as M.Range | null, rsLh: null as string | null,
+  // Relative return's Custom range (UD83 "1A", V11): shown instead of its rsN window while rsAc; Rank change keeps rsN
+  rsAc: false as boolean, rsAr: null as M.Range | null,
   // Rotation
   rotV: 'map', rotT: 4, rotK: null as string | null, rotIh: true, cmpW: 1, cmpS: 'ang', rotSel: [] as string[], rotP: 5,
   rbV: 'ch',                                                // Rotation detail's window: its quadrant changes ('ch') or all its columns ('all')
@@ -28,9 +30,12 @@ export const DEFAULT_STATE = {
   pmA: null as string | null, pmB: null as string | null, pqM: 'sp', pqP: '1M' as Pk, pqR: null as M.Range | null, pqW: 60, pqS: [] as M.Level[],
   prP: '6M' as Pk, prR: null as M.Range | null, prMA: 50, prMk: null as string | null,
   btW: '120' as string, btR: null as M.Range | null, btB: 'IHSG', btS: [] as M.Level[], stH: '1M', stF: 'all', stN: '7', stS: [] as M.Level[],
+  stR: null as M.Range | null,                              // Stretched pairs' "Rank by" Custom range (stH 'C'; UD83, V11)
   // Breadth
   bhS: M.MARKET as string, bhM: 50 as 50 | 200, bhP: '6M' as Pk, bhR: null as M.Range | null, bhV: null as [string, string] | null, bhX: [] as string[],
   bhHid: [] as string[], bhMk: null as string | null, btC: 'pct', btTS: [] as M.Level[], btX: [] as string[], brM: 'ema', adH: 'r1d', bdF: 'all', bdS: [] as M.Level[], bdQ: '',
+  adR: null as M.Range | null,                              // Advancers and decliners' Custom range (adH 'C'; UD83, V11)
+  btU: null as M.Range | null,                              // the Breadth heatmap table's "Up <range>" column (UD84 "2A", V12); none: no column
   // a window's detail table: its sort levels and search
   dS: [] as M.Level[], dQ: '',
 };
@@ -142,6 +147,23 @@ export function calc(D: M.Data): Calc {
   };
   cache.set(D, c);
   return c;
+}
+/** every sector's stock file at once (UD83-UD84, V11-V12: a Custom range on a card that counts every stock needs the eleven
+    files, about 1 MB): asks for all of them, then 'ready' with the files by sector only when every one is in, so a card
+    never counts part of the market; else 'loading' while any is on its way, then 'missing' or 'error' */
+export type AllStocks = { state: 'ready'; files: Record<string, StocksFile> } | { state: 'loading' | 'missing' | 'error' };
+export function allStocks(c: Ctx, names: string[] = c.D.names): AllStocks {
+  const st = names.map(n => [n, c.stocks(n)] as const);
+  if (st.every(([, s]) => s.state === 'ready')) return { state: 'ready', files: Object.fromEntries(st.map(([n, s]) => [n, (s as { file: StocksFile }).file])) };
+  for (const k of ['loading', 'missing', 'error'] as const) if (st.some(([, s]) => s.state === k)) return { state: k };
+  return { state: 'error' };
+}
+/** every stock's return over the sessions [b, e] of the page's data, from the sector files (M.rangeReturns); a stock of no
+    sector file (the "Other" stocks without an IDX-IC sector) has none */
+export function stockReturns(D: M.Data, files: Record<string, StocksFile>, b: number, e: number): Map<string, N> {
+  const out = new Map<string, N>();
+  for (const f of Object.values(files)) for (const [t, v] of M.rangeReturns(f, D.dates, b, e)) out.set(t, v);
+  return out;
 }
 /** the sector a single-sector card shows: the locked one, else the strongest of the week (defect: Infra shown silently) */
 export const shown = (c: Ctx) => (c.S.pin && c.D.names.includes(c.S.pin) ? c.S.pin : calc(c.D).strongest);
