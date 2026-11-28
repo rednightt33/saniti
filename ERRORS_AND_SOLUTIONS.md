@@ -8896,7 +8896,7 @@ in its staleness check.
   (`main.py:901` → `903`, `screeners.routes`; look-ahead gate run 46144651198, job screener-worker). Every pointer into
   that file moved through its line diff from `origin/main` (1 moved, none inside a changed hunk); the pointer test passes.
 
-### M580 — Check 3: 31 findings of five checkers on EXEC-RADAR-VIEW and Sector V11-V13 (2026-11-28; fixed in `6a500c58`, on the branch; tested by its author only; one part asked, UD87)
+### M580 — Check 3: 31 findings of five checkers on EXEC-RADAR-VIEW and Sector V11-V13 (2026-11-28; fixed in `6a500c58`, `c934e3f0`, on the branch; tested by its author only; one part asked, UD87)
 
 - **The user's words (2026-11-28):** "assign 5 sonnet 5.5 medium untuk cek, fix temuan". Five Sonnet agents at medium effort
   checked the local builds of the beta's code (`bf0c4100`): the Radar board (`agents_20261128-radar-board`, RB), the
@@ -8929,6 +8929,12 @@ in its staleness check.
      oracle forgave any overlap as drawn. Fix: a lexer over strings, templates and markup on seven pages (it found one
      more Sector aria label); every script under `shared/`; an overlap forgiven only between a pinned layer and what
      scrolls under it, targets measured as they show.
+- **A regression of the fix itself, caught before the push to `main`:** the author's run of `sector/tests/look/v11.mjs`
+  failed at 390 and 360 px ("pmS: no Custom choice"). Verified cause: `keepFocusClear` (RB-2) also moved a scroller on a
+  mouse or finger press (a press focuses its control), so the Sector's sideways tab bar slid away before the click landed
+  and the Pair matrix tab never opened. Fix (`c934e3f0`): only the keyboard's focus moves a scroller. New steps: a click
+  and a tap on every tab of the phone's tab bar (Sector check3), a click on a board card under the fade (Radar check3);
+  both fail on `6a500c58` and pass on `c934e3f0`.
 - **Re-tests (rule 8, part of the user's order):** M578's OV2-1, RP2-2 and OV2-2 fixed; M576's MX2-8 partly (the
   Backtest's index.html still said click), its open part fixed in `6a500c58` (EW3-1).
 - **Asked (UD87):** SB-2, white text on the middle steps of the seven-step heat scale the Sector page shares with the

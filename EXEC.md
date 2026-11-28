@@ -18537,7 +18537,7 @@ yang ada di page sector, yang sifatnya top and bottom."
   OV2-1, OV2-2, RP2-2 dari M578), Breadth V12-V13 (`-sector-breadth`), lintas EDGE (`agents_20261128-edge-wide`: logo
   bersama, registri penyimpanan, CSP Radar, mode contoh, kata sentuh MX2-8). Temuan diperbaiki di branch; deploy berikutnya
   ditanyakan dulu.
-- **Hasil cek 3 (2026-11-28):** 31 temuan (1 berat, 21 sedang, 9 kecil). 29 diperbaiki di `6a500c58` (branch), RB-4
+- **Hasil cek 3 (2026-11-28):** 31 temuan (1 berat, 21 sedang, 9 kecil). 29 diperbaiki di `6a500c58` dan `c934e3f0` (branch), RB-4
   tetap menurut keputusan EW2-5 (kotak cari diperbaiki), SB-2 ditanyakan (UD87). Angka V11 dan V12 dihitung ulang oleh dua
   pemeriksa dari file asli: 0 selisih. Uji ulang: OV2-1, RP2-2, OV2-2 beres; MX2-8 sebagian, sisanya diperbaiki di
   `6a500c58`. Semua perbaikan diuji pembuatnya saja (31 baris ledger menunggu uji ulang, bila user menyetujui dengan model

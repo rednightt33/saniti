@@ -357,7 +357,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
 | `agents_20261128-radar-board/RB-1` | At 1152 screen width the filter bar overflows: the search field is cut off at the right | `6a500c58` | branch | M580 | 0 |
-| `agents_20261128-radar-board/RB-2` | Keyboard Tab leaves a card partly outside its row, under the fade, without scrolling it fully into view | `6a500c58` | branch | M580 | 0 |
+| `agents_20261128-radar-board/RB-2` | Keyboard Tab leaves a card partly outside its row, under the fade, without scrolling it fully into view | `6a500c58`, `c934e3f0` | branch | M580 | 0 |
 | `agents_20261128-radar-board/RB-3` | Empty-box advice is wrong when the search (or Show) causes the empty board | `6a500c58` | branch | M580 | 0 |
 | `agents_20261128-radar-board/RB-4` | Filter bar controls stay small under touch (22 px segments, 32 px buttons/search) | `6a500c58` | branch | M580 | 0 |
 | `agents_20261128-radar-board/RB-5` | Card sparkline sits inconsistently: beside the tags when two tags, wrapped below when three | `6a500c58` | branch | M580 | 0 |
