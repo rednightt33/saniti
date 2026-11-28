@@ -263,7 +263,7 @@ th .sk,.hd .sk{margin-left:3px;white-space:nowrap}th .sk sup,.hd .sk sup{font-si
 .rs-d .tbl tr.u td:first-child{padding-left:42px;color:var(--text-2);background:var(--surface-2)}
 .rs-d .tbl tr.u{cursor:default}
 .rs-d .nmx{display:inline-block;white-space:nowrap;vertical-align:bottom}
-.rs-d .car{position:relative;display:inline-grid;place-items:center;width:20px;height:20px;margin:0 4px 0 -4px;padding:0;border:0;border-radius:4px;background:none;color:var(--text-3);vertical-align:middle;box-shadow:none}
+.rs-d .car{position:relative;display:inline-grid;place-items:center;width:20px;height:20px;margin:0 4px 0 -2px;padding:0;border:0;border-radius:4px;background:none;color:var(--text-3);vertical-align:middle;box-shadow:none}
 .rs-d .car:hover{background:var(--hover);color:var(--text)}
 
 /* ---------- Rotation ---------- */
@@ -580,3 +580,6 @@ g.dt{cursor:pointer}
 @container sg (width < 4ch){.d4>b{visibility:hidden}}
 .br-t col.c-up.y{width:94px}   /* a range across a year end: its dates with their years, still two lines (check 3 SB-1) */
 .br-t col.c-e2{width:66px}   /* "> EMA200" kept whole needs 58 px of text (check 3 SB-1) */
+/* check 3 (2026-11-28): the drill-down's open/close arrow stands 2 px further from the table's left edge, so its 44 px tap
+   area (12 px each side on a touch screen) stays inside the table on every row; on the first row the table's leftmost
+   2 px did not take a tap (measured 42-43 px) */
