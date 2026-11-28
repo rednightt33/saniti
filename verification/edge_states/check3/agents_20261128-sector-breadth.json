@@ -1,0 +1,60 @@
+{
+ "run": "agents_20261128-sector-breadth",
+ "area": "Sector page V12 (Up <range> column), V13 (market rows without band), Breadth tab regression",
+ "model": "sonnet",
+ "checked": [
+  "V12 figures: own script (A/recompute.mjs) over the gzip sector-stocks-* closes + sector-meta + sector-day-2026-11-26 (base = close of the session before From, flat counted in N, null closes excluded) vs the page, 5 ranges (2 Nov-26 Nov, 3 Sep-30 Oct, 18 Nov-26 Nov, 1 Dec 2025-26 Nov, 1 Oct-26 Nov) x 11 sectors + IHSG (all) x % and Stock count = 120 cells, 0 mismatches. Also matches SECTOR_FORMULAS 8.7 example (IHSG 102/819 for 30 Sep-26 Nov = 12%, Financials 12/95).",
+  "IHSG (all) tooltip: '17 of the 838 stocks have no return ... 8 stocks without an IDX-IC sector have no daily closes file' = 838-821; sector no-return counts 1+1+2+4+1=9 plus 8 Other = 17 (consistent).",
+  "Heat: same % gives the same background in Up 1D/1W/1M and the new column (no inconsistency, 12 rows, light+dark); new column text contrast measured (see SB-2).",
+  "Sorting by the new column: first click descending (12,18,16..->sorted 18,16,16,15..), second ascending, third back to default; IHSG row stays pinned first; keyboard Enter on header sorts; also sorted state survives a date change and is cleared by x.",
+  "Loading state: stock files held with a route gate: all 12 cells '...', tip 'Loading the stocks daily closes for this column...', legend 'Up 30 Sep - 26 Nov: loading...', never a partial count; released -> real numbers. One file 404 (idxtechno): all 12 cells '-', legend 'could not be read', no partial count.",
+  "Page-date fallback with range 30 Oct-26 Nov: dates 25 Nov, 19 Nov, 12 Nov, 5 Nov show the column clamped to the page date with note 'The Custom range ends after the date shown'; 12 Nov IHSG 372/820 = 45% and 5 Nov 233/821 = 28% recomputed independently = page; 30 Oct (range has no session) -> column gone, control back to Custom..., note 'The Up column's range has no session up to this date'; returning to 26 Nov restores the column.",
+  "Width: table min-width 600 px; at 1152 (wrap 514) and 390/360 (326-356) it scrolls sideways inside the card with the fade cue (xs-r / xs-sl) and no page scroll (pageScroll 0 at 1440, 1152, 390, 360, light+dark); at 1440 the 9-column table is 658 px, no scroll.",
+  "Window (expand icon) of the Breadth table: same control, column after Up 1M, figures identical to the card, no page scroll at 1440 and 390.",
+  "Keyboard: Enter on Custom... opens the popover (focus in From), Enter applies, focus returns to Custom..., Tab reaches the x with a 2px solid focus ring, Enter removes it and focus returns to Custom....",
+  "Touch (390/360, hasTouch): controls 115x28, 26x26, 22x22 visible size; hit areas are the page's invisible 44 px areas (touch.ts); v11 touch-overlap step passed.",
+  "V13: v11.mjs V13 steps pass (light+dark) on fixture and real files; own sweep (v13sweep.mjs, probe9.mjs) over every card and window of the five tabs, light+dark: market rows (Breadth table IHSG (all), Advancers IHSG (all) line, windows of Cumulative return, Momentum, Breadth heatmap windows) have a transparent/no band same as an ordinary row, bold 600 kept; clicking the market row in the windows does not add the 'on' pick band. CSS search (sector.css 368-369, 391-392, 463-465, 123): no other market-row fill found; .fw-tb .hc surface-2 fill is a highlighted-column fill, not market specific and no market row in a window carries it.",
+  "Existing suites: `node tests/look/v11.mjs` fixture 17 steps pass; `round2.mjs` fixture 41 steps pass; `CHECK_BASE=http://localhost:4844/sector-app/ node tests/look/v11.mjs` real 26 Nov files 15 steps pass (2 fixture-only steps skipped by design). Console errors: none (except the two 404s I caused on purpose).",
+  "What the page's own tests miss: no independent check of the figures (they only test form: n%/n of N, steps present), no contrast check of the heat text, no long range label (>1 year) header, no date-fallback / sort / window checks on the new column, no 1152 dark."
+ ],
+ "findings": [
+  {
+   "id": "SB-1",
+   "severity": "minor",
+   "title": "The Up <range> header is cut mid-number when the range label carries two years",
+   "where": "Sector page, Breadth tab, Breadth heatmap table, 1440 (also 1152, 390 and the window), light and dark",
+   "steps": "Open Breadth, Custom... on Up over, From 1 Dec 2025 To 26 Nov 2026 (apply). Read the new column's header.",
+   "expected": "A header that reads the range whole (or a short form), as the control above it does ('28 Nov 2025 - 26 Nov 2026').",
+   "actual": "The 72 px column wraps the label on three lines and cuts the years: 'Up / 28 Nov 202 / - / 26 Nov 202'; the header row grows to 71 px (from 42) so one fewer data row shows in the card. th scrollWidth > clientWidth (clipped). Ranges up to 365 days are allowed, so any range across a year end does this. At 1152 even 'Up 30 Sep - 26 Nov' wraps to two lines and '> EMA50' splits as '>' / 'EMA50'.",
+   "evidence": "A/shots/p6-1440-2025.png; A/probe6.mjs output 'clipped [Up 28 Nov 2025 - 26 Nov 2026]'; sector.css:360 col.c-up{width:72px}, :362-364 (white-space normal, nowrap td)"
+  },
+  {
+   "id": "SB-2",
+   "severity": "minor",
+   "title": "White text on the strongest red heat step is 3.90:1, under the 4.5:1 rule, and the new column reaches it for most rows",
+   "where": "Sector page, Breadth heatmap table Up <range> column, 1440, light and dark",
+   "steps": "Pick 1 Oct-26 Nov. Read the colours of the column's cells (IHSG 12%, sectors 5-18%).",
+   "expected": "Text of every cell at least 4.5:1 on its heat colour (design system).",
+   "actual": "All 12 cells are the strongest red rgb(242,54,69) with white text rgb(255,255,255): 3.90:1 (computed). The same pair already exists in the > EMA50 / > EMA200 columns (shared heat() step), so it is not new, but a long range makes the new column almost always land on it (a 5-18% up share). The lighter red step with dark text is 8.17:1, so the problem is only the strongest step's text.",
+   "evidence": "A/probe.mjs and A/probe2.mjs output (contrast 3.90, both themes); ui.ts heat()/step()"
+  },
+  {
+   "id": "SB-3",
+   "severity": "nit",
+   "title": "Tooltip grammar: '1 of the 121 stocks have no return'",
+   "where": "Breadth heatmap table, cell tooltip of a sector with exactly one uncounted stock",
+   "steps": "Hover Consumer Non-Cyclicals in the Up <range> column (30 Oct-26 Nov).",
+   "expected": "'1 of the 121 stocks has no return'.",
+   "actual": "'... 1 of the 121 stocks have no return over 30 Oct - 26 Nov and are not counted' (same wording for Up 1W/1M, so shared).",
+   "evidence": "words.ts:384 cellTip"
+  }
+ ],
+ "recheck": [],
+ "not_checked": [
+  "Real browser pixel diff of the market-row band versus before the V13 commit (compared computed backgrounds and screenshots, not the old build)",
+  "Ranges ending before 1 Oct with older day files (only the 26 Nov and the 12 Nov/5 Nov day files compared)",
+  "1152 dark and 360 light touch of the window",
+  "Other tabs' deeper function beyond the existing round2 suite (Relative strength, Rotation, Pair matrix only run through round2.mjs and the V13 sweep)"
+ ],
+ "artifacts": "/tmp/claude-0/-home-user-saniti/69134002-63a3-50cf-b627-09d8a66d6a07/scratchpad/check3/agents_20261128-sector-breadth/"
+}

@@ -127,6 +127,7 @@ await step('SC-1 a stock file that could not be read is read again by itself (no
   await page.clock.fastForward(31000); await page.clock.resume(); await settle(1500);
   must(FIXTURE || hits > first, `no second read after 31 s (${hits} reads)`);
   must(await page.evaluate(() => !document.querySelector('[data-slot=brN] .adw') && document.querySelectorAll('[data-slot=brN] .adr .stk').length > 0), 'the card did not recover');
+  errs.splice(0, errs.length, ...errs.filter(e => !/status of 500/.test(e)));   // the 500s this step answers itself
 });
 
 /* ---------- RB-2 on the Sector page: the keyboard clear of a table's fade ---------- */
@@ -143,6 +144,7 @@ await step('RB-2 a sort head the keyboard reaches under a table\'s scroll cue st
   must(n > 5 && !bad.length, `${n} heads, under the fade or the first column: ${bad}`);
 });
 
+await browser.close(); local?.srv.close();
 console.log(done.join('\n'));
 if (fails.length) { console.log('\n' + fails.join('\n')); process.exit(1) }
 console.log(`\ncheck3: ${done.length} steps passed`);

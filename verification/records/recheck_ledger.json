@@ -13463,7 +13463,7 @@
    "fix_note": "90bf33f0: windows.ts widen(): a stacked window grows to its tables up to the screen less 48 px and draws again; the window's scroll cues set after the tables are aligned; round2.mjs step 7 fails on a cell past its scroller unless the window is at its widest and cues. Real 26 Nov: 1440/1280 window 1110 px, tables 1082/1082; 1152 window 1048 px, tables 1080 in 1020 with the cue (limit) (verdict in verification/sector_analysis/check2/FIXES.md); c43f3512: the part the quick check found open, fixed by the session agent (ERRORS M578)",
    "runs_on": "beta",
    "author_test": "round2.mjs step 7 (fixture and real) (apps/edge-bff/sector: vitest (tests/check2.test.ts, tests/check2.styles.test.mjs), tests/look/check2.mjs and tests/look/round2.mjs on the fixture build and on the 26 Nov files served locally)",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
    "recheck": [
     {
@@ -13472,6 +13472,13 @@
      "verdict": "partly",
      "date": "2026-11-27",
      "evidence": "Own probe lim/probe_dd.mjs on the production build with the 26 Nov files, every industry open: 1440/1280 window 1110 px, tables 1082 in 1082 (fixed); 1152 window 1048 px, tables 1080 in 1020 (60 px sideways, the limit). Cause: one industry name of 280 px (Electronic Equipment, Instruments & Components) made the first column 326 px. Fixed by the agent in c43f3512 (label column wraps); after: 1152 tables 1020 in 1020, no scroll; round2 step 7 now fails on any clipped column above phone width. (the session agent, not the fix's author, at the user's order of 2026-11-27: \"quick check terhadap 21 perbaikan … dilakukan oleh kamu\")"
+    },
+    {
+     "run": "agents_20261128-sector-custom",
+     "round": 2,
+     "verdict": "fixed",
+     "date": "2026-11-28",
+     "evidence": "Drill-down window with Open all industries on the real 26 Nov files (p/ov1.mjs): at 1384 and 1224 frame the window grows to 1110 px, both tables 1082/1082 (scrollWidth = clientWidth, no cue), 0 cells clipped, 0 edges off the sector table's; at 1096 (1152 screen) window 1048 px, tables 1020/1020, nothing clipped, no sideways scroll (the fix note's 1080-in-1020 limit no longer occurs). Same mechanism elsewhere: Beta (pmT), Stretched pairs (pmS) and Stock detail (brD) stacked windows at 1384/1224/1096: scrollWidth = clientWidth in every scroller, 0 clipped. round2.mjs step 7 logic read; collateral: none seen (side by side windows brN/rsA etc unchanged, v11 17/17 and 15/15). Collateral: none (verification/edge_states/check3/agents_20261128-sector-custom.json)"
     }
    ],
    "recheck_action": "Reproduce the original finding (Open Relative strength, expand Sector drill-down, press Open all industries at 1440, 1280 and 1152; read the right edge of both tables; look for the same cap in every stacked window (Beta, Breadth, phone).) on the beta once these commits run there; look for the same mechanism elsewhere; run the tests of the files the fix touched.",
@@ -13564,7 +13571,7 @@
    "fix_note": "90bf33f0: quadrant names along their quadrant's edges, the first place no dot touches; stock names 3 px apart; axisRange ends at Tukey's 1.5 IQR whiskers (zero line 67-70% on 26 Nov, was 81-82%). Limit: LEADING touches DGNS at 390/360 (verdict in verification/sector_analysis/check2/FIXES.md); c43f3512: the part the quick check found open, fixed by the session agent (ERRORS M578)",
    "runs_on": "beta",
    "author_test": "check2.test \"RP2-2\", look check2 \"RP2-2\" (4 widths), check1 RP-5 (apps/edge-bff/sector: vitest (tests/check2.test.ts, tests/check2.styles.test.mjs), tests/look/check2.mjs and tests/look/round2.mjs on the fixture build and on the 26 Nov files served locally)",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
    "recheck": [
     {
@@ -13573,6 +13580,13 @@
      "verdict": "partly",
      "date": "2026-11-27",
      "evidence": "Own probe lim/probe_q.mjs over all 11 sectors (not only Health): 0 names on a dot at 1440 and 1152, but 22 quadrant names on a dot over six sectors at 390 and 360. Fixed by the agent in c43f3512 (names to a strip when no free place, dots keep out of it with the largest radius); after: 0 at all four widths; check2 \"the stock quadrant of every sector\" added (fails before). (the session agent, not the fix's author, at the user's order of 2026-11-27: \"quick check terhadap 21 perbaikan … dilakukan oleh kamu\")"
+    },
+    {
+     "run": "agents_20261128-sector-custom",
+     "round": 2,
+     "verdict": "fixed",
+     "date": "2026-11-28",
+     "evidence": "Stock momentum quadrant for all 11 sectors at 1096 dark, 1384 light, 360 light, 390 dark (p/rp2.mjs): no quadrant name touches a dot or overlaps a stock label, no two stock labels overlap or touch (0 issues of those kinds in 44 charts). Health at 360 light and 1096 dark (shots/rp2_*.png): MMIX outlier no longer touches LAGGING, HEAL and SIDO clear. Zero line at 56-71% of the plot width (was ~85%); dots in the right quarter 3-24 of 36-134 (Health 8 of 39). Tech at 360 (shots/rp3_Tech_360.png): LEADING clear of DGNS (the documented limit did not reproduce). A label can still sit on a neighbouring dot among 90+ dots; not the original finding. Collateral: none (verification/edge_states/check3/agents_20261128-sector-custom.json)"
     }
    ],
    "recheck_action": "Reproduce the original finding (Rotation > stock momentum quadrant at 360 and 1152 (dark): names readable, no label on label, the zero line and the dots' spread.) on the beta once these commits run there; look for the same mechanism elsewhere; run the tests of the files the fix touched.",
@@ -13987,14 +14001,16 @@
    "finding": "agents_20261127-sector-r2-mobex, sonnet, MX2-8, nit: Visible subtitles still say 'click' on a touch screen. Where: hxCard, pmM (two), pmT, brD, 390 touch Steps: p18.cjs scan of visible text with hasTouch Expected: Tap wording like the fixed MX-8 hint Actual: 'click a column header to sort', 'click a cell to open the pair', 'click column names', 'click a row to make it A', 'click a stock to open it in the Terminal' Evidence: /root/.claude/projects/-home-user-saniti/69134002-63a3-50cf-b627-09d8a66d6a07/tool-results/bd1qes6fg.txt",
    "errors": [
     "M576",
-    "M578"
+    "M578",
+    "M580"
    ],
    "fix_commits": [
     "90bf33f0",
-    "c43f3512"
+    "c43f3512",
+    "6a500c58"
    ],
-   "fix_note": "90bf33f0: 18 mouse texts and tips through tap(); the other pages' mouse words on touch are an open part (FIXES.md) (verdict in verification/sector_analysis/check2/FIXES.md); c43f3512: the part the quick check found open, fixed by the session agent (ERRORS M578)",
-   "runs_on": "beta",
+   "fix_note": "90bf33f0: 18 mouse texts and tips through tap(); the other pages' mouse words on touch are an open part (FIXES.md) (verdict in verification/sector_analysis/check2/FIXES.md); c43f3512: the part the quick check found open, fixed by the session agent (ERRORS M578); 6a500c58: the part check 3 found open (EW3-1: the Backtest's index.html markup through data-tap and touchMarkup(); the test reads markup), fixed by the session agent (ERRORS M580)",
+   "runs_on": "branch",
    "author_test": "look check2 \"MX2-8\", check2.styles (apps/edge-bff/sector: vitest (tests/check2.test.ts, tests/check2.styles.test.mjs), tests/look/check2.mjs and tests/look/round2.mjs on the fixture build and on the 26 Nov files served locally)",
    "status": "waiting",
    "open_row": "",
@@ -14005,6 +14021,13 @@
      "verdict": "partly",
      "date": "2026-11-27",
      "evidence": "Own scan lim/qc.mjs at 390 and 360 touch: no click/hover/point at/Ctrl in any text, title, tip or label of the Sector page; the Watchlist (1), Screener (10) and Backtest (5) still said click (the open part). Fixed by the agent in c43f3512 (shared/touch-words.ts, UD81); tests/test_touch_words.py fails on the 16 old texts. (the session agent, not the fix's author, at the user's order of 2026-11-27: \"quick check terhadap 21 perbaikan … dilakukan oleh kamu\")"
+    },
+    {
+     "run": "agents_20261128-edge-wide",
+     "round": 2,
+     "verdict": "partly",
+     "date": "2026-11-28",
+     "evidence": "Sector: fixed (check2.mjs MX2-8 passes at 390 touch on every tab and window; scan of sector page clean). Watchlist: fixed, nothing visible left (scan clean). Screener: fixed (titles read 'double-tap'; rendered scan has only 'double-tap'). Backtest: NOT fully fixed, three bare mouse words remain in index.html (EW3-1) because the fix and its test read only src/*.ts; its builder.ts texts are tap()'d. New texts since: Radar SORT_TIP 'Click' (EW3-2). So the three-page open part of MX2-8 is closed in the .ts sources but not on the rendered Backtest page. Collateral: Ran tests of the touched areas: test_touch_words.py, test_storage_registry.py, test_radar.py pass; touch areas oracle 52/52; no collateral damage found in shared/touch-words.ts (module reads matchMedia once at load, safe without matchMedia). (verification/edge_states/check3/agents_20261128-edge-wide.json)"
     }
    ],
    "recheck_action": "Reproduce the original finding (A touch screen at 390: every visible text, title and tip of every tab and window; also the Watchlist, Screener and Backtest (open part).) on the beta once these commits run there; look for the same mechanism elsewhere; run the tests of the files the fix touched.",
@@ -14162,12 +14185,793 @@
    "fix_note": "c43f3512: windows side by side from 1096 px (UD80, user 2026-11-27 \"ud 80 oke dgn rekomendasi\"); at 1152 five of seven side by side, hxCard and rsL stack by the D15 rule with nothing scrolling sideways",
    "runs_on": "beta",
    "author_test": "round2.mjs step 2 at 1152 (light, dark; fixture and 26 Nov files); own probe lim/shot1152.mjs",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261128-sector-custom",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-11-28",
+     "evidence": "1096 px frame, light and dark (p/ov2.mjs): mmCard, rcCard, rsA, rsB, rsW side by side (window 1048 px, left/right/content bottoms level, no sideways scroll, nothing past the edge); hxCard and rsL stack (859 px) with no sideways scroll, as the fix note says (five of seven side by side). Collateral: none (verification/edge_states/check3/agents_20261128-sector-custom.json)"
+    }
+   ],
    "recheck_action": "At 1152 px (frame 1096) open each of the seven side-by-side windows (mmCard, hxCard, rcCard, rsA, rsB, rsW, rsL): side by side where the detail fits, ends level, nothing cut or scrolling sideways; a stacked one (D15) has no sideways scroll.",
    "tested_out_by": "none",
    "evidence": "verification/sector_analysis/check2/agents_20261127-sector-r2-ovrs.json (OV2-1); verification/sector_analysis/check2/FIXES.md",
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261128-radar-board/RB-1",
+   "execution": "EXEC-RADAR-VIEW",
+   "area": "Radar: cek 3 papan (5 agen Sonnet medium, 28 Nov 2026)",
+   "run": "agents_20261128-radar-board",
+   "finding_id": "RB-1",
+   "title": "At 1152 screen width the filter bar overflows: the search field is cut off at the right",
+   "finding": "agents_20261128-radar-board, sonnet, RB-1, minor: At 1152 screen width the filter bar overflows: the search field is cut off at the right. Where: #/radar, viewport 1096 (1152 minus rail), light, any height Steps: Open #/radar at viewport 1096 wide. Look at the filter bar right end. Expected: Bar wraps or shrinks; search field fully visible; nothing cut (brief: nothing cut, no sideways scroll). Actual: Search label/input right edge at x=1248-1239 while main is 1096 wide; field shows only 'Find a t'; main.page scrollWidth - clientWidth = 152 (document check passes, so view.mjs misses it). Evidence: /tmp/claude-0/-home-user-saniti/69134002-63a3-50cf-b627-09d8a66d6a07/scratchpad/check3/agents_20261128-radar-board/short1096.png ; p7.js output: wide [LABEL.srch r1248, INPUT r1239] mr1096; sw 152",
+   "errors": [
+    "M580"
+   ],
+   "fix_commits": [
+    "6a500c58"
+   ],
+   "fix_note": "6a500c58: the bar wraps above 720 px, its rows 14 px apart (touch areas never meet), the search shrinks to 200 px (verified cause: the filter bar (.bar-t) kept one 52 px line with no wrap above 720 px; at 1096 px its controls need 1248 px)",
+   "runs_on": "branch",
+   "author_test": "apps/edge-bff/radar: tests/look/check3.mjs (25 steps) and tests/look/view.mjs (20, its sideways check reads every scroll box) on the fixture build; vitest; the author's probes verification/edge_states/check3/FIXES.md",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (Open #/radar at 1096 x 800 and 1096 x 640, light and dark: no sideways scroll of #view, the search whole; look for any other fixed-height bar of the page) once these commits run where it is checked; look for the same mechanism elsewhere; run the tests of the files the fix touched.",
+   "tested_out_by": "none",
+   "evidence": "verification/edge_states/check3/agents_20261128-radar-board.json (RB-1); verification/edge_states/check3/FIXES.md",
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261128-radar-board/RB-2",
+   "execution": "EXEC-RADAR-VIEW",
+   "area": "Radar: cek 3 papan (5 agen Sonnet medium, 28 Nov 2026)",
+   "run": "agents_20261128-radar-board",
+   "finding_id": "RB-2",
+   "title": "Keyboard Tab leaves a card partly outside its row, under the fade, without scrolling it fully into view",
+   "finding": "agents_20261128-radar-board, sonnet, RB-2, minor: Keyboard Tab leaves a card partly outside its row, under the fade, without scrolling it fully into view. Where: #/radar 1440 (viewport 1384) light Steps: Focus the search box, Tab through S1: after MPMX..CASS, the 6th card MPXL (right edge 1399 > row right 1359) gets focus with scrollLeft 0; the 10th card PGJO gets focus at right 1470 vs row right 1359 (scrollLeft 689, max is 808). Expected: A focused card is scrolled fully into view so its ring is visible. Actual: Focused card cut by 40 px / 111 px, ring hidden under the mask fade. Evidence: /tmp/claude-0/-home-user-saniti/69134002-63a3-50cf-b627-09d8a66d6a07/scratchpad/check3/agents_20261128-radar-board/p8.js output rows 6 and 10; /tmp/claude-0/-home-user-saniti/69134002-63a3-50cf-b627-09d8a66d6a07/scratchpad/check3/agents_20261128-radar-board/tab14.png",
+   "errors": [
+    "M580"
+   ],
+   "fix_commits": [
+    "6a500c58"
+   ],
+   "fix_note": "6a500c58: shared/focus-in-view.ts keepFocusClear: a control the keyboard reaches is scrolled clear of the fade (a sticky first column counts as the left fade); on the Radar rows and every Sector scroller of scrollCues (verified cause: Chrome moves a focused control inside its scroller's box but not clear of the 40 px mask fade (a fade is drawn, not layout))",
+   "runs_on": "branch",
+   "author_test": "apps/edge-bff/radar: tests/look/check3.mjs (25 steps) and tests/look/view.mjs (20, its sideways check reads every scroll box) on the fixture build; vitest; the author's probes verification/edge_states/check3/FIXES.md; apps/edge-bff/sector: vitest (123, tests/check3.test.ts), tests/look/check3.mjs on the fixture build (14) and on the 26 Nov files served locally; the author's probes in FIXES.md",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (Tab and Shift+Tab through the board's rows at 1440; the same in a Sector table under its cue (Breadth at 390); any other faded scroller) once these commits run where it is checked; look for the same mechanism elsewhere; run the tests of the files the fix touched.",
+   "tested_out_by": "none",
+   "evidence": "verification/edge_states/check3/agents_20261128-radar-board.json (RB-2); verification/edge_states/check3/FIXES.md",
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261128-radar-board/RB-3",
+   "execution": "EXEC-RADAR-VIEW",
+   "area": "Radar: cek 3 papan (5 agen Sonnet medium, 28 Nov 2026)",
+   "run": "agents_20261128-radar-board",
+   "finding_id": "RB-3",
+   "title": "Empty-box advice is wrong when the search (or Show) causes the empty board",
+   "finding": "agents_20261128-radar-board, sonnet, RB-3, minor: Empty-box advice is wrong when the search (or Show) causes the empty board. Where: #/radar, search 'zzzz' (or Show New today giving none) Steps: Type zzzz in the search. Expected: Hint names the cause (clear the search). Actual: Box says 'Try All stocks, the Broad gate or the Loose level.' although universe/gate/level are already those; Reset settings does clear the search. Also the per-row empty text for a Level 2 + Show filter says 'None with this view.' (emptyCol priority) rather than naming the level. Evidence: app.ts:219 kb-empty text, app.ts:223 emptyCol; /tmp/claude-0/-home-user-saniti/69134002-63a3-50cf-b627-09d8a66d6a07/scratchpad/check3/agents_20261128-radar-board/empty1440.png",
+   "errors": [
+    "M580"
+   ],
+   "fix_commits": [
+    "6a500c58"
+   ],
+   "fix_note": "6a500c58: each row reads its hits at the level and gate, then the Show choice, then the search, and names the first step that left none; the box names the search or only the settings that narrow now (verified cause: the empty texts were picked by the settings in a fixed order, not by what emptied the row; the box always advised the same three settings)",
+   "runs_on": "branch",
+   "author_test": "apps/edge-bff/radar: tests/look/check3.mjs (25 steps) and tests/look/view.mjs (20, its sideways check reads every scroll box) on the fixture build; vitest; the author's probes verification/edge_states/check3/FIXES.md",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (Search zzzz; Strict + New today; Liquid gate: read every empty row and the box) once these commits run where it is checked; look for the same mechanism elsewhere; run the tests of the files the fix touched.",
+   "tested_out_by": "none",
+   "evidence": "verification/edge_states/check3/agents_20261128-radar-board.json (RB-3); verification/edge_states/check3/FIXES.md",
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261128-radar-board/RB-4",
+   "execution": "EXEC-RADAR-VIEW",
+   "area": "Radar: cek 3 papan (5 agen Sonnet medium, 28 Nov 2026)",
+   "run": "agents_20261128-radar-board",
+   "finding_id": "RB-4",
+   "title": "Filter bar controls stay small under touch (22 px segments, 32 px buttons/search)",
+   "finding": "agents_20261128-radar-board, sonnet, RB-4, minor: Filter bar controls stay small under touch (22 px segments, 32 px buttons/search). Where: #/radar 390 and 360, hasTouch+isMobile Steps: Measure Gate/Level/Show buttons, Universe, date button and search. Expected: 44 px tap areas under pointer: coarse (design system). Actual: Segments 22 px high, Universe/date/search 32 px. (Board heads/cards are fine: 107/80 px.) view.mjs touch step only checks the new Table/Cards/Met controls. Evidence: p7.js small list (390 touch)",
+   "errors": [
+    "M580"
+   ],
+   "fix_commits": [
+    "6a500c58"
+   ],
+   "fix_note": "6a500c58: the search fields drawn 32 px on a touch screen (board and filter page); the rest kept by decision EW2-5 (verified cause: the segments are drawn 22 px with the EW2-5 tap areas of 36-40 px (the user's \"3A\": no area over another); the universe and date buttons are 32 px drawn .btn (rule 14: 32 drawn); the search fields were 28 px drawn)",
+   "runs_on": "branch",
+   "author_test": "apps/edge-bff/radar: tests/look/check3.mjs (25 steps) and tests/look/view.mjs (20, its sideways check reads every scroll box) on the fixture build; vitest; the author's probes verification/edge_states/check3/FIXES.md",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (Measure every filter-bar control's drawn and tap size at 390 and 360 touch (elementFromPoint), and that no two tap areas meet) once these commits run where it is checked; look for the same mechanism elsewhere; run the tests of the files the fix touched.",
+   "tested_out_by": "none",
+   "evidence": "verification/edge_states/check3/agents_20261128-radar-board.json (RB-4); verification/edge_states/check3/FIXES.md",
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261128-radar-board/RB-5",
+   "execution": "EXEC-RADAR-VIEW",
+   "area": "Radar: cek 3 papan (5 agen Sonnet medium, 28 Nov 2026)",
+   "run": "agents_20261128-radar-board",
+   "finding_id": "RB-5",
+   "title": "Card sparkline sits inconsistently: beside the tags when two tags, wrapped below when three",
+   "finding": "agents_20261128-radar-board, sonnet, RB-5, nit: Card sparkline sits inconsistently: beside the tags when two tags, wrapped below when three. Where: #/radar 1440, S1 MPIX/CASS vs MPMX Steps: Compare cards. Expected: Sparkline in one place. Actual: Sparkline top 37px vs 57px inside card depending on tag count (cards 90px high, no overlap). Evidence: /tmp/claude-0/-home-user-saniti/69134002-63a3-50cf-b627-09d8a66d6a07/scratchpad/check3/agents_20261128-radar-board/z_s1.png",
+   "errors": [
+    "M580"
+   ],
+   "fix_commits": [
+    "6a500c58"
+   ],
+   "fix_note": "6a500c58: the tags wrap in their own box; the line keeps its place at the right (verified cause: the tags and the price line shared one wrapping row, so a third tag pushed the line below)",
+   "runs_on": "branch",
+   "author_test": "apps/edge-bff/radar: tests/look/check3.mjs (25 steps) and tests/look/view.mjs (20, its sideways check reads every scroll box) on the fixture build; vitest; the author's probes verification/edge_states/check3/FIXES.md",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (Compare the price line's place in every board card (1, 2, 3 tags)) once these commits run where it is checked; look for the same mechanism elsewhere; run the tests of the files the fix touched.",
+   "tested_out_by": "none",
+   "evidence": "verification/edge_states/check3/agents_20261128-radar-board.json (RB-5); verification/edge_states/check3/FIXES.md",
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261128-radar-board/RB-6",
+   "execution": "EXEC-RADAR-VIEW",
+   "area": "Radar: cek 3 papan (5 agen Sonnet medium, 28 Nov 2026)",
+   "run": "agents_20261128-radar-board",
+   "finding_id": "RB-6",
+   "title": "Head button aria-label says '1 stocks'",
+   "finding": "agents_20261128-radar-board, sonnet, RB-6, nit: Head button aria-label says '1 stocks'. Where: #/radar gate Liquid (S2 has 1) Steps: Read aria-label of S2 head. Expected: 1 stock Actual: Open S2, ..., 1 stocks (visible pill is correct) Evidence: app.ts:213 aria-label uses hs.length + ' stocks'",
+   "errors": [
+    "M580"
+   ],
+   "fix_commits": [
+    "6a500c58"
+   ],
+   "fix_note": "6a500c58: one nStocks() for every count of the Radar (head labels, pill, the Candidates line, chart titles, Most overlap) (verified cause: every count was written as `${n} stocks`)",
+   "runs_on": "branch",
+   "author_test": "apps/edge-bff/radar: tests/look/check3.mjs (25 steps) and tests/look/view.mjs (20, its sideways check reads every scroll box) on the fixture build; vitest; the author's probes verification/edge_states/check3/FIXES.md",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (Liquid gate (S2 has 1): read the heads' labels; every filter's Candidates line) once these commits run where it is checked; look for the same mechanism elsewhere; run the tests of the files the fix touched.",
+   "tested_out_by": "none",
+   "evidence": "verification/edge_states/check3/agents_20261128-radar-board.json (RB-6); verification/edge_states/check3/FIXES.md",
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261128-radar-detail/RD-1",
+   "execution": "EXEC-RADAR-VIEW",
+   "area": "Radar: cek 3 halaman filter (5 agen Sonnet medium, 28 Nov 2026)",
+   "run": "agents_20261128-radar-detail",
+   "finding_id": "RD-1",
+   "title": "On phones the Candidates head is wider than its card: the page scrolls sideways and the Table | Cards switch is off screen",
+   "finding": "agents_20261128-radar-detail, sonnet, RD-1, major: On phones the Candidates head is wider than its card: the page scrolls sideways and the Table | Cards switch is off screen. Where: detail S1..S8 (S8 less), Table and Cards, 390 and 360 (also 321-450 and everything under the 720 break), light and dark, touch or not Steps: Open #/filter/S1 at 390x844 (or 360x740). Read #view.scrollWidth - clientWidth. Look at the Candidates head; tap 'Cards'. Expected: No sideways page scroll; Met, Table|Cards, search, universe and Sort wrap inside the card (design rules: no sideways page scroll at 390 and 360). Actual: #view scrolls sideways 72 px (S1,S6,S6D,S7), 80 (S2,S3), 13 (S8) at 390; 102/110/43 at 360. The grid track of .ct-head is 428.75 px (min-content of the nowrap 'N stocks meet all.. Broad gate' hint, .ct .card-h>:not(.grow){white-space:nowrap}) in a 358 px card, so .ct-r (429 px) pokes out: 'Cards' sits at x=375-445 of a 390 viewport (fully off screen), 'Table' half cut, 'All stocks' and the 'By z-score / New first' switch cut. Tapping Cards scrolls the whole page sideways (screenshots s_390_light_cards_top.png, s_360_dark_cards_frozen.png show the page shifted: 'Candidates' and the Today card cut at the left). view.mjs misses it: it measures document.scrollingElement, but the scroller is #view. Evidence: scratchpad/check3/agents_20261128-radar-detail/: t6.cjs, t7.cjs, t9.cjs output (sw per width), head_390.png, s_390_light_table_frozen.png, s_360_dark_cards_frozen.png; apps/edge-bff/radar/src/styles/radar.css:834 (.ct-head grid-template-columns:1fr), :838 (.ct-r), :826 (.ct .card-h nowrap). Likely fix: grid-template-columns:minmax(0,1fr) and let the hint wrap.",
+   "errors": [
+    "M580"
+   ],
+   "fix_commits": [
+    "6a500c58"
+   ],
+   "fix_note": "6a500c58: the track is minmax(0, 1fr) and the hint wraps (verified cause: the Candidates head's grid track was 1fr (= minmax(auto, 1fr)), which took the min-content of its no-wrap hint: 429 px in a 358 px card)",
+   "runs_on": "branch",
+   "author_test": "apps/edge-bff/radar: tests/look/check3.mjs (25 steps) and tests/look/view.mjs (20, its sideways check reads every scroll box) on the fixture build; vitest; the author's probes verification/edge_states/check3/FIXES.md",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (Every filter, Table and Cards, at 321-450, 360, 390: #view never scrolls sideways, every head control on screen) once these commits run where it is checked; look for the same mechanism elsewhere; run the tests of the files the fix touched.",
+   "tested_out_by": "none",
+   "evidence": "verification/edge_states/check3/agents_20261128-radar-detail.json (RD-1); verification/edge_states/check3/FIXES.md",
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261128-radar-detail/RD-2",
+   "execution": "EXEC-RADAR-VIEW",
+   "area": "Radar: cek 3 halaman filter (5 agen Sonnet medium, 28 Nov 2026)",
+   "run": "agents_20261128-radar-detail",
+   "finding_id": "RD-2",
+   "title": "Between 721 and 769 CSS px (1152 screen at 150 % zoom, 1440 at about 180 %) the detail page scrolls sideways and the Follow button is cut",
+   "finding": "agents_20261128-radar-detail, sonnet, RD-2, minor: Between 721 and 769 CSS px (1152 screen at 150 % zoom, 1440 at about 180 %) the detail page scrolls sideways and the Follow button is cut. Where: detail, all filters, 721-769 px wide, light Steps: Viewport 730x900, #/filter/S2, read #view.scrollWidth - clientWidth. Expected: No sideways scroll. Actual: +51 px (S2), 43 (S1,S6), 49 (S6D), 18 (S7); at 769: 4-12 px. Cause: .head .actions (status pills + Results for + Follow) does not wrap above the 720 break: actions spans x=172-781 of 730. Below 720 and above 800 it is 0. May pre-date this change (the head is unchanged), but it is on the detail page and reached by the 150 % zoom the user tests. Evidence: t9.cjs, t12.cjs (widest elements 'actions:172-781', 'btn:695-781'), w730.png",
+   "errors": [
+    "M580"
+   ],
+   "fix_commits": [
+    "6a500c58"
+   ],
+   "fix_note": "6a500c58: both wrap (verified cause: the page head and its actions did not wrap above the 720 px break)",
+   "runs_on": "branch",
+   "author_test": "apps/edge-bff/radar: tests/look/check3.mjs (25 steps) and tests/look/view.mjs (20, its sideways check reads every scroll box) on the fixture build; vitest; the author's probes verification/edge_states/check3/FIXES.md",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (Every filter at 721, 730, 769, 800 px (a 1152 screen at 150 %): no sideways scroll, Follow whole) once these commits run where it is checked; look for the same mechanism elsewhere; run the tests of the files the fix touched.",
+   "tested_out_by": "none",
+   "evidence": "verification/edge_states/check3/agents_20261128-radar-detail.json (RD-2); verification/edge_states/check3/FIXES.md",
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261128-radar-detail/RD-3",
+   "execution": "EXEC-RADAR-VIEW",
+   "area": "Radar: cek 3 halaman filter (5 agen Sonnet medium, 28 Nov 2026)",
+   "run": "agents_20261128-radar-detail",
+   "finding_id": "RD-3",
+   "title": "Partly met (and a stale Met carried over from another filter) leaves nothing selected: 'No stock selected' and the stock the user clicked is hidden",
+   "finding": "agents_20261128-radar-detail, sonnet, RD-3, minor: Partly met (and a stale Met carried over from another filter) leaves nothing selected: 'No stock selected' and the stock the user clicked is hidden. Where: detail, Table and Cards, 1440 light Steps: A) #/filter/S1, click Partly met: the preview says 'No stock selected' and no row/card is marked although 79 near misses are listed. B) Stay on Partly met, go back to the board and click a hit card (PGJO in S2): the page opens #/filter/S2?s=PGJO with 113 near misses, PGJO is not in the list, preview 'No stock selected'. Expected: The first listed row is selected (as in All / Fully met) and a stock opened from the board is visible; or Met resets to All when a board card is opened. Actual: app.ts:257 sel = rows.find(..) || nr.find(..) || rows[0]; with Partly met rows is [] and no near miss equals the stock, so sel is undefined; ST.detail.met is not reset when ST.detail.col changes (app.ts:232). Evidence: t13.cjs and t27.cjs output; partly_cards.png",
+   "errors": [
+    "M580"
+   ],
+   "fix_commits": [
+    "6a500c58"
+   ],
+   "fix_note": "6a500c58: the selection falls back to the first near miss too; Met is All on a new filter; a stock asked for (a board card) that Met hides brings All back (verified cause: the selection fell back to the first hit, none under Partly met; Met carried over to another filter)",
+   "runs_on": "branch",
+   "author_test": "apps/edge-bff/radar: tests/look/check3.mjs (25 steps) and tests/look/view.mjs (20, its sideways check reads every scroll box) on the fixture build; vitest; the author's probes verification/edge_states/check3/FIXES.md",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (Partly met on S1; then a board card of S2, and of S1 itself, under Partly met) once these commits run where it is checked; look for the same mechanism elsewhere; run the tests of the files the fix touched.",
+   "tested_out_by": "none",
+   "evidence": "verification/edge_states/check3/agents_20261128-radar-detail.json (RD-3); verification/edge_states/check3/FIXES.md",
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261128-radar-detail/RD-4",
+   "execution": "EXEC-RADAR-VIEW",
+   "area": "Radar: cek 3 halaman filter (5 agen Sonnet medium, 28 Nov 2026)",
+   "run": "agents_20261128-radar-detail",
+   "finding_id": "RD-4",
+   "title": "Keyboard focus is lost after activating a column head, a Met button, the Table|Cards switch, Clear sort or a card",
+   "finding": "agents_20261128-radar-detail, sonnet, RD-4, minor: Keyboard focus is lost after activating a column head, a Met button, the Table|Cards switch, Clear sort or a card. Where: detail, Table and Cards, keyboard Steps: Focus th 'of buying' and press Enter (or Space); same for Met 'Fully met', 'Cards', 'Clear sort'; focus a card and press Enter. Read document.activeElement. Expected: Focus stays on the control (the table rows and the Sort switch already restore it, app.ts:316, :330). Actual: document.activeElement is BODY after each of them: renderDetail rebuilds the page and does not put focus back; a keyboard user must Tab from the top for every further sort or card change. Evidence: t14.cjs, t13.cjs ('B2 Enter picks CASS ... focus after BODY'); app.ts:286, :310, :313, :314",
+   "errors": [
+    "M580"
+   ],
+   "fix_commits": [
+    "6a500c58"
+   ],
+   "fix_note": "6a500c58: focusKey(): the control the keyboard was on (its id or data attributes) takes the focus again after the redraw; a control the redraw removed (Clear sort) hands it to the column heads or the cards (verified cause: every choice redraws the page (innerHTML) and the focus fell to the body)",
+   "runs_on": "branch",
+   "author_test": "apps/edge-bff/radar: tests/look/check3.mjs (25 steps) and tests/look/view.mjs (20, its sideways check reads every scroll box) on the fixture build; vitest; the author's probes verification/edge_states/check3/FIXES.md",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (Enter and Space on a column head, Met, Table|Cards, Clear sort, a card: read document.activeElement) once these commits run where it is checked; look for the same mechanism elsewhere; run the tests of the files the fix touched.",
+   "tested_out_by": "none",
+   "evidence": "verification/edge_states/check3/agents_20261128-radar-detail.json (RD-4); verification/edge_states/check3/FIXES.md",
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261128-radar-detail/RD-5",
+   "execution": "EXEC-RADAR-VIEW",
+   "area": "Radar: cek 3 halaman filter (5 agen Sonnet medium, 28 Nov 2026)",
+   "run": "agents_20261128-radar-detail",
+   "finding_id": "RD-5",
+   "title": "S8 Met labels are wrong: 'Fully met' includes stocks that meet 2 of 3 conditions, 'Partly met' includes stocks that meet 1 of 3",
+   "finding": "agents_20261128-radar-detail, sonnet, RD-5, minor: S8 Met labels are wrong: 'Fully met' includes stocks that meet 2 of 3 conditions, 'Partly met' includes stocks that meet 1 of 3. Where: detail S8 (own levels), Table and Cards Steps: #/filter/S8: Met shows Fully met 24 / Partly met 58. Count the A B C badges: hits 18 x 2/3 (Watch) + 6 x 3/3 (Strong); near misses 52 x 1/3 + 6 x 2/3. Expected: The Met words and tooltips follow the filter: Fully met = every condition, Partly met = all but one (the user's definition). Actual: Tooltip 'Meet every condition' and 'Meet all but one condition (near misses)' and the separator 'Near misses · all but one condition met' are shown on S8, where hits are Strong/Watch (2 of 3 allowed) and near misses are 1 of 3 or 2 of 3. Evidence: t26.cjs table of dots per filter; t19.cjs (S8 tooltips); app.ts:266, :285, :290",
+   "errors": [
+    "M580"
+   ],
+   "fix_commits": [
+    "6a500c58"
+   ],
+   "fix_note": "6a500c58: Met is read from each stock's condition bits (Fully met = every condition met), counts and tooltips the same on every filter; S8's near-miss line says \"below its Watch level\" (verified cause: Met split hits from near misses; S8's hits (its own levels) may meet 2 of 3 conditions)",
+   "runs_on": "branch",
+   "author_test": "apps/edge-bff/radar: tests/look/check3.mjs (25 steps) and tests/look/view.mjs (20, its sideways check reads every scroll box) on the fixture build; vitest; the author's probes verification/edge_states/check3/FIXES.md",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (On every filter, count the A-D badges against All / Fully / Partly) once these commits run where it is checked; look for the same mechanism elsewhere; run the tests of the files the fix touched.",
+   "tested_out_by": "none",
+   "evidence": "verification/edge_states/check3/agents_20261128-radar-detail.json (RD-5); verification/edge_states/check3/FIXES.md",
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261128-radar-detail/RD-6",
+   "execution": "EXEC-RADAR-VIEW",
+   "area": "Radar: cek 3 halaman filter (5 agen Sonnet medium, 28 Nov 2026)",
+   "run": "agents_20261128-radar-detail",
+   "finding_id": "RD-6",
+   "title": "S8 cards do not show Strong / Watch (the Level), which the table and the board show",
+   "finding": "agents_20261128-radar-detail, sonnet, RD-6, minor: S8 cards do not show Strong / Watch (the Level), which the table and the board show. Where: detail S8, Cards Steps: #/filter/S8, switch to Cards; compare MPPA (Watch) and GDST (Strong) in Table and Cards. Expected: The level of an own-levels filter is visible on the card (the board card shows a 'Watch' tag). Actual: Cards show the first four own columns only (Foreign 1D, Robust z, of ADV20, vs own); Level is the fifth, so it never appears in Cards. Follows the 'first four figures' rule but loses the one fact that tells Strong from Watch. Evidence: t19.cjs output (card text for GDST has no level); app.ts:282 own.slice(0, 4)",
+   "errors": [
+    "M580"
+   ],
+   "fix_commits": [
+    "6a500c58"
+   ],
+   "fix_note": "6a500c58: a filter with its own levels (own_levels) shows Strong or Watch on each card, as the board and the table (verified cause: cards show the first four own columns; S8's Level is the fifth)",
+   "runs_on": "branch",
+   "author_test": "apps/edge-bff/radar: tests/look/check3.mjs (25 steps) and tests/look/view.mjs (20, its sideways check reads every scroll box) on the fixture build; vitest; the author's probes verification/edge_states/check3/FIXES.md",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (S8 Cards: every hit card names its level) once these commits run where it is checked; look for the same mechanism elsewhere; run the tests of the files the fix touched.",
+   "tested_out_by": "none",
+   "evidence": "verification/edge_states/check3/agents_20261128-radar-detail.json (RD-6); verification/edge_states/check3/FIXES.md",
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261128-radar-detail/RD-7",
+   "execution": "EXEC-RADAR-VIEW",
+   "area": "Radar: cek 3 halaman filter (5 agen Sonnet medium, 28 Nov 2026)",
+   "run": "agents_20261128-radar-detail",
+   "finding_id": "RD-7",
+   "title": "Near-miss cards fall under 4.5:1 contrast (opacity .78)",
+   "finding": "agents_20261128-radar-detail, sonnet, RD-7, minor: Near-miss cards fall under 4.5:1 contrast (opacity .78). Where: detail, Cards, near-miss cards, light and dark Steps: Cards view, measure .rc.nm .nm and .rc.nm .chip span with the card's opacity applied. Expected: >= 4.5:1 for 12 px text. Actual: company name 3.38 (light) / 3.78 (dark), chip labels 3.21 / 3.66. Same opacity is in the approved prototype, but the design rule (4.5:1) is not met; table near-miss rows use text-3 without opacity and pass. Evidence: t24.cjs; radar.css:965 .rc.nm{opacity:.78}",
+   "errors": [
+    "M580"
+   ],
+   "fix_commits": [
+    "6a500c58"
+   ],
+   "fix_note": "6a500c58: opacity 1; its main figures in --text-2 and its price line at .6 (not text): 4.97:1 at least, light and dark (verified cause: the whole near-miss card was at opacity .78 (prototype))",
+   "runs_on": "branch",
+   "author_test": "apps/edge-bff/radar: tests/look/check3.mjs (25 steps) and tests/look/view.mjs (20, its sideways check reads every scroll box) on the fixture build; vitest; the author's probes verification/edge_states/check3/FIXES.md",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (Cards, a near-miss card: contrast of its name, chips and figures, light and dark) once these commits run where it is checked; look for the same mechanism elsewhere; run the tests of the files the fix touched.",
+   "tested_out_by": "none",
+   "evidence": "verification/edge_states/check3/agents_20261128-radar-detail.json (RD-7); verification/edge_states/check3/FIXES.md",
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261128-radar-detail/RD-8",
+   "execution": "EXEC-RADAR-VIEW",
+   "area": "Radar: cek 3 halaman filter (5 agen Sonnet medium, 28 Nov 2026)",
+   "run": "agents_20261128-radar-detail",
+   "finding_id": "RD-8",
+   "title": "New touch targets under 44 px: 'Clear sort' 18 px, column heads 36 px",
+   "finding": "agents_20261128-radar-detail, sonnet, RD-8, minor: New touch targets under 44 px: 'Clear sort' 18 px, column heads 36 px. Where: detail, touch 390 Steps: hasTouch context, sort one column, measure .mss .rsr and #tb th[data-k] (view.mjs only requires >= 30). Expected: 44 px touch areas under pointer:coarse (the canonical layer does it for .seg button, .btn.sm). Actual: Clear sort 55x18, th 36 px tall (Met, Table|Cards, Sort, range buttons are 44 via the canonical layer). Evidence: t22.cjs output",
+   "errors": [
+    "M580"
+   ],
+   "fix_commits": [
+    "6a500c58"
+   ],
+   "fix_note": "6a500c58: it takes the class hit: a 44 px tap area (verified cause: \"Clear sort\" (.rsr) was not one of the canonical layer's small controls)",
+   "runs_on": "branch",
+   "author_test": "apps/edge-bff/radar: tests/look/check3.mjs (25 steps) and tests/look/view.mjs (20, its sideways check reads every scroll box) on the fixture build; vitest; the author's probes verification/edge_states/check3/FIXES.md",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (Touch 390 and 360: Clear sort's tap height; column heads stay 36 px drawn (rule 14: 32 drawn)) once these commits run where it is checked; look for the same mechanism elsewhere; run the tests of the files the fix touched.",
+   "tested_out_by": "none",
+   "evidence": "verification/edge_states/check3/agents_20261128-radar-detail.json (RD-8); verification/edge_states/check3/FIXES.md",
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261128-radar-detail/RD-9",
+   "execution": "EXEC-RADAR-VIEW",
+   "area": "Radar: cek 3 halaman filter (5 agen Sonnet medium, 28 Nov 2026)",
+   "run": "agents_20261128-radar-detail",
+   "finding_id": "RD-9",
+   "title": "The page jumps about 137 px each time a card/row is selected or the list is sorted or filtered",
+   "finding": "agents_20261128-radar-detail, sonnet, RD-9, minor: The page jumps about 137 px each time a card/row is selected or the list is sorted or filtered. Where: detail, Table and Cards, 1440 (also in the approved prototype) Steps: Scroll #view to 1500, click card/row (dispatch click): scrollTop becomes 1638 at once (sync, same scrollHeight); card 18 moves from y=845 to y=707; at scroll 900 the same +138. Expected: The clicked card stays where it is under the pointer. Actual: +137/138 px after every renderDetail (card click, row click, sort, Met). Evidence: t30.cjs, t31.cjs, t32.cjs, prototype p3.cjs (same jump)",
+   "errors": [
+    "M580"
+   ],
+   "fix_commits": [
+    "6a500c58"
+   ],
+   "fix_note": "6a500c58: overflow-anchor:none on #view, and the scroll position kept across a redraw (verified cause: verified: the browser's scroll anchoring on #view when the page is redrawn: +137 px on the old build, 0 with overflow-anchor:none)",
+   "runs_on": "branch",
+   "author_test": "apps/edge-bff/radar: tests/look/check3.mjs (25 steps) and tests/look/view.mjs (20, its sideways check reads every scroll box) on the fixture build; vitest; the author's probes verification/edge_states/check3/FIXES.md",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (Scroll to 1500, click a row or a card, sort, change Met: the content stays) once these commits run where it is checked; look for the same mechanism elsewhere; run the tests of the files the fix touched.",
+   "tested_out_by": "none",
+   "evidence": "verification/edge_states/check3/agents_20261128-radar-detail.json (RD-9); verification/edge_states/check3/FIXES.md",
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261128-radar-detail/RD-10",
+   "execution": "EXEC-RADAR-VIEW",
+   "area": "Radar: cek 3 halaman filter (5 agen Sonnet medium, 28 Nov 2026)",
+   "run": "agents_20261128-radar-detail",
+   "finding_id": "RD-10",
+   "title": "When the Terminal logo list arrives the whole page is re-rendered and scrolled to the top (code evidence; not reproducible on the fixture, which has no logos)",
+   "finding": "agents_20261128-radar-detail, sonnet, RD-10, minor: When the Terminal logo list arrives the whole page is re-rendered and scrolled to the top (code evidence; not reproducible on the fixture, which has no logos). Where: detail and board, live data Steps: Open a filter, scroll or open the Universe menu before /reference/logos answers. Expected: Logos appear without moving the page. Actual: app.ts:481 api.logos().then(... route()) and route() sets view.scrollTop = 0 (app.ts:462), closes menus and rebuilds the page (Met, sort and the selected stock survive; scroll, focus and an open menu do not). Evidence: app.ts:462, :481",
+   "errors": [
+    "M580"
+   ],
+   "fix_commits": [
+    "6a500c58"
+   ],
+   "fix_note": "6a500c58: the monograms carry their ticker and take their logos in place; a logo whose image fails stays a monogram (no second request) (verified cause: the logo list's arrival called route(), a full redraw that scrolls to the top and drops focus and menus (same as EW3-5))",
+   "runs_on": "branch",
+   "author_test": "apps/edge-bff/radar: tests/look/check3.mjs (25 steps) and tests/look/view.mjs (20, its sideways check reads every scroll box) on the fixture build; vitest; the author's probes verification/edge_states/check3/FIXES.md; apps/edge-bff/tests/test_touch_words.py, test_storage_registry.py (a scratch shared/sub/x.mjs fails it), test_radar.py, test_focus_ring.py; verification/edge_states/round2_focus_contrast.mjs on all seven pages",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (Delay /reference/logos; scroll, type a search, open a menu before it answers) once these commits run where it is checked; look for the same mechanism elsewhere; run the tests of the files the fix touched.",
+   "tested_out_by": "none",
+   "evidence": "verification/edge_states/check3/agents_20261128-radar-detail.json (RD-10); verification/edge_states/check3/FIXES.md",
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261128-radar-detail/RD-11",
+   "execution": "EXEC-RADAR-VIEW",
+   "area": "Radar: cek 3 halaman filter (5 agen Sonnet medium, 28 Nov 2026)",
+   "run": "agents_20261128-radar-detail",
+   "finding_id": "RD-11",
+   "title": "'1 stocks meet all 4' (S6D, Change in = Both)",
+   "finding": "agents_20261128-radar-detail, sonnet, RD-11, nit: '1 stocks meet all 4' (S6D, Change in = Both). Where: detail S6D, Both Steps: Click Both; read the Candidates head line. Expected: '1 stock meets all 4'. Actual: '1 stocks meet all 4 · 27 near misses'. Evidence: t19.cjs; app.ts:264 (${allHits.length} stocks)",
+   "errors": [
+    "M580"
+   ],
+   "fix_commits": [
+    "6a500c58"
+   ],
+   "fix_note": "6a500c58: \"1 stock meets all 4\" (verified cause: the head line wrote `${n} stocks meet`)",
+   "runs_on": "branch",
+   "author_test": "apps/edge-bff/radar: tests/look/check3.mjs (25 steps) and tests/look/view.mjs (20, its sideways check reads every scroll box) on the fixture build; vitest; the author's probes verification/edge_states/check3/FIXES.md",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (S6D Both; every filter's variants) once these commits run where it is checked; look for the same mechanism elsewhere; run the tests of the files the fix touched.",
+   "tested_out_by": "none",
+   "evidence": "verification/edge_states/check3/agents_20261128-radar-detail.json (RD-11); verification/edge_states/check3/FIXES.md",
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261128-radar-detail/RD-12",
+   "execution": "EXEC-RADAR-VIEW",
+   "area": "Radar: cek 3 halaman filter (5 agen Sonnet medium, 28 Nov 2026)",
+   "run": "agents_20261128-radar-detail",
+   "finding_id": "RD-12",
+   "title": "In Cards the frozen head has no bottom edge",
+   "finding": "agents_20261128-radar-detail, sonnet, RD-12, nit: In Cards the frozen head has no bottom edge. Where: detail Cards, scrolled Steps: Cards, scroll #view 2400. Expected: Same divider line as the table's frozen head. Actual: The .stuck class (and its shadow) is set only from a table th (app.ts:308), so in Cards the cards slide under the head with no line. Evidence: s_1440_light_cards_frozen.png; app.ts:308",
+   "errors": [
+    "M580"
+   ],
+   "fix_commits": [
+    "6a500c58"
+   ],
+   "fix_note": "6a500c58: in Cards (no copy) the stuck head draws its own edge (verified cause: the stuck head's edge was removed for the copied column heads, which Cards does not have)",
+   "runs_on": "branch",
+   "author_test": "apps/edge-bff/radar: tests/look/check3.mjs (25 steps) and tests/look/view.mjs (20, its sideways check reads every scroll box) on the fixture build; vitest; the author's probes verification/edge_states/check3/FIXES.md",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (Cards, scroll 2400: the head's bottom edge) once these commits run where it is checked; look for the same mechanism elsewhere; run the tests of the files the fix touched.",
+   "tested_out_by": "none",
+   "evidence": "verification/edge_states/check3/agents_20261128-radar-detail.json (RD-12); verification/edge_states/check3/FIXES.md",
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261128-radar-detail/RD-13",
+   "execution": "EXEC-RADAR-VIEW",
+   "area": "Radar: cek 3 halaman filter (5 agen Sonnet medium, 28 Nov 2026)",
+   "run": "agents_20261128-radar-detail",
+   "finding_id": "RD-13",
+   "title": "Rp values of 1,000 B and more print as '1,155.5B' (no T unit)",
+   "finding": "agents_20261128-radar-detail, sonnet, RD-13, nit: Rp values of 1,000 B and more print as '1,155.5B' (no T unit). Where: detail, near-miss card BBCA in S1 (Foreign 5D +Rp 1,155.5B) Steps: S1 Cards, scroll to BBCA. Expected: B/T units as the user described ('B/T units'): Rp 1.2T. Actual: rp() only formats billions with thousands separators (app.ts:32). Evidence: s_1440_light_cards_frozen.png; app.ts:32",
+   "errors": [
+    "M580"
+   ],
+   "fix_commits": [
+    "6a500c58"
+   ],
+   "fix_note": "6a500c58: trillions from Rp 1,000 B (2 decimals) (verified cause: rp() wrote billions only)",
+   "runs_on": "branch",
+   "author_test": "apps/edge-bff/radar: tests/look/check3.mjs (25 steps) and tests/look/view.mjs (20, its sideways check reads every scroll box) on the fixture build; vitest; the author's probes verification/edge_states/check3/FIXES.md",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (S1 BBCA: Rp 1.16T) once these commits run where it is checked; look for the same mechanism elsewhere; run the tests of the files the fix touched.",
+   "tested_out_by": "none",
+   "evidence": "verification/edge_states/check3/agents_20261128-radar-detail.json (RD-13); verification/edge_states/check3/FIXES.md",
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261128-sector-custom/SC-1",
+   "execution": "EXEC-SECTOR-ANALYSIS",
+   "area": "Sector Analysis: cek 3 rentang Custom (5 agen Sonnet medium, 28 Nov 2026)",
+   "run": "agents_20261128-sector-custom",
+   "finding_id": "SC-1",
+   "title": "After a failed stock-file load the Advancers card says 'Try again in a minute' but never tries again: only a page reload recovers",
+   "finding": "agents_20261128-sector-custom, sonnet, SC-1, minor: After a failed stock-file load the Advancers card says 'Try again in a minute' but never tries again: only a page reload recovers. Where: Breadth > Advancers and decliners (also its window and the Up <range> cells), Custom, 1440, light Steps: Make one sector-stocks file fail once (a 500 on sector-stocks-idxfinance) . Pick Custom 1 Oct - 26 Nov: the card shows 'The stocks' daily closes could not be read. Try again in a minute, or pick 1D, 1W or 1M.' Let the file work again, pick 1M, then Custom and Apply again. Expected: A new Custom choice asks for the failed files again (the message promises 'Try again'). Actual: The card shows the same error; no request is sent (the file was requested once in total). app.ts stocks() stores {state:'error'} under the file's sha for the page's life and returns it on every later call. Evidence: p/retry.mjs: hits 1 after the first try and 1 after the retry; src/app.ts:61-69 (stocksState keeps 'error'); words.ts brN.failed text",
+   "errors": [
+    "M580"
+   ],
+   "fix_commits": [
+    "6a500c58"
+   ],
+   "fix_note": "6a500c58: the failure is forgotten after 30 s and the cards that showed it redraw, which reads the file again (no reload); fixture hook ?failStocksOnce=1 (verified cause: a failed stock-file read was kept as {state: error} for the page's life)",
+   "runs_on": "branch",
+   "author_test": "apps/edge-bff/sector: vitest (123, tests/check3.test.ts), tests/look/check3.mjs on the fixture build (14) and on the 26 Nov files served locally; the author's probes in FIXES.md",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (Fail the first read of a sector-stocks file; wait 31 s without action: the card recovers) once these commits run where it is checked; look for the same mechanism elsewhere; run the tests of the files the fix touched.",
+   "tested_out_by": "none",
+   "evidence": "verification/edge_states/check3/agents_20261128-sector-custom.json (SC-1); verification/edge_states/check3/FIXES.md",
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261128-sector-custom/SC-2",
+   "execution": "EXEC-SECTOR-ANALYSIS",
+   "area": "Sector Analysis: cek 3 rentang Custom (5 agen Sonnet medium, 28 Nov 2026)",
+   "run": "agents_20261128-sector-custom",
+   "finding_id": "SC-2",
+   "title": "The count '102' in the IHSG (all) bar is clipped at its segment edges at 360 px",
+   "finding": "agents_20261128-sector-custom, sonnet, SC-2, nit: The count '102' in the IHSG (all) bar is clipped at its segment edges at 360 px. Where: Breadth > Advancers and decliners, Custom 1 Oct - 26 Nov, 360, light and dark Steps: Open Breadth at 360x740, Custom 1 Oct - 26 Nov, read the IHSG (all) row Expected: A count printed in a segment fits it (the rule prints it from 7% of the bar). Actual: The Up segment is 12.5% of a ~135 px bar (about 17 px) and the 3-digit '102' is wider, so its digits touch/clip at the segment edges (the page's truncation probe flags it). Evidence: shots/lay_brN_360_light.png; layout.mjs 'brN: truncated \"102\"'; br.ts bar(): label shown when share >= 7% whatever the digits",
+   "errors": [
+    "M580"
+   ],
+   "fix_commits": [
+    "6a500c58"
+   ],
+   "fix_note": "6a500c58: a container query per digit count prints the count only where it fits, at any width (verified cause: a segment printed its count from a 7 % share whatever its digits or its width)",
+   "runs_on": "branch",
+   "author_test": "apps/edge-bff/sector: vitest (123, tests/check3.test.ts), tests/look/check3.mjs on the fixture build (14) and on the 26 Nov files served locally; the author's probes in FIXES.md",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (The Advancers bar at 360, 390, 1096, 1384, 1D and Custom: no count cut) once these commits run where it is checked; look for the same mechanism elsewhere; run the tests of the files the fix touched.",
+   "tested_out_by": "none",
+   "evidence": "verification/edge_states/check3/agents_20261128-sector-custom.json (SC-2); verification/edge_states/check3/FIXES.md",
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261128-sector-breadth/SB-1",
+   "execution": "EXEC-SECTOR-ANALYSIS",
+   "area": "Sector Analysis: cek 3 Breadth (5 agen Sonnet medium, 28 Nov 2026)",
+   "run": "agents_20261128-sector-breadth",
+   "finding_id": "SB-1",
+   "title": "The Up <range> header is cut mid-number when the range label carries two years",
+   "finding": "agents_20261128-sector-breadth, sonnet, SB-1, minor: The Up <range> header is cut mid-number when the range label carries two years. Where: Sector page, Breadth tab, Breadth heatmap table, 1440 (also 1152, 390 and the window), light and dark Steps: Open Breadth, Custom... on Up over, From 1 Dec 2025 To 26 Nov 2026 (apply). Read the new column's header. Expected: A header that reads the range whole (or a short form), as the control above it does ('28 Nov 2025 - 26 Nov 2026'). Actual: The 72 px column wraps the label on three lines and cuts the years: 'Up / 28 Nov 202 / - / 26 Nov 202'; the header row grows to 71 px (from 42) so one fewer data row shows in the card. th scrollWidth > clientWidth (clipped). Ranges up to 365 days are allowed, so any range across a year end does this. At 1152 even 'Up 30 Sep - 26 Nov' wraps to two lines and '> EMA50' splits as '>' / 'EMA50'. Evidence: A/shots/p6-1440-2025.png; A/probe6.mjs output 'clipped [Up 28 Nov 2025 - 26 Nov 2026]'; sector.css:360 col.c-up{width:72px}, :362-364 (white-space normal, nowrap td)",
+   "errors": [
+    "M580"
+   ],
+   "fix_commits": [
+    "6a500c58"
+   ],
+   "fix_note": "6a500c58: a short range for the head ('25), a 94 px column for a range across a year end; a no-break space after \">\" and \"Δ\"; \"> EMA200\" 66 px; the sort arrow may take the next line in every sort head (<wbr> in msTh) (verified cause: the head printed both years in a 72 px column (each date unbreakable); \"> EMA50\", \"Δ EMA50\" broke at their space)",
+   "runs_on": "branch",
+   "author_test": "apps/edge-bff/sector: vitest (123, tests/check3.test.ts), tests/look/check3.mjs on the fixture build (14) and on the 26 Nov files served locally; the author's probes in FIXES.md",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (Up <range> across a year end at 1440, 1152, 390, 360: heads whole, no taller than without the range, no sign alone on a line) once these commits run where it is checked; look for the same mechanism elsewhere; run the tests of the files the fix touched.",
+   "tested_out_by": "none",
+   "evidence": "verification/edge_states/check3/agents_20261128-sector-breadth.json (SB-1); verification/edge_states/check3/FIXES.md",
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261128-sector-breadth/SB-2",
+   "execution": "EXEC-SECTOR-ANALYSIS",
+   "area": "Sector Analysis: cek 3 Breadth (5 agen Sonnet medium, 28 Nov 2026)",
+   "run": "agents_20261128-sector-breadth",
+   "finding_id": "SB-2",
+   "title": "White text on the strongest red heat step is 3.90:1, under the 4.5:1 rule, and the new column reaches it for most rows",
+   "finding": "agents_20261128-sector-breadth, sonnet, SB-2, minor: White text on the strongest red heat step is 3.90:1, under the 4.5:1 rule, and the new column reaches it for most rows. Where: Sector page, Breadth heatmap table Up <range> column, 1440, light and dark Steps: Pick 1 Oct-26 Nov. Read the colours of the column's cells (IHSG 12%, sectors 5-18%). Expected: Text of every cell at least 4.5:1 on its heat colour (design system). Actual: All 12 cells are the strongest red rgb(242,54,69) with white text rgb(255,255,255): 3.90:1 (computed). The same pair already exists in the > EMA50 / > EMA200 columns (shared heat() step), so it is not new, but a long range makes the new column almost always land on it (a 5-18% up share). The lighter red step with dark text is 8.17:1, so the problem is only the strongest step's text. Evidence: A/probe.mjs and A/probe2.mjs output (contrast 3.90, both themes); ui.ts heat()/step()",
+   "errors": [
+    "M580"
+   ],
+   "fix_commits": [],
+   "fix_note": "not fixed: none yet: a colour decision of the user (UD87) (cause: the seven-step scale the Sector page shares with the Overview (UD77 \"2A\") writes white on its middle steps: green-500 3.57:1, red-500 3.90:1)",
+   "runs_on": "none",
+   "author_test": "",
+   "status": "open",
+   "open_row": "EXEC.md EXEC-MU-ACCOUNTS Pending decisions UD87",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (After UD87: the contrast of every heat cell on the Sector page and the Overview, light and dark) once these commits run where it is checked; look for the same mechanism elsewhere; run the tests of the files the fix touched.",
+   "tested_out_by": "none",
+   "evidence": "verification/edge_states/check3/agents_20261128-sector-breadth.json (SB-2); verification/edge_states/check3/FIXES.md",
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261128-sector-breadth/SB-3",
+   "execution": "EXEC-SECTOR-ANALYSIS",
+   "area": "Sector Analysis: cek 3 Breadth (5 agen Sonnet medium, 28 Nov 2026)",
+   "run": "agents_20261128-sector-breadth",
+   "finding_id": "SB-3",
+   "title": "Tooltip grammar: '1 of the 121 stocks have no return'",
+   "finding": "agents_20261128-sector-breadth, sonnet, SB-3, nit: Tooltip grammar: '1 of the 121 stocks have no return'. Where: Breadth heatmap table, cell tooltip of a sector with exactly one uncounted stock Steps: Hover Consumer Non-Cyclicals in the Up <range> column (30 Oct-26 Nov). Expected: '1 of the 121 stocks has no return'. Actual: '... 1 of the 121 stocks have no return over 30 Oct - 26 Nov and are not counted' (same wording for Up 1W/1M, so shared). Evidence: words.ts:384 cellTip",
+   "errors": [
+    "M580"
+   ],
+   "fix_commits": [
+    "6a500c58"
+   ],
+   "fix_note": "6a500c58: \"1 of the N stocks has no ... and is not counted\" (verified cause: the tip wrote \"have ... are\" for any count)",
+   "runs_on": "branch",
+   "author_test": "apps/edge-bff/sector: vitest (123, tests/check3.test.ts), tests/look/check3.mjs on the fixture build (14) and on the 26 Nov files served locally; the author's probes in FIXES.md",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (A cell with one uncounted stock (30 Oct - 26 Nov)) once these commits run where it is checked; look for the same mechanism elsewhere; run the tests of the files the fix touched.",
+   "tested_out_by": "none",
+   "evidence": "verification/edge_states/check3/agents_20261128-sector-breadth.json (SB-3); verification/edge_states/check3/FIXES.md",
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261128-edge-wide/EW3-1",
+   "execution": "EXEC-RADAR-VIEW",
+   "area": "EDGE lintas halaman: cek 3 (5 agen Sonnet medium, 28 Nov 2026)",
+   "run": "agents_20261128-edge-wide",
+   "finding_id": "EW3-1",
+   "title": "Backtest page still shows three mouse words on a touch screen (static markup in index.html)",
+   "finding": "agents_20261128-edge-wide, sonnet, EW3-1, minor: Backtest page still shows three mouse words on a touch screen (static markup in index.html). Where: Backtest, 390 touch (also any width on touch), light and dark Steps: Open /backtest-app/ with a touch context (hasTouch, isMobile) and read the DOM text/titles (touch.cjs), or grep apps/edge-bff/backtest/index.html. Expected: Tap wording like the rest of the page (UD81: the Backtest on a touch screen says tap). Actual: index.html:19 'Click outside it or press Esc to bring it back here' (focus-mode ghost text, the same hint in builder.ts:116 is already tap()); index.html:27 title 'Drag to resize the panel · double-click to reset'; index.html:51 'Click a row to select it, set its condition and parameters, then press Add...' (the Add-a-condition window header). The same Screener titles say double-tap. Evidence: apps/edge-bff/backtest/index.html:19,27,51; rendered scan output in agents_20261128-edge-wide/touch.cjs run; tests/test_touch_words.py reads only <page>/src/**/*.ts (line: for f in (EDGE/page/'src').rglob('*.ts')) so markup in index.html is never read. This is the open part of MX2-8 that c43f3512 did not close.",
+   "errors": [
+    "M580"
+   ],
+   "fix_commits": [
+    "6a500c58"
+   ],
+   "fix_note": "6a500c58: data-tap / data-tap-title on the markup, put in place by touchMarkup() (shared/touch-words.ts) at the Backtest's boot (verified cause: the Backtest's index.html markup is not written through tap(), and the test read only src/*.ts)",
+   "runs_on": "branch",
+   "author_test": "apps/edge-bff/tests/test_touch_words.py, test_storage_registry.py (a scratch shared/sub/x.mjs fails it), test_radar.py, test_focus_ring.py; verification/edge_states/round2_focus_contrast.mjs on all seven pages",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (The Backtest on a touch screen: the focus-mode note, the resize handle's title, the condition window's hint) once these commits run where it is checked; look for the same mechanism elsewhere; run the tests of the files the fix touched.",
+   "tested_out_by": "none",
+   "evidence": "verification/edge_states/check3/agents_20261128-edge-wide.json (EW3-1); verification/edge_states/check3/FIXES.md",
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261128-edge-wide/EW3-2",
+   "execution": "EXEC-RADAR-VIEW",
+   "area": "EDGE lintas halaman: cek 3 (5 agen Sonnet medium, 28 Nov 2026)",
+   "run": "agents_20261128-edge-wide",
+   "finding_id": "EW3-2",
+   "title": "Radar column-head sort tip says 'Click' on a touch screen; the Radar is not covered by the touch-words test",
+   "finding": "agents_20261128-edge-wide, sonnet, EW3-2, minor: Radar column-head sort tip says 'Click' on a touch screen; the Radar is not covered by the touch-words test. Where: Radar, filter page, table view, every column head, 390 touch Steps: Open #/filter/S1 with a touch context; read the title of any th[data-k]. Expected: 'Tap to sort · again to reverse · a third time to remove · tap other columns to add sort levels (up to 3)' (the tip is also the th's accessible description). Actual: 'Click to sort · again to reverse · a third time to remove · click other columns to add sort levels (up to 3)' on S1, S3, S7, S6D. Evidence: apps/edge-bff/radar/src/app.ts:28 (SORT_TIP) used at :255; radar is not in PAGES = ('sector','watchlist','screener','backtest') of tests/test_touch_words.py:15 and does not import shared/touch-words.ts. Radar's new texts of this round were therefore never checked.",
+   "errors": [
+    "M580"
+   ],
+   "fix_commits": [
+    "6a500c58"
+   ],
+   "fix_note": "6a500c58: tap(); the Radar, the Overview and the admin page in PAGES (verified cause: SORT_TIP was a plain string; the Radar was not in the test's PAGES)",
+   "runs_on": "branch",
+   "author_test": "apps/edge-bff/tests/test_touch_words.py, test_storage_registry.py (a scratch shared/sub/x.mjs fails it), test_radar.py, test_focus_ring.py; verification/edge_states/round2_focus_contrast.mjs on all seven pages",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (The Radar's column heads on touch) once these commits run where it is checked; look for the same mechanism elsewhere; run the tests of the files the fix touched.",
+   "tested_out_by": "none",
+   "evidence": "verification/edge_states/check3/agents_20261128-edge-wide.json (EW3-2); verification/edge_states/check3/FIXES.md",
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261128-edge-wide/EW3-3",
+   "execution": "EXEC-RADAR-VIEW",
+   "area": "EDGE lintas halaman: cek 3 (5 agen Sonnet medium, 28 Nov 2026)",
+   "run": "agents_20261128-edge-wide",
+   "finding_id": "EW3-3",
+   "title": "Overview page: 'Point at a sector to highlight its line' on a touch screen",
+   "finding": "agents_20261128-edge-wide, sonnet, EW3-3, nit: Overview page: 'Point at a sector to highlight its line' on a touch screen. Where: Overview, 390 touch Steps: Open /overview-app/ touch; read the sector chart footer. Expected: Tap wording (or no pointer wording). Actual: overview/src/app.ts:449 'Point at a sector to highlight its line'. Overview is outside UD81's list and outside the test's PAGES, so this is not a regression; reported because MX2-8's mechanism (mouse words on touch) reaches it. Evidence: apps/edge-bff/overview/src/app.ts:449",
+   "errors": [
+    "M580"
+   ],
+   "fix_commits": [
+    "6a500c58"
+   ],
+   "fix_note": "6a500c58: tap() (\"Tap a sector to highlight its line\") (verified cause: the Overview's hint was a plain string)",
+   "runs_on": "branch",
+   "author_test": "apps/edge-bff/tests/test_touch_words.py, test_storage_registry.py (a scratch shared/sub/x.mjs fails it), test_radar.py, test_focus_ring.py; verification/edge_states/round2_focus_contrast.mjs on all seven pages",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (The Overview on touch) once these commits run where it is checked; look for the same mechanism elsewhere; run the tests of the files the fix touched.",
+   "tested_out_by": "none",
+   "evidence": "verification/edge_states/check3/agents_20261128-edge-wide.json (EW3-3); verification/edge_states/check3/FIXES.md",
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261128-edge-wide/EW3-4",
+   "execution": "EXEC-RADAR-VIEW",
+   "area": "EDGE lintas halaman: cek 3 (5 agen Sonnet medium, 28 Nov 2026)",
+   "run": "agents_20261128-edge-wide",
+   "finding_id": "EW3-4",
+   "title": "tests/test_touch_words.py has holes: a new bare mouse word can pass it",
+   "finding": "agents_20261128-edge-wide, sonnet, EW3-4, minor: tests/test_touch_words.py has holes: a new bare mouse word can pass it. Where: apps/edge-bff/tests/test_touch_words.py Steps: Import visible_mouse_words in a scratch and feed it strings (scratch run in this journal's folder). Expected: Every visible mouse word not behind tap() fails the test. Actual: Caught: 'Click to edit', 'Right-click a row', 'Double click to reset', 'Hover over a bar', 'Hover a bar'. NOT caught: 'Clicking a row opens it' (\\b after 'Click' fails); 'Point at a sector' and 'Ctrl + wheel' (words the Sector rendered check MX2-8 does look for); a line that has one tap() and another bare word (`${tap('Click','Tap')} a row · Click again`) because CODE excludes any line containing 'tap(' or 'mouse'; the second line of a multi-line template (a line is read alone and needs a quote before the word); markup in index.html (see EW3-1); pages not in PAGES (radar, overview, admin). Evidence: WORD and CODE regexes at tests/test_touch_words.py:19-22; scratch result list in this run.",
+   "errors": [
+    "M580"
+   ],
+   "fix_commits": [
+    "6a500c58"
+   ],
+   "fix_note": "6a500c58: a small lexer reads every string and template whole (the code in ${...} apart, the mouse half of tap() and its nested strings excused), index.html's texts and titles; more word forms; it found a Sector aria label (\"the mouse wheel\"), fixed (verified cause: the test matched line by line after an opening quote, and excused a whole line with tap( or mouse)",
+   "runs_on": "branch",
+   "author_test": "apps/edge-bff/tests/test_touch_words.py, test_storage_registry.py (a scratch shared/sub/x.mjs fails it), test_radar.py, test_focus_ring.py; verification/edge_states/round2_focus_contrast.mjs on all seven pages",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (Try a bare word in a multi-line template, beside tap(), in index.html, \"Clicking\", \"Point at\": each must fail) once these commits run where it is checked; look for the same mechanism elsewhere; run the tests of the files the fix touched.",
+   "tested_out_by": "none",
+   "evidence": "verification/edge_states/check3/agents_20261128-edge-wide.json (EW3-4); verification/edge_states/check3/FIXES.md",
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261128-edge-wide/EW3-5",
+   "execution": "EXEC-RADAR-VIEW",
+   "area": "EDGE lintas halaman: cek 3 (5 agen Sonnet medium, 28 Nov 2026)",
+   "run": "agents_20261128-edge-wide",
+   "finding_id": "EW3-5",
+   "title": "Logo list arriving late re-renders the Radar and drops focus and scroll position",
+   "finding": "agents_20261128-edge-wide, sonnet, EW3-5, minor: Logo list arriving late re-renders the Radar and drops focus and scroll position. Where: Radar filter page (and board), first visit or after the 12-hour cache expires Steps: Mock /api/terminal/v1/reference/logos to answer after 3 s (late.cjs). Open #/filter/S1, type 'MP' in the search box, scroll the list down (scrollTop 90) and wait. Expected: Logos appear without disturbing what the person is doing (the Watchlist redraws only its own state). Actual: After the list arrives, boot() calls route() (radar/src/app.ts:481), which runs closeMenus() and view.scrollTop = 0 (app.ts:455,461): the search box loses focus (activeElement becomes BODY; the typed text 'MP' stays), the list scroll goes back to 0 (90 -> 0), and any open menu closes. On a normal connection this window is short (first visit only, a cached list answers at once) so impact is small, but a slow reference read makes it visible. Evidence: late.cjs output: before {v:'MP',tag:'INPUT',st:90} after {tag:'BODY',st:[0],imgs:3,val:'MP'}",
+   "errors": [
+    "M580"
+   ],
+   "fix_commits": [
+    "6a500c58"
+   ],
+   "fix_note": "6a500c58: see RD-10 (verified cause: the logo list's arrival called route() (a full redraw))",
+   "runs_on": "branch",
+   "author_test": "apps/edge-bff/radar: tests/look/check3.mjs (25 steps) and tests/look/view.mjs (20, its sideways check reads every scroll box) on the fixture build; vitest; the author's probes verification/edge_states/check3/FIXES.md; apps/edge-bff/tests/test_touch_words.py, test_storage_registry.py (a scratch shared/sub/x.mjs fails it), test_radar.py, test_focus_ring.py; verification/edge_states/round2_focus_contrast.mjs on all seven pages",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (As RD-10) once these commits run where it is checked; look for the same mechanism elsewhere; run the tests of the files the fix touched.",
+   "tested_out_by": "none",
+   "evidence": "verification/edge_states/check3/agents_20261128-edge-wide.json (EW3-5); verification/edge_states/check3/FIXES.md",
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261128-edge-wide/EW3-6",
+   "execution": "EXEC-RADAR-VIEW",
+   "area": "EDGE lintas halaman: cek 3 (5 agen Sonnet medium, 28 Nov 2026)",
+   "run": "agents_20261128-edge-wide",
+   "finding_id": "EW3-6",
+   "title": "Storage registry test reads shared/*.ts only at the top level",
+   "finding": "agents_20261128-edge-wide, sonnet, EW3-6, nit: Storage registry test reads shared/*.ts only at the top level. Where: apps/edge-bff/tests/test_storage_registry.py:62-68 Steps: Scratch copy of edge-bff (sr/): add shared/sub/x.ts with localStorage.setItem('edge.zzsub','1'), or shared/y.mjs; run the test. Expected: A storage call anywhere in shared code fails the test. Actual: Top-level shared/zz-scratch.ts: fails correctly (2 keys listed). shared/sub/x.ts and shared/y.mjs: 9 passed (not scanned). No sub-folder exists today. Evidence: sources(): sorted((ROOT / 'shared').glob('*.ts')); use rglob('*.ts') to be future-proof.",
+   "errors": [
+    "M580"
+   ],
+   "fix_commits": [
+    "6a500c58"
+   ],
+   "fix_note": "6a500c58: every .ts, .mjs and .js under shared/ and the pages' src (verified cause: the registry test globbed top-level shared/*.ts only)",
+   "runs_on": "branch",
+   "author_test": "apps/edge-bff/tests/test_touch_words.py, test_storage_registry.py (a scratch shared/sub/x.mjs fails it), test_radar.py, test_focus_ring.py; verification/edge_states/round2_focus_contrast.mjs on all seven pages",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (A scratch storage call in shared/sub/x.mjs must fail the test) once these commits run where it is checked; look for the same mechanism elsewhere; run the tests of the files the fix touched.",
+   "tested_out_by": "none",
+   "evidence": "verification/edge_states/check3/agents_20261128-edge-wide.json (EW3-6); verification/edge_states/check3/FIXES.md",
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261128-edge-wide/EW3-7",
+   "execution": "EXEC-RADAR-VIEW",
+   "area": "EDGE lintas halaman: cek 3 (5 agen Sonnet medium, 28 Nov 2026)",
+   "run": "agents_20261128-edge-wide",
+   "finding_id": "EW3-7",
+   "title": "New oracle skip is broader than its stated purpose",
+   "finding": "agents_20261128-edge-wide, sonnet, EW3-7, nit: New oracle skip is broader than its stated purpose. Where: verification/edge_states/round2_focus_contrast.mjs scanTouch (new lines after 'const A = areas[i], B = areas[j]') Steps: Remove the skip in a scratch copy and run the touch step on every page. Expected: The skip only forgives a sticky/fixed bar drawn over scrolling cells (V11 tab bar over the weekly heads). Actual: It forgives any two controls whose own boxes overlap by more than 0.5 px on both axes, whatever the cause. Today it hides exactly the 8 Sector pairs it was written for (div.hd.hit x button.hit, 50x12.9 to 14x12.9) and nothing on the other six pages and the shell, but a future real overlap of two tap targets (a badge button drawn over a card button) would now pass silently, and the sibling 'covers' test skips the same way. Suggest limiting it to pairs where one element has a position:sticky or fixed ancestor. Evidence: oracle_noskip.mjs run: 'sector: 8 enlarged areas overlap: [rs] div.hd.l.hit x button.hit: 50.0x12.9; ...'; the other pages ok.",
+   "errors": [
+    "M580"
+   ],
+   "fix_commits": [
+    "6a500c58"
+   ],
+   "fix_note": "6a500c58: it forgives only a pair in different pinned layers (sticky or fixed: a sticky head over what scrolls under it), and a target is measured as it shows (cut by its scrollers); it exposed two pairs the old skip hid, both settled by these rules (a window's sticky head over its rows; Screener rows scrolled out of their box) (verified cause: the skip forgave any two controls overlapping as drawn)",
+   "runs_on": "branch",
+   "author_test": "apps/edge-bff/tests/test_touch_words.py, test_storage_registry.py (a scratch shared/sub/x.mjs fails it), test_radar.py, test_focus_ring.py; verification/edge_states/round2_focus_contrast.mjs on all seven pages",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (Remove the skip in a scratch copy and list what each page reports; place two plain controls over each other: it must fail) once these commits run where it is checked; look for the same mechanism elsewhere; run the tests of the files the fix touched.",
+   "tested_out_by": "none",
+   "evidence": "verification/edge_states/check3/agents_20261128-edge-wide.json (EW3-7); verification/edge_states/check3/FIXES.md",
    "from": "fix"
   }
  ]

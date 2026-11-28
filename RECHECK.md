@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Menunggu uji ulang: 224 item
+## Menunggu uji ulang: 251 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -39,7 +39,17 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Screener dan Backtest: re-check ronde 3 harga terdistorsi (ERRORS M568) | EXEC-PRICE-DISTORTION | 4 | 4 | 0 | 0 | 0 | 0 |
 | Backtest, Screener dan Terminal: state fokus dan terpilih mengikuti Terminal, pilihan yang terpotong (ERRORS M570) | EXEC-VISUAL-STATES | 2 | 2 | 0 | 0 | 0 | 0 |
 | Sector Analysis: nama file keluarga sector/ (ERRORS M572) | EXEC-SECTOR-ANALYSIS | 1 | 0 | 0 | 0 | 1 | 0 |
-| Sector Analysis: cek 2 halaman (5 agen Sonnet medium, 27 Nov 2026) | EXEC-SECTOR-ANALYSIS | 4 | 0 | 4 | 0 | 0 | 0 |
+| Sector Analysis: cek 2 halaman (5 agen Sonnet medium, 27 Nov 2026) | EXEC-SECTOR-ANALYSIS | 1 | 0 | 0 | 1 | 0 | 0 |
+| Radar: cek 3 papan (5 agen Sonnet medium, 28 Nov 2026) | EXEC-RADAR-VIEW | 6 | 0 | 0 | 6 | 0 | 0 |
+| Radar: cek 3 halaman filter (5 agen Sonnet medium, 28 Nov 2026) | EXEC-RADAR-VIEW | 13 | 0 | 0 | 13 | 0 | 0 |
+| Sector Analysis: cek 3 rentang Custom (5 agen Sonnet medium, 28 Nov 2026) | EXEC-SECTOR-ANALYSIS | 2 | 0 | 0 | 2 | 0 | 0 |
+| Sector Analysis: cek 3 Breadth (5 agen Sonnet medium, 28 Nov 2026) | EXEC-SECTOR-ANALYSIS | 2 | 0 | 0 | 2 | 0 | 0 |
+| EDGE lintas halaman: cek 3 (5 agen Sonnet medium, 28 Nov 2026) | EXEC-RADAR-VIEW | 7 | 0 | 0 | 7 | 0 | 0 |
+
+1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
+register keputusan; uji berikutnya hanya dengan keputusan user:
+
+- `agents_20261127-sector-r2-mobex/MX2-8`
 
 ### Akun dan keamanan: re-check ronde 1 (R1) (40)
 
@@ -336,28 +346,80 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 |---|---|---|---|---|---|
 | `errors/M572` | The contract named the per-sector files with the index ticker in capitals, which terminal-api never serves | `e7d510b6` | bukan kode | M572 | 0 |
 
-### Sector Analysis: cek 2 halaman (5 agen Sonnet medium, 27 Nov 2026) (4)
+### Sector Analysis: cek 2 halaman (5 agen Sonnet medium, 27 Nov 2026) (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `agents_20261127-sector-r2-ovrs/OV2-1` | Sector drill-down window with 'Open all industries': columns are cut at the window's right edge and both tables scroll sideways | `90bf33f0`, `c43f3512` | beta | M576, M578 | 1 |
-| `agents_20261127-sector-r2-rotpm/RP2-2` | Stock momentum quadrant: outlier dots still touch/overprint quadrant names and labels at narrow widths, and one outlier still squeezes the chart | `90bf33f0`, `c43f3512` | beta | M576, M578 | 1 |
-| `agents_20261127-sector-r2-mobex/MX2-8` | Visible subtitles still say 'click' on a touch screen | `90bf33f0`, `c43f3512` | beta | M576, M578 | 1 |
-| `agents_20261127-sector-r2-ovrs/OV2-2` | Windows stack below 1100 px, so every window of a 1152 px screen (frame 1096 px) is stacked | `c43f3512` | beta | M576, M578 | 0 |
+| `agents_20261127-sector-r2-mobex/MX2-8` | Visible subtitles still say 'click' on a touch screen | `90bf33f0`, `c43f3512`, `6a500c58` | branch | M576, M578, M580 | 2 |
+
+### Radar: cek 3 papan (5 agen Sonnet medium, 28 Nov 2026) (6)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261128-radar-board/RB-1` | At 1152 screen width the filter bar overflows: the search field is cut off at the right | `6a500c58` | branch | M580 | 0 |
+| `agents_20261128-radar-board/RB-2` | Keyboard Tab leaves a card partly outside its row, under the fade, without scrolling it fully into view | `6a500c58` | branch | M580 | 0 |
+| `agents_20261128-radar-board/RB-3` | Empty-box advice is wrong when the search (or Show) causes the empty board | `6a500c58` | branch | M580 | 0 |
+| `agents_20261128-radar-board/RB-4` | Filter bar controls stay small under touch (22 px segments, 32 px buttons/search) | `6a500c58` | branch | M580 | 0 |
+| `agents_20261128-radar-board/RB-5` | Card sparkline sits inconsistently: beside the tags when two tags, wrapped below when three | `6a500c58` | branch | M580 | 0 |
+| `agents_20261128-radar-board/RB-6` | Head button aria-label says '1 stocks' | `6a500c58` | branch | M580 | 0 |
+
+### Radar: cek 3 halaman filter (5 agen Sonnet medium, 28 Nov 2026) (13)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261128-radar-detail/RD-1` | On phones the Candidates head is wider than its card: the page scrolls sideways and the Table \| Cards switch is off screen | `6a500c58` | branch | M580 | 0 |
+| `agents_20261128-radar-detail/RD-2` | Between 721 and 769 CSS px (1152 screen at 150 % zoom, 1440 at about 180 %) the detail page scrolls sideways and the Follow button is cut | `6a500c58` | branch | M580 | 0 |
+| `agents_20261128-radar-detail/RD-3` | Partly met (and a stale Met carried over from another filter) leaves nothing selected: 'No stock selected' and the stock the user clicked is hidden | `6a500c58` | branch | M580 | 0 |
+| `agents_20261128-radar-detail/RD-4` | Keyboard focus is lost after activating a column head, a Met button, the Table\|Cards switch, Clear sort or a card | `6a500c58` | branch | M580 | 0 |
+| `agents_20261128-radar-detail/RD-5` | S8 Met labels are wrong: 'Fully met' includes stocks that meet 2 of 3 conditions, 'Partly met' includes stocks that meet 1 of 3 | `6a500c58` | branch | M580 | 0 |
+| `agents_20261128-radar-detail/RD-6` | S8 cards do not show Strong / Watch (the Level), which the table and the board show | `6a500c58` | branch | M580 | 0 |
+| `agents_20261128-radar-detail/RD-7` | Near-miss cards fall under 4.5:1 contrast (opacity .78) | `6a500c58` | branch | M580 | 0 |
+| `agents_20261128-radar-detail/RD-8` | New touch targets under 44 px: 'Clear sort' 18 px, column heads 36 px | `6a500c58` | branch | M580 | 0 |
+| `agents_20261128-radar-detail/RD-9` | The page jumps about 137 px each time a card/row is selected or the list is sorted or filtered | `6a500c58` | branch | M580 | 0 |
+| `agents_20261128-radar-detail/RD-10` | When the Terminal logo list arrives the whole page is re-rendered and scrolled to the top (code evidence; not reproducible on the fixture, which has no logos) | `6a500c58` | branch | M580 | 0 |
+| `agents_20261128-radar-detail/RD-11` | '1 stocks meet all 4' (S6D, Change in = Both) | `6a500c58` | branch | M580 | 0 |
+| `agents_20261128-radar-detail/RD-12` | In Cards the frozen head has no bottom edge | `6a500c58` | branch | M580 | 0 |
+| `agents_20261128-radar-detail/RD-13` | Rp values of 1,000 B and more print as '1,155.5B' (no T unit) | `6a500c58` | branch | M580 | 0 |
+
+### Sector Analysis: cek 3 rentang Custom (5 agen Sonnet medium, 28 Nov 2026) (2)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261128-sector-custom/SC-1` | After a failed stock-file load the Advancers card says 'Try again in a minute' but never tries again: only a page reload recovers | `6a500c58` | branch | M580 | 0 |
+| `agents_20261128-sector-custom/SC-2` | The count '102' in the IHSG (all) bar is clipped at its segment edges at 360 px | `6a500c58` | branch | M580 | 0 |
+
+### Sector Analysis: cek 3 Breadth (5 agen Sonnet medium, 28 Nov 2026) (2)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261128-sector-breadth/SB-1` | The Up <range> header is cut mid-number when the range label carries two years | `6a500c58` | branch | M580 | 0 |
+| `agents_20261128-sector-breadth/SB-3` | Tooltip grammar: '1 of the 121 stocks have no return' | `6a500c58` | branch | M580 | 0 |
+
+### EDGE lintas halaman: cek 3 (5 agen Sonnet medium, 28 Nov 2026) (7)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261128-edge-wide/EW3-1` | Backtest page still shows three mouse words on a touch screen (static markup in index.html) | `6a500c58` | branch | M580 | 0 |
+| `agents_20261128-edge-wide/EW3-2` | Radar column-head sort tip says 'Click' on a touch screen; the Radar is not covered by the touch-words test | `6a500c58` | branch | M580 | 0 |
+| `agents_20261128-edge-wide/EW3-3` | Overview page: 'Point at a sector to highlight its line' on a touch screen | `6a500c58` | branch | M580 | 0 |
+| `agents_20261128-edge-wide/EW3-4` | tests/test_touch_words.py has holes: a new bare mouse word can pass it | `6a500c58` | branch | M580 | 0 |
+| `agents_20261128-edge-wide/EW3-5` | Logo list arriving late re-renders the Radar and drops focus and scroll position | `6a500c58` | branch | M580 | 0 |
+| `agents_20261128-edge-wide/EW3-6` | Storage registry test reads shared/*.ts only at the top level | `6a500c58` | branch | M580 | 0 |
+| `agents_20261128-edge-wide/EW3-7` | New oracle skip is broader than its stated purpose | `6a500c58` | branch | M580 | 0 |
 
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 224 |
-| `fixed` | diuji ulang agen lain: beres | 193 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 251 |
+| `fixed` | diuji ulang agen lain: beres | 196 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 8 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
 | `cannot_tell` | diuji ulang agen lain: tidak bisa dipastikan | 0 |
-| `open` | belum diperbaiki | 90 |
+| `open` | belum diperbaiki | 91 |
 | `accepted` | diterima user apa adanya | 4 |
 | `obsolete` | tidak berlaku lagi | 5 |
-| **Total** | | **524** |
+| **Total** | | **555** |
 
-Dari 90 baris `open`, 25 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
+Dari 91 baris `open`, 26 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

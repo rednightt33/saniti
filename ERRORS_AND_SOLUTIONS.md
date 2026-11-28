@@ -8896,6 +8896,49 @@ in its staleness check.
   (`main.py:901` → `903`, `screeners.routes`; look-ahead gate run 46144651198, job screener-worker). Every pointer into
   that file moved through its line diff from `origin/main` (1 moved, none inside a changed hunk); the pointer test passes.
 
+### M580 — Check 3: 31 findings of five checkers on EXEC-RADAR-VIEW and Sector V11-V13 (2026-11-28; fixed in `6a500c58`, on the branch; tested by its author only; one part asked, UD87)
+
+- **The user's words (2026-11-28):** "assign 5 sonnet 5.5 medium untuk cek, fix temuan". Five Sonnet agents at medium effort
+  checked the local builds of the beta's code (`bf0c4100`): the Radar board (`agents_20261128-radar-board`, RB), the
+  Radar filter page (`-radar-detail`, RD), the Sector page's Custom ranges (`-sector-custom`, SC), its Breadth table and
+  market rows (`-sector-breadth`, SB) and the changes across EDGE (`agents_20261128-edge-wide`, EW3). Journals and the
+  table of every finding with its verified cause, fix and test: `verification/edge_states/check3/` (`FIXES.md`).
+- **Counts:** 1 major, 21 minor, 9 nit; 29 fixed in `6a500c58`, RB-4 kept by decision EW2-5 (its search fields fixed),
+  SB-2 asked (UD87). The figures of V11 and V12 were recomputed by two checkers from the published files: 0
+  mismatches (4 ranges of Relative return, Stretched pairs and Advancers; 5 ranges x 12 rows of Up <range>).
+- **The major one, RD-1:** on a phone the Radar's filter page scrolled 72-102 px sideways and the Table | Cards switch
+  stood off screen. Verified cause: the Candidates head's grid track was `1fr` (= `minmax(auto, 1fr)`), which took the
+  min-content of its no-wrap hint, 429 px in a 358 px card. Fix: `minmax(0, 1fr)` and the hint wraps.
+- **Classes found, each fixed for the class, not the case:**
+  1. *A page's own scroll box not measured.* The Radar scrolls inside `#view`; `view.mjs` read the document only, so
+     RB-1 (the filter bar 152 px out at 1152) and RD-1/RD-2 passed it. Fix: the bars wrap where they do not fit; the
+     look check reads every scroll box but the ones meant to scroll sideways.
+  2. *A redraw losing the reader's place.* Every choice of the filter page redraws it: the focus fell to the body
+     (RD-4), the browser's scroll anchoring moved the content 137 px (RD-9; verified: 0 px with `overflow-anchor:none`),
+     a late logo list redrew the whole page (RD-10 = EW3-5). Fix: the focused control and the scroll are kept; the
+     logos are put in place without a redraw.
+  3. *A control the keyboard reaches hidden under a scroll fade* (RB-2): `shared/focus-in-view.ts` moves it clear, on
+     the Radar's rows and every Sector scroller.
+  4. *A label measured against no width:* the Up <range> head cut inside its years (SB-1), a count printed by its share
+     not its width (SC-2), a sign alone on a head's line. Fix: a short range ('25), the counts by a container query,
+     no-break spaces after ">" and "Δ", the sort arrow may wrap.
+  5. *Met counted hits, not conditions* (RD-5): S8's hits may meet 2 of 3. Fix: Met read from each stock's condition
+     bits on every filter.
+  6. *A check reading a fixed list of places* (EW3-1, -2, -4, -6, -7): the touch-words test read `src/*.ts` line by line
+     (missed index.html, multi-line templates, the Radar and Overview); the registry test top-level `shared/*.ts`; the
+     oracle forgave any overlap as drawn. Fix: a lexer over strings, templates and markup on seven pages (it found one
+     more Sector aria label); every script under `shared/`; an overlap forgiven only between a pinned layer and what
+     scrolls under it, targets measured as they show.
+- **Re-tests (rule 8, part of the user's order):** M578's OV2-1, RP2-2 and OV2-2 fixed; M576's MX2-8 partly (the
+  Backtest's index.html still said click), its open part fixed in `6a500c58` (EW3-1).
+- **Asked (UD87):** SB-2, white text on the middle steps of the seven-step heat scale the Sector page shares with the
+  Overview (UD77 "2A"): green-500 3.57:1, red-500 3.90:1 (rule: 4.5:1).
+- **Tests:** radar `tests/look/check3.mjs` (25 steps) and `view.mjs` (20); sector `tests/check3.test.ts`,
+  `tests/look/check3.mjs` (14 on the fixture, with the hook `?failStocksOnce=1`); `test_touch_words.py`,
+  `test_storage_registry.py`; the oracle on seven pages. Each finding's row waits in the ledger for a re-check.
+- **Lesson:** a page check measures the box the page scrolls in and the place a reader keeps across a redraw; a scan
+  reads code as a reader of the source sees it (strings and markup whole), on every page that shows text.
+
 ### M579 — Two blind spots of the page checks, found while building EXEC-RADAR-VIEW and V11-V13 (2026-11-28; fixed in `02987eec`, `c444ff88`, on the beta since 2026-11-28 (`bf0c4100`))
 
 - **Symptom 1:** `apps/edge-bff/tests/test_storage_registry.py` reads the shell and each page's `src/`, but of `shared/` only
@@ -8953,6 +8996,7 @@ in its staleness check.
   the live site; the new fixes are tested by their author only (ledger rows waiting).
 - **Lesson:** a fix verified on the one sector or date of its finding is verified on all of them before it is called
   done (RP2-2 held for Health, failed on six other sectors).
+- **Re-test 2026-11-28 (check 3, the user's "assign 5 sonnet 5.5 medium untuk cek, fix temuan"; ERRORS M580):** OV2-1, RP2-2 and OV2-2 fixed (`agents_20261128-sector-custom`); MX2-8 partly (`agents_20261128-edge-wide`: the Backtest's index.html markup still said click), its open part fixed in `6a500c58` and waiting for its own re-check.
 
 ### M577 — The beta's build of `72c09231` fails three times on Railway's build cache: S3 GetObject 416 InvalidRange (2026-11-27; fixed the same day by one build without the cache, UD82 "A")
 

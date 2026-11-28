@@ -1,0 +1,63 @@
+{
+ "run": "agents_20261128-sector-custom",
+ "area": "sector-custom",
+ "model": "sonnet",
+ "checked": [
+  "Independent recompute (python over the published 26 Nov files, scripts p/expect.py, p/expect2.py, compared by p/cmp.py) vs the page driven by Playwright (p/drive.mjs, p/date.mjs) for 4 ranges: 1 Oct-26 Nov (base 30 Sep, 41 sessions), 19 Nov-26 Nov (6 sessions), 14 Sep-30 Oct (a range ending before the page date, 35 sessions), 2 Nov-13 Nov (10 sessions). Relative return (sector-IHSG and Absolute, 11 sectors, order): max diff 0.005 pp (rounding). Stretched pairs: 55 pairs, Custom column value and rank order identical, Leader-ahead/behind counts equal (45/10, 44/11, 43/12, 42/13). Advancers and decliners: IHSG(all) + 11 sectors, up/flat/down/N identical in every range (e.g. 1 Oct-26 Nov IHSG 102/13/704 of 819, Financials 12/2/81 of 95, as SECTOR_FORMULAS 8.7). A 5-session Custom (From 20 Nov) gives the day file's r5d counts in all 11 sectors; IHSG(all) is 7 stocks short (the Other stocks), as documented.",
+  "Page date other than 26 Nov (date menu 5 Nov and 30 Oct): range 1 Oct-26 Nov / 1 Sep-26 Nov clamps to 5 Nov with the card note, figures equal the recompute with the 5 Nov day file's members (834 stocks); range wholly after the date falls back to 5D / 1M / 1D with the note 'The Custom range has no session up to this date'; Custom button is not left on.",
+  "Popover: default From/To (3M), base-close note follows the dates ('Measured from the 19 Nov close, the session before From (20 Nov)'), min 5 sessions (20-26 Nov ok, 23-26 refused), 365-day limit (2025-11-26..2026-11-26 ok, 2025-11-25 refused 366 days), From before the second session, From>To, no trading day, To after the data, empty From: all refused with a message and Apply disabled. Esc closes and returns focus to Custom, Cancel and outside click close without applying, Enter in a date field applies, Enter on Custom while open closes it. Switching back to a fixed period turns Custom off; the stored range stays in the address and reopens in the popover; reload keeps the range. Rank change (rsB) is unaffected by rsA's Custom.",
+  "Loading state (stock files delayed 2.5 s): Advancers shows only 'Loading the daily closes...' (role=status), 0 rows during loading, then 12 rows; no partial counts. One file 404 or 500: 'could not be read' message in the card and the window, no rows.",
+  "Pair spread: the 1M-exact range disables Leader still ahead / behind with the reason; a 21-session range does not. Custom column sortable both ways. Windows (1440): Relative return window has a Custom column + 'Rank Custom' (+9.86 pp Financials), Stretched pairs window has 'Spread Custom' (+26.1, +25.0 equal the card), Advancers window lists 838 stocks with 19 '-' (= 838-819) and the note. IHSG (all) tooltip names the 8 stocks without a sector.",
+  "Layout 1440/1152/390/360 x light/dark with Custom applied on the three cards, their windows and popovers: no sideways page scroll, no card clipped at the bottom, no legend/header element past its card edge, popover inside the viewport (p/layout.mjs). Touch (coarse): the Custom buttons are 59x22 but have a 44 px ::after tap area, popover Cancel/Apply 44 px, date fields sit in 50 px labels. Keyboard: Custom focus ring 2 px, date field focus is its border, Esc restores focus.",
+  "Tests: tests/look/v11.mjs on the fixture 17/17 passed; with CHECK_BASE=http://localhost:4833/sector-app/ on the real files 15/15 passed (the 2 fixture-only steps skip). Logs in the run folder."
+ ],
+ "findings": [
+  {
+   "id": "SC-1",
+   "severity": "minor",
+   "title": "After a failed stock-file load the Advancers card says 'Try again in a minute' but never tries again: only a page reload recovers",
+   "where": "Breadth > Advancers and decliners (also its window and the Up <range> cells), Custom, 1440, light",
+   "steps": "Make one sector-stocks file fail once (a 500 on sector-stocks-idxfinance) . Pick Custom 1 Oct - 26 Nov: the card shows 'The stocks' daily closes could not be read. Try again in a minute, or pick 1D, 1W or 1M.' Let the file work again, pick 1M, then Custom and Apply again.",
+   "expected": "A new Custom choice asks for the failed files again (the message promises 'Try again').",
+   "actual": "The card shows the same error; no request is sent (the file was requested once in total). app.ts stocks() stores {state:'error'} under the file's sha for the page's life and returns it on every later call.",
+   "evidence": "p/retry.mjs: hits 1 after the first try and 1 after the retry; src/app.ts:61-69 (stocksState keeps 'error'); words.ts brN.failed text"
+  },
+  {
+   "id": "SC-2",
+   "severity": "nit",
+   "title": "The count '102' in the IHSG (all) bar is clipped at its segment edges at 360 px",
+   "where": "Breadth > Advancers and decliners, Custom 1 Oct - 26 Nov, 360, light and dark",
+   "steps": "Open Breadth at 360x740, Custom 1 Oct - 26 Nov, read the IHSG (all) row",
+   "expected": "A count printed in a segment fits it (the rule prints it from 7% of the bar).",
+   "actual": "The Up segment is 12.5% of a ~135 px bar (about 17 px) and the 3-digit '102' is wider, so its digits touch/clip at the segment edges (the page's truncation probe flags it).",
+   "evidence": "shots/lay_brN_360_light.png; layout.mjs 'brN: truncated \"102\"'; br.ts bar(): label shown when share >= 7% whatever the digits"
+  }
+ ],
+ "recheck": [
+  {
+   "key": "agents_20261127-sector-r2-ovrs/OV2-1",
+   "verdict": "fixed",
+   "evidence": "Drill-down window with Open all industries on the real 26 Nov files (p/ov1.mjs): at 1384 and 1224 frame the window grows to 1110 px, both tables 1082/1082 (scrollWidth = clientWidth, no cue), 0 cells clipped, 0 edges off the sector table's; at 1096 (1152 screen) window 1048 px, tables 1020/1020, nothing clipped, no sideways scroll (the fix note's 1080-in-1020 limit no longer occurs). Same mechanism elsewhere: Beta (pmT), Stretched pairs (pmS) and Stock detail (brD) stacked windows at 1384/1224/1096: scrollWidth = clientWidth in every scroller, 0 clipped. round2.mjs step 7 logic read; collateral: none seen (side by side windows brN/rsA etc unchanged, v11 17/17 and 15/15).",
+   "collateral": "none"
+  },
+  {
+   "key": "agents_20261127-sector-r2-rotpm/RP2-2",
+   "verdict": "fixed",
+   "evidence": "Stock momentum quadrant for all 11 sectors at 1096 dark, 1384 light, 360 light, 390 dark (p/rp2.mjs): no quadrant name touches a dot or overlaps a stock label, no two stock labels overlap or touch (0 issues of those kinds in 44 charts). Health at 360 light and 1096 dark (shots/rp2_*.png): MMIX outlier no longer touches LAGGING, HEAL and SIDO clear. Zero line at 56-71% of the plot width (was ~85%); dots in the right quarter 3-24 of 36-134 (Health 8 of 39). Tech at 360 (shots/rp3_Tech_360.png): LEADING clear of DGNS (the documented limit did not reproduce). A label can still sit on a neighbouring dot among 90+ dots; not the original finding.",
+   "collateral": "none"
+  },
+  {
+   "key": "agents_20261127-sector-r2-ovrs/OV2-2",
+   "verdict": "fixed",
+   "evidence": "1096 px frame, light and dark (p/ov2.mjs): mmCard, rcCard, rsA, rsB, rsW side by side (window 1048 px, left/right/content bottoms level, no sideways scroll, nothing past the edge); hxCard and rsL stack (859 px) with no sideways scroll, as the fix note says (five of seven side by side).",
+   "collateral": "none"
+  }
+ ],
+ "not_checked": [
+  "The Breadth heatmap 'Up <range>' column (V12) figures were not recomputed (v11.mjs covers its structure and passed); V13 only through v11.mjs.",
+  "No real touch device; touch areas read from computed ::after boxes under Chromium coarse-pointer emulation.",
+  "Dates beyond 26 Nov files (a newer publication) not tested; no beta/live site."
+ ],
+ "misses_of_the_page_tests": "v11.mjs checks structure (Custom on, a figure per row, range text equals the popover's, no overflow, loading state) but compares no figure with the raw files, so a wrong base session or a wrong member set would pass; it does not test the date-menu fallback, a failed file (nor retry), the 5-session and 365-day limits at the card, the filter-off rule for exactly 1M, or the 'Other stocks' note text.",
+ "artifacts": "/tmp/claude-0/-home-user-saniti/69134002-63a3-50cf-b627-09d8a66d6a07/scratchpad/check3/agents_20261128-sector-custom/"
+}

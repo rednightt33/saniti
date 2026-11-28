@@ -1,0 +1,98 @@
+{
+ "run": "agents_20261128-edge-wide",
+ "area": "edge-wide (shared code, logos, CSP, storage registry, example mode, touch words, page-check tools)",
+ "model": "sonnet",
+ "checked": [
+  "issuer-logos.ts vs the Watchlist's old copy (git show e79caada): code moved verbatim (12 h cache, key edge.watchlist.logos, sha check, gzip sniff, 12-char version); the only change is the reference call is passed in. Watchlist still wraps it in .catch(()=>({})) (watchlist/src/api.ts), Radar too (radar/src/api.ts:36).",
+  "Radar fixture rebuilt in scratch with api.logos wired to the real readIssuerLogos and Playwright route mocks (logo.cjs): good JSON, gzip, 3 images 404 + 3 garbage PNG, wrong sha, ref 403, ref 401, list file 500, ref that never answers, corrupt cache JSON, fresh cache with nonsense map, localStorage getter throwing. Board 1384: first paint 346-726 ms in all cases (ref-hang 353 ms: not blocked). Images: 91 img on board with good list; failing/garbage images all replaced by monogram (0 broken <img>); wrong sha, 403, 401, 500, hang -> 0 img, all monograms; table view same. No pageerror in any case; the only console errors are the browser's own 'Failed to load resource' lines for the HTTP failure (404/403/401/500), same as the Watchlist.",
+  "CSP: app/main.py:562 sends WATCHLIST_CSP (= TERMINAL_CSP) for /watchlist-app/ and /radar-app/; the only difference from SCREENER_CSP (what the Radar had) is connect-src 'self' https://*.t3.storageapi.dev (main.py:96-99 vs 134-137). Nothing else widened; no other path changed class. tests/test_radar.py, test_storage_registry.py, test_touch_words.py pass (12 passed); test_3e_example_browser.py skipped (needs Postgres).",
+  "Storage: node shared/build-shell.mjs --check -> static/edge-session.js and catalog/storage_sync.json match the source. edge.radar.view is kind 'browser', edge.watchlist.logos entry now says 'Watchlist, Radar'. Registry test scratch copy (sr/): a localStorage/sessionStorage call in a new shared/zz-scratch.ts now fails the test (2 keys listed); one in a sub-folder shared/sub/x.ts or a shared/*.mjs is NOT scanned (glob is *.ts, non-recursive).",
+  "Radar example mode: fixture build in scratch with viewOnly + example:true inside an iframe (ex2.cjs): sideways wheel over a stock card row moved the row (scroll sum 0 -> 600), vertical wheel scrolled the page (-> 687), a click posts {source:'radar',type:'locked',kind:'example'} to the parent and the hash stays #/radar, Enter on a card also changes nothing, no logo read (0 img, 145 monogram), no console error. At 390 touch a tap does not navigate.",
+  "Touch words, rendered scan at 390 touch (touch.cjs; text, title, data-tip, aria-label, placeholder, all DOM incl. hidden dialogs at load) on Radar (board, S1, S3, S7, S6D, table and cards), Watchlist, Screener, Backtest, Sector, Overview, Admin; plus sector/tests/look/check2.mjs MX2-8 (passes). tests/test_touch_words.py exercised with 14 scratch strings.",
+  "Oracle: node verification/edge_states/round2_focus_contrast.mjs from the repo root -> 'all 52 steps passed' (all pages, light and dark; touch areas ok on overview, watchlist, radar, sector, screener, backtest, admin, shell). Same oracle with the new skip line removed (scratch copy oracle_noskip.mjs, CHECK_EDGE=repo): only the Sector page fails, with exactly 8 pairs [rs] div.hd.l.hit x button.hit (and hd.hit x button.hit/.on), 50x12.9 to 14x12.9 px, i.e. the sticky head over weekly heads that the skip was written for; every other page stays green."
+ ],
+ "findings": [
+  {
+   "id": "EW3-1",
+   "severity": "minor",
+   "title": "Backtest page still shows three mouse words on a touch screen (static markup in index.html)",
+   "where": "Backtest, 390 touch (also any width on touch), light and dark",
+   "steps": "Open /backtest-app/ with a touch context (hasTouch, isMobile) and read the DOM text/titles (touch.cjs), or grep apps/edge-bff/backtest/index.html.",
+   "expected": "Tap wording like the rest of the page (UD81: the Backtest on a touch screen says tap).",
+   "actual": "index.html:19 'Click outside it or press Esc to bring it back here' (focus-mode ghost text, the same hint in builder.ts:116 is already tap()); index.html:27 title 'Drag to resize the panel \u00b7 double-click to reset'; index.html:51 'Click a row to select it, set its condition and parameters, then press Add...' (the Add-a-condition window header). The same Screener titles say double-tap.",
+   "evidence": "apps/edge-bff/backtest/index.html:19,27,51; rendered scan output in agents_20261128-edge-wide/touch.cjs run; tests/test_touch_words.py reads only <page>/src/**/*.ts (line: for f in (EDGE/page/'src').rglob('*.ts')) so markup in index.html is never read. This is the open part of MX2-8 that c43f3512 did not close."
+  },
+  {
+   "id": "EW3-2",
+   "severity": "minor",
+   "title": "Radar column-head sort tip says 'Click' on a touch screen; the Radar is not covered by the touch-words test",
+   "where": "Radar, filter page, table view, every column head, 390 touch",
+   "steps": "Open #/filter/S1 with a touch context; read the title of any th[data-k].",
+   "expected": "'Tap to sort \u00b7 again to reverse \u00b7 a third time to remove \u00b7 tap other columns to add sort levels (up to 3)' (the tip is also the th's accessible description).",
+   "actual": "'Click to sort \u00b7 again to reverse \u00b7 a third time to remove \u00b7 click other columns to add sort levels (up to 3)' on S1, S3, S7, S6D.",
+   "evidence": "apps/edge-bff/radar/src/app.ts:28 (SORT_TIP) used at :255; radar is not in PAGES = ('sector','watchlist','screener','backtest') of tests/test_touch_words.py:15 and does not import shared/touch-words.ts. Radar's new texts of this round were therefore never checked."
+  },
+  {
+   "id": "EW3-3",
+   "severity": "nit",
+   "title": "Overview page: 'Point at a sector to highlight its line' on a touch screen",
+   "where": "Overview, 390 touch",
+   "steps": "Open /overview-app/ touch; read the sector chart footer.",
+   "expected": "Tap wording (or no pointer wording).",
+   "actual": "overview/src/app.ts:449 'Point at a sector to highlight its line'. Overview is outside UD81's list and outside the test's PAGES, so this is not a regression; reported because MX2-8's mechanism (mouse words on touch) reaches it.",
+   "evidence": "apps/edge-bff/overview/src/app.ts:449"
+  },
+  {
+   "id": "EW3-4",
+   "severity": "minor",
+   "title": "tests/test_touch_words.py has holes: a new bare mouse word can pass it",
+   "where": "apps/edge-bff/tests/test_touch_words.py",
+   "steps": "Import visible_mouse_words in a scratch and feed it strings (scratch run in this journal's folder).",
+   "expected": "Every visible mouse word not behind tap() fails the test.",
+   "actual": "Caught: 'Click to edit', 'Right-click a row', 'Double click to reset', 'Hover over a bar', 'Hover a bar'. NOT caught: 'Clicking a row opens it' (\\b after 'Click' fails); 'Point at a sector' and 'Ctrl + wheel' (words the Sector rendered check MX2-8 does look for); a line that has one tap() and another bare word (`${tap('Click','Tap')} a row \u00b7 Click again`) because CODE excludes any line containing 'tap(' or 'mouse'; the second line of a multi-line template (a line is read alone and needs a quote before the word); markup in index.html (see EW3-1); pages not in PAGES (radar, overview, admin).",
+   "evidence": "WORD and CODE regexes at tests/test_touch_words.py:19-22; scratch result list in this run."
+  },
+  {
+   "id": "EW3-5",
+   "severity": "minor",
+   "title": "Logo list arriving late re-renders the Radar and drops focus and scroll position",
+   "where": "Radar filter page (and board), first visit or after the 12-hour cache expires",
+   "steps": "Mock /api/terminal/v1/reference/logos to answer after 3 s (late.cjs). Open #/filter/S1, type 'MP' in the search box, scroll the list down (scrollTop 90) and wait.",
+   "expected": "Logos appear without disturbing what the person is doing (the Watchlist redraws only its own state).",
+   "actual": "After the list arrives, boot() calls route() (radar/src/app.ts:481), which runs closeMenus() and view.scrollTop = 0 (app.ts:455,461): the search box loses focus (activeElement becomes BODY; the typed text 'MP' stays), the list scroll goes back to 0 (90 -> 0), and any open menu closes. On a normal connection this window is short (first visit only, a cached list answers at once) so impact is small, but a slow reference read makes it visible.",
+   "evidence": "late.cjs output: before {v:'MP',tag:'INPUT',st:90} after {tag:'BODY',st:[0],imgs:3,val:'MP'}"
+  },
+  {
+   "id": "EW3-6",
+   "severity": "nit",
+   "title": "Storage registry test reads shared/*.ts only at the top level",
+   "where": "apps/edge-bff/tests/test_storage_registry.py:62-68",
+   "steps": "Scratch copy of edge-bff (sr/): add shared/sub/x.ts with localStorage.setItem('edge.zzsub','1'), or shared/y.mjs; run the test.",
+   "expected": "A storage call anywhere in shared code fails the test.",
+   "actual": "Top-level shared/zz-scratch.ts: fails correctly (2 keys listed). shared/sub/x.ts and shared/y.mjs: 9 passed (not scanned). No sub-folder exists today.",
+   "evidence": "sources(): sorted((ROOT / 'shared').glob('*.ts')); use rglob('*.ts') to be future-proof."
+  },
+  {
+   "id": "EW3-7",
+   "severity": "nit",
+   "title": "New oracle skip is broader than its stated purpose",
+   "where": "verification/edge_states/round2_focus_contrast.mjs scanTouch (new lines after 'const A = areas[i], B = areas[j]')",
+   "steps": "Remove the skip in a scratch copy and run the touch step on every page.",
+   "expected": "The skip only forgives a sticky/fixed bar drawn over scrolling cells (V11 tab bar over the weekly heads).",
+   "actual": "It forgives any two controls whose own boxes overlap by more than 0.5 px on both axes, whatever the cause. Today it hides exactly the 8 Sector pairs it was written for (div.hd.hit x button.hit, 50x12.9 to 14x12.9) and nothing on the other six pages and the shell, but a future real overlap of two tap targets (a badge button drawn over a card button) would now pass silently, and the sibling 'covers' test skips the same way. Suggest limiting it to pairs where one element has a position:sticky or fixed ancestor.",
+   "evidence": "oracle_noskip.mjs run: 'sector: 8 enlarged areas overlap: [rs] div.hd.l.hit x button.hit: 50.0x12.9; ...'; the other pages ok."
+  }
+ ],
+ "recheck": [
+  {
+   "key": "agents_20261127-sector-r2-mobex/MX2-8",
+   "verdict": "partly",
+   "evidence": "Sector: fixed (check2.mjs MX2-8 passes at 390 touch on every tab and window; scan of sector page clean). Watchlist: fixed, nothing visible left (scan clean). Screener: fixed (titles read 'double-tap'; rendered scan has only 'double-tap'). Backtest: NOT fully fixed, three bare mouse words remain in index.html (EW3-1) because the fix and its test read only src/*.ts; its builder.ts texts are tap()'d. New texts since: Radar SORT_TIP 'Click' (EW3-2). So the three-page open part of MX2-8 is closed in the .ts sources but not on the rendered Backtest page.",
+   "collateral": "Ran tests of the touched areas: test_touch_words.py, test_storage_registry.py, test_radar.py pass; touch areas oracle 52/52; no collateral damage found in shared/touch-words.ts (module reads matchMedia once at load, safe without matchMedia)."
+  }
+ ],
+ "not_checked": [
+  "Test_3e_example_browser.py and anything needing Postgres (skipped, no database); the live shell iframe CSP of a real EDGE server (served by Python tests only, not a browser against main.py); real logo images from the Terminal reference/bucket; Radar touch words at states reached only by interaction beyond cards/table (menus created on click); dark theme of the logo fallbacks."
+ ],
+ "artifacts": "/tmp/claude-0/-home-user-saniti/69134002-63a3-50cf-b627-09d8a66d6a07/scratchpad/check3/agents_20261128-edge-wide"
+}
