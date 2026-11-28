@@ -8892,6 +8892,29 @@ in its staleness check.
   job screener-worker). Moved through each file's line diff from `53b4fafb` (none fell inside a changed hunk); the pointer
   test passes.
 
+### M579 — Two blind spots of the page checks, found while building EXEC-RADAR-VIEW and V11-V13 (2026-11-28; fixed on the branch in `02987eec`, `c444ff88`, not deployed)
+
+- **Symptom 1:** `apps/edge-bff/tests/test_storage_registry.py` reads the shell and each page's `src/`, but of `shared/` only
+  `edge-session.ts`. When the issuer-logo reader moved to `shared/issuer-logos.ts` (the Watchlist and the Radar share it),
+  the test reported its key `edge.watchlist.logos` as unused ("remove it"), and a new storage call in any shared module
+  would never have been required to have a registry entry.
+- **Root cause 1 (verified):** `sources()` listed `[SHARED]` only, so a storage key used from shared code was invisible to
+  both directions of the check.
+- **Symptom 2:** `verification/edge_states/round2_focus_contrast.mjs` failed "sector: touch hit areas, no overlap" after V11
+  made the Relative strength tab 34 px taller at 390 px: 8 "overlaps" between the sticky tab bar's buttons and the weekly
+  heatmap's head cells, which lay under the tab bar at the walk's last scroll position. With `CHECK_PAGES` not naming the
+  Sector, the step "sector: the expand button after its window closes" still ran and failed.
+- **Root cause 2 (verified):** the overlap rule counted two controls whose own boxes already overlap as drawn (a sticky bar
+  over cells scrolling under it), which the same file's `covers` rule already skips; and that one Sector step lacked the
+  `PAGES.includes('sector')` guard its sibling step has.
+- **Class:** a check that reads a fixed list of places (one shared file, one page set) misses what moves into another place;
+  a geometric rule applied to one pair kind but not its twin.
+- **Solution:** the registry test reads every `shared/*.ts` (`02987eec`); the overlap rule skips pairs overlapping as drawn,
+  as `covers` does (`c444ff88`), and the step has its guard (`02987eec`). Results: registry test 9 of 9; the oracle 52 of 52 on all
+  seven pages.
+- **Lesson:** when code moves into a shared module, run the checks that scan the pages for that kind of code and see that
+  they read the new place.
+
 ### M578 — The limits left by check 2, UD80, UD81, and the agent's own quick check of the 21 fixes (2026-11-27; fixed in `c43f3512`, on the beta since 2026-11-27 (`e79caada`); tested by its author only)
 
 - **The user's words (2026-11-27):** "Bereskan batas yang masih ada. ud 80 oke dgn rekomendasi. ud 81 oke dgn rekomendasi

@@ -18515,3 +18515,16 @@ yang ada di page sector, yang sifatnya top and bottom."
   artifact; R-V3 pill jumlah saham; tombol Met; kotak badge 3 baris; kartu Today setinggi tetap; kepala dan judul kolom
   membeku; sort judul kolom bertingkat dengan "Clear sort"; sumbu IHSG kiri; logo emiten). Sesudahnya push `main` (beta
   edge-bff); live tidak bergerak.
+- **Dibangun di branch (2026-11-28):** EXEC-RADAR-VIEW oleh agen sesi (`02987eec`, `39ba9987`): papan satu baris per filter
+  dengan isyarat geser dan pill "N stocks"; Table | Cards (diingat per browser, kunci `edge.radar.view` terdaftar), kartu
+  dengan 4 angka pertama filter; Met; sort judul kolom bertingkat dari nilai ukuran (measure) dengan "Clear sort"; kepala
+  dan judul kolom membeku; kotak badge 3 baris dan kartu Today setinggi tetap; sumbu IHSG kiri; logo emiten Terminal lewat
+  `shared/issuer-logos.ts` (daftar yang sama dengan Watchlist; halaman Radar memakai CSP Watchlist agar bisa membaca daftar
+  itu; tanpa logo: monogram). Uji: `radar/tests/look/view.mjs` 20/20, vitest Radar 9, Watchlist 26, pytest Radar/Watchlist/
+  mode contoh/terkunci 44 (Postgres sementara), oracle EDGE 52/52. EXEC-SECTOR-ANALYSIS V11-V13 oleh agen pembangun
+  (`0b48026c`, `3c8c6852`, `bfa77ae9`): Custom di Relative return, Stretched pairs, Advancers and decliners; kolom
+  "Up <rentang>" di Breadth heatmap table (Δ EMA50 tetap 1W); tanpa latar abu di semua baris IHSG. Uji (dijalankan ulang
+  agen sesi): vitest Sector 118, look v11 17/17 fixture dan 15/15 data 26 Nov, round2 41/41, check2 36/36, check1 29/29
+  (28/29 data asli). Batas yang dicatat: IHSG (all) pada rentang Custom tidak menghitung 8 saham tanpa sektor IDX-IC (tidak
+  ada file saham untuk mereka); di jendela Stretched pairs kolom "Spread Custom" ditambahkan di samping enam horizon tetap.
+  Belum diperiksa agen lain (pemeriksaan dengan model pilihan user bila diminta).
