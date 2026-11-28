@@ -88,6 +88,15 @@ await step('RB-2 Tab and Shift+Tab keep the focused card clear of the row\'s fad
   must(n > 20 && !bad.length, `${n} cards focused, under the fade: ${bad}`);
 });
 
+await step('RB-2 a click on a card partly under the fade opens that card (the helper leaves the mouse alone)', async () => {
+  await open(1440);
+  const t = await page.evaluate(() => { const l = document.querySelector('.kc .kl'), lr = l.getBoundingClientRect(); const k = [...l.querySelectorAll('.ki')].find(c => { const r = c.getBoundingClientRect(); return r.left < lr.right - 50 && r.right > lr.right - 20 }); if (!k) return null; const r = k.getBoundingClientRect(); return { t: k.dataset.stock, f: k.dataset.open, x: (r.left + Math.min(r.right, lr.right - 45)) / 2, y: r.top + r.height / 2 } });
+  must(t, 'no card under the fade in the first row');
+  await page.mouse.click(t.x, t.y); await page.waitForSelector('.ct-head', { timeout: 10000 }); await settle(300);
+  const h = await page.evaluate(() => location.hash);
+  must(h === `#/filter/${t.f}?s=${t.t}`, `clicked ${t.t}, opened ${h}`);
+});
+
 /* ---------- RB-3, RB-6, RD-11: the empty texts name their cause; one stock is "1 stock" ---------- */
 await step('RB-3 the empty box and rows name the setting that emptied them', async () => {
   await open(1440); await page.fill('#rq', 'zzzz'); await settle(200);

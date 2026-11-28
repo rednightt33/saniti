@@ -3,13 +3,21 @@
    scroller is moved so the control stands clear of the fade and its focus ring shows (check 3 RB-2, 2026-11-28). A
    sticky first column counts as the fade on the left. One helper for every page: a new scroller calls it once. */
 export const FADE_CLEAR = 44;
+// only the keyboard's focus moves a scroller: a focus by a mouse or a finger happens on its press, and moving the
+// scroller under the pointer then would carry the control away before the click lands (the Sector page's tab bar on a
+// phone stopped switching tabs; check 3, found by tests/look/v11.mjs)
+let byPointer = false;
+if (typeof window !== 'undefined') {
+  window.addEventListener('pointerdown', () => { byPointer = true }, true);
+  window.addEventListener('keydown', () => { byPointer = false }, true);
+}
 
 export function keepFocusClear(x: HTMLElement, pad = FADE_CLEAR) {
   if (x.dataset.focusClear) return;
   x.dataset.focusClear = '1';
   x.addEventListener('focusin', e => {
     const el = e.target as HTMLElement | null;
-    if (!el || el === x || !x.contains(el)) return;
+    if (byPointer || !el || el === x || !x.contains(el)) return;
     const xr = x.getBoundingClientRect(), r = el.getBoundingClientRect();
     if (x.scrollWidth > x.clientWidth + 1) {
       const stick = x.dataset.sticky ? (x.querySelector('tr > :first-child') as HTMLElement | null) : null;

@@ -144,6 +144,18 @@ await step('RB-2 a sort head the keyboard reaches under a table\'s scroll cue st
   must(n > 5 && !bad.length, `${n} heads, under the fade or the first column: ${bad}`);
 });
 
+/* the same helper must leave a mouse or a finger alone: a press focuses its control, and moving the scroller then carried
+   the tab away before the click landed (the tab bar on a phone stopped switching tabs; found by tests/look/v11.mjs) */
+for (const touch of [false, true]) await step(`RB-2 a ${touch ? 'tap' : 'click'} on a tab of the phone's sideways tab bar switches to it (390)`, async () => {
+  await open(390, 'light', { touch });
+  for (const t of ['rs', 'rot', 'pm', 'br', 'ov']) {
+    const tb = page.locator(`#tabs [data-t="${t}"]`);
+    if (touch) await tb.tap(); else await tb.click();
+    await settle(500);
+    must(await page.evaluate(t => document.querySelector(`#tabs [data-t="${t}"]`)?.getAttribute('aria-selected') === 'true' || document.querySelector(`#tabs [data-t="${t}"]`)?.classList.contains('on'), t), `the tab ${t} is not on after a ${touch ? 'tap' : 'click'}`);
+  }
+});
+
 await browser.close(); local?.srv.close();
 console.log(done.join('\n'));
 if (fails.length) { console.log('\n' + fails.join('\n')); process.exit(1) }
