@@ -8896,7 +8896,7 @@ in its staleness check.
   (`main.py:901` → `903`, `screeners.routes`; look-ahead gate run 46144651198, job screener-worker). Every pointer into
   that file moved through its line diff from `origin/main` (1 moved, none inside a changed hunk); the pointer test passes.
 
-### M579 — Two blind spots of the page checks, found while building EXEC-RADAR-VIEW and V11-V13 (2026-11-28; fixed on the branch in `02987eec`, `c444ff88`, not deployed)
+### M579 — Two blind spots of the page checks, found while building EXEC-RADAR-VIEW and V11-V13 (2026-11-28; fixed in `02987eec`, `c444ff88`, on the beta since 2026-11-28 (`bf0c4100`))
 
 - **Symptom 1:** `apps/edge-bff/tests/test_storage_registry.py` reads the shell and each page's `src/`, but of `shared/` only
   `edge-session.ts`. When the issuer-logo reader moved to `shared/issuer-logos.ts` (the Watchlist and the Radar share it),

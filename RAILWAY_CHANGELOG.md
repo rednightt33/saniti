@@ -1,5 +1,20 @@
 # Railway changelog
 
+## 2026-11-28 — The beta on `bf0c4100`: EXEC-RADAR-VIEW and Sector V11-V13 (ERRORS M579); the live site unchanged on `53b4fafb`
+
+- **The user's words (2026-11-28):** "go kerjakan semuanya di branch, deploy ke main afterwards".
+- **Before:** no deployment waiting or building on the beta's or the live site's service; only `apps/edge-bff` changed
+  under `apps/` (no screener-worker watch path); CI of `bf0c4100` on the session branch green (Backend tests
+  46147647360, look-ahead gate 46147647381, generated files 46147647452, record statuses 46147647449; image builds green on
+  `adc3b97b`, 46144651206).
+- **`main` `e79caada` → `bf0c4100`** 13:39 UTC (fast-forward): `edge-bff` `8c65ce24` SUCCESS 13:40:31 UTC.
+- **Checks:** the beta's `/version` `bf0c4100`, `/ready` 200; the bundles of the changed pages equal the local builds
+  (sector `index-Chkacp4U.js`, watchlist `index-DsHOhpzF.js`, radar `index-NCxfiBj4.js`); `/radar-app/` answers the
+  Watchlist's policy (`connect-src 'self' https://*.t3.storageapi.dev`, for the issuer logo list); a guest at 1440 and
+  390 px sees the sign-in page, its only failed request the expected 401 of `/api/v1/auth/session`. The live site
+  `/version` `53b4fafb`, `/ready` 200.
+- **Rollback:** redeploy `edge-bff` from `e79caada` (`railway redeploy --commit`).
+
 ## 2026-11-27 — The beta on `e79caada`: the limits of check 2, UD80, UD81 (ERRORS M578); the live site unchanged on `53b4fafb`
 
 - **The user's words (2026-11-27):** "Bereskan batas yang masih ada. ud 80 oke dgn rekomendasi. ud 81 oke dgn

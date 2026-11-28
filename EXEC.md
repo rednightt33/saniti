@@ -18528,3 +18528,5 @@ yang ada di page sector, yang sifatnya top and bottom."
   (28/29 data asli). Batas yang dicatat: IHSG (all) pada rentang Custom tidak menghitung 8 saham tanpa sektor IDX-IC (tidak
   ada file saham untuk mereka); di jendela Stretched pairs kolom "Spread Custom" ditambahkan di samping enam horizon tetap.
   Belum diperiksa agen lain (pemeriksaan dengan model pilihan user bila diminta).
+- **Beta deploy (2026-11-28):** `main` `e79caada` → `bf0c4100`; `edge-bff` `8c65ce24` SUCCESS 13:40 UTC; bundles equal the
+  tested builds; live unchanged `53b4fafb`. RAILWAY_CHANGELOG 2026-11-28.
