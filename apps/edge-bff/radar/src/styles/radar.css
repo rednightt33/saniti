@@ -1028,3 +1028,25 @@ img.slg{object-fit:cover;background:var(--surface-2)}
 .kc .kh{align-items:stretch;text-align:left}
 .kl>.ki{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;text-align:left;flex-basis:184px}
 .kl>.ki .t2{flex-wrap:wrap;row-gap:3px}
+/* check 3 (2026-11-28) RB-1: the filter bar wraps where its controls do not fit on one line (1152 px screens: the search
+   field stood 152 px out of the page), the rows 14 px apart so the touch areas of two rows never meet; RB-5: the board
+   card's tags wrap in their own box, so the price line keeps its place at the right */
+@media (min-width:721px){
+ .bar-t{flex-wrap:wrap;height:auto;min-height:52px;row-gap:var(--s-7);padding-block:var(--s-5)}
+ .bar-t .srch{flex:0 1 240px;min-width:200px}
+}
+.kl>.ki .t2{flex-wrap:nowrap;align-items:flex-start}
+.ki .t2 .tg{display:flex;flex-wrap:wrap;gap:var(--s-2);row-gap:3px;min-width:0;flex:1}
+/* check 3 RB-4: on a touch screen the search fields are drawn 32 px tall, as the buttons beside them (rule 14: 32 px drawn;
+   the segmented rows keep their EW2-5 tap areas, 36-40 px that never meet) */
+@media (pointer:coarse){.bar-t .srch,.ct-head .srch{height:var(--h-md)}}
+/* check 3 (2026-11-28) RD-1: the Candidates head never grows wider than its card (the hint wraps on a phone: the page
+   scrolled 72-102 px sideways and Table | Cards stood off screen); RD-2: the page head's buttons wrap where they do not
+   fit (721-800 px, a 1152 screen at 150%); RD-7: a near-miss card is told by its paler figures, not by a see-through
+   card (its texts kept 4.5:1); RD-9: the page's scroll is kept by the page, not by the browser's anchoring */
+.ct-head{grid-template-columns:minmax(0,1fr)}
+.ct .card-h{flex-wrap:wrap;row-gap:var(--s-2)}.ct .card-h>.hint{white-space:normal;min-width:0;flex:0 1 auto}
+.head{flex-wrap:wrap;row-gap:var(--s-5)}.head .actions{flex-wrap:wrap;justify-content:flex-end}
+.rc.nm{opacity:1}.rc.nm .symb,.rc.nm .px b{color:var(--text-2)}.rc.nm .rsp polyline{opacity:.6}
+#view{overflow-anchor:none}
+.ct-head.stuck.nosth{box-shadow:0 1px 0 var(--border)}

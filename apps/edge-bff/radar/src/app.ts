@@ -3,6 +3,8 @@
    #/filter/<column>?s=<TICKER> (filter detail). Every number shown is a Feature 07 value or a hit count; the page
    evaluates no rule. Wording is the R10 page's (English, the EDGE sub-apps' language). */
 import { cached, RadarError } from './api.ts';
+import { keepFocusClear } from '../../shared/focus-in-view.ts';
+import { tap } from '../../shared/touch-words.ts';   // check 3 EW3-2: touch words on a touch screen
 import {
   closesOf, columns, conditions, COND_KEYS, counts, dayLabel, inUniverse, LEVEL_LABEL, levelOf, lists, membersOn,
   metBits, monthOf, runs, stockFacts, type Column, type Row,
@@ -15,7 +17,16 @@ const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&am
 const ic = (n: string, c = 'ic ic-sm') => `<svg class="${c}"><use href="#i-${n}"/></svg>`;
 const num = (x: number | null, d = 1) => (x == null ? '—' : x.toFixed(d));
 /** a stock's monogram: its first letter in a circle, where it has no logo (the Watchlist's) */
-const mono = (t: string, size: number) => `<span class="slg" style="width:${size}px;height:${size}px" aria-hidden="true">${esc(t.charAt(0))}</span>`;
+/** a selector for the same control after a redraw: its id, or its tag and data attributes (check 3 RD-4) */
+function focusKey(el: HTMLElement | null): string | null {
+  if (!el || el === document.body || !el.closest('#view')) return null;
+  if (el.id) return '#' + CSS.escape(el.id);
+  const d = [...el.attributes].filter(a => a.name.startsWith('data-') && a.value !== '').map(a => `[${a.name}="${CSS.escape(a.value)}"]`);
+  const host = el.closest('[data-dmet],[data-dview],[data-dseg],.mss,.sth');
+  const scope = host ? (host.matches('.sth') ? '.sth ' : host.matches('.mss') ? '.mss ' : `[${[...host.attributes].find(a => a.name.startsWith('data-'))?.name}] `) : el.closest('#tb') ? '#tb ' : el.closest('#cg') ? '#cg ' : '';
+  return d.length || host ? scope + el.tagName.toLowerCase() + d.join('') : null;
+}
+const mono = (t: string, size: number) => `<span class="slg" style="width:${size}px;height:${size}px" aria-hidden="true" data-t="${esc(t)}">${esc(t.charAt(0))}</span>`;
 type Level = [string, number, number?];
 const MAX_LEVELS = 3;
 const ascending = (dir: number, txt: boolean) => (txt ? dir > 0 : dir < 0);
@@ -25,11 +36,14 @@ function msClick(SK: Level[], key: string): void {
   else if (SK[ix][1] === (SK[ix][2] ?? 1)) SK[ix][1] = -SK[ix][1];
   else SK.splice(ix, 1);
 }
-const SORT_TIP = 'Click to sort · again to reverse · a third time to remove · click other columns to add sort levels (up to 3)';
+const SORT_TIP = tap('Click to sort · again to reverse · a third time to remove · click other columns to add sort levels (up to 3)',
+  'Tap to sort · again to reverse · a third time to remove · tap other columns to add sort levels (up to 3)');
 const px = (x: number | null) => (x == null ? '—' : Math.round(x).toLocaleString('en-US'));
 const sg = (x: number | null, d = 2) => (x == null ? '—' : (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x).toFixed(d) + '%');
 const pt = (x: number | null, d = 1) => (x == null ? '—' : (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x).toFixed(d) + ' pt');
-const rp = (x: number | null) => (x == null ? '—' : (x > 0 ? '+' : x < 0 ? '−' : '') + 'Rp ' + Math.abs(x / 1e9).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + 'B');
+const rp = (x: number | null) => (x == null ? '—' : (x > 0 ? '+' : x < 0 ? '−' : '') + 'Rp ' + (Math.abs(x) >= 1e12   // check 3 RD-13: trillions from Rp 1,000 B
+  ? (Math.abs(x) / 1e12).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + 'T'
+  : Math.abs(x / 1e9).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + 'B'));
 const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 /* an axis of at most `most` round steps between 0 (or lo) and hi */
 const niceStep = (span: number, most: number) => { const raw = span / Math.max(1, most), mag = Math.pow(10, Math.floor(Math.log10(raw || 1))); return [1, 2, 2.5, 5, 10].map(n => n * mag).find(x => x >= raw) || mag * 10 };
@@ -82,8 +96,9 @@ export function start(api: RadarApi, view: HTMLElement, opts: { example?: boolea
   const files = cached(api);
   // EXEC-RADAR-VIEW (user 2026-11-28: "tambahin asset logo ya disini"): the Terminal's issuer logos, the Watchlist's list
   let LOGOS: Record<string, string> = {};
-  const slg = (t: string, size: number) => LOGOS[t] && api.logoSrc ? `<img class="slg" src="${esc(api.logoSrc(t, LOGOS[t]))}" alt="" width="${size}" height="${size}" data-t="${esc(t)}">` : mono(t, size);
-  document.addEventListener('error', e => { const img = e.target as HTMLImageElement; if (img?.tagName === 'IMG' && img.classList.contains('slg')) img.outerHTML = mono(img.dataset.t || '?', img.width || 20) }, true);
+  const FAILED = new Set<string>();   // a logo whose image did not load stays a monogram (no second request)
+  const slg = (t: string, size: number) => LOGOS[t] && api.logoSrc && !FAILED.has(t) ? `<img class="slg" src="${esc(api.logoSrc(t, LOGOS[t]))}" alt="" width="${size}" height="${size}" data-t="${esc(t)}">` : mono(t, size);
+  document.addEventListener('error', e => { const img = e.target as HTMLImageElement; if (img?.tagName === 'IMG' && img.classList.contains('slg')) { FAILED.add(img.dataset.t || ''); img.outerHTML = mono(img.dataset.t || '?', img.width || 20) } }, true);
   let index: RadarIndex, meta: Meta, days: Days, board: Board, F: Facts, cols: Column[];
   const fileCache = new Map<string, FilterFile>();
   const ST: State = { uni: 'all', gate: 'broad', lv: 1, show: 'all', q: '', variant: '', last: 'S1', date: '',
@@ -130,7 +145,8 @@ export function start(api: RadarApi, view: HTMLElement, opts: { example?: boolea
     const lo = Math.min(...a), hi = Math.max(...a), up = a[a.length - 1] >= a[0], W = 46, H = 16, n = a.length - 1;
     return `<svg class="ks" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${t} price, last ${a.length} sessions, ${up ? 'up' : 'down'}"><polyline fill="none" stroke="${up ? 'var(--up)' : 'var(--down)'}" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" points="${a.map((x, i) => (i / n * (W - 2) + 1).toFixed(1) + ',' + (1 + (hi - x) / ((hi - lo) || 1) * (H - 2)).toFixed(1)).join(' ')}"/></svg>`;
   };
-  const countMark = (n: number) => `<span class="cpill${n ? '' : ' z'}" aria-hidden="true">${n} stock${n === 1 ? '' : 's'}</span>`;
+  const nStocks = (n: number) => `${n} stock${n === 1 ? '' : 's'}`;
+  const countMark = (n: number) => `<span class="cpill${n ? '' : ' z'}" aria-hidden="true">${nStocks(n)}</span>`;
   const dayTag = (d: number | null) => (d === 1 ? '<span class="tag new">New</span>' : `<span class="tag">Day ${d ?? '—'}</span>`);
   const flagTag = (r: Row) => (r.flag ? `<span class="tag warn" title="${esc(r.flag)}">Outlier</span>` : '');
 
@@ -202,34 +218,49 @@ export function start(api: RadarApi, view: HTMLElement, opts: { example?: boolea
     const sets = hitSets(), di = dateIndex();
     kb.innerHTML = cols.map(c => {
       const f = filterOf(c);
-      const hs = lists(board, f, ST.lv, ST.gate, keepUni).hits.filter(h => {
-        if (ST.show === 'new' && h.run !== 1) return false;
-        if (ST.show === 'multi' && !alsoIn(c, h.t, sets).length) return false;
-        if (ST.q && !(h.t + ' ' + F.name(h.t)).toLowerCase().includes(ST.q)) return false;
-        return true;
-      });
+      // the hits at this level, gate and universe, then the Show choice, then the search: the empty line names the
+      // first step that left none (check 3 RB-3)
+      const base = lists(board, f, ST.lv, ST.gate, keepUni).hits;
+      const shown = base.filter(h => !(ST.show === 'new' && h.run !== 1) && !(ST.show === 'multi' && !alsoIn(c, h.t, sets).length));
+      const hs = shown.filter(h => !ST.q || (h.t + ' ' + F.name(h.t)).toLowerCase().includes(ST.q));
       const h = counts(days, f, ST.lv, ST.gate, di, 20), d = h.length > 1 ? h[h.length - 1] - h[h.length - 2] : 0;
       tot += hs.length;
-      return `<section class="card kc ${c.id === ST.last ? 'on' : ''}" aria-label="${esc(c.label)} ${esc(f.name)}"><button class="kh" data-open="${esc(c.id)}" aria-label="Open ${esc(c.label)}, ${esc(f.name)}, ${hs.length} stocks"><div style="display:flex;align-items:center;gap:var(--s-3)"><b>${esc(c.label)}</b><span class="grow" style="flex:1"></span>${countMark(hs.length)}</div><small>${esc(f.name)}${c.variants.length > 1 ? ` · ${esc(f.variant)}` : ''}</small>
+      return `<section class="card kc ${c.id === ST.last ? 'on' : ''}" aria-label="${esc(c.label)} ${esc(f.name)}"><button class="kh" data-open="${esc(c.id)}" aria-label="Open ${esc(c.label)}, ${esc(f.name)}, ${nStocks(hs.length)}"><div style="display:flex;align-items:center;gap:var(--s-3)"><b>${esc(c.label)}</b><span class="grow" style="flex:1"></span>${countMark(hs.length)}</div><small>${esc(f.name)}${c.variants.length > 1 ? ` · ${esc(f.variant)}` : ''}</small>
        <div style="display:flex;align-items:center;justify-content:space-between;margin-top:var(--s-3)">${sparkBars(h, 70, 18)}<span class="${isDefault() ? cl(d) : ''}" style="font-size:var(--fs-xs)">${f.own_levels && ST.lv !== 1 ? '<span class="muted" title="S8 has its own levels: Strong and Watch">own levels</span>' : isDefault() ? `${d >= 0 ? '+' : '−'}${Math.abs(d)} vs yday` : '<span class="muted">filtered</span>'}</span></div></button>
       <div class="kl">${hs.map(hr => {
         const o = alsoIn(c, hr.t, sets), lvl = f.own_levels && !hr.strong ? '<span class="tag" title="Large and unusual, below the top 5% of its own history">Watch</span>' : '';
-        return `<button class="ki" data-open="${esc(c.id)}" data-stock="${esc(hr.t)}" aria-label="${esc(hr.t)}, ${sg(F.chg(hr.t))}"><div class="t"><span class="kt">${slg(hr.t, 20)}<b>${esc(hr.t)}</b></span><span class="${cl(F.chg(hr.t))}">${sg(F.chg(hr.t))}</span></div><div class="t2">${dayTag(hr.run)}${lvl}${o.length ? `<span class="tag" title="Also in ${o.map(g => g.label).join(', ')}">+${o.length}</span>` : ''}${flagTag(hr)}<span class="ksp" title="Price, last 20 sessions">${priceSpark(hr.t)}</span></div></button>`;
-      }).join('') || `<p class="empty-col">${emptyCol()}</p>`}</div></section>`;
+        return `<button class="ki" data-open="${esc(c.id)}" data-stock="${esc(hr.t)}" aria-label="${esc(hr.t)}, ${sg(F.chg(hr.t))}"><div class="t"><span class="kt">${slg(hr.t, 20)}<b>${esc(hr.t)}</b></span><span class="${cl(F.chg(hr.t))}">${sg(F.chg(hr.t))}</span></div><div class="t2"><span class="tg">${dayTag(hr.run)}${lvl}${o.length ? `<span class="tag" title="Also in ${o.map(g => g.label).join(', ')}">+${o.length}</span>` : ''}${flagTag(hr)}</span><span class="ksp" title="Price, last 20 sessions">${priceSpark(hr.t)}</span></div></button>`;
+      }).join('') || `<p class="empty-col">${emptyCol(base.length, shown.length)}</p>`}</div></section>`;
     }).join('');
-    if (!tot) kb.insertAdjacentHTML('beforeend', `<div class="kb-empty card"><b>No stocks match these settings.</b><span class="muted">Try All stocks, the Broad gate or the Loose level.</span><button class="btn sm" id="rst">Reset settings</button></div>`);
+    if (!tot) kb.insertAdjacentHTML('beforeend', `<div class="kb-empty card"><b>No stocks match these settings.</b><span class="muted">${emptyHint()}</span><button class="btn sm" id="rst">Reset settings</button></div>`);
     const r = $('#rst'); if (r) r.onclick = () => { Object.assign(ST, { uni: 'all', gate: 'broad', lv: 1, show: 'all', q: '' }); renderRadar() };
     // EXEC-RADAR-VIEW R-V1 (UD86 "1A"): a filter is a row, its stock cards scroll sideways; a fade marks the side with more
-    $$('.kl', kb).forEach(l => { const cue = () => { l.classList.toggle('xs-r', l.scrollLeft + l.clientWidth < l.scrollWidth - 1); l.classList.toggle('xs-l', l.scrollLeft > 1) }; l.addEventListener('scroll', cue, { passive: true }); cue() });
+    $$('.kl', kb).forEach(l => { const cue = () => { l.classList.toggle('xs-r', l.scrollLeft + l.clientWidth < l.scrollWidth - 1); l.classList.toggle('xs-l', l.scrollLeft > 1) }; l.addEventListener('scroll', cue, { passive: true }); cue(); keepFocusClear(l) });
     $$('[data-open]', kb).forEach(b => (b.onclick = () => go(`#/filter/${b.dataset.open}${b.dataset.stock ? '?s=' + b.dataset.stock : ''}`)));
   }
-  const emptyCol = () => ST.q ? 'No match for this search.' : ST.uni !== 'all' ? `None in ${esc(uniLabel()[0])} today.` : ST.show !== 'all' ? 'None with this view.' : `None pass at the ${LEVEL_LABEL[ST.lv]} level.`;
+  const emptyCol = (base: number, shown: number) => !base
+    ? `None ${ST.uni !== 'all' ? `in ${esc(uniLabel()[0])} ` : ''}pass at the ${LEVEL_LABEL[ST.lv]} level${ST.gate === 'liquid' ? ' with the Liquid gate' : ''}.`
+    : !shown ? (ST.show === 'new' ? 'None new on this date.' : 'None also in another filter.') : 'No match for this search.';
+  /** the board's empty box: what to change, only the settings that narrow the board now */
+  const emptyHint = () => {
+    if (ST.q) return `No ticker or name in the results contains “${esc(ST.q)}”. Clear the search or reset the settings.`;
+    const w = [ST.uni !== 'all' && 'All stocks', ST.show !== 'all' && 'All hits', ST.gate !== 'broad' && 'the Broad gate', ST.lv > 0 && 'the Loose level'].filter(Boolean) as string[];
+    return w.length ? `Try ${w.length > 1 ? w.slice(0, -1).join(', ') + ' or ' + w[w.length - 1] : w[0]}.` : 'No filter found a stock on this date. Pick another date.';
+  };
 
   /* ---------- filter detail (R10 renderDetail) ---------- */
   function renderDetail(colId: string, stock: string | null) {
+    // check 3 RD-4, RD-9: the control the keyboard was on and the page's scroll position survive the redraw
+    const fk = focusKey(document.activeElement as HTMLElement | null), top = view.scrollTop;
+    drawDetail(colId, stock);
+    if (view.scrollTop !== top && ST.detail.col === colId) view.scrollTop = top;
+    // a control the redraw removed (Clear sort, once the sort is gone) hands the keyboard to the column heads or the cards
+    if (fk) ((view.querySelector(fk) || (fk.startsWith('.mss') ? view.querySelector('#tb th[data-k], #cg .rc') : null)) as HTMLElement | null)?.focus({ preventScroll: true });
+  }
+  function drawDetail(colId: string, stock: string | null) {
     const c = cols.find(x => x.id === colId);
     if (!c) return renderMissing(`Filter ${esc(colId)}`);
-    if (ST.detail.col !== colId) { ST.detail.day = 0; ST.detail.q = ''; ST.detail.col = colId; ST.detail.sk = [] }
+    if (ST.detail.col !== colId) { ST.detail.day = 0; ST.detail.q = ''; ST.detail.col = colId; ST.detail.sk = []; ST.detail.met = 'all' }
     ST.last = colId;
     const f = filterOf(c);
     document.title = `EDGE — Radar · ${c.label}`;
@@ -237,8 +268,13 @@ export function start(api: RadarApi, view: HTMLElement, opts: { example?: boolea
     const qn = ST.detail.q.trim().toLowerCase(), keep = (r: Row) => !qn || (r.t + ' ' + F.name(r.t)).toLowerCase().includes(qn);
     const L = lists(board, f, ST.lv, ST.gate, keepUni);
     const allHits = L.hits.filter(keep), allNear = L.near.filter(keep);
-    // the Met switch: every candidate, only the stocks that meet every condition, or only those that meet all but one
-    const rows = ST.detail.met === 'part' ? [] : allHits, nr = ST.detail.met === 'full' ? [] : allNear;
+    // the Met switch (check 3 RD-5): every candidate, the stocks that meet every condition, or those that meet only some;
+    // read from each stock's conditions, so a filter whose hits need not meet all (S8's levels) is counted right too
+    const full = (r: Row) => metBits(r.met, C.length).every(Boolean);
+    const metOk = (r: Row) => ST.detail.met === 'all' || (ST.detail.met === 'full') === full(r);
+    if (stock && ST.detail.met !== 'all') { const want = [...allHits, ...allNear].find(r => r.t === stock); if (want && !metOk(want)) ST.detail.met = 'all' }
+    const nFull = [...allHits, ...allNear].filter(full).length, nAll = allHits.length + allNear.length;
+    const rows = allHits.filter(metOk), nr = allNear.filter(metOk);
     if (ST.detail.sort === 'new') rows.sort((a, b) => (a.run ?? 0) - (b.run ?? 0) || (b.sort ?? -Infinity) - (a.sort ?? -Infinity));
     // the column heads' sort (the Sector page's multi-level sort): the hits and the near misses each in that order
     const SK = ST.detail.sk, TXT: Record<string, 1> = { stock: 1 };
@@ -253,17 +289,19 @@ export function start(api: RadarApi, view: HTMLElement, opts: { example?: boolea
     }
     const sth = (k: string, cls = '') => { const ix = SK.findIndex(x => x[0] === k), on = ix >= 0, up = on && ascending(SK[ix][1], !!TXT[k]);
       return `<th class="${cls}${on ? ' on' : ''}" data-k="${k}" role="button" tabindex="0" title="${esc(SORT_TIP)}" aria-sort="${on ? (up ? 'ascending' : 'descending') : 'none'}">${esc(LABS[k])}${on ? `<span class="sk">${up ? '↑' : '↓'}${SK.length > 1 ? `<sup>${ix + 1}</sup>` : ''}</span>` : ''}</th>` };
-    const sortNote = SK.length ? ` · <span class="mss"><button class="rsr" type="button" title="${esc('Sorted by ' + SK.map(([k, d]) => `${LABS[k] || k} ${ascending(d, !!TXT[k]) ? '↑' : '↓'}`).join(', then '))}">Clear sort</button></span>` : '';
-    const sel = rows.find(r => r.t === stock) || nr.find(r => r.t === stock) || rows[0];
+    const sortNote = SK.length ? ` · <span class="mss"><button class="rsr hit" type="button" title="${esc('Sorted by ' + SK.map(([k, d]) => `${LABS[k] || k} ${ascending(d, !!TXT[k]) ? '↑' : '↓'}`).join(', then '))}">Clear sort</button></span>` : '';
+    const NEAR_LINE = f.own_levels ? 'Near misses · below its Watch level' : 'Near misses · all but one condition met';
+    const emptyDetail = (qn: string, n: number) => qn ? `No candidate matches “${esc(ST.detail.q.trim())}”.` : n ? (ST.detail.met === 'full' ? 'No candidate meets every condition. Pick All or Partly met.' : 'Every candidate meets every condition. Pick All or Fully met.') : `No stock passes at the ${LEVEL_LABEL[ST.lv]} level with this gate and universe.`;
+    const sel = rows.find(r => r.t === stock) || nr.find(r => r.t === stock) || rows[0] || nr[0];
     const sets = hitSets();
     view.innerHTML = `<div class="head"><div><p class="crumb"><button class="lk" data-go="#/radar">${ic('chevl')}Radar</button></p><h1 style="display:flex;align-items:center;gap:var(--s-5)">${esc(c.label)} · ${esc(f.name)}</h1><p class="muted">${esc(f.question)}</p></div>
      <div class="actions">${statusPills()}${dateBtn()}<button class="btn" data-act="follow">${ic('saved')}Follow</button></div></div>
     <div class="note-read card">${ic('info')}<span><b>How to read it.</b> ${esc(f.warning)} ${f.own_levels ? 'S8 uses its own levels, so the Level switch does not change it.' : ''}</span></div>
     <div class="top3"><div class="card"><div class="card-h chart-h"><h3>Stocks found per day</h3><span class="lg"><i class="sw bar"></i>Stocks found (right)</span><span class="lg"><i class="sw ln"></i>IHSG (left)</span><span class="grow"></span><span class="hint">Last ${days.dates.length} sessions · select a bar to see that day</span></div><div class="hist" id="h60"></div></div>
      <div class="card tdy" id="tdy"></div></div>
-    <div class="dg"><div class="card ct"><div class="ct-head"><div class="card-h"><h3>Candidates</h3><span class="hint">${qn ? `${allHits.length} of ${L.hits.length}` : allHits.length} stocks${f.own_levels ? '' : ` meet all ${C.length}`}${allNear.length ? ` · ${allNear.length} near miss${allNear.length > 1 ? 'es' : ''}` : ''} · ${LEVEL_LABEL[ST.lv]} · ${ST.gate === 'broad' ? 'Broad' : 'Liquid'} gate${sortNote}</span></div>
+    <div class="dg"><div class="card ct"><div class="ct-head"><div class="card-h"><h3>Candidates</h3><span class="hint">${qn ? `${allHits.length} of ${nStocks(L.hits.length)}` : nStocks(allHits.length)}${f.own_levels ? '' : ` meet${qn || allHits.length !== 1 ? '' : 's'} all ${C.length}`}${allNear.length ? ` · ${allNear.length} near miss${allNear.length > 1 ? 'es' : ''}` : ''} · ${LEVEL_LABEL[ST.lv]} · ${ST.gate === 'broad' ? 'Broad' : 'Liquid'} gate${sortNote}</span></div>
       <div class="ct-r">${c.variants.length > 1 ? `<div class="sortg"><span class="lbl" id="dmL">Change in</span><div class="seg sm" role="radiogroup" aria-labelledby="dmL" data-dseg="variant">${c.variants.map(v => `<button role="radio" aria-checked="${v.id === f.id}" class="${v.id === f.id ? 'on' : ''}" data-v="${v.id}">${esc(v.variant)}</button>`).join('')}</div></div>` : ''}
-       <div class="sortg"><span class="lbl" id="mtL">Met</span><div class="seg sm" role="group" aria-labelledby="mtL" data-dmet>${([['all', 'All', allHits.length + allNear.length], ['full', 'Fully met', allHits.length], ['part', 'Partly met', allNear.length]] as const).map(([v, l, n]) => `<button type="button" data-v="${v}" class="${ST.detail.met === v ? 'on' : ''}" aria-pressed="${ST.detail.met === v}" title="${v === 'full' ? `Meet every condition${f.own_levels ? '' : ` (all ${C.length})`}` : v === 'part' ? 'Meet all but one condition (near misses)' : 'Every candidate'}">${l} <span class="mn">${n}</span></button>`).join('')}</div></div>
+       <div class="sortg"><span class="lbl" id="mtL">Met</span><div class="seg sm" role="group" aria-labelledby="mtL" data-dmet>${([['all', 'All', nAll], ['full', 'Fully met', nFull], ['part', 'Partly met', nAll - nFull]] as const).map(([v, l, n]) => `<button type="button" data-v="${v}" class="${ST.detail.met === v ? 'on' : ''}" aria-pressed="${ST.detail.met === v}" title="${v === 'full' ? `Meet every condition (all ${C.length})` : v === 'part' ? 'Meet some of the conditions, not all' : 'Every candidate'}">${l} <span class="mn">${n}</span></button>`).join('')}</div></div>
        <div class="seg sm vsw" role="group" aria-label="View" data-dview>${(['table', 'cards'] as const).map(v => `<button type="button" data-v="${v}" class="${ST.detail.view === v ? 'on' : ''}" aria-pressed="${ST.detail.view === v}">${ic(v === 'table' ? 'table' : 'grid')}${v === 'table' ? 'Table' : 'Cards'}</button>`).join('')}</div>
        <label class="srch">${ic('search')}<input id="cq" placeholder="Find a ticker or name" value="${esc(ST.detail.q)}" aria-label="Find a candidate" autocomplete="off"></label>${uniBtn('btn sm uni', true)}
        <div class="sortg"><span class="lbl" id="soL">Sort</span><div class="seg sm" role="radiogroup" aria-labelledby="soL" data-dseg="sort">${[['own', 'By ' + f.sort_label], ['new', 'New first']].map(([v, l]) => `<button role="radio" aria-checked="${ST.detail.sort === v}" class="${ST.detail.sort === v ? 'on' : ''}" data-v="${v}">${esc(l)}</button>`).join('')}</div></div></div></div>
@@ -276,18 +314,18 @@ export function start(api: RadarApi, view: HTMLElement, opts: { example?: boolea
       ${own.map(oc => `<td class="${oc[2] && !nm ? oc[2](r.t, ST.gate) : ''}">${oc[1](r.t, ST.gate, r)}</td>`).join('')}<td class="l">${nm ? '<span class="tag">Near miss</span>' : dayTag(r.run)}${flagTag(r)}</td><td class="l">${also(r.t)}</td></tr>`;
     const line = (t: string) => { const a = F.spark(t).filter((x): x is number => x != null); if (a.length < 2) return '<div class="nospark">No price line</div>'; const lo = Math.min(...a), hi = Math.max(...a), w = 300, h = 40;
       return `<svg class="rsp" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="${a[a.length - 1] >= a[0] ? 'var(--up)' : 'var(--down)'}" stroke-width="1.5" vector-effect="non-scaling-stroke" points="${a.map((v, i) => (i / (a.length - 1) * w).toFixed(1) + ',' + (2 + (hi - v) / (hi - lo || 1) * (h - 4)).toFixed(1)).join(' ')}"/></svg>` };
-    const card = (r: Row, nm = false) => `<div class="card rc${r === sel ? ' on' : ''}${nm ? ' nm' : ''}" tabindex="0" role="button" data-s="${esc(r.t)}" aria-pressed="${r === sel}"><div class="hd">${slg(r.t, 32)}<div class="id"><b class="symb">${esc(r.t)}</b><span class="nm">${esc(F.name(r.t))}</span></div>${nm ? '<span class="tag">Near miss</span>' : dayTag(r.run)}</div>
+    const card = (r: Row, nm = false) => `<div class="card rc${r === sel ? ' on' : ''}${nm ? ' nm' : ''}" tabindex="0" role="button" data-s="${esc(r.t)}" aria-pressed="${r === sel}"><div class="hd">${slg(r.t, 32)}<div class="id"><b class="symb">${esc(r.t)}</b><span class="nm">${esc(F.name(r.t))}</span></div>${nm ? '<span class="tag">Near miss</span>' : (f.own_levels ? `<span class="tag" title="${r.strong ? 'Large and unusual, in the top 5% of its own history' : 'Large and unusual, below the top 5% of its own history'}">${r.strong ? 'Strong' : 'Watch'}</span>` : '') + dayTag(r.run)}</div>
       <div class="px"><b>${px(F.close(r.t))}</b><span class="chg ${cl(F.chg(r.t))}">${sg(F.chg(r.t))}</span><span class="cd">${dots(r)}</span></div>${line(r.t)}
       <div class="chips">${own.slice(0, 4).map(oc => `<span class="chip"><span>${esc(oc[0])}</span><b class="${oc[2] && !nm ? oc[2](r.t, ST.gate) : ''}">${oc[1](r.t, ST.gate, r)}</b></span>`).join('')}</div>
       <div class="ft">${flagTag(r)}<span class="grow"></span>${alsoIn(c, r.t, sets).length ? `<span class="muted al">Also in</span>${also(r.t)}` : ''}</div></div>`;
     if (ST.detail.view === 'cards') {
-      $('#cg').innerHTML = (rows.map(r => card(r)).join('') || (ST.detail.met === 'part' && nr.length ? '' : `<div class="card empty">${qn ? `No candidate matches “${esc(ST.detail.q.trim())}”.` : `No stock passes at the ${LEVEL_LABEL[ST.lv]} level with this gate and universe.`}</div>`))
-        + (nr.length ? `<div class="rcsep">Near misses · all but one condition met</div>` + nr.map(r => card(r, true)).join('') : '');
+      $('#cg').innerHTML = (rows.map(r => card(r)).join('') || (nr.length ? '' : `<div class="card empty">${emptyDetail(qn, nAll)}</div>`))
+        + (nr.length ? `<div class="rcsep">${NEAR_LINE}</div>` + nr.map(r => card(r, true)).join('') : '');
       $$('#cg .rc').forEach(el => { const pick = () => { history.replaceState(null, '', `#/filter/${encodeURIComponent(colId)}?s=${encodeURIComponent(el.dataset.s)}`); renderDetail(colId, el.dataset.s) }; el.onclick = pick; el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick() } } });
     } else
     $('#tb').innerHTML = `<thead><tr>${sth('stock', 'l')}${sth('cond')}${sth('d1')}${own.map((_oc, i) => sth('o' + i)).join('')}${sth('run', 'l')}${sth('also', 'l')}</tr></thead><tbody>` +
-      (rows.map(r => row(r)).join('') || (ST.detail.met === 'part' && nr.length ? '' : `<tr><td colspan="${own.length + 5}" class="l muted" style="height:80px;text-align:center">${qn ? `No candidate matches “${esc(ST.detail.q.trim())}”.` : `No stock passes at the ${LEVEL_LABEL[ST.lv]} level with this gate and universe.`}</td></tr>`)) +
-      (nr.length ? `<tr class="sep"><td colspan="${own.length + 5}" class="l">Near misses · all but one condition met</td></tr>` + nr.map(r => row(r, true)).join('') : '') + '</tbody>';
+      (rows.map(r => row(r)).join('') || (nr.length ? '' : `<tr><td colspan="${own.length + 5}" class="l muted" style="height:80px;text-align:center">${emptyDetail(qn, nAll)}</td></tr>`)) +
+      (nr.length ? `<tr class="sep"><td colspan="${own.length + 5}" class="l">${NEAR_LINE}</td></tr>` + nr.map(r => row(r, true)).join('') : '') + '</tbody>';
     // the column heads: a copy hangs under the sticky Candidates head once the table's own heads scrolled under it
     { const ch = $('.ct-head', view) as HTMLElement | null, ct = $('.ct', view) as HTMLElement | null;
       if (ch && ct) { const set = () => ct.style.setProperty('--cth', ch.offsetHeight + 'px'); set(); new ResizeObserver(set).observe(ch);
@@ -304,8 +342,9 @@ export function start(api: RadarApi, view: HTMLElement, opts: { example?: boolea
           fill(); new ResizeObserver(fill).observe(wrap);
           wrap.addEventListener('scroll', () => { box!.scrollLeft = wrap.scrollLeft }, { passive: true });
         } else if (box) box.innerHTML = '';
-        const th = tb?.querySelector('thead th') as HTMLElement | null;
-        const mark = () => ch.classList.toggle('stuck', !!th && th.getBoundingClientRect().top < ch.getBoundingClientRect().bottom - 1);
+        const th = tb?.querySelector('thead th') as HTMLElement | null, first = (th || $('#cg', view)) as HTMLElement | null;
+        ch.classList.toggle('nosth', !tb);   // Cards: no copied column heads, so the head draws its own bottom edge (RD-12)
+        const mark = () => ch.classList.toggle('stuck', !!first && first.getBoundingClientRect().top < ch.getBoundingClientRect().bottom - 1);
         view.addEventListener('scroll', mark, { passive: true }); mark() } }
     function wireSort(root: HTMLElement) { $$('th[data-k]', root).forEach(x => { const go = () => { msClick(ST.detail.sk, x.dataset.k as string); renderDetail(colId, sel?.t || null) }; x.onclick = e => { e.stopPropagation(); go() }; x.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go() } } }) }
     const tbE = $('#tb', view) as HTMLElement | null; if (tbE) wireSort(tbE);
@@ -356,7 +395,7 @@ export function start(api: RadarApi, view: HTMLElement, opts: { example?: boolea
     H60.forEach((v, i) => { const h = v / m * (H - 26); s += `<rect x="${PL + i * bw + (bw > 3 ? 1 : 0)}" y="${H - 18 - h}" width="${Math.max(1, bw - (bw > 3 ? 2 : .5))}" height="${h}" rx="${bw > 3 ? 1 : 0}" fill="${i === selI ? 'var(--text)' : i === dateIndex() ? 'var(--gray-500)' : 'var(--gray-300)'}"/>` });
     const pts = IH.map((v, i) => (isNaN(v) ? null : `${(PL + (i + .5) * bw).toFixed(1)},${yI(v).toFixed(1)}`)).filter(Boolean).join(' ');
     if (pts) s += `<polyline fill="none" stroke="var(--ihsg)" stroke-width="1.5" stroke-linejoin="round" points="${pts}"/>`;
-    H60.forEach((v, i) => { s += `<rect class="hb" data-i="${i}" x="${PL + i * bw}" y="0" width="${bw}" height="${H - 18}" fill="transparent"><title>${dayLabel(days.dates[i])} · ${v} stocks</title></rect>` });
+    H60.forEach((v, i) => { s += `<rect class="hb" data-i="${i}" x="${PL + i * bw}" y="0" width="${bw}" height="${H - 18}" fill="transparent"><title>${dayLabel(days.dates[i])} · ${nStocks(v)}</title></rect>` });
     let lx = -99;
     days.dates.forEach((dd, i) => { if (i === 0 || monthOf(dd) !== monthOf(days.dates[i - 1])) { const x = PL + i * bw; if (x - lx > 36) { s += `<text x="${x}" y="${H - 2}" font-size="10.5" fill="var(--text-3)">${monthOf(dd)}</text>`; lx = x } } });
     el.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Stocks found per day and IHSG. Use left and right arrows to change day.">${s}</svg>`;
@@ -391,7 +430,7 @@ export function start(api: RadarApi, view: HTMLElement, opts: { example?: boolea
     el.innerHTML = `<div class="card-h"><h3>${newest ? 'Today' : dayLabel(ST.date, false)} in ${esc(c.label)}</h3><span class="hint">vs the previous session</span></div>
      <div class="hs"><div><div class="v">${nw.length}</div><div class="l">entered</div></div><div><div class="v">${cont.length}</div><div class="l">stayed · avg ${avg.toFixed(1)} days</div></div><div><div class="v">${L.left.length}</div><div class="l">left</div></div></div>
      <div class="tdl"><span class="muted">Left</span><span class="tk3">${L.left.map(o => `<span class="tkc out" title="${why(o.why)}">${esc(o.t)}<i>${o.why && o.why.length === 1 ? o.why : '·'}</i></span>`).join('') || '<span class="muted">none</span>'}</span></div>
-     <div class="tdl"><span class="muted">Most overlap</span><span>${ov && ov[1] ? `<b>${esc(ov[0].label)}</b> · ${ov[1]} of ${hs.length} stocks also there` : '<span class="muted">none</span>'}</span></div>
+     <div class="tdl"><span class="muted">Most overlap</span><span>${ov && ov[1] ? `<b>${esc(ov[0].label)}</b> · ${ov[1]} of ${nStocks(hs.length)} also there` : '<span class="muted">none</span>'}</span></div>
      <div class="dayp" id="dayp" aria-live="polite"><span class="ml-loading" role="status"><span class="ml-spin" aria-hidden="true"></span>Loading the filter's history</span></div>`;
   }
 
@@ -478,7 +517,12 @@ export function start(api: RadarApi, view: HTMLElement, opts: { example?: boolea
       F = stockFacts(meta, board);
     } catch (e) { renderError(e); return }
     route();
-    if (api.logos && !opts.example) void api.logos().then(m => { LOGOS = m || {}; if (Object.keys(LOGOS).length) route() });
+    // the list arrives after the first paint: the monograms already drawn take their logos in place, so a search being
+    // typed, a scrolled row or an open menu is left as it is (check 3 EW3-5: a full redraw lost them)
+    if (api.logos && !opts.example) void api.logos().then(m => {
+      LOGOS = m || {};
+      $$<HTMLElement>('span.slg[data-t]').forEach(x => { const t = x.dataset.t || ''; if (LOGOS[t] && !FAILED.has(t)) x.outerHTML = slg(t, parseInt(x.style.width, 10) || 20) });
+    });
   }
   addEventListener('hashchange', route);
   return { boot, rerender: () => (meta ? route() : undefined) };

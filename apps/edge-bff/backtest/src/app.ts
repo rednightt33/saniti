@@ -18,6 +18,7 @@ import { bindSignals, bindTicker, initPriceChart, refreshSignals } from './signa
 import { bindHover } from './results/svg.ts';
 import { renderResults } from './results/index.ts';
 import { bindRun, run } from './run.ts';
+import { touchMarkup } from '../../shared/touch-words.ts';   // check 3 EW3-1: the touch words of index.html
 
 export interface BootOptions {
   /** run once after the first render, as the reference does (test builds; 3e, the example mode: the stored run) */
@@ -39,7 +40,7 @@ const QUICK_MS = 60;
 const within = <T>(p: Promise<T>, ms: number): Promise<T | undefined> => Promise.race([p, new Promise<undefined>(ok => setTimeout(ok, ms))]);
 
 export async function boot(api: BacktestApi, opts: BootOptions = {}) {
-  applyTheme(); setPal(); initColors();
+  applyTheme(); setPal(); initColors(); touchMarkup();
   initResize(); restorePanel();
   document.documentElement.style.setProperty('--vb', (document.querySelector('.viewbar') as HTMLElement).offsetHeight+'px');
   const runButtons = () => document.querySelectorAll('.js-run') as NodeListOf<HTMLButtonElement>;

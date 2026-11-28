@@ -1,0 +1,199 @@
+/* Check 3 of EXEC-RADAR-VIEW (2026-11-28, the user's "assign 5 sonnet 5.5 medium untuk cek, fix temuan"; ERRORS M580):
+   each finding of the board (RB) and of the filter page (RD) as a browser step, on the fixture build or CHECK_BASE, so
+   the same mechanism cannot come back unseen. Each step tests the class, not the one case found: every filter, every
+   width from 360 to 1440 (the 721-800 px of a 1152 screen at 150%), both views, keyboard and touch.
+
+   Usage: npm run build:fixture && node tests/look/check3.mjs   (CHECK_BASE=<url of /radar-app/>, CHECK_ONLY=<regex>).
+   Uses the preinstalled Playwright (PLAYWRIGHT_MODULE_DIR). */
+import { createRequire } from 'node:module';
+import { createServer } from 'node:http';
+import { existsSync, readFileSync } from 'node:fs';
+import { extname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = fileURLToPath(new URL('.', import.meta.url)), app = join(here, '..', '..');
+const playwright = (() => {
+  for (const f of [process.env.PLAYWRIGHT_MODULE_DIR, '/opt/node-tools/node_modules', import.meta.url].filter(Boolean)) {
+    try { return createRequire(f.startsWith('file:') ? f : join(f, 'noop.js'))('playwright') } catch { /* next */ }
+  }
+  throw new Error('view: playwright not found (set PLAYWRIGHT_MODULE_DIR)');
+})();
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.svg': 'image/svg+xml' };
+function serve() {
+  const dist = join(app, 'dist-fixture'), fonts = join(app, '..', 'static', 'fonts');
+  if (!existsSync(join(dist, 'index.html'))) throw new Error('view: run `npm run build:fixture` first');
+  return new Promise(ok => {
+    const srv = createServer((req, res) => {
+      const p = new URL(req.url, 'http://x').pathname, send = (c, t, b) => { res.writeHead(c, { 'content-type': t }); res.end(b) };
+      if (p.startsWith('/fonts/')) { const f = join(fonts, p.slice(7)); return existsSync(f) ? send(200, TYPES[extname(f)] || 'text/css', readFileSync(f)) : send(404, 'text/plain', '') }
+      if (p.startsWith('/radar-app/')) { let f = join(dist, p.slice(11) || 'index.html'); if (!existsSync(f) || f.endsWith('/')) f = join(dist, 'index.html'); return send(200, TYPES[extname(f)] || 'application/octet-stream', readFileSync(f)) }
+      send(404, 'text/plain', '');
+    }).listen(0, () => ok({ srv, base: `http://localhost:${srv.address().port}/radar-app/` }));
+  });
+}
+const local = process.env.CHECK_BASE ? null : await serve(), BASE = process.env.CHECK_BASE || local.base;
+const ONLY = process.env.CHECK_ONLY ? new RegExp(process.env.CHECK_ONLY) : null;
+const browser = await playwright.chromium.launch();
+const fails = [], done = [];
+let ctx, page, errs = [];
+async function open(w, route = '#/radar', theme = 'light', o = {}) {
+  await ctx?.close();
+  ctx = await browser.newContext({ viewport: { width: w >= 1000 ? w - 56 : w, height: w >= 1000 ? 900 : w === 390 ? 844 : 740 }, deviceScaleFactor: 1, ...(o.touch ? { hasTouch: true, isMobile: true } : {}) });
+  await ctx.addInitScript(t => { try { localStorage.setItem('edge-auth-monitor-theme', t) } catch {} }, theme);
+  page = await ctx.newPage(); errs = [];
+  page.on('console', m => { if (m.type() === 'error') errs.push(m.text()) });
+  page.on('pageerror', e => errs.push(e.message));
+  await page.goto(BASE + (theme === 'dark' ? '?theme=dark' : '') + route, { waitUntil: 'load' });
+  await page.waitForSelector(route.startsWith('#/filter') ? '.ct-head' : '#kb .kc', { timeout: 20000 });
+  await page.evaluate(() => document.fonts.ready); await page.waitForTimeout(400);
+}
+const step = async (name, fn) => {
+  if (ONLY && !ONLY.test(name)) return;
+  try { await fn(); if (errs.length) throw new Error('console: ' + errs.join(' | ')); done.push(`ok   ${name}`) } catch (e) { fails.push(`${name}: ${e.message.split('\n')[0]}`); done.push(`FAIL ${name}`) }
+};
+const must = (ok, msg) => { if (!ok) throw new Error(msg) };
+const settle = (ms = 350) => page.waitForTimeout(ms);
+// the page's sideways scroll: the document and every scroll box of the page (the Radar scrolls in its own box, #view),
+// but not the boxes meant to scroll sideways (a board row, a table, the cards); check 3 RB-1, RD-1: the document alone
+// read 0 while #view scrolled 72-152 px
+const sideways = () => page.evaluate(() => Math.max(document.scrollingElement.scrollWidth - innerWidth, ...[...document.querySelectorAll('*')]
+  .filter(e => /(auto|scroll)/.test(getComputedStyle(e).overflowX) && !e.matches('.kl, .tbl-wrap, .rcg, .dchips, .sth')).map(e => e.scrollWidth - e.clientWidth)));
+
+
+const FILTERS = ['S1', 'S2', 'S3', 'S6', 'S6D', 'S7', 'S8'];
+async function openV(w, route, v, theme = 'light', o = {}) {   // a filter page in a chosen view, picked with its switch
+  await open(w, route, theme, o);
+  if (v === 'cards') { await page.click('[data-dview] button[data-v="cards"]'); await page.waitForSelector('#cg .rc', { timeout: 10000 }); await settle(250) }
+}
+const offScreen = () => page.evaluate(() => [...document.querySelectorAll('.ct-head button, .head .actions button, .bar-t button, .bar-t .srch')].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 0.5 || r.left < -0.5) }).map(e => (e.textContent || e.className).trim().slice(0, 14)));
+
+/* ---------- RB-1, RD-1, RD-2: nothing scrolls the page sideways, every control on screen ---------- */
+for (const w of [1440, 1152, 800, 769, 730, 721, 430, 390, 360]) await step(`RB-1 RD-1 RD-2 no sideways scroll, every control on screen, board and every filter in both views (${w})`, async () => {
+  await open(w); must(await sideways() <= 0, `board: ${await sideways()} px sideways`); must(!(await offScreen()).length, `board: off screen ${await offScreen()}`);
+  for (const v of ['table', 'cards']) for (const f of FILTERS) {
+    await openV(w >= 1000 ? w : w, `#/filter/${f}`, v);
+    const sw = await sideways(), off = await offScreen();
+    must(sw <= 0 && !off.length, `${f} ${v}: ${sw} px sideways, off screen ${off}`);
+  }
+});
+
+/* ---------- RB-2: the keyboard's card stands clear of its row's fade ---------- */
+await step('RB-2 Tab and Shift+Tab keep the focused card clear of the row\'s fade', async () => {
+  await open(1440); await page.focus('#rq');
+  const at = () => page.evaluate(() => { const a = document.activeElement; if (!a || !a.matches('.ki')) return null; const l = a.closest('.kl'), lr = l.getBoundingClientRect(), ar = a.getBoundingClientRect();
+    const fR = l.classList.contains('xs-r') ? 40 : 0, fL = l.classList.contains('xs-l') ? 40 : 0; return { t: a.dataset.stock, clear: ar.left >= lr.left + fL - 0.5 && ar.right <= lr.left + l.clientWidth - fR + 0.5 } });
+  let n = 0; const bad = [];
+  for (let i = 0; i < 40; i++) { await page.keyboard.press('Tab'); await settle(60); const r = await at(); if (r) { n++; if (!r.clear) bad.push(r.t) } }
+  for (let i = 0; i < 20; i++) { await page.keyboard.press('Shift+Tab'); await settle(60); const r = await at(); if (r) { n++; if (!r.clear) bad.push(r.t) } }
+  must(n > 20 && !bad.length, `${n} cards focused, under the fade: ${bad}`);
+});
+
+/* ---------- RB-3, RB-6, RD-11: the empty texts name their cause; one stock is "1 stock" ---------- */
+await step('RB-3 the empty box and rows name the setting that emptied them', async () => {
+  await open(1440); await page.fill('#rq', 'zzzz'); await settle(200);
+  const a = await page.evaluate(() => ({ box: document.querySelector('.kb-empty')?.innerText || '', rows: [...new Set([...document.querySelectorAll('.empty-col')].map(e => e.innerText))] }));
+  must(/zzzz/.test(a.box) && !/Broad gate|Loose level/.test(a.box) && a.rows.join() === 'No match for this search.', JSON.stringify(a));
+  await page.fill('#rq', ''); await page.keyboard.press('Escape'); await settle(200);
+  await page.click('[data-seg=lv] button[data-v="2"]'); await settle(200); await page.click('[data-seg=show] button[data-v="new"]'); await settle(200);
+  const r = await page.evaluate(() => [...document.querySelectorAll('.empty-col')].map(e => e.innerText));
+  must(r.every(t => /Strict level|new on this date|another filter/.test(t)), `rows: ${r}`);
+});
+await step('RB-6 RD-11 a count of one reads "1 stock" (the heads, the Candidates line)', async () => {
+  await open(1440); await page.click('[data-seg=gate] button[data-v="liquid"]'); await settle(200);
+  const l = await page.evaluate(() => [...document.querySelectorAll('.kh')].map(k => k.getAttribute('aria-label') + ' ' + k.innerText).join(' | '));
+  must(!/\b1 stocks\b/.test(l), l);
+  for (const f of FILTERS) { await open(1440, `#/filter/${f}`); const btn = await page.$$('[data-dseg="variant"] button');
+    for (let i = 0; i < Math.max(1, btn.length); i++) { if (btn.length) { await (await page.$$('[data-dseg="variant"] button'))[i].click(); await settle(250) }
+      const h = await page.evaluate(() => document.querySelector('.ct-head .hint').textContent); must(!/\b1 stocks\b|\b1 stock meet\b/.test(h), `${f}: ${h}`) } }
+});
+
+/* ---------- RB-5: the price line keeps its place in every board card ---------- */
+await step('RB-5 the board card\'s price line sits at one height whatever the tags', async () => {
+  await open(1440);
+  const r = await page.evaluate(() => ({ tops: [...new Set([...document.querySelectorAll('.ki')].map(k => { const s = k.querySelector('.ksp'); return s && s.firstChild ? Math.round(s.getBoundingClientRect().top - k.getBoundingClientRect().top) : null }).filter(x => x != null))],
+    over: [...document.querySelectorAll('.ki')].filter(k => { const s = k.querySelector('.ksp')?.getBoundingClientRect(), g = k.querySelector('.tg')?.getBoundingClientRect(); return s && g && s.width && g.right > s.left + 0.5 && g.bottom > s.top }).length }));
+  must(r.tops.length === 1 && !r.over, JSON.stringify(r));
+});
+
+/* ---------- RB-4, RD-8: the tap areas of the filter bar and the new controls (rule 14; EW2-5 rows) ---------- */
+for (const w of [390, 360]) await step(`RB-4 RD-8 a touch screen: the filter bar, Clear sort and the view controls take their tap areas (${w})`, async () => {
+  const tapH = sel => page.evaluate(sel => [...document.querySelectorAll(sel)].map(el => { el.scrollIntoView({ block: 'center' }); const b = el.getBoundingClientRect(), cx = b.left + b.width / 2, cy = b.top + b.height / 2; let up = 0, dn = 0;
+    const on = y => { const t = document.elementFromPoint(cx, y); return !!t && (t === el || el.contains(t)) }; while (up < 30 && on(cy - up - 1)) up++; while (dn < 30 && on(cy + dn + 1)) dn++; return [(el.textContent || el.className).trim().slice(0, 12), up + dn + 1] }), sel);
+  await open(w, '#/radar', 'light', { touch: true });
+  const bar = await tapH('.bar-t button, .bar-t .srch'); must(bar.every(([, h]) => h >= 32), `filter bar: ${JSON.stringify(bar.filter(([, h]) => h < 32))}`);
+  await open(w, '#/filter/S1', 'light', { touch: true });
+  await page.evaluate(() => document.querySelector('#tb th[data-k="o1"]').click()); await settle(250);
+  const ct = await tapH('.mss .rsr, [data-dview] button, [data-dmet] button'); must(ct.every(([, h]) => h >= 32), `Candidates head: ${JSON.stringify(ct.filter(([, h]) => h < 32))}`);   // 32 drawn or more; 44 where no other area is that close (EW2-5)
+});
+
+/* ---------- RD-3, RD-5: Met is read from the conditions; a stock asked for is shown ---------- */
+await step('RD-3 Partly met selects its first stock; a board stock hidden by Met brings All back', async () => {
+  await open(1440, '#/filter/S1'); await page.click('[data-dmet] button[data-v="part"]'); await settle(200);
+  must(await page.evaluate(() => document.querySelectorAll('#tb tr.on').length === 1 && !/No stock selected/.test(document.querySelector('#pv').innerText)), 'Partly met: nothing selected');
+  for (const go of ['other filter', 'same filter']) {
+    await page.evaluate(() => { location.hash = '#/radar' }); await page.waitForSelector('.kc'); await settle(200);
+    const t = await page.getAttribute(`.kc .ki[data-open="${go === 'same filter' ? 'S1' : 'S2'}"]`, 'data-stock');
+    await page.click(`.kc .ki[data-stock="${t}"][data-open="${go === 'same filter' ? 'S1' : 'S2'}"]`); await page.waitForSelector('.ct-head'); await settle(300);
+    const r = await page.evaluate(() => ({ met: document.querySelector('[data-dmet] .on')?.dataset.v, sel: document.querySelector('#tb tr.on')?.dataset.s }));
+    must(r.met === 'all' && r.sel === t, `${go}: ${JSON.stringify(r)} for ${t}`);
+    await page.click('[data-dmet] button[data-v="part"]'); await settle(200);
+  }
+});
+await step('RD-5 Met from the conditions on every filter: Fully met = every condition on; All = Fully + Partly', async () => {
+  for (const f of FILTERS) {
+    await open(1440, `#/filter/${f}`);
+    const r = await page.evaluate(() => { const n = v => +document.querySelector(`[data-dmet] button[data-v="${v}"] .mn`).textContent;
+      const rows = [...document.querySelectorAll('#tb tbody tr[data-s]')].map(tr => [...tr.querySelectorAll('.dots i')].every(i => !i.classList.contains('off')));
+      return { all: n('all'), full: n('full'), part: n('part'), seen: rows.filter(Boolean).length, rows: rows.length } });
+    must(r.all === r.full + r.part && r.full === r.seen && r.rows === r.all, `${f}: ${JSON.stringify(r)}`);
+  }
+});
+
+/* ---------- RD-4, RD-9: a redraw keeps the keyboard's place and the page's scroll ---------- */
+await step('RD-4 Enter or Space keeps the focus on the control (heads, Met, view, Clear sort, a card)', async () => {
+  await open(1440, '#/filter/S1');
+  const after = async (sel, key = 'Enter') => { await page.focus(sel); await page.keyboard.press(key); await settle(250); return page.evaluate(() => { const a = document.activeElement; return `${a.tagName}|${a.dataset.k || ''}|${a.dataset.v || ''}|${a.dataset.s || ''}` }) };
+  must((await after('#tb th[data-k="o1"]')).startsWith('TH|o1'), 'a column head (Enter)');
+  must((await after('#tb th[data-k="o1"]', ' ')).startsWith('TH|o1'), 'a column head (Space)');
+  must(!(await after('.mss .rsr')).startsWith('BODY'), 'Clear sort');
+  must((await after('[data-dmet] button[data-v="full"]')).includes('|full|'), 'Met');
+  must((await after('[data-dview] button[data-v="cards"]')).includes('|cards|'), 'the view switch');
+  const t = await page.evaluate(() => document.querySelectorAll('#cg .rc')[2]?.dataset.s);
+  must((await after(`#cg .rc[data-s="${t}"]`)).endsWith(`|${t}`), 'a card');
+});
+for (const v of ['table', 'cards']) await step(`RD-9 a pick, a sort or a Met change leaves the content in place (${v})`, async () => {
+  await openV(1440, '#/filter/S1', v);
+  await page.evaluate(() => { document.querySelector('#view').scrollTop = 1500 }); await settle(200);
+  const sel = v === 'cards' ? '#cg .rc' : '#tb tbody tr[data-s]';
+  const r = await page.evaluate(sel => { const vw = document.querySelector('#view'), el = [...document.querySelectorAll(sel)].find(e => { const b = e.getBoundingClientRect(); return b.top > 300 && b.bottom < innerHeight - 50 }); const t = el.dataset.s, y0 = el.getBoundingClientRect().top; el.click(); return { t, dy: Math.round(document.querySelector(`${sel.split(' ')[0]} [data-s="${t}"]`).getBoundingClientRect().top - y0) } }, sel);
+  must(Math.abs(r.dy) <= 1, `${r.t} moved ${r.dy} px`);
+});
+
+/* ---------- RD-6, RD-7, RD-12, RD-13 ---------- */
+await step('RD-6 a filter with its own levels shows Strong / Watch on its cards', async () => {
+  await openV(1440, '#/filter/S8', 'cards');
+  const r = await page.evaluate(() => [...document.querySelectorAll('#cg .rc:not(.nm)')].map(k => [...k.querySelectorAll('.hd .tag')].map(t => t.textContent).join('|')));
+  must(r.length && r.every(x => /Strong|Watch/.test(x)), JSON.stringify(r.slice(0, 5)));
+});
+for (const theme of ['light', 'dark']) await step(`RD-7 a near-miss card's texts keep 4.5:1 (${theme})`, async () => {
+  await openV(1440, '#/filter/S1', 'cards', theme);
+  const r = await page.evaluate(() => {
+    const rgb = s => s.match(/[\d.]+/g).map(Number), L = ([r, g, b]) => [r, g, b].map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 }).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
+    const bg = e => { for (let x = e; x; x = x.parentElement) { const c = getComputedStyle(x).backgroundColor; if (!/rgba\(0, 0, 0, 0\)|transparent/.test(c)) return c } return 'rgb(255,255,255)' };
+    const k = document.querySelector('#cg .rc.nm'); if (!k) return null; let op = 1; for (let x = k; x; x = x.parentElement) op *= +getComputedStyle(x).opacity;
+    return { op, min: Math.min(...[...k.querySelectorAll('.nm, .chip span, .chip b, .symb, .px b')].map(e => { const a = L(rgb(getComputedStyle(e).color)), z = L(rgb(bg(e))); return (Math.max(a, z) + 0.05) / (Math.min(a, z) + 0.05) })) } });
+  must(r && r.op === 1 && r.min >= 4.5, JSON.stringify(r));
+});
+await step('RD-12 the stuck Candidates head draws its bottom edge in Cards too', async () => {
+  await openV(1440, '#/filter/S1', 'cards');
+  await page.evaluate(() => { document.querySelector('#view').scrollTop = 2400 }); await settle(250);
+  const r = await page.evaluate(() => { const h = document.querySelector('.ct-head'); return { stuck: h.classList.contains('stuck'), edge: getComputedStyle(h).boxShadow } });
+  must(r.stuck && r.edge !== 'none', JSON.stringify(r));
+});
+await step('RD-13 an amount of Rp 1,000 B and more reads in T', async () => {
+  for (const f of FILTERS) { await open(1440, `#/filter/${f}`); const r = await page.evaluate(() => [...document.querySelectorAll('#tb td, #pv')].map(t => t.textContent).join(' ').match(/Rp [\d,]{5,}\.\dB/g)); must(!r, `${f}: ${r}`) }
+});
+
+console.log(done.join('\n'));
+if (fails.length) { console.error(`\ncheck3: ${fails.length} failed\n` + fails.join('\n')); process.exitCode = 1 } else console.log(`\ncheck3: ${done.length} steps passed`);
+await browser.close(); local?.srv.close();

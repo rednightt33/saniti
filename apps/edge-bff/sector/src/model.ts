@@ -74,6 +74,9 @@ export const rangeLabel = (a: string, b: string, ref?: string | null) => {
   const y = !!a && !!b && (a.slice(0, 4) !== b.slice(0, 4) || (!!ref && b.slice(0, 4) !== ref.slice(0, 4)));
   return a === b ? dateLabel(b, false, y) : `${dateLabel(a, false, y)} – ${dateLabel(b, false, y)}`;
 };
+/** the same range for a narrow column head (check 3 SB-1): a year written '25, so a range across a year end keeps two
+    lines; each date stays whole */
+export const rangeShort = (a: string, b: string, ref?: string | null) => rangeLabel(a, b, ref).replace(/\u00a0\d{2}(\d{2})(?!\d)/g, "\u00a0'$1");
 /** the date tag under a chart's hover line: "Mon 16 Nov '26" */
 export const tagDate = (iso: string) => { const d = utc(iso); return `${WD[d.getUTCDay()]} ${d.getUTCDate()} ${MON[d.getUTCMonth()]} '${String(d.getUTCFullYear()).slice(2)}` };
 /** axis labels of a date axis: the first carries the year when the range crosses years (charts.md) */

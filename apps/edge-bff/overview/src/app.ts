@@ -4,6 +4,7 @@
    universe, period and metric. The state lives in the URL hash, as in the design. */
 import { OverviewError, cached } from './api.ts';
 import { lockOnly } from '../../shared/example-view.ts';
+import { tap } from '../../shared/touch-words.ts';   // check 3 EW3-3: touch words on a touch screen
 import * as M from './model.ts';
 import type { Day, Meta, OverviewApi, OverviewIndex, Series, StocksFile } from './types.ts';
 
@@ -446,7 +447,7 @@ export function start(api: OverviewApi, view: HTMLElement, opts: { example?: boo
     box.innerHTML = `<div class="cb"><div class="cv"></div><div class="bl">${lines.map(x => {
       const v = x.last, w = v == null ? 0 : (Math.abs(v) / mx) * 50;
       return `<div class="r" data-n="${esc(x.name)}"><span title="${esc(x.name)}">${esc(M.SHORT[x.name] || x.name)}</span><div class="tr"><i style="${(v ?? 0) >= 0 ? 'left:50%' : 'right:50%'};width:${w}%;background:${(v ?? 0) >= 0 ? 'var(--up)' : 'var(--down)'}"></i></div><b class="${M.cls(v)}">${M.pct(v, 1)}</b></div>`;
-    }).join('')}</div></div><div class="sfoot"><span>${esc(M.rangeLabel(dates[0], dates[dates.length - 1]))}</span><span>Point at a sector to highlight its line</span></div>`;
+    }).join('')}</div></div><div class="sfoot"><span>${esc(M.rangeLabel(dates[0], dates[dates.length - 1]))}</span><span>${tap('Point at a sector to highlight its line', 'Tap a sector to highlight its line')}</span></div>`;
     $$('.bl .r', box).forEach(row => {
       row.onmouseenter = () => { hl = row.dataset.n || null; row.classList.add('on'); drawSectors() };
       row.onmouseleave = () => { hl = null; row.classList.remove('on'); drawSectors() };

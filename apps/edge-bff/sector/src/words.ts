@@ -369,7 +369,7 @@ export const W = {
     head: (lab: string, d: string) => `above ${lab} on ${d}`,
     legTip: (n: string, v: string, lab: string, d: string) => `${n}: ${v.replace('+', '')} above ${lab} on ${d}`,
     pxTip: (m: string) => `${m} index level, right axis`, hideTip: (t: string, hidden: boolean) => `${t} · ${tap('click', 'tap')} to ${hidden ? 'show' : 'hide'}`,
-    price: (m: string) => `${m} price (right)`, aria: (lab: string) => `% of stocks above ${lab}; the mouse wheel or + and − zoom, the arrow keys move`,
+    price: (m: string) => `${m} price (right)`, aria: (lab: string) => `% of stocks above ${lab}; ${tap('the mouse wheel or + and − zoom', '+ and − zoom')}, the arrow keys move`,
     foot: (hi: number, lo: number, ex: boolean) => `Green zone ≥ ${hi}% · red zone ≤ ${lo}%` + (ex ? '' : tap(' · scroll to zoom, drag to move', ' · + and − zoom')),
     zone: (v: number | null, hi: number, lo: number) => (v == null ? '' : v >= hi ? 'Strong zone' : v <= lo ? 'Weak zone' : 'Neutral zone'),
     dTitle: (w: string) => `${w} · daily log`, dSub: (n: number, ms: number) => `Last ${plural(n, 'session')} · % above EMA${ms}`,
@@ -377,11 +377,11 @@ export const W = {
     ex: (d: string, b: number | null, ms: number, d5: number | null) => `on ${d}, ${b == null ? '—' : b.toFixed(1) + '%'} of the stocks closed above their EMA${ms}; Δ 5D ${pp(d5, 1)} = ${(d5 ?? 0) >= 0 ? 'more' : 'fewer'} stocks above it than 5 sessions earlier`,
   },
   brT: {
-    title: 'Breadth heatmap table', show: 'Show', count: 'Stock count', dl: 'Δ EMA50 1W', shown: 'Already shown', na: 'No value: no stock of this group has this figure on this date',
+    title: 'Breadth heatmap table', show: 'Show', count: 'Stock count', dl: 'Δ\u00a0EMA50 1W', shown: 'Already shown', na: 'No value: no stock of this group has this figure on this date',
     sub: '% of stocks up over 1D, 1W and 1M, and above their EMA50 and EMA200 · green ≥ 50%',
-    dx: (ms: number, hz: string) => `Δ EMA${ms} ${hz}`,
+    dx: (ms: number, hz: string) => `Δ\u00a0EMA${ms} ${hz}`,   // "Δ" never alone on a line (check 3 SB-1)
     // check 1 D-2, BD-6: Up 1D is Feature 08's count (= the Overview); Up 1W and 1M say their denominator
-    cellTip: (n: number, N: number, v: number, of: number | null, hz: string | null, why = '') => `${n} of ${N} stocks · ${v.toFixed(1)}%` + (hz && of != null && of > N ? ` · ${of - N} of the ${of} stocks have no ${retW(hz)} and are not counted` : '') + (why ? ` · ${why}` : ''),
+    cellTip: (n: number, N: number, v: number, of: number | null, hz: string | null, why = '') => `${n} of ${N} stocks · ${v.toFixed(1)}%` + (hz && of != null && of > N ? ` · ${of - N} of the ${of} stocks ${of - N === 1 ? 'has' : 'have'} no ${retW(hz)} and ${of - N === 1 ? 'is' : 'are'} not counted` : '') + (why ? ` · ${why}` : ''),
     colTip: (k: string) => (k === 'u1' ? 'Share of the stocks that closed above their own previous close (as the Overview)' : k.startsWith('u') ? 'Share of the stocks with a return above 0, of the stocks that have that return' : 'Share of the stocks closing above that average (of the stocks that have one)'),
     dlTip: 'Change in % of stocks above EMA50 over 5 sessions (pp)',
     dxTip: (ms: number, hz: string) => `Change in % of stocks above EMA${ms} over ${hz} (pp)`,

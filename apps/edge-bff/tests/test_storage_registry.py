@@ -61,10 +61,12 @@ def registry():
 
 def sources():
     # every shared module, not only the registry: a page's storage call can live in shared/ (shared/issuer-logos.ts, the
-    # logo list the Watchlist and the Radar read, EXEC-RADAR-VIEW 2026-11-28)
-    files = [ROOT / p for p in SHELL] + sorted((ROOT / 'shared').glob('*.ts'))
+    # logo list the Watchlist and the Radar read, EXEC-RADAR-VIEW 2026-11-28), in any folder under it and of any script
+    # kind (check 3 EW3-6)
+    code = ('.ts', '.mjs', '.js')
+    files = [ROOT / p for p in SHELL] + sorted(f for f in (ROOT / 'shared').rglob('*') if f.suffix in code)
     for app in APPS:
-        files += sorted((ROOT / app / 'src').rglob('*.ts'))
+        files += sorted(f for f in (ROOT / app / 'src').rglob('*') if f.suffix in code)
     return {str(f.relative_to(ROOT)): f.read_text() for f in files}
 
 

@@ -57,15 +57,19 @@ export function start(api: SectorApi, view: HTMLElement, opts: { example?: boole
       throw err;
     }
   };
-  const stocksState = new Map<string, StocksState>(), waiting = new Set<PageCtx>();
+  const stocksState = new Map<string, StocksState>(), waiting = new Set<PageCtx>(), failedFor = new Set<PageCtx>(), RETRY_MS = 30_000;
   function stocks(sector: string, who: PageCtx): StocksState {
     const name = stocksFile(meta, sector), e = name ? index.files[name] : null;
     if (!name || !e) return { state: 'missing' };
     const k = `${name}@${e.sha256}`, have = stocksState.get(k);
-    if (have) { if (have.state === 'loading') waiting.add(who); return have }
+    if (have) { if (have.state === 'loading') waiting.add(who); if (have.state === 'error') failedFor.add(who); return have }
     stocksState.set(k, { state: 'loading' }); waiting.add(who);
-    get<StocksFile>(name).then(f => stocksState.set(k, { state: 'ready', file: f }), () => stocksState.set(k, { state: 'error' }))
-      .finally(() => { const w = [...waiting]; waiting.clear(); w.forEach(x => x.alive && x.redraw()) });
+    // check 3 SC-1: a failed read is not kept for the page's life: 30 seconds later it is forgotten and the cards that
+    // showed the failure redraw, which reads the file again ("Try again in a minute" holds without a reload)
+    get<StocksFile>(name).then(f => stocksState.set(k, { state: 'ready', file: f }), () => {
+      stocksState.set(k, { state: 'error' });
+      setTimeout(() => { stocksState.delete(k); const w = [...failedFor]; failedFor.clear(); w.forEach(x => x.alive && x.redraw()) }, RETRY_MS);
+    }).finally(() => { const w = [...waiting]; waiting.clear(); w.forEach(x => { if (stocksState.get(k)?.state === 'error') failedFor.add(x); x.alive && x.redraw() }) });
     return { state: 'loading' };
   }
 

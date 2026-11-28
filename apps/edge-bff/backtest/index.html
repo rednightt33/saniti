@@ -16,7 +16,7 @@
      theme button and note holder are gone. -->
 <div class="bdrop" id="bdrop"></div>
 <div class="app">
-  <div class="bghost"><div><svg class="ico" viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg><b>Builder is open in focus mode</b><span>Click outside it or press Esc to bring it back here</span></div></div>
+  <div class="bghost"><div><svg class="ico" viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg><b>Builder is open in focus mode</b><span data-tap="Tap outside it to bring it back here">Click outside it or press Esc to bring it back here</span></div></div>
   <aside class="builder" aria-label="Backtest builder">
     <button class="b-rail" id="bRail" type="button" title="Show the backtest builder ( [ )"><svg class="ico" viewBox="0 0 24 24"><path d='m9 6 6 6-6 6'/></svg><span class="rail-l">Backtest builder</span><span class="b-rail-n" id="bRailN"></span></button>
     <div class="b-body"><div class="pane">
@@ -24,7 +24,7 @@
     <nav class="btabs" id="rail" role="tablist" aria-label="Builder steps"></nav>
     <div class="sumbox" id="sumbox"></div><div class="b-scroll" id="builder"></div>
     <div class="b-foot"><button class="btn dark runbtn js-run" id="runBtn"><svg class="ico" viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg>Run backtest</button><small class="js-note" id="runNote">Signals update live · stats update when you run</small></div></div></div>
-    <div class="b-resize" id="bResize" title="Drag to resize the panel · double-click to reset"></div>
+    <div class="b-resize" id="bResize" title="Drag to resize the panel · double-click to reset" data-tap-title="Drag to resize the panel · double-tap to reset"></div>
   </aside>
   <main class="main" id="main">
   <div class="viewbar">
@@ -48,7 +48,7 @@
 <div class="toast" id="toast" hidden></div>
 
 <div id="cw" hidden><div class="qwin xs-sc" id="cwWin" role="dialog" aria-modal="true" aria-label="Add a condition" data-mode="B">
- <div class="qwin-h"><div><strong>Add a condition</strong><small>Click a row to select it, set its condition and parameters, then press Add. Press Added again to remove it. Changes apply to the backtest right away.</small></div>
+ <div class="qwin-h"><div><strong>Add a condition</strong><small data-tap="Tap a row to select it, set its condition and parameters, then press Add. Press Added again to remove it. Changes apply to the backtest right away.">Click a row to select it, set its condition and parameters, then press Add. Press Added again to remove it. Changes apply to the backtest right away.</small></div>
   <div class="seg" id="cwSide" aria-label="Add to"></div><button class="ib" data-cwclose aria-label="Close" title="Close (Esc)"><svg class="ico" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
  <div class="qwin-t"><label class="searchbox"><svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="cwQ" type="search" placeholder="RSI, Stochastic, VWAP, Supertrend, foreign flow, breakout…" autocomplete="off" aria-label="Search indicators"><kbd>/</kbd></label>
   <label class="qsort">Sort<select class="sel" id="cwSort"><option value="group">Group</option><option value="az">Name A–Z</option><option value="za">Name Z–A</option></select></label></div>

@@ -41,7 +41,7 @@ describe('agents_20261127-sector-data', () => {
     const w = audOf(c, 'IHSG', 'r5d');
     expect(w.of).toBe(c.D.rows.length);
     expect(W.brN.den('1W', w.N, w.of)).toMatch(w.N < w.of ? /of \d+ stocks have a 1W return/ : /every stock/);
-    expect(W.brT.cellTip(3, 9, 33.3, 10, '1W')).toContain('1 of the 10 stocks have no 1W return');
+    expect(W.brT.cellTip(3, 9, 33.3, 10, '1W')).toContain('1 of the 10 stocks has no 1W return and is not counted')   // check 3 SB-3: one stock "has";
   });
   it('D-3: "Days" counts market sessions from "Since", so the two agree for a thinly traded stock', () => {
     const D = data(), r = D.rows.find(x => x.t === 'XTHN')!;

@@ -55,7 +55,11 @@ const step = async (name, fn) => {
 };
 const must = (ok, msg) => { if (!ok) throw new Error(msg) };
 const settle = (ms = 350) => page.waitForTimeout(ms);
-const sideways = () => page.evaluate(() => document.scrollingElement.scrollWidth - innerWidth);
+// the page's sideways scroll: the document and every scroll box of the page (the Radar scrolls in its own box, #view),
+// but not the boxes meant to scroll sideways (a board row, a table, the cards); check 3 RB-1, RD-1: the document alone
+// read 0 while #view scrolled 72-152 px
+const sideways = () => page.evaluate(() => Math.max(document.scrollingElement.scrollWidth - innerWidth, ...[...document.querySelectorAll('*')]
+  .filter(e => /(auto|scroll)/.test(getComputedStyle(e).overflowX) && !e.matches('.kl, .tbl-wrap, .rcg, .dchips, .sth')).map(e => e.scrollWidth - e.clientWidth)));
 
 /* ---------- R-V1, R-V3: the board ---------- */
 for (const w of [1440, 1152, 390, 360]) for (const theme of ['light', 'dark']) await step(`R-V1 R-V3 the board: a row per filter, cards side by side, the "N stocks" pill (${w} ${theme})`, async () => {

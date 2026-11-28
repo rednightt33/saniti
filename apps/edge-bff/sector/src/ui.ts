@@ -2,6 +2,7 @@
    sort headers, the floating read-out (one element for the page and its windows), the date tag under a chart's hover
    line, the Custom range popover and colour scales. A card never uses an element id: a card is drawn on the page and in
    its floating window at the same time, so it finds its parts by data attributes inside its own element. */
+import { keepFocusClear } from '../../shared/focus-in-view.ts';
 import * as M from './model.ts';
 import { W } from './words.ts';
 import { fitTouch } from './touch.ts';
@@ -65,7 +66,8 @@ function cue(x: HTMLElement) {
 /** marks every scroller inside `root` (and root itself) and keeps its cue as it scrolls */
 export function scrollCues(root: ParentNode) {
   const all = [...(root instanceof HTMLElement && root.matches(CUED) ? [root] : []), ...$$<HTMLElement>(CUED, root)];
-  for (const x of all) { cue(x); if (!x.dataset.cueOn) { x.dataset.cueOn = '1'; x.addEventListener('scroll', () => cue(x), { passive: true }) } }
+  // check 3 RB-2: a control the keyboard reaches is moved clear of the fade (shared/focus-in-view.ts)
+  for (const x of all) { cue(x); keepFocusClear(x); if (!x.dataset.cueOn) { x.dataset.cueOn = '1'; x.addEventListener('scroll', () => cue(x), { passive: true }) } }
 }
 
 /* ---------- colour scales: the Overview's seven solid steps (user decision UD77 2A, visual round 2 V6) ----------
@@ -110,10 +112,11 @@ export function corrHeat(v: number | null | undefined, dp?: number): string {
 export const STEPS: Step[] = [DOWN[2], DOWN[1], DOWN[0], FLAT, UP[0], UP[1], UP[2]];
 
 /* ---------- the shared multi-column sort (logic.js L563-576) ---------- */
+/** a sort head; its arrow may take the next line where the head is narrow (<wbr>), so a label kept whole is never cut */
 export function msTh(SK: M.Level[], key: string, lab: string, cl = '', tip = '', o: { def?: M.Level | null; txt?: boolean; tag?: string } = {}) {
   const ix = SK.findIndex(x => x[0] === key), on = ix >= 0, df = !SK.length && !!o.def && o.def[0] === key;
   const dir = on ? SK[ix][1] : df ? (o.def as M.Level)[1] : 0, up = M.ascending(dir, !!o.txt), tg = o.tag || 'th';
-  return `<${tg} class="${cl}${on ? ' on' : ''}${df ? ' df' : ''}" data-k="${esc(key)}" role="button" tabindex="0" title="${esc((tip ? tip + DOT : '') + W.sort.tip)}" aria-sort="${on || df ? (up ? 'ascending' : 'descending') : 'none'}">${lab}${on || df ? `<span class="sk">${up ? '↑' : '↓'}${SK.length > 1 ? `<sup>${ix + 1}</sup>` : ''}</span>` : ''}</${tg}>`;
+  return `<${tg} class="${cl}${on ? ' on' : ''}${df ? ' df' : ''}" data-k="${esc(key)}" role="button" tabindex="0" title="${esc((tip ? tip + DOT : '') + W.sort.tip)}" aria-sort="${on || df ? (up ? 'ascending' : 'descending') : 'none'}">${lab}${on || df ? `<wbr><span class="sk">${up ? '↑' : '↓'}${SK.length > 1 ? `<sup>${ix + 1}</sup>` : ''}</span>` : ''}</${tg}>`;
 }
 /** "Sorted by X ↓, then Y ↑ · Clear sort" with 2 levels or more; the default order named when it has no column (N07) */
 export function msNote(SK: M.Level[], LAB: Record<string, string>, txt: Record<string, any> = {}, defNote = '') {

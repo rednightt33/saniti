@@ -571,3 +571,12 @@ g.dt{cursor:pointer}
   .hm-s,.pmg-s,.bhc,.pmc,.adr{padding-left:var(--s-6);padding-right:var(--s-6)}.rsw-s{padding:0 var(--s-6) var(--s-4)!important}
   .bhk,.pmbar,.pmk{padding-left:var(--s-6);padding-right:var(--s-6)}.rot-d .cmp{padding:0 var(--s-6) var(--s-5)}
 }
+/* check 3 (2026-11-28) SC-2: a segment of the Advancers and decliners bar prints its count only when the digits fit it
+   (at 360 px "102" was cut in a 17 px segment); SB-1: the "Up <range>" head two lines in every case */
+.adr .stk span{container:sg/inline-size;min-width:0}.adr .stk span b{font-weight:inherit;white-space:nowrap}
+@container sg (width < 1.6ch){.d1>b{visibility:hidden}}
+@container sg (width < 2.4ch){.d2>b{visibility:hidden}}
+@container sg (width < 3.2ch){.d3>b{visibility:hidden}}
+@container sg (width < 4ch){.d4>b{visibility:hidden}}
+.br-t col.c-up.y{width:94px}   /* a range across a year end: its dates with their years, still two lines (check 3 SB-1) */
+.br-t col.c-e2{width:66px}   /* "> EMA200" kept whole needs 58 px of text (check 3 SB-1) */

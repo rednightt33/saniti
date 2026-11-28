@@ -395,20 +395,26 @@ const scanTouch = (page, o) => page.evaluate(({ SMALL, TAPS, measured }) => {
   const smalls = [...scope.querySelectorAll(SMALL)].filter(el => { const b = el.getBoundingClientRect(); return inView(b) && visible(el) && own(el, b.x + b.width / 2, b.y + b.height / 2) });
   const allSmall = [...scope.querySelectorAll(SMALL)].filter(el => { const b = el.getBoundingClientRect(); return b.width > 0.5 && b.height > 0.5 && visible(el) });
   const sset = new Set(allSmall), areas = smalls.map(el => ({ el, a: areaOf(el) }));
-  const taps = [...scope.querySelectorAll(TAPS)].filter(e => visible(e) && !sset.has(e)).map(e => ({ e, b: e.getBoundingClientRect() })).filter(x => x.b.width > 0.5 && x.b.height > 0.5);
+  // a tap target as it shows: cut by the ancestors that clip it (a row scrolled out of its box is not under a button)
+  const shown = e => { const r = e.getBoundingClientRect(), c = clipOf(e), l = Math.max(r.left, c.l), t = Math.max(r.top, c.t); return { left: l, top: t, right: Math.min(r.right, c.r), bottom: Math.min(r.bottom, c.b), width: Math.min(r.right, c.r) - l, height: Math.min(r.bottom, c.b) - t } };
+  const taps = [...scope.querySelectorAll(TAPS)].filter(e => visible(e) && !sset.has(e)).map(e => ({ e, b: shown(e) })).filter(x => x.b.width > 0.5 && x.b.height > 0.5);
   const cross = (p, q) => [Math.min(p.r, q.r) - Math.max(p.l, q.l), Math.min(p.b, q.b) - Math.max(p.t, q.t)];
+  // the sticky or fixed layer a control is drawn in (null: it scrolls with the page); two controls overlapping as drawn
+  // are forgiven only when one of them stands in such a layer over the other (check 3 EW3-7: a plain overlap is a defect)
+  const pinnedOf = el => { for (let e = el; e && e !== document.body; e = e.parentElement) { const p = getComputedStyle(e).position; if (p === 'sticky' || p === 'fixed') return e } return null };
+  const layered = (a, b) => pinnedOf(a) !== pinnedOf(b);   // e.g. a window's sticky head over the rows of that window
   for (let i = 0; i < areas.length; i++) for (let j = 0; j < i; j++) {
     const A = areas[i], B = areas[j]; if (A.el.contains(B.el) || B.el.contains(A.el)) continue;
     // two controls overlapping already as drawn (a sticky bar over cells that scroll under it) are not an area defect,
     // as for `covers` below (EXEC-SECTOR-ANALYSIS V11: the tab bar over the weekly heads at a deeper scroll position)
-    const ab = A.el.getBoundingClientRect(), bb = B.el.getBoundingClientRect();
-    if (cross({ l: ab.left, t: ab.top, r: ab.right, b: ab.bottom }, { l: bb.left, t: bb.top, r: bb.right, b: bb.bottom }).every(v => v > 0.5)) continue;
+    const ab = shown(A.el), bb = shown(B.el);
+    if (layered(A.el, B.el) && cross({ l: ab.left, t: ab.top, r: ab.right, b: ab.bottom }, { l: bb.left, t: bb.top, r: bb.right, b: bb.bottom }).every(v => v > 0.5)) continue;
     const [w, h] = cross(A.a, B.a); if (w > 0.5 && h > 0.5) out.overlap.push(`${name(A.el)} × ${name(B.el)}: ${w.toFixed(1)}x${h.toFixed(1)}`);
   }
   for (const A of areas) for (const T of taps) {
     if (A.el.contains(T.e) || T.e.contains(A.el)) continue;
-    const ob = A.el.getBoundingClientRect(), tb = { l: T.b.left, t: T.b.top, r: T.b.right, b: T.b.bottom };
-    if (cross({ l: ob.left, t: ob.top, r: ob.right, b: ob.bottom }, tb).every(v => v > 0.5)) continue;     // overlapping already as drawn
+    const ob = shown(A.el), tb = { l: T.b.left, t: T.b.top, r: T.b.right, b: T.b.bottom };
+    if (layered(A.el, T.e) && cross({ l: ob.left, t: ob.top, r: ob.right, b: ob.bottom }, tb).every(v => v > 0.5)) continue;     // a pinned layer over it as drawn
     const [w, h] = cross(A.a, tb); if (w > 0.5 && h > 0.5) out.covers.push(`${name(A.el)} over ${name(T.e)}: ${w.toFixed(1)}x${h.toFixed(1)}`);
   }
   for (const el of smalls) {
