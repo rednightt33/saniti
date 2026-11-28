@@ -420,7 +420,10 @@ export function start(api: RadarApi, view: HTMLElement, opts: { example?: boolea
     $$('.hb', el).forEach(r => (r.onclick = () => { back(+r.dataset.i); drawHist(c, f) }));
     el.onkeydown = e => { if (e.key === 'ArrowLeft' && ST.detail.day < dateIndex()) { e.preventDefault(); ST.detail.day++; drawHist(c, f); el.focus() } if (e.key === 'ArrowRight' && ST.detail.day > 0) { e.preventDefault(); ST.detail.day--; drawHist(c, f); el.focus() } };
     const anyEl = el as any;
-    if (!anyEl._ro) { anyEl._ro = new ResizeObserver(() => { const sv = $('svg', el); const c2 = getComputedStyle(el), w = Math.round(el.clientWidth - parseFloat(c2.paddingLeft) - parseFloat(c2.paddingRight)); if (sv && +sv.getAttribute('width') !== w) drawHist(c, f, true) }); anyEl._ro.observe(el) }
+    // the chart follows its box in both directions: the box grows taller once the filter's file has filled the Today card
+    // beside it (a first visit), and the chart drawn before that stood short of it until a bar was clicked (the user
+    // 2026-11-28: "bagian chart tidak fully covered di box")
+    if (!anyEl._ro) { anyEl._ro = new ResizeObserver(() => { const sv = $('svg', el); const c2 = getComputedStyle(el), w = Math.round(el.clientWidth - parseFloat(c2.paddingLeft) - parseFloat(c2.paddingRight)), h = Math.max(112, Math.round(el.clientHeight - parseFloat(c2.paddingBottom))); if (sv && (+sv.getAttribute('width') !== w || +sv.getAttribute('height') !== h)) drawHist(c, f, true) }); anyEl._ro.observe(el) }
     if (!noDay && fileCache.has(f.id)) drawDay(c, f, fileCache.get(f.id));
   }
 

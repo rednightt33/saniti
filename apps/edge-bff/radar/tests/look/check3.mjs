@@ -111,8 +111,9 @@ for (const w of [1440, 1152]) for (const theme of ['light', 'dark']) await step(
 });
 await step('a board row\'s scrollbar shows only once the pointer has rested on the row 2 s, and goes when it leaves', async () => {
   await open(1440);
-  const row = page.locator('.kc .kl').first(), b = await row.boundingBox();
-  const strip = { x: b.x, y: b.y + b.height - 6, width: Math.min(600, b.width), height: 6 };
+  const row = page.locator('.kc .kl').first(), b = await row.boundingBox(), sb = await row.evaluate(l => [l.clientHeight, l.offsetHeight - l.clientHeight]);
+  must(sb[1] > 0, 'the row draws no scrollbar (the browser hides them)');
+  const strip = { x: b.x, y: b.y + sb[0], width: Math.min(600, b.width), height: sb[1] };   // the scrollbar's own pixels
   const before = await page.screenshot({ clip: strip });
   await page.mouse.move(b.x + 60, b.y + 30);
   await settle(1000);
@@ -134,6 +135,15 @@ for (const theme of ['light', 'dark']) await step(`the column heads have their t
   await page.evaluate(() => { document.querySelector('#view').scrollTop += 2400 }); await settle(300);
   const s2 = await rule();
   must(s2.stuck && s2.w === '1px' && s2.span && s2.gap >= 0 && s2.gap <= 1, `stuck: ${JSON.stringify(s2)}`);
+});
+
+for (const w of [1440, 1152]) await step(`the "Stocks found per day" chart fills its box on a first visit, its file arriving late (${w})`, async () => {
+  for (const f of ['S1', 'S2', 'S8']) {
+    await open(w, '#/radar'); await page.goto(BASE + `?slowFile=900#/filter/${f}`); await page.waitForSelector('.ct-head'); await settle(1500);
+    const r = await page.evaluate(() => { const el = document.querySelector('#h60'), sv = el.querySelector('svg'), cs = getComputedStyle(el);
+      return { box: Math.round(el.clientHeight - parseFloat(cs.paddingBottom)), svg: +sv.getAttribute('height'), boxW: Math.round(el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)), svgW: +sv.getAttribute('width') } });
+    must(Math.abs(r.box - r.svg) <= 1 && Math.abs(r.boxW - r.svgW) <= 1, `${f}: ${JSON.stringify(r)}`);
+  }
 });
 
 /* ---------- RB-3, RB-6, RD-11: the empty texts name their cause; one stock is "1 stock" ---------- */
@@ -235,8 +245,8 @@ for (const theme of ['light', 'dark']) await step(`RD-7 a near-miss card's texts
 await step('RD-12 the stuck Candidates head draws its bottom edge in Cards too', async () => {
   await openV(1440, '#/filter/S1', 'cards');
   await page.evaluate(() => { document.querySelector('#view').scrollTop = 2400 }); await settle(250);
-  const r = await page.evaluate(() => { const h = document.querySelector('.ct-head'); return { stuck: h.classList.contains('stuck'), edge: getComputedStyle(h).boxShadow } });
-  must(r.stuck && r.edge !== 'none', JSON.stringify(r));
+  const r = await page.evaluate(() => { const h = document.querySelector('.ct-head'), cs = getComputedStyle(h); return { stuck: h.classList.contains('stuck'), edge: cs.boxShadow !== 'none' || cs.borderBottomWidth === '1px' } });
+  must(r.stuck && r.edge, JSON.stringify(r));
 });
 await step('RD-13 an amount of Rp 1,000 B and more reads in T', async () => {
   for (const f of FILTERS) { await open(1440, `#/filter/${f}`); const r = await page.evaluate(() => [...document.querySelectorAll('#tb td, #pv')].map(t => t.textContent).join(' ').match(/Rp [\d,]{5,}\.\dB/g)); must(!r, `${f}: ${r}`) }
