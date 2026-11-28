@@ -8896,6 +8896,40 @@ in its staleness check.
   (`main.py:901` → `903`, `screeners.routes`; look-ahead gate run 46144651198, job screener-worker). Every pointer into
   that file moved through its line diff from `origin/main` (1 moved, none inside a changed hunk); the pointer test passes.
 
+### M581 — The user's screenshots of the Radar on the beta after check 3: the column heads' top rule, the board rows' scrollbars, one height for a filter's head and its cards, the day chart short of its box; and the Sector drill-down arrow's tap area (2026-11-28; fixed in `db47c2c1`, `5ef61ecc`, `6cad8b00`, on the branch; tested by its author only)
+
+- **The user's words (2026-11-28, before the deploy to `main`):** "Di bagian kolom, ... kolomnya itu kurang grid line yang
+  bagian atas ... kalau kita scroll down, something is missing about the column header"; "banyak banget scroll bar
+  horizontally ... Scroll bar hanya appear kalau mouse hover ke certain area, misalkan lebih 2 atau 3 detik"; "tinggi
+  ticker atau tinggi misalkan npmx dengan S1 ... tidak sama"; "Occasionally, ketika kita klik sebuah reader, misalkan S1,
+  S2, ... bagian chart tidak fully covered di box. Tapi once kita klik certain bar, tampilannya kembali normal."
+- **1, the column heads' top rule.** Verified: the Candidates table's head row drew only its bottom rule; stuck at the
+  top of the page, the heads ran into the A-D legend. Fix (`db47c2c1`): the Candidates head draws its bottom border across
+  the card (the top rule of the column heads), and the copied heads hang under it when stuck.
+- **2, the scrollbars of the board's rows.** Verified cause: EXEC-RADAR-VIEW set `scrollbar-width: thin` on the rows; with
+  a standard scrollbar property Chrome draws its own classic bar and ignores the page's `::-webkit-scrollbar` rules, so
+  the user's decision of 2026-11-15 (a row's bar only while the pointer is over it) stopped working and every row showed
+  a bar. Fix (`db47c2c1`): the standard property removed; the bar shows once the pointer has rested on the row 2 s (a
+  class set by a timer), and goes when it leaves.
+- **3, one height.** Verified: the head took the row's full height while the cards stood inset by the row's padding and its
+  scrollbar (head 108 px, cards 82 px). Fix (`db47c2c1`): above the phone layout the head is a card of its own beside the
+  stock cards, the row's scrollbar is taken off its height (its thickness measured, `--kl-sb`) and the cards stretch to the
+  head's height, tops and bottoms level (108 = 108 px; the price line at the cards' bottom right).
+- **4, the day chart short of its box.** Verified cause: the chart's size watcher (`radar/src/app.ts` drawHist) redrew on a
+  change of width only; on a first visit the filter's file arrives after the first draw, the Today card beside the chart
+  fills, the box grows taller, and the chart stayed at its first height until a bar click redrew it (fixture with the file
+  900 ms late: 166 px of chart in a 277 px box). Fix (`5ef61ecc`): it redraws on a change of height too. Class: a chart
+  drawn once from its box's size in a box that grows when other content arrives.
+- **5, found by the oracle on the way (Sector).** The drill-down's open/close arrow kept 43 px of tap area on its first row
+  before these changes (within the oracle's 1.5 px tolerance) and 42 px after a 1 px shift of the layout: the table's
+  leftmost 2 px take no tap there. Fix (`6cad8b00`): the arrow stands 2 px further from the table's edge; 12 of 12 arrows
+  44 px.
+- **Tests:** radar `tests/look/check3.mjs` (now with the browser's scrollbars drawn): one height at 1440 and 1152, light and
+  dark; the scrollbar strip unchanged before 2 s and drawn after 2.3 s; the heads' top rule stuck and not; the chart
+  filling its box with the file 900 ms late (fixture hook `?slowFile`); each fails on the code before its fix.
+- **Lesson:** a standard scrollbar property turns off the WebKit scrollbar styling of the same element; a chart that reads
+  its box's size watches both directions.
+
 ### M580 — Check 3: 31 findings of five checkers on EXEC-RADAR-VIEW and Sector V11-V13 (2026-11-28; fixed in `6a500c58`, `c934e3f0`, on the branch; tested by its author only; one part asked, UD87)
 
 - **The user's words (2026-11-28):** "assign 5 sonnet 5.5 medium untuk cek, fix temuan". Five Sonnet agents at medium effort

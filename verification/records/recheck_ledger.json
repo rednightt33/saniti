@@ -14974,6 +14974,131 @@
    "tested_out_by": "none",
    "evidence": "verification/edge_states/check3/agents_20261128-edge-wide.json (EW3-7); verification/edge_states/check3/FIXES.md",
    "from": "fix"
+  },
+  {
+   "key": "errors/M581-1",
+   "execution": "EXEC-RADAR-VIEW",
+   "area": "Radar dan Sector: screenshot user sesudah cek 3 (28 Nov 2026)",
+   "run": "",
+   "finding_id": "M581-1",
+   "title": "The Radar Candidates table's column heads had no top rule; stuck at the top they ran into the A-D legend",
+   "finding": "ERRORS M581 part 1 (the user's screenshots of the beta, 2026-11-28; part 5 found by the oracle while testing them): The Radar Candidates table's column heads had no top rule; stuck at the top they ran into the A-D legend.",
+   "errors": [
+    "M581"
+   ],
+   "fix_commits": [
+    "db47c2c1"
+   ],
+   "fix_note": "db47c2c1: the Candidates head's bottom border across the card is the heads' top rule; the copied heads hang under it when stuck",
+   "runs_on": "branch",
+   "author_test": "apps/edge-bff/radar tests/look/check3.mjs (scrollbars drawn) and view.mjs; verification/edge_states/round2_focus_contrast.mjs on seven pages; each new step fails on the code before its fix",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the user's report (Open a filter (Table), read the column heads' top edge, then scroll until the heads stick: a rule above them across the card, light and dark); look for the same mechanism elsewhere; run the tests of the files the fix touched.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M581; the user's screenshots 2026-11-28",
+   "from": "fix"
+  },
+  {
+   "key": "errors/M581-2",
+   "execution": "EXEC-RADAR-VIEW",
+   "area": "Radar dan Sector: screenshot user sesudah cek 3 (28 Nov 2026)",
+   "run": "",
+   "finding_id": "M581-2",
+   "title": "Every Radar board row showed a horizontal scrollbar; the user asked for it only after the pointer rests 2-3 s",
+   "finding": "ERRORS M581 part 2 (the user's screenshots of the beta, 2026-11-28; part 5 found by the oracle while testing them): Every Radar board row showed a horizontal scrollbar; the user asked for it only after the pointer rests 2-3 s.",
+   "errors": [
+    "M581"
+   ],
+   "fix_commits": [
+    "db47c2c1"
+   ],
+   "fix_note": "db47c2c1: no standard scrollbar-width on the rows (it switched Chrome to its classic, always visible bar); the bar shows after 2 s of hover (class sb), and goes on leave",
+   "runs_on": "branch",
+   "author_test": "apps/edge-bff/radar tests/look/check3.mjs (scrollbars drawn) and view.mjs; verification/edge_states/round2_focus_contrast.mjs on seven pages; each new step fails on the code before its fix",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the user's report (On a desktop browser with scrollbars drawn: no bar on any row; hover a row 1 s: none; 2.3 s: drawn; leave: gone; Firefox too); look for the same mechanism elsewhere; run the tests of the files the fix touched.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M581; the user's screenshots 2026-11-28",
+   "from": "fix"
+  },
+  {
+   "key": "errors/M581-3",
+   "execution": "EXEC-RADAR-VIEW",
+   "area": "Radar dan Sector: screenshot user sesudah cek 3 (28 Nov 2026)",
+   "run": "",
+   "finding_id": "M581-3",
+   "title": "A Radar board filter head (S1) and its stock cards were not one height",
+   "finding": "ERRORS M581 part 3 (the user's screenshots of the beta, 2026-11-28; part 5 found by the oracle while testing them): A Radar board filter head (S1) and its stock cards were not one height.",
+   "errors": [
+    "M581"
+   ],
+   "fix_commits": [
+    "db47c2c1"
+   ],
+   "fix_note": "db47c2c1: the head a card of its own; the row's scrollbar taken off its height (measured); the cards stretch to the head's height",
+   "runs_on": "branch",
+   "author_test": "apps/edge-bff/radar tests/look/check3.mjs (scrollbars drawn) and view.mjs; verification/edge_states/round2_focus_contrast.mjs on seven pages; each new step fails on the code before its fix",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the user's report (Every row at 1440 and 1152, light and dark, scrollbars drawn: each card's top and bottom level with its head's; no scrollbar over the next row); look for the same mechanism elsewhere; run the tests of the files the fix touched.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M581; the user's screenshots 2026-11-28",
+   "from": "fix"
+  },
+  {
+   "key": "errors/M581-4",
+   "execution": "EXEC-RADAR-VIEW",
+   "area": "Radar dan Sector: screenshot user sesudah cek 3 (28 Nov 2026)",
+   "run": "",
+   "finding_id": "M581-4",
+   "title": "On a first visit of a Radar filter the \"Stocks found per day\" chart stood short of its box until a bar was clicked",
+   "finding": "ERRORS M581 part 4 (the user's screenshots of the beta, 2026-11-28; part 5 found by the oracle while testing them): On a first visit of a Radar filter the \"Stocks found per day\" chart stood short of its box until a bar was clicked.",
+   "errors": [
+    "M581"
+   ],
+   "fix_commits": [
+    "5ef61ecc"
+   ],
+   "fix_note": "5ef61ecc: the chart's size watcher redraws on a change of height too",
+   "runs_on": "branch",
+   "author_test": "apps/edge-bff/radar tests/look/check3.mjs (scrollbars drawn) and view.mjs; verification/edge_states/round2_focus_contrast.mjs on seven pages; each new step fails on the code before its fix",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the user's report (Open S1, S2, S8 with the filter file arriving late (fixture ?slowFile=900, or a cold cache on the beta): the chart fills its box without a click); look for the same mechanism elsewhere; run the tests of the files the fix touched.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M581; the user's screenshots 2026-11-28",
+   "from": "fix"
+  },
+  {
+   "key": "errors/M581-5",
+   "execution": "EXEC-SECTOR-ANALYSIS",
+   "area": "Radar dan Sector: screenshot user sesudah cek 3 (28 Nov 2026)",
+   "run": "",
+   "finding_id": "M581-5",
+   "title": "The Sector drill-down's open/close arrow took 42-43 px of tap area on its first row (44 required)",
+   "finding": "ERRORS M581 part 5 (the user's screenshots of the beta, 2026-11-28; part 5 found by the oracle while testing them): The Sector drill-down's open/close arrow took 42-43 px of tap area on its first row (44 required).",
+   "errors": [
+    "M581"
+   ],
+   "fix_commits": [
+    "6cad8b00"
+   ],
+   "fix_note": "6cad8b00: the arrow 2 px further from the table's left edge",
+   "runs_on": "branch",
+   "author_test": "apps/edge-bff/radar tests/look/check3.mjs (scrollbars drawn) and view.mjs; verification/edge_states/round2_focus_contrast.mjs on seven pages; each new step fails on the code before its fix",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the user's report (Touch 390: every drill-down arrow's tap area in the page and the window, at every scroll position (the oracle's touch step)); look for the same mechanism elsewhere; run the tests of the files the fix touched.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M581; the user's screenshots 2026-11-28",
+   "from": "fix"
   }
  ]
 }

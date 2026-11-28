@@ -18542,3 +18542,7 @@ yang ada di page sector, yang sifatnya top and bottom."
   pemeriksa dari file asli: 0 selisih. Uji ulang: OV2-1, RP2-2, OV2-2 beres; MX2-8 sebagian, sisanya diperbaiki di
   `6a500c58`. Semua perbaikan diuji pembuatnya saja (31 baris ledger menunggu uji ulang, bila user menyetujui dengan model
   dan tingkat berpikir pilihannya). Rincian: ERRORS M580, `verification/edge_states/check3/FIXES.md`.
+- **Screenshot user sebelum deploy (2026-11-28):** garis atas kepala kolom tabel Candidates; scrollbar baris papan hanya
+  setelah pointer diam 2 detik (user: "misalkan lebih 2 atau 3 detik"); kotak filter dan kartu saham satu tinggi; grafik
+  "Stocks found per day" memenuhi kotaknya pada kunjungan pertama. Diperbaiki di `db47c2c1`, `5ef61ecc`; ditambah tap area
+  panah drill-down Sector (`6cad8b00`). ERRORS M581; 5 baris ledger menunggu uji ulang.
