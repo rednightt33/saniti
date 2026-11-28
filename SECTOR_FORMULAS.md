@@ -53,7 +53,7 @@ Postgres (harga harian final, Feature 04, daftar saham)
 | `sector-meta` | pasar (IHSG), pembanding (IHSG, LQ45), basis bobot dan labelnya, periode, 11 sektor (nama, nama pendek, kode indeks), industri dengan sektornya, semua saham biasa (nama, sektor, industri), 20 tanggal pilihan | saat halaman dibuka |
 | `sector-series` | 300 sesi: penutupan IHSG, LQ45 dan 11 indeks sektor; breadth per kelompok (IHSG dan tiap sektor); level dan jumlah anggota tiap industri | saat halaman dibuka |
 | `sector-day-<tanggal>` | satu tanggal: semua saham yang punya penutupan final hari itu (penutupan, volume, return, bobot, posisi terhadap EMA, lama status) | tanggal yang dipilih |
-| `sector-stocks-<indeks>` | satu sektor: penutupan harian setiap sahamnya selama 300 sesi (nama file memakai kode indeks huruf kecil, misalnya `sector-stocks-idxfinance`) | hanya saat garis saham atau beta saham sektor itu dibuka |
+| `sector-stocks-<indeks>` | satu sektor: penutupan harian setiap sahamnya selama 300 sesi (nama file memakai kode indeks huruf kecil, misalnya `sector-stocks-idxfinance`) | hanya saat garis saham atau beta saham sektor itu dibuka; kesebelas file saat rentang Custom dipilih di Advancers and decliners atau kolom "Up <rentang>" (bagian 8.7) |
 
 ---
 
@@ -198,8 +198,8 @@ formulas.md`), dengan periode keputusan E. "pp" = poin persentase (selisih dua p
   saham − IHSG 5D (pp). Label industri = rata-rata tertimbang bobot dari selisih itu.
 
 ### 8.2 Tab Relative Strength
-- **Relative Return:** return sektor n sesi (3, 5 bawaan, 10) − return IHSG n sesi. 5D: Financials **+0,95 pp**
-  (tertinggi), Technology −2,27 pp (terendah).
+- **Relative Return:** return sektor n sesi (3, 5 bawaan, 10, atau Custom: bagian 8.7) − return IHSG n sesi. 5D:
+  Financials **+0,95 pp** (tertinggi), Technology −2,27 pp (terendah).
 - **Rank change:** peringkat 1-11 menurut selisih itu, pada tanggal pembanding (5, 10, 20 sesi lalu, atau Custom) dan
   hari ini; garis hijau bila naik ≥ 3 peringkat, merah bila turun ≥ 3.
 - **Weekly excess heatmap:** sel = selisih 5 sesi per blok 5 sesi yang tidak tumpang tindih, mundur dari tanggal halaman
@@ -244,7 +244,7 @@ formulas.md`), dengan periode keputusan E. "pp" = poin persentase (selisih dua p
   korelasi Pearson, alpha = return sektor − β × return pembanding. Financials 120 sesi vs IHSG: **β 0,75**, korelasi
   **0,93**, return +4,56% vs IHSG −7,10%, alpha +4,56 − 0,75 × (−7,10) = **+9,86 pp**. Beta saham dihitung sama dari
   `sector-stocks-<indeks>`.
-- **Stretched pairs:** 55 pasangan diurutkan menurut |spread| H sesi (3, 5, 20). Jendelanya (putaran visual 2) hanya
+- **Stretched pairs:** 55 pasangan diurutkan menurut |spread| H sesi (3, 5, 20, atau Custom: bagian 8.7). Jendelanya (putaran visual 2) hanya
   berisi "Spread across horizons" (Spread 1D, 3D, 1W, 2W, 1M, 3M; kolom |1M| dihapus): "Rank by" mengurutkan menurut
   |spread| horizon itu (kolomnya diberi latar), "Leader still ahead"/"Leader behind" menyaring pasangan dengan spread
   horizon itu > 0 / < 0 (mati bila Rank by 1M, karena pemimpin 1M selalu di depan), "Show Top 7" membatasi barisnya.
@@ -254,13 +254,14 @@ formulas.md`), dengan periode keputusan E. "pp" = poin persentase (selisih dua p
   sektor; nilai asli Feature 04 per sektor, bukan garis buatan), dengan IHSG di sumbu kanan; Δ = selisih dengan 5 sesi
   lalu.
 - **Breadth heatmap table:** per sektor % saham naik 1D (hitungan seri, bagian 5), 1W/1M (dari `r5d`, `r1m` hari itu,
-  saham yang punya return itu), % di atas EMA50 dan EMA200, Δ EMA50 1W dari riwayat breadth sektor. Baris "IHSG (all)"
+  saham yang punya return itu), kolom "Up <rentang>" bila pengguna memilih rentang (bagian 8.7), % di atas EMA50 dan
+  EMA200, Δ EMA50 1W dari riwayat breadth sektor (tetap 1W). Baris "IHSG (all)"
   juga menghitung saham tanpa sektor IDX-IC ("Other", dev 26 Nov 2026: 8 saham, sehingga 11 baris sektor berjumlah 830 dan
   IHSG 838); tooltip barisnya menyebutnya (cek 1 D-7).
 - **Breadth by sector:** % di atas EMA50, % dengan r5d > IHSG 5D, atau % dengan r5d > 0, per sektor.
 - **Advancers · Unchanged · Decliners:** jumlah saham naik/tetap/turun per sektor; 1D dari hitungan seri (bagian 5,
-  sama dengan Overview), 1W dan 1M dari return harian dengan penyebut yang disebut; rincian memakai `close` dan `volume`
-  asli.
+  sama dengan Overview), 1W dan 1M dari return harian dengan penyebut yang disebut, Custom dari file saham (bagian 8.7);
+  rincian memakai `close` dan `volume` asli.
 - **Stock detail:** per saham status di atas/bawah EMA, jaraknya (`d_ema50`, `d_ema200`; jarak yang dibulatkan ke 0 tetap
   bertanda, "−0.0%" untuk saham sedikit di bawah EMA), lama status dalam sesi pasar dan sejak kapan (bagian 7).
 
@@ -286,6 +287,32 @@ abu datar (dulu hijau muda di samping "0 pp" Cons. Cyc yang abu). Warna teks nai
   navy 500); skala tetap 1,0 akan mewarnai hampir semuanya tingkat tengah.
 - Saat sektor dikunci atau pasangan dipilih, **sel lain tidak lagi diredupkan** (dulu 32%); baris terpilih ditandai di sel
   namanya (tebal, latar terpilih, garis kiri).
+
+### 8.7 Rentang Custom di Relative return, Stretched pairs, Advancers and decliners dan kolom "Up <rentang>"
+Keputusan user 28 Nov 2026 (UD83 "1A", UD84 "2A (Δ tetap 1W)", V11-V12). Rentangnya dipilih dengan popover Custom yang
+sama dengan Cumulative return (bagian 1): **dasar = penutupan sesi sebelum From**, akhir = sesi terakhir rentang, paling
+panjang 365 hari, paling sedikit 5 sesi; kartu menulis rentang mulai dari tanggal penutupan dasar itu. Rumus tiap kartu
+sama dengan periode tetapnya, hanya sesinya diganti rentang itu:
+- **Relative return:** return indeks sektor selama rentang − return IHSG selama rentang (atau return sektor saja pada
+  "Absolute"); jendelanya menambah kolom Custom dan Rank-nya mengurutkan kolom itu. Rank change tetap memakai jendela
+  3D/5D/10D (peringkat satu rentang tetap tidak punya riwayat).
+- **Stretched pairs:** spread pasangan = (return sektor A − return IHSG) − (return sektor B − return IHSG) selama rentang;
+  pasangan tetap dibaca dengan pemimpin 1M di depan, diurutkan menurut |spread| rentang. Filter "Leader still ahead" /
+  "Leader behind" menyaring spread rentang > 0 / < 0, dan mati hanya bila rentangnya persis 1M terakhir (sama seperti Rank
+  by 1M). Kolom tetap jendela (1D-3M) tidak berubah; kolom Custom ditambahkan di sampingnya.
+- **Advancers and decliners** dan **kolom "Up <rentang>"** (setelah Up 1M): return setiap saham selama rentang dihitung
+  dari file `sector-stocks-<indeks>` (penutupan akhir ÷ penutupan dasar − 1), bukan dari file harian. Halaman memuat
+  kesebelas file (sekitar 1 MB) dan kartu menunggu dengan tanda "Loading…" sampai semuanya masuk: tidak pernah menghitung
+  sebagian pasar. Saham tanpa kedua penutupan tidak dihitung dan penyebutnya disebut, seperti 1W dan 1M. Baris "IHSG
+  (all)" tidak bisa menghitung saham tanpa sektor IDX-IC ("Other") karena mereka tidak punya file saham; kartu
+  menyebutnya.
+- Contoh file 26 Nov 2026, rentang From 1 Okt sampai 26 Nov 2026 (dasar 30 Sep, 41 sesi): IHSG 6.071,14 → 5.242,17 =
+  −13,65%; Financials 1.308,24 → 1.258,59 = −3,80%, jadi Relative return **+9,86 pp** (tertinggi). Stretched pairs teratas
+  Financials / Basic Materials **+26,1 pp** (−3,80 − (−29,91)). Advancers: IHSG (all) **102 naik, 13 tetap, 704 turun**
+  dari 819 saham yang punya kedua penutupan (838 saham hari itu; 8 "Other" tanpa file), Financials 12 / 2 / 81 dari 95;
+  kolom "Up 30 Sep – 26 Nov" IHSG 102 / 819 = 12%, Financials 12 / 95 = 13%. Pemeriksaan silang: rentang 5 sesi
+  terakhir dari file saham memberi hitungan 1W yang persis sama dengan `r5d` file harian di kesebelas sektor; IHSG (all)
+  kurang 7 saham, yaitu saham "Other" yang punya `r5d`.
 
 ## 9. Kapan file diperbarui
 

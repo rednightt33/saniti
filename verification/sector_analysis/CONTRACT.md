@@ -122,7 +122,13 @@ The example files for visitors are made as the Overview's (`apps/terminal-publis
   pair spreads, correlations, β from closes, A/U/D of a horizon, industry aggregates of the day); it never queries the
   database.
 - Downloads: index, meta, series and the chosen day on open; `sector-stocks-<index>` only when a sector's stock lines
-  or stock β window is opened; every file cached by its sha.
+  or stock β window is opened, and all eleven when a Custom range counts every stock (Advancers and decliners, the
+  Breadth heatmap table's "Up <range>" column; the user's V11-V12, UD83-UD84, 2026-11-28); every file cached by its sha.
+- Custom ranges (V11-V13, 2026-11-28): Relative return, Stretched pairs and Advancers and decliners take the Overview's
+  Custom range (base close = the session before From); a stock's return over a range is read from `sector-stocks-*`
+  (close on the last session ÷ close on the base session − 1), never from the day file, and a card counts nothing until
+  every file it needs is in. The market's stocks without an IDX-IC sector have no stock file: a range does not count them
+  and says so. Every IHSG / market row is drawn as an unhovered row (no grey band).
 - Check 1 (2026-11-27, `check1/FIXES.md`), how the page reads the files: the 1D advancers, unchanged and decliners of a
   group are the series' `adv/unch/dec` (Feature 08, = the Overview), never a recount of the day file's `r1d`; 1W and 1M
   count the stocks that have the return and say how many do not. "Days" in status are market sessions from `since` to the
