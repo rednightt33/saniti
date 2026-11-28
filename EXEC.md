@@ -18546,3 +18546,6 @@ yang ada di page sector, yang sifatnya top and bottom."
   setelah pointer diam 2 detik (user: "misalkan lebih 2 atau 3 detik"); kotak filter dan kartu saham satu tinggi; grafik
   "Stocks found per day" memenuhi kotaknya pada kunjungan pertama. Diperbaiki di `db47c2c1`, `5ef61ecc`; ditambah tap area
   panah drill-down Sector (`6cad8b00`). ERRORS M581; 5 baris ledger menunggu uji ulang.
+- **Beta deploy (2026-11-28, user: "Oke, deploy ke beta."):** CI `789f4802` merah di branch (tes contoh Radar masih
+  mengunci aturan hover lama; ERRORS M581), diperbaiki di `46833726`, CI hijau; `main` `bf0c4100` → `46833726`; `edge-bff`
+  `1c6792c8` SUCCESS; paket 6 halaman sama dengan build yang diuji; live tetap `53b4fafb`. RAILWAY_CHANGELOG 2026-11-28.

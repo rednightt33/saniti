@@ -1,5 +1,20 @@
 # Railway changelog
 
+## 2026-11-28 — The beta on `46833726`: the fixes of check 3 and of the user's screenshots (ERRORS M580, M581); the live site unchanged on `53b4fafb`
+
+- **The user's words (2026-11-28):** "Oke, deploy ke beta."
+- **Before:** no deployment waiting or building on the beta's or the live site's service; only `apps/edge-bff` changed
+  under `apps/` (no screener-worker watch path: its deployment of `46833726` SKIPPED). CI of `789f4802` was red on the
+  session branch (Backend tests 46168803462, `test_3e_example_browser.py` still asserted the board's old hover rule;
+  ERRORS M581); fixed in `46833726`, whose CI is green (Backend tests 46177049104, look-ahead gate 46177049053, generated
+  files 46177049002, record statuses 46177049056, image builds 46177049033).
+- **`main` `bf0c4100` → `46833726`** 19:07 UTC (fast-forward): `edge-bff` `1c6792c8` SUCCESS.
+- **Checks:** the beta's `/version` `46833726`, `/ready` 200; the bundles of the six changed pages equal the local builds
+  (radar `index-P9Bx8WHQ.js`, sector `index-Msc5J0v9.js`, backtest `index-yz4r-jRt.js`, overview `index-DSZlRlzE.js`,
+  watchlist `index-DsHOhpzF.js`, screener `index-7NiNAX-2.js`). The live site `/version` `53b4fafb` (its deployment of
+  2026-11-26 still the latest).
+- **Rollback:** redeploy `edge-bff` from `bf0c4100` (`railway redeploy --commit`).
+
 ## 2026-11-28 — The beta on `bf0c4100`: EXEC-RADAR-VIEW and Sector V11-V13 (ERRORS M579); the live site unchanged on `53b4fafb`
 
 - **The user's words (2026-11-28):** "go kerjakan semuanya di branch, deploy ke main afterwards".

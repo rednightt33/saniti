@@ -8896,7 +8896,7 @@ in its staleness check.
   (`main.py:901` → `903`, `screeners.routes`; look-ahead gate run 46144651198, job screener-worker). Every pointer into
   that file moved through its line diff from `origin/main` (1 moved, none inside a changed hunk); the pointer test passes.
 
-### M581 — The user's screenshots of the Radar on the beta after check 3: the column heads' top rule, the board rows' scrollbars, one height for a filter's head and its cards, the day chart short of its box; and the Sector drill-down arrow's tap area (2026-11-28; fixed in `db47c2c1`, `5ef61ecc`, `6cad8b00`, on the branch; tested by its author only)
+### M581 — The user's screenshots of the Radar on the beta after check 3: the column heads' top rule, the board rows' scrollbars, one height for a filter's head and its cards, the day chart short of its box; and the Sector drill-down arrow's tap area (2026-11-28; fixed in `db47c2c1`, `5ef61ecc`, `6cad8b00`, `46833726`, on the beta since 2026-11-28 (`46833726`); tested by its author only)
 
 - **The user's words (2026-11-28, before the deploy to `main`):** "Di bagian kolom, ... kolomnya itu kurang grid line yang
   bagian atas ... kalau kita scroll down, something is missing about the column header"; "banyak banget scroll bar
@@ -8927,10 +8927,20 @@ in its staleness check.
 - **Tests:** radar `tests/look/check3.mjs` (now with the browser's scrollbars drawn): one height at 1440 and 1152, light and
   dark; the scrollbar strip unchanged before 2 s and drawn after 2.3 s; the heads' top rule stuck and not; the chart
   filling its box with the file 900 ms late (fixture hook `?slowFile`); each fails on the code before its fix.
+- **CI red on the session branch, before `main` (`789f4802`, Backend tests 46168803462):**
+  `tests/test_3e_example_browser.py` (the Radar example) still asserted the board's hover rule of 2026-11-15. Verified
+  cause: the rule had been replaced by the 2 s timer (part 2), and the example's lock (`shared/example-view.ts`) stops every
+  pointer event of the page, so the timer never runs there and the example's rows would never show a bar. Fix
+  (`46833726`): the example keeps the bar under the pointer at once through scrollbar-only rules (`html.edge-example
+  .kl:hover::-webkit-scrollbar-thumb`), which the lock keeps; the test checks them. It needs Postgres, so it had been
+  skipped locally: it ran with a throwaway Postgres (12 of 12), and the page-related suites with it (361 passed) before
+  the push; CI of `46833726` green.
 - **Lesson:** a standard scrollbar property turns off the WebKit scrollbar styling of the same element; a chart that reads
-  its box's size watches both directions.
+  its box's size watches both directions; a page behaviour driven by pointer events does not run in the example (its lock
+  stops them), so the example needs its own CSS path; before pushing a change of a page's behaviour, run its
+  Postgres-backed browser tests locally with a throwaway Postgres.
 
-### M580 — Check 3: 31 findings of five checkers on EXEC-RADAR-VIEW and Sector V11-V13 (2026-11-28; fixed in `6a500c58`, `c934e3f0`, on the branch; tested by its author only; one part asked, UD87)
+### M580 — Check 3: 31 findings of five checkers on EXEC-RADAR-VIEW and Sector V11-V13 (2026-11-28; fixed in `6a500c58`, `c934e3f0`, on the beta since 2026-11-28 (`46833726`); tested by its author only; one part asked, UD87)
 
 - **The user's words (2026-11-28):** "assign 5 sonnet 5.5 medium untuk cek, fix temuan". Five Sonnet agents at medium effort
   checked the local builds of the beta's code (`bf0c4100`): the Radar board (`agents_20261128-radar-board`, RB), the

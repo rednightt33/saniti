@@ -14010,7 +14010,7 @@
     "6a500c58"
    ],
    "fix_note": "90bf33f0: 18 mouse texts and tips through tap(); the other pages' mouse words on touch are an open part (FIXES.md) (verdict in verification/sector_analysis/check2/FIXES.md); c43f3512: the part the quick check found open, fixed by the session agent (ERRORS M578); 6a500c58: the part check 3 found open (EW3-1: the Backtest's index.html markup through data-tap and touchMarkup(); the test reads markup), fixed by the session agent (ERRORS M580)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "look check2 \"MX2-8\", check2.styles (apps/edge-bff/sector: vitest (tests/check2.test.ts, tests/check2.styles.test.mjs), tests/look/check2.mjs and tests/look/round2.mjs on the fixture build and on the 26 Nov files served locally)",
    "status": "waiting",
    "open_row": "",
@@ -14216,7 +14216,7 @@
     "6a500c58"
    ],
    "fix_note": "6a500c58: the bar wraps above 720 px, its rows 14 px apart (touch areas never meet), the search shrinks to 200 px (verified cause: the filter bar (.bar-t) kept one 52 px line with no wrap above 720 px; at 1096 px its controls need 1248 px)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "apps/edge-bff/radar: tests/look/check3.mjs (25 steps) and tests/look/view.mjs (20, its sideways check reads every scroll box) on the fixture build; vitest; the author's probes verification/edge_states/check3/FIXES.md",
    "status": "waiting",
    "open_row": "",
@@ -14242,7 +14242,7 @@
     "c934e3f0"
    ],
    "fix_note": "6a500c58: shared/focus-in-view.ts keepFocusClear: a control the keyboard reaches is scrolled clear of the fade (a sticky first column counts as the left fade); on the Radar rows and every Sector scroller of scrollCues (verified cause: Chrome moves a focused control inside its scroller's box but not clear of the 40 px mask fade (a fade is drawn, not layout)); c934e3f0: only the keyboard's focus moves a scroller (the first version also moved it on a mouse or finger press: the Sector tab bar on a phone stopped switching tabs, caught by the author's run of v11.mjs before main)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "apps/edge-bff/radar: tests/look/check3.mjs (25 steps) and tests/look/view.mjs (20, its sideways check reads every scroll box) on the fixture build; vitest; the author's probes verification/edge_states/check3/FIXES.md; apps/edge-bff/sector: vitest (123, tests/check3.test.ts), tests/look/check3.mjs on the fixture build (14) and on the 26 Nov files served locally; the author's probes in FIXES.md",
    "status": "waiting",
    "open_row": "",
@@ -14267,7 +14267,7 @@
     "6a500c58"
    ],
    "fix_note": "6a500c58: each row reads its hits at the level and gate, then the Show choice, then the search, and names the first step that left none; the box names the search or only the settings that narrow now (verified cause: the empty texts were picked by the settings in a fixed order, not by what emptied the row; the box always advised the same three settings)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "apps/edge-bff/radar: tests/look/check3.mjs (25 steps) and tests/look/view.mjs (20, its sideways check reads every scroll box) on the fixture build; vitest; the author's probes verification/edge_states/check3/FIXES.md",
    "status": "waiting",
    "open_row": "",
@@ -14292,7 +14292,7 @@
     "6a500c58"
    ],
    "fix_note": "6a500c58: the search fields drawn 32 px on a touch screen (board and filter page); the rest kept by decision EW2-5 (verified cause: the segments are drawn 22 px with the EW2-5 tap areas of 36-40 px (the user's \"3A\": no area over another); the universe and date buttons are 32 px drawn .btn (rule 14: 32 drawn); the search fields were 28 px drawn)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "apps/edge-bff/radar: tests/look/check3.mjs (25 steps) and tests/look/view.mjs (20, its sideways check reads every scroll box) on the fixture build; vitest; the author's probes verification/edge_states/check3/FIXES.md",
    "status": "waiting",
    "open_row": "",
@@ -14317,7 +14317,7 @@
     "6a500c58"
    ],
    "fix_note": "6a500c58: the tags wrap in their own box; the line keeps its place at the right (verified cause: the tags and the price line shared one wrapping row, so a third tag pushed the line below)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "apps/edge-bff/radar: tests/look/check3.mjs (25 steps) and tests/look/view.mjs (20, its sideways check reads every scroll box) on the fixture build; vitest; the author's probes verification/edge_states/check3/FIXES.md",
    "status": "waiting",
    "open_row": "",
@@ -14342,7 +14342,7 @@
     "6a500c58"
    ],
    "fix_note": "6a500c58: one nStocks() for every count of the Radar (head labels, pill, the Candidates line, chart titles, Most overlap) (verified cause: every count was written as `${n} stocks`)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "apps/edge-bff/radar: tests/look/check3.mjs (25 steps) and tests/look/view.mjs (20, its sideways check reads every scroll box) on the fixture build; vitest; the author's probes verification/edge_states/check3/FIXES.md",
    "status": "waiting",
    "open_row": "",
@@ -14367,7 +14367,7 @@
     "6a500c58"
    ],
    "fix_note": "6a500c58: the track is minmax(0, 1fr) and the hint wraps (verified cause: the Candidates head's grid track was 1fr (= minmax(auto, 1fr)), which took the min-content of its no-wrap hint: 429 px in a 358 px card)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "apps/edge-bff/radar: tests/look/check3.mjs (25 steps) and tests/look/view.mjs (20, its sideways check reads every scroll box) on the fixture build; vitest; the author's probes verification/edge_states/check3/FIXES.md",
    "status": "waiting",
    "open_row": "",
@@ -14392,7 +14392,7 @@
     "6a500c58"
    ],
    "fix_note": "6a500c58: both wrap (verified cause: the page head and its actions did not wrap above the 720 px break)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "apps/edge-bff/radar: tests/look/check3.mjs (25 steps) and tests/look/view.mjs (20, its sideways check reads every scroll box) on the fixture build; vitest; the author's probes verification/edge_states/check3/FIXES.md",
    "status": "waiting",
    "open_row": "",
@@ -14417,7 +14417,7 @@
     "6a500c58"
    ],
    "fix_note": "6a500c58: the selection falls back to the first near miss too; Met is All on a new filter; a stock asked for (a board card) that Met hides brings All back (verified cause: the selection fell back to the first hit, none under Partly met; Met carried over to another filter)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "apps/edge-bff/radar: tests/look/check3.mjs (25 steps) and tests/look/view.mjs (20, its sideways check reads every scroll box) on the fixture build; vitest; the author's probes verification/edge_states/check3/FIXES.md",
    "status": "waiting",
    "open_row": "",
@@ -14442,7 +14442,7 @@
     "6a500c58"
    ],
    "fix_note": "6a500c58: focusKey(): the control the keyboard was on (its id or data attributes) takes the focus again after the redraw; a control the redraw removed (Clear sort) hands it to the column heads or the cards (verified cause: every choice redraws the page (innerHTML) and the focus fell to the body)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "apps/edge-bff/radar: tests/look/check3.mjs (25 steps) and tests/look/view.mjs (20, its sideways check reads every scroll box) on the fixture build; vitest; the author's probes verification/edge_states/check3/FIXES.md",
    "status": "waiting",
    "open_row": "",
@@ -14467,7 +14467,7 @@
     "6a500c58"
    ],
    "fix_note": "6a500c58: Met is read from each stock's condition bits (Fully met = every condition met), counts and tooltips the same on every filter; S8's near-miss line says \"below its Watch level\" (verified cause: Met split hits from near misses; S8's hits (its own levels) may meet 2 of 3 conditions)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "apps/edge-bff/radar: tests/look/check3.mjs (25 steps) and tests/look/view.mjs (20, its sideways check reads every scroll box) on the fixture build; vitest; the author's probes verification/edge_states/check3/FIXES.md",
    "status": "waiting",
    "open_row": "",
@@ -14492,7 +14492,7 @@
     "6a500c58"
    ],
    "fix_note": "6a500c58: a filter with its own levels (own_levels) shows Strong or Watch on each card, as the board and the table (verified cause: cards show the first four own columns; S8's Level is the fifth)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "apps/edge-bff/radar: tests/look/check3.mjs (25 steps) and tests/look/view.mjs (20, its sideways check reads every scroll box) on the fixture build; vitest; the author's probes verification/edge_states/check3/FIXES.md",
    "status": "waiting",
    "open_row": "",
@@ -14517,7 +14517,7 @@
     "6a500c58"
    ],
    "fix_note": "6a500c58: opacity 1; its main figures in --text-2 and its price line at .6 (not text): 4.97:1 at least, light and dark (verified cause: the whole near-miss card was at opacity .78 (prototype))",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "apps/edge-bff/radar: tests/look/check3.mjs (25 steps) and tests/look/view.mjs (20, its sideways check reads every scroll box) on the fixture build; vitest; the author's probes verification/edge_states/check3/FIXES.md",
    "status": "waiting",
    "open_row": "",
@@ -14542,7 +14542,7 @@
     "6a500c58"
    ],
    "fix_note": "6a500c58: it takes the class hit: a 44 px tap area (verified cause: \"Clear sort\" (.rsr) was not one of the canonical layer's small controls)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "apps/edge-bff/radar: tests/look/check3.mjs (25 steps) and tests/look/view.mjs (20, its sideways check reads every scroll box) on the fixture build; vitest; the author's probes verification/edge_states/check3/FIXES.md",
    "status": "waiting",
    "open_row": "",
@@ -14567,7 +14567,7 @@
     "6a500c58"
    ],
    "fix_note": "6a500c58: overflow-anchor:none on #view, and the scroll position kept across a redraw (verified cause: verified: the browser's scroll anchoring on #view when the page is redrawn: +137 px on the old build, 0 with overflow-anchor:none)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "apps/edge-bff/radar: tests/look/check3.mjs (25 steps) and tests/look/view.mjs (20, its sideways check reads every scroll box) on the fixture build; vitest; the author's probes verification/edge_states/check3/FIXES.md",
    "status": "waiting",
    "open_row": "",
@@ -14592,7 +14592,7 @@
     "6a500c58"
    ],
    "fix_note": "6a500c58: the monograms carry their ticker and take their logos in place; a logo whose image fails stays a monogram (no second request) (verified cause: the logo list's arrival called route(), a full redraw that scrolls to the top and drops focus and menus (same as EW3-5))",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "apps/edge-bff/radar: tests/look/check3.mjs (25 steps) and tests/look/view.mjs (20, its sideways check reads every scroll box) on the fixture build; vitest; the author's probes verification/edge_states/check3/FIXES.md; apps/edge-bff/tests/test_touch_words.py, test_storage_registry.py (a scratch shared/sub/x.mjs fails it), test_radar.py, test_focus_ring.py; verification/edge_states/round2_focus_contrast.mjs on all seven pages",
    "status": "waiting",
    "open_row": "",
@@ -14617,7 +14617,7 @@
     "6a500c58"
    ],
    "fix_note": "6a500c58: \"1 stock meets all 4\" (verified cause: the head line wrote `${n} stocks meet`)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "apps/edge-bff/radar: tests/look/check3.mjs (25 steps) and tests/look/view.mjs (20, its sideways check reads every scroll box) on the fixture build; vitest; the author's probes verification/edge_states/check3/FIXES.md",
    "status": "waiting",
    "open_row": "",
@@ -14642,7 +14642,7 @@
     "6a500c58"
    ],
    "fix_note": "6a500c58: in Cards (no copy) the stuck head draws its own edge (verified cause: the stuck head's edge was removed for the copied column heads, which Cards does not have)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "apps/edge-bff/radar: tests/look/check3.mjs (25 steps) and tests/look/view.mjs (20, its sideways check reads every scroll box) on the fixture build; vitest; the author's probes verification/edge_states/check3/FIXES.md",
    "status": "waiting",
    "open_row": "",
@@ -14667,7 +14667,7 @@
     "6a500c58"
    ],
    "fix_note": "6a500c58: trillions from Rp 1,000 B (2 decimals) (verified cause: rp() wrote billions only)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "apps/edge-bff/radar: tests/look/check3.mjs (25 steps) and tests/look/view.mjs (20, its sideways check reads every scroll box) on the fixture build; vitest; the author's probes verification/edge_states/check3/FIXES.md",
    "status": "waiting",
    "open_row": "",
@@ -14692,7 +14692,7 @@
     "6a500c58"
    ],
    "fix_note": "6a500c58: the failure is forgotten after 30 s and the cards that showed it redraw, which reads the file again (no reload); fixture hook ?failStocksOnce=1 (verified cause: a failed stock-file read was kept as {state: error} for the page's life)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "apps/edge-bff/sector: vitest (123, tests/check3.test.ts), tests/look/check3.mjs on the fixture build (14) and on the 26 Nov files served locally; the author's probes in FIXES.md",
    "status": "waiting",
    "open_row": "",
@@ -14717,7 +14717,7 @@
     "6a500c58"
    ],
    "fix_note": "6a500c58: a container query per digit count prints the count only where it fits, at any width (verified cause: a segment printed its count from a 7 % share whatever its digits or its width)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "apps/edge-bff/sector: vitest (123, tests/check3.test.ts), tests/look/check3.mjs on the fixture build (14) and on the 26 Nov files served locally; the author's probes in FIXES.md",
    "status": "waiting",
    "open_row": "",
@@ -14742,7 +14742,7 @@
     "6a500c58"
    ],
    "fix_note": "6a500c58: a short range for the head ('25), a 94 px column for a range across a year end; a no-break space after \">\" and \"Δ\"; \"> EMA200\" 66 px; the sort arrow may take the next line in every sort head (<wbr> in msTh) (verified cause: the head printed both years in a 72 px column (each date unbreakable); \"> EMA50\", \"Δ EMA50\" broke at their space)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "apps/edge-bff/sector: vitest (123, tests/check3.test.ts), tests/look/check3.mjs on the fixture build (14) and on the 26 Nov files served locally; the author's probes in FIXES.md",
    "status": "waiting",
    "open_row": "",
@@ -14790,7 +14790,7 @@
     "6a500c58"
    ],
    "fix_note": "6a500c58: \"1 of the N stocks has no ... and is not counted\" (verified cause: the tip wrote \"have ... are\" for any count)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "apps/edge-bff/sector: vitest (123, tests/check3.test.ts), tests/look/check3.mjs on the fixture build (14) and on the 26 Nov files served locally; the author's probes in FIXES.md",
    "status": "waiting",
    "open_row": "",
@@ -14815,7 +14815,7 @@
     "6a500c58"
    ],
    "fix_note": "6a500c58: data-tap / data-tap-title on the markup, put in place by touchMarkup() (shared/touch-words.ts) at the Backtest's boot (verified cause: the Backtest's index.html markup is not written through tap(), and the test read only src/*.ts)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "apps/edge-bff/tests/test_touch_words.py, test_storage_registry.py (a scratch shared/sub/x.mjs fails it), test_radar.py, test_focus_ring.py; verification/edge_states/round2_focus_contrast.mjs on all seven pages",
    "status": "waiting",
    "open_row": "",
@@ -14840,7 +14840,7 @@
     "6a500c58"
    ],
    "fix_note": "6a500c58: tap(); the Radar, the Overview and the admin page in PAGES (verified cause: SORT_TIP was a plain string; the Radar was not in the test's PAGES)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "apps/edge-bff/tests/test_touch_words.py, test_storage_registry.py (a scratch shared/sub/x.mjs fails it), test_radar.py, test_focus_ring.py; verification/edge_states/round2_focus_contrast.mjs on all seven pages",
    "status": "waiting",
    "open_row": "",
@@ -14865,7 +14865,7 @@
     "6a500c58"
    ],
    "fix_note": "6a500c58: tap() (\"Tap a sector to highlight its line\") (verified cause: the Overview's hint was a plain string)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "apps/edge-bff/tests/test_touch_words.py, test_storage_registry.py (a scratch shared/sub/x.mjs fails it), test_radar.py, test_focus_ring.py; verification/edge_states/round2_focus_contrast.mjs on all seven pages",
    "status": "waiting",
    "open_row": "",
@@ -14890,7 +14890,7 @@
     "6a500c58"
    ],
    "fix_note": "6a500c58: a small lexer reads every string and template whole (the code in ${...} apart, the mouse half of tap() and its nested strings excused), index.html's texts and titles; more word forms; it found a Sector aria label (\"the mouse wheel\"), fixed (verified cause: the test matched line by line after an opening quote, and excused a whole line with tap( or mouse)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "apps/edge-bff/tests/test_touch_words.py, test_storage_registry.py (a scratch shared/sub/x.mjs fails it), test_radar.py, test_focus_ring.py; verification/edge_states/round2_focus_contrast.mjs on all seven pages",
    "status": "waiting",
    "open_row": "",
@@ -14915,7 +14915,7 @@
     "6a500c58"
    ],
    "fix_note": "6a500c58: see RD-10 (verified cause: the logo list's arrival called route() (a full redraw))",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "apps/edge-bff/radar: tests/look/check3.mjs (25 steps) and tests/look/view.mjs (20, its sideways check reads every scroll box) on the fixture build; vitest; the author's probes verification/edge_states/check3/FIXES.md; apps/edge-bff/tests/test_touch_words.py, test_storage_registry.py (a scratch shared/sub/x.mjs fails it), test_radar.py, test_focus_ring.py; verification/edge_states/round2_focus_contrast.mjs on all seven pages",
    "status": "waiting",
    "open_row": "",
@@ -14940,7 +14940,7 @@
     "6a500c58"
    ],
    "fix_note": "6a500c58: every .ts, .mjs and .js under shared/ and the pages' src (verified cause: the registry test globbed top-level shared/*.ts only)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "apps/edge-bff/tests/test_touch_words.py, test_storage_registry.py (a scratch shared/sub/x.mjs fails it), test_radar.py, test_focus_ring.py; verification/edge_states/round2_focus_contrast.mjs on all seven pages",
    "status": "waiting",
    "open_row": "",
@@ -14965,7 +14965,7 @@
     "6a500c58"
    ],
    "fix_note": "6a500c58: it forgives only a pair in different pinned layers (sticky or fixed: a sticky head over what scrolls under it), and a target is measured as it shows (cut by its scrollers); it exposed two pairs the old skip hid, both settled by these rules (a window's sticky head over its rows; Screener rows scrolled out of their box) (verified cause: the skip forgave any two controls overlapping as drawn)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "apps/edge-bff/tests/test_touch_words.py, test_storage_registry.py (a scratch shared/sub/x.mjs fails it), test_radar.py, test_focus_ring.py; verification/edge_states/round2_focus_contrast.mjs on all seven pages",
    "status": "waiting",
    "open_row": "",
@@ -14990,7 +14990,7 @@
     "db47c2c1"
    ],
    "fix_note": "db47c2c1: the Candidates head's bottom border across the card is the heads' top rule; the copied heads hang under it when stuck",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "apps/edge-bff/radar tests/look/check3.mjs (scrollbars drawn) and view.mjs; verification/edge_states/round2_focus_contrast.mjs on seven pages; each new step fails on the code before its fix",
    "status": "waiting",
    "open_row": "",
@@ -15012,15 +15012,16 @@
     "M581"
    ],
    "fix_commits": [
-    "db47c2c1"
+    "db47c2c1",
+    "46833726"
    ],
-   "fix_note": "db47c2c1: no standard scrollbar-width on the rows (it switched Chrome to its classic, always visible bar); the bar shows after 2 s of hover (class sb), and goes on leave",
-   "runs_on": "branch",
+   "fix_note": "db47c2c1: no standard scrollbar-width on the rows (it switched Chrome to its classic, always visible bar); the bar shows after 2 s of hover (class sb), and goes on leave; 46833726: in the example (its lock stops the page's pointer events) the bar shows under the pointer at once, through scrollbar-only rules the lock keeps",
+   "runs_on": "beta",
    "author_test": "apps/edge-bff/radar tests/look/check3.mjs (scrollbars drawn) and view.mjs; verification/edge_states/round2_focus_contrast.mjs on seven pages; each new step fails on the code before its fix",
    "status": "waiting",
    "open_row": "",
    "recheck": [],
-   "recheck_action": "Reproduce the user's report (On a desktop browser with scrollbars drawn: no bar on any row; hover a row 1 s: none; 2.3 s: drawn; leave: gone; Firefox too); look for the same mechanism elsewhere; run the tests of the files the fix touched.",
+   "recheck_action": "Reproduce the user's report (On a desktop browser with scrollbars drawn: no bar on any row; hover a row 1 s: none; 2.3 s: drawn; leave: gone; Firefox too; the Radar example (signed out): the bar under the pointer); look for the same mechanism elsewhere; run the tests of the files the fix touched.",
    "tested_out_by": "none",
    "evidence": "ERRORS_AND_SOLUTIONS.md M581; the user's screenshots 2026-11-28",
    "from": "fix"
@@ -15040,7 +15041,7 @@
     "db47c2c1"
    ],
    "fix_note": "db47c2c1: the head a card of its own; the row's scrollbar taken off its height (measured); the cards stretch to the head's height",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "apps/edge-bff/radar tests/look/check3.mjs (scrollbars drawn) and view.mjs; verification/edge_states/round2_focus_contrast.mjs on seven pages; each new step fails on the code before its fix",
    "status": "waiting",
    "open_row": "",
@@ -15065,7 +15066,7 @@
     "5ef61ecc"
    ],
    "fix_note": "5ef61ecc: the chart's size watcher redraws on a change of height too",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "apps/edge-bff/radar tests/look/check3.mjs (scrollbars drawn) and view.mjs; verification/edge_states/round2_focus_contrast.mjs on seven pages; each new step fails on the code before its fix",
    "status": "waiting",
    "open_row": "",
@@ -15090,7 +15091,7 @@
     "6cad8b00"
    ],
    "fix_note": "6cad8b00: the arrow 2 px further from the table's left edge",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "apps/edge-bff/radar tests/look/check3.mjs (scrollbars drawn) and view.mjs; verification/edge_states/round2_focus_contrast.mjs on seven pages; each new step fails on the code before its fix",
    "status": "waiting",
    "open_row": "",
