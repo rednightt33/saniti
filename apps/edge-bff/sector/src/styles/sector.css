@@ -360,7 +360,8 @@ g.dt{cursor:pointer}
 .br-t .tbl th:not(.l){text-align:center;white-space:normal;line-height:1.2}
 .br-t .tbl td.hc{text-align:center;font-variant-numeric:tabular-nums}
 .br-t .hc small{color:inherit;opacity:.72;font-size:10.5px}
-.br-t .tbl tr.all td{font-weight:var(--fw-semibold)}.br-t .tbl tr.all>td:not(.hc){background:var(--surface-2)}
+/* the market row is drawn as an unhovered row, bold, without a grey band (user decision UD85 "3B", 2026-11-28, V13) */
+.br-t .tbl tr.all td{font-weight:var(--fw-semibold)}
 .br-t tbody tr.cur:not(.all)>td:not(.hc){background:var(--sel);font-weight:var(--fw-semibold)}.br-t tbody tr.cur:not(.all)>td:first-child{box-shadow:inset 3px 0 0 var(--text)}
 .btx{position:relative;display:inline-flex}
 .btxp{position:absolute;left:0;top:calc(100% + 6px);z-index:30;display:grid;gap:6px;min-width:228px;padding:10px 12px}
@@ -381,7 +382,7 @@ g.dt{cursor:pointer}
 .br-a .tb{flex:none}.br-a .tb>*{flex:none}
 .adr{display:flex;flex-direction:column;gap:2px;padding:0 var(--s-8) var(--s-4)}
 .adr>div{display:flex;align-items:center;gap:8px;height:26px;font-size:11.5px;border-radius:3px}
-.adr>div.cur{background:var(--sel)}
+.adr>div.cur:not(.all){background:var(--sel)}            /* the market line: no band, chosen or not (UD85 "3B", V13); its line under it stays */
 .adr>div.all{border-bottom:1px solid var(--border);border-radius:0}
 .adr .nm{width:92px;flex:none;font-weight:var(--fw-semibold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .adr .bx{position:relative;flex:1;height:16px;min-width:0}
@@ -452,7 +453,7 @@ g.dt{cursor:pointer}
 .fw-tb th,.fw-tb td{padding-left:6px!important;padding-right:6px!important;font-size:11.5px}
 .fw-tb th:first-child,.fw-tb td:first-child{padding-left:8px!important}.fw-tb th:last-child,.fw-tb td:last-child{padding-right:12px!important}
 .fw-tb td.l{max-width:200px;overflow:hidden;text-overflow:ellipsis}
-.fw-tb tr.ih td{font-weight:var(--fw-semibold);background:var(--surface-2)}
+.fw-tb tr.ih td{font-weight:var(--fw-semibold)}                 /* a window's market row: bold, no band (UD85 "3B", V13) */
 .fw-tb .hc{background:var(--surface-2)}
 .fw-tb tr.ck{cursor:pointer}.fw-tb tr.on td{background:var(--pick);font-weight:var(--fw-semibold)}
 .fw-tb tr[hidden]{display:none}
