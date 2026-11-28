@@ -817,6 +817,10 @@ html,body{width:auto;height:100%;overflow:hidden}
 .kl.sb::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--text-3) 40%,transparent)}
 .kl.sb::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--text-3) 65%,transparent)}
 @supports not selector(::-webkit-scrollbar){.kl{scrollbar-color:transparent transparent}.kl.sb{scrollbar-color:color-mix(in srgb,var(--text-3) 45%,transparent) transparent}}
+/* the example (view only, shared/example-view.ts) stops the page's pointer events, so the timer never runs there: a row
+   of the example shows its bar under the pointer at once, as before (the user 2026-11-15; the layer keeps scrollbar rules) */
+html.edge-example .kl:hover::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--text-3) 40%,transparent)}
+@supports not selector(::-webkit-scrollbar){html.edge-example .kl:hover{scrollbar-color:color-mix(in srgb,var(--text-3) 45%,transparent) transparent}}
 
 /* layout: one width for the right-hand column everywhere (Radar, detail top row, detail candidates row) */
 :root{--rail-w:380px;--ihsg:#1f3a68}

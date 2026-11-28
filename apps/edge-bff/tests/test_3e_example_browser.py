@@ -217,11 +217,16 @@ def test_a_visitor_sees_the_radar_example_as_a_view_of_its_day(site, chromium):
     handlers_never_run(page, frame, '[data-act=date]')
     assert frame.locator('.pop.menu').count() == 0 and frame.locator('[data-act=date]').get_attribute('aria-expanded') == 'false'
     page_styles_still(frame, 'radar')
-    # a board column's scrollbar still shows under the pointer (the user 2026-11-15): its hover rule stays
+    # a board row's scrollbar shows only under the pointer (the user 2026-11-15); on the page itself once the pointer has
+    # rested on the row 2 s (2026-11-28: "Scroll bar hanya appear kalau mouse hover ke certain area, misalkan lebih 2 atau 3
+    # detik"), a timer the example's lock stops with every pointer event, so the example keeps the bar under the pointer at
+    # once through its scrollbar-only rules, which the lock keeps
     kept = frame.locator('body').evaluate("""() => { const out = []; const walk = l => { for (const r of l) {
-      if (typeof r.selectorText === 'string' && /\\.kl:hover/.test(r.selectorText)) out.push(r.selectorText); if (r.cssRules) walk(r.cssRules) } };
+      if (typeof r.selectorText === 'string' && /\\.kl(\\.sb|:hover)/.test(r.selectorText)) out.push(r.selectorText); if (r.cssRules) walk(r.cssRules) } };
       for (const s of document.styleSheets) { try { walk(s.cssRules) } catch (e) {} } return out }""")
-    assert any('::-webkit-scrollbar-thumb' in k for k in kept) and any(k.strip() == '.kl:hover, .kl:focus-within' for k in kept), kept
+    assert any(k.strip() == 'html.edge-example .kl:hover::-webkit-scrollbar-thumb' for k in kept), kept
+    assert any(k.strip() == 'html.edge-example .kl:hover' for k in kept) and any(k.strip() == '.kl.sb' for k in kept), kept
+    assert frame.locator('html').evaluate("h => h.classList.contains('edge-example')")
     assert browser_storage(page) == stored_before
 
 
