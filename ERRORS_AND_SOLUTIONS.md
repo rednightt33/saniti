@@ -8891,6 +8891,10 @@ in its staleness check.
   `apps/edge-bff/app/main.py`; 36 pointers of SCREENER_ONBOARDING.md moved under them (look-ahead gate run 45886529248,
   job screener-worker). Moved through each file's line diff from `53b4fafb` (none fell inside a changed hunk); the pointer
   test passes.
+- **Recurrence 2026-11-28 (EXEC-RADAR-VIEW, caught on the session branch by CI, before `main`):** two comment lines added
+  to `apps/edge-bff/app/main.py` (the Radar page takes the Watchlist's CSP) moved one pointer of SCREENER_ONBOARDING.md
+  (`main.py:901` → `903`, `screeners.routes`; look-ahead gate run 46144651198, job screener-worker). Every pointer into
+  that file moved through its line diff from `origin/main` (1 moved, none inside a changed hunk); the pointer test passes.
 
 ### M579 — Two blind spots of the page checks, found while building EXEC-RADAR-VIEW and V11-V13 (2026-11-28; fixed on the branch in `02987eec`, `c444ff88`, not deployed)
 
