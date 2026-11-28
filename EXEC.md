@@ -18530,3 +18530,9 @@ yang ada di page sector, yang sifatnya top and bottom."
   Belum diperiksa agen lain (pemeriksaan dengan model pilihan user bila diminta).
 - **Beta deploy (2026-11-28):** `main` `e79caada` → `bf0c4100`; `edge-bff` `8c65ce24` SUCCESS 13:40 UTC; bundles equal the
   tested builds; live unchanged `53b4fafb`. RAILWAY_CHANGELOG 2026-11-28.
+- **Cek 3 (user 2026-11-28, verbatim: "assign 5 sonnet 5.5 medium untuk cek, fix temuan"):** 5 agen Sonnet, tingkat
+  berpikir medium (pilihan user, aturan 8), pada build lokal `c9e9e708` (= beta `bf0c4100` + catatan): papan Radar
+  (`agents_20261128-radar-board`), detail Radar (`-radar-detail`), Custom Sector V11 (`-sector-custom`, ikut menguji ulang
+  OV2-1, OV2-2, RP2-2 dari M578), Breadth V12-V13 (`-sector-breadth`), lintas EDGE (`agents_20261128-edge-wide`: logo
+  bersama, registri penyimpanan, CSP Radar, mode contoh, kata sentuh MX2-8). Temuan diperbaiki di branch; deploy berikutnya
+  ditanyakan dulu.
