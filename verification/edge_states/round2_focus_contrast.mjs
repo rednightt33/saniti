@@ -399,6 +399,10 @@ const scanTouch = (page, o) => page.evaluate(({ SMALL, TAPS, measured }) => {
   const cross = (p, q) => [Math.min(p.r, q.r) - Math.max(p.l, q.l), Math.min(p.b, q.b) - Math.max(p.t, q.t)];
   for (let i = 0; i < areas.length; i++) for (let j = 0; j < i; j++) {
     const A = areas[i], B = areas[j]; if (A.el.contains(B.el) || B.el.contains(A.el)) continue;
+    // two controls overlapping already as drawn (a sticky bar over cells that scroll under it) are not an area defect,
+    // as for `covers` below (EXEC-SECTOR-ANALYSIS V11: the tab bar over the weekly heads at a deeper scroll position)
+    const ab = A.el.getBoundingClientRect(), bb = B.el.getBoundingClientRect();
+    if (cross({ l: ab.left, t: ab.top, r: ab.right, b: ab.bottom }, { l: bb.left, t: bb.top, r: bb.right, b: bb.bottom }).every(v => v > 0.5)) continue;
     const [w, h] = cross(A.a, B.a); if (w > 0.5 && h > 0.5) out.overlap.push(`${name(A.el)} × ${name(B.el)}: ${w.toFixed(1)}x${h.toFixed(1)}`);
   }
   for (const A of areas) for (const T of taps) {
