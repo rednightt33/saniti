@@ -104,7 +104,7 @@ for (const w of [1440, 1152]) for (const theme of ['light', 'dark']) await step(
   await open(w, '#/radar', theme);
   // option 10: a column of two cards is the head's height, its first card's top and its last card's bottom level with it
   const bad = await page.evaluate(() => [...document.querySelectorAll('.kc')].flatMap(k => { const h = k.querySelector('.kh').getBoundingClientRect();
-    return [...k.querySelectorAll('.kl > .kcol')].filter(c => { const a = c.firstElementChild.getBoundingClientRect(), z = c.lastElementChild.getBoundingClientRect(); return Math.abs(a.top - h.top) > 1 || Math.abs(z.bottom - h.bottom) > 1 }).slice(0, 1).map(c => `${k.querySelector('.kh b').textContent} ${c.firstElementChild.dataset.stock}: column ${Math.round(c.getBoundingClientRect().height)} px, head ${Math.round(h.height)} px`) }));
+    return [...k.querySelectorAll('.kl > .kcol')].filter(c => { const a = c.firstElementChild.getBoundingClientRect(), z = c.lastElementChild.getBoundingClientRect(); return Math.abs(a.top - h.top) > 1 || (c.children.length === 2 ? Math.abs(z.bottom - h.bottom) > 1 : Math.abs(a.height - (h.height - 6) / 2) > 1) }).slice(0, 1).map(c => `${k.querySelector('.kh b').textContent} ${c.firstElementChild.dataset.stock}: column ${Math.round(c.getBoundingClientRect().height)} px, head ${Math.round(h.height)} px`) }));
   must(!bad.length, bad.join('; '));
   // the scrollbar under a row does not reach the next row
   const over = await page.evaluate(() => { const ks = [...document.querySelectorAll('.kc')]; return ks.slice(0, -1).filter((k, i) => k.querySelector('.kl').getBoundingClientRect().bottom > ks[i + 1].getBoundingClientRect().top + 0.5).length });
@@ -112,7 +112,10 @@ for (const w of [1440, 1152]) for (const theme of ['light', 'dark']) await step(
 });
 await step('a board row\'s scrollbar shows only once the pointer has rested on the row 2 s, and goes when it leaves', async () => {
   await open(1440);
-  const row = page.locator('.kc .kl').first(), b = await row.boundingBox(), sb = await row.evaluate(l => [l.clientHeight, l.offsetHeight - l.clientHeight]);
+  // a row that scrolls sideways (option 10 packs the cards: a short row has no bar)
+  const k = await page.evaluate(() => [...document.querySelectorAll('.kc .kl')].findIndex(l => l.scrollWidth > l.clientWidth + 1));
+  must(k >= 0, 'no row scrolls sideways');
+  const row = page.locator('.kc .kl').nth(k), b = await row.boundingBox(), sb = await row.evaluate(l => [l.clientHeight, l.offsetHeight - l.clientHeight]);
   must(sb[1] > 0, 'the row draws no scrollbar (the browser hides them)');
   const strip = { x: b.x, y: b.y + sb[0], width: Math.min(600, b.width), height: sb[1] };   // the scrollbar's own pixels
   const before = await page.screenshot({ clip: strip });

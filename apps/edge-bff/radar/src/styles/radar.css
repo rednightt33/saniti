@@ -1077,7 +1077,7 @@ img.slg{object-fit:cover;background:var(--surface-2)}
    20-session price line in the middle and its tags stacked at the right (a fourth tag starts a second column of tags) */
 .kl>.kcol{flex:0 0 212px;display:flex;flex-direction:column;gap:var(--s-3);min-width:0}
 .kcol>.ki{flex:1 1 0;min-height:0;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;column-gap:var(--s-4);
-  padding:4px var(--s-4);text-align:left;width:auto;height:auto}
+  grid-template-rows:minmax(0,1fr);padding:4px var(--s-4);text-align:left;width:auto;height:auto;overflow:hidden}
 .kcol>.ki .slg{font-size:10px}
 .ki .kn{display:flex;flex-direction:column;line-height:1.2;min-width:0}
 .ki .kn b{font-size:var(--fs-md);font-weight:var(--fw-semibold)}
@@ -1085,4 +1085,5 @@ img.slg{object-fit:cover;background:var(--surface-2)}
 .kcol>.ki .ksp{margin:0;justify-self:end}
 .kcol>.ki .tg{align-self:stretch;flex:none;display:flex;flex-direction:column;flex-wrap:wrap;justify-content:center;align-content:flex-end;align-items:flex-end;gap:2px;max-height:100%}
 .kcol>.ki .tg .tag{height:14px;line-height:14px;font-size:10px;padding:0 4px}
-@media (max-width:720px){.kl>.kcol{flex-basis:200px}.kcol>.ki{min-height:46px}}
+.kcol>.ki:only-child{flex:0 0 calc((100% - var(--s-3)) / 2)}   /* an odd last stock keeps a card's height, at the top */
+@media (max-width:720px){.kl>.kcol{flex-basis:200px}.kcol>.ki{height:50px;flex:none}}
