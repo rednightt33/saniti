@@ -8896,7 +8896,7 @@ in its staleness check.
   (`main.py:901` → `903`, `screeners.routes`; look-ahead gate run 46144651198, job screener-worker). Every pointer into
   that file moved through its line diff from `origin/main` (1 moved, none inside a changed hunk); the pointer test passes.
 
-### M582 — Rows showed through a band between the Radar's stuck Candidates head and its copied column heads (2026-11-29; fixed in `FIXSHA`, on the branch; tested by its author only; not reproduced on the fixture)
+### M582 — Rows showed through a band between the Radar's stuck Candidates head and its copied column heads (2026-11-29; fixed in `10db43c4`, on the branch; tested by its author only; not reproduced on the fixture)
 
 - **The user's words (2026-11-29, a screenshot of the beta, S2):** "liat Ss terlampir sepertinya ada space yang menyebabkan kalau
   kita scroll maka ada gap yang membuat somehow \"transparant\" perbaiki - masukan exec." A table row's lower edge showed in a

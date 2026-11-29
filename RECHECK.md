@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Menunggu uji ulang: 256 item
+## Menunggu uji ulang: 257 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -45,7 +45,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Sector Analysis: cek 3 rentang Custom (5 agen Sonnet medium, 28 Nov 2026) | EXEC-SECTOR-ANALYSIS | 2 | 0 | 2 | 0 | 0 | 0 |
 | Sector Analysis: cek 3 Breadth (5 agen Sonnet medium, 28 Nov 2026) | EXEC-SECTOR-ANALYSIS | 2 | 0 | 2 | 0 | 0 | 0 |
 | EDGE lintas halaman: cek 3 (5 agen Sonnet medium, 28 Nov 2026) | EXEC-RADAR-VIEW | 7 | 0 | 7 | 0 | 0 | 0 |
-| Radar dan Sector: screenshot user sesudah cek 3 (28 Nov 2026) | EXEC-RADAR-VIEW, EXEC-SECTOR-ANALYSIS | 5 | 0 | 5 | 0 | 0 | 0 |
+| Radar dan Sector: screenshot user sesudah cek 3 (28 Nov 2026) | EXEC-RADAR-VIEW, EXEC-SECTOR-ANALYSIS | 6 | 0 | 5 | 1 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -408,7 +408,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agents_20261128-edge-wide/EW3-6` | Storage registry test reads shared/*.ts only at the top level | `6a500c58` | beta | M580 | 0 |
 | `agents_20261128-edge-wide/EW3-7` | New oracle skip is broader than its stated purpose | `6a500c58` | beta | M580 | 0 |
 
-### Radar dan Sector: screenshot user sesudah cek 3 (28 Nov 2026) (5)
+### Radar dan Sector: screenshot user sesudah cek 3 (28 Nov 2026) (6)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
@@ -417,12 +417,13 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M581-3` | A Radar board filter head (S1) and its stock cards were not one height | `db47c2c1` | beta | M581 | 0 |
 | `errors/M581-4` | On a first visit of a Radar filter the "Stocks found per day" chart stood short of its box until a bar was clicked | `5ef61ecc` | beta | M581 | 0 |
 | `errors/M581-5` | The Sector drill-down's open/close arrow took 42-43 px of tap area on its first row (44 required) | `6cad8b00` | beta | M581 | 0 |
+| `errors/M582` | Rows showed through a band between the stuck Candidates head and its copied column heads | `10db43c4` | branch | M582 | 0 |
 
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 256 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 257 |
 | `fixed` | diuji ulang agen lain: beres | 196 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 8 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -430,7 +431,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 91 |
 | `accepted` | diterima user apa adanya | 4 |
 | `obsolete` | tidak berlaku lagi | 5 |
-| **Total** | | **560** |
+| **Total** | | **561** |
 
 Dari 91 baris `open`, 26 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).
