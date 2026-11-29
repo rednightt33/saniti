@@ -102,8 +102,9 @@ await step('RB-2 a click on a card partly under the fade opens that card (the he
 /* ---------- the user's screenshots of 2026-11-28 (after check 3): one height, the scrollbar after 2 s, the heads' top rule ---------- */
 for (const w of [1440, 1152]) for (const theme of ['light', 'dark']) await step(`a filter's head and its stock cards are one height, tops and bottoms level, scrollbars drawn (${w} ${theme})`, async () => {
   await open(w, '#/radar', theme);
+  // option 10: a column of two cards is the head's height, its first card's top and its last card's bottom level with it
   const bad = await page.evaluate(() => [...document.querySelectorAll('.kc')].flatMap(k => { const h = k.querySelector('.kh').getBoundingClientRect();
-    return [...k.querySelectorAll('.kl > .ki')].filter(c => { const r = c.getBoundingClientRect(); return Math.abs(r.top - h.top) > 1 || Math.abs(r.bottom - h.bottom) > 1 }).slice(0, 1).map(c => `${k.querySelector('.kh b').textContent} ${c.dataset.stock}: card ${Math.round(c.getBoundingClientRect().height)} px, head ${Math.round(h.height)} px`) }));
+    return [...k.querySelectorAll('.kl > .kcol')].filter(c => { const a = c.firstElementChild.getBoundingClientRect(), z = c.lastElementChild.getBoundingClientRect(); return Math.abs(a.top - h.top) > 1 || Math.abs(z.bottom - h.bottom) > 1 }).slice(0, 1).map(c => `${k.querySelector('.kh b').textContent} ${c.firstElementChild.dataset.stock}: column ${Math.round(c.getBoundingClientRect().height)} px, head ${Math.round(h.height)} px`) }));
   must(!bad.length, bad.join('; '));
   // the scrollbar under a row does not reach the next row
   const over = await page.evaluate(() => { const ks = [...document.querySelectorAll('.kc')]; return ks.slice(0, -1).filter((k, i) => k.querySelector('.kl').getBoundingClientRect().bottom > ks[i + 1].getBoundingClientRect().top + 0.5).length });
@@ -166,11 +167,14 @@ await step('RB-6 RD-11 a count of one reads "1 stock" (the heads, the Candidates
 });
 
 /* ---------- RB-5: the price line keeps its place in every board card ---------- */
-await step('RB-5 the board card\'s price line sits at one height whatever the tags', async () => {
+await step('RB-5 the board card\'s price line sits in the card\'s middle whatever the tags (option 10)', async () => {
   await open(1440);
-  const r = await page.evaluate(() => ({ tops: [...new Set([...document.querySelectorAll('.ki')].map(k => { const s = k.querySelector('.ksp'); return s && s.firstChild ? Math.round(s.getBoundingClientRect().top - k.getBoundingClientRect().top) : null }).filter(x => x != null))],
-    over: [...document.querySelectorAll('.ki')].filter(k => { const s = k.querySelector('.ksp')?.getBoundingClientRect(), g = k.querySelector('.tg')?.getBoundingClientRect(); return s && g && s.width && g.right > s.left + 0.5 && g.bottom > s.top }).length }));
-  must(r.tops.length === 1 && !r.over, JSON.stringify(r));
+  // option 10: the price line in the card's middle, centred; never under the tags or the name
+  const r = await page.evaluate(() => { const hit = (a, b) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
+    const ks = [...document.querySelectorAll('.ki')].filter(k => k.querySelector('.ksp svg'));
+    return { mid: [...new Set(ks.map(k => { const s = k.querySelector('.ksp').getBoundingClientRect(), c = k.getBoundingClientRect(); return Math.round(s.top + s.height / 2 - (c.top + c.height / 2)) }))],
+      over: ks.filter(k => { const s = k.querySelector('.ksp').getBoundingClientRect(); return hit(s, k.querySelector('.tg').getBoundingClientRect()) || hit(s, k.querySelector('.kn').getBoundingClientRect()) }).map(k => k.dataset.stock) } });
+  must(r.mid.every(d => Math.abs(d) <= 1) && !r.over.length, JSON.stringify(r));
 });
 
 /* ---------- RB-4, RD-8: the tap areas of the filter bar and the new controls (rule 14; EW2-5 rows) ---------- */

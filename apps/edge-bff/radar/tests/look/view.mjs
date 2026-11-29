@@ -65,10 +65,11 @@ const sideways = () => page.evaluate(() => Math.max(document.scrollingElement.sc
 for (const w of [1440, 1152, 390, 360]) for (const theme of ['light', 'dark']) await step(`R-V1 R-V3 the board: a row per filter, cards side by side, the "N stocks" pill (${w} ${theme})`, async () => {
   await open(w, '#/radar', theme);
   const m = await page.evaluate(() => [...document.querySelectorAll('#kb > .kc')].map(k => {
-    const h = k.querySelector('.kh').getBoundingClientRect(), l = k.querySelector('.kl'), lb = l.getBoundingClientRect(), cards = [...l.querySelectorAll('.ki')];
-    const tops = new Set(cards.map(c => Math.round(c.getBoundingClientRect().top))), pill = k.querySelector('.cpill');
-    const hb = k.querySelector('.kh b').getBoundingClientRect(), t0 = cards.map(c => Math.round(c.querySelector('.t').getBoundingClientRect().top - c.getBoundingClientRect().top));
-    const full = cards.every(c => c.querySelector('.t').getBoundingClientRect().width >= c.clientWidth - 2 * parseFloat(getComputedStyle(c).paddingLeft) - 2);
+    // option 10 (the user 2026-11-29): the cards two to a column; the columns side by side on one line
+    const h = k.querySelector('.kh').getBoundingClientRect(), l = k.querySelector('.kl'), lb = l.getBoundingClientRect(), cards = [...l.querySelectorAll('.ki')], cols = [...l.querySelectorAll('.kcol')];
+    const tops = new Set(cols.map(c => Math.round(c.getBoundingClientRect().top))), pill = k.querySelector('.cpill');
+    const hb = k.querySelector('.kh b').getBoundingClientRect(), t0 = cols.map(c => Math.round(c.firstElementChild.querySelector('.kn').getBoundingClientRect().top - c.getBoundingClientRect().top));
+    const full = cards.every(c => c.scrollWidth <= c.clientWidth + 1 && c.scrollHeight <= c.clientHeight + 1) && cols.every((c, i) => c.children.length === (i < cols.length - 1 || cards.length % 2 === 0 ? 2 : 1));
     return { id: k.querySelector('.kh b')?.textContent, full, left: hb.left - h.left < 30, tops: new Set(t0).size, side: innerWidth >= 721 ? h.right <= lb.left + 1 : h.bottom <= lb.top + 1, lines: tops.size, n: cards.length,
       pill: pill?.textContent || '', over: l.scrollWidth > l.clientWidth + 1, cue: l.classList.contains('xs-r'), zero: pill?.classList.contains('z') };
   }));
@@ -77,8 +78,8 @@ for (const w of [1440, 1152, 390, 360]) for (const theme of ['light', 'dark']) a
     must(r.side, `${r.id}: the head is not ${w >= 1000 ? 'left of' : 'above'} its cards`);
     must(r.n === 0 || r.lines === 1, `${r.id}: cards on ${r.lines} lines`);
     must(r.left, `${r.id}: the head's name is not at its left edge`);
-    must(r.full, `${r.id}: a card's first line does not span the card (ticker left, change right)`);
-    must(r.n === 0 || r.tops === 1, `${r.id}: the cards' first lines at ${r.tops} different heights`);
+    must(r.full, `${r.id}: a card's content cut, or a column without two cards (option 10)`);
+    must(r.n === 0 || r.tops === 1, `${r.id}: the columns' first tickers at ${r.tops} different heights`);
     must(r.pill === `${r.n} stock${r.n === 1 ? '' : 's'}`, `${r.id}: pill "${r.pill}" for ${r.n} cards`);
     must(!!r.zero === (r.n === 0), `${r.id}: the pill's grey state`);
     must(!r.over || r.cue, `${r.id}: the row scrolls sideways with no cue`);

@@ -1072,3 +1072,17 @@ img.slg{object-fit:cover;background:var(--surface-2)}
    of the page (the user's screenshot 2026-11-28: "kolomnya itu kurang grid line yang bagian atas") */
 .ct-head{border-bottom:1px solid var(--border)}   /* the full width of the card: the top rule of the column heads, stuck or not */
 .ct-head .sth{top:calc(100% + 1px)}   /* the copied column heads hang under that rule, not over it */
+/* option 10 of the two-per-column proposal (the user 2026-11-29: "Opsi 10 kerjakan di branch"): a column holds two stock
+   cards, one above the other, as tall as the filter's head together; a card is its logo, the ticker over its change, the
+   20-session price line in the middle and its tags stacked at the right (a fourth tag starts a second column of tags) */
+.kl>.kcol{flex:0 0 212px;display:flex;flex-direction:column;gap:var(--s-3);min-width:0}
+.kcol>.ki{flex:1 1 0;min-height:0;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;column-gap:var(--s-4);
+  padding:4px var(--s-4);text-align:left;width:auto;height:auto}
+.kcol>.ki .slg{font-size:10px}
+.ki .kn{display:flex;flex-direction:column;line-height:1.2;min-width:0}
+.ki .kn b{font-size:var(--fs-md);font-weight:var(--fw-semibold)}
+.ki .kn>span{font-size:var(--fs-12);font-variant-numeric:tabular-nums}
+.kcol>.ki .ksp{margin:0;justify-self:end}
+.kcol>.ki .tg{align-self:stretch;flex:none;display:flex;flex-direction:column;flex-wrap:wrap;justify-content:center;align-content:flex-end;align-items:flex-end;gap:2px;max-height:100%}
+.kcol>.ki .tg .tag{height:14px;line-height:14px;font-size:10px;padding:0 4px}
+@media (max-width:720px){.kl>.kcol{flex-basis:200px}.kcol>.ki{min-height:46px}}

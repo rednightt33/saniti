@@ -21,6 +21,8 @@ const num = (x: number | null, d = 1) => (x == null ? '—' : x.toFixed(d));
     cards are one height; the rows are kept apart by the tallest scrollbar. A scrollbar's thickness is the browser's
     (4 px here, classic or none elsewhere), so it is measured, not assumed. */
 const SCROLLBAR_DELAY_MS = 2000;
+/** the board's stock cards two to a column, the first above the second (option 10, the user 2026-11-29) */
+const pairs = (cards: string[]) => { let out = ''; for (let i = 0; i < cards.length; i += 2) out += `<div class="kcol">${cards[i]}${cards[i + 1] ?? ''}</div>`; return out };
 function fitRows(kb: HTMLElement) {
   let most = 0;
   kb.querySelectorAll<HTMLElement>('.kl').forEach(l => { const sb = Math.max(0, l.offsetHeight - l.clientHeight); most = Math.max(most, sb); l.style.setProperty('--kl-sb', sb + 'px') });
@@ -236,10 +238,12 @@ export function start(api: RadarApi, view: HTMLElement, opts: { example?: boolea
       tot += hs.length;
       return `<section class="card kc ${c.id === ST.last ? 'on' : ''}" aria-label="${esc(c.label)} ${esc(f.name)}"><button class="kh" data-open="${esc(c.id)}" aria-label="Open ${esc(c.label)}, ${esc(f.name)}, ${nStocks(hs.length)}"><div style="display:flex;align-items:center;gap:var(--s-3)"><b>${esc(c.label)}</b><span class="grow" style="flex:1"></span>${countMark(hs.length)}</div><small>${esc(f.name)}${c.variants.length > 1 ? ` · ${esc(f.variant)}` : ''}</small>
        <div style="display:flex;align-items:center;justify-content:space-between;margin-top:var(--s-3)">${sparkBars(h, 70, 18)}<span class="${isDefault() ? cl(d) : ''}" style="font-size:var(--fs-xs)">${f.own_levels && ST.lv !== 1 ? '<span class="muted" title="S8 has its own levels: Strong and Watch">own levels</span>' : isDefault() ? `${d >= 0 ? '+' : '−'}${Math.abs(d)} vs yday` : '<span class="muted">filtered</span>'}</span></div></button>
-      <div class="kl">${hs.map(hr => {
+      <div class="kl">${pairs(hs.map(hr => {
         const o = alsoIn(c, hr.t, sets), lvl = f.own_levels && !hr.strong ? '<span class="tag" title="Large and unusual, below the top 5% of its own history">Watch</span>' : '';
-        return `<button class="ki" data-open="${esc(c.id)}" data-stock="${esc(hr.t)}" aria-label="${esc(hr.t)}, ${sg(F.chg(hr.t))}"><div class="t"><span class="kt">${slg(hr.t, 20)}<b>${esc(hr.t)}</b></span><span class="${cl(F.chg(hr.t))}">${sg(F.chg(hr.t))}</span></div><div class="t2"><span class="tg">${dayTag(hr.run)}${lvl}${o.length ? `<span class="tag" title="Also in ${o.map(g => g.label).join(', ')}">+${o.length}</span>` : ''}${flagTag(hr)}</span><span class="ksp" title="Price, last 20 sessions">${priceSpark(hr.t)}</span></div></button>`;
-      }).join('') || `<p class="empty-col">${emptyCol(base.length, shown.length)}</p>`}</div></section>`;
+        // option 10 (the user 2026-11-29): logo, the ticker over its change, the price line in the middle, the tags stacked
+        // at the right; two cards to a column (pairs)
+        return `<button class="ki" data-open="${esc(c.id)}" data-stock="${esc(hr.t)}" aria-label="${esc(hr.t)}, ${sg(F.chg(hr.t))}">${slg(hr.t, 20)}<span class="kn"><b>${esc(hr.t)}</b><span class="${cl(F.chg(hr.t))}">${sg(F.chg(hr.t))}</span></span><span class="ksp" title="Price, last 20 sessions">${priceSpark(hr.t)}</span><span class="tg">${dayTag(hr.run)}${lvl}${o.length ? `<span class="tag" title="Also in ${o.map(g => g.label).join(', ')}">+${o.length}</span>` : ''}${flagTag(hr)}</span></button>`;
+      })) || `<p class="empty-col">${emptyCol(base.length, shown.length)}</p>`}</div></section>`;
     }).join('');
     if (!tot) kb.insertAdjacentHTML('beforeend', `<div class="kb-empty card"><b>No stocks match these settings.</b><span class="muted">${emptyHint()}</span><button class="btn sm" id="rst">Reset settings</button></div>`);
     const r = $('#rst'); if (r) r.onclick = () => { Object.assign(ST, { uni: 'all', gate: 'broad', lv: 1, show: 'all', q: '' }); renderRadar() };

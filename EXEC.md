@@ -18549,3 +18549,9 @@ yang ada di page sector, yang sifatnya top and bottom."
 - **Beta deploy (2026-11-28, user: "Oke, deploy ke beta."):** CI `789f4802` merah di branch (tes contoh Radar masih
   mengunci aturan hover lama; ERRORS M581), diperbaiki di `46833726`, CI hijau; `main` `bf0c4100` → `46833726`; `edge-bff`
   `1c6792c8` SUCCESS; paket 6 halaman sama dengan build yang diuji; live tetap `53b4fafb`. RAILWAY_CHANGELOG 2026-11-28.
+- **Papan: dua ticker per kolom (user 2026-11-29):** "Kalau kita lihat sebenarnya cards-nya ini banyak blank space ya ...
+  Bisa nggak kamu propose maybe 10 opsi dalam satu HTML? Saya berpikir bahwa satu kolom kita bisa isi 2 ticker." Sepuluh opsi
+  (`radar_two_per_column.html`, di luar Git); user: "Opsi 10 kerjakan di branch, push to main". Opsi 10: satu kolom dua
+  kartu, setinggi kotak filter; kartu = logo, ticker di atas perubahan 1D, garis harga 20 sesi di tengah, label ditumpuk di
+  kanan (label keempat membuka kolom label kedua). `radar/src/app.ts` drawKanban (`pairs`), `radar.css` `.kcol`; tes
+  `view.mjs` R-V1 dan `check3.mjs` (satu tinggi, garis harga di tengah) mengikuti bentuk baru.
