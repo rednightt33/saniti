@@ -18554,4 +18554,5 @@ yang ada di page sector, yang sifatnya top and bottom."
   (`radar_two_per_column.html`, di luar Git); user: "Opsi 10 kerjakan di branch, push to main". Opsi 10: satu kolom dua
   kartu, setinggi kotak filter; kartu = logo, ticker di atas perubahan 1D, garis harga 20 sesi di tengah, label ditumpuk di
   kanan (label keempat membuka kolom label kedua). `radar/src/app.ts` drawKanban (`pairs`), `radar.css` `.kcol`; tes
-  `view.mjs` R-V1 dan `check3.mjs` (satu tinggi, garis harga di tengah) mengikuti bentuk baru.
+  `view.mjs` R-V1 dan `check3.mjs` (satu tinggi, garis harga di tengah) mengikuti bentuk baru. Beta `0fd6cbea` (`edge-bff` `ec992f27` SUCCESS,
+  2026-11-29); live tetap `53b4fafb`.

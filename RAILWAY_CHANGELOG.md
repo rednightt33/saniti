@@ -1,5 +1,17 @@
 # Railway changelog
 
+## 2026-11-29 — The beta on `0fd6cbea`: the Radar board two stock cards per column (option 10); the live site unchanged on `53b4fafb`
+
+- **The user's words (2026-11-29):** "Opsi 10 kerjakan di branch, push to main".
+- **Before:** no deployment waiting or building on the beta's or the live site's service; only `apps/edge-bff/radar` changed
+  under `apps/`. CI of `0fd6cbea` on the session branch green (look-ahead gate 46225962153, generated files 46225962173,
+  record statuses 46225962157, image builds 46225962109; Backend tests 46225962123 green on its second attempt: the first
+  failed only `test_live_terminal_locked.py` (the known Terminal flake, ERRORS M579 recurrence), which passed 3 of 3 here).
+- **`main` `46833726` → `0fd6cbea`** (fast-forward): `edge-bff` `ec992f27` SUCCESS.
+- **Checks:** the beta's `/version` `0fd6cbea`; the Radar bundle equals the local build (`index-BaG4SGDs.js`,
+  `style-xsYnhOOp.css`). The live site `/version` `53b4fafb`.
+- **Rollback:** redeploy `edge-bff` from `46833726` (`railway redeploy --commit`).
+
 ## 2026-11-28 — The beta on `46833726`: the fixes of check 3 and of the user's screenshots (ERRORS M580, M581); the live site unchanged on `53b4fafb`
 
 - **The user's words (2026-11-28):** "Oke, deploy ke beta."
