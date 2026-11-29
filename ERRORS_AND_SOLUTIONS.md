@@ -8896,6 +8896,21 @@ in its staleness check.
   (`main.py:901` → `903`, `screeners.routes`; look-ahead gate run 46144651198, job screener-worker). Every pointer into
   that file moved through its line diff from `origin/main` (1 moved, none inside a changed hunk); the pointer test passes.
 
+### M582 — Rows showed through a band between the Radar's stuck Candidates head and its copied column heads (2026-11-29; fixed in `FIXSHA`, on the branch; tested by its author only; not reproduced on the fixture)
+
+- **The user's words (2026-11-29, a screenshot of the beta, S2):** "liat Ss terlampir sepertinya ada space yang menyebabkan kalau
+  kita scroll maka ada gap yang membuat somehow \"transparant\" perbaiki - masukan exec." A table row's lower edge showed in a
+  band of about 6 px just above the rule under the stuck head, the column heads below the rule.
+- **Root cause: not verified.** On the fixture build (9 Nov files) no seam was found: hit tests every 0.5 px from the head's
+  top to the copied heads' bottom at every scroll position, widths 1240-2200 px, scale 0.9-1.25, a wrapped hint; the head
+  and the copy are flush (gap 0). Suspected: a layout of the beta's data (the head's hint on two lines, real logos) where the
+  copy stands a few pixels below the head. Check that would confirm it: on the beta, S2 Table, scrolled until the heads stick,
+  `document.querySelector('.ct-head .sth').getBoundingClientRect().top - document.querySelector('.ct-head').getBoundingClientRect().bottom`.
+- **Guard (class: any seam between a stuck head and what hangs under it):** the stuck head draws an opaque strip of 16 px
+  under itself, below the copy (`radar.css` `.ct-head.stuck:not(.nosth)::after`), so a seam up to that size shows no row.
+  The look checks of the frozen head pass (view.mjs 3, check3 5).
+- **Lesson:** a sticky head with a separate hanging copy needs one opaque surface from the head's top to the copy's bottom.
+
 ### M581 — The user's screenshots of the Radar on the beta after check 3: the column heads' top rule, the board rows' scrollbars, one height for a filter's head and its cards, the day chart short of its box; and the Sector drill-down arrow's tap area (2026-11-28; fixed in `db47c2c1`, `5ef61ecc`, `6cad8b00`, `46833726`, on the beta since 2026-11-28 (`46833726`); tested by its author only)
 
 - **The user's words (2026-11-28, before the deploy to `main`):** "Di bagian kolom, ... kolomnya itu kurang grid line yang

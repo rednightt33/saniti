@@ -18556,3 +18556,8 @@ yang ada di page sector, yang sifatnya top and bottom."
   kanan (label keempat membuka kolom label kedua). `radar/src/app.ts` drawKanban (`pairs`), `radar.css` `.kcol`; tes
   `view.mjs` R-V1 dan `check3.mjs` (satu tinggi, garis harga di tengah) mengikuti bentuk baru. Beta `0fd6cbea` (`edge-bff` `ec992f27` SUCCESS,
   2026-11-29); live tetap `53b4fafb`.
+- **Celah transparan di kepala tabel yang menempel (user 2026-11-29):** "liat Ss terlampir sepertinya ada space yang
+  menyebabkan kalau kita scroll maka ada gap yang membuat somehow "transparant" perbaiki - masukan exec." Baris tabel terlihat
+  di pita tipis antara kepala Candidates yang menempel dan salinan judul kolomnya. Tidak terulang di fixture (lebar 1240-2200,
+  zoom 0.9-1.25, setiap posisi gulir); pengaman: lapisan buram di bawah kepala yang menempel (`radar.css`), ERRORS M582.
+  Di branch; menunggu konfirmasi deploy dan pengecekan user di beta.

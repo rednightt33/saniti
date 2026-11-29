@@ -1087,3 +1087,8 @@ img.slg{object-fit:cover;background:var(--surface-2)}
 .kcol>.ki .tg .tag{height:14px;line-height:14px;font-size:10px;padding:0 4px}
 .kcol>.ki:only-child{flex:0 0 calc((100% - var(--s-3)) / 2)}   /* an odd last stock keeps a card's height, at the top */
 @media (max-width:720px){.kl>.kcol{flex-basis:200px}.kcol>.ki{height:50px;flex:none}}
+/* the user's screenshot of 2026-11-29 ("ada space yang menyebabkan kalau kita scroll maka ada gap yang membuat somehow
+   transparant"): rows showed through a band between the stuck Candidates head and its copied column heads. The page draws an
+   opaque strip under the stuck head, below the copy, so no seam between the two can let a row through (not reproduced on the
+   fixture; the beta check is the user's) */
+.ct-head.stuck:not(.nosth)::after{content:"";position:absolute;left:0;right:0;top:calc(100% + 1px);height:16px;background:var(--surface);z-index:-1;pointer-events:none}
