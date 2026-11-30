@@ -8895,6 +8895,38 @@ in its staleness check.
   to `apps/edge-bff/app/main.py` (the Radar page takes the Watchlist's CSP) moved one pointer of SCREENER_ONBOARDING.md
   (`main.py:901` → `903`, `screeners.routes`; look-ahead gate run 46144651198, job screener-worker). Every pointer into
   that file moved through its line diff from `origin/main` (1 moved, none inside a changed hunk); the pointer test passes.
+- **Recurrence 2026-11-30 (EXEC-CORP-ACTION, caught on the session branch by CI, before `main`; fixed in `7367ff28`):**
+  the Terminal events change (`9fbb47e5`) and F3/F4 changed `apps/terminal-publisher/publisher.py`, `apps/terminal-api/app/`
+  `bucket.py` and `main.py` and `apps/edge-bff/app/main.py`; 24 pointers failed (screener-worker red from `9fbb47e5` to
+  `345396ef`, not seen until the F2 push was read). 33 pointers into those files moved through each file's line diff from
+  `85ae67a3` (the last green commit); one pointer, `GC_GRACE_SECONDS` (`publisher.py:205`), was stale before and now names
+  line 610. Fourth recurrence: a script that moves the pointers by each file's line diff (the one used here, in the
+  session's scratchpad) is proposed to the user (M585).
+
+### M585 — EXEC-CORP-ACTION branch CI red: tests that read a changed file indirectly were not in the targeted runs, and a page id with an underscore was invisible to two patterns (2026-11-30; fixed in `7367ff28`, `345396ef`, `5227715b`, on the branch; tested by its author only)
+
+- **Symptom:** after F2-F5 were pushed to `claude/keen-turing-56vw7y`, CI failed in four places: screener-worker
+  (SCREENER_ONBOARDING.md pointers, M467), repository-scripts (`scripts/tests/test_corp_action_formulas_doc.py` still named
+  the file `corp-actions-events`), edge-bff (`tests/test_sector.py` asserted the rail and nav lists before the Corporate Actions
+  tab; `tests/test_3f_lab_pages.py` `[corp_actions]`: an admin.access account got 404 after its `corp_actions.view` override
+  was removed). The F5 sub-agent also found that the shell's `frameTab` (`static/edge-app.js:371`) and the 3f scan's
+  `own_paths` read a page id as `[a-z]+`, so `/corp_actions-app/` matched neither (the shell would drop a lock-box message
+  from that page; the scan checked nothing in it).
+- **Verified cause:** the targeted test runs of F3/F4 picked tests by the files changed, and these tests read the changed
+  code through a document's line pointers, a renamed id, a list of rail entries, or a parametrisation over every tab; the
+  lab-pages test assumed every tab's `<tab>.view` is held by the paid plan, which UD97 "B" (the admin only) makes untrue
+  for `corp_actions`. The id rename to `corp_actions` (capability and release patterns refuse a hyphen) met two older
+  patterns written for ids without an underscore.
+- **Fix:** pointers moved (M467); the formulas-doc test and `test_sector` follow the id and the tab; `test_3f_lab_pages`
+  reads from the session whether the plan holds the view (`5227715b`); `frameTab` and `own_paths` take
+  `[a-z][a-z0-9_]*`, and `tests/test_page_apps_wired.py` (`345396ef`) derives the pages from the folders with a
+  `package.json` and fails by name for a page missing its Dockerfile stage, COPY, ignore entries, page route or CI build.
+- **Class:** any change to a shared file (publisher, terminal-api, edge-bff main, the shell) or a new page/tab id is read by
+  tests outside the app's own folder; a new data family or page (cross-asset, macro) will meet the same lists.
+- **Status:** FIXED on the branch; CI read to its end before any deploy is asked.
+- **Lesson:** after a change to a shared file or an id, run the suites that read it indirectly (screener-worker's
+  pointer test, `scripts/tests`, the edge-bff tests parametrised over tabs) or read the branch's CI to its end before
+  reporting; an id pattern is written from the catalog's own rule (`[a-z][a-z0-9_]*`), not from today's ids.
 
 ### M584 — The Postgres restart check refused on every run: a service of another environment has no instance in dev (2026-11-30; fixed in `f0390901`, on the branch and uploaded to postgres-memory-cron 2026-11-30 (`dd5d80fc`); tested by its author only)
 

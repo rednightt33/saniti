@@ -15150,6 +15150,33 @@
    "tested_out_by": "none",
    "evidence": "ERRORS_AND_SOLUTIONS.md M584",
    "from": "fix"
+  },
+  {
+   "key": "errors/M585",
+   "execution": "EXEC-CORP-ACTION",
+   "area": "EDGE: halaman Corporate Actions dan CI (ERRORS M585)",
+   "run": "",
+   "finding_id": "M585",
+   "title": "Branch CI red after EXEC-CORP-ACTION F2-F5; a page id with an underscore was invisible to the shell's frameTab and the 3f scan",
+   "finding": "ERRORS M585 symptom (2026-11-30): CI of claude/keen-turing-56vw7y failed in screener-worker (SCREENER_ONBOARDING.md pointers), repository-scripts (test_corp_action_formulas_doc named corp-actions-events), edge-bff (test_sector rail list; test_3f_lab_pages[corp_actions] 404 after the view override was removed); static/edge-app.js frameTab and test_3f_public_bundles own_paths read a page id as [a-z]+, so /corp_actions-app/ matched neither.",
+   "errors": [
+    "M585"
+   ],
+   "fix_commits": [
+    "345396ef",
+    "7367ff28",
+    "5227715b"
+   ],
+   "fix_note": "345396ef: frameTab and own_paths take [a-z][a-z0-9_]*, tests/test_page_apps_wired.py derives the pages; 7367ff28: pointers moved by line diff, formulas-doc test id; 5227715b: test_3f_lab_pages reads whether the plan holds <tab>.view",
+   "runs_on": "branch",
+   "author_test": "screener-worker onboarding_pointers 2 passed; scripts/tests/test_corp_action_formulas_doc.py 3 passed; edge-bff test_3f_lab_pages 25 passed, test_page_apps_wired and 15 related files 166 passed; CI of 7367ff28 green except test_3f_lab_pages (fixed in 5227715b)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Read CI of the branch head to its end (all jobs green); in the shell, a lock message from the Corporate Actions frame names source corp_actions and opens the lock box; add a made-up page folder with a package.json and no Dockerfile stage: test_page_apps_wired fails naming it.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M585",
+   "from": "fix"
   }
  ]
 }

@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Menunggu uji ulang: 258 item
+## Menunggu uji ulang: 259 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -47,6 +47,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | EDGE lintas halaman: cek 3 (5 agen Sonnet medium, 28 Nov 2026) | EXEC-RADAR-VIEW | 7 | 0 | 7 | 0 | 0 | 0 |
 | Radar dan Sector: screenshot user sesudah cek 3 (28 Nov 2026) | EXEC-RADAR-VIEW, EXEC-SECTOR-ANALYSIS | 6 | 0 | 5 | 1 | 0 | 0 |
 | Operasi: skrip restart Postgres (ERRORS M584) | EXEC-CORP-ACTION | 1 | 0 | 0 | 1 | 0 | 0 |
+| EDGE: halaman Corporate Actions dan CI (ERRORS M585) | EXEC-CORP-ACTION | 1 | 0 | 0 | 1 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -426,11 +427,17 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M584` | The Postgres restart check refused on every run once a service of another environment existed | `f0390901` | branch | M584 | 0 |
 
+### EDGE: halaman Corporate Actions dan CI (ERRORS M585) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M585` | Branch CI red after EXEC-CORP-ACTION F2-F5; a page id with an underscore was invisible to the shell's frameTab and the 3f scan | `345396ef`, `7367ff28`, `5227715b` | branch | M585 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 258 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 259 |
 | `fixed` | diuji ulang agen lain: beres | 196 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 8 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -438,7 +445,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 91 |
 | `accepted` | diterima user apa adanya | 4 |
 | `obsolete` | tidak berlaku lagi | 5 |
-| **Total** | | **562** |
+| **Total** | | **563** |
 
 Dari 91 baris `open`, 26 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).
