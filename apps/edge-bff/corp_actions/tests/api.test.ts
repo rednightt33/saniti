@@ -33,7 +33,8 @@ describe('the file and the index', () => {
     expect(doc.columns).toEqual(['t', 'type', 'ins', 'd', 'role', 'cum', 'ex', 'rec', 'pay', 'st', 'en', 'amt', 'cur', 'ro', 'rn', 'ef', 'ee',
       'pct', 'sh', 'time', 'venue', 'new', 'day_d', 'day_c', 'day_v', 'day_s', 'last_d', 'last_c', 'last_v', 'last_s', 'bonus']);
     for (const c of doc.columns) expect(doc[c], c).toHaveLength(doc.t.length);
-    expect(Object.keys(doc).filter(k => !doc.columns.includes(k)).sort()).toEqual(['columns', 'events_loaded', 'means', 'outside', 'prices_through', 'round', 'schema', 'statuses', 'stocks', 'types']);
+    // + closes and loaded_round (ca-check1 I-4, B-1; the publisher writes them from this check on)
+    expect(Object.keys(doc).filter(k => !doc.columns.includes(k)).sort()).toEqual(['closes', 'columns', 'events_loaded', 'loaded_round', 'means', 'outside', 'prices_through', 'round', 'schema', 'statuses', 'stocks', 'types']);
   });
   it('reads the index, then the file by its sha256', async () => {
     const { api, calls } = fakeApi(), got = await readEvents(api);

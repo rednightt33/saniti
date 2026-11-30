@@ -16,7 +16,9 @@ import { makeDoc, makeIndex } from './make.mjs';
 
 const p = new URLSearchParams(location.search);
 const today = p.get('today') || '2026-11-30';
-const doc = makeDoc({ today, filler: p.get('filler') ? +(p.get('filler') as string) : undefined }), index = makeIndex(doc);
+// ?emptyfile=1: a valid file that holds no event yet (ca-check1 I-11)
+const doc = p.get('emptyfile') === '1' ? emptyDoc(makeDoc({ today, filler: 0 })) : makeDoc({ today, filler: p.get('filler') ? +(p.get('filler') as string) : undefined }), index = makeIndex(doc);
+function emptyDoc(d: any) { for (const c of d.columns) d[c] = []; d.types = []; d.statuses = {}; d.outside = []; return d }
 let fail = p.get('fail') === '1', replaced = p.get('replaced') === '1';
 const refuse = () => Promise.reject(new CorpError('CORP_ACTIONS_UNAVAILABLE', 'The corporate actions could not be read. Try again in a minute.', 503));
 const api: CorpApi = {

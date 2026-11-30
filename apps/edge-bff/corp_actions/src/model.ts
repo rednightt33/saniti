@@ -56,7 +56,8 @@ export const KNOWN: Record<string, KindInfo> = {
   WARRANT: { label: 'Warrant', code: 'WAR', cat: 'shr', icon: 'WARRANT' },
   [STRUCTURED]: { label: 'Structured warrant', code: 'SW', cat: 'shr', icon: 'SWARRANT' },
   TENDER_OFFER: { label: 'Tender offer', code: 'TO', cat: 'own', icon: 'TENDER_OFFER' },
-  RUPS: { label: 'Shareholder meeting', short: 'Shareholder meeting', code: 'GMS', cat: 'dis', icon: 'RUPS' },
+  // the type panel's label is the user's prototype's "AGM / EGM" (ca-check1 V-7: the long name was cut at the panel's width)
+  RUPS: { label: 'Shareholder meeting', short: 'AGM / EGM', code: 'GMS', cat: 'dis', icon: 'RUPS' },
   PUBLIC_EXPOSE: { label: 'Public expose', code: 'PE', cat: 'dis', icon: 'PUBLIC_EXPOSE' },
 };
 export const CATS: Cat[] = ['pay', 'shr', 'own', 'dis', 'oth'];
@@ -104,8 +105,10 @@ export function statusOf(e: { d: string; pay: S; en: S; ee: S }, today: string):
 export const latest = (e: { d: string; pay: S; en: S; ee: S }) => [e.pay, e.en, e.ee, e.d].filter(isDate).sort().pop() as string;
 
 export const ratio = (ro: N, rn: N) => (isNum(ro) && isNum(rn) ? `${num(ro, 4)} : ${num(rn, 4)}` : '');
+/** the amount the cells show: a positive one (the source writes 0 for an amount it does not give: ca-check1 I-20) */
+export const amountOf = (v: N): N => (isNum(v) && v > 0 ? v : null);
 export function valueOf(e: Pick<Ev, 'kind' | 'amt' | 'cur' | 'ro' | 'rn' | 'pct'>): [string, string] {
-  const m = money(e.amt, e.cur), r = ratio(e.ro, e.rn), V = W.value;
+  const m = money(amountOf(e.amt), e.cur), r = ratio(e.ro, e.rn), V = W.value;
   switch (e.kind) {
     case 'DIVIDEND': return m ? [m, V.perShare] : ['', ''];
     case 'BONUS_SHARE': case 'STOCK_SPLIT': case 'REVERSE_SPLIT': case 'STOCK_DIVIDEND': return r ? [r, V.oldNew] : m ? [m, V.perShare] : ['', ''];
@@ -164,15 +167,32 @@ export function remarkOf(doc: CorpDoc, i: number, kind: string, status: Status, 
   const hide = (s: string): Remark => { const [short, why] = reasonOf(s); return { g, v: null, main: '—', sub: short, tip: R.hidden(what, why), hidden: true } };
   if (outside) return hide('outside');
   const past = status === 'past', p = past ? 'day' : 'last';
-  const s = (doc as any)[`${p}_s`]?.[i] as S, v = (doc as any)[`${p}_v`]?.[i] as N, d = (doc as any)[`${p}_d`]?.[i] as S, c = (doc as any)[`${p}_c`]?.[i] as N;
+  let s = (doc as any)[`${p}_s`]?.[i] as S;
+  const v = (doc as any)[`${p}_v`]?.[i] as N, d = (doc as any)[`${p}_d`]?.[i] as S, c = (doc as any)[`${p}_c`]?.[i] as N;
+  // ca-check1 D-1: a file before the function's fix calls "upcoming" a reference day the stock's prices stop before; the
+  // event's own status (from today) says that day has passed, so the figure is hidden for want of a price
+  if (past && s === 'upcoming') s = 'no_price';
   if (s !== 'ok' || !isNum(v)) return hide(s === 'ok' ? 'none' : s);
   const sub = past ? R.vsClose(fd(d)) : R.vsLast(fd(d)), amt = money(doc.amt[i], doc.cur[i]), cl = num(c, 2);
-  if (g === 1) { const t = `${fixed(v, 2)}%`; return { g, v, main: R.yield(t), sub, tip: R.yieldTip(amt, cl, fdl(d), past, t), hidden: false } }
+  const basis = past ? basisOf(doc, i, kind, d) : '';
+  if (g === 1) { const t = `${fixed(v, 2)}%`; return { g, v, main: R.yield(t), sub, tip: R.yieldTip(amt, cl, fdl(d), past, t, basis), hidden: false } }
   const t = signed(v, 1), word = R.premium(t, v >= 0);
-  return { g, v, main: word, sub, tip: R.premiumTip(amt, cl, fdl(d), past, word), hidden: false, tone: v >= 0 ? 'up' : 'down' };
+  return { g, v, main: word, sub, tip: R.premiumTip(amt, cl, fdl(d), past, word, basis), hidden: false, tone: v >= 0 ? 'up' : 'down' };
+}
+/** what the reference session of a past figure was (ca-check1 I-5, D-2): the cum date (or the offer period's end) itself,
+    or the last close before it (a holiday, a suspension), or, for a dividend the source gives no cum date, the last close
+    before the ex date; the date the figure used is named either way */
+export function basisOf(doc: CorpDoc, i: number, kind: string, used: S): string {
+  const B = W.remark.basis, cum = col<S>(doc, 'cum', i), ex = col<S>(doc, 'ex', i), en = col<S>(doc, 'en', i);
+  if (kind === 'TENDER_OFFER') return isDate(en) && used !== en ? B.beforeEnd(fdl(en)) : B.end;
+  if (isDate(cum)) return used === cum ? B.cum : B.beforeCum(fdl(cum));
+  return isDate(ex) ? B.beforeEx(fdl(ex)) : B.cum;
 }
 
 const col = <T>(doc: CorpDoc, k: string, i: number): T => ((doc as any)[k]?.[i] ?? null) as T;
+/** a company name for the search: upper case, without the legal words every name carries ("PT", "Tbk"; ca-check1 I-1:
+    "PT" or "Tbk" alone matched every company) */
+export const nameKey = (name: S) => ` ${(name || '').toUpperCase()} `.replace(/[^A-Z0-9&]+/g, ' ').replace(/ (PT|TBK|PERSERO|PERSERODA)(?= )/g, ' ').replace(/\s+/g, ' ').trim();
 /** every row of the file as the page's events, for today's date */
 export function buildRows(doc: CorpDoc, today: string): Ev[] {
   const out: Ev[] = [], n = doc.t?.length ?? 0;
@@ -196,7 +216,7 @@ export function buildRows(doc: CorpDoc, today: string): Ev[] {
     e.remark = remarkOf(doc, i, kind, e.status, outside);
     const info = kindInfo(kind);
     e.hay = [info.label, info.short, type, kind, ins, e.venue, e.time, W.roles[e.role || ''] || e.role].filter(Boolean).join(' ').toLowerCase();
-    e.nameU = (name || '').toUpperCase();
+    e.nameU = nameKey(name);
     out.push(e);
   }
   return out;
@@ -227,32 +247,40 @@ export function periodWindow(f: Pick<Filters, 'period' | 'from' | 'to'>, today: 
   return p && p[2] ? { from: addMonths(today, -p[2]), to: '' } : { from: '', to: '' };
 }
 type Opt = { anyKind?: boolean; anyStatus?: boolean };
-/** the filters as one test, its window and search words read once (the file holds about 20,000 rows) */
-export function matcher(f: Filters, today: string) {
-  const sc = scopeOf(f), q = f.q.trim().toUpperCase(), kw = f.kw.trim().toLowerCase(), w = sc.period ? periodWindow(f, today) : { from: '', to: '' };
+const TICKERS = new WeakMap<Ev[], Set<string>>();
+/** the tickers of the rows (kept per rows array: the file's rows are built once per day) */
+export const tickersOf = (rows: Ev[]) => { let t = TICKERS.get(rows); if (!t) TICKERS.set(rows, (t = new Set(rows.map(e => e.t)))); return t };
+/** the ticker a search names exactly, or null (ca-check1 I-1: "BUMI" shows BUMI, not every company named "...bumi...") */
+export const exactTicker = (q: string, tickers: Set<string>) => { const t = q.trim().toUpperCase(); return t && tickers.has(t) ? t : null };
+/** the filters as one test, its window and search words read once (the file holds about 20,000 rows); `tickers` (the
+    rows' tickers) makes a search that equals a ticker match that ticker only */
+export function matcher(f: Filters, today: string, tickers?: Set<string>) {
+  const sc = scopeOf(f), q = nameKey(f.q), kw = f.kw.trim().toLowerCase(), w = sc.period ? periodWindow(f, today) : { from: '', to: '' };
+  const exact = tickers ? exactTicker(f.q, tickers) : null, qt = f.q.trim().toUpperCase();
   return (e: Ev, o: Opt = {}) => {
     if (!o.anyKind && sc.kinds && !f.kinds.has(e.kind)) return false;
     if (!o.anyStatus && !f.status.has(e.status)) return false;
     if (w.from && e.d < w.from) return false;
     if (w.to && e.d > w.to) return false;
-    if (q && !(e.t.includes(q) || e.nameU.includes(q))) return false;
+    if (exact) { if (e.t !== exact) return false }
+    else if (qt && !(e.t.includes(qt) || (q && e.nameU.includes(q)))) return false;
     if (kw && !e.hay.includes(kw)) return false;
     return true;
   };
 }
 export const matches = (e: Ev, f: Filters, today: string, o: Opt = {}) => matcher(f, today)(e, o);
-export const filterRows = (rows: Ev[], f: Filters, today: string, o: Opt = {}) => { const m = matcher(f, today); return rows.filter(e => m(e, o)) };
+export const filterRows = (rows: Ev[], f: Filters, today: string, o: Opt = {}) => { const m = matcher(f, today, tickersOf(rows)); return rows.filter(e => m(e, o)) };
 /** how many rows each status would show under the other filters (the Status buttons' counts) */
 export function statusCounts(rows: Ev[], f: Filters, today: string): Record<Status, number> {
   const c: Record<Status, number> = { up: 0, run: 0, past: 0 };
-  const m = matcher(f, today);
+  const m = matcher(f, today, tickersOf(rows));
   for (const e of rows) if (m(e, { anyStatus: true })) c[e.status]++;
   return c;
 }
 /** rows a ticker search finds in the types not selected (the scope note's "N more in types not selected") */
 export function hiddenByKind(rows: Ev[], f: Filters, today: string) {
   if (!f.q.trim() || !scopeOf(f).kinds) return 0;
-  const m = matcher(f, today);
+  const m = matcher(f, today, tickersOf(rows));
   return rows.filter(e => !f.kinds.has(e.kind) && m(e, { anyKind: true })).length;
 }
 
@@ -265,11 +293,21 @@ const ASC_FIRST = new Set<SortKey>(['tk', 'ev', 'stat', 'per']);
 export const defaultDir = (k: SortKey): 1 | -1 => (ASC_FIRST.has(k) ? 1 : -1);
 export const nextSort = (cur: Sort, k: SortKey): Sort => (cur.k === k ? { k, d: cur.d === 1 ? -1 : 1 } : { k, d: defaultDir(k) });
 const STAT_ORDER: Record<Status, number> = { up: 0, run: 1, past: 2 };
+/** the kinds whose Value cell shows the ratio first (valueOf) */
+const RATIO_FIRST = new Set(['BONUS_SHARE', 'STOCK_SPLIT', 'REVERSE_SPLIT', 'STOCK_DIVIDEND']);
 type Key = string | number | { g: number; v: number } | null;
 const SORTK: Record<SortKey, (e: Ev) => Key> = {
-  tk: e => e.t, ev: e => kindInfo(e.kind).label, key: e => e.d, cum: e => e.cum, ex: e => e.ex, rec: e => e.rec, pay: e => e.pay, per: e => e.st,
-  // a value is ranked only against the same kind (Rp per share of a dividend is never compared with an offer price)
-  val: e => (isNum(e.amt) ? { g: kindOrder(e.kind) * 2, v: e.amt } : isNum(e.ro) && isNum(e.rn) && e.ro ? { g: kindOrder(e.kind) * 2 + 1, v: e.rn / e.ro } : null),
+  tk: e => e.t, ev: e => kindInfo(e.kind).label, key: e => e.d, cum: e => e.cum, ex: e => e.ex, rec: e => e.rec, pay: e => e.pay,
+  // ca-check1 I-2: each key is what its cell shows: a blank Period (meetings, exposes) sorts last in both directions
+  per: e => (e.period[0] ? e.st || e.en : null),
+  // a value is ranked only against the same kind (Rp per share of a dividend is never compared with an offer price), by
+  // the figure its cell shows first (a ratio for a split or a bonus share, else the amount); a blank cell sorts last
+  val: e => {
+    if (!e.value[0]) return null;
+    const a = amountOf(e.amt), r = isNum(e.ro) && isNum(e.rn) && e.ro ? e.rn / e.ro : null;
+    const ratioFirst = RATIO_FIRST.has(e.kind) || a == null;
+    return ratioFirst && r != null ? { g: kindOrder(e.kind) * 2 + 1, v: r } : a != null ? { g: kindOrder(e.kind) * 2, v: a } : null;
+  },
   // within one figure only: yield, then premium, then bonus shares
   rmk: e => (e.remark && !e.remark.hidden && isNum(e.remark.v) ? { g: e.remark.g, v: e.remark.v } : null),
   stat: e => STAT_ORDER[e.status],
@@ -310,8 +348,12 @@ export function historyOf(rows: Ev[], tk: string, kinds: Set<string> | null): { 
   }
   return out;
 }
-/** a stock's last close as the file carries it on its payout rows (last_c on last_d), none for a ticker outside EDGE's list */
+/** a stock's last close: the file's `closes` (every stock of EDGE's list; ca-check1 I-4), else as the file carries it on the
+    stock's payout rows (last_c on last_d, a file before `closes`); none for a ticker outside EDGE's list */
 export function lastClose(doc: CorpDoc, rows: Ev[], tk: string): { c: number; d: string } | null {
+  const own = doc.closes?.[tk];
+  if (own && isDate(own[0]) && isNum(own[1]) && own[1] > 0) return { c: own[1], d: own[0] };
+  if (doc.closes && !doc.stocks?.[tk]) return null;
   let best: { c: number; d: string } | null = null;
   for (const e of rows) {
     if (e.t !== tk || e.outside) continue;
@@ -320,11 +362,17 @@ export function lastClose(doc: CorpDoc, rows: Ev[], tk: string): { c: number; d:
   }
   return best;
 }
-/** the date the header's "Events to" names: the end of the latest Stockbit round that added events, else the load date */
-export const eventsTo = (doc: CorpDoc): { d: S; round: boolean } => {
+/** the date the header's "Events to" names (ca-check1 B-1): the end of the latest committed Stockbit round (loaded_round,
+    whether or not it added events), else the end of the latest round that added events (a file before loaded_round), else
+    the load date */
+export const eventsTo = (doc: CorpDoc): { d: S; src: 'loaded' | 'round' | 'file' } => {
+  const l = dateWIB(doc.loaded_round?.finished ?? null);
+  if (l) return { d: l, src: 'loaded' };
   const r = dateWIB(doc.round?.finished ?? null);
-  return r ? { d: r, round: true } : { d: dateWIB(doc.events_loaded), round: false };
+  return r ? { d: r, src: 'round' } : { d: dateWIB(doc.events_loaded), src: 'file' };
 };
+/** milliseconds to the next midnight in Jakarta (WIB, UTC+7): the statuses move then (ca-check1 I-19) */
+export const msToMidnightWIB = (now: Date) => { const t = now.getTime() + 7 * 3600e3, day = 86400e3; return day - (t % day) };
 /** checks the document's shape before the page reads it (a file of another schema shows a plain error, not a broken page) */
 export function shapeOk(doc: any): doc is CorpDoc {
   if (!doc || typeof doc !== 'object' || !Array.isArray(doc.t)) return false;

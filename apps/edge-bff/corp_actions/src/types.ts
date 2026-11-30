@@ -10,6 +10,12 @@ export interface CorpDoc {
   events_loaded: S;                      // the newest source_fetched_at of the events (a date)
   prices_through: S;                     // the newest final daily close of the market
   round: { started: S; finished: S } | null;   // the latest Stockbit round that added corporate actions
+  /** the latest committed Stockbit round, whether or not it added events (the "Events to" pill; ca-check1 B-1); absent in
+      files before it */
+  loaded_round?: { started: S; finished: S } | null;
+  /** ticker -> [date, close]: the latest final daily close of every stock of EDGE's list (the History header; ca-check1
+      I-4); absent in files before it */
+  closes?: Record<string, [string, number]>;
   types: string[];                       // the event types present in the data
   statuses: Record<string, number>;      // "<TYPE>.<day|last>.<status>": how many figures each status holds
   stocks: Record<string, [S, S]>;        // ticker -> [company name, sector] (EDGE's stock list)

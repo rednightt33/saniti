@@ -22,6 +22,8 @@ const phone = () => typeof matchMedia === 'function' && matchMedia('(max-width:7
     then the other dates */
 export const COLS: [M.SortKey, 'l' | 'c' | 'r'][] = [['tk', 'l'], ['ev', 'l'], ['key', 'l'], ['val', 'r'], ['rmk', 'r'], ['stat', 'l'], ['cum', 'c'], ['ex', 'c'], ['rec', 'c'], ['pay', 'c'], ['per', 'l']];
 const RAIL_MIN = 140, RAIL_MAX = 360, TABLE_MIN = 360;
+/** the type panel's width when the page opens (ca-check1 V-1: 208 px left the table too little room on a laptop) */
+export const RAIL_DEFAULT = 176;
 
 export interface PageOpts { now?: () => Date }
 export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
@@ -30,7 +32,7 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
   let defaults = new Set<string>();
   const S = {
     f: { kinds: new Set<string>(), status: new Set<M.Status>(M.STATUSES), period: '3m', from: '', to: '', q: '', kw: '' } as M.Filters,
-    sort: { ...M.DEFAULT_SORT } as M.Sort, limit: PAGE_DESKTOP, sel: null as string | null, histAll: false, rail: 208,
+    sort: { ...M.DEFAULT_SORT } as M.Sort, limit: PAGE_DESKTOP, sel: null as string | null, histAll: false, rail: RAIL_DEFAULT,
   };
   let shown: M.Ev[] = [];
 
@@ -53,7 +55,7 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
   function renderMeta() {
     const ev = M.eventsTo(doc), pr = doc.prices_through;
     const pills: string[] = [];
-    if (ev.d) pills.push(`<span class="pill warn" title="${esc(W.pills.eventsTip(M.fdl(ev.d), ev.round))}"><span class="dot"></span>${esc(W.pills.events(M.fdw(ev.d)))}</span>`);
+    if (ev.d) pills.push(`<span class="pill warn" title="${esc(W.pills.eventsTip(M.fdl(ev.d), ev.src))}"><span class="dot"></span>${esc(W.pills.events(M.fdw(ev.d)))}</span>`);
     if (pr) pills.push(`<span class="pill pos" title="${esc(W.pills.pricesTip)}"><span class="dot"></span>${esc(W.pills.prices(M.fdw(pr)))}</span>`);
     pills.push(`<span class="pill" title="${esc(W.pills.todayTip)}">${esc(W.pills.today(M.fdw(today)))}</span>`);
     $('#meta').innerHTML = pills.join('');
@@ -63,7 +65,7 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
 
   /* ---------- the controls ---------- */
   function renderFacet() {
-    const counts = new Map<string, number>(), m = M.matcher(S.f, today);
+    const counts = new Map<string, number>(), m = M.matcher(S.f, today, M.tickersOf(rows));
     for (const e of rows) if (m(e, { anyKind: true })) counts.set(e.kind, (counts.get(e.kind) || 0) + 1);
     const box = $('#types');
     box.classList.toggle('paused', !M.scopeOf(S.f).kinds);
@@ -79,7 +81,7 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
   }
   function renderPeriod() {
     const sc = M.scopeOf(S.f), w = M.periodWindow(S.f, today);
-    $('#range').innerHTML = M.PERIODS.map(([k, l, m]) => `<button type="button" role="radio" data-period="${k}" aria-checked="${S.f.period === k}" class="${S.f.period === k ? 'on' : ''}"${k === 'custom' ? ' aria-haspopup="dialog" aria-controls="cpop"' : ''} title="${esc(m ? W.bar.since(M.fdl(M.addMonths(today, -m))) : k === 'all' ? W.bar.allTip : W.bar.customTip)}">${l}</button>`).join('');
+    $('#range').innerHTML = M.PERIODS.map(([k, l, m]) => `<button type="button" role="radio" data-period="${k}" aria-checked="${S.f.period === k}" tabindex="${S.f.period === k ? 0 : -1}" class="${S.f.period === k ? 'on' : ''}"${k === 'custom' ? ' aria-haspopup="dialog" aria-controls="cpop"' : ''} title="${esc(m ? W.bar.since(M.fdl(M.addMonths(today, -m))) : k === 'all' ? W.bar.allTip : W.bar.customTip)}">${l}</button>`).join('');
     $('#pdG').classList.toggle('paused', !sc.period);
     $('#pdNote').textContent = !sc.period ? '' : S.f.period === 'all' ? W.bar.noteAll : S.f.period === 'custom' ? W.bar.noteRange(w.from ? M.fd(w.from) : '…', w.to ? M.fd(w.to) : '…') : W.bar.noteSince(M.fd(w.from));
   }
@@ -108,12 +110,17 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
 
   /* ---------- the rows ---------- */
   const newTip = () => W.newTip(M.fdw(M.dateWIB(doc.round?.started ?? null)) || null);
-  const dateCell = (k: string, l: string, x: string | null) => `<td class="c" data-c="${k}" data-l="${esc(l)}">${M.isDate(x) ? `<span title="${esc(M.fdl(x))}">${esc(M.fd(x, false))}</span>` : DASH}</td>`;
+  const dateCell = (k: string, l: string, x: string | null) => (M.isDate(x)
+    ? `<td class="c" data-c="${k}" data-l="${esc(l)}"><span title="${esc(M.fdl(x))}">${esc(M.fd(x, false))}</span></td>`
+    : `<td class="c nil" data-c="${k}" data-l="${esc(l)}">${DASH}</td>`);
   function remarkCell(e: M.Ev) {
     const r = e.remark;
-    if (!r) return `<td class="r two" data-c="rmk" data-l="${esc(W.cols.rmk)}">${DASH}</td>`;
-    if (r.hidden) return `<td class="r two hid" data-c="rmk" data-l="${esc(W.cols.rmk)}" title="${esc(r.tip)}"><b class="mut">—</b><small>${esc(r.sub)}</small></td>`;
-    return `<td class="r two" data-c="rmk" data-l="${esc(W.cols.rmk)}" title="${esc(r.tip)}"><b${r.tone ? ` class="${r.tone}"` : ''}>${esc(r.main)}</b><small>${esc(r.sub)}</small></td>`;
+    if (!r) return `<td class="r two nil" data-c="rmk" data-l="${esc(W.cols.rmk)}">${DASH}</td>`;
+    // the sentence of the tooltip (UD101: the traded price used, or why the figure is hidden) is also written out for a
+    // phone card, where a tooltip cannot be reached (ca-check1 V-12); the desktop table hides it
+    const tipx = `<small class="tipx">${esc(r.tip)}</small>`;
+    if (r.hidden) return `<td class="r two hid" data-c="rmk" data-l="${esc(W.cols.rmk)}" title="${esc(r.tip)}"><b class="mut">—</b><small>${esc(r.sub)}</small>${tipx}</td>`;
+    return `<td class="r two" data-c="rmk" data-l="${esc(W.cols.rmk)}" title="${esc(r.tip)}"><b${r.tone ? ` class="${r.tone}"` : ''}>${esc(r.main)}</b><small>${esc(r.sub)}</small>${tipx}</td>`;
   }
   function rowHtml(e: M.Ev) {
     const info = M.kindInfo(e.kind), on = S.sel === e.t, [v1, v2] = e.value, [p1, p2] = e.period, [sl, stip] = W.status[e.status];
@@ -124,20 +131,23 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
       + `<td class="l" data-c="tk"><div class="stk">${logo(e.t, 24, e.outside)}<div class="tk"><b>${esc(e.t)}${isNew}</b>${name}</div></div></td>`
       + `<td class="l" data-c="ev"><div class="ev5" title="${esc(info.label + (e.detail ? ' · ' + e.detail : ''))}"><span class="cir k-${info.cat}">${tico(e.kind)}</span><span class="evt"><b>${esc(info.label)}</b><small>${e.detail ? esc(e.detail) : '&nbsp;'}</small></span></div></td>`
       + `<td class="l two" data-c="key" data-l="${esc(W.cols.key)}" title="${esc(`${M.fdl(e.d)} · ${role}`)}"><b class="kd">${esc(M.fd(e.d))}</b><small>${esc(role)}</small></td>`
-      + `<td class="r two" data-c="val" data-l="${esc(W.cols.val)}">${v1 ? `<b>${esc(v1)}</b>` : DASH}${v2 ? `<small>${esc(v2)}</small>` : ''}</td>`
+      + (v1 ? `<td class="r two" data-c="val" data-l="${esc(W.cols.val)}" title="${esc([v1, v2].filter(Boolean).join(' · '))}"><b>${esc(v1)}</b>${v2 ? `<small>${esc(v2)}</small>` : ''}</td>`
+        : `<td class="r two nil" data-c="val" data-l="${esc(W.cols.val)}">${DASH}</td>`)
       + remarkCell(e)
       + `<td class="l" data-c="stat"><span class="tag ${e.status}" title="${esc(stip)}">${esc(sl)}</span></td>`
       + dateCell('cum', W.cols.cum, e.cum) + dateCell('ex', W.cols.ex, e.ex) + dateCell('rec', W.cols.rec, e.rec) + dateCell('pay', W.cols.pay, e.pay)
-      + `<td class="l two" data-c="per" data-l="${esc(W.cols.per)}"${p1 || p2 ? ` title="${esc([p1, p2].filter(Boolean).join(' · '))}"` : ''}>${p1 ? `<b>${esc(p1)}</b>` : DASH}${p2 ? `<small>${esc(p2)}</small>` : ''}</td></tr>`;
+      + `<td class="l two${p1 || p2 ? '' : ' nil'}" data-c="per" data-l="${esc(W.cols.per)}"${p1 || p2 ? ` title="${esc([p1, p2].filter(Boolean).join(' · '))}"` : ''}>${p1 ? `<b>${esc(p1)}</b>` : DASH}${p2 ? `<small>${esc(p2)}</small>` : ''}</td></tr>`;
   }
   function renderTable() {
     const body = $('#tbody');
     if (!shown.length) {
-      const [t, b] = !S.f.kinds.size && M.scopeOf(S.f).kinds ? W.empty.noType : W.empty.none;
-      body.innerHTML = `<tr class="empty-row"><td colspan="${COLS.length}"><div class="empty"><strong>${esc(t)}</strong>${esc(b)}<br><button type="button" class="btn sm" data-act="reset">${esc(W.empty.reset)}</button></div></td></tr>`;
+      const sc = M.scopeOf(S.f), none = !rows.length;
+      const [t, b] = none ? W.empty.noData : !S.f.kinds.size && sc.kinds ? W.empty.noType : !sc.period ? W.empty.noneSearch : W.empty.none;
+      body.innerHTML = `<tr class="empty-row"><td colspan="${COLS.length}"><div class="empty"><strong>${esc(t)}</strong>${esc(b)}${none ? '' : `<br><button type="button" class="btn sm" data-act="reset">${esc(W.empty.reset)}</button>`}</div></td></tr>`;
     } else body.innerHTML = shown.slice(0, S.limit).map(rowHtml).join('');
     roving();
     renderFooter();
+    cue();
   }
   /** one row takes the Tab stop: the first of the selected stock, else the first */
   function roving() {
@@ -153,6 +163,14 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
       : `<span>${esc(W.rows.showingAll(sum))}</span>`;
   }
   const pageSize = () => (phone() ? PAGE_PHONE : PAGE_DESKTOP);
+  /** the table's scroll cues (ca-check1 V-1, V-9, as the Sector page's ui.ts scrollCues): a fade at the right edge while
+      columns sit past it, a shadow on the sticky Stock column once the table is scrolled */
+  function cue() {
+    const x = $('#wrap'); if (!x) return;
+    const ph = phone();
+    x.classList.toggle('xs-r', !ph && x.scrollLeft + x.clientWidth < x.scrollWidth - 1);
+    x.classList.toggle('xs-sl', !ph && x.scrollLeft > 1);
+  }
 
   /* ---------- the History panel ---------- */
   function renderPanel() {
@@ -173,9 +191,11 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
       h += `<div class="tl-y" role="heading" aria-level="4">${esc(g.label)}</div>`;
       for (const e of g.items) {
         const info = M.kindInfo(e.kind);
-        const what = e.kind === 'DIVIDEND' && e.value[0] ? `${e.value[0]} / share` : info.label + (e.value[0] ? ' · ' + e.value[0] : (e.kind === 'RUPS' || e.kind === 'PUBLIC_EXPOSE') && e.time ? ' · ' + M.timeText(e.time) : '');
-        const sub = [M.isDate(e.cum) ? `Cum ${M.fd(e.cum, false)}` : '', M.isDate(e.ex) ? `Ex ${M.fd(e.ex, false)}` : '', M.isDate(e.pay) ? `Pay ${M.fd(e.pay, false)}` : '',
-          e.kind !== 'RUPS' && e.kind !== 'PUBLIC_EXPOSE' ? M.range(e.st, e.en) : '', e.kind === M.STRUCTURED ? e.ins || '' : '', e.kind === 'RUPS' || e.kind === 'PUBLIC_EXPOSE' ? (e.venue || '').trim() : ''].filter(Boolean).join(' · ');
+        // a meeting's or an expose's time leads its second line (ca-check1 V-6: on the title line it was cut)
+        const meet = e.kind === 'RUPS' || e.kind === 'PUBLIC_EXPOSE';
+        const what = e.kind === 'DIVIDEND' && e.value[0] ? `${e.value[0]} / share` : info.label + (e.value[0] ? ' · ' + e.value[0] : '');
+        const sub = [meet && e.time ? M.timeText(e.time) : '', M.isDate(e.cum) ? `Cum ${M.fd(e.cum, false)}` : '', M.isDate(e.ex) ? `Ex ${M.fd(e.ex, false)}` : '', M.isDate(e.pay) ? `Pay ${M.fd(e.pay, false)}` : '',
+          !meet ? M.range(e.st, e.en) : '', e.kind === M.STRUCTURED ? e.ins || '' : '', meet ? (e.venue || '').trim() : ''].filter(Boolean).join(' · ');
         const tip = [`${info.label} · ${M.fdl(e.d)} (${W.roles[e.role || ''] || W.cols.key})`, what, sub, e.remark && !e.remark.hidden ? e.remark.tip : ''].filter(Boolean).join('\n');
         h += `<div class="tl-i${e.status === 'up' ? ' fut' : ''}" title="${esc(tip)}"><span class="d">${esc(M.fd(e.d, false))}</span><span class="rl" aria-hidden="true"><i></i></span>`
           + `<div class="c"><div class="t"><span class="code k-${info.cat}">${tico(e.kind)}${esc(info.code)}</span><span>${esc(what)}</span></div>${sub ? `<div class="s">${esc(sub)}</div>` : ''}</div>`
@@ -183,7 +203,8 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
       }
     }
     const [et, eb] = W.hist.empty(S.histAll, tk);
-    pv.innerHTML = `<div class="cbar h1">${logo(tk, 36, out)}<div class="nm"><b>${esc(tk)}</b><small title="${esc(out ? W.outside : name || W.noName)}">${esc(out ? W.outsideShort : name || W.noName)}</small></div>`
+    pv.innerHTML = `<div class="pback"><button type="button" class="btn sm" data-act="back" title="${esc(W.hist.backTip)}">${esc('↑ ' + W.hist.back)}</button></div>`
+      + `<div class="cbar h1">${logo(tk, 36, out)}<div class="nm"><b>${esc(tk)}</b><small title="${esc(out ? W.outside : name || W.noName)}">${esc(out ? W.outsideShort : name || W.noName)}</small></div>`
       + (lc ? `<div class="px"><b>${esc(M.num(lc.c, 2))}</b><small>${esc(W.hist.close(M.fd(lc.d)))}</small></div>` : '') + '</div>'
       + (out ? `<div class="out" role="note">${esc(W.outside)}.</div>` : '')
       + `<div class="cbar h2"><span class="ttlx">${esc(W.hist.count(n))}</span><span class="grow"></span>`
@@ -203,6 +224,7 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
     if (o.scrollTop) $('#wrap').scrollTop = 0;
   }
   function filterChanged() { S.limit = pageSize(); update({ scrollTop: true }) }
+  let backTo: HTMLElement | null = null;
   function select(tk: string, focus?: HTMLElement | null) {
     if (!tk) return;
     if (tk !== S.sel) {
@@ -210,7 +232,15 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
       $$<HTMLTableRowElement>('#tbody tr[data-tk]').forEach(r => { const on = r.dataset.tk === tk; r.classList.toggle('on', on); r.setAttribute('aria-selected', String(on)) });
       renderPanel();
     }
-    if (focus) { $$<HTMLTableRowElement>('#tbody tr[data-tk]').forEach(r => (r.tabIndex = r === focus ? 0 : -1)); focus.focus() }
+    if (focus) { $$<HTMLTableRowElement>('#tbody tr[data-tk]').forEach(r => (r.tabIndex = r === focus ? 0 : -1)); focus.focus({ preventScroll: phone() }) }
+    // a phone stacks the history under the list: a tap shows it, its back control returns to the card (ca-check1 V-12, I-9)
+    if (phone()) { backTo = focus || null; $('#pv').scrollIntoView({ block: 'start' }) }
+  }
+  function back() {
+    const tr = (backTo && backTo.isConnected ? backTo : $('#tbody tr.on')) as HTMLElement | null;
+    if (!tr) return;
+    tr.scrollIntoView({ block: 'center' });
+    tr.focus({ preventScroll: true });
   }
   function terminal(t: string) {
     try { localStorage.setItem('ml.symbol', t) } catch { /* storage off: the Terminal opens on its own symbol */ }
@@ -260,8 +290,18 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
       if (b.dataset.period === 'custom') { cpop.hidden ? openCustom(b) : closeCustom(); return }
       closeCustom(); S.f.period = b.dataset.period as M.Period; filterChanged(); $(`#range [data-period="${S.f.period}"]`)?.focus();
     });
+    $('#range').addEventListener('keydown', e => {
+      const keys: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
+      const b = (e.target as HTMLElement).closest('button[data-period]') as HTMLElement | null; if (!b || !(e.key in keys)) return;
+      e.preventDefault();
+      const all = $$<HTMLElement>('#range button[data-period]'), n = all[(all.indexOf(b) + keys[e.key] + all.length) % all.length];
+      if (n.dataset.period === 'custom') { all.forEach(x => (x.tabIndex = x === n ? 0 : -1)); n.focus(); return }
+      closeCustom(); S.f.period = n.dataset.period as M.Period; filterChanged(); $(`#range [data-period="${S.f.period}"]`)?.focus();
+    });
     $('#dApply').addEventListener('click', () => {
       const f = dFrom.value, t = dTo.value;
+      // ca-check1 I-10: an empty range is not a period; the previous one stays
+      if (!f && !t && !dFrom.validity?.badInput && !dTo.validity?.badInput) { dErr.textContent = W.custom.empty; return }
       if ((f && !M.isDate(f)) || (t && !M.isDate(t)) || dFrom.validity?.badInput || dTo.validity?.badInput) { dErr.textContent = W.custom.full; return }
       if (f && t && f > t) { dErr.textContent = W.custom.order; return }
       S.f.from = f; S.f.to = t; S.f.period = 'custom'; closeCustom(); filterChanged(); customBtn()?.focus();
@@ -272,9 +312,10 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
     addEventListener('resize', () => closeCustom());
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && !cpop.hidden) closeCustom(true) });
     // the searches (120 ms after the last key; the clear button gives the focus back)
-    let qT = 0;
+    // one timer per box (ca-check1 I-6: a shared one dropped the first box's text when both changed within 120 ms)
     for (const id of ['q', 'kw'] as const) {
       const inp = $(`#${id}`) as HTMLInputElement, wrap = inp.closest('.srch') as HTMLElement;
+      let qT = 0;
       inp.addEventListener('input', () => { wrap.classList.toggle('has', !!inp.value); clearTimeout(qT); qT = window.setTimeout(() => { S.f[id] = inp.value; filterChanged() }, 120) });
     }
     $$<HTMLButtonElement>('[data-clear]').forEach(b => b.addEventListener('click', e => {
@@ -305,39 +346,50 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
     // Show more: the next rows are appended; the rows shown and the scroll stay
     $('#more').addEventListener('click', e => {
       if (!(e.target as HTMLElement).closest('[data-act="more"]')) return;
+      const had = !!(document.activeElement as HTMLElement | null)?.closest?.('[data-act="more"]');
       const from = S.limit; S.limit += pageSize();
       $('#tbody').insertAdjacentHTML('beforeend', shown.slice(from, S.limit).map(rowHtml).join(''));
-      renderFooter();
+      renderFooter(); cue();
+      // ca-check1 I-8: the focused button was replaced; the focus goes to the new one, else to the first row added
+      if (had) (($('#more [data-act="more"]') as HTMLElement | null) || ($(`#tbody tr[data-i="${shown[from]?.i}"]`) as HTMLElement | null))?.focus();
     });
     // the History panel's scope and Open in Terminal
     $('#pv').addEventListener('click', e => {
       const t = e.target as HTMLElement, h = t.closest('[data-hist]') as HTMLElement | null;
       if (h) { S.histAll = h.dataset.hist === 'all'; renderPanel(); $(`#pv [data-hist="${h.dataset.hist}"]`)?.focus(); return }
+      if (t.closest('[data-act="back"]')) { back(); return }
       const b = t.closest('[data-act="terminal"]') as HTMLElement | null; if (b) terminal(b.dataset.tk as string);
     });
     // the type panel's width: a pointer drag (captured, so a release outside ends it) or the keyboard
     const body = $('#ctBody'), hd = $('#rsz');
     hd.setAttribute('aria-label', W.types.resize); hd.title = W.types.resizeTip;
-    const clamp = (w: number) => { const room = body.getBoundingClientRect().width - TABLE_MIN; return Math.round(Math.max(RAIL_MIN, Math.min(RAIL_MAX, room, w))) };
-    const apply = (w: number) => { S.rail = clamp(w); body.style.setProperty('--rail', `${S.rail}px`); hd.setAttribute('aria-valuenow', String(S.rail)) };
+    // ca-check1 I-12: S.rail keeps the viewer's width (within 140..360); the width shown is also fitted to the room, so a
+    // page opened narrow (a phone, a rotated tablet) gives the width back when it widens
+    const bound = (w: number) => Math.round(Math.max(RAIL_MIN, Math.min(RAIL_MAX, w)));
+    const shownW = () => Math.round(Math.max(RAIL_MIN, Math.min(S.rail, body.getBoundingClientRect().width - TABLE_MIN)));
+    const apply = (w: number) => { S.rail = bound(w); const v = shownW(); body.style.setProperty('--rail', `${v}px`); hd.setAttribute('aria-valuenow', String(v)); cue() };
     let x0 = 0, w0 = 0, drag = false;
-    hd.addEventListener('pointerdown', e => { drag = true; x0 = e.clientX; w0 = S.rail; try { hd.setPointerCapture(e.pointerId) } catch { /* synthetic */ } body.classList.add('drag'); e.preventDefault() });
+    hd.addEventListener('pointerdown', e => { drag = true; x0 = e.clientX; w0 = shownW(); try { hd.setPointerCapture(e.pointerId) } catch { /* synthetic */ } body.classList.add('drag'); e.preventDefault() });
     hd.addEventListener('pointermove', e => { if (drag) apply(w0 + e.clientX - x0) });
     const end = (e: PointerEvent) => { if (!drag) return; drag = false; body.classList.remove('drag'); try { hd.releasePointerCapture(e.pointerId) } catch { /* released */ } };
     hd.addEventListener('pointerup', end); hd.addEventListener('pointercancel', end);
     hd.addEventListener('lostpointercapture', () => { drag = false; body.classList.remove('drag') });
     hd.addEventListener('keydown', e => {
       const step = e.shiftKey ? 40 : 10;
-      if (e.key === 'ArrowLeft') apply(S.rail - step); else if (e.key === 'ArrowRight') apply(S.rail + step);
+      if (e.key === 'ArrowLeft') apply(shownW() - step); else if (e.key === 'ArrowRight') apply(shownW() + step);
       else if (e.key === 'Home') apply(RAIL_MIN); else if (e.key === 'End') apply(RAIL_MAX); else return;
       e.preventDefault();
     });
-    addEventListener('resize', () => { if (!phone()) apply(S.rail) });
+    addEventListener('resize', () => { if (!phone()) apply(S.rail); cue() });
+    $('#wrap').addEventListener('scroll', cue, { passive: true });
     apply(S.rail);
     // a page left open past midnight (WIB) takes the new day's statuses when it is looked at again
     const fresh = () => { const t = M.todayWIB(now()); if (doc && t !== today) { today = t; rows = M.buildRows(doc, today); renderMeta(); update() } };
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') fresh() });
     addEventListener('focus', fresh);
+    // ca-check1 I-19: a page left in front past midnight moves too (a timer to the next WIB midnight, armed again each time)
+    const arm = () => window.setTimeout(() => { fresh(); arm() }, Math.min(M.msToMidnightWIB(now()) + 1000, 2 ** 31 - 1));
+    arm();
   }
 
   /* ---------- boot ---------- */

@@ -48,6 +48,11 @@ export function makeDoc(opts = {}) {
   div('ZZZZ', R(-50), 20, { day_s: 'no_price', last_s: 'no_price' });
   // a payout row with a status this page does not know yet: a dash with its code, never a figure
   div('EEEE', R(-150), 7, { day_s: 'stale_price', last_s: 'ok', last_d: last, last_c: 700, last_v: 1 });
+  // ca-check1: a past dividend whose cum date had no session, so the close used is an earlier day (I-5, D-2); a dividend of
+  // amount 0 (the source's "none", I-20); a past one an older file still calls "upcoming" (its prices stop before, D-1)
+  div('CCCC', R(-100), 8, { day_d: R(-104), day_c: 400, day_v: 2, day_s: 'ok', last_d: last, last_c: 450, last_s: 'action_between' });
+  div('EEEE', R(-95), 0, { day_s: 'no_amount', last_s: 'no_amount' });
+  div('FFFF', R(-130), 9, { day_s: 'upcoming', last_s: 'ok', last_d: last, last_c: 1800, last_v: 0.5 });
   // bonus share, split, reverse split, rights issue, warrant, structured warrant
   add({ t: 'AAAA', type: 'BONUS_SHARE', d: R(-20), cum: R(-21), ex: R(-20), rec: R(-19), pay: R(-8), ro: 30, rn: 1, bonus: 3.3333 });
   add({ t: 'HHHH', type: 'BONUS_SHARE', d: R(15), cum: R(14), ex: R(15), rec: R(16), pay: R(30), new: 1 });
@@ -60,6 +65,9 @@ export function makeDoc(opts = {}) {
   // tender offers: running (on the last close, a discount) and past (on the offer period end's close, a premium)
   add({ t: 'FFFF', type: 'TENDER_OFFER', role: 'OFFER_START', d: R(-3), st: R(-3), en: R(10), amt: 56, cur: 'IDR', pct: 10.5, sh: 1250000, day_s: 'upcoming', last_d: last, last_c: 87, last_v: -35.6322, last_s: 'ok', new: 1 });
   add({ t: 'GGGG', type: 'TENDER_OFFER', role: 'OFFER_START', d: R(-80), st: R(-80), en: R(-50), amt: 1550, cur: 'IDR', pct: 5, day_d: R(-50), day_c: 1500, day_v: 3.3333, day_s: 'ok', last_d: last, last_c: 1600, last_v: -3.125, last_s: 'ok' });
+  // ca-check1: a tender without its end date (status no_date) and one whose end fell on a day without a session (D-2)
+  add({ t: 'GGGG', type: 'TENDER_OFFER', role: 'OFFER_START', d: R(-160), st: R(-160), amt: 1400, cur: 'IDR', day_s: 'no_date', last_d: last, last_c: 1600, last_v: -12.5, last_s: 'ok' });
+  add({ t: 'FFFF', type: 'TENDER_OFFER', role: 'OFFER_START', d: R(-140), st: R(-140), en: R(-110), amt: 2000, cur: 'IDR', day_d: R(-112), day_c: 1600, day_v: 25, day_s: 'ok', last_d: last, last_c: 1800, last_v: 11.111111, last_s: 'ok' });
   // two shareholder meetings of one day that differ only by time and venue (D11), a public expose, a meeting outside the list
   add({ t: 'GGGG', type: 'RUPS', role: 'MEETING_DATE', d: R(12), rec: R(-7), time: '10:00', venue: 'Hotel Contoh, Jalan Contoh No. 1, Jakarta Selatan', new: 1 });
   add({ t: 'GGGG', type: 'RUPS', role: 'MEETING_DATE', d: R(12), rec: R(-7), time: '14:00:00', venue: 'Gedung Contoh Lantai 5, Jakarta Pusat' });
@@ -83,9 +91,14 @@ export function makeDoc(opts = {}) {
   const cols = Object.fromEntries(COLUMNS.map(c => [c, rows.map(r => r[c] ?? null)]));
   const statuses = {};
   for (const r of rows) if (r.type === 'DIVIDEND' || r.type === 'TENDER_OFFER') for (const p of ['day', 'last']) { const k = `${r.type}.${p}.${r[`${p}_s`]}`; statuses[k] = (statuses[k] || 0) + 1 }
+  // the latest close of every stock of the list (`closes`, ca-check1 I-4); HHHH has none (a stock without a stored price)
+  const closes = opts.closes === false ? undefined : Object.fromEntries(Object.keys(stocks).filter(t => t !== 'HHHH').sort().map((t, k) => [t, [last, 500 + k * 25]]));
   return {
     schema: 1, events_loaded: rel(T, -21), prices_through: last,
     round: { started: `${rel(T, -21)}T09:41:00+00:00`, finished: `${rel(T, -21)}T13:32:00+00:00` },
+    // the latest committed round, which added nothing (ca-check1 B-1: the "Events to" pill names it)
+    ...(opts.loaded === false ? {} : { loaded_round: { started: `${rel(T, -7)}T02:00:00+00:00`, finished: `${rel(T, -7)}T03:05:00+00:00` } }),
+    ...(closes ? { closes } : {}),
     types: [...new Set(rows.map(r => r.type))].sort(), statuses,
     stocks: Object.fromEntries(Object.entries(stocks).sort()), outside: [...OUTSIDE],
     columns: [...COLUMNS], means: { t: 'ticker (made-up fixture)' }, ...cols,

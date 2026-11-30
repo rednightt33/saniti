@@ -32,7 +32,10 @@ svg{flex:none}
 .toast{max-width:min(520px,calc(100vw - 32px));white-space:normal;text-align:center}
 
 /* ---------- two cards: Events and History, one header height (56 px) and one bar height (44 px) ---------- */
-.ca-grid{flex:1 1 auto;min-height:560px;display:grid;grid-template-columns:minmax(0,1fr) 332px;gap:var(--s-8);align-items:stretch}
+.ca-grid{flex:1 1 auto;min-height:560px;display:grid;gap:var(--s-8);align-items:stretch;
+  /* ca-check1 V-1: from 1,181 px the History panel gives up width (332 down to 244 px) before the table's first six
+     columns (Stock to Status, 672 px) leave the screen: the table box keeps about 690 px with the type panel at 176 px */
+  grid-template-columns:minmax(0,1fr) clamp(244px,calc(100vw - 940px),332px)}
 .ca-grid>.card{min-height:0;min-width:0;display:flex;flex-direction:column;overflow:hidden}
 .cbar{flex:0 0 auto;display:flex;align-items:center;gap:var(--s-6);padding:0 var(--s-8)}
 .cbar.h1{min-height:56px;flex-wrap:wrap;row-gap:var(--s-4);padding-top:var(--s-3);padding-bottom:var(--s-3)}
@@ -87,7 +90,7 @@ svg{flex:none}
 .cpop .bts{display:flex;justify-content:flex-end;gap:var(--s-3)}
 
 /* ---------- Events body: the type panel and the table ---------- */
-.ct-body{--rail:208px;position:relative;flex:1 1 0%;min-height:0;display:grid;grid-template-columns:var(--rail) minmax(0,1fr);border-top:1px solid var(--border)}
+.ct-body{--rail:176px;position:relative;flex:1 1 0%;min-height:0;display:grid;grid-template-columns:var(--rail) minmax(0,1fr);border-top:1px solid var(--border)}
 .facet{min-width:0;border-right:1px solid var(--border);padding:var(--s-3) var(--s-5) var(--s-5);overflow:auto}
 .facet .fg{padding:var(--s-2) 0}
 .facet .fg+.fg{border-top:1px solid var(--border)}
@@ -95,11 +98,13 @@ svg{flex:none}
 .facet .fh .lks{display:inline-flex;align-items:center;gap:3px;text-transform:none;letter-spacing:0;font-weight:var(--fw-regular);white-space:nowrap}
 .facet .lk{height:auto;padding:0 2px;border:0;background:none;box-shadow:none;font:inherit;font-size:var(--fs-xs);color:var(--text-2)}
 .facet .lk:hover{color:var(--text);text-decoration:underline;box-shadow:none}
-.facet .frow{width:100%;height:28px;display:flex;align-items:center;justify-content:flex-start;gap:7px;padding:0 var(--s-2);border:0;border-radius:var(--r-sm);background:none;box-shadow:none;font-size:var(--fs-12);font-weight:var(--fw-regular);color:var(--text-2);text-align:left}
+/* ca-check1 V-7, I-18: a type's name wraps to a second line rather than being cut (the panel is narrower, the counts reach
+   four digits); a row keeps 28 px when it fits on one line */
+.facet .frow{width:100%;height:auto;min-height:28px;display:flex;align-items:center;justify-content:flex-start;gap:7px;padding:var(--s-1) var(--s-2);border:0;border-radius:var(--r-sm);background:none;box-shadow:none;font-size:var(--fs-12);font-weight:var(--fw-regular);color:var(--text-2);text-align:left}
 .facet .frow:hover{background:var(--hover);color:var(--text);box-shadow:none}
 .facet .frow[aria-checked="true"]{color:var(--text)}
 .facet .frow .ico{width:15px;height:15px;flex:0 0 15px;color:var(--text-3)}
-.facet .frow .nm{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.facet .frow .nm{flex:1 1 auto;min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:14px}
 .facet .frow .n{color:var(--text-3);font-size:var(--fs-xs)}
 .facet .pz{display:none;margin:var(--s-2) var(--s-2) var(--s-3);font-size:var(--fs-xs);color:var(--text-3);line-height:var(--lh-tight)}
 .facet.paused .pz{display:block}
@@ -116,20 +121,29 @@ svg{flex:none}
 
 /* ---------- the table: Stock, Event, Key date, Value, Remarks, Status first (D13), then the other dates ---------- */
 .tbl-wrap{min-width:0;min-height:0;overflow:auto;border-radius:0}
-#tb{table-layout:fixed;width:100%;min-width:1196px;border-collapse:separate;border-spacing:0;font-size:var(--fs-12)}
-#tb col.c-tk{width:156px} #tb col.c-ev{width:172px} #tb col.c-key{width:92px} #tb col.c-val{width:108px} #tb col.c-rmk{width:140px}
-#tb col.c-stat{width:96px} #tb col.c-cum,#tb col.c-ex{width:64px} #tb col.c-rec,#tb col.c-pay{width:88px} #tb col.c-per{width:128px}
+/* ca-check1 V-1: Stock to Status take 672 px (was 864), so they stay on screen in the table box of a 1,181 px page; V-5:
+   Recording 96 px, its head no longer cut */
+#tb{table-layout:fixed;width:100%;min-width:1112px;border-collapse:separate;border-spacing:0;font-size:var(--fs-12)}
+#tb col.c-tk{width:136px} #tb col.c-ev{width:148px} #tb col.c-key{width:80px} #tb col.c-val{width:100px} #tb col.c-rmk{width:124px}
+#tb col.c-stat{width:84px} #tb col.c-cum,#tb col.c-ex{width:64px} #tb col.c-rec{width:96px} #tb col.c-pay{width:88px} #tb col.c-per{width:128px}
 #tb th,#tb td{padding:0 var(--s-4);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #tb thead th{position:sticky;top:0;z-index:2;height:var(--h-th);background:var(--surface);box-shadow:inset 0 -1px 0 var(--border);border-bottom:0;font-weight:var(--fw-medium);color:var(--text-3)}
 #tb td{height:48px;border-bottom:1px solid var(--border)}
+#tb td[data-c="stat"]{padding-right:var(--s-2);text-overflow:clip}
 #tb .l{text-align:left} #tb .c{text-align:center} #tb .r{text-align:right}
-#tb th:first-child,#tb td:first-child{position:sticky;left:0;z-index:1;background:var(--surface);box-shadow:inset -1px 0 0 var(--border)}
-#tb thead th:first-child{z-index:3;box-shadow:inset -1px 0 0 var(--border),inset 0 -1px 0 var(--border)}
+/* ca-check1 V-10: the sticky column's edge is a border, not an inset shadow (scrolled cells showed 1-2 px slivers past it) */
+#tb th:first-child,#tb td:first-child{position:sticky;left:0;z-index:1;background:var(--surface);border-right:1px solid var(--border)}
+#tb thead th:first-child{z-index:3}
+/* the scroll cues (ca-check1 V-1, V-9; the Sector page's): a fade at the right edge while columns sit past it, a shadow on
+   the sticky column once scrolled (app.ts cue) */
+.tbl-wrap.xs-r{-webkit-mask-image:linear-gradient(to right,black calc(100% - 24px),transparent);mask-image:linear-gradient(to right,black calc(100% - 24px),transparent)}
+.tbl-wrap.xs-sl #tb th:first-child,.tbl-wrap.xs-sl #tb td:first-child{box-shadow:6px 0 6px -5px color-mix(in srgb,var(--text) 22%,transparent)}
 #tb tbody tr{cursor:pointer}
 #tb tbody tr:hover td{background:var(--surface-2)}
 #tb tbody tr.on td{background:var(--pick)}
 #tb tbody tr.on:hover td{background:var(--pick-hover)}
-#tb tbody tr.on td:first-child{box-shadow:inset 3px 0 0 var(--text),inset -1px 0 0 var(--border)}
+#tb tbody tr.on td:first-child{box-shadow:inset 3px 0 0 var(--text)}
+.tbl-wrap.xs-sl #tb tbody tr.on td:first-child{box-shadow:inset 3px 0 0 var(--text),6px 0 6px -5px color-mix(in srgb,var(--text) 22%,transparent)}
 #tb tbody tr:focus-visible{outline:none}
 #tb tbody tr:focus-visible td{box-shadow:inset 0 2px 0 var(--focus-ring),inset 0 -2px 0 var(--focus-ring)}
 #tb tbody tr.empty-row{cursor:default}
@@ -143,6 +157,12 @@ svg{flex:none}
 #tb th .hl{display:inline-flex;align-items:center;gap:2px;max-width:100%}
 #tb th .hl>span:first-child{overflow:hidden;text-overflow:ellipsis}
 #tb th .arr{flex:0 0 12px;width:12px;font-size:10px;line-height:1;text-align:left}
+/* ca-check1 V-4: a right-aligned head keeps its arrow on the left of its label, a centred head beside it out of the flow,
+   so each label stands over its values */
+#tb th.r .hl{flex-direction:row-reverse}
+#tb th.r .arr{text-align:right}
+#tb th.c .hl{position:relative}
+#tb th.c .arr{position:absolute;left:100%;top:50%;transform:translateY(-50%);padding-left:2px}
 
 /* cells */
 .stk{display:flex;align-items:center;gap:var(--s-4);min-width:0}
@@ -161,6 +181,7 @@ img.slg{object-fit:cover;background:var(--surface-2)}
 .two b,.ev5 .evt b{display:block;font-size:var(--fs-12);font-weight:var(--fw-medium);line-height:16px;overflow:hidden;text-overflow:ellipsis}
 .two small,.ev5 .evt small{display:block;font-size:var(--fs-2xs);line-height:13px;color:var(--text-3);overflow:hidden;text-overflow:ellipsis}
 .two b.kd{font-weight:var(--fw-semibold)}
+#tb td .tipx{display:none}
 .two b.up{color:var(--green)} .two b.down{color:var(--red)}
 .tag{display:inline-flex;align-items:center;height:20px;padding:0 var(--s-4);border-radius:var(--r-pill);font-size:var(--fs-xs);font-weight:var(--fw-semibold);white-space:nowrap;background:var(--sel);color:var(--text-2)}
 .tag.up{background:var(--text);color:var(--surface)}
@@ -195,18 +216,31 @@ img.slg{object-fit:cover;background:var(--surface-2)}
 .tl-i .rl i{position:absolute;left:3px;top:5px;width:7px;height:7px;border-radius:50%;background:var(--text)}
 .tl-i.fut .rl i{background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--text)}
 .tl-i .c{min-width:0}
-.tl-i .t{display:flex;align-items:center;gap:var(--s-3);font-size:var(--fs-12);font-weight:var(--fw-medium);min-width:0}
-.tl-i .t>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tl-i .t{display:flex;align-items:flex-start;gap:var(--s-3);font-size:var(--fs-12);font-weight:var(--fw-medium);min-width:0}
+/* ca-check1 V-6, I-18: the title wraps (it was cut: "Warrant …" beside its tags) */
+.tl-i .t>span:last-child{min-width:0;overflow-wrap:break-word;line-height:16px}
 .tl-i .s{font-size:var(--fs-xs);color:var(--text-3);margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tl-i .r{padding-top:1px;display:flex;gap:3px;align-items:flex-start}
+.tl-i .d,.tl-i .rl{grid-row:1 / span 2}
+/* a narrow History panel (ca-check1 V-1 narrows it to 244 px): a line's tags go under its text, so the title keeps its
+   width (beside them it was left a few characters and broke letter by letter) */
+.pv{container-type:inline-size}
+@container (max-width:300px){
+  .tl-i{grid-template-columns:44px 14px minmax(0,1fr)}
+  .tl-i .r{grid-column:3;grid-row:2;padding-top:var(--s-2)}
+  .tl-i .r:empty{display:none}
+}
 .code{display:inline-flex;align-items:center;gap:3px;height:16px;padding:0 var(--s-2);border-radius:3px;font-size:9.5px;font-weight:var(--fw-bold);letter-spacing:.02em;background:var(--k);color:var(--surface);flex:0 0 auto}
 .code .ico{width:11px;height:11px;stroke-width:2.2}
 .pv .acts{flex:0 0 auto;padding:var(--s-6) var(--s-8);border-top:1px solid var(--border)}
+.pv .pback{display:none}
 .pv .acts .btn{width:100%;justify-content:center}
 .foot{margin-top:var(--s-6);font-size:var(--fs-sm);color:var(--text-3);line-height:var(--lh-tight)}
 .foot code{font-size:.95em}
 
 /* ---------- widths ---------- */
+/* ca-check1 V-11: below 900 px the Period wraps under the Status, and a separator would end the Status line */
+@media (max-width:900px){.cbar .sep{display:none}}
 @media (max-width:1180px){
   .ca-grid{grid-template-columns:minmax(0,1fr);flex:0 0 auto;min-height:0}
   .ca-grid>.ct{height:680px}
@@ -229,7 +263,8 @@ img.slg{object-fit:cover;background:var(--surface-2)}
   .ca-grid>.ct{height:auto}
   .ct-body{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;flex:0 0 auto}
   .rsz{display:none}
-  .facet{border-right:0;border-bottom:1px solid var(--border);max-height:184px;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));column-gap:var(--s-5);align-content:start}
+  /* ca-check1 V-2: no inner scroller (a 184 px box hid 3 to 6 of the 10 types): the panel takes its own height */
+  .facet{border-right:0;border-bottom:1px solid var(--border);display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));column-gap:var(--s-5);align-content:start}
   .facet .fg{display:contents}
   .facet .fh{grid-column:1/-1}
   .facet .fg+.fg{border-top:0}
@@ -237,7 +272,7 @@ img.slg{object-fit:cover;background:var(--surface-2)}
   #tb{min-width:0;table-layout:auto}
   #tb colgroup,#tb thead{display:none}
   #tb,#tb tbody{display:block;width:100%}
-  #tb tbody tr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-areas:"tk tk tk stat" "ev ev ev ev" "key key val val" "rmk rmk per per" "cum ex rec pay";
+  #tb tbody tr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-areas:"tk tk tk stat" "ev ev ev ev" "key key val val" "rmk rmk rmk rmk" "per per per per" "cum ex rec pay";
     column-gap:var(--s-4);row-gap:var(--s-3);padding:var(--s-5) var(--s-6);border-bottom:1px solid var(--border)}
   #tb tbody tr td,#tb tbody tr td:first-child{display:block;height:auto;padding:0;border:0;background:none;position:static;box-shadow:none;min-width:0}
   #tb tbody tr td.l,#tb tbody tr td.c,#tb tbody tr td.r{text-align:left}
@@ -252,6 +287,12 @@ img.slg{object-fit:cover;background:var(--surface-2)}
   #tb tbody tr td[data-c="per"]{grid-area:per;text-align:right} #tb tbody tr td[data-c="cum"]{grid-area:cum} #tb tbody tr td[data-c="ex"]{grid-area:ex}
   #tb tbody tr td[data-c="rec"]{grid-area:rec;text-align:right} #tb tbody tr td[data-c="pay"]{grid-area:pay;text-align:right}
   #tb td[data-l]::before{content:attr(data-l);display:block;font-size:var(--fs-2xs);color:var(--text-3);line-height:13px}
+  /* ca-check1 V-12: a card leaves out a label with nothing under it, and writes out the Remarks sentence (UD101: the
+     traded price used) that a tooltip cannot show on a touch screen */
+  #tb tbody tr td.nil{display:none}
+  #tb td .tipx{display:block;margin-top:var(--s-1);font-size:var(--fs-xs);line-height:var(--lh-tight);color:var(--text-3);white-space:normal}
+  #tb tbody tr td[data-c="rmk"]{text-align:left}
+  .pv .pback{display:block;padding:var(--s-5) var(--s-6) 0}
   #tb td .two,#tb td.two{white-space:normal}
   #tb tbody tr.empty-row{display:block;padding:0}
   .stk .tk small{white-space:normal}

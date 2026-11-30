@@ -69,7 +69,7 @@ describe('Remarks: the file\'s figure picked by the status (UD93), never another
   });
   it('a status other than ok hides the figure with its reason in plain words, for every status of section 6', () => {
     const want: Record<string, RegExp> = {
-      upcoming: /has not come yet/, before_first_price: /2 January 2018/, no_price: /no price within 10 days/, basis_uncertain: /could not be confirmed/,
+      upcoming: /has not come yet/, before_first_price: /2 January 2018/, no_price: /within 10 days before it.*prices stop before it/, no_date: /no reference date/, basis_uncertain: /could not be confirmed/,
       off_grid: /IDX price step/, action_between: /different scales/, no_amount: /no amount/, not_idr: /not paid in rupiah/,
     };
     for (const [s, re] of Object.entries(want)) {
@@ -140,14 +140,17 @@ describe('types from the file (D9, D16)', () => {
   });
 });
 
+const newOf = (d: CorpDoc) => M.buildRows(d, T).filter(e => e.isNew).map(e => e.i);
 describe('the "New" mark', () => {
   it('is on the rows the file marks new, and only there', () => {
     const marked = rows.filter(e => e.isNew).map(e => `${e.t}:${e.kind}`).sort();
     expect(marked).toEqual(['AAAA:DIVIDEND', 'DDDD:RIGHT_ISSUE', 'FFFF:TENDER_OFFER', 'GGGG:RUPS', 'HHHH:BONUS_SHARE']);
   });
-  it('the header names the round\'s end in WIB, else the load date', () => {
-    expect(M.eventsTo(doc)).toEqual({ d: rel(T, -21), round: true });
-    expect(M.eventsTo({ ...doc, round: null })).toEqual({ d: rel(T, -21), round: false });
+  it('the header names the latest committed round\'s end in WIB (ca-check1 B-1), else the round that added events, else the load date', () => {
+    expect(M.eventsTo(doc)).toEqual({ d: rel(T, -7), src: 'loaded' });          // a later round that added nothing
+    expect(M.eventsTo({ ...doc, loaded_round: undefined })).toEqual({ d: rel(T, -21), src: 'round' });   // a file before it
+    expect(M.eventsTo({ ...doc, loaded_round: null, round: null })).toEqual({ d: rel(T, -21), src: 'file' });
+    expect(newOf(makeDoc({ today: T, loaded: false }) as CorpDoc)).toEqual(newOf(doc));    // the New mark keeps the round
   });
 });
 
@@ -264,9 +267,81 @@ describe('the history (all dates, D6, D14)', () => {
     expect(every.reduce((a, g) => a + g.items.length, 0)).toBe(5);
     expect(every.map(g => g.label)).toEqual(['Upcoming', '2026', '2025']);
   });
-  it('the last close comes from the file\'s payout rows', () => {
-    expect(M.lastClose(doc, rows, 'AAAA')).toEqual({ c: 2150, d: rel(T, -3) });
-    expect(M.lastClose(doc, rows, 'HHHH')).toBeNull();
+  it('the last close: the file\'s closes of every stock (ca-check1 I-4), else the payout rows of a file before them', () => {
+    expect(M.lastClose(doc, rows, 'AAAA')).toEqual({ c: doc.closes!.AAAA[1], d: rel(T, -3) });
+    expect(M.lastClose(doc, rows, 'GGGG')).toEqual({ c: doc.closes!.GGGG[1], d: rel(T, -3) });   // a stock with a meeting only too
+    expect(M.lastClose(doc, rows, 'HHHH')).toBeNull();                                            // no stored price
+    expect(M.lastClose(doc, rows, 'ZZZZ')).toBeNull();                                            // outside the list
+    const old = makeDoc({ today: T, closes: false }) as CorpDoc, oldRows = M.buildRows(old, T);
+    expect(M.lastClose(old, oldRows, 'AAAA')).toEqual({ c: 2150, d: rel(T, -3) });
+    expect(M.lastClose(old, oldRows, 'HHHH')).toBeNull();
+  });
+});
+
+describe('ca-check1 fixes of the model', () => {
+  it('I-1: a search equal to a ticker shows that ticker only; a name search ignores "PT" and "Tbk"', () => {
+    const got = M.filterRows(rows, all({ q: 'aaaa' }), T);
+    expect(got.length).toBeGreaterThan(0);
+    expect(new Set(got.map(e => e.t))).toEqual(new Set(['AAAA']));
+    // a name that holds another ticker's letters is not found by an exact ticker search
+    const named = [{ ...rows[0], t: 'XYZW', nameU: M.nameKey('PT Aaaa Makmur Tbk'), i: 99999 } as M.Ev, ...rows];
+    expect(M.filterRows(named, all({ q: 'AAAA' }), T).some(e => e.t === 'XYZW')).toBe(false);
+    expect(M.filterRows(named, all({ q: 'makmur' }), T).map(e => e.t)).toEqual(['XYZW']);
+    // "PT" or "Tbk" alone matches no company by its name (tickers holding the letters still match)
+    expect(M.filterRows(rows, all({ q: 'PT' }), T)).toEqual([]);
+    expect(M.filterRows(rows, all({ q: 'Tbk' }), T)).toEqual([]);
+    expect(M.nameKey('PT Bank Rakyat Indonesia (Persero) Tbk')).toBe('BANK RAKYAT INDONESIA');
+    expect(M.exactTicker(' bbbb ', M.tickersOf(rows))).toBe('BBBB');
+    expect(M.exactTicker('BBB', M.tickersOf(rows))).toBeNull();
+    // the status counts and the hidden-by-type count follow the same rule
+    const c = M.statusCounts(rows, all({ q: 'AAAA' }), T);
+    expect(c.up + c.run + c.past).toBe(got.length);
+  });
+  it('I-2: a blank Period sorts last in both directions (meetings have a start date the cell does not show)', () => {
+    for (const d of [1, -1] as const) {
+      const out = M.sortRows(rows, { k: 'per', d }).map(e => (e.period[0] ? 1 : 0));
+      expect(out.every((f, i) => !i || f <= out[i - 1]), `per ${d}`).toBe(true);
+      expect(M.sortRows(rows, { k: 'per', d }).filter(e => e.kind === 'RUPS').every(e => !e.period[0])).toBe(true);
+    }
+  });
+  it('I-2: the Value key is what the cell shows: a ratio for a split or bonus share, the amount else, blank last', () => {
+    for (const d of [1, -1] as const) {
+      const out = M.sortRows(rows, { k: 'val', d }).map(e => (e.value[0] ? 1 : 0));
+      expect(out.every((f, i) => !i || f <= out[i - 1]), `val ${d}`).toBe(true);
+    }
+  });
+  it('I-20: an amount of 0 is the source\'s "none": a dash, sorted last', () => {
+    const z = find('EEEE', 'DIVIDEND', e => e.amt === 0);
+    expect(z.value).toEqual(['', '']);
+    expect(z.detail).toBe('');
+    expect(M.sortRows(rows, { k: 'val', d: 1 }).findIndex(e => e === z)).toBeGreaterThan(M.sortRows(rows, { k: 'val', d: 1 }).findIndex(e => !e.value[0]) - 1);
+    expect(z.remark).toMatchObject({ hidden: true, sub: 'no amount' });
+  });
+  it('I-5, D-2: the tooltip names the session the figure used when it is not the cum date or the offer period\'s end', () => {
+    const before = find('CCCC', 'DIVIDEND', e => e.d === rel(T, -100));
+    expect(before.remark).toMatchObject({ main: 'Yield 2.00%', sub: `vs close ${M.fd(rel(T, -104))}` });
+    expect(before.remark!.tip).toBe(`Rp 8 ÷ 400, the price traded at the close of ${M.fdl(rel(T, -104))} (the last close before the cum date, ${M.fdl(rel(T, -101))}) = 2.00%.`);
+    const on = find('AAAA', 'DIVIDEND', e => e.status === 'past');
+    expect(on.remark!.tip).toContain('(the cum date)');
+    const t = find('FFFF', 'TENDER_OFFER', e => e.status === 'past');
+    expect(t.remark!.tip).toContain(`(the last close before the offer period's end, ${M.fdl(rel(T, -110))})`);
+    expect(find('GGGG', 'TENDER_OFFER', e => e.d === rel(T, -80)).remark!.tip).toContain("(the offer period's end)");
+  });
+  it('no_date: a tender without its end date says so; D-1: a past figure an older file calls upcoming is "no price"', () => {
+    expect(find('GGGG', 'TENDER_OFFER', e => e.d === rel(T, -160)).remark).toMatchObject({ hidden: true, sub: 'no date' });
+    const stale = find('FFFF', 'DIVIDEND', e => e.d === rel(T, -130));
+    expect(stale.status).toBe('past');
+    expect(stale.remark).toMatchObject({ hidden: true, sub: 'no price' });
+    expect(stale.remark!.tip).toMatch(/prices stop before it/);
+  });
+  it('figures with six decimals are rounded once, at display (D-3)', () => {
+    const d = makeDoc({ today: T, filler: 0 }) as CorpDoc, i = d.t.findIndex((t, k) => t === 'AAAA' && d.type[k] === 'DIVIDEND' && d.d[k] === rel(T, -40));
+    d.day_v[i] = 1.714985;
+    expect(M.buildRows(d, T).find(e => e.i === i)!.remark!.main).toBe('Yield 1.71%');
+  });
+  it('I-19: the time to the next midnight in WIB', () => {
+    expect(M.msToMidnightWIB(new Date('2026-11-30T16:59:00Z'))).toBe(60e3);
+    expect(M.msToMidnightWIB(new Date('2026-11-30T17:00:00Z'))).toBe(86400e3);
   });
 });
 

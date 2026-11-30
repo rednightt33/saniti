@@ -8,9 +8,11 @@ export const W = {
   },
   pills: {
     events: (d: string) => `Events to ${d}`,
-    eventsTip: (d: string, round: boolean) => round
-      ? `The latest Stockbit round that added corporate actions finished ${d} (WIB). Every round reloads all events.`
-      : `Corporate actions loaded from Stockbit to ${d}.`,
+    eventsTip: (d: string, src: 'loaded' | 'round' | 'file') => src === 'loaded'
+      ? `The latest Stockbit round finished ${d} (WIB). Every round reloads all events.`
+      : src === 'round'
+        ? `The latest Stockbit round that added corporate actions finished ${d} (WIB). Every round reloads all events.`
+        : `Corporate actions loaded from Stockbit to ${d}.`,
     prices: (d: string) => `Prices to ${d}`,
     pricesTip: 'The last close used by the Remarks of upcoming and running events.',
     today: (d: string) => `Status as of today, ${d}`,
@@ -19,8 +21,8 @@ export const W = {
   bar: {
     events: 'Events',
     q: 'Ticker or company', qLabel: 'Find a ticker or company (searches every date)',
-    kw: 'Keyword', kwLabel: 'Keyword: event type, warrant code, venue, time (searches every type and date)',
-    kwTip: 'Matches the event type, the structured warrant code, the meeting or expose venue and time. Searches every type and every date.',
+    kw: 'Keyword', kwLabel: 'Keyword: event type, key-date word, warrant code, venue, time (searches every type and date)',
+    kwTip: 'Matches the event type, the key-date word under the key date (Ex date, Trading from, Offer starts, Meeting, Expose), the structured warrant code, the meeting or expose venue and time. Searches every type and every date.',
     clearQ: 'Clear ticker search', clearKw: 'Clear keyword',
     status: 'Status', period: 'Period', sort: 'Sort',
     keepOne: 'Keep at least one status selected.',
@@ -35,7 +37,7 @@ export const W = {
     kw: (kw: string) => `“${kw}”: every type and date searched, Type and Period paused.`,
     both: 'Every type and date searched, Type and Period paused.',
     more: (n: string) => `${n} more in types not selected.`,
-    showAll: 'Show all types',
+    showAll: 'Select all types',
   },
   types: { head: 'Types', all: 'Select all', none: 'Clear', group: { pay: 'Payout', shr: 'Share count', own: 'Ownership', dis: 'Disclosure', oth: 'Other' } as Record<string, string>, resize: 'Resize the type panel', resizeTip: 'Drag or use ← → to resize', paused: 'Paused while a keyword is searched' },
   cols: {
@@ -70,11 +72,20 @@ export const W = {
     bonusTip: (n: string, o: string, v: string) => `${n} new shares for every ${o} held: ${v} more shares (no price used).`,
     vsClose: (d: string) => `vs close ${d}`,
     vsLast: (d: string) => `vs last close ${d}`,
-    yieldTip: (amt: string, c: string, d: string, past: boolean, v: string) => past
-      ? `${amt} ÷ ${c}, the price traded at the close of ${d} (the cum date) = ${v}.`
+    /* the session a past figure used (ca-check1 I-5, D-2): the cum date or the offer period's end itself, or the last close
+       before it */
+    basis: {
+      cum: '(the cum date)',
+      beforeCum: (d: string) => `(the last close before the cum date, ${d})`,
+      beforeEx: (d: string) => `(the last close before the ex date, ${d}; the source gives no cum date)`,
+      end: '(the offer period\'s end)',
+      beforeEnd: (d: string) => `(the last close before the offer period's end, ${d})`,
+    },
+    yieldTip: (amt: string, c: string, d: string, past: boolean, v: string, basis = '(the cum date)') => past
+      ? `${amt} ÷ ${c}, the price traded at the close of ${d} ${basis} = ${v}.`
       : `${amt} ÷ ${c}, the last close (${d}) = ${v}.`,
-    premiumTip: (amt: string, c: string, d: string, past: boolean, v: string) => past
-      ? `Offer ${amt} against ${c}, the price traded at the close of ${d} (the offer period's end): ${v}.`
+    premiumTip: (amt: string, c: string, d: string, past: boolean, v: string, basis = '(the offer period\'s end)') => past
+      ? `Offer ${amt} against ${c}, the price traded at the close of ${d} ${basis}: ${v}.`
       : `Offer ${amt} against ${c}, the last close (${d}): ${v}.`,
     hidden: (what: string, why: string) => `${what} not shown: ${why}`,
     what: { DIVIDEND: 'Yield', TENDER_OFFER: 'Premium', BONUS_SHARE: 'Bonus' } as Record<string, string>,
@@ -82,14 +93,15 @@ export const W = {
   },
   /* CORP_ACTION_FORMULAS.md section 6, one short label (under the dash) and one sentence (its tooltip) per status */
   reasonShort: {
-    upcoming: 'not yet', before_first_price: 'before 2018', no_price: 'no price', basis_uncertain: 'price not certain',
+    upcoming: 'not yet', before_first_price: 'before 2018', no_price: 'no price', no_date: 'no date', basis_uncertain: 'price not certain',
     off_grid: 'price check failed', action_between: 'split in between', no_amount: 'no amount', not_idr: 'not in rupiah',
     outside: 'no price', none: 'no figure', no_ratio: 'no ratio',
   } as Record<string, string>,
   reason: {
     upcoming: 'the reference day (the cum date, or the offer period\'s end) has not come yet.',
     before_first_price: 'the reference day is before EDGE\'s first stored price (2 January 2018).',
-    no_price: 'EDGE has no price within 10 days before the reference day, or no price for this stock.',
+    no_price: 'EDGE has no stored price close to the reference day (within 10 days before it), or the stock\'s prices stop before it, or EDGE has no price for this stock.',
+    no_date: 'the source gives no reference date for this event, so no price applies.',
     basis_uncertain: 'a later split, bonus share or rights issue could not be confirmed (its ratio is missing, or the price check was ambiguous or failed), so the price traded that day is not certain.',
     off_grid: 'the price turned back to that day does not land on an IDX price step: an action may be missing from Stockbit, or its ratio is wrong.',
     action_between: 'a split, bonus share or rights issue falls between the reference day and the last close, so the two prices are on different scales.',
@@ -108,6 +120,10 @@ export const W = {
   empty: {
     noType: ['No corporate action type is selected', 'Pick one or more types in the Types panel.'],
     none: ['No event matches these filters', 'Try a wider period, another status or a different search.'],
+    /* ca-check1 I-14, V-13: a search pauses the Period, so the hint does not send the viewer to it */
+    noneSearch: ['No event matches this search', 'Check the spelling, select another status, or clear the search.'],
+    /* ca-check1 I-11: a valid file that holds no event yet */
+    noData: ['No corporate actions published yet', 'They appear here after the next Stockbit round and publisher run.'],
     reset: 'Reset filters',
   },
   hist: {
@@ -118,11 +134,12 @@ export const W = {
     upcoming: 'Upcoming',
     empty: (all: boolean, tk: string) => [`No ${all ? '' : 'selected '}corporate action on record`, all ? '' : `Switch to All types to see every event of ${tk}.`],
     close: (d: string) => `Close ${d}`,
+    back: 'Back to the list', backTip: 'Return to the selected event in the list',
     terminal: (tk: string) => `Open ${tk} in Terminal`,
     termSet: (tk: string) => `${tk} is set for the Terminal: open the Terminal tab to see it.`,
   },
-  custom: { aria: 'Custom period', from: 'Key date from', to: 'to', cancel: 'Cancel', apply: 'Apply', order: 'The start date is after the end date.', full: 'Enter a full date.' },
-  foot: (n: string, s: string, o: string) => `Source: Stockbit corporate actions loaded into EDGE (idx_event_annotation); ${n} events of ${s} stocks and ${o} tickers outside EDGE's stock list. The source gives no announcement date: "Key date" is the event's own date. Yield and premium use the price traded that day for a past event and the last close for an upcoming or running one, and show only where that price is certain. Not a buy or sell signal.`,
+  custom: { aria: 'Custom period', from: 'Key date from', to: 'to', cancel: 'Cancel', apply: 'Apply', order: 'The start date is after the end date.', full: 'Enter a full date.', empty: 'Enter a start date, an end date or both.' },
+  foot: (n: string, s: string, o: string) => `Source: Stockbit corporate actions loaded into EDGE; ${n} events of ${s} stocks and ${o} tickers outside EDGE's stock list. The source gives no announcement date: "Key date" is the event's own date. Yield and premium use the price traded that day for a past event and the last close for an upcoming or running one, and show only where that price is certain. Not a buy or sell signal.`,
   boot: 'Loading corporate actions',
   err: {
     offline: 'The Corporate Actions page could not reach EDGE. Check the connection, then try again.',

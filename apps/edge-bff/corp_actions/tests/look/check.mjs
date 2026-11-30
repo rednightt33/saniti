@@ -114,7 +114,8 @@ await step('H1 the header names the data dates from the file and today (D3): Eve
   await open(1440);
   const pills = (await page.locator('#meta .pill').allTextContents()).map(sp);
   must(pills.length === 3, `pills: ${pills}`);
-  must(pills[0] === 'Events to Mon 9 Nov', `events pill: ${pills[0]} (round.finished 2026-11-09 13:32 UTC)`);
+  // ca-check1 B-1: the latest committed round (loaded_round, 2026-11-23, which added nothing), not the latest that added events
+  must(pills[0] === 'Events to Mon 23 Nov', `events pill: ${pills[0]} (loaded_round.finished 2026-11-23 03:05 UTC)`);
   must(pills[1] === 'Prices to Fri 27 Nov', `prices pill: ${pills[1]}`);
   must(pills[2] === 'Status as of today, Mon 30 Nov', `today pill: ${pills[2]}`);
   must(await page.locator('#meta .pill.warn').count() === 1 && await page.locator('#meta .pill.pos').count() === 1, 'the pills are not the design system\'s data-date pills');
@@ -143,7 +144,7 @@ await step('R1 Remarks: a past dividend on the cum date\'s close, an upcoming or
   await open(1440);
   await page.click('#range [data-period="all"]'); await settle();
   await search('q', 'AAAA');
-  const rmk = await page.evaluate(() => [...document.querySelectorAll('#tbody tr[data-tk]')].map(r => [r.querySelector('.tag').textContent, r.querySelector('.evt b').textContent, r.querySelector('[data-c="rmk"]').textContent.trim(), r.querySelector('[data-c="rmk"]').getAttribute('title') || '']));
+  const rmk = await page.evaluate(() => [...document.querySelectorAll('#tbody tr[data-tk]')].map(r => [r.querySelector('.tag').textContent, r.querySelector('.evt b').textContent, [...r.querySelector('[data-c="rmk"]').children].filter(x => !x.classList.contains('tipx')).map(x => x.textContent).join('').trim(), r.querySelector('[data-c="rmk"]').getAttribute('title') || '']));
   const past = rmk.find(r => r[0] === 'Past' && r[1] === 'Dividend'), up = rmk.find(r => r[0] === 'Upcoming' && r[1] === 'Dividend'), run = rmk.find(r => r[0] === 'Running' && r[1] === 'Dividend');
   must(past && /^Yield 1\.25%vs close \d+ Oct 26$/.test(past[2]) && /cum date/.test(past[3]), `past: ${JSON.stringify(past)}`);
   must(up && /^Yield 1\.40%vs last close 27 Nov 26$/.test(up[2]), `upcoming: ${JSON.stringify(up)}`);
@@ -151,20 +152,22 @@ await step('R1 Remarks: a past dividend on the cum date\'s close, an upcoming or
   const bonus = rmk.find(r => r[1] === 'Bonus share'); must(bonus && /^\+3\.3% shares1 new per 30 held$/.test(bonus[2]), `bonus: ${JSON.stringify(bonus)}`);
   // the hidden figures: a dash, a short reason under it and the whole reason in the tooltip
   await search('q', 'BBBB');
-  const hid = await page.evaluate(() => [...document.querySelectorAll('#tbody td.hid')].map(td => [td.textContent.trim(), td.getAttribute('title')]));
+  const hid = await page.evaluate(() => [...document.querySelectorAll('#tbody td.hid')].map(td => [[...td.children].filter(x => !x.classList.contains('tipx')).map(x => x.textContent).join('').trim(), td.getAttribute('title')]));
   must(hid.some(h => h[0] === '—price not certain' && /could not be confirmed/.test(h[1])), `basis_uncertain: ${JSON.stringify(hid)}`);
   must(hid.some(h => h[0] === '—price check failed' && /price step/.test(h[1])), `off_grid: ${JSON.stringify(hid)}`);
   // a past dividend shown on its cum-date close although its last close is on another scale (action_between is the last close's)
-  const old = await page.evaluate(() => [...document.querySelectorAll('#tbody tr[data-tk]')].map(r => r.querySelector('[data-c="rmk"]').textContent.trim()).find(t => t.startsWith('Yield 2.39%')));
+  const old = await page.evaluate(() => [...document.querySelectorAll('#tbody tr[data-tk]')].map(r => [...r.querySelector('[data-c="rmk"]').children].filter(x => !x.classList.contains('tipx')).map(x => x.textContent).join('').trim()).find(t => t.startsWith('Yield 2.39%')));
   must(old, 'the 2019 dividend on its cum-date close is missing');
   await search('q', 'DDDD');
-  const dd = await page.evaluate(() => [...document.querySelectorAll('#tbody td.hid')].map(td => [td.textContent.trim(), td.getAttribute('title')]));
+  const dd = await page.evaluate(() => [...document.querySelectorAll('#tbody td.hid')].map(td => [[...td.children].filter(x => !x.classList.contains('tipx')).map(x => x.textContent).join('').trim(), td.getAttribute('title')]));
   must(dd.some(h => h[0] === '—split in between' && /different scales/.test(h[1])), `action_between: ${JSON.stringify(dd)}`);
   must(dd.some(h => h[0] === '—not in rupiah'), `not_idr: ${JSON.stringify(dd)}`);
   // a tender offer: running on the last close (a discount, red), past on the offer period end's close (a premium, green)
   await search('q', 'FFFF'); await page.click('[data-act="types-all"]').catch(() => {}); await settle();
-  const to = await page.evaluate(() => [...document.querySelectorAll('#tbody tr[data-tk]')].filter(r => r.querySelector('.evt b').textContent === 'Tender offer').map(r => [r.querySelector('[data-c="rmk"]').textContent.trim(), r.querySelector('[data-c="rmk"] b').className]));
-  must(to.length === 1 && to[0][0] === '−35.6% discountvs last close 27 Nov 26' && to[0][1] === 'down', `tender: ${JSON.stringify(to)}`);
+  const to = await page.evaluate(() => [...document.querySelectorAll('#tbody tr[data-tk]')].filter(r => r.querySelector('.evt b').textContent === 'Tender offer').map(r => [[...r.querySelector('[data-c="rmk"]').children].filter(x => !x.classList.contains('tipx')).map(x => x.textContent).join('').trim(), r.querySelector('[data-c="rmk"] b').className]));
+  must(to.some(t => t[0] === '−35.6% discountvs last close 27 Nov 26' && t[1] === 'down'), `tender (running): ${JSON.stringify(to)}`);
+  // ca-check1 D-2: a past tender whose offer period ended on a day without a session: a premium on the last close before it
+  must(to.some(t => /^\+25\.0% premiumvs close /.test(t[0]) && t[1] === 'up'), `tender (past): ${JSON.stringify(to)}`);
 });
 
 await step('R2 every hidden status of CORP_ACTION_FORMULAS.md section 6 shows its own reason; an unknown one shows its code', async () => {
@@ -183,7 +186,7 @@ await step('O1 a ticker outside EDGE\'s list: its note, a monogram (no logo aske
   logoAsks.length = 0;
   await open(1440);
   await page.click('#range [data-period="all"]'); await settle(); await search('q', 'ZZZZ'); await settle(600);
-  const r = await page.evaluate(() => { const tr = document.querySelector('#tbody tr[data-tk="ZZZZ"]'); return tr && { note: tr.querySelector('.tk small').textContent, tip: tr.querySelector('.tk small').getAttribute('title'), img: !!tr.querySelector('img'), rmk: tr.querySelector('[data-c="rmk"]').textContent.trim(), rtip: tr.querySelector('[data-c="rmk"]').getAttribute('title') } });
+  const r = await page.evaluate(() => { const tr = document.querySelector('#tbody tr[data-tk="ZZZZ"]'); return tr && { note: tr.querySelector('.tk small').textContent, tip: tr.querySelector('.tk small').getAttribute('title'), img: !!tr.querySelector('img'), rmk: [...tr.querySelector('[data-c="rmk"]').children].filter(x => !x.classList.contains('tipx')).map(x => x.textContent).join('').trim(), rtip: tr.querySelector('[data-c="rmk"]').getAttribute('title') } });
   must(r && r.note === 'Not in EDGE\'s list' && /possibly newly listed, suspended or delisted/.test(r.tip), `note: ${JSON.stringify(r)}`);
   must(!r.img && r.rmk === '—no price' && /not in EDGE's stock list/.test(r.rtip), `row: ${JSON.stringify(r)}`);
   await page.click('#tbody tr[data-tk="ZZZZ"]'); await settle();
@@ -217,7 +220,10 @@ await step('T1 the types come from the file: an unknown type shows under its own
   await open(1440);
   const rows = await page.evaluate(() => [...document.querySelectorAll('#types .frow')].map(b => [b.querySelector('.nm').textContent, b.getAttribute('aria-checked')]));
   const sb = rows.find(r => r[0] === 'Stock buyback'); must(sb && sb[1] === 'true', `Stock buyback: ${JSON.stringify(rows)}`);
+  // the panel's labels (ca-check1 V-7): a long name wraps (never cut); meetings are the prototype's "AGM / EGM", the full name in the tooltip
   const sw = rows.find(r => r[0] === 'Structured warrant'); must(sw && sw[1] === 'false', `Structured warrant: ${JSON.stringify(sw)}`);
+  must(rows.some(r => r[0] === 'AGM / EGM'), `no AGM / EGM row: ${JSON.stringify(rows)}`);
+  must(await page.locator('#types .frow[data-kind="RUPS"]').getAttribute('title') === 'Shareholder meeting', 'the AGM / EGM row\'s tooltip');
   must(!rows.some(r => r[0] === 'Stock dividend'), 'a type the file does not hold is listed');
   must((await page.locator('#types .fh').allTextContents()).map(sp).some(t => t.startsWith('Other')), 'no Other group');
   must(await page.locator('#tbody tr[data-tk="HHHH"] .evt b', { hasText: 'Stock buyback' }).count() === 1, 'the Stock buyback row is not shown');
@@ -520,6 +526,103 @@ for (const w of [390, 360]) await step(`PH1 a phone (${w} px): cards with their 
   must(await count() === 100, `Show more on a phone: ${await count()}`);
   const issues = await layout(); must(!issues.length, issues.slice(0, 6).join('; '));
   await shot(`${w}-cards`);
+});
+
+/* ---------- ca-check1 (the check of 2026-11-30): the fixes of the page's findings ---------- */
+const inView = (sel, boxSel) => page.evaluate(([s, b]) => { const e = document.querySelector(s), x = document.querySelector(b); if (!e || !x) return null; const r = e.getBoundingClientRect(), q = x.getBoundingClientRect(); return { right: Math.round(r.right), box: Math.round(q.right), left: Math.round(r.left) } }, [sel, boxSel]);
+for (const iw of [1181, 1224, 1384]) await step(`CA-V1 at a ${iw} px page (the shell's frame) Remarks and Status stand inside the table's box, and a cue says more columns follow`, async () => {
+  await ctx?.close();
+  ctx = await browser.newContext({ viewport: { width: iw, height: 820 }, deviceScaleFactor: 1 });
+  page = await ctx.newPage(); errs = [];
+  page.on('pageerror', e => errs.push(e.message));
+  await page.goto(BASE + `?today=${T}`); await page.waitForFunction(() => document.body.dataset.ready); await settle(200);
+  for (const k of ['rmk', 'stat']) {
+    const v = await inView(`#tb th[data-sort="${k}"]`, '#wrap');
+    must(v && v.right <= v.box - 20, `${k} head ends at ${v?.right}, the table box at ${v?.box} (the fade takes the last 24 px)`);
+  }
+  must(await page.locator('#wrap.xs-r').count() === 1, 'no right-edge cue while columns sit past the edge');
+  // the narrower columns and panel cut nothing the viewer reads first: the status tags, the type labels, the key dates
+  const clipped = await page.evaluate(() => {
+    const out = [];
+    // the tag inside its cell's content box (padding excluded: a tag into the padding showed an ellipsis after it)
+    for (const t of document.querySelectorAll('#tbody tr[data-tk] td[data-c="stat"] .tag')) { const td = t.closest('td'), a = t.getBoundingClientRect(), b = td.getBoundingClientRect(), pr = parseFloat(getComputedStyle(td).paddingRight); if (a.right > b.right - pr + 0.5) out.push(`tag ${t.textContent} ${Math.round(a.right - (b.right - pr))}`) }
+    // a history line's title is never broken letter by letter: each word keeps its width
+    for (const x of document.querySelectorAll('#pv .tl-i .t > span:last-child')) { const words = x.textContent.split(/\s+/).filter(w => w.length > 3); if (words.length && x.getBoundingClientRect().width < 40) out.push(`history title ${x.textContent} ${Math.round(x.getBoundingClientRect().width)} px`) }
+    for (const n of document.querySelectorAll('#types .frow .nm')) if (n.scrollWidth > n.clientWidth + 1) out.push(`type ${n.textContent}`);
+    for (const b of document.querySelectorAll('#tbody tr[data-tk] td[data-c="key"] b')) if (b.scrollWidth > b.clientWidth + 1) out.push(`key ${b.textContent}`);
+    return out;
+  });
+  must(!clipped.length, `cut: ${clipped.slice(0, 6).join(', ')}`);
+  must(await page.locator('#pv .tl-list').count() === 1 && (await page.locator('#pv').boundingBox()).width >= 240, 'the History panel is narrower than 240 px');
+  await page.locator('#wrap').evaluate(x => { x.scrollLeft = x.scrollWidth }); await settle(150);
+  must(await page.locator('#wrap.xs-sl').count() === 1, 'no shadow on the sticky Stock column once scrolled');
+  await shot(`ca-v1-${iw}`);
+});
+await step('CA-V4 a right-aligned head stands over its values (Value, Remarks); Recording is not cut', async () => {
+  await open(1440);
+  for (const k of ['val', 'rmk']) {
+    const d = await page.evaluate(k => { const h = document.querySelector(`#tb th[data-sort="${k}"] .hl > span:first-child`).getBoundingClientRect(), c = document.querySelector(`#tbody tr[data-tk] td[data-c="${k}"]`).getBoundingClientRect(); return Math.round(c.right - 8 - h.right) }, k);
+    must(Math.abs(d) <= 1, `${k}: its head ends ${d} px left of its values`);
+  }
+  const rec = await page.evaluate(() => { const s = document.querySelector('#tb th[data-sort="rec"] .hl > span:first-child'); return s.scrollWidth - s.clientWidth });
+  must(rec <= 0, `Recording is cut by ${rec} px`);
+});
+for (const w of [360, 390, 430]) await step(`CA-V2 a ${w} px phone: every type row of the panel is on the page, no inner scroller`, async () => {
+  await open(w);
+  const r = await page.evaluate(() => { const f = document.querySelector('#types'); return { inner: f.scrollHeight - f.clientHeight, rows: [...f.querySelectorAll('.frow')].filter(b => { const x = b.getBoundingClientRect(), y = f.getBoundingClientRect(); return x.bottom > y.bottom + 1 || x.top < y.top - 1 }).map(b => b.dataset.kind) } });
+  must(r.inner <= 1 && !r.rows.length, `the type panel scrolls by ${r.inner} px; rows outside it: ${r.rows}`);
+});
+await step('CA-V12 a phone: a tap on a card shows its history, Back to the list returns to the card; an empty label is left out; the Remarks sentence is written out', async () => {
+  await open(390, 'light', { touch: true });
+  const card = page.locator('#tbody tr[data-tk="GGGG"]').first();
+  await card.scrollIntoViewIfNeeded(); await card.tap(); await settle(700);
+  const pv = await page.evaluate(() => { const r = document.querySelector('#pv').getBoundingClientRect(); return { top: Math.round(r.top), h: innerHeight, tk: document.querySelector('#pv .nm b')?.textContent } });
+  must(pv.top >= -2 && pv.top < pv.h / 2 && /GGGG/.test(pv.tk || ''), `the history after the tap: ${JSON.stringify(pv)}`);
+  must(await page.locator('#pv [data-act="back"]').isVisible(), 'no Back to the list on a phone');
+  await page.locator('#pv [data-act="back"]').tap(); await settle(700);
+  const back = await page.evaluate(() => { const tr = document.querySelector('#tbody tr.on'), r = tr.getBoundingClientRect(); return { inView: r.top >= 0 && r.bottom <= innerHeight, focus: document.activeElement === tr, tk: tr.dataset.tk } });
+  must(back.inView && back.focus && back.tk === 'GGGG', `back: ${JSON.stringify(back)}`);
+  const meet = await page.evaluate(() => [...document.querySelectorAll('#tbody tr[data-tk]')].find(r => r.querySelector('.evt b').textContent === 'Shareholder meeting'));
+  const hiddenNil = await page.evaluate(() => [...document.querySelectorAll('#tbody tr[data-tk] td.nil')].every(td => getComputedStyle(td).display === 'none'));
+  must(hiddenNil, 'an empty cell still shows its label and dash on a phone');
+  const tipx = await page.evaluate(() => { const t = document.querySelector('#tbody tr[data-tk] td[data-c="rmk"] .tipx'); return t && getComputedStyle(t).display !== 'none' && t.textContent });
+  must(tipx && /÷|not shown/.test(tipx), `the Remarks sentence on a phone: ${tipx}`);
+  await open(1440);
+  must(await page.locator('#pv [data-act="back"]').isVisible() === false, 'Back to the list shows on a desktop');
+  must(await page.evaluate(() => [...document.querySelectorAll('#tbody td .tipx')].every(t => getComputedStyle(t).display === 'none')), 'the Remarks sentence shows in the desktop table');
+});
+await step('CA-I8 Show more by the keyboard keeps the focus on the new button', async () => {
+  await open(1440);
+  await page.click('#range [data-period="all"]'); await settle();
+  const more = page.locator('#more [data-act="more"]');
+  if (await more.count()) { await more.focus(); await page.keyboard.press('Enter'); await settle(200);
+    const f = await page.evaluate(() => document.activeElement?.closest?.('[data-act="more"]') ? 'more' : document.activeElement?.closest?.('tr[data-tk]') ? 'row' : document.activeElement?.tagName);
+    must(f === 'more' || f === 'row', `focus after Show more: ${f}`) }
+  else throw new Error('no Show more at All');
+});
+await step('CA-I10 Custom with both dates empty: an error line, the previous period kept', async () => {
+  await open(1440);
+  await page.click('#range [data-period="custom"]'); await settle(150);
+  await page.click('#dApply'); await settle(150);
+  must(/start date, an end date/.test(await page.locator('#dErr').textContent()), `error: ${await page.locator('#dErr').textContent()}`);
+  await page.keyboard.press('Escape'); await settle(100);
+  must(await page.locator('#range [data-period="3m"]').getAttribute('aria-checked') === 'true', 'the period changed');
+});
+await step('CA-I1 a search equal to a ticker shows that ticker only and its history; arrows move the Period', async () => {
+  await open(1440);
+  await search('q', 'gggg');
+  const tks = await page.evaluate(() => [...new Set([...document.querySelectorAll('#tbody tr[data-tk]')].map(r => r.dataset.tk))]);
+  must(tks.length === 1 && tks[0] === 'GGGG' && /GGGG/.test(await page.locator('#pv .nm b').textContent()), `rows: ${tks}`);
+  await search('q', '');
+  await page.locator('#range [data-period="3m"]').focus(); await page.keyboard.press('ArrowRight'); await settle(200);
+  must(await page.locator('#range [data-period="1y"]').getAttribute('aria-checked') === 'true', 'ArrowRight did not move the Period to 1Y');
+  must(await page.evaluate(() => document.activeElement?.dataset?.period) === '1y', 'the focus did not follow');
+  must(await page.locator('#range button[tabindex="0"]').count() === 1, 'more than one Tab stop in the Period');
+});
+await step('CA-I11 a valid file with no event says so (not "no type selected")', async () => {
+  await open(1440, 'light', { query: 'emptyfile=1' });
+  const t = sp(await page.locator('#tbody .empty strong').textContent());
+  must(t === 'No corporate actions published yet', `empty: ${t}`);
 });
 
 await browser.close(); local?.srv.close();
