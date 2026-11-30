@@ -193,21 +193,10 @@ PRICE_STAMPS_SQL = ('SELECT ticker, extract(year FROM date)::int, count(*), max(
 EVENTS_SQL = ('SELECT annotation_date::text, annotation_date_role, event_family, event_type, action, holder_name, '
               'holder_role, broker_code, instrument_code, shares_change::float8, pct_after::float8, '
               'pct_change::float8, pct_quality_flag, price::float8, is_estimated_price, value_idr::float8, data_origin, '
-              # corporate-action terms live only in source_payload (ERRORS M223); the closes feed the derived values
-              'e.source_payload, cum.close::float8, before.close::float8 '
+              # corporate-action terms live only in source_payload (ERRORS M223); EXEC-CORP-ACTION (UD89 "C sajalah untuk
+              # terminal", 2026-11-30): no figure is derived from a close any more, so the closes are not read
+              'e.source_payload '
               'FROM public.idx_event_annotation e '
-              'LEFT JOIN LATERAL (SELECT p.close FROM public."Price_Stock_Indonesia_IDX" p WHERE p.ticker = e.ticker '
-              # the close ON the cum date: a cum date not traded yet (a future event) has no close and no derived value
-              "AND p.timeframe = 'Daily' AND p.is_final AND p.date = (SELECT CASE WHEN v ~ '^\\d{4}-\\d{2}-\\d{2}$' "
-              'THEN v::date END FROM (SELECT coalesce(e.source_payload->>\'dividend_cumdate\', '
-              "e.source_payload->>'stocksplit_cumdate', e.source_payload->>'rightissue_cumdate') AS v) c) "
-              'ORDER BY p.date DESC LIMIT 1) cum ON true '
-              "LEFT JOIN LATERAL (SELECT CASE WHEN e.source_payload->>'tender_start' ~ '^\\d{4}-\\d{2}-\\d{2}$' "
-              "THEN (e.source_payload->>'tender_start')::date END AS start) s ON true "
-              'LEFT JOIN LATERAL (SELECT p.close FROM public."Price_Stock_Indonesia_IDX" p WHERE p.ticker = e.ticker '
-              # the last session before the offer start, within 10 days of it (none for an offer far ahead)
-              "AND p.timeframe = 'Daily' AND p.is_final AND p.date < s.start AND p.date >= s.start - 10 "
-              'ORDER BY p.date DESC LIMIT 1) before ON true '
               'WHERE e.ticker = %s ORDER BY e.annotation_date, e.event_key')
 EVENT_COLUMNS = ['d', 'role', 'family', 'type', 'action', 'holder', 'holder_role', 'broker', 'instrument',
                  'shares_change', 'pct_after', 'pct_change', 'pct_flag', 'price', 'price_estimated', 'value', 'origin',
@@ -217,7 +206,10 @@ EVENT_COLUMNS = ['d', 'role', 'family', 'type', 'action', 'holder', 'holder_role
 # (4: EXEC-PRICE-DISTORTION, re-check 2026-11-25: the basis `price` side by price_check_side from the closes either side
 # of the ex date, so every events file is measured again and republished with it, the older actions included; a
 # large update, AGENTS.md "Postgres memory after large updates")
-EVENTS_FORMAT = 4
+# (5: EXEC-CORP-ACTION, the user 2026-11-30, UD89 "C sajalah untuk terminal" (ERRORS M583): the event detail drops its three
+# rows derived from a stored close (a dividend's yield, a split's price after, a tender's premium), which divided an
+# amount of the action's own day by a split-adjusted close; every events file is published again once, a large update)
+EVENTS_FORMAT = 5
 # EXEC-EVENTS-STAMP (the user 2026-11-26: "ok untuk celah 4 masukan exec", "Jalankan mitigasi 4 sekarang"): the stamp
 # also carries a digest of every column an events file or a broker basis reads, so a row whose content changes without
 # a new row, date or load time (an edit made outside the Stockbit round's full refresh) republishes its ticker's file and
@@ -825,13 +817,11 @@ def _fmt_ratio(o, n):
     return f'{o:g} : {n:g}' if o and n else None
 
 
-def _div(a, b):
-    return a / b if a is not None and b else None
-
-
 # T9 (user 2026-10-26): the rows each corporate action shows, from its payload keys; a None value shows "Unavailable".
-# kind tells the page how to format: idr, date, text, pct, shares. The three derived rows name their formula.
-def corporate_action(etype, payload, close_cum, close_before):
+# kind tells the page how to format: idr, date, text, pct, shares. EXEC-CORP-ACTION (UD89 "C", 2026-11-30, ERRORS M583):
+# only the source's terms; no row is derived from a close (the Corporate Actions page shows those figures, computed on
+# the price traded that day by public.corporate_action_payout()).
+def corporate_action(etype, payload):
     p = payload or {}
     v = lambda k: _val(p, k)
     if etype == 'DIVIDEND':
@@ -839,9 +829,6 @@ def corporate_action(etype, payload, close_cum, close_before):
         cur = (v('dividend_currency') or '').replace('CURRENCY_', '')
         rows = [['Dividend', dps if cur in ('', 'IDR') else None, 'idr_per_share'],
                 ['Currency', cur or None, 'text'],
-                # derived: dividend per share / close on the cum date x 100
-                ['Yield (on cum-date close)', None if dps is None or cur not in ('', 'IDR') else
-                 (_div(dps, close_cum) * 100 if close_cum else None), 'pct'],
                 ['Cum date', v('dividend_cumdate'), 'date'], ['Ex date', v('dividend_exdate'), 'date'],
                 ['Record date', v('dividend_recdate'), 'date'], ['Payment', v('dividend_paydate'), 'date']]
         return 'Cash dividend', rows
@@ -849,9 +836,7 @@ def corporate_action(etype, payload, close_cum, close_before):
         o, n = _ratio(p, 'stocksplit_old', 'stocksplit_new')
         rows = [['Ratio (old : new)', _fmt_ratio(o, n), 'text'],
                 ['Cum date', v('stocksplit_cumdate'), 'date'], ['Effective (ex date)', v('stocksplit_exdate'), 'date'],
-                ['Record date', v('stocksplit_recdate'), 'date'],
-                # derived: close on the cum date x old / new
-                ['Price after (from cum-date close)', close_cum * o / n if close_cum and o and n else None, 'idr']]
+                ['Record date', v('stocksplit_recdate'), 'date']]
         name = 'Stock split' if etype == 'STOCK_SPLIT' else 'Reverse split'
         return (f'{name} {_fmt_ratio(o, n)}' if o else name), rows
     if etype == 'RIGHT_ISSUE':
@@ -873,11 +858,7 @@ def corporate_action(etype, payload, close_cum, close_before):
         kind = (v('rups_iqp_type') or '').upper()
         return ('RUPSLB (extraordinary)' if 'LB' in kind else 'RUPST (annual)' if 'T' in kind else 'RUPS'), rows
     if etype == 'TENDER_OFFER':
-        price = v('tender_price')
-        rows = [['Offer price', price, 'idr'],
-                # derived: offer price / close of the session before the offer start - 1
-                ['Premium (vs close before start)', (price / close_before - 1) * 100 if price and close_before else None,
-                 'pct'],
+        rows = [['Offer price', v('tender_price'), 'idr'],
                 ['Shares sought', v('tender_shares'), 'shares'], ['Share of capital', v('tender_percentage'), 'pct'],
                 ['Period', _period(p, 'tender_start', 'tender_end'), 'text'], ['Payment', v('tender_paydate'), 'date']]
         return 'Tender offer', rows
@@ -894,9 +875,8 @@ def event_rows(rows):
     """SQL rows -> file rows: the display columns, then title and detail (corporate actions only)."""
     out = []
     for r in rows:
-        base, (payload, close_cum, close_before) = list(r[:17]), r[17:20]
-        title, detail = (corporate_action(r[3], payload, close_cum, close_before) if r[2] == 'CORPORATE_ACTION'
-                         else (None, None))
+        base, payload = list(r[:17]), r[17]
+        title, detail = corporate_action(r[3], payload) if r[2] == 'CORPORATE_ACTION' else (None, None)
         out.append(base + [title, detail])
     return out
 

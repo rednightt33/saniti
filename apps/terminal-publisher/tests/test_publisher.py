@@ -282,13 +282,13 @@ PRICES = [('BBCA', '2025-12-30', 100.0, 110.0, 95.0, 105.0, 1000.0),
 # ticker, date, broker, investor, board, buy and sell value, buy and sell lots, source_balance_gap, buy and sell transactions
 BROKERS = [('BBCA', '2026-01-02', 'AK', 'Foreign', 'Regular', 500.0, 0.0, 5.0, 0.0, False, 3, 0),
            ('BBCA', '2026-01-02', 'YP', 'Domestic', 'Regular', 0.0, 500.0, 0.0, 4.5, True, 0, 2)]
-# the 17 display columns, then source_payload and the two closes of EVENTS_SQL
+# the 17 display columns, then source_payload of EVENTS_SQL (EXEC-CORP-ACTION: no close is read any more)
 EVENTS = [('BBCA', '2026-03-10', 'EX_DATE', 'CORPORATE_ACTION', 'DIVIDEND', None, None, None, None, None, None, None,
-           None, None, 250.0, None, None, None, {'dividend_value': '250', 'dividend_currency': 'CURRENCY_IDR', 'dividend_cumdate': '2026-03-09', 'dividend_exdate': '2026-03-10', 'dividend_recdate': '2026-03-11', 'dividend_paydate': ''}, 10000.0, None),
+           None, None, 250.0, None, None, None, {'dividend_value': '250', 'dividend_currency': 'CURRENCY_IDR', 'dividend_cumdate': '2026-03-09', 'dividend_exdate': '2026-03-10', 'dividend_recdate': '2026-03-11', 'dividend_paydate': ''}),
           ('BBCA', '2026-05-02', 'TRANSACTION_DATE', 'INSIDER', 'INSIDER_TRANSACTION', 'BUY', 'A. Holder', 'Director',
-           'YP', None, 10000.0, 1.25, 0.01, 'OK', 9000.0, False, 90000000.0, 'KSEI', None, None, None),
+           'YP', None, 10000.0, 1.25, 0.01, 'OK', 9000.0, False, 90000000.0, 'KSEI', None),
           ('GONE', '2026-01-02', 'EX_DATE', 'CORPORATE_ACTION', 'DIVIDEND', None, None, None, None, None, None, None,
-           None, None, 10.0, None, None, None, {}, None, None)]
+           None, None, 10.0, None, None, None, {})]
 UNIVERSE = [('BBCA', 'Bank Central Asia', 'stock', 'Finance', 'Banks', 'common'), ('IHSG', 'Composite', 'index', None, None, 'Undefined')]
 # EXEC-SCREENER-STOCK-LISTS: Stock_List rows as STOCK_LISTS_SQL returns them (list_key, kind, code, name, definition,
 # last_seen_at, members); a list before its first round has no member
@@ -484,19 +484,25 @@ def test_corporate_action_detail_comes_from_the_payload_and_blank_is_none():
     assert doc['title'] == ['Cash dividend', None] and doc['detail'][1] is None   # insider rows have no detail
     rows = {label: value for label, value, _ in doc['detail'][0]}
     assert rows['Dividend'] == 250 and rows['Cum date'] == '2026-03-09' and rows['Payment'] is None   # '' -> None
-    assert abs(rows['Yield (on cum-date close)'] - 2.5) < 1e-12                                    # 250 / 10,000
+    assert doc['format'] == pub.EVENTS_FORMAT == 5
 
 
-def test_derived_values_need_their_close_and_zero_means_unknown():
-    title, rows = pub.corporate_action('STOCK_SPLIT', {'stocksplit_old': '1', 'stocksplit_new': '5',
-                                                       'stocksplit_new_price': 0}, 7320.0, None)
-    assert title == 'Stock split 1 : 5' and dict((a, b) for a, b, _ in rows)['Price after (from cum-date close)'] == 1464
-    title, rows = pub.corporate_action('STOCK_SPLIT', {'stocksplit_old': '1', 'stocksplit_new': '5'}, None, None)
-    assert dict((a, b) for a, b, _ in rows)['Price after (from cum-date close)'] is None    # cum date not traded yet
-    _, rows = pub.corporate_action('TENDER_OFFER', {'tender_price': '3600', 'tender_shares': '0'}, None, 3380.0)
-    d = dict((a, b) for a, b, _ in rows)
-    assert abs(d['Premium (vs close before start)'] - (3600 / 3380 - 1) * 100) < 1e-9 and d['Shares sought'] is None
-    assert pub.corporate_action('PUBLIC_EXPOSE', {}, None, None) == (None, None)
+def test_no_detail_row_is_derived_from_a_close_and_zero_means_unknown():
+    """EXEC-CORP-ACTION (UD89 "C sajalah untuk terminal", 2026-11-30; ERRORS M583): a yield, a split's price after and a
+    tender's premium divided an amount of the action's own day by a split-adjusted close; the Terminal shows the source's
+    terms only."""
+    derived = ('Yield', 'Price after', 'Premium')
+    for etype, payload in (('DIVIDEND', {'dividend_value': '250'}), ('STOCK_SPLIT', {'stocksplit_old': '1', 'stocksplit_new': '5'}),
+                           ('TENDER_OFFER', {'tender_price': '3600', 'tender_shares': '0'}), ('RIGHT_ISSUE', {}),
+                           ('BONUS_SHARE', {}), ('WARRANT', {}), ('RUPS', {}), ('REVERSE_SPLIT', {})):
+        title, rows = pub.corporate_action(etype, payload)
+        assert title and not [label for label, _, _ in rows if label.startswith(derived)], etype
+    title, rows = pub.corporate_action('STOCK_SPLIT', {'stocksplit_old': '1', 'stocksplit_new': '5', 'stocksplit_new_price': 0})
+    assert title == 'Stock split 1 : 5'
+    d = dict((a, b) for a, b, _ in pub.corporate_action('TENDER_OFFER', {'tender_price': '3600', 'tender_shares': '0'})[1])
+    assert d['Offer price'] == 3600 and d['Shares sought'] is None                                   # 0 is unknown
+    assert pub.corporate_action('PUBLIC_EXPOSE', {}) == (None, None)
+    assert 'close' not in pub.EVENTS_SQL
 
 
 def test_a_new_events_format_republishes_every_events_file_once():
