@@ -130,6 +130,22 @@ jobs:
   terminal-publisher:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # EXEC-CORP-ACTION F1: tests/test_corp_actions_sql.py runs the payout functions of their migration on a throwaway
+    # Postgres (it creates and drops its own database)
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PUBLISHER_TEST_POSTGRES_URL: postgresql://postgres@127.0.0.1:5432/postgres
     defaults:
       run:
         working-directory: apps/terminal-publisher
