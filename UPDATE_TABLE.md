@@ -337,6 +337,13 @@ besar. Sesudah pemeriksaan hasilnya:
 2. Catat di `RAILWAY_CHANGELOG.md`: deploy di `orc-test-runner`, `TOKEN_REMOVED` dan `VAR_REMOVED`.
 3. Data baru atau aneh dari Stockbit (jenis aksi baru, tipe corporate action baru tanpa tanggal anotasi) → catat di
    `ERRORS_AND_SOLUTIONS.md` dan perbarui `CORP_TYPES` di `stockbit_events.py` beserta tesnya.
+4. **Halaman Corporate Actions dan berkas events Terminal** (EXEC-CORP-ACTION, ca-check1 B-6): job ad hoc ini tidak
+   mengirim laporan putaran ke Telegram, jadi publisher tidak dijalankan otomatis (berbeda dengan putaran
+   `stockbit-updater`, yang dilaporkan dan langsung memicu Run Now publisher, EXEC-PUBLISH-FLOW). Sesudah APPLY, dengan
+   persetujuan user, tekan Run Now `terminal-publisher` (mode `daily`; `corp_actions` membangun ulang hanya berkas
+   halaman ini); tanpa itu halaman menunggu run terjadwal berikutnya (07:00-08:30 atau 19:00-19:30 WIB). Hal yang sama
+   berlaku untuk putaran `stockbit-updater` yang gagal sesudah event-nya ter-commit (laporannya FAILED, tidak memicu
+   publisher).
 
 
 # Bagian C — sesudah aksi korporasi (split, saham bonus, rights issue)

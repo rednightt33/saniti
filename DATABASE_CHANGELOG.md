@@ -1,5 +1,26 @@
 # Database changelog
 
+## 2026-11-30 — EXEC-CORP-ACTION F6: placeholder dates removed, the payout statuses `upcoming`/`no_price`/`no_date` (migration 20261130_003; applied on dev 2026-11-30 13:2x UTC)
+
+- **The user's order (2026-11-30, UD100):** "jalankan pengecekan 4 agents sonnet 5.5 high, visual, data integrity dll
+  Benarkan temuannya apabila ada temuan" (findings ca-check1 I-3, D-1, D-7; ERRORS M586).
+- **`20261130_003_corporate_action_dates_and_statuses.sql`** (sha256 `7881b977…`): (1) the term dates of
+  `stockbit_corporate_action` (cum, ex, record, pay, start, end) before the IDX's reopening (1977-08-10) or after 2100
+  set to NULL: 30 source rows, 37 date cells (Stockbit's placeholders 0001-01-01, 1970-01-01, 1116-12-07); the loader
+  applies the same bound from now on (`stockbit_events.term_date`); `idx_event_annotation` rebuilt
+  (`refresh_idx_event_annotation()`, 19,382 corporate actions, every `first_seen_at` kept; 104,998 insider rows);
+  (2) `corporate_action_payout()` body replaced (same signature, grants kept): `upcoming` = the reference day is after
+  the market's last session (the newest last close of any stock in the call), a reference day the stock's own prices
+  do not reach is `no_price` (PLIN, SUPR, IBST, EDGE: 13 events were `upcoming`), no reference day at the source is
+  `no_date`; Column_Catalog `null_rule` of the 12 date columns of both tables; Table_Catalog source paths.
+- **DRYRUN (job `03bd03df`) and APPLY (job `3a75d2b2`), orc-test-runner, `scripts/onboarding/migration_job.py`:**
+  placeholders left 0; 19,382 corporate actions with `first_seen_at`; EXECUTE kept for `terminal_market_reader` and
+  `pgweb_reader`; statuses DIVIDEND ok 3,008 (unchanged), TENDER_OFFER `upcoming` 1 (TGUK, its offer ends 2026-12-08).
+  The page file built from dev before and after (read-only, pgweb): 37 date cells now empty, 13 statuses
+  `upcoming` → `no_price`, no figure changed (19,304 rows). `scripts/corp_action_formulas_doc.py --check`: OK.
+- **Expand only:** the live site's publisher (older code) reads the same function and gets the new statuses (strings it
+  passes through); no column changed.
+
 ## 2026-11-30 — EXEC-CORP-ACTION F4: the Corporate Actions tab's capability (edge_bff, migration 20261130_050; applied on dev 2026-11-30)
 
 - **The user's go (2026-11-30, UD94 "Go."; UD97 "B": "admin saja dulu sampai tampilannya benar").**

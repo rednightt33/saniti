@@ -1,6 +1,8 @@
 #!/bin/bash
-# Upload the stockbit-updater code to its Railway service (EXEC-STOCKBIT-UPDATER). Every deployment runs one round, so
-# deploy a code change only when a round may run (the current STOCKBIT_TOKEN is used). Run from the repository root.
+# Upload the stockbit-updater code to its Railway service (EXEC-STOCKBIT-UPDATER). Since 2026-11-09 the service is a cron
+# job (EXEC-STOCKBIT-CRON: cronSchedule "0 15 1 1 *", restart NEVER): an upload runs nothing; a round runs on Run Now
+# (UPDATE_TABLE.md part 0). Until 2026-11-09 every deployment ran one round (ca-check1 B-2: this note was stale).
+# Run from the repository root.
 #   apps/stockbit-updater/deploy.sh
 set -eu
 P=8aef1702-030b-49cb-9df7-5ac2e0a42691; E=4d3e5af2-302b-4a2e-84e2-7d7476d6ff49

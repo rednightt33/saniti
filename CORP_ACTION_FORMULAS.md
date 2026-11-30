@@ -1,6 +1,6 @@
 # Rumus halaman Corporate Actions
 
-<!-- explained-for: corp_actions.py=ede751cc5862035cf566e52d9f7f5a01, corporate_action_on_price_grid=2b0e96999666f21e6f3e5b2a0d1f7160, corporate_action_price_basis=d83f9ebbe155f7faf5bdbbcff8bbe46b, corporate_action_payout=a2ba11f7ac445f4b47e657c616264a1d -->
+<!-- explained-for: corp_actions.py=3b3369b5513068e6646d63fec73ed08f, corporate_action_on_price_grid=2b0e96999666f21e6f3e5b2a0d1f7160, corporate_action_price_basis=d83f9ebbe155f7faf5bdbbcff8bbe46b, corporate_action_payout=723390dacf384f6a460ab92f85a41b69 -->
 
 Dokumen ini menjelaskan setiap angka di halaman **Corporate Actions** EDGE dalam bahasa sederhana, dengan contoh nyata.
 Keputusan user: EXEC.md EXEC-CORP-ACTION (UD88-UD98, 2026-11-30). Cacat yang diperbaiki: ERRORS M583.
@@ -13,7 +13,15 @@ Keputusan user: EXEC.md EXEC-CORP-ACTION (UD88-UD98, 2026-11-30). Cacat yang dip
 - **Harga:** tabel `Price_Stock_Indonesia_IDX`, harga harian dari TradingView sejak 2 Januari 2018.
 - **Nama dan sektor:** `IDX_Stock_Universe`. Hanya saham yang dimuat; reksa dana dan indeks tidak. Ticker yang punya
   event tetapi tidak ada di daftar saham EDGE tetap ditampilkan dengan tanda (mungkin baru tercatat, disuspensi, atau
-  sudah delisting).
+  sudah delisting), **kecuali** kode yang bukan kode saham: kode saham BEI selalu empat huruf, jadi seri waran (CYBR-W)
+  dan kode reksa dana indeks (R-LQ45X) keluar; kode yang huruf depannya di daftar EDGE lebih banyak dipakai reksa dana
+  daripada saham (X: 45 reksa dana, 3 saham per 30 November 2026) juga keluar (XAFA, XBNI). Kode yang keluar tercatat di
+  berkas (`left_out`) dan di log publisher.
+- **Tanggal palsu dari sumber:** Stockbit mengirim tanggal yang kosong sebagai 0001-01-01, 1970-01-01, atau 1116-12-07.
+  Tidak ada aksi korporasi BEI sebelum bursa dibuka kembali (10 Agustus 1977) atau sesudah 2100, jadi tanggal seperti itu
+  disimpan kosong (loader `stockbit_events.term_date`; baris lama dibetulkan migrasi `20261130_003`).
+- **Penutupan terakhir tiap saham:** berkas memuat penutupan final terakhir setiap saham (`closes`) untuk kepala panel
+  riwayat, juga untuk saham yang hanya punya RUPS atau waran.
 - **Berkas halaman:** publisher (`corp_actions.py`) membangun satu berkas `corp_actions-events` dari tabel di atas dan
   dari fungsi database `corporate_action_payout()`. Berkas dibangun ulang setiap kali isinya berubah, jadi ikut setiap
   putaran Stockbit dan setiap hari harga baru.
@@ -82,7 +90,7 @@ Setiap dividen tunai, tender offer dan saham bonus mendapat:
 | Saham bonus | baru / lama x 100 | tanpa harga |
 
 Halaman memilih harga menurut status event (Past memakai harga hari acuan; Upcoming dan Running memakai penutupan
-terakhir). Contoh nyata (data per 30 November 2026): dividen SIDO Rp 10, cum 2 November 2026: 10 / 328 = **3,05 %**;
+terakhir). Angka disimpan dengan 6 desimal dan dibulatkan sekali di halaman menjadi 2 desimal (ITMG 1,714985 → 1,71 %). Contoh nyata (data per 30 November 2026): dividen SIDO Rp 10, cum 2 November 2026: 10 / 328 = **3,05 %**;
 tender TGUK Rp 56, periode sampai 8 Desember 2026 (masih berjalan): 56 / 87 - 1 = **-35,6 %** (diskon); bonus 30:1:
 **3,33 %** saham baru.
 
@@ -95,9 +103,10 @@ Angka tidak pernah ditampilkan bila tidak pasti benar. Statusnya ikut di berkas,
 | Status | Arti |
 |---|---|
 | `ok` | angka tampil |
-| `upcoming` | hari acuan belum terjadi (dipakai penutupan terakhir) |
+| `upcoming` | hari acuan sesudah sesi terakhir bursa (penutupan terakhir terbaru dari semua saham): belum terjadi |
+| `no_date` | sumber tidak memberi hari acuan (dividen tanpa cum date dan ex date, tender tanpa akhir periode) |
 | `before_first_price` | sebelum harga pertama tersimpan (2 Januari 2018) |
-| `no_price` | tidak ada harga dalam 10 hari sebelum hari acuan, atau ticker tanpa harga |
+| `no_price` | tidak ada harga dalam 10 hari sebelum hari acuan, ticker tanpa harga, atau harga saham itu berhenti sebelum hari acuannya (disuspensi atau delisting: PLIN, SUPR, IBST, EDGE) |
 | `basis_uncertain` | ada aksi sesudahnya yang tidak bisa dipastikan (rasio kosong, uji ambigu atau gagal) |
 | `off_grid` | harga yang dihitung balik tidak jatuh di fraksi BEI: ada aksi yang tidak tercatat di Stockbit atau rasionya salah (contoh SMRA, ASJT, SOCI, SAPX, SDRA) |
 | `action_between` | (penutupan terakhir) ada split, bonus atau rights di antara hari acuan dan penutupan terakhir, jadi skalanya beda |
@@ -118,6 +127,9 @@ Event yang pertama kali terlihat (`first_seen_at`) di putaran Stockbit terakhir 
 tidak menambah apa pun (misalnya putaran kedua di hari yang sama) tidak menghapus tanda itu. Baris yang sekadar berubah
 isinya tidak menjadi "Baru".
 
+Label "Events to" di kepala halaman memakai putaran terakhir yang **memuat** event, menambah atau tidak
+(`loaded_round`), jadi menunjukkan kesegaran data, bukan tanggal tanda "Baru".
+
 ## 8. Angka teknis yang dihasilkan kode
 
 <!-- corp-action-live:start -->
@@ -133,9 +145,9 @@ Ditulis oleh `scripts/corp_action_formulas_doc.py --write` dari kode di repo; ja
 
 | Kode | Sumber | Sidik jari (md5) |
 |---|---|---|
-| `corp_actions.py` | `apps/terminal-publisher/corp_actions.py` (= `CODE` publisher) | `ede751cc5862035cf566e52d9f7f5a01` |
+| `corp_actions.py` | `apps/terminal-publisher/corp_actions.py` (= `CODE` publisher) | `3b3369b5513068e6646d63fec73ed08f` |
 | `corporate_action_on_price_grid` | isi fungsi di `database/migrations/20261130_002_corporate_action_payout.sql` | `2b0e96999666f21e6f3e5b2a0d1f7160` |
 | `corporate_action_price_basis` | isi fungsi di `database/migrations/20261130_002_corporate_action_payout.sql` | `d83f9ebbe155f7faf5bdbbcff8bbe46b` |
-| `corporate_action_payout` | isi fungsi di `database/migrations/20261130_002_corporate_action_payout.sql` | `a2ba11f7ac445f4b47e657c616264a1d` |
+| `corporate_action_payout` | isi fungsi di `database/migrations/20261130_003_corporate_action_dates_and_statuses.sql` | `723390dacf384f6a460ab92f85a41b69` |
 
 <!-- corp-action-live:end -->

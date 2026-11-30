@@ -58,9 +58,22 @@ UNIVERSE_SQL = f'SELECT "Ticker", "Company Name", "Sector", "Security Type" FROM
 ROUND_SQL = (f"SELECT started_at, finished_at FROM {ROUNDS} WHERE mode = 'APPLY' AND status = 'SUCCESS' "
              "AND events ? 'committed' AND coalesce((events -> 'reconcile_corporate_action' ->> 'new')::int, 0) > 0 "
              "ORDER BY finished_at DESC LIMIT 1")
+# the latest Stockbit round that committed its events, whether or not it added any (ca-check1 B-1: the page's "Events to"
+# names how fresh the load is; `round` above stays for the New mark)
+LOADED_ROUND_SQL = (f"SELECT started_at, finished_at FROM {ROUNDS} WHERE mode = 'APPLY' AND events ? 'committed' "
+                    "ORDER BY finished_at DESC LIMIT 1")
 LOADED_SQL = f"SELECT max(source_fetched_at)::date::text FROM {ACTION} WHERE event_family = 'CORPORATE_ACTION'"
 PRICES_SQL = (f"SELECT max(p.date)::text FROM {PRICE} AS p WHERE p.ticker = (SELECT e.ticker FROM {ENTITY} AS e "
               "WHERE e.entity_kind = 'MARKET') AND p.timeframe = 'Daily' AND p.is_final")
+# every stock's latest final daily close (ca-check1 I-4: the History header names it for a stock without a payout row);
+# one index lookup per stock, as corporate_action_payout() reads it
+CLOSES_SQL = (f'SELECT u."Ticker", l.date::text, l.close::float8 FROM {UNIVERSE} AS u CROSS JOIN LATERAL '
+              f'(SELECT p.date, p.close FROM {PRICE} AS p WHERE p.ticker = u."Ticker" AND p.timeframe = \'Daily\' '
+              f'AND p.is_final ORDER BY p.date DESC LIMIT 1) AS l WHERE u."Security Type" = \'{STOCK}\'')
+# IDX share codes are four letters (stockbit_events.TICKER); a ticker outside EDGE's list that is not one (a warrant
+# series CYBR-W, an index fund R-LQ45X), or that starts with a letter EDGE's list gives mostly to funds (X: 45 funds and
+# 3 stocks on 2026-11-30, so XAFA and XBNI), is not a stock and is left out like the funds (UD92; ca-check1 B-7, D-4)
+SHARE_CODE = re.compile(r'[A-Z]{4}')
 
 # the file's columns, one array each, row i of every array is one corporate action (newest annotation date first)
 COLUMNS = ('t', 'type', 'ins', 'd', 'role', 'cum', 'ex', 'rec', 'pay', 'st', 'en', 'amt', 'cur', 'ro', 'rn', 'ef', 'ee',
@@ -76,10 +89,12 @@ MEANS = {
     'new': '1 when first seen in the latest Stockbit round that added corporate actions (round.started)',
     'day_d': 'the reference session: the last session on or before the cum date (dividend) or the offer period end (tender)',
     'day_c': 'the price traded that session (the stored split-adjusted close turned back, CORP_ACTION_FORMULAS.md)',
-    'day_v': 'dividend yield or tender premium on day_c, percent; null unless day_s is ok',
-    'day_s': 'ok, upcoming, before_first_price, no_price, basis_uncertain, off_grid, no_amount, not_idr',
+    'day_v': 'dividend yield or tender premium on day_c, percent (6 decimals: the page rounds once); null unless day_s is ok',
+    'day_s': 'ok, upcoming (after the market\'s last session), no_date (no reference day at the source), before_first_price, '
+             'no_price (no close near the reference day, or the stock\'s prices stop before it), basis_uncertain, off_grid, '
+             'no_amount, not_idr',
     'last_d': 'the last close date', 'last_c': 'the last close',
-    'last_v': 'dividend yield or tender premium on the last close, percent; null unless last_s is ok',
+    'last_v': 'dividend yield or tender premium on the last close, percent (6 decimals); null unless last_s is ok',
     'last_s': 'ok, no_price, action_between, no_amount, not_idr',
     'bonus': 'bonus share: new shares per 100 held (rn / ro x 100)',
 }
@@ -119,16 +134,23 @@ def build(run):
     pay = {r[0]: r[1:] for r in run(PAYOUT_SQL, {})}
     universe = {t: (name, sector, kind) for t, name, sector, kind in run(UNIVERSE_SQL, {})}
     rnd = (run(ROUND_SQL, {}) or [None])[0]
+    loaded_rnd = (run(LOADED_ROUND_SQL, {}) or [None])[0]
+    closes = {t: [d, num(c, 4)] for t, d, c in run(CLOSES_SQL, {})}
+    kinds = Counter((t[0], kind) for t, (_, _, kind) in universe.items() if SHARE_CODE.fullmatch(t))
+    fund_letters = {a for a in {t[0] for t in universe} if kinds[(a, 'fund')] > kinds[(a, STOCK)]}
     started = rnd[0] if rnd else None
     loaded = (run(LOADED_SQL, {}) or [[None]])[0][0]
     prices = (run(PRICES_SQL, {}) or [[None]])[0][0]
     cols = {c: [] for c in COLUMNS}
-    stocks, outside, statuses = {}, set(), Counter()
+    stocks, outside, statuses, left_out = {}, set(), Counter(), set()
     for (key, t, typ, ins, d, role, cum, ex, rec, payd, st, en, amt, cur, ro, rn, ef, ee, pct, sh, tm, venue,
          seen) in events:
         u = universe.get(t)
         if u is not None and u[2] != STOCK:
             continue                                   # funds and indices (UD92: stocks only)
+        if u is None and (not SHARE_CODE.fullmatch(t) or t[0] in fund_letters):
+            left_out.add(t)                            # not a share code, or a fund's: not a stock
+            continue
         if u is None:
             outside.add(t)                             # outside EDGE's list: possibly suspended or delisted
         else:
@@ -140,17 +162,20 @@ def build(run):
             statuses[f'{typ}.last.{last_s}'] += 1
         row = (t, typ, ins, d, role, cum, ex, rec, payd, st, en, num(amt, 4), cur, num(ro, 6), num(rn, 6), ef, ee,
                num(pct, 4), whole(sh), tm, venue, 1 if started is not None and seen is not None and seen >= started else 0,
-               day_d, num(day_c, 4), num(day_v, 4) if day_s == 'ok' else None, day_s, last_d, num(last_c, 4),
-               num(last_v, 4) if last_s == 'ok' else None, last_s, num(bonus, 4))
+               day_d, num(day_c, 4), num(day_v, 6) if day_s == 'ok' else None, day_s, last_d, num(last_c, 4),
+               num(last_v, 6) if last_s == 'ok' else None, last_s, num(bonus, 6))
         for c, v in zip(COLUMNS, row):
             cols[c].append(v)
     return {
         'schema': SCHEMA, 'events_loaded': loaded, 'prices_through': prices,
         'round': ({'started': rnd[0].isoformat() if rnd[0] else None, 'finished': rnd[1].isoformat() if rnd[1] else None}
                   if rnd else None),
+        'loaded_round': ({'started': loaded_rnd[0].isoformat() if loaded_rnd[0] else None,
+                          'finished': loaded_rnd[1].isoformat() if loaded_rnd[1] else None} if loaded_rnd else None),
         'types': sorted(set(cols['type'])),            # derived from the data: a new type shows by its own name
         'statuses': dict(sorted(statuses.items())),
-        'stocks': dict(sorted(stocks.items())), 'outside': sorted(outside),
+        'stocks': dict(sorted(stocks.items())), 'outside': sorted(outside), 'left_out': sorted(left_out),
+        'closes': dict(sorted((t, c) for t, c in closes.items() if t in stocks)),
         'columns': list(COLUMNS), 'means': MEANS, **cols,
     }
 
@@ -159,10 +184,22 @@ def digest(doc):
     return hashlib.md5(json.dumps(doc, sort_keys=True, separators=(',', ':'), default=str).encode()).hexdigest()
 
 
+def read(conn):
+    """build() on one snapshot (ca-check1 B-4): a Stockbit round committing between two of its statements would pair
+    the old events with the new payout rows. The publisher's connection is in autocommit, so a REPEATABLE READ READ ONLY
+    transaction holds the reads together; a connection without transactions (the tests' fakes) reads directly."""
+    run = lambda sql, params: conn.execute(sql, params).fetchall()   # noqa: E731
+    if not hasattr(conn, 'transaction'):
+        return build(run)
+    with conn.transaction():
+        conn.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY')
+        return build(run)
+
+
 def stamp(conn):
     """The stamp of the publication: the file's own content and this module's code (a run builds it once: files()
     reuses the document). A run whose stamp equals state.json `corp_actions_stamp` carries the index forward."""
-    doc = build(lambda sql, params: conn.execute(sql, params).fetchall())
+    doc = read(conn)
     _BUILT.clear()
     _BUILT[id(conn)] = doc
     return [None if doc is None else digest(doc), CODE]
@@ -171,7 +208,7 @@ def stamp(conn):
 def files(conn, names, lists, stream=None, carry=None, previous=None, present=None, read=None):
     """(files [(name, document, rows, as_of)], kept names, carry). The family interface's other arguments are not needed
     (one file, nothing carried)."""
-    doc = _BUILT.pop(id(conn), None) if id(conn) in _BUILT else build(stream or (lambda sql, params: conn.execute(sql, params).fetchall()))
+    doc = _BUILT.pop(id(conn), None) if id(conn) in _BUILT else (build(stream) if stream else read(conn))
     if doc is None:
         return [], [], {'code': CODE}
     return [(FILE, doc, len(doc['t']), doc['events_loaded'] or doc['prices_through'])], [], {'code': CODE}
@@ -182,5 +219,6 @@ def log_fields(files_):
     the user 2026-11-30: counted in the file and in the log on every run)."""
     for name, doc, *_ in files_:
         if name == FILE:
-            return {'statuses': doc['statuses'], 'outside': len(doc['outside']), 'rows': len(doc['t'])}
+            return {'statuses': doc['statuses'], 'outside': len(doc['outside']), 'left_out': doc.get('left_out', []),
+                    'rows': len(doc['t'])}
     return {}

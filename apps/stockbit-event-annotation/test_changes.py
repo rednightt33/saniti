@@ -55,3 +55,14 @@ def test_the_insider_table_has_no_terms_count(cur):
     cur.execute('CREATE TABLE public.stockbit_insider_transaction AS SELECT * FROM public.stockbit_corporate_action')
     out = job.changes(cur, 'public.stockbit_insider_transaction', 'stage_ca', 'corporate_action_key', ['action_type'])
     assert 'changed_terms' not in out and out['changed_columns'] == {}           # action_type unchanged
+
+
+def test_a_changed_instrument_or_role_is_a_change_of_terms(cur):
+    """ca-check1 D-8: the ticker, the instrument code and the date's role are terms too."""
+    cur.execute('ALTER TABLE public.stockbit_corporate_action ADD COLUMN instrument_code text')
+    cur.execute('ALTER TABLE stage_ca ADD COLUMN instrument_code text')
+    cur.execute("UPDATE stage_ca SET instrument_code = 'AAAAZPCQ7A' WHERE corporate_action_key = 'dividend:3'")
+    out = job.changes(cur, 'public.stockbit_corporate_action', 'stage_ca', 'corporate_action_key',
+                      ['action_type', 'ex_date', 'cum_date', 'source_payload', 'instrument_code'])
+    assert out['changed_columns']['instrument_code'] == 1
+    assert out['changed_terms'] == 2                      # dividend:2 (dates, amount) and dividend:3 (instrument)

@@ -124,3 +124,10 @@ def test_every_type_maps_its_date_fields():
         assert spec["ann"] in [spec.get(f) for f in se.DATE_FIELDS] or slug in ("dividend", "stock_dividend",
                                                                                  "stocksplit", "reversesplit",
                                                                                  "bonus", "rightissue"), slug
+
+
+def test_a_placeholder_term_date_is_no_date():
+    """ca-check1 I-3 (ERRORS M586): Stockbit's 0001-01-01 / 1970-01-01 placeholders are not dates."""
+    assert se.term_date("0001-01-01") is None and se.term_date("1970-01-01") is None and se.term_date("1116-12-07") is None
+    assert se.term_date("2003-01-10") == date(2003, 1, 10) and se.term_date("2031-07-11") == date(2031, 7, 11)
+    assert se.term_date("0000-00-00") is None and se.term_date("") is None and se.term_date(None) is None

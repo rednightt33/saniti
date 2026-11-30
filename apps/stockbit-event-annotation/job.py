@@ -66,14 +66,16 @@ def stage(cur, table: str, cols: list[str], rows: list[dict]) -> None:
             cp.write_row([Jsonb(r[c]) if c == "source_payload" else r[c] for c in cols])
 
 
-TERM_DATES = ("annotation_date", "cum_date", "ex_date", "record_date", "pay_date", "start_date", "end_date")
+# the typed columns whose change is a change of the action's terms (ca-check1 D-8: who and which instrument count too)
+TERM_COLUMNS = ("ticker", "instrument_code", "annotation_date", "annotation_date_role", "cum_date", "ex_date", "record_date",
+                "pay_date", "start_date", "end_date")
 
 
 def changes(cur, t: str, s: str, key: str, data_cols: list[str]) -> dict:
     """EXEC-CORP-ACTION F2 (the user 2026-11-30, decision A): what a round changed in rows that already existed, read
     before the upsert overwrites them: rows per changed column, rows per changed source_payload key (the ten largest), and
     for corporate actions the rows whose terms changed (a typed date, or a payload key idx_event_annotation_terms_map
-    reads: an amount, a ratio, a price, a percent; the map decides, so a new mapped key is covered without a code change).
+    reads: an amount, a ratio, a price, a percent; the ticker, the instrument code or the date's role; the map decides, so a new mapped key is covered without a code change).
     A key that changes on every pull (a last price) shows here as many rows with no change of terms."""
     out = {}
     row = cur.execute(f"""SELECT {', '.join(f'count(*) FILTER (WHERE t.{c} IS DISTINCT FROM s.{c})' for c in data_cols)}
@@ -86,7 +88,7 @@ def changes(cur, t: str, s: str, key: str, data_cols: list[str]) -> dict:
             WHERE s.source_payload -> k.k IS DISTINCT FROM t.source_payload -> k.k
             GROUP BY k.k ORDER BY 2 DESC, 1 LIMIT 10""").fetchall())
     if t == "public.stockbit_corporate_action":
-        dates = " OR ".join(f"t.{c} IS DISTINCT FROM s.{c}" for c in TERM_DATES if c in data_cols) or "false"
+        dates = " OR ".join(f"t.{c} IS DISTINCT FROM s.{c}" for c in TERM_COLUMNS if c in data_cols) or "false"
         out["changed_terms"] = cur.execute(f"""SELECT count(*) FROM {s} s JOIN {t} t USING ({key})
             WHERE {dates} OR EXISTS (SELECT 1 FROM public.idx_event_annotation_terms_map m
                                      WHERE m.action_type = s.action_type

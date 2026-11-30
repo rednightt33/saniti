@@ -19,12 +19,19 @@ import pytest
 psycopg = pytest.importorskip('psycopg')
 URL = os.environ.get('PUBLISHER_TEST_POSTGRES_URL')
 pytestmark = pytest.mark.skipif(not URL, reason='PUBLISHER_TEST_POSTGRES_URL is not set (a throwaway Postgres)')
-MIGRATION = Path(__file__).resolve().parents[3] / 'database/migrations/20261130_002_corporate_action_payout.sql'
+MIGRATIONS = Path(__file__).resolve().parents[3] / 'database/migrations'
+# the migrations that define the functions, in order; a later one replaces a body (20261130_003: the statuses, M586)
+FUNCTION_MIGRATIONS = ('20261130_002_corporate_action_payout.sql', '20261130_003_corporate_action_dates_and_statuses.sql')
 
 
 def functions_sql():
-    text = MIGRATION.read_text()
-    return text.split('-- FUNCTIONS-BEGIN', 1)[1].split('-- FUNCTIONS-END', 1)[0].split('\n', 1)[1]
+    return '\n'.join((MIGRATIONS / m).read_text().split('-- FUNCTIONS-BEGIN', 1)[1].split('-- FUNCTIONS-END', 1)[0]
+                     .split('\n', 1)[1] for m in FUNCTION_MIGRATIONS)
+
+
+def test_every_migration_that_defines_the_functions_is_loaded():
+    defining = sorted(p.name for p in MIGRATIONS.glob('*.sql') if 'FUNCTION public.corporate_action_' in p.read_text())
+    assert tuple(defining) == FUNCTION_MIGRATIONS, defining
 
 
 def tick(p):
@@ -155,9 +162,16 @@ def world(db):
     put_prices(db, 'NSPL', series(1190, ex=[(40, 5)]), [])
     put_event(db, 'N-SPLIT', 'NSPL', 'STOCK_SPLIT', cum=D[39], ex=D[40], old=1, new=5)
     put_event(db, 'N-D1', 'NSPL', 'DIVIDEND', cum=D[10], ex=D[11], amount=30)
-    # UPCA: a dividend whose cum date is after the last stored close
-    put_prices(db, 'UPCA', series(2500)[:50], [])
-    put_event(db, 'U-D1', 'UPCA', 'DIVIDEND', cum=D[55], ex=D[56], amount=100)
+    # UPCA: a dividend whose cum date is after the market's last session (D[59])
+    put_prices(db, 'UPCA', series(2500), [])
+    put_event(db, 'U-D1', 'UPCA', 'DIVIDEND', cum=D[59] + dt.timedelta(days=7), ex=D[59] + dt.timedelta(days=8), amount=100)
+    # STAL: prices stop at day 49 (suspended or delisted); a dividend of day 55 the market has passed (ca-check1 D-1)
+    put_prices(db, 'STAL', series(400)[:50], [])
+    put_event(db, 'G-D1', 'STAL', 'DIVIDEND', cum=D[55], ex=D[56], amount=10)
+    # NODT: a tender without its end date and a dividend without cum and ex date: no reference day (ca-check1 D-7)
+    put_prices(db, 'NODT', series(900), [])
+    put_event(db, 'H-TO', 'NODT', 'TENDER_OFFER', amount=950)
+    put_event(db, 'H-D1', 'NODT', 'DIVIDEND', amount=5)
     # NOTR: a split whose ratio the source left blank: every figure before it is uncertain, after it ok
     put_prices(db, 'NOTR', series(800, ex=[(30, 2)]), [(30, 2.0)])
     put_event(db, 'R-SPLIT', 'NOTR', 'STOCK_SPLIT', cum=D[29], ex=D[30])
@@ -169,7 +183,7 @@ def world(db):
     put_event(db, 'Y-BONUS', 'ZZZZ', 'BONUS_SHARE', cum=D[5], ex=D[6], old=20, new=1)
     return {'SIDA': series(1200, ex=[(15, 2), (30, 132 / 131)]), 'ENRA': raw, 'NSPL': series(1190, ex=[(40, 5)]),
             'PDPA': series(500, ex=[(25, k)]), 'TOWA': series(600), 'PSSA': series(170, ex=[(50, 31 / 30)]),
-            'TNDA': series(1500), 'UPCA': series(2500)[:50]}
+            'TNDA': series(1500), 'UPCA': series(2500), 'NODT': series(900)}
 
 
 def test_the_grid_reads_the_known_cases(db):
@@ -251,3 +265,17 @@ def test_an_action_without_terms_makes_the_figures_before_it_uncertain(db, world
     assert [b[1] for b in basis(db, 'NOTR')] == ['no_terms']
     assert p['R-D1']['day_status'] == 'basis_uncertain' and p['R-D1']['day_value'] is None
     assert p['R-D2']['day_status'] == 'ok'
+
+
+def test_a_stock_whose_prices_stopped_has_no_price_not_upcoming(db, world):
+    """ca-check1 D-1 (ERRORS M586): upcoming means after the market's last session, not after the stock's own."""
+    p = payout(db)
+    assert p['G-D1']['day_status'] == 'no_price' and p['G-D1']['day_value'] is None
+
+
+def test_an_event_without_a_reference_day_says_so(db, world):
+    """ca-check1 D-7: a tender without its end date, a dividend without cum and ex date: no_date; the last close stays."""
+    p = payout(db)
+    assert p['H-TO']['day_status'] == 'no_date' and p['H-D1']['day_status'] == 'no_date'
+    assert p['H-TO']['last_status'] == 'ok'
+    assert float(p['H-TO']['last_value']) == pytest.approx((950 / world['NODT'][-1] - 1) * 100, rel=1e-9)

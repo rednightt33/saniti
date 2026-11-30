@@ -1,5 +1,14 @@
 # Railway changelog
 
+## 2026-11-30 — EXEC-CORP-ACTION F6: migration 20261130_003 on orc-test-runner (the fixes of check ca-check1)
+
+- **The user's order (2026-11-30, UD100):** "Benarkan temuannya apabila ada temuan".
+- **orc-test-runner jobs** (`scripts/onboarding/run_job.sh`, `DATABASE_URL` set per run and removed, `VAR_REMOVED`):
+  DRYRUN `03bd03df` and APPLY `3a75d2b2` of `20261130_003_corporate_action_dates_and_statuses.sql` (DATABASE_CHANGELOG
+  2026-11-30 F6). The APPLY's first try stopped at `SET_FAILED` (the variable not set; nothing ran) and passed on the
+  next try. The run's Postgres check: REFUSED (the B6 window and the 13:45 UTC scheduled restart, which covers it).
+  No service deployed.
+
 ## 2026-11-30 — EXEC-CORP-ACTION F0: two read-only jobs on orc-test-runner; the Postgres restart check broken by a staging service (ERRORS M584)
 
 - **The user's go (2026-11-30, UD94):** "Go." (F0 and F1-F5 on the branch and dev).

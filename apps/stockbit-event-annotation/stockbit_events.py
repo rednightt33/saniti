@@ -204,6 +204,13 @@ def pull_insider(f: Fetcher, tickers: Iterable[str], workers: int = 3,
 
 # ---------------------------------------------------------------- normalizing
 
+# EXEC-CORP-ACTION ca-check1 I-3 (ERRORS M586): Stockbit sends a missing term date as a placeholder (0001-01-01,
+# 1970-01-01, 1116-12-07). No IDX corporate action falls before the exchange's reopening or after 2100, so a term date
+# outside these bounds is no date (migration 20261130_003 mended the rows loaded before). The annotation (key) date keeps
+# its own check in corp_row (a row without one is refused).
+PLAUSIBLE_DATES = (date(1977, 8, 10), date(2100, 12, 31))
+
+
 def parse_date(value) -> date | None:
     text = str(value or "").strip()[:10]
     if not text or text.startswith("0000"):
@@ -212,6 +219,12 @@ def parse_date(value) -> date | None:
         return date.fromisoformat(text)
     except ValueError:
         return None
+
+
+def term_date(value) -> date | None:
+    """A term date (cum, ex, record, pay, period start and end), or None for no date or a placeholder."""
+    d = parse_date(value)
+    return d if d is not None and PLAUSIBLE_DATES[0] <= d <= PLAUSIBLE_DATES[1] else None
 
 
 def corp_ticker(symbol: str, known: set[str]) -> tuple[str, str | None]:
@@ -241,7 +254,7 @@ def corp_row(slug: str, row: dict, known: set[str]) -> dict:
            "source_record_id": rid, "symbol": symbol, "ticker": ticker, "instrument_code": instrument,
            "annotation_date": ann, "annotation_date_role": spec["role"]}
     for f in DATE_FIELDS:
-        out[f"{f}_date"] = parse_date(row.get(spec[f])) if spec.get(f) else None
+        out[f"{f}_date"] = term_date(row.get(spec[f])) if spec.get(f) else None
     out["source_payload"] = row
     return out
 
