@@ -18812,3 +18812,13 @@ Di luar lingkup: rilis ke live (nanti atas permintaan), insider di halaman ini, 
   rasio janggal: SDRA) dan yang ambigu disembunyikan dengan alasan.
 - **Ditemukan di luar lingkup:** skrip restart Postgres gagal sejak layanan staging baru (ERRORS M584), diperbaiki di
   branch; unggahan `postgres-memory-cron` menunggu konfirmasi user.
+
+**Jawaban user 2026-11-30 (verbatim):** "Oke, boleh untuk deploy perbaikan restore progress. Kemudian kan saham ini di-update on daily basis. Jadi kita menimpa daftar saham atau daftar event. Bagaimana 36 ambigu dan 17 gagal akan tetap disembunyikan ketika esok hari proses berjalan. Untuk 143 ticker yang punya event tapi tidak ada di terminal, tetap ditampilkan. Dengan keterangan bahwa saham tersebut kemungkinan sudah suspend atau delisting."
+- **Deploy `postgres-memory-cron`:** dikonfirmasi; diunggah 2026-11-30 (RAILWAY_CHANGELOG, ERRORS M584).
+- **143 ticker di luar daftar EDGE → ditampilkan** dengan keterangan bahwa saham itu kemungkinan sudah disuspensi atau
+  delisting; tanpa nama dari daftar EDGE, tanpa yield (tidak ada harga), tanpa tombol Terminal.
+- **Yang ambigu dan gagal tetap tersembunyi:** keputusan tampil/sembunyi tidak disimpan sebagai daftar; fungsi database
+  menghitung ulang setiap event dari data saat dibaca (event Stockbit + harga) pada setiap pembaruan. Selama datanya sama,
+  hasilnya sama; bila Stockbit menambah aksi yang hilang, memperbaiki rasio, atau harga ditarik ulang, angka itu otomatis
+  benar dan tampil; event baru yang gagal otomatis tersembunyi. Jumlah tersembunyi per alasan dicatat di meta berkas dan
+  log publisher setiap lari, dengan tes yang mengunci aturannya.

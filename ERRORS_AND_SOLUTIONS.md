@@ -8896,7 +8896,7 @@ in its staleness check.
   (`main.py:901` → `903`, `screeners.routes`; look-ahead gate run 46144651198, job screener-worker). Every pointer into
   that file moved through its line diff from `origin/main` (1 moved, none inside a changed hunk); the pointer test passes.
 
-### M584 — The Postgres restart check refused on every run: a service of another environment has no instance in dev (2026-11-30; fixed in `f0390901`, on the branch; tested by its author only)
+### M584 — The Postgres restart check refused on every run: a service of another environment has no instance in dev (2026-11-30; fixed in `f0390901`, on the branch and uploaded to postgres-memory-cron 2026-11-30 (`dd5d80fc`); tested by its author only)
 
 - **Symptom:** both EXEC-CORP-ACTION F0 jobs (`scripts/onboarding/run_job.sh`, 2026-11-30 ~09:30 UTC) ended with
   `POSTGRES_MEMORY_CHECK` / `Railway refused: ServiceInstance not found`; `python3 scripts/restart_postgres.py` alone gave the
@@ -8914,9 +8914,9 @@ in its staleness check.
 - **Fix (`f0390901`):** `services_by_name()` returns only the services with an instance in this environment (one GraphQL query,
   the instances included); test `test_a_service_of_another_environment_is_left_out`. Read back: `restart_postgres.py` (check)
   runs to its verdict again (2026-11-30 09:58 UTC: REFUSED for memory 0.57 GB and crons due, the normal guards).
-  `postgres-memory-cron` still runs the old upload until it is deployed again (`apps/postgres-memory-cron/deploy.sh`, with
-  the user's confirmation).
-- **Status:** FIXED on the branch; the cron service's copy not deployed.
+  `postgres-memory-cron` uploaded with the fix 2026-11-30 10:08 UTC (deployment `dd5d80fc`, SUCCESS; the user: "Oke, boleh
+  untuk deploy perbaikan restore progress"); its next scheduled run (13:45 UTC) is the first on the new code.
+- **Status:** FIXED (script on the branch, the cron service's upload deployed).
 - **Lesson:** a script that walks a project's services must ask only those of its own environment; a new environment or
   service elsewhere must not stop a guard.
 

@@ -15140,7 +15140,7 @@
    "fix_commits": [
     "f0390901"
    ],
-   "fix_note": "f0390901: services_by_name() keeps only the services with an instance in this environment",
+   "fix_note": "f0390901: services_by_name() keeps only the services with an instance in this environment; uploaded to postgres-memory-cron 2026-11-30 (deployment dd5d80fc)",
    "runs_on": "branch",
    "author_test": "scripts/tests/test_restart_postgres.py 26 passed (new: a service of another environment is left out); restart_postgres.py check against the live project 2026-11-30 09:58 UTC reached its verdict",
    "status": "waiting",

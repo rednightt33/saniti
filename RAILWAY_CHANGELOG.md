@@ -11,8 +11,11 @@
   `market-brief-staging-poc` (environment staging only, created 2026-11-30 04:01 UTC, not by this session) has no instance
   in dev and `scripts/restart_postgres.py` asked it its cron schedule (ERRORS M584). Fixed on the branch (`f0390901`); the
   check reached its verdict again at 09:58 UTC. `postgres-memory-cron` (09:45 and 20:45 WIB) still runs the old upload
-  until it is deployed again with the user's confirmation. No service was deployed; `DB2` and `market-brief-staging-poc`
-  untouched.
+  until it is deployed again with the user's confirmation. `DB2` and `market-brief-staging-poc` untouched.
+- **`postgres-memory-cron` uploaded** 2026-11-30 10:08 UTC (`apps/postgres-memory-cron/deploy.sh`, the branch's
+  `scripts/restart_postgres.py` with `f0390901`; deployment `dd5d80fc` SUCCESS). The user: "Oke, boleh untuk deploy perbaikan
+  restore progress". Before: no deployment of it waiting. A cron service does not run on upload; the 13:45 UTC run is the
+  first on the new code. No other service deployed.
 
 ## 2026-11-29 — The beta on `0fd6cbea`: the Radar board two stock cards per column (option 10); the live site unchanged on `53b4fafb`
 
