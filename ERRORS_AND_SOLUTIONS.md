@@ -8896,7 +8896,7 @@ in its staleness check.
   (`main.py:901` → `903`, `screeners.routes`; look-ahead gate run 46144651198, job screener-worker). Every pointer into
   that file moved through its line diff from `origin/main` (1 moved, none inside a changed hunk); the pointer test passes.
 
-### M583 — A dividend yield, a tender premium and a split's "price after" mix a nominal per-share figure with a split-adjusted close (2026-11-30; open, asked UD89)
+### M583 — A dividend yield, a tender premium and a split's "price after" mix a nominal per-share figure with a split-adjusted close (2026-11-30; open: the Terminal part decided, UD89 C; the new page asked, UD93)
 
 - **Found:** the audit of the user's Corporate Actions HTML (EXEC-CORP-ACTION, `verification/corp_action/AUDIT.md` D1). BBCA
   cash dividend Rp 432, ex 2021-04-08, shows "Yield 6.95%": the close it divides by, 6,215, is the March 2021 close on the
@@ -8936,7 +8936,9 @@ in its staleness check.
   that date with the factor of the later share-count actions the stored history carries (derived from
   `idx_event_annotation` ratios and the per-action basis the publisher already measures, EXEC-PRICE-DISTORTION), in one
   function both files use. Until the user answers, nothing changes.
-- **Status:** OPEN.
+- **User decision 2026-11-30 (UD89, verbatim: "C sajalah untuk terminal"):** the events file drops its three computed rows;
+  the Terminal shows the source's terms only. The Corporate Actions page's Remarks: asked (UD93).
+- **Status:** OPEN (decided for the Terminal, not built; the page asked).
 - **Lesson:** a per-share amount and a price must be on the same share basis before they are divided; a split-adjusted
   history is not the price an investor saw on that day.
 
