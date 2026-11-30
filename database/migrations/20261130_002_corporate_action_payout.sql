@@ -74,9 +74,8 @@ LANGUAGE plpgsql STABLE
 AS $function$
 #variable_conflict use_column
 DECLARE
-    v_t record;
     v_g record;
-    v_last date;
+    v_cur text;
     v_older date;
     v_w numeric[];
     v_c numeric;
@@ -94,132 +93,139 @@ DECLARE
     v_prem integer;
     v_kinds constant text[] := ARRAY['STOCK_SPLIT', 'REVERSE_SPLIT', 'BONUS_SHARE', 'RIGHT_ISSUE', 'STOCK_DIVIDEND'];
 BEGIN
-    FOR v_t IN SELECT DISTINCT e.ticker FROM public.idx_event_annotation AS e
-               WHERE e.event_family = 'CORPORATE_ACTION' AND e.event_type = ANY (v_kinds) AND e.ex_date IS NOT NULL
-               ORDER BY 1
-    LOOP
-        SELECT p.date INTO v_last FROM public."Price_Stock_Indonesia_IDX" AS p
-        WHERE p.ticker = v_t.ticker AND p.timeframe = 'Daily' AND p.is_final ORDER BY p.date DESC LIMIT 1;
-        CONTINUE WHEN v_last IS NULL;
-        v_c := 1;
-        v_unc := false;
-        -- newest first; actions on one ex date are applied together
-        FOR v_g IN SELECT e.ex_date, array_agg(e.event_key ORDER BY e.event_key) AS keys,
+    -- one ordered pass over the share-count actions grouped by ticker and ex date, newest first per ticker; the previous
+    -- (older) ex date by a window function and each ticker's last close read once (no per-action scan of the event table,
+    -- whose insider rows share the ticker index)
+    FOR v_g IN WITH acts AS (
+                   SELECT e.ticker, e.ex_date, array_agg(e.event_key ORDER BY e.event_key) AS keys,
                           array_agg(e.event_type ORDER BY e.event_key) AS types,
                           array_agg(e.ratio_old ORDER BY e.event_key) AS olds,
                           array_agg(e.ratio_new ORDER BY e.event_key) AS news,
                           array_agg(e.amount_per_share ORDER BY e.event_key) AS xs
                    FROM public.idx_event_annotation AS e
-                   WHERE e.ticker = v_t.ticker AND e.event_family = 'CORPORATE_ACTION' AND e.event_type = ANY (v_kinds)
-                     AND e.ex_date IS NOT NULL AND e.ex_date <= v_last
-                   GROUP BY e.ex_date ORDER BY e.ex_date DESC
-        LOOP
-            SELECT max(e.ex_date) INTO v_older FROM public.idx_event_annotation AS e
-            WHERE e.ticker = v_t.ticker AND e.event_family = 'CORPORATE_ACTION' AND e.event_type = ANY (v_kinds)
-              AND e.ex_date < v_g.ex_date;
-            -- the five sessions before the ex date, after the previous action (the window never crosses one)
-            SELECT array_agg(x.close ORDER BY x.date DESC) INTO v_w
-            FROM (SELECT p.date, p.close FROM public."Price_Stock_Indonesia_IDX" AS p
-                  WHERE p.ticker = v_t.ticker AND p.timeframe = 'Daily' AND p.is_final AND p.date < v_g.ex_date
-                    AND (v_older IS NULL OR p.date >= v_older)
-                  ORDER BY p.date DESC LIMIT 5) AS x;
-            v_f := 1;
-            v_bad := NULL;
-            v_prem := 0;
-            IF v_w IS NULL THEN
-                v_bad := 'no_price';
-            ELSE
-                FOR i IN 1 .. array_length(v_g.keys, 1) LOOP
-                    IF v_g.olds[i] IS NULL OR v_g.news[i] IS NULL OR v_g.olds[i] <= 0 OR v_g.news[i] <= 0 THEN
+                   WHERE e.event_family = 'CORPORATE_ACTION' AND e.event_type = ANY (v_kinds) AND e.ex_date IS NOT NULL
+                   GROUP BY e.ticker, e.ex_date
+               ), lastd AS (
+                   SELECT t.ticker, (SELECT p.date FROM public."Price_Stock_Indonesia_IDX" AS p
+                                     WHERE p.ticker = t.ticker AND p.timeframe = 'Daily' AND p.is_final
+                                     ORDER BY p.date DESC LIMIT 1) AS last_d
+                   FROM (SELECT DISTINCT a.ticker FROM acts AS a) AS t
+               ), ordered AS (
+                   SELECT a.*, l.last_d,
+                          lead(a.ex_date) OVER (PARTITION BY a.ticker ORDER BY a.ex_date DESC) AS older_ex
+                   FROM acts AS a JOIN lastd AS l ON l.ticker = a.ticker
+               )
+               SELECT * FROM ordered AS o WHERE o.last_d IS NOT NULL AND o.ex_date <= o.last_d
+               ORDER BY o.ticker, o.ex_date DESC
+    LOOP
+        IF v_cur IS DISTINCT FROM v_g.ticker THEN
+            v_cur := v_g.ticker;
+            v_c := 1;
+            v_unc := false;
+        END IF;
+        v_older := v_g.older_ex;
+        -- the five sessions before the ex date, after the previous action (the window never crosses one)
+        SELECT array_agg(x.close ORDER BY x.date DESC) INTO v_w
+        FROM (SELECT p.date, p.close FROM public."Price_Stock_Indonesia_IDX" AS p
+              WHERE p.ticker = v_g.ticker AND p.timeframe = 'Daily' AND p.is_final AND p.date < v_g.ex_date
+                AND (v_older IS NULL OR p.date >= v_older)
+              ORDER BY p.date DESC LIMIT 5) AS x;
+        v_f := 1;
+        v_bad := NULL;
+        v_prem := 0;
+        IF v_w IS NULL THEN
+            v_bad := 'no_price';
+        ELSE
+            FOR i IN 1 .. array_length(v_g.keys, 1) LOOP
+                IF v_g.olds[i] IS NULL OR v_g.news[i] IS NULL OR v_g.olds[i] <= 0 OR v_g.news[i] <= 0 THEN
+                    v_bad := 'no_terms';
+                    EXIT;
+                END IF;
+                IF v_g.types[i] IN ('STOCK_SPLIT', 'REVERSE_SPLIT') THEN
+                    v_part := v_g.news[i] / v_g.olds[i];
+                ELSIF v_g.types[i] IN ('BONUS_SHARE', 'STOCK_DIVIDEND') THEN
+                    v_part := (v_g.olds[i] + v_g.news[i]) / v_g.olds[i];
+                ELSE
+                    IF v_g.xs[i] IS NULL OR v_g.xs[i] <= 0 THEN
                         v_bad := 'no_terms';
                         EXIT;
                     END IF;
-                    IF v_g.types[i] IN ('STOCK_SPLIT', 'REVERSE_SPLIT') THEN
-                        v_part := v_g.news[i] / v_g.olds[i];
-                    ELSIF v_g.types[i] IN ('BONUS_SHARE', 'STOCK_DIVIDEND') THEN
-                        v_part := (v_g.olds[i] + v_g.news[i]) / v_g.olds[i];
+                    v_a := v_w[1] * v_c * v_f;          -- the stored cum close on the scale after the newer actions
+                    IF v_g.xs[i] >= v_a THEN
+                        -- a rights issue at or above the market price has no theoretical drop and TradingView does
+                        -- not adjust for it (F0 2026-11-30: TOWR 2025, TRIS 2019, KMTR 2019, AGRO, BNBA, BBYB, CCSI):
+                        -- the exercise price at or above the stored cum close means it is at or above the traded one
+                        -- too (the stored close is the traded price or the theoretical one between it and the exercise)
+                        v_part := 1;
+                        v_prem := v_prem + 1;
                     ELSE
-                        IF v_g.xs[i] IS NULL OR v_g.xs[i] <= 0 THEN
+                        v_part := ((v_g.olds[i] + v_g.news[i]) * v_a - v_g.news[i] * v_g.xs[i]) / v_g.olds[i] / v_a;
+                        IF v_part <= 0 THEN
                             v_bad := 'no_terms';
                             EXIT;
                         END IF;
-                        v_a := v_w[1] * v_c * v_f;          -- the stored cum close on the scale after the newer actions
-                        IF v_g.xs[i] >= v_a THEN
-                            -- a rights issue at or above the market price has no theoretical drop and TradingView does
-                            -- not adjust for it (F0 2026-11-30: TOWR 2025, TRIS 2019, KMTR 2019, AGRO, BNBA, BBYB, CCSI):
-                            -- the exercise price at or above the stored cum close means it is at or above the traded one
-                            -- too (the stored close is the traded price or the theoretical one between it and the exercise)
-                            v_part := 1;
-                            v_prem := v_prem + 1;
-                        ELSE
-                            v_part := ((v_g.olds[i] + v_g.news[i]) * v_a - v_g.news[i] * v_g.xs[i]) / v_g.olds[i] / v_a;
-                            IF v_part <= 0 THEN
-                                v_bad := 'no_terms';
-                                EXIT;
-                            END IF;
-                        END IF;
                     END IF;
-                    v_f := v_f * v_part;
-                END LOOP;
-            END IF;
-            IF v_bad IS NOT NULL THEN
-                v_dec := v_bad;
-                v_unc := true;
-            ELSIF v_prem = array_length(v_g.keys, 1) THEN
-                v_dec := 'not_carried';                   -- rights at or above the market only
-            ELSE
-                v_ok_c := NOT EXISTS (SELECT 1 FROM unnest(v_w) AS w(v)
-                                      WHERE NOT public.corporate_action_on_price_grid(w.v * v_c * v_f));
-                v_ok_n := NOT EXISTS (SELECT 1 FROM unnest(v_w) AS w(v)
-                                      WHERE NOT public.corporate_action_on_price_grid(w.v * v_c));
-                IF v_ok_c AND NOT v_ok_n THEN
-                    v_dec := 'carried';
-                    v_c := v_c * v_f;
-                ELSIF v_ok_n AND NOT v_ok_c THEN
-                    v_dec := 'not_carried';
-                ELSIF v_ok_c AND v_ok_n AND abs(v_f - 1) < 0.0005 THEN
-                    v_dec := 'carried';                   -- indistinguishable and immaterial
-                    v_c := v_c * v_f;
-                ELSIF v_ok_c AND v_ok_n THEN
-                    -- both land on the grid (a split of whole numbers keeps a raw price on it): the price break at the ex
-                    -- date decides. A history that does not carry the action falls by about the action's own ratio
-                    -- (1 / factor; for rights the ex-rights price over the cum close); one that carries it does not.
-                    SELECT p.close INTO v_after FROM public."Price_Stock_Indonesia_IDX" AS p
-                    WHERE p.ticker = v_t.ticker AND p.timeframe = 'Daily' AND p.is_final AND p.date >= v_g.ex_date
-                    ORDER BY p.date ASC LIMIT 1;
-                    v_raw := 1 / v_f;
-                    IF array_length(v_g.keys, 1) = 1 AND v_g.types[1] = 'RIGHT_ISSUE' THEN
-                        v_a := v_w[1] * v_c;
-                        v_raw := (v_g.olds[1] * v_a + v_g.news[1] * v_g.xs[1]) / ((v_g.olds[1] + v_g.news[1]) * v_a);
-                    END IF;
-                    v_r := CASE WHEN v_after > 0 AND v_w[1] > 0 THEN v_after / v_w[1] END;
-                    IF v_r IS NOT NULL AND v_raw > 0 AND abs(ln(v_raw)) >= 0.05 THEN
-                        IF abs(ln(v_r)) < abs(ln(v_r) - ln(v_raw)) THEN
-                            v_dec := 'carried';
-                            v_c := v_c * v_f;
-                        ELSE
-                            v_dec := 'not_carried';
-                        END IF;
+                END IF;
+                v_f := v_f * v_part;
+            END LOOP;
+        END IF;
+        IF v_bad IS NOT NULL THEN
+            v_dec := v_bad;
+            v_unc := true;
+        ELSIF v_prem = array_length(v_g.keys, 1) THEN
+            v_dec := 'not_carried';                   -- rights at or above the market only
+        ELSE
+            v_ok_c := NOT EXISTS (SELECT 1 FROM unnest(v_w) AS w(v)
+                                  WHERE NOT public.corporate_action_on_price_grid(w.v * v_c * v_f));
+            v_ok_n := NOT EXISTS (SELECT 1 FROM unnest(v_w) AS w(v)
+                                  WHERE NOT public.corporate_action_on_price_grid(w.v * v_c));
+            IF v_ok_c AND NOT v_ok_n THEN
+                v_dec := 'carried';
+                v_c := v_c * v_f;
+            ELSIF v_ok_n AND NOT v_ok_c THEN
+                v_dec := 'not_carried';
+            ELSIF v_ok_c AND v_ok_n AND abs(v_f - 1) < 0.0005 THEN
+                v_dec := 'carried';                   -- indistinguishable and immaterial
+                v_c := v_c * v_f;
+            ELSIF v_ok_c AND v_ok_n THEN
+                -- both land on the grid (a split of whole numbers keeps a raw price on it): the price break at the ex
+                -- date decides. A history that does not carry the action falls by about the action's own ratio
+                -- (1 / factor; for rights the ex-rights price over the cum close); one that carries it does not.
+                SELECT p.close INTO v_after FROM public."Price_Stock_Indonesia_IDX" AS p
+                WHERE p.ticker = v_g.ticker AND p.timeframe = 'Daily' AND p.is_final AND p.date >= v_g.ex_date
+                ORDER BY p.date ASC LIMIT 1;
+                v_raw := 1 / v_f;
+                IF array_length(v_g.keys, 1) = 1 AND v_g.types[1] = 'RIGHT_ISSUE' THEN
+                    v_a := v_w[1] * v_c;
+                    v_raw := (v_g.olds[1] * v_a + v_g.news[1] * v_g.xs[1]) / ((v_g.olds[1] + v_g.news[1]) * v_a);
+                END IF;
+                v_r := CASE WHEN v_after > 0 AND v_w[1] > 0 THEN v_after / v_w[1] END;
+                IF v_r IS NOT NULL AND v_raw > 0 AND abs(ln(v_raw)) >= 0.05 THEN
+                    IF abs(ln(v_r)) < abs(ln(v_r) - ln(v_raw)) THEN
+                        v_dec := 'carried';
+                        v_c := v_c * v_f;
                     ELSE
-                        v_dec := 'ambiguous';
-                        v_unc := true;
+                        v_dec := 'not_carried';
                     END IF;
                 ELSE
-                    v_dec := 'unverified';
+                    v_dec := 'ambiguous';
                     v_unc := true;
                 END IF;
+            ELSE
+                v_dec := 'unverified';
+                v_unc := true;
             END IF;
-            ticker := v_t.ticker;
-            ex_date := v_g.ex_date;
-            event_keys := v_g.keys;
-            event_types := v_g.types;
-            factor := v_f;
-            decision := v_dec;
-            factor_before := v_c;
-            uncertain_before := v_unc;
-            window_sessions := coalesce(array_length(v_w, 1), 0);
-            RETURN NEXT;
-        END LOOP;
+        END IF;
+        ticker := v_g.ticker;
+        ex_date := v_g.ex_date;
+        event_keys := v_g.keys;
+        event_types := v_g.types;
+        factor := v_f;
+        decision := v_dec;
+        factor_before := v_c;
+        uncertain_before := v_unc;
+        window_sessions := coalesce(array_length(v_w, 1), 0);
+        RETURN NEXT;
     END LOOP;
 END
 $function$;
@@ -233,6 +239,11 @@ LANGUAGE sql STABLE
 AS $function$
     WITH basis AS MATERIALIZED (
         SELECT * FROM public.corporate_action_price_basis()
+    ), actd AS MATERIALIZED (     -- every share-count ex date per ticker, announced ones included
+        SELECT a.ticker, array_agg(a.ex_date) AS exs FROM public.idx_event_annotation AS a
+        WHERE a.event_family = 'CORPORATE_ACTION' AND a.ex_date IS NOT NULL
+          AND a.event_type IN ('STOCK_SPLIT', 'REVERSE_SPLIT', 'BONUS_SHARE', 'RIGHT_ISSUE', 'STOCK_DIVIDEND')
+        GROUP BY a.ticker
     ), ev AS (
         SELECT e.event_key, e.ticker, e.event_type,
                CASE e.event_type WHEN 'DIVIDEND' THEN 'dividend_yield' WHEN 'TENDER_OFFER' THEN 'tender_premium'
@@ -262,11 +273,9 @@ AS $function$
         SELECT x.*, coalesce(b.factor_before, 1) AS day_factor, coalesce(b.uncertain_before, false) AS uncertain,
                (SELECT max(o.ex_date) FROM basis AS o WHERE o.ticker = x.ticker AND o.ex_date <= x.day_date) AS older_ex,
                -- a share-count action between the reference date and the last close, either way (announced ones included)
-               EXISTS (SELECT 1 FROM public.idx_event_annotation AS a
-                       WHERE a.ticker = x.ticker AND a.event_family = 'CORPORATE_ACTION'
-                         AND a.event_type IN ('STOCK_SPLIT', 'REVERSE_SPLIT', 'BONUS_SHARE', 'RIGHT_ISSUE', 'STOCK_DIVIDEND')
-                         AND a.ex_date > least(x.ref_date, x.last_date) AND a.ex_date <= greatest(x.ref_date, x.last_date))
-                   AS action_between
+               EXISTS (SELECT 1 FROM actd AS a, unnest(a.exs) AS d(ex)
+                       WHERE a.ticker = x.ticker AND d.ex > least(x.ref_date, x.last_date)
+                         AND d.ex <= greatest(x.ref_date, x.last_date)) AS action_between
         FROM dayx AS x
         LEFT JOIN LATERAL (SELECT b.factor_before, b.uncertain_before FROM basis AS b
                            WHERE b.ticker = x.ticker AND b.ex_date > x.day_date
