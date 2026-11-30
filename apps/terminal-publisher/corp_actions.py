@@ -1,10 +1,10 @@
 """EXEC-CORP-ACTION F3 (the user's go 2026-11-30, UD94): the Corporate Actions page's file.
 
-One gzip JSON file of the family `corp-actions/`, content-keyed as the other pages' are
-(`corp-actions/corp-actions-events.<first 16 hex of sha256>.json.gz`) and indexed in state.json `corp-actions`;
+One gzip JSON file of the family `corp_actions/`, content-keyed as the other pages' are
+(`corp_actions/corp_actions-events.<first 16 hex of sha256>.json.gz`) and indexed in state.json `corp_actions`;
 terminal-api presigns it only for the EDGE gateway key. CORP_ACTION_FORMULAS.md explains every figure.
 
-  corp-actions-events   every corporate action of idx_event_annotation (all types, all dates, the terms as typed columns
+  corp_actions-events   every corporate action of idx_event_annotation (all types, all dates, the terms as typed columns
                         of migrations 20261026_002 and 20261130_001), of the stocks of EDGE's list and of the tickers
                         outside it (the user 2026-11-30: shown, marked as possibly suspended or delisted); funds and indices
                         left out (UD92 "OK": stocks only); with the payout figures of public.corporate_action_payout()
@@ -31,8 +31,8 @@ from collections import Counter
 from pathlib import Path
 
 SCHEMA = 1
-NAME = re.compile(r'corp-actions-events')
-FILE = 'corp-actions-events'
+NAME = re.compile(r'corp_actions-events')
+FILE = 'corp_actions-events'
 ACTION = 'public.idx_event_annotation'
 UNIVERSE = 'public."IDX_Stock_Universe"'
 PRICE = 'public."Price_Stock_Indonesia_IDX"'
@@ -84,7 +84,7 @@ MEANS = {
     'bonus': 'bonus share: new shares per 100 held (rn / ro x 100)',
 }
 CODE = hashlib.md5(Path(__file__).read_bytes()).hexdigest()
-MAINTAINED_BY = ('daily', 'backfill', 'events', 'corp-actions')   # the modes that rebuild the file when its stamp changed
+MAINTAINED_BY = ('daily', 'backfill', 'events', 'corp_actions')   # the modes that rebuild the file when its stamp changed
 UNAVAILABLE = 'public.corporate_action_payout() or idx_event_annotation.first_seen_at missing (migrations 20261130_001/002)'
 _BUILT = {}      # id(connection) -> the document of this run (stamp() builds, files() reuses it)
 
@@ -161,7 +161,7 @@ def digest(doc):
 
 def stamp(conn):
     """The stamp of the publication: the file's own content and this module's code (a run builds it once: files()
-    reuses the document). A run whose stamp equals state.json `corp-actions_stamp` carries the index forward."""
+    reuses the document). A run whose stamp equals state.json `corp_actions_stamp` carries the index forward."""
     doc = build(lambda sql, params: conn.execute(sql, params).fetchall())
     _BUILT.clear()
     _BUILT[id(conn)] = doc

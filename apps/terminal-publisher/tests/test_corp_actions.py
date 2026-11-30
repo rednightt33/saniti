@@ -119,7 +119,7 @@ def test_stamp_builds_once_and_files_reuses_it():
     files, kept, carry = C.files(conn, {}, [])
     assert len(conn.f.seen) == 6 and kept == [] and carry == {'code': C.CODE}          # no second build
     (name, doc, n, as_of), = files
-    assert name == 'corp-actions-events' and C.NAME.fullmatch(name) and n == 7 and as_of == '2026-11-09'
+    assert name == 'corp_actions-events' and C.NAME.fullmatch(name) and n == 7 and as_of == '2026-11-09'
     assert C.digest(doc) == stamp[0]
 
 

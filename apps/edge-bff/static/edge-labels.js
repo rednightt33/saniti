@@ -162,6 +162,8 @@ window.EdgeLabels = {
   // EXEC-SECTOR-ANALYSIS S3 (the user 2026-11-26: "Nama page baru ini adalah Sector Analysis"): the tab right after
   // Overview in the rail
   sector: { nav:"Sector Analysis", frameTitle:"Sector analysis" },
+  // EXEC-CORP-ACTION F4 (the user 2026-11-30: "kita akan buat page baru which page corporate action"): after Radar
+  "corp_actions": { nav:"Corporate Actions", frameTitle:"Corporate actions" },
   // EXEC-WATCHLIST L5 (user go 2026-11-16): the Watchlist tab, after Overview in the rail (after Sector Analysis since
   // EXEC-SECTOR-ANALYSIS)
   watchlist: { nav:"Watchlist", frameTitle:"Watchlist" },
@@ -174,7 +176,7 @@ window.EdgeLabels = {
   // misalkan Edge, - terminal, backtest, screener"): the browser tab's title on each page
   pages: { loading:"EDGE", signIn:"EDGE — Sign In", monitor:"EDGE — Monitor", terminal:"EDGE — Terminal",
     backtest:"EDGE — Backtest", screener:"EDGE — Screener", radar:"EDGE — Radar",
-    overview:"EDGE — Overview", sector:"EDGE — Sector Analysis", watchlist:"EDGE — Watchlist", admin:"EDGE — Admin",
+    overview:"EDGE — Overview", sector:"EDGE — Sector Analysis", "corp_actions":"EDGE — Corporate Actions", watchlist:"EDGE — Watchlist", admin:"EDGE — Admin",
     register:"EDGE — Create Account", verify:"EDGE — Enter Code", forgot:"EDGE — Forgot Password",
     reset:"EDGE — New Password", mfa:"EDGE — Authenticator" },
   // track guest (decision 1 of 2026-11-19, the user: "ketika dia klik ticker selain bbca maka akan keluar pop up box to

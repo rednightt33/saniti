@@ -61,6 +61,8 @@ ROUTE_CAPS = {
     ('GET', '/api/v1/overview/file/{name}'): ('overview.view', False),
     ('GET', '/api/v1/sector/index'): ('sector.view', False),               # EXEC-SECTOR-ANALYSIS S3
     ('GET', '/api/v1/sector/file/{name}'): ('sector.view', False),
+    ('GET', '/api/v1/corp_actions/index'): ('corp_actions.view', False),   # EXEC-CORP-ACTION F4
+    ('GET', '/api/v1/corp_actions/file/{name}'): ('corp_actions.view', False),
     ('GET', '/api/v1/radar/index'): ('radar.view', False),
     ('GET', '/api/v1/radar/file/{name}'): ('radar.view', False),
     ('GET', '/api/v1/watchlist/index'): ('watchlist.view', False),
@@ -68,7 +70,7 @@ ROUTE_CAPS = {
 }
 # the routes of this stage: the Monitor's, the Terminal proxy's and the page files'
 IN_SCOPE = re.compile(r'/api/v1/(?:runs|conversations|exports|models)(?:/.*)?|/api/terminal/v1/.*'
-                      r'|/api/v1/(?:overview|radar|sector|watchlist)/(?:index|file/\{name\})')
+                      r'|/api/v1/(?:overview|radar|sector|corp_actions|watchlist)/(?:index|file/\{name\})')
 # what each refused request sends (a valid shape, so only the capability can refuse it)
 BODIES = {
     ('POST', '/api/v1/runs'): {'message': 'Explain GOTO', 'submission_key': 'one'},
@@ -90,6 +92,7 @@ def concrete(path, method):
         out = '/api/terminal/v1/bundle'
     return out.replace('/overview/file/radar-days', '/overview/file/overview-meta') \
               .replace('/sector/file/radar-days', '/sector/file/sector-meta') \
+              .replace('/corp_actions/file/radar-days', '/corp_actions/file/corp_actions-events') \
               .replace('/watchlist/file/radar-days', '/watchlist/file/watchlist-stocks')
 
 

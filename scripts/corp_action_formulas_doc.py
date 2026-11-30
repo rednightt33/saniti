@@ -20,7 +20,7 @@ CORP_ACTION_FORMULAS.md has two parts:
   python3 scripts/corp_action_formulas_doc.py --check   --repo, and the three functions as dev holds them equal the
                                                         document's (read-only: DATABASE_URL, else pgweb)
 
-corp_actions.py's fingerprint is also the publisher's CODE (the last element of state.json `corp-actions_stamp`).
+corp_actions.py's fingerprint is also the publisher's CODE (the last element of state.json `corp_actions_stamp`).
 scripts/tests/test_corp_action_formulas_doc.py runs --repo on every push; .github/workflows/database-schema-docs.yml runs
 --check every day (the migration is applied on dev since 2026-11-30). After a formula change: change the code, run
 --write, update the explanation and its explained-for line, commit them together.

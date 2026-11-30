@@ -63,7 +63,10 @@ def test_no_tab_is_at_the_lab_stage_yet():
     # 'support' (Phase 4, the contact-support panel's capability support.send; a dialog of the rail, not a page): the
     # user, 2026-11-22: "saya minta dibuatkan panel sebelah kiri di live iconnya kotak surat", "go"; 'sector'
     # (EXEC-SECTOR-ANALYSIS decision F, the user 2026-11-26: "f released saja dulu di main")
-    assert released == {'terminal', 'backtest', 'screener', 'watchlist', 'radar', 'overview', 'support', 'sector'}, (
+    # 'corp_actions' (EXEC-CORP-ACTION UD90 "A", the user 2026-11-30: released on main like Sector Analysis, the live site
+    # on request; UD97 "B": no plan holds corp_actions.view, the admin only)
+    assert released == {'terminal', 'backtest', 'screener', 'watchlist', 'radar', 'overview', 'support', 'sector',
+                        'corp_actions'}, (
         f'the released tabs are {sorted(released)}: a new tab enters "released" only with the user\'s go and with this '
         'list (LIVE_PROMOTION.md section 3; 3f round 2, TRC2-8)')
 

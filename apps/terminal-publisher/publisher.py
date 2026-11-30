@@ -34,7 +34,7 @@ Modes (TERMINAL_PUBLISH_MODE, or the first argument):
                 them when the stamp changed, carrying what did not change (OVERVIEW_FORMULAS.md).
   watchlist     EXEC-WATCHLIST: rebuild the Watchlist's daily file (watchlist.py) whatever its stamp; daily and backfill
                 rebuild it when its content changed (WATCHLIST_FORMULAS.md). One date of each source: not a large read.
-  corp-actions  EXEC-CORP-ACTION: rebuild the Corporate Actions file (corp_actions.py) whatever its stamp; daily, backfill and
+  corp_actions  EXEC-CORP-ACTION: rebuild the Corporate Actions file (corp_actions.py) whatever its stamp; daily, backfill and
                 events rebuild it when its stamp (its content) changed (CORP_ACTION_FORMULAS.md).
   sector        EXEC-SECTOR-ANALYSIS: rebuild every Sector Analysis file (sector.py) whatever its stamp, reading every
                 series date's stock closes and counting every stock's sessions in status back over Feature 04 (a large
@@ -123,8 +123,8 @@ Objects (all under v1/; <sha> is the sha256 of the object's gzip bytes, ERRORS M
                                    `overview`; `overview_carry` (publisher-private) holds what the next run reuses
   watchlist/{name}.<sha16>.json.gz EXEC-WATCHLIST (user go 2026-11-16): the Watchlist's daily file (watchlist.py:
                                    watchlist-stocks), indexed in state.json `watchlist`
-  corp-actions/{name}.<sha16>.json.gz  EXEC-CORP-ACTION (user go 2026-11-30): the Corporate Actions file (corp_actions.py:
-                                   corp-actions-events), indexed in state.json `corp-actions`
+  corp_actions/{name}.<sha16>.json.gz  EXEC-CORP-ACTION (user go 2026-11-30): the Corporate Actions file (corp_actions.py:
+                                   corp_actions-events), indexed in state.json `corp_actions`
   sector/{name}.<sha16>.json.gz    EXEC-SECTOR-ANALYSIS (user go 2026-11-26): the Sector Analysis files (sector.py:
                                    sector-meta, sector-series, sector-day-YYYY-MM-DD, sector-stocks-<index>), indexed in
                                    state.json `sector`; `sector_carry` (publisher-private) holds what the next run reuses
@@ -637,7 +637,7 @@ HEALTH_SOURCE = 'Terminal_Publisher_Health'
 # the step a failed put belongs to, by its key's first part (a failed run's alert names it)
 PUT_STEPS = {'price': 'files', 'yield': 'files', 'broker': 'files', 'events': 'files', 'pack': 'packs', 'intraday': 'intraday', 'xsection': 'xsection',
              'manifest': 'manifests', 'logo': 'refs', 'ref': 'refs', 'radar': 'radar', 'overview': 'overview',
-             'watchlist': 'watchlist', 'sector': 'sector', 'corp-actions': 'corp-actions'}
+             'watchlist': 'watchlist', 'sector': 'sector', 'corp_actions': 'corp_actions'}
 # cleanup_baseline gives up after this long and the run publishes without a cleanup (one hung listing page must not
 # hold the publication; the two listings take about 2 s on dev)
 BASELINE_SECONDS = 60
@@ -1198,19 +1198,19 @@ def sector_entries(raw):
 
 
 def corp_actions_entries(raw):
-    return page_entries(raw, 'corp-actions')
+    return page_entries(raw, 'corp_actions')
 
 
 # The EDGE pages whose files the publisher builds from the database (one mechanism, publish_page): family -> module.
 # A module gives MAINTAINED_BY, UNAVAILABLE, available(conn), busy(conn), stamp(conn) and files(conn, names, lists,
 # stream, carry, previous, present) -> (files, kept names, carry).
-PAGES = {'radar': radar, 'overview': overview, 'watchlist': watchlist, 'sector': sector, 'corp-actions': corp_actions}
+PAGES = {'radar': radar, 'overview': overview, 'watchlist': watchlist, 'sector': sector, 'corp_actions': corp_actions}
 OVERVIEW_KEY = indexed_key('overview')
 WATCHLIST_KEY = indexed_key('watchlist')
 SECTOR_KEY = indexed_key('sector')             # EXEC-SECTOR-ANALYSIS (user go 2026-11-26)
-CORP_ACTIONS_KEY = indexed_key('corp-actions')  # EXEC-CORP-ACTION (user go 2026-11-30)
+CORP_ACTIONS_KEY = indexed_key('corp_actions')  # EXEC-CORP-ACTION (user go 2026-11-30)
 PAGE_KEYS = {'radar': RADAR_KEY, 'overview': OVERVIEW_KEY, 'watchlist': WATCHLIST_KEY, 'sector': SECTOR_KEY,
-             'corp-actions': CORP_ACTIONS_KEY}
+             'corp_actions': CORP_ACTIONS_KEY}
 
 
 # The families whose objects a state.json index names instead of a manifest: family -> (state.json field, key pattern,
@@ -1219,7 +1219,7 @@ INDEXED = {'xsection': ('xsection', XSECTION_KEY, xsection_entries), 'ref': ('re
            'radar': ('radar', RADAR_KEY, radar_entries), 'overview': ('overview', OVERVIEW_KEY, overview_entries),
            'watchlist': ('watchlist', WATCHLIST_KEY, watchlist_entries),
            'sector': ('sector', SECTOR_KEY, sector_entries),
-           'corp-actions': ('corp-actions', CORP_ACTIONS_KEY, corp_actions_entries)}
+           'corp_actions': ('corp_actions', CORP_ACTIONS_KEY, corp_actions_entries)}
 # the modes that rebuild a page's files are the module's MAINTAINED_BY (radar.py, overview.py); every other mode
 # carries its index forward unchanged
 
@@ -1936,8 +1936,8 @@ class Publisher:
     watchlist_failed = property(lambda self: self.pages['watchlist']['failed'])
     sector = property(lambda self: self.pages['sector']['index'])
     sector_failed = property(lambda self: self.pages['sector']['failed'])
-    corp_actions = property(lambda self: self.pages['corp-actions']['index'])
-    corp_actions_failed = property(lambda self: self.pages['corp-actions']['failed'])
+    corp_actions = property(lambda self: self.pages['corp_actions']['index'])
+    corp_actions_failed = property(lambda self: self.pages['corp_actions']['failed'])
 
     def present_keys(self, family, previous):
         """The keys under `<family>/` of an indexed family (xsection, ref; one listing of that prefix; no cleanup runs

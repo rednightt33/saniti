@@ -116,6 +116,8 @@ def database():
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261123_001_edge_bff_payments.sql').read_text())
             # EXEC-SECTOR-ANALYSIS S3: the Sector Analysis tab's sector.view (paid) and sector.example (free, guest)
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261126_050_edge_bff_sector_capabilities.sql').read_text())
+            # EXEC-CORP-ACTION F4: the Corporate Actions tab's corp_actions.view (no plan holds it: the admin only, UD97)
+            c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261130_050_edge_bff_corp_actions_capability.sql').read_text())
             c.execute('CREATE TABLE public.market_private(secret text)')
         yield url
     finally:

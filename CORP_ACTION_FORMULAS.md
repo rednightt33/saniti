@@ -1,6 +1,6 @@
 # Rumus halaman Corporate Actions
 
-<!-- explained-for: corp_actions.py=e7afaa67a86a48604d46f20bbc657770, corporate_action_on_price_grid=2b0e96999666f21e6f3e5b2a0d1f7160, corporate_action_price_basis=d83f9ebbe155f7faf5bdbbcff8bbe46b, corporate_action_payout=a2ba11f7ac445f4b47e657c616264a1d -->
+<!-- explained-for: corp_actions.py=ede751cc5862035cf566e52d9f7f5a01, corporate_action_on_price_grid=2b0e96999666f21e6f3e5b2a0d1f7160, corporate_action_price_basis=d83f9ebbe155f7faf5bdbbcff8bbe46b, corporate_action_payout=a2ba11f7ac445f4b47e657c616264a1d -->
 
 Dokumen ini menjelaskan setiap angka di halaman **Corporate Actions** EDGE dalam bahasa sederhana, dengan contoh nyata.
 Keputusan user: EXEC.md EXEC-CORP-ACTION (UD88-UD98, 2026-11-30). Cacat yang diperbaiki: ERRORS M583.
@@ -14,7 +14,7 @@ Keputusan user: EXEC.md EXEC-CORP-ACTION (UD88-UD98, 2026-11-30). Cacat yang dip
 - **Nama dan sektor:** `IDX_Stock_Universe`. Hanya saham yang dimuat; reksa dana dan indeks tidak. Ticker yang punya
   event tetapi tidak ada di daftar saham EDGE tetap ditampilkan dengan tanda (mungkin baru tercatat, disuspensi, atau
   sudah delisting).
-- **Berkas halaman:** publisher (`corp_actions.py`) membangun satu berkas `corp-actions-events` dari tabel di atas dan
+- **Berkas halaman:** publisher (`corp_actions.py`) membangun satu berkas `corp_actions-events` dari tabel di atas dan
   dari fungsi database `corporate_action_payout()`. Berkas dibangun ulang setiap kali isinya berubah, jadi ikut setiap
   putaran Stockbit dan setiap hari harga baru.
 
@@ -127,13 +127,13 @@ Ditulis oleh `scripts/corp_action_formulas_doc.py --write` dari kode di repo; ja
 | Konstanta publisher (`corp_actions.py`) | Nilai | Arti |
 |---|---|---|
 | `SCHEMA` | 1 | versi format file |
-| `FILE` | corp-actions-events | nama file halaman |
+| `FILE` | corp_actions-events | nama file halaman |
 | `STOCK` | stock | "Security Type" saham di IDX_Stock_Universe (reksa dana dan indeks tidak dimuat) |
-| `MAINTAINED_BY` | daily, backfill, events, corp-actions | mode publisher yang membangun ulang file bila isinya berubah |
+| `MAINTAINED_BY` | daily, backfill, events, corp_actions | mode publisher yang membangun ulang file bila isinya berubah |
 
 | Kode | Sumber | Sidik jari (md5) |
 |---|---|---|
-| `corp_actions.py` | `apps/terminal-publisher/corp_actions.py` (= `CODE` publisher) | `e7afaa67a86a48604d46f20bbc657770` |
+| `corp_actions.py` | `apps/terminal-publisher/corp_actions.py` (= `CODE` publisher) | `ede751cc5862035cf566e52d9f7f5a01` |
 | `corporate_action_on_price_grid` | isi fungsi di `database/migrations/20261130_002_corporate_action_payout.sql` | `2b0e96999666f21e6f3e5b2a0d1f7160` |
 | `corporate_action_price_basis` | isi fungsi di `database/migrations/20261130_002_corporate_action_payout.sql` | `d83f9ebbe155f7faf5bdbbcff8bbe46b` |
 | `corporate_action_payout` | isi fungsi di `database/migrations/20261130_002_corporate_action_payout.sql` | `a2ba11f7ac445f4b47e657c616264a1d` |

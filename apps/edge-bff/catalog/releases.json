@@ -228,6 +228,7 @@
     {"id": "radar", "stage": "released"},
     {"id": "overview", "stage": "released"},
     {"id": "support", "stage": "released"},
-    {"id": "sector", "stage": "released"}
+    {"id": "sector", "stage": "released"},
+    {"id": "corp_actions", "stage": "released"}
   ]
 }
