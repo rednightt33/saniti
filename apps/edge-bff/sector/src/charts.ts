@@ -3,7 +3,8 @@
    benchmark dashed. The hovered line is found from the pointer's position, never from the element under it, so the
    read-out stays while the chart is drawn again for a new highlighted line (defect D06). */
 import * as M from './model.ts';
-import { esc, textW, tipHide, tipShow, xHide, xShow, xTag } from './ui.ts';
+import { esc, textW, tipHide, tipShow } from './ui.ts';
+import { axHide, axShow, rowMid, svgOf, type AxGeo } from './axhover.ts';
 
 export interface Line { n: string; label: string; a: M.N[]; c?: string; on: boolean; dash?: boolean; strong?: boolean; mute?: boolean; dot?: boolean }
 /** the text colour of a line's end label: the line's colour mixed with the text colour, so a dark navy or a light amber
@@ -36,15 +37,18 @@ export function cumChart(box: HTMLElement, lines: Line[], dates: string[]): Geo 
     if (over > 0) lab.forEach(l => (l.y -= over));
     lab.forEach(l => (o += `<circle cx="${R}" cy="${Y(last(l.x) as number)}" r="2.5" fill="${l.x.c || 'var(--text)'}"${l.x.mute ? ' opacity=".3"' : ''}/><text x="${R + 6}" y="${l.y + 3.5}" class="dl" style="fill:${labelInk(l.x.c)}${l.x.mute ? ';opacity:.35' : ''}">${esc(l.t)}</text>`));
   }
-  o += `<line class="hv" y1="${T}" y2="${H - B}" stroke="var(--text-3)" stroke-dasharray="2 3" display="none"/><circle class="hd" r="4" stroke="var(--surface)" stroke-width="1.5" display="none"/>`;
+  o += `<circle class="hd" r="4" stroke="var(--surface)" stroke-width="1.5" display="none"/>`;
   box.innerHTML = `<svg width="${W}" height="${H}" aria-hidden="true">${o}</svg>`;
   return { L, R, T, B, H, n, X, Y };
 }
+/** the axes of a cumulative chart for the hover chips (axhover.ts): the x dates' row at H − 6, the y labels end at L − 6 */
+export const cumAxes = (g: Geo, W: number): AxGeo => ({ L: g.L, R: g.R, T: g.T, B: g.H - g.B, W, xMid: rowMid(g.H - 6), yEdge: g.L - 6 });
 /** the hover of a cumulative chart: the line nearest the pointer (within 14 px) is reported to `pick`, which may draw the
-    chart again; the crosshair, its date tag, the dot and the read-out are placed after it */
+    chart again; the crosshair through the line's point at that date, the date chip on the x axis, the value chip on the y
+    axis (EXEC-SELECT-HOVER W3, UD110 A), the dot and the read-out are placed after it */
 export function cumHover(box: HTMLElement, o: { geo(): Geo | null; lines(): Line[]; dates(): string[]; pick(n: string | null): void; tip(n: string, i: number, v: number): string; candidates?(): Line[] }) {
   box.dataset.ownTip = '';
-  const leave = () => { o.pick(null); tipHide(); xHide(box.querySelector('line.hv')); box.querySelector('circle.hd')?.setAttribute('display', 'none') };
+  const leave = () => { o.pick(null); tipHide(); axHide(svgOf(box)); box.querySelector('circle.hd')?.setAttribute('display', 'none') };
   box.onpointerleave = e => { if (e.pointerType === 'mouse') leave() };
   box.onpointermove = box.onpointerdown = e => {
     const g = o.geo(); if (!g) return;
@@ -55,10 +59,10 @@ export function cumHover(box: HTMLElement, o: { geo(): Geo | null; lines(): Line
     for (const x of (o.candidates ? o.candidates() : o.lines())) { const v = x.a[i]; if (v == null) continue; const d = Math.abs(g.Y(v) - my); if (d < bd) { bd = d; best = x } }
     const hit = best && bd < 14 ? best : null;
     o.pick(hit ? hit.n : null);
-    const g2 = o.geo(), vx = box.querySelector('line.hv') as SVGLineElement | null, vd = box.querySelector('circle.hd') as SVGCircleElement | null;
-    if (!hit || !g2 || !vx || !vd) { tipHide(); xHide(vx); vd?.setAttribute('display', 'none'); return }
+    const g2 = o.geo(), sv = svgOf(box), vd = box.querySelector('circle.hd') as SVGCircleElement | null;
+    if (!hit || !g2 || !sv || !vd) { tipHide(); axHide(sv); vd?.setAttribute('display', 'none'); return }
     const v = hit.a[i] as number;
-    xShow(vx, g2.X(i)); xTag(vx, M.tagDate(o.dates()[i]));
+    axShow(sv, cumAxes(g2, box.clientWidth), { x: g2.X(i), y: g2.Y(v), xText: M.tagDate(o.dates()[i]), yText: M.pct(v, 1) });
     vd.setAttribute('cx', String(g2.X(i))); vd.setAttribute('cy', String(g2.Y(v))); vd.setAttribute('fill', hit.c || 'var(--text)'); vd.removeAttribute('display');
     tipShow(o.tip(hit.n, i, v), e);
   };

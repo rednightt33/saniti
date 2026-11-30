@@ -4,7 +4,8 @@
    file's (G6, G7), and their close and volume too (G8). EMA50 and EMA200 only (decision C1). */
 import * as M from '../model.ts';
 import { allStocks, customSpan, stockReturns, type Card, type Ctx, type Detail } from '../ctx.ts';
-import { $, $$, DOT, H3, SEG, esc, escPush, heat, msNote, msTh, msWire, na, onSeg, scrollCues, tipHide, tipShow, xHide, xShow, xTag } from '../ui.ts';
+import { $, $$, DOT, H3, SEG, esc, escPush, heat, msNote, msTh, msWire, na, onSeg, scrollCues, tipHide, tipShow } from '../ui.ts';
+import { axHide, axShow, rowMid, svgOf, type AxPoint } from '../axhover.ts';
 import { customRange, periodOpts, rangeNote, SEL_SECTOR } from './ov.ts';
 import { W } from '../words.ts';
 
@@ -120,7 +121,7 @@ export const brH: Card = {
     pop.onkeydown = e => { if (e.key === 'Escape') { e.stopPropagation(); open(false); ba.focus() } };
     el.addEventListener('pointerdown', e => { if (!pop.hidden && !pop.contains(e.target as Node) && !ba.contains(e.target as Node)) open(false) });
     const box = $('[data-chart]', el), rng = $('[data-range]', el);
-    let g: { L: number; R: number; n: number; X(i: number): number; Y(v: number): number; B: number } | null = null;
+    let g: { L: number; R: number; n: number; X(i: number): number; Y(v: number): number; YP(v: number): number; B: number; H: number; W: number } | null = null;
     const draw = () => {
       const Wd = box.clientWidth - 32, H = box.clientHeight; if (Wd <= 0 || H <= 0) return;
       const n = v1 - v0 + 1, L = 40, R = Wd - 52, B = H - 18, X = (i: number) => L + ((i - v0) / Math.max(1, n - 1)) * (R - L), Y = (y: number) => 4 + ((100 - y) / 100) * (B - 4);
@@ -138,9 +139,9 @@ export const brH: Card = {
       o += xs.map((a, k) => (HID.has(XS[k]) ? '' : `<path d="${pth(a, Y)}" fill="none" stroke="${BHC[k]}" stroke-width="1.4" stroke-linejoin="round"/>`)).join('')
         + (HID.has(SEL) ? '' : `<path d="${pth(bs, Y)}" fill="none" stroke="var(--text)" stroke-width="1.7" stroke-linejoin="round"/>`)
         + picks.map((i, k) => `<text class="ax" x="${X(i)}" y="${H - 4}" text-anchor="${k === 0 ? 'start' : k === 3 ? 'end' : 'middle'}">${esc(labs[k])}</text>`).join('')
-        + `<line class="hv" y1="0" y2="${B}" stroke="var(--text-3)" stroke-dasharray="2 3" display="none"/><circle class="hd" r="3.5" fill="var(--text)" stroke="var(--surface)" stroke-width="1.5" display="none"/>`;
+        + `<circle class="hd" r="3.5" fill="var(--text)" stroke="var(--surface)" stroke-width="1.5" display="none"/>`;
       box.innerHTML = `<svg width="${Wd}" height="${H}" aria-hidden="true">${o}</svg>`;
-      g = { L, R, n, X, Y, B };
+      g = { L, R, n, X, Y, YP, B, H, W: Wd };
       rng.textContent = `${M.rangeLabel(D.dates[v0], D.dates[v1], D.ref)}${DOT}${W.sessions(n)}`;
     };
     box.dataset.ownTip = '';
@@ -154,12 +155,25 @@ export const brH: Card = {
       v0 = a; v1 = b; if (save) keep(v0, v1); draw(); $$('[data-seg=p] button', el).forEach(x => { x.classList.remove('on'); x.setAttribute('aria-pressed', 'false') });
     };
     const zoom = (f: number, cx: number) => { const span = v1 - v0, ns = Math.max(MIN, Math.min(E - FIRST, span * f)), t = (cx - v0) / (span || 1); set(cx - t * ns, cx - t * ns + ns) };
-    const hide = () => { if (!g) return; xHide($('line.hv', box) as unknown as SVGLineElement); $('circle.hd', box)?.setAttribute('display', 'none'); tipHide() };
+    const hide = () => { if (!g) return; axHide(svgOf(box)); $('circle.hd', box)?.setAttribute('display', 'none'); tipHide() };
+    /* EXEC-SELECT-HOVER W3 (UD110 A): the line under the pointer at that session, on its own axis: a breadth line (%) on the
+       left axis, the market's price (dashed) on the right one; the date on the x axis */
+    const pick = (i: number, my: number | null): AxPoint | null => {
+      if (!g) return null;
+      const cand: { y: number; side: 'l' | 'r'; t: string }[] = [];
+      const add = (a: M.N[], hid: string) => { const v = a[i]; if (v != null && !HID.has(hid)) cand.push({ y: g!.Y(v), side: 'l', t: M.pct(v, 1).replace('+', '') }) };
+      add(bs, SEL); xs.forEach((a, k) => add(a, XS[k]));
+      if (!HID.has('__px') && IH[i] != null) cand.push({ y: g.YP(IH[i] as number), side: 'r', t: (IH[i] as number).toLocaleString('en-US', { maximumFractionDigits: 0 }) });
+      if (!cand.length) return { x: g.X(i), y: null, xText: M.tagDate(D.dates[i]), yText: null };
+      const best = my == null ? cand[0] : cand.reduce((p, q) => (Math.abs(q.y - my) < Math.abs(p.y - my) ? q : p));
+      return { x: g.X(i), y: best.y, xText: M.tagDate(D.dates[i]), yText: best.t, side: best.side };
+    };
     const show = (e: PointerEvent | WheelEvent) => {
       if (!g) return; const i = Math.round(at(e.clientX)); if (i < v0 || i > v1) { hide(); return }
-      const vx = $('line.hv', box) as unknown as SVGLineElement, vd = $('circle.hd', box);
-      xShow(vx, g.X(i)); xTag(vx, M.tagDate(D.dates[i]));
-      if (bs[i] != null) { vd.setAttribute('cx', String(g.X(i))); vd.setAttribute('cy', String(g.Y(bs[i] as number))); vd.removeAttribute('display') }
+      const vd = $('circle.hd', box), my = 'clientY' in e ? e.clientY - box.getBoundingClientRect().top : null, pt = pick(i, my);
+      if (pt) axShow(svgOf(box), { L: g.L, R: g.R, T: 4, B: g.B, W: g.W, xMid: rowMid(g.H - 4), yEdge: g.L - 6, yEdgeR: g.R + 6 }, pt);
+      if (pt && pt.y != null) { vd.setAttribute('cx', String(g.X(i))); vd.setAttribute('cy', String(pt.y)); vd.removeAttribute('display') }      // the dot on the line the chips name
+      else vd.setAttribute('display', 'none');
       const px = SEL === D.market ? IH : D.sec(SEL), chg = M.retAt(px, v0, i);
       tipShow(`<span class="d">${esc(M.dateLabel(D.dates[i], true, true))}</span><div class="r"><i style="background:var(--text)"></i><span>${esc(who(c, SEL))}</span><b>${M.pct(bs[i], 1).replace('+', '')}</b></div>${XS.map((x, k) => `<div class="r"><i style="background:${BHC[k]}"></i><span>${esc(who(c, x))}</span><b>${M.pct(xs[k][i], 1).replace('+', '')}</b></div>`).join('')}<div class="r"><span>${esc(SEL === D.market ? D.market : W.rsL.index(D.short(SEL)))}</span><b>${M.level(px[i])} <span class="${M.cls(chg, 1)}">${M.pct(chg, 1)}</span></b></div>${SEL !== D.market ? `<div class="r"><span>${esc(D.market)}</span><b>${M.level(IH[i])}</b></div>` : ''}<div class="r"><span class="muted">${esc(W.brH.zone(bs[i], hi, lo))}</span></div>`, e);
     };

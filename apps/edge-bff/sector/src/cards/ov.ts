@@ -3,6 +3,7 @@
 import * as M from '../model.ts';
 import { calc, shown, type Card, type Ctx, type Detail } from '../ctx.ts';
 import { cumChart, cumHover, type Geo, type Line } from '../charts.ts';
+import { dotHover, rowMid } from '../axhover.ts';
 import { $, $$, DOT, H3, SEG, STEPS, esc, footNow, footSet, heat, msNote, msTh, msWire, na, onSeg, openRange, stockPop, textW } from '../ui.ts';
 import { W } from '../words.ts';
 
@@ -157,6 +158,10 @@ export const mmCard: Card = {
         g.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); c.lock(g.dataset.n as string) } };
         g.onmouseenter = () => box.classList.add('hv'); g.onmouseleave = () => box.classList.remove('hv');
       });
+      // EXEC-SELECT-HOVER W3 (UD110 A): the hovered dot's two returns on the axes, as the tick labels write them
+      const at = new Map(pts.map(p => [p.f, p]));
+      dotHover(box, { L, R, T, B: H - B, W: Wd, xMid: rowMid(H - B + 14), yEdge: L - 6 }, $$('.ovx-dot', box), d => 'mm:' + (d as HTMLElement).dataset.n,
+        d => { const p = at.get((d as HTMLElement).dataset.n as string); return p ? { x: X(p.x), y: Y(p.y), xText: M.pct(p.x, 1), yText: M.pct(p.y, 1) } : null });
     });
   },
   detail(c): Detail {

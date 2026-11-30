@@ -83,13 +83,31 @@ svg{display:block;flex:none}
 .ax.t{font-weight:var(--fw-bold);fill:var(--text);font-size:11.5px}
 .dl{font-size:11px;font-weight:var(--fw-semibold)}
 svg text{font-family:var(--sans)}
-.xtg{pointer-events:none}.xtg rect{fill:var(--gray-900)}.xtg text{fill:#fff;font-size:10.5px;font-weight:600}
+.xtg{pointer-events:none}.xtg rect{fill:var(--axc-bg)}.xtg text{fill:var(--axc-fg);font-size:10.5px;font-weight:600}
+/* EXEC-SELECT-HOVER W3 (UD110 A): the hover's dashed crosshair and its two axis chips (axhover.ts). The chip is the ink
+   box of the design system, dark on the light theme and light on the dark one, and covers the tick label under it. */
+:root{--axc-bg:var(--text);--axc-fg:var(--surface)}
+svg:has(>g.axh){overflow:visible}       /* a Y chip wider than the label column reaches into the card's padding */
+.axh .axl{stroke:var(--text-3);stroke-width:1;stroke-dasharray:4 3;shape-rendering:crispEdges}
+.axh .axc rect{fill:var(--axc-bg)}
+.axh .axc text{fill:var(--axc-fg);font-size:10px;font-weight:700;font-variant-numeric:tabular-nums}
+/* EXEC-SELECT-HOVER W2 (UD109, the user 2026-11-30: "ribbon di sebelah kirinya tidak konsisten dari sisi jarak dan dari
+   sisi bentuk"): one selected-row ribbon on every panel, the drill-down's (edge-canonical `.tbl tr.on td:first-child`): a
+   --rb-w bar of --text at the card's inner left edge over the row's full height. A card's content column is --cpx from that
+   edge (the padding of its scroll boxes, its .tb and its tables), so a row label that starts on the column draws its
+   ribbon --rb-x = --cpx to its left, and the gap from the ribbon to the text is the drill-down's on every panel; a row that
+   reaches --r-in past the column for its hover band (.dvb, .dots) draws it --cpx − --r-in to its left. */
+:root{--rb-w:3px;--r-in:6px}
+.tc{--cpx:var(--s-8);--rb-x:var(--cpx)}
+.tc :is(.dvb,.dots){--rb-x:calc(var(--cpx) - var(--r-in))}
+.ovx-hm .nm,.dvb>.r,.dots>.r{position:relative}
+:is(.ovx-hm .nm.hl,.rsw .nm.pk,.pmg .nm.on,.dvb>.r.pk,.dots>.r.pk)::before{content:"";position:absolute;top:0;bottom:0;left:calc(-1 * var(--rb-x));width:var(--rb-w);background:var(--text);pointer-events:none;z-index:2}
 .sx-tip{position:fixed;z-index:var(--z-toast);max-width:280px;font-variant-numeric:tabular-nums}
 .sx-tip .r b{white-space:nowrap}
 
 /* tables */
 .tbl.padat td{height:var(--h-th)}
-.tbl th:first-child,.tbl td:first-child{padding-left:var(--s-8)}
+.tbl th:first-child,.tbl td:first-child{padding-left:var(--cpx,var(--s-8))}
 .tbl th:last-child,.tbl td:last-child{padding-right:var(--s-8)}
 .tbl th[data-k]{cursor:pointer;user-select:none}
 .tbl th[data-k]:hover,.tbl th.on{color:var(--text)}
@@ -115,7 +133,7 @@ th .sk,.hd .sk{margin-left:3px;white-space:nowrap}th .sk sup,.hd .sk sup{font-si
 @media (prefers-reduced-motion:reduce){.mk-t,.rsw .c,.pmg .c,.ovx-hm>*,.rrg rect,.dvb>.r,.dots>.r,.adr>div,.slope .sl,.ovx-dot,.ml-spin{transition:none;animation:none}}
 .ovx-mk:has(.mk-t:hover) .mk-t:not(:hover),.rsw:has(.c[data-tip]:hover) .c[data-tip]:not(:hover),.pmg:has(.c[data-a]:hover) .c[data-a]:not(:hover),
 .rrg svg:has(rect[data-tip]:hover) rect[data-tip]:not(:hover){opacity:.45}
-.dvb>.r[data-n],.dots>.r[data-n],.adr>div[data-n]{border-radius:4px;margin-inline:-6px;padding-inline:6px;cursor:pointer}
+.dvb>.r[data-n],.dots>.r[data-n],.adr>div[data-n]{border-radius:4px;margin-inline:calc(-1 * var(--r-in));padding-inline:var(--r-in);cursor:pointer}
 .dvb>.r[data-n]:hover,.dots>.r[data-n]:hover,.adr>div[data-n]:hover{background:var(--surface-2)}
 :is(.dvb .r,.dots .r,.adr>div,tr[role=button],.cpi,.ovx-bl .r,.ovx-hm .nm,.mk-t)[role=button]:focus-visible,.ovx-dot:focus-visible,.sl:focus-visible,.pt:focus-visible,g.dt:focus-visible{outline:2px solid var(--focus-ring);outline-offset:-2px}
 .tbl tbody tr[role=button]{cursor:pointer}
@@ -198,12 +216,12 @@ th .sk,.hd .sk{margin-left:3px;white-space:nowrap}th .sk sup,.hd .sk sup{font-si
 .ovx-hm .hd{font-size:10.5px;color:var(--text-3);font-weight:var(--fw-semibold);cursor:pointer;user-select:none;min-height:18px}
 .ovx-hm .hd.l{justify-content:flex-start;padding-left:2px}
 .ovx-hm .hd.on{color:var(--text)}
-.ovx-hm .nm{justify-content:flex-start;font-weight:var(--fw-semibold);font-size:11.5px;padding-left:2px;color:var(--text);cursor:pointer;white-space:nowrap}
+.ovx-hm .nm{justify-content:flex-start;font-weight:var(--fw-semibold);font-size:11.5px;padding-left:0;color:var(--text);cursor:pointer;white-space:nowrap}
 .ovx-hm .nm>span,.rsw .nm>span,.pmg .nm>span{min-width:0;overflow:hidden;white-space:nowrap}    /* the clip on the name, not the cell (touch areas) */
 .ovx-hm .c{cursor:pointer}
 .ovx-hm .ih{font-weight:var(--fw-semibold);color:var(--text)}.ovx-hm .nm.ih{color:var(--text-2);cursor:default}
 /* a locked sector is marked by its name cell; the other rows keep their colours (UD77: no dimming of the heat cells) */
-.ovx-hm .nm.hl{font-weight:var(--fw-bold);background:var(--sel);box-shadow:inset 3px 0 0 var(--text)}
+.ovx-hm .nm.hl{font-weight:var(--fw-bold);background:var(--sel)}
 .ovx-mk{position:relative;flex:1 1 auto;min-height:260px;margin-bottom:var(--s-2)}
 .mk-g{position:absolute}
 .mk-g.on{box-shadow:0 0 0 2px var(--text);border-radius:3px;z-index:1}.mk-g.on>.mk-gl{color:var(--text);font-weight:var(--fw-bold)}
@@ -232,7 +250,7 @@ th .sk,.hd .sk{margin-left:3px;white-space:nowrap}th .sk sup,.hd .sk sup{font-si
 .dvb .tr .bm{position:absolute;top:0;bottom:0;border-left:1.5px dashed var(--text)}
 .dvb .tr .bar{position:absolute;top:28%;bottom:28%;border-radius:2px}
 .dvb .bar.pos{background:var(--up)}.dvb .bar.neg{background:var(--down)}
-.tc .pk>span:first-child{box-shadow:inset 3px 0 0 var(--text);padding-left:var(--s-3);font-weight:var(--fw-bold)}
+.tc .pk>span:first-child{font-weight:var(--fw-bold)}       /* the ribbon: the shared rule (W2); no shift of the name */
 .slope{position:relative;min-height:300px}.slope>svg{position:absolute;inset:0}
 .slope .lb{font-size:12px;fill:var(--text-2)}.slope .lb.b{fill:var(--text);font-weight:var(--fw-bold)}.slope .hd{font-size:10.5px;fill:var(--text-3);font-weight:var(--fw-semibold)}
 .slope .u{fill:var(--green);font-weight:var(--fw-semibold)}.slope .d{fill:var(--red);font-weight:var(--fw-semibold)}.slope .n{fill:var(--text-3)}
@@ -248,14 +266,14 @@ th .sk,.hd .sk{margin-left:3px;white-space:nowrap}th .sk sup,.hd .sk sup{font-si
 .rsw .hd i{font-style:normal;font-size:11px;color:var(--text-3);font-weight:var(--fw-semibold);height:12px;line-height:12px}
 .rsw .hd b{font-weight:var(--fw-semibold);color:var(--text-2)}
 .rsw .hd.l{justify-content:flex-end;align-items:flex-start}
-.rsw .nm{position:sticky;left:0;z-index:1;background:var(--surface);border:0;font-family:inherit;color:var(--text);text-align:left;padding:0 0 0 2px;display:flex;align-items:center;justify-content:flex-start;font-weight:var(--fw-semibold);font-size:12px;border-radius:3px;height:auto;align-self:stretch;box-shadow:none;white-space:nowrap}
+.rsw .nm{position:sticky;left:0;z-index:1;background:var(--surface);border:0;font-family:inherit;color:var(--text);text-align:left;padding:0;display:flex;align-items:center;justify-content:flex-start;font-weight:var(--fw-semibold);font-size:12px;border-radius:3px;height:auto;align-self:stretch;box-shadow:none;white-space:nowrap}
 .rsw>.hd:first-child{position:sticky;left:0;z-index:1;background:var(--surface)}
 .rsw .nm:hover,.rsw .nm.pk{background:var(--sel)}
-.rsw .nm.pk{font-weight:var(--fw-bold);box-shadow:inset 3px 0 0 var(--text)}
+.rsw .nm.pk{font-weight:var(--fw-bold)}
 .tc .tbl-wrap .tbl td,.tc .tbl-wrap .tbl th{font-size:12px}
 .rs-d .tbl th,.rs-d .tbl td{padding-left:4px;padding-right:4px;text-align:center}
 .rsd-note{flex:none;margin:0 var(--s-8) var(--s-4);padding:var(--s-3) var(--s-5);border-radius:var(--r-sm);background:var(--surface-2);font-size:var(--fs-12);line-height:16px;color:var(--text-2)}
-.rs-d .tbl td:first-child,.rs-d .tbl th:first-child{padding-left:var(--s-8);text-align:left;position:sticky;left:0;z-index:2;background:var(--surface)}
+.rs-d .tbl td:first-child,.rs-d .tbl th:first-child{padding-left:var(--cpx);text-align:left;position:sticky;left:0;z-index:2;background:var(--surface)}
 .rs-d .tbl thead th:first-child{z-index:3}
 .rs-d .tbl td.l,.rs-d .tbl th.l{text-align:left}
 .rs-d .tbl tr.g.pk td{background:var(--pick)}.rs-d .tbl tr.g.pk td:first-child{box-shadow:inset 3px 0 0 var(--text)}
@@ -305,8 +323,8 @@ g.dt{cursor:pointer}
 .pmg>div,.pmg>button{display:flex;align-items:center;justify-content:center;font-size:11px;border-radius:3px;min-height:0;height:auto;font-variant-numeric:tabular-nums;border:0;padding:0 2px;font-family:inherit;box-shadow:none;line-height:1.2}
 .pmg .hd{font-size:10.5px;color:var(--text-3);font-weight:var(--fw-semibold);background:none}
 .pmg .hd.on{color:var(--text)}
-.pmg .nm{position:sticky;left:0;z-index:1;justify-content:flex-start;font-weight:var(--fw-semibold);font-size:12px;padding-left:2px;color:var(--text);background:var(--surface);white-space:nowrap}
-.pmg .nm.on{background:var(--sel);font-weight:var(--fw-bold);box-shadow:inset 3px 0 0 var(--text)}.pmg .nm.nb{cursor:default;color:var(--text-2)}
+.pmg .nm{position:sticky;left:0;z-index:1;justify-content:flex-start;font-weight:var(--fw-semibold);font-size:12px;padding-left:0;color:var(--text);background:var(--surface);white-space:nowrap}
+.pmg .nm.on{background:var(--sel);font-weight:var(--fw-bold)}.pmg .nm.nb{cursor:default;color:var(--text-2)}
 .pmg .c.sel{box-shadow:inset 0 0 0 1.5px var(--text)}
 .pmg .dg{background:var(--surface-2);color:var(--text-3)}
 .pmbar{display:flex;align-items:center;gap:6px;padding:0 var(--s-8) 6px;flex-wrap:wrap}
@@ -360,7 +378,7 @@ g.dt{cursor:pointer}
 .br-t col.c-up{width:72px}
 .br-t .tbl.w-up{min-width:600px}
 .br-t .tbl td,.br-t .tbl th{white-space:nowrap;font-size:11.5px;padding:6px 3px;height:auto}
-.br-t .tbl th:first-child,.br-t .tbl td:first-child{padding-left:var(--s-8);text-align:left;position:sticky;left:0;z-index:3;background:var(--surface)}
+.br-t .tbl th:first-child,.br-t .tbl td:first-child{padding-left:var(--cpx);text-align:left;position:sticky;left:0;z-index:3;background:var(--surface)}
 .br-t .tbl th:not(.l){text-align:center;white-space:normal;line-height:1.2}
 .br-t .tbl td.hc{text-align:center;font-variant-numeric:tabular-nums}
 .br-t .hc small{color:inherit;opacity:.72;font-size:10.5px}
@@ -561,7 +579,7 @@ g.dt{cursor:pointer}
 }
 @media (max-width:600px){
   .page{padding:var(--s-7) var(--s-8)}
-  .tbl th:first-child,.tbl td:first-child{padding-left:var(--s-6)}
+  .tbl th:first-child,.tbl td:first-child{padding-left:var(--cpx,var(--s-6))}
   .tbl th:last-child,.tbl td:last-child{padding-right:var(--s-6)}
   .card-h{padding:var(--s-6) var(--s-6) var(--s-4)}
   .tc .tb{padding:0 var(--s-6) var(--s-5)}
@@ -569,6 +587,7 @@ g.dt{cursor:pointer}
   .ovx-b{padding:0 var(--s-6)!important}
   .ktile svg.sp{display:none}
   .hm-s,.pmg-s,.bhc,.pmc,.adr{padding-left:var(--s-6);padding-right:var(--s-6)}.rsw-s{padding:0 var(--s-6) var(--s-4)!important}
+  .tc{--cpx:var(--s-6)}                                   /* W2: the ribbon follows the narrower content column */
   .bhk,.pmbar,.pmk{padding-left:var(--s-6);padding-right:var(--s-6)}.rot-d .cmp{padding:0 var(--s-6) var(--s-5)}
 }
 /* check 3 (2026-11-28) SC-2: a segment of the Advancers and decliners bar prints its count only when the digits fit it

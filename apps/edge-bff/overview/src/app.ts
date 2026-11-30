@@ -393,7 +393,11 @@ export function start(api: OverviewApi, view: HTMLElement, opts: { example?: boo
   const tw = (t: string, f = '600 10.5px Inter, sans-serif') => { if (!ctx) return t.length * 6; ctx.font = f; return ctx.measureText(t).width };
   const ticksOf = (lo: number, hi: number, n = 4) => { const raw = (hi - lo) / n || 1, p = 10 ** Math.floor(Math.log10(raw)), st = [1, 2, 2.5, 5, 10].map(m => m * p).find(m => m >= raw) as number; const t: number[] = []; for (let v = Math.ceil(lo / st) * st; v <= hi + 1e-9; v += st) t.push(+v.toFixed(6)); return t };
   interface Line { n: string; a: (number | null)[]; c: string; w?: number; z?: number; dash?: boolean; tip?: boolean; tn?: string }
-  interface LineCfg { label?: string; dates: string[]; series: Line[]; base?: number; range?: [number, number]; ticks?: number[]; fy?: (v: number) => string; ft?: (v: number) => string; bands?: { lo: (number | null)[]; hi: (number | null)[]; fill: string }[] }
+  /* axis (EXEC-SELECT-HOVER W3, the user 2026-11-30, UD110 A; their note "Axis Label / Hover Label"): the hover also draws a
+     dashed crosshair through the point of the line under the pointer, the session's date in a chip on the x labels' row and
+     the line's value in a chip whose right edge is the y labels' right edge (L − 6), centred on the value: from the axis
+     coordinates, never the pointer; the read-out stays. Opt-in: % Above EMA uses it (Sector Performance could take it too). */
+  interface LineCfg { label?: string; dates: string[]; series: Line[]; base?: number; range?: [number, number]; ticks?: number[]; fy?: (v: number) => string; ft?: (v: number) => string; bands?: { lo: (number | null)[]; hi: (number | null)[]; fill: string }[]; axis?: boolean }
   function lineChart(el: HTMLElement, cfg: LineCfg) {
     const W = el.clientWidth, H = el.clientHeight;
     if (!W || !H) return;
@@ -416,16 +420,31 @@ export function start(api: OverviewApi, view: HTMLElement, opts: { example?: boo
       if (hiP.length && loP.length) o += `<path d="${hiP.map(([i, v], k) => (k ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v as number).toFixed(1)).join('')}${loP.map(([i, v]) => 'L' + X(i).toFixed(1) + ' ' + Y(v as number).toFixed(1)).join('')}Z" fill="${b.fill}"/>`;
     });
     [...ser].sort((a, b) => (a.z || 0) - (b.z || 0)).forEach(s => (o += `<path d="${P(s.a)}" fill="none" stroke="${s.c}" stroke-width="${s.w || 1.6}" ${s.dash ? 'stroke-dasharray="4 3"' : ''} stroke-linejoin="round"/>`));
-    el.innerHTML = `<svg aria-hidden="true">${o}</svg><i class="xh" hidden></i><div class="tip" hidden></div>`;
+    el.innerHTML = `<svg aria-hidden="true">${o}</svg><i class="xh${cfg.axis ? ' dsh' : ''}" hidden></i>`
+      + (cfg.axis ? '<i class="yh" hidden></i><b class="axc x" hidden></b><b class="axc y" hidden></b>' : '') + '<div class="tip" hidden></div>';
     if (cfg.label) { el.setAttribute('role', 'img'); el.setAttribute('aria-label', cfg.label) }
     const xh = $('.xh', el), tip = $('.tip', el), ft = cfg.ft || ((v: number) => M.pct(v, 1));
     const yr = cfg.dates[0].slice(0, 4) !== cfg.dates[n].slice(0, 4);
-    el.onpointerleave = e => { if (e.pointerType === 'mouse') xh.hidden = tip.hidden = true };
+    const yh = cfg.axis ? $('.yh', el) : null, cx = cfg.axis ? $('.axc.x', el) : null, cy = cfg.axis ? $('.axc.y', el) : null;
+    const axOff = () => { if (yh && cx && cy) yh.hidden = cx.hidden = cy.hidden = true };
+    const axOn = (i: number, my: number) => {
+      if (!yh || !cx || !cy) return;
+      cx.textContent = M.dateLabel(cfg.dates[i], true, yr); cx.hidden = false;
+      const xw = cx.offsetWidth; cx.style.left = Math.max(0, Math.min(W - xw, X(i) - xw / 2)) + 'px'; cx.style.top = (H - 4 - 3.5 - 10) + 'px';
+      const near = ser.filter(s => s.tip && s.a[i] != null).sort((a, b) => Math.abs(Y(a.a[i] as number) - my) - Math.abs(Y(b.a[i] as number) - my))[0];
+      if (!near) { yh.hidden = cy.hidden = true; return }
+      const v = near.a[i] as number, y = Y(v);
+      yh.style.cssText = `left:${L}px;top:${y}px;width:${R - L}px`; yh.hidden = false;
+      cy.textContent = ft(v); cy.hidden = false;
+      const yw = cy.offsetWidth; cy.style.left = Math.max(-12, L - 6 - yw) + 'px'; cy.style.top = (Math.max(10, Math.min(H - B + 10, y)) - 10) + 'px';
+    };
+    el.onpointerleave = e => { if (e.pointerType === 'mouse') { xh.hidden = tip.hidden = true; axOff() } };
     el.onpointerdown = el.onpointermove = e => {
       const r = el.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
-      if (mx < L || mx > R) { xh.hidden = tip.hidden = true; return }
+      if (mx < L || mx > R) { xh.hidden = tip.hidden = true; axOff(); return }
       const i = Math.max(0, Math.min(n, Math.round(((mx - L) / (R - L)) * n)));
       xh.style.cssText = `left:${X(i)}px;top:${T}px;height:${H - T - B}px`; xh.hidden = false;
+      axOn(i, my);
       const rows = ser.filter(s => s.tip).map(s => ({ n: s.tn || s.n, c: s.c, v: s.a[i] })).filter(x => x.v != null).sort((a, b) => (b.v as number) - (a.v as number));
       tip.innerHTML = `<span class="d">${esc(M.dateLabel(cfg.dates[i], true, yr))}${DOT}day ${i} of ${n}</span>` + rows.map(x => `<div class="r"><i style="background:${x.c}"></i><span>${esc(x.n)}</span><b class="${(x.v as number) >= base ? 'up' : 'down'}">${ft(x.v as number)}</b></div>`).join('');
       tip.hidden = false;
@@ -482,7 +501,7 @@ export function start(api: OverviewApi, view: HTMLElement, opts: { example?: boo
       + (d == null ? '' : `, ${M.sign(d)}${Math.abs(d).toFixed(1)} points against 5 sessions before`);
     drawBreadth = () => lineChart($('.cv', box), { label, dates, range: [0, 100], ticks: [0, 30, 50, 70, 100], base: 50, fy: x => x + '%', ft: x => x.toFixed(1) + '%',
       bands: [{ lo: fl(70), hi: fl(100), fill: 'rgba(8,153,129,.07)' }, { lo: fl(0), hi: fl(30), fill: 'rgba(242,54,69,.07)' }, { lo: fl(0), hi: a, fill: 'rgba(23,52,140,.08)' }],
-      series: [{ n: ST.brk, a, c: col, w: 1.8, tip: true }] });
+      series: [{ n: ST.brk, a, c: col, w: 1.8, tip: true }], axis: true });
     requestAnimationFrame(() => drawBreadth());
   }
 

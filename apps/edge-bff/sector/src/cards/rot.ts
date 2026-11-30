@@ -5,6 +5,7 @@ import * as M from '../model.ts';
 import { calc, shown, type Card, type Ctx, type Detail } from '../ctx.ts';
 import { $, $$, H3, SEG, esc, footNow, footSet, msNote, msTh, msWire, onSeg, stockPop, textW, tipHide, tipShow, xHide, xShow, xTag } from '../ui.ts';
 import { SEL_SECTOR } from './ov.ts';
+import { dotHover, rowMid } from '../axhover.ts';
 import { W } from '../words.ts';
 
 /* one hue per quadrant (the prototype's Rotation colours, as tokens) */
@@ -450,6 +451,11 @@ export const rotC: Card = {
         d.onclick = (e: MouseEvent) => { e.stopPropagation(); choose(d.dataset.t as string) };
         d.onkeydown = (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(d.dataset.t as string) } };
       });
+      // EXEC-SELECT-HOVER W3 (UD110 A): the hovered stock's two excess returns on the axes, as the tick labels write them;
+      // a dot drawn hollow at the edge keeps its true values in the chips
+      const byT = new Map(st.map(s => [s.t, s]));
+      dotHover(box, { L, R, T, B, W: Wd, xMid: rowMid(B + 18), yEdge: L - 6 }, $$('g.dt', box), d => 'rq:' + (d as HTMLElement).dataset.t,
+        d => { const s = byT.get((d as HTMLElement).dataset.t as string); return s ? { x: X(s.x), y: Y(s.y), xText: M.pct(s.x, 1), yText: M.pct(s.y, 1) } : null });
       // the chosen stock: its figures and "Open in Terminal" (decision G: a dot opens that stock)
       if (hs) {
         const p = stockPop(box, X(hs.x), Y(hs.y), `<div class="ph"><b>${esc(hs.t)}</b><span class="muted">${esc(W.quad[hs.q])}</span></div><div class="kv"><span>1M ${esc(W.vs(bn))}</span><b class="${M.cls(hs.x)}">${M.pp(hs.x)}</b></div><div class="kv"><span>5D ${esc(W.vs(bn))}</span><b class="${M.cls(hs.y)}">${M.pp(hs.y)}</b></div><div class="btns"><button type="button" class="btn sm" data-close>${esc(W.close)}</button><button type="button" class="btn sm primary" data-term>${esc(W.term.open)}</button></div>`, { onClose: () => { S.rqT = null; c.redraw() } });

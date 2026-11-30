@@ -3,7 +3,8 @@
    stretched pairs. */
 import * as M from '../model.ts';
 import { calc, customSpan, type Card, type Ctx, type Detail } from '../ctx.ts';
-import { $, $$, DOT, H3, SEG, corrHeat, esc, heat, msNote, msTh, msWire, na, onSeg, tipHide, tipShow, xHide, xShow, xTag } from '../ui.ts';
+import { $, $$, DOT, H3, SEG, corrHeat, esc, heat, msNote, msTh, msWire, na, onSeg, tipHide, tipShow } from '../ui.ts';
+import { axHide, axShow, rowMid, svgOf } from '../axhover.ts';
 import { customRange, periodOpts, rangeNote } from './ov.ts';
 import { W } from '../words.ts';
 
@@ -143,19 +144,20 @@ export const pmR: Card = {
         o += `<line x1="${x}" x2="${x}" y1="${T}" y2="${B}" stroke="var(--text)"/><line x1="${L}" x2="${R}" y1="${y}" y2="${y}" stroke="var(--text)" stroke-dasharray="3 3"/><circle cx="${x}" cy="${y}" r="4.5" fill="var(--navy)" stroke="var(--surface)" stroke-width="1.5"/><g class="xtg"><rect x="${lx}" y="${T}" width="${tw}" height="17" rx="3"/><text x="${lx + tw / 2}" y="${T + 12}" text-anchor="middle">${esc(lb)}</text></g><text class="ax" x="${R}" y="${y - 5}" text-anchor="end" style="fill:var(--text);font-weight:600">${(v[k] as number).toFixed(1)}</text>`;
       }
       if (last != null) o += `<circle cx="${X(n - 1)}" cy="${Y(last)}" r="3" fill="var(--navy)"/>`;
-      o += `<line class="hv" y1="${T}" y2="${B}" stroke="var(--text-3)" stroke-dasharray="2 3" display="none"/><circle class="hd" r="4" fill="var(--navy)" stroke="var(--surface)" stroke-width="1.5" display="none"/>`;
+      o += `<circle class="hd" r="4" fill="var(--navy)" stroke="var(--surface)" stroke-width="1.5" display="none"/>`;
       box.innerHTML = `<svg width="${Wd}" height="${H}" role="img" aria-label="${esc(W.pmR.aria(D.short(a), D.short(b)))}">${o}</svg>`;
       box.dataset.ownTip = '';
-      const vx = $('line.hv', box) as unknown as SVGLineElement, vd = $('circle.hd', box);
+      // EXEC-SELECT-HOVER W3 (UD110 A, UD111): the session's date on the x axis, the ratio A ÷ B on the y axis
+      const sv = svgOf(box), vd = $('circle.hd', box), ax = { L, R, T, B, W: Wd, xMid: rowMid(H - 3), yEdge: L - 6 };
       box.onpointermove = box.onpointerdown = e => {
         const r = box.getBoundingClientRect(), mx = e.clientX - r.left - 16;
-        if (mx < L || mx > R) { xHide(vx); vd.setAttribute('display', 'none'); tipHide(); return }
+        if (mx < L || mx > R) { axHide(sv); vd.setAttribute('display', 'none'); tipHide(); return }
         const i = Math.round(((mx - L) / (R - L)) * (n - 1)); if (v[i] == null) return;
-        xShow(vx, X(i)); xTag(vx, M.tagDate(D.dates[i0 + i])); vd.setAttribute('cx', String(X(i))); vd.setAttribute('cy', String(Y(v[i] as number))); vd.removeAttribute('display');
+        axShow(sv, ax, { x: X(i), y: Y(v[i] as number), xText: M.tagDate(D.dates[i0 + i]), yText: (v[i] as number).toFixed(1) }); vd.setAttribute('cx', String(X(i))); vd.setAttribute('cy', String(Y(v[i] as number))); vd.removeAttribute('display');
         const ra = M.retAt(D.sec(a), i0, i0 + i), rb = M.retAt(D.sec(b), i0, i0 + i), up2 = up[i], dn2 = dn[i];
         tipShow(`<span class="d">${esc(M.dateLabel(D.dates[i0 + i], true, true))}</span><div class="r"><span>${esc(W.pmR.ratio)}</span><b>${(v[i] as number).toFixed(1)}</b></div><div class="r"><span>MA${MA}</span><b>${m[i] == null ? '—' : (m[i] as number).toFixed(1)}</b></div><div class="r"><span>${esc(W.pmR.band)}</span><b>${up2 == null || dn2 == null ? '—' : `${dn2.toFixed(1)} – ${up2.toFixed(1)}`}</b></div><div class="r"><span>${esc(D.short(a))}</span><b class="${M.cls(ra, 1)}">${M.pct(ra, 1)}</b></div><div class="r"><span>${esc(D.short(b))}</span><b class="${M.cls(rb, 1)}">${M.pct(rb, 1)}</b></div>`, e);
       };
-      box.onpointerleave = () => { xHide(vx); vd.setAttribute('display', 'none'); tipHide() };
+      box.onpointerleave = () => { axHide(sv); vd.setAttribute('display', 'none'); tipHide() };
     });
   },
   detail(c): Detail {
