@@ -16790,7 +16790,12 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD89 | (answered 2026-11-30: "C sajalah untuk terminal": the events file drops its three computed rows (dividend yield, a split's price after, tender premium); the Corporate Actions page asked as UD93) (the user asked back 2026-11-30: is the Terminal wrong now, dividends only, which price when the stored one is post-split; answered with context, M583; then asked whether to drop the yield from the Terminal; options now (A) correct, (B) show only where certainly right and drop "Price after", (C) drop the three computed rows) ERRORS M583 (2026-11-30): a dividend yield, a tender premium and a split's "price after" divide a nominal per-share figure by a split-adjusted close (BBCA Rp 432 ex 2021-04-08: 6.95%, about 1.4% on the nominal close), in the HTML and in the publisher's events file the Terminal shows. (A) one nominal-close rule in the publisher for both the new page and the events file (the Terminal's front-end code untouched); (B) the new page only; (C) no such figure for an action before a later share-count change | 2026-11-30 with context | EXEC-CORP-ACTION C2; the Terminal's event figures | before C2 |
   | UD90 | (answered 2026-11-30: "3A", `released` on `main` like Sector, live later on request) EXEC-CORP-ACTION (2026-11-30): the tab's release and access. (A) like Sector: `released` on `main` (the beta, admin), live and plans decided later on request; (B) stay on the branch until the user checks it | 2026-11-30 with context | EXEC-CORP-ACTION C3 | before C3 |
   | UD91 | (answered 2026-11-30: "B ... pakai ini": the round starts the publisher at its end; every data of the round, not only corporate actions) EXEC-CORP-ACTION (2026-11-30): how soon the page follows a Stockbit round. (A) the next scheduled publisher run (07:00-08:30 or 19:00-19:30 WIB), no new link; (B) the round starts the publisher's events run at its end (minutes; a Railway token and a link between the two services) | 2026-11-30 with context | EXEC-CORP-ACTION C2 | before C2 |
-  | UD93 | (the user 2026-11-30: a tender premium on the close at the offer period's end; accuracy and what a round rewrites answered) (the user 2026-11-30: tender premium stays, a past yield on the cum-date close; several splits and rights answered with TradingView evidence; asked: correct every past figure to the day's price, checked on the IDX price grid, hidden when the check fails) (the user 2026-11-30: payouts only, dividend yield and bonus %; past yield is the problem) EXEC-CORP-ACTION (2026-11-30): the Remarks column of the Corporate Actions page. Its three figures: dividend yield and tender premium (on a close: M583) and bonus % (new per held shares, no price, always right). (A) as the Terminal (UD89 C): no yield and no premium, Remarks keeps bonus %; (B) yield and premium only where certainly right, the price basis named (past: the cum-date close or the close before the offer; upcoming and running: the last close), hidden with the reason when the stock had a split, reverse split, bonus or rights issue after that date; (C) corrected to the day's price (later; the rights factor to be checked) | 2026-11-30 with context | EXEC-CORP-ACTION C2, C4 | before C2 |
+  | UD93 | (answered 2026-11-30: "2 ok", the final Remarks) (the user 2026-11-30: a tender premium on the close at the offer period's end; accuracy and what a round rewrites answered) (the user 2026-11-30: tender premium stays, a past yield on the cum-date close; several splits and rights answered with TradingView evidence; asked: correct every past figure to the day's price, checked on the IDX price grid, hidden when the check fails) (the user 2026-11-30: payouts only, dividend yield and bonus %; past yield is the problem) EXEC-CORP-ACTION (2026-11-30): the Remarks column of the Corporate Actions page. Its three figures: dividend yield and tender premium (on a close: M583) and bonus % (new per held shares, no price, always right). (A) as the Terminal (UD89 C): no yield and no premium, Remarks keeps bonus %; (B) yield and premium only where certainly right, the price basis named (past: the cum-date close or the close before the offer; upcoming and running: the last close), hidden with the reason when the stock had a split, reverse split, bonus or rights issue after that date; (C) corrected to the day's price (later; the rights factor to be checked) | 2026-11-30 with context | EXEC-CORP-ACTION C2, C4 | before C2 |
+  | UD94 | EXEC-CORP-ACTION plan (2026-11-30): the go for F0 (a read-only job on orc-test-runner, an upload) and F1-F5 on the branch, with the F1 migrations applied on dev (expand-only; the database the live site shares) after their DRYRUN | 2026-11-30 with context | EXEC-CORP-ACTION | now |
+  | UD95 | EXEC-CORP-ACTION F3 (2026-11-30): the Terminal's tooltips lose Yield, Price after and Premium on the live site too as soon as the publisher is deployed (the events files are shared by both sites) | 2026-11-30 with context | the publisher deploy | before F6 |
+  | UD96 | EXEC-CORP-ACTION F2 (2026-11-30): a Railway token for stockbit-updater to start the publisher: a new project token the user makes (Project Settings → Tokens; revocable on its own), as postgres-memory-cron's | 2026-11-30 with context | UD91 B | before F2 |
+  | UD97 | EXEC-CORP-ACTION F4 (2026-11-30): who sees the tab once it reaches the live site: (A) as Sector, paid plans view it, free and guest an example later; (B) the admin only for now | 2026-11-30 with context | the capability migration | before F4 |
+  | UD98 | EXEC-CORP-ACTION (2026-11-30): the payout function and the new columns for the EDGE AI: (A) the columns now (the AI already reads idx_event_annotation), the function by a separate onboarding later; (B) both now | 2026-11-30 with context | AI catalog rows | before F1 |
   | UD92 | (answered 2026-11-30: "UD92 OK" for (1)-(4) as recommended: sort by one column, a ticker search ignores the Period, stocks only, a "New" mark; the go for C0 and C1-C4 asked again, separately in the chat) EXEC-CORP-ACTION (2026-11-30): page decisions from the audit: (1) a column-head click sorts by that column only (as the Screener) or adds a level (as the HTML); (2) a ticker search shows all its events whatever the Period, or stays within it; (3) stocks only, or ETFs and funds too (R-LQ45X, XCID); (4) a "New" mark on events first seen in the latest Stockbit round (`first_seen_at`); and the go for C0 (a read-only job on orc-test-runner, an upload) and C1-C4 on the branch and dev | 2026-11-30 with context | EXEC-CORP-ACTION | before C0 |
 - **Carried open parts (AGENTS.md "Findings and fixes", rule 1: a part left open has an owner and a trigger).** From
   the test-out of 2026-11-22 (`wf_c72ae04c-a73`) and its fix round:
@@ -18725,3 +18730,55 @@ close before start) 3.33%, Period 18 June 2026 - 17 July 2026; verbatim):** "ten
   publisher membacanya dan menulis berkas ke storage; AI dan pembaca lain membaca angka yang sama. Tabel harga tidak
   diubah (chart tetap memakai harga disesuaikan TradingView). Dihitung saat dibaca, jadi selalu mengikuti event dan harga
   terbaru.
+
+**Jawaban user 2026-11-30 (verbatim):** "1 a 2 ok setelah ini state sekarang ekspektasinya end resultnya apa, coba define
+dulu cek kondisi backend siapkan implementation plan let me know apabila ada yang perlu saya confirm."
+- **Perubahan per putaran → A:** laporan putaran Stockbit menghitung kolom (dan kunci payload) yang berubah; Telegram memberi
+  tanda bila nominal, rasio atau tanggal berubah.
+- **Remarks final → OK:** yield lampau dari close cum date yang dipulihkan ke harga asli; premium tender dari close akhir
+  periode; upcoming/running dari close terakhir; persen saham bonus; gagal cek fraksi harga → "—" dengan alasan.
+
+**Kondisi backend (diperiksa 2026-11-30):** `stockbit-updater` deployment terakhir 2026-11-18 (cron, jalan lewat Run Now);
+`terminal-publisher` dan `terminal-api` 2026-11-27; beta `0fd6cbea`, live `53b4fafb`. Publisher sudah punya pola halaman
+(`PAGES`: radar, overview, watchlist, sector) dan berkas events per ticker + `actions`; Terminal menampilkan baris
+`detail` apa adanya (`live.ts` loadEvents), jadi kode Terminal lama dan baru tetap jalan bila tiga baris hitungan dibuang.
+Tab baru butuh kapabilitas di `edge_bff` (pola `20261126_050`), entri `releases.json`, rail shell dan `test_live_switch`.
+Tanggal putaran Stockbit terakhir dan isi tabel dibaca di C0 (agen tidak punya jalur langsung ke Postgres).
+
+**Hasil akhir yang diharapkan (definisi user 2026-11-30):**
+1. Beta (admin): tab **Corporate Actions** di rail EDGE: semua aksi korporasi saham IDX dari Stockbit (dividen, saham bonus,
+   split, reverse split, rights issue, waran, waran terstruktur, tender offer, RUPS, public expose) dengan semua tanggalnya,
+   filter, pencarian, riwayat per saham, Open in Terminal; tampilan ponsel dan tema gelap.
+2. Remarks: yield dividen, premium/diskon tender, persen saham bonus, akurat (harga asli dipulihkan dan dicek fraksi harga);
+   yang tidak pasti "—" dengan alasan.
+3. Data mengikuti setiap putaran Stockbit dalam beberapa menit (putaran menjalankan publisher); halaman menampilkan tanggal
+   putaran; status dihitung dari hari ini.
+4. Telegram: ringkasan putaran menyebut kolom yang berubah dan menandai perubahan nominal/rasio/tanggal.
+5. Terminal (beta dan live, karena berkas events dipakai bersama): tooltip event tanpa Yield, Price after, Premium.
+6. Database: kolom bertipe untuk atribut RUPS, public expose, waran, tender; satu fungsi angka payout yang sama untuk halaman
+   dan pembaca lain.
+7. Catatan: `CORP_ACTION_FORMULAS.md`, katalog, changelog, ERRORS M583 ditutup.
+Di luar lingkup: rilis ke live (nanti atas permintaan), insider di halaman ini, tanggal pengumuman (tidak ada di sumber).
+
+**Rencana implementasi:**
+- **F0 Cek data (C0, job baca-saja di `orc-test-runner`):** jumlah per jenis; `STOCK_DIVIDEND`; kunci payload dan tingkat
+  isinya (jenis/jam/venue/agenda RUPS, venue public expose, exercise waran, persen/saham tender, tahun buku, interim/final);
+  ticker tanpa nama; putaran Stockbit terakhir; uji coba pemulihan harga pada semua dividen dan tender sejak 2018 (lolos/
+  gagal cek fraksi, contoh) dilaporkan ke user sebelum fungsi dibuat.
+- **F1 Database (dev, expand-only):** migrasi kolom bertipe + perluasan tabel pemetaan + `refresh_idx_event_annotation()`;
+  migrasi fungsi angka payout (harga acuan, faktor, harga asli, yield/premium/persen bonus, status cek dan alasannya);
+  Table/Column/Feature catalog, EXPLAIN, cek independen (hitung ulang Python = fungsi SQL, 0 beda); DRYRUN lalu APPLY;
+  pembangunan ulang `idx_event_annotation` (update besar → restart Postgres).
+- **F2 Runner Stockbit:** hitungan kolom/kunci yang berubah di laporan putaran (`Monitoring_Stockbit_Update`) dan Telegram;
+  di akhir putaran Run Now publisher (token Railway).
+- **F3 Publisher:** `corp_actions.py` (berkas gabungan saham saja + meta: tanggal putaran, jenis yang ada, nama), dibangun
+  ulang bila event atau harga berubah; `CORP_ACTION_FORMULAS.md` + skrip + tes; berkas events tanpa tiga baris hitungan
+  (format 5, semua berkas events terbit ulang sekali; update besar).
+- **F4 terminal-api, edge-bff, shell:** rute berkas; kapabilitas `corporate-actions.view`; tab di `releases.json`
+  (released); rail, ikon, kata-kata; registri penyimpanan; `test_live_switch`.
+- **F5 Halaman `corporate-actions-app`:** porting HTML dengan data nyata, keputusan UD92, perbaikan D1-D16, design system
+  EDGE; vitest; look check 1440/390 terang dan gelap.
+- **F6 Verifikasi dan rilis:** laporan hasil cek yield ke user; pemeriksa (model dan tingkat pilihan user); CI hijau; deploy
+  satu per satu dengan konfirmasi user (migrasi, stockbit-updater, publisher + Run Now, terminal-api, edge-bff beta).
+
+**Perlu konfirmasi user (register UD94-UD98, 2026-11-30).**
