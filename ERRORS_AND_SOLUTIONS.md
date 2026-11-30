@@ -8936,6 +8936,13 @@ in its staleness check.
   that date with the factor of the later share-count actions the stored history carries (derived from
   `idx_event_annotation` ratios and the per-action basis the publisher already measures, EXEC-PRICE-DISTORTION), in one
   function both files use. Until the user answers, nothing changes.
+- **Checked 2026-11-30 (TradingView, the stored series' source):** the adjustments compound, newest first. SIDO cash
+  dividend Rp 27, cum 2020-04-17, stored 590.49228; a 1:2 split (2020-09-14) and a 131:1 bonus (2021-09-28) follow:
+  590.49228 × 2 × 132/131 = 1,190.0 (yield 2.27 %, the formula today 4.57 %); Rp 18.9 cum 2021-04-09, 784.01496 × 132/131
+  = 790.0. Rights issues are adjusted by the theoretical ex-rights price: ENRG cum 2026-10-02 traded 1,440, stored now
+  1,063.332 = (2 × 1,440 + 310) / 3; FORU cum 2026-09-21 2,560 → 131.25376 (TERP 131.25305). The traded price returns as
+  ((old + new) × stored − new × exercise) / old (ENRG 1,440.0, FORU 2,560.3). A recovered price lands on the IDX price grid
+  (whole rupiah in the tick of its band); one that does not names a missing action or a wrong ratio (M223 note).
 - **User decision 2026-11-30 (UD89, verbatim: "C sajalah untuk terminal"):** the events file drops its three computed rows;
   the Terminal shows the source's terms only. The Corporate Actions page's Remarks: asked (UD93).
 - **Status:** OPEN (decided for the Terminal, not built; the page asked).
