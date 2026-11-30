@@ -1,0 +1,388 @@
+/* EXEC-CORP-ACTION F5: the Corporate Actions page. It reads the publisher's corp_actions-events file through edge-bff
+   (src/api.ts) and draws the user's prototype with it: the Events card (searches, Status, Period, the type panel, the table
+   sorted by one column) and the History panel of the selected stock with Open in Terminal. Everything that depends on the
+   day or on the viewer's choices is computed here (src/model.ts): today's date in WIB, each event's status and which of the
+   file's figures its Remarks show. Nothing is kept in the browser's storage but the Terminal's symbol on Open in Terminal
+   (ml.symbol, as every page) and the shared issuer logo list (shared/issuer-logos.ts). */
+import { CorpError, readEvents } from './api.ts';
+import * as M from './model.ts';
+import type { CorpApi, CorpDoc } from './types.ts';
+import { W } from './words.ts';
+
+const $ = <T extends HTMLElement = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as T;
+const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => [...r.querySelectorAll(s)] as T[];
+export const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
+const ic = (n: string, c = 'ic ic-sm') => `<svg class="${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const tico = (kind: string, c = 'ico') => `<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true"><use href="#t-${M.kindInfo(kind).icon}"/></svg>`;
+const DASH = '<span class="mut">—</span>';
+const CK = `<span class="cbx" aria-hidden="true">${ic('check', 'ic')}</span>`;
+const PAGE_DESKTOP = 200, PAGE_PHONE = 50;
+const phone = () => typeof matchMedia === 'function' && matchMedia('(max-width:760px)').matches;
+/** the table's columns: the stock, the event, its key date, then what the viewer reads first (Value, Remarks, Status: D13),
+    then the other dates */
+export const COLS: [M.SortKey, 'l' | 'c' | 'r'][] = [['tk', 'l'], ['ev', 'l'], ['key', 'l'], ['val', 'r'], ['rmk', 'r'], ['stat', 'l'], ['cum', 'c'], ['ex', 'c'], ['rec', 'c'], ['pay', 'c'], ['per', 'l']];
+const RAIL_MIN = 140, RAIL_MAX = 360, TABLE_MIN = 360;
+
+export interface PageOpts { now?: () => Date }
+export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
+  const now = opts.now ?? (() => new Date());
+  let doc: CorpDoc, rows: M.Ev[] = [], groups: [M.Cat, string[]][] = [], today = M.todayWIB(now()), present = new Set<string>();
+  let defaults = new Set<string>();
+  const S = {
+    f: { kinds: new Set<string>(), status: new Set<M.Status>(M.STATUSES), period: '3m', from: '', to: '', q: '', kw: '' } as M.Filters,
+    sort: { ...M.DEFAULT_SORT } as M.Sort, limit: PAGE_DESKTOP, sel: null as string | null, histAll: false, rail: 208,
+  };
+  let shown: M.Ev[] = [];
+
+  /* ---------- logos: EDGE's issuer logo reference (D7), a monogram where there is none; none asked for a ticker outside
+     EDGE's list ---------- */
+  let LOGOS: Record<string, string> = {};
+  const FAILED = new Set<string>();
+  const mono = (t: string, size: number, out = false) => `<span class="slg" style="width:${size}px;height:${size}px" aria-hidden="true" data-t="${esc(t)}"${out ? ' data-o="1"' : ''}>${esc(t.charAt(0))}</span>`;
+  const logo = (t: string, size: number, out: boolean) => (!out && LOGOS[t] && api.logoSrc && !FAILED.has(t)
+    ? `<img class="slg" src="${esc(api.logoSrc(t, LOGOS[t]))}" alt="" width="${size}" height="${size}" data-t="${esc(t)}">` : mono(t, size, out));
+  document.addEventListener('error', e => {
+    const img = e.target as HTMLImageElement;
+    if (img?.tagName === 'IMG' && img.classList.contains('slg')) { FAILED.add(img.dataset.t || ''); img.outerHTML = mono(img.dataset.t || '?', img.width || 24) }
+  }, true);
+
+  let toastT = 0;
+  const toast = (m: string) => { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = window.setTimeout(() => (t.hidden = true), 3600) };
+
+  /* ---------- the header, the footnote ---------- */
+  function renderMeta() {
+    const ev = M.eventsTo(doc), pr = doc.prices_through;
+    const pills: string[] = [];
+    if (ev.d) pills.push(`<span class="pill warn" title="${esc(W.pills.eventsTip(M.fdl(ev.d), ev.round))}"><span class="dot"></span>${esc(W.pills.events(M.fdw(ev.d)))}</span>`);
+    if (pr) pills.push(`<span class="pill pos" title="${esc(W.pills.pricesTip)}"><span class="dot"></span>${esc(W.pills.prices(M.fdw(pr)))}</span>`);
+    pills.push(`<span class="pill" title="${esc(W.pills.todayTip)}">${esc(W.pills.today(M.fdw(today)))}</span>`);
+    $('#meta').innerHTML = pills.join('');
+    const stocks = new Set(rows.filter(e => !e.outside).map(e => e.t)).size, out = new Set(rows.filter(e => e.outside).map(e => e.t)).size;
+    $('#foot').textContent = W.foot(M.num(rows.length, 0), M.num(stocks, 0), M.num(out, 0));
+  }
+
+  /* ---------- the controls ---------- */
+  function renderFacet() {
+    const counts = new Map<string, number>(), m = M.matcher(S.f, today);
+    for (const e of rows) if (m(e, { anyKind: true })) counts.set(e.kind, (counts.get(e.kind) || 0) + 1);
+    const box = $('#types');
+    box.classList.toggle('paused', !M.scopeOf(S.f).kinds);
+    box.innerHTML = `<p class="pz">${esc(W.types.paused)}</p>` + groups.map(([cat, ks], gi) => `<div class="fg"><div class="fh"><span>${esc(W.types.group[cat])}</span>${gi === 0
+      ? `<span class="lks"><button type="button" class="lk hit" data-act="types-all">${esc(W.types.all)}</button><span class="mut">·</span><button type="button" class="lk hit" data-act="types-none">${esc(W.types.none)}</button></span>` : ''}</div>`
+      + ks.map(k => { const info = M.kindInfo(k); return `<button type="button" class="frow hit" role="checkbox" aria-checked="${S.f.kinds.has(k)}" data-kind="${esc(k)}" title="${esc(KNOWN_TITLE(k))}">${CK}${tico(k)}<span class="nm">${esc(info.short || info.label)}</span><span class="n">${M.num(counts.get(k) || 0, 0)}</span></button>` }).join('')
+      + '</div>').join('');
+  }
+  const KNOWN_TITLE = (k: string) => (M.KNOWN[k] ? M.kindInfo(k).label : `${M.kindInfo(k).label} (${k})`);
+  function renderStatus() {
+    const c = M.statusCounts(rows, S.f, today);
+    $('#stseg').innerHTML = M.STATUSES.map(k => `<button type="button" class="hit" role="checkbox" aria-checked="${S.f.status.has(k)}" data-status="${k}" title="${esc(W.status[k][1])}">${CK}${esc(W.status[k][0])}<span class="n">${M.num(c[k], 0)}</span></button>`).join('');
+  }
+  function renderPeriod() {
+    const sc = M.scopeOf(S.f), w = M.periodWindow(S.f, today);
+    $('#range').innerHTML = M.PERIODS.map(([k, l, m]) => `<button type="button" role="radio" data-period="${k}" aria-checked="${S.f.period === k}" class="${S.f.period === k ? 'on' : ''}"${k === 'custom' ? ' aria-haspopup="dialog" aria-controls="cpop"' : ''} title="${esc(m ? W.bar.since(M.fdl(M.addMonths(today, -m))) : k === 'all' ? W.bar.allTip : W.bar.customTip)}">${l}</button>`).join('');
+    $('#pdG').classList.toggle('paused', !sc.period);
+    $('#pdNote').textContent = !sc.period ? '' : S.f.period === 'all' ? W.bar.noteAll : S.f.period === 'custom' ? W.bar.noteRange(w.from ? M.fd(w.from) : '…', w.to ? M.fd(w.to) : '…') : W.bar.noteSince(M.fd(w.from));
+  }
+  function renderSortControls() {
+    const sel = $('#sortSel') as HTMLSelectElement;
+    sel.innerHTML = COLS.map(([k]) => `<option value="${k}"${S.sort.k === k ? ' selected' : ''}>${esc(W.cols[k])}</option>`).join('');
+    const b = $('#sortDir'), asc = S.sort.d === 1;
+    b.setAttribute('aria-label', `${W.bar.reverse} (${asc ? 'ascending' : 'descending'})`); b.title = `${W.bar.reverse}: now ${asc ? 'ascending' : 'descending'}`;
+    b.innerHTML = `<span aria-hidden="true">${asc ? '↑' : '↓'}</span>`;
+  }
+  function renderScope() {
+    const sc = M.scopeOf(S.f), el = $('#scope'), q = S.f.q.trim(), kw = S.f.kw.trim();
+    if (sc.period) { el.hidden = true; el.innerHTML = ''; return }
+    const more = M.hiddenByKind(rows, S.f, today);
+    el.hidden = false;
+    el.innerHTML = `${ic('info')}<span>${esc(q && kw ? W.scope.both : kw ? W.scope.kw(kw) : W.scope.q(q))}</span>`
+      + (more ? `<span>${esc(W.scope.more(M.num(more, 0)))}</span><button type="button" class="lk hit" data-act="types-all">${esc(W.scope.showAll)}</button>` : '');
+  }
+  function renderHead() {
+    $('#cols').innerHTML = COLS.map(([k]) => `<col class="c-${k}">`).join('');
+    $('#thr').innerHTML = COLS.map(([k, a]) => {
+      const on = S.sort.k === k, dir = on ? (S.sort.d === 1 ? 'ascending' : 'descending') : 'none';
+      return `<th scope="col" class="sort ${a}" data-sort="${k}" tabindex="0" aria-sort="${dir}" title="${esc((W.colTip[k] ? W.colTip[k] + ' ' : '') + W.sortTip)}"><span class="hl"><span>${esc(W.cols[k])}</span><span class="arr" aria-hidden="true">${on ? (S.sort.d === 1 ? '↑' : '↓') : ''}</span></span></th>`;
+    }).join('');
+  }
+
+  /* ---------- the rows ---------- */
+  const newTip = () => W.newTip(M.fdw(M.dateWIB(doc.round?.started ?? null)) || null);
+  const dateCell = (k: string, l: string, x: string | null) => `<td class="c" data-c="${k}" data-l="${esc(l)}">${M.isDate(x) ? `<span title="${esc(M.fdl(x))}">${esc(M.fd(x, false))}</span>` : DASH}</td>`;
+  function remarkCell(e: M.Ev) {
+    const r = e.remark;
+    if (!r) return `<td class="r two" data-c="rmk" data-l="${esc(W.cols.rmk)}">${DASH}</td>`;
+    if (r.hidden) return `<td class="r two hid" data-c="rmk" data-l="${esc(W.cols.rmk)}" title="${esc(r.tip)}"><b class="mut">—</b><small>${esc(r.sub)}</small></td>`;
+    return `<td class="r two" data-c="rmk" data-l="${esc(W.cols.rmk)}" title="${esc(r.tip)}"><b${r.tone ? ` class="${r.tone}"` : ''}>${esc(r.main)}</b><small>${esc(r.sub)}</small></td>`;
+  }
+  function rowHtml(e: M.Ev) {
+    const info = M.kindInfo(e.kind), on = S.sel === e.t, [v1, v2] = e.value, [p1, p2] = e.period, [sl, stip] = W.status[e.status];
+    const name = e.outside ? `<small class="out" title="${esc(W.outside)}">${esc(W.outsideShort)}</small>` : `<small title="${esc(e.name || W.noName)}">${e.name ? esc(e.name) : DASH}</small>`;
+    const isNew = e.isNew ? ` <span class="newm" title="${esc(newTip())}">${esc(W.isNew)}</span>` : '';
+    const role = W.roles[e.role || ''] || (e.role ? M.humanize(e.role) : W.cols.key);
+    return `<tr data-tk="${esc(e.t)}" data-i="${e.i}" tabindex="-1" aria-selected="${on}" class="${on ? 'on' : ''}">`
+      + `<td class="l" data-c="tk"><div class="stk">${logo(e.t, 24, e.outside)}<div class="tk"><b>${esc(e.t)}${isNew}</b>${name}</div></div></td>`
+      + `<td class="l" data-c="ev"><div class="ev5" title="${esc(info.label + (e.detail ? ' · ' + e.detail : ''))}"><span class="cir k-${info.cat}">${tico(e.kind)}</span><span class="evt"><b>${esc(info.label)}</b><small>${e.detail ? esc(e.detail) : '&nbsp;'}</small></span></div></td>`
+      + `<td class="l two" data-c="key" data-l="${esc(W.cols.key)}" title="${esc(`${M.fdl(e.d)} · ${role}`)}"><b class="kd">${esc(M.fd(e.d))}</b><small>${esc(role)}</small></td>`
+      + `<td class="r two" data-c="val" data-l="${esc(W.cols.val)}">${v1 ? `<b>${esc(v1)}</b>` : DASH}${v2 ? `<small>${esc(v2)}</small>` : ''}</td>`
+      + remarkCell(e)
+      + `<td class="l" data-c="stat"><span class="tag ${e.status}" title="${esc(stip)}">${esc(sl)}</span></td>`
+      + dateCell('cum', W.cols.cum, e.cum) + dateCell('ex', W.cols.ex, e.ex) + dateCell('rec', W.cols.rec, e.rec) + dateCell('pay', W.cols.pay, e.pay)
+      + `<td class="l two" data-c="per" data-l="${esc(W.cols.per)}"${p1 || p2 ? ` title="${esc([p1, p2].filter(Boolean).join(' · '))}"` : ''}>${p1 ? `<b>${esc(p1)}</b>` : DASH}${p2 ? `<small>${esc(p2)}</small>` : ''}</td></tr>`;
+  }
+  function renderTable() {
+    const body = $('#tbody');
+    if (!shown.length) {
+      const [t, b] = !S.f.kinds.size && M.scopeOf(S.f).kinds ? W.empty.noType : W.empty.none;
+      body.innerHTML = `<tr class="empty-row"><td colspan="${COLS.length}"><div class="empty"><strong>${esc(t)}</strong>${esc(b)}<br><button type="button" class="btn sm" data-act="reset">${esc(W.empty.reset)}</button></div></td></tr>`;
+    } else body.innerHTML = shown.slice(0, S.limit).map(rowHtml).join('');
+    roving();
+    renderFooter();
+  }
+  /** one row takes the Tab stop: the first of the selected stock, else the first */
+  function roving() {
+    const trs = $$<HTMLTableRowElement>('#tbody tr[data-tk]');
+    const t = trs.find(r => r.classList.contains('on')) || trs[0];
+    trs.forEach(r => (r.tabIndex = r === t ? 0 : -1));
+  }
+  function renderFooter() {
+    const sum = M.summary(shown);
+    $('#cnt').textContent = sum;
+    $('#more').innerHTML = shown.length > S.limit
+      ? `<span>${esc(W.rows.showing(M.num(S.limit, 0), sum))}</span><button type="button" class="btn sm" data-act="more">${esc(W.rows.more(M.num(Math.min(pageSize(), shown.length - S.limit), 0)))}</button>`
+      : `<span>${esc(W.rows.showingAll(sum))}</span>`;
+  }
+  const pageSize = () => (phone() ? PAGE_PHONE : PAGE_DESKTOP);
+
+  /* ---------- the History panel ---------- */
+  function renderPanel() {
+    const pv = $('#pv'), tk = S.sel;
+    if (!tk) {
+      const [t, b] = W.hist.noneBody;
+      pv.innerHTML = `<div class="cbar h1"><div class="ttl"><h3>${esc(W.hist.title)}</h3></div></div><div class="cbar h2"><span class="ttlx">${esc(W.hist.none)}</span></div><div class="tl-list"><div class="empty"><strong>${esc(t)}</strong>${esc(b)}</div></div>`;
+      return;
+    }
+    const mine = rows.filter(e => e.t === tk), first = mine[0], out = !!first?.outside, name = first?.name ?? null;
+    // "Selected types": the types ticked in the panel, and those of the stock's rows the table shows (a keyword search
+    // pauses the type filter, so a meeting found by its venue is in the history of its stock too)
+    const kinds = S.histAll ? null : new Set([...S.f.kinds, ...shown.filter(e => e.t === tk).map(e => e.kind)]);
+    const groupsH = M.historyOf(rows, tk, kinds), n = groupsH.reduce((a, g) => a + g.items.length, 0);
+    const lc = out ? null : M.lastClose(doc, rows, tk);
+    let h = '';
+    for (const g of groupsH) {
+      h += `<div class="tl-y" role="heading" aria-level="4">${esc(g.label)}</div>`;
+      for (const e of g.items) {
+        const info = M.kindInfo(e.kind);
+        const what = e.kind === 'DIVIDEND' && e.value[0] ? `${e.value[0]} / share` : info.label + (e.value[0] ? ' · ' + e.value[0] : (e.kind === 'RUPS' || e.kind === 'PUBLIC_EXPOSE') && e.time ? ' · ' + M.timeText(e.time) : '');
+        const sub = [M.isDate(e.cum) ? `Cum ${M.fd(e.cum, false)}` : '', M.isDate(e.ex) ? `Ex ${M.fd(e.ex, false)}` : '', M.isDate(e.pay) ? `Pay ${M.fd(e.pay, false)}` : '',
+          e.kind !== 'RUPS' && e.kind !== 'PUBLIC_EXPOSE' ? M.range(e.st, e.en) : '', e.kind === M.STRUCTURED ? e.ins || '' : '', e.kind === 'RUPS' || e.kind === 'PUBLIC_EXPOSE' ? (e.venue || '').trim() : ''].filter(Boolean).join(' · ');
+        const tip = [`${info.label} · ${M.fdl(e.d)} (${W.roles[e.role || ''] || W.cols.key})`, what, sub, e.remark && !e.remark.hidden ? e.remark.tip : ''].filter(Boolean).join('\n');
+        h += `<div class="tl-i${e.status === 'up' ? ' fut' : ''}" title="${esc(tip)}"><span class="d">${esc(M.fd(e.d, false))}</span><span class="rl" aria-hidden="true"><i></i></span>`
+          + `<div class="c"><div class="t"><span class="code k-${info.cat}">${tico(e.kind)}${esc(info.code)}</span><span>${esc(what)}</span></div>${sub ? `<div class="s">${esc(sub)}</div>` : ''}</div>`
+          + `<div class="r">${e.isNew ? `<span class="newm" title="${esc(newTip())}">${esc(W.isNew)}</span>` : ''}${e.status !== 'past' ? `<span class="tag ${e.status}">${esc(W.status[e.status][0])}</span>` : ''}</div></div>`;
+      }
+    }
+    const [et, eb] = W.hist.empty(S.histAll, tk);
+    pv.innerHTML = `<div class="cbar h1">${logo(tk, 36, out)}<div class="nm"><b>${esc(tk)}</b><small title="${esc(out ? W.outside : name || W.noName)}">${esc(out ? W.outsideShort : name || W.noName)}</small></div>`
+      + (lc ? `<div class="px"><b>${esc(M.num(lc.c, 2))}</b><small>${esc(W.hist.close(M.fd(lc.d)))}</small></div>` : '') + '</div>'
+      + (out ? `<div class="out" role="note">${esc(W.outside)}.</div>` : '')
+      + `<div class="cbar h2"><span class="ttlx">${esc(W.hist.count(n))}</span><span class="grow"></span>`
+      + `<div class="seg sm" role="radiogroup" aria-label="${esc(W.hist.aria)}"><button type="button" role="radio" data-hist="sel" class="${S.histAll ? '' : 'on'}" aria-checked="${!S.histAll}">${esc(W.hist.sel)}</button><button type="button" role="radio" data-hist="all" class="${S.histAll ? 'on' : ''}" aria-checked="${S.histAll}">${esc(W.hist.all)}</button></div></div>`
+      + `<div class="pscope">${esc(W.hist.scope)}</div>`
+      + `<div class="tl-list">${h || `<div class="empty"><strong>${esc(et)}</strong>${esc(eb)}</div>`}</div>`
+      + (out ? '' : `<div class="acts"><button type="button" class="btn sm primary" data-act="terminal" data-tk="${esc(tk)}">${ic('terminal')}${esc(W.hist.terminal(tk))}</button></div>`);
+  }
+
+  /* ---------- state -> rows -> page ---------- */
+  function update(o: { scrollTop?: boolean } = {}) {
+    shown = M.sortRows(M.filterRows(rows, S.f, today), S.sort);
+    // D6: the history follows the selected stock while it is in the results, else the first row's stock; none when empty
+    if (!shown.length) S.sel = null;
+    else if (!S.sel || !shown.some(e => e.t === S.sel)) S.sel = shown[0].t;
+    renderStatus(); renderPeriod(); renderFacet(); renderScope(); renderHead(); renderSortControls(); renderTable(); renderPanel();
+    if (o.scrollTop) $('#wrap').scrollTop = 0;
+  }
+  function filterChanged() { S.limit = pageSize(); update({ scrollTop: true }) }
+  function select(tk: string, focus?: HTMLElement | null) {
+    if (!tk) return;
+    if (tk !== S.sel) {
+      S.sel = tk;
+      $$<HTMLTableRowElement>('#tbody tr[data-tk]').forEach(r => { const on = r.dataset.tk === tk; r.classList.toggle('on', on); r.setAttribute('aria-selected', String(on)) });
+      renderPanel();
+    }
+    if (focus) { $$<HTMLTableRowElement>('#tbody tr[data-tk]').forEach(r => (r.tabIndex = r === focus ? 0 : -1)); focus.focus() }
+  }
+  function terminal(t: string) {
+    try { localStorage.setItem('ml.symbol', t) } catch { /* storage off: the Terminal opens on its own symbol */ }
+    try { parent.postMessage({ type: 'edge-nav', route: 'terminal' }, location.origin) } catch { /* not framed */ }
+    if (parent === window) toast(W.hist.termSet(t));
+  }
+  function reset() {
+    S.f.kinds = new Set(defaults); S.f.status = new Set(M.STATUSES); S.f.period = '3m'; S.f.from = S.f.to = ''; S.f.q = S.f.kw = '';
+    ($('#q') as HTMLInputElement).value = ($('#kw') as HTMLInputElement).value = '';
+    $$('.srch').forEach(s => s.classList.remove('has'));
+    filterChanged();
+  }
+
+  /* ---------- interactions (delegated, attached once) ---------- */
+  let wired = false;
+  function wire() {
+    if (wired) return; wired = true;
+    $('#types').addEventListener('click', e => {
+      const b = (e.target as HTMLElement).closest('button') as HTMLElement | null; if (!b) return;
+      if (b.dataset.act === 'types-all') S.f.kinds = new Set(present);
+      else if (b.dataset.act === 'types-none') S.f.kinds = new Set();
+      else if (b.dataset.kind) { const k = b.dataset.kind; S.f.kinds.has(k) ? S.f.kinds.delete(k) : S.f.kinds.add(k) }
+      else return;
+      filterChanged();
+      const again = $(b.dataset.kind ? `#types [data-kind="${CSS.escape(b.dataset.kind)}"]` : `#types [data-act="${b.dataset.act}"]`); again?.focus();
+    });
+    $('#scope').addEventListener('click', e => { if ((e.target as HTMLElement).closest('[data-act="types-all"]')) { S.f.kinds = new Set(present); filterChanged() } });
+    $('#stseg').addEventListener('click', e => {
+      const b = (e.target as HTMLElement).closest('button[data-status]') as HTMLElement | null; if (!b) return;
+      const v = b.dataset.status as M.Status;
+      if (S.f.status.has(v)) { if (S.f.status.size === 1) { toast(W.bar.keepOne); return } S.f.status.delete(v) } else S.f.status.add(v);
+      filterChanged(); $(`#stseg [data-status="${v}"]`)?.focus();
+    });
+    // the Period and its Custom popover
+    const cpop = $('#cpop'), dFrom = $('#dFrom') as HTMLInputElement, dTo = $('#dTo') as HTMLInputElement, dErr = $('#dErr');
+    const customBtn = () => $('#range [data-period="custom"]');
+    const openCustom = (anchor: HTMLElement) => {
+      dFrom.value = S.f.from; dTo.value = S.f.to; dErr.textContent = '';
+      cpop.hidden = false; const r = anchor.getBoundingClientRect(), w = cpop.offsetWidth;
+      cpop.style.top = `${r.bottom + 6}px`; cpop.style.left = `${Math.max(8, Math.min(r.right - w, innerWidth - w - 8))}px`;
+      customBtn()?.setAttribute('aria-expanded', 'true');
+      dFrom.focus();
+    };
+    const closeCustom = (refocus = false) => { if (cpop.hidden) return; cpop.hidden = true; customBtn()?.setAttribute('aria-expanded', 'false'); if (refocus) customBtn()?.focus() };
+    $('#range').addEventListener('click', e => {
+      const b = (e.target as HTMLElement).closest('button[data-period]') as HTMLElement | null; if (!b) return;
+      if (b.dataset.period === 'custom') { cpop.hidden ? openCustom(b) : closeCustom(); return }
+      closeCustom(); S.f.period = b.dataset.period as M.Period; filterChanged(); $(`#range [data-period="${S.f.period}"]`)?.focus();
+    });
+    $('#dApply').addEventListener('click', () => {
+      const f = dFrom.value, t = dTo.value;
+      if ((f && !M.isDate(f)) || (t && !M.isDate(t)) || dFrom.validity?.badInput || dTo.validity?.badInput) { dErr.textContent = W.custom.full; return }
+      if (f && t && f > t) { dErr.textContent = W.custom.order; return }
+      S.f.from = f; S.f.to = t; S.f.period = 'custom'; closeCustom(); filterChanged(); customBtn()?.focus();
+    });
+    $('#dCancel').addEventListener('click', () => closeCustom(true));
+    cpop.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('#dApply').click() } });
+    document.addEventListener('mousedown', e => { const t = e.target as HTMLElement; if (!cpop.hidden && !cpop.contains(t) && !t.closest('[data-period="custom"]')) closeCustom() });
+    addEventListener('resize', () => closeCustom());
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !cpop.hidden) closeCustom(true) });
+    // the searches (120 ms after the last key; the clear button gives the focus back)
+    let qT = 0;
+    for (const id of ['q', 'kw'] as const) {
+      const inp = $(`#${id}`) as HTMLInputElement, wrap = inp.closest('.srch') as HTMLElement;
+      inp.addEventListener('input', () => { wrap.classList.toggle('has', !!inp.value); clearTimeout(qT); qT = window.setTimeout(() => { S.f[id] = inp.value; filterChanged() }, 120) });
+    }
+    $$<HTMLButtonElement>('[data-clear]').forEach(b => b.addEventListener('click', e => {
+      e.preventDefault(); const id = b.dataset.clear as 'q' | 'kw', inp = $(`#${id}`) as HTMLInputElement;
+      inp.value = ''; b.closest('.srch')?.classList.remove('has'); S.f[id] = ''; filterChanged(); inp.focus();
+    }));
+    // the sort: one column (D5); the phone's select and direction button stand for the hidden heads
+    const sortBy = (k: M.SortKey) => { S.sort = M.nextSort(S.sort, k); S.limit = pageSize(); update({ scrollTop: true }); $(`#tb th[data-sort="${k}"]`)?.focus() };
+    $('#thr').addEventListener('click', e => { const th = (e.target as HTMLElement).closest('th[data-sort]') as HTMLElement | null; if (th) sortBy(th.dataset.sort as M.SortKey) });
+    $('#thr').addEventListener('keydown', e => { const th = (e.target as HTMLElement).closest('th[data-sort]') as HTMLElement | null; if (th && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); sortBy(th.dataset.sort as M.SortKey) } });
+    $('#sortSel').addEventListener('change', e => { const k = (e.target as HTMLSelectElement).value as M.SortKey; S.sort = { k, d: M.defaultDir(k) }; S.limit = pageSize(); update({ scrollTop: true }); $('#sortSel').focus() });
+    $('#sortDir').addEventListener('click', () => { S.sort = { k: S.sort.k, d: S.sort.d === 1 ? -1 : 1 }; S.limit = pageSize(); update({ scrollTop: true }); $('#sortDir').focus() });
+    // rows: a click, Enter or Space selects the stock; ↑ ↓ move between rows
+    const tbody = $('#tbody');
+    tbody.addEventListener('click', e => {
+      const t = e.target as HTMLElement;
+      if (t.closest('[data-act="reset"]')) { reset(); return }
+      const tr = t.closest('tr[data-tk]') as HTMLElement | null; if (tr) select(tr.dataset.tk as string, tr);
+    });
+    tbody.addEventListener('keydown', e => {
+      const tr = (e.target as HTMLElement).closest('tr[data-tk]') as HTMLElement | null; if (!tr) return;
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(tr.dataset.tk as string, tr) }
+      else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault(); const n = (e.key === 'ArrowDown' ? tr.nextElementSibling : tr.previousElementSibling) as HTMLElement | null;
+        if (n?.dataset.tk) { $$<HTMLTableRowElement>('#tbody tr[data-tk]').forEach(r => (r.tabIndex = r === n ? 0 : -1)); n.focus() }
+      }
+    });
+    // Show more: the next rows are appended; the rows shown and the scroll stay
+    $('#more').addEventListener('click', e => {
+      if (!(e.target as HTMLElement).closest('[data-act="more"]')) return;
+      const from = S.limit; S.limit += pageSize();
+      $('#tbody').insertAdjacentHTML('beforeend', shown.slice(from, S.limit).map(rowHtml).join(''));
+      renderFooter();
+    });
+    // the History panel's scope and Open in Terminal
+    $('#pv').addEventListener('click', e => {
+      const t = e.target as HTMLElement, h = t.closest('[data-hist]') as HTMLElement | null;
+      if (h) { S.histAll = h.dataset.hist === 'all'; renderPanel(); $(`#pv [data-hist="${h.dataset.hist}"]`)?.focus(); return }
+      const b = t.closest('[data-act="terminal"]') as HTMLElement | null; if (b) terminal(b.dataset.tk as string);
+    });
+    // the type panel's width: a pointer drag (captured, so a release outside ends it) or the keyboard
+    const body = $('#ctBody'), hd = $('#rsz');
+    hd.setAttribute('aria-label', W.types.resize); hd.title = W.types.resizeTip;
+    const clamp = (w: number) => { const room = body.getBoundingClientRect().width - TABLE_MIN; return Math.round(Math.max(RAIL_MIN, Math.min(RAIL_MAX, room, w))) };
+    const apply = (w: number) => { S.rail = clamp(w); body.style.setProperty('--rail', `${S.rail}px`); hd.setAttribute('aria-valuenow', String(S.rail)) };
+    let x0 = 0, w0 = 0, drag = false;
+    hd.addEventListener('pointerdown', e => { drag = true; x0 = e.clientX; w0 = S.rail; try { hd.setPointerCapture(e.pointerId) } catch { /* synthetic */ } body.classList.add('drag'); e.preventDefault() });
+    hd.addEventListener('pointermove', e => { if (drag) apply(w0 + e.clientX - x0) });
+    const end = (e: PointerEvent) => { if (!drag) return; drag = false; body.classList.remove('drag'); try { hd.releasePointerCapture(e.pointerId) } catch { /* released */ } };
+    hd.addEventListener('pointerup', end); hd.addEventListener('pointercancel', end);
+    hd.addEventListener('lostpointercapture', () => { drag = false; body.classList.remove('drag') });
+    hd.addEventListener('keydown', e => {
+      const step = e.shiftKey ? 40 : 10;
+      if (e.key === 'ArrowLeft') apply(S.rail - step); else if (e.key === 'ArrowRight') apply(S.rail + step);
+      else if (e.key === 'Home') apply(RAIL_MIN); else if (e.key === 'End') apply(RAIL_MAX); else return;
+      e.preventDefault();
+    });
+    addEventListener('resize', () => { if (!phone()) apply(S.rail) });
+    apply(S.rail);
+    // a page left open past midnight (WIB) takes the new day's statuses when it is looked at again
+    const fresh = () => { const t = M.todayWIB(now()); if (doc && t !== today) { today = t; rows = M.buildRows(doc, today); renderMeta(); update() } };
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') fresh() });
+    addEventListener('focus', fresh);
+  }
+
+  /* ---------- boot ---------- */
+  function words() {
+    $('#ppurpose').textContent = W.page.purpose;
+    const q = $('#q') as HTMLInputElement, kw = $('#kw') as HTMLInputElement;
+    q.placeholder = W.bar.q; q.setAttribute('aria-label', W.bar.qLabel); q.title = W.bar.qLabel;
+    kw.placeholder = W.bar.kw; kw.setAttribute('aria-label', W.bar.kwLabel); kw.title = W.bar.kwTip;
+    $('[data-clear="q"]').setAttribute('aria-label', W.bar.clearQ); $('[data-clear="kw"]').setAttribute('aria-label', W.bar.clearKw);
+  }
+  function renderError(e: unknown) {
+    const m = e instanceof CorpError ? e.message : W.err.unavailable;
+    const boot = $('#boot'); boot.hidden = false; $('#grid').hidden = true;
+    boot.innerHTML = `<span class="err" aria-hidden="true">!</span><span>${esc(m)}</span><button class="btn sm" type="button" data-act="retry">${esc(W.err.retry)}</button>`;
+    ($('[data-act=retry]', boot) as HTMLElement).onclick = () => void boot_();
+    document.body.dataset.ready = 'error';
+  }
+  async function boot_() {
+    words();
+    const boot = $('#boot');
+    boot.hidden = false; $('#grid').hidden = true;
+    boot.innerHTML = `<span class="ml-loading" role="status"><span class="ml-spin" aria-hidden="true"></span>${esc(W.boot)}</span>`;
+    try {
+      const got = await readEvents<CorpDoc>(api);
+      if (!M.shapeOk(got.doc)) throw new CorpError('CORP_ACTIONS_BAD_FILE', W.err.bad, 0);
+      doc = got.doc;
+    } catch (e) { renderError(e); return }
+    today = M.todayWIB(now());
+    rows = M.buildRows(doc, today);
+    groups = M.kindsOf(doc, rows);
+    present = new Set(groups.flatMap(([, ks]) => ks));
+    defaults = M.defaultKinds(groups);
+    S.f.kinds = new Set(defaults);
+    S.limit = pageSize();
+    boot.hidden = true; $('#grid').hidden = false;
+    wire();
+    renderMeta();
+    update();
+    document.body.dataset.ready = '1';
+    // the logo list arrives after the first paint: the monograms take their logos in place (a search being typed or a
+    // scrolled table is left as it is)
+    if (api.logos) void api.logos().then(m => {
+      LOGOS = m || {};
+      $$<HTMLElement>('span.slg[data-t]:not([data-o])').forEach(x => { const t = x.dataset.t || ''; if (LOGOS[t] && !FAILED.has(t)) x.outerHTML = logo(t, parseInt(x.style.width, 10) || 24, false) });
+    });
+  }
+  return { boot: boot_, rerender: () => (doc ? update() : undefined), state: S, rows: () => rows, shown: () => shown };
+}

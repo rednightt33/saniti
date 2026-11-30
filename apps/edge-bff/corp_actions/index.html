@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EDGE — Corporate Actions</title>
+<link rel="icon" href="/favicon.svg?v=20261103" type="image/svg+xml">
+<link href="/fonts/inter-400-700.css" rel="stylesheet">
+</head>
+<body>
+<!-- EXEC-CORP-ACTION F5 (the user's go 2026-11-30, UD94): the user's prototype corp_action_frontend_ready.html without its
+     own rail (the shell owns it, D8), its embedded data and its inline script (the sub-app CSP forbids them): src/app.ts
+     fills the page from the corp_actions-events file. The icons are the EDGE sprite (16 px) and the prototype's event-type
+     icons (24 px grid). The entry tag below must stay exactly once (vite.config.ts). -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-search" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></symbol>
+<symbol id="i-filter" viewBox="0 0 16 16"><path d="M2.5 4h11M4.5 8h7M6.5 12h3"/></symbol>
+<symbol id="i-x" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></symbol>
+<symbol id="i-check" viewBox="0 0 16 16"><path d="M3 8.5l3 3 7-7"/></symbol>
+<symbol id="i-terminal" viewBox="0 0 16 16"><path d="M4 3v10M8 2v9M12 4v10"/><rect x="3" y="5" width="2" height="5" rx=".5"/><rect x="7" y="4" width="2" height="5" rx=".5"/><rect x="11" y="6" width="2" height="6" rx=".5"/></symbol>
+<symbol id="i-sort" viewBox="0 0 16 16"><path d="M5 3v10M2.5 10.5L5 13l2.5-2.5M11 13V3M8.5 5.5L11 3l2.5 2.5"/></symbol>
+<symbol id="i-info" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M8 7.2V11M8 5v.1"/></symbol>
+<symbol id="t-DIVIDEND" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6.5 9.5h.01M17.5 14.5h.01"/></symbol>
+<symbol id="t-BONUS_SHARE" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="10" rx="1.5"/><path d="M3 7h18v3H3zM12 7v13"/><path d="M12 7C10.5 4 7 3.6 7 5.6 7 7 9.6 7 12 7zm0 0c1.5-3 5-3.4 5-1.4C17 7 14.4 7 12 7z"/></symbol>
+<symbol id="t-STOCK_SPLIT" viewBox="0 0 24 24"><path d="M12 21v-7M12 14L6.5 6.5M12 14l5.5-7.5"/><path d="M5 10V5h5M19 10V5h-5"/></symbol>
+<symbol id="t-REVERSE_SPLIT" viewBox="0 0 24 24"><path d="M12 10V3M12 10l-5.5 7.5M12 10l5.5 7.5"/><path d="M9 6l3-3 3 3"/></symbol>
+<symbol id="t-RIGHT_ISSUE" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9 14h6"/></symbol>
+<symbol id="t-WARRANT" viewBox="0 0 24 24"><path d="M4 7.5A1.5 1.5 0 0 1 5.5 6h13A1.5 1.5 0 0 1 20 7.5V10a2 2 0 0 0 0 4v2.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 16.5V14a2 2 0 0 0 0-4z"/><path d="M14.5 6.5v11" stroke-dasharray="1.6 2"/></symbol>
+<symbol id="t-SWARRANT" viewBox="0 0 24 24"><path d="M7 4h10"/><path d="M4 9.5A1.5 1.5 0 0 1 5.5 8h13A1.5 1.5 0 0 1 20 9.5v2a1.8 1.8 0 0 0 0 3.5v2.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5V15a1.8 1.8 0 0 0 0-3.5z"/></symbol>
+<symbol id="t-TENDER_OFFER" viewBox="0 0 24 24"><path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7L21 12.3 12.3 21z"/><circle cx="8" cy="8" r="1.5"/></symbol>
+<symbol id="t-RUPS" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 19.5c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 5.3a3 3 0 0 1 0 5.4M17.5 13.8c2 .8 3.5 2.8 3.5 5.7"/></symbol>
+<symbol id="t-PUBLIC_EXPOSE" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="11.5" rx="1.5"/><path d="M12 15.5V18M8.5 21l3.5-3 3.5 3"/><path d="M7 11.5l3-3 2.5 2.5L17 6.5"/></symbol>
+<symbol id="t-OTHER" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 12h7M12 8.5v7"/></symbol>
+</defs></svg>
+<div class="app">
+  <section class="main">
+    <main class="page ca-page" id="view" tabindex="-1">
+      <div class="head">
+        <div><h1 id="ptitle">Corporate Actions</h1><p class="muted" id="ppurpose"></p></div>
+        <div class="actions" id="meta"></div>
+      </div>
+      <div id="boot" class="boot"><span class="ml-loading" role="status"><span class="ml-spin" aria-hidden="true"></span><span id="bootmsg">Loading</span></span></div>
+      <div class="ca-grid" id="grid" hidden>
+        <section class="card ct" aria-labelledby="evT">
+          <div class="cbar h1">
+            <div class="ttl"><h3 id="evT">Events</h3><span class="hint" id="cnt" aria-live="polite"></span></div>
+            <label class="srch" id="qW"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-search"/></svg><input id="q" type="search" autocomplete="off" spellcheck="false"><button class="clr hit" type="button" data-clear="q"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></label>
+            <label class="srch" id="kwW"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-filter"/></svg><input id="kw" type="search" autocomplete="off" spellcheck="false"><button class="clr hit" type="button" data-clear="kw"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></label>
+          </div>
+          <div class="cbar h2">
+            <div class="tgrp"><span class="lbl" id="stL">Status</span><div class="stchk" role="group" aria-labelledby="stL" id="stseg"></div></div>
+            <span class="sep" aria-hidden="true"></span>
+            <div class="tgrp" id="pdG"><span class="lbl" id="pdL">Period</span><div class="seg sm" role="radiogroup" aria-labelledby="pdL" id="range"></div><span class="note" id="pdNote"></span></div>
+            <div class="tgrp sortm" id="sortG"><label class="lbl" for="sortSel" id="sortL">Sort</label><select class="sel sm" id="sortSel"></select><button class="iconbtn sm" type="button" id="sortDir"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-sort"/></svg></button></div>
+          </div>
+          <div class="scope" id="scope" hidden></div>
+          <div class="ct-body" id="ctBody">
+            <aside class="facet" id="types" role="group" aria-label="Corporate action types"></aside>
+            <div class="rsz" id="rsz" role="separator" aria-orientation="vertical" aria-valuemin="140" aria-valuemax="360" tabindex="0"></div>
+            <div class="tbl-wrap" id="wrap">
+              <table class="tbl" id="tb" aria-describedby="cnt">
+                <colgroup id="cols"></colgroup>
+                <thead><tr id="thr"></tr></thead>
+                <tbody id="tbody"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="tfoot" id="more" aria-live="polite"></div>
+        </section>
+        <section class="card pv" id="pv" aria-label="Corporate action history of the selected stock"></section>
+      </div>
+      <div class="foot" id="foot"></div>
+    </main>
+  </section>
+</div>
+<div class="cpop" id="cpop" role="dialog" aria-label="Custom period" hidden>
+  <div class="row"><label>Key date from<input type="date" id="dFrom"></label><label>to<input type="date" id="dTo"></label></div>
+  <div class="err" id="dErr" role="alert"></div>
+  <div class="bts"><button class="btn sm" type="button" id="dCancel">Cancel</button><button class="btn sm primary" type="button" id="dApply">Apply</button></div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

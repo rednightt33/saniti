@@ -1,0 +1,5 @@
+# build outputs: `npm run build` writes ../static/corp_actions-app (built by the edge-bff Dockerfile, not kept in git) and
+# the fixture build dist-fixture/ (the look check's)
+dist/
+dist-fixture/
+node_modules/

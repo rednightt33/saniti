@@ -1,0 +1,333 @@
+/* EXEC-CORP-ACTION F5: the page's pure functions (the tests' target): today in WIB, each event's status, the Remarks
+   figure the status picks, the filters, the one-column sort and the history of a stock. They read the publisher's
+   corp_actions-events file (types.ts) and compute nothing else: every figure is the file's (CORP_ACTION_FORMULAS.md). */
+import { companyName } from '../../shared/company-name.ts';
+import type { CorpDoc, N, S } from './types.ts';
+import { W } from './words.ts';
+
+/* ---------- dates and numbers (en-US digits, U+2212 minus: the design system's rule 7) ---------- */
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+export const isDate = (s: unknown): s is string => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s);
+export const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+/** "9 Nov 26", or "9 Nov" without the year */
+export const fd = (s: S | undefined, yr = true) => { if (!isDate(s)) return ''; const [Y, M, D] = s.split('-'); return `${+D} ${MON[+M - 1]}` + (yr ? ` ${Y.slice(2)}` : '') };
+/** "9 Nov 2026" */
+export const fdl = (s: S | undefined) => { if (!isDate(s)) return ''; const [Y, M, D] = s.split('-'); return `${+D} ${MON[+M - 1]} ${Y}` };
+/** "Mon 9 Nov" */
+export const fdw = (s: S | undefined) => (isDate(s) ? `${WD[new Date(s + 'T00:00:00Z').getUTCDay()]} ${fd(s, false)}` : '');
+/* one formatter per format (a toLocaleString call builds a new one each time: 1.4 s over the file's 20,000 rows) */
+const NF = new Map<string, Intl.NumberFormat>();
+const nf = (min: number, max: number) => { const k = `${min}.${max}`; let f = NF.get(k); if (!f) NF.set(k, (f = new Intl.NumberFormat('en-US', { minimumFractionDigits: min, maximumFractionDigits: max }))); return f };
+export const num = (v: N | undefined, dp = 2) => (isNum(v) ? nf(0, dp).format(v) : '');
+export const fixed = (v: number, dp: number) => nf(dp, dp).format(v);
+/** "+1.78%" / "−35.6%" */
+export const signed = (v: number, dp: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${fixed(Math.abs(v), dp)}%`;
+/** "Rp 432", "USD 0.0123" */
+export const money = (v: N, cur: S) => (isNum(v) ? (cur && cur !== 'IDR' ? `${cur} ${num(v, 4)}` : `Rp ${num(v, 2)}`) : '');
+
+/** today's date in Jakarta (WIB, UTC+7 all year: Indonesia keeps no summer time) */
+export const todayWIB = (now: Date = new Date()) => new Date(now.getTime() + 7 * 3600e3).toISOString().slice(0, 10);
+/** the WIB date of a timestamp the publisher writes (ISO with its offset), or the text's own date part */
+export function dateWIB(ts: S): S {
+  if (!ts) return null;
+  const s = String(ts), t = Date.parse(s), day = /^\d{4}-\d{2}-\d{2}/.exec(s)?.[0] ?? null;
+  if (day === s) return s;
+  return Number.isFinite(t) ? todayWIB(new Date(t)) : day;
+}
+/** the date m months before (or after) an ISO date, the day kept inside the target month (31 Mar − 1M = 28 or 29 Feb) */
+export function addMonths(s: string, m: number) {
+  const [Y, M, D] = s.split('-').map(Number), t = Y * 12 + (M - 1) + m, y = Math.floor(t / 12), mo = t - y * 12;
+  const last = new Date(Date.UTC(y, mo + 1, 0)).getUTCDate();
+  return `${String(y).padStart(4, '0')}-${String(mo + 1).padStart(2, '0')}-${String(Math.min(D, last)).padStart(2, '0')}`;
+}
+
+/* ---------- event kinds: the file's types, a structured warrant apart; a type the page does not know shows by its name ---------- */
+export type Cat = 'pay' | 'shr' | 'own' | 'dis' | 'oth';
+export interface KindInfo { label: string; short?: string; code: string; cat: Cat; icon: string }
+export const STRUCTURED = 'STRUCTURED_WARRANT';
+export const KNOWN: Record<string, KindInfo> = {
+  DIVIDEND: { label: 'Dividend', code: 'DIV', cat: 'pay', icon: 'DIVIDEND' },
+  BONUS_SHARE: { label: 'Bonus share', code: 'BON', cat: 'pay', icon: 'BONUS_SHARE' },
+  STOCK_DIVIDEND: { label: 'Stock dividend', code: 'SDV', cat: 'pay', icon: 'BONUS_SHARE' },
+  STOCK_SPLIT: { label: 'Stock split', code: 'SPL', cat: 'shr', icon: 'STOCK_SPLIT' },
+  REVERSE_SPLIT: { label: 'Reverse split', code: 'REV', cat: 'shr', icon: 'REVERSE_SPLIT' },
+  RIGHT_ISSUE: { label: 'Rights issue', code: 'RI', cat: 'shr', icon: 'RIGHT_ISSUE' },
+  WARRANT: { label: 'Warrant', code: 'WAR', cat: 'shr', icon: 'WARRANT' },
+  [STRUCTURED]: { label: 'Structured warrant', code: 'SW', cat: 'shr', icon: 'SWARRANT' },
+  TENDER_OFFER: { label: 'Tender offer', code: 'TO', cat: 'own', icon: 'TENDER_OFFER' },
+  RUPS: { label: 'Shareholder meeting', short: 'Shareholder meeting', code: 'GMS', cat: 'dis', icon: 'RUPS' },
+  PUBLIC_EXPOSE: { label: 'Public expose', code: 'PE', cat: 'dis', icon: 'PUBLIC_EXPOSE' },
+};
+export const CATS: Cat[] = ['pay', 'shr', 'own', 'dis', 'oth'];
+/** the order of the known kinds in the type panel and in a grouped sort */
+const ORDER = Object.keys(KNOWN);
+/** off when the page opens (the prototype's default): structured warrants keep Running from being mostly theirs (D16) */
+export const DEFAULT_OFF = new Set([STRUCTURED, 'RUPS', 'PUBLIC_EXPOSE']);
+/** "STOCK_BUYBACK" -> "Stock buyback" (a type the page does not know shows by its own name, D9) */
+export const humanize = (code: string) => { const s = code.replace(/_+/g, ' ').trim().toLowerCase(); return s ? s[0].toUpperCase() + s.slice(1) : code };
+export const kindInfo = (k: string): KindInfo => KNOWN[k] ?? { label: humanize(k), code: k.replace(/[^A-Z0-9]/gi, '').slice(0, 3).toUpperCase() || '?', cat: 'oth', icon: 'OTHER' };
+const kindOrder = (k: string) => { const i = ORDER.indexOf(k); return i < 0 ? ORDER.length : i };
+
+/* ---------- the rows ---------- */
+export type Status = 'up' | 'run' | 'past';
+export const STATUSES: Status[] = ['up', 'run', 'past'];
+export interface Remark {
+  g: 1 | 2 | 3;               // the figure: 1 dividend yield, 2 tender premium, 3 bonus shares (a sort never mixes them)
+  v: number | null;           // the figure shown, or null when hidden
+  main: string;               // "Yield 2.27%", "−35.6% discount", "+3.3% shares", or "—"
+  sub: string;                // "vs close 17 Apr 20", or the short reason under a dash
+  tip: string;                // the whole sentence (its basis, or why it is hidden)
+  hidden: boolean;
+  tone?: 'up' | 'down';
+}
+export interface Ev {
+  i: number; t: string; type: string; kind: string; ins: S; d: string; role: S;
+  cum: S; ex: S; rec: S; pay: S; st: S; en: S; amt: N; cur: S; ro: N; rn: N; ef: S; ee: S; pct: N; sh: N; time: S; venue: S;
+  isNew: boolean; outside: boolean; name: S;
+  last: string;               // the latest of pay, end, exercise end and key date
+  status: Status;
+  value: [string, string];
+  period: [string, string];
+  detail: string;
+  remark: Remark | null;
+  hay: string;                // the keyword search's text (lower case)
+  nameU: string;
+}
+
+/** Upcoming: the key date after today. Running: the key date passed (or today), and the latest of payment, period end,
+    exercise end and key date is today or later. Past: everything else. (The user's decision, EXEC-CORP-ACTION.) */
+export function statusOf(e: { d: string; pay: S; en: S; ee: S }, today: string): Status {
+  if (e.d > today) return 'up';
+  return latest(e) >= today ? 'run' : 'past';
+}
+export const latest = (e: { d: string; pay: S; en: S; ee: S }) => [e.pay, e.en, e.ee, e.d].filter(isDate).sort().pop() as string;
+
+export const ratio = (ro: N, rn: N) => (isNum(ro) && isNum(rn) ? `${num(ro, 4)} : ${num(rn, 4)}` : '');
+export function valueOf(e: Pick<Ev, 'kind' | 'amt' | 'cur' | 'ro' | 'rn' | 'pct'>): [string, string] {
+  const m = money(e.amt, e.cur), r = ratio(e.ro, e.rn), V = W.value;
+  switch (e.kind) {
+    case 'DIVIDEND': return m ? [m, V.perShare] : ['', ''];
+    case 'BONUS_SHARE': case 'STOCK_SPLIT': case 'REVERSE_SPLIT': case 'STOCK_DIVIDEND': return r ? [r, V.oldNew] : m ? [m, V.perShare] : ['', ''];
+    case 'RIGHT_ISSUE': return m ? [m, r ? V.rights(r) : V.exercise] : r ? [r, V.rights(V.oldNew)] : ['', ''];
+    case 'WARRANT': case STRUCTURED: return m ? [m, V.exercise] : r ? [r, V.oldNew] : ['', ''];
+    case 'TENDER_OFFER': return m ? [m, isNum(e.pct) ? V.ofShares(num(e.pct, 4)) : V.offer] : ['', ''];
+    case 'RUPS': case 'PUBLIC_EXPOSE': return ['', ''];
+    default: return m ? [m, V.amount] : r ? [r, V.oldNew] : ['', ''];
+  }
+}
+/** a meeting's time as the source writes it; "10:00" or "10.00.00" read as "10:00 WIB" (the source's times are WIB) */
+export function timeText(s: S) {
+  const t = (s || '').trim();
+  const m = t.match(/^(\d{1,2})[:.](\d{2})(?:[:.]\d{2})?$/);
+  return m ? `${m[1].padStart(2, '0')}:${m[2]} WIB` : t;
+}
+export const range = (a: S, b: S) => (isDate(a) && isDate(b) ? `${fd(a, a.slice(0, 4) !== b.slice(0, 4))} – ${fd(b)}` : isDate(a) ? W.period.from(fd(a)) : isDate(b) ? W.period.to(fd(b)) : '');
+export function periodOf(e: Pick<Ev, 'kind' | 'st' | 'en' | 'ef' | 'ee'>): [string, string] {
+  const r = range(e.st, e.en), P = W.period;
+  switch (e.kind) {
+    case 'RIGHT_ISSUE': return [r, r ? P.rights : ''];
+    case 'WARRANT': case STRUCTURED: { const x = range(e.ef, e.ee); return [r, x ? P.exercise(x) : r ? P.trading : ''] }
+    case 'TENDER_OFFER': return [r, r ? P.offer : ''];
+    case 'RUPS': case 'PUBLIC_EXPOSE': return ['', ''];
+    default: return [r, ''];
+  }
+}
+/** the Event column's second line: the structured warrant's code, a meeting's time and venue (D11: two meetings of one day
+    differ by them), else the value; never a fiscal year (D12: the source has none) */
+export function detailOf(e: Pick<Ev, 'kind' | 'ins' | 'time' | 'venue' | 'value' | 'sh'>): string {
+  if (e.kind === STRUCTURED) return [e.ins, e.value[0]].filter(Boolean).join(' · ');
+  if (e.kind === 'RUPS' || e.kind === 'PUBLIC_EXPOSE') return [timeText(e.time), (e.venue || '').trim()].filter(Boolean).join(' · ');
+  if (e.kind === 'DIVIDEND') return e.value[0] ? `${e.value[0]} ${e.value[1]}` : '';
+  if (e.kind === 'TENDER_OFFER') return [e.value[0], isNum(e.sh) ? W.shares(num(e.sh, 0)) : ''].filter(Boolean).join(' · ');
+  return [e.value[0], e.value[1]].filter(Boolean).join(' · ');
+}
+
+/** the short label and the sentence of a hidden figure (CORP_ACTION_FORMULAS.md section 6) */
+export function reasonOf(status: S): [string, string] {
+  const s = status || 'none';
+  return [W.reasonShort[s] ?? s.replace(/_/g, ' '), W.reason[s] ?? W.unknownReason(s)];
+}
+/** The Remarks figure of a payout event, chosen by its status (the user's decisions UD93, EXEC-CORP-ACTION): a past event
+    shows the file's figure on the price traded that day (day_*: the cum date's close for a dividend, the offer period
+    end's for a tender), an upcoming or running one the figure on the last close (last_*); a bonus share its new shares per
+    100 held. A status other than ok shows a dash with its reason. No other figure is computed. */
+export function remarkOf(doc: CorpDoc, i: number, kind: string, status: Status, outside: boolean): Remark | null {
+  const R = W.remark;
+  if (kind === 'BONUS_SHARE') {
+    const b = doc.bonus?.[i], ro = doc.ro[i], rn = doc.rn[i];
+    if (isNum(b)) { const v = `${fixed(b, 1)}%`; return { g: 3, v: b, main: R.bonus(v), sub: isNum(ro) && isNum(rn) ? R.bonusSub(num(rn, 4), num(ro, 4)) : '', tip: isNum(ro) && isNum(rn) ? R.bonusTip(num(rn, 4), num(ro, 4), v) : R.bonus(v), hidden: false } }
+    return { g: 3, v: null, main: '—', sub: W.reasonShort.no_ratio, tip: R.hidden(R.what.BONUS_SHARE, R.noRatio), hidden: true };
+  }
+  if (kind !== 'DIVIDEND' && kind !== 'TENDER_OFFER') return null;
+  const g = kind === 'DIVIDEND' ? 1 : 2, what = R.what[kind];
+  const hide = (s: string): Remark => { const [short, why] = reasonOf(s); return { g, v: null, main: '—', sub: short, tip: R.hidden(what, why), hidden: true } };
+  if (outside) return hide('outside');
+  const past = status === 'past', p = past ? 'day' : 'last';
+  const s = (doc as any)[`${p}_s`]?.[i] as S, v = (doc as any)[`${p}_v`]?.[i] as N, d = (doc as any)[`${p}_d`]?.[i] as S, c = (doc as any)[`${p}_c`]?.[i] as N;
+  if (s !== 'ok' || !isNum(v)) return hide(s === 'ok' ? 'none' : s);
+  const sub = past ? R.vsClose(fd(d)) : R.vsLast(fd(d)), amt = money(doc.amt[i], doc.cur[i]), cl = num(c, 2);
+  if (g === 1) { const t = `${fixed(v, 2)}%`; return { g, v, main: R.yield(t), sub, tip: R.yieldTip(amt, cl, fdl(d), past, t), hidden: false } }
+  const t = signed(v, 1), word = R.premium(t, v >= 0);
+  return { g, v, main: word, sub, tip: R.premiumTip(amt, cl, fdl(d), past, word), hidden: false, tone: v >= 0 ? 'up' : 'down' };
+}
+
+const col = <T>(doc: CorpDoc, k: string, i: number): T => ((doc as any)[k]?.[i] ?? null) as T;
+/** every row of the file as the page's events, for today's date */
+export function buildRows(doc: CorpDoc, today: string): Ev[] {
+  const out: Ev[] = [], n = doc.t?.length ?? 0;
+  for (let i = 0; i < n; i++) {
+    const t = doc.t[i], type = doc.type[i], d = doc.d[i];
+    if (!t || !type || !isDate(d)) continue;
+    const ins = col<S>(doc, 'ins', i), kind = type === 'WARRANT' && ins ? STRUCTURED : type;
+    const stock = doc.stocks?.[t], outside = !stock, name = stock ? companyName(stock[0] ?? null) : null;
+    const e = {
+      i, t, type, kind, ins, d, role: col<S>(doc, 'role', i),
+      cum: col<S>(doc, 'cum', i), ex: col<S>(doc, 'ex', i), rec: col<S>(doc, 'rec', i), pay: col<S>(doc, 'pay', i), st: col<S>(doc, 'st', i), en: col<S>(doc, 'en', i),
+      amt: col<N>(doc, 'amt', i), cur: col<S>(doc, 'cur', i), ro: col<N>(doc, 'ro', i), rn: col<N>(doc, 'rn', i), ef: col<S>(doc, 'ef', i), ee: col<S>(doc, 'ee', i),
+      pct: col<N>(doc, 'pct', i), sh: col<N>(doc, 'sh', i), time: col<S>(doc, 'time', i), venue: col<S>(doc, 'venue', i),
+      isNew: col<number>(doc, 'new', i) === 1, outside, name,
+    } as Ev;
+    e.last = latest(e);
+    e.status = statusOf(e, today);
+    e.value = valueOf(e);
+    e.period = periodOf(e);
+    e.detail = detailOf(e);
+    e.remark = remarkOf(doc, i, kind, e.status, outside);
+    const info = kindInfo(kind);
+    e.hay = [info.label, info.short, type, kind, ins, e.venue, e.time, W.roles[e.role || ''] || e.role].filter(Boolean).join(' ').toLowerCase();
+    e.nameU = (name || '').toUpperCase();
+    out.push(e);
+  }
+  return out;
+}
+
+/** the kinds present in the file, by group, in the panel's order: the file's `types` (and a structured warrant when a
+    warrant row names one); a type the page does not know goes to Other under its own name (D9) */
+export function kindsOf(doc: CorpDoc, rows: Ev[]): [Cat, string[]][] {
+  // a warrant row is a Warrant or a Structured warrant by its own row (ins), so WARRANT comes from the rows only
+  const present = new Set<string>(rows.map(e => e.kind));
+  for (const t of doc.types || []) if (t && t !== 'WARRANT') present.add(t);
+  const sorted = [...present].sort((a, b) => kindOrder(a) - kindOrder(b) || a.localeCompare(b));
+  return CATS.map(c => [c, sorted.filter(k => kindInfo(k).cat === c)] as [Cat, string[]]).filter(([, ks]) => ks.length);
+}
+export const defaultKinds = (groups: [Cat, string[]][]) => new Set(groups.flatMap(([, ks]) => ks).filter(k => !DEFAULT_OFF.has(k)));
+
+/* ---------- filters ---------- */
+export type Period = '1m' | '3m' | '1y' | 'all' | 'custom';
+export const PERIODS: [Period, string, number][] = [['1m', '1M', 1], ['3m', '3M', 3], ['1y', '1Y', 12], ['all', 'All', 0], ['custom', 'Custom', 0]];
+export interface Filters { kinds: Set<string>; status: Set<Status>; period: Period; from: string; to: string; q: string; kw: string }
+/** what the current searches leave in force (D4): a ticker or company search shows every date (the user's decision UD92),
+    a keyword search every type and date; the status always applies */
+export const scopeOf = (f: Pick<Filters, 'q' | 'kw'>) => ({ period: !f.q.trim() && !f.kw.trim(), kinds: !f.kw.trim() });
+/** the key-date window [from, to] of the Period ('' = open); a preset window keeps every upcoming event */
+export function periodWindow(f: Pick<Filters, 'period' | 'from' | 'to'>, today: string) {
+  if (f.period === 'custom') return { from: f.from, to: f.to };
+  const p = PERIODS.find(x => x[0] === f.period);
+  return p && p[2] ? { from: addMonths(today, -p[2]), to: '' } : { from: '', to: '' };
+}
+type Opt = { anyKind?: boolean; anyStatus?: boolean };
+/** the filters as one test, its window and search words read once (the file holds about 20,000 rows) */
+export function matcher(f: Filters, today: string) {
+  const sc = scopeOf(f), q = f.q.trim().toUpperCase(), kw = f.kw.trim().toLowerCase(), w = sc.period ? periodWindow(f, today) : { from: '', to: '' };
+  return (e: Ev, o: Opt = {}) => {
+    if (!o.anyKind && sc.kinds && !f.kinds.has(e.kind)) return false;
+    if (!o.anyStatus && !f.status.has(e.status)) return false;
+    if (w.from && e.d < w.from) return false;
+    if (w.to && e.d > w.to) return false;
+    if (q && !(e.t.includes(q) || e.nameU.includes(q))) return false;
+    if (kw && !e.hay.includes(kw)) return false;
+    return true;
+  };
+}
+export const matches = (e: Ev, f: Filters, today: string, o: Opt = {}) => matcher(f, today)(e, o);
+export const filterRows = (rows: Ev[], f: Filters, today: string, o: Opt = {}) => { const m = matcher(f, today); return rows.filter(e => m(e, o)) };
+/** how many rows each status would show under the other filters (the Status buttons' counts) */
+export function statusCounts(rows: Ev[], f: Filters, today: string): Record<Status, number> {
+  const c: Record<Status, number> = { up: 0, run: 0, past: 0 };
+  const m = matcher(f, today);
+  for (const e of rows) if (m(e, { anyStatus: true })) c[e.status]++;
+  return c;
+}
+/** rows a ticker search finds in the types not selected (the scope note's "N more in types not selected") */
+export function hiddenByKind(rows: Ev[], f: Filters, today: string) {
+  if (!f.q.trim() || !scopeOf(f).kinds) return 0;
+  const m = matcher(f, today);
+  return rows.filter(e => !f.kinds.has(e.kind) && m(e, { anyKind: true })).length;
+}
+
+/* ---------- the sort: one column (D5, the Screener's): a click sorts by it, a second click reverses ---------- */
+export type SortKey = 'tk' | 'ev' | 'key' | 'val' | 'rmk' | 'stat' | 'cum' | 'ex' | 'rec' | 'pay' | 'per';
+export interface Sort { k: SortKey; d: 1 | -1 }
+export const DEFAULT_SORT: Sort = { k: 'key', d: -1 };
+const ASC_FIRST = new Set<SortKey>(['tk', 'ev', 'stat', 'per']);
+/** the direction a column sorts in on its first click: names and the status A to Z, figures and dates newest or largest first */
+export const defaultDir = (k: SortKey): 1 | -1 => (ASC_FIRST.has(k) ? 1 : -1);
+export const nextSort = (cur: Sort, k: SortKey): Sort => (cur.k === k ? { k, d: cur.d === 1 ? -1 : 1 } : { k, d: defaultDir(k) });
+const STAT_ORDER: Record<Status, number> = { up: 0, run: 1, past: 2 };
+type Key = string | number | { g: number; v: number } | null;
+const SORTK: Record<SortKey, (e: Ev) => Key> = {
+  tk: e => e.t, ev: e => kindInfo(e.kind).label, key: e => e.d, cum: e => e.cum, ex: e => e.ex, rec: e => e.rec, pay: e => e.pay, per: e => e.st,
+  // a value is ranked only against the same kind (Rp per share of a dividend is never compared with an offer price)
+  val: e => (isNum(e.amt) ? { g: kindOrder(e.kind) * 2, v: e.amt } : isNum(e.ro) && isNum(e.rn) && e.ro ? { g: kindOrder(e.kind) * 2 + 1, v: e.rn / e.ro } : null),
+  // within one figure only: yield, then premium, then bonus shares
+  rmk: e => (e.remark && !e.remark.hidden && isNum(e.remark.v) ? { g: e.remark.g, v: e.remark.v } : null),
+  stat: e => STAT_ORDER[e.status],
+};
+const blank = (x: Key) => x == null || x === '';
+/** the rows in the order of one column; blanks last in both directions; ties: the newest key date, then the ticker */
+export function sortRows(rows: Ev[], s: Sort): Ev[] {
+  const f = SORTK[s.k], dec = rows.map(e => ({ e, k: f(e) }));
+  dec.sort((A, B) => {
+    const x = A.k, y = B.k;
+    if (blank(x) || blank(y)) { if (!(blank(x) && blank(y))) return blank(x) ? 1 : -1 }
+    else {
+      let c: number;
+      if (typeof x === 'object' && typeof y === 'object') { if (x.g !== y.g) return x.g - y.g; c = x.v - y.v }
+      else c = typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y));
+      if (c) return c * s.d;
+    }
+    const a = A.e, b = B.e;
+    return a.d < b.d ? 1 : a.d > b.d ? -1 : a.t < b.t ? -1 : a.t > b.t ? 1 : a.i - b.i;
+  });
+  return dec.map(x => x.e);
+}
+
+/* ---------- counts, history ---------- */
+export function summary(rows: Ev[]) {
+  const stocks = new Set(rows.map(e => e.t)).size, up = rows.filter(e => e.status === 'up').length;
+  return W.rows.summary(num(rows.length, 0), rows.length === 1, num(stocks, 0), stocks === 1, num(up, 0));
+}
+/** a stock's events by year, newest first, the upcoming ones in their own group on top; all dates (not limited by the Period,
+    the status or a search); only the selected kinds unless `all` */
+export function historyOf(rows: Ev[], tk: string, kinds: Set<string> | null): { label: string; items: Ev[] }[] {
+  const mine = rows.filter(e => e.t === tk && (!kinds || kinds.has(e.kind))).sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : a.i - b.i));
+  const out: { label: string; items: Ev[] }[] = [];
+  for (const e of mine) {
+    const label = e.status === 'up' ? W.hist.upcoming : e.d.slice(0, 4);
+    if (!out.length || out[out.length - 1].label !== label) out.push({ label, items: [] });
+    out[out.length - 1].items.push(e);
+  }
+  return out;
+}
+/** a stock's last close as the file carries it on its payout rows (last_c on last_d), none for a ticker outside EDGE's list */
+export function lastClose(doc: CorpDoc, rows: Ev[], tk: string): { c: number; d: string } | null {
+  let best: { c: number; d: string } | null = null;
+  for (const e of rows) {
+    if (e.t !== tk || e.outside) continue;
+    const c = doc.last_c?.[e.i], d = doc.last_d?.[e.i];
+    if (isNum(c) && isDate(d) && (!best || d > best.d)) best = { c, d };
+  }
+  return best;
+}
+/** the date the header's "Events to" names: the end of the latest Stockbit round that added events, else the load date */
+export const eventsTo = (doc: CorpDoc): { d: S; round: boolean } => {
+  const r = dateWIB(doc.round?.finished ?? null);
+  return r ? { d: r, round: true } : { d: dateWIB(doc.events_loaded), round: false };
+};
+/** checks the document's shape before the page reads it (a file of another schema shows a plain error, not a broken page) */
+export function shapeOk(doc: any): doc is CorpDoc {
+  if (!doc || typeof doc !== 'object' || !Array.isArray(doc.t)) return false;
+  const n = doc.t.length;
+  return ['type', 'd'].every(k => Array.isArray(doc[k]) && doc[k].length === n) && typeof doc.stocks === 'object';
+}

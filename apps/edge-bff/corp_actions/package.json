@@ -1,0 +1,20 @@
+{
+  "name": "edge-corp-actions",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "EDGE Corporate Actions page (EXEC-CORP-ACTION F5, the user's go 2026-11-30, UD94): the port of the user's prototype corp_action_frontend_ready.html on the publisher's corp_actions-events file that edge-bff relays (/api/v1/corp_actions). The page computes in the browser only what depends on today's date and the viewer's choices: each event's status (Upcoming, Running, Past, from today in WIB), which of the file's two Remarks figures it shows, the filters, the searches and the order.",
+  "scripts": {
+    "build": "tsc --noEmit && vite build",
+    "build:fixture": "vite build --mode fixture",
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "look": "node tests/look/check.mjs"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "vite": "7.1.9",
+    "vitest": "3.2.4"
+  }
+}
