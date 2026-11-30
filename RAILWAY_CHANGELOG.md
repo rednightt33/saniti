@@ -28,6 +28,9 @@
   of 8 Apr 2021: 31,250 traded, yield 1.3824 %; no hidden figure carries a value. The page inside the shell at 1440, 1280
   and 390 px: 79 rows (50 on the phone), the Remarks and Status heads inside the table box, no sideways scroll, no console
   error or failed response.
+- **Postgres:** 1.91 GB at 14:13 UTC (after the publisher run); the restart then refused for the crons' margin (the
+  scheduled restart 13:45 UTC); at 14:31 UTC `scripts/restart_postgres.py --apply` refused again because memory had fallen
+  to 0.68 GB by itself (below 0.8 GB: nothing to free); no restart (`pg_postmaster_start_time` 02:45:39 UTC, unchanged).
 - **Rollback:** the beta: redeploy `edge-bff` and `telegram-monitor` their previous SUCCESS deployments (`0fd6cbea`);
   terminal-api and terminal-publisher: `git archive 0fd6cbea` uploads of their folders, then a publisher Run Now (the
   events files return to format 4); stockbit-updater: `deploy.sh` from `0fd6cbea`. The migrations are expand-only.
