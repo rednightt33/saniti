@@ -6,6 +6,8 @@
 --   exercise_start  warrant wrant_exc_from          exercise_end  warrant wrant_exc_end
 --   offer_pct       tender tender_percentage (percent of the capital sought)
 --   offer_shares    tender tender_shares (shares sought)
+--   first_seen_at   stockbit_corporate_action.first_seen_at: when EDGE's Stockbit pull first saw the action (the page's
+--                   "New" mark for the actions a round adds; the source gives no announcement date)
 -- Evidence, read-only job F0 (2026-11-30, RAILWAY_CHANGELOG): filled on RUPS 6,876/6,876 rups_time and 6,873 rups_venue;
 -- PUBLIC_EXPOSE 4,040 puexp_time and 4,038 puexp_venue; WARRANT 2,242 wrant_exc_from/end; TENDER_OFFER 191
 -- tender_percentage and 190 tender_shares. Not available at the source (always blank): rups_iqp_type (annual or
@@ -13,7 +15,7 @@
 --
 -- The map decides which payload key fills which column (one row per type and column); the function casts by the target
 -- column's kind: a date only when the text is a valid ISO date, a number only when plain, a time as HH:MM when it reads
--- so, text trimmed. Expand only: six new nullable columns, a wider CHECK, eight map rows; the live site's older code
+-- so, text trimmed. Expand only: seven new nullable columns, a wider CHECK, eight map rows; the live site's older code
 -- reads none of them. The rebuild at the end is the one every Stockbit round runs (about 124 k rows).
 -- Rollback (forward-only): a later migration restores the 20261026_002 function body; the columns stay NULL.
 BEGIN;
@@ -30,7 +32,8 @@ BEGIN
         RAISE EXCEPTION 'idx_event_annotation_terms_map does not hold the 13 rows of 20261026_002';
     END IF;
     IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'idx_event_annotation'
-               AND column_name IN ('event_time', 'venue', 'exercise_start', 'exercise_end', 'offer_pct', 'offer_shares')) THEN
+               AND column_name IN ('event_time', 'venue', 'exercise_start', 'exercise_end', 'offer_pct', 'offer_shares',
+                                   'first_seen_at')) THEN
         RAISE EXCEPTION 'a column of this migration already exists';
     END IF;
 END
@@ -42,7 +45,8 @@ ALTER TABLE public.idx_event_annotation
     ADD COLUMN exercise_start date,
     ADD COLUMN exercise_end date,
     ADD COLUMN offer_pct numeric,
-    ADD COLUMN offer_shares numeric;
+    ADD COLUMN offer_shares numeric,
+    ADD COLUMN first_seen_at timestamp with time zone;
 
 ALTER TABLE public.idx_event_annotation_terms_map DROP CONSTRAINT idx_event_annotation_terms_map_target_column_check;
 ALTER TABLE public.idx_event_annotation_terms_map ADD CONSTRAINT idx_event_annotation_terms_map_target_column_check
@@ -67,12 +71,13 @@ BEGIN
  DELETE FROM public.idx_event_annotation;
  INSERT INTO public.idx_event_annotation (event_key, event_family, event_type, ticker, instrument_code, annotation_date,
    annotation_date_role, cum_date, ex_date, record_date, pay_date, start_date, end_date, amount_per_share, currency,
-   ratio_old, ratio_new, event_time, venue, exercise_start, exercise_end, offer_pct, offer_shares, source_payload,
-   source_endpoint, source_fetched_at)
+   ratio_old, ratio_new, event_time, venue, exercise_start, exercise_end, offer_pct, offer_shares, first_seen_at,
+   source_payload, source_endpoint, source_fetched_at)
  SELECT 'CA:' || c.corporate_action_key, 'CORPORATE_ACTION', c.action_type, c.ticker, c.instrument_code,
         c.annotation_date, c.annotation_date_role, c.cum_date, c.ex_date, c.record_date, c.pay_date, c.start_date,
         c.end_date, t.amount_per_share, t.currency, t.ratio_old, t.ratio_new, t.event_time, t.venue, t.exercise_start,
-        t.exercise_end, t.offer_pct, t.offer_shares, c.source_payload, '/corpaction/' || c.source_slug, c.last_seen_at
+        t.exercise_end, t.offer_pct, t.offer_shares, c.first_seen_at, c.source_payload, '/corpaction/' || c.source_slug,
+        c.last_seen_at
  FROM public.stockbit_corporate_action c
  LEFT JOIN LATERAL (
    -- terms from the payload keys the map names for this action type, cast by the column's kind; a value that does not
@@ -136,12 +141,15 @@ WITH d(column_name, definition, unit, null_rule) AS (VALUES
  ('exercise_start','First date a warrant can be exercised (structured warrants on their underlying ticker included).',NULL,'NULL for types other than WARRANT and insider rows.'),
  ('exercise_end','Last date a warrant can be exercised.',NULL,'NULL for types other than WARRANT and insider rows.'),
  ('offer_pct','Shares sought by a tender offer as a percent of the issued capital.','percent','NULL for types other than TENDER_OFFER and insider rows.'),
- ('offer_shares','Number of shares sought by a tender offer.','shares','NULL for types other than TENDER_OFFER, insider rows, and one tender without it at the source.'))
+ ('offer_shares','Number of shares sought by a tender offer.','shares','NULL for types other than TENDER_OFFER, insider rows, and one tender without it at the source.'),
+ ('first_seen_at','When EDGE''s Stockbit pull first saw this corporate action (stockbit_corporate_action.first_seen_at); not an announcement date, which the source does not give.',NULL,'NULL for insider rows.'))
 INSERT INTO public."Column_Catalog"(table_schema, table_name, column_name, ordinal_position, data_type, is_nullable,
  default_expression, is_primary_key, definition, source_column_or_expression, unit, null_rule, source_code_paths,
  documentation_status)
 SELECT 'public', c.table_name, c.column_name, c.ordinal_position, c.data_type, c.is_nullable = 'YES', c.column_default,
- false, d.definition, 'stockbit_corporate_action.source_payload via idx_event_annotation_terms_map', d.unit, d.null_rule,
+ false, d.definition,
+ CASE WHEN c.column_name = 'first_seen_at' THEN 'stockbit_corporate_action.first_seen_at'
+      ELSE 'stockbit_corporate_action.source_payload via idx_event_annotation_terms_map' END, d.unit, d.null_rule,
  ARRAY['database/migrations/20261130_001_event_annotation_more_terms.sql'], 'VERIFIED'
 FROM information_schema.columns c JOIN d USING (column_name)
 WHERE c.table_schema = 'public' AND c.table_name = 'idx_event_annotation'
@@ -154,7 +162,8 @@ WITH r(column_name, semantic_type, aggs, description_id) AS (VALUES
  ('exercise_start', 'TIME', ARRAY['COUNT','COUNT_DISTINCT','MIN','MAX'], 'Tanggal pertama waran dapat dilaksanakan (exercise), termasuk waran terstruktur di ticker induknya.'),
  ('exercise_end', 'TIME', ARRAY['COUNT','COUNT_DISTINCT','MIN','MAX'], 'Tanggal terakhir waran dapat dilaksanakan (exercise).'),
  ('offer_pct', 'MEASURE', ARRAY['MIN','MAX','AVG'], 'Jumlah saham yang dicari tender offer, dalam persen dari modal ditempatkan.'),
- ('offer_shares', 'MEASURE', ARRAY['MIN','MAX','AVG','SUM'], 'Jumlah lembar saham yang dicari tender offer.'))
+ ('offer_shares', 'MEASURE', ARRAY['MIN','MAX','AVG','SUM'], 'Jumlah lembar saham yang dicari tender offer.'),
+ ('first_seen_at', 'TIME', ARRAY['COUNT','COUNT_DISTINCT','MIN','MAX'], 'Waktu aksi korporasi ini pertama kali terlihat oleh penarikan Stockbit EDGE; bukan tanggal pengumuman (sumber tidak memberikannya).'))
 INSERT INTO public."AI_column_catalog" (
     table_name, column_name, ordinal_position, description, data_type, semantic_type, unit, nullable, is_primary_key,
     source_column_or_expression, is_sensitive, ai_allowed, allowed_aggregations, filter_allowed, group_by_allowed,
@@ -174,22 +183,27 @@ SET description = replace(description,
       'and the ratio ratio_old:ratio_new (stock split, reverse split, saham bonus, rights issue).',
       'and the ratio ratio_old:ratio_new (stock split, reverse split, saham bonus, rights issue); event_time and venue '
       || '(RUPS, public expose; RUPS annual or extraordinary and the agenda are not in the source), exercise_start and '
-      || 'exercise_end (waran), offer_pct and offer_shares (tender offer).'),
+      || 'exercise_end (waran), offer_pct and offer_shares (tender offer); first_seen_at = when EDGE first saw the action '
+      || '(not an announcement date).'),
     updated_at = CURRENT_TIMESTAMP
 WHERE table_name = 'idx_event_annotation';
 
 DO $verify$
 BEGIN
     IF (SELECT count(*) FROM information_schema.columns WHERE table_schema = 'public'
-        AND table_name = 'idx_event_annotation') <> 42 THEN
-        RAISE EXCEPTION 'idx_event_annotation should have 42 columns';
+        AND table_name = 'idx_event_annotation') <> 43 THEN
+        RAISE EXCEPTION 'idx_event_annotation should have 43 columns';
     END IF;
     IF (SELECT count(*) FROM public.idx_event_annotation_terms_map) <> 21 THEN
         RAISE EXCEPTION 'idx_event_annotation_terms_map should hold 21 rows';
     END IF;
     IF (SELECT count(*) FROM public."AI_column_catalog" WHERE table_name = 'idx_event_annotation' AND ai_allowed
-        AND column_name IN ('event_time', 'venue', 'exercise_start', 'exercise_end', 'offer_pct', 'offer_shares')) <> 6 THEN
-        RAISE EXCEPTION 'Expected the 6 new columns visible in AI_column_catalog';
+        AND column_name IN ('event_time', 'venue', 'exercise_start', 'exercise_end', 'offer_pct', 'offer_shares',
+                            'first_seen_at')) <> 7 THEN
+        RAISE EXCEPTION 'Expected the 7 new columns visible in AI_column_catalog';
+    END IF;
+    IF EXISTS (SELECT 1 FROM public.idx_event_annotation WHERE event_family = 'CORPORATE_ACTION' AND first_seen_at IS NULL) THEN
+        RAISE EXCEPTION 'A corporate action row lacks first_seen_at';
     END IF;
     IF EXISTS (SELECT 1 FROM information_schema.columns c WHERE c.table_schema = 'public'
                AND c.table_name = 'idx_event_annotation'
