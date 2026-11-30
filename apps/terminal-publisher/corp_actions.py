@@ -1,0 +1,186 @@
+"""EXEC-CORP-ACTION F3 (the user's go 2026-11-30, UD94): the Corporate Actions page's file.
+
+One gzip JSON file of the family `corp-actions/`, content-keyed as the other pages' are
+(`corp-actions/corp-actions-events.<first 16 hex of sha256>.json.gz`) and indexed in state.json `corp-actions`;
+terminal-api presigns it only for the EDGE gateway key. CORP_ACTION_FORMULAS.md explains every figure.
+
+  corp-actions-events   every corporate action of idx_event_annotation (all types, all dates, the terms as typed columns
+                        of migrations 20261026_002 and 20261130_001), of the stocks of EDGE's list and of the tickers
+                        outside it (the user 2026-11-30: shown, marked as possibly suspended or delisted); funds and indices
+                        left out (UD92 "OK": stocks only); with the payout figures of public.corporate_action_payout()
+                        (ERRORS M583: the dividend yield and the tender premium on the price traded that day, and on the
+                        last close, each with its status; the bonus percent) and the "New" mark (first seen in the latest
+                        Stockbit round). The page picks the figure by the event's status: past = the reference session
+                        (the cum date, the offer period's end), upcoming and running = the last close (UD93, the user's
+                        "Remarks" decisions of 2026-11-30). Built on dev 2026-11-30 (read-only job): 19,325 rows, 4.97 MB,
+                        535 KB gzip, 18.6 s (corporate_action_payout() most of it).
+
+The file follows every Stockbit round: the round rebuilds idx_event_annotation, the daily run (and the round's own run,
+UD91 B) finds the stamp changed and rebuilds the file; nothing is carried between runs. The figures are recomputed from the
+data on every build, so a hidden figure stays hidden while its data is the same and shows once the data is mended (the
+user's question of 2026-11-30). Read cost on dev (2026-11-30, the APPLY job of F1): corporate_action_payout() 2.2-7.4 s,
+about 70k shared blocks read in the measured plan; one build per run (stamp() builds, files() reuses it).
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+import re
+from collections import Counter
+from pathlib import Path
+
+SCHEMA = 1
+NAME = re.compile(r'corp-actions-events')
+FILE = 'corp-actions-events'
+ACTION = 'public.idx_event_annotation'
+UNIVERSE = 'public."IDX_Stock_Universe"'
+PRICE = 'public."Price_Stock_Indonesia_IDX"'
+ENTITY = 'public."Feature_Index_Entity"'
+ROUNDS = 'public."Monitoring_Stockbit_Update"'
+STOCK = 'stock'                  # IDX_Stock_Universe "Security Type" of a stock (funds and indices are left out)
+
+PROBE_SQL = ("SELECT to_regprocedure('public.corporate_action_payout()') IS NOT NULL AND EXISTS (SELECT 1 FROM "
+             "information_schema.columns WHERE table_schema = 'public' AND table_name = 'idx_event_annotation' "
+             "AND column_name = 'first_seen_at')")
+EVENTS_SQL = ('SELECT event_key, ticker, event_type, instrument_code, annotation_date::text, annotation_date_role, '
+              'cum_date::text, ex_date::text, record_date::text, pay_date::text, start_date::text, end_date::text, '
+              'amount_per_share::float8, currency, ratio_old::float8, ratio_new::float8, exercise_start::text, '
+              'exercise_end::text, offer_pct::float8, offer_shares::float8, event_time, venue, first_seen_at '
+              f"FROM {ACTION} WHERE event_family = 'CORPORATE_ACTION' ORDER BY annotation_date DESC, ticker, event_key")
+PAYOUT_SQL = ('SELECT event_key, day_date::text, day_close::float8, day_value::float8, day_status, last_date::text, '
+              'last_close::float8, last_value::float8, last_status, bonus_pct::float8 '
+              'FROM public.corporate_action_payout()')
+UNIVERSE_SQL = f'SELECT "Ticker", "Company Name", "Sector", "Security Type" FROM {UNIVERSE}'
+# the latest Stockbit round that added corporate actions (apps/stockbit-updater: events -> reconcile_corporate_action ->
+# new): its additions carry the "New" mark until a later round adds some (a round that adds none, such as a second round
+# the same day, does not clear them; F3 on dev 2026-11-30: the 09:41 UTC round of 2026-11-09 added 74, the 12:31 one none)
+ROUND_SQL = (f"SELECT started_at, finished_at FROM {ROUNDS} WHERE mode = 'APPLY' AND status = 'SUCCESS' "
+             "AND events ? 'committed' AND coalesce((events -> 'reconcile_corporate_action' ->> 'new')::int, 0) > 0 "
+             "ORDER BY finished_at DESC LIMIT 1")
+LOADED_SQL = f"SELECT max(source_fetched_at)::date::text FROM {ACTION} WHERE event_family = 'CORPORATE_ACTION'"
+PRICES_SQL = (f"SELECT max(p.date)::text FROM {PRICE} AS p WHERE p.ticker = (SELECT e.ticker FROM {ENTITY} AS e "
+              "WHERE e.entity_kind = 'MARKET') AND p.timeframe = 'Daily' AND p.is_final")
+
+# the file's columns, one array each, row i of every array is one corporate action (newest annotation date first)
+COLUMNS = ('t', 'type', 'ins', 'd', 'role', 'cum', 'ex', 'rec', 'pay', 'st', 'en', 'amt', 'cur', 'ro', 'rn', 'ef', 'ee',
+           'pct', 'sh', 'time', 'venue', 'new', 'day_d', 'day_c', 'day_v', 'day_s', 'last_d', 'last_c', 'last_v',
+           'last_s', 'bonus')
+MEANS = {
+    't': 'ticker (a structured warrant on its underlying; ins names the warrant)',
+    'd': 'annotation date; its meaning in role (EX_DATE, TRADING_START, OFFER_START, MEETING_DATE, EXPOSE_DATE)',
+    'amt': 'amount per share: cash dividend (cur), rights, warrant or tender price (IDR)',
+    'ro': 'old side of the ratio', 'rn': 'new side of the ratio',
+    'ef': 'warrant exercise from', 'ee': 'warrant exercise end', 'pct': 'tender: percent of the capital sought',
+    'sh': 'tender: shares sought', 'time': 'RUPS or public expose time (WIB)', 'venue': 'RUPS or public expose venue',
+    'new': '1 when first seen in the latest Stockbit round that added corporate actions (round.started)',
+    'day_d': 'the reference session: the last session on or before the cum date (dividend) or the offer period end (tender)',
+    'day_c': 'the price traded that session (the stored split-adjusted close turned back, CORP_ACTION_FORMULAS.md)',
+    'day_v': 'dividend yield or tender premium on day_c, percent; null unless day_s is ok',
+    'day_s': 'ok, upcoming, before_first_price, no_price, basis_uncertain, off_grid, no_amount, not_idr',
+    'last_d': 'the last close date', 'last_c': 'the last close',
+    'last_v': 'dividend yield or tender premium on the last close, percent; null unless last_s is ok',
+    'last_s': 'ok, no_price, action_between, no_amount, not_idr',
+    'bonus': 'bonus share: new shares per 100 held (rn / ro x 100)',
+}
+CODE = hashlib.md5(Path(__file__).read_bytes()).hexdigest()
+MAINTAINED_BY = ('daily', 'backfill', 'events', 'corp-actions')   # the modes that rebuild the file when its stamp changed
+UNAVAILABLE = 'public.corporate_action_payout() or idx_event_annotation.first_seen_at missing (migrations 20261130_001/002)'
+_BUILT = {}      # id(connection) -> the document of this run (stamp() builds, files() reuses it)
+
+
+def available(conn):
+    return bool(conn.execute(PROBE_SQL).fetchone()[0])
+
+
+def busy(conn):
+    """A reason not to publish now, or None. A Stockbit round rebuilds idx_event_annotation in one transaction, so a
+    reader sees the whole old or the whole new table; nothing to wait for."""
+    return None
+
+
+def num(v, digits):
+    """A rounded value, or None for no value and for NaN or infinity (the file must stay valid JSON)."""
+    if v is None:
+        return None
+    f = float(v)
+    return round(f, digits) if math.isfinite(f) else None
+
+
+def whole(v):
+    return None if v is None or not math.isfinite(float(v)) else int(round(float(v)))
+
+
+def build(run):
+    """The file's document from run(sql, params) -> rows, or None when the corporate action table is empty."""
+    events = run(EVENTS_SQL, {})
+    if not events:
+        return None
+    pay = {r[0]: r[1:] for r in run(PAYOUT_SQL, {})}
+    universe = {t: (name, sector, kind) for t, name, sector, kind in run(UNIVERSE_SQL, {})}
+    rnd = (run(ROUND_SQL, {}) or [None])[0]
+    started = rnd[0] if rnd else None
+    loaded = (run(LOADED_SQL, {}) or [[None]])[0][0]
+    prices = (run(PRICES_SQL, {}) or [[None]])[0][0]
+    cols = {c: [] for c in COLUMNS}
+    stocks, outside, statuses = {}, set(), Counter()
+    for (key, t, typ, ins, d, role, cum, ex, rec, payd, st, en, amt, cur, ro, rn, ef, ee, pct, sh, tm, venue,
+         seen) in events:
+        u = universe.get(t)
+        if u is not None and u[2] != STOCK:
+            continue                                   # funds and indices (UD92: stocks only)
+        if u is None:
+            outside.add(t)                             # outside EDGE's list: possibly suspended or delisted
+        else:
+            stocks[t] = [u[0], u[1]]
+        p = pay.get(key) or (None,) * 9
+        day_d, day_c, day_v, day_s, last_d, last_c, last_v, last_s, bonus = p
+        if typ in ('DIVIDEND', 'TENDER_OFFER'):
+            statuses[f'{typ}.day.{day_s}'] += 1
+            statuses[f'{typ}.last.{last_s}'] += 1
+        row = (t, typ, ins, d, role, cum, ex, rec, payd, st, en, num(amt, 4), cur, num(ro, 6), num(rn, 6), ef, ee,
+               num(pct, 4), whole(sh), tm, venue, 1 if started is not None and seen is not None and seen >= started else 0,
+               day_d, num(day_c, 4), num(day_v, 4) if day_s == 'ok' else None, day_s, last_d, num(last_c, 4),
+               num(last_v, 4) if last_s == 'ok' else None, last_s, num(bonus, 4))
+        for c, v in zip(COLUMNS, row):
+            cols[c].append(v)
+    return {
+        'schema': SCHEMA, 'events_loaded': loaded, 'prices_through': prices,
+        'round': ({'started': rnd[0].isoformat() if rnd[0] else None, 'finished': rnd[1].isoformat() if rnd[1] else None}
+                  if rnd else None),
+        'types': sorted(set(cols['type'])),            # derived from the data: a new type shows by its own name
+        'statuses': dict(sorted(statuses.items())),
+        'stocks': dict(sorted(stocks.items())), 'outside': sorted(outside),
+        'columns': list(COLUMNS), 'means': MEANS, **cols,
+    }
+
+
+def digest(doc):
+    return hashlib.md5(json.dumps(doc, sort_keys=True, separators=(',', ':'), default=str).encode()).hexdigest()
+
+
+def stamp(conn):
+    """The stamp of the publication: the file's own content and this module's code (a run builds it once: files()
+    reuses the document). A run whose stamp equals state.json `corp-actions_stamp` carries the index forward."""
+    doc = build(lambda sql, params: conn.execute(sql, params).fetchall())
+    _BUILT.clear()
+    _BUILT[id(conn)] = doc
+    return [None if doc is None else digest(doc), CODE]
+
+
+def files(conn, names, lists, stream=None, carry=None, previous=None, present=None, read=None):
+    """(files [(name, document, rows, as_of)], kept names, carry). The family interface's other arguments are not needed
+    (one file, nothing carried)."""
+    doc = _BUILT.pop(id(conn), None) if id(conn) in _BUILT else build(stream or (lambda sql, params: conn.execute(sql, params).fetchall()))
+    if doc is None:
+        return [], [], {'code': CODE}
+    return [(FILE, doc, len(doc['t']), doc['events_loaded'] or doc['prices_through'])], [], {'code': CODE}
+
+
+def log_fields(files_):
+    """What the publisher's log line of this family adds: how many figures each status holds (the hidden ones by reason;
+    the user 2026-11-30: counted in the file and in the log on every run)."""
+    for name, doc, *_ in files_:
+        if name == FILE:
+            return {'statuses': doc['statuses'], 'outside': len(doc['outside']), 'rows': len(doc['t'])}
+    return {}

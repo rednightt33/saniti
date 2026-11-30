@@ -209,6 +209,15 @@ A question that only makes sense to someone who has read the earlier turns or EX
      fingerprints. `scripts/tests/test_sector_formulas_doc.py` (every push) compares the document with the code; the daily
      workflow (`--check`) also compares both functions on dev with their newest migration. The page's weights come only
      from `feature_08_weight` (decision D1: market cap later is a new basis there, not a page change).
+   - Corporate Actions formulas (EXEC-CORP-ACTION, the same rule): `CORP_ACTION_FORMULAS.md` explains every figure of the
+     Corporate Actions page in plain Indonesian with real examples. A change of `apps/terminal-publisher/corp_actions.py`
+     or of `public.corporate_action_on_price_grid`, `public.corporate_action_price_basis` or
+     `public.corporate_action_payout` updates it in the same commit: run `python3 scripts/corp_action_formulas_doc.py
+     --write`, rewrite the explanation and set its `explained-for` line to the new fingerprints.
+     `scripts/tests/test_corp_action_formulas_doc.py` (every push) compares the document with the code; the daily workflow
+     (`--check`) also compares the three functions on dev with their newest migration. A figure of the page that divides a
+     per-share amount by a stored close goes through `corporate_action_payout` (ERRORS M583), never through a close read
+     directly.
    - EDGE design system (user decision 2026-11-18, EXEC-DESIGN-SYSTEM): a new EDGE page, panel, chart or HTML mockup
      follows `.claude/skills/edge-design-system/` (spec v1.2, its canonical layer and components); a change to the
      system itself rebuilds its claude.ai copy as that folder's `README.md` says.

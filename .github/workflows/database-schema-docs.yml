@@ -142,6 +142,12 @@ jobs:
         if: always() && steps.database.outcome == 'success'
         run: python scripts/sector_formulas_doc.py --check
 
+      # EXEC-CORP-ACTION: red when CORP_ACTION_FORMULAS.md no longer explains the Corporate Actions code, or when the three
+      # payout functions on dev (corporate_action_on_price_grid, _price_basis, _payout) differ from their newest migration
+      - name: Check that CORP_ACTION_FORMULAS.md explains the Corporate Actions code on dev
+        if: always() && steps.database.outcome == 'success'
+        run: python scripts/corp_action_formulas_doc.py --check
+
       - name: Close temporary Railway database connection
         if: always() && steps.database.outputs.created == 'true'
         shell: bash

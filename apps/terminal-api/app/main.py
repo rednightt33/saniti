@@ -189,7 +189,7 @@ class PageRequest(Strict):
 RadarRequest = PageRequest
 # the page's name in the messages, and where the owner opens it (edge-bff)
 PAGE_LABELS = {'radar': 'the Radar', 'overview': 'the Market Overview', 'watchlist': 'the Watchlist',
-               'sector': 'the Sector Analysis'}
+               'sector': 'the Sector Analysis', 'corp-actions': 'the Corporate Actions'}
 
 
 class NewSubscriber(Strict):
