@@ -1,0 +1,37 @@
+Axis label biasa dan axis hover label harus dianggap sebagai dua state dari elemen yang sama, bukan dua elemen berbeda yang posisinya dihitung sendiri-sendiri.
+Jadi logikanya:
+Axis label normal punya anchor tetap terhadap axis line.
+Misalnya y-axis label ticker pakai align/right anchor, jaraknya 18px dari garis axis, dan baseline-nya center di tick row.
+
+Saat hover, axis hover label harus mengambil anchor yang sama.
+Artinya posisi horizontalnya dihitung dari axis line + margin yang sama, dan posisi vertikalnya dihitung dari tick/category center yang sama.
+
+Hover label lalu menggantikan label normal secara visual.
+Label normal bisa tetap ada di bawah, tapi hover chip harus berada tepat di atasnya, dengan background hitam yang cukup lebar untuk menutup seluruh teks label normal.
+
+Jangan posisikan hover label berdasarkan mouse.
+Kalau mengikuti mouse, dia akan mudah offset dan terlihat seperti tooltip biasa. Untuk kasus ini, hover label harus mengikuti axis coordinate, bukan pointer coordinate.
+
+Kalimat ringkasnya: axis hover label harus reuse posisi tick label, lalu hanya mengganti styling-nya menjadi chip hover.
+
+Konsepnya: axis hover label jangan diposisikan dari mouse, tapi harus diposisikan dari anchor yang sama dengan axis tick label.
+Kalau y-axis label normal ditaruh di posisi:
+x = axisLineX - labelMargin
+y = tickCenterY
+textAlign = 'right'
+verticalAlign = 'middle'
+maka hover label/chip juga harus memakai anchor yang sama:
+chipTextX = axisLineX - labelMargin
+chipCenterY = tickCenterY
+textAlign = 'right'
+verticalAlign = 'middle'
+Bedanya hanya hover label punya background hitam/pill. Jadi secara visual, label normal “diganti” oleh chip, bukan chip ditempel bebas di dekat mouse.
+Contoh: label normal AUD
+          AUD  |------ dashed hover line
+Saat hover, AUD jangan jadi begini:
+    [AUD]  AUD |------ dashed hover line
+atau begini:
+       [AUD]UD |------ dashed hover line
+Yang benar:
+        [AUD] |------ dashed hover line
+Artinya [AUD] memakai baseline/center row yang sama dengan AUD, dan ujung kanan chip sejajar dengan ujung kanan text label lama. Jadi seolah-olah label y-axis berubah state dari text biasa menjadi chip hover.
