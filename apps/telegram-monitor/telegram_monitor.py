@@ -929,6 +929,22 @@ def index_entity_lines(result) -> list[str]:
     return [f"Indeks, sektor dan grup: {count} entitas diperbarui" if count else "Indeks, sektor dan grup: sudah terbaru"]
 
 
+def change_lines(ca: dict) -> list[str]:
+    """EXEC-CORP-ACTION F2 (the user 2026-11-30, decision A): what the round changed in corporate actions that already
+    existed (apps/stockbit-event-annotation/job.py changes): the payload keys with the most changed rows, and a warning when
+    the terms changed (a date, an amount, a ratio, a price: idx_event_annotation_terms_map decides), because those move
+    the figures the pages show. A round before this code sends no such fields and gets no line."""
+    keys = ca.get("changed_payload_keys") or {}
+    out = []
+    if keys:
+        top = sorted(keys.items(), key=lambda kv: (-kv[1], kv[0]))[:4]
+        out.append("Yang berubah: " + ", ".join(f"{k} {n}" for k, n in top))
+    terms = ca.get("changed_terms")
+    if terms:
+        out.append(f"⚠️ Syarat berubah (tanggal/nominal/rasio/harga): {terms} aksi korporasi")
+    return out
+
+
 def build_stockbit_messages(summary: StockbitUpdateSummary, max_length: int = MAX_TELEGRAM_TEXT) -> list[str]:
     emoji = STATUS_EMOJI.get(summary.status, "ℹ️")
     duration = format_duration(max(0.0, (summary.finished_at - summary.started_at).total_seconds()))
@@ -958,6 +974,7 @@ def build_stockbit_messages(summary: StockbitUpdateSummary, max_length: int = MA
         if ca and ins:
             lines.append(f"Corporate action: baru {ca.get('new')}, berubah {ca.get('changed')}, hilang {ca.get('removed')} • "
                          f"Insider: baru {ins.get('new')}, berubah {ins.get('changed')}, hilang {ins.get('removed')}")
+            lines += change_lines(ca)
         lines += stock_list_lines(summary.stock_lists)
         lines += radar_lines(summary.features.get("radar"))
     if summary.token_expires_at:

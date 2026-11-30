@@ -173,6 +173,37 @@ jobs:
       - run: pip install "psycopg[binary]==3.2.13" pytest==8.4.2
       - run: python -m pytest -q -p no:cacheprovider test_worker_feature08.py
 
+  # EXEC-CORP-ACTION F2 (2026-11-30): the Stockbit event round's own tests (the parsers, and job.changes: what a round
+  # changed, counted before the upsert, on a throwaway Postgres); the round runs inside stockbit-updater (deploy.sh copies
+  # job.py and stockbit_events.py), and these tests ran in no workflow before
+  stockbit-event-annotation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      STOCKBIT_TEST_POSTGRES_URL: postgresql://postgres@127.0.0.1:5432/postgres
+    defaults:
+      run:
+        working-directory: apps/stockbit-event-annotation
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "psycopg[binary]==3.2.13" pytest==8.4.2
+      - run: python -m pytest -q -p no:cacheprovider test_stockbit_events.py test_changes.py
+
   telegram-monitor:
     runs-on: ubuntu-latest
     timeout-minutes: 10

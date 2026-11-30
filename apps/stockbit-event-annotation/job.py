@@ -66,6 +66,34 @@ def stage(cur, table: str, cols: list[str], rows: list[dict]) -> None:
             cp.write_row([Jsonb(r[c]) if c == "source_payload" else r[c] for c in cols])
 
 
+TERM_DATES = ("annotation_date", "cum_date", "ex_date", "record_date", "pay_date", "start_date", "end_date")
+
+
+def changes(cur, t: str, s: str, key: str, data_cols: list[str]) -> dict:
+    """EXEC-CORP-ACTION F2 (the user 2026-11-30, decision A): what a round changed in rows that already existed, read
+    before the upsert overwrites them: rows per changed column, rows per changed source_payload key (the ten largest), and
+    for corporate actions the rows whose terms changed (a typed date, or a payload key idx_event_annotation_terms_map
+    reads: an amount, a ratio, a price, a percent; the map decides, so a new mapped key is covered without a code change).
+    A key that changes on every pull (a last price) shows here as many rows with no change of terms."""
+    out = {}
+    row = cur.execute(f"""SELECT {', '.join(f'count(*) FILTER (WHERE t.{c} IS DISTINCT FROM s.{c})' for c in data_cols)}
+        FROM {s} s JOIN {t} t USING ({key})""").fetchone()
+    out["changed_columns"] = {c: n for c, n in zip(data_cols, row) if n}
+    if "source_payload" in data_cols:
+        out["changed_payload_keys"] = dict(cur.execute(f"""SELECT k.k, count(*) FROM {s} s JOIN {t} t USING ({key})
+            CROSS JOIN LATERAL (SELECT jsonb_object_keys(s.source_payload) AS k
+                                UNION SELECT jsonb_object_keys(t.source_payload)) k
+            WHERE s.source_payload -> k.k IS DISTINCT FROM t.source_payload -> k.k
+            GROUP BY k.k ORDER BY 2 DESC, 1 LIMIT 10""").fetchall())
+    if t == "public.stockbit_corporate_action":
+        dates = " OR ".join(f"t.{c} IS DISTINCT FROM s.{c}" for c in TERM_DATES if c in data_cols) or "false"
+        out["changed_terms"] = cur.execute(f"""SELECT count(*) FROM {s} s JOIN {t} t USING ({key})
+            WHERE {dates} OR EXISTS (SELECT 1 FROM public.idx_event_annotation_terms_map m
+                                     WHERE m.action_type = s.action_type
+                                       AND s.source_payload -> m.payload_key IS DISTINCT FROM t.source_payload -> m.payload_key)""").fetchone()[0]
+    return out
+
+
 def reconcile(cur, table: str, key: str, cols: list[str], run_ts, run_id: str) -> dict:
     """Insert new keys, update changed rows, refresh last_seen_at, mark absent rows removed; returns the counts."""
     t, s = f"public.{table}", f"stage_{table}"
@@ -79,6 +107,7 @@ def reconcile(cur, table: str, key: str, cols: list[str], run_ts, run_id: str) -
         FROM {s} s LEFT JOIN {t} t USING ({key})""").fetchone()))
     counts["removed"] = cur.execute(f"""SELECT count(*) FROM {t} t WHERE t.source_removed_at IS NULL
         AND NOT EXISTS (SELECT 1 FROM {s} s WHERE s.{key} = t.{key})""").fetchone()[0]
+    counts.update(changes(cur, t, s, key, data_cols))
     changed = " OR ".join(f"t.{c} IS DISTINCT FROM EXCLUDED.{c}" for c in data_cols)
     cur.execute(f"""INSERT INTO {t} AS t ({', '.join(cols)}, first_seen_at, last_seen_at, load_run_id)
         SELECT {', '.join(cols)}, %(ts)s, %(ts)s, %(run)s FROM {s}

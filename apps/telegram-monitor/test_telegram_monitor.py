@@ -210,6 +210,24 @@ class TelegramMonitorTests(unittest.TestCase):
         self.assertIn("Corporate action: baru 3, berubah 1", text)
         self.assertIn("27 Oct 2026 12:42 WIB", text)
 
+    def test_a_round_names_what_changed_and_warns_when_terms_changed(self):
+        """EXEC-CORP-ACTION F2 (the user 2026-11-30, decision A)."""
+        def text(ca):
+            return build_stockbit_messages(StockbitUpdateSummary(
+                execution_id="x", mode="APPLY", status="SUCCESS",
+                started_at=datetime(2026, 11, 9, 9, 41, tzinfo=timezone.utc),
+                finished_at=datetime(2026, 11, 9, 11, 5, tzinfo=timezone.utc), token_expires_at=None,
+                broker_dates=(), broker_rows=0, features={}, index_result={},
+                events={"reconcile_corporate_action": ca, "reconcile_insider": {"new": 0, "changed": 0, "removed": 0}},
+                verify={}, last_error=None))[0]
+        daily = text({"new": 74, "changed": 4508, "removed": 0, "changed_terms": 0,
+                      "changed_payload_keys": {"lastprice": 4400, "lastprice_formatted": 4400, "corp_action_active": 108}})
+        self.assertIn("Yang berubah: lastprice 4400, lastprice_formatted 4400, corp_action_active 108", daily)
+        self.assertNotIn("Syarat berubah", daily)
+        moved = text({"new": 0, "changed": 3, "removed": 0, "changed_terms": 2, "changed_payload_keys": {"dividend_value": 2}})
+        self.assertIn("⚠️ Syarat berubah (tanggal/nominal/rasio/harga): 2 aksi korporasi", moved)
+        self.assertNotIn("Yang berubah", text({"new": 1, "changed": 0, "removed": 0}))      # a round before F2
+
     def test_an_incomplete_broker_date_is_named_with_its_remark(self):
         """EXEC-LOADER-M217: a date the database remarked INCOMPLETE is listed under the round; the load stands."""
         value = StockbitUpdateSummary(
