@@ -221,8 +221,13 @@ def cron_matches(expr, t):
 
 
 def services_by_name():
-    s = gql('query($id:String!){project(id:$id){services{edges{node{id name}}}}}', {'id': PID})
-    return {e['node']['name']: e['node']['id'] for e in s['project']['services']['edges']}
+    """The project's services that have an instance in this environment (ENV). ERRORS M584: a service of another
+    environment only (staging's DB2, market-brief-staging-poc) has no instance here, and asking its cron schedule in ENV is
+    refused ("ServiceInstance not found"), which stopped every restart and its cron guard."""
+    s = gql('query($id:String!){project(id:$id){services{edges{node{id name serviceInstances{edges{node{environmentId}}}}}}}}',
+            {'id': PID})
+    return {e['node']['name']: e['node']['id'] for e in s['project']['services']['edges']
+            if any(i['node']['environmentId'] == ENV for i in ((e['node'].get('serviceInstances') or {}).get('edges') or []))}
 
 
 def cron_schedules(services):

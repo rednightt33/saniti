@@ -314,3 +314,15 @@ def test_the_websites_are_read_once_before_the_restart(monkeypatch):
     result = rp.restart({'Postgres': 'pg'})
     assert order == ['list', 'restart', 'https://beta/ready', 'https://live/ready']
     assert result['edge_bff_ready'] == 200 and result['sites_ready'] == {'edge-bff': 200, 'edge-bff-live': 200}
+
+
+def test_a_service_of_another_environment_is_left_out(monkeypatch):
+    """ERRORS M584: a service with no instance in this environment (one created in staging only) is not asked for a cron
+    schedule here; asking it is refused by Railway and stopped every restart."""
+    other = 'f' * 8 + '-0000-0000-0000-' + 'f' * 12
+    answer = {'project': {'services': {'edges': [
+        {'node': {'id': 'a', 'name': 'terminal-publisher', 'serviceInstances': {'edges': [{'node': {'environmentId': rp.ENV}}]}}},
+        {'node': {'id': 'b', 'name': 'market-brief-staging-poc', 'serviceInstances': {'edges': [{'node': {'environmentId': other}}]}}},
+        {'node': {'id': 'c', 'name': 'DB2', 'serviceInstances': None}}]}}}
+    monkeypatch.setattr(rp, 'gql', lambda q, v: answer)
+    assert rp.services_by_name() == {'terminal-publisher': 'a'}
