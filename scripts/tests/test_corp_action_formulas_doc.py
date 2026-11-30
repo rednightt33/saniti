@@ -25,7 +25,7 @@ def test_the_document_names_the_corporate_actions_code():
 
 def test_every_constant_and_the_three_functions_are_found():
     assert set(doc.publisher_constants()) == {n for n, _ in doc.CONSTANTS}
-    assert doc.publisher_constants()['FILE'] == 'corp-actions-events'
+    assert doc.publisher_constants()['FILE'] == 'corp_actions-events'
     fns = doc.migration_functions()
     assert set(fns) == set(doc.FUNCTIONS) and all(len(fp) == 32 for _, fp in fns.values())
     assert doc.fingerprints()['corp_actions.py'] == hashlib.md5(doc.PUBLISHER.read_bytes()).hexdigest()
