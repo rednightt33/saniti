@@ -15116,7 +15116,7 @@
     "10db43c4"
    ],
    "fix_note": "10db43c4: an opaque strip of 16 px under the stuck head, below the copied column heads (cause not reproduced on the fixture)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "radar tests/look/view.mjs (frozen head) and check3.mjs (top rule, RD-12, RD-9); hit tests over every scroll position, widths 1240-2200, scale 0.9-1.25",
    "status": "waiting",
    "open_row": "",
@@ -15141,7 +15141,7 @@
     "f0390901"
    ],
    "fix_note": "f0390901: services_by_name() keeps only the services with an instance in this environment; uploaded to postgres-memory-cron 2026-11-30 (deployment dd5d80fc)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "scripts/tests/test_restart_postgres.py 26 passed (new: a service of another environment is left out); restart_postgres.py check against the live project 2026-11-30 09:58 UTC reached its verdict",
    "status": "waiting",
    "open_row": "",
@@ -15168,7 +15168,7 @@
     "5227715b"
    ],
    "fix_note": "345396ef: frameTab and own_paths take [a-z][a-z0-9_]*, tests/test_page_apps_wired.py derives the pages; 7367ff28: pointers moved by line diff, formulas-doc test id; 5227715b: test_3f_lab_pages reads whether the plan holds <tab>.view",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "screener-worker onboarding_pointers 2 passed; scripts/tests/test_corp_action_formulas_doc.py 3 passed; edge-bff test_3f_lab_pages 25 passed, test_page_apps_wired and 15 related files 166 passed; CI of 7367ff28 green except test_3f_lab_pages (fixed in 5227715b)",
    "status": "waiting",
    "open_row": "",
@@ -15193,7 +15193,7 @@
     "d9816002"
    ],
    "fix_note": "columns to Status 672 px, type panel 176 px, history panel clamp(244px, 100vw-940px, 332px), right-edge fade and sticky-column shadow",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -15218,7 +15218,7 @@
     "d9816002"
    ],
    "fix_note": "the phone type panel has no max-height",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -15243,7 +15243,7 @@
     "d9816002"
    ],
    "fix_note": "the Value cell carries a title with the full text",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -15268,7 +15268,7 @@
     "d9816002"
    ],
    "fix_note": "right and centred heads over their values (the idle arrow slot)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -15293,7 +15293,7 @@
     "d9816002"
    ],
    "fix_note": "Recording column 96 px",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -15318,7 +15318,7 @@
     "d9816002"
    ],
    "fix_note": "a meeting's time on the second line of its history line",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -15343,7 +15343,7 @@
     "d9816002"
    ],
    "fix_note": "type names wrap; meetings labelled \"AGM / EGM\" with the full name in the tooltip",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -15368,7 +15368,7 @@
     "c97bb984"
    ],
    "fix_note": "codes outside EDGE's list that are not share codes or carry the funds' letter left out (CYBR-W, R-LQ45X, XAFA, XBNI); the DIREs typed stock in the universe asked (UD103)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "apps/terminal-publisher tests 317 passed (test_corp_actions_sql 15, test_corp_actions 10); stockbit-event-annotation 21 passed; migration 20261130_003 DRYRUN 03bd03df / APPLY 3a75d2b2 probes; the file before and after: 37 date cells, 13 statuses, 0 figures changed",
    "status": "waiting",
    "open_row": "",
@@ -15393,7 +15393,7 @@
     "d9816002"
    ],
    "fix_note": "the scroll cue of V-1",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -15418,7 +15418,7 @@
     "d9816002"
    ],
    "fix_note": "the sticky column edge is a border",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -15443,7 +15443,7 @@
     "d9816002"
    ],
    "fix_note": "the separator hidden at 900 px and below",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -15468,7 +15468,7 @@
     "d9816002"
    ],
    "fix_note": "a phone tap scrolls to the history with \"Back to the list\"; empty label/dash pairs hidden; the UD101 sentence inside the card",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -15493,7 +15493,7 @@
     "d9816002"
    ],
    "fix_note": "a search with no result says \"No event matches this search\"",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -15518,7 +15518,7 @@
     "d9816002"
    ],
    "fix_note": "a search equal to a ticker shows and selects that ticker only; the name search ignores PT, Tbk, Persero",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -15543,7 +15543,7 @@
     "d9816002"
    ],
    "fix_note": "the Period and Value sort keys follow what the cell shows; blanks last",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -15568,7 +15568,7 @@
     "c97bb984"
    ],
    "fix_note": "migration 20261130_003 (placeholder dates NULL, 37 cells) and stockbit_events.term_date",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "apps/terminal-publisher tests 317 passed (test_corp_actions_sql 15, test_corp_actions 10); stockbit-event-annotation 21 passed; migration 20261130_003 DRYRUN 03bd03df / APPLY 3a75d2b2 probes; the file before and after: 37 date cells, 13 statuses, 0 figures changed",
    "status": "waiting",
    "open_row": "",
@@ -15594,7 +15594,7 @@
     "d9816002"
    ],
    "fix_note": "the file's closes map; the History header reads it",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "apps/terminal-publisher tests 317 passed (test_corp_actions_sql 15, test_corp_actions 10); stockbit-event-annotation 21 passed; migration 20261130_003 DRYRUN 03bd03df / APPLY 3a75d2b2 probes; the file before and after: 37 date cells, 13 statuses, 0 figures changed; vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -15619,7 +15619,7 @@
     "d9816002"
    ],
    "fix_note": "the tooltip names the last close before the cum date / the offer end when the day differs",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -15644,7 +15644,7 @@
     "d9816002"
    ],
    "fix_note": "one debounce timer per search box",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -15669,7 +15669,7 @@
     "d9816002"
    ],
    "fix_note": "no table name in the footer",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -15694,7 +15694,7 @@
     "d9816002"
    ],
    "fix_note": "focus on the new Show more or the first added row",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -15719,7 +15719,7 @@
     "d9816002"
    ],
    "fix_note": "as V-12",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -15744,7 +15744,7 @@
     "d9816002"
    ],
    "fix_note": "an empty Custom range shows an error line and keeps the previous period",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -15769,7 +15769,7 @@
     "d9816002"
    ],
    "fix_note": "\"No corporate actions published yet\" for a file without events",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -15794,7 +15794,7 @@
     "d9816002"
    ],
    "fix_note": "the stored type-panel width kept; only the shown width fitted",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -15819,7 +15819,7 @@
     "d9816002"
    ],
    "fix_note": "the scope note action labelled \"Select all types\"",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -15844,7 +15844,7 @@
     "d9816002"
    ],
    "fix_note": "as V-13",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -15892,7 +15892,7 @@
     "d9816002"
    ],
    "fix_note": "the keyword help names the key-date words",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -15940,7 +15940,7 @@
     "d9816002"
    ],
    "fix_note": "as V-7; history titles wrap",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -15965,7 +15965,7 @@
     "d9816002"
    ],
    "fix_note": "statuses recompute on a timer at the next WIB midnight",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -15990,7 +15990,7 @@
     "d9816002"
    ],
    "fix_note": "an amount of 0 shows a dash and sorts last",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -16015,7 +16015,7 @@
     "d9816002"
    ],
    "fix_note": "the Period radio group: one Tab stop and arrow keys (the Custom popover focus trap left: UD107)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -16040,7 +16040,7 @@
     "d9816002"
    ],
    "fix_note": "edge-session.ts ml.symbol where-text names Corporate Actions; edge-session.js rebuilt",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -16066,7 +16066,7 @@
     "d9816002"
    ],
    "fix_note": "corporate_action_payout(): upcoming after the market's last session, no_price when the stock's prices stop before the reference day (13 events); the page words",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "apps/terminal-publisher tests 317 passed (test_corp_actions_sql 15, test_corp_actions 10); stockbit-event-annotation 21 passed; migration 20261130_003 DRYRUN 03bd03df / APPLY 3a75d2b2 probes; the file before and after: 37 date cells, 13 statuses, 0 figures changed; vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -16091,7 +16091,7 @@
     "d9816002"
    ],
    "fix_note": "as I-5",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -16117,7 +16117,7 @@
     "d9816002"
    ],
    "fix_note": "figures with 6 decimals in the file, rounded once by the page",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "apps/terminal-publisher tests 317 passed (test_corp_actions_sql 15, test_corp_actions 10); stockbit-event-annotation 21 passed; migration 20261130_003 DRYRUN 03bd03df / APPLY 3a75d2b2 probes; the file before and after: 37 date cells, 13 statuses, 0 figures changed; vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -16142,7 +16142,7 @@
     "c97bb984"
    ],
    "fix_note": "as V-8",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "apps/terminal-publisher tests 317 passed (test_corp_actions_sql 15, test_corp_actions 10); stockbit-event-annotation 21 passed; migration 20261130_003 DRYRUN 03bd03df / APPLY 3a75d2b2 probes; the file before and after: 37 date cells, 13 statuses, 0 figures changed",
    "status": "waiting",
    "open_row": "",
@@ -16214,7 +16214,7 @@
     "d9816002"
    ],
    "fix_note": "no_date status for an event without a reference day; its words",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "apps/terminal-publisher tests 317 passed (test_corp_actions_sql 15, test_corp_actions 10); stockbit-event-annotation 21 passed; migration 20261130_003 DRYRUN 03bd03df / APPLY 3a75d2b2 probes; the file before and after: 37 date cells, 13 statuses, 0 figures changed; vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -16239,7 +16239,7 @@
     "c97bb984"
    ],
    "fix_note": "job.changes counts ticker, instrument_code and annotation_date_role as terms",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "apps/terminal-publisher tests 317 passed (test_corp_actions_sql 15, test_corp_actions 10); stockbit-event-annotation 21 passed; migration 20261130_003 DRYRUN 03bd03df / APPLY 3a75d2b2 probes; the file before and after: 37 date cells, 13 statuses, 0 figures changed",
    "status": "waiting",
    "open_row": "",
@@ -16288,7 +16288,7 @@
     "d9816002"
    ],
    "fix_note": "the file's loaded_round (latest committed round); the \"Events to\" pill reads it",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "apps/terminal-publisher tests 317 passed (test_corp_actions_sql 15, test_corp_actions 10); stockbit-event-annotation 21 passed; migration 20261130_003 DRYRUN 03bd03df / APPLY 3a75d2b2 probes; the file before and after: 37 date cells, 13 statuses, 0 figures changed; vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -16313,7 +16313,7 @@
     "c97bb984"
    ],
    "fix_note": "deploy.sh note corrected; UD102 closed (EXEC)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "apps/terminal-publisher tests 317 passed (test_corp_actions_sql 15, test_corp_actions 10); stockbit-event-annotation 21 passed; migration 20261130_003 DRYRUN 03bd03df / APPLY 3a75d2b2 probes; the file before and after: 37 date cells, 13 statuses, 0 figures changed",
    "status": "waiting",
    "open_row": "",
@@ -16361,7 +16361,7 @@
     "c97bb984"
    ],
    "fix_note": "build() in one REPEATABLE READ READ ONLY transaction",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "apps/terminal-publisher tests 317 passed (test_corp_actions_sql 15, test_corp_actions 10); stockbit-event-annotation 21 passed; migration 20261130_003 DRYRUN 03bd03df / APPLY 3a75d2b2 probes; the file before and after: 37 date cells, 13 statuses, 0 figures changed",
    "status": "waiting",
    "open_row": "",
@@ -16409,7 +16409,7 @@
     "c97bb984"
    ],
    "fix_note": "UPDATE_TABLE.md part B: Run Now of terminal-publisher after an ad hoc load or a failed round",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "apps/terminal-publisher tests 317 passed (test_corp_actions_sql 15, test_corp_actions 10); stockbit-event-annotation 21 passed; migration 20261130_003 DRYRUN 03bd03df / APPLY 3a75d2b2 probes; the file before and after: 37 date cells, 13 statuses, 0 figures changed",
    "status": "waiting",
    "open_row": "",
@@ -16434,7 +16434,7 @@
     "c97bb984"
    ],
    "fix_note": "as V-8",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "apps/terminal-publisher tests 317 passed (test_corp_actions_sql 15, test_corp_actions 10); stockbit-event-annotation 21 passed; migration 20261130_003 DRYRUN 03bd03df / APPLY 3a75d2b2 probes; the file before and after: 37 date cells, 13 statuses, 0 figures changed",
    "status": "waiting",
    "open_row": "",

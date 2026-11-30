@@ -1,5 +1,37 @@
 # Railway changelog
 
+## 2026-11-30 — The beta on `4eebd74b`: the Corporate Actions page (EXEC-CORP-ACTION, admin only), its file, the Terminal's events format 5, the Stockbit change report; the live site unchanged on `53b4fafb`
+
+- **The user's words (2026-11-30):** "Ok with UD 101 jalankan pengecekan 4 agents sonnet 5.5 high, visual, data integrity
+  dll Benarkan temuannya apabila ada temuan Deploy" (UD99, asked with context: the beta's edge-bff, terminal-publisher,
+  terminal-api and telegram-monitor, the Terminal's tooltips on both sites losing the three computed rows (UD95), the
+  publisher's Run Now and a Postgres restart, the stockbit-updater upload). Deployed after check ca-check1 and its fixes
+  (ERRORS M586).
+- **Before:** no deployment waiting or building; 0 EDGE jobs, 0 orc turns; CI of `4eebd74b` green on the branch (every
+  job of Backend tests, the look-ahead gate, generated files, records).
+- **Order:**
+  1. **terminal-api `c4584c76`** SUCCESS 14:06 UTC: CLI upload of `git archive 4eebd74b apps/terminal-api` (the family
+     `corp_actions` for the gateway key).
+  2. **terminal-publisher `29aee50e`** SUCCESS 14:07 UTC: CLI upload of `git archive 4eebd74b apps/terminal-publisher`.
+     Run Now 14:07:50 UTC (mode `daily`; no tick within 20 minutes): `corp_actions` built, 1 file written (0.55 MB,
+     6.1 s; 19,304 rows); every events file rewritten once in format 5 (864 files, the Terminal's detail without Yield,
+     Price after and Premium on both sites, UD89 C / UD95); `done` after 250.6 s, 865 files, 3.8 MB.
+  3. **`main` `0fd6cbea` → `4eebd74b`** 14:09 UTC (fast-forward): `edge-bff` `13410235` and `telegram-monitor` `c804dab5`
+     SUCCESS, 17 services SKIPPED; the beta's `/version` `4eebd74b`, `/ready` 200; the live site `/version` `53b4fafb`,
+     `/ready` 200.
+  4. **stockbit-updater `ddf407a9`** SUCCESS 14:09 UTC (`apps/stockbit-updater/deploy.sh`, the change report of
+     `job.changes`, `term_date`): a cron job since 2026-11-09 (cronSchedule `0 15 1 1 *`, next 2027-01-01, read on
+     Railway): no round started (`Monitoring_Stockbit_Update` unchanged, newest row 2026-11-09).
+- **Beta check (as the owner, read-only; `verification/corp_action/live_check_dev.py`, 0 failed):** index 200 (323 ms),
+  file 200 (19,304 rows, 545,196 bytes, 1.8 s); closes for 858 stocks; `loaded_round` 2026-11-09 13:32 UTC; left out
+  CYBR-W, R-LQ45X, XAFA, XBNI; 139 outside tickers, all share codes; 46,665 term dates, none a placeholder; BBCA's dividend
+  of 8 Apr 2021: 31,250 traded, yield 1.3824 %; no hidden figure carries a value. The page inside the shell at 1440, 1280
+  and 390 px: 79 rows (50 on the phone), the Remarks and Status heads inside the table box, no sideways scroll, no console
+  error or failed response.
+- **Rollback:** the beta: redeploy `edge-bff` and `telegram-monitor` their previous SUCCESS deployments (`0fd6cbea`);
+  terminal-api and terminal-publisher: `git archive 0fd6cbea` uploads of their folders, then a publisher Run Now (the
+  events files return to format 4); stockbit-updater: `deploy.sh` from `0fd6cbea`. The migrations are expand-only.
+
 ## 2026-11-30 — EXEC-CORP-ACTION F6: migration 20261130_003 on orc-test-runner (the fixes of check ca-check1)
 
 - **The user's order (2026-11-30, UD100):** "Benarkan temuannya apabila ada temuan".

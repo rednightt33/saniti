@@ -8903,7 +8903,7 @@ in its staleness check.
   line 610. Fourth recurrence: a script that moves the pointers by each file's line diff (the one used here, in the
   session's scratchpad) is proposed to the user (M585).
 
-### M586 — Check ca-check1 of the Corporate Actions page: 51 findings of four checkers (visual, interactions, data integrity, backend), 44 fixed (2026-11-30; fixed in `c97bb984`, `d9816002`, on the branch; tested by its author only; 7 asked, UD103-UD107)
+### M586 — Check ca-check1 of the Corporate Actions page: 51 findings of four checkers (visual, interactions, data integrity, backend), 44 fixed (2026-11-30; fixed in `c97bb984`, `d9816002`, on the beta since 2026-11-30 (`4eebd74b`); tested by its author only; 7 asked, UD103-UD107)
 
 - **Found:** the user ordered the check before the first deploy (UD100: "jalankan pengecekan 4 agents sonnet 5.5 high,
   visual, data integrity dll Benarkan temuannya apabila ada temuan"). Four Sonnet high checkers (run `ca-check1`; their
@@ -8945,7 +8945,7 @@ in its staleness check.
 - **Lesson:** a code missing from the reference list is not therefore a stock: classify it by its shape and by the list's
   own classes; a placeholder date is no date.
 
-### M585 — EXEC-CORP-ACTION branch CI red: tests that read a changed file indirectly were not in the targeted runs, and a page id with an underscore was invisible to two patterns (2026-11-30; fixed in `7367ff28`, `345396ef`, `5227715b`, on the branch; tested by its author only)
+### M585 — EXEC-CORP-ACTION branch CI red: tests that read a changed file indirectly were not in the targeted runs, and a page id with an underscore was invisible to two patterns (2026-11-30; fixed in `7367ff28`, `345396ef`, `5227715b`, on the beta since 2026-11-30 (`4eebd74b`); tested by its author only)
 
 - **Symptom:** after F2-F5 were pushed to `claude/keen-turing-56vw7y`, CI failed in four places: screener-worker
   (SCREENER_ONBOARDING.md pointers, M467), repository-scripts (`scripts/tests/test_corp_action_formulas_doc.py` still named
@@ -8970,7 +8970,7 @@ in its staleness check.
   pointer test, `scripts/tests`, the edge-bff tests parametrised over tabs) or read the branch's CI to its end before
   reporting; an id pattern is written from the catalog's own rule (`[a-z][a-z0-9_]*`), not from today's ids.
 
-### M584 — The Postgres restart check refused on every run: a service of another environment has no instance in dev (2026-11-30; fixed in `f0390901`, on the branch and uploaded to postgres-memory-cron 2026-11-30 (`dd5d80fc`); tested by its author only)
+### M584 — The Postgres restart check refused on every run: a service of another environment has no instance in dev (2026-11-30; fixed in `f0390901`, on the beta since 2026-11-30 (`4eebd74b`) and uploaded to postgres-memory-cron 2026-11-30 (`dd5d80fc`); tested by its author only)
 
 - **Symptom:** both EXEC-CORP-ACTION F0 jobs (`scripts/onboarding/run_job.sh`, 2026-11-30 ~09:30 UTC) ended with
   `POSTGRES_MEMORY_CHECK` / `Railway refused: ServiceInstance not found`; `python3 scripts/restart_postgres.py` alone gave the
@@ -9047,7 +9047,7 @@ in its staleness check.
 - **Lesson:** a per-share amount and a price must be on the same share basis before they are divided; a split-adjusted
   history is not the price an investor saw on that day.
 
-### M582 — Rows showed through a band between the Radar's stuck Candidates head and its copied column heads (2026-11-29; fixed in `10db43c4`, on the branch; tested by its author only; not reproduced on the fixture)
+### M582 — Rows showed through a band between the Radar's stuck Candidates head and its copied column heads (2026-11-29; fixed in `10db43c4`, on the beta since 2026-11-30 (`4eebd74b`); tested by its author only; not reproduced on the fixture)
 
 - **The user's words (2026-11-29, a screenshot of the beta, S2):** "liat Ss terlampir sepertinya ada space yang menyebabkan kalau
   kita scroll maka ada gap yang membuat somehow \"transparant\" perbaiki - masukan exec." A table row's lower edge showed in a
