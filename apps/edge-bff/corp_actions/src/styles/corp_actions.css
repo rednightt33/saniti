@@ -215,6 +215,11 @@ img.slg{object-fit:cover;background:var(--surface-2)}
 .tl-y+.tl-i .rl::before{top:8px}
 .tl-i .rl i{position:absolute;left:3px;top:5px;width:7px;height:7px;border-radius:50%;background:var(--text)}
 .tl-i.fut .rl i{background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--text)}
+/* EXEC-SELECT-HOVER UD108 A: the event selected in the table, marked where it sits on the timeline (the table's selected look) */
+.tl-i.mark{background:var(--pick);box-shadow:inset 3px 0 0 var(--text)}
+.tl-i.mark .t{font-weight:var(--fw-semibold)}
+/* UD104 B: "check the terms" under a tender discount below -80 % */
+#tb td .chk,.tl-i .chk{color:var(--amber-tag);font-weight:var(--fw-medium)}
 .tl-i .c{min-width:0}
 .tl-i .t{display:flex;align-items:flex-start;gap:var(--s-3);font-size:var(--fs-12);font-weight:var(--fw-medium);min-width:0}
 /* ca-check1 V-6, I-18: the title wraps (it was cut: "Warrant …" beside its tags) */

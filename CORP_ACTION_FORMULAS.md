@@ -96,6 +96,11 @@ tender TGUK Rp 56, periode sampai 8 Desember 2026 (masih berjalan): 56 / 87 - 1 
 
 Hari acuan dividen yang tidak punya cum date di sumber: sesi terakhir sebelum tanggal ex.
 
+**Tanda "check the terms" (keputusan user UD104 B, 2026-11-30):** premium tender di bawah **-80 %** tetap ditampilkan (hitungannya
+benar), tetapi di bawah angkanya tertulis "check the terms" dan tooltip-nya meminta memeriksa syarat penawaran (harga per saham,
+kelas saham, split atau rights issue di sekitarnya). Contoh: PACK, penawaran Rp 37 terhadap harga transaksi 2.000 pada akhir
+periode (26 Maret 2025): -98,1 %. Batasnya konstanta halaman `TENDER_CHECK_BELOW` (`apps/edge-bff/corp_actions/src/model.ts`).
+
 ## 6. Kapan angka disembunyikan
 
 Angka tidak pernah ditampilkan bila tidak pasti benar. Statusnya ikut di berkas, dan halaman menuliskan alasannya.

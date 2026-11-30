@@ -396,6 +396,28 @@ await step('K1 rows: hover, click and Enter/Space select the stock, ↑ ↓ move
   must(sp(await page.locator('#pv .nm b').textContent()) === tk, 'Space did not select');
 });
 
+await step('K2 UD108 A: a click selects that event only; the History timeline marks the same event, in its view', async () => {
+  await open(1440);
+  await search('q', 'FFFF');
+  const rowsOf = await page.locator('#tbody tr[data-tk="FFFF"]').count();
+  must(rowsOf >= 2, `the fixture stock has ${rowsOf} rows`);
+  const second = '#tbody tr[data-tk="FFFF"]:nth-child(2)';
+  const i = await page.getAttribute(second, 'data-i');
+  await page.click(`${second} td:nth-child(3)`); await settle(150);
+  const on = await page.evaluate(() => [...document.querySelectorAll('#tbody tr.on')].map(r => r.dataset.i));
+  must(on.length === 1 && on[0] === i, `selected rows ${JSON.stringify(on)}, expected only ${i}`);
+  const mark = await page.evaluate(() => { const l = document.querySelector('#pv .tl-list'), m = [...document.querySelectorAll('#pv .tl-i.mark')];
+    if (m.length !== 1) return { n: m.length };
+    const a = l.getBoundingClientRect(), b = m[0].getBoundingClientRect();
+    return { n: 1, i: m[0].dataset.i, inView: b.top >= a.top - 1 && b.bottom <= a.bottom + 1, ribbon: getComputedStyle(m[0]).boxShadow,
+      fits: m[0].scrollHeight <= m[0].clientHeight + 1 };   // its box holds both lines (a design-system class of the same name once fixed its height)
+  });
+  must(mark.n === 1 && mark.i === i && mark.inView && mark.fits, `timeline mark ${JSON.stringify(mark)}`);
+  must(/inset/.test(mark.ribbon || ''), `the mark has no ribbon: ${mark.ribbon}`);
+  await shot('k2-1440');
+  await search('q', '');
+});
+
 await step('M1 Show more appends rows and keeps the scroll', async () => {
   await open(1440);
   await page.click('#range [data-period="all"]'); await settle();

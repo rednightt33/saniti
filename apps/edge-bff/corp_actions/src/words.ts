@@ -90,6 +90,9 @@ export const W = {
     hidden: (what: string, why: string) => `${what} not shown: ${why}`,
     what: { DIVIDEND: 'Yield', TENDER_OFFER: 'Premium', BONUS_SHARE: 'Bonus' } as Record<string, string>,
     noRatio: 'the source gives no ratio for this bonus share.',
+    // UD104 B: a tender discount below -80 % (model.ts TENDER_CHECK_BELOW)
+    check: 'check the terms',
+    checkTip: 'A discount this deep is rare: check the offer\'s terms (the price per share, the class of shares, a split or rights issue around it).',
   },
   /* CORP_ACTION_FORMULAS.md section 6, one short label (under the dash) and one sentence (its tooltip) per status */
   reasonShort: {

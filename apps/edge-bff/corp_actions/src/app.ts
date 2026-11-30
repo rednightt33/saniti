@@ -32,7 +32,7 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
   let defaults = new Set<string>();
   const S = {
     f: { kinds: new Set<string>(), status: new Set<M.Status>(M.STATUSES), period: '3m', from: '', to: '', q: '', kw: '' } as M.Filters,
-    sort: { ...M.DEFAULT_SORT } as M.Sort, limit: PAGE_DESKTOP, sel: null as string | null, histAll: false, rail: RAIL_DEFAULT,
+    sort: { ...M.DEFAULT_SORT } as M.Sort, limit: PAGE_DESKTOP, sel: null as string | null, selI: null as number | null, histAll: false, rail: RAIL_DEFAULT,
   };
   let shown: M.Ev[] = [];
 
@@ -120,10 +120,12 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
     // phone card, where a tooltip cannot be reached (ca-check1 V-12); the desktop table hides it
     const tipx = `<small class="tipx">${esc(r.tip)}</small>`;
     if (r.hidden) return `<td class="r two hid" data-c="rmk" data-l="${esc(W.cols.rmk)}" title="${esc(r.tip)}"><b class="mut">—</b><small>${esc(r.sub)}</small>${tipx}</td>`;
-    return `<td class="r two" data-c="rmk" data-l="${esc(W.cols.rmk)}" title="${esc(r.tip)}"><b${r.tone ? ` class="${r.tone}"` : ''}>${esc(r.main)}</b><small>${esc(r.sub)}</small>${tipx}</td>`;
+    // UD104 B: a tender discount below -80 % says "check the terms" under its figure; the date it used stays in the tooltip
+    const sub = r.check ? `<span class="chk">${esc(W.remark.check)}</span>` : esc(r.sub);
+    return `<td class="r two" data-c="rmk" data-l="${esc(W.cols.rmk)}" title="${esc(r.tip)}"><b${r.tone ? ` class="${r.tone}"` : ''}>${esc(r.main)}</b><small>${sub}</small>${tipx}</td>`;
   }
   function rowHtml(e: M.Ev) {
-    const info = M.kindInfo(e.kind), on = S.sel === e.t, [v1, v2] = e.value, [p1, p2] = e.period, [sl, stip] = W.status[e.status];
+    const info = M.kindInfo(e.kind), on = S.selI === e.i, [v1, v2] = e.value, [p1, p2] = e.period, [sl, stip] = W.status[e.status];
     const name = e.outside ? `<small class="out" title="${esc(W.outside)}">${esc(W.outsideShort)}</small>` : `<small title="${esc(e.name || W.noName)}">${e.name ? esc(e.name) : DASH}</small>`;
     const isNew = e.isNew ? ` <span class="newm" title="${esc(newTip())}">${esc(W.isNew)}</span>` : '';
     const role = W.roles[e.role || ''] || (e.role ? M.humanize(e.role) : W.cols.key);
@@ -197,7 +199,9 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
         const sub = [meet && e.time ? M.timeText(e.time) : '', M.isDate(e.cum) ? `Cum ${M.fd(e.cum, false)}` : '', M.isDate(e.ex) ? `Ex ${M.fd(e.ex, false)}` : '', M.isDate(e.pay) ? `Pay ${M.fd(e.pay, false)}` : '',
           !meet ? M.range(e.st, e.en) : '', e.kind === M.STRUCTURED ? e.ins || '' : '', meet ? (e.venue || '').trim() : ''].filter(Boolean).join(' · ');
         const tip = [`${info.label} · ${M.fdl(e.d)} (${W.roles[e.role || ''] || W.cols.key})`, what, sub, e.remark && !e.remark.hidden ? e.remark.tip : ''].filter(Boolean).join('\n');
-        h += `<div class="tl-i${e.status === 'up' ? ' fut' : ''}" title="${esc(tip)}"><span class="d">${esc(M.fd(e.d, false))}</span><span class="rl" aria-hidden="true"><i></i></span>`
+        // EXEC-SELECT-HOVER UD108 A: the event chosen in the table is marked on the timeline (where it sits in time)
+        const mark = e.i === S.selI;
+        h += `<div class="tl-i${e.status === 'up' ? ' fut' : ''}${mark ? ' mark' : ''}" data-i="${e.i}"${mark ? ' aria-current="true"' : ''} title="${esc(tip)}"><span class="d">${esc(M.fd(e.d, false))}</span><span class="rl" aria-hidden="true"><i></i></span>`
           + `<div class="c"><div class="t"><span class="code k-${info.cat}">${tico(e.kind)}${esc(info.code)}</span><span>${esc(what)}</span></div>${sub ? `<div class="s">${esc(sub)}</div>` : ''}</div>`
           + `<div class="r">${e.isNew ? `<span class="newm" title="${esc(newTip())}">${esc(W.isNew)}</span>` : ''}${e.status !== 'past' ? `<span class="tag ${e.status}">${esc(W.status[e.status][0])}</span>` : ''}</div></div>`;
       }
@@ -217,20 +221,36 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
   /* ---------- state -> rows -> page ---------- */
   function update(o: { scrollTop?: boolean } = {}) {
     shown = M.sortRows(M.filterRows(rows, S.f, today), S.sort);
-    // D6: the history follows the selected stock while it is in the results, else the first row's stock; none when empty
-    if (!shown.length) S.sel = null;
-    else if (!S.sel || !shown.some(e => e.t === S.sel)) S.sel = shown[0].t;
+    // D6: the history follows the selected stock while it is in the results, else the first row's stock; none when empty.
+    // EXEC-SELECT-HOVER UD108 A: one event is selected (its row alone takes the selected look); while it is in the results
+    // it stays, else the stock's first shown event, else the first row's
+    if (!shown.length) { S.sel = null; S.selI = null }
+    else if (!shown.some(e => e.i === S.selI)) {
+      const e = shown.find(x => x.t === S.sel) || shown[0];
+      S.sel = e.t; S.selI = e.i;
+    }
     renderStatus(); renderPeriod(); renderFacet(); renderScope(); renderHead(); renderSortControls(); renderTable(); renderPanel();
+    markOnTimeline();
     if (o.scrollTop) $('#wrap').scrollTop = 0;
   }
   function filterChanged() { S.limit = pageSize(); update({ scrollTop: true }) }
   let backTo: HTMLElement | null = null;
+  /** the timeline scrolls itself (not the page) so the marked event sits in its middle */
+  function markOnTimeline() {
+    const list = $('#pv .tl-list') as HTMLElement | null, it = list?.querySelector('.tl-i.mark') as HTMLElement | null;
+    if (!list || !it) return;
+    list.scrollTop = Math.max(0, it.offsetTop - list.offsetTop - (list.clientHeight - it.offsetHeight) / 2);
+  }
   function select(tk: string, focus?: HTMLElement | null) {
     if (!tk) return;
-    if (tk !== S.sel) {
-      S.sel = tk;
-      $$<HTMLTableRowElement>('#tbody tr[data-tk]').forEach(r => { const on = r.dataset.tk === tk; r.classList.toggle('on', on); r.setAttribute('aria-selected', String(on)) });
-      renderPanel();
+    const i = focus?.dataset.i != null ? Number(focus.dataset.i) : null;
+    if (i !== S.selI || tk !== S.sel) {
+      const other = tk !== S.sel;
+      S.sel = tk; S.selI = i;
+      $$<HTMLTableRowElement>('#tbody tr[data-tk]').forEach(r => { const on = r.dataset.i === String(i); r.classList.toggle('on', on); r.setAttribute('aria-selected', String(on)) });
+      if (other) renderPanel();
+      else $$<HTMLElement>('#pv .tl-i').forEach(x => { const on = x.dataset.i === String(i); x.classList.toggle('mark', on); if (on) x.setAttribute('aria-current', 'true'); else x.removeAttribute('aria-current') });
+      markOnTimeline();
     }
     if (focus) { $$<HTMLTableRowElement>('#tbody tr[data-tk]').forEach(r => (r.tabIndex = r === focus ? 0 : -1)); focus.focus({ preventScroll: phone() }) }
     // a phone stacks the history under the list: a tap shows it, its back control returns to the card (ca-check1 V-12, I-9)

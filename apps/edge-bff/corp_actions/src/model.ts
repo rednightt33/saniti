@@ -81,7 +81,11 @@ export interface Remark {
   tip: string;                // the whole sentence (its basis, or why it is hidden)
   hidden: boolean;
   tone?: 'up' | 'down';
+  check?: boolean;            // a tender discount below TENDER_CHECK_BELOW: shown with "check the terms" (UD104 B)
 }
+/** EXEC-SELECT-HOVER UD104 "go with B" (the user 2026-11-30): a tender premium below -80 % is shown with a mark that asks to
+    check the offer's terms (ca-check1 D-5: 19 of 217 figures, PACK -98.15 %; the arithmetic is right, the terms are rare) */
+export const TENDER_CHECK_BELOW = -80;
 export interface Ev {
   i: number; t: string; type: string; kind: string; ins: S; d: string; role: S;
   cum: S; ex: S; rec: S; pay: S; st: S; en: S; amt: N; cur: S; ro: N; rn: N; ef: S; ee: S; pct: N; sh: N; time: S; venue: S;
@@ -176,8 +180,9 @@ export function remarkOf(doc: CorpDoc, i: number, kind: string, status: Status, 
   const sub = past ? R.vsClose(fd(d)) : R.vsLast(fd(d)), amt = money(doc.amt[i], doc.cur[i]), cl = num(c, 2);
   const basis = past ? basisOf(doc, i, kind, d) : '';
   if (g === 1) { const t = `${fixed(v, 2)}%`; return { g, v, main: R.yield(t), sub, tip: R.yieldTip(amt, cl, fdl(d), past, t, basis), hidden: false } }
-  const t = signed(v, 1), word = R.premium(t, v >= 0);
-  return { g, v, main: word, sub, tip: R.premiumTip(amt, cl, fdl(d), past, word, basis), hidden: false, tone: v >= 0 ? 'up' : 'down' };
+  const t = signed(v, 1), word = R.premium(t, v >= 0), check = v < TENDER_CHECK_BELOW;
+  const tip = R.premiumTip(amt, cl, fdl(d), past, word, basis) + (check ? ' ' + R.checkTip : '');
+  return { g, v, main: word, sub, tip, hidden: false, tone: v >= 0 ? 'up' : 'down', ...(check ? { check } : {}) };
 }
 /** what the reference session of a past figure was (ca-check1 I-5, D-2): the cum date (or the offer period's end) itself,
     or the last close before it (a holiday, a suspension), or, for a dividend the source gives no cum date, the last close

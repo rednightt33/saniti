@@ -96,6 +96,16 @@ describe('Remarks: the file\'s figure picked by the status (UD93), never another
     for (const k of ['STOCK_SPLIT', 'REVERSE_SPLIT', 'RIGHT_ISSUE', 'WARRANT', M.STRUCTURED, 'RUPS', 'PUBLIC_EXPOSE', 'STOCK_BUYBACK'])
       expect(rows.filter(e => e.kind === k).every(e => e.remark === null), k).toBe(true);
   });
+  it('UD104 B: a tender discount below -80 % says "check the terms"; at -80 % or above it does not', () => {
+    const d = makeDoc({ today: T, filler: 0 }) as CorpDoc, i = d.t.findIndex((t, k) => t === 'GGGG' && d.type[k] === 'TENDER_OFFER' && d.d[k] === rel(T, -80));
+    d.day_v[i] = -98.15;
+    const deep = M.remarkOf(d, i, 'TENDER_OFFER', 'past', false)!;
+    expect(deep).toMatchObject({ check: true, main: '−98.2% discount', hidden: false });
+    expect(deep.tip).toContain('check the offer');
+    d.day_v[i] = -80;
+    expect(M.remarkOf(d, i, 'TENDER_OFFER', 'past', false)!.check).toBeUndefined();
+    expect(M.TENDER_CHECK_BELOW).toBe(-80);
+  });
   it('only the figure\'s status ok shows a number: the publisher\'s null under ok is a dash too', () => {
     const d = makeDoc({ today: T, filler: 0 }) as CorpDoc, i = d.t.findIndex((t, k) => t === 'AAAA' && d.type[k] === 'DIVIDEND' && d.d[k] === rel(T, -40));
     d.day_v[i] = null;
