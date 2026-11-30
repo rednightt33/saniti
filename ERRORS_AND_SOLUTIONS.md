@@ -8911,6 +8911,23 @@ in its staleness check.
   `close_cum` and `close_before` read from `Price_Stock_Indonesia_IDX` without a factor. For a split whose history is
   already adjusted the last figure divides twice (BBCA: about 1,400 against a real price near 7,000). Not read: a live
   events file (the code and the snapshot's prices are the evidence).
+- **Evidence from the price source (2026-11-30, TradingView `IDX:BBCA` 1D, "prices are split-adjusted only"):** the cum
+  date 2021-04-07 closes at 6,250 (×5 = 31,250 on the day's scale), so the formula gives 432 / 6,250 = 6.91 % against
+  432 / 31,250 = 1.38 %; around the split the closes run 7,320 (2021-10-12, cum) and 7,525 (2021-10-13, ex) with no break,
+  so the split's "price after" gives 7,320 × 1 / 5 = 1,464 against 7,525 traded. The stored series equals TradingView's
+  on every day since 2018 for 829 stocks (ERRORS D22, full scan 2026-10-31).
+- **Scale (estimate from the 9 Nov copy of the events in the user's HTML; the exact count in EXEC-CORP-ACTION C0):** 551 of
+  3,258 cash dividends since 2018 on 141 stocks (BBCA, BBRI, BMRI, BBNI, ...) and 35 of 166 tender offers have a later
+  split, reverse split, bonus or rights issue; 102 splits and reverse splits since 2018. Before 2018 no close is stored, so
+  no such figure is shown. The terms themselves (amounts, ratios, exercise prices, dates) are as Stockbit gives them and
+  are not affected; rights issues, warrants and bonus shares carry no figure computed on a close in the events file.
+- **How the day's price is recovered (no raw price is stored):** the close of the action's day on its own scale = the
+  stored close × the factor of every later share-count action the stored history carries. A split or a bonus has an exact
+  factor from its ratio (1:5 → ×5; bonus 30:1 → ×31/30). Whether the history carries an action is what the publisher
+  already measures per action (EXEC-PRICE-DISTORTION basis: a break between the closes either side of the ex date means
+  the history does not carry it yet). A rights issue's factor is TradingView's own (not the ratio): to be checked against
+  the five stocks whose history was pulled again after a rights issue (D22: AHAP, BUVA, ENRG, FORU, VKTR; the closes before
+  and after the pull known) and the later ones of UPDATE_TABLE.md part C before it is trusted; until then such a figure is shown with a note or left blank.
 - **Class:** any figure that combines a per-share amount of an action's own day with a stored close that later share-count
   actions rescaled: dividend yield, tender premium, rights discount, the price after a split or bonus; in the Terminal, the
   new Corporate Actions page, and any later reader (the AI, a Screener metric on dividends, index or fund distributions).
