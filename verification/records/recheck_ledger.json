@@ -15125,6 +15125,31 @@
    "tested_out_by": "none",
    "evidence": "ERRORS_AND_SOLUTIONS.md M582; the user's screenshot 2026-11-29",
    "from": "fix"
+  },
+  {
+   "key": "errors/M584",
+   "execution": "EXEC-CORP-ACTION",
+   "area": "Operasi: skrip restart Postgres (ERRORS M584)",
+   "run": "",
+   "finding_id": "M584",
+   "title": "The Postgres restart check refused on every run once a service of another environment existed",
+   "finding": "ERRORS M584 symptom (2026-11-30): run_job.sh POSTGRES_MEMORY_CHECK and scripts/restart_postgres.py printed \"Railway refused: ServiceInstance not found\"; market-brief-staging-poc (staging only, created 2026-11-30 04:01 UTC) has no instance in dev.",
+   "errors": [
+    "M584"
+   ],
+   "fix_commits": [
+    "f0390901"
+   ],
+   "fix_note": "f0390901: services_by_name() keeps only the services with an instance in this environment",
+   "runs_on": "branch",
+   "author_test": "scripts/tests/test_restart_postgres.py 26 passed (new: a service of another environment is left out); restart_postgres.py check against the live project 2026-11-30 09:58 UTC reached its verdict",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Run python3 scripts/restart_postgres.py (check) against the live project: it reaches a verdict with staging-only services present; after the postgres-memory-cron upload, its scheduled run logs a verdict, not \"Railway refused\"; set_postgres_restart_times.py (check) lists the crons.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M584",
+   "from": "fix"
   }
  ]
 }

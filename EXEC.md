@@ -18790,3 +18790,25 @@ Di luar lingkup: rilis ke live (nanti atas permintaan), insider di halaman ini, 
 - **UD97 → B:** tab hanya untuk admin sampai tampilannya benar.
 - **UD98 → A:** kolom baru langsung terbaca AI; fungsi payout lewat onboarding terpisah nanti.
 - UD95 (tooltip Terminal live ikut berubah saat publisher di-deploy) belum dijawab; ditanyakan lagi sebelum deploy publisher.
+
+**F0 selesai 2026-11-30 (dua job baca-saja di `orc-test-runner`, RAILWAY_CHANGELOG 2026-11-30):**
+- **Isi tabel:** RUPS 6.876, dividen 5.325, public expose 4.040, waran 2.242 (termasuk waran terstruktur), rights 324, split
+  258, tender 191, bonus 92, reverse split 34; `STOCK_DIVIDEND` 0 baris. Putaran Stockbit terakhir yang berhasil 2026-11-09
+  13:32 UTC (data sampai 9 Nov); putaran kedua hari itu: 19.382 ditarik, 0 berubah, jadi "berubah" di putaran sebelumnya
+  (4.508; 3 Nov 4.597) berasal dari isian yang berganti harian (`lastprice`, `corp_action_active` di payload dividen dan
+  lainnya), bukan koreksi; laporan per kolom (keputusan A) akan menunjukkannya.
+- **Kunci payload yang terisi:** RUPS `rups_time` dan `rups_venue` (jenis rapat `rups_iqp_type` dan agenda
+  `rups_iqp_agenda` selalu kosong: RUPS tahunan/luar biasa dan agenda tidak tersedia dari Stockbit); public expose
+  `puexp_time`, `puexp_venue`; waran `wrant_exc_from`, `wrant_exc_end`; tender `tender_percentage`, `tender_shares`,
+  `company_name`; dividen tahun buku (`dividend_fiscal_year`) selalu kosong, interim/final tidak ada.
+- **Ticker:** 1.005 ticker ber-event: 858 saham biasa di daftar EDGE (`IDX_Stock_Universe`), 4 reksa dana, 143 di luar
+  daftar EDGE (tanpa nama, tanpa harga, tidak ada di riwayat daftar; contoh WIKA, WSKT, BATA, TELE, SCPI). Ditanyakan.
+- **Pemulihan harga (yield lampau, saham saja):** dari 3.058 dividen sejak 2018 yang punya harga: 3.005 lolos (98,3 %), 36
+  ambigu, 17 gagal; tender 117 dari 118 lolos; 1.867 dividen sebelum 2018 tanpa harga; median yield 2,39 %, p95 8,66 %.
+  Aturan yang terbukti dari data: TradingView tidak menyesuaikan rights yang harga tebusnya di atas harga pasar (TOWR 2025,
+  TRIS 2019, KMTR 2019: harga tersimpan sudah bulat tanpa faktor), dan aksi sesudah muat awal yang belum ditarik ulang
+  (PSSI, PPGL, BMAS Nov 2026) tidak terbawa. Metode akhir: per saham, setiap aksi diputuskan terbawa atau tidak dengan cek
+  fraksi harga pada 5 sesi sebelum tanggal ex-nya; yang gagal (aksi tidak tercatat di Stockbit: SMRA, ASJT, SOCI, SAPX;
+  rasio janggal: SDRA) dan yang ambigu disembunyikan dengan alasan.
+- **Ditemukan di luar lingkup:** skrip restart Postgres gagal sejak layanan staging baru (ERRORS M584), diperbaiki di
+  branch; unggahan `postgres-memory-cron` menunggu konfirmasi user.

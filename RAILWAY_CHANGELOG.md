@@ -1,5 +1,19 @@
 # Railway changelog
 
+## 2026-11-30 — EXEC-CORP-ACTION F0: two read-only jobs on orc-test-runner; the Postgres restart check broken by a staging service (ERRORS M584)
+
+- **The user's go (2026-11-30, UD94):** "Go." (F0 and F1-F5 on the branch and dev).
+- **orc-test-runner jobs** (`scripts/onboarding/run_job.sh`, `DATABASE_URL` set per run and removed: `VAR_REMOVED` both):
+  F0 (counts, payload keys, names, Stockbit rounds, first price-recovery dry run) and F0b (the recovery with every
+  combination of later actions checked on five sessions); both one read-only transaction, `JOB_EXIT 0`. Results:
+  EXEC.md EXEC-CORP-ACTION "F0".
+- **Found:** both runs ended with `POSTGRES_MEMORY_CHECK` / `Railway refused: ServiceInstance not found`: the service
+  `market-brief-staging-poc` (environment staging only, created 2026-11-30 04:01 UTC, not by this session) has no instance
+  in dev and `scripts/restart_postgres.py` asked it its cron schedule (ERRORS M584). Fixed on the branch (`f0390901`); the
+  check reached its verdict again at 09:58 UTC. `postgres-memory-cron` (09:45 and 20:45 WIB) still runs the old upload
+  until it is deployed again with the user's confirmation. No service was deployed; `DB2` and `market-brief-staging-poc`
+  untouched.
+
 ## 2026-11-29 — The beta on `0fd6cbea`: the Radar board two stock cards per column (option 10); the live site unchanged on `53b4fafb`
 
 - **The user's words (2026-11-29):** "Opsi 10 kerjakan di branch, push to main".

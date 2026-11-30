@@ -8896,6 +8896,30 @@ in its staleness check.
   (`main.py:901` → `903`, `screeners.routes`; look-ahead gate run 46144651198, job screener-worker). Every pointer into
   that file moved through its line diff from `origin/main` (1 moved, none inside a changed hunk); the pointer test passes.
 
+### M584 — The Postgres restart check refused on every run: a service of another environment has no instance in dev (2026-11-30; fixed in `f0390901`, on the branch; tested by its author only)
+
+- **Symptom:** both EXEC-CORP-ACTION F0 jobs (`scripts/onboarding/run_job.sh`, 2026-11-30 ~09:30 UTC) ended with
+  `POSTGRES_MEMORY_CHECK` / `Railway refused: ServiceInstance not found`; `python3 scripts/restart_postgres.py` alone gave the
+  same line.
+- **Verified cause:** `restart_postgres.py` `services_by_name()` listed every service of the project and `cron_schedules()`
+  asked each one's `serviceInstance(serviceId, environmentId=dev)`; `gql` turns any GraphQL error into an exit. The project
+  holds two services with no instance in dev (GraphQL 2026-11-30): `DB2` (staging only, since 2026-09-09; the API answers
+  null for it, which the script already took as "no cron") and `market-brief-staging-poc` (staging only, created
+  2026-11-30 04:01:32 UTC, not by this session), whose question is refused. Since 04:01 UTC every check and restart stops
+  before its guards: the scheduled run of `postgres-memory-cron` (13:45 UTC, 20:45 WIB) runs the same script
+  (`apps/postgres-memory-cron`, uploaded code) and would refuse too, and `set_postgres_restart_times.py` reads the same list.
+- **Class:** any operations script that enumerates the project's services and asks per-environment data of each (cron
+  schedules, variables, deployments) breaks when a service of another environment is added; the project now has three
+  environments (dev, staging, production).
+- **Fix (`f0390901`):** `services_by_name()` returns only the services with an instance in this environment (one GraphQL query,
+  the instances included); test `test_a_service_of_another_environment_is_left_out`. Read back: `restart_postgres.py` (check)
+  runs to its verdict again (2026-11-30 09:58 UTC: REFUSED for memory 0.57 GB and crons due, the normal guards).
+  `postgres-memory-cron` still runs the old upload until it is deployed again (`apps/postgres-memory-cron/deploy.sh`, with
+  the user's confirmation).
+- **Status:** FIXED on the branch; the cron service's copy not deployed.
+- **Lesson:** a script that walks a project's services must ask only those of its own environment; a new environment or
+  service elsewhere must not stop a guard.
+
 ### M583 — A dividend yield, a tender premium and a split's "price after" mix a nominal per-share figure with a split-adjusted close (2026-11-30; open: the Terminal part decided, UD89 C; the new page asked, UD93)
 
 - **Found:** the audit of the user's Corporate Actions HTML (EXEC-CORP-ACTION, `verification/corp_action/AUDIT.md` D1). BBCA
