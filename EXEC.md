@@ -18718,3 +18718,10 @@ close before start) 3.33%, Period 18 June 2026 - 17 July 2026; verbatim):** "ten
   harga sudah ditarik ulang sesudah split baru maupun belum (loncatan di ex date = faktor tidak dipakai).
   Tanda "Baru" memakai `first_seen_at` (diisi sekali saat baris pertama masuk), jadi baris yang sekadar berubah tidak
   menjadi "Baru".
+
+**Keputusan user 2026-11-30 (verbatim):** "B - jadi database nanti akan sudah take into account yield post split right?"
+- **Lapisan rumus → B (Postgres):** satu fungsi database menghitung, per event, harga asli pada tanggal acuannya (cum date
+  dividen; close pada/sebelum akhir periode tender), faktor yang dipakai, yield/premium dan status cek fraksi harga;
+  publisher membacanya dan menulis berkas ke storage; AI dan pembaca lain membaca angka yang sama. Tabel harga tidak
+  diubah (chart tetap memakai harga disesuaikan TradingView). Dihitung saat dibaca, jadi selalu mengikuti event dan harga
+  terbaru.
