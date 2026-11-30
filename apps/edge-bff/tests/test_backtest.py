@@ -1623,6 +1623,9 @@ def test_the_image_context_leaves_out_caches_tests_and_build_output_at_any_depth
                  # EXEC-SECTOR-ANALYSIS: the Sector Analysis page
                  'sector/node_modules/vite/package.json', 'sector/tests/fixture/sector-meta.json', 'sector/dist/index.html',
                  'sector/dist-fixture/index.html', 'static/sector-app/index.html',
+                 # EXEC-CORP-ACTION F5: the Corporate Actions page (its build writes static/corp_actions-app)
+                 'corp_actions/node_modules/vite/package.json', 'corp_actions/tests/fixture/make.mjs',
+                 'corp_actions/dist-fixture/index.html', 'static/corp_actions-app/index.html',
                  # EXEC-WATCHLIST L5: the Watchlist page, the sixth
                  'watchlist/node_modules/vite/package.json', 'watchlist/tests/fixture/watchlist-stocks.sample.json',
                  'watchlist/dist/index.html', 'watchlist/dist-fixture/index.html', 'static/watchlist-app/index.html',
@@ -1652,7 +1655,8 @@ def test_the_image_context_leaves_out_caches_tests_and_build_output_at_any_depth
                       'radar/package-lock.json', 'shared', 'catalog/releases.json', 'radar/', 'overview/package.json',
                       'overview/package-lock.json', 'shared', 'catalog/releases.json',
                       'overview/', 'sector/package.json', 'sector/package-lock.json', 'shared', 'catalog/releases.json',
-                      'sector/', 'watchlist/package.json', 'watchlist/package-lock.json', 'shared', 'catalog/releases.json', 'watchlist/',
+                      'sector/', 'corp_actions/package.json', 'corp_actions/package-lock.json', 'shared', 'catalog/releases.json',
+                      'corp_actions/', 'watchlist/package.json', 'watchlist/package-lock.json', 'shared', 'catalog/releases.json', 'watchlist/',
                       'admin/package.json', 'admin/package-lock.json', 'shared', 'catalog/releases.json', 'admin/',
                       'requirements.txt', 'app', 'catalog', 'screener/src/core/screener-metrics.json', 'static']
     # the copied sources, the files at the top of each copied folder (configuration, package files, index.html, the app's

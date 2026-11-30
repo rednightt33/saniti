@@ -24,6 +24,10 @@ apps/edge-bff/screener/dist/
 apps/edge-bff/screener/dist-smoke/
 apps/edge-bff/screener/dist-fixture/
 
+# EXEC-CORP-ACTION F5: the Corporate Actions page, built by the edge-bff Dockerfile from apps/edge-bff/corp_actions (its
+# vite.config.ts writes static/corp_actions-app; its packages and its fixture build are ignored by its own .gitignore)
+apps/edge-bff/static/corp_actions-app/
+
 # EXEC-TERMINAL-FLOW-IND: the oracle's raw-row cache (Feature 05 rows fetched through pgweb) and its outputs are
 # rebuilt by oracle/oracle.py and oracle_compare.ts; raw rows are not mirrored in git (AGENTS.md, History rules)
 verification/terminal_api/flow_indicators/oracle/cache/

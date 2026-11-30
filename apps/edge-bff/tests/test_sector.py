@@ -456,9 +456,9 @@ def test_the_shell_names_the_tab_in_its_rail_routes_labels_and_frames():
     page = SHELL.read_text()
     assert ('[[EdgeLabels.overview.nav, "overview"], [EdgeLabels.sector.nav, "sector"], '
             '[EdgeLabels.watchlist.nav, "watchlist"], ["Monitor", "monitor"]') in page
-    assert 'const OWNER_PAGES = ["overview", "sector", "watchlist", "radar"];' in page
+    assert 'const OWNER_PAGES = ["overview", "sector", "watchlist", "radar", "corp_actions"];' in page   # + EXEC-CORP-ACTION F4
     assert '"/sector":"sector"' in page and '{path:"/sector", names:["sector"], auth:true, title:"sector"}' in page
-    assert '"radar", "overview", "sector", "watchlist"].includes(e.data.route)' in page
+    assert '"radar", "overview", "sector", "corp_actions", "watchlist"].includes(e.data.route)' in page
     assert 'src: "/sector-app/"' in page and 'navSector:' in page
     labels = (ROOT / 'static' / 'edge-labels.js').read_text()
     assert 'sector: { nav:"Sector Analysis", frameTitle:"Sector analysis" }' in labels

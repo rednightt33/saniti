@@ -32,7 +32,8 @@ STATIC = EDGE / 'static'
 # the public builds: what each page route serves without the admin check (app/main.py page_app), as built in the
 # repository (the image copies the same folders, Dockerfile)
 PUBLIC_BUILDS = (STATIC / 'terminal-app', EDGE / 'backtest' / 'dist', EDGE / 'screener' / 'dist', EDGE / 'radar' / 'dist',
-                 EDGE / 'overview' / 'dist', EDGE / 'watchlist' / 'dist', EDGE / 'sector' / 'dist')
+                 EDGE / 'overview' / 'dist', EDGE / 'watchlist' / 'dist', EDGE / 'sector' / 'dist',
+                 STATIC / 'corp_actions-app')
 LAB_BUILDS = (STATIC / 'terminal-app-lab', EDGE / 'backtest' / 'dist-lab', STATIC / 'backtest-app-lab')
 # (the admin page's build, admin/dist -> static/admin-app, is not public either: main.py serves it to the beta's admin
 # only, page_app admin_only, tests/test_admin_page.py; so it is outside this scan, as the lab builds are)
@@ -145,7 +146,7 @@ def own_paths(build, base):
     own files: under its own base + assets/ and present there."""
     wrong = []
     for f in [build / 'index.html', *sorted((build / 'assets').glob('*.js'))]:
-        for ref in re.findall(r"""["'`(](/[a-z]+-app/[^"'`)\s]*)""", f.read_text(encoding='utf-8', errors='replace')):
+        for ref in re.findall(r"""["'`(](/[a-z][a-z0-9_]*-app/[^"'`)\s]*)""", f.read_text(encoding='utf-8', errors='replace')):
             if not (ref.startswith(f'{base}assets/') and (build / 'assets' / ref[len(f'{base}assets/'):]).is_file()):
                 wrong.append((f.name, ref))
     return wrong

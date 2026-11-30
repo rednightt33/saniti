@@ -18864,3 +18864,17 @@ tersembunyi; diputuskan sebelum `live` dipindah.
   dijalankan workflow mana pun).
 - **Deploy:** `stockbit-updater` diunggah dengan `deploy.sh` (menyalin `job.py`) dan telegram-monitor ikut push `main`;
   keduanya menunggu konfirmasi user (F6).
+
+**F5 selesai 2026-11-30 (branch, belum di-deploy):** halaman `apps/edge-bff/corp_actions` (sub-agen, worktree, commit
+`84170c8e` digabung) memakai berkas `corp_actions-events`: status Upcoming/Running/Past dihitung dari tanggal hari ini
+(WIB); Remarks memilih angka berkas menurut status (lampau: harga hari acuan; upcoming/running: penutupan terakhir), angka
+yang disembunyikan menulis alasannya; urut satu kolom; cari ticker mengabaikan Period; ticker di luar daftar EDGE ditandai;
+tanda "New"; kartu di ponsel; D2-D16 AUDIT.md diperbaiki (D1 oleh data). Tes halaman 49 lulus; cek tampilan 34 langkah
+(dokumen buatan). Disambungkan agen utama: tahap Dockerfile, `.dockerignore`, `.gitignore`, build dan vitest di CI, CSP
+logo seperti Watchlist/Radar, pemindaian 3f; pola id halaman di shell (`frameTab`) dan di pemindaian 3f tidak menerima garis
+bawah, diperbaiki (`[a-z][a-z0-9_]*`), dan tes baru `tests/test_page_apps_wired.py` menurunkan daftar halaman dari folder
+ber-`package.json` sehingga halaman baru yang lupa disambungkan gagal dengan namanya. `tests/test_sector.py` yang belum
+diperbarui di F4 (urutan rail) diperbaiki. Cek dengan data asli dev (berkas dibangun baca-saja lewat pgweb, 19.325 baris,
+di scratchpad, tidak di Git): BBCA dividen 8 Apr 2021 yield 1,38 % (rumus lama 6,91 %), SIDO 3 Nov 2026 3,05 %, tender TGUK
+diskon -35,6 %, WIKA tampil "Not in EDGE's list"; tampil pertama 0,25-0,34 detik; tanpa geser samping di 1440 dan 390 px,
+terang dan gelap.

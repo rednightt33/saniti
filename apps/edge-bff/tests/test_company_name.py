@@ -15,6 +15,7 @@ READERS = {
     'watchlist/src/model.ts': 'n: companyName(f.name[i])',
     'radar/src/model.ts': 'name: (t: string) => companyName(meta.names[t]) || t',
     'sector/src/model.ts': 'n: companyName(meta.stocks.name[i])',
+    'corp_actions/src/model.ts': "name = stock ? companyName(stock[0] ?? null) : null",
     'screener/src/state.ts': 'name:companyName(u.name)',
     'screener/src/preview.ts': 'name:companyName(r.name)',
     'backtest/src/picker.ts': 'const nameOf = (s: Stock) => companyName(s.name)',
@@ -38,7 +39,8 @@ def test_every_page_reads_the_names_through_the_rule():
 
 
 def test_no_page_reads_a_raw_name_field_without_the_rule():
-    for page in ('overview', 'watchlist', 'radar', 'sector', 'screener', 'backtest', 'admin'):
+    # every page app (a folder with its package.json), derived so a new page is covered; the Terminal is not changed
+    for page in sorted(p.parent.name for p in EDGE.glob('*/package.json') if p.parent.name != 'terminal'):
         for p in (EDGE / page / 'src').rglob('*.ts'):
             for n, line in enumerate(p.read_text().splitlines(), 1):
                 if RAW.search(line) and 'companyName(' not in line:

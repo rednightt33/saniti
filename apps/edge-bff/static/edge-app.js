@@ -368,7 +368,7 @@ const TAB_PATHS = {"/terminal":"terminal", "/backtest":"backtest", "/screener":"
 const tabName = tab => (nav.find(([, r]) => r === tab) || [tab])[0];
 const homeRoute = () => Edge.offers("monitor") ? "monitor" : "terminal";
 // the tab of a page frame, from its /<tab>-app/ address (3e, the example mode: the lock box's sender)
-const frameTab = frame => { try { return (new URL(frame.getAttribute("src") || "", location.href).pathname.match(/^\/([a-z]+)-app\//) || [])[1] || ""; } catch { return ""; } };
+const frameTab = frame => { try { return (new URL(frame.getAttribute("src") || "", location.href).pathname.match(/^\/([a-z][a-z0-9_]*)-app\//) || [])[1] || ""; } catch { return ""; } };
 // ERRORS M425 (EXEC-RADAR R7): a sub-app page in one of this shell's frames (Screener, Radar) asks for another page with
 // {type:"edge-nav", route}; only this origin, only from a frame of this document, only to a page of the rail. One
 // listener for the page's life; shellGo is the current page switch (set by the app on every render).

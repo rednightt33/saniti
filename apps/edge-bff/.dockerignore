@@ -30,6 +30,10 @@ sector/node_modules
 sector/tests
 sector/dist*
 static/sector-app
+corp_actions/node_modules
+corp_actions/tests
+corp_actions/dist*
+static/corp_actions-app
 watchlist/node_modules
 watchlist/tests
 watchlist/dist*
