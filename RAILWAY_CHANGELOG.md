@@ -20,6 +20,9 @@
   rolled back; the long checks on temporary copies of the functions, holding no lock) and the APPLY job `900efdd5`
   (`VAR_REMOVED` every run). The runner guard's `railway deployment list` failed twice (`DEPLOYMENT_LIST_FAILED`) and
   passed on the next try. DATABASE_CHANGELOG 2026-11-30.
+- **EXEC-CORP-ACTION F3 and F4 on orc-test-runner:** a read-only job built the Corporate Actions file from dev with the
+  branch's `corp_actions.py` (19,325 rows, 535 KB gzip, 18.6 s; nothing written); migration `20261130_050` DRYRUN
+  `62030d17` and APPLY `bef8c7cd` (`VAR_REMOVED`). No service deployed.
 
 ## 2026-11-29 — The beta on `0fd6cbea`: the Radar board two stock cards per column (option 10); the live site unchanged on `53b4fafb`
 

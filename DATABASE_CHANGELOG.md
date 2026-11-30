@@ -1,5 +1,15 @@
 # Database changelog
 
+## 2026-11-30 — EXEC-CORP-ACTION F4: the Corporate Actions tab's capability (edge_bff, migration 20261130_050; applied on dev 2026-11-30)
+
+- **The user's go (2026-11-30, UD94 "Go."; UD97 "B": "admin saja dulu sampai tampilannya benar").**
+- **`20261130_050_edge_bff_corp_actions_capability.sql`** (sha256 `0d0f28bb…`): the flag `corp_actions.view`
+  ("Opens the real Corporate Actions tab.", display name "Corporate Actions"), no data scope, **no plan row**: the admin
+  through '*' only. Expand-only; the live site's older edge-bff reads none of it.
+- **DRYRUN (job `62030d17`) and APPLY (job `bef8c7cd`), orc-test-runner, `scripts/onboarding/migration_job.py`:** the
+  capability read back (flag, no data scope); 0 plan rows. The id is `corp_actions` (the catalog refuses a hyphen:
+  `capability_key ~ '^[a-z*][a-z0-9_.*]{0,63}$'`).
+
 ## 2026-11-30 — EXEC-CORP-ACTION F1: typed terms of idx_event_annotation and the payout functions (migrations 20261130_001, 20261130_002; applied on dev 2026-11-30 ~10:35 UTC)
 
 - **The user's go (2026-11-30, UD94):** "Go." (F1 on the dev database after its DRYRUN); UD88 "1A" (typed columns

@@ -18831,3 +18831,18 @@ DRYRUN (job `900efdd5`). Cek independen Python: 5.516 dividen dan tender, 0 beda
 sudah disesuaikan: cek fraksi harga 5 sesi sebelum tanggal ex; bila keduanya lolos (split angka bulat), loncatan harga di
 tanggal ex; rights di atas harga pasar tidak disesuaikan (dari syaratnya). Tes `test_corp_actions_sql.py` (12 kasus) di
 CI dengan Postgres. Restart Postgres: oleh jadwal 13:45 UTC (cron lain dekat saat ini).
+
+**F3 selesai 2026-11-30 (branch, belum di-deploy):** `apps/terminal-publisher/corp_actions.py` membangun berkas
+`corp_actions-events` (semua aksi korporasi saham dan ticker di luar daftar EDGE yang ditandai; reksa dana dan indeks keluar;
+angka dari `corporate_action_payout()`; tanda "Baru" = pertama terlihat di putaran Stockbit terakhir yang menambah event;
+jumlah per status di berkas dan di log publisher). Dibangun dari dev (job baca-saja): 19.325 baris, 535 KB gzip, 18,6 detik.
+Berkas events Terminal tanpa tiga baris hitungan (format 5, UD89 "C"). terminal-api melayani family `corp_actions`;
+telegram-monitor menamai langkahnya. `CORP_ACTION_FORMULAS.md` + `scripts/corp_action_formulas_doc.py` + tes; cek harian
+di workflow; aturan di AGENTS.md. Tes: publisher 311, terminal-api 172, telegram-monitor 49 lulus.
+
+**F4 selesai 2026-11-30 (branch; migrasi 050 di dev):** id `corp_actions` di semua lapisan (katalog kapabilitas dan file
+rilis menolak tanda hubung): `/api/v1/corp_actions` (index dan file, `corp_actions.view`), halaman `/corp_actions-app/`,
+tab `/corp_actions` di rail sesudah Radar (ikon kalender prototipe), `releases.json` released (UD90 A). Migrasi
+`20261130_050` (kapabilitas tanpa baris paket: admin saja, UD97 B) di-APPLY (job `bef8c7cd`). Tes edge-bff yang terkait
+162 lulus. Catatan untuk live nanti: bagi akun tanpa kapabilitas, tab tampil terkunci ("not in your plan"), tidak
+tersembunyi; diputuskan sebelum `live` dipindah.
