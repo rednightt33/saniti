@@ -31,6 +31,8 @@
 - **Postgres:** 1.91 GB at 14:13 UTC (after the publisher run); the restart then refused for the crons' margin (the
   scheduled restart 13:45 UTC); at 14:31 UTC `scripts/restart_postgres.py --apply` refused again because memory had fallen
   to 0.68 GB by itself (below 0.8 GB: nothing to free); no restart (`pg_postmaster_start_time` 02:45:39 UTC, unchanged).
+- **CI of `4eebd74b` on `main`:** every run green (Backend tests 46435883091, look-ahead gate 46435883077, generated
+  files 46435883183, image builds 46435883066, page smoke 46435883031, record statuses 46435883071).
 - **Rollback:** the beta: redeploy `edge-bff` and `telegram-monitor` their previous SUCCESS deployments (`0fd6cbea`);
   terminal-api and terminal-publisher: `git archive 0fd6cbea` uploads of their folders, then a publisher Run Now (the
   events files return to format 4); stockbit-updater: `deploy.sh` from `0fd6cbea`. The migrations are expand-only.
