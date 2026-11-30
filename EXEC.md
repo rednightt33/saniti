@@ -18822,3 +18822,12 @@ Di luar lingkup: rilis ke live (nanti atas permintaan), insider di halaman ini, 
   hasilnya sama; bila Stockbit menambah aksi yang hilang, memperbaiki rasio, atau harga ditarik ulang, angka itu otomatis
   benar dan tampil; event baru yang gagal otomatis tersembunyi. Jumlah tersembunyi per alasan dicatat di meta berkas dan
   log publisher setiap lari, dengan tes yang mengunci aturannya.
+
+**F1 selesai 2026-11-30 (database dev; DATABASE_CHANGELOG 2026-11-30):** migrasi `20261130_001` (7 kolom baru:
+`event_time`, `venue`, `exercise_start`, `exercise_end`, `offer_pct`, `offer_shares`, `first_seen_at`) dan `20261130_002`
+(fungsi `corporate_action_on_price_grid`, `corporate_action_price_basis`, `corporate_action_payout`) di-APPLY sesudah tiga
+DRYRUN (job `900efdd5`). Cek independen Python: 5.516 dividen dan tender, 0 beda. Dividen saham sejak 2018: 3.008 tampil,
+49 disembunyikan (39 dasar harga tidak pasti, 10 di luar fraksi harga). Rumus memutuskan per aksi apakah riwayat harga
+sudah disesuaikan: cek fraksi harga 5 sesi sebelum tanggal ex; bila keduanya lolos (split angka bulat), loncatan harga di
+tanggal ex; rights di atas harga pasar tidak disesuaikan (dari syaratnya). Tes `test_corp_actions_sql.py` (12 kasus) di
+CI dengan Postgres. Restart Postgres: oleh jadwal 13:45 UTC (cron lain dekat saat ini).

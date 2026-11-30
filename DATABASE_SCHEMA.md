@@ -96,8 +96,8 @@ Generated from PostgreSQL schema `public` at `2026-11-05T09:29:01+00:00`.
 | `broker_summary_date_quality` | System | Recomputed by the IDX_Broker_Summary statement triggers for every inserted, updated or deleted date; filled for history by the backfill job of 2026-10-29. | `2026-11-03` | `2026-10-29 19:22:23+00:00` | Baseline only | Completeness of each IDX_Broker_Summary trade date after every write: brokers, stocks and frequency share of the stock rows against the 20 earlier dates whose check passed, and whether the non-stock symbols vanished; status COMPLETE, INCOMPLETE or UNCHECKED with a plain Indonesian remark. Row counts are recorded, not checked (they move with activity). Loads are never refused. |
 | `feature04_backfill_log` | Monitoring | Manual serial runner; completed output and audit committed together; failed ticker rolls back. | `2026-10-23` | `2026-10-23 16:21:35.766900+00:00` | Derived from completed atomic ticker loads; manual execution only | Atomic Feature04 per-run/ticker historical calculation audit and resumable extraction/output fingerprints. |
 | `feature04_intraday_state` | System | Replaced after every calculation of the series. | — | `2026-10-31 16:14:51+00:00` | Baseline only | Incremental Feature 04 state after the last calculated bar of each intraday series (ticker, timeframe): bars counted, last bar_time, engine state and calculation_version. |
-| `idx_event_annotation` | Transactional | Rebuilt by refresh_idx_event_annotation() at the end of every Stockbit event load (stockbit-updater round or apps/stockbit-event-annotation job), in the same transaction. | — | `2026-10-25 18:14:05+00:00` | Baseline only | Corporate actions (type, dates and terms: cum, ex, record and pay dates, period start and end, amount per share, currency, old:new ratio) and insider transactions (action, holder, broker, current percent, change percent, quality flag, origin IDX/KSEI) of IDX stocks; the annotation source of EDGE price charts and the event table the AI reads. |
-| `idx_event_annotation_terms_map` | Reference | Changed by migration when Stockbit adds an action type or key; read on every refresh_idx_event_annotation(). | — | `2026-10-26 08:58:47+00:00` | Baseline only | Which Stockbit corporate action payload key fills which term column of idx_event_annotation (amount_per_share, currency, ratio_old, ratio_new), per action type. |
+| `idx_event_annotation` | Transactional | Rebuilt by refresh_idx_event_annotation() at the end of every Stockbit event load (stockbit-updater round or apps/stockbit-event-annotation job), in the same transaction. | — | `2026-10-25 18:14:05+00:00` | Baseline only | Corporate actions (type, dates and terms: cum, ex, record and pay dates, period start and end, amount per share, currency, old:new ratio, meeting or expose time and venue, warrant exercise period, tender share of capital and shares sought) and insider transactions (action, holder, broker, current percent, change percent, quality flag, origin IDX/KSEI) of IDX stocks; the annotation source of EDGE price charts and the event table the AI reads. |
+| `idx_event_annotation_terms_map` | Reference | Changed by migration when Stockbit adds an action type or key; read on every refresh_idx_event_annotation(). | — | `2026-10-26 08:58:47+00:00` | Baseline only | Which Stockbit corporate action payload key fills which term column of idx_event_annotation (amount_per_share, currency, ratio_old, ratio_new, event_time, venue, exercise_start, exercise_end, offer_pct, offer_shares), per action type. |
 | `idx_stockbit_backfill_status` | System | Written by the date-first backfill between 2026-10-11 and 2026-10-15; every date completed; no job writes it now. | `2026-10-09` | `2026-10-12 02:33:20+00:00` | Baseline only | Per-date control of the date-first Stockbit Broker Summary backfill of 2016-2026 (the user's importer, before the ticker-first import of stockbit_full_broker_import_status): state, filter and request counts, rows written, attempts, error. |
 | `idx_stockbit_value_corrections` | System | Inserted once per correction the user approves; 10 rows written 2026-10-15. | `2017-02-07` | `2026-10-20 14:07:00+00:00` | Baseline only | Audit of user-approved corrections to Stockbit Broker Summary values: per trade date, ticker and investor type the summary row before and after, the per-broker patches, the raw source rows and the reason. Holds the BHIT negative-value correction (USER_APPROVED_ABS_BHIT_20261016: negative raw trade values made positive per user instruction; not independently source-verified). |
 | `intraday_feature_queue` | System | Written with the bars (earliest changed bar kept); worked by the feature step of idx-intraday-cron; a FAILED item is retried by the next run. | — | `2026-10-31 16:14:51+00:00` | Baseline only | Intraday feature work: per (ticker, timeframe) the first bar the loader changed since the last calculation, with status PENDING, DONE or FAILED, attempts and the last error. |
@@ -4671,7 +4671,7 @@ Incremental Feature 04 state after the last calculated bar of each intraday seri
 
 ## idx_event_annotation
 
-Corporate actions (type, dates and terms: cum, ex, record and pay dates, period start and end, amount per share, currency, old:new ratio) and insider transactions (action, holder, broker, current percent, change percent, quality flag, origin IDX/KSEI) of IDX stocks; the annotation source of EDGE price charts and the event table the AI reads.
+Corporate actions (type, dates and terms: cum, ex, record and pay dates, period start and end, amount per share, currency, old:new ratio, meeting or expose time and venue, warrant exercise period, tender share of capital and shares sought) and insider transactions (action, holder, broker, current percent, change percent, quality flag, origin IDX/KSEI) of IDX stocks; the annotation source of EDGE price charts and the event table the AI reads.
 
 ### Columns
 
@@ -4713,6 +4713,13 @@ Corporate actions (type, dates and terms: cum, ex, record and pay dates, period 
 | `currency` | `text` | Yes | — | Currency of a dividend as Stockbit gives it (IDR for every row on 2026-10-26). |
 | `ratio_old` | `numeric` | Yes | — | Old side of the ratio: shares held before a split or reverse split, or shares held that entitle to ratio_new (bonus, rights). |
 | `ratio_new` | `numeric` | Yes | — | New side of the ratio: shares after a split or reverse split for ratio_old before, or bonus or new rights shares received for ratio_old held. |
+| `event_time` | `text` | Yes | — | Local time (WIB) of a shareholder meeting (RUPS) or public expose, HH:MM. |
+| `venue` | `text` | Yes | — | Venue or channel of a shareholder meeting (RUPS) or public expose, as Stockbit gives it. |
+| `exercise_start` | `date` | Yes | — | First date a warrant can be exercised (structured warrants on their underlying ticker included). |
+| `exercise_end` | `date` | Yes | — | Last date a warrant can be exercised. |
+| `offer_pct` | `numeric` | Yes | — | Shares sought by a tender offer as a percent of the issued capital. |
+| `offer_shares` | `numeric` | Yes | — | Number of shares sought by a tender offer. |
+| `first_seen_at` | `timestamp with time zone` | Yes | — | When EDGE's Stockbit pull first saw this corporate action (stockbit_corporate_action.first_seen_at); not an announcement date, which the source does not give. |
 
 ### Constraints
 
@@ -4735,14 +4742,14 @@ Corporate actions (type, dates and terms: cum, ex, record and pay dates, period 
 
 ## idx_event_annotation_terms_map
 
-Which Stockbit corporate action payload key fills which term column of idx_event_annotation (amount_per_share, currency, ratio_old, ratio_new), per action type.
+Which Stockbit corporate action payload key fills which term column of idx_event_annotation (amount_per_share, currency, ratio_old, ratio_new, event_time, venue, exercise_start, exercise_end, offer_pct, offer_shares), per action type.
 
 ### Columns
 
 | Column | Type | Nullable | Default | Definition |
 |---|---|---|---|---|
 | `action_type` | `text` | No | — | Corporate action type of stockbit_corporate_action. |
-| `target_column` | `text` | No | — | Term column of idx_event_annotation: amount_per_share, currency, ratio_old, ratio_new. |
+| `target_column` | `text` | No | — | Term column of idx_event_annotation: amount_per_share, currency, ratio_old, ratio_new, event_time, venue, exercise_start, exercise_end, offer_pct, offer_shares. |
 | `payload_key` | `text` | No | — | Key of stockbit_corporate_action.source_payload that holds the value. |
 | `meaning` | `text` | No | — | What the value means for this action type. |
 
@@ -4751,7 +4758,7 @@ Which Stockbit corporate action payload key fills which term column of idx_event
 | Name | Type | Definition |
 |---|---|---|
 | `idx_event_annotation_terms_map_payload_key_check` | Check | `CHECK (btrim(payload_key) <> ''::text)` |
-| `idx_event_annotation_terms_map_target_column_check` | Check | `CHECK (target_column = ANY (ARRAY['amount_per_share'::text, 'currency'::text, 'ratio_old'::text, 'ratio_new'::text]))` |
+| `idx_event_annotation_terms_map_target_column_check` | Check | `CHECK (target_column = ANY (ARRAY['amount_per_share'::text, 'currency'::text, 'ratio_old'::text, 'ratio_new'::text, 'event_time'::text, 'venue'::text, 'exercise_start'::text, 'exercise_end'::text, 'offer_pct'::text, 'offer_shares'::text]))` |
 | `idx_event_annotation_terms_map_pkey` | Primary key | `PRIMARY KEY (action_type, target_column)` |
 
 ### Indexes

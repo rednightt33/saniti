@@ -1,5 +1,36 @@
 # Database changelog
 
+## 2026-11-30 — EXEC-CORP-ACTION F1: typed terms of idx_event_annotation and the payout functions (migrations 20261130_001, 20261130_002; applied on dev 2026-11-30 ~10:35 UTC)
+
+- **The user's go (2026-11-30, UD94):** "Go." (F1 on the dev database after its DRYRUN); UD88 "1A" (typed columns
+  through the terms map), UD98 "A" (the AI reads the new columns now), the formula in Postgres ("B").
+- **`20261130_001_event_annotation_more_terms.sql`** (sha256 `187fb96e…`; full in `APPLIED.sha256`): seven new
+  nullable columns of `idx_event_annotation`: `event_time` (RUPS `rups_time`, public expose `puexp_time`, HH:MM),
+  `venue` (`rups_venue`, `puexp_venue`), `exercise_start`, `exercise_end` (warrant `wrant_exc_from/end`), `offer_pct`,
+  `offer_shares` (tender `tender_percentage`, `tender_shares`) through eight new rows of `idx_event_annotation_terms_map`
+  (its CHECK widened), and `first_seen_at` (`stockbit_corporate_action.first_seen_at`); `refresh_idx_event_annotation()`
+  casts by kind (a date only when valid, a number only when plain); the table rebuilt once (124,380 rows, 15.1 s);
+  Table/Column catalog, AI_column_catalog (7 rows, visible) and the AI table description. Not available at the source,
+  so no column: RUPS annual/extraordinary (`rups_iqp_type`) and agenda, dividend fiscal year (always blank, F0).
+- **`20261130_002_corporate_action_payout.sql`** (sha256 `0715ccbf…`): `corporate_action_on_price_grid(numeric)`,
+  `corporate_action_price_basis()`, `corporate_action_payout()` (ERRORS M583: the price traded on an action's day from
+  the split-adjusted history; EXECUTE for `terminal_market_reader`, `pgweb_reader` and the owner, not PUBLIC);
+  `Table_Catalog.related_functions` of `idx_event_annotation` and `Price_Stock_Indonesia_IDX`.
+- **Rehearsal and read-back (orc-test-runner, `verification` job in the session scratchpad, three DRYRUNs then APPLY
+  job `900efdd5`):** the new columns filled where the source has them (RUPS 6,876 time / 6,873 venue; public expose
+  4,040 / 4,040; warrant 2,242 exercise dates; tender 191 / 191; every time HH:MM); basis decisions 234 carried, 90 not
+  carried, 29 unverified, 275 without prices (before 2018); cash dividends of stocks since 2018: 3,008 ok, 39 uncertain
+  basis, 10 off the grid, 30 without a near close, 4 upcoming, 1 without amount; the independent recomputation in Python
+  (its own code) equal on all 5,516 dividends and tender offers (0 differences); `corporate_action_payout()` 2.2-7.4 s,
+  69,616 shared blocks read in the measured plan (the first version read 298,891: per-action scans of the event table,
+  whose insider rows share the ticker index, removed). Tests: `apps/terminal-publisher/tests/test_corp_actions_sql.py`
+  (12 cases on a throwaway Postgres, the migration's own function text; CI's publisher job got a Postgres service).
+- **Also:** `APPLIED.sha256` gains the two Sector Analysis migrations applied 2026-11-26/27 (`20261126_001`, `20261126_050`;
+  their files equal the applied hashes recorded above) that were not listed.
+- **Postgres memory:** 1.96 GB after the rehearsals; the restart check refused for crons due (idx-intraday, ai-data-coverage,
+  fixed-income at 11:00 UTC); the scheduled 13:45 UTC run (now on the fixed script, ERRORS M584) restarts it at or above
+  0.8 GB.
+
 ## 2026-11-26 — EXEC-SECTOR-ANALYSIS S1: Feature_08_Group_Daily, feature_08_weight, refresh_feature_08_day (migration 20261126_001; applied on dev 2026-11-26 19:3x UTC and filled from 2021-01-25)
 
 - **Applied on dev (2026-11-26, the user's go "1A 2A 3 go" for S1 on the dev database):**

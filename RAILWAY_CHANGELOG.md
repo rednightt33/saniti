@@ -16,6 +16,10 @@
   `scripts/restart_postgres.py` with `f0390901`; deployment `dd5d80fc` SUCCESS). The user: "Oke, boleh untuk deploy perbaikan
   restore progress". Before: no deployment of it waiting. A cron service does not run on upload; the 13:45 UTC run is the
   first on the new code. No other service deployed.
+- **EXEC-CORP-ACTION F1 on orc-test-runner:** three DRYRUN jobs of migrations `20261130_001` and `20261130_002` (each
+  rolled back; the long checks on temporary copies of the functions, holding no lock) and the APPLY job `900efdd5`
+  (`VAR_REMOVED` every run). The runner guard's `railway deployment list` failed twice (`DEPLOYMENT_LIST_FAILED`) and
+  passed on the next try. DATABASE_CHANGELOG 2026-11-30.
 
 ## 2026-11-29 — The beta on `0fd6cbea`: the Radar board two stock cards per column (option 10); the live site unchanged on `53b4fafb`
 
