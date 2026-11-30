@@ -8896,6 +8896,33 @@ in its staleness check.
   (`main.py:901` → `903`, `screeners.routes`; look-ahead gate run 46144651198, job screener-worker). Every pointer into
   that file moved through its line diff from `origin/main` (1 moved, none inside a changed hunk); the pointer test passes.
 
+### M583 — A dividend yield, a tender premium and a split's "price after" mix a nominal per-share figure with a split-adjusted close (2026-11-30; open, asked UD89)
+
+- **Found:** the audit of the user's Corporate Actions HTML (EXEC-CORP-ACTION, `verification/corp_action/AUDIT.md` D1). BBCA
+  cash dividend Rp 432, ex 2021-04-08, shows "Yield 6.95%": the close it divides by, 6,215, is the March 2021 close on the
+  scale after BBCA's 1:5 split of 2021-10-13; on the nominal close (about 31,000) the yield is about 1.4%.
+- **Verified cause (code and data):** Stockbit gives each action's terms in the money of its day (`dividend_value`,
+  `tender_price`, `stocksplit_old/new`), while the stored price history is split-adjusted (ERRORS D22: the bulk-loaded
+  history since 2018 equals TradingView's adjusted candles; actions after the load stay on the raw scale until pulled
+  again, UPDATE_TABLE.md part C). The HTML divides by a monthly close of that history (`refPrice`). The publisher's events
+  file, which the Terminal's event detail shows, does the same: `corporate_action()` in `apps/terminal-publisher/publisher.py`
+  computes "Yield (on cum-date close)" as `dividend_value / close_cum`, "Premium (vs close before start)" as
+  `tender_price / close_before - 1`, and a split's "Price after (from cum-date close)" as `close_cum * old / new`, with
+  `close_cum` and `close_before` read from `Price_Stock_Indonesia_IDX` without a factor. For a split whose history is
+  already adjusted the last figure divides twice (BBCA: about 1,400 against a real price near 7,000). Not read: a live
+  events file (the code and the snapshot's prices are the evidence).
+- **Class:** any figure that combines a per-share amount of an action's own day with a stored close that later share-count
+  actions rescaled: dividend yield, tender premium, rights discount, the price after a split or bonus; in the Terminal, the
+  new Corporate Actions page, and any later reader (the AI, a Screener metric on dividends, index or fund distributions).
+  Not affected: a figure on two closes of the same stored history (returns), or an action after the last one that rescaled.
+- **Fix (proposal, asked UD89; the data layer, permanent):** the publisher converts the stored close to the nominal close of
+  that date with the factor of the later share-count actions the stored history carries (derived from
+  `idx_event_annotation` ratios and the per-action basis the publisher already measures, EXEC-PRICE-DISTORTION), in one
+  function both files use. Until the user answers, nothing changes.
+- **Status:** OPEN.
+- **Lesson:** a per-share amount and a price must be on the same share basis before they are divided; a split-adjusted
+  history is not the price an investor saw on that day.
+
 ### M582 — Rows showed through a band between the Radar's stuck Candidates head and its copied column heads (2026-11-29; fixed in `10db43c4`, on the branch; tested by its author only; not reproduced on the fixture)
 
 - **The user's words (2026-11-29, a screenshot of the beta, S2):** "liat Ss terlampir sepertinya ada space yang menyebabkan kalau

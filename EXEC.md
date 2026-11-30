@@ -16786,6 +16786,11 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD85 | (answered 2026-11-28: "3B": every IHSG row of the Sector page without the grey band, as an unhovered row) EXEC-SECTOR-ANALYSIS V13 (2026-11-28): "yang saya buletin tidak perlu di kasih background IHSG aka samakan dengan unhovered state": the IHSG (all) row of the Breadth heatmap table is drawn on the grey band (`sector.css` `.br-t tr.all`); the Advancers and decliners card and the windows' detail tables (`.fw-tb tr.ih`) draw their IHSG row on grey too. The Breadth heatmap table only, or every IHSG row of the page | 2026-11-28 with context | V13 | before V13 is built |
   | UD86 | (answered 2026-11-28: (1) "1A"; (2) and (3) through the artifact, version 12, and "go kerjakan semuanya di branch, deploy ke main afterwards": a card holds the filter's first four figures, the choice is remembered per browser, `edge.radar.view`) EXEC-RADAR-VIEW (2026-11-28): (1) the Radar board: each filter a row (its head at the left, its stock cards in a row to the right) instead of a column; (2) the filter detail's Candidates: a Table / Cards switch like the Watchlist's; open details: (2) what a card holds (the filter's first four figures, or figures the user picks per filter), (3) whether the switch is remembered per browser | 2026-11-28 with context | EXEC-RADAR-VIEW | (1) answered "1A": one row per filter, its cards scroll sideways with a cue; (2) and (3): the user asked for an artifact first ("Untuk 2A dan 3A coba kasih saya artifactsnya saja dulu") |
   | UD87 | ERRORS M580 SB-2 (check 3, 2026-11-28): the heat cells of the Sector page and of the Overview (one seven-step scale, UD77 "2A") write white text on their middle steps: green-500 3.57:1 and red-500 3.90:1, under the design system's 4.5:1 for text (the light steps with dark text 8-9:1, the strongest steps with white 5.0:1). (A) dark text (gray-900) on the middle steps, 5.0 and 4.6:1, the colours unchanged; (B) darker colours, the middle steps 600 (white 5.0:1) and the strongest 700 (6.6-6.8:1), the scale a shade darker; (C) keep as is | 2026-11-28 with context | the heat colours of the Sector page and the Overview | at the user's choice |
+  | UD88 | EXEC-CORP-ACTION (2026-11-30): the Corporate Actions page needs attributes that live only in `idx_event_annotation.source_payload` (warrant exercise period, tender % and shares, RUPS kind/time/venue/agenda, public-expose venue). (A) typed columns through the terms map, a dev migration (ERRORS Part A item 26; the AI reads them too); (B) the publisher reads the payload, as the Terminal's events file does (no migration; the AI does not see them) | 2026-11-30 with context | EXEC-CORP-ACTION C1-C2 | before C1 |
+  | UD89 | ERRORS M583 (2026-11-30): a dividend yield, a tender premium and a split's "price after" divide a nominal per-share figure by a split-adjusted close (BBCA Rp 432 ex 2021-04-08: 6.95%, about 1.4% on the nominal close), in the HTML and in the publisher's events file the Terminal shows. (A) one nominal-close rule in the publisher for both the new page and the events file (the Terminal's front-end code untouched); (B) the new page only; (C) no such figure for an action before a later share-count change | 2026-11-30 with context | EXEC-CORP-ACTION C2; the Terminal's event figures | before C2 |
+  | UD90 | EXEC-CORP-ACTION (2026-11-30): the tab's release and access. (A) like Sector: `released` on `main` (the beta, admin), live and plans decided later on request; (B) stay on the branch until the user checks it | 2026-11-30 with context | EXEC-CORP-ACTION C3 | before C3 |
+  | UD91 | EXEC-CORP-ACTION (2026-11-30): how soon the page follows a Stockbit round. (A) the next scheduled publisher run (07:00-08:30 or 19:00-19:30 WIB), no new link; (B) the round starts the publisher's events run at its end (minutes; a Railway token and a link between the two services) | 2026-11-30 with context | EXEC-CORP-ACTION C2 | before C2 |
+  | UD92 | EXEC-CORP-ACTION (2026-11-30): page decisions from the audit: (1) a column-head click sorts by that column only (as the Screener) or adds a level (as the HTML); (2) a ticker search shows all its events whatever the Period, or stays within it; (3) stocks only, or ETFs and funds too (R-LQ45X, XCID); (4) a "New" mark on events first seen in the latest Stockbit round (`first_seen_at`); and the go for C0 (a read-only job on orc-test-runner, an upload) and C1-C4 on the branch and dev | 2026-11-30 with context | EXEC-CORP-ACTION | before C0 |
 - **Carried open parts (AGENTS.md "Findings and fixes", rule 1: a part left open has an owner and a trigger).** From
   the test-out of 2026-11-22 (`wf_c72ae04c-a73`) and its fix round:
 
@@ -18561,3 +18566,62 @@ yang ada di page sector, yang sifatnya top and bottom."
   di pita tipis antara kepala Candidates yang menempel dan salinan judul kolomnya. Tidak terulang di fixture (lebar 1240-2200,
   zoom 0.9-1.25, setiap posisi gulir); pengaman: lapisan buram di bawah kepala yang menempel (`radar.css`), ERRORS M582.
   Di branch; menunggu konfirmasi deploy dan pengecekan user di beta.
+
+## EXEC-CORP-ACTION — halaman Corporate Actions dari HTML statis user (permintaan 2026-11-30; belum dieksekusi)
+
+**Permintaan user 2026-11-30 (verbatim):** "@corp_action_frontend_ready.html masukan exec kita akan execute that alongside
+this: kita akan buat page baru which page corporate action. terlampir adalah lage dalam static HTML yang akan dijadikan new
+tab di main. lakukan pengecrkan, klik hover dll ensure semua interaksi termap dan apa yang appear dalam page diketahui. kita
+ada table event idx annotations dan table laknnya yang dilakai tuk fill table tersebut. apakah tanle tersebut cikup? lalu
+dont forhet bahwa proses ini bukan 1 time, tapi akan di update terus data pada page tersenut ketika stockbit runner jalan"
+
+Ini permintaan untuk mencatat dan memeriksa; pembangunan dimulai sesudah go user (AGENTS.md "Plans"). File HTML (2,13 MB,
+berisi data pasar) tidak masuk Git.
+
+**Audit (2026-11-30, `verification/corp_action/AUDIT.md`):** halaman dijalankan di Chromium (1440, 1180, 760, 390 px) dan
+seluruh skripnya dibaca. Tercatat semua elemen (kepala, 3 pill, rail sendiri 8 tautan, 2 kotak cari, 3 status, 5 periode +
+popover Custom, panel 10 jenis dalam 4 grup, pengatur lebar, tabel 11 kolom dengan urut bertingkat, Show more, panel riwayat
+saham dengan tombol Open in Terminal, toast, keadaan kosong) dan semua interaksi (hover, klik, keyboard). 16 temuan D1-D16;
+yang terpenting:
+- **D1 (cacat, juga di publisher untuk Terminal, ERRORS M583):** yield dividen dan premium tender membagi nominal per saham
+  dengan harga yang sudah disesuaikan split. BBCA dividen Rp 432 ex 2021-04-08 tampil "Yield 6.95%"; dengan harga nominal
+  sekitar 1,4%.
+- D2/D3: harga bulanan 40 saham, dan tanggal "hari ini" (29 Nov) serta tanggal tarik (9 Nov) ditulis di kode.
+- D4: cari ticker terpotong oleh Period (BBRI di 3M = 0 baris, di All 27) dan jenis bawaan (kata "jakarta" = 0) tanpa
+  penjelasan.
+- D5: klik kepala kolom menambah tingkat urut kedua di bawah Key date, jadi klik pertama pada Value/Remarks tidak terlihat
+  efeknya.
+- D9/D10/D11: daftar jenis ditulis di kode (jenis baru hilang diam-diam), 121 ticker tanpa nama, jenis RUPS (tahunan/luar
+  biasa), venue dan agenda kosong di file padahal ada di sumber.
+
+**Cukupkah tabelnya (AUDIT.md bagian 5):** sebagian besar ya. `idx_event_annotation` punya jenis, ticker, kode waran
+terstruktur, tanggal kunci dan perannya, cum/ex/record/pay, awal-akhir periode, nominal, mata uang dan rasio sebagai kolom
+bertipe. Hanya di `source_payload` (belum kolom): periode exercise waran, persen dan jumlah saham tender, jenis/jam/venue/
+agenda RUPS, venue public expose. Tidak ada di sumber: tanggal pengumuman (`stockbit_corporate_action.first_seen_at` = kapan
+EDGE pertama melihatnya). Nama perusahaan dari `IDX_Stock_Universe` (nama saham yang sudah delisting dari riwayatnya),
+harga harian dari `Price_Stock_Indonesia_IDX`, logo dari file referensi Terminal, tanggal data dari
+`Monitoring_Stockbit_Update`. Perlu dihitung di dev: jumlah baris `STOCK_DIVIDEND` (tidak ada di tabel pemetaan syarat),
+kunci payload tahun buku dan interim/final, isi venue public expose.
+
+**Pembaruan terus-menerus:** putaran `stockbit-updater` membangun ulang `idx_event_annotation`; publisher (07:00-08:30 dan
+19:00-19:30 WIB) membandingkan sidik isi event per ticker (EXEC-EVENTS-STAMP) dan menerbitkan ulang yang berubah. File
+Corporate Actions dibangun di mode yang sama dengan file `actions`, jadi ikut setiap putaran tanpa mekanisme baru; halaman
+membaca tanggal putaran dari file, dan status Upcoming/Running/Past dihitung dari tanggal hari ini (WIB) saat dibuka.
+
+**Rencana eksekusi (usulan, menunggu go):**
+1. **C0 Cek baca-saja di dev:** job di `orc-test-runner` (unggahan Railway, jadi ditanyakan dulu): jumlah per jenis, kunci
+   payload dan tingkat isinya per jenis, `STOCK_DIVIDEND`, ticker tanpa nama, putaran Stockbit terakhir, pasangan RUPS di
+   tanggal yang sama.
+2. **C1 Lapisan data (sesuai jawaban UD88):** kolom bertipe untuk atribut yang kini hanya di payload, lewat tabel pemetaan
+   (migrasi expand-only di dev, katalog Table/Column, EXPLAIN pola baca); harga nominal untuk yield/premium (UD89).
+3. **C2 Publisher `corp_actions.py`:** satu file semua aksi korporasi (kolom, gz) + meta (tanggal putaran, jenis yang ada di
+   data, nama); dibangun ulang hanya bila sidik event berubah; rumus Remarks di `CORP_ACTION_FORMULAS.md` dengan tes sidik
+   seperti Sector.
+4. **C3 terminal-api, edge-bff, shell:** rute file, tab `corporate-actions` di `releases.json`, entri rail dan kata-kata
+   (rail milik shell, bukan halaman), hak akses.
+5. **C4 Halaman `corporate-actions-app`:** porting HTML dengan data nyata, perbaikan D1-D16, design system EDGE, logo EDGE,
+   jenis dari data (jenis baru tampil dengan namanya sendiri), tes vitest dan look check 1440/390 terang dan gelap.
+6. **C5 Verifikasi dan rilis:** pemeriksa (model dan tingkat pilihan user), CI hijau, deploy per layanan dengan konfirmasi
+   user; live hanya atas permintaan user.
+
+**Pertanyaan ke user (register UD88-UD92, 2026-11-30).**
