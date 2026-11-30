@@ -8903,6 +8903,48 @@ in its staleness check.
   line 610. Fourth recurrence: a script that moves the pointers by each file's line diff (the one used here, in the
   session's scratchpad) is proposed to the user (M585).
 
+### M586 — Check ca-check1 of the Corporate Actions page: 51 findings of four checkers (visual, interactions, data integrity, backend), 44 fixed (2026-11-30; fixed in `c97bb984`, `d9816002`, on the branch; tested by its author only; 7 asked, UD103-UD107)
+
+- **Found:** the user ordered the check before the first deploy (UD100: "jalankan pengecekan 4 agents sonnet 5.5 high,
+  visual, data integrity dll Benarkan temuannya apabila ada temuan"). Four Sonnet high checkers (run `ca-check1`; their
+  journals V/I/D/B-findings.md in the session scratchpad; every finding as written is in the ledger rows
+  `ca-check1/<id>`): V 13, I 22, D 9, B 7. The data checker recomputed every payout figure independently: 5,608 rows, 0
+  differences; the figures themselves were right.
+- **Major (3):** V-1 at laptop widths (iframe 1181-1384 px) the Remarks (the yield) and Status columns were off screen
+  with no cue; V-2 on a phone 3 to 6 of 10 types sat in a hidden inner scroller; V-8/D-4/B-7 non-stock codes outside
+  EDGE's list (CYBR-W, R-LQ45X, XAFA, XBNI: 21 rows) passed the "stocks only" rule and got the "possibly delisted" note.
+- **Verified causes, by layer:**
+  - data: Stockbit's placeholder term dates (0001-01-01, 1970-01-01, 1116-12-07; 37 cells) stored as dates (I-3: the
+    loader refused only "0000"); `upcoming` measured against the stock's own last close, so a stock whose prices stopped
+    read "not yet" (D-1, 13 events); no reference day read as no price (D-7); the change report did not count a changed
+    ticker, instrument code or date role (D-8);
+  - publisher: the outside list took every code not in the universe (B-7); no per-stock close (I-4); the "Events to"
+    pill could only read the last round that ADDED events (B-1); six statements in autocommit, not one snapshot (B-4);
+    figures rounded to 4 decimals, then again by the page (D-3, 28 of 6,706 figures off by 0.01);
+  - page: a fixed 1,196 px table beside two fixed panels (V-1), a 184 px inner scroller on phones (V-2), and the
+    interaction and wording defects of V-3 to V-13 and I-1 to I-22 (a ticker search that also matched company names, a
+    tooltip that named the cum date for another day, sort keys that did not follow the cell, ...);
+  - records: deploy.sh still said an upload runs a round, false since EXEC-STOCKBIT-CRON (B-2; it misled UD102).
+- **Fix:** data side `c97bb984` (migration `20261130_003` applied on dev, jobs `03bd03df`/`3a75d2b2`; the loader's
+  `term_date`; `job.changes`; the publisher's non-share-code rule derived from the universe, `closes`, `loaded_round`, one
+  REPEATABLE READ READ ONLY snapshot, 6 decimals; CORP_ACTION_FORMULAS.md; UPDATE_TABLE.md part B), page side `d9816002`
+  (by a fork of the main agent; vitest 57, look check 46 steps incl. the widths and phones of V-1/V-2/V-12). The file
+  built from dev before and after the migration: 37 date cells emptied, 13 statuses `upcoming` → `no_price`, 0 figures
+  changed; the page on that file at 1181/1224/1384/1440/390, light and dark: no sideways scroll, no console error.
+- **Left, asked (register):** UD103 the three DIREs typed `stock` in IDX_Stock_Universe (XCID, XCIS, XSPI); UD104 tender
+  discounts below -80 % (D-5, arithmetic right); UD105 a price step with no Stockbit action (D-6, RDTX; latent: a running
+  or upcoming figure on the last close could be about 20x off); UD106 the live-site text for a guest or a paid account on
+  this admin-only tab (B-3, at the promotion); UD107 the nits left as they are (I-15 paused controls still clickable,
+  I-17 venue text cut at the source, I-21 the Custom popover focus trap, B-5 the stamp is the full build, D-9 FMII's
+  bonus typed 1:1 at the source).
+- **Class:** a page built from a prototype at one width, and a data source whose blanks arrive as dates or as codes of
+  other instruments; every new data family (cross-asset, macro) meets the same two: bound dates to the instrument's
+  possible range at the loader, and classify codes from the reference list, not by absence from it.
+- **Status:** FIXED on the branch for 44 findings (tested by their author only; RECHECK.md lists them); 7 open in the
+  register.
+- **Lesson:** a code missing from the reference list is not therefore a stock: classify it by its shape and by the list's
+  own classes; a placeholder date is no date.
+
 ### M585 — EXEC-CORP-ACTION branch CI red: tests that read a changed file indirectly were not in the targeted runs, and a page id with an underscore was invisible to two patterns (2026-11-30; fixed in `7367ff28`, `345396ef`, `5227715b`, on the branch; tested by its author only)
 
 - **Symptom:** after F2-F5 were pushed to `claude/keen-turing-56vw7y`, CI failed in four places: screener-worker

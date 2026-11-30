@@ -15177,6 +15177,1272 @@
    "tested_out_by": "none",
    "evidence": "ERRORS_AND_SOLUTIONS.md M585",
    "from": "fix"
+  },
+  {
+   "key": "ca-check1/V-1",
+   "execution": "EXEC-CORP-ACTION",
+   "area": "Corporate Actions: tampilan (ca-check1 V)",
+   "run": "ca-check1 (4 Sonnet high checkers, 2026-11-30; journals in the session scratchpad ca-check/<X>-findings.md)",
+   "finding_id": "V-1",
+   "title": "[major] [verified] At ordinary laptop widths the table shows only Stock, Event, Key date, Value; Remarks and Status are cut off, with no cue that the table scro",
+   "finding": "V-1 [major] [verified] At ordinary laptop widths the table shows only Stock, Event, Key date, Value; Remarks and Status are cut off, with no cue that the table scrolls\n- Where: `#tb` (corp_actions.css:~121-123: `min-width:1196px`, fixed column widths 156+172+92+108+140+96...) inside `.tbl-wrap`, left rail 208 px + history 332 px fixed. Side-by-side layout is used from 1181 px up, so the table box (`#wrap`) is only 575 px at 1181, 618 px at 1224, 704 px at ~1310, 778 at 1384, 834 at 1440 (all as iframe widths; the shell rail takes 56 px of the browser width).\n- Reproduce: serve the page, open at width 1181 / 1224 / 1310 (browser 1237 / 1280 / 1366). Needed to see Remarks fully: 668 px of table (browser >= ~1330); to see Status: 764 px (browser >= ~1440). Screenshots: V/s2-light-1181.png (only Value visible, Remarks is a sliver \"vs last\"), V/s2-light-1224.png (Remarks cut at \"Rem\"), V/s1-light-1280.png (Remarks visible, Status cut).\n- Expected vs actual: decision D13 / the reorder put Value, Remarks and Status \"next to the stock\" so they are on screen; in the 1280-1366 browser range (very common laptops) Status is never on screen and below ~1330 Remarks (the dividend yield, the page's point) is cut mid-text. Nothing shows the table scrolls sideways (no fade, no shadow on the sticky Stock column; the Sector page has `scrollCues` `.xs-r`/`.xs-sl` for this).\n- User impact: the first screen of the page on a 13-14 inch laptop hides the yield and the Upcoming/Running/Past chip; the user has to find the hidden horizontal scroll.\n- Same mechanism elsewhere: the Cum/Ex/Recording/Payment/Period columns are always off screen at 1440 too (see V-9).\n- Fix direction (page, CSS/model): narrower defaults (Stock 140, Event 150 or hide the Event detail line), smaller default rail (176) or let the history panel narrow/collapse below ~1400, and add the Sector's scroll cue (mask fade + sticky-column shadow).",
+   "errors": [
+    "M586"
+   ],
+   "fix_commits": [
+    "d9816002"
+   ],
+   "fix_note": "columns to Status 672 px, type panel 176 px, history panel clamp(244px, 100vw-940px, 332px), right-edge fade and sticky-column shadow",
+   "runs_on": "branch",
+   "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (above) on the page served with the real dev file, or the SQL/test named; look for the same mechanism elsewhere on the page and in the other EDGE pages; run the tests of the files the fix commits touched.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M586; the checker journal",
+   "from": "fix"
+  },
+  {
+   "key": "ca-check1/V-2",
+   "execution": "EXEC-CORP-ACTION",
+   "area": "Corporate Actions: tampilan (ca-check1 V)",
+   "run": "ca-check1 (4 Sonnet high checkers, 2026-11-30; journals in the session scratchpad ca-check/<X>-findings.md)",
+   "finding_id": "V-2",
+   "title": "[major] [verified] Phone: the type panel is a 184 px inner scroll box with no cue; 3 of 10 types (the whole Disclosure group) are hidden at 390/430, 6 of 10 at ",
+   "finding": "V-2 [major] [verified] Phone: the type panel is a 184 px inner scroll box with no cue; 3 of 10 types (the whole Disclosure group) are hidden at 390/430, 6 of 10 at 360\n- Where: `@media (max-width:760px) .facet{max-height:184px}` (corp_actions.css, phone block); `#types`.\n- Reproduce: width 390 (or 430): `#types` clientHeight 183, scrollHeight 280; rows with bottom > 183: TENDER_OFFER, RUPS, PUBLIC_EXPOSE. Width 360: clientHeight 183, scrollHeight 392; hidden: RIGHT_ISSUE, WARRANT, STRUCTURED_WARRANT, TENDER_OFFER, RUPS, PUBLIC_EXPOSE. Screenshots: V/s1-light-390.png (the \"OWNERSHIP\" heading is cut at the box's bottom edge), V/s1-dark-360.png (the \"Rights issue\" row is cut in half), V/facet-390.png.\n- Expected vs actual: the user must be able to see/turn on Shareholder meeting and Public expose on a phone; actual: they sit inside a nested scroller that looks like the end of the panel (row cut mid-height is the only hint). The same box also shows the all-types-off state badly (V/empty2-390-light.png).\n- User impact: on a phone most users will never find the Shareholder meeting / Public expose / Tender offer filters.\n- Fix direction (page): remove the max-height (the panel is only 280-392 px) or collapse the panel behind a \"Types (N)\" disclosure; at least add a scroll cue.",
+   "errors": [
+    "M586"
+   ],
+   "fix_commits": [
+    "d9816002"
+   ],
+   "fix_note": "the phone type panel has no max-height",
+   "runs_on": "branch",
+   "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (above) on the page served with the real dev file, or the SQL/test named; look for the same mechanism elsewhere on the page and in the other EDGE pages; run the tests of the files the fix commits touched.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M586; the checker journal",
+   "from": "fix"
+  },
+  {
+   "key": "ca-check1/V-3",
+   "execution": "EXEC-CORP-ACTION",
+   "area": "Corporate Actions: tampilan (ca-check1 V)",
+   "run": "ca-check1 (4 Sonnet high checkers, 2026-11-30; journals in the session scratchpad ca-check/<X>-findings.md)",
+   "finding_id": "V-3",
+   "title": "[minor] [verified] Value cell is cut with no tooltip for long rights ratios and tender figures: the new-share count is lost",
+   "finding": "V-3 [minor] [verified] Value cell is cut with no tooltip for long rights ratios and tender figures: the new-share count is lost\n- Where: `td[data-c=val]` (rowHtml in app.ts:127, no `title`); column 108 px.\n- Reproduce: page with Period All, all types, search GMFI: V/tk-GMFI-1440-light.png: \"1,000,000,000 :...\" (the real value is \"1,000,000,000 : 2,397,134,055 rights\"). Scan over all 19,325 rows: 57 cells `.two small` and 1 `.two b` (KIJA row 17047 \"304,890 : 2,401\") are truncated and have no title (the Event column's detail has a title, the Value cell does not). Other examples: PANI \"50,831 : 3,646 rights\", BBYB \"700,000,000 : 76,267,192 rights\", SDRA \"2,142,058,591 : 1,600,000,000 rights\", FORU.\n- Expected vs actual: the figure is readable in full (tooltip at least, or a wider/wrapping cell); actual: ellipsis at the first colon, the ratio's second number is not visible anywhere in the row (the Event detail also ellipsized, its tooltip shows it).\n- Same mechanism elsewhere: Event detail (ellipsis, has title, OK); Period cells (ellipsis, 1,693+2,242 have title, OK).\n- Fix direction (page): add `title` to the Value cell (and a `title` with the full ratio), or allow the small line to wrap.",
+   "errors": [
+    "M586"
+   ],
+   "fix_commits": [
+    "d9816002"
+   ],
+   "fix_note": "the Value cell carries a title with the full text",
+   "runs_on": "branch",
+   "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (above) on the page served with the real dev file, or the SQL/test named; look for the same mechanism elsewhere on the page and in the other EDGE pages; run the tests of the files the fix commits touched.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M586; the checker journal",
+   "from": "fix"
+  },
+  {
+   "key": "ca-check1/V-4",
+   "execution": "EXEC-CORP-ACTION",
+   "area": "Corporate Actions: tampilan (ca-check1 V)",
+   "run": "ca-check1 (4 Sonnet high checkers, 2026-11-30; journals in the session scratchpad ca-check/<X>-findings.md)",
+   "finding_id": "V-4",
+   "title": "[minor] [verified] Right-aligned and centred column heads are not over their values (14 px / 7 px off)",
+   "finding": "V-4 [minor] [verified] Right-aligned and centred column heads are not over their values (14 px / 7 px off)\n- Where: `#tb th .hl` + `.arr{flex:0 0 12px}` (the arrow slot is reserved at the right end of every head, also when no arrow shows).\n- Reproduce: measured on the first row at 1440 (V/align.mjs): Value head text ends at x=739, its values end at 753; Remarks head ends 879, values end 893 (14 px); centred date heads Cum/Ex/Recording/Payment sit ~7 px left of their values' centre (Cum head centre 1022, value centre 1029). Visible in V/s1-light-1440.png (\"Value\" and \"Remarks\" stand to the left of their numbers).\n- Expected vs actual: headers over their values (the brief's \"numbers right-aligned, headers over their values\").\n- Fix direction (page, CSS): for `.r` heads put the arrow slot on the left (`order`) or position the arrow absolutely so the label aligns to the cell edge; centre heads likewise (as Watchlist's `.tbl th.sort.l .arr{order:2}` does for its own case).",
+   "errors": [
+    "M586"
+   ],
+   "fix_commits": [
+    "d9816002"
+   ],
+   "fix_note": "right and centred heads over their values (the idle arrow slot)",
+   "runs_on": "branch",
+   "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (above) on the page served with the real dev file, or the SQL/test named; look for the same mechanism elsewhere on the page and in the other EDGE pages; run the tests of the files the fix commits touched.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M586; the checker journal",
+   "from": "fix"
+  },
+  {
+   "key": "ca-check1/V-5",
+   "execution": "EXEC-CORP-ACTION",
+   "area": "Corporate Actions: tampilan (ca-check1 V)",
+   "run": "ca-check1 (4 Sonnet high checkers, 2026-11-30; journals in the session scratchpad ca-check/<X>-findings.md)",
+   "finding_id": "V-5",
+   "title": "[minor] [verified] The \"Recording\" head is ellipsized (\"Recordi…\") in both themes",
+   "finding": "V-5 [minor] [verified] The \"Recording\" head is ellipsized (\"Recordi…\") in both themes\n- Where: `#tb col.c-rec{width:88px}` + padding 8+8 + arrow slot 12: label 58 + 2 + 12 = 72 = exact fit, so rounding clips it (`#tb th{overflow:hidden;text-overflow:ellipsis}`).\n- Reproduce: open at 1440, 1Y, scroll `#wrap` fully right: V/th-zoom-light.png and V/th-zoom-dark.png show \"Recordi...\". (The DOM span is not scrolled/clipped, the th clips it.) Not visible in the unscrolled 1440 screenshot only because that column is off screen.\n- Fix direction (page, CSS): widen `c-rec` to 96-100 px (or drop the idle arrow slot, V-4).",
+   "errors": [
+    "M586"
+   ],
+   "fix_commits": [
+    "d9816002"
+   ],
+   "fix_note": "Recording column 96 px",
+   "runs_on": "branch",
+   "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (above) on the page served with the real dev file, or the SQL/test named; look for the same mechanism elsewhere on the page and in the other EDGE pages; run the tests of the files the fix commits touched.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M586; the checker journal",
+   "from": "fix"
+  },
+  {
+   "key": "ca-check1/V-6",
+   "execution": "EXEC-CORP-ACTION",
+   "area": "Corporate Actions: tampilan (ca-check1 V)",
+   "run": "ca-check1 (4 Sonnet high checkers, 2026-11-30; journals in the session scratchpad ca-check/<X>-findings.md)",
+   "finding_id": "V-6",
+   "title": "[minor] [verified] History timeline cuts the meeting time: every \"Shareholder meeting · 14:00 WIB\" shows \"· 14:0…\"",
+   "finding": "V-6 [minor] [verified] History timeline cuts the meeting time: every \"Shareholder meeting · 14:00 WIB\" shows \"· 14:0…\"\n- Where: `.tl-i .t>span:last-child` (nowrap, ellipsis) in a 332 px panel; the title is built in app.ts:176 (`info.label + ' · ' + time`).\n- Reproduce: select GMFI / BEKS (All period): V/tk-GMFI-1440-light.png, V/tk-BEKS-1440-dark.png: \"Shareholder meeting · 14:0…\", \"· 10:0…\" on every RUPS line (Public expose \"· 14:00 WIB\" fits, as its name is shorter). At 1181 and 1224 it is the same.\n- Expected vs actual: the time (the only value a meeting has) readable; actual: cut on every meeting line; only the tooltip has it. The venue line below is also cut but that is long by nature.\n- Fix direction (page): use the chip code line (\"GMS\") plus \"Meeting · 14:00 WIB\" or move the time to the second line.",
+   "errors": [
+    "M586"
+   ],
+   "fix_commits": [
+    "d9816002"
+   ],
+   "fix_note": "a meeting's time on the second line of its history line",
+   "runs_on": "branch",
+   "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (above) on the page served with the real dev file, or the SQL/test named; look for the same mechanism elsewhere on the page and in the other EDGE pages; run the tests of the files the fix commits touched.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M586; the checker journal",
+   "from": "fix"
+  },
+  {
+   "key": "ca-check1/V-7",
+   "execution": "EXEC-CORP-ACTION",
+   "area": "Corporate Actions: tampilan (ca-check1 V)",
+   "run": "ca-check1 (4 Sonnet high checkers, 2026-11-30; journals in the session scratchpad ca-check/<X>-findings.md)",
+   "finding_id": "V-7",
+   "title": "[minor] [verified] Type panel truncates its own label at the default width: \"Shareholder mee…\" (and \"Shareholder m…\" once the count has a thousands comma)",
+   "finding": "V-7 [minor] [verified] Type panel truncates its own label at the default width: \"Shareholder mee…\" (and \"Shareholder m…\" once the count has a thousands comma)\n- Where: `.facet .frow .nm` ellipsis, default `--rail:208px`; the prototype's label was the short \"AGM / EGM\".\n- Reproduce: any screenshot at >=1024 (V/s1-light-1440.png); with Period All the count is \"1,403\" and the label shows \"Shareholder m…\" (V/s1 dark scroll shot).\n- Fix direction (page, words.ts): short label (\"Meetings\"/\"GMS\") or a default rail of ~224 px.",
+   "errors": [
+    "M586"
+   ],
+   "fix_commits": [
+    "d9816002"
+   ],
+   "fix_note": "type names wrap; meetings labelled \"AGM / EGM\" with the full name in the tooltip",
+   "runs_on": "branch",
+   "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (above) on the page served with the real dev file, or the SQL/test named; look for the same mechanism elsewhere on the page and in the other EDGE pages; run the tests of the files the fix commits touched.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M586; the checker journal",
+   "from": "fix"
+  },
+  {
+   "key": "ca-check1/V-8",
+   "execution": "EXEC-CORP-ACTION",
+   "area": "Corporate Actions: tampilan (ca-check1 V)",
+   "run": "ca-check1 (4 Sonnet high checkers, 2026-11-30; journals in the session scratchpad ca-check/<X>-findings.md)",
+   "finding_id": "V-8",
+   "title": "[major? suspected: needs the user's decision text UD for \"stocks only\"] [verified] Funds/ETFs are on the page although the decision is \"stocks only (funds/ETFs ",
+   "finding": "V-8 [major? suspected: needs the user's decision text UD for \"stocks only\"] [verified] Funds/ETFs are on the page although the decision is \"stocks only (funds/ETFs out)\"; outside ETFs get the \"possibly newly listed, suspended or delisted\" note\n- Where: data (publisher `corp_actions.py` universe) shown by the page.\n- Reproduce: search XCIS / XCID / XSPI (names \"Dana Investasi Real Estat ...\", \"DIRE CIPTADANA...\", sector \"Undefined\", in the stocks map): V/tk-XCIS-1440-light.png shows XCIS rows with yields. R-LQ45X (an index ETF), XAFA, XBNI sit in `outside` and show \"Not in EDGE's stock list — possibly newly listed, suspended or delisted\" (V/tk-R-LQ45X-1440-light.png), which is false for an ETF. Counts in the file: XCID 48, XCIS 14, XSPI 10, XAFA 8, XBNI 6, R-LQ45X 6, CYBR-W (a warrant code) 1 = 93 rows. AUDIT D10 named R-LQ45X, XCID, XCIS as the funds to leave out.\n- Impact: noise in the list, the \"N stocks\" counts and the outside count (143 tickers) are inflated; a note that misdescribes an ETF.\n- Fix direction (publisher/database): exclude by instrument type or name pattern (Dana Investasi, DIRE, R-/X.. ETF codes, \"-W\" warrant suffix tickers).",
+   "errors": [
+    "M586"
+   ],
+   "fix_commits": [
+    "c97bb984"
+   ],
+   "fix_note": "codes outside EDGE's list that are not share codes or carry the funds' letter left out (CYBR-W, R-LQ45X, XAFA, XBNI); the DIREs typed stock in the universe asked (UD103)",
+   "runs_on": "branch",
+   "author_test": "apps/terminal-publisher tests 317 passed (test_corp_actions_sql 15, test_corp_actions 10); stockbit-event-annotation 21 passed; migration 20261130_003 DRYRUN 03bd03df / APPLY 3a75d2b2 probes; the file before and after: 37 date cells, 13 statuses, 0 figures changed",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (above) on the page served with the real dev file, or the SQL/test named; look for the same mechanism elsewhere on the page and in the other EDGE pages; run the tests of the files the fix commits touched.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M586; the checker journal",
+   "from": "fix"
+  },
+  {
+   "key": "ca-check1/V-9",
+   "execution": "EXEC-CORP-ACTION",
+   "area": "Corporate Actions: tampilan (ca-check1 V)",
+   "run": "ca-check1 (4 Sonnet high checkers, 2026-11-30; journals in the session scratchpad ca-check/<X>-findings.md)",
+   "finding_id": "V-9",
+   "title": "[nit] [verified] No scroll cue for the hidden date columns, no shadow on the sticky Stock column when scrolled",
+   "finding": "V-9 [nit] [verified] No scroll cue for the hidden date columns, no shadow on the sticky Stock column when scrolled\n- At 1440 Cum is the last visible column, Ex/Recording/Payment/Period are off screen; no mask fade (`.xs-r`) or sticky-column shadow (`.xs-sl`) as the Sector page's scrollers have (sector.css:125-131). Headless Chromium hides scrollbars, so with overlay scrollbars on a Mac the user has nothing at all that says the table moves. See V-1.",
+   "errors": [
+    "M586"
+   ],
+   "fix_commits": [
+    "d9816002"
+   ],
+   "fix_note": "the scroll cue of V-1",
+   "runs_on": "branch",
+   "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (above) on the page served with the real dev file, or the SQL/test named; look for the same mechanism elsewhere on the page and in the other EDGE pages; run the tests of the files the fix commits touched.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M586; the checker journal",
+   "from": "fix"
+  },
+  {
+   "key": "ca-check1/V-10",
+   "execution": "EXEC-CORP-ACTION",
+   "area": "Corporate Actions: tampilan (ca-check1 V)",
+   "run": "ca-check1 (4 Sonnet high checkers, 2026-11-30; journals in the session scratchpad ca-check/<X>-findings.md)",
+   "finding_id": "V-10",
+   "title": "[nit] [verified] Sticky Stock column leaks 1-2 px glyph slivers of scrolled-under cells at its right edge",
+   "finding": "V-10 [nit] [verified] Sticky Stock column leaks 1-2 px glyph slivers of scrolled-under cells at its right edge\n- Reproduce: 1Y, scroll `#wrap` fully right (V/scroll.mjs): V/scroll-dark-1440.png, zoom V/zoom-sticky-light.png / zoom-sticky-dark.png: small \"e\"/\"s\" fragments next to the column border on every row.\n- Cause: subpixel width of the sticky cell vs the border drawn by `inset -1px` box-shadow. Fix (page, CSS): `border-right` instead of the inset shadow, or `background-clip` with 1px extra.",
+   "errors": [
+    "M586"
+   ],
+   "fix_commits": [
+    "d9816002"
+   ],
+   "fix_note": "the sticky column edge is a border",
+   "runs_on": "branch",
+   "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (above) on the page served with the real dev file, or the SQL/test named; look for the same mechanism elsewhere on the page and in the other EDGE pages; run the tests of the files the fix commits touched.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M586; the checker journal",
+   "from": "fix"
+  },
+  {
+   "key": "ca-check1/V-11",
+   "execution": "EXEC-CORP-ACTION",
+   "area": "Corporate Actions: tampilan (ca-check1 V)",
+   "run": "ca-check1 (4 Sonnet high checkers, 2026-11-30; journals in the session scratchpad ca-check/<X>-findings.md)",
+   "finding_id": "V-11",
+   "title": "[nit] [verified] Tablet (768-~1000 px): a lone \"|\" separator ends the Status line",
+   "finding": "V-11 [nit] [verified] Tablet (768-~1000 px): a lone \"|\" separator ends the Status line\n- `.cbar .sep` stays when the Period group wraps to the next line: V/s1-light-768.png (a vertical bar after \"Past 64\"). Hide `.sep` when wrapped (it is `display:none` only <=760).",
+   "errors": [
+    "M586"
+   ],
+   "fix_commits": [
+    "d9816002"
+   ],
+   "fix_note": "the separator hidden at 900 px and below",
+   "runs_on": "branch",
+   "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (above) on the page served with the real dev file, or the SQL/test named; look for the same mechanism elsewhere on the page and in the other EDGE pages; run the tests of the files the fix commits touched.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M586; the checker journal",
+   "from": "fix"
+  },
+  {
+   "key": "ca-check1/V-12",
+   "execution": "EXEC-CORP-ACTION",
+   "area": "Corporate Actions: tampilan (ca-check1 V)",
+   "run": "ca-check1 (4 Sonnet high checkers, 2026-11-30; journals in the session scratchpad ca-check/<X>-findings.md)",
+   "finding_id": "V-12",
+   "title": "[minor] [suspected] Phone: selecting a card gives no visible result and the History/Open in Terminal sit below up to 50 cards",
+   "finding": "V-12 [minor] [suspected] Phone: selecting a card gives no visible result and the History/Open in Terminal sit below up to 50 cards\n- The history panel is stacked after the list (V/bottom-390-light.png); a tap on a card only tints it. Also each non-priced event (a meeting) is a ~240 px card with six \"—\" rows (V/ph-GMFI--360-light.png): label + dash for Remarks, Period, Value, Cum, Ex, Payment. Confirm with the user whether the History should open as a sheet on tap; hide empty label/dash pairs.\n- Also on touch the page's tooltips (native `title`) are unreachable: the Remarks tooltip with the traded price used (UD101), the Value/Period tooltips and the New-tag tooltip; all of this is \"the same mechanism\" as every EDGE page, but the UD101 price is nowhere else on a phone.",
+   "errors": [
+    "M586"
+   ],
+   "fix_commits": [
+    "d9816002"
+   ],
+   "fix_note": "a phone tap scrolls to the history with \"Back to the list\"; empty label/dash pairs hidden; the UD101 sentence inside the card",
+   "runs_on": "branch",
+   "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (above) on the page served with the real dev file, or the SQL/test named; look for the same mechanism elsewhere on the page and in the other EDGE pages; run the tests of the files the fix commits touched.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M586; the checker journal",
+   "from": "fix"
+  },
+  {
+   "key": "ca-check1/V-13",
+   "execution": "EXEC-CORP-ACTION",
+   "area": "Corporate Actions: tampilan (ca-check1 V)",
+   "run": "ca-check1 (4 Sonnet high checkers, 2026-11-30; journals in the session scratchpad ca-check/<X>-findings.md)",
+   "finding_id": "V-13",
+   "title": "[nit] [verified] Empty search result suggests \"Try a wider period\" while the Period is paused",
+   "finding": "V-13 [nit] [verified] Empty search result suggests \"Try a wider period\" while the Period is paused\n- V/empty1-1440-dark.png: with a ticker typed the Period segment is dimmed (\"every date shown, Period paused\") and the empty state still tells the user to widen the period.",
+   "errors": [
+    "M586"
+   ],
+   "fix_commits": [
+    "d9816002"
+   ],
+   "fix_note": "a search with no result says \"No event matches this search\"",
+   "runs_on": "branch",
+   "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (above) on the page served with the real dev file, or the SQL/test named; look for the same mechanism elsewhere on the page and in the other EDGE pages; run the tests of the files the fix commits touched.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M586; the checker journal",
+   "from": "fix"
+  },
+  {
+   "key": "ca-check1/I-1",
+   "execution": "EXEC-CORP-ACTION",
+   "area": "Corporate Actions: interaksi (ca-check1 I)",
+   "run": "ca-check1 (4 Sonnet high checkers, 2026-11-30; journals in the session scratchpad ca-check/<X>-findings.md)",
+   "finding_id": "I-1",
+   "title": "[minor] [verified] A full-ticker search also returns every company whose NAME contains it, and the history follows the newest row, not the ticker typed",
+   "finding": "I-1 [minor] [verified] A full-ticker search also returns every company whose NAME contains it, and the history follows the newest row, not the ticker typed\n- Where: `model.ts` `matcher` (`e.t.includes(q) || e.nameU.includes(q)`); `app.ts` `update()` (D6: selects `shown[0].t`).\n- Reproduce: type `BUMI` in \"Ticker or company\" (default filters): 44 events, 8 stocks, and the History panel opens on PGJO, not BUMI. `ANDA` gives 61 events of 9 stocks (PORT, BSBK, AADI, INET, HMSP, MCOL, AMAN, ITMA, \"…Andalan/Amanda…\" by name); ANDA is the history only because its event is the newest. `PT` or `Tbk` matches 5,862 events (every company name). `BANK` 456 events/47 stocks. Script t13.cjs, screenshot `q-anda.png`.\n- Expected vs actual: a search that equals a ticker should rank/select that ticker (and, ideally, list it first); actual: the first row of the date-sorted list decides.\n- User impact: the user types a ticker, sees another company's history and may read the wrong stock. Medium for short tickers.\n- Same mechanism elsewhere: keyword search does the same for the first row.\n- Fix direction (page, `model.ts`): when `q` equals a ticker exactly, select it in `update()` (and optionally show only it, or put it first); keep the name search for longer text. Do not match the \"PT\"/\"Tbk\" prefix.",
+   "errors": [
+    "M586"
+   ],
+   "fix_commits": [
+    "d9816002"
+   ],
+   "fix_note": "a search equal to a ticker shows and selects that ticker only; the name search ignores PT, Tbk, Persero",
+   "runs_on": "branch",
+   "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (above) on the page served with the real dev file, or the SQL/test named; look for the same mechanism elsewhere on the page and in the other EDGE pages; run the tests of the files the fix commits touched.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M586; the checker journal",
+   "from": "fix"
+  },
+  {
+   "key": "ca-check1/I-2",
+   "execution": "EXEC-CORP-ACTION",
+   "area": "Corporate Actions: interaksi (ca-check1 I)",
+   "run": "ca-check1 (4 Sonnet high checkers, 2026-11-30; journals in the session scratchpad ca-check/<X>-findings.md)",
+   "finding_id": "I-2",
+   "title": "[minor] [verified] The Period column sorts by a start date it does not show (shareholder meetings and public exposes)",
+   "finding": "I-2 [minor] [verified] The Period column sorts by a start date it does not show (shareholder meetings and public exposes)\n- Where: `model.ts` `SORTK.per = e => e.st` vs `periodOf()` returning `['','']` for RUPS/PUBLIC_EXPOSE.\n- Reproduce: All types, All period, click \"Period\" twice (descending): the first rows are BESS, CANI, CBRE, SAGE… all with \"—\" in Period; in ascending the first 200 rows hold 2 blank cells among dated ones (the real data has `st` on all 6,876 RUPS and 4,040 PUBLIC_EXPOSE rows). Script t4.cjs/t5.cjs.\n- Expected: blanks last in both directions (the page's own rule, the sort tests); actual: blanks first in descending.\n- User impact: sorting by Period looks random for the blank rows.\n- Fix direction (page): `per` key = `e.period[0] ? e.st : null` (the key the cell shows).\n- Same mechanism: check `val` and `rmk` keys against what the cell shows: `val` sorts by `amt` first while the cell shows the RATIO for bonus/split kinds (no row has both in today's data, so no defect today; a guard test would hold it).",
+   "errors": [
+    "M586"
+   ],
+   "fix_commits": [
+    "d9816002"
+   ],
+   "fix_note": "the Period and Value sort keys follow what the cell shows; blanks last",
+   "runs_on": "branch",
+   "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (above) on the page served with the real dev file, or the SQL/test named; look for the same mechanism elsewhere on the page and in the other EDGE pages; run the tests of the files the fix commits touched.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M586; the checker journal",
+   "from": "fix"
+  },
+  {
+   "key": "ca-check1/I-3",
+   "execution": "EXEC-CORP-ACTION",
+   "area": "Corporate Actions: interaksi (ca-check1 I)",
+   "run": "ca-check1 (4 Sonnet high checkers, 2026-11-30; journals in the session scratchpad ca-check/<X>-findings.md)",
+   "finding_id": "I-3",
+   "title": "[minor] [verified] Placeholder dates from the source are shown and sorted as real dates (\"1 Jan\")",
+   "finding": "I-3 [minor] [verified] Placeholder dates from the source are shown and sorted as real dates (\"1 Jan\")\n- Where: data in the file (`rec` 0001-01-01 on 26 rows: 19 shareholder meetings of 2021-24 and 7 bonus shares of 2010-13; `pay` 0001-01-01 on 8 rows, 1970-01-01 on 2 tender offers (TRAM, BRAU), 1116-12-07 on TURI 2016-11-15); `app.ts` `dateCell` (`fd(x,false)` hides the year).\n- Reproduce: All period, All types, search `NIPS`: the bonus share of 2013 shows Recording \"1 Jan\" and Payment \"1 Jan\". Sort Payment ascending: the first 11 rows are those junk dates (title tooltip \"1 Jan 0001\"). Script t5.cjs, t21.cjs.\n- Expected: a blank (—); actual: \"1 Jan\" with no year, and they head the ascending sort.\n- User impact: wrong dates look real; Payment ascending starts with them.\n- Fix direction (publisher `corp_actions.py` or the database view): null any date before 1990 or after a sane bound (ERRORS Part A, data standard); the page could also refuse dates outside 1990..2100 in `isDate`.",
+   "errors": [
+    "M586"
+   ],
+   "fix_commits": [
+    "c97bb984"
+   ],
+   "fix_note": "migration 20261130_003 (placeholder dates NULL, 37 cells) and stockbit_events.term_date",
+   "runs_on": "branch",
+   "author_test": "apps/terminal-publisher tests 317 passed (test_corp_actions_sql 15, test_corp_actions 10); stockbit-event-annotation 21 passed; migration 20261130_003 DRYRUN 03bd03df / APPLY 3a75d2b2 probes; the file before and after: 37 date cells, 13 statuses, 0 figures changed",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (above) on the page served with the real dev file, or the SQL/test named; look for the same mechanism elsewhere on the page and in the other EDGE pages; run the tests of the files the fix commits touched.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M586; the checker journal",
+   "from": "fix"
+  },
+  {
+   "key": "ca-check1/I-4",
+   "execution": "EXEC-CORP-ACTION",
+   "area": "Corporate Actions: interaksi (ca-check1 I)",
+   "run": "ca-check1 (4 Sonnet high checkers, 2026-11-30; journals in the session scratchpad ca-check/<X>-findings.md)",
+   "finding_id": "I-4",
+   "title": "[minor] [verified] The History header's \"Close <date>\" is missing for 230 of the 858 listed stocks",
+   "finding": "I-4 [minor] [verified] The History header's \"Close <date>\" is missing for 230 of the 858 listed stocks\n- Where: `model.ts` `lastClose` reads `last_c/last_d` only from the stock's own dividend/tender rows (the file carries a close only on payout rows).\n- Reproduce: search `SAGE` (or CBRE, BINA, KBLV, HALO, MBMA…): header \"SAGE / PT Saptausaha Gemilangindah Tbk\" with no price; search `BBRI`: \"3,070 · Close 30 Nov 26\". Script t19.cjs, data count in t-notes (628 of 858 stocks have a close in the file).\n- User impact: the same panel shows a price for some stocks and not for others, with no reason (stocks with only meetings, warrants or exposes).\n- Fix direction (publisher): write a per-stock last close into the file's `stocks` map; the page then reads it.",
+   "errors": [
+    "M586"
+   ],
+   "fix_commits": [
+    "c97bb984",
+    "d9816002"
+   ],
+   "fix_note": "the file's closes map; the History header reads it",
+   "runs_on": "branch",
+   "author_test": "apps/terminal-publisher tests 317 passed (test_corp_actions_sql 15, test_corp_actions 10); stockbit-event-annotation 21 passed; migration 20261130_003 DRYRUN 03bd03df / APPLY 3a75d2b2 probes; the file before and after: 37 date cells, 13 statuses, 0 figures changed; vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (above) on the page served with the real dev file, or the SQL/test named; look for the same mechanism elsewhere on the page and in the other EDGE pages; run the tests of the files the fix commits touched.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M586; the checker journal",
+   "from": "fix"
+  },
+  {
+   "key": "ca-check1/I-5",
+   "execution": "EXEC-CORP-ACTION",
+   "area": "Corporate Actions: interaksi (ca-check1 I)",
+   "run": "ca-check1 (4 Sonnet high checkers, 2026-11-30; journals in the session scratchpad ca-check/<X>-findings.md)",
+   "finding_id": "I-5",
+   "title": "[minor] [verified] The Remarks tooltip says \"(the cum date)\" when the price used is from an earlier day",
+   "finding": "I-5 [minor] [verified] The Remarks tooltip says \"(the cum date)\" when the price used is from an earlier day\n- Where: `words.ts` `yieldTip` / `premiumTip` (fixed \"(the cum date)\" / \"(the offer period's end)\"); data `day_d` != `cum` on 23 of 3,008 past dividends with a figure, `day_d` != offer end on 21 of 114 tenders (most are a weekend end).\n- Reproduce: search `JATI`, the dividend with ex date 20 May 2025: cell \"Yield 0.26% / vs close 9 May 25\", tooltip \"Rp 0.47 ÷ 180, the price traded at the close of 9 May 2025 (the cum date) = 0.26%.\" The cum date is 19 May. Other cases: LPGI 2024-05-13, XSPI 2023-10-11, FISH 2023-07-11, SMKM 2023-06-26. Script t20.cjs.\n- Expected (UD101: the tooltip states the right thing): name the date used and, when it differs, say it is the last close before the cum date.\n- Fix direction (page, `words.ts` + `model.ts` `remarkOf`): when `day_d !== cum` (dividend) or `!== en` (tender) use wording like \"the last close before the cum date (19 May 2025)\".",
+   "errors": [
+    "M586"
+   ],
+   "fix_commits": [
+    "d9816002"
+   ],
+   "fix_note": "the tooltip names the last close before the cum date / the offer end when the day differs",
+   "runs_on": "branch",
+   "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (above) on the page served with the real dev file, or the SQL/test named; look for the same mechanism elsewhere on the page and in the other EDGE pages; run the tests of the files the fix commits touched.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M586; the checker journal",
+   "from": "fix"
+  },
+  {
+   "key": "ca-check1/I-6",
+   "execution": "EXEC-CORP-ACTION",
+   "area": "Corporate Actions: interaksi (ca-check1 I)",
+   "run": "ca-check1 (4 Sonnet high checkers, 2026-11-30; journals in the session scratchpad ca-check/<X>-findings.md)",
+   "finding_id": "I-6",
+   "title": "[minor] [verified] One shared debounce timer for the two search boxes: text typed in one box can be ignored",
+   "finding": "I-6 [minor] [verified] One shared debounce timer for the two search boxes: text typed in one box can be ignored\n- Where: `app.ts:275-279`, `let qT` shared by `#q` and `#kw`.\n- Reproduce: set `#q`=BBRI then `#kw`=\"ex date\" within 120 ms (fill/paste/autofill): both boxes show their text, the table applies only the keyword (scope line: \"“ex date”… Type and Period paused\", 5,976 events). Reverse order: the first box's text is lost the same way. The ignored box applies only when typed in again. Script t16.cjs.\n- Expected: both boxes' text applies. Actual: the first is dropped.\n- User impact: low probability (needs two edits within 120 ms: paste, autofill, scripted input) but the page then shows a filter it does not apply.\n- Fix direction (page): one timer per input (or read both inputs when the timer fires).",
+   "errors": [
+    "M586"
+   ],
+   "fix_commits": [
+    "d9816002"
+   ],
+   "fix_note": "one debounce timer per search box",
+   "runs_on": "branch",
+   "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (above) on the page served with the real dev file, or the SQL/test named; look for the same mechanism elsewhere on the page and in the other EDGE pages; run the tests of the files the fix commits touched.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M586; the checker journal",
+   "from": "fix"
+  },
+  {
+   "key": "ca-check1/I-7",
+   "execution": "EXEC-CORP-ACTION",
+   "area": "Corporate Actions: interaksi (ca-check1 I)",
+   "run": "ca-check1 (4 Sonnet high checkers, 2026-11-30; journals in the session scratchpad ca-check/<X>-findings.md)",
+   "finding_id": "I-7",
+   "title": "[minor] [verified] The footer shows an internal table name",
+   "finding": "I-7 [minor] [verified] The footer shows an internal table name\n- Where: `words.ts` `foot`: \"Source: Stockbit corporate actions loaded into EDGE (idx_event_annotation); …\". Also \"tell the EDGE team\" in the bad-file message (fine).\n- Expected: no internal names shown to the user (brief, AGENTS words rule). Fix (page, words.ts): drop \"(idx_event_annotation)\".",
+   "errors": [
+    "M586"
+   ],
+   "fix_commits": [
+    "d9816002"
+   ],
+   "fix_note": "no table name in the footer",
+   "runs_on": "branch",
+   "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (above) on the page served with the real dev file, or the SQL/test named; look for the same mechanism elsewhere on the page and in the other EDGE pages; run the tests of the files the fix commits touched.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M586; the checker journal",
+   "from": "fix"
+  },
+  {
+   "key": "ca-check1/I-8",
+   "execution": "EXEC-CORP-ACTION",
+   "area": "Corporate Actions: interaksi (ca-check1 I)",
+   "run": "ca-check1 (4 Sonnet high checkers, 2026-11-30; journals in the session scratchpad ca-check/<X>-findings.md)",
+   "finding_id": "I-8",
+   "title": "[minor] [verified] Keyboard: after \"Show more\" is activated with Enter the focus falls to the page body",
+   "finding": "I-8 [minor] [verified] Keyboard: after \"Show more\" is activated with Enter the focus falls to the page body\n- Where: `app.ts` `#more` click handler → `renderFooter()` replaces `#more`'s innerHTML (the focused button is destroyed).\n- Reproduce: 1Y period, focus \"Show 200 more\", Enter: `document.activeElement` = BODY; the user must Tab from the top again (rows now 400). Script t17.cjs.\n- Fix (page): refocus the new \"Show more\" button, or the first appended row. Same mechanism: none other found (sort, status, type, period, history switch all refocus).",
+   "errors": [
+    "M586"
+   ],
+   "fix_commits": [
+    "d9816002"
+   ],
+   "fix_note": "focus on the new Show more or the first added row",
+   "runs_on": "branch",
+   "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (above) on the page served with the real dev file, or the SQL/test named; look for the same mechanism elsewhere on the page and in the other EDGE pages; run the tests of the files the fix commits touched.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M586; the checker journal",
+   "from": "fix"
+  },
+  {
+   "key": "ca-check1/I-9",
+   "execution": "EXEC-CORP-ACTION",
+   "area": "Corporate Actions: interaksi (ca-check1 I)",
+   "run": "ca-check1 (4 Sonnet high checkers, 2026-11-30; journals in the session scratchpad ca-check/<X>-findings.md)",
+   "finding_id": "I-9",
+   "title": "[minor] [verified] Phone (390): selecting a row gives no visible effect; the History panel and \"Open in Terminal\" sit about 11,000 px below",
+   "finding": "I-9 [minor] [verified] Phone (390): selecting a row gives no visible effect; the History panel and \"Open in Terminal\" sit about 11,000 px below\n- Where: ≤760px layout, `#pv` follows the table (`#wrap` 10,998 px high with 50 rows; `#pv` top 11,674 px; script t9.cjs, screenshots `phone-sel.png`, `phone-pv.png`).\n- Reproduce: 390 wide, tap any row: the row gets the highlight and nothing else on screen changes; the panel with the stock's history is below the last row and \"Show 50 more\". Tapping a stock to reach Open in Terminal needs scrolling past every row.\n- Expected: a visible result for the tap (the prototype's phone behaviour is the same, so this may be accepted; the user asked for a check on phone).\n- Fix direction (page): on phone, scroll the panel into view on tap (with a way back), or open the history as a sheet, or put a \"History\" link in each card.",
+   "errors": [
+    "M586"
+   ],
+   "fix_commits": [
+    "d9816002"
+   ],
+   "fix_note": "as V-12",
+   "runs_on": "branch",
+   "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (above) on the page served with the real dev file, or the SQL/test named; look for the same mechanism elsewhere on the page and in the other EDGE pages; run the tests of the files the fix commits touched.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M586; the checker journal",
+   "from": "fix"
+  },
+  {
+   "key": "ca-check1/I-10",
+   "execution": "EXEC-CORP-ACTION",
+   "area": "Corporate Actions: interaksi (ca-check1 I)",
+   "run": "ca-check1 (4 Sonnet high checkers, 2026-11-30; journals in the session scratchpad ca-check/<X>-findings.md)",
+   "finding_id": "I-10",
+   "title": "[minor] [verified] Custom period \"Apply\" with both dates empty is accepted",
+   "finding": "I-10 [minor] [verified] Custom period \"Apply\" with both dates empty is accepted\n- Reproduce: Custom, Apply with empty fields: Period shows \"Custom\" selected, note \"… – …\", 6,317 events (= All). Script t7.cjs (1440 and 390).\n- Expected: an error line (\"Enter at least one date\") or keep the previous Period. Fix (page `app.ts` `dApply`).\n- OK around it: from > to refused (\"The start date is after the end date.\"), only-from and only-to ranges count right (checked against the file: 33, 62, 5,803, 4), same day works, Enter applies, Esc/outside click/Cancel close, a preset click closes it.",
+   "errors": [
+    "M586"
+   ],
+   "fix_commits": [
+    "d9816002"
+   ],
+   "fix_note": "an empty Custom range shows an error line and keeps the previous period",
+   "runs_on": "branch",
+   "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (above) on the page served with the real dev file, or the SQL/test named; look for the same mechanism elsewhere on the page and in the other EDGE pages; run the tests of the files the fix commits touched.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M586; the checker journal",
+   "from": "fix"
+  },
+  {
+   "key": "ca-check1/I-11",
+   "execution": "EXEC-CORP-ACTION",
+   "area": "Corporate Actions: interaksi (ca-check1 I)",
+   "run": "ca-check1 (4 Sonnet high checkers, 2026-11-30; journals in the session scratchpad ca-check/<X>-findings.md)",
+   "finding_id": "I-11",
+   "title": "[minor] [verified] A valid file with zero rows says \"No corporate action type is selected\"",
+   "finding": "I-11 [minor] [verified] A valid file with zero rows says \"No corporate action type is selected\"\n- Reproduce: serve a valid document with empty columns (test t15.cjs `emptyDoc`): the Types panel is empty and the table says \"No corporate action type is selected / Pick one or more types in the Types panel.\" (`renderTable`: `!S.f.kinds.size` is true because no type exists). Header \"0 events · 0 stocks · 0 upcoming\".\n- Expected: \"No corporate actions published yet\". Fix (page, `renderTable`: test the row count first).",
+   "errors": [
+    "M586"
+   ],
+   "fix_commits": [
+    "d9816002"
+   ],
+   "fix_note": "\"No corporate actions published yet\" for a file without events",
+   "runs_on": "branch",
+   "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (above) on the page served with the real dev file, or the SQL/test named; look for the same mechanism elsewhere on the page and in the other EDGE pages; run the tests of the files the fix commits touched.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M586; the checker journal",
+   "from": "fix"
+  },
+  {
+   "key": "ca-check1/I-12",
+   "execution": "EXEC-CORP-ACTION",
+   "area": "Corporate Actions: interaksi (ca-check1 I)",
+   "run": "ca-check1 (4 Sonnet high checkers, 2026-11-30; journals in the session scratchpad ca-check/<X>-findings.md)",
+   "finding_id": "I-12",
+   "title": "[minor] [verified] The width of the type panel stays at 140 px after the page has been opened on a phone width",
+   "finding": "I-12 [minor] [verified] The width of the type panel stays at 140 px after the page has been opened on a phone width\n- Where: `app.ts:321-336` `clamp` (room = body width − 360 < 140) stores `S.rail = 140` when the page first lays out at phone width; the resize listener keeps it.\n- Reproduce: open at 390, then resize the window to 1440: type panel is 140 px (names truncate), `aria-valuenow` 140; the user's last width is lost on rotation too. Script t21.cjs.\n- Fix (page): keep the user's width in `S.rail`; clamp only for the style it sets, not the stored value.",
+   "errors": [
+    "M586"
+   ],
+   "fix_commits": [
+    "d9816002"
+   ],
+   "fix_note": "the stored type-panel width kept; only the shown width fitted",
+   "runs_on": "branch",
+   "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (above) on the page served with the real dev file, or the SQL/test named; look for the same mechanism elsewhere on the page and in the other EDGE pages; run the tests of the files the fix commits touched.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M586; the checker journal",
+   "from": "fix"
+  },
+  {
+   "key": "ca-check1/I-13",
+   "execution": "EXEC-CORP-ACTION",
+   "area": "Corporate Actions: interaksi (ca-check1 I)",
+   "run": "ca-check1 (4 Sonnet high checkers, 2026-11-30; journals in the session scratchpad ca-check/<X>-findings.md)",
+   "finding_id": "I-13",
+   "title": "[nit] [verified] \"Show all types\" (scope note) permanently changes the type selection",
+   "finding": "I-13 [nit] [verified] \"Show all types\" (scope note) permanently changes the type selection\n- Search BBRI → \"Show all types\": the type panel now ticks Structured warrant, Shareholder meeting and Public expose; after clearing the search the table shows 545 events instead of 79 (the user must \"Reset filters\", which also resets Status and Period). Perhaps intended; the label could say \"Select all types\" or the note could show them only for this search. Page, `app.ts:240`.",
+   "errors": [
+    "M586"
+   ],
+   "fix_commits": [
+    "d9816002"
+   ],
+   "fix_note": "the scope note action labelled \"Select all types\"",
+   "runs_on": "branch",
+   "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (above) on the page served with the real dev file, or the SQL/test named; look for the same mechanism elsewhere on the page and in the other EDGE pages; run the tests of the files the fix commits touched.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M586; the checker journal",
+   "from": "fix"
+  },
+  {
+   "key": "ca-check1/I-14",
+   "execution": "EXEC-CORP-ACTION",
+   "area": "Corporate Actions: interaksi (ca-check1 I)",
+   "run": "ca-check1 (4 Sonnet high checkers, 2026-11-30; journals in the session scratchpad ca-check/<X>-findings.md)",
+   "finding_id": "I-14",
+   "title": "[nit] [verified] The empty-state hint \"Try a wider period…\" is shown while the Period is paused by a search",
+   "finding": "I-14 [nit] [verified] The empty-state hint \"Try a wider period…\" is shown while the Period is paused by a search\n- Search `zzzzz`: \"No event matches these filters / Try a wider period, another status or a different search.\" The Period does not apply to a search (dimmed). Better: name the search and Status. `words.ts` `empty.none`, `renderTable`.",
+   "errors": [
+    "M586"
+   ],
+   "fix_commits": [
+    "d9816002"
+   ],
+   "fix_note": "as V-13",
+   "runs_on": "branch",
+   "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (above) on the page served with the real dev file, or the SQL/test named; look for the same mechanism elsewhere on the page and in the other EDGE pages; run the tests of the files the fix commits touched.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M586; the checker journal",
+   "from": "fix"
+  },
+  {
+   "key": "ca-check1/I-15",
+   "execution": "EXEC-CORP-ACTION",
+   "area": "Corporate Actions: interaksi (ca-check1 I)",
+   "run": "ca-check1 (4 Sonnet high checkers, 2026-11-30; journals in the session scratchpad ca-check/<X>-findings.md)",
+   "finding_id": "I-15",
+   "title": "[nit] [verified] The controls dimmed as \"paused\" during a search still take clicks",
+   "finding": "I-15 [nit] [verified] The controls dimmed as \"paused\" during a search still take clicks\n- With a keyword typed, the Period buttons and the Types panel look dimmed but can be clicked (even the Custom popover opens and Apply works) with no visible effect on the table until the search is cleared. Consider `aria-disabled`/pointer-events none, or keep as is deliberately (the choice is kept for later). Screenshot `kw-jakarta.png`, `dark-cpop.png`.",
+   "errors": [
+    "M586"
+   ],
+   "fix_commits": [],
+   "fix_note": "",
+   "runs_on": "none",
+   "author_test": "",
+   "status": "open",
+   "open_row": "EXEC.md register UD107",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (above) on the page served with the real dev file, or the SQL/test named; look for the same mechanism elsewhere on the page and in the other EDGE pages; run the tests of the files the fix commits touched.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M586; the checker journal",
+   "from": "fix"
+  },
+  {
+   "key": "ca-check1/I-16",
+   "execution": "EXEC-CORP-ACTION",
+   "area": "Corporate Actions: interaksi (ca-check1 I)",
+   "run": "ca-check1 (4 Sonnet high checkers, 2026-11-30; journals in the session scratchpad ca-check/<X>-findings.md)",
+   "finding_id": "I-16",
+   "title": "[nit] [verified] Keyword help does not mention it also matches the date-role words",
+   "finding": "I-16 [nit] [verified] Keyword help does not mention it also matches the date-role words\n- \"meeting\" finds 7,676 events and \"ex date\" 5,976 because the keyword text includes the role under Key date (Ex date, Trading from, Offer starts, Meeting, Expose). The tooltip says: event type, warrant code, venue, time. `model.ts` `hay` includes `W.roles[...]`; `words.ts` `kwTip/kwLabel`.",
+   "errors": [
+    "M586"
+   ],
+   "fix_commits": [
+    "d9816002"
+   ],
+   "fix_note": "the keyword help names the key-date words",
+   "runs_on": "branch",
+   "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (above) on the page served with the real dev file, or the SQL/test named; look for the same mechanism elsewhere on the page and in the other EDGE pages; run the tests of the files the fix commits touched.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M586; the checker journal",
+   "from": "fix"
+  },
+  {
+   "key": "ca-check1/I-17",
+   "execution": "EXEC-CORP-ACTION",
+   "area": "Corporate Actions: interaksi (ca-check1 I)",
+   "run": "ca-check1 (4 Sonnet high checkers, 2026-11-30; journals in the session scratchpad ca-check/<X>-findings.md)",
+   "finding_id": "I-17",
+   "title": "[nit] [verified] Source text cut mid-sentence and truncated lines cannot be read on touch",
+   "finding": "I-17 [nit] [verified] Source text cut mid-sentence and truncated lines cannot be read on touch\n- Venues come cut at about 120 characters (\"… diumumkan dan sesuai iklan)\", \"…Pintu Satu Senayan,\" trailing comma; Event column and History lines are ellipsised, full text only in a hover tooltip). On the phone the cut text cannot be read at all (History \"Structured warra…\", \"Cum 23 Nov · Ex 24 Nov · 27 No…\"). Publisher (venue length) and page (a tap should show the full line).",
+   "errors": [
+    "M586"
+   ],
+   "fix_commits": [],
+   "fix_note": "",
+   "runs_on": "none",
+   "author_test": "",
+   "status": "open",
+   "open_row": "EXEC.md register UD107",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (above) on the page served with the real dev file, or the SQL/test named; look for the same mechanism elsewhere on the page and in the other EDGE pages; run the tests of the files the fix commits touched.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M586; the checker journal",
+   "from": "fix"
+  },
+  {
+   "key": "ca-check1/I-18",
+   "execution": "EXEC-CORP-ACTION",
+   "area": "Corporate Actions: interaksi (ca-check1 I)",
+   "run": "ca-check1 (4 Sonnet high checkers, 2026-11-30; journals in the session scratchpad ca-check/<X>-findings.md)",
+   "finding_id": "I-18",
+   "title": "[nit] [verified] \"Shareholder meeting\" is truncated in the type panel at the default 208 px (\"Shareholder mee…\", at 1440 and 1180); the History title of a warra",
+   "finding": "I-18 [nit] [verified] \"Shareholder meeting\" is truncated in the type panel at the default 208 px (\"Shareholder mee…\", at 1440 and 1180); the History title of a warrant with \"New\" and status tags shows \"Warrant …\" (332 px panel). Screenshots `outside-anda.png`, `w800.png`.",
+   "errors": [
+    "M586"
+   ],
+   "fix_commits": [
+    "d9816002"
+   ],
+   "fix_note": "as V-7; history titles wrap",
+   "runs_on": "branch",
+   "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (above) on the page served with the real dev file, or the SQL/test named; look for the same mechanism elsewhere on the page and in the other EDGE pages; run the tests of the files the fix commits touched.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M586; the checker journal",
+   "from": "fix"
+  },
+  {
+   "key": "ca-check1/I-19",
+   "execution": "EXEC-CORP-ACTION",
+   "area": "Corporate Actions: interaksi (ca-check1 I)",
+   "run": "ca-check1 (4 Sonnet high checkers, 2026-11-30; journals in the session scratchpad ca-check/<X>-findings.md)",
+   "finding_id": "I-19",
+   "title": "[nit] [verified] Statuses recompute at midnight only on a focus or visibility event",
+   "finding": "I-19 [nit] [verified] Statuses recompute at midnight only on a focus or visibility event\n- With a fixed clock: 23:50 WIB, then 00:10 next day: nothing changes until `focus`/`visibilitychange` (then 79→78 events, Upcoming 2→1, pill \"Tue 1 Dec\"). A page left in front on a monitor keeps yesterday's day. Adding a timer to the next WIB midnight would close it. Script t11.cjs.",
+   "errors": [
+    "M586"
+   ],
+   "fix_commits": [
+    "d9816002"
+   ],
+   "fix_note": "statuses recompute on a timer at the next WIB midnight",
+   "runs_on": "branch",
+   "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (above) on the page served with the real dev file, or the SQL/test named; look for the same mechanism elsewhere on the page and in the other EDGE pages; run the tests of the files the fix commits touched.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M586; the checker journal",
+   "from": "fix"
+  },
+  {
+   "key": "ca-check1/I-20",
+   "execution": "EXEC-CORP-ACTION",
+   "area": "Corporate Actions: interaksi (ca-check1 I)",
+   "run": "ca-check1 (4 Sonnet high checkers, 2026-11-30; journals in the session scratchpad ca-check/<X>-findings.md)",
+   "finding_id": "I-20",
+   "title": "[nit] [verified] A dividend of \"Rp 0 per share\" is shown as a value",
+   "finding": "I-20 [nit] [verified] A dividend of \"Rp 0 per share\" is shown as a value\n- POWR 2019-04-29 and CTBN 2016-07-28 have amount 0 (status `no_amount`): Value \"Rp 0 / per share\", and they head Value ascending. Show a dash for 0 (`valueOf`), or let the source's zero stay but sort it last.",
+   "errors": [
+    "M586"
+   ],
+   "fix_commits": [
+    "d9816002"
+   ],
+   "fix_note": "an amount of 0 shows a dash and sorts last",
+   "runs_on": "branch",
+   "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (above) on the page served with the real dev file, or the SQL/test named; look for the same mechanism elsewhere on the page and in the other EDGE pages; run the tests of the files the fix commits touched.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M586; the checker journal",
+   "from": "fix"
+  },
+  {
+   "key": "ca-check1/I-21",
+   "execution": "EXEC-CORP-ACTION",
+   "area": "Corporate Actions: interaksi (ca-check1 I)",
+   "run": "ca-check1 (4 Sonnet high checkers, 2026-11-30; journals in the session scratchpad ca-check/<X>-findings.md)",
+   "finding_id": "I-21",
+   "title": "[nit] [verified] Accessibility: Period buttons are `role=radio` but each is a tab stop and the arrow keys do nothing; `aria-selected` is set on plain table rows",
+   "finding": "I-21 [nit] [verified] Accessibility: Period buttons are `role=radio` but each is a tab stop and the arrow keys do nothing; `aria-selected` is set on plain table rows; Home/End/PageUp on the rows do nothing; the Custom popover is not a focus trap (Tab leaves it into the page; its DOM position is after the footer). `app.ts` 82, 123, 297-304.",
+   "errors": [
+    "M586"
+   ],
+   "fix_commits": [
+    "d9816002"
+   ],
+   "fix_note": "the Period radio group: one Tab stop and arrow keys (the Custom popover focus trap left: UD107)",
+   "runs_on": "branch",
+   "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (above) on the page served with the real dev file, or the SQL/test named; look for the same mechanism elsewhere on the page and in the other EDGE pages; run the tests of the files the fix commits touched.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M586; the checker journal",
+   "from": "fix"
+  },
+  {
+   "key": "ca-check1/I-22",
+   "execution": "EXEC-CORP-ACTION",
+   "area": "Corporate Actions: interaksi (ca-check1 I)",
+   "run": "ca-check1 (4 Sonnet high checkers, 2026-11-30; journals in the session scratchpad ca-check/<X>-findings.md)",
+   "finding_id": "I-22",
+   "title": "[nit] [verified] `ml.symbol`'s registry line (`shared/edge-session.ts:73`, `where:`) does not list Corporate Actions among the pages that write it (the page wri",
+   "finding": "I-22 [nit] [verified] `ml.symbol`'s registry line (`shared/edge-session.ts:73`, `where:`) does not list Corporate Actions among the pages that write it (the page writes it on Open in Terminal). Text only; no test fails.",
+   "errors": [
+    "M586"
+   ],
+   "fix_commits": [
+    "d9816002"
+   ],
+   "fix_note": "edge-session.ts ml.symbol where-text names Corporate Actions; edge-session.js rebuilt",
+   "runs_on": "branch",
+   "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (above) on the page served with the real dev file, or the SQL/test named; look for the same mechanism elsewhere on the page and in the other EDGE pages; run the tests of the files the fix commits touched.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M586; the checker journal",
+   "from": "fix"
+  },
+  {
+   "key": "ca-check1/D-1",
+   "execution": "EXEC-CORP-ACTION",
+   "area": "Corporate Actions: integritas data (ca-check1 D)",
+   "run": "ca-check1 (4 Sonnet high checkers, 2026-11-30; journals in the session scratchpad ca-check/<X>-findings.md)",
+   "finding_id": "D-1",
+   "title": "[minor] [verified] Past events of a ticker whose price history stopped say \"the reference day has not come yet\"",
+   "finding": "D-1 [minor] [verified] Past events of a ticker whose price history stopped say \"the reference day has not come yet\"\n- Where: migration 20261130_002 line 311 (`WHEN x.ref_date > x.last_date THEN 'upcoming'`), `apps/edge-bff/corp_actions/src/words.ts:90` (`reason.upcoming`), `model.ts remarkOf` (hide(s)); publisher `statuses` counts.\n- Reproduce: `node --experimental-strip-types .../ca-check/D/model_run2.mts`: section \"past events whose figure says upcoming\". 13 events: PLIN dividends (CA:dividend... cum 2026-10-15, 2026-05-22, 2025-10-22, 2025-05-26; last stored price 2025-01-30), SUPR tenders x3 (end 2026-10-21, 2026-09-23, 2026-08-24; last price 2025-04-14), IBST tenders x3 (last price 2026-04-20), EDGE tenders x3 (last price 2026-02-09). File `statuses`: `DIVIDEND.day.upcoming` 4, `TENDER_OFFER.day.upcoming` 10 (9 past + TGUK running, which is correct).\n- Expected vs actual: expected \"no price\" (the stock stopped trading / has no price near that day); actual tooltip \"Premium not shown: the reference day (the cum date, or the offer period's end) has not come yet\" for an offer that ended in 2025.\n- User impact: a wrong reason on 13 rows (suspended or delisted stocks); the log/`statuses` count of \"upcoming\" is inflated by them.\n- Same mechanism elsewhere: `last_status` has no equivalent; the Terminal does not read it.\n- Fix direction and layer: publisher (it knows today in WIB): when a figure's status is `upcoming` and the reference date is on or before today, write `no_price`; or page: for status Past, show `no_price`'s reason when `day_s` is `upcoming`. The function cannot know today (STABLE, no clock), so not the database.",
+   "errors": [
+    "M586"
+   ],
+   "fix_commits": [
+    "c97bb984",
+    "d9816002"
+   ],
+   "fix_note": "corporate_action_payout(): upcoming after the market's last session, no_price when the stock's prices stop before the reference day (13 events); the page words",
+   "runs_on": "branch",
+   "author_test": "apps/terminal-publisher tests 317 passed (test_corp_actions_sql 15, test_corp_actions 10); stockbit-event-annotation 21 passed; migration 20261130_003 DRYRUN 03bd03df / APPLY 3a75d2b2 probes; the file before and after: 37 date cells, 13 statuses, 0 figures changed; vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (above) on the page served with the real dev file, or the SQL/test named; look for the same mechanism elsewhere on the page and in the other EDGE pages; run the tests of the files the fix commits touched.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M586; the checker journal",
+   "from": "fix"
+  },
+  {
+   "key": "ca-check1/D-2",
+   "execution": "EXEC-CORP-ACTION",
+   "area": "Corporate Actions: integritas data (ca-check1 D)",
+   "run": "ca-check1 (4 Sonnet high checkers, 2026-11-30; journals in the session scratchpad ca-check/<X>-findings.md)",
+   "finding_id": "D-2",
+   "title": "[minor] [verified] Tooltip names \"the cum date\" / \"the offer period's end\" although the close used is another day (UD101 wording)",
+   "finding": "D-2 [minor] [verified] Tooltip names \"the cum date\" / \"the offer period's end\" although the close used is another day (UD101 wording)\n- Where: `words.ts:73-78` (`yieldTip`, `premiumTip`), `model.ts remarkOf` (passes `fdl(d)` of `day_d`).\n- Reproduce: model_run2.mts last section: 44 of 3,113 shown past figures have `day_d` different from the cum date / offer end (reference session = last session on or before it, up to 10 days earlier). Examples: JATI CA:dividend (cum 2025-05-19, close of 9 May 2025): \"Rp 0.47 ÷ 180, the price traded at the close of 9 May 2025 (the cum date) = 0.26%.\"; NATO tender (end 2026-03-20, close 17 Mar): \"...the close of 17 Mar 2026 (the offer period's end)\"; KEJU tender (end 2025-12-13 Saturday, close 12 Dec); AYLS/OLIV (end Saturday 2026-04-11, close 10 Apr).\n- Expected vs actual: the date is right and the price is right; the parenthesis states a wrong fact when the dates differ. Also, when the source gives no cum date (none today, but the function supports it and keeps the session before the ex date), the tooltip would still say \"the cum date\".\n- User impact: low; a reader checking the date against the cum date finds a mismatch with no explanation.\n- Same mechanism elsewhere: the `vs close 9 May 26` sub-label is correct (names only the close).\n- Fix direction and layer: page: if `day_d` differs from the event's cum date / `en`, word it \"the last close on or before the cum date (…)\" ; the page already has `cum`/`en` on the row.",
+   "errors": [
+    "M586"
+   ],
+   "fix_commits": [
+    "d9816002"
+   ],
+   "fix_note": "as I-5",
+   "runs_on": "branch",
+   "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (above) on the page served with the real dev file, or the SQL/test named; look for the same mechanism elsewhere on the page and in the other EDGE pages; run the tests of the files the fix commits touched.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M586; the checker journal",
+   "from": "fix"
+  },
+  {
+   "key": "ca-check1/D-3",
+   "execution": "EXEC-CORP-ACTION",
+   "area": "Corporate Actions: integritas data (ca-check1 D)",
+   "run": "ca-check1 (4 Sonnet high checkers, 2026-11-30; journals in the session scratchpad ca-check/<X>-findings.md)",
+   "finding_id": "D-3",
+   "title": "[nit] [verified] Double rounding: the file rounds to 4 decimals, the page rounds again, 28 of 6,706 shown figures are off by 0.01",
+   "finding": "D-3 [nit] [verified] Double rounding: the file rounds to 4 decimals, the page rounds again, 28 of 6,706 shown figures are off by 0.01\n- Where: `apps/terminal-publisher/corp_actions.py:143-144` (`num(day_v, 4)`) + `model.ts fixed()` (2 dp for yield, 1 dp for premium).\n- Reproduce: `python3 .../D/dround.py` (compares half-up rounding of the page's input with half-up rounding of the exact value). Examples: CA:dividend:2535 ITMG exact 1.714985 -> file 1.7150 -> page \"1.72%\" (exact rounds to 1.71); CA:dividend:2538 SMSM exact 0.884956 -> file 0.8850 -> \"0.89%\" (0.88); CA:dividend:17924 UNTR 1.544974 -> \"1.55%\" (1.54). Also 13 rows in the real file where `toFixed` and `Intl` disagree on a 4-dp value ending in 5.\n- User impact: a figure one hundredth off on 0.4 % of rows; a user recomputing amount / price by hand finds the different last digit.\n- Fix direction and layer: publisher: keep 6 decimals for `day_v`, `last_v` (size grows slightly), or round only once at the page.",
+   "errors": [
+    "M586"
+   ],
+   "fix_commits": [
+    "c97bb984",
+    "d9816002"
+   ],
+   "fix_note": "figures with 6 decimals in the file, rounded once by the page",
+   "runs_on": "branch",
+   "author_test": "apps/terminal-publisher tests 317 passed (test_corp_actions_sql 15, test_corp_actions 10); stockbit-event-annotation 21 passed; migration 20261130_003 DRYRUN 03bd03df / APPLY 3a75d2b2 probes; the file before and after: 37 date cells, 13 statuses, 0 figures changed; vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (above) on the page served with the real dev file, or the SQL/test named; look for the same mechanism elsewhere on the page and in the other EDGE pages; run the tests of the files the fix commits touched.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M586; the checker journal",
+   "from": "fix"
+  },
+  {
+   "key": "ca-check1/D-4",
+   "execution": "EXEC-CORP-ACTION",
+   "area": "Corporate Actions: integritas data (ca-check1 D)",
+   "run": "ca-check1 (4 Sonnet high checkers, 2026-11-30; journals in the session scratchpad ca-check/<X>-findings.md)",
+   "finding_id": "D-4",
+   "title": "[minor] [verified: leak; suspected: identity] ETFs and a warrant series pass the \"stocks only\" filter and are labelled \"possibly newly listed, suspended or deli",
+   "finding": "D-4 [minor] [verified: leak; suspected: identity] ETFs and a warrant series pass the \"stocks only\" filter and are labelled \"possibly newly listed, suspended or delisted\"\n- Where: `corp_actions.py:129-134`: funds are dropped only when the ticker is in IDX_Stock_Universe with Security Type other than `stock`; a ticker not in the universe goes to `outside`.\n- Reproduce: file `outside` (143) contains `XAFA` (8 dividends 2019-12-23..2023-06-19), `XBNI` (6 dividends 2019-2024), `R-LQ45X` (6 dividends, source cum dates 2010-2012 with ex 2017-10-27 on all six), `CYBR-W` (a stock split of a warrant series, 2026-05-13); 21 rows. Their payloads have `company_symbol` XAFA/XBNI/R-LQ45X with lastprice 774/1000/720 (NAV-like), company_id 1000002511/1000000015/766. The universe lists 45 funds, 44 indices and the ETFs `XIIF XIIT XISB XISC...` (those 4 were correctly dropped: 57 events).\n- Also in the universe as `stock` but fund-like: `XCID`, `XCIS`, `XSPI` (Dana Investasi Real Estat / DIRE; e.g. XCIS dividend 0.01, XCID has at least 10 dividends with cum dates 2013-2015 against ex 2017-10-27).\n- Expected vs actual: UD92 \"stocks only (funds/ETFs out)\"; actual: 21 rows of non-stock instruments shown with a note that misdescribes them.\n- User impact: a few odd rows under \"Not in EDGE's list\"; low.\n- Fix direction and layer: publisher: drop outside tickers that are not 4-letter stock codes (`R-LQ45X`, `CYBR-W`) and X-prefixed funds, or ask Stockbit's `company_id` range / a name field; decide DIRE (XCID/XCIS/XSPI) with the user. I could not confirm the fund identity of XAFA/XBNI from data in this database (suspected: ETFs).",
+   "errors": [
+    "M586"
+   ],
+   "fix_commits": [
+    "c97bb984"
+   ],
+   "fix_note": "as V-8",
+   "runs_on": "branch",
+   "author_test": "apps/terminal-publisher tests 317 passed (test_corp_actions_sql 15, test_corp_actions 10); stockbit-event-annotation 21 passed; migration 20261130_003 DRYRUN 03bd03df / APPLY 3a75d2b2 probes; the file before and after: 37 date cells, 13 statuses, 0 figures changed",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (above) on the page served with the real dev file, or the SQL/test named; look for the same mechanism elsewhere on the page and in the other EDGE pages; run the tests of the files the fix commits touched.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M586; the checker journal",
+   "from": "fix"
+  },
+  {
+   "key": "ca-check1/D-5",
+   "execution": "EXEC-CORP-ACTION",
+   "area": "Corporate Actions: integritas data (ca-check1 D)",
+   "run": "ca-check1 (4 Sonnet high checkers, 2026-11-30; journals in the session scratchpad ca-check/<X>-findings.md)",
+   "finding_id": "D-5",
+   "title": "[minor] [suspected] Extreme tender \"discounts\" are published as ordinary figures",
+   "finding": "D-5 [minor] [suspected] Extreme tender \"discounts\" are published as ordinary figures\n- Where: function output is arithmetically right for what the source says; the page shows it without a flag.\n- Reproduce: `python3 .../D/extreme.py`: 19 of 217 shown tender figures are below -80 %: PACK CA:tenderoffer:364 offer Rp 37 vs traded close 1,999.9951 (-98.15 %), CASS :340 100 vs 1,115 (-91.0 %), MORA :407 432 vs 4,720 (-90.8 %), PGJO :382 (-90.6 %), SOFA :398 (-89.3 %), FUTR :388/:366, IRSX :381, STAR :399, PIPA :390, PADI :380, LABA :351, SINI :314, PANI :289, BBHI :277, NATO :400. PACK's close depends on the rights-issue factor 13.194 (5:102 at Rp 100, ex 2026-01-12): I verified that the stored closes x 13.194 land on the grid and the stock's stored series (142.87 on 2025-12-29, +9.7 % a day to 248.60 on 2026-01-09) is TERP-adjusted, so 1,885-3,280 pre-rights is what the data says. Dividend yields above 20 %: ADRO 37.0 % (amount 1,358.18, close 3,670), MERK 35.1 %, MPMX 33.1 %, PTBA 29.6 %, HEXA 24.4 %, TOTL 23.6 %, PTRO 20.8 % (all match amount / close; probably genuine specials).\n- User impact: a viewer sees \"-98.2% discount\" and cannot tell a real low-ball offer from a source error (a tender price in the source is as the source writes it; I cannot verify the offers).\n- Fix direction and layer: none required if the user accepts source-as-is; otherwise page/publisher: a \"check\" marker above a threshold (the user's call, UD-level decision).",
+   "errors": [
+    "M586"
+   ],
+   "fix_commits": [],
+   "fix_note": "",
+   "runs_on": "none",
+   "author_test": "",
+   "status": "open",
+   "open_row": "EXEC.md register UD104",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (above) on the page served with the real dev file, or the SQL/test named; look for the same mechanism elsewhere on the page and in the other EDGE pages; run the tests of the files the fix commits touched.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M586; the checker journal",
+   "from": "fix"
+  },
+  {
+   "key": "ca-check1/D-6",
+   "execution": "EXEC-CORP-ACTION",
+   "area": "Corporate Actions: integritas data (ca-check1 D)",
+   "run": "ca-check1 (4 Sonnet high checkers, 2026-11-30; journals in the session scratchpad ca-check/<X>-findings.md)",
+   "finding_id": "D-6",
+   "title": "[minor] [verified evidence, latent effect] Events are 3 weeks older than prices; a split in between is not seen, and no plausibility guard exists for the last-c",
+   "finding": "D-6 [minor] [verified evidence, latent effect] Events are 3 weeks older than prices; a split in between is not seen, and no plausibility guard exists for the last-close figures\n- Where: `corporate_action_payout` `action_between` knows only Stockbit actions; file `events_loaded` 2026-11-09, `prices_through` 2026-11-30.\n- Reproduce: RDTX stored closes 12,800 (2026-11-23) -> 615 (2026-11-24), ratio 0.048, no action for RDTX at that date in idx_event_annotation (`python3 .../D/show.py RDTX 2025 2030 2026-11-15 2026-11-30`). Today RDTX has only past dividends, whose cum-date figures (13 shown) use raw un-adjusted closes and are correct while TradingView's history is not re-pulled; after a re-pull they go off_grid (hidden), which is safe. But any Running/Upcoming event of such a ticker would show a last-close yield/premium 20x off with status `ok`. My scan of all 696 tickers found only this one unexplained step down (others are one-day glitches or the alternating 0.5/2.0 rows of BTEK 2024-06/07 and TAXI 2024-05..07 which touch no shown figure).\n- Fix direction and layer: database or publisher: a guard on `last_status` (e.g. `action_between`-like status when the last close differs from the close 20 sessions earlier by more than 3x with no known action) or the daily Telegram \"Basis harga\" list; or simply refresh events more often. The \"Events to 9 Nov 26\" pill already tells the viewer.",
+   "errors": [
+    "M586"
+   ],
+   "fix_commits": [],
+   "fix_note": "",
+   "runs_on": "none",
+   "author_test": "",
+   "status": "open",
+   "open_row": "EXEC.md register UD105",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (above) on the page served with the real dev file, or the SQL/test named; look for the same mechanism elsewhere on the page and in the other EDGE pages; run the tests of the files the fix commits touched.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M586; the checker journal",
+   "from": "fix"
+  },
+  {
+   "key": "ca-check1/D-7",
+   "execution": "EXEC-CORP-ACTION",
+   "area": "Corporate Actions: integritas data (ca-check1 D)",
+   "run": "ca-check1 (4 Sonnet high checkers, 2026-11-30; journals in the session scratchpad ca-check/<X>-findings.md)",
+   "finding_id": "D-7",
+   "title": "[nit] [verified on a fixture, latent] Reason text for a tender with no end date, and for a dividend without cum date",
+   "finding": "D-7 [nit] [verified on a fixture, latent] Reason text for a tender with no end date, and for a dividend without cum date\n- Reproduce: fixture `.../D/fixture.sql`, run with `psql`; event T2 (tender, `end_date` NULL): `day_status` = `no_price` (\"EDGE has no price within 10 days before the reference day\"). The real data has 0 tenders without end date and 0 dividends without cum date today (so the strict-before path A1 is correct on the fixture, yield 5.000 on the session before the ex date, but is not exercised by production data).\n- Fix direction and layer: add a status `no_date` (function + words.ts + doc), or accept.",
+   "errors": [
+    "M586"
+   ],
+   "fix_commits": [
+    "c97bb984",
+    "d9816002"
+   ],
+   "fix_note": "no_date status for an event without a reference day; its words",
+   "runs_on": "branch",
+   "author_test": "apps/terminal-publisher tests 317 passed (test_corp_actions_sql 15, test_corp_actions 10); stockbit-event-annotation 21 passed; migration 20261130_003 DRYRUN 03bd03df / APPLY 3a75d2b2 probes; the file before and after: 37 date cells, 13 statuses, 0 figures changed; vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (above) on the page served with the real dev file, or the SQL/test named; look for the same mechanism elsewhere on the page and in the other EDGE pages; run the tests of the files the fix commits touched.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M586; the checker journal",
+   "from": "fix"
+  },
+  {
+   "key": "ca-check1/D-8",
+   "execution": "EXEC-CORP-ACTION",
+   "area": "Corporate Actions: integritas data (ca-check1 D)",
+   "run": "ca-check1 (4 Sonnet high checkers, 2026-11-30; journals in the session scratchpad ca-check/<X>-findings.md)",
+   "finding_id": "D-8",
+   "title": "[nit] [verified] `changed_terms` does not see a change of ticker, instrument code or date role",
+   "finding": "D-8 [nit] [verified] `changed_terms` does not see a change of ticker, instrument code or date role\n- Where: `apps/stockbit-event-annotation/job.py:88-93`.\n- Reproduce: `python3 .../D/changes_test.py` (pubvenv python; local Postgres with the real map rows and one real row per action type). Changing `ticker`, `instrument_code`, `annotation_date_role`, `symbol` in the stage: `changed_columns` counts it, `changed_terms` stays 0, so no \"⚠️ Syarat berubah\" line. `instrument_code` is shown on the page (the structured warrant's code in the Event column), `ticker` moves the row to another stock.\n- Fix direction and layer: add `ticker`, `instrument_code`, `annotation_date_role` to the list of columns that count as terms (job.py `TERM_DATES` + the typed set).",
+   "errors": [
+    "M586"
+   ],
+   "fix_commits": [
+    "c97bb984"
+   ],
+   "fix_note": "job.changes counts ticker, instrument_code and annotation_date_role as terms",
+   "runs_on": "branch",
+   "author_test": "apps/terminal-publisher tests 317 passed (test_corp_actions_sql 15, test_corp_actions 10); stockbit-event-annotation 21 passed; migration 20261130_003 DRYRUN 03bd03df / APPLY 3a75d2b2 probes; the file before and after: 37 date cells, 13 statuses, 0 figures changed",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (above) on the page served with the real dev file, or the SQL/test named; look for the same mechanism elsewhere on the page and in the other EDGE pages; run the tests of the files the fix commits touched.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M586; the checker journal",
+   "from": "fix"
+  },
+  {
+   "key": "ca-check1/D-9",
+   "execution": "EXEC-CORP-ACTION",
+   "area": "Corporate Actions: integritas data (ca-check1 D)",
+   "run": "ca-check1 (4 Sonnet high checkers, 2026-11-30; journals in the session scratchpad ca-check/<X>-findings.md)",
+   "finding_id": "D-9",
+   "title": "[nit] [verified in the source] One bonus row contradicts its own source factor",
+   "finding": "D-9 [nit] [verified in the source] One bonus row contradicts its own source factor\n- CA:bonus:7675 FMII (2023-11-07): typed ratio 1:1 (page shows \"+100% shares\"), payload `stocksplit_factor` 2.05063 and `sahambonus_ratio` \"1 : 1\"; the price basis for it is `unverified` (older FMII dividends hidden as \"price not certain\", 2 of 3 events). The other 91 bonus rows are consistent with their source ratio string; 1 split (LPKR 2007, `1 : 3` vs factor 2.5) and 2 reverse splits (LPPS 2011, BCIC 2018) disagree with their factor, all before the first stored price. Not a code defect; worth showing to the user as a source quirk.",
+   "errors": [
+    "M586"
+   ],
+   "fix_commits": [],
+   "fix_note": "",
+   "runs_on": "none",
+   "author_test": "",
+   "status": "open",
+   "open_row": "EXEC.md register UD107",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (above) on the page served with the real dev file, or the SQL/test named; look for the same mechanism elsewhere on the page and in the other EDGE pages; run the tests of the files the fix commits touched.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M586; the checker journal",
+   "from": "fix"
+  },
+  {
+   "key": "ca-check1/B-1",
+   "execution": "EXEC-CORP-ACTION",
+   "area": "Corporate Actions: backend dan alur (ca-check1 B)",
+   "run": "ca-check1 (4 Sonnet high checkers, 2026-11-30; journals in the session scratchpad ca-check/<X>-findings.md)",
+   "finding_id": "B-1",
+   "title": "[minor] [verified] The page's \"Events to <date>\" pill dates the last round that ADDED events, not the last Stockbit load",
+   "finding": "B-1 [minor] [verified] The page's \"Events to <date>\" pill dates the last round that ADDED events, not the last Stockbit load\n- Where: apps/edge-bff/corp_actions/src/model.ts:323-327 (`eventsTo` prefers `doc.round.finished`), words.ts `pills.events`;\n  file field `round` = apps/terminal-publisher/corp_actions.py ROUND_SQL (`reconcile_corporate_action.new > 0`), built for the New mark.\n- Reproduce: probe /tmp/.../ca-check/B/probe_round.py (throwaway Postgres, real job.reconcile + refresh_idx_event_annotation +\n  corp_actions.stamp/files). After \"round 7\" (a successful round on 2026-11-09 that added nothing) the file still says\n  `round.finished = 2026-11-05T03:00` while `events_loaded` (max source_fetched_at) is 2026-11-09; the pill would read\n  \"Events to 5 Nov\" and carries the `warn` class. Today's dev data cannot show it (only 2026-11-09 rounds exist) but every later\n  round that adds nothing triggers it.\n- Expected vs actual: the pill names how fresh the Stockbit data is (a round that found nothing new is still a load); actual: it\n  freezes at the last round that added something and looks stale.\n- User impact: the admin reads the data as older than it is; after a quiet week the warn pill suggests a missing refresh.\n- Same mechanism elsewhere: the tooltip text says \"latest round that added corporate actions\", so it is documented, but the pill label is not.\n- Fix direction: publisher: add the finish time of the latest successful APPLY round that committed (any `new`) as its own field\n  (for example `loaded_round`) and let `eventsTo` read it; keep `round` for the New mark. Page words stay.",
+   "errors": [
+    "M586"
+   ],
+   "fix_commits": [
+    "c97bb984",
+    "d9816002"
+   ],
+   "fix_note": "the file's loaded_round (latest committed round); the \"Events to\" pill reads it",
+   "runs_on": "branch",
+   "author_test": "apps/terminal-publisher tests 317 passed (test_corp_actions_sql 15, test_corp_actions 10); stockbit-event-annotation 21 passed; migration 20261130_003 DRYRUN 03bd03df / APPLY 3a75d2b2 probes; the file before and after: 37 date cells, 13 statuses, 0 figures changed; vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (above) on the page served with the real dev file, or the SQL/test named; look for the same mechanism elsewhere on the page and in the other EDGE pages; run the tests of the files the fix commits touched.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M586; the checker journal",
+   "from": "fix"
+  },
+  {
+   "key": "ca-check1/B-2",
+   "execution": "EXEC-CORP-ACTION",
+   "area": "Corporate Actions: backend dan alur (ca-check1 B)",
+   "run": "ca-check1 (4 Sonnet high checkers, 2026-11-30; journals in the session scratchpad ca-check/<X>-findings.md)",
+   "finding_id": "B-2",
+   "title": "[minor] [verified from repo] UD102's premise is out of date: a stockbit-updater upload no longer starts a round",
+   "finding": "B-2 [minor] [verified from repo] UD102's premise is out of date: a stockbit-updater upload no longer starts a round\n- Where: EXEC.md UD102 (\"deploy.sh starts one full Stockbit round on every upload ... a Postgres restart after\");\n  apps/stockbit-updater/deploy.sh:2-3 (header: \"Every deployment runs one round\"); against RAILWAY_CHANGELOG.md:1435-1450\n  (EXEC-STOCKBIT-CRON, 2026-11-09: cronSchedule \"0 15 1 1 *\", restart NEVER, \"deploys run nothing, a round runs on Run Now\"),\n  .railway/railway.ts:209-216 and UPDATE_TABLE.md:7,24,73.\n- Expected vs actual: the question to the user (hold the upload that carries the change report until a round is wanted) rests on a\n  behaviour that was removed on 2026-11-09; the upload is a plain code upload and the report appears at the next Run Now.\n- User impact: the change report (job.changes -> Telegram) is held back for no reason, and the user is asked a question whose\n  stated consequence (a full round, a Postgres restart) is false. I could not read Railway (no Railway commands), so confirm with\n  `railway deployment list --service stockbit-updater` after the upload.\n- Same mechanism: AGENTS.md says nothing about it; deploy.sh header comment is the stale text.\n- Fix direction: docs/records: correct UD102 and deploy.sh's header; ask the user again with the right consequence (or upload with the UD99 deploy).",
+   "errors": [
+    "M586"
+   ],
+   "fix_commits": [
+    "c97bb984"
+   ],
+   "fix_note": "deploy.sh note corrected; UD102 closed (EXEC)",
+   "runs_on": "branch",
+   "author_test": "apps/terminal-publisher tests 317 passed (test_corp_actions_sql 15, test_corp_actions 10); stockbit-event-annotation 21 passed; migration 20261130_003 DRYRUN 03bd03df / APPLY 3a75d2b2 probes; the file before and after: 37 date cells, 13 statuses, 0 figures changed",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (above) on the page served with the real dev file, or the SQL/test named; look for the same mechanism elsewhere on the page and in the other EDGE pages; run the tests of the files the fix commits touched.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M586; the checker journal",
+   "from": "fix"
+  },
+  {
+   "key": "ca-check1/B-3",
+   "execution": "EXEC-CORP-ACTION",
+   "area": "Corporate Actions: backend dan alur (ca-check1 B)",
+   "run": "ca-check1 (4 Sonnet high checkers, 2026-11-30; journals in the session scratchpad ca-check/<X>-findings.md)",
+   "finding_id": "B-3",
+   "title": "[minor] [suspected] On the live site the tab is \"released\" with no plan holding it: a guest or free account is invited to sign in / register to open a tab nobod",
+   "finding": "B-3 [minor] [suspected] On the live site the tab is \"released\" with no plan holding it: a guest or free account is invited to sign in / register to open a tab nobody can open\n- Where: apps/edge-bff/catalog/releases.json (`corp_actions` released), migration 20261130_050 (no plan row), static/edge-app.js\n  LockedTabPage (guest branch, lines ~711-715) and edge-labels.js `locked.tabGuestLead` (\"{name} needs an EDGE account. Sign in to\n  open it, or create an account.\").\n- Reproduce (suspected): live config (EDGE_SITE=live), visitor opens /corp_actions: ExampleTabPage asks /api/v1/examples/corp_actions/index\n  (no such route, falls to Locked) and shows the guest text with \"Create account\"/\"Sign in\". A signed-in non-admin sees \"Corporate Actions\n  is not in your plan ... Upgrading is coming soon.\" The admin sees the page. The beta (multiuser off) is unaffected.\n  Confirm with: tests/test_live_rail.py style fixture, visitor + free account on /corp_actions, read the card text.\n- Expected vs actual: UD97 \"B\" means admin only; the guest text promises that an account opens it.\n- User impact: only after the promotion to live (UD90); wording and an invitation to register for a tab that stays closed.\n- Fix direction: decide at promotion (ask the user): leave as is (Sector-style locked tab) or give the tab a stage the live rail hides for\n  non-admins (tabs are lab/released only today, so this is a shell/labels change: a per-tab guest text, or the capability held by a plan).",
+   "errors": [
+    "M586"
+   ],
+   "fix_commits": [],
+   "fix_note": "",
+   "runs_on": "none",
+   "author_test": "",
+   "status": "open",
+   "open_row": "EXEC.md register UD106",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (above) on the page served with the real dev file, or the SQL/test named; look for the same mechanism elsewhere on the page and in the other EDGE pages; run the tests of the files the fix commits touched.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M586; the checker journal",
+   "from": "fix"
+  },
+  {
+   "key": "ca-check1/B-4",
+   "execution": "EXEC-CORP-ACTION",
+   "area": "Corporate Actions: backend dan alur (ca-check1 B)",
+   "run": "ca-check1 (4 Sonnet high checkers, 2026-11-30; journals in the session scratchpad ca-check/<X>-findings.md)",
+   "finding_id": "B-4",
+   "title": "[nit] [suspected] The build reads its six statements in autocommit, not one snapshot",
+   "finding": "B-4 [nit] [suspected] The build reads its six statements in autocommit, not one snapshot\n- Where: apps/terminal-publisher/corp_actions.py build() (EVENTS_SQL, PAYOUT_SQL, ... ); publisher main() `psycopg.connect(..., autocommit=True)`.\n- Reproduce (not reproduced; needs a Stockbit commit between two statements, a window of 1-6 s): events from the old table, payout from\n  the new one -> a new event has no payout row (`pay.get(key)` -> all None; counted as `DIVIDEND.day.None` in `statuses`).\n- Impact: one wrong publication at most; self-heals because the round's own signal starts another run whose stamp differs.\n- Fix direction: publisher: run build() inside `BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY` (stamp and files share the doc already).",
+   "errors": [
+    "M586"
+   ],
+   "fix_commits": [
+    "c97bb984"
+   ],
+   "fix_note": "build() in one REPEATABLE READ READ ONLY transaction",
+   "runs_on": "branch",
+   "author_test": "apps/terminal-publisher tests 317 passed (test_corp_actions_sql 15, test_corp_actions 10); stockbit-event-annotation 21 passed; migration 20261130_003 DRYRUN 03bd03df / APPLY 3a75d2b2 probes; the file before and after: 37 date cells, 13 statuses, 0 figures changed",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (above) on the page served with the real dev file, or the SQL/test named; look for the same mechanism elsewhere on the page and in the other EDGE pages; run the tests of the files the fix commits touched.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M586; the checker journal",
+   "from": "fix"
+  },
+  {
+   "key": "ca-check1/B-5",
+   "execution": "EXEC-CORP-ACTION",
+   "area": "Corporate Actions: backend dan alur (ca-check1 B)",
+   "run": "ca-check1 (4 Sonnet high checkers, 2026-11-30; journals in the session scratchpad ca-check/<X>-findings.md)",
+   "finding_id": "B-5",
+   "title": "[nit] [verified] stamp() is the full build: about 19 s and ~70k shared blocks on every publisher run, and the file gets a new sha every day a round runs",
+   "finding": "B-5 [nit] [verified] stamp() is the full build: about 19 s and ~70k shared blocks on every publisher run, and the file gets a new sha every day a round runs\n- Where: corp_actions.py stamp()/files() (docstring: 18.6 s on dev; my pgweb run: payout 5.8 s, whole build under 10 s); the signal table\n  shows 4 runs between 10:00 and 11:03 UTC on 2026-11-30. `events_loaded` is a date, so a round on a new day changes the content (new\n  sha, a new 535 KB download for each reader) even when nothing else changed (probe: stamp 379e9135 -> b42426a0 with no data change).\n- Impact: small (publisher statement_timeout is 120 s; Postgres cache pressure under the 2 GB cap, AGENTS.md \"Postgres memory\").\n- Fix direction: leave, or a cheaper proxy stamp (counts, max(updated_at), price max date and a hash of last closes) if the runs grow.",
+   "errors": [
+    "M586"
+   ],
+   "fix_commits": [],
+   "fix_note": "",
+   "runs_on": "none",
+   "author_test": "",
+   "status": "open",
+   "open_row": "EXEC.md register UD107",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (above) on the page served with the real dev file, or the SQL/test named; look for the same mechanism elsewhere on the page and in the other EDGE pages; run the tests of the files the fix commits touched.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M586; the checker journal",
+   "from": "fix"
+  },
+  {
+   "key": "ca-check1/B-6",
+   "execution": "EXEC-CORP-ACTION",
+   "area": "Corporate Actions: backend dan alur (ca-check1 B)",
+   "run": "ca-check1 (4 Sonnet high checkers, 2026-11-30; journals in the session scratchpad ca-check/<X>-findings.md)",
+   "finding_id": "B-6",
+   "title": "[nit] [verified] Failed round after the events commit, and the ad hoc job, do not start the publisher",
+   "finding": "B-6 [nit] [verified] Failed round after the events commit, and the ad hoc job, do not start the publisher\n- Where: telegram_monitor.py publish_changed (a FAILED round returns 0 -> no signal); apps/stockbit-updater/updater.py:316-337\n  (events commit, then stock_lists / radar are caught but `refresh_table_status()` is not: its failure marks the round FAILED after the\n  events were committed); UPDATE_TABLE.md part B (the ad hoc job has no Telegram row) says nothing about the page file.\n- Impact: the page file waits for the 07:30 WIB run (or the next price run); the New mark itself is right (my probe: the FAILED\n  round's addition stays marked until a later round adds events).\n- Fix direction: docs: UPDATE_TABLE.md part B and ERRORS-style note \"after an ad hoc event load press Run Now of terminal-publisher (or\n  `TERMINAL_PUBLISH_MODE=corp_actions`)\". Optional: signal on a FAILED round whose events committed.",
+   "errors": [
+    "M586"
+   ],
+   "fix_commits": [
+    "c97bb984"
+   ],
+   "fix_note": "UPDATE_TABLE.md part B: Run Now of terminal-publisher after an ad hoc load or a failed round",
+   "runs_on": "branch",
+   "author_test": "apps/terminal-publisher tests 317 passed (test_corp_actions_sql 15, test_corp_actions 10); stockbit-event-annotation 21 passed; migration 20261130_003 DRYRUN 03bd03df / APPLY 3a75d2b2 probes; the file before and after: 37 date cells, 13 statuses, 0 figures changed",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (above) on the page served with the real dev file, or the SQL/test named; look for the same mechanism elsewhere on the page and in the other EDGE pages; run the tests of the files the fix commits touched.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M586; the checker journal",
+   "from": "fix"
+  },
+  {
+   "key": "ca-check1/B-7",
+   "execution": "EXEC-CORP-ACTION",
+   "area": "Corporate Actions: backend dan alur (ca-check1 B)",
+   "run": "ca-check1 (4 Sonnet high checkers, 2026-11-30; journals in the session scratchpad ca-check/<X>-findings.md)",
+   "finding_id": "B-7",
+   "title": "[nit] [verified] Two codes outside the universe that are not stocks show as \"outside EDGE's list\"",
+   "finding": "B-7 [nit] [verified] Two codes outside the universe that are not stocks show as \"outside EDGE's list\"\n- Where: file `outside` (143 tickers): `R-LQ45X` (6 rows, an index-fund code) and `CYBR-W` (1 row, a warrant code). UNIVERSE_SQL cannot\n  recognise a fund that is not in IDX_Stock_Universe (UD92 stocks only). Reproduce: ca-check/B/r2/corp_actions-events.json `outside`.\n- Fix direction: publisher: drop tickers that do not match `^[A-Z]{4}$` from `outside` or mark them (the same 7 rows).",
+   "errors": [
+    "M586"
+   ],
+   "fix_commits": [
+    "c97bb984"
+   ],
+   "fix_note": "as V-8",
+   "runs_on": "branch",
+   "author_test": "apps/terminal-publisher tests 317 passed (test_corp_actions_sql 15, test_corp_actions 10); stockbit-event-annotation 21 passed; migration 20261130_003 DRYRUN 03bd03df / APPLY 3a75d2b2 probes; the file before and after: 37 date cells, 13 statuses, 0 figures changed",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding (above) on the page served with the real dev file, or the SQL/test named; look for the same mechanism elsewhere on the page and in the other EDGE pages; run the tests of the files the fix commits touched.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M586; the checker journal",
+   "from": "fix"
   }
  ]
 }

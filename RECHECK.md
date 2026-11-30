@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Menunggu uji ulang: 259 item
+## Menunggu uji ulang: 303 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -48,6 +48,10 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Radar dan Sector: screenshot user sesudah cek 3 (28 Nov 2026) | EXEC-RADAR-VIEW, EXEC-SECTOR-ANALYSIS | 6 | 0 | 5 | 1 | 0 | 0 |
 | Operasi: skrip restart Postgres (ERRORS M584) | EXEC-CORP-ACTION | 1 | 0 | 0 | 1 | 0 | 0 |
 | EDGE: halaman Corporate Actions dan CI (ERRORS M585) | EXEC-CORP-ACTION | 1 | 0 | 0 | 1 | 0 | 0 |
+| Corporate Actions: tampilan (ca-check1 V) | EXEC-CORP-ACTION | 13 | 0 | 0 | 13 | 0 | 0 |
+| Corporate Actions: interaksi (ca-check1 I) | EXEC-CORP-ACTION | 20 | 0 | 0 | 20 | 0 | 0 |
+| Corporate Actions: integritas data (ca-check1 D) | EXEC-CORP-ACTION | 6 | 0 | 0 | 6 | 0 | 0 |
+| Corporate Actions: backend dan alur (ca-check1 B) | EXEC-CORP-ACTION | 5 | 0 | 0 | 5 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -433,19 +437,83 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M585` | Branch CI red after EXEC-CORP-ACTION F2-F5; a page id with an underscore was invisible to the shell's frameTab and the 3f scan | `345396ef`, `7367ff28`, `5227715b` | branch | M585 | 0 |
 
+### Corporate Actions: tampilan (ca-check1 V) (13)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `ca-check1/V-1` | [major] [verified] At ordinary laptop widths the table shows only Stock, Event, Key date, Value; Remarks and Status are cut off, with no cue that the table scro | `d9816002` | branch | M586 | 0 |
+| `ca-check1/V-2` | [major] [verified] Phone: the type panel is a 184 px inner scroll box with no cue; 3 of 10 types (the whole Disclosure group) are hidden at 390/430, 6 of 10 at | `d9816002` | branch | M586 | 0 |
+| `ca-check1/V-3` | [minor] [verified] Value cell is cut with no tooltip for long rights ratios and tender figures: the new-share count is lost | `d9816002` | branch | M586 | 0 |
+| `ca-check1/V-4` | [minor] [verified] Right-aligned and centred column heads are not over their values (14 px / 7 px off) | `d9816002` | branch | M586 | 0 |
+| `ca-check1/V-5` | [minor] [verified] The "Recording" head is ellipsized ("Recordi…") in both themes | `d9816002` | branch | M586 | 0 |
+| `ca-check1/V-6` | [minor] [verified] History timeline cuts the meeting time: every "Shareholder meeting · 14:00 WIB" shows "· 14:0…" | `d9816002` | branch | M586 | 0 |
+| `ca-check1/V-7` | [minor] [verified] Type panel truncates its own label at the default width: "Shareholder mee…" (and "Shareholder m…" once the count has a thousands comma) | `d9816002` | branch | M586 | 0 |
+| `ca-check1/V-8` | [major? suspected: needs the user's decision text UD for "stocks only"] [verified] Funds/ETFs are on the page although the decision is "stocks only (funds/ETFs | `c97bb984` | branch | M586 | 0 |
+| `ca-check1/V-9` | [nit] [verified] No scroll cue for the hidden date columns, no shadow on the sticky Stock column when scrolled | `d9816002` | branch | M586 | 0 |
+| `ca-check1/V-10` | [nit] [verified] Sticky Stock column leaks 1-2 px glyph slivers of scrolled-under cells at its right edge | `d9816002` | branch | M586 | 0 |
+| `ca-check1/V-11` | [nit] [verified] Tablet (768-~1000 px): a lone "\|" separator ends the Status line | `d9816002` | branch | M586 | 0 |
+| `ca-check1/V-12` | [minor] [suspected] Phone: selecting a card gives no visible result and the History/Open in Terminal sit below up to 50 cards | `d9816002` | branch | M586 | 0 |
+| `ca-check1/V-13` | [nit] [verified] Empty search result suggests "Try a wider period" while the Period is paused | `d9816002` | branch | M586 | 0 |
+
+### Corporate Actions: interaksi (ca-check1 I) (20)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `ca-check1/I-1` | [minor] [verified] A full-ticker search also returns every company whose NAME contains it, and the history follows the newest row, not the ticker typed | `d9816002` | branch | M586 | 0 |
+| `ca-check1/I-2` | [minor] [verified] The Period column sorts by a start date it does not show (shareholder meetings and public exposes) | `d9816002` | branch | M586 | 0 |
+| `ca-check1/I-3` | [minor] [verified] Placeholder dates from the source are shown and sorted as real dates ("1 Jan") | `c97bb984` | branch | M586 | 0 |
+| `ca-check1/I-4` | [minor] [verified] The History header's "Close <date>" is missing for 230 of the 858 listed stocks | `c97bb984`, `d9816002` | branch | M586 | 0 |
+| `ca-check1/I-5` | [minor] [verified] The Remarks tooltip says "(the cum date)" when the price used is from an earlier day | `d9816002` | branch | M586 | 0 |
+| `ca-check1/I-6` | [minor] [verified] One shared debounce timer for the two search boxes: text typed in one box can be ignored | `d9816002` | branch | M586 | 0 |
+| `ca-check1/I-7` | [minor] [verified] The footer shows an internal table name | `d9816002` | branch | M586 | 0 |
+| `ca-check1/I-8` | [minor] [verified] Keyboard: after "Show more" is activated with Enter the focus falls to the page body | `d9816002` | branch | M586 | 0 |
+| `ca-check1/I-9` | [minor] [verified] Phone (390): selecting a row gives no visible effect; the History panel and "Open in Terminal" sit about 11,000 px below | `d9816002` | branch | M586 | 0 |
+| `ca-check1/I-10` | [minor] [verified] Custom period "Apply" with both dates empty is accepted | `d9816002` | branch | M586 | 0 |
+| `ca-check1/I-11` | [minor] [verified] A valid file with zero rows says "No corporate action type is selected" | `d9816002` | branch | M586 | 0 |
+| `ca-check1/I-12` | [minor] [verified] The width of the type panel stays at 140 px after the page has been opened on a phone width | `d9816002` | branch | M586 | 0 |
+| `ca-check1/I-13` | [nit] [verified] "Show all types" (scope note) permanently changes the type selection | `d9816002` | branch | M586 | 0 |
+| `ca-check1/I-14` | [nit] [verified] The empty-state hint "Try a wider period…" is shown while the Period is paused by a search | `d9816002` | branch | M586 | 0 |
+| `ca-check1/I-16` | [nit] [verified] Keyword help does not mention it also matches the date-role words | `d9816002` | branch | M586 | 0 |
+| `ca-check1/I-18` | [nit] [verified] "Shareholder meeting" is truncated in the type panel at the default 208 px ("Shareholder mee…", at 1440 and 1180); the History title of a warra | `d9816002` | branch | M586 | 0 |
+| `ca-check1/I-19` | [nit] [verified] Statuses recompute at midnight only on a focus or visibility event | `d9816002` | branch | M586 | 0 |
+| `ca-check1/I-20` | [nit] [verified] A dividend of "Rp 0 per share" is shown as a value | `d9816002` | branch | M586 | 0 |
+| `ca-check1/I-21` | [nit] [verified] Accessibility: Period buttons are `role=radio` but each is a tab stop and the arrow keys do nothing; `aria-selected` is set on plain table rows | `d9816002` | branch | M586 | 0 |
+| `ca-check1/I-22` | [nit] [verified] `ml.symbol`'s registry line (`shared/edge-session.ts:73`, `where:`) does not list Corporate Actions among the pages that write it (the page wri | `d9816002` | branch | M586 | 0 |
+
+### Corporate Actions: integritas data (ca-check1 D) (6)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `ca-check1/D-1` | [minor] [verified] Past events of a ticker whose price history stopped say "the reference day has not come yet" | `c97bb984`, `d9816002` | branch | M586 | 0 |
+| `ca-check1/D-2` | [minor] [verified] Tooltip names "the cum date" / "the offer period's end" although the close used is another day (UD101 wording) | `d9816002` | branch | M586 | 0 |
+| `ca-check1/D-3` | [nit] [verified] Double rounding: the file rounds to 4 decimals, the page rounds again, 28 of 6,706 shown figures are off by 0.01 | `c97bb984`, `d9816002` | branch | M586 | 0 |
+| `ca-check1/D-4` | [minor] [verified: leak; suspected: identity] ETFs and a warrant series pass the "stocks only" filter and are labelled "possibly newly listed, suspended or deli | `c97bb984` | branch | M586 | 0 |
+| `ca-check1/D-7` | [nit] [verified on a fixture, latent] Reason text for a tender with no end date, and for a dividend without cum date | `c97bb984`, `d9816002` | branch | M586 | 0 |
+| `ca-check1/D-8` | [nit] [verified] `changed_terms` does not see a change of ticker, instrument code or date role | `c97bb984` | branch | M586 | 0 |
+
+### Corporate Actions: backend dan alur (ca-check1 B) (5)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `ca-check1/B-1` | [minor] [verified] The page's "Events to <date>" pill dates the last round that ADDED events, not the last Stockbit load | `c97bb984`, `d9816002` | branch | M586 | 0 |
+| `ca-check1/B-2` | [minor] [verified from repo] UD102's premise is out of date: a stockbit-updater upload no longer starts a round | `c97bb984` | branch | M586 | 0 |
+| `ca-check1/B-4` | [nit] [suspected] The build reads its six statements in autocommit, not one snapshot | `c97bb984` | branch | M586 | 0 |
+| `ca-check1/B-6` | [nit] [verified] Failed round after the events commit, and the ad hoc job, do not start the publisher | `c97bb984` | branch | M586 | 0 |
+| `ca-check1/B-7` | [nit] [verified] Two codes outside the universe that are not stocks show as "outside EDGE's list" | `c97bb984` | branch | M586 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 259 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 303 |
 | `fixed` | diuji ulang agen lain: beres | 196 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 8 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
 | `cannot_tell` | diuji ulang agen lain: tidak bisa dipastikan | 0 |
-| `open` | belum diperbaiki | 91 |
+| `open` | belum diperbaiki | 98 |
 | `accepted` | diterima user apa adanya | 4 |
 | `obsolete` | tidak berlaku lagi | 5 |
-| **Total** | | **563** |
+| **Total** | | **614** |
 
-Dari 91 baris `open`, 26 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
+Dari 98 baris `open`, 33 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).
