@@ -1,6 +1,6 @@
 {
   "note": "The commit each website runs, written at each deploy (AGENTS.md \"Findings and fixes\", rule 9; scripts/record_status.py reads it, and checks it against the newest RAILWAY_CHANGELOG.md entry naming the site's service). beta: edge-bff (main), its latest SUCCESS deployment; live: edge-bff-live (branch live).",
-  "beta": "4eebd74b7d8ff8437af9f04fd009c3712527efa0",
+  "beta": "725fa32d7aefe03048814331d1c5194a0ea11cdf",
   "live": "53b4fafb46f198a72d0a718a09748da58b0c1fa5",
-  "recorded": "2026-11-30"
+  "recorded": "2026-12-01"
 }

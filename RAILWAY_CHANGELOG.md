@@ -1,5 +1,17 @@
 # Railway changelog
 
+## 2026-12-01 — The beta on `725fa32d`: EXEC-SELECT-HOVER (Corporate Actions one selected event and its timeline mark, the tender -80 % mark; the Sector page's one selected-row ribbon; axis labels on hover on seven charts); the live site unchanged on `53b4fafb`
+
+- **The user's words (2026-12-01):** "Deploy" (asked with context: `main` `4eebd74b` → `725fa32d`, edge-bff only, the pages
+  Corporate Actions, Sector Analysis and Market Overview; nothing else moves).
+- **Before:** no deployment waiting or building; CI of `725fa32d` green on the branch (17 jobs).
+- **`main` `4eebd74b` → `725fa32d`** 02:52 UTC (fast-forward): `edge-bff` `288f9350` SUCCESS, 17 services SKIPPED; the beta's
+  `/version` `725fa32d`, `/ready` 200; the live site `/version` `53b4fafb`.
+- **Beta check (as the owner, read-only):** `verification/corp_action/live_check_dev.py`: 0 failed (78 rows at 1440 and 1280,
+  50 at 390, the Remarks and Status heads in the box, no sideways scroll, no console error); Market Overview % Above EMA on
+  hover: chips "Tue 15 Sep" and "63.1%"; Sector Cumulative return on hover: chips "Thu 8 Oct '26" and "−3.9%".
+- **Rollback:** redeploy `edge-bff` its previous SUCCESS deployment `13410235` (`4eebd74b`).
+
 ## 2026-11-30 — The beta on `4eebd74b`: the Corporate Actions page (EXEC-CORP-ACTION, admin only), its file, the Terminal's events format 5, the Stockbit change report; the live site unchanged on `53b4fafb`
 
 - **The user's words (2026-11-30):** "Ok with UD 101 jalankan pengecekan 4 agents sonnet 5.5 high, visual, data integrity
