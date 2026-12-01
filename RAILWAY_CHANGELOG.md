@@ -10,6 +10,8 @@
   before.
 - **Beta check (as the owner, read-only):** one move to the middle of the Sector Cumulative return chart: chips "Tue 27 Oct '26"
   and "−17.0%"; of the Momentum scatter: chips "−21.2%" and "−1.2%"; % Above EMA as before.
+- **CI of `d4bb224e` on `main`:** Backend tests red on its first attempt (run 46573313807: the edge-bff job, an unstable
+  Terminal browser test; ERRORS M587), green on the failed jobs' rerun (attempt 2); every other run green.
 - **Rollback:** redeploy `edge-bff` `288f9350` (`725fa32d`).
 
 ## 2026-12-01 — The beta on `725fa32d`: EXEC-SELECT-HOVER (Corporate Actions one selected event and its timeline mark, the tender -80 % mark; the Sector page's one selected-row ribbon; axis labels on hover on seven charts); the live site unchanged on `53b4fafb`

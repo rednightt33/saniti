@@ -8903,6 +8903,22 @@ in its staleness check.
   line 610. Fourth recurrence: a script that moves the pointers by each file's line diff (the one used here, in the
   session's scratchpad) is proposed to the user (M585).
 
+### M587 — Backend tests red on `d4bb224e` from two unstable edge-bff tests (2026-12-01; open: green on a rerun, not stabilised yet)
+
+- **Symptom:** the edge-bff job of Backend tests failed on `d4bb224e` twice with a different test each run:
+  `tests/test_live_terminal_locked.py::test_a_visitor_sees_no_closed_data_as_empty_and_reads_the_history_window` (the shell's
+  locked dialog not detached within 10 s after Escape, after 2 reruns; run 46573313807) and `tests/test_admin.py:148` (a
+  step-up code the test expects refused was accepted: `KeyError: 'error'`; run 46569097950). The deploy changed
+  `apps/edge-bff/sector` only; both tests passed on `725fa32d` (run 46564372237) and twice locally on `d4bb224e` (13 passed);
+  the failed jobs' rerun of run 46573313807 passed (attempt 2).
+- **Suspected causes (not verified):** the MFA test builds a wrong code from the current 30-second TOTP step, so near a step
+  boundary the "wrong" code can be valid in the server's ±1 step window; the locked-dialog test waits on the dialog's close in
+  a loaded CI runner. Checks that would confirm: the MFA test's code against the server's accepted window at the failing
+  second; the dialog test's timing under CPU load (`taskset`/a slow runner).
+- **Status:** OPEN; owner: the agent, next edge-bff test round (PLAN.md "Unstable edge-bff tests").
+- **Lesson:** a test built on the clock needs the clock pinned or the boundary avoided; a red run on files a deploy did not
+  touch is first rerun and then recorded, not ignored.
+
 ### M586 — Check ca-check1 of the Corporate Actions page: 51 findings of four checkers (visual, interactions, data integrity, backend), 44 fixed (2026-11-30; fixed in `c97bb984`, `d9816002`, on the beta since 2026-11-30 (`4eebd74b`); tested by its author only; 7 asked, UD103-UD107)
 
 - **Found:** the user ordered the check before the first deploy (UD100: "jalankan pengecekan 4 agents sonnet 5.5 high,

@@ -1541,3 +1541,10 @@ sebelumnya memakai 619 kombinasi IHSG 2016-2026, jadi terlalu besar. Koreksi (ko
 ±0,4-1,2 s): mulai 2022 ±4-8 jam, mulai 2024 ±2,5-5 jam; F02 dan F05 masing-masing ±12 juta baris (2022) atau ±7 juta (2024)
 untuk 76 entitas. Penyebab jam-jaman: ±23.000 SQL F02 terpisah (76 x ±300 kombinasi), bukan banyaknya data. F02 dihitung
 sekaligus untuk semua kombinasi dan entitas diusulkan sebagai langkah pertama (dibuktikan 0 beda dengan IHSG, diukur).
+
+## Unstable edge-bff tests (ERRORS M587, 2026-12-01)
+
+Owner: the agent. Trigger: the next edge-bff test round, or the next red run of either test. Stabilise
+`tests/test_admin.py` (the step-up code test: build the wrong code outside the server's accepted TOTP window, or pin the
+clock) and `tests/test_live_terminal_locked.py` (the locked dialog's close after Escape on a loaded runner), then record the fix
+in ERRORS M587.
