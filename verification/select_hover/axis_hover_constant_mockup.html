@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scatter Axis Hover</title>
+<style>
+  :root{--bg:#f6f6f5;--surface:#fff;--text:#111;--text-2:#555;--text-3:#8a8a8a;--border:#e6e6e3;--grid:#eeeeec;--up:#0a8f6a;--down:#e5484d;--chip:#111;--chip-t:#fff;--line-dim:#d4d4d1}
+  @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111;--surface:#1a1a1a;--text:#f2f2f2;--text-2:#bbb;--text-3:#8a8a8a;--border:#2c2c2c;--grid:#252525;--chip:#f2f2f2;--chip-t:#111;--line-dim:#3a3a3a}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:13px/1.45 Inter,system-ui,-apple-system,Segoe UI,sans-serif;padding:24px 16px}
+  .wrap{max-width:1100px;margin:0 auto}
+  h1{font-size:20px;font-weight:600;margin:0 0 4px}
+  p.lead{color:var(--text-2);margin:0 0 16px;max-width:760px}
+  .seg{display:inline-flex;border:1px solid var(--border);border-radius:8px;background:var(--surface);padding:2px}
+  .seg button{border:0;background:none;padding:4px 10px;border-radius:6px;font:inherit;font-size:12px;color:var(--text-2);cursor:pointer}
+  .seg button.on{background:var(--bg);color:var(--text);font-weight:600;box-shadow:0 0 0 1px var(--border)}
+  .grid{display:grid;grid-template-columns:minmax(0,640px);gap:16px}
+  @media (max-width:860px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px 20px}
+  .card h3{margin:0;font-size:14px;font-weight:600}
+  .card .sub{color:var(--text-3);font-size:12px;margin:2px 0 8px}
+  .box{position:relative}
+  svg{display:block;width:100%;height:auto;overflow:visible;touch-action:none}
+  .ax{fill:var(--text-3);font-size:10.5px;font-variant-numeric:tabular-nums}
+  .axt{fill:var(--text);font-size:11px;font-weight:600}
+  .q{fill:var(--text-3);font-size:10px;font-weight:600;letter-spacing:.04em}
+  .xl{stroke:#888;stroke-width:1;stroke-dasharray:4 3;shape-rendering:crispEdges}
+  .chip rect{fill:var(--chip)} .chip text{fill:var(--chip-t);font-size:10px;font-weight:700;font-variant-numeric:tabular-nums}
+  .tip{position:absolute;pointer-events:none;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-size:12px;box-shadow:0 4px 16px rgba(0,0,0,.08);white-space:nowrap}
+  .tip b{font-weight:600}
+  .note{margin-top:16px;color:var(--text-2);font-size:12.5px}
+  .note li{margin:4px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Label sumbu saat kursor masuk grafik</h1>
+  <p class="lead">Contoh scatter dengan data dummy, untuk menyamakan pemahaman. Begitu kursor masuk ke area plot, garis silang dan dua
+  label hitam (sumbu X dan Y) langsung muncul dan mengikuti kursor. Labelnya selalu duduk di posisi label sumbu, bukan menempel di kursor.</p>
+  <div class="grid">
+    <div class="card"><h3>Energy · stock momentum quadrant</h3><div class="sub">Scatter · across = 1M − IHSG, up = 5D − IHSG (pp)</div><div class="box" id="sc"></div></div>
+  </div>
+  <ul class="note">
+    <li><b>Masuk area plot</b> (di dalam sumbu): garis silang putus-putus dan dua label hitam langsung tampil, tanpa harus mengenai titik.</li>
+    <li><b>Di ruang kosong:</b> label menunjukkan nilai di posisi kursor (sumbu X: 1M vs IHSG, sumbu Y: 5D vs IHSG).</li>
+    <li><b>Dekat sebuah titik</b> (dalam 10 px): garis silang dan label menempel ke nilai titik itu, dan tooltip saham muncul.</li>
+    <li><b>Keluar area plot:</b> semuanya hilang. Di ponsel, ketuk atau geser di area plot untuk hasil yang sama.</li>
+  </ul>
+</div>
+<script>
+(() => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const mk = (n, a = {}, p) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e };
+  const pct = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1) + '%';
+  let rnd = 7; const r = () => (rnd = (rnd * 16807) % 2147483647) / 2147483647;
+
+  // chips: the hover layer shared by both charts (anchored to the axis labels, never to the pointer)
+  function layer(svg) {
+    const g = mk('g', { 'pointer-events': 'none', display: 'none' }, svg);
+    const v = mk('line', { class: 'xl' }, g), h = mk('line', { class: 'xl' }, g);
+    const cx = mk('g', { class: 'chip' }, g), cxr = mk('rect', { rx: 4, height: 20 }, cx), cxt = mk('text', { 'text-anchor': 'middle' }, cx);
+    const cy = mk('g', { class: 'chip' }, g), cyr = mk('rect', { rx: 4, height: 20 }, cy), cyt = mk('text', { 'text-anchor': 'middle' }, cy);
+    return {
+      show(geo, x, y, xt, yt) {
+        g.removeAttribute('display');
+        v.setAttribute('x1', x); v.setAttribute('x2', x); v.setAttribute('y1', geo.T); v.setAttribute('y2', geo.B);
+        h.setAttribute('x1', geo.L); h.setAttribute('x2', geo.R); h.setAttribute('y1', y); h.setAttribute('y2', y);
+        cxt.textContent = xt; cyt.textContent = yt;
+        const xw = cxt.getComputedTextLength() + 12, yw = cyt.getComputedTextLength() + 12;
+        const bx = Math.max(geo.L - 20, Math.min(geo.R + 20 - xw, x - xw / 2)), by = geo.xMid - 10;
+        cxr.setAttribute('x', bx); cxr.setAttribute('y', by); cxr.setAttribute('width', xw);
+        cxt.setAttribute('x', bx + xw / 2); cxt.setAttribute('y', by + 13.5);
+        const ry = Math.max(geo.T - 10, Math.min(geo.B - 10, y - 10)), rx = geo.yEdge - yw;   // right edge = the y labels' right edge
+        cyr.setAttribute('x', rx); cyr.setAttribute('y', ry); cyr.setAttribute('width', yw);
+        cyt.setAttribute('x', rx + yw / 2); cyt.setAttribute('y', ry + 13.5);
+      },
+      hide() { g.setAttribute('display', 'none') }
+    };
+  }
+  const local = (svg, e, W) => { const b = svg.getBoundingClientRect(), k = W / b.width; return [(e.clientX - b.left) * k, (e.clientY - b.top) * k] };
+  function tipAt(box, el, html, px, py, W) {
+    el.innerHTML = html; el.hidden = false;
+    const k = box.clientWidth / W, x = px * k, y = py * k, w = el.offsetWidth, h = el.offsetHeight;
+    el.style.left = Math.max(0, Math.min(box.clientWidth - w, x > box.clientWidth / 2 ? x - w - 14 : x + 14)) + 'px';
+    el.style.top = Math.max(0, Math.min(box.clientHeight - h, y - h / 2)) + 'px';
+  }
+
+  /* ---------- scatter ---------- */
+  {
+    const W = 520, H = 400, geo = { L: 56, R: 500, T: 16, B: 350 }; geo.xMid = geo.B + 18; geo.yEdge = geo.L - 6;
+    const xmin = -25, xmax = 15, ymin = -15, ymax = 8;
+    const X = v => geo.L + (v - xmin) / (xmax - xmin) * (geo.R - geo.L), Y = v => geo.B - (v - ymin) / (ymax - ymin) * (geo.B - geo.T);
+    const iX = px => xmin + (px - geo.L) / (geo.R - geo.L) * (xmax - xmin), iY = py => ymin + (geo.B - py) / (geo.B - geo.T) * (ymax - ymin);
+    const names = ['AADI', 'ADRO', 'BUMI', 'CUAN', 'DEWA', 'ENRG', 'GTSI', 'ITMG', 'MEDC', 'PGAS', 'PTBA', 'RAJA', 'HRUM', 'INDY', 'ELSA', 'BSSR', 'DOID', 'KKGI', 'MBAP', 'TOBA'];
+    const pts = names.map(t => ({ t, x: xmin + 3 + r() * (xmax - xmin - 6), y: ymin + 2 + r() * (ymax - ymin - 4), s: 3 + r() * 6 }));
+    const box = document.getElementById('sc'), svg = mk('svg', { viewBox: `0 0 ${W} ${H}` }, box);
+    for (const v of [-20, -10, 0, 10]) { mk('line', { x1: X(v), x2: X(v), y1: geo.T, y2: geo.B, stroke: v === 0 ? '#bbb' : 'var(--grid)' }, svg); mk('text', { class: 'ax', x: X(v), y: geo.B + 18 + 3.5, 'text-anchor': 'middle' }, svg).textContent = pct(v) }
+    for (const v of [-10, -5, 0, 5]) { mk('line', { x1: geo.L, x2: geo.R, y1: Y(v), y2: Y(v), stroke: v === 0 ? '#bbb' : 'var(--grid)' }, svg); mk('text', { class: 'ax', x: geo.yEdge, y: Y(v) + 3.5, 'text-anchor': 'end' }, svg).textContent = pct(v) }
+    mk('text', { class: 'q', x: geo.L + 8, y: geo.T + 12 }, svg).textContent = 'IMPROVING';
+    mk('text', { class: 'q', x: geo.R - 8, y: geo.T + 12, 'text-anchor': 'end' }, svg).textContent = 'LEADING';
+    mk('text', { class: 'q', x: geo.L + 8, y: geo.B - 8 }, svg).textContent = 'LAGGING';
+    mk('text', { class: 'q', x: geo.R - 8, y: geo.B - 8, 'text-anchor': 'end' }, svg).textContent = 'WEAKENING';
+    mk('text', { class: 'axt', x: (geo.L + geo.R) / 2, y: H - 4, 'text-anchor': 'middle' }, svg).textContent = '1M vs IHSG →';
+    const yt = mk('text', { class: 'axt', x: 0, y: 0, 'text-anchor': 'middle', transform: `translate(14 ${(geo.T + geo.B) / 2}) rotate(-90)` }, svg); yt.textContent = '5D vs IHSG →';
+    for (const p of pts) mk('circle', { cx: X(p.x), cy: Y(p.y), r: p.s, fill: p.y >= 0 ? 'var(--up)' : 'var(--down)', 'fill-opacity': .85 }, svg);
+    const lay = layer(svg), tip = Object.assign(document.createElement('div'), { className: 'tip', hidden: true }); box.appendChild(tip);
+    const move = e => {
+      const [px, py] = local(svg, e, W);
+      if (px < geo.L || px > geo.R || py < geo.T || py > geo.B) { lay.hide(); tip.hidden = true; return }
+      let best = null, bd = 1e9; for (const p of pts) { const d = Math.hypot(X(p.x) - px, Y(p.y) - py); if (d < bd) { bd = d; best = p } }
+      const near = best && bd <= best.s + 10;
+      if (near) {
+        lay.show(geo, X(best.x), Y(best.y), pct(best.x), pct(best.y));
+        tipAt(box, tip, `<b>${best.t}</b><br>1M vs IHSG ${pct(best.x)}<br>5D vs IHSG ${pct(best.y)}`, X(best.x), Y(best.y), W);
+      } else { lay.show(geo, px, py, pct(iX(px)), pct(iY(py))); tip.hidden = true }
+    };
+    svg.addEventListener('pointermove', move); svg.addEventListener('pointerdown', move);
+    svg.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { lay.hide(); tip.hidden = true } });
+  }
+
+})();
+</script>
+</body>
+</html>
