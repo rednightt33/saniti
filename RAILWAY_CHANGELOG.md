@@ -10,6 +10,8 @@
 - **Beta check (as the owner, read-only):** `verification/corp_action/live_check_dev.py`: 0 failed (78 rows at 1440 and 1280,
   50 at 390, the Remarks and Status heads in the box, no sideways scroll, no console error); Market Overview % Above EMA on
   hover: chips "Tue 15 Sep" and "63.1%"; Sector Cumulative return on hover: chips "Thu 8 Oct '26" and "−3.9%".
+- **CI of `725fa32d` on `main`:** every run green (Backend tests 46564372237, look-ahead gate 46564372269, generated files
+  46564372198, image builds 46564372219, record statuses 46564372196).
 - **Rollback:** redeploy `edge-bff` its previous SUCCESS deployment `13410235` (`4eebd74b`).
 
 ## 2026-11-30 — The beta on `4eebd74b`: the Corporate Actions page (EXEC-CORP-ACTION, admin only), its file, the Terminal's events format 5, the Stockbit change report; the live site unchanged on `53b4fafb`
