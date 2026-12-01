@@ -1,5 +1,17 @@
 # Railway changelog
 
+## 2026-12-01 — The beta on `d4bb224e`: the axis chips show as soon as the mouse is inside the plot (EXEC-SELECT-HOVER W3b); the live site unchanged on `53b4fafb`
+
+- **The user's words (2026-12-01):** "That's right." (the scatter mockup `verification/select_hover/axis_hover_constant_mockup.html`),
+  then "deploy" and, asked why the deploy waited for CI, "Kenapa harus nunggu CI hijau?": Wait for CI is off since 2026-11-23,
+  so the deploy went ahead while the branch's Backend tests (its run for `7236e39d` cancelled by the next push) still ran.
+- **`main` `725fa32d` → `d4bb224e`** 04:06 UTC (fast-forward; only `apps/edge-bff/sector` changed): `edge-bff` `35499b4f`
+  SUCCESS, 17 services SKIPPED; the beta's `/version` `d4bb224e`; the live site `/version` `53b4fafb`. No deployment waited
+  before.
+- **Beta check (as the owner, read-only):** one move to the middle of the Sector Cumulative return chart: chips "Tue 27 Oct '26"
+  and "−17.0%"; of the Momentum scatter: chips "−21.2%" and "−1.2%"; % Above EMA as before.
+- **Rollback:** redeploy `edge-bff` `288f9350` (`725fa32d`).
+
 ## 2026-12-01 — The beta on `725fa32d`: EXEC-SELECT-HOVER (Corporate Actions one selected event and its timeline mark, the tender -80 % mark; the Sector page's one selected-row ribbon; axis labels on hover on seven charts); the live site unchanged on `53b4fafb`
 
 - **The user's words (2026-12-01):** "Deploy" (asked with context: `main` `4eebd74b` → `725fa32d`, edge-bff only, the pages

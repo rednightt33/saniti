@@ -18994,3 +18994,10 @@ mana) dikirim 2026-11-30.
 - **Deploy beta:** `main` `4eebd74b` → `725fa32d` (hanya edge-bff: halaman Corporate Actions, Sector Analysis, Market Overview).
   Selesai 2026-12-01 02:52 UTC: edge-bff `288f9350` SUCCESS; cek beta sebagai owner lulus (Corporate Actions 0 gagal; label
   sumbu muncul di % Above EMA dan Cumulative return). `live` tetap `53b4fafb` (RAILWAY_CHANGELOG 2026-12-01).
+
+**Pesan user 2026-12-01 (verbatim, dengan screenshot stock momentum quadrant):** "ini bukan hover state, tapi selected state di pointnya. yang saya mau kalo constant kalau mouse masuk ke scatter/ panel maka langsung ada axis"; lalu "coba kasih saya dalam format HTML dulu for alignment before u execute", "scatter saja sederhana, agar saya cek hover statenya"; atas contoh `verification/select_hover/axis_hover_constant_mockup.html`: "That's right. Berlaku disini: tab market overview, percentage above EMA. Kemudian di sektor analysis, tab overview panel cumulative return dan momentum horizon versus horizon. Kemudian tab relative strength, panel stocks . Kemudian tab rotation, panel stocks momentum quadrant, kemudian tab pa kemudian tab panel breadth versus price. Ini adalah panel-panel yang perlu ditambahkan hover state."; "deploy".
+- **W3b `7236e39d`:** label sumbu tampil begitu kursor masuk area plot: scatter mengikuti kursor dan menempel ke titik dalam
+  10 px (`axhover.ts` `scatterAt`); grafik kumulatif selalu menampilkan label pada garis terdekat (sorotan dan tooltip tetap
+  bila dalam 14 px); rasio pasangan, Breadth vs price dan % Above EMA sudah begitu. Tes: vitest 131, cek tampilan
+  `select_hover` 11 langkah, regresi Sector 139 langkah. Beta di `d4bb224e` sejak 2026-12-01 04:06 UTC (RAILWAY_CHANGELOG);
+  diuji pembuatnya saja.
