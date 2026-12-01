@@ -455,7 +455,8 @@ export const rotC: Card = {
       // a dot drawn hollow at the edge keeps its true values in the chips
       const byT = new Map(st.map(s => [s.t, s]));
       dotHover(box, { L, R, T, B, W: Wd, xMid: rowMid(B + 18), yEdge: L - 6 }, $$('g.dt', box), d => 'rq:' + (d as HTMLElement).dataset.t,
-        d => { const s = byT.get((d as HTMLElement).dataset.t as string); return s ? { x: X(s.x), y: Y(s.y), xText: M.pct(s.x, 1), yText: M.pct(s.y, 1) } : null });
+        d => { const s = byT.get((d as HTMLElement).dataset.t as string); return s ? { x: X(s.x), y: Y(s.y), xText: M.pct(s.x, 1), yText: M.pct(s.y, 1) } : null },
+        { X, Y, fx: v => M.pct(v, 1), fy: v => M.pct(v, 1) });     // W3b: the chips follow the mouse inside the plot
       // the chosen stock: its figures and "Open in Terminal" (decision G: a dot opens that stock)
       if (hs) {
         const p = stockPop(box, X(hs.x), Y(hs.y), `<div class="ph"><b>${esc(hs.t)}</b><span class="muted">${esc(W.quad[hs.q])}</span></div><div class="kv"><span>1M ${esc(W.vs(bn))}</span><b class="${M.cls(hs.x)}">${M.pp(hs.x)}</b></div><div class="kv"><span>5D ${esc(W.vs(bn))}</span><b class="${M.cls(hs.y)}">${M.pp(hs.y)}</b></div><div class="btns"><button type="button" class="btn sm" data-close>${esc(W.close)}</button><button type="button" class="btn sm primary" data-term>${esc(W.term.open)}</button></div>`, { onClose: () => { S.rqT = null; c.redraw() } });

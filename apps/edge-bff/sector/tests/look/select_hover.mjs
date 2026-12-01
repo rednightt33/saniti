@@ -205,6 +205,28 @@ for (const w of [1440, 390]) for (const theme of ['light', 'dark']) await step(`
   must(!bad.length, bad.join('; '));
   await noSideways();
 });
+/* W3b (the user 2026-12-01, on the scatter mockup: "That's right."): the chips show as soon as the mouse is inside the plot,
+   with no search for a line or a dot: one move to the plot's middle shows them on every chart; they go when the mouse leaves */
+for (const theme of ['light', 'dark']) await step(`W3b the chips show at once inside the plot (1440, ${theme})`, async () => {
+  await open(1440, theme);
+  const bad = [];
+  for (const [t, name, box] of CHARTS) {
+    await tab(t);
+    const loc = page.locator(box).first();
+    if (!(await loc.count())) { bad.push(`${name}: no chart ${box}`); continue }
+    await loc.scrollIntoViewIfNeeded(); await settle(250);
+    // the svg's middle: inside every chart's plot, and (on purpose) on no line and no dot as a rule
+    const plot = await page.evaluate(box => { const r = document.querySelector(box + ' svg').getBoundingClientRect(); return { x: r.left + r.width * 0.5, y: r.top + r.height * 0.45 } }, box);
+    await page.mouse.move(plot.x, plot.y); await settle(120);
+    const c = await chips(box);
+    if (c.none || !c.yChip) bad.push(`${name}: ${c.none || 'no Y chip'} with the mouse in the plot's middle (${plot.x.toFixed(0)},${plot.y.toFixed(0)} in ${JSON.stringify(await page.evaluate(b => { const r = document.querySelector(b + ' svg').getBoundingClientRect(), q = document.querySelector(b).getBoundingClientRect(); return [r.left, r.top, r.width, r.height, q.left, q.top, q.width, q.height].map(Math.round) }, box))}, top element ${await page.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return e ? e.tagName + '.' + (e.getAttribute('class') || '') : null }, [plot.x, plot.y])})`);
+    else console.log(`  W3b ${theme} ${name}: X "${c.xChip.text}" Y "${c.yChip.text}"`);
+    await page.mouse.move(2, 2); await settle(100);
+    if (!(await chips(box)).none) bad.push(`${name}: the chips stay after the mouse left`);
+  }
+  must(!bad.length, bad.join('; '));
+});
+
 await step('W3 a tap on a dot shows its chips after the chart is drawn again (390, touch)', async () => {
   await ctx?.close();
   ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });

@@ -2,7 +2,7 @@
    the Y chip's right edge on the left labels' right edge (its left edge on a right axis's labels), its centre on the value;
    the X chip centred on the point's x and on the x labels' row; held inside only at the chart's edges. */
 import { describe, expect, it } from 'vitest';
-import { CHIP_H, CHIP_PX, OUT, chipRects, rowMid, type AxGeo } from '../src/axhover.ts';
+import { CHIP_H, CHIP_PX, OUT, SNAP, chipRects, rowMid, scatterAt, type AxGeo } from '../src/axhover.ts';
 
 const g: AxGeo = { L: 60, R: 400, T: 10, B: 200, W: 420, xMid: rowMid(230), yEdge: 54, yEdgeR: 406 };
 
@@ -34,5 +34,20 @@ describe('chipRects', () => {
   });
   it('gives no Y chip without a value', () => {
     expect(chipRects(g, { x: 100, y: null, xText: 'a', yText: null }, 10, 0).yr).toBeNull();
+  });
+});
+
+describe('scatterAt (W3b: the chips follow the mouse inside the plot, snap near a dot)', () => {
+  const g: AxGeo = { L: 50, R: 450, T: 10, B: 310, W: 470, xMid: 328, yEdge: 44 };
+  const sc = { X: (v: number) => 250 + v * 10, Y: (v: number) => 160 - v * 10, fx: (v: number) => v.toFixed(1), fy: (v: number) => v.toFixed(1) };
+  const dots = [{ p: { x: 300, y: 110, xText: '+5.0%', yText: '+5.0%' }, r: 4 }];
+  it('outside the plot: nothing', () => { expect(scatterAt(g, sc, 20, 100, dots)).toBeNull(); expect(scatterAt(g, sc, 200, 330, dots)).toBeNull() });
+  it('in empty space: the pointer itself, with the values the scales read back there', () => {
+    const a = scatterAt(g, sc, 150, 200, dots)!;
+    expect(a.dot).toBe(-1); expect(a.p).toMatchObject({ x: 150, y: 200, xText: '-10.0', yText: '-4.0' });
+  });
+  it('within SNAP px of a dot\'s edge: that dot', () => {
+    expect(scatterAt(g, sc, 300 + 4 + SNAP - 1, 110, dots)!.p.xText).toBe('+5.0%');
+    expect(scatterAt(g, sc, 300 + 4 + SNAP + 2, 110, dots)!.dot).toBe(-1);
   });
 });

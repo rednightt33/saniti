@@ -60,9 +60,12 @@ export function cumHover(box: HTMLElement, o: { geo(): Geo | null; lines(): Line
     const hit = best && bd < 14 ? best : null;
     o.pick(hit ? hit.n : null);
     const g2 = o.geo(), sv = svgOf(box), vd = box.querySelector('circle.hd') as SVGCircleElement | null;
-    if (!hit || !g2 || !sv || !vd) { tipHide(); axHide(sv); vd?.setAttribute('display', 'none'); return }
+    // W3b (the user 2026-12-01: "kalau mouse masuk ke scatter/ panel maka langsung ada axis"): inside the plot the chips always
+    // show, on the line nearest the pointer at that session; the highlight, the dot and the read-out stay for a line within 14 px
+    if (best && g2 && sv) { const bv = best.a[i] as number; axShow(sv, cumAxes(g2, box.clientWidth), { x: g2.X(i), y: g2.Y(bv), xText: M.tagDate(o.dates()[i]), yText: M.pct(bv, 1) }) }
+    else axHide(sv);
+    if (!hit || !g2 || !sv || !vd) { tipHide(); vd?.setAttribute('display', 'none'); return }
     const v = hit.a[i] as number;
-    axShow(sv, cumAxes(g2, box.clientWidth), { x: g2.X(i), y: g2.Y(v), xText: M.tagDate(o.dates()[i]), yText: M.pct(v, 1) });
     vd.setAttribute('cx', String(g2.X(i))); vd.setAttribute('cy', String(g2.Y(v))); vd.setAttribute('fill', hit.c || 'var(--text)'); vd.removeAttribute('display');
     tipShow(o.tip(hit.n, i, v), e);
   };

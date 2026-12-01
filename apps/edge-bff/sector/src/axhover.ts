@@ -79,19 +79,43 @@ export function axHide(svg: SVGSVGElement | null | undefined) {
 /** the svg element of a chart box */
 export const svgOf = (box: Element) => box.querySelector('svg') as SVGSVGElement | null;
 
-/* the dots of a scatter chart: a dot under the mouse, focused by the keyboard or tapped shows its crosshair and chips. A tap
-   usually draws the chart again (it locks the dot's sector or stock), so the tapped dot's key is kept and its chips are shown
-   again on the new drawing; a tap elsewhere in the chart clears it. */
+/** a scatter's two linear scales (value -> px) and how its tick labels write a value: the free crosshair reads them back */
+export interface AxScale { X(v: number): number; Y(v: number): number; fx(v: number): string; fy(v: number): string }
+export const SNAP = 10;          // a dot within this many px past its edge takes the crosshair (the user's mockup, 2026-12-01)
+const inv = (f: (v: number) => number) => { const a = f(0), b = f(1); return (px: number) => (px - a) / ((b - a) || 1) };
+/** where the crosshair goes for the pointer at (px, py) (pure; the tests read it): outside the plot nothing; within SNAP px of
+    a dot's edge that dot's point; else the pointer's own place with the values the scales read back there */
+export function scatterAt(g: AxGeo, s: AxScale, px: number, py: number, dots: { p: AxPoint; r: number }[]): { p: AxPoint; dot: number } | null {
+  if (px < g.L || px > g.R || py < g.T || py > g.B) return null;
+  let best = -1, bd = Infinity;
+  dots.forEach((d, k) => { if (d.p.y == null) return; const e = Math.hypot(d.p.x - px, d.p.y - py) - d.r; if (e < bd) { bd = e; best = k } });
+  if (best >= 0 && bd <= SNAP) return { p: dots[best].p, dot: best };
+  return { p: { x: px, y: py, xText: s.fx(inv(s.X)(px)), yText: s.fy(inv(s.Y)(py)) }, dot: -1 };
+}
+
+/* the dots of a scatter chart (EXEC-SELECT-HOVER W3b, the user 2026-12-01: "kalau mouse masuk ke scatter/ panel maka langsung
+   ada axis"): while the mouse is inside the plot the crosshair and the chips follow it, reading the axes' values at the
+   pointer; near a dot they snap to that dot. A dot focused by the keyboard or tapped shows its own. A tap usually draws the
+   chart again (it locks the dot's sector or stock), so the tapped dot's key is kept and its chips are shown again on the new
+   drawing; a tap elsewhere in the chart clears it. */
 let tapped: string | null = null;
-export function dotHover(box: HTMLElement, g: AxGeo, dots: Element[], key: (d: Element) => string, pt: (d: Element) => AxPoint | null) {
+export function dotHover(box: HTMLElement, g: AxGeo, dots: Element[], key: (d: Element) => string, pt: (d: Element) => AxPoint | null, scale?: AxScale) {
   const svg = svgOf(box), show = (d: Element) => { const p = pt(d); if (p) axShow(svg, g, p) }, hide = () => axHide(svg);
+  const geo = () => dots.map(d => { const p = pt(d), b = (d as SVGGraphicsElement).getBBox?.(); return { p: p as AxPoint, r: b ? Math.max(b.width, b.height) / 2 : 4 } }).filter(x => x.p);
   for (const d of dots) {
-    d.addEventListener('mouseenter', () => show(d));
-    d.addEventListener('mouseleave', hide);
     d.addEventListener('focus', () => show(d));
     d.addEventListener('blur', hide);
     d.addEventListener('pointerdown', e => { if ((e as PointerEvent).pointerType !== 'mouse') { tapped = key(d); show(d) } });
   }
+  if (scale && svg) {
+    let cache: { p: AxPoint; r: number }[] | null = null;
+    box.onpointermove = e => {
+      if (e.pointerType !== 'mouse') return;
+      const b = svg.getBoundingClientRect(), k = g.W / (b.width || g.W), at = scatterAt(g, scale, (e.clientX - b.left) * k, (e.clientY - b.top) * k, cache || (cache = geo()));
+      if (at) axShow(svg, g, at.p); else hide();
+    };
+    box.onpointerleave = e => { if (e.pointerType === 'mouse') hide() };
+  } else for (const d of dots) { d.addEventListener('mouseenter', () => show(d)); d.addEventListener('mouseleave', hide) }
   box.onpointerdown = e => { if (e.pointerType !== 'mouse' && !dots.some(d => d.contains(e.target as Node))) { tapped = null; hide() } };
   const again = tapped == null ? null : dots.find(d => key(d) === tapped);
   if (again) show(again);

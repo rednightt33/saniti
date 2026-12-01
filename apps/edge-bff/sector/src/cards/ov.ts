@@ -161,7 +161,8 @@ export const mmCard: Card = {
       // EXEC-SELECT-HOVER W3 (UD110 A): the hovered dot's two returns on the axes, as the tick labels write them
       const at = new Map(pts.map(p => [p.f, p]));
       dotHover(box, { L, R, T, B: H - B, W: Wd, xMid: rowMid(H - B + 14), yEdge: L - 6 }, $$('.ovx-dot', box), d => 'mm:' + (d as HTMLElement).dataset.n,
-        d => { const p = at.get((d as HTMLElement).dataset.n as string); return p ? { x: X(p.x), y: Y(p.y), xText: M.pct(p.x, 1), yText: M.pct(p.y, 1) } : null });
+        d => { const p = at.get((d as HTMLElement).dataset.n as string); return p ? { x: X(p.x), y: Y(p.y), xText: M.pct(p.x, 1), yText: M.pct(p.y, 1) } : null },
+        { X, Y, fx: v => M.pct(v, 1), fy: v => M.pct(v, 1) });     // W3b: the chips follow the mouse inside the plot
     });
   },
   detail(c): Detail {
