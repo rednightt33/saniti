@@ -319,8 +319,9 @@ def test_the_migration_adds_two_flags_and_an_items_family_no_plan_holds_and_refu
     with psycopg.connect(database) as c:
         rows = c.execute("SELECT capability_key, kind, data_scope, display_name FROM edge_bff.capabilities "
                          "WHERE capability_key LIKE 'broker\\_pnl%' ORDER BY 1").fetchall()
-        assert rows == [('broker_pnl.criterion', 'items', None, 'Broker P&L criteria'), ('broker_pnl.view', 'flag', None, 'Broker P&L'),
-                        ('broker_pnl_lab.custom', 'flag', None, 'Broker P&L custom period')]
+        # sorted here: the database's collation orders '.' and '_' differently (CI's put broker_pnl_lab first)
+        assert sorted(rows) == [('broker_pnl.criterion', 'items', None, 'Broker P&L criteria'), ('broker_pnl.view', 'flag', None, 'Broker P&L'),
+                                ('broker_pnl_lab.custom', 'flag', None, 'Broker P&L custom period')]
         assert not c.execute("SELECT 1 FROM edge_bff.plan_capabilities WHERE capability_key LIKE 'broker\\_pnl%'").fetchall()
     with psycopg.connect(database) as c, pytest.raises(psycopg.errors.RaiseException, match='ran already'):
         c.execute(MIGRATION.read_text())
