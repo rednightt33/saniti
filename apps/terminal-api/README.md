@@ -154,6 +154,16 @@ CONTRACT.md section 8b "3c in detail"; code `app/entitlements.py` (the headers),
   no new refusal (edge-bff gates those tabs itself). edge-bff keeps a page file it relayed in a process cache by sha256
   (`apps/edge-bff/app/pages.py`), so a file is granted, counted and audited here for the first owner that reads it in an
   edge-bff process, not for every reader (re-check R1-5, R1-31).
+- The Broker P&L queries (`POST /broker_pnl/aggregate`, `POST /broker_pnl/custom`; EXEC-BROKER-PNL,
+  `app/broker_pnl.py`, ROUTE_ACCESS `page-query`): the EDGE gateway key only, no data file, no audit row; edge-bff gates
+  the owner (`broker_pnl.view`, `broker_pnl_lab.custom`). Each runs a database function on the derived tables of
+  migration `20261206_001` (never Feature 05 for the aggregate) under its own limits: an in-process cache per refresh
+  (`as_of`, `calculated_at`) and request, a gate of queries at once (aggregate 4 with 16 waiting at most 5 s; Custom 1 with
+  2 waiting at most 10 s; then 429 `busy` with the wait) and a statement timeout (15 s; 60 s; 504 `broker_pnl_too_slow`).
+  Custom runs with work_mem 64 MB, at most 250 sessions (400 `custom_range_too_long` with the earliest `from` that fits);
+  its rows are JSON written by PostgreSQL and streamed, and an answer past `MAX_CUSTOM_BYTES` (120 MB) is stopped and
+  refused with 400 `custom_range_too_large` (this service serves the live site too). An owner call gets
+  `x-terminal-capabilities-applied` as every owner route. The shapes: `verification/broker_pnl/CONTRACT.md` section 5.1.
 
 **History cap and the cut (decision D2 = A).** With `history_days` N and a dataset's manifest `data_through` D (its date
 part), the window is the rows dated strictly after D − N days, with no upper bound. Example: N = 730, D = 2026-11-17:

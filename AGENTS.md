@@ -223,6 +223,14 @@ A question that only makes sense to someone who has read the earlier turns or EX
      (`--check`) also compares the three functions on dev with their newest migration. A figure of the page that divides a
      per-share amount by a stored close goes through `corporate_action_payout` (ERRORS M583), never through a close read
      directly.
+   - Broker P&L formulas (EXEC-BROKER-PNL, the same rule): `BROKER_PNL_FORMULAS.md` explains every figure of the Broker
+     P&L page in plain Indonesian with real examples. A change of `apps/terminal-publisher/broker_pnl.py`,
+     `apps/terminal-api/app/broker_pnl.py` or of the `feature_09_*` functions and `refresh_feature_09` updates it in the
+     same commit: run `python3 scripts/broker_pnl_formulas_doc.py --write`, rewrite the explanation and set its
+     `explained-for` line to the new fingerprints. `scripts/tests/test_broker_pnl_formulas_doc.py` (every push) compares
+     the document with the code; the daily workflow (`--check`) also compares the functions on dev with their newest
+     migration. The walk has one SQL implementation (`feature_09_positions`); the page's TypeScript walk for one stock
+     follows `verification/broker_pnl/CONTRACT.md` section 4 to the bit.
    - EDGE design system (user decision 2026-11-18, EXEC-DESIGN-SYSTEM): a new EDGE page, panel, chart or HTML mockup
      follows `.claude/skills/edge-design-system/` (spec v1.2, its canonical layer and components); a change to the
      system itself rebuilds its claude.ai copy as that folder's `README.md` says.

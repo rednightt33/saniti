@@ -148,6 +148,12 @@ jobs:
         if: always() && steps.database.outcome == 'success'
         run: python scripts/corp_action_formulas_doc.py --check
 
+      # EXEC-BROKER-PNL: red when BROKER_PNL_FORMULAS.md no longer explains the Broker P&L code, or when a feature_09
+      # function or refresh_feature_09 on dev differs from its newest migration (20261206_001)
+      - name: Check that BROKER_PNL_FORMULAS.md explains the Broker P&L code on dev
+        if: always() && steps.database.outcome == 'success'
+        run: python scripts/broker_pnl_formulas_doc.py --check
+
       - name: Close temporary Railway database connection
         if: always() && steps.database.outputs.created == 'true'
         shell: bash

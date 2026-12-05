@@ -1,5 +1,76 @@
 # Database changelog
 
+## 2026-12-05 — EXEC-BROKER-PNL P1: Feature_09 broker positions, the walk and the refresh (migration 20261206_001; applied on dev 2026-12-05 16:18 UTC, first refresh 16:21-16:23 UTC)
+
+- **The user's go (2026-12-05):** "setuju UD126, go P0 sampai P6" (EXEC.md EXEC-BROKER-PNL; decisions UD116-UD126;
+  build contract `verification/broker_pnl/CONTRACT.md` sections 2-5, updated with what was built and aligned with the
+  page's shapes, section 5.1).
+- **`20261206_001_feature_09_broker_position.sql`** (sha256 `4054a5f8…`): four Feature tables (expand-only; nothing the
+  live site's code reads changes):
+  `Feature_09_Broker_Basis` (the publisher's broker basis decisions, replaced by each refresh),
+  `Feature_09_Broker_Position` (per broker-side and preset period 20D/1M/3M/6M/YTD: the walk from 0 lots on the period's
+  first session, Regular board, common stocks, lots and prices on the published prices' basis; sparse daily net value),
+  `Feature_09_Broker_Series` (per stock and period: last close, price change, traded value, daily return and traded
+  value), `Feature_09_Broker_Stock` (per stock, period, investor all/D/F and show all/uw/pf: the page's figures);
+  functions `feature_09_universe`, `feature_09_sessions`, the ordered aggregate `feature_09_walk` (step
+  `feature_09_walk_step`), `feature_09_product`, `feature_09_positions` (the one implementation of the walk),
+  `feature_09_stock_days` (with the close before the range and the closes per session), `feature_09_stock_figures`
+  (the one implementation of the per-stock figures), `feature_09_aggregate` (terminal-api's broker pick and behaviour)
+  and `refresh_feature_09(date, jsonb)` (SECURITY DEFINER; EXECUTE only to the new NOLOGIN role `broker_pnl_refresher`,
+  granted to `terminal_publisher_login`); Table_Catalog (4, category Feature, VERIFIED), Column_Catalog and
+  Feature_Catalog v1 for all 73 columns (CALCULATION_VERIFIED); SELECT and EXECUTE (but the refresh) to
+  `terminal_market_reader` and `pgweb_reader`; nothing to PUBLIC or the AI roles. Not exposed to the AI.
+- **Rehearsal (local PostgreSQL 16, `verification/broker_pnl/db/REHEARSAL.md`, VERDICT PASS, 33 checks):**
+  hand-computed broker-sides (two buys at two prices, a sell beyond the lots held, a full sell-out, a basis factor 2), the
+  prototype's own `compute()` in Chromium on the same synthetic rows (920 broker-sides equal to the bit, 445 per-stock
+  rows over 76 period x filter combinations within 1e-9), the publisher module and terminal-api's queries as their
+  logins, the page's answer shapes.
+- **Dev jobs (orc-test-runner, `scripts/onboarding/run_job.sh`; params and job scripts in
+  `verification/broker_pnl/db/jobs/`, plans in `verification/broker_pnl/db/explain/`):**
+  - `8041ee6b` read-only probe: 862 common stocks (`Security Type` stock; 21 without a sector, kept as "Other"), 440
+    broker dates 2025-01-02 .. 2026-11-09 equal to the IHSG calendar, every stock traded on 2026-11-09 has a close,
+    owner `postgres`, the roles present, 67 price actions since 2025 (13 splits, 17 bonus shares, 37 rights issues).
+  - `7d9c369f` DRYRUN (sha256 `946c687f…`, the first draft; rolled back): objects and catalog rows; BBCA 3M (2026-08-11
+    .. 2026-11-09) 134 broker-sides, 40 underwater, 84 in profit; the reader walks BBCA and is refused the refresh.
+  - `a9575c67` DRYRUN with the refresh (sha256 `06f87a60…`; rolled back): the refresh 112.3 s (20D 4.5 s, 1M 5.1 s,
+    3M 16.6 s, 6M 29.7 s, YTD 56.4 s; 43,401 / 43,860 / 54,349 / 60,187 / 67,880 broker-sides; Position 181 MB, Stock
+    11 MB, Series 6 MB); but feature_09_aggregate 88 s for a pick of 3 brokers (3M) and 654 s for one behaviour (YTD):
+    the tables had no statistics inside the transaction, every step was estimated at one row and the Corr. step ran per
+    stock. Fixed (`feature_09_stock_figures` PL/pgSQL, materialized steps, no nested loops but LATERAL, no JIT; ANALYZE
+    inside the refresh).
+  - `855c1cf2` DRYRUN with the refresh (sha256 `1b0bdd08…`; rolled back): the refresh 117.8 s; the aggregate 0.65 s
+    (pick of 3, 3M) and 3.8 s (dipadd, YTD), its statement sorting 31 M rows (Corr.'s merge join rescanned per stock).
+    Fixed: Corr.'s sums as two aggregates joined once.
+  - `68412274` DRYRUN with the refresh of the final file (sha256 `4054a5f8…`; rolled back): the refresh 85.1 s; the
+    aggregate 0.44 s (pick of 3, 3M) and 1.20 s (dipadd, YTD).
+  - `a9fb7d13` **APPLY** (16:18 UTC; two earlier starts stopped at the runner guard, `DEPLOYMENT_LIST_FAILED`, before
+    anything ran): objects, 4 / 73 / 73 catalog rows, grants (the publisher login may refresh, the reader may not;
+    terminal_api_login reads the tables and runs the aggregate; `market_ai_sql_reader` neither), 440 sessions, the preset
+    starts 20D 2026-10-13, 1M 2026-10-12, 3M 2026-08-11, 6M 2026-05-06, YTD 2026-01-02; BBCA 3M walked: 134 broker-sides
+    (124 holding, 40 underwater, 84 in profit, 10 flat), net +Rp 19.08 B, unrealized −Rp 174.3 B, realized −Rp 966.5 B,
+    close Rp 5,325, the largest side YU-F 6,047,765 lots at Rp 5,747.20 (underwater −Rp 255.3 B); the reader is refused
+    the refresh.
+  - `dedea76b` **the first refresh** `refresh_feature_09('2026-11-09', '[]')` (one start stopped at `SET_FAILED` before
+    anything ran): 88.4 s (20D 4.5 s, 1M 4.3 s, 3M 12.9 s, 6M 24.7 s, YTD 41.4 s); broker-sides 43,401 / 43,860 /
+    54,349 / 60,187 / 67,880 (holding 31,180 / 31,540 / 39,259 / 43,170 / 48,064), stocks 844 / 844 / 849 / 853 / 856,
+    Stock rows 7,554 / 7,557 / 7,629 / 7,671 / 7,698; Position 181 MB (269,677 rows), Series 6.3 MB (4,246), Stock 11 MB
+    (38,109), Basis empty (the publisher passes its decisions on its first run with the family). BBCA 3M stored equals
+    feature_09_positions over the same range (134 sides, the sums of lots, realized, unrealized and net value equal);
+    BBCA 3M all/all: 40 underwater, 84 in profit, underwater loss −Rp 341.6 B, net +Rp 19.1 B, up share 0.667, Corr.
+    0.108, price −16.47%; the 3M stocks with the largest underwater loss: EMAS (−Rp 933.5 B, depth −33.0%), ISAT, BRMS,
+    PTRO, CUAN. feature_09_aggregate as terminal_market_reader: a pick of 3 brokers over 3M 0.50 s cold, 0.44 s warm;
+    dipadd over YTD 4.76 s cold, 1.35 s warm (terminal-api's aggregate timeout set to 15 s). terminal-api's Custom
+    statements at the default work_mem: 3M 28.6 s, YTD 97.7 s, the whole range cancelled at 180 s.
+    `scripts/audit_feature_catalog_semantics.py` exit 0 (the four tables 7 / 25 / 11 / 30 definitions for as many
+    columns).
+  - `f0630e2c` terminal-api's Custom statements with work_mem 64 MB (as its Custom transaction now sets): 3M (63
+    sessions) 1.7 s + 9.3 s, 27 MB of JSON; YTD (204) 5.9 s + 30.5 s, 76 MB; 2025-01-02 .. 2026-11-09 (440) 19.8 s +
+    128.7 s, 158 MB: terminal-api refuses a Custom range of more than 250 sessions before the walk (400
+    `custom_range_too_long`) and an answer past 120 MB. The aggregate (dipadd, YTD) 1.74 s.
+  - Postgres memory: `POSTGRES_MEMORY_CHECK` READY after each job (1.11, 1.04, 1.86, 1.58 GB);
+    `scripts/restart_postgres.py --apply` at 16:36:18 UTC (deployment `387a3c04`, 11 s, the beta's and the live site's
+    `/ready` 200).
+
 ## 2026-12-05 — Corporate Actions for the paid plan (edge_bff, migration 20261205_050; applied on dev 2026-12-05)
 
 - **The user's words (2026-12-05, the live promotion, UD115 and UD106):** "1. A — Promosikan semua 181 commit: Sector
