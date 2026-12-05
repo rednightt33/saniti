@@ -53,7 +53,7 @@ roles (EXECUTE of every function revoked from PUBLIC; no grant to market_ai_sql_
 *Changed by P1 (2026-12-05), with the reason:* a fourth table, `Feature_09_Broker_Series` (the per-stock series that Corr.
 needs under any filter, so feature_09_aggregate never reads Feature 05 or the prices); the Position table keeps the
 side's daily net value **sparse** (`day_index`, `day_net_value`: only the sessions it traded; a dense array per side was
-about 215 MB for the five presets, the sparse one a third of it); the basis rows given **replace** the stored ones (the
+about 215 MB of arrays for the five presets, the sparse ones about 100 MB: the whole table was 181 MB in the DRYRUN on dev); the basis rows given **replace** the stored ones (the
 publisher passes every decision it holds, so a removed action cannot linger); the universe keeps the 21 common stocks
 without a sector (shown as "Other", as the Overview and Sector Analysis do: "with a sector" would have dropped real
 common stocks such as PLIN); a `terms` factor applies to every session before its ex date also when the ex date is after
