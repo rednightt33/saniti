@@ -16810,6 +16810,8 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD110 | (answered 2026-11-30: A, "label X = tanggal sesi itu, label Y = nilai garis yang ditunjuk pada tanggal itu, dan tooltip ringkasan yang sekarang tetap ada") EXEC-SELECT-HOVER H (2026-11-30): the axis labels on hover for the line charts (% Above EMA, Cumulative return, the stocks of a sector, Breadth vs price): (A, proposed) the crosshair snaps to the data, the X label = the session's date, the Y label = the value of the line under the pointer at that date (on % Above EMA and Breadth vs price, the line nearest the pointer), the existing read-out kept; (B) the Y label = the pointer's height, not a line's value | 2026-11-30 with context | the hover of six charts | before EXEC-SELECT-HOVER |
   | UD111 | (answered 2026-11-30: "ya") EXEC-SELECT-HOVER H (2026-11-30): "tab pa…" in the user's list: the Pair matrix tab's ratio chart (A ÷ B with its band)? | 2026-11-30 with context | the list of charts | before EXEC-SELECT-HOVER |
   | UD112 | (not answered yet; the user 2026-12-01 gave the deploy) EXEC-SELECT-HOVER (2026-11-30), three small follow-ups: (a) the Sector page's detail-window tables (`.fw-tb`) keep a different ribbon gap (their cells' 8 px padding): align them too; (b) Market Overview's Sector Performance chart (the same engine as % Above EMA) could take the same axis labels; (c) write the axis hover label into the EDGE design system (reference/charts.md; its claude.ai copy is rebuilt as its README says) so new charts follow it | 2026-11-30 with context | nothing | before the next visual round |
+  | UD113 | EXEC-SELECT-HOVER W4 (2026-12-05): the handoff v2 (1A, 1C) puts the line charts' Y chip at the value under the pointer (free crosshair); UD110 A (2026-11-30) put it at the value of the pointed line on that date. Which one for % Above EMA, Cumulative return, Relative strength Stocks, the pair ratio and Breadth vs price? | 2026-12-05 with context and the mockup's switch | W4 | before W4 starts |
+  | UD114 | EXEC-SELECT-HOVER W4 (2026-12-05): the handoff v2 (1A, 1B) keeps the scatter crosshair at the pointer (a dot near it shows only its tooltip); W3b (2026-12-01, "That's right." on the mockup) snaps it to a dot within 10 px. Which one for the three scatters? | 2026-12-05 with context and the mockup's switch | W4 | before W4 starts |
   | UD92 | (answered 2026-11-30: "UD92 OK" for (1)-(4) as recommended: sort by one column, a ticker search ignores the Period, stocks only, a "New" mark; the go for C0 and C1-C4 asked again, separately in the chat) EXEC-CORP-ACTION (2026-11-30): page decisions from the audit: (1) a column-head click sorts by that column only (as the Screener) or adds a level (as the HTML); (2) a ticker search shows all its events whatever the Period, or stays within it; (3) stocks only, or ETFs and funds too (R-LQ45X, XCID); (4) a "New" mark on events first seen in the latest Stockbit round (`first_seen_at`); and the go for C0 (a read-only job on orc-test-runner, an upload) and C1-C4 on the branch and dev | 2026-11-30 with context | EXEC-CORP-ACTION | before C0 |
 - **Carried open parts (AGENTS.md "Findings and fixes", rule 1: a part left open has an owner and a trigger).** From
   the test-out of 2026-11-22 (`wf_c72ae04c-a73`) and its fix round:
@@ -19001,3 +19003,22 @@ mana) dikirim 2026-11-30.
   bila dalam 14 px); rasio pasangan, Breadth vs price dan % Above EMA sudah begitu. Tes: vitest 131, cek tampilan
   `select_hover` 11 langkah, regresi Sector 139 langkah. Beta di `d4bb224e` sejak 2026-12-01 04:06 UTC (RAILWAY_CHANGELOG);
   diuji pembuatnya saja.
+
+**Permintaan user 2026-12-05 (verbatim, dengan screenshot "Depth vs size" dan lampiran `edge-broker-pnl-final.html`,
+`chart-hover-crosshair-zoom-handoff.md` v2, `chart_tests.py`):** "Ada new task for you. Ini berkaitan dengan front-end kita di
+bagian main. Specifically, sebenarnya ini hanya berkaitan dengan masalah visual saja. yang dalam scope adalah page Market
+Overview panel % Above EMA kemudian page Sector Analysis Tab: overview * cumulative return * horizon vs horizon Tab:Sector
+Analysis * Stocks Tab:Rotation * Rotation map * stock momentum quadrant Tab: pair matrix * Infra / Tech Tab: Breadth * Breadh
+vs price ... interaksi scatter plot tersebut, perhatikan hover state-nya, kemudian kalau di scroll, dia bisa zoom in and zoom
+out. ... Feel free to confirm di main dan di live. dan sebelum kamu execute, kamu bisa kasih ke saya chart afternya untuk saya
+confirm how it looks like after the execution."
+- **W4 (belum dieksekusi, menunggu konfirmasi contoh dan UD113/UD114):** delapan panel mendapat handoff v2 Track 1:
+  1A (label sumbu = hover state label tick: tinggi 16 px, 10.5 px, garis 3 3, label tick yang tertutup disembunyikan), 1B
+  untuk tiga scatter (Momentum: horizon vs horizon, Rotation map, Stock momentum quadrant: scroll zoom dua sumbu, seret geser,
+  seret sumbu, klik dua kali sumbu, Reset zoom, "N of M in view") dan 1C untuk lima grafik bertanggal (% Above EMA, Cumulative
+  return, Relative strength Stocks, rasio pasangan, Breadth vs price: scroll zoom tanggal, Shift+scroll geser, sumbu kanan
+  sendiri). "Tab: Sector Analysis → Stocks" dibaca sebagai tab Relative strength, panel Stocks (daftar user 2026-12-01).
+- **Contoh sesudah:** `verification/select_hover/chart_zoom_mockup.html` (data contoh): 25/25 uji penerimaan handoff §6 yang
+  berlaku (SC-01..SC-11, TZ-01..TZ-07 per grafik, lebar 390 px, tanpa error), diuji pembuatnya saja.
+- **Cek main dan live (2026-12-05):** beta `d4bb224e` membawa label sumbu W3b; live `53b4fafb` belum membawa label sumbu sama
+  sekali (`axhover.ts` tidak ada di commit itu; 175 commit di antaranya). Live hanya bergerak atas permintaan user.
