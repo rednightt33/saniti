@@ -92,7 +92,12 @@ ITEM_KEYS = frozenset({'ids', 'stages', 'all'})
 # EXEC-MU-ACCOUNTS "Production environment" (user 2026-11-19): the AI Monitor, the admin pages and every lab item live on
 # the beta site only. A capability key is '<tab>.<name>' (the catalog's rule; an item key '<tab>.<kind>:<id>'), so the
 # beta-only keys are those of these tabs, the admin rights rights.py grants (ADMIN_RIGHTS) and the lab-stage items.
-BETA_ONLY_TABS = frozenset({'monitor', 'admin'})
+# EXEC-BROKER-PNL (UD126, the user 2026-12-05: "keep saja filter custom di beta ... untuk nanti ke live, hanya custom yang
+# di jendela detail saham"): the family broker_pnl_lab (broker_pnl_lab.custom, the main page's Custom periods) is not a
+# page of the shell but lives on the beta only too. BETA_ONLY_PAGES are the shell's own pages the live site never
+# offers (auth/config hidden_tabs names them, so the public answer names no beta-only family that has no rail entry)
+BETA_ONLY_PAGES = frozenset({'monitor', 'admin'})
+BETA_ONLY_TABS = BETA_ONLY_PAGES | {'broker_pnl_lab'}
 ADMIN_RIGHT_CAPABILITIES = frozenset(RIGHT_CAPABILITIES.values())
 # Track guest (module docstring): the one owner key of every visitor (never an account's, which are u_<hex>; config.py
 # refuses it for EDGE_OWNER and EDGE_ADMIN_OWNERS), and the role and status a guest principal names (it has no account)

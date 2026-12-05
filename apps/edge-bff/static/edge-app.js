@@ -252,6 +252,8 @@ const paths = {
     navSector: element(fragment, null, element("path", { d: "M19.5 13.5A8 8 0 1 1 10.5 4.5" }), element("path", { d: "M13.5 3.5a7 7 0 0 1 7 7h-7z" })),
     // EXEC-CORP-ACTION F4: the Corporate Actions icon (a calendar with two lines: dated company events), the prototype's
     "navCorp_actions": element(fragment, null, element("rect", { x: "3.5", y: "5", width: "17", height: "15", rx: "2" }), element("path", { d: "M3.5 9.5h17M8 3v4M16 3v4M7.5 13.5h3M7.5 16.5h6" })),
+    // EXEC-BROKER-PNL P4: the Broker P&L icon (the prototype's: a price path over a dashed cost line and a base line)
+    "navBroker_pnl": element(fragment, null, element("path", { d: "M4 19h16" }), element("path", { d: "M4 9h16", "stroke-dasharray": "2 2.5" }), element("path", { d: "M5 6l4 6 4-2 6 7" })),
     // EXEC-WATCHLIST L5: the Watchlist icon of the design (the eye, i-watch)
     navWatchlist: element(fragment, null, element("path", { d: "M2.5 12S6.2 5.5 12 5.5 21.5 12 21.5 12 17.8 18.5 12 18.5 2.5 12 2.5 12z" }), element("circle", { cx: "12", cy: "12", r: "3" })),
     // EXEC-RADAR R7: the Radar icon of R10 (user 2026-11-14: "Untuk icon sudah oke")
@@ -353,10 +355,10 @@ function SectionTitle({ children, action }) { return element("div", { className:
 // EDGE backtest (CONTRACT.md section 10): the Backtest tab next to Terminal; EXEC-SCREENER: the Screener tab next to Backtest
 // EXEC-OVERVIEW O4 (decision 7, 2026-11-15: "OK"): the Overview tab first in the rail; EXEC-WATCHLIST L5: Watchlist after it;
 // EXEC-SECTOR-ANALYSIS S3 (the user's go 2026-11-26): Sector Analysis right after Overview
-const nav = [[EdgeLabels.overview.nav, "overview"], [EdgeLabels.sector.nav, "sector"], [EdgeLabels.watchlist.nav, "watchlist"], ["Monitor", "monitor"], [EdgeLabels.terminal.nav, "terminal"], [EdgeLabels.backtest.nav, "backtest"], [EdgeLabels.screener.nav, "screener"], [EdgeLabels.radar.nav, "radar"], [EdgeLabels["corp_actions"].nav, "corp_actions"]];
+const nav = [[EdgeLabels.overview.nav, "overview"], [EdgeLabels.sector.nav, "sector"], [EdgeLabels.watchlist.nav, "watchlist"], ["Monitor", "monitor"], [EdgeLabels.terminal.nav, "terminal"], [EdgeLabels.backtest.nav, "backtest"], [EdgeLabels.screener.nav, "screener"], [EdgeLabels.radar.nav, "radar"], [EdgeLabels["corp_actions"].nav, "corp_actions"], [EdgeLabels["broker_pnl"].nav, "broker_pnl"]];
 // EXEC-RADAR R7, EXEC-OVERVIEW O4: an owner page shows only when the session says its data can be read
 // (/api/v1/auth/session capabilities)
-const OWNER_PAGES = ["overview", "sector", "watchlist", "radar", "corp_actions"];
+const OWNER_PAGES = ["overview", "sector", "watchlist", "radar", "corp_actions", "broker_pnl"];
 // live checker S1: a tab this site does not offer (the live site: the Monitor) is never in the rail (Edge.offers).
 // 3e (CONTRACT 8b, "every tab is always shown"): an owner page is left out only where the session says its data cannot be
 // read at all (capabilities[r] false: no terminal-api); a visitor sees it too, and a tab the principal cannot open shows
@@ -364,7 +366,7 @@ const OWNER_PAGES = ["overview", "sector", "watchlist", "radar", "corp_actions"]
 const navShown = ([, r]) => Edge.offers(r) && (!OWNER_PAGES.includes(r) || Edge.auth?.capabilities?.[r] !== false);
 // the tab of a workspace path, its name in the rail, and whether the principal may open it (<tab>.view)
 const TAB_PATHS = {"/terminal":"terminal", "/backtest":"backtest", "/screener":"screener", "/radar":"radar",
-    "/overview":"overview", "/sector":"sector", "/corp_actions":"corp_actions", "/watchlist":"watchlist", "/monitor":"monitor"};
+    "/overview":"overview", "/sector":"sector", "/corp_actions":"corp_actions", "/broker_pnl":"broker_pnl", "/watchlist":"watchlist", "/monitor":"monitor"};
 const tabName = tab => (nav.find(([, r]) => r === tab) || [tab])[0];
 const homeRoute = () => Edge.offers("monitor") ? "monitor" : "terminal";
 // the tab of a page frame, from its /<tab>-app/ address (3e, the example mode: the lock box's sender)
@@ -376,7 +378,7 @@ let shellGo = null;
 addEventListener("message", e => {
     if (e.origin !== location.origin || e.data?.type !== "edge-nav" || !shellGo) return;
     const frames = [...document.querySelectorAll("iframe.terminal-frame")].map(f => f.contentWindow);
-    if (!frames.includes(e.source) || !["terminal", "backtest", "screener", "radar", "overview", "sector", "corp_actions", "watchlist"].includes(e.data.route)) return;
+    if (!frames.includes(e.source) || !["terminal", "backtest", "screener", "radar", "overview", "sector", "corp_actions", "broker_pnl", "watchlist"].includes(e.data.route)) return;
     shellGo(e.data.route);
 });
 function Shell({ route, go, children, chart = false, mobilePanelOpen = false, guest = false }) {
@@ -1264,6 +1266,14 @@ function CorpActionsPage({ go }) {
     return element(Shell, { route: "corp_actions", go: go, chart: true },
         element("main", { className: "terminal-page" },
             element("iframe", { className: "terminal-frame", src: "/corp_actions-app/", title: EdgeLabels["corp_actions"].frameTitle })));
+}
+// EXEC-BROKER-PNL P4 (the user's go 2026-12-05: "setuju UD126, go P0 sampai P6"): Broker P&L is its own page
+// (/broker_pnl-app/, built from apps/edge-bff/broker_pnl) in the same kind of same-origin frame; its data comes from
+// /api/v1/broker_pnl (broker_pnl.view: the admin only until the user releases it, UD123).
+function BrokerPnlPage({ go }) {
+    return element(Shell, { route: "broker_pnl", go: go, chart: true },
+        element("main", { className: "terminal-page" },
+            element("iframe", { className: "terminal-frame", src: "/broker_pnl-app/", title: EdgeLabels["broker_pnl"].frameTitle })));
 }
 function SectorPage({ go }) {
     return element(Shell, { route: "sector", go: go, chart: true },
@@ -3009,6 +3019,7 @@ const ROUTES = [
     {path:"/overview", names:["overview"], auth:true, title:"overview"},
     {path:"/sector", names:["sector"], auth:true, title:"sector"},
     {path:"/corp_actions", names:["corp_actions"], auth:true, title:"corp_actions"},
+    {path:"/broker_pnl", names:["broker_pnl"], auth:true, title:"broker_pnl"},
     {path:"/watchlist", names:["watchlist"], auth:true, title:"watchlist"},
     // Phase 4: the admin page of the beta (main.py /admin; the live site answers 404); opened by admin.access
     {path:"/admin", names:["admin"], auth:true, title:"admin", needs:"admin.access"},
@@ -3098,7 +3109,7 @@ function App() {
     // 3e, the example mode (ERRORS M527): its example where the server serves one (ExampleTabPage), else LockedTabPage
     if (tab && Edge.offers(tab) && Array.isArray(Edge.auth?.access?.capabilities) && !Edge.can(`${tab}.view`))
         return element(ExampleTabPage,{go,route:tab});
-    return shown === "/terminal" ? element(TerminalPage,{go}) : shown === "/backtest" ? element(BacktestPage,{go}) : shown === "/screener" ? element(ScreenerPage,{go}) : shown === "/radar" ? element(RadarPage,{go}) : shown === "/overview" ? element(OverviewPage,{go}) : shown === "/sector" ? element(SectorPage,{go}) : shown === "/corp_actions" ? element(CorpActionsPage,{go}) : shown === "/watchlist" ? element(WatchlistPage,{go}) : shown === "/admin" ? element(AdminPage,{go}) : Edge.offers("monitor") ? element(Monitor,{go}) : element(TerminalPage,{go});
+    return shown === "/terminal" ? element(TerminalPage,{go}) : shown === "/backtest" ? element(BacktestPage,{go}) : shown === "/screener" ? element(ScreenerPage,{go}) : shown === "/radar" ? element(RadarPage,{go}) : shown === "/overview" ? element(OverviewPage,{go}) : shown === "/sector" ? element(SectorPage,{go}) : shown === "/corp_actions" ? element(CorpActionsPage,{go}) : shown === "/broker_pnl" ? element(BrokerPnlPage,{go}) : shown === "/watchlist" ? element(WatchlistPage,{go}) : shown === "/admin" ? element(AdminPage,{go}) : Edge.offers("monitor") ? element(Monitor,{go}) : element(TerminalPage,{go});
 }
 
 refresh();

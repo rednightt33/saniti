@@ -1,0 +1,149 @@
+/* EXEC-BROKER-PNL P5: the pickers of the filter bar and the stock window (the prototype's openPicker 1448, openTickJump
+   1476), the Custom date popover (cusPop 2255) and Alt+B's period picker on a price chart (rsStart 2271). D-13: Apply with
+   an empty date says so, and the popover opens on the period shown (a preset's dates after a preset, never a stale custom
+   range). D-01: Alt+B reads the date under the pointer (lw.ts). Alt+B and Custom on the main page need the beta's
+   broker_pnl_lab.custom (state S.canCustom); the stock window has its own on both sites (UD126). */
+import * as M from './model.ts';
+import { S } from './state.ts';
+import { bgClose } from './groups.ts';
+import type { RsHost } from './lw.ts';
+import { W } from './words.ts';
+
+const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as T | null;
+const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => [...r.querySelectorAll(s)] as T[];
+const esc = M.esc;
+const CHEV = '<svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+type Item = { v: string; side?: string; sub: string; sec?: string };
+export const pickItems = (k: 'brk' | 'tk'): Item[] => {
+  const u = S.u as M.Universe;
+  return k === 'brk' ? u.keys.map(x => ({ v: x, side: x.slice(-1), sub: x.endsWith('-D') ? W.bar.domestic : W.bar.foreign }))
+    : [...u.info.values()].map(s => ({ v: s.t, sub: s.name, sec: s.sector })).sort((a, b) => a.v.localeCompare(b.v));
+};
+const pickTag = (k: string, it: Item) => (k === 'brk' ? `<span class="bk ${it.side === 'D' ? 'd' : 'f'}">${esc(it.v)}</span>` : `<b class="pk-t">${esc(it.v)}</b>`);
+export function pickBtn(k: 'brk' | 'tk', sel: string[]) {
+  const n = sel.length, all = k === 'brk' ? W.bar.allBrokers : W.bar.allTickers, many = k === 'brk' ? W.bar.brokers(n) : W.bar.tickers(n);
+  return `<button type="button" class="pkb${n ? ' chg' : ''}" data-pk="${k}" aria-haspopup="dialog" aria-expanded="false">${esc(n ? (n <= 2 ? sel.join(', ') : many) : all)}${CHEV}</button>`;
+}
+export function closePicker() { $$('.pk').forEach(p => p.remove()); $$('.pkb[aria-expanded="true"]').forEach(b => b.setAttribute('aria-expanded', 'false')) }
+/** the multi-select picker: search on top, the list with checkboxes on the left, the added ones on the right */
+export function openPicker(btn: HTMLElement, apply: (k: 'brk' | 'tk', v: string[]) => void) {
+  closePicker();
+  const k = btn.dataset.pk as 'brk' | 'tk', items = pickItems(k), draft = new Set(S.F[k]), noun = k === 'brk' ? 'broker' : 'ticker';
+  let q = '', sec = 'all'; btn.setAttribute('aria-expanded', 'true');
+  const secs = k === 'tk' ? [...new Set(items.map(it => it.sec).filter(Boolean) as string[])].sort() : [];
+  const pop = document.createElement('div'); pop.className = 'pk'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', k === 'brk' ? W.picker.brokers : W.picker.tickers);
+  (btn.parentNode as HTMLElement).appendChild(pop);
+  pop.innerHTML = `<label class="pk-q"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-search"/></svg><input type="text" placeholder="${k === 'brk' ? W.picker.searchBroker : W.picker.searchTicker}" aria-label="${k === 'brk' ? W.picker.searchBroker : W.picker.searchTicker}"></label>${secs.length ? `<div class="pk-sec" role="group" aria-label="${W.picker.sector}"></div>` : ''}<div class="pk-b"><div class="pk-l"></div><div class="pk-a"></div></div><div class="pk-f"><button type="button" class="btn sm pk-no">${W.picker.cancel}</button><button type="button" class="btn sm primary pk-ok">${W.picker.apply(0)}</button></div>`;
+  const paint = () => {
+    const Q = q.toUpperCase(), shown = items.filter(it => (sec === 'all' || it.sec === sec) && (!Q || it.v.includes(Q) || (it.sub || '').toUpperCase().includes(Q))), all = shown.length > 0 && shown.every(it => draft.has(it.v));
+    ($('.pk-l', pop) as HTMLElement).innerHTML = `<div class="pk-h"><label><input type="checkbox" class="pk-all" ${all ? 'checked' : ''}> ${Q || sec !== 'all' ? W.picker.selectShown : W.picker.selectAll}</label><span>${esc(W.picker.count(shown.length, noun))}</span></div><div class="pk-list">${shown.map(it => `<label class="pk-r"><input type="checkbox" value="${esc(it.v)}" ${draft.has(it.v) ? 'checked' : ''}>${pickTag(k, it)}<span class="pk-s">${esc(it.sub || '')}</span></label>`).join('') || `<div class="pk-e">${W.picker.noMatch}</div>`}</div>`;
+    if (secs.length) {
+      const cnt = (sv: string) => items.filter(it => sv === 'all' || it.sec === sv).length;
+      ($('.pk-sec', pop) as HTMLElement).innerHTML = ['all', ...secs].map(sv => `<button type="button" class="${sv === sec ? 'on' : ''}" data-s="${esc(sv)}" aria-pressed="${sv === sec}">${sv === 'all' ? W.picker.allSectors : esc(sv)} <span>${cnt(sv)}</span></button>`).join('');
+      $$('.pk-sec button', pop).forEach(b => (b.onclick = () => { sec = b.dataset.s as string; paint() }));
+    }
+    const added = items.filter(it => draft.has(it.v));
+    ($('.pk-a', pop) as HTMLElement).innerHTML = `<div class="pk-h"><span>${esc(W.picker.added(noun, added.length))}</span>${added.length ? `<button type="button" class="pk-clr">${W.picker.clear}</button>` : ''}</div><div class="pk-list">${added.map(it => `<div class="pk-r on">${pickTag(k, it)}<span class="pk-s">${esc(it.sub || '')}</span><button type="button" class="pk-x" data-v="${esc(it.v)}" aria-label="${esc(W.picker.remove(it.v))}">×</button></div>`).join('') || `<div class="pk-e">${esc(W.picker.none(noun))}</div>`}</div>`;
+    ($('.pk-ok', pop) as HTMLElement).textContent = W.picker.apply(added.length);
+    ($('.pk-all', pop) as HTMLInputElement).onchange = e => { shown.forEach(it => ((e.target as HTMLInputElement).checked ? draft.add(it.v) : draft.delete(it.v))); paint() };
+    $$<HTMLInputElement>('.pk-l .pk-list input', pop).forEach(c => (c.onchange = () => { if (c.checked) draft.add(c.value); else draft.delete(c.value); paint() }));
+    $$('.pk-x', pop).forEach(x => (x.onclick = () => { draft.delete(x.dataset.v as string); paint() }));
+    const cl = $('.pk-clr', pop); if (cl) cl.onclick = () => { draft.clear(); paint() };
+  };
+  paint();
+  if (pop.getBoundingClientRect().right > innerWidth - 8) { pop.style.left = 'auto'; pop.style.right = '0' }
+  if (pop.getBoundingClientRect().left < 8) { pop.style.left = 8 - (btn.parentNode as HTMLElement).getBoundingClientRect().left + 'px'; pop.style.right = 'auto' }
+  const inp = $('.pk-q input', pop) as HTMLInputElement; inp.focus(); inp.oninput = () => { q = inp.value.trim(); paint() };
+  ($('.pk-no', pop) as HTMLElement).onclick = () => { closePicker(); btn.focus() };
+  ($('.pk-ok', pop) as HTMLElement).onclick = () => { const v = items.filter(it => draft.has(it.v)).map(it => it.v); closePicker(); apply(k, v) };
+  pop.addEventListener('click', e => e.stopPropagation());
+  pop.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); closePicker(); btn.focus() } });
+}
+/** the ticker switcher of the stock window: the same search and sector chips; one pick opens that stock */
+export function openTickJump(btn: HTMLElement, cur: string, pick: (t: string) => void) {
+  closePicker(); btn.setAttribute('aria-expanded', 'true');
+  const items = pickItems('tk'), secs = [...new Set(items.map(it => it.sec).filter(Boolean) as string[])].sort(); let q = '', sec = 'all';
+  const pop = document.createElement('div'); pop.className = 'pk pk1'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', W.picker.openStock); (btn.parentNode as HTMLElement).appendChild(pop);
+  pop.innerHTML = `<label class="pk-q"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-search"/></svg><input type="text" placeholder="${W.picker.searchTicker}" aria-label="${W.picker.searchTicker}"></label><div class="pk-sec" role="group" aria-label="${W.picker.sector}"></div><div class="pk-one" role="listbox"></div>`;
+  const paint = () => {
+    const Q = q.toUpperCase(), shown = items.filter(it => (sec === 'all' || it.sec === sec) && (!Q || it.v.includes(Q) || (it.sub || '').toUpperCase().includes(Q)));
+    ($('.pk-sec', pop) as HTMLElement).innerHTML = ['all', ...secs].map(sv => `<button type="button" class="${sv === sec ? 'on' : ''}" data-s="${esc(sv)}" aria-pressed="${sv === sec}">${sv === 'all' ? W.picker.allSectors : esc(sv)}</button>`).join('');
+    $$('.pk-sec button', pop).forEach(b => (b.onclick = () => { sec = b.dataset.s as string; paint() }));
+    ($('.pk-one', pop) as HTMLElement).innerHTML = shown.map(it => `<button type="button" role="option" class="pk-o${it.v === cur ? ' cur' : ''}" data-v="${esc(it.v)}" aria-selected="${it.v === cur}"><b class="pk-t">${esc(it.v)}</b><span class="pk-s">${esc(it.sub || '')}</span><span class="pk-s">${esc(it.sec || '')}</span></button>`).join('') || `<div class="pk-e">${W.picker.noMatch}</div>`;
+    $$('.pk-o', pop).forEach(o => (o.onclick = () => { closePicker(); pick(o.dataset.v as string) }));
+  };
+  paint();
+  if (pop.getBoundingClientRect().right > innerWidth - 8) { pop.style.left = 'auto'; pop.style.right = '0' }
+  const inp = $('.pk-q input', pop) as HTMLInputElement; inp.focus(); inp.oninput = () => { q = inp.value.trim(); paint() };
+  pop.addEventListener('click', e => e.stopPropagation());
+  pop.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); closePicker(); btn.focus() } });
+}
+
+/* ---- the Custom date popover (D-13) ---- */
+let CUS: HTMLElement | null = null;
+export function cusClose() { if (CUS) { CUS.remove(); CUS = null; return true } return false }
+/** `dates`: the sessions that can be picked (the page's: the meta file's; a stock window's: its stock's); `cur`: the period
+    shown (its dates fill the popover); `apply` gets the dates snapped to sessions */
+export function cusPop(btn: HTMLElement, dates: string[], cur: { from: string; to: string } | null, apply: (r: { from: string; to: string }) => void) {
+  bgClose(); cusClose(); if (dates.length < M.MINW + 1) return;
+  const r = btn.getBoundingClientRect(), c = cur ?? { from: dates[Math.max(1, dates.length - 21)], to: dates[dates.length - 1] };
+  CUS = document.createElement('div'); CUS.className = 'bgm cusp'; CUS.setAttribute('role', 'dialog'); CUS.setAttribute('aria-label', W.cus.label);
+  CUS.addEventListener('click', e => e.stopPropagation());
+  CUS.innerHTML = `<div class="cusp-r"><label>${W.cus.from}<input type="date" value="${c.from}" min="${dates[1]}" max="${dates[dates.length - 1]}"></label><label>${W.cus.to}<input type="date" value="${c.to}" min="${dates[1]}" max="${dates[dates.length - 1]}"></label></div>
+    <div class="cusp-e" role="alert"></div><div class="cusp-h">${esc(W.cus.hint(M.MINW))}</div>
+    <div class="cusp-f"><button type="button" class="btn sm" data-a="x">${W.cus.cancel}</button><button type="button" class="btn sm primary" data-a="ok">${W.cus.apply}</button></div>`;
+  document.body.appendChild(CUS);
+  CUS.style.left = Math.max(8, Math.min(r.left, innerWidth - CUS.offsetWidth - 8)) + 'px'; CUS.style.top = r.bottom + 6 + 'px';
+  const [i1, i2] = $$<HTMLInputElement>('input', CUS), er = $('.cusp-e', CUS) as HTMLElement;
+  [i1, i2].forEach(i => i.addEventListener('input', () => (er.textContent = '')));
+  CUS.onkeydown = e => { if (e.key === 'Escape') { e.stopPropagation(); cusClose(); btn.focus() } };
+  CUS.onclick = e => {
+    e.stopPropagation(); const a = (e.target as HTMLElement).closest('button'); if (!a) return;
+    if (a.dataset.a === 'x') { cusClose(); btn.focus(); return }
+    if (!i1.value || !i2.value) { er.textContent = W.cus.empty; return }
+    const s = M.snapCustom(dates, i1.value, i2.value); if (!s) { er.textContent = W.cus.empty; return }
+    cusClose(); apply(s);
+  };
+  i1.focus();
+}
+
+/* ---- Alt+B: pick the period on a price chart (2H) ---- */
+let RSM: { ov: HTMLElement; tst: HTMLElement } | null = null, RSHOV: RsHost | null = null;
+export const rsOpen = () => !!RSM;
+export function rsEnd() { if (RSM) { RSM.ov.remove(); RSM.tst.remove(); RSM = null; return true } return false }
+/** the chart the picker starts on: the one under the pointer, else the open window's, else the first shown; a chart of
+    the main page only when it may set the page's period (S.canCustom) */
+export function rsHost(win: HTMLElement | null): RsHost | null {
+  const ok = (x: RsHost | null) => !!x && document.body.contains(x) && !!x._rs && x.getClientRects().length > 0 && !x.dataset.rsOff && (!win || win.contains(x));
+  if (ok(RSHOV)) return RSHOV;
+  if (win) return ($$('[data-rs]', win) as RsHost[]).find(ok) ?? null;
+  return ($$('[data-rs]') as RsHost[]).find(ok) ?? null;
+}
+export function rsTrack(e: PointerEvent) { if (!RSM) RSHOV = (e.target as Element)?.closest?.('[data-rs]') as RsHost | null }
+/** `dates`: the host chart's dates (index = the chart's session index); `apply` gets the two picked dates */
+export function rsStart(host: RsHost, dates: string[], apply: (a: string, b: string) => void) {
+  rsEnd(); const api = host._rs; if (!api) return; const R = api.rect();
+  const ov = document.createElement('div'); ov.className = 'rs-ov'; Object.assign(ov.style, { left: R.left + 'px', top: R.top + 'px', width: R.width + 'px', height: R.height + 'px' });
+  ov.innerHTML = '<div class="rs-band" hidden></div><div class="rs-l" hidden></div><div class="rs-l" hidden></div><div class="rs-d" hidden></div>';
+  const tst = document.createElement('div'); tst.className = 'rs-t'; tst.setAttribute('role', 'status'); tst.innerHTML = `<span>${W.altb.hint}</span><button type="button">${W.altb.cancel}</button>`;
+  document.body.append(ov, tst); tst.style.left = Math.max(8, R.left + 8) + 'px'; tst.style.top = Math.max(8, R.top + 8) + 'px';
+  const [band, l1, l2, dl] = [...ov.children] as HTMLElement[], txt = $('span', tst) as HTMLElement;
+  ($('button', tst) as HTMLElement).onclick = e => { e.stopPropagation(); rsEnd() };
+  let a: number | null = null, b: number | null = null, down = false, moved = false;
+  const N = dates.length, hw = (d: number) => Math.max(2, Math.abs(api.xOf(Math.min(N - 1, d + 1)) - api.xOf(Math.max(0, d - 1))) / 4);
+  const X = (d: number) => api.xOf(d) - R.left, line = (el: HTMLElement, d: number | null) => { el.hidden = d == null; if (d != null) el.style.left = X(d) + 'px' };
+  const draw = (hov: number | null) => {
+    if (a == null) { line(l1, null); line(l2, null); band.hidden = true; dl.hidden = hov == null; if (hov != null) { dl.style.left = X(hov) + 'px'; dl.dataset.t = M.fDY(dates[hov]) } txt.textContent = hov != null ? M.fDY(dates[hov]) : W.altb.hint; return }
+    dl.hidden = true; const e = b ?? hov ?? a, lo = Math.min(a, e), hi = Math.max(a, e);
+    line(l1, lo); line(l2, hi); band.hidden = false; band.style.left = X(lo) - hw(lo) + 'px'; band.style.width = X(hi) - X(lo) + hw(lo) + hw(hi) + 'px';
+    txt.textContent = `${M.fDY(dates[lo])} – ${M.fDY(dates[hi])}` + (down || b != null ? '' : W.altb.last);
+  };
+  RSM = { ov, tst };
+  ov.addEventListener('pointermove', e => { const d = api.dAt(e.clientX); if (d == null) return; if (down && d !== a) moved = true; draw(d) });
+  ov.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return; e.preventDefault(); const d = api.dAt(e.clientX); if (d == null) return; ov.setPointerCapture(e.pointerId);
+    if (a == null) { a = d; down = true; moved = false; draw(d) } else { const x = a; rsEnd(); apply(dates[x], dates[d]) }
+  });
+  ov.addEventListener('pointerup', e => { if (!down) return; down = false; const d = api.dAt(e.clientX); if (moved && d != null && d !== a) { const x = a as number; rsEnd(); apply(dates[x], dates[d]) } else draw(a) });
+  ov.addEventListener('pointerleave', () => { if (a == null) draw(null) });
+}

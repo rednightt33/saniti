@@ -240,7 +240,12 @@ def test_the_mfa_page_takes_a_fresh_code_then_starts_the_set_up_again(fixture_se
 PLANTED = 'planted-private-value-0123456789'
 INTERNAL = 'http://terminal-api.railway.internal:8080/api/terminal/v1/state'
 FAMILY_SAMPLE = {'radar': 'radar-days', 'overview': 'overview-meta', 'watchlist': 'watchlist-stocks', 'sector': 'sector-meta',
-                 'corp_actions': 'corp_actions-events'}
+                 'corp_actions': 'corp_actions-events', 'broker_pnl': 'broker_pnl-meta'}
+# EXEC-BROKER-PNL P4: the Broker P&L data routes beside its page files, each called with a valid sample (a path's
+# {ticker}, a POST's body), so the planted answer reaches the relay (the beta's lab family broker_pnl_lab included)
+ROUTE_SAMPLE = {'/api/v1/broker_pnl/aggregate': ('/api/v1/broker_pnl/aggregate', {'period': '3M', 'brokers': ['YP-D']}),
+                '/api/v1/broker_pnl/stock/{ticker}': ('/api/v1/broker_pnl/stock/BBCA', None),
+                '/api/v1/broker_pnl_lab/custom': ('/api/v1/broker_pnl_lab/custom', {'from': '2026-10-01', 'to': '2026-11-09'})}
 
 
 class Planted(FakeApi):
@@ -302,6 +307,8 @@ def walk(c, app, h):
         for method in sorted(route.methods):
             if route.path == '/api/terminal/v1/{path:path}':
                 calls = [(m, f'/api/terminal/v1/{s}', b) for m, s, b in terminal_samples() if m == method]
+            elif route.path in ROUTE_SAMPLE:
+                calls = [(method, *ROUTE_SAMPLE[route.path])]
             else:
                 parts = route.path.split('/')               # /api/v1/<family>/... or /api/v1/examples/<family>/...
                 family = parts[4] if parts[3] == 'examples' else parts[3]
@@ -399,18 +406,19 @@ GOOGLE = re.compile(r'fonts\.(?:googleapis|gstatic)\.com')
 PAGES = {'/': 'static/index.html', '/terminal-app/': 'terminal/index.html', '/backtest-app/': 'backtest/index.html',
          '/screener-app/': 'screener/index.html', '/radar-app/': 'radar/index.html', '/overview-app/': 'overview/index.html',
          '/watchlist-app/': 'watchlist/index.html', '/admin-app/': 'admin/index.html',
-         '/sector-app/': 'sector/index.html', '/corp_actions-app/': 'corp_actions/index.html'}
+         '/sector-app/': 'sector/index.html', '/corp_actions-app/': 'corp_actions/index.html',
+         '/broker_pnl-app/': 'broker_pnl/index.html'}
 
 
 def page_sources():
     """Every page's source and every stylesheet, script and page module EDGE serves or builds (no build output)."""
     for folder in ('static', 'terminal/src', 'backtest/src', 'screener/src', 'radar/src', 'overview/src', 'watchlist/src',
-                   'admin/src', 'sector/src', 'corp_actions/src', 'shared', 'app'):
+                   'admin/src', 'sector/src', 'corp_actions/src', 'broker_pnl/src', 'shared', 'app'):
         for p in sorted((EDGE / folder).rglob('*')):
             if p.is_file() and p.suffix in ('.html', '.css', '.js', '.ts', '.py', '.mjs') and not (
                     set(p.relative_to(EDGE).parts) & {'node_modules', 'dist', 'dist-fixture', 'terminal-app', 'backtest-app',
                                                       'screener-app', 'radar-app', 'overview-app', 'watchlist-app',
-                                                      'admin-app', 'sector-app', 'corp_actions-app'}):
+                                                      'admin-app', 'sector-app', 'corp_actions-app', 'broker_pnl-app'}):
                 yield p
     for page in PAGES.values():
         yield EDGE / page

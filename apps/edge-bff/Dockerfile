@@ -112,6 +112,22 @@ COPY catalog/releases.json /build/catalog/releases.json
 COPY corp_actions/ ./
 RUN npm run build
 
+# EXEC-BROKER-PNL P5 (the user's go 2026-12-05: "setuju UD126, go P0 sampai P6"): the Broker P&L page (broker_pnl/,
+# TypeScript + Vite, the port of the user's prototype edge-broker-pnl-final.html, lightweight-charts 5.2.1 as the
+# Terminal) is built here into ../static/broker_pnl-app (its vite.config.ts writes there, as the Corporate Actions page)
+# and copied into the image's static/broker_pnl-app. Its figures are the publisher's files broker_pnl/ relayed by
+# /api/v1/broker_pnl (app/broker_pnl.py); the page walks one stock's brokers itself for its stock window and Custom
+# periods (CONTRACT.md section 4). The build output is not kept in git.
+FROM node:22-slim AS broker_pnl
+WORKDIR /build/broker_pnl
+COPY broker_pnl/package.json broker_pnl/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY shared /build/shared
+# 3f round 2: every page build applies the release filter (shared/release-filter.mjs), which stops without this file
+COPY catalog/releases.json /build/catalog/releases.json
+COPY broker_pnl/ ./
+RUN npm run build
+
 # EXEC-WATCHLIST L5 (user go 2026-11-16): the Watchlist page (watchlist/, TypeScript + Vite, the approved light mockup
 # watchlist_light_mockup.html) is built here into its dist/ and copied into static/watchlist-app. It shares no source with
 # the other pages and computes no figure: every number is the publisher's (watchlist/watchlist-stocks.*.json.gz), relayed
@@ -161,6 +177,7 @@ COPY --from=radar /build/radar/dist ./static/radar-app
 COPY --from=overview /build/overview/dist ./static/overview-app
 COPY --from=sector /build/sector/dist ./static/sector-app
 COPY --from=corp_actions /build/static/corp_actions-app ./static/corp_actions-app
+COPY --from=broker_pnl /build/static/broker_pnl-app ./static/broker_pnl-app
 COPY --from=watchlist /build/watchlist/dist ./static/watchlist-app
 COPY --from=admin /build/admin/dist ./static/admin-app
 RUN useradd --uid 10001 --create-home edge && chmod -R a+rX /app/app /app/catalog /app/screener /app/static

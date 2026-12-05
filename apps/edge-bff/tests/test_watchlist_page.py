@@ -121,8 +121,8 @@ def test_the_shell_wording_and_routes_name_the_watchlist():
     # EXEC-SECTOR-ANALYSIS S3: Sector Analysis between Overview and the Watchlist (the user's go 2026-11-26)
     assert ('[[EdgeLabels.overview.nav, "overview"], [EdgeLabels.sector.nav, "sector"], [EdgeLabels.watchlist.nav, '
             '"watchlist"], ["Monitor", "monitor"]') in page
-    assert 'const OWNER_PAGES = ["overview", "sector", "watchlist", "radar", "corp_actions"];' in page
-    assert '"radar", "overview", "sector", "corp_actions", "watchlist"].includes(e.data.route)' in page
+    assert 'const OWNER_PAGES = ["overview", "sector", "watchlist", "radar", "corp_actions", "broker_pnl"];' in page
+    assert '"radar", "overview", "sector", "corp_actions", "broker_pnl", "watchlist"].includes(e.data.route)' in page
     assert 'src: "/watchlist-app/", title: EdgeLabels.watchlist.frameTitle' in page
     assert 'navWatchlist:' in page
 

@@ -1,0 +1,337 @@
+"""EXEC-BROKER-PNL P4 (the user's go 2026-12-05: "setuju UD126, go P0 sampai P6"; verification/broker_pnl/CONTRACT.md
+sections 3 and 5): the Broker P&L page's data through this gateway (app/broker_pnl.py).
+
+- /api/v1/broker_pnl/index and /file/<name> relay terminal-api's family `broker_pnl` (app/pages.py PageFiles: the
+  gateway key, broker_pnl.view before the caches, the family's names and codes);
+- POST /api/v1/broker_pnl/aggregate checks its body (period, investor, show, at most 20 broker-side keys, behaviour),
+  names every wrong field and what it takes, and relays terminal-api's answer through client.public_data;
+- GET /api/v1/broker_pnl/stock/<ticker> asks terminal-api's /bundle for price, broker and events with the principal's
+  headers, reads only the files its window needs, checks them against their sha256, keeps the Regular board, and cuts
+  the window: from 2025-01-02 on the beta, 365 days back from the newest price on the live site (UD126 "1B");
+- POST /api/v1/broker_pnl_lab/custom: behind broker_pnl_lab.custom, a family of principal.BETA_ONLY_TABS: 404 NOT_FOUND on
+  the live site for everyone, the admin's '*' included; the public auth/config does not name it;
+- the migration 20261206_050: two flags, no plan row, refuses a second run; the tab is released, the lab family is not
+  a tab of the release file; no plan holds broker_pnl.view, so a paid account is refused (UD123: the admin only).
+The page itself (apps/edge-bff/broker_pnl, built into static/broker_pnl-app) has its own tests (vitest, tests/look)."""
+import dataclasses
+import gzip
+import hashlib
+import json
+from pathlib import Path
+
+import httpx
+import psycopg
+import pytest
+from fastapi.testclient import TestClient
+
+from app import broker_pnl as bp, main, releases
+from app.config import LIVE
+from app.main import create_app
+from app.principal import BETA_ONLY_PAGES, BETA_ONLY_TABS, beta_only
+from conftest import FakeOrc
+from test_beta_live_site import db, live_of
+from test_edge import ORIGIN, login
+from test_plan_catalog import subscribe
+from test_principal import make_user, on, sign_in, workers  # noqa: F401 - the fixtures
+from test_terminal_access import KEY, URL, FakeApi, api, terminal_calls  # noqa: F401 - the fixture
+
+ROOT = Path(__file__).resolve().parents[3]
+MIGRATION = ROOT / 'database/migrations/20261206_050_edge_bff_broker_pnl_capability.sql'
+PLANTED = 'planted-private-value-0123456789'
+
+
+def gz(doc):
+    return gzip.compress(json.dumps(doc, separators=(',', ':')).encode(), mtime=0)
+
+
+def price(dates, close):
+    return {'schema_version': 1, 'dataset': 'price', 'columns': ['d', 'o', 'h', 'l', 'c', 'v'], 'd': dates,
+            'o': close, 'h': close, 'l': close, 'c': close, 'v': [1] * len(dates)}
+
+
+def broker(rows):
+    cols = ['d', 'b', 'i', 'm', 'bv', 'sv', 'bl', 'sl', 'bf', 'sf']
+    return {'schema_version': 1, 'dataset': 'broker', 'columns': cols, **{c: [r[k] for r in rows] for k, c in enumerate(cols)}}
+
+
+# the bucket: yearly files of 2024 (outside every window), 2025 and 2026, the broker archive, the events file with a basis
+FILES = {
+    'price-2024': gz(price(['2024-12-30', '2024-12-31'], [900, 905])),
+    'price-2025': gz(price(['2025-01-02', '2025-06-02', '2025-11-20', '2025-12-30'], [910, 950, 1000, 1010])),
+    'price-2026': gz(price(['2026-01-02', '2026-11-09', '2026-11-20'], [1020, 1100, 1110])),
+    'broker-archive': gz(broker([['2024-12-30', 'XA', 'Domestic', 'Regular', 1e6, 0, 10, 0, 1, 0]])),
+    'broker-2025': gz(broker([['2025-01-02', 'XA', 'Domestic', 'Regular', 910000, 0, 10, 0, 1, 0],
+                              ['2025-06-02', 'XA', 'Domestic', 'Negotiated', 9e6, 0, 100, 0, 1, 0],
+                              ['2025-06-02', 'XB', 'Foreign', 'Regular', 0, 95000, 0, 1, 0, 1],
+                              ['2025-11-20', 'XB', 'Foreign', 'Regular', 50000, 50000, 1, 1, 1, 1]])),
+    'broker-2026': gz(broker([['2026-11-09', 'XA', 'Domestic', 'Regular', 0, 110000, 0, 1, 0, 1]])),
+    'events': gz({'schema_version': 1, 'dataset': 'events', 'columns': ['d'], 'd': [],
+                  'basis': {'columns': ['ex', 'type', 'factor', 'status'], 'ex': ['2024-06-03', '2025-09-01'],
+                            'type': ['STOCK_SPLIT', 'RIGHT_ISSUE'], 'factor': [5, 1.25], 'status': ['terms', 'terms']}}),
+}
+INDEX = {n: gz({'schema_version': 1, 'as_of': '2026-11-09'}) for n in ('broker_pnl-meta', 'broker_pnl-stocks-3m', 'broker_pnl-sides-3m')}
+
+
+def entry(name, year=None, pack=None):
+    b = FILES[name]
+    return {'year': year, 'url': f'https://bucket.example/{name}', 'sha256': hashlib.sha256(b).hexdigest(), 'bytes': len(b),
+            'rows': 1, **({'pack': pack} if pack else {})}
+
+
+class PnlApi(FakeApi):
+    """terminal-api's broker_pnl family, /bundle, /broker_pnl/aggregate and /broker_pnl/custom, and the bucket."""
+    bundle_locked = set()
+    damaged = False
+
+    def answer(self, method, url, content):
+        if url.endswith('/api/terminal/v1/broker_pnl') and method == 'GET':
+            return httpx.Response(200, json={'finished_at': '2026-11-20T11:00:00Z', 'files': {
+                n: {'sha256': hashlib.sha256(b).hexdigest(), 'bytes': len(b), 'rows': 1, 'as_of': '2026-11-09'} for n, b in INDEX.items()}})
+        if url.endswith('/api/terminal/v1/broker_pnl') and method == 'POST':
+            name = json.loads(content)['names'][0]
+            b = INDEX[name]
+            return httpx.Response(200, json={'files': [{'name': name, 'url': f'https://bucket.example/page/{name}',
+                                                        'sha256': hashlib.sha256(b).hexdigest(), 'bytes': len(b)}]})
+        if url.endswith('/api/terminal/v1/bundle'):
+            sets = {'price': {'data_through': '2026-11-20', 'files': [entry('price-2024', 2024), entry('price-2025', 2025), entry('price-2026', 2026)]},
+                    'broker': {'data_through': '2026-11-09', 'files': [entry('broker-archive', pack='broker-archive'), entry('broker-2025', 2025), entry('broker-2026', 2026)]},
+                    'events': {'data_through': '2026-11-09', 'files': [entry('events')]}}
+            for n in PnlApi.bundle_locked:
+                sets[n] = {'locked': True, 'capability': f'terminal.dataset:{n}'}
+            return httpx.Response(200, json={'ticker': json.loads(content)['ticker'], 'datasets': sets, 'token': PLANTED})
+        if url.endswith('/api/terminal/v1/broker_pnl/aggregate'):
+            return httpx.Response(200, json={'as_of': '2026-11-09', 'columns': ['ticker', 'corr'], 'rows': [['AAAA', 0.25]],
+                                             'api_key': PLANTED, 'note': 'http://terminal-api.railway.internal:8080/x'})
+        if url.endswith('/api/terminal/v1/broker_pnl/custom'):
+            asked = json.loads(content)
+            return httpx.Response(200, json={**asked, 'sessions': [], 'columns': ['ticker'], 'rows': []})
+        return super().answer(method, url, content)
+
+    def stream(self, method, url, params=None, headers=None):
+        if not url.startswith('https://bucket.example/'):
+            return super().stream(method, url, params, headers)
+        FakeApi.calls.append({'method': method, 'url': url, 'params': {}, 'body': None, 'headers': dict(headers or {})})
+        name = url.rsplit('/', 1)[1]
+        body = INDEX.get(name) or FILES[name]
+        if PnlApi.damaged and name == 'price-2026':
+            body = body[:10] + bytes([body[10] ^ 0xFF]) + body[11:]      # one byte changed on the way
+
+        class Answer:
+            status_code = 200
+            headers = httpx.Headers({})
+
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, *exc):
+                return False
+
+            async def aiter_bytes(self):
+                yield body
+        return Answer()
+
+
+@pytest.fixture
+def pnl_api(api, monkeypatch):
+    monkeypatch.setattr(httpx, 'AsyncClient', PnlApi)
+    PnlApi.bundle_locked, PnlApi.damaged = set(), False
+    return PnlApi
+
+
+@pytest.fixture
+def gw(settings, store, pnl_api):
+    """The beta's switch off: the configured owner holds '*'."""
+    with TestClient(create_app(dataclasses.replace(settings, terminal_url=URL, terminal_proxy_key=KEY), store, FakeOrc())) as c:
+        yield c
+
+
+def bucket_reads():
+    return [x['url'].rsplit('/', 1)[1] for x in FakeApi.calls if x['url'].startswith('https://bucket.example/')]
+
+
+# ---- the files ----------------------------------------------------------------------------------------------------------
+
+def test_the_files_need_a_session_and_come_from_terminal_apis_family_with_the_gateway_key(gw):
+    assert gw.get('/api/v1/broker_pnl/index').status_code == 401
+    login(gw)
+    index = gw.get('/api/v1/broker_pnl/index')
+    assert index.status_code == 200 and set(index.json()['files']) == set(INDEX)
+    sha = index.json()['files']['broker_pnl-meta']['sha256']
+    r = gw.get(f'/api/v1/broker_pnl/file/broker_pnl-meta?sha={sha}')
+    assert r.status_code == 200 and r.json() == {'schema_version': 1, 'as_of': '2026-11-09'}
+    assert all(x['headers']['x-terminal-proxy-key'] == KEY for x in terminal_calls())
+
+
+def test_a_name_outside_the_family_is_refused_naming_the_published_names(gw):
+    login(gw)
+    for name in ('broker_pnl-stocks-2y', 'broker_pnl-custom', 'sector-meta', 'broker_pnl-sides-3M'):
+        r = gw.get(f'/api/v1/broker_pnl/file/{name}')
+        assert r.status_code == 400 and r.json()['error']['code'] == 'BROKER_PNL_INVALID_NAME', name
+        assert 'broker_pnl-stocks-<20d|1m|3m|6m|ytd>' in r.json()['error']['message']
+    for name in ('broker_pnl-meta', 'broker_pnl-stocks-ytd', 'broker_pnl-sides-20d', 'broker_pnl-sides-1m', 'broker_pnl-stocks-6m'):
+        assert bp.NAME.fullmatch(name), name
+
+
+# ---- the aggregate ------------------------------------------------------------------------------------------------------
+
+def test_the_aggregate_checks_its_body_and_names_what_each_field_takes(gw):
+    h = login(gw)
+    for body, bad in (({'period': '2Y'}, ['period']), ({'period': '3M', 'investor': 'X', 'show': 'flat'}, ['investor', 'show']),
+                      ({'period': '3M', 'brokers': ['YP']}, ['brokers']), ({'period': '3M', 'brokers': [f'B{i}-D' for i in range(21)]}, ['brokers']),
+                      ({'period': '3M', 'behaviour': 'hold'}, ['behaviour']), ([], ['body'])):
+        r = gw.post('/api/v1/broker_pnl/aggregate', headers=h, json=body)
+        assert r.status_code == 400 and r.json()['error']['details']['fields'] == bad, (body, r.text)
+        if bad != ['body']:
+            assert set(r.json()['error']['details']['expected']) == set(bad)
+    assert not [x for x in terminal_calls() if x['url'].endswith('/aggregate')]
+
+
+def test_the_aggregate_needs_csrf_and_relays_terminal_apis_answer_without_private_keys(gw):
+    h = login(gw)
+    assert gw.post('/api/v1/broker_pnl/aggregate', headers=ORIGIN, json={'period': '3M'}).status_code == 403
+    r = gw.post('/api/v1/broker_pnl/aggregate', headers=h, json={'period': '3M', 'show': 'uw', 'brokers': ['XB-F', 'XA-D', 'XA-D'], 'behaviour': 'dipadd'})
+    assert r.status_code == 200, r.text
+    assert r.json()['rows'] == [['AAAA', 0.25]] and PLANTED not in r.text and 'railway.internal' not in r.text
+    sent = [x for x in terminal_calls() if x['url'].endswith('/api/terminal/v1/broker_pnl/aggregate')][-1]
+    assert json.loads(sent['body']) == {'period': '3M', 'investor': 'all', 'show': 'uw', 'brokers': ['XA-D', 'XB-F'], 'behaviour': 'dipadd'}
+    assert sent['headers']['x-terminal-proxy-key'] == KEY and 'x-terminal-capabilities' in sent['headers']
+
+
+# ---- one stock ------------------------------------------------------------------------------------------------------------
+
+def test_the_stock_window_reads_the_bundle_and_cuts_the_beta_window_from_2025_01_02(gw):
+    login(gw)
+    r = gw.get('/api/v1/broker_pnl/stock/aaaa')                 # any case: the ticker is the bundle's
+    assert r.status_code == 200, r.text
+    doc = r.json()
+    assert doc['ticker'] == 'AAAA' and doc['site'] == 'beta' and doc['from'] == '2025-01-02'
+    assert doc['price']['d'] == ['2025-01-02', '2025-06-02', '2025-11-20', '2025-12-30', '2026-01-02', '2026-11-09', '2026-11-20']
+    assert doc['price']['columns'] == ['d', 'o', 'h', 'l', 'c'] and 'v' not in doc['price']
+    # the Regular board only, the investor type as D/F; a row whose lots net to 0 stays (its buy value is traded value)
+    assert doc['broker']['d'] == ['2025-01-02', '2025-06-02', '2025-11-20', '2026-11-09']
+    assert doc['broker']['i'] == ['D', 'F', 'F', 'D'] and doc['broker']['b'] == ['XA', 'XB', 'XB', 'XA']
+    assert doc['through'] == {'price': '2026-11-20', 'broker': '2026-11-09'}
+    # the basis rows after the window's start only (an older action restates no row of the window)
+    assert doc['basis']['ex'] == ['2025-09-01'] and doc['basis']['factor'] == [1.25]
+    sent = [x for x in terminal_calls() if x['url'].endswith('/bundle')][-1]
+    assert json.loads(sent['body']) == {'ticker': 'AAAA', 'datasets': ['price', 'broker', 'events'], 'packs': True}
+    # no file of 2024 and no archive: the yearly files reach the window's start
+    assert sorted(bucket_reads()) == ['broker-2025', 'broker-2026', 'events', 'price-2025', 'price-2026']
+    assert PLANTED not in r.text and r.headers['cache-control'] == 'private, no-store'
+    # opened again: no file is downloaded again (the bytes are kept by sha256)
+    FakeApi.calls.clear()
+    assert gw.get('/api/v1/broker_pnl/stock/AAAA').json() == doc and bucket_reads() == []
+
+
+def test_the_live_site_cuts_the_stock_window_to_365_days_and_refuses_the_lab_family(settings, store, pnl_api):
+    site = dataclasses.replace(live_of(settings), terminal_url=URL, terminal_proxy_key=KEY)
+    with TestClient(create_app(site, store, FakeOrc())) as c:
+        make_user(store, 'adm', 'adm-password', role='admin')
+        h = sign_in(c, 'adm', 'adm-password')
+        db(store, 'UPDATE edge_bff.sessions SET mfa_passed_at = now() WHERE revoked_at IS NULL AND user_id IS NOT NULL')
+        r = c.get('/api/v1/broker_pnl/stock/AAAA', headers=h)
+        assert r.status_code == 200, r.text
+        doc = r.json()
+        assert doc['site'] == LIVE and doc['from'] == '2025-11-20'          # 2026-11-20 less 365 days
+        assert doc['price']['d'][0] == '2025-11-20' and doc['broker']['d'] == ['2025-11-20', '2026-11-09']
+        # the beta's Custom of the main page: no route on this site, for the admin's '*' too, before the session
+        for headers in (h, ORIGIN):
+            r = c.post('/api/v1/broker_pnl_lab/custom', headers=headers, json={'from': '2026-10-01', 'to': '2026-11-09'})
+            assert r.status_code == 404 and r.json()['error']['code'] == 'NOT_FOUND', r.text
+        assert not [x for x in terminal_calls() if x['url'].endswith('/custom')]
+        held = c.get('/api/v1/auth/session', headers=h).json()['access']['capabilities']
+        assert 'broker_pnl.view' in held and 'broker_pnl_lab.custom' not in held
+        # the public answer names the shell's beta-only pages, never the lab family
+        assert c.get('/api/v1/auth/config').json()['hidden_tabs'] == sorted(BETA_ONLY_PAGES)
+
+
+def test_the_live_window_starts_365_days_before_the_newest_price_never_before_2025_01_02():
+    assert bp.window_from('beta', '2026-11-20') == '2025-01-02'
+    assert bp.window_from(LIVE, '2026-11-20') == '2025-11-20'
+    assert bp.window_from(LIVE, '2025-06-01') == '2025-01-02'
+    assert bp.window_from(LIVE, None) is None
+
+
+def test_the_files_a_window_needs():
+    yearly = [{'year': y, 'sha256': str(y)} for y in (2023, 2024, 2025, 2026)]
+    archive = {'year': None, 'pack': 'broker-archive', 'sha256': 'a'}
+    assert [f['sha256'] for f in bp.chosen([archive, *yearly[2:]], '2025-11-20')] == ['2025', '2026']
+    assert [f['sha256'] for f in bp.chosen([archive, *yearly[2:]], '2024-03-01')] == ['a', '2025', '2026']   # 2024 is in the archive
+    assert [f['sha256'] for f in bp.chosen([{'year': None, 'pack': 'cut', 'sha256': 'c'}], '2025-01-02')] == ['c']
+    assert [f['sha256'] for f in bp.chosen(yearly, '2025-01-02')] == ['2025', '2026']
+
+
+def test_a_damaged_file_or_a_locked_dataset_is_refused_with_its_reason(gw):
+    login(gw)
+    PnlApi.damaged = True
+    r = gw.get('/api/v1/broker_pnl/stock/BBBB')
+    assert r.status_code == 502 and r.json()['error']['code'] == 'BROKER_PNL_FILE_DAMAGED'
+    PnlApi.damaged, PnlApi.bundle_locked = False, {'broker'}
+    r = gw.get('/api/v1/broker_pnl/stock/CCCC')
+    assert r.status_code == 403 and r.json()['error']['code'] == 'CAPABILITY_REQUIRED'
+    assert r.json()['error']['details']['capability'] == 'terminal.dataset:broker'
+    PnlApi.bundle_locked = {'events'}
+    r = gw.get('/api/v1/broker_pnl/stock/DDDD')
+    assert r.status_code == 200 and r.json()['basis'] is None and r.json()['basis_locked'] is True
+    assert gw.get('/api/v1/broker_pnl/stock/BB$C').status_code in (400, 404)
+
+
+# ---- the beta's custom period -----------------------------------------------------------------------------------------------
+
+def test_the_custom_period_is_the_betas_relayed_with_its_dates_checked(gw):
+    h = login(gw)
+    for body, bad in (({'from': '2024-12-31', 'to': '2025-02-01'}, ['from']), ({'from': '2026-10-01', 'to': '2026-09-01'}, ['to']),
+                      ({'from': '2026-13-01', 'to': '2026-11-01'}, ['from', 'to'])):
+        r = gw.post('/api/v1/broker_pnl_lab/custom', headers=h, json=body)
+        assert r.status_code == 400 and r.json()['error']['details']['fields'] == bad, (body, r.text)
+    r = gw.post('/api/v1/broker_pnl_lab/custom', headers=h, json={'from': '2026-10-01', 'to': '2026-11-09'})
+    assert r.status_code == 200 and r.json()['from'] == '2026-10-01'
+    assert 'broker_pnl_lab' in BETA_ONLY_TABS and beta_only('broker_pnl_lab.custom') and not beta_only('broker_pnl.view')
+
+
+# ---- the capabilities -------------------------------------------------------------------------------------------------------
+
+def test_the_migration_adds_two_flags_no_plan_holds_and_refuses_a_second_run(database):
+    with psycopg.connect(database) as c:
+        rows = c.execute("SELECT capability_key, kind, data_scope, display_name FROM edge_bff.capabilities "
+                         "WHERE capability_key LIKE 'broker\\_pnl%' ORDER BY 1").fetchall()
+        assert rows == [('broker_pnl.view', 'flag', None, 'Broker P&L'), ('broker_pnl_lab.custom', 'flag', None, 'Broker P&L custom period')]
+        assert not c.execute("SELECT 1 FROM edge_bff.plan_capabilities WHERE capability_key LIKE 'broker\\_pnl%'").fetchall()
+    with psycopg.connect(database) as c, pytest.raises(psycopg.errors.RaiseException, match='ran already'):
+        c.execute(MIGRATION.read_text())
+    text = MIGRATION.read_text()
+    assert '-- Rollback' in text and 'DELETE FROM edge_bff.capabilities' in text
+
+
+def test_the_tab_is_released_and_its_lab_family_is_no_tab_of_the_release_file():
+    assert releases.CURRENT.tabs()['broker_pnl'] == 'released'
+    assert 'broker_pnl_lab' not in releases.CURRENT.tabs()
+
+
+def test_no_plan_holds_the_tab_so_a_paid_account_is_refused_and_the_admin_opens_it(on, store, pnl_api):
+    site = dataclasses.replace(on, terminal_url=URL, terminal_proxy_key=KEY)
+    with TestClient(create_app(site, store, FakeOrc())) as c:
+        u = make_user(store, 'payer', 'payer-password')
+        subscribe(store, u['user_id'], 'paid')
+        h = sign_in(c, 'payer', 'payer-password')
+        for method, path, body in (('GET', '/api/v1/broker_pnl/index', None), ('GET', '/api/v1/broker_pnl/stock/AAAA', None),
+                                   ('POST', '/api/v1/broker_pnl/aggregate', {'period': '3M'}),
+                                   ('POST', '/api/v1/broker_pnl_lab/custom', {'from': '2026-10-01', 'to': '2026-11-09'})):
+            r = c.post(path, headers=h, json=body) if method == 'POST' else c.get(path, headers=h)
+            assert r.status_code == 403 and r.json()['error']['code'] == 'CAPABILITY_REQUIRED', (path, r.text)
+        assert not [x for x in terminal_calls() if '/broker_pnl' in x['url'] or x['url'].endswith('/bundle')]
+        held = c.get('/api/v1/auth/session', headers=h).json()
+        assert held['capabilities']['broker_pnl'] is True and 'broker_pnl.view' not in held['access']['capabilities']
+
+
+def test_the_page_app_is_served_with_the_corporate_actions_policy(gw, monkeypatch, tmp_path):
+    (tmp_path / 'assets').mkdir()
+    (tmp_path / 'index.html').write_text('<!doctype html><title>broker_pnl</title>')
+    (tmp_path / 'assets' / 'index-abc123.js').write_text('void 0')
+    monkeypatch.setattr(main, 'BROKER_PNL_APP', tmp_path)
+    login(gw)
+    r = gw.get('/broker_pnl-app/')
+    assert r.status_code == 200 and 'broker_pnl' in r.text
+    assert r.headers['content-security-policy'] == gw.get('/corp_actions-app/').headers['content-security-policy']
+    assert gw.get('/broker_pnl-app/assets/index-abc123.js').status_code == 200
+    assert gw.get('/broker_pnl').status_code == 200

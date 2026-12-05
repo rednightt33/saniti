@@ -16,6 +16,7 @@ READERS = {
     'radar/src/model.ts': 'name: (t: string) => companyName(meta.names[t]) || t',
     'sector/src/model.ts': 'n: companyName(meta.stocks.name[i])',
     'corp_actions/src/model.ts': "name = stock ? companyName(stock[0] ?? null) : null",
+    'broker_pnl/src/model.ts': 'name: companyName(s.name ?? null) || s.t',              # EXEC-BROKER-PNL P5 (meta stocks)
     'screener/src/state.ts': 'name:companyName(u.name)',
     'screener/src/preview.ts': 'name:companyName(r.name)',
     'backtest/src/picker.ts': 'const nameOf = (s: Stock) => companyName(s.name)',

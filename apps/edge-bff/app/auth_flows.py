@@ -48,7 +48,7 @@ from .accounts import ACCOUNT_SESSIONS, EMAIL, EMAIL_MAX, RESERVED_USERNAMES, US
 from .errors import Refusal
 from .mailer import OutboxStore, enqueue
 from .config import LIVE
-from .principal import BETA_ONLY_TABS, Principal
+from .principal import BETA_ONLY_PAGES, Principal
 from .security import (DEVICE_COOKIE, DEVICE_SECONDS, REGISTRATION_COOKIE as REGISTRATION, RESET_COOKIE,
                        SESSION_COOKIE, cookie_name, device_of, device_token, normal_password, password_verifier,
                        registration_path, token_hash, verify_password)
@@ -794,7 +794,9 @@ class AuthFlows:
             # (it named them, telling every visitor what is being built); a lab tab has no entry in the public shell to
             # hide (tests/test_live_switch.py holds its id out of the shell's files) and its capability is masked on
             # the live site for every principal (principal.live_view)
-            hidden = sorted(BETA_ONLY_TABS) if settings.site == LIVE else []
+            # EXEC-BROKER-PNL: the shell's pages only (principal.BETA_ONLY_PAGES); a beta-only family without a page
+            # (broker_pnl_lab) has no entry to hide and is not named here either
+            hidden = sorted(BETA_ONLY_PAGES) if settings.site == LIVE else []
             return {'multiuser': True, 'registration': not settings.prelaunch, 'prelaunch': settings.prelaunch,
                     'guests': settings.guests, 'upgrade_contact': settings.upgrade_contact or None, 'hidden_tabs': hidden,
                     # the footer's Privacy and Terms links, null until their texts exist (EXEC option A, 2026-11-20)

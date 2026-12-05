@@ -90,9 +90,14 @@ export interface Plot { L: number; R: number; T: number; B: number }
 type Host = HTMLElement & { __noClick?: boolean; __zoomClick?: boolean };
 /** the pointer in the svg's own pixels (the charts draw at their box's size, never scaled) */
 const at = (svg: SVGSVGElement, e: MouseEvent): [number, number] => { const b = svg.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top] };
-/** a drag never counts as a click: the click that ends it is stopped before the chart's own handlers see it */
+/** a drag never counts as a click: the click that ends it is stopped before the chart's own handlers see it. EXEC-BROKER-PNL
+    (its audit D-04): also a press that moved 3 px or more where no pan starts (the full view, where a drag moves nothing),
+    which ended as a click at the release point and picked the dot nearest to it */
 function guardClick(host: Host) {
   if (host.__zoomClick) return; host.__zoomClick = true;
+  let press: { x: number; y: number } | null = null;
+  host.addEventListener('pointerdown', e => { press = isMouse(e) && e.button === 0 ? { x: e.clientX, y: e.clientY } : null }, true);
+  host.addEventListener('pointerup', e => { if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) >= 3) host.__noClick = true; press = null }, true);
   host.addEventListener('click', e => { if (host.__noClick) { host.__noClick = false; e.stopPropagation(); e.preventDefault() } }, true);
 }
 /** the Reset zoom button: absolute in the host, at the plot's top right corner (4 px in); hidden at full view */

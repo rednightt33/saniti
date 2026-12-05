@@ -1,0 +1,23 @@
+{
+  "name": "edge-broker-pnl",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "EDGE Broker P&L page (EXEC-BROKER-PNL P5, the user's go 2026-12-05: \"setuju UD126, go P0 sampai P6\"): the port of the user's prototype edge-broker-pnl-final.html on the publisher's broker_pnl files that edge-bff relays (/api/v1/broker_pnl). The page reads the per-stock figures of the preset periods from the files, aggregates the per-broker-side rows when a Behaviour or Broker filter needs them, and walks one stock's broker rows itself (verification/broker_pnl/CONTRACT.md section 4) for the selected stock's cards, its stock window and Custom periods.",
+  "scripts": {
+    "build": "tsc --noEmit && vite build",
+    "build:fixture": "vite build --mode fixture",
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "look": "node tests/look/check.mjs"
+  },
+  "dependencies": {
+    "lightweight-charts": "5.2.1"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "vite": "7.1.9",
+    "vitest": "3.2.4"
+  }
+}

@@ -481,7 +481,10 @@ def forwarding_routes(app):
     the Market Overview's example reads terminal-api for the principal: examples.LATEST)."""
     from app import examples
     for route in app.routes:
-        if isinstance(route, APIRoute) and (route.endpoint.__name__ in ('terminal_read', 'terminal_write', 'page_index', 'page_file')
+        if isinstance(route, APIRoute) and (route.endpoint.__name__ in ('terminal_read', 'terminal_write', 'page_index', 'page_file',
+                                                                        # EXEC-BROKER-PNL P4 (app/broker_pnl.py)
+                                                                        'broker_pnl_aggregate', 'broker_pnl_stock',
+                                                                        'broker_pnl_custom')
                                             or route.endpoint.__name__ in ('example_index', 'example_file')
                                             and route.path.split('/')[4] in examples.LATEST):
             yield route
@@ -497,7 +500,10 @@ def test_every_terminal_forwarding_route_passes_the_guard(switched_off, store):
     paths = {(m, r.path) for r in forwarding_routes(app) for m in r.methods}
     from app import examples
     assert paths == {('GET', '/api/terminal/v1/{path:path}'), ('POST', '/api/terminal/v1/{path:path}'),
-                     *{('GET', f'/api/v1/{f}/{p}') for f in ('radar', 'overview', 'watchlist', 'sector', 'corp_actions') for p in ('index', 'file/{name}')},
+                     *{('GET', f'/api/v1/{f}/{p}') for f in ('radar', 'overview', 'watchlist', 'sector', 'corp_actions', 'broker_pnl')
+                       for p in ('index', 'file/{name}')},
+                     ('POST', '/api/v1/broker_pnl/aggregate'), ('GET', '/api/v1/broker_pnl/stock/{ticker}'),
+                     ('POST', '/api/v1/broker_pnl_lab/custom'),
                      *{('GET', f'/api/v1/examples/{t}/{p}') for t in examples.LATEST for p in ('index', 'file/{name}')}}
     assert unguarded(app) == []
     # a route that forgets the guard is found
@@ -520,7 +526,7 @@ def test_the_proxy_key_and_the_terminal_headers_live_in_one_builder():
             # a header name written as a string (a comment or a docstring may name it)
             assert not re.search(r'''['"]x-terminal-(?:proxy|capabilities)''', text, re.I), path.name
     callers = {p.name for p in APP.glob('*.py') if '/api/terminal/v1/' in p.read_text() and 'terminal_url' in p.read_text()}
-    assert callers == {'main.py', 'pages.py'}
+    assert callers == {'main.py', 'pages.py', 'broker_pnl.py'}      # + EXEC-BROKER-PNL P4 (aggregate, stock, custom)
     for name in callers:
         assert 'terminal_access.headers(' in (APP / name).read_text(), name
 
