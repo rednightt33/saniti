@@ -1,0 +1,52 @@
+/* EXEC-BROKER-PNL P5: the shapes the page reads (verification/broker_pnl/CONTRACT.md sections 3 and 5): the publisher's
+   files of the family broker_pnl (columnar: `columns` + `rows`), terminal-api's aggregate and custom answers relayed by
+   edge-bff, and edge-bff's answer for one stock (app/broker_pnl.py: price, Regular-board broker rows, broker basis). */
+export type N = number | null;
+export interface FileEntry { sha256: string; bytes: number; rows: number; as_of: string | null }
+export interface PageIndex { finished_at: string | null; files: Record<string, FileEntry> }
+/** CONTRACT.md section 3: one array per row, in the order of `columns` */
+export interface Columnar { columns: string[]; rows: unknown[][] }
+export interface MetaPeriod { key: string; from: string; sessions: number }
+export interface MetaStock { t: string; name: string | null; sector: string | null; industry: string | null }
+export interface Meta {
+  schema_version: number;
+  as_of: string;                         // the newest broker date (the periods' last session, UD121)
+  prices_through: string | null;         // the newest final daily close
+  periods: MetaPeriod[];                 // 20D, 1M, 3M, 6M, YTD
+  sessions: string[];                    // the trading dates from 2025-01-02 to as_of
+  stocks: MetaStock[];
+  brokers: string[];                     // broker codes
+  notes?: string[] | string | null;
+}
+/** broker_pnl-stocks-<period>: per stock, for every (investor_key all|D|F, show_key all|uw|pf) */
+export interface StocksFile extends Columnar { schema_version?: number; as_of?: string; period?: string; from?: string }
+/** broker_pnl-sides-<period>: per broker-side (the Position table without daily_net_value) */
+export interface SidesFile extends Columnar { schema_version?: number; as_of?: string; period?: string; from?: string }
+/** POST /api/v1/broker_pnl/aggregate: the per-stock figures of one filter (the stocks file's columns) */
+export interface AggregateAnswer extends Columnar { as_of?: string; period?: string }
+/** POST /api/v1/broker_pnl_lab/custom: every broker-side of every stock over [from, to] (Position columns with
+    daily_net_value, one value per session), and per stock its closes and traded value per session (`stocks`) */
+export interface CustomAnswer extends Columnar { from: string; to: string; sessions: string[]; stocks?: Columnar | null }
+export interface AggregateAsk { period: string; investor: string; show: string; brokers: string[]; behaviour: string }
+/** GET /api/v1/broker_pnl/stock/<TICKER> (app/broker_pnl.py) */
+export interface StockBundle {
+  ticker: string;
+  site: 'beta' | 'live';
+  from: string;
+  through: { price: string | null; broker: string | null };
+  price: { columns: string[]; d: string[]; o: N[]; h: N[]; l: N[]; c: number[] };
+  broker: { columns: string[]; d: string[]; b: string[]; i: ('D' | 'F')[]; bv: number[]; sv: number[]; bl: number[]; sl: number[] };
+  basis: ({ columns: string[]; ex: string[]; type: string[]; factor: number[]; status: string[] } & Record<string, unknown[]>) | null;
+  basis_locked?: boolean;
+}
+export interface PnlApi {
+  index(): Promise<PageIndex>;
+  file<T>(name: string, sha: string): Promise<T>;
+  aggregate(ask: AggregateAsk, signal?: AbortSignal): Promise<AggregateAnswer>;
+  stock(ticker: string): Promise<StockBundle>;
+  custom(from: string, to: string): Promise<CustomAnswer>;
+  /** whether the session holds a capability (broker_pnl_lab.custom: the main page's Custom periods, the beta's only) */
+  can(capability: string): Promise<boolean>;
+  /** open another page of EDGE through the shell (Open in Terminal) */
+  nav(route: string, ticker?: string): void;
+}

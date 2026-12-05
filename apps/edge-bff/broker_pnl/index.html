@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EDGE — Broker P&amp;L</title>
+<link rel="icon" href="/favicon.svg?v=20261103" type="image/svg+xml">
+<link href="/fonts/inter-400-700.css" rel="stylesheet">
+</head>
+<body>
+<!-- EXEC-BROKER-PNL P5 (the user's go 2026-12-05: "setuju UD126, go P0 sampai P6"): the user's prototype
+     edge-broker-pnl-final.html without its own rail and theme button (the shell owns them, D-07, D-08), its fixture data
+     and its inline scripts (the sub-app CSP forbids them): src/app.ts fills the page from the broker_pnl files. The icons
+     are the EDGE sprite (16 px). The entry tag below must stay exactly once (vite.config.ts). -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-search" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></symbol>
+<symbol id="i-next" viewBox="0 0 16 16"><path d="M6 4l4 4-4 4"/></symbol>
+<symbol id="i-open" viewBox="0 0 16 16"><path d="M6 3H3.5v9.5H13V10M9 3h4v4M13 3L7.5 8.5"/></symbol>
+<symbol id="i-terminal" viewBox="0 0 16 16"><path d="M4 3v10M8 2v9M12 4v10"/><rect x="3" y="5" width="2" height="5" rx=".5"/><rect x="7" y="4" width="2" height="5" rx=".5"/><rect x="11" y="6" width="2" height="6" rx=".5"/></symbol>
+</defs></svg>
+<main class="page bp-page" id="view" tabindex="-1" aria-label="Broker P&amp;L"></main>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

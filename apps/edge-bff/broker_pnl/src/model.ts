@@ -1,0 +1,353 @@
+/* EXEC-BROKER-PNL P5: the page's pure functions (the unit tests' target): number and date formats, periods, the broker
+   basis (UD122), the walk of one broker-side (CONTRACT.md section 4, the prototype's compute() lines 1365-1397), the
+   per-stock aggregate (the prototype's figures F-09..F-24), the rows of the table from the publisher's files, from the
+   per-side file under a Behaviour or Broker filter, and from a custom period's answer, and the show and accumulation
+   tests. Lots are lots, Rp values are rupiah (lots x 100 shares x price), prices are rupiah per share. */
+import { companyName } from '../../shared/company-name.ts';
+import { niceStep } from '../../shared/chart-zoom.ts';
+import type { Columnar, CustomAnswer, Meta, StockBundle } from './types.ts';
+
+export { niceStep };
+export const MINUS = '−';
+/* ================= formats (prototype 1159-1163, 1712) ================= */
+export const fin = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+export const sg = (v: number) => (v < 0 ? MINUS : v > 0 ? '+' : '');
+export const fPx = (v: number) => (fin(v) ? Math.round(v).toLocaleString('en-US') : '—');
+export const fLots = (v: number) => (fin(v) ? (v < 0 ? MINUS : '') + Math.abs(Math.round(v)).toLocaleString('en-US') : '—');
+export function fPct(v: number, d = 2, sign = true): string {
+  if (!fin(v)) return '—';
+  if (Math.abs(v) < 5e-5) return (0).toFixed(d) + '%';
+  return (sign ? sg(v) : v < 0 ? MINUS : '') + Math.abs(v * 100).toFixed(d) + '%';
+}
+export function fRp(v: number, sign = true): string {
+  if (!fin(v)) return '—';
+  if (!v) return 'Rp 0';
+  const a = Math.abs(v);
+  const s = a >= 1e12 ? (a / 1e12).toFixed(2) + 'T' : a >= 1e9 ? (a / 1e9).toFixed(1) + 'B' : a >= 1e6 ? (a / 1e6).toFixed(1) + 'M' : Math.round(a).toLocaleString('en-US');
+  return (sign ? sg(v) : v < 0 ? MINUS : '') + 'Rp ' + s;
+}
+export function fK(v: number): string {
+  if (!fin(v)) return '—';
+  const a = Math.abs(v), s = v < 0 ? MINUS : v > 0 ? '+' : '';
+  if (a >= 1e7) return s + (a / 1e6).toFixed(0) + 'M';
+  if (a >= 1e6) return s + (a / 1e6).toFixed(1) + 'M';
+  if (a >= 1e4) return s + (a / 1e3).toFixed(0) + 'K';
+  if (a >= 1e3) return s + (a / 1e3).toFixed(1) + 'K';
+  return s + Math.round(a);
+}
+export const fKu = (v: number) => fK(v).replace('+', '');
+export const cls = (v: number) => (v < 0 ? 'down2' : v > 0 ? 'up2' : 'zero');
+export const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
+export function niceR(lo: number, hi: number, n: number) { const st = niceStep(hi - lo || 1, n); return { lo: Math.floor(lo / st) * st, hi: Math.ceil(hi / st) * st, st } }
+/** a value in Rp for an axis: 4.04B, 63.9B, 1T (at most three significant digits) */
+export function fyv(v: number): string {
+  const [d, u] = v >= 1e12 ? [1e12, 'T'] : v >= 1e9 ? [1e9, 'B'] : v >= 1e6 ? [1e6, 'M'] : [1e3, 'K'];
+  const x = v / (d as number);
+  return (x >= 100 ? x.toFixed(0) : x >= 10 ? String(+x.toFixed(1)) : String(+x.toFixed(2))) + u;
+}
+/* ================= dates (ISO strings, UTC) ================= */
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const dt = (iso: string) => new Date(iso + 'T00:00:00Z');
+/** 9 Nov */
+export const fD = (iso: string | undefined | null) => (iso ? `${dt(iso).getUTCDate()} ${MON[dt(iso).getUTCMonth()]}` : '—');
+/** 9 Nov 2026 */
+export const fDY = (iso: string | undefined | null) => (iso ? `${fD(iso)} ${dt(iso).getUTCFullYear()}` : '—');
+/** Mon 9 Nov */
+export const fDW = (iso: string | undefined | null) => (iso ? `${WD[dt(iso).getUTCDay()]} ${fD(iso)}` : '—');
+export const addDays = (iso: string, k: number) => { const x = dt(iso); x.setUTCDate(x.getUTCDate() + k); return x.toISOString().slice(0, 10) };
+
+/* ================= periods ================= */
+export const PRESETS = ['20D', '1M', '3M', '6M', 'YTD'] as const;
+export const MINW = 3;                       // a period holds at least 3 sessions (every chart draws a line over it)
+export interface Per { key: string; from: string; to: string }
+/** [s0, E) of a period in ascending dates: s0 the first date >= from (never 0: the session before it gives the period's
+    price change and the first day's direction), E one past the last date <= to; null when fewer than MINW sessions */
+export function rangeOf(dates: readonly string[], from: string, to: string): { s0: number; E: number } | null {
+  let s0 = dates.findIndex(d => d >= from);
+  if (s0 < 0) return null;
+  s0 = Math.max(1, s0);
+  let E = dates.length;
+  while (E > 0 && dates[E - 1] > to) E--;
+  return E - s0 >= MINW ? { s0, E } : null;
+}
+/** a custom range snapped to sessions (prototype setCusRaw 2252): the earlier date forward to a session, the later back to
+    one, reversed dates swapped, widened to MINW sessions, never the first session (its day before is unknown) */
+export function snapCustom(dates: readonly string[], a: string, b: string): { from: string; to: string } | null {
+  if (dates.length < MINW + 1) return null;
+  const [lo, hi] = a <= b ? [a, b] : [b, a];
+  let s = dates.findIndex(d => d >= lo); if (s < 0) s = dates.length - 1;
+  let e = dates.length - 1; while (e > 0 && dates[e] > hi) e--;
+  s = Math.max(1, Math.min(s, dates.length - 1)); e = Math.max(s, Math.min(dates.length - 1, e));
+  if (e - s + 1 < MINW) { e = Math.min(dates.length - 1, s + MINW - 1); s = Math.max(1, e - MINW + 1) }
+  return { from: dates[s], to: dates[e] };
+}
+
+/* ================= the broker basis (UD122; CONTRACT.md 0 and 2.2) ================= */
+export interface Basis { ex: string; f: number }
+/** the `terms` actions of an events file's basis block: their ex date and lot factor */
+export function basisOf(block: StockBundle['basis']): Basis[] {
+  if (!block || !Array.isArray(block.ex)) return [];
+  const out: Basis[] = [];
+  block.ex.forEach((ex, k) => { const f = block.factor?.[k]; if (block.status?.[k] === 'terms' && typeof ex === 'string' && fin(f) && f > 0) out.push({ ex, f }) });
+  return out;
+}
+/** the product of the factors of the `terms` actions after date d: a broker row of d has lots x f and prices / f */
+export const factorAt = (basis: readonly Basis[], d: string) => basis.reduce((p, b) => (b.ex > d ? p * b.f : p), 1);
+
+/* ================= one stock's data, prepared for the walk ================= */
+export interface SideSeries { code: string; side: 'D' | 'F'; key: string; net: Float64Array; px: Float64Array }
+export interface StockPrep {
+  t: string; dates: string[]; close: Float64Array;
+  ohlc: { o: Float64Array; h: Float64Array; l: Float64Array } | null;
+  /** the traded value of each session: the sum of the Regular board's broker buy values (CONTRACT.md 2.1 traded_value) */
+  tv: Float64Array;
+  sides: SideSeries[];
+  from: string; basisLocked: boolean;
+}
+/** the stock answer of edge-bff as arrays per session (the price dates up to `to`): each broker-side's net lots and the
+    price of its net side (CONTRACT.md 4: buy value / (buy lots x 100) on a net-buy day, sell value / (sell lots x 100)
+    on a net-sell day), the basis factor applied (lots x f, price / f) */
+export function prepareStock(b: StockBundle, to?: string): StockPrep {
+  const P = b.price, dates: string[] = [], at = new Map<string, number>();
+  const keep: number[] = [];
+  P.d.forEach((d, k) => { if ((!to || d <= to) && fin(P.c[k])) { at.set(d, dates.length); dates.push(d); keep.push(k) } });
+  const n = dates.length, close = Float64Array.from(keep, k => P.c[k]);
+  const okOhlc = keep.every(k => fin(P.o?.[k]) && fin(P.h?.[k]) && fin(P.l?.[k]) && (P.h[k] as number) >= Math.max(P.o[k] as number, P.c[k]) && (P.l[k] as number) <= Math.min(P.o[k] as number, P.c[k]));
+  const ohlc = okOhlc && n ? { o: Float64Array.from(keep, k => P.o[k] as number), h: Float64Array.from(keep, k => P.h[k] as number), l: Float64Array.from(keep, k => P.l[k] as number) } : null;
+  const basis = basisOf(b.basis), tv = new Float64Array(n), by = new Map<string, SideSeries>();
+  const B = b.broker;
+  for (let k = 0; k < (B?.d?.length ?? 0); k++) {
+    const i = at.get(B.d[k]); if (i === undefined) continue;
+    const bv = +B.bv[k] || 0, sv = +B.sv[k] || 0, bl = +B.bl[k] || 0, sl = +B.sl[k] || 0;
+    tv[i] += bv;
+    const net = bl - sl; if (!net) continue;
+    const side = B.i[k] === 'F' ? 'F' : 'D', key = `${B.b[k]}-${side}`;
+    let s = by.get(key);
+    if (!s) by.set(key, (s = { code: B.b[k], side, key, net: new Float64Array(n), px: new Float64Array(n) }));
+    const px = net > 0 ? bv / (bl * 100) : sv / (sl * 100), f = factorAt(basis, B.d[k]);
+    s.net[i] += net * f; s.px[i] = px / f;
+  }
+  return { t: b.ticker, dates, close, ohlc, tv, sides: [...by.values()].sort((a, c) => a.key.localeCompare(c.key)), from: b.from, basisLocked: !!b.basis_locked };
+}
+
+/* ================= the walk of one broker-side (CONTRACT.md 4; prototype 1367-1385) ================= */
+export const BKEYS = ['dipadd', 'dipsell', 'rallyadd', 'rallysell'] as const;
+export type Beh = typeof BKEYS[number];
+export interface Pos {
+  t: string; code: string; side: 'D' | 'F'; key: string;
+  inv: number; avg: number;                 // lots held at the end, their average cost (Rp per share; 0 when none)
+  buyL: number; buyV: number; sellL: number; sellV: number;   // lots, and Rp values (lots x 100 x price)
+  buyAvg: number; sellAvg: number;          // Rp per share
+  real: number; unreal: number; pct: number;
+  net: number;                              // Σ n x price x 100 (Rp)
+  st: 'uw' | 'pf' | 'flat'; beh: Beh;
+  bv: Record<Beh, number>;
+  invS: Float64Array | null; gnet: Float64Array | null;
+}
+/** one broker-side over sessions [s0, E) of its arrays: null when it neither bought nor sold on net (prototype I-01) */
+export function walk(t: string, s: Pick<SideSeries, 'code' | 'side' | 'key' | 'net' | 'px'>, close: ArrayLike<number>, s0: number, E: number, keepDaily = false): Pos | null {
+  let inv = 0, avg = 0, real = 0, bD = 0, sD = 0, bU = 0, sU = 0, buyL = 0, buyV = 0, sellL = 0, sellV = 0, netV = 0;
+  const W = E - s0, invS = keepDaily ? new Float64Array(W) : null, gnet = keepDaily ? new Float64Array(W) : null;
+  for (let d = s0; d < E; d++) {
+    const n = s.net[d], x = s.px[d], up = d > 0 && close[d] >= close[d - 1];
+    if (n > 0) { avg = (avg * inv + x * n) / (inv + n); inv += n; buyL += n; buyV += n * x * 100 }
+    else if (n < 0) { const q = -n; sellL += q; sellV += q * x * 100; const m = Math.min(q, inv); real += m * (x - avg) * 100; inv -= m; if (!inv) avg = 0 }
+    const v = Math.abs(n) * x * 100; netV += n * x * 100;
+    if (n > 0) { if (up) bU += v; else bD += v } else if (n < 0) { if (up) sU += v; else sD += v }
+    if (invS) invS[d - s0] = inv;
+    if (gnet) gnet[d - s0] = n * x * 100;
+  }
+  if (!buyL && !sellL) return null;
+  const last = close[E - 1], st = inv > 0 ? (last < avg ? 'uw' : 'pf') : 'flat';
+  const bv = { dipadd: bD, dipsell: sD, rallyadd: bU, rallysell: sU };
+  let beh: Beh = 'dipadd'; for (const k of BKEYS) if (bv[k] > bv[beh]) beh = k;
+  return { t, code: s.code, side: s.side, key: s.key, inv, avg, buyL, buyV, sellL, sellV, buyAvg: buyL ? buyV / (buyL * 100) : 0, sellAvg: sellL ? sellV / (sellL * 100) : 0,
+    real, unreal: inv > 0 ? inv * 100 * (last - avg) : 0, pct: inv > 0 ? last / avg - 1 : NaN, net: netV, st, beh, bv, invS, gnet };
+}
+
+/* ================= filters ================= */
+export interface Filters { per: string; cus: { from: string; to: string } | null; st: 'all' | 'uw' | 'pf'; beh: 'all' | Beh; typ: 'all' | 'D' | 'F'; acc: 'all' | 'net' | 'weak' | 'steady'; brk: string[]; tk: string[] }
+export const DEF: Filters = Object.freeze({ per: '3M', cus: null, st: 'all', beh: 'all', typ: 'all', acc: 'all', brk: [] as string[], tk: [] as string[] }) as Filters;
+export const fresh = (): Filters => ({ ...DEF, brk: [], tk: [] });
+/** a broker-side passes the Investor and Broker filters (prototype matchBase 1345; the Client filter is dropped, UD118) */
+export const matchBase = (p: { side: string; key: string }, F: Filters) => (F.typ === 'all' || p.side === F.typ) && (!F.brk.length || F.brk.includes(p.key));
+export const modeOf = (F: Filters): 'uw' | 'pf' => (F.st === 'pf' ? 'pf' : 'uw');
+/** whether the files' stored combinations hold the filter (investor x show), or the sides file (and the aggregate) are needed */
+export const needsSides = (F: Filters) => F.beh !== 'all' || F.brk.length > 0;
+export const ACC_T = { net: 0.06, weak: 0.03, steady: 0.6 };
+
+/* ================= the per-stock row (prototype agg, 1362-1414) ================= */
+export interface Row {
+  t: string; name: string; sector: string; industry: string | null;
+  last: number; chg: number;
+  nUW: number; nPF: number; held: number;
+  uwLoss: number; uwCost: number; pfGain: number; pfCost: number; realized: number; nearest: number;
+  lossD: number; lossF: number; gainD: number; gainF: number;
+  hInv: number; hCost: number; unr: number; netL: number; netV: number;
+  tv: number; corr: number; upShare: number;
+  netF: number; gCost: number; gDist: number; depth: number; gainPct: number; near: number;
+  val: number; n: number; dpt: number; vD: number; vF: number;
+}
+export interface SideLike { key: string; side: string; inv: number; avg: number; buyL: number; sellL: number; real: number; unreal: number; st: string; beh: string; net: number }
+/** the sums of the sides of one stock that pass the filters (prototype 1389-1396): the status counts over every side the
+    Investor, Broker and Behaviour filters keep, the rest over the sides whose status the Show filter keeps too */
+export function sumSides(sides: readonly SideLike[], F: Filters) {
+  const a = { nUW: 0, nPF: 0, uwLoss: 0, uwCost: 0, pfGain: 0, pfCost: 0, realized: 0, nearest: Infinity, lossD: 0, lossF: 0, gainD: 0, gainF: 0, hInv: 0, hCost: 0, unr: 0, netL: 0, netV: 0 };
+  const kept: SideLike[] = [];
+  for (const p of sides) {
+    if (!matchBase(p, F) || (F.beh !== 'all' && p.beh !== F.beh)) continue;
+    if (p.st === 'uw') { a.nUW++; a.uwLoss += p.unreal; a.uwCost += p.inv * 100 * p.avg; a.nearest = Math.min(a.nearest, p.avg); if (p.side === 'D') a.lossD += p.unreal; else a.lossF += p.unreal }
+    if (p.st === 'pf') { a.nPF++; a.pfGain += p.unreal; a.pfCost += p.inv * 100 * p.avg; if (p.side === 'D') a.gainD += p.unreal; else a.gainF += p.unreal }
+    if (F.st === 'all' || F.st === p.st) {
+      kept.push(p); a.realized += p.real; a.netL += p.buyL - p.sellL; a.netV += p.net;
+      if (p.inv > 0) { a.hInv += p.inv; a.hCost += p.inv * p.avg; a.unr += p.unreal }
+    }
+  }
+  return { sums: a, kept };
+}
+export interface StockInfo { t: string; name: string; sector: string; industry: string | null }
+/** a row from its sums and the stock's period figures (traded value, close, price change; Corr. and up share when known) */
+export function finishRow(info: StockInfo, s: ReturnType<typeof sumSides>['sums'], o: { last: number; chg: number; tv: number; corr: number; upShare: number }, F: Filters): Row {
+  const mode = modeOf(F), held = s.nUW + s.nPF;
+  const gCost = s.hInv ? s.hCost / s.hInv : NaN, depth = s.uwCost ? s.uwLoss / s.uwCost : NaN, gainPct = s.pfCost ? s.pfGain / s.pfCost : NaN;
+  return {
+    ...info, ...s, last: o.last, chg: o.chg, held, tv: o.tv, corr: o.corr, upShare: o.upShare,
+    netF: fin(o.tv) && o.tv > 0 ? s.netV / o.tv : NaN, gCost, gDist: fin(gCost) ? o.last / gCost - 1 : NaN, depth, gainPct,
+    near: fin(s.nearest) ? s.nearest / o.last - 1 : NaN,
+    val: mode === 'uw' ? s.uwLoss : s.pfGain, n: mode === 'uw' ? s.nUW : s.nPF, dpt: mode === 'uw' ? depth : gainPct,
+    vD: mode === 'uw' ? s.lossD : s.gainD, vF: mode === 'uw' ? s.lossF : s.gainF,
+  };
+}
+/** Corr. of the daily return with the group's net value over the traded value (F-14), and the up share (F-23), from the
+    group's net value per period session `gd` (index 0 = s0) and the stock's closes and traded values */
+export function daily(gd: ArrayLike<number>, close: ArrayLike<number>, tv: ArrayLike<number> | null, s0: number, E: number) {
+  const W = E - s0; let up = 0; for (let i = 0; i < W; i++) if (gd[i] > 0) up++;
+  let n = 0, sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0, tvW = 0, ok = !!tv;
+  if (tv) for (let d = s0; d < E; d++) { const v = tv[d]; if (!(v >= 0)) { ok = false; break } tvW += v }
+  for (let d = s0; d < E && tv; d++) {
+    if (!(tv[d] > 0) || !(close[d - 1] > 0)) continue;
+    const x = close[d] / close[d - 1] - 1, y = gd[d - s0] / tv[d];
+    n++; sx += x; sy += y; sxx += x * x; syy += y * y; sxy += x * y;
+  }
+  const vx = sxx - (sx * sx) / n, vy = syy - (sy * sy) / n;
+  return { upShare: W ? up / W : NaN, corr: n >= 20 && vx > 0 && vy > 0 ? (sxy - (sx * sy) / n) / Math.sqrt(vx * vy) : NaN, tv: ok && tvW ? tvW : NaN };
+}
+/** whether a row is listed (F-24): someone holds (Show All) or someone in the chosen status, the Ticker filter, the
+    accumulation test (F-11; a figure not known yet fails it) */
+export function shown(r: Row, F: Filters): boolean {
+  const acc = F.acc === 'net' ? r.netF >= ACC_T.net : F.acc === 'weak' ? r.chg < 0 && r.netF >= ACC_T.weak : F.acc === 'steady' ? r.netF > 0 && r.upShare >= ACC_T.steady : true;
+  return (F.st === 'all' ? r.held > 0 : r.n > 0) && (!F.tk.length || F.tk.includes(r.t)) && acc;
+}
+
+/* ================= one stock walked (the cards, the stock window, the tests' reference) ================= */
+export interface StockResult { row: Row; positions: Pos[]; all: Pos[]; s0: number; E: number; W: number; gd: Float64Array }
+/** every broker-side of one stock over [s0, E) under the filters: the row of the table and the positions the cards list
+    (prototype compute() for one ticker) */
+export function computeStock(prep: StockPrep, info: StockInfo, s0: number, E: number, F: Filters): StockResult {
+  const W = E - s0, all: Pos[] = [], gd = new Float64Array(W);
+  for (const s of prep.sides) {
+    if (!matchBase(s, F)) continue;
+    const p = walk(prep.t, s, prep.close, s0, E, true);
+    if (p && (F.beh === 'all' || p.beh === F.beh)) all.push(p);
+  }
+  const { sums, kept } = sumSides(all, F);
+  for (const p of kept as Pos[]) for (let i = 0; i < W; i++) gd[i] += (p.gnet as Float64Array)[i];
+  const dl = daily(gd, prep.close, prep.tv, s0, E), last = prep.close[E - 1];
+  const row = finishRow(info, sums, { last, chg: last / prep.close[s0 - 1] - 1, tv: dl.tv, corr: dl.corr, upShare: dl.upShare }, F);
+  return { row, positions: kept as Pos[], all, s0, E, W, gd };
+}
+
+/* ================= the rows of the table from the published files ================= */
+/** {column: index} of a columnar document; a column it lacks is -1 (its value reads null) */
+export function cols(c: Columnar | null | undefined): Record<string, number> {
+  const out: Record<string, number> = {}; (c?.columns ?? []).forEach((n, i) => (out[n] = i)); return out;
+}
+const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : NaN);
+const at = (row: unknown[], k: number | undefined) => (k === undefined || k < 0 ? null : row[k]);
+export interface Universe { info: Map<string, StockInfo>; brokers: string[]; keys: string[] }
+/** the stocks and broker-sides of the meta file (UD119: common stocks; a name through the display rule, UD71) */
+export function universe(meta: Meta): Universe {
+  const info = new Map<string, StockInfo>();
+  for (const s of meta.stocks ?? []) if (s && typeof s.t === 'string') info.set(s.t, { t: s.t, name: companyName(s.name ?? null) || s.t, sector: s.sector || '—', industry: s.industry ?? null });
+  const brokers = [...new Set((meta.brokers ?? []).filter(b => typeof b === 'string'))].sort();
+  return { info, brokers, keys: brokers.flatMap(b => [`${b}-D`, `${b}-F`]) };
+}
+const infoOf = (u: Universe, t: string): StockInfo => u.info.get(t) ?? { t, name: t, sector: '—', industry: null };
+/** the stored figures of the stocks file (or an aggregate answer) for one investor and show key, by ticker */
+export function storedRows(file: Columnar, investor: string, show: string, u: Universe, F: Filters): Map<string, Row> {
+  const c = cols(file), out = new Map<string, Row>();
+  for (const r of file?.rows ?? []) {
+    if (c.investor_key !== undefined && at(r, c.investor_key) != null && at(r, c.investor_key) !== investor) continue;
+    if (c.show_key !== undefined && at(r, c.show_key) != null && at(r, c.show_key) !== show) continue;
+    const t = String(at(r, c.ticker)), g = (k: string) => num(at(r, c[k]));
+    const nearest = g('nearest_cost');
+    const sums = { nUW: g('n_uw') || 0, nPF: g('n_pf') || 0, uwLoss: g('uw_loss') || 0, uwCost: g('uw_cost') || 0, pfGain: g('pf_gain') || 0, pfCost: g('pf_cost') || 0,
+      realized: g('realized') || 0, nearest: fin(nearest) && nearest > 0 ? nearest : Infinity, lossD: g('loss_d') || 0, lossF: g('loss_f') || 0, gainD: g('gain_d') || 0, gainF: g('gain_f') || 0,
+      hInv: g('held_lots') || 0, hCost: g('held_cost') || 0, unr: g('unrealized') || 0, netL: g('group_net_lots') || 0, netV: g('net_value') || 0 };
+    out.set(t, finishRow(infoOf(u, t), sums, { last: g('last_close'), chg: g('price_change'), tv: g('traded_value'), corr: g('corr'), upShare: g('up_share') }, F));
+  }
+  return out;
+}
+/** the rows of a Behaviour or Broker filter from the per-side file (prototype compute over the stored sides): the stock's
+    close, price change and traded value from the stocks file, Corr. and up share from the aggregate (`daily`) when known */
+export function sideRows(sides: Columnar, base: Map<string, Row>, daily: Map<string, Row> | null, u: Universe, F: Filters): Map<string, Row> {
+  const c = cols(sides), by = new Map<string, SideLike[]>();
+  for (const r of sides?.rows ?? []) {
+    const t = String(at(r, c.ticker)), side = at(r, c.investor_type) === 'F' ? 'F' : 'D', g = (k: string) => num(at(r, c[k]));
+    const s: SideLike = { key: `${at(r, c.broker)}-${side}`, side, inv: g('inv_lots') || 0, avg: g('avg_cost') || 0, buyL: g('buy_lots') || 0, sellL: g('sell_lots') || 0,
+      real: g('realized_value') || 0, unreal: g('unrealized_value') || 0, st: String(at(r, c.status) ?? 'flat'), beh: String(at(r, c.behaviour) ?? 'dipadd'), net: g('net_value') || 0 };
+    (by.get(t) ?? by.set(t, []).get(t) as SideLike[]).push(s);
+  }
+  const out = new Map<string, Row>();
+  for (const [t, list] of by) {
+    const b = base.get(t); if (!b) continue;
+    const { sums } = sumSides(list, F), d = daily?.get(t);
+    out.set(t, finishRow(infoOf(u, t), sums, { last: b.last, chg: b.chg, tv: b.tv, corr: d ? d.corr : NaN, upShare: d ? d.upShare : NaN }, F));
+  }
+  return out;
+}
+/** the rows of a custom period from terminal-api's per-side answer (daily_net_value per session) and its per-stock block
+    (closes from the session before the period, traded values per session); Corr. and the price figures are "—" when the
+    answer has no per-stock block */
+export function customRows(a: CustomAnswer, u: Universe, F: Filters): Map<string, Row> {
+  const c = cols(a), W = a.sessions?.length ?? 0, by = new Map<string, { list: SideLike[]; gd: Float64Array; lastSide: number }>();
+  for (const r of a.rows ?? []) {
+    const t = String(at(r, c.ticker)), side = at(r, c.investor_type) === 'F' ? 'F' : 'D', g = (k: string) => num(at(r, c[k]));
+    const s: SideLike = { key: `${at(r, c.broker)}-${side}`, side, inv: g('inv_lots') || 0, avg: g('avg_cost') || 0, buyL: g('buy_lots') || 0, sellL: g('sell_lots') || 0,
+      real: g('realized_value') || 0, unreal: g('unrealized_value') || 0, st: String(at(r, c.status) ?? 'flat'), beh: String(at(r, c.behaviour) ?? 'dipadd'), net: g('net_value') || 0 };
+    let e = by.get(t); if (!e) by.set(t, (e = { list: [], gd: new Float64Array(W), lastSide: g('last_close') }));
+    e.list.push(s);
+    const keep = matchBase(s, F) && (F.beh === 'all' || s.beh === F.beh) && (F.st === 'all' || F.st === s.st), dn = at(r, c.daily_net_value);
+    if (keep && Array.isArray(dn)) for (let i = 0; i < W; i++) e.gd[i] += +dn[i] || 0;
+  }
+  const sc = cols(a.stocks ?? null), stock = new Map<string, unknown[]>();
+  for (const r of a.stocks?.rows ?? []) stock.set(String(at(r, sc.ticker)), r);
+  const out = new Map<string, Row>();
+  for (const [t, e] of by) {
+    const { sums } = sumSides(e.list, F), r = stock.get(t);
+    let last = e.lastSide, chg = NaN, tv = NaN, corr = NaN, upShare = NaN;
+    { let up = 0; for (let i = 0; i < W; i++) if (e.gd[i] > 0) up++; upShare = W ? up / W : NaN }
+    if (r) {
+      const close = at(r, sc.close), tvs = at(r, sc.traded_value), prev = num(at(r, sc.prev_close));
+      if (Array.isArray(close) && close.length === W && fin(prev)) {
+        const P = Float64Array.from([prev, ...close.map(v => +(v as number))]), T = Array.isArray(tvs) && tvs.length === W ? Float64Array.from([0, ...tvs.map(v => +(v as number))]) : null;
+        const dl = daily(e.gd, P, T, 1, W + 1);
+        last = P[W]; chg = last / prev - 1; tv = dl.tv; corr = dl.corr;
+      }
+    }
+    out.set(t, finishRow(infoOf(u, t), sums, { last, chg, tv, corr, upShare }, F));
+  }
+  return out;
+}
+
+/* ================= the cost lines and groups (prototype 1796, 2206) ================= */
+/** where a cost line starts: the last (fractional) session the close crossed or touched it; else the closest session */
+export function costCross(PS: ArrayLike<number>, c: number): number {
+  for (let i = PS.length - 1; i > 0; i--) { const a = PS[i - 1] - c, b = PS[i] - c; if (b === 0) return i; if (a === 0) return i - 1; if (a * b < 0) return i - 1 + a / (a - b) }
+  let k = 0; for (let i = 0; i < PS.length; i++) if (Math.abs(PS[i] - c) <= Math.abs(PS[k] - c)) k = i; return k;
+}
+/** a group's lots, lots-weighted average cost, its distance from the close, and its P&L sums (F-36); `last` the close */
+export function groupAgg(ps: readonly Pos[], last: number) {
+  const h = ps.filter(p => p.inv > 0), inv = h.reduce((s, p) => s + p.inv, 0), avg = inv ? h.reduce((s, p) => s + p.inv * p.avg, 0) / inv : NaN;
+  return { inv, avg, pct: fin(avg) ? last / avg - 1 : NaN, unreal: ps.reduce((s, p) => s + (p.unreal || 0), 0), real: ps.reduce((s, p) => s + (p.real || 0), 0), n: ps.length, held: h.length };
+}
