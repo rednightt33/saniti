@@ -19196,6 +19196,27 @@ tambahkan kriteria atau meng-upgrade parameter pada existing filter ."
   - Cek beta: 0 gagal.
   - Uji beban 20 permintaan filter sekaligus: 11–17 terjawab (0,5–8,8 detik), sisanya 429 (antrean penuh, halaman
     mengulang). Ini alasan untuk BP-SVC: service sendiri tanpa PostgreSQL per permintaan.
+
+**Permintaan user 2026-12-05 (verbatim):** "Jalankan servis opsi C, kemudian pindah ticker search di table stocks instead of
+di bagian atas, kemudian panel paling kanan which is detail stocks card bisa dihapus, while at the same time kolom di table
+bisa ditambah mungkin price 1M, 1W, dan lain-lain to fill karena efek broker scorecard dihapus. Kemudian boleh propose saya
+idea, saat ini depth versus price, banyak banget scatter plotnya dan ini tidak meaningful jadinya. Gimana to encounter
+this ya?"
+
+- **BP-SVC go (eksekusi, dibangun di branch):** service Node `broker-pnl-worker`, seperti screener-worker.
+  - Ia memegang file broker harian di memori dan memakai walk yang sama dengan halaman (model.ts, terbukti sama dengan
+    SQL, job `e80d0618`).
+  - Ia melayani Custom (≤ 63 sesi) dan filter Behaviour/Broker (aggregate) dengan bentuk jawaban yang sama dengan
+    terminal-api, jadi edge-bff hanya mengganti tujuan.
+  - Publisher menerbitkan file broker harian sejak 2025-01-02 (sekarang hanya 60 terakhir). Hari lama dibaca dari storage
+    saat diminta.
+  - Hasil dicocokkan dengan fungsi PostgreSQL di dev.
+  - Membuat service Railway dan setiap deploy menunggu konfirmasi user.
+- **Halaman (dibangun):**
+  - Pencarian ticker pindah ke kepala tabel Stocks.
+  - Panel kanan (detail saham) dihapus.
+  - Kolom tabel baru ditanyakan dulu (UD129).
+- **Depth vs size:** ide diajukan (UD130).
 - **Data broker:** berakhir 9 Nov 2026; putaran Stockbit dengan token user (UD121).
 
 **Jawaban user 2026-12-05 (verbatim):** "Untuk custom buat 3 bulan saja" (UD127); "Bisa nggak kita buat service sendiri
