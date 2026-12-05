@@ -162,7 +162,7 @@ export function createWorker(d: Deps): Worker {
   async function readBody(req: http.IncomingMessage): Promise<unknown> {
     const parts: Buffer[] = []; let n = 0, over = false;
     for await (const c of req) { n += (c as Buffer).byteLength; if (n > L.max_request_bytes) over = true; else parts.push(c as Buffer) }
-    if (over) throw refusal(413, 'request_too_large', `The request body is larger than ${L.max_request_bytes} bytes (BROKER_PNL_MAX_REQUEST_BYTES).`);
+    if (over) throw refusal(413, 'request_too_large', `The request body is larger than ${L.max_request_bytes} bytes (BROKER_PNL_MAX_REQUEST_BYTES). Fix: send the request alone, as edge-bff writes it (an aggregate names at most 20 brokers).`);
     try { return JSON.parse(Buffer.concat(parts).toString('utf8') || 'null') }
     catch { throw refusal(400, 'invalid_request', 'Check the listed fields.', { fields: [{ field: '', problem: 'the body is not JSON' }] }) }
   }
@@ -204,9 +204,9 @@ export function createWorker(d: Deps): Worker {
         return;
       }
       const route = path === '/v1/aggregate' ? 'aggregate' : path === '/v1/custom' ? 'custom' : null;
-      if (!route) throw refusal(404, 'not_found', `No route ${path}: the worker answers POST /v1/aggregate and POST /v1/custom.`);
-      if (!keyOk(req.headers[KEY_HEADER])) { for await (const _ of req) { /* drain */ } throw refusal(401, 'worker_key_rejected', `A valid ${KEY_HEADER} header is required.`) }
-      if (req.method !== 'POST') throw refusal(405, 'method_not_allowed', `${path} takes POST.`);
+      if (!route) throw refusal(404, 'not_found', `No route ${path}. Fix: ask POST /v1/aggregate or POST /v1/custom (CONTRACT.md section 2).`);
+      if (!keyOk(req.headers[KEY_HEADER])) { for await (const _ of req) { /* drain */ } throw refusal(401, 'worker_key_rejected', `A valid ${KEY_HEADER} header is required. Fix: send the value of BROKER_PNL_WORKER_KEY (edge-bff reads it by reference).`) }
+      if (req.method !== 'POST') throw refusal(405, 'method_not_allowed', `${path} takes POST. Fix: send the question as a POST with a JSON body.`);
       const tag = req.headers[OWNER_HEADER];
       if (tag !== undefined && !(typeof tag === 'string' && OWNER.test(tag)))
         throw refusal(400, 'invalid_request', 'Check the listed fields.', { fields: [{ field: OWNER_HEADER, problem: 'the owner tag is 16 lowercase hex characters' }] });
