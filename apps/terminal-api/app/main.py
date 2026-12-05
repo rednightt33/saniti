@@ -1233,6 +1233,12 @@ def create_app(settings: Settings | None = None, store=None, bucket=None):
                 return store.broker_pnl_custom(c, body.date_from, body.date_to)
         try:
             version, sessions, sides, stocks = bp_query('custom', run)
+        except broker_pnl.TooLong as t:
+            error(400, 'custom_range_too_long',
+                  f'The Custom range {key[2]} to {key[3]} holds {t.sessions} sessions; one answer covers at most '
+                  f'{broker_pnl.MAX_CUSTOM_SESSIONS} (about a year). Fix: pick a later `from` (the earliest with this `to` '
+                  f'is {t.first}) or an earlier `to`. Example: {{"from": "{t.first}", "to": "{key[3]}"}}.',
+                  fields=[{'field': 'from', 'problem': f'at most {broker_pnl.MAX_CUSTOM_SESSIONS} sessions before `to`'}])
         except broker_pnl.TooLarge as t:
             mb = broker_pnl.MAX_CUSTOM_BYTES // 1_000_000
             error(400, 'custom_range_too_large',

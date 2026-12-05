@@ -5,14 +5,16 @@ tables of migration 20261206_001, for the EDGE gateway key only (main.py registe
        per-stock figures under a broker pick or a behaviour (the stored default filters are the publisher's files), one
        row per stock in the stocks file's columns (STOCK_COLUMNS). Read from the Position and Series rows only. An
        in-process LRU cache keyed by the refresh (as_of, calculated_at) and the request; AGGREGATE_GATE: 4 queries at a
-       time, statement_timeout 5 s.
+       time, statement_timeout 15 s (dev, job dedea76b: one behaviour over YTD 4.8 s with a cold cache, 1.3 s warm).
   POST /broker_pnl/custom {from, to}: public.feature_09_positions and feature_09_stock_days over a Custom range: the
        per-side rows in the sides file's columns plus daily_net_value (one value per session, 0 on a session the side
        did not trade on net), and per stock the close before the range, the last close and per session its close and
        traded value (the page aggregates them). The beta's lab family only (edge-bff gates it). CUSTOM_GATE: 1 query at
-       a time, statement_timeout 60 s. PostgreSQL writes each row's JSON (CUSTOM_SIDES_SQL), so a long range's millions
-       of daily values never become Python objects; an answer past MAX_CUSTOM_BYTES is stopped and refused with 400
-       (terminal-api serves the live site too: one Custom answer may not take its memory).
+       a time, work_mem CUSTOM_WORK_MEM, statement_timeout 60 s. At most MAX_CUSTOM_SESSIONS sessions, refused with 400
+       before any heavy query (dev, job f0630e2c at 64 MB: YTD's 204 sessions 36 s and 76 MB; the whole range's 440
+       sessions 149 s and 158 MB, past the timeout). PostgreSQL writes each row's JSON (CUSTOM_SIDES_SQL), so a long
+       range's millions of daily values never become Python objects; an answer past MAX_CUSTOM_BYTES is stopped and
+       refused with 400 (terminal-api serves the live site too: one Custom answer may not take its memory).
 
 A full gate answers 429 with the wait (retry_after_s), as every quota refusal does.
 """
@@ -30,8 +32,10 @@ PERIODS = ('20D', '1M', '3M', '6M', 'YTD')
 BROKER = r'^[A-Z0-9]{2,6}(-[DF])?$'           # a broker code (both of its sides) or a broker-side (YP-D, YP-F)
 MAX_BROKERS = 20
 FIRST_DATE = dt.date(2025, 1, 2)              # CONTRACT 1B: the beta reads from 2025-01-02
-MAX_CUSTOM_BYTES = 96_000_000                 # a Custom answer's JSON at most (edge-bff parses it again)
-AGGREGATE_TIMEOUT, CUSTOM_TIMEOUT = '5s', '60s'
+MAX_CUSTOM_SESSIONS = 250                     # a Custom range of at most about a year of sessions (a full YTD)
+MAX_CUSTOM_BYTES = 120_000_000                # a Custom answer's JSON at most (edge-bff parses it again)
+AGGREGATE_TIMEOUT, CUSTOM_TIMEOUT = '15s', '60s'
+CUSTOM_WORK_MEM = '64MB'                      # one Custom query at a time (CUSTOM_GATE): its walk sorts in memory
 CACHE_SIZE = 256
 CUSTOM_CACHE = 2                              # Custom answers kept (each at most MAX_CUSTOM_BYTES)
 
@@ -149,6 +153,14 @@ def custom_body(head, sides, stocks, cached):
     return ''.join((start, ',"rows":[', ','.join(sides), '],"stocks":{"columns":',
                     json.dumps(list(CUSTOM_STOCK_COLUMNS), separators=(',', ':')), ',"rows":[', ','.join(stocks),
                     ']},"cached":', 'true' if cached else 'false', '}')).encode()
+
+
+class TooLong(Exception):
+    """A Custom range of more than MAX_CUSTOM_SESSIONS sessions: `sessions` asked, `first` the earliest `from` that fits
+    with the same `to`."""
+    def __init__(self, sessions, first):
+        super().__init__(sessions, first)
+        self.sessions, self.first = sessions, first
 
 
 class TooLarge(Exception):

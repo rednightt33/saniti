@@ -445,14 +445,20 @@ def main():
             with api.transaction():
                 v2, ses_c, sides_c, stocks_c = Store.broker_pnl_custom(api, ses[-40], ses[-36])
             with api.transaction():
-                _, ses_w, sides_w, stocks_w = Store.broker_pnl_custom(api, ses[0], ses[-1])
+                _, ses_w, sides_w, stocks_w = Store.broker_pnl_custom(api, ses[0], ses[-1], max_sessions=300)
             try:
                 with api.transaction():
-                    Store.broker_pnl_custom(api, ses[0], ses[-1], limit=120000)
+                    Store.broker_pnl_custom(api, ses[0], ses[-1], limit=120000, max_sessions=300)
                 too_large = None
             except tapi_bp.TooLarge as t:
                 too_large = t
             still = api.execute('SELECT 1 AS one').fetchone()['one'] == 1     # the stream was cancelled cleanly
+            try:
+                with api.transaction():
+                    Store.broker_pnl_custom(api, ses[0], ses[-1], max_sessions=100)
+                too_long = None
+            except tapi_bp.TooLong as t:
+                too_long = t
         sides_c = [json.loads(j) for j in sides_c]
         check('terminal-api\'s aggregate and Custom queries run as the reader with its search_path',
               version['as_of'] == AS_OF.isoformat() and len(agg) > 0 and ses_c == [d.isoformat() for d in ses[-40:-35]]
@@ -498,6 +504,9 @@ def main():
               not bad and len(got) == len(want) and stock_ok and len(st) == len(days),
               f'{len(got)} sides x {len(ses_w)} sessions, {sum(len(j) for j in sides_w)} bytes; {len(st)} stocks; '
               f'differ: {bad[:5]}')
+        check('a Custom range past its sessions is refused before the walk, with the earliest from that fits',
+              too_long is not None and too_long.sessions == len(ses_w) and too_long.first == ses[-100].isoformat(),
+              f'{too_long.sessions if too_long else None} sessions, first {too_long.first if too_long else None}')
         check('a Custom answer past its bytes is stopped, and the connection stays usable',
               too_large is not None and too_large.sessions == len(ses_w) and 0 < too_large.sides < len(got) and still,
               f'stopped after {too_large.sides if too_large else None} sides')

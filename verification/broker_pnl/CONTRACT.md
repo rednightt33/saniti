@@ -212,15 +212,20 @@ terminal-api (`apps/terminal-api`, `app/broker_pnl.py`):
 - `broker_pnl` in PAGE_FAMILIES (GET/POST `/broker_pnl`, the files, to the EDGE gateway key, as sector and corp_actions).
 - `POST /v1/broker_pnl/aggregate`: feature_09_aggregate (read from the Position and Series rows only); an in-process LRU
   (256) keyed by (as_of, calculated_at, the request); 4 queries at once, 16 waiting at most 5 s, then 429 `busy` with
-  retry_after_s; statement_timeout 5 s (504 `broker_pnl_too_slow`); 404 `broker_pnl_not_refreshed` before the first
+  retry_after_s; statement_timeout 15 s (504 `broker_pnl_too_slow`; dev job dedea76b: one behaviour over YTD 4.8 s cold,
+  1.3 s warm; a pick of 3 brokers over 3M 0.5 s); 404 `broker_pnl_not_refreshed` before the first
   refresh; the EDGE gateway key only (403 `gateway_only`). Shapes: 5.1.
 - `POST /v1/broker_pnl/custom`: feature_09_positions and feature_09_stock_days in one snapshot; 1 query at once (2
-  waiting at most 10 s), statement_timeout 60 s, a cache of 2 answers; the EDGE gateway key only; edge-bff calls it for
-  the beta's lab family only. PostgreSQL writes each row's JSON (`CUSTOM_SIDES_SQL`: the dense daily values from the
-  sparse day_index/day_net_value, linear in the days traded) and the sides are streamed: an answer past
-  `MAX_CUSTOM_BYTES` (96 MB) is stopped (the query cancelled) and refused with 400 `custom_range_too_large`, fields
-  [`from`], its fix (a later `from`) and an example: terminal-api serves the live site too, so one Custom answer may not
-  take its memory. Shapes: 5.1.
+  waiting at most 10 s), work_mem 64 MB, statement_timeout 60 s, a cache of 2 answers; the EDGE gateway key only;
+  edge-bff calls it for the beta's lab family only. PostgreSQL writes each row's JSON (`CUSTOM_SIDES_SQL`: the dense daily
+  values from the sparse day_index/day_net_value, linear in the days traded) and the sides are streamed. Bounds
+  (terminal-api serves the live site too, so one Custom answer may not take its memory or its time): at most
+  `MAX_CUSTOM_SESSIONS` (250) sessions, refused before any heavy query with 400 `custom_range_too_long`, fields [`from`],
+  the earliest `from` that fits with the same `to`, and an example; an answer past `MAX_CUSTOM_BYTES` (120 MB) is stopped
+  (the query cancelled) and refused with 400 `custom_range_too_large`, fields [`from`]. Measured on dev (job f0630e2c,
+  work_mem 64 MB): 3M (63 sessions) 11 s and 27 MB; YTD (204 sessions) 36 s and 76 MB; the whole range from 2025-01-02
+  (440 sessions) 149 s and 158 MB, past the 60 s timeout: hence the session bound (section 5.1's request did not have
+  one). Shapes: 5.1.
 - ROUTE_ACCESS kind `page-query` for both (no data file, no audit row; edge-bff gates the owner).
 - The stock window reads the Terminal's existing `bundle` (price, broker, events with the basis block) of one ticker.
 
@@ -251,7 +256,8 @@ edge-bff (`apps/edge-bff`):
   file's columns (section 3: investor_key and show_key are the request's, then `sides`); the page reads `ticker`, `corr`
   and `up_share` from it (the other figures of a Behaviour or Broker filter it sums from the sides file, so they show at
   once). The answer also carries calculated_at, period_start, filters and cached.
-- custom request: `{from, to}` (ISO dates, from ≥ 2025-01-02, to ≥ from; no other bound than the answer's bytes, 5).
+- custom request: `{from, to}` (ISO dates, from ≥ 2025-01-02, to ≥ from; at most 250 sessions, else 400 with the
+  earliest `from` that fits: section 5, measured).
   Answer: `{from, to, sessions: [the period's dates], columns: <the sides file's columns> + daily_net_value (one value
   per session, Rp, 0 on a session the side did not trade on net), rows, stocks: {columns: ['ticker', 'prev_close',
   'last_close', 'close', 'traded_value'], rows}}`: per stock the close of the session before the period, the last close,

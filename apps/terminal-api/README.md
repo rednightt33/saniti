@@ -159,8 +159,9 @@ CONTRACT.md section 8b "3c in detail"; code `app/entitlements.py` (the headers),
   the owner (`broker_pnl.view`, `broker_pnl_lab.custom`). Each runs a database function on the derived tables of
   migration `20261206_001` (never Feature 05 for the aggregate) under its own limits: an in-process cache per refresh
   (`as_of`, `calculated_at`) and request, a gate of queries at once (aggregate 4 with 16 waiting at most 5 s; Custom 1 with
-  2 waiting at most 10 s; then 429 `busy` with the wait) and a statement timeout (5 s; 60 s; 504 `broker_pnl_too_slow`).
-  Custom's rows are JSON written by PostgreSQL and streamed; an answer past `MAX_CUSTOM_BYTES` (96 MB) is stopped and
+  2 waiting at most 10 s; then 429 `busy` with the wait) and a statement timeout (15 s; 60 s; 504 `broker_pnl_too_slow`).
+  Custom runs with work_mem 64 MB, at most 250 sessions (400 `custom_range_too_long` with the earliest `from` that fits);
+  its rows are JSON written by PostgreSQL and streamed, and an answer past `MAX_CUSTOM_BYTES` (120 MB) is stopped and
   refused with 400 `custom_range_too_large` (this service serves the live site too). An owner call gets
   `x-terminal-capabilities-applied` as every owner route. The shapes: `verification/broker_pnl/CONTRACT.md` section 5.1.
 

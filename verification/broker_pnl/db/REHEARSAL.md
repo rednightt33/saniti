@@ -19,7 +19,7 @@ in `DATABASE_CHANGELOG.md` (EXEC-BROKER-PNL P1) with their ids.
   in Chromium with `?data=external`, the same rows loaded through `EdgeBrokerPnl.load` as a contract v1.0 snapshot with
   the lots and prices on the published prices' basis, every period and filter set through `setContext`).
 
-## Results (`rehearsal/rehearse_output.txt`, VERDICT PASS, 32 checks; migration sha256 4054a5f8…)
+## Results (`rehearsal/rehearse_output.txt`, VERDICT PASS, 33 checks; migration sha256 4054a5f8…, the one applied on dev)
 
 | Check | Result |
 |---|---|
@@ -42,6 +42,7 @@ in `DATABASE_CHANGELOG.md` (EXEC-BROKER-PNL P1) with their ids.
 | terminal-api's queries (`app/store.py` broker_pnl_aggregate, broker_pnl_custom) as the reader with search_path `terminal, pg_catalog` | a pick of B01 + B03-F, dipadd, underwater: 5 stocks; a Custom range of 5 sessions: 164 sides, 10 stocks |
 | The aggregate answer (CONTRACT 5.1) | the stocks file's columns in its order (investor_key and show_key the request's, then `sides`), every figure as feature_09_aggregate's within the file's rounding |
 | The Custom answer (CONTRACT 5.1) over the whole synthetic range (262 sessions) | 195 broker-sides: the sides file's columns plus one net value per session, equal to feature_09_positions' sparse day values (0 on the other sessions; PostgreSQL rounds a half away from 0, so within 0.5 rupiah); per stock the close before the range, the closes and traded values per session, equal to feature_09_stock_days |
+| A Custom range past its sessions | refused before the walk (TooLong, a bound of 100 in the test), with the earliest `from` that fits with the same `to` |
 | A Custom answer past its byte limit | stopped after 65 broker-sides (a 120 kB limit in the test), TooLarge raised with the sessions; the connection answers the next statement (the stream's query was cancelled) |
 | **The prototype's compute() against the SQL** | **920 broker-sides** (5 presets and a Custom range of 50 sessions) **equal to the bit** on lots held, average cost, realized, unrealized, buy and sell lots, the four buckets, status and behaviour (buy value within 1e-12); **445 per-stock rows over 76 period x filter combinations** (investor x show, the four behaviours, two broker picks, one with Foreign + underwater + dipadd) within 1e-9 on every figure: n_uw, n_pf, losses, costs, gains, realized, nearest cost, D/F split, group net lots, net value, held lots and cost, unrealized, up share, Corr., price change, close, Net / value; the stocks the prototype shows are those the visibility rule shows |
 | A stock listed inside the period (NEWL) | the prototype skips it (no close before the period); SQL keeps it with price change null |

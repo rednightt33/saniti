@@ -1,6 +1,6 @@
 # Rumus Broker P&L (dev)
 
-<!-- explained-for: broker_pnl.py=c806280c387ecfcb54f7e9c491669f14, terminal-api broker_pnl.py=b16c9cd9cba0d8588642d92c71262c5c, feature_09_universe=ce225bc0171edf958da5dbf20ab3d9da, feature_09_sessions=c30849fcdb62dcf7faa6985e55b5ede6, feature_09_walk_step=be7a76555e35c68bda57467b362083af, feature_09_positions=f1a6ea0d3ca719c253665c167a8ae7fd, feature_09_stock_days=3d793e8caadc9d0b8c2f864c4ac8eb3d, feature_09_stock_figures=8de1621fb2bfce4a188d3d4217b2758d, feature_09_aggregate=3919f6f030ff9d5b72754dab5799dd74, refresh_feature_09=080b1e23409975412a772e9e5c5e4320 -->
+<!-- explained-for: broker_pnl.py=c806280c387ecfcb54f7e9c491669f14, terminal-api broker_pnl.py=9a059ec2bafac6b47cf757eceaab42aa, feature_09_universe=ce225bc0171edf958da5dbf20ab3d9da, feature_09_sessions=c30849fcdb62dcf7faa6985e55b5ede6, feature_09_walk_step=be7a76555e35c68bda57467b362083af, feature_09_positions=f1a6ea0d3ca719c253665c167a8ae7fd, feature_09_stock_days=3d793e8caadc9d0b8c2f864c4ac8eb3d, feature_09_stock_figures=8de1621fb2bfce4a188d3d4217b2758d, feature_09_aggregate=3919f6f030ff9d5b72754dab5799dd74, refresh_feature_09=080b1e23409975412a772e9e5c5e4320 -->
 
 Dokumen ini menjelaskan **setiap angka halaman Broker P&L** (tab "Broker P&L" di EDGE) dengan bahasa sederhana dan
 contoh angka asli dev. Pakai dokumen ini saat ingin mengubah rumus, atau saat bertanya dari mana sebuah angka datang.
@@ -70,8 +70,8 @@ Feature 05 (broker per hari, board Regular) + harga harian final + daftar saham 
   YTD = semua sesi tahun tanggal broker. Contoh dev (berakhir 9 Nov 2026): 20D mulai 13 Okt, 1M 12 Okt, 3M 11 Agu,
   6M 6 Mei, YTD 2 Jan 2026 (204 sesi).
 - **Custom** (rentang bebas): di beta saja untuk halaman utama, dihitung server saat diminta (`POST /broker_pnl/custom`,
-  paling jauh 2 Jan 2025; panjangnya dibatasi ukuran jawaban, `MAX_CUSTOM_BYTES`, bagian 8); di jendela saham dihitung
-  halaman sendiri untuk satu saham.
+  paling jauh 2 Jan 2025, paling panjang 250 sesi atau sekitar setahun, `MAX_CUSTOM_SESSIONS`, bagian 8); di jendela
+  saham dihitung halaman sendiri untuk satu saham.
 
 ## 2. Saham, board dan investor
 
@@ -199,15 +199,20 @@ klien asing menjual bersih hampir sama besar. Saham dengan rugi underwater terbe
 
 - `POST /broker_pnl/aggregate` (pilihan broker sampai 20, atau perilaku): dibaca dari tabel Position dan Series saja
   (tidak pernah dari Feature 05); jawaban disimpan di memori per refresh dan pertanyaan; paling banyak 4 kueri
-  bersamaan, antrean 16, menunggu paling lama 5 detik, lalu 429 dengan waktu tunggu; batas waktu kueri 5 detik (504).
+  bersamaan, antrean 16, menunggu paling lama 5 detik, lalu 429 dengan waktu tunggu; batas waktu kueri 15 detik (504).
+  Di dev (job `dedea76b`): pilihan 3 broker 3M 0,5 detik; satu perilaku YTD 4,8 detik saat cache dingin, 1,3 detik
+  sesudahnya.
 - `POST /broker_pnl/custom` (beta saja): 1 kueri bersamaan, batas waktu 60 detik. Jawabannya: `sessions` (tanggal
   rentang), per broker-side kolom file `broker_pnl-sides` ditambah `daily_net_value` (satu nilai per sesi, 0 bila
   broker-side itu tidak beli/jual bersih hari itu), dan `stocks` per saham: `prev_close` (penutupan sebelum rentang),
   `last_close`, `close` dan `traded_value` per sesi. Halaman menghitung angka per saham dengan rumus bagian 6.
-  PostgreSQL menulis JSON tiap baris, jadi terminal-api tidak memegang jutaan angka sebagai objek Python; jawaban
-  yang melewati `MAX_CUSTOM_BYTES` (96 MB) dihentikan dan ditolak 400 `custom_range_too_large` (kolom `from`), dengan
-  saran memendekkan rentang: terminal-api juga melayani situs live, jadi satu jawaban Custom tidak boleh menghabiskan
-  memorinya.
+  PostgreSQL menulis JSON tiap baris, jadi terminal-api tidak memegang jutaan angka sebagai objek Python.
+  Batasnya (terminal-api juga melayani situs live, jadi satu jawaban Custom tidak boleh menghabiskan memorinya atau
+  waktunya): rentang paling panjang 250 sesi, ditolak 400 `custom_range_too_long` sebelum dihitung, dengan `from`
+  paling awal yang muat; jawaban di atas `MAX_CUSTOM_BYTES` (120 MB) dihentikan dan ditolak 400
+  `custom_range_too_large`; keduanya menunjuk kolom `from`. Ukuran di dev (job `f0630e2c`, work_mem 64 MB): 3M (63
+  sesi) 11 detik dan 27 MB; YTD (204 sesi) 36 detik dan 76 MB; seluruh rentang sejak 2 Jan 2025 (440 sesi) 149 detik
+  dan 158 MB, melewati batas waktu 60 detik, karena itu batas 250 sesi.
 - Keduanya hanya untuk kunci gateway EDGE; edge-bff memeriksa hak pengguna.
 
 ## 9. Yang perlu diingat saat membaca angka
@@ -231,18 +236,20 @@ Ditulis oleh `scripts/broker_pnl_formulas_doc.py --write` dari kode di repo; jan
 | `broker_pnl.py` `REFRESH_TIMEOUT` | 900s | batas waktu refresh_feature_09 di transaksi publisher |
 | `broker_pnl.py` `MAINTAINED_BY` | daily, backfill, broker_pnl | mode publisher yang membangun ulang file bila stempelnya berubah |
 | `terminal-api broker_pnl.py` `MAX_BROKERS` | 20 | broker paling banyak per permintaan aggregate |
-| `terminal-api broker_pnl.py` `AGGREGATE_TIMEOUT` | 5s | batas waktu kueri aggregate |
+| `terminal-api broker_pnl.py` `AGGREGATE_TIMEOUT` | 15s | batas waktu kueri aggregate |
 | `terminal-api broker_pnl.py` `AGGREGATE_GATE` | 4, 16, 5 | aggregate: kueri bersamaan, antrean, detik menunggu |
 | `terminal-api broker_pnl.py` `CUSTOM_TIMEOUT` | 60s | batas waktu kueri Custom |
 | `terminal-api broker_pnl.py` `CUSTOM_GATE` | 1, 2, 10 | Custom: kueri bersamaan, antrean, detik menunggu |
-| `terminal-api broker_pnl.py` `MAX_CUSTOM_BYTES` | 96000000 | jawaban Custom terbesar (byte JSON); di atasnya ditolak dengan 400 |
+| `terminal-api broker_pnl.py` `MAX_CUSTOM_SESSIONS` | 250 | rentang Custom terpanjang (sesi); di atasnya ditolak dengan 400 sebelum dihitung |
+| `terminal-api broker_pnl.py` `MAX_CUSTOM_BYTES` | 120000000 | jawaban Custom terbesar (byte JSON); di atasnya ditolak dengan 400 |
+| `terminal-api broker_pnl.py` `CUSTOM_WORK_MEM` | 64MB | work_mem transaksi Custom (satu kueri Custom sekaligus) |
 | `terminal-api broker_pnl.py` `CACHE_SIZE` | 256 | jawaban aggregate yang disimpan di memori terminal-api |
 | `terminal-api broker_pnl.py` `CUSTOM_CACHE` | 2 | jawaban Custom yang disimpan di memori terminal-api |
 
 | Kode | Sumber | Sidik jari (md5) |
 |---|---|---|
 | `broker_pnl.py` | `apps/terminal-publisher/broker_pnl.py` (= `CODE` publisher) | `c806280c387ecfcb54f7e9c491669f14` |
-| `terminal-api broker_pnl.py` | `apps/terminal-api/app/broker_pnl.py` | `b16c9cd9cba0d8588642d92c71262c5c` |
+| `terminal-api broker_pnl.py` | `apps/terminal-api/app/broker_pnl.py` | `9a059ec2bafac6b47cf757eceaab42aa` |
 | `feature_09_universe` | isi fungsi di `database/migrations/20261206_001_feature_09_broker_position.sql` | `ce225bc0171edf958da5dbf20ab3d9da` |
 | `feature_09_sessions` | isi fungsi di `database/migrations/20261206_001_feature_09_broker_position.sql` | `c30849fcdb62dcf7faa6985e55b5ede6` |
 | `feature_09_walk_step` | isi fungsi di `database/migrations/20261206_001_feature_09_broker_position.sql` | `be7a76555e35c68bda57467b362083af` |

@@ -52,7 +52,9 @@ CONSTANTS = ((PUBLISHER, 'PERIODS', 'periode tetap yang dihitung server setiap p
              (API, 'AGGREGATE_GATE', 'aggregate: kueri bersamaan, antrean, detik menunggu'),
              (API, 'CUSTOM_TIMEOUT', 'batas waktu kueri Custom'),
              (API, 'CUSTOM_GATE', 'Custom: kueri bersamaan, antrean, detik menunggu'),
+             (API, 'MAX_CUSTOM_SESSIONS', 'rentang Custom terpanjang (sesi); di atasnya ditolak dengan 400 sebelum dihitung'),
              (API, 'MAX_CUSTOM_BYTES', 'jawaban Custom terbesar (byte JSON); di atasnya ditolak dengan 400'),
+             (API, 'CUSTOM_WORK_MEM', 'work_mem transaksi Custom (satu kueri Custom sekaligus)'),
              (API, 'CACHE_SIZE', 'jawaban aggregate yang disimpan di memori terminal-api'),
              (API, 'CUSTOM_CACHE', 'jawaban Custom yang disimpan di memori terminal-api'))
 LABEL = {PUBLISHER: 'broker_pnl.py', API: 'terminal-api broker_pnl.py'}

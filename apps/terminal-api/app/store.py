@@ -321,15 +321,20 @@ class Store:
                                                              behaviour)).fetchall()
 
     @staticmethod
-    def broker_pnl_custom(c, lo, hi, limit=None):
+    def broker_pnl_custom(c, lo, hi, limit=None, max_sessions=None):
         """(version, sessions, side rows, stock rows) of a Custom range in one snapshot within CUSTOM_TIMEOUT, each row
-        the JSON text PostgreSQL wrote (broker_pnl.CUSTOM_SIDES_SQL). The sides are streamed: past `limit` bytes
+        the JSON text PostgreSQL wrote (broker_pnl.CUSTOM_SIDES_SQL). TooLong before the walk when the range holds more
+        than `max_sessions` (MAX_CUSTOM_SESSIONS) sessions. The sides are streamed: past `limit` bytes
         (MAX_CUSTOM_BYTES) the query is cancelled and TooLarge raised, so the answer never holds more."""
         limit = broker_pnl.MAX_CUSTOM_BYTES if limit is None else limit
+        most = broker_pnl.MAX_CUSTOM_SESSIONS if max_sessions is None else max_sessions
         c.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY')
         c.execute(f"SET LOCAL statement_timeout = '{broker_pnl.CUSTOM_TIMEOUT}'")
+        c.execute(f"SET LOCAL work_mem = '{broker_pnl.CUSTOM_WORK_MEM}'")
         version = c.execute(broker_pnl.VERSION_SQL).fetchone()
         sessions = [r['d'] for r in c.execute(broker_pnl.SESSIONS_SQL, (lo, hi)).fetchall()]
+        if len(sessions) > most:                 # before the walk: the range itself is too long
+            raise broker_pnl.TooLong(len(sessions), sessions[-most])
         if not sessions:
             return version, sessions, [], []
         asked = {'lo': lo, 'hi': hi, 'n': len(sessions)}

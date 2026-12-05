@@ -197,7 +197,7 @@ def test_custom_answers_sessions_sides_with_one_value_per_session_and_stocks():
     assert again['cached'] and again['rows'] == b['rows'] and len(store.queries) == 1
 
 
-def test_the_whole_beta_range_is_a_custom_range():
+def test_any_range_from_2025_passes_the_request_check_the_store_bounds_its_sessions():
     client, store = client_with()
     r = client.post(f'{API}/broker_pnl/custom', headers=GATEWAY, json={'from': '2025-01-02', 'to': '2026-11-09'})
     assert r.status_code == 200 and store.queries == [('custom', dt.date(2025, 1, 2), dt.date(2026, 11, 9))]
@@ -210,6 +210,16 @@ def test_a_custom_answer_past_its_bytes_is_refused_with_the_field_to_change():
     b = r.json()
     assert r.status_code == 400 and b['error'] == 'custom_range_too_large' and b['fields'][0]['field'] == 'from'
     assert '51234 broker-sides of 460 sessions' in b['message'] and 'Fix:' in b['message'] and 'Example:' in b['message']
+
+
+def test_a_custom_range_past_its_sessions_is_refused_with_the_earliest_from():
+    client, store = client_with()
+    store.fail = BP.TooLong(440, '2025-11-06')
+    r = client.post(f'{API}/broker_pnl/custom', headers=GATEWAY, json={'from': '2025-01-02', 'to': '2026-11-09'})
+    b = r.json()
+    assert r.status_code == 400 and b['error'] == 'custom_range_too_long' and b['fields'][0]['field'] == 'from'
+    assert f'holds 440 sessions; one answer covers at most {BP.MAX_CUSTOM_SESSIONS}' in b['message']
+    assert 'Example: {"from": "2025-11-06", "to": "2026-11-09"}' in b['message'] and 'Fix:' in b['message']
 
 
 def test_owner_calls_get_the_applied_acknowledgement():

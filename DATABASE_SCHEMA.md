@@ -64,6 +64,10 @@ Generated from PostgreSQL schema `public` at `2026-11-05T09:29:01+00:00`.
 | `Feature_05_Foreign_Domestic_Broker_Detail_INDEX` | Feature | Explicit validated INDEX historical bootstrap; automatic daily routing is not enabled. | `2026-11-03` | `2026-10-25 15:52:57+00:00` | Baseline only | Dedicated index output. Broker-level daily buy/sell value, lots and frequency by investor type and board; the only source of Feature 06. Transaction aggregates include all declared source symbols, including warrants/rights; not an official historical constituent basket. |
 | `Feature_06_Foreign_Domestic` | Feature | refresh_feature_06(ticker, first changed date) after refresh_feature_05; reads 312 prior sessions From 2026-11-05 (EXEC-UNIVERSE-BROKER S2) only tickers of IDX_Stock_Universe are computed; rows already stored for codes outside the universe (codes not four letters up to 2026-08-31, four-letter codes outside the universe) are kept and no longer refreshed. | `2026-11-03` | `2026-10-25 15:52:57+00:00` | Baseline only | Stock-level foreign/domestic flow, persistence, z-scores and percentiles, strength and frequency analytics per ticker, board and date. |
 | `Feature_06_Foreign_Domestic_INDEX` | Feature | Explicit validated INDEX historical bootstrap; automatic daily routing is not enabled. | `2026-11-03` | `2026-10-25 15:52:57+00:00` | Baseline only | Dedicated index output. Stock-level foreign/domestic flow, persistence, z-scores and percentiles, strength and frequency analytics per ticker, board and date. Transaction aggregates include all declared source symbols, including warrants/rights; not an official historical constituent basket. |
+| `Feature_09_Broker_Basis` | Feature | Replaced by refresh_feature_09(date, jsonb) with every decision terminal-publisher holds after measuring the broker basis of its run (EXEC-BACKTEST-REVAMP P9); NULL keeps it. | — | `2026-12-05 16:23:00+00:00` | Baseline only | EXEC-BROKER-PNL: the broker basis decisions of terminal-publisher (broker_basis, EXEC-BACKTEST-REVAMP P9) for the price-affecting corporate actions from 2025-01-02 to the broker date; a terms action multiplies the broker lots of every date before its ex date by factor and divides the broker prices by it. Replaced by refresh_feature_09(date, jsonb). |
+| `Feature_09_Broker_Position` | Feature | refresh_feature_09(date, jsonb) by terminal-publisher when the broker date, a broker round, the prices of the window or the basis decisions change; every row of the previous date is replaced. | `2026-11-09` | `2026-12-05 16:23:00+00:00` | Baseline only | EXEC-BROKER-PNL: per broker-side (stock, broker, investor type D/F) and preset period (20D, 1M, 3M, 6M, YTD) ending on the newest broker date, the inventory walk from 0 on the period's first session (Regular board, common stocks, broker lots and prices on the published prices' basis): lots held, average cost, buys, sells, potential realized and unrealized P&L, rupiah on down and up days, status, dominant behaviour and the net value per traded session. Written by refresh_feature_09(date, jsonb); the rows of the previous date are replaced. |
+| `Feature_09_Broker_Series` | Feature | refresh_feature_09(date, jsonb) with the Position rows; every row of the previous date is replaced. | `2026-11-09` | `2026-12-05 16:23:00+00:00` | Baseline only | EXEC-BROKER-PNL: per stock and preset period ending on the newest broker date, the last close, the price change over the period and per session the daily return and the traded value (Regular board broker buy value): the stock-level inputs of the Broker P&L figures (Corr., Net / value). Written by refresh_feature_09(date, jsonb). |
+| `Feature_09_Broker_Stock` | Feature | refresh_feature_09(date, jsonb) through feature_09_stock_figures after the Position and Series rows; every row of the previous date is replaced. | `2026-11-09` | `2026-12-05 16:23:00+00:00` | Baseline only | EXEC-BROKER-PNL: per stock, preset period and default filter (investor all/D/F x show all/uw/pf) on the newest broker date, the Broker P&L table figures: broker-sides underwater and in profit, their loss, gain and cost, potential realized and unrealized P&L, nearest underwater cost, domestic/foreign split, lots held and their cost, group net lots and value, traded value, up share, Corr. and the price change. Written by refresh_feature_09(date, jsonb) through feature_09_stock_figures, the function feature_09_aggregate uses for other filters. |
 | `Feature_Calculation_Log` | System | The Feature 01 worker records one completed result for every claimed queue item, including retries, superseded items and expired leases; a claim of several items of one ticker writes one row per item (rows_refreshed on the first). | `2026-11-04` | `2026-11-04 10:06:07.449984+00:00` | Derived from attempt log rows | Completed attempt and retry history for Feature 01 calculation work. |
 | `Feature_Calculation_Queue` | System | A price-row trigger transactionally creates/reopens work; a separate worker claims the due items of one ticker together, calculates (one item: its row and the 120 following; several: the whole ticker once), retries, and completes them. | `2026-11-04` | `2026-11-04 10:06:07.374079+00:00` | Derived from queue rows | Durable pending and completed Feature 01 calculation work per changed source candle. |
 | `Feature_Catalog` | Reference | Updated by a forward-only migration after a Feature definition or physical schema change. | — | `2026-10-31 15:38:18.230632+00:00` | Tracked automatically | Versioned, machine-readable formula, interpretation, recommended-use, misuse, availability, point-in-time safety and validation-evidence contract for every validated Feature column. |
@@ -3248,6 +3252,177 @@ Dedicated index output. Stock-level foreign/domestic flow, persistence, z-scores
 |---|---|
 | `Feature_06_Foreign_Domestic_INDEX_pkey` | `CREATE UNIQUE INDEX "Feature_06_Foreign_Domestic_INDEX_pkey" ON public."Feature_06_Foreign_Domestic_INDEX" USING btree (ticker, market_board, trade_date)` |
 | `Feature_06_Foreign_Domestic_INDEX_trade_date_market_board_idx` | `CREATE INDEX "Feature_06_Foreign_Domestic_INDEX_trade_date_market_board_idx" ON public."Feature_06_Foreign_Domestic_INDEX" USING btree (trade_date, market_board)` |
+
+## Feature_09_Broker_Basis
+
+EXEC-BROKER-PNL: the broker basis decisions of terminal-publisher (broker_basis, EXEC-BACKTEST-REVAMP P9) for the price-affecting corporate actions from 2025-01-02 to the broker date; a terms action multiplies the broker lots of every date before its ex date by factor and divides the broker prices by it. Replaced by refresh_feature_09(date, jsonb).
+
+### Columns
+
+| Column | Type | Nullable | Default | Definition |
+|---|---|---|---|---|
+| `ticker` | `text` | No | — | Stock code of the corporate action. |
+| `ex_date` | `date` | No | — | Ex date of the action (its annotation date when the source has no ex date: unresolved). |
+| `event_type` | `text` | No | — | Action type: STOCK_SPLIT, REVERSE_SPLIT, BONUS_SHARE, RIGHT_ISSUE or STOCK_DIVIDEND. |
+| `factor` | `double precision` | No | — | Lot factor of a terms action: broker lots of every session before ex_date are multiplied by it and broker prices divided by it (value unchanged); 1 for every other status. |
+| `status` | `text` | No | — | terms (the prices carry the action, the broker lots do not), same (one basis), pending (its 21-day window after ex is not complete), unresolved (neither can be told). |
+| `decided` | `date` | Yes | — | Date the decision holds from: ex_date + 21 days. |
+| `written_at` | `timestamp with time zone` | No | `clock_timestamp()` | When refresh_feature_09 wrote the row. |
+
+### Constraints
+
+| Name | Type | Definition |
+|---|---|---|
+| `Feature_09_Broker_Basis_decided_check` | Check | `CHECK ((status = 'pending'::text) = (decided IS NULL) AND (decided IS NULL OR decided >= ex_date))` |
+| `Feature_09_Broker_Basis_factor_check` | Check | `CHECK (factor > 0::double precision AND factor < 'Infinity'::double precision AND (status = 'terms'::text OR factor = 1::double precision))` |
+| `Feature_09_Broker_Basis_status_check` | Check | `CHECK (status = ANY (ARRAY['terms'::text, 'same'::text, 'pending'::text, 'unresolved'::text]))` |
+| `Feature_09_Broker_Basis_text_check` | Check | `CHECK (ticker ~ '^[A-Z0-9]{1,12}$'::text AND btrim(event_type) <> ''::text)` |
+| `Feature_09_Broker_Basis_pkey` | Primary key | `PRIMARY KEY (ticker, ex_date, event_type)` |
+
+### Indexes
+
+| Name | Definition |
+|---|---|
+| `Feature_09_Broker_Basis_pkey` | `CREATE UNIQUE INDEX "Feature_09_Broker_Basis_pkey" ON public."Feature_09_Broker_Basis" USING btree (ticker, ex_date, event_type)` |
+
+## Feature_09_Broker_Position
+
+EXEC-BROKER-PNL: per broker-side (stock, broker, investor type D/F) and preset period (20D, 1M, 3M, 6M, YTD) ending on the newest broker date, the inventory walk from 0 on the period's first session (Regular board, common stocks, broker lots and prices on the published prices' basis): lots held, average cost, buys, sells, potential realized and unrealized P&L, rupiah on down and up days, status, dominant behaviour and the net value per traded session. Written by refresh_feature_09(date, jsonb); the rows of the previous date are replaced.
+
+### Columns
+
+| Column | Type | Nullable | Default | Definition |
+|---|---|---|---|---|
+| `as_of` | `date` | No | — | Newest broker date: the last session of every period of the row. |
+| `period_key` | `text` | No | — | Preset period: 20D (20 sessions), 1M (21), 3M (63), 6M (126) or YTD (the sessions of the as-of year). |
+| `period_start` | `date` | No | — | First session of the period, where every broker-side starts from 0 lots (UD116). |
+| `ticker` | `text` | No | — | Common stock code (IDX_Stock_Universe Security Type stock). |
+| `broker` | `text` | No | — | Broker code. |
+| `investor_type` | `text` | No | — | D for domestic clients, F for foreign clients of the broker. |
+| `inv_lots` | `double precision` | No | — | Lots held at the end of the period: net buys add, net sells take away down to 0 (a sell beyond the lots held moves nothing past them). |
+| `avg_cost` | `double precision` | No | — | Average cost of the lots held, Rp per share; 0 when inv_lots is 0. |
+| `buy_lots` | `double precision` | No | — | Lots bought on net over the net-buy sessions of the period. |
+| `buy_value` | `double precision` | No | — | Rupiah of the net buys: sum of n x px x 100 over the net-buy sessions. |
+| `sell_lots` | `double precision` | No | — | Lots sold on net over the net-sell sessions of the period (also beyond the lots held). |
+| `sell_value` | `double precision` | No | — | Rupiah of the net sells: sum of -n x px x 100 over the net-sell sessions. |
+| `realized_value` | `double precision` | No | — | Potential realized P&L: over the net sells, min(lots sold, lots held) x (px - avg_cost) x 100. |
+| `dip_buy` | `double precision` | No | — | Rupiah bought on net on down days (close below the previous close). |
+| `dip_sell` | `double precision` | No | — | Rupiah sold on net on down days. |
+| `rally_buy` | `double precision` | No | — | Rupiah bought on net on up days (close at or above the previous close). |
+| `rally_sell` | `double precision` | No | — | Rupiah sold on net on up days. |
+| `net_value` | `double precision` | No | — | Net rupiah over the period: sum of n x px x 100 (buy_value - sell_value); positive is net buying. |
+| `last_close` | `double precision` | No | — | The stock's latest final daily close on or before as_of. |
+| `status` | `text` | No | — | uw (holds lots, last close below its average cost), pf (holds lots, close at or above cost) or flat (holds nothing). |
+| `behaviour` | `text` | No | — | dipadd, dipsell, rallyadd or rallysell: the largest of dip_buy, dip_sell, rally_buy, rally_sell (ties in that order). |
+| `unrealized_value` | `double precision` | No | — | Potential unrealized P&L at the close: inv_lots x 100 x (last_close - avg_cost); 0 when flat. |
+| `day_index` | `ARRAY` | No | — | Positions in the period (0 = period_start) of the sessions the side traded on net, ascending. |
+| `day_net_value` | `ARRAY` | No | — | n x px x 100 of each session of day_index (same order). |
+| `calculated_at` | `timestamp with time zone` | No | — | When refresh_feature_09 wrote the row (one value per refresh). |
+
+### Constraints
+
+| Name | Type | Definition |
+|---|---|---|
+| `Feature_09_Broker_Position_behaviour_check` | Check | `CHECK (behaviour = ANY (ARRAY['dipadd'::text, 'dipsell'::text, 'rallyadd'::text, 'rallysell'::text]))` |
+| `Feature_09_Broker_Position_days_check` | Check | `CHECK (cardinality(day_index) = cardinality(day_net_value) AND cardinality(day_index) > 0)` |
+| `Feature_09_Broker_Position_lots_check` | Check | `CHECK (inv_lots >= 0::double precision AND avg_cost >= 0::double precision AND buy_lots >= 0::double precision AND sell_lots >= 0::double precision AND buy_value >= 0::double precision AND sell_value >= 0::double precision AND (buy_lots > 0::double precision OR sell_lots > 0::double precision) AND (inv_lots > 0::double precision OR avg_cost = 0::double precision) AND last_close >= 0::double precision)` |
+| `Feature_09_Broker_Position_period_check` | Check | `CHECK ((period_key = ANY (ARRAY['20D'::text, '1M'::text, '3M'::text, '6M'::text, 'YTD'::text])) AND period_start <= as_of)` |
+| `Feature_09_Broker_Position_side_check` | Check | `CHECK ((investor_type = ANY (ARRAY['D'::text, 'F'::text])) AND btrim(broker) <> ''::text)` |
+| `Feature_09_Broker_Position_status_check` | Check | `CHECK ((status = ANY (ARRAY['uw'::text, 'pf'::text, 'flat'::text])) AND (status = 'flat'::text) = (inv_lots = 0::double precision))` |
+| `Feature_09_Broker_Position_pkey` | Primary key | `PRIMARY KEY (as_of, period_key, ticker, broker, investor_type)` |
+
+### Indexes
+
+| Name | Definition |
+|---|---|
+| `Feature_09_Broker_Position_pkey` | `CREATE UNIQUE INDEX "Feature_09_Broker_Position_pkey" ON public."Feature_09_Broker_Position" USING btree (as_of, period_key, ticker, broker, investor_type)` |
+
+## Feature_09_Broker_Series
+
+EXEC-BROKER-PNL: per stock and preset period ending on the newest broker date, the last close, the price change over the period and per session the daily return and the traded value (Regular board broker buy value): the stock-level inputs of the Broker P&L figures (Corr., Net / value). Written by refresh_feature_09(date, jsonb).
+
+### Columns
+
+| Column | Type | Nullable | Default | Definition |
+|---|---|---|---|---|
+| `as_of` | `date` | No | — | Newest broker date (the last session of the period). |
+| `period_key` | `text` | No | — | Preset period: 20D, 1M, 3M, 6M or YTD. |
+| `period_start` | `date` | No | — | First session of the period (index 0 of the arrays). |
+| `ticker` | `text` | No | — | Common stock code with Position rows in the period. |
+| `sessions` | `integer` | No | — | Number of sessions of the period (the length of both arrays). |
+| `last_close` | `double precision` | No | — | The stock's latest final daily close on or before as_of. |
+| `price_change` | `double precision` | Yes | — | last_close / the latest final close on or before the broker date before the period - 1. |
+| `traded_value` | `double precision` | No | — | Rupiah traded in the period on the Regular board: the sum of every broker row's buy value. |
+| `daily_return` | `ARRAY` | No | — | Per session of the period: close / the stock's previous final close - 1. |
+| `daily_traded_value` | `ARRAY` | No | — | Per session of the period: the Regular board broker buy value of the stock (0 without trades). |
+| `calculated_at` | `timestamp with time zone` | No | — | When refresh_feature_09 wrote the row. |
+
+### Constraints
+
+| Name | Type | Definition |
+|---|---|---|
+| `Feature_09_Broker_Series_days_check` | Check | `CHECK (sessions > 0 AND cardinality(daily_return) = sessions AND cardinality(daily_traded_value) = sessions AND traded_value >= 0::double precision AND last_close >= 0::double precision)` |
+| `Feature_09_Broker_Series_period_check` | Check | `CHECK ((period_key = ANY (ARRAY['20D'::text, '1M'::text, '3M'::text, '6M'::text, 'YTD'::text])) AND period_start <= as_of)` |
+| `Feature_09_Broker_Series_pkey` | Primary key | `PRIMARY KEY (as_of, period_key, ticker)` |
+
+### Indexes
+
+| Name | Definition |
+|---|---|
+| `Feature_09_Broker_Series_pkey` | `CREATE UNIQUE INDEX "Feature_09_Broker_Series_pkey" ON public."Feature_09_Broker_Series" USING btree (as_of, period_key, ticker)` |
+
+## Feature_09_Broker_Stock
+
+EXEC-BROKER-PNL: per stock, preset period and default filter (investor all/D/F x show all/uw/pf) on the newest broker date, the Broker P&L table figures: broker-sides underwater and in profit, their loss, gain and cost, potential realized and unrealized P&L, nearest underwater cost, domestic/foreign split, lots held and their cost, group net lots and value, traded value, up share, Corr. and the price change. Written by refresh_feature_09(date, jsonb) through feature_09_stock_figures, the function feature_09_aggregate uses for other filters.
+
+### Columns
+
+| Column | Type | Nullable | Default | Definition |
+|---|---|---|---|---|
+| `as_of` | `date` | No | — | Newest broker date. |
+| `period_key` | `text` | No | — | Preset period: 20D, 1M, 3M, 6M or YTD. |
+| `period_start` | `date` | No | — | First session of the period. |
+| `ticker` | `text` | No | — | Common stock code. |
+| `investor_key` | `text` | No | — | Investor filter: all, D (domestic clients) or F (foreign clients). |
+| `show_key` | `text` | No | — | Show filter: all, uw (underwater sides) or pf (in-profit sides). |
+| `sides` | `integer` | No | — | Broker-sides of the stock under the investor key (any status). |
+| `n_uw` | `integer` | No | — | Broker-sides underwater (holding, close below their cost). |
+| `n_pf` | `integer` | No | — | Broker-sides in profit (holding, close at or above their cost). |
+| `uw_loss` | `double precision` | No | — | Underwater loss: the sum of unrealized_value of the underwater sides (zero or negative). |
+| `uw_cost` | `double precision` | No | — | Cost of the underwater lots: the sum of inv_lots x 100 x avg_cost of the underwater sides. |
+| `pf_gain` | `double precision` | No | — | Paper gain: the sum of unrealized_value of the in-profit sides (zero or positive). |
+| `pf_cost` | `double precision` | No | — | Cost of the in-profit lots: the sum of inv_lots x 100 x avg_cost of the in-profit sides. |
+| `realized` | `double precision` | No | — | Potential realized P&L of the sides of the show key. |
+| `nearest_cost` | `double precision` | Yes | — | The lowest average cost among the underwater sides. |
+| `loss_d` | `double precision` | No | — | Underwater loss of the domestic sides. |
+| `loss_f` | `double precision` | No | — | Underwater loss of the foreign sides. |
+| `gain_d` | `double precision` | No | — | Paper gain of the domestic sides. |
+| `gain_f` | `double precision` | No | — | Paper gain of the foreign sides. |
+| `held_lots` | `double precision` | No | — | Lots held by the holding sides of the show key. |
+| `held_cost` | `double precision` | No | — | Cost basis of those lots in lots x Rp per share (the prototype's hCost): the sum of inv_lots x avg_cost. |
+| `unrealized` | `double precision` | No | — | Potential unrealized P&L of the holding sides of the show key. |
+| `group_net_lots` | `double precision` | No | — | Net lots of the sides of the show key: the sum of buy_lots - sell_lots. |
+| `net_value` | `double precision` | No | — | Net rupiah of the sides of the show key: the sum of their net_value. |
+| `traded_value` | `double precision` | No | — | The stock's traded value over the period (Feature_09_Broker_Series.traded_value). |
+| `up_share` | `double precision` | Yes | — | Share of the period's sessions on which the group (sides of the show key) bought on net. |
+| `corr` | `double precision` | Yes | — | Pearson correlation of the daily return with the group's daily net value / traded value, over the sessions with traded value and a return. |
+| `price_change` | `double precision` | Yes | — | The stock's price change over the period (Series.price_change). |
+| `last_close` | `double precision` | No | — | The stock's latest final close on or before as_of (Series.last_close). |
+| `calculated_at` | `timestamp with time zone` | No | — | When refresh_feature_09 wrote the row. |
+
+### Constraints
+
+| Name | Type | Definition |
+|---|---|---|
+| `Feature_09_Broker_Stock_counts_check` | Check | `CHECK (sides > 0 AND n_uw >= 0 AND n_pf >= 0 AND (n_uw + n_pf) <= sides AND uw_loss <= 0::double precision AND pf_gain >= 0::double precision AND uw_cost >= 0::double precision AND pf_cost >= 0::double precision AND held_lots >= 0::double precision AND held_cost >= 0::double precision AND traded_value >= 0::double precision AND (nearest_cost IS NULL) = (n_uw = 0) AND (up_share IS NULL OR up_share >= 0::double precision AND up_share <= 1::double precision) AND (corr IS NULL OR corr >= '-1.000001'::numeric::double precision AND corr <= 1.000001::double precision))` |
+| `Feature_09_Broker_Stock_keys_check` | Check | `CHECK ((period_key = ANY (ARRAY['20D'::text, '1M'::text, '3M'::text, '6M'::text, 'YTD'::text])) AND (investor_key = ANY (ARRAY['all'::text, 'D'::text, 'F'::text])) AND (show_key = ANY (ARRAY['all'::text, 'uw'::text, 'pf'::text])) AND period_start <= as_of)` |
+| `Feature_09_Broker_Stock_pkey` | Primary key | `PRIMARY KEY (as_of, period_key, ticker, investor_key, show_key)` |
+
+### Indexes
+
+| Name | Definition |
+|---|---|
+| `Feature_09_Broker_Stock_pkey` | `CREATE UNIQUE INDEX "Feature_09_Broker_Stock_pkey" ON public."Feature_09_Broker_Stock" USING btree (as_of, period_key, ticker, investor_key, show_key)` |
 
 ## Feature_Calculation_Log
 
