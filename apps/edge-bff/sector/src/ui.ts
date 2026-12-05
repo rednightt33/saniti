@@ -134,7 +134,9 @@ export function msWire(root: HTMLElement, SK: M.Level[], redraw: () => void, def
 
 /* ---------- the floating read-out (a chart's hover, a cell's hint): one element, surface card, at the pointer ---------- */
 let tipEl: HTMLDivElement | null = null;
-export function tipShow(html: string, e: { clientX: number; clientY: number }) {
+/** shows the read-out by the pointer; `inside` (a chart's plot, in client px) keeps it in the plot, clear of the axis chips
+    around it (EXEC-SELECT-HOVER W4, handoff v2 1D) */
+export function tipShow(html: string, e: { clientX: number; clientY: number }, inside?: { left: number; top: number; right: number; bottom: number }) {
   if (!tipEl) { tipEl = document.createElement('div'); tipEl.className = 'ctip sx-tip'; tipEl.setAttribute('role', 'tooltip'); tipEl.hidden = true; document.body.appendChild(tipEl) }
   if (tipEl.dataset.h !== html) { tipEl.innerHTML = html; tipEl.dataset.h = html }
   tipEl.hidden = false;
@@ -142,6 +144,7 @@ export function tipShow(html: string, e: { clientX: number; clientY: number }) {
   let x = e.clientX + 14, y = e.clientY + 14;
   if (x + w > innerWidth - 8) x = e.clientX - w - 14;
   if (y + h > innerHeight - 8) y = e.clientY - h - 14;
+  if (inside) { x = Math.max(inside.left, Math.min(inside.right - w, x)); y = Math.max(inside.top, Math.min(inside.bottom - h, y)) }
   tipEl.style.left = Math.max(4, x) + 'px'; tipEl.style.top = Math.max(4, y) + 'px';
 }
 export const tipHide = () => { if (tipEl) tipEl.hidden = true };

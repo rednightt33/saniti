@@ -5,7 +5,8 @@
 import * as M from '../model.ts';
 import { allStocks, customSpan, stockReturns, type Card, type Ctx, type Detail } from '../ctx.ts';
 import { $, $$, DOT, H3, SEG, esc, escPush, heat, msNote, msTh, msWire, na, onSeg, scrollCues, tipHide, tipShow } from '../ui.ts';
-import { axHide, axShow, rowMid, svgOf, type AxPoint } from '../axhover.ts';
+import { axHover, clampWin, dateView, dateZoom, stepDecimals, winTicks, zoomSync, type AxLayer, type Chip, type DWin } from '../../../shared/chart-zoom.ts';
+import { putSvg } from '../scat.ts';
 import { customRange, periodOpts, rangeNote, SEL_SECTOR } from './ov.ts';
 import { W } from '../words.ts';
 
@@ -121,76 +122,94 @@ export const brH: Card = {
     pop.onkeydown = e => { if (e.key === 'Escape') { e.stopPropagation(); open(false); ba.focus() } };
     el.addEventListener('pointerdown', e => { if (!pop.hidden && !pop.contains(e.target as Node) && !ba.contains(e.target as Node)) open(false) });
     const box = $('[data-chart]', el), rng = $('[data-range]', el);
-    let g: { L: number; R: number; n: number; X(i: number): number; Y(v: number): number; YP(v: number): number; B: number; H: number; W: number } | null = null;
+    /* W4 (handoff v2 1C, UD113 A): the chart's window. x = the sessions shown (over the whole history, FIRST..E, at least
+       MIN of them; kept as dates in S.bhV, the period buttons when it is not set), y = the breadth axis (0-100 % at full),
+       r = the price axis (fitted to the sessions shown unless the user stretched it). The wheel zooms the dates at the
+       pointer only inside the chart's zones, Shift + wheel moves along them, a drag pans, a drag on an axis stretches it,
+       a double-click on an axis resets it, Reset zoom goes back to the period. Inside the plot a free crosshair: the value at
+       the pointer on each axis, the date of the nearest session. */
+    const F: DWin = { x0: FIRST, x1: E, y0: 0, y1: 100, r0: 0, r1: 1 };
+    const z = dateView('brH' + (c.win ? ':w' : ''), `${SEL}|${MS}|${XS.join(',')}`, F);
+    z.x0 = v0; z.x1 = v1;
+    let g: { L: number; R: number; T: number; B: number; H: number; X(i: number): number; Y(v: number): number; YP(v: number): number; ax: AxLayer } | null = null, rFull = true;
     const draw = () => {
       const Wd = box.clientWidth - 32, H = box.clientHeight; if (Wd <= 0 || H <= 0) return;
-      const n = v1 - v0 + 1, L = 40, R = Wd - 52, B = H - 18, X = (i: number) => L + ((i - v0) / Math.max(1, n - 1)) * (R - L), Y = (y: number) => 4 + ((100 - y) / 100) * (B - 4);
+      const a0 = Math.max(FIRST, Math.floor(z.x0)), a1 = Math.min(E, Math.ceil(z.x1)), L = 40, R = Wd - 52, T = 4, B = H - 18;
+      const X = (i: number) => L + ((i - z.x0) / Math.max(1e-9, z.x1 - z.x0)) * (R - L), Y = (y: number) => T + ((z.y1 - y) / (z.y1 - z.y0)) * (B - T);
       let plo = Infinity, phi = -Infinity;
-      for (let i = v0; i <= v1; i++) if (IH[i] != null) { plo = Math.min(plo, IH[i] as number); phi = Math.max(phi, IH[i] as number) }
-      const ppd = (phi - plo) * 0.06 || 1, ptk = M.ticks(plo - ppd, phi + ppd, 4), q0 = Math.min(plo - ppd, ptk[0]), q1 = Math.max(phi + ppd, ptk[ptk.length - 1]), YP = (v: number) => 4 + ((q1 - v) / (q1 - q0)) * (B - 4);
-      const pth = (a: M.N[], y: (v: number) => number) => { let s = '', pen = false; for (let i = v0; i <= v1; i++) { const v = a[i]; if (v == null) { pen = false; continue } s += (pen ? 'L' : 'M') + X(i).toFixed(1) + ' ' + y(v).toFixed(1); pen = true } return s };
-      const picks = [0, 1, 2, 3].map(k => Math.round(v0 + (k / 3) * (n - 1))), labs = M.axisDates(D.dates.slice(v0, v1 + 1), picks.map(i => i - v0));
-      let o = `<rect x="${L}" y="${Y(100)}" width="${R - L}" height="${Y(hi) - Y(100)}" fill="color-mix(in srgb,var(--up) 7%,transparent)"/><rect x="${L}" y="${Y(lo)}" width="${R - L}" height="${Y(0) - Y(lo)}" fill="color-mix(in srgb,var(--down) 7%,transparent)"/>`
-        + [0, 25, 50, 75, 100].map(y => `<line x1="${L}" x2="${R}" y1="${Y(y)}" y2="${Y(y)}" stroke="${y === 50 ? 'var(--chart-base)' : 'var(--chart-grid)'}"/><text class="ax" x="${L - 6}" y="${Y(y) + 3.5}" text-anchor="end">${y}%</text>`).join('')
-        + (Number.isFinite(plo) ? ptk.filter(t => t >= q0 && t <= q1).map(t => `<text class="ax" x="${R + 6}" y="${YP(t) + 3.5}">${t.toLocaleString('en-US', { maximumFractionDigits: 0 })}</text>`).join('') : '') + `<line x1="${R}" x2="${R}" y1="4" y2="${B}" stroke="var(--border)"/>`
-        + (HID.has('__px') || !Number.isFinite(plo) ? '' : `<path d="${pth(IH, YP)}" fill="none" stroke="var(--text-3)" stroke-width="1.2" stroke-dasharray="4 3" stroke-linejoin="round"/>`);
+      for (let i = Math.max(FIRST, Math.round(z.x0)); i <= Math.min(E, Math.round(z.x1)); i++) if (IH[i] != null) { plo = Math.min(plo, IH[i] as number); phi = Math.max(phi, IH[i] as number) }
+      const ppd = (phi - plo) * 0.06 || 1, ptk = M.ticks(plo - ppd, phi + ppd, 4);
+      if (Number.isFinite(plo)) { F.r0 = Math.min(plo - ppd, ptk[0]); F.r1 = Math.max(phi + ppd, ptk[ptk.length - 1]) }
+      if (rFull || z.r0 == null || z.r1 == null) { z.r0 = F.r0; z.r1 = F.r1 } else[z.r0, z.r1] = clampWin(z.r0, z.r1, F.r0 as number, F.r1 as number);
+      const q0 = z.r0 as number, q1 = z.r1 as number, YP = (v: number) => T + ((q1 - v) / (q1 - q0)) * (B - T);
+      const yFull = z.y1 - z.y0 >= 100 - 1e-9, yt = yFull ? { out: [0, 25, 50, 75, 100], st: 25 } : winTicks(z.y0, z.y1, 4), ydp = yFull ? 0 : stepDecimals(yt.st);
+      const rt = rFull ? { out: ptk.filter(t => t >= q0 && t <= q1), st: 0 } : winTicks(q0, q1, 4);
+      const pth = (a: M.N[], y: (v: number) => number) => { let s2 = '', pen = false; for (let i = a0; i <= a1; i++) { const v = a[i]; if (v == null) { pen = false; continue } s2 += (pen ? 'L' : 'M') + X(i).toFixed(1) + ' ' + y(v).toFixed(1); pen = true } return s2 };
+      const pa = Math.ceil(z.x0 - 1e-9), pb = Math.floor(z.x1 + 1e-9), picks = [0, 1, 2, 3].map(k => Math.round(pa + (k / 3) * (pb - pa))), labs = M.axisDates(D.dates.slice(pa, pb + 1), picks.map(i => i - pa));
+      const cid = `bh${Math.random().toString(36).slice(2, 8)}`;
+      let o = `<defs><clipPath id="${cid}"><rect x="${L}" y="${T}" width="${R - L}" height="${B - T}"/></clipPath></defs><g clip-path="url(#${cid})"><rect x="${L}" y="${Y(100)}" width="${R - L}" height="${Y(hi) - Y(100)}" fill="color-mix(in srgb,var(--up) 7%,transparent)"/><rect x="${L}" y="${Y(lo)}" width="${R - L}" height="${Y(0) - Y(lo)}" fill="color-mix(in srgb,var(--down) 7%,transparent)"/></g>`
+        + yt.out.filter(y => y >= z.y0 - 1e-9 && y <= z.y1 + 1e-9).map(y => `<line x1="${L}" x2="${R}" y1="${Y(y)}" y2="${Y(y)}" stroke="${Math.abs(y - 50) < 1e-9 ? 'var(--chart-base)' : 'var(--chart-grid)'}"/><text class="ax" data-ax="yl" x="${L - 6}" y="${Y(y) + 3.5}" text-anchor="end">${y.toFixed(ydp)}%</text>`).join('')
+        + (Number.isFinite(plo) ? rt.out.map(t => `<text class="ax" data-ax="yr" x="${R + 6}" y="${YP(t) + 3.5}">${t.toLocaleString('en-US', { maximumFractionDigits: rFull ? 0 : stepDecimals(rt.st) })}</text>`).join('') : '') + `<line x1="${R}" x2="${R}" y1="${T}" y2="${B}" stroke="var(--border)"/>`
+        + `<g clip-path="url(#${cid})">` + (HID.has('__px') || !Number.isFinite(plo) ? '' : `<path d="${pth(IH, YP)}" fill="none" stroke="var(--text-3)" stroke-width="1.2" stroke-dasharray="4 3" stroke-linejoin="round"/>`);
       const mk = S.bhMk ? D.dates.indexOf(S.bhMk) : -1;
-      if (mk >= v0 && mk <= v1 && bs[mk] != null) { const x = X(mk), y = Y(bs[mk] as number); o += `<line x1="${x}" x2="${x}" y1="4" y2="${B}" stroke="var(--text)"/><line x1="${L}" x2="${R}" y1="${y}" y2="${y}" stroke="var(--text)" stroke-dasharray="3 3"/><circle cx="${x}" cy="${y}" r="4.5" fill="var(--text)" stroke="var(--surface)" stroke-width="1.5"/><text class="ax" x="${L + 4}" y="${y - 5}" style="fill:var(--text);font-weight:700">${(bs[mk] as number).toFixed(1)}%</text>` }
+      if (mk >= z.x0 - 1e-9 && mk <= z.x1 + 1e-9 && bs[mk] != null) { const x = X(mk), y = Y(bs[mk] as number); o += `<line x1="${x}" x2="${x}" y1="4" y2="${B}" stroke="var(--text)"/><line x1="${L}" x2="${R}" y1="${y}" y2="${y}" stroke="var(--text)" stroke-dasharray="3 3"/><circle cx="${x}" cy="${y}" r="4.5" fill="var(--text)" stroke="var(--surface)" stroke-width="1.5"/><text class="ax" x="${L + 4}" y="${y - 5}" style="fill:var(--text);font-weight:700">${(bs[mk] as number).toFixed(1)}%</text>` }
       o += xs.map((a, k) => (HID.has(XS[k]) ? '' : `<path d="${pth(a, Y)}" fill="none" stroke="${BHC[k]}" stroke-width="1.4" stroke-linejoin="round"/>`)).join('')
         + (HID.has(SEL) ? '' : `<path d="${pth(bs, Y)}" fill="none" stroke="var(--text)" stroke-width="1.7" stroke-linejoin="round"/>`)
-        + picks.map((i, k) => `<text class="ax" x="${X(i)}" y="${H - 4}" text-anchor="${k === 0 ? 'start' : k === 3 ? 'end' : 'middle'}">${esc(labs[k])}</text>`).join('')
-        + `<circle class="hd" r="3.5" fill="var(--text)" stroke="var(--surface)" stroke-width="1.5" display="none"/>`;
-      box.innerHTML = `<svg width="${Wd}" height="${H}" aria-hidden="true">${o}</svg>`;
-      g = { L, R, n, X, Y, YP, B, H, W: Wd };
-      rng.textContent = `${M.rangeLabel(D.dates[v0], D.dates[v1], D.ref)}${DOT}${W.sessions(n)}`;
+        + `<circle class="hd" r="3.5" fill="var(--text)" stroke="var(--surface)" stroke-width="1.5" display="none"/></g>`
+        + picks.map((i, k) => `<text class="ax" data-ax="x" x="${X(i)}" y="${H - 4}" text-anchor="${k === 0 ? 'start' : k === 3 ? 'end' : 'middle'}">${esc(labs[k])}</text>`).join('');
+      const sv = putSvg(box, `<svg width="${Wd}" height="${H}" aria-hidden="true">${o}</svg>`);
+      g = { L, R, T, B, H, X, Y, YP, ax: axHover(sv, [L, R]) };
+      const sa = Math.round(z.x0), sb = Math.round(z.x1);
+      rng.textContent = `${M.rangeLabel(D.dates[sa], D.dates[sb], D.ref)}${DOT}${W.sessions(sb - sa + 1)}`;
     };
     box.dataset.ownTip = '';
-    const at = (cx: number) => { const r = box.getBoundingClientRect(); return v0 + ((cx - r.left - 16 - (g as any).L) / ((g as any).R - (g as any).L)) * ((g as any).n - 1) };
     const keep = (a: number, b: number) => { S.bhV = [D.dates[a], D.dates[b]] };
-    const set = (a: number, b: number, save = true) => {
+    const unpress = () => $$('[data-seg=p] button', el).forEach(x => { x.classList.remove('on'); x.setAttribute('aria-pressed', 'false') });
+    /** the keyboard's steps (+, −, ← and →) move whole sessions */
+    const set = (a: number, b: number) => {
       const span = Math.max(MIN, Math.min(E - FIRST, b - a)); a = Math.round(a); b = a + Math.round(span);
       if (b > E) { b = E; a = E - Math.round(span) }
       if (a < FIRST) { a = FIRST; b = a + Math.round(span) }
       if (a === v0 && b === v1) return;
-      v0 = a; v1 = b; if (save) keep(v0, v1); draw(); $$('[data-seg=p] button', el).forEach(x => { x.classList.remove('on'); x.setAttribute('aria-pressed', 'false') });
+      v0 = a; v1 = b; z.x0 = a; z.x1 = b; keep(v0, v1); draw(); unpress(); zoomSync(box);
     };
     const zoom = (f: number, cx: number) => { const span = v1 - v0, ns = Math.max(MIN, Math.min(E - FIRST, span * f)), t = (cx - v0) / (span || 1); set(cx - t * ns, cx - t * ns + ns) };
-    const hide = () => { if (!g) return; axHide(svgOf(box)); $('circle.hd', box)?.setAttribute('display', 'none'); tipHide() };
-    /* EXEC-SELECT-HOVER W3 (UD110 A): the line under the pointer at that session, on its own axis: a breadth line (%) on the
-       left axis, the market's price (dashed) on the right one; the date on the x axis */
-    const pick = (i: number, my: number | null): AxPoint | null => {
-      if (!g) return null;
-      const cand: { y: number; side: 'l' | 'r'; t: string }[] = [];
-      const add = (a: M.N[], hid: string) => { const v = a[i]; if (v != null && !HID.has(hid)) cand.push({ y: g!.Y(v), side: 'l', t: M.pct(v, 1).replace('+', '') }) };
-      add(bs, SEL); xs.forEach((a, k) => add(a, XS[k]));
-      if (!HID.has('__px') && IH[i] != null) cand.push({ y: g.YP(IH[i] as number), side: 'r', t: (IH[i] as number).toLocaleString('en-US', { maximumFractionDigits: 0 }) });
-      if (!cand.length) return { x: g.X(i), y: null, xText: M.tagDate(D.dates[i]), yText: null };
-      const best = my == null ? cand[0] : cand.reduce((p, q) => (Math.abs(q.y - my) < Math.abs(p.y - my) ? q : p));
-      return { x: g.X(i), y: best.y, xText: M.tagDate(D.dates[i]), yText: best.t, side: best.side };
-    };
-    const show = (e: PointerEvent | WheelEvent) => {
-      if (!g) return; const i = Math.round(at(e.clientX)); if (i < v0 || i > v1) { hide(); return }
-      const vd = $('circle.hd', box), my = 'clientY' in e ? e.clientY - box.getBoundingClientRect().top : null, pt = pick(i, my);
-      if (pt) axShow(svgOf(box), { L: g.L, R: g.R, T: 4, B: g.B, W: g.W, xMid: rowMid(g.H - 4), yEdge: g.L - 6, yEdgeR: g.R + 6 }, pt);
-      if (pt && pt.y != null) { vd.setAttribute('cx', String(g.X(i))); vd.setAttribute('cy', String(pt.y)); vd.removeAttribute('display') }      // the dot on the line the chips name
+    let lastP: [number, number] | null = null;
+    const hide = () => { lastP = null; g?.ax.hide(); $('circle.hd', box)?.setAttribute('display', 'none'); tipHide() };
+    const hover = (mx: number, my: number) => {
+      if (!g) return; lastP = [mx, my];
+      const i = Math.max(Math.ceil(z.x0 - 1e-9), Math.min(Math.floor(z.x1 + 1e-9), Math.round(z.x0 + ((mx - g.L) / (g.R - g.L)) * (z.x1 - z.x0))));
+      const fr = (g.B - my) / (g.B - g.T), yv = z.y0 + fr * (z.y1 - z.y0), pv = (z.r0 as number) + fr * ((z.r1 as number) - (z.r0 as number));
+      const chips: Chip[] = [{ ax: 'yl', x: g.L - 6, y: my + 3.5, a: 'end', t: yv.toFixed(1) + '%' }, { ax: 'x', x: mx, y: g.H - 4, a: 'middle', t: M.tagDate(D.dates[i]) }];
+      if (!HID.has('__px') && Number.isFinite(pv)) chips.push({ ax: 'yr', x: g.R + 6, y: my + 3.5, a: 'start', t: pv.toLocaleString('en-US', { maximumFractionDigits: 0 }) });
+      g.ax.show({ lines: [[mx, g.T, mx, g.B], [g.L, my, g.R, my]], chips });
+      const vd = $('circle.hd', box);
+      if (!HID.has(SEL) && bs[i] != null) { vd.setAttribute('cx', String(g.X(i))); vd.setAttribute('cy', String(g.Y(bs[i] as number))); vd.removeAttribute('display') }      // the read-out's first line
       else vd.setAttribute('display', 'none');
-      const px = SEL === D.market ? IH : D.sec(SEL), chg = M.retAt(px, v0, i);
-      tipShow(`<span class="d">${esc(M.dateLabel(D.dates[i], true, true))}</span><div class="r"><i style="background:var(--text)"></i><span>${esc(who(c, SEL))}</span><b>${M.pct(bs[i], 1).replace('+', '')}</b></div>${XS.map((x, k) => `<div class="r"><i style="background:${BHC[k]}"></i><span>${esc(who(c, x))}</span><b>${M.pct(xs[k][i], 1).replace('+', '')}</b></div>`).join('')}<div class="r"><span>${esc(SEL === D.market ? D.market : W.rsL.index(D.short(SEL)))}</span><b>${M.level(px[i])} <span class="${M.cls(chg, 1)}">${M.pct(chg, 1)}</span></b></div>${SEL !== D.market ? `<div class="r"><span>${esc(D.market)}</span><b>${M.level(IH[i])}</b></div>` : ''}<div class="r"><span class="muted">${esc(W.brH.zone(bs[i], hi, lo))}</span></div>`, e);
+      const px = SEL === D.market ? IH : D.sec(SEL), chg = M.retAt(px, v0, i), s2 = (box.querySelector(':scope > svg') as SVGSVGElement).getBoundingClientRect(), ev = { clientX: s2.left + mx, clientY: s2.top + my }, gg = g;
+      tipShow(`<span class="d">${esc(M.dateLabel(D.dates[i], true, true))}</span><div class="r"><i style="background:var(--text)"></i><span>${esc(who(c, SEL))}</span><b>${M.pct(bs[i], 1).replace('+', '')}</b></div>${XS.map((x, k) => `<div class="r"><i style="background:${BHC[k]}"></i><span>${esc(who(c, x))}</span><b>${M.pct(xs[k][i], 1).replace('+', '')}</b></div>`).join('')}<div class="r"><span>${esc(SEL === D.market ? D.market : W.rsL.index(D.short(SEL)))}</span><b>${M.level(px[i])} <span class="${M.cls(chg, 1)}">${M.pct(chg, 1)}</span></b></div>${SEL !== D.market ? `<div class="r"><span>${esc(D.market)}</span><b>${M.level(IH[i])}</b></div>` : ''}<div class="r"><span class="muted">${esc(W.brH.zone(bs[i], hi, lo))}</span></div>`, ev, { left: s2.left + gg.L, top: s2.top + gg.T, right: s2.left + gg.R, bottom: s2.top + gg.B });
     };
+    const yrFull = () => z.y1 - z.y0 >= 100 - 1e-9;
+    dateZoom(box, {
+      view: () => ({ z, F }), svg: () => box.querySelector(':scope > svg') as SVGSVGElement | null,
+      plot: () => (g ? { L: g.L, R: g.R, T: g.T, B: g.B } : { L: 0, R: 0, T: 0, B: 0 }), min: { x: MIN, r: 4 }, reset: W.zoom.reset, gestures: !c.example,
+      paint: () => {
+        rFull = z.r0 == null || F.r0 == null || (z.r1 as number) - (z.r0 as number) >= (F.r1 as number) - (F.r0 as number) - 1e-9;
+        draw(); if (lastP) hover(...lastP);
+      },
+      hover: (mx, my) => { hover(mx, my) }, leave: hide,
+      commit: () => { const a = Math.round(z.x0), b = Math.round(z.x1); if (a !== v0 || b !== v1) { v0 = a; v1 = b; keep(a, b); unpress() } },
+      atDefault: () => !S.bhV && yrFull() && rFull,
+      toDefault: () => { z.y0 = 0; z.y1 = 100; rFull = true; S.bhV = null; c.redraw() },
+    });
     if (!c.example) {
-      box.addEventListener('wheel', e => { if (!g) return; e.preventDefault(); zoom(e.deltaY < 0 ? 1 / 1.18 : 1.18, Math.max(v0, Math.min(v1, at(e.clientX)))); show(e) }, { passive: false });
-      let dr: { x: number; a: number; b: number; per: number } | null = null;
-      box.onpointerdown = e => { if (e.pointerType !== 'mouse' || e.button !== 0 || !g) { show(e); return } dr = { x: e.clientX, a: v0, b: v1, per: (g.n - 1) / (g.R - g.L) }; box.setPointerCapture(e.pointerId); box.classList.add('drag'); hide() };
-      box.onpointermove = e => { if (dr) { const d = (e.clientX - dr.x) * dr.per; set(dr.a - d, dr.b - d, false) } else show(e) };
-      box.onpointerup = box.onpointercancel = () => { if (dr && (v0 !== dr.a || v1 !== dr.b)) keep(v0, v1); dr = null; box.classList.remove('drag') };
       box.onkeydown = e => {
         const cc = (v0 + v1) / 2, sh = Math.max(1, Math.round((v1 - v0) / 10));
         if (e.key === '+' || e.key === '=') zoom(1 / 1.25, cc); else if (e.key === '-' || e.key === '_') zoom(1.25, cc); else if (e.key === 'ArrowLeft') set(v0 - sh, v1 - sh); else if (e.key === 'ArrowRight') set(v0 + sh, v1 + sh); else return;
         e.preventDefault();
       };
-    } else box.onpointermove = e => show(e);
-    box.onpointerleave = e => { if (e.pointerType === 'mouse') hide() };
-    requestAnimationFrame(draw);
+    }
+    requestAnimationFrame(() => { draw(); zoomSync(box) });
   },
   detail(c): Detail {
     const D = c.D, S = c.S, SEL = brSel(c), MS = S.bhM, px = SEL === D.market ? D.IH : D.sec(SEL), bs = line(c, SEL, MS), rows: any[] = [];

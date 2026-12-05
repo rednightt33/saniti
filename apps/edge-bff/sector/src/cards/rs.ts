@@ -2,7 +2,7 @@
    Drill-down with its industries, Rank change, a sector's stock lines, Weekly Excess Return and Relative Return. */
 import * as M from '../model.ts';
 import { calc, customSpan, shown, type Card, type Ctx, type Detail } from '../ctx.ts';
-import { cumChart, cumHover, type Geo, type Line } from '../charts.ts';
+import { cumChart, cumHover, cumSync, type Geo, type Line } from '../charts.ts';
 import { $, $$, DOT, H3, SEG, esc, heat, msNote, msTh, msWire, na, onSeg, openRange } from '../ui.ts';
 import { customRange, periodOpts, rangeNote, SEL_SECTOR } from './ov.ts';
 import { W } from '../words.ts';
@@ -316,13 +316,13 @@ export const rsL: Card = {
       const hl = hover || S.rsLh;
       lines = ser.map(x => ({ n: x.n, label: x.n, a: x.a, c: colr[x.n] || (x.n === hl ? 'var(--text)' : undefined), on: !!colr[x.n] || x.n === hl, strong: x.n === hl, mute: !!hl && x.n !== hl }));
       lines.push({ n: '__ix', label: D.short(nm), a: M.path(D.sec(nm), b0, e1), c: 'var(--text)', on: true, dash: true });
-      geo = cumChart(box, lines, dates);
+      geo = cumChart(box, lines, dates, 'rsL' + (c.win ? ':w' : ''));     // W4: a zoom window per card and per window
     };
     if (!ser.length) { box.innerHTML = `<div class="cv-empty">${esc(W.rsL.none(D.short(nm)))}</div>`; return }
-    cumHover(box, { geo: () => geo, lines: () => lines, dates: () => dates, candidates: () => lines.filter(x => x.n !== '__ix'),
+    cumHover(box, { geo: () => geo, lines: () => lines, dates: () => dates, candidates: () => lines.filter(x => x.n !== '__ix'), draw,
       pick: n => { if (n !== hover) { hover = n; draw() } },
       tip: (n, i, v) => `<span class="d">${esc(M.dateIn(dates[i], D.ref, true))}</span><div class="r"><span>${esc(n)}</span><b class="${M.cls(v)}">${M.pct(v)}</b></div><div class="r"><span>${esc(W.rsL.index(D.short(nm)))}</span><b class="${M.cls(M.retAt(D.sec(nm), b0, b0 + i))}">${M.pct(M.retAt(D.sec(nm), b0, b0 + i))}</b></div>` });
-    requestAnimationFrame(draw);
+    requestAnimationFrame(() => { draw(); cumSync(box) });
   },
   detail(c): Detail {
     const D = c.D, nm = shown(c), s5 = M.ret(D.sec(nm), D.E, D.P('1W')), sc = stockCols(c);

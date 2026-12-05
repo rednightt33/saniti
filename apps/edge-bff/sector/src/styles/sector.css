@@ -84,13 +84,14 @@ svg{display:block;flex:none}
 .dl{font-size:11px;font-weight:var(--fw-semibold)}
 svg text{font-family:var(--sans)}
 .xtg{pointer-events:none}.xtg rect{fill:var(--axc-bg)}.xtg text{fill:var(--axc-fg);font-size:10.5px;font-weight:600}
-/* EXEC-SELECT-HOVER W3 (UD110 A): the hover's dashed crosshair and its two axis chips (axhover.ts). The chip is the ink
-   box of the design system, dark on the light theme and light on the dark one, and covers the tick label under it. */
+/* EXEC-SELECT-HOVER W4 (handoff v2 1A, UD113 A, UD114 A): the hover's dashed crosshair and its axis chips are drawn by
+   shared/chart-zoom.ts (a chip is the tick label's hover state: its anchor, its row, 16 px, the ink box of the design system,
+   dark on the light theme and light on the dark one); Reset zoom (1B/1C) sits in the plot's top right corner. */
 :root{--axc-bg:var(--text);--axc-fg:var(--surface)}
 svg:has(>g.axh){overflow:visible}       /* a Y chip wider than the label column reaches into the card's padding */
-.axh .axl{stroke:var(--text-3);stroke-width:1;stroke-dasharray:4 3;shape-rendering:crispEdges}
-.axh .axc rect{fill:var(--axc-bg)}
-.axh .axc text{fill:var(--axc-fg);font-size:10px;font-weight:700;font-variant-numeric:tabular-nums}
+.axh text{font-family:var(--sans);font-variant-numeric:tabular-nums}
+.zrs{position:absolute;z-index:4;height:22px;padding:0 var(--s-4);border:1px solid var(--border);border-radius:var(--r-sm);background:var(--surface);color:var(--text);font:var(--fw-medium) 11.5px/20px var(--sans);cursor:pointer;box-shadow:var(--shadow-sm)}
+.zrs:hover{background:var(--hover)}.zrs:focus-visible{outline:none;box-shadow:var(--ring)}.zrs[hidden]{display:none}
 /* EXEC-SELECT-HOVER W2 (UD109, the user 2026-11-30: "ribbon di sebelah kirinya tidak konsisten dari sisi jarak dan dari
    sisi bentuk"): one selected-row ribbon on every panel, the drill-down's (edge-canonical `.tbl tr.on td:first-child`): a
    --rb-w bar of --text at the card's inner left edge over the row's full height. A card's content column is --cpx from that

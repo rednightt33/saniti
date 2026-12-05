@@ -4,7 +4,8 @@
 import * as M from '../model.ts';
 import { calc, customSpan, type Card, type Ctx, type Detail } from '../ctx.ts';
 import { $, $$, DOT, H3, SEG, corrHeat, esc, heat, msNote, msTh, msWire, na, onSeg, tipHide, tipShow } from '../ui.ts';
-import { axHide, axShow, rowMid, svgOf } from '../axhover.ts';
+import { axHover, dateView, dateZoom, stepDecimals, winTicks, zoomSync, type AxLayer, type DWin } from '../../../shared/chart-zoom.ts';
+import { putSvg } from '../scat.ts';
 import { customRange, periodOpts, rangeNote } from './ov.ts';
 import { W } from '../words.ts';
 
@@ -123,42 +124,67 @@ export const pmR: Card = {
     ($('[data-ab=b]', el) as HTMLSelectElement).onchange = e => { const n = (e.target as HTMLSelectElement).value; n === a ? setPair(c, b, n, { toggle: false }) : setPair(c, a, n, { toggle: false }) };
     ($('[data-swap]', el) as HTMLElement).onclick = () => setPair(c, b, a, { toggle: false });
     const box = $('[data-chart]', el);
-    requestAnimationFrame(() => {
-      const Wd = box.clientWidth - 32, H = box.clientHeight; if (Wd <= 0 || !H) return;
+    /* W4 (handoff v2 1C, UD113 A): the ratio draws for a zoom window of its dates (kept per card and per window until the
+       pair, the MA or the period changes); inside the plot a free crosshair, the date of the nearest session and the ratio
+       at the pointer in the chips; the dot and the read-out stay on the session's ratio */
+    let view: { z: DWin; F: DWin } | null = null, geo: { L: number; R: number; T: number; B: number; X(i: number): number; Y(x: number): number; ax: AxLayer } | null = null;
+    const n = v.length, H0 = () => box.clientHeight;
+    const draw = () => {
+      const Wd = box.clientWidth - 32, H = H0(); if (Wd <= 0 || !H) return;
       const allv = [...v, ...m, ...up, ...dn].filter((x): x is number => x != null);
       if (!allv.length) { box.innerHTML = `<div class="cv-empty">${esc(W.pmR.none)}</div>`; return }
-      const lo = Math.min(...allv), hi = Math.max(...allv), pd = (hi - lo) * 0.08 || 1, tk = M.ticks(lo - pd, hi + pd, 4), y0 = Math.min(lo - pd, tk[0]), y1 = Math.max(hi + pd, tk[tk.length - 1]);
-      const L = 36, R = Wd - 4, T = 6, B = H - 18, n = v.length, X = (i: number) => L + (i / (n - 1)) * (R - L), Y = (x: number) => T + ((y1 - x) / (y1 - y0)) * (B - T);
-      const pth = (arr: M.N[]) => { let s = '', pen = false; arr.forEach((x, i) => { if (x == null) { pen = false; return } s += (pen ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(x).toFixed(1); pen = true }); return s };
-      const ok = up.map((x, i) => (x != null && dn[i] != null ? i : -1)).filter(i => i >= 0);
-      const picks = [0, Math.round((n - 1) / 2), n - 1], labs = M.axisDates(D.dates.slice(i0, i1 + 1), picks);
-      let o = tk.map(t => `<line x1="${L}" x2="${R}" y1="${Y(t)}" y2="${Y(t)}" stroke="${t === 100 ? 'var(--chart-base)' : 'var(--chart-grid)'}"/><text class="ax" x="${L - 6}" y="${Y(t) + 3.5}" text-anchor="end">${t}</text>`).join('')
-        + picks.map((i, k) => `<text class="ax" x="${X(i)}" y="${H - 3}" text-anchor="${k === 0 ? 'start' : k === 2 ? 'end' : 'middle'}">${esc(labs[k])}</text>`).join('')
+      $('.cv-empty', box)?.remove();
+      const lo = Math.min(...allv), hi = Math.max(...allv), pd = (hi - lo) * 0.08 || 1, tk = M.ticks(lo - pd, hi + pd, 4);
+      const F: DWin = { x0: 0, x1: n - 1, y0: Math.min(lo - pd, tk[0]), y1: Math.max(hi + pd, tk[tk.length - 1]) };
+      const z = dateView('pmR' + (c.win ? ':w' : ''), `${a}|${b}|${MA}|${D.dates[i0]}|${D.dates[i1]}|${F.y0}|${F.y1}`, F);
+      view = { z, F };
+      const yFull = z.y1 - z.y0 >= F.y1 - F.y0 - 1e-9;     // the value axis at full keeps its step and its labels
+      const L = 36, R = Wd - 4, T = 6, B = H - 18, X = (i: number) => L + ((i - z.x0) / (z.x1 - z.x0)) * (R - L), Y = (x: number) => T + ((z.y1 - x) / (z.y1 - z.y0)) * (B - T);
+      const yt = yFull ? { out: tk, st: 0 } : winTicks(z.y0, z.y1, 4), yf = (t: number) => (yFull ? String(t) : t.toFixed(stepDecimals(yt.st)));
+      const ia = Math.max(0, Math.floor(z.x0) - 1), ib = Math.min(n - 1, Math.ceil(z.x1) + 1);
+      const pth = (arr: M.N[]) => { let s2 = '', pen = false; for (let i = ia; i <= ib; i++) { const x = arr[i]; if (x == null) { pen = false; continue } s2 += (pen ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(x).toFixed(1); pen = true } return s2 };
+      const ok = up.map((x, i) => (x != null && dn[i] != null && i >= ia && i <= ib ? i : -1)).filter(i => i >= 0);
+      const pa = Math.ceil(z.x0 - 1e-9), pb2 = Math.floor(z.x1 + 1e-9), picks = [pa, Math.round((pa + pb2) / 2), pb2], labs = M.axisDates(D.dates.slice(i0, i1 + 1), picks);
+      const cid = `pr${Math.random().toString(36).slice(2, 8)}`;
+      let o = `<defs><clipPath id="${cid}"><rect x="${L}" y="${T}" width="${R - L}" height="${B - T}"/></clipPath></defs>`
+        + yt.out.filter(t => t >= z.y0 - 1e-9 && t <= z.y1 + 1e-9).map(t => `<line x1="${L}" x2="${R}" y1="${Y(t)}" y2="${Y(t)}" stroke="${t === 100 ? 'var(--chart-base)' : 'var(--chart-grid)'}"/><text class="ax" data-ax="yl" x="${L - 6}" y="${Y(t) + 3.5}" text-anchor="end">${yf(t)}</text>`).join('')
+        + picks.map((i, k) => `<text class="ax" data-ax="x" x="${X(i)}" y="${H - 3}" text-anchor="${k === 0 ? 'start' : k === 2 ? 'end' : 'middle'}">${esc(labs[k])}</text>`).join('')
+        + `<g clip-path="url(#${cid})">`
         + (ok.length > 1 ? `<path d="${ok.map((i, k) => (k ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(up[i] as number).toFixed(1)).join('')}L${[...ok].reverse().map(i => X(i).toFixed(1) + ' ' + Y(dn[i] as number).toFixed(1)).join('L')}Z" fill="color-mix(in srgb,var(--navy) 8%,transparent)"/>` : '')
         + `<path d="${pth(up)}" fill="none" stroke="color-mix(in srgb,var(--navy) 35%,transparent)" stroke-width="1"/><path d="${pth(dn)}" fill="none" stroke="color-mix(in srgb,var(--navy) 35%,transparent)" stroke-width="1"/>`
         + `<path d="${pth(m)}" fill="none" stroke="var(--text-3)" stroke-width="1.2" stroke-dasharray="4 3"/><path d="${pth(v)}" fill="none" stroke="var(--navy)" stroke-width="1.8" stroke-linejoin="round"/>`
-        + v.map((x, i) => (x == null || up[i] == null ? '' : x > (up[i] as number) ? `<circle cx="${X(i).toFixed(1)}" cy="${Y(x).toFixed(1)}" r="2.2" fill="var(--up)"/>` : x < (dn[i] as number) ? `<circle cx="${X(i).toFixed(1)}" cy="${Y(x).toFixed(1)}" r="2.2" fill="var(--down)"/>` : '')).join('');
+        + v.map((x, i) => (i < ia || i > ib || x == null || up[i] == null ? '' : x > (up[i] as number) ? `<circle cx="${X(i).toFixed(1)}" cy="${Y(x).toFixed(1)}" r="2.2" fill="var(--up)"/>` : x < (dn[i] as number) ? `<circle cx="${X(i).toFixed(1)}" cy="${Y(x).toFixed(1)}" r="2.2" fill="var(--down)"/>` : '')).join('');
       const mk = S.prMk ? D.dates.indexOf(S.prMk) : -1;
-      if (mk >= i0 && mk <= i1 && v[mk - i0] != null) {
+      if (mk >= i0 && mk <= i1 && v[mk - i0] != null && mk - i0 >= z.x0 - 1e-9 && mk - i0 <= z.x1 + 1e-9) {
         const k = mk - i0, x = X(k), y = Y(v[k] as number), lb = M.dateIn(D.dates[mk], D.ref), tw = lb.length * 6.4 + 12, lx = Math.max(L, Math.min(R - tw, x - tw / 2));
         o += `<line x1="${x}" x2="${x}" y1="${T}" y2="${B}" stroke="var(--text)"/><line x1="${L}" x2="${R}" y1="${y}" y2="${y}" stroke="var(--text)" stroke-dasharray="3 3"/><circle cx="${x}" cy="${y}" r="4.5" fill="var(--navy)" stroke="var(--surface)" stroke-width="1.5"/><g class="xtg"><rect x="${lx}" y="${T}" width="${tw}" height="17" rx="3"/><text x="${lx + tw / 2}" y="${T + 12}" text-anchor="middle">${esc(lb)}</text></g><text class="ax" x="${R}" y="${y - 5}" text-anchor="end" style="fill:var(--text);font-weight:600">${(v[k] as number).toFixed(1)}</text>`;
       }
-      if (last != null) o += `<circle cx="${X(n - 1)}" cy="${Y(last)}" r="3" fill="var(--navy)"/>`;
-      o += `<circle class="hd" r="4" fill="var(--navy)" stroke="var(--surface)" stroke-width="1.5" display="none"/>`;
-      box.innerHTML = `<svg width="${Wd}" height="${H}" role="img" aria-label="${esc(W.pmR.aria(D.short(a), D.short(b)))}">${o}</svg>`;
-      box.dataset.ownTip = '';
-      // EXEC-SELECT-HOVER W3 (UD110 A, UD111): the session's date on the x axis, the ratio A ÷ B on the y axis
-      const sv = svgOf(box), vd = $('circle.hd', box), ax = { L, R, T, B, W: Wd, xMid: rowMid(H - 3), yEdge: L - 6 };
-      box.onpointermove = box.onpointerdown = e => {
-        const r = box.getBoundingClientRect(), mx = e.clientX - r.left - 16;
-        if (mx < L || mx > R) { axHide(sv); vd.setAttribute('display', 'none'); tipHide(); return }
-        const i = Math.round(((mx - L) / (R - L)) * (n - 1)); if (v[i] == null) return;
-        axShow(sv, ax, { x: X(i), y: Y(v[i] as number), xText: M.tagDate(D.dates[i0 + i]), yText: (v[i] as number).toFixed(1) }); vd.setAttribute('cx', String(X(i))); vd.setAttribute('cy', String(Y(v[i] as number))); vd.removeAttribute('display');
-        const ra = M.retAt(D.sec(a), i0, i0 + i), rb = M.retAt(D.sec(b), i0, i0 + i), up2 = up[i], dn2 = dn[i];
-        tipShow(`<span class="d">${esc(M.dateLabel(D.dates[i0 + i], true, true))}</span><div class="r"><span>${esc(W.pmR.ratio)}</span><b>${(v[i] as number).toFixed(1)}</b></div><div class="r"><span>MA${MA}</span><b>${m[i] == null ? '—' : (m[i] as number).toFixed(1)}</b></div><div class="r"><span>${esc(W.pmR.band)}</span><b>${up2 == null || dn2 == null ? '—' : `${dn2.toFixed(1)} – ${up2.toFixed(1)}`}</b></div><div class="r"><span>${esc(D.short(a))}</span><b class="${M.cls(ra, 1)}">${M.pct(ra, 1)}</b></div><div class="r"><span>${esc(D.short(b))}</span><b class="${M.cls(rb, 1)}">${M.pct(rb, 1)}</b></div>`, e);
-      };
-      box.onpointerleave = () => { axHide(sv); vd.setAttribute('display', 'none'); tipHide() };
+      if (last != null && n - 1 <= z.x1 + 1e-9) o += `<circle cx="${X(n - 1)}" cy="${Y(last)}" r="3" fill="var(--navy)"/>`;
+      o += `<circle class="hd" r="4" fill="var(--navy)" stroke="var(--surface)" stroke-width="1.5" display="none"/></g>`;
+      const sv = putSvg(box, `<svg width="${Wd}" height="${H}" role="img" aria-label="${esc(W.pmR.aria(D.short(a), D.short(b)))}">${o}</svg>`);
+      geo = { L, R, T, B, X, Y, ax: axHover(sv, [L, R]) };
+    };
+    box.dataset.ownTip = '';
+    let lastP: [number, number] | null = null;
+    const hover = (mx: number, my: number) => {
+      if (!geo || !view) return; lastP = [mx, my];
+      const { L, R, T, B, X, Y, ax } = geo, z = view.z, vd = $('circle.hd', box);
+      const i = Math.max(Math.ceil(z.x0 - 1e-9), Math.min(Math.floor(z.x1 + 1e-9), Math.round(z.x0 + ((mx - L) / (R - L)) * (z.x1 - z.x0))));
+      const yv = z.y0 + ((B - my) / (B - T)) * (z.y1 - z.y0);
+      ax.show({ lines: [[mx, T, mx, B], [L, my, R, my]], chips: [{ ax: 'yl', x: L - 6, y: my + 3.5, a: 'end', t: yv.toFixed(1) }, { ax: 'x', x: mx, y: (box.querySelector(':scope > svg') as SVGSVGElement).height.baseVal.value - 3, a: 'middle', t: M.tagDate(D.dates[i0 + i]) }] });
+      if (v[i] == null) { vd.setAttribute('display', 'none'); tipHide(); return }
+      vd.setAttribute('cx', String(X(i))); vd.setAttribute('cy', String(Y(v[i] as number))); vd.removeAttribute('display');
+      const ra = M.retAt(D.sec(a), i0, i0 + i), rb = M.retAt(D.sec(b), i0, i0 + i), up2 = up[i], dn2 = dn[i];
+      const s2 = (box.querySelector(':scope > svg') as SVGSVGElement).getBoundingClientRect();
+      tipShow(`<span class="d">${esc(M.dateLabel(D.dates[i0 + i], true, true))}</span><div class="r"><span>${esc(W.pmR.ratio)}</span><b>${(v[i] as number).toFixed(1)}</b></div><div class="r"><span>MA${MA}</span><b>${m[i] == null ? '—' : (m[i] as number).toFixed(1)}</b></div><div class="r"><span>${esc(W.pmR.band)}</span><b>${up2 == null || dn2 == null ? '—' : `${dn2.toFixed(1)} – ${up2.toFixed(1)}`}</b></div><div class="r"><span>${esc(D.short(a))}</span><b class="${M.cls(ra, 1)}">${M.pct(ra, 1)}</b></div><div class="r"><span>${esc(D.short(b))}</span><b class="${M.cls(rb, 1)}">${M.pct(rb, 1)}</b></div>`, { clientX: s2.left + mx, clientY: s2.top + my }, { left: s2.left + L, top: s2.top + T, right: s2.left + R, bottom: s2.top + B });
+    };
+    dateZoom(box, {
+      view: () => view, svg: () => box.querySelector(':scope > svg') as SVGSVGElement | null,
+      plot: () => (geo ? { L: geo.L, R: geo.R, T: geo.T, B: geo.B } : { L: 0, R: 0, T: 0, B: 0 }), min: { x: 4 }, reset: W.zoom.reset,
+      paint: () => { draw(); if (lastP) hover(...lastP) }, hover: (mx, my) => { hover(mx, my) },
+      leave: () => { lastP = null; geo?.ax.hide(); $('circle.hd', box)?.setAttribute('display', 'none'); tipHide() },
     });
+    requestAnimationFrame(() => { draw(); zoomSync(box) });
   },
   detail(c): Detail {
     const D = c.D, { a, b } = pair(c), MA = c.S.prMA, { i0, i1 } = ratioSpan(c), band = M.ratioBand(D.sec(a), D.sec(b), i0, i1, MA), rows: any[] = [];

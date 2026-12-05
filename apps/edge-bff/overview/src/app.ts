@@ -4,7 +4,8 @@
    universe, period and metric. The state lives in the URL hash, as in the design. */
 import { OverviewError, cached } from './api.ts';
 import { lockOnly } from '../../shared/example-view.ts';
-import { tap } from '../../shared/touch-words.ts';   // check 3 EW3-3: touch words on a touch screen
+import { tap } from '../../shared/touch-words.ts';
+import { axHover, dateView, dateZoom, stepDecimals, winTicks, type DWin } from '../../shared/chart-zoom.ts';   // check 3 EW3-3: touch words on a touch screen
 import * as M from './model.ts';
 import type { Day, Meta, OverviewApi, OverviewIndex, Series, StocksFile } from './types.ts';
 
@@ -393,11 +394,13 @@ export function start(api: OverviewApi, view: HTMLElement, opts: { example?: boo
   const tw = (t: string, f = '600 10.5px Inter, sans-serif') => { if (!ctx) return t.length * 6; ctx.font = f; return ctx.measureText(t).width };
   const ticksOf = (lo: number, hi: number, n = 4) => { const raw = (hi - lo) / n || 1, p = 10 ** Math.floor(Math.log10(raw)), st = [1, 2, 2.5, 5, 10].map(m => m * p).find(m => m >= raw) as number; const t: number[] = []; for (let v = Math.ceil(lo / st) * st; v <= hi + 1e-9; v += st) t.push(+v.toFixed(6)); return t };
   interface Line { n: string; a: (number | null)[]; c: string; w?: number; z?: number; dash?: boolean; tip?: boolean; tn?: string }
-  /* axis (EXEC-SELECT-HOVER W3, the user 2026-11-30, UD110 A; their note "Axis Label / Hover Label"): the hover also draws a
-     dashed crosshair through the point of the line under the pointer, the session's date in a chip on the x labels' row and
-     the line's value in a chip whose right edge is the y labels' right edge (L − 6), centred on the value: from the axis
-     coordinates, never the pointer; the read-out stays. Opt-in: % Above EMA uses it (Sector Performance could take it too). */
-  interface LineCfg { label?: string; dates: string[]; series: Line[]; base?: number; range?: [number, number]; ticks?: number[]; fy?: (v: number) => string; ft?: (v: number) => string; bands?: { lo: (number | null)[]; hi: (number | null)[]; fill: string }[]; axis?: boolean }
+  /* axis (EXEC-SELECT-HOVER W4, the user 2026-12-05, UD113 A; handoff v2 1A + 1C): a chart with `axis` takes the shared
+     crosshair and zoom (shared/chart-zoom.ts): inside the plot both dashed lines follow the pointer, the chips read the
+     value at the pointer on the y labels and the nearest session's date on the dates' row (each the hover state of its tick
+     labels); the read-out stays. Its window (the view `axis` names) is kept until its dates or its range change: the wheel
+     zooms the dates inside the chart's zones (elsewhere the page scrolls), Shift + wheel moves along them, a drag pans, a
+     drag on an axis stretches it, a double-click on an axis resets it, Reset zoom resets all. % Above EMA uses it. */
+  interface LineCfg { label?: string; dates: string[]; series: Line[]; base?: number; range?: [number, number]; ticks?: number[]; fy?: (v: number) => string; ft?: (v: number) => string; bands?: { lo: (number | null)[]; hi: (number | null)[]; fill: string }[]; axis?: string }
   function lineChart(el: HTMLElement, cfg: LineCfg) {
     const W = el.clientWidth, H = el.clientHeight;
     if (!W || !H) return;
@@ -407,50 +410,77 @@ export function start(api: OverviewApi, view: HTMLElement, opts: { example?: boo
     let lo = Math.min(base, ...vals), hi = Math.max(base, ...vals);
     const pd = (hi - lo) * 0.06 || 1; lo -= pd; hi += pd;
     if (cfg.range) [lo, hi] = cfg.range;
-    const ticks = cfg.ticks || ticksOf(lo, hi, 4), fy = cfg.fy || ((v: number) => M.sign(v) + Math.abs(+v.toFixed(1)) + '%');
-    const L = Math.max(...ticks.map(t => tw(fy(t), '400 10.5px Inter, sans-serif'))) + 11, T = 6, B = 18, R = W - 4;
-    const X = (i: number) => L + (i / n) * (R - L), Y = (v: number) => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
-    let o = ticks.map(t => `<line x1="${L}" x2="${R}" y1="${Y(t)}" y2="${Y(t)}" stroke="${Math.abs(t - base) < 1e-9 ? 'var(--ov-base)' : 'var(--ov-grid)'}"/><text x="${L - 6}" y="${Y(t) + 3.5}" text-anchor="end" class="ax">${fy(t)}</text>`).join('');
-    const XF = R - L < 170 ? [0, 1] : R - L < 260 ? [0, 0.5, 1] : [0, 1 / 3, 2 / 3, 1];
-    const yAxis = cfg.dates[0].slice(0, 4) !== cfg.dates[n].slice(0, 4);     // a range across years names the first year
-    XF.forEach((f, k) => { const i = Math.round(f * n); o += `<text x="${X(i)}" y="${H - 4}" text-anchor="${k === 0 ? 'start' : k === XF.length - 1 ? 'end' : 'middle'}" class="ax">${M.dateLabel(cfg.dates[i], false, yAxis && k === 0)}</text>` });
-    const P = (a: (number | null)[]) => { let d = '', pen = false; a.forEach((v, i) => { if (v == null) { pen = false; return } d += (pen ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1); pen = true }); return d };
-    (cfg.bands || []).forEach(b => {
-      const hiP = b.hi.map((v, i) => [i, v] as const).filter(([, v]) => v != null), loP = b.lo.map((v, i) => [i, v] as const).filter(([, v]) => v != null).reverse();
-      if (hiP.length && loP.length) o += `<path d="${hiP.map(([i, v], k) => (k ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v as number).toFixed(1)).join('')}${loP.map(([i, v]) => 'L' + X(i).toFixed(1) + ' ' + Y(v as number).toFixed(1)).join('')}Z" fill="${b.fill}"/>`;
-    });
-    [...ser].sort((a, b) => (a.z || 0) - (b.z || 0)).forEach(s => (o += `<path d="${P(s.a)}" fill="none" stroke="${s.c}" stroke-width="${s.w || 1.6}" ${s.dash ? 'stroke-dasharray="4 3"' : ''} stroke-linejoin="round"/>`));
-    el.innerHTML = `<svg aria-hidden="true">${o}</svg><i class="xh${cfg.axis ? ' dsh' : ''}" hidden></i>`
-      + (cfg.axis ? '<i class="yh" hidden></i><b class="axc x" hidden></b><b class="axc y" hidden></b>' : '') + '<div class="tip" hidden></div>';
-    if (cfg.label) { el.setAttribute('role', 'img'); el.setAttribute('aria-label', cfg.label) }
-    const xh = $('.xh', el), tip = $('.tip', el), ft = cfg.ft || ((v: number) => M.pct(v, 1));
+    const F: DWin = { x0: 0, x1: n, y0: lo, y1: hi }, z = cfg.axis ? dateView(cfg.axis, `${cfg.dates[0]}|${cfg.dates[n]}|${lo}|${hi}`, F) : F;
+    const fy = cfg.fy || ((v: number) => M.sign(v) + Math.abs(+v.toFixed(1)) + '%'), ft = cfg.ft || ((v: number) => M.pct(v, 1));
     const yr = cfg.dates[0].slice(0, 4) !== cfg.dates[n].slice(0, 4);
-    const yh = cfg.axis ? $('.yh', el) : null, cx = cfg.axis ? $('.axc.x', el) : null, cy = cfg.axis ? $('.axc.y', el) : null;
-    const axOff = () => { if (yh && cx && cy) yh.hidden = cx.hidden = cy.hidden = true };
-    const axOn = (i: number, my: number) => {
-      if (!yh || !cx || !cy) return;
-      cx.textContent = M.dateLabel(cfg.dates[i], true, yr); cx.hidden = false;
-      const xw = cx.offsetWidth; cx.style.left = Math.max(0, Math.min(W - xw, X(i) - xw / 2)) + 'px'; cx.style.top = (H - 4 - 3.5 - 10) + 'px';
-      const near = ser.filter(s => s.tip && s.a[i] != null).sort((a, b) => Math.abs(Y(a.a[i] as number) - my) - Math.abs(Y(b.a[i] as number) - my))[0];
-      if (!near) { yh.hidden = cy.hidden = true; return }
-      const v = near.a[i] as number, y = Y(v);
-      yh.style.cssText = `left:${L}px;top:${y}px;width:${R - L}px`; yh.hidden = false;
-      cy.textContent = ft(v); cy.hidden = false;
-      const yw = cy.offsetWidth; cy.style.left = Math.max(-12, L - 6 - yw) + 'px'; cy.style.top = (Math.max(10, Math.min(H - B + 10, y)) - 10) + 'px';
+    let ax: ReturnType<typeof axHover> | null = null, X = (i: number) => i, Y = (v: number) => v, L = 0, R = 0;
+    const T = 6, B = 18;
+    const draw = () => {
+      const full = z.y1 - z.y0 >= F.y1 - F.y0 - 1e-9, yt = full ? { out: cfg.ticks || ticksOf(lo, hi, 4), st: 0 } : winTicks(z.y0, z.y1, 4), dp = full ? 0 : stepDecimals(yt.st);     // the value axis at full keeps its ticks
+      const ticks = yt.out.filter(t => t >= z.y0 - 1e-9 && t <= z.y1 + 1e-9), fyt = (t: number) => (full ? fy(t) : fy(+t.toFixed(dp)));
+      L = Math.max(...ticks.map(t => tw(fyt(t), '400 10.5px Inter, sans-serif')), tw(fy(hi), '400 10.5px Inter, sans-serif')) + 11; R = W - 4;
+      if (!cfg.axis) L = Math.max(...ticks.map(t => tw(fyt(t), '400 10.5px Inter, sans-serif'))) + 11;     // as before W4
+      X = (i: number) => L + ((i - z.x0) / (z.x1 - z.x0)) * (R - L); Y = (v: number) => T + (1 - (v - z.y0) / (z.y1 - z.y0)) * (H - T - B);
+      const ax0 = cfg.axis ? ' data-ax="yl"' : '', axx = cfg.axis ? ' data-ax="x"' : '';
+      let o = ticks.map(t => `<line x1="${L}" x2="${R}" y1="${Y(t)}" y2="${Y(t)}" stroke="${Math.abs(t - base) < 1e-9 ? 'var(--ov-base)' : 'var(--ov-grid)'}"/><text x="${L - 6}" y="${Y(t) + 3.5}" text-anchor="end" class="ax"${ax0}>${fyt(t)}</text>`).join('');
+      const XF = R - L < 170 ? [0, 1] : R - L < 260 ? [0, 0.5, 1] : [0, 1 / 3, 2 / 3, 1], pa = Math.ceil(z.x0 - 1e-9), pb = Math.floor(z.x1 + 1e-9);
+      const yAxis = cfg.dates[pa].slice(0, 4) !== cfg.dates[pb].slice(0, 4);     // a range across years names the first year
+      XF.forEach((f, k) => { const i = Math.round(pa + f * (pb - pa)); o += `<text x="${X(i)}" y="${H - 4}" text-anchor="${k === 0 ? 'start' : k === XF.length - 1 ? 'end' : 'middle'}" class="ax"${axx}>${M.dateLabel(cfg.dates[i], false, yAxis && k === 0)}</text>` });
+      const i0 = Math.max(0, Math.floor(z.x0) - 1), i1 = Math.min(n, Math.ceil(z.x1) + 1), inW = (i: number) => i >= i0 && i <= i1;
+      const P = (a: (number | null)[]) => { let d = '', pen = false; a.forEach((v, i) => { if (v == null || !inW(i)) { pen = false; return } d += (pen ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1); pen = true }); return d };
+      const cid = `lc${Math.random().toString(36).slice(2, 8)}`;
+      o += `<defs><clipPath id="${cid}"><rect x="${L}" y="${T}" width="${R - L}" height="${H - T - B}"/></clipPath></defs><g clip-path="url(#${cid})">`;
+      (cfg.bands || []).forEach(b => {
+        const hiP = b.hi.map((v, i) => [i, v] as const).filter(([i, v]) => v != null && inW(i)), loP = b.lo.map((v, i) => [i, v] as const).filter(([i, v]) => v != null && inW(i)).reverse();
+        if (hiP.length && loP.length) o += `<path d="${hiP.map(([i, v], k) => (k ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v as number).toFixed(1)).join('')}${loP.map(([i, v]) => 'L' + X(i).toFixed(1) + ' ' + Y(v as number).toFixed(1)).join('')}Z" fill="${b.fill}"/>`;
+      });
+      [...ser].sort((a, b) => (a.z || 0) - (b.z || 0)).forEach(s => (o += `<path d="${P(s.a)}" fill="none" stroke="${s.c}" stroke-width="${s.w || 1.6}" ${s.dash ? 'stroke-dasharray="4 3"' : ''} stroke-linejoin="round"/>`));
+      o += '</g>';
+      el.querySelector(':scope > svg')?.remove();
+      el.insertAdjacentHTML('afterbegin', `<svg aria-hidden="true">${o}</svg>`);
+      ax = cfg.axis ? axHover(el.querySelector(':scope > svg') as SVGSVGElement, [L, R]) : null;
     };
-    el.onpointerleave = e => { if (e.pointerType === 'mouse') { xh.hidden = tip.hidden = true; axOff() } };
-    el.onpointerdown = el.onpointermove = e => {
-      const r = el.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
-      if (mx < L || mx > R) { xh.hidden = tip.hidden = true; axOff(); return }
-      const i = Math.max(0, Math.min(n, Math.round(((mx - L) / (R - L)) * n)));
-      xh.style.cssText = `left:${X(i)}px;top:${T}px;height:${H - T - B}px`; xh.hidden = false;
-      axOn(i, my);
+    el.innerHTML = `<i class="xh" hidden></i><div class="tip" hidden></div>`;
+    draw();
+    if (cfg.label) { el.setAttribute('role', 'img'); el.setAttribute('aria-label', cfg.label) }
+    const xh = $('.xh', el), tip = $('.tip', el);
+    const sessionAt = (mx: number) => Math.max(Math.ceil(z.x0 - 1e-9), Math.min(Math.floor(z.x1 + 1e-9), Math.round(z.x0 + ((mx - L) / (R - L)) * (z.x1 - z.x0))));
+    const readOut = (i: number, mx: number, my: number) => {
       const rows = ser.filter(s => s.tip).map(s => ({ n: s.tn || s.n, c: s.c, v: s.a[i] })).filter(x => x.v != null).sort((a, b) => (b.v as number) - (a.v as number));
       tip.innerHTML = `<span class="d">${esc(M.dateLabel(cfg.dates[i], true, yr))}${DOT}day ${i} of ${n}</span>` + rows.map(x => `<div class="r"><i style="background:${x.c}"></i><span>${esc(x.n)}</span><b class="${(x.v as number) >= base ? 'up' : 'down'}">${ft(x.v as number)}</b></div>`).join('');
       tip.hidden = false;
       const tw2 = tip.offsetWidth, th = tip.offsetHeight;
+      if (cfg.axis) {          // handoff v2 1C/1D: inside the plot, never over a chip; under Reset zoom while it shows
+        const rs = el.querySelector(':scope > .zrs') as HTMLElement | null;
+        tip.style.left = Math.max(L, Math.min(R - tw2, mx > (L + R) / 2 ? mx - tw2 - 8 : mx + 8)) + 'px';
+        tip.style.top = (rs && !rs.hidden ? T + 30 : T) + 'px';
+        return;
+      }
       tip.style.left = Math.max(0, Math.min(W - tw2, mx > W / 2 ? mx - tw2 - 12 : mx + 12)) + 'px';
       tip.style.top = Math.max(0, Math.min(H - th, my - th / 2)) + 'px';
+    };
+    if (cfg.axis) {
+      let lastP: [number, number] | null = null;
+      const hover = (mx: number, my: number) => {
+        lastP = [mx, my];
+        const i = sessionAt(mx), v = z.y0 + ((H - B - my) / (H - B - T)) * (z.y1 - z.y0);
+        ax?.show({ lines: [[mx, T, mx, H - B], [L, my, R, my]], chips: [{ ax: 'yl', x: L - 6, y: my + 3.5, a: 'end', t: ft(v) }, { ax: 'x', x: mx, y: H - 4, a: 'middle', t: M.dateLabel(cfg.dates[i], true, yr) }] });
+        readOut(i, mx, my);
+      };
+      dateZoom(el, {
+        view: () => ({ z, F }), svg: () => el.querySelector(':scope > svg') as SVGSVGElement | null, plot: () => ({ L, R, T, B: H - B }), min: { x: 4 }, reset: 'Reset zoom',
+        paint: () => { draw(); if (lastP) hover(...lastP) }, hover: (mx, my) => { hover(mx, my) },
+        leave: () => { lastP = null; ax?.hide(); tip.hidden = true },
+      });
+      return;
+    }
+    el.onpointerleave = e => { if (e.pointerType === 'mouse') xh.hidden = tip.hidden = true };
+    el.onpointerdown = el.onpointermove = e => {
+      const r = el.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+      if (mx < L || mx > R) { xh.hidden = tip.hidden = true; return }
+      const i = sessionAt(mx);
+      xh.style.cssText = `left:${X(i)}px;top:${T}px;height:${H - T - B}px`; xh.hidden = false;
+      readOut(i, mx, my);
     };
   }
 
@@ -501,7 +531,7 @@ export function start(api: OverviewApi, view: HTMLElement, opts: { example?: boo
       + (d == null ? '' : `, ${M.sign(d)}${Math.abs(d).toFixed(1)} points against 5 sessions before`);
     drawBreadth = () => lineChart($('.cv', box), { label, dates, range: [0, 100], ticks: [0, 30, 50, 70, 100], base: 50, fy: x => x + '%', ft: x => x.toFixed(1) + '%',
       bands: [{ lo: fl(70), hi: fl(100), fill: 'rgba(8,153,129,.07)' }, { lo: fl(0), hi: fl(30), fill: 'rgba(242,54,69,.07)' }, { lo: fl(0), hi: a, fill: 'rgba(23,52,140,.08)' }],
-      series: [{ n: ST.brk, a, c: col, w: 1.8, tip: true }], axis: true });
+      series: [{ n: ST.brk, a, c: col, w: 1.8, tip: true }], axis: 'brp' });
     requestAnimationFrame(() => drawBreadth());
   }
 

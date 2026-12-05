@@ -92,6 +92,8 @@ export const W = {
   vs: (x: string) => `vs ${x}`,
   cap: up1,
   sessions: (n: number) => plural(n, 'session'),
+  /** EXEC-SELECT-HOVER W4 (handoff v2 1B/1C): the zoom of a chart */
+  zoom: { reset: 'Reset zoom', inView: (n: number, m: number, what: string) => `${n} of ${m} ${what} in view` },
   stocks: (n: number) => plural(n, 'stock'),
   quad: QW,
   mom: { Gaining: 'Gaining', Steady: 'Steady', Fading: 'Fading' },
@@ -122,7 +124,7 @@ export const W = {
     ex: (n: string, r: number | null, x: number | null, dd: number | null, m: string) => `${n} returned ${pct(r, 1)}, ${pp(x)} vs ${m}, so it did ${(x ?? 0) >= 0 ? 'better' : 'worse'} than ${m}; its deepest fall inside the period was ${pct(dd, 1)}`,
   },
   mm: {
-    title: 'Momentum: horizon vs horizon', sub: 'Return over two horizons', xAxis: 'Horizontal axis', yAxis: 'Vertical axis', vs: 'vs',
+    title: 'Momentum: horizon vs horizon', sub: 'Return over two horizons', what: 'sectors', xAxis: 'Horizontal axis', yAxis: 'Vertical axis', vs: 'vs',
     axis: (h: string) => `Return ${h}`,
     // check 1 OR-1: the corner names follow which axis holds the shorter horizon (M.hzRead)
     q: { both: 'Up on both', up: 'Turning up', down: 'Down on both', turn: 'Turning down' } as Record<string, string>,

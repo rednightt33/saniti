@@ -1,0 +1,304 @@
+/* EXEC-SELECT-HOVER W4 (the user 2026-12-05: "interaksi scatter plot tersebut, perhatikan hover state-nya, kemudian kalau di
+   scroll, dia bisa zoom in and zoom out"; UD113 A, UD114 A, "go"): the chart interactions of the handoff
+   "chart-hover-crosshair-zoom-handoff.md" v2 (EDGE Broker P&L, "Depth vs size"), Track 1, for the hand-drawn SVG charts of
+   the Sector Analysis and Market Overview pages. Its constants, formulas, anchors, clamp rules, zone sizes and the
+   `noClick` guard are kept; only names are mapped. One module for every page, so a chart never has its own variant.
+
+   1A  the axis chip is the hover state of the tick label: same anchor, row and text-anchor as that axis's tick labels
+       (which carry data-ax="yl" | "yr" | "x"), a dark box 16 px high; the tick label it covers is hidden while it shows.
+       The crosshair is free: both dashed lines follow the pointer inside the plot box, the chips read the axes there.
+   1B  a scatter: the wheel zooms both axes at the pointer, a drag pans (zoomed only), a drag on an axis stretches it, a
+       double-click on an axis resets it, Reset zoom resets both. The window is a view, never a filter.
+   1C  a date chart: the same, but the wheel zooms the dates only and only inside the chart's zones (elsewhere the page
+       scrolls), Shift + wheel (or a sideways swipe) moves along time, an optional right axis has its own zone.
+   The gestures are the mouse's (and a pen's): a finger keeps the page's scroll and the charts' own taps. */
+
+export const MINUS = '−';
+const SVGNS = 'http://www.w3.org/2000/svg';
+
+/** a "nice" step for `n` intervals over `range` (1, 2, 2.5, 5 × 10^k) */
+export function niceStep(range: number, n: number): number {
+  const raw = (range || 1) / n, p = Math.pow(10, Math.floor(Math.log10(raw)));
+  for (const m of [1, 2, 2.5, 5, 10]) if (m * p >= raw) return m * p;
+  return 10 * p;
+}
+/** the decimals a tick label needs for its step: 0 for a whole step, 1 when step × 10 is whole (2.5), else 2 */
+export const stepDecimals = (st: number) => (Number.isInteger(+st.toFixed(6)) ? 0 : Number.isInteger(+(st * 10).toFixed(6)) ? 1 : 2);
+/** the ticks of a window: the step `fixed` (the chart's own step at full view) or a nice step for `n` intervals */
+export function winTicks(a0: number, a1: number, n: number, fixed?: number): { st: number; out: number[] } {
+  const st = fixed || niceStep(a1 - a0 || 1, n), out: number[] = [];
+  for (let v = Math.ceil(a0 / st - 1e-9) * st; v <= a1 + 1e-9; v += st) out.push(+v.toFixed(9));
+  if (!fixed && out.length < 2 && n < 16) return winTicks(a0, a1, n * 2);      // a window always reads at least two labels
+  return { st, out };
+}
+/** a window [a0, a1] kept inside the full [f0, f1] with its span (never wider than the full) */
+export function clampWin(a0: number, a1: number, f0: number, f1: number): [number, number] {
+  if (a1 - a0 >= f1 - f0) return [f0, f1];
+  if (a0 < f0) { a1 += f0 - a0; a0 = f0 }
+  if (a1 > f1) { a0 -= a1 - f1; a1 = f1 }
+  return [Math.max(f0, a0), Math.min(f1, a1)];
+}
+/** the wheel's zoom factor: down (deltaY > 0) zooms out, up zooms in */
+export const wheelFactor = (e: { deltaY: number; deltaX: number }) => ((e.deltaY || e.deltaX || 1) > 0 ? 1.18 : 0.84);
+/** one axis zoomed by `f` around the value at fraction `fr` of the window (from its low end), at least `min` wide */
+export function zoomAxis(a0: number, a1: number, f0: number, f1: number, f: number, fr: number, min = 0): [number, number] {
+  const fs = f1 - f0, mn = Math.min(fs, Math.max(fs * 0.03, min)), ns = Math.max(mn, Math.min(fs, (a1 - a0) * f)), av = a0 + (a1 - a0) * fr;
+  return clampWin(av - ns * fr, av + ns * (1 - fr), f0, f1);
+}
+
+/* ===================== 1A: the axis chips ===================== */
+export interface Chip { ax: 'yl' | 'yr' | 'x'; x: number; y: number; a: 'start' | 'middle' | 'end'; t: string }
+export interface AxLayer { show(o: { lines?: [number, number, number, number][]; chips?: Chip[] }): void; hide(): void }
+/** the hover layer of a drawn svg (made again after every drawing: the tick labels change); `xr` = [plotLeft, plotRight]
+    clamps the X chip inside the plot's width */
+export function axHover(svg: SVGSVGElement, xr?: [number, number]): AxLayer {
+  const g = document.createElementNS(SVGNS, 'g');
+  g.setAttribute('pointer-events', 'none'); g.setAttribute('class', 'axh'); g.setAttribute('aria-hidden', 'true');
+  svg.appendChild(g);
+  const ticks = [...svg.querySelectorAll('text[data-ax]')] as SVGTextElement[];
+  const mk = (tag: string, a: Record<string, string | number>, before?: Element) => {
+    const e = document.createElementNS(SVGNS, tag); for (const k in a) e.setAttribute(k, String(a[k]));
+    if (before) g.insertBefore(e, before); else g.appendChild(e); return e as SVGGraphicsElement;
+  };
+  const hit = (a: DOMRect | { x: number; y: number; width: number; height: number }, b: { x: number; y: number; width: number; height: number }) =>
+    a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
+  const clear = () => { g.replaceChildren(); ticks.forEach(t => (t.style.visibility = '')) };
+  return {
+    hide: clear,
+    show({ lines = [], chips = [] }) {
+      clear();
+      lines.forEach(([x1, y1, x2, y2]) => mk('line', { x1, y1, x2, y2, stroke: 'var(--text-3)', 'stroke-width': 1, 'stroke-dasharray': '3 3' }));
+      chips.forEach(c => {
+        const t = mk('text', { x: c.x, y: c.y, 'text-anchor': c.a, 'font-size': 10.5, 'font-weight': 500, fill: 'var(--surface)', class: 'axc' });
+        t.textContent = c.t;
+        let b = t.getBBox();
+        if (c.ax === 'x' && xr) {
+          if (b.x < xr[0]) { t.setAttribute('x', String(xr[0])); t.setAttribute('text-anchor', 'start') }
+          else if (b.x + b.width > xr[1]) { t.setAttribute('x', String(xr[1])); t.setAttribute('text-anchor', 'end') }
+          b = t.getBBox();
+        }
+        const rc = { x: b.x - 4, y: c.y - 3.5 - 8, width: b.width + 8, height: 16 };
+        mk('rect', { x: rc.x, y: rc.y, width: rc.width, height: rc.height, rx: 3, fill: 'var(--text)', class: 'axb' }, t);
+        ticks.forEach(k => { if (k.dataset.ax !== c.ax) return; const q = k.getBBox(); if (hit(rc, { x: q.x - 2, y: q.y, width: q.width + 4, height: q.height })) k.style.visibility = 'hidden' });
+      });
+    },
+  };
+}
+
+/* ===================== shared parts of the two gesture binders ===================== */
+export interface Plot { L: number; R: number; T: number; B: number }
+type Host = HTMLElement & { __noClick?: boolean; __zoomClick?: boolean };
+/** the pointer in the svg's own pixels (the charts draw at their box's size, never scaled) */
+const at = (svg: SVGSVGElement, e: MouseEvent): [number, number] => { const b = svg.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top] };
+/** a drag never counts as a click: the click that ends it is stopped before the chart's own handlers see it */
+function guardClick(host: Host) {
+  if (host.__zoomClick) return; host.__zoomClick = true;
+  host.addEventListener('click', e => { if (host.__noClick) { host.__noClick = false; e.stopPropagation(); e.preventDefault() } }, true);
+}
+/** the Reset zoom button: absolute in the host, at the plot's top right corner (4 px in); hidden at full view */
+function resetButton(host: Host, label: string): HTMLButtonElement {
+  let b = host.querySelector(':scope > .zrs') as HTMLButtonElement | null;
+  if (!b) {
+    b = document.createElement('button'); b.type = 'button'; b.className = 'zrs'; b.hidden = true; b.textContent = label;
+    b.addEventListener('pointerdown', e => { host.__noClick = false; e.stopPropagation() });     // never a drag; its click always counts
+    host.appendChild(b);
+  }
+  if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
+  return b;
+}
+function placeReset(host: Host, svg: SVGSVGElement | null, p: Plot, b: HTMLButtonElement) {
+  host.dataset.plot = [p.L, p.R, p.T, p.B].map(v => +v.toFixed(1)).join(',');      // the plot box in the svg's px (the browser checks read it)
+  if (!svg || b.hidden) return;
+  const h = host.getBoundingClientRect(), s = svg.getBoundingClientRect();
+  b.style.top = (s.top - h.top + p.T + 4) + 'px';
+  b.style.right = (h.right - s.left - p.R + 4) + 'px';
+}
+const isMouse = (e: PointerEvent) => e.pointerType !== 'touch';
+let lastWheel = 0;
+const throttled = () => { const now = Date.now(); if (now - lastWheel < 8) return true; lastWheel = now; return false };
+
+/* ===================== 1B: a scatter's window ===================== */
+export interface Win { x0: number; x1: number; y0: number; y1: number }
+const VIEWS = new Map<string, Win & { key: string }>();
+/** the stored window of chart `id` (kept across redrawings, e.g. after a selection), reset when its `key` (the data and the
+    filters behind it) changes; a new data snapshot clears every stored view (`clearViews`) */
+export function scatterView(id: string, key: string, F: Win): Win {
+  let z = VIEWS.get(id);
+  if (!z || z.key !== key) { z = { key, ...F }; VIEWS.set(id, z) }
+  return z;
+}
+export const isFullWin = (z: Win, F: Win) => z.x1 - z.x0 >= F.x1 - F.x0 - 1e-9 && z.y1 - z.y0 >= F.y1 - F.y0 - 1e-9;
+/** the scatter window after a wheel step at fractions (rx from the left, ry from the top) of the plot (pure; the tests read it) */
+export function scatterWheel(z: Win, F: Win, f: number, rx: number, ry: number): Win {
+  const sx = z.x1 - z.x0, sy = z.y1 - z.y0, fx = F.x1 - F.x0, fy = F.y1 - F.y0;
+  const nx = Math.max(fx * 0.03, Math.min(fx, sx * f)), ny = Math.max(fy * 0.03, Math.min(fy, sy * f));
+  const axv = z.x0 + sx * rx, ayv = z.y1 - sy * ry;
+  const [x0, x1] = clampWin(axv - nx * rx, axv + nx * (1 - rx), F.x0, F.x1), [y0, y1] = clampWin(ayv - ny * (1 - ry), ayv + ny * ry, F.y0, F.y1);
+  return { x0, x1, y0, y1 };
+}
+export interface ScatterBind {
+  /** the stored window (scatterView) and the full window */
+  z: Win; F: Win;
+  /** the drawn svg and its plot box (both change when the chart is drawn again) */
+  svg(): SVGSVGElement | null; plot(): Plot;
+  /** draws the chart for the window `z` (only the svg; the host keeps the Reset button) */
+  paint(): void;
+  /** the pointer is inside the plot (svg px): show the crosshair; returns true when it is over a dot (cursor pointer) */
+  hover(mx: number, my: number): boolean;
+  /** the pointer left the plot: hide the crosshair and the tooltip */
+  leave(): void;
+  reset: string;
+}
+/** binds the gestures of a scatter to its box (call after every full drawing of the card; the window lives in `z`) */
+export function scatterZoom(host: Host, o: ScatterBind) {
+  const { z, F } = o, rs = resetButton(host, o.reset);
+  const zone = (mx: number, my: number) => { const p = o.plot(); return mx < p.L && my >= p.T && my <= p.B ? 'y' : my > p.B && mx >= p.L && mx <= p.R ? 'x' : mx >= p.L && mx <= p.R && my >= p.T && my <= p.B ? 'plot' : null };
+  const sync = () => { rs.hidden = isFullWin(z, F); placeReset(host, o.svg(), o.plot(), rs); host.style.cursor = isFullWin(z, F) ? 'crosshair' : 'grab' };
+  const setWin = (x0: number, x1: number, y0: number, y1: number) => { [z.x0, z.x1] = clampWin(x0, x1, F.x0, F.x1); [z.y0, z.y1] = clampWin(y0, y1, F.y0, F.y1); o.paint(); sync() };
+  let drag: { mode: string; x: number; y: number; V: Win; moved: boolean; id: number } | null = null;
+  const move = (e: MouseEvent) => {
+    const sv = o.svg(); if (!sv || drag) return;
+    const [mx, my] = at(sv, e), zn = zone(mx, my);
+    if (zn !== 'plot') { o.leave(); host.style.cursor = zn === 'y' ? 'ns-resize' : zn === 'x' ? 'ew-resize' : ''; return }
+    host.style.cursor = o.hover(mx, my) ? 'pointer' : isFullWin(z, F) ? 'crosshair' : 'grab';
+  };
+  host.onmousemove = move;
+  host.onpointerleave = e => { if (!drag && isMouse(e)) o.leave() };     // a finger's lift is no leave: the tapped crosshair stays
+  host.onwheel = e => {
+    const sv = o.svg(); if (!sv) return;
+    e.preventDefault(); e.stopPropagation(); if (throttled()) return;
+    const [mx, my] = at(sv, e), p = o.plot(), rx = Math.max(0, Math.min(1, (mx - p.L) / (p.R - p.L))), ry = Math.max(0, Math.min(1, (my - p.T) / (p.B - p.T)));
+    const w = scatterWheel(z, F, wheelFactor(e), rx, ry); setWin(w.x0, w.x1, w.y0, w.y1); move(e);
+  };
+  host.onpointerdown = e => {
+    host.__noClick = false; const sv = o.svg(); if (!sv) return;
+    if (!isMouse(e)) { const [mx, my] = at(sv, e); if (zone(mx, my) === 'plot') o.hover(mx, my); else o.leave(); return }    // a tap shows the crosshair there
+    if (e.button !== 0) return;
+    const zn = zone(...at(sv, e));
+    if (zn === 'y' || zn === 'x') { drag = { mode: zn, x: e.clientX, y: e.clientY, V: { ...z }, moved: false, id: e.pointerId }; o.leave(); return }
+    if (zn !== 'plot' || isFullWin(z, F)) return;
+    drag = { mode: 'pan', x: e.clientX, y: e.clientY, V: { ...z }, moved: false, id: e.pointerId }; o.leave();
+  };
+  host.onpointermove = e => {
+    if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.moved && Math.abs(dx) < 3 && Math.abs(dy) < 3) return;
+    if (!drag.moved) { drag.moved = true; try { host.setPointerCapture(drag.id) } catch { /* the pointer is gone */ } }
+    const V = drag.V, p = o.plot(), iw = p.R - p.L, ih = p.B - p.T;
+    if (drag.mode === 'y') { const fy = F.y1 - F.y0, c = (V.y0 + V.y1) / 2, ns = Math.max(fy * 0.03, Math.min(fy, (V.y1 - V.y0) * Math.exp(dy / 120))); setWin(V.x0, V.x1, c - ns / 2, c + ns / 2); host.style.cursor = 'ns-resize'; return }
+    if (drag.mode === 'x') { const fx = F.x1 - F.x0, c = (V.x0 + V.x1) / 2, ns = Math.max(fx * 0.03, Math.min(fx, (V.x1 - V.x0) * Math.exp(-dx / 120))); setWin(c - ns / 2, c + ns / 2, V.y0, V.y1); host.style.cursor = 'ew-resize'; return }
+    const shx = -(dx / iw) * (V.x1 - V.x0), shy = (dy / ih) * (V.y1 - V.y0);
+    setWin(V.x0 + shx, V.x1 + shx, V.y0 + shy, V.y1 + shy); host.style.cursor = 'grabbing';
+  };
+  const end = () => { if (!drag) return; const moved = drag.moved; try { host.releasePointerCapture(drag.id) } catch { /* released */ } drag = null; host.style.cursor = ''; if (moved) host.__noClick = true };
+  host.onpointerup = end; host.onpointercancel = end; host.onlostpointercapture = end;
+  host.ondblclick = e => { const sv = o.svg(); if (!sv) return; const zn = zone(...at(sv, e)); if (zn === 'y') setWin(z.x0, z.x1, F.y0, F.y1); else if (zn === 'x') setWin(F.x0, F.x1, z.y0, z.y1) };
+  rs.onclick = e => { e.stopPropagation(); setWin(F.x0, F.x1, F.y0, F.y1) };
+  guardClick(host);
+  sync();
+}
+
+/* ===================== 1C: a date chart's window ===================== */
+/** x = session index (fractional), y = the left axis, r = an optional right axis */
+export interface DWin { x0: number; x1: number; y0: number; y1: number; r0?: number; r1?: number }
+const DVIEWS = new Map<string, DWin & { key: string }>();
+export function dateView(id: string, key: string, F: DWin): DWin {
+  let z = DVIEWS.get(id);
+  if (!z || z.key !== key) { z = { key, ...F }; DVIEWS.set(id, z) }
+  return z;
+}
+export const clearViews = () => { VIEWS.clear(); DVIEWS.clear() };
+const AXES = ['x', 'y', 'r'] as const;
+type Ax = typeof AXES[number];
+const g0 = (w: DWin, a: Ax) => (w as any)[a + '0'] as number | undefined, g1 = (w: DWin, a: Ax) => (w as any)[a + '1'] as number | undefined;
+export const isFullDate = (z: DWin, F: DWin) => AXES.every(a => g0(F, a) === undefined || (g1(z, a) as number) - (g0(z, a) as number) >= (g1(F, a) as number) - (g0(F, a) as number) - 1e-9);
+export interface DateBind {
+  /** the stored window (dateView) and the full window of the chart as drawn last; null before the first drawing */
+  view(): { z: DWin; F: DWin } | null;
+  svg(): SVGSVGElement | null; plot(): Plot;
+  /** the smallest spans: x in sessions (the handoff's 4), y and r in their units */
+  min?: { x?: number; y?: number; r?: number };
+  paint(): void;
+  /** inside the plot (svg px): show the crosshair; may return a cursor */
+  hover(mx: number, my: number): string | void;
+  leave(): void;
+  /** after a change of the window by a gesture (a chart that stores its dates elsewhere keeps them here) */
+  commit?(): void;
+  /** whether the chart is at its default view (Reset hidden); the full window by default */
+  atDefault?(): boolean;
+  /** what Reset does; every axis to its full window by default */
+  toDefault?(): void;
+  reset: string;
+  /** false: the plot never pans or zooms by gesture (a static example); the crosshair stays */
+  gestures?: boolean;
+}
+/** binds the gestures of a date chart to its box (once per drawing of the card; the drawing may come later) */
+export function dateZoom(host: Host, o: DateBind) {
+  const rs = resetButton(host, o.reset);
+  const V = () => o.view();
+  const zone = (mx: number, my: number) => {
+    const v = V(); if (!v) return null;
+    const p = o.plot(), inY = my >= p.T && my <= p.B, inX = mx >= p.L && mx <= p.R;
+    if (inX && inY) return 'plot'; if (inY && mx < p.L && mx >= p.L - 48) return 'y'; if (v.F.r0 !== undefined && inY && mx > p.R && mx <= p.R + 48) return 'r';
+    if (inX && my > p.B && my <= p.B + 24) return 'x'; return null;
+  };
+  const sp = (z: DWin, a: Ax) => (g1(z, a) as number) - (g0(z, a) as number);
+  const set = (a: Ax, v0: number, v1: number) => { const v = V(); if (!v) return; const [p, q] = clampWin(v0, v1, g0(v.F, a) as number, g1(v.F, a) as number); (v.z as any)[a + '0'] = p; (v.z as any)[a + '1'] = q };
+  const zoomAx = (a: Ax, f: number, av: number, fr: number) => {
+    const v = V(); if (!v) return; const fs = sp(v.F, a), mn = Math.min(fs, Math.max(fs * 0.03, (o.min && o.min[a]) || 0)), ns = Math.max(mn, Math.min(fs, sp(v.z, a) * f));
+    set(a, av - ns * fr, av + ns * (1 - fr));
+  };
+  const full = () => { const v = V(); return !v || isFullDate(v.z, v.F) };
+  const atDefault = () => (o.atDefault ? o.atDefault() : full());
+  const sync = () => { rs.hidden = atDefault(); placeReset(host, o.svg(), o.plot(), rs) };
+  const upd = () => { o.paint(); sync(); o.commit?.() };
+  let drag: { m: string; x: number; y: number; V: DWin; moved: boolean; id: number } | null = null, inPlot = false;
+  const out = () => { if (inPlot) { inPlot = false; o.leave() } };
+  const cur = (mx: number, my: number) => { const c = o.hover(mx, my); host.style.cursor = c || (o.gestures === false || full() ? 'crosshair' : 'grab') };
+  host.onmousemove = e => {
+    const sv = o.svg(); if (drag || !sv) return; const [mx, my] = at(sv, e), zn = zone(mx, my);
+    if (zn !== 'plot') { out(); host.style.cursor = o.gestures === false ? '' : zn === 'y' || zn === 'r' ? 'ns-resize' : zn === 'x' ? 'ew-resize' : ''; return }
+    inPlot = true; cur(mx, my);
+  };
+  host.onpointerleave = e => { if (!drag && isMouse(e)) out() };     // a finger's lift is no leave: the tapped crosshair stays
+  guardClick(host);
+  const tap = (e: PointerEvent) => { const sv = o.svg(); if (!sv) return; const [mx, my] = at(sv, e); if (zone(mx, my) === 'plot') { inPlot = true; o.hover(mx, my) } else out() };
+  (host as any).__zoomSync = sync;
+  if (o.gestures === false) { host.onpointerdown = host.onpointermove = e => { if (!isMouse(e)) tap(e) }; sync(); return }
+  host.onwheel = e => {
+    const sv = o.svg(), v = V(); if (!sv || !v) return; const [mx, my] = at(sv, e); if (!zone(mx, my)) return;
+    e.preventDefault(); e.stopPropagation(); if (throttled()) return;
+    const z = v.z;
+    if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) { const d = (e.deltaX || e.deltaY) > 0 ? 1 : -1, st = sp(z, 'x') * 0.08 * d; set('x', z.x0 + st, z.x1 + st); upd() }
+    else { const p = o.plot(), fr = Math.max(0, Math.min(1, (mx - p.L) / (p.R - p.L))); zoomAx('x', wheelFactor(e), z.x0 + sp(z, 'x') * fr, fr); upd() }
+    if (zone(mx, my) === 'plot') { inPlot = true; cur(mx, my) }
+  };
+  host.onpointerdown = e => {
+    host.__noClick = false; const sv = o.svg(), v = V(); if (!sv || !v) return;
+    if (!isMouse(e)) { tap(e); return }        // a finger: the crosshair where it taps (the page keeps its scroll)
+    if (e.button !== 0) return;
+    const zn = zone(...at(sv, e)); if (!zn || (zn === 'plot' && full())) return;
+    drag = { m: zn === 'plot' ? 'pan' : zn, x: e.clientX, y: e.clientY, V: { ...v.z }, moved: false, id: e.pointerId };
+  };
+  host.onpointermove = e => {
+    if (!isMouse(e)) { tap(e); return }
+    const v = V(); if (!drag || !v) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.moved && Math.abs(dx) < 3 && Math.abs(dy) < 3) return;
+    if (!drag.moved) { drag.moved = true; try { host.setPointerCapture(drag.id) } catch { /* gone */ } out() }
+    const W0 = drag.V, p = o.plot(), iw = p.R - p.L, ih = p.B - p.T; Object.assign(v.z, W0);
+    if (drag.m === 'y' || drag.m === 'r') { const a = drag.m as Ax; zoomAx(a, Math.exp(dy / 120), ((g0(W0, a) as number) + (g1(W0, a) as number)) / 2, 0.5); host.style.cursor = 'ns-resize' }
+    else if (drag.m === 'x') { zoomAx('x', Math.exp(-dx / 120), (W0.x0 + W0.x1) / 2, 0.5); host.style.cursor = 'ew-resize' }
+    else {
+      const sx = (dx / iw) * (W0.x1 - W0.x0); set('x', W0.x0 - sx, W0.x1 - sx);
+      (['y', 'r'] as Ax[]).forEach(a => { if (g0(v.F, a) === undefined) return; const sy = (dy / ih) * ((g1(W0, a) as number) - (g0(W0, a) as number)); set(a, (g0(W0, a) as number) + sy, (g1(W0, a) as number) + sy) });
+      host.style.cursor = 'grabbing';
+    }
+    upd();
+  };
+  const end = () => { if (!drag) return; const mv = drag.moved; try { host.releasePointerCapture(drag.id) } catch { /* released */ } drag = null; host.style.cursor = ''; if (mv) host.__noClick = true };
+  host.onpointerup = end; host.onpointercancel = end; host.onlostpointercapture = end;
+  host.ondblclick = e => { const sv = o.svg(), v = V(); if (!sv || !v) return; const zn = zone(...at(sv, e)); if (zn && zn !== 'plot') { set(zn as Ax, g0(v.F, zn as Ax) as number, g1(v.F, zn as Ax) as number); upd() } };
+  rs.onclick = e => { e.stopPropagation(); const v = V(); if (!v) return; if (o.toDefault) { o.toDefault(); return } AXES.forEach(a => { if (g0(v.F, a) !== undefined) set(a, g0(v.F, a) as number, g1(v.F, a) as number) }); upd() };
+  sync();
+}
+/** after a chart drew itself outside a gesture (its first drawing, a highlight), the Reset button follows the window */
+export const zoomSync = (host: HTMLElement) => (host as any).__zoomSync?.();

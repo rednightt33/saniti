@@ -2,8 +2,8 @@
    Momentum, Sector x Horizon and the market map of one sector. */
 import * as M from '../model.ts';
 import { calc, shown, type Card, type Ctx, type Detail } from '../ctx.ts';
-import { cumChart, cumHover, type Geo, type Line } from '../charts.ts';
-import { dotHover, rowMid } from '../axhover.ts';
+import { cumChart, cumHover, cumSync, type Geo, type Line } from '../charts.ts';
+import { axisTicks, plotClip, putSvg, scatter } from '../scat.ts';
 import { $, $$, DOT, H3, SEG, STEPS, esc, footNow, footSet, heat, msNote, msTh, msWire, na, onSeg, openRange, stockPop, textW } from '../ui.ts';
 import { W } from '../words.ts';
 
@@ -67,11 +67,11 @@ export const rcCard: Card = {
       const hl = hover || (S.pin && D.names.includes(S.pin) ? S.pin : null);
       lines = D.names.map(n => ({ n, label: D.short(n), a: M.path(D.sec(n), sp.b, sp.e), c: hl ? (n === hl ? col[n] || 'var(--text)' : undefined) : col[n], on: hl ? n === hl : sel.includes(n), strong: n === hl, dot: dashed.has(n) }));
       lines.push({ n: '__ih', label: D.market, a: M.path(D.IH, sp.b, sp.e), c: 'var(--text)', on: S.rcIh, dash: true });
-      geo = cumChart(box, lines, dates);
+      geo = cumChart(box, lines, dates, 'rc' + (c.win ? ':w' : ''));     // W4: a zoom window per card and per window
       $$('.ovx-bl .r', el).forEach(r => r.classList.toggle('on', r.dataset.n === hl));
     };
     cumHover(box, {
-      geo: () => geo, lines: () => lines, dates: () => dates, candidates: () => lines.filter(x => x.n !== '__ih'),
+      geo: () => geo, lines: () => lines, dates: () => dates, candidates: () => lines.filter(x => x.n !== '__ih'), draw,
       pick: n => { if (n !== hover) { hover = n; draw() } },
       tip: (n, i, v) => `<span class="d">${esc(M.dateLabel(dates[i], true, dates[0].slice(0, 4) !== dates[dates.length - 1].slice(0, 4) || dates[i].slice(0, 4) !== D.ref.slice(0, 4)))}</span><div class="r"><i style="background:${col[n] || 'var(--text)'}"></i><span>${esc(D.short(n))}</span><b class="${M.cls(v)}">${M.pct(v)}</b></div><div class="r"><i style="background:var(--text)"></i><span>${esc(D.market)}</span><b class="${M.cls(M.retAt(D.IH, sp.b, sp.b + i))}">${M.pct(M.retAt(D.IH, sp.b, sp.b + i))}</b></div>`,
     });
@@ -81,7 +81,7 @@ export const rcCard: Card = {
       r.onclick = () => c.lock(r.dataset.n as string);
       r.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); c.lock(r.dataset.n as string) } };
     });
-    requestAnimationFrame(draw);
+    requestAnimationFrame(() => { draw(); cumSync(box) });
   },
   detail(c): Detail {
     const D = c.D, sp = calc(D).span(c.S.rcW, c.S.rcR), b0 = sp.b, e1 = sp.e, ihr = M.retAt(D.IH, b0, e1);
@@ -118,19 +118,27 @@ export const mmCard: Card = {
       const xl = W.mm.axis(S.mmX), yl = W.mm.axis(S.mmY);
       const pts = D.names.map(n => ({ n: D.short(n), f: n, x: K.retP(D.sec(n), S.mmX, null), y: K.retP(D.sec(n), S.mmY, null) })).filter(p => p.x != null && p.y != null) as { n: string; f: string; x: number; y: number }[];
       const L = 60, T = 10, B = 48, R = Wd - 8, rng = (a: number[]) => { const lo = Math.min(0, ...a), hi = Math.max(0, ...a), p = (hi - lo) * 0.12 || 1; return [lo - p, hi + p] };
-      const [x0, x1] = rng(pts.map(p => p.x)), [y0, y1] = rng(pts.map(p => p.y));
+      const [fx0, fx1] = rng(pts.map(p => p.x)), [fy0, fy1] = rng(pts.map(p => p.y)), F = { x0: fx0, x1: fx1, y0: fy0, y1: fy1 };
+      // W4 (handoff v2 1B): the chart draws for its zoom window; the window is kept per card and per window until the
+      // horizons, the sectors or their values change
+      scatter(box, { id: 'mm' + (c.win ? ':w' : ''), key: `${S.mmX}|${S.mmY}|${pts.map(p => p.f + p.x + ',' + p.y).join(';')}`, F, plot: { L, R, T, B: H - B },
+        fx: v => M.pct(v, 1), fy: v => M.pct(v, 1), draw: (z, full) => {
+      const { x0, x1, y0, y1 } = z;
       const X = (v: number) => L + ((v - x0) / (x1 - x0)) * (R - L), Y = (v: number) => T + (1 - (v - y0) / (y1 - y0)) * (H - T - B);
-      let o = M.ticks(y0, y1, 5).map(t => `<line x1="${L}" x2="${R}" y1="${Y(t)}" y2="${Y(t)}" stroke="${Math.abs(t) < 1e-9 ? 'var(--chart-base)' : 'var(--chart-grid)'}"/><text x="${L - 6}" y="${Y(t) + 3.5}" text-anchor="end" class="ax">${M.axPct(t)}</text>`).join('');
-      o += M.ticks(x0, x1, Wd < 360 ? 3 : 5).map(t => `<line x1="${X(t)}" x2="${X(t)}" y1="${T}" y2="${H - B}" stroke="${Math.abs(t) < 1e-9 ? 'var(--chart-base)' : 'var(--chart-grid)'}"/><text x="${X(t)}" y="${H - B + 14}" text-anchor="middle" class="ax">${M.axPct(t)}</text>`).join('');
+      const ytk = axisTicks(y0, y1, 4, full, () => M.ticks(y0, y1, 5)), xtk = axisTicks(x0, x1, Wd < 360 ? 3 : 4, full, () => M.ticks(x0, x1, Wd < 360 ? 3 : 5));
+      const inView = pts.filter(p => p.x >= x0 - 1e-9 && p.x <= x1 + 1e-9 && p.y >= y0 - 1e-9 && p.y <= y1 + 1e-9), clip = plotClip({ L, R, T, B: H - B });
+      let o = clip.defs + ytk.v.map(t => `<line x1="${L}" x2="${R}" y1="${Y(t)}" y2="${Y(t)}" stroke="${Math.abs(t) < 1e-9 ? 'var(--chart-base)' : 'var(--chart-grid)'}"/><text x="${L - 6}" y="${Y(t) + 3.5}" text-anchor="end" class="ax" data-ax="yl">${ytk.f(t)}</text>`).join('');
+      o += xtk.v.map(t => `<line x1="${X(t)}" x2="${X(t)}" y1="${T}" y2="${H - B}" stroke="${Math.abs(t) < 1e-9 ? 'var(--chart-base)' : 'var(--chart-grid)'}"/><text x="${X(t)}" y="${H - B + 14}" text-anchor="middle" class="ax" data-ax="x">${xtk.f(t)}</text>`).join('');
       o += `<text x="${(L + R) / 2}" y="${H - 6}" text-anchor="middle" class="ax t">${esc(xl)} →</text><text transform="translate(13,${(T + H - B) / 2}) rotate(-90)" text-anchor="middle" class="ax t">${esc(yl)} →</text>`;
-      const qf = '600 10px Inter, sans-serif', boxes: number[][] = [], dots = pts.map(p => [X(p.x) - 6, Y(p.y) - 6, X(p.x) + 6, Y(p.y) + 6]);
+      const qf = '600 10px Inter, sans-serif', boxes: number[][] = [], dots = inView.map(p => [X(p.x) - 6, Y(p.y) - 6, X(p.x) + 6, Y(p.y) + 6]);
+      if (!full) boxes.push([R - 96, T, R, T + 30]);        // the Reset zoom button sits in the plot's top right corner while zoomed
       const hit = (b: number[], z: number[]) => b[0] < z[2] && z[0] < b[2] && b[1] < z[3] && z[1] < b[3];
       // a quadrant's name sits in its corner of the plot, drawn only where its own quadrant reaches that corner and no dot
       // is under it (defect D07: the zero line ran through the names; a quadrant without room had its name dropped elsewhere)
       const cx = X(0), cy = Y(0);
       const quad = (t: string, x: number, y: number, an: string, ok: boolean) => {
         const w = textW(t.toUpperCase(), qf) * 1.08, l = an === 'end' ? x - w : x, b = [l, y - 10, l + w, y + 2];
-        if (!ok || dots.some(d => hit(b, d)) || b[0] < L || b[2] > R) return; boxes.push(b);
+        if (!ok || dots.some(d => hit(b, d)) || boxes.some(d => hit(b, d)) || b[0] < L || b[2] > R) return; boxes.push(b);
         o += `<text x="${x}" y="${y}" text-anchor="${an}" class="qd">${esc(t)}</text>`;
       };
       quad(W.mm.q.both, R - 4, T + 12, 'end', cx < R - 60 && cy > T + 14);
@@ -139,7 +147,8 @@ export const mmCard: Card = {
       quad(rd.name(1, -1), R - 4, H - B - 6, 'end', cx < R - 60 && cy < H - B - 14);
       boxes.push(...dots);
       let hid = 0;
-      pts.sort((p, q) => Y(p.y) - Y(q.y)).forEach(p => {
+      o += `<g clip-path="${clip.ref}">`;
+      inView.sort((p, q) => Y(p.y) - Y(q.y)).forEach(p => {
         const x = X(p.x), y = Y(p.y), col = p.x >= 0 && p.y >= 0 ? 'var(--green)' : p.x < 0 && p.y < 0 ? 'var(--red)' : 'var(--amber)', w = textW(p.n, '600 10.5px Inter, sans-serif');
         let pick: (string | number)[] | null = null;
         for (const k of [[x + 8, y + 3.5, 'start'], [x - 8, y + 3.5, 'end'], [x, y - 9, 'middle'], [x, y + 16, 'middle'], [x + 8, y - 7, 'start'], [x - 8, y - 7, 'end'], [x + 8, y + 13, 'start'], [x - 8, y + 13, 'end']] as [number, number, string][]) {
@@ -150,19 +159,16 @@ export const mmCard: Card = {
         const pk = p.f === S.pin;
         o += `<g class="ovx-dot${pk ? ' pk' : ''}" role="button" tabindex="0" aria-label="${esc(p.n)}" aria-pressed="${pk}" data-n="${esc(p.f)}" data-tip="${esc(`<b>${esc(p.f)}</b><br>${esc(xl)} ${M.pct(p.x, 1)}<br>${esc(yl)} ${M.pct(p.y, 1)}`)}"><circle class="hal" cx="${x}" cy="${y}" r="14" fill="${col}" fill-opacity=".18"/><circle class="dot" cx="${x}" cy="${y}" r="${pk ? 8 : 5}" fill="${col}" fill-opacity=".85" stroke="var(--surface)" stroke-width="1.5"/>${pick ? `<text x="${pick[0]}" y="${pick[1]}" text-anchor="${pick[2]}" class="dl${pk ? ' b' : ''}" style="fill:var(--text)">${esc(p.n)}</text>` : ''}</g>`;
       });
-      box.innerHTML = `<svg width="${Wd}" height="${H}">${o}</svg>`;
+      putSvg(box, `<svg width="${Wd}" height="${H}">${o}</g></svg>`);
       box.classList.toggle('pk', !!S.pin);
-      footSet(el, W.mm.foot(rd.corner, hid > 0));
+      footSet(el, W.mm.foot(rd.corner, hid > 0) + (full ? '' : ` · ${W.zoom.inView(inView.length, pts.length, W.mm.what)}`));
       $$('.ovx-dot', box).forEach(g => {
         g.onclick = () => c.lock(g.dataset.n as string);
         g.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); c.lock(g.dataset.n as string) } };
         g.onmouseenter = () => box.classList.add('hv'); g.onmouseleave = () => box.classList.remove('hv');
       });
-      // EXEC-SELECT-HOVER W3 (UD110 A): the hovered dot's two returns on the axes, as the tick labels write them
-      const at = new Map(pts.map(p => [p.f, p]));
-      dotHover(box, { L, R, T, B: H - B, W: Wd, xMid: rowMid(H - B + 14), yEdge: L - 6 }, $$('.ovx-dot', box), d => 'mm:' + (d as HTMLElement).dataset.n,
-        d => { const p = at.get((d as HTMLElement).dataset.n as string); return p ? { x: X(p.x), y: Y(p.y), xText: M.pct(p.x, 1), yText: M.pct(p.y, 1) } : null },
-        { X, Y, fx: v => M.pct(v, 1), fy: v => M.pct(v, 1) });     // W3b: the chips follow the mouse inside the plot
+      return inView.map(p => [X(p.x), Y(p.y)] as [number, number]);
+      } });
     });
   },
   detail(c): Detail {

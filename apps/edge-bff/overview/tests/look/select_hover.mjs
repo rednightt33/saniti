@@ -1,8 +1,11 @@
-/* EXEC-SELECT-HOVER W3 (the user 2026-11-30, UD110 A): the Market Overview's "% Above EMA" chart on hover: the dashed
-   crosshair through the line's point; the Y chip's right edge on the y tick labels' right edge, centred on the value; the X
-   chip centred on the session's x (unless held inside the chart at its edge) and on the x labels' row; the chips gone when
-   the pointer leaves; Sector Performance (the same engine, not asked) keeps its plain hover. Widths 1440 (the shell's frame:
-   56 px narrower) and 390, light and dark; no console error, no sideways scroll; screenshots to SHOTS.
+/* EXEC-SELECT-HOVER W4 (the user 2026-12-05, UD113 A; handoff v2 1A + 1C, its acceptance tests §6): the Market Overview's
+   "% Above EMA" chart. Inside the plot two dashed lines (3 3) follow the pointer; the Y chip's text ends on the y tick
+   labels' right edge, its 16 px box centred on the pointer; the X chip on the x labels' row, centred on the pointer unless
+   held inside the plot; a y label under the chip is hidden; nothing stays once the pointer leaves. The wheel in the plot
+   zooms the dates only (the y labels stay, the page does not scroll, Reset zoom shows); Shift + wheel moves along the
+   dates; a drag pans; Reset zoom brings the first labels back; the wheel outside the chart scrolls the page. Sector
+   Performance (the same engine, not asked) keeps its plain hover and no zoom. Widths 1440 (the shell's frame: 56 px
+   narrower) and 390, light and dark; no console error, no sideways scroll; screenshots to SHOTS.
 
    Usage: npm run build:fixture && node tests/look/select_hover.mjs   (the fixture's data: tests/fixture/save.py, not in git;
    SHOTS=<folder>). Uses the preinstalled Playwright (PLAYWRIGHT_MODULE_DIR). */
@@ -34,50 +37,78 @@ const BASE = `http://localhost:${srv.address().port}/overview-app/`, SHOTS = pro
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 const browser = await playwright.chromium.launch();
 const fails = [], done = [];
-const geo = page => page.evaluate(() => {
-  const cv = document.querySelector('.brp .cv'), b = e => e.getBoundingClientRect();
-  const x = cv.querySelector('.axc.x'), y = cv.querySelector('.axc.y'), xh = cv.querySelector('.xh'), yh = cv.querySelector('.yh');
-  if (!x || x.hidden) return { none: 'no chips shown' };
-  const ts = [...cv.querySelectorAll('svg text.ax')].map(t => ({ a: t.getAttribute('text-anchor'), r: b(t) }));
-  const bottom = Math.max(...ts.map(t => t.r.bottom)), row = ts.filter(t => t.r.bottom > bottom - 3), ends = ts.filter(t => t.a === 'end' && !row.includes(t));
-  const xr = b(x), yr = y.hidden ? null : b(y), cr = b(cv);
-  return {
-    x: { cx: xr.left + xr.width / 2, cy: xr.top + xr.height / 2, l: xr.left, r: xr.right, h: xr.height, t: x.textContent },
-    y: yr && { r: yr.right, cy: yr.top + yr.height / 2, h: yr.height, t: y.textContent },
-    vx: b(xh).left, hy: yh.hidden ? null : b(yh).top, dash: getComputedStyle(xh).backgroundImage,
-    rowCy: row.reduce((s, t) => s + t.r.top + t.r.height / 2, 0) / row.length, edge: Math.max(...ends.map(t => t.r.right)), cl: cr.left, cR: cr.right,
-    bg: getComputedStyle(x).backgroundColor, fg: getComputedStyle(x).color,
-  };
-});
+const CV = '.brp .cv';
+const layer = page => page.evaluate(cv => {
+  const h = document.querySelector(cv), sv = h?.querySelector(':scope > svg'); if (!sv) return { none: 'no svg' };
+  const g = sv.querySelector(':scope > g.axh'), b = e => e.getBoundingClientRect(), r = sv.getBoundingClientRect();
+  const ticks = a => [...sv.querySelectorAll(`text[data-ax="${a}"]`)].map(t => ({ t: t.textContent, r: b(t), y: +t.getAttribute('y'), hidden: t.style.visibility === 'hidden' }));
+  const [L, R, T, B] = (h.dataset.plot || '0,0,0,0').split(',').map(Number);
+  return { p: { L: r.left + L, R: r.left + R, T: r.top + T, B: r.top + B }, n: g ? g.childElementCount : 0, last: sv.lastElementChild === g,
+    lines: g ? [...g.querySelectorAll('line')].map(l => l.getAttribute('stroke-dasharray')) : [],
+    chips: g ? [...g.querySelectorAll('text')].map(t => ({ a: t.getAttribute('text-anchor'), t: t.textContent, r: b(t), y: +t.getAttribute('y'), rect: b(t.previousElementSibling), rh: +t.previousElementSibling.getAttribute('height') })) : [],
+    yl: ticks('yl'), x: ticks('x'), rs: (() => { const z = h.querySelector(':scope > .zrs'); return !!z && !z.hidden })() };
+}, CV);
+const marks = (c, ax) => JSON.stringify(c[ax].map(t => [t.t, Math.round(t.r.left)]));
 for (const w of [1440, 390]) for (const theme of ['light', 'dark']) {
-  const name = `% Above EMA axis chips (${w}, ${theme})`;
+  const name = `% Above EMA hover and zoom (${w}, ${theme})`;
   const ctx = await browser.newContext({ viewport: { width: w >= 1000 ? w - 56 : w, height: w >= 1000 ? 900 : 844 }, deviceScaleFactor: 1 });
   const page = await ctx.newPage(), errs = [];
   page.on('console', m => { if (m.type() === 'error') errs.push(m.text()) }); page.on('pageerror', e => errs.push(e.message));
   try {
     await page.goto(BASE + (theme === 'dark' ? '?theme=dark' : ''), { waitUntil: 'load' });
     await page.waitForSelector('.brp .cv svg', { timeout: 15000 }); await page.evaluate(() => document.fonts.ready);
-    const cv = page.locator('.brp .cv'); await cv.scrollIntoViewIfNeeded(); await page.waitForTimeout(300);
-    const r = await cv.boundingBox(), bad = [];
-    for (const f of [0.5, 0.97, 0.15]) {
-      await page.mouse.move(r.x + r.width * f, r.y + r.height * 0.4); await page.waitForTimeout(80);
-      const g = await geo(page);
-      if (g.none) { bad.push(`at ${f}: ${g.none}`); continue }
-      if (!g.y) { bad.push(`at ${f}: no Y chip`); continue }
-      if (Math.abs(g.y.r - g.edge) > 1.5) bad.push(`at ${f}: Y chip right ${g.y.r.toFixed(1)} vs the labels' edge ${g.edge.toFixed(1)}`);
-      if (g.hy != null && Math.abs(g.y.cy - g.hy) > 1.5 && g.y.cy > r.y + 12) bad.push(`at ${f}: Y chip centre ${g.y.cy.toFixed(1)} vs the crosshair ${g.hy.toFixed(1)}`);
-      const held = g.x.l <= g.cl + 0.5 || g.x.r >= g.cR - 0.5;
-      if (!held && Math.abs(g.x.cx - g.vx) > 1.5) bad.push(`at ${f}: X chip centre ${g.x.cx.toFixed(1)} vs the crosshair ${g.vx.toFixed(1)}`);
-      if (Math.abs(g.x.cy - g.rowCy) > 2.5) bad.push(`at ${f}: X chip centre ${g.x.cy.toFixed(1)} vs the x labels' row ${g.rowCy.toFixed(1)}`);
-      if (Math.abs(g.x.h - 20) > 0.5 || Math.abs(g.y.h - 20) > 0.5) bad.push(`at ${f}: chips ${g.x.h}/${g.y.h} px high`);
-      if (!/repeating-linear-gradient/.test(g.dash)) bad.push(`at ${f}: the crosshair is not dashed`);
-      if (g.bg === g.fg) bad.push(`at ${f}: chip text the colour of its box`);
-      if (f === 0.5) { console.log(`  ${name}: X "${g.x.t}" Y "${g.y.t}"`); if (SHOTS) await page.locator('.brp').screenshot({ path: join(SHOTS, `w3-above-ema-${w}-${theme}.png`) }) }
+    await page.locator(CV).evaluate(e => e.scrollIntoView({ block: 'center' })); await page.waitForTimeout(300);
+    const bad = [], c0 = await layer(page), p = c0.p;
+    for (const f of [0.5, 0.97, 0.06]) {
+      const x = p.L + (p.R - p.L) * f, y = p.T + (p.B - p.T) * 0.4;
+      await page.mouse.move(x, y); await page.waitForTimeout(80);
+      const c = await layer(page), onRow = k => c.x.length && Math.abs(k.y - c.x[0].y) < 0.6, xc = c.chips.find(onRow), yc = c.chips.find(k => !onRow(k));     // the X chip is the one on the dates' row
+      if (!c.last || c.lines.length !== 2 || c.lines.some(d => d !== '3 3')) { bad.push(`at ${f}: lines ${JSON.stringify(c.lines)}`); continue }
+      if (!yc || !xc) { bad.push(`at ${f}: chips ${c.chips.length}`); continue }
+      const edge = Math.max(...c.yl.map(t => t.r.right));
+      if (Math.abs(yc.r.right - edge) > 1.5) bad.push(`at ${f}: Y chip text ends ${yc.r.right.toFixed(1)}, labels ${edge.toFixed(1)}`);
+      if (Math.abs(yc.rect.top + yc.rect.height / 2 - y) > 1.5) bad.push(`at ${f}: Y chip centre off the pointer`);
+      if (yc.rh !== 16 || xc.rh !== 16) bad.push(`at ${f}: chips ${yc.rh}/${xc.rh} px high`);
+      if (Math.abs(xc.y - c.x[0].y) > 0.6) bad.push(`at ${f}: X chip off the dates' row`);
+      const held = Math.abs(xc.r.left - p.L) < 1 || Math.abs(xc.r.right - p.R) < 1;
+      if (!held && Math.abs(xc.rect.left + xc.rect.width / 2 - x) > 1.5) bad.push(`at ${f}: X chip centre off the pointer`);
+      if (await page.evaluate(cv => { const t = document.querySelector(cv + ' .tip'); if (!t || t.hidden) return false; const a = t.getBoundingClientRect();
+        return [...document.querySelectorAll(cv + ' > svg > g.axh rect')].map(r => r.getBoundingClientRect()).some(r => a.left < r.right && r.left < a.right && a.top < r.bottom && r.top < a.bottom) }, CV)) bad.push(`at ${f}: the read-out covers a chip`);
+      if (f === 0.5) { console.log(`  ${name}: X "${xc.t}" Y "${yc.t}"`); if (SHOTS) await page.locator('.brp').screenshot({ path: join(SHOTS, `w4-above-ema-${w}-${theme}.png`) }) }
     }
+    const mid = c0.yl[Math.floor(c0.yl.length / 2)];
+    await page.mouse.move((p.L + p.R) / 2, mid.r.top + mid.r.height / 2); await page.waitForTimeout(60);
+    if (!(await layer(page)).yl.some(k => k.hidden)) bad.push('the y label under the chip stays');
     await page.mouse.move(2, 2); await page.waitForTimeout(80);
-    if (!(await geo(page)).none) bad.push('the chips stay after the pointer left');
+    const gone = await layer(page);
+    if (gone.n || gone.yl.some(k => k.hidden)) bad.push('the layer stays after the pointer left');
+    if (w === 1440) {
+      const s0 = await page.evaluate(() => scrollY), x0 = marks(c0, 'x'), y0 = JSON.stringify(c0.yl.map(t => t.t));
+      await page.mouse.move((p.L + p.R) * 0.5, (p.T + p.B) / 2);
+      for (let k = 0; k < 4; k++) { await page.mouse.wheel(0, -120); await page.waitForTimeout(60) }
+      await page.waitForTimeout(150);
+      let c = await layer(page);
+      if (marks(c, 'x') === x0) bad.push('the wheel did not zoom the dates');
+      if (JSON.stringify(c.yl.map(t => t.t)) !== y0) bad.push('the wheel changed the value axis');
+      if ((await page.evaluate(() => scrollY)) !== s0) bad.push('the page scrolled under the wheel');
+      if (!c.rs) bad.push('no Reset zoom after zooming');
+      if (SHOTS) await page.locator('.brp').screenshot({ path: join(SHOTS, `w4-above-ema-zoomed-${theme}.png`) });
+      const xs = marks(c, 'x');
+      await page.keyboard.down('Shift'); await page.mouse.wheel(0, -120); await page.keyboard.up('Shift'); await page.waitForTimeout(150);
+      if (marks(await layer(page), 'x') === xs) bad.push('Shift + wheel did not move the dates');
+      const xd = marks(await layer(page), 'x'), cx = (p.L + p.R) / 2, cy = (p.T + p.B) / 2;
+      await page.mouse.move(cx, cy); await page.mouse.down(); await page.mouse.move(cx - 120, cy, { steps: 8 }); await page.mouse.up(); await page.waitForTimeout(150);
+      if (marks(await layer(page), 'x') === xd) bad.push('the drag did not pan');
+      await page.locator(`${CV} > .zrs`).click(); await page.waitForTimeout(150);
+      c = await layer(page);
+      if (c.rs) bad.push('Reset zoom stays after a reset');
+      if (marks(c, 'x') !== x0) bad.push('the dates after the reset differ');
+      const hb = await page.locator('.brp').boundingBox();
+      await page.mouse.move(hb.x + 8, hb.y + 8); const s1 = await page.evaluate(() => scrollY); await page.mouse.wheel(0, 200); await page.waitForTimeout(300);
+      if ((await page.evaluate(() => scrollY)) === s1 && (await page.evaluate(() => document.documentElement.scrollHeight > innerHeight + 210))) bad.push('the wheel outside the chart did not scroll the page');
+    }
     const sr = await page.locator('.secp .cv').boundingBox();
-    if (sr) { await page.mouse.move(sr.x + sr.width * 0.5, sr.y + sr.height * 0.4); await page.waitForTimeout(80); if (await page.locator('.secp .cv .axc').count()) bad.push('Sector Performance shows chips (not asked)') }
+    if (sr) { await page.mouse.move(sr.x + sr.width * 0.5, sr.y + sr.height * 0.4); await page.waitForTimeout(80); if (await page.locator('.secp .cv svg g.axh').count()) bad.push('Sector Performance shows the chips (not asked)') }
     if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) bad.push('the page scrolls sideways');
     if (errs.length) bad.push('console: ' + errs.join(' | '));
     if (bad.length) throw new Error(bad.join('; '));

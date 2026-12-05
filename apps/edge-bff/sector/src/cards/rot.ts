@@ -5,7 +5,8 @@ import * as M from '../model.ts';
 import { calc, shown, type Card, type Ctx, type Detail } from '../ctx.ts';
 import { $, $$, H3, SEG, esc, footNow, footSet, msNote, msTh, msWire, onSeg, stockPop, textW, tipHide, tipShow, xHide, xShow, xTag } from '../ui.ts';
 import { SEL_SECTOR } from './ov.ts';
-import { dotHover, rowMid } from '../axhover.ts';
+import { axisTicks, plotClip, putSvg, scatter } from '../scat.ts';
+import { stepDecimals, winTicks } from '../../../shared/chart-zoom.ts';
 import { W } from '../words.ts';
 
 /* one hue per quadrant (the prototype's Rotation colours, as tokens) */
@@ -78,20 +79,34 @@ export const rotA: Card = {
       if (!T.length) { box.innerHTML = `<div class="cv-empty">${esc(W.rot.noData)}</div>`; return }
       const LST = (t: typeof T[0]) => t.p[t.p.length - 1];
       const dx = Math.max(0.5, ...T.flatMap(t => t.p.map(p => Math.abs(p[0] - 100)))) * 1.15, dy = Math.max(0.5, ...T.flatMap(t => t.p.map(p => Math.abs(p[1] - 100)))) * 1.15;
-      const L = 56, R = Wd - 10, Tp = 10, B = Hh - 42, X = (v: number) => L + ((v - (100 - dx)) / (2 * dx)) * (R - L), Y = (v: number) => B - ((v - (100 - dy)) / (2 * dy)) * (B - Tp), cx = X(100), cy = Y(100);
-      let o = `<rect x="${cx}" y="${Tp}" width="${R - cx}" height="${cy - Tp}" fill="${QB.Leading}"/><rect x="${cx}" y="${cy}" width="${R - cx}" height="${B - cy}" fill="${QB.Weakening}"/><rect x="${L}" y="${cy}" width="${cx - L}" height="${B - cy}" fill="${QB.Lagging}"/><rect x="${L}" y="${Tp}" width="${cx - L}" height="${cy - Tp}" fill="${QB.Improving}"/>`
-        + `<line x1="${cx}" x2="${cx}" y1="${Tp}" y2="${B}" stroke="var(--chart-base)"/><line x1="${L}" x2="${R}" y1="${cy}" y2="${cy}" stroke="var(--chart-base)"/>`
-        + ([['Leading', R - 8, Tp + 16, 'end'], ['Weakening', R - 8, B - 8, 'end'], ['Lagging', L + 8, B - 8, 'start'], ['Improving', L + 8, Tp + 16, 'start']] as [M.Quad, number, number, string][]).map(([t, x, y, an]) => `<text class="qn" x="${x}" y="${y}" text-anchor="${an}" fill="${QT[t]}">${esc(W.quad[t].toUpperCase())}</text>`).join('')
-        + (Wd < 420 ? [100 - dx * 0.5, 100, 100 + dx * 0.5] : [100 - dx * 0.66, 100 - dx * 0.33, 100, 100 + dx * 0.33, 100 + dx * 0.66]).map(v => `<text class="ax" x="${X(v)}" y="${B + 16}" text-anchor="middle">${v.toFixed(1)}</text>`).join('')
-        + [100 - dy * 0.66, 100, 100 + dy * 0.66].map(v => `<text class="ax" x="${L - 6}" y="${Y(v) + 4}" text-anchor="end">${v.toFixed(1)}</text>`).join('')
+      const L = 56, R = Wd - 10, Tp = 10, B = Hh - 42, F = { x0: 100 - dx, x1: 100 + dx, y0: 100 - dy, y1: 100 + dy };
+      // W4 (handoff v2 1B): the map draws for its zoom window, kept per card and per window until the date, the tail or
+      // the readings change. A corner names the quadrant it lies in, so a zoomed window never names a quadrant it does not show
+      scatter(box, { id: 'rot' + (c.win ? ':w' : ''), key: `${K}|${TW}|${T.map(t => t.nm + ':' + t.p.map(p => p[0] + ',' + p[1]).join(' ')).join(';')}`, F, plot: { L, R, T: Tp, B }, xBase: B + 16,
+        fx: v => v.toFixed(2), fy: v => v.toFixed(2), draw: (z, full) => {
+      const X = (v: number) => L + ((v - z.x0) / (z.x1 - z.x0)) * (R - L), Y = (v: number) => B - ((v - z.y0) / (z.y1 - z.y0)) * (B - Tp);
+      const cx = Math.max(L, Math.min(R, X(100))), cy = Math.max(Tp, Math.min(B, Y(100))), clip = plotClip({ L, R, T: Tp, B });
+      const qOf = (x: number, y: number): M.Quad => (x >= 100 ? (y >= 100 ? 'Leading' : 'Weakening') : y >= 100 ? 'Improving' : 'Lagging'), named = new Set<string>();
+      const corners = ([[z.x1, z.y1, R - 8, Tp + 16, 'end', full], [z.x1, z.y0, R - 8, B - 8, 'end', true], [z.x0, z.y0, L + 8, B - 8, 'start', true], [z.x0, z.y1, L + 8, Tp + 16, 'start', true]] as [number, number, number, number, string, boolean][])
+        .map(([vx, vy, x, y, an, ok]) => ({ t: qOf(vx, vy), x, y, an, ok })).filter(q => q.ok && !named.has(q.t) && named.add(q.t));
+      const fmt = (st: number) => (v: number) => v.toFixed(st ? Math.max(1, stepDecimals(st)) : 1);
+      const xt = full ? { v: Wd < 420 ? [100 - dx * 0.5, 100, 100 + dx * 0.5] : [100 - dx * 0.66, 100 - dx * 0.33, 100, 100 + dx * 0.33, 100 + dx * 0.66], f: fmt(0) } : (w => ({ v: w.out, f: fmt(w.st) }))(winTicks(z.x0, z.x1, Wd < 420 ? 3 : 4));
+      const yt = full ? { v: [100 - dy * 0.66, 100, 100 + dy * 0.66], f: fmt(0) } : (w => ({ v: w.out, f: fmt(w.st) }))(winTicks(z.y0, z.y1, 3));
+      let o = clip.defs + `<rect x="${cx}" y="${Tp}" width="${R - cx}" height="${cy - Tp}" fill="${QB.Leading}"/><rect x="${cx}" y="${cy}" width="${R - cx}" height="${B - cy}" fill="${QB.Weakening}"/><rect x="${L}" y="${cy}" width="${cx - L}" height="${B - cy}" fill="${QB.Lagging}"/><rect x="${L}" y="${Tp}" width="${cx - L}" height="${cy - Tp}" fill="${QB.Improving}"/>`
+        + (X(100) >= L && X(100) <= R ? `<line x1="${cx}" x2="${cx}" y1="${Tp}" y2="${B}" stroke="var(--chart-base)"/>` : '') + (Y(100) >= Tp && Y(100) <= B ? `<line x1="${L}" x2="${R}" y1="${cy}" y2="${cy}" stroke="var(--chart-base)"/>` : '')
+        + corners.map(({ t, x, y, an }) => `<text class="qn" x="${x}" y="${y}" text-anchor="${an}" fill="${QT[t]}">${esc(W.quad[t].toUpperCase())}</text>`).join('')
+        + xt.v.map(v => `<text class="ax" data-ax="x" x="${X(v)}" y="${B + 16}" text-anchor="middle">${xt.f(v)}</text>`).join('')
+        + yt.v.map(v => `<text class="ax" data-ax="yl" x="${L - 6}" y="${Y(v) + 3.5}" text-anchor="end">${yt.f(v)}</text>`).join('')
         + `<text class="ax t" x="${(L + R) / 2}" y="${Hh - 6}" text-anchor="middle">${esc(W.rot.xAxis)} →</text><text class="ax t" transform="translate(13,${(Tp + B) / 2}) rotate(-90)" text-anchor="middle">${esc(W.rot.yAxis)} →</text>`;
       const op = TW > 4 ? 0.3 : 0.6, lk = !!S.pin && !sel.length;
+      o += `<g clip-path="${clip.ref}">`;
       T.forEach(t => {
         const pk = t.nm === S.pin && !sel.length, q = t.q as M.Quad, col = pk ? 'var(--text)' : QC[q] || 'var(--text-3)', P = t.p.map(p => [X(p[0]), Y(p[1])]);
         o += `<g class="tl${pk ? ' pk' : ''}${sel.includes(t.nm) ? ' on2' : ''}" data-n="${esc(t.nm)}" style="--op:${pk ? 1 : op}"><path d="${smooth(P)}" fill="none" stroke="${col}" stroke-width="${pk ? 2.2 : 1.6}" stroke-linecap="round"/>`
           + t.p.slice(0, -1).map((p, j) => `<circle cx="${P[j][0].toFixed(1)}" cy="${P[j][1].toFixed(1)}" r="${pk ? 2.4 : 2}" fill="${col}" data-tip="${esc(`<b>${esc(D.short(t.nm))}</b> · ${esc(W.rot.weekEnding(dl(p[2])))}<br>${esc(W.quad[Kc.q[t.nm][p[2]] as M.Quad] || '—')}<br>${esc(W.rot.reading(p[0], p[1]))}`)}"/>`).join('') + '</g>';
       });
-      const heads = T.map(t => ({ ...t, x: X(LST(t)[0]), y: Y(LST(t)[1]) })), placed: any[] = [], hidden: string[] = [], hit = (p: any, q: any) => p.l < q.r && q.l < p.r && p.t < q.b && q.t < p.b;
+      const inWin = (t: typeof T[0]) => LST(t)[0] >= z.x0 - 1e-9 && LST(t)[0] <= z.x1 + 1e-9 && LST(t)[1] >= z.y0 - 1e-9 && LST(t)[1] <= z.y1 + 1e-9;
+      const heads = T.filter(inWin).map(t => ({ ...t, x: X(LST(t)[0]), y: Y(LST(t)[1]) })), placed: any[] = [], hidden: string[] = [], hit = (p: any, q: any) => p.l < q.r && q.l < p.r && p.t < q.b && q.t < p.b;
       const labs = heads.map(h => {
         const w = textW(D.short(h.nm), '600 11px Inter, sans-serif') + 4, hh = 13;
         for (const [l, t] of [[h.x + 8, h.y - hh / 2], [h.x - 8 - w, h.y - hh / 2], [h.x - w / 2, h.y - 9 - hh], [h.x - w / 2, h.y + 9], [h.x + 7, h.y - 7 - hh], [h.x + 7, h.y + 7], [h.x - 7 - w, h.y - 7 - hh], [h.x - 7 - w, h.y + 7]]) {
@@ -107,15 +122,17 @@ export const rotA: Card = {
         o += `<g class="pt${pk ? ' pk' : ''}${sel.includes(h.nm) ? ' on2' : ''}" data-n="${esc(h.nm)}" role="button" tabindex="0" aria-label="${esc(h.nm)}" data-tip="${esc(`<b>${esc(h.nm)}</b> · ${esc(W.quad[q] || '—')}<br>${esc(W.rot.reading(LST(h)[0], LST(h)[1]))}<br><span class="muted">${esc(W.rot.clickPin)}</span>`)}">${pk ? `<circle class="hal" cx="${h.x.toFixed(1)}" cy="${h.y.toFixed(1)}" r="16" fill="${QC[q]}" fill-opacity=".18"/>` : ''}<circle class="v" cx="${h.x.toFixed(1)}" cy="${h.y.toFixed(1)}" r="${pk ? 9 : 5.5}" fill="${QC[q] || 'var(--text-3)'}" stroke="var(--surface)" stroke-width="1.5"/></g>`;
       });
       labs.forEach(({ h, r }) => { if (r) o += `<text data-n="${esc(h.nm)}" class="lb${h.nm === S.pin ? ' b' : ''}${sel.includes(h.nm) ? ' on2' : ''}" x="${(r.l + 2).toFixed(1)}" y="${(r.t + 10).toFixed(1)}">${esc(D.short(h.nm))}</text>` });
-      box.innerHTML = `<svg width="${Wd}" height="${Hh}" role="img" aria-label="${esc(W.rot.aria)}">${o}</svg>`;
+      putSvg(box, `<svg width="${Wd}" height="${Hh}" role="img" aria-label="${esc(W.rot.aria)}">${o}</g></svg>`);
       box.classList.toggle('lk', lk); box.classList.toggle('sl', sel.length > 0);
-      footSet(el, W.rot.foot(hidden.length > 0));
+      footSet(el, W.rot.foot(hidden.length > 0) + (full ? '' : ` · ${W.zoom.inView(heads.length, T.length, W.mm.what)}`));
       $$('.pt', box).forEach(g => {
         g.onclick = () => pick(c, g.dataset.n as string);
         g.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(c, g.dataset.n as string) } };
         g.onmouseenter = () => { box.classList.add('hv'); $$('.tl', box).forEach(t => t.classList.toggle('on', t.dataset.n === g.dataset.n)) };
         g.onmouseleave = () => { box.classList.remove('hv'); $$('.tl.on', box).forEach(t => t.classList.remove('on')) };
       });
+      return heads.map(h => [h.x, h.y] as [number, number]);
+      } });
     });
   },
   detail(c): Detail {
@@ -376,8 +393,15 @@ export const rotC: Card = {
       if (!Wd || !H) return;
       if (!st.length) { box.innerHTML = `<div class="cv-empty">${esc(W.rotC.none(D.short(nm)))}</div>`; return }
       const [xl, xh] = M.axisRange(st.map(s => s.x)), [yl, yh] = M.axisRange(st.map(s => s.y));
-      const px = (xh - xl) * 0.04, py = (yh - yl) * 0.05, x0 = xl - px, x1 = xh + px, y0 = yl - py, y1 = yh + py;
+      const px = (xh - xl) * 0.04, py = (yh - yl) * 0.05, F = { x0: xl - px, x1: xh + px, y0: yl - py, y1: yh + py };
       const L = 60, R = Wd - 12, T = 8, B = H - 52, cl = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+      // W4 (handoff v2 1B): the chart draws for its zoom window, kept per card and per window until the sector, the
+      // benchmark or the stocks' values change. At full view a stock beyond the axis range stays hollow at the edge; in a
+      // zoomed window only the stocks inside it are drawn (the window is a view, never a filter: the table keeps them all)
+      scatter(box, { id: 'rq' + (c.win ? ':w' : ''), key: `${nm}|${S.rotBm}|${st.map(x => x.t + x.x + ',' + x.y).join(';')}`, F, plot: { L, R, T, B }, xBase: B + 18,
+        fx: v => M.pct(v, 1), fy: v => M.pct(v, 1), draw: (z, full) => {
+      const { x0, x1, y0, y1 } = z, inW = (q: typeof st[0]) => q.x >= x0 - 1e-9 && q.x <= x1 + 1e-9 && q.y >= y0 - 1e-9 && q.y <= y1 + 1e-9;
+      const vis = full ? st : st.filter(inW), rsBox = { l: R - 96, t: T, r: R, b: T + 30 };
       // the dots' band: the whole plot, or the plot less a 14 px strip (and the largest dot's radius) at its top and bottom,
       // where the quadrant names go when a name finds no free place among the dots (`inStrip` below)
       let Tp = T, Bp = B;
@@ -388,8 +412,10 @@ export const rotC: Card = {
       // steps: the first place no dot touches, else the one fewest dots touch (check 2 RP2-2: MMIX sat against LAGGING,
       // three dots on LEADING at 360 px)
       const nameBox = (t: M.Quad, x: number, y: number, an: string) => { const w = textW(W.quad[t].toUpperCase(), '600 10.5px Inter, sans-serif') * 1.08, l = an === 'end' ? x - w : x; return { l: l - 2, t: y - 11, r: l + w + 2, b: y + 3 } };
-      const hits = (b: { l: number; t: number; r: number; b: number }) => st.filter(s => { const x = X(s.x), y = Y(s.y), r = rr(s) + 2; return Math.hypot(Math.max(b.l, Math.min(x, b.r)) - x, Math.max(b.t, Math.min(y, b.b)) - y) < r }).length;
-      const QDEF: [M.Quad, boolean, boolean][] =[['Leading', true, true], ['Weakening', true, false], ['Lagging', false, false], ['Improving', false, true]];
+      const hits = (b: { l: number; t: number; r: number; b: number }) => (!full && b.l < rsBox.r && rsBox.l < b.r && b.t < rsBox.b && rsBox.t < b.b ? 99 : 0) + vis.filter(s => { const x = X(s.x), y = Y(s.y), r = rr(s) + 2; return Math.hypot(Math.max(b.l, Math.min(x, b.r)) - x, Math.max(b.t, Math.min(y, b.b)) - y) < r }).length;
+      // a zoomed window names only the quadrants it shows
+      const QDEF = ([['Leading', true, true], ['Weakening', true, false], ['Lagging', false, false], ['Improving', false, true]] as [M.Quad, boolean, boolean][])
+        .filter(([, right, upper]) => full || ((right ? x1 > 0 : x0 < 0) && (upper ? y1 > 0 : y0 < 0)));
       const place = () => QDEF.map(([t, right, upper]) => {
         const [ql, qr, qt, qb] = [right ? cx : L, right ? R : cx, upper ? T : cy, upper ? cy : B], an = right ? 'end' : 'start';
         const ys = upper ? [T + 12, cy - 6] : [B - 6, cy + 14], all: { x: number; y: number; an: string; box: ReturnType<typeof nameBox> }[] = [];
@@ -416,11 +442,12 @@ export const rotC: Card = {
         QN = QDEF.map(([t, right, upper]) => { const x = right ? R - 4 : L + 4, y = upper ? T + 11 : B - 3, an = right ? 'end' : 'start'; return { t, x, y, an, box: nameBox(t, x, y, an), h: 0 } });
       }
       let o = `<line x1="${cx}" x2="${cx}" y1="${Tp}" y2="${Bp}" stroke="var(--chart-base)"/><line x1="${L}" x2="${R}" y1="${cy}" y2="${cy}" stroke="var(--chart-base)"/>`
-        + M.ticks(x0, x1, Wd < 420 ? 3 : 6).filter(v => X(v) > L + 14 && X(v) < R - 18).map(v => `<line x1="${X(v)}" x2="${X(v)}" y1="${B}" y2="${B + 4}" stroke="var(--border-2)"/><text class="ax" x="${X(v)}" y="${B + 18}" text-anchor="middle">${M.axPct(v)}</text>`).join('') + `<line x1="${L}" x2="${R}" y1="${B}" y2="${B}" stroke="var(--border)"/>`
-        + M.ticks(y0, y1, 4).map(v => `<text class="ax" x="${L - 6}" y="${Y(v) + 4}" text-anchor="end">${M.axPct(v)}</text>`).join('')
+        + (xtk => xtk.v.filter(v => X(v) > L + 14 && X(v) < R - 18).map(v => `<line x1="${X(v)}" x2="${X(v)}" y1="${B}" y2="${B + 4}" stroke="var(--border-2)"/><text class="ax" data-ax="x" x="${X(v)}" y="${B + 18}" text-anchor="middle">${xtk.f(v)}</text>`).join(''))(axisTicks(x0, x1, Wd < 420 ? 3 : 4, full, () => M.ticks(x0, x1, Wd < 420 ? 3 : 6))) + `<line x1="${L}" x2="${R}" y1="${B}" y2="${B}" stroke="var(--border)"/>`
+        + (ytk => ytk.v.map(v => `<text class="ax" data-ax="yl" x="${L - 6}" y="${Y(v) + 3.5}" text-anchor="end">${ytk.f(v)}</text>`).join(''))(axisTicks(y0, y1, 4, full, () => M.ticks(y0, y1, 4)))
         + `<text class="ax t" x="${(L + R) / 2}" y="${B + 36}" text-anchor="middle">${esc(W.rotC.xAxis(bn))} →</text><text class="ax t" transform="translate(13,${(T + B) / 2}) rotate(-90)" text-anchor="middle">${esc(W.rotC.yAxis(bn))} →</text>`;
-      const out = (s: typeof st[0]) => s.x < x0 || s.x > x1 || s.y < y0 || s.y > y1;
-      [...st].sort((p, q) => (q.w ?? 0) - (p.w ?? 0)).forEach(s => {
+      const out = (s: typeof st[0]) => s.x < x0 || s.x > x1 || s.y < y0 || s.y > y1, clip = plotClip({ L, R, T, B });
+      if (!full) o = clip.defs + o + `<g clip-path="${clip.ref}">`;
+      [...vis].sort((p, q) => (q.w ?? 0) - (p.w ?? 0)).forEach(s => {
         const ob = out(s);
         const tip = `<b>${esc(s.t)}</b> · ${esc(W.quad[s.q])}<br>${esc(s.n || '')}<br>1M ${M.pct(s.r1m)} · ${esc(W.vs(bn))} ${M.pp(s.x)}<br>5D ${M.pct(s.r5d)} · ${esc(W.vs(bn))} ${M.pp(s.y)}<br>${esc(W.cap(D.weightLabel))} ${esc(M.weightText(D.weightBasis, s.w))}${ob ? `<br><span class="muted">${esc(W.rotC.beyond)}</span>` : ''}`;
         // a dot beyond the axis range is drawn hollow at the edge (defect: outliers clamped without a marker)
@@ -429,7 +456,7 @@ export const rotC: Card = {
       // the quadrant names are drawn over the dots with a halo, and the stock names keep clear of them
       o += QN.map(q => `<text class="qn" x="${q.x}" y="${q.y}" text-anchor="${q.an}">${esc(W.quad[q.t].toUpperCase())}</text>`).join('');
       const boxes: any[] = QN.map(q => q.box);
-      [...st].sort((p, q) => (q.w ?? 0) - (p.w ?? 0)).slice(0, 8).filter(s => s.t !== S.rqT).forEach(s => {
+      [...vis].sort((p, q) => (q.w ?? 0) - (p.w ?? 0)).slice(0, 8).filter(s => s.t !== S.rqT).forEach(s => {
         const x = X(s.x), y = Y(s.y), r = rr(s), w = textW(s.t, '600 11px Inter, sans-serif') + 4, h = 13;
         for (const [dx, dy] of [[r + 3, -h / 2], [-r - 3 - w, -h / 2], [-w / 2, -r - 2 - h], [-w / 2, r + 2], [r + 2, -r - h], [r + 2, r], [-r - 2 - w, -r - h], [-r - 2 - w, r]]) {
           const b = { l: x + dx, t: y + dy, r: x + dx + w, b: y + dy + h };
@@ -438,12 +465,12 @@ export const rotC: Card = {
           boxes.push(b); o += `<text class="lb" x="${(b.l + 2).toFixed(1)}" y="${(b.t + 10).toFixed(1)}">${esc(s.t)}</text>`; return;
         }
       });
-      const hs = S.rqT ? st.find(s => s.t === S.rqT) : null;
+      const hs = S.rqT ? vis.find(s => s.t === S.rqT) : null;
       if (hs) {
         const x = X(hs.x), y = Y(hs.y), r = rr(hs) + 3, col = hs.y >= 0 ? 'var(--up)' : 'var(--down)', lw = textW(hs.t, '700 12px Inter, sans-serif'), lft = x + r + 10 + lw > R;
         o += `<circle cx="${x}" cy="${y}" r="${r + 7}" fill="${col}" fill-opacity=".18" pointer-events="none"/><circle class="dts" pointer-events="none" cx="${x}" cy="${y}" r="${r}" fill="${col}" stroke="var(--surface)" stroke-width="1.2"/><text class="lb b" pointer-events="none" text-anchor="${lft ? 'end' : 'start'}" x="${lft ? x - r - 10 : x + r + 10}" y="${y + 4}">${esc(hs.t)}</text>`;
       }
-      box.innerHTML = `<svg width="${Wd}" height="${H}" role="img" aria-label="${esc(W.rotC.aria(D.short(nm)))}">${o}</svg>`;
+      putSvg(box, `<svg width="${Wd}" height="${H}" role="img" aria-label="${esc(W.rotC.aria(D.short(nm)))}">${o}${full ? '' : '</g>'}</svg>`);
       const choose = (t: string) => {
         S.rqT = S.rqT === t ? null : t; c.redraw();
       };
@@ -451,18 +478,14 @@ export const rotC: Card = {
         d.onclick = (e: MouseEvent) => { e.stopPropagation(); choose(d.dataset.t as string) };
         d.onkeydown = (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(d.dataset.t as string) } };
       });
-      // EXEC-SELECT-HOVER W3 (UD110 A): the hovered stock's two excess returns on the axes, as the tick labels write them;
-      // a dot drawn hollow at the edge keeps its true values in the chips
-      const byT = new Map(st.map(s => [s.t, s]));
-      dotHover(box, { L, R, T, B, W: Wd, xMid: rowMid(B + 18), yEdge: L - 6 }, $$('g.dt', box), d => 'rq:' + (d as HTMLElement).dataset.t,
-        d => { const s = byT.get((d as HTMLElement).dataset.t as string); return s ? { x: X(s.x), y: Y(s.y), xText: M.pct(s.x, 1), yText: M.pct(s.y, 1) } : null },
-        { X, Y, fx: v => M.pct(v, 1), fy: v => M.pct(v, 1) });     // W3b: the chips follow the mouse inside the plot
       // the chosen stock: its figures and "Open in Terminal" (decision G: a dot opens that stock)
       if (hs) {
         const p = stockPop(box, X(hs.x), Y(hs.y), `<div class="ph"><b>${esc(hs.t)}</b><span class="muted">${esc(W.quad[hs.q])}</span></div><div class="kv"><span>1M ${esc(W.vs(bn))}</span><b class="${M.cls(hs.x)}">${M.pp(hs.x)}</b></div><div class="kv"><span>5D ${esc(W.vs(bn))}</span><b class="${M.cls(hs.y)}">${M.pp(hs.y)}</b></div><div class="btns"><button type="button" class="btn sm" data-close>${esc(W.close)}</button><button type="button" class="btn sm primary" data-term>${esc(W.term.open)}</button></div>`, { onClose: () => { S.rqT = null; c.redraw() } });
         ($('[data-term]', p) as HTMLElement).onclick = e => { e.stopPropagation(); c.terminal(hs.t) };
         ($('[data-close]', p) as HTMLElement).onclick = e => { e.stopPropagation(); S.rqT = null; c.redraw() };
-      }
+      } else $('.sx-spop', box)?.setAttribute('hidden', '');
+      return vis.map(q => [X(q.x), Y(q.y)] as [number, number]);
+      } });
     });
   },
   detail(c): Detail {
