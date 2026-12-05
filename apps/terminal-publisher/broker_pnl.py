@@ -59,6 +59,10 @@ FUNCTIONS = ('feature_09_universe', 'feature_09_sessions', 'feature_09_walk_step
 PROBE_SQL = ("SELECT to_regprocedure('public.refresh_feature_09(date, jsonb)') IS NOT NULL "
              "AND to_regclass('public.\"Feature_09_Broker_Stock\"') IS NOT NULL")
 BROKER_DATE_SQL = f'SELECT max(trade_date)::text FROM {F05}'
+# ERRORS M591: the run's basis decisions cover every ticker the publisher reads as a stock (a warrant such as CYBR-W
+# included); refresh_feature_09 takes the decisions of its own universe only (UD119, common stocks), so they are kept to
+# the tickers feature_09_universe() names, the one definition of that universe
+UNIVERSE_SQL = 'SELECT u.ticker FROM public.feature_09_universe() AS u'
 # what the publication depends on besides the basis: the newest finished broker round (a round may rewrite older dates
 # without moving the newest one), the stock list, and the database functions (a new migration version)
 STAMP_SQL = ("SELECT (SELECT max(finished_at)::text FROM public.\"Monitoring_Stockbit_Update\" WHERE mode = 'APPLY' "
@@ -161,6 +165,14 @@ def basis_json(basis):
                        for t, ex, typ, f, st, dec in basis], separators=(',', ':'))
 
 
+def in_universe(conn, basis):
+    """The basis decisions of the tickers the walk covers (feature_09_universe, ERRORS M591), in their order."""
+    if not basis:
+        return []
+    names = {r[0] for r in conn.execute(UNIVERSE_SQL).fetchall()}
+    return [r for r in basis if r[0] in names]
+
+
 def stamp(conn, basis=()):
     """The stamp of the publication (CONTRACT section 3: the broker date and the basis decisions, and what else changes the
     tables' content). A run whose stamp equals state.json `broker_pnl_stamp` carries the index forward without a refresh."""
@@ -170,7 +182,7 @@ def stamp(conn, basis=()):
     rnd, stocks, fns = conn.execute(STAMP_SQL, (list(FUNCTIONS),)).fetchone()
     prices = conn.execute(PRICE_STAMP_SQL, (as_of, as_of)).fetchone()
     return [as_of, rnd, digest([None if v is None else str(v) for v in prices]), stocks, fns,
-            digest([list(r) for r in basis]), CODE]
+            digest([list(r) for r in in_universe(conn, list(basis))]), CODE]
 
 
 def refresh(conn, as_of, basis):
@@ -254,7 +266,7 @@ def files(conn, names, lists, stream=None, carry=None, previous=None, present=No
     as_of = conn.execute(BROKER_DATE_SQL).fetchone()[0]
     if as_of is None:
         return [], [], {'code': CODE}
-    counts = refresh(conn, as_of, list(basis))
+    counts = refresh(conn, as_of, in_universe(conn, list(basis)))
     _LAST.clear()
     _LAST['counts'] = [list(c) for c in counts]
     return read_files(conn), [], {'code': CODE}

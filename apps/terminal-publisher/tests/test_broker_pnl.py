@@ -56,6 +56,7 @@ class PnlConn(FakeConn):
         answers = {
             B.PROBE_SQL: lambda: [(self.tables,)],
             B.BROKER_DATE_SQL: lambda: [(AS_OF,)],
+            B.UNIVERSE_SQL: lambda: [('ABCD',), ('EFGH',), ('BBCA',), ('HNDB',)],
             B.STAMP_SQL: lambda: [(self.round, 'universe-md5', 'functions-md5')],
             B.PRICE_STAMP_SQL: lambda: [(361574, self.price_sum, '2026-12-04 10:00:00+00')],
             B.REFRESH_SQL: lambda: self.refreshes.append(params) or [
@@ -300,6 +301,19 @@ def test_a_refusal_of_the_refresh_function_is_logged_with_its_sentence_and_any_o
         line = next(json.loads(x) for x in capsys.readouterr().out.splitlines() if '"broker_pnl_failed"' in x)
         assert p.broker_pnl_failed == 'build' and line['error'] == type(raised).__name__ and line.get('message') == said
         assert 'secret-host' not in json.dumps(line)
+
+
+def test_the_refresh_gets_the_basis_of_its_universe_only_a_warrants_decision_is_left_out():
+    """ERRORS M591: on dev the run held a decision of the warrant CYBR-W (the publisher reads every non-index ticker as a
+    stock) and refresh_feature_09 refused the whole set ("1 basis rows are not ..."); the decisions are kept to
+    feature_09_universe(), the walk's own universe (UD119)."""
+    conn = PnlConn(PRICES, BROKERS, UNIVERSE)
+    warrant = ['CYBR-W', '2026-06-02', 'STOCK_SPLIT', 2.0, 'terms', '2026-06-23']
+    assert B.in_universe(conn, BASIS + [warrant]) == BASIS and B.in_universe(conn, []) == []
+    assert B.stamp(conn, BASIS + [warrant]) == B.stamp(conn, BASIS)
+    B.files(conn, {}, [], basis=BASIS + [warrant])
+    sent = json.loads(conn.refreshes[-1][1])
+    assert [r['ticker'] for r in sent] == ['ABCD', 'EFGH']
 
 
 # ---- the run's basis decisions (publisher.run_basis) ----------------------------------------------------------------

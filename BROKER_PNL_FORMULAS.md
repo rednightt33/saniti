@@ -1,6 +1,6 @@
 # Rumus Broker P&L (dev)
 
-<!-- explained-for: broker_pnl.py=c806280c387ecfcb54f7e9c491669f14, terminal-api broker_pnl.py=fc9f30a13738f64a5a3bfe9ab13251c2, broker_pnl_criteria.json=08db16191c6633683d4fb0eed4bf22ea, feature_09_universe=ce225bc0171edf958da5dbf20ab3d9da, feature_09_sessions=c30849fcdb62dcf7faa6985e55b5ede6, feature_09_walk_step=be7a76555e35c68bda57467b362083af, feature_09_positions=f1a6ea0d3ca719c253665c167a8ae7fd, feature_09_stock_days=3d793e8caadc9d0b8c2f864c4ac8eb3d, feature_09_stock_figures=8de1621fb2bfce4a188d3d4217b2758d, feature_09_aggregate=3919f6f030ff9d5b72754dab5799dd74, refresh_feature_09=080b1e23409975412a772e9e5c5e4320 -->
+<!-- explained-for: broker_pnl.py=d71cfff95dd8b4bf90700b794dfa0b3b, terminal-api broker_pnl.py=fc9f30a13738f64a5a3bfe9ab13251c2, broker_pnl_criteria.json=08db16191c6633683d4fb0eed4bf22ea, feature_09_universe=ce225bc0171edf958da5dbf20ab3d9da, feature_09_sessions=c30849fcdb62dcf7faa6985e55b5ede6, feature_09_walk_step=be7a76555e35c68bda57467b362083af, feature_09_positions=f1a6ea0d3ca719c253665c167a8ae7fd, feature_09_stock_days=3d793e8caadc9d0b8c2f864c4ac8eb3d, feature_09_stock_figures=8de1621fb2bfce4a188d3d4217b2758d, feature_09_aggregate=3919f6f030ff9d5b72754dab5799dd74, refresh_feature_09=080b1e23409975412a772e9e5c5e4320 -->
 
 Dokumen ini menjelaskan **setiap angka halaman Broker P&L** (tab "Broker P&L" di EDGE) dengan bahasa sederhana dan
 contoh angka asli dev. Pakai dokumen ini saat ingin mengubah rumus, atau saat bertanya dari mana sebuah angka datang.
@@ -96,7 +96,9 @@ Untuk setiap baris Feature 05 (saham, tanggal, broker, investor, Regular):
   `unresolved`. Untuk setiap aksi `terms` dengan tanggal ex **sesudah** hari baris itu:
   `n × faktor` dan `px ÷ faktor` (nilai rupiah tetap). Beberapa aksi: faktornya dikalikan berurutan tanggal ex.
   Aksi `same`, `pending`, `unresolved` dipakai sebagai faktor 1. Aksi sesudah tanggal broker belum bisa diukur (belum
-  ada data broker sesudahnya) dan belum dipakai.
+  ada data broker sesudahnya) dan belum dipakai. Publisher hanya mengirim keputusan untuk saham yang dihitung halaman
+  ini (`feature_09_universe`, saham biasa); keputusan waran seperti CYBR-W tidak ikut (ERRORS M591: sebelumnya satu
+  keputusan waran membuat `refresh_feature_09` menolak seluruh kiriman).
   - Contoh hitung tangan (saham HNDB, rights issue `terms` faktor 2, ex hari ke-3): beli 10 lot @ Rp 200 sebelum ex
     menjadi 20 lot @ Rp 100; jual 4 lot @ Rp 250 menjadi 8 lot @ Rp 125; pada hari ex beli 8 @ Rp 90 tidak diubah.
 
@@ -284,7 +286,7 @@ Kriteria Accumulation (`apps/edge-bff/catalog/broker_pnl_criteria.json`; tahap d
 
 | Kode | Sumber | Sidik jari (md5) |
 |---|---|---|
-| `broker_pnl.py` | `apps/terminal-publisher/broker_pnl.py` (= `CODE` publisher) | `c806280c387ecfcb54f7e9c491669f14` |
+| `broker_pnl.py` | `apps/terminal-publisher/broker_pnl.py` (= `CODE` publisher) | `d71cfff95dd8b4bf90700b794dfa0b3b` |
 | `terminal-api broker_pnl.py` | `apps/terminal-api/app/broker_pnl.py` | `fc9f30a13738f64a5a3bfe9ab13251c2` |
 | `broker_pnl_criteria.json` | `apps/edge-bff/catalog/broker_pnl_criteria.json` (kriteria Accumulation) | `08db16191c6633683d4fb0eed4bf22ea` |
 | `feature_09_universe` | isi fungsi di `database/migrations/20261206_001_feature_09_broker_position.sql` | `ce225bc0171edf958da5dbf20ab3d9da` |
