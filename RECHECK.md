@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Menunggu uji ulang: 303 item
+## Menunggu uji ulang: 304 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -52,6 +52,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Corporate Actions: interaksi (ca-check1 I) | EXEC-CORP-ACTION | 20 | 0 | 20 | 0 | 0 | 0 |
 | Corporate Actions: integritas data (ca-check1 D) | EXEC-CORP-ACTION | 6 | 0 | 6 | 0 | 0 | 0 |
 | Corporate Actions: backend dan alur (ca-check1 B) | EXEC-CORP-ACTION | 5 | 0 | 5 | 0 | 0 | 0 |
+| Sector Analysis: zoom dan hover grafik (W4) | EXEC-SELECT-HOVER | 1 | 0 | 0 | 1 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -501,11 +502,17 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `ca-check1/B-6` | [nit] [verified] Failed round after the events commit, and the ad hoc job, do not start the publisher | `c97bb984` | beta | M586 | 0 |
 | `ca-check1/B-7` | [nit] [verified] Two codes outside the universe that are not stocks show as "outside EDGE's list" | `c97bb984` | beta | M586 | 0 |
 
+### Sector Analysis: zoom dan hover grafik (W4) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M588` | A zoom that moves a hovered scatter dot away leaves every dot faded and its hint shown | `dd9be840` | branch | M588 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 303 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 304 |
 | `fixed` | diuji ulang agen lain: beres | 196 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 8 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -513,7 +520,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 98 |
 | `accepted` | diterima user apa adanya | 4 |
 | `obsolete` | tidak berlaku lagi | 5 |
-| **Total** | | **614** |
+| **Total** | | **615** |
 
 Dari 98 baris `open`, 33 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

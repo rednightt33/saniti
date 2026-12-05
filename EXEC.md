@@ -19045,3 +19045,6 @@ confirm how it looks like after the execution."
   - Batas yang disengaja: Breadth vs price tetap minimal 20 sesi (aturan halaman itu, bukan 4 sesi handoff); label tanggal
     saat ter-zoom mengikuti lebar grafik (2–5 label, seperti sebelum zoom); Sector Performance di Overview tidak diubah
     (UD112 b masih terbuka).
+- **Deploy beta (user 2026-12-05: "deploy"):** `main` `d4bb224e` → `40398f1c`, edge-bff `735f5a4e` SUCCESS; cek beta sebagai
+  owner: kedelapan grafik menampilkan garis silang dan label, zoom, Reset kembali. Cacat ditemukan dan diperbaiki di branch:
+  ERRORS M588 (`dd9be840`, belum dideploy). `live` tetap `53b4fafb`.

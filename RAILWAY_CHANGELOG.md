@@ -1,5 +1,18 @@
 # Railway changelog
 
+## 2026-12-05 — The beta on `40398f1c`: hover, zoom and pan on eight charts (EXEC-SELECT-HOVER W4); the live site unchanged on `53b4fafb`
+
+- **The user's words (2026-12-05):** "UD113 A, UD114 A, go", then "deploy".
+- **`main` `d4bb224e` → `40398f1c`** 10:47 UTC (fast-forward; `apps/edge-bff/{shared,sector,overview}` and records): `edge-bff`
+  `735f5a4e` SUCCESS, 17 services SKIPPED. No deployment waited before (none WAITING, BUILDING or QUEUED in the environment).
+- **Beta check (as the owner, read-only, `scratchpad/deploy/beta_w4.py`):** on % Above EMA, Cumulative return, Momentum,
+  Relative strength stocks, Rotation map, stock momentum quadrant, pair ratio and Breadth vs price: two dashed lines and the
+  chips with the pointer in the plot (Breadth vs price three: "55.3%", "Mon 14 Sep '26", "5,901"), the wheel zooms the dates
+  (both axes on a scatter), Reset zoom shows and brings the first labels back. One console line, a 401 of the session check
+  before signing in. Found: a zoom that moved a hovered dot away left every dot faded and its hint shown (ERRORS M588, fixed on
+  the branch `dd9be840`, not deployed).
+- **Rollback:** redeploy `edge-bff` `35499b4f` (`d4bb224e`).
+
 ## 2026-12-01 — The beta on `d4bb224e`: the axis chips show as soon as the mouse is inside the plot (EXEC-SELECT-HOVER W3b); the live site unchanged on `53b4fafb`
 
 - **The user's words (2026-12-01):** "That's right." (the scatter mockup `verification/select_hover/axis_hover_constant_mockup.html`),

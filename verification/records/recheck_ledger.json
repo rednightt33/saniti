@@ -16443,6 +16443,31 @@
    "tested_out_by": "none",
    "evidence": "ERRORS_AND_SOLUTIONS.md M586; the checker journal",
    "from": "fix"
+  },
+  {
+   "key": "errors/M588",
+   "execution": "EXEC-SELECT-HOVER",
+   "area": "Sector Analysis: zoom dan hover grafik (W4)",
+   "run": "",
+   "finding_id": "M588",
+   "title": "A zoom that moves a hovered scatter dot away leaves every dot faded and its hint shown",
+   "finding": "ERRORS M588 symptom: on the beta (40398f1c), Momentum: horizon vs horizon after four wheel steps with the pointer on the Properties dot: every dot drawn pale and the hint still shown, the dot no longer under the pointer.",
+   "errors": [
+    "M588"
+   ],
+   "fix_commits": [
+    "dd9be840"
+   ],
+   "fix_note": "sector/src/scat.ts putSvg drops the box .hv mark and hides the hint before a redraw",
+   "runs_on": "branch",
+   "author_test": "sector/tests/look/zoom_hover.mjs (pointer 7 px off a dot, six wheel steps): red without the fix, 4/4 with it; tsc; regression look checks check1-3, round2, v11, select_hover green",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the original finding on the beta or the fixture build (hover a dot, zoom so it moves away); look for the same mechanism in the other charts that redraw under the pointer (Rotation map, stock quadrant, date charts); run the tests of the files the fix commit touched.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M588",
+   "from": "fix"
   }
  ]
 }

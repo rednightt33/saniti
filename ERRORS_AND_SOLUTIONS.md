@@ -8903,6 +8903,24 @@ in its staleness check.
   line 610. Fourth recurrence: a script that moves the pointers by each file's line diff (the one used here, in the
   session's scratchpad) is proposed to the user (M585).
 
+### M588 — A zoom that moves a hovered scatter dot away leaves every dot faded and the dot's hint shown (2026-12-05; fixed on the branch `dd9be840`, not deployed; tested by its author only)
+
+- **Symptom:** on the beta (`40398f1c`, EXEC-SELECT-HOVER W4), Momentum: horizon vs horizon after four wheel steps with the
+  pointer on the Properties dot: every dot drawn pale and the hint "Properties & Real Estate · Return 3M −21.1% · 1M +0.8%"
+  still shown, the dot itself no longer under the pointer (screenshot `scratchpad/beta_w4/momentum.png`).
+- **Root cause (verified):** the dot's `mouseenter` sets the chart box's `.hv` mark (`.ovx-cv.hv .ovx-dot:not(:hover)`
+  fades the others; the Rotation map has `.rrg.hv`) and the shared `data-tip` hint shows; a zoom draws a new svg, so the
+  hovered element is removed without a `mouseleave`, and neither the mark nor the hint is ever taken back. The same
+  mechanism holds for every chart that redraws under the pointer and keeps a hover mark on an element outside the svg: the
+  three scatters share `putSvg` (`sector/src/scat.ts`); the date charts keep no such mark (their highlight is computed on
+  each move).
+- **Solution:** `putSvg` drops `.hv` and hides the hint before it puts the new drawing; the next move over a dot shows them
+  again. `sector/tests/look/zoom_hover.mjs` moves the pointer 7 px off a dot, zooms six steps and fails on a fade or a
+  stale hint: red without the fix (the hint), green with it (4 steps).
+- **Status:** fixed on the branch `dd9be840`, not deployed (waiting for the user's deploy confirmation); tested by its author
+  only (`RECHECK.md`).
+- **Lesson:** a redraw that replaces the hovered element must also undo what its hover set outside the redrawn part.
+
 ### M587 — Backend tests red on `d4bb224e` from two unstable edge-bff tests (2026-12-01; open: green on a rerun, not stabilised yet)
 
 - **Symptom:** the edge-bff job of Backend tests failed on `d4bb224e` twice with a different test each run:
