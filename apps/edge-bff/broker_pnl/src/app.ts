@@ -27,6 +27,14 @@ function pills() {
   const notes = [...(short && per ? [W.notes.short(per.sessions)] : []), ...(Array.isArray(m.notes) ? m.notes : m.notes ? [m.notes] : [])].map(String);
   return `${m.prices_through ? `<span class="pill pos" title="${esc(W.pills.pricesTip)}"><span class="dot"></span>${esc(W.pills.prices(M.fDW(m.prices_through)))}</span>` : ''}<span class="pill warn" title="${esc(W.pills.brokerTip)}"><span class="dot"></span>${esc(W.pills.broker(M.fDW(m.as_of)))}</span>${notes.length ? `<span class="pill dnote" tabindex="0" title="${esc(notes.slice(0, 12).join('\n'))}"><span class="dot"></span>${esc(W.pills.notes(notes.length))}</span>` : ''}`;
 }
+/** the Accumulation buttons: one per criterion edge-bff serves (catalog/broker_pnl_criteria.json), its label and tooltip
+    with the parameters written in (the page names no criterion) */
+function accOpts(): [string, string, string][] {
+  return S.criteria.map(c => {
+    const tip = M.critText(c.tip, c, S.figures), held = c.release ? W.bar.accRelease[c.release] : '';
+    return [c.id, M.critText(c.label, c, S.figures), held ? `${tip}. ${held}` : tip] as [string, string, string];
+  });
+}
 function seg(name: string, opts: [string, string, string?][], val: string, label: string) {
   return `<div class="seg sm${val !== (M.DEF as any)[name] ? ' chg' : ''}" role="radiogroup" aria-label="${esc(label)}" data-f="${name}">${opts.map(([v, l, tt]) => `<button type="button" role="radio" aria-checked="${v === val}" class="${v === val ? 'on' : ''}" data-v="${v}"${tt ? ` title="${esc(tt)}"` : ''}>${esc(l)}</button>`).join('')}</div>`;
 }
@@ -42,7 +50,7 @@ function toolbar() {
     <div class="g"><span class="plab">${W.bar.investor}</span>${seg('typ', [['all', W.bar.all], ['D', W.bar.domestic], ['F', W.bar.foreign]], F.typ, W.bar.investor)}</div>
     <div class="g"><span class="plab">${W.bar.broker}</span>${pickBtn('brk', F.brk)}</div>
     <div class="g"><span class="plab">${W.bar.ticker}</span>${pickBtn('tk', F.tk)}</div>
-    <div class="g"><span class="plab">${W.bar.accumulation}</span>${seg('acc', [['all', W.bar.any], ['net', W.bar.accNet, W.bar.accNetTip], ['weak', W.bar.accWeak, W.bar.accWeakTip], ['steady', W.bar.accSteady, W.bar.accSteadyTip]], F.acc, W.bar.accumulation)}</div>
+    <div class="g"><span class="plab">${W.bar.accumulation}</span>${seg('acc', [['all', W.bar.any], ...accOpts()], F.acc, W.bar.accumulation)}</div>
     <span class="sp"></span>${changed ? `<button type="button" class="rst" id="rst">${W.bar.reset}</button>` : ''}
     ${note ? `<div class="nt" role="status">${esc(note)}</div>` : ''}
   </div>`;

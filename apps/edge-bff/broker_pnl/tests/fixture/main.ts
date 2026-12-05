@@ -3,7 +3,8 @@
    Query hooks of tests/look/check.mjs: ?theme=dark, ?lab=0 (a session without broker_pnl_lab.custom: the live site's
    main page), ?site=live (the stock answers cut to one year), ?fail=1 (every read refused: the error state and Try
    again), ?stockfail=1 (the stock answers refused), ?slow=<ms> (the stock answers wait), ?empty=1 (a meta file without
-   stocks). window.__nav records the shell navigations the page asks for. */
+   stocks), ?crit=0 (the criteria read refused: Accumulation offers Any only), ?critlab=weak (that criterion served as
+   lab, as the beta lists it to the admin). window.__nav records the shell navigations the page asks for. */
 import '../../../shared/focus-modality.ts';   // UD75: the focus ring follows the last input (no ring after a mouse or a touch)
 import '../../src/styles/broker_pnl.css';
 import { start } from '../../src/app.ts';
@@ -11,6 +12,8 @@ import { LWREG } from '../../src/lw.ts';
 import { PnlError } from '../../src/api.ts';
 import type { AggregateAnswer, PnlApi } from '../../src/types.ts';
 import { aggregate, build, custom } from './files.ts';
+// the repository's Accumulation criteria, as edge-bff serves them to the admin (the production page never imports the file)
+import CRIT from '../../../catalog/broker_pnl_criteria.json';
 // @ts-ignore: a plain module of the tests
 import { fakeSha } from './make.mjs';
 
@@ -25,6 +28,8 @@ const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
 const calls: Record<string, number> = ((window as any).__calls = { aggregate: 0, stock: 0, custom: 0, sides: 0 });
 const api: PnlApi = {
   index: async () => (fail ? refuse() : index),
+  criteria: async () => (fail || p.get('crit') === '0' ? refuse() : JSON.parse(JSON.stringify({ figures: CRIT.figures,
+    criteria: CRIT.criteria.map(c => (c.id === p.get('critlab') ? { ...c, release: 'lab' } : c)) }))),
   file: async <T>(name: string) => { if (fail) return refuse(); if (name.includes('sides')) calls.sides++; await wait(10); if (!(name in B.files)) throw new PnlError('BROKER_PNL_FILE_NOT_PUBLISHED', 'not published', 404); return B.files[name] as T },
   aggregate: async ask => { calls.aggregate++; await wait(30); return aggregate(B, ask) as AggregateAnswer },
   stock: async t => { calls.stock++; if (slow) await wait(slow); if (stockFail) return refuse(); const b = B.bundles[t]; if (!b) throw new PnlError('BROKER_PNL_NO_PRICE', 'no price', 404); return b },

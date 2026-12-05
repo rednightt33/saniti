@@ -39,8 +39,16 @@ export interface StockBundle {
   basis: ({ columns: string[]; ex: string[]; type: string[]; factor: number[]; status: string[] } & Record<string, unknown[]>) | null;
   basis_locked?: boolean;
 }
+/** GET /api/v1/broker_pnl/criteria (app/broker_pnl.py, catalog/broker_pnl_criteria.json): the Accumulation criteria the
+    principal holds, in file order; a criterion held back carries its stage as `release` */
+export interface Figure { id: string; unit: 'share' | 'number' | 'count'; means: string }
+export interface Cond { figure: string; op: '>=' | '>' | '<=' | '<'; param?: string; value?: number }
+export interface Criterion { id: string; label: string; tip: string; params: Record<string, number>; logic: 'all' | 'any'; when: Cond[]; why: string; release?: 'lab' | 'preview' }
+export interface CriteriaAnswer { figures: Figure[]; criteria: Criterion[] }
 export interface PnlApi {
   index(): Promise<PageIndex>;
+  /** the Accumulation criteria (the page builds the buttons, their tooltips and the row test from this answer only) */
+  criteria(): Promise<CriteriaAnswer>;
   file<T>(name: string, sha: string): Promise<T>;
   aggregate(ask: AggregateAsk, signal?: AbortSignal): Promise<AggregateAnswer>;
   stock(ticker: string): Promise<StockBundle>;

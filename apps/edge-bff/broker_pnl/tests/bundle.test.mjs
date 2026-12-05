@@ -26,6 +26,12 @@ describe.skipIf(!existsSync(dir))('the production bundle', () => {
     expect(t).not.toMatch(/2026-11-09|2026-12-0[0-9]/);                              // the dates come from the files
     expect(t).toContain('lightweight-charts');
   });
+  it('names no Accumulation criterion: the criteria come from edge-bff (catalog/broker_pnl_criteria.json)', () => {
+    const t = js(), file = JSON.parse(readFileSync(new URL('../../catalog/broker_pnl_criteria.json', import.meta.url), 'utf8'));
+    expect(t).toMatch(/["'`]\/criteria["'`]|\/criteria`/);
+    for (const c of file.criteria) for (const text of [c.label, c.tip, c.why]) expect(t, `${c.id}: ${text}`).not.toContain(text);
+    expect(t).not.toMatch(/Bought on weakness|Steady buying|Net buy ≥/);
+  });
   it('the page is served under its base', () => {
     const html = readFileSync(new URL('../index.html', dir), 'utf8');
     expect(html).toMatch(/<script src="\/broker_pnl-app\/assets\/[^"]+\.js"><\/script>\s*<\/body>/);

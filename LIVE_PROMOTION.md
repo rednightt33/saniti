@@ -64,7 +64,7 @@ stage. The beta (switch off) shows everything to the admin. A catalog item may a
 | What | Where | Unlisted means | Effect of `lab` on the live site |
 |---|---|---|---|
 | A tab: the first part of a capability key, e.g. `screener` in `screener.view`, or a page of the shell | `tabs` | lab | `principal.beta_only` refuses its keys to everyone, the admin's `*` included; `auth/config` `hidden_tabs` hides it from the rail |
-| A catalog item: an indicator, Flow indicator, candle pattern, Screener metric or preset | `items` | lab | its key `<family>:<id>` is refused (`releases.KIND_OF_FAMILY`) |
+| A catalog item: an indicator, Flow indicator, candle pattern, Screener metric or preset, a Broker P&L Accumulation criterion | `items` | lab | its key `<family>:<id>` is refused (`releases.KIND_OF_FAMILY`) |
 | A catalog item at `preview` (not a tab: a tab is lab or released) | `items` | — | held by the admin (`*`, or an account given its id); no plan holds it by stage, so paid, free and guests never see it; listed to its holders only, left out of the menus for the others |
 | A tab that never goes live | `principal.BETA_ONLY_TABS` (`admin`, `monitor`) | — | its keys are refused and its routes answer 404 before any session |
 
@@ -186,6 +186,11 @@ How a new piece of work enters:
     registries (`shared/release-filter.mjs`).
   - A lab candle pattern, Screener metric or preset is data the workers read whole. The public page builds and the
     catalogs leave it out.
+  - A lab Broker P&L Accumulation criterion (kind `broker_pnl_criterion`, EXEC-BROKER-PNL, 2026-12-05) is held as a
+    preset is: by hiding its definition. edge-bff serves the criteria from `catalog/broker_pnl_criteria.json` to their
+    holders only (`GET /api/v1/broker_pnl/criteria`, catalog.tab_list), and the page bundle names none (the page's
+    bundle test). A changed definition kept on the beta is a new id at lab; the steps are in
+    `verification/broker_pnl/CONTRACT.md` section 5.2.
   - Items written in code are not release items: the Terminal's netflow and netbuyline, the VOL row, the Backtest's
     legacy cards (fnet, broker, top5). The bundle scan fails if one of them is made lab, because the code names it.
   - Nor can an existing item be put back at the lab stage by the release file alone when code names or computes it

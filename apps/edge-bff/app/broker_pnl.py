@@ -7,6 +7,11 @@ sections 3 and 5): the Broker P&L page's data, for the principal of each request
   POST /api/v1/broker_pnl/aggregate  {period, investor, show, brokers, behaviour}
        the per-stock figures of a filter the files do not hold (a broker pick, a behaviour): terminal-api POST
        /broker_pnl/aggregate (feature_09_aggregate), behind broker_pnl.view (CSRF: a POST)
+  GET  /api/v1/broker_pnl/criteria
+       the Accumulation criteria the principal holds (catalog/broker_pnl_criteria.json, app/pnl_criteria.py; the user
+       2026-12-05: one place to add a criterion or change its numbers): {"figures": [...], "criteria": [...]} in file
+       order, a criterion held back (lab or preview, release kind broker_pnl_criterion) listed only to its holders with
+       `release` (catalog.tab_list, the Screener presets' rule), behind broker_pnl.view
   GET  /api/v1/broker_pnl/stock/<TICKER>
        one stock's price, its Regular-board broker rows and its broker basis, read from the Terminal's own /bundle of
        that ticker (the principal's plan, quota and history window apply there, as in the Terminal), cut to this site's
@@ -49,7 +54,7 @@ import httpx
 from fastapi import Depends, Request
 from fastapi.responses import JSONResponse, Response
 
-from . import terminal_access
+from . import catalog, pnl_criteria, terminal_access
 from .config import BETA, LIVE
 from .errors import Refusal, refusal
 from .pages import PageFiles
@@ -405,6 +410,8 @@ class BrokerPnl:
         view_write = terminal_access.guard(auth.need(f'{FAMILY}.view', write=True))
         view_read = terminal_access.guard(auth.need(f'{FAMILY}.view'))
         custom_write = terminal_access.guard(auth.need(f'{LAB}.custom', write=True))
+        # the criteria come from this image's own file, never from terminal-api: no terminal guard
+        view_local = auth.need(f'{FAMILY}.view')
 
         async def broker_pnl_aggregate(request: Request, p=Depends(view_write)):
             if not self.settings.terminal_url:
@@ -412,6 +419,11 @@ class BrokerPnl:
             asked = aggregate_request(await request.body())
             data, failed = await self.relay(auth, p, 'broker_pnl/aggregate', asked)
             return failed if failed is not None else gz_json(data)
+
+        async def broker_pnl_criteria(p=Depends(view_local)):
+            criteria = pnl_criteria.CURRENT
+            kept, _ = catalog.tab_list(p, criteria.entries(), (pnl_criteria.KIND,), lambda e: pnl_criteria.KIND, False)
+            return JSONResponse({'figures': criteria.figures, 'criteria': kept}, headers={'Cache-Control': 'private, no-store'})
 
         async def broker_pnl_stock(ticker: str, p=Depends(view_read)):
             return await self.stock(auth, p, ticker.upper())
@@ -424,6 +436,7 @@ class BrokerPnl:
             return failed if failed is not None else gz_json(data)
 
         app.post(f'/api/v1/{FAMILY}/aggregate', name='broker_pnl_aggregate')(broker_pnl_aggregate)
+        app.get(f'/api/v1/{FAMILY}/criteria', name='broker_pnl_criteria')(broker_pnl_criteria)
         app.get(f'/api/v1/{FAMILY}/stock/{{ticker}}', name='broker_pnl_stock')(broker_pnl_stock)
         app.post(f'/api/v1/{LAB}/custom', name='broker_pnl_custom')(broker_pnl_custom)
 

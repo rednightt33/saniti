@@ -138,6 +138,19 @@ await step('F4 Investor Foreign and Accumulation narrow the rows; Reset filters 
   must(await page.locator('.seg[data-f="per"] button[data-v="6M"].on').count() === 1, 'Reset filters changed the period');
   must(await page.locator('.seg[data-f="typ"] button[data-v="all"].on').count() === 1, 'Reset filters kept the investor');
 });
+await step('F4b the Accumulation buttons are the criteria edge-bff serves, numbers written in; a failed read leaves Any', async () => {
+  const file = JSON.parse(readFileSync(join(app, '..', 'catalog', 'broker_pnl_criteria.json'), 'utf8'));
+  await open(1440, 'light', { query: 'critlab=weak' });
+  const btns = await page.$$eval('.seg[data-f="acc"] button', b => b.map(x => [x.dataset.v, x.textContent, x.title]));
+  must(JSON.stringify(btns.map(b => b[0])) === JSON.stringify(['all', ...file.criteria.map(c => c.id)]), JSON.stringify(btns));
+  must(btns[1][1] === 'Net buy ≥ 6%' && /at least 6% of the value/.test(btns[1][2]), JSON.stringify(btns[1]));
+  must(/Beta only/.test(btns[2][2]) && !/Beta only/.test(btns[3][2]), 'the lab criterion does not say so: ' + JSON.stringify(btns));
+  await seg('acc', 'steady'); must(await page.locator('.seg[data-f="acc"] button[data-v="steady"].on').count() === 1, 'steady not chosen');
+  await open(1440, 'light', { query: 'crit=0' });
+  const only = await page.$$eval('.seg[data-f="acc"] button', b => b.map(x => x.dataset.v));
+  must(JSON.stringify(only) === '["all"]', JSON.stringify(only));
+  must(await rows().then(r => r.length) > 0, 'no rows without the criteria');
+});
 await step('F5 Broker picker: search, pick, Apply names the broker; Escape closes and gives the focus back', async () => {
   await open();
   await page.click('.tb .pkb[data-pk="brk"]'); await settle(150);

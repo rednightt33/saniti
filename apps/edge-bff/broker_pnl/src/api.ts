@@ -3,7 +3,7 @@
    (the index names it), so a newer publication is a new URL; edge-bff answers gzip bytes with Content-Encoding gzip, so
    the browser hands the JSON over as it is. The POST routes carry the session's CSRF token (shared/edge-session.ts send). */
 import { accessText, edge, isAccessRefusal, readError } from '../../shared/edge-session.ts';
-import type { AggregateAnswer, AggregateAsk, CustomAnswer, PageIndex, PnlApi, StockBundle } from './types.ts';
+import type { AggregateAnswer, AggregateAsk, CriteriaAnswer, CustomAnswer, PageIndex, PnlApi, StockBundle } from './types.ts';
 import { W } from './words.ts';
 
 export class PnlError extends Error {
@@ -43,6 +43,7 @@ export const LAB = '/api/v1/broker_pnl_lab';
 export const CUSTOM_CAPABILITY = 'broker_pnl_lab.custom';
 export const live: PnlApi = {
   index: () => get<PageIndex>(`${BASE}/index`),
+  criteria: () => get<CriteriaAnswer>(`${BASE}/criteria`),
   file: <T>(name: string, sha: string) => get<T>(`${BASE}/file/${encodeURIComponent(name)}?sha=${sha}`),
   aggregate: (ask: AggregateAsk, signal?: AbortSignal) => post<AggregateAnswer>(`${BASE}/aggregate`, ask, signal),
   stock: (ticker: string) => get<StockBundle>(`${BASE}/stock/${encodeURIComponent(ticker)}`),

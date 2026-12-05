@@ -19146,3 +19146,22 @@ live ya... endpoint yang sama atau berbeda? Dan bisa multi user apabila untuk li
 - **Go BP-P0..P6 di branch** (P7, deploy dan uji beban, menunggu konfirmasi user; live hanya atas permintaan). Arsitektur
   UD126: tabel turunan per broker-side per periode tetap, file publisher (ringkasan per periode, detail per saham), endpoint
   lapis 3 dengan cache, batas query bersamaan, batas waktu dan kuota; Custom halaman utama item lab (beta saja); live 1 tahun.
+
+**Catatan user 2026-12-05 (verbatim, dengan tangkapan layar baris Accumulation: Any, Net buy ≥ 6%, Bought on weakness,
+Steady buying):** "One thing to note adalah kalau kamu lihat di HTML bagian akumulasi. Akumulasi ini ada banyak kan, ada any,
+netby, di atas 6% dan lain sebagainya. Saat ini hanya 3, dan kemungkinan 3 ini akan tweak dari sisi bagaimana dikalkulasi
+atau mungkin ditambahkan lagi. Note-nya adalah agar disiapkan slot atau jalur masuk yang memudahkan nanti ketika kita mau
+tambahkan kriteria atau meng-upgrade parameter pada existing filter ."
+- **Dibangun di branch (bagian dari go P0-P6):**
+  - Kriteria Accumulation sekarang data, satu file: `apps/edge-bff/catalog/broker_pnl_criteria.json`.
+  - edge-bff memeriksanya saat start (`app/pnl_criteria.py`) dan menyajikannya di `GET /api/v1/broker_pnl/criteria`.
+  - Halaman membangun tombol, tooltip dan uji baris dari jawaban itu saja.
+  - Tiap kriteria item katalog jenis `broker_pnl_criterion` dengan tahap rilisnya (lab = beta saja), keluarga
+    `broker_pnl.criterion` di migrasi 20261206_050 (belum diterapkan).
+- **Cara pakai:** `verification/broker_pnl/CONTRACT.md` bagian 5.2.
+  - Mengubah angka: satu angka di file.
+  - Kriteria baru dari angka yang sudah ada: satu entri, plus satu baris di releases.json.
+  - Definisi baru yang dicoba di beta dulu: id baru di lab.
+  - Angka (figure) baru: kode halaman.
+- **Terbuka (pemilik: agen ini; pemicu: hasil agen A digabung):** `BROKER_PNL_FORMULAS.md` (milik agen A) mencantumkan
+  setiap kriteria dari file ini, lewat generatornya.

@@ -4,7 +4,7 @@
    page; nothing is kept in browser storage (as the prototype). A data arrival calls `hooks.render`. */
 import * as M from './model.ts';
 import { PnlError, readFile } from './api.ts';
-import type { AggregateAnswer, CustomAnswer, Meta, PageIndex, PnlApi, SidesFile, StockBundle, StocksFile } from './types.ts';
+import type { AggregateAnswer, Criterion, CustomAnswer, Figure, Meta, PageIndex, PnlApi, SidesFile, StockBundle, StocksFile } from './types.ts';
 import { W } from './words.ts';
 
 export const hooks = { render: (_keep?: boolean) => {}, toast: (_t: string) => {} };
@@ -18,6 +18,9 @@ export const S = {
   meta: null as Meta | null,
   u: null as M.Universe | null,
   canCustom: false,
+  /** the Accumulation criteria edge-bff serves (the ones this page can test, M.usable) and the figures they name */
+  criteria: [] as Criterion[],
+  figures: [] as Figure[],
   files: new Map<string, Load<StocksFile | SidesFile>>(),
   agg: new Map<string, Load<Map<string, M.Row>>>(),
   custom: new Map<string, Load<CustomAnswer>>(),
@@ -58,9 +61,14 @@ const fileKey = (kind: 'stocks' | 'sides', per: string) => `broker_pnl-${kind}-$
 export async function boot(api: PnlApi) {
   S.api = api; S.status = 'loading'; S.error = null; hooks.render();
   try {
-    const [{ index, doc }, can] = await Promise.all([readFile<Meta>(api, 'broker_pnl-meta'), api.can('broker_pnl_lab.custom')]);
+    // the criteria are not needed to show the page: a failed read leaves Accumulation at Any only
+    const crit = api.criteria().catch(() => ({ figures: [], criteria: [] }));
+    const [{ index, doc }, can, cr] = await Promise.all([readFile<Meta>(api, 'broker_pnl-meta'), api.can('broker_pnl_lab.custom'), crit]);
     S.index = index; S.meta = doc; S.u = M.universe(doc); S.canCustom = can; S.version++;
+    S.figures = Array.isArray(cr?.figures) ? cr.figures : [];
+    S.criteria = Array.isArray(cr?.criteria) ? cr.criteria.filter(M.usable) : [];
     if (!S.canCustom && S.F.per === 'CUS') S.F.per = M.DEF.per;
+    if (S.F.acc !== 'all' && !crit_(S.F.acc)) S.F.acc = 'all';
     S.status = doc?.stocks?.length && doc?.periods?.length ? 'ready' : 'empty';
   } catch (e) {
     S.status = 'error'; S.error = e instanceof PnlError ? e : new PnlError('BROKER_PNL_UNAVAILABLE', W.err.unavailable, 0);
@@ -101,6 +109,10 @@ function aggregate(ask: { period: string; investor: string; show: string; broker
   return x;
 }
 
+/** the criterion of an Accumulation choice (null: Any, or one no longer served) */
+const crit_ = (id: string) => (id === 'all' ? null : S.criteria.find(c => c.id === id) ?? null);
+export const criterion = crit_;
+
 /* ---- the result of the filters ---- */
 export interface Res { rows: M.Row[]; all: Map<string, M.Row>; mode: 'uw' | 'pf'; per: PerInfo | null; waiting: string | null; failed: PnlError | null; daily: 'ok' | 'wait' | 'failed' }
 let memo: { key: string; res: Res } | null = null;
@@ -131,7 +143,7 @@ export function result(F: M.Filters = S.F): Res {
       }
     }
   }
-  const rows = [...all.values()].filter(r => M.shown(r, F));
+  const rows = [...all.values()].filter(r => M.shown(r, F, crit_(F.acc)));
   const res: Res = { rows, all, mode, per, waiting, failed, daily: dailyState };
   memo = { key, res };
   return res;

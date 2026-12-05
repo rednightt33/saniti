@@ -47,7 +47,9 @@ STAGES = (LAB, PREVIEW, RELEASED)
 # edge_bff.capability_value_check refuses any other, migration 20261117_003), so 'preview' is held only by its id or `*`
 TAB_STAGES = (LAB, RELEASED)
 GRANT_STAGES = (LAB, RELEASED)
-KINDS = ('indicator', 'flow_indicator', 'candle_pattern', 'screener_metric', 'screener_preset')
+# broker_pnl_criterion: the Broker P&L page's Accumulation criteria (catalog/broker_pnl_criteria.json, app/pnl_criteria.py;
+# EXEC-BROKER-PNL, the user 2026-12-05): data the page tests rows with, held back as the Screener's presets are
+KINDS = ('indicator', 'flow_indicator', 'candle_pattern', 'screener_metric', 'screener_preset', 'broker_pnl_criterion')
 KIND_OF_FAMILY = {
     # the indicator and Flow items of every tab are granted by the Terminal's families (3b follow-up, user decision
     # 2026-11-18; migration 20261118_001 removed backtest/screener.indicator and backtest/screener.flow_indicator)
@@ -55,6 +57,7 @@ KIND_OF_FAMILY = {
     'backtest.candle_pattern': 'candle_pattern', 'screener.candle_pattern': 'candle_pattern',
     'screener.metric': 'screener_metric',
     'screener.preset': 'screener_preset',
+    'broker_pnl.criterion': 'broker_pnl_criterion',
 }
 FAMILIES_OF_KIND = {kind: tuple(f for f, k in KIND_OF_FAMILY.items() if k == kind) for kind in KINDS}
 TAB = re.compile(r'[a-z][a-z0-9_]{0,31}')

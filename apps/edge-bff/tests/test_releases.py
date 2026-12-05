@@ -69,6 +69,8 @@ def registry_ids():
         'candle_pattern': candles,
         'screener_metric': ids('screener/src/core/screener-metrics.json', 'metrics'),
         'screener_preset': ids('screener/src/core/presets.json', 'presets'),
+        # the Broker P&L page's Accumulation criteria (EXEC-BROKER-PNL; app/pnl_criteria.py)
+        'broker_pnl_criterion': ids('catalog/broker_pnl_criteria.json', 'criteria'),
     }
 
 
@@ -538,12 +540,14 @@ def test_kind_of_family_covers_every_item_family_of_section_8a():
     assert KIND_OF_FAMILY == {
         'terminal.indicator': 'indicator', 'terminal.flow_indicator': 'flow_indicator',
         'backtest.candle_pattern': 'candle_pattern', 'screener.candle_pattern': 'candle_pattern',
-        'screener.metric': 'screener_metric', 'screener.preset': 'screener_preset'}
+        'screener.metric': 'screener_metric', 'screener.preset': 'screener_preset',
+        'broker_pnl.criterion': 'broker_pnl_criterion'}
     assert set(KIND_OF_FAMILY.values()) == set(KINDS)
     # every item family the seed names (8a "Capability rows", less the four of 20261118_001), terminal.dataset and
     # monitor.model excepted (they have no release stage: data sets and models, not catalog items)
     seeded = {'terminal.indicator', 'terminal.flow_indicator', 'terminal.dataset', 'backtest.candle_pattern',
-              'screener.candle_pattern', 'screener.metric', 'screener.preset', 'monitor.model'}
+              'screener.candle_pattern', 'screener.metric', 'screener.preset', 'monitor.model',
+              'broker_pnl.criterion'}                     # 20261206_050 (EXEC-BROKER-PNL)
     assert seeded - set(KIND_OF_FAMILY) == {'terminal.dataset', 'monitor.model'}
     assert set(KIND_OF_FAMILY) - seeded == set()
 

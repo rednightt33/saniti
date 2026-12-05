@@ -23,9 +23,9 @@ export const W = {
     customTip: 'Pick dates, or press Alt+B over a price chart and drag',
     customSet: (a: string, b: string) => `${a} – ${b} · click to change, or press Alt+B over a price chart and drag`,
     all: 'All', uw: 'Underwater', pf: 'In profit', domestic: 'Domestic', foreign: 'Foreign', any: 'Any',
-    accNet: 'Net buy ≥ 6%', accNetTip: 'Group net buy is at least 6% of the value traded in the period',
-    accWeak: 'Bought on weakness', accWeakTip: 'Group bought on net (≥ 3% of value) while the price fell over the period',
-    accSteady: 'Steady buying', accSteadyTip: 'Group was a net buyer on at least 60% of the sessions',
+    // the Accumulation criteria's own labels and tooltips come from edge-bff (catalog/broker_pnl_criteria.json); a criterion
+    // held back says so in its tooltip
+    accRelease: { lab: 'Beta only: not on the live site yet', preview: 'Admin preview' } as Record<string, string>,
     allBrokers: 'All brokers', allTickers: 'All tickers', brokers: (n: number) => `${n} brokers`, tickers: (n: number) => `${n} tickers`,
     reset: 'Reset filters',
     waitDaily: 'Corr. and the up share of this filter are being computed…',

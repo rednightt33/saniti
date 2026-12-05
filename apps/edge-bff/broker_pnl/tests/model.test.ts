@@ -5,7 +5,11 @@
    from a custom period's answer, or walks the stock itself; the filters, the periods and the formats. */
 import { describe, expect, it } from 'vitest';
 import * as M from '../src/model.ts';
-import type { StockBundle } from '../src/types.ts';
+import type { Criterion, StockBundle } from '../src/types.ts';
+// the Accumulation criteria as edge-bff serves them (catalog/broker_pnl_criteria.json); the prototype's own thresholds
+// (proto.mjs ACC_T) are the reference they are compared with
+import CRIT from '../../catalog/broker_pnl_criteria.json';
+const crit = (F: M.Filters) => (CRIT.criteria as Criterion[]).find(c => c.id === F.acc) ?? null;
 import { aggregate, build, custom } from './fixture/files.ts';
 // @ts-ignore: plain modules of the tests
 import { protoCompute } from './proto.mjs';
@@ -87,7 +91,7 @@ describe('the per-stock figures equal the prototype\'s compute()', () => {
       const ref = protoCompute(STK, TICKERS, F, rg.s0, rg.E);
       const mine = new Map(TICKERS.map(t => [t, M.computeStock(B.preps[t], B.u.info.get(t) as M.StockInfo, rg.s0, rg.E, F).row]));
       for (const t of TICKERS) same(mine.get(t), ref.aggs.get(t), FIGS, 1e-9, t);
-      expect([...mine.values()].filter(r => M.shown(r, F)).map(r => r.t)).toEqual(ref.rows.map((r: any) => r.t));
+      expect([...mine.values()].filter(r => M.shown(r, F, crit(F))).map(r => r.t)).toEqual(ref.rows.map((r: any) => r.t));
     });
   }
   for (const key of ['1M', '6M']) for (const f of [{}, { st: 'uw' }, { typ: 'F', st: 'pf' }] as Partial<M.Filters>[]) {
@@ -96,7 +100,7 @@ describe('the per-stock figures equal the prototype\'s compute()', () => {
       const rg = M.rangeOf(B.preps.AAAA.dates, p.from, B.meta.as_of) as { s0: number; E: number }, ref = protoCompute(STK, TICKERS, F, rg.s0, rg.E);
       const rows = M.storedRows(B.files[`broker_pnl-stocks-${key.toLowerCase()}`] as any, F.typ, F.st, B.u, F);
       for (const t of TICKERS) same(rows.get(t), ref.aggs.get(t), FIGS, 2e-5, t, 1e-4);  // the file rounds (Rp to 0 dp, prices to 2, ratios to 6)
-      expect([...rows.values()].filter(r => M.shown(r, F)).map(r => r.t)).toEqual(ref.rows.map((r: any) => r.t));
+      expect([...rows.values()].filter(r => M.shown(r, F, crit(F))).map(r => r.t)).toEqual(ref.rows.map((r: any) => r.t));
     });
   }
   for (const f of [{ beh: 'dipadd' }, { brk: ['XA-D', 'XC-F', 'XE-D'] }, { brk: ['XB-F', 'XD-D'], beh: 'rallyadd', st: 'uw' }, { typ: 'D', beh: 'dipsell', st: 'pf' }] as Partial<M.Filters>[]) {
@@ -107,7 +111,7 @@ describe('the per-stock figures equal the prototype\'s compute()', () => {
       const ask = { period: '3M', investor: F.typ, show: F.st, brokers: F.brk, behaviour: F.beh };
       const daily = M.storedRows(aggregate(B, ask) as any, F.typ, F.st, B.u, F), rows = M.sideRows(B.files['broker_pnl-sides-3m'] as any, base, daily, B.u, F);
       for (const t of TICKERS) if (ref.aggs.get(t).held || rows.has(t)) same(rows.get(t) ?? {}, ref.aggs.get(t), FIGS, 2e-5, t, 1e-4);
-      expect([...rows.values()].filter(r => M.shown(r, F)).map(r => r.t).sort()).toEqual(ref.rows.map((r: any) => r.t).sort());
+      expect([...rows.values()].filter(r => M.shown(r, F, crit(F))).map(r => r.t).sort()).toEqual(ref.rows.map((r: any) => r.t).sort());
       // before the aggregate answers: the same figures, Corr. and up share unknown
       const early = M.sideRows(B.files['broker_pnl-sides-3m'] as any, base, null, B.u, F);
       for (const r of early.values()) { expect(r.corr).toBeNaN(); expect(r.upShare).toBeNaN() }
@@ -140,12 +144,13 @@ describe('filters and periods', () => {
   });
   it('the accumulation tests (F-11) fail when a figure is unknown', () => {
     const r = { held: 3, n: 2, t: 'AAAA', netF: 0.07, chg: -0.01, upShare: 0.61 } as M.Row, F = M.fresh();
-    expect(M.shown(r, { ...F, acc: 'net' })).toBe(true);
-    expect(M.shown({ ...r, netF: 0.05 }, { ...F, acc: 'net' })).toBe(false);
-    expect(M.shown(r, { ...F, acc: 'weak' })).toBe(true);
-    expect(M.shown({ ...r, chg: 0.01 }, { ...F, acc: 'weak' })).toBe(false);
-    expect(M.shown(r, { ...F, acc: 'steady' })).toBe(true);
-    expect(M.shown({ ...r, upShare: NaN }, { ...F, acc: 'steady' })).toBe(false);
+    const on = (acc: string) => { const G = { ...F, acc }; return [G, crit(G)] as const };
+    expect(M.shown(r, ...on('net'))).toBe(true);
+    expect(M.shown({ ...r, netF: 0.05 }, ...on('net'))).toBe(false);
+    expect(M.shown(r, ...on('weak'))).toBe(true);
+    expect(M.shown({ ...r, chg: 0.01 }, ...on('weak'))).toBe(false);
+    expect(M.shown(r, ...on('steady'))).toBe(true);
+    expect(M.shown({ ...r, upShare: NaN }, ...on('steady'))).toBe(false);
     expect(M.shown({ ...r, held: 0 }, F)).toBe(false);
     expect(M.shown({ ...r, n: 0 }, { ...F, st: 'uw' })).toBe(false);
     expect(M.shown(r, { ...F, tk: ['BBBB'] })).toBe(false);

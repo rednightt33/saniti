@@ -10,7 +10,8 @@ sections 3 and 5): the Broker P&L page's data through this gateway (app/broker_p
   the window: from 2025-01-02 on the beta, 365 days back from the newest price on the live site (UD126 "1B");
 - POST /api/v1/broker_pnl_lab/custom: behind broker_pnl_lab.custom, a family of principal.BETA_ONLY_TABS: 404 NOT_FOUND on
   the live site for everyone, the admin's '*' included; the public auth/config does not name it;
-- the migration 20261206_050: two flags, no plan row, refuses a second run; the tab is released, the lab family is not
+- the migration 20261206_050: two flags and the items family broker_pnl.criterion (the Accumulation criteria,
+  tests/test_broker_pnl_criteria.py), no plan row, refuses a second run; the tab is released, the lab family is not
   a tab of the release file; no plan holds broker_pnl.view, so a paid account is refused (UD123: the admin only).
 The page itself (apps/edge-bff/broker_pnl, built into static/broker_pnl-app) has its own tests (vitest, tests/look)."""
 import dataclasses
@@ -291,11 +292,12 @@ def test_the_custom_period_is_the_betas_relayed_with_its_dates_checked(gw):
 
 # ---- the capabilities -------------------------------------------------------------------------------------------------------
 
-def test_the_migration_adds_two_flags_no_plan_holds_and_refuses_a_second_run(database):
+def test_the_migration_adds_two_flags_and_an_items_family_no_plan_holds_and_refuses_a_second_run(database):
     with psycopg.connect(database) as c:
         rows = c.execute("SELECT capability_key, kind, data_scope, display_name FROM edge_bff.capabilities "
                          "WHERE capability_key LIKE 'broker\\_pnl%' ORDER BY 1").fetchall()
-        assert rows == [('broker_pnl.view', 'flag', None, 'Broker P&L'), ('broker_pnl_lab.custom', 'flag', None, 'Broker P&L custom period')]
+        assert rows == [('broker_pnl.criterion', 'items', None, 'Broker P&L criteria'), ('broker_pnl.view', 'flag', None, 'Broker P&L'),
+                        ('broker_pnl_lab.custom', 'flag', None, 'Broker P&L custom period')]
         assert not c.execute("SELECT 1 FROM edge_bff.plan_capabilities WHERE capability_key LIKE 'broker\\_pnl%'").fetchall()
     with psycopg.connect(database) as c, pytest.raises(psycopg.errors.RaiseException, match='ran already'):
         c.execute(MIGRATION.read_text())

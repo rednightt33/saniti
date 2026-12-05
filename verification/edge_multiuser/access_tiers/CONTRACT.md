@@ -464,7 +464,8 @@ Principal(user_id, owner_key, username, role, plan_key, status, expires_at, mfa_
   `apps/edge-bff/catalog/releases.json` with `{kind, id, stage: "lab"|"preview"|"released"}` (a tab: `lab` or
   `released` only).
   - Kinds (`app/releases.py` KINDS): `indicator`, `flow_indicator`, `candle_pattern`, `screener_metric`,
-    `screener_preset`.
+    `screener_preset`, `broker_pnl_criterion` (the Broker P&L page's Accumulation criteria, EXEC-BROKER-PNL,
+    2026-12-05).
   - A test fails when a registry id has no entry; an unlisted id is `lab`.
 - **Capability names:**
   - `<tab>.<item kind>:<id>` for items (for example `terminal.indicator:I01`, `terminal.flow_indicator:FL24`);
@@ -646,10 +647,12 @@ catalog-only change reaches the browser through `X-Edge-Entitlements`.
   - `flow_indicator`: `flowRegistry.json` `indicators`;
   - `candle_pattern`: the Backtest/Screener candlestick pattern ids;
   - `screener_metric`: `screener-metrics.json` `metrics`;
-  - `screener_preset`: `presets.json` `presets`.
+  - `screener_preset`: `presets.json` `presets`;
+  - `broker_pnl_criterion`: `apps/edge-bff/catalog/broker_pnl_criteria.json` `criteria` (served by edge-bff, never in a
+    page bundle; verification/broker_pnl/CONTRACT.md section 5.2).
 - Families map to kinds: `<tab>.indicator` → `indicator`, `<tab>.flow_indicator` → `flow_indicator`,
   `<tab>.candle_pattern` → `candle_pattern`, `screener.metric` → `screener_metric`, `screener.preset` →
-  `screener_preset`.
+  `screener_preset`, `broker_pnl.criterion` → `broker_pnl_criterion`.
 - Initial stage: `released` for every item that exists today (user 2026-11-17, with the proposal). An id missing from
   the file is `lab` at run time. A test fails when a registry id has no entry, or an entry names no registry id.
 - The point-in-time Flow versions stay behind the flag `backtest.flow_point_in_time` (admin). The workers and their

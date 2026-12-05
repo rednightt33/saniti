@@ -5,7 +5,7 @@
    tests. Lots are lots, Rp values are rupiah (lots x 100 shares x price), prices are rupiah per share. */
 import { companyName } from '../../shared/company-name.ts';
 import { niceStep } from '../../shared/chart-zoom.ts';
-import type { Columnar, CustomAnswer, Meta, StockBundle } from './types.ts';
+import type { Columnar, Cond, Criterion, CustomAnswer, Figure, Meta, StockBundle } from './types.ts';
 
 export { niceStep };
 export const MINUS = '−';
@@ -166,7 +166,8 @@ export function walk(t: string, s: Pick<SideSeries, 'code' | 'side' | 'key' | 'n
 }
 
 /* ================= filters ================= */
-export interface Filters { per: string; cus: { from: string; to: string } | null; st: 'all' | 'uw' | 'pf'; beh: 'all' | Beh; typ: 'all' | 'D' | 'F'; acc: 'all' | 'net' | 'weak' | 'steady'; brk: string[]; tk: string[] }
+/** acc: 'all' (Any) or the id of an Accumulation criterion (catalog/broker_pnl_criteria.json, served by edge-bff) */
+export interface Filters { per: string; cus: { from: string; to: string } | null; st: 'all' | 'uw' | 'pf'; beh: 'all' | Beh; typ: 'all' | 'D' | 'F'; acc: string; brk: string[]; tk: string[] }
 export const DEF: Filters = Object.freeze({ per: '3M', cus: null, st: 'all', beh: 'all', typ: 'all', acc: 'all', brk: [] as string[], tk: [] as string[] }) as Filters;
 export const fresh = (): Filters => ({ ...DEF, brk: [], tk: [] });
 /** a broker-side passes the Investor and Broker filters (prototype matchBase 1345; the Client filter is dropped, UD118) */
@@ -174,7 +175,6 @@ export const matchBase = (p: { side: string; key: string }, F: Filters) => (F.ty
 export const modeOf = (F: Filters): 'uw' | 'pf' => (F.st === 'pf' ? 'pf' : 'uw');
 /** whether the files' stored combinations hold the filter (investor x show), or the sides file (and the aggregate) are needed */
 export const needsSides = (F: Filters) => F.beh !== 'all' || F.brk.length > 0;
-export const ACC_T = { net: 0.06, weak: 0.03, steady: 0.6 };
 
 /* ================= the per-stock row (prototype agg, 1362-1414) ================= */
 export interface Row {
@@ -232,11 +232,45 @@ export function daily(gd: ArrayLike<number>, close: ArrayLike<number>, tv: Array
   const vx = sxx - (sx * sx) / n, vy = syy - (sy * sy) / n;
   return { upShare: W ? up / W : NaN, corr: n >= 20 && vx > 0 && vy > 0 ? (sxy - (sx * sy) / n) / Math.sqrt(vx * vy) : NaN, tv: ok && tvW ? tvW : NaN };
 }
+/* ================= the Accumulation criteria (the user 2026-12-05: one place to add a criterion or change its numbers) =================
+   Each criterion is data: catalog/broker_pnl_criteria.json, checked by edge-bff at start (app/pnl_criteria.py) and served
+   to the page (GET /api/v1/broker_pnl/criteria). The page names no criterion: the buttons, their tooltips and the test of
+   a row come from that answer. Only the figures a criterion may test are code, here. */
+/** the per-stock figures by their file id (catalog/broker_pnl_criteria.json `figures`; tests/criteria.test.ts keeps the
+    two lists equal): a new figure is computed here first, then listed in the file */
+export const FIGURES: Readonly<Record<string, (r: Row) => number>> = Object.freeze({
+  net_share: (r: Row) => r.netF, price_change: (r: Row) => r.chg, up_share: (r: Row) => r.upShare, corr: (r: Row) => r.corr,
+  cost_distance: (r: Row) => r.gDist, depth: (r: Row) => r.depth, gain_share: (r: Row) => r.gainPct,
+  held_sides: (r: Row) => r.held, underwater_sides: (r: Row) => r.nUW, profit_sides: (r: Row) => r.nPF,
+});
+const OPS: Readonly<Record<string, (a: number, b: number) => boolean>> = Object.freeze({ '>=': (a: number, b: number) => a >= b, '>': (a: number, b: number) => a > b, '<=': (a: number, b: number) => a <= b, '<': (a: number, b: number) => a < b });
+const bound = (c: Criterion, w: Cond) => (w.param !== undefined ? c.params?.[w.param] : w.value);
+/** whether the page can test a criterion: every condition names a figure it computes, a known op and a number (a file
+    newer than an open page's code: the criterion is left out rather than hiding every row) */
+export const usable = (c: Criterion) => Array.isArray(c?.when) && c.when.length > 0 && (c.logic === 'all' || c.logic === 'any')
+  && c.when.every(w => w.figure in FIGURES && w.op in OPS && fin(bound(c, w) as number));
+/** a row passes a criterion (F-11): its conditions joined by its logic; a figure not known yet fails its condition. No
+    criterion (Any) passes every row */
+export function passes(r: Row, c: Criterion | null | undefined): boolean {
+  if (!c) return true;
+  const one = (w: Cond) => { const v = FIGURES[w.figure]?.(r), b = bound(c, w) as number; return fin(v) && fin(b) && OPS[w.op](v, b) };
+  return c.logic === 'any' ? c.when.some(one) : c.when.every(one);
+}
+/** a criterion's label or tooltip with each {param} written in the unit of the figure it is compared with (a share as a
+    percentage: 0.06 is 6%) */
+export function critText(text: string, c: Criterion, figures: readonly Figure[]): string {
+  const unit = new Map(figures.map(f => [f.id, f.unit]));
+  return text.replace(/\{([^{}]*)\}/g, (all, name: string) => {
+    const v = c.params?.[name], w = c.when.find(x => x.param === name);
+    if (!fin(v)) return all;
+    return w && unit.get(w.figure) === 'share' ? `${+(v * 100).toFixed(2)}%` : `${+v.toFixed(4)}`;
+  });
+}
+
 /** whether a row is listed (F-24): someone holds (Show All) or someone in the chosen status, the Ticker filter, the
-    accumulation test (F-11; a figure not known yet fails it) */
-export function shown(r: Row, F: Filters): boolean {
-  const acc = F.acc === 'net' ? r.netF >= ACC_T.net : F.acc === 'weak' ? r.chg < 0 && r.netF >= ACC_T.weak : F.acc === 'steady' ? r.netF > 0 && r.upShare >= ACC_T.steady : true;
-  return (F.st === 'all' ? r.held > 0 : r.n > 0) && (!F.tk.length || F.tk.includes(r.t)) && acc;
+    Accumulation criterion chosen (F-11; `c` the criterion of F.acc, null for Any) */
+export function shown(r: Row, F: Filters, c: Criterion | null = null): boolean {
+  return (F.st === 'all' ? r.held > 0 : r.n > 0) && (!F.tk.length || F.tk.includes(r.t)) && passes(r, c);
 }
 
 /* ================= one stock walked (the cards, the stock window, the tests' reference) ================= */

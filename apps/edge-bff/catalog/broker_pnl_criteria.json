@@ -1,0 +1,30 @@
+{
+ "schema_version": 1,
+ "note": "EXEC-BROKER-PNL (the user 2026-12-05: \"agar disiapkan slot atau jalur masuk yang memudahkan nanti ketika kita mau tambahkan kriteria atau meng-upgrade parameter pada existing filter\"): the one place of the Broker P&L page's Accumulation criteria. Hand-kept; no script writes it. edge-bff checks it at start (app/pnl_criteria.py: a mistake stops the start with a message naming the criterion and the fix) and serves the criteria the principal holds at GET /api/v1/broker_pnl/criteria; the page builds its Accumulation buttons, their tooltips and the row test from that answer only, and never ships this file. `figures`: the per-stock figures a criterion may test, each computed by the page (broker_pnl/src/model.ts FIGURES; broker_pnl/tests/criteria.test.ts fails when the two lists differ); a new figure is code. `criteria`: each one `id` (stable, lower-case), `label` and `tip` (English, as the page's words; {name} is the value of the parameter `name`, written in the unit of the figure it is compared with), `params` (name -> number), `logic` all or any, `when` [{figure, op (>=, >, <=, <), param or value}], `why` (where the definition comes from). A figure not known for a row fails its test. To change a value: edit its number in `params` (the label and tooltip follow). To add a criterion over the figures listed: add an entry here and its line to catalog/releases.json (kind broker_pnl_criterion, \"lab\" first: the beta only); nothing else. To add a figure: CONTRACT.md section 5.2. BROKER_PNL_FORMULAS.md lists every criterion.",
+ "figures": [
+  {"id": "net_share", "unit": "share", "means": "The group's net buy value over the period (buy value minus sell value of the broker-sides kept by the filters) divided by the stock's value traded in the period; negative is a net sell."},
+  {"id": "price_change", "unit": "share", "means": "The stock's last close of the period over its close on the session before the period, minus 1."},
+  {"id": "up_share", "unit": "share", "means": "The share of the period's sessions on which the group bought on net."},
+  {"id": "corr", "unit": "number", "means": "Correlation of the stock's daily return with the group's daily net value over the value traded (at least 20 sessions with trading; otherwise not known)."},
+  {"id": "cost_distance", "unit": "share", "means": "The last close over the group's average cost of the lots it holds, minus 1 (not known when the group holds nothing)."},
+  {"id": "depth", "unit": "share", "means": "The unrealized loss of the underwater broker-sides over their cost (negative; not known when none is underwater)."},
+  {"id": "gain_share", "unit": "share", "means": "The unrealized gain of the broker-sides in profit over their cost (not known when none is in profit)."},
+  {"id": "held_sides", "unit": "count", "means": "How many broker-sides kept by the filters still hold lots at the period end."},
+  {"id": "underwater_sides", "unit": "count", "means": "How many of them hold lots bought above the last close."},
+  {"id": "profit_sides", "unit": "count", "means": "How many of them hold lots bought at or below the last close."}
+ ],
+ "criteria": [
+  {"id": "net", "label": "Net buy ≥ {min_net}", "tip": "Group net buy is at least {min_net} of the value traded in the period",
+   "params": {"min_net": 0.06}, "logic": "all",
+   "when": [{"figure": "net_share", "op": ">=", "param": "min_net"}],
+   "why": "The prototype's Net buy filter (verification/broker_pnl/prototype, ACC_T.net 0.06; AUDIT.md F-11)."},
+  {"id": "weak", "label": "Bought on weakness", "tip": "Group bought on net (≥ {min_net} of value) while the price fell over the period",
+   "params": {"min_net": 0.03}, "logic": "all",
+   "when": [{"figure": "price_change", "op": "<", "value": 0}, {"figure": "net_share", "op": ">=", "param": "min_net"}],
+   "why": "The prototype's Bought on weakness filter (ACC_T.weak 0.03; AUDIT.md F-11)."},
+  {"id": "steady", "label": "Steady buying", "tip": "Group was a net buyer on at least {min_up} of the sessions",
+   "params": {"min_up": 0.6}, "logic": "all",
+   "when": [{"figure": "net_share", "op": ">", "value": 0}, {"figure": "up_share", "op": ">=", "param": "min_up"}],
+   "why": "The prototype's Steady buying filter (ACC_T.steady 0.6; AUDIT.md F-11)."}
+ ]
+}

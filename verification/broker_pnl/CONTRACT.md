@@ -204,6 +204,53 @@ edge-bff (`apps/edge-bff`):
   only the files the window needs (never a yearly file before the window's year; the broker archive only when no yearly
   file reaches back to it).
 
+### 5.2 The Accumulation criteria: one file (the user 2026-12-05)
+
+The user's words: "agar disiapkan slot atau jalur masuk yang memudahkan nanti ketika kita mau tambahkan kriteria atau
+meng-upgrade parameter pada existing filter". The criteria of the Accumulation filter (Net buy ≥ 6%, Bought on weakness,
+Steady buying) are data, not page code:
+
+- **The file:** `apps/edge-bff/catalog/broker_pnl_criteria.json` (hand-kept). It has two lists.
+  - `figures`: the per-stock figures a criterion may test, each with an id, a unit (share, number, count) and its meaning.
+  - `criteria`: each criterion has `id`, `label`, `tip`, `params`, `logic` (all or any), `when` and `why`.
+    - `label` and `tip` are English, with `{param}` slots.
+    - `params` maps a name to a number.
+    - `when` is a list of `{figure, op (>=, >, <=, <), param | value}`.
+- **The check:** edge-bff reads the file at start (`app/pnl_criteria.py`).
+  - Any mistake stops the start, with a message that names the criterion and the fix.
+  - So a bad file fails the deploy's health check, and the running deployment stays.
+- **The route:** `GET /api/v1/broker_pnl/criteria`, behind `broker_pnl.view`. It answers `{figures, criteria}` in file
+  order.
+- **The release stage:** each criterion is a catalog item of the release kind `broker_pnl_criterion`, in
+  `catalog/releases.json`, with the items family `broker_pnl.criterion` (migration 20261206_050).
+  - A lab criterion is listed on the beta only, to its holders, marked `release: "lab"` (catalog.tab_list, the Screener
+    presets' rule).
+  - On the live site, no one is listed a lab criterion, the admin's `*` included.
+  - The plan that later opens the tab holds `broker_pnl.criterion` `{"stages": ["released"]}`.
+- **The page:** `src/model.ts` FIGURES, usable, passes and critText; `src/state.ts` and `src/app.ts`.
+  - The page builds the buttons, their tooltips (each `{param}` written in the unit of its figure: 0.06 is "6%") and the
+    row test from the answer only.
+  - The page never imports the file; the bundle test checks this.
+  - A figure that is not known for a row fails its condition.
+  - A criterion that names a figure the page does not compute is left out.
+  - A failed read leaves Accumulation at Any only.
+
+How to make each change:
+
+| Change | What to edit | Code? |
+|---|---|---|
+| A number of an existing criterion (e.g. 6% to 5%) | its value in `params` (the label and the tooltip follow) | no |
+| A new criterion over the listed figures | one entry in `criteria` and its line in `catalog/releases.json` (`"lab"` first: the beta only; `"released"` with the user's go) | no |
+| A changed definition tried on the beta while the live site keeps the old one | a new id (for example `net_v2`) at `"lab"`; on release, the new one `"released"` and the old one removed | no |
+| A criterion on a new figure (e.g. the foreign share of the net buy) | compute the figure in `src/model.ts` FIGURES (from the Row, or a new column of the stocks file and the aggregate: publisher, `feature_09_*` and section 3 of this contract), then list it in `figures` | yes |
+
+- Every change lists its criteria in `BROKER_PNL_FORMULAS.md`.
+- The tests:
+  - `apps/edge-bff/tests/test_broker_pnl_criteria.py`: the file, each refusal, the route and the stages.
+  - `broker_pnl/tests/criteria.test.ts`: the figures equal, the words follow the numbers, and a new criterion needs no
+    code.
+  - `tests/look/check.mjs` F4b: the buttons come from the answer.
+
 ## 6. The page (P5): `apps/edge-bff/broker_pnl/` (Vite + TypeScript, as corp_actions)
 
 - The prototype's layout and every interaction of AUDIT.md section 2, on the EDGE design system
