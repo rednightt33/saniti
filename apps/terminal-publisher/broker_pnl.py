@@ -239,7 +239,7 @@ def read_files(conn):
         return build(run)
 
 
-_LAST = {}       # the last refresh's counts per connection (log_fields)
+_LAST = {}       # the counts of this run's refresh (log_fields; one publisher run at a time)
 
 
 def files(conn, names, lists, stream=None, carry=None, previous=None, present=None, read=None, basis=()):

@@ -1223,8 +1223,8 @@ def create_app(settings: Settings | None = None, store=None, bucket=None):
         as_of, calculated = bp_version()
         key = (as_of, calculated, body.date_from.isoformat(), body.date_to.isoformat())
         hit = bp_custom_cache.get(key)
-        if hit is not None:
-            return {**hit, 'cached': True}
+        if hit is not None:      # a Response skips FastAPI's per-value encoder: the answer holds every broker-side
+            return JSONResponse({**hit, 'cached': True})
 
         def run():
             with store.tx() as c:
@@ -1237,7 +1237,7 @@ def create_app(settings: Settings | None = None, store=None, bucket=None):
                   'stocks': broker_pnl.columnar(stocks, broker_pnl.STOCK_COLUMNS)}
         if version:
             bp_custom_cache.put((version['as_of'], version['calculated_at'], *key[2:]), answer)
-        return {**answer, 'cached': False}
+        return JSONResponse({**answer, 'cached': False})
 
     def history_range(m, dataset, lo: dt.date, hi: dt.date, max_days: int):
         first_year = (m.get('datasets', {}).get(dataset, {}).get('first_year')

@@ -154,6 +154,13 @@ CONTRACT.md section 8b "3c in detail"; code `app/entitlements.py` (the headers),
   no new refusal (edge-bff gates those tabs itself). edge-bff keeps a page file it relayed in a process cache by sha256
   (`apps/edge-bff/app/pages.py`), so a file is granted, counted and audited here for the first owner that reads it in an
   edge-bff process, not for every reader (re-check R1-5, R1-31).
+- The Broker P&L queries (`POST /broker_pnl/aggregate`, `POST /broker_pnl/custom`; EXEC-BROKER-PNL,
+  `app/broker_pnl.py`, ROUTE_ACCESS `page-query`): the EDGE gateway key only, no data file, no audit row; edge-bff gates
+  the owner (`broker_pnl.view`, `broker_pnl_lab.custom`). Each runs a database function on the derived tables of
+  migration `20261206_001` (never Feature 05 for the aggregate) under its own limits: an in-process cache per refresh
+  (`as_of`, `calculated_at`) and request, a gate of queries at once (aggregate 4 with 16 waiting at most 5 s; Custom 1 with
+  2 waiting at most 10 s; then 429 `busy` with the wait) and a statement timeout (5 s; 60 s; 504 `broker_pnl_too_slow`).
+  The shapes: `verification/broker_pnl/CONTRACT.md` section 5.
 
 **History cap and the cut (decision D2 = A).** With `history_days` N and a dataset's manifest `data_through` D (its date
 part), the window is the rows dated strictly after D − N days, with no upper bound. Example: N = 730, D = 2026-11-17:
