@@ -1,6 +1,6 @@
 # Rumus Broker P&L (dev)
 
-<!-- explained-for: broker_pnl.py=7378dd2f70ef76ce637b2eccf59cd85c, terminal-api broker_pnl.py=9cf810c584bc3ff163acdfa052e506a1, feature_09_universe=ce225bc0171edf958da5dbf20ab3d9da, feature_09_sessions=c30849fcdb62dcf7faa6985e55b5ede6, feature_09_walk_step=be7a76555e35c68bda57467b362083af, feature_09_positions=f1a6ea0d3ca719c253665c167a8ae7fd, feature_09_stock_days=5204165ef06f53ec6d51c3de3543ced9, feature_09_stock_figures=0c864bca8e4b7ab5cedfc94442f600a1, feature_09_aggregate=3919f6f030ff9d5b72754dab5799dd74, refresh_feature_09=080b1e23409975412a772e9e5c5e4320 -->
+<!-- explained-for: broker_pnl.py=b10a9edaee57b76b7c6277a00f2c9287, terminal-api broker_pnl.py=9cf810c584bc3ff163acdfa052e506a1, feature_09_universe=ce225bc0171edf958da5dbf20ab3d9da, feature_09_sessions=c30849fcdb62dcf7faa6985e55b5ede6, feature_09_walk_step=be7a76555e35c68bda57467b362083af, feature_09_positions=f1a6ea0d3ca719c253665c167a8ae7fd, feature_09_stock_days=5204165ef06f53ec6d51c3de3543ced9, feature_09_stock_figures=0c864bca8e4b7ab5cedfc94442f600a1, feature_09_aggregate=3919f6f030ff9d5b72754dab5799dd74, refresh_feature_09=080b1e23409975412a772e9e5c5e4320 -->
 
 Dokumen ini menjelaskan **setiap angka halaman Broker P&L** (tab "Broker P&L" di EDGE) dengan bahasa sederhana dan
 contoh angka asli dev. Pakai dokumen ini saat ingin mengubah rumus, atau saat bertanya dari mana sebuah angka datang.
@@ -230,7 +230,7 @@ Ditulis oleh `scripts/broker_pnl_formulas_doc.py --write` dari kode di repo; jan
 
 | Kode | Sumber | Sidik jari (md5) |
 |---|---|---|
-| `broker_pnl.py` | `apps/terminal-publisher/broker_pnl.py` (= `CODE` publisher) | `7378dd2f70ef76ce637b2eccf59cd85c` |
+| `broker_pnl.py` | `apps/terminal-publisher/broker_pnl.py` (= `CODE` publisher) | `b10a9edaee57b76b7c6277a00f2c9287` |
 | `terminal-api broker_pnl.py` | `apps/terminal-api/app/broker_pnl.py` | `9cf810c584bc3ff163acdfa052e506a1` |
 | `feature_09_universe` | isi fungsi di `database/migrations/20261206_001_feature_09_broker_position.sql` | `ce225bc0171edf958da5dbf20ab3d9da` |
 | `feature_09_sessions` | isi fungsi di `database/migrations/20261206_001_feature_09_broker_position.sql` | `c30849fcdb62dcf7faa6985e55b5ede6` |
