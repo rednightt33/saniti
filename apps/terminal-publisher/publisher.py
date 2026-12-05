@@ -730,6 +730,16 @@ def log(event, **kw):
         print(line, flush=True)
 
 
+def raised_message(e):
+    """ERRORS M590: the sentence of a refusal our own SQL wrote (a PL/pgSQL RAISE EXCEPTION, psycopg's RaiseException),
+    which names the cause (a refresh function's checks) and holds no connection detail, so it may be logged; None for
+    any other error, which stays its class only (a driver error may carry connection details)."""
+    if not isinstance(e, psycopg.errors.RaiseException):
+        return None
+    said = getattr(getattr(e, 'diag', None), 'message_primary', None) or (str(e).splitlines() or [''])[0]
+    return said[:400] or None
+
+
 def wait(seconds):
     """time.sleep, named so tests replace it (delete_replaced's wait)."""
     time.sleep(seconds)
@@ -1929,7 +1939,8 @@ class Publisher:
                 carry = {**(carry or {}), 'basis': basis_carry}
         except Exception as e:  # noqa: BLE001 - the class only: a driver error may carry connection details
             page['failed'] = 'build'
-            log(f'{family}_failed', step='build', error=type(e).__name__, kept=len(previous))
+            said = raised_message(e)                      # our own SQL's refusal names its cause (ERRORS M590)
+            log(f'{family}_failed', step='build', error=type(e).__name__, kept=len(previous), **({'message': said} if said else {}))
             return
         if not files and not kept:                        # QA 2026-11-14: no data date (a table emptied by a repair):
             if previous:                                  # keep what is published rather than wipe it

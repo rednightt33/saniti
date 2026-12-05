@@ -280,6 +280,28 @@ def test_a_failed_refresh_keeps_the_published_files():
     assert p.broker_pnl_failed == 'build' and bucket.get_json('state.json')['broker_pnl'] == before
 
 
+def test_a_refusal_of_the_refresh_function_is_logged_with_its_sentence_and_any_other_error_with_its_class_only(capsys):
+    """ERRORS M590: on dev the refresh failed as `RaiseException` alone; the sentence refresh_feature_09 raises names the
+    cause (a basis row, the broker date) and holds no connection detail, so it is logged; a driver error stays its class."""
+    import psycopg
+    for raised, said in ((psycopg.errors.RaiseException('refresh_feature_09: 2 basis rows are not {"ticker": "ABCD"}'),
+                          'refresh_feature_09: 2 basis rows are not {"ticker": "ABCD"}'),
+                         (RuntimeError('connection to server at "secret-host" failed'), None)):
+        _, conn, bucket = publish()
+        conn.round = 'next'
+
+        def broken(sql, params, _rows=conn._rows, raised=raised):
+            if sql == B.REFRESH_SQL:
+                raise raised
+            return _rows(sql, params)
+        conn._rows = broken
+        capsys.readouterr()
+        p, _, _ = publish(conn, bucket, 'daily')
+        line = next(json.loads(x) for x in capsys.readouterr().out.splitlines() if '"broker_pnl_failed"' in x)
+        assert p.broker_pnl_failed == 'build' and line['error'] == type(raised).__name__ and line.get('message') == said
+        assert 'secret-host' not in json.dumps(line)
+
+
 # ---- the run's basis decisions (publisher.run_basis) ----------------------------------------------------------------
 def test_run_basis_takes_this_runs_measurement_the_carried_rows_or_the_events_file_and_keeps_the_worst_status():
     conn = PnlConn(PRICES, BROKERS, UNIVERSE)
