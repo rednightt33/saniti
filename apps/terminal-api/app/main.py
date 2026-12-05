@@ -1236,7 +1236,7 @@ def create_app(settings: Settings | None = None, store=None, bucket=None):
         except broker_pnl.TooLong as t:
             error(400, 'custom_range_too_long',
                   f'The Custom range {key[2]} to {key[3]} holds {t.sessions} sessions; one answer covers at most '
-                  f'{broker_pnl.MAX_CUSTOM_SESSIONS} (about a year). Fix: pick a later `from` (the earliest with this `to` '
+                  f'{broker_pnl.MAX_CUSTOM_SESSIONS} (3 months, the 3M preset). Fix: pick a later `from` (the earliest with this `to` '
                   f'is {t.first}) or an earlier `to`. Example: {{"from": "{t.first}", "to": "{key[3]}"}}.',
                   fields=[{'field': 'from', 'problem': f'at most {broker_pnl.MAX_CUSTOM_SESSIONS} sessions before `to`'}])
         except broker_pnl.TooLarge as t:

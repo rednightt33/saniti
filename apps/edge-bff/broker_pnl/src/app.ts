@@ -59,7 +59,7 @@ function setF(k: keyof M.Filters, v: unknown) { (S.F as any)[k] = v; if (k === '
 function bindToolbar(root: HTMLElement) {
   $$('.seg[data-f] button', root).forEach(b => b.addEventListener('click', e => {
     const f = (b.parentNode as HTMLElement).dataset.f as keyof M.Filters, v = b.dataset.v as string;
-    if (v === 'CUS') { e.stopPropagation(); const per = result().per; cusPop(b, S.meta?.sessions ?? [], per ? { from: per.from, to: per.to } : null, r => setCustom(r)); return }
+    if (v === 'CUS') { e.stopPropagation(); const per = result().per; cusPop(b, S.meta?.sessions ?? [], per ? { from: per.from, to: per.to } : null, r => setCustom(r), M.mainCustomMax(S.meta?.periods)); return }
     setF(f, v);
   }));
   $$('.pkb[data-pk]', root).forEach(b => b.addEventListener('click', e => { e.stopPropagation(); openPicker(b, (k, v) => setF(k, v)) }));
@@ -213,7 +213,12 @@ function wire() {
     if (!dates.length) return;
     rsStart(host, dates, (a, b) => {
       if (inWin && FW?.id === 'stock') { winCustom(a, b); return }
-      const s = M.snapCustom(S.meta?.sessions ?? [], a, b); if (s && S.canCustom) setCustom(s);
+      const s = M.snapCustom(S.meta?.sessions ?? [], a, b), max = M.mainCustomMax(S.meta?.periods);
+      if (!s || !S.canCustom) return;
+      if (M.customLen(S.meta?.sessions ?? [], s) <= max) { setCustom(s); return }
+      // too long for the main page (UD127): the Custom popover opens on the picked dates and says why
+      const cb = document.querySelector('.seg[data-f="per"] button[data-v="CUS"]') as HTMLElement | null;
+      if (cb) cusPop(cb, S.meta?.sessions ?? [], s, r => setCustom(r), max, W.cus.tooLong(max));
     });
   }, true);
   document.addEventListener('click', e => {

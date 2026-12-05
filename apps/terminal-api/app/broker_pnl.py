@@ -32,7 +32,9 @@ PERIODS = ('20D', '1M', '3M', '6M', 'YTD')
 BROKER = r'^[A-Z0-9]{2,6}(-[DF])?$'           # a broker code (both of its sides) or a broker-side (YP-D, YP-F)
 MAX_BROKERS = 20
 FIRST_DATE = dt.date(2025, 1, 2)              # CONTRACT 1B: the beta reads from 2025-01-02
-MAX_CUSTOM_SESSIONS = 250                     # a Custom range of at most about a year of sessions (a full YTD)
+# UD127 (the user 2026-12-05: "Untuk custom buat 3 bulan saja"): a Custom range holds at most the 3M preset's 63 sessions
+# (refresh_feature_09 v_lens); the page reads the same number from the meta file's 3M period (model.ts mainCustomMax)
+MAX_CUSTOM_SESSIONS = 63
 MAX_CUSTOM_BYTES = 120_000_000                # a Custom answer's JSON at most (edge-bff parses it again)
 AGGREGATE_TIMEOUT, CUSTOM_TIMEOUT = '15s', '60s'
 CUSTOM_WORK_MEM = '64MB'                      # one Custom query at a time (CUSTOM_GATE): its walk sorts in memory

@@ -42,6 +42,8 @@ export const W = {
     from: 'From', to: 'To', hint: (n: number) => `Or press Alt + B over a price chart, then drag across the days (or click the first and the last day). At least ${n} sessions.`,
     cancel: 'Cancel', apply: 'Apply', empty: 'Pick both dates first.', label: 'Custom period',
     loading: 'Computing every stock for this period…',
+    tooLong: (n: number) => `A custom period of the main page holds at most ${n} sessions (3 months). Pick a later start or an earlier end.`,
+    max: (n: number) => ` At most ${n} sessions (3 months).`,
   },
   altb: { hint: 'Drag, or click the first and the last day', last: ' · click the last day', cancel: 'Cancel' },
   ribbon: { charts: 'Charts', stocks: 'Stocks', hidden: (n: number, unit: string) => `${n} ${unit} hidden · click to show`, hide: (l: string) => `Hide ${l}`, show: (l: string) => `Show ${l}`, cards: 'cards', stocksUnit: 'stocks' },

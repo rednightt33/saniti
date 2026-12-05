@@ -142,6 +142,13 @@ describe('filters and periods', () => {
     expect(M.needsSides({ ...M.fresh(), beh: 'dipadd' })).toBe(true);
     expect(M.needsSides({ ...M.fresh(), brk: ['XA-D'] })).toBe(true);
   });
+  it('the main page\'s Custom holds at most the 3M preset\'s sessions (UD127), read from the meta file', () => {
+    expect(M.mainCustomMax([{ key: '1M', sessions: 21 }, { key: '3M', sessions: 63 }])).toBe(63);
+    expect(M.mainCustomMax([{ key: '3M', sessions: 61 }])).toBe(61);
+    expect(M.mainCustomMax(undefined)).toBe(63);
+    const d = ['2026-01-02', '2026-01-05', '2026-01-06', '2026-01-07'];
+    expect(M.customLen(d, { from: '2026-01-05', to: '2026-01-07' })).toBe(3);
+  });
   it('the accumulation tests (F-11) fail when a figure is unknown', () => {
     const r = { held: 3, n: 2, t: 'AAAA', netF: 0.07, chg: -0.01, upShare: 0.61 } as M.Row, F = M.fresh();
     const on = (acc: string) => { const G = { ...F, acc }; return [G, crit(G)] as const };

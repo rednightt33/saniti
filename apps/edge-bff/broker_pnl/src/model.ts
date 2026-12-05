@@ -72,6 +72,11 @@ export function rangeOf(dates: readonly string[], from: string, to: string): { s
 }
 /** a custom range snapped to sessions (prototype setCusRaw 2252): the earlier date forward to a session, the later back to
     one, reversed dates swapped, widened to MINW sessions, never the first session (its day before is unknown) */
+/** the sessions a custom period holds on these dates */
+export const customLen = (dates: readonly string[], r: { from: string; to: string }) => dates.filter(d => d >= r.from && d <= r.to).length;
+/** the longest custom period of the main page (UD127, the user 2026-12-05: "Untuk custom buat 3 bulan saja"): the
+    sessions of the 3M preset, read from the meta file, the same 63 sessions terminal-api's MAX_CUSTOM_SESSIONS holds */
+export const mainCustomMax = (periods: readonly { key: string; sessions: number }[] | undefined) => periods?.find(p => p.key === '3M')?.sessions ?? 63;
 export function snapCustom(dates: readonly string[], a: string, b: string): { from: string; to: string } | null {
   if (dates.length < MINW + 1) return null;
   const [lo, hi] = a <= b ? [a, b] : [b, a];

@@ -83,18 +83,20 @@ export function openTickJump(btn: HTMLElement, cur: string, pick: (t: string) =>
 let CUS: HTMLElement | null = null;
 export function cusClose() { if (CUS) { CUS.remove(); CUS = null; return true } return false }
 /** `dates`: the sessions that can be picked (the page's: the meta file's; a stock window's: its stock's); `cur`: the period
-    shown (its dates fill the popover); `apply` gets the dates snapped to sessions */
-export function cusPop(btn: HTMLElement, dates: string[], cur: { from: string; to: string } | null, apply: (r: { from: string; to: string }) => void) {
+    shown (its dates fill the popover); `apply` gets the dates snapped to sessions; `max`: the most sessions it may hold
+    (the main page's, UD127; none in a stock window); `msg`: a message shown as it opens (a period Alt+B picked too long) */
+export function cusPop(btn: HTMLElement, dates: string[], cur: { from: string; to: string } | null, apply: (r: { from: string; to: string }) => void, max?: number, msg?: string) {
   bgClose(); cusClose(); if (dates.length < M.MINW + 1) return;
   const r = btn.getBoundingClientRect(), c = cur ?? { from: dates[Math.max(1, dates.length - 21)], to: dates[dates.length - 1] };
   CUS = document.createElement('div'); CUS.className = 'bgm cusp'; CUS.setAttribute('role', 'dialog'); CUS.setAttribute('aria-label', W.cus.label);
   CUS.addEventListener('click', e => e.stopPropagation());
   CUS.innerHTML = `<div class="cusp-r"><label>${W.cus.from}<input type="date" value="${c.from}" min="${dates[1]}" max="${dates[dates.length - 1]}"></label><label>${W.cus.to}<input type="date" value="${c.to}" min="${dates[1]}" max="${dates[dates.length - 1]}"></label></div>
-    <div class="cusp-e" role="alert"></div><div class="cusp-h">${esc(W.cus.hint(M.MINW))}</div>
+    <div class="cusp-e" role="alert"></div><div class="cusp-h">${esc(W.cus.hint(M.MINW) + (max ? W.cus.max(max) : ''))}</div>
     <div class="cusp-f"><button type="button" class="btn sm" data-a="x">${W.cus.cancel}</button><button type="button" class="btn sm primary" data-a="ok">${W.cus.apply}</button></div>`;
   document.body.appendChild(CUS);
   CUS.style.left = Math.max(8, Math.min(r.left, innerWidth - CUS.offsetWidth - 8)) + 'px'; CUS.style.top = r.bottom + 6 + 'px';
   const [i1, i2] = $$<HTMLInputElement>('input', CUS), er = $('.cusp-e', CUS) as HTMLElement;
+  if (msg) er.textContent = msg;
   [i1, i2].forEach(i => i.addEventListener('input', () => (er.textContent = '')));
   CUS.onkeydown = e => { if (e.key === 'Escape') { e.stopPropagation(); cusClose(); btn.focus() } };
   CUS.onclick = e => {
@@ -102,6 +104,7 @@ export function cusPop(btn: HTMLElement, dates: string[], cur: { from: string; t
     if (a.dataset.a === 'x') { cusClose(); btn.focus(); return }
     if (!i1.value || !i2.value) { er.textContent = W.cus.empty; return }
     const s = M.snapCustom(dates, i1.value, i2.value); if (!s) { er.textContent = W.cus.empty; return }
+    if (max && M.customLen(dates, s) > max) { er.textContent = W.cus.tooLong(max); return }
     cusClose(); apply(s);
   };
   i1.focus();

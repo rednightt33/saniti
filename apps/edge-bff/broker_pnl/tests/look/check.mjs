@@ -174,6 +174,11 @@ await step('F6 Custom (the beta\'s lab): an empty date says so (D-13), Apply com
   const [a, b] = await page.locator('.cusp input').all();
   await a.fill(''); await page.click('.cusp [data-a="ok"]'); await settle(100);
   must(/Pick both dates/.test(await text('.cusp-e')), 'no message for an empty date');
+  // UD127: the main page's Custom holds at most the 3M preset's sessions; a longer range is refused here, not asked
+  must(/At most \d+ sessions \(3 months\)/.test(await text('.cusp-h')), 'the hint does not name the longest period: ' + await text('.cusp-h'));
+  await a.fill('2025-03-03'); await b.fill('2026-10-15'); await page.click('.cusp [data-a="ok"]'); await settle(200);
+  must(/at most \d+ sessions \(3 months\)/.test(await text('.cusp-e')), 'no message for a range over 3 months: ' + await text('.cusp-e'));
+  must((await calls()).custom === 0 && await page.locator('.cusp').count() === 1, 'a range over 3 months was asked or closed the popover');
   await a.fill('2026-09-01'); await b.fill('2026-10-15'); await page.click('.cusp [data-a="ok"]'); await settle(900);
   must((await calls()).custom === 1, 'the custom answer was not asked');
   must(/1 Sep – 15 Oct/.test(await text('#mt thead')), await text('#mt thead'));
