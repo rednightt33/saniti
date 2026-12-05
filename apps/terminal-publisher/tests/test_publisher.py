@@ -106,8 +106,8 @@ class FakeConn:
 
     def _rows(self, sql, params):
         # EXEC-SCREENER-FLOW-CANDLES P4: the broker day statements (before the broader matches below)
-        if sql == pub.BROKER_DAYS_WINDOW_SQL:              # the skip scan: the newest n distinct dates, oldest first
-            return [(d,) for d in sorted({r[1] for r in self.brokers})[-params[0]:]]
+        if sql == pub.BROKER_DAYS_WINDOW_SQL:              # the skip scan: every distinct date from params[0], oldest first
+            return [(d,) for d in sorted({r[1] for r in self.brokers}) if d >= params[0]]
         if sql == pub.BROKER_DAY_SQL:                      # no ORDER BY: newest rows first, the publisher orders them
             d, tickers = params
             return [(r[0], *r[2:]) for r in reversed(self.brokers) if r[1] == d and r[0] in tickers]
@@ -2670,17 +2670,67 @@ def finished(hour):
     return dt.datetime(2026, 11, 7, hour, 0, tzinfo=dt.timezone.utc)
 
 
-def test_the_window_is_the_newest_trade_dates_read_by_an_index_skip_scan(monkeypatch):
+def test_the_window_is_every_trade_date_from_the_broker_pnl_start_read_by_an_index_skip_scan(monkeypatch):
+    """EXEC-BROKER-PNL BP-SVC: the files cover every broker date from broker_pnl.SESSIONS_FROM (the broker-pnl-worker
+    reads any Custom range from them); the Screener's window stays the newest BROKER_DAY_SESSIONS (K1)."""
     sql = pub.BROKER_DAYS_WINDOW_SQL
-    assert sql.startswith('WITH RECURSIVE') and 'max(f.trade_date)' in sql and 'f.trade_date < d.trade_date' in sql
+    assert sql.startswith('WITH RECURSIVE') and 'min(f.trade_date)' in sql and 'f.trade_date > d.trade_date' in sql
     assert 'DISTINCT' not in sql.upper() and pub.BROKER_DAY_SESSIONS == 60                       # K1
+    assert pub.BROKER_DAYS_FROM == pub.broker_pnl.SESSIONS_FROM == '2025-01-02'                   # one constant, not two
     dates = [f'2026-01-{d:02d}' for d in range(2, 9)]
-    monkeypatch.setattr(pub, 'BROKER_DAY_SESSIONS', 5)
+    monkeypatch.setattr(pub, 'BROKER_DAYS_FROM', dates[2])
     conn, bucket = day_conn(dates), FakeBucket()
     pub.Publisher(conn, bucket, today=TODAY).run('broker-days')
-    assert sorted(days(bucket)) == dates[-5:] and (pub.BROKER_DAYS_WINDOW_SQL, (5,)) in conn.calls
+    assert sorted(days(bucket)) == dates[2:] and (pub.BROKER_DAYS_WINDOW_SQL, (dates[2],)) in conn.calls
     assert not any('DISTINCT' in s and pub.F05 in s for s in conn.statements)     # never a DISTINCT over Feature 05
-    assert sorted(day_reads(conn)) == dates[-5:]                          # one statement per date of the window
+    assert sorted(day_reads(conn)) == dates[2:]                           # one statement per date of the window
+
+
+def test_a_daily_run_builds_the_newest_new_dates_within_its_cap_and_the_older_ones_on_the_next_runs(monkeypatch, capsys):
+    """EXEC-BROKER-PNL BP-SVC: the first fill back to BROKER_DAYS_FROM spreads over the daily runs (BROKER_DAYS_NEW_PER_RUN
+    new dates each, newest first, so the Screener's window is complete first); the mode broker-days builds every date."""
+    dates = [f'2026-01-{d:02d}' for d in range(2, 9)]
+    monkeypatch.setattr(pub, 'BROKER_DAYS_NEW_PER_RUN', 3)
+    conn, bucket = day_conn(dates), FakeBucket()
+    built = []
+    for _ in range(3):
+        c = len(conn.calls)
+        capsys.readouterr()
+        pub.Publisher(conn, bucket, today=TODAY).run('daily', sweep=False)
+        built.append(sorted(day_reads(conn, c)))
+        line = events(capsys, 'broker_days')[0]
+        assert line['waiting'] == len(dates) - sum(map(len, built))
+    assert built == [dates[4:], dates[1:4], dates[:1]] and sorted(days(bucket)) == dates
+    other = FakeBucket()
+    pub.Publisher(day_conn(dates), other, today=TODAY).run('broker-days')
+    assert sorted(days(other)) == dates
+
+
+def test_the_actions_files_basis_window_stays_the_screeners_newest_dates_of_a_longer_index(monkeypatch, capsys):
+    """EXEC-BROKER-PNL BP-SVC: the index holds broker days back to BROKER_DAYS_FROM; the actions file's basis column covers
+    the Screener's window only, the newest BROKER_DAY_SESSIONS of them (P4_BROKER_DAYS.md, D-5), as before."""
+    dates = ['2026-01-02', '2026-01-05', '2026-01-06']
+    conn, bucket = day_conn(dates), FakeBucket()
+    pub.Publisher(conn, bucket, today=TODAY).run('backfill')
+    assert sorted(days(bucket)) == dates
+    monkeypatch.setattr(pub, 'BROKER_DAY_SESSIONS', 2)
+    capsys.readouterr()
+    pub.Publisher(conn, bucket, today=TODAY).run('backfill')
+    line = next(e for e in events(capsys, 'xsection') if e['name'] == 'actions')
+    assert line['basis_window'][0] == '2026-01-05'
+
+
+def test_the_sweep_compares_the_newest_dates_and_one_older_slice_in_turn(monkeypatch):
+    """EXEC-BROKER-PNL BP-SVC: a stamp read of every date since 2025-01-02 each day would read ten million rows; the sweep
+    reads the Screener's newest BROKER_DAY_SESSIONS and one slice of the older dates, each in its turn."""
+    window = [f'd{k:03d}' for k in range(200)]
+    seen = set()
+    for n in range(150, 200):                                      # the window grows by one date per session
+        got = pub.sweep_dates(window[:n])
+        assert got[-60:] == window[n - 60:n] and len(got) <= 60 + pub.BROKER_DAY_SWEEP_SLICE
+        seen |= set(got)
+    assert seen == set(window[:199]), 'every older date compared in its turn'
+    assert pub.sweep_dates(window[:40]) == window[:40]              # a window of the Screener's size: every date
 
 
 def test_a_broker_day_file_holds_the_stock_rows_in_key_order_with_whole_numbers_as_integers():
@@ -2800,11 +2850,11 @@ def test_the_sweep_stamp_sees_a_change_of_any_column_with_unchanged_value_sums()
 
 
 def test_an_entry_outside_the_window_is_dropped_and_its_object_deleted_after_the_wait(monkeypatch, capsys):
-    monkeypatch.setattr(pub, 'BROKER_DAY_SESSIONS', 2)
     conn, bucket = day_conn(), FakeBucket()
     pub.Publisher(conn, bucket, today=TODAY).run('backfill')
     old = days(bucket)['2026-01-02']['key'][3:]
     conn.brokers += day_rows('2026-01-06')
+    monkeypatch.setattr(pub, 'BROKER_DAYS_FROM', '2026-01-05')          # the window's start moves past 2026-01-02
     seen = during_wait(bucket)
     capsys.readouterr()
     p = pub.Publisher(conn, bucket, today=TODAY)

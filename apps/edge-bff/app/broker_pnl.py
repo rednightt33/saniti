@@ -24,7 +24,16 @@ sections 3 and 5): the Broker P&L page's data, for the principal of each request
 
 Every terminal-api call carries the principal's headers (terminal_access.headers), every route refuses a page-sent
 terminal header first (terminal_access.guard), and every answer goes through terminal_access.relayed (the contract's
-refusal shapes, client.public_data on the JSON). The stock route checks the bundle request as the Terminal relay does
+refusal shapes, client.public_data on the JSON).
+
+EXEC-BROKER-PNL BP-SVC (the user 2026-12-05: "Jalankan servis opsi C"): with BROKER_PNL_WORKER_URL (and its key) set,
+the aggregate and the Custom queries go to the private broker-pnl-worker instead (apps/broker-pnl-worker: the same
+request, the same answer, computed from the published broker day files in memory, never PostgreSQL per request):
+POST /v1/aggregate and /v1/custom with x-broker-pnl-worker-key and x-broker-pnl-owner (the screener-worker's owner tag,
+HMAC of the owner key: the worker shares its slots per owner without learning who). Its answer goes through the same rule
+(terminal_access.refused_answer for a refusal, client.public_data on the JSON, the raw Custom relay's byte check); the
+worker applies no plan, so no capabilities acknowledgement is asked of it: the routes' own capabilities gate the owner,
+as for terminal-api's page queries. Empty, the queries go to terminal-api as before. The stock route checks the bundle request as the Terminal relay does
 (terminal_access.check: the plan's tickers and datasets) before terminal-api is asked, reads only the files its window
 needs (a yearly file of an earlier year, or the broker archive when the yearly files cover the window, is never
 downloaded), checks each file's bytes against the sha256 the bundle announced, and keeps the checked bytes by sha256
@@ -54,11 +63,12 @@ import httpx
 from fastapi import Depends, Request
 from fastapi.responses import JSONResponse, Response
 
-from . import catalog, pnl_criteria, terminal_access
-from .client import PRIVATE_KEYS
+from . import catalog, pnl_criteria, terminal_access, wake
+from .client import PRIVATE_KEYS, public_data
 from .config import BETA, LIVE
 from .errors import Refusal, refusal
 from .pages import PageFiles
+from .screener import owner_tag
 
 logger = logging.getLogger('edge_bff.broker_pnl')
 
@@ -95,6 +105,9 @@ TIMEOUT, CUSTOM_TIMEOUT = 30, 75       # seconds; terminal-api's custom query ma
 UNSAFE_BYTES = re.compile(rb'"(?:' + b'|'.join(re.escape(k.encode()) for k in sorted(PRIVATE_KEYS)) + rb')"\s*:'
                           rb'|railway\.internal|\\u', re.I)
 RAW_GZIP_LEVEL = 1                     # the Custom answer's gzip: fast over tens of MB (the page is the beta's admin)
+# EXEC-BROKER-PNL BP-SVC: the broker-pnl-worker's routes for terminal-api's two page queries, and its headers
+WORKER_ROUTES = {'broker_pnl/aggregate': '/v1/aggregate', 'broker_pnl/custom': '/v1/custom'}
+WORKER_KEY_HEADER, WORKER_OWNER_HEADER = 'x-broker-pnl-worker-key', 'x-broker-pnl-owner'
 
 TEXT = {
     'NOT_CONFIGURED': 'The Broker P&L is not available on this server right now. Nothing on this page changed; try '
@@ -277,16 +290,43 @@ class BrokerPnl:
     def __init__(self, settings):
         self.settings = settings
         self.files = PageFiles(settings, FAMILY, NAME, 'Broker P&L', NAMES)
-        self.http, self.slow = None, None
+        self.http, self.slow, self.worker = None, None, None
         self.bodies: OrderedDict[str, bytes] = OrderedDict()       # sha256 -> checked gzip bytes
         self.answers: OrderedDict[tuple, bytes] = OrderedDict()    # (ticker, from, shas) -> the answer's JSON
 
     async def aclose(self):
         await self.files.aclose()
-        for c in (self.http, self.slow):
+        for c in (self.http, self.slow, self.worker):
             if c is not None:
                 await c.aclose()
-        self.http = self.slow = None
+        self.http = self.slow = self.worker = None
+
+    def upstream(self, p, path, slow=False):
+        """(client, URL, headers, terminal) of one page query (WORKER_ROUTES): the broker-pnl-worker when
+        BROKER_PNL_WORKER_URL is set (its key and the owner's tag; terminal False: it applies no plan, so no
+        acknowledgement is asked of it), else terminal-api with the principal's headers."""
+        if self.settings.broker_pnl_worker_url:
+            if self.worker is None:
+                # EXEC-U4-WORKERS: a worker woken from sleep is reached again once it answers (app/wake.py)
+                self.worker = httpx.AsyncClient(timeout=CUSTOM_TIMEOUT, follow_redirects=False, trust_env=False,
+                                                transport=wake.async_transport('broker-pnl-worker'))
+            key = self.settings.broker_pnl_worker_key
+            sent = {'content-type': 'application/json', WORKER_KEY_HEADER: key,
+                    **({WORKER_OWNER_HEADER: owner_tag(key, p.owner_key)} if p.owner_key else {})}
+            return self.worker, f'{self.settings.broker_pnl_worker_url}{WORKER_ROUTES[path]}', sent, False
+        return (self.client(slow), f'{self.settings.terminal_url}/api/terminal/v1/{path}',
+                terminal_access.headers(self.settings, p), True)
+
+    @staticmethod
+    def answered(p, status, data, headers, where, terminal):
+        """terminal_access.relayed for terminal-api; for the worker the same rule without the plan acknowledgement: a 2xx
+        through client.public_data, a refusal as terminal_access.refused_answer maps terminal-api's (the worker answers
+        terminal-api's codes: 400 custom_range_too_long, 429 busy with retry_after_s, 404 broker_pnl_not_refreshed)."""
+        if terminal:
+            return terminal_access.relayed(p, status, data, headers, where)
+        if 200 <= status < 300:
+            return None, public_data(data)
+        return terminal_access.refused_answer(status, data, headers, f'broker-pnl-worker {where}'), None
 
     def client(self, slow=False):
         if slow:
@@ -314,19 +354,22 @@ class BrokerPnl:
         raise refused
 
     async def relay(self, auth, p, path, body, slow=False):
-        """POST a checked body to terminal-api's /<path> for p; the relayed JSON answer, or a refusal raised."""
-        sent = terminal_access.headers(self.settings, p)
+        """POST a checked body to terminal-api's /<path> for p (a page query to the broker-pnl-worker when it is set,
+        upstream); the relayed JSON answer, or a refusal raised."""
+        if path in WORKER_ROUTES:
+            client, url, sent, terminal = self.upstream(p, path, slow)
+        else:
+            client, url = self.client(slow), f'{self.settings.terminal_url}/api/terminal/v1/{path}'
+            sent, terminal = terminal_access.headers(self.settings, p), True
         try:
-            answer = await self.client(slow).request('POST', f'{self.settings.terminal_url}/api/terminal/v1/{path}',
-                                                     content=json.dumps(body, separators=(',', ':')).encode(),
-                                                     headers=sent)
+            answer = await client.request('POST', url, content=json.dumps(body, separators=(',', ':')).encode(), headers=sent)
             try:
                 data = answer.json()
             except ValueError:
                 data = None
         except httpx.HTTPError:
             return None, failure('UNAVAILABLE', 503)
-        refused, data = terminal_access.relayed(p, answer.status_code, data, answer.headers, path)
+        refused, data = self.answered(p, answer.status_code, data, answer.headers, path, terminal)
         if refused is not None:
             await self.refuse(auth, p, refused)
         if not isinstance(data, dict):
@@ -335,20 +378,20 @@ class BrokerPnl:
 
     async def relay_raw(self, auth, p, path, body):
         """POST as relay does, for an answer too large to parse in this process (the beta's Custom, UNSAFE_BYTES): a 2xx
-        JSON object terminal-api acknowledged whose bytes hold nothing public_data would change is sent to the page as it
-        is (gzip); any other answer, a refusal included, goes through relay's rule (terminal_access.relayed)."""
-        sent = terminal_access.headers(self.settings, p)
+        JSON object terminal-api acknowledged (the broker-pnl-worker applies no plan: nothing to acknowledge) whose bytes
+        hold nothing public_data would change is sent to the page as it is (gzip); any other answer, a refusal included,
+        goes through relay's rule (answered)."""
+        client, url, sent, terminal = self.upstream(p, path, True)
         try:
-            answer = await self.client(True).request('POST', f'{self.settings.terminal_url}/api/terminal/v1/{path}',
-                                                     content=json.dumps(body, separators=(',', ':')).encode(),
-                                                     headers=sent)
+            answer = await client.request('POST', url, content=json.dumps(body, separators=(',', ':')).encode(), headers=sent)
         except httpx.HTTPError:
             return failure('UNAVAILABLE', 503)
         raw = answer.content
 
         def clean():
             return raw.lstrip()[:1] == b'{' and UNSAFE_BYTES.search(raw) is None
-        if 200 <= answer.status_code < 300 and terminal_access.acknowledged(p, answer.headers) and await asyncio.to_thread(clean):
+        acknowledged = terminal_access.acknowledged(p, answer.headers) if terminal else True
+        if 200 <= answer.status_code < 300 and acknowledged and await asyncio.to_thread(clean):
             packed = await asyncio.to_thread(gzip.compress, raw, RAW_GZIP_LEVEL, mtime=0)
             return Response(packed, media_type='application/json',
                             headers={'Content-Encoding': 'gzip', 'Cache-Control': 'private, no-store'})
@@ -356,7 +399,7 @@ class BrokerPnl:
             data = answer.json()
         except ValueError:
             data = None
-        refused, data = terminal_access.relayed(p, answer.status_code, data, answer.headers, path)
+        refused, data = self.answered(p, answer.status_code, data, answer.headers, path, terminal)
         if refused is not None:
             await self.refuse(auth, p, refused)
         if not isinstance(data, dict):
@@ -452,7 +495,7 @@ class BrokerPnl:
         view_local = auth.need(f'{FAMILY}.view')
 
         async def broker_pnl_aggregate(request: Request, p=Depends(view_write)):
-            if not self.settings.terminal_url:
+            if not (self.settings.terminal_url or self.settings.broker_pnl_worker_url):
                 return failure('NOT_CONFIGURED', 503)
             asked = aggregate_request(await request.body())
             data, failed = await self.relay(auth, p, 'broker_pnl/aggregate', asked)
@@ -467,7 +510,7 @@ class BrokerPnl:
             return await self.stock(auth, p, ticker.upper())
 
         async def broker_pnl_custom(request: Request, p=Depends(custom_write)):
-            if not self.settings.terminal_url:
+            if not (self.settings.terminal_url or self.settings.broker_pnl_worker_url):
                 return failure('NOT_CONFIGURED', 503)
             asked = custom_request(await request.body())
             return await self.relay_raw(auth, p, 'broker_pnl/custom', asked)

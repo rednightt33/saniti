@@ -140,6 +140,10 @@ class Settings:
     screener_worker_url: str = ''
     screener_worker_key: str = field(default='', repr=False)
     screener_timeout_seconds: float = 0
+    # EXEC-BROKER-PNL BP-SVC (the user 2026-12-05: "Jalankan servis opsi C"): the private broker-pnl-worker and its shared
+    # key; both empty = the Broker P&L page's aggregate and Custom queries go to terminal-api as before (app/broker_pnl.py)
+    broker_pnl_worker_url: str = ''
+    broker_pnl_worker_key: str = field(default='', repr=False)
     # EXEC-BACKTEST-REVAMP P5: the owners with every admin right (app/rights.py), EDGE_ADMIN_OWNERS as a comma list;
     # default the one owner (EDGE_OWNER) until EDGE-MULTIUSER
     admin_owners: tuple = ()
@@ -273,6 +277,8 @@ class Settings:
                 screener_worker_url=os.environ.get('SCREENER_WORKER_URL', '').strip().rstrip('/'),
                 screener_worker_key=os.environ.get('SCREENER_WORKER_KEY', ''),
                 screener_timeout_seconds=float(os.environ.get('SCREENER_TIMEOUT_SECONDS', '0')),
+                broker_pnl_worker_url=os.environ.get('BROKER_PNL_WORKER_URL', '').strip().rstrip('/'),
+                broker_pnl_worker_key=os.environ.get('BROKER_PNL_WORKER_KEY', ''),
                 admin_owners=admin_owners_of(os.environ.get('EDGE_ADMIN_OWNERS'), required('EDGE_OWNER'),
                                              switch_of('EDGE_MULTIUSER')),
                 multiuser=switch_of('EDGE_MULTIUSER'),
@@ -428,6 +434,14 @@ class Settings:
             raise ValueError('SCREENER_WORKER_URL must use the Railway private screener-worker endpoint')
         if self.screener_worker_url and not 1 <= self.screener_timeout_seconds <= 3600:
             raise ValueError('SCREENER_TIMEOUT_SECONDS is required with SCREENER_WORKER_URL (the worker deadline, 1 s to 3600 s)')
+        if bool(self.broker_pnl_worker_url) != bool(self.broker_pnl_worker_key):
+            raise ValueError('BROKER_PNL_WORKER_URL and BROKER_PNL_WORKER_KEY are set together or not at all')
+        if self.broker_pnl_worker_key and len(self.broker_pnl_worker_key) < 32:
+            raise ValueError('BROKER_PNL_WORKER_KEY must be at least 32 characters')
+        if self.broker_pnl_worker_url and self.environment != 'local' and (
+                urlsplit(self.broker_pnl_worker_url).hostname != 'broker-pnl-worker.railway.internal'
+                or urlsplit(self.broker_pnl_worker_url).scheme != 'http'):
+            raise ValueError('BROKER_PNL_WORKER_URL must use the Railway private broker-pnl-worker endpoint')
         if self.backtest_queued_per_owner < 1:
             raise ValueError('BACKTEST_QUEUED_PER_OWNER must be at least 1')
         if self.orc_timeout_seconds < 3900 or self.session_seconds < 60 or self.heartbeat_seconds <= 0 or self.poll_seconds <= 0 or self.lease_seconds < self.heartbeat_seconds * 2:

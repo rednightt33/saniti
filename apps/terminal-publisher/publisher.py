@@ -24,8 +24,9 @@ Modes (TERMINAL_PUBLISH_MODE, or the first argument):
                 since its last run (C7.4 A), backfill every series.
   fixed_income  every bond's files (EXEC-FI-TERMINAL; initial load): `daily` publishes the bond years whose stamp changed
                 and `backfill` every year, as for the prices.
-  broker-days   every Screener broker day file of the window (EXEC-SCREENER-FLOW-CANDLES P4: the first fill, a repair;
-                publish_broker_days). A large read (60 dates, about 1.47 M rows): run scripts/restart_postgres.py after it
+  broker-days   every broker day file of the window (EXEC-SCREENER-FLOW-CANDLES P4: the first fill, a repair;
+                publish_broker_days): every broker date from broker_pnl.SESSIONS_FROM (2025-01-02, EXEC-BROKER-PNL BP-SVC).
+                A large read (about 440 dates and 10.8 M rows at the end of 2026): run scripts/restart_postgres.py after it
                 (AGENTS.md, Postgres memory after large updates).
   radar         EXEC-RADAR R5: rebuild the Radar files (radar.py) whatever their stamp; daily and backfill rebuild them when
                 the stamp changed (verification/radar/FILES.md).
@@ -117,9 +118,11 @@ Objects (all under v1/; <sha> is the sha256 of the object's gzip bytes, ERRORS M
                                    is the first 16 hex of the sha256 (the form terminal-api accepts); state.json
                                    `xsection` = {name: {key, sha256, bytes, rows, as_of}} is their manifest.
                                    `broker-YYYY-MM-DD` (EXEC-SCREENER-FLOW-CANDLES P4, user 2026-11-07): the stock rows of
-                                   Feature 05 on one trade date, one file per date of the BROKER_DAY_SESSIONS newest
-                                   (verification/screener/P4_BROKER_DAYS.md); state.json `broker_days_checked_at` and
-                                   `broker_day_stamps` are the publisher's own (terminal-api does not serve them)
+                                   Feature 05 on one trade date, one file per broker date from BROKER_DAYS_FROM (EXEC-
+                                   BROKER-PNL BP-SVC: the broker-pnl-worker reads them all, the screener-worker the newest
+                                   BROKER_DAY_SESSIONS; verification/screener/P4_BROKER_DAYS.md); state.json
+                                   `broker_days_checked_at` and `broker_day_stamps` are the publisher's own (terminal-api
+                                   does not serve them)
   radar/{name}.<sha16>.json.gz     EXEC-RADAR R5 (user go 2026-11-14): the Radar's files (radar.py: radar-meta,
                                    radar-days, radar-board-YYYY-MM-DD, radar-f-<filter>), indexed in state.json `radar`
                                    (radar_entries; terminal-api serves the index to the EDGE gateway only, never on /state)
@@ -545,8 +548,22 @@ XSECTION_REBUILT_BY = {'price': ('daily', 'backfill', 'packs'), 'actions': ('dai
 # ---- EXEC-SCREENER-FLOW-CANDLES P4 (user 2026-11-07, under EXEC-BROKER-DELTA): broker data for the Screener ---------------
 # One xsection file per Feature 05 trade date, `broker-YYYY-MM-DD` (user 2026-11-07: "hari baru = satu file baru, tanggal
 # berubah = file tanggal itu diganti"; K1: the 60 newest sessions). verification/screener/P4_BROKER_DAYS.md is the contract
-# with apps/screener-worker; P4 computes no indicator.
+# with apps/screener-worker and apps/broker-pnl-worker; P4 computes no indicator.
+# K1: the Screener's window, the newest 60 broker dates (the screener-worker reads those of the index, broker.ts
+# brokerWindow; the actions file's basis column covers them)
 BROKER_DAY_SESSIONS = 60
+# EXEC-BROKER-PNL BP-SVC (the user 2026-12-05: "Jalankan servis opsi C"): the files cover every broker date from the
+# Broker P&L's first session (broker_pnl.SESSIONS_FROM, CONTRACT 1B), so the broker-pnl-worker reads any Custom range from
+# files; the screener-worker still reads only the newest BROKER_DAY_SESSIONS of them
+BROKER_DAYS_FROM = broker_pnl.SESSIONS_FROM
+# a daily run builds at most this many dates that have no file yet, newest first (the first fill of BROKER_DAYS_FROM's
+# window, about 380 dates, spreads over the runs: no daily run reads more than the old window's first fill, 60 dates of
+# about 24,500 rows); the mode broker-days builds every date at once (a large read: restart Postgres after it)
+BROKER_DAYS_NEW_PER_RUN = BROKER_DAY_SESSIONS
+# the sweep run compares the stamps of the newest BROKER_DAY_SESSIONS dates and of one slice of this many older dates,
+# in turn (every older date about once in a week of sessions): a stamp read of every date since 2025-01-02 would read
+# ten million rows each day
+BROKER_DAY_SWEEP_SLICE = BROKER_DAY_SESSIONS
 # daily and backfill maintain the files and the manual mode broker-days (the first fill, a repair) rebuilds every window
 # date; backfill rebuilds every window date too, as it republishes every other file (an unchanged one is not put again,
 # store). Every other mode carries the entries forward unchanged.
@@ -558,14 +575,14 @@ BROKER_DAY_COLUMNS = ['b', 'i', 'm', 'bv', 'sv', 'bl', 'sl', 'bf', 'sf']
 BROKER_DAY_INVESTOR_TYPES = ['Domestic', 'Foreign']          # the table's CHECK (investor_type)
 BROKER_DAY_BOARDS = ['Regular', 'Nego', 'Tunai']             # the table's CHECK (market_board)
 F05 = BROKER_TABLES['stock']
-# the window: the BROKER_DAY_SESSIONS newest distinct trade dates, by an index skip scan on
-# Feature_05_Foreign_Domestic_Broker_Detail_trade_date_idx (each step one max(trade_date) below the previous date, a
-# backward probe of the index); never a SELECT DISTINCT over the table
-BROKER_DAYS_WINDOW_SQL = ('WITH RECURSIVE d(trade_date, n) AS ('
-                          f'SELECT max(trade_date), 1 FROM public."{F05}" '
+# the window: every distinct trade date from BROKER_DAYS_FROM, by an index skip scan on
+# Feature_05_Foreign_Domestic_Broker_Detail_trade_date_idx (each step one min(trade_date) above the previous date, a
+# forward probe of the index, as feature_09_sessions); never a SELECT DISTINCT over the table
+BROKER_DAYS_WINDOW_SQL = ('WITH RECURSIVE d(trade_date) AS ('
+                          f'SELECT min(trade_date) FROM public."{F05}" WHERE trade_date >= %s::date '
                           'UNION ALL '
-                          f'SELECT (SELECT max(f.trade_date) FROM public."{F05}" f WHERE f.trade_date < d.trade_date), '
-                          'd.n + 1 FROM d WHERE d.trade_date IS NOT NULL AND d.n < %s) '
+                          f'SELECT (SELECT min(f.trade_date) FROM public."{F05}" f WHERE f.trade_date > d.trade_date) '
+                          'FROM d WHERE d.trade_date IS NOT NULL) '
                           'SELECT trade_date::text FROM d WHERE trade_date IS NOT NULL ORDER BY 1')
 # one date's stock rows (about 24,500, K6) through the trade_date index; ordered here, in code point order (the database
 # collation need not be)
@@ -1083,6 +1100,17 @@ def day_stamp(rows=0, bv=0, sv=0, h=0):
     """The per-date stamp in state.json broker_day_stamps: rows, the sums of buy and sell value and the sum of the row
     hashes (BROKER_DAY_STAMPS_SQL; a date without stock rows has the zero stamp)."""
     return f'rows={rows};bv={bv};sv={sv};h={h}'
+
+
+def sweep_dates(window):
+    """The dates whose stamps the sweep run compares (EXEC-BROKER-PNL BP-SVC): the newest BROKER_DAY_SESSIONS of the
+    window, and of the older ones the slice of BROKER_DAY_SWEEP_SLICE dates whose turn it is (the window's length picks
+    it, so each new broker date moves the turn on: every older date is compared once in a round of slices)."""
+    newest, older = window[-BROKER_DAY_SESSIONS:], window[:-BROKER_DAY_SESSIONS]
+    if not older:
+        return list(newest)
+    turn = len(window) % math.ceil(len(older) / BROKER_DAY_SWEEP_SLICE)
+    return older[turn * BROKER_DAY_SWEEP_SLICE:(turn + 1) * BROKER_DAY_SWEEP_SLICE] + list(newest)
 
 
 def broker_day_doc(date, rows):
@@ -1724,8 +1752,10 @@ class Publisher:
         any, from broker_days_window; each ticker's statuses from published_basis. The log names the window and how many
         tickers this file had to measure itself (basis_of)."""
         rows, outside = read_actions(self.conn, kind, self.price_first_year)
-        days = sorted(m.group(1) for n in (previous or {}) if (m := BROKER_DAY_NAME.fullmatch(n)))
-        first = days[0] if days else ((self.broker_days_window() or [None])[0] if self.basis_through else None)
+        # the Screener's window: the newest BROKER_DAY_SESSIONS of the indexed broker days (the files reach back to
+        # BROKER_DAYS_FROM for the Broker P&L; the screener-worker reads only these, broker.ts brokerWindow)
+        days = sorted(m.group(1) for n in (previous or {}) if (m := BROKER_DAY_NAME.fullmatch(n)))[-BROKER_DAY_SESSIONS:]
+        first = days[0] if days else ((self.broker_days_window()[-BROKER_DAY_SESSIONS:] or [None])[0] if self.basis_through else None)
         before, read = set(self.basis_cache), []
         basis = action_basis_column(rows, first, self.basis_through, lambda t: self.published_basis(t, read))
         return xsection_actions_doc(rows, basis), len(rows), events_through, {
@@ -1765,9 +1795,9 @@ class Publisher:
 
     # ---- broker day files (EXEC-SCREENER-FLOW-CANDLES P4, user 2026-11-07; P4_BROKER_DAYS.md section 2) ---------------
     def broker_days_window(self):
-        """The BROKER_DAY_SESSIONS newest Feature 05 trade dates, oldest first (BROKER_DAYS_WINDOW_SQL: an index skip
-        scan, one backward probe of the trade_date index per date)."""
-        return [d for (d,) in self.conn.execute(BROKER_DAYS_WINDOW_SQL, (BROKER_DAY_SESSIONS,)).fetchall()]
+        """Every Feature 05 trade date from BROKER_DAYS_FROM, oldest first (BROKER_DAYS_WINDOW_SQL: an index skip scan,
+        one forward probe of the trade_date index per date)."""
+        return [d for (d,) in self.conn.execute(BROKER_DAYS_WINDOW_SQL, (BROKER_DAYS_FROM,)).fetchall()]
 
     def broker_rounds(self, since):
         """The finished broker rounds (Monitoring_Stockbit_Update: mode APPLY, status SUCCESS) whose finished_at is after
@@ -1798,7 +1828,10 @@ class Publisher:
           round    a finished broker round lists it (broker_rounds after state.json broker_days_checked_at);
           stamp    on the sweep run only (`sweep`, 07:30 WIB), its stamp (day_stamp of the stock rows) differs from
                    state.json broker_day_stamps[date]: the safety net for a Feature 05 change outside a round. Only that
-                   run aggregates the window.
+                   run aggregates stamps, of the newest BROKER_DAY_SESSIONS dates and one slice of the older ones in
+                   turn (sweep_dates).
+        EXEC-BROKER-PNL BP-SVC: the window is every broker date from BROKER_DAYS_FROM; a daily run builds at most
+        BROKER_DAYS_NEW_PER_RUN `new` dates, newest first, and the others wait for the next runs (logged `waiting`).
         backfill and broker-days rebuild every window date (`all`). A built file whose sha256 equals its entry is not put
         again (store; put at once, as the other xsection files, before state.json). An entry outside the window is
         dropped; delete_replaced deletes its object after the usual wait. A date that fails keeps its previous entry and
@@ -1841,11 +1874,16 @@ class Publisher:
                 for d in dates:
                     if d in in_window:
                         reasons.setdefault(d, 'round')
-            stamps = self.broker_day_stamps_of(window if full or check else sorted(reasons), stocks)
-            if check:
-                for d in window:
-                    if d not in reasons and stamps_before.get(d) != stamps[d]:
-                        reasons[d] = 'stamp'
+            # EXEC-BROKER-PNL BP-SVC: a daily run builds the BROKER_DAYS_NEW_PER_RUN newest dates without a file; the
+            # older ones wait for the next runs (the first fill back to BROKER_DAYS_FROM)
+            waiting = sorted((d for d, r in reasons.items() if r == 'new'), reverse=True)[BROKER_DAYS_NEW_PER_RUN:] if mode == 'daily' else []
+            for d in waiting:
+                del reasons[d]
+            checked = sweep_dates(window) if check else []
+            stamps = self.broker_day_stamps_of(window if full else sorted(set(reasons) | set(checked)), stocks)
+            for d in checked:
+                if d not in reasons and stamps_before.get(d) != stamps[d]:
+                    reasons[d] = 'stamp'
         except Exception as e:  # noqa: BLE001 - the class only; every entry, stamp and the check time are kept
             self.broker_days_failed = ['plan']
             log('broker_days_failed', step='plan', error=type(e).__name__, kept=len(entries))
@@ -1885,8 +1923,8 @@ class Publisher:
             carried=sum(1 for d in window if f'broker-{d}' in entries and d not in built), dropped=dropped,
             failed=sorted(failed), bytes=put_bytes,
             window_bytes=sum(self.xsection[f'broker-{d}']['bytes'] for d in window if f'broker-{d}' in self.xsection),
-            seconds=round(time.monotonic() - started, 1), reasons=by_reason, rounds=len(rounds), stamps_checked=check,
-            checked_at=checked_at)
+            seconds=round(time.monotonic() - started, 1), reasons=by_reason, rounds=len(rounds), stamps_checked=len(checked),
+            waiting=len(waiting), checked_at=checked_at)
 
     def publish_page(self, family, mode, state, previous, universe):
         """EXEC-RADAR R5 (user go 2026-11-14), EXEC-OVERVIEW (user go 2026-11-15): a page family's files (PAGES: radar.py,

@@ -132,6 +132,21 @@ test('the window: the index entries named broker-YYYY-MM-DD with a real date, th
   assert.deepEqual(brokerWindow(null), []);
 });
 
+test('EXEC-BROKER-PNL BP-SVC: an index of every broker date from 2025-01-02 still gives the newest 60 (the publisher keeps the older days for the broker-pnl-worker)', () => {
+  const entry = (k: number) => ({ key: `k${k}`, sha256: String(k % 10).repeat(64), bytes: 100 + k, rows: 1, as_of: null });
+  // every weekday from 2025-01-02 to 2026-11-09 (publisher.py BROKER_DAYS_FROM = broker_pnl.SESSIONS_FROM), in an order
+  // that is not the dates' (state.json keeps the names as the publisher wrote them)
+  const dates: string[] = [];
+  for (const d = new Date('2025-01-02T00:00:00Z'); d <= new Date('2026-11-09T00:00:00Z'); d.setUTCDate(d.getUTCDate() + 1))
+    if (d.getUTCDay() % 6) dates.push(d.toISOString().slice(0, 10));
+  const index: Record<string, ReturnType<typeof entry>> = { price: entry(1), actions: entry(2) };
+  [...dates].sort((a, b) => (a.slice(8) + a < b.slice(8) + b ? -1 : 1)).forEach((d, k) => { index[`broker-${d}`] = entry(10 + k) });
+  assert.ok(dates.length > 450);
+  const w = brokerWindow(index);
+  assert.deepEqual(w.map(x => x.date), dates.slice(-60).reverse());
+  assert.ok(w.every(x => x.date >= dates[dates.length - 60]), 'no day older than the newest 60');
+});
+
 /** every row of ticker t in the store, as [date, broker, investor, board, bv, sv, bl, sl, bf, sf] */
 const storeRows = (s: BrokerStore, t: string) => {
   const r = brokerRowsOf(s, s.tickers.indexOf(t));

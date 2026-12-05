@@ -1,6 +1,6 @@
 /* One snapshot: a publication's meta, closes and broker days put on the meta's session axis, with the five preset
    periods walked once (figures.ts buildPreset), so an aggregate reads stored positions and a Custom range walks only its
-   own days. A snapshot never changes; a refresh builds the next one and swaps it in whole (refresh.ts).
+   own days. A snapshot never changes; a refresh builds the next one and swaps it in whole (publication.ts).
 
    The session axis is the meta's `sessions` (every broker date from 2025-01-02 to as_of, the SQL's feature_09_sessions).
    Per stock of the meta's universe (feature_09_universe), on that axis:

@@ -12,7 +12,7 @@
    4. Grants: POST /broker_pnl for the meta, POST /xsection for the price file and the broker days (batches of 16), each
       URL checked against the index's sha256 and size and the bucket origin. The files are read by TerminalClient (its
       disk cache by sha256 when BROKER_PNL_CACHE_DIR is set), the price file in a thread of its own (price-thread.ts).
-   5. Build: the session axis, the closes and factors (snapshot.ts), the five presets walked (figures.ts buildPreset),
+   5. Build: the session axis, the closes and factors (book.ts), the five presets walked (figures.ts buildPreset),
       then the swap, all-or-nothing: any failure keeps the previous snapshot serving and logs refresh_failed.
    Old days (a Custom range before the presets' window) are read on demand by OldDays from the same publication's index
    and kept in a least-recently-used cache of BROKER_PNL_OLD_DAYS days (a day leaving the presets' window, as YTD
@@ -27,8 +27,8 @@ import type { Granted, IndexEntry, State, TerminalApi } from './api.ts';
 import { CLOSES_FROM, dayRecord, parseMeta } from './data.ts';
 import type { BrokerRegistry, Closes, DayRecord, Meta } from './data.ts';
 import { Scratch, buildPreset } from './figures.ts';
-import { baseSnapshot, snapshotBytes } from './snapshot.ts';
-import type { Snapshot } from './snapshot.ts';
+import { baseSnapshot, snapshotBytes } from './book.ts';
+import type { Snapshot } from './book.ts';
 
 export const POLL_MS = 60_000;
 export const BACKOFF_MAX_STEPS = 4;              // 60 s, 120 s, 240 s, 480 s, 960 s at most

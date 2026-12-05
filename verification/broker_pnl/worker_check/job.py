@@ -5,7 +5,8 @@ and asks the database the same questions terminal-api asks:
   * the meta (apps/terminal-publisher/broker_pnl.py's own SQL: the newest refresh's as_of and calculated_at, the preset
     periods, the sessions from SESSIONS_FROM, the common stocks, the basis decisions the refresh applied, the factor at
     full precision as the publisher now writes it);
-  * the closes the price xsection file holds (final daily closes of those stocks from 2024-10-01 to as_of);
+  * the closes the price xsection file holds (each stock's last final close before SESSIONS_FROM, however old, and every
+    final close from SESSIONS_FROM to as_of);
   * the Feature 05 rows the broker day files hold (every board: the worker keeps the Regular one) for the sessions of the
     presets' window and of each Custom range of params.json (COPY to a file, never Python objects);
   * terminal-api's answers (apps/terminal-api/app/broker_pnl.py, its SQL and its rounding): feature_09_aggregate for
@@ -38,7 +39,6 @@ import pub_broker_pnl as pub  # noqa: E402  (apps/terminal-publisher/broker_pnl.
 
 P = json.load(open('params.json'))
 OUT_DIR = P.get('out', 'data')
-CLOSES_FROM = '2024-10-01'
 
 
 def out(name, value):
@@ -68,8 +68,13 @@ with psycopg.connect(os.environ['DATABASE_URL'], connect_timeout=30, application
                  'basis_rows': len(applied), 'terms': sum(1 for r in applied if r[4] == 'terms' and r[3] != 1)})
     # the closes (the price xsection file's t, d, c)
     t0 = time.monotonic()
-    rows = run('SELECT ticker, date::text, close::float8 FROM public."Price_Stock_Indonesia_IDX" WHERE timeframe = \'Daily\' AND is_final '
-               'AND date BETWEEN %s AND %s AND ticker = ANY(%s) ORDER BY ticker, date', (CLOSES_FROM, as_of, stocks))
+    # the price file holds every final close from its first year: the worker keeps the last one before SESSIONS_FROM
+    # however old (a stock suspended through 2025 keeps its seed close), then every one from SESSIONS_FROM
+    rows = run('SELECT t.ticker, s.date::text, s.close::float8 FROM unnest(%s::text[]) AS t(ticker) CROSS JOIN LATERAL '
+               '(SELECT p.date, p.close FROM public."Price_Stock_Indonesia_IDX" AS p WHERE p.ticker = t.ticker AND p.timeframe = \'Daily\' '
+               'AND p.is_final AND p.date < %s::date ORDER BY p.date DESC LIMIT 1) AS s '
+               'UNION ALL SELECT ticker, date::text, close::float8 FROM public."Price_Stock_Indonesia_IDX" WHERE timeframe = \'Daily\' '
+               'AND is_final AND date BETWEEN %s AND %s AND ticker = ANY(%s) ORDER BY 1, 2', (stocks, pub.SESSIONS_FROM, pub.SESSIONS_FROM, as_of, stocks))
     json.dump({'columns': ['t', 'd', 'c'], 't': [r[0] for r in rows], 'd': [r[1] for r in rows], 'c': [r[2] for r in rows]}, open(f'{OUT_DIR}/closes.json', 'w'))
     out('closes', {'rows': len(rows), 'ms': ms(t0)})
     # the broker days: the presets' window and every Custom range
@@ -78,15 +83,18 @@ with psycopg.connect(os.environ['DATABASE_URL'], connect_timeout=30, application
     for lo, hi in P['custom']:
         days |= {d for d in sessions if lo <= d <= hi}
     days = sorted(days)
+    # one COPY per date (the trade_date index; a file per date, so the check holds one day's rows at a time)
     t0, n = time.monotonic(), 0
-    q = sql.SQL('COPY (SELECT trade_date::text, ticker, broker, investor_type, market_board, buy_value::float8, sell_value::float8, '
-                'buy_lots::float8, sell_lots::float8 FROM public."Feature_05_Foreign_Domestic_Broker_Detail" '
-                'WHERE trade_date = ANY({}::date[]) AND ticker = ANY({}::text[])) TO STDOUT').format(sql.Literal(days), sql.Literal(stocks))
-    with open(f'{OUT_DIR}/broker.tsv', 'wb') as f, c.cursor().copy(q) as cp:
-        for chunk in cp:
-            chunk = bytes(chunk)
-            f.write(chunk)
-            n += chunk.count(b'\n')
+    os.makedirs(f'{OUT_DIR}/broker', exist_ok=True)
+    for d in days:
+        q = sql.SQL('COPY (SELECT ticker, broker, investor_type, market_board, buy_value::float8, sell_value::float8, '
+                    'buy_lots::float8, sell_lots::float8 FROM public."Feature_05_Foreign_Domestic_Broker_Detail" '
+                    'WHERE trade_date = {}::date AND ticker = ANY({}::text[])) TO STDOUT').format(sql.Literal(d), sql.Literal(stocks))
+        with open(f'{OUT_DIR}/broker/{d}.tsv', 'wb') as f, c.cursor().copy(q) as cp:
+            for chunk in cp:
+                chunk = bytes(chunk)
+                f.write(chunk)
+                n += chunk.count(b'\n')
     out('broker_rows', {'days': len(days), 'first': days[0], 'last': days[-1], 'rows': n, 'ms': ms(t0)})
     # terminal-api's answers
     expected = {'aggregate': [], 'custom': []}
@@ -102,6 +110,13 @@ with psycopg.connect(os.environ['DATABASE_URL'], connect_timeout=30, application
         st = [json.loads(r[0]) for r in run(api.CUSTOM_STOCKS_SQL, asked)]
         sides = [json.loads(r[0]) for r in run(api.CUSTOM_SIDES_SQL, asked)]
         expected['custom'].append({'from': lo, 'to': hi, 'sessions': ses, 'rows': sides, 'stocks': st, 'sql_ms': ms(t0)})
+    # the stored day values of a few stocks' broker-sides (Feature_09_Broker_Position), to explain a difference of up share
+    debug = {}
+    for t in P.get('debug', []):
+        debug[t] = [[b, inv, list(di), list(dv)] for b, inv, di, dv in run(
+            'SELECT broker, investor_type, day_index, day_net_value FROM public."Feature_09_Broker_Position" '
+            "WHERE as_of = %s AND period_key = 'YTD' AND ticker = %s ORDER BY broker, investor_type", (as_of, t))]
+    expected['debug'] = debug
     json.dump(expected, open(f'{OUT_DIR}/expected.json', 'w'))
     out('sql', {'aggregate_ms': [e['sql_ms'] for e in expected['aggregate']], 'custom_ms': [e['sql_ms'] for e in expected['custom']],
                 'custom_sides': [len(e['rows']) for e in expected['custom']]})

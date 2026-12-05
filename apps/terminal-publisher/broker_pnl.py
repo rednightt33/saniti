@@ -8,7 +8,8 @@ figure.
   broker_pnl-meta                the broker date (as_of), prices_through, the five preset periods {key, from, sessions,
                                  sides, holding, stocks}, the sessions (the broker dates from SESSIONS_FROM to as_of),
                                  every common stock {t, name, sector, industry}, the broker codes, the broker basis
-                                 decisions the walk applied, and notes (plain sentences)
+                                 decisions the walk applied (the factor with every digit: the broker-pnl-worker applies
+                                 it), and notes (plain sentences)
   broker_pnl-stocks-<period>     per stock and default filter (investor all/D/F x show all/uw/pf): the figures of
                                  Feature_09_Broker_Stock, columnar (`columns` + `rows`)
   broker_pnl-sides-<period>      per broker-side: the walk of Feature_09_Broker_Position without its daily values,
@@ -146,13 +147,14 @@ def busy(conn):
 
 
 def num(v, digits):
-    """A rounded value (an int for 0 digits), or None for no value and for NaN or infinity (the files stay valid JSON)."""
+    """A rounded value (an int for 0 digits; every digit for None), or None for no value and for NaN or infinity (the
+    files stay valid JSON)."""
     if v is None:
         return None
     f = float(v)
     if not math.isfinite(f):
         return None
-    return int(round(f)) if digits == 0 else round(f, digits)
+    return f if digits is None else int(round(f)) if digits == 0 else round(f, digits)
 
 
 def digest(value):
@@ -229,8 +231,10 @@ def build(run):
         'stocks': [{'t': t, 'name': name, 'sector': OTHER if sector == UNDEFINED else sector,
                     'industry': None if industry == UNDEFINED else industry} for t, name, sector, industry in run(STOCKS_SQL, None)],
         'brokers': [r[0] for r in run(BROKERS_SQL, (as_of,))],
+        # the factor as stored, every digit (EXEC-BROKER-PNL BP-SVC: the broker-pnl-worker multiplies the lots by it as
+        # feature_09_positions does; rounded to 10 decimals a factor below 0.1 lost a digit)
         'basis': {'columns': ['t', 'ex', 'type', 'factor', 'status', 'decided'],
-                  'rows': [[t, ex, typ, num(f, 10), st, dec] for t, ex, typ, f, st, dec in applied]},
+                  'rows': [[t, ex, typ, num(f, None), st, dec] for t, ex, typ, f, st, dec in applied]},
         'notes': notes,
     }
     files = [('broker_pnl-meta', meta, len(meta['stocks']), as_of)]

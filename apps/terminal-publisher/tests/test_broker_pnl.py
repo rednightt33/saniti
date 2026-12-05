@@ -103,6 +103,8 @@ def test_meta_names_the_broker_date_the_periods_in_order_the_stocks_and_the_appl
                               {'t': 'PLIN', 'name': 'Plaza Indonesia Realty Tbk', 'sector': 'Other', 'industry': None}]
     assert rows == 2 and meta['brokers'] == ['AK', 'YU']
     assert meta['basis'] == {'columns': ['t', 'ex', 'type', 'factor', 'status', 'decided'], 'rows': BASIS}
+    # BP-SVC: every digit of the factor the walk applied (the broker-pnl-worker multiplies the lots by it)
+    assert B.num(1 / 15, None) == 1 / 15 and B.num(1 / 15, 10) != 1 / 15 and B.num(float('nan'), None) is None
     assert len(meta['notes']) == 4 and all(isinstance(n, str) for n in meta['notes'])        # the page's string[]
     assert '2026-12-04' in meta['notes'][2] and meta['notes'][3].startswith('1 corporate action')
 

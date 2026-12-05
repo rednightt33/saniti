@@ -10,9 +10,9 @@ import { BrokerRegistry, closesOf, dayRecord, parseMeta } from '../src/data.ts';
 import type { DayRecord } from '../src/data.ts';
 import { buildPreset } from '../src/figures.ts';
 import type { DayAt } from '../src/figures.ts';
-import { baseSnapshot, viewOf } from '../src/snapshot.ts';
-import type { Snapshot } from '../src/snapshot.ts';
-import { brokerDays } from '../src/refresh.ts';
+import { baseSnapshot, viewOf } from '../src/book.ts';
+import type { Snapshot } from '../src/book.ts';
+import { brokerDays } from '../src/publication.ts';
 import { publish } from './market.ts';
 import type { Market } from './market.ts';
 

@@ -6,4 +6,5 @@
   {"period": "20D", "investor": "D", "show": "all", "brokers": [], "behaviour": "rallysell"},
   {"period": "YTD", "investor": "all", "show": "all", "brokers": [], "behaviour": "all"}
  ],
- "custom": [["2026-08-11", "2026-11-09"], ["2025-03-03", "2025-03-14"]]}
+ "custom": [["2026-08-11", "2026-11-09"], ["2025-03-03", "2025-03-14"]],
+ "debug": ["BUVA", "COCO", "DUTI", "JRPT", "KREN", "MEJA", "PADI", "SINI", "SMMA", "WMPP"]}

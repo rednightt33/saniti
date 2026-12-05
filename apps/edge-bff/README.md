@@ -279,6 +279,8 @@ checks both). No market data.
 | SCREENER_WORKER_URL | empty = feature off | `http://screener-worker.railway.internal:8080` | the worker's private Railway endpoint (`http`, host `screener-worker.railway.internal`; anything else is refused outside `EDGE_ENVIRONMENT=local`) |
 | SCREENER_WORKER_KEY | empty | `${{screener-worker.SCREENER_WORKER_KEY}}` (Railway reference; never a value here) | sent as `x-screener-worker-key` (not to `/health`); at least 32 characters; set together with the URL |
 | SCREENER_TIMEOUT_SECONDS | required with the URL | the worker's `SCREENER_DEADLINE_MS` in seconds (20 initially) | the worker's deadline; the relayed calls wait this + 30 s for its answer (1 to 3600) |
+| BROKER_PNL_WORKER_URL | empty = the Broker P&L queries go to terminal-api | `http://broker-pnl-worker.railway.internal:8080` (EXEC-BROKER-PNL BP-SVC, once the service runs) | the broker-pnl-worker's private endpoint (`http`, host `broker-pnl-worker.railway.internal`; anything else is refused outside `EDGE_ENVIRONMENT=local`): `/api/v1/broker_pnl/aggregate` and `/api/v1/broker_pnl_lab/custom` ask it instead of terminal-api (`app/broker_pnl.py`, `apps/broker-pnl-worker/CONTRACT.md`) |
+| BROKER_PNL_WORKER_KEY | empty | `${{broker-pnl-worker.BROKER_PNL_WORKER_KEY}}` (Railway reference; never a value here) | sent as `x-broker-pnl-worker-key` with the owner's tag `x-broker-pnl-owner`; at least 32 characters; set together with the URL |
 
 Tests: `tests/test_screener.py` (fake worker as a local HTTP server, disposable Postgres, the migration's verify block
 and the provisioning script's reach, one Chromium check of the tab, and the screener stage of the image).

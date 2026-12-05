@@ -9,7 +9,7 @@ import { test } from 'node:test';
 import { decodeColumnar } from '../../edge-bff/backtest/src/core/datafile.ts';
 import { CUSTOM_COLUMNS, CUSTOM_STOCK_COLUMNS, MAX_BROKERS, MAX_CUSTOM_BYTES, MAX_CUSTOM_SESSIONS, SIDE_COLUMNS, STOCK_COLUMNS } from '../src/answers.ts';
 import { FIRST_DATE, PERIODS, closesOf } from '../src/data.ts';
-import { closesInThread } from '../src/refresh.ts';
+import { closesInThread } from '../src/publication.ts';
 import { makeMarket, publish } from './market.ts';
 
 const API = readFileSync(new URL('../../terminal-api/app/broker_pnl.py', import.meta.url), 'utf8');

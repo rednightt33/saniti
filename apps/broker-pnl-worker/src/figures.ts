@@ -4,7 +4,7 @@
 
    - the walk of a broker-side (model.ts walk) over the sessions of a range [a, b] of the meta's axis, fed per session
      with n = n0 x F and px = p0 / F (rowNet, rowPx: the SQL's (buy_lots - sell_lots) x coalesce(bf.f, 1) and price /
-     coalesce(bf.f, 1)) and with the close array [seed, ff[a], ..., ff[b]] (snapshot.ts): walk's up test,
+     coalesce(bf.f, 1)) and with the close array [seed, ff[a], ..., ff[b]] (book.ts): walk's up test,
      close[d] >= close[d - 1], is then the SQL's coalesce(close >= previous close, true) (a session without its own
      close carries the last one, so it is up; before a stock's first close every value is -Infinity, so it is up), and
      its last close is the SQL's lastc. A stock without any close on or before b has no position (the SQL's join on
@@ -22,7 +22,7 @@
    Nothing here rounds: answers.ts writes the values the way terminal-api does. */
 import { BKEYS, daily, fresh, sumSides, walk } from '../../edge-bff/broker_pnl/src/model.ts';
 import type { Filters, Pos, SideLike } from '../../edge-bff/broker_pnl/src/model.ts';
-import type { DayView, Preset, Snapshot } from './snapshot.ts';
+import type { DayView, Preset, Snapshot } from './book.ts';
 
 /** a row's net lots on the published prices' basis: the SQL's n */
 export const rowNet = (n0: number, f: number): number => n0 * f;

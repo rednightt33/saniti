@@ -41,6 +41,17 @@ const refreshes = (published_at: string) => logs.events('refresh').filter(l => l
 const flowDataOf = (index: Record<string, { sha256: string }>, names: string[]) => crypto.createHash('sha256').update(names.map(n => `${n}:${index[n].sha256}`).sort().join('\n')).digest('hex');
 const brokerNames = (index: Record<string, unknown>) => Object.keys(index).filter(n => n.startsWith('broker-')).sort();
 
+test('EXEC-BROKER-PNL BP-SVC: a publication indexing more broker days than the window (every date from 2025-01-02) loads and grants only the newest 60', async () => {
+  const u = universe(6, 300), dates = sessions(u, 75);
+  const { app, fake } = await start(pubOf('2026-12-05T13:03:23Z', u, brokerOf(dates)));
+  await app.refresher.tick();
+  const s = app.state().current!;
+  assert.deepEqual(s.desc.broker.dates, dates.slice(-60), 'the snapshot holds the newest 60');
+  const granted = xsectionCalls(fake).flat().filter(n => n.startsWith('broker-')).sort();
+  assert.deepEqual(granted, dates.slice(-60).map(d => `broker-${d}`), 'no older day is granted');
+  assert.equal(brokerNames(fake.latest().state.xsection).length, 75);
+});
+
 test('broker days load beside the Phase 1 files: versions.flow_data, data.flow_through and data.broker_window on every answer, the refresh line counts them, a ticker without price is not loaded', async () => {
   const u = universe(6, 300), dates = sessions(u, 5);
   // the newest day also names a ticker the price file does not have

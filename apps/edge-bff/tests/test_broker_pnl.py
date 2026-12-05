@@ -361,3 +361,99 @@ def test_the_page_app_is_served_with_the_corporate_actions_policy(gw, monkeypatc
     assert r.headers['content-security-policy'] == gw.get('/corp_actions-app/').headers['content-security-policy']
     assert gw.get('/broker_pnl-app/assets/index-abc123.js').status_code == 200
     assert gw.get('/broker_pnl').status_code == 200
+
+
+# ---- EXEC-BROKER-PNL BP-SVC: the broker-pnl-worker in terminal-api's place -------------------------------------------------
+WORKER_URL, WORKER_KEY = 'http://broker-pnl-worker.test', 'k' * 40
+
+
+class WorkerApi(PnlApi):
+    """PnlApi plus the broker-pnl-worker's two routes (its client is made with a transport). `worker` answers them:
+    (status, JSON, headers) by route."""
+    worker = {}
+
+    def __init__(self, timeout=None, **kw):
+        super().__init__(timeout)
+
+    def answer(self, method, url, content):
+        if url.startswith(WORKER_URL):
+            route = url[len(WORKER_URL):]
+            status, data, headers = WorkerApi.worker.get(route, (200, None, {}))
+            if data is None:
+                data = ({'as_of': '2026-11-09', 'columns': ['ticker', 'corr'], 'rows': [['AAAA', 0.5]], 'api_key': PLANTED}
+                        if route == '/v1/aggregate' else {**json.loads(content), 'sessions': [], 'columns': ['ticker'], 'rows': []})
+            return httpx.Response(status, json=data, headers=headers)
+        return super().answer(method, url, content)
+
+
+@pytest.fixture
+def worker_gw(settings, store, api, monkeypatch):
+    monkeypatch.setattr(httpx, 'AsyncClient', WorkerApi)
+    PnlApi.bundle_locked, PnlApi.damaged, PnlApi.custom_extra, WorkerApi.worker = set(), False, {}, {}
+    conf = dataclasses.replace(settings, terminal_url=URL, terminal_proxy_key=KEY, broker_pnl_worker_url=WORKER_URL,
+                               broker_pnl_worker_key=WORKER_KEY)
+    with TestClient(create_app(conf, store, FakeOrc())) as c:
+        yield c
+
+
+def worker_calls():
+    return [x for x in FakeApi.calls if x['url'].startswith(WORKER_URL)]
+
+
+def test_with_the_worker_set_the_aggregate_goes_to_it_with_its_key_and_the_owners_tag_not_to_terminal_api(worker_gw, settings):
+    h = login(worker_gw)
+    r = worker_gw.post('/api/v1/broker_pnl/aggregate', headers=h, json={'period': '3M', 'brokers': ['XB-F', 'XA-D'], 'behaviour': 'dipadd'})
+    assert r.status_code == 200, r.text
+    assert r.json()['rows'] == [['AAAA', 0.5]] and PLANTED not in r.text                 # client.public_data, as every relay
+    (sent,) = worker_calls()
+    assert sent['url'] == f'{WORKER_URL}/v1/aggregate'
+    assert json.loads(sent['body']) == {'period': '3M', 'investor': 'all', 'show': 'all', 'brokers': ['XA-D', 'XB-F'], 'behaviour': 'dipadd'}
+    assert sent['headers']['x-broker-pnl-worker-key'] == WORKER_KEY
+    assert sent['headers']['x-broker-pnl-owner'] == bp.owner_tag(WORKER_KEY, settings.owner)    # the screener-worker's tag
+    # no terminal-api header goes to the worker, and terminal-api is not asked
+    assert not {'x-terminal-proxy-key', 'x-terminal-owner', 'x-terminal-capabilities'} & set(sent['headers'])
+    assert not [x for x in terminal_calls() if '/broker_pnl/aggregate' in x['url']]
+
+
+def test_with_the_worker_set_the_custom_answer_is_relayed_as_its_bytes_and_filtered_when_unsafe(worker_gw):
+    h = login(worker_gw)
+    ask = {'from': '2026-10-01', 'to': '2026-11-09'}
+    r = worker_gw.post('/api/v1/broker_pnl_lab/custom', headers=h, json=ask)
+    assert r.status_code == 200 and r.headers['content-encoding'] == 'gzip', r.text
+    assert r.content == httpx.Response(200, json={**ask, 'sessions': [], 'columns': ['ticker'], 'rows': []}).content
+    assert [x['url'] for x in worker_calls()] == [f'{WORKER_URL}/v1/custom']
+    WorkerApi.worker = {'/v1/custom': (200, {**ask, 'rows': [], 'Token': PLANTED}, {})}
+    r = worker_gw.post('/api/v1/broker_pnl_lab/custom', headers=h, json=ask)
+    assert r.status_code == 200 and PLANTED not in r.text and 'Token' not in r.json()
+    assert not [x for x in terminal_calls() if '/broker_pnl/custom' in x['url']]
+
+
+def test_the_workers_refusals_reach_the_page_as_terminal_apis_would(worker_gw):
+    h = login(worker_gw)
+    WorkerApi.worker = {'/v1/aggregate': (429, {'error': 'busy', 'message': 'queue full', 'retry_after_s': 5}, {'retry-after': '5'})}
+    r = worker_gw.post('/api/v1/broker_pnl/aggregate', headers=h, json={'period': '3M'})
+    assert r.status_code == 429 and r.json()['error']['code'] == 'LIMIT_REACHED' and r.headers['retry-after'] == '5'
+    assert r.json()['error']['details']['retry_after_s'] == 5
+    WorkerApi.worker = {'/v1/custom': (400, {'error': 'custom_range_too_long', 'message': 'at most 63',
+                                             'fields': [{'field': 'from', 'problem': 'at most 63 sessions before `to`'}]}, {})}
+    r = worker_gw.post('/api/v1/broker_pnl_lab/custom', headers=h, json={'from': '2025-01-02', 'to': '2026-11-09'})
+    assert r.status_code == 400 and r.json()['error']['details'] == {'reason': 'custom_range_too_long', 'fields': ['from']}
+    WorkerApi.worker = {'/v1/aggregate': (404, {'error': 'broker_pnl_not_refreshed', 'message': 'no files'}, {})}
+    r = worker_gw.post('/api/v1/broker_pnl/aggregate', headers=h, json={'period': '3M'})
+    assert r.status_code == 404 and r.json()['error']['details'] == {'reason': 'broker_pnl_not_refreshed'}
+    for status, code in ((503, 'broker_pnl_not_ready'), (401, 'worker_key_rejected'), (504, 'broker_pnl_too_slow')):
+        WorkerApi.worker = {'/v1/aggregate': (status, {'error': code, 'message': 'x'}, {})}
+        r = worker_gw.post('/api/v1/broker_pnl/aggregate', headers=h, json={'period': '3M'})
+        assert r.status_code == 503 and r.json()['error']['code'] == 'TERMINAL_UNAVAILABLE', (status, r.text)
+
+
+def test_the_worker_setting_is_set_with_its_key_on_the_private_host(settings):
+    # outside EDGE_ENVIRONMENT=local every private address is checked: a dev configuration that passes the others
+    dev = dataclasses.replace(settings, environment='dev', orc_url='http://market-ai-orc.railway.internal:8080',
+                              database_url='postgresql://edge_bff_login@db.invalid/edge', secure_cookie=True, origin='https://edge.test')
+    for over, why in (({'broker_pnl_worker_url': WORKER_URL}, 'set together'), ({'broker_pnl_worker_key': WORKER_KEY}, 'set together'),
+                      ({'broker_pnl_worker_url': WORKER_URL, 'broker_pnl_worker_key': 'short'}, 'at least 32'),
+                      ({'broker_pnl_worker_url': 'http://elsewhere:8080', 'broker_pnl_worker_key': WORKER_KEY}, 'private broker-pnl-worker')):
+        with pytest.raises(ValueError, match=why):
+            dataclasses.replace(dev, **over).validate()
+    dataclasses.replace(dev, broker_pnl_worker_url='http://broker-pnl-worker.railway.internal:8080', broker_pnl_worker_key=WORKER_KEY).validate()
