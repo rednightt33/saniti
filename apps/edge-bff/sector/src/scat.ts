@@ -5,6 +5,7 @@
    what the three share: the window, the ticks of a window, the clip of the plot, the binding. */
 import * as M from './model.ts';
 import { W } from './words.ts';
+import { tipHide } from './ui.ts';
 import { axHover, isFullWin, scatterView, scatterZoom, stepDecimals, winTicks, type AxLayer, type Plot, type Win } from '../../shared/chart-zoom.ts';
 
 export type { Win };
@@ -19,8 +20,11 @@ export function plotClip(p: Plot): { defs: string; ref: string } {
   const id = `sc${Math.random().toString(36).slice(2, 8)}`;
   return { defs: `<defs><clipPath id="${id}"><rect x="${p.L}" y="${p.T}" width="${p.R - p.L}" height="${p.B - p.T}"/></clipPath></defs>`, ref: `url(#${id})` };
 }
-/** puts a drawn svg in the box, in place of the last one only (the Reset button stays) */
+/** puts a drawn svg in the box, in place of the last one only (the Reset button stays). The box's "a dot is hovered" mark
+    (.hv, which fades the other dots) belonged to the old drawing's dot: it goes with it, or a zoom under the pointer leaves
+    every dot faded (beta check of W4, 2026-12-05) */
 export function putSvg(box: HTMLElement, svg: string): SVGSVGElement {
+  box.classList.remove('hv'); tipHide();         // and its hint: the next move over a dot shows the new one
   box.querySelector(':scope > svg')?.remove();
   box.insertAdjacentHTML('afterbegin', svg);
   return box.querySelector(':scope > svg') as SVGSVGElement;

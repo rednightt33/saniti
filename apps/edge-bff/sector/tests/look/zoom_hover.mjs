@@ -167,6 +167,18 @@ for (const theme of ['light', 'dark']) await step(`W4 hover, zoom, pan and reset
     if (kind === 'date' && JSON.stringify(y1) !== JSON.stringify(y0)) bad.push(`${name}: the wheel changed the value axis (${y0} -> ${y1})`);
     if ((await page.evaluate(() => scrollY)) !== s0) bad.push(`${name}: the page scrolled under the wheel`);
     if (!(await resetShown(box))) bad.push(`${name}: no Reset zoom after zooming`);
+    if (kind === 'scatter') {          // a zoom that moves a hovered dot away from the pointer leaves no fade and no stale hint
+      const d = await page.evaluate(box => { const g = document.querySelector(box + ' :is(.ovx-dot,g.pt,g.dt) circle'); if (!g) return null; const r = g.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2] }, box);
+      if (d) {
+        await page.mouse.move(d[0] + 7, d[1] + 7); await settle(120);
+        for (let k = 0; k < 6; k++) { await page.mouse.wheel(0, -120); await settle(60) }
+        await settle(250);
+        const st = await page.evaluate(box => ({ fade: document.querySelector(box).classList.contains('hv') && !document.querySelector(box + ' :is(.ovx-dot,g.pt,g.dt):hover'), tip: (() => { const t = document.querySelector('.sx-tip'); return !!t && !t.hidden })(), over: !!document.querySelector(box + ' :is(.ovx-dot,g.pt,g.dt):hover') }), box);
+        if (st.fade) bad.push(`${name}: every dot faded after a zoom moved the hovered dot away`);
+        if (st.tip && !st.over) bad.push(`${name}: a dot's hint stays after the zoom moved the dot away`);
+        for (let k = 0; k < 6; k++) { await page.mouse.wheel(0, 120); await settle(60) }
+      }
+    }
     if (SHOTS) await loc.locator('xpath=ancestor::*[@data-card][1]').screenshot({ path: join(SHOTS, `w4-${name.replace(/[^a-z]+/gi, '-')}-zoomed-${theme}.png`) });
     // A9 (date charts): Shift + wheel moves along the dates with the same number of them
     if (kind === 'date') {
