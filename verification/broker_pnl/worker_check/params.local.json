@@ -1,0 +1,9 @@
+{"aggregate": [
+  {"period": "YTD", "investor": "all", "show": "all", "brokers": [], "behaviour": "dipadd"},
+  {"period": "3M", "investor": "all", "show": "all", "brokers": ["B01-F", "B03-D", "B07-D"], "behaviour": "all"},
+  {"period": "6M", "investor": "F", "show": "uw", "brokers": [], "behaviour": "all"},
+  {"period": "1M", "investor": "all", "show": "pf", "brokers": ["B02", "B05"], "behaviour": "all"},
+  {"period": "20D", "investor": "D", "show": "all", "brokers": [], "behaviour": "rallysell"},
+  {"period": "YTD", "investor": "all", "show": "all", "brokers": [], "behaviour": "all"}
+ ],
+ "custom": [["2026-08-13", "2026-11-09"], ["2025-11-20", "2025-12-05"]]}

@@ -1,0 +1,262 @@
+/* The broker-pnl-worker's private HTTP API (CONTRACT.md). edge-bff (apps/edge-bff/app/broker_pnl.py) is its only
+   caller, on the private network; the browser never reaches it.
+
+   GET  /health        no key: {ok, phase, published_at, as_of, calculated_at, sessions, memory, old_days, presets,
+                       anomalies, load, rss}
+   GET  /ready         no key (a Railway healthcheck sends no header): 200 {ready: true} with a snapshot, else 503
+   every other route needs x-broker-pnl-worker-key (else 401 worker_key_rejected) and reads x-broker-pnl-owner (16 hex,
+   the owner's lane; absent: one shared lane):
+   POST /v1/aggregate  terminal-api's POST /broker_pnl/aggregate, the same request and answer (answers.ts)
+   POST /v1/custom     terminal-api's POST /broker_pnl/custom, the same request and answer
+
+   A computing request: the snapshot's cache answers it at once (cached: true); else it joins the same computation if
+   one is waiting or running; else it is admitted by the scheduler (scheduler.ts: queue, owner lane, deadline). A caller
+   that leaves before its answer stops its work unless another caller waits for the same answer. Logs: one `http` line
+   per request (route, status, ms, cached, joined, waited, bytes) and one `aggregate` or `custom` line per computation;
+   never a key, a header, a body or a presigned URL. */
+import crypto from 'node:crypto';
+import http from 'node:http';
+import { pathToFileURL } from 'node:url';
+import { TerminalClient } from '../../backtest-worker/src/terminal.ts';
+import { errorFields, log } from '../../screener-worker/src/log.ts';
+import { TerminalApi } from './api.ts';
+import type { Granted } from './api.ts';
+import { MAX_CUSTOM_BYTES, MAX_CUSTOM_SESSIONS, Refused, aggregateAnswer, aggregateAsk, customAsk, customHead, customMiddle, customSideRow, customStockRow, customTail, refusal, tooLarge, tooLong } from './answers.ts';
+import { describeConfig, loadConfig } from './config.ts';
+import type { Config } from './config.ts';
+import { BrokerRegistry } from './data.ts';
+import type { Closes } from './data.ts';
+import { Scratch, aggregate, customStock } from './figures.ts';
+import type { DayAt } from './figures.ts';
+import { DayReader, OldDays, Refresher, closesInThread } from './refresh.ts';
+import type { Phase } from './refresh.ts';
+import { Scheduler, Stopped } from './scheduler.ts';
+import type { Kind, Signal } from './scheduler.ts';
+import { viewOf } from './snapshot.ts';
+import type { DayView, Snapshot } from './snapshot.ts';
+
+export const KEY_HEADER = 'x-broker-pnl-worker-key';
+export const OWNER_HEADER = 'x-broker-pnl-owner';
+const OWNER = /^[0-9a-f]{16}$/;
+export const NOT_READY_RETRY_S = 5;
+const CHUNK_MS = 15;                                  // a Custom computation yields the event loop this often
+
+/* ---- caches ------------------------------------------------------------------------------------------------------ */
+class Lru<V> {
+  private map = new Map<string, V>(); private max: number;
+  hits = 0; misses = 0;
+  constructor(max: number) { this.max = max }
+  get(k: string): V | undefined { const v = this.map.get(k); if (v === undefined) { this.misses++; return undefined } this.hits++; this.map.delete(k); this.map.set(k, v); return v }
+  set(k: string, v: V): void { if (this.max <= 0) return; this.map.delete(k); this.map.set(k, v); while (this.map.size > this.max) this.map.delete(this.map.keys().next().value as string) }
+  dropPrefix(p: string): void { for (const k of [...this.map.keys()]) if (k.startsWith(p)) this.map.delete(k) }
+  get size(): number { return this.map.size }
+  bytes(f: (v: V) => number): number { let n = 0; for (const v of this.map.values()) n += f(v); return n }
+}
+
+export interface Deps {
+  config: Config;
+  api?: TerminalApi; client?: TerminalClient;
+  /** the price file's closes (production: a thread of its own) */
+  closes?: (file: Granted) => Promise<Closes>;
+  refresh?: boolean;                                   // start polling (false in tests that drive tick() themselves)
+}
+export interface Worker { server: http.Server; refresher: Refresher; scheduler: Scheduler; oldDays: OldDays; snapshot(): Snapshot | null; close(): Promise<void> }
+
+export function createWorker(d: Deps): Worker {
+  const cfg = d.config, L = cfg.limits;
+  const api = d.api ?? new TerminalApi({ url: cfg.terminal.url, proxyKey: cfg.terminal.proxyKey, retries: cfg.terminal.retries, retryBaseMs: cfg.terminal.retryBaseMs,
+    timeoutMs: cfg.terminal.timeoutMs, maxBytes: L.max_inflated_bytes, fileOrigin: cfg.terminal.fileOrigin });
+  const client = d.client ?? new TerminalClient({ ...cfg.terminal, log: (event, fields) => log('info', event, fields) });
+  const reg = new BrokerRegistry(), reader = new DayReader(api, client, reg), oldDays = new OldDays(reader, L.old_days);
+  const aggCache = new Lru<Record<string, unknown>>(L.aggregate_cache), customCache = new Lru<Buffer>(L.custom_cache);
+  const inflight = new Map<string, { done: Promise<unknown>; callers: number; leave(): void }>();
+  const scheduler = new Scheduler(L);
+  const threadOptions = { ...cfg.terminal };                    // no function in it: it crosses to the price thread
+  const refresher = new Refresher({ api, reader, oldDays, reg, maxFileBytes: L.max_file_bytes,
+    closes: d.closes ?? (f => closesInThread(f, threadOptions, L.price_heap_mb)),
+    onSnapshot: (s, before) => { if (before) { aggCache.dropPrefix(`${before.sid} `); customCache.dropPrefix(`${before.sid} `) } } });
+  const snapshot = () => refresher.held?.snap ?? null;
+
+  /* ---- the computations ---------------------------------------------------------------------------------------- */
+  const yieldTurn = () => new Promise<void>(r => setImmediate(r));
+  async function computeAggregate(snap: Snapshot, ask: ReturnType<typeof aggregateAsk>): Promise<Record<string, unknown>> {
+    const t0 = performance.now(), p = snap.presets.get(ask.period);
+    const figures = p ? aggregate(snap, p, ask, new Scratch()) : [];
+    const answer = aggregateAnswer({ as_of: snap.meta.as_of, calculated_at: snap.meta.calculated_at, period_start: p ? snap.S[p.a] : '' }, ask, figures);
+    log('info', 'aggregate', { period: ask.period, investor: ask.investor, show: ask.show, brokers: ask.brokers.length, behaviour: ask.behaviour, rows: figures.length, ms: Math.round(performance.now() - t0) });
+    return answer;
+  }
+  /** The sessions [a, b] of a Custom range (none: b < a); 400 custom_range_too_long before any work. */
+  function rangeOf(snap: Snapshot, from: string, to: string): { a: number; b: number } {
+    const S = snap.S;
+    let a = S.findIndex(s => s >= from), b = S.length - 1;
+    while (b >= 0 && S[b] > to) b--;
+    if (a < 0 || b < a) return { a: 0, b: -1 };
+    if (b - a + 1 > MAX_CUSTOM_SESSIONS) throw tooLong(from, to, b - a + 1, S[b - MAX_CUSTOM_SESSIONS + 1]);
+    return { a, b };
+  }
+  async function computeCustom(snap: Snapshot, from: string, to: string, signal: Signal): Promise<Buffer> {
+    const t0 = performance.now(), S = snap.S, { a, b } = rangeOf(snap, from, to);
+    const sessions = S.slice(a, b + 1);
+    // the days: the snapshot's memory, or old days read on demand (they may wait for storage)
+    const old = new Map<number, DayView>();
+    let oldRead = 0;
+    if (sessions.length && a < snap.memFrom) {
+      const files = [];
+      for (let k = a; k <= Math.min(b, snap.memFrom - 1); k++) {
+        const e = snap.dayEntries.get(S[k]);
+        if (!e) throw refusal(503, 'broker_days_missing', `The broker data of ${S[k]} is not published as a file yet, so a Custom range over it cannot be computed. Fix: pick a range from ${S[snap.memFrom]} on, or try again after the publisher's next run (it fills the broker day files from 2025-01-02).`, { retry_after_s: 600 }, { 'retry-after': '600' });
+        files.push(e);
+      }
+      const recs = await oldDays.get(files, () => signal.check());
+      recs.forEach((r, i) => old.set(a + i, viewOf(r, snap.stocks)));
+      oldRead = recs.length;
+    }
+    signal.check();
+    const dayAt: DayAt = k => (k >= snap.memFrom ? snap.memory[k] : old.get(k)) as DayView;
+    const parts: Buffer[] = [Buffer.from(customHead({ as_of: snap.meta.as_of, calculated_at: snap.meta.calculated_at, from, to, sessions }))];
+    const stockRows: string[] = [], scr = new Scratch();
+    let bytes = parts[0].byteLength, sides = 0, chunk: string[] = [], tick = performance.now();
+    for (let j = 0; j < snap.stocks.length && sessions.length; j++) {
+      const r = customStock(snap, j, a, b, dayAt, scr);
+      for (const p of r.positions) {
+        const row = customSideRow(S[a], snap.stocks[j], (r.A as Float64Array)[sessions.length], p);
+        bytes += row.length + 1; sides++;
+        if (bytes > MAX_CUSTOM_BYTES) throw tooLarge(from, to, sides - 1, sessions.length);
+        chunk.push(row);
+      }
+      if (r.stock) { const row = customStockRow(r.stock); bytes += row.length + 1; stockRows.push(row) }
+      if (performance.now() - tick > CHUNK_MS) {
+        if (chunk.length) { parts.push(Buffer.from((parts.length > 1 ? ',' : '') + chunk.join(','))); chunk = [] }
+        await yieldTurn(); signal.check(); tick = performance.now();
+      }
+    }
+    if (chunk.length) parts.push(Buffer.from((parts.length > 1 ? ',' : '') + chunk.join(',')));
+    if (bytes > MAX_CUSTOM_BYTES) throw tooLarge(from, to, sides, sessions.length);
+    parts.push(Buffer.from(customMiddle + stockRows.join(',') + customTail(false)));
+    const body = Buffer.concat(parts);
+    log('info', 'custom', { from, to, sessions: sessions.length, sides, stocks: stockRows.length, old_days: oldRead, bytes: body.byteLength, ms: Math.round(performance.now() - t0) });
+    return body;
+  }
+
+  /* ---- HTTP ------------------------------------------------------------------------------------------------------- */
+  const keyHash = crypto.createHash('sha256').update(cfg.workerKey).digest();
+  const keyOk = (v: string | string[] | undefined) => typeof v === 'string' && crypto.timingSafeEqual(crypto.createHash('sha256').update(v).digest(), keyHash);
+  function send(res: http.ServerResponse, status: number, body: Buffer | Record<string, unknown>, headers: Record<string, string> = {}): number {
+    const raw = Buffer.isBuffer(body) ? body : Buffer.from(JSON.stringify(body));
+    res.writeHead(status, { 'content-type': 'application/json', 'content-length': String(raw.byteLength), 'cache-control': 'no-store', ...headers });
+    res.end(raw);
+    return raw.byteLength;
+  }
+  function notReady(): Refused {
+    if (refresher.phase === 'not_published')
+      return refusal(404, 'broker_pnl_not_refreshed', 'The Broker P&L files are not published yet: terminal-publisher writes them after a broker round (refresh_feature_09). Fix: wait for the next publication, or run the publisher in its mode broker_pnl.');
+    const why = refresher.lastError ? ` The last attempt failed: ${refresher.lastError.message}` : '';
+    return refusal(503, 'broker_pnl_not_ready', `The Broker P&L worker is still loading the publication (${refresher.phase}).${why} Fix: try again in ${NOT_READY_RETRY_S} s.`,
+      { retry_after_s: NOT_READY_RETRY_S }, { 'retry-after': String(NOT_READY_RETRY_S) });
+  }
+  async function readBody(req: http.IncomingMessage): Promise<unknown> {
+    const parts: Buffer[] = []; let n = 0, over = false;
+    for await (const c of req) { n += (c as Buffer).byteLength; if (n > L.max_request_bytes) over = true; else parts.push(c as Buffer) }
+    if (over) throw refusal(413, 'request_too_large', `The request body is larger than ${L.max_request_bytes} bytes (BROKER_PNL_MAX_REQUEST_BYTES).`);
+    try { return JSON.parse(Buffer.concat(parts).toString('utf8') || 'null') }
+    catch { throw refusal(400, 'invalid_request', 'Check the listed fields.', { fields: [{ field: '', problem: 'the body is not JSON' }] }) }
+  }
+  /** One computation per key: a caller joins one already waiting or running. */
+  function shared<T>(key: string, kind: Kind, owner: string, run: (s: Signal) => Promise<T>, res: http.ServerResponse): { done: Promise<T>; joined: boolean; waited: () => number } {
+    const had = inflight.get(key);
+    if (had) {
+      had.callers++;
+      res.once('close', () => { if (!res.writableFinished && --had.callers === 0) had.leave() });
+      return { done: had.done as Promise<T>, joined: true, waited: () => 0 };
+    }
+    const ticket = scheduler.submit(kind, owner, run);
+    const entry = { done: ticket.done, callers: 1, leave: () => ticket.leave() };
+    inflight.set(key, entry);
+    ticket.done.finally(() => inflight.delete(key)).catch(() => {});
+    res.once('close', () => { if (!res.writableFinished && --entry.callers === 0) entry.leave() });
+    return { done: ticket.done, joined: false, waited: ticket.waited };
+  }
+
+  const server = http.createServer(async (req, res) => {
+    const t0 = performance.now(), path = (req.url ?? '/').split('?')[0];
+    const line: Record<string, unknown> = { route: path, method: req.method };
+    let status = 500, bytes = 0;
+    try {
+      if (path === '/health' && req.method === 'GET') {
+        const s = snapshot();
+        status = 200;
+        bytes = send(res, 200, { ok: true, phase: refresher.phase, published_at: s?.finished_at ?? null, as_of: s?.meta.as_of ?? null, calculated_at: s?.meta.calculated_at ?? null,
+          sessions: s?.S.length ?? 0, memory: s ? { from: s.S[s.memFrom], days: s.S.length - s.memFrom } : null, old_days: oldDays.size,
+          presets: s ? Object.fromEntries([...s.presets].map(([k, p]) => [k, { from: s.S[p.a], sessions: p.W, stocks: p.stocks, sides: p.sides, holding: p.holding, ms: p.ms }])) : null,
+          anomalies: s?.anomalies ?? null, last_error: refresher.lastError, load: scheduler.load,
+          caches: { aggregate: aggCache.size, custom: customCache.size, custom_bytes: customCache.bytes(b => b.byteLength) }, rss: process.memoryUsage().rss });
+        return;
+      }
+      if (path === '/ready' && req.method === 'GET') {
+        status = snapshot() ? 200 : 503;
+        bytes = send(res, status, status === 200 ? { ready: true } : { ready: false, retry_after_seconds: NOT_READY_RETRY_S, phase: refresher.phase },
+          status === 200 ? {} : { 'retry-after': String(NOT_READY_RETRY_S) });
+        return;
+      }
+      const route = path === '/v1/aggregate' ? 'aggregate' : path === '/v1/custom' ? 'custom' : null;
+      if (!route) throw refusal(404, 'not_found', `No route ${path}: the worker answers POST /v1/aggregate and POST /v1/custom.`);
+      if (!keyOk(req.headers[KEY_HEADER])) { for await (const _ of req) { /* drain */ } throw refusal(401, 'worker_key_rejected', `A valid ${KEY_HEADER} header is required.`) }
+      if (req.method !== 'POST') throw refusal(405, 'method_not_allowed', `${path} takes POST.`);
+      const tag = req.headers[OWNER_HEADER];
+      if (tag !== undefined && !(typeof tag === 'string' && OWNER.test(tag)))
+        throw refusal(400, 'invalid_request', 'Check the listed fields.', { fields: [{ field: OWNER_HEADER, problem: 'the owner tag is 16 lowercase hex characters' }] });
+      const owner = (tag as string | undefined) ?? '-';
+      const body = await readBody(req);
+      const snap = snapshot();
+      if (route === 'aggregate') {
+        const ask = aggregateAsk(body);
+        if (!snap) throw notReady();
+        const key = `${snap.sid} ${ask.key}`, hit = aggCache.get(key);
+        line.cached = !!hit;
+        if (hit) { status = 200; bytes = send(res, 200, { ...hit, cached: true }); return }
+        const job = shared(key, 'aggregate', owner, () => computeAggregate(snap, ask), res);
+        const answer = await job.done as Record<string, unknown>;
+        aggCache.set(key, answer);
+        Object.assign(line, { joined: job.joined, waited_ms: Math.round(job.waited()) });
+        status = 200; bytes = send(res, 200, { ...answer, cached: false });
+        return;
+      }
+      const { from, to } = customAsk(body);
+      if (!snap) throw notReady();
+      rangeOf(snap, from, to);                                     // a range too long is refused before it waits
+      const key = `${snap.sid} ${from} ${to}`, hit = customCache.get(key);
+      line.cached = !!hit;
+      if (hit) { status = 200; bytes = send(res, 200, Buffer.concat([hit.subarray(0, hit.byteLength - customTail(false).length), Buffer.from(customTail(true))])); return }
+      const job = shared(key, 'custom', owner, s => computeCustom(snap, from, to, s), res);
+      const answer = await job.done as Buffer;
+      customCache.set(key, answer);
+      Object.assign(line, { joined: job.joined, waited_ms: Math.round(job.waited()) });
+      status = 200; bytes = send(res, 200, answer);
+    } catch (e) {
+      if (e instanceof Stopped && e.reason === 'gone') { status = 499; if (!res.headersSent) res.destroy(); return }
+      if (e instanceof Refused) { status = e.r.status; if (!res.headersSent && !res.destroyed) bytes = send(res, status, e.r.body, e.r.headers ?? {}); line.error = e.r.body.error; return }
+      log('error', 'request_failed', { route: path, ...errorFields(e, true) });
+      status = 500;
+      if (!res.headersSent && !res.destroyed) bytes = send(res, 500, { error: 'internal_error', message: 'The worker failed; the error is in its log.' });
+    } finally {
+      if (path !== '/health' && path !== '/ready') log('info', 'http', { ...line, status, bytes, ms: Math.round(performance.now() - t0) });
+    }
+  });
+  server.keepAliveTimeout = 65_000;
+  if (d.refresh !== false) refresher.start();
+  return { server, refresher, scheduler, oldDays, snapshot, close: () => { refresher.stop(); return new Promise(r => server.close(() => r())) } };
+}
+
+export function main(): void {
+  let config: Config;
+  try { config = loadConfig() }
+  catch (e) { log('error', 'config_invalid', { message: (e as Error).message }); process.exit(1) }
+  log('info', 'start', { config: describeConfig(config), node: process.version });
+  const w = createWorker({ config });
+  w.server.listen(config.port, () => log('info', 'listening', { port: config.port }));
+  const stop = () => { log('info', 'stopping', {}); void w.close().then(() => process.exit(0)) };
+  process.on('SIGTERM', stop); process.on('SIGINT', stop);
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) main();
