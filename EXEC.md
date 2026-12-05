@@ -16812,6 +16812,7 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD112 | (not answered yet; the user 2026-12-01 gave the deploy) EXEC-SELECT-HOVER (2026-11-30), three small follow-ups: (a) the Sector page's detail-window tables (`.fw-tb`) keep a different ribbon gap (their cells' 8 px padding): align them too; (b) Market Overview's Sector Performance chart (the same engine as % Above EMA) could take the same axis labels; (c) write the axis hover label into the EDGE design system (reference/charts.md; its claude.ai copy is rebuilt as its README says) so new charts follow it | 2026-11-30 with context | nothing | before the next visual round |
   | UD113 | (answered 2026-12-05: A, "UD113 A, UD114 A, go") EXEC-SELECT-HOVER W4 (2026-12-05): the handoff v2 (1A, 1C) puts the line charts' Y chip at the value under the pointer (free crosshair); UD110 A (2026-11-30) put it at the value of the pointed line on that date. Which one for % Above EMA, Cumulative return, Relative strength Stocks, the pair ratio and Breadth vs price? | 2026-12-05 with context and the mockup's switch | W4 | before W4 starts |
   | UD114 | (answered 2026-12-05: A, "UD113 A, UD114 A, go") EXEC-SELECT-HOVER W4 (2026-12-05): the handoff v2 (1A, 1B) keeps the scatter crosshair at the pointer (a dot near it shows only its tooltip); W3b (2026-12-01, "That's right." on the mockup) snaps it to a dot within 10 px. Which one for the three scatters? | 2026-12-05 with context and the mockup's switch | W4 | before W4 starts |
+  | UD115 | EXEC-SELECT-HOVER / live (2026-12-05): the user's "promote ke live": `live` would move `53b4fafb` -> `d667028e`, 181 commits (Sector Analysis, Corporate Actions admin only, the Radar board, design-system 12-14, the hover and zoom work); go for all of them? | 2026-12-05 with context | the live move | before `live` moves |
   | UD92 | (answered 2026-11-30: "UD92 OK" for (1)-(4) as recommended: sort by one column, a ticker search ignores the Period, stocks only, a "New" mark; the go for C0 and C1-C4 asked again, separately in the chat) EXEC-CORP-ACTION (2026-11-30): page decisions from the audit: (1) a column-head click sorts by that column only (as the Screener) or adds a level (as the HTML); (2) a ticker search shows all its events whatever the Period, or stays within it; (3) stocks only, or ETFs and funds too (R-LQ45X, XCID); (4) a "New" mark on events first seen in the latest Stockbit round (`first_seen_at`); and the go for C0 (a read-only job on orc-test-runner, an upload) and C1-C4 on the branch and dev | 2026-11-30 with context | EXEC-CORP-ACTION | before C0 |
 - **Carried open parts (AGENTS.md "Findings and fixes", rule 1: a part left open has an owner and a trigger).** From
   the test-out of 2026-11-22 (`wf_c72ae04c-a73`) and its fix round:
@@ -19050,3 +19051,13 @@ confirm how it looks like after the execution."
   ERRORS M588 (`dd9be840`). `live` tetap `53b4fafb`.
 - **Deploy beta perbaikan M588 (user 2026-12-05: "deploy"):** `main` `40398f1c` → `d667028e`, edge-bff `5d6c6c00` SUCCESS;
   di beta tidak ada lagi titik pudar atau keterangan yang tertinggal setelah zoom. Diuji pembuatnya saja (`RECHECK.md`).
+
+**Permintaan user 2026-12-05 (verbatim):** "promote ke live`"
+- **Yang akan pindah (LIVE_PROMOTION.md §4 langkah 2, `scripts/live_diff.py --sites --beta d667028e`):** 181 commit
+  dari `53b4fafb` ke `d667028e` (beta menjalankan `d667028e`): halaman Sector Analysis (tab `sector=released`, keputusan J),
+  halaman Corporate Actions (tab `corp_actions=released`, tidak dipegang plan mana pun: admin saja, UD97 B), papan Radar
+  (EXEC-RADAR-VIEW, opsi 10, M582), keputusan design system 12-14 dan nama "PT" di semua halaman kecuali Terminal,
+  EXEC-SELECT-HOVER W1-W4 dan M588, perbaikan check 1-3 Sector dan ca-check1. Migrasi baru (semua sudah di dev, expand-only):
+  20261126_001, 20261126_050, 20261130_001, 20261130_002, 20261130_003, 20261130_050. Tidak ada item lab atau preview.
+- **Ditanyakan ke user sebelum `live` bergerak:** go untuk seluruh 181 commit (UD115) dan UD106 (teks tab Corporate
+  Actions untuk non-admin di live). CI `d667028e` di `main` masih berjalan; `live` hanya bergerak setelah hijau.
