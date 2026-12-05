@@ -120,7 +120,7 @@ class FakeTerminalApi:
         }
         sample = ROOT / 'watchlist' / 'tests' / 'fixture' / 'watchlist-stocks.sample.json'
         self.pages = {'watchlist': {'watchlist-stocks': gzip.compress(sample.read_bytes(), mtime=0)}, 'overview': {}, 'radar': {},
-                      'sector': {}, 'corp_actions': {}}
+                      'sector': {}, 'corp_actions': {}, 'broker_pnl': {}}
         self.refuse, self.locked, self.tickers = {}, set(), None
         self.apply_header, self.cuts = False, {}
         fake = self
@@ -329,6 +329,7 @@ class Live:
         self.terminal, self.screener, self.backtest = FakeTerminalApi(), FakeScreenerWorker(), FakeWorker()
         for name, folder in (('BACKTEST_APP', 'backtest'), ('SCREENER_APP', 'screener'), ('RADAR_APP', 'radar'),
                              ('OVERVIEW_APP', 'overview'), ('SECTOR_APP', 'sector'), ('CORP_ACTIONS_APP', 'corp_actions'),
+                             ('BROKER_PNL_APP', 'broker_pnl'),
                              ('WATCHLIST_APP', 'watchlist')):
             if (ROOT / folder / 'dist' / 'index.html').is_file():
                 monkeypatch.setattr(main, name, ROOT / folder / 'dist')

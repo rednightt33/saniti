@@ -38,6 +38,7 @@ from .drawings import Drawings
 from .overview import Overview
 from .sector import Sector
 from .corp_actions import CorpActions
+from .broker_pnl import BrokerPnl
 from .watchlist import Watchlist
 from .radar import Radar
 from .examples import Examples
@@ -129,6 +130,10 @@ SECTOR_APP = STATIC / 'sector-app'
 # static/corp_actions-app), the tab's frame; its data comes from /api/v1/corp_actions on this origin (app/corp_actions.py),
 # so the Overview's policy (connect-src 'self')
 CORP_ACTIONS_APP = STATIC / 'corp_actions-app'
+# EXEC-BROKER-PNL P4 (the user's go 2026-12-05: "setuju UD126, go P0 sampai P6"): the built Broker P&L page
+# (apps/edge-bff/broker_pnl -> static/broker_pnl-app), the tab's frame; its data comes from /api/v1/broker_pnl (and the
+# beta's /api/v1/broker_pnl_lab) on this origin (app/broker_pnl.py), so the Corporate Actions page's policy
+BROKER_PNL_APP = STATIC / 'broker_pnl-app'
 # EXEC-WATCHLIST L5 (user go 2026-11-16): the built Watchlist page (apps/edge-bff/watchlist -> static/watchlist-app), the
 # Watchlist tab's frame; its lists come from /api/v1/watchlist/lists and its figures from /api/v1/watchlist (file)
 WATCHLIST_APP = STATIC / 'watchlist-app'
@@ -280,6 +285,7 @@ def create_app(settings=None, store=None, orc=None):
     overview = Overview(settings)                       # EXEC-OVERVIEW O4
     sector = Sector(settings)                           # EXEC-SECTOR-ANALYSIS S3
     corp_actions = CorpActions(settings)                # EXEC-CORP-ACTION F4
+    broker_pnl = BrokerPnl(settings)                    # EXEC-BROKER-PNL P4
     watchlist = Watchlist(settings, store)              # EXEC-WATCHLIST L3
     examples = Examples(store, overview, watchlist.files, sector=sector)   # 3e, the example mode (ERRORS M527)
     support = support_module.Support(settings, store)   # Phase 4, the contact-support panel (the user, 2026-11-22)
@@ -428,6 +434,7 @@ def create_app(settings=None, store=None, orc=None):
         await overview.aclose()
         await sector.aclose()
         await corp_actions.aclose()
+        await broker_pnl.aclose()
         await watchlist.aclose()
         await support.aclose()
         await sender.aclose()
@@ -566,7 +573,7 @@ def create_app(settings=None, store=None, orc=None):
         # EXEC-ASK-BRANCH: the side chat frames EDGE inside EDGE, so only EDGE's own pages may frame it (another site
         # still cannot; frame-ancestors 'self' keeps the clickjacking guard). Re-check R2-19: the shell has no inline
         # script (static/edge-boot.js, static/edge-app.js), so script-src is 'self' alone, and form-action is 'self'
-        response.headers['Content-Security-Policy'] = TERMINAL_CSP if request.url.path.startswith('/terminal-app/') else BACKTEST_CSP if request.url.path.startswith('/backtest-app/') else WATCHLIST_CSP if request.url.path.startswith(('/watchlist-app/', '/radar-app/', '/corp_actions-app/')) else SCREENER_CSP if request.url.path.startswith(('/screener-app/', '/overview-app/', '/sector-app/', '/admin-app/')) else "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+        response.headers['Content-Security-Policy'] = TERMINAL_CSP if request.url.path.startswith('/terminal-app/') else BACKTEST_CSP if request.url.path.startswith('/backtest-app/') else WATCHLIST_CSP if request.url.path.startswith(('/watchlist-app/', '/radar-app/', '/corp_actions-app/', '/broker_pnl-app/')) else SCREENER_CSP if request.url.path.startswith(('/screener-app/', '/overview-app/', '/sector-app/', '/admin-app/')) else "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
         return response
 
     # ERRORS R2-25: added last, so it is the outermost middleware: an exception no handler expected is answered 503
@@ -629,6 +636,7 @@ def create_app(settings=None, store=None, orc=None):
     @app.get('/overview')
     @app.get('/sector')                     # EXEC-SECTOR-ANALYSIS S3: the Sector Analysis tab
     @app.get('/corp_actions')               # EXEC-CORP-ACTION F4: the Corporate Actions tab
+    @app.get('/broker_pnl')                 # EXEC-BROKER-PNL P4: the Broker P&L tab
     @app.get('/watchlist')
     @app.get('/login')
     @app.get('/register')                   # EXEC-MU-ACCOUNTS Phase 1: the account pages of the shell (contract 12)
@@ -778,6 +786,7 @@ def create_app(settings=None, store=None, orc=None):
     page_app('overview-app', 'OVERVIEW_APP', 'overview')
     page_app('sector-app', 'SECTOR_APP', 'sector')                  # EXEC-SECTOR-ANALYSIS S3
     page_app('corp_actions-app', 'CORP_ACTIONS_APP', 'corp_actions')  # EXEC-CORP-ACTION F4
+    page_app('broker_pnl-app', 'BROKER_PNL_APP', 'broker_pnl')        # EXEC-BROKER-PNL P4
     page_app('watchlist-app', 'WATCHLIST_APP', 'watchlist')
     page_app('admin-app', 'ADMIN_APP', 'admin', admin_only=True)
 
@@ -920,6 +929,9 @@ def create_app(settings=None, store=None, orc=None):
     overview.routes(app, auth)
     sector.routes(app, auth)                 # EXEC-SECTOR-ANALYSIS S3: /api/v1/sector (index and files), sector.view
     corp_actions.routes(app, auth)           # EXEC-CORP-ACTION F4: /api/v1/corp_actions (index and file), corp_actions.view
+    # EXEC-BROKER-PNL P4: /api/v1/broker_pnl (index, file, aggregate, stock/<ticker>; broker_pnl.view) and the beta's
+    # /api/v1/broker_pnl_lab/custom (broker_pnl_lab.custom; 404 on the live site, principal.BETA_ONLY_TABS)
+    broker_pnl.routes(app, auth)
     watchlist.routes(app, auth)              # EXEC-WATCHLIST L3: the lists and the daily file
     # 3e, the example mode (user 2026-11-21; ERRORS M527): /api/v1/examples/<tab>, for <tab>.example, visitors too
     examples.routes(app, auth)
@@ -1095,7 +1107,9 @@ def create_app(settings=None, store=None, orc=None):
                 # EXEC-SECTOR-ANALYSIS S3: the Sector Analysis tab, as the Overview's
                 'sector': bool(settings.terminal_url),
                 # EXEC-CORP-ACTION F4: the Corporate Actions tab, as the Sector Analysis's
-                'corp_actions': bool(settings.terminal_url)}
+                'corp_actions': bool(settings.terminal_url),
+                # EXEC-BROKER-PNL P4: the Broker P&L tab, as the Corporate Actions's
+                'broker_pnl': bool(settings.terminal_url)}
 
     @app.get('/api/v1/auth/session')
     async def get_session(p: Principal = Depends(auth.principal)):
