@@ -1,5 +1,20 @@
 # Database changelog
 
+## 2026-12-05 — EXEC-BROKER-PNL P7: the Broker P&L capabilities (edge_bff, migration 20261206_050; applied on dev 2026-12-05)
+
+- **The user's words (2026-12-05):** "setuju UD126, go P0 sampai P6"; for P7 "C, setuju P7 dulu, periode lama boleh tunggu
+  lebih lama".
+- **`20261206_050_edge_bff_broker_pnl_capability.sql`** (sha256 `0f5d5d4a…`): three capabilities, no plan row:
+  - `broker_pnl.view` (flag): opens the tab;
+  - `broker_pnl.criterion` (items: the Accumulation criteria, release kind `broker_pnl_criterion`);
+  - `broker_pnl_lab.custom` (flag, beta only).
+
+  Expand-only: the live site's edge-bff reads none of it.
+- **DRYRUN (job `ffbffdd0`) and APPLY (job `880dfd48`), orc-test-runner, `scripts/onboarding/migration_job.py`:** read
+  back the three rows (kinds flag, items and flag, no data scope); no plan row holds a `broker_pnl` capability; 55
+  capabilities in all. `VAR_REMOVED` both runs. The first APPLY starts stopped before anything ran (`DEPLOYMENT_LIST_FAILED`,
+  then `SET_FAILED`: Railway's API answering intermittently).
+
 ## 2026-12-05 — EXEC-BROKER-PNL: the page's walk checked against the stored Feature_09 rows on dev (read-only, job e80d0618)
 
 - **What:** `verification/broker_pnl/walk_check` (CONTRACT.md section 4). In one READ ONLY transaction, the job read:

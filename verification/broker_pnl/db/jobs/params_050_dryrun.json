@@ -1,0 +1,23 @@
+{
+ "mode": "DRYRUN",
+ "migrations": [
+  "20261206_050_edge_bff_broker_pnl_capability.sql"
+ ],
+ "probes": [
+  [
+   "capabilities",
+   null,
+   "SELECT capability_key, kind, data_scope, display_name FROM edge_bff.capabilities WHERE capability_key LIKE 'broker\\_pnl%' ORDER BY 1"
+  ],
+  [
+   "plan_rows",
+   null,
+   "SELECT plan_key, capability_key, value FROM edge_bff.plan_capabilities WHERE capability_key LIKE 'broker\\_pnl%'"
+  ],
+  [
+   "count_all",
+   null,
+   "SELECT count(*) FROM edge_bff.capabilities"
+  ]
+ ]
+}
