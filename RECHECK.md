@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 4 item
+## Fitur baru menunggu cek pertama: 5 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -29,8 +29,9 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Fitur: state terpilih dan hover grafik (EXEC-SELECT-HOVER) | `feature/select-hover-W2W3` | Sector page: one selected-row ribbon on every panel (UD109) | `40057d91`, `7236e39d` | live |
 | Fitur: state terpilih dan hover grafik (EXEC-SELECT-HOVER) | `feature/select-hover-W4` | Hover, zoom and pan on eight charts (handoff v2, UD113 A, UD114 A) | `40398f1c`, `dd9be840` | live |
 | Fitur: situs live sesudah promosi 2026-12-05 | `feature/live-2026-12-05-paid` | Sector Analysis and Corporate Actions as a paid account on the live site; free and visitor views | `c5ddd6a5` | live |
+| Fitur: halaman Broker P&L (EXEC-BROKER-PNL) | `feature/broker-pnl` | The Broker P&L page end to end: database, publisher files, terminal-api queries, edge-bff routes, the page, the Accumulation criteria | `e6f30302`, `4bf18a9a`, `ccfa9199`, `a37c6ae0`, `b94d31ab`, `6c3c7e9e`, `26e91b82`, `4186ae92`, `73afa2cc` | branch |
 
-## Menunggu uji ulang: 304 item
+## Menunggu uji ulang: 305 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -66,6 +67,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Corporate Actions: integritas data (ca-check1 D) | EXEC-CORP-ACTION | 6 | 6 | 0 | 0 | 0 | 0 |
 | Corporate Actions: backend dan alur (ca-check1 B) | EXEC-CORP-ACTION | 5 | 5 | 0 | 0 | 0 | 0 |
 | Sector Analysis: zoom dan hover grafik (W4) | EXEC-SELECT-HOVER | 1 | 1 | 0 | 0 | 0 | 0 |
+| Alat kerja: job runner Railway | EXEC-BROKER-PNL | 1 | 0 | 0 | 1 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -521,11 +523,17 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M588` | A zoom that moves a hovered scatter dot away leaves every dot faded and its hint shown | `dd9be840` | live | M588 | 0 |
 
+### Alat kerja: job runner Railway (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M589` | Every runner job stopped at DEPLOYMENT_LIST_FAILED in a session holding both Railway credentials | `73afa2cc` | branch | M589 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 304 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 305 |
 | `fixed` | diuji ulang agen lain: beres | 196 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 8 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -533,9 +541,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 98 |
 | `accepted` | diterima user apa adanya | 4 |
 | `obsolete` | tidak berlaku lagi | 5 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 4 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 5 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 0 |
-| **Total** | | **619** |
+| **Total** | | **621** |
 
 Dari 98 baris `open`, 33 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

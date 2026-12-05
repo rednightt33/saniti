@@ -16824,6 +16824,7 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD124 | (answered 2026-12-05: "Untuk no 3 OK setuju semua": the 18 defects fixed in the build) EXEC-BROKER-PNL (2026-12-05): the prototype's defects D-01..D-18 (AUDIT.md 4): fixed in the build (Alt+B dates, popover place, double-click drop, drag as click, the side panel's Loss in profit view, unused KPI code, rail buttons, theme, route, keyboard, 1000 px layout) | 2026-12-05 with context | the build | before the build |
   | UD125 | (answered 2026-12-05: "Untuk no 3 OK setuju semua": features not checked yet join RECHECK.md as their own group) Check list (2026-12-05, the user's "item-item yang mesti dicek bisa dimasukkan ke list terlebih dahulu"): features no agent has checked yet (W4 hover/zoom, Corporate Actions for paid accounts, the live promotion as a paid account, later Broker P&L) join RECHECK.md as their own group (the ledger takes a new row kind "feature") so one approved round checks fixes and features together | 2026-12-05 with context | the next check round | before the next check round |
   | UD126 | (answered 2026-12-05: "setuju UD126, go P0 sampai P6"; Custom on the main page on the beta only, in the stock window on both sites, the live site 1 year back at most) EXEC-BROKER-PNL architecture (2026-12-05, the user's "Cukup pakai best practice"): (1) a derived table per broker-side and preset period for the newest broker date, filled by the feature worker after each broker round; (2) publisher files: a per-period summary per stock for the fixed filter combinations and a per-stock detail file (daily net lots and prices since 2025) for the stock window and Custom periods; (3) a bounded, cached endpoint on the derived table for a free broker pick; the Client filter dropped (investor type is the Investor filter) | 2026-12-05 with context | the build plan | before the build |
+  | UD127 | EXEC-BROKER-PNL (2026-12-05): the longest Custom period of the main page (the beta only). terminal-api caps one Custom answer at 250 sessions (about a year) because the whole range from 2025-01-02 (440 sessions) took 149 s and 158 MB on dev (job f0630e2c), past the 60 s limit, on the service the live site shares. Options: (A) keep about one year (a longer range is refused in words, the page asks for a later start); (B) a longer range on the beta only, computed in parts or as a slower job, at the cost of more build work and memory on the shared terminal-api | 2026-12-05 with context | the beta's main page Custom (built with A) | before P7 |
   | UD92 | (answered 2026-11-30: "UD92 OK" for (1)-(4) as recommended: sort by one column, a ticker search ignores the Period, stocks only, a "New" mark; the go for C0 and C1-C4 asked again, separately in the chat) EXEC-CORP-ACTION (2026-11-30): page decisions from the audit: (1) a column-head click sorts by that column only (as the Screener) or adds a level (as the HTML); (2) a ticker search shows all its events whatever the Period, or stays within it; (3) stocks only, or ETFs and funds too (R-LQ45X, XCID); (4) a "New" mark on events first seen in the latest Stockbit round (`first_seen_at`); and the go for C0 (a read-only job on orc-test-runner, an upload) and C1-C4 on the branch and dev | 2026-11-30 with context | EXEC-CORP-ACTION | before C0 |
 - **Carried open parts (AGENTS.md "Findings and fixes", rule 1: a part left open has an owner and a trigger).** From
   the test-out of 2026-11-22 (`wf_c72ae04c-a73`) and its fix round:
@@ -19163,5 +19164,28 @@ tambahkan kriteria atau meng-upgrade parameter pada existing filter ."
   - Kriteria baru dari angka yang sudah ada: satu entri, plus satu baris di releases.json.
   - Definisi baru yang dicoba di beta dulu: id baru di lab.
   - Angka (figure) baru: kode halaman.
-- **Terbuka (pemilik: agen ini; pemicu: hasil agen A digabung):** `BROKER_PNL_FORMULAS.md` (milik agen A) mencantumkan
-  setiap kriteria dari file ini, lewat generatornya.
+- **Selesai 2026-12-05 (`73afa2cc`):** `BROKER_PNL_FORMULAS.md` mencantumkan setiap kriteria dari file ini lewat
+  generatornya (tabel "Kriteria Accumulation" dan sidik jari file), dan aturan rumus di AGENTS.md menyebut file ini.
+
+**Kemajuan 2026-12-05 (P0-P6 di branch `claude/keen-turing-56vw7y`, belum deploy):**
+- **P1-P4, agen A, digabung `28be1ad0`:**
+  - migrasi `20261206_001` diterapkan di dev (APPLY `a9fb7d13`) dan di-refresh (`dedea76b`, 88 detik);
+  - publisher keluarga `broker_pnl`, kueri terminal-api, `BROKER_PNL_FORMULAS.md`;
+  - Postgres di-restart sesudahnya (RAILWAY_CHANGELOG 2026-12-05).
+- **P5-P6, agen B (`0030b06d`):** halaman `apps/edge-bff/broker_pnl` dan rute edge-bff. Kriteria Accumulation sebagai
+  data (`4186ae92`).
+- **Integrasi (`73afa2cc`):**
+  - edge-bff meneruskan jawaban Custom (76 MB untuk YTD) tanpa mengurainya (temuan agen A tentang memori);
+  - halaman menyebut penolakan rentang terlalu panjang dengan kata-kata.
+- **Pencocokan halaman dengan database (job `e80d0618`, baca saja):** model halaman terhadap baris tersimpan BBCA, GOTO,
+  TLKM, ANTM dan BRMS × 20D, 3M, YTD.
+  - Setiap broker-side sama persis.
+  - Angka per saham sama; Corr. berbeda di bawah 7e-14.
+- **Tes:** publisher 318, terminal-api 196, edge-bff (rute, rilis, katalog), halaman 86 dan 34 langkah browser.
+- **Diuji oleh pembuatnya saja:** baris `feature/broker-pnl` di RECHECK.md menunggu cek pertama.
+- **Ditanyakan:** UD127, rentang Custom terpanjang di halaman utama beta (250 sesi, sekitar satu tahun, dari pengukuran
+  agen A).
+- **Menunggu konfirmasi user (P7):** push `main` (edge-bff beta, terminal-api dan terminal-publisher, yang juga melayani
+  live), Run Now publisher dengan keputusan basis, restart Postgres, uji beban; migrasi `20261206_050` (izin halaman dan
+  kriteria) DRYRUN/APPLY.
+- **Data broker:** berakhir 9 Nov 2026; putaran Stockbit dengan token user (UD121).

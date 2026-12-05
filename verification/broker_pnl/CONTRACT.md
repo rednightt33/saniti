@@ -239,6 +239,11 @@ edge-bff (`apps/edge-bff`):
   lab family, which has no rail entry to hide (the 3f SERVE-3 rule: the public answer names nothing being built).
 - Capabilities (migration `2026120N_050_edge_bff_broker_pnl_capability.sql`): `broker_pnl.view` (no plan row),
   `broker_pnl_lab.custom` (no plan row; beta only). No example capability yet (UD123's example comes with the release).
+- `/api/v1/broker_pnl_lab/custom` relays terminal-api's answer as its bytes (gzip) when nothing in them is what
+  client.public_data would change (a private key in any case, an internal address, a `\u` escape): a YTD answer is 76 MB,
+  too large to parse in edge-bff; any other answer is parsed and filtered as every relay (`relay_raw`). terminal-api's
+  `custom_range_too_long` and `custom_range_too_large` reach the page as 400 INVALID_INPUT with that reason, which the page
+  says in words (pick a later start or an earlier end). The longest range is asked of the user (EXEC UD127).
 - `catalog/releases.json` tabs: `broker_pnl` released (admin only while no plan holds it).
 - The shell: the tab `broker_pnl` ("Broker P&L"), after Corporate Actions in the rail and the phone's page menu; the page
   app `static/broker_pnl-app` (Dockerfile stage, .dockerignore, CSP as corp_actions, tests that list the page apps).

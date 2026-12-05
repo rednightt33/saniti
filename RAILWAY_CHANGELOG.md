@@ -1,5 +1,21 @@
 # Railway changelog
 
+## 2026-12-05 — EXEC-BROKER-PNL on dev: migration 20261206_001 applied and refreshed, a Postgres restart, the walk check (no service deployed)
+
+- **The user's words (2026-12-05):** "setuju UD126, go P0 sampai P6".
+- **orc-test-runner jobs (agent A; DATABASE_CHANGELOG 2026-12-05 has each result):** read-only probe `8041ee6b`; DRYRUNs
+  `7d9c369f`, `a9575c67`, `855c1cf2`, `68412274`; **APPLY `a9fb7d13`** (16:18 UTC, migration
+  `20261206_001_feature_09_broker_position.sql`); first refresh `dedea76b` (`refresh_feature_09('2026-11-09', '[]')`,
+  88.4 s); Custom measurement `f0630e2c` (work_mem 64 MB). Each ended `VAR_REMOVED`.
+- **Postgres restart** (AGENTS.md "Postgres memory after large updates": the refresh reads Feature 05 whole):
+  `scripts/restart_postgres.py --apply` at 16:36:18 UTC, deployment `387a3c04`, 11 s; the beta's and the live site's
+  `/ready` 200 after it.
+- **Walk check `e80d0618`** (read-only, RUN_JOB_IMAGE=node; `verification/broker_pnl/walk_check`): the page's model against
+  the stored rows of BBCA, GOTO, TLKM, ANTM and BRMS over 20D, 3M and YTD: VERDICT EQUAL. Its POSTGRES_MEMORY_CHECK refused
+  a restart (0.55 GB, below 0.8 GB).
+- **Not deployed:** terminal-api, terminal-publisher, edge-bff (P7 waits for the user's confirmation). The tables exist on
+  dev and are expand-only: the live site and the beta read none of them yet.
+
 ## 2026-12-05 — The beta and the live site on `c5ddd6a5`: Sector Analysis and Corporate Actions for the paid plan, the hover and zoom work; `live` moved from `53b4fafb` (181 commits plus the plan row)
 
 - **The user's words (2026-12-05):** "promote ke live`"; "1. A — Promosikan semua 181 commit: Sector Analysis dan CORPORTE

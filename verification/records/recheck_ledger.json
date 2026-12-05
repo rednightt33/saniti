@@ -16562,6 +16562,62 @@
    "author_test": "http_smoke, browser_smoke, example_smoke from outside; /corp_actions as a visitor (no paid account was signed in)",
    "recheck_action": "Sign in with the test accounts (EXEC-MU-ACCOUNTS); compare figures with the beta; check the locks.",
    "evidence": "RAILWAY_CHANGELOG 2026-12-05; LIVE_PROMOTION.md section 7"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "key": "errors/M589",
+   "execution": "EXEC-BROKER-PNL",
+   "area": "Alat kerja: job runner Railway",
+   "finding_id": "M589",
+   "title": "Every runner job stopped at DEPLOYMENT_LIST_FAILED in a session holding both Railway credentials",
+   "finding": "ERRORS M589 symptom: run_job.sh printed DEPLOYMENT_LIST_FAILED and started nothing; railway deployment list and railway whoami answered \"Failed to get data from GraphQL response\" while RAILWAY_TOKEN and RAILWAY_API_TOKEN were both set.",
+   "errors": [
+    "M589"
+   ],
+   "fix_commits": [
+    "73afa2cc"
+   ],
+   "fix_note": "scripts/onboarding/runner_guard.sh railway_credential, called by runner_free",
+   "runs_on": "branch",
+   "author_test": "runner_free with both variables set: RAILWAY_CREDENTIAL api_token, exit 0; scripts/tests/test_run_job_guard.py 28 passed",
+   "status": "waiting",
+   "recheck_action": "With both variables set and a refused RAILWAY_TOKEN, start a harmless runner job; check a working project token is kept; check verification/screener/jobs/run_terminal_check.sh, which sources the same guard.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M589",
+   "from": "fix"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "key": "feature/broker-pnl",
+   "execution": "EXEC-BROKER-PNL",
+   "area": "Fitur: halaman Broker P&L (EXEC-BROKER-PNL)",
+   "finding_id": "BROKER-PNL",
+   "title": "The Broker P&L page end to end: database, publisher files, terminal-api queries, edge-bff routes, the page, the Accumulation criteria",
+   "finding": "Check on the beta once it runs the branch (P7), as the admin, light and dark, 1440, 1000 and 390: every interaction of verification/broker_pnl/AUDIT.md section 2 and the fixes D-01..D-18; the figures of the table, cards, scatter and side panel against BROKER_PNL_FORMULAS.md and the stored rows for a few stocks; a Behaviour and a Broker filter (the aggregate); the stock window and its Custom (the live site: one year); the main page Custom on the beta only (a range over about one year refused in words); the Accumulation buttons from catalog/broker_pnl_criteria.json (a changed number and a lab criterion on the beta only, CONTRACT.md 5.2); edge-bff relays the Custom answer without parsing it; no plan but the admin opens the tab; refresh and files after a publisher run; load: 20 concurrent aggregate asks.",
+   "errors": [],
+   "fix_commits": [
+    "e6f30302",
+    "4bf18a9a",
+    "ccfa9199",
+    "a37c6ae0",
+    "b94d31ab",
+    "6c3c7e9e",
+    "26e91b82",
+    "4186ae92",
+    "73afa2cc"
+   ],
+   "fix_note": "migration 20261206_001 and 20261206_050; apps/terminal-publisher/broker_pnl.py; terminal-api app/broker_pnl.py; edge-bff app/broker_pnl.py, app/pnl_criteria.py; apps/edge-bff/broker_pnl",
+   "runs_on": "branch",
+   "author_test": "publisher 318, terminal-api 196, edge-bff broker tests and the release/catalog suites, page vitest 86 and 34 look steps; rehearsal 33 checks; dev walk check e80d0618 EQUAL (5 stocks x 3 periods)",
+   "status": "to_check",
+   "recheck_action": "Run the AUDIT.md interactions and CONTRACT.md 5.2 on the beta; compare figures with the stored rows; check the refusals and the plan locks.",
+   "evidence": "EXEC.md EXEC-BROKER-PNL; verification/broker_pnl/CONTRACT.md",
+   "from": "feature"
   }
  ]
 }

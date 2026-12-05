@@ -8903,6 +8903,28 @@ in its staleness check.
   line 610. Fourth recurrence: a script that moves the pointers by each file's line diff (the one used here, in the
   session's scratchpad) is proposed to the user (M585).
 
+### M589 — Every runner job stopped at `DEPLOYMENT_LIST_FAILED` in a session holding both Railway credentials (2026-12-05; fixed in `73afa2cc`, on the branch; tested by its author only)
+
+- **Symptom:** `verification/broker_pnl/walk_check/run.sh` (scripts/onboarding/run_job.sh) printed `DEPLOYMENT_LIST_FAILED`
+  and started nothing; agent A's first starts of its Broker P&L jobs stopped the same way (its report, 2026-12-05). By hand,
+  `railway deployment list` and `railway whoami` answered "Failed to get data from GraphQL response".
+- **Root cause (verified):** this session holds both `RAILWAY_TOKEN` and `RAILWAY_API_TOKEN`, and the Railway CLI uses
+  `RAILWAY_TOKEN` as a project token when it is set. The credential behind it is not a project token here: the API answers
+  the CLI's `projectToken` query with "Project Token not found", while a project query with the same credential as a bearer
+  token answers (project `lucid-patience`). With `RAILWAY_TOKEN` unset, the same listing answers at once (orc-test-runner's
+  deployments listed). **Class:** every script that calls the CLI in an environment with both variables, where the project
+  token is refused: `runner_guard.sh` and so every runner job (`run_job.sh`, `run_terminal_check.sh`); `restart_postgres.py`
+  already chooses among its credentials in order (M433, `railway_credential` in its output) and was not affected.
+- **Solution:** `scripts/onboarding/runner_guard.sh` `railway_credential`, called first by `runner_free`: when both variables
+  are set and a read fails with `RAILWAY_TOKEN` but works without it, it unsets `RAILWAY_TOKEN` for the rest of the calling
+  script and prints `RAILWAY_CREDENTIAL api_token`; with one credential, or a project token that works, nothing changes.
+- **Status:** FIXED in `73afa2cc`, on the branch (no service runs it: the scripts run where the agent runs them); checked in
+  this session: `runner_free` with both variables set printed `RAILWAY_CREDENTIAL api_token` and returned 0;
+  `scripts/tests/test_run_job_guard.py` 28 passed; the walk check job `e80d0618` ran with `RAILWAY_TOKEN` unset by hand.
+  Tested by its author only.
+- **Lesson:** a script that holds two credentials checks the one it uses and says which one answered, as
+  `restart_postgres.py` does; a refusal in the first step is reported with the credential tried, not as a busy runner.
+
 ### M588 — A zoom that moves a hovered scatter dot away leaves every dot faded and the dot's hint shown (2026-12-05; fixed in `dd9be840`, on the beta since 2026-12-05 (`d667028e`) and on the live site since 2026-12-05 (`c5ddd6a5`); tested by its author only)
 
 - **Symptom:** on the beta (`40398f1c`, EXEC-SELECT-HOVER W4), Momentum: horizon vs horizon after four wheel steps with the

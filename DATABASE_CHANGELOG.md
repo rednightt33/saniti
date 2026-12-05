@@ -1,5 +1,21 @@
 # Database changelog
 
+## 2026-12-05 — EXEC-BROKER-PNL: the page's walk checked against the stored Feature_09 rows on dev (read-only, job e80d0618)
+
+- **What:** `verification/broker_pnl/walk_check` (CONTRACT.md section 4). In one READ ONLY transaction, the job read:
+  - the final daily prices and the Regular-board Feature 05 rows since 2025-01-02 of BBCA, GOTO, TLKM, ANTM and BRMS (the
+    same table the Terminal's broker files come from);
+  - their `Feature_09_Broker_Position` rows and `Feature_09_Broker_Stock` rows (investor all, show all) of as_of
+    2026-11-09 for 20D, 3M and YTD.
+
+  It then ran the page's own model (`apps/edge-bff/broker_pnl/src/model.ts`, bundled for node) over the same inputs.
+- **Result:** VERDICT EQUAL.
+  - The same broker-sides on both sides: for example BBCA 131 / 134 / 146, GOTO 127 / 132 / 140.
+  - Every field of every side is equal to the bit: lots, average cost, values, realized, the four behaviour buckets, net,
+    unrealized, status and behaviour.
+  - The per-stock figures are equal; only Corr. differs, by at most 6.9e-14 relative (summation order).
+- **Nothing written;** POSTGRES_MEMORY_CHECK refused a restart (0.55 GB).
+
 ## 2026-12-05 — EXEC-BROKER-PNL P1: Feature_09 broker positions, the walk and the refresh (migration 20261206_001; applied on dev 2026-12-05 16:18 UTC, first refresh 16:21-16:23 UTC)
 
 - **The user's go (2026-12-05):** "setuju UD126, go P0 sampai P6" (EXEC.md EXEC-BROKER-PNL; decisions UD116-UD126;
