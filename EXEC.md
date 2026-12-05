@@ -19047,4 +19047,6 @@ confirm how it looks like after the execution."
     (UD112 b masih terbuka).
 - **Deploy beta (user 2026-12-05: "deploy"):** `main` `d4bb224e` → `40398f1c`, edge-bff `735f5a4e` SUCCESS; cek beta sebagai
   owner: kedelapan grafik menampilkan garis silang dan label, zoom, Reset kembali. Cacat ditemukan dan diperbaiki di branch:
-  ERRORS M588 (`dd9be840`, belum dideploy). `live` tetap `53b4fafb`.
+  ERRORS M588 (`dd9be840`). `live` tetap `53b4fafb`.
+- **Deploy beta perbaikan M588 (user 2026-12-05: "deploy"):** `main` `40398f1c` → `d667028e`, edge-bff `5d6c6c00` SUCCESS;
+  di beta tidak ada lagi titik pudar atau keterangan yang tertinggal setelah zoom. Diuji pembuatnya saja (`RECHECK.md`).

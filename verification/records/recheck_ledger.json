@@ -16459,8 +16459,8 @@
     "dd9be840"
    ],
    "fix_note": "sector/src/scat.ts putSvg drops the box .hv mark and hides the hint before a redraw",
-   "runs_on": "branch",
-   "author_test": "sector/tests/look/zoom_hover.mjs (pointer 7 px off a dot, six wheel steps): red without the fix, 4/4 with it; tsc; regression look checks check1-3, round2, v11, select_hover green",
+   "runs_on": "beta",
+   "author_test": "sector/tests/look/zoom_hover.mjs (pointer 7 px off a dot, six wheel steps): red without the fix, 4/4 with it; tsc; regression look checks check1-3, round2, v11, select_hover green; beta d667028e: pointer 3 px off a Momentum dot, nine wheel steps: no fade, no hint",
    "status": "waiting",
    "open_row": "",
    "recheck": [],

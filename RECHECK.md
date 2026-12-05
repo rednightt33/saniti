@@ -52,7 +52,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Corporate Actions: interaksi (ca-check1 I) | EXEC-CORP-ACTION | 20 | 0 | 20 | 0 | 0 | 0 |
 | Corporate Actions: integritas data (ca-check1 D) | EXEC-CORP-ACTION | 6 | 0 | 6 | 0 | 0 | 0 |
 | Corporate Actions: backend dan alur (ca-check1 B) | EXEC-CORP-ACTION | 5 | 0 | 5 | 0 | 0 | 0 |
-| Sector Analysis: zoom dan hover grafik (W4) | EXEC-SELECT-HOVER | 1 | 0 | 0 | 1 | 0 | 0 |
+| Sector Analysis: zoom dan hover grafik (W4) | EXEC-SELECT-HOVER | 1 | 0 | 1 | 0 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -506,7 +506,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M588` | A zoom that moves a hovered scatter dot away leaves every dot faded and its hint shown | `dd9be840` | branch | M588 | 0 |
+| `errors/M588` | A zoom that moves a hovered scatter dot away leaves every dot faded and its hint shown | `dd9be840` | beta | M588 | 0 |
 
 ## Hitungan per status
 

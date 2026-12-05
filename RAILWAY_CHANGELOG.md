@@ -1,5 +1,17 @@
 # Railway changelog
 
+## 2026-12-05 — The beta on `d667028e`: the scatter fade fix (ERRORS M588); the live site unchanged on `53b4fafb`
+
+- **The user's words (2026-12-05):** "deploy" (asked with context: the M588 fix, the Sector page on the beta only).
+- **`main` `40398f1c` → `d667028e`** 10:56 UTC (fast-forward; `apps/edge-bff/sector/src/scat.ts`, its look check and records):
+  `edge-bff` `5d6c6c00` SUCCESS, the other services SKIPPED; the beta's `/version` `d667028e`. No deployment waited before.
+- **Beta check (as the owner, read-only):** Momentum: horizon vs horizon, the pointer 3 px off a dot (the dot hovered: the
+  others faded, its hint shown), nine wheel steps move the dot away: no fade, no hint (M588 symptom gone); the eight charts'
+  hover, zoom and reset as on `40398f1c`.
+- **CI:** the Backend tests of `40398f1c` were cancelled by this push (the workflow's concurrency); every other run of
+  `40398f1c` green. The runs of `d667028e` are read to their end (below when done).
+- **Rollback:** redeploy `edge-bff` `735f5a4e` (`40398f1c`).
+
 ## 2026-12-05 — The beta on `40398f1c`: hover, zoom and pan on eight charts (EXEC-SELECT-HOVER W4); the live site unchanged on `53b4fafb`
 
 - **The user's words (2026-12-05):** "UD113 A, UD114 A, go", then "deploy".

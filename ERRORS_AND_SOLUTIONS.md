@@ -8903,7 +8903,7 @@ in its staleness check.
   line 610. Fourth recurrence: a script that moves the pointers by each file's line diff (the one used here, in the
   session's scratchpad) is proposed to the user (M585).
 
-### M588 — A zoom that moves a hovered scatter dot away leaves every dot faded and the dot's hint shown (2026-12-05; fixed on the branch `dd9be840`, not deployed; tested by its author only)
+### M588 — A zoom that moves a hovered scatter dot away leaves every dot faded and the dot's hint shown (2026-12-05; fixed in `dd9be840`, on the beta since 2026-12-05 (`d667028e`); tested by its author only)
 
 - **Symptom:** on the beta (`40398f1c`, EXEC-SELECT-HOVER W4), Momentum: horizon vs horizon after four wheel steps with the
   pointer on the Properties dot: every dot drawn pale and the hint "Properties & Real Estate · Return 3M −21.1% · 1M +0.8%"
@@ -8917,8 +8917,8 @@ in its staleness check.
 - **Solution:** `putSvg` drops `.hv` and hides the hint before it puts the new drawing; the next move over a dot shows them
   again. `sector/tests/look/zoom_hover.mjs` moves the pointer 7 px off a dot, zooms six steps and fails on a fade or a
   stale hint: red without the fix (the hint), green with it (4 steps).
-- **Status:** fixed on the branch `dd9be840`, not deployed (waiting for the user's deploy confirmation); tested by its author
-  only (`RECHECK.md`).
+- **Status:** FIXED in `dd9be840`, on the beta since 2026-12-05 (`d667028e`, edge-bff `5d6c6c00`): the beta probe (pointer
+  3 px off a Momentum dot, nine wheel steps) shows no fade and no hint after the zoom; tested by its author only (`RECHECK.md`).
 - **Lesson:** a redraw that replaces the hovered element must also undo what its hover set outside the redrawn part.
 
 ### M587 — Backend tests red on `d4bb224e` from two unstable edge-bff tests (2026-12-01; open: green on a rerun, not stabilised yet)
