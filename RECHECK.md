@@ -17,6 +17,19 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
+## Fitur baru menunggu cek pertama: 4 item
+
+Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
+sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
+`finding` (apa yang harus dicek), lalu temuannya menjadi baris sendiri dan baris fitur ini menjadi `checked`.
+
+| Area | Kunci | Yang dicek | Commit | Berjalan di |
+|---|---|---|---|---|
+| Fitur: state terpilih dan hover grafik (EXEC-SELECT-HOVER) | `feature/select-hover-W1` | Corporate Actions: one selected event row, its mark on the History timeline, the tender "check the terms" mark | `d682ecc0` | live |
+| Fitur: state terpilih dan hover grafik (EXEC-SELECT-HOVER) | `feature/select-hover-W2W3` | Sector page: one selected-row ribbon on every panel (UD109) | `40057d91`, `7236e39d` | live |
+| Fitur: state terpilih dan hover grafik (EXEC-SELECT-HOVER) | `feature/select-hover-W4` | Hover, zoom and pan on eight charts (handoff v2, UD113 A, UD114 A) | `40398f1c`, `dd9be840` | live |
+| Fitur: situs live sesudah promosi 2026-12-05 | `feature/live-2026-12-05-paid` | Sector Analysis and Corporate Actions as a paid account on the live site; free and visitor views | `c5ddd6a5` | live |
+
 ## Menunggu uji ulang: 304 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
@@ -520,7 +533,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 98 |
 | `accepted` | diterima user apa adanya | 4 |
 | `obsolete` | tidak berlaku lagi | 5 |
-| **Total** | | **615** |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 4 |
+| `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 0 |
+| **Total** | | **619** |
 
 Dari 98 baris `open`, 33 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

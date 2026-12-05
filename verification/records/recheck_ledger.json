@@ -19,7 +19,7 @@
   "recheck_action": "what a re-check reproduces and looks for (a step-8 row: its step8_action)",
   "tested_out_by": "the test-out by another agent, as the step-8 ledger wrote it; none when there was none",
   "evidence": "where the facts of the row come from",
-  "from": "step8_ledger (moved 2026-11-24), scan (the scan of 2026-11-24) or fix (entered with its fix)",
+  "from": "step8_ledger (moved 2026-11-24), scan (the scan of 2026-11-24), fix (entered with its fix) or feature (a feature no agent has checked yet, UD125: its first check, status to_check; `finding` says what to check, `fix_commits` the feature's commits)",
   "step8_fate": "a step-8 row only: its fate as that ledger wrote it",
   "step8_key": "a step-8 row only, when its key changed to be unique: the old key"
  },
@@ -16468,6 +16468,100 @@
    "tested_out_by": "none",
    "evidence": "ERRORS_AND_SOLUTIONS.md M588",
    "from": "fix"
+  },
+  {
+   "run": "",
+   "errors": [],
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "from": "feature",
+   "key": "feature/select-hover-W1",
+   "execution": "EXEC-SELECT-HOVER",
+   "area": "Fitur: state terpilih dan hover grafik (EXEC-SELECT-HOVER)",
+   "finding_id": "W1",
+   "title": "Corporate Actions: one selected event row, its mark on the History timeline, the tender \"check the terms\" mark",
+   "finding": "Check on the beta and the live site (Corporate Actions, a paid test account and the admin): a click selects that event only (its row alone), the History timeline marks the same event in its view; a tender discount below -80 % says \"check the terms\" under its figure with the date in the tooltip (UD104 B, UD108 A).",
+   "fix_commits": [
+    "d682ecc0"
+   ],
+   "fix_note": "corp_actions app.ts, styles, model.ts TENDER_CHECK_BELOW",
+   "runs_on": "live",
+   "author_test": "vitest 58; look check K2 (one selected row, one mark in view, fits)",
+   "recheck_action": "Click several events of one stock; check the History mark and its scroll; find a tender below -80 %; widths 1440 and 390.",
+   "evidence": "EXEC.md EXEC-SELECT-HOVER W1"
+  },
+  {
+   "run": "",
+   "errors": [],
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "from": "feature",
+   "key": "feature/select-hover-W2W3",
+   "execution": "EXEC-SELECT-HOVER",
+   "area": "Fitur: state terpilih dan hover grafik (EXEC-SELECT-HOVER)",
+   "finding_id": "W2-W3b",
+   "title": "Sector page: one selected-row ribbon on every panel (UD109)",
+   "finding": "Check on the Sector Analysis page (beta and live, light and dark, 1440 and 390): every panel's selected row label (Sector x horizon, Relative return, Weekly excess return, the drill-down, Sector pair matrix, % of stocks above, the Breadth table) has the same ribbon: 3 px of text colour at the card's inner left edge, the row's full height, the same gap to the label as the drill-down.",
+   "fix_commits": [
+    "40057d91",
+    "7236e39d"
+   ],
+   "fix_note": "sector.css one ribbon rule",
+   "runs_on": "live",
+   "author_test": "tests/look/select_hover.mjs W2 (4 steps)",
+   "recheck_action": "Lock a sector, visit every tab, measure the ribbons.",
+   "evidence": "EXEC.md EXEC-SELECT-HOVER W2/W3"
+  },
+  {
+   "run": "",
+   "errors": [],
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "from": "feature",
+   "key": "feature/select-hover-W4",
+   "execution": "EXEC-SELECT-HOVER",
+   "area": "Fitur: state terpilih dan hover grafik (EXEC-SELECT-HOVER)",
+   "finding_id": "W4",
+   "title": "Hover, zoom and pan on eight charts (handoff v2, UD113 A, UD114 A)",
+   "finding": "Check the acceptance tests of verification/broker_pnl/prototype/chart-hover-crosshair-zoom-handoff.md section 6 (SC-01..SC-11 on the scatters, TZ-01..TZ-07 on the date charts) on Market Overview % Above EMA and the Sector page's Cumulative return, Momentum (horizon vs horizon), Relative strength stocks, Rotation map, stock momentum quadrant, pair ratio and Breadth vs price: free crosshair, chips as the tick labels' hover state (16 px), the tick under a chip hidden, wheel zoom (dates only on date charts, the page scrolls outside the zones), Shift+wheel, drag pan, axis drag and double-click reset, Reset zoom, read-outs inside the plot, a tap on a phone; beta and live, light and dark, 1440 and 390.",
+   "fix_commits": [
+    "40398f1c",
+    "dd9be840"
+   ],
+   "fix_note": "shared/chart-zoom.ts; sector scat.ts, charts.ts, cards; overview lineChart",
+   "runs_on": "live",
+   "author_test": "vitest 133 (chart-zoom 10); sector tests/look/zoom_hover.mjs 4/4; overview select_hover 4/4; beta probe of the 8 charts",
+   "recheck_action": "Run the handoff's tests on each chart; look for the same mechanism on other charts (Sector Performance, the strip).",
+   "evidence": "EXEC.md EXEC-SELECT-HOVER W4; RAILWAY_CHANGELOG 2026-12-05"
+  },
+  {
+   "run": "",
+   "errors": [],
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "from": "feature",
+   "key": "feature/live-2026-12-05-paid",
+   "execution": "EXEC-CORP-ACTION",
+   "area": "Fitur: situs live sesudah promosi 2026-12-05",
+   "finding_id": "LIVE-1205",
+   "title": "Sector Analysis and Corporate Actions as a paid account on the live site; free and visitor views",
+   "finding": "On app.edgefinance.id with a paid test account: Sector Analysis and Corporate Actions open and show the same figures as the beta for the same date; with a free test account: Sector Analysis shows its one-day example and Corporate Actions the upgrade box; as a visitor: Sector example, Corporate Actions \"Sign in to open\". No admin-only control (Custom of the main page, Monitor) shows to a paid account.",
+   "fix_commits": [
+    "c5ddd6a5"
+   ],
+   "fix_note": "live moved 53b4fafb -> c5ddd6a5; migration 20261205_050 (paid holds corp_actions.view)",
+   "runs_on": "live",
+   "author_test": "http_smoke, browser_smoke, example_smoke from outside; /corp_actions as a visitor (no paid account was signed in)",
+   "recheck_action": "Sign in with the test accounts (EXEC-MU-ACCOUNTS); compare figures with the beta; check the locks.",
+   "evidence": "RAILWAY_CHANGELOG 2026-12-05; LIVE_PROMOTION.md section 7"
   }
  ]
 }

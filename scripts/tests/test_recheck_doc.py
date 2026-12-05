@@ -25,8 +25,9 @@ def test_every_waiting_row_is_listed_once_and_no_other():
     text = recheck_doc.DOC.read_text(encoding='utf-8')
     rows = recheck_doc.load()['rows']
     listed = {r['key']: text.count(f'| `{recheck_doc.cell(r["key"])}` |') for r in rows}
-    assert [r['key'] for r in rows if r['status'] == 'waiting' and listed[r['key']] != 1] == []
-    assert [r['key'] for r in rows if r['status'] != 'waiting' and listed[r['key']]] == []
+    # UD125: a feature waiting for its first check (to_check) is listed once too, in its own section
+    assert [r['key'] for r in rows if r['status'] in ('waiting', 'to_check') and listed[r['key']] != 1] == []
+    assert [r['key'] for r in rows if r['status'] not in ('waiting', 'to_check') and listed[r['key']]] == []
 
 
 def test_a_changed_status_changes_the_document():

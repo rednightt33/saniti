@@ -56,7 +56,9 @@ FIELDS = {
     'recheck_action': 'what a re-check reproduces and looks for (a step-8 row: its step8_action)',
     'tested_out_by': 'the test-out by another agent, as the step-8 ledger wrote it; none when there was none',
     'evidence': 'where the facts of the row come from',
-    'from': 'step8_ledger (moved 2026-11-24), scan (the scan of 2026-11-24) or fix (entered with its fix)',
+    'from': ('step8_ledger (moved 2026-11-24), scan (the scan of 2026-11-24), fix (entered with its fix) or feature (a '
+             'feature no agent has checked yet, UD125: its first check, status to_check; `finding` says what to check, '
+             '`fix_commits` the feature\'s commits)'),
     'step8_fate': 'a step-8 row only: its fate as that ledger wrote it',
     'step8_key': 'a step-8 row only, when its key changed to be unique: the old key',
 }
@@ -71,9 +73,13 @@ STATUSES = {
     'open': 'belum diperbaiki',
     'accepted': 'diterima user apa adanya',
     'obsolete': 'tidak berlaku lagi',
+    # UD125 (the user 2026-12-05): a feature no agent has checked yet waits for its first check; once checked, its findings
+    # become rows of their own (from fix or open) and the feature row records the round
+    'to_check': 'fitur baru, belum pernah dicek agen: menunggu cek pertama',
+    'checked': 'fitur sudah dicek agen; temuannya menjadi baris sendiri',
 }
 VERDICTS = ('fixed', 'partly', 'not_fixed', 'cannot_tell')
-FROM = ('step8_ledger', 'scan', 'fix')
+FROM = ('step8_ledger', 'scan', 'fix', 'feature')
 SITE_ORDER = ('branch', 'beta', 'live')            # a fix only moves to the right
 RUNS_ON = SITE_ORDER + ('not_code', 'none')
 SITE_WORD = {'live': 'live', 'beta': 'beta', 'branch': 'branch', 'not_code': 'bukan kode', 'none': 'tanpa commit'}
@@ -185,6 +191,10 @@ def owner_row(row):
 def render(ledger):
     rows = ledger['rows']
     waiting = [r for r in rows if r['status'] == 'waiting']
+    fresh = [r for r in rows if r['status'] == 'to_check']
+    fareas = {}
+    for r in fresh:
+        fareas.setdefault(r['area'], []).append(r)
     areas = {}
     for r in waiting:
         areas.setdefault(r['area'], []).append(r)
@@ -207,6 +217,17 @@ def render(ledger):
         '  tes dari file yang disentuh commit perbaikan, serta halaman dan worker yang memakai file itu.',
         '- Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis',
         '  ulang.',
+        '',
+        f'## Fitur baru menunggu cek pertama: {len(fresh)} item',
+        '',
+        'Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek',
+        'sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima',
+        '`finding` (apa yang harus dicek), lalu temuannya menjadi baris sendiri dan baris fitur ini menjadi `checked`.',
+        '',
+        '| Area | Kunci | Yang dicek | Commit | Berjalan di |',
+        '|---|---|---|---|---|',
+        *[f'| {cell(a)} | `{cell(r["key"])}` | {cell(r["title"])} | {", ".join(f"`{c}`" for c in r["fix_commits"]) or "-"} | '
+          f'{SITE_WORD[r["runs_on"]]} |' for a, items in fareas.items() for r in items],
         '',
         f'## Menunggu uji ulang: {len(waiting)} item',
         '',

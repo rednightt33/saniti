@@ -126,6 +126,11 @@ causes of ERRORS M544 (verified findings left unsolved between phases, workflow 
      `scripts/tests/test_recheck_ledger.py` fails when an ERRORS_AND_SOLUTIONS.md entry says its fix was tested by its
      author only and no row names it, when a status is unknown, a fix commit is not in Git, or where a fix runs differs
      from `verification/records/deployed_commits.json` (after a deploy, `python3 scripts/recheck_doc.py --sites`).
+   - A feature no agent other than its author has checked (UD125, the user 2026-12-05: "item-item yang mesti dicek bisa
+     dimasukkan ke list terlebih dahulu. Agar nanti kita bisa cek all at once") enters the ledger in the same commit as
+     the feature: `from` feature, status `to_check`, `finding` what a checker must check, `fix_commits` the feature's
+     commits; RECHECK.md lists them first ("Fitur baru menunggu cek pertama"). An approved check round takes them with
+     the fixes; a feature checked becomes `checked` and each finding a row of its own.
    - At the end of a fix round the agent asks for the re-check as above, with the count from RECHECK.md (the items
      waiting, per area).
    - An approved re-check takes its items from RECHECK.md and gives each agent the original findings from the ledger
