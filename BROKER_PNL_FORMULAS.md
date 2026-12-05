@@ -1,6 +1,6 @@
 # Rumus Broker P&L (dev)
 
-<!-- explained-for: broker_pnl.py=7378dd2f70ef76ce637b2eccf59cd85c, terminal-api broker_pnl.py=9cf810c584bc3ff163acdfa052e506a1, feature_09_universe=ce225bc0171edf958da5dbf20ab3d9da, feature_09_sessions=c30849fcdb62dcf7faa6985e55b5ede6, feature_09_walk_step=be7a76555e35c68bda57467b362083af, feature_09_positions=f1a6ea0d3ca719c253665c167a8ae7fd, feature_09_stock_days=5204165ef06f53ec6d51c3de3543ced9, feature_09_stock_figures=47e2cbe69afb958251e4155feb57b4b0, feature_09_aggregate=3919f6f030ff9d5b72754dab5799dd74, refresh_feature_09=4c5bd32544df3a9c288704fbeb4a6bae -->
+<!-- explained-for: broker_pnl.py=7378dd2f70ef76ce637b2eccf59cd85c, terminal-api broker_pnl.py=9cf810c584bc3ff163acdfa052e506a1, feature_09_universe=ce225bc0171edf958da5dbf20ab3d9da, feature_09_sessions=c30849fcdb62dcf7faa6985e55b5ede6, feature_09_walk_step=be7a76555e35c68bda57467b362083af, feature_09_positions=f1a6ea0d3ca719c253665c167a8ae7fd, feature_09_stock_days=5204165ef06f53ec6d51c3de3543ced9, feature_09_stock_figures=0c864bca8e4b7ab5cedfc94442f600a1, feature_09_aggregate=3919f6f030ff9d5b72754dab5799dd74, refresh_feature_09=080b1e23409975412a772e9e5c5e4320 -->
 
 Dokumen ini menjelaskan **setiap angka halaman Broker P&L** (tab "Broker P&L" di EDGE) dengan bahasa sederhana dan
 contoh angka asli dev. Pakai dokumen ini saat ingin mengubah rumus, atau saat bertanya dari mana sebuah angka datang.
@@ -237,8 +237,8 @@ Ditulis oleh `scripts/broker_pnl_formulas_doc.py --write` dari kode di repo; jan
 | `feature_09_walk_step` | isi fungsi di `database/migrations/20261206_001_feature_09_broker_position.sql` | `be7a76555e35c68bda57467b362083af` |
 | `feature_09_positions` | isi fungsi di `database/migrations/20261206_001_feature_09_broker_position.sql` | `f1a6ea0d3ca719c253665c167a8ae7fd` |
 | `feature_09_stock_days` | isi fungsi di `database/migrations/20261206_001_feature_09_broker_position.sql` | `5204165ef06f53ec6d51c3de3543ced9` |
-| `feature_09_stock_figures` | isi fungsi di `database/migrations/20261206_001_feature_09_broker_position.sql` | `47e2cbe69afb958251e4155feb57b4b0` |
+| `feature_09_stock_figures` | isi fungsi di `database/migrations/20261206_001_feature_09_broker_position.sql` | `0c864bca8e4b7ab5cedfc94442f600a1` |
 | `feature_09_aggregate` | isi fungsi di `database/migrations/20261206_001_feature_09_broker_position.sql` | `3919f6f030ff9d5b72754dab5799dd74` |
-| `refresh_feature_09` | isi fungsi di `database/migrations/20261206_001_feature_09_broker_position.sql` | `4c5bd32544df3a9c288704fbeb4a6bae` |
+| `refresh_feature_09` | isi fungsi di `database/migrations/20261206_001_feature_09_broker_position.sql` | `080b1e23409975412a772e9e5c5e4320` |
 
 <!-- broker-pnl-live:end -->

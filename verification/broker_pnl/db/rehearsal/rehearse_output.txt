@@ -1,10 +1,10 @@
 CHECK OK   synthetic data loaded :: 262 sessions (holiday 2026-06-04), 2672 closes, 18404 broker rows
-MIGRATION sha256=b48d41c8aa18dc1a05b8de23178b3e7435277705d6d3511084615874a836bfd1
+MIGRATION sha256=1b0bdd08a78945214e58a7392618c8fa80dc0d4a16d450e6bbf29964fe8347e3
 CHECK OK   migration applied (its own checks passed)
 CHECK OK   a second application is refused :: a Feature_09_Broker_* table already exists: reconcile before applying
 CHECK OK   sessions are the broker dates (the holiday is not one)
 CHECK OK   a read-only transaction cannot refresh :: cannot execute DELETE in a read-only transaction
-CHECK OK   terminal_publisher_login refreshes in a READ WRITE transaction :: 2.29 s; 20D from 2026-10-13 20 sessions 190 sides 145 holding 8 stocks 72 rows 50 ms; 1M from 2026-10-12 21 sessions 190 sides 146 holding 8 stocks 72 rows 46 ms; 3M from 2026-08-13 63 sessions 195 sides 173 holding 10 stocks 84 rows 201 ms; 6M from 2026-05-15 126 sessions 195 sides 179 holding 10 stocks 84 rows 476 ms; YTD from 2026-01-01 222 sessions 195 sides 180 holding 10 stocks 84 rows 1509 ms
+CHECK OK   terminal_publisher_login refreshes in a READ WRITE transaction :: 2.35 s; 20D from 2026-10-13 20 sessions 190 sides 145 holding 8 stocks 72 rows 39 ms; 1M from 2026-10-12 21 sessions 190 sides 146 holding 8 stocks 72 rows 32 ms; 3M from 2026-08-13 63 sessions 195 sides 173 holding 10 stocks 84 rows 161 ms; 6M from 2026-05-15 126 sessions 195 sides 179 holding 10 stocks 84 rows 606 ms; YTD from 2026-01-01 222 sessions 195 sides 180 holding 10 stocks 84 rows 1497 ms
 CHECK OK   the publisher login cannot write the tables directly
 CHECK OK   a date that is not a broker date is refused
 CHECK OK   basis stored: 6 actions, the duplicate keeps its worst status, pending has no decided date :: [('ALFA', datetime.date(2026, 11, 5), 'BONUS_SHARE', 1.0, 'pending', None), ('BETA', datetime.date(2026, 9, 1), 'RIGHT_ISSUE', 1.0, 'unresolved', datetime.date(2026, 9, 22)), ('GAMA', datetime.date(20

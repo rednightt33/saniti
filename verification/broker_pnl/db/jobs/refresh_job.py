@@ -72,6 +72,8 @@ with psycopg.connect(os.environ['DATABASE_URL'], autocommit=True, application_na
         try:
             with c.transaction():
                 c.execute("SET LOCAL statement_timeout = '120s'")
+                c.execute("SET LOCAL jit = off")                 # the function's own settings
+                c.execute("SET LOCAL enable_nestloop = off")
                 plan = [r[0] for r in c.execute('EXPLAIN (ANALYZE, BUFFERS) ' + BODIES[name]).fetchall()]
                 out(f'explain_body_{name}', plan)
         except psycopg.Error as e:

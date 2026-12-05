@@ -83,6 +83,8 @@ REFRESH_PROBES = [
                                       "ARRAY['YP', 'CC', 'PD'], 'all')"],
     ['explain_call_behaviour_ytd', None, "EXPLAIN (ANALYZE, BUFFERS) SELECT * FROM public.feature_09_aggregate('YTD', 'all', 'all', "
                                          "NULL, 'dipadd')"],
+    # the function's own settings (SET jit = off, enable_nestloop = off) for the statement EXPLAINed outside it
+    ['fn_settings', None, "SELECT set_config('jit', 'off', true), set_config('enable_nestloop', 'off', true)"],
     ['explain_body_brokers_3m', None, 'EXPLAIN (ANALYZE, BUFFERS) ' + '{BROKERS}'],
     ['explain_body_behaviour_ytd', None, 'EXPLAIN (ANALYZE, BUFFERS) ' + '{BEHAVIOUR}'],
 ]

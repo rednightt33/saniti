@@ -45,11 +45,14 @@ in `DATABASE_CHANGELOG.md` (EXEC-BROKER-PNL P1) with their ids.
 `scripts/audit_feature_catalog_semantics.py` on the rehearsal database after the refresh: PASS (73 active, 73
 CALCULATION_VERIFIED, 0 incomplete, coverage 7/25/11/30 definitions for 7/25/11/30 physical columns).
 
-The per-stock figures function was first written as one SQL statement; on dev its plan for a 3-broker pick took 88 s
-(16.3 M buffer hits, DRYRUN job `a9575c67`): the statement was inlined into feature_09_aggregate's join and parts of it
-ran again per stock. It is now PL/pgSQL with every step materialized and joined on equal keys (a side's keys come from
-LATERAL VALUES), and without JIT: locally, at dev's size (850 stocks x 64 sides x 63 sessions), 0.4-0.8 s for a pick,
-0.7-1.4 s for a behaviour, 3.2 s for the nine default combinations of the refresh.
+The per-stock figures function was first written as one SQL statement; in the DRYRUN on dev (job `a9575c67`, the tables
+created and filled inside the rolled-back transaction, so without statistics) its plan for a 3-broker pick took 88 s
+(16.3 M buffer hits) and for one behaviour over YTD 654 s: every step was estimated at one row, so the Corr. step ran
+again for each of the 849 stocks (`loops=849`). It is now PL/pgSQL with every step materialized and joined on equal keys
+(a side's keys come from LATERAL VALUES), without JIT and without nested loops but the LATERAL ones, and
+refresh_feature_09 runs ANALYZE on the Position and Series rows before it computes the Stock rows. Locally, at dev's size
+(850 stocks x 64 sides x 63 sessions): 0.6-0.9 s for a pick, 1.1-1.6 s for a behaviour, 6-7 s for the nine default
+combinations of a period in the refresh.
 
 ## Rerun
 ```

@@ -495,6 +495,7 @@ RETURNS TABLE (ticker text, investor_key text, show_key text, period_start date,
 LANGUAGE plpgsql STABLE
 SET search_path = pg_catalog, public
 SET jit = off
+SET enable_nestloop = off
 AS $function$
 #variable_conflict use_column
 BEGIN
@@ -505,7 +506,8 @@ BEGIN
     -- of the show key (all: every side). Every step is materialized once and joined on equal keys only (a side's keys
     -- come from LATERAL VALUES, not from a join on OR): on dev a plan that ran a step again per stock took 88 s. The
     -- per-side sums run in (broker, investor type) order; the daily sums are hashed (their order moves only the last bits
-    -- of up share and Corr.); no JIT (its compilation cost more than the query on the local rehearsal).
+    -- of up share and Corr.); no JIT (its compilation cost more than the query on the local rehearsal); no nested loop
+    -- but the LATERAL ones (every join here is of whole steps: a nested loop is only chosen on a wrong row estimate).
     RETURN QUERY
     WITH p AS MATERIALIZED (
         SELECT x.ticker, x.broker, x.investor_type, x.status, x.inv_lots, x.avg_cost, x.buy_lots, x.sell_lots,
@@ -652,6 +654,11 @@ DECLARE
     v_t timestamp with time zone;
     v_now timestamp with time zone := clock_timestamp();
     v_bad integer;
+    v_keys text[] := ARRAY['20D', '1M', '3M', '6M', 'YTD'];
+    v_lens integer[] := ARRAY[20, 21, 63, 126, NULL];
+    v_starts date[] := '{}';
+    v_ms integer[] := '{}';
+    i integer;
 BEGIN
     IF p_as_of IS NULL THEN
         RAISE EXCEPTION 'refresh_feature_09: a broker date is required';
@@ -695,15 +702,17 @@ BEGIN
     DELETE FROM public."Feature_09_Broker_Stock";
     DELETE FROM public."Feature_09_Broker_Series";
     DELETE FROM public."Feature_09_Broker_Position";
-    FOR v_key, v_len IN SELECT k.key, k.len FROM (VALUES ('20D', 20, 1), ('1M', 21, 2), ('3M', 63, 3), ('6M', 126, 4),
-                                                         ('YTD', NULL, 5)) AS k(key, len, o) ORDER BY k.o
-    LOOP
+    -- the walk of every period first (Position, Series)
+    FOR i IN 1 .. cardinality(v_keys) LOOP
         v_t := clock_timestamp();
+        v_key := v_keys[i];
+        v_len := v_lens[i];
         IF v_len IS NULL THEN
             SELECT min(d) INTO v_start FROM unnest(v_all) AS d WHERE d >= date_trunc('year', p_as_of)::date;
         ELSE
             v_start := v_all[greatest(1, v_n - v_len + 1)];
         END IF;
+        v_starts := v_starts || v_start;
         INSERT INTO public."Feature_09_Broker_Position" (as_of, period_key, period_start, ticker, broker, investor_type,
             inv_lots, avg_cost, buy_lots, buy_value, sell_lots, sell_value, realized_value, dip_buy, dip_sell, rally_buy,
             rally_sell, net_value, last_close, status, behaviour, unrealized_value, day_index, day_net_value, calculated_at)
@@ -718,6 +727,17 @@ BEGIN
         FROM public.feature_09_stock_days(v_start, p_as_of, NULL) AS s
         WHERE EXISTS (SELECT 1 FROM public."Feature_09_Broker_Position" AS x
                       WHERE x.as_of = p_as_of AND x.period_key = v_key AND x.ticker = s.ticker);
+        v_ms := v_ms || (extract(epoch FROM clock_timestamp() - v_t) * 1000)::integer;
+    END LOOP;
+    -- the statistics of the new rows before the per-stock figures read them (without them, a first refresh's planner
+    -- guessed one row per step: 88 s for one pick in the DRYRUN on dev)
+    ANALYZE public."Feature_09_Broker_Position";
+    ANALYZE public."Feature_09_Broker_Series";
+    -- then the per-stock figures of the default filters of every period (Stock)
+    FOR i IN 1 .. cardinality(v_keys) LOOP
+        v_t := clock_timestamp();
+        v_key := v_keys[i];
+        v_start := v_starts[i];
         INSERT INTO public."Feature_09_Broker_Stock" (as_of, period_key, period_start, ticker, investor_key, show_key, sides,
             n_uw, n_pf, uw_loss, uw_cost, pf_gain, pf_cost, realized, nearest_cost, loss_d, loss_f, gain_d, gain_f,
             held_lots, held_cost, unrealized, group_net_lots, net_value, traded_value, up_share, corr, price_change,
@@ -731,7 +751,7 @@ BEGIN
         SELECT v_key, v_start, (SELECT count(*) FROM unnest(v_all) AS d WHERE d >= v_start)::integer,
                count(*)::integer, (count(*) FILTER (WHERE x.inv_lots > 0))::integer, count(DISTINCT x.ticker)::integer,
                (SELECT count(*) FROM public."Feature_09_Broker_Stock" AS k WHERE k.as_of = p_as_of AND k.period_key = v_key)::integer,
-               (extract(epoch FROM clock_timestamp() - v_t) * 1000)::integer
+               v_ms[i] + (extract(epoch FROM clock_timestamp() - v_t) * 1000)::integer
         FROM public."Feature_09_Broker_Position" AS x WHERE x.as_of = p_as_of AND x.period_key = v_key;
     END LOOP;
 END

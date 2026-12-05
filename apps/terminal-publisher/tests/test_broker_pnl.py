@@ -198,6 +198,15 @@ def test_every_statement_names_its_schema():
                 assert rel.startswith(('public.', 'unnest', 'pg_')) or rel in ('pg_proc', 'pg_namespace'), (name, rel)
 
 
+def test_the_image_copies_every_module_the_publisher_imports():
+    """The Dockerfile names its files: a page family's module it does not copy fails the run at import."""
+    here = Path(__file__).resolve().parents[1]
+    own = {p.stem for p in here.glob('*.py')}
+    imported = set(re.findall(r'^import (\w+)$', (here / 'publisher.py').read_text(), re.M)) & own
+    copied = re.search(r'^COPY (publisher\.py .*) \./$', (here / 'Dockerfile').read_text(), re.M).group(1).split()
+    assert 'broker_pnl' in imported and {f'{m}.py' for m in imported} | {'publisher.py'} <= set(copied)
+
+
 # ---- through the publisher ------------------------------------------------------------------------------------------
 def publish(conn=None, bucket=None, mode='backfill'):
     conn = conn or PnlConn(PRICES, BROKERS, UNIVERSE)
