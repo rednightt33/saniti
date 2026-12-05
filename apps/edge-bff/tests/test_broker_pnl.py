@@ -83,6 +83,7 @@ class PnlApi(FakeApi):
     """terminal-api's broker_pnl family, /bundle, /broker_pnl/aggregate and /broker_pnl/custom, and the bucket."""
     bundle_locked = set()
     damaged = False
+    custom_extra = {}                    # planted into the custom answer (the raw relay's test)
 
     def answer(self, method, url, content):
         if url.endswith('/api/terminal/v1/broker_pnl') and method == 'GET':
@@ -105,7 +106,7 @@ class PnlApi(FakeApi):
                                              'api_key': PLANTED, 'note': 'http://terminal-api.railway.internal:8080/x'})
         if url.endswith('/api/terminal/v1/broker_pnl/custom'):
             asked = json.loads(content)
-            return httpx.Response(200, json={**asked, 'sessions': [], 'columns': ['ticker'], 'rows': []})
+            return httpx.Response(200, json={**asked, 'sessions': [], 'columns': ['ticker'], 'rows': [], **PnlApi.custom_extra})
         return super().answer(method, url, content)
 
     def stream(self, method, url, params=None, headers=None):
@@ -135,7 +136,7 @@ class PnlApi(FakeApi):
 @pytest.fixture
 def pnl_api(api, monkeypatch):
     monkeypatch.setattr(httpx, 'AsyncClient', PnlApi)
-    PnlApi.bundle_locked, PnlApi.damaged = set(), False
+    PnlApi.bundle_locked, PnlApi.damaged, PnlApi.custom_extra = set(), False, {}
     return PnlApi
 
 
@@ -288,6 +289,28 @@ def test_the_custom_period_is_the_betas_relayed_with_its_dates_checked(gw):
     r = gw.post('/api/v1/broker_pnl_lab/custom', headers=h, json={'from': '2026-10-01', 'to': '2026-11-09'})
     assert r.status_code == 200 and r.json()['from'] == '2026-10-01'
     assert 'broker_pnl_lab' in BETA_ONLY_TABS and beta_only('broker_pnl_lab.custom') and not beta_only('broker_pnl.view')
+
+
+def test_the_custom_answer_is_relayed_as_its_bytes_unless_the_privacy_filter_would_change_it(gw, monkeypatch):
+    """terminal-api's Custom answer (76 MB for YTD, dev job f0630e2c) is not parsed in edge-bff when nothing in it is what
+    client.public_data removes: the page gets terminal-api's bytes. A private key in any case, an internal address or a
+    \\u escape sends it through the parse and the filter, as every relay."""
+    h = login(gw)
+    parsed = []
+    real = httpx.Response.json
+    monkeypatch.setattr(httpx.Response, 'json', lambda self, **kw: parsed.append(1) or real(self, **kw))
+    ask = {'from': '2026-10-01', 'to': '2026-11-09'}
+    r = gw.post('/api/v1/broker_pnl_lab/custom', headers=h, json=ask)
+    assert r.status_code == 200 and r.headers['content-encoding'] == 'gzip' and r.headers['cache-control'] == 'private, no-store'
+    sent = httpx.Response(200, json={**ask, 'sessions': [], 'columns': ['ticker'], 'rows': []}).content   # terminal-api's bytes
+    assert r.content == sent and not parsed
+    for extra in ({'Token': PLANTED}, {'note': 'http://terminal-api.railway.internal:8080/x'}, {'n\\u006fte': 'x'}):
+        PnlApi.custom_extra = extra
+        r = gw.post('/api/v1/broker_pnl_lab/custom', headers=h, json=ask)
+        body = r.json()
+        assert r.status_code == 200 and PLANTED not in r.text and 'railway.internal' not in r.text, (extra, r.text)
+        assert body['from'] == '2026-10-01' and 'Token' not in body and parsed, extra
+        parsed.clear()
 
 
 # ---- the capabilities -------------------------------------------------------------------------------------------------------

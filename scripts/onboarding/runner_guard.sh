@@ -24,10 +24,23 @@ finished() { last_start | grep -q 'JOB_EXIT [0-9]*$\|JOB_DONE\|Traceback\|OTR {"
 # a job log file has an end line (the poll's stop condition: success or failure)
 ended() { grep -q 'JOB_EXIT\|JOB_DONE\|Traceback' "$1"; }
 
+# ERRORS M589: with both RAILWAY_TOKEN and RAILWAY_API_TOKEN set, the CLI uses RAILWAY_TOKEN as a project token; where
+# that credential is not one ("Project Token not found"), every call fails ("Failed to get data from GraphQL response")
+# though RAILWAY_API_TOKEN alone works. railway_credential <project> <environment> <service> keeps RAILWAY_TOKEN only
+# when a read works with it, else unsets it for the rest of the calling script (RAILWAY_API_TOKEN then answers) and
+# says so (RAILWAY_CREDENTIAL api_token); nothing is printed of either value.
+railway_credential() {
+  [ -n "${RAILWAY_TOKEN:-}" ] && [ -n "${RAILWAY_API_TOKEN:-}" ] || return 0
+  timeout 60 railway deployment list -p "$1" -e "$2" -s "$3" --json >/dev/null 2>&1 && return 0
+  if (unset RAILWAY_TOKEN; timeout 60 railway deployment list -p "$1" -e "$2" -s "$3" --json >/dev/null 2>&1); then
+    unset RAILWAY_TOKEN; echo "RAILWAY_CREDENTIAL api_token (RAILWAY_TOKEN refused here, ERRORS M589)"
+  fi
+}
 # runner_free <project> <environment> <service>: returns 0 when a job may start, else prints RUNNER_BUSY (or
 # DEPLOYMENT_LIST_FAILED) and returns 5
 runner_free() {
   local latest last_id last_status
+  railway_credential "$1" "$2" "$3"
   latest=$(timeout 60 railway deployment list -p "$1" -e "$2" -s "$3" --json 2>/dev/null \
     | python3 -c "import sys,json;d=json.load(sys.stdin);print(d[0]['id'],d[0]['status']) if d else print('none none')" 2>/dev/null)
   [ -n "$latest" ] || { echo "DEPLOYMENT_LIST_FAILED"; return 5; }

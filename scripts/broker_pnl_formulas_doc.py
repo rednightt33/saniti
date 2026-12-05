@@ -7,6 +7,11 @@ per-stock figures, the refresh), in the publisher module apps/terminal-publisher
 terminal-api's apps/terminal-api/app/broker_pnl.py (the broker pick, behaviour and Custom queries and their limits). The
 page (apps/edge-bff/broker_pnl, part P5) repeats the walk in TypeScript for one stock. So:
 
+The Accumulation criteria (the user 2026-12-05: one place to add a criterion or change its numbers) are data:
+apps/edge-bff/catalog/broker_pnl_criteria.json, with their release stages in apps/edge-bff/catalog/releases.json. The
+generated section lists each one (its conditions, its numbers, its stage) and the file's fingerprint, so a changed number
+or a new criterion makes this document differ until it is written and explained again.
+
 BROKER_PNL_FORMULAS.md has two parts:
   * the explanation, written by hand, in plain Indonesian with examples; its line
     `<!-- explained-for: broker_pnl.py=..., terminal-api broker_pnl.py=..., feature_09_walk_step=..., ... -->` names the
@@ -28,6 +33,7 @@ the code, run --write, update the explanation and its explained-for line, commit
 import argparse
 import ast
 import hashlib
+import json
 import re
 import sys
 from pathlib import Path
@@ -40,6 +46,9 @@ DOC = ROOT / 'BROKER_PNL_FORMULAS.md'
 PUBLISHER = ROOT / 'apps/terminal-publisher/broker_pnl.py'
 API = ROOT / 'apps/terminal-api/app/broker_pnl.py'
 MIGRATIONS = ROOT / 'database/migrations'
+CRITERIA = ROOT / 'apps/edge-bff/catalog/broker_pnl_criteria.json'
+RELEASES = ROOT / 'apps/edge-bff/catalog/releases.json'
+CRITERION_KIND = 'broker_pnl_criterion'
 FUNCTIONS = ('feature_09_universe', 'feature_09_sessions', 'feature_09_walk_step', 'feature_09_positions',
              'feature_09_stock_days', 'feature_09_stock_figures', 'feature_09_aggregate', 'refresh_feature_09')
 START, END = '<!-- broker-pnl-live:start -->', '<!-- broker-pnl-live:end -->'
@@ -57,7 +66,8 @@ CONSTANTS = ((PUBLISHER, 'PERIODS', 'periode tetap yang dihitung server setiap p
              (API, 'CUSTOM_WORK_MEM', 'work_mem transaksi Custom (satu kueri Custom sekaligus)'),
              (API, 'CACHE_SIZE', 'jawaban aggregate yang disimpan di memori terminal-api'),
              (API, 'CUSTOM_CACHE', 'jawaban Custom yang disimpan di memori terminal-api'))
-LABEL = {PUBLISHER: 'broker_pnl.py', API: 'terminal-api broker_pnl.py'}
+LABEL = {PUBLISHER: 'broker_pnl.py', API: 'terminal-api broker_pnl.py', CRITERIA: 'broker_pnl_criteria.json'}
+OP = {'>=': '≥', '>': '>', '<=': '≤', '<': '<'}
 
 
 def md5(path):
@@ -102,7 +112,31 @@ def migration_functions():
 
 def fingerprints():
     fns = migration_functions()
-    return {LABEL[PUBLISHER]: md5(PUBLISHER), LABEL[API]: md5(API), **{f: (fns.get(f) or (None, None))[1] for f in FUNCTIONS}}
+    return {LABEL[PUBLISHER]: md5(PUBLISHER), LABEL[API]: md5(API), LABEL[CRITERIA]: md5(CRITERIA),
+            **{f: (fns.get(f) or (None, None))[1] for f in FUNCTIONS}}
+
+
+def number(v, unit):
+    """A criterion's number as the page writes it: a share as a percentage (0.06 is 6%), others as they are."""
+    return f'{round(v * 100, 2):g}%' if unit == 'share' else f'{v:g}'
+
+
+def criteria_rows():
+    """One table row per Accumulation criterion of the file, in file order: id, label, conditions, stage."""
+    data = json.loads(CRITERIA.read_text(encoding='utf-8'))
+    units = {f['id']: f['unit'] for f in data['figures']}
+    stages = {i['id']: i['stage'] for i in json.loads(RELEASES.read_text(encoding='utf-8'))['items'] if i['kind'] == CRITERION_KIND}
+    rows = []
+    for c in data['criteria']:
+        conds = []
+        for w in c['when']:
+            v = c['params'][w['param']] if 'param' in w else w['value']
+            conds.append(f"`{w['figure']}` {OP[w['op']]} {number(v, units[w['figure']])}"
+                         + (f" (`{w['param']}`)" if 'param' in w else ''))
+        label = re.sub(r'\{(\w+)\}', lambda m: number(c['params'][m.group(1)], units[next(w['figure'] for w in c['when'] if w.get('param') == m.group(1))]), c['label'])
+        rows.append(f"| `{c['id']}` | {label} | {(' dan ' if c['logic'] == 'all' else ' atau ').join(conds)} | "
+                    f"{stages.get(c['id'], 'lab (tidak terdaftar)')} |")
+    return rows
 
 
 def fmt(v):
@@ -116,9 +150,12 @@ def section():
     lines = [START, '', 'Ditulis oleh `scripts/broker_pnl_formulas_doc.py --write` dari kode di repo; jangan diedit dengan tangan.', '',
              '| Konstanta | Nilai | Arti |', '|---|---|---|']
     lines += [f'| `{LABEL[p]}` `{n}` | {fmt(c[(p, n)])} | {meaning} |' for p, n, meaning in CONSTANTS]
+    lines += ['', 'Kriteria Accumulation (`apps/edge-bff/catalog/broker_pnl_criteria.json`; tahap dari `catalog/releases.json`):',
+              '', '| Id | Tombol | Syarat (angka yang tidak diketahui = gagal) | Tahap |', '|---|---|---|---|', *criteria_rows()]
     lines += ['', '| Kode | Sumber | Sidik jari (md5) |', '|---|---|---|',
               f'| `{LABEL[PUBLISHER]}` | `apps/terminal-publisher/broker_pnl.py` (= `CODE` publisher) | `{fps[LABEL[PUBLISHER]]}` |',
-              f'| `{LABEL[API]}` | `apps/terminal-api/app/broker_pnl.py` | `{fps[LABEL[API]]}` |']
+              f'| `{LABEL[API]}` | `apps/terminal-api/app/broker_pnl.py` | `{fps[LABEL[API]]}` |',
+              f'| `{LABEL[CRITERIA]}` | `apps/edge-bff/catalog/broker_pnl_criteria.json` (kriteria Accumulation) | `{fps[LABEL[CRITERIA]]}` |']
     lines += [f'| `{f}` | isi fungsi di `database/migrations/{(fns.get(f) or ("TIDAK ADA",))[0]}` | `{fps[f] or "TIDAK ADA"}` |'
               for f in FUNCTIONS]
     return '\n'.join(lines + ['', END])

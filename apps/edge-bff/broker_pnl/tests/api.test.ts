@@ -57,6 +57,15 @@ describe('the data path', () => {
     const e = await live.stock('AAAA').catch(x => x);
     expect(e).toBeInstanceOf(PnlError); expect(e.retryAfter).toBe(7);
   });
+  it('a Custom period terminal-api refuses as too long says to pick a shorter one (CONTRACT.md section 5)', async () => {
+    serve(url => (url === '/api/v1/auth/session' ? json(200, { login: 'owner', owner_key: 'o1', csrf_token: 'tok', access: { capabilities: ['*'] } })
+      : json(400, { error: { code: 'INVALID_INPUT', message: 'Check the fields.', details: { reason: 'custom_range_too_long', fields: ['from'] } } })));
+    const e = await live.custom('2025-01-02', '2026-11-09').catch(x => x);
+    expect(e).toBeInstanceOf(PnlError); expect(e.status).toBe(400); expect(e.message).toMatch(/too long for one calculation/);
+    serve(url => (url === '/api/v1/auth/session' ? json(200, { login: 'owner', owner_key: 'o1', csrf_token: 'tok', access: { capabilities: ['*'] } })
+      : json(400, { error: { code: 'INVALID_INPUT', message: 'Check the fields.', details: { reason: 'something_else' } } })));
+    expect((await live.custom('2026-01-02', '2026-11-09').catch(x => x)).message).toBe('Check the fields.');
+  });
   it('reads the main page\'s Custom capability from the session (the admin\'s * holds it; the live site holds no beta key)', async () => {
     edge.invalidate();
     serve(() => json(200, { login: 'owner', owner_key: 'o1', csrf_token: 't', access: { capabilities: ['broker_pnl.view'] } }));

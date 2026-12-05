@@ -159,5 +159,10 @@ export const W = {
     signedOut: 'Your EDGE session has ended. Sign in again to see the Broker P&L.',
     unavailable: 'The Broker P&L data could not be read right now. Try again in a minute.',
     notPublished: 'The Broker P&L files are not published yet. Try again after the next broker round.',
+    // terminal-api's refusals of a Custom period (CONTRACT.md section 5: one answer covers about a year of sessions)
+    reason: {
+      custom_range_too_long: 'This period is too long for one calculation: about one year of sessions at most. Pick a later start or an earlier end.',
+      custom_range_too_large: 'This period holds more data than one calculation can carry. Pick a later start or an earlier end.',
+    } as Record<string, string>,
   },
 };

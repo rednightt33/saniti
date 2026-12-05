@@ -55,6 +55,7 @@ from fastapi import Depends, Request
 from fastapi.responses import JSONResponse, Response
 
 from . import catalog, pnl_criteria, terminal_access
+from .client import PRIVATE_KEYS
 from .config import BETA, LIVE
 from .errors import Refusal, refusal
 from .pages import PageFiles
@@ -87,6 +88,13 @@ CACHE_BYTES = 96 * 1024 * 1024         # the checked gzip bytes kept by sha256 (
 ANSWERS = 12                           # the stock answers kept (ticker, window, the files' sha256s)
 GZIP_ABOVE = 64 * 1024                 # a relayed JSON answer larger than this is sent gzip
 TIMEOUT, CUSTOM_TIMEOUT = 30, 75       # seconds; terminal-api's custom query may take 60 s (CONTRACT.md section 5)
+# The beta's Custom answer is large (dev job f0630e2c: 27 MB for 3M, 76 MB for YTD): parsing it here would hold millions
+# of numbers as Python objects (hundreds of MB). It goes to the page as its bytes when nothing in them is what
+# client.public_data would change: a private key (case-insensitive, as public_data compares k.lower()), an internal
+# address, or a \u escape (which could spell either); any other answer is parsed and filtered as every relay is.
+UNSAFE_BYTES = re.compile(rb'"(?:' + b'|'.join(re.escape(k.encode()) for k in sorted(PRIVATE_KEYS)) + rb')"\s*:'
+                          rb'|railway\.internal|\\u', re.I)
+RAW_GZIP_LEVEL = 1                     # the Custom answer's gzip: fast over tens of MB (the page is the beta's admin)
 
 TEXT = {
     'NOT_CONFIGURED': 'The Broker P&L is not available on this server right now. Nothing on this page changed; try '
@@ -325,6 +333,36 @@ class BrokerPnl:
             return None, failure('UNAVAILABLE', 503)
         return data, None
 
+    async def relay_raw(self, auth, p, path, body):
+        """POST as relay does, for an answer too large to parse in this process (the beta's Custom, UNSAFE_BYTES): a 2xx
+        JSON object terminal-api acknowledged whose bytes hold nothing public_data would change is sent to the page as it
+        is (gzip); any other answer, a refusal included, goes through relay's rule (terminal_access.relayed)."""
+        sent = terminal_access.headers(self.settings, p)
+        try:
+            answer = await self.client(True).request('POST', f'{self.settings.terminal_url}/api/terminal/v1/{path}',
+                                                     content=json.dumps(body, separators=(',', ':')).encode(),
+                                                     headers=sent)
+        except httpx.HTTPError:
+            return failure('UNAVAILABLE', 503)
+        raw = answer.content
+
+        def clean():
+            return raw.lstrip()[:1] == b'{' and UNSAFE_BYTES.search(raw) is None
+        if 200 <= answer.status_code < 300 and terminal_access.acknowledged(p, answer.headers) and await asyncio.to_thread(clean):
+            packed = await asyncio.to_thread(gzip.compress, raw, RAW_GZIP_LEVEL, mtime=0)
+            return Response(packed, media_type='application/json',
+                            headers={'Content-Encoding': 'gzip', 'Cache-Control': 'private, no-store'})
+        try:
+            data = answer.json()
+        except ValueError:
+            data = None
+        refused, data = terminal_access.relayed(p, answer.status_code, data, answer.headers, path)
+        if refused is not None:
+            await self.refuse(auth, p, refused)
+        if not isinstance(data, dict):
+            return failure('UNAVAILABLE', 503)
+        return gz_json(data)
+
     async def read(self, p, sent, f):
         """The checked gzip bytes of one bundle file (a presigned URL, or terminal-api's cut for a capped plan), or None
         when they cannot be read; raises ValueError when they are not the announced ones."""
@@ -432,8 +470,7 @@ class BrokerPnl:
             if not self.settings.terminal_url:
                 return failure('NOT_CONFIGURED', 503)
             asked = custom_request(await request.body())
-            data, failed = await self.relay(auth, p, 'broker_pnl/custom', asked, slow=True)
-            return failed if failed is not None else gz_json(data)
+            return await self.relay_raw(auth, p, 'broker_pnl/custom', asked)
 
         app.post(f'/api/v1/{FAMILY}/aggregate', name='broker_pnl_aggregate')(broker_pnl_aggregate)
         app.get(f'/api/v1/{FAMILY}/criteria', name='broker_pnl_criteria')(broker_pnl_criteria)

@@ -1,6 +1,6 @@
 # Rumus Broker P&L (dev)
 
-<!-- explained-for: broker_pnl.py=c806280c387ecfcb54f7e9c491669f14, terminal-api broker_pnl.py=9a059ec2bafac6b47cf757eceaab42aa, feature_09_universe=ce225bc0171edf958da5dbf20ab3d9da, feature_09_sessions=c30849fcdb62dcf7faa6985e55b5ede6, feature_09_walk_step=be7a76555e35c68bda57467b362083af, feature_09_positions=f1a6ea0d3ca719c253665c167a8ae7fd, feature_09_stock_days=3d793e8caadc9d0b8c2f864c4ac8eb3d, feature_09_stock_figures=8de1621fb2bfce4a188d3d4217b2758d, feature_09_aggregate=3919f6f030ff9d5b72754dab5799dd74, refresh_feature_09=080b1e23409975412a772e9e5c5e4320 -->
+<!-- explained-for: broker_pnl.py=c806280c387ecfcb54f7e9c491669f14, terminal-api broker_pnl.py=9a059ec2bafac6b47cf757eceaab42aa, broker_pnl_criteria.json=08db16191c6633683d4fb0eed4bf22ea, feature_09_universe=ce225bc0171edf958da5dbf20ab3d9da, feature_09_sessions=c30849fcdb62dcf7faa6985e55b5ede6, feature_09_walk_step=be7a76555e35c68bda57467b362083af, feature_09_positions=f1a6ea0d3ca719c253665c167a8ae7fd, feature_09_stock_days=3d793e8caadc9d0b8c2f864c4ac8eb3d, feature_09_stock_figures=8de1621fb2bfce4a188d3d4217b2758d, feature_09_aggregate=3919f6f030ff9d5b72754dab5799dd74, refresh_feature_09=080b1e23409975412a772e9e5c5e4320 -->
 
 Dokumen ini menjelaskan **setiap angka halaman Broker P&L** (tab "Broker P&L" di EDGE) dengan bahasa sederhana dan
 contoh angka asli dev. Pakai dokumen ini saat ingin mengubah rumus, atau saat bertanya dari mana sebuah angka datang.
@@ -169,8 +169,31 @@ Setiap baris file `broker_pnl-stocks-<periode>` (dan jawaban aggregate) adalah s
 | `last_close` | Close | penutupan terakhir |
 
 Halaman menampilkan saham bila (Show = all: `n_uw + n_pf > 0`; Show = uw: `n_uw > 0`; Show = pf: `n_pf > 0`).
-Filter **Accumulation** dihitung halaman dari file: *Net buy ≥ 6%* (`net_value / traded_value ≥ 0,06`),
-*Bought on weakness* (`price_change < 0` dan ≥ 0,03), *Steady buying* (`net_value > 0` dan `up_share ≥ 0,60`).
+Filter **Accumulation** dihitung halaman dari angka per saham di atas, dengan kriteria yang **tidak ditulis di kode
+halaman**. Kriteria disimpan di satu file, `apps/edge-bff/catalog/broker_pnl_criteria.json` (keputusan user 2026-12-05:
+"agar disiapkan slot atau jalur masuk yang memudahkan nanti ketika kita mau tambahkan kriteria atau meng-upgrade
+parameter pada existing filter"). edge-bff menyajikan file itu ke halaman, lalu halaman membuat tombol, tooltip dan uji
+baris dari isinya.
+- Angka yang boleh diuji sebuah kriteria (`figures` di file):
+  - `net_share` = `net_value / traded_value` (kolom **Net ÷ value**);
+  - `price_change` dan `up_share`, kolom file di atas;
+  - `corr` (**Corr.**), `cost_distance` (**Close vs cost**), `depth` (**Depth**), `gain_share` (**Gain %**);
+  - jumlah broker-side yang memegang, yang underwater dan yang untung.
+- Angka yang tidak diketahui untuk sebuah saham (misalnya Corr. dengan kurang dari 20 sesi) membuat syaratnya gagal,
+  sehingga saham itu tidak lolos.
+- Tiga kriteria sekarang sama dengan prototipe:
+  - *Net buy ≥ 6%*: `net_share ≥ 0,06`;
+  - *Bought on weakness*: `price_change < 0` dan `net_share ≥ 0,03`;
+  - *Steady buying*: `net_share > 0` dan `up_share ≥ 0,60`.
+- Angka yang berlaku dan tahap rilis setiap kriteria ada di tabel "Kriteria Accumulation" pada bagian "Angka yang
+  berlaku" di bawah.
+- Tahap rilis: `lab` = hanya di beta; `released` = di kedua situs untuk yang memegang halaman.
+
+Contoh perubahan:
+- Mengganti 6% menjadi 5% = ubah `min_net` menjadi 0.05. Tombol otomatis menjadi "Net buy ≥ 5%".
+- Menambah kriteria "beli searah harga" = satu entri baru, misalnya `corr ≥ 0,3` dan `net_share > 0`, ditambah satu baris
+  di `releases.json`.
+Langkahnya ada di `verification/broker_pnl/CONTRACT.md` bagian 5.2.
 
 Contoh dev BBCA 3M (11 Agu - 9 Nov 2026, filter bawaan):
 
@@ -246,10 +269,19 @@ Ditulis oleh `scripts/broker_pnl_formulas_doc.py --write` dari kode di repo; jan
 | `terminal-api broker_pnl.py` `CACHE_SIZE` | 256 | jawaban aggregate yang disimpan di memori terminal-api |
 | `terminal-api broker_pnl.py` `CUSTOM_CACHE` | 2 | jawaban Custom yang disimpan di memori terminal-api |
 
+Kriteria Accumulation (`apps/edge-bff/catalog/broker_pnl_criteria.json`; tahap dari `catalog/releases.json`):
+
+| Id | Tombol | Syarat (angka yang tidak diketahui = gagal) | Tahap |
+|---|---|---|---|
+| `net` | Net buy ≥ 6% | `net_share` ≥ 6% (`min_net`) | released |
+| `weak` | Bought on weakness | `price_change` < 0% dan `net_share` ≥ 3% (`min_net`) | released |
+| `steady` | Steady buying | `net_share` > 0% dan `up_share` ≥ 60% (`min_up`) | released |
+
 | Kode | Sumber | Sidik jari (md5) |
 |---|---|---|
 | `broker_pnl.py` | `apps/terminal-publisher/broker_pnl.py` (= `CODE` publisher) | `c806280c387ecfcb54f7e9c491669f14` |
 | `terminal-api broker_pnl.py` | `apps/terminal-api/app/broker_pnl.py` | `9a059ec2bafac6b47cf757eceaab42aa` |
+| `broker_pnl_criteria.json` | `apps/edge-bff/catalog/broker_pnl_criteria.json` (kriteria Accumulation) | `08db16191c6633683d4fb0eed4bf22ea` |
 | `feature_09_universe` | isi fungsi di `database/migrations/20261206_001_feature_09_broker_position.sql` | `ce225bc0171edf958da5dbf20ab3d9da` |
 | `feature_09_sessions` | isi fungsi di `database/migrations/20261206_001_feature_09_broker_position.sql` | `c30849fcdb62dcf7faa6985e55b5ede6` |
 | `feature_09_walk_step` | isi fungsi di `database/migrations/20261206_001_feature_09_broker_position.sql` | `be7a76555e35c68bda57467b362083af` |

@@ -19,8 +19,8 @@ async function answer<T>(r: Response): Promise<T> {
     const info = readError(r.status, body, r.headers.get('Retry-After'));
     const wait = Number(r.headers.get('Retry-After')) || null;
     if (isAccessRefusal(info)) throw new PnlError(info.code, accessText(info) as string, r.status, wait);
-    const e = body?.error;
-    throw new PnlError(e?.code || 'BROKER_PNL_UNAVAILABLE', e?.message || W.err.unavailable, r.status, wait);
+    const e = body?.error, why = typeof e?.details?.reason === 'string' ? W.err.reason[e.details.reason] : undefined;
+    throw new PnlError(e?.code || 'BROKER_PNL_UNAVAILABLE', why || e?.message || W.err.unavailable, r.status, wait);
   }
   return body as T;
 }
