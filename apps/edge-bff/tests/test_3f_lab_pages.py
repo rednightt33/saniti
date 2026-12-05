@@ -191,7 +191,7 @@ def test_a_tab_at_the_lab_stage_is_served_to_the_admin_on_the_beta_only(settings
         assert tab_statuses(c, prefix) == (404, 404)
         db(store, 'DELETE FROM edge_bff.user_capability_overrides WHERE user_id = %s AND capability_key = %s',
            user['user_id'], f'{tab}.view')                                         # the plan's own <tab>.view again
-        # a tab no plan holds (corp_actions, UD97 "B": the admin only) stays shut to admin.access alone, so the plan's
+        # a tab no plan holds (as corp_actions was, UD97 "B", until 20261205_050) stays shut to admin.access alone, so the plan's
         # holding is read from the session, not assumed; for such a tab an override granting the view opens it
         held = f'{tab}.view' in c.get('/api/v1/auth/session').json()['access']['capabilities']
         if not held:

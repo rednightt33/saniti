@@ -1,5 +1,12 @@
 # Railway changelog
 
+## 2026-12-05 — Migration 20261205_050 on dev (the paid plan holds Corporate Actions), before the live promotion
+
+- **The user's words (2026-12-05):** "1. A — Promosikan semua 181 commit: Sector Analysis dan CORPORTE ACTIONS terbuka untuk
+  berbayar".
+- **orc-test-runner:** DRYRUN `f494748d`, APPLY `7a9fc487` (`VAR_REMOVED` both); no service deployed. DATABASE_CHANGELOG
+  2026-12-05.
+
 ## 2026-12-05 — The beta on `d667028e`: the scatter fade fix (ERRORS M588); the live site unchanged on `53b4fafb`
 
 - **The user's words (2026-12-05):** "deploy" (asked with context: the M588 fix, the Sector page on the beta only).

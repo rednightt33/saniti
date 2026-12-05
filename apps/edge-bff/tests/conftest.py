@@ -118,6 +118,8 @@ def database():
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261126_050_edge_bff_sector_capabilities.sql').read_text())
             # EXEC-CORP-ACTION F4: the Corporate Actions tab's corp_actions.view (no plan holds it: the admin only, UD97)
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261130_050_edge_bff_corp_actions_capability.sql').read_text())
+            # the live promotion of 2026-12-05 (UD106/UD115): the paid plan holds corp_actions.view
+            c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261205_050_edge_bff_corp_actions_paid.sql').read_text())
             c.execute('CREATE TABLE public.market_private(secret text)')
         yield url
     finally:

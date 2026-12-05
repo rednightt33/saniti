@@ -1,5 +1,16 @@
 # Database changelog
 
+## 2026-12-05 — Corporate Actions for the paid plan (edge_bff, migration 20261205_050; applied on dev 2026-12-05)
+
+- **The user's words (2026-12-05, the live promotion, UD115 and UD106):** "1. A — Promosikan semua 181 commit: Sector
+  Analysis dan CORPORTE ACTIONS terbuka untuk berbayar".
+- **`20261205_050_edge_bff_corp_actions_paid.sql`** (sha256 `6dfad0ab…`): one plan row, `paid` holds `corp_actions.view`
+  (as `sector.view`, 20261126_050). The free and the guest plan hold nothing of the tab (it has no example mode): they see
+  it locked. Expand-only; the live site's older edge-bff reads none of it, and its commit `53b4fafb` does not list the tab.
+- **DRYRUN (job `f494748d`) and APPLY (job `7a9fc487`), orc-test-runner, `scripts/onboarding/migration_job.py`:** read back
+  `paid corp_actions.view true`, no other plan row; the Sector rows unchanged (`free`/`guest` `sector.example`, `paid`
+  `sector.view`). `VAR_REMOVED` both runs. The beta (`EDGE_MULTIUSER` off) sees no change.
+
 ## 2026-11-30 — EXEC-CORP-ACTION F6: placeholder dates removed, the payout statuses `upcoming`/`no_price`/`no_date` (migration 20261130_003; applied on dev 2026-11-30 13:2x UTC)
 
 - **The user's order (2026-11-30, UD100):** "jalankan pengecekan 4 agents sonnet 5.5 high, visual, data integrity dll
