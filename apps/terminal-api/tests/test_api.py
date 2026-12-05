@@ -1142,6 +1142,14 @@ def test_ready_fails_while_the_schema_lacks_what_this_build_reads():
     assert TestClient(create_app(SETTINGS, s, FakeBucket())).get('/ready').json() == {'status': 'ready'}
 
 
+def railway_declarations(root):
+    """.railway/railway.ts without its line comments: a service planned but not created is kept there as a commented
+    block (EXEC-BROKER-PNL BP-SVC, the broker-pnl-worker), and a comment is never a declaration (a commented
+    service("...") read as one made the healthcheck walk below join it to the next service's body)."""
+    import re as re_
+    return re_.sub(r'^[ \t]*//.*$', '', (root / '.railway/railway.ts').read_text(), flags=re_.M)
+
+
 def test_railway_declares_the_healthcheck_and_a_key_variable_for_every_service_account():
     """T1/T9: the terminal-api block of .railway/railway.ts names /ready as its healthcheck and one
     TERMINAL_SERVICE_KEY_<NAME> per service account the migrations create (derived from their rows), so the IaC file,
@@ -1150,7 +1158,7 @@ def test_railway_declares_the_healthcheck_and_a_key_variable_for_every_service_a
     import re as re_
     from app.config import SERVICE_DOMAIN, service_variable
     root = pathlib.Path(__file__).resolve().parents[3]
-    block = re_.search(r'service\("terminal-api", \{(.*?)\n  \}\);', (root / '.railway/railway.ts').read_text(), re_.S)
+    block = re_.search(r'service\("terminal-api", \{(.*?)\n  \}\);', railway_declarations(root), re_.S)
     assert block, 'terminal-api block not found in .railway/railway.ts'
     body = block.group(1)
     assert 'healthcheck: "/ready"' in body and 'TERMINAL_POOL_MAX' not in body.split('env:')[1]   # default 8 applies
@@ -1222,7 +1230,7 @@ def test_railway_healthcheck_probes_the_port_the_app_listens_on():
     import pathlib
     import re as re_
     root = pathlib.Path(__file__).resolve().parents[3]
-    text = (root / '.railway/railway.ts').read_text()
+    text = railway_declarations(root)
     checked = []
     for name, body in re_.findall(r'service\("([^"]+)", \{(.*?)\n  \}\);', text, re_.S):
         if 'healthcheck:' not in body:
