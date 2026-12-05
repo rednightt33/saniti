@@ -8,7 +8,7 @@ figure.
   broker_pnl-meta                the broker date (as_of), prices_through, the five preset periods {key, from, sessions,
                                  sides, holding, stocks}, the sessions (the broker dates from SESSIONS_FROM to as_of),
                                  every common stock {t, name, sector, industry}, the broker codes, the broker basis
-                                 decisions the walk applied, and notes
+                                 decisions the walk applied, and notes (plain sentences)
   broker_pnl-stocks-<period>     per stock and default filter (investor all/D/F x show all/uw/pf): the figures of
                                  Feature_09_Broker_Stock, columnar (`columns` + `rows`)
   broker_pnl-sides-<period>      per broker-side: the walk of Feature_09_Broker_Position without its daily values,
@@ -86,41 +86,46 @@ APPLIED_SQL = f'SELECT k.ticker, k.ex_date::text, k.event_type, k.factor, k.stat
 PERIODS_SQL = (f'SELECT s.period_key, s.period_start::text, max(s.sessions), count(DISTINCT p.ticker), count(*), '
                f'count(*) FILTER (WHERE p.inv_lots > 0) FROM {SERIES} AS s JOIN {POSITION} AS p ON p.as_of = s.as_of '
                'AND p.period_key = s.period_key AND p.ticker = s.ticker WHERE s.as_of = %s GROUP BY 1, 2')
-# the files' columns: name in the file -> the table's column, with its rounding (CONTRACT section 3: rupiah 0 decimals,
-# prices 2, ratios 6; lots 4, as the basis factor makes them fractional)
-STOCK_COLUMNS = (('t', 'ticker', None), ('investor', 'investor_key', None), ('show', 'show_key', None), ('sides', 'sides', 0),
-                 ('n_uw', 'n_uw', 0), ('n_pf', 'n_pf', 0), ('uw_loss', 'uw_loss', 0), ('uw_cost', 'uw_cost', 0),
-                 ('pf_gain', 'pf_gain', 0), ('pf_cost', 'pf_cost', 0), ('realized', 'realized', 0),
-                 ('nearest_cost', 'nearest_cost', 2), ('loss_d', 'loss_d', 0), ('loss_f', 'loss_f', 0), ('gain_d', 'gain_d', 0),
-                 ('gain_f', 'gain_f', 0), ('held_lots', 'held_lots', 4), ('held_cost', 'held_cost', 0),
-                 ('unrealized', 'unrealized', 0), ('group_net_lots', 'group_net_lots', 4), ('net_value', 'net_value', 0),
-                 ('traded_value', 'traded_value', 0), ('up_share', 'up_share', 6), ('corr', 'corr', 6),
-                 ('price_change', 'price_change', 6), ('last_close', 'last_close', 2))
-SIDE_COLUMNS = (('t', 'ticker', None), ('b', 'broker', None), ('i', 'investor_type', None), ('inv', 'inv_lots', 4),
-                ('avg', 'avg_cost', 2), ('buy_lots', 'buy_lots', 4), ('buy_value', 'buy_value', 0),
-                ('sell_lots', 'sell_lots', 4), ('sell_value', 'sell_value', 0), ('realized', 'realized_value', 0),
-                ('dip_buy', 'dip_buy', 0), ('dip_sell', 'dip_sell', 0), ('rally_buy', 'rally_buy', 0),
-                ('rally_sell', 'rally_sell', 0), ('net_value', 'net_value', 0), ('status', 'status', None),
-                ('behaviour', 'behaviour', None), ('unrealized', 'unrealized_value', 0))
-STOCK_ROWS_SQL = (f'SELECT {", ".join("x." + c for _, c, _ in STOCK_COLUMNS)} FROM {STOCK} AS x WHERE x.as_of = %s '
+# the files' columns (CONTRACT section 3, the names the page reads): (name in the file = the table's column, the SQL
+# that reads it, the decimals kept: rupiah 0, prices 2 (a side's average cost 6: the page sums lots x avg_cost), ratios
+# 6, lots 4 (the basis factor makes them fractional), held_cost 2 (lots x Rp per share))
+STOCK_COLUMNS = (('ticker', 'x.ticker', None), ('investor_key', 'x.investor_key', None), ('show_key', 'x.show_key', None),
+                 ('corr', 'x.corr', 6), ('up_share', 'x.up_share', 6), ('net_value', 'x.net_value', 0),
+                 ('traded_value', 'x.traded_value', 0), ('price_change', 'x.price_change', 6),
+                 ('last_close', 'x.last_close', 2), ('n_uw', 'x.n_uw', 0), ('n_pf', 'x.n_pf', 0),
+                 ('uw_loss', 'x.uw_loss', 0), ('uw_cost', 'x.uw_cost', 0), ('pf_gain', 'x.pf_gain', 0),
+                 ('pf_cost', 'x.pf_cost', 0), ('realized', 'x.realized', 0), ('nearest_cost', 'x.nearest_cost', 2),
+                 ('loss_d', 'x.loss_d', 0), ('loss_f', 'x.loss_f', 0), ('gain_d', 'x.gain_d', 0), ('gain_f', 'x.gain_f', 0),
+                 ('held_lots', 'x.held_lots', 4), ('held_cost', 'x.held_cost', 2), ('unrealized', 'x.unrealized', 0),
+                 ('group_net_lots', 'x.group_net_lots', 4), ('sides', 'x.sides', 0))
+SIDE_COLUMNS = (('period_start', 'x.period_start::text', None), ('ticker', 'x.ticker', None), ('broker', 'x.broker', None),
+                ('investor_type', 'x.investor_type', None), ('inv_lots', 'x.inv_lots', 4), ('avg_cost', 'x.avg_cost', 6),
+                ('buy_lots', 'x.buy_lots', 4), ('buy_value', 'x.buy_value', 0), ('sell_lots', 'x.sell_lots', 4),
+                ('sell_value', 'x.sell_value', 0), ('realized_value', 'x.realized_value', 0), ('dip_buy', 'x.dip_buy', 0),
+                ('dip_sell', 'x.dip_sell', 0), ('rally_buy', 'x.rally_buy', 0), ('rally_sell', 'x.rally_sell', 0),
+                ('net_value', 'x.net_value', 0), ('last_close', 'x.last_close', 2), ('status', 'x.status', None),
+                ('behaviour', 'x.behaviour', None), ('unrealized_value', 'x.unrealized_value', 0))
+STOCK_ROWS_SQL = (f'SELECT {", ".join(c for _, c, _ in STOCK_COLUMNS)} FROM {STOCK} AS x WHERE x.as_of = %s '
                   'AND x.period_key = %s ORDER BY x.ticker, x.investor_key, x.show_key')
-SIDE_ROWS_SQL = (f'SELECT {", ".join("x." + c for _, c, _ in SIDE_COLUMNS)} FROM {POSITION} AS x WHERE x.as_of = %s '
+SIDE_ROWS_SQL = (f'SELECT {", ".join(c for _, c, _ in SIDE_COLUMNS)} FROM {POSITION} AS x WHERE x.as_of = %s '
                  'AND x.period_key = %s ORDER BY x.ticker, x.broker, x.investor_type')
 MEANS = {
     'stocks': {
-        'investor': 'all, D (domestic clients) or F (foreign clients): the broker-sides read',
-        'show': 'all, uw or pf: the sides realized, held_lots, held_cost, unrealized, group_net_lots, net_value and up_share '
-                'read (n_uw, n_pf, uw_*, pf_*, nearest_cost, loss_*, gain_* read every side of the investor key)',
-        'uw_loss': 'Rp, the underwater sides\' unrealized (<= 0); depth = uw_loss / uw_cost',
-        'held_cost': 'Rp, lots held x 100 x average cost; avg cost = held_cost / (held_lots x 100)',
+        'investor_key': 'all, D (domestic clients) or F (foreign clients): the broker-sides read',
+        'show_key': 'all, uw or pf: the sides realized, held_lots, held_cost, unrealized, group_net_lots, net_value, up_share '
+                    'and corr read (n_uw, n_pf, uw_*, pf_*, nearest_cost, loss_*, gain_* read every side of the investor key)',
+        'uw_loss': 'Rp, the underwater sides\' unrealized (<= 0); depth = uw_loss / uw_cost (Rp, inv x 100 x avg)',
+        'held_cost': 'lots x Rp per share (the prototype\'s hCost, no x 100): avg cost = held_cost / held_lots',
         'net_value': 'Rp; Net / value = net_value / traded_value',
         'up_share': 'share of the period\'s sessions with the group buying on net',
-        'corr': 'Pearson of the daily return with the group\'s daily net value / traded value (null under 20 sessions)',
-        'price_change': 'last_close over the last close before the period, minus 1 (null without one)'},
+        'corr': 'Pearson of the daily return with the group\'s daily net value / traded value (null under 20 such sessions)',
+        'price_change': 'last_close over the last close before the period, minus 1 (null without one)',
+        'sides': 'broker-sides under the investor key (any status)'},
     'sides': {
-        'inv': 'lots held at the end (from 0 on the period\'s first session)', 'avg': 'average cost of those lots, Rp per share',
-        'realized': 'Rp, potential realized: min(sold, held) x (price - avg) x 100 over the sells',
-        'unrealized': 'Rp, inv x 100 x (last close - avg)', 'status': 'uw, pf or flat',
+        'inv_lots': 'lots held at the end (from 0 on the period\'s first session)',
+        'avg_cost': 'average cost of those lots, Rp per share',
+        'realized_value': 'Rp, potential realized: min(sold, held) x (price - avg) x 100 over the sells',
+        'unrealized_value': 'Rp, inv x 100 x (last close - avg)', 'status': 'uw, pf or flat',
         'behaviour': 'dipadd, dipsell, rallyadd or rallysell: the largest of dip_buy, dip_sell, rally_buy, rally_sell'},
 }
 CODE = hashlib.md5(Path(__file__).read_bytes()).hexdigest()
@@ -197,16 +202,16 @@ def build(run):
     applied = run(APPLIED_SQL, None)
     prices = (run(PRICES_THROUGH_SQL, None) or [[None]])[0][0]
     sessions = [r[0] for r in run(SESSIONS_SQL, (SESSIONS_FROM, as_of))]
-    notes = [{'code': 'start_at_zero', 'text': 'Every broker-side starts from 0 lots on the period\'s first session.'},
-             {'code': 'regular_board', 'text': 'Regular board only; lots and prices on the basis of the published prices.'}]
+    notes = ['Every broker-side starts from 0 lots on the period\'s first session.',
+             'Regular board only; lots and prices on the basis of the published prices.']
     if prices is not None and prices > as_of:
-        notes.append({'code': 'broker_behind', 'text': f'Broker data to {as_of}, prices to {prices}: the page ends at the broker date.'})
+        notes.append(f'Broker data to {as_of}, prices to {prices}: the page ends at the broker date.')
     open_basis = [r for r in applied if r[4] in ('pending', 'unresolved')]
     if open_basis:
-        notes.append({'code': 'basis_open', 'text': f'{len(open_basis)} corporate action(s) whose broker basis is pending or '
-                                                    'unresolved: their stocks\' lots before the ex date are not scaled.'})
+        notes.append(f'{len(open_basis)} corporate action(s) whose broker basis is pending or unresolved: their stocks\' '
+                     'lots before the ex date are not scaled.')
     meta = {
-        'schema': SCHEMA, 'as_of': as_of, 'prices_through': prices, 'calculated_at': calculated,
+        'schema_version': SCHEMA, 'as_of': as_of, 'prices_through': prices, 'calculated_at': calculated,
         'periods': [periods[k] for k in PERIODS if k in periods],
         'sessions': sessions,
         'stocks': [{'t': t, 'name': name, 'sector': OTHER if sector == UNDEFINED else sector,
@@ -220,7 +225,7 @@ def build(run):
     for k in PERIODS:
         if k not in periods:
             continue
-        head = {'schema': SCHEMA, 'as_of': as_of, 'period': k, 'from': periods[k]['from'], 'sessions': periods[k]['sessions']}
+        head = {'schema_version': SCHEMA, 'as_of': as_of, 'period': k, 'from': periods[k]['from'], 'sessions': periods[k]['sessions']}
         stocks = {**head, **columnar(run(STOCK_ROWS_SQL, (as_of, k)), STOCK_COLUMNS), 'means': MEANS['stocks']}
         sides = {**head, **columnar(run(SIDE_ROWS_SQL, (as_of, k)), SIDE_COLUMNS), 'means': MEANS['sides']}
         files.append((f'broker_pnl-stocks-{k.lower()}', stocks, len(stocks['rows']), as_of))

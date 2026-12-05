@@ -1,0 +1,301 @@
+# DRYRUN 855c1cf2 (migration sha256 1b0bdd08..., rolled back): the refresh, the sizes and the plans of
+# feature_09_aggregate (a pick of YP, CC, PD over 3M; dipadd over YTD), the call and its statement.
+# The YTD statement sorts 31 M rows (the Corr. merge join rescanned): fixed in sha256 4054a5f8.
+
+## refresh (117840 ms)
+["20D", "2026-10-13", 20, 43401, 31180, 844, 7554, 4194]
+["1M", "2026-10-12", 21, 43860, 31540, 844, 7557, 4315]
+["3M", "2026-08-11", 63, 54349, 39259, 849, 7629, 13452]
+["6M", "2026-05-06", 126, 60187, 43170, 853, 7671, 30007]
+["YTD", "2026-01-02", 204, 67880, 48064, 856, 7698, 65068]
+
+## sizes (8 ms)
+["Feature_09_Broker_Basis", 16384, -1.0]
+["Feature_09_Broker_Position", 181084160, 269677.0]
+["Feature_09_Broker_Series", 6258688, 4246.0]
+["Feature_09_Broker_Stock", 10977280, -1.0]
+
+## explain_call_brokers_3m (654 ms)
+Function Scan on feature_09_aggregate  (cost=0.25..10.25 rows=1000 width=212) (actual time=652.403..652.432 rows=849.00 loops=1)
+  Buffers: shared hit=608 read=3661
+Planning Time: 0.051 ms
+Execution Time: 652.477 ms
+
+## explain_call_behaviour_ytd (3839 ms)
+Function Scan on feature_09_aggregate  (cost=0.25..10.25 rows=1000 width=212) (actual time=3838.333..3838.367 rows=854.00 loops=1)
+  Buffers: shared hit=17573
+Planning Time: 0.042 ms
+Execution Time: 3838.434 ms
+
+## explain_body_brokers_3m (505 ms)
+Merge Join  (cost=41796.01..43546.85 rows=19947 width=272) (actual time=450.114..500.958 rows=849.00 loops=1)
+  Merge Cond: (b.ticker = ser.ticker)
+  Buffers: shared hit=4214
+  CTE p
+    ->  Bitmap Heap Scan on "Feature_09_Broker_Position" x  (cost=1770.89..21515.43 rows=4699 width=422) (actual time=2.669..25.781 rows=4147.00 loops=1)
+          Recheck Cond: ((as_of = '2026-11-09'::date) AND (period_key = '3M'::text))
+          Filter: ((broker = ANY ('{YP,CC,PD}'::text[])) OR (((broker || '-'::text) || investor_type) = ANY ('{YP,CC,PD}'::text[])))
+          Rows Removed by Filter: 50202
+          Heap Blocks: exact=3397
+          Buffers: shared hit=3668
+          ->  Bitmap Index Scan on "Feature_09_Broker_Position_pkey"  (cost=0.00..1769.71 rows=54529 width=0) (actual time=2.240..2.241 rows=54349.00 loops=1)
+                Index Cond: ((as_of = '2026-11-09'::date) AND (period_key = '3M'::text))
+                Index Searches: 1
+                Buffers: shared hit=271
+  CTE pk
+    ->  Nested Loop  (cost=0.03..282.04 rows=4699 width=249) (actual time=2.692..29.846 rows=4147.00 loops=1)
+          Disabled: true
+          Buffers: shared hit=3668
+          ->  HashAggregate  (cost=0.02..0.03 rows=1 width=32) (actual time=0.009..0.012 rows=1.00 loops=1)
+                Group Key: k.k
+                Batches: 1  Memory Usage: 32kB
+                ->  Function Scan on unnest k  (cost=0.00..0.01 rows=1 width=32) (actual time=0.004..0.005 rows=1.00 loops=1)
+          ->  Nested Loop  (cost=0.01..211.53 rows=4699 width=216) (actual time=2.681..29.376 rows=4147.00 loops=1)
+                Disabled: true
+                Buffers: shared hit=3668
+                ->  CTE Scan on p  (cost=0.00..93.98 rows=4699 width=184) (actual time=2.672..27.903 rows=4147.00 loops=1)
+                      Storage: Memory  Maximum Storage: 2500kB
+                      Buffers: shared hit=3668
+                ->  Memoize  (cost=0.01..0.04 rows=1 width=32) (actual time=0.000..0.000 rows=1.00 loops=4147)
+                      Cache Key: p.investor_type
+                      Cache Mode: binary
+                      Hits: 4145  Misses: 2  Evictions: 0  Overflows: 0  Memory Usage: 1kB
+                      ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=1 width=32) (actual time=0.001..0.002 rows=1.00 loops=2)
+                            Filter: (column1 = ANY ('{all}'::text[]))
+                            Rows Removed by Filter: 1
+  CTE base
+    ->  GroupAggregate  (cost=380.58..1014.94 rows=4699 width=228) (actual time=33.959..38.465 rows=849.00 loops=1)
+          Group Key: q.ticker, q.ik, q.sk
+          Buffers: shared hit=3668
+          ->  Sort  (cost=380.58..392.32 rows=4699 width=249) (actual time=33.914..34.079 rows=4147.00 loops=1)
+                Sort Key: q.ticker, q.ik, q.sk, q.broker, q.investor_type
+                Sort Method: quicksort  Memory: 619kB
+                Buffers: shared hit=3668
+                ->  CTE Scan on pk q  (cost=0.00..93.98 rows=4699 width=249) (actual time=2.694..31.310 rows=4147.00 loops=1)
+                      Storage: Memory  Maximum Storage: 518kB
+                      Buffers: shared hit=3668
+  CTE cells
+    ->  HashAggregate  (cost=5744.53..6140.43 rows=31672 width=110) (actual time=74.342..100.690 rows=112818.00 loops=1)
+          Group Key: p_1.ticker, p_1.investor_type, p_1.status, d.i
+          Batches: 1  Memory Usage: 12313kB
+          ->  Nested Loop  (cost=0.01..3571.24 rows=173863 width=106) (actual time=0.046..38.721 rows=189230.00 loops=1)
+                Disabled: true
+                ->  CTE Scan on p p_1  (cost=0.00..93.98 rows=4699 width=160) (actual time=0.002..0.929 rows=4147.00 loops=1)
+                      Storage: Memory  Maximum Storage: 2500kB
+                ->  Function Scan on d  (cost=0.01..0.38 rows=37 width=10) (actual time=0.003..0.006 rows=45.63 loops=4147)
+  CTE gd
+    ->  HashAggregate  (cost=3404.74..3436.41 rows=3167 width=108) (actual time=248.793..262.797 rows=51968.00 loops=1)
+          Group Key: c.ticker, "*VALUES*_1".column1, "*VALUES*_2".column1, c.i
+          Batches: 1  Memory Usage: 6169kB
+          ->  Nested Loop  (cost=0.00..3008.84 rows=31672 width=108) (actual time=74.361..214.167 rows=112818.00 loops=1)
+                Disabled: true
+                ->  Nested Loop  (cost=0.00..1821.14 rows=31672 width=108) (actual time=74.357..169.824 rows=112818.00 loops=1)
+                      Disabled: true
+                      ->  CTE Scan on cells c  (cost=0.00..633.44 rows=31672 width=108) (actual time=74.346..124.149 rows=112818.00 loops=1)
+                            Storage: Memory  Maximum Storage: 7194kB
+                      ->  Values Scan on "*VALUES*_1"  (cost=0.00..0.03 rows=1 width=32) (actual time=0.000..0.000 rows=1.00 loops=112818)
+                            Filter: (column1 = ANY ('{all}'::text[]))
+                            Rows Removed by Filter: 1
+                ->  Values Scan on "*VALUES*_2"  (cost=0.00..0.03 rows=1 width=32) (actual time=0.000..0.000 rows=1.00 loops=112818)
+                      Filter: (column1 = ANY ('{all}'::text[]))
+                      Rows Removed by Filter: 1
+  CTE ser
+    ->  Seq Scan on "Feature_09_Broker_Series" s  (cost=0.00..609.69 rows=849 width=952) (actual time=0.217..1.061 rows=849.00 loops=1)
+          Filter: ((as_of = '2026-11-09'::date) AND (period_key = '3M'::text))
+          Rows Removed by Filter: 3397
+          Buffers: shared hit=546
+  CTE sd
+    ->  Nested Loop  (cost=0.01..1821.11 rows=72165 width=52) (actual time=0.236..12.124 rows=53487.00 loops=1)
+          Disabled: true
+          Buffers: shared hit=546
+          ->  CTE Scan on ser ser_1  (cost=0.00..16.98 rows=849 width=96) (actual time=0.219..1.544 rows=849.00 loops=1)
+                Storage: Memory  Maximum Storage: 938kB
+                Buffers: shared hit=546
+          ->  Function Scan on d_1  (cost=0.01..0.85 rows=85 width=24) (actual time=0.004..0.008 rows=63.00 loops=849)
+  CTE st
+    ->  GroupAggregate  (cost=5121.75..6917.67 rows=470 width=152) (actual time=415.786..464.569 rows=849.00 loops=1)
+          Group Key: b_1.ticker, b_1.ik, b_1.sk
+          Buffers: shared hit=546
+          ->  Merge Left Join  (cost=5121.75..5452.69 rows=23308 width=120) (actual time=415.714..451.381 rows=53487.00 loops=1)
+                Merge Cond: ((b_1.ticker = g.ticker) AND (b_1.ik = g.ik) AND (b_1.sk = g.sk) AND (sd.i = g.i))
+                Buffers: shared hit=546
+                ->  Sort  (cost=4874.26..4932.53 rows=23308 width=116) (actual time=70.635..74.398 rows=53487.00 loops=1)
+                      Sort Key: b_1.ticker, b_1.ik, b_1.sk, sd.i
+                      Sort Method: quicksort  Memory: 4454kB
+                      Buffers: shared hit=546
+                      ->  Hash Join  (cost=2345.36..3183.44 rows=23308 width=116) (actual time=23.860..32.693 rows=53487.00 loops=1)
+                            Hash Cond: (b_1.ticker = sd.ticker)
+                            Buffers: shared hit=546
+                            ->  CTE Scan on base b_1  (cost=0.00..93.98 rows=4699 width=96) (actual time=0.001..4.806 rows=849.00 loops=1)
+                                  Storage: Memory  Maximum Storage: 162kB
+                            ->  Hash  (cost=1443.30..1443.30 rows=72165 width=52) (actual time=23.820..23.821 rows=53487.00 loops=1)
+                                  Buckets: 131072  Batches: 1  Memory Usage: 4151kB
+                                  Buffers: shared hit=546
+                                  ->  CTE Scan on sd  (cost=0.00..1443.30 rows=72165 width=52) (actual time=0.238..19.633 rows=53487.00 loops=1)
+                                        Storage: Memory  Maximum Storage: 3430kB
+                                        Buffers: shared hit=546
+                ->  Sort  (cost=247.48..255.40 rows=3167 width=108) (actual time=345.053..354.034 rows=51968.00 loops=1)
+                      Sort Key: g.ticker, g.ik, g.sk, g.i
+                      Sort Method: quicksort  Memory: 3973kB
+                      ->  CTE Scan on gd g  (cost=0.00..63.34 rows=3167 width=108) (actual time=248.798..274.759 rows=51968.00 loops=1)
+                            Storage: Memory  Maximum Storage: 3355kB
+  ->  Merge Left Join  (cost=0.00..143.33 rows=4699 width=284) (actual time=449.764..499.919 rows=849.00 loops=1)
+        Merge Cond: ((b.ticker = st.ticker) AND (b.ik = st.ik) AND (b.sk = st.sk))
+        Buffers: shared hit=4214
+        ->  CTE Scan on base b  (cost=0.00..93.98 rows=4699 width=228) (actual time=33.962..34.193 rows=849.00 loops=1)
+              Storage: Memory  Maximum Storage: 162kB
+              Buffers: shared hit=3668
+        ->  Materialize  (cost=0.00..10.58 rows=470 width=152) (actual time=415.795..465.077 rows=849.00 loops=1)
+              Storage: Memory  Maximum Storage: 17kB
+              Buffers: shared hit=546
+              ->  CTE Scan on st  (cost=0.00..9.40 rows=470 width=152) (actual time=415.791..464.936 rows=849.00 loops=1)
+                    Storage: Memory  Maximum Storage: 96kB
+                    Buffers: shared hit=546
+  ->  Sort  (cost=58.28..60.40 rows=849 width=60) (actual time=0.342..0.393 rows=849.00 loops=1)
+        Sort Key: ser.ticker
+        Sort Method: quicksort  Memory: 71kB
+        ->  CTE Scan on ser  (cost=0.00..16.98 rows=849 width=60) (actual time=0.003..0.113 rows=849.00 loops=1)
+              Storage: Memory  Maximum Storage: 938kB
+Planning Time: 0.999 ms
+Execution Time: 501.358 ms
+
+## explain_body_behaviour_ytd (5824 ms)
+Merge Join  (cost=75846.20..82689.40 rows=78020 width=272) (actual time=1368.161..5820.159 rows=854.00 loops=1)
+  Merge Cond: (b.ticker = ser.ticker)
+  Buffers: shared hit=17521
+  CTE p
+    ->  Bitmap Heap Scan on "Feature_09_Broker_Position" x  (cost=2178.41..21594.91 rows=18229 width=422) (actual time=2.869..25.122 rows=15703.00 loops=1)
+          Recheck Cond: ((as_of = '2026-11-09'::date) AND (period_key = 'YTD'::text))
+          Filter: (behaviour = 'dipadd'::text)
+          Rows Removed by Filter: 52177
+          Heap Blocks: exact=5882
+          Buffers: shared hit=6220
+          ->  Bitmap Index Scan on "Feature_09_Broker_Position_pkey"  (cost=0.00..2173.85 rows=66943 width=0) (actual time=2.253..2.254 rows=67880.00 loops=1)
+                Index Cond: ((as_of = '2026-11-09'::date) AND (period_key = 'YTD'::text))
+                Index Searches: 1
+                Buffers: shared hit=338
+  CTE pk
+    ->  Nested Loop  (cost=0.03..1093.84 rows=18229 width=249) (actual time=2.897..37.914 rows=15703.00 loops=1)
+          Disabled: true
+          Buffers: shared hit=6220
+          ->  HashAggregate  (cost=0.02..0.03 rows=1 width=32) (actual time=0.013..0.016 rows=1.00 loops=1)
+                Group Key: k.k
+                Batches: 1  Memory Usage: 32kB
+                ->  Function Scan on unnest k  (cost=0.00..0.01 rows=1 width=32) (actual time=0.006..0.007 rows=1.00 loops=1)
+          ->  Nested Loop  (cost=0.01..820.38 rows=18229 width=216) (actual time=2.882..36.492 rows=15703.00 loops=1)
+                Disabled: true
+                Buffers: shared hit=6220
+                ->  CTE Scan on p  (cost=0.00..364.58 rows=18229 width=184) (actual time=2.871..31.584 rows=15703.00 loops=1)
+                      Storage: Memory  Maximum Storage: 9312kB
+                      Buffers: shared hit=6220
+                ->  Memoize  (cost=0.01..0.04 rows=1 width=32) (actual time=0.000..0.000 rows=1.00 loops=15703)
+                      Cache Key: p.investor_type
+                      Cache Mode: binary
+                      Hits: 15701  Misses: 2  Evictions: 0  Overflows: 0  Memory Usage: 1kB
+                      ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=1 width=32) (actual time=0.002..0.003 rows=1.00 loops=2)
+                            Filter: (column1 = ANY ('{all}'::text[]))
+                            Rows Removed by Filter: 1
+  CTE base
+    ->  GroupAggregate  (cost=1654.64..4115.56 rows=18229 width=228) (actual time=58.454..87.439 rows=854.00 loops=1)
+          Group Key: q.ticker, q.ik, q.sk
+          Buffers: shared hit=6220
+          ->  Sort  (cost=1654.64..1700.21 rows=18229 width=249) (actual time=58.395..59.850 rows=15703.00 loops=1)
+                Sort Key: q.ticker, q.ik, q.sk, q.broker, q.investor_type
+                Sort Method: quicksort  Memory: 1996kB
+                Buffers: shared hit=6220
+                ->  CTE Scan on pk q  (cost=0.00..364.58 rows=18229 width=249) (actual time=2.899..42.276 rows=15703.00 loops=1)
+                      Storage: Memory  Maximum Storage: 1846kB
+                      Buffers: shared hit=6220
+  CTE cells
+    ->  HashAggregate  (cost=22284.96..23128.09 rows=67451 width=110) (actual time=494.560..569.516 rows=256813.00 loops=1)
+          Group Key: p_1.ticker, p_1.investor_type, p_1.status, d.i
+          Batches: 1  Memory Usage: 20505kB
+          Buffers: shared hit=8436
+          ->  Nested Loop  (cost=0.01..13854.05 rows=674473 width=106) (actual time=0.021..260.656 rows=1163763.00 loops=1)
+                Disabled: true
+                Buffers: shared hit=8436
+                ->  CTE Scan on p p_1  (cost=0.00..364.58 rows=18229 width=160) (actual time=0.002..2.957 rows=15703.00 loops=1)
+                      Storage: Memory  Maximum Storage: 9312kB
+                ->  Function Scan on d  (cost=0.01..0.38 rows=37 width=10) (actual time=0.006..0.011 rows=74.11 loops=15703)
+                      Buffers: shared hit=8436
+  CTE gd
+    ->  HashAggregate  (cost=7250.98..7318.43 rows=6745 width=108) (actual time=1007.235..1042.379 rows=152731.00 loops=1)
+          Group Key: c.ticker, "*VALUES*_1".column1, "*VALUES*_2".column1, c.i
+          Batches: 1  Memory Usage: 16409kB
+          Buffers: shared hit=8436
+          ->  Nested Loop  (cost=0.00..6407.85 rows=67451 width=108) (actual time=494.575..899.631 rows=256813.00 loops=1)
+                Disabled: true
+                Buffers: shared hit=8436
+                ->  Nested Loop  (cost=0.00..3878.43 rows=67451 width=108) (actual time=494.572..766.427 rows=256813.00 loops=1)
+                      Disabled: true
+                      Buffers: shared hit=8436
+                      ->  CTE Scan on cells c  (cost=0.00..1349.02 rows=67451 width=108) (actual time=494.563..638.615 rows=256813.00 loops=1)
+                            Storage: Memory  Maximum Storage: 16093kB
+                            Buffers: shared hit=8436
+                      ->  Values Scan on "*VALUES*_1"  (cost=0.00..0.03 rows=1 width=32) (actual time=0.000..0.000 rows=1.00 loops=256813)
+                            Filter: (column1 = ANY ('{all}'::text[]))
+                            Rows Removed by Filter: 1
+                ->  Values Scan on "*VALUES*_2"  (cost=0.00..0.03 rows=1 width=32) (actual time=0.000..0.000 rows=1.00 loops=256813)
+                      Filter: (column1 = ANY ('{all}'::text[]))
+                      Rows Removed by Filter: 1
+  CTE ser
+    ->  Seq Scan on "Feature_09_Broker_Series" s  (cost=0.00..609.69 rows=856 width=952) (actual time=0.357..1.109 rows=856.00 loops=1)
+          Filter: ((as_of = '2026-11-09'::date) AND (period_key = 'YTD'::text))
+          Rows Removed by Filter: 3390
+          Buffers: shared hit=546
+  CTE sd
+    ->  Nested Loop  (cost=0.01..1836.13 rows=72760 width=52) (actual time=0.428..47.791 rows=174624.00 loops=1)
+          Disabled: true
+          Buffers: shared hit=2865
+          ->  CTE Scan on ser ser_1  (cost=0.00..17.12 rows=856 width=96) (actual time=0.360..1.684 rows=856.00 loops=1)
+                Storage: Memory  Maximum Storage: 1154kB
+                Buffers: shared hit=546
+          ->  Function Scan on d_1  (cost=0.01..0.85 rows=85 width=24) (actual time=0.023..0.037 rows=204.00 loops=856)
+                Buffers: shared hit=2319
+  CTE st
+    ->  GroupAggregate  (cost=7894.75..16090.74 rows=1823 width=152) (actual time=1308.957..5755.302 rows=854.00 loops=1)
+          Group Key: b_1.ticker, b_1.ik, b_1.sk
+          Buffers: shared hit=11301
+          ->  Merge Left Join  (cost=7894.75..10407.71 rows=90418 width=120) (actual time=1302.680..5703.787 rows=174216.00 loops=1)
+                Merge Cond: ((b_1.ticker = g.ticker) AND (b_1.ik = g.ik) AND (b_1.sk = g.sk))
+                Join Filter: (g.i = sd.i)
+                Rows Removed by Join Filter: 31004393
+                Buffers: shared hit=11301
+                ->  Merge Join  (cost=7330.88..9097.30 rows=90418 width=116) (actual time=119.375..186.975 rows=174216.00 loops=1)
+                      Merge Cond: (b_1.ticker = sd.ticker)
+                      Buffers: shared hit=2865
+                      ->  CTE Scan on base b_1  (cost=0.00..364.58 rows=18229 width=96) (actual time=0.001..30.410 rows=854.00 loops=1)
+                            Storage: Memory  Maximum Storage: 163kB
+                      ->  Sort  (cost=7330.88..7512.78 rows=72760 width=52) (actual time=119.362..131.860 rows=174624.00 loops=1)
+                            Sort Key: sd.ticker
+                            Sort Method: quicksort  Memory: 14294kB
+                            Buffers: shared hit=2865
+                            ->  CTE Scan on sd  (cost=0.00..1455.20 rows=72760 width=52) (actual time=0.430..79.717 rows=174624.00 loops=1)
+                                  Storage: Memory  Maximum Storage: 11562kB
+                                  Buffers: shared hit=2865
+                ->  Sort  (cost=563.87..580.73 rows=6745 width=108) (actual time=1183.261..2346.078 rows=31156921.00 loops=1)
+                      Sort Key: g.ticker, g.ik, g.sk
+                      Sort Method: quicksort  Memory: 13304kB
+                      Buffers: shared hit=8436
+                      ->  CTE Scan on gd g  (cost=0.00..134.90 rows=6745 width=108) (actual time=1007.240..1069.349 rows=152731.00 loops=1)
+                            Storage: Memory  Maximum Storage: 10401kB
+                            Buffers: shared hit=8436
+  ->  Merge Left Join  (cost=0.00..556.03 rows=18229 width=284) (actual time=1367.431..5817.484 rows=854.00 loops=1)
+        Merge Cond: ((b.ticker = st.ticker) AND (b.ik = st.ik) AND (b.sk = st.sk))
+        Buffers: shared hit=17521
+        ->  CTE Scan on base b  (cost=0.00..364.58 rows=18229 width=228) (actual time=58.458..58.822 rows=854.00 loops=1)
+              Storage: Memory  Maximum Storage: 163kB
+              Buffers: shared hit=6220
+        ->  Materialize  (cost=0.00..41.02 rows=1823 width=152) (actual time=1308.964..5756.698 rows=854.00 loops=1)
+              Storage: Memory  Maximum Storage: 17kB
+              Buffers: shared hit=11301
+              ->  CTE Scan on st  (cost=0.00..36.46 rows=1823 width=152) (actual time=1308.960..5756.188 rows=854.00 loops=1)
+                    Storage: Memory  Maximum Storage: 97kB
+                    Buffers: shared hit=11301
+  ->  Sort  (cost=58.81..60.95 rows=856 width=60) (actual time=0.719..0.927 rows=856.00 loops=1)
+        Sort Key: ser.ticker
+        Sort Method: quicksort  Memory: 71kB
+        ->  CTE Scan on ser  (cost=0.00..17.12 rows=856 width=60) (actual time=0.003..0.206 rows=856.00 loops=1)
+              Storage: Memory  Maximum Storage: 1154kB
+Planning Time: 0.693 ms
+Execution Time: 5820.784 ms

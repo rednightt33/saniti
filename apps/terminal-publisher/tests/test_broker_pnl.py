@@ -22,17 +22,17 @@ ROOT = Path(__file__).resolve().parents[3]
 AS_OF = '2026-11-09'
 PERIOD_FROM = {'20D': '2026-10-13', '1M': '2026-10-12', '3M': '2026-08-11', '6M': '2026-05-06', 'YTD': '2026-01-02'}
 SESSIONS = {'20D': 20, '1M': 21, '3M': 63, '6M': 126, 'YTD': 204}
-# Feature_09_Broker_Stock rows in STOCK_COLUMNS order (t, investor, show, sides, n_uw, n_pf, uw_loss, uw_cost, pf_gain,
-# pf_cost, realized, nearest_cost, loss_d, loss_f, gain_d, gain_f, held_lots, held_cost, unrealized, group_net_lots,
-# net_value, traded_value, up_share, corr, price_change, last_close)
-STOCK_ROW = ('BBCA', 'all', 'all', 134, 40, 84, -341627195974.4, 1.0e13, 19077473828.6, 2.0e13, -966503755815.2, 5747.2012,
-             -53205294323.3, -288421901651.1, 1.0, 2.0, 1234567.12345, 6.0e12, -174349805004.5, 98765.4321, 19077473828.4,
-             70420236876000.2, 0.66666666666, 0.10801234567, -0.164705882352, 5325.0)
-UNDERWATER_ONLY = ('BBCA', 'F', 'uw', 46, 15, 24, -2.0, 4.0, 0.0, 0.0, 0.0, None, 0.0, -2.0, 0.0, 0.0, 1.0, 4.0, -2.0, 1.0,
-                   1.0, 70420236876000.0, float('nan'), None, None, 5325.0)
+# Feature_09_Broker_Stock rows in STOCK_COLUMNS order (ticker, investor_key, show_key, corr, up_share, net_value,
+# traded_value, price_change, last_close, n_uw, n_pf, uw_loss, uw_cost, pf_gain, pf_cost, realized, nearest_cost, loss_d,
+# loss_f, gain_d, gain_f, held_lots, held_cost, unrealized, group_net_lots, sides)
+STOCK_ROW = ('BBCA', 'all', 'all', 0.10801234567, 0.66666666666, 19077473828.4, 70420236876000.2, -0.164705882352, 5325.0,
+             40, 84, -341627195974.4, 1.0e13, 19077473828.6, 2.0e13, -966503755815.2, 5747.2012, -53205294323.3,
+             -288421901651.1, 1.0, 2.0, 1234567.12345, 6.0e10 + 0.123, -174349805004.5, 98765.4321, 134)
+UNDERWATER_ONLY = ('BBCA', 'F', 'uw', None, float('nan'), 1.0, 70420236876000.0, None, 5325.0, 15, 24, -2.0, 4.0, 0.0, 0.0,
+                   0.0, None, 0.0, -2.0, 0.0, 0.0, 1.0, 4.0, -2.0, 1.0, 46)
 # Feature_09_Broker_Position rows in SIDE_COLUMNS order
-SIDE_ROW = ('BBCA', 'YU', 'F', 6047765.0, 5747.204999, 7000000.25, 4.1e12, 952235.0, 5.5e11, 1.5, 1.0, 2.0, 3.0, 4.0,
-            3.55e12, 'uw', 'dipadd', -255339215114.4)
+SIDE_ROW = ('2026-01-02', 'BBCA', 'YU', 'F', 6047765.0, 5747.2049991, 7000000.25, 4.1e12, 952235.0, 5.5e11, 1.5, 1.0, 2.0,
+            3.0, 4.0, 3.55e12, 5325.0, 'uw', 'dipadd', -255339215114.4)
 BASIS = [['ABCD', '2026-07-09', 'RIGHT_ISSUE', 1.25, 'terms', '2026-07-30'],
          ['EFGH', '2026-10-30', 'BONUS_SHARE', 1.0, 'pending', None]]
 
@@ -92,7 +92,7 @@ def test_the_files_are_the_meta_and_a_stocks_and_sides_file_per_period():
 
 def test_meta_names_the_broker_date_the_periods_in_order_the_stocks_and_the_applied_basis():
     meta, rows, _ = files_by_name()['broker_pnl-meta']
-    assert meta['schema'] == 1 and meta['as_of'] == AS_OF and meta['prices_through'] == '2026-12-04'
+    assert meta['schema_version'] == 1 and meta['as_of'] == AS_OF and meta['prices_through'] == '2026-12-04'
     assert [p['key'] for p in meta['periods']] == list(B.PERIODS)            # preset order, whatever the table's
     assert meta['periods'][2] == {'key': '3M', 'from': '2026-08-11', 'sessions': 63, 'stocks': 849, 'sides': 54349,
                                   'holding': 39259}
@@ -102,34 +102,40 @@ def test_meta_names_the_broker_date_the_periods_in_order_the_stocks_and_the_appl
                               {'t': 'PLIN', 'name': 'Plaza Indonesia Realty Tbk', 'sector': 'Other', 'industry': None}]
     assert rows == 2 and meta['brokers'] == ['AK', 'YU']
     assert meta['basis'] == {'columns': ['t', 'ex', 'type', 'factor', 'status', 'decided'], 'rows': BASIS}
-    codes = [n['code'] for n in meta['notes']]
-    assert codes == ['start_at_zero', 'regular_board', 'broker_behind', 'basis_open']
-    assert '2026-12-04' in meta['notes'][2]['text'] and meta['notes'][3]['text'].startswith('1 corporate action')
+    assert len(meta['notes']) == 4 and all(isinstance(n, str) for n in meta['notes'])        # the page's string[]
+    assert '2026-12-04' in meta['notes'][2] and meta['notes'][3].startswith('1 corporate action')
 
 
 def test_a_stocks_file_is_columnar_and_rounded_rupiah_prices_ratios():
     doc, rows, _ = files_by_name()['broker_pnl-stocks-3m']
     assert doc['period'] == '3M' and doc['from'] == '2026-08-11' and doc['sessions'] == 63 and rows == 2
-    assert doc['columns'] == [n for n, _, _ in B.STOCK_COLUMNS]
+    assert doc['schema_version'] == 1
+    # the page's columns (CONTRACT section 3), in its order; `sides` after them
+    assert doc['columns'] == ['ticker', 'investor_key', 'show_key', 'corr', 'up_share', 'net_value', 'traded_value',
+                              'price_change', 'last_close', 'n_uw', 'n_pf', 'uw_loss', 'uw_cost', 'pf_gain', 'pf_cost',
+                              'realized', 'nearest_cost', 'loss_d', 'loss_f', 'gain_d', 'gain_f', 'held_lots', 'held_cost',
+                              'unrealized', 'group_net_lots', 'sides']
     r = dict(zip(doc['columns'], doc['rows'][0]))
     assert r['uw_loss'] == -341627195974 and isinstance(r['uw_loss'], int)            # rupiah: 0 decimals
     assert r['nearest_cost'] == 5747.2 and r['last_close'] == 5325.0                   # prices: 2
     assert r['up_share'] == 0.666667 and r['corr'] == 0.108012 and r['price_change'] == -0.164706   # ratios: 6
     assert r['held_lots'] == 1234567.1235 and r['group_net_lots'] == 98765.4321       # lots: 4 (the basis factor)
-    assert r['sides'] == 134 and r['investor'] == 'all' and r['show'] == 'all'
+    assert r['sides'] == 134 and r['investor_key'] == 'all' and r['show_key'] == 'all' and r['ticker'] == 'BBCA'
+    assert r['held_cost'] == 60000000000.12                                           # lots x Rp per share: 2
     u = dict(zip(doc['columns'], doc['rows'][1]))
     assert u['up_share'] is None and u['corr'] is None and u['nearest_cost'] is None  # NaN and NULL: null, valid JSON
     json.dumps(doc, allow_nan=False)
-    assert set(doc['means']) >= {'investor', 'show', 'uw_loss', 'held_cost', 'corr'}
+    assert set(doc['means']) >= {'investor_key', 'show_key', 'uw_loss', 'held_cost', 'corr'}
 
 
 def test_a_sides_file_holds_the_walk_without_its_daily_values():
     doc, rows, _ = files_by_name()['broker_pnl-sides-ytd']
     assert doc['period'] == 'YTD' and rows == 1
-    assert doc['columns'] == ['t', 'b', 'i', 'inv', 'avg', 'buy_lots', 'buy_value', 'sell_lots', 'sell_value', 'realized',
-                              'dip_buy', 'dip_sell', 'rally_buy', 'rally_sell', 'net_value', 'status', 'behaviour', 'unrealized']
-    assert doc['rows'][0] == ['BBCA', 'YU', 'F', 6047765.0, 5747.2, 7000000.25, 4100000000000, 952235.0, 550000000000, 2,
-                              1, 2, 3, 4, 3550000000000, 'uw', 'dipadd', -255339215114]
+    assert doc['columns'] == ['period_start', 'ticker', 'broker', 'investor_type', 'inv_lots', 'avg_cost', 'buy_lots',
+                              'buy_value', 'sell_lots', 'sell_value', 'realized_value', 'dip_buy', 'dip_sell', 'rally_buy',
+                              'rally_sell', 'net_value', 'last_close', 'status', 'behaviour', 'unrealized_value']
+    assert doc['rows'][0] == ['2026-01-02', 'BBCA', 'YU', 'F', 6047765.0, 5747.204999, 7000000.25, 4100000000000, 952235.0,
+                              550000000000, 2, 1, 2, 3, 4, 3550000000000, 5325.0, 'uw', 'dipadd', -255339215114]
     assert 'day_index' not in doc['columns'] and 'day_net_value' not in doc['columns']
 
 

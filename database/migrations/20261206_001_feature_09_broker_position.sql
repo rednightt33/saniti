@@ -414,9 +414,9 @@ COMMENT ON FUNCTION public.feature_09_positions(date, date, text[]) IS
     'EXEC-BROKER-PNL CONTRACT section 4: the walk of every broker-side (common stocks, Regular board, lots and prices on the published prices'' basis) over the broker dates from p_from to p_to, inventory 0 on the first; p_tickers limits the stocks. The one implementation of the Broker P&L positions (refresh_feature_09 and terminal-api''s Custom route).';
 
 CREATE FUNCTION public.feature_09_stock_days(p_from date, p_to date, p_tickers text[] DEFAULT NULL)
-RETURNS TABLE (period_start date, ticker text, sessions integer, last_close double precision,
+RETURNS TABLE (period_start date, ticker text, sessions integer, prev_close double precision, last_close double precision,
                price_change double precision, traded_value double precision, daily_return double precision[],
-               daily_traded_value double precision[])
+               daily_traded_value double precision[], daily_close double precision[])
 LANGUAGE plpgsql STABLE
 SET search_path = pg_catalog, public
 AS $function$
@@ -467,21 +467,30 @@ BEGIN
         SELECT DISTINCT ON (c.ticker) c.ticker, c.close FROM cl AS c ORDER BY c.ticker, c.date DESC
     ), seedc AS (
         SELECT c.ticker, c.close FROM cl AS c WHERE c.seed
-    ), g AS (
-        SELECT st.ticker, ses.i, ses.d, coalesce(tv.v, 0) AS v, CASE WHEN c.prev > 0 THEN c.close / c.prev - 1 END AS r
+    ), g0 AS (
+        SELECT st.ticker, ses.i, ses.d, coalesce(tv.v, 0) AS v, CASE WHEN c.prev > 0 THEN c.close / c.prev - 1 END AS r,
+               c.close
         FROM st CROSS JOIN ses
         LEFT JOIN tv ON tv.ticker = st.ticker AND tv.d = ses.d
         LEFT JOIN cl AS c ON c.ticker = st.ticker AND c.date = ses.d AND NOT c.seed
+    ), g1 AS (                    -- the seed close (session -1) leads every stock's sessions; `k` counts the closes so far
+        SELECT u.ticker, u.i, u.v, u.r, u.close, count(u.close) OVER (PARTITION BY u.ticker ORDER BY u.i) AS k
+        FROM (SELECT g0.ticker, g0.i, g0.v, g0.r, g0.close FROM g0
+              UNION ALL SELECT s.ticker, -1, 0, NULL, s.close FROM seedc AS s WHERE s.ticker IN (SELECT st.ticker FROM st)) AS u
+    ), g AS (                     -- each session's close: the stock's last final close on or before it (forward filled)
+        SELECT g1.ticker, g1.i, g1.v, g1.r, max(g1.close) OVER (PARTITION BY g1.ticker, g1.k) AS ff
+        FROM g1
     )
-    SELECT v_ses[1], g.ticker, cardinality(v_ses), l.close, CASE WHEN s.close > 0 THEN l.close / s.close - 1 END, sum(g.v ORDER BY g.i),
-           array_agg(g.r ORDER BY g.i), array_agg(g.v ORDER BY g.i)
+    SELECT v_ses[1], g.ticker, cardinality(v_ses), s.close, l.close, CASE WHEN s.close > 0 THEN l.close / s.close - 1 END,
+           sum(g.v ORDER BY g.i), array_agg(g.r ORDER BY g.i), array_agg(g.v ORDER BY g.i), array_agg(g.ff ORDER BY g.i)
     FROM g JOIN lastc AS l ON l.ticker = g.ticker LEFT JOIN seedc AS s ON s.ticker = g.ticker
+    WHERE g.i >= 0
     GROUP BY g.ticker, l.close, s.close
     ORDER BY g.ticker;
 END
 $function$;
 COMMENT ON FUNCTION public.feature_09_stock_days(date, date, text[]) IS
-    'EXEC-BROKER-PNL: per common stock traded on the Regular board between two dates, its last close, its price change (last close over the last close on or before the broker date before the period, minus 1), its traded value (the Regular board broker buy value), and per session its daily return and traded value.';
+    'EXEC-BROKER-PNL: per common stock traded on the Regular board between two dates, the last close on or before the broker date before the period (prev_close), its last close, its price change (last close / prev_close - 1), its traded value (the Regular board broker buy value), and per session its daily return, traded value and close (the last final close on or before the session).';
 
 CREATE FUNCTION public.feature_09_stock_figures(p_as_of date, p_period text, p_investors text[], p_shows text[],
                                                 p_brokers text[] DEFAULT NULL, p_behaviour text DEFAULT 'all')
@@ -539,7 +548,7 @@ BEGIN
                coalesce(sum(q.unrealized_value ORDER BY q.broker, q.investor_type) FILTER (WHERE q.status = 'pf' AND q.investor_type = 'D'), 0) AS gain_d,
                coalesce(sum(q.unrealized_value ORDER BY q.broker, q.investor_type) FILTER (WHERE q.status = 'pf' AND q.investor_type = 'F'), 0) AS gain_f,
                coalesce(sum(q.inv_lots ORDER BY q.broker, q.investor_type) FILTER (WHERE q.ins AND q.inv_lots > 0), 0) AS held_lots,
-               coalesce(sum(q.inv_lots * 100 * q.avg_cost ORDER BY q.broker, q.investor_type) FILTER (WHERE q.ins AND q.inv_lots > 0), 0) AS held_cost,
+               coalesce(sum(q.inv_lots * q.avg_cost ORDER BY q.broker, q.investor_type) FILTER (WHERE q.ins AND q.inv_lots > 0), 0) AS held_cost,
                coalesce(sum(q.unrealized_value ORDER BY q.broker, q.investor_type) FILTER (WHERE q.ins AND q.inv_lots > 0), 0) AS unrealized,
                coalesce(sum(q.buy_lots - q.sell_lots ORDER BY q.broker, q.investor_type) FILTER (WHERE q.ins), 0) AS group_net_lots,
                coalesce(sum(q.net_value ORDER BY q.broker, q.investor_type) FILTER (WHERE q.ins), 0) AS net_value
@@ -556,26 +565,31 @@ BEGIN
         WHERE a.ik = ANY (p_investors) AND b.sk = ANY (p_shows)
         GROUP BY c.ticker, a.ik, b.sk, c.i
     ), ser AS MATERIALIZED (      -- the stock's series of the period
-        SELECT s.ticker, s.period_start, s.traded_value, s.price_change, s.last_close, s.daily_return, s.daily_traded_value
+        SELECT s.ticker, s.period_start, s.sessions, s.traded_value, s.price_change, s.last_close, s.daily_return,
+               s.daily_traded_value
         FROM public."Feature_09_Broker_Series" AS s
         WHERE s.as_of = p_as_of AND s.period_key = p_period
     ), sd AS MATERIALIZED (       -- one row per stock and session: its return and traded value
         SELECT ser.ticker, (d.o - 1)::integer AS i, d.r, d.tv
         FROM ser CROSS JOIN LATERAL unnest(ser.daily_return, ser.daily_traded_value) WITH ORDINALITY AS d(r, tv, o)
-    ), days AS (                  -- every session of every key pair of the stock: the group net, the return, the value
-        SELECT b.ticker, b.ik, b.sk, sd.i, coalesce(g.v, 0) AS v, sd.r, sd.tv
-        FROM base AS b JOIN sd ON sd.ticker = b.ticker
-        LEFT JOIN gd AS g ON g.ticker = b.ticker AND g.ik = b.ik AND g.sk = b.sk AND g.i = sd.i
-    ), st AS MATERIALIZED (       -- up share; Corr.: Pearson of the daily return and group net / traded value over the
-        SELECT d.ticker, d.ik, d.sk,  -- sessions with a traded value and a return (the prototype's sums)
-               (count(*) FILTER (WHERE d.v > 0))::double precision / count(*) AS up_share,
-               count(*) FILTER (WHERE d.tv > 0 AND d.r IS NOT NULL) AS n,
-               sum(d.r) FILTER (WHERE d.tv > 0 AND d.r IS NOT NULL) AS sx,
-               sum(d.v / d.tv) FILTER (WHERE d.tv > 0 AND d.r IS NOT NULL) AS sy,
-               sum(d.r * d.r) FILTER (WHERE d.tv > 0 AND d.r IS NOT NULL) AS sxx,
-               sum((d.v / d.tv) * (d.v / d.tv)) FILTER (WHERE d.tv > 0 AND d.r IS NOT NULL) AS syy,
-               sum(d.r * (d.v / d.tv)) FILTER (WHERE d.tv > 0 AND d.r IS NOT NULL) AS sxy
-        FROM days AS d GROUP BY d.ticker, d.ik, d.sk
+    ), sx AS MATERIALIZED (       -- Corr.'s sessions (a traded value and a return) and the sums of x, per stock
+        SELECT sd.ticker, count(*) AS n, sum(sd.r) AS sx, sum(sd.r * sd.r) AS sxx
+        FROM sd WHERE sd.tv > 0 AND sd.r IS NOT NULL
+        GROUP BY sd.ticker
+    ), sy AS MATERIALIZED (       -- the sums of y = group net / traded value over those sessions, and the up days; a
+        SELECT g.ticker, g.ik, g.sk,  -- session without the group's net adds 0 to every sum (the prototype's sums)
+               count(*) FILTER (WHERE g.v > 0) AS up,
+               sum(g.v / sd.tv) FILTER (WHERE sd.tv > 0 AND sd.r IS NOT NULL) AS sy,
+               sum((g.v / sd.tv) * (g.v / sd.tv)) FILTER (WHERE sd.tv > 0 AND sd.r IS NOT NULL) AS syy,
+               sum(sd.r * (g.v / sd.tv)) FILTER (WHERE sd.tv > 0 AND sd.r IS NOT NULL) AS sxy
+        FROM gd AS g JOIN sd ON sd.ticker = g.ticker AND sd.i = g.i
+        GROUP BY g.ticker, g.ik, g.sk
+    ), st AS MATERIALIZED (       -- up share and Corr. (Pearson of the daily return and y), per stock and key pair
+        SELECT b.ticker, b.ik, b.sk, coalesce(y.up, 0)::double precision / ser.sessions AS up_share, x.n, x.sx, x.sxx,
+               coalesce(y.sy, 0) AS sy, coalesce(y.syy, 0) AS syy, coalesce(y.sxy, 0) AS sxy
+        FROM base AS b JOIN ser ON ser.ticker = b.ticker
+        LEFT JOIN sx AS x ON x.ticker = b.ticker
+        LEFT JOIN sy AS y ON y.ticker = b.ticker AND y.ik = b.ik AND y.sk = b.sk
     )
     SELECT b.ticker, b.ik, b.sk, ser.period_start, b.sides, b.n_uw, b.n_pf, b.uw_loss, b.uw_cost, b.pf_gain, b.pf_cost,
            b.realized, b.nearest_cost, b.loss_d, b.loss_f, b.gain_d, b.gain_f, b.held_lots, b.held_cost, b.unrealized,
@@ -995,9 +1009,9 @@ WITH d(table_name, column_name, pk, category, role, aggs, ranking, definition, c
  ('Feature_09_Broker_Stock', 'gain_f', false, 'Historical Outcome', 'MEASURE', ARRAY['SUM', 'MAX'], 'HIGHER',
   'Paper gain of the foreign sides.', 'sum of unrealized_value where status pf and investor F', 'IDR', 'Never NULL.', 'Foreign share of the paper gain.', 'In profit view.', 'Paper gain.'),
  ('Feature_09_Broker_Stock', 'held_lots', false, 'Smart Money', 'MEASURE', ARRAY['SUM', 'AVG', 'MAX'], 'HIGHER',
-  'Lots held by the holding sides of the show key.', 'sum of inv_lots where inv_lots > 0 and show key matches', 'lots', 'Never NULL.', 'The group''s inventory.', 'Avg cost = held_cost / (held_lots x 100).', 'Inventory from 0 at the period start.'),
+  'Lots held by the holding sides of the show key.', 'sum of inv_lots where inv_lots > 0 and show key matches', 'lots', 'Never NULL.', 'The group''s inventory.', 'Avg cost = held_cost / held_lots.', 'Inventory from 0 at the period start.'),
  ('Feature_09_Broker_Stock', 'held_cost', false, 'Price', 'MEASURE', ARRAY['SUM', 'MAX'], 'CONTEXTUAL',
-  'Cost of those lots: the sum of inv_lots x 100 x avg_cost.', 'sum of inv x 100 x avg where inv > 0 and show key matches', 'IDR', 'Never NULL.', 'The group''s money in the stock.', 'Avg cost = held_cost / (held_lots x 100); Close vs cost = last_close / avg cost - 1.', 'At the walk''s cost.'),
+  'Cost basis of those lots in lots x Rp per share (the prototype''s hCost): the sum of inv_lots x avg_cost.', 'sum of inv x avg where inv > 0 and show key matches', 'lots x IDR per share', 'Never NULL.', 'The group''s cost; x 100 is its money in the stock.', 'Avg cost = held_cost / held_lots; Close vs cost = last_close / avg cost - 1.', 'Not rupiah: multiply by 100 for the money (uw_cost and pf_cost are already rupiah).'),
  ('Feature_09_Broker_Stock', 'unrealized', false, 'Historical Outcome', 'MEASURE', ARRAY['SUM', 'MIN', 'MAX'], 'HIGHER',
   'Potential unrealized P&L of the holding sides of the show key.', 'sum of unrealized_value where inv > 0 and show key matches', 'IDR', 'Never NULL.', 'The group''s paper P&L.', 'The table''s Unrealized P&L (shown as missing when held_lots is 0).', 'Paper figure.'),
  ('Feature_09_Broker_Stock', 'group_net_lots', false, 'Broker Flow', 'MEASURE', ARRAY['SUM', 'MIN', 'MAX'], 'CONTEXTUAL',

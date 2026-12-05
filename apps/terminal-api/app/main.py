@@ -1166,7 +1166,7 @@ def create_app(settings: Settings | None = None, store=None, bucket=None):
         page_routes(family)
 
     # ---- EXEC-BROKER-PNL P4: the Broker P&L page's queries (app/broker_pnl.py; CONTRACT section 5) -----------------
-    bp_cache, bp_custom_cache = broker_pnl.Cache(), broker_pnl.Cache(size=4)
+    bp_cache, bp_custom_cache = broker_pnl.Cache(), broker_pnl.Cache(size=broker_pnl.CUSTOM_CACHE)
     bp_gates = {'aggregate': broker_pnl.Gate(*broker_pnl.AGGREGATE_GATE), 'custom': broker_pnl.Gate(*broker_pnl.CUSTOM_GATE)}
 
     def bp_version():
@@ -1207,37 +1207,46 @@ def create_app(settings: Settings | None = None, store=None, bucket=None):
             with store.tx() as c:
                 return store.broker_pnl_aggregate(c, body.period, body.investor, body.show, body.brokers, body.behaviour)
         version, rows = bp_query('aggregate', run)
+        # CONTRACT 5.1: {as_of, period, columns, rows}, one row per stock in the stocks file's columns
         answer = {'as_of': version['as_of'] if version else None, 'calculated_at': version['calculated_at'] if version else None,
                   'period': body.period, 'period_start': rows[0]['period_start'] if rows else None,
                   'filters': {'investor': body.investor, 'show': body.show, 'brokers': sorted(set(body.brokers)),
                               'behaviour': body.behaviour},
-                  **broker_pnl.columnar(rows, broker_pnl.AGGREGATE_COLUMNS)}
+                  **broker_pnl.aggregate_rows(rows, body.investor, body.show)}
         if version:
             bp_cache.put((version['as_of'], version['calculated_at'], *body.key()), answer)
         return {**answer, 'cached': False}
 
     @app.post(f'{API}/broker_pnl/custom')
     def broker_pnl_custom(body: broker_pnl.CustomRequest, caller=Depends(page_caller('broker_pnl'))):
-        """A Custom range's broker-sides (feature_09_positions, with their daily net values) and stocks
-        (feature_09_stock_days), for the EDGE gateway key only (edge-bff serves it to the beta's lab family alone)."""
+        """A Custom range's broker-sides (feature_09_positions, one net value per session) and stocks (feature_09_stock_days:
+        closes and traded value per session), for the EDGE gateway key only (edge-bff serves it to the beta's lab family
+        alone). CONTRACT 5.1: {from, to, sessions, columns, rows, stocks: {columns, rows}}."""
         as_of, calculated = bp_version()
         key = (as_of, calculated, body.date_from.isoformat(), body.date_to.isoformat())
         hit = bp_custom_cache.get(key)
-        if hit is not None:      # a Response skips FastAPI's per-value encoder: the answer holds every broker-side
-            return JSONResponse({**hit, 'cached': True})
+        if hit is not None:      # the rows are PostgreSQL's JSON text: the body is joined, never encoded value by value
+            return Response(broker_pnl.custom_body(*hit, cached=True), media_type='application/json')
 
         def run():
             with store.tx() as c:
                 return store.broker_pnl_custom(c, body.date_from, body.date_to)
-        version, sessions, sides, stocks = bp_query('custom', run)
-        answer = {'as_of': version['as_of'] if version else None, 'calculated_at': version['calculated_at'] if version else None,
-                  'from': body.date_from.isoformat(), 'to': body.date_to.isoformat(),
-                  'period_start': sessions[0] if sessions else None, 'sessions': sessions,
-                  'sides': broker_pnl.columnar(sides, broker_pnl.SIDE_COLUMNS),
-                  'stocks': broker_pnl.columnar(stocks, broker_pnl.STOCK_COLUMNS)}
+        try:
+            version, sessions, sides, stocks = bp_query('custom', run)
+        except broker_pnl.TooLarge as t:
+            mb = broker_pnl.MAX_CUSTOM_BYTES // 1_000_000
+            error(400, 'custom_range_too_large',
+                  f'The Custom range {key[2]} to {key[3]} holds more broker-sides and sessions than one answer may carry '
+                  f'({mb} MB; stopped after {t.sides} broker-sides of {t.sessions} sessions). Fix: pick a later `from` '
+                  f'or an earlier `to`. Example: {{"from": "{max(broker_pnl.FIRST_DATE, body.date_to.replace(day=1))}", '
+                  f'"to": "{key[3]}"}}.',
+                  fields=[{'field': 'from', 'problem': f'the range is too long for one answer ({mb} MB)'}])
+        head = {'as_of': version['as_of'] if version else None,
+                'calculated_at': version['calculated_at'] if version else None,
+                'from': key[2], 'to': key[3], 'period_start': sessions[0] if sessions else None, 'sessions': sessions}
         if version:
-            bp_custom_cache.put((version['as_of'], version['calculated_at'], *key[2:]), answer)
-        return JSONResponse({**answer, 'cached': False})
+            bp_custom_cache.put((version['as_of'], version['calculated_at'], *key[2:]), (head, sides, stocks))
+        return Response(broker_pnl.custom_body(head, sides, stocks, cached=False), media_type='application/json')
 
     def history_range(m, dataset, lo: dt.date, hi: dt.date, max_days: int):
         first_year = (m.get('datasets', {}).get(dataset, {}).get('first_year')

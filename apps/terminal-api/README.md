@@ -160,7 +160,9 @@ CONTRACT.md section 8b "3c in detail"; code `app/entitlements.py` (the headers),
   migration `20261206_001` (never Feature 05 for the aggregate) under its own limits: an in-process cache per refresh
   (`as_of`, `calculated_at`) and request, a gate of queries at once (aggregate 4 with 16 waiting at most 5 s; Custom 1 with
   2 waiting at most 10 s; then 429 `busy` with the wait) and a statement timeout (5 s; 60 s; 504 `broker_pnl_too_slow`).
-  The shapes: `verification/broker_pnl/CONTRACT.md` section 5.
+  Custom's rows are JSON written by PostgreSQL and streamed; an answer past `MAX_CUSTOM_BYTES` (96 MB) is stopped and
+  refused with 400 `custom_range_too_large` (this service serves the live site too). An owner call gets
+  `x-terminal-capabilities-applied` as every owner route. The shapes: `verification/broker_pnl/CONTRACT.md` section 5.1.
 
 **History cap and the cut (decision D2 = A).** With `history_days` N and a dataset's manifest `data_through` D (its date
 part), the window is the rows dated strictly after D − N days, with no upper bound. Example: N = 730, D = 2026-11-17:

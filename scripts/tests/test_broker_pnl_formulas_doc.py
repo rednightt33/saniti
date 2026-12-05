@@ -40,3 +40,15 @@ def test_a_changed_formula_is_reported_with_the_way_out(monkeypatch):
     stale = text.replace('| `terminal-api broker_pnl.py` `MAX_BROKERS` | 20 |', '| `terminal-api broker_pnl.py` `MAX_BROKERS` | 30 |')
     monkeypatch.undo()
     assert stale != text and any('--write' in p for p in doc.problems(stale))
+
+
+def test_terminal_api_answers_in_the_files_columns_and_decimals():
+    """CONTRACT 5.1: the aggregate answer has the stocks file's columns, the Custom answer the sides file's (plus
+    daily_net_value); the same names in the same order and the same decimals in both modules, so the page reads one
+    shape whichever route its numbers came from."""
+    pub, api = doc.module_constants(doc.PUBLISHER), doc.module_constants(doc.API)
+    import ast
+    for name in ('STOCK_COLUMNS', 'SIDE_COLUMNS'):
+        published = [(n, d) for n, _, d in ast.literal_eval(pub[name])]
+        answered = list(ast.literal_eval(api[name]))
+        assert published == answered, name

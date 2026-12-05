@@ -106,7 +106,7 @@ trades), calculated_at. PK (as_of, period_key, ticker).
 
 `public."Feature_09_Broker_Stock"`: one row per stock per preset period per (investor_key ∈ all/D/F, show_key ∈ all/uw/pf)
 for every stock with at least one broker-side under the investor key: period_start, sides, n_uw, n_pf, uw_loss, uw_cost,
-pf_gain, pf_cost, realized, nearest_cost, loss_d, loss_f, gain_d, gain_f, held_lots, held_cost (Rp: Σ inv·100·avg),
+pf_gain, pf_cost, realized, nearest_cost, loss_d, loss_f, gain_d, gain_f, held_lots, held_cost (Σ inv·avg: lots × Rp per share, the prototype's hCost),
 unrealized, group_net_lots, net_value, traded_value, up_share, corr, price_change, last_close, calculated_at.
 PK (as_of, period_key, ticker, investor_key, show_key). n_uw, n_pf, uw_*, pf_*, nearest_cost, loss_*, gain_* read every
 side of the investor key; realized, held_*, unrealized, group_net_lots, net_value, up_share and corr only the sides of the
@@ -120,8 +120,10 @@ show key (the prototype's `inStatus`).
   investor_type, inv_lots, avg_cost, buy_lots, buy_value, sell_lots, sell_value, realized_value, dip_buy, dip_sell,
   rally_buy, rally_sell, net_value, last_close, status, behaviour, unrealized_value, day_index, day_net_value): the one
   implementation of the walk (section 4), STABLE, read-only. A stock without any close is left out.
-- `feature_09_stock_days(p_from, p_to, p_tickers DEFAULT NULL)` RETURNS TABLE (period_start, ticker, sessions, last_close,
-  price_change, traded_value, daily_return, daily_traded_value): the Series columns for any range.
+- `feature_09_stock_days(p_from, p_to, p_tickers DEFAULT NULL)` RETURNS TABLE (period_start, ticker, sessions,
+  prev_close, last_close, price_change, traded_value, daily_return, daily_traded_value, daily_close): the Series columns
+  for any range, with the close before the range and per session the last final close on or before it (a suspension
+  carries the last close over; Custom's `stocks`).
 - `feature_09_stock_figures(p_as_of, p_period, p_investors text[], p_shows text[], p_brokers text[], p_behaviour)`: the
   one implementation of the Stock columns, from the Position and Series rows; brokers: a code (`YP`, both sides) or a
   broker-side (`YP-D`).
@@ -151,17 +153,33 @@ show key (the prototype's `inStatus`).
   transaction (statement_timeout 900 s, lock_timeout 60 s, work_mem 64 MB), then every file from the tables in one
   REPEATABLE READ READ ONLY snapshot. A failed refresh keeps the published files (the family's `failed`, run exit 3).
 - **Files** (family `broker_pnl`, terminal-api PAGE_FAMILIES, names matching `^[a-z0-9][a-z0-9_-]{0,31}$`):
-  - `broker_pnl-meta`: schema, as_of (the broker date), prices_through, calculated_at, periods [{key, from, sessions,
-    stocks, sides, holding}] in preset order, sessions (the broker dates from 2025-01-02 to as_of), stocks [{t, name,
-    sector ("Other" for Undefined), industry (null for Undefined)}], brokers [codes], basis {columns [t, ex, type, factor,
-    status, decided], rows} (the decisions the walk applied), notes [{code, text}] (start_at_zero, regular_board,
-    broker_behind, basis_open).
-  - `broker_pnl-stocks-<20d|1m|3m|6m|ytd>`: schema, as_of, period, from, sessions, `columns` [t, investor, show, sides,
-    n_uw, n_pf, uw_loss, uw_cost, pf_gain, pf_cost, realized, nearest_cost, loss_d, loss_f, gain_d, gain_f, held_lots,
-    held_cost, unrealized, group_net_lots, net_value, traded_value, up_share, corr, price_change, last_close], `rows`
-    (arrays), means. Rounding: Rp 0 dp (integers), prices 2 dp, ratios 6 dp, lots 4 dp; NaN and NULL → null.
-  - `broker_pnl-sides-<period>`: the same head, `columns` [t, b, i, inv, avg, buy_lots, buy_value, sell_lots, sell_value,
-    realized, dip_buy, dip_sell, rally_buy, rally_sell, net_value, status, behaviour, unrealized], rows (no daily values).
+  - `broker_pnl-meta`: schema_version, as_of (the broker date), prices_through, calculated_at, periods [{key, from,
+    sessions, stocks, sides, holding}] in preset order, sessions (the broker dates from 2025-01-02 to as_of), stocks [{t,
+    name, sector ("Other" for Undefined), industry (null for Undefined)}], brokers [codes], basis {columns [t, ex, type,
+    factor, status, decided], rows} (the decisions the walk applied), notes [plain sentences: every side starts at 0,
+    Regular board only, broker data behind the prices, corporate actions whose basis is open].
+  - `broker_pnl-stocks-<20d|1m|3m|6m|ytd>`: schema_version, as_of, period, from, sessions, `columns`, `rows` (arrays in
+    the order of `columns`), means: the per-stock rows of the Stock table for every (investor, show) combination.
+  - `broker_pnl-sides-<period>`: the same head, `columns`, `rows`: the per-side rows of the Position table without the
+    daily values (loaded by the page only when a filter needs sides).
+- Columns and units the page reads by name (P5; the page's tests build files in exactly these shapes,
+  `apps/edge-bff/broker_pnl/tests/fixture/files.ts`): `rows` is a list of arrays in the order of `columns`.
+  - stocks file: `ticker, investor_key ('all'|'D'|'F'), show_key ('all'|'uw'|'pf'), corr, up_share, net_value,
+    traded_value, price_change, last_close, n_uw, n_pf, uw_loss, uw_cost, pf_gain, pf_cost, realized, nearest_cost,
+    loss_d, loss_f, gain_d, gain_f, held_lots, held_cost, unrealized, group_net_lots`, then `sides` (the broker-sides
+    under the investor key; the page may ignore it). Rupiah figures in Rp (lots × 100 × price): net_value,
+    traded_value, uw_loss, uw_cost (F-20: Σ inv·100·avg), pf_gain, pf_cost, realized, loss_*/gain_*, unrealized.
+    `held_cost` is the prototype's hCost (F-15: Σ inv_lots·avg_cost, lots × Rp per share, no ×100), so the table's Avg
+    cost = held_cost / held_lots. `nearest_cost` (F-21) Rp per share, null when no side is underwater. `corr` null when
+    fewer than 20 sessions have a return and traded value, or one series does not vary (the prototype's NaN).
+    `up_share` follows the prototype (F-19 `agg.upShare = up / W`): the share of the period's sessions on which the
+    group bought on net, never null (a period always has sessions; the page's Steady buying filter reads it).
+  - sides file: `period_start, ticker, broker, investor_type ('D'|'F'), inv_lots, avg_cost, buy_lots, buy_value,
+    sell_lots, sell_value, realized_value, dip_buy, dip_sell, rally_buy, rally_sell, net_value, last_close, status,
+    behaviour, unrealized_value` (section 2.1's Position columns).
+  - Rounding: Rp 0 dp (integers), prices 2 dp, avg_cost 6 dp (the page sums lots × avg_cost), ratios 6 dp, lots 4 dp
+    (a basis factor makes them fractional), held_cost 2 dp; NaN and NULL → null. terminal-api's answers round the same
+    columns the same way (`scripts/tests/test_broker_pnl_formulas_doc.py` compares both modules' column lists).
   - verify mode: each indexed file's bytes, and its rows and Σ net_value against the tables.
 - `BROKER_PNL_FORMULAS.md` (AGENTS.md formulas rule): every figure in plain Indonesian with dev examples;
   `scripts/broker_pnl_formulas_doc.py --write/--repo/--check`, `scripts/tests/test_broker_pnl_formulas_doc.py`; its
@@ -192,22 +210,17 @@ The page's TypeScript walk (stock window, Custom) is tested against the SQL rows
 
 terminal-api (`apps/terminal-api`, `app/broker_pnl.py`):
 - `broker_pnl` in PAGE_FAMILIES (GET/POST `/broker_pnl`, the files, to the EDGE gateway key, as sector and corp_actions).
-- `POST /v1/broker_pnl/aggregate` {period: 20D|1M|3M|6M|YTD, investor: all|D|F (default all), show: all|uw|pf (default all),
-  brokers: [≤ 20 of `YP` or `YP-D`/`YP-F`] (default []), behaviour: all|dipadd|dipsell|rallyadd|rallysell (default all)}
-  → {as_of, calculated_at, period, period_start, filters, columns [t, sides, n_uw, n_pf, uw_loss, uw_cost, pf_gain,
-  pf_cost, realized, nearest_cost, loss_d, loss_f, gain_d, gain_f, held_lots, held_cost, unrealized, group_net_lots,
-  net_value, traded_value, up_share, corr, price_change, last_close], rows, cached} (the stocks file's rounding).
-  feature_09_aggregate; an in-process LRU (256) keyed by (as_of, calculated_at, the request); 4 queries at once, 16
-  waiting at most 5 s, then 429 `busy` with retry_after_s; statement_timeout 5 s (504 `broker_pnl_too_slow`); 404
-  `broker_pnl_not_refreshed` before the first refresh; the EDGE gateway key only (403 `gateway_only`).
-- `POST /v1/broker_pnl/custom` {from, to} (dates; from ≥ 2025-01-02, at most 400 calendar days) → {as_of, calculated_at,
-  from, to, period_start, sessions [dates], sides {columns [t, b, i, inv, avg, buy_lots, buy_value, sell_lots,
-  sell_value, realized, dip_buy, dip_sell, rally_buy, rally_sell, net_value, last_close, status, behaviour, unrealized,
-  day_index, day_net_value], rows}, stocks {columns [t, last_close, price_change, traded_value, daily_return,
-  daily_traded_value], rows}, cached}: feature_09_positions and feature_09_stock_days in one snapshot; 1 query at once
-  (2 waiting at most 10 s), statement_timeout 60 s, a cache of 4 answers; the EDGE gateway key only; edge-bff calls it
-  for the beta's lab family only. The page computes the Stock columns from it with the rules of 2.1 (day_index into the
-  `sessions` list).
+- `POST /v1/broker_pnl/aggregate`: feature_09_aggregate (read from the Position and Series rows only); an in-process LRU
+  (256) keyed by (as_of, calculated_at, the request); 4 queries at once, 16 waiting at most 5 s, then 429 `busy` with
+  retry_after_s; statement_timeout 5 s (504 `broker_pnl_too_slow`); 404 `broker_pnl_not_refreshed` before the first
+  refresh; the EDGE gateway key only (403 `gateway_only`). Shapes: 5.1.
+- `POST /v1/broker_pnl/custom`: feature_09_positions and feature_09_stock_days in one snapshot; 1 query at once (2
+  waiting at most 10 s), statement_timeout 60 s, a cache of 2 answers; the EDGE gateway key only; edge-bff calls it for
+  the beta's lab family only. PostgreSQL writes each row's JSON (`CUSTOM_SIDES_SQL`: the dense daily values from the
+  sparse day_index/day_net_value, linear in the days traded) and the sides are streamed: an answer past
+  `MAX_CUSTOM_BYTES` (96 MB) is stopped (the query cancelled) and refused with 400 `custom_range_too_large`, fields
+  [`from`], its fix (a later `from`) and an example: terminal-api serves the live site too, so one Custom answer may not
+  take its memory. Shapes: 5.1.
 - ROUTE_ACCESS kind `page-query` for both (no data file, no audit row; edge-bff gates the owner).
 - The stock window reads the Terminal's existing `bundle` (price, broker, events with the basis block) of one ticker.
 
@@ -216,12 +229,42 @@ edge-bff (`apps/edge-bff`):
   `broker_pnl.view`; `/api/v1/broker_pnl/aggregate` behind `broker_pnl.view`; `/api/v1/broker_pnl/stock/<ticker>` (the
   bundle of price, broker and events for one ticker, behind `broker_pnl.view`, its window cut to 365 days on the live site
   (settings.site == LIVE) and from 2025-01-02 on the beta); `/api/v1/broker_pnl_lab/custom` behind `broker_pnl_lab.custom`
-  (BETA_ONLY_TABS: 404 on the live site).
+  (BETA_ONLY_TABS: 404 on the live site). The POST routes take the session's CSRF token. The public auth/config's
+  `hidden_tabs` keeps naming the shell's own beta-only pages only (principal.BETA_ONLY_PAGES: monitor, admin), never the
+  lab family, which has no rail entry to hide (the 3f SERVE-3 rule: the public answer names nothing being built).
 - Capabilities (migration `2026120N_050_edge_bff_broker_pnl_capability.sql`): `broker_pnl.view` (no plan row),
   `broker_pnl_lab.custom` (no plan row; beta only). No example capability yet (UD123's example comes with the release).
 - `catalog/releases.json` tabs: `broker_pnl` released (admin only while no plan holds it).
 - The shell: the tab `broker_pnl` ("Broker P&L"), after Corporate Actions in the rail and the phone's page menu; the page
   app `static/broker_pnl-app` (Dockerfile stage, .dockerignore, CSP as corp_actions, tests that list the page apps).
+
+### 5.1 The answers the page reads (P4/P5, written with the page)
+
+- terminal-api's routes are under its API prefix: `POST /api/terminal/v1/broker_pnl/aggregate` and
+  `POST /api/terminal/v1/broker_pnl/custom`, called by edge-bff with the principal's headers (terminal_access.headers);
+  an answer for a principal without '*' carries the applied-capabilities acknowledgement as every owner route does
+  (terminal-api's middleware sets `x-terminal-capabilities-applied` on every answer to an owner call; tested).
+- aggregate request: `{period: '20D'|'1M'|'3M'|'6M'|'YTD', investor: 'all'|'D'|'F', show: 'all'|'uw'|'pf', brokers:
+  ['<code>-<D|F>', ...] (broker-side keys, at most 20, sorted, unique; [] = every broker), behaviour: 'all'|'dipadd'|
+  'dipsell'|'rallyadd'|'rallysell'}`. terminal-api also takes a bare code (`YP` = both of its sides) and the brokers in
+  any order (the cache key sorts them). Answer: `{as_of, period, columns, rows}`, one row per stock with the stocks
+  file's columns (section 3: investor_key and show_key are the request's, then `sides`); the page reads `ticker`, `corr`
+  and `up_share` from it (the other figures of a Behaviour or Broker filter it sums from the sides file, so they show at
+  once). The answer also carries calculated_at, period_start, filters and cached.
+- custom request: `{from, to}` (ISO dates, from ≥ 2025-01-02, to ≥ from; no other bound than the answer's bytes, 5).
+  Answer: `{from, to, sessions: [the period's dates], columns: <the sides file's columns> + daily_net_value (one value
+  per session, Rp, 0 on a session the side did not trade on net), rows, stocks: {columns: ['ticker', 'prev_close',
+  'last_close', 'close', 'traded_value'], rows}}`: per stock the close of the session before the period, the last close,
+  and per session its close (the last final close on or before it) and traded value (Corr., Net ÷ value and the price
+  change read them; without `stocks` the page shows "—" for those three). The answer also carries as_of,
+  calculated_at, period_start and cached.
+- edge-bff's stock answer (`GET /api/v1/broker_pnl/stock/<TICKER>`, gzip JSON): `{ticker, site: 'beta'|'live', from,
+  through: {price, broker}, price: {columns: ['d','o','h','l','c'], d, o, h, l, c}, broker: {columns:
+  ['d','b','i','bv','sv','bl','sl'], ...} (Regular board, i 'D'|'F', every row of the window including those whose lots
+  net to 0: their buy value is traded value), basis: <the events file's basis block, rows with ex after from> | null,
+  basis_locked?: true}`. edge-bff asks `/bundle {ticker, datasets: [price, broker, events], packs: true}` and downloads
+  only the files the window needs (never a yearly file before the window's year; the broker archive only when no yearly
+  file reaches back to it).
 
 ## 6. The page (P5): `apps/edge-bff/broker_pnl/` (Vite + TypeScript, as corp_actions)
 

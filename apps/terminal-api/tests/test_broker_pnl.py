@@ -15,18 +15,16 @@ from test_api import (ADMIN, GATEWAY, NOW, ORIGIN, PRIVATE, PROXY_KEY, SCREENER,
                       services_client, sign_in)
 
 VERSION = {'as_of': '2026-11-09', 'calculated_at': '2026-12-05 15:30:00+00'}
-AGG_ROW = {'period_start': '2026-08-11', 'ticker': 'BBCA', 'sides': 6, 'n_uw': 2, 'n_pf': 3, 'uw_loss': -12345.6,
-           'uw_cost': 99999.4, 'pf_gain': 1.5, 'pf_cost': 2.5, 'realized': 3.5, 'nearest_cost': 5747.2049, 'loss_d': -1.0,
-           'loss_f': -12344.6, 'gain_d': 0.0, 'gain_f': 1.5, 'held_lots': 10.123456, 'held_cost': 7.0, 'unrealized': -12344.1,
-           'group_net_lots': 4.0, 'net_value': 1e9, 'traded_value': 7.04e13, 'up_share': 0.6666666666, 'corr': float('nan'),
-           'price_change': -0.164705882, 'last_close': 5325.0}
-SIDE_ROW = {'period_start': '2026-08-11', 'ticker': 'BBCA', 'broker': 'YU', 'investor_type': 'F', 'inv_lots': 20.0,
-            'avg_cost': 96.004, 'buy_lots': 28.0, 'buy_value': 272000.4, 'sell_lots': 8.0, 'sell_value': 100000.0,
-            'realized_value': 20000.0, 'dip_buy': 72000.0, 'dip_sell': 0.0, 'rally_buy': 200000.0, 'rally_sell': 100000.0,
-            'net_value': 172000.0, 'last_close': 90.0, 'status': 'uw', 'behaviour': 'rallyadd', 'unrealized_value': -12000.0,
-            'day_index': [0, 1, 2], 'day_net_value': [200000.4, -100000.0, 72000.0]}
-STOCK_ROW = {'ticker': 'BBCA', 'last_close': 90.0, 'price_change': -0.0526315789, 'traded_value': 735500.0,
-             'daily_return': [0.0526315789, None, -0.1666666666], 'daily_traded_value': [100000.0, 360000.4, 0.0]}
+AGG_ROW = {'as_of': '2026-11-09', 'period_start': '2026-08-11', 'ticker': 'BBCA', 'sides': 6, 'n_uw': 2, 'n_pf': 3,
+           'uw_loss': -12345.6, 'uw_cost': 99999.4, 'pf_gain': 1.5, 'pf_cost': 2.5, 'realized': 3.5,
+           'nearest_cost': 5747.2049, 'loss_d': -1.0, 'loss_f': -12344.6, 'gain_d': 0.0, 'gain_f': 1.5,
+           'held_lots': 10.123456, 'held_cost': 961.2345, 'unrealized': -12344.1, 'group_net_lots': 4.0, 'net_value': 1e9,
+           'traded_value': 7.04e13, 'up_share': 0.6666666666, 'corr': float('nan'), 'price_change': -0.164705882,
+           'last_close': 5325.0}
+# the Custom rows as PostgreSQL writes them (CUSTOM_SIDES_SQL, CUSTOM_STOCKS_SQL; rehearsed on PostgreSQL)
+SIDE_JSON = ('["2026-01-05", "BBCA", "YU", "F", 20, 96.004, 28, 272000, 8, 100000, 20000, 72000, 0, 200000, 100000, '
+             '172000, 90, "uw", "rallyadd", -12000, [200000,-100000,72000]]')
+STOCK_JSON = '["BBCA", 95, 90, [100, 95, 90], [100000, 360000, 0]]'
 
 
 class PnlStore(FakeStore):
@@ -47,7 +45,9 @@ class PnlStore(FakeStore):
 
     def broker_pnl_custom(self, c, lo, hi):
         self.queries.append(('custom', lo, hi))
-        return self.version, ['2026-01-05', '2026-01-06', '2026-01-07'], [SIDE_ROW], [STOCK_ROW]
+        if self.fail:
+            raise self.fail
+        return self.version, ['2026-01-05', '2026-01-06', '2026-01-07'], [SIDE_JSON], [STOCK_JSON]
 
 
 def client_with(store=None):
@@ -64,16 +64,27 @@ def client_with(store=None):
 ASK = {'period': '3M', 'investor': 'all', 'show': 'all', 'brokers': ['YP', 'CC-D', 'PD'], 'behaviour': 'all'}
 
 
-def test_the_aggregate_answers_the_gateway_columnar_and_rounded_then_from_the_cache():
+STOCK_FILE_COLUMNS = ['ticker', 'investor_key', 'show_key', 'corr', 'up_share', 'net_value', 'traded_value', 'price_change',
+                      'last_close', 'n_uw', 'n_pf', 'uw_loss', 'uw_cost', 'pf_gain', 'pf_cost', 'realized', 'nearest_cost',
+                      'loss_d', 'loss_f', 'gain_d', 'gain_f', 'held_lots', 'held_cost', 'unrealized', 'group_net_lots']
+
+
+def test_the_aggregate_answers_the_gateway_in_the_stocks_file_columns_then_from_the_cache():
     client, store = client_with()
-    r = client.post(f'{API}/broker_pnl/aggregate', headers=GATEWAY, json=ASK)
+    r = client.post(f'{API}/broker_pnl/aggregate', headers=GATEWAY, json={**ASK, 'investor': 'F', 'show': 'uw'})
     assert r.status_code == 200, r.text
     b = r.json()
     assert b['as_of'] == '2026-11-09' and b['period'] == '3M' and b['period_start'] == '2026-08-11' and not b['cached']
-    assert b['filters'] == {'investor': 'all', 'show': 'all', 'brokers': ['CC-D', 'PD', 'YP'], 'behaviour': 'all'}
+    assert b['filters'] == {'investor': 'F', 'show': 'uw', 'brokers': ['CC-D', 'PD', 'YP'], 'behaviour': 'all'}
+    # CONTRACT 5.1: the stocks file's columns (section 3) in its order, then `sides`
+    assert b['columns'] == STOCK_FILE_COLUMNS + ['sides']
     row = dict(zip(b['columns'], b['rows'][0]))
-    assert b['columns'][0] == 't' and row['t'] == 'BBCA' and row['uw_loss'] == -12346 and row['nearest_cost'] == 5747.2
-    assert row['up_share'] == 0.666667 and row['corr'] is None and row['held_lots'] == 10.1235
+    assert row['ticker'] == 'BBCA' and row['investor_key'] == 'F' and row['show_key'] == 'uw'
+    assert row['uw_loss'] == -12346 and row['nearest_cost'] == 5747.2 and row['held_cost'] == 961.23
+    assert row['up_share'] == 0.666667 and row['corr'] is None and row['held_lots'] == 10.1235 and row['sides'] == 6
+    store.queries.clear()
+    r = client.post(f'{API}/broker_pnl/aggregate', headers=GATEWAY, json=ASK)
+    assert r.status_code == 200 and not r.json()['cached']
     assert store.queries == [('aggregate', '3M', 'all', 'all', ('YP', 'CC-D', 'PD'), 'all')]
     # the same question (brokers in another order) is the cache's until the next refresh
     again = client.post(f'{API}/broker_pnl/aggregate', headers=GATEWAY, json={**ASK, 'brokers': ['PD', 'YP', 'CC-D']})
@@ -160,22 +171,65 @@ def test_the_cache_keeps_the_newest_answers():
     assert c.get('b') is None and c.get('a') == 1 and c.get('c') == 3
 
 
-def test_custom_answers_sessions_sides_with_their_days_and_stocks():
+SIDE_FILE_COLUMNS = ['period_start', 'ticker', 'broker', 'investor_type', 'inv_lots', 'avg_cost', 'buy_lots', 'buy_value',
+                     'sell_lots', 'sell_value', 'realized_value', 'dip_buy', 'dip_sell', 'rally_buy', 'rally_sell',
+                     'net_value', 'last_close', 'status', 'behaviour', 'unrealized_value']
+
+
+def test_custom_answers_sessions_sides_with_one_value_per_session_and_stocks():
     client, store = client_with()
     r = client.post(f'{API}/broker_pnl/custom', headers=GATEWAY, json={'from': '2026-01-05', 'to': '2026-01-07'})
     assert r.status_code == 200, r.text
+    assert r.headers['content-type'] == 'application/json'
     b = r.json()
+    assert b['from'] == '2026-01-05' and b['to'] == '2026-01-07' and b['as_of'] == '2026-11-09' and not b['cached']
     assert b['sessions'] == ['2026-01-05', '2026-01-06', '2026-01-07'] and b['period_start'] == '2026-01-05'
-    side = dict(zip(b['sides']['columns'], b['sides']['rows'][0]))
-    assert side['day_index'] == [0, 1, 2] and side['day_net_value'] == [200000, -100000, 72000] and side['avg'] == 96.0
+    # CONTRACT 5.1: the sides file's columns + daily_net_value; stocks {ticker, prev_close, last_close, close, traded_value}
+    assert b['columns'] == SIDE_FILE_COLUMNS + ['daily_net_value']
+    side = dict(zip(b['columns'], b['rows'][0]))
+    assert side['daily_net_value'] == [200000, -100000, 72000] and side['avg_cost'] == 96.004 and side['broker'] == 'YU'
+    assert b['stocks']['columns'] == ['ticker', 'prev_close', 'last_close', 'close', 'traded_value']
     stock = dict(zip(b['stocks']['columns'], b['stocks']['rows'][0]))
-    assert stock['daily_return'] == [0.052632, None, -0.166667] and stock['daily_traded_value'] == [100000, 360000, 0]
+    assert stock == {'ticker': 'BBCA', 'prev_close': 95, 'last_close': 90, 'close': [100, 95, 90],
+                     'traded_value': [100000, 360000, 0]}
     assert store.queries == [('custom', dt.date(2026, 1, 5), dt.date(2026, 1, 7))]
-    assert client.post(f'{API}/broker_pnl/custom', headers=GATEWAY, json={'from': '2026-01-05', 'to': '2026-01-07'}).json()['cached']
+    again = client.post(f'{API}/broker_pnl/custom', headers=GATEWAY, json={'from': '2026-01-05', 'to': '2026-01-07'}).json()
+    assert again['cached'] and again['rows'] == b['rows'] and len(store.queries) == 1
+
+
+def test_the_whole_beta_range_is_a_custom_range():
+    client, store = client_with()
+    r = client.post(f'{API}/broker_pnl/custom', headers=GATEWAY, json={'from': '2025-01-02', 'to': '2026-11-09'})
+    assert r.status_code == 200 and store.queries == [('custom', dt.date(2025, 1, 2), dt.date(2026, 11, 9))]
+
+
+def test_a_custom_answer_past_its_bytes_is_refused_with_the_field_to_change():
+    client, store = client_with()
+    store.fail = BP.TooLarge(51234, 460)
+    r = client.post(f'{API}/broker_pnl/custom', headers=GATEWAY, json={'from': '2025-01-02', 'to': '2026-11-09'})
+    b = r.json()
+    assert r.status_code == 400 and b['error'] == 'custom_range_too_large' and b['fields'][0]['field'] == 'from'
+    assert '51234 broker-sides of 460 sessions' in b['message'] and 'Fix:' in b['message'] and 'Example:' in b['message']
+
+
+def test_owner_calls_get_the_applied_acknowledgement():
+    from app.entitlements import APPLIED_HEADER, CAPS_HEADER, OWNER_HEADER
+    from test_phase3c import OwnerStore, caps
+
+    class OwnerPnl(OwnerStore, PnlStore):           # the owner rows of Phase 3c and the Broker P&L queries
+        def __init__(self):
+            OwnerStore.__init__(self)
+            self.version, self.queries, self.hold, self.fail = dict(VERSION), [], None, None
+    client, store = client_with(OwnerPnl())
+    owner = {**GATEWAY, OWNER_HEADER: 'u_000000000000000000000001', CAPS_HEADER: caps()}
+    for path, body in (('aggregate', ASK), ('custom', {'from': '2026-01-05', 'to': '2026-01-07'})):
+        r = client.post(f'{API}/broker_pnl/{path}', headers=owner, json=body)
+        assert r.status_code == 200 and r.headers.get(APPLIED_HEADER) == '1 db-0123456789ab', (path, r.text[:200])
+        assert APPLIED_HEADER not in client.post(f'{API}/broker_pnl/{path}', headers=GATEWAY, json=body).headers
 
 
 @pytest.mark.parametrize('body', [{'from': '2024-12-31', 'to': '2025-01-31'}, {'from': '2026-02-01', 'to': '2026-01-01'},
-                                  {'from': '2025-01-02', 'to': '2026-11-09'}, {'from': '2026-01-05'}])
+                                  {'from': '2026-01-05'}, {'from': '2026-01-05', 'to': '2026-01-07', 'brokers': []}])
 def test_custom_refuses_a_range_outside_its_bounds(body):
     client, store = client_with()
     r = client.post(f'{API}/broker_pnl/custom', headers=GATEWAY, json=body)

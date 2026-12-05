@@ -321,11 +321,23 @@ class Store:
                                                              behaviour)).fetchall()
 
     @staticmethod
-    def broker_pnl_custom(c, lo, hi):
-        """(version, sessions, per-side rows, per-stock rows) of a Custom range, in one snapshot, within CUSTOM_TIMEOUT."""
+    def broker_pnl_custom(c, lo, hi, limit=None):
+        """(version, sessions, side rows, stock rows) of a Custom range in one snapshot within CUSTOM_TIMEOUT, each row
+        the JSON text PostgreSQL wrote (broker_pnl.CUSTOM_SIDES_SQL). The sides are streamed: past `limit` bytes
+        (MAX_CUSTOM_BYTES) the query is cancelled and TooLarge raised, so the answer never holds more."""
+        limit = broker_pnl.MAX_CUSTOM_BYTES if limit is None else limit
         c.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY')
         c.execute(f"SET LOCAL statement_timeout = '{broker_pnl.CUSTOM_TIMEOUT}'")
         version = c.execute(broker_pnl.VERSION_SQL).fetchone()
         sessions = [r['d'] for r in c.execute(broker_pnl.SESSIONS_SQL, (lo, hi)).fetchall()]
-        return (version, sessions, c.execute(broker_pnl.POSITIONS_SQL, (lo, hi)).fetchall(),
-                c.execute(broker_pnl.STOCK_DAYS_SQL, (lo, hi)).fetchall())
+        if not sessions:
+            return version, sessions, [], []
+        asked = {'lo': lo, 'hi': hi, 'n': len(sessions)}
+        stocks = [r['j'] for r in c.execute(broker_pnl.CUSTOM_STOCKS_SQL, asked).fetchall()]
+        size, sides = sum(len(j) + 1 for j in stocks), []
+        for r in c.cursor().stream(broker_pnl.CUSTOM_SIDES_SQL, asked):
+            size += len(r['j']) + 1
+            if size > limit:
+                raise broker_pnl.TooLarge(len(sides), len(sessions))
+            sides.append(r['j'])
+        return version, sessions, sides, stocks

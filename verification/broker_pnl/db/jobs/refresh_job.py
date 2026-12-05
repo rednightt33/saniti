@@ -9,7 +9,10 @@ scripts/audit_feature_catalog_semantics.py).
   3. EXPLAIN (ANALYZE, BUFFERS) of feature_09_aggregate for a broker pick of 3 (3M) and for one behaviour (YTD): the call
      (total time and buffers) and its statement (feature_09_stock_figures' query with the parameters as literals), each
      run twice (cold, warm), as terminal_market_reader;
-  4. scripts/audit_feature_catalog_semantics.py.
+  4. terminal-api's Custom statements (CUSTOM_SIDES_SQL, CUSTOM_STOCKS_SQL) as terminal_market_reader over the 3M and YTD
+     ranges and the whole beta range (2025-01-02 to as_of): seconds and the JSON bytes of the answer (counted in
+     PostgreSQL, nothing transferred), against its 60 s statement timeout and its byte limit;
+  5. scripts/audit_feature_catalog_semantics.py.
 The basis is empty ('[]') in this first refresh: the publisher passes its decisions on its first run with the family.
 params.json: {"as_of": "2026-11-09"}. Prints OUT/ERR lines and JOB_DONE; a large read (AGENTS.md Postgres memory):
 run_job.sh ends with its POSTGRES_MEMORY_CHECK line.
@@ -78,6 +81,23 @@ with psycopg.connect(os.environ['DATABASE_URL'], autocommit=True, application_na
                 out(f'explain_body_{name}', plan)
         except psycopg.Error as e:
             print('ERR ' + json.dumps({'q': f'explain_body_{name}', 'error': type(e).__name__}), flush=True)
+    ranges = {'3M': start, 'YTD': q("SELECT period_start::text FROM public.\"Feature_09_Broker_Series\" WHERE period_key = 'YTD' "
+                                    "LIMIT 1")[0][0], 'since_2025': '2025-01-02'}
+    for name, lo in ranges.items():
+        with c.transaction():
+            c.execute("SET LOCAL statement_timeout = '180s'")
+            try:
+                n = len(c.execute(BODIES['sessions'], (lo, AS_OF)).fetchall())
+                asked = {'lo': lo, 'hi': AS_OF, 'n': n}
+                t = time.monotonic()
+                stocks = c.execute(f"SELECT count(*), sum(length(x.j) + 1) FROM ({BODIES['custom_stocks']}) AS x", asked).fetchone()
+                t1 = time.monotonic()
+                sides = c.execute(f"SELECT count(*), sum(length(x.j) + 1) FROM ({BODIES['custom_sides']}) AS x", asked).fetchone()
+                out(f'custom_{name}', {'from': lo, 'sessions': n, 'stocks': stocks[0], 'stock_bytes': stocks[1],
+                                       'stock_seconds': round(t1 - t, 1), 'sides': sides[0], 'side_bytes': sides[1],
+                                       'side_seconds': round(time.monotonic() - t1, 1)})
+            except psycopg.Error as e:
+                print('ERR ' + json.dumps({'q': f'custom_{name}', 'error': type(e).__name__}), flush=True)
     c.execute('RESET ROLE')
 run = subprocess.run([sys.executable, 'audit_feature_catalog_semantics.py'], capture_output=True, text=True)
 out('audit_feature_catalog_semantics', {'exit': run.returncode, 'stdout': run.stdout[-1500:], 'stderr': run.stderr[-800:]})

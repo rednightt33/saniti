@@ -1,6 +1,6 @@
 # Rumus Broker P&L (dev)
 
-<!-- explained-for: broker_pnl.py=b10a9edaee57b76b7c6277a00f2c9287, terminal-api broker_pnl.py=9cf810c584bc3ff163acdfa052e506a1, feature_09_universe=ce225bc0171edf958da5dbf20ab3d9da, feature_09_sessions=c30849fcdb62dcf7faa6985e55b5ede6, feature_09_walk_step=be7a76555e35c68bda57467b362083af, feature_09_positions=f1a6ea0d3ca719c253665c167a8ae7fd, feature_09_stock_days=5204165ef06f53ec6d51c3de3543ced9, feature_09_stock_figures=0c864bca8e4b7ab5cedfc94442f600a1, feature_09_aggregate=3919f6f030ff9d5b72754dab5799dd74, refresh_feature_09=080b1e23409975412a772e9e5c5e4320 -->
+<!-- explained-for: broker_pnl.py=c806280c387ecfcb54f7e9c491669f14, terminal-api broker_pnl.py=b16c9cd9cba0d8588642d92c71262c5c, feature_09_universe=ce225bc0171edf958da5dbf20ab3d9da, feature_09_sessions=c30849fcdb62dcf7faa6985e55b5ede6, feature_09_walk_step=be7a76555e35c68bda57467b362083af, feature_09_positions=f1a6ea0d3ca719c253665c167a8ae7fd, feature_09_stock_days=3d793e8caadc9d0b8c2f864c4ac8eb3d, feature_09_stock_figures=8de1621fb2bfce4a188d3d4217b2758d, feature_09_aggregate=3919f6f030ff9d5b72754dab5799dd74, refresh_feature_09=080b1e23409975412a772e9e5c5e4320 -->
 
 Dokumen ini menjelaskan **setiap angka halaman Broker P&L** (tab "Broker P&L" di EDGE) dengan bahasa sederhana dan
 contoh angka asli dev. Pakai dokumen ini saat ingin mengubah rumus, atau saat bertanya dari mana sebuah angka datang.
@@ -70,7 +70,8 @@ Feature 05 (broker per hari, board Regular) + harga harian final + daftar saham 
   YTD = semua sesi tahun tanggal broker. Contoh dev (berakhir 9 Nov 2026): 20D mulai 13 Okt, 1M 12 Okt, 3M 11 Agu,
   6M 6 Mei, YTD 2 Jan 2026 (204 sesi).
 - **Custom** (rentang bebas): di beta saja untuk halaman utama, dihitung server saat diminta (`POST /broker_pnl/custom`,
-  paling jauh 2 Jan 2025, paling panjang 400 hari kalender); di jendela saham dihitung halaman sendiri untuk satu saham.
+  paling jauh 2 Jan 2025; panjangnya dibatasi ukuran jawaban, `MAX_CUSTOM_BYTES`, bagian 8); di jendela saham dihitung
+  halaman sendiri untuk satu saham.
 
 ## 2. Saham, board dan investor
 
@@ -145,6 +146,10 @@ broker-side (file `sides` dan tabel `Feature_09_Broker_Position`): `inv` lot dip
 Dihitung atas broker-side yang lolos filter **Investor** (all/D/F), **Broker** (kode = kedua sisinya, atau `YP-D`)
 dan **Behaviour**. Filter **Show** (all/uw/pf) hanya memilih broker-side untuk angka yang ditandai *(show)*:
 
+Setiap baris file `broker_pnl-stocks-<periode>` (dan jawaban aggregate) adalah satu saham untuk satu kombinasi
+`investor_key` (all/D/F) dan `show_key` (all/uw/pf), dengan kolom berikut (urutannya mengikuti `columns`; Rupiah = lot
+× 100 × harga):
+
 | Kolom file | Arti | Rumus |
 |---|---|---|
 | `n_uw`, `n_pf` | broker-side underwater / in profit | hitungan status, semua broker-side filter Investor (tidak tergantung Show) |
@@ -153,7 +158,7 @@ dan **Behaviour**. Filter **Show** (all/uw/pf) hanya memilih broker-side untuk a
 | `nearest_cost` | rata-rata terendah di antara yang underwater | harga pertama yang "membebani" bila harga naik; panel: `nearest / penutupan − 1` |
 | `loss_d`, `loss_f`, `gain_d`, `gain_f` | pembagian domestik / asing | rugi (atau untung) broker-side D dan F terpisah |
 | `realized` *(show)* | untung/rugi terealisasi potensial | jumlah `realized` broker-side |
-| `held_lots`, `held_cost` *(show)* | lot dipegang dan modalnya | **Avg cost** = `held_cost / (held_lots × 100)`; **Close vs cost** = `penutupan / avg cost − 1` |
+| `held_lots`, `held_cost` *(show)* | lot dipegang dan modalnya | `held_cost` = jumlah `lot × rata` (lot × Rp per saham, tanpa × 100, `hCost` prototipe); **Avg cost** = `held_cost / held_lots`; **Close vs cost** = `penutupan / avg cost − 1` |
 | `unrealized` *(show)* | Unrealized P&L tabel | jumlah belum terealisasi broker-side yang memegang |
 | `group_net_lots` *(show)* | Group net lots | jumlah `lot beli − lot jual` |
 | `net_value` *(show)* | rupiah bersih kelompok | **Net ÷ value** = `net_value / traded_value` |
@@ -195,9 +200,14 @@ klien asing menjual bersih hampir sama besar. Saham dengan rugi underwater terbe
 - `POST /broker_pnl/aggregate` (pilihan broker sampai 20, atau perilaku): dibaca dari tabel Position dan Series saja
   (tidak pernah dari Feature 05); jawaban disimpan di memori per refresh dan pertanyaan; paling banyak 4 kueri
   bersamaan, antrean 16, menunggu paling lama 5 detik, lalu 429 dengan waktu tunggu; batas waktu kueri 5 detik (504).
-- `POST /broker_pnl/custom` (beta saja): 1 kueri bersamaan, batas waktu 60 detik; jawabannya per broker-side lengkap
-  dengan nilai bersih per sesi, dan per saham return dan nilai transaksi per sesi; halaman menghitung angka per saham
-  dengan rumus bagian 6.
+- `POST /broker_pnl/custom` (beta saja): 1 kueri bersamaan, batas waktu 60 detik. Jawabannya: `sessions` (tanggal
+  rentang), per broker-side kolom file `broker_pnl-sides` ditambah `daily_net_value` (satu nilai per sesi, 0 bila
+  broker-side itu tidak beli/jual bersih hari itu), dan `stocks` per saham: `prev_close` (penutupan sebelum rentang),
+  `last_close`, `close` dan `traded_value` per sesi. Halaman menghitung angka per saham dengan rumus bagian 6.
+  PostgreSQL menulis JSON tiap baris, jadi terminal-api tidak memegang jutaan angka sebagai objek Python; jawaban
+  yang melewati `MAX_CUSTOM_BYTES` (96 MB) dihentikan dan ditolak 400 `custom_range_too_large` (kolom `from`), dengan
+  saran memendekkan rentang: terminal-api juga melayani situs live, jadi satu jawaban Custom tidak boleh menghabiskan
+  memorinya.
 - Keduanya hanya untuk kunci gateway EDGE; edge-bff memeriksa hak pengguna.
 
 ## 9. Yang perlu diingat saat membaca angka
@@ -225,19 +235,20 @@ Ditulis oleh `scripts/broker_pnl_formulas_doc.py --write` dari kode di repo; jan
 | `terminal-api broker_pnl.py` `AGGREGATE_GATE` | 4, 16, 5 | aggregate: kueri bersamaan, antrean, detik menunggu |
 | `terminal-api broker_pnl.py` `CUSTOM_TIMEOUT` | 60s | batas waktu kueri Custom |
 | `terminal-api broker_pnl.py` `CUSTOM_GATE` | 1, 2, 10 | Custom: kueri bersamaan, antrean, detik menunggu |
-| `terminal-api broker_pnl.py` `MAX_CUSTOM_DAYS` | 400 | rentang Custom terpanjang (hari kalender) |
+| `terminal-api broker_pnl.py` `MAX_CUSTOM_BYTES` | 96000000 | jawaban Custom terbesar (byte JSON); di atasnya ditolak dengan 400 |
 | `terminal-api broker_pnl.py` `CACHE_SIZE` | 256 | jawaban aggregate yang disimpan di memori terminal-api |
+| `terminal-api broker_pnl.py` `CUSTOM_CACHE` | 2 | jawaban Custom yang disimpan di memori terminal-api |
 
 | Kode | Sumber | Sidik jari (md5) |
 |---|---|---|
-| `broker_pnl.py` | `apps/terminal-publisher/broker_pnl.py` (= `CODE` publisher) | `b10a9edaee57b76b7c6277a00f2c9287` |
-| `terminal-api broker_pnl.py` | `apps/terminal-api/app/broker_pnl.py` | `9cf810c584bc3ff163acdfa052e506a1` |
+| `broker_pnl.py` | `apps/terminal-publisher/broker_pnl.py` (= `CODE` publisher) | `c806280c387ecfcb54f7e9c491669f14` |
+| `terminal-api broker_pnl.py` | `apps/terminal-api/app/broker_pnl.py` | `b16c9cd9cba0d8588642d92c71262c5c` |
 | `feature_09_universe` | isi fungsi di `database/migrations/20261206_001_feature_09_broker_position.sql` | `ce225bc0171edf958da5dbf20ab3d9da` |
 | `feature_09_sessions` | isi fungsi di `database/migrations/20261206_001_feature_09_broker_position.sql` | `c30849fcdb62dcf7faa6985e55b5ede6` |
 | `feature_09_walk_step` | isi fungsi di `database/migrations/20261206_001_feature_09_broker_position.sql` | `be7a76555e35c68bda57467b362083af` |
 | `feature_09_positions` | isi fungsi di `database/migrations/20261206_001_feature_09_broker_position.sql` | `f1a6ea0d3ca719c253665c167a8ae7fd` |
-| `feature_09_stock_days` | isi fungsi di `database/migrations/20261206_001_feature_09_broker_position.sql` | `5204165ef06f53ec6d51c3de3543ced9` |
-| `feature_09_stock_figures` | isi fungsi di `database/migrations/20261206_001_feature_09_broker_position.sql` | `0c864bca8e4b7ab5cedfc94442f600a1` |
+| `feature_09_stock_days` | isi fungsi di `database/migrations/20261206_001_feature_09_broker_position.sql` | `3d793e8caadc9d0b8c2f864c4ac8eb3d` |
+| `feature_09_stock_figures` | isi fungsi di `database/migrations/20261206_001_feature_09_broker_position.sql` | `8de1621fb2bfce4a188d3d4217b2758d` |
 | `feature_09_aggregate` | isi fungsi di `database/migrations/20261206_001_feature_09_broker_position.sql` | `3919f6f030ff9d5b72754dab5799dd74` |
 | `refresh_feature_09` | isi fungsi di `database/migrations/20261206_001_feature_09_broker_position.sql` | `080b1e23409975412a772e9e5c5e4320` |
 

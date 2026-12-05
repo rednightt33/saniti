@@ -1,10 +1,10 @@
 CHECK OK   synthetic data loaded :: 262 sessions (holiday 2026-06-04), 2672 closes, 18404 broker rows
-MIGRATION sha256=1b0bdd08a78945214e58a7392618c8fa80dc0d4a16d450e6bbf29964fe8347e3
+MIGRATION sha256=4054a5f8f117c1f502795d495fd9fa88cf93fa99cc47ff300cf4d436a8eb7686
 CHECK OK   migration applied (its own checks passed)
 CHECK OK   a second application is refused :: a Feature_09_Broker_* table already exists: reconcile before applying
 CHECK OK   sessions are the broker dates (the holiday is not one)
 CHECK OK   a read-only transaction cannot refresh :: cannot execute DELETE in a read-only transaction
-CHECK OK   terminal_publisher_login refreshes in a READ WRITE transaction :: 2.35 s; 20D from 2026-10-13 20 sessions 190 sides 145 holding 8 stocks 72 rows 39 ms; 1M from 2026-10-12 21 sessions 190 sides 146 holding 8 stocks 72 rows 32 ms; 3M from 2026-08-13 63 sessions 195 sides 173 holding 10 stocks 84 rows 161 ms; 6M from 2026-05-15 126 sessions 195 sides 179 holding 10 stocks 84 rows 606 ms; YTD from 2026-01-01 222 sessions 195 sides 180 holding 10 stocks 84 rows 1497 ms
+CHECK OK   terminal_publisher_login refreshes in a READ WRITE transaction :: 2.16 s; 20D from 2026-10-13 20 sessions 190 sides 145 holding 8 stocks 72 rows 39 ms; 1M from 2026-10-12 21 sessions 190 sides 146 holding 8 stocks 72 rows 33 ms; 3M from 2026-08-13 63 sessions 195 sides 173 holding 10 stocks 84 rows 156 ms; 6M from 2026-05-15 126 sessions 195 sides 179 holding 10 stocks 84 rows 486 ms; YTD from 2026-01-01 222 sessions 195 sides 180 holding 10 stocks 84 rows 1431 ms
 CHECK OK   the publisher login cannot write the tables directly
 CHECK OK   a date that is not a broker date is refused
 CHECK OK   basis stored: 6 actions, the duplicate keeps its worst status, pending has no decided date :: [('ALFA', datetime.date(2026, 11, 5), 'BONUS_SHARE', 1.0, 'pending', None), ('BETA', datetime.date(2026, 9, 1), 'RIGHT_ISSUE', 1.0, 'unresolved', datetime.date(2026, 9, 22)), ('GAMA', datetime.date(20
@@ -14,7 +14,8 @@ CHECK OK   a side with only n = 0 rows, or no trade, in the period has no row
 CHECK OK   hand case XX-D equals the hand computation :: {}
 CHECK OK   hand case YY-F equals the hand computation :: {}
 CHECK OK   hand case: the n = 0 side (ZZ), the Nego rows and the side before the period have no row
-CHECK OK   hand case: price change 90 / 95 - 1, traded value with the n = 0 rows, daily returns :: (-0.052631578947368474, 90.0, 735500.0, [0.05263157894736836, 0.10000000000000009, -0.045454545454545414, 0.02857142857142847, -0.16666666666666663])
+CHECK OK   hand case: price change 90 / 95 - 1, traded value with the n = 0 rows, daily returns, the close before and every close :: (-0.052631578947368474, 90.0, 735500.0, [0.05263157894736836, 0.10000000000000009, -0.045454545454545414, 0.02857142857142847, -0.16666666666666663], 95.0, [100.0, 110.0, 105.0, 108.0, 90.0])
+CHECK OK   a suspension: every session has a close (the last one before it carried over), no return and no value on it :: [123.0, [123.0, 123.0, 123.0, 123.0, 123.0, 123.0]]
 CHECK OK   the reader aggregates and walks a Custom range but cannot refresh
 CHECK OK   the AI reader cannot read the tables
 CHECK OK   feature_09_aggregate without a pick equals the stored Stock rows (45 combinations; the daily sums hashed: within 1e-12)
@@ -22,6 +23,9 @@ CHECK OK   a broker code picks both of its sides
 CHECK OK   an unknown period is refused with its fix
 CHECK OK   the publisher module refreshes and reads every file as terminal_publisher_login :: 11 files; 3M: 84 stock rows, 195 sides; 10 stocks, 262 sessions
 CHECK OK   terminal-api's aggregate and Custom queries run as the reader with its search_path :: 5 stocks under B01 + B03-F dipadd uw; Custom 5 sessions, 164 sides, 10 stocks
+CHECK OK   the aggregate answer has the stocks file's columns, rounded as the file is :: 5 rows
+CHECK OK   Custom: one net value per session (0 where the side did not trade on net), the sides file's columns, and per stock its closes and traded value per session :: 195 sides x 262 sessions, 236335 bytes; 10 stocks; differ: []
+CHECK OK   a Custom answer past its bytes is stopped, and the connection stays usable :: stopped after 65 sides
 CHECK OK   the prototype ran on the synthetic snapshot
 CHECK OK   the prototype raised no page error :: []
 CHECK OK   every broker-side of the prototype equals the SQL walk (Position, Custom) :: 920 sides compared, 0 differ

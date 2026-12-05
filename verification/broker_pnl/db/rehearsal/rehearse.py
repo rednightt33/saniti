@@ -353,13 +353,20 @@ def main():
                    if not (g.get(k) == v if isinstance(v, (str, list)) else near(g.get(k), v, 1e-12))}
             check(f'hand case {name}-{w["investor_type"]} equals the hand computation', not bad, str(bad)[:300])
         check('hand case: the n = 0 side (ZZ), the Nego rows and the side before the period have no row', set(got) == {'XX', 'YY'})
-        hs = c.execute("SELECT price_change, last_close, traded_value, daily_return FROM public.feature_09_stock_days(%s, %s, ARRAY['HAND'])",
+        hs = c.execute("SELECT price_change, last_close, traded_value, daily_return, prev_close, daily_close FROM public.feature_09_stock_days(%s, %s, ARRAY['HAND'])",
                        (s1, s5)).fetchone()
         # traded value: XX's buys 100,000 + 360,000 + 220,000 and ZZ's n = 0 row 5 x 100 x 111 = 55,500 (Nego left out)
-        check('hand case: price change 90 / 95 - 1, traded value with the n = 0 rows, daily returns',
+        check('hand case: price change 90 / 95 - 1, traded value with the n = 0 rows, daily returns, the close before and every close',
               near(hs[0], 90 / 95 - 1, 1e-15) and hs[1] == 90 and hs[2] == 100000 + 360000 + 220000 + 55500
-              and [round(x, 12) for x in hs[3]] == [round(x, 12) for x in (100 / 95 - 1, 110 / 100 - 1, 105 / 110 - 1, 108 / 105 - 1, 90 / 108 - 1)],
+              and hs[4] == 95 and hs[5] == [100, 110, 105, 108, 90] and [round(x, 12) for x in hs[3]] == [round(x, 12) for x in (100 / 95 - 1, 110 / 100 - 1, 105 / 110 - 1, 108 / 105 - 1, 90 / 108 - 1)],
               str(hs)[:200])
+        gap = facts['susp_gap']
+        su = c.execute("SELECT daily_close, daily_return, daily_traded_value FROM public.feature_09_stock_days(%s, %s, ARRAY['SUSP'])",
+                       (ses[-63], AS_OF)).fetchone()
+        at = [ses[-63:].index(d) for d in gap]
+        check('a suspension: every session has a close (the last one before it carried over), no return and no value on it',
+              None not in su[0] and len({su[0][k] for k in at} | {su[0][at[0] - 1]}) == 1
+              and all(su[1][k] is None and su[2][k] == 0 for k in at), str([su[0][at[0] - 1], [su[0][k] for k in at]]))
 
         # ---- grants -------------------------------------------------------------------------------------------------
         c.execute('SET ROLE terminal_market_reader')
@@ -428,6 +435,7 @@ def main():
               f'{len(meta["stocks"])} stocks, {len(meta["sessions"])} sessions')
         sys.path.insert(0, str(ROOT / 'apps/terminal-api'))
         from app.store import Store                                          # noqa: E402 (terminal-api's queries)
+        from app import broker_pnl as tapi_bp                                # noqa: E402
         from psycopg.rows import dict_row
         with psycopg.connect(db_url, row_factory=dict_row, autocommit=True) as api:   # the pool hands out idle connections
             api.execute('SET ROLE terminal_market_reader')
@@ -436,10 +444,63 @@ def main():
                 version, agg = Store.broker_pnl_aggregate(api, '3M', 'all', 'uw', ['B01', 'B03-F'], 'dipadd')
             with api.transaction():
                 v2, ses_c, sides_c, stocks_c = Store.broker_pnl_custom(api, ses[-40], ses[-36])
+            with api.transaction():
+                _, ses_w, sides_w, stocks_w = Store.broker_pnl_custom(api, ses[0], ses[-1])
+            try:
+                with api.transaction():
+                    Store.broker_pnl_custom(api, ses[0], ses[-1], limit=120000)
+                too_large = None
+            except tapi_bp.TooLarge as t:
+                too_large = t
+            still = api.execute('SELECT 1 AS one').fetchone()['one'] == 1     # the stream was cancelled cleanly
+        sides_c = [json.loads(j) for j in sides_c]
         check('terminal-api\'s aggregate and Custom queries run as the reader with its search_path',
               version['as_of'] == AS_OF.isoformat() and len(agg) > 0 and ses_c == [d.isoformat() for d in ses[-40:-35]]
-              and any(r['ticker'] == 'HAND' and r['broker'] == 'XX' for r in sides_c) and len(stocks_c) > 0,
+              and any(r[1] == 'HAND' and r[2] == 'XX' for r in sides_c) and len(stocks_c) > 0,
               f'{len(agg)} stocks under B01 + B03-F dipadd uw; Custom {len(ses_c)} sessions, {len(sides_c)} sides, {len(stocks_c)} stocks')
+        # CONTRACT 5.1: the aggregate in the stocks file's columns; Custom in the sides file's + one net value per session
+        shaped = tapi_bp.aggregate_rows(agg, 'all', 'uw')
+        figures = {r['ticker']: r for r in c.cursor(row_factory=dict_row).execute(
+            "SELECT * FROM public.feature_09_aggregate('3M', 'all', 'uw', ARRAY['B01', 'B03-F'], 'dipadd')").fetchall()}
+        check('the aggregate answer has the stocks file\'s columns, rounded as the file is',
+              shaped['columns'] == [n for n, _, _ in broker_pnl.STOCK_COLUMNS]
+              and all(row[1] == 'all' and row[2] == 'uw' and row[0] in figures for row in shaped['rows'])
+              and all(abs(dict(zip(shaped['columns'], row))['uw_loss'] - figures[row[0]]['uw_loss']) <= 0.5
+                      for row in shaped['rows']), f'{len(shaped["rows"])} rows')
+        want = {}
+        for r in c.cursor(row_factory=dict_row).execute('SELECT * FROM public.feature_09_positions(%s, %s, NULL)',
+                                                         (ses[0], ses[-1])).fetchall():
+            daily = [0.0] * len(ses_w)                    # the raw values: PostgreSQL rounds a half away from 0
+            for i, v in zip(r['day_index'], r['day_net_value']):
+                daily[i] = v
+            want[(r['ticker'], r['broker'], r['investor_type'])] = (r, daily)
+        got = [json.loads(j) for j in sides_w]
+        cols = list(tapi_bp.CUSTOM_COLUMNS)
+        bad = []
+        for row in got:
+            g = dict(zip(cols, row))
+            r, daily = want[(g['ticker'], g['broker'], g['investor_type'])]
+            if (len(g['daily_net_value']) != len(daily) or len(row) != len(cols)
+                    or any(abs(a - b) > 0.5 + 1e-6 for a, b in zip(g['daily_net_value'], daily)) or g['period_start'] != ses[0].isoformat()
+                    or abs(g['avg_cost'] - r['avg_cost']) > 5e-7 or abs(g['inv_lots'] - r['inv_lots']) > 5e-5
+                    or abs(g['realized_value'] - r['realized_value']) > 0.5 or g['status'] != r['status']):
+                bad.append(g['ticker'] + '/' + g['broker'] + '-' + g['investor_type'])
+        days = {r['ticker']: r for r in c.cursor(row_factory=dict_row).execute(
+            'SELECT * FROM public.feature_09_stock_days(%s, %s, NULL)', (ses[0], ses[-1])).fetchall()}
+        st = [json.loads(j) for j in stocks_w]
+        stock_ok = all(len(x) == 5 and len(x[3]) == len(ses_w) == len(x[4])
+                       and x[3] == [None if v is None else round(v, 2) for v in days[x[0]]['daily_close']]
+                       and x[4] == [round(v) for v in days[x[0]]['daily_traded_value']]
+                       and x[1] == (None if days[x[0]]['prev_close'] is None else round(days[x[0]]['prev_close'], 2))
+                       for x in st)
+        check('Custom: one net value per session (0 where the side did not trade on net), the sides file\'s columns, '
+              'and per stock its closes and traded value per session',
+              not bad and len(got) == len(want) and stock_ok and len(st) == len(days),
+              f'{len(got)} sides x {len(ses_w)} sessions, {sum(len(j) for j in sides_w)} bytes; {len(st)} stocks; '
+              f'differ: {bad[:5]}')
+        check('a Custom answer past its bytes is stopped, and the connection stays usable',
+              too_large is not None and too_large.sessions == len(ses_w) and 0 < too_large.sides < len(got) and still,
+              f'stopped after {too_large.sides if too_large else None} sides')
 
         # ---- the prototype as the oracle --------------------------------------------------------------------------------
         if oracle:
@@ -568,7 +629,7 @@ def stock_equal(a, g):
              (a['pfGain'], g['pf_gain']), (a['pfCost'], g['pf_cost']), (a['realized'], g['realized']), (a['nearest'], g['nearest_cost']),
              (a['lossD'], g['loss_d']), (a['lossF'], g['loss_f']), (a['gainD'], g['gain_d']), (a['gainF'], g['gain_f']),
              (a['netL'], g['group_net_lots']), (a['netV'], g['net_value']), (a['hInv'], g['held_lots']),
-             (a['hCost'] * 100, g['held_cost']), (a['unr'], g['unrealized']), (a['upShare'], g['up_share']), (a['corr'], g['corr']),
+             (a['hCost'], g['held_cost']), (a['unr'], g['unrealized']), (a['upShare'], g['up_share']), (a['corr'], g['corr']),
              (a['chg'], g['price_change']), (a['last'], g['last_close']),
              (a['netF'], g['net_value'] / g['traded_value'] if g['traded_value'] else None)]
     return all(near(x, y, 1e-9) for x, y in pairs)

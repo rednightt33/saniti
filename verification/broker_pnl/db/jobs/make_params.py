@@ -1,7 +1,8 @@
 """EXEC-BROKER-PNL P1: writes the params of the dev jobs of migration 20261206_001 (scripts/onboarding/migration_job.py:
 DRYRUN, then APPLY; their probes are read-only and bounded: one stock, BBCA, over the 3M window ending 2026-11-09).
 
-python3 verification/broker_pnl/db/jobs/make_params.py   (writes params_dryrun.json and params_apply.json beside it)
+python verification/broker_pnl/db/jobs/make_params.py   (writes params_dryrun.json and params_apply.json beside it;
+                                                         terminal-api's venv: figures_bodies.json holds its Custom SQL)
 """
 import json
 import re
@@ -97,8 +98,14 @@ if __name__ == '__main__':
     extra = [[n, r, s.replace('{BROKERS}', body['{BROKERS}']).replace('{BEHAVIOUR}', body['{BEHAVIOUR}'])] for n, r, s in REFRESH_PROBES]
     # the refresh job (refresh_job.py) after APPLY: its params and the statements of its EXPLAIN probes
     (HERE / 'params_refresh.json').write_text(json.dumps({'as_of': AS_OF}) + '\n')
-    (HERE / 'figures_bodies.json').write_text(json.dumps({'brokers_3m': body['{BROKERS}'], 'behaviour_ytd': body['{BEHAVIOUR}']},
-                                                         indent=1) + '\n')
+    # terminal-api's Custom statements (apps/terminal-api/app/broker_pnl.py; run this script with terminal-api's venv)
+    import sys
+    sys.path.insert(0, str(HERE.parents[3] / 'apps/terminal-api'))
+    from app import broker_pnl as tapi
+    (HERE / 'figures_bodies.json').write_text(json.dumps({'brokers_3m': body['{BROKERS}'], 'behaviour_ytd': body['{BEHAVIOUR}'],
+                                                          'custom_sides': tapi.CUSTOM_SIDES_SQL,
+                                                          'custom_stocks': tapi.CUSTOM_STOCKS_SQL,
+                                                          'sessions': tapi.SESSIONS_SQL}, indent=1) + '\n')
     (HERE / 'params_dryrun_refresh.json').write_text(json.dumps({'mode': 'DRYRUN', 'migrations': [MIGRATION],
                                                                  'probes': PROBES[:2] + extra}, indent=1) + '\n')
     print('written', sorted(p.name for p in HERE.glob('params_*.json')))
