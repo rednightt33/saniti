@@ -1,5 +1,30 @@
 # Railway changelog
 
+## 2026-12-05 — The beta and the live site on `c5ddd6a5`: Sector Analysis and Corporate Actions for the paid plan, the hover and zoom work; `live` moved from `53b4fafb` (181 commits plus the plan row)
+
+- **The user's words (2026-12-05):** "promote ke live`"; "1. A — Promosikan semua 181 commit: Sector Analysis dan CORPORTE
+  ACTIONS terbuka untuk berbayar"; "go, jalankan langkah 1-5".
+- **Before:** `live_diff --sites` (181 commits, migrations 20261126_001/_050, 20261130_001/_002/_003/_050, all applied on dev,
+  expand-only; tabs `sector` and `corp_actions` released; no lab or preview item); migration `20261205_050` (the paid plan
+  holds `corp_actions.view`) DRYRUN `f494748d`, APPLY `7a9fc487`. No deployment waiting before each move.
+- **Step 1, `main` `d667028e` → `c5ddd6a5`:** `edge-bff` `8e66abad` SUCCESS; the beta's `/version` `c5ddd6a5`.
+- **Step 2, CI of `c5ddd6a5` on `main`:** every run green (Backend tests 47513017240, look-ahead gate 47513017049, generated
+  files 47513017077, record statuses 47513017120, image builds 47513017037).
+- **Step 3:** `restart_postgres.py` (check): `user_runs` `edge_jobs` 0, `orc_turns` 0.
+- **Step 4, `live` `53b4fafb` → `c5ddd6a5`** 11:39 UTC (fast-forward): `edge-bff-live` `5cedd8b2` SUCCESS; the live site's
+  `/version` `c5ddd6a5`.
+- **Step 5, smoke from outside:** `http_smoke.py`: `/ready` 200, CSP (`frame-ancestors 'self'`, as designed, ERRORS M213)
+  and HSTS, `hidden_tabs` admin and monitor, BBCA open and TLKM refused with the sign-in words, `routes.unexpected` `{}`
+  (66 routes), every example 200 (sector included, as of 4 Dec), registration 403 `REGISTRATION_CLOSED`, a foreign origin
+  403, an unknown login 401, the public builds and their lab files 404. `browser_smoke.cjs /terminal`: the rail with
+  Overview, Sector Analysis, Watchlist, Terminal, Backtest, Screener, Radar, Corporate Actions, Contact support and no
+  Monitor; the Terminal on BBCA (screenshot; the two 401 of `/api/v1/auth/session` are the visitor's); no model list asked.
+  `example_smoke.py`: VERDICT OK on its six tabs. `/corp_actions` as a visitor: "Sign in to open Corporate Actions";
+  its example index 404 (the tab has none; the free and the guest plan hold nothing of it).
+- **Not checked from here:** a paid account's Sector Analysis and Corporate Actions (the owner checks the admin's side).
+- **Rollback:** `live`: `git push --force-with-lease origin 53b4fafb:live` with the user's go (LIVE_PROMOTION.md §5); the
+  plan row: a forward migration with `20261205_050`'s rollback block. The beta: redeploy `edge-bff` `5d6c6c00` (`d667028e`).
+
 ## 2026-12-05 — Migration 20261205_050 on dev (the paid plan holds Corporate Actions), before the live promotion
 
 - **The user's words (2026-12-05):** "1. A — Promosikan semua 181 commit: Sector Analysis dan CORPORTE ACTIONS terbuka untuk

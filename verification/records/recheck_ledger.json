@@ -11765,7 +11765,7 @@
     "29535145"
    ],
    "fix_note": "29535145: The range label printed before the draw; a chart box that changes size, or a chart taller than its box, is drawn again (bounded) (verdict in FIXES.md: fixed)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "look \"layout 1280 …\" (a chart taller than its box fails) (apps/edge-bff/sector: tests/check1.test.ts, tests/look/check1.mjs on the fixture build; also on the published files locally)",
    "status": "fixed",
    "open_row": "",
@@ -11798,7 +11798,7 @@
     "29535145"
    ],
    "fix_note": "29535145: The stock detail sizes to its content, no ellipsis; narrower than its card it scrolls with a cue (verdict in FIXES.md: fixed (also closes BD-3, mobex MX-1))",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "look \"layout …\" (a cut cell fails) (apps/edge-bff/sector: tests/check1.test.ts, tests/look/check1.mjs on the fixture build; also on the published files locally)",
    "status": "fixed",
    "open_row": "",
@@ -11831,7 +11831,7 @@
     "29535145"
    ],
    "fix_note": "29535145: Same (verdict in FIXES.md: fixed with another key: brdt/BD-2)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "look \"layout 1440 …\" (apps/edge-bff/sector: tests/check1.test.ts, tests/look/check1.mjs on the fixture build; also on the published files locally)",
    "status": "fixed",
    "open_row": "",
@@ -11864,7 +11864,7 @@
     "29535145"
    ],
    "fix_note": "29535145: 480 px, a 100 px name column: fits at 1152; a cue when narrower (verdict in FIXES.md: fixed)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "look \"OR-2 BD-4\" (apps/edge-bff/sector: tests/check1.test.ts, tests/look/check1.mjs on the fixture build; also on the published files locally)",
    "status": "fixed",
    "open_row": "",
@@ -11897,7 +11897,7 @@
     "29535145"
    ],
    "fix_note": "29535145: `M.lastWins` in the date pick (verdict in FIXES.md: fixed)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "check1.test \"BD-5\"; look \"BD-5\" (apps/edge-bff/sector: tests/check1.test.ts, tests/look/check1.mjs on the fixture build; also on the published files locally)",
    "status": "fixed",
    "open_row": "",
@@ -11930,7 +11930,7 @@
     "29535145"
    ],
    "fix_note": "29535145: Same as D-2; 1W/1M cells and rows name who is not counted (verdict in FIXES.md: fixed with another key: data/D-2)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "check1.test \"D-2 (with brdt BD-6)\" (apps/edge-bff/sector: tests/check1.test.ts, tests/look/check1.mjs on the fixture build; also on the published files locally)",
    "status": "fixed",
    "open_row": "",
@@ -11963,7 +11963,7 @@
     "29535145"
    ],
    "fix_note": "29535145: Its Custom range shows from its first session; a preset of n sessions shows n; popover = card (verdict in FIXES.md: fixed with another key: ovrs/OR-6 (its level-chart part here))",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "check1.test \"OR-6\"; look \"RP-1 OR-6 BD-7\" (apps/edge-bff/sector: tests/check1.test.ts, tests/look/check1.mjs on the fixture build; also on the published files locally)",
    "status": "fixed",
    "open_row": "",
@@ -11996,7 +11996,7 @@
     "29535145"
    ],
    "fix_note": "29535145: Placed in the viewport down to its bottom, a cue, Esc closes it (verdict in FIXES.md: fixed)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "look \"BD-8\" (apps/edge-bff/sector: tests/check1.test.ts, tests/look/check1.mjs on the fixture build; also on the published files locally)",
    "status": "fixed",
    "open_row": "",
@@ -12029,7 +12029,7 @@
     "29535145"
    ],
    "fix_note": "29535145: `M.menuStep`: arrows, Home, End (verdict in FIXES.md: fixed (also closes mobex MX-6))",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "check1.test \"BD-9\"; look \"BD-9 BD-10\" (apps/edge-bff/sector: tests/check1.test.ts, tests/look/check1.mjs on the fixture build; also on the published files locally)",
    "status": "fixed",
    "open_row": "",
@@ -12062,7 +12062,7 @@
     "29535145"
    ],
    "fix_note": "29535145: `S.date` in the address, opened on load, dropped when no longer listed (verdict in FIXES.md: fixed)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "check1.test \"BD-10\"; look \"BD-9 BD-10\" (apps/edge-bff/sector: tests/check1.test.ts, tests/look/check1.mjs on the fixture build; also on the published files locally)",
    "status": "fixed",
    "open_row": "",
@@ -12095,7 +12095,7 @@
     "29535145"
    ],
    "fix_note": "29535145: Each dash carries its reason (\"No EMA200 yet\", \"older than the 300 sessions\"; \"N+\" explained) (verdict in FIXES.md: fixed)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "look \"BD-11\" (apps/edge-bff/sector: tests/check1.test.ts, tests/look/check1.mjs on the fixture build; also on the published files locally)",
    "status": "partly",
    "open_row": "",
@@ -12128,7 +12128,7 @@
     "29535145"
    ],
    "fix_note": "29535145: `M.pctSigned` for distances (verdict in FIXES.md: fixed)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "check1.test \"BD-12\" (apps/edge-bff/sector: tests/check1.test.ts, tests/look/check1.mjs on the fixture build; also on the published files locally)",
    "status": "fixed",
    "open_row": "",
@@ -12162,7 +12162,7 @@
     "1ccbe90d"
    ],
    "fix_note": "29535145 1ccbe90d: A note whenever industries are open: sector rows = official IDX index, industry rows = EDGE's index weighted by the file's weight label, can move unlike its sector; the industry tooltip says \"not an IDX index\"; the method kept (D1); `SECTOR_FORMULAS.md` section 6 with the 26 Nov examples (`1ccbe90d`) (verdict in FIXES.md: fixed)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "check1.test \"D-1, D-4\" (apps/edge-bff/sector: tests/check1.test.ts, tests/look/check1.mjs on the fixture build; also on the published files locally)",
    "status": "fixed",
    "open_row": "",
@@ -12196,7 +12196,7 @@
     "1ccbe90d"
    ],
    "fix_note": "29535145 1ccbe90d: `audOf`: 1D = `M.aud1d` (Feature 08, = the Overview: 311/204/323 on 26 Nov); the window's subtitle is the card's counts and its note names the stocks the day file cannot place; 1W/1M say their denominator (verdict in FIXES.md: fixed)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "check1.test \"D-2 (with brdt BD-6)\" (apps/edge-bff/sector: tests/check1.test.ts, tests/look/check1.mjs on the fixture build; also on the published files locally)",
    "status": "fixed",
    "open_row": "",
@@ -12230,7 +12230,7 @@
     "1ccbe90d"
    ],
    "fix_note": "29535145 1ccbe90d: Chosen: market sessions, the meaning of \"days in status\" beside \"Since\" and of the tooltip. `M.statusSessions`: sessions from Since to the page's date; the own count only as the lower bound of \"N+\"; tooltip \"Market sessions …\"; `SECTOR_FORMULAS.md` section 7 (INPS: 19 rows, 66 sessions) (verdict in FIXES.md: fixed)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "check1.test \"D-3\"; look \"BD-11\" (apps/edge-bff/sector: tests/check1.test.ts, tests/look/check1.mjs on the fixture build; also on the published files locally)",
    "status": "fixed",
    "open_row": "",
@@ -12264,7 +12264,7 @@
     "1ccbe90d"
    ],
    "fix_note": "29535145 1ccbe90d: The industry note and the RS header tip: \"an industry among all N industries\"; `SECTOR_FORMULAS.md` 8.2 (verdict in FIXES.md: fixed)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "check1.test \"D-1, D-4\" (apps/edge-bff/sector: tests/check1.test.ts, tests/look/check1.mjs on the fixture build; also on the published files locally)",
    "status": "fixed",
    "open_row": "",
@@ -12331,7 +12331,7 @@
     "1ccbe90d"
    ],
    "fix_note": "29535145 1ccbe90d: `D.other`; the \"IHSG (all)\" row of the heatmap and of A/U/D tells it in its tooltip; `SECTOR_FORMULAS.md` 8.5 (verdict in FIXES.md: fixed)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "check1.test \"D-7\" (apps/edge-bff/sector: tests/check1.test.ts, tests/look/check1.mjs on the fixture build; also on the published files locally)",
    "status": "fixed",
    "open_row": "",
@@ -12365,7 +12365,7 @@
     "1ccbe90d"
    ],
    "fix_note": "29535145 1ccbe90d: `D.indLevel` = `M.carryLevels` (the contract: \"the level carries\") for every industry figure; `sector.py` not needed (verdict in FIXES.md: fixed (in the page))",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "check1.test \"D-8\" (Alternative Energy Equipment, 6 null dates) (apps/edge-bff/sector: tests/check1.test.ts, tests/look/check1.mjs on the fixture build; also on the published files locally)",
    "status": "fixed",
    "open_row": "",
@@ -12398,7 +12398,7 @@
     "29535145"
    ],
    "fix_note": "29535145: Same as BD-2 (verdict in FIXES.md: fixed with another key: brdt/BD-2)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "look \"layout 390/360 …\" (apps/edge-bff/sector: tests/check1.test.ts, tests/look/check1.mjs on the fixture build; also on the published files locally)",
    "status": "fixed",
    "open_row": "",
@@ -12431,7 +12431,7 @@
     "29535145"
    ],
    "fix_note": "29535145: Same as OR-2 (verdict in FIXES.md: fixed with another key: ovrs/OR-2)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "look \"layout 390/360 …\" (apps/edge-bff/sector: tests/check1.test.ts, tests/look/check1.mjs on the fixture build; also on the published files locally)",
    "status": "partly",
    "open_row": "",
@@ -12464,7 +12464,7 @@
     "29535145"
    ],
    "fix_note": "29535145: The scroll cue on the tab bar; the chosen tab scrolled into view (verdict in FIXES.md: fixed)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "look \"layout 390/360 …\" (apps/edge-bff/sector: tests/check1.test.ts, tests/look/check1.mjs on the fixture build; also on the published files locally)",
    "status": "fixed",
    "open_row": "",
@@ -12499,7 +12499,7 @@
     "0c59f38d"
    ],
    "fix_note": "29535145: On a touch screen: 44 px hit areas for the expand buttons, drill-down chevrons, the window's close button, and a 28 px hit circle for the rotation map's dots, with no visual change (verdict in FIXES.md: fixed in part; the rest needs the user) Round 2 (UD72 \"3A\"): the shared small controls get a 44 px touch area under pointer:coarse in the canonical layer of every EDGE page but the Terminal (c8c10f34, 0c59f38d); the Sector page's own dense controls and the Radar's stacked segment buttons are still below 44 px (round-2 check).",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "none automated (CSS under `pointer: coarse`) (apps/edge-bff/sector: tests/check1.test.ts, tests/look/check1.mjs on the fixture build; also on the published files locally)",
    "status": "partly",
    "open_row": "",
@@ -12535,7 +12535,7 @@
     "8282e624"
    ],
    "fix_note": "29535145: End labels mix their colour with the text colour (2.67:1 → 4.5:1 or more); dark ink on the A/U/D bars (3.57/3.90 → 5.0/4.6); heat and correlation ink per theme (verdict in FIXES.md: the page's part fixed; the shared tokens need the user) Round 2 (UD73 \"4A\"): --text-3 #8f8f8f to #6b6b6b (dark #7c7c7c to #8a8a8a) and tag inks --green-tag/--red-tag/--blue-tag/--amber-tag at 4.5:1 or more on every EDGE page but the Terminal (c8c10f34, 0c59f38d, 8282e624).",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "check1.test \"MX-5 (the page's own part)\"; a contrast probe of every text at 390 px (apps/edge-bff/sector: tests/check1.test.ts, tests/look/check1.mjs on the fixture build; also on the published files locally)",
    "status": "fixed",
    "open_row": "",
@@ -12568,7 +12568,7 @@
     "29535145"
    ],
    "fix_note": "29535145: Same as BD-9 (verdict in FIXES.md: fixed with another key: brdt/BD-9)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "check1.test \"BD-9\"; look \"BD-9 BD-10\" (apps/edge-bff/sector: tests/check1.test.ts, tests/look/check1.mjs on the fixture build; also on the published files locally)",
    "status": "fixed",
    "open_row": "",
@@ -12601,7 +12601,7 @@
     "29535145"
    ],
    "fix_note": "29535145: Off until the data is in and while only an error shows (\"No data\") (verdict in FIXES.md: fixed)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "look \"MX-7\" (apps/edge-bff/sector: tests/check1.test.ts, tests/look/check1.mjs on the fixture build; also on the published files locally)",
    "status": "fixed",
    "open_row": "",
@@ -12634,7 +12634,7 @@
     "29535145"
    ],
    "fix_note": "29535145: Touch wording (\"Tap …\"); a window's own hint; a phone window scrolls as one under a sticky title that wraps (verdict in FIXES.md: fixed)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "look \"MX-8\" (apps/edge-bff/sector: tests/check1.test.ts, tests/look/check1.mjs on the fixture build; also on the published files locally)",
    "status": "fixed",
    "open_row": "",
@@ -12667,7 +12667,7 @@
     "29535145"
    ],
    "fix_note": "29535145: `M.hzRead` + `mmReading`: the name follows which axis is shorter (YTD by its sessions); corners, legend, window Reading, How to read; equal lengths read neutrally (\"Up on 1M only\") (verdict in FIXES.md: fixed)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "check1.test \"OR-1\"; look \"OR-1\" (apps/edge-bff/sector: tests/check1.test.ts, tests/look/check1.mjs on the fixture build; also on the published files locally)",
    "status": "fixed",
    "open_row": "",
@@ -12700,7 +12700,7 @@
     "29535145"
    ],
    "fix_note": "29535145: Cell padding 5→4 px (fits at 1440); a scroll cue on every scroller (`ui.ts` `scrollCues`: an edge fade; a sticky column's shadow on the left) (verdict in FIXES.md: fixed (also closes mobex MX-2))",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "look \"OR-2 BD-4\"; look \"layout …\" (a scroller without a cue fails) (apps/edge-bff/sector: tests/check1.test.ts, tests/look/check1.mjs on the fixture build; also on the published files locally)",
    "status": "partly",
    "open_row": "",
@@ -12733,7 +12733,7 @@
     "29535145"
    ],
    "fix_note": "29535145: `data-scroll-key` (the weeks shown) and \"was at the end\": a new set of weeks opens on the newest (verdict in FIXES.md: fixed)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "look \"OR-3\" (apps/edge-bff/sector: tests/check1.test.ts, tests/look/check1.mjs on the fixture build; also on the published files locally)",
    "status": "fixed",
    "open_row": "",
@@ -12766,7 +12766,7 @@
     "29535145"
    ],
    "fix_note": "29535145: An Esc stack (`escPush`/`escTop`), run before the date menu and a window's Esc; focus returns to the tile (verdict in FIXES.md: fixed)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "look \"OR-4 OR-5\" (apps/edge-bff/sector: tests/check1.test.ts, tests/look/check1.mjs on the fixture build; also on the published files locally)",
    "status": "fixed",
    "open_row": "",
@@ -12799,7 +12799,7 @@
     "29535145"
    ],
    "fix_note": "29535145: Width to content (200–320 px); a value never breaks (verdict in FIXES.md: fixed)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "look \"OR-4 OR-5\" (apps/edge-bff/sector: tests/check1.test.ts, tests/look/check1.mjs on the fixture build; also on the published files locally)",
    "status": "fixed",
    "open_row": "",
@@ -12832,7 +12832,7 @@
     "29535145"
    ],
    "fix_note": "29535145: `checkRange` prints the card's own label (`M.spanLabel`), with a line on the base close; the weekly heatmap prints its weeks; a level chart (breadth) its first session (verdict in FIXES.md: fixed (also closes brdt BD-7))",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "check1.test \"OR-6\"; model.test; look \"RP-1 OR-6 BD-7\" (apps/edge-bff/sector: tests/check1.test.ts, tests/look/check1.mjs on the fixture build; also on the published files locally)",
    "status": "fixed",
    "open_row": "",
@@ -12865,7 +12865,7 @@
     "29535145"
    ],
    "fix_note": "29535145: Titles wrap (verdict in FIXES.md: fixed)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "look \"layout …\" (no ellipsis on a title) (apps/edge-bff/sector: tests/check1.test.ts, tests/look/check1.mjs on the fixture build; also on the published files locally)",
    "status": "fixed",
    "open_row": "",
@@ -12898,7 +12898,7 @@
     "29535145"
    ],
    "fix_note": "29535145: `fitWeeks`: a narrower name and week column when needed; otherwise whole columns with the sticky column's shadow (verdict in FIXES.md: fixed)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "look \"OR-8 OR-12\" (apps/edge-bff/sector: tests/check1.test.ts, tests/look/check1.mjs on the fixture build; also on the published files locally)",
    "status": "fixed",
    "open_row": "",
@@ -12931,7 +12931,7 @@
     "29535145"
    ],
    "fix_note": "29535145: \"returned −11.3%\"; the rank's window named; Rank change's note plain (verdict in FIXES.md: fixed)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "check1.test \"OR-9\"; model.test (apps/edge-bff/sector: tests/check1.test.ts, tests/look/check1.mjs on the fixture build; also on the published files locally)",
    "status": "fixed",
    "open_row": "",
@@ -12964,7 +12964,7 @@
     "29535145"
    ],
    "fix_note": "29535145: Lines past the sixth colour are dashed, their legend swatch too, and the legend says so (verdict in FIXES.md: fixed)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "check1.test \"OR-10\" (apps/edge-bff/sector: tests/check1.test.ts, tests/look/check1.mjs on the fixture build; also on the published files locally)",
    "status": "fixed",
    "open_row": "",
@@ -12997,7 +12997,7 @@
     "29535145"
    ],
    "fix_note": "29535145: A table card takes at most 48% of a stacked window and scrolls; the detail gets the rest (verdict in FIXES.md: fixed (also closes rotpm RP-11))",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "look \"OR-11 RP-11\" (2 rows before, 7 after) (apps/edge-bff/sector: tests/check1.test.ts, tests/look/check1.mjs on the fixture build; also on the published files locally)",
    "status": "fixed",
    "open_row": "",
@@ -13030,7 +13030,7 @@
     "29535145"
    ],
    "fix_note": "29535145: \"the strongest sector … until you lock one\" moved to the subtitle; a dashed swatch for the index line; the weekly legend shortened (verdict in FIXES.md: fixed)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "look \"OR-8 OR-12\" (apps/edge-bff/sector: tests/check1.test.ts, tests/look/check1.mjs on the fixture build; also on the published files locally)",
    "status": "fixed",
    "open_row": "",
@@ -13063,7 +13063,7 @@
     "29535145"
    ],
    "fix_note": "29535145: Refused as the Overview's (\"Pick dates from … to …\"); a stored range is clamped with a note on the card, or the card's default with a note (`customSpan`); `plabel` never \"C\" (verdict in FIXES.md: fixed)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "check1.test \"RP-1\", \"RP-1, the same mechanism in Rank change\"; model.test; look \"RP-1 OR-6 BD-7\" (apps/edge-bff/sector: tests/check1.test.ts, tests/look/check1.mjs on the fixture build; also on the published files locally)",
    "status": "fixed",
    "open_row": "",
@@ -13096,7 +13096,7 @@
     "29535145"
    ],
    "fix_note": "29535145: Rows share the card's height (16–28 px); \"in phase\" heads its column; the timeline's dates only when the IHSG strip is hidden (verdict in FIXES.md: fixed)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "look \"RP-2\" (apps/edge-bff/sector: tests/check1.test.ts, tests/look/check1.mjs on the fixture build; also on the published files locally)",
    "status": "partly",
    "open_row": "",
@@ -13129,7 +13129,7 @@
     "29535145"
    ],
    "fix_note": "29535145: It follows the map date and says so; the stock quadrant (the day's returns) says \"as of\" the page's date (verdict in FIXES.md: fixed)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "look \"RP-3\" (apps/edge-bff/sector: tests/check1.test.ts, tests/look/check1.mjs on the fixture build; also on the published files locally)",
    "status": "fixed",
    "open_row": "",
@@ -13162,7 +13162,7 @@
     "29535145"
    ],
    "fix_note": "29535145: Matrix rows at least 18 px; pair rows 30 px; a bottom cue on any list that scrolls (verdict in FIXES.md: fixed)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "look \"RP-4\" (apps/edge-bff/sector: tests/check1.test.ts, tests/look/check1.mjs on the fixture build; also on the published files locally)",
    "status": "fixed",
    "open_row": "",
@@ -13195,7 +13195,7 @@
     "29535145"
    ],
    "fix_note": "29535145: A legend known only after a draw keeps its last text (`footNow`/`footSet`) and a chart is drawn again when its box changes; names drawn last with a halo, labels keep clear; `M.axisRange` (quartiles ± 3 IQR) (verdict in FIXES.md: fixed)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "check1.test \"RP-5\"; look \"RP-5\", \"layout …\" (apps/edge-bff/sector: tests/check1.test.ts, tests/look/check1.mjs on the fixture build; also on the published files locally)",
    "status": "partly",
    "open_row": "",
@@ -13228,7 +13228,7 @@
     "29535145"
    ],
    "fix_note": "29535145: `M.dateIn` (the year when not the page's); one `target()` for hover and click, the tooltip names the date set (verdict in FIXES.md: fixed)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "check1.test \"RP-6\" (apps/edge-bff/sector: tests/check1.test.ts, tests/look/check1.mjs on the fixture build; also on the published files locally)",
    "status": "fixed",
    "open_row": "",
@@ -13261,7 +13261,7 @@
     "29535145"
    ],
    "fix_note": "29535145: Ordered by the shown window's average correlation; the tooltip shows the correlation only; negatives in red; the legend says so (verdict in FIXES.md: fixed)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "look \"RP-7 RP-8\" (apps/edge-bff/sector: tests/check1.test.ts, tests/look/check1.mjs on the fixture build; also on the published files locally)",
    "status": "fixed",
    "open_row": "",
@@ -13294,7 +13294,7 @@
     "29535145"
    ],
    "fix_note": "29535145: The dash carries its reason; the header tip says when (verdict in FIXES.md: fixed)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "look \"RP-7 RP-8\" (apps/edge-bff/sector: tests/check1.test.ts, tests/look/check1.mjs on the fixture build; also on the published files locally)",
    "status": "fixed",
    "open_row": "",
@@ -13327,7 +13327,7 @@
     "29535145"
    ],
    "fix_note": "29535145: Headings renamed (\"Both up\", \"Both down\"); none is a quadrant's name (verdict in FIXES.md: fixed)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "check1.test \"RP-9\"; model.test (apps/edge-bff/sector: tests/check1.test.ts, tests/look/check1.mjs on the fixture build; also on the published files locally)",
    "status": "fixed",
    "open_row": "",
@@ -13360,7 +13360,7 @@
     "29535145"
    ],
    "fix_note": "29535145: A button with a read-out on hover, tap and focus; not locked in the example (verdict in FIXES.md: fixed)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "look \"RP-10\" (apps/edge-bff/sector: tests/check1.test.ts, tests/look/check1.mjs on the fixture build; also on the published files locally)",
    "status": "fixed",
    "open_row": "",
@@ -13393,7 +13393,7 @@
     "29535145"
    ],
    "fix_note": "29535145: The window split of OR-11; the sticky cell follows the row's hover (verdict in FIXES.md: fixed with another key: ovrs/OR-11 (and its own sticky-cell part))",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "look \"OR-11 RP-11\" (apps/edge-bff/sector: tests/check1.test.ts, tests/look/check1.mjs on the fixture build; also on the published files locally)",
    "status": "fixed",
    "open_row": "",
@@ -13426,7 +13426,7 @@
     "b99bce73"
    ],
    "fix_note": "b99bce73: UD71 (\"tambah satu aturan tampilan saja\"): shared/company-name.ts shows a leading \"Pt \" as \"PT \" on every EDGE page but the Terminal (Overview, Watchlist, Radar, Sector, Screener, Backtest); the database and the publisher are unchanged.",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "apps/edge-bff tests/test_company_name.py, each page's company-name unit test, verification/edge_states/round2_focus_contrast.mjs (name step on 5 pages)",
    "status": "fixed",
    "open_row": "",
@@ -13461,7 +13461,7 @@
     "c43f3512"
    ],
    "fix_note": "90bf33f0: windows.ts widen(): a stacked window grows to its tables up to the screen less 48 px and draws again; the window's scroll cues set after the tables are aligned; round2.mjs step 7 fails on a cell past its scroller unless the window is at its widest and cues. Real 26 Nov: 1440/1280 window 1110 px, tables 1082/1082; 1152 window 1048 px, tables 1080 in 1020 with the cue (limit) (verdict in verification/sector_analysis/check2/FIXES.md); c43f3512: the part the quick check found open, fixed by the session agent (ERRORS M578)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "round2.mjs step 7 (fixture and real) (apps/edge-bff/sector: vitest (tests/check2.test.ts, tests/check2.styles.test.mjs), tests/look/check2.mjs and tests/look/round2.mjs on the fixture build and on the 26 Nov files served locally)",
    "status": "fixed",
    "open_row": "",
@@ -13501,7 +13501,7 @@
     "90bf33f0"
    ],
    "fix_note": "90bf33f0: the Custom popover's note names the base close and the From date and follows the dates typed (W.range.fromClose, openRange noteOf) (verdict in verification/sector_analysis/check2/FIXES.md)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "check2.test, check2.styles, look check2 \"OV2-3\" (apps/edge-bff/sector: vitest (tests/check2.test.ts, tests/check2.styles.test.mjs), tests/look/check2.mjs and tests/look/round2.mjs on the fixture build and on the 26 Nov files served locally)",
    "status": "fixed",
    "open_row": "",
@@ -13534,7 +13534,7 @@
     "90bf33f0"
    ],
    "fix_note": "90bf33f0: a window whose detail is hidden (bare) is as tall as its card; the Timeline's box takes the Timeline's height (.rrg.tlh, tlHeight); rows square unless the screen is too short (verdict in verification/sector_analysis/check2/FIXES.md)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "look check2 \"RP2-1\" (1440/1280/1152, both ways), check2.test, round2 step 9 (apps/edge-bff/sector: vitest (tests/check2.test.ts, tests/check2.styles.test.mjs), tests/look/check2.mjs and tests/look/round2.mjs on the fixture build and on the 26 Nov files served locally)",
    "status": "fixed",
    "open_row": "",
@@ -13569,7 +13569,7 @@
     "c43f3512"
    ],
    "fix_note": "90bf33f0: quadrant names along their quadrant's edges, the first place no dot touches; stock names 3 px apart; axisRange ends at Tukey's 1.5 IQR whiskers (zero line 67-70% on 26 Nov, was 81-82%). Limit: LEADING touches DGNS at 390/360 (verdict in verification/sector_analysis/check2/FIXES.md); c43f3512: the part the quick check found open, fixed by the session agent (ERRORS M578)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "check2.test \"RP2-2\", look check2 \"RP2-2\" (4 widths), check1 RP-5 (apps/edge-bff/sector: vitest (tests/check2.test.ts, tests/check2.styles.test.mjs), tests/look/check2.mjs and tests/look/round2.mjs on the fixture build and on the 26 Nov files served locally)",
    "status": "fixed",
    "open_row": "",
@@ -13609,7 +13609,7 @@
     "90bf33f0"
    ],
    "fix_note": "90bf33f0: one cell padding (4 px; first 16, last 12) in both tables of an aligned window; industry rows keep their indent (verdict in verification/sector_analysis/check2/FIXES.md)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "round2 step 7 (texts on shared edges), check2.styles (apps/edge-bff/sector: vitest (tests/check2.test.ts, tests/check2.styles.test.mjs), tests/look/check2.mjs and tests/look/round2.mjs on the fixture build and on the 26 Nov files served locally)",
    "status": "fixed",
    "open_row": "",
@@ -13642,7 +13642,7 @@
     "90bf33f0"
    ],
    "fix_note": "90bf33f0: a Timeline card on the page grid fills its height with its rows; in the one-column layout the card is as tall as the Timeline (verdict in verification/sector_analysis/check2/FIXES.md)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "look check2 \"RP2-5\" (1440, 1152, 390) (apps/edge-bff/sector: vitest (tests/check2.test.ts, tests/check2.styles.test.mjs), tests/look/check2.mjs and tests/look/round2.mjs on the fixture build and on the 26 Nov files served locally)",
    "status": "fixed",
    "open_row": "",
@@ -13675,7 +13675,7 @@
     "90bf33f0"
    ],
    "fix_note": "90bf33f0: the outline:none of .slope .sl and .rrg .pt removed (they beat the focus rule at equal specificity) (verdict in verification/sector_analysis/check2/FIXES.md)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "check2.styles \"BD2-1\", look check2 \"BD2-1 MX2-3\", verification/edge_states/round2_focus_contrast.mjs (every page's fixture build) \"every Tab stop draws the grey ring\" (apps/edge-bff/sector: vitest (tests/check2.test.ts, tests/check2.styles.test.mjs), tests/look/check2.mjs and tests/look/round2.mjs on the fixture build and on the 26 Nov files served locally)",
    "status": "fixed",
    "open_row": "",
@@ -13708,7 +13708,7 @@
     "90bf33f0"
    ],
    "fix_note": "90bf33f0: rs.ts QFG on the tag inks (--green-tag, --amber-tag, --red-tag, --blue-tag) (verdict in verification/sector_analysis/check2/FIXES.md)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "check2.styles \"BD2-2\", verification/edge_states/round2_focus_contrast.mjs (every page's fixture build) \"every tab's tinted text reads 4.5:1\" (apps/edge-bff/sector: vitest (tests/check2.test.ts, tests/check2.styles.test.mjs), tests/look/check2.mjs and tests/look/round2.mjs on the fixture build and on the 26 Nov files served locally)",
    "status": "fixed",
    "open_row": "",
@@ -13741,7 +13741,7 @@
     "90bf33f0"
    ],
    "fix_note": "90bf33f0: words.ts brD.tip: no first session -> \": the status began before the 300 sessions of data\" (verdict in verification/sector_analysis/check2/FIXES.md)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "check2.test, check2.styles, look check2 \"BD2-3\" (apps/edge-bff/sector: vitest (tests/check2.test.ts, tests/check2.styles.test.mjs), tests/look/check2.mjs and tests/look/round2.mjs on the fixture build and on the 26 Nov files served locally)",
    "status": "fixed",
    "open_row": "",
@@ -13774,7 +13774,7 @@
     "90bf33f0"
    ],
    "fix_note": "90bf33f0: heat/corrHeat take the printed decimals; the up/down text colour too (M.cls dp, M.clsText); every heat table and figure (verdict in verification/sector_analysis/check2/FIXES.md)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "check2.test \"BD2-4\", look check2 \"BD2-4\" (apps/edge-bff/sector: vitest (tests/check2.test.ts, tests/check2.styles.test.mjs), tests/look/check2.mjs and tests/look/round2.mjs on the fixture build and on the 26 Nov files served locally)",
    "status": "fixed",
    "open_row": "",
@@ -13807,7 +13807,7 @@
     "90bf33f0"
    ],
    "fix_note": "90bf33f0: .c1-chips is a cued scroller; a window's cues set after its tables are laid out (verdict in verification/sector_analysis/check2/FIXES.md)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "look check2 \"MX2-1\" (every scroller of every tab and window, 390/360) (apps/edge-bff/sector: vitest (tests/check2.test.ts, tests/check2.styles.test.mjs), tests/look/check2.mjs and tests/look/round2.mjs on the fixture build and on the 26 Nov files served locally)",
    "status": "fixed",
    "open_row": "",
@@ -13840,7 +13840,7 @@
     "90bf33f0"
    ],
    "fix_note": "90bf33f0: the page's .seg keeps one line and moves whole (flex-wrap:nowrap; flex:none); on a phone the C1 band grows (min 52 px), its subtitle wraps (verdict in verification/sector_analysis/check2/FIXES.md)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "look check2 \"RP2-3 MX2-2\", check2.styles (apps/edge-bff/sector: vitest (tests/check2.test.ts, tests/check2.styles.test.mjs), tests/look/check2.mjs and tests/look/round2.mjs on the fixture build and on the 26 Nov files served locally)",
    "status": "fixed",
    "open_row": "",
@@ -13874,7 +13874,7 @@
     "3a597e76"
    ],
    "fix_note": "90bf33f0 3a597e76: src/touch.ts: every small control's area measured from its neighbours (up to 44 px; to the next target, half way to another area; inside the pinned tab bar and its clip; 44 px shared between the sides), refitted after every draw, scroll and resize; chart dots get transparent circles; selects open from their wrapper; name clips on inner spans (verdict in verification/sector_analysis/check2/FIXES.md)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "verification/edge_states/round2_focus_contrast.mjs (every page's fixture build) \"sector: touch hit areas, no layout change, no overlap\"; check2.test \"MX2-4 / MX2-5\" (apps/edge-bff/sector: vitest (tests/check2.test.ts, tests/check2.styles.test.mjs), tests/look/check2.mjs and tests/look/round2.mjs on the fixture build and on the 26 Nov files served locally)",
    "status": "fixed",
    "open_row": "",
@@ -13907,7 +13907,7 @@
     "90bf33f0"
    ],
    "fix_note": "90bf33f0: the outer buttons of a segmented control reach outward to the next target; inner ones keep their width (they touch); heights 44 px where the row has room (verdict in verification/sector_analysis/check2/FIXES.md)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "as MX2-4 (apps/edge-bff/sector: vitest (tests/check2.test.ts, tests/check2.styles.test.mjs), tests/look/check2.mjs and tests/look/round2.mjs on the fixture build and on the 26 Nov files served locally)",
    "status": "fixed",
    "open_row": "",
@@ -13940,7 +13940,7 @@
     "90bf33f0"
    ],
    "fix_note": "90bf33f0: label and control wrap together (.sgrp, Momentum x vs y, Breadth Show); the phone search keeps 150 px (verdict in verification/sector_analysis/check2/FIXES.md)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "look check2 \"MX2-6\", check2.test, check2.styles (apps/edge-bff/sector: vitest (tests/check2.test.ts, tests/check2.styles.test.mjs), tests/look/check2.mjs and tests/look/round2.mjs on the fixture build and on the 26 Nov files served locally)",
    "status": "fixed",
    "open_row": "",
@@ -13973,7 +13973,7 @@
     "90bf33f0"
    ],
    "fix_note": "90bf33f0: the default order's arrow drawn without its 45% opacity (text, >= 4.5:1) (verdict in verification/sector_analysis/check2/FIXES.md)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "look check2 \"MX2-7\", check2.styles (apps/edge-bff/sector: vitest (tests/check2.test.ts, tests/check2.styles.test.mjs), tests/look/check2.mjs and tests/look/round2.mjs on the fixture build and on the 26 Nov files served locally)",
    "status": "fixed",
    "open_row": "",
@@ -14010,7 +14010,7 @@
     "6a500c58"
    ],
    "fix_note": "90bf33f0: 18 mouse texts and tips through tap(); the other pages' mouse words on touch are an open part (FIXES.md) (verdict in verification/sector_analysis/check2/FIXES.md); c43f3512: the part the quick check found open, fixed by the session agent (ERRORS M578); 6a500c58: the part check 3 found open (EW3-1: the Backtest's index.html markup through data-tap and touchMarkup(); the test reads markup), fixed by the session agent (ERRORS M580)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "look check2 \"MX2-8\", check2.styles (apps/edge-bff/sector: vitest (tests/check2.test.ts, tests/check2.styles.test.mjs), tests/look/check2.mjs and tests/look/round2.mjs on the fixture build and on the 26 Nov files served locally)",
    "status": "waiting",
    "open_row": "",
@@ -14050,7 +14050,7 @@
     "90bf33f0"
    ],
    "fix_note": "90bf33f0: a group's name wraps onto up to three 14 px lines when wider than its group (the group keeps 55% for its tiles) (verdict in verification/sector_analysis/check2/FIXES.md)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "look check2 \"MX2-9\", check2.test (apps/edge-bff/sector: vitest (tests/check2.test.ts, tests/check2.styles.test.mjs), tests/look/check2.mjs and tests/look/round2.mjs on the fixture build and on the 26 Nov files served locally)",
    "status": "fixed",
    "open_row": "",
@@ -14083,7 +14083,7 @@
     "3a597e76"
    ],
    "fix_note": "3a597e76: static/index.html: the settings select and input, compare search, search box and every text field take the field state (line transparent, --shadow), never the 3 px ring; a checkbox the keyboard ring (verdict in verification/sector_analysis/check2/FIXES.md)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "verification/edge_states/round2_focus_contrast.mjs (every page's fixture build) \"the logged-in shell's fields take the field state\"; tests/test_focus_ring.py (verification/edge_states/round2_focus_contrast.mjs (every page's fixture build))",
    "status": "fixed",
    "open_row": "",
@@ -14116,7 +14116,7 @@
     "3a597e76"
    ],
    "fix_note": "3a597e76: backtest.css .addc:hover and design.css .sb-go on --blue-tag (verdict in verification/sector_analysis/check2/FIXES.md)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "verification/edge_states/round2_focus_contrast.mjs (every page's fixture build) \"backtest: text on a blue hover tint reads 4.5:1\" (verification/edge_states/round2_focus_contrast.mjs (every page's fixture build))",
    "status": "fixed",
    "open_row": "",
@@ -14149,7 +14149,7 @@
     "3a597e76"
    ],
    "fix_note": "3a597e76: radar.css: on a phone the stacked filter rows reach 7 px (half the gap), the first 11 px up, the last 9 px down (40/36/38 px); the Watchlist list menu and Screener Previous page buttons reach 6 px toward their neighbour (verdict in verification/sector_analysis/check2/FIXES.md)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "verification/edge_states/round2_focus_contrast.mjs (every page's fixture build) \"touch hit areas, no layout change, no overlap\" (overlaps fail) (verification/edge_states/round2_focus_contrast.mjs (every page's fixture build))",
    "status": "fixed",
    "open_row": "",
@@ -14183,7 +14183,7 @@
     "c43f3512"
    ],
    "fix_note": "c43f3512: windows side by side from 1096 px (UD80, user 2026-11-27 \"ud 80 oke dgn rekomendasi\"); at 1152 five of seven side by side, hxCard and rsL stack by the D15 rule with nothing scrolling sideways",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "round2.mjs step 2 at 1152 (light, dark; fixture and 26 Nov files); own probe lim/shot1152.mjs",
    "status": "fixed",
    "open_row": "",
@@ -14216,7 +14216,7 @@
     "6a500c58"
    ],
    "fix_note": "6a500c58: the bar wraps above 720 px, its rows 14 px apart (touch areas never meet), the search shrinks to 200 px (verified cause: the filter bar (.bar-t) kept one 52 px line with no wrap above 720 px; at 1096 px its controls need 1248 px)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "apps/edge-bff/radar: tests/look/check3.mjs (25 steps) and tests/look/view.mjs (20, its sideways check reads every scroll box) on the fixture build; vitest; the author's probes verification/edge_states/check3/FIXES.md",
    "status": "waiting",
    "open_row": "",
@@ -14242,7 +14242,7 @@
     "c934e3f0"
    ],
    "fix_note": "6a500c58: shared/focus-in-view.ts keepFocusClear: a control the keyboard reaches is scrolled clear of the fade (a sticky first column counts as the left fade); on the Radar rows and every Sector scroller of scrollCues (verified cause: Chrome moves a focused control inside its scroller's box but not clear of the 40 px mask fade (a fade is drawn, not layout)); c934e3f0: only the keyboard's focus moves a scroller (the first version also moved it on a mouse or finger press: the Sector tab bar on a phone stopped switching tabs, caught by the author's run of v11.mjs before main)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "apps/edge-bff/radar: tests/look/check3.mjs (25 steps) and tests/look/view.mjs (20, its sideways check reads every scroll box) on the fixture build; vitest; the author's probes verification/edge_states/check3/FIXES.md; apps/edge-bff/sector: vitest (123, tests/check3.test.ts), tests/look/check3.mjs on the fixture build (14) and on the 26 Nov files served locally; the author's probes in FIXES.md",
    "status": "waiting",
    "open_row": "",
@@ -14267,7 +14267,7 @@
     "6a500c58"
    ],
    "fix_note": "6a500c58: each row reads its hits at the level and gate, then the Show choice, then the search, and names the first step that left none; the box names the search or only the settings that narrow now (verified cause: the empty texts were picked by the settings in a fixed order, not by what emptied the row; the box always advised the same three settings)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "apps/edge-bff/radar: tests/look/check3.mjs (25 steps) and tests/look/view.mjs (20, its sideways check reads every scroll box) on the fixture build; vitest; the author's probes verification/edge_states/check3/FIXES.md",
    "status": "waiting",
    "open_row": "",
@@ -14292,7 +14292,7 @@
     "6a500c58"
    ],
    "fix_note": "6a500c58: the search fields drawn 32 px on a touch screen (board and filter page); the rest kept by decision EW2-5 (verified cause: the segments are drawn 22 px with the EW2-5 tap areas of 36-40 px (the user's \"3A\": no area over another); the universe and date buttons are 32 px drawn .btn (rule 14: 32 drawn); the search fields were 28 px drawn)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "apps/edge-bff/radar: tests/look/check3.mjs (25 steps) and tests/look/view.mjs (20, its sideways check reads every scroll box) on the fixture build; vitest; the author's probes verification/edge_states/check3/FIXES.md",
    "status": "waiting",
    "open_row": "",
@@ -14317,7 +14317,7 @@
     "6a500c58"
    ],
    "fix_note": "6a500c58: the tags wrap in their own box; the line keeps its place at the right (verified cause: the tags and the price line shared one wrapping row, so a third tag pushed the line below)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "apps/edge-bff/radar: tests/look/check3.mjs (25 steps) and tests/look/view.mjs (20, its sideways check reads every scroll box) on the fixture build; vitest; the author's probes verification/edge_states/check3/FIXES.md",
    "status": "waiting",
    "open_row": "",
@@ -14342,7 +14342,7 @@
     "6a500c58"
    ],
    "fix_note": "6a500c58: one nStocks() for every count of the Radar (head labels, pill, the Candidates line, chart titles, Most overlap) (verified cause: every count was written as `${n} stocks`)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "apps/edge-bff/radar: tests/look/check3.mjs (25 steps) and tests/look/view.mjs (20, its sideways check reads every scroll box) on the fixture build; vitest; the author's probes verification/edge_states/check3/FIXES.md",
    "status": "waiting",
    "open_row": "",
@@ -14367,7 +14367,7 @@
     "6a500c58"
    ],
    "fix_note": "6a500c58: the track is minmax(0, 1fr) and the hint wraps (verified cause: the Candidates head's grid track was 1fr (= minmax(auto, 1fr)), which took the min-content of its no-wrap hint: 429 px in a 358 px card)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "apps/edge-bff/radar: tests/look/check3.mjs (25 steps) and tests/look/view.mjs (20, its sideways check reads every scroll box) on the fixture build; vitest; the author's probes verification/edge_states/check3/FIXES.md",
    "status": "waiting",
    "open_row": "",
@@ -14392,7 +14392,7 @@
     "6a500c58"
    ],
    "fix_note": "6a500c58: both wrap (verified cause: the page head and its actions did not wrap above the 720 px break)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "apps/edge-bff/radar: tests/look/check3.mjs (25 steps) and tests/look/view.mjs (20, its sideways check reads every scroll box) on the fixture build; vitest; the author's probes verification/edge_states/check3/FIXES.md",
    "status": "waiting",
    "open_row": "",
@@ -14417,7 +14417,7 @@
     "6a500c58"
    ],
    "fix_note": "6a500c58: the selection falls back to the first near miss too; Met is All on a new filter; a stock asked for (a board card) that Met hides brings All back (verified cause: the selection fell back to the first hit, none under Partly met; Met carried over to another filter)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "apps/edge-bff/radar: tests/look/check3.mjs (25 steps) and tests/look/view.mjs (20, its sideways check reads every scroll box) on the fixture build; vitest; the author's probes verification/edge_states/check3/FIXES.md",
    "status": "waiting",
    "open_row": "",
@@ -14442,7 +14442,7 @@
     "6a500c58"
    ],
    "fix_note": "6a500c58: focusKey(): the control the keyboard was on (its id or data attributes) takes the focus again after the redraw; a control the redraw removed (Clear sort) hands it to the column heads or the cards (verified cause: every choice redraws the page (innerHTML) and the focus fell to the body)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "apps/edge-bff/radar: tests/look/check3.mjs (25 steps) and tests/look/view.mjs (20, its sideways check reads every scroll box) on the fixture build; vitest; the author's probes verification/edge_states/check3/FIXES.md",
    "status": "waiting",
    "open_row": "",
@@ -14467,7 +14467,7 @@
     "6a500c58"
    ],
    "fix_note": "6a500c58: Met is read from each stock's condition bits (Fully met = every condition met), counts and tooltips the same on every filter; S8's near-miss line says \"below its Watch level\" (verified cause: Met split hits from near misses; S8's hits (its own levels) may meet 2 of 3 conditions)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "apps/edge-bff/radar: tests/look/check3.mjs (25 steps) and tests/look/view.mjs (20, its sideways check reads every scroll box) on the fixture build; vitest; the author's probes verification/edge_states/check3/FIXES.md",
    "status": "waiting",
    "open_row": "",
@@ -14492,7 +14492,7 @@
     "6a500c58"
    ],
    "fix_note": "6a500c58: a filter with its own levels (own_levels) shows Strong or Watch on each card, as the board and the table (verified cause: cards show the first four own columns; S8's Level is the fifth)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "apps/edge-bff/radar: tests/look/check3.mjs (25 steps) and tests/look/view.mjs (20, its sideways check reads every scroll box) on the fixture build; vitest; the author's probes verification/edge_states/check3/FIXES.md",
    "status": "waiting",
    "open_row": "",
@@ -14517,7 +14517,7 @@
     "6a500c58"
    ],
    "fix_note": "6a500c58: opacity 1; its main figures in --text-2 and its price line at .6 (not text): 4.97:1 at least, light and dark (verified cause: the whole near-miss card was at opacity .78 (prototype))",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "apps/edge-bff/radar: tests/look/check3.mjs (25 steps) and tests/look/view.mjs (20, its sideways check reads every scroll box) on the fixture build; vitest; the author's probes verification/edge_states/check3/FIXES.md",
    "status": "waiting",
    "open_row": "",
@@ -14542,7 +14542,7 @@
     "6a500c58"
    ],
    "fix_note": "6a500c58: it takes the class hit: a 44 px tap area (verified cause: \"Clear sort\" (.rsr) was not one of the canonical layer's small controls)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "apps/edge-bff/radar: tests/look/check3.mjs (25 steps) and tests/look/view.mjs (20, its sideways check reads every scroll box) on the fixture build; vitest; the author's probes verification/edge_states/check3/FIXES.md",
    "status": "waiting",
    "open_row": "",
@@ -14567,7 +14567,7 @@
     "6a500c58"
    ],
    "fix_note": "6a500c58: overflow-anchor:none on #view, and the scroll position kept across a redraw (verified cause: verified: the browser's scroll anchoring on #view when the page is redrawn: +137 px on the old build, 0 with overflow-anchor:none)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "apps/edge-bff/radar: tests/look/check3.mjs (25 steps) and tests/look/view.mjs (20, its sideways check reads every scroll box) on the fixture build; vitest; the author's probes verification/edge_states/check3/FIXES.md",
    "status": "waiting",
    "open_row": "",
@@ -14592,7 +14592,7 @@
     "6a500c58"
    ],
    "fix_note": "6a500c58: the monograms carry their ticker and take their logos in place; a logo whose image fails stays a monogram (no second request) (verified cause: the logo list's arrival called route(), a full redraw that scrolls to the top and drops focus and menus (same as EW3-5))",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "apps/edge-bff/radar: tests/look/check3.mjs (25 steps) and tests/look/view.mjs (20, its sideways check reads every scroll box) on the fixture build; vitest; the author's probes verification/edge_states/check3/FIXES.md; apps/edge-bff/tests/test_touch_words.py, test_storage_registry.py (a scratch shared/sub/x.mjs fails it), test_radar.py, test_focus_ring.py; verification/edge_states/round2_focus_contrast.mjs on all seven pages",
    "status": "waiting",
    "open_row": "",
@@ -14617,7 +14617,7 @@
     "6a500c58"
    ],
    "fix_note": "6a500c58: \"1 stock meets all 4\" (verified cause: the head line wrote `${n} stocks meet`)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "apps/edge-bff/radar: tests/look/check3.mjs (25 steps) and tests/look/view.mjs (20, its sideways check reads every scroll box) on the fixture build; vitest; the author's probes verification/edge_states/check3/FIXES.md",
    "status": "waiting",
    "open_row": "",
@@ -14642,7 +14642,7 @@
     "6a500c58"
    ],
    "fix_note": "6a500c58: in Cards (no copy) the stuck head draws its own edge (verified cause: the stuck head's edge was removed for the copied column heads, which Cards does not have)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "apps/edge-bff/radar: tests/look/check3.mjs (25 steps) and tests/look/view.mjs (20, its sideways check reads every scroll box) on the fixture build; vitest; the author's probes verification/edge_states/check3/FIXES.md",
    "status": "waiting",
    "open_row": "",
@@ -14667,7 +14667,7 @@
     "6a500c58"
    ],
    "fix_note": "6a500c58: trillions from Rp 1,000 B (2 decimals) (verified cause: rp() wrote billions only)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "apps/edge-bff/radar: tests/look/check3.mjs (25 steps) and tests/look/view.mjs (20, its sideways check reads every scroll box) on the fixture build; vitest; the author's probes verification/edge_states/check3/FIXES.md",
    "status": "waiting",
    "open_row": "",
@@ -14692,7 +14692,7 @@
     "6a500c58"
    ],
    "fix_note": "6a500c58: the failure is forgotten after 30 s and the cards that showed it redraw, which reads the file again (no reload); fixture hook ?failStocksOnce=1 (verified cause: a failed stock-file read was kept as {state: error} for the page's life)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "apps/edge-bff/sector: vitest (123, tests/check3.test.ts), tests/look/check3.mjs on the fixture build (14) and on the 26 Nov files served locally; the author's probes in FIXES.md",
    "status": "waiting",
    "open_row": "",
@@ -14717,7 +14717,7 @@
     "6a500c58"
    ],
    "fix_note": "6a500c58: a container query per digit count prints the count only where it fits, at any width (verified cause: a segment printed its count from a 7 % share whatever its digits or its width)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "apps/edge-bff/sector: vitest (123, tests/check3.test.ts), tests/look/check3.mjs on the fixture build (14) and on the 26 Nov files served locally; the author's probes in FIXES.md",
    "status": "waiting",
    "open_row": "",
@@ -14742,7 +14742,7 @@
     "6a500c58"
    ],
    "fix_note": "6a500c58: a short range for the head ('25), a 94 px column for a range across a year end; a no-break space after \">\" and \"Δ\"; \"> EMA200\" 66 px; the sort arrow may take the next line in every sort head (<wbr> in msTh) (verified cause: the head printed both years in a 72 px column (each date unbreakable); \"> EMA50\", \"Δ EMA50\" broke at their space)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "apps/edge-bff/sector: vitest (123, tests/check3.test.ts), tests/look/check3.mjs on the fixture build (14) and on the 26 Nov files served locally; the author's probes in FIXES.md",
    "status": "waiting",
    "open_row": "",
@@ -14790,7 +14790,7 @@
     "6a500c58"
    ],
    "fix_note": "6a500c58: \"1 of the N stocks has no ... and is not counted\" (verified cause: the tip wrote \"have ... are\" for any count)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "apps/edge-bff/sector: vitest (123, tests/check3.test.ts), tests/look/check3.mjs on the fixture build (14) and on the 26 Nov files served locally; the author's probes in FIXES.md",
    "status": "waiting",
    "open_row": "",
@@ -14815,7 +14815,7 @@
     "6a500c58"
    ],
    "fix_note": "6a500c58: data-tap / data-tap-title on the markup, put in place by touchMarkup() (shared/touch-words.ts) at the Backtest's boot (verified cause: the Backtest's index.html markup is not written through tap(), and the test read only src/*.ts)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "apps/edge-bff/tests/test_touch_words.py, test_storage_registry.py (a scratch shared/sub/x.mjs fails it), test_radar.py, test_focus_ring.py; verification/edge_states/round2_focus_contrast.mjs on all seven pages",
    "status": "waiting",
    "open_row": "",
@@ -14840,7 +14840,7 @@
     "6a500c58"
    ],
    "fix_note": "6a500c58: tap(); the Radar, the Overview and the admin page in PAGES (verified cause: SORT_TIP was a plain string; the Radar was not in the test's PAGES)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "apps/edge-bff/tests/test_touch_words.py, test_storage_registry.py (a scratch shared/sub/x.mjs fails it), test_radar.py, test_focus_ring.py; verification/edge_states/round2_focus_contrast.mjs on all seven pages",
    "status": "waiting",
    "open_row": "",
@@ -14865,7 +14865,7 @@
     "6a500c58"
    ],
    "fix_note": "6a500c58: tap() (\"Tap a sector to highlight its line\") (verified cause: the Overview's hint was a plain string)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "apps/edge-bff/tests/test_touch_words.py, test_storage_registry.py (a scratch shared/sub/x.mjs fails it), test_radar.py, test_focus_ring.py; verification/edge_states/round2_focus_contrast.mjs on all seven pages",
    "status": "waiting",
    "open_row": "",
@@ -14890,7 +14890,7 @@
     "6a500c58"
    ],
    "fix_note": "6a500c58: a small lexer reads every string and template whole (the code in ${...} apart, the mouse half of tap() and its nested strings excused), index.html's texts and titles; more word forms; it found a Sector aria label (\"the mouse wheel\"), fixed (verified cause: the test matched line by line after an opening quote, and excused a whole line with tap( or mouse)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "apps/edge-bff/tests/test_touch_words.py, test_storage_registry.py (a scratch shared/sub/x.mjs fails it), test_radar.py, test_focus_ring.py; verification/edge_states/round2_focus_contrast.mjs on all seven pages",
    "status": "waiting",
    "open_row": "",
@@ -14915,7 +14915,7 @@
     "6a500c58"
    ],
    "fix_note": "6a500c58: see RD-10 (verified cause: the logo list's arrival called route() (a full redraw))",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "apps/edge-bff/radar: tests/look/check3.mjs (25 steps) and tests/look/view.mjs (20, its sideways check reads every scroll box) on the fixture build; vitest; the author's probes verification/edge_states/check3/FIXES.md; apps/edge-bff/tests/test_touch_words.py, test_storage_registry.py (a scratch shared/sub/x.mjs fails it), test_radar.py, test_focus_ring.py; verification/edge_states/round2_focus_contrast.mjs on all seven pages",
    "status": "waiting",
    "open_row": "",
@@ -14940,7 +14940,7 @@
     "6a500c58"
    ],
    "fix_note": "6a500c58: every .ts, .mjs and .js under shared/ and the pages' src (verified cause: the registry test globbed top-level shared/*.ts only)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "apps/edge-bff/tests/test_touch_words.py, test_storage_registry.py (a scratch shared/sub/x.mjs fails it), test_radar.py, test_focus_ring.py; verification/edge_states/round2_focus_contrast.mjs on all seven pages",
    "status": "waiting",
    "open_row": "",
@@ -14965,7 +14965,7 @@
     "6a500c58"
    ],
    "fix_note": "6a500c58: it forgives only a pair in different pinned layers (sticky or fixed: a sticky head over what scrolls under it), and a target is measured as it shows (cut by its scrollers); it exposed two pairs the old skip hid, both settled by these rules (a window's sticky head over its rows; Screener rows scrolled out of their box) (verified cause: the skip forgave any two controls overlapping as drawn)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "apps/edge-bff/tests/test_touch_words.py, test_storage_registry.py (a scratch shared/sub/x.mjs fails it), test_radar.py, test_focus_ring.py; verification/edge_states/round2_focus_contrast.mjs on all seven pages",
    "status": "waiting",
    "open_row": "",
@@ -14990,7 +14990,7 @@
     "db47c2c1"
    ],
    "fix_note": "db47c2c1: the Candidates head's bottom border across the card is the heads' top rule; the copied heads hang under it when stuck",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "apps/edge-bff/radar tests/look/check3.mjs (scrollbars drawn) and view.mjs; verification/edge_states/round2_focus_contrast.mjs on seven pages; each new step fails on the code before its fix",
    "status": "waiting",
    "open_row": "",
@@ -15016,7 +15016,7 @@
     "46833726"
    ],
    "fix_note": "db47c2c1: no standard scrollbar-width on the rows (it switched Chrome to its classic, always visible bar); the bar shows after 2 s of hover (class sb), and goes on leave; 46833726: in the example (its lock stops the page's pointer events) the bar shows under the pointer at once, through scrollbar-only rules the lock keeps",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "apps/edge-bff/radar tests/look/check3.mjs (scrollbars drawn) and view.mjs; verification/edge_states/round2_focus_contrast.mjs on seven pages; each new step fails on the code before its fix",
    "status": "waiting",
    "open_row": "",
@@ -15041,7 +15041,7 @@
     "db47c2c1"
    ],
    "fix_note": "db47c2c1: the head a card of its own; the row's scrollbar taken off its height (measured); the cards stretch to the head's height",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "apps/edge-bff/radar tests/look/check3.mjs (scrollbars drawn) and view.mjs; verification/edge_states/round2_focus_contrast.mjs on seven pages; each new step fails on the code before its fix",
    "status": "waiting",
    "open_row": "",
@@ -15066,7 +15066,7 @@
     "5ef61ecc"
    ],
    "fix_note": "5ef61ecc: the chart's size watcher redraws on a change of height too",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "apps/edge-bff/radar tests/look/check3.mjs (scrollbars drawn) and view.mjs; verification/edge_states/round2_focus_contrast.mjs on seven pages; each new step fails on the code before its fix",
    "status": "waiting",
    "open_row": "",
@@ -15091,7 +15091,7 @@
     "6cad8b00"
    ],
    "fix_note": "6cad8b00: the arrow 2 px further from the table's left edge",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "apps/edge-bff/radar tests/look/check3.mjs (scrollbars drawn) and view.mjs; verification/edge_states/round2_focus_contrast.mjs on seven pages; each new step fails on the code before its fix",
    "status": "waiting",
    "open_row": "",
@@ -15116,7 +15116,7 @@
     "10db43c4"
    ],
    "fix_note": "10db43c4: an opaque strip of 16 px under the stuck head, below the copied column heads (cause not reproduced on the fixture)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "radar tests/look/view.mjs (frozen head) and check3.mjs (top rule, RD-12, RD-9); hit tests over every scroll position, widths 1240-2200, scale 0.9-1.25",
    "status": "waiting",
    "open_row": "",
@@ -15141,7 +15141,7 @@
     "f0390901"
    ],
    "fix_note": "f0390901: services_by_name() keeps only the services with an instance in this environment; uploaded to postgres-memory-cron 2026-11-30 (deployment dd5d80fc)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "scripts/tests/test_restart_postgres.py 26 passed (new: a service of another environment is left out); restart_postgres.py check against the live project 2026-11-30 09:58 UTC reached its verdict",
    "status": "waiting",
    "open_row": "",
@@ -15168,7 +15168,7 @@
     "5227715b"
    ],
    "fix_note": "345396ef: frameTab and own_paths take [a-z][a-z0-9_]*, tests/test_page_apps_wired.py derives the pages; 7367ff28: pointers moved by line diff, formulas-doc test id; 5227715b: test_3f_lab_pages reads whether the plan holds <tab>.view",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "screener-worker onboarding_pointers 2 passed; scripts/tests/test_corp_action_formulas_doc.py 3 passed; edge-bff test_3f_lab_pages 25 passed, test_page_apps_wired and 15 related files 166 passed; CI of 7367ff28 green except test_3f_lab_pages (fixed in 5227715b)",
    "status": "waiting",
    "open_row": "",
@@ -15193,7 +15193,7 @@
     "d9816002"
    ],
    "fix_note": "columns to Status 672 px, type panel 176 px, history panel clamp(244px, 100vw-940px, 332px), right-edge fade and sticky-column shadow",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -15218,7 +15218,7 @@
     "d9816002"
    ],
    "fix_note": "the phone type panel has no max-height",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -15243,7 +15243,7 @@
     "d9816002"
    ],
    "fix_note": "the Value cell carries a title with the full text",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -15268,7 +15268,7 @@
     "d9816002"
    ],
    "fix_note": "right and centred heads over their values (the idle arrow slot)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -15293,7 +15293,7 @@
     "d9816002"
    ],
    "fix_note": "Recording column 96 px",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -15318,7 +15318,7 @@
     "d9816002"
    ],
    "fix_note": "a meeting's time on the second line of its history line",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -15343,7 +15343,7 @@
     "d9816002"
    ],
    "fix_note": "type names wrap; meetings labelled \"AGM / EGM\" with the full name in the tooltip",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -15368,7 +15368,7 @@
     "c97bb984"
    ],
    "fix_note": "codes outside EDGE's list that are not share codes or carry the funds' letter left out (CYBR-W, R-LQ45X, XAFA, XBNI); the DIREs typed stock in the universe asked (UD103)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "apps/terminal-publisher tests 317 passed (test_corp_actions_sql 15, test_corp_actions 10); stockbit-event-annotation 21 passed; migration 20261130_003 DRYRUN 03bd03df / APPLY 3a75d2b2 probes; the file before and after: 37 date cells, 13 statuses, 0 figures changed",
    "status": "waiting",
    "open_row": "",
@@ -15393,7 +15393,7 @@
     "d9816002"
    ],
    "fix_note": "the scroll cue of V-1",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -15418,7 +15418,7 @@
     "d9816002"
    ],
    "fix_note": "the sticky column edge is a border",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -15443,7 +15443,7 @@
     "d9816002"
    ],
    "fix_note": "the separator hidden at 900 px and below",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -15468,7 +15468,7 @@
     "d9816002"
    ],
    "fix_note": "a phone tap scrolls to the history with \"Back to the list\"; empty label/dash pairs hidden; the UD101 sentence inside the card",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -15493,7 +15493,7 @@
     "d9816002"
    ],
    "fix_note": "a search with no result says \"No event matches this search\"",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -15518,7 +15518,7 @@
     "d9816002"
    ],
    "fix_note": "a search equal to a ticker shows and selects that ticker only; the name search ignores PT, Tbk, Persero",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -15543,7 +15543,7 @@
     "d9816002"
    ],
    "fix_note": "the Period and Value sort keys follow what the cell shows; blanks last",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -15568,7 +15568,7 @@
     "c97bb984"
    ],
    "fix_note": "migration 20261130_003 (placeholder dates NULL, 37 cells) and stockbit_events.term_date",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "apps/terminal-publisher tests 317 passed (test_corp_actions_sql 15, test_corp_actions 10); stockbit-event-annotation 21 passed; migration 20261130_003 DRYRUN 03bd03df / APPLY 3a75d2b2 probes; the file before and after: 37 date cells, 13 statuses, 0 figures changed",
    "status": "waiting",
    "open_row": "",
@@ -15594,7 +15594,7 @@
     "d9816002"
    ],
    "fix_note": "the file's closes map; the History header reads it",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "apps/terminal-publisher tests 317 passed (test_corp_actions_sql 15, test_corp_actions 10); stockbit-event-annotation 21 passed; migration 20261130_003 DRYRUN 03bd03df / APPLY 3a75d2b2 probes; the file before and after: 37 date cells, 13 statuses, 0 figures changed; vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -15619,7 +15619,7 @@
     "d9816002"
    ],
    "fix_note": "the tooltip names the last close before the cum date / the offer end when the day differs",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -15644,7 +15644,7 @@
     "d9816002"
    ],
    "fix_note": "one debounce timer per search box",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -15669,7 +15669,7 @@
     "d9816002"
    ],
    "fix_note": "no table name in the footer",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -15694,7 +15694,7 @@
     "d9816002"
    ],
    "fix_note": "focus on the new Show more or the first added row",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -15719,7 +15719,7 @@
     "d9816002"
    ],
    "fix_note": "as V-12",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -15744,7 +15744,7 @@
     "d9816002"
    ],
    "fix_note": "an empty Custom range shows an error line and keeps the previous period",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -15769,7 +15769,7 @@
     "d9816002"
    ],
    "fix_note": "\"No corporate actions published yet\" for a file without events",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -15794,7 +15794,7 @@
     "d9816002"
    ],
    "fix_note": "the stored type-panel width kept; only the shown width fitted",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -15819,7 +15819,7 @@
     "d9816002"
    ],
    "fix_note": "the scope note action labelled \"Select all types\"",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -15844,7 +15844,7 @@
     "d9816002"
    ],
    "fix_note": "as V-13",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -15892,7 +15892,7 @@
     "d9816002"
    ],
    "fix_note": "the keyword help names the key-date words",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -15940,7 +15940,7 @@
     "d9816002"
    ],
    "fix_note": "as V-7; history titles wrap",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -15965,7 +15965,7 @@
     "d9816002"
    ],
    "fix_note": "statuses recompute on a timer at the next WIB midnight",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -15990,7 +15990,7 @@
     "d9816002"
    ],
    "fix_note": "an amount of 0 shows a dash and sorts last",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -16015,7 +16015,7 @@
     "d9816002"
    ],
    "fix_note": "the Period radio group: one Tab stop and arrow keys (the Custom popover focus trap left: UD107)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -16040,7 +16040,7 @@
     "d9816002"
    ],
    "fix_note": "edge-session.ts ml.symbol where-text names Corporate Actions; edge-session.js rebuilt",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -16066,7 +16066,7 @@
     "d9816002"
    ],
    "fix_note": "corporate_action_payout(): upcoming after the market's last session, no_price when the stock's prices stop before the reference day (13 events); the page words",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "apps/terminal-publisher tests 317 passed (test_corp_actions_sql 15, test_corp_actions 10); stockbit-event-annotation 21 passed; migration 20261130_003 DRYRUN 03bd03df / APPLY 3a75d2b2 probes; the file before and after: 37 date cells, 13 statuses, 0 figures changed; vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -16091,7 +16091,7 @@
     "d9816002"
    ],
    "fix_note": "as I-5",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -16117,7 +16117,7 @@
     "d9816002"
    ],
    "fix_note": "figures with 6 decimals in the file, rounded once by the page",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "apps/terminal-publisher tests 317 passed (test_corp_actions_sql 15, test_corp_actions 10); stockbit-event-annotation 21 passed; migration 20261130_003 DRYRUN 03bd03df / APPLY 3a75d2b2 probes; the file before and after: 37 date cells, 13 statuses, 0 figures changed; vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -16142,7 +16142,7 @@
     "c97bb984"
    ],
    "fix_note": "as V-8",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "apps/terminal-publisher tests 317 passed (test_corp_actions_sql 15, test_corp_actions 10); stockbit-event-annotation 21 passed; migration 20261130_003 DRYRUN 03bd03df / APPLY 3a75d2b2 probes; the file before and after: 37 date cells, 13 statuses, 0 figures changed",
    "status": "waiting",
    "open_row": "",
@@ -16214,7 +16214,7 @@
     "d9816002"
    ],
    "fix_note": "no_date status for an event without a reference day; its words",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "apps/terminal-publisher tests 317 passed (test_corp_actions_sql 15, test_corp_actions 10); stockbit-event-annotation 21 passed; migration 20261130_003 DRYRUN 03bd03df / APPLY 3a75d2b2 probes; the file before and after: 37 date cells, 13 statuses, 0 figures changed; vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -16239,7 +16239,7 @@
     "c97bb984"
    ],
    "fix_note": "job.changes counts ticker, instrument_code and annotation_date_role as terms",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "apps/terminal-publisher tests 317 passed (test_corp_actions_sql 15, test_corp_actions 10); stockbit-event-annotation 21 passed; migration 20261130_003 DRYRUN 03bd03df / APPLY 3a75d2b2 probes; the file before and after: 37 date cells, 13 statuses, 0 figures changed",
    "status": "waiting",
    "open_row": "",
@@ -16288,7 +16288,7 @@
     "d9816002"
    ],
    "fix_note": "the file's loaded_round (latest committed round); the \"Events to\" pill reads it",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "apps/terminal-publisher tests 317 passed (test_corp_actions_sql 15, test_corp_actions 10); stockbit-event-annotation 21 passed; migration 20261130_003 DRYRUN 03bd03df / APPLY 3a75d2b2 probes; the file before and after: 37 date cells, 13 statuses, 0 figures changed; vitest 57 passed; fixture look check 46 steps; real dev file (pgweb build after 20261130_003) at 1181/1224/1384/1440/390 light and dark: no sideways scroll, no console error (author: the fork of the main agent)",
    "status": "waiting",
    "open_row": "",
@@ -16313,7 +16313,7 @@
     "c97bb984"
    ],
    "fix_note": "deploy.sh note corrected; UD102 closed (EXEC)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "apps/terminal-publisher tests 317 passed (test_corp_actions_sql 15, test_corp_actions 10); stockbit-event-annotation 21 passed; migration 20261130_003 DRYRUN 03bd03df / APPLY 3a75d2b2 probes; the file before and after: 37 date cells, 13 statuses, 0 figures changed",
    "status": "waiting",
    "open_row": "",
@@ -16361,7 +16361,7 @@
     "c97bb984"
    ],
    "fix_note": "build() in one REPEATABLE READ READ ONLY transaction",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "apps/terminal-publisher tests 317 passed (test_corp_actions_sql 15, test_corp_actions 10); stockbit-event-annotation 21 passed; migration 20261130_003 DRYRUN 03bd03df / APPLY 3a75d2b2 probes; the file before and after: 37 date cells, 13 statuses, 0 figures changed",
    "status": "waiting",
    "open_row": "",
@@ -16409,7 +16409,7 @@
     "c97bb984"
    ],
    "fix_note": "UPDATE_TABLE.md part B: Run Now of terminal-publisher after an ad hoc load or a failed round",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "apps/terminal-publisher tests 317 passed (test_corp_actions_sql 15, test_corp_actions 10); stockbit-event-annotation 21 passed; migration 20261130_003 DRYRUN 03bd03df / APPLY 3a75d2b2 probes; the file before and after: 37 date cells, 13 statuses, 0 figures changed",
    "status": "waiting",
    "open_row": "",
@@ -16434,7 +16434,7 @@
     "c97bb984"
    ],
    "fix_note": "as V-8",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "apps/terminal-publisher tests 317 passed (test_corp_actions_sql 15, test_corp_actions 10); stockbit-event-annotation 21 passed; migration 20261130_003 DRYRUN 03bd03df / APPLY 3a75d2b2 probes; the file before and after: 37 date cells, 13 statuses, 0 figures changed",
    "status": "waiting",
    "open_row": "",
@@ -16459,7 +16459,7 @@
     "dd9be840"
    ],
    "fix_note": "sector/src/scat.ts putSvg drops the box .hv mark and hides the hint before a redraw",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "sector/tests/look/zoom_hover.mjs (pointer 7 px off a dot, six wheel steps): red without the fix, 4/4 with it; tsc; regression look checks check1-3, round2, v11, select_hover green; beta d667028e: pointer 3 px off a Momentum dot, nine wheel steps: no fade, no hint",
    "status": "waiting",
    "open_row": "",

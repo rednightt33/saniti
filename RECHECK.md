@@ -39,20 +39,20 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Screener dan Backtest: re-check ronde 3 harga terdistorsi (ERRORS M568) | EXEC-PRICE-DISTORTION | 4 | 4 | 0 | 0 | 0 | 0 |
 | Backtest, Screener dan Terminal: state fokus dan terpilih mengikuti Terminal, pilihan yang terpotong (ERRORS M570) | EXEC-VISUAL-STATES | 2 | 2 | 0 | 0 | 0 | 0 |
 | Sector Analysis: nama file keluarga sector/ (ERRORS M572) | EXEC-SECTOR-ANALYSIS | 1 | 0 | 0 | 0 | 1 | 0 |
-| Sector Analysis: cek 2 halaman (5 agen Sonnet medium, 27 Nov 2026) | EXEC-SECTOR-ANALYSIS | 1 | 0 | 1 | 0 | 0 | 0 |
-| Radar: cek 3 papan (5 agen Sonnet medium, 28 Nov 2026) | EXEC-RADAR-VIEW | 6 | 0 | 6 | 0 | 0 | 0 |
-| Radar: cek 3 halaman filter (5 agen Sonnet medium, 28 Nov 2026) | EXEC-RADAR-VIEW | 13 | 0 | 13 | 0 | 0 | 0 |
-| Sector Analysis: cek 3 rentang Custom (5 agen Sonnet medium, 28 Nov 2026) | EXEC-SECTOR-ANALYSIS | 2 | 0 | 2 | 0 | 0 | 0 |
-| Sector Analysis: cek 3 Breadth (5 agen Sonnet medium, 28 Nov 2026) | EXEC-SECTOR-ANALYSIS | 2 | 0 | 2 | 0 | 0 | 0 |
-| EDGE lintas halaman: cek 3 (5 agen Sonnet medium, 28 Nov 2026) | EXEC-RADAR-VIEW | 7 | 0 | 7 | 0 | 0 | 0 |
-| Radar dan Sector: screenshot user sesudah cek 3 (28 Nov 2026) | EXEC-RADAR-VIEW, EXEC-SECTOR-ANALYSIS | 6 | 0 | 6 | 0 | 0 | 0 |
-| Operasi: skrip restart Postgres (ERRORS M584) | EXEC-CORP-ACTION | 1 | 0 | 1 | 0 | 0 | 0 |
-| EDGE: halaman Corporate Actions dan CI (ERRORS M585) | EXEC-CORP-ACTION | 1 | 0 | 1 | 0 | 0 | 0 |
-| Corporate Actions: tampilan (ca-check1 V) | EXEC-CORP-ACTION | 13 | 0 | 13 | 0 | 0 | 0 |
-| Corporate Actions: interaksi (ca-check1 I) | EXEC-CORP-ACTION | 20 | 0 | 20 | 0 | 0 | 0 |
-| Corporate Actions: integritas data (ca-check1 D) | EXEC-CORP-ACTION | 6 | 0 | 6 | 0 | 0 | 0 |
-| Corporate Actions: backend dan alur (ca-check1 B) | EXEC-CORP-ACTION | 5 | 0 | 5 | 0 | 0 | 0 |
-| Sector Analysis: zoom dan hover grafik (W4) | EXEC-SELECT-HOVER | 1 | 0 | 1 | 0 | 0 | 0 |
+| Sector Analysis: cek 2 halaman (5 agen Sonnet medium, 27 Nov 2026) | EXEC-SECTOR-ANALYSIS | 1 | 1 | 0 | 0 | 0 | 0 |
+| Radar: cek 3 papan (5 agen Sonnet medium, 28 Nov 2026) | EXEC-RADAR-VIEW | 6 | 6 | 0 | 0 | 0 | 0 |
+| Radar: cek 3 halaman filter (5 agen Sonnet medium, 28 Nov 2026) | EXEC-RADAR-VIEW | 13 | 13 | 0 | 0 | 0 | 0 |
+| Sector Analysis: cek 3 rentang Custom (5 agen Sonnet medium, 28 Nov 2026) | EXEC-SECTOR-ANALYSIS | 2 | 2 | 0 | 0 | 0 | 0 |
+| Sector Analysis: cek 3 Breadth (5 agen Sonnet medium, 28 Nov 2026) | EXEC-SECTOR-ANALYSIS | 2 | 2 | 0 | 0 | 0 | 0 |
+| EDGE lintas halaman: cek 3 (5 agen Sonnet medium, 28 Nov 2026) | EXEC-RADAR-VIEW | 7 | 7 | 0 | 0 | 0 | 0 |
+| Radar dan Sector: screenshot user sesudah cek 3 (28 Nov 2026) | EXEC-RADAR-VIEW, EXEC-SECTOR-ANALYSIS | 6 | 6 | 0 | 0 | 0 | 0 |
+| Operasi: skrip restart Postgres (ERRORS M584) | EXEC-CORP-ACTION | 1 | 1 | 0 | 0 | 0 | 0 |
+| EDGE: halaman Corporate Actions dan CI (ERRORS M585) | EXEC-CORP-ACTION | 1 | 1 | 0 | 0 | 0 | 0 |
+| Corporate Actions: tampilan (ca-check1 V) | EXEC-CORP-ACTION | 13 | 13 | 0 | 0 | 0 | 0 |
+| Corporate Actions: interaksi (ca-check1 I) | EXEC-CORP-ACTION | 20 | 20 | 0 | 0 | 0 | 0 |
+| Corporate Actions: integritas data (ca-check1 D) | EXEC-CORP-ACTION | 6 | 6 | 0 | 0 | 0 | 0 |
+| Corporate Actions: backend dan alur (ca-check1 B) | EXEC-CORP-ACTION | 5 | 5 | 0 | 0 | 0 | 0 |
+| Sector Analysis: zoom dan hover grafik (W4) | EXEC-SELECT-HOVER | 1 | 1 | 0 | 0 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -358,155 +358,155 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `agents_20261127-sector-r2-mobex/MX2-8` | Visible subtitles still say 'click' on a touch screen | `90bf33f0`, `c43f3512`, `6a500c58` | beta | M576, M578, M580 | 2 |
+| `agents_20261127-sector-r2-mobex/MX2-8` | Visible subtitles still say 'click' on a touch screen | `90bf33f0`, `c43f3512`, `6a500c58` | live | M576, M578, M580 | 2 |
 
 ### Radar: cek 3 papan (5 agen Sonnet medium, 28 Nov 2026) (6)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `agents_20261128-radar-board/RB-1` | At 1152 screen width the filter bar overflows: the search field is cut off at the right | `6a500c58` | beta | M580 | 0 |
-| `agents_20261128-radar-board/RB-2` | Keyboard Tab leaves a card partly outside its row, under the fade, without scrolling it fully into view | `6a500c58`, `c934e3f0` | beta | M580 | 0 |
-| `agents_20261128-radar-board/RB-3` | Empty-box advice is wrong when the search (or Show) causes the empty board | `6a500c58` | beta | M580 | 0 |
-| `agents_20261128-radar-board/RB-4` | Filter bar controls stay small under touch (22 px segments, 32 px buttons/search) | `6a500c58` | beta | M580 | 0 |
-| `agents_20261128-radar-board/RB-5` | Card sparkline sits inconsistently: beside the tags when two tags, wrapped below when three | `6a500c58` | beta | M580 | 0 |
-| `agents_20261128-radar-board/RB-6` | Head button aria-label says '1 stocks' | `6a500c58` | beta | M580 | 0 |
+| `agents_20261128-radar-board/RB-1` | At 1152 screen width the filter bar overflows: the search field is cut off at the right | `6a500c58` | live | M580 | 0 |
+| `agents_20261128-radar-board/RB-2` | Keyboard Tab leaves a card partly outside its row, under the fade, without scrolling it fully into view | `6a500c58`, `c934e3f0` | live | M580 | 0 |
+| `agents_20261128-radar-board/RB-3` | Empty-box advice is wrong when the search (or Show) causes the empty board | `6a500c58` | live | M580 | 0 |
+| `agents_20261128-radar-board/RB-4` | Filter bar controls stay small under touch (22 px segments, 32 px buttons/search) | `6a500c58` | live | M580 | 0 |
+| `agents_20261128-radar-board/RB-5` | Card sparkline sits inconsistently: beside the tags when two tags, wrapped below when three | `6a500c58` | live | M580 | 0 |
+| `agents_20261128-radar-board/RB-6` | Head button aria-label says '1 stocks' | `6a500c58` | live | M580 | 0 |
 
 ### Radar: cek 3 halaman filter (5 agen Sonnet medium, 28 Nov 2026) (13)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `agents_20261128-radar-detail/RD-1` | On phones the Candidates head is wider than its card: the page scrolls sideways and the Table \| Cards switch is off screen | `6a500c58` | beta | M580 | 0 |
-| `agents_20261128-radar-detail/RD-2` | Between 721 and 769 CSS px (1152 screen at 150 % zoom, 1440 at about 180 %) the detail page scrolls sideways and the Follow button is cut | `6a500c58` | beta | M580 | 0 |
-| `agents_20261128-radar-detail/RD-3` | Partly met (and a stale Met carried over from another filter) leaves nothing selected: 'No stock selected' and the stock the user clicked is hidden | `6a500c58` | beta | M580 | 0 |
-| `agents_20261128-radar-detail/RD-4` | Keyboard focus is lost after activating a column head, a Met button, the Table\|Cards switch, Clear sort or a card | `6a500c58` | beta | M580 | 0 |
-| `agents_20261128-radar-detail/RD-5` | S8 Met labels are wrong: 'Fully met' includes stocks that meet 2 of 3 conditions, 'Partly met' includes stocks that meet 1 of 3 | `6a500c58` | beta | M580 | 0 |
-| `agents_20261128-radar-detail/RD-6` | S8 cards do not show Strong / Watch (the Level), which the table and the board show | `6a500c58` | beta | M580 | 0 |
-| `agents_20261128-radar-detail/RD-7` | Near-miss cards fall under 4.5:1 contrast (opacity .78) | `6a500c58` | beta | M580 | 0 |
-| `agents_20261128-radar-detail/RD-8` | New touch targets under 44 px: 'Clear sort' 18 px, column heads 36 px | `6a500c58` | beta | M580 | 0 |
-| `agents_20261128-radar-detail/RD-9` | The page jumps about 137 px each time a card/row is selected or the list is sorted or filtered | `6a500c58` | beta | M580 | 0 |
-| `agents_20261128-radar-detail/RD-10` | When the Terminal logo list arrives the whole page is re-rendered and scrolled to the top (code evidence; not reproducible on the fixture, which has no logos) | `6a500c58` | beta | M580 | 0 |
-| `agents_20261128-radar-detail/RD-11` | '1 stocks meet all 4' (S6D, Change in = Both) | `6a500c58` | beta | M580 | 0 |
-| `agents_20261128-radar-detail/RD-12` | In Cards the frozen head has no bottom edge | `6a500c58` | beta | M580 | 0 |
-| `agents_20261128-radar-detail/RD-13` | Rp values of 1,000 B and more print as '1,155.5B' (no T unit) | `6a500c58` | beta | M580 | 0 |
+| `agents_20261128-radar-detail/RD-1` | On phones the Candidates head is wider than its card: the page scrolls sideways and the Table \| Cards switch is off screen | `6a500c58` | live | M580 | 0 |
+| `agents_20261128-radar-detail/RD-2` | Between 721 and 769 CSS px (1152 screen at 150 % zoom, 1440 at about 180 %) the detail page scrolls sideways and the Follow button is cut | `6a500c58` | live | M580 | 0 |
+| `agents_20261128-radar-detail/RD-3` | Partly met (and a stale Met carried over from another filter) leaves nothing selected: 'No stock selected' and the stock the user clicked is hidden | `6a500c58` | live | M580 | 0 |
+| `agents_20261128-radar-detail/RD-4` | Keyboard focus is lost after activating a column head, a Met button, the Table\|Cards switch, Clear sort or a card | `6a500c58` | live | M580 | 0 |
+| `agents_20261128-radar-detail/RD-5` | S8 Met labels are wrong: 'Fully met' includes stocks that meet 2 of 3 conditions, 'Partly met' includes stocks that meet 1 of 3 | `6a500c58` | live | M580 | 0 |
+| `agents_20261128-radar-detail/RD-6` | S8 cards do not show Strong / Watch (the Level), which the table and the board show | `6a500c58` | live | M580 | 0 |
+| `agents_20261128-radar-detail/RD-7` | Near-miss cards fall under 4.5:1 contrast (opacity .78) | `6a500c58` | live | M580 | 0 |
+| `agents_20261128-radar-detail/RD-8` | New touch targets under 44 px: 'Clear sort' 18 px, column heads 36 px | `6a500c58` | live | M580 | 0 |
+| `agents_20261128-radar-detail/RD-9` | The page jumps about 137 px each time a card/row is selected or the list is sorted or filtered | `6a500c58` | live | M580 | 0 |
+| `agents_20261128-radar-detail/RD-10` | When the Terminal logo list arrives the whole page is re-rendered and scrolled to the top (code evidence; not reproducible on the fixture, which has no logos) | `6a500c58` | live | M580 | 0 |
+| `agents_20261128-radar-detail/RD-11` | '1 stocks meet all 4' (S6D, Change in = Both) | `6a500c58` | live | M580 | 0 |
+| `agents_20261128-radar-detail/RD-12` | In Cards the frozen head has no bottom edge | `6a500c58` | live | M580 | 0 |
+| `agents_20261128-radar-detail/RD-13` | Rp values of 1,000 B and more print as '1,155.5B' (no T unit) | `6a500c58` | live | M580 | 0 |
 
 ### Sector Analysis: cek 3 rentang Custom (5 agen Sonnet medium, 28 Nov 2026) (2)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `agents_20261128-sector-custom/SC-1` | After a failed stock-file load the Advancers card says 'Try again in a minute' but never tries again: only a page reload recovers | `6a500c58` | beta | M580 | 0 |
-| `agents_20261128-sector-custom/SC-2` | The count '102' in the IHSG (all) bar is clipped at its segment edges at 360 px | `6a500c58` | beta | M580 | 0 |
+| `agents_20261128-sector-custom/SC-1` | After a failed stock-file load the Advancers card says 'Try again in a minute' but never tries again: only a page reload recovers | `6a500c58` | live | M580 | 0 |
+| `agents_20261128-sector-custom/SC-2` | The count '102' in the IHSG (all) bar is clipped at its segment edges at 360 px | `6a500c58` | live | M580 | 0 |
 
 ### Sector Analysis: cek 3 Breadth (5 agen Sonnet medium, 28 Nov 2026) (2)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `agents_20261128-sector-breadth/SB-1` | The Up <range> header is cut mid-number when the range label carries two years | `6a500c58` | beta | M580 | 0 |
-| `agents_20261128-sector-breadth/SB-3` | Tooltip grammar: '1 of the 121 stocks have no return' | `6a500c58` | beta | M580 | 0 |
+| `agents_20261128-sector-breadth/SB-1` | The Up <range> header is cut mid-number when the range label carries two years | `6a500c58` | live | M580 | 0 |
+| `agents_20261128-sector-breadth/SB-3` | Tooltip grammar: '1 of the 121 stocks have no return' | `6a500c58` | live | M580 | 0 |
 
 ### EDGE lintas halaman: cek 3 (5 agen Sonnet medium, 28 Nov 2026) (7)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `agents_20261128-edge-wide/EW3-1` | Backtest page still shows three mouse words on a touch screen (static markup in index.html) | `6a500c58` | beta | M580 | 0 |
-| `agents_20261128-edge-wide/EW3-2` | Radar column-head sort tip says 'Click' on a touch screen; the Radar is not covered by the touch-words test | `6a500c58` | beta | M580 | 0 |
-| `agents_20261128-edge-wide/EW3-3` | Overview page: 'Point at a sector to highlight its line' on a touch screen | `6a500c58` | beta | M580 | 0 |
-| `agents_20261128-edge-wide/EW3-4` | tests/test_touch_words.py has holes: a new bare mouse word can pass it | `6a500c58` | beta | M580 | 0 |
-| `agents_20261128-edge-wide/EW3-5` | Logo list arriving late re-renders the Radar and drops focus and scroll position | `6a500c58` | beta | M580 | 0 |
-| `agents_20261128-edge-wide/EW3-6` | Storage registry test reads shared/*.ts only at the top level | `6a500c58` | beta | M580 | 0 |
-| `agents_20261128-edge-wide/EW3-7` | New oracle skip is broader than its stated purpose | `6a500c58` | beta | M580 | 0 |
+| `agents_20261128-edge-wide/EW3-1` | Backtest page still shows three mouse words on a touch screen (static markup in index.html) | `6a500c58` | live | M580 | 0 |
+| `agents_20261128-edge-wide/EW3-2` | Radar column-head sort tip says 'Click' on a touch screen; the Radar is not covered by the touch-words test | `6a500c58` | live | M580 | 0 |
+| `agents_20261128-edge-wide/EW3-3` | Overview page: 'Point at a sector to highlight its line' on a touch screen | `6a500c58` | live | M580 | 0 |
+| `agents_20261128-edge-wide/EW3-4` | tests/test_touch_words.py has holes: a new bare mouse word can pass it | `6a500c58` | live | M580 | 0 |
+| `agents_20261128-edge-wide/EW3-5` | Logo list arriving late re-renders the Radar and drops focus and scroll position | `6a500c58` | live | M580 | 0 |
+| `agents_20261128-edge-wide/EW3-6` | Storage registry test reads shared/*.ts only at the top level | `6a500c58` | live | M580 | 0 |
+| `agents_20261128-edge-wide/EW3-7` | New oracle skip is broader than its stated purpose | `6a500c58` | live | M580 | 0 |
 
 ### Radar dan Sector: screenshot user sesudah cek 3 (28 Nov 2026) (6)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M581-1` | The Radar Candidates table's column heads had no top rule; stuck at the top they ran into the A-D legend | `db47c2c1` | beta | M581 | 0 |
-| `errors/M581-2` | Every Radar board row showed a horizontal scrollbar; the user asked for it only after the pointer rests 2-3 s | `db47c2c1`, `46833726` | beta | M581 | 0 |
-| `errors/M581-3` | A Radar board filter head (S1) and its stock cards were not one height | `db47c2c1` | beta | M581 | 0 |
-| `errors/M581-4` | On a first visit of a Radar filter the "Stocks found per day" chart stood short of its box until a bar was clicked | `5ef61ecc` | beta | M581 | 0 |
-| `errors/M581-5` | The Sector drill-down's open/close arrow took 42-43 px of tap area on its first row (44 required) | `6cad8b00` | beta | M581 | 0 |
-| `errors/M582` | Rows showed through a band between the stuck Candidates head and its copied column heads | `10db43c4` | beta | M582 | 0 |
+| `errors/M581-1` | The Radar Candidates table's column heads had no top rule; stuck at the top they ran into the A-D legend | `db47c2c1` | live | M581 | 0 |
+| `errors/M581-2` | Every Radar board row showed a horizontal scrollbar; the user asked for it only after the pointer rests 2-3 s | `db47c2c1`, `46833726` | live | M581 | 0 |
+| `errors/M581-3` | A Radar board filter head (S1) and its stock cards were not one height | `db47c2c1` | live | M581 | 0 |
+| `errors/M581-4` | On a first visit of a Radar filter the "Stocks found per day" chart stood short of its box until a bar was clicked | `5ef61ecc` | live | M581 | 0 |
+| `errors/M581-5` | The Sector drill-down's open/close arrow took 42-43 px of tap area on its first row (44 required) | `6cad8b00` | live | M581 | 0 |
+| `errors/M582` | Rows showed through a band between the stuck Candidates head and its copied column heads | `10db43c4` | live | M582 | 0 |
 
 ### Operasi: skrip restart Postgres (ERRORS M584) (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M584` | The Postgres restart check refused on every run once a service of another environment existed | `f0390901` | beta | M584 | 0 |
+| `errors/M584` | The Postgres restart check refused on every run once a service of another environment existed | `f0390901` | live | M584 | 0 |
 
 ### EDGE: halaman Corporate Actions dan CI (ERRORS M585) (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M585` | Branch CI red after EXEC-CORP-ACTION F2-F5; a page id with an underscore was invisible to the shell's frameTab and the 3f scan | `345396ef`, `7367ff28`, `5227715b` | beta | M585 | 0 |
+| `errors/M585` | Branch CI red after EXEC-CORP-ACTION F2-F5; a page id with an underscore was invisible to the shell's frameTab and the 3f scan | `345396ef`, `7367ff28`, `5227715b` | live | M585 | 0 |
 
 ### Corporate Actions: tampilan (ca-check1 V) (13)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `ca-check1/V-1` | [major] [verified] At ordinary laptop widths the table shows only Stock, Event, Key date, Value; Remarks and Status are cut off, with no cue that the table scro | `d9816002` | beta | M586 | 0 |
-| `ca-check1/V-2` | [major] [verified] Phone: the type panel is a 184 px inner scroll box with no cue; 3 of 10 types (the whole Disclosure group) are hidden at 390/430, 6 of 10 at | `d9816002` | beta | M586 | 0 |
-| `ca-check1/V-3` | [minor] [verified] Value cell is cut with no tooltip for long rights ratios and tender figures: the new-share count is lost | `d9816002` | beta | M586 | 0 |
-| `ca-check1/V-4` | [minor] [verified] Right-aligned and centred column heads are not over their values (14 px / 7 px off) | `d9816002` | beta | M586 | 0 |
-| `ca-check1/V-5` | [minor] [verified] The "Recording" head is ellipsized ("Recordi…") in both themes | `d9816002` | beta | M586 | 0 |
-| `ca-check1/V-6` | [minor] [verified] History timeline cuts the meeting time: every "Shareholder meeting · 14:00 WIB" shows "· 14:0…" | `d9816002` | beta | M586 | 0 |
-| `ca-check1/V-7` | [minor] [verified] Type panel truncates its own label at the default width: "Shareholder mee…" (and "Shareholder m…" once the count has a thousands comma) | `d9816002` | beta | M586 | 0 |
-| `ca-check1/V-8` | [major? suspected: needs the user's decision text UD for "stocks only"] [verified] Funds/ETFs are on the page although the decision is "stocks only (funds/ETFs | `c97bb984` | beta | M586 | 0 |
-| `ca-check1/V-9` | [nit] [verified] No scroll cue for the hidden date columns, no shadow on the sticky Stock column when scrolled | `d9816002` | beta | M586 | 0 |
-| `ca-check1/V-10` | [nit] [verified] Sticky Stock column leaks 1-2 px glyph slivers of scrolled-under cells at its right edge | `d9816002` | beta | M586 | 0 |
-| `ca-check1/V-11` | [nit] [verified] Tablet (768-~1000 px): a lone "\|" separator ends the Status line | `d9816002` | beta | M586 | 0 |
-| `ca-check1/V-12` | [minor] [suspected] Phone: selecting a card gives no visible result and the History/Open in Terminal sit below up to 50 cards | `d9816002` | beta | M586 | 0 |
-| `ca-check1/V-13` | [nit] [verified] Empty search result suggests "Try a wider period" while the Period is paused | `d9816002` | beta | M586 | 0 |
+| `ca-check1/V-1` | [major] [verified] At ordinary laptop widths the table shows only Stock, Event, Key date, Value; Remarks and Status are cut off, with no cue that the table scro | `d9816002` | live | M586 | 0 |
+| `ca-check1/V-2` | [major] [verified] Phone: the type panel is a 184 px inner scroll box with no cue; 3 of 10 types (the whole Disclosure group) are hidden at 390/430, 6 of 10 at | `d9816002` | live | M586 | 0 |
+| `ca-check1/V-3` | [minor] [verified] Value cell is cut with no tooltip for long rights ratios and tender figures: the new-share count is lost | `d9816002` | live | M586 | 0 |
+| `ca-check1/V-4` | [minor] [verified] Right-aligned and centred column heads are not over their values (14 px / 7 px off) | `d9816002` | live | M586 | 0 |
+| `ca-check1/V-5` | [minor] [verified] The "Recording" head is ellipsized ("Recordi…") in both themes | `d9816002` | live | M586 | 0 |
+| `ca-check1/V-6` | [minor] [verified] History timeline cuts the meeting time: every "Shareholder meeting · 14:00 WIB" shows "· 14:0…" | `d9816002` | live | M586 | 0 |
+| `ca-check1/V-7` | [minor] [verified] Type panel truncates its own label at the default width: "Shareholder mee…" (and "Shareholder m…" once the count has a thousands comma) | `d9816002` | live | M586 | 0 |
+| `ca-check1/V-8` | [major? suspected: needs the user's decision text UD for "stocks only"] [verified] Funds/ETFs are on the page although the decision is "stocks only (funds/ETFs | `c97bb984` | live | M586 | 0 |
+| `ca-check1/V-9` | [nit] [verified] No scroll cue for the hidden date columns, no shadow on the sticky Stock column when scrolled | `d9816002` | live | M586 | 0 |
+| `ca-check1/V-10` | [nit] [verified] Sticky Stock column leaks 1-2 px glyph slivers of scrolled-under cells at its right edge | `d9816002` | live | M586 | 0 |
+| `ca-check1/V-11` | [nit] [verified] Tablet (768-~1000 px): a lone "\|" separator ends the Status line | `d9816002` | live | M586 | 0 |
+| `ca-check1/V-12` | [minor] [suspected] Phone: selecting a card gives no visible result and the History/Open in Terminal sit below up to 50 cards | `d9816002` | live | M586 | 0 |
+| `ca-check1/V-13` | [nit] [verified] Empty search result suggests "Try a wider period" while the Period is paused | `d9816002` | live | M586 | 0 |
 
 ### Corporate Actions: interaksi (ca-check1 I) (20)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `ca-check1/I-1` | [minor] [verified] A full-ticker search also returns every company whose NAME contains it, and the history follows the newest row, not the ticker typed | `d9816002` | beta | M586 | 0 |
-| `ca-check1/I-2` | [minor] [verified] The Period column sorts by a start date it does not show (shareholder meetings and public exposes) | `d9816002` | beta | M586 | 0 |
-| `ca-check1/I-3` | [minor] [verified] Placeholder dates from the source are shown and sorted as real dates ("1 Jan") | `c97bb984` | beta | M586 | 0 |
-| `ca-check1/I-4` | [minor] [verified] The History header's "Close <date>" is missing for 230 of the 858 listed stocks | `c97bb984`, `d9816002` | beta | M586 | 0 |
-| `ca-check1/I-5` | [minor] [verified] The Remarks tooltip says "(the cum date)" when the price used is from an earlier day | `d9816002` | beta | M586 | 0 |
-| `ca-check1/I-6` | [minor] [verified] One shared debounce timer for the two search boxes: text typed in one box can be ignored | `d9816002` | beta | M586 | 0 |
-| `ca-check1/I-7` | [minor] [verified] The footer shows an internal table name | `d9816002` | beta | M586 | 0 |
-| `ca-check1/I-8` | [minor] [verified] Keyboard: after "Show more" is activated with Enter the focus falls to the page body | `d9816002` | beta | M586 | 0 |
-| `ca-check1/I-9` | [minor] [verified] Phone (390): selecting a row gives no visible effect; the History panel and "Open in Terminal" sit about 11,000 px below | `d9816002` | beta | M586 | 0 |
-| `ca-check1/I-10` | [minor] [verified] Custom period "Apply" with both dates empty is accepted | `d9816002` | beta | M586 | 0 |
-| `ca-check1/I-11` | [minor] [verified] A valid file with zero rows says "No corporate action type is selected" | `d9816002` | beta | M586 | 0 |
-| `ca-check1/I-12` | [minor] [verified] The width of the type panel stays at 140 px after the page has been opened on a phone width | `d9816002` | beta | M586 | 0 |
-| `ca-check1/I-13` | [nit] [verified] "Show all types" (scope note) permanently changes the type selection | `d9816002` | beta | M586 | 0 |
-| `ca-check1/I-14` | [nit] [verified] The empty-state hint "Try a wider period…" is shown while the Period is paused by a search | `d9816002` | beta | M586 | 0 |
-| `ca-check1/I-16` | [nit] [verified] Keyword help does not mention it also matches the date-role words | `d9816002` | beta | M586 | 0 |
-| `ca-check1/I-18` | [nit] [verified] "Shareholder meeting" is truncated in the type panel at the default 208 px ("Shareholder mee…", at 1440 and 1180); the History title of a warra | `d9816002` | beta | M586 | 0 |
-| `ca-check1/I-19` | [nit] [verified] Statuses recompute at midnight only on a focus or visibility event | `d9816002` | beta | M586 | 0 |
-| `ca-check1/I-20` | [nit] [verified] A dividend of "Rp 0 per share" is shown as a value | `d9816002` | beta | M586 | 0 |
-| `ca-check1/I-21` | [nit] [verified] Accessibility: Period buttons are `role=radio` but each is a tab stop and the arrow keys do nothing; `aria-selected` is set on plain table rows | `d9816002` | beta | M586 | 0 |
-| `ca-check1/I-22` | [nit] [verified] `ml.symbol`'s registry line (`shared/edge-session.ts:73`, `where:`) does not list Corporate Actions among the pages that write it (the page wri | `d9816002` | beta | M586 | 0 |
+| `ca-check1/I-1` | [minor] [verified] A full-ticker search also returns every company whose NAME contains it, and the history follows the newest row, not the ticker typed | `d9816002` | live | M586 | 0 |
+| `ca-check1/I-2` | [minor] [verified] The Period column sorts by a start date it does not show (shareholder meetings and public exposes) | `d9816002` | live | M586 | 0 |
+| `ca-check1/I-3` | [minor] [verified] Placeholder dates from the source are shown and sorted as real dates ("1 Jan") | `c97bb984` | live | M586 | 0 |
+| `ca-check1/I-4` | [minor] [verified] The History header's "Close <date>" is missing for 230 of the 858 listed stocks | `c97bb984`, `d9816002` | live | M586 | 0 |
+| `ca-check1/I-5` | [minor] [verified] The Remarks tooltip says "(the cum date)" when the price used is from an earlier day | `d9816002` | live | M586 | 0 |
+| `ca-check1/I-6` | [minor] [verified] One shared debounce timer for the two search boxes: text typed in one box can be ignored | `d9816002` | live | M586 | 0 |
+| `ca-check1/I-7` | [minor] [verified] The footer shows an internal table name | `d9816002` | live | M586 | 0 |
+| `ca-check1/I-8` | [minor] [verified] Keyboard: after "Show more" is activated with Enter the focus falls to the page body | `d9816002` | live | M586 | 0 |
+| `ca-check1/I-9` | [minor] [verified] Phone (390): selecting a row gives no visible effect; the History panel and "Open in Terminal" sit about 11,000 px below | `d9816002` | live | M586 | 0 |
+| `ca-check1/I-10` | [minor] [verified] Custom period "Apply" with both dates empty is accepted | `d9816002` | live | M586 | 0 |
+| `ca-check1/I-11` | [minor] [verified] A valid file with zero rows says "No corporate action type is selected" | `d9816002` | live | M586 | 0 |
+| `ca-check1/I-12` | [minor] [verified] The width of the type panel stays at 140 px after the page has been opened on a phone width | `d9816002` | live | M586 | 0 |
+| `ca-check1/I-13` | [nit] [verified] "Show all types" (scope note) permanently changes the type selection | `d9816002` | live | M586 | 0 |
+| `ca-check1/I-14` | [nit] [verified] The empty-state hint "Try a wider period…" is shown while the Period is paused by a search | `d9816002` | live | M586 | 0 |
+| `ca-check1/I-16` | [nit] [verified] Keyword help does not mention it also matches the date-role words | `d9816002` | live | M586 | 0 |
+| `ca-check1/I-18` | [nit] [verified] "Shareholder meeting" is truncated in the type panel at the default 208 px ("Shareholder mee…", at 1440 and 1180); the History title of a warra | `d9816002` | live | M586 | 0 |
+| `ca-check1/I-19` | [nit] [verified] Statuses recompute at midnight only on a focus or visibility event | `d9816002` | live | M586 | 0 |
+| `ca-check1/I-20` | [nit] [verified] A dividend of "Rp 0 per share" is shown as a value | `d9816002` | live | M586 | 0 |
+| `ca-check1/I-21` | [nit] [verified] Accessibility: Period buttons are `role=radio` but each is a tab stop and the arrow keys do nothing; `aria-selected` is set on plain table rows | `d9816002` | live | M586 | 0 |
+| `ca-check1/I-22` | [nit] [verified] `ml.symbol`'s registry line (`shared/edge-session.ts:73`, `where:`) does not list Corporate Actions among the pages that write it (the page wri | `d9816002` | live | M586 | 0 |
 
 ### Corporate Actions: integritas data (ca-check1 D) (6)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `ca-check1/D-1` | [minor] [verified] Past events of a ticker whose price history stopped say "the reference day has not come yet" | `c97bb984`, `d9816002` | beta | M586 | 0 |
-| `ca-check1/D-2` | [minor] [verified] Tooltip names "the cum date" / "the offer period's end" although the close used is another day (UD101 wording) | `d9816002` | beta | M586 | 0 |
-| `ca-check1/D-3` | [nit] [verified] Double rounding: the file rounds to 4 decimals, the page rounds again, 28 of 6,706 shown figures are off by 0.01 | `c97bb984`, `d9816002` | beta | M586 | 0 |
-| `ca-check1/D-4` | [minor] [verified: leak; suspected: identity] ETFs and a warrant series pass the "stocks only" filter and are labelled "possibly newly listed, suspended or deli | `c97bb984` | beta | M586 | 0 |
-| `ca-check1/D-7` | [nit] [verified on a fixture, latent] Reason text for a tender with no end date, and for a dividend without cum date | `c97bb984`, `d9816002` | beta | M586 | 0 |
-| `ca-check1/D-8` | [nit] [verified] `changed_terms` does not see a change of ticker, instrument code or date role | `c97bb984` | beta | M586 | 0 |
+| `ca-check1/D-1` | [minor] [verified] Past events of a ticker whose price history stopped say "the reference day has not come yet" | `c97bb984`, `d9816002` | live | M586 | 0 |
+| `ca-check1/D-2` | [minor] [verified] Tooltip names "the cum date" / "the offer period's end" although the close used is another day (UD101 wording) | `d9816002` | live | M586 | 0 |
+| `ca-check1/D-3` | [nit] [verified] Double rounding: the file rounds to 4 decimals, the page rounds again, 28 of 6,706 shown figures are off by 0.01 | `c97bb984`, `d9816002` | live | M586 | 0 |
+| `ca-check1/D-4` | [minor] [verified: leak; suspected: identity] ETFs and a warrant series pass the "stocks only" filter and are labelled "possibly newly listed, suspended or deli | `c97bb984` | live | M586 | 0 |
+| `ca-check1/D-7` | [nit] [verified on a fixture, latent] Reason text for a tender with no end date, and for a dividend without cum date | `c97bb984`, `d9816002` | live | M586 | 0 |
+| `ca-check1/D-8` | [nit] [verified] `changed_terms` does not see a change of ticker, instrument code or date role | `c97bb984` | live | M586 | 0 |
 
 ### Corporate Actions: backend dan alur (ca-check1 B) (5)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `ca-check1/B-1` | [minor] [verified] The page's "Events to <date>" pill dates the last round that ADDED events, not the last Stockbit load | `c97bb984`, `d9816002` | beta | M586 | 0 |
-| `ca-check1/B-2` | [minor] [verified from repo] UD102's premise is out of date: a stockbit-updater upload no longer starts a round | `c97bb984` | beta | M586 | 0 |
-| `ca-check1/B-4` | [nit] [suspected] The build reads its six statements in autocommit, not one snapshot | `c97bb984` | beta | M586 | 0 |
-| `ca-check1/B-6` | [nit] [verified] Failed round after the events commit, and the ad hoc job, do not start the publisher | `c97bb984` | beta | M586 | 0 |
-| `ca-check1/B-7` | [nit] [verified] Two codes outside the universe that are not stocks show as "outside EDGE's list" | `c97bb984` | beta | M586 | 0 |
+| `ca-check1/B-1` | [minor] [verified] The page's "Events to <date>" pill dates the last round that ADDED events, not the last Stockbit load | `c97bb984`, `d9816002` | live | M586 | 0 |
+| `ca-check1/B-2` | [minor] [verified from repo] UD102's premise is out of date: a stockbit-updater upload no longer starts a round | `c97bb984` | live | M586 | 0 |
+| `ca-check1/B-4` | [nit] [suspected] The build reads its six statements in autocommit, not one snapshot | `c97bb984` | live | M586 | 0 |
+| `ca-check1/B-6` | [nit] [verified] Failed round after the events commit, and the ad hoc job, do not start the publisher | `c97bb984` | live | M586 | 0 |
+| `ca-check1/B-7` | [nit] [verified] Two codes outside the universe that are not stocks show as "outside EDGE's list" | `c97bb984` | live | M586 | 0 |
 
 ### Sector Analysis: zoom dan hover grafik (W4) (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M588` | A zoom that moves a hovered scatter dot away leaves every dot faded and its hint shown | `dd9be840` | beta | M588 | 0 |
+| `errors/M588` | A zoom that moves a hovered scatter dot away leaves every dot faded and its hint shown | `dd9be840` | live | M588 | 0 |
 
 ## Hitungan per status
 

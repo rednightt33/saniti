@@ -19070,3 +19070,9 @@ untuk berbayar"
 - **Migrasi `20261205_050`** (paid memegang `corp_actions.view`): DRYRUN `f494748d`, APPLY `7a9fc487` di dev.
 - **Langkah berikut:** commit migrasi dan tes ke `main` (beta deploy, tanpa perubahan tampilan), CI hijau, cek tidak ada
   run pengguna aktif, lalu `live` maju ke commit itu, smoke dari luar.
+
+**User 2026-12-05 (verbatim):** "go, jalankan langkah 1-5"
+- **Selesai:** `main` `c5ddd6a5` (edge-bff `8e66abad` SUCCESS), CI hijau semua, tidak ada run pengguna aktif, `live`
+  `53b4fafb` → `c5ddd6a5` (edge-bff-live `5cedd8b2` SUCCESS, `/version` `c5ddd6a5`), smoke HTTP, browser dan contoh OK;
+  Corporate Actions terkunci untuk pengunjung. Belum dicek dari sini: akun berbayar (owner mengecek sisi admin).
+  RAILWAY_CHANGELOG 2026-12-05, LIVE_PROMOTION.md §7.

@@ -8903,7 +8903,7 @@ in its staleness check.
   line 610. Fourth recurrence: a script that moves the pointers by each file's line diff (the one used here, in the
   session's scratchpad) is proposed to the user (M585).
 
-### M588 — A zoom that moves a hovered scatter dot away leaves every dot faded and the dot's hint shown (2026-12-05; fixed in `dd9be840`, on the beta since 2026-12-05 (`d667028e`); tested by its author only)
+### M588 — A zoom that moves a hovered scatter dot away leaves every dot faded and the dot's hint shown (2026-12-05; fixed in `dd9be840`, on the beta since 2026-12-05 (`d667028e`) and on the live site since 2026-12-05 (`c5ddd6a5`); tested by its author only)
 
 - **Symptom:** on the beta (`40398f1c`, EXEC-SELECT-HOVER W4), Momentum: horizon vs horizon after four wheel steps with the
   pointer on the Properties dot: every dot drawn pale and the hint "Properties & Real Estate · Return 3M −21.1% · 1M +0.8%"
@@ -8937,7 +8937,7 @@ in its staleness check.
 - **Lesson:** a test built on the clock needs the clock pinned or the boundary avoided; a red run on files a deploy did not
   touch is first rerun and then recorded, not ignored.
 
-### M586 — Check ca-check1 of the Corporate Actions page: 51 findings of four checkers (visual, interactions, data integrity, backend), 44 fixed (2026-11-30; fixed in `c97bb984`, `d9816002`, on the beta since 2026-11-30 (`4eebd74b`); tested by its author only; 7 asked, UD103-UD107)
+### M586 — Check ca-check1 of the Corporate Actions page: 51 findings of four checkers (visual, interactions, data integrity, backend), 44 fixed (2026-11-30; fixed in `c97bb984`, `d9816002`, on the beta since 2026-11-30 (`4eebd74b`) and on the live site since 2026-12-05 (`c5ddd6a5`); tested by its author only; 7 asked, UD103-UD107)
 
 - **Found:** the user ordered the check before the first deploy (UD100: "jalankan pengecekan 4 agents sonnet 5.5 high,
   visual, data integrity dll Benarkan temuannya apabila ada temuan"). Four Sonnet high checkers (run `ca-check1`; their
@@ -8979,7 +8979,7 @@ in its staleness check.
 - **Lesson:** a code missing from the reference list is not therefore a stock: classify it by its shape and by the list's
   own classes; a placeholder date is no date.
 
-### M585 — EXEC-CORP-ACTION branch CI red: tests that read a changed file indirectly were not in the targeted runs, and a page id with an underscore was invisible to two patterns (2026-11-30; fixed in `7367ff28`, `345396ef`, `5227715b`, on the beta since 2026-11-30 (`4eebd74b`); tested by its author only)
+### M585 — EXEC-CORP-ACTION branch CI red: tests that read a changed file indirectly were not in the targeted runs, and a page id with an underscore was invisible to two patterns (2026-11-30; fixed in `7367ff28`, `345396ef`, `5227715b`, on the beta since 2026-11-30 (`4eebd74b`) and on the live site since 2026-12-05 (`c5ddd6a5`); tested by its author only)
 
 - **Symptom:** after F2-F5 were pushed to `claude/keen-turing-56vw7y`, CI failed in four places: screener-worker
   (SCREENER_ONBOARDING.md pointers, M467), repository-scripts (`scripts/tests/test_corp_action_formulas_doc.py` still named
@@ -9004,7 +9004,7 @@ in its staleness check.
   pointer test, `scripts/tests`, the edge-bff tests parametrised over tabs) or read the branch's CI to its end before
   reporting; an id pattern is written from the catalog's own rule (`[a-z][a-z0-9_]*`), not from today's ids.
 
-### M584 — The Postgres restart check refused on every run: a service of another environment has no instance in dev (2026-11-30; fixed in `f0390901`, on the beta since 2026-11-30 (`4eebd74b`) and uploaded to postgres-memory-cron 2026-11-30 (`dd5d80fc`); tested by its author only)
+### M584 — The Postgres restart check refused on every run: a service of another environment has no instance in dev (2026-11-30; fixed in `f0390901`, on the beta since 2026-11-30 (`4eebd74b`) and on the live site since 2026-12-05 (`c5ddd6a5`) and uploaded to postgres-memory-cron 2026-11-30 (`dd5d80fc`); tested by its author only)
 
 - **Symptom:** both EXEC-CORP-ACTION F0 jobs (`scripts/onboarding/run_job.sh`, 2026-11-30 ~09:30 UTC) ended with
   `POSTGRES_MEMORY_CHECK` / `Railway refused: ServiceInstance not found`; `python3 scripts/restart_postgres.py` alone gave the
@@ -9081,7 +9081,7 @@ in its staleness check.
 - **Lesson:** a per-share amount and a price must be on the same share basis before they are divided; a split-adjusted
   history is not the price an investor saw on that day.
 
-### M582 — Rows showed through a band between the Radar's stuck Candidates head and its copied column heads (2026-11-29; fixed in `10db43c4`, on the beta since 2026-11-30 (`4eebd74b`); tested by its author only; not reproduced on the fixture)
+### M582 — Rows showed through a band between the Radar's stuck Candidates head and its copied column heads (2026-11-29; fixed in `10db43c4`, on the beta since 2026-11-30 (`4eebd74b`) and on the live site since 2026-12-05 (`c5ddd6a5`); tested by its author only; not reproduced on the fixture)
 
 - **The user's words (2026-11-29, a screenshot of the beta, S2):** "liat Ss terlampir sepertinya ada space yang menyebabkan kalau
   kita scroll maka ada gap yang membuat somehow \"transparant\" perbaiki - masukan exec." A table row's lower edge showed in a
@@ -9096,7 +9096,7 @@ in its staleness check.
   The look checks of the frozen head pass (view.mjs 3, check3 5).
 - **Lesson:** a sticky head with a separate hanging copy needs one opaque surface from the head's top to the copy's bottom.
 
-### M581 — The user's screenshots of the Radar on the beta after check 3: the column heads' top rule, the board rows' scrollbars, one height for a filter's head and its cards, the day chart short of its box; and the Sector drill-down arrow's tap area (2026-11-28; fixed in `db47c2c1`, `5ef61ecc`, `6cad8b00`, `46833726`, on the beta since 2026-11-28 (`46833726`); tested by its author only)
+### M581 — The user's screenshots of the Radar on the beta after check 3: the column heads' top rule, the board rows' scrollbars, one height for a filter's head and its cards, the day chart short of its box; and the Sector drill-down arrow's tap area (2026-11-28; fixed in `db47c2c1`, `5ef61ecc`, `6cad8b00`, `46833726`, on the beta since 2026-11-28 (`46833726`) and on the live site since 2026-12-05 (`c5ddd6a5`); tested by its author only)
 
 - **The user's words (2026-11-28, before the deploy to `main`):** "Di bagian kolom, ... kolomnya itu kurang grid line yang
   bagian atas ... kalau kita scroll down, something is missing about the column header"; "banyak banget scroll bar
@@ -9140,7 +9140,7 @@ in its staleness check.
   stops them), so the example needs its own CSS path; before pushing a change of a page's behaviour, run its
   Postgres-backed browser tests locally with a throwaway Postgres.
 
-### M580 — Check 3: 31 findings of five checkers on EXEC-RADAR-VIEW and Sector V11-V13 (2026-11-28; fixed in `6a500c58`, `c934e3f0`, on the beta since 2026-11-28 (`46833726`); tested by its author only; one part asked, UD87)
+### M580 — Check 3: 31 findings of five checkers on EXEC-RADAR-VIEW and Sector V11-V13 (2026-11-28; fixed in `6a500c58`, `c934e3f0`, on the beta since 2026-11-28 (`46833726`) and on the live site since 2026-12-05 (`c5ddd6a5`); tested by its author only; one part asked, UD87)
 
 - **The user's words (2026-11-28):** "assign 5 sonnet 5.5 medium untuk cek, fix temuan". Five Sonnet agents at medium effort
   checked the local builds of the beta's code (`bf0c4100`): the Radar board (`agents_20261128-radar-board`, RB), the
@@ -9189,7 +9189,7 @@ in its staleness check.
 - **Lesson:** a page check measures the box the page scrolls in and the place a reader keeps across a redraw; a scan
   reads code as a reader of the source sees it (strings and markup whole), on every page that shows text.
 
-### M579 — Two blind spots of the page checks, found while building EXEC-RADAR-VIEW and V11-V13 (2026-11-28; fixed in `02987eec`, `c444ff88`, on the beta since 2026-11-28 (`bf0c4100`))
+### M579 — Two blind spots of the page checks, found while building EXEC-RADAR-VIEW and V11-V13 (2026-11-28; fixed in `02987eec`, `c444ff88`, on the beta since 2026-11-28 (`bf0c4100`) and on the live site since 2026-12-05 (`c5ddd6a5`))
 
 - **Symptom 1:** `apps/edge-bff/tests/test_storage_registry.py` reads the shell and each page's `src/`, but of `shared/` only
   `edge-session.ts`. When the issuer-logo reader moved to `shared/issuer-logos.ts` (the Watchlist and the Radar share it),
@@ -9212,7 +9212,7 @@ in its staleness check.
 - **Lesson:** when code moves into a shared module, run the checks that scan the pages for that kind of code and see that
   they read the new place.
 
-### M578 — The limits left by check 2, UD80, UD81, and the agent's own quick check of the 21 fixes (2026-11-27; fixed in `c43f3512`, on the beta since 2026-11-27 (`e79caada`); tested by its author only)
+### M578 — The limits left by check 2, UD80, UD81, and the agent's own quick check of the 21 fixes (2026-11-27; fixed in `c43f3512`, on the beta since 2026-11-27 (`e79caada`) and on the live site since 2026-12-05 (`c5ddd6a5`); tested by its author only)
 
 - **The user's words (2026-11-27):** "Bereskan batas yang masih ada. ud 80 oke dgn rekomendasi. ud 81 oke dgn rekomendasi
   Jalankan, dan cek hasilnya (oleh kamu, bukan subagent) - Also quick check terhadap 21 perbaikan yang sudah sempat
@@ -9277,7 +9277,7 @@ in its staleness check.
 - **Lesson:** after a push to `main`, read the deployment of each service to its end, not only CI; a deploy can fail
   outside the code while the old version keeps serving, so `/version` is the check that the beta moved.
 
-### M576 — Sector Analysis check 2: 27 findings of five checkers on the visual round 2 (2026-11-27; fixed in `90bf33f0`, `3a597e76`, on the beta since 2026-11-27 (`72c09231`); two parts asked, UD80-UD81)
+### M576 — Sector Analysis check 2: 27 findings of five checkers on the visual round 2 (2026-11-27; fixed in `90bf33f0`, `3a597e76`, on the beta since 2026-11-27 (`72c09231`) and on the live site since 2026-12-05 (`c5ddd6a5`); two parts asked, UD80-UD81)
 
 - **Symptom (runs `agents_20261127-sector-r2-{ovrs,rotpm,brdt,mobex}` and `agents_20261127-edge-r2-wide`, Sonnet medium,
   the user's order of 2026-11-27; journals in `verification/sector_analysis/check2/`):** 27 findings on the branch's
@@ -9317,7 +9317,7 @@ in its staleness check.
   that page's densest layout; a reset that follows a shared rule is caught by a specificity test, not by eye; a colour
   or word shown for a value is derived from what is printed and from the input in use.
 
-### M575 — Sector Analysis check 1: 52 findings of five page checkers on the beta (2026-11-27; fixed in `29535145`, `1ccbe90d`, on the beta since 2026-11-27 (`72c09231`); four parts answered, UD71-UD74)
+### M575 — Sector Analysis check 1: 52 findings of five page checkers on the beta (2026-11-27; fixed in `29535145`, `1ccbe90d`, on the beta since 2026-11-27 (`72c09231`) and on the live site since 2026-12-05 (`c5ddd6a5`); four parts answered, UD71-UD74)
 
 - **Symptom (runs `agents_20261127-sector-{data,ovrs,rotpm,brdt,mobex}`, Sonnet medium, the user's order of
   2026-11-27; journals in `verification/sector_analysis/check1/`):** 52 findings, 6 major, 21 minor, 25 nit, on the
