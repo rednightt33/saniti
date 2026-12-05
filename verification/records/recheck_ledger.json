@@ -16618,6 +16618,56 @@
    "recheck_action": "Run the AUDIT.md interactions and CONTRACT.md 5.2 on the beta; compare figures with the stored rows; check the refusals and the plan locks.",
    "evidence": "EXEC.md EXEC-BROKER-PNL; verification/broker_pnl/CONTRACT.md",
    "from": "feature"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
+   "key": "errors/M590",
+   "execution": "EXEC-BROKER-PNL",
+   "area": "Publisher: catatan kegagalan halaman",
+   "finding_id": "M590",
+   "title": "A page family's build failure logged only the exception class, so our own SQL's refusal hid its cause",
+   "finding": "ERRORS M590 symptom: the publisher run logged broker_pnl_failed step=\"build\" error=\"RaiseException\" kept=0 and nothing else; the cause could not be read.",
+   "errors": [
+    "M590"
+   ],
+   "fix_commits": [
+    "b3d325b5"
+   ],
+   "fix_note": "publisher.py raised_message, logged as message on a page family build failure",
+   "author_test": "tests/test_broker_pnl.py: the refusal sentence logged, a driver error host not; dev run 17:39 UTC logged the sentence",
+   "recheck_action": "Make a page family build raise a RaiseException and a driver error; check the log; check the other families use the same path.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M590"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
+   "key": "errors/M591",
+   "execution": "EXEC-BROKER-PNL",
+   "area": "Publisher: Broker P&L basis",
+   "finding_id": "M591",
+   "title": "The Broker P&L refresh refused the publisher's basis decisions: one was a warrant's",
+   "finding": "ERRORS M591 symptom: refresh_feature_09 refused the run's basis decisions (\"1 basis rows are not {...}\"); no Broker P&L file was published.",
+   "errors": [
+    "M591"
+   ],
+   "fix_commits": [
+    "fb999d39"
+   ],
+   "fix_note": "broker_pnl.in_universe before the refresh and in the stamp",
+   "author_test": "tests/test_broker_pnl.py (CYBR-W left out); basis check jobs 2fad6388 and 8f0c63a4; the dev Run Now after the upload",
+   "recheck_action": "Check every row the refresh gets is a ticker of feature_09_universe(); look for other lists built over kind_of stocks handed to a narrower consumer.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M591"
   }
  ]
 }

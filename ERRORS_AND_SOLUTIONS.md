@@ -8903,6 +8903,47 @@ in its staleness check.
   line 610. Fourth recurrence: a script that moves the pointers by each file's line diff (the one used here, in the
   session's scratchpad) is proposed to the user (M585).
 
+### M591 — The Broker P&L refresh refused the publisher's basis decisions: one was a warrant's (2026-12-05; fixed in `fb999d39`, on the branch; uploaded to terminal-publisher 2026-12-05 (`3385018e`); tested by its author only)
+
+- **Symptom:** the publisher's Run Now on dev after the P7 upload (17:29 and 17:39 UTC) ended its Broker P&L family with
+  `broker_pnl_failed step="build" error="RaiseException"`; with M590's log, the sentence of `refresh_feature_09`:
+  "1 basis rows are not {"ticker": "ABCD", ...}". No Broker P&L file was published; every other family ran as before.
+- **Root cause (verified):** `publisher.run_basis` takes every ticker with a price action that `kind_of` reads as a stock,
+  and `kind_of` reads every ticker that is not an index as a stock (`publisher.py` `kind_of`). The price actions since
+  2025-01-02 include the warrant **CYBR-W** (basis check job `8f0c63a4`: 63 tickers, CYBR-W among them).
+  `refresh_feature_09` refuses a ticker that is not `^[A-Z0-9]{1,12}$` and refuses the whole set with it. Every other
+  row passes the check:
+  - the 66 decisions the current code measures from the database pass (job `2fad6388`, the function's own predicate);
+  - the 64 rows of the published events files of the 61 share codes pass (read through the beta's Terminal relay).
+
+  **Class:** a list the publisher builds over "stocks" (every non-index ticker) handed to a consumer whose universe is
+  narrower (UD119: common stocks only). The other consumers of `run_basis`'s rows: none (`USES_BASIS` is the Broker
+  P&L's alone); the Terminal and the Screener read the basis per ticker from the events files, where a warrant's own
+  basis is right.
+- **Solution:** `broker_pnl.in_universe` keeps the decisions to `feature_09_universe()` (the walk's one definition of its
+  universe) before the refresh and in the stamp; a warrant's decision never reaches the refresh.
+  `tests/test_broker_pnl.py`: a CYBR-W decision is left out, the stamp is unchanged by it, the refresh gets ABCD and EFGH.
+- **Status:** FIXED in `fb999d39`, uploaded to terminal-publisher (`3385018e`, from `ceaa4e64`); its Run Now at
+  17:54 UTC checks it. Tested by its author only.
+- **Lesson:** a set sent to a function that refuses the whole set for one bad row is filtered by that function's own
+  definition of what it takes (here its universe function), not by the sender's wider notion.
+
+### M590 — A page family's build failure logged only the exception class, so our own SQL's refusal hid its cause (2026-12-05; fixed in `b3d325b5`, on the branch; uploaded to terminal-publisher 2026-12-05; tested by its author only)
+
+- **Symptom:** the first P7 Run Now (17:29 UTC) logged `broker_pnl_failed step="build" error="RaiseException" kept=0`
+  and nothing else: the cause could not be read.
+- **Root cause (verified, `publisher.py` the page family's `except`):** every build failure logs `type(e).__name__` only,
+  on purpose, because a driver error may carry connection details. A PL/pgSQL `RAISE EXCEPTION` is a sentence we wrote
+  (the refresh functions' checks), holds no connection detail, and is the one thing that names the cause. **Class:**
+  every page family whose build calls a SQL function with its own checks (radar, overview, sector, corp_actions,
+  watchlist, broker_pnl).
+- **Solution:** `raised_message(e)`: for psycopg's `RaiseException`, its primary message, at most 400 characters, is
+  logged as `message`; any other error stays its class only. `tests/test_broker_pnl.py`: the refusal's sentence is
+  logged; a driver error's host is not.
+- **Status:** FIXED in `b3d325b5`, uploaded to terminal-publisher (`e611b501`, then `3385018e`); the 17:39 UTC run logged
+  the sentence that found M591. Tested by its author only.
+- **Lesson:** a log that hides driver details may still say what our own code refused.
+
 ### M589 — Every runner job stopped at `DEPLOYMENT_LIST_FAILED` in a session holding both Railway credentials (2026-12-05; fixed in `73afa2cc`, on the branch; tested by its author only)
 
 - **Symptom:** `verification/broker_pnl/walk_check/run.sh` (scripts/onboarding/run_job.sh) printed `DEPLOYMENT_LIST_FAILED`
