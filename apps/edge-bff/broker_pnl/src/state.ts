@@ -14,8 +14,6 @@ export const S = {
   api: null as unknown as PnlApi,
   status: 'loading' as 'loading' | 'ready' | 'error' | 'empty',
   error: null as PnlError | null,
-  /** a newer publication could not be read while data is on screen (the page keeps it) */
-  stale: null as PnlError | null,
   index: null as PageIndex | null,
   meta: null as Meta | null,
   u: null as M.Universe | null,

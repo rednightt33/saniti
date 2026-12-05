@@ -315,6 +315,8 @@ await step('W1 the cost window: opens centred, its table pins, Escape closes and
   await open();
   await page.click('#trap .fwx'); await settle(700);
   must(await page.locator('.fw:not(.fw-full)').count() === 1, 'no window');
+  for (let k = 0; k < 40; k++) await page.keyboard.press('Tab');
+  must(await page.evaluate(() => !!document.activeElement?.closest('.fw')), 'Tab left the window (the dialog keeps the keyboard inside)');
   const sub = await text('.fw .fw-dt span'), listed = await page.locator('.fw table[data-tb="trap"] tbody tr[data-id]:not([hidden])').count();
   must(new RegExp(`^${listed} holding`).test(sub), `the subtitle says "${sub}" for ${listed} rows (D-10)`);
   await page.click('.fw table[data-tb="trap"] tbody tr[data-id] >> nth=0'); await settle(250);

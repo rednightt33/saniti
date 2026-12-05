@@ -159,7 +159,7 @@ export function lwChart(host: RsHost, c: LwCtx, w: number, h: number, o: LwOpts 
   // the legend: the day's group net and the cumulative net (2D), the last day when no crosshair
   const legend = (i: number | null) => {
     const k = i ?? n - 1, v = gnl[k];
-    lg.innerHTML = `<b>${M.fD(prep.dates[s0 + k])}</b> <span>·</span> <span>${W.lw.groupNet}</span> <b class="${M.cls(v)}">${M.fK(v)}</b>${o.cum ? ` <span>·</span> <span>${W.lw.cumulative}</span> <b class="${M.cls(CUM[k])}">${M.fK(CUM[k])}</b>` : ''}`;
+    lg.innerHTML = `<b>${M.fD(prep.dates[s0 + k])}</b> <span>·</span> <span>${W.lw.groupNet}</span> <b class="${M.cls(v)}">${M.fK(v)}</b>${o.cum ? ` <span>·</span> <span>${W.lw.cumulative}</span> <b class="${M.cls(CUM[k])}">${M.fK(CUM[k])}</b>` : ''}${hasO ? '' : `<span>${W.lw.closeOnly}</span>`}`;
   };
   legend(null);
   const gidx = new Map(prep.dates.map((d, k) => [d, k]));

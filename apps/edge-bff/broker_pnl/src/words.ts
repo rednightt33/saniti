@@ -92,7 +92,7 @@ export const W = {
     heads: { key: 'Broker', inv: 'Lots held', invS: 'Lots', share: 'Share', avg: 'Avg cost', avgS: 'Avg', dist: 'Close vs cost', distS: 'vs cost' },
     foot: (n: number, lots: string) => `${n} holders · ${lots} lots · click to select`,
     other: (n: number) => `Other ${n}`, close: 'Close', show: 'Show on the chart', hide: 'Hide on the chart',
-    axX: 'Session date', axY: 'Lots held', axR: 'Close (Rp)', none: 'No stock selected',
+    axX: 'Session date', axY: 'Lots held', axR: 'Close (Rp)',
   },
   win: {
     close: 'Close window', expand: (l: string) => `Expand ${l}`, expandTip: 'Expand',
@@ -146,7 +146,6 @@ export const W = {
   status: {
     loading: 'Loading the Broker P&L…', retry: 'Try again',
     failed: 'The Broker P&L could not be loaded.', empty: 'No stock in the data yet.', emptySub: 'The publisher has not written the Broker P&L files yet. Try again after the next broker round.',
-    refreshFailed: (d: string) => `A newer file could not be read · still showing the data as of ${d}.`,
   },
   notes: {
     short: (n: number) => `Only ${n} sessions of history: the period is cut to them`,

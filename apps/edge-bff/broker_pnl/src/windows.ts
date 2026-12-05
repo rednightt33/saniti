@@ -49,6 +49,15 @@ export function fwOpen(id: string, arg = '') {
   el.classList.toggle('fw-full', big);
   fit();
   ($('.fw-x', el) as HTMLElement).onclick = () => fwClose();
+  // a modal window keeps the keyboard inside it (Tab and Shift + Tab cycle), as the design system's dialog
+  el.addEventListener('keydown', e => {
+    if (e.key !== 'Tab') return;
+    const f = $$('button,input,[tabindex="0"],th[tabindex],tr[tabindex]', el).filter(x => x.getClientRects().length && !(x as HTMLButtonElement).disabled && !x.closest('[hidden]'));
+    if (!f.length) return;
+    const i = f.indexOf(document.activeElement as HTMLElement);
+    if (e.shiftKey && (i <= 0)) { e.preventDefault(); f[f.length - 1].focus() }
+    else if (!e.shiftKey && (i === f.length - 1 || i < 0)) { e.preventDefault(); f[0].focus() }
+  });
   const h = $('.fw-h', el) as HTMLElement;
   h.addEventListener('pointerdown', e => {
     if ((e.target as HTMLElement).closest('button') || el.classList.contains('fw-full')) return;

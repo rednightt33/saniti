@@ -342,7 +342,6 @@ body.fw-drag,body.fw-drag *{user-select:none!important}
 .lw-xt{position:absolute;left:20px;right:0;bottom:2px;text-align:center;font-size:11px;font-weight:500;color:var(--text-2)}
 .lw-rs{right:12px;top:34px}
 .lw-bks{position:absolute;inset:0;pointer-events:none;z-index:2}.lw-bk{position:absolute;height:18px;line-height:18px;padding:0 6px;border-radius:3px;font-size:11px;font-weight:600;color:var(--surface);white-space:nowrap}
-.lw-closeonly .lw-lg::after{content:' · close only (no open/high/low in the data)';color:var(--text-3)}
 
 /* ---------- broker groups ---------- */
 .bgp{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:999px;border:1px solid var(--border);background:var(--surface);font-size:11.5px;font-weight:600;white-space:nowrap}
