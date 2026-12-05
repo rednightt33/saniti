@@ -16745,6 +16745,31 @@
    "author_test": "page vitest 87; look check 34 steps on the fixture",
    "recheck_action": "Run the interactions above on the beta; the look check.",
    "evidence": "EXEC.md EXEC-BROKER-PNL (the user 2026-12-05)"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
+   "key": "errors/M595",
+   "execution": "EXEC-BROKER-PNL",
+   "area": "CI: pembaca railway.ts",
+   "finding_id": "M595",
+   "title": "CI terminal-api red on the branch: a commented service block in railway.ts was read as a service",
+   "finding": "ERRORS M595 symptom: CI terminal-api failed at 8b8ab0d2, test_railway_healthcheck_probes_the_port_the_app_listens_on: \"broker-pnl-worker: healthcheck on port 8080 without PORT\".",
+   "errors": [
+    "M595"
+   ],
+   "fix_commits": [
+    "b87b19f4"
+   ],
+   "fix_note": "test_api.py railway_declarations() strips line comments before the railway.ts walks",
+   "author_test": "terminal-api suite 196 passed locally; CI on the fix commit",
+   "recheck_action": "Add a commented service block with a healthcheck to railway.ts in a scratch copy and run the test; look for other readers of railway.ts that walk every service.",
+   "evidence": "ERRORS M595; CI job terminal-api at 8b8ab0d2"
   }
  ]
 }

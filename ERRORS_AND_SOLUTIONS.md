@@ -8903,6 +8903,24 @@ in its staleness check.
   line 610. Fourth recurrence: a script that moves the pointers by each file's line diff (the one used here, in the
   session's scratchpad) is proposed to the user (M585).
 
+### M595 — CI terminal-api red on the branch: a commented service block in railway.ts was read as a service (2026-12-05; fixed in `b87b19f4` on the branch, not deployed: a test only; tested by its author only)
+
+- **Symptom:** CI on the session branch at `8b8ab0d2`: job terminal-api failed, 1 of 201,
+  `test_railway_healthcheck_probes_the_port_the_app_listens_on`: "broker-pnl-worker: healthcheck on port 8080 without
+  PORT". Every other job was green.
+- **Root cause (verified):** BP-SVC added the planned `broker-pnl-worker` to `.railway/railway.ts` as a commented
+  `service("broker-pnl-worker", {...})` block (the service is not created). The test walks every
+  `service("…", {…\n  });` by regex without skipping comments; the commented block ends with `  // });`, so the match ran
+  on into the next real service, took its rootDirectory's Dockerfile (a fixed `--port 8080`) and the commented block's
+  `env:` (no PORT). **Class:** a text reader of an IaC file that treats comments as declarations; the other readers of
+  railway.ts name one service each (`test_api.py` terminal-api block, `test_cp0_runner_key.py`, `screener_vars.py`,
+  `generate_ai_models_doc.py`), so only a walk over every service hit it.
+- **Solution:** `railway_declarations()` in `apps/terminal-api/tests/test_api.py` strips line comments before both
+  railway.ts walks of that file. terminal-api suite 196 passed locally.
+- **Status:** FIXED in `b87b19f4` on the branch. Tested by its author only.
+- **Lesson:** a reader of a declaration file parses declarations, never comments; a planned resource may stay commented
+  only where every reader skips comments.
+
 ### M594 — Node 22.23.4 ignores a worker thread's heap limit (`resourceLimits.maxOldGenerationSizeMb`): two screener-worker heap tests fail locally (2026-12-05; open: the production version not read yet)
 
 - **Symptom:** while building the broker-pnl-worker (EXEC-BROKER-PNL BP-SVC), the screener-worker tests 69-70

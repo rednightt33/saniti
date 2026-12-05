@@ -33,7 +33,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Fitur: halaman Broker P&L (EXEC-BROKER-PNL) | `feature/broker-pnl-layout` | The Broker P&L page without its side panel: the Stocks table on the whole row, the Ticker picker in its head, Open in Terminal on the cost card | `886c7e33` | branch |
 | Fitur: service broker-pnl-worker (EXEC-BROKER-PNL BP-SVC) | `feature/broker-pnl-worker` | The broker-pnl-worker (aggregate and Custom from the broker day files in memory), the publisher's broker days from 2025-01-02 and edge-bff's switch | `3271848c`, `1d722720`, `fafdc56b`, `cf0680bf` | branch |
 
-## Menunggu uji ulang: 308 item
+## Menunggu uji ulang: 309 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -72,6 +72,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Alat kerja: job runner Railway | EXEC-BROKER-PNL | 1 | 0 | 1 | 0 | 0 | 0 |
 | Publisher: catatan kegagalan halaman | EXEC-BROKER-PNL | 1 | 0 | 1 | 0 | 0 | 0 |
 | Publisher: Broker P&L basis | EXEC-BROKER-PNL | 2 | 0 | 1 | 1 | 0 | 0 |
+| CI: pembaca railway.ts | EXEC-BROKER-PNL | 1 | 0 | 0 | 1 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -546,11 +547,17 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M591` | The Broker P&L refresh refused the publisher's basis decisions: one was a warrant's | `fb999d39` | beta | M591 | 0 |
 | `errors/M592` | The Broker P&L meta file rounded the basis factor to 10 decimals | `1d722720` | branch | M592 | 0 |
 
+### CI: pembaca railway.ts (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M595` | CI terminal-api red on the branch: a commented service block in railway.ts was read as a service | `b87b19f4` | branch | M595 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 308 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 309 |
 | `fixed` | diuji ulang agen lain: beres | 196 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 8 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -560,7 +567,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 5 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 7 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 0 |
-| **Total** | | **626** |
+| **Total** | | **627** |
 
 Dari 98 baris `open`, 33 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).
