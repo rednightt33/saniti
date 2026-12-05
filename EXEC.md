@@ -16813,6 +16813,16 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD113 | (answered 2026-12-05: A, "UD113 A, UD114 A, go") EXEC-SELECT-HOVER W4 (2026-12-05): the handoff v2 (1A, 1C) puts the line charts' Y chip at the value under the pointer (free crosshair); UD110 A (2026-11-30) put it at the value of the pointed line on that date. Which one for % Above EMA, Cumulative return, Relative strength Stocks, the pair ratio and Breadth vs price? | 2026-12-05 with context and the mockup's switch | W4 | before W4 starts |
   | UD114 | (answered 2026-12-05: A, "UD113 A, UD114 A, go") EXEC-SELECT-HOVER W4 (2026-12-05): the handoff v2 (1A, 1B) keeps the scatter crosshair at the pointer (a dot near it shows only its tooltip); W3b (2026-12-01, "That's right." on the mockup) snaps it to a dot within 10 px. Which one for the three scatters? | 2026-12-05 with context and the mockup's switch | W4 | before W4 starts |
   | UD115 | (answered 2026-12-05: A, "Promosikan semua 181 commit") EXEC-SELECT-HOVER / live (2026-12-05): the user's "promote ke live": `live` would move `53b4fafb` -> `d667028e`, 181 commits (Sector Analysis, Corporate Actions admin only, the Radar board, design-system 12-14, the hover and zoom work); go for all of them? | 2026-12-05 with context | the live move | before `live` moves |
+  | UD116 | EXEC-BROKER-PNL D-1 (2026-12-05): a broker-side's inventory at the period's start: 0 (the prototype) or built from a longer look-back of the broker data (since 2016 on dev) | 2026-12-05 with context | the page's formulas | before the build |
+  | UD117 | EXEC-BROKER-PNL D-2 (2026-12-05): which market boards count: Regular only or Regular + Nego + Tunai | 2026-12-05 with context | lots and average costs | before the build |
+  | UD118 | EXEC-BROKER-PNL D-3 (2026-12-05): the Client filter: Institutional-heavy = I, Retail-heavy = R, Mixed and Niche none (the prototype's I/R), or the four classes of IDX_Broker_Profile | 2026-12-05 with context | the filter | before the build |
+  | UD119 | EXEC-BROKER-PNL D-4 (2026-12-05): which securities the page lists: common stocks only (no warrants, rights, funds) or every ticker with broker data | 2026-12-05 with context | the list | before the build |
+  | UD120 | EXEC-BROKER-PNL D-5 (2026-12-05): where the figures are computed: the publisher precomputes every stock for the preset periods (20D/1M/3M/6M/YTD) and a per-stock file for the stock window; a Custom period only for one stock, or also for the list | 2026-12-05 with context | the architecture | before the build |
+  | UD121 | EXEC-BROKER-PNL D-6 (2026-12-05): the broker data ends 2026-11-09, prices 2026-12-04: the page's sessions end at the broker date, or run to the price date with the gap shown; and a Stockbit broker round (token) to fill 10 Nov-4 Dec | 2026-12-05 with context | the page's dates | before the build |
+  | UD122 | EXEC-BROKER-PNL D-8 (2026-12-05): corporate actions in the window (7 splits, 9 bonus, 27 rights): bring the broker prices to the price table's basis (the publisher's broker-basis measure, P9) or show the stock as not comparable around the date | 2026-12-05 with context | average costs and P&L | before the build |
+  | UD123 | EXEC-BROKER-PNL (2026-12-05): its stage and plans: lab on the beta first, then released for the paid plan (as Sector Analysis and Corporate Actions); an example for free accounts and visitors or a locked tab | 2026-12-05 with context | the release | before the build |
+  | UD124 | EXEC-BROKER-PNL (2026-12-05): the prototype's defects D-01..D-18 (AUDIT.md 4): fixed in the build (Alt+B dates, popover place, double-click drop, drag as click, the side panel's Loss in profit view, unused KPI code, rail buttons, theme, route, keyboard, 1000 px layout) | 2026-12-05 with context | the build | before the build |
+  | UD125 | Check list (2026-12-05, the user's "item-item yang mesti dicek bisa dimasukkan ke list terlebih dahulu"): features no agent has checked yet (W4 hover/zoom, Corporate Actions for paid accounts, the live promotion as a paid account, later Broker P&L) join RECHECK.md as their own group (the ledger takes a new row kind "feature") so one approved round checks fixes and features together | 2026-12-05 with context | the next check round | before the next check round |
   | UD92 | (answered 2026-11-30: "UD92 OK" for (1)-(4) as recommended: sort by one column, a ticker search ignores the Period, stocks only, a "New" mark; the go for C0 and C1-C4 asked again, separately in the chat) EXEC-CORP-ACTION (2026-11-30): page decisions from the audit: (1) a column-head click sorts by that column only (as the Screener) or adds a level (as the HTML); (2) a ticker search shows all its events whatever the Period, or stays within it; (3) stocks only, or ETFs and funds too (R-LQ45X, XCID); (4) a "New" mark on events first seen in the latest Stockbit round (`first_seen_at`); and the go for C0 (a read-only job on orc-test-runner, an upload) and C1-C4 on the branch and dev | 2026-11-30 with context | EXEC-CORP-ACTION | before C0 |
 - **Carried open parts (AGENTS.md "Findings and fixes", rule 1: a part left open has an owner and a trigger).** From
   the test-out of 2026-11-22 (`wf_c72ae04c-a73`) and its fix round:
@@ -19076,3 +19086,26 @@ untuk berbayar"
   `53b4fafb` → `c5ddd6a5` (edge-bff-live `5cedd8b2` SUCCESS, `/version` `c5ddd6a5`), smoke HTTP, browser dan contoh OK;
   Corporate Actions terkunci untuk pengunjung. Belum dicek dari sini: akun berbayar (owner mengecek sisi admin).
   RAILWAY_CHANGELOG 2026-12-05, LIVE_PROMOTION.md §7.
+
+## EXEC-BROKER-PNL — halaman Broker P&L (permintaan 2026-12-05; belum dieksekusi, pemetaan selesai, menunggu jawaban user)
+
+**Permintaan user 2026-12-05 (verbatim, dengan lampiran `edge-broker-pnl-final.html`, `broker-pnl-backend-requirements.md`,
+`broker-pnl-data-mapping.md`, `broker-pnl-qa-report.md`, `broker-pnl-backend-handoff.md`):** "Ini kan belum melakukan
+pengecekan, tapi sih ada plan untuk release another page, baik di live dan di main. Jadi untuk pengecekan agen Sonnet, dalam
+artian item-item yang mesti dicek bisa dimasukkan ke list terlebih dahulu. Agar nanti kita bisa cek all at once, agar
+pengecekan bisa lebih langsung, instead of get back and forth constantly dan wasting token. Sekarang saya akan sampaikan ke
+kamu page baru yang bisa kita tambahkan. Silahkan kamu lakukan mapping terlebih dahulu, klik setiap komponen yang bisa diklik
+dan lihat interaksinya. Dan map kira-kira data apa yang dibutuhkan dan apakah data di backend sudah suffice to create this
+additional page. Feel free to clarify if needed." Lalu: "ok, tunggu hasil mapping lengkapnya".
+
+- **BP-1 inventaris klik** (`verification/broker_pnl/AUDIT.md`, agen pembantu, Chromium 1440×900, mode fixture): 96
+  interaksi (BP-I01..I96), 53 angka terhitung (F-01..F-53) dengan rumus dan baris kodenya, 18 cacat/keanehan prototipe
+  (D-01..D-18). Dicek ulang pembuatnya: `kpiHtml` didefinisikan tapi tidak dipanggil (D-06), Alt+B membaca tanggal tanpa
+  lebar sumbu harga (D-01, baris 2112).
+- **BP-2 pemetaan data** (`verification/broker_pnl/DATA_MAPPING.md`, job read-only `43f68a61` di dev): semua bahan ada
+  (kalender dari tabel harga, `IDX_Stock_Universe`, OHLC `Price_Stock_Indonesia_IDX`, aktivitas per broker × tipe investor
+  per hari di `Feature_05_Foreign_Domestic_Broker_Detail`/`IDX_Broker_Summary` sejak 2016, nilai transaksi dari Σ beli
+  broker, klasifikasi broker di `IDX_Broker_Profile`). Celah: data broker berhenti 2026-11-09 (19 sesi di belakang harga
+  2026-12-04); ukuran (100-150 broker-side per saham besar, 945 saham: tidak bisa dihitung di browser); inventaris awal;
+  aksi korporasi di jendela (7 split, 9 bonus, 27 rights); board Regular/Nego/Tunai; tipe klien per broker 4 kelas.
+- **Pertanyaan ke user:** UD116-UD125 (register). Tidak ada kode dibangun.
