@@ -8903,7 +8903,7 @@ in its staleness check.
   line 610. Fourth recurrence: a script that moves the pointers by each file's line diff (the one used here, in the
   session's scratchpad) is proposed to the user (M585).
 
-### M591 — The Broker P&L refresh refused the publisher's basis decisions: one was a warrant's (2026-12-05; fixed in `fb999d39`, on the branch; uploaded to terminal-publisher 2026-12-05 (`3385018e`); tested by its author only)
+### M591 — The Broker P&L refresh refused the publisher's basis decisions: one was a warrant's (2026-12-05; fixed in `fb999d39`, on the beta since 2026-12-05 (`23ab24be`); terminal-publisher runs it (`3385018e`) for both sites; tested by its author only)
 
 - **Symptom:** the publisher's Run Now on dev after the P7 upload (17:29 and 17:39 UTC) ended its Broker P&L family with
   `broker_pnl_failed step="build" error="RaiseException"`; with M590's log, the sentence of `refresh_feature_09`:
@@ -8923,12 +8923,12 @@ in its staleness check.
 - **Solution:** `broker_pnl.in_universe` keeps the decisions to `feature_09_universe()` (the walk's one definition of its
   universe) before the refresh and in the stamp; a warrant's decision never reaches the refresh.
   `tests/test_broker_pnl.py`: a CYBR-W decision is left out, the stamp is unchanged by it, the refresh gets ABCD and EFGH.
-- **Status:** FIXED in `fb999d39`, uploaded to terminal-publisher (`3385018e`, from `ceaa4e64`); its Run Now at
-  17:54 UTC checks it. Tested by its author only.
+- **Status:** FIXED in `fb999d39`, uploaded to terminal-publisher (`3385018e`, from `ceaa4e64`). Its Run Now at 17:54 UTC
+  ran the family: `broker_pnl built=true files=11` (16.26 MB, 201.5 s). Tested by its author only.
 - **Lesson:** a set sent to a function that refuses the whole set for one bad row is filtered by that function's own
   definition of what it takes (here its universe function), not by the sender's wider notion.
 
-### M590 — A page family's build failure logged only the exception class, so our own SQL's refusal hid its cause (2026-12-05; fixed in `b3d325b5`, on the branch; uploaded to terminal-publisher 2026-12-05; tested by its author only)
+### M590 — A page family's build failure logged only the exception class, so our own SQL's refusal hid its cause (2026-12-05; fixed in `b3d325b5`, on the beta since 2026-12-05 (`23ab24be`); terminal-publisher runs it (`3385018e`) for both sites; tested by its author only)
 
 - **Symptom:** the first P7 Run Now (17:29 UTC) logged `broker_pnl_failed step="build" error="RaiseException" kept=0`
   and nothing else: the cause could not be read.
@@ -8944,7 +8944,7 @@ in its staleness check.
   the sentence that found M591. Tested by its author only.
 - **Lesson:** a log that hides driver details may still say what our own code refused.
 
-### M589 — Every runner job stopped at `DEPLOYMENT_LIST_FAILED` in a session holding both Railway credentials (2026-12-05; fixed in `73afa2cc`, on the branch; tested by its author only)
+### M589 — Every runner job stopped at `DEPLOYMENT_LIST_FAILED` in a session holding both Railway credentials (2026-12-05; fixed in `73afa2cc`, on the beta since 2026-12-05 (`23ab24be`), a script the agent runs; tested by its author only)
 
 - **Symptom:** `verification/broker_pnl/walk_check/run.sh` (scripts/onboarding/run_job.sh) printed `DEPLOYMENT_LIST_FAILED`
   and started nothing; agent A's first starts of its Broker P&L jobs stopped the same way (its report, 2026-12-05). By hand,

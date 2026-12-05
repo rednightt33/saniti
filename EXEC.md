@@ -19186,9 +19186,16 @@ tambahkan kriteria atau meng-upgrade parameter pada existing filter ."
 - **Diuji oleh pembuatnya saja:** baris `feature/broker-pnl` di RECHECK.md menunggu cek pertama.
 - **Ditanyakan:** UD127, rentang Custom terpanjang di halaman utama beta (250 sesi, sekitar satu tahun, dari pengukuran
   agen A).
-- **Menunggu konfirmasi user (P7):** push `main` (edge-bff beta, terminal-api dan terminal-publisher, yang juga melayani
-  live), Run Now publisher dengan keputusan basis, restart Postgres, uji beban; migrasi `20261206_050` (izin halaman dan
-  kriteria) DRYRUN/APPLY.
+- **P7 selesai 2026-12-05 (RAILWAY_CHANGELOG 2026-12-05):** beta di `23ab24be`, halaman Broker P&L untuk admin saja;
+  live tetap `c5ddd6a5`.
+  - Migrasi `20261206_050` diterapkan (APPLY `880dfd48`).
+  - terminal-api `ee18d5e0`, terminal-publisher `3385018e`.
+  - Run Now 17:54 UTC: 11 file Broker P&L. Dua kegagalan sebelumnya ditemukan dan diperbaiki: M590 (catatan kegagalan
+    tanpa sebab) dan M591 (keputusan basis waran CYBR-W).
+  - Postgres di-restart 18:04 UTC.
+  - Cek beta: 0 gagal.
+  - Uji beban 20 permintaan filter sekaligus: 11–17 terjawab (0,5–8,8 detik), sisanya 429 (antrean penuh, halaman
+    mengulang). Ini alasan untuk BP-SVC: service sendiri tanpa PostgreSQL per permintaan.
 - **Data broker:** berakhir 9 Nov 2026; putaran Stockbit dengan token user (UD121).
 
 **Jawaban user 2026-12-05 (verbatim):** "Untuk custom buat 3 bulan saja" (UD127); "Bisa nggak kita buat service sendiri

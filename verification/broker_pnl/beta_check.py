@@ -159,9 +159,16 @@ def page_check(br, width, mobile):
     f = next(x for x in p.frames if '/broker_pnl-app/' in x.url)
     f.locator('#mt tbody tr[data-t]').first.wait_for(timeout=60000)
     shown_ms = round((time.time() - t0) * 1000)
-    p.wait_for_timeout(1500)
-    v = f.evaluate(PAGE_JS)
     tag = f'{width}px'
+    # the selected stock's cards read its window (the Terminal's bundle): they fill once it answers
+    t1 = time.time()
+    try:
+        f.wait_for_function("() => !document.body.innerText.includes(\"Reading this stock's brokers\")", timeout=45000)
+        ok(True, f'{tag}: the selected stock\'s cards filled after {round((time.time() - t1) * 1000)} ms')
+    except Exception:                                                     # noqa: BLE001
+        ok(False, f'{tag}: the selected stock\'s cards still read after 45 s')
+    p.wait_for_timeout(800)
+    v = f.evaluate(PAGE_JS)
     ok(v['rows'] > 0, f'{tag}: {v["rows"]} rows shown, first after {shown_ms} ms')
     ok(v['acc'][:4] == ['Any', 'Net buy ≥ 6%', 'Bought on weakness', 'Steady buying'], f"{tag}: Accumulation {v['acc']}")
     ok(v['overflow'] <= 0, f'{tag}: no sideways scroll ({v["overflow"]})')

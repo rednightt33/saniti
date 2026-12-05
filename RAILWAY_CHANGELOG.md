@@ -1,5 +1,45 @@
 # Railway changelog
 
+## 2026-12-05 — The beta on `23ab24be`: the Broker P&L page (EXEC-BROKER-PNL P7, the admin only); terminal-api and terminal-publisher uploaded; the live site unchanged on `c5ddd6a5`
+
+- **The user's words (2026-12-05):** "setuju UD126, go P0 sampai P6"; P7 asked with context (the migration, the push of
+  `main` to the beta's edge-bff, terminal-api and terminal-publisher, which the live site shares but whose new routes and
+  files it does not read, the publisher's Run Now, a Postgres restart, the beta check and a load test), answered "C,
+  setuju P7 dulu, periode lama boleh tunggu lebih lama".
+- **Before:** no deployment waiting or building (edge-bff, terminal-api, terminal-publisher, telegram-monitor).
+- **Order:**
+  1. **Migration `20261206_050`** on dev: DRYRUN `ffbffdd0`, APPLY `880dfd48` (DATABASE_CHANGELOG 2026-12-05).
+  2. **terminal-api `ee18d5e0`** SUCCESS: CLI upload of `git archive 914b7359 apps/terminal-api` (the Broker P&L
+     family, `/broker_pnl/aggregate` and `/broker_pnl/custom` for the gateway key; Custom at most 63 sessions).
+  3. **terminal-publisher** CLI uploads of `apps/terminal-publisher`, each followed by a Run Now (mode `daily`, cron
+     `0,30 0,1,12 * * *` kept, next 00:00 UTC):
+     - `6270ba99` (`914b7359`), Run Now 17:29 UTC: `broker_pnl_failed error=RaiseException` (ERRORS M590);
+     - `e611b501` (`b3d325b5`, the refusal's sentence logged), Run Now 17:39 UTC: "1 basis rows are not ..." (ERRORS
+       M591);
+     - `3385018e` (`ceaa4e64`, the basis kept to the walk's universe), Run Now 17:54 UTC: `broker_pnl built=true
+       files=11` (16.26 MB, 201.5 s; per period 43,401 to 67,880 broker-sides, 844 to 856 stocks), `done` after 546.6 s.
+       The other families as before.
+  4. **Postgres restart** (the refresh reads Feature 05): `scripts/restart_postgres.py --apply` at 18:04:40 UTC, 1.91 GB
+     before, deployment `387a3c04`, 11 s; the beta's and the live site's `/ready` 200.
+  5. **`main` `c5ddd6a5` → `23ab24be`** 18:33 UTC (fast-forward): `edge-bff` `6bd6a1c6` and `telegram-monitor`
+     `2a60d2cf` SUCCESS; the beta's `/version` `23ab24be`; the live site's `/version` `c5ddd6a5`.
+- **Beta check (as the owner, read-only; `verification/broker_pnl/beta_check.py`, 0 failed):**
+  - The data:
+    - index 200 (11 files); meta: as_of 2026-11-09, prices to 2026-12-04, 862 stocks, 440 sessions, 64 basis rows;
+    - stocks-3m 7,629 rows (358 KB gzip); BBCA 3M all/all: 40 underwater, 84 in profit, up share 0.667, Corr. 0.108 (the
+      formulas doc's dev example);
+    - the criteria `net`, `weak`, `steady`; aggregate YTD dipadd 7.6 s cold; a pick of 3 broker-sides over 3M 0.8 s;
+    - BBCA's window from 2025-01-02 (459 prices, 40,903 broker rows) 2.9 s;
+    - Custom of 63 sessions 26.2 s just after the restart, 1.9 s on the next run; 64 sessions refused
+      `custom_range_too_long`.
+  - Load, 20 different aggregate asks at once: 11 of 20 answered and 9 got 429 (the queue: 4 at once, 16 waiting at most
+    5 s), answers 1.9 to 8.6 s; on a warm cache, 17 of 20 answered and 3 got 429, answers 0.5 to 8.8 s. The page waits
+    and asks again on a 429.
+  - The page inside the shell at 1440 and 390 px: 849 rows, the Accumulation buttons from the criteria, the selected
+    stock's cards filled, no sideways scroll, no console error or failed response.
+- **Rollback:** edge-bff: redeploy `8e66abad` (`c5ddd6a5`); terminal-api `c4584c76`, terminal-publisher `29aee50e`
+  (uploads of `4eebd74b`); the migrations stay (expand-only, nothing on the live site reads them).
+
 ## 2026-12-05 — EXEC-BROKER-PNL on dev: migration 20261206_001 applied and refreshed, a Postgres restart, the walk check (no service deployed)
 
 - **The user's words (2026-12-05):** "setuju UD126, go P0 sampai P6".

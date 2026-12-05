@@ -29,7 +29,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Fitur: state terpilih dan hover grafik (EXEC-SELECT-HOVER) | `feature/select-hover-W2W3` | Sector page: one selected-row ribbon on every panel (UD109) | `40057d91`, `7236e39d` | live |
 | Fitur: state terpilih dan hover grafik (EXEC-SELECT-HOVER) | `feature/select-hover-W4` | Hover, zoom and pan on eight charts (handoff v2, UD113 A, UD114 A) | `40398f1c`, `dd9be840` | live |
 | Fitur: situs live sesudah promosi 2026-12-05 | `feature/live-2026-12-05-paid` | Sector Analysis and Corporate Actions as a paid account on the live site; free and visitor views | `c5ddd6a5` | live |
-| Fitur: halaman Broker P&L (EXEC-BROKER-PNL) | `feature/broker-pnl` | The Broker P&L page end to end: database, publisher files, terminal-api queries, edge-bff routes, the page, the Accumulation criteria | `e6f30302`, `4bf18a9a`, `ccfa9199`, `a37c6ae0`, `b94d31ab`, `6c3c7e9e`, `26e91b82`, `4186ae92`, `73afa2cc` | branch |
+| Fitur: halaman Broker P&L (EXEC-BROKER-PNL) | `feature/broker-pnl` | The Broker P&L page end to end: database, publisher files, terminal-api queries, edge-bff routes, the page, the Accumulation criteria | `e6f30302`, `4bf18a9a`, `ccfa9199`, `a37c6ae0`, `b94d31ab`, `6c3c7e9e`, `26e91b82`, `4186ae92`, `73afa2cc` | beta |
 
 ## Menunggu uji ulang: 307 item
 
@@ -67,9 +67,9 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Corporate Actions: integritas data (ca-check1 D) | EXEC-CORP-ACTION | 6 | 6 | 0 | 0 | 0 | 0 |
 | Corporate Actions: backend dan alur (ca-check1 B) | EXEC-CORP-ACTION | 5 | 5 | 0 | 0 | 0 | 0 |
 | Sector Analysis: zoom dan hover grafik (W4) | EXEC-SELECT-HOVER | 1 | 1 | 0 | 0 | 0 | 0 |
-| Alat kerja: job runner Railway | EXEC-BROKER-PNL | 1 | 0 | 0 | 1 | 0 | 0 |
-| Publisher: catatan kegagalan halaman | EXEC-BROKER-PNL | 1 | 0 | 0 | 1 | 0 | 0 |
-| Publisher: Broker P&L basis | EXEC-BROKER-PNL | 1 | 0 | 0 | 1 | 0 | 0 |
+| Alat kerja: job runner Railway | EXEC-BROKER-PNL | 1 | 0 | 1 | 0 | 0 | 0 |
+| Publisher: catatan kegagalan halaman | EXEC-BROKER-PNL | 1 | 0 | 1 | 0 | 0 | 0 |
+| Publisher: Broker P&L basis | EXEC-BROKER-PNL | 1 | 0 | 1 | 0 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -529,19 +529,19 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M589` | Every runner job stopped at DEPLOYMENT_LIST_FAILED in a session holding both Railway credentials | `73afa2cc` | branch | M589 | 0 |
+| `errors/M589` | Every runner job stopped at DEPLOYMENT_LIST_FAILED in a session holding both Railway credentials | `73afa2cc` | beta | M589 | 0 |
 
 ### Publisher: catatan kegagalan halaman (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M590` | A page family's build failure logged only the exception class, so our own SQL's refusal hid its cause | `b3d325b5` | branch | M590 | 0 |
+| `errors/M590` | A page family's build failure logged only the exception class, so our own SQL's refusal hid its cause | `b3d325b5` | beta | M590 | 0 |
 
 ### Publisher: Broker P&L basis (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M591` | The Broker P&L refresh refused the publisher's basis decisions: one was a warrant's | `fb999d39` | branch | M591 | 0 |
+| `errors/M591` | The Broker P&L refresh refused the publisher's basis decisions: one was a warrant's | `fb999d39` | beta | M591 | 0 |
 
 ## Hitungan per status
 
