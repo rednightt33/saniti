@@ -8903,6 +8903,62 @@ in its staleness check.
   line 610. Fourth recurrence: a script that moves the pointers by each file's line diff (the one used here, in the
   session's scratchpad) is proposed to the user (M585).
 
+### M594 — Node 22.23.4 ignores a worker thread's heap limit (`resourceLimits.maxOldGenerationSizeMb`): two screener-worker heap tests fail locally (2026-12-05; open: the production version not read yet)
+
+- **Symptom:** while building the broker-pnl-worker (EXEC-BROKER-PNL BP-SVC), the screener-worker tests 69-70
+  (`tests/heap.test.ts`: a thread runs under its configured heap limit; a thread over its limit stops alone) fail in this
+  session's container; the other 150 tests of the suite pass.
+- **Root cause (verified locally, suspected in production):** on Node v22.23.4 a `Worker` started with
+  `resourceLimits: { maxOldGenerationSizeMb: 64 }` reports a heap limit of 8,240 MB (`v8.getHeapStatistics()` inside the
+  thread; probe run 2026-12-05 21:05 UTC; the agent's probe: 8,640 MB). `apps/screener-worker/src/pool.ts:66` relies on
+  that option for `SCREENER_THREAD_HEAP_MB` (config.ts:15). The screener-worker image is `FROM node:22-slim`
+  (Dockerfile:12), a moving tag: if it resolves to a version with the same behaviour, the per-thread limit is not applied
+  in production either, and one thread's large request could grow the replica past its memory instead of stopping alone.
+  **Not verified:** the deployed version. Check: the `node` field of the screener-worker's `start` log line
+  (`server.ts:651`); reading the logs through the CLI on 2026-12-05 returned no lines.
+  **Class:** a memory bound that rests on a runtime option a floating base image may stop honouring; the same mechanism
+  applies to any worker started with `resourceLimits` (screener-worker compute and builder threads; the broker-pnl-worker
+  reads files in threads but sets no limit, its Dockerfile bounds the main heap with `--max-old-space-size`).
+- **Solution (proposed, not built):** read the deployed version; if it ignores the option, pin the base image to a version
+  that honours it (by digest) and keep `heap.test.ts` as the guard in CI, or bound the threads another way. Asked as part of
+  the BP-SVC report (EXEC.md UD133).
+- **Status:** OPEN.
+- **Lesson:** a limit the code relies on is tested on the runtime the image really runs; a floating tag is pinned where a
+  guarantee depends on its behaviour.
+
+### M593 — The Broker P&L up-share of a group can flip on a session where every trade was at one price (float sum of an exact zero) (2026-12-05; open: a decision for the user, UD131)
+
+- **Symptom:** the broker-pnl-worker's equality check against PostgreSQL on dev (job `e404d718`) found 9 of 1,976,577
+  values different, all `up_share` of the YTD aggregate with no filter (BUVA, COCO, DUTI, JRPT, KREN, MEJA, PADI, SINI,
+  SMMA).
+- **Root cause (verified by the agent's check):** every per-side day value of the 10 stocks checked equals what
+  `Feature_09_Broker_Position` stores (63,329 values). On a session where every trade was at one price the group's true
+  sum is 0 rupiah; the float sum is about ±1e-7, and its sign depends on the order of the terms (PostgreSQL sums in hash
+  order, the worker in broker order), so "up" flips on 1-2 of 204 sessions. **Class:** a sign test on a float sum whose true
+  value is exactly zero; the same mechanism applies to any count of "positive days" over summed values (the SQL's up rule,
+  the page's walk, the worker).
+- **Solution (proposed):** count a session as up only when the group's net is at least 1 rupiah, in the SQL, the page and
+  the worker alike (one rule, one constant). It changes stored figures, so it is the user's decision (EXEC.md UD131).
+  Meanwhile the case does not reach the page: without a broker or behaviour filter the page reads the publisher's file,
+  not the aggregate.
+- **Status:** OPEN (UD131).
+- **Lesson:** a sign or threshold test over a float sum uses a tolerance in the unit of the data (here 1 rupiah), never 0.
+
+### M592 — The Broker P&L meta file rounded the basis factor to 10 decimals (2026-12-05; fixed in `1d722720` on the branch, not deployed; tested by its author only)
+
+- **Symptom:** found while building the broker-pnl-worker: the meta file's `basis.rows` factor was written with
+  `num(f, 10)` (`apps/terminal-publisher/broker_pnl.py` `build`), so a factor below 0.1 (for example 1/15) lost
+  significant digits; the worker, which multiplies the lots by that factor as `feature_09_positions` does, would compute
+  from a different number than the SQL.
+- **Root cause (verified):** the factor was rounded like a display figure, while a consumer computes with it.
+  **Class:** a computing input published with a display rounding; the same file's other rounded figures are display values
+  only (the page shows them); the Screener's actions file carries its own basis column, read per ticker.
+- **Solution:** `num(v, None)` keeps every digit; the meta writes the factor as stored.
+  `tests/test_broker_pnl.py`: `num(1/15, None) == 1/15`, `num(1/15, 10) != 1/15`, NaN still `None`.
+- **Status:** FIXED on the branch (`1d722720`), not deployed (terminal-publisher upload waits for the user's go). Tested by
+  its author only.
+- **Lesson:** a number another program computes with is published at full precision; rounding is for display only.
+
 ### M591 — The Broker P&L refresh refused the publisher's basis decisions: one was a warrant's (2026-12-05; fixed in `fb999d39`, on the beta since 2026-12-05 (`23ab24be`); terminal-publisher runs it (`3385018e`) for both sites; tested by its author only)
 
 - **Symptom:** the publisher's Run Now on dev after the P7 upload (17:29 and 17:39 UTC) ended its Broker P&L family with

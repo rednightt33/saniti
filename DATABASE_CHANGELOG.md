@@ -1,5 +1,23 @@
 # Database changelog
 
+## 2026-12-05 — EXEC-BROKER-PNL BP-SVC: the broker-pnl-worker's figures checked against PostgreSQL on dev (read-only, jobs 2c0e47e1 and e404d718)
+
+- **What:** `verification/broker_pnl/worker_check` (CONTRACT.md section 5.3). In one READ ONLY transaction per job, the job
+  read the inputs the worker reads from the published files (Regular-board Feature 05 rows since 2025-01-02, the final
+  closes, the basis factors) and the answers of `feature_09_*` for six aggregate filters
+  (`verification/broker_pnl/worker_check/params.json`) and two Custom ranges (2026-08-11..2026-11-09 and the old
+  2025-03-03..2025-03-14). It then ran the worker's own code over the same inputs and compared every value.
+- **`2c0e47e1`:** 13 of 1,976,577 values differed. 4 (WMPP) were the job's own error: closes read only from 2024-10-01,
+  so an older seed close was missing. The job was fixed.
+- **`e404d718`:** 9 of 1,976,577 values differ, all `up_share` of YTD with no filter (BUVA, COCO, DUTI, JRPT, KREN, MEJA,
+  PADI, SINI, SMMA).
+  - Every per-side day value of the 10 debug stocks equals `Feature_09_Broker_Position` (63,329 values).
+  - The difference is the sign of a float sum whose true value is 0 rupiah, on sessions where every trade was at one
+    price (ERRORS M593; the rule is the user's decision, EXEC.md UD131).
+- **Times (the worker's code on dev rows):** aggregates 9–93 ms against SQL 0.27–3.5 s; Custom 3M (54,349 sides, 25.9 MB)
+  0.59 s against 13.6 s; the old 10-session range 0.18 s against 5.5 s; the 204 days in memory 88 MB.
+- **Nothing written.** Each job read about 5.2 M Feature 05 rows; Postgres restarted at 21:04 UTC (RAILWAY_CHANGELOG).
+
 ## 2026-12-05 — EXEC-BROKER-PNL P7: the Broker P&L capabilities (edge_bff, migration 20261206_050; applied on dev 2026-12-05)
 
 - **The user's words (2026-12-05):** "setuju UD126, go P0 sampai P6"; for P7 "C, setuju P7 dulu, periode lama boleh tunggu

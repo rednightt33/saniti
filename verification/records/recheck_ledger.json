@@ -16668,6 +16668,83 @@
    "author_test": "tests/test_broker_pnl.py (CYBR-W left out); basis check jobs 2fad6388 and 8f0c63a4; the dev Run Now after the upload",
    "recheck_action": "Check every row the refresh gets is a ticker of feature_09_universe(); look for other lists built over kind_of stocks handed to a narrower consumer.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M591"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
+   "key": "errors/M592",
+   "execution": "EXEC-BROKER-PNL",
+   "area": "Publisher: Broker P&L basis",
+   "finding_id": "M592",
+   "title": "The Broker P&L meta file rounded the basis factor to 10 decimals",
+   "finding": "ERRORS M592 symptom: the meta file's basis.rows factor was written with num(f, 10), so a factor below 0.1 (for example 1/15) lost significant digits; the broker-pnl-worker multiplies the lots by it as feature_09_positions does.",
+   "errors": [
+    "M592"
+   ],
+   "fix_commits": [
+    "1d722720"
+   ],
+   "fix_note": "broker_pnl.num(v, None) keeps every digit; build writes the factor as stored",
+   "author_test": "apps/terminal-publisher tests/test_broker_pnl.py (num(1/15, None) == 1/15); worker equality check e404d718",
+   "recheck_action": "Read a published meta file after a publisher run: every basis factor equals Feature_09's stored factor to the bit; look for other published figures a program computes with that are rounded for display.",
+   "evidence": "ERRORS M592"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "from": "feature",
+   "runs_on": "branch",
+   "key": "feature/broker-pnl-worker",
+   "execution": "EXEC-BROKER-PNL",
+   "area": "Fitur: service broker-pnl-worker (EXEC-BROKER-PNL BP-SVC)",
+   "finding_id": "BROKER-PNL-WORKER",
+   "title": "The broker-pnl-worker (aggregate and Custom from the broker day files in memory), the publisher's broker days from 2025-01-02 and edge-bff's switch",
+   "finding": "Check once it runs on Railway and edge-bff (beta) points to it: the aggregate and Custom answers equal terminal-api's for the same requests (every column, the refusals custom_range_too_long, custom_range_too_large, busy, broker_pnl_not_refreshed); worker_check against PostgreSQL on dev (EQUAL but the up-share noise of M593); the key (401 without it), the owner lanes and the 429 under load (20 different aggregate asks at once); an old 3-month Custom read from storage; memory at ready and after Custom answers under its 1 GB limit; a refresh after a publisher run swaps the snapshot whole; the publisher's first fill of the broker days (at most 60 new dates a daily run, the sweep slice), the screener-worker still loading only the newest 60; edge-bff with the setting empty still asks terminal-api; the meta factor in full (M592).",
+   "errors": [
+    "M592",
+    "M593"
+   ],
+   "fix_commits": [
+    "3271848c",
+    "1d722720",
+    "fafdc56b",
+    "cf0680bf"
+   ],
+   "fix_note": "apps/broker-pnl-worker; apps/terminal-publisher publisher.py (BROKER_DAYS_FROM, BROKER_DAYS_NEW_PER_RUN, sweep_dates) and broker_pnl.py; apps/edge-bff app/broker_pnl.py and config.py (BROKER_PNL_WORKER_URL/KEY)",
+   "author_test": "worker 20 tests; edge-bff test_broker_pnl (4 new); publisher 199; screener-worker broker tests; dev worker_check e404d718 (9 of 1,976,577 differ, all M593) and local rehearsal EQUAL (9,013); bench: 20 of 20 aggregates answered, ready 6.5-7.3 s, RSS 477-686 MB",
+   "recheck_action": "Run verification/broker_pnl/worker_check on dev and the beta check through the worker; compare answers with terminal-api's; load test; memory.",
+   "evidence": "EXEC.md EXEC-BROKER-PNL BP-SVC; apps/broker-pnl-worker/README.md; verification/broker_pnl/CONTRACT.md 5.3"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "from": "feature",
+   "runs_on": "branch",
+   "key": "feature/broker-pnl-layout",
+   "execution": "EXEC-BROKER-PNL",
+   "area": "Fitur: halaman Broker P&L (EXEC-BROKER-PNL)",
+   "finding_id": "BROKER-PNL-LAYOUT",
+   "title": "The Broker P&L page without its side panel: the Stocks table on the whole row, the Ticker picker in its head, Open in Terminal on the cost card",
+   "finding": "Check on the beta, as the admin, light and dark, 1440, 1000 and 390: the side panel is gone and nothing it held is lost without a place (Open in Terminal on the selected stock's cost card opens the Terminal on that stock); the Ticker picker in the Stocks table's head picks one and several stocks, searches, and the table and cards follow; the table's height fits the window on a wide screen and scrolls inside; no sideways scroll on a phone.",
+   "errors": [],
+   "fix_commits": [
+    "886c7e33"
+   ],
+   "fix_note": "apps/edge-bff/broker_pnl/src app.ts, cards.ts, words.ts, styles/broker_pnl.css; tests/look/check.mjs",
+   "author_test": "page vitest 87; look check 34 steps on the fixture",
+   "recheck_action": "Run the interactions above on the beta; the look check.",
+   "evidence": "EXEC.md EXEC-BROKER-PNL (the user 2026-12-05)"
   }
  ]
 }

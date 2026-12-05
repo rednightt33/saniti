@@ -225,7 +225,8 @@ A question that only makes sense to someone who has read the earlier turns or EX
      directly.
    - Broker P&L formulas (EXEC-BROKER-PNL, the same rule): `BROKER_PNL_FORMULAS.md` explains every figure of the Broker
      P&L page in plain Indonesian with real examples. A change of `apps/terminal-publisher/broker_pnl.py`,
-     `apps/terminal-api/app/broker_pnl.py`, of the `feature_09_*` functions and `refresh_feature_09`, or of the
+     `apps/terminal-api/app/broker_pnl.py`, of the broker-pnl-worker's figures (`apps/broker-pnl-worker/src/figures.ts`,
+     `answers.ts`, `round.ts`; EXEC-BROKER-PNL BP-SVC), of the `feature_09_*` functions and `refresh_feature_09`, or of the
      Accumulation criteria (`apps/edge-bff/catalog/broker_pnl_criteria.json`, the user 2026-12-05; how to change them:
      `verification/broker_pnl/CONTRACT.md` section 5.2) updates it in the same commit: run `python3 scripts/broker_pnl_formulas_doc.py --write`, rewrite the explanation and set its
      `explained-for` line to the new fingerprints. `scripts/tests/test_broker_pnl_formulas_doc.py` (every push) compares

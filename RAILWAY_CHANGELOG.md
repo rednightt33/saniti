@@ -1,5 +1,17 @@
 # Railway changelog
 
+## 2026-12-05 — EXEC-BROKER-PNL BP-SVC on dev: two read-only worker checks and a Postgres restart (no service deployed or created)
+
+- **The user's words (2026-12-05):** "Jalankan servis opsi C".
+- **orc-test-runner jobs (the BP-SVC agent; RUN_JOB_IMAGE=node, `verification/broker_pnl/worker_check`):** `2c0e47e1` and
+  `e404d718`, read-only. `DATABASE_URL` was set on the runner for each and removed after it (`VAR_REMOVED`). One attempt
+  stopped at start with `DEPLOYMENT_LIST_FAILED` (Railway API, retried). Results: DATABASE_CHANGELOG 2026-12-05.
+- **Postgres restart** (each job read about 5.2 M Feature 05 rows; the agent left it at POSTGRES_MEMORY_CHECK READY):
+  `scripts/restart_postgres.py --apply` at 21:04:39 UTC, deployment `387a3c04`, 11 s, from 0.93 GB; the beta's and the
+  live site's `/ready` 200 after it.
+- **Not deployed:** the `broker-pnl-worker` service is not created; terminal-publisher, edge-bff and screener-worker run
+  what they ran (the steps wait for the user's confirmation, EXEC.md EXEC-BROKER-PNL BP-SVC).
+
 ## 2026-12-05 — The beta on `23ab24be`: the Broker P&L page (EXEC-BROKER-PNL P7, the admin only); terminal-api and terminal-publisher uploaded; the live site unchanged on `c5ddd6a5`
 
 - **The user's words (2026-12-05):** "setuju UD126, go P0 sampai P6"; P7 asked with context (the migration, the push of
