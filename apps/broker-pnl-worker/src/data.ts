@@ -141,13 +141,19 @@ export interface DayRecord {
 const REGULAR = 0;                                 // broker.ts BOARDS[0]
 const FOREIGN = 1;                                 // broker.ts INVESTOR_TYPES[1]
 
-/** A decoded broker day (decodeBrokerDay) as the worker keeps it. */
-export function dayRecord(day: BrokerDay, reg: BrokerRegistry): DayRecord {
+/** A broker day as its file gives it, before the process's broker table (a thread makes it, the main thread keeps it as
+    a DayRecord, dayFromRaw): b is the row's index into the file's own `brokers`, inv 1 for a foreign client. */
+export interface RawDay {
+  name: string; date: string; sha256: string; tickers: string[]; brokers: string[];
+  off: Int32Array; b: Uint16Array; inv: Uint8Array; n0: Float64Array; p0: Float64Array; tv: Float64Array; regular: Uint8Array;
+}
+/** The Regular rows of a decoded broker day (decodeBrokerDay): per ticker its traded value and its rows whose lots do not
+    net to 0 with n0 and p0 (the module header). No broker table: a thread can make it. */
+export function rawDay(day: BrokerDay): RawDay {
   const T = day.tickers.length, off = new Int32Array(T + 1), tv = new Float64Array(T), regular = new Uint8Array(T);
-  const ids = day.brokers.map(c => reg.id(c));
   let n = 0;
   for (let r = 0; r < day.rows; r++) if (day.m[r] === REGULAR && day.bl[r] !== day.sl[r]) n++;
-  const side = new Uint16Array(n), n0 = new Float64Array(n), p0 = new Float64Array(n);
+  const b = new Uint16Array(n), inv = new Uint8Array(n), n0 = new Float64Array(n), p0 = new Float64Array(n);
   let w = 0;
   for (let k = 0; k < T; k++) {
     off[k] = w;
@@ -157,7 +163,7 @@ export function dayRecord(day: BrokerDay, reg: BrokerRegistry): DayRecord {
       regular[k] = 1; values.push(day.bv[r]);
       const bl = day.bl[r], sl = day.sl[r];
       if (bl === sl) continue;                     // the walk skips a row whose lots net to 0 (its buy value is traded value)
-      side[w] = ids[day.b[r]] * 2 + (day.i[r] === FOREIGN ? 1 : 0);
+      b[w] = day.b[r]; inv[w] = day.i[r] === FOREIGN ? 1 : 0;
       n0[w] = exactDiff(bl, sl);
       p0[w] = bl > sl ? day.bv[r] / (bl * 100) : day.sv[r] / (sl * 100);
       w++;
@@ -165,9 +171,20 @@ export function dayRecord(day: BrokerDay, reg: BrokerRegistry): DayRecord {
     tv[k] = values.length ? exactSum(values) : 0;
   }
   off[T] = w;
-  const bytes = off.byteLength + side.byteLength + n0.byteLength + p0.byteLength + tv.byteLength + regular.byteLength;
-  return { name: day.name, date: day.date, sha256: day.sha256, tickers: day.tickers, at: new Map(day.tickers.map((t, k) => [t, k])), off, side, n0, p0, tv, regular, rows: n, bytes };
+  return { name: day.name, date: day.date, sha256: day.sha256, tickers: day.tickers, brokers: day.brokers, off, b, inv, n0, p0, tv, regular };
 }
+/** The buffers a RawDay can hand to another thread without a copy. */
+export const rawBuffers = (r: RawDay): ArrayBuffer[] => [r.off, r.b, r.inv, r.n0, r.p0, r.tv, r.regular].map(a => a.buffer as ArrayBuffer);
+/** A RawDay on the process's broker table (side id = broker id x 2 + investor). */
+export function dayFromRaw(r: RawDay, reg: BrokerRegistry): DayRecord {
+  const ids = r.brokers.map(c => reg.id(c)), side = new Uint16Array(r.b.length);
+  for (let w = 0; w < side.length; w++) side[w] = ids[r.b[w]] * 2 + r.inv[w];
+  const bytes = r.off.byteLength + side.byteLength + r.n0.byteLength + r.p0.byteLength + r.tv.byteLength + r.regular.byteLength;
+  return { name: r.name, date: r.date, sha256: r.sha256, tickers: r.tickers, at: new Map(r.tickers.map((t, k) => [t, k])), off: r.off, side,
+    n0: r.n0, p0: r.p0, tv: r.tv, regular: r.regular, rows: side.length, bytes };
+}
+/** A decoded broker day (decodeBrokerDay) as the worker keeps it. */
+export const dayRecord = (day: BrokerDay, reg: BrokerRegistry): DayRecord => dayFromRaw(rawDay(day), reg);
 
 /* ---- the closes --------------------------------------------------------------------------------------------- */
 /** Each ticker's final daily closes from CLOSES_FROM, with its last close before it: ticker k's are

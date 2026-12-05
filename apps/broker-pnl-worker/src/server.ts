@@ -28,7 +28,7 @@ import { BrokerRegistry } from './data.ts';
 import type { Closes } from './data.ts';
 import { Scratch, aggregate, customStock } from './figures.ts';
 import type { DayAt } from './figures.ts';
-import { DayReader, OldDays, Refresher, closesInThread } from './publication.ts';
+import { DayReader, OldDays, Refresher, closesInThread, daysInThread, inlineDays } from './publication.ts';
 import type { Phase } from './publication.ts';
 import { Scheduler, Stopped } from './scheduler.ts';
 import type { Kind, Signal } from './scheduler.ts';
@@ -39,6 +39,8 @@ export const KEY_HEADER = 'x-broker-pnl-worker-key';
 export const OWNER_HEADER = 'x-broker-pnl-owner';
 const OWNER = /^[0-9a-f]{16}$/;
 export const NOT_READY_RETRY_S = 5;
+/** the process memory in MB: rss, the V8 heap used and held, the buffers outside it (typed arrays, answers) */
+const memoryOf = () => Object.fromEntries(Object.entries(process.memoryUsage()).map(([k, v]) => [k, Math.round(v / 1e6)]));
 const CHUNK_MS = 15;                                  // a Custom computation yields the event loop this often
 
 /* ---- caches ------------------------------------------------------------------------------------------------------ */
@@ -67,11 +69,13 @@ export function createWorker(d: Deps): Worker {
   const api = d.api ?? new TerminalApi({ url: cfg.terminal.url, proxyKey: cfg.terminal.proxyKey, retries: cfg.terminal.retries, retryBaseMs: cfg.terminal.retryBaseMs,
     timeoutMs: cfg.terminal.timeoutMs, maxBytes: L.max_inflated_bytes, fileOrigin: cfg.terminal.fileOrigin });
   const client = d.client ?? new TerminalClient({ ...cfg.terminal, log: (event, fields) => log('info', event, fields) });
-  const reg = new BrokerRegistry(), reader = new DayReader(api, client, reg), oldDays = new OldDays(reader, L.old_days);
+  const threadOptions = { ...cfg.terminal };                    // no function in it: it crosses to the reading threads
+  // the files are read in threads of their own in production; tests that bring their own client read them inline
+  const reg = new BrokerRegistry(), reader = new DayReader(api, d.client ? inlineDays(client) : daysInThread(threadOptions, L.price_heap_mb), reg);
+  const oldDays = new OldDays(reader, L.old_days);
   const aggCache = new Lru<Record<string, unknown>>(L.aggregate_cache), customCache = new Lru<Buffer>(L.custom_cache);
   const inflight = new Map<string, { done: Promise<unknown>; callers: number; leave(): void }>();
   const scheduler = new Scheduler(L);
-  const threadOptions = { ...cfg.terminal };                    // no function in it: it crosses to the price thread
   const refresher = new Refresher({ api, reader, oldDays, reg, maxFileBytes: L.max_file_bytes,
     closes: d.closes ?? (f => closesInThread(f, threadOptions, L.price_heap_mb)),
     onSnapshot: (s, before) => { if (before) { aggCache.dropPrefix(`${before.sid} `); customCache.dropPrefix(`${before.sid} `) } } });
@@ -190,7 +194,7 @@ export function createWorker(d: Deps): Worker {
           sessions: s?.S.length ?? 0, memory: s ? { from: s.S[s.memFrom], days: s.S.length - s.memFrom } : null, old_days: oldDays.size,
           presets: s ? Object.fromEntries([...s.presets].map(([k, p]) => [k, { from: s.S[p.a], sessions: p.W, stocks: p.stocks, sides: p.sides, holding: p.holding, ms: p.ms }])) : null,
           anomalies: s?.anomalies ?? null, last_error: refresher.lastError, load: scheduler.load,
-          caches: { aggregate: aggCache.size, custom: customCache.size, custom_bytes: customCache.bytes(b => b.byteLength) }, rss: process.memoryUsage().rss });
+          caches: { aggregate: aggCache.size, custom: customCache.size, custom_bytes: customCache.bytes(b => b.byteLength) }, rss: process.memoryUsage().rss, memory: memoryOf() });
         return;
       }
       if (path === '/ready' && req.method === 'GET') {
@@ -217,7 +221,7 @@ export function createWorker(d: Deps): Worker {
         if (hit) { status = 200; bytes = send(res, 200, { ...hit, cached: true }); return }
         const job = shared(key, 'aggregate', owner, () => computeAggregate(snap, ask), res);
         const answer = await job.done as Record<string, unknown>;
-        aggCache.set(key, answer);
+        if (snapshot()?.sid === snap.sid) aggCache.set(key, answer);           // not an answer of a snapshot swapped meanwhile
         Object.assign(line, { joined: job.joined, waited_ms: Math.round(job.waited()) });
         status = 200; bytes = send(res, 200, { ...answer, cached: false });
         return;
@@ -230,7 +234,7 @@ export function createWorker(d: Deps): Worker {
       if (hit) { status = 200; bytes = send(res, 200, Buffer.concat([hit.subarray(0, hit.byteLength - customTail(false).length), Buffer.from(customTail(true))])); return }
       const job = shared(key, 'custom', owner, s => computeCustom(snap, from, to, s), res);
       const answer = await job.done as Buffer;
-      customCache.set(key, answer);
+      if (snapshot()?.sid === snap.sid) customCache.set(key, answer);
       Object.assign(line, { joined: job.joined, waited_ms: Math.round(job.waited()) });
       status = 200; bytes = send(res, 200, answer);
     } catch (e) {

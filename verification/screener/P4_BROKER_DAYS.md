@@ -2,8 +2,15 @@
 
 EXEC-SCREENER-FLOW-CANDLES P4 under EXEC-BROKER-DELTA (user 2026-11-07: per-date files for the Screener, "hari baru = satu
 file baru, tanggal berubah = file tanggal itu diganti", one active copy per stock-date; compact file code; worker limits
-unchanged; K1 window 60 sessions). This file is the contract between `apps/terminal-publisher` and `apps/screener-worker`.
-P5 (flow computation) reads what P4 loads; P4 computes no indicator.
+unchanged; K1 window 60 sessions). This file is the contract between `apps/terminal-publisher` and `apps/screener-worker`
+(and, since EXEC-BROKER-PNL BP-SVC, `apps/broker-pnl-worker`, which reads the same files). P5 (flow computation) reads
+what P4 loads; P4 computes no indicator.
+
+**EXEC-BROKER-PNL BP-SVC (the user 2026-12-05: "Jalankan servis opsi C").** The publisher's window is every broker date
+from `broker_pnl.SESSIONS_FROM` (2025-01-02), not the newest 60: the broker-pnl-worker reads any Custom range of the Broker
+P&L page from these files. The screener-worker's window is unchanged: the newest 60 of the index (section 3, `broker.ts
+brokerWindow`, tested on an index of every date from 2025-01-02). The actions file's basis column keeps the Screener's
+window (the newest 60 of the indexed days). Section 2 below states the publisher's rules with these changes.
 
 ## 1. The file
 
@@ -42,9 +49,15 @@ P5 (flow computation) reads what P4 loads; P4 computes no indicator.
 
 ## 2. Publisher (`apps/terminal-publisher/publisher.py`)
 
-- `BROKER_DAY_SESSIONS = 60` (K1). The window is the 60 newest distinct `trade_date` of Feature 05, read with an index
-  skip scan on `Feature_05_Foreign_Domestic_Broker_Detail_trade_date_idx` (recursive CTE over `max(trade_date) < t`;
-  never `SELECT DISTINCT` over the table).
+- `BROKER_DAY_SESSIONS = 60` (K1): the Screener's window. BP-SVC: the publisher's window is every distinct
+  `trade_date` of Feature 05 from `BROKER_DAYS_FROM` (= `broker_pnl.SESSIONS_FROM`, 2025-01-02), read with an index skip
+  scan on `Feature_05_Foreign_Domestic_Broker_Detail_trade_date_idx` (recursive CTE over `min(trade_date) > t`; never
+  `SELECT DISTINCT` over the table).
+- BP-SVC: a `daily` run builds at most `BROKER_DAYS_NEW_PER_RUN` (60) dates that have no file yet, newest first; the older
+  ones wait for the next runs (logged `waiting`), so the first fill back to 2025-01-02 (about 380 dates, 9.3 M rows)
+  spreads over about seven runs and no daily run reads more than the old first fill (60 dates). The mode `broker-days`
+  builds every date at once: a large read (about 440 dates, 10.8 M rows at the end of 2026), so Postgres is restarted
+  after it (AGENTS.md).
 - Modes: `daily` and `backfill` maintain the files; a new manual mode `broker-days` rebuilds every window date (first fill,
   repair). Other modes carry the entries forward unchanged.
 - In `daily`, a date is (re)built when:
@@ -54,7 +67,9 @@ P5 (flow computation) reads what P4 loads; P4 computes no indicator.
      dates `refresh.py` refreshed in Feature 05);
   3. on the daily sweep run (the existing `sweep` flag, 07:30 WIB), the per-date stamp (count, sum buy_value, sum
      sell_value of stock rows) differs from state.json `broker_day_stamps[date]` (the safety net for a Feature 05 change
-     outside a round). Only that run aggregates the window.
+     outside a round). Only that run aggregates stamps. BP-SVC: of the newest 60 dates and of one slice of 60 older dates
+     in turn (`sweep_dates`: the window's length picks the slice, so every older date is compared once in a round of
+     slices, about a week of sessions); a stamp read of every date since 2025-01-02 would read ten million rows a day.
 - A built file whose sha256 equals the current entry is not put again (`store`). An entry outside the window is dropped
   from the index; `delete_replaced` deletes its object after the usual wait. One date failing keeps its previous entry and
   logs `broker_day_failed` (the class only); the run goes on.
@@ -63,8 +78,10 @@ P5 (flow computation) reads what P4 loads; P4 computes no indicator.
   `STATE_FIELDS` does not serve them.
 - One log line `broker_days` per run: window first/last, built (dates), carried, dropped, bytes, seconds, reasons.
 - `verify` also checks every broker day file against SQL (rows and the decoded columns), like `verify_xsection`.
-- Reading cost: a new date is one statement of about 24,500 rows; the first fill reads 60 dates (about 1.47 M rows, K6),
-  a large read: run `scripts/restart_postgres.py` after it (AGENTS.md).
+- Reading cost: a new date is one statement of about 24,500 rows; the first fill of the Screener's window read 60 dates
+  (about 1.47 M rows, K6), a large read: run `scripts/restart_postgres.py` after it (AGENTS.md). BP-SVC: the fill back to
+  2025-01-02 reads about 9.3 M rows more (over the daily runs, or at once with `broker-days`); `verify` checks every file
+  of the window against SQL, now about 10.8 M rows, a large read too.
 
 ## 3. Worker (`apps/screener-worker`)
 

@@ -1,0 +1,159 @@
+# broker-pnl-worker (EDGE Broker P&L)
+
+Private HTTP service that answers the Broker P&L page's two on-demand queries, the per-stock figures under a broker pick
+or a behaviour (`/v1/aggregate`) and a Custom range of up to 63 sessions (`/v1/custom`), **without PostgreSQL per
+request**: it holds the published broker day files in memory, as the screener-worker does for the Screener. EXEC-BROKER-PNL
+BP-SVC; the user 2026-12-05: "Bisa nggak kita buat service sendiri seperti screener worker yang tujuannya adalah untuk
+serve page ini specifically"; "C, setuju P7 dulu, periode lama boleh tunggu lebih lama"; "Jalankan servis opsi C".
+`CONTRACT.md` holds the rules it promises edge-bff.
+
+- **Caller.** edge-bff (`apps/edge-bff/app/broker_pnl.py`) only, on the private network, when `BROKER_PNL_WORKER_URL`
+  is set; otherwise edge-bff asks terminal-api as before. The request and the answer are terminal-api's
+  (`verification/broker_pnl/CONTRACT.md` 5.1), so the page does not change.
+- **Runtime.** Node 22 with type stripping, no npm dependency.
+- **What computes a number.** The page's own walk, `apps/edge-bff/broker_pnl/src/model.ts` (`walk`, `sumSides`, `daily`,
+  `factorAt`), imported, never copied: the one TypeScript walk proven equal to the SQL (dev job `e80d0618`). The worker
+  feeds it the inputs the SQL functions read (`src/figures.ts`; `verification/broker_pnl/CONTRACT.md` section 4) and
+  writes the answers as terminal-api does (`src/answers.ts`, `src/round.ts`). The SQL functions stay the reference.
+- **Data access.** terminal-api only, with the gateway key: `GET /state` (the xsection index: the price file and the
+  broker day files `broker-YYYY-MM-DD`), `POST /xsection` (presigned URLs, 16 names per call), `GET`/`POST /broker_pnl`
+  (the page family's index and `broker_pnl-meta`: the periods, the sessions, the basis decisions). Files only from
+  presigned URLs on `BROKER_PNL_FILE_ORIGIN`. No PostgreSQL or bucket credential; it writes nothing but its disk cache.
+
+## Layout
+
+| File | Role |
+|---|---|
+| `src/server.ts` | `node:http` API: the key and the owner tag, the two routes, the caches (aggregate LRU, Custom LRU), one computation per question (callers join it), the Custom answer written as text in chunks (the event loop stays free), `/health`, `/ready`, `main()` |
+| `src/scheduler.ts` | admission: the queue, the owner lanes (least recently served first), the slots (`BROKER_PNL_RUNNING`, `BROKER_PNL_CUSTOM_RUNNING`), the deadline, a caller that leaves |
+| `src/publication.ts` | the refresh: poll `/state`, the meta, the price file and the broker days of the presets' window (carried when unchanged), the build and the swap; `DayReader` and `OldDays` (old Custom days read on demand); the reading threads |
+| `src/price-thread.ts`, `src/day-thread.ts` | the threads that download, check (sha256, size, inflate cap) and parse the price file and the broker day files, and hand back compact arrays; their heaps are released when they end |
+| `src/data.ts` | the meta check, the closes, a broker day kept as typed arrays (Regular rows: side, net lots n0, net-side price p0; traded value per ticker), the process's broker table |
+| `src/book.ts` | a snapshot: the session axis, each stock's closes on it (own close, last close on or before, the close before the first session), the basis factors per session, the days held in memory |
+| `src/figures.ts` | the figures: a stock's sides walked over a range (feature_09_positions), the five presets (refresh_feature_09), the aggregate (feature_09_stock_figures for one investor and show key), a Custom range's sides and series (feature_09_stock_days) |
+| `src/answers.ts`, `src/round.ts` | the requests' checks, the answers' columns and refusals (terminal-api's), Python's and PostgreSQL's rounding |
+| `src/api.ts`, `src/config.ts` | the terminal-api client (gateway key, retries, caps), the variables |
+| `tests/` | `node:test` suites (below); `tests/bench/bench.ts` the measurement (not run by `npm test`) |
+
+## Refresh and memory
+
+1. `GET /state` every 60 s; a refresh only when `finished_at` changes; a failure keeps the previous snapshot and retries
+   after 60 s doubling to 16 min (a newer publication at once). `/health` says the phase and the last error.
+2. The publication must index `broker_pnl-meta`, the price file and the broker day file of every session from the
+   earliest preset start (YTD, or 6M early in a year) to `as_of`; without the meta the routes answer 404
+   `broker_pnl_not_refreshed`, as terminal-api does. Each file is checked against `BROKER_PNL_MAX_FILE_BYTES` first.
+3. Unchanged files are not read again (the meta and the price file by sha256; a day the held snapshot or the old-day
+   cache has with the same sha256). Nothing changed: only `published_at` advances.
+4. The price file and the broker days are read in threads of their own (their JSON parsed there); the main thread keeps
+   the closes from 2025-01-02 (with each stock's last close before it) and the days as typed arrays (about 0.43 MB a day).
+5. Build (the session axis, closes and factors; then the five presets walked, one event-loop turn apart) and swap.
+   Days leaving the presets' window (YTD restarts in January) move to the old-day cache.
+
+Old days: a Custom range before the presets' window reads its days from storage on demand (one grant, the reading thread)
+and keeps them least recently used out (`BROKER_PNL_OLD_DAYS`); "periode lama boleh tunggu lebih lama" (the user).
+
+## Equal to the SQL
+
+`verification/broker_pnl/worker_check` (job.py on orc-test-runner, read-only; check.ts runs the worker's own modules on
+the rows the files hold) compares the worker's answers value by value with terminal-api's (its SQL and its rounding):
+
+| Run | Values | Differing | Note |
+|---|---|---|---|
+| local rehearsal database (`verification/broker_pnl/db`, the hand cases HAND/HNDB, a `terms` factor, a suspension, a listing inside the period, a warrant, a holiday) | 9,013 | 0 | six aggregates, two Custom ranges |
+| dev, job `2c0e47e1` (2026-12-05) | 1,976,577 | 13 | WMPP: the job read closes from 2024-10-01 only, so its seed close (2024) was missing: a job error, fixed |
+| dev, job `e404d718` (2026-12-05) | 1,976,577 | 9 | `up_share` of 9 stocks in YTD without a filter: below |
+
+The 9: every day value of every broker-side equals the one Feature_09_Broker_Position stores (63,329 values of the 10
+stocks checked); the group sums of these stocks have sessions where every trade was at one price, so the true sum is 0
+rupiah and the float sum is 0 or about ±1e-7 rupiah; PostgreSQL sums them in hash order, the worker in broker order, so
+the sign of that noise (an "up" session or not) differs on 1-2 of 204 sessions. It occurs only without a broker or
+behaviour filter, a combination the page reads from the publisher's stocks file, never from the aggregate.
+`BROKER_PNL_FORMULAS.md` section 9.
+
+## Measured
+
+Dev (job `e404d718`, the worker's code on dev's rows, 2026-11-09 data: 204 YTD sessions, 4.96 M Regular rows held):
+
+| | Worker | SQL (terminal-api's query) |
+|---|---|---|
+| the five presets walked (refresh build) | 0.6 s (YTD 0.22 s) | refresh_feature_09: 1-2 min |
+| aggregate: behaviour dipadd, YTD | 93 ms | 1,540 ms |
+| aggregate: 3 broker-sides, 3M | 45 ms | 554 ms |
+| aggregate: investor F underwater, 6M | 47 ms | 1,743 ms |
+| aggregate: 2 codes, 1M / rallysell, 20D / YTD no filter | 9 / 11 / 83 ms | 267 / 370 / 3,476 ms |
+| Custom 3M (63 sessions, 54,349 sides, 25.9 MB) | 589 ms | 13,573 ms |
+| Custom 2025-03-03..14 (10 sessions, 33,072 sides), compute only | 178 ms | 5,513 ms |
+| the presets' days in memory | 88 MB (204 days) | |
+
+Local, the service as its own process with the proposed variables (`tests/bench/bench.ts`, 2026-12-05): a synthetic
+market of 860 stocks and 100 brokers, every weekday from 2025-01-02 (483 days, 25,876 Regular rows a day, about 2.5
+times dev's broker-sides per period), a 1.33 M-row price file; the files served over HTTP:
+
+| | |
+|---|---|
+| ready (223 days and the price file read, five presets built) | 6.5-7.3 s |
+| RSS at ready (glibc thresholds set as the Dockerfile sets them) | 477 MB (641 MB without them); V8 heap 110 MB, typed arrays 165 MB |
+| RSS peak while loading | 619 MB |
+| RSS after two 57 MB Custom answers cached and 63 old days read | 686 MB |
+| aggregate cold / cached | 29-93 ms / 3-4 ms |
+| 20 different aggregates at once, 20 owners | 20 of 20 answered; 19 ms to 617 ms (terminal-api on the beta: 9 of 20 refused 429) |
+| Custom 63 sessions in memory, 57 MB answer | 2.6-3.3 s; cached 0.2 s |
+| Custom 63 old sessions (read from the bucket) | 3.1-3.8 s; again from the old-day cache 2.2-2.8 s |
+
+Proposed Railway memory limit: 1 GB (dev's data holds fewer sides than the bench).
+
+## Configuration
+
+Every limit is required (no default); a missing or invalid variable stops the start with `config_invalid` naming it
+(never its value). `src/config.ts` reads exactly these:
+
+| Variable | Rule | Proposed dev value |
+|---|---|---|
+| `PORT` | 1-65535, default 8080 | not set |
+| `BROKER_PNL_WORKER_KEY` | at least 32 characters | secret: 64 hex generated on Railway; edge-bff's `BROKER_PNL_WORKER_KEY` references it |
+| `TERMINAL_URL` | an http(s) origin, no path or credentials | `http://terminal-api.railway.internal:8080` |
+| `TERMINAL_PROXY_KEY` | at least 32 characters | `${{terminal-api.TERMINAL_PROXY_KEY}}` (the gateway key: terminal-api serves the page family to it only) |
+| `BROKER_PNL_FILE_ORIGIN` | scheme://host[:port], `*.` allowed | the screener-worker's `SCREENER_FILE_ORIGIN` (`${{screener-worker.SCREENER_FILE_ORIGIN}}`) |
+| `BROKER_PNL_DOWNLOAD_CONCURRENCY` | at least 1 | 8 |
+| `BROKER_PNL_DOWNLOAD_RETRIES` | at least 0 | 2 |
+| `BROKER_PNL_RETRY_BASE_MS` | at least 0 | 250 |
+| `BROKER_PNL_HTTP_TIMEOUT_MS` | at least 1 | 60000 |
+| `BROKER_PNL_MAX_FILE_BYTES` | at least 1 | 24000000 (2 x the price file's 11.8 MB) |
+| `BROKER_PNL_MAX_INFLATED_BYTES` | at least 1 | 150000000 (2 x its 74 MB of JSON) |
+| `BROKER_PNL_PRICE_HEAP_MB` | at least 64 | 768 (the reading threads' heap) |
+| `BROKER_PNL_CACHE_DIR`, `_BYTES` | optional | not set (no volume; a start reads the files again) |
+| `BROKER_PNL_OLD_DAYS` | at least 0 | 63 (one 3-month range, about 27 MB) |
+| `BROKER_PNL_QUEUE` / `BROKER_PNL_OWNER_QUEUE` | at least 1; owner at most queue | 32 / 8 |
+| `BROKER_PNL_OWNER_INFLIGHT` | at least 1 | 1 |
+| `BROKER_PNL_RUNNING` / `BROKER_PNL_CUSTOM_RUNNING` | at least 1; Custom at most running | 2 / 1 |
+| `BROKER_PNL_AGGREGATE_DEADLINE_MS` | at least 1 | 20000 (edge-bff waits 30 s) |
+| `BROKER_PNL_CUSTOM_DEADLINE_MS` | at least 1 | 60000 (edge-bff waits 75 s) |
+| `BROKER_PNL_AGGREGATE_CACHE` / `BROKER_PNL_CUSTOM_CACHE` | at least 0 | 256 / 2 (terminal-api's) |
+| `BROKER_PNL_MAX_REQUEST_BYTES` | at least 64 | 16384 |
+
+## Tests
+
+`npm test` (CI: `.github/workflows/backend-tests.yml` job `broker-pnl-worker`):
+- `figures.test.ts`: every preset under 18 filters and three Custom ranges against `tests/market.ts Sql`, a line-by-line
+  restatement of the migration's functions that never calls model.ts, on a synthetic market with the special cases;
+  and a plain stock against the page's own `computeStock` (equal to the bit);
+- `server.test.ts`: the routes over HTTP with terminal-api faked (`tests/market.ts fakeTerminal`): readiness, the key and
+  the owner tag, the shapes, the caches, a shared computation, old days on demand, every refusal, the queue, the
+  deadline, the lanes, the refresh rules;
+- `shapes.test.ts`: the columns, decimals and bounds read from terminal-api's module; the reading threads;
+- `round.test.ts`: Python's and PostgreSQL's rounding (values checked in Python 3 and PostgreSQL 16).
+
+## Deploy (proposed; each step waits for the user's confirmation, AGENTS.md "Deploys")
+
+A new service, not GitHub-connected at first (a CLI upload from the repository root, as the backtest-worker), declared in
+`.railway/railway.ts` (commented block) once it exists.
+1. terminal-publisher (CLI upload): the broker day files from 2025-01-02 and the meta's factor in full. Its next daily
+   runs fill the days 60 a run, newest first; or one Run Now in the mode `broker-days` fills them at once (a large read,
+   about 10.8 M rows: restart Postgres after it). The changed `broker_pnl.py` makes the next run refresh the Broker P&L.
+2. The service `broker-pnl-worker` (create, then `railway up` with `apps/broker-pnl-worker/Dockerfile`, root `/`):
+   healthcheck `/ready` (300 s), restart ALWAYS, memory limit 1 GB, its variables above. It is ready once the publication
+   indexes every day of the presets' window.
+3. edge-bff (the beta): `BROKER_PNL_WORKER_URL=http://broker-pnl-worker.railway.internal:8080` and
+   `BROKER_PNL_WORKER_KEY=${{broker-pnl-worker.BROKER_PNL_WORKER_KEY}}`, with the code of this branch (a push to main).
+   Unset, edge-bff asks terminal-api as before.
+4. The live site (edge-bff-live) only on the user's request: the same two variables when `live` moves to that code.

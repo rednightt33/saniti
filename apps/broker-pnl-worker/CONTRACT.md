@@ -1,0 +1,74 @@
+# broker-pnl-worker: the private API contract
+
+The rules between edge-bff (`apps/edge-bff/app/broker_pnl.py`, its only caller) and the broker-pnl-worker
+(EXEC-BROKER-PNL BP-SVC, the user 2026-12-05: "Bisa nggak kita buat service sendiri seperti screener worker yang tujuannya
+adalah untuk serve page ini specifically"; "Jalankan servis opsi C"). The worker answers the Broker P&L page's two
+on-demand queries in terminal-api's place: the same request and the same answer as terminal-api's
+`POST /api/terminal/v1/broker_pnl/aggregate` and `/broker_pnl/custom` (`verification/broker_pnl/CONTRACT.md` sections 3,
+5 and 5.1), so edge-bff changes only where it sends them and the page does not change.
+
+## 1. Transport and identity
+
+- Private network only (`http://broker-pnl-worker.railway.internal:8080` on Railway); the browser never reaches it.
+- `x-broker-pnl-worker-key: $BROKER_PNL_WORKER_KEY` (at least 32 characters) on every route but `GET /health` and
+  `GET /ready`. Missing or wrong: `401 {"error": "worker_key_rejected", "message": ...}` (edge-bff logs it and answers the
+  page `503 TERMINAL_UNAVAILABLE`).
+- `x-broker-pnl-owner`: the first 16 hex of HMAC-SHA256(`BROKER_PNL_WORKER_KEY`, owner key), the screener-worker's tag
+  (edge-bff `app/screener.py owner_tag`). It selects the owner's lane; the worker never learns the owner. Absent: one
+  shared lane. Malformed: `400 invalid_request` naming the header.
+- `/ready` takes no key (a Railway healthcheck sends none): 200 with a snapshot, else 503 with `Retry-After`.
+- A request body is read to its end, at most `BROKER_PNL_MAX_REQUEST_BYTES` of it (413 `request_too_large` beyond). A
+  caller that closes its connection stops its work unless another caller waits for the same answer.
+
+## 2. Routes
+
+| Route | Request | Answer |
+|---|---|---|
+| `GET /health` | | `{ok, phase, published_at, as_of, calculated_at, sessions, memory {from, days}, old_days, presets {key: {from, sessions, stocks, sides, holding, ms}}, anomalies, last_error, load, caches, rss, memory}`; `phase` is `loading`, `refreshing`, `ready`, `failed_keeping_previous`, `failed` or `not_published` |
+| `GET /ready` | | `200 {ready: true}` with a snapshot, else `503 {ready: false, retry_after_seconds, phase}` with `Retry-After` |
+| `POST /v1/aggregate` | terminal-api's `AggregateRequest`: `{period: 20D\|1M\|3M\|6M\|YTD, investor: all\|D\|F, show: all\|uw\|pf, brokers: [at most 20 codes (YP: both sides) or broker-sides (YP-D)], behaviour: all\|dipadd\|dipsell\|rallyadd\|rallysell}`, extra fields refused | `{as_of, calculated_at, period, period_start, filters {investor, show, brokers (sorted, unique), behaviour}, columns, rows, cached}`: terminal-api's keys in its order; `columns` its `STOCK_COLUMNS`; one row per stock that has a side under the filter, in ticker order; numbers rounded as terminal-api's Python rounds them (`round.ts pyRound`) |
+| `POST /v1/custom` | terminal-api's `CustomRequest`: `{from, to}` (YYYY-MM-DD; from on or after 2025-01-02 and on or before to) | `{as_of, calculated_at, from, to, period_start, sessions, columns, rows, stocks {columns, rows}, cached}`: terminal-api's keys in its order; `columns` its `CUSTOM_COLUMNS` (the sides file's columns, then `daily_net_value`, one value per session); `stocks` its `CUSTOM_STOCK_COLUMNS`; numbers as PostgreSQL writes them (`round.ts pgRound`); plain JSON (edge-bff's raw relay checks and gzips it) |
+
+`tests/shapes.test.ts` reads the columns, decimals and bounds from `apps/terminal-api/app/broker_pnl.py`;
+`scripts/tests/test_broker_pnl_formulas_doc.py` compares the worker's columns with the publisher's and terminal-api's.
+
+## 3. Refusals (terminal-api's shape `{error, message, fields?, retry_after_s?}` and codes)
+
+| Status | `error` | When | edge-bff gives the page |
+|---|---|---|---|
+| 400 | `invalid_request` | a field outside the request's, a value it does not take (`fields`: `[{field, problem}]`) | 400 `INVALID_INPUT` (edge-bff checks the body first) |
+| 400 | `custom_range_too_long` | more than 63 sessions; the message names the earliest `from` that fits with the same `to` | 400 `INVALID_INPUT`, reason `custom_range_too_long` |
+| 400 | `custom_range_too_large` | the answer passes 120 MB of JSON | 400 `INVALID_INPUT`, reason `custom_range_too_large` |
+| 404 | `broker_pnl_not_refreshed` | the publication indexes no `broker_pnl-meta` yet | 404 `NOT_FOUND`, reason `broker_pnl_not_refreshed` |
+| 429 | `busy` | the queue or the owner's lane is full; `retry_after_s` (5 aggregate, 10 Custom) and `Retry-After` | 429 `LIMIT_REACHED` with the wait (the page asks again) |
+| 503 | `broker_pnl_not_ready` | no snapshot yet (loading, or the last refresh failed: the message names why); `retry_after_s` 5 | 503 `TERMINAL_UNAVAILABLE` |
+| 503 | `broker_days_missing` | a Custom range over a date whose broker day file is not published | 503 `TERMINAL_UNAVAILABLE` |
+| 504 | `broker_pnl_too_slow` | the deadline from arrival passed (queue included) | 503 `TERMINAL_UNAVAILABLE` |
+| 401 | `worker_key_rejected` | the key | 503 `TERMINAL_UNAVAILABLE` (logged) |
+
+## 4. Admission (scheduler.ts)
+
+In order: the snapshot's cache answers at once (`cached: true`); a request equal to one waiting or running joins it; the
+queue (`BROKER_PNL_QUEUE` on the replica, `BROKER_PNL_OWNER_QUEUE` per owner tag) else 429 `busy`; the owner's lane (at
+most `BROKER_PNL_OWNER_INFLIGHT` computing per owner; a free slot of `BROKER_PNL_RUNNING`, of which
+`BROKER_PNL_CUSTOM_RUNNING` for Custom ranges, goes to the lane served least recently); the deadline
+(`BROKER_PNL_AGGREGATE_DEADLINE_MS`, `BROKER_PNL_CUSTOM_DEADLINE_MS`) else 504. A Custom range of more than 63 sessions is
+refused before it waits.
+
+## 5. Versions and caches
+
+- A snapshot's id is the sha256 of the meta's, the price file's and every broker day file's sha256: a new publication
+  whose files are the same keeps the snapshot (only `published_at` moves); any change builds a new one and drops the old
+  one's caches.
+- Aggregate answers: an LRU of `BROKER_PNL_AGGREGATE_CACHE` per snapshot and request (terminal-api keeps 256). Custom
+  answers: an LRU of `BROKER_PNL_CUSTOM_CACHE` (terminal-api keeps 2). Nothing of the owner is in a key or an answer.
+- Files: by sha256 on `BROKER_PNL_CACHE_DIR` when set (terminal.ts DiskCache). Old broker days: an LRU of
+  `BROKER_PNL_OLD_DAYS` days (by name and sha256).
+
+## 6. What the worker never does
+
+It holds no PostgreSQL or bucket credential; it reads terminal-api only with the gateway key (`GET /state`,
+`POST /xsection` in batches of 16, `GET` and `POST /broker_pnl`) and presigned URLs on `BROKER_PNL_FILE_ORIGIN`; it writes
+nothing anywhere but its own disk cache; it logs no key, header, body or presigned URL; it computes no figure of its own:
+every number is the page's walk (`apps/edge-bff/broker_pnl/src/model.ts`) over the inputs the SQL reads, and the SQL
+functions stay the reference (`verification/broker_pnl/worker_check`).

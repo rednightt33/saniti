@@ -156,7 +156,8 @@ show key (the prototype's `inStatus`).
   - `broker_pnl-meta`: schema_version, as_of (the broker date), prices_through, calculated_at, periods [{key, from,
     sessions, stocks, sides, holding}] in preset order, sessions (the broker dates from 2025-01-02 to as_of), stocks [{t,
     name, sector ("Other" for Undefined), industry (null for Undefined)}], brokers [codes], basis {columns [t, ex, type,
-    factor, status, decided], rows} (the decisions the walk applied), notes [plain sentences: every side starts at 0,
+    factor, status, decided], rows} (the decisions the walk applied; the factor with every digit since BP-SVC: the
+    broker-pnl-worker multiplies the lots by it as feature_09_positions does), notes [plain sentences: every side starts at 0,
     Regular board only, broker data behind the prices, corporate actions whose basis is open].
   - `broker_pnl-stocks-<20d|1m|3m|6m|ytd>`: schema_version, as_of, period, from, sessions, `columns`, `rows` (arrays in
     the order of `columns`), means: the per-stock rows of the Stock table for every (investor, show) combination.
@@ -239,6 +240,9 @@ edge-bff (`apps/edge-bff`):
   lab family, which has no rail entry to hide (the 3f SERVE-3 rule: the public answer names nothing being built).
 - Capabilities (migration `2026120N_050_edge_bff_broker_pnl_capability.sql`): `broker_pnl.view` (no plan row),
   `broker_pnl_lab.custom` (no plan row; beta only). No example capability yet (UD123's example comes with the release).
+- BP-SVC (section 5.3): with `BROKER_PNL_WORKER_URL` set, `/api/v1/broker_pnl/aggregate` and
+  `/api/v1/broker_pnl_lab/custom` ask the broker-pnl-worker instead of terminal-api, with the same request and the same
+  answer; every guard below stays.
 - `/api/v1/broker_pnl_lab/custom` relays terminal-api's answer as its bytes (gzip) when nothing in them is what
   client.public_data would change (a private key in any case, an internal address, a `\u` escape): a YTD answer is 76 MB,
   too large to parse in edge-bff; any other answer is parsed and filtered as every relay (`relay_raw`). terminal-api's
@@ -323,6 +327,40 @@ How to make each change:
   - `broker_pnl/tests/criteria.test.ts`: the figures equal, the words follow the numbers, and a new criterion needs no
     code.
   - `tests/look/check.mjs` F4b: the buttons come from the answer.
+
+### 5.3 The broker-pnl-worker (BP-SVC, the user 2026-12-05: "Jalankan servis opsi C")
+
+The two page queries above, answered without PostgreSQL per request (`apps/broker-pnl-worker`, its `README.md` and
+`CONTRACT.md`):
+- **Who asks it:** edge-bff, when `BROKER_PNL_WORKER_URL` and `BROKER_PNL_WORKER_KEY` are set (`app/broker_pnl.py`
+  upstream): `POST /v1/aggregate` and `POST /v1/custom` on the private network, with `x-broker-pnl-worker-key` and the
+  owner's tag `x-broker-pnl-owner` (the screener-worker's HMAC rule). Unset, terminal-api as before. Every edge-bff guard
+  stays: the capabilities (`broker_pnl.view`, the beta-only `broker_pnl_lab.custom`), CSRF, the body checks,
+  `client.public_data` on the JSON, the raw Custom relay with its byte check, gzip. The worker applies no plan, so
+  terminal-api's capabilities acknowledgement is not asked of it; a refusal is mapped by `terminal_access.refused_answer`
+  as terminal-api's (the worker answers terminal-api's codes).
+- **Request and answer:** section 5.1's, to the key order: the columns and decimals of `STOCK_COLUMNS`,
+  `SIDE_COLUMNS` and `CUSTOM_STOCK_COLUMNS`; the aggregate's numbers rounded as terminal-api's Python rounds them, the
+  Custom's as PostgreSQL writes them; the same bounds and refusals (at most 20 brokers; a Custom range of at most 63
+  sessions, 400 `custom_range_too_long` with the earliest `from`; 120 MB, 400 `custom_range_too_large`; 429 `busy` with
+  `retry_after_s`; 504 `broker_pnl_too_slow`; 404 `broker_pnl_not_refreshed`). One difference of source: a Custom range's
+  sessions are the meta's (the broker dates to `as_of`), where terminal-api reads Feature 05's dates at the time of the
+  query (a broker date written after the last refresh).
+- **Its data:** the files of the publication, read with the gateway key: `broker_pnl-meta` (periods, sessions, basis),
+  the price xsection file (closes) and the broker day files `broker-YYYY-MM-DD` (verification/screener/P4_BROKER_DAYS.md),
+  which the publisher writes for every broker date from `SESSIONS_FROM` (BP-SVC; the screener-worker reads the newest 60).
+  The days of the presets' window are held in memory; older ones are read on demand for a Custom range.
+- **Its numbers:** one TypeScript walk, the page's `model.ts` (`walk`, `sumSides`, `daily`, `factorAt`), fed with section
+  4's inputs: the broker dates as sessions, Regular rows with lots not netting to 0, n and px with the `terms` factors of
+  the meta's basis in (ex, type) order, `up` as section 4 says (the close array carries the last close on or before each
+  session, so a session without its own close is up, and every value is -Infinity before a stock's first close), the
+  seed close for the price change and the first session, Corr. over the sessions with a traded value and a return
+  (a session without its own close has none). The SQL functions stay the reference.
+- **Equal to the SQL** (`verification/broker_pnl/worker_check`): the local rehearsal database, 9,013 values, all equal;
+  dev job `e404d718`, 1,976,577 values (six aggregates, two Custom ranges), all equal but `up_share` of 9 stocks in YTD
+  without a filter, where a session's group sum is 0 rupiah and the sign of its float noise follows the order of the sums
+  (PostgreSQL's hash order, the worker's broker order); every day value equal to the stored one. That filter is read from
+  the publisher's stocks file, never from the aggregate (`BROKER_PNL_FORMULAS.md` section 9).
 
 ## 6. The page (P5): `apps/edge-bff/broker_pnl/` (Vite + TypeScript, as corp_actions)
 

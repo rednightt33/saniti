@@ -1,6 +1,6 @@
 # Rumus Broker P&L (dev)
 
-<!-- explained-for: broker_pnl.py=d71cfff95dd8b4bf90700b794dfa0b3b, terminal-api broker_pnl.py=fc9f30a13738f64a5a3bfe9ab13251c2, broker_pnl_criteria.json=08db16191c6633683d4fb0eed4bf22ea, feature_09_universe=ce225bc0171edf958da5dbf20ab3d9da, feature_09_sessions=c30849fcdb62dcf7faa6985e55b5ede6, feature_09_walk_step=be7a76555e35c68bda57467b362083af, feature_09_positions=f1a6ea0d3ca719c253665c167a8ae7fd, feature_09_stock_days=3d793e8caadc9d0b8c2f864c4ac8eb3d, feature_09_stock_figures=8de1621fb2bfce4a188d3d4217b2758d, feature_09_aggregate=3919f6f030ff9d5b72754dab5799dd74, refresh_feature_09=080b1e23409975412a772e9e5c5e4320 -->
+<!-- explained-for: broker_pnl.py=88f629bd0e1e81f672b90512c20994b9, terminal-api broker_pnl.py=fc9f30a13738f64a5a3bfe9ab13251c2, broker_pnl_criteria.json=08db16191c6633683d4fb0eed4bf22ea, worker figures.ts=8feb39d0bdd22bbe208205747e535e39, worker answers.ts=333fc1a870113b11d7d748c9290d7c9d, worker round.ts=d18627bb0f55ceb69f086a8952151402, feature_09_universe=ce225bc0171edf958da5dbf20ab3d9da, feature_09_sessions=c30849fcdb62dcf7faa6985e55b5ede6, feature_09_walk_step=be7a76555e35c68bda57467b362083af, feature_09_positions=f1a6ea0d3ca719c253665c167a8ae7fd, feature_09_stock_days=3d793e8caadc9d0b8c2f864c4ac8eb3d, feature_09_stock_figures=8de1621fb2bfce4a188d3d4217b2758d, feature_09_aggregate=3919f6f030ff9d5b72754dab5799dd74, refresh_feature_09=080b1e23409975412a772e9e5c5e4320 -->
 
 Dokumen ini menjelaskan **setiap angka halaman Broker P&L** (tab "Broker P&L" di EDGE) dengan bahasa sederhana dan
 contoh angka asli dev. Pakai dokumen ini saat ingin mengubah rumus, atau saat bertanya dari mana sebuah angka datang.
@@ -15,6 +15,10 @@ P6", 5 Des 2026); kontrak antarbagian di `verification/broker_pnl/CONTRACT.md`; 
     `Feature_09_Broker_*` untuk lima periode tetap) dan `feature_09_aggregate` (pilihan broker atau perilaku).
   - `apps/terminal-publisher/broker_pnl.py`: memanggil refresh lalu menulis file `broker_pnl/*.json.gz` di storage.
   - `apps/terminal-api/app/broker_pnl.py`: kueri pilihan broker/perilaku dan Custom, dengan batasnya.
+  - `apps/broker-pnl-worker` (BP-SVC, "Jalankan servis opsi C", 5 Des 2026): service sendiri yang menjawab dua kueri itu
+    menggantikan terminal-api (bila edge-bff diberi `BROKER_PNL_WORKER_URL`), dari file broker harian yang dipegang di
+    memori, dengan jalan TypeScript halaman yang sama (`model.ts`). Bentuk jawabannya sama persis; angkanya sama dengan
+    fungsi PostgreSQL sampai rupiah (bagian 8).
   - Halaman (`apps/edge-bff/broker_pnl`, bagian P5): membaca file itu; jendela saham dan Custom di jendela saham
     mengulang jalan yang sama dalam TypeScript untuk satu saham (diuji sama sampai rupiah terhadap baris SQL).
 - **Angka yang berlaku** (periode, batas waktu, antrean, sidik jari kode) ada di bagian paling bawah, ditulis otomatis
@@ -48,11 +52,12 @@ Feature 05 (broker per hari, board Regular) + harga harian final + daftar saham 
      _Stock (per saham per periode per filter bawaan), _Basis (keputusan basis)
   ─► publisher (broker_pnl.py) ─► broker_pnl-meta, broker_pnl-stocks-<periode>, broker_pnl-sides-<periode>
   ─► halaman (tabel, scatter, kartu); filter broker/perilaku lewat terminal-api POST /broker_pnl/aggregate
+     (atau broker-pnl-worker POST /v1/aggregate bila edge-bff memakainya: dari file broker harian, bukan PostgreSQL)
 ```
 
 | File | Isinya | Kapan diunduh |
 |---|---|---|
-| `broker_pnl-meta` | tanggal broker (`as_of`), harga sampai, lima periode (awal, jumlah sesi, saham, broker-side, yang masih memegang), daftar sesi sejak 2 Jan 2025, semua saham biasa (nama, sektor, industri), kode broker, keputusan basis yang dipakai, catatan | saat halaman dibuka |
+| `broker_pnl-meta` | tanggal broker (`as_of`), harga sampai, lima periode (awal, jumlah sesi, saham, broker-side, yang masih memegang), daftar sesi sejak 2 Jan 2025, semua saham biasa (nama, sektor, industri), kode broker, keputusan basis yang dipakai (faktor dengan semua digitnya: broker-pnl-worker mengalikan lot dengannya persis seperti SQL; dulu dibulatkan 10 desimal, sehingga faktor di bawah 0,1 kehilangan satu digit), catatan | saat halaman dibuka |
 | `broker_pnl-stocks-<periode>` | per saham dan filter bawaan (Investor all/D/F × Show all/uw/pf): semua angka tabel (bagian 6) | periode yang dipilih |
 | `broker_pnl-sides-<periode>` | per broker-side: hasil jalan (bagian 4) tanpa nilai harian | hanya bila filter Behaviour atau Broker dipakai |
 
@@ -222,7 +227,7 @@ klien asing menjual bersih hampir sama besar. Saham dengan rugi underwater terbe
   semua file ditulis ulang dari tabel.
 - Mode manual `broker_pnl` (Run Now dengan `TERMINAL_PUBLISH_MODE=broker_pnl`) selalu me-refresh.
 
-## 8. Batas kueri terminal-api
+## 8. Batas kueri terminal-api dan broker-pnl-worker
 
 - `POST /broker_pnl/aggregate` (pilihan broker sampai 20, atau perilaku): dibaca dari tabel Position dan Series saja
   (tidak pernah dari Feature 05); jawaban disimpan di memori per refresh dan pertanyaan; paling banyak 4 kueri
@@ -245,6 +250,35 @@ klien asing menjual bersih hampir sama besar. Saham dengan rugi underwater terbe
   sehingga Custom tidak lagi dihitung PostgreSQL per permintaan.
 - Keduanya hanya untuk kunci gateway EDGE; edge-bff memeriksa hak pengguna.
 
+**broker-pnl-worker (BP-SVC).** Bila edge-bff diberi `BROKER_PNL_WORKER_URL` dan kuncinya, kedua kueri di atas dijawab
+oleh service `apps/broker-pnl-worker`, tanpa PostgreSQL per permintaan:
+- **Datanya:** file `broker_pnl-meta` (periode, sesi, keputusan basis), file harga xsection (penutupan) dan file broker
+  harian `broker-YYYY-MM-DD`. Publisher kini menerbitkan file broker harian untuk setiap tanggal broker sejak 2 Jan 2025
+  (dulu hanya 60 terakhir, untuk Screener; screener-worker tetap membaca 60 terbaru saja). Hari-hari periode tetap (dari
+  awal periode terpanjang, biasanya YTD, sampai `as_of`) dipegang di memori; hari yang lebih lama dibaca dari storage
+  saat sebuah rentang Custom memerlukannya, lalu disimpan (paling banyak `BROKER_PNL_OLD_DAYS` hari).
+- **Rumusnya:** satu jalan TypeScript, `walk`, `sumSides`, `daily` dan `factorAt` dari `model.ts` halaman, diberi
+  masukan persis seperti fungsi SQL: sesi = tanggal broker, board Regular, faktor basis `terms` per sesi, penutupan
+  terakhir pada atau sebelum setiap sesi (sesi tanpa penutupan sendiri dianggap naik, seperti `coalesce(..., true)` di
+  SQL), saham tanpa penutupan sampai akhir rentang tidak punya posisi. Lima periode tetap dijalankan sekali per
+  publikasi (YTD sekitar 0,2 detik di dev); aggregate hanya menjumlahkan posisi tersimpan.
+- **Pembulatannya:** seperti rute asalnya. Aggregate dibulatkan seperti Python di terminal-api (setengah ke genap);
+  Custom seperti PostgreSQL menulisnya (15 digit dulu, lalu setengah menjauhi nol: 2,675 menjadi 2,68 di Custom dan
+  2,67 di aggregate).
+- **Bukti sama (dev, read-only):** job `e404d718` membandingkan 1.976.577 nilai (enam aggregate: perilaku YTD, pilihan 3
+  broker-side 3M, investor F underwater 6M, dua kode broker 1M, investor D rallysell 20D, YTD tanpa filter; dua Custom:
+  3M 63 sesi dan 3-14 Mar 2025) dengan `feature_09_aggregate` dan SQL Custom terminal-api. Semua sama setelah pembulatan,
+  kecuali `up_share` 9 saham di YTD tanpa filter (BUVA, COCO, DUTI, JRPT, KREN, MEJA, PADI, SINI, SMMA): lihat bagian 9.
+  Gladi lokal (database rehearsal, termasuk kasus hitung tangan HAND/HNDB): 9.013 nilai, semua sama.
+- **Kecepatan:** di dev, aggregate 9-93 ms di worker (SQL 0,27-3,5 detik); Custom 3M (54.349 broker-side, 25,9 MB) 0,6
+  detik (SQL 13,6 detik). Uji beban lokal 20 permintaan berbeda sekaligus: 20 terjawab, paling lama 0,6 detik
+  (terminal-api di beta: 9 dari 20 ditolak 429).
+- **Batasnya:** sama dengan terminal-api (paling banyak 20 broker, Custom paling banyak 63 sesi dan 120 MB, dengan
+  penolakan dan kode yang sama: 400 `custom_range_too_long` dengan `from` paling awal yang muat, 429 `busy` dengan waktu
+  tunggu, 504 `broker_pnl_too_slow`, 404 `broker_pnl_not_refreshed`). Antrean, jalur per pemilik (setiap akun antre di
+  jalurnya sendiri, giliran ke jalur yang paling lama belum dilayani) dan batas waktu diatur variabel
+  `BROKER_PNL_*` (README worker).
+
 ## 9. Yang perlu diingat saat membaca angka
 
 - Posisi sebelum awal periode tidak diketahui: broker yang sudah lama memegang terlihat "mulai dari 0".
@@ -252,6 +286,14 @@ klien asing menjual bersih hampir sama besar. Saham dengan rugi underwater terbe
 - Angka "potensial": bukan laba yang dibukukan broker.
 - Aksi korporasi `pending`/`unresolved` (catatan `basis_open` di meta) belum disesuaikan: rata-rata di sekitar tanggal
   ex bisa berbeda basis dengan penutupan.
+- **Up share pada hari yang saling meniadakan.** Up share menghitung sesi ketika kelompok broker membeli bersih (jumlah
+  nilai harian > 0). Bila kelompoknya semua broker-side sebuah saham dan semua transaksi hari itu terjadi di satu harga,
+  jumlahnya 0 rupiah tepat; hasil hitung komputer bisa sedikit di atas atau di bawah 0 (sekitar 0,0000001 rupiah)
+  tergantung urutan penjumlahan. SQL menjumlahkan dalam urutan hash, worker dan halaman dalam urutan broker, sehingga
+  hari-hari itu bisa terhitung "naik" di satu dan "tidak" di yang lain (job `e404d718`: setiap nilai harian setiap
+  broker-side sama persis dengan yang tersimpan di SQL; yang berbeda hanya tanda jumlah ~0 itu, 1-2 sesi dari 204 di 9
+  saham). Ini hanya terjadi tanpa filter broker atau perilaku, dan kombinasi itu dibaca halaman dari file publisher,
+  bukan dari aggregate.
 
 ## Angka yang berlaku
 
@@ -275,6 +317,9 @@ Ditulis oleh `scripts/broker_pnl_formulas_doc.py --write` dari kode di repo; jan
 | `terminal-api broker_pnl.py` `CUSTOM_WORK_MEM` | 64MB | work_mem transaksi Custom (satu kueri Custom sekaligus) |
 | `terminal-api broker_pnl.py` `CACHE_SIZE` | 256 | jawaban aggregate yang disimpan di memori terminal-api |
 | `terminal-api broker_pnl.py` `CUSTOM_CACHE` | 2 | jawaban Custom yang disimpan di memori terminal-api |
+| `worker answers.ts` `MAX_BROKERS` | 20 | worker: broker atau broker-side paling banyak per aggregate (sama dengan terminal-api) |
+| `worker answers.ts` `MAX_CUSTOM_SESSIONS` | 63 | worker: rentang Custom terpanjang (sesi), ditolak 400 sebelum dihitung |
+| `worker answers.ts` `MAX_CUSTOM_BYTES` | 120000000 | worker: jawaban Custom terbesar (byte JSON), ditolak 400 |
 
 Kriteria Accumulation (`apps/edge-bff/catalog/broker_pnl_criteria.json`; tahap dari `catalog/releases.json`):
 
@@ -286,9 +331,12 @@ Kriteria Accumulation (`apps/edge-bff/catalog/broker_pnl_criteria.json`; tahap d
 
 | Kode | Sumber | Sidik jari (md5) |
 |---|---|---|
-| `broker_pnl.py` | `apps/terminal-publisher/broker_pnl.py` (= `CODE` publisher) | `d71cfff95dd8b4bf90700b794dfa0b3b` |
+| `broker_pnl.py` | `apps/terminal-publisher/broker_pnl.py` (= `CODE` publisher) | `88f629bd0e1e81f672b90512c20994b9` |
 | `terminal-api broker_pnl.py` | `apps/terminal-api/app/broker_pnl.py` | `fc9f30a13738f64a5a3bfe9ab13251c2` |
 | `broker_pnl_criteria.json` | `apps/edge-bff/catalog/broker_pnl_criteria.json` (kriteria Accumulation) | `08db16191c6633683d4fb0eed4bf22ea` |
+| `worker figures.ts` | `apps/broker-pnl-worker/src/figures.ts` (broker-pnl-worker) | `8feb39d0bdd22bbe208205747e535e39` |
+| `worker answers.ts` | `apps/broker-pnl-worker/src/answers.ts` (broker-pnl-worker) | `333fc1a870113b11d7d748c9290d7c9d` |
+| `worker round.ts` | `apps/broker-pnl-worker/src/round.ts` (broker-pnl-worker) | `d18627bb0f55ceb69f086a8952151402` |
 | `feature_09_universe` | isi fungsi di `database/migrations/20261206_001_feature_09_broker_position.sql` | `ce225bc0171edf958da5dbf20ab3d9da` |
 | `feature_09_sessions` | isi fungsi di `database/migrations/20261206_001_feature_09_broker_position.sql` | `c30849fcdb62dcf7faa6985e55b5ede6` |
 | `feature_09_walk_step` | isi fungsi di `database/migrations/20261206_001_feature_09_broker_position.sql` | `be7a76555e35c68bda57467b362083af` |

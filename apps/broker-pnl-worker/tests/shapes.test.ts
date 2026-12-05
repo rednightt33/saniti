@@ -8,8 +8,10 @@ import type { AddressInfo } from 'node:net';
 import { test } from 'node:test';
 import { decodeColumnar } from '../../edge-bff/backtest/src/core/datafile.ts';
 import { CUSTOM_COLUMNS, CUSTOM_STOCK_COLUMNS, MAX_BROKERS, MAX_CUSTOM_BYTES, MAX_CUSTOM_SESSIONS, SIDE_COLUMNS, STOCK_COLUMNS } from '../src/answers.ts';
-import { FIRST_DATE, PERIODS, closesOf } from '../src/data.ts';
-import { closesInThread } from '../src/publication.ts';
+import { decodeBrokerDay } from '../../screener-worker/src/broker.ts';
+import { FIRST_DATE, PERIODS, closesOf, rawDay } from '../src/data.ts';
+import type { RawDay } from '../src/data.ts';
+import { closesInThread, daysInThread } from '../src/publication.ts';
 import { makeMarket, publish } from './market.ts';
 
 const API = readFileSync(new URL('../../terminal-api/app/broker_pnl.py', import.meta.url), 'utf8');
@@ -52,5 +54,21 @@ test('the price file read in its own thread gives the closes read inline', async
     const inline = closesOf(await decodeColumnar(file.body));
     assert.deepEqual([c.tickers, [...c.offsets], [...c.days], [...c.values]], [inline.tickers, [...inline.offsets], [...inline.days], [...inline.values]]);
     await assert.rejects(closesInThread({ name: 'price', url, sha256: '0'.repeat(64), bytes: file.bytes }, options, 128), /does not match its manifest sha256/);
+  } finally { server.close() }
+});
+
+test('the broker days read in their own thread give the days read inline', async () => {
+  const m = makeMarket({ stocks: 6, sessions: 12, seed: 4 }), files = publish(m).xsection;
+  const names = m.sessions.slice(0, 5).map(d => `broker-${d}`);
+  const server = http.createServer((req, res) => { const f = files[(req.url ?? '').slice(1)]; res.writeHead(200, { 'content-length': String(f.bytes) }); res.end(f.body) });
+  await new Promise<void>(r => server.listen(0, '127.0.0.1', () => r()));
+  try {
+    const port = (server.address() as AddressInfo).port, at = (n: string) => ({ name: n, url: `http://127.0.0.1:${port}/${n}`, sha256: files[n].sha256, bytes: files[n].bytes });
+    const options = { url: 'http://terminal.test', proxyKey: 'p'.repeat(40), cacheBytes: 0, concurrency: 2, retries: 0, retryBaseMs: 1, timeoutMs: 5000, fileOrigin: `http://127.0.0.1:${port}`, maxFileBytes: 64 * 1024 * 1024 };
+    const got = await daysInThread(options, 128)(names.map(at));
+    const flat = (r: RawDay) => [r.name, r.tickers, r.brokers, ...[r.off, r.b, r.inv, r.n0, r.p0, r.tv, r.regular].map(a => [...a])];
+    const inline = await Promise.all(names.map(async n => rawDay(decodeBrokerDay(await decodeColumnar(files[n].body), n, files[n].sha256))));
+    assert.deepEqual(got.map(flat).sort((a, b) => String(a[0]).localeCompare(String(b[0]))), inline.map(flat));
+    await assert.rejects(daysInThread(options, 128)([{ ...at(names[0]), sha256: '0'.repeat(64) }]), /does not match its manifest sha256/);
   } finally { server.close() }
 });

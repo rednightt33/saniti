@@ -11,7 +11,9 @@
       old-day cache) has with the same sha256. When nothing the snapshot reads changed, only its publication advances.
    4. Grants: POST /broker_pnl for the meta, POST /xsection for the price file and the broker days (batches of 16), each
       URL checked against the index's sha256 and size and the bucket origin. The files are read by TerminalClient (its
-      disk cache by sha256 when BROKER_PNL_CACHE_DIR is set), the price file in a thread of its own (price-thread.ts).
+      disk cache by sha256 when BROKER_PNL_CACHE_DIR is set) in threads of their own, the price file (price-thread.ts)
+      and the broker days (day-thread.ts): their JSON is parsed in those threads' heaps, released when they end, so the
+      service keeps only the compact closes and days (README "Measured").
    5. Build: the session axis, the closes and factors (book.ts), the five presets walked (figures.ts buildPreset),
       then the swap, all-or-nothing: any failure keeps the previous snapshot serving and logs refresh_failed.
    Old days (a Custom range before the presets' window) are read on demand by OldDays from the same publication's index
@@ -24,8 +26,8 @@ import type { TerminalClient } from '../../backtest-worker/src/terminal.ts';
 import { decodeBrokerDay, brokerDayDate } from '../../screener-worker/src/broker.ts';
 import { errorFields, log } from '../../screener-worker/src/log.ts';
 import type { Granted, IndexEntry, State, TerminalApi } from './api.ts';
-import { CLOSES_FROM, dayRecord, parseMeta } from './data.ts';
-import type { BrokerRegistry, Closes, DayRecord, Meta } from './data.ts';
+import { CLOSES_FROM, dayFromRaw, parseMeta, rawDay } from './data.ts';
+import type { BrokerRegistry, Closes, DayRecord, Meta, RawDay } from './data.ts';
 import { Scratch, buildPreset } from './figures.ts';
 import { baseSnapshot, snapshotBytes } from './book.ts';
 import type { Snapshot } from './book.ts';
@@ -43,21 +45,47 @@ export function brokerDays(xsection: Record<string, IndexEntry>): Map<string, In
   return out;
 }
 
-/** Reads broker days (grant, download, check, keep as DayRecords). */
+/** How broker day files become RawDays: in production a thread (day-thread.ts, whose heap is released when it ends);
+    the tests read them inline through their fake fetch. */
+export type RawReader = (files: (Granted & { name: string })[]) => Promise<RawDay[]>;
+export const inlineDays = (client: TerminalClient): RawReader => files => Promise.all(files.map(async f => {
+  const { doc } = await client.file({ url: f.url, sha256: f.sha256, bytes: f.bytes }, `The ${f.name} broker file`, f.name);
+  return rawDay(decodeBrokerDay(doc, f.name, f.sha256));
+}));
+/** Reads broker days (grant, download, check, keep as DayRecords on the process's broker table). */
 export class DayReader {
-  private api: TerminalApi; private client: TerminalClient; private reg: BrokerRegistry;
-  constructor(api: TerminalApi, client: TerminalClient, reg: BrokerRegistry) { this.api = api; this.client = client; this.reg = reg }
+  private api: TerminalApi; private raw: RawReader; private reg: BrokerRegistry;
+  constructor(api: TerminalApi, raw: RawReader, reg: BrokerRegistry) { this.api = api; this.raw = raw; this.reg = reg }
   async read(files: (IndexEntry & { name: string })[], stop?: () => void): Promise<DayRecord[]> {
     if (!files.length) return [];
     const want = new Map(files.map(f => [f.name, f]));
     const urls = await this.api.grant('xsection', files.map(f => f.name), n => want.get(n));
-    return Promise.all(files.map(async f => {
-      stop?.();
-      const { doc } = await this.client.file({ url: (urls.get(f.name) as Granted).url, sha256: f.sha256, bytes: f.bytes }, `The ${f.name} broker file`, f.name);
-      stop?.();
-      return dayRecord(decodeBrokerDay(doc, f.name, f.sha256), this.reg);
-    }));
+    stop?.();
+    const got = new Map((await this.raw(files.map(f => ({ ...(urls.get(f.name) as Granted), name: f.name })))).map(r => [r.name, r]));
+    stop?.();
+    return files.map(f => dayFromRaw(got.get(f.name) as RawDay, this.reg));
   }
+}
+
+/** Broker day files read in a thread of its own (day-thread.ts) under `heapMb`, each day transferred as it is read. */
+export function daysInThread(options: Record<string, unknown>, heapMb: number): RawReader {
+  return files => new Promise((resolve, reject) => {
+    const w = new Worker(new URL('./day-thread.ts', import.meta.url), { workerData: { files: files.map(f => ({ name: f.name, url: f.url, sha256: f.sha256, bytes: f.bytes })), options },
+      resourceLimits: { maxOldGenerationSizeMb: heapMb } });
+    const out: RawDay[] = [];
+    let settled = false;
+    const fail = (e: Error) => { if (!settled) { settled = true; reject(e) } void w.terminate() };
+    w.on('message', (m: { type: string; raw?: RawDay; error?: { code: string | null; message: string; field: string | null; details: unknown } }) => {
+      if (m.type === 'day') out.push(m.raw as RawDay);
+      else if (m.type === 'done') { settled = true; resolve(out); void w.terminate() }
+      else if (m.type === 'error') {
+        const er = m.error as NonNullable<typeof m.error>;
+        fail(er.code && /^DATA_/.test(er.code) ? new DataError(er.code as 'DATA_INTEGRITY', er.message, er.field ?? undefined, (er.details ?? undefined) as Record<string, unknown> | undefined) : new Error(er.message));
+      }
+    });
+    w.once('error', e => fail(new DataError('DATA_UNAVAILABLE', `The broker day files could not be read (the reading thread stopped: ${(e as { code?: string }).code ?? (e as Error).name}); BROKER_PNL_PRICE_HEAP_MB may be too low.`, 'broker_days')));
+    w.once('exit', code => fail(new DataError('DATA_UNAVAILABLE', `The broker day files' reading thread ended (${code}) before it answered.`, 'broker_days')));
+  });
 }
 
 /** The old days a Custom range reads, kept least recently used first out (key: name and sha256, so a rewritten day is

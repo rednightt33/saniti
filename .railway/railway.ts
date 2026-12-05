@@ -247,6 +247,28 @@ export default defineRailway(() => {
     deploy: { restartPolicyType: "ALWAYS", limitOverride: { containers: { memoryBytes: 2750000000 } }, sleepApplication: true },
     env: { SCREENER_CACHE_BYTES: preserve(), SCREENER_CACHE_DIR: preserve(), SCREENER_CACHE_DIR_BYTES: preserve(), SCREENER_CAP_BUDGET_MS: preserve(), SCREENER_DEADLINE_MS: preserve(), SCREENER_DOWNLOAD_CONCURRENCY: preserve(), SCREENER_DOWNLOAD_RETRIES: preserve(), SCREENER_FILE_ORIGIN: preserve(), SCREENER_HTTP_TIMEOUT_MS: preserve(), SCREENER_MAX_CONDITIONS: preserve(), SCREENER_MAX_COUNTS: preserve(), SCREENER_MAX_CPU_MS: preserve(), SCREENER_MAX_FILE_BYTES: preserve(), SCREENER_MAX_INFLATED_BYTES: preserve(), SCREENER_MAX_METRIC_FILTERS: preserve(), SCREENER_MAX_REFRESH_BYTES: preserve(), SCREENER_MAX_REQUEST_BYTES: preserve(), SCREENER_MAX_RESPONSE_BYTES: preserve(), SCREENER_OWNER_CPU_MS: preserve(), SCREENER_OWNER_INFLIGHT: preserve(), SCREENER_PREVIOUS_GRACE_S: preserve(), SCREENER_QUEUE: preserve(), SCREENER_RETRY_BASE_MS: preserve(), SCREENER_THREADS: preserve(), SCREENER_THREAD_HEAP_MB: preserve(), SCREENER_WITHIN_MAX: preserve(), SCREENER_WORKER_KEY: preserve(), TERMINAL_PROXY_KEY: preserve(), TERMINAL_URL: preserve() },
   });
+  // EXEC-BROKER-PNL BP-SVC (the user 2026-12-05: "Jalankan servis opsi C"): the broker-pnl-worker (apps/broker-pnl-worker,
+  // README.md "Deploy"), not created yet; each step waits for the user's confirmation. Proposed: created by the CLI and
+  // deployed by `railway up` from the repository root (as the backtest-worker: not GitHub-connected at first), its own
+  // Dockerfile; healthcheck /ready (it is ready once the publication indexes every broker day of the presets' window);
+  // no sleep (it polls /state every 60 s); 1 GB (README "Measured": 477 MB at ready, 686 MB with two Custom answers
+  // cached, on a synthetic market larger than dev's). Its variables by name (values never here): BROKER_PNL_WORKER_KEY
+  // (a generated secret), TERMINAL_URL, TERMINAL_PROXY_KEY (${{terminal-api.TERMINAL_PROXY_KEY}}, the gateway key: the
+  // page family is served to it only), BROKER_PNL_FILE_ORIGIN, BROKER_PNL_DOWNLOAD_CONCURRENCY, BROKER_PNL_DOWNLOAD_RETRIES,
+  // BROKER_PNL_RETRY_BASE_MS, BROKER_PNL_HTTP_TIMEOUT_MS, BROKER_PNL_MAX_FILE_BYTES, BROKER_PNL_MAX_INFLATED_BYTES,
+  // BROKER_PNL_PRICE_HEAP_MB, BROKER_PNL_OLD_DAYS, BROKER_PNL_QUEUE, BROKER_PNL_OWNER_QUEUE, BROKER_PNL_OWNER_INFLIGHT,
+  // BROKER_PNL_RUNNING, BROKER_PNL_CUSTOM_RUNNING, BROKER_PNL_AGGREGATE_DEADLINE_MS, BROKER_PNL_CUSTOM_DEADLINE_MS,
+  // BROKER_PNL_AGGREGATE_CACHE, BROKER_PNL_CUSTOM_CACHE, BROKER_PNL_MAX_REQUEST_BYTES. Then edge-bff gets
+  // BROKER_PNL_WORKER_URL (http://broker-pnl-worker.railway.internal:8080) and BROKER_PNL_WORKER_KEY
+  // (${{broker-pnl-worker.BROKER_PNL_WORKER_KEY}}).
+  // const brokerPnlWorker = service("broker-pnl-worker", {
+  //   build: { buildEnvironment: "V3", builder: "DOCKERFILE", dockerfilePath: "apps/broker-pnl-worker/Dockerfile" },
+  //   healthcheck: "/ready",
+  //   healthcheckTimeout: 300,
+  //   replicas: { "sfo": 1 },
+  //   deploy: { restartPolicyType: "ALWAYS", limitOverride: { containers: { memoryBytes: 1000000000 } } },
+  //   env: { BROKER_PNL_WORKER_KEY: preserve(), TERMINAL_URL: preserve(), TERMINAL_PROXY_KEY: preserve(), ... },
+  // });
   // 2026-11-19 (EXEC-MU-ACCOUNTS, the live website of the agreed beta/live design): the service "edge-bff-live"
   // (3baa0d66-41ce-4986-9b56-93b4d13a4e10) exists empty, with the custom domain app.edgefinance.id (port 8080), created
   // by the CLI; it is declared here once it gets its source and variables (RAILWAY_CHANGELOG.md 2026-11-19).

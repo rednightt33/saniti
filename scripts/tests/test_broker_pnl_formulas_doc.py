@@ -52,3 +52,19 @@ def test_terminal_api_answers_in_the_files_columns_and_decimals():
         published = [(n, d) for n, _, d in ast.literal_eval(pub[name])]
         answered = list(ast.literal_eval(api[name]))
         assert published == answered, name
+
+
+def test_the_worker_answers_in_the_same_columns_and_decimals():
+    """EXEC-BROKER-PNL BP-SVC: the broker-pnl-worker answers in terminal-api's place, so its columns and decimals
+    (apps/broker-pnl-worker/src/answers.ts) are the publisher's and terminal-api's; its bounds are listed in the document."""
+    import ast
+    import re
+    text = (doc.WORKER / 'answers.ts').read_text()
+    api = doc.module_constants(doc.API)
+    for name in ('STOCK_COLUMNS', 'SIDE_COLUMNS'):
+        m = re.search(rf'^export const {name} = (\[.*?\]) as const;', text, re.M | re.S)
+        assert m, name
+        worker = [tuple(x) for x in ast.literal_eval(m.group(1).replace('null', 'None'))]
+        assert worker == list(ast.literal_eval(api[name])), name
+    assert doc.worker_constants() == {'MAX_BROKERS': 20, 'MAX_CUSTOM_SESSIONS': 63, 'MAX_CUSTOM_BYTES': 120_000_000}
+    assert ast.literal_eval(api['MAX_CUSTOM_SESSIONS']) == doc.worker_constants()['MAX_CUSTOM_SESSIONS']

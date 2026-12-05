@@ -7,6 +7,11 @@ per-stock figures, the refresh), in the publisher module apps/terminal-publisher
 terminal-api's apps/terminal-api/app/broker_pnl.py (the broker pick, behaviour and Custom queries and their limits). The
 page (apps/edge-bff/broker_pnl, part P5) repeats the walk in TypeScript for one stock. So:
 
+EXEC-BROKER-PNL BP-SVC (the user 2026-12-05: "Jalankan servis opsi C"): the broker-pnl-worker answers the aggregate and
+Custom queries in terminal-api's place with the page's own walk (apps/broker-pnl-worker/src/figures.ts, its answers and
+bounds in answers.ts, the two routes' rounding in round.ts): their fingerprints and bounds are in the generated section,
+so a changed figure, bound or rounding of the worker makes this document differ until it is explained again.
+
 The Accumulation criteria (the user 2026-12-05: one place to add a criterion or change its numbers) are data:
 apps/edge-bff/catalog/broker_pnl_criteria.json, with their release stages in apps/edge-bff/catalog/releases.json. The
 generated section lists each one (its conditions, its numbers, its stage) and the file's fingerprint, so a changed number
@@ -47,6 +52,12 @@ PUBLISHER = ROOT / 'apps/terminal-publisher/broker_pnl.py'
 API = ROOT / 'apps/terminal-api/app/broker_pnl.py'
 MIGRATIONS = ROOT / 'database/migrations'
 CRITERIA = ROOT / 'apps/edge-bff/catalog/broker_pnl_criteria.json'
+WORKER = ROOT / 'apps/broker-pnl-worker/src'
+WORKER_FILES = (WORKER / 'figures.ts', WORKER / 'answers.ts', WORKER / 'round.ts')
+# the worker's bounds (answers.ts `export const NAME = <number>;`), with what each means
+WORKER_CONSTANTS = (('MAX_BROKERS', 'worker: broker atau broker-side paling banyak per aggregate (sama dengan terminal-api)'),
+                    ('MAX_CUSTOM_SESSIONS', 'worker: rentang Custom terpanjang (sesi), ditolak 400 sebelum dihitung'),
+                    ('MAX_CUSTOM_BYTES', 'worker: jawaban Custom terbesar (byte JSON), ditolak 400'))
 RELEASES = ROOT / 'apps/edge-bff/catalog/releases.json'
 CRITERION_KIND = 'broker_pnl_criterion'
 FUNCTIONS = ('feature_09_universe', 'feature_09_sessions', 'feature_09_walk_step', 'feature_09_positions',
@@ -66,7 +77,8 @@ CONSTANTS = ((PUBLISHER, 'PERIODS', 'periode tetap yang dihitung server setiap p
              (API, 'CUSTOM_WORK_MEM', 'work_mem transaksi Custom (satu kueri Custom sekaligus)'),
              (API, 'CACHE_SIZE', 'jawaban aggregate yang disimpan di memori terminal-api'),
              (API, 'CUSTOM_CACHE', 'jawaban Custom yang disimpan di memori terminal-api'))
-LABEL = {PUBLISHER: 'broker_pnl.py', API: 'terminal-api broker_pnl.py', CRITERIA: 'broker_pnl_criteria.json'}
+LABEL = {PUBLISHER: 'broker_pnl.py', API: 'terminal-api broker_pnl.py', CRITERIA: 'broker_pnl_criteria.json',
+         **{f: f'worker {f.name}' for f in WORKER_FILES}}
 OP = {'>=': '≥', '>': '>', '<=': '≤', '<': '<'}
 
 
@@ -97,6 +109,17 @@ def constants():
     return found
 
 
+def worker_constants():
+    """{name: value} of WORKER_CONSTANTS, read from the worker's answers.ts (a whole number, `_` separators allowed)."""
+    text, out = (WORKER / 'answers.ts').read_text(), {}
+    for name, _ in WORKER_CONSTANTS:
+        m = re.search(rf'^export const {name} = ([0-9_]+);', text, re.M)
+        if not m:
+            raise SystemExit(f'answers.ts no longer defines {name} as a number: update WORKER_CONSTANTS in this script')
+        out[name] = int(m.group(1).replace('_', ''))
+    return out
+
+
 def migration_functions():
     """{function: (migration file, fingerprint)} of the newest migration (by name) that defines each function."""
     best = {}
@@ -113,7 +136,7 @@ def migration_functions():
 def fingerprints():
     fns = migration_functions()
     return {LABEL[PUBLISHER]: md5(PUBLISHER), LABEL[API]: md5(API), LABEL[CRITERIA]: md5(CRITERIA),
-            **{f: (fns.get(f) or (None, None))[1] for f in FUNCTIONS}}
+            **{LABEL[f]: md5(f) for f in WORKER_FILES}, **{f: (fns.get(f) or (None, None))[1] for f in FUNCTIONS}}
 
 
 def number(v, unit):
@@ -150,12 +173,15 @@ def section():
     lines = [START, '', 'Ditulis oleh `scripts/broker_pnl_formulas_doc.py --write` dari kode di repo; jangan diedit dengan tangan.', '',
              '| Konstanta | Nilai | Arti |', '|---|---|---|']
     lines += [f'| `{LABEL[p]}` `{n}` | {fmt(c[(p, n)])} | {meaning} |' for p, n, meaning in CONSTANTS]
+    wc = worker_constants()
+    lines += [f'| `worker answers.ts` `{n}` | {wc[n]} | {meaning} |' for n, meaning in WORKER_CONSTANTS]
     lines += ['', 'Kriteria Accumulation (`apps/edge-bff/catalog/broker_pnl_criteria.json`; tahap dari `catalog/releases.json`):',
               '', '| Id | Tombol | Syarat (angka yang tidak diketahui = gagal) | Tahap |', '|---|---|---|---|', *criteria_rows()]
     lines += ['', '| Kode | Sumber | Sidik jari (md5) |', '|---|---|---|',
               f'| `{LABEL[PUBLISHER]}` | `apps/terminal-publisher/broker_pnl.py` (= `CODE` publisher) | `{fps[LABEL[PUBLISHER]]}` |',
               f'| `{LABEL[API]}` | `apps/terminal-api/app/broker_pnl.py` | `{fps[LABEL[API]]}` |',
               f'| `{LABEL[CRITERIA]}` | `apps/edge-bff/catalog/broker_pnl_criteria.json` (kriteria Accumulation) | `{fps[LABEL[CRITERIA]]}` |']
+    lines += [f'| `{LABEL[f]}` | `apps/broker-pnl-worker/src/{f.name}` (broker-pnl-worker) | `{fps[LABEL[f]]}` |' for f in WORKER_FILES]
     lines += [f'| `{f}` | isi fungsi di `database/migrations/{(fns.get(f) or ("TIDAK ADA",))[0]}` | `{fps[f] or "TIDAK ADA"}` |'
               for f in FUNCTIONS]
     return '\n'.join(lines + ['', END])
