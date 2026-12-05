@@ -59,12 +59,9 @@ export const W = {
     empty: 'No stocks match these filters.', resetAll: 'Reset filters',
     foot: 'Group = the broker-sides left by the filters · values in Rp at the close · 1 lot = 100 shares',
   },
+  // the selected stock's words (the side panel went 2026-12-05; its Terminal button is in the cost card's head)
   side: {
-    none: 'No stock selected', pick: 'Pick a row in the table.', noRows: 'No row to pick: loosen the filters.',
-    loss: 'Loss', gain: 'Paper gain', underwater: 'Underwater', inProfit: 'In profit', depth: 'Depth', gainPct: 'Gain', nearest: 'Nearest cost',
-    how: 'How brokers traded the move', howSub: 'Main behaviour of each holder', uwOf: (n: number) => `${n} underwater`,
-    top: 'Top net buyer and seller', buyer: 'Buyer', seller: 'Seller', lots: 'lots', avg: (p: string) => `avg ${p}`, none2: 'none',
-    open: (t: string) => `Open ${t} detail`, terminal: 'Open in Terminal', lossOver: (p: string) => `Loss over ${p}`, gainOver: (p: string) => `Paper gain over ${p}`,
+    none: 'No stock selected', noRows: 'No row to pick: loosen the filters.', terminal: 'Open in Terminal',
     loading: 'Reading this stock\'s brokers…',
   },
   scatter: {

@@ -129,7 +129,7 @@ export function drawScatter(cv: HTMLElement, rows: M.Row[], mode: 'uw' | 'pf', n
 /* ================= the cost card: close and every listed holder's average cost (prototype 1805-1854) ================= */
 const TK: Record<string, (p: M.Pos) => number | string> = { key: p => p.key, beh: p => p.beh, inv: p => p.inv, pct: p => (M.fin(p.pct) ? p.pct : 0), avg: p => p.avg };
 export function cardHead(r: M.Row, sub: string) {
-  return `<div class="card-h"><div class="ttl"><h3 class="tk2">${esc(r.t)}<span class="nm">${esc(r.name)}</span>${fwx('trap', W.trap.expand)}</h3><span class="ttl-s">${esc(sub)}</span></div><div class="px2"><b>${M.fPx(r.last)}</b><span class="${M.cls(r.chg)}">${M.fPct(r.chg)}</span></div></div>`;
+  return `<div class="card-h"><div class="ttl"><h3 class="tk2">${esc(r.t)}<span class="nm">${esc(r.name)}</span>${fwx('trap', W.trap.expand)}<button type="button" class="fwx" id="openT" title="${esc(W.side.terminal)}" aria-label="${esc(W.side.terminal)}"><svg class="ic ic-sm"><use href="#i-terminal"/></svg></button></h3><span class="ttl-s">${esc(sub)}</span></div><div class="px2"><b>${M.fPx(r.last)}</b><span class="${M.cls(r.chg)}">${M.fPct(r.chg)}</span></div></div>`;
 }
 export function renderTrap(el: HTMLElement & { _lwc?: any; _pinSync?: () => void }, r: M.Row | null, d: Detail | null) {
   if (el._lwc) { el._lwc.remove(); el._lwc = null }
@@ -279,49 +279,4 @@ export function renderInv(el: HTMLElement, r: M.Row | null, d: Detail | null) {
   $$('.lgt', el).forEach(b => b.addEventListener('click', () => toggleHide(b.dataset.lk as string)));
 }
 
-/* ================= the side panel (prototype 1944-1976; D-05: the profit view shows the paper gain) ================= */
-function topTile(l: string, ps: M.Pos[], sgn: number) {
-  const x = ps.map(p => ({ p, net: p.buyL - p.sellL })).filter(x => x.net * sgn > 0).sort((a, b) => (b.net - a.net) * sgn)[0];
-  if (!x) return `<div><span>${l}</span><b style="color:var(--text-3)">—</b>${W.side.none2}</div>`;
-  return `<div><span>${l}<span class="bkp" style="color:var(--side-${x.p.side === 'D' ? 'd' : 'f'})">${esc(x.p.key)}</span></span><b class="${M.cls(x.net)}">${M.fK(x.net)}<small>${W.side.lots}</small></b>${esc(W.side.avg(M.fPx(sgn > 0 ? x.p.buyAvg : x.p.sellAvg)))}</div>`;
-}
-/** the loss (or the paper gain) per session of the stock's listed broker-sides, as a small line (F-31) */
-function spark(R: M.StockResult, prep: M.StockPrep, mode: 'uw' | 'pf', w: number) {
-  const keys = new Set(R.positions.map(p => p.key)), v = new Float64Array(R.W), P = prep.close;
-  for (const s of prep.sides) {
-    if (!keys.has(s.key)) continue; let inv = 0, avg = 0;
-    for (let d = R.s0; d < R.E; d++) {
-      const n = s.net[d], x = s.px[d];
-      if (n > 0) { avg = (avg * inv + x * n) / (inv + n); inv += n } else if (n < 0) { inv -= Math.min(-n, inv); if (!inv) avg = 0 }
-      if (inv > 0 && (mode === 'uw' ? P[d] < avg : P[d] >= avg)) v[d - R.s0] += inv * 100 * (P[d] - avg);
-    }
-  }
-  const a = Array.from(v), hh = 20, mn = Math.min(...a), mx = Math.max(...a), sp = mx - mn || 1, y = (x: number) => (1 + ((mx - x) / sp) * (hh - 2)).toFixed(1);
-  const lab = mode === 'uw' ? W.side.lossOver(perLabel(S.F)) : W.side.gainOver(perLabel(S.F));
-  return `<svg class="sk" width="${w}" height="${hh}" role="img" aria-label="${esc(lab)}"><path d="${a.map((x, i) => (i ? 'L' : 'M') + ((i / Math.max(1, a.length - 1)) * w).toFixed(1) + ' ' + y(x)).join('')}" fill="none" stroke="var(--text-2)" stroke-width="1.3"/><circle cx="${w}" cy="${y(a[a.length - 1])}" r="2" fill="var(--text)"/></svg>`;
-}
-export function sidePanel(r: M.Row | null, d: Detail | null, mode: 'uw' | 'pf', hasRows: boolean, note: string | null = null) {
-  const PW = UI.PW;
-  if (!r) return `<div class="card pv" id="pv"><div class="card-h"><h3>${W.side.none}</h3></div><div class="sec" style="color:var(--text-3);font-size:12px"${note ? ' role="status"' : ''}>${esc(note ?? (hasRows ? W.side.pick : W.side.noRows))}</div></div>`;
-  const uw = mode === 'uw', R = d?.state === 'ready' ? (d.r as M.StockResult) : null, held = R ? R.positions.filter(p => p.inv > 0) : [];
-  const bg = (k: M.Beh) => { const ps = held.filter(p => p.beh === k); return { n: ps.length, u: ps.filter(p => p.st === 'uw').length } };
-  const hero = uw ? r.uwLoss : r.pfGain, sw = PW < 256 ? 40 : PW < 300 ? 48 : 110;
-  const detailHtml = R ? `<div class="sec"><span class="eyebrow2">${W.side.how}</span><div class="plbl"><span>${W.side.howSub}</span></div>
-     <div class="pbq beh">${(['dipadd', 'rallyadd', 'dipsell', 'rallysell'] as M.Beh[]).map(k => { const x = bg(k); return `<div><span>${BSH[k]}</span><b>${x.n}</b>${esc(W.side.uwOf(x.u))}</div>` }).join('')}</div></div>
-     <div class="sec"><span class="eyebrow2">${W.side.top}</span><div class="pbq">${topTile(W.side.buyer, R.positions, 1)}${topTile(W.side.seller, R.positions, -1)}</div></div>`
-    : `<div class="sec">${pending(d) ?? ''}</div>`;
-  return `<div class="card pv${PW < 256 ? ' nar' : ''}" id="pv" aria-live="polite">
-   <div class="card-h"><h3>${esc(r.t)}</h3><span class="hint">${esc(r.name)}</span><span class="grow"></span><b style="font-weight:600">${M.fPx(r.last)}</b><span class="${M.cls(r.chg)}" style="font-size:12px">${M.fPct(r.chg)}</span></div>
-   <div class="scr">
-   <div class="sec key">
-     <div class="hero${PW < 256 ? ' sm' : ''}"><span class="hl">${uw ? W.side.loss : W.side.gain}</span><b class="${M.cls(hero)}">${M.fRp(hero)}</b>${R && d?.prep ? spark(R, d.prep, mode, sw) : ''}</div>
-     <div class="kv2"><span>${uw ? W.side.underwater : W.side.inProfit}</span><b>${esc(W.table.of(uw ? r.nUW : r.nPF, r.held))}</b></div>
-     <div class="kv2"><span>${uw ? W.side.depth : W.side.gainPct}</span><b>${M.fPct(uw ? r.depth : r.gainPct, 1)}</b></div>
-     <div class="kv2"><span>${W.side.nearest}</span><b>${M.fin(r.near) ? M.fPx(r.nearest) + ' (' + M.fPct(r.near, 1) + ')' : '—'}</b></div>
-   </div>
-   ${detailHtml}
-   </div>
-   <div class="acts"><button class="btn sm primary" type="button" id="openD"><svg class="ic ic-sm"><use href="#i-open"/></svg>${esc(W.side.open(r.t))}</button><button class="btn sm" type="button" id="openT"><svg class="ic ic-sm"><use href="#i-terminal"/></svg>${W.side.terminal}</button></div>
-  </div>`;
-}
 export { GCOL };

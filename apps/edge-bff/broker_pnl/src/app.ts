@@ -8,7 +8,7 @@ import * as M from './model.ts';
 import { S, UI, boot, detail, filtTxt, hooks, isDef, perLabel, result, retry, resetViews, type Res } from './state.ts';
 import { bgClose, menuOpen } from './groups.ts';
 import { lwDrop, LWZ } from './lw.ts';
-import { drawScatter, fwx, renderInv, renderTrap, sidePanel } from './cards.ts';
+import { drawScatter, fwx, renderInv, renderTrap } from './cards.ts';
 import { closePicker, cusClose, cusPop, openPicker, pickBtn, rsEnd, rsHost, rsOpen, rsStart, rsTrack } from './controls.ts';
 import { FW, fit, fwClose, fwDraw, fwOpen, route, winCustom } from './windows.ts';
 import type { PnlApi } from './types.ts';
@@ -49,7 +49,6 @@ function toolbar() {
     <div class="g"><span class="plab">${W.bar.behaviour}</span>${seg('beh', [['all', W.bar.all], ...(M.BKEYS.map(k => [k, BEH[k]]) as [string, string][])], F.beh, W.bar.behaviour)}</div>
     <div class="g"><span class="plab">${W.bar.investor}</span>${seg('typ', [['all', W.bar.all], ['D', W.bar.domestic], ['F', W.bar.foreign]], F.typ, W.bar.investor)}</div>
     <div class="g"><span class="plab">${W.bar.broker}</span>${pickBtn('brk', F.brk)}</div>
-    <div class="g"><span class="plab">${W.bar.ticker}</span>${pickBtn('tk', F.tk)}</div>
     <div class="g"><span class="plab">${W.bar.accumulation}</span>${seg('acc', [['all', W.bar.any], ...accOpts()], F.acc, W.bar.accumulation)}</div>
     <span class="sp"></span>${changed ? `<button type="button" class="rst" id="rst">${W.bar.reset}</button>` : ''}
     ${note ? `<div class="nt" role="status">${esc(note)}</div>` : ''}
@@ -93,7 +92,7 @@ function mainTable(res: Res) {
   const fail = res.failed ? `<tr><td colspan="${cols.length + 1}" class="l es-row">${esc(res.failed.message)} <button type="button" class="btn sm" id="retryRes">${W.status.retry}</button></td></tr>` : null;
   const body = fail ?? wait ?? (rows.length ? rows.map(r => `<tr data-t="${esc(r.t)}" tabindex="${r.t === S.SEL ? 0 : -1}" aria-selected="${r.t === S.SEL}" class="${r.t === S.SEL ? 'on' : ''}">${cols.map(c => c.h(r)).join('')}<td class="chv"><button type="button" class="chvb" title="${esc(W.table.open(r.t))}" aria-label="${esc(W.table.open(r.t))}">${NEXT}</button></td></tr>`).join('')
     : `<tr><td colspan="${cols.length + 1}" class="l es-row">${W.table.empty} <button type="button" class="lnk" id="rst2">${W.table.resetAll}</button></td></tr>`);
-  return `<div class="card"><div class="card-h"><div class="ttl"><h3>${W.table.title}</h3><span class="ttl-s">${esc(W.table.sub(rows.length, perLabel(F)))}</span></div></div>
+  return `<div class="card" id="stk"><div class="card-h"><div class="ttl"><h3>${W.table.title}</h3><span class="ttl-s">${esc(W.table.sub(rows.length, perLabel(F)))}</span></div><span class="grow"></span><span class="plab">${W.bar.ticker}</span>${pickBtn('tk', F.tk)}</div>
    <div class="tbl-wrap"><table class="tbl padat" id="mt" aria-label="${W.table.title}"><thead><tr>${th}</tr></thead><tbody>${body}</tbody></table></div>
    <div class="tbl-foot"><span>${W.table.foot}</span></div></div>`;
 }
@@ -125,7 +124,7 @@ function renderMain() {
     <section class="card brp" id="depth" aria-label="${uw ? W.scatter.uw : W.scatter.pf}"><div class="card-h"><div class="ttl"><h3>${uw ? W.scatter.uw : W.scatter.pf}${fwx('depth', W.scatter.expand)}</h3><span class="ttl-s">${uw ? W.scatter.uwSub : W.scatter.pfSub}</span></div></div>
       <div class="cbody"><div class="cv" id="sc"></div><div class="cnote" id="scn"></div></div></section>
   </div>`)}
-  ${crow('stocks', W.ribbon.stocks, res.rows.length, W.ribbon.stocksUnit, () => `<div class="dg2" style="--pw:${UI.PW}px">${tableHtml}${sidePanel(r, d, res.mode, res.rows.length > 0, res.waiting ?? res.failed?.message ?? null)}</div>`)}`;
+  ${crow('stocks', W.ribbon.stocks, res.rows.length, W.ribbon.stocksUnit, () => `<div class="dg1">${tableHtml}</div>`)}`;
   bindToolbar(view);
   $$('.crl', view).forEach(b => b.addEventListener('click', () => { const k = b.dataset.c as string; UI.COLL[k] = !UI.COLL[k]; render(true) }));
   if (!UI.COLL.charts) {
@@ -153,22 +152,12 @@ function renderMain() {
     });
   });
   const r2 = $('#rst2', view); if (r2) r2.addEventListener('click', e => { e.preventDefault(); S.F = M.fresh(); render() });
-  const od = $('#openD', view); if (od) od.addEventListener('click', () => fwOpen('stock', S.SEL as string));
+  // the selected stock's Terminal (D-07): its button sits in the cost card's head since the side panel went (2026-12-05)
   const ot = $('#openT', view); if (ot) ot.addEventListener('click', () => S.api.nav('terminal', S.SEL as string));
-  // the stocks row fills the window under the frozen header on a wide screen; the side panel takes the room the table leaves
-  const dg = $('.dg2', view), fz = $('.frz', view);
-  if (dg && fz) {
-    const two = getComputedStyle(dg).gridTemplateColumns.trim().split(/\s+/).length > 1;
-    dg.style.height = two ? Math.max(480, innerHeight - fz.offsetHeight - 16 - parseFloat(getComputedStyle(view).paddingBottom)) + 'px' : '';
-    const t = $('#mt', view) as HTMLElement, w = t.parentElement as HTMLElement;
-    if (two && t) {
-      t.style.width = 'max-content'; const nat = t.offsetWidth; t.style.width = ''; const sb = w.offsetWidth - w.clientWidth;
-      const pw = Math.max(232, Math.min(380, Math.floor((dg.clientWidth - 16 - (nat + sb + 2)) / 8) * 8));
-      if (pw !== UI.PW && !again) { UI.PW = pw; again = true; renderMain(); again = false }
-    }
-  }
+  // the stocks row fills the window under the frozen header on a wide screen (the table alone since 2026-12-05)
+  const dg = $('.dg1', view), fz = $('.frz', view);
+  if (dg && fz) dg.style.height = innerWidth > 1000 ? Math.max(480, innerHeight - fz.offsetHeight - 16 - parseFloat(getComputedStyle(view).paddingBottom)) + 'px' : '';
 }
-let again = false;
 /** the element that had the focus, as a selector that finds its twin in the next drawing (a data arrival redraws the page:
     the keyboard's place is kept, D-11) */
 function focusKey(): string | null {
@@ -227,7 +216,7 @@ function wire() {
     if (!tgt.closest('.bgm')) bgClose();
     if (!tgt.closest('.pk')) closePicker();
     if (!tgt.closest('.cusp')) cusClose();
-    const b = tgt.closest('.fwx') as HTMLElement | null; if (b) { e.stopPropagation(); fwOpen(b.dataset.fw as string) }
+    const b = tgt.closest('.fwx[data-fw]') as HTMLElement | null; if (b) { e.stopPropagation(); fwOpen(b.dataset.fw as string) }
   });
   let rt = 0;
   addEventListener('resize', () => { fit(); clearTimeout(rt); rt = window.setTimeout(() => render(true), 120) });

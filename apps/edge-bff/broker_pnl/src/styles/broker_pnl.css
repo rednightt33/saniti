@@ -87,7 +87,7 @@ svg{flex:none}
 .frz{position:sticky;top:-20px;z-index:20;background:var(--bg);margin:-20px -24px 0;padding:20px 24px 16px}
 .frz .tb{margin-bottom:0}
 .crow{position:relative;margin-bottom:16px}
-.crow>.rowA,.crow>.dg2{margin-bottom:0}
+.crow>.rowA,.crow>.dg1{margin-bottom:0}
 .page:has(.crow){padding:20px 12px 32px 52px}
 .page:has(.crow) .frz{margin:-20px -12px 0 -52px;padding:20px 12px 16px 52px}
 .crl{all:unset;box-sizing:border-box;position:absolute;left:-48px;top:0;bottom:0;width:40px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:8px;padding:8px 0;background:var(--surface);border:1px solid var(--border);border-radius:12px;cursor:pointer;color:var(--text-2);font-weight:500}
@@ -190,9 +190,11 @@ svg{flex:none}
 .lgd2 i.ln{display:inline-block;width:12px;height:0;border-top:2px solid var(--text);margin-right:5px;vertical-align:3px}
 
 /* ---------- the Stocks row: the table and the side panel (Radar .dg) ---------- */
-.dg2{display:grid;grid-template-columns:minmax(0,1fr) var(--pw,380px);gap:16px;height:612px}
-.dg2>.card{display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden}
-.dg2 .tbl-wrap{flex:1 1 auto;min-height:0}
+/* the stocks row: the table alone (the side panel went 2026-12-05), as tall as the window leaves */
+.dg1{display:flex;flex-direction:column;height:612px}
+.dg1>.card{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;min-width:0;overflow:hidden}
+.dg1 .tbl-wrap{flex:1 1 auto;min-height:0}
+#stk .card-h{align-items:center;gap:8px}
 .tbl th.sort{cursor:pointer}
 .tbl th .ar{font-size:9px;margin-left:2px}
 .tbl th.sort:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--focus-ring)}
@@ -217,28 +219,6 @@ svg{flex:none}
 .down2{color:var(--red)} .up2{color:var(--green)}
 .tbl td.zero,.zero{color:var(--text-3)}
 .tbl-foot{display:flex;gap:8px;padding:8px 16px;border-top:1px solid var(--border);font-size:var(--fs-12);color:var(--text-3)}
-/* the side panel */
-.pv{display:flex;flex-direction:column;min-height:0}
-.pv .card-h .hint{color:var(--text-3);font-size:var(--fs-12);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-.pv .scr{flex:1 1 auto;min-height:0;overflow:auto}
-.pv .sec{padding:0 16px 12px}
-.pv .sec+.sec{border-top:1px solid var(--border);padding-top:14px}
-.eyebrow2{display:block;font-size:13px;font-weight:600;color:var(--text);margin-bottom:2px}
-.kv2{display:flex;justify-content:space-between;padding:3px 0;font-size:12.5px;color:var(--text-2)}
-.kv2 b{font-size:13px;font-weight:600;color:var(--text)}
-.plbl{display:flex;justify-content:space-between;font-size:12px;color:var(--text-3);font-weight:400;margin:0 0 8px}
-.pv .acts{display:grid;gap:6px;padding:12px 16px;border-top:1px solid var(--border)}
-.pv .acts .btn{justify-content:center}
-.pv .hero{display:flex;align-items:center;gap:8px;padding:0 0 6px;border-bottom:1px solid var(--border);margin-bottom:2px}
-.pv .hero .hl{font-size:12px;color:var(--text-2)}.pv .hero b{font-size:22px;line-height:28px;font-weight:600;white-space:nowrap}
-.pv .hero .sk{margin-left:auto;display:block;overflow:visible}
-.pv .hero.sm b{font-size:20px}
-.pv.nar .pbq div b{font-size:14px;white-space:nowrap}
-.pbq{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.pbq div{border:1px solid var(--border);border-radius:8px;padding:7px 10px;font-size:11.5px;color:var(--text-3)}
-.pbq div>span:first-child{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:var(--text-3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:2px}
-.pbq div b{display:block;font-size:17px;line-height:22px;font-weight:600;color:var(--text);white-space:nowrap}.pbq div b small{font-size:11.5px;font-weight:500;color:var(--text-3);margin-left:3px}
-.pbq.beh div{padding:6px 8px;font-size:11px}.pbq.beh div>span:first-child{display:block;font-size:12px;font-weight:500;color:var(--text-2);text-transform:none;letter-spacing:0;margin-bottom:0}.pbq.beh div b{font-size:16px;line-height:20px}
 .bkp{white-space:nowrap;display:inline-flex;align-items:center;height:18px;padding:0 6px;border:1px solid var(--border);border-radius:999px;background:var(--surface);font-size:11px;font-weight:600;text-transform:none;letter-spacing:.02em}
 
 /* ---------- the floating windows (the EDGE Leaderboard pattern) ---------- */
@@ -380,8 +360,8 @@ body.fw-drag,body.fw-drag *{user-select:none!important}
   .rowA>#invc,.rowA>#depth{height:430px}
 }
 @media (max-width:1100px){
-  .dg2{grid-template-columns:1fr;height:auto}
-  .dg2>.card:first-child{height:560px}.dg2>.pv{height:auto;max-height:none}
+  .dg1{height:auto}
+  .dg1>.card{height:560px}
 }
 @media (max-width:860px){
   .rowA{grid-template-columns:1fr}

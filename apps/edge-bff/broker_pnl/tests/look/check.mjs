@@ -74,7 +74,7 @@ const layout = () => page.evaluate(() => {
   const out = [], W = innerWidth;
   if (document.documentElement.scrollWidth > W + 1) out.push(`the page is ${document.documentElement.scrollWidth - W} px wider than the window`);
   const pg = document.querySelector('.page'); if (pg && pg.scrollWidth > pg.clientWidth + 1) out.push(`.page scrolls sideways by ${pg.scrollWidth - pg.clientWidth} px`);
-  for (const s of ['.head h1', '.pill', '.tb .g', '.card-h h3', '.crl', '#mt', '.pv .acts .btn', '.tc .ft', '.lgd2']) for (const el of document.querySelectorAll(s)) {
+  for (const s of ['.head h1', '.pill', '.tb .g', '.card-h h3', '.crl', '#mt', '.tc .ft', '.lgd2']) for (const el of document.querySelectorAll(s)) {
     if (!el.getClientRects().length) continue; const r = el.getBoundingClientRect();
     if (r.width && (r.right > W + 1 || r.left < -1) && !el.closest('.tbl-wrap')) out.push(`"${el.textContent.trim().slice(0, 30)}" (${s}) is past the window's edge`);
   }
@@ -109,13 +109,13 @@ await step('F1 Period: 20D recomputes from its own file, the headers name it', a
   must(await page.locator('.seg[data-f="per"] button[data-v="20D"].on').count() === 1, '20D not on');
   must((await rows()).length > 0, 'no rows');
 });
-await step('F2 Show In profit: the gain view, the side panel says Paper gain (D-05)', async () => {
+await step('F2 Show In profit: the gain view (D-05); no side panel (removed 2026-12-05), the table fills the row', async () => {
   await open();
   await seg('st', 'pf');
   must(/Gain vs size/.test(await text('#depth h3')), 'the scatter is not Gain vs size');
-  const hero = await text('#pv .hero');
-  must(/Paper gain/.test(hero) && !/Loss/.test(hero), `side panel hero: ${hero}`);
-  must(/In profit/.test(await text('#pv .key')), 'the side panel counts underwater holders in the profit view');
+  must(await page.locator('#pv').count() === 0, 'the side panel is still drawn');
+  const [row, card] = await page.evaluate(() => [document.querySelector('.dg1').getBoundingClientRect().width, document.querySelector('#stk').getBoundingClientRect().width]);
+  must(Math.abs(row - card) <= 1, `the table card is ${card} px of a ${row} px row`);
 });
 await step('F3 Behaviour: the per-side file and the aggregate (debounced) bring Corr. back', async () => {
   await open();
@@ -160,7 +160,7 @@ await step('F5 Broker picker: search, pick, Apply names the broker; Escape close
   must(/Apply · 1/.test(await text('.pk .pk-ok')), await text('.pk .pk-ok'));
   await page.click('.pk .pk-ok'); await settle(1200);
   must(/XA-D/.test(await text('.tb .pkb[data-pk="brk"]')), await text('.tb .pkb[data-pk="brk"]'));
-  await page.click('.tb .pkb[data-pk="tk"]'); await settle(150);
+  await page.click('#stk .pkb[data-pk="tk"]'); await settle(150);
   await page.click('.pk .pk-sec button[data-s="Energy"]'); await settle(100);
   must((await page.locator('.pk .pk-l .pk-r').count()) === 2, 'the sector chip does not narrow the tickers');
   await page.keyboard.press('Escape'); await settle(100);
@@ -217,12 +217,12 @@ await step('T1 the table sorts by a header, with the mouse and the keyboard (D-1
   const r2 = await rows(); must(JSON.stringify(r2) === JSON.stringify([...r1].reverse()), 'Enter did not reverse');
   must(await page.locator('#mt th[data-k="t"][aria-sort="descending"]').count() === 1, 'aria-sort not set');
 });
-await step('T2 rows: a click selects (cards and side panel follow), arrows move, Enter opens the stock window (D-11)', async () => {
+await step('T2 rows: a click selects (the cards follow), arrows move, Enter opens the stock window (D-11)', async () => {
   await open();
   const r = await rows(), t = r[2];
   await page.click(`#mt tr[data-t="${t}"] td:nth-child(3)`); await settle(400);
   must(await sel() === t, `selected ${await sel()}`);
-  must((await text('#pv h3')) === t && (await text('#trap h3')).startsWith(t), 'the side panel or the cost card did not follow');
+  must((await text('#trap h3')).startsWith(t), 'the cost card did not follow');
   await page.focus(`#mt tr[data-t="${t}"]`); await page.keyboard.press('ArrowDown'); await settle(300);
   must(await sel() === r[3], 'ArrowDown did not select the next row');
   must(await page.evaluate(t => document.activeElement?.dataset.t === t, r[3]), 'the focus did not follow');
@@ -240,11 +240,10 @@ await step('T3 the chevron opens the stock window and selects its stock (D-15)',
 await step('T4 no stock matches: one empty state everywhere, its Reset filters resets the period too (D-12)', async () => {
   await open();
   await seg('per', '20D'); await seg('st', 'pf'); await seg('typ', 'F'); await seg('acc', 'net');
-  await page.click('.tb .pkb[data-pk="tk"]'); await page.locator('.pk .pk-l input[value="HHHH"]').check(); await page.click('.pk .pk-ok'); await settle(400);
+  await page.click('#stk .pkb[data-pk="tk"]'); await page.locator('.pk .pk-l input[value="HHHH"]').check(); await page.click('.pk .pk-ok'); await settle(400);
   if ((await rows()).length) { await seg('acc', 'steady'); await seg('beh', 'rallysell'); await settle(1200) }
   must((await rows()).length === 0, 'rows still match');
   must(/No stocks match these filters/.test(await text('#mt tbody')), 'no empty row');
-  must(/Pick a row|loosen the filters/i.test(await text('#pv')), 'the side panel says nothing useful');
   must(/loosen the filters/i.test(await text('#trap')) && /loosen the filters/i.test(await text('#invc')), 'the cards have no empty message (D-12)');
   await page.click('#rst2'); await settle(500);
   must(await page.locator('.seg[data-f="per"] button[data-v="3M"].on').count() === 1, 'the empty state\'s reset kept the period');

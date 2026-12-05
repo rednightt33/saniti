@@ -36,7 +36,6 @@ export const UI = {
   ISORT: { k: 'inv', dir: -1 },
   COLL: { charts: false, stocks: false } as Record<string, boolean>,
   INVSEL: null as string | null, INVT: null as string | null, INVHIDE: new Set<string>(),
-  PW: 380,
 };
 export const PINS = { g: new Set<string>(), b: new Map<string, Set<string>>() };
 export const BG = { custom: [] as { id: string; name: string; keys: Set<string> }[], seq: 0 };
