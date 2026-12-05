@@ -1,0 +1,59 @@
+# EXEC-BROKER-PNL P1: local rehearsal of migration 20261206_001 (2026-12-05)
+
+Nothing here ran on the dev database. The dev jobs (read-only probe, DRYRUNs, APPLY, the first refresh) are recorded
+in `DATABASE_CHANGELOG.md` (EXEC-BROKER-PNL P1) with their ids.
+
+## Setup
+- PostgreSQL 16 (a disposable local cluster), database `bp_rehearsal` (dropped and created by the script).
+- Table definitions read from dev: `verification/sector_analysis/db/rehearsal/dev_ddl.sql` (the price table,
+  `IDX_Stock_Universe`, `Feature_Index_Entity`, the three catalog tables with their triggers) and `rehearsal/f05_ddl.sql`
+  (Feature 05 as `DATABASE_SCHEMA.md` describes it, its primary key and trade_date index; `Monitoring_Stockbit_Update`).
+  Roles `terminal_market_reader`, `pgweb_reader`, `market_ai_sql_reader` (NOLOGIN), `terminal_publisher_login` (LOGIN,
+  member of terminal_market_reader, `default_transaction_read_only = on` as on dev).
+- Synthetic data (seeded, `rehearsal/rehearse.py` docstring): 262 weekday sessions ending Mon 2026-11-09 with one
+  weekday without any row (a holiday), 10 common stocks and a warrant, 12 brokers x D/F, Regular rows with net buys, net
+  sells and n = 0 rows, Nego rows; a rights issue decided `terms` (factor 1.25), a split decided `same`, a pending and an
+  unresolved action, the same action listed twice; a stock listed inside the 3M window, a suspended stock, a side with
+  only n = 0 rows and a side trading only before the 20D window; HAND and HNDB, computed by hand.
+- The oracle: the prototype's own `compute()` (`oracle.js`: `verification/broker_pnl/prototype/edge-broker-pnl-final.html`
+  in Chromium with `?data=external`, the same rows loaded through `EdgeBrokerPnl.load` as a contract v1.0 snapshot with
+  the lots and prices on the published prices' basis, every period and filter set through `setContext`).
+
+## Results (`rehearsal/rehearse_output.txt`, VERDICT PASS, 28 checks)
+
+| Check | Result |
+|---|---|
+| Migration | applied; its own checks passed (73 columns catalogued, 73 active Feature definitions, 4 Table_Catalog rows, the grants) |
+| A second application | refused: "a Feature_09_Broker_* table already exists" |
+| Sessions | the broker dates; the holiday is not one |
+| The refresh as `terminal_publisher_login` | refused in a read-only transaction ("cannot execute DELETE in a read-only transaction"); runs in a READ WRITE transaction; the login cannot write a table directly |
+| A date that is not a broker date | refused: "not a broker date" |
+| The basis | 6 actions stored; the duplicate keeps its worst status (unresolved, factor 1); pending has no decided date |
+| Preset starts | 20D 2026-10-13, 1M 2026-10-12, 3M 2026-08-13, 6M 2026-05-15, YTD 2026-01-01 (the synthetic calendar) |
+| Universe and rows | a warrant has no rows; a side with only n = 0 rows, or trading only before the period, has no row |
+| Hand case HAND XX-D (buy 10 @ 100, buy 30 @ 120, sell 50 @ 130: 10 beyond the lots held, buy 20 @ 110, sell 20 @ 105: sold out) | inv 0, avg 0, buy 60 lots Rp 680,000, sell 70 lots Rp 860,000, realized Rp 50,000, rally buy Rp 680,000, dip sell Rp 860,000, behaviour dipsell, net −Rp 180,000, flat; day values [100,000, 360,000, −650,000, 220,000, −210,000] |
+| Hand case HNDB YY-F (rights issue `terms` factor 2, ex on the 3rd session: raw 10 @ 200 = 20 @ 100, raw 4 @ 250 = 8 @ 125, then 8 @ 90 on the ex date) | inv 20, avg 96, realized Rp 20,000, close 90: underwater, unrealized −Rp 12,000, behaviour rallyadd |
+| Hand case stock days | price change 90 / 95 − 1, traded value Rp 735,500 (the n = 0 row's Rp 55,500 included, Nego left out), the five daily returns |
+| Grants | the reader aggregates and walks a Custom range but cannot refresh; the AI reader cannot read the tables |
+| feature_09_aggregate without a pick | equals the stored Stock rows (45 period x investor x show combinations; within 1e-12: the daily sums are hashed) |
+| A broker code | picks both of its sides (`B02` = `B02-D` + `B02-F`); an unknown period is refused with the list of periods |
+| The publisher module (`apps/terminal-publisher/broker_pnl.py`), every statement as `terminal_publisher_login` | stamp, refresh, 11 files; the 3M stocks and sides files hold the tables' rows; meta periods in preset order |
+| terminal-api's queries (`app/store.py` broker_pnl_aggregate, broker_pnl_custom) as the reader with search_path `terminal, pg_catalog` | a pick of B01 + B03-F, dipadd, underwater: 5 stocks; a Custom range of 5 sessions: 164 sides, 10 stocks |
+| **The prototype's compute() against the SQL** | **920 broker-sides** (5 presets and a Custom range of 50 sessions) **equal to the bit** on lots held, average cost, realized, unrealized, buy and sell lots, the four buckets, status and behaviour (buy value within 1e-12); **445 per-stock rows over 76 period x filter combinations** (investor x show, the four behaviours, two broker picks, one with Foreign + underwater + dipadd) within 1e-9 on every figure: n_uw, n_pf, losses, costs, gains, realized, nearest cost, D/F split, group net lots, net value, held lots and cost, unrealized, up share, Corr., price change, close, Net / value; the stocks the prototype shows are those the visibility rule shows |
+| A stock listed inside the period (NEWL) | the prototype skips it (no close before the period); SQL keeps it with price change null |
+
+`scripts/audit_feature_catalog_semantics.py` on the rehearsal database after the refresh: PASS (73 active, 73
+CALCULATION_VERIFIED, 0 incomplete, coverage 7/25/11/30 definitions for 7/25/11/30 physical columns).
+
+The per-stock figures function was first written as one SQL statement; on dev its plan for a 3-broker pick took 88 s
+(16.3 M buffer hits, DRYRUN job `a9575c67`): the statement was inlined into feature_09_aggregate's join and parts of it
+ran again per stock. It is now PL/pgSQL with every step materialized and joined on equal keys (a side's keys come from
+LATERAL VALUES), and without JIT: locally, at dev's size (850 stocks x 64 sides x 63 sessions), 0.4-0.8 s for a pick,
+0.7-1.4 s for a behaviour, 3.2 s for the nine default combinations of the refresh.
+
+## Rerun
+```
+python verification/broker_pnl/db/rehearsal/rehearse.py "postgresql://postgres@127.0.0.1:<port>/postgres"
+```
+(Python with psycopg and psycopg_pool, as terminal-api's venv; Node with Playwright and Chromium for the oracle, or
+`--no-oracle`.)

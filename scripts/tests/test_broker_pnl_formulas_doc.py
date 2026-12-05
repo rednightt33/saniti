@@ -1,0 +1,42 @@
+"""BROKER_PNL_FORMULAS.md describes the Broker P&L code (EXEC-BROKER-PNL; AGENTS.md "Mandatory workflow", the Overview's
+rule applied to the Broker P&L). Without a database: the constants and fingerprints written in the document equal those of
+the publisher module, terminal-api's module and the newest migration defining each feature_09 function
+(scripts/broker_pnl_formulas_doc.py --repo), and the explanation was written for those fingerprints. The functions as dev
+holds them are compared by --check in the daily workflow."""
+import hashlib
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+pytestmark = pytest.mark.generated_file
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / 'scripts'))
+import broker_pnl_formulas_doc as doc  # noqa: E402
+
+
+def test_the_document_names_the_broker_pnl_code():
+    run = subprocess.run([sys.executable, str(ROOT / 'scripts/broker_pnl_formulas_doc.py'), '--repo'], capture_output=True, text=True)
+    assert run.returncode == 0, run.stdout + run.stderr
+
+
+def test_every_constant_and_function_is_found():
+    c = doc.constants()
+    assert c[(doc.PUBLISHER, 'PERIODS')] == ('20D', '1M', '3M', '6M', 'YTD') and c[(doc.API, 'MAX_BROKERS')] == 20
+    fns = doc.migration_functions()
+    assert set(fns) == set(doc.FUNCTIONS) and all(len(fp) == 32 for _, fp in fns.values())
+    assert doc.fingerprints()['broker_pnl.py'] == hashlib.md5(doc.PUBLISHER.read_bytes()).hexdigest()
+
+
+def test_a_changed_formula_is_reported_with_the_way_out(monkeypatch):
+    text = doc.DOC.read_text()
+    assert doc.problems(text) == []
+    moved = dict(doc.fingerprints(), **{'feature_09_walk_step': 'b' * 32})
+    monkeypatch.setattr(doc, 'fingerprints', lambda: moved)
+    out = doc.problems(text)
+    assert any('explanation was written for another version of feature_09_walk_step' in p for p in out)
+    stale = text.replace('| `terminal-api broker_pnl.py` `MAX_BROKERS` | 20 |', '| `terminal-api broker_pnl.py` `MAX_BROKERS` | 30 |')
+    monkeypatch.undo()
+    assert stale != text and any('--write' in p for p in doc.problems(stale))

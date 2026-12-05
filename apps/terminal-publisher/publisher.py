@@ -40,6 +40,11 @@ Modes (TERMINAL_PUBLISH_MODE, or the first argument):
                 series date's stock closes and counting every stock's sessions in status back over Feature 04 (a large
                 read); daily and backfill rebuild them when the stamp changed, carrying what did not change
                 (SECTOR_FORMULAS.md).
+  broker_pnl    EXEC-BROKER-PNL: refresh the Feature_09_Broker_* tables (public.refresh_feature_09 with the run's broker
+                basis decisions, run_basis) and rebuild every Broker P&L file (broker_pnl.py) whatever its stamp; daily and
+                backfill do it when the stamp changed (the broker date, a broker round, the window's prices, the basis
+                decisions; BROKER_PNL_FORMULAS.md). The refresh reads the newest YTD/6M window of Feature 05: a large
+                read (AGENTS.md, Postgres memory after large updates).
   verify        compare every published file with SQL (row count, sums, first and last date); prints mismatches.
 The cross-sectional files (below) are rebuilt by the modes in XSECTION_REBUILT_BY: daily, backfill and packs rebuild
 `price` and `actions`, events rebuilds `actions`; every other mode carries the previous index entries forward. The broker
@@ -128,6 +133,9 @@ Objects (all under v1/; <sha> is the sha256 of the object's gzip bytes, ERRORS M
   sector/{name}.<sha16>.json.gz    EXEC-SECTOR-ANALYSIS (user go 2026-11-26): the Sector Analysis files (sector.py:
                                    sector-meta, sector-series, sector-day-YYYY-MM-DD, sector-stocks-<index>), indexed in
                                    state.json `sector`; `sector_carry` (publisher-private) holds what the next run reuses
+  broker_pnl/{name}.<sha16>.json.gz  EXEC-BROKER-PNL (user go 2026-12-05): the Broker P&L files (broker_pnl.py:
+                                   broker_pnl-meta, broker_pnl-stocks-<period>, broker_pnl-sides-<period>), indexed in
+                                   state.json `broker_pnl`; `broker_pnl_carry` holds the basis rows read per events file
 EXEC-TERMINAL-SPEED (user 2026-10-26): a ticker is five objects for the page instead of 21 (ERRORS M240: the bucket's
 cost is per object, ~0.8 s each, HTTP/1.1); the packs are listed in manifest `packs` with their sha256.
 Data files are written before the manifest that names them, and the xsection and content-keyed reference files before
@@ -167,6 +175,7 @@ import watchlist
 import radar
 import sector
 import corp_actions
+import broker_pnl
 
 SCHEMA_VERSION = 1
 PREFIX = 'v1'
@@ -272,6 +281,9 @@ BASIS_ACTIONS_SQL = ('SELECT coalesce(ex_date, annotation_date)::text, event_typ
 BASIS_SIDES_SQL = ('SELECT (SELECT close::float8 FROM public."Price_Stock_Indonesia_IDX" WHERE ticker = %s AND timeframe = \'Daily\' '
                    'AND is_final AND date < %s ORDER BY date DESC LIMIT 1), (SELECT close::float8 FROM public."Price_Stock_Indonesia_IDX" '
                    'WHERE ticker = %s AND timeframe = \'Daily\' AND is_final AND date >= %s ORDER BY date LIMIT 1)')
+# EXEC-BROKER-PNL: the tickers with a price action whose ex date (annotation date without one) is in a range
+BASIS_SINCE_SQL = ("SELECT DISTINCT ticker FROM public.idx_event_annotation WHERE event_family = 'CORPORATE_ACTION' "
+                   'AND event_type = ANY(%s) AND coalesce(ex_date, annotation_date) BETWEEN %s AND %s')
 BASIS_DAYS_SQL = ('SELECT b.trade_date::text, ((sum(b.buy_value) + sum(b.sell_value)) / '
                   'nullif(100 * (sum(b.buy_lots) + sum(b.sell_lots)), 0))::float8, p.high::float8, p.low::float8, p.close::float8 '
                   'FROM public."Feature_05_Foreign_Domestic_Broker_Detail" b JOIN public."Price_Stock_Indonesia_IDX" p '
@@ -637,7 +649,7 @@ HEALTH_SOURCE = 'Terminal_Publisher_Health'
 # the step a failed put belongs to, by its key's first part (a failed run's alert names it)
 PUT_STEPS = {'price': 'files', 'yield': 'files', 'broker': 'files', 'events': 'files', 'pack': 'packs', 'intraday': 'intraday', 'xsection': 'xsection',
              'manifest': 'manifests', 'logo': 'refs', 'ref': 'refs', 'radar': 'radar', 'overview': 'overview',
-             'watchlist': 'watchlist', 'sector': 'sector', 'corp_actions': 'corp_actions'}
+             'watchlist': 'watchlist', 'sector': 'sector', 'corp_actions': 'corp_actions', 'broker_pnl': 'broker_pnl'}
 # cleanup_baseline gives up after this long and the run publishes without a cleanup (one hung listing page must not
 # hold the publication; the two listings take about 2 s on dev)
 BASELINE_SECONDS = 60
@@ -1201,16 +1213,22 @@ def corp_actions_entries(raw):
     return page_entries(raw, 'corp_actions')
 
 
+def broker_pnl_entries(raw):
+    return page_entries(raw, 'broker_pnl')
+
+
 # The EDGE pages whose files the publisher builds from the database (one mechanism, publish_page): family -> module.
 # A module gives MAINTAINED_BY, UNAVAILABLE, available(conn), busy(conn), stamp(conn) and files(conn, names, lists,
 # stream, carry, previous, present) -> (files, kept names, carry).
-PAGES = {'radar': radar, 'overview': overview, 'watchlist': watchlist, 'sector': sector, 'corp_actions': corp_actions}
+PAGES = {'radar': radar, 'overview': overview, 'watchlist': watchlist, 'sector': sector, 'corp_actions': corp_actions,
+         'broker_pnl': broker_pnl}
 OVERVIEW_KEY = indexed_key('overview')
 WATCHLIST_KEY = indexed_key('watchlist')
 SECTOR_KEY = indexed_key('sector')             # EXEC-SECTOR-ANALYSIS (user go 2026-11-26)
 CORP_ACTIONS_KEY = indexed_key('corp_actions')  # EXEC-CORP-ACTION (user go 2026-11-30)
+BROKER_PNL_KEY = indexed_key('broker_pnl')      # EXEC-BROKER-PNL (user go 2026-12-05)
 PAGE_KEYS = {'radar': RADAR_KEY, 'overview': OVERVIEW_KEY, 'watchlist': WATCHLIST_KEY, 'sector': SECTOR_KEY,
-             'corp_actions': CORP_ACTIONS_KEY}
+             'corp_actions': CORP_ACTIONS_KEY, 'broker_pnl': BROKER_PNL_KEY}
 
 
 # The families whose objects a state.json index names instead of a manifest: family -> (state.json field, key pattern,
@@ -1219,7 +1237,8 @@ INDEXED = {'xsection': ('xsection', XSECTION_KEY, xsection_entries), 'ref': ('re
            'radar': ('radar', RADAR_KEY, radar_entries), 'overview': ('overview', OVERVIEW_KEY, overview_entries),
            'watchlist': ('watchlist', WATCHLIST_KEY, watchlist_entries),
            'sector': ('sector', SECTOR_KEY, sector_entries),
-           'corp_actions': ('corp_actions', CORP_ACTIONS_KEY, corp_actions_entries)}
+           'corp_actions': ('corp_actions', CORP_ACTIONS_KEY, corp_actions_entries),
+           'broker_pnl': ('broker_pnl', BROKER_PNL_KEY, broker_pnl_entries)}
 # the modes that rebuild a page's files are the module's MAINTAINED_BY (radar.py, overview.py); every other mode
 # carries its index forward unchanged
 
@@ -1881,7 +1900,13 @@ class Publisher:
             if reason:                                # QA 2026-11-14: never publish half-filled tables
                 log(family, built=False, reason=reason, kept=len(previous))
                 return
-            now = mod.stamp(self.conn)
+            # EXEC-BROKER-PNL: a module that reads the broker basis gets the decisions this run holds (measured in the
+            # plan step, changed_events), in its stamp and its files; the events files they came from are carried
+            kw, basis_carry = {}, None
+            if getattr(mod, 'USES_BASIS', False):
+                basis, basis_carry = self.run_basis(mod.BASIS_SINCE, None if mode == family else (page['carry'] or {}).get('basis'))
+                kw = {'basis': basis}
+            now = mod.stamp(self.conn, **kw)
             # QA 2026-11-14: the index is carried only when it is whole: every entry of state.json was usable and every
             # object it names is in the bucket (else it is rebuilt, as an xsection file is put again)
             present = self.present_keys(family, previous)
@@ -1898,7 +1923,10 @@ class Publisher:
             files, kept, carry = mod.files(self.conn, names, lists,
                                            stream=lambda sql, params: list(stream_rows(self.conn, sql, params)),
                                            carry=None if mode == family else page['carry'], previous=previous,
-                                           present=present, read=lambda name: self.bucket.get_json(previous[name]['key'][len(PREFIX) + 1:]))
+                                           present=present, read=lambda name: self.bucket.get_json(previous[name]['key'][len(PREFIX) + 1:]),
+                                           **kw)
+            if basis_carry is not None:
+                carry = {**(carry or {}), 'basis': basis_carry}
         except Exception as e:  # noqa: BLE001 - the class only: a driver error may carry connection details
             page['failed'] = 'build'
             log(f'{family}_failed', step='build', error=type(e).__name__, kept=len(previous))
@@ -1938,6 +1966,8 @@ class Publisher:
     sector_failed = property(lambda self: self.pages['sector']['failed'])
     corp_actions = property(lambda self: self.pages['corp_actions']['index'])
     corp_actions_failed = property(lambda self: self.pages['corp_actions']['failed'])
+    broker_pnl = property(lambda self: self.pages['broker_pnl']['index'])
+    broker_pnl_failed = property(lambda self: self.pages['broker_pnl']['failed'])
 
     def present_keys(self, family, previous):
         """The keys under `<family>/` of an indexed family (xsection, ref; one listing of that prefix; no cleanup runs
@@ -2525,6 +2555,38 @@ class Publisher:
             self.basis_cache[ticker] = broker_basis(actions, [days[d] for d in sorted(days)], self.basis_through, sides)
         return self.basis_cache[ticker]
 
+    def run_basis(self, since, carried=None):
+        """EXEC-BROKER-PNL (verification/broker_pnl/CONTRACT.md section 3): every broker basis decision this run holds for
+        the price actions with an ex date from `since` through the broker date, [[ticker, ex, type, factor, status,
+        decided], ...] in (ticker, ex, type) order, an action listed twice with its worst status (ACTION_BASIS_STATUSES, as
+        action_basis_column), decided = ex + BASIS_WINDOW_DAYS (None while pending); and the carry {ticker: {key, rows}}
+        for the next run. A ticker's rows are this run's measurement (basis_cache), else the carried rows while its
+        manifest still names the same events file (no bucket read), else its events file's block (published_basis)."""
+        if not self.basis_through:
+            return [], {}
+        found = self.conn.execute(BASIS_SINCE_SQL, (list(PRICE_ACTION_TYPES), since, self.basis_through)).fetchall()
+        rows, carry = {}, {}
+        for t in sorted({r[0] for r in found if self.kind_of(r[0]) == 'stock'}):
+            key = self.manifest(t)['datasets'].get('events', {}).get('files', {}).get('all', {}).get('key')
+            held = (carried or {}).get(t) or {}
+            if t in self.basis_cache:
+                got = [list(r[:4]) for r in self.basis_cache[t]]
+            elif key and held.get('key') == key and isinstance(held.get('rows'), list):
+                got = held['rows']
+            else:
+                got = [list(r[:4]) for r in self.published_basis(t)]
+            carry[t] = {'key': key, 'rows': got}
+            for ex, typ, factor, status in got:
+                if not (since <= ex <= self.basis_through) or status not in ACTION_BASIS_STATUSES:
+                    continue
+                k = (t, ex, typ)
+                if k in rows and ACTION_BASIS_STATUSES.index(rows[k][4]) <= ACTION_BASIS_STATUSES.index(status):
+                    continue
+                decided = (dt.date.fromisoformat(ex) + dt.timedelta(days=BASIS_WINDOW_DAYS)).isoformat()
+                rows[k] = [t, ex, typ, float(factor) if status == 'terms' else 1.0, status,
+                           None if status == 'pending' else decided]
+        return [rows[k] for k in sorted(rows)], carry
+
     def changed_events(self, kind, force=False, prices=(), only=None):
         """Tickers whose event rows changed (count, last date, last ingestion, the digest of their content:
         EXEC-EVENTS-STAMP) or whose broker basis changed, or every
@@ -2739,7 +2801,8 @@ def verify(conn, bucket, only=None):
         return bad
     x_checked, x_bad = verify_xsection(conn, bucket, {t: typ for t, _, typ, *_ in universe}, pack_sha)
     r_checked, r_bad = verify_refs(bucket)
-    checked, bad = checked + x_checked + r_checked, bad + x_bad + r_bad
+    b_checked, b_bad = verify_broker_pnl(conn, bucket)
+    checked, bad = checked + x_checked + r_checked + b_checked, bad + x_bad + r_bad + b_bad
     log('verify_done', files=checked, mismatches=bad, window=[first_year, last_year])
     return bad
 
@@ -2794,6 +2857,40 @@ def verify_intraday(conn, bucket, ticker, m):
                 bad += 1
                 log('verify_mismatch', ticker=ticker, dataset='intraday', timeframe=tf, part=part, file=got,
                     sql=(n, first, last, total))
+    return checked, bad
+
+
+def verify_broker_pnl(conn, bucket):
+    """EXEC-BROKER-PNL: the files of state.json's `broker_pnl` index against the Feature_09_Broker_* tables. Each file:
+    its bytes and sha256 as indexed, its rows as indexed; a stocks or sides file: its row count and the sum of its
+    net_value equal the table's rows of its period on its as-of date (rupiah rounded per row, so within 1 per row); the
+    meta: the tables' as-of date. A refresh newer than the publication (its files not yet published) shows as a
+    mismatch until the run publishes. -> (files checked, mismatches)."""
+    checked = bad = 0
+    tables = {'stocks': broker_pnl.STOCK, 'sides': broker_pnl.POSITION}
+    for name, e in sorted(broker_pnl_entries((bucket.get_json('state.json') or {}).get('broker_pnl')).items()):
+        body = bucket.get_raw(e['key'][len(PREFIX) + 1:])
+        checked += 1
+        problems = []
+        if body is None or len(body) != e['bytes'] or hashlib.sha256(body).hexdigest() != e['sha256']:
+            problems.append('not the indexed bytes')
+        else:
+            doc = json.loads(gzip.decompress(body))
+            kind = name.split('-')[1]
+            if kind == 'meta':
+                as_of = conn.execute(broker_pnl.AS_OF_SQL).fetchone()[0]
+                if doc.get('as_of') != as_of or len(doc.get('stocks', [])) != e['rows']:
+                    problems.append(f'meta as of {doc.get("as_of")}, the tables {as_of}')
+            else:
+                col = doc['columns'].index('net_value')
+                n, total = conn.execute(f'SELECT count(*), coalesce(sum(net_value), 0)::float8 FROM {tables[kind]} '
+                                        'WHERE as_of = %s AND period_key = %s', (doc['as_of'], doc['period'])).fetchone()
+                got = sum(r[col] for r in doc['rows'])
+                if len(doc['rows']) != e['rows'] or len(doc['rows']) != n or abs(got - total) > max(1.0, n * 0.5 + 1e-9 * abs(total)):
+                    problems.append(f'{len(doc["rows"])} rows summing to {got}, the table {n} rows summing to {total}')
+        if problems:
+            bad += 1
+            log('verify_mismatch', dataset='broker_pnl', name=name, key=e['key'], problems=problems)
     return checked, bad
 
 

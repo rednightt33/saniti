@@ -62,7 +62,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from . import quota
+from . import broker_pnl, quota
 from .accounts import AccountCache, Caller
 from .bucket import PAGE_FAMILIES, REF_NAME, SHA256, XSECTION_NAME, radar_index, refs_index, xsection_index
 from .config import PRIVATE_HOST, Settings, service_email, service_variable
@@ -145,12 +145,15 @@ HISTORY_DATASET = {'history_price': 'price', 'history_broker': 'broker'}
 # how each API route is gated for an EDGE owner (tests/test_phase3c.py fails on a route under API without an entry):
 # 'owner': tickers, datasets and the window of the owner's plan (the gate functions below); 'filtered': answers only
 # what the plan may see (no refusal); 'no-owner': refuses an owner header; 'no-data': carries no data file (decided,
-# README); 'page': EDGE pages edge-bff gates itself, the owner only audited; 'account': sign-in and password routes
-# (no gateway); 'admin': the administrator key
+# README); 'page': EDGE pages edge-bff gates itself, the owner only audited; 'page-query': an EDGE page's query on
+# its derived tables (EXEC-BROKER-PNL: no data file; the gateway key only, a cache, a gate of queries at once and a
+# statement timeout; edge-bff gates the owner); 'account': sign-in and password routes (no gateway); 'admin': the
+# administrator key
 ROUTE_ACCESS = {'/reference/{name}': 'filtered', '/reference/{name}/cut': 'filtered', '/files': 'owner', '/bundle': 'owner', '/manifest/{ticker}': 'owner',
                 '/history/price': 'owner', '/history/broker': 'owner', '/cut/{ticker}/{dataset}': 'owner',
                 '/state': 'filtered', '/xsection': 'no-owner', '/logo/{ticker}': 'no-data',
                 **{f'/{family}': 'page' for family in PAGE_FAMILIES},
+                '/broker_pnl/aggregate': 'page-query', '/broker_pnl/custom': 'page-query',
                 '/auth/sign-in': 'account', '/auth/sign-out': 'account', '/auth/session': 'account',
                 '/auth/change-password': 'account', '/admin/subscribers': 'admin', '/admin/subscribers/{sid}': 'admin'}
 
@@ -189,7 +192,7 @@ class PageRequest(Strict):
 RadarRequest = PageRequest
 # the page's name in the messages, and where the owner opens it (edge-bff)
 PAGE_LABELS = {'radar': 'the Radar', 'overview': 'the Market Overview', 'watchlist': 'the Watchlist',
-               'sector': 'the Sector Analysis', 'corp_actions': 'the Corporate Actions'}
+               'sector': 'the Sector Analysis', 'corp_actions': 'the Corporate Actions', 'broker_pnl': 'the Broker P&L'}
 
 
 class NewSubscriber(Strict):
@@ -1161,6 +1164,80 @@ def create_app(settings: Settings | None = None, store=None, bucket=None):
 
     for family in PAGE_FAMILIES:
         page_routes(family)
+
+    # ---- EXEC-BROKER-PNL P4: the Broker P&L page's queries (app/broker_pnl.py; CONTRACT section 5) -----------------
+    bp_cache, bp_custom_cache = broker_pnl.Cache(), broker_pnl.Cache(size=4)
+    bp_gates = {'aggregate': broker_pnl.Gate(*broker_pnl.AGGREGATE_GATE), 'custom': broker_pnl.Gate(*broker_pnl.CUSTOM_GATE)}
+
+    def bp_version():
+        with store.tx() as c:
+            v = store.broker_pnl_version(c)
+        if not v:
+            error(404, 'broker_pnl_not_refreshed', 'The Broker P&L tables hold no refresh yet: terminal-publisher fills '
+                                                   'them after a broker round (refresh_feature_09). Fix: wait for the next '
+                                                   'publication, or run the publisher in its mode broker_pnl.')
+        return v['as_of'], v['calculated_at']
+
+    def bp_query(what, run):
+        """run() under the gate of `what`; 429 with the wait when the gate is full, 504 when the statement ran out of
+        its time."""
+        try:
+            with bp_gates[what].slot():
+                return run()
+        except broker_pnl.Busy as b:
+            wait_error('busy', f'POST {API}/broker_pnl/{what} is answering as many queries as it may at once. Fix: try '
+                               f'again in {b.wait} s; the same question is answered from the cache once asked.', b.wait)
+        except Exception as e:  # noqa: BLE001 - a timeout by its class only (a driver error may carry details)
+            if type(e).__name__ == 'QueryCanceled':
+                limit = broker_pnl.AGGREGATE_TIMEOUT if what == 'aggregate' else broker_pnl.CUSTOM_TIMEOUT
+                error(504, 'broker_pnl_too_slow', f'The Broker P&L {what} query ran longer than {limit} and was stopped. '
+                                                  f'Fix: ask for fewer brokers or a shorter range, or try again shortly.')
+            raise
+
+    @app.post(f'{API}/broker_pnl/aggregate')
+    def broker_pnl_aggregate(body: broker_pnl.AggregateRequest, caller=Depends(page_caller('broker_pnl'))):
+        """The per-stock Broker P&L figures of a preset period under a broker pick or a behaviour (feature_09_aggregate),
+        for the EDGE gateway key only; cached per refresh and request."""
+        as_of, calculated = bp_version()
+        hit = bp_cache.get((as_of, calculated, *body.key()))
+        if hit is not None:
+            return {**hit, 'cached': True}
+
+        def run():
+            with store.tx() as c:
+                return store.broker_pnl_aggregate(c, body.period, body.investor, body.show, body.brokers, body.behaviour)
+        version, rows = bp_query('aggregate', run)
+        answer = {'as_of': version['as_of'] if version else None, 'calculated_at': version['calculated_at'] if version else None,
+                  'period': body.period, 'period_start': rows[0]['period_start'] if rows else None,
+                  'filters': {'investor': body.investor, 'show': body.show, 'brokers': sorted(set(body.brokers)),
+                              'behaviour': body.behaviour},
+                  **broker_pnl.columnar(rows, broker_pnl.AGGREGATE_COLUMNS)}
+        if version:
+            bp_cache.put((version['as_of'], version['calculated_at'], *body.key()), answer)
+        return {**answer, 'cached': False}
+
+    @app.post(f'{API}/broker_pnl/custom')
+    def broker_pnl_custom(body: broker_pnl.CustomRequest, caller=Depends(page_caller('broker_pnl'))):
+        """A Custom range's broker-sides (feature_09_positions, with their daily net values) and stocks
+        (feature_09_stock_days), for the EDGE gateway key only (edge-bff serves it to the beta's lab family alone)."""
+        as_of, calculated = bp_version()
+        key = (as_of, calculated, body.date_from.isoformat(), body.date_to.isoformat())
+        hit = bp_custom_cache.get(key)
+        if hit is not None:
+            return {**hit, 'cached': True}
+
+        def run():
+            with store.tx() as c:
+                return store.broker_pnl_custom(c, body.date_from, body.date_to)
+        version, sessions, sides, stocks = bp_query('custom', run)
+        answer = {'as_of': version['as_of'] if version else None, 'calculated_at': version['calculated_at'] if version else None,
+                  'from': body.date_from.isoformat(), 'to': body.date_to.isoformat(),
+                  'period_start': sessions[0] if sessions else None, 'sessions': sessions,
+                  'sides': broker_pnl.columnar(sides, broker_pnl.SIDE_COLUMNS),
+                  'stocks': broker_pnl.columnar(stocks, broker_pnl.STOCK_COLUMNS)}
+        if version:
+            bp_custom_cache.put((version['as_of'], version['calculated_at'], *key[2:]), answer)
+        return {**answer, 'cached': False}
 
     def history_range(m, dataset, lo: dt.date, hi: dt.date, max_days: int):
         first_year = (m.get('datasets', {}).get(dataset, {}).get('first_year')

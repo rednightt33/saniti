@@ -7,6 +7,7 @@ from contextlib import contextmanager
 from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
 
+from . import broker_pnl
 from .quota import REF, Usage
 
 PRICE_HISTORY = ('SELECT date::text, open::float8, high::float8, low::float8, close::float8, volume::float8 '
@@ -303,3 +304,28 @@ class Store:
     def broker_history(c, ticker, lo, hi, brokers, investor_type, market_board):
         return c.execute(BROKER_HISTORY, (ticker, lo, hi, brokers, brokers, investor_type, investor_type,
                                           market_board, market_board)).fetchall()
+
+    # ---- EXEC-BROKER-PNL: the Broker P&L queries (app/broker_pnl.py; migration 20261206_001) ------------------------
+    @staticmethod
+    def broker_pnl_version(c):
+        """{as_of, calculated_at} of the newest refresh of the Feature_09_Broker_* tables, or None before the first."""
+        return c.execute(broker_pnl.VERSION_SQL).fetchone()
+
+    @staticmethod
+    def broker_pnl_aggregate(c, period, investor, show, brokers, behaviour):
+        """(version, rows) of feature_09_aggregate, both read in one snapshot, within AGGREGATE_TIMEOUT."""
+        c.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY')
+        c.execute(f"SET LOCAL statement_timeout = '{broker_pnl.AGGREGATE_TIMEOUT}'")
+        version = c.execute(broker_pnl.VERSION_SQL).fetchone()
+        return version, c.execute(broker_pnl.AGGREGATE_SQL, (period, investor, show, list(brokers) or None,
+                                                             behaviour)).fetchall()
+
+    @staticmethod
+    def broker_pnl_custom(c, lo, hi):
+        """(version, sessions, per-side rows, per-stock rows) of a Custom range, in one snapshot, within CUSTOM_TIMEOUT."""
+        c.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY')
+        c.execute(f"SET LOCAL statement_timeout = '{broker_pnl.CUSTOM_TIMEOUT}'")
+        version = c.execute(broker_pnl.VERSION_SQL).fetchone()
+        sessions = [r['d'] for r in c.execute(broker_pnl.SESSIONS_SQL, (lo, hi)).fetchall()]
+        return (version, sessions, c.execute(broker_pnl.POSITIONS_SQL, (lo, hi)).fetchall(),
+                c.execute(broker_pnl.STOCK_DAYS_SQL, (lo, hi)).fetchall())

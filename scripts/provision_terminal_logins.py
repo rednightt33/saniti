@@ -24,7 +24,10 @@ LOGINS = {
                            'settings': [('statement_timeout', '10s'), ('lock_timeout', '2s'),
                                         ('idle_in_transaction_session_timeout', '15s'),
                                         ('search_path', 'terminal,pg_catalog')]},
+    # EXEC-BROKER-PNL (migration 20261206_001): broker_pnl_refresher, the NOLOGIN role that may only run
+    # refresh_feature_09 (SECURITY DEFINER), may be held as well; it reaches no relation, so `reach` is unchanged
     'terminal_publisher_login': {'env': 'TERMINAL_PUBLISHER_DB_PASSWORD', 'groups': {'terminal_market_reader'},
+                                 'optional_groups': {'broker_pnl_refresher'},
                                  'reach': MARKET, 'limit': 4,
                                  'settings': [('statement_timeout', '120s'), ('lock_timeout', '2s'),
                                               ('idle_in_transaction_session_timeout', '60s'),
@@ -53,7 +56,7 @@ def main():
                 member_of = {r['rolname'] for r in c.execute(
                     'SELECT r.rolname FROM pg_auth_members m JOIN pg_roles r ON r.oid=m.roleid '
                     'JOIN pg_roles u ON u.oid=m.member WHERE u.rolname=%s', (login,))}
-                if not member_of <= spec['groups']:
+                if not member_of <= spec['groups'] | spec.get('optional_groups', set()):
                     raise RuntimeError(f'{login} memberships differ; reconcile first')
             verb = 'ALTER' if existing else 'CREATE'
             c.execute(sql.SQL(verb + ' ROLE {} LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS '

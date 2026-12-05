@@ -61,9 +61,9 @@ def xsection_index(raw):
 
 # EXEC-RADAR R5, EXEC-OVERVIEW: the EDGE pages whose files the publisher builds (publisher.py PAGES); each is served by
 # GET/POST /<family> to the EDGE gateway key only
-PAGE_FAMILIES = ('radar', 'overview', 'watchlist', 'sector', 'corp_actions')   # EXEC-WATCHLIST: the Watchlist's daily file;
+PAGE_FAMILIES = ('radar', 'overview', 'watchlist', 'sector', 'corp_actions', 'broker_pnl')   # EXEC-WATCHLIST: the Watchlist's daily file;
 # EXEC-SECTOR-ANALYSIS (user go 2026-11-26): the Sector Analysis files, served as the Overview's; EXEC-CORP-ACTION (user go
-# 2026-11-30): the Corporate Actions file
+# 2026-11-30): the Corporate Actions file; EXEC-BROKER-PNL (user go 2026-12-05): the Broker P&L files
 
 
 def page_index(raw, family):

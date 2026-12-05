@@ -43,11 +43,21 @@ Reading: all five presets take about a minute once per broker round: computed on
 The per-side rows of a period are too large for the page's first view (4-7 MB): the first view reads per-stock
 aggregates; per-side rows load only when a filter needs them.
 
-## 2. Database (P1): migration `2026120N_001_feature_09_broker_position.sql`
+## 2. Database (P1): migration `20261206_001_feature_09_broker_position.sql`
 
-Owner: the role that owns the Feature tables (as 20261126_001). Expand-only; refuses a second run; forward-only with a
-rollback block. Table_Catalog, Column_Catalog and Feature_Catalog rows (formula, interpretation, recommended use, misuse
-warning, semantic review status, validation evidence); not exposed to the AI roles in this step.
+Owner: the role that owns the Feature tables (postgres on dev, as 20261126_001). Expand-only; refuses a second run;
+forward-only with a rollback block. Table_Catalog, Column_Catalog and Feature_Catalog rows (formula, interpretation,
+recommended use, misuse warning, CALCULATION_VERIFIED, validation evidence) for all 73 columns; not exposed to the AI
+roles (EXECUTE of every function revoked from PUBLIC; no grant to market_ai_sql_reader).
+
+*Changed by P1 (2026-12-05), with the reason:* a fourth table, `Feature_09_Broker_Series` (the per-stock series that Corr.
+needs under any filter, so feature_09_aggregate never reads Feature 05 or the prices); the Position table keeps the
+side's daily net value **sparse** (`day_index`, `day_net_value`: only the sessions it traded; a dense array per side was
+about 215 MB for the five presets, the sparse one a third of it); the basis rows given **replace** the stored ones (the
+publisher passes every decision it holds, so a removed action cannot linger); the universe keeps the 21 common stocks
+without a sector (shown as "Other", as the Overview and Sector Analysis do: "with a sector" would have dropped real
+common stocks such as PLIN); a `terms` factor applies to every session before its ex date also when the ex date is after
+the period (the stored closes carry every later action).
 
 ### 2.1 Tables
 
@@ -56,103 +66,149 @@ warning, semantic review status, validation evidence); not exposed to the AI rol
 | Column | Type | Meaning |
 |---|---|---|
 | ticker | text | |
-| ex_date | date | the action's ex date |
-| event_type | text | RIGHT_ISSUE, STOCK_SPLIT, ... |
+| ex_date | date | the action's ex date (its annotation date without one: unresolved) |
+| event_type | text | STOCK_SPLIT, REVERSE_SPLIT, BONUS_SHARE, RIGHT_ISSUE, STOCK_DIVIDEND |
 | factor | float8 | the lot factor (lots before ex × factor, prices ÷ factor); 1 unless status `terms` |
-| status | text | terms, same, pending, unresolved |
+| status | text | terms, same, pending, unresolved (an action listed twice keeps its worst) |
 | decided | date | ex + 21 days (null while pending) |
 | written_at | timestamptz | |
 PK (ticker, ex_date, event_type).
 
-`public."Feature_09_Broker_Position"`: one row per broker-side per preset period, for the newest broker date only (the
-refresh replaces the rows of the previous date in one transaction).
+`public."Feature_09_Broker_Position"`: one row per broker-side per preset period, for one broker date only (the refresh
+replaces every row in one transaction).
 
 | Column | Type | Meaning (prototype names) |
 |---|---|---|
-| as_of | date | newest broker date (the period's last session) |
+| as_of | date | the broker date (the period's last session) |
 | period_key | text | 20D, 1M, 3M, 6M, YTD |
 | period_start | date | the period's first session |
 | ticker, broker, investor_type | text | investor_type 'D' or 'F' |
 | inv_lots | float8 | lots held at the end (`inv`) |
 | avg_cost | float8 | average cost of the lots held, Rp per share (`avg`; 0 when inv = 0) |
-| buy_lots, buy_value, sell_lots, sell_value | float8 | net-buy days' lots and Rp value; net-sell days' (`buyL`, `buyV·100`, `sellL`, `sellV·100`) |
+| buy_lots, buy_value, sell_lots, sell_value | float8 | net-buy days' lots and Σ n·px·100; net-sell days' (`buyL`, `sellL`) |
 | realized_value | float8 | Σ over sells of m·(px − avg)·100 (`real`) |
-| dip_buy, dip_sell, rally_buy, rally_sell | float8 | Rp value by direction × day type (`bD`, `sD`, `bU`, `sU`; up day: close ≥ previous close) |
+| dip_buy, dip_sell, rally_buy, rally_sell | float8 | Rp value by direction × day type (`bD`, `sD`, `bU`, `sU`) |
 | net_value | float8 | Σ n·px·100 |
-| last_close | float8 | the stock's close on as_of |
+| last_close | float8 | the stock's latest final close on or before as_of |
 | status | text | uw (inv > 0, close < avg), pf (inv > 0, close ≥ avg), flat |
 | behaviour | text | dipadd, dipsell, rallyadd, rallysell: the largest bucket, ties in that order |
 | unrealized_value | float8 | inv·100·(close − avg) when inv > 0, else 0 |
-| daily_net_value | float8[] | per period session, Σ n·px·100 of that day (for Corr. and up share) |
-PK (as_of, period_key, ticker, broker, investor_type). A broker-side with no buys and no sells in the period has no row
-(prototype I-01).
+| day_index | smallint[] | the period sessions (0 = period_start) the side traded on net, ascending |
+| day_net_value | float8[] | n·px·100 of each of those sessions (aligned with day_index) |
+| calculated_at | timestamptz | the refresh's start (one value per refresh: terminal-api's cache key) |
+PK (as_of, period_key, ticker, broker, investor_type). A broker-side with no buys and no sells in the period has no row.
 
-`public."Feature_09_Broker_Stock"`: one row per stock per preset period per (investor ∈ all/D/F, show ∈ all/uw/pf):
-the figures the table shows for the default filters and that need daily data: corr (F-14), up_share (F-23), net_value,
-traded_value (Σ broker buy value of the period's sessions), price_change (close / close of the session before − 1),
-last_close, plus the aggregates of F-12..F-22 for that combination (n_uw, n_pf, uw_loss, uw_cost, pf_gain, pf_cost,
-realized, nearest_cost, loss_d, loss_f, gain_d, gain_f, held_lots, held_cost, unrealized, group_net_lots).
-PK (as_of, period_key, ticker, investor_key, show_key).
+`public."Feature_09_Broker_Series"`: one row per stock per preset period: period_start, sessions (the period's length),
+last_close, price_change (last close / the last close on or before the broker date before the period − 1; null for a new
+listing), traded_value (Σ of every Regular broker row's buy value over the period), daily_return float8[] (per session:
+close / the stock's previous final close − 1, null without either), daily_traded_value float8[] (per session; 0 without
+trades), calculated_at. PK (as_of, period_key, ticker).
+
+`public."Feature_09_Broker_Stock"`: one row per stock per preset period per (investor_key ∈ all/D/F, show_key ∈ all/uw/pf)
+for every stock with at least one broker-side under the investor key: period_start, sides, n_uw, n_pf, uw_loss, uw_cost,
+pf_gain, pf_cost, realized, nearest_cost, loss_d, loss_f, gain_d, gain_f, held_lots, held_cost (Rp: Σ inv·100·avg),
+unrealized, group_net_lots, net_value, traded_value, up_share, corr, price_change, last_close, calculated_at.
+PK (as_of, period_key, ticker, investor_key, show_key). n_uw, n_pf, uw_*, pf_*, nearest_cost, loss_*, gain_* read every
+side of the investor key; realized, held_*, unrealized, group_net_lots, net_value, up_share and corr only the sides of the
+show key (the prototype's `inStatus`).
 
 ### 2.2 Functions
 
-- `public.feature_09_positions(p_from date, p_to date, p_tickers text[] DEFAULT NULL)` RETURNS TABLE (the Position
-  columns without as_of/period_key, plus daily_net_value): the one implementation of the walk. Reads Feature 05 (Regular,
-  buy_lots ≠ sell_lots), n = buy_lots − sell_lots, px = buy_value / (buy_lots·100) on a net-buy day, sell_value /
-  (sell_lots·100) on a net-sell day; the basis: for every action of `Feature_09_Broker_Basis` with status `terms` and
-  ex_date > the row's date, n × factor and px ÷ factor (the product over such actions); up day from the price table's
-  final daily closes (close ≥ previous final close); common stocks only. STABLE, read-only. The walk: an ordered
-  aggregate (`feature_09_walk`) with the prototype's rules (section 4).
-- `public.refresh_feature_09(p_as_of date, p_basis jsonb)` SECURITY DEFINER, `SET search_path = pg_catalog, public`:
-  upserts the basis rows given (the publisher's decisions for every ticker it measured), computes the five presets ending
-  on p_as_of with feature_09_positions, replaces the Position and Stock rows in one transaction, returns counts per
-  period. Refuses a date that is not a broker date. EXECUTE revoked from PUBLIC, granted to the NOLOGIN role
-  `broker_pnl_refresher`, which is granted to `terminal_publisher_login`.
-- `public.feature_09_aggregate(p_period text, p_investor text, p_show text, p_brokers text[], p_behaviour text)` STABLE:
-  the per-stock figures of section 2.1's Stock table for a filter beyond the stored combinations (a broker pick, a
-  behaviour), read from the Position rows of the newest as_of only (never Feature 05): the page's Corr., up share and
-  aggregates under that filter. EXPLAIN (ANALYZE, BUFFERS) recorded for a broker pick of 3 and for one behaviour.
-- `SELECT` on the three tables and `EXECUTE` on feature_09_positions and feature_09_aggregate granted to
-  terminal_market_reader (terminal-api's custom and aggregate routes).
+- `feature_09_universe()`: the common stocks (`IDX_Stock_Universe."Security Type" = 'stock'`, 862 on dev).
+- `feature_09_sessions(from, to)` → date[]: the broker dates (distinct Feature 05 trade dates, by a skip scan).
+- `feature_09_positions(p_from date, p_to date, p_tickers text[] DEFAULT NULL)` RETURNS TABLE (period_start, ticker, broker,
+  investor_type, inv_lots, avg_cost, buy_lots, buy_value, sell_lots, sell_value, realized_value, dip_buy, dip_sell,
+  rally_buy, rally_sell, net_value, last_close, status, behaviour, unrealized_value, day_index, day_net_value): the one
+  implementation of the walk (section 4), STABLE, read-only. A stock without any close is left out.
+- `feature_09_stock_days(p_from, p_to, p_tickers DEFAULT NULL)` RETURNS TABLE (period_start, ticker, sessions, last_close,
+  price_change, traded_value, daily_return, daily_traded_value): the Series columns for any range.
+- `feature_09_stock_figures(p_as_of, p_period, p_investors text[], p_shows text[], p_brokers text[], p_behaviour)`: the
+  one implementation of the Stock columns, from the Position and Series rows; brokers: a code (`YP`, both sides) or a
+  broker-side (`YP-D`).
+- `refresh_feature_09(p_as_of date, p_basis jsonb)` SECURITY DEFINER, `SET search_path = pg_catalog, public`: replaces
+  the basis rows with `p_basis` (a JSON array of {ticker, ex, type, factor, status, decided}; NULL keeps them), computes
+  the five presets ending on p_as_of, replaces the Position, Series and Stock rows in one transaction, returns per period
+  (period_key, period_start, sessions, sides, holding, stocks, stock_rows, milliseconds). Refuses a date without Feature 05
+  rows. About 1-2 minutes on dev: the caller raises its statement_timeout (the publisher: 900 s). EXECUTE revoked from
+  PUBLIC, granted to the NOLOGIN role `broker_pnl_refresher`, which is granted to `terminal_publisher_login` (whose
+  default_transaction_read_only is on: the publisher opens a READ WRITE transaction for the call).
+- `feature_09_aggregate(p_period, p_investor, p_show, p_brokers text[], p_behaviour)` STABLE: the Stock columns of the
+  newest as_of for one (investor, show) under a broker pick (≤ 40 codes or sides) or a behaviour, via
+  feature_09_stock_figures, plus as_of. Never reads Feature 05.
+- `SELECT` on the four tables and `EXECUTE` of every function but the refresh granted to terminal_market_reader
+  (terminal-api and the publisher) and pgweb_reader.
 
 ## 3. Publisher (P2 refresh, P3 files): `apps/terminal-publisher/broker_pnl.py`
 
-- **When:** in the daily run and on Run Now after a Stockbit broker round (EXEC-PUBLISH-FLOW already presses Run Now),
-  once the broker data's newest date or the basis decisions change (a stamp: broker max date + basis digest); after the
-  basis (P9) is measured for the run.
-- **Refresh:** `SELECT public.refresh_feature_09(%s, %s)` with the newest broker date and every basis row the run holds
-  (ticker, ex, type, factor, status, decided), then read the tables and publish.
+- **When:** in the modes daily, backfill and broker_pnl (manual, always), after the basis (P9) is measured for the run,
+  once the stamp changes: the broker date, the newest finished broker round (a round may rewrite older dates), the closes
+  of the 400 days before the broker date (a history pulled again), the stock list, the database functions, the basis
+  decisions and the module's code. state.json `broker_pnl_stamp`.
+- **Basis:** publisher.run_basis: every decision the run holds for the price actions with an ex date from 2025-01-02 to
+  the broker date, [ticker, ex, type, factor, status, decided]: this run's measurement, else the events file's block
+  (carried in state.json `broker_pnl_carry` per events file key, so an unchanged file is not read again).
+- **Refresh:** `SELECT ... FROM public.refresh_feature_09(%s, %s::jsonb)` with the broker date and the basis, in a READ WRITE
+  transaction (statement_timeout 900 s, lock_timeout 60 s, work_mem 64 MB), then every file from the tables in one
+  REPEATABLE READ READ ONLY snapshot. A failed refresh keeps the published files (the family's `failed`, run exit 3).
 - **Files** (family `broker_pnl`, terminal-api PAGE_FAMILIES, names matching `^[a-z0-9][a-z0-9_-]{0,31}$`):
-  - `broker_pnl-meta`: schema_version, as_of (broker date), prices_through, periods [{key, from, sessions}], sessions
-    (the trading dates from 2025-01-02 to as_of), stocks [{t, name, sector, industry}], brokers [codes], notes.
-  - `broker_pnl-stocks-<20d|1m|3m|6m|ytd>`: columnar per-stock rows of the Stock table for every (investor, show)
-    combination: `columns` + `rows`, numbers rounded (Rp to 0 dp, prices to 2 dp, ratios to 6 dp).
-  - `broker_pnl-sides-<period>`: columnar per-side rows of the Position table without daily_net_value (loaded by the
-    page only when a filter needs sides).
-- `BROKER_PNL_FORMULAS.md` (AGENTS.md formulas rule, as SECTOR_FORMULAS.md): every figure in plain Indonesian with
-  dev examples; `scripts/broker_pnl_formulas_doc.py --write/--check`, `scripts/tests/test_broker_pnl_formulas_doc.py`;
-  its fingerprints cover broker_pnl.py and the migration's functions.
+  - `broker_pnl-meta`: schema, as_of (the broker date), prices_through, calculated_at, periods [{key, from, sessions,
+    stocks, sides, holding}] in preset order, sessions (the broker dates from 2025-01-02 to as_of), stocks [{t, name,
+    sector ("Other" for Undefined), industry (null for Undefined)}], brokers [codes], basis {columns [t, ex, type, factor,
+    status, decided], rows} (the decisions the walk applied), notes [{code, text}] (start_at_zero, regular_board,
+    broker_behind, basis_open).
+  - `broker_pnl-stocks-<20d|1m|3m|6m|ytd>`: schema, as_of, period, from, sessions, `columns` [t, investor, show, sides,
+    n_uw, n_pf, uw_loss, uw_cost, pf_gain, pf_cost, realized, nearest_cost, loss_d, loss_f, gain_d, gain_f, held_lots,
+    held_cost, unrealized, group_net_lots, net_value, traded_value, up_share, corr, price_change, last_close], `rows`
+    (arrays), means. Rounding: Rp 0 dp (integers), prices 2 dp, ratios 6 dp, lots 4 dp; NaN and NULL → null.
+  - `broker_pnl-sides-<period>`: the same head, `columns` [t, b, i, inv, avg, buy_lots, buy_value, sell_lots, sell_value,
+    realized, dip_buy, dip_sell, rally_buy, rally_sell, net_value, status, behaviour, unrealized], rows (no daily values).
+  - verify mode: each indexed file's bytes, and its rows and Σ net_value against the tables.
+- `BROKER_PNL_FORMULAS.md` (AGENTS.md formulas rule): every figure in plain Indonesian with dev examples;
+  `scripts/broker_pnl_formulas_doc.py --write/--repo/--check`, `scripts/tests/test_broker_pnl_formulas_doc.py`; its
+  fingerprints cover both modules and the migration's functions.
 
 ## 4. The walk (one implementation in SQL; the page repeats it in TypeScript for one stock)
 
-Per broker-side, sessions s0..E in order, starting inv = 0, avg = 0:
-- n > 0: avg = (avg·inv + px·n)/(inv + n); inv += n; buy_lots += n; buy_value += n·px·100.
+Inputs per broker-side and session d of the period (Feature 05, Regular board, rows with buy_lots ≠ sell_lots), in
+float64, in this order of operations (the TypeScript walk does the same, so it equals the SQL to the bit):
+- F = 1, then × factor for every `terms` action of the stock with ex_date > d, in (ex_date, event_type) order;
+- n = (buy_lots − sell_lots) × F; px = (buy_value / (buy_lots × 100)) / F on a net-buy day,
+  (sell_value / (sell_lots × 100)) / F on a net-sell day;
+- up = the stock's final close on d ≥ its own previous final close; true when d has no close or no earlier one.
+
+Per broker-side, sessions in order, starting inv = 0, avg = 0:
+- n > 0: avg = (avg·inv + px·n)/(inv + n); inv = inv + n; buy_lots += n; buy_value += n·px·100.
 - n < 0: q = −n; sell_lots += q; sell_value += q·px·100; m = min(q, inv); realized += m·(px − avg)·100; inv −= m;
   avg = 0 when inv = 0.
-- value v = |n|·px·100 into dip_buy / rally_buy (n > 0, day down / up) or dip_sell / rally_sell (n < 0).
-- daily_net_value[d] = n·px·100.
+- v = |n|·px·100 into rally_buy / dip_buy (n > 0, up / not up) or rally_sell / dip_sell (n < 0).
+- net_value += n·px·100; the session's day value is n·px·100.
 - skip the side when buy_lots = 0 and sell_lots = 0.
+Then last = the stock's latest final close on or before the period's last session; status, behaviour and unrealized as
+in 2.1. Rehearsed against the prototype's own compute() (Chromium, the same synthetic rows): 920 broker-sides equal to the
+bit, 445 per-stock rows over 76 period × filter combinations within 1e-9 (verification/broker_pnl/db/REHEARSAL.md).
 The page's TypeScript walk (stock window, Custom) is tested against the SQL rows of one stock on dev: equal to the rupiah.
 
 ## 5. terminal-api and edge-bff (P4)
 
-terminal-api (`apps/terminal-api`):
-- `broker_pnl` in PAGE_FAMILIES (served to the EDGE gateway key, as sector and corp_actions).
-- `POST /v1/broker_pnl/aggregate` {period, investor, show, brokers[≤ 20], behaviour}: feature_09_aggregate; an
-  in-process LRU cache keyed by (as_of, the request), a semaphore of 4 concurrent queries, statement_timeout 5 s, the
-  EDGE gateway key only; 429 with the wait when the semaphore's queue is full.
-- `POST /v1/broker_pnl/custom` {from, to}: feature_09_positions for every stock (the per-side rows, the page aggregates
-  them); semaphore 1, statement_timeout 60 s; the EDGE gateway key only; edge-bff calls it for the beta's lab family only.
+terminal-api (`apps/terminal-api`, `app/broker_pnl.py`):
+- `broker_pnl` in PAGE_FAMILIES (GET/POST `/broker_pnl`, the files, to the EDGE gateway key, as sector and corp_actions).
+- `POST /v1/broker_pnl/aggregate` {period: 20D|1M|3M|6M|YTD, investor: all|D|F (default all), show: all|uw|pf (default all),
+  brokers: [≤ 20 of `YP` or `YP-D`/`YP-F`] (default []), behaviour: all|dipadd|dipsell|rallyadd|rallysell (default all)}
+  → {as_of, calculated_at, period, period_start, filters, columns [t, sides, n_uw, n_pf, uw_loss, uw_cost, pf_gain,
+  pf_cost, realized, nearest_cost, loss_d, loss_f, gain_d, gain_f, held_lots, held_cost, unrealized, group_net_lots,
+  net_value, traded_value, up_share, corr, price_change, last_close], rows, cached} (the stocks file's rounding).
+  feature_09_aggregate; an in-process LRU (256) keyed by (as_of, calculated_at, the request); 4 queries at once, 16
+  waiting at most 5 s, then 429 `busy` with retry_after_s; statement_timeout 5 s (504 `broker_pnl_too_slow`); 404
+  `broker_pnl_not_refreshed` before the first refresh; the EDGE gateway key only (403 `gateway_only`).
+- `POST /v1/broker_pnl/custom` {from, to} (dates; from ≥ 2025-01-02, at most 400 calendar days) → {as_of, calculated_at,
+  from, to, period_start, sessions [dates], sides {columns [t, b, i, inv, avg, buy_lots, buy_value, sell_lots,
+  sell_value, realized, dip_buy, dip_sell, rally_buy, rally_sell, net_value, last_close, status, behaviour, unrealized,
+  day_index, day_net_value], rows}, stocks {columns [t, last_close, price_change, traded_value, daily_return,
+  daily_traded_value], rows}, cached}: feature_09_positions and feature_09_stock_days in one snapshot; 1 query at once
+  (2 waiting at most 10 s), statement_timeout 60 s, a cache of 4 answers; the EDGE gateway key only; edge-bff calls it
+  for the beta's lab family only. The page computes the Stock columns from it with the rules of 2.1 (day_index into the
+  `sessions` list).
+- ROUTE_ACCESS kind `page-query` for both (no data file, no audit row; edge-bff gates the owner).
 - The stock window reads the Terminal's existing `bundle` (price, broker, events with the basis block) of one ticker.
 
 edge-bff (`apps/edge-bff`):
