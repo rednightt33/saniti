@@ -19347,6 +19347,15 @@ Rp1" "B: buat kunci khusus dulu" "Batas memori Screener (UD133) ... boleh".
   fungsi `daily` halaman yang sama), satu baris filter untuk semua jendela (`src/filters.ts`), hapus semua broker (set kerja
   jendela, bukan filter halaman), pemilih di tengah layar. Dua tafsiran ditanyakan ke user: set kerja per jendela; "Rank by"
   juga memilih lapisan.
+- **Revisi jendela (user 2026-12-06, verbatim, setelah HTML versi `6237921f` dikirim):** "semua bergerak dari yang
+  sebelumnya, tapi kita ambil yang ada di main beberapa dan drop yang sebelumnya beberapa. 1. Close and avg cost Pakai
+  previous, ambil dari main dan tambahkan ke previous: Stock, Period, invetor type, broker, broker list dan remove all
+  broker. 2. Who holds the inveotry Pakai main, drop lots held per session dan hanya keep filter Stock Period, invetor, add
+  to the layers dan remove all brokers. Pakai 10 as default dan hilangkan kotak biru ... 3. Depthy vs price. Pakai previous,
+  ambil dari mai ndan tambahkan ke prevous: Period, invetor type, Broker, universe. 4. Stock detail. Pakai prevous, ambil
+  dari main dan tambakhan ke prevous: Invetor type, broker, univere dan remove all broker."; bug warna pil terpilih tidak
+  konsisten antara jendela dan halaman; bug grafik tetap gelap setelah tema terang → gelap → terang. Dikerjakan agen
+  halaman; hasilnya HTML mandiri untuk ditinjau user, belum di-deploy.
 - **Persetujuan user 2026-12-06 (verbatim):** "tidak usah tunggu CI hijau, langsung deploy. then pengecekan CI
   afterwards." Deploy berjalan sejak 06:25 UTC (catatan RAILWAY_CHANGELOG saat selesai).
 - **Deploy selesai 2026-12-06 07:05 UTC (RAILWAY_CHANGELOG 2026-12-06):** beta `6237921f`; `broker-pnl-worker` berjalan
