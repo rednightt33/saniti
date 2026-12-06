@@ -16841,7 +16841,7 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD141 | EXEC-BROKER-PNL, ERRORS M601 (2026-12-06): after the fix a stock opened for the first time takes 1.5-2.5 s on the beta (TLKM 1.5 s, was 4.0 s; warm 0.25 s); the rest is the Terminal bundle and its storage downloads per stock. Options: (A) keep it; (B) serve the stock window from the broker-pnl-worker's memory (it holds the presets' broker days and closes; it would need the candles and the older days, and it skips the plan's per-ticker quota, a decision); (C) keep a small server cache warm with the most viewed stocks after each publish (it counts against no user quota if read by a service account) | 2026-12-06 with context | the first open of a stock | before the Broker P&L goes live |
   | UD142 | (answered 2026-12-06: "ok pakai A, bangun usulan filternya": definition A, the window filter strips as proposed) EXEC-BROKER-PNL (2026-12-06): the inventory panel's per-broker "correlation during period" (definition: same-day net vs return, as the page's Corr.; or inventory vs price level; or net vs next days' return) and the filters of the expanded windows (Close and avg cost, Who holds the inventory, Depth vs size), proposed with context | 2026-12-06 with context | the inventory panel and the windows' filters | before building them |
   | UD143 | (answered 2026-12-06: "Ok kerjakan sekarang perbaikan UD143 - masukan exec dulu"; EXEC-RAILWAY-CLI-SCOPE) ERRORS M603 (2026-12-06): 30 Python files call the Railway CLI without the project ID and stop at "No linked project" in a session that cannot run `railway link` (the M340 check of this deploy did; worked around by hand). Proposal: one helper that adds the project and environment IDs to every call, and a test that refuses a call without them | 2026-12-06 with context (the EXEC-ALPHA-INDICATORS deploy report) | the M340 check, the restart, the live checks and the `*_dev.py` checks in such a session | before the next deploy from a session like this one |
-  | UD144 | ERRORS M605 (2026-12-06, found while fixing M603): `scripts/set_postgres_memory.py`, the documented way to change the Postgres memory limit, refuses every change since 2026-11-21: its pattern looks for `containers: { memoryBytes: N }` and the line now reads `containers: { cpu: 1, memoryBytes: 2000000000 }`. Nothing changed on the live system (it stops before any change). Proposal: read `memoryBytes` whatever other keys the block holds, and a test of the script's patterns against `.railway/railway.ts` | 2026-12-06 with context (the UD143 report) | the next change of the Postgres memory limit by the script | before the next memory change |
+  | UD144 | (answered 2026-12-06: "Temuan sampingan (M605) perbaiki masukan exec."; EXEC-PG-MEMORY-SCRIPT) ERRORS M605 (2026-12-06, found while fixing M603): `scripts/set_postgres_memory.py`, the documented way to change the Postgres memory limit, refuses every change since 2026-11-21: its pattern looks for `containers: { memoryBytes: N }` and the line now reads `containers: { cpu: 1, memoryBytes: 2000000000 }`. Nothing changed on the live system (it stops before any change). Proposal: read `memoryBytes` whatever other keys the block holds, and a test of the script's patterns against `.railway/railway.ts` | 2026-12-06 with context (the UD143 report) | the next change of the Postgres memory limit by the script | before the next memory change |
   | UD145 | FL53 Alpha Frequency Analyzer (lab, the beta): in the user's screenshot of 2026-12-06 (Jan-Jun 2025) the red Average line is not drawn, while the blue percentile line and FL54's red FA Average (the same FA, its 55-session average) are. Not reproduced: the lab build of the same code on ANTM's real rows (Oct 2024 - Nov 2026) and on BBRI's test rows draws it; the average needs 20 sessions in a row, fewer than the 40 the percentile line needs. The saved Terminal settings are not readable from the agent's read-only access. Asked: which ticker, and whether "Average" is ticked in FL53's settings (gear, Style) | 2026-12-06 with context (the UD143 report) | whether FL53 has a drawing defect (an ERRORS entry and a fix, or nothing) | before FL53 leaves the lab |
   | UD92 | (answered 2026-11-30: "UD92 OK" for (1)-(4) as recommended: sort by one column, a ticker search ignores the Period, stocks only, a "New" mark; the go for C0 and C1-C4 asked again, separately in the chat) EXEC-CORP-ACTION (2026-11-30): page decisions from the audit: (1) a column-head click sorts by that column only (as the Screener) or adds a level (as the HTML); (2) a ticker search shows all its events whatever the Period, or stays within it; (3) stocks only, or ETFs and funds too (R-LQ45X, XCID); (4) a "New" mark on events first seen in the latest Stockbit round (`first_seen_at`); and the go for C0 (a read-only job on orc-test-runner, an upload) and C1-C4 on the branch and dev | 2026-11-30 with context | EXEC-CORP-ACTION | before C0 |
 - **Carried open parts (AGENTS.md "Findings and fixes", rule 1: a part left open has an owner and a trigger).** From
@@ -19503,3 +19503,61 @@ tidak di bawah kursor diabaikan; event hapus (kursor keluar) tetap diteruskan. D
 Terminal vitest 1228, look_check11 PASS. Diuji oleh pembuatnya saja (RECHECK `errors/M604`).
 
 **Status 2026-12-06:** diperbaiki di branch, belum di-deploy (menunggu konfirmasi user).
+
+## EXEC-PG-MEMORY-SCRIPT — `set_postgres_memory.py` membaca baris memori Postgres apa pun isi lainnya (ERRORS M605, UD144; go user 2026-12-06)
+
+**Keputusan user 2026-12-06 (verbatim):** "Temuan sampingan (M605) perbaiki masukan exec."
+
+**Masalahnya (ERRORS M605):** skrip resmi untuk mengubah batas memori Postgres mencari baris
+`containers: { memoryBytes: N }` di `.railway/railway.ts`, padahal sejak 2026-11-21 barisnya
+`containers: { cpu: 1, memoryBytes: 2000000000 }`; skrip berhenti ("line was not found") sebelum mengubah apa pun.
+
+**Rencana:** pola membaca `memoryBytes` di blok `containers` Postgres apa pun kunci lain di blok itu (nilai lain, misalnya
+`cpu: 1`, tetap); tes yang menjalankan pola skrip ini dan pola jadwal `set_postgres_restart_times.py` (`BLOCK`) terhadap
+`.railway/railway.ts` yang ada di repo, supaya perubahan file langsung memerahkan tes. Tidak ada deploy dan tidak ada
+perubahan memori: hanya skripnya (mode cek tidak dijalankan karena mengedit `railway.ts`; tes memakai salinan teks).
+
+**Status 2026-12-06:** dikerjakan.
+
+## EXEC-ALPHA-GROUP — grup indikator Alpha, warna batang FL53, label FA, ticker Screener, chip filter aktif (permintaan user 2026-12-06)
+
+**Permintaan user 2026-12-06 (verbatim, dengan empat screenshot):**
+- "tickernya mesti diganti nih karna jadi aneh? font hitam saja tanpa badge fill hitam?" (kolom Symbol tabel Screener)
+- "font FA harusnya CAPS." (daftar kondisi FL54 di Screener: "Fa greater than", "Fa spike ...", "Vol z ...")
+- "klik ini harusnya buat more filter pop up" (ikon Active filters Rp, Px, Trd, Brk di Screener)
+- "Untuk FL53, tambahkan opsi Untuk display bar, sesuai dengan warna yang dipilih user, ketika bar tersebut break average
+  atau percentile sesuai dengan yang dipilih oleh user. Ini adalah permintaan baru."
+- "Kemudian kalau kita klik indikator, di grouping seperti screenshot sebelah kiri, dilakukan grouping, whether this is
+  indikator tag trend, momentum, dan lain-lain. Lihat screenshot 2. Ini ada di screener, ini ada di backtest, dan ini ada
+  di terminal. Yang mau saya lakukan, tukang melakukan adalah kita buat satu grouping indikator, isinya adalah indikator
+  alpha."
+
+**Jawaban user atas pertanyaan 2026-12-06 (pilihan di dialog):**
+- Isi grup Alpha: "10 indikator "Alpha"" (I54, I56-I62, FL53, FL54; FL55 dan FL56 tetap di grup Flow-nya).
+- Grup lama: "Muncul di keduanya" (tetap di Trend/Volume/Flow, ditambah di grup Alpha).
+- FL53: "Setiap batang di atas garis" (semua hari FA di atas garis yang dipilih diwarnai).
+- Badge ticker: "Tabel Screener saja" (badge judul Backtest tetap).
+
+**Fakta (kode 2026-12-06):**
+- Ticker berbadge hitam hanya di tabel Screener (`screener/src/styles/screener.css:603`); tabel halaman lain memakai
+  `.tbl .sym` teks tebal warna teks.
+- Label kondisi Flow dibuat dari kunci keluaran (`screener/src/entries.ts` `outLabel`: `fa` → "Fa", `vol_z` → "Vol z")
+  karena keluaran Flow di `screener-registry.json` tidak membawa label; `flowRegistry.json` sudah punya label tampilan
+  (`draw[k].label`: "FA", "Volume z-score", ...).
+- Ikon chip filter aktif membuka daftar kecil (`#uFlist`), bukan jendela More filters (`openDrawerAt(group)` sudah ada).
+- Grup kiri pemilih indikator dibaca dari kategori registry (`cat` di `indRegistry.json`, `family` di
+  `flowRegistry.json`); satu indikator satu kategori.
+
+**Rencana:**
+1. Grup Alpha diturunkan dari satu tanda di registry (indikator yang ditandai `alpha`), dipakai ketiga halaman; tidak ada
+   daftar id yang ditulis di halaman. Indikator lab hanya tampil di beta (aturan rilis tetap), jadi di situs live grup Alpha
+   berisi yang sudah rilis (I54, I56-I60).
+2. FL53: parameter baru "warnai batang di atas" (tidak ada / Average / Percentile line), warna batang dipilih di tab Style;
+   bawaan "tidak ada" sehingga tampilan sekarang tidak berubah.
+3. Label keluaran Flow di Screener dan Backtest dari label registry (`draw[k].label`), bukan dari kunci.
+4. Ticker tabel Screener: teks hitam tebal tanpa badge, sama dengan tabel halaman lain.
+5. Klik ikon chip filter aktif membuka More filters di grup filter itu.
+Tes yang relevan per halaman, look check Terminal bila tampilan Terminal tersentuh, gerbang look-ahead untuk FL53 (hanya
+tampilan, rumus tidak berubah). Deploy ke beta hanya dengan konfirmasi user.
+
+**Status 2026-12-06:** dikerjakan.
