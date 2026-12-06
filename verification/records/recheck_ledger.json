@@ -16964,6 +16964,31 @@
    "author_test": "test_recheck_ledger.py and test_record_status.py 17 passed; onboarding pointers 2/2",
    "recheck_action": "Name a commit that exists only on another local branch in a ledger row and run test_recheck_ledger.py: it must fail locally; read CI of the branch head.",
    "evidence": "ERRORS M598; CI at c615ca8b"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
+   "key": "errors/M599",
+   "execution": "EXEC-INDICATOR-ONBOARDING-DOCS",
+   "area": "Dokumen onboarding indikator",
+   "finding_id": "M599",
+   "title": "Onboarding documents still said 53 indicators, the next id I54 and the Screener \"BRANCH, not deployed\"",
+   "finding": "ERRORS M599 symptom: INDICATOR_BETA_TO_LIVE.md gave the next id as I54 after I53 and pinned counts of 53 while indRegistry.json holds I01-I60 (122 outputs); SCREENER_ONBOARDING.md labelled 59 places BRANCH (not deployed, service does not exist, migration not applied) and described flow as the October proposal; BACKTEST_END_TO_END.md and LIVE_PROMOTION.md said 53.",
+   "errors": [
+    "M599"
+   ],
+   "fix_commits": [
+    "8a262d8"
+   ],
+   "fix_note": "dated counts read from the registries; the Screener status with its evidence; BRANCH reads FACT; the October flow design marked historical",
+   "author_test": "onboarding_pointers.test.ts 2/2; git diff --check",
+   "recheck_action": "Compare each count, next id and status the four guides state with indRegistry.json, flowRegistry.json, releases.json, the page tests' pins and the two sites' /version; follow INDICATOR_BETA_TO_LIVE.md Part 0 and A step 1 and check every file and step it names exists as said.",
+   "evidence": "ERRORS M599"
   }
  ]
 }
