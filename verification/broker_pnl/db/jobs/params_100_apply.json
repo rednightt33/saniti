@@ -1,0 +1,18 @@
+{
+ "mode": "APPLY",
+ "migrations": [
+  "20261206_100_terminal_broker_pnl_worker_account.sql"
+ ],
+ "probes": [
+  [
+   "account",
+   null,
+   "SELECT email, kind, active, expires_at::text FROM terminal.subscriber WHERE email = 'broker-pnl-worker@terminal.local'"
+  ],
+  [
+   "services",
+   null,
+   "SELECT email, kind, active FROM terminal.subscriber WHERE kind = 'service' ORDER BY 1"
+  ]
+ ]
+}
