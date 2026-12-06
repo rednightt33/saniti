@@ -17192,6 +17192,31 @@
    "status": "waiting",
    "from": "fix",
    "runs_on": "branch",
+   "key": "errors/M605",
+   "execution": "EXEC-PG-MEMORY-SCRIPT",
+   "area": "Scripts: Railway CLI",
+   "finding_id": "M605",
+   "title": "scripts/set_postgres_memory.py refused every change: its pattern missed the cpu: 1 on the Postgres line",
+   "finding": "ERRORS M605 symptom (found in passing while fixing M603, 2026-12-06): set_postgres_memory.py finds the Postgres limit in .railway/railway.ts with LINE (Postgres.deploy = { limitOverride: { containers: { memoryBytes: N } } };). The file's line has been Postgres.deploy = { limitOverride: { containers: { cpu: 1, memoryBytes: 2000000000 } } }; since 183a07e (2026-11-21); the pattern does not match it, so the script stops at \"refused: the Postgres memoryBytes line was not found\" before any change.",
+   "errors": [
+    "M605"
+   ],
+   "fix_commits": [
+    "d218a235"
+   ],
+   "fix_note": "scripts/set_postgres_memory.py LINE reads memoryBytes inside the Postgres containers block whatever else it holds; scripts/tests/test_railway_ts_patterns.py (LINE and set_postgres_restart_times BLOCK against the real railway.ts) in Backend tests, job railway-cli-scope",
+   "author_test": "test_railway_ts_patterns 7 passed; with the old pattern 4 of 7 fail (the real file among them); test_railway_cli_scope and test_generated_files passed. The script's check mode was not run (it edits railway.ts and needs the Railway SDK for config plan).",
+   "recheck_action": "Run python3 scripts/set_postgres_memory.py --gb 2 (check only: the limit is already 2 GB, so railway.ts must stay unchanged and the plan say up to date) in a session with the Railway SDK installed (npm install railway at the root) and confirm it no longer refuses with 'line was not found'; then --gb 3 check only, git diff .railway/railway.ts shows only memoryBytes changed with cpu: 1 kept, then git checkout the file. Look for another script that edits railway.ts by an exact-line pattern. Run scripts/tests/test_railway_ts_patterns.py and plant the old pattern to see it fail.",
+   "evidence": "EXEC.md EXEC-PG-MEMORY-SCRIPT; ERRORS M605"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
    "key": "errors/M603",
    "execution": "EXEC-RAILWAY-CLI-SCOPE",
    "area": "Scripts: Railway CLI",

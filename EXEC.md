@@ -19517,7 +19517,8 @@ Terminal vitest 1228, look_check11 PASS. Diuji oleh pembuatnya saja (RECHECK `er
 `.railway/railway.ts` yang ada di repo, supaya perubahan file langsung memerahkan tes. Tidak ada deploy dan tidak ada
 perubahan memori: hanya skripnya (mode cek tidak dijalankan karena mengedit `railway.ts`; tes memakai salinan teks).
 
-**Status 2026-12-06:** dikerjakan.
+**Status 2026-12-06:** selesai di branch (`d218a235`): pola baru, `scripts/tests/test_railway_ts_patterns.py` (7 tes; 4
+gagal dengan pola lama), dijalankan CI di job `railway-cli-scope`. Dites oleh penulisnya saja (RECHECK.md, `errors/M605`).
 
 ## EXEC-ALPHA-GROUP — grup indikator Alpha, warna batang FL53, label FA, ticker Screener, chip filter aktif (permintaan user 2026-12-06)
 

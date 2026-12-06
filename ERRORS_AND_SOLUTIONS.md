@@ -8903,7 +8903,7 @@ in its staleness check.
   line 610. Fourth recurrence: a script that moves the pointers by each file's line diff (the one used here, in the
   session's scratchpad) is proposed to the user (M585).
 
-### M605 — `scripts/set_postgres_memory.py` refuses every change since 2026-11-21: its pattern misses the `cpu: 1` now on the Postgres line (2026-12-06; open: found while fixing M603, the fix waits for the user, UD144)
+### M605 — `scripts/set_postgres_memory.py` refuses every change since 2026-11-21: its pattern misses the `cpu: 1` now on the Postgres line (2026-12-06; fixed in `d218a235` on the branch, a script only, nothing deployed; tested by its author only)
 
 - **Symptom (found in passing, not run):** `set_postgres_memory.py` finds the Postgres limit in `.railway/railway.ts` with
   `LINE` (`scripts/set_postgres_memory.py:37`): `Postgres.deploy = { limitOverride: { containers: { memoryBytes: N } } };`.
@@ -8916,10 +8916,18 @@ in its staleness check.
   2026-12-06, and has no test that would say when it stops).
 - **Effect:** none on the live system (the script refuses before it changes anything); the documented way to change the
   Postgres memory (AGENTS.md "Postgres memory after large updates") is unusable until fixed.
-- **Proposal (not built):** read `memoryBytes` inside the Postgres `containers` block whatever other keys it holds, and
-  a test that runs `LINE` and `BLOCK` against the current `.railway/railway.ts`. Waits for the user (EXEC.md pending
-  decisions, UD144).
-- **Status:** OPEN.
+- **Solution (`d218a235`, the user 2026-12-06: "Temuan sampingan (M605) perbaiki masukan exec."; EXEC-PG-MEMORY-SCRIPT):**
+  `LINE` reads `memoryBytes` inside the Postgres `containers` block whatever other keys it holds, and the substitution
+  keeps the rest of the line (`cpu: 1`) as it is. `scripts/tests/test_railway_ts_patterns.py` runs `LINE` and
+  `set_postgres_restart_times.py` `BLOCK` against the real `.railway/railway.ts`, checks that a memory change alters one
+  line and only its `memoryBytes`, three shapes of the line (before `cpu`, `cpu` first, `cpu` after) and that another
+  service's limit is never taken. With the old pattern 4 of its 7 tests fail (the real file among them); with the new one
+  all pass. It runs in CI in the `railway-cli-scope` job (`.github/workflows/backend-tests.yml`).
+- **Covers / does not cover:** covers the two scripts that edit `railway.ts` by pattern (a search of `scripts/` for
+  `railway.ts` writes found no third). Does not run the script itself: its check mode edits `railway.ts` and calls
+  `railway config plan`, which needs the Railway SDK (`npm install railway`) not installed in this session; the test
+  works on the file's text.
+- **Status:** FIXED on the branch (`d218a235`), tested by its author only (RECHECK.md).
 - **Lesson:** a script that edits a file by pattern has a test against the file as it is in the repository, so a change
   of the file turns red at once.
 
