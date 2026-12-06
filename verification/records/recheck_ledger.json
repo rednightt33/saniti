@@ -17089,6 +17089,52 @@
    "author_test": "onboarding_pointers.test.ts 2/2; git diff --check",
    "recheck_action": "Compare each count, next id and status the four guides state with indRegistry.json, flowRegistry.json, releases.json, the page tests' pins and the two sites' /version; follow INDICATOR_BETA_TO_LIVE.md Part 0 and A step 1 and check every file and step it names exists as said.",
    "evidence": "ERRORS M602"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "from": "feature",
+   "runs_on": "branch",
+   "execution": "EXEC-ALPHA-INDICATORS",
+   "area": "Fitur: indikator lab baru (EXEC-ALPHA-INDICATORS)",
+   "errors": [],
+   "fix_commits": [
+    "4238b841"
+   ],
+   "evidence": "EXEC.md EXEC-ALPHA-INDICATORS (the user's request of 2026-12-06 and answers)",
+   "key": "feature/alpha-indicators-I61-I62",
+   "finding_id": "ALPHA-I61-I62",
+   "title": "Lab technical indicators I61 Alpha Bullish Price Structure and I62 Alpha Block Money Anomaly",
+   "finding": "Check on the beta as the admin (lab stage): I61 draws the confirmed swing highs and lows with the HH/HL/LH/LL label of each, the structure state and a mark where the close breaks the last swing high, each swing only after its right-hand bars are in (no repaint against the Pine 'Nic - HH LL' on the same bars); I62 draws the grey FA histogram (close as the frequency proxy) with an orange bar on a spike and the average line, its three spike methods switchable (Volume Z-Score by default) and matching the Pine 'Nic - AHP Frequency Analyzer V2' on a stock; the Screener's 'break swing high within N' and 'orange within N' screens run and agree with the chart; a Backtest condition with each runs and its trades start no earlier than the confirmation; a visitor and the live site see neither (public bundles, catalogs, lab probe 404).",
+   "fix_note": "lab/index.ts (structureRun, blockSpikes, DRAWINGS), indicators.ts palette histogram, releases.json lab, screener-overlay.json, regenerated registries, tripwire records, engine.test.ts LEVEL_LINES",
+   "author_test": "vitest alpha_price_structure (7: a second Pine implementation, a second parameter set, causality) and alpha_block_money (5: hand values), terminal 1225, look-ahead gate green, edge-bff release and bundle tests 123, a browser draw of the lab build on synthetic data",
+   "recheck_action": "Compare I61 and I62 with the two Pine scripts on two real stocks over the same bars; run the Screener and Backtest conditions above; probe the public bundles and the live site for the ids."
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "from": "feature",
+   "runs_on": "branch",
+   "execution": "EXEC-ALPHA-INDICATORS",
+   "area": "Fitur: indikator lab baru (EXEC-ALPHA-INDICATORS)",
+   "errors": [],
+   "fix_commits": [
+    "4238b841"
+   ],
+   "evidence": "EXEC.md EXEC-ALPHA-INDICATORS (the user's request of 2026-12-06 and answers)",
+   "key": "feature/alpha-indicators-FL53-FL56",
+   "finding_id": "ALPHA-FL53-FL56",
+   "title": "Lab Flow indicators FL53 Alpha Frequency Analyzer, FL54 Alpha Block Frequency Anomaly, FL55 Foreign Strength, FL56 Broker Strength",
+   "finding": "Check on the beta as the admin (lab stage): FL53 FA = volume/frequency^3 x 10^8 from the broker data, every board by default and a board filter that changes it, the average line (20) and the rolling percentile line (90th of 40) adjustable; FL54 orange spikes on the real-frequency FA, to contrast with I62; FL55 the rolling sum (50 sessions by default) of the foreign net buy in Rupiah, matching the broker summary by hand on one stock and day range; FL56 the same for the Institutional-heavy group by default and the Retail-heavy group, each list editable and its reset button restoring the classification, the board, window and investor settings as FL34's; the Screener (60-session broker window) and Backtest conditions run (FL53 above the average/percentile within N, FL55/FL56 above or crossing 0), FL56 refused for a past date as FL34; a visitor and the live site see none of them.",
+   "fix_note": "lab/index.ts (faOf, percentileLine, registerFlow FL53-FL56), flow.ts flowKit resolveBrokers/classBrokers, flowIndicators.ts draw spec, fills, broker-group select and derived reset, build_flow_registry.py alpha_indicators, flow-kinds.json, releases.json lab, regenerated registries",
+   "author_test": "vitest alpha_flow (7: FL53 by hand, the percentile line, FL54 = FL53 FA with I62's spikes, FL55 and FL56 by hand), look-ahead gate green (every option at min, 3x default and max), screener-worker 150 of 152 (2 heap tests fail here as on main, green in CI), registry checks, a browser draw of the lab build on synthetic broker data",
+   "recheck_action": "Recompute FL53 and FL55 by hand from the broker summary of one real stock over 3 days; switch FL56's group, edit and reset its list; run the Screener and Backtest conditions above; probe the public bundles and the live site for the ids."
   }
  ]
 }

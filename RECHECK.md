@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 13 item
+## Fitur baru menunggu cek pertama: 15 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -38,6 +38,8 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Fitur: service broker-pnl-worker (EXEC-BROKER-PNL BP-SVC) | `feature/broker-pnl-worker` | The broker-pnl-worker (aggregate and Custom from the broker day files in memory), the publisher's broker days from 2025-01-02 and edge-bff's switch | `3271848c`, `1d722720`, `fafdc56b`, `cf0680bf` | beta |
 | Fitur: service broker-pnl-worker (EXEC-BROKER-PNL BP-SVC) | `feature/broker-pnl-worker-key` | The broker-pnl-worker's own terminal-api service account (UD132): /state, /xsection and the Broker P&L files only | `d5712fda` | beta |
 | Fitur: logo perusahaan di Screener dan Backtest | `feature/logos-screener-backtest` | Issuer logos beside the tickers of the Screener and the Backtest (the user 2026-12-06: "tambahkan company logo di screener dan backtest") | `62112bab` | beta |
+| Fitur: indikator lab baru (EXEC-ALPHA-INDICATORS) | `feature/alpha-indicators-I61-I62` | Lab technical indicators I61 Alpha Bullish Price Structure and I62 Alpha Block Money Anomaly | `4238b841` | branch |
+| Fitur: indikator lab baru (EXEC-ALPHA-INDICATORS) | `feature/alpha-indicators-FL53-FL56` | Lab Flow indicators FL53 Alpha Frequency Analyzer, FL54 Alpha Block Frequency Anomaly, FL55 Foreign Strength, FL56 Broker Strength | `4238b841` | branch |
 
 ## Menunggu uji ulang: 316 item
 
@@ -608,9 +610,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 98 |
 | `accepted` | diterima user apa adanya | 4 |
 | `obsolete` | tidak berlaku lagi | 5 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 13 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 15 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 0 |
-| **Total** | | **640** |
+| **Total** | | **642** |
 
 Dari 98 baris `open`, 33 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

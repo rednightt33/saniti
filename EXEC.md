@@ -19411,3 +19411,13 @@ dan arah (di atas/di bawah 0, menembus 0). Indikator Flow di Screener memakai je
 **Asumsi yang diambil (user belum menyebut; bisa diubah user):** pengali tampilan FA 10^8 (sama dengan Pine; spesifikasi
 mengusulkan 1, nilai Stockbit belum dicocokkan); FL53 rata-rata 20 sesi, garis persentil 90 dari 40 sesi; HH/HL hanya
 bila lebih tinggi tegas (sama tinggi = LH/LL); nama indikator mengikuti nama Pine/user tanpa tanda pisah.
+
+**Status 2026-12-06: dibangun di branch sesi, belum di-deploy.** Commit fitur `4238b841` (lab di `releases.json`;
+rumus di modul lab; registri Backtest dan Screener dibuat ulang; catatan tripwire release, core dan worker ditulis).
+Diuji oleh pembuatnya saja: tes rumus baru (I61 7, I62 5, Flow 7, nilai hitung tangan dan implementasi Pine kedua),
+Terminal vitest 1225, Screener dan Backtest page suites, gerbang look-ahead hijau, backtest-worker 294 dari 296 dan
+screener-worker 150 dari 152 (dua tes batas heap/OOM gagal di container ini, sama di `main`; CI `main` hijau), tes
+edge-bff release, bundle publik dan halaman lab 123, cek registri, dan gambar keenamnya di build lab Terminal pada data
+sintetis di browser. Belum: cek di beta dengan data asli (Part A langkah 12) dan cek pertama oleh agen lain (RECHECK.md
+`feature/alpha-indicators-I61-I62`, `feature/alpha-indicators-FL53-FL56`). Deploy beta menunggu konfirmasi user
+(AGENTS.md "Deploys"; urutan: cek M340, upload backtest-worker, fast-forward `main`).
