@@ -8903,6 +8903,35 @@ in its staleness check.
   line 610. Fourth recurrence: a script that moves the pointers by each file's line diff (the one used here, in the
   session's scratchpad) is proposed to the user (M585).
 
+### M604 — Terminal: after a throw the chart glides on and its crosshair rides along with the candles, off the pointer (2026-12-06; fixed in `21b0ae6e` on the branch, not deployed; tested by its author only)
+
+- **Symptom (the user on the beta, 2026-12-06, a 6.7 s video of ANTM):** "saya hold mouse klik kiri ... saya lempar/
+  geser mouse ke kanan dengan cepat. Expected behavior adalah chart tersebut akan ke kiri. Nah, yang jadi masalah ada
+  crosshair-nya kayak stuck gitu." In the video the dashed vertical line moves with the candles while the chart glides,
+  away from the pointer, and the legend's date follows that candle (2021 down to 2018).
+- **Root cause (verified):** lightweight-charts 5.2.1 keeps a crosshair put from code (`setCrosshairPosition`) at its
+  screen point and puts it back there after every scroll or redraw of that chart (`updateCrosshair` from
+  `recalculateAllPanes`), firing that chart's crosshair event with a point (development build, model
+  `_internal_updateCrosshair`). The price chart sets the Flow chart's crosshair from its own event; when the Flow chart
+  then scrolls with it (`pushRange`), its event fires at the old screen point, and `flow.ts`'s Flow handler, guarded only
+  by a lock that is not held then, put the price chart's crosshair on that candle. The price chart re-applies it at that
+  point after its next scroll, so while it glides the line rides with the candles. The asset panes had the rule already
+  (`pane.over`, EXEC-TERMINAL-LAG: "a crosshair put here from code also fires this event a frame later"); the two main
+  charts and the asset panes' `follow` did not. **Class:** every chart whose crosshair is set from another chart's event:
+  the price and Flow charts, the asset Flow panes, and any pane added later.
+- **Solution:** `apps/edge-bff/terminal/src/app/crosshairLead.ts`: the chart under the pointer leads (`pointerLead`); an
+  event with a point from a chart the pointer is not over is an echo (`followerEcho`) and is not sent on; a clear (no
+  point) still passes, so leaving a chart clears the others. Used by both handlers in `flow.ts` and by the asset panes'
+  `follow` in `assets.ts`.
+- **Tests:** `terminal/tests/data/crosshair_lead.test.ts` (the rule, the pointer flag, and a scan: every crosshair
+  handler in `src/app` that moves another chart skips an echo); `verification/terminal_api/terminal_look/fling_check.mjs`
+  throws the price chart in a browser and reads the line from the canvases: before the fix 178-282 px for a pointer at
+  877 (FAIL), after it within 4 px (PASS). Terminal vitest 1228, `look_check11.mjs` PASS.
+- **Status:** FIXED in `21b0ae6e` on the branch, not deployed. Tested by its author only. Not covered: a throw on the
+  Flow chart did not glide in the check (no crosshair drift there; why it does not glide is not examined).
+- **Lesson:** a chart that copies a position to another chart listens only while the pointer is on it; what the library
+  fires back for a position set from code is an echo, not the user's hand.
+
 ### M603 — The repository's Railway CLI calls stopped at "No linked project" in a session whose `railway link` is refused (2026-12-06; open: the fix is the user's go, UD143)
 
 - **Symptom:** during the EXEC-ALPHA-INDICATORS beta deploy, `python3 scripts/restart_postgres.py` (the M340 check)

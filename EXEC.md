@@ -19483,4 +19483,15 @@ berada di bawah kursor: ia ikut bergeser bersama candle (tanggal di legenda beru
 mereproduksi luncuran, jalankan look check Terminal (`look_check11.mjs`) bila tampilan tersentuh. Deploy ke beta hanya
 dengan konfirmasi user.
 
-**Status 2026-12-06:** dicatat; pemeriksaan dimulai.
+**Akar masalah (terverifikasi, ERRORS M604):** lightweight-charts memasang lagi crosshair yang ditaruh dari kode di titik
+layar lamanya setiap kali chart itu bergeser, lalu menembakkan event crosshair. Panel Flow mengirim event "gema" itu
+balik ke chart harga, sehingga crosshair chart harga menempel ke candle yang lewat, bukan ke kursor. Panel aset sudah
+punya aturan "hanya chart di bawah kursor yang memimpin"; chart harga, chart Flow dan `follow` panel aset belum.
+
+**Perbaikan (`21b0ae6e`, di branch):** `crosshairLead.ts`: chart di bawah kursor memimpin; event bertitik dari chart yang
+tidak di bawah kursor diabaikan; event hapus (kursor keluar) tetap diteruskan. Dipakai kedua handler `flow.ts` dan
+`follow` di `assets.ts`. Tes: `tests/data/crosshair_lead.test.ts` (aturan dan pemindaian semua handler crosshair),
+`fling_check.mjs` di browser (sebelum: garis di 178-282 px untuk kursor di 877, FAIL; sesudah: dalam 4 px, PASS),
+Terminal vitest 1228, look_check11 PASS. Diuji oleh pembuatnya saja (RECHECK `errors/M604`).
+
+**Status 2026-12-06:** diperbaiki di branch, belum di-deploy (menunggu konfirmasi user).
