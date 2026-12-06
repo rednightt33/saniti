@@ -153,6 +153,25 @@ export interface ScatterBind {
   /** the pointer left the plot: hide the crosshair and the tooltip */
   leave(): void;
   reset: string;
+  /** EXEC-BROKER-PNL (the user 2026-12-06: "ctrl + klik kiri hold akan buat kotak semi transparan di scatter ... untuk zoom
+      in di area tersebut"): Ctrl (⌘ on a Mac) + a left drag draws a box (`.zbox`, styled by the page) and zooms both axes
+      to it on release. Off unless a chart asks for it: only the Broker P&L's Depth vs size does so far */
+  box?: boolean;
+}
+/** the window of a box drawn between (ax, ay) and (bx, by) in the svg's px, cut to the plot `p`, for the window `z` of the
+    full `F` (pure; the tests read it): at least 3 % of the full span on each axis (the wheel's floor), kept inside the full;
+    null for a box under 6 px on a side (a Ctrl-click, not a box) */
+export function scatterBox(z: Win, F: Win, p: Plot, ax: number, ay: number, bx: number, by: number): Win | null {
+  const cx = (v: number) => Math.max(p.L, Math.min(p.R, v)), cy = (v: number) => Math.max(p.T, Math.min(p.B, v));
+  const l = cx(Math.min(ax, bx)), r = cx(Math.max(ax, bx)), t = cy(Math.min(ay, by)), b = cy(Math.max(ay, by));
+  if (r - l < 6 || b - t < 6) return null;
+  const vx = (px: number) => z.x0 + ((px - p.L) / (p.R - p.L)) * (z.x1 - z.x0), vy = (py: number) => z.y1 - ((py - p.T) / (p.B - p.T)) * (z.y1 - z.y0);
+  const fit = (a0: number, a1: number, f0: number, f1: number): [number, number] => {
+    const mn = (f1 - f0) * 0.03, c = (a0 + a1) / 2;
+    return a1 - a0 < mn ? clampWin(c - mn / 2, c + mn / 2, f0, f1) : clampWin(a0, a1, f0, f1);
+  };
+  const [x0, x1] = fit(vx(l), vx(r), F.x0, F.x1), [y0, y1] = fit(vy(b), vy(t), F.y0, F.y1);
+  return { x0, x1, y0, y1 };
 }
 /** binds the gestures of a scatter to its box (call after every full drawing of the card; the window lives in `z`) */
 export function scatterZoom(host: Host, o: ScatterBind) {
@@ -160,13 +179,23 @@ export function scatterZoom(host: Host, o: ScatterBind) {
   const zone = (mx: number, my: number) => { const p = o.plot(); return mx < p.L && my >= p.T && my <= p.B ? 'y' : my > p.B && mx >= p.L && mx <= p.R ? 'x' : mx >= p.L && mx <= p.R && my >= p.T && my <= p.B ? 'plot' : null };
   const sync = () => { rs.hidden = isFullWin(z, F); placeReset(host, o.svg(), o.plot(), rs); host.style.cursor = isFullWin(z, F) ? 'crosshair' : 'grab' };
   const setWin = (x0: number, x1: number, y0: number, y1: number) => { [z.x0, z.x1] = clampWin(x0, x1, F.x0, F.x1); [z.y0, z.y1] = clampWin(y0, y1, F.y0, F.y1); o.paint(); sync() };
-  let drag: { mode: string; x: number; y: number; V: Win; moved: boolean; id: number } | null = null;
+  let drag: { mode: string; x: number; y: number; V: Win; moved: boolean; id: number; sx?: number; sy?: number } | null = null;
   const move = (e: MouseEvent) => {
     const sv = o.svg(); if (!sv || drag) return;
     const [mx, my] = at(sv, e), zn = zone(mx, my);
     if (zn !== 'plot') { o.leave(); host.style.cursor = zn === 'y' ? 'ns-resize' : zn === 'x' ? 'ew-resize' : ''; return }
-    host.style.cursor = o.hover(mx, my) ? 'pointer' : isFullWin(z, F) ? 'crosshair' : 'grab';
+    host.style.cursor = o.hover(mx, my) ? 'pointer' : isFullWin(z, F) || (o.box && (e.ctrlKey || e.metaKey)) ? 'crosshair' : 'grab';
   };
+  /* the box of a Ctrl/⌘ drag (o.box): a div over the plot, placed in the host's px from the svg's */
+  let boxEl: HTMLDivElement | null = null;
+  const boxAt = (sv: SVGSVGElement, a: [number, number], b: [number, number]) => {
+    const p = o.plot(), h = host.getBoundingClientRect(), s = sv.getBoundingClientRect();
+    const cx = (v: number) => Math.max(p.L, Math.min(p.R, v)), cy = (v: number) => Math.max(p.T, Math.min(p.B, v));
+    const l = cx(Math.min(a[0], b[0])), r = cx(Math.max(a[0], b[0])), t = cy(Math.min(a[1], b[1])), bt = cy(Math.max(a[1], b[1]));
+    if (!boxEl) { boxEl = document.createElement('div'); boxEl.className = 'zbox'; boxEl.setAttribute('aria-hidden', 'true'); host.appendChild(boxEl) }
+    Object.assign(boxEl.style, { left: s.left - h.left + l + 'px', top: s.top - h.top + t + 'px', width: r - l + 'px', height: bt - t + 'px' });
+  };
+  const boxGone = () => { boxEl?.remove(); boxEl = null };
   host.onmousemove = move;
   host.onpointerleave = e => { if (!drag && isMouse(e)) o.leave() };     // a finger's lift is no leave: the tapped crosshair stays
   host.onwheel = e => {
@@ -179,8 +208,10 @@ export function scatterZoom(host: Host, o: ScatterBind) {
     host.__noClick = false; const sv = o.svg(); if (!sv) return;
     if (!isMouse(e)) { const [mx, my] = at(sv, e); if (zone(mx, my) === 'plot') o.hover(mx, my); else o.leave(); return }    // a tap shows the crosshair there
     if (e.button !== 0) return;
-    const zn = zone(...at(sv, e));
+    const [px, py] = at(sv, e), zn = zone(px, py);
     if (zn === 'y' || zn === 'x') { drag = { mode: zn, x: e.clientX, y: e.clientY, V: { ...z }, moved: false, id: e.pointerId }; o.leave(); return }
+    // a box at any zoom, the full view included (the page's text is not selected meanwhile)
+    if (zn === 'plot' && o.box && (e.ctrlKey || e.metaKey)) { e.preventDefault(); drag = { mode: 'box', x: e.clientX, y: e.clientY, V: { ...z }, moved: false, id: e.pointerId, sx: px, sy: py }; o.leave(); return }
     if (zn !== 'plot' || isFullWin(z, F)) return;
     drag = { mode: 'pan', x: e.clientX, y: e.clientY, V: { ...z }, moved: false, id: e.pointerId }; o.leave();
   };
@@ -189,13 +220,21 @@ export function scatterZoom(host: Host, o: ScatterBind) {
     if (!drag.moved && Math.abs(dx) < 3 && Math.abs(dy) < 3) return;
     if (!drag.moved) { drag.moved = true; try { host.setPointerCapture(drag.id) } catch { /* the pointer is gone */ } }
     const V = drag.V, p = o.plot(), iw = p.R - p.L, ih = p.B - p.T;
+    if (drag.mode === 'box') { const sv = o.svg(); if (sv) boxAt(sv, [drag.sx as number, drag.sy as number], at(sv, e)); host.style.cursor = 'crosshair'; return }
     if (drag.mode === 'y') { const fy = F.y1 - F.y0, c = (V.y0 + V.y1) / 2, ns = Math.max(fy * 0.03, Math.min(fy, (V.y1 - V.y0) * Math.exp(dy / 120))); setWin(V.x0, V.x1, c - ns / 2, c + ns / 2); host.style.cursor = 'ns-resize'; return }
     if (drag.mode === 'x') { const fx = F.x1 - F.x0, c = (V.x0 + V.x1) / 2, ns = Math.max(fx * 0.03, Math.min(fx, (V.x1 - V.x0) * Math.exp(-dx / 120))); setWin(c - ns / 2, c + ns / 2, V.y0, V.y1); host.style.cursor = 'ew-resize'; return }
     const shx = -(dx / iw) * (V.x1 - V.x0), shy = (dy / ih) * (V.y1 - V.y0);
     setWin(V.x0 + shx, V.x1 + shx, V.y0 + shy, V.y1 + shy); host.style.cursor = 'grabbing';
   };
-  const end = () => { if (!drag) return; const moved = drag.moved; try { host.releasePointerCapture(drag.id) } catch { /* released */ } drag = null; host.style.cursor = ''; if (moved) host.__noClick = true };
-  host.onpointerup = end; host.onpointercancel = end; host.onlostpointercapture = end;
+  const end = (e?: PointerEvent) => {
+    if (!drag) return; const d = drag, moved = d.moved; try { host.releasePointerCapture(d.id) } catch { /* released */ } drag = null; host.style.cursor = ''; if (moved) host.__noClick = true;
+    if (d.mode !== 'box') return;
+    boxGone();
+    const sv = o.svg(); if (!sv || !moved || !e || e.type !== 'pointerup') return;     // a cancel keeps the view
+    const [bx, by] = at(sv, e), w = scatterBox(z, F, o.plot(), d.sx as number, d.sy as number, bx, by);
+    if (w) setWin(w.x0, w.x1, w.y0, w.y1);
+  };
+  host.onpointerup = end; host.onpointercancel = end; host.onlostpointercapture = () => end();
   host.ondblclick = e => { const sv = o.svg(); if (!sv) return; const zn = zone(...at(sv, e)); if (zn === 'y') setWin(z.x0, z.x1, F.y0, F.y1); else if (zn === 'x') setWin(F.x0, F.x1, z.y0, z.y1) };
   rs.onclick = e => { e.stopPropagation(); setWin(F.x0, F.x1, F.y0, F.y1) };
   guardClick(host);
