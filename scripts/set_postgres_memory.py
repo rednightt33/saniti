@@ -34,7 +34,9 @@ import railway_cli  # noqa: E402  (the CLI scoped to the project, ERRORS M603)
 import pgq  # noqa: E402
 
 RAILWAY_TS = ROOT / '.railway/railway.ts'
-LINE = re.compile(r'(Postgres\.deploy = \{ limitOverride: \{ containers: \{ memoryBytes: )(\d+)( \} \} \};)')
+# the Postgres line of railway.ts, whatever else its `containers` holds (`cpu: 1` since 2026-11, ERRORS M605): group 2 is
+# memoryBytes, groups 1 and 3 keep the rest of the line as it is
+LINE = re.compile(r'(Postgres\.deploy = \{ limitOverride: \{ containers: \{[^{}]*?\bmemoryBytes: )(\d+)([^{}]*\} \} \};)')
 
 
 # the Railway SDK reads the CLI version through $_ (the shell's last command): point it at the railway binary
