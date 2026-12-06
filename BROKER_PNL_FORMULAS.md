@@ -1,6 +1,6 @@
 # Rumus Broker P&L (dev)
 
-<!-- explained-for: broker_pnl.py=88f629bd0e1e81f672b90512c20994b9, terminal-api broker_pnl.py=fc9f30a13738f64a5a3bfe9ab13251c2, broker_pnl_criteria.json=08db16191c6633683d4fb0eed4bf22ea, worker figures.ts=8feb39d0bdd22bbe208205747e535e39, worker answers.ts=333fc1a870113b11d7d748c9290d7c9d, worker round.ts=d18627bb0f55ceb69f086a8952151402, feature_09_universe=ce225bc0171edf958da5dbf20ab3d9da, feature_09_sessions=c30849fcdb62dcf7faa6985e55b5ede6, feature_09_walk_step=be7a76555e35c68bda57467b362083af, feature_09_positions=f1a6ea0d3ca719c253665c167a8ae7fd, feature_09_stock_days=3d793e8caadc9d0b8c2f864c4ac8eb3d, feature_09_stock_figures=8de1621fb2bfce4a188d3d4217b2758d, feature_09_aggregate=3919f6f030ff9d5b72754dab5799dd74, refresh_feature_09=080b1e23409975412a772e9e5c5e4320 -->
+<!-- explained-for: broker_pnl.py=88f629bd0e1e81f672b90512c20994b9, terminal-api broker_pnl.py=fc9f30a13738f64a5a3bfe9ab13251c2, broker_pnl_criteria.json=08db16191c6633683d4fb0eed4bf22ea, worker figures.ts=8feb39d0bdd22bbe208205747e535e39, worker answers.ts=333fc1a870113b11d7d748c9290d7c9d, worker round.ts=d18627bb0f55ceb69f086a8952151402, feature_09_universe=ce225bc0171edf958da5dbf20ab3d9da, feature_09_sessions=c30849fcdb62dcf7faa6985e55b5ede6, feature_09_walk_step=be7a76555e35c68bda57467b362083af, feature_09_positions=f1a6ea0d3ca719c253665c167a8ae7fd, feature_09_stock_days=3d793e8caadc9d0b8c2f864c4ac8eb3d, feature_09_stock_figures=184a66d9848b393f5fe484b0c7ed2a26, feature_09_aggregate=3919f6f030ff9d5b72754dab5799dd74, refresh_feature_09=080b1e23409975412a772e9e5c5e4320 -->
 
 Dokumen ini menjelaskan **setiap angka halaman Broker P&L** (tab "Broker P&L" di EDGE) dengan bahasa sederhana dan
 contoh angka asli dev. Pakai dokumen ini saat ingin mengubah rumus, atau saat bertanya dari mana sebuah angka datang.
@@ -172,7 +172,7 @@ Setiap baris file `broker_pnl-stocks-<periode>` (dan jawaban aggregate) adalah s
 | `group_net_lots` *(show)* | Group net lots | jumlah `lot beli − lot jual` |
 | `net_value` *(show)* | rupiah bersih kelompok | **Net ÷ value** = `net_value / traded_value` |
 | `traded_value` | nilai transaksi saham | jumlah nilai beli semua baris broker board Regular di periode (setiap transaksi punya satu pembeli) |
-| `up_share` *(show)* | bagian sesi kelompok beli bersih | sesi dengan jumlah nilai bersih harian kelompok > 0, dibagi jumlah sesi periode |
+| `up_share` *(show)* | bagian sesi kelompok beli bersih | sesi dengan jumlah nilai bersih harian kelompok minimal Rp1 (`UP_MIN_NET`, UD131), dibagi jumlah sesi periode |
 | `corr` *(show)* | Corr. | korelasi Pearson antara return harian saham dan `nilai bersih harian kelompok / nilai transaksi hari itu`, atas sesi yang punya nilai transaksi dan return; kosong bila kurang dari 20 sesi atau tidak ada variasi |
 | `price_change` | Price (periode) | `penutupan terakhir / penutupan terakhir sebelum periode − 1`; kosong untuk saham yang baru tercatat di dalam periode |
 | `last_close` | Close | penutupan terakhir |
@@ -268,7 +268,8 @@ oleh service `apps/broker-pnl-worker`, tanpa PostgreSQL per permintaan:
 - **Bukti sama (dev, read-only):** job `e404d718` membandingkan 1.976.577 nilai (enam aggregate: perilaku YTD, pilihan 3
   broker-side 3M, investor F underwater 6M, dua kode broker 1M, investor D rallysell 20D, YTD tanpa filter; dua Custom:
   3M 63 sesi dan 3-14 Mar 2025) dengan `feature_09_aggregate` dan SQL Custom terminal-api. Semua sama setelah pembulatan,
-  kecuali `up_share` 9 saham di YTD tanpa filter (BUVA, COCO, DUTI, JRPT, KREN, MEJA, PADI, SINI, SMMA): lihat bagian 9.
+  kecuali `up_share` 9 saham di YTD tanpa filter (BUVA, COCO, DUTI, JRPT, KREN, MEJA, PADI, SINI, SMMA), dihitung dengan
+  aturan lama (> 0); sejak aturan Rp1 (migrasi `20261206_051`) selisih itu tidak bisa muncul lagi: lihat bagian 9.
   Gladi lokal (database rehearsal, termasuk kasus hitung tangan HAND/HNDB): 9.013 nilai, semua sama.
 - **Kecepatan:** di dev, aggregate 9-93 ms di worker (SQL 0,27-3,5 detik); Custom 3M (54.349 broker-side, 25,9 MB) 0,6
   detik (SQL 13,6 detik). Uji beban lokal 20 permintaan berbeda sekaligus: 20 terjawab, paling lama 0,6 detik
@@ -286,14 +287,16 @@ oleh service `apps/broker-pnl-worker`, tanpa PostgreSQL per permintaan:
 - Angka "potensial": bukan laba yang dibukukan broker.
 - Aksi korporasi `pending`/`unresolved` (catatan `basis_open` di meta) belum disesuaikan: rata-rata di sekitar tanggal
   ex bisa berbeda basis dengan penutupan.
-- **Up share pada hari yang saling meniadakan.** Up share menghitung sesi ketika kelompok broker membeli bersih (jumlah
-  nilai harian > 0). Bila kelompoknya semua broker-side sebuah saham dan semua transaksi hari itu terjadi di satu harga,
-  jumlahnya 0 rupiah tepat; hasil hitung komputer bisa sedikit di atas atau di bawah 0 (sekitar 0,0000001 rupiah)
-  tergantung urutan penjumlahan. SQL menjumlahkan dalam urutan hash, worker dan halaman dalam urutan broker, sehingga
-  hari-hari itu bisa terhitung "naik" di satu dan "tidak" di yang lain (job `e404d718`: setiap nilai harian setiap
-  broker-side sama persis dengan yang tersimpan di SQL; yang berbeda hanya tanda jumlah ~0 itu, 1-2 sesi dari 204 di 9
-  saham). Ini hanya terjadi tanpa filter broker atau perilaku, dan kombinasi itu dibaca halaman dari file publisher,
-  bukan dari aggregate.
+- **Up share: hari naik minimal Rp1** (keputusan user UD131, 2026-12-06: "hari baru dihitung naik kalau beli bersihnya
+  minimal Rp1"; ERRORS M593). Up share menghitung sesi ketika kelompok broker membeli bersih paling sedikit Rp1. Alasannya:
+  bila kelompoknya semua broker-side sebuah saham dan semua transaksi hari itu terjadi di satu harga, jumlahnya tepat
+  0 rupiah, tetapi hasil hitung komputer bisa 0,0000001 rupiah di atas atau di bawah 0 tergantung urutan penjumlahan
+  (SQL menjumlahkan dalam urutan hash, worker dan halaman dalam urutan broker). Dengan aturan lama (> 0) hari seperti itu
+  terhitung "naik" di satu tempat dan "tidak" di tempat lain (job `e404d718`: 1-2 sesi dari 204 di 9 saham). Dengan batas
+  Rp1, sisa pecahan sekecil itu tidak pernah dihitung. Contoh: kelompok membeli bersih Rp0,5 pada satu hari, hari itu
+  tidak naik; Rp1 atau lebih, naik (gladi lokal 2026-12-06: HAND 3M, up share 4/63 tetap pada Rp0,5 dan menjadi 5/63
+  pada Rp1). Angkanya satu: `UP_MIN_NET = 1` di `model.ts` (dipakai halaman dan broker-pnl-worker) dan `g.v >= 1` di
+  `feature_09_stock_figures` (migrasi `20261206_051`); tes `model.test.ts` membandingkan keduanya.
 
 ## Angka yang berlaku
 
@@ -342,7 +345,7 @@ Kriteria Accumulation (`apps/edge-bff/catalog/broker_pnl_criteria.json`; tahap d
 | `feature_09_walk_step` | isi fungsi di `database/migrations/20261206_001_feature_09_broker_position.sql` | `be7a76555e35c68bda57467b362083af` |
 | `feature_09_positions` | isi fungsi di `database/migrations/20261206_001_feature_09_broker_position.sql` | `f1a6ea0d3ca719c253665c167a8ae7fd` |
 | `feature_09_stock_days` | isi fungsi di `database/migrations/20261206_001_feature_09_broker_position.sql` | `3d793e8caadc9d0b8c2f864c4ac8eb3d` |
-| `feature_09_stock_figures` | isi fungsi di `database/migrations/20261206_001_feature_09_broker_position.sql` | `8de1621fb2bfce4a188d3d4217b2758d` |
+| `feature_09_stock_figures` | isi fungsi di `database/migrations/20261206_051_feature_09_up_rule.sql` | `184a66d9848b393f5fe484b0c7ed2a26` |
 | `feature_09_aggregate` | isi fungsi di `database/migrations/20261206_001_feature_09_broker_position.sql` | `3919f6f030ff9d5b72754dab5799dd74` |
 | `refresh_feature_09` | isi fungsi di `database/migrations/20261206_001_feature_09_broker_position.sql` | `080b1e23409975412a772e9e5c5e4320` |
 

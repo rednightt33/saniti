@@ -1,0 +1,23 @@
+{
+ "mode": "APPLY",
+ "migrations": [
+  "20261206_051_feature_09_up_rule.sql"
+ ],
+ "probes": [
+  [
+   "up_rule",
+   null,
+   "SELECT position('FILTER (WHERE g.v >= 1) AS up' in prosrc) > 0 AS new_rule, position('g.v > 0' in prosrc) > 0 AS old_rule FROM pg_proc WHERE oid = 'public.feature_09_stock_figures(date, text, text[], text[], text[], text)'::regprocedure"
+  ],
+  [
+   "catalog",
+   null,
+   "SELECT f.calculation, c.source_column_or_expression FROM public.\"Feature_Catalog\" AS f JOIN public.\"Column_Catalog\" AS c ON c.table_schema = 'public' AND c.table_name = f.feature_table AND c.column_name = f.feature_column WHERE f.is_active AND f.feature_table = 'Feature_09_Broker_Stock' AND f.feature_column = 'up_share'"
+  ],
+  [
+   "fingerprint",
+   null,
+   "SELECT md5(prosrc) FROM pg_proc WHERE oid = 'public.feature_09_stock_figures(date, text, text[], text[], text[], text)'::regprocedure"
+  ]
+ ]
+}

@@ -4,6 +4,8 @@
    from the stored figures of the stocks file, from the per-side file and the aggregate (a Behaviour or Broker filter),
    from a custom period's answer, or walks the stock itself; the filters, the periods and the formats. */
 import { describe, expect, it } from 'vitest';
+import { readdirSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import * as M from '../src/model.ts';
 import type { Criterion, StockBundle } from '../src/types.ts';
 // the Accumulation criteria as edge-bff serves them (catalog/broker_pnl_criteria.json); the prototype's own thresholds
@@ -189,5 +191,23 @@ describe('filters and periods', () => {
     const ps = [{ inv: 10, avg: 100, unreal: -100, real: 5 }, { inv: 30, avg: 120, unreal: -900, real: 0 }, { inv: 0, avg: 0, unreal: 0, real: 7 }] as M.Pos[];
     const a = M.groupAgg(ps, 110);
     expect(a.inv).toBe(40); expect(a.avg).toBe(115); expect(a.pct).toBeCloseTo(110 / 115 - 1, 12); expect(a.real).toBe(12); expect(a.held).toBe(2);
+  });
+});
+
+describe('an up session is a group net of at least 1 rupiah (UD131, ERRORS M593)', () => {
+  it('a float zero, a fraction of a rupiah and a negative net are not up; 1 rupiah and more are', () => {
+    expect(M.UP_MIN_NET).toBe(1);
+    expect(M.upCount([1e-7, -1e-7, 0.5, 0.999999, -3, 1, 2, 5e6], 8)).toBe(3);
+    const close = [100, 101, 102, 103, 104, 105];
+    expect(M.daily([1e-7, 0.5, 1, -1e-7, 2], close, null, 1, 6).upShare).toBe(2 / 5);
+  });
+  it('the SQL counts with the same number: the newest migration that defines feature_09_stock_figures', () => {
+    const dir = fileURLToPath(new URL('../../../../database/migrations/', import.meta.url));
+    const newest = readdirSync(dir).filter(f => f.endsWith('.sql')).sort()
+      .filter(f => /FUNCTION public\.feature_09_stock_figures\(/.test(readFileSync(dir + f, 'utf8'))).pop() as string;
+    const src = readFileSync(dir + newest, 'utf8');
+    expect(newest).toBe('20261206_051_feature_09_up_rule.sql');
+    expect(src).toContain(`count(*) FILTER (WHERE g.v >= ${M.UP_MIN_NET}) AS up`);
+    expect(src).not.toContain('FILTER (WHERE g.v > 0) AS up,');
   });
 });

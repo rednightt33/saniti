@@ -225,8 +225,15 @@ export function finishRow(info: StockInfo, s: ReturnType<typeof sumSides>['sums'
 }
 /** Corr. of the daily return with the group's net value over the traded value (F-14), and the up share (F-23), from the
     group's net value per period session `gd` (index 0 = s0) and the stock's closes and traded values */
+/** the least group net value (rupiah) of an up session (UD131, the user 2026-12-06: "hari baru dihitung naik kalau beli
+    bersihnya minimal Rp1"; ERRORS M593): a session where every trade was at one price nets to exactly 0 rupiah, and its float
+    sum (about +-1e-7) must not count. The same number is feature_09_stock_figures' `g.v >= 1` (migration 20261206_051);
+    tests/model.test.ts compares the two. */
+export const UP_MIN_NET = 1;
+/** the up sessions of a group's net values per session: those of at least UP_MIN_NET rupiah */
+export function upCount(gd: ArrayLike<number>, W: number) { let up = 0; for (let i = 0; i < W; i++) if (gd[i] >= UP_MIN_NET) up++; return up }
 export function daily(gd: ArrayLike<number>, close: ArrayLike<number>, tv: ArrayLike<number> | null, s0: number, E: number) {
-  const W = E - s0; let up = 0; for (let i = 0; i < W; i++) if (gd[i] > 0) up++;
+  const W = E - s0, up = upCount(gd, W);
   let n = 0, sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0, tvW = 0, ok = !!tv;
   if (tv) for (let d = s0; d < E; d++) { const v = tv[d]; if (!(v >= 0)) { ok = false; break } tvW += v }
   for (let d = s0; d < E && tv; d++) {
@@ -365,7 +372,7 @@ export function customRows(a: CustomAnswer, u: Universe, F: Filters): Map<string
   for (const [t, e] of by) {
     const { sums } = sumSides(e.list, F), r = stock.get(t);
     let last = e.lastSide, chg = NaN, tv = NaN, corr = NaN, upShare = NaN;
-    { let up = 0; for (let i = 0; i < W; i++) if (e.gd[i] > 0) up++; upShare = W ? up / W : NaN }
+    upShare = W ? upCount(e.gd, W) / W : NaN;
     if (r) {
       const close = at(r, sc.close), tvs = at(r, sc.traded_value), prev = num(at(r, sc.prev_close));
       if (Array.isArray(close) && close.length === W && fin(prev)) {
