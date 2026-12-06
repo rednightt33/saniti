@@ -33,9 +33,11 @@ svg{flex:none}
 .tb{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:10px 16px;margin-bottom:16px}
 .tb .g{display:flex;align-items:center;gap:8px;position:relative;flex-wrap:wrap}
 .tb .plab{font-size:var(--fs-12);color:var(--text-3)}
-.tb .seg button{padding:0 9px}
-.tb .seg button.on,.tb .seg button[aria-checked="true"]{background:var(--text);color:var(--surface);box-shadow:none}
-.tb .seg button:not(.on):hover{color:var(--text);background:color-mix(in srgb,var(--text) 6%,transparent)}
+/* one selected pill on the page (the user 2026-12-06: the window strips showed white pills, the page bar black ones): the
+   filter bar, the cards' own choices and every window strip draw a pressed button filled with the text colour */
+.tb .seg button,.fw-tbar .seg button,.pctl .seg button{padding:0 9px}
+.tb .seg button.on,.tb .seg button[aria-checked="true"],.fw-tbar .seg button.on,.fw-tbar .seg button[aria-checked="true"],.pctl .seg button.on,.pctl .seg button[aria-checked="true"]{background:var(--text);color:var(--surface);box-shadow:none}
+.tb .seg button:not(.on):hover,.fw-tbar .seg button:not(.on):hover,.pctl .seg button:not(.on):hover{color:var(--text);background:color-mix(in srgb,var(--text) 6%,transparent)}
 .tb .sp{flex:1}
 .tb .rst{font-size:var(--fs-12);color:var(--blue);cursor:pointer;font-weight:var(--fw-medium);background:none;border:0;height:auto;padding:0;box-shadow:none}
 .tb .rst:hover{box-shadow:none;text-decoration:underline}
@@ -314,7 +316,6 @@ svg{flex:none}
 .fw-tbar .fw-tj{min-width:220px;justify-content:flex-start}.fw-tbar .fw-tj .pk-t{font-size:12.5px;font-weight:600}.fw-tbar .fw-tj svg{margin-left:auto}
 .fw-tbar .fw-tjn{display:inline;font-size:12px;color:var(--text-3);max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fw-tbar .fw-pv{display:inline-flex;align-items:center;gap:8px;height:28px;padding:0 10px;border-radius:6px;background:var(--surface-2);font-size:12.5px;color:var(--text);white-space:nowrap}.fw-tbar .fw-pv i{font-style:normal;color:var(--text-3)}
-.fw-tbar .wper button.on{background:var(--text);color:var(--surface);box-shadow:none}
 .fw-tbar .fw-tbn{display:inline;margin-left:auto;font-size:12px;color:var(--text-3)}
 /* the stock window's page filters (the user 2026-12-06): a second line of the strip, wrapping where it must */
 .fw-tbar .fw-tf{display:flex;flex:1 1 100%;flex-wrap:wrap;align-items:center;gap:10px 20px}
@@ -510,13 +511,10 @@ img.slg{object-fit:cover;background:var(--surface-2)}
   .tkq.fw-sq>.tkq-ic,.tkq.fw-sq .tkq-i{display:block}
 }
 /* ---------- UD142: the inventory's Corr. column, the windows' strips (windows.ts fwStrip), a window's working set ---------- */
-.crc{display:flex;align-items:center;gap:6px;min-width:0}
-.crb{position:relative;flex:1 1 auto;min-width:18px;height:6px;border-radius:3px;background:var(--surface-2)}
-.crb::after{content:'';position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--border-2)}
-.crb i{position:absolute;top:0;bottom:0;border-radius:3px}.crb i.up{background:color-mix(in srgb,var(--up) 65%,transparent)}.crb i.dn{background:color-mix(in srgb,var(--down) 65%,transparent)}
-.crc b{flex:none;min-width:36px;font-variant-numeric:tabular-nums;text-align:right}
+.crc{display:flex;justify-content:flex-end;min-width:0}
+.crc b{flex:none;font-variant-numeric:tabular-nums;text-align:right}
 .ilr .crc b{font-weight:500}.ilr .crc b.zero{color:var(--text-3)}
-.fw-tb td.fw-crc{min-width:110px}.fw-tb td.fw-crc .crc b{font-weight:500}
+.fw-tb .crc b{font-weight:500}
 .fw-hk{display:inline-flex;align-items:center;white-space:nowrap}
 .icv .lgd2.in{margin-top:12px}
 .fw-ba{position:relative;display:inline-flex}
@@ -527,9 +525,6 @@ img.slg{object-fit:cover;background:var(--surface-2)}
 .fw-bo b{font-weight:600;color:var(--text);min-width:44px}.fw-bo span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-3)}
 .fw-ws .fw-wsn{font-size:12px;font-weight:600;color:var(--text)}.fw-ws .fw-wsn.zero{color:var(--text-3)}
 .fw-wsc{height:22px}
-.fw-gp{all:unset;display:inline-flex;align-items:center;border-radius:999px;cursor:pointer;opacity:.7}
-.fw-gp:hover{opacity:1}.fw-gp.on{opacity:1}.fw-gp.on .bgp{box-shadow:0 0 0 1.5px currentColor}
-.fw-gp:focus-visible{box-shadow:0 0 0 2px var(--focus-ring)}
 .fw-wse{margin:auto;max-width:420px;text-align:center}
 .fw-tbar .fw-tbn{flex-basis:100%;margin-left:0}
 @media (max-width:600px){.fw-q input{width:120px}.fw-bal{min-width:180px}}

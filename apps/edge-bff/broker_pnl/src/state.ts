@@ -67,7 +67,7 @@ export const UI = {
   INVSEL: null as string | null, INVT: null as string | null, INVHIDE: new Set<string>(),
   /** the inventory window's own choices (UD142): its layers (4, 10, all), the least share of a layer, the ranking, and the
       brokers added to the layers (kept while the window is open) */
-  INVN: '10' as '4' | '10' | 'all', INVMIN: 0, INVRANK: 'inv' as M.InvRank, INVADD: [] as string[],
+  INVADD: [] as string[],
   TOP: readTop(),
 };
 /** a Top choice of the Depth vs size chart, kept for the next visit of this browser */

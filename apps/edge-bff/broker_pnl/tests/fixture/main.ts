@@ -61,4 +61,13 @@ const api: PnlApi = {
 (window as any).__heal = () => { fail = false };
 (window as any).__charts = () => LWREG.size;          // D-16: the charts the page holds
 if (p.get('theme') === 'dark') { document.documentElement.dataset.theme = 'dark'; document.documentElement.classList.add('dark') }
-void start(api, document.getElementById('view') as HTMLElement).boot();
+const page = start(api, document.getElementById('view') as HTMLElement);
+// the production entry's theme path (src/main.ts): the shell's key changed in another tab (or a check's StorageEvent) sets
+// the theme and draws the page again (the look check's theme round trip, ERRORS M603)
+addEventListener('storage', e => {
+  if (e.key !== 'edge-auth-monitor-theme' && e.key !== null) return;
+  let dark = false; try { dark = localStorage.getItem('edge-auth-monitor-theme') === 'dark' } catch { /* storage off: light */ }
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light'; document.documentElement.classList.toggle('dark', dark);
+  page.rerender();
+});
+void page.boot();

@@ -263,11 +263,15 @@ function sizeTable() {
     did not change (an Accumulation filter keeps the selected stock's cards; a Show filter that keeps the same stocks and
     figures keeps the scatter) */
 const SIG = { sc: '', cd: '' };
+/** the theme a chart was drawn in: the cards' lightweight charts take their colours when created (lw.ts cssv), so a chart
+    kept by a light drawing after a theme change would keep the old theme's colours (the user 2026-12-06: light, dark,
+    light again left the cost card dark); the theme is part of every kept chart's signature */
+const themeSig = () => document.documentElement.dataset.theme ?? '';
 function drawCharts(res: Res = result(), light = false) {
   if (UI.COLL.charts) { chartsStale = true; return }
   chartsStale = false;
   const sc = $('#sc', view), scn = $('#scn', view); if (!sc || !scn) return;
-  const sig = res.waiting ?? res.failed?.message ?? `${res.mode}|${UI.TOP}|${res.rows.map(r => `${r.t}:${r.val}:${r.dpt}:${r.n}`).join(',')}`;
+  const sig = res.waiting ?? res.failed?.message ?? `${themeSig()}|${res.mode}|${UI.TOP}|${res.rows.map(r => `${r.t}:${r.val}:${r.dpt}:${r.n}`).join(',')}`;
   if (!light || sig !== SIG.sc || !$(':scope > svg', sc)) {
     SIG.sc = sig;
     if (res.waiting || res.failed) { $(':scope > svg', sc)?.remove(); scn.textContent = res.waiting ?? '' }
@@ -283,7 +287,7 @@ function drawCards(res: Res = result(), light = false) {
   // the period's figures still coming (or not readable): the cards say so, never "no stock" (D-12)
   const note = res.waiting ?? res.failed?.message ?? null;
   const F = S.F, per = res.per, d0 = S.SEL ? S.stocks.get(S.SEL) : null;
-  const sig = note ?? `${S.version}|${S.SEL}|${per?.from}|${per?.to}|${F.typ}|${F.st}|${F.beh}|${F.brk.join(',')}|${d0?.v ? 'v' : d0?.err ? 'e' : ''}`;
+  const sig = note ?? `${themeSig()}|${S.version}|${S.SEL}|${per?.from}|${per?.to}|${F.typ}|${F.st}|${F.beh}|${F.brk.join(',')}|${d0?.v ? 'v' : d0?.err ? 'e' : ''}`;
   if (light && sig === SIG.cd && trap.firstElementChild) return;
   SIG.cd = sig;
   if (note) { for (const [el, h] of [[trap, W.trap.title], [inv, W.inv.titleNone]] as [HTMLElement, string][]) { (el as HTMLElement & { _lwc?: { remove(): void } | null })._lwc?.remove(); el.innerHTML = `<div class="card-h"><h3>${esc(h)}</h3></div><div class="tc-empty" role="status">${esc(note)}</div>` } return }

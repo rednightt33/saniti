@@ -277,10 +277,10 @@ export function invSplit(positions: M.Pos[], o: { n?: number; minShare?: number;
   if (UI.INVSEL && !positions.some(p => p.key === UI.INVSEL && p.inv > 0 && p.invS)) UI.INVSEL = null;
   return M.invLayers(positions, { n: o.n ?? INV_CARD_N, minShare: o.minShare, rank: o.rank, corr: o.corr, keep: [...(UI.INVSEL ? [UI.INVSEL] : []), ...(o.add ?? [])] });
 }
-/** a Corr. cell: its value and a bar from the middle (-1 left, +1 right) that fills the column's room */
+/** a Corr. cell: its value (the user 2026-12-06: the bar beside it dropped, "hilangkan kotak biru") */
 export const corrCell = (v: number) => (M.fin(v)
-  ? `<span class="crc" title="${esc(W.inv.corrCell(M.sg(v) + Math.abs(v).toFixed(2)))}"><span class="crb"><i style="${v >= 0 ? `left:50%;width:${(v * 50).toFixed(1)}%` : `right:50%;width:${(-v * 50).toFixed(1)}%`}" class="${v >= 0 ? 'up' : 'dn'}"></i></span><b class="${M.cls(v)}">${M.sg(v)}${Math.abs(v).toFixed(2)}</b></span>`
-  : `<span class="crc" title="${esc(W.inv.corrNone)}"><span class="crb"></span><b class="zero">—</b></span>`);
+  ? `<span class="crc" title="${esc(W.inv.corrCell(M.sg(v) + Math.abs(v).toFixed(2)))}"><b class="${M.cls(v)}">${M.sg(v)}${Math.abs(v).toFixed(2)}</b></span>`
+  : `<span class="crc" title="${esc(W.inv.corrNone)}"><b class="zero">—</b></span>`);
 /** a layer of the inventory chart picked (again: none); its card and window alone are drawn again (hooks.inv) */
 export function invPick(k: string | null) { UI.INVSEL = k && UI.INVSEL !== k ? k : null; hooks.inv() }
 const niceR = M.niceR;
@@ -362,12 +362,13 @@ export function renderInv(el: HTMLElement, r: M.Row | null, d: Detail | null) {
   const st = UI.ISORT, rowsS = hold.slice().sort((a, b) => { const x = IK[st.k](a, corr), y = IK[st.k](b, corr); return (x < y ? -1 : x > y ? 1 : 0) * st.dir });
   const colOf = (p: M.Pos) => { const k = top.indexOf(p); return k < 0 ? 'var(--bp-dim)' : serOf(k) };
   // D-18: Share is the lots' share, so it is not a sort of its own (Lots held sorts both)
-  // UD142 (definition A): the broker-side's Corr. in the room beside the broker (the user's blue box, image 111)
+  // UD142 (definition A): the broker-side's Corr. beside the broker, its number only (the bar dropped 2026-12-06)
   const ihead = `<div class="ilh" style="grid-template-columns:__G__">${sortHead(st, 'key', W.inv.heads.key)}<span data-s="corr" class="r crh${st.k === 'corr' ? ' on' : ''}" role="button" tabindex="0" title="${esc(W.inv.corrTip)}">${W.inv.heads.corr}<span class="ar"${st.k === 'corr' ? '' : ' style="visibility:hidden"'}>${st.k === 'corr' && st.dir > 0 ? '▲' : '▼'}</span></span>${sortHead(st, 'inv', narrow ? W.inv.heads.invS : W.inv.heads.inv, 'r')}<span class="r">${W.inv.heads.share}</span>${sortHead(st, 'avg', narrow ? W.inv.heads.avgS : W.inv.heads.avg, 'r')}${sortHead(st, 'dist', narrow ? W.inv.heads.distS : W.inv.heads.dist, 'r')}</div>`;
   const irows = rowsS.map(p => `<div class="ilr${p.key === UI.INVSEL ? ' on' : ''}" data-k="${p.key}" role="button" tabindex="0" aria-pressed="${p.key === UI.INVSEL}" style="grid-template-columns:__G__"><span style="display:flex;align-items:center;white-space:nowrap"><i class="sq2" style="background:${colOf(p)}"></i>${bkTag(p)}</span>${corrCell(corr(p))}<b>${M.fKu(p.inv)}</b><b>${M.fPct(p.inv / tot, 0, false)}</b><b>${M.fPx(p.avg)}</b><b class="${M.cls(p.pct)}">${M.fPct(p.pct, 1)}</b></div>`).join('');
   const icw = measureCols(el, `<div class="il">${(ihead + irows).split('__G__').join('repeat(6,max-content)')}</div>`, '.ilh,.ilr');
-  // the Corr. column takes the room left (its bar grows with it)
-  const g = icw.map((x, i) => (i === 1 ? `minmax(${Math.max(x, 44)}px,1fr)` : x + 'px')).join(' ');
+  // the room the columns leave is shared between them, so no column holds a blank gap (the user 2026-12-06: "keep antara
+  // column length bagus agar tidak leave much blank space")
+  const g = icw.map(x => `minmax(${x}px,1fr)`).join(' ');
   const list = `<div class="il" style="width:${listW}px">${ihead.split('__G__').join(g)}<div class="ilb">${irows.split('__G__').join(g)}</div><div class="ilf">${esc(W.inv.foot(hold.length, M.fKu(tot)))}</div></div>`;
   const cvh = `<div class="cv icv" style="width:${cw}px;height:${chH}px"></div>`;
   el.innerHTML = head + (narrow ? `<div class="ibd vst">${cvh}${lgd.replace('lgd2', 'lgd2 in')}${list}</div>` : `<div class="ibd">${cvh}${list}</div>${lgd}`);
