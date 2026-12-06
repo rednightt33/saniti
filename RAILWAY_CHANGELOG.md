@@ -1,5 +1,18 @@
 # Railway changelog
 
+## 2026-12-06 — The beta on `37ef9a05`: the Broker P&L windows revised (a window keeps its own stock and filters, one broker spot beside each table's title, ten inventory layers, the Corr. as a number, one pressed pill, charts follow a theme change); the live site unchanged on `c5ddd6a5`
+
+- **The user's words (2026-12-06):** "oke, jalankan cek lalu deploy ke beta", after the standalone HTMLs of the revision
+  (decision A and A: "Both opsi A, coba kasih HTML").
+- **Before:** no deployment waiting or building (40 checked). The look check once on the final build: 96 of 96 (its F3
+  caught a waiting result kept, fixed in `26910c68` before the deploy); vitest 131; records tests 20.
+- **`main` `ddcfc30f` → `37ef9a05`** (fast-forward; the branch merged `origin/main` first, its ERRORS M603-M606 and M602
+  renumbered M607-M611): `edge-bff` `7d2b4cbd` SUCCESS; screener-worker SKIPPED. The beta's `/version` `37ef9a05`; the
+  live site's `/ready` 200.
+- **Beta check** (`verification/broker_pnl/beta_check.py`, 0 failed): 20 different asks at once, 20 answered in 0.79 s;
+  the selected stock's cards filled after 1.37 s at 1440 px and 0.18 s at 390 px; no sideways scroll, no console error.
+- **Rollback:** edge-bff redeploy of the deployment that ran `1ccc5176` (the previous beta).
+
 ## 2026-12-06 — The beta on `1ccc5176`: the Alpha group, FL53 "Colour bars above", the Screener's ticker and filter icons, flow output names (EXEC-ALPHA-GROUP, M606), the crosshair after a throw (M604), scripts M603 and M605; backtest-worker uploaded; the live site unchanged on `c5ddd6a5`
 
 - **The user's words (2026-12-06):** asked with context (what moves from `9b2e03f9` to `1ccc5176`, 14 commits; the

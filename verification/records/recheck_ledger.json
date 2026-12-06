@@ -17366,7 +17366,7 @@
     "fb8481f2",
     "26910c68"
    ],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "key": "feature/broker-pnl-window-revision",
    "status": "to_check",
    "from": "feature",
@@ -17389,7 +17389,7 @@
    "fix_commits": [
     "eb36d620"
    ],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "key": "errors/M607",
    "status": "waiting",
    "from": "fix",
@@ -17414,7 +17414,7 @@
    "fix_commits": [
     "eb36d620"
    ],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "key": "errors/M608",
    "status": "waiting",
    "from": "fix",
@@ -17439,7 +17439,7 @@
    "fix_commits": [
     "a4f961df"
    ],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "key": "errors/M609",
    "status": "waiting",
    "from": "fix",

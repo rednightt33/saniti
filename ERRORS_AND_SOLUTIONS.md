@@ -8926,7 +8926,7 @@ in its staleness check.
 - **Status:** RECORDED; the rule applies to the rest of this execution.
 - **Lesson:** a check runs on the finished thing; reading one's own screenshot comes before sending.
 
-### M609 — Broker P&L: the Broker picker opened in a window ran past the window's edge and moved the window (2026-12-06; fixed in `a4f961df`, on the branch; tested by its author only)
+### M609 — Broker P&L: the Broker picker opened in a window ran past the window's edge and moved the window (2026-12-06; fixed in `a4f961df`, on the beta since 2026-12-06 (`37ef9a05`); tested by its author only)
 
 - **Symptom (the user, 2026-12-06, image 120):** in the Close and avg cost window the Broker picker was cut at the
   window's right edge (its Clear and Apply half hidden) and the window's left part slid out of view: "Ini seperti bug
@@ -8941,11 +8941,11 @@ in its staleness check.
   a window's own broker lists (the inventory's layers added, the working set) open the same picker (`controls.ts`
   `listBtn`, `openPicker` `list`). Look check WK1 at 1440, 1000 and 390 px: each window's picker whole in view, the
   window not moved.
-- **Status:** FIXED on the branch (`a4f961df`), not deployed; tested by its author only.
+- **Status:** FIXED, on the beta since 2026-12-06 (`37ef9a05`, fix `a4f961df`); tested by its author only.
 - **Lesson:** a popover is placed against the box that clips it, or floats above every box; a docked popover in a
   window is the first kind of bug.
 
-### M608 — Broker P&L: a pressed pill was filled black on the page's filter bar and white with a border in the windows (2026-12-06; fixed in `eb36d620`, on the branch; tested by its author only)
+### M608 — Broker P&L: a pressed pill was filled black on the page's filter bar and white with a border in the windows (2026-12-06; fixed in `eb36d620`, on the beta since 2026-12-06 (`37ef9a05`); tested by its author only)
 
 - **Symptom (the user on the beta, 2026-12-06, image 116):** "tidak konsisten dari sisi warna selected pill antara
   expandable panel vs non".
@@ -8956,10 +8956,10 @@ in its staleness check.
 - **Solution:** one rule for the filter bar, the cards' own choices (`.pctl`) and every window strip (`.fw-tbar`); the
   stock window's own rule removed. Look check WP1: the pressed pill's colour is the same in the bar, the Top N card, the
   three windows and the stock window.
-- **Status:** FIXED on the branch (`eb36d620`), not deployed; tested by its author only.
+- **Status:** FIXED, on the beta since 2026-12-06 (`37ef9a05`, fix `eb36d620`); tested by its author only.
 - **Lesson:** a control's look belongs to the control, not to each place it is put.
 
-### M607 — Broker P&L: after a theme change and back, the cost card's chart kept the other theme's colours (2026-12-06; fixed in `eb36d620`, on the branch; tested by its author only)
+### M607 — Broker P&L: after a theme change and back, the cost card's chart kept the other theme's colours (2026-12-06; fixed in `eb36d620`, on the beta since 2026-12-06 (`37ef9a05`); tested by its author only)
 
 - **Symptom (the user on the beta, 2026-12-06, image 117):** "switch light ke dark kemudian ke light lagi jadi spt ini":
   the Close and avg cost card's chart stayed dark on the light page.
@@ -8974,7 +8974,7 @@ in its staleness check.
 - **Solution:** the theme is part of both signatures (`themeSig`, `src/app.ts`); the fixture follows the production
   entry's theme path (`tests/fixture/main.ts`), and the look check's TH1 switches light, dark, light with the page and a
   window open and reads the charts' pixels (it fails without the fix).
-- **Status:** FIXED on the branch (`eb36d620`), not deployed; tested by its author only.
+- **Status:** FIXED, on the beta since 2026-12-06 (`37ef9a05`, fix `eb36d620`); tested by its author only.
 - **Lesson:** a cache's key holds every input its drawing reads, the theme included; a chart library that bakes colours
   is drawn again when the theme changes.
 

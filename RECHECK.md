@@ -36,7 +36,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Fitur: halaman Broker P&L (EXEC-BROKER-PNL) | `feature/broker-pnl-ticker-box` | Broker P&L: the ticker filter as a search box with a floating, draggable picker; Top N within the zoomed view; the net lots pane note | `751f6984` | beta |
 | Fitur: halaman Broker P&L (EXEC-BROKER-PNL) | `feature/broker-pnl-universe-window` | Broker P&L: the Universe filter (sector, industry, index), the stock window's filters and stock search, type-to-search in windows, net lots by selection, picker placement | `c81edd5d` | beta |
 | Fitur: halaman Broker P&L (EXEC-BROKER-PNL) | `feature/broker-pnl-inventory-strips` | Broker P&L: the inventory panel's 10 layers and per-broker Corr. (definition A), one filter strip for every window, remove all brokers, pickers centred | `b64eba2a` | beta |
-| Fitur: halaman Broker P&L (EXEC-BROKER-PNL) | `feature/broker-pnl-window-revision` | Broker P&L: the windows revised by the user (each window's own filters, ten inventory layers, the Corr. as a number) | `eb36d620`, `a4f961df`, `835bef2f`, `3c5b3221`, `9971aaa6`, `fb8481f2`, `26910c68` | branch |
+| Fitur: halaman Broker P&L (EXEC-BROKER-PNL) | `feature/broker-pnl-window-revision` | Broker P&L: the windows revised by the user (each window's own filters, ten inventory layers, the Corr. as a number) | `eb36d620`, `a4f961df`, `835bef2f`, `3c5b3221`, `9971aaa6`, `fb8481f2`, `26910c68` | beta |
 | Fitur: service broker-pnl-worker (EXEC-BROKER-PNL BP-SVC) | `feature/broker-pnl-worker` | The broker-pnl-worker (aggregate and Custom from the broker day files in memory), the publisher's broker days from 2025-01-02 and edge-bff's switch | `3271848c`, `1d722720`, `fafdc56b`, `cf0680bf` | beta |
 | Fitur: service broker-pnl-worker (EXEC-BROKER-PNL BP-SVC) | `feature/broker-pnl-worker-key` | The broker-pnl-worker's own terminal-api service account (UD132): /state, /xsection and the Broker P&L files only | `d5712fda` | beta |
 | Fitur: logo perusahaan di Screener dan Backtest | `feature/logos-screener-backtest` | Issuer logos beside the tickers of the Screener and the Backtest (the user 2026-12-06: "tambahkan company logo di screener dan backtest") | `62112bab` | beta |
@@ -95,9 +95,9 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Terminal: crosshair | EXEC-CROSSHAIR-FLING | 1 | 0 | 1 | 0 | 0 | 0 |
 | Scripts: Railway CLI | EXEC-PG-MEMORY-SCRIPT, EXEC-RAILWAY-CLI-SCOPE | 2 | 0 | 2 | 0 | 0 | 0 |
 | Screener and Backtest: flow output names | EXEC-ALPHA-GROUP | 1 | 0 | 1 | 0 | 0 | 0 |
-| Broker P&L: grafik mengikuti ganti tema (ERRORS M607) | EXEC-BROKER-PNL | 1 | 0 | 0 | 1 | 0 | 0 |
-| Broker P&L: satu gaya pil terpilih (ERRORS M608) | EXEC-BROKER-PNL | 1 | 0 | 0 | 1 | 0 | 0 |
-| Broker P&L: pemilih broker di jendela (ERRORS M609) | EXEC-BROKER-PNL | 1 | 0 | 0 | 1 | 0 | 0 |
+| Broker P&L: grafik mengikuti ganti tema (ERRORS M607) | EXEC-BROKER-PNL | 1 | 0 | 1 | 0 | 0 | 0 |
+| Broker P&L: satu gaya pil terpilih (ERRORS M608) | EXEC-BROKER-PNL | 1 | 0 | 1 | 0 | 0 | 0 |
+| Broker P&L: pemilih broker di jendela (ERRORS M609) | EXEC-BROKER-PNL | 1 | 0 | 1 | 0 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -633,19 +633,19 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M607` | After light, dark, light the cost card's chart kept the dark colours | `eb36d620` | branch | M607 | 0 |
+| `errors/M607` | After light, dark, light the cost card's chart kept the dark colours | `eb36d620` | beta | M607 | 0 |
 
 ### Broker P&L: satu gaya pil terpilih (ERRORS M608) (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M608` | A pressed pill was black on the filter bar and white in the windows | `eb36d620` | branch | M608 | 0 |
+| `errors/M608` | A pressed pill was black on the filter bar and white in the windows | `eb36d620` | beta | M608 | 0 |
 
 ### Broker P&L: pemilih broker di jendela (ERRORS M609) (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M609` | The Broker picker opened in a window ran past the window's edge and moved the window | `a4f961df` | branch | M609 | 0 |
+| `errors/M609` | The Broker picker opened in a window ran past the window's edge and moved the window | `a4f961df` | beta | M609 | 0 |
 
 ## Hitungan per status
 
