@@ -4,7 +4,6 @@ var EdgeSession = (() => {
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
   var __getOwnPropNames = Object.getOwnPropertyNames;
   var __hasOwnProp = Object.prototype.hasOwnProperty;
-  var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
   var __export = (target, all) => {
     for (var name in all)
       __defProp(target, name, { get: all[name], enumerable: true });
@@ -18,7 +17,6 @@ var EdgeSession = (() => {
     return to;
   };
   var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
-  var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "symbol" ? key + "" : key, value);
 
   // shared/edge-session.ts
   var edge_session_exports = {};
@@ -419,7 +417,7 @@ var EdgeSession = (() => {
   var SessionError = class extends Error {
     constructor(error, message) {
       super(message);
-      __publicField(this, "error", error);
+      this.error = error;
     }
   };
   var clients = /* @__PURE__ */ new Set();

@@ -14,7 +14,21 @@ import vm from 'node:vm';
 
 const here = p => fileURLToPath(new URL(p, import.meta.url));
 const SRC = here('./edge-session.ts'), OUT = here('../static/edge-session.js'), SYNC = here('../catalog/storage_sync.json');
-const { buildSync } = createRequire(here('../terminal/package.json'))('esbuild');
+/* ERRORS M596: the esbuild of terminal/node_modules at the lockfile's version, never one Node finds further up the
+   directory tree (a checkout without terminal/node_modules under another project's folder resolved esbuild 0.28.2 there
+   and wrote a different file, CI red on 869818c5) */
+const ESBUILD_DIR = here('../terminal/node_modules/esbuild/package.json');
+const LOCKED = JSON.parse(readFileSync(here('../terminal/package-lock.json'), 'utf8')).packages?.['node_modules/esbuild']?.version;
+if (!existsSync(ESBUILD_DIR)) {
+  console.error(`apps/edge-bff/terminal/node_modules/esbuild is missing: the shell copy is built only with the Terminal page's own esbuild (${LOCKED}). Fix: run "npm ci" in apps/edge-bff/terminal, then build again.`);
+  process.exit(2);
+}
+const FOUND = JSON.parse(readFileSync(ESBUILD_DIR, 'utf8')).version;
+if (FOUND !== LOCKED) {
+  console.error(`apps/edge-bff/terminal/node_modules holds esbuild ${FOUND}, its package-lock.json pins ${LOCKED}: the shell copy would differ from CI's build. Fix: run "npm ci" in apps/edge-bff/terminal, then build again.`);
+  process.exit(2);
+}
+const { buildSync } = createRequire(ESBUILD_DIR)('esbuild');
 
 const source = readFileSync(SRC);
 const sha = createHash('sha256').update(source).digest('hex');
