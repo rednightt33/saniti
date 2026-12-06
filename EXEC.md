@@ -19307,6 +19307,11 @@ Rp1" "B: buat kunci khusus dulu" "Batas memori Screener (UD133) ... boleh".
 - **Deploy:** sekali jalan sesudah semuanya selesai (pilihan B).
 - **Persetujuan user 2026-12-06 (verbatim):** "tidak usah tunggu CI hijau, langsung deploy. then pengecekan CI
   afterwards." Deploy berjalan sejak 06:25 UTC (catatan RAILWAY_CHANGELOG saat selesai).
+- **Deploy selesai 2026-12-06 07:05 UTC (RAILWAY_CHANGELOG 2026-12-06):** beta `6237921f`; `broker-pnl-worker` berjalan
+  (`8cba401a`); terminal-api `30aa4f3d`; publisher `f78a4216` (file broker sejak 2025-01-02, file return); migrasi 051 dan
+  100 diterapkan di dev; Postgres direstart. Cek beta 0 gagal; 20 permintaan sekaligus terjawab semua (1,2 s). Live tetap
+  `c5ddd6a5`. Yang menunggu: cek oleh agen lain (RECHECK.md, persetujuan user untuk model dan effort), live atas
+  permintaan user, UD134-UD136 dan UD138-UD139.
 - **PAGE_PERFORMANCE.md disetujui dibuat setelah deploy (user 2026-12-06, verbatim):** "ok, setuju buat
   PAGE_PERFORMANCE.md setelah deploy Note-nya adalah page performance ini bukan suatu yang fix, dalam artian pasti akan
   diupdate seiring dengan pengkinian atau reperform atau reperformance dalam hal load data di front end. Ini adalah

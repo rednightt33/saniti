@@ -1,5 +1,54 @@
 # Railway changelog
 
+## 2026-12-06 — The beta on `6237921f`: the broker-pnl-worker (new service), the worker's own key on terminal-api, broker day files from 2025-01-02, the Broker P&L returns and page fixes, logos on the Screener and the Backtest; the live site unchanged on `c5ddd6a5`
+
+- **The user's words (2026-12-06):** "B. Tunggu dulu sampai pertanyaan kolom dan grafik di bawah dijawab, lalu semuanya
+  di-deploy sekali jalan."; "Sekaligus: sekitar 10,8 juta baris dibaca, lalu Postgres direstart"; "tidak usah tunggu CI
+  hijau, langsung deploy. then pengecekan CI afterwards."
+- **Before:** no deployment waiting or building (40 read).
+- **Order:**
+  1. **Migrations on dev** (orc-test-runner, `scripts/onboarding/migration_job.py`, `DATABASE_URL` removed after each):
+     `20261206_051` DRYRUN `19c16a1e`, APPLY `0fe63d1c`; `20261206_100` DRYRUN `d27f6f0c`, APPLY `32bd8baa`
+     (DATABASE_CHANGELOG 2026-12-06).
+  2. **terminal-api:** `TERMINAL_SERVICE_KEY_BROKER_PNL_WORKER` (generated 64 hex, set by stdin with `--skip-deploys`,
+     never printed), then CLI upload of `git archive c615ca8b apps/terminal-api`: deployment `30aa4f3d` SUCCESS. The beta's
+     and the live site's `/ready` 200 after it.
+  3. **terminal-publisher:** `TERMINAL_PUBLISH_MODE=broker-days` (`--skip-deploys`), CLI upload `98e34fb1` (`c615ca8b`)
+     SUCCESS, Run Now 06:37 UTC: `broker_days` 440 sessions 2025-01-02..2026-11-09 built, `failed=[]`, `done` after
+     936.8 s. Then `TERMINAL_PUBLISH_MODE=daily` (`--skip-deploys`), CLI upload `f78a4216` (`6237921f`) SUCCESS, Run Now
+     06:54 UTC: `broker_days` carried 440; `broker_pnl built=true files=12` (16.28 MB, 136.5 s, `light=false`: the full
+     refresh with the 1-rupiah rule and the new `broker_pnl-returns`); `done` after 599.4 s. Cron `0,30 0,1,12 * * *` kept.
+  4. **Service `broker-pnl-worker`** (`19d3abbc-b739-4216-aadd-d232e357072f`, instance `01ccdc2e`): created with the API
+     `serviceCreate`; variables (names): `BROKER_PNL_WORKER_KEY` (generated, stdin), `TERMINAL_URL`, `TERMINAL_PROXY_KEY`
+     (`${{terminal-api.TERMINAL_SERVICE_KEY_BROKER_PNL_WORKER}}`), `BROKER_PNL_FILE_ORIGIN`
+     (`${{screener-worker.SCREENER_FILE_ORIGIN}}`), the 18 `BROKER_PNL_*` limits of its README, `RAILWAY_DOCKERFILE_PATH`;
+     `serviceInstanceUpdate` healthcheck `/ready` 300 s, restart ALWAYS, no sleep, dockerfilePath; memory limit 1 GB
+     (`serviceInstanceLimitsUpdate`, read back 1000000000). `railway up` of a repository-root layout of `6237921f` (only
+     the paths its Dockerfile copies): deployment `8cba401a` SUCCESS; `refresh` at 06:55:14 UTC: 204 days read (58.2 MB,
+     21.7 s), 1,486,168 price rows (16.9 s).
+  5. **`main` `23ab24be` → `6237921f`** (fast-forward, 06:55 UTC): `edge-bff` `f3654b36` SUCCESS, `screener-worker`
+     `5660f73d` SUCCESS (only its tests changed), every other service SKIPPED. The beta's `/version` `6237921f`.
+  6. **edge-bff (the beta):** `BROKER_PNL_WORKER_URL=http://broker-pnl-worker.railway.internal:8080` and
+     `BROKER_PNL_WORKER_KEY=${{broker-pnl-worker.BROKER_PNL_WORKER_KEY}}` (read back: 64 characters): deployment
+     `198cacfb` SUCCESS.
+  7. **Postgres restart** (the fill read about 10.8 M rows, the refresh Feature 05 whole): `scripts/restart_postgres.py
+     --apply` at 07:05:11 UTC from 1.83 GB, 11 s; the beta's and the live site's `/ready` 200.
+- **Beta check** (`verification/broker_pnl/beta_check.py`, as the owner, read-only; 0 failed): index 12 files; meta
+  as_of 2026-11-09, 862 stocks, 440 sessions; returns to 2026-12-04, horizons 1W/1M/3M/YTD, 862 rows; BBCA 3M all/all
+  40 underwater, 84 in profit, up share 0.667, Corr. 0.108; aggregates through the worker 318-871 ms; Custom 63 sessions
+  4.9 s, again 1.8 s (cache), 64 sessions refused `custom_range_too_long`; **load: 20 different asks at once, 20 answered
+  in 1.23 s (312-1,223 ms; before through terminal-api 9 of 20 refused 429)**; the page at 1440 and 390: 849 rows, no
+  sideways scroll, no console error or failed response.
+- **The live site:** unchanged on `c5ddd6a5`; it shares terminal-api (the gateway key's routes unchanged), the publisher
+  (the broker day files beyond 60 days and the new Broker P&L file, which its page does not read) and screener-worker
+  (newest 60 days, unchanged); its `/ready` 200 after every step.
+- **`.railway/railway.ts`:** the worker declared (its block uncommented with the live settings) and edge-bff's two
+  variables listed; `railway config plan` not run in this session (the `railway/iac` package asks for a newer CLI, as on
+  2026-11-07).
+- **Rollback:** edge-bff: unset `BROKER_PNL_WORKER_URL`/`_KEY` (it asks terminal-api again) or redeploy `6bd6a1c6`
+  (`23ab24be`); terminal-api: redeploy `ee18d5e0`; publisher: redeploy `3385018e` (the broker day files beyond 60 days
+  are then dropped from the index at its next run); the worker can be removed without effect on any other service.
+
 ## 2026-12-05 — EXEC-BROKER-PNL BP-SVC on dev: two read-only worker checks and a Postgres restart (no service deployed or created)
 
 - **The user's words (2026-12-05):** "Jalankan servis opsi C".

@@ -1,5 +1,19 @@
 # Database changelog
 
+## 2026-12-06 — EXEC-BROKER-PNL: the 1-rupiah up rule (migration 20261206_051) and the broker-pnl-worker's service account (migration 20261206_100), applied on dev
+
+- **`20261206_051_feature_09_up_rule.sql`** (UD131, ERRORS M593; sha256 `02c607a7…`): DRYRUN `19c16a1e`, APPLY
+  `0fe63d1c`. Read back: `feature_09_stock_figures` counts `g.v >= 1` and no longer `g.v > 0`; Feature_Catalog and
+  Column_Catalog `up_share` read "count(daily group net >= 1 rupiah) / sessions"; the function's md5 `184a66d9…` equals
+  `BROKER_PNL_FORMULAS.md`'s explained-for. The stored figures were rewritten by the publisher's refresh of 06:54 UTC
+  (`broker_pnl built=true`, 5 periods, 43,401 to 67,880 broker-sides); BBCA 3M all/all up share 0.667 unchanged.
+- **`20261206_100_terminal_broker_pnl_worker_account.sql`** (UD132; sha256 `9ac5c706…`): DRYRUN `d27f6f0c`, APPLY
+  `32bd8baa`. Read back: `broker-pnl-worker@terminal.local`, kind service, active, expires 2100-01-01; the three service
+  accounts listed.
+- **Broker day files:** the publisher's `broker-days` run read Feature 05 for 440 dates (about 10.8 M rows); no table
+  written. Postgres restarted afterwards (RAILWAY_CHANGELOG 2026-12-06).
+- `APPLIED.sha256` holds both lines.
+
 ## 2026-12-05 — EXEC-BROKER-PNL BP-SVC: the broker-pnl-worker's figures checked against PostgreSQL on dev (read-only, jobs 2c0e47e1 and e404d718)
 
 - **What:** `verification/broker_pnl/worker_check` (CONTRACT.md section 5.3). In one READ ONLY transaction per job, the job
