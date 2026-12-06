@@ -19317,6 +19317,11 @@ Rp1" "B: buat kunci khusus dulu" "Batas memori Screener (UD133) ... boleh".
   diklik"; "klik satu ticker di table. It takes quite a while to display chart" (diukur di beta: TLKM dingin 4.047 ms,
   2,14 MB; hangat 212-346 ms); di jendela saham "tambahkan filtering ... search sticker ... investor type-nya ... filter-filter
   lain"; "type keyboard untuk search by ticker ... di-enable juga di expandable panel ini". Dikerjakan agen halaman.
+- **Tambahan user 2026-12-06 (verbatim):** "kita klik search sticker, maka search sticker box-nya muncul di pojok kiri
+  bawah" (posisi panel pemilih); "better di-deploy all at once saja" (deploy berikutnya sekali jalan setelah semua item
+  selesai); "boleh nggak kamu tambahkan filter ... filter by sektor, by industry, ataupun by index. Possible?" (dibangun:
+  satu filter Sector/Industry/Index di baris kedua filter bar dan di jendela saham; OR di dalam kelompok, AND antar
+  kelompok; opsi diturunkan dari meta dan referensi `stock_lists`).
 - **Persetujuan user 2026-12-06 (verbatim):** "tidak usah tunggu CI hijau, langsung deploy. then pengecekan CI
   afterwards." Deploy berjalan sejak 06:25 UTC (catatan RAILWAY_CHANGELOG saat selesai).
 - **Deploy selesai 2026-12-06 07:05 UTC (RAILWAY_CHANGELOG 2026-12-06):** beta `6237921f`; `broker-pnl-worker` berjalan
