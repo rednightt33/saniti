@@ -1,0 +1,83 @@
+# EDGE page performance: rules, budgets and checks
+
+A living document. The user, 2026-12-06: "page performance ini bukan suatu yang fix, dalam artian pasti akan diupdate
+seiring dengan pengkinian atau reperform atau reperformance dalam hal load data di front end. Ini adalah initial starting
+point. Untuk kedepannya nanti akan bisa diupdate performance MD supaya ketika load page less than 1 millisecond."
+
+It applies to every EDGE page (`apps/edge-bff/<page>`, the shell and its windows), new or changed. The budgets below are
+the **current ceilings**, measured on the pages that exist; each later round tightens them toward the user's direction
+(a page that loads in under 1 ms). A change that makes a page slower than its budget is a defect, recorded in
+`ERRORS_AND_SOLUTIONS.md` like any other.
+
+## 1. Budgets (status: proposed, measured 2026-12-06; waiting for the user's confirmation of the numbers)
+
+Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, from the click to the next painted frame
+(the page agent's `timing3.mjs`, the look check's V3-V4 guards; ERRORS M597, M599, M601).
+
+| What | Budget now | Measured now | Where it was before the fix |
+|---|---|---|---|
+| A view change (select a row, sort, fold a panel, open a group, Top N, zoom) | ≤ 100 ms | 14-43 ms | 162-413 ms |
+| A filter whose data the page holds (Show, Investor, Universe, Accumulation) | ≤ 250 ms to the new figures, pressed state in the next frame | 82-156 ms | 401-459 ms |
+| A filter answered by a worker (Behaviour, Broker) | pending shown at once; ≤ 1 s to the figures | 652 ms (incl. the page's 400 ms wait) | 1,096 ms |
+| A period change (a new published file) | ≤ 250 ms | 101 ms | 555 ms |
+| A worker answer under load (20 different asks at once) | all answered, ≤ 2 s | 20 of 20 in 1.41 s | 9 of 20 refused |
+| One stock opened for the first time (its files read from storage) | ≤ 2.5 s (open: UD141) | 1.5-2.5 s | 4.0 s |
+| The same stock opened again | ≤ 400 ms | 230-310 ms | 212-346 ms |
+
+## 2. Rules
+
+1. **Data comes prepared.** A page reads files the publisher wrote (by sha256, cached by the browser) or answers a
+   worker computes from memory (screener-worker, broker-pnl-worker, backtest-worker). It never asks PostgreSQL per user
+   request for its figures. A computation over many stocks runs in a worker, not on terminal-api's database
+   (EXEC-BROKER-PNL BP-SVC: 9 of 20 refused through PostgreSQL, 20 of 20 answered by the worker).
+2. **Independent reads start together; CPU work leaves the request's event loop.** A server route that needs several
+   files reads them at once and inflates, builds and compresses in a thread; a finished answer is kept and sent again as
+   it is (M601).
+3. **Two kinds of drawing.** New data (a filter, a period, a file) may redraw what shows it. A view change (selection,
+   sort, fold, open, Top N, zoom, hover) updates only the nodes that show it; it never rebuilds the page, the table or a
+   chart it did not change (M597). Charts are drawn once per data; a folded panel draws when it opens.
+4. **Long lists draw what is visible.** A table or list over about 160 rows draws the rows in view plus a margin, keeps
+   the column widths and the scroll height, and keeps the keyboard and the jump search working past the drawn rows
+   (M599).
+5. **Measure at the real size.** Timings and guards run on data of the production size (for Broker P&L 849 stocks, not
+   a 312-stock fixture; the user, 2026-12-06: "take this account di page performance"). A fixture that is smaller than
+   production does not prove a budget.
+6. **Cache by content.** Published files are addressed by sha256 and cached for good; indexes are `no-store`; a server
+   cache is keyed by the content it was built from, so a new publication is never hidden.
+7. **Prefetch within the quota.** A read that counts against a plan's Terminal quota (tickers and files per hour) is
+   not prefetched speculatively; prefetch only what the user is about to open (a pressed row) or what a service account
+   reads.
+8. **Numbers in one formatter.** A long table formats its numbers through one shared formatter, not one per cell
+   (M599: 36 ms per sort).
+
+## 3. Checks every page carries
+
+- **Timing guards** in the page's look check at the real size: one per row of the budget table that the page has (a
+  view change, a local filter, a worker filter, a period change). A guard fails above its budget.
+- **Node-identity guards**: a view change keeps the scatter, the table and the charts as the same elements (Broker
+  P&L LU1-LU4).
+- **A load test** for any worker the page asks (20 different asks at once).
+- Before a release of a page: the timings in its record (RAILWAY_CHANGELOG or the EXEC section) with the date.
+
+## 4. A new page: the checklist
+
+1. Where its data comes from: a published file or a worker (rule 1); its size at production.
+2. Its drawing split: what new data redraws, and how each view change updates in place (rule 3).
+3. Its long lists windowed (rule 4).
+4. Its server routes: parallel reads, CPU in a thread, cached answers (rule 2).
+5. Its look check: the timing and node-identity guards at the real size (section 3).
+6. The measured numbers entered in section 1 when the page sets a new best or a new kind of action.
+
+## 5. Open items
+
+- **UD141:** a stock opened for the first time takes 1.5-2.5 s (the Terminal bundle and its storage downloads).
+- **The look checks do not run in CI** (only vitest does), so the timing guards run when a page is changed locally; a
+  CI job for them is a proposal for the user.
+- **Freshness while a page stays open:** a page reads the index when it opens; one left open across a publish shows the
+  older data until reloaded (the user, 2026-12-06: "No need for now").
+- **Real time:** the architecture is batch (scheduled publications), not streaming; see the conversation of 2026-12-06.
+
+## 6. Updating this document
+
+Measure on the real size, enter the new number with its date and evidence (a run, a file, an ERRORS entry), and tighten
+the budget when a page beats it. A budget is loosened only with the user's approval.
