@@ -16867,6 +16867,55 @@
    "author_test": "--check passes; a copy without terminal/node_modules refuses with the fix named; test_shell_copy_build.py and test_storage_registry.py 11 passed",
    "recheck_action": "In a checkout without apps/edge-bff/terminal/node_modules and an esbuild of another version further up the tree, run node shared/build-shell.mjs: it must refuse; look for other generators that resolve a tool by Node's lookup.",
    "evidence": "ERRORS M596; CI job edge-bff at 869818c5"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
+   "key": "errors/M597",
+   "execution": "EXEC-BROKER-PNL",
+   "area": "Broker P&L: kecepatan klik",
+   "finding_id": "M597",
+   "title": "Broker P&L page: every click redrew the whole page (slow row pick, rail collapse, group open, Top N)",
+   "finding": "ERRORS M597 symptom (the user on the beta 2026-12-06): \"kalau klik tidak perlu merubah whole chart karena akan berat\"; \"laggy buka underwater dan in profit drop down\"; \"misal klik cards kiri charts dan stocks it takes a while to collapse and expand\".",
+   "errors": [
+    "M597"
+   ],
+   "fix_commits": [
+    "bfd0b0c9"
+   ],
+   "fix_note": "state.ts view-state hooks; app.ts/cards.ts/windows.ts partial redraws; look-check LU1-LU4 node-identity guards",
+   "author_test": "page vitest 106, look check 58 steps (LU1-LU4), timings on the fixture (row pick 162 -> 44 ms, group open 218 -> 13 ms)",
+   "recheck_action": "On the beta with real data (849 stocks): time a row pick, a rail toggle, a group open, Top N and a sort; check no full redraw (node identity) and that a filter or period change still redraws everything.",
+   "evidence": "ERRORS M597"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "from": "feature",
+   "runs_on": "branch",
+   "key": "feature/broker-pnl-interactions",
+   "execution": "EXEC-BROKER-PNL",
+   "area": "Fitur: halaman Broker P&L (EXEC-BROKER-PNL)",
+   "finding_id": "BROKER-PNL-INTERACTIONS",
+   "title": "Broker P&L: the scatter marker, the Custom popover, the full depth window with Ctrl-drag box zoom, issuer logos, the ticker search box",
+   "finding": "Check on the beta (admin, light and dark, 1440 and 390): a table row pick marks the stock on Depth vs size without redrawing it, even outside the top N; the Custom popover follows the design system, its 63-session bound a hint and a refusal an inline error, Alt+B still works; the expanded depth window fills the page; Ctrl/Cmd + left-drag draws a box and zooms to it in the card and the window, the window's list holds only the stocks in view ('N of M stocks in the chart's view'), the Stocks table never changes (UD137 B), Reset zoom and axis double-clicks reset; logos (or monograms) in the table, the cost card head, the depth window's list and the stock window's head; typing a letter or digit outside a field, or Ctrl/Cmd K, opens the ticker search (not inside any input, nor on Alt+B), arrows, Enter and Escape work, Enter selects a listed stock and scrolls to its row, a filtered-out stock opens its stock window; Group by sector kept per browser; the Sector and Overview scatters unchanged (box zoom is opt-in).",
+   "errors": [],
+   "fix_commits": [
+    "b7b1d9bd",
+    "bfd0b0c9"
+   ],
+   "fix_note": "shared/chart-zoom.ts box option; broker_pnl src/search.ts, logos.ts, controls.ts, windows.ts, cards.ts, app.ts, state.ts; shared/edge-session.ts (edge.broker_pnl.search_group)",
+   "author_test": "page vitest 106 (search, zoom, logo API, bundle), look check 58 (Z1, Z2, LG1, K1-K6), Sector vitest 133 and zoom_hover 4/4, Overview vitest 28",
+   "recheck_action": "Run the interactions above on the beta with real data.",
+   "evidence": "EXEC.md EXEC-BROKER-PNL (the user's report of 2026-12-06)"
   }
  ]
 }

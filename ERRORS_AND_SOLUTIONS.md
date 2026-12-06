@@ -8903,6 +8903,28 @@ in its staleness check.
   line 610. Fourth recurrence: a script that moves the pointers by each file's line diff (the one used here, in the
   session's scratchpad) is proposed to the user (M585).
 
+### M597 — Broker P&L page: every click redrew the whole page (slow row pick, rail collapse, group open, Top N) (2026-12-06; fixed in `bfd0b0c9` on the branch, not deployed; tested by its author only)
+
+- **Symptom (the user on the beta, 2026-12-06):** "kalau klik tidak perlu merubah whole chart karena akan berat"; "laggy buka
+  underwater dan in profit drop down"; "wrong in terms of interaction, bahkan yang tidak memerlukan perhitungan. misal klik
+  cards kiri "charts" dan "stocks" it takes a while to collapse and expand."
+- **Root cause (verified in the code):** the page had one drawing path, `render()` → `renderMain()`
+  (`apps/edge-bff/broker_pnl/src/app.ts`), which rebuilt `view.innerHTML` whole: every table row, the scatter's SVG and
+  new charts (`lwDrop`). Every view-state change called it, though none needs a computation (`result()` is memoized): a
+  row pick (`pickRow`), a rail toggle (`.crl` → `UI.COLL`), a broker group open (`cards.ts` `toggleHide`/`invPick`), the
+  Top N choice, a window row pick. **Class:** view state and data drawn by one path, so the cost of a full draw falls on
+  every click; the same mechanism was in every caller of `hooks.render` (all moved).
+- **Solution:** two kinds of drawing. New data, a filter or a period keeps the full draw; every view-state change goes
+  through a hook in `state.ts` and redraws only what shows it (selection: the row mark, the scatter's marker layer, the
+  selected stock's two cards and a window showing it; a rail: a class toggle; a group: its rows in place; Top N: the
+  scatters; a sort: the table body). Look-check steps LU1-LU4 fail when a row pick, a dot click, a rail toggle, a group
+  toggle, Top N or a sort replaces the scatter, the table, the charts or the window table (node identity). Fixture of 312
+  stocks, click to next frame, median of 7: row pick 162 → 44 ms, rail 63-174 → 21-38 ms, Top N 173 → 18 ms, group open
+  218 → 13 ms.
+- **Status:** FIXED on the branch (`bfd0b0c9`, from the page agent's `9dda98a4`). Tested by its author only.
+- **Lesson:** a page separates what new data draws from what a view choice changes; a click that computes nothing must
+  not draw what it did not change.
+
 ### M596 — CI edge-bff red on the branch: the shell copy was built with an esbuild found outside the Terminal's node_modules (2026-12-06; fixed in `368ab7d2` on the branch, not deployed; tested by its author only)
 
 - **Symptom:** CI on the session branch at `869818c5`: job edge-bff failed, `tests/test_shell_copy_build.py:37`
