@@ -16818,6 +16818,30 @@
    "author_test": "terminal-api 207 with PostgreSQL (tests/test_broker_pnl.py 303-432), worker 20, onboarding pointers 2; the migration rehearsed on a temporary local cluster (three runs, rollback)",
    "recheck_action": "Probe each route with the worker key on dev after the deploy; read the refusals; check usage_hour rows of the account.",
    "evidence": "EXEC.md EXEC-BROKER-PNL UD132; apps/broker-pnl-worker/README.md Data access"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "from": "feature",
+   "runs_on": "branch",
+   "key": "feature/broker-pnl-returns-topn",
+   "execution": "EXEC-BROKER-PNL",
+   "area": "Fitur: halaman Broker P&L (EXEC-BROKER-PNL)",
+   "finding_id": "BROKER-PNL-RETURNS-TOPN",
+   "title": "The Broker P&L Stocks table's Price 1W/1M/3M/YTD to the newest price, Depth and Nearest cost columns (UD129); Depth vs size Top 30/100/All (UD130)",
+   "finding": "Check on the beta, as the admin, light and dark, 1440, 1000 and 390: the returns columns come from broker_pnl-returns (no horizon in the page), end at the newest price date named in the head and tooltips, equal close over the horizon's start close minus 1 for a few real stocks (the price table), '—' for a stock listed inside a horizon; Depth and Nearest cost equal the removed side panel's figures and sort; the table scrolls inside its box with the ticker column sticky and no page scroll sideways; Depth vs size shows Top 30 by default, labels without overlap, the rest faint but clickable, the selected stock always drawn, the choice kept after a reload; after a day with only new prices the publisher rebuilds the returns file alone (log light: true) and the other 11 files are kept; a full refresh still rebuilds all.",
+   "errors": [],
+   "fix_commits": [
+    "d8c43ef4",
+    "af0493a1"
+   ],
+   "fix_note": "apps/terminal-publisher/broker_pnl.py RETURNS, broker_pnl-returns, the two-part stamp and files(); publisher.py verify; edge-bff NAMES; the page's app.ts, cards.ts, windows.ts, state.ts, model.ts, words.ts, css; shared/edge-session.ts STORAGE",
+   "author_test": "page vitest 93, look check 43 steps (U1-U5, SN1-SN2), publisher 205, edge-bff 78, rehearsal PASS with two UD129 checks as terminal_publisher_login; EXPLAIN on a local dev-sized synthetic table (42-59 ms)",
+   "recheck_action": "Run the interactions above on the beta; compare a few returns with the price table on dev; read the publisher log of a price-only day.",
+   "evidence": "EXEC.md EXEC-BROKER-PNL UD129/UD130; BROKER_PNL_FORMULAS.md 6a and 7"
   }
  ]
 }
