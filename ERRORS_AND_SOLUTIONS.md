@@ -6000,7 +6000,7 @@ saja"). Aksi korporasi berikutnya ditangani manual dengan prosedur yang sama.
   `apps/edge-bff/screener/tests/smoke/smoke.mjs` today; on the live site, rule 9 correction 2026-11-22); the five failing
   steps OPEN (not diagnosed here: outside the stock-list scope).
 - **2026-12-06 (EXEC-ALPHA-GROUP, a Screener change: the register's trigger "the next Screener change" came):** 12 steps
-  fail on `9b740e69` before the change and the same 12 after it (`1f2b4241`), run in this session: the five above, plus
+  fail on `9b740e6b` before the change and the same 12 after it (`1f2b4241`), run in this session: the five above, plus
   "boot" (data line "MARKET INTELLIGENCE" missing), "gate: a preset sends nothing" (the previous table replaced before
   Screen now), "preset run" (no match line), "P4" (the page now shows the stale and price-break stocks by default with a
   Hide button; the step expects them hidden), the two CSV-name steps (`untitled-screen-…`) and a long task of 60-63 ms.
@@ -8916,7 +8916,7 @@ in its staleness check.
   Alpha Block Frequency Anomaly offered "Fa greater than", "Fa spike ...", "Vol z ...", while the Terminal's legend and
   Style tab name the same outputs "FA", "FA multiplier spike", "Volume z-score". The Backtest's condition window lists
   the Screener's own entries (`backtest/src/grammar.ts` `setScreenerCatalog` → `entriesOf`), so it showed the same.
-- **Root cause (verified by reading the code at `9b740e69`):** the Screener registry generator copied each flow output's
+- **Root cause (verified by reading the code at `9b740e6b`):** the Screener registry generator copied each flow output's
   key and kind only (`screener/scripts/build-screener-registry.mjs:1178`: `outputs: outKeys.map(o => ({ key: o, kind }))`),
   so the label `flowRegistry.json` draws the output with (`draw[k].label`) never reached the catalog. The page then built
   a name from the key (`screener/src/entries.ts:337` `words(o.key)`: the first letter capitalised, `_` to a space), so an
