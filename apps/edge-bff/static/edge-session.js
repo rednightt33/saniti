@@ -1,4 +1,4 @@
-/* generated from apps/edge-bff/shared/edge-session.ts sha256=8ee61c6b9605fb5d71f4ecc9c02e81eab1d82eb90681f397167e88b8e9914e3f by shared/build-shell.mjs; do not edit */
+/* generated from apps/edge-bff/shared/edge-session.ts sha256=c5e95916036fc7cf230cd85cbc5b7b55eba81f4f60a22f26f7e4990bbaecfa4e by shared/build-shell.mjs; do not edit */
 var EdgeSession = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -132,11 +132,12 @@ var EdgeSession = (() => {
     { key: "scr.colorder", match: "exact", area: "local", kind: "browser", where: "Screener", what: "column order" },
     // the Watchlist (watchlist/src)
     { key: "edge.watchlist.view", match: "exact", area: "local", kind: "user", sync: true, cap: "watchlist.view", where: "Watchlist", what: "the open list id and Table or Cards" },
-    { key: "edge.watchlist.logos", match: "exact", area: "local", kind: "user", cache: true, where: "Watchlist, Radar", what: "issuer logo list (12 hours; a reference file the plan reads, so it leaves with the account: re-check R1-17; shared/issuer-logos.ts)" },
+    { key: "edge.watchlist.logos", match: "exact", area: "local", kind: "user", cache: true, where: "Watchlist, Radar, Corporate Actions, Broker P&L", what: "issuer logo list (12 hours; a reference file the plan reads, so it leaves with the account: re-check R1-17; shared/issuer-logos.ts)" },
     // the Radar (radar/src)
     { key: "edge.radar.view", match: "exact", area: "local", kind: "browser", where: "Radar", what: "Candidates shown as Table or Cards (EXEC-RADAR-VIEW)" },
     // the Broker P&L (broker_pnl/src)
-    { key: "edge.broker_pnl.scatter", match: "exact", area: "local", kind: "browser", where: "Broker P&L", what: "Depth vs size: the Top 30, Top 100 or All stocks drawn in full (UD130)" }
+    { key: "edge.broker_pnl.scatter", match: "exact", area: "local", kind: "browser", where: "Broker P&L", what: "Depth vs size: the Top 30, Top 100 or All stocks drawn in full (UD130)" },
+    { key: "edge.broker_pnl.search_group", match: "exact", area: "local", kind: "browser", where: "Broker P&L", what: "the ticker search grouped by sector or not" }
   ]);
   function classify(key, area = "local") {
     let best = null;

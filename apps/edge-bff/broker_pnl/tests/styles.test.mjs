@@ -38,7 +38,7 @@ describe('the page sheet and sources', () => {
     for (const f of [...files(''), ...files('styles/')]) expect(src(f), f).not.toMatch(/https?:\/\//);
   });
   it('every word the page shows is in words.ts: no sentence in the drawing modules', () => {
-    for (const f of ['app.ts', 'cards.ts', 'windows.ts', 'controls.ts', 'groups.ts', 'lw.ts']) {
+    for (const f of ['app.ts', 'cards.ts', 'windows.ts', 'controls.ts', 'groups.ts', 'lw.ts', 'search.ts', 'logos.ts']) {
       const code = src(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
       expect(code.match(/>[A-Z][a-z]+ [a-z]+ [a-z]+[^<]*</g) ?? [], f).toEqual([]);
     }

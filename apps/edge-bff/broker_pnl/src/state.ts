@@ -1,13 +1,20 @@
 /* EXEC-BROKER-PNL P5: the page's state (the prototype's module variables, lines 1325-1329, 1857, 1984, 2197, 2301-2306)
    and its data: the meta file and the price returns read at boot, the period files read once per publication, a
    filter's aggregate (debounced), one stock's window per ticker (a few kept), and the beta's custom periods. Everything
-   lives in memory for the life of the page, but one view choice: the Depth vs size chart's Top 30 / Top 100 / All (UD130,
-   "kept per viewer"), in this browser's localStorage (shared/edge-session.ts STORAGE, kind browser). A data arrival calls
-   `hooks.render`. */
+   lives in memory for the life of the page, but two view choices, the Depth vs size chart's Top 30 / Top 100 / All (UD130,
+   "kept per viewer") and the ticker search's Group by sector (search.ts), in this browser's localStorage (shared/edge-session.ts
+   STORAGE, kind browser), and the issuer logo list the pages share (shared/issuer-logos.ts).
+
+   Two kinds of drawing (the user 2026-12-06: "wrong in terms of interaction, bahkan yang tidak memerlukan perhitungan"):
+   new data or new filters redraw the page (`hooks.render`); a view-state change redraws only what shows it: a selection
+   (`hooks.select`: the table row's mark, the scatter's marker, the selected stock's cards, a window that shows it), a
+   stock's data arriving (`hooks.stock`), a group opened or closed (`hooks.group`) or made, renamed or removed
+   (`hooks.groups`), the inventory chart's pick or hidden layers (`hooks.inv`), the scatter's Top N (`hooks.top`). */
 import * as M from './model.ts';
 import { PnlError, readFile } from './api.ts';
 import type { AggregateAnswer, Criterion, CustomAnswer, Figure, Meta, PageIndex, PnlApi, ReturnsFile, SidesFile, StockBundle, StocksFile } from './types.ts';
 import { W } from './words.ts';
+import { logosArrived, wireLogos } from './logos.ts';
 
 /* ---- the Depth vs size chart's top N (UD130, the user 2026-12-06: "Top 30 / 100 / Semua"; Top 30 first) ---- */
 export const TOP_KEY = 'edge.broker_pnl.scatter';
@@ -19,7 +26,10 @@ function readTop(): Top {
 /** the stocks drawn in full: 30, 100 or every one */
 export const topN = (v: Top) => (v === 'all' ? Infinity : +v);
 
-export const hooks = { render: (_keep?: boolean) => {}, toast: (_t: string) => {} };
+export const hooks = {
+  render: (_keep?: boolean) => {}, toast: (_t: string) => {},
+  select: (_t: string) => {}, stock: (_t: string) => {}, group: (_key: string) => {}, groups: () => {}, inv: () => {}, top: () => {},
+};
 type Load<T> = { v?: T; err?: PnlError; busy?: boolean };
 
 export const S = {
@@ -124,18 +134,27 @@ export async function boot(api: PnlApi) {
     S.status = 'error'; S.error = e instanceof PnlError ? e : new PnlError('BROKER_PNL_UNAVAILABLE', W.err.unavailable, 0);
   }
   hooks.render();
+  // the issuer logos after the first drawing: the monograms drawn take them in place (logos.ts)
+  if (S.status === 'ready' && api.logos && api.logoSrc) { wireLogos(api.logoSrc); void api.logos().then(logosArrived, () => undefined) }
 }
-function load<T>(map: Map<string, Load<T>>, key: string, get: () => Promise<T>) {
+/** a read kept for the life of the page; its arrival redraws the page (`done`: what shows it alone, for a stock's data,
+    which no figure of the table or the scatter reads: the version stays, the stock's cards and windows are drawn) */
+function load<T>(map: Map<string, Load<T>>, key: string, get: () => Promise<T>, done?: () => void) {
   const e = map.get(key); if (e && (e.v !== undefined || e.busy || e.err)) return e;
   const x: Load<T> = { busy: true }; map.set(key, x);
-  get().then(v => { x.v = v; x.busy = false; S.version++; hooks.render(true) },
-    err => { x.err = err instanceof PnlError ? err : new PnlError('BROKER_PNL_UNAVAILABLE', W.err.unavailable, 0); x.busy = false; S.version++; hooks.render(true) });
+  const arrived = () => { if (done) done(); else { S.version++; hooks.render(true) } };
+  get().then(v => { x.v = v; x.busy = false; arrived() },
+    err => { x.err = err instanceof PnlError ? err : new PnlError('BROKER_PNL_UNAVAILABLE', W.err.unavailable, 0); x.busy = false; arrived() });
   return x;
 }
 /** forget a failed load so the next render asks again (Try again) */
-export function retry(map: 'files' | 'agg' | 'custom' | 'stocks', key: string) { (S[map] as Map<string, Load<unknown>>).delete(key); S.version++; hooks.render(true) }
+export function retry(map: 'files' | 'agg' | 'custom' | 'stocks', key: string) {
+  (S[map] as Map<string, Load<unknown>>).delete(key);
+  if (map === 'stocks') { hooks.stock(key); return }
+  S.version++; hooks.render(true);
+}
 const file = <T>(name: string) => load(S.files as Map<string, Load<T>>, name, () => readFile<T>(S.api, name, S.index ?? undefined).then(r => { S.index = r.index; return r.doc }));
-export const loadStock = (t: string) => load(S.stocks, t, () => S.api.stock(t).then(b => ({ b, prep: M.prepareStock(b, S.meta?.as_of) })));
+export const loadStock = (t: string) => load(S.stocks, t, () => S.api.stock(t).then(b => ({ b, prep: M.prepareStock(b, S.meta?.as_of) })), () => hooks.stock(t));
 let aggTimer = 0;
 /** a filter's aggregate (Corr. and up share), asked 400 ms after the filter last changed (debounced); a 429 waits */
 function aggregate(ask: { period: string; investor: string; show: string; brokers: string[]; behaviour: string }) {

@@ -69,4 +69,8 @@ export interface PnlApi {
   can(capability: string): Promise<boolean>;
   /** open another page of EDGE through the shell (Open in Terminal) */
   nav(route: string, ticker?: string): void;
+  /** the Terminal's issuer logos (ticker -> version), {} when they cannot be read (shared/issuer-logos.ts) */
+  logos?(): Promise<Record<string, string>>;
+  /** the image URL of a ticker's logo at a version (on this origin) */
+  logoSrc?(ticker: string, version: string): string;
 }

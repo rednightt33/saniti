@@ -73,7 +73,7 @@ export function bgGroup(x: number, y: number, up = false) {
   BG.custom.forEach(g => GSEL.forEach(k => g.keys.delete(k)));
   BG.custom = BG.custom.filter(g => g.keys.size);
   const g = { id: 'c' + ++BG.seq, name: W.groups.name(BG.seq), keys: new Set(GSEL) };
-  BG.custom.push(g); PINS.g.add(g.id); GSEL.clear(); hooks.render(true); bgSync(); bgRename(g, x, y, up);
+  BG.custom.push(g); PINS.g.add(g.id); GSEL.clear(); hooks.groups(); bgSync(); bgRename(g, x, y, up);
 }
 function place(el: HTMLElement, x: number, y: number, up = false) {
   const w = el.offsetWidth, h = el.offsetHeight;
@@ -85,7 +85,7 @@ export function bgRename(g: { name: string }, x: number, y: number, up = false) 
   BGM.innerHTML = `<label class="bgm-r">${W.groups.nameL}<input type="text" maxlength="24" value="${M.esc(g.name)}"></label>`;
   document.body.appendChild(BGM); place(BGM, x, y, up);
   const i = $('input', BGM) as HTMLInputElement; i.focus(); i.select();
-  i.onkeydown = ev => { ev.stopPropagation(); if (ev.key === 'Enter') { g.name = i.value.trim() || g.name; bgClose(); hooks.render(true) } if (ev.key === 'Escape') bgClose() };
+  i.onkeydown = ev => { ev.stopPropagation(); if (ev.key === 'Enter') { g.name = i.value.trim() || g.name; bgClose(); hooks.groups() } if (ev.key === 'Escape') bgClose() };
 }
 export function bgMenu(e: MouseEvent, o: { key?: string; gid?: string; gs?: string }) {
   e.preventDefault(); e.stopPropagation(); bgClose();
@@ -115,11 +115,11 @@ export function bgMenu(e: MouseEvent, o: { key?: string; gid?: string; gs?: stri
     ev.stopPropagation(); const b = (ev.target as HTMLElement).closest('button'); if (!b) return; const a = b.dataset.a;
     if (a === 'select' && key) { GSEL.add(key); bgSync(); bgClose(); return }
     if (a === 'group') { if (key) GSEL.add(key); const r = (BGM as HTMLElement).getBoundingClientRect(); bgGroup(r.left, r.top); return }
-    if (a === 'out' && c && key) { c.keys.delete(key); if (!c.keys.size) BG.custom = BG.custom.filter(g => g !== c); GSEL.delete(key); bgClose(); hooks.render(true); return }
-    if (a === 'ungroup' && cg) { BG.custom = BG.custom.filter(g => g !== cg); bgClose(); hooks.render(true); return }
+    if (a === 'out' && c && key) { c.keys.delete(key); if (!c.keys.size) BG.custom = BG.custom.filter(g => g !== c); GSEL.delete(key); bgClose(); hooks.groups(); return }
+    if (a === 'ungroup' && cg) { BG.custom = BG.custom.filter(g => g !== cg); bgClose(); hooks.groups(); return }
     if (a === 'rename' && cg) { const r = (BGM as HTMLElement).getBoundingClientRect(); bgRename(cg, r.left, r.top); return }
     if (a === 'clear') { GSEL.clear(); bgSync(); bgClose(); return }
-    if (a === 'col' && ck) { if (GCOL.has(ck)) GCOL.delete(ck); else GCOL.add(ck); bgClose(); hooks.render(true) }
+    if (a === 'col' && ck) { if (GCOL.has(ck)) GCOL.delete(ck); else GCOL.add(ck); bgClose(); hooks.group(ck) }
   };
 }
 /** wires a grouped table or list: a group row's body runs `onSel('g:<id>')` (pin its line) or, without onSel, opens or
@@ -127,7 +127,7 @@ export function bgMenu(e: MouseEvent, o: { key?: string; gid?: string; gs?: stri
 export function bgWire(root: ParentNode, rowSel: string, headSel: string, onSel?: (k: string) => void) {
   $$(headSel, root).forEach(hd => {
     const key = gk(hd.dataset.gs as string, hd.dataset.gid as string);
-    hd.addEventListener('click', e => { if (onSel && !(e.target as HTMLElement).closest('.tw')) { onSel('g:' + hd.dataset.gid); return } if (GCOL.has(key)) GCOL.delete(key); else GCOL.add(key); hooks.render(true) });
+    hd.addEventListener('click', e => { if (onSel && !(e.target as HTMLElement).closest('.tw')) { onSel('g:' + hd.dataset.gid); return } if (GCOL.has(key)) GCOL.delete(key); else GCOL.add(key); hooks.group(key) });
     hd.addEventListener('contextmenu', e => bgMenu(e, { gid: hd.dataset.gid, gs: hd.dataset.gs }));
   });
   $$(rowSel, root).forEach(r => {

@@ -39,11 +39,13 @@ export const W = {
     allSectors: 'All sectors', sector: 'Sector', openStock: 'Open a stock',
   },
   cus: {
-    from: 'From', to: 'To', hint: (n: number) => `Or press Alt + B over a price chart, then drag across the days (or click the first and the last day). At least ${n} sessions.`,
+    // the popover (the user 2026-12-06: "ugly pop up window"): fields, a calm hint of the bounds, a short inline error
+    from: 'From', to: 'To', altb: 'over a price chart, then drag across the days', or: 'Or press',
+    count: (n: number) => `${n} session${n === 1 ? '' : 's'}`,
+    cap: (min: number, max?: number) => (max ? `${min} to ${max} sessions (3 months)` : `At least ${min} sessions`),
     cancel: 'Cancel', apply: 'Apply', empty: 'Pick both dates first.', label: 'Custom period',
     loading: 'Computing every stock for this period…',
-    tooLong: (n: number) => `A custom period of the main page holds at most ${n} sessions (3 months). Pick a later start or an earlier end.`,
-    max: (n: number) => ` At most ${n} sessions (3 months).`,
+    tooLong: (max: number, n?: number) => `${n ? `${n} sessions: at most` : 'At most'} ${max} sessions (3 months). Pick a later start or an earlier end.`,
   },
   altb: { hint: 'Drag, or click the first and the last day', last: ' · click the last day', cancel: 'Cancel' },
   ribbon: { charts: 'Charts', stocks: 'Stocks', hidden: (n: number, unit: string) => `${n} ${unit} hidden · click to show`, hide: (l: string) => `Hide ${l}`, show: (l: string) => `Show ${l}`, cards: 'cards', stocksUnit: 'stocks' },
@@ -120,7 +122,9 @@ export const W = {
     session: 'Session', total: 'Total', closeCol: 'Close',
     depthT: (uw: boolean) => (uw ? 'Depth vs size' : 'Gain vs size'), depthTable: (uw: boolean) => (uw ? 'Stocks with underwater brokers' : 'Stocks with brokers in profit'),
     depthTableS: (n: number, uw: boolean, p: string) => `${n} stocks · # = rank by ${uw ? 'loss' : 'gain'} · ${p}`,
-    depthRead: 'How to read. Each dot is a stock; the dashed lines are the medians. Scroll to zoom, drag inside to move, drag an axis to stretch it, double-click an axis to reset it. Click a dot or a row to select the stock.',
+    // the chart zoomed: the list holds the stocks in its view (the page's Stocks table does not change)
+    depthTableIn: (a: number, b: number, uw: boolean, p: string) => `${a} of ${b} stocks in the chart's view · # = rank by ${uw ? 'loss' : 'gain'} · ${p}`,
+    depthRead: 'How to read. Each dot is a stock; the dashed lines are the medians. Scroll to zoom, or hold Ctrl (⌘ on a Mac) and drag a box to zoom into it; drag inside to move, drag an axis to stretch it, double-click an axis to reset it. Zoomed, the list holds the stocks in view. Click a dot or a row to select the stock.',
     searchStock: 'Search ticker or name', searchBroker: 'Search broker', noMatch: (noun: string, q: string) => `No ${noun} matches “${q}”`,
     cols: { rank: '#', t: 'Ticker · name', sector: 'Sector', depth: 'Depth', gain: 'Gain', loss: 'Loss', uw: 'Underwater', pf: 'In profit' },
   },
@@ -157,6 +161,13 @@ export const W = {
     collapse: 'Collapse group', expand: 'Expand group', hint: 'Ctrl/⌘-click more brokers to group them', nameL: 'Group name',
   },
   zoom: { reset: 'Reset zoom' },
+  // the ticker search (search.ts; the Terminal's box, the user 2026-12-06)
+  search: {
+    label: 'Search stocks', placeholder: 'Search ticker or company name', results: 'Results', all: 'All stocks', group: 'Group by sector',
+    keys: '↑↓ Navigate · Enter Select · Esc Close', by: 'Search by ticker, company or sector',
+    none: (q: string) => `No stock matches “${q}”`,
+    outside: 'Not in the table', outsideTip: 'The filters leave this stock out of the table: Enter opens its window',
+  },
   status: {
     loading: 'Loading the Broker P&L…', retry: 'Try again',
     failed: 'The Broker P&L could not be loaded.', empty: 'No stock in the data yet.', emptySub: 'The publisher has not written the Broker P&L files yet. Try again after the next broker round.',

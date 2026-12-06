@@ -23,6 +23,8 @@ const playwright = (() => {
   throw new Error('check: playwright not found (set PLAYWRIGHT_MODULE_DIR)');
 })();
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.svg': 'image/svg+xml' };
+const LOGO_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><rect width="24" height="24" fill="#888"/></svg>';
+const logoAsks = [];
 function serve() {
   const dist = join(app, 'dist-fixture'), fonts = join(app, '..', 'static', 'fonts');
   if (!existsSync(join(dist, 'index.html'))) throw new Error('check: run `npm run build:fixture` first');
@@ -31,6 +33,8 @@ function serve() {
       const p = new URL(req.url, 'http://x').pathname, send = (c, t, b) => { res.writeHead(c, { 'content-type': t }); res.end(b) };
       if (p.startsWith('/fonts/')) { const f = join(fonts, p.slice(7)); return existsSync(f) ? send(200, TYPES[extname(f)] || 'text/css', readFileSync(f)) : send(404, 'text/plain', '') }
       if (p.startsWith('/favicon')) return send(200, 'image/svg+xml', '<svg xmlns="http://www.w3.org/2000/svg"/>');
+      // the Terminal's logo images: AAAA has one, the others are refused (the page falls back to its monogram)
+      if (p.startsWith('/api/terminal/v1/logo/')) { const t = decodeURIComponent(p.slice(22)); logoAsks.push(t); return t === 'AAAA' ? send(200, 'image/svg+xml', LOGO_SVG) : send(404, 'text/plain', '') }
       if (p.startsWith('/broker_pnl-app/')) { let f = join(dist, p.slice(16) || 'index.html'); if (!existsSync(f) || f.endsWith('/')) f = join(dist, 'index.html'); return send(200, TYPES[extname(f)] || 'application/octet-stream', readFileSync(f)) }
       send(404, 'text/plain', '');
     }).listen(0, () => ok({ srv, base: `http://localhost:${srv.address().port}/broker_pnl-app/` }));
@@ -48,7 +52,8 @@ async function open(w = 1440, theme = 'light', o = {}) {
   ctx = await browser.newContext({ viewport: { width: w >= 1000 ? w - 56 : w, height: w >= 1000 ? 900 : 844 }, deviceScaleFactor: 1, ...(o.touch ? { hasTouch: true, isMobile: true } : {}) });
   await ctx.addInitScript(t => { try { localStorage.setItem('edge-auth-monitor-theme', t) } catch {} }, theme);
   page = await ctx.newPage(); errs = [];
-  page.on('console', m => { if (m.type() === 'error') errs.push(m.text()) });
+  // a refused logo image (404: the stock falls back to its monogram) is the page's case, not an error of it
+  page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource: the server responded with a status of 404/.test(m.text())) errs.push(m.text()) });
   page.on('pageerror', e => errs.push(e.message));
   const q = [theme === 'dark' ? 'theme=dark' : '', o.query || ''].filter(Boolean).join('&');
   await page.goto(BASE + (q ? '?' + q : '') + (o.hash || ''), { waitUntil: 'load' });
@@ -173,10 +178,14 @@ await step('F6 Custom (the beta\'s lab): an empty date says so (D-13), Apply com
   await page.click('.seg[data-f="per"] button[data-v="CUS"]'); await settle(150);
   must(await page.locator('.cusp').count() === 1, 'no popover');
   const [a, b] = await page.locator('.cusp input').all();
+  // the design system's popover (the user 2026-12-06: "ugly pop up window"): fields, the period's count and the bounds in grey,
+  // no error before Apply, Alt B as keys
+  must(await page.locator('.cusp-e').isHidden() && await page.locator('.cusp kbd').count() === 2 && await page.locator('.cusp .field .inp').count() === 2, 'the popover is not the design system\'s, or shows an error before Apply');
+  must(/^\d+ sessions$/.test(await text('.cusp-len')), 'no session count: ' + await text('.cusp-len'));
   await a.fill(''); await page.click('.cusp [data-a="ok"]'); await settle(100);
   must(/Pick both dates/.test(await text('.cusp-e')), 'no message for an empty date');
   // UD127: the main page's Custom holds at most the 3M preset's sessions; a longer range is refused here, not asked
-  must(/At most \d+ sessions \(3 months\)/.test(await text('.cusp-h')), 'the hint does not name the longest period: ' + await text('.cusp-h'));
+  must(/3 to \d+ sessions \(3 months\)/.test(await text('.cusp-cap')), 'the hint does not name the longest period: ' + await text('.cusp-cap'));
   await a.fill('2025-03-03'); await b.fill('2026-10-15'); await page.click('.cusp [data-a="ok"]'); await settle(200);
   must(/at most \d+ sessions \(3 months\)/.test(await text('.cusp-e')), 'no message for a range over 3 months: ' + await text('.cusp-e'));
   must((await calls()).custom === 0 && await page.locator('.cusp').count() === 1, 'a range over 3 months was asked or closed the popover');
@@ -204,11 +213,12 @@ await step('F7 without broker_pnl_lab.custom (the live site): no Custom on the m
 await step('R1 the ribbons hide and show the Charts and the Stocks', async () => {
   await open();
   await page.click('.crl[data-c="charts"]'); await settle(200);
-  must(!(await page.locator('#trap').count()) && /3 cards hidden/.test(await text('.crl[data-c="charts"]')), 'charts not hidden');
+  // a collapse is a class (the user 2026-12-06): the row's body stays, hidden, and is not drawn again
+  must(!(await page.locator('#trap').isVisible()) && /3 cards hidden/.test(await text('.crl[data-c="charts"]')), 'charts not hidden');
   await page.click('.crl[data-c="stocks"]'); await settle(200);
-  must(!(await page.locator('#mt').count()), 'stocks not hidden');
+  must(!(await page.locator('#mt').isVisible()), 'stocks not hidden');
   await page.click('.crl[data-c="charts"]'); await page.click('.crl[data-c="stocks"]'); await settle(300);
-  must(await page.locator('#trap').count() && await page.locator('#mt').count(), 'not shown again');
+  must(await page.locator('#trap').isVisible() && await page.locator('#mt').isVisible(), 'not shown again');
 });
 await step('T1 the table sorts by a header, with the mouse and the keyboard (D-11)', async () => {
   await open();
@@ -370,8 +380,8 @@ await step('SC2 a drag at full view selects nothing (D-04); a click on a dot sel
 });
 
 /* ---------- SN: UD130, Depth vs size shows the largest stocks (the user 2026-12-06: "Top 30 / 100 / Semua") ---------- */
-const dots = sel0 => page.evaluate(s => ({ full: [...document.querySelectorAll(`${s} circle[data-t]:not(.bgd)`)].map(c => c.dataset.t), faint: [...document.querySelectorAll(`${s} circle.bgd`)].map(c => c.dataset.t),
-  labels: [...document.querySelectorAll(`${s} text.lbl`)].map(t => t.textContent), pressed: [...document.querySelectorAll('[data-top] button[aria-pressed="true"]')].map(b => b.dataset.v) }), sel0);
+const dots = sel0 => page.evaluate(s => ({ full: [...document.querySelectorAll(`${s} circle[data-t]:not(.bgd):not(.selm)`)].map(c => c.dataset.t), faint: [...document.querySelectorAll(`${s} circle.bgd`)].map(c => c.dataset.t),
+  labels: [...document.querySelectorAll(`${s} text.lbl`)].map(t => t.textContent), sel: document.querySelector(`${s} circle.selm`)?.dataset.t ?? null, pressed: [...document.querySelectorAll('[data-top] button[aria-pressed="true"]')].map(b => b.dataset.v) }), sel0);
 await step('SN1 Top 30 by default: the 30 largest losses in full and labelled where they fit, the rest faint; the choice is kept for the next visit', async () => {
   await open(1440, 'light', { query: 'many=60', wait: 1200 });
   const d = await dots('#sc');
@@ -397,7 +407,7 @@ await step('SN2 the selected stock outside the top N is drawn, marked and labell
   const out = (await dots('#sc')).faint[0];
   await page.click(`#mt tr[data-t="${out}"] td:nth-child(3)`); await settle(500);
   const d = await dots('#sc');
-  must(d.full.includes(out) && d.full.length === 31 && d.labels[0] === out, `the selected ${out} is not drawn and labelled: ${JSON.stringify(d.labels.slice(0, 3))}`);
+  must(d.sel === out && d.full.length === 30 && d.labels.includes(out), `the selected ${out} is not drawn and labelled: ${JSON.stringify(d.labels.slice(0, 3))}`);
   must(await page.locator(`#sc circle[data-t="${out}"][r="5"]`).count() === 1, 'the selected stock is not marked');
   await shot('sn2-selected-outside');
   // a faint dot is a stock: a click selects it
@@ -417,6 +427,247 @@ await step('SN2 the selected stock outside the top N is drawn, marked and labell
   await page.click('.fw [data-top] button[data-v="100"]'); await settle(600);
   must((await dots('#scW')).faint.length === 0 && (await dots('#sc')).faint.length === 0, 'the window\'s choice did not reach the card');
   await page.keyboard.press('Escape'); await settle(200);
+});
+
+/* ---------- LU: the light updates (the user 2026-12-06: "wrong in terms of interaction, bahkan yang tidak memerlukan
+   perhitungan"): a view-state change keeps the nodes it does not show; a property set on a node survives only if the node
+   is not drawn again ---------- */
+const tagNodes = sels => page.evaluate(ss => ss.map(s => { const e = document.querySelector(s); if (e) e.__kept = 1; return !!e }), sels);
+const kept = sels => page.evaluate(ss => ss.map(s => document.querySelector(s)?.__kept === 1), sels);
+const mustKeep = async (sels, what) => { const k = await kept(sels); const lost = sels.filter((s, i) => !k[i]); must(!lost.length, `${what} drew again: ${lost.join(', ')}`) };
+await step('LU1 a row pick and a dot click move the selection only: the table and the scatter are not drawn again, the marker and the cards follow', async () => {
+  await open(1440, 'light', { query: 'many=40', wait: 1200 });
+  const keep = ['#sc > svg', '#mt', '#mt tbody', '#depth .card-h'];
+  must((await tagNodes(keep)).every(Boolean), 'a node to watch is missing');
+  const r = await rows(), t = r[5];
+  await page.click(`#mt tr[data-t="${t}"] td:nth-child(3)`); await settle(400);
+  await mustKeep(keep, 'a row pick');
+  must(await sel() === t && await page.locator('#mt tbody tr.on').count() === 1, 'the row is not the one marked');
+  must(await page.evaluate(() => document.querySelector('#sc circle.selm')?.dataset.t) === t, 'the scatter marker did not move to the row\'s stock');
+  must((await text('#trap h3')).startsWith(t), 'the cost card did not follow');
+  // a dot of the scatter: the same light update
+  await page.evaluate(() => { document.querySelector('.page').scrollTop = 0 }); await settle(100);
+  const s = await plotOf('#sc'), d = await page.evaluate(t0 => { const c = [...document.querySelectorAll('#sc circle[r="3.6"]')].find(x => x.dataset.t !== t0); return c ? [c.dataset.t, +c.getAttribute('cx'), +c.getAttribute('cy')] : null }, t);
+  await page.mouse.click(s.b.x + d[1], s.b.y + d[2]); await settle(400);
+  await mustKeep(keep, 'a dot click');
+  must(await sel() === d[0] && await page.evaluate(() => document.querySelector('#sc circle.selm')?.dataset.t) === d[0], `the dot click selected ${await sel()}, not ${d[0]}`);
+});
+await step('LU2 the rails: a collapse and an expand draw nothing again (the charts, the scatter and the table are the same nodes)', async () => {
+  await open(1440, 'light', { query: 'many=40', wait: 1200 });
+  const keep = ['#sc > svg', '#mt', '#trap .lw-c', '#invc .icv svg'];
+  must((await tagNodes(keep)).every(Boolean), 'a node to watch is missing');
+  for (const c of ['charts', 'stocks']) {
+    await page.click(`.crl[data-c="${c}"]`); await settle(150);
+    must(await page.locator(`.crl[data-c="${c}"][aria-expanded="false"]`).count() === 1, `${c} did not collapse`);
+    await page.click(`.crl[data-c="${c}"]`); await settle(200);
+    must(await page.locator(`.crl[data-c="${c}"][aria-expanded="true"]`).count() === 1, `${c} did not expand`);
+  }
+  await mustKeep(keep, 'a collapse');
+  // the charts drawn while their row was shut: a selection while shut draws them once the row opens
+  await page.click('.crl[data-c="charts"]'); await settle(150);
+  const t = (await rows())[7]; await page.click(`#mt tr[data-t="${t}"] td:nth-child(3)`); await settle(300);
+  await page.click('.crl[data-c="charts"]'); await settle(500);
+  must((await text('#trap h3')).startsWith(t), 'the cards opened on the stock selected before the selection');
+});
+await step('LU3 a group opened or closed in a window\'s broker-sides table: its rows only (the chart and the table stay)', async () => {
+  await open(1440, 'light', { query: 'many=40', wait: 1200 });
+  await page.click('#trap .fwx'); await settle(800);
+  const keep = ['.fw .lw-c', '.fw table[data-tb="trap"]', '#sc > svg', '#mt'];
+  must((await tagNodes(keep)).every(Boolean), 'a node to watch is missing');
+  const g = await page.evaluate(() => document.querySelector('.fw table[data-tb="trap"] tr.fw-gr')?.dataset.gid);
+  const shown = () => page.evaluate(id => [...document.querySelectorAll(`.fw table[data-tb="trap"] tbody tr[data-id][data-gid="${id}"]`)].filter(r => !r.hidden).length, g);
+  const n0 = await shown();
+  await page.click(`.fw table[data-tb="trap"] tr.fw-gr[data-gid="${g}"] .tw`); await settle(200);
+  const n1 = await shown();
+  await page.click(`.fw table[data-tb="trap"] tr.fw-gr[data-gid="${g}"] .tw`); await settle(200);
+  must(n0 > 0 && n1 === 0 && await shown() === n0, `the group's rows: ${n0}, then ${n1}, then ${await shown()}`);
+  await mustKeep(keep, 'a group toggle');
+});
+await step('LU4 Top N draws the scatter alone; a sort draws the table alone', async () => {
+  await open(1440, 'light', { query: 'many=40', wait: 1200 });
+  const keep = ['#mt', '#trap .lw-c', '#invc .icv svg'];
+  must((await tagNodes(keep)).every(Boolean), 'a node to watch is missing');
+  await page.click('#depth [data-top] button[data-v="100"]'); await settle(300);
+  await mustKeep(keep, 'Top 100');
+  const keep2 = ['#sc > svg', '#trap .lw-c', '#invc .icv svg', '#stk .tbl-wrap'];
+  await tagNodes(keep2);
+  await page.click('#mt th[data-k="t"]'); await settle(300);
+  await mustKeep(keep2, 'a sort');
+  must(await page.locator('#mt th[data-k="t"][aria-sort="ascending"]').count() === 1, 'the sort did not apply');
+});
+
+/* ---------- Z: the box zoom (the user 2026-12-06: "ctrl + klik kiri hold akan buat kotak semi transparan"; B: the chart
+   and the window's list, never the page's Stocks table) ---------- */
+const boxDrag = async (sel0, a, b, name) => {
+  const s = await plotOf(sel0), x0 = s.b.x + s.L + (s.R - s.L) * a[0], y0 = s.b.y + s.T + (s.B - s.T) * a[1], x1 = s.b.x + s.L + (s.R - s.L) * b[0], y1 = s.b.y + s.T + (s.B - s.T) * b[1];
+  await page.mouse.move(x0, y0); await page.keyboard.down('Control'); await page.mouse.down();
+  await page.mouse.move((x0 + x1) / 2, (y0 + y1) / 2, { steps: 4 }); await page.mouse.move(x1, y1, { steps: 4 }); await settle(80);
+  const mid = await page.locator(`${sel0} .zbox`).boundingBox();
+  if (name) await shot(name);
+  await page.mouse.up(); await page.keyboard.up('Control'); await settle(300);
+  return mid;
+};
+await step('Z1 Ctrl + drag on the scatter draws a box and zooms to it; the selection and the Stocks table stay; Reset returns', async () => {
+  await open(1440, 'light', { query: 'many=40', wait: 1200 });
+  const before = await sel(), n = (await rows()).length;
+  const mid = await boxDrag('#sc', [0.3, 0.1], [0.95, 0.6], 'z1-box-card');
+  must(mid && mid.width > 50 && mid.height > 40, 'no box while dragging: ' + JSON.stringify(mid));
+  must(!(await page.locator('#sc .zbox').count()), 'the box stayed after the release');
+  must(await page.locator('#sc .zrs:not([hidden])').count() === 1 && /stocks in view/.test(await text('#scn')), 'the chart did not zoom');
+  must(await sel() === before && (await rows()).length === n, 'the box changed the selection or the Stocks table');
+  // a Ctrl-click without a drag is no box
+  await page.click('#sc .zrs'); await settle(200);
+  must(await page.locator('#sc .zrs[hidden]').count() === 1, 'Reset zoom kept the view');
+});
+await step('Z2 the depth window fills the page; a box there zooms the chart and its list follows, the page\'s Stocks table does not', async () => {
+  await open(1440, 'light', { query: 'many=40', wait: 1200 });
+  const n = (await rows()).length;
+  await page.click('#depth .fwx'); await settle(900);
+  const geo = await page.evaluate(() => { const c = document.querySelector('#scW').getBoundingClientRect(), l = document.querySelector('.fw .fw-r').getBoundingClientRect(); return { full: document.querySelector('.fw').classList.contains('fw-full'), w: c.width, h: c.height, W: innerWidth, H: innerHeight, list: l.width } });
+  must(geo.full && geo.w >= geo.W * 0.45 && geo.h >= geo.H - 260 && geo.list > 300, `the scatter does not fill the window: ${JSON.stringify(geo)}`);
+  await shot('z2-window');
+  const listed = () => page.$$eval('.fw table[data-tb="depth"] tbody tr[data-id]', r => r.filter(x => getComputedStyle(x).display !== 'none').length);
+  const all = await listed();
+  await boxDrag('#scW', [0.55, 0.05], [1, 0.5], 'z2-box-window');
+  const inView = await listed(), note = await text('#scWn'), sub = await text('.fw .fw-dt span');
+  must(inView > 0 && inView < all && new RegExp(`^${inView} of ${all} stocks in view`).test(note) && new RegExp(`^${inView} of ${all} stocks in the chart's view`).test(sub), `the list did not follow: ${inView} of ${all}; "${note}"; "${sub}"`);
+  await page.keyboard.press('Escape'); await settle(200);
+  must((await rows()).length === n, 'the page\'s Stocks table changed with the box');
+  await page.click('#depth .fwx'); await settle(900);
+  await page.click('#scW .zrs'); await settle(300);
+  must(await listed() === all, 'Reset zoom did not list every stock again');
+});
+
+/* ---------- LG: the issuer logos (the user 2026-12-06: "tambahkan company logo") ---------- */
+await step('LG1 logos beside the ticker: the table, the cost card, the depth window\'s list, the stock window; a monogram where the image fails; no outside host', async () => {
+  logoAsks.length = 0; const hosts = new Set();
+  await open(1440, 'light', { wait: 900 });
+  page.on('request', q => { const u = new URL(q.url()); if (u.hostname !== 'localhost') hosts.add(u.hostname) });
+  await settle(400);
+  must(await page.locator('#mt tr[data-t="AAAA"] td.sk img.slg').count() === 1, 'AAAA shows no logo in the table');
+  must(await page.locator('#mt tr[data-t="BBBB"] td.sk span.slg').count() === 1 && !(await page.locator('#mt tr[data-t="BBBB"] img.slg').count()), 'BBBB has no monogram after its image failed');
+  must(logoAsks.includes('AAAA'), 'no logo asked: ' + logoAsks.join(' '));
+  await page.click('#mt tr[data-t="AAAA"] td:nth-child(3)'); await settle(500);
+  must(await page.locator('#trap h3 img.slg').count() === 1, 'the cost card shows no logo');
+  await shot('lg1-table');
+  await page.click('#depth .fwx'); await settle(800);
+  must(await page.locator('.fw table[data-tb="depth"] tr[data-id="AAAA"] img.slg').count() === 1, 'the depth list shows no logo');
+  await page.keyboard.press('Escape'); await settle(200);
+  await page.click('#mt tr[data-t="AAAA"] .chvb'); await settle(800);
+  must(await page.locator('.fw .fw-tt img.slg').count() === 1, 'the stock window\'s head shows no logo');
+  must(!hosts.size, 'outside hosts asked: ' + [...hosts]);
+});
+
+/* ---------- K: the ticker search (the user 2026-12-06: the Terminal's search box on this page) ---------- */
+const palette = () => page.locator('.sp-back');
+await step('K1 a letter typed anywhere opens the search seeded with it; Escape closes it and gives the focus back', async () => {
+  await open(1440);
+  await page.focus('#mt th[data-k="t"]');
+  await page.keyboard.press('b'); await settle(150);
+  must(await palette().count() === 1 && await page.locator('.sp-in').inputValue() === 'b', 'typing did not open the search with the letter');
+  must(await page.evaluate(() => document.activeElement?.classList.contains('sp-in')), 'the search field has no focus');
+  must(await page.locator('.sp-dlg[role="dialog"][aria-modal="true"] .sp-in[role="combobox"]').count() === 1 && await page.locator('.sp-list[role="listbox"] [role="option"]').count() > 0, 'not a dialog with a combobox and a listbox');
+  must(/^Results$/.test(await text('.sp-lab')) && (await text('.sp-row .sp-t')).startsWith('B'), 'the ranking does not start with a ticker of the letter: ' + await text('.sp-row .sp-t'));
+  must(/Navigate · Enter Select · Esc Close/.test(await text('.sp-foot')) && /Search by ticker, company or sector/.test(await text('.sp-foot')), 'no footer hints');
+  await page.keyboard.press('Tab'); await page.keyboard.press('Tab'); await settle(50);
+  must(await page.evaluate(() => !!document.activeElement?.closest('.sp-dlg')), 'Tab left the search');
+  await page.keyboard.press('Escape'); await settle(150);
+  must(!(await palette().count()), 'Escape left it open');
+  must(await page.evaluate(() => document.activeElement?.dataset.k === 't'), 'the focus did not return to where it was');
+});
+await step('K2 Ctrl K and ⌘ K open it empty, listing every stock', async () => {
+  await open(1440);
+  await page.keyboard.press('Control+KeyK'); await settle(150);
+  must(await palette().count() === 1 && await page.locator('.sp-in').inputValue() === '' && /^All stocks$/.test(await text('.sp-lab')), 'Ctrl K did not open an empty search');
+  must(await page.locator('.sp-row').count() === 12, 'the empty search does not list every stock');
+  await shot('k2-search-1440');
+  await page.keyboard.press('Escape'); await settle(100);
+  await page.keyboard.press('Meta+KeyK'); await settle(150);
+  must(await palette().count() === 1, '⌘ K did not open it');
+});
+await step('K3 typing in a field never opens it (the Custom dates, the ticker picker, the window\'s search), nor Alt+B or another modifier', async () => {
+  await open(1440);
+  await page.click('.seg[data-f="per"] button[data-v="CUS"]'); await settle(150);
+  await page.locator('.cusp input').first().focus(); await page.keyboard.press('1'); await settle(100);
+  must(!(await palette().count()), 'a Custom date opened it');
+  await page.keyboard.press('Escape'); await settle(100);
+  await page.click('#stk .pkb[data-pk="tk"]'); await settle(150);
+  await page.keyboard.type('aa'); await settle(100);
+  must(!(await palette().count()) && await page.locator('.pk .pk-q input').inputValue() === 'aa', 'the ticker picker\'s search opened it');
+  await page.keyboard.press('Escape'); await settle(100);
+  await page.click('#depth .fwx'); await settle(700);
+  await page.fill('.fw .fw-q input', ''); await page.focus('.fw .fw-q input'); await page.keyboard.type('a'); await settle(100);
+  must(!(await palette().count()), 'the window\'s search opened it');
+  await page.focus('.fw table[data-tb="depth"] th[data-k="t"]'); await page.keyboard.press('a'); await settle(100);
+  must(!(await palette().count()), 'a key in an open window opened it');
+  await page.keyboard.press('Escape'); await settle(200);
+  await page.focus('#mt th[data-k="t"]');
+  for (const k of ['Alt+KeyB', 'Control+KeyA', 'Shift+Space', 'F2']) { await page.keyboard.press(k); await settle(60) }
+  await page.keyboard.press('Escape'); await settle(60);
+  must(!(await palette().count()), 'Alt+B or another modifier opened it');
+});
+await step('K4 arrows and Enter select a stock of the table: its row in view with the focus, the cards and the scatter marker follow', async () => {
+  await open(1440, 'light', { query: 'many=40', wait: 1200 });
+  await tagNodes(['#sc > svg', '#mt']);
+  await page.focus('#mt th[data-k="t"]');
+  // a stock of the scatter's faint dots (outside the top 30): the search brings its marker
+  const T = await page.evaluate(() => [...document.querySelectorAll('#sc circle.bgd')].map(c => c.dataset.t).sort().pop());
+  await page.keyboard.press(T[0].toLowerCase()); await page.keyboard.type(T.slice(1).toLowerCase()); await settle(150);
+  const first = await text('.sp-row.on .sp-t');
+  await page.keyboard.press('ArrowDown'); await settle(80); await page.keyboard.press('ArrowUp'); await settle(80);
+  must(await text('.sp-row.on .sp-t') === first && first.startsWith(T), 'the arrows did not move the highlight back: ' + first);
+  must(await page.evaluate(() => document.querySelector('.sp-in').getAttribute('aria-activedescendant') === document.querySelector('.sp-row.on')?.id), 'the combobox does not point at the highlight');
+  await page.keyboard.press('Enter'); await settle(500);
+  must(!(await palette().count()), 'Enter left the search open');
+  must(await sel() === T && await page.evaluate(() => document.activeElement?.dataset.t) === T, `the table selected ${await sel()} with the focus on ${await page.evaluate(() => document.activeElement?.dataset.t)}`);
+  must(await page.evaluate(t => { const r = document.querySelector(`#mt tr[data-t="${t}"]`).getBoundingClientRect(), w = document.querySelector('#stk .tbl-wrap').getBoundingClientRect(); return r.top >= w.top && r.bottom <= w.bottom + 1 }, T), 'the row is not in view');
+  must(await page.evaluate(() => document.querySelector('#sc circle.selm')?.dataset.t) === T && (await text('#trap h3')).startsWith(T), 'the scatter marker or the cards did not follow');
+  await mustKeep(['#sc > svg', '#mt'], 'a pick from the search');
+  // the mouse: a row clicked
+  await page.keyboard.press('Control+KeyK'); await settle(150);
+  await page.fill('.sp-in', 'cccc'); await settle(100);
+  await page.click('.sp-row >> nth=0'); await settle(400);
+  must(await sel() === 'CCCC', 'a click on a result did not select it');
+});
+await step('K5 a stock the filters leave out of the table: Enter opens its stock window; Group by sector is kept for the next search', async () => {
+  await open(1440);
+  await page.click('#stk .pkb[data-pk="tk"]'); await page.locator('.pk .pk-l input[value="HHHH"]').check(); await page.click('.pk .pk-ok'); await settle(400);
+  must(JSON.stringify(await rows()) === '["HHHH"]', 'the ticker filter did not leave HHHH alone');
+  await page.focus('#mt th[data-k="t"]'); await page.keyboard.press('a'); await page.keyboard.type('aaa'); await settle(150);
+  must(/Not in the table/.test(await text('.sp-row.on')), 'the result does not say it is not in the table');
+  await page.keyboard.press('Enter'); await settle(900);
+  must(await page.locator('.fw.fw-full').count() === 1 && (await text('.fw .fw-tt')).startsWith('AAAA'), 'Enter did not open AAAA\'s window');
+  await page.keyboard.press('Escape'); await settle(200);
+  await page.keyboard.press('Control+KeyK'); await settle(150);
+  await page.click('.sp-tog'); await settle(150);
+  must(await page.locator('.sp-grp').count() > 1 && await page.locator('.sp-tog[aria-pressed="true"]').count() === 1, 'Group by sector did not group');
+  must(await page.evaluate(() => localStorage.getItem('edge.broker_pnl.search_group')) === '1', 'not kept in its registered key');
+  await page.keyboard.press('Escape'); await settle(100);
+  await page.keyboard.press('Control+KeyK'); await settle(150);
+  must(await page.locator('.sp-tog[aria-pressed="true"]').count() === 1, 'the grouping was not kept');
+});
+for (const w of [390]) await step(`K6 the search at ${w} px: inside the window, no sideways scroll`, async () => {
+  await open(w);
+  await page.keyboard.press('Control+KeyK'); await page.keyboard.type('b'); await settle(200);
+  const r = await page.evaluate(() => { const d = document.querySelector('.sp-dlg').getBoundingClientRect(); return { l: d.left, r: d.right, W: innerWidth, sw: document.documentElement.scrollWidth } });
+  must(r.l >= 0 && r.r <= r.W + 1 && r.sw <= r.W + 1, JSON.stringify(r));
+  await shot(`k6-search-${w}`);
+});
+
+/* ---------- SH: screenshots of the user's items (fixture data) ---------- */
+for (const w of [1440, 390]) await step(`SH the Custom popover, the table with logos and the depth window at ${w} px`, async () => {
+  await open(w, 'light', { query: 'many=40', wait: 1200 });
+  await page.click('.seg[data-f="per"] button[data-v="CUS"]'); await settle(200);
+  await shot(`sh-custom-${w}`);
+  const [a] = await page.locator('.cusp input').all(); await a.fill('2025-03-03'); await page.click('.cusp [data-a="ok"]'); await settle(200);
+  must(await page.locator('.cusp .ferr:not([hidden])').count() === 1, 'no inline error for a period too long');
+  await shot(`sh-custom-error-${w}`);
+  await page.keyboard.press('Escape'); await settle(100);
+  await page.evaluate(() => { const v = document.querySelector('.page'), s = document.querySelector('#stk'); v.scrollTop += s.getBoundingClientRect().top - v.getBoundingClientRect().top - 8 }); await settle(300);
+  await shot(`sh-table-${w}`);
+  await page.evaluate(() => { document.querySelector('.page').scrollTop = 0 }); await settle(100);
+  await page.click('#depth .fwx'); await settle(900);
+  await shot(`sh-window-${w}`);
 });
 
 /* ---------- TZ: the inventory chart (handoff 1A + 1C) ---------- */

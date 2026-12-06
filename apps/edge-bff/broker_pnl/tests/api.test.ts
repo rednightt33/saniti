@@ -74,4 +74,15 @@ describe('the data path', () => {
     serve(() => json(200, { login: 'owner', owner_key: 'o1', csrf_token: 't', access: { capabilities: ['*'] } }));
     expect(await live.can('broker_pnl_lab.custom')).toBe(true);
   });
+  it('the issuer logos are the Terminal\'s reference and images on this origin; none read is no logo (monograms)', async () => {
+    expect(live.logoSrc!('AAAA', 'v1')).toBe('/api/terminal/v1/logo/AAAA?v=v1');
+    vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => undefined });
+    serve(() => json(403, { error: { code: 'TERMINAL_FORBIDDEN', message: 'no' } }));
+    await expect(live.logos!()).resolves.toEqual({});
+    expect(calls.map(c => c.url)).toEqual(['/api/terminal/v1/reference/logos']);
+    // the list: the reference answers a presigned URL, the file names each ticker's logo version
+    const ref = 'https://bucket.t3.storageapi.dev/v1/ref/logos.json';
+    serve(url => (url.endsWith('/reference/logos') ? json(200, { url: ref, sha256: null }) : json(200, { ticker: ['AAAA', 'BBBB'], sha256: ['aaaa0001aaaa0001', ''] })));
+    await expect(live.logos!()).resolves.toEqual({ AAAA: 'aaaa0001aaaa' });
+  });
 });

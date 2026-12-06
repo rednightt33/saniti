@@ -84,27 +84,40 @@ let CUS: HTMLElement | null = null;
 export function cusClose() { if (CUS) { CUS.remove(); CUS = null; return true } return false }
 /** `dates`: the sessions that can be picked (the page's: the meta file's; a stock window's: its stock's); `cur`: the period
     shown (its dates fill the popover); `apply` gets the dates snapped to sessions; `max`: the most sessions it may hold
-    (the main page's, UD127; none in a stock window); `msg`: a message shown as it opens (a period Alt+B picked too long) */
+    (the main page's, UD127; none in a stock window); `msg`: a message shown as it opens (a period Alt+B picked too long).
+    The look (the user 2026-12-06: "ugly pop up window"): the design system's popover with its fields (`.field`, `.inp`),
+    the bounds as a calm grey line under them with the period's own count, a refusal as the field error (`.ferr`), and Alt+B
+    as keys (`kbd`). Its behaviour is the one it had: the same checks, Escape, Apply, the cap. */
 export function cusPop(btn: HTMLElement, dates: string[], cur: { from: string; to: string } | null, apply: (r: { from: string; to: string }) => void, max?: number, msg?: string) {
   bgClose(); cusClose(); if (dates.length < M.MINW + 1) return;
   const r = btn.getBoundingClientRect(), c = cur ?? { from: dates[Math.max(1, dates.length - 21)], to: dates[dates.length - 1] };
-  CUS = document.createElement('div'); CUS.className = 'bgm cusp'; CUS.setAttribute('role', 'dialog'); CUS.setAttribute('aria-label', W.cus.label);
+  CUS = document.createElement('div'); CUS.className = 'pop cusp'; CUS.setAttribute('role', 'dialog'); CUS.setAttribute('aria-label', W.cus.label);
   CUS.addEventListener('click', e => e.stopPropagation());
-  CUS.innerHTML = `<div class="cusp-r"><label>${W.cus.from}<input type="date" value="${c.from}" min="${dates[1]}" max="${dates[dates.length - 1]}"></label><label>${W.cus.to}<input type="date" value="${c.to}" min="${dates[1]}" max="${dates[dates.length - 1]}"></label></div>
-    <div class="cusp-e" role="alert"></div><div class="cusp-h">${esc(W.cus.hint(M.MINW) + (max ? W.cus.max(max) : ''))}</div>
-    <div class="cusp-f"><button type="button" class="btn sm" data-a="x">${W.cus.cancel}</button><button type="button" class="btn sm primary" data-a="ok">${W.cus.apply}</button></div>`;
+  const field = (l: string, v: string, id: string) => `<label class="field"><span>${l}</span><input class="inp sm" type="date" value="${v}" min="${dates[1]}" max="${dates[dates.length - 1]}" aria-describedby="${id}-n ${id}-e"></label>`;
+  const id = 'cusp' + Math.random().toString(36).slice(2, 7);
+  CUS.innerHTML = `<div class="cusp-t">${esc(W.cus.label)}</div>
+    <div class="cusp-r">${field(W.cus.from, c.from, id)}<span class="cusp-to" aria-hidden="true">–</span>${field(W.cus.to, c.to, id)}</div>
+    <small class="ferr cusp-e" id="${id}-e" role="alert" hidden></small>
+    <div class="cusp-n" id="${id}-n"><span class="cusp-len"></span><span class="cusp-cap">${esc(W.cus.cap(M.MINW, max))}</span></div>
+    <div class="cusp-h">${esc(W.cus.or)} <kbd>Alt</kbd> <kbd>B</kbd> ${esc(W.cus.altb)}</div>
+    <div class="cusp-f"><button type="button" class="btn sm ghost" data-a="x">${W.cus.cancel}</button><button type="button" class="btn sm primary" data-a="ok">${W.cus.apply}</button></div>`;
   document.body.appendChild(CUS);
-  CUS.style.left = Math.max(8, Math.min(r.left, innerWidth - CUS.offsetWidth - 8)) + 'px'; CUS.style.top = r.bottom + 6 + 'px';
-  const [i1, i2] = $$<HTMLInputElement>('input', CUS), er = $('.cusp-e', CUS) as HTMLElement;
-  if (msg) er.textContent = msg;
-  [i1, i2].forEach(i => i.addEventListener('input', () => (er.textContent = '')));
+  CUS.style.left = Math.max(8, Math.min(r.left, innerWidth - CUS.offsetWidth - 8)) + 'px'; CUS.style.top = Math.min(r.bottom + 6, Math.max(8, innerHeight - CUS.offsetHeight - 8)) + 'px';
+  const [i1, i2] = $$<HTMLInputElement>('input', CUS), er = $('.cusp-e', CUS) as HTMLElement, len = $('.cusp-len', CUS) as HTMLElement;
+  const say = (t: string) => { er.textContent = t; er.hidden = !t; [i1, i2].forEach(i => (t ? i.setAttribute('aria-invalid', 'true') : i.removeAttribute('aria-invalid'))) };
+  // the period's own count as it is picked: the sessions the dates hold once snapped (grey; the cap beside it)
+  const count = () => { const s = i1.value && i2.value ? M.snapCustom(dates, i1.value, i2.value) : null, n = s ? M.customLen(dates, s) : 0; len.textContent = s ? W.cus.count(n) : ''; len.classList.toggle('over', !!max && n > max) };
+  if (msg) say(msg);
+  count();
+  [i1, i2].forEach(i => i.addEventListener('input', () => { say(''); count() }));
   CUS.onkeydown = e => { if (e.key === 'Escape') { e.stopPropagation(); cusClose(); btn.focus() } };
   CUS.onclick = e => {
     e.stopPropagation(); const a = (e.target as HTMLElement).closest('button'); if (!a) return;
     if (a.dataset.a === 'x') { cusClose(); btn.focus(); return }
-    if (!i1.value || !i2.value) { er.textContent = W.cus.empty; return }
-    const s = M.snapCustom(dates, i1.value, i2.value); if (!s) { er.textContent = W.cus.empty; return }
-    if (max && M.customLen(dates, s) > max) { er.textContent = W.cus.tooLong(max); return }
+    if (!i1.value || !i2.value) { say(W.cus.empty); return }
+    const s = M.snapCustom(dates, i1.value, i2.value); if (!s) { say(W.cus.empty); return }
+    const n = M.customLen(dates, s);
+    if (max && n > max) { say(W.cus.tooLong(max, n)); return }
     cusClose(); apply(s);
   };
   i1.focus();

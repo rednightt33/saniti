@@ -37,6 +37,8 @@ describe.skipIf(!existsSync(dir))('the production bundle', () => {
     expect(t).toContain('broker_pnl-returns');
     expect(t).not.toMatch(/["'`]1W["'`]|r_1w|r_ytd/);
     expect(t).toContain('edge.broker_pnl.scatter');                                // UD130, shared/edge-session.ts STORAGE
+    expect(t).toContain('edge.broker_pnl.search_group');                           // the ticker search's Group by sector
+    expect(t).toContain('/api/terminal/v1/reference/logos');                       // the issuer logos (shared/issuer-logos.ts)
   });
   it('the page is served under its base', () => {
     const html = readFileSync(new URL('../index.html', dir), 'utf8');

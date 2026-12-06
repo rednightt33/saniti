@@ -3,6 +3,7 @@
    (the index names it), so a newer publication is a new URL; edge-bff answers gzip bytes with Content-Encoding gzip, so
    the browser hands the JSON over as it is. The POST routes carry the session's CSRF token (shared/edge-session.ts send). */
 import { accessText, edge, isAccessRefusal, readError } from '../../shared/edge-session.ts';
+import { issuerLogoSrc, readIssuerLogos } from '../../shared/issuer-logos.ts';
 import type { AggregateAnswer, AggregateAsk, CriteriaAnswer, CustomAnswer, PageIndex, PnlApi, StockBundle } from './types.ts';
 import { W } from './words.ts';
 
@@ -53,6 +54,10 @@ export const live: PnlApi = {
     if (ticker) try { localStorage.setItem('ml.symbol', ticker) } catch { /* storage off: the Terminal opens on its own symbol */ }
     try { parent.postMessage({ type: 'edge-nav', route }, location.origin) } catch { /* not framed */ }
   },
+  // the Terminal's issuer logos: the Watchlist's list and images (shared/issuer-logos.ts); a viewer without them sees
+  // monograms (the reference answers a presigned URL on the bucket: the page's policy is the Watchlist's, app/main.py)
+  logos: () => readIssuerLogos(() => get<{ url: string; sha256: string | null }>('/api/terminal/v1/reference/logos')).catch(() => ({})),
+  logoSrc: issuerLogoSrc,
 };
 
 /** A file of the family: the index, then the file by its sha256; a file replaced (409) or gone (404) between the two reads

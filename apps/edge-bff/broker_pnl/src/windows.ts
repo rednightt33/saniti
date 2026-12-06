@@ -15,6 +15,7 @@ import { LWZ, lwChart, type Lw } from './lw.ts';
 import { bkTag, drawScatter, invChart, invPick, pending, SER, toggleHide, topSeg, wireTop, type InvChart } from './cards.ts';
 import { closePicker, cusPop, openPicker, openTickJump, pickBtn } from './controls.ts';
 import { BEH, W } from './words.ts';
+import { logo } from './logos.ts';
 
 const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as T | null;
 const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => [...r.querySelectorAll(s)] as T[];
@@ -44,7 +45,9 @@ export function fwOpen(id: string, arg = '') {
   const el = document.createElement('div') as WinEl; el.className = 'fw'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.tabIndex = -1;
   el.innerHTML = `<div class="fw-h"><div class="fw-ti"><b class="fw-tt"></b><span class="fw-st"></span></div><button class="fw-b fw-x" type="button" aria-label="${W.win.close}" title="${W.win.close}"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></div><div class="fw-k"></div><div class="fw-c"><div class="fw-l"></div><div class="fw-r"></div></div><div class="fw-f"></div>`;
   document.body.appendChild(el);
-  const big = id === 'stock' || innerWidth < 760;
+  // the stock window and the depth window fill the page (the user 2026-12-06 on the depth window: "full in saja agar
+  // scatterplot bs luas"); every window does on a phone
+  const big = id === 'stock' || id === 'depth' || innerWidth < 760;
   FW = { id, arg, el, bd, own: id === 'stock' && !S.canCustom ? { per: S.F.per === 'CUS' ? M.DEF.per : S.F.per, cus: null } : null, back };
   el.classList.toggle('fw-full', big);
   fit();
@@ -116,7 +119,22 @@ function fwWireTable(el: HTMLElement, id: string, o: { onRow?: (k: string) => vo
     if (o.onHover) { tr.onmouseenter = () => o.onHover?.(tr.dataset.id as string); tr.onmouseleave = () => o.onHover?.(null); tr.onfocus = () => o.onHover?.(tr.dataset.id as string); tr.onblur = () => o.onHover?.(null) }
   });
 }
-const fwHead = (el: HTMLElement, t: string, s: string) => { ($('.fw-tt', el) as HTMLElement).textContent = t; ($('.fw-st', el) as HTMLElement).textContent = s; el.setAttribute('aria-label', t) };
+/** the window's title and subtitle; `lead`: markup before the title (a stock's logo) */
+const fwHead = (el: HTMLElement, t: string, s: string, lead = '') => { const tt = $('.fw-tt', el) as HTMLElement; tt.textContent = t; if (lead) tt.insertAdjacentHTML('afterbegin', lead); ($('.fw-st', el) as HTMLElement).textContent = s; el.setAttribute('aria-label', t) };
+/** the light updates of an open window (state.ts hooks): the selected stock's row of a table marked (the depth list) */
+export function fwMark(id: string, t: string) {
+  if (!FW) return;
+  $$(`table[data-tb="${id}"] tbody tr[data-id]`, FW.el).forEach(tr => tr.classList.toggle('on', tr.dataset.id === t));
+}
+/** a group of a window table opened or closed in place (GCOL holds it): its rows shown or hidden, its head's mark */
+export function fwGroup(scope: string, id: string) {
+  if (!FW) return;
+  const shut = GCOL.has(gk(scope, id));
+  $$(`table[data-tb="${scope}"]`, FW.el).forEach(t => {
+    $$(`tbody tr[data-id][data-gid="${CSS.escape(id)}"]`, t).forEach(tr => (tr.hidden = shut));
+    $$(`tbody tr.fw-gr[data-gid="${CSS.escape(id)}"]`, t).forEach(g => { g.classList.toggle('op', !shut); g.title = W.trap.groupTip(!shut) });
+  });
+}
 const fwFit = <R>(el: HTMLElement, h: number, draw: (h: number) => R) => { let r = draw(h); const l = $('.fw-l', el) as HTMLElement, over = l.scrollHeight - l.clientHeight; if (over > 0) r = draw(h - over - 1); return r };
 const fwBox = (el: WinEl): [number, number] => { const l = $('.fw-l', el) as HTMLElement, cs = getComputedStyle(l); return (el._box = [l.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), l.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom)]) };
 const heat = (v: number, mx: number) => `background:color-mix(in srgb,var(${v >= 0 ? '--up' : '--down'}) ${Math.round(Math.min(1, Math.abs(v) / (mx || 1)) * 22)}%,transparent)`;
@@ -195,30 +213,47 @@ const DRAW: Record<string, (el: WinEl, arg: string) => void> = {
     fwHead(el, W.win.depthT(uw), `${uw ? W.scatter.uwSub : W.scatter.pfSub} · ${perLabel(F)} · ${filtTxt(F)}`);
     // UD130: the card's Top 30 / Top 100 / All, one choice for both
     const k = $('.fw-k', el) as HTMLElement; k.classList.add('fw-tbar'); k.innerHTML = `<div class="g">${topSeg(uw)}</div>`; wireTop(k);
-    ($('.fw-c', el) as HTMLElement).style.gridTemplateColumns = '';
-    const [w, h] = fwBox(el), l = $('.fw-l', el) as HTMLElement;
-    l.innerHTML = `<div class="cv" id="scW" style="position:relative;width:${w}px;height:${Math.max(200, h - 40)}px"></div><div class="cnote" id="scWn"></div>`;
-    drawScatter($('#scW', el) as HTMLElement, res.rows, res.mode, $('#scWn', el) as HTMLElement, { quads: 'out' });
+    // the list first, as wide as its columns (at most about half the window); the scatter takes every pixel left (the
+    // user 2026-12-06: "full in saja agar scatterplot bs luas")
     type DR = M.Row & { _id: string; _q: string };
     const rows: DR[] = res.rows.filter(x => x.n > 0).map(x => Object.assign({ _id: x.t, _q: `${x.t} ${x.name} ${x.sector}` }, x)), rk = new Map(rows.slice().sort((a, b) => (uw ? a.val - b.val : b.val - a.val)).map((x, i) => [x.t, i + 1]));
-    const cols: Col<DR>[] = [{ k: 'rk', l: W.win.cols.rank, v: x => rk.get(x.t) as number, h: x => String(rk.get(x.t)) }, { k: 't', l: W.win.cols.t, txt: true, cls: 'l tn', v: x => x.t, h: x => `<b>${esc(x.t)}</b><span title="${esc(x.name)}">${esc(x.name)}</span>` },
+    const cols: Col<DR>[] = [{ k: 'rk', l: W.win.cols.rank, v: x => rk.get(x.t) as number, h: x => String(rk.get(x.t)) }, { k: 't', l: W.win.cols.t, txt: true, cls: 'l tn', v: x => x.t, h: x => `<div class="stk">${logo(x.t, 20)}<div><b>${esc(x.t)}</b><span title="${esc(x.name)}">${esc(x.name)}</span></div></div>` },
       { k: 'sector', l: W.win.cols.sector, txt: true, v: x => x.sector, h: x => esc(x.sector) }, { k: 'dpt', l: uw ? W.win.cols.depth : W.win.cols.gain, v: x => x.dpt, h: x => `<span class="${M.cls(x.dpt)}">${M.fPct(x.dpt, 1)}</span>` },
       { k: 'val', l: uw ? W.win.cols.loss : W.win.cols.gain, v: x => x.val, h: x => `<span class="${M.cls(x.val)}">${M.fRp(x.val)}</span>` }, { k: 'n', l: uw ? W.win.cols.uw : W.win.cols.pf, v: x => x.n / (x.held || 1), h: x => esc(W.table.of(x.n, x.held)) }];
-    ($('.fw-r', el) as HTMLElement).innerHTML = fwTable('depth', cols, rows, { def: { k: 'val', dir: uw ? 1 : -1 }, selId: S.SEL ?? undefined, title: W.win.depthTable(uw), sub: W.win.depthTableS(rows.length, uw, perLabel(F)), search: true });
-    fwWireTable(el, 'depth', { onRow: t => { S.SEL = t; hooks.render(true) } });
+    const fr = $('.fw-r', el) as HTMLElement, c = $('.fw-c', el) as HTMLElement;
+    fr.innerHTML = fwTable('depth', cols, rows, { def: { k: 'val', dir: uw ? 1 : -1 }, selId: S.SEL ?? undefined, title: W.win.depthTable(uw), sub: W.win.depthTableS(rows.length, uw, perLabel(F)), search: true });
+    fwWireTable(el, 'depth', { onRow: t => hooks.select(t) });
+    c.style.gridTemplateColumns = '';
+    if (innerWidth >= 760) {
+      const tw = $('.fw-tw', fr) as HTMLElement, tb = $('table', tw) as HTMLElement, cs = getComputedStyle(fr);
+      const want = Math.ceil(tb.scrollWidth + (tw.offsetWidth - tw.clientWidth) + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + 1);
+      c.style.gridTemplateColumns = `minmax(0,1fr) ${Math.min(want, Math.round(c.clientWidth * 0.5))}px`;
+    }
+    const [w, h] = fwBox(el), l = $('.fw-l', el) as HTMLElement;
+    l.innerHTML = `<div class="cv" id="scW" style="position:relative;width:${w}px;height:${Math.max(240, h - 30)}px"></div><div class="cnote" id="scWn"></div>`;
+    // the list follows the chart's view (the user 2026-12-06, "B: hanya grafik dan daftar di jendela"): zoomed (the wheel,
+    // a drag, a Ctrl/⌘ box), it lists the stocks in view; the page's Stocks table never changes with it
+    const sub = $('.fw-dt span', fr) as HTMLElement | null, tbl = $('table[data-tb="depth"]', fr) as HTMLElement | null;
+    const onView = (inView: Set<string> | null) => {
+      if (!tbl) return;
+      $$('tbody tr[data-id]', tbl).forEach(tr => tr.classList.toggle('zo', !!inView && !inView.has(tr.dataset.id as string)));
+      if (sub) sub.textContent = inView ? W.win.depthTableIn(inView.size, rows.length, uw, perLabel(F)) : W.win.depthTableS(rows.length, uw, perLabel(F));
+    };
+    drawScatter($('#scW', el) as HTMLElement, res.rows, res.mode, $('#scWn', el) as HTMLElement, { quads: 'out', onView });
     ($('.fw-f', el) as HTMLElement).hidden = false; ($('.fw-f', el) as HTMLElement).innerHTML = readText(false, W.win.depthRead);
   },
+
   // 4 · one stock: big buy and sell days on the price, Broker P&L and brokers x the last 10 sessions
   stock(el, t) {
     const f = $('.fw-f', el) as HTMLElement; f.hidden = true; el._lwc?.remove(); el._lwc = null;
     const F = winF(), per = period(F), d = detail(t, F, per), info = S.u?.info.get(t), k = $('.fw-k', el) as HTMLElement;
-    fwHead(el, `${t} · ${info?.name ?? t}`, `${info?.sector ?? '—'} · ${info?.industry ?? '—'} · ${perLabel(F)}`);
+    fwHead(el, `${t} · ${info?.name ?? t}`, `${info?.sector ?? '—'} · ${info?.industry ?? '—'} · ${perLabel(F)}`, logo(t, 22));
     const rg = d?.r, dates = d?.prep?.dates ?? [];
     const curP = per ? { from: per.from, to: per.to } : null;
     const segs = [...M.PRESETS.map(p => [p, p]), ['CUS', W.bar.custom]].map(([v, l]) => `<button type="button" data-v="${v}" class="${F.per === v ? 'on' : ''}" aria-pressed="${F.per === v}"${v === 'CUS' ? ` title="${esc(F.cus ? W.bar.customSet(M.fDY(F.cus.from), M.fDY(F.cus.to)) : W.bar.customTip)}"` : ''}>${l}</button>`).join('');
     k.classList.add('fw-tbar');
     k.innerHTML = `<div class="g"><span class="plab">${W.stock.stockL}</span><button type="button" class="pkb fw-tj" aria-haspopup="dialog" aria-expanded="false"><b class="pk-t">${esc(t)}</b><span class="fw-tjn">${esc(info?.name ?? '')}</span><svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><div class="g"><span class="plab">${W.stock.brokerL}</span>${pickBtn('brk', S.F.brk)}</div><div class="g" title="${esc(W.stock.periodTip)}"><span class="plab">${W.stock.periodL}</span><div class="seg sm wper" role="group" aria-label="${W.stock.periodL}">${segs}</div>${rg && d?.prep ? `<span class="fw-pv">${M.fDY(dates[rg.s0])} – ${M.fDY(dates[rg.E - 1])}<i>${esc(W.stock.sessions(rg.W))}</i></span>` : ''}</div><span class="fw-tbn">${S.canCustom ? W.stock.pageNote : W.stock.ownNote}${d?.bundle?.site === 'live' ? ' ' + W.stock.liveCut : ''}</span>`;
-    ($('.fw-tj', k) as HTMLElement).onclick = e => { e.stopPropagation(); openTickJump(e.currentTarget as HTMLElement, t, x => { if (!FW) return; FW.arg = x; S.SEL = x; history.replaceState(null, '', `#/stock/${x}`); hooks.render(true) }) };
+    ($('.fw-tj', k) as HTMLElement).onclick = e => { e.stopPropagation(); openTickJump(e.currentTarget as HTMLElement, t, x => { if (!FW) return; FW.arg = x; history.replaceState(null, '', `#/stock/${x}`); hooks.select(x); fwDraw() }) };
     $$('.pkb[data-pk]', k).forEach(b => (b.onclick = e => { e.stopPropagation(); openPicker(b, (kk, v) => { (S.F as any)[kk] = v; hooks.render(true) }) }));
     $$('.wper button', k).forEach(b => (b.onclick = e => {
       e.stopPropagation(); const v = b.dataset.v as string;
@@ -330,6 +365,6 @@ export function route() {
   const m = location.hash.match(ROUTE); if (!m || !S.u) return;
   const t = m[1].toUpperCase(); if (!S.u.info.has(t)) return;
   if (FW?.id === 'stock' && FW.arg === t) return;
-  S.SEL = t; hooks.render(true); fwOpen('stock', t);
+  hooks.select(t); fwOpen('stock', t);
 }
 export { closePicker, PINS };

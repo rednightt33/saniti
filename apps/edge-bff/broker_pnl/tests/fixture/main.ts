@@ -14,6 +14,7 @@ import { start } from '../../src/app.ts';
 import { LWREG } from '../../src/lw.ts';
 import { PnlError } from '../../src/api.ts';
 import type { AggregateAnswer, PnlApi } from '../../src/types.ts';
+import { issuerLogoSrc } from '../../../shared/issuer-logos.ts';
 import { aggregate, build, custom } from './files.ts';
 // the repository's Accumulation criteria, as edge-bff serves them to the admin (the production page never imports the file)
 import CRIT from '../../../catalog/broker_pnl_criteria.json';
@@ -42,6 +43,10 @@ const api: PnlApi = {
   custom: async (from, to) => { calls.custom++; await wait(30); return custom(B, from, to) },
   can: async cap => p.get('lab') !== '0' && cap === 'broker_pnl_lab.custom',
   nav: (route, ticker) => { ((window as any).__nav ??= []).push({ route, ticker }) },
+  // the Terminal's logo list: every stock named (the look check's server answers AAAA's image and refuses the others, which
+  // fall back to their monogram), as the Corporate Actions fixture; ?nologo=1: no list
+  logos: async () => (p.get('nologo') === '1' ? {} : Object.fromEntries(Object.keys(B.bundles).map(t => [t, t.toLowerCase() + '01']))),
+  logoSrc: issuerLogoSrc,
 };
 (window as any).__heal = () => { fail = false };
 (window as any).__charts = () => LWREG.size;          // D-16: the charts the page holds

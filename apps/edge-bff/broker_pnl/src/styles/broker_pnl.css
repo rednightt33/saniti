@@ -71,12 +71,20 @@ svg{flex:none}
 .pk.pk1{width:min(420px,calc(100vw - 24px))}.pk-one{max-height:340px;overflow:auto;padding:6px 0 8px;margin-top:8px;border-top:1px solid var(--border)}
 .pk-o{all:unset;box-sizing:border-box;display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:8px;align-items:center;width:100%;height:30px;padding:0 12px;font-size:12px;cursor:pointer}
 .pk-o:hover,.pk-o:focus-visible{background:var(--surface-2)}.pk-o.cur{background:var(--surface-2)}.pk-o.cur .pk-t{text-decoration:underline}
-/* the Custom date popover */
-.cusp{padding:12px;min-width:300px}.cusp-r{display:flex;gap:10px}.cusp-r label{display:grid;gap:4px;font-size:11.5px;color:var(--text-3)}
-.cusp-r input{height:28px;padding:0 6px;border:1px solid var(--border);border-radius:6px;font:inherit;font-size:12.5px;color:var(--text);background:var(--surface)}
-.cusp-e{min-height:0;margin-top:6px;font-size:12px;color:var(--red-tag)}.cusp-e:empty{display:none}
-.cusp-h{margin-top:10px;font-size:11.5px;color:var(--text-3);line-height:1.45;max-width:300px}
-.cusp-f{display:flex;justify-content:flex-end;gap:6px;margin-top:10px}
+/* the Custom period popover (the user 2026-12-06: "ugly pop up window"): the design system's popover (.pop) with its fields
+   (.field, .inp.sm), the bounds as a calm grey line, a refusal as the field error (.ferr), Alt+B as keys */
+.cusp{position:fixed;z-index:10050;width:300px;padding:var(--s-5) var(--s-6) var(--s-6)}
+.cusp-t{font-size:var(--fs-12);font-weight:var(--fw-semibold);color:var(--text);margin-bottom:var(--s-4)}
+.cusp-r{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:end;gap:var(--s-3)}
+.cusp-r .inp{width:100%;font-variant-numeric:tabular-nums;color:var(--text)}
+.cusp-r .inp[aria-invalid="true"]{border-color:var(--red)}
+.cusp-to{height:var(--h-sm);display:grid;place-items:center;color:var(--text-3)}
+.cusp .ferr{display:block;margin-top:var(--s-3);font-size:var(--fs-xs);line-height:1.4;color:var(--red)}.cusp .ferr[hidden]{display:none}
+.cusp-n{display:flex;justify-content:space-between;gap:var(--s-4);margin-top:var(--s-3);font-size:var(--fs-xs);color:var(--text-3);font-variant-numeric:tabular-nums}
+.cusp-len{color:var(--text-2)}.cusp-len.over{color:var(--text);font-weight:var(--fw-semibold)}
+.cusp-h{margin-top:var(--s-5);padding-top:var(--s-4);border-top:1px solid var(--border);font-size:var(--fs-xs);color:var(--text-3);line-height:1.5}
+.cusp-h kbd{margin:0 1px}
+.cusp-f{display:flex;justify-content:flex-end;gap:var(--s-3);margin-top:var(--s-5)}
 /* Alt+B's period picker */
 .rs-ov{position:fixed;z-index:1300;cursor:crosshair;touch-action:none}.rs-band{position:absolute;top:0;bottom:0;background:color-mix(in srgb,var(--blue) 14%,transparent)}
 .rs-l{position:absolute;top:0;bottom:0;width:0;border-left:1px solid var(--blue)}.rs-d{position:absolute;top:0;bottom:0;width:0;border-left:1px dashed var(--blue)}
@@ -99,6 +107,11 @@ svg{flex:none}
 .crow.shut .crl{position:static;width:100%;height:40px;flex-direction:row;padding:0 12px;gap:8px;border-radius:8px}
 .crow.shut .crl .rl{writing-mode:horizontal-tb;font-size:12px}
 .crow.shut .crl .rh{font-size:12px;color:var(--text-3);margin-left:4px}
+/* a shut row keeps its body, hidden (the user 2026-12-06: a collapse is instant: a class, not a drawing) */
+.crow.shut>.rowA{display:none}
+/* the stocks row keeps its table laid out while shut (content-visibility: hidden keeps the rendering state, so opening it
+   again does not lay out a long table anew) */
+.crow.shut>.dg1{content-visibility:hidden;height:0!important;overflow:hidden}
 
 /* ---------- the Charts row ---------- */
 .rowA{display:grid;grid-template-columns:minmax(620px,1.5fr) minmax(0,1fr) minmax(0,1fr);gap:16px;height:452px}
@@ -203,7 +216,7 @@ svg{flex:none}
 .tbl th.sort{cursor:pointer}
 .tbl th .ar{font-size:9px;margin-left:2px}
 .tbl th.sort:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--focus-ring)}
-.tbl td .nmx{display:block;font-size:var(--fs-xs);color:var(--text-3);max-width:118px;overflow:hidden;text-overflow:ellipsis;line-height:13px}
+.tbl td .nmx{display:block;font-size:var(--fs-xs);color:var(--text-3);max-width:106px;overflow:hidden;text-overflow:ellipsis;line-height:13px}
 .tbl td.sk{line-height:15px}
 .tbl.padat td{height:40px}
 #mt th,#mt td{padding:0 7px}#mt th:first-child,#mt td:first-child{padding-left:16px}#mt th:last-child,#mt td:last-child{padding-right:16px}
@@ -378,6 +391,57 @@ body.fw-drag,body.fw-drag *{user-select:none!important}
 .es-skel{display:grid;gap:8px;margin-bottom:16px}.es-skel i{display:block;height:10px;border-radius:4px;background:var(--surface-2);animation:es-p 1.2s ease-in-out infinite}.es-skel i:nth-child(2){width:80%}.es-skel i:nth-child(3){width:60%}
 @keyframes es-p{50%{opacity:.45}}
 
+/* the box of a Ctrl/⌘ drag on Depth vs size (shared/chart-zoom.ts `box`; the user 2026-12-06): a semi-transparent area,
+   zoomed to on release */
+.zbox{position:absolute;z-index:3;pointer-events:none;border:1px solid var(--text-2);border-radius:2px;background:color-mix(in srgb,var(--text) 9%,transparent)}
+/* the selected stock's label on the scatter, readable over the dots it may cover */
+:is(.brp,.fw-l) .cv text.sell{paint-order:stroke;stroke:var(--surface);stroke-width:3px;stroke-linejoin:round}
+/* the depth window's list follows the chart's view: the stocks out of it are not listed */
+.fw-tb tr.zo{display:none}
+/* the issuer logos (logos.ts; the Watchlist's, the Radar's and Corporate Actions' look): a round logo, the stock's first
+   letter where there is none */
+.slg{display:inline-grid;place-items:center;flex:none;border-radius:50%;background:var(--sel);color:var(--text-2);font-size:var(--fs-2xs);font-weight:var(--fw-semibold);overflow:hidden;vertical-align:middle}
+img.slg{object-fit:cover;background:var(--surface-2)}
+.slg[data-l]::before{content:attr(data-l)}   /* the letter drawn, not written: a ticker beside it reads as itself */
+.stk{display:flex;align-items:center;gap:8px;min-width:0}.stk>div{min-width:0}
+#mt td.sk .stk{gap:7px}
+.tk2 .slg{margin-right:7px}
+.fw-tt .slg{margin-right:8px;vertical-align:-5px}
+.fw-tb td.tn .stk>div{min-width:0}
+.fw-tb td.tn span.slg{display:inline-grid;font-size:var(--fs-2xs);color:var(--text-2);overflow:hidden}
+/* the ticker search (search.ts): the Terminal's search box (terminal.css .gp-*), on the design system's tokens */
+.sp-back{position:fixed;inset:0;z-index:10100;display:flex;justify-content:center;align-items:flex-start;padding:12vh 16px 16px;background:color-mix(in srgb,var(--text) 16%,transparent)}
+.sp-dlg{width:min(720px,100%);max-height:100%;display:flex;flex-direction:column;overflow:hidden;background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow-lg);animation:sp-in .12s ease-out}
+@keyframes sp-in{from{opacity:0;transform:translateY(-4px)}}
+.sp-bar{min-height:58px;display:grid;grid-template-columns:20px minmax(0,1fr) auto;align-items:center;gap:10px;padding:0 16px;border-bottom:1px solid var(--border);color:var(--text-3)}
+.sp-bar .sp-in{width:100%;height:20px;padding:0;margin:0;border:0;outline:0;background:transparent;color:var(--text);font:400 14px/20px var(--sans);box-shadow:none}
+.sp-bar .sp-in:focus,.sp-bar .sp-in:focus-visible{outline:0;box-shadow:none}
+.sp-keys{display:flex;align-items:center;gap:6px;font-size:var(--fs-12)}
+.sp-keys kbd{padding:3px 8px;font-size:var(--fs-12)}
+.sp-head{min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px 7px}
+.sp-lab{color:var(--text-3);font-size:var(--fs-12);font-weight:var(--fw-medium)}
+.sp-tog{height:28px;display:inline-flex;align-items:center;gap:8px;padding:0 9px 0 10px;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--text-3);font-size:11px;font-weight:var(--fw-medium);white-space:nowrap;cursor:pointer}
+.sp-tog:hover{background:var(--hover);color:var(--text)}
+.sp-tog:focus-visible{outline:none;box-shadow:0 0 0 2px var(--focus-ring)}
+.sp-trk{position:relative;width:24px;height:14px;border-radius:999px;background:var(--border);transition:background .15s}
+.sp-knob{position:absolute;top:2px;left:2px;width:10px;height:10px;border-radius:50%;background:var(--surface);box-shadow:var(--shadow-sm);transition:transform .15s}
+.sp-tog.on{border-color:var(--text);background:var(--text);color:var(--surface)}
+.sp-tog.on .sp-trk{background:color-mix(in srgb,var(--surface) 35%,transparent)}
+.sp-tog.on .sp-knob{transform:translateX(10px)}
+.sp-list{flex:1 1 auto;min-height:0;max-height:392px;overflow:auto;padding:4px 7px 8px}
+.sp-grp{padding:11px 10px 5px;color:var(--text-3);font-size:10px;font-weight:var(--fw-semibold)}
+.sp-row{display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;gap:11px;padding:9px 10px;border-radius:8px;color:var(--text);cursor:pointer}
+.sp-row.on{background:var(--sel)}
+.sp-row .slg{width:32px;height:32px;font-size:11px}
+.sp-meta{min-width:0;display:flex;flex-direction:column;gap:3px}
+.sp-t{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:var(--fw-semibold)}
+.sp-cur{padding:1px 6px;border-radius:999px;background:var(--sel);color:var(--text-3);font-size:10px;font-weight:var(--fw-medium)}
+.sp-row.on .sp-cur{background:var(--surface)}
+.sp-n{overflow:hidden;color:var(--text-3);font-size:var(--fs-12);text-overflow:ellipsis;white-space:nowrap}
+.sp-sec{color:var(--text-3);font-size:11px;font-weight:var(--fw-medium);white-space:nowrap}
+.sp-empty{margin:0;padding:28px 16px;color:var(--text-3);font-size:var(--fs-12);text-align:center}
+.sp-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 13px;border-top:1px solid var(--border);background:var(--hover);color:var(--text-3);font-size:10px}
+@media (max-width:544px){.sp-back{padding-top:16px}.sp-keys,.sp-sec{display:none}.sp-row{grid-template-columns:34px minmax(0,1fr)}.sp-foot span:last-child{display:none}}
 /* ---------- every width (D-17) ---------- */
 @media (max-width:1380px){
   .rowA{grid-template-columns:repeat(2,minmax(0,1fr));height:auto}
@@ -413,4 +477,4 @@ body.fw-drag,body.fw-drag *{user-select:none!important}
   .head h1{font-size:var(--fs-2xl)}
 }
 @media (pointer:coarse){.tb{--hit-x:4px;--hit-y:4px}.lgd2{--hit-y:2px}}
-@media (prefers-reduced-motion:reduce){.es-skel i{animation:none}.fw-cx i,.fw-split::after,.fw-vsplit::after{transition:none}}
+@media (prefers-reduced-motion:reduce){.es-skel i{animation:none}.fw-cx i,.fw-split::after,.fw-vsplit::after{transition:none}.sp-dlg{animation:none}.sp-trk,.sp-knob{transition:none}}

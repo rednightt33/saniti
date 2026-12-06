@@ -382,6 +382,12 @@ def test_the_page_app_is_served_with_the_corporate_actions_policy(gw, monkeypatc
     r = gw.get('/broker_pnl-app/')
     assert r.status_code == 200 and 'broker_pnl' in r.text
     assert r.headers['content-security-policy'] == gw.get('/corp_actions-app/').headers['content-security-policy']
+    # the issuer logos (the user 2026-12-06: "tambahkan company logo di ... broker P&L"): the Terminal's logo list is a
+    # presigned bucket URL, so the page takes the Watchlist's policy, as the Radar and Corporate Actions do; the images
+    # come from this origin
+    assert r.headers['content-security-policy'] == main.WATCHLIST_CSP
+    assert "connect-src 'self' https://*.t3.storageapi.dev;" in r.headers['content-security-policy']
+    assert "img-src 'self' data: blob:;" in r.headers['content-security-policy']
     assert gw.get('/broker_pnl-app/assets/index-abc123.js').status_code == 200
     assert gw.get('/broker_pnl').status_code == 200
 

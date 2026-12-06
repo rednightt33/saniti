@@ -8,9 +8,11 @@ import * as M from './model.ts';
 import { S, UI, boot, detail, filtTxt, hooks, isDef, perLabel, pricesThrough, result, retry, retryReturns, resetViews, type Res } from './state.ts';
 import { bgClose, menuOpen } from './groups.ts';
 import { lwDrop, LWZ } from './lw.ts';
-import { drawScatter, fwx, renderInv, renderTrap, topSeg, wireTop } from './cards.ts';
+import { drawScatter, fwx, markTop, renderInv, renderTrap, scattersRedraw, scattersSelect, topSeg, wireTop } from './cards.ts';
+import { logo } from './logos.ts';
+import { openSearch, opensOn, searchClose, searchOpen } from './search.ts';
 import { closePicker, cusClose, cusPop, openPicker, pickBtn, rsEnd, rsHost, rsOpen, rsStart, rsTrack } from './controls.ts';
-import { FW, fit, fwClose, fwDraw, fwOpen, route, winCustom } from './windows.ts';
+import { FW, fit, fwClose, fwDraw, fwGroup, fwMark, fwOpen, route, winCustom } from './windows.ts';
 import type { PnlApi } from './types.ts';
 import { BEH, W } from './words.ts';
 
@@ -80,7 +82,7 @@ function mainTable(res: Res) {
   const uw = res.mode === 'uw', F = S.F, per = res.per, ret = S.ret;
   const tdn = (v: number, f: (x: number) => string) => (M.fin(v) ? `<td class="${M.cls(v)}">${f(v)}</td>` : '<td class="zero">—</td>');
   const cols: Col[] = [
-    { k: 't', l: W.table.cols.t, c: 'l', v: r => r.t, h: r => `<td class="l sk"><span class="sym">${esc(r.t)}</span><span class="nmx" title="${esc(r.name)}">${esc(r.name)}</span></td>` },
+    { k: 't', l: W.table.cols.t, c: 'l', v: r => r.t, h: r => `<td class="l sk"><div class="stk">${logo(r.t, 20)}<div class="stn"><span class="sym">${esc(r.t)}</span><span class="nmx" title="${esc(r.name)}">${esc(r.name)}</span></div></div></td>` },
     { k: 'ss', l: W.table.cols.ss, c: 'l', v: r => r.sector, h: r => `<td class="l"><span class="secp2" title="${esc(r.sector)}">${esc(r.sector)}</span></td>` },
     { k: 'last', l: W.table.cols.last(nb(M.fD(per?.to))), v: r => r.last, h: r => `<td>${M.fPx(r.last)}</td>` },
     { k: 'chg', l: W.table.cols.chg(perLabel(F)), v: r => (M.fin(r.chg) ? r.chg : -9), h: r => tdn(r.chg, v => M.fPct(v, 1)) },
@@ -121,9 +123,19 @@ function mainTable(res: Res) {
    <div class="tbl-foot"><span>${W.table.foot}</span>${S.retErr ? `<span class="rtf" role="status">${esc(W.table.retFailed)} <button type="button" class="lnk" id="retryRet">${W.status.retry}</button></span>` : ''}</div></div>`;
 }
 /* ---------- the collapsible rows (the Screener's rail ribbon) ---------- */
-function crow(k: string, label: string, n: number, unit: string, body: () => string) {
-  const shut = UI.COLL[k];
-  return `<div class="crow${shut ? ' shut' : ''}"><button type="button" class="crl" data-c="${k}" aria-expanded="${!shut}" title="${esc(shut ? W.ribbon.show(label.toLowerCase()) : W.ribbon.hide(label.toLowerCase()))}">${CHEV(shut ? 'r' : 'l')}<span class="rl">${esc(label)}</span><span class="rc">${n}</span>${shut ? `<span class="rh">${esc(W.ribbon.hidden(n, unit))}</span>` : ''}</button>${shut ? '' : body()}</div>`;
+const ROWS: Record<string, () => [string, number, string]> = {
+  charts: () => [W.ribbon.charts, 3, W.ribbon.cards],
+  stocks: () => [W.ribbon.stocks, result().rows.length, W.ribbon.stocksUnit],
+};
+/** a rail's button (its chevron, label, count and, shut, what it hides) */
+function crlInner(k: string) {
+  const shut = UI.COLL[k], [label, n, unit] = ROWS[k]();
+  return `${CHEV(shut ? 'r' : 'l')}<span class="rl">${esc(label)}</span><span class="rc">${n}</span>${shut ? `<span class="rh">${esc(W.ribbon.hidden(n, unit))}</span>` : ''}`;
+}
+/** a row and its rail; its body is always there, a shut row hides it (a collapse is a class, not a drawing) */
+function crow(k: string, body: string) {
+  const shut = UI.COLL[k], label = ROWS[k]()[0];
+  return `<div class="crow${shut ? ' shut' : ''}" data-row="${k}"><button type="button" class="crl" data-c="${k}" aria-expanded="${!shut}" title="${esc(shut ? W.ribbon.show(label.toLowerCase()) : W.ribbon.hide(label.toLowerCase()))}">${crlInner(k)}</button>${body}</div>`;
 }
 let view: HTMLElement;
 function statusHtml() {
@@ -131,67 +143,155 @@ function statusHtml() {
   if (S.status === 'empty') return `<div class="es-wrap"><div class="card es-card" role="status"><h2>${W.status.empty}</h2><p>${W.status.emptySub}</p><button class="btn sm es-retry" type="button">${W.status.retry}</button></div></div>`;
   return `<div class="es-wrap"><div class="card es-card es-error" role="alert"><h2>${W.status.failed}</h2><p>${esc(S.error?.message || W.err.unavailable)}</p><button class="btn sm es-retry" type="button">${W.status.retry}</button></div></div>`;
 }
-/* ---------- the page ---------- */
+/* ---------- the page: a full drawing for new data or new filters ---------- */
+/** the charts row was shut when it had something new to draw: it is drawn when it opens */
+let chartsStale = false;
 function renderMain(keepScroll = false) {
-  const res = result(), uw = res.mode === 'uw', sel = () => res.rows.find(r => r.t === S.SEL) ?? null;
+  const res = result(), uw = res.mode === 'uw';
   // the table's order decides the first selection (prototype 1704)
   const tableHtml = mainTable(res);
   if (UI.INVT !== S.SEL) { UI.INVSEL = null; UI.INVHIDE.clear(); UI.INVT = S.SEL }
-  const r = sel(), d = r ? detail(r.t) : null;
   // the table box's own scroll (sideways at a narrow width, down a long list) is kept across a drawing
   const tw0 = $('#stk .tbl-wrap', view), keep = keepScroll && tw0 ? [tw0.scrollLeft, tw0.scrollTop] : null;
   lwDrop(view);
   view.innerHTML = `
   <div class="frz"><div class="head"><div><h1>${W.page.title}</h1><p class="muted">${W.page.purpose}</p></div><div class="rt">${pills()}</div></div>
   ${toolbar()}</div>
-  ${crow('charts', W.ribbon.charts, 3, W.ribbon.cards, () => `<div class="rowA">
+  ${crow('charts', `<div class="rowA">
     <section class="card tc" id="trap" aria-label="${W.trap.title}"></section>
     <section class="card brp inv" id="invc" aria-label="${W.inv.titleNone}"></section>
     <section class="card brp" id="depth" aria-label="${uw ? W.scatter.uw : W.scatter.pf}"><div class="card-h"><div class="ttl"><h3>${uw ? W.scatter.uw : W.scatter.pf}${fwx('depth', W.scatter.expand)}</h3><span class="ttl-s">${uw ? W.scatter.uwSub : W.scatter.pfSub}</span></div><span class="pctl">${topSeg(uw)}</span></div>
       <div class="cbody"><div class="cv" id="sc"></div><div class="cnote" id="scn"></div></div></section>
   </div>`)}
-  ${crow('stocks', W.ribbon.stocks, res.rows.length, W.ribbon.stocksUnit, () => `<div class="dg1">${tableHtml}</div>`)}`;
+  ${crow('stocks', `<div class="dg1">${tableHtml}</div>`)}`;
   bindToolbar(view);
   wireTop(view);
-  $$('.crl', view).forEach(b => b.addEventListener('click', () => { const k = b.dataset.c as string; UI.COLL[k] = !UI.COLL[k]; render(true) }));
-  if (!UI.COLL.charts) {
-    if (res.waiting || res.failed) { ($('#scn', view) as HTMLElement).textContent = res.waiting ?? '' }
-    else drawScatter($('#sc', view) as HTMLElement, res.rows, res.mode, $('#scn', view) as HTMLElement);
-    // the period's figures still coming (or not readable): the cards say so, never "no stock" (D-12)
-    const note = res.waiting ?? res.failed?.message ?? null;
-    if (note) for (const [id, h] of [['#trap', W.trap.title], ['#invc', W.inv.titleNone]]) ($(id, view) as HTMLElement).innerHTML = `<div class="card-h"><h3>${esc(h)}</h3></div><div class="tc-empty" role="status">${esc(note)}</div>`;
-    else { renderTrap($('#trap', view) as HTMLElement, r, d); renderInv($('#invc', view) as HTMLElement, r, d) }
-  }
-  $$('[data-retry-stock]', view).forEach(b => (b.onclick = () => retry('stocks', S.SEL as string)));
+  $$('.crl', view).forEach(b => b.addEventListener('click', () => toggleRow(b.dataset.c as string)));
+  drawCharts(res);
   const rr = $('#retryRes', view); if (rr) rr.onclick = () => { for (const k of [...S.files.keys()]) if (S.files.get(k)?.err) S.files.delete(k); for (const k of [...S.custom.keys()]) if (S.custom.get(k)?.err) S.custom.delete(k); S.version++; render() };
-  if (UI.COLL.stocks) return;
   const tw = $('#stk .tbl-wrap', view) as HTMLElement;
   if (tw) {
     if (keep) { tw.scrollLeft = keep[0]; tw.scrollTop = keep[1] }
     // the ticker column stays at the left while the table scrolls sideways; a line marks its edge then
     const edge = () => tw.classList.toggle('sx', tw.scrollLeft > 0); edge(); tw.addEventListener('scroll', edge, { passive: true });
+    wireTable(tw, uw);
   }
   const rt = $('#retryRet', view); if (rt) rt.addEventListener('click', () => void retryReturns());
-  const curDir = () => (UI.SORT.k ? UI.SORT.dir : uw ? 1 : -1);
-  $$('#mt th.sort', view).forEach(th => { const go = () => { const k = th.dataset.k as string; if ((UI.SORT.k || 'unr') === k) UI.SORT = { k, dir: -curDir() }; else UI.SORT = { k, dir: ASC_FIRST(k, uw) ? 1 : -1 }; render(true); ($(`#mt th[data-k="${CSS.escape(k)}"]`, view) as HTMLElement)?.focus() }; th.addEventListener('click', go); th.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go() } }) });
-  const pickRow = (t: string, focus: boolean) => { S.SEL = t; render(true); if (focus) ($(`#mt tr[data-t="${CSS.escape(t)}"]`, view) as HTMLElement)?.focus() };
-  $$('#mt tbody tr[data-t]', view).forEach(tr => {
-    const t = tr.dataset.t as string;
-    tr.addEventListener('click', e => { if ((e.target as HTMLElement).closest('.chvb')) { S.SEL = t; render(true); fwOpen('stock', t); return } pickRow(t, false) });
-    tr.addEventListener('keydown', e => {
-      if (e.target !== tr) return;
-      if (e.key === 'Enter') { e.preventDefault(); S.SEL = t; render(true); fwOpen('stock', t); return }
-      if (e.key === ' ') { e.preventDefault(); pickRow(t, true); return }
-      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const n = (e.key === 'ArrowDown' ? tr.nextElementSibling : tr.previousElementSibling) as HTMLElement | null; if (n?.dataset.t) pickRow(n.dataset.t, true) }
-    });
-  });
   const r2 = $('#rst2', view); if (r2) r2.addEventListener('click', e => { e.preventDefault(); S.F = M.fresh(); render() });
-  // the selected stock's Terminal (D-07): its button sits in the cost card's head since the side panel went (2026-12-05)
-  const ot = $('#openT', view); if (ot) ot.addEventListener('click', () => S.api.nav('terminal', S.SEL as string));
-  // the stocks row fills the window under the frozen header on a wide screen (the table alone since 2026-12-05)
+  sizeTable();
+}
+/** the stocks row fills the window under the frozen header on a wide screen (the table alone since 2026-12-05) */
+function sizeTable() {
   const dg = $('.dg1', view), fz = $('.frz', view);
   if (dg && fz) dg.style.height = innerWidth > 1000 ? Math.max(480, innerHeight - fz.offsetHeight - 16 - parseFloat(getComputedStyle(view).paddingBottom)) + 'px' : '';
 }
+/** the Charts row: the scatter and the selected stock's cards (none while the row is shut: drawn when it opens) */
+function drawCharts(res: Res = result()) {
+  if (UI.COLL.charts) { chartsStale = true; return }
+  chartsStale = false;
+  const sc = $('#sc', view), scn = $('#scn', view); if (!sc || !scn) return;
+  if (res.waiting || res.failed) scn.textContent = res.waiting ?? '';
+  else drawScatter(sc, res.rows, res.mode, scn);
+  drawCards(res);
+}
+/** the selected stock's two cards (the cost card and the inventory card) */
+function drawCards(res: Res = result()) {
+  if (UI.COLL.charts) { chartsStale = true; return }
+  const trap = $('#trap', view), inv = $('#invc', view); if (!trap || !inv) return;
+  // the period's figures still coming (or not readable): the cards say so, never "no stock" (D-12)
+  const note = res.waiting ?? res.failed?.message ?? null;
+  if (note) { for (const [el, h] of [[trap, W.trap.title], [inv, W.inv.titleNone]] as [HTMLElement, string][]) { (el as HTMLElement & { _lwc?: { remove(): void } | null })._lwc?.remove(); el.innerHTML = `<div class="card-h"><h3>${esc(h)}</h3></div><div class="tc-empty" role="status">${esc(note)}</div>` } return }
+  const r = res.rows.find(x => x.t === S.SEL) ?? null, d = r ? detail(r.t) : null;
+  renderTrap(trap, r, d); renderInv(inv, r, d);
+  wireCards();
+}
+/** the buttons inside the cards: Try again for a stock that could not be read, the selected stock's Terminal (D-07: its
+    button sits in the cost card's head since the side panel went, 2026-12-05) */
+function wireCards() {
+  $$('[data-retry-stock]', view).forEach(b => (b.onclick = () => retry('stocks', S.SEL as string)));
+  const ot = $('#openT', view); if (ot) ot.onclick = () => S.api.nav('terminal', S.SEL as string);
+}
+/** the table's clicks and keys, on its box (the table inside may be drawn again: a sort) */
+function wireTable(tw: HTMLElement, uw: boolean) {
+  const curDir = () => (UI.SORT.k ? UI.SORT.dir : uw ? 1 : -1);
+  const sortBy = (k: string) => { if ((UI.SORT.k || 'unr') === k) UI.SORT = { k, dir: -curDir() }; else UI.SORT = { k, dir: ASC_FIRST(k, uw) ? 1 : -1 }; redrawTable(); ($(`#mt th[data-k="${CSS.escape(k)}"]`, view) as HTMLElement)?.focus() };
+  tw.addEventListener('click', e => {
+    const tg = e.target as HTMLElement, th = tg.closest('#mt th.sort') as HTMLElement | null;
+    if (th) { sortBy(th.dataset.k as string); return }
+    const tr = tg.closest('#mt tbody tr[data-t]') as HTMLElement | null; if (!tr) return;
+    const t = tr.dataset.t as string;
+    if (tg.closest('.chvb')) { setSel(t); fwOpen('stock', t); return }
+    setSel(t);
+  });
+  tw.addEventListener('keydown', e => {
+    const tg = e.target as HTMLElement;
+    if (tg.matches('#mt th.sort') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); sortBy(tg.dataset.k as string); return }
+    if (!tg.matches('#mt tbody tr[data-t]')) return;
+    const t = tg.dataset.t as string;
+    if (e.key === 'Enter') { e.preventDefault(); setSel(t); fwOpen('stock', t); return }
+    if (e.key === ' ') { e.preventDefault(); setSel(t, true); return }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const n = (e.key === 'ArrowDown' ? tg.nextElementSibling : tg.previousElementSibling) as HTMLElement | null; if (n?.dataset.t) setSel(n.dataset.t, true) }
+  });
+}
+
+/* ---------- the light updates: a view-state change draws only what shows it (the user 2026-12-06) ---------- */
+/** the table drawn again in its box (a sort): its scroll and the page around it stay */
+function redrawTable() {
+  const old = $('#mt', view); if (!old) return;
+  const tpl = document.createElement('template'); tpl.innerHTML = mainTable(result());
+  const nt = tpl.content.querySelector('#mt'); if (nt) old.replaceWith(nt);
+}
+/** a stock selected (a row, a dot, a window's row, the search): its row's mark, the scatters' marker, its cards, and a
+    window that shows the selected stock; the table and the scatter are not drawn again. `focus`: the row takes the focus
+    (the keyboard's place); `reveal`: the table scrolls to the row (the search) */
+export function setSel(t: string, focus = false, reveal = focus) {
+  if (!t) return;
+  const prev = S.SEL; S.SEL = t;
+  if (UI.INVT !== S.SEL) { UI.INVSEL = null; UI.INVHIDE.clear(); UI.INVT = S.SEL }
+  $$('#mt tbody tr.on', view).forEach(tr => { if (tr.dataset.t !== t) { tr.classList.remove('on'); tr.setAttribute('aria-selected', 'false'); tr.tabIndex = -1 } });
+  const row = $(`#mt tbody tr[data-t="${CSS.escape(t)}"]`, view);
+  if (row) { row.classList.add('on'); row.setAttribute('aria-selected', 'true'); row.tabIndex = 0; if (reveal) row.scrollIntoView({ block: 'nearest' }); if (focus) row.focus({ preventScroll: !reveal }) }
+  scattersSelect();
+  if (prev !== t) drawCards();
+  if (FW && (FW.id === 'trap' || FW.id === 'inv')) fwDraw();
+  else if (FW?.id === 'depth') fwMark('depth', t);
+}
+/** a rail clicked: its row shut or opened (a class); the charts drawn when they open with something new */
+function toggleRow(k: string) {
+  UI.COLL[k] = !UI.COLL[k];
+  const row = $(`.crow[data-row="${k}"]`, view), b = row && ($('.crl', row) as HTMLElement); if (!row || !b) return;
+  const shut = UI.COLL[k], label = ROWS[k]()[0];
+  row.classList.toggle('shut', shut); b.innerHTML = crlInner(k); b.setAttribute('aria-expanded', String(!shut));
+  b.title = shut ? W.ribbon.show(label.toLowerCase()) : W.ribbon.hide(label.toLowerCase());
+  if (!shut && k === 'charts' && chartsStale) drawCharts();
+  if (!shut && k === 'stocks') sizeTable();
+}
+/** a stock's data arrived (or Try again): the cards of the selected stock and a window that shows it */
+function stockArrived(t: string) {
+  if (S.status !== 'ready') return;
+  if (t === S.SEL) drawCards();
+  if (FW && ((FW.id === 'stock' && FW.arg === t) || ((FW.id === 'trap' || FW.id === 'inv') && t === S.SEL))) fwDraw();
+}
+/** a group opened or closed: the window tables that list it in place, the cost card when it shows the group as a row */
+function groupToggled(key: string) {
+  const [scope, id] = [key.slice(0, key.indexOf(':')), key.slice(key.indexOf(':') + 1)];
+  fwGroup(scope, id);
+  if (scope === 'trap' && !UI.COLL.charts && $(`#trap .lgh[data-gid="${CSS.escape(id)}"]`, view)) {
+    const res = result(), r = res.rows.find(x => x.t === S.SEL) ?? null;
+    renderTrap($('#trap', view) as HTMLElement, r, r ? detail(r.t) : null); wireCards();
+  }
+}
+/** a group made, renamed or removed: the lists that show groups (the cost card, an open window) */
+function groupsChanged() { drawCards(); if (FW) fwDraw() }
+/** the inventory chart's pick or hidden layers: its card and its window */
+function invChanged() {
+  const res = result(), r = res.rows.find(x => x.t === S.SEL) ?? null, inv = $('#invc', view);
+  if (inv && !UI.COLL.charts && !res.waiting && !res.failed) { renderInv(inv, r, r ? detail(r.t) : null); wireCards() }
+  if (FW?.id === 'inv') fwDraw();
+}
+/** the scatter's Top N: the scatters alone (the card's and the depth window's) */
+function topChanged() { markTop(); scattersRedraw() }
+
 /** the element that had the focus, as a selector that finds its twin in the next drawing (a data arrival redraws the page:
     the keyboard's place is kept, D-11) */
 function focusKey(): string | null {
@@ -215,17 +315,38 @@ export function render(keepScroll = false) {
   document.body.dataset.ready = '1';
 }
 
+/* ---------- the ticker search (search.ts; the user 2026-12-06) ---------- */
+/** a popover, a menu, Alt+B's picker or a window holds the keyboard: typing does not open the search */
+const busy = () => searchOpen() || !!FW || menuOpen() || rsOpen() || !!document.querySelector('.pk,.cusp,.bgm');
+/** the search over the page's universe; a pick selects the stock as a row click does (its row in view and focused), or,
+    when the filters leave it out of the table, opens its stock window (which shows it whatever the filters) */
+function openPalette(seed: string) {
+  const u = S.u; if (!u) return;
+  const listed = new Set(result().rows.map(r => r.t));
+  openSearch(seed, {
+    stocks: [...u.info.values()].map(i => ({ t: i.t, name: i.name, sector: i.sector })), listed: t => listed.has(t), logo,
+    pick: t => {
+      if (!listed.has(t)) { fwOpen('stock', t); return }
+      if (UI.COLL.stocks) toggleRow('stocks');
+      setSel(t, true, true);
+    },
+  });
+}
 /* ---------- the page's global keys and clicks ---------- */
 function wire() {
   addEventListener('pointermove', rsTrack as EventListener, { passive: true });
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
+      if (searchClose()) { e.preventDefault(); e.stopPropagation(); return }
       if (rsEnd() || cusClose()) { e.preventDefault(); e.stopPropagation(); return }
       if (menuOpen()) { bgClose(); e.preventDefault(); return }
       if (document.querySelector('.pk')) { const b = $('.pkb[aria-expanded="true"]'); closePicker(); b?.focus(); e.preventDefault(); return }
       if (FW) { e.preventDefault(); fwClose() }
       return;
     }
+    // the ticker search: a letter or a digit typed outside a field, or Ctrl K / ⌘ K (search.ts opensOn)
+    const seed = S.status === 'ready' ? opensOn(e, busy()) : null;
+    if (seed !== null) { e.preventDefault(); e.stopPropagation(); openPalette(seed); return }
     if (!(e.altKey && e.code === 'KeyB') || e.ctrlKey || e.metaKey) return;
     if ((e.target as HTMLElement)?.closest?.('input,textarea,select')) return;
     const host = rsHost(FW?.el ?? null); if (!host) return;
@@ -260,6 +381,8 @@ function wire() {
 export function start(api: PnlApi, el: HTMLElement) {
   view = el; S.api = api;
   hooks.render = (keep?: boolean) => render(!!keep);
+  hooks.select = (t: string) => setSel(t); hooks.stock = stockArrived; hooks.group = groupToggled; hooks.groups = groupsChanged;
+  hooks.inv = invChanged; hooks.top = topChanged;
   wire();
   return {
     boot: async () => { await boot(api); route() },
