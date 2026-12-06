@@ -17095,7 +17095,8 @@
    "tested_out_by": "none",
    "execution": "EXEC-BROKER-PNL",
    "fix_commits": [
-    "eb36d620"
+    "eb36d620",
+    "a4f961df"
    ],
    "runs_on": "branch",
    "key": "feature/broker-pnl-window-revision",
@@ -17104,10 +17105,10 @@
    "area": "Fitur: halaman Broker P&L (EXEC-BROKER-PNL)",
    "finding_id": "BROKER-PNL-WINDOW-REVISION",
    "title": "Broker P&L: the windows revised by the user (each window's own filters, ten inventory layers, the Corr. as a number)",
-   "finding": "Check at 1440, 1000 and 390 px: Close and avg cost shows Stock, Period, Investor, Broker, the broker list search and Remove all brokers (no Show, Behaviour or group pills); Who holds the inventory shows Stock, Period, Investor, Add to the layers and Remove all brokers, ten layers always (and a broker added becomes one), no sessions table, the holders list as wide as its columns, the Corr. a number without a bar (the card too, its columns sharing the room left); Depth vs size shows Period, Investor, Broker, Universe and Top N (no ticker search, Show, Behaviour or Accumulation); the stock window shows Stock, Broker, its period, Investor, Universe and Remove all brokers (no Show or Behaviour). Each filter changes the page and the window together.",
+   "finding": "Check at 1440, 1000 and 390 px: Close and avg cost shows Stock, Period, Investor, Broker, the broker list search and Remove all brokers (no Show, Behaviour or group pills); Who holds the inventory shows Stock, Period, Investor, Add to the layers and Remove all brokers, ten layers always (and a broker added becomes one), no sessions table, the holders list as wide as its columns, the Corr. a number without a bar (the card too, its columns sharing the room left); Depth vs size shows Period, Investor, Broker, Universe and Top N (no ticker search, Show, Behaviour or Accumulation); the stock window shows Stock, Broker, its period, Investor, Universe and Remove all brokers (no Show or Behaviour). Each filter changes the page and the window together. Since a4f961df: Add to the layers and the working set (after Remove all brokers) are one button opening the broker picker (no chips), its rows the stock's broker-sides with their lots; a set Broker button keeps the plain border.",
    "errors": [],
    "fix_note": "apps/edge-bff/broker_pnl/src/windows.ts, cards.ts (corrCell), words.ts, state.ts, styles",
-   "author_test": "look check 93/93 (SW2, IV3, WF1-WF3 rewritten), vitest 131, tsc; the standalone HTML opened in Chromium",
+   "author_test": "look check 93/93 (SW2, IV3, WF1-WF3 rewritten), vitest 131, tsc; the standalone HTML opened in Chromium; a4f961df: look check 96/96 (WK1, IV3, WS rewritten)",
    "recheck_action": "",
    "evidence": "eb36d620; EXEC.md EXEC-BROKER-PNL \"Revisi jendela\""
   },
@@ -17160,6 +17161,31 @@
    "author_test": "look check WP1 (the bar, the Top N card, three windows and the stock window: the same colour)",
    "recheck_action": "On the beta in both themes compare every pressed pill: the filter bar, the Top N card, each window strip, the stock window's period, the pickers.",
    "evidence": "eb36d620; ERRORS M604"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-BROKER-PNL",
+   "fix_commits": [
+    "a4f961df"
+   ],
+   "runs_on": "branch",
+   "key": "errors/M605",
+   "status": "waiting",
+   "from": "fix",
+   "area": "Broker P&L: pemilih broker di jendela (ERRORS M605)",
+   "finding_id": "M605",
+   "title": "The Broker picker opened in a window ran past the window's edge and moved the window",
+   "finding": "ERRORS M605 symptom (the user, 2026-12-06, image 120): the Broker picker in the Close and avg cost window cut at the window's right edge, the window's left part out of view: \"Ini seperti bug kayaknya\".",
+   "errors": [
+    "M605"
+   ],
+   "fix_note": "src/filters.ts float; controls.ts listBtn, openPicker list; windows.ts wireList",
+   "author_test": "look check WK1 at 1440, 1000, 390 px (fails with the docked picker), 96/96",
+   "recheck_action": "On the beta open the Broker picker, Add to the layers and the working set in every window at desktop, tablet and phone widths: whole in view, the window unmoved, Escape gives the focus back. Look for another popover docked inside a window (Custom dates, the stock search, Alt+B).",
+   "evidence": "a4f961df; ERRORS M605"
   }
  ]
 }

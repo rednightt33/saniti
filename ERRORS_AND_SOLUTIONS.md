@@ -8903,6 +8903,25 @@ in its staleness check.
   line 610. Fourth recurrence: a script that moves the pointers by each file's line diff (the one used here, in the
   session's scratchpad) is proposed to the user (M585).
 
+### M605 — Broker P&L: the Broker picker opened in a window ran past the window's edge and moved the window (2026-12-06; fixed in `a4f961df`, on the branch; tested by its author only)
+
+- **Symptom (the user, 2026-12-06, image 120):** in the Close and avg cost window the Broker picker was cut at the
+  window's right edge (its Clear and Apply half hidden) and the window's left part slid out of view: "Ini seperti bug
+  kayaknya".
+- **Root cause (verified):** `apps/edge-bff/broker_pnl/src/controls.ts` `openPicker` docked the Broker picker under its
+  button (`btn.parentNode`) and kept it inside the page's width (`innerWidth`), not inside the window that holds it; the
+  window clips what passes its edge (`.fw` `overflow:hidden`), and the picker's search taking the focus scrolled the
+  window to show it. Reproduced by the look check's WK1 with the docked picker (fails), passes with the fix. **Class:**
+  a popover docked inside a container that clips; the ticker and Universe pickers already floated centred (the user
+  2026-12-06: "selalu appear di tengah layar"), the Broker picker did not.
+- **Solution:** every Broker picker floats centred over the page (`filters.ts`, `{ float: true }`), as the other pickers;
+  a window's own broker lists (the inventory's layers added, the working set) open the same picker (`controls.ts`
+  `listBtn`, `openPicker` `list`). Look check WK1 at 1440, 1000 and 390 px: each window's picker whole in view, the
+  window not moved.
+- **Status:** FIXED on the branch (`a4f961df`), not deployed; tested by its author only.
+- **Lesson:** a popover is placed against the box that clips it, or floats above every box; a docked popover in a
+  window is the first kind of bug.
+
 ### M604 — Broker P&L: a pressed pill was filled black on the page's filter bar and white with a border in the windows (2026-12-06; fixed in `eb36d620`, on the branch; tested by its author only)
 
 - **Symptom (the user on the beta, 2026-12-06, image 116):** "tidak konsisten dari sisi warna selected pill antara
