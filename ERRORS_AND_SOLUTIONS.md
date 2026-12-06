@@ -8903,6 +8903,25 @@ in its staleness check.
   line 610. Fourth recurrence: a script that moves the pointers by each file's line diff (the one used here, in the
   session's scratchpad) is proposed to the user (M585).
 
+### M596 — CI edge-bff red on the branch: the shell copy was built with an esbuild found outside the Terminal's node_modules (2026-12-06; fixed in `368ab7d2` on the branch, not deployed; tested by its author only)
+
+- **Symptom:** CI on the session branch at `869818c5`: job edge-bff failed, `tests/test_shell_copy_build.py:37`
+  "static/edge-session.js is not the build of shared/edge-session.ts: run node shared/build-shell.mjs" (1 failed).
+- **Root cause (verified):** `apps/edge-bff/shared/build-shell.mjs` loaded esbuild with `createRequire(terminal/package.json)`,
+  which falls back up the directory tree. The page agent's worktree (`.claude/worktrees/agent-…`, inside this checkout)
+  had no `apps/edge-bff/terminal/node_modules`, so Node found `/home/user/saniti/node_modules/esbuild` 0.28.2 instead of
+  the lockfile's 0.25.12. The other version emits class fields differently (`__publicField` helpers), so the committed
+  copy (`af0493a1`) differed from CI's build. **Class:** a generated file built with a tool resolved by Node's lookup
+  instead of the pinned install; the other generators of this repository were checked: no other script loads esbuild
+  this way (`grep createRequire … esbuild`); the pages' Vite builds are not committed.
+- **Solution:** `build-shell.mjs` loads esbuild only from `terminal/node_modules/esbuild` and refuses (exit 2, naming
+  `npm ci` in `apps/edge-bff/terminal`) when it is missing or not the version `terminal/package-lock.json` pins;
+  `static/edge-session.js` rebuilt with 0.25.12. Probes: `--check` passes; a copy without `terminal/node_modules`
+  refuses with the fix named. `test_shell_copy_build.py`, `test_storage_registry.py`: 11 passed.
+- **Status:** FIXED on the branch (`368ab7d2`). Tested by its author only.
+- **Lesson:** a build that writes a committed file loads its tool from one pinned place and checks the version; it never
+  lets module resolution pick whatever is installed further up.
+
 ### M595 — CI terminal-api red on the branch: a commented service block in railway.ts was read as a service (2026-12-05; fixed in `b87b19f4` on the branch, not deployed: a test only; tested by its author only)
 
 - **Symptom:** CI on the session branch at `8b8ab0d2`: job terminal-api failed, 1 of 201,

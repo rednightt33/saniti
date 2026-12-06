@@ -16842,6 +16842,31 @@
    "author_test": "page vitest 93, look check 43 steps (U1-U5, SN1-SN2), publisher 205, edge-bff 78, rehearsal PASS with two UD129 checks as terminal_publisher_login; EXPLAIN on a local dev-sized synthetic table (42-59 ms)",
    "recheck_action": "Run the interactions above on the beta; compare a few returns with the price table on dev; read the publisher log of a price-only day.",
    "evidence": "EXEC.md EXEC-BROKER-PNL UD129/UD130; BROKER_PNL_FORMULAS.md 6a and 7"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
+   "key": "errors/M596",
+   "execution": "EXEC-BROKER-PNL",
+   "area": "CI: file hasil build shell",
+   "finding_id": "M596",
+   "title": "CI edge-bff red on the branch: the shell copy was built with an esbuild found outside the Terminal's node_modules",
+   "finding": "ERRORS M596 symptom: CI edge-bff failed at 869818c5, tests/test_shell_copy_build.py:37 \"static/edge-session.js is not the build of shared/edge-session.ts: run node shared/build-shell.mjs\".",
+   "errors": [
+    "M596"
+   ],
+   "fix_commits": [
+    "368ab7d2"
+   ],
+   "fix_note": "build-shell.mjs loads esbuild only from terminal/node_modules at the lockfile's version; edge-session.js rebuilt",
+   "author_test": "--check passes; a copy without terminal/node_modules refuses with the fix named; test_shell_copy_build.py and test_storage_registry.py 11 passed",
+   "recheck_action": "In a checkout without apps/edge-bff/terminal/node_modules and an esbuild of another version further up the tree, run node shared/build-shell.mjs: it must refuse; look for other generators that resolve a tool by Node's lookup.",
+   "evidence": "ERRORS M596; CI job edge-bff at 869818c5"
   }
  ]
 }
