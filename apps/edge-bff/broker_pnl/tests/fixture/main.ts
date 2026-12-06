@@ -4,7 +4,10 @@
    main page), ?site=live (the stock answers cut to one year), ?fail=1 (every read refused: the error state and Try
    again), ?stockfail=1 (the stock answers refused), ?slow=<ms> (the stock answers wait), ?empty=1 (a meta file without
    stocks), ?crit=0 (the criteria read refused: Accumulation offers Any only), ?critlab=weak (that criterion served as
-   lab, as the beta lists it to the admin). window.__nav records the shell navigations the page asks for. */
+   lab, as the beta lists it to the admin), ?many=<n> (n more stocks Z000..: Depth vs size has more than its Top 30;
+   Z000 is a new listing whose 3M and YTD returns have no start), ?noret=1 (a publication before UD129: no returns file,
+   the meta names the price date), ?retfail=1 (the returns file read refused until window.__healRet()). window.__nav
+   records the shell navigations the page asks for. */
 import '../../../shared/focus-modality.ts';   // UD75: the focus ring follows the last input (no ring after a mouse or a touch)
 import '../../src/styles/broker_pnl.css';
 import { start } from '../../src/app.ts';
@@ -18,9 +21,12 @@ import CRIT from '../../../catalog/broker_pnl_criteria.json';
 import { fakeSha } from './make.mjs';
 
 const p = new URLSearchParams(location.search);
-const live = p.get('site') === 'live', B = build(live ? { site: 'live', from: '2025-11-09' } : {});
+const live = p.get('site') === 'live', B = build({ ...(live ? { site: 'live', from: '2025-11-09' } : {}), extra: +(p.get('many') || 0) });
 if (p.get('empty') === '1') (B.files['broker_pnl-meta'] as any).stocks = [];
-let fail = p.get('fail') === '1';
+// a publication before UD129: no returns file, the price date in the meta
+if (p.get('noret') === '1') { (B.files['broker_pnl-meta'] as any).prices_through = (B.files['broker_pnl-returns'] as any).prices_through; delete B.files['broker_pnl-returns'] }
+let fail = p.get('fail') === '1', retFail = p.get('retfail') === '1';
+(window as any).__healRet = () => { retFail = false };
 const stockFail = p.get('stockfail') === '1', slow = +(p.get('slow') || 0);
 const index = { finished_at: '2026-11-20T11:00:00Z', files: Object.fromEntries(Object.keys(B.files).map(n => [n, { sha256: fakeSha(n), bytes: 1, rows: 1, as_of: B.meta.as_of }])) };
 const refuse = () => Promise.reject(new PnlError('BROKER_PNL_UNAVAILABLE', 'The Broker P&L data could not be read from the terminal service. Try again in a minute; nothing on this page changed.', 503));
@@ -30,7 +36,7 @@ const api: PnlApi = {
   index: async () => (fail ? refuse() : index),
   criteria: async () => (fail || p.get('crit') === '0' ? refuse() : JSON.parse(JSON.stringify({ figures: CRIT.figures,
     criteria: CRIT.criteria.map(c => (c.id === p.get('critlab') ? { ...c, release: 'lab' } : c)) }))),
-  file: async <T>(name: string) => { if (fail) return refuse(); if (name.includes('sides')) calls.sides++; await wait(10); if (!(name in B.files)) throw new PnlError('BROKER_PNL_FILE_NOT_PUBLISHED', 'not published', 404); return B.files[name] as T },
+  file: async <T>(name: string) => { if (fail || (retFail && name === 'broker_pnl-returns')) return refuse(); if (name.includes('sides')) calls.sides++; await wait(10); if (!(name in B.files)) throw new PnlError('BROKER_PNL_FILE_NOT_PUBLISHED', 'not published', 404); return B.files[name] as T },
   aggregate: async ask => { calls.aggregate++; await wait(30); return aggregate(B, ask) as AggregateAnswer },
   stock: async t => { calls.stock++; if (slow) await wait(slow); if (stockFail) return refuse(); const b = B.bundles[t]; if (!b) throw new PnlError('BROKER_PNL_NO_PRICE', 'no price', 404); return b },
   custom: async (from, to) => { calls.custom++; await wait(30); return custom(B, from, to) },

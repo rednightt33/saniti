@@ -11,7 +11,8 @@ export interface MetaStock { t: string; name: string | null; sector: string | nu
 export interface Meta {
   schema_version: number;
   as_of: string;                         // the newest broker date (the periods' last session, UD121)
-  prices_through: string | null;         // the newest final daily close
+  /** the newest final daily close of a publication before UD129 (2026-12-06); since then the returns file's */
+  prices_through?: string | null;
   periods: MetaPeriod[];                 // 20D, 1M, 3M, 6M, YTD
   sessions: string[];                    // the trading dates from 2025-01-02 to as_of
   stocks: MetaStock[];
@@ -20,6 +21,17 @@ export interface Meta {
 }
 /** broker_pnl-stocks-<period>: per stock, for every (investor_key all|D|F, show_key all|uw|pf) */
 export interface StocksFile extends Columnar { schema_version?: number; as_of?: string; period?: string; from?: string }
+/** broker_pnl-returns (UD129, CONTRACT.md section 3): per common stock its price return over each horizon, ending at the
+    newest price date (not the broker date). The horizons are the publisher's (broker_pnl.py RETURNS): the page derives
+    its columns, their labels and their count from `horizons` only */
+export interface ReturnHorizon { key: string; sessions: number | null; from: string | null; column: string }
+export interface ReturnsFile extends Columnar {
+  schema_version?: number; as_of?: string;
+  prices_through: string | null;         // the newest final daily close of the market: the date the returns end on
+  broker_through?: string | null;        // the broker date the other figures end on
+  horizons: ReturnHorizon[];
+  notes?: string[] | null;
+}
 /** broker_pnl-sides-<period>: per broker-side (the Position table without daily_net_value) */
 export interface SidesFile extends Columnar { schema_version?: number; as_of?: string; period?: string; from?: string }
 /** POST /api/v1/broker_pnl/aggregate: the per-stock figures of one filter (the stocks file's columns) */

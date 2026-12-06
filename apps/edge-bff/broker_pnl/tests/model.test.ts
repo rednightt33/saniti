@@ -4,15 +4,17 @@
    from the stored figures of the stocks file, from the per-side file and the aggregate (a Behaviour or Broker filter),
    from a custom period's answer, or walks the stock itself; the filters, the periods and the formats. */
 import { describe, expect, it } from 'vitest';
+// @ts-ignore: node's own modules in a test (no @types/node in this page; vitest runs on node)
 import { readdirSync, readFileSync } from 'node:fs';
+// @ts-ignore: as above
 import { fileURLToPath } from 'node:url';
 import * as M from '../src/model.ts';
-import type { Criterion, StockBundle } from '../src/types.ts';
+import type { Criterion, Meta, ReturnsFile, StockBundle } from '../src/types.ts';
 // the Accumulation criteria as edge-bff serves them (catalog/broker_pnl_criteria.json); the prototype's own thresholds
 // (proto.mjs ACC_T) are the reference they are compared with
 import CRIT from '../../catalog/broker_pnl_criteria.json';
 const crit = (F: M.Filters) => (CRIT.criteria as Criterion[]).find(c => c.id === F.acc) ?? null;
-import { aggregate, build, custom } from './fixture/files.ts';
+import { aggregate, build, custom, makeReturns } from './fixture/files.ts';
 // @ts-ignore: plain modules of the tests
 import { protoCompute } from './proto.mjs';
 
@@ -209,5 +211,38 @@ describe('an up session is a group net of at least 1 rupiah (UD131, ERRORS M593)
     expect(newest).toBe('20261206_051_feature_09_up_rule.sql');
     expect(src).toContain(`count(*) FILTER (WHERE g.v >= ${M.UP_MIN_NET}) AS up`);
     expect(src).not.toContain('FILTER (WHERE g.v > 0) AS up,');
+  });
+});
+
+/* ---------- UD129: the price returns to the newest price date; UD130: the Depth vs size chart's top N ---------- */
+describe('the price returns (UD129) and the Depth vs size top N (UD130)', () => {
+  it('the horizons, their labels and their count are the file\'s only', () => {
+    const B = build(), f = B.files['broker_pnl-returns'] as ReturnsFile, r = M.returnsOf(f) as M.Returns;
+    expect(r.horizons.map(h => h.key)).toEqual(['1W', '1M', '3M', 'YTD']);
+    expect(r.through).toBe('2026-11-20'); expect(r.broker).toBe('2026-11-09');
+    // a file with other horizons gives other columns: the page names none
+    expect((M.returnsOf(makeReturns(B.bundles, '2026-11-09', [['2W', 10], ['6M', 126]])) as M.Returns).horizons.map(h => h.key)).toEqual(['2W', '6M']);
+    // a horizon whose column the file lacks is left out; no file (a publication before UD129) gives none
+    expect((M.returnsOf({ ...f, columns: f.columns.map(c => (c === 'r_3m' ? 'other' : c)) }) as M.Returns).horizons.map(h => h.key)).toEqual(['1W', '1M', 'YTD']);
+    expect(M.returnsOf(null)).toBeNull();
+    expect((B.files['broker_pnl-meta'] as Meta).prices_through).toBeUndefined();
+  });
+  it('a return is the close over the horizon\'s start close, minus 1; NaN (shown "—") without a start close or a row', () => {
+    const B = build({ extra: 1 }), f = B.files['broker_pnl-returns'] as ReturnsFile, r = M.returnsOf(f) as M.Returns;
+    const c = (B.bundles.AAAA as StockBundle).price.c, n = c.length;
+    expect(M.retOf(r, 'AAAA', 0)).toBeCloseTo(c[n - 1] / c[n - 6] - 1, 6);
+    expect(M.retOf(r, 'AAAA', 2)).toBeCloseTo(c[n - 1] / c[n - 64] - 1, 6);
+    expect(f.horizons[3].from).toBe('2025-12-31');
+    // Z000 listed 30 sessions before the newest price: its 1W and 1M are known, its 3M and YTD have no start close
+    expect([0, 1, 2, 3].map(i => M.fin(M.retOf(r, 'Z000', i)))).toEqual([true, true, false, false]);
+    expect(M.retOf(r, 'NOPE', 0)).toBeNaN();
+    expect(M.retOf(null, 'AAAA', 0)).toBeNaN();
+  });
+  it('the top N by size: the largest |val| first (the loss underwater, the gain in profit), ties by ticker; All is every one', () => {
+    const pts = [{ t: 'A', val: -5 }, { t: 'B', val: -50 }, { t: 'D', val: -20 }, { t: 'C', val: -20 }];
+    expect([...M.topBySize(pts, 2)]).toEqual(['B', 'C']);
+    expect([...M.topBySize([{ t: 'A', val: 9 }, { t: 'B', val: 3 }], 1)]).toEqual(['A']);
+    expect(M.topBySize(pts, Infinity).size).toBe(4);
+    expect(M.topBySize(pts, 0).size).toBe(0);
   });
 });

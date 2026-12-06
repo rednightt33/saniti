@@ -3,7 +3,8 @@
    hover of the scatter and the inventory chart as the Sector page's W4, sector/tests/look/zoom_hover.mjs; the price charts'
    Track 2) and the fixes of the audit's defects D-01..D-18, as browser steps on the fixture build (small made-up files,
    tests/fixture), at 1440 and 1000 px (the desktop widths less the shell's 56 px rail) and 390 px, light and dark: no
-   sideways page scroll, no console error.
+   sideways page scroll, no console error. Since 2026-12-06: the Stocks table's price returns, Depth and Nearest cost
+   (UD129, steps U), and Depth vs size's Top 30 / Top 100 / All with the selected stock outside the top N (UD130, SN).
 
    Usage: npm run build:fixture && node tests/look/check.mjs   (CHECK_ONLY=<regex> runs the matching steps; SHOTS=<dir>
    saves screenshots). Uses the preinstalled Playwright (PLAYWRIGHT_MODULE_DIR, else /opt/node-tools/node_modules) and
@@ -261,6 +262,80 @@ await step('T5 Open in Terminal goes through the shell with the stock (D-07); th
   must(held === shown, `the page holds ${held} charts for ${shown} shown (D-16)`);
 });
 
+/* ---------- U: UD129, the Stocks table's new columns (the user 2026-12-06) ---------- */
+/** a column's cell texts by its key (the heads in document order are the body's columns: the group's sub-heads last) */
+const colVals = k => page.evaluate(k => { const ks = [...document.querySelectorAll('#mt thead th[data-k]')].map(t => t.dataset.k), i = ks.indexOf(k); return i < 0 ? null : [...document.querySelectorAll('#mt tbody tr[data-t]')].map(tr => tr.children[i].textContent.replace(/\s+/g, ' ').trim()) }, k);
+const num = x => (x == null || x === '—' ? NaN : parseFloat(x.replace(/[−]/g, '-').replace(/[,+%]/g, '')));
+await step('U1 Price 1W, 1M, 3M, YTD: one head names the newest price date, the horizons are the file\'s, tooltips name both dates (UD129)', async () => {
+  await open();
+  const grp = sp(await page.locator('#mt thead th.grp').textContent());
+  must(grp === 'Price to 20 Nov', `the group head says "${grp}"`);
+  const subs = await page.$$eval('#mt thead tr.r2 th[data-k]', t => t.map(x => x.dataset.k));
+  must(JSON.stringify(subs) === JSON.stringify(['ret:1W', 'ret:1M', 'ret:3M', 'ret:YTD']), JSON.stringify(subs));
+  const tip = await page.locator('#mt th[data-k="ret:1W"]').getAttribute('title');
+  must(/Fri 20 Nov/.test(tip) && /5 sessions before/.test(tip) && /Mon 9 Nov/.test(tip), tip);
+  must(/year before/.test(await page.locator('#mt th[data-k="ret:YTD"]').getAttribute('title')), 'the YTD tooltip does not say where it starts');
+  must(/Mon 9 Nov/.test(await page.locator('#mt thead th.grp').getAttribute('title')), 'the group tooltip does not name the broker date');
+  const w1 = await colVals('ret:1W');
+  must(w1.length > 0 && w1.every(x => /^[−+]?\d+\.\d%$/.test(x)), 'a 1W cell is not a percentage: ' + w1.join(' '));
+  // the price returns end on the newest price date, the close column on the broker date
+  must(/Close 9 Nov/.test(await text('#mt thead')), 'the close column is not the broker date');
+  await page.click('#mt th[data-k="ret:1W"]'); await settle(200);
+  const s1 = (await colVals('ret:1W')).map(num);
+  must(s1.every((v, i) => !i || s1[i - 1] >= v), 'Price 1W does not sort: ' + s1.join(' '));
+});
+await step('U2 Depth and Nearest cost: columns with tooltips; Nearest cost a price with its distance; sorts by key (UD129)', async () => {
+  await open();
+  must(/underwater broker-sides over their cost/.test(await page.locator('#mt th[data-k="depth"]').getAttribute('title')), 'no Depth tooltip');
+  must(/lowest average cost among the underwater/.test(await page.locator('#mt th[data-k="nearest"]').getAttribute('title')), 'no Nearest cost tooltip');
+  // the default sort is still Unrealized P&L (found by its key, not its place)
+  must(await page.locator('#mt th[data-k="unr"].on').count() === 1, 'the default sort is not Unrealized P&L');
+  const cell = page.locator('#mt tbody td.nrc').first();
+  must(/^[\d,]+$/.test(sp(await cell.evaluate(td => td.firstChild.textContent))) && /^\+\d+\.\d%$/.test(sp(await cell.locator('.nd').textContent())), 'Nearest cost is not a price over its distance');
+  must(/above the close of 9 Nov/.test(await cell.getAttribute('title')), 'the Nearest cost cell has no tooltip');
+  await page.click('#mt th[data-k="nearest"]'); await settle(200);
+  const nv = (await colVals('nearest')).map(x => num(x.split(/[+−]/)[0])), known = nv.filter(Number.isFinite);
+  must(known.length > 1 && known.every((v, i) => !i || known[i - 1] >= v) && nv.slice(known.length).every(v => !Number.isFinite(v)), 'Nearest cost does not sort by price: ' + nv.join(' '));
+  await page.click('#mt th[data-k="depth"]'); await settle(200);
+  const dv = (await colVals('depth')).map(num), kd = dv.filter(Number.isFinite);
+  must(kd.length > 1 && kd.every((v, i) => !i || kd[i - 1] <= v), 'Depth does not sort the deepest first: ' + dv.join(' '));
+});
+await step('U3 a new listing: no close at the start gives "—"; a publication without the returns file shows no price columns (UD129)', async () => {
+  await open(1440, 'light', { query: 'many=12', wait: 900 });
+  await seg('per', '1M');
+  const ks = await page.$$eval('#mt thead th[data-k]', t => t.map(x => x.dataset.k)), row = await page.$$eval('#mt tbody tr[data-t="Z000"] td', t => t.map(x => x.textContent.trim()));
+  must(row.length > 0, 'Z000 is not listed in 1M');
+  const at = k => row[ks.indexOf(k)];
+  must(/%$/.test(at('ret:1W')) && /%$/.test(at('ret:1M')) && at('ret:3M') === '—' && at('ret:YTD') === '—', `Z000: 1W ${at('ret:1W')}, 1M ${at('ret:1M')}, 3M ${at('ret:3M')}, YTD ${at('ret:YTD')}`);
+  await open(1440, 'light', { query: 'noret=1' });
+  must(!(await page.locator('#mt thead th.grp, #mt th[data-k^="ret:"]').count()), 'price columns without a returns file');
+  must(/Prices to Fri 20 Nov/.test(sp(await page.locator('.head .rt').textContent())), 'the older meta\'s price date is not shown');
+  must(await page.locator('#mt th[data-k="depth"]').count() === 1, 'Depth needs no returns file');
+});
+await step('U4 the returns file cannot be read: the table says so, Try again brings the columns (UD129)', async () => {
+  await open(1440, 'light', { query: 'retfail=1' });
+  must((await rows()).length > 0 && !(await page.locator('#mt thead th.grp').count()), 'the page did not show without the returns');
+  must(/price returns could not be read/.test(await text('#stk .tbl-foot')), 'no note under the table');
+  await page.evaluate(() => window.__healRet()); await page.click('#retryRet'); await settle(500);
+  must(await page.locator('#mt thead th.grp').count() === 1 && !(await page.locator('#retryRet').count()), 'Try again did not bring the price columns');
+  must(/Prices to Fri 20 Nov/.test(sp(await page.locator('.head .rt').textContent())), 'no price pill after Try again');
+});
+for (const w of [1440, 1000, 390]) await step(`U5 the table at ${w} px: ${w === 1440 ? 'every column in its box' : 'it scrolls inside its box, the ticker column stays'}; the page never scrolls sideways`, async () => {
+  await open(w);
+  const m = await page.evaluate(() => { const tw = document.querySelector('#stk .tbl-wrap'); return { box: tw.clientWidth, table: tw.scrollWidth, page: document.documentElement.scrollWidth, win: innerWidth } });
+  must(m.page <= m.win + 1, `the page is ${m.page - m.win} px wider than the window`);
+  if (w === 1440) { must(m.table <= m.box + 1, `the table is ${m.table - m.box} px wider than its box at 1440`); return }
+  must(m.table > m.box, 'the table fits; nothing to check');
+  await page.evaluate(() => { const tw = document.querySelector('#stk .tbl-wrap'); tw.scrollLeft = tw.scrollWidth }); await settle(150);
+  const s = await page.evaluate(() => { const tw = document.querySelector('#stk .tbl-wrap'), td = document.querySelector('#mt tbody tr[data-t] td'), th = document.querySelector('#mt thead th[data-k="t"]');
+    return { box: tw.getBoundingClientRect().left, td: td.getBoundingClientRect().left, th: th.getBoundingClientRect().left, sx: tw.classList.contains('sx'), sym: td.querySelector('.sym')?.getBoundingClientRect().width ?? 0 } });
+  must(Math.abs(s.td - s.box) <= 1 && Math.abs(s.th - s.box) <= 1 && s.sx && s.sym > 20, `the ticker column moved with the scroll: ${JSON.stringify(s)}`);
+  // a row click redraws the table: its sideways scroll stays
+  const t = (await rows())[1]; await page.click(`#mt tr[data-t="${t}"] td:first-child`); await settle(300);
+  must(await page.evaluate(() => document.querySelector('#stk .tbl-wrap').scrollLeft) > 0, 'a row click scrolled the table back to its left');
+  await shot(`u5-${w}`);
+});
+
 /* ---------- SC: the scatter (handoff 1A + 1B) ---------- */
 const plotOf = async sel => { const b = await box(sel), p = (await page.locator(sel).getAttribute('data-plot')).split(',').map(Number); return { b, L: p[0], R: p[1], T: p[2], B: p[3] } };
 await step('SC1 the scatter: crosshair, chips, wheel zoom, pan, reset (SC-01..SC-08)', async () => {
@@ -292,6 +367,56 @@ await step('SC2 a drag at full view selects nothing (D-04); a click on a dot sel
   must(await sel() === before, `a drag ending on a dot selected ${await sel()} (D-04)`);
   await page.mouse.click(s.b.x + dx, s.b.y + dy); await settle(400);
   must(await sel() !== before || (await rows()).length === 1, 'a dot click selected nothing');
+});
+
+/* ---------- SN: UD130, Depth vs size shows the largest stocks (the user 2026-12-06: "Top 30 / 100 / Semua") ---------- */
+const dots = sel0 => page.evaluate(s => ({ full: [...document.querySelectorAll(`${s} circle[data-t]:not(.bgd)`)].map(c => c.dataset.t), faint: [...document.querySelectorAll(`${s} circle.bgd`)].map(c => c.dataset.t),
+  labels: [...document.querySelectorAll(`${s} text.lbl`)].map(t => t.textContent), pressed: [...document.querySelectorAll('[data-top] button[aria-pressed="true"]')].map(b => b.dataset.v) }), sel0);
+await step('SN1 Top 30 by default: the 30 largest losses in full and labelled where they fit, the rest faint; the choice is kept for the next visit', async () => {
+  await open(1440, 'light', { query: 'many=60', wait: 1200 });
+  const d = await dots('#sc');
+  must(JSON.stringify(d.pressed) === '["30"]', 'Top 30 is not the default: ' + d.pressed);
+  must(d.full.length === 30 && d.faint.length > 0, `${d.full.length} full dots, ${d.faint.length} faint`);
+  // the full ones are the largest by the chart's size (the underwater loss of each listed stock)
+  const loss = await page.evaluate(() => [...document.querySelectorAll('#mt tbody tr[data-t]')].map(r => r.dataset.t));
+  must(d.labels.length >= 8 && d.labels.every(t => d.full.includes(t)), 'a label on a faint dot, or too few labels: ' + d.labels.join(' '));
+  must(/Top 30 of \d+ stocks/.test(await text('#scn')), 'the note does not say Top 30 of the stocks: ' + await text('#scn'));
+  must(loss.length > 30, 'the fixture lists too few stocks');
+  await page.click('#depth [data-top] button[data-v="100"]'); await settle(300);
+  const e = await dots('#sc');
+  must(e.faint.length === 0 && e.full.length === d.full.length + d.faint.length && JSON.stringify(e.pressed) === '["100"]', `Top 100: ${e.full.length} full, ${e.faint.length} faint`);
+  await page.reload(); await page.waitForFunction(() => document.body.dataset.ready, null, { timeout: 15000 }); await settle(900);
+  must(JSON.stringify((await dots('#sc')).pressed) === '["100"]', 'the choice was not kept for the next visit');
+  must(await page.evaluate(() => localStorage.getItem('edge.broker_pnl.scatter')) === '100', 'not in the registered key');
+  await page.click('#depth [data-top] button[data-v="all"]'); await settle(300);
+  must((await dots('#sc')).faint.length === 0, 'All left faint dots');
+  await shot('sn1-all');
+});
+await step('SN2 the selected stock outside the top N is drawn, marked and labelled; a faint dot selects its stock; the window follows the choice', async () => {
+  await open(1440, 'light', { query: 'many=60', wait: 1200 });
+  const out = (await dots('#sc')).faint[0];
+  await page.click(`#mt tr[data-t="${out}"] td:nth-child(3)`); await settle(500);
+  const d = await dots('#sc');
+  must(d.full.includes(out) && d.full.length === 31 && d.labels[0] === out, `the selected ${out} is not drawn and labelled: ${JSON.stringify(d.labels.slice(0, 3))}`);
+  must(await page.locator(`#sc circle[data-t="${out}"][r="5"]`).count() === 1, 'the selected stock is not marked');
+  await shot('sn2-selected-outside');
+  // a faint dot is a stock: a click selects it
+  // (one with no full dot within the 14 px a click reaches: a full dot near it is picked first; the page back at its top,
+  // the row click having scrolled the chart under the frozen filter bar)
+  await page.evaluate(() => { document.querySelector('.page').scrollTop = 0 }); await settle(150);
+  const s = await plotOf('#sc'), f = await page.evaluate(() => {
+    const at = c => [+c.getAttribute('cx'), +c.getAttribute('cy')], full = [...document.querySelectorAll('#sc circle[data-t]:not(.bgd)')].map(at);
+    const c = [...document.querySelectorAll('#sc circle.bgd')].find(x => { const [a, b] = at(x); return full.every(([p, q]) => (p - a) ** 2 + (q - b) ** 2 > 196) });
+    return c ? [c.dataset.t, ...at(c)] : null;
+  });
+  if (f) { await page.mouse.click(s.b.x + f[1], s.b.y + f[2]); await settle(500); must(await sel() === f[0], `a click on the faint ${f[0]} selected ${await sel()}`) }
+  await page.click('#depth .fwx'); await settle(800);
+  must(JSON.stringify(await page.$$eval('.fw [data-top] button[aria-pressed="true"]', b => b.map(x => x.dataset.v))) === '["30"]', 'the window does not show the card\'s choice');
+  const w = await dots('#scW');
+  must(w.faint.length > 0 && w.full.length <= 31, `the window draws ${w.full.length} full and ${w.faint.length} faint`);
+  await page.click('.fw [data-top] button[data-v="100"]'); await settle(600);
+  must((await dots('#scW')).faint.length === 0 && (await dots('#sc')).faint.length === 0, 'the window\'s choice did not reach the card');
+  await page.keyboard.press('Escape'); await settle(200);
 });
 
 /* ---------- TZ: the inventory chart (handoff 1A + 1C) ---------- */

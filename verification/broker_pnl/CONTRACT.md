@@ -401,6 +401,18 @@ The two page queries above, answered without PostgreSQL per request (`apps/broke
   Alt+B on the main page are not shown).
 - Charts: the scatter and the inventory chart with `shared/chart-zoom.ts` (handoff v2 1A/1B/1C, as W4); the price
   charts with `lightweight-charts` 5.2.1 (the Terminal's version), Track 2 of the handoff.
+- *Added by UD129/UD130 (the user 2026-12-06):*
+  - The Stocks table: Depth (`uw_loss / uw_cost`) and Nearest cost (`nearest_cost`, its distance above the close as a
+    grey second figure and in the tooltip), the side panel's two figures; then the price returns of `broker_pnl-returns`
+    (read at boot beside the meta, from one index read) under one head naming its `prices_through` ("Price to 4 Dec"),
+    one column per `horizons` entry, each tooltip naming its start and the broker date. A publication without the file
+    shows no price columns (the pill reads the older meta's `prices_through`); a failed read says so under the table
+    with Try again. The default sort is found by its key (Unrealized P&L). The table scrolls inside its own box below
+    about 1,400 px, its ticker column sticky; the page never scrolls sideways.
+  - Depth vs size: the top N by the size it shows (|uw_loss| underwater, pf_gain in profit) drawn in full and labelled
+    where a label fits (at most 100 labels), the rest faint dots behind them (hover and click reach them); the selected
+    stock always drawn, marked and labelled first. Top 30 (default) / Top 100 / All in the card's head and the window's
+    strip, kept per browser in localStorage `edge.broker_pnl.scatter` (`shared/edge-session.ts` STORAGE, kind browser).
 - Dropped: the Client filter (UD118), the unused KPI code (D-06), the fixture generator in the build (fixture only in
   tests).
 - Fixed: D-01..D-18 (Alt+B and popover offsets, the double-click drop, drag as click, the side panel's hero in profit

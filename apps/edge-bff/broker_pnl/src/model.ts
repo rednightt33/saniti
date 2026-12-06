@@ -5,7 +5,7 @@
    tests. Lots are lots, Rp values are rupiah (lots x 100 shares x price), prices are rupiah per share. */
 import { companyName } from '../../shared/company-name.ts';
 import { niceStep } from '../../shared/chart-zoom.ts';
-import type { Columnar, Cond, Criterion, CustomAnswer, Figure, Meta, StockBundle } from './types.ts';
+import type { Columnar, Cond, Criterion, CustomAnswer, Figure, Meta, ReturnHorizon, ReturnsFile, StockBundle } from './types.ts';
 
 export { niceStep };
 export const MINUS = '−';
@@ -396,4 +396,27 @@ export function costCross(PS: ArrayLike<number>, c: number): number {
 export function groupAgg(ps: readonly Pos[], last: number) {
   const h = ps.filter(p => p.inv > 0), inv = h.reduce((s, p) => s + p.inv, 0), avg = inv ? h.reduce((s, p) => s + p.inv * p.avg, 0) / inv : NaN;
   return { inv, avg, pct: fin(avg) ? last / avg - 1 : NaN, unreal: ps.reduce((s, p) => s + (p.unreal || 0), 0), real: ps.reduce((s, p) => s + (p.real || 0), 0), n: ps.length, held: h.length };
+}
+
+/* ================= the price returns (UD129: broker_pnl-returns, to the newest price date) ================= */
+export interface Returns { through: string | null; broker: string | null; horizons: ReturnHorizon[]; by: Map<string, number[]> }
+/** the returns file as {ticker: [its return per horizon, NaN when none]}, with the horizons in the file's order (the
+    publisher's RETURNS): the page shows the horizons the file holds and names none itself; a horizon whose column the
+    file lacks is left out */
+export function returnsOf(f: ReturnsFile | null | undefined): Returns | null {
+  if (!f || !Array.isArray(f.horizons)) return null;
+  const c = cols(f), hs = f.horizons.filter(h => h && typeof h.key === 'string' && typeof h.column === 'string' && c[h.column] !== undefined);
+  const by = new Map<string, number[]>();
+  for (const r of f.rows ?? []) by.set(String(at(r, c.ticker)), hs.map(h => num(at(r, c[h.column]))));
+  return { through: f.prices_through ?? null, broker: f.broker_through ?? null, horizons: hs, by };
+}
+/** a stock's return over horizon k of `ret` (NaN: none, or the stock is not in the file) */
+export const retOf = (ret: Returns | null, t: string, k: number) => ret?.by.get(t)?.[k] ?? NaN;
+
+/* ================= the Depth vs size chart's top N (UD130) ================= */
+/** the stocks drawn in full and labelled: the n largest by the size the chart shows (|val|: the loss in the underwater
+    view, the gain in the profit view), ties by ticker; n = Infinity draws every one */
+export function topBySize<T extends { t: string; val: number }>(pts: readonly T[], n: number): Set<string> {
+  const ranked = [...pts].sort((a, b) => Math.abs(b.val) - Math.abs(a.val) || (a.t < b.t ? -1 : a.t > b.t ? 1 : 0));
+  return new Set(ranked.slice(0, Number.isFinite(n) ? Math.max(0, n) : ranked.length).map(p => p.t));
 }

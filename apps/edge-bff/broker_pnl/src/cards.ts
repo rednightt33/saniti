@@ -5,7 +5,7 @@
    card's broker list and charts come from the selected stock's own walk (state.ts detail). */
 import * as M from './model.ts';
 import { axHover, dateView, dateZoom, isFullWin, scatterView, scatterZoom, stepDecimals, winTicks, zoomSync, type AxLayer, type DWin, type Win } from '../../shared/chart-zoom.ts';
-import { S, UI, GCOL, filtTxt, hooks, perLabel, type Detail } from './state.ts';
+import { S, UI, GCOL, TOPS, filtTxt, hooks, perLabel, setTop, topN, type Detail } from './state.ts';
 import { bgList, bgPill, bgWire, bgName, GCOLV, gk, pinSync, pinToggle, pinsFor, type Grp } from './groups.ts';
 import { lwChart, type RsHost } from './lw.ts';
 import { BEH, BSH, W } from './words.ts';
@@ -42,9 +42,22 @@ export function pending(d: Detail | null): string | null {
 }
 
 /* ================= the scatter: depth (or gain) vs size (1B; prototype 1511-1632) ================= */
+/** UD130: the labels tried at most (Top 100 and All); a label that would overlap another label or a full dot is left out */
+export const LABEL_MAX = 100;
+/** the Top 30 / Top 100 / All choice of the chart (UD130), in its card's head and in its window's strip */
+export function topSeg(uw: boolean) {
+  return `<div class="seg sm topn" role="group" aria-label="${esc(W.scatter.top)}" data-top>${TOPS.map(v => `<button type="button" data-v="${v}" class="${UI.TOP === v ? 'on' : ''}" aria-pressed="${UI.TOP === v}" title="${esc(W.scatter.topTip(v, uw, LABEL_MAX))}">${esc(W.scatter.topL[v])}</button>`).join('')}</div>`;
+}
+/** a Top button: the choice is kept for this browser (state.ts setTop) and every drawing of the chart follows it */
+export function wireTop(root: ParentNode) {
+  $$('[data-top] button', root).forEach(b => b.addEventListener('click', () => { if (UI.TOP === b.dataset.v) return; setTop(b.dataset.v as string); hooks.render(true) }));
+}
 export interface ScatterOpt { quads?: 'out'; onSel?: () => void }
 export function drawScatter(cv: HTMLElement, rows: M.Row[], mode: 'uw' | 'pf', noteEl: HTMLElement, opt: ScatterOpt = {}) {
   const pts = rows.filter(r => r.n > 0 && M.fin(r.dpt) && r.val !== 0);
+  // UD130 (the user 2026-12-06: "Hanya yang terbesar"): the top N by the size the chart shows are drawn in full and
+  // labelled, the rest faint behind them; the selected stock is always drawn and marked, inside the top N or not
+  const top = M.topBySize(pts, topN(UI.TOP)), full_ = (t: string) => top.has(t) || t === S.SEL;
   cv.querySelector(':scope > svg')?.remove();
   if (!pts.length) { noteEl.textContent = W.scatter.empty; cv.classList.add('nodata'); const z = cv.querySelector(':scope > .zrs') as HTMLElement | null; if (z) z.hidden = true; return }
   cv.classList.remove('nodata');
@@ -76,36 +89,52 @@ export function drawScatter(cv: HTMLElement, rows: M.Row[], mode: 'uw' | 'pf', n
     s += `<g clip-path="url(#${cid})"><line x1="${X(medX)}" x2="${X(medX)}" y1="${T}" y2="${T + ih}" stroke="var(--chart-base)" stroke-dasharray="3 3"/><line x1="${L}" x2="${w - Rr}" y1="${Y(medY)}" y2="${Y(medY)}" stroke="var(--chart-base)" stroke-dasharray="3 3"/>`;
     P2 = pts.map(p => ({ p, vx: p.dpt * 100, vy: Math.log10(Math.abs(p.val)) })).filter(o => full || (o.vx >= V.x0 && o.vx <= V.x1 && o.vy >= V.y0 && o.vy <= V.y1)).map(o => ({ p: o.p, x: X(o.vx), y: Y(o.vy) }));
     if (mode === 'uw') s += `<rect x="${L}" y="${T}" width="${Math.max(0, X(medX) - L)}" height="${Math.max(0, Y(medY) - T)}" fill="var(--red)" opacity=".05"/>`;
-    P2.forEach(o => { const on = o.p.t === S.SEL, tt = Math.max(0, Math.min(1, o.p.dpt / dmin)); s += `<circle cx="${o.x.toFixed(1)}" cy="${o.y.toFixed(1)}" r="${on ? 5 : 3.6}" fill="${on ? 'var(--text)' : mode === 'uw' ? `color-mix(in srgb, var(--red) ${Math.round(25 + 70 * tt)}%, var(--gray-300))` : 'var(--gray-400)'}" ${on ? 'stroke="var(--surface)" stroke-width="1.5"' : ''}/>` });
+    // the faint ones first, then the top N, then the selected stock over every other dot
+    const dot = (o: typeof P2[0]) => { const on = o.p.t === S.SEL, tt = Math.max(0, Math.min(1, o.p.dpt / dmin)); return `<circle data-t="${esc(o.p.t)}" cx="${o.x.toFixed(1)}" cy="${o.y.toFixed(1)}" r="${on ? 5 : 3.6}" fill="${on ? 'var(--text)' : mode === 'uw' ? `color-mix(in srgb, var(--red) ${Math.round(25 + 70 * tt)}%, var(--gray-300))` : 'var(--gray-400)'}" ${on ? 'stroke="var(--surface)" stroke-width="1.5"' : ''}/>` };
+    P2.forEach(o => { if (!full_(o.p.t)) s += `<circle class="bgd" data-t="${esc(o.p.t)}" cx="${o.x.toFixed(1)}" cy="${o.y.toFixed(1)}" r="2.4"/>` });
+    P2.forEach(o => { if (top.has(o.p.t) && o.p.t !== S.SEL) s += dot(o) });
+    const sel = P2.find(o => o.p.t === S.SEL); if (sel) s += dot(sel);
     s += '</g>';
     s += `<text class="axt" x="${L + iw / 2}" y="${h - 2}" text-anchor="middle">${mode === 'uw' ? W.scatter.xUw : W.scatter.xPf}</text><text class="axt" transform="rotate(-90 11 ${T + ih / 2})" x="11" y="${T + ih / 2}" text-anchor="middle">${mode === 'uw' ? W.scatter.yUw : W.scatter.yPf}</text>`;
     const qw = qa.map(q => q.length * 7.3 + 16);
     const plate = (x: number, y: number, i: number, red: boolean) => `<rect x="${x}" y="${y}" width="${qw[i]}" height="18" rx="4" fill="var(--surface)" stroke="${red ? 'color-mix(in srgb,var(--red) 35%,transparent)' : 'var(--border)'}"/><text x="${x + 7}" y="${y + 12.5}" font-size="10.5" font-weight="600" letter-spacing=".04em" fill="${red ? 'var(--red)' : 'var(--text-2)'}">${esc(qa[i].toUpperCase())}</text>`;
     if (qOut) s += plate(L, T - 24, 0, mode === 'uw') + plate(w - Rr - qw[1], T - 24, 1, false);
-    // labels: the 8 largest in view and the selected; 8 places tried; never over another label or dot
-    const boxes: { x: number; y: number; w: number; h: number }[] = [], dots = P2.map(o => ({ x: o.x - 4, y: o.y - 4, w: 8, h: 8 }));
+    // labels (UD130): the selected stock first, then the top N in view by size (at most LABEL_MAX); 8 places tried; never
+    // over another label or a full dot (the faint ones may sit under a label; the selected stock's label may sit over a
+    // dot when nothing else is left); a label that fits nowhere is left out, the selected stock's ringed instead
+    const boxes: { x: number; y: number; w: number; h: number }[] = [], dots = P2.filter(o => full_(o.p.t)).map(o => ({ o, x: o.x - 4, y: o.y - 4, w: 8, h: 8 }));
     const hit = (a: typeof boxes[0], b: typeof boxes[0]) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
-    const want = [...P2].sort((a, b) => Math.abs(b.p.val) - Math.abs(a.p.val)).slice(0, 8);
-    const sel = P2.find(o => o.p.t === S.SEL); if (sel && !want.includes(sel)) want.unshift(sel);
+    const want = P2.filter(o => top.has(o.p.t) && o !== sel).sort((a, b) => Math.abs(b.p.val) - Math.abs(a.p.val)).slice(0, LABEL_MAX);
+    if (sel) want.unshift(sel);
     let hidden = 0;
+    const SPOTS = [[7, -3, 'start'], [-7, -3, 'end'], [0, -8, 'middle'], [0, 14, 'middle'], [7, 9, 'start'], [-7, 9, 'end'], [7, -10, 'start'], [-7, -10, 'end']] as [number, number, string][];
     for (const o of want) {
       const tw = o.p.t.length * 6.6 + 2, th = 11; let placed: { b: typeof boxes[0]; x: number; y: number; a: string } | null = null;
-      for (const [dx, dy, a] of [[7, -3, 'start'], [-7, -3, 'end'], [0, -8, 'middle'], [0, 14, 'middle'], [7, 9, 'start'], [-7, 9, 'end'], [7, -10, 'start'], [-7, -10, 'end']] as [number, number, string][]) {
-        const bx = a === 'start' ? o.x + dx : a === 'end' ? o.x + dx - tw : o.x - tw / 2, by = o.y + dy - 9, b = { x: bx, y: by, w: tw, h: th };
-        if (bx < L || bx + tw > w - Rr || by < T || by + th > T + ih) continue;
-        if (boxes.some(q => hit(b, q)) || dots.some((q, i) => P2[i] !== o && hit(b, q))) continue;
-        placed = { b, x: o.x + dx, y: o.y + dy, a }; break;
+      for (const overDots of o === sel ? [false, true] : [false]) {
+        for (const [dx, dy, a] of SPOTS) {
+          const bx = a === 'start' ? o.x + dx : a === 'end' ? o.x + dx - tw : o.x - tw / 2, by = o.y + dy - 9, b = { x: bx, y: by, w: tw, h: th };
+          if (bx < L || bx + tw > w - Rr || by < T || by + th > T + ih) continue;
+          if (boxes.some(q => hit(b, q)) || (!overDots && dots.some(q => q.o !== o && hit(b, q)))) continue;
+          placed = { b, x: o.x + dx, y: o.y + dy, a }; break;
+        }
+        if (placed) break;
       }
-      if (placed) { boxes.push(placed.b); s += `<text x="${placed.x.toFixed(1)}" y="${placed.y.toFixed(1)}" text-anchor="${placed.a}" font-size="10.5" font-weight="600" fill="var(--text)">${esc(o.p.t)}</text>` }
-      else { hidden++; s += `<circle cx="${o.x}" cy="${o.y}" r="5.5" fill="none" stroke="var(--text)" stroke-width="1.2"/>` }
+      if (placed) { boxes.push(placed.b); s += `<text class="lbl" x="${placed.x.toFixed(1)}" y="${placed.y.toFixed(1)}" text-anchor="${placed.a}" font-size="10.5" font-weight="600" fill="var(--text)">${esc(o.p.t)}</text>` }
+      else { hidden++; if (o === sel) s += `<circle cx="${o.x}" cy="${o.y}" r="5.5" fill="none" stroke="var(--text)" stroke-width="1.2"/>` }
     }
     cv.insertAdjacentHTML('afterbegin', s + '</svg>');
     cv.querySelectorAll(':scope > svg').forEach((x, i) => { if (i) x.remove() });
     const inView = full ? pts.length : P2.length;
-    noteEl.innerHTML = !full || hidden ? `<span>${full ? '' : esc(W.scatter.inView(inView, pts.length))}</span><span>${hidden ? esc(W.scatter.hidden(hidden)) : ''}</span>` : '';
+    const notes = [!full ? W.scatter.inView(inView, pts.length) : top.size < pts.length ? W.scatter.topNote(top.size, pts.length) : '', hidden ? W.scatter.hidden(hidden) : ''];
+    noteEl.innerHTML = notes.some(Boolean) ? notes.map(x => `<span>${esc(x)}</span>`).join('') : '';
     const sv = cv.querySelector(':scope > svg') as SVGSVGElement; ax = axHover(sv, [L, w - Rr]);
   }
-  const near = (mx: number, my: number) => { let b: typeof P2[0] | null = null, bd = 196; for (const o of P2) { const d = (o.x - mx) ** 2 + (o.y - my) ** 2; if (d < bd) { bd = d; b = o } } return b };
+  // the nearest full dot within 14 px, else the nearest faint one (a faint dot is a stock too: hover and click reach it)
+  const near = (mx: number, my: number) => {
+    let b: typeof P2[0] | null = null, bd = 196, f: typeof P2[0] | null = null, fd = 196;
+    for (const o of P2) { const d = (o.x - mx) ** 2 + (o.y - my) ** 2; if (full_(o.p.t)) { if (d < bd) { bd = d; b = o } } else if (d < fd) { fd = d; f = o } }
+    return b ?? f;
+  };
   const hideTip = () => { if (tip) tip.style.display = 'none' };
   const paintAgain = () => { cv.querySelector(':scope > svg')?.remove(); paint() };
   paint();

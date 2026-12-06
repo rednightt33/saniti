@@ -119,6 +119,11 @@ svg{flex:none}
 :is(.brp,.fw-l) .cv .tip .r b{font-weight:var(--fw-medium);margin-left:var(--s-6)}
 .cv.nodata{cursor:default}
 #sc,#scW{overscroll-behavior:contain;user-select:none}
+/* UD130: Depth vs size draws the top N in full and labelled; the rest are faint dots behind them. Its Top 30 / Top 100 /
+   All choice sits in the card's head (wrapping under the title in a narrow card) and in the window's strip */
+:is(.brp,.fw-l) .cv circle.bgd{fill:var(--text-3);opacity:.3}
+#depth .card-h{flex-wrap:wrap;row-gap:6px}
+#depth .card-h .pctl{margin-left:auto}
 /* the reset button of the zoomable charts (shared/chart-zoom.ts places it at the plot's top right) */
 .zrs{position:absolute;z-index:4;height:22px;padding:0 var(--s-4);border:1px solid var(--border);border-radius:var(--r-sm);background:var(--surface);color:var(--text);font:var(--fw-medium) 11.5px/20px var(--sans);cursor:pointer;box-shadow:var(--shadow-sm)}
 .zrs:hover{background:var(--hover)}.zrs:focus-visible{outline:none;box-shadow:0 0 0 2px var(--focus-ring)}.zrs[hidden]{display:none}
@@ -219,6 +224,26 @@ svg{flex:none}
 .down2{color:var(--red)} .up2{color:var(--green)}
 .tbl td.zero,.zero{color:var(--text-3)}
 .tbl-foot{display:flex;gap:8px;padding:8px 16px;border-top:1px solid var(--border);font-size:var(--fs-12);color:var(--text-3)}
+/* UD129: Depth, Nearest cost (a price, its distance above the close in grey) and the price returns under one group head
+   that names the date they end on (two header rows, each 26 px); the ticker column stays at the left while the table
+   scrolls sideways inside its box, a line marking its edge then */
+#mt thead.two th{height:26px}
+#mt thead.two tr.r2 th{top:26px}
+#mt thead tr.r2 th:first-child{padding-left:7px;text-align:right}#mt thead tr.r2 th:last-child{padding-right:7px}
+#mt thead th.grp{text-align:center;color:var(--text-2);font-weight:var(--fw-medium);cursor:default}
+#mt td.nrc{line-height:15px}#mt td.nrc .nd{display:block;font-size:var(--fs-xs);color:var(--text-3);line-height:13px}
+/* the heads wrap to two lines rather than widen their column (the table holds 17 figures at 1440 px); a sector name
+   longer than its pill ends in "…", its title the whole name */
+#mt thead th{white-space:normal;line-height:14px}#mt thead th .ar{white-space:nowrap}
+#mt .secp2{display:inline-block;max-width:118px;overflow:hidden;text-overflow:ellipsis;line-height:20px;vertical-align:middle}
+#mt thead tr:first-child th:first-child,#mt tbody td:first-child{position:sticky;left:0;z-index:1;background:var(--surface)}
+#mt thead tr:first-child th:first-child{z-index:3}
+#mt tbody tr:hover td:first-child{background:var(--surface-2)}
+#mt tbody tr.on td:first-child{background:var(--pick)}
+#mt tbody tr.on:hover td:first-child{background:var(--pick-hover)}
+.tbl-wrap.sx #mt thead tr:first-child th:first-child,.tbl-wrap.sx #mt tbody td:first-child{box-shadow:1px 0 0 var(--border)}
+.tbl-wrap.sx #mt tbody tr.on td:first-child{box-shadow:inset 3px 0 0 var(--text),1px 0 0 var(--border)}
+.tbl-foot .rtf{margin-left:auto;color:var(--text-2)}
 .bkp{white-space:nowrap;display:inline-flex;align-items:center;height:18px;padding:0 6px;border:1px solid var(--border);border-radius:999px;background:var(--surface);font-size:11px;font-weight:600;text-transform:none;letter-spacing:.02em}
 
 /* ---------- the floating windows (the EDGE Leaderboard pattern) ---------- */

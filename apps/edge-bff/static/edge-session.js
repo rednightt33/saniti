@@ -1,9 +1,10 @@
-/* generated from apps/edge-bff/shared/edge-session.ts sha256=ad5f8f9bbec8bc2d2794814f999bf272a961c34f34adb398c229ba3c33d5a8b2 by shared/build-shell.mjs; do not edit */
+/* generated from apps/edge-bff/shared/edge-session.ts sha256=8ee61c6b9605fb5d71f4ecc9c02e81eab1d82eb90681f397167e88b8e9914e3f by shared/build-shell.mjs; do not edit */
 var EdgeSession = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
   var __getOwnPropNames = Object.getOwnPropertyNames;
   var __hasOwnProp = Object.prototype.hasOwnProperty;
+  var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
   var __export = (target, all) => {
     for (var name in all)
       __defProp(target, name, { get: all[name], enumerable: true });
@@ -17,6 +18,7 @@ var EdgeSession = (() => {
     return to;
   };
   var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
+  var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "symbol" ? key + "" : key, value);
 
   // shared/edge-session.ts
   var edge_session_exports = {};
@@ -134,7 +136,9 @@ var EdgeSession = (() => {
     { key: "edge.watchlist.view", match: "exact", area: "local", kind: "user", sync: true, cap: "watchlist.view", where: "Watchlist", what: "the open list id and Table or Cards" },
     { key: "edge.watchlist.logos", match: "exact", area: "local", kind: "user", cache: true, where: "Watchlist, Radar", what: "issuer logo list (12 hours; a reference file the plan reads, so it leaves with the account: re-check R1-17; shared/issuer-logos.ts)" },
     // the Radar (radar/src)
-    { key: "edge.radar.view", match: "exact", area: "local", kind: "browser", where: "Radar", what: "Candidates shown as Table or Cards (EXEC-RADAR-VIEW)" }
+    { key: "edge.radar.view", match: "exact", area: "local", kind: "browser", where: "Radar", what: "Candidates shown as Table or Cards (EXEC-RADAR-VIEW)" },
+    // the Broker P&L (broker_pnl/src)
+    { key: "edge.broker_pnl.scatter", match: "exact", area: "local", kind: "browser", where: "Broker P&L", what: "Depth vs size: the Top 30, Top 100 or All stocks drawn in full (UD130)" }
   ]);
   function classify(key, area = "local") {
     let best = null;
@@ -415,7 +419,7 @@ var EdgeSession = (() => {
   var SessionError = class extends Error {
     constructor(error, message) {
       super(message);
-      this.error = error;
+      __publicField(this, "error", error);
     }
   };
   var clients = /* @__PURE__ */ new Set();

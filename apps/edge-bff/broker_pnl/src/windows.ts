@@ -12,7 +12,7 @@ import * as M from './model.ts';
 import { S, UI, GCOL, PINS, detail, filtTxt, hooks, period, perLabel, result, retry, type Detail } from './state.ts';
 import { bgList, bgPill, bgWire, gk, pinSync, pinToggle, pinsFor } from './groups.ts';
 import { LWZ, lwChart, type Lw } from './lw.ts';
-import { bkTag, drawScatter, invChart, invPick, pending, SER, toggleHide, type InvChart } from './cards.ts';
+import { bkTag, drawScatter, invChart, invPick, pending, SER, toggleHide, topSeg, wireTop, type InvChart } from './cards.ts';
 import { closePicker, cusPop, openPicker, openTickJump, pickBtn } from './controls.ts';
 import { BEH, W } from './words.ts';
 
@@ -192,7 +192,9 @@ const DRAW: Record<string, (el: WinEl, arg: string) => void> = {
   // 3 · depth (or gain) vs size: the scatter with its quadrant plates, the stocks table with a search
   depth(el) {
     const F = winF(), res = result(F), uw = res.mode === 'uw';
-    fwHead(el, W.win.depthT(uw), `${uw ? W.scatter.uwSub : W.scatter.pfSub} · ${perLabel(F)} · ${filtTxt(F)}`); ($('.fw-k', el) as HTMLElement).innerHTML = '';
+    fwHead(el, W.win.depthT(uw), `${uw ? W.scatter.uwSub : W.scatter.pfSub} · ${perLabel(F)} · ${filtTxt(F)}`);
+    // UD130: the card's Top 30 / Top 100 / All, one choice for both
+    const k = $('.fw-k', el) as HTMLElement; k.classList.add('fw-tbar'); k.innerHTML = `<div class="g">${topSeg(uw)}</div>`; wireTop(k);
     ($('.fw-c', el) as HTMLElement).style.gridTemplateColumns = '';
     const [w, h] = fwBox(el), l = $('.fw-l', el) as HTMLElement;
     l.innerHTML = `<div class="cv" id="scW" style="position:relative;width:${w}px;height:${Math.max(200, h - 40)}px"></div><div class="cnote" id="scWn"></div>`;

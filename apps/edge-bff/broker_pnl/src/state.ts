@@ -1,11 +1,23 @@
 /* EXEC-BROKER-PNL P5: the page's state (the prototype's module variables, lines 1325-1329, 1857, 1984, 2197, 2301-2306)
-   and its data: the meta file and the period files read once per publication, a filter's aggregate (debounced), one
-   stock's window per ticker (a few kept), and the beta's custom periods. Everything lives in memory for the life of the
-   page; nothing is kept in browser storage (as the prototype). A data arrival calls `hooks.render`. */
+   and its data: the meta file and the price returns read at boot, the period files read once per publication, a
+   filter's aggregate (debounced), one stock's window per ticker (a few kept), and the beta's custom periods. Everything
+   lives in memory for the life of the page, but one view choice: the Depth vs size chart's Top 30 / Top 100 / All (UD130,
+   "kept per viewer"), in this browser's localStorage (shared/edge-session.ts STORAGE, kind browser). A data arrival calls
+   `hooks.render`. */
 import * as M from './model.ts';
 import { PnlError, readFile } from './api.ts';
-import type { AggregateAnswer, Criterion, CustomAnswer, Figure, Meta, PageIndex, PnlApi, SidesFile, StockBundle, StocksFile } from './types.ts';
+import type { AggregateAnswer, Criterion, CustomAnswer, Figure, Meta, PageIndex, PnlApi, ReturnsFile, SidesFile, StockBundle, StocksFile } from './types.ts';
 import { W } from './words.ts';
+
+/* ---- the Depth vs size chart's top N (UD130, the user 2026-12-06: "Top 30 / 100 / Semua"; Top 30 first) ---- */
+export const TOP_KEY = 'edge.broker_pnl.scatter';
+export const TOPS = ['30', '100', 'all'] as const;
+export type Top = typeof TOPS[number];
+function readTop(): Top {
+  try { const v = localStorage.getItem(TOP_KEY); return (TOPS as readonly string[]).includes(v as string) ? (v as Top) : '30' } catch { return '30' }
+}
+/** the stocks drawn in full: 30, 100 or every one */
+export const topN = (v: Top) => (v === 'all' ? Infinity : +v);
 
 export const hooks = { render: (_keep?: boolean) => {}, toast: (_t: string) => {} };
 type Load<T> = { v?: T; err?: PnlError; busy?: boolean };
@@ -16,6 +28,11 @@ export const S = {
   error: null as PnlError | null,
   index: null as PageIndex | null,
   meta: null as Meta | null,
+  /** the price returns to the newest price date (UD129, broker_pnl-returns): null when the publication has none yet or
+      it could not be read (retErr) */
+  ret: null as M.Returns | null,
+  retNotes: [] as string[],
+  retErr: null as PnlError | null,
   u: null as M.Universe | null,
   canCustom: false,
   /** the Accumulation criteria edge-bff serves (the ones this page can test, M.usable) and the figures they name */
@@ -36,7 +53,14 @@ export const UI = {
   ISORT: { k: 'inv', dir: -1 },
   COLL: { charts: false, stocks: false } as Record<string, boolean>,
   INVSEL: null as string | null, INVT: null as string | null, INVHIDE: new Set<string>(),
+  TOP: readTop(),
 };
+/** a Top choice of the Depth vs size chart, kept for the next visit of this browser */
+export function setTop(v: string) {
+  if (!(TOPS as readonly string[]).includes(v)) return;
+  UI.TOP = v as Top;
+  try { localStorage.setItem(TOP_KEY, v) } catch { /* storage off: kept for this page only */ }
+}
 export const PINS = { g: new Set<string>(), b: new Map<string, Set<string>>() };
 export const BG = { custom: [] as { id: string; name: string; keys: Set<string> }[], seq: 0 };
 export const GCOL = new Set<string>(), GSEL = new Set<string>();
@@ -57,13 +81,40 @@ export function period(F: M.Filters = S.F): PerInfo | null {
 const fileKey = (kind: 'stocks' | 'sides', per: string) => `broker_pnl-${kind}-${per.toLowerCase()}`;
 
 /* ---- loading ---- */
+export const RETURNS_FILE = 'broker_pnl-returns';
+/** the returns file the index names (null: the publication has none yet), or the error that kept it from the page */
+async function readReturns(api: PnlApi, ix: PageIndex): Promise<ReturnsFile | PnlError | null> {
+  if (!ix?.files?.[RETURNS_FILE]) return null;
+  try { return (await readFile<ReturnsFile>(api, RETURNS_FILE, ix)).doc }
+  catch (e) { return e instanceof PnlError ? e : new PnlError('BROKER_PNL_UNAVAILABLE', W.err.unavailable, 0) }
+}
+function setReturns(r: ReturnsFile | PnlError | null) {
+  const doc = r instanceof PnlError ? null : r;
+  S.retErr = r instanceof PnlError ? r : null;
+  S.ret = M.returnsOf(doc);
+  S.retNotes = Array.isArray(doc?.notes) ? doc.notes.map(String) : [];
+}
+/** Try again after the returns could not be read (the table's note) */
+export async function retryReturns() {
+  const api = S.api;
+  try { const ix = await api.index(); S.index = ix; setReturns(await readReturns(api, ix)) }
+  catch (e) { setReturns(e instanceof PnlError ? e : new PnlError('BROKER_PNL_UNAVAILABLE', W.err.unavailable, 0)) }
+  S.version++; hooks.render(true);
+}
+/** the newest price date: the returns file's (UD129); an older publication's meta named it */
+export const pricesThrough = () => S.ret?.through ?? S.meta?.prices_through ?? null;
 export async function boot(api: PnlApi) {
   S.api = api; S.status = 'loading'; S.error = null; hooks.render();
   try {
     // the criteria are not needed to show the page: a failed read leaves Accumulation at Any only
     const crit = api.criteria().catch(() => ({ figures: [], criteria: [] }));
-    const [{ index, doc }, can, cr] = await Promise.all([readFile<Meta>(api, 'broker_pnl-meta'), api.can('broker_pnl_lab.custom'), crit]);
+    // the index once, then the meta and the price returns side by side (UD129: the returns are not needed to show the
+    // page; a publication without them shows no price columns, a failed read says so under the table)
+    const ix = await api.index();
+    const [{ index, doc }, ret, can, cr] = await Promise.all([readFile<Meta>(api, 'broker_pnl-meta', ix), readReturns(api, ix),
+      api.can('broker_pnl_lab.custom'), crit]);
     S.index = index; S.meta = doc; S.u = M.universe(doc); S.canCustom = can; S.version++;
+    setReturns(ret);
     S.figures = Array.isArray(cr?.figures) ? cr.figures : [];
     S.criteria = Array.isArray(cr?.criteria) ? cr.criteria.filter(M.usable) : [];
     if (!S.canCustom && S.F.per === 'CUS') S.F.per = M.DEF.per;

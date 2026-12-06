@@ -50,9 +50,18 @@ export const W = {
   table: {
     title: 'Stocks',
     sub: (n: number, per: string) => `${n} stock${n === 1 ? '' : 's'} · lots the group added in ${per}, their average cost against the close · click a row for details`,
-    cols: { t: 'Ticker · name', ss: 'Sector', last: (d: string) => `Close ${d}`, chg: (p: string) => `Price ${p}`, netL: 'Group net lots', netF: 'Net ÷ value', corr: 'Corr.', gCost: 'Avg cost', gDist: 'Close vs cost', unr: 'Unrealized P&L', uw: 'Underwater' },
+    cols: { t: 'Ticker · name', ss: 'Sector', last: (d: string) => `Close ${d}`, chg: (p: string) => `Price ${p}`, netL: 'Group net lots', netF: 'Net ÷ value', corr: 'Corr.', gCost: 'Avg cost', gDist: 'Close vs cost', unr: 'Unrealized P&L', uw: 'Underwater', depth: 'Depth', nearest: 'Nearest cost' },
     corrTip: 'Correlation of the daily return with the group\'s daily net value over the value traded (at least 20 sessions)',
     netFTip: 'The group\'s net value over the value traded in the period',
+    // UD129: the two figures of the side panel that went, as columns
+    depthTip: 'Depth: the unrealized loss of the underwater broker-sides over their cost (lots × 100 × average cost). More negative is deeper.',
+    nearestTip: 'Nearest cost: the lowest average cost among the underwater broker-sides, the first cost the price meets on the way up. The grey figure is how far it is above the close.',
+    nearestCell: (px: string, pct: string, d: string) => `Nearest underwater cost ${px}: ${pct} above the close of ${d}`,
+    // UD129: the price returns end at the newest price date, not the broker date; their horizons come from the file
+    retGroup: (d: string) => `Price to ${d}`,
+    retGroupTip: (end: string, broker: string) => `Price change to the newest price date, ${end}. The other columns end on the broker date, ${broker}.`,
+    retTip: (key: string, sessions: number | null, end: string, from: string, broker: string) => `${key}: the close of ${end} over ${sessions == null ? `the last close of the year before (${from})` : `the close ${sessions} sessions before (${from})`}, minus 1. “—”: no close on that day (listed later). The other columns end on the broker date, ${broker}.`,
+    retFailed: 'The price returns could not be read.',
     sortTip: 'Click to sort, again to reverse',
     of: (a: number, b: number) => `${a} of ${b}`,
     open: (t: string) => `Open ${t} detail`,
@@ -71,8 +80,14 @@ export const W = {
     yUw: 'Unrealized loss (Rp, log)', yPf: 'Unrealized gain (Rp, log)',
     quadUw: ['Deep and large', 'Shallow and large'], quadPf: ['Small gain, large', 'Big gain, large'],
     loss: 'Underwater loss', gain: 'Paper gain', depth: 'Avg depth', gainPct: 'Avg gain', sides: 'Broker-sides',
-    inView: (a: number, b: number) => `${a} of ${b} stocks in view`, hidden: (n: number) => `${n} label${n > 1 ? 's' : ''} hidden (ringed)`,
+    inView: (a: number, b: number) => `${a} of ${b} stocks in view`, hidden: (n: number) => `${n} label${n > 1 ? 's' : ''} left out where they overlap`,
     empty: 'No positions match these filters.', expand: 'depth vs size',
+    // UD130 (the user 2026-12-06: "Top 30 / 100 / Semua"): the largest stocks drawn and labelled, the rest faint
+    top: 'Stocks drawn in full',
+    topL: { '30': 'Top 30', '100': 'Top 100', all: 'All' } as Record<string, string>,
+    topTip: (v: string, uw: boolean, labels: number) => (v === 'all' ? `Every stock drawn in full; the ${labels} ${uw ? 'largest losses' : 'largest gains'} labelled`
+      : `The ${v} stocks with the ${uw ? 'largest underwater loss' : 'largest paper gain'} drawn and labelled; the rest as faint dots`),
+    topNote: (n: number, of: number) => `Top ${n} of ${of} stocks · the rest faint`,
   },
   trap: {
     title: 'Close and avg cost', expand: 'broker cost chart',

@@ -230,6 +230,14 @@ seperti kolom lain:
   kolom ini mengurutkan harganya. Contoh hitung tangan (angka rekaan): tiga broker-side underwater dengan rata
   Rp 5.747, Rp 5.600 dan Rp 5.410, penutupan Rp 5.325 → Nearest cost Rp 5.410, jaraknya 5.410 / 5.325 − 1 = +1,6%.
 
+**Scatter Depth vs size** (UD130, user 6 Des 2026: "Hanya yang terbesar: tampilkan 30 saham dengan rugi terbesar,
+berlabel. Sisanya jadi titik pudar di latar belakang"): angkanya tidak berubah (x = Depth atau Gain %, y = `uw_loss`
+atau `pf_gain`, skala log). Yang berubah hanya cara menggambar: N saham dengan ukuran terbesar (rugi underwater
+terbesar di tampilan Underwater, untung kertas terbesar di tampilan In profit; sama besar: urut ticker) digambar penuh
+dan diberi label bila labelnya muat tanpa menimpa label atau titik penuh lain (paling banyak 100 label); sisanya titik
+pudar. Pilihan **Top 30** (bawaan), **Top 100**, **All** di kepala kartu dan di jendelanya, disimpan per browser.
+Saham yang dipilih selalu digambar penuh dan diberi label lebih dulu, walau di luar N.
+
 ## 6a. Return harga 1W, 1M, 3M, YTD (UD129)
 
 User 6 Des 2026: "a. Horizon apa? Usul saya: Price 1W, 1M, 3M, YTD." dan "B — sampai harga terbaru (4 Dec)". Empat

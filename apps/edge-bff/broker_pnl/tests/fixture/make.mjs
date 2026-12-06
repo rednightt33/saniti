@@ -23,12 +23,18 @@ export const STOCKS = [
   ['KKKK', 'PT Contoh Lambda Tbk', 'Properties & Real Estate', 'Real Estate', 950, 0.6], ['LLLL', 'PT Contoh Mu Tbk', 'Industrials', 'Heavy Equipment', 21000, 0.7],
 ];
 export const BROKERS = ['XA', 'XB', 'XC', 'XD', 'XE', 'XF', 'XG', 'XH', 'XI', 'XJ'];
+/** UD130's look check: n more invented stocks Z000.. after the twelve (the first of them listed 30 sessions before the
+    newest price: its 3M and YTD returns have no start close), so the Depth vs size chart has more than its Top 30 */
+const MORE_SECTORS = ['Industrials', 'Technology', 'Healthcare', 'Infrastructures', 'Properties & Real Estate', 'Consumer Non-Cyclicals'];
+export const stocksOf = (extra = 0) => [...STOCKS, ...Array.from({ length: extra }, (_, i) =>
+  [`Z${String(i).padStart(3, '0')}`, `PT Contoh Tambahan ${i + 1} Tbk`, MORE_SECTORS[i % MORE_SECTORS.length], 'Other', 150 + (i * 137) % 4800, 0.3 + (i % 9) * 0.2])];
 const tick = p => { const t = p < 200 ? 1 : p < 500 ? 2 : p < 2000 ? 5 : p < 5000 ? 10 : 25; return Math.max(t, Math.round(p / t) * t) };
-/** the stock answers: {ticker: StockBundle}; `from` cuts the rows (the live site's year) */
+/** the stock answers: {ticker: StockBundle}; `from` cuts the rows (the live site's year); `extra` adds stocksOf's */
 export function makeBundles(opts = {}) {
   const days = weekdays(), n = days.length, R = rng(20261205), gauss = () => { let u = 0, v = 0; while (!u) u = R(); while (!v) v = R(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v) };
   const out = {};
-  STOCKS.forEach(([t, , , , p0, liq], si) => {
+  stocksOf(opts.extra ?? 0).forEach(([t, , , , p0, liq], si) => {
+    const listed = si === STOCKS.length ? n - 30 : 0;           // the first extra stock is a new listing
     const P = new Array(n); P[0] = p0; const drift = -0.0015 + R() * 0.003, vol = 0.012 + R() * 0.014;
     for (let d = 1; d < n; d++) P[d] = tick(P[d - 1] * Math.exp(drift + vol * gauss()));
     const O = [], H = [], L = [];
@@ -51,7 +57,7 @@ export function makeBundles(opts = {}) {
     // a broker basis for two stocks: a rights issue (terms, factor 1.25) and a split a stock's prices already carry (same)
     const basis = si === 0 ? { columns: ['ex', 'type', 'factor', 'status', 'price', 'terms', 'observed', 'pre', 'post', 'decided'], ex: [days[n - 120], days[n - 260]], type: ['RIGHT_ISSUE', 'STOCK_SPLIT'], factor: [1.25, 1], status: ['terms', 'same'], price: ['adjusted', 'adjusted'], terms: [1.25, 5], observed: [1.24, 1.01], pre: [15, 15], post: [15, 15], decided: [days[n - 105], days[n - 245]] }
       : si === 2 ? { columns: ['ex', 'type', 'factor', 'status', 'price', 'terms', 'observed', 'pre', 'post', 'decided'], ex: [days[n - 40]], type: ['BONUS_SHARE'], factor: [1.1], status: ['terms'], price: ['adjusted'], terms: [1.1], observed: [1.1], pre: [15], post: [15], decided: [days[n - 25]] } : null;
-    const from = opts.from ?? FROM, keepP = days.map((d, k) => k).filter(k => days[k] >= from), keepB = rows.d.map((d, k) => k).filter(k => rows.d[k] >= from);
+    const from = opts.from ?? FROM, keepP = days.map((d, k) => k).filter(k => days[k] >= from && k >= listed), keepB = rows.d.map((d, k) => k).filter(k => rows.d[k] >= from && rows.d[k] >= days[listed]);
     out[t] = {
       ticker: t, site: opts.site ?? 'beta', from, through: { price: PRICES_THROUGH, broker: AS_OF },
       price: { columns: ['d', 'o', 'h', 'l', 'c'], d: keepP.map(k => days[k]), o: keepP.map(k => O[k]), h: keepP.map(k => H[k]), l: keepP.map(k => L[k]), c: keepP.map(k => P[k]) },

@@ -4,19 +4,34 @@
    prototype's compute() (tests/proto.mjs); here it stands in for the server's SQL, so the fixture build shows what the
    real files would. */
 import * as M from '../../src/model.ts';
-import type { AggregateAsk, Columnar, CustomAnswer, Meta, StockBundle } from '../../src/types.ts';
+import type { AggregateAsk, Columnar, CustomAnswer, Meta, ReturnsFile, StockBundle } from '../../src/types.ts';
 // @ts-ignore: a plain module of the tests
-import { AS_OF, BROKERS, PRICES_THROUGH, STOCKS, makeBundles } from './make.mjs';
+import { AS_OF, BROKERS, STOCKS, makeBundles, stocksOf } from './make.mjs';
 
 export const STOCK_COLS = ['ticker', 'investor_key', 'show_key', 'corr', 'up_share', 'net_value', 'traded_value', 'price_change', 'last_close', 'n_uw', 'n_pf', 'uw_loss', 'uw_cost', 'pf_gain', 'pf_cost', 'realized', 'nearest_cost', 'loss_d', 'loss_f', 'gain_d', 'gain_f', 'held_lots', 'held_cost', 'unrealized', 'group_net_lots'];
 export const SIDE_COLS = ['period_start', 'ticker', 'broker', 'investor_type', 'inv_lots', 'avg_cost', 'buy_lots', 'buy_value', 'sell_lots', 'sell_value', 'realized_value', 'dip_buy', 'dip_sell', 'rally_buy', 'rally_sell', 'net_value', 'last_close', 'status', 'behaviour', 'unrealized_value'];
 const LEN: Record<string, number> = { '20D': 20, '1M': 21, '3M': 63, '6M': 126 };
 
-export function makeMeta(bundles: Record<string, StockBundle>): Meta {
+/** the meta as the publisher writes it since UD129: no price date (the returns file's) */
+export function makeMeta(bundles: Record<string, StockBundle>, stocks: string[][] = STOCKS): Meta {
   const sessions = (bundles[STOCKS[0][0]] as StockBundle).price.d.filter(d => d <= AS_OF), n = sessions.length;
   const ytd = sessions.findIndex(d => d.slice(0, 4) === AS_OF.slice(0, 4));
   const periods = M.PRESETS.map(key => { const s0 = key === 'YTD' ? ytd : n - LEN[key]; return { key, from: sessions[s0], sessions: n - s0 } });
-  return { schema_version: 1, as_of: AS_OF, prices_through: PRICES_THROUGH, periods, sessions, stocks: STOCKS.map(([t, name, sector, industry]: string[]) => ({ t, name, sector, industry })), brokers: [...BROKERS], notes: null };
+  return { schema_version: 1, as_of: AS_OF, periods, sessions, stocks: stocks.map(([t, name, sector, industry]) => ({ t, name, sector, industry })), brokers: [...BROKERS], notes: null };
+}
+/** the publisher's horizons (apps/terminal-publisher/broker_pnl.py RETURNS), here only to make the made-up file: the
+    page reads them from the file and names none */
+export const FIXTURE_RETURNS: [string, number | null][] = [['1W', 5], ['1M', 21], ['3M', 63], ['YTD', null]];
+/** broker_pnl-returns as the publisher writes it (returns_read): per stock its last close on or before the newest price
+    date over its last close on or before each horizon's start, minus 1 (null without one) */
+export function makeReturns(bundles: Record<string, StockBundle>, broker: string, horizons = FIXTURE_RETURNS): ReturnsFile {
+  const dates = (bundles[STOCKS[0][0]] as StockBundle).price.d, end = dates[dates.length - 1];
+  const hz = horizons.map(([key, n]) => ({ key, sessions: n, column: `r_${key.toLowerCase()}`,
+    from: n == null ? dates.filter(d => d < `${end.slice(0, 4)}-01-01`).at(-1) ?? null : dates[dates.length - 1 - n] ?? null }));
+  const closeAt = (b: StockBundle, d: string | null) => { if (!d) return NaN; let c = NaN; b.price.d.forEach((x, k) => { if (x <= d) c = b.price.c[k] }); return c };
+  const rows = Object.keys(bundles).sort().map(t => { const b = bundles[t], c = closeAt(b, end); return [t, c, ...hz.map(h => { const s = closeAt(b, h.from); return M.fin(s) && s ? r6(c / s - 1) : null })] });
+  return { schema_version: 1, as_of: end, prices_through: end, broker_through: broker, horizons: hz, columns: ['ticker', 'close', ...hz.map(h => h.column)], rows,
+    notes: [`Broker data to ${broker}, prices to ${end}: the price returns (${horizons.map(h => h[0]).join(', ')}) end on ${end}, every other figure on the broker date.`] };
 }
 const r6 = (v: number) => (M.fin(v) ? Math.round(v * 1e6) / 1e6 : null), r0 = (v: number) => (M.fin(v) ? Math.round(v) : null), r2 = (v: number) => (M.fin(v) ? Math.round(v * 100) / 100 : null);
 function stockRow(t: string, inv: string, show: string, r: M.Row): unknown[] {
@@ -25,11 +40,11 @@ function stockRow(t: string, inv: string, show: string, r: M.Row): unknown[] {
 }
 const infoOf = (u: M.Universe, t: string) => u.info.get(t) as M.StockInfo;
 export interface Built { meta: Meta; u: M.Universe; preps: Record<string, M.StockPrep>; bundles: Record<string, StockBundle>; files: Record<string, unknown> }
-export function build(opts: { site?: 'beta' | 'live'; from?: string } = {}): Built {
-  const bundles = makeBundles(opts) as Record<string, StockBundle>, all = makeBundles() as Record<string, StockBundle>;
-  const meta = makeMeta(all), u = M.universe(meta), preps: Record<string, M.StockPrep> = {};
+export function build(opts: { site?: 'beta' | 'live'; from?: string; extra?: number } = {}): Built {
+  const bundles = makeBundles(opts) as Record<string, StockBundle>, all = makeBundles({ extra: opts.extra }) as Record<string, StockBundle>;
+  const meta = makeMeta(all, stocksOf(opts.extra ?? 0)), u = M.universe(meta), preps: Record<string, M.StockPrep> = {};
   for (const t of Object.keys(all)) preps[t] = M.prepareStock(all[t], meta.as_of);
-  const files: Record<string, unknown> = { 'broker_pnl-meta': meta };
+  const files: Record<string, unknown> = { 'broker_pnl-meta': meta, 'broker_pnl-returns': makeReturns(all, meta.as_of) };
   for (const p of meta.periods) {
     const rows: unknown[][] = [], sides: unknown[][] = [];
     for (const t of Object.keys(preps)) {

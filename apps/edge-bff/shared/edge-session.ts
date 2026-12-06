@@ -121,6 +121,8 @@ export const STORAGE: readonly StorageEntry[] = Object.freeze([
   { key:'edge.watchlist.logos', match:'exact', area:'local', kind:'user', cache:true, where:'Watchlist, Radar', what:'issuer logo list (12 hours; a reference file the plan reads, so it leaves with the account: re-check R1-17; shared/issuer-logos.ts)' },
   // the Radar (radar/src)
   { key:'edge.radar.view', match:'exact', area:'local', kind:'browser', where:'Radar', what:'Candidates shown as Table or Cards (EXEC-RADAR-VIEW)' },
+  // the Broker P&L (broker_pnl/src)
+  { key:'edge.broker_pnl.scatter', match:'exact', area:'local', kind:'browser', where:'Broker P&L', what:'Depth vs size: the Top 30, Top 100 or All stocks drawn in full (UD130)' },
 ]);
 
 /** the registry entry of a key, or null when the key is not classed (a defect: tests/test_storage_registry.py) */

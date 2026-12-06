@@ -32,6 +32,12 @@ describe.skipIf(!existsSync(dir))('the production bundle', () => {
     for (const c of file.criteria) for (const text of [c.label, c.tip, c.why]) expect(t, `${c.id}: ${text}`).not.toContain(text);
     expect(t).not.toMatch(/Bought on weakness|Steady buying|Net buy ≥/);
   });
+  it('names no price-return horizon: the columns come from broker_pnl-returns (UD129, the publisher\'s RETURNS)', () => {
+    const t = js();
+    expect(t).toContain('broker_pnl-returns');
+    expect(t).not.toMatch(/["'`]1W["'`]|r_1w|r_ytd/);
+    expect(t).toContain('edge.broker_pnl.scatter');                                // UD130, shared/edge-session.ts STORAGE
+  });
   it('the page is served under its base', () => {
     const html = readFileSync(new URL('../index.html', dir), 'utf8');
     expect(html).toMatch(/<script src="\/broker_pnl-app\/assets\/[^"]+\.js"><\/script>\s*<\/body>/);
