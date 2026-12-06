@@ -2,8 +2,9 @@
 sections 3 and 5): the Broker P&L page's data, for the principal of each request, from terminal-api only.
 
   GET  /api/v1/broker_pnl/index, /api/v1/broker_pnl/file/<name>?sha=
-       the publisher's family broker_pnl (broker_pnl-meta, broker_pnl-stocks-<period>, broker_pnl-sides-<period>),
-       relayed by the page-files mechanism (app/pages.py PageFiles), behind broker_pnl.view
+       the publisher's family broker_pnl (broker_pnl-meta, broker_pnl-stocks-<period>, broker_pnl-sides-<period>,
+       broker_pnl-returns: UD129's price returns to the newest price date), relayed by the page-files mechanism
+       (app/pages.py PageFiles), behind broker_pnl.view
   POST /api/v1/broker_pnl/aggregate  {period, investor, show, brokers, behaviour}
        the per-stock figures of a filter the files do not hold (a broker pick, a behaviour): terminal-api POST
        /broker_pnl/aggregate (feature_09_aggregate), behind broker_pnl.view (CSRF: a POST)
@@ -75,8 +76,8 @@ logger = logging.getLogger('edge_bff.broker_pnl')
 FAMILY, LAB = 'broker_pnl', 'broker_pnl_lab'
 PERIODS = ('20D', '1M', '3M', '6M', 'YTD')
 # CONTRACT.md section 3: the publisher's file names (apps/terminal-publisher/broker_pnl.py), terminal-api's page names
-NAME = re.compile(r'broker_pnl-(?:meta|(?:stocks|sides)-(?:20d|1m|3m|6m|ytd))')
-NAMES = 'broker_pnl-meta, broker_pnl-stocks-<20d|1m|3m|6m|ytd>, broker_pnl-sides-<20d|1m|3m|6m|ytd>'
+NAME = re.compile(r'broker_pnl-(?:meta|returns|(?:stocks|sides)-(?:20d|1m|3m|6m|ytd))')
+NAMES = 'broker_pnl-meta, broker_pnl-returns, broker_pnl-stocks-<20d|1m|3m|6m|ytd>, broker_pnl-sides-<20d|1m|3m|6m|ytd>'
 INVESTORS = ('all', 'D', 'F')
 SHOWS = ('all', 'uw', 'pf')
 BEHAVIOURS = ('all', 'dipadd', 'dipsell', 'rallyadd', 'rallysell')

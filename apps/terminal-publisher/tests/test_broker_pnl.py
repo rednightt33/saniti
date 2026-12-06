@@ -35,6 +35,25 @@ SIDE_ROW = ('2026-01-02', 'BBCA', 'YU', 'F', 6047765.0, 5747.2049991, 7000000.25
             3.0, 4.0, 3.55e12, 5325.0, 'uw', 'dipadd', -255339215114.4)
 BASIS = [['ABCD', '2026-07-09', 'RIGHT_ISSUE', 1.25, 'terms', '2026-07-30'],
          ['EFGH', '2026-10-30', 'BONUS_SHARE', 1.0, 'pending', None]]
+PRICES_TO = '2026-12-04'                                 # the newest price date: after the broker date (UD121, UD129)
+
+
+def market_dates(to=PRICES_TO, n=64):
+    """The market's newest n weekdays to `to`, newest first (MARKET_DATES_SQL's answer)."""
+    out, d = [], dt.date.fromisoformat(to)
+    while len(out) < n:
+        if d.weekday() < 5:
+            out.append(d.isoformat())
+        d -= dt.timedelta(days=1)
+    return out
+
+
+# the closes CLOSES_SQL reads per stock and horizon ('' the newest price date): BBCA every one; ABCD listed inside the
+# month (no close at the 1M, 3M and YTD starts); EFGH no close at all (no row); HNDB a start close of 0
+CLOSES = {'BBCA': {'': 5400.0, '1W': 5000.0, '1M': 5325.0, '3M': 6000.0, 'YTD': 9875.0},
+          'ABCD': {'': 1000.0, '1W': 950.0},
+          'EFGH': {},
+          'HNDB': {'': 50.0, '1W': 0.0, '1M': 40.0, '3M': 40.0, 'YTD': 40.0}}
 
 
 def terminal_api_bucket():
@@ -51,6 +70,15 @@ class PnlConn(FakeConn):
         super().__init__(*a, **kw)
         self.tables, self.round, self.price_sum, self.refreshes = True, '2026-11-09 12:31:00+00', '123.0', []
         self.since = []                                  # BASIS_SINCE_SQL answers (tickers)
+        # UD129: the newest price date and the closes the returns read (a copy: a test may change them)
+        self.prices_to, self.closes = PRICES_TO, {t: dict(v) for t, v in CLOSES.items()}
+        self.closes_read = []                            # CLOSES_SQL parameters, one per read
+
+    def _closes(self, params):
+        self.closes_read.append(params)
+        keys, dates = params
+        return [(t, k, None if self.closes[t].get(k) is None else d, self.closes[t].get(k))
+                for t in sorted(self.closes) for k, d in sorted(zip(keys, dates))]
 
     def _rows(self, sql, params):
         answers = {
@@ -64,7 +92,9 @@ class PnlConn(FakeConn):
             B.AS_OF_SQL: lambda: [(AS_OF, '2026-12-05 15:30:00+00')],
             B.PERIODS_SQL: lambda: [(k, PERIOD_FROM[k], SESSIONS[k], 849, 54349, 39259) for k in reversed(B.PERIODS)],
             B.APPLIED_SQL: lambda: [tuple(r) for r in BASIS],
-            B.PRICES_THROUGH_SQL: lambda: [('2026-12-04',)],
+            B.MARKET_DATES_SQL: lambda: [(d,) for d in market_dates(self.prices_to)[:params[0]]],
+            B.YEAR_END_SQL: lambda: [('2025-12-30',)],
+            B.CLOSES_SQL: lambda: self._closes(params),
             B.SESSIONS_SQL: lambda: [('2025-01-02',), ('2026-11-06',), (AS_OF,)],
             B.STOCKS_SQL: lambda: [('BBCA', 'Bank Central Asia Tbk', 'Financials', 'Banks'),
                                    ('PLIN', 'Plaza Indonesia Realty Tbk', 'Undefined', 'Undefined')],
@@ -75,6 +105,8 @@ class PnlConn(FakeConn):
         }
         if sql in answers:
             return answers[sql]()
+        if sql.startswith('SELECT count(*), coalesce(sum(net_value), 0)::float8 FROM'):       # verify_broker_pnl
+            return [(1, SIDE_ROW[15])] if B.POSITION in sql else [(2, STOCK_ROW[5] + UNDERWATER_ONLY[5])]
         return super()._rows(sql, params)
 
 
@@ -93,7 +125,8 @@ def test_the_files_are_the_meta_and_a_stocks_and_sides_file_per_period():
 
 def test_meta_names_the_broker_date_the_periods_in_order_the_stocks_and_the_applied_basis():
     meta, rows, _ = files_by_name()['broker_pnl-meta']
-    assert meta['schema_version'] == 1 and meta['as_of'] == AS_OF and meta['prices_through'] == '2026-12-04'
+    # UD129: the meta states no price date (its stamp ignores the prices after the broker date): the returns file does
+    assert meta['schema_version'] == 1 and meta['as_of'] == AS_OF and 'prices_through' not in meta
     assert [p['key'] for p in meta['periods']] == list(B.PERIODS)            # preset order, whatever the table's
     assert meta['periods'][2] == {'key': '3M', 'from': '2026-08-11', 'sessions': 63, 'stocks': 849, 'sides': 54349,
                                   'holding': 39259}
@@ -105,8 +138,8 @@ def test_meta_names_the_broker_date_the_periods_in_order_the_stocks_and_the_appl
     assert meta['basis'] == {'columns': ['t', 'ex', 'type', 'factor', 'status', 'decided'], 'rows': BASIS}
     # BP-SVC: every digit of the factor the walk applied (the broker-pnl-worker multiplies the lots by it)
     assert B.num(1 / 15, None) == 1 / 15 and B.num(1 / 15, 10) != 1 / 15 and B.num(float('nan'), None) is None
-    assert len(meta['notes']) == 4 and all(isinstance(n, str) for n in meta['notes'])        # the page's string[]
-    assert '2026-12-04' in meta['notes'][2] and meta['notes'][3].startswith('1 corporate action')
+    assert len(meta['notes']) == 3 and all(isinstance(n, str) for n in meta['notes'])        # the page's string[]
+    assert not any(PRICES_TO in n for n in meta['notes']) and meta['notes'][2].startswith('1 corporate action')
 
 
 def test_a_stocks_file_is_columnar_and_rounded_rupiah_prices_ratios():
@@ -149,15 +182,69 @@ def test_no_refresh_yet_gives_no_file():
 def test_the_stamp_moves_with_the_broker_date_a_round_the_prices_the_basis_and_the_code():
     conn = PnlConn(PRICES, BROKERS, UNIVERSE)
     s = B.stamp(conn, BASIS)
-    assert s[0] == AS_OF and s[1] == conn.round and s[3:5] == ['universe-md5', 'functions-md5'] and s[-1] == B.CODE
+    assert s[0] == AS_OF and s[1] == conn.round and s[3:5] == ['universe-md5', 'functions-md5'] and s[-2] == B.CODE
+    assert s[:-1] == B.main_stamp(conn, AS_OF, BASIS) and s[-1][0] == PRICES_TO     # the main part, then the light part
     assert B.stamp(conn, BASIS) == s
     assert B.stamp(conn, BASIS[:1]) != s                                       # a basis decision
     conn.round = '2026-11-10 12:31:00+00'
     assert B.stamp(conn, BASIS) != s                                           # a broker round rewrote older dates
     conn.round = s[1]
     conn.price_sum = '124.0'
-    assert B.stamp(conn, BASIS) != s                                           # a price history pulled again
+    assert B.stamp(conn, BASIS)[:-1] != s[:-1]                                 # a price history pulled again
     assert B.stamp(type('C', (), {'execute': lambda self, sql, p=None: Result([(None,)])})(), BASIS) == [None, B.CODE]
+
+
+def test_new_closes_after_the_broker_date_move_the_light_part_only():
+    """UD129: the returns end at the newest price date; a new date or a close read again moves the stamp's last element
+    (the light part), never the main part the refresh depends on."""
+    conn = PnlConn(PRICES, BROKERS, UNIVERSE)
+    s = B.stamp(conn, BASIS)
+    conn.closes['BBCA'][''] = 5450.0                                           # a close of the newest date read again
+    t = B.stamp(conn, BASIS)
+    assert t[:-1] == s[:-1] and t[-1] != s[-1] and t[-1][0] == PRICES_TO
+    conn.prices_to = '2026-12-07'                                              # a new price date
+    u = B.stamp(conn, BASIS)
+    assert u[:-1] == s[:-1] and u[-1][0] == '2026-12-07'
+
+
+def test_the_returns_file_ends_at_the_newest_price_date_with_its_horizons_and_null_without_a_start_close():
+    conn = PnlConn(PRICES, BROKERS, UNIVERSE)
+    _, (name, doc, rows, as_of) = B.returns_read(conn, AS_OF)
+    dates = market_dates()
+    assert name == 'broker_pnl-returns' and B.NAME.fullmatch(name) and terminal_api_bucket().XSECTION_NAME.fullmatch(name)
+    assert as_of == PRICES_TO and doc['prices_through'] == PRICES_TO and doc['as_of'] == PRICES_TO
+    assert doc['broker_through'] == AS_OF and doc['schema_version'] == 1
+    # the horizons are RETURNS, each with its start: the session 5, 21, 63 back; YTD the year before's last session
+    assert doc['horizons'] == [{'key': '1W', 'sessions': 5, 'from': dates[5], 'column': 'r_1w'},
+                               {'key': '1M', 'sessions': 21, 'from': dates[21], 'column': 'r_1m'},
+                               {'key': '3M', 'sessions': 63, 'from': dates[63], 'column': 'r_3m'},
+                               {'key': 'YTD', 'sessions': None, 'from': '2025-12-30', 'column': 'r_ytd'}]
+    assert [h['key'] for h in doc['horizons']] == [k for k, _ in B.RETURNS]
+    assert doc['columns'] == ['ticker', 'close', 'r_1w', 'r_1m', 'r_3m', 'r_ytd']
+    r = {x[0]: dict(zip(doc['columns'], x)) for x in doc['rows']}
+    assert rows == 3 and sorted(r) == ['ABCD', 'BBCA', 'HNDB']                # EFGH has no close: no row
+    assert r['BBCA'] == {'ticker': 'BBCA', 'close': 5400.0, 'r_1w': 0.08, 'r_1m': 0.014085, 'r_3m': -0.1, 'r_ytd': -0.453165}
+    # listed inside the month: no close at the 1M, 3M and YTD starts gives null (shown "—"); a start of 0 gives null
+    assert r['ABCD'] == {'ticker': 'ABCD', 'close': 1000.0, 'r_1w': 0.052632, 'r_1m': None, 'r_3m': None, 'r_ytd': None}
+    assert r['HNDB']['r_1w'] is None and r['HNDB']['r_1m'] == 0.25
+    json.dumps(doc, allow_nan=False)
+    # the closes are read once for the newest date and each start, in one statement
+    keys, starts = conn.closes_read[-1]
+    assert keys == ['', '1W', '1M', '3M', 'YTD'] and starts == [PRICES_TO, dates[5], dates[21], dates[63], '2025-12-30']
+    # the note that names the newest price date is this file's (the meta's stamp ignores the later prices)
+    assert len(doc['notes']) == 1 and AS_OF in doc['notes'][0] and PRICES_TO in doc['notes'][0]
+    assert set(doc['means']) == {'close', 'r_<key>'}
+
+
+def test_a_short_price_history_has_no_start_for_the_longer_horizons():
+    conn = PnlConn(PRICES, BROKERS, UNIVERSE)
+    conn._rows = (lambda sql, params, _rows=conn._rows: [(d,) for d in market_dates()[:30]] if sql == B.MARKET_DATES_SQL
+                  else _rows(sql, params))
+    _, (_, doc, _, _) = B.returns_read(conn, AS_OF)
+    assert [h['from'] is None for h in doc['horizons']] == [False, False, True, False]
+    assert all(dict(zip(doc['columns'], x))['r_3m'] is None for x in doc['rows'])
+    conn._rows = lambda sql, params: [] if sql == B.MARKET_DATES_SQL else None
+    assert B.returns_read(conn, AS_OF) == ([None, None], None)                 # no market session: no file
 
 
 class TxConn:
@@ -204,7 +291,8 @@ def test_every_statement_names_its_schema():
         sql = getattr(B, name)
         if name.endswith('_SQL') and isinstance(sql, str):
             for rel in re.findall(r'(?:FROM|JOIN)\s+([A-Za-z_."]+)', sql):
-                assert rel.startswith(('public.', 'unnest', 'pg_')) or rel in ('pg_proc', 'pg_namespace'), (name, rel)
+                # LATERAL: the keyword before a subquery, whose own FROM is read as well
+                assert rel.startswith(('public.', 'unnest', 'pg_')) or rel in ('pg_proc', 'pg_namespace', 'LATERAL'), (name, rel)
 
 
 def test_the_image_copies_every_module_the_publisher_imports():
@@ -229,14 +317,16 @@ def test_the_files_are_content_keyed_and_indexed_as_terminal_api_reads_them_and_
     p, conn, bucket = publish()
     state = bucket.get_json('state.json')
     index = state['broker_pnl']
-    assert len(index) == 11 and p.broker_pnl_failed is None
+    assert len(index) == 12 and p.broker_pnl_failed is None and 'broker_pnl-returns' in index
     reader = terminal_api_bucket()
     for name, e in index.items():
-        assert re.fullmatch(rf'v1/broker_pnl/{name}\.{e["sha256"][:16]}\.json\.gz', e['key']) and e['as_of'] == AS_OF
+        assert re.fullmatch(rf'v1/broker_pnl/{name}\.{e["sha256"][:16]}\.json\.gz', e['key'])
+        assert e['as_of'] == (PRICES_TO if name == 'broker_pnl-returns' else AS_OF)
     assert reader.page_index(index, 'broker_pnl') == index == pub.broker_pnl_entries(index)
     assert 'broker_pnl' in reader.PAGE_FAMILIES and tuple(pub.PAGES) == reader.PAGE_FAMILIES
     assert not {'broker_pnl', 'broker_pnl_stamp', 'broker_pnl_carry'} & set(reader.STATE_FIELDS)
-    assert state['broker_pnl_stamp'][0] == AS_OF and state['broker_pnl_stamp'][-1] == B.CODE
+    assert state['broker_pnl_stamp'][0] == AS_OF and state['broker_pnl_stamp'][-2] == B.CODE
+    assert state['broker_pnl_stamp'][-1][0] == PRICES_TO and state['broker_pnl_carry']['main'] == state['broker_pnl_stamp'][:-1]
     assert len(conn.refreshes) == 1 and conn.refreshes[0][0] == AS_OF
     meta = json.loads(gzip.decompress(bucket.objects[index['broker_pnl-meta']['key'][3:]]))
     assert meta['as_of'] == AS_OF and len(meta['periods']) == 5
@@ -259,6 +349,88 @@ def test_a_new_broker_round_refreshes_again_and_the_manual_mode_always_does():
     assert len(conn.refreshes) == 2
     publish(conn, bucket, 'broker_pnl')
     assert len(conn.refreshes) == 3
+
+
+def lines_of(capsys, event='broker_pnl'):
+    return [x for x in (json.loads(y) for y in capsys.readouterr().out.splitlines() if y.startswith('{')) if x['event'] == event]
+
+
+def test_new_prices_alone_rebuild_the_returns_file_without_a_refresh_and_keep_the_others(capsys):
+    """UD129: the returns update every day with the prices while the broker data waits; refresh_feature_09 (about 90 s
+    plus the files' build on dev) runs only when the main part of the stamp moved."""
+    _, conn, bucket = publish()
+    before = bucket.get_json('state.json')
+    puts = len(bucket.puts)
+    capsys.readouterr()
+    conn.prices_to = '2026-12-07'                                              # a new price date, the broker date stays
+    publish(conn, bucket, 'daily')
+    after = bucket.get_json('state.json')
+    assert len(conn.refreshes) == 1                                           # no second refresh
+    written = [k for k in bucket.puts[puts:] if k.startswith('broker_pnl/')]
+    assert len(written) == 1 and written[0].startswith('broker_pnl/broker_pnl-returns.')
+    # every other file keeps its entry; the returns entry is the new one, its as_of the new price date
+    assert {n: e for n, e in after['broker_pnl'].items() if n != 'broker_pnl-returns'} == \
+        {n: e for n, e in before['broker_pnl'].items() if n != 'broker_pnl-returns'}
+    assert after['broker_pnl']['broker_pnl-returns']['as_of'] == '2026-12-07'
+    assert after['broker_pnl']['broker_pnl-returns']['key'] != before['broker_pnl']['broker_pnl-returns']['key']
+    assert after['broker_pnl_stamp'][:-1] == before['broker_pnl_stamp'][:-1] and after['broker_pnl_stamp'][-1][0] == '2026-12-07'
+    doc = bucket.get_json(after['broker_pnl']['broker_pnl-returns']['key'][3:])
+    assert doc['prices_through'] == '2026-12-07' and '2026-12-07' in doc['notes'][0]
+    line = lines_of(capsys)[-1]
+    assert line['built'] and line['light'] is True and line['refresh'] == [] and line['written'] == 1 and line['kept'] == 11
+    # a close read again for the newest date: the same light rebuild
+    conn.closes['BBCA'][''] = 5500.0
+    publish(conn, bucket, 'daily')
+    assert len(conn.refreshes) == 1
+    r = bucket.get_json(bucket.get_json('state.json')['broker_pnl']['broker_pnl-returns']['key'][3:])
+    assert dict(zip(r['columns'], next(x for x in r['rows'] if x[0] == 'BBCA')))['close'] == 5500.0
+    # and the broker date moving still refreshes every file, the returns with them
+    conn.round = '2026-11-10 12:31:00+00'
+    capsys.readouterr()
+    publish(conn, bucket, 'daily')
+    line = lines_of(capsys)[-1]
+    assert len(conn.refreshes) == 2 and line['light'] is False and line['written'] == 12 and line['kept'] == 0
+
+
+def test_verify_compares_the_returns_file_with_what_the_prices_give_now(capsys):
+    _, conn, bucket = publish()
+    assert pub.verify_broker_pnl(conn, bucket) == (12, 0)
+    conn.prices_to = '2026-12-07'                                              # a price newer than the publication
+    capsys.readouterr()
+    assert pub.verify_broker_pnl(conn, bucket) == (12, 1)
+    line = lines_of(capsys, 'verify_mismatch')[0]
+    assert line['name'] == 'broker_pnl-returns' and '2026-12-07' in line['problems'][0]
+    publish(conn, bucket, 'daily')
+    assert pub.verify_broker_pnl(conn, bucket) == (12, 0)
+
+
+def test_the_light_rebuild_refreshes_when_a_kept_file_is_gone_the_carry_is_older_or_in_the_manual_mode():
+    _, conn, bucket = publish()
+    # a kept file missing from the bucket: everything is rebuilt from a refresh
+    gone = bucket.get_json('state.json')['broker_pnl']['broker_pnl-stocks-3m']['key'][3:]
+    bucket.objects.pop(gone)
+    conn.prices_to = '2026-12-07'
+    publish(conn, bucket, 'daily')
+    assert len(conn.refreshes) == 2 and gone in bucket.objects                # written again (the same content key)
+    # a carry written before the light rebuild (no `main`): a refresh
+    state = bucket.get_json('state.json')
+    state['broker_pnl_carry'] = {k: v for k, v in state['broker_pnl_carry'].items() if k != 'main'}
+    bucket.objects['state.json'] = json.dumps(state).encode()
+    conn.prices_to = '2026-12-08'
+    publish(conn, bucket, 'daily')
+    assert len(conn.refreshes) == 3
+    # the manual mode always refreshes, the prices alone changed or not
+    conn.prices_to = '2026-12-09'
+    publish(conn, bucket, 'broker_pnl')
+    assert len(conn.refreshes) == 4
+    # the light path's own check, called directly: the carry's main must be this run's
+    previous = bucket.get_json('state.json')['broker_pnl']
+    present = {e['key'][3:] for e in previous.values()}
+    carry = bucket.get_json('state.json')['broker_pnl_carry']
+    out, kept, _ = B.files(conn, {}, [], carry=carry, previous=previous, present=present, basis=[])
+    assert [f[0] for f in out] == ['broker_pnl-returns'] and len(kept) == 11 and len(conn.refreshes) == 4
+    out, kept, _ = B.files(conn, {}, [], carry={**carry, 'main': ['another']}, previous=previous, present=present, basis=[])
+    assert len(out) == 12 and kept == [] and len(conn.refreshes) == 5
 
 
 def test_before_the_migration_there_is_no_broker_pnl_and_nothing_else_changes(capsys):

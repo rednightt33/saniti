@@ -70,7 +70,8 @@ FILES = {
                   'basis': {'columns': ['ex', 'type', 'factor', 'status'], 'ex': ['2024-06-03', '2025-09-01'],
                             'type': ['STOCK_SPLIT', 'RIGHT_ISSUE'], 'factor': [5, 1.25], 'status': ['terms', 'terms']}}),
 }
-INDEX = {n: gz({'schema_version': 1, 'as_of': '2026-11-09'}) for n in ('broker_pnl-meta', 'broker_pnl-stocks-3m', 'broker_pnl-sides-3m')}
+INDEX = {n: gz({'schema_version': 1, 'as_of': '2026-11-09'}) for n in ('broker_pnl-meta', 'broker_pnl-stocks-3m', 'broker_pnl-sides-3m',
+                                                                    'broker_pnl-returns')}
 
 
 def entry(name, year=None, pack=None):
@@ -166,12 +167,34 @@ def test_the_files_need_a_session_and_come_from_terminal_apis_family_with_the_ga
 
 def test_a_name_outside_the_family_is_refused_naming_the_published_names(gw):
     login(gw)
-    for name in ('broker_pnl-stocks-2y', 'broker_pnl-custom', 'sector-meta', 'broker_pnl-sides-3M'):
+    for name in ('broker_pnl-stocks-2y', 'broker_pnl-custom', 'sector-meta', 'broker_pnl-sides-3M', 'broker_pnl-returns-1w'):
         r = gw.get(f'/api/v1/broker_pnl/file/{name}')
         assert r.status_code == 400 and r.json()['error']['code'] == 'BROKER_PNL_INVALID_NAME', name
         assert 'broker_pnl-stocks-<20d|1m|3m|6m|ytd>' in r.json()['error']['message']
-    for name in ('broker_pnl-meta', 'broker_pnl-stocks-ytd', 'broker_pnl-sides-20d', 'broker_pnl-sides-1m', 'broker_pnl-stocks-6m'):
+        assert 'broker_pnl-returns' in r.json()['error']['message']
+    for name in ('broker_pnl-meta', 'broker_pnl-stocks-ytd', 'broker_pnl-sides-20d', 'broker_pnl-sides-1m', 'broker_pnl-stocks-6m',
+                 'broker_pnl-returns'):
         assert bp.NAME.fullmatch(name), name
+
+
+def test_the_returns_file_is_relayed_like_the_others_and_the_name_rule_is_the_publishers():
+    """UD129: the publisher's broker_pnl-returns (the price returns to the newest price date) reaches the page by the same
+    route; edge-bff's name rule takes exactly the publisher's names."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location('pub_broker_pnl', ROOT / 'apps/terminal-publisher/broker_pnl.py')
+    pub = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(pub)
+    names = ['broker_pnl-meta', pub.RETURNS_NAME, *(f'broker_pnl-{k}-{p.lower()}' for k in ('stocks', 'sides') for p in pub.PERIODS)]
+    assert all(bp.NAME.fullmatch(n) and pub.NAME.fullmatch(n) for n in names)
+    assert bp.NAME.pattern == pub.NAME.pattern.replace('stocks-(?:20d|1m|3m|6m|ytd)|sides-(?:20d|1m|3m|6m|ytd)',
+                                                       '(?:stocks|sides)-(?:20d|1m|3m|6m|ytd)')
+
+
+def test_the_returns_file_comes_through_the_file_route(gw):
+    login(gw)
+    sha = gw.get('/api/v1/broker_pnl/index').json()['files']['broker_pnl-returns']['sha256']
+    r = gw.get(f'/api/v1/broker_pnl/file/broker_pnl-returns?sha={sha}')
+    assert r.status_code == 200 and r.json() == {'schema_version': 1, 'as_of': '2026-11-09'}
 
 
 # ---- the aggregate ------------------------------------------------------------------------------------------------------

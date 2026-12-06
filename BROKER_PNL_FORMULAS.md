@@ -1,6 +1,6 @@
 # Rumus Broker P&L (dev)
 
-<!-- explained-for: broker_pnl.py=88f629bd0e1e81f672b90512c20994b9, terminal-api broker_pnl.py=fc9f30a13738f64a5a3bfe9ab13251c2, broker_pnl_criteria.json=08db16191c6633683d4fb0eed4bf22ea, worker figures.ts=8feb39d0bdd22bbe208205747e535e39, worker answers.ts=333fc1a870113b11d7d748c9290d7c9d, worker round.ts=d18627bb0f55ceb69f086a8952151402, feature_09_universe=ce225bc0171edf958da5dbf20ab3d9da, feature_09_sessions=c30849fcdb62dcf7faa6985e55b5ede6, feature_09_walk_step=be7a76555e35c68bda57467b362083af, feature_09_positions=f1a6ea0d3ca719c253665c167a8ae7fd, feature_09_stock_days=3d793e8caadc9d0b8c2f864c4ac8eb3d, feature_09_stock_figures=184a66d9848b393f5fe484b0c7ed2a26, feature_09_aggregate=3919f6f030ff9d5b72754dab5799dd74, refresh_feature_09=080b1e23409975412a772e9e5c5e4320 -->
+<!-- explained-for: broker_pnl.py=906c65a5f5e2122a254cf25fb371d3f7, terminal-api broker_pnl.py=fc9f30a13738f64a5a3bfe9ab13251c2, broker_pnl_criteria.json=08db16191c6633683d4fb0eed4bf22ea, worker figures.ts=8feb39d0bdd22bbe208205747e535e39, worker answers.ts=333fc1a870113b11d7d748c9290d7c9d, worker round.ts=d18627bb0f55ceb69f086a8952151402, feature_09_universe=ce225bc0171edf958da5dbf20ab3d9da, feature_09_sessions=c30849fcdb62dcf7faa6985e55b5ede6, feature_09_walk_step=be7a76555e35c68bda57467b362083af, feature_09_positions=f1a6ea0d3ca719c253665c167a8ae7fd, feature_09_stock_days=3d793e8caadc9d0b8c2f864c4ac8eb3d, feature_09_stock_figures=184a66d9848b393f5fe484b0c7ed2a26, feature_09_aggregate=3919f6f030ff9d5b72754dab5799dd74, refresh_feature_09=080b1e23409975412a772e9e5c5e4320 -->
 
 Dokumen ini menjelaskan **setiap angka halaman Broker P&L** (tab "Broker P&L" di EDGE) dengan bahasa sederhana dan
 contoh angka asli dev. Pakai dokumen ini saat ingin mengubah rumus, atau saat bertanya dari mana sebuah angka datang.
@@ -38,8 +38,8 @@ P6", 5 Des 2026); kontrak antarbagian di `verification/broker_pnl/CONTRACT.md`; 
 3. **Aturan kerja (AGENTS.md):** setiap perubahan rumus Broker P&L memperbarui dokumen ini di commit yang sama: jalankan
    `python3 scripts/broker_pnl_formulas_doc.py --write`, perbarui penjelasan, samakan baris `explained-for`.
 
-"Sidik jari" = md5 dari isi kode. Sidik jari `broker_pnl.py` juga dipakai publisher sebagai `CODE`: kalau berubah,
-publisher me-refresh tabel dan menulis ulang semua file Broker P&L.
+"Sidik jari" = md5 dari isi kode. Sidik jari `broker_pnl.py` juga dipakai publisher sebagai `CODE` (bagian utama
+stempel, bagian 7): kalau berubah, publisher me-refresh tabel dan menulis ulang semua file Broker P&L.
 
 ---
 
@@ -53,13 +53,16 @@ Feature 05 (broker per hari, board Regular) + harga harian final + daftar saham 
   ─► publisher (broker_pnl.py) ─► broker_pnl-meta, broker_pnl-stocks-<periode>, broker_pnl-sides-<periode>
   ─► halaman (tabel, scatter, kartu); filter broker/perilaku lewat terminal-api POST /broker_pnl/aggregate
      (atau broker-pnl-worker POST /v1/aggregate bila edge-bff memakainya: dari file broker harian, bukan PostgreSQL)
+harga harian final saja (tanpa data broker, tanpa refresh)
+  ─► publisher (broker_pnl.py returns_read) ─► broker_pnl-returns (kolom Price 1W, 1M, 3M, YTD; bagian 6a)
 ```
 
 | File | Isinya | Kapan diunduh |
 |---|---|---|
-| `broker_pnl-meta` | tanggal broker (`as_of`), harga sampai, lima periode (awal, jumlah sesi, saham, broker-side, yang masih memegang), daftar sesi sejak 2 Jan 2025, semua saham biasa (nama, sektor, industri), kode broker, keputusan basis yang dipakai (faktor dengan semua digitnya: broker-pnl-worker mengalikan lot dengannya persis seperti SQL; dulu dibulatkan 10 desimal, sehingga faktor di bawah 0,1 kehilangan satu digit), catatan | saat halaman dibuka |
+| `broker_pnl-meta` | tanggal broker (`as_of`), lima periode (awal, jumlah sesi, saham, broker-side, yang masih memegang), daftar sesi sejak 2 Jan 2025, semua saham biasa (nama, sektor, industri), kode broker, keputusan basis yang dipakai (faktor dengan semua digitnya: broker-pnl-worker mengalikan lot dengannya persis seperti SQL; dulu dibulatkan 10 desimal, sehingga faktor di bawah 0,1 kehilangan satu digit), catatan. Sejak UD129 meta tidak lagi menyebut tanggal harga (stempelnya tidak membaca harga sesudah tanggal broker, jadi tanggal itu akan basi); tanggal harga ada di `broker_pnl-returns` | saat halaman dibuka |
 | `broker_pnl-stocks-<periode>` | per saham dan filter bawaan (Investor all/D/F × Show all/uw/pf): semua angka tabel (bagian 6) | periode yang dipilih |
 | `broker_pnl-sides-<periode>` | per broker-side: hasil jalan (bagian 4) tanpa nilai harian | hanya bila filter Behaviour atau Broker dipakai |
+| `broker_pnl-returns` | UD129: tanggal harga terbaru (`prices_through`, juga pil "Prices to" di kepala halaman), horizon (`horizons`: kunci, jumlah sesi, tanggal awal, nama kolom), per saham biasa penutupan terakhir (`close`) dan return tiap horizon (`r_1w`, `r_1m`, `r_3m`, `r_ytd`; bagian 6a), dan catatan "Broker data to …, prices to …" | saat halaman dibuka |
 
 `<periode>`: `20d`, `1m`, `3m`, `6m`, `ytd`.
 
@@ -70,7 +73,8 @@ Feature 05 (broker per hari, board Regular) + harga harian final + daftar saham 
 - **Sesi** = tanggal yang punya data broker (tanggal dagang Feature 05, board apa pun). Di dev ada 440 sesi dari
   2 Jan 2025 sampai 9 Nov 2026, sama persis dengan kalender IHSG (dicek job probe P1).
 - **Halaman berakhir di tanggal broker terbaru** (UD121), bukan di tanggal harga. Di dev: 9 Nov 2026, padahal harga
-  sudah sampai 4 Des 2026 (catatan `broker_behind` di meta).
+  sudah sampai 4 Des 2026 (catatan "Broker data to …, prices to …", sejak UD129 di file `broker_pnl-returns`).
+  Kecualinya hanya kolom Price 1W, 1M, 3M, YTD (UD129, bagian 6a), yang berakhir di tanggal harga terbaru.
 - **Periode tetap** (dihitung server sekali per putaran broker): 20D = 20 sesi terakhir, 1M = 21, 3M = 63, 6M = 126,
   YTD = semua sesi tahun tanggal broker. Contoh dev (berakhir 9 Nov 2026): 20D mulai 13 Okt, 1M 12 Okt, 3M 11 Agu,
   6M 6 Mei, YTD 2 Jan 2026 (204 sesi).
@@ -162,9 +166,9 @@ Setiap baris file `broker_pnl-stocks-<periode>` (dan jawaban aggregate) adalah s
 | Kolom file | Arti | Rumus |
 |---|---|---|
 | `n_uw`, `n_pf` | broker-side underwater / in profit | hitungan status, semua broker-side filter Investor (tidak tergantung Show) |
-| `uw_loss`, `uw_cost` | rugi underwater dan modalnya | jumlah belum terealisasi / `lot × 100 × rata` broker-side `uw`; **Depth** = `uw_loss / uw_cost` |
+| `uw_loss`, `uw_cost` | rugi underwater dan modalnya | jumlah belum terealisasi / `lot × 100 × rata` broker-side `uw`; **Depth** (kolom tabel sejak UD129) = `uw_loss / uw_cost` |
 | `pf_gain`, `pf_cost` | untung kertas dan modalnya | sama untuk `pf`; **Gain %** = `pf_gain / pf_cost` |
-| `nearest_cost` | rata-rata terendah di antara yang underwater | harga pertama yang "membebani" bila harga naik; panel: `nearest / penutupan − 1` |
+| `nearest_cost` | rata-rata terendah di antara yang underwater | harga pertama yang "membebani" bila harga naik; kolom tabel **Nearest cost** (UD129): harga ini, dengan jaraknya `nearest / penutupan − 1` di sebelahnya (abu-abu) dan di tooltip |
 | `loss_d`, `loss_f`, `gain_d`, `gain_f` | pembagian domestik / asing | rugi (atau untung) broker-side D dan F terpisah |
 | `realized` *(show)* | untung/rugi terealisasi potensial | jumlah `realized` broker-side |
 | `held_lots`, `held_cost` *(show)* | lot dipegang dan modalnya | `held_cost` = jumlah `lot × rata` (lot × Rp per saham, tanpa × 100, `hCost` prototipe); **Avg cost** = `held_cost / held_lots`; **Close vs cost** = `penutupan / avg cost − 1` |
@@ -216,16 +220,61 @@ Harga BBCA turun 16,47% di periode itu. Klien domestik membeli bersih Rp 4,46 T 
 klien asing menjual bersih hampir sama besar. Saham dengan rugi underwater terbesar di 3M: EMAS (−Rp 933,5 M, depth
 −33,0%), ISAT (−Rp 680,6 M, −30,7%), BRMS (−Rp 629,7 M, −40,4%), PTRO, CUAN.
 
+**Kolom Depth dan Nearest cost** (UD129, user 6 Des 2026: "tambahkanke kolom juga saja"; dulu hanya di panel samping
+yang sudah dihapus). Keduanya dibaca dari baris yang sama, tanpa angka baru dari server, dan berakhir di tanggal broker
+seperti kolom lain:
+- **Depth** = `uw_loss / uw_cost`: seberapa dalam broker-side underwater rugi terhadap modalnya. Contoh dev EMAS 3M:
+  −33,0%. Saham tanpa broker-side underwater: "—". Urutan pertama klik: paling dalam dulu.
+- **Nearest cost** = `nearest_cost`, ditulis sebagai harga; di sebelahnya (abu-abu) jaraknya dari penutupan,
+  `nearest_cost / penutupan − 1` (selalu positif: broker-side underwater punya rata-rata di atas penutupan). Mengurutkan
+  kolom ini mengurutkan harganya. Contoh hitung tangan (angka rekaan): tiga broker-side underwater dengan rata
+  Rp 5.747, Rp 5.600 dan Rp 5.410, penutupan Rp 5.325 → Nearest cost Rp 5.410, jaraknya 5.410 / 5.325 − 1 = +1,6%.
+
+## 6a. Return harga 1W, 1M, 3M, YTD (UD129)
+
+User 6 Des 2026: "a. Horizon apa? Usul saya: Price 1W, 1M, 3M, YTD." dan "B — sampai harga terbaru (4 Dec)". Empat
+kolom ini **berakhir di tanggal harga terbaru**, bukan di tanggal broker: di dev harga sampai Jumat 4 Des 2026 sementara
+data broker sampai Senin 9 Nov 2026. Kepala kolomnya menyebut tanggal itu ("Price to 4 Dec"), tooltipnya menyebut kedua
+tanggal.
+- **Horizon** didefinisikan sekali, di `broker_pnl.py` `RETURNS` (tabel "Angka yang berlaku"): 1W = 5 sesi, 1M = 21
+  sesi, 3M = 63 sesi, YTD = dari penutupan terakhir tahun sebelumnya. Halaman membaca kolom, label dan jumlahnya dari
+  file `broker_pnl-returns` (`horizons`); tidak ada daftar horizon yang ditulis di halaman.
+- **Sesi** = tanggal penutupan final harian pasar (IHSG, `Feature_Index_Entity` MARKET). Tanggal akhir = tanggal
+  terbaru itu; tanggal awal 1W = sesi pasar ke-5 sebelum tanggal akhir (di dev, tanpa hari libur di antaranya, Jumat
+  27 Nov 2026), 1M ke-21, 3M ke-63; YTD = sesi pasar terakhir tahun sebelumnya (31 Des atau sesi terakhir sebelum itu).
+- **Rumus** per saham biasa (`feature_09_universe`): `penutupan akhir / penutupan awal − 1`, dengan penutupan akhir =
+  penutupan final terakhir saham pada atau sebelum tanggal akhir, penutupan awal = penutupan final terakhirnya pada atau
+  sebelum tanggal awal. Saham yang disuspensi membawa penutupan terakhirnya (sama dengan `feature_09_stock_days`), jadi
+  return selama suspensi 0%.
+- **Kosong ("—")**: saham tanpa penutupan pada atau sebelum tanggal awal (baru tercatat sesudahnya), atau penutupan awal
+  0. Saham tanpa penutupan sama sekali sampai tanggal akhir tidak punya baris.
+- Contoh hitung tangan (angka rekaan, sama dengan tes `apps/terminal-publisher/tests/test_broker_pnl.py`): penutupan
+  4 Des Rp 5.400; 27 Nov Rp 5.000 → Price 1W = 5.400 / 5.000 − 1 = +8,0%; penutupan terakhir 2025 Rp 9.875 → Price YTD
+  = 5.400 / 9.875 − 1 = −45,3%. Saham yang baru tercatat di bulan itu: Price 1W terisi, Price 1M, 3M dan YTD "—".
+- Dibulatkan 6 desimal (rasio), penutupan 2 desimal, seperti kolom lain.
+- **Biaya:** satu kueri, satu tusukan indeks `Price_Stock_Indonesia_IDX_final_idx` (ticker, date DESC) per saham per
+  tanggal (862 saham × 5 tanggal = 4.310 tusukan). Diukur di database lokal dengan data rekaan seukuran dev (2,8 juta
+  baris harga, 900 ticker): 59 ms dingin, 42 ms hangat, 17.252 buffer; tidak perlu indeks baru.
+
 ## 7. Kapan tabel dan file diperbarui
 
-- Publisher (lari harian, dan Run Now setelah putaran broker Stockbit) menghitung **stempel**: tanggal broker terbaru,
-  putaran broker terakhir yang selesai (putaran bisa menulis ulang tanggal lama), sidik isi harga 400 hari terakhir,
-  daftar saham, kode fungsi database, keputusan basis, dan `CODE`. Bila stempel sama dengan `broker_pnl_stamp` di
-  `state.json`, tidak ada refresh dan tidak ada file baru.
-- Bila berubah: `refresh_feature_09(tanggal broker, keputusan basis)` menulis ulang keempat tabel dalam satu transaksi
-  (sekitar 1-2 menit di dev; bacaan besar Feature 05, jadi Postgres di-restart sesudahnya menurut AGENTS.md), lalu
-  semua file ditulis ulang dari tabel.
+- Publisher (lari harian, dan Run Now setelah putaran broker Stockbit) menghitung **stempel** dengan dua bagian:
+  - **bagian utama**: tanggal broker terbaru, putaran broker terakhir yang selesai (putaran bisa menulis ulang tanggal
+    lama), sidik isi harga 400 hari sampai tanggal broker, daftar saham, kode fungsi database, keputusan basis, dan
+    `CODE`;
+  - **bagian ringan** (elemen terakhir, UD129): tanggal harga terbaru dan sidik setiap penutupan yang dibaca return
+    (bagian 6a).
+- Bila seluruh stempel sama dengan `broker_pnl_stamp` di `state.json`: tidak ada refresh dan tidak ada file baru.
+- Bila **bagian utama** berubah: `refresh_feature_09(tanggal broker, keputusan basis)` menulis ulang keempat tabel dalam
+  satu transaksi (sekitar 1-2 menit di dev; bacaan besar Feature 05, jadi Postgres di-restart sesudahnya menurut
+  AGENTS.md), lalu semua file ditulis ulang dari tabel, `broker_pnl-returns` bersamanya.
+- Bila **hanya bagian ringan** berubah (kasus harian selama data broker tertinggal: harga 10 Nov - 4 Des 2026 di dev):
+  hanya `broker_pnl-returns` yang dibangun ulang (sekitar 40 ms kueri); file lain dipertahankan, tanpa refresh. Syaratnya:
+  `broker_pnl_carry.main` (bagian utama yang dipakai file-file itu) sama dengan bagian utama sekarang, dan setiap file
+  lain yang diindeks masih ada di storage; selain itu publisher me-refresh dan menulis semuanya.
 - Mode manual `broker_pnl` (Run Now dengan `TERMINAL_PUBLISH_MODE=broker_pnl`) selalu me-refresh.
+- Mode `verify` membandingkan `broker_pnl-returns` dengan return yang diberikan harga saat itu; harga yang lebih baru
+  dari publikasi terbaca sebagai selisih sampai lari berikutnya menerbitkannya.
 
 ## 8. Batas kueri terminal-api dan broker-pnl-worker
 
@@ -307,6 +356,7 @@ Ditulis oleh `scripts/broker_pnl_formulas_doc.py --write` dari kode di repo; jan
 | Konstanta | Nilai | Arti |
 |---|---|---|
 | `broker_pnl.py` `PERIODS` | 20D, 1M, 3M, 6M, YTD | periode tetap yang dihitung server setiap putaran broker |
+| `broker_pnl.py` `RETURNS` | 1W = 5 sesi, 1M = 21 sesi, 3M = 63 sesi, YTD = akhir tahun lalu | kolom Price 1W-YTD tabel Stocks (UD129): sesi pasar ke belakang dari tanggal harga terbaru; YTD dari penutupan terakhir tahun sebelumnya |
 | `broker_pnl.py` `SESSIONS_FROM` | 2025-01-02 | sesi pertama di broker_pnl-meta dan aksi korporasi tertua yang basisnya dikirim |
 | `broker_pnl.py` `REFRESH_TIMEOUT` | 900s | batas waktu refresh_feature_09 di transaksi publisher |
 | `broker_pnl.py` `MAINTAINED_BY` | daily, backfill, broker_pnl | mode publisher yang membangun ulang file bila stempelnya berubah |
@@ -334,7 +384,7 @@ Kriteria Accumulation (`apps/edge-bff/catalog/broker_pnl_criteria.json`; tahap d
 
 | Kode | Sumber | Sidik jari (md5) |
 |---|---|---|
-| `broker_pnl.py` | `apps/terminal-publisher/broker_pnl.py` (= `CODE` publisher) | `88f629bd0e1e81f672b90512c20994b9` |
+| `broker_pnl.py` | `apps/terminal-publisher/broker_pnl.py` (= `CODE` publisher) | `906c65a5f5e2122a254cf25fb371d3f7` |
 | `terminal-api broker_pnl.py` | `apps/terminal-api/app/broker_pnl.py` | `fc9f30a13738f64a5a3bfe9ab13251c2` |
 | `broker_pnl_criteria.json` | `apps/edge-bff/catalog/broker_pnl_criteria.json` (kriteria Accumulation) | `08db16191c6633683d4fb0eed4bf22ea` |
 | `worker figures.ts` | `apps/broker-pnl-worker/src/figures.ts` (broker-pnl-worker) | `8feb39d0bdd22bbe208205747e535e39` |

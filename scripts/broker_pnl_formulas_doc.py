@@ -64,6 +64,8 @@ FUNCTIONS = ('feature_09_universe', 'feature_09_sessions', 'feature_09_walk_step
              'feature_09_stock_days', 'feature_09_stock_figures', 'feature_09_aggregate', 'refresh_feature_09')
 START, END = '<!-- broker-pnl-live:start -->', '<!-- broker-pnl-live:end -->'
 CONSTANTS = ((PUBLISHER, 'PERIODS', 'periode tetap yang dihitung server setiap putaran broker'),
+             (PUBLISHER, 'RETURNS', 'kolom Price 1W-YTD tabel Stocks (UD129): sesi pasar ke belakang dari tanggal harga terbaru; '
+                                    'YTD dari penutupan terakhir tahun sebelumnya'),
              (PUBLISHER, 'SESSIONS_FROM', 'sesi pertama di broker_pnl-meta dan aksi korporasi tertua yang basisnya dikirim'),
              (PUBLISHER, 'REFRESH_TIMEOUT', 'batas waktu refresh_feature_09 di transaksi publisher'),
              (PUBLISHER, 'MAINTAINED_BY', 'mode publisher yang membangun ulang file bila stempelnya berubah'),
@@ -163,6 +165,8 @@ def criteria_rows():
 
 
 def fmt(v):
+    if isinstance(v, (tuple, list)) and v and all(isinstance(x, (tuple, list)) and len(x) == 2 for x in v):
+        return ', '.join(f'{k} = {"akhir tahun lalu" if n is None else f"{n} sesi"}' for k, n in v)   # RETURNS
     if isinstance(v, (tuple, list)):
         return ', '.join(map(str, v))
     return str(v)

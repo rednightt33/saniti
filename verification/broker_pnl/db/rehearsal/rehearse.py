@@ -422,17 +422,31 @@ def main():
         with psycopg.connect(pub_url, autocommit=True) as p:
             stamp = broker_pnl.stamp(p, rows)
             files, kept, carry = broker_pnl.files(p, {}, [], basis=rows)
+            # UD129: the same main stamp again (only the prices may move): the returns file alone, the others kept
+            held = {f[0]: {'key': f'v1/broker_pnl/{f[0]}.x.json.gz'} for f in files}
+            light, kept_l, _ = broker_pnl.files(p, {}, [], carry=carry, previous=held, basis=rows,
+                                                present={e['key'][3:] for e in held.values()})
         names = sorted(f[0] for f in files)
         stock_rows = {f[0]: f[2] for f in files}
         n3 = c.execute("SELECT count(*) FROM public.\"Feature_09_Broker_Stock\" WHERE period_key = '3M'").fetchone()[0]
         s3 = c.execute("SELECT count(*) FROM public.\"Feature_09_Broker_Position\" WHERE period_key = '3M'").fetchone()[0]
         meta = next(f[1] for f in files if f[0] == 'broker_pnl-meta')
+        ret = next((f[1] for f in files if f[0] == 'broker_pnl-returns'), {})
+        n_ret = c.execute('SELECT count(*) FROM public.feature_09_universe() AS u WHERE EXISTS (SELECT 1 FROM '
+                          'public."Price_Stock_Indonesia_IDX" AS x WHERE x.ticker = u.ticker AND x.is_final)').fetchone()[0]
         check('the publisher module refreshes and reads every file as terminal_publisher_login',
-              len(files) == 11 and stamp[0] == AS_OF.isoformat() and stock_rows['broker_pnl-stocks-3m'] == n3
+              len(files) == 12 and stamp[0] == AS_OF.isoformat() and stock_rows['broker_pnl-stocks-3m'] == n3
               and stock_rows['broker_pnl-sides-3m'] == s3 and [p_['key'] for p_ in meta['periods']] == list(PERIODS)
-              and all(broker_pnl.NAME.fullmatch(n) for n in names) and meta['prices_through'] == AS_OF.isoformat(),
+              and all(broker_pnl.NAME.fullmatch(n) for n in names) and 'prices_through' not in meta,
               f'{len(files)} files; 3M: {stock_rows["broker_pnl-stocks-3m"]} stock rows, {stock_rows["broker_pnl-sides-3m"]} sides; '
               f'{len(meta["stocks"])} stocks, {len(meta["sessions"])} sessions')
+        check('UD129: the returns file ends at the newest price date, one row per common stock with a close',
+              ret.get('prices_through') == AS_OF.isoformat() and stamp[-1][0] == AS_OF.isoformat()
+              and [h['key'] for h in ret.get('horizons', [])] == [k for k, _ in broker_pnl.RETURNS]
+              and len(ret.get('rows', [])) == n_ret, f'{len(ret.get("rows", []))} rows of {n_ret}; horizons {ret.get("horizons")}')
+        check('UD129: the same main stamp again rebuilds the returns file alone, every other file kept (no refresh)',
+              [f[0] for f in light] == ['broker_pnl-returns'] and sorted(kept_l) == sorted(n for n in names if n != 'broker_pnl-returns'),
+              f'{[f[0] for f in light]}, {len(kept_l)} kept')
         sys.path.insert(0, str(ROOT / 'apps/terminal-api'))
         from app.store import Store                                          # noqa: E402 (terminal-api's queries)
         from app import broker_pnl as tapi_bp                                # noqa: E402

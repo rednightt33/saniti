@@ -5,7 +5,7 @@ The page (EDGE tab `broker_pnl`) reads gzip JSON files of the family `broker_pnl
 gateway key. The build contract is verification/broker_pnl/CONTRACT.md section 3; BROKER_PNL_FORMULAS.md explains every
 figure.
 
-  broker_pnl-meta                the broker date (as_of), prices_through, the five preset periods {key, from, sessions,
+  broker_pnl-meta                the broker date (as_of), the five preset periods {key, from, sessions,
                                  sides, holding, stocks}, the sessions (the broker dates from SESSIONS_FROM to as_of),
                                  every common stock {t, name, sector, industry}, the broker codes, the broker basis
                                  decisions the walk applied (the factor with every digit: the broker-pnl-worker applies
@@ -14,16 +14,24 @@ figure.
                                  Feature_09_Broker_Stock, columnar (`columns` + `rows`)
   broker_pnl-sides-<period>      per broker-side: the walk of Feature_09_Broker_Position without its daily values,
                                  columnar; loaded by the page only when a Behaviour or Broker filter needs sides
+  broker_pnl-returns             UD129 (the user 2026-12-06): every common stock's price return over RETURNS (1W, 1M, 3M,
+                                 YTD), ending at the newest price date (prices_through), not at the broker date; with
+                                 the horizons, the newest price date and the note that names it (the meta states no
+                                 price date: its stamp ignores the prices after the broker date)
   (<period>: 20d, 1m, 3m, 6m, ytd)
 
 When (CONTRACT section 3): in the modes of MAINTAINED_BY, after the run measured the broker basis (P9, changed_events),
-once the stamp changed: the broker date, the newest finished broker round (a round may rewrite older dates), the prices
-of the window, the stock list, the database functions, the basis decisions and this module's code. Then
-public.refresh_feature_09(as_of, basis) rewrites the four Feature_09_Broker_* tables in one transaction (SECURITY DEFINER;
-the publisher's login holds broker_pnl_refresher and opens a READ WRITE transaction for it, its default being read-only),
-and the files are read from the tables in one REPEATABLE READ snapshot. The refresh reads every Regular broker row of
-the newest YTD/6M window (about a minute on dev, the P0 measurement): a large read, so the run follows AGENTS.md
-"Postgres memory after large updates" like the broker rounds that trigger it.
+once the stamp changed. The stamp has two parts. The main part: the broker date, the newest finished broker round (a round
+may rewrite older dates), the prices of the window, the stock list, the database functions, the basis decisions and this
+module's code. The light part (its last element): the newest price date and a digest of every close the returns read.
+When the main part changed (or in the manual mode), public.refresh_feature_09(as_of, basis) rewrites the four
+Feature_09_Broker_* tables in one transaction (SECURITY DEFINER; the publisher's login holds broker_pnl_refresher and opens
+a READ WRITE transaction for it, its default being read-only), and every file is read from the tables in one REPEATABLE
+READ snapshot. The refresh reads every Regular broker row of the newest YTD/6M window (about a minute on dev, the P0
+measurement): a large read, so the run follows AGENTS.md "Postgres memory after large updates" like the broker rounds that
+trigger it. When only the light part changed (closes after the broker date: the daily case while the broker data waits),
+files() builds broker_pnl-returns alone and keeps the other files (`kept`): no refresh. The carry names the main part the
+kept files were built for (`main`); a carry without it, or of another main part, refreshes.
 
 The basis (`basis`, publisher.py run_basis): every decision the run holds for the price actions from SESSIONS_FROM to the
 broker date, [ticker, ex, type, factor, status, decided]; refresh_feature_09 replaces the stored decisions with it.
@@ -41,7 +49,12 @@ PERIODS = ('20D', '1M', '3M', '6M', 'YTD')
 SESSIONS_FROM = '2025-01-02'           # CONTRACT 1B: the beta reads from 2025-01-02; the meta sessions start there
 BASIS_SINCE = SESSIONS_FROM            # the oldest ex date whose basis decision the walk may need
 REFRESH_TIMEOUT = '900s'               # the refresh takes about a minute on dev; the login's own limit is 120 s
-NAME = re.compile(r'broker_pnl-(?:meta|stocks-(?:20d|1m|3m|6m|ytd)|sides-(?:20d|1m|3m|6m|ytd))')
+# UD129 (the user 2026-12-06: "Price 1W, 1M, 3M, YTD", "sampai harga terbaru"): the Stocks table's price returns, their one
+# definition (the page reads its columns, their labels and their count from broker_pnl-returns): (key, market sessions back
+# from the newest price date); YTD (None) starts at the last close of the year before
+RETURNS = (('1W', 5), ('1M', 21), ('3M', 63), ('YTD', None))
+RETURNS_NAME = 'broker_pnl-returns'
+NAME = re.compile(r'broker_pnl-(?:meta|returns|stocks-(?:20d|1m|3m|6m|ytd)|sides-(?:20d|1m|3m|6m|ytd))')
 MAINTAINED_BY = ('daily', 'backfill', 'broker_pnl')   # the modes that rebuild the files when their stamp changed
 USES_BASIS = True                      # publisher.publish_page passes the run's basis decisions (run_basis)
 OTHER, UNDEFINED = 'Other', 'Undefined'   # a stock without a sector shows as Other (the Overview's and Sector's rule)
@@ -78,8 +91,19 @@ STAMP_SQL = ("SELECT (SELECT max(finished_at)::text FROM public.\"Monitoring_Sto
 PRICE_STAMP_SQL = (f"SELECT count(*), sum(p.close)::text, max(p.ingestion_time)::text FROM {PRICE} AS p "
                    "WHERE p.timeframe = 'Daily' AND p.is_final AND p.date BETWEEN %s::date - 400 AND %s::date "
                    "AND p.ticker IN (SELECT u.ticker FROM public.feature_09_universe() AS u)")
-PRICES_THROUGH_SQL = (f"SELECT max(p.date)::text FROM {PRICE} AS p WHERE p.ticker = (SELECT e.ticker FROM "
-                      "public.\"Feature_Index_Entity\" AS e WHERE e.entity_kind = 'MARKET') AND p.timeframe = 'Daily' AND p.is_final")
+# the returns (UD129): the market's newest final sessions (the first is the newest price date), its last session of the
+# year before a date, and per common stock its last final close on or before each date (one probe of the partial index
+# Price_Stock_Indonesia_IDX_final_idx (ticker, date DESC) per stock and date; a suspended stock's close carries over, as
+# feature_09_stock_days does; a stock without a close on or before a horizon's start has no return there)
+MARKET = "(SELECT e.ticker FROM public.\"Feature_Index_Entity\" AS e WHERE e.entity_kind = 'MARKET')"
+MARKET_DATES_SQL = (f"SELECT p.date::text FROM {PRICE} AS p WHERE p.ticker = {MARKET} AND p.timeframe = 'Daily' AND p.is_final "
+                    'ORDER BY p.date DESC LIMIT %s')
+YEAR_END_SQL = (f"SELECT max(p.date)::text FROM {PRICE} AS p WHERE p.ticker = {MARKET} AND p.timeframe = 'Daily' AND p.is_final "
+                "AND p.date < date_trunc('year', %s::date)::date")
+CLOSES_SQL = ('SELECT u.ticker, a.k, c.date::text, c.close FROM public.feature_09_universe() AS u '
+              'CROSS JOIN unnest(%s::text[], %s::date[]) AS a(k, d) '
+              f"LEFT JOIN LATERAL (SELECT p.date, p.close FROM {PRICE} AS p WHERE p.ticker = u.ticker AND p.timeframe = 'Daily' "
+              'AND p.is_final AND p.date <= a.d ORDER BY p.date DESC LIMIT 1) AS c ON true ORDER BY 1, 2')
 REFRESH_SQL = ('SELECT r.period_key, r.period_start::text, r.sessions, r.sides, r.holding, r.stocks, r.stock_rows, '
                'r.milliseconds FROM public.refresh_feature_09(%s, %s::jsonb) AS r')
 AS_OF_SQL = f'SELECT max(x.as_of)::text, min(x.calculated_at)::text FROM {STOCK} AS x'
@@ -132,6 +156,11 @@ MEANS = {
         'realized_value': 'Rp, potential realized: min(sold, held) x (price - avg) x 100 over the sells',
         'unrealized_value': 'Rp, inv x 100 x (last close - avg)', 'status': 'uw, pf or flat',
         'behaviour': 'dipadd, dipsell, rallyadd or rallysell: the largest of dip_buy, dip_sell, rally_buy, rally_sell'},
+    'returns': {
+        'close': 'the stock\'s last final close on or before prices_through (Rp per share)',
+        'r_<key>': 'close over the stock\'s last final close on or before the horizon\'s `from`, minus 1 (null without one: '
+                   'listed later); `from` is the market session `sessions` before prices_through, for YTD the last session '
+                   'of the year before'},
 }
 CODE = hashlib.md5(Path(__file__).read_bytes()).hexdigest()
 
@@ -175,16 +204,60 @@ def in_universe(conn, basis):
     return [r for r in basis if r[0] in names]
 
 
-def stamp(conn, basis=()):
-    """The stamp of the publication (CONTRACT section 3: the broker date and the basis decisions, and what else changes the
-    tables' content). A run whose stamp equals state.json `broker_pnl_stamp` carries the index forward without a refresh."""
-    as_of = conn.execute(BROKER_DATE_SQL).fetchone()[0]
-    if as_of is None:
-        return [None, CODE]
+def main_stamp(conn, as_of, basis):
+    """The main part of the stamp (CONTRACT section 3: the broker date and the basis decisions, and what else changes the
+    tables' content); `basis` already kept to the universe (in_universe)."""
     rnd, stocks, fns = conn.execute(STAMP_SQL, (list(FUNCTIONS),)).fetchone()
     prices = conn.execute(PRICE_STAMP_SQL, (as_of, as_of)).fetchone()
     return [as_of, rnd, digest([None if v is None else str(v) for v in prices]), stocks, fns,
-            digest([list(r) for r in in_universe(conn, list(basis))]), CODE]
+            digest([list(r) for r in basis]), CODE]
+
+
+def ratio(end, start):
+    """end / start - 1 to 6 decimals, or None without both closes (or a start of 0)."""
+    if end is None or start is None or not float(start):
+        return None
+    return num(float(end) / float(start) - 1, 6)
+
+
+def returns_read(conn, as_of):
+    """UD129: (the light part of the stamp [prices_through, a digest of every close read], the returns file (name, document,
+    rows, as_of) or None). Per common stock its last close on or before the newest price date, and its return over each
+    horizon of RETURNS: that close over its last close on or before the horizon's start. A market without sessions gives
+    no file; a stock without any close to the newest price date has no row."""
+    dates = [r[0] for r in conn.execute(MARKET_DATES_SQL, (max(n for _, n in RETURNS if n) + 1,)).fetchall()]
+    if not dates:
+        return [None, None], None
+    end, horizons = dates[0], []
+    for key, n in RETURNS:
+        start = (dates[n] if n < len(dates) else None) if n is not None else conn.execute(YEAR_END_SQL, (end,)).fetchone()[0]
+        horizons.append({'key': key, 'sessions': n, 'from': start, 'column': f'r_{key.lower()}'})
+    anchors = [('', end)] + [(h['key'], h['from']) for h in horizons if h['from'] is not None]
+    read = conn.execute(CLOSES_SQL, ([k for k, _ in anchors], [d for _, d in anchors])).fetchall()
+    at = {}
+    for t, k, _, c in read:
+        at.setdefault(t, {})[k] = c
+    rows = [[t, num(at[t][''], 2), *(ratio(at[t][''], at[t].get(h['key'])) for h in horizons)]
+            for t in sorted(at) if at[t].get('') is not None]
+    notes = []
+    if as_of is not None and end > as_of:
+        notes.append(f'Broker data to {as_of}, prices to {end}: the price returns ({", ".join(k for k, _ in RETURNS)}) end on '
+                     f'{end}, every other figure on the broker date.')
+    doc = {'schema_version': SCHEMA, 'as_of': end, 'prices_through': end, 'broker_through': as_of, 'horizons': horizons,
+           'columns': ['ticker', 'close', *(h['column'] for h in horizons)], 'rows': rows, 'notes': notes,
+           'means': MEANS['returns']}
+    part = [end, digest([anchors, [[t, k, d, None if c is None else str(c)] for t, k, d, c in read]])]
+    return part, (RETURNS_NAME, doc, len(rows), end)
+
+
+def stamp(conn, basis=()):
+    """The stamp of the publication: the main part (main_stamp), then, last, the light part of the returns (returns_read).
+    A run whose stamp equals state.json `broker_pnl_stamp` carries the index forward; files() refreshes only when the main
+    part moved."""
+    as_of = conn.execute(BROKER_DATE_SQL).fetchone()[0]
+    if as_of is None:
+        return [None, CODE]
+    return main_stamp(conn, as_of, in_universe(conn, list(basis))) + [returns_read(conn, as_of)[0]]
 
 
 def refresh(conn, as_of, basis):
@@ -214,18 +287,16 @@ def build(run):
     periods = {k: {'key': k, 'from': f, 'sessions': n, 'stocks': st, 'sides': sd, 'holding': h}
                for k, f, n, st, sd, h in run(PERIODS_SQL, (as_of,))}
     applied = run(APPLIED_SQL, None)
-    prices = (run(PRICES_THROUGH_SQL, None) or [[None]])[0][0]
     sessions = [r[0] for r in run(SESSIONS_SQL, (SESSIONS_FROM, as_of))]
+    # the newest price date and its note are the returns file's (UD129): this file's stamp ignores the later prices
     notes = ['Every broker-side starts from 0 lots on the period\'s first session.',
              'Regular board only; lots and prices on the basis of the published prices.']
-    if prices is not None and prices > as_of:
-        notes.append(f'Broker data to {as_of}, prices to {prices}: the page ends at the broker date.')
     open_basis = [r for r in applied if r[4] in ('pending', 'unresolved')]
     if open_basis:
         notes.append(f'{len(open_basis)} corporate action(s) whose broker basis is pending or unresolved: their stocks\' '
                      'lots before the ex date are not scaled.')
     meta = {
-        'schema_version': SCHEMA, 'as_of': as_of, 'prices_through': prices, 'calculated_at': calculated,
+        'schema_version': SCHEMA, 'as_of': as_of, 'calculated_at': calculated,
         'periods': [periods[k] for k in PERIODS if k in periods],
         'sessions': sessions,
         'stocks': [{'t': t, 'name': name, 'sector': OTHER if sector == UNDEFINED else sector,
@@ -260,22 +331,36 @@ def read_files(conn):
         return build(run)
 
 
-_LAST = {}       # the counts of this run's refresh (log_fields; one publisher run at a time)
+_LAST = {}       # this run's refresh counts, or that it built the returns alone (log_fields; one publisher run at a time)
 
 
 def files(conn, names, lists, stream=None, carry=None, previous=None, present=None, read=None, basis=()):
-    """(files [(name, document, rows, as_of)], kept names, carry): refresh_feature_09 for the broker date with the run's
-    basis decisions, then every file from the tables. The family interface's other arguments are not needed (nothing is
-    carried; every file is rebuilt from the tables)."""
+    """(files [(name, document, rows, as_of)], kept names, carry). The light rebuild: when the carry's `main` equals this
+    run's main stamp and every file of the previous index but the returns is in the bucket (`present`), the returns file is
+    built alone and the others are kept: no refresh. Otherwise (the broker date, a round, the window's prices, the basis,
+    the functions or the code moved; the first run; the manual mode, whose carry is None) refresh_feature_09 for the
+    broker date with the run's basis decisions, then every file from the tables, and the returns file with them. names,
+    lists, stream, read: not needed."""
     as_of = conn.execute(BROKER_DATE_SQL).fetchone()[0]
     if as_of is None:
         return [], [], {'code': CODE}
-    counts = refresh(conn, as_of, in_universe(conn, list(basis)))
+    basis = in_universe(conn, list(basis))
+    main = main_stamp(conn, as_of, basis)
+    returns = returns_read(conn, as_of)[1]
+    previous, present = previous or {}, present or set()
+    held = sorted(n for n in previous if n != RETURNS_NAME)
     _LAST.clear()
+    if (isinstance(carry, dict) and carry.get('main') == main and 'broker_pnl-meta' in held
+            and all(previous[n]['key'][len('v1/'):] in present for n in held)):
+        _LAST['light'] = True
+        return [returns] if returns else [], held, {'code': CODE, 'main': main}
+    counts = refresh(conn, as_of, basis)
     _LAST['counts'] = [list(c) for c in counts]
-    return read_files(conn), [], {'code': CODE}
+    return read_files(conn) + ([returns] if returns else []), [], {'code': CODE, 'main': main}
 
 
 def log_fields(files_):
-    """What the publisher's log line of this family adds: the refresh's counts and milliseconds per period."""
-    return {'refresh': _LAST.get('counts', []), 'rows': {name: rows for name, _, rows, _ in files_}}
+    """What the publisher's log line of this family adds: the refresh's counts and milliseconds per period, or `light`
+    when only the returns were built."""
+    return {'refresh': _LAST.get('counts', []), 'light': bool(_LAST.get('light')),
+            'rows': {name: rows for name, _, rows, _ in files_}}

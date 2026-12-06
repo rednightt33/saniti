@@ -75,8 +75,16 @@ s, index, ms = timed('GET', '/api/v1/broker_pnl/index')
 files = (index or {}).get('files', {})
 ok(s == 200 and 'broker_pnl-meta' in files, f'index {s} ({ms} ms): {len(files)} files')
 s, meta, ms = timed('GET', f"/api/v1/broker_pnl/file/broker_pnl-meta?sha={files['broker_pnl-meta']['sha256']}")
-ok(s == 200 and meta.get('as_of'), f"meta {s} ({ms} ms): as_of {meta.get('as_of')}, prices {meta.get('prices_through')}, "
+ok(s == 200 and meta.get('as_of'), f"meta {s} ({ms} ms): as_of {meta.get('as_of')}, "
    f"{len(meta.get('stocks', []))} stocks, {len(meta.get('sessions', []))} sessions")
+# UD129: the price returns to the newest price date, and that date, are the returns file's (an older publication: the meta's)
+if 'broker_pnl-returns' in files:
+    s, ret, ms = timed('GET', f"/api/v1/broker_pnl/file/broker_pnl-returns?sha={files['broker_pnl-returns']['sha256']}")
+    ok(s == 200 and ret.get('prices_through') and len(ret.get('rows', [])) > 0,
+       f"returns {s} ({ms} ms): prices to {ret.get('prices_through')}, horizons {[h['key'] for h in ret.get('horizons', [])]}, "
+       f"{len(ret.get('rows', []))} rows")
+else:
+    print('returns not published yet; prices', meta.get('prices_through'), flush=True)
 periods = {p['key']: p for p in meta.get('periods', [])}
 ok(set(periods) == {'20D', '1M', '3M', '6M', 'YTD'} and periods['3M']['sessions'] == 63, f"periods {[(k, p['from'], p['sessions']) for k, p in periods.items()]}")
 print('basis', json.dumps({'rows': len((meta.get('basis') or {}).get('rows', []))}), 'notes', json.dumps(meta.get('notes')), flush=True)

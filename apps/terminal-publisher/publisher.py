@@ -43,9 +43,9 @@ Modes (TERMINAL_PUBLISH_MODE, or the first argument):
                 (SECTOR_FORMULAS.md).
   broker_pnl    EXEC-BROKER-PNL: refresh the Feature_09_Broker_* tables (public.refresh_feature_09 with the run's broker
                 basis decisions, run_basis) and rebuild every Broker P&L file (broker_pnl.py) whatever its stamp; daily and
-                backfill do it when the stamp changed (the broker date, a broker round, the window's prices, the basis
-                decisions; BROKER_PNL_FORMULAS.md). The refresh reads the newest YTD/6M window of Feature 05: a large
-                read (AGENTS.md, Postgres memory after large updates).
+                backfill do it when the stamp's main part changed (the broker date, a round, the window's prices, the basis;
+                BROKER_PNL_FORMULAS.md), and rebuild broker_pnl-returns alone when only newer closes did (UD129). The
+                refresh reads the newest YTD/6M window of Feature 05: a large read (AGENTS.md, Postgres memory).
   verify        compare every published file with SQL (row count, sums, first and last date); prints mismatches.
 The cross-sectional files (below) are rebuilt by the modes in XSECTION_REBUILT_BY: daily, backfill and packs rebuild
 `price` and `actions`, events rebuilds `actions`; every other mode carries the previous index entries forward. The broker
@@ -136,9 +136,9 @@ Objects (all under v1/; <sha> is the sha256 of the object's gzip bytes, ERRORS M
   sector/{name}.<sha16>.json.gz    EXEC-SECTOR-ANALYSIS (user go 2026-11-26): the Sector Analysis files (sector.py:
                                    sector-meta, sector-series, sector-day-YYYY-MM-DD, sector-stocks-<index>), indexed in
                                    state.json `sector`; `sector_carry` (publisher-private) holds what the next run reuses
-  broker_pnl/{name}.<sha16>.json.gz  EXEC-BROKER-PNL (user go 2026-12-05): the Broker P&L files (broker_pnl.py:
-                                   broker_pnl-meta, broker_pnl-stocks-<period>, broker_pnl-sides-<period>), indexed in
-                                   state.json `broker_pnl`; `broker_pnl_carry` holds the basis rows read per events file
+  broker_pnl/{name}.<sha16>.json.gz  EXEC-BROKER-PNL (user go 2026-12-05): the Broker P&L files (broker_pnl.py: -meta,
+                                   -stocks-<period>, -sides-<period>, -returns), indexed in state.json `broker_pnl`;
+                                   `broker_pnl_carry` holds the basis rows read per events file and the stamp's main part
 EXEC-TERMINAL-SPEED (user 2026-10-26): a ticker is five objects for the page instead of 21 (ERRORS M240: the bucket's
 cost is per object, ~0.8 s each, HTTP/1.1); the packs are listed in manifest `packs` with their sha256.
 Data files are written before the manifest that names them, and the xsection and content-keyed reference files before
@@ -2913,8 +2913,8 @@ def verify_broker_pnl(conn, bucket):
     """EXEC-BROKER-PNL: the files of state.json's `broker_pnl` index against the Feature_09_Broker_* tables. Each file:
     its bytes and sha256 as indexed, its rows as indexed; a stocks or sides file: its row count and the sum of its
     net_value equal the table's rows of its period on its as-of date (rupiah rounded per row, so within 1 per row); the
-    meta: the tables' as-of date. A refresh newer than the publication (its files not yet published) shows as a
-    mismatch until the run publishes. -> (files checked, mismatches)."""
+    meta: the tables' as-of date; the returns (UD129): what the prices give now. A refresh or a price newer than the
+    publication (its files not yet published) shows as a mismatch until the run publishes. -> (checked, mismatches)."""
     checked = bad = 0
     tables = {'stocks': broker_pnl.STOCK, 'sides': broker_pnl.POSITION}
     for name, e in sorted(broker_pnl_entries((bucket.get_json('state.json') or {}).get('broker_pnl')).items()):
@@ -2930,6 +2930,10 @@ def verify_broker_pnl(conn, bucket):
                 as_of = conn.execute(broker_pnl.AS_OF_SQL).fetchone()[0]
                 if doc.get('as_of') != as_of or len(doc.get('stocks', [])) != e['rows']:
                     problems.append(f'meta as of {doc.get("as_of")}, the tables {as_of}')
+            elif kind == 'returns':
+                now = (broker_pnl.returns_read(conn, doc.get('broker_through'))[1] or (None, {}))[1]
+                if [now.get('prices_through'), now.get('rows'), e['rows']] != [doc['prices_through'], doc['rows'], len(doc['rows'])]:
+                    problems.append(f'returns to {doc.get("prices_through")}, the prices now to {now.get("prices_through")}')
             else:
                 col = doc['columns'].index('net_value')
                 n, total = conn.execute(f'SELECT count(*), coalesce(sum(net_value), 0)::float8 FROM {tables[kind]} '

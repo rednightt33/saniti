@@ -17,7 +17,7 @@ figure), the click audit `AUDIT.md` (96 interactions, figures F-01..F-53, defect
 | UD118 | No client classification from IDX_Broker_Profile. The only client split is the investor type (Domestic/Foreign) of the broker summary, the page's Investor filter; the prototype's Client filter is dropped. |
 | UD119 | Common stocks only (`IDX_Stock_Universe` common stocks with a sector; warrants, rights and funds out). |
 | UD120/UD126 | Preset periods computed once per broker round on the server; the stock window and its Custom periods computed in the browser from one stock's data. |
-| UD121 | The page's sessions end at the newest broker date (`meta.broker_through`), not the price date. |
+| UD121 | The page's sessions end at the newest broker date (`meta.as_of`), not the price date; UD129 (2026-12-06): only the Price 1W, 1M, 3M, YTD columns (`broker_pnl-returns`) end at the newest price date. |
 | UD122 | Broker lots and prices are brought to the published prices' basis by the publisher's broker basis (EXEC-BACKTEST-REVAMP P9): before an action with status `terms`, lots × factor, prices ÷ factor (value unchanged). |
 | UD123 | Built on the beta first. The tab is `released` in the release file (a tab cannot be `lab` yet: tests/test_live_switch.py LAB_TAB_HELD_UNTIL) and **no plan holds `broker_pnl.view`** until the user releases it (admin only on both sites, as Corporate Actions was); plan rows come in a later migration on the user's request. |
 | UD124 | The 18 prototype defects (AUDIT.md section 4) are fixed. |
@@ -143,9 +143,14 @@ show key (the prototype's `inStatus`).
 ## 3. Publisher (P2 refresh, P3 files): `apps/terminal-publisher/broker_pnl.py`
 
 - **When:** in the modes daily, backfill and broker_pnl (manual, always), after the basis (P9) is measured for the run,
-  once the stamp changes: the broker date, the newest finished broker round (a round may rewrite older dates), the closes
-  of the 400 days before the broker date (a history pulled again), the stock list, the database functions, the basis
-  decisions and the module's code. state.json `broker_pnl_stamp`.
+  once the stamp changes. state.json `broker_pnl_stamp` has two parts (*changed by UD129, 2026-12-06*):
+  - the main part: the broker date, the newest finished broker round (a round may rewrite older dates), the closes of
+    the 400 days before the broker date (a history pulled again), the stock list, the database functions, the basis
+    decisions and the module's code. When it changed (or in the manual mode), the refresh below and every file.
+  - the light part (its last element): the newest price date and a digest of every close `broker_pnl-returns` reads.
+    When only it changed, `broker_pnl-returns` is built alone and every other file is kept (`kept`): no refresh. The
+    carry `broker_pnl_carry.main` names the main part the kept files were built for; a carry without it or of another
+    main part, or a kept file missing from the bucket, refreshes and rebuilds everything.
 - **Basis:** publisher.run_basis: every decision the run holds for the price actions with an ex date from 2025-01-02 to
   the broker date, [ticker, ex, type, factor, status, decided]: this run's measurement, else the events file's block
   (carried in state.json `broker_pnl_carry` per events file key, so an unchanged file is not read again).
@@ -153,12 +158,23 @@ show key (the prototype's `inStatus`).
   transaction (statement_timeout 900 s, lock_timeout 60 s, work_mem 64 MB), then every file from the tables in one
   REPEATABLE READ READ ONLY snapshot. A failed refresh keeps the published files (the family's `failed`, run exit 3).
 - **Files** (family `broker_pnl`, terminal-api PAGE_FAMILIES, names matching `^[a-z0-9][a-z0-9_-]{0,31}$`):
-  - `broker_pnl-meta`: schema_version, as_of (the broker date), prices_through, calculated_at, periods [{key, from,
+  - `broker_pnl-meta`: schema_version, as_of (the broker date), calculated_at, periods [{key, from,
     sessions, stocks, sides, holding}] in preset order, sessions (the broker dates from 2025-01-02 to as_of), stocks [{t,
     name, sector ("Other" for Undefined), industry (null for Undefined)}], brokers [codes], basis {columns [t, ex, type,
     factor, status, decided], rows} (the decisions the walk applied; the factor with every digit since BP-SVC: the
     broker-pnl-worker multiplies the lots by it as feature_09_positions does), notes [plain sentences: every side starts at 0,
-    Regular board only, broker data behind the prices, corporate actions whose basis is open].
+    Regular board only, corporate actions whose basis is open]. *Changed by UD129:* no `prices_through` and no "broker data
+    behind the prices" note any more (the meta's stamp ignores the prices after the broker date, so they went stale when
+    only the prices moved): both are the returns file's.
+  - `broker_pnl-returns` (UD129, the user 2026-12-06: "Price 1W, 1M, 3M, YTD", "sampai harga terbaru"): schema_version,
+    as_of and prices_through (the market's newest final close date), broker_through (the broker date), horizons [{key,
+    sessions, from, column}] in the order of the publisher's `RETURNS` (1W 5, 1M 21, 3M 63 market sessions back; YTD
+    sessions null, from the market's last session of the year before), `columns` ['ticker', 'close', 'r_1w', 'r_1m',
+    'r_3m', 'r_ytd'], `rows` (one per common stock with a close: its last close on or before prices_through, 2 dp, and
+    per horizon close / its last close on or before `from` − 1, 6 dp, null without one), notes ["Broker data to X,
+    prices to Y: …" when the prices are newer], means. The page builds its price columns, their labels and their count
+    from `horizons` only; a publication without this file shows none (and its pill reads an older meta's
+    `prices_through`).
   - `broker_pnl-stocks-<20d|1m|3m|6m|ytd>`: schema_version, as_of, period, from, sessions, `columns`, `rows` (arrays in
     the order of `columns`), means: the per-stock rows of the Stock table for every (investor, show) combination.
   - `broker_pnl-sides-<period>`: the same head, `columns`, `rows`: the per-side rows of the Position table without the
@@ -181,7 +197,8 @@ show key (the prototype's `inStatus`).
   - Rounding: Rp 0 dp (integers), prices 2 dp, avg_cost 6 dp (the page sums lots × avg_cost), ratios 6 dp, lots 4 dp
     (a basis factor makes them fractional), held_cost 2 dp; NaN and NULL → null. terminal-api's answers round the same
     columns the same way (`scripts/tests/test_broker_pnl_formulas_doc.py` compares both modules' column lists).
-  - verify mode: each indexed file's bytes, and its rows and Σ net_value against the tables.
+  - verify mode: each indexed file's bytes, and its rows and Σ net_value against the tables; the returns file against the
+    returns the prices give now (UD129).
 - `BROKER_PNL_FORMULAS.md` (AGENTS.md formulas rule): every figure in plain Indonesian with dev examples;
   `scripts/broker_pnl_formulas_doc.py --write/--repo/--check`, `scripts/tests/test_broker_pnl_formulas_doc.py`; its
   fingerprints cover both modules and the migration's functions.
