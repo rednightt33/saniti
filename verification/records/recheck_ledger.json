@@ -16933,12 +16933,35 @@
    "finding": "Check on the beta (admin and a plan without the Terminal, light and dark, 1440 and 390): Screener results table, preview head and the ticker lookup; Backtest picker list, groups and chips, the signals table and the trade list show the logo or the monogram; row heights unchanged; the Screener frame's CSP is WATCHLIST_CSP (connect-src to the bucket for the logo list only) and no CSP refusal appears; a plan without the Terminal sees monograms and a working page (one 403 read of the list, UD139); the Backtest's signal-table row selection still works (data-lg, not data-t).",
    "errors": [],
    "fix_commits": [
-    "1088c50a"
+    "62112bab"
    ],
    "fix_note": "apps/edge-bff/screener src/logos.ts, results.ts, preview.ts, app.ts, api; apps/edge-bff/backtest src/logos.ts, picker.ts, signals.ts, results/list.ts, app.ts, api; app/main.py CSP of /screener-app/",
    "author_test": "Screener vitest 1553, Backtest vitest 115 and smoke 57 steps, edge-bff 224 (CSP tests), refused and granted logo reads in Chromium",
    "recheck_action": "Run the pages above on the beta; read the console and the CSP header of /screener-app/.",
    "evidence": "EXEC.md EXEC-BROKER-PNL (the user's request of 2026-12-06)"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
+   "key": "errors/M598",
+   "execution": "EXEC-BROKER-PNL",
+   "area": "CI: catatan dan penunjuk dokumen",
+   "finding_id": "M598",
+   "title": "CI records and screener-worker red on the branch: a ledger row named an agent's pre-cherry-pick hash, and two onboarding pointers moved",
+   "finding": "ERRORS M598 symptom: CI at c615ca8b: records, test_recheck_ledger.py:91 \"fix commits not in git: ['1088c50a']\"; screener-worker, onboarding_pointers.test.ts: main.py:920 (screeners.routes) and main.py:144-147 (SCREENER_CSP) not on their lines.",
+   "errors": [
+    "M598"
+   ],
+   "fix_commits": [],
+   "fix_note": "the ledger row names 62112bab; test_every_fix_commit_is_in_git requires ancestry of HEAD; two pointers moved",
+   "author_test": "test_recheck_ledger.py and test_record_status.py 17 passed; onboarding pointers 2/2",
+   "recheck_action": "Name a commit that exists only on another local branch in a ledger row and run test_recheck_ledger.py: it must fail locally; read CI of the branch head.",
+   "evidence": "ERRORS M598; CI at c615ca8b"
   }
  ]
 }

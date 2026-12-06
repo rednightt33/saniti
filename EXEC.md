@@ -19301,10 +19301,20 @@ Rp1" "B: buat kunci khusus dulu" "Batas memori Screener (UD133) ... boleh".
   jendela depth penuh, Ctrl+drag kotak zoom (UD137 B: tabel Stocks tidak berubah), logo di Broker P&L, kotak cari ticker.
   Tes: halaman 106, look check 58, Sector 133, Overview 28, edge-bff 54. Kotak zoom di Sector dan Overview tidak aktif
   (opsi modul): pertanyaan UD138.
-- **Logo di Screener dan Backtest dibangun (agen, `1088c50a`, belum di-deploy):** modul bersama `shared/issuer-logos.ts`,
+- **Logo di Screener dan Backtest dibangun (agen, `62112bab`, belum di-deploy):** modul bersama `shared/issuer-logos.ts`,
   kunci 12 jam yang sama; CSP `/screener-app/` menjadi `WATCHLIST_CSP` (connect-src ke bucket untuk daftar logo saja).
   Tes: Screener 1.553, Backtest 115 (smoke 57 langkah), edge-bff 162. Pertanyaan lanjutan: UD139.
-- **Deploy:** sekali jalan sesudah semuanya selesai (pilihan B). Pengisian file broker sekaligus (mode `broker-days`, lalu
+- **Deploy:** sekali jalan sesudah semuanya selesai (pilihan B).
+- **Persetujuan user 2026-12-06 (verbatim):** "tidak usah tunggu CI hijau, langsung deploy. then pengecekan CI
+  afterwards." Deploy berjalan sejak 06:25 UTC (catatan RAILWAY_CHANGELOG saat selesai).
+- **PAGE_PERFORMANCE.md disetujui dibuat setelah deploy (user 2026-12-06, verbatim):** "ok, setuju buat
+  PAGE_PERFORMANCE.md setelah deploy Note-nya adalah page performance ini bukan suatu yang fix, dalam artian pasti akan
+  diupdate seiring dengan pengkinian atau reperform atau reperformance dalam hal load data di front end. Ini adalah
+  initial starting point. Untuk kedepannya nanti akan bisa diupdate performance MD supaya ketika load page less than 1
+  millisecond." Isi awal: aturan data (file terbitan, hitungan berat di service atau Web Worker), muat bertahap, gambar
+  hanya bagian yang berubah (M597), anggaran waktu yang diukur dari halaman yang ada, daftar periksa; dirujuk dari
+  AGENTS.md dan panduan halaman baru design system setelah user mengonfirmasi angkanya. Dokumen hidup: angka anggaran
+  diperketat seiring perbaikan (arah user: muat halaman di bawah 1 ms). Pengisian file broker sekaligus (mode `broker-days`, lalu
   restart Postgres). Daftar lengkap yang bergerak ditanyakan sekali lagi dengan konteks sebelum dijalankan (AGENTS.md
   "Deploys": cakupannya bertambah dengan migrasi aturan Rp1 dan perubahan terminal-api).
 - **Data broker:** berakhir 9 Nov 2026; putaran Stockbit dengan token user (UD121).

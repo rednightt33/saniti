@@ -85,11 +85,14 @@ def test_the_ledger_is_in_its_written_form():
 
 
 def test_every_fix_commit_is_in_git():
-    missing = sorted({c for r in ROWS for c in r['fix_commits'] if not rd.known(c)})
+    # in the checked-out history, not only in the local object store: a commit of an agent's worktree branch exists
+    # locally but not in CI's clone (ERRORS M598: the hash before a cherry-pick named in the ledger)
+    missing = sorted({c for r in ROWS for c in r['fix_commits'] if not (rd.known(c) and rd.ancestor(c, 'HEAD'))})
     if missing and SHALLOW:
         pytest.skip(f'a shallow clone lacks {missing}; .github/workflows/records-status.yml reads the full history')
-    assert missing == [], (f'fix commits not in git: {missing}. Name the commit of the fix (a Railway job or '
-                           'deployment id goes in fix_note, not fix_commits)')
+    assert missing == [], (f'fix commits not in git: {missing}. Name the commit of the fix as this branch\'s history holds '
+                           'it (after a cherry-pick, the new hash: git log --grep); a Railway job or deployment id goes '
+                           'in fix_note, not fix_commits')
 
 
 @pytest.mark.skipif(SHALLOW, reason='a shallow clone: the ancestry of the fix commits cannot be read')
