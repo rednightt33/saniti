@@ -17183,6 +17183,31 @@
    "author_test": "vitest crosshair_lead (3) and the Terminal suite 1228; fling_check.mjs FAIL before (178-282 px vs 877), PASS after; look_check11 PASS",
    "recheck_action": "Throw the price chart on the beta (ANTM, D) and keep the pointer still: the line stays under the pointer and the legend date is the candle under it; hover the Flow chart and an asset pane: the others follow; leave a chart: the others clear; run fling_check.mjs.",
    "evidence": "EXEC.md EXEC-CROSSHAIR-FLING; ERRORS M604"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
+   "key": "errors/M603",
+   "execution": "EXEC-RAILWAY-CLI-SCOPE",
+   "area": "Scripts: Railway CLI",
+   "finding_id": "M603",
+   "title": "The repository's Railway CLI calls stopped at \"No linked project\" in a session whose railway link is refused",
+   "finding": "ERRORS M603 symptom: during the EXEC-ALPHA-INDICATORS beta deploy (2026-12-06), python3 scripts/restart_postgres.py (the M340 check) stopped at \"pgq: the pgweb login could not be read from Railway (no working Railway credential)\"; by hand, railway deployment list and railway variables answered \"No linked project found\", and railway link --project <id> --environment <id> answered \"Unauthorized\". 30 Python files called the CLI without the project ID.",
+   "errors": [
+    "M603"
+   ],
+   "fix_commits": [
+    "6fa1fae4"
+   ],
+   "fix_note": "scripts/railway_cli.py (env, run, variables: RAILWAY_PROJECT_ID/RAILWAY_ENVIRONMENT_ID, a refused RAILWAY_TOKEN dropped); 38 Python callers; scripts/tests/test_railway_cli_scope.py in Backend tests (job railway-cli-scope)",
+   "author_test": "in a session with no linked folder: pgq.py SELECT 1 (6 of 7; one failure not reproduced), restart_postgres.py check ran through, variables of four services, deployment list; test_railway_cli_scope 7 passed, test_restart_postgres and test_railway_reference_consumers passed",
+   "recheck_action": "In a session with no folder linked (railway unlink, or a fresh container) and both RAILWAY_TOKEN and RAILWAY_API_TOKEN set: remove ~/.pgweb_auth, run echo 'SELECT 1' | python3 verification/terminal_api/pgq.py and python3 scripts/restart_postgres.py (check); run one *_dev.py check up to its login; grep the repository for a Railway CLI call the guard does not see (other spellings, docs); run scripts/tests/test_railway_cli_scope.py and plant a bare ['railway', ...] call to see it fail.",
+   "evidence": "EXEC.md EXEC-RAILWAY-CLI-SCOPE; ERRORS M603"
   }
  ]
 }

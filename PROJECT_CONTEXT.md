@@ -72,7 +72,7 @@ Saniti stores Indonesian equity reference data, daily prices, and Stockbit broke
   domain `app.edgefinance.id`, GitHub branch `live` with Wait for CI, root `/apps/edge-bff`; EXEC.md option A; the beta
   is edge-bff on edge-bff-dev.up.railway.app).
 
-Always scope Railway CLI calls with these explicit IDs. Do not rely on an unrelated locally linked project.
+Always scope Railway CLI calls with these explicit IDs. Do not rely on an unrelated locally linked project. Python calls the CLI through `scripts/railway_cli.py` (it sets `RAILWAY_PROJECT_ID` and `RAILWAY_ENVIRONMENT_ID`, which also scope `railway config`, a subcommand without `--project`); shell and JavaScript calls pass `-p` and `-e`. `scripts/tests/test_railway_cli_scope.py` refuses a call without them (ERRORS M603).
 
 ### Service sources and deployment isolation
 

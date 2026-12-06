@@ -8903,6 +8903,26 @@ in its staleness check.
   line 610. Fourth recurrence: a script that moves the pointers by each file's line diff (the one used here, in the
   session's scratchpad) is proposed to the user (M585).
 
+### M605 — `scripts/set_postgres_memory.py` refuses every change since 2026-11-21: its pattern misses the `cpu: 1` now on the Postgres line (2026-12-06; open: found while fixing M603, the fix waits for the user, UD144)
+
+- **Symptom (found in passing, not run):** `set_postgres_memory.py` finds the Postgres limit in `.railway/railway.ts` with
+  `LINE` (`scripts/set_postgres_memory.py:37`): `Postgres.deploy = { limitOverride: { containers: { memoryBytes: N } } };`.
+  The file's line has been `Postgres.deploy = { limitOverride: { containers: { cpu: 1, memoryBytes: 2000000000 } } };`
+  since `183a07e` (2026-11-21, the 1 vCPU recorded from `railway config plan`). The pattern does not match it (read
+  2026-12-06), so the script stops at "refused: the Postgres memoryBytes line was not found" before any change.
+- **Root cause (verified by reading, not by a run):** the pattern pins the whole line's text, so any other key in
+  `containers` breaks it. **Class:** a script that edits `.railway/railway.ts` by a pattern of the exact line
+  (`set_postgres_restart_times.py` `BLOCK` for the cron schedule is the other one: it matches the file today, read
+  2026-12-06, and has no test that would say when it stops).
+- **Effect:** none on the live system (the script refuses before it changes anything); the documented way to change the
+  Postgres memory (AGENTS.md "Postgres memory after large updates") is unusable until fixed.
+- **Proposal (not built):** read `memoryBytes` inside the Postgres `containers` block whatever other keys it holds, and
+  a test that runs `LINE` and `BLOCK` against the current `.railway/railway.ts`. Waits for the user (EXEC.md pending
+  decisions, UD144).
+- **Status:** OPEN.
+- **Lesson:** a script that edits a file by pattern has a test against the file as it is in the repository, so a change
+  of the file turns red at once.
+
 ### M604 — Terminal: after a throw the chart glides on and its crosshair rides along with the candles, off the pointer (2026-12-06; fixed in `21b0ae6e` on the branch, not deployed; tested by its author only)
 
 - **Symptom (the user on the beta, 2026-12-06, a 6.7 s video of ANTM):** "saya hold mouse klik kiri ... saya lempar/
@@ -8932,7 +8952,7 @@ in its staleness check.
 - **Lesson:** a chart that copies a position to another chart listens only while the pointer is on it; what the library
   fires back for a position set from code is an echo, not the user's hand.
 
-### M603 — The repository's Railway CLI calls stopped at "No linked project" in a session whose `railway link` is refused (2026-12-06; open: the fix is the user's go, UD143)
+### M603 — The repository's Railway CLI calls stopped at "No linked project" in a session whose `railway link` is refused (2026-12-06; fixed in `6fa1fae4` on the branch, scripts the agent runs (no service deploys them); tested by its author only)
 
 - **Symptom:** during the EXEC-ALPHA-INDICATORS beta deploy, `python3 scripts/restart_postgres.py` (the M340 check)
   stopped at "pgq: the pgweb login could not be read from Railway (no working Railway credential)"; by hand,
@@ -8950,10 +8970,29 @@ in its staleness check.
 - **Workaround used (this deploy):** the pgweb login read once with `railway variables -p <project> ...` into pgq's
   own cache (`~/.pgweb_auth`, 0600, outside the repository, never printed); `restart_postgres.py` then ran: user runs 0.
   The uploads and listings passed `-p` and `-e` themselves.
-- **Solution (proposed, not built):** one helper that builds every CLI call with the project and environment IDs of
-  `PROJECT_CONTEXT.md` (`-p`, `-e`), used by the 30 files, and a test that fails on a `['railway', ...]` call without
-  it. Waits for the user (EXEC.md pending decisions, UD143).
-- **Status:** OPEN.
+- **Solution (the user's go 2026-12-06, UD143: "Ok kerjakan sekarang perbaikan UD143 - masukan exec dulu";
+  EXEC-RAILWAY-CLI-SCOPE):** `scripts/railway_cli.py` runs every CLI call with `RAILWAY_PROJECT_ID` and
+  `RAILWAY_ENVIRONMENT_ID` set to the IDs of `PROJECT_CONTEXT.md`. The CLI reads them in place of a linked folder, for
+  every subcommand: `railway config plan/apply` has no `--project` flag, and with the two variables it went past the
+  link step (it stopped next at the missing `railway` npm SDK, a separate local prerequisite). A RAILWAY_TOKEN Railway
+  refuses is dropped and the call made once more (M589), named on stderr by its variable name only. The 38 Python
+  callers go through it (`railway_cli.variables(service)` or `railway_cli.run([...])`); `pgq.py`'s refusal now names
+  the CLI's own reason. `scripts/tests/test_railway_cli_scope.py` (Backend tests, job `railway-cli-scope`) fails on a bare
+  `['railway', ...]` call in Python and on a shell or JavaScript call without `-p`; it caught one caller the first sweep
+  missed (`verification/terminal_api/validate.py`). `restart_postgres.py` is unchanged: it is deployed alone in
+  postgres-memory-cron and calls Railway by GraphQL with the IDs itself.
+- **Covers / does not cover:** covers every CLI call in the repository's Python, shell and JavaScript files, and new ones
+  (the guard). Does not cover the usage lines written in docstrings and Markdown (for example `railway run --service
+  market-ai-orc --environment dev -- ...` in `scripts/benchmark_*.py`): a person or agent who types them in such a
+  session still needs `-p`. Not concerned: the GraphQL callers (`flow_data_check.py`, `measure_dev.py`, `e2e_dev.py`,
+  `restart_postgres.py`), which send the IDs themselves.
+- **Status:** FIXED in `6fa1fae4` on the branch (scripts the agent runs; no service deploys them). Checked in this
+  session, with no folder linked: `pgq.py` read the pgweb login from Railway and answered `SELECT 1` (6 of 7 tries; the
+  first failed once with the session credential and did not recur; the message now carries the CLI's reason);
+  `python3 scripts/restart_postgres.py` (check) ran through (statements 0, user runs 0; refused for the B6 window, as it
+  should at 19:21 WIB); `railway_cli.variables` for edge-bff, terminal-api, terminal-publisher and pgweb; `deployment
+  list` without `-p`. Tests: `test_railway_cli_scope.py` 7 passed, `test_restart_postgres.py` and
+  `test_railway_reference_consumers.py` passed (35 passed, 1 skipped). Tested by its author only.
 - **Lesson:** a script that calls a CLI scoped by a linked folder names the scope itself; a link is the agent's local
   state, not the repository's.
 
