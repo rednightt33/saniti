@@ -21,6 +21,7 @@ import { listOf, LIST_SEP } from '../../screener/src/entries.ts';
 import { markStale, renderBuilder } from './builder.ts';
 import { condName, inRange, refreshSignals, signalsFor } from './signals.ts';
 import { letterOf } from './lanes.ts';
+import { collectionsOf as collectionsIn, inView } from './cwviews.ts';
 
 type Side = 'entry' | 'exit';
 type Opt = [value: string, label: string, ok: boolean];
@@ -33,6 +34,8 @@ const G: Record<string, [string, string]> = { Backtest: ['Backtest', 'Backtest p
   Volatility: ['Technical', 'Volatility'], Volume: ['Technical', 'Volume'], PriceVolume: ['Technical', 'Price & volume'], Technical: ['Technical', 'Technical'],
   Candlestick: ['Technical', 'Candlestick patterns'], Flow: ['Flow', 'Flow & bandarmology'], Fundamental: ['Fundamental', 'Fundamental'] };
 const groupOf = (g: string) => ORD.includes(g) ? g : 'Technical';
+/* a collection of the catalog (Alpha; EXEC-ALPHA-GROUP) is a view of its own under All indicators: src/cwviews.ts */
+const collectionsOf = (R: Row[]) => collectionsIn(R, ORD);
 
 /** the window's state; rows are kept until the catalogs change (refreshCondWin) */
 const CW: { side: Side; view: string; q: string; sort: string; act: number; drafts: Record<Side, Map<number, Card>>; rows: Row[] | null } =
@@ -178,7 +181,7 @@ function visible(): number[] {
   let ids = R.map((_, i) => i);
   if (CW.view === 'on') ids = ids.filter(i => added(i).length);
   else if (CW.view === 'my') ids = [...new Set(my.map(x => R.findIndex(r => (r.e?.key ?? r.type) === x.row)).filter(i => i >= 0))];
-  else if (CW.view !== 'all') ids = ids.filter(i => R[i].g === CW.view);
+  else if (CW.view !== 'all') ids = ids.filter(i => inView(R[i], CW.view));
   if (q) ids = ids.filter(i => { const r = R[i]; return [r.n, r.c, r.ds, ...r.opts.map(x => x[1]), ...(r.e?.synonyms ?? [])].join(' ').toLowerCase().includes(q) });
   if (CW.sort !== 'group') ids.sort((a, b) => R[a].n.localeCompare(R[b].n) * (CW.sort === 'az' ? 1 : -1));
   else ids.sort((a, b) => ORD.indexOf(R[a].g) - ORD.indexOf(R[b].g) || a - b);
@@ -201,7 +204,8 @@ function rowHTML(i: number, k: number): string {
 }
 function railHTML(): string {
   const R = rows(), on = R.filter((_, i) => added(i).length).length;
-  let h = `<button class="qri q-on ${CW.view === 'on' ? 'on' : ''}" data-cwv="on">${ico('<path d="M5 12.5l4.5 4.5L19 7.5"/>')}<span class="lab">On the strategy</span><span class="c">${on}</span></button><button class="qri q-my ${CW.view === 'my' ? 'on' : ''}" data-cwv="my">${ico('<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/>')}<span class="lab">My metrics</span><span class="c">${myList().length}</span></button><span class="qrsep"></span><button class="qri ${CW.view === 'all' ? 'on' : ''}" data-cwv="all"><span class="lab">All indicators</span><span class="c">${R.length}</span></button>`;
+  let h = `<button class="qri q-on ${CW.view === 'on' ? 'on' : ''}" data-cwv="on">${ico('<path d="M5 12.5l4.5 4.5L19 7.5"/>')}<span class="lab">On the strategy</span><span class="c">${on}</span></button><button class="qri q-my ${CW.view === 'my' ? 'on' : ''}" data-cwv="my">${ico('<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/>')}<span class="lab">My metrics</span><span class="c">${myList().length}</span></button><span class="qrsep"></span><button class="qri ${CW.view === 'all' ? 'on' : ''}" data-cwv="all"><span class="lab">All indicators</span><span class="c">${R.length}</span></button>`
+    + collectionsOf(R).map(c => `<button class="qri ${CW.view === c ? 'on' : ''}" data-cwv="${esc(c)}"><span class="lab">${esc(c)}</span><span class="c">${R.filter(r => inView(r, c)).length}</span></button>`).join('');
   let last = '';
   for (const g of ORD) {
     const [t, l] = G[g], n = R.filter(r => r.g === g).length;

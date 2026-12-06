@@ -1,28 +1,27 @@
 {
   "schema": 1,
   "about": "The approved indicator release for scripts/screener/check_backtest_untouched.mjs: the tripwire passes apps/edge-bff/terminal/src/calc/indicators.ts and apps/edge-bff/terminal/src/data/indRegistry.json that differ from origin/main only while their content hash is formula_tree and the difference stays within ids (no row of another id added, changed or gone; every other formula computing as the base's), and, while the core and the worker are the base's, only while the versions are these. Recorded with --record-release and changed only by a deliberate commit (EXEC-TRIPWIRE-LAB, ERRORS M553).",
-  "base_commit": "e9a3f0134246331478110e18f59368f184b1a584",
-  "recorded_on": "40df6e41f6289ed42693df935f874b8885e2e4c9",
-  "recorded_at": "2026-11-26",
-  "engine_version": "6a95b8e51bb9d7ce",
-  "base_engine_version": "64ac7cd874cc0750",
-  "registry_version": "91ef7941e9731f97",
-  "base_registry_version": "2a69cd7d3f01ceaf",
-  "formula_tree": "88fde5d58c5662d5ab80a89bd3c95aec738f5440e0af16d6ccb4f58ac66340b9",
+  "base_commit": "d12e35db91385512bb62c9f26e91fbea6ae9fe10",
+  "recorded_on": "8d1ac75dd818771aea236031d628d53805fd8bb4",
+  "recorded_at": "2026-12-06",
+  "engine_version": "790e2b290cb40513",
+  "base_engine_version": "6a95b8e51bb9d7ce",
+  "registry_version": "04cc60a5c4918a5a",
+  "base_registry_version": "91ef7941e9731f97",
+  "formula_tree": "058bd687c605437cabdbfe119e2af9ee20fb07315475bf3f4d96f8ef6a5cb64c",
   "formula_files": 2,
   "ids": [
-    "I54",
-    "I55",
-    "I56",
-    "I57",
-    "I58",
-    "I59",
-    "I60"
+    "I61",
+    "I62",
+    "FL53",
+    "FL54",
+    "FL55",
+    "FL56"
   ],
   "exec": {
-    "section": "EXEC-PINE-INDICATORS",
-    "decision": "\"Push to main push to live beserta indikator baru\"; \"A\" (released to every paid user on the live site)",
-    "date": "2026-11-26"
+    "section": "EXEC-ALPHA-INDICATORS",
+    "decision": "\"Kita akan mulai dari 3 indikator terlampir yang akan ditambahkan pertama-tama pada terminal, kemudian ditambahkan pada screener, dan ditambahkan pada backtest\"; \"B\", \"A ... dan coba buat versi yang B - namakan Alpha Block Frequency Anomaly\"; \"Hei, tambahkan lagi satu ... foreign strength\"; \"We also add ANOTHER indicator ... broker strength\"; \"abaikan ini, lakukan sesuai code yang valid\" (lab on the beta)",
+    "date": "2026-12-06"
   },
-  "note": "The seven Pine indicators move from the lab to released: their formulas from terminal/src/lab/index.ts into terminal/src/calc/indicators.ts unchanged (Alpha KAMA's settle line into calc/settle.ts), catalog/releases.json at released, the Backtest and Screener registries rebuilt"
+  "note": "Six lab indicators: I61 Alpha Bullish Price Structure and I62 Alpha Block Money Anomaly (terminal/src/lab/index.ts, indRegistry.json rows), FL53 Alpha Frequency Analyzer, FL54 Alpha Block Frequency Anomaly, FL55 Foreign Strength and FL56 Broker Strength (flowRegistry.json entries, lab formulas; calc/flow.ts flowKit gains resolveBrokers and classBrokers); the Backtest and Screener registries rebuilt"
 }

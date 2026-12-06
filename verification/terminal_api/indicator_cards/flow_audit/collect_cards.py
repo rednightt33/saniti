@@ -15,8 +15,9 @@ sys.path.insert(0, str(app_root / 'apps/edge-bff'))
 from app.config import Settings  # noqa: E402
 from app.main import create_app  # noqa: E402
 from app.security import password_verifier  # noqa: E402
-v = json.loads(subprocess.run(['railway', 'variable', 'list', '-s', 'terminal-api', '-e', 'dev', '--json'],
-                              capture_output=True, text=True, timeout=60, check=True).stdout)
+sys.path.append(str(Path(__file__).resolve().parents[4] / 'scripts'))  # railway_cli: the CLI scoped to the project (ERRORS M603)
+import railway_cli  # noqa: E402
+v = railway_cli.variables('terminal-api')
 admin = os.environ['EDGE_TEST_POSTGRES_URL']
 name = 'edge_m_' + uuid.uuid4().hex[:8]
 p = urlsplit(admin); db = urlunsplit((p.scheme, p.netloc, '/' + name, p.query, p.fragment))

@@ -20,12 +20,14 @@ import argparse
 import json
 import os
 import re
-import subprocess
 import sys
 import urllib.request
+from pathlib import Path
 
-PROJECT = "8aef1702-030b-49cb-9df7-5ac2e0a42691"  # PROJECT_CONTEXT.md
-DEV = "4d3e5af2-302b-4a2e-84e2-7d7476d6ff49"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import railway_cli  # noqa: E402  (the CLI scoped to the project, ERRORS M603)
+
+PROJECT, DEV = railway_cli.PROJECT_ID, railway_cli.ENVIRONMENT_ID  # PROJECT_CONTEXT.md
 API = "https://backboard.railway.com/graphql/v2"
 REFERENCE = re.compile(r"\$\{\{\s*([A-Za-z0-9_.-]+)\.([A-Za-z0-9_]+)\s*\}\}")
 
@@ -111,8 +113,9 @@ def main() -> int:
     if args.redeploy and wanted:
         for service in sorted({c[0] for c in consumers}):
             print(f"redeploy {service}")
-            subprocess.run(["railway", "redeploy", "-p", args.project, "-e", args.environment, "-s", service, "-y"],
-                           check=True)
+            done = railway_cli.run(["redeploy", "-p", args.project, "-e", args.environment, "-s", service, "-y"],
+                                   check=True)
+            print(done.stdout.strip())
         print("claim each one only once its new deployment reaches SUCCESS (AGENTS, History rules)")
     return 0
 

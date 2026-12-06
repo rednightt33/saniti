@@ -16840,6 +16840,10 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD140 | (answered 2026-12-06: "Saya lebih prefer dengan biarkan dengan keterangan", with clicking a group or broker row plotting its own net lots) EXEC-BROKER-PNL, ERRORS M600 (2026-12-06): at the default filters the group is every broker-side, whose net lots sum to 0 every session (BREN and BBCA 3M: all 63 sessions; Foreign and Domestic are exact mirrors), so the stock window's net lots pane is empty (now a note) and the table's "Group net lots" is 0 for every stock. Options: (A) keep it, with the note; (B) the pane plots Foreign against Domestic net; (C) the default group is the sides still holding at the end; (D) also change the table's default figures to a meaningful split | 2026-12-06 with context | what the group figures mean at the defaults | before the Broker P&L goes live |
   | UD141 | EXEC-BROKER-PNL, ERRORS M601 (2026-12-06): after the fix a stock opened for the first time takes 1.5-2.5 s on the beta (TLKM 1.5 s, was 4.0 s; warm 0.25 s); the rest is the Terminal bundle and its storage downloads per stock. Options: (A) keep it; (B) serve the stock window from the broker-pnl-worker's memory (it holds the presets' broker days and closes; it would need the candles and the older days, and it skips the plan's per-ticker quota, a decision); (C) keep a small server cache warm with the most viewed stocks after each publish (it counts against no user quota if read by a service account) | 2026-12-06 with context | the first open of a stock | before the Broker P&L goes live |
   | UD142 | (answered 2026-12-06: "ok pakai A, bangun usulan filternya": definition A, the window filter strips as proposed) EXEC-BROKER-PNL (2026-12-06): the inventory panel's per-broker "correlation during period" (definition: same-day net vs return, as the page's Corr.; or inventory vs price level; or net vs next days' return) and the filters of the expanded windows (Close and avg cost, Who holds the inventory, Depth vs size), proposed with context | 2026-12-06 with context | the inventory panel and the windows' filters | before building them |
+  | UD143 | (answered 2026-12-06: "Ok kerjakan sekarang perbaikan UD143 - masukan exec dulu"; EXEC-RAILWAY-CLI-SCOPE) ERRORS M603 (2026-12-06): 30 Python files call the Railway CLI without the project ID and stop at "No linked project" in a session that cannot run `railway link` (the M340 check of this deploy did; worked around by hand). Proposal: one helper that adds the project and environment IDs to every call, and a test that refuses a call without them | 2026-12-06 with context (the EXEC-ALPHA-INDICATORS deploy report) | the M340 check, the restart, the live checks and the `*_dev.py` checks in such a session | before the next deploy from a session like this one |
+  | UD144 | (answered 2026-12-06: "Temuan sampingan (M605) perbaiki masukan exec."; EXEC-PG-MEMORY-SCRIPT) ERRORS M605 (2026-12-06, found while fixing M603): `scripts/set_postgres_memory.py`, the documented way to change the Postgres memory limit, refuses every change since 2026-11-21: its pattern looks for `containers: { memoryBytes: N }` and the line now reads `containers: { cpu: 1, memoryBytes: 2000000000 }`. Nothing changed on the live system (it stops before any change). Proposal: read `memoryBytes` whatever other keys the block holds, and a test of the script's patterns against `.railway/railway.ts` | 2026-12-06 with context (the UD143 report) | the next change of the Postgres memory limit by the script | before the next memory change |
+  | UD145 | FL53 Alpha Frequency Analyzer (lab, the beta): in the user's screenshot of 2026-12-06 (Jan-Jun 2025) the red Average line is not drawn, while the blue percentile line and FL54's red FA Average (the same FA, its 55-session average) are. Not reproduced: the lab build of the same code on ANTM's real rows (Oct 2024 - Nov 2026) and on BBRI's test rows draws it; the average needs 20 sessions in a row, fewer than the 40 the percentile line needs. The saved Terminal settings are not readable from the agent's read-only access. Asked: which ticker, and whether "Average" is ticked in FL53's settings (gear, Style) | 2026-12-06 with context (the UD143 report) | whether FL53 has a drawing defect (an ERRORS entry and a fix, or nothing) | before FL53 leaves the lab. **Closed 2026-12-06: dropped by the user ("Drop 145.."); no defect recorded, nothing built.** |
+  | UD146 | ERRORS M417 and the register row "The five failing Screener smoke steps" (trigger "the next Screener change", which came with EXEC-ALPHA-GROUP on 2026-12-06): the Screener's browser smoke run (`apps/edge-bff/screener/tests/smoke/smoke.mjs`, not in CI) fails 12 of its steps, the same 12 before and after that change: the five of M417 and seven since (the boot data line, the preset gate and preset run, P4 now that stale and price-break stocks are shown by default, two CSV names, a 60 ms long task). A failing step hides the checks after it. Options: (A) diagnose each step now as its own execution, fixing the page or the step (the step where the page changed on purpose), then add the run to CI; (B) the same without CI; (C) hold until step 8 (the deep checker) | 2026-12-06 with context (the EXEC-ALPHA-GROUP report) | the Screener smoke's checks behind the 12 steps | before the next Screener release to the live site |
   | UD92 | (answered 2026-11-30: "UD92 OK" for (1)-(4) as recommended: sort by one column, a ticker search ignores the Period, stocks only, a "New" mark; the go for C0 and C1-C4 asked again, separately in the chat) EXEC-CORP-ACTION (2026-11-30): page decisions from the audit: (1) a column-head click sorts by that column only (as the Screener) or adds a level (as the HTML); (2) a ticker search shows all its events whatever the Period, or stays within it; (3) stocks only, or ETFs and funds too (R-LQ45X, XCID); (4) a "New" mark on events first seen in the latest Stockbit round (`first_seen_at`); and the go for C0 (a read-only job on orc-test-runner, an upload) and C1-C4 on the branch and dev | 2026-11-30 with context | EXEC-CORP-ACTION | before C0 |
 - **Carried open parts (AGENTS.md "Findings and fixes", rule 1: a part left open has an owner and a trigger).** From
   the test-out of 2026-11-22 (`wf_c72ae04c-a73`) and its fix round:
@@ -16855,7 +16859,7 @@ Order of the services (CONTRACT 17, rollback floors):
   | A masked session revoked at the pre-launch mode's close (ERRORS M549, test-out F3) | `principal.resolve` returns no principal for a window session after the close but leaves its row, so it returns on a reopen or a test mark | the step-9 owner | before the next registration window or the launch |
   | The beta's 'Resend code' while the live site is in its pre-launch mode (ERRORS M549, F5) | the admin page offers and sends a code the live site's verify then refuses | the admin page's owner | before the next registration window or the launch |
   | A lab candle pattern (ERRORS M549, LLA-F2) | `LAB_KIND_HELD` holds candle patterns: a dry run like the indicator's, its pair and mirror, a `CASES` entry, the count pins made derived | the lab-gap owner | the user asks for a beta-only candle pattern |
-  | The five failing Screener smoke steps (ERRORS M417) | run `node apps/edge-bff/screener/tests/smoke/smoke.mjs`; diagnose or retire each failing step | the Screener owner | the next Screener change, or step 8 (the deep checker), whichever comes first |
+  | The five failing Screener smoke steps (ERRORS M417) | run `node apps/edge-bff/screener/tests/smoke/smoke.mjs`; diagnose or retire each failing step. 2026-12-06: the trigger came (EXEC-ALPHA-GROUP); 12 steps fail before and after that change (M417); asked as UD146 | the Screener owner | the user's answer to UD146 |
   | terminal-publisher's upload (test-out fix round 1, guest-exposure-2) | the publisher is a CLI upload and still runs the `examples.py` before the Radar cut by name (`c9aef344`); the same bytes today, so nothing leaks now | the publisher's owner, through this execution | its next upload, or step 8 |
   | The other readers of `TELEGRAM_NOTIFY_URL` (test-out deploy-3) | market-sql-governor, market-audit-store and market-python-sandbox (`app/queue_alarm.py`), idx-price-cron (`price_update.py`, `intraday_update.py`), fixed-income-price-cron, stockbit-updater, terminal-publisher, feature-04-worker and `scripts/restart_postgres.py` read the address with no start check: a wrong value starts the service and only its alerts fail; one shared check like edge-bff's `notify_url_problem` (`app/config.py`) at each start | ops, through this execution | the next change of telegram-monitor's address or port, the next change of each service, or step 8, whichever comes first |
   | All seven lab indicators at once (ERRORS M558 P-1, L-2) | about 2x a drag's cost and 3-10x a crosshair move with all seven on at 4x CPU throttle (offline, software raster); the legend rows and two extra panes carry it | the lab-indicator builder | re-measured on a real device before any of them leaves lab |
@@ -19397,3 +19401,199 @@ tunggu lebih lama" (UD128).
   - Custom 3 bulan yang lebih lama membaca file harian dari storage saat diminta, boleh lebih lambat.
   - Publisher menerbitkan file harian sejak 2025-01-02, tidak hanya 60 hari terakhir.
   - Hasilnya dicocokkan dengan PostgreSQL.
+
+## EXEC-ALPHA-INDICATORS — enam indikator baru untuk Terminal, Screener dan Backtest (lab di beta; permintaan 2026-12-06)
+
+**Permintaan user 2026-12-06 (verbatim):**
+- "Kita akan mulai dari 3 indikator terlampir yang akan ditambahkan pertama-tama pada terminal, kemudian ditambahkan pada
+  screener, dan ditambahkan pada backtest. Alpha bullish price. Ini adalah indikator untuk mendeteksi higher high and
+  higher low. Untuk screener, bisa ditambahkan apabila break swing high, which is buy signal, buy potential buy signal,
+  triggered, last end sessions. Berlaku juga untuk backtest. Untuk alpha block money, secara visual sebenarnya dari file
+  script tersebut block money dikatakan eksis ketika bar berwarna oranye. Again, untuk screener dan backtest sama seperti
+  higher high and higher low. Last X end sessions, di mana terdapat indikasi block money atau barnya berwarna orange.
+  Untuk frekuensi analyzer, jujur saya belum tahu kira-kira ini indikatornya akan seperti apa. Jadi bisa dikalkulate dulu
+  baru nanti di indikator tersebut kita bisa tambahkan average line, rolling percentile, dan sebagainya. Dimana untuk
+  backtest dan screener, misalkan frekuensi analyzer di atas average line atau rolling percentile X and sessions dengan
+  parameter average atau rolling percentile yang bisa di-adjust masing-masing. Konfirmasi dulu saja kalau ada yang perlu
+  kamu confirm." (lampiran: Pine "Nic - HH LL", Pine "Nic - AHP Frequency Analyzer V2", spesifikasi Frequency Analyzer)
+- Jawaban atas konfirmasi: "B — A ditambah klasifikasi HH/HL/LH/LL" (Bullish Price Structure); "A — Port persis: close
+  sebagai pengganti, 3 metode, bawaan z-score ... dan coba buat versi yang B - namakan Alpha Block Frequency Anomaly jadi
+  saya bisa contrast" (Block Money); papan pasar Frequency Analyzer "All, tapi bisa ada opsi filter"; "Ok 60 sesi"
+  (batas jendela broker Screener); urutan rilis "abaikan ini, lakukan sesuai code yang valid" (INDICATOR_BETA_TO_LIVE.md:
+  satu tahap lab, semua permukaan sekaligus).
+- "Hei, tambahkan lagi satu. Satu indikator saya lupa dan terlewat, which is foreign strength. Kira-kira seperti
+  terlampir ya. Ini kayaknya indikator net buyakumulatif by pierod" dan "We also add ANOTHER indicator, sama seperti
+  foreign strength, but we call it broker strength. Konsepnya sama, which is cumulative by atau net by. Tapi instead of
+  net foreign, kita bisa add another broker. Atau add another filter. Seperti bisa pakai market board, kemudian rolling
+  days-nya bisa diatur, investor type, institutional broker, whether they are institutional heavy atau retail heavy. Yang
+  mana setiap institutional heavy atau retail heavy bisa di-adjust oleh user atau dikembalikan ke default. Feel free to
+  refer to terminal sekarang." Jawaban atas konfirmasi (pilihan dengan konteks, 2026-12-06): rumus Foreign Strength
+  "Total rupiah net buy"; Broker Strength "Satu kelompok"; papan bawaan "Semua papan".
+
+**Tahap:** `lab` untuk keenamnya (INDICATOR_BETA_TO_LIVE.md Part A dan "A lab Flow indicator"): hanya admin di beta; live
+tidak melihatnya; ke live hanya atas permintaan user (Part B). Deploy beta dengan konfirmasi user (AGENTS.md "Deploys").
+
+**Indikator dan rumusnya (id dari registry pada 2026-12-06):**
+
+| Id | Nama | Jenis | Rumus (kausal: nilai hari t hanya membaca data sampai t) |
+|---|---|---|---|
+| I61 | Alpha Bullish Price Structure | teknikal, di chart harga | Port Pine "Nic - HH LL": SMI (K 14, D 5, EMA 5); swing high dilacak sejak SMI menembus +40 ke atas, high tertinggi selama SMI > 40, dikonfirmasi saat SMI menembus 40 ke bawah; swing low cermin (-40). Break swing high = close menembus swing high terakhir ke atas (Pine `ta.crossover`). Tambahan B: tiap swing terkonfirmasi dibanding swing sebelumnya (HH bila lebih tinggi, selain itu LH; HL bila lebih tinggi, selain itu LL) dan status struktur (Bullish = swing high terakhir HH dan swing low terakhir HL; Bearish = LH dan LL; selain itu Campuran), semua pada hari konfirmasi. Label swing di candle swing hanya gambar Terminal (hindsight). |
+| I62 | Alpha Block Money Anomaly | teknikal, panel | Port persis Pine "Nic - AHP Frequency Analyzer V2": FA = volume ÷ (sumber ÷ pembagi)^3 × pengali (bawaan close, 1, 10^8); rata-rata FA SMA 55; spike FA = FA > rata-rata × 3; z-score volume (SMA dan simpangan baku populasi 60) > 2; metode spike FA, Volume Z-Score (bawaan) atau keduanya. Bar oranye = spike menurut metode terpilih. |
+| FL53 | Alpha Frequency Analyzer | Flow, panel | FA = volume ÷ frekuensi^3 × pengali tampilan, per candle, dari baris broker: volume = lot beli semua broker dan kedua jenis investor × 100 lembar, frekuensi = jumlah transaksi beli (setiap transaksi sekali), papan terpilih (bawaan semua, bisa difilter); dijumlah dulu per candle baru dihitung; kosong bila frekuensi ≤ 0 atau tidak ada. Garis rata-rata (SMA N sesi) dan garis persentil bergulir (persentil P dari W sesi terakhir, interpolasi linear), masing-masing bisa diatur; tanda FA di atas rata-rata dan di atas garis persentil. |
+| FL54 | Alpha Block Frequency Anomaly | Flow, panel | Logika I62 dengan frekuensi transaksi sebenarnya (bukan close): FA dari FL53, volume z-score dari volume broker yang sama, tiga metode yang sama, bar oranye = spike. Untuk dibandingkan dengan I62. |
+| FL55 | Foreign Strength | Flow, panel | Jumlah rupiah net buy asing (nilai beli − nilai jual transaksi berjenis investor Foreign, semua broker) selama N sesi terakhir (bergulir, bawaan 50), papan bawaan semua; zona hijau di atas 0, merah di bawah 0. |
+| FL56 | Broker Strength | Flow, panel | Rumus FL55 untuk satu kelompok broker: Institutional-heavy (bawaan) atau Retail-heavy, tiap daftar bisa diubah dan dikembalikan ke klasifikasi bawaan; papan (bawaan semua), jenis investor (bawaan keduanya), periode (bawaan 50). Klasifikasi broker adalah yang terkini (seperti FL34): Screener membacanya hanya di tanggal broker terakhir. |
+
+**Screener dan Backtest:** I61 "break swing high dalam N sesi" (event pada `break_high`), level swing, kategori HH/LH,
+HL/LL dan struktur ("termasuk" dan "berganti dari → ke dalam N sesi"); I62 dan FL54 "bar oranye dalam N sesi"
+(`spike`); FL53 "FA di atas garis rata-rata / garis persentil dalam N sesi" dengan parameter garisnya; FL55/FL56 nilai
+dan arah (di atas/di bawah 0, menembus 0). Indikator Flow di Screener memakai jendela broker 60 sesi (diterima user).
+
+**Asumsi yang diambil (user belum menyebut; bisa diubah user):** pengali tampilan FA 10^8 (sama dengan Pine; spesifikasi
+mengusulkan 1, nilai Stockbit belum dicocokkan); FL53 rata-rata 20 sesi, garis persentil 90 dari 40 sesi; HH/HL hanya
+bila lebih tinggi tegas (sama tinggi = LH/LL); nama indikator mengikuti nama Pine/user tanpa tanda pisah.
+
+**Status 2026-12-06: di beta untuk admin (lab), live tidak berubah.** Commit fitur `4238b841`; di `main` dan beta
+sejak 2026-12-06 (`9b2e03f9`, user: "Ok go deploy ke beta kalau CI hijau"; RAILWAY_CHANGELOG 2026-12-06): backtest-worker
+`9c21ed69` (engine `790e2b290cb40513`, registry `04cc60a5c4918a5a`), edge-bff `a7744449`, screener-worker `6667903d`.
+Diuji oleh pembuatnya saja: tes rumus baru (I61 7, I62 5, Flow 7, nilai hitung tangan dan implementasi Pine kedua),
+Terminal vitest 1225, Screener dan Backtest page suites, gerbang look-ahead hijau (lokal dan CI), backtest-worker 294
+dari 296 dan screener-worker 150 dari 152 lokal (dua tes batas heap/OOM gagal di container ini, sama di `main`; hijau di
+CI), tes edge-bff release, bundle publik dan halaman lab 123, cek registri, gambar keenamnya di build lab Terminal pada
+data sintetis di browser; sesudah deploy: pengunjung kedua situs mendapat build publik, file lab 404, bundle publik
+tanpa nama atau id keenamnya. Belum: cek admin di beta dengan data asli (Part A langkah 12, termasuk round trip layout
+CRIT-1 untuk indikator lab) dan cek pertama oleh agen lain (RECHECK.md `feature/alpha-indicators-I61-I62`,
+`feature/alpha-indicators-FL53-FL56`, menunggu persetujuan user untuk satu ronde cek).
+
+## EXEC-RAILWAY-CLI-SCOPE — setiap panggilan Railway CLI di skrip menyebut ID project dan environment (UD143, ERRORS M603; go user 2026-12-06)
+
+**Keputusan user 2026-12-06 (verbatim):** "Ok kerjakan sekarang perbaikan UD143 - masukan exec dulu."
+
+**Masalahnya (ERRORS M603, terverifikasi):** 30 file Python di `scripts/`, `verification/` dan `apps/` memanggil
+Railway CLI tanpa `-p <project>`, sehingga CLI butuh project yang di-*link* ke folder. Di sesi cloud seperti ini
+`railway link` ditolak (kredensial proxy menjawab query project, menolak query `me`), jadi panggilan itu berhenti di
+"No linked project" (cek M340 deploy 2026-12-06 sempat terhenti di `pgq.py`).
+
+**Rencana:**
+1. Satu helper bersama yang membangun panggilan CLI dengan ID project dan environment dari `PROJECT_CONTEXT.md`
+   (`-p`, `-e`), dan memilih kredensial seperti M589/M433 (`RAILWAY_TOKEN` ditinggal bila Railway menolaknya).
+2. Ke-30 file memakai helper itu (perilaku lain tidak berubah; hanya cakupan project yang ditulis).
+3. Tes yang gagal bila ada panggilan `['railway', ...]` di repo tanpa ID project (kecuali perintah yang memang tidak
+   butuh, misalnya `--version`), supaya skrip baru ikut aturan.
+4. Uji: `restart_postgres.py` (mode cek) dan `pgq.py` jalan di sesi ini tanpa link; tes repo yang relevan.
+5. Catatan: ERRORS M603 (status), UD143 dijawab, RECHECK ledger (`waiting`). Tidak ada deploy: skrip ini dijalankan
+   agen, tidak dipakai service.
+
+**Status 2026-12-06:** selesai (`6fa1fae4`), di `main` sejak 2026-12-06 (`1ccc5176`; skrip yang dijalankan agen, tidak ada
+layanan yang ter-deploy olehnya). `scripts/railway_cli.py`
+memasang `RAILWAY_PROJECT_ID` dan `RAILWAY_ENVIRONMENT_ID` (berlaku untuk semua subperintah, termasuk `railway config`
+yang tidak punya `--project`) dan meninggalkan `RAILWAY_TOKEN` yang ditolak (M589); 38 file Python memakainya; tes
+`scripts/tests/test_railway_cli_scope.py` (job CI `railway-cli-scope`) menolak panggilan tanpa project di Python, shell dan
+JavaScript. Diuji di sesi ini tanpa link: `pgq.py`, cek M340 `restart_postgres.py`, `variables` empat service,
+`deployment list`. Diuji oleh pembuatnya saja (RECHECK ledger `errors/M603`, `waiting`). Temuan sampingan: ERRORS M605
+(`set_postgres_memory.py` menolak sejak 2026-11-21), ditanyakan sebagai UD144.
+
+## EXEC-CROSSHAIR-FLING — crosshair Terminal tertinggal saat chart dilempar (laporan user 2026-12-06)
+
+**Laporan user 2026-12-06 (verbatim):** "Also ada bug Di mana misalkan saya hold mouse klik kiri di flowchart. Kemudian
+tangan saya while I'm holding the mouse klik kiri, while at the same time saya lempar/ geser mouse ke kanan dengan cepat.
+Expected behavior adalah chart tersebut akan ke kiri. Nah, yang jadi masalah ada crosshair-nya kayak stuck gitu. Coba kau
+lihat vid terlampir. Lakukan pengecekan dan sekalian di benerin nanti. - masukan exec." (video 6,7 detik, ANTM di
+Terminal beta).
+
+**Yang terlihat di video (dibaca per 0,5 detik):** saat chart meluncur sesudah dilempar, garis vertikal crosshair tidak
+berada di bawah kursor: ia ikut bergeser bersama candle (tanggal di legenda berubah dari 2021 ke 2018) sementara kursor
+"+" di tempat lain; baru menyatu lagi ketika luncuran melambat.
+
+**Rencana:** cari akar masalah di kode chart (lightweight-charts 5.2.1 dan sinkronisasi crosshair antar panel di
+`apps/edge-bff/terminal/src/app/`), perbaiki untuk semua panel (harga, Flow, indikator) bukan hanya satu, tambah tes yang
+mereproduksi luncuran, jalankan look check Terminal (`look_check11.mjs`) bila tampilan tersentuh. Deploy ke beta hanya
+dengan konfirmasi user.
+
+**Akar masalah (terverifikasi, ERRORS M604):** lightweight-charts memasang lagi crosshair yang ditaruh dari kode di titik
+layar lamanya setiap kali chart itu bergeser, lalu menembakkan event crosshair. Panel Flow mengirim event "gema" itu
+balik ke chart harga, sehingga crosshair chart harga menempel ke candle yang lewat, bukan ke kursor. Panel aset sudah
+punya aturan "hanya chart di bawah kursor yang memimpin"; chart harga, chart Flow dan `follow` panel aset belum.
+
+**Perbaikan (`21b0ae6e`, di branch):** `crosshairLead.ts`: chart di bawah kursor memimpin; event bertitik dari chart yang
+tidak di bawah kursor diabaikan; event hapus (kursor keluar) tetap diteruskan. Dipakai kedua handler `flow.ts` dan
+`follow` di `assets.ts`. Tes: `tests/data/crosshair_lead.test.ts` (aturan dan pemindaian semua handler crosshair),
+`fling_check.mjs` di browser (sebelum: garis di 178-282 px untuk kursor di 877, FAIL; sesudah: dalam 4 px, PASS),
+Terminal vitest 1228, look_check11 PASS. Diuji oleh pembuatnya saja (RECHECK `errors/M604`).
+
+**Status 2026-12-06:** diperbaiki (`21b0ae6e`), di beta sejak 2026-12-06 (`1ccc5176`, konfirmasi user "Yes, please deploy ke
+beta."; RAILWAY_CHANGELOG.md); diuji oleh penulisnya saja (RECHECK.md).
+
+## EXEC-PG-MEMORY-SCRIPT — `set_postgres_memory.py` membaca baris memori Postgres apa pun isi lainnya (ERRORS M605, UD144; go user 2026-12-06)
+
+**Keputusan user 2026-12-06 (verbatim):** "Temuan sampingan (M605) perbaiki masukan exec."
+
+**Masalahnya (ERRORS M605):** skrip resmi untuk mengubah batas memori Postgres mencari baris
+`containers: { memoryBytes: N }` di `.railway/railway.ts`, padahal sejak 2026-11-21 barisnya
+`containers: { cpu: 1, memoryBytes: 2000000000 }`; skrip berhenti ("line was not found") sebelum mengubah apa pun.
+
+**Rencana:** pola membaca `memoryBytes` di blok `containers` Postgres apa pun kunci lain di blok itu (nilai lain, misalnya
+`cpu: 1`, tetap); tes yang menjalankan pola skrip ini dan pola jadwal `set_postgres_restart_times.py` (`BLOCK`) terhadap
+`.railway/railway.ts` yang ada di repo, supaya perubahan file langsung memerahkan tes. Tidak ada deploy dan tidak ada
+perubahan memori: hanya skripnya (mode cek tidak dijalankan karena mengedit `railway.ts`; tes memakai salinan teks).
+
+**Status 2026-12-06:** selesai (`d218a235`), di `main` sejak 2026-12-06 (`1ccc5176`): pola baru, `scripts/tests/test_railway_ts_patterns.py` (7 tes; 4
+gagal dengan pola lama), dijalankan CI di job `railway-cli-scope`. Dites oleh penulisnya saja (RECHECK.md, `errors/M605`).
+
+## EXEC-ALPHA-GROUP — grup indikator Alpha, warna batang FL53, label FA, ticker Screener, chip filter aktif (permintaan user 2026-12-06)
+
+**Permintaan user 2026-12-06 (verbatim, dengan empat screenshot):**
+- "tickernya mesti diganti nih karna jadi aneh? font hitam saja tanpa badge fill hitam?" (kolom Symbol tabel Screener)
+- "font FA harusnya CAPS." (daftar kondisi FL54 di Screener: "Fa greater than", "Fa spike ...", "Vol z ...")
+- "klik ini harusnya buat more filter pop up" (ikon Active filters Rp, Px, Trd, Brk di Screener)
+- "Untuk FL53, tambahkan opsi Untuk display bar, sesuai dengan warna yang dipilih user, ketika bar tersebut break average
+  atau percentile sesuai dengan yang dipilih oleh user. Ini adalah permintaan baru."
+- "Kemudian kalau kita klik indikator, di grouping seperti screenshot sebelah kiri, dilakukan grouping, whether this is
+  indikator tag trend, momentum, dan lain-lain. Lihat screenshot 2. Ini ada di screener, ini ada di backtest, dan ini ada
+  di terminal. Yang mau saya lakukan, tukang melakukan adalah kita buat satu grouping indikator, isinya adalah indikator
+  alpha."
+
+**Jawaban user atas pertanyaan 2026-12-06 (pilihan di dialog):**
+- Isi grup Alpha: "10 indikator "Alpha"" (I54, I56-I62, FL53, FL54; FL55 dan FL56 tetap di grup Flow-nya).
+- Grup lama: "Muncul di keduanya" (tetap di Trend/Volume/Flow, ditambah di grup Alpha).
+- FL53: "Setiap batang di atas garis" (semua hari FA di atas garis yang dipilih diwarnai).
+- Badge ticker: "Tabel Screener saja" (badge judul Backtest tetap).
+
+**Fakta (kode 2026-12-06):**
+- Ticker berbadge hitam hanya di tabel Screener (`screener/src/styles/screener.css:603`); tabel halaman lain memakai
+  `.tbl .sym` teks tebal warna teks.
+- Label kondisi Flow dibuat dari kunci keluaran (`screener/src/entries.ts` `outLabel`: `fa` → "Fa", `vol_z` → "Vol z")
+  karena keluaran Flow di `screener-registry.json` tidak membawa label; `flowRegistry.json` sudah punya label tampilan
+  (`draw[k].label`: "FA", "Volume z-score", ...).
+- Ikon chip filter aktif membuka daftar kecil (`#uFlist`), bukan jendela More filters (`openDrawerAt(group)` sudah ada).
+- Grup kiri pemilih indikator dibaca dari kategori registry (`cat` di `indRegistry.json`, `family` di
+  `flowRegistry.json`); satu indikator satu kategori.
+
+**Rencana:**
+1. Grup Alpha diturunkan dari satu tanda di registry (indikator yang ditandai `alpha`), dipakai ketiga halaman; tidak ada
+   daftar id yang ditulis di halaman. Indikator lab hanya tampil di beta (aturan rilis tetap), jadi di situs live grup Alpha
+   berisi yang sudah rilis (I54, I56-I60).
+2. FL53: parameter baru "warnai batang di atas" (tidak ada / Average / Percentile line), warna batang dipilih di tab Style;
+   bawaan "tidak ada" sehingga tampilan sekarang tidak berubah.
+3. Label keluaran Flow di Screener dan Backtest dari label registry (`draw[k].label`), bukan dari kunci.
+4. Ticker tabel Screener: teks hitam tebal tanpa badge, sama dengan tabel halaman lain.
+5. Klik ikon chip filter aktif membuka More filters di grup filter itu.
+Tes yang relevan per halaman, look check Terminal bila tampilan Terminal tersentuh, gerbang look-ahead untuk FL53 (hanya
+tampilan, rumus tidak berubah). Deploy ke beta hanya dengan konfirmasi user.
+
+**Status 2026-12-06:** dibangun (`1f2b4241`), di beta sejak 2026-12-06 (`1ccc5176`, konfirmasi user "Yes, please deploy ke
+beta."; RAILWAY_CHANGELOG.md); situs live tetap `c5ddd6a5`; diuji oleh penulisnya saja (RECHECK.md: empat
+fitur `to_check`, perbaikan M606 `waiting`).
+- Rencana 1 berubah bentuk: tanda di registry adalah `collections: ["Alpha"]` (bukan `alpha`), supaya grup lain bisa
+  ditambah dengan cara yang sama; ketiga halaman menurunkan grup dari tanda itu. Di build publik grup Alpha berisi I54,
+  I56-I60 (rilis); I61, I62, FL53, FL54 hanya di beta (lab).
+- FL53 "Colour bars above" (Off / Average / Percentile line, bawaan Off): diperiksa di browser pada build lab dengan data
+  ANTM asli: Off 0 piksel oranye, Average 4.388, Percentile line 2.825; keluaran indikator sama untuk ketiga pilihan
+  (tes `palette_param`).
+- Label keluaran Flow (M606): Screener dan Backtest memakai label registry ("FA", "Volume z-score").
+- Ticker tabel Screener teks gelap tanpa badge; ikon filter aktif (Rp, Px, Trd, Brk, Grp, …) membuka More filters di
+  grupnya (langkah smoke sendiri, lolos).
+- Tes: Terminal palette_param 5 dan ind_menu 16, Terminal penuh 1236 (sebelum commit), look_check11 PASS; Backtest 120
+  (115 + cwviews 5); Screener halaman 1559 (1 dilewati); screener-worker 150 + heap 3 (dua tes heap gagal hanya karena
+  `NODE_OPTIONS=--max-old-space-size=8192` di kontainer sesi ini, lolos tanpanya); gerbang look-ahead 34; registry check
+  flow/backtest/screener; release tests 32. Smoke Screener: 12 langkah gagal sebelum dan sesudah perubahan (M417, UD146).

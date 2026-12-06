@@ -20,8 +20,9 @@ from playwright.sync_api import sync_playwright
 out = Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True)
 TICKERS = sys.argv[2:] or ['ID10Y', 'ID03MY', 'US10Y', 'BBRI']
 LATENCY = int(os.environ.get('LATENCY_MS', '0'))
-v = json.loads(subprocess.run(['railway', 'variable', 'list', '-s', 'edge-bff', '-e', 'dev', '--json'],
-                              capture_output=True, text=True, timeout=60, check=True).stdout)
+sys.path.append(str(Path(__file__).resolve().parents[2] / 'scripts'))  # railway_cli: the CLI scoped to the project (ERRORS M603)
+import railway_cli  # noqa: E402
+v = railway_cli.variables('edge-bff')
 base = 'https://' + v['RAILWAY_PUBLIC_DOMAIN']
 login, password = v.get('EDGE_LOGIN'), v.get('EDGE_INITIAL_PASSWORD')
 del v

@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 15 item
+## Fitur baru menunggu cek pertama: 21 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -40,8 +40,14 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Fitur: service broker-pnl-worker (EXEC-BROKER-PNL BP-SVC) | `feature/broker-pnl-worker` | The broker-pnl-worker (aggregate and Custom from the broker day files in memory), the publisher's broker days from 2025-01-02 and edge-bff's switch | `3271848c`, `1d722720`, `fafdc56b`, `cf0680bf` | beta |
 | Fitur: service broker-pnl-worker (EXEC-BROKER-PNL BP-SVC) | `feature/broker-pnl-worker-key` | The broker-pnl-worker's own terminal-api service account (UD132): /state, /xsection and the Broker P&L files only | `d5712fda` | beta |
 | Fitur: logo perusahaan di Screener dan Backtest | `feature/logos-screener-backtest` | Issuer logos beside the tickers of the Screener and the Backtest (the user 2026-12-06: "tambahkan company logo di screener dan backtest") | `62112bab` | beta |
+| Fitur: indikator lab baru (EXEC-ALPHA-INDICATORS) | `feature/alpha-indicators-I61-I62` | Lab technical indicators I61 Alpha Bullish Price Structure and I62 Alpha Block Money Anomaly | `4238b841` | beta |
+| Fitur: indikator lab baru (EXEC-ALPHA-INDICATORS) | `feature/alpha-indicators-FL53-FL56` | Lab Flow indicators FL53 Alpha Frequency Analyzer, FL54 Alpha Block Frequency Anomaly, FL55 Foreign Strength, FL56 Broker Strength | `4238b841` | beta |
+| Fitur: grup Alpha, FL53 dan Screener (EXEC-ALPHA-GROUP) | `feature/alpha-group-pickers` | An Alpha group in the indicator pickers of the Terminal, the Screener and the Backtest | `1f2b4241` | beta |
+| Fitur: grup Alpha, FL53 dan Screener (EXEC-ALPHA-GROUP) | `feature/fl53-colour-bars-above` | FL53 'Colour bars above': the FA bars above the chosen line in the user's colour | `1f2b4241` | beta |
+| Fitur: grup Alpha, FL53 dan Screener (EXEC-ALPHA-GROUP) | `feature/screener-ticker-plain` | The Screener table's ticker as plain dark text, no filled badge | `1f2b4241` | beta |
+| Fitur: grup Alpha, FL53 dan Screener (EXEC-ALPHA-GROUP) | `feature/screener-filter-icons-more-filters` | The Screener's active-filter icons open More filters at the filter's group | `1f2b4241` | beta |
 
-## Menunggu uji ulang: 318 item
+## Menunggu uji ulang: 323 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -85,6 +91,10 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | CI: file hasil build shell | EXEC-BROKER-PNL | 1 | 0 | 1 | 0 | 0 | 0 |
 | Broker P&L: kecepatan klik | EXEC-BROKER-PNL | 3 | 0 | 3 | 0 | 0 | 0 |
 | CI: catatan dan penunjuk dokumen | EXEC-BROKER-PNL | 1 | 0 | 1 | 0 | 0 | 0 |
+| Dokumen onboarding indikator | EXEC-INDICATOR-ONBOARDING-DOCS | 1 | 0 | 1 | 0 | 0 | 0 |
+| Terminal: crosshair | EXEC-CROSSHAIR-FLING | 1 | 0 | 1 | 0 | 0 | 0 |
+| Scripts: Railway CLI | EXEC-PG-MEMORY-SCRIPT, EXEC-RAILWAY-CLI-SCOPE | 2 | 0 | 2 | 0 | 0 | 0 |
+| Screener and Backtest: flow output names | EXEC-ALPHA-GROUP | 1 | 0 | 1 | 0 | 0 | 0 |
 | Broker P&L: grafik mengikuti ganti tema (ERRORS M607) | EXEC-BROKER-PNL | 1 | 0 | 0 | 1 | 0 | 0 |
 | Broker P&L: satu gaya pil terpilih (ERRORS M608) | EXEC-BROKER-PNL | 1 | 0 | 0 | 1 | 0 | 0 |
 | Broker P&L: pemilih broker di jendela (ERRORS M609) | EXEC-BROKER-PNL | 1 | 0 | 0 | 1 | 0 | 0 |
@@ -594,6 +604,31 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M598` | CI records and screener-worker red on the branch: a ledger row named an agent's pre-cherry-pick hash, and two onboarding pointers moved | `569143fd` | beta | M598 | 0 |
 
+### Dokumen onboarding indikator (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M602` | Onboarding documents still said 53 indicators, the next id I54 and the Screener "BRANCH, not deployed" | `8a262d81` | beta | M602 | 0 |
+
+### Terminal: crosshair (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M604` | After a throw the chart glides on and its crosshair rides along with the candles, off the pointer | `21b0ae6e` | beta | M604 | 0 |
+
+### Scripts: Railway CLI (2)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M605` | scripts/set_postgres_memory.py refused every change: its pattern missed the cpu: 1 on the Postgres line | `d218a235` | beta | M605 | 0 |
+| `errors/M603` | The repository's Railway CLI calls stopped at "No linked project" in a session whose railway link is refused | `6fa1fae4` | beta | M603 | 0 |
+
+### Screener and Backtest: flow output names (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M606` | Screener and Backtest named a flow indicator's outputs by their keys ("Fa greater than", "Vol z") instead of the Terminal's names | `1f2b4241` | beta | M606 | 0 |
+
 ### Broker P&L: grafik mengikuti ganti tema (ERRORS M607) (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
@@ -616,7 +651,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 318 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 323 |
 | `fixed` | diuji ulang agen lain: beres | 196 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 8 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -624,9 +659,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 98 |
 | `accepted` | diterima user apa adanya | 4 |
 | `obsolete` | tidak berlaku lagi | 5 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 15 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 21 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 0 |
-| **Total** | | **644** |
+| **Total** | | **655** |
 
 Dari 98 baris `open`, 33 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

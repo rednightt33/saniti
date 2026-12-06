@@ -793,11 +793,25 @@ await at('P4: stale and price-break stocks hidden by default, shown with remarks
   const n0 = Number((await text('#uCount')).match(/In universe ([\d,]+)/)[1]);
   const chips = await page.evaluate(() => document.querySelector('#cardU .chipbar').textContent.replace(/\s+/g, ' '));
   expect(/Traded on 2026-10-23 hides 2/.test(chips) && /No price break or anomaly hides 2/.test(chips), 'P4 chips missing: ' + chips);
-  // user 2026-11-08 (option 9): the filters are round icons; a click opens their list with the × buttons
+  // user 2026-11-08 (option 9): the filters are round icons. User 2026-12-06 (EXEC-ALPHA-GROUP: "klik ini harusnya buat
+  // more filter pop up"): a click opens More filters at the filter's group, where it is changed; the list stays closed
   expect(await page.locator('#cardU .chipbar .ficon').count() >= 4 && await page.locator('#uFlist').isHidden(), 'the active filters are not round icons with their list closed');
-  await page.click('#cardU .chipbar .ficon'); await page.waitForTimeout(100);
-  await page.click('[data-uclear="traded"]'); await page.waitForTimeout(100);
-  await page.click('[data-uclear="breaks"]'); await page.waitForTimeout(100);
+  const groupsOf = await page.locator('#uChips .ficon').evaluateAll(b => b.map(x => `${x.textContent.replace(/\d+$/, '')}:${x.dataset.fopen || 'list'}`));
+  expect(['Rp:liq', 'Px:liq', 'Trd:quality', 'Brk:quality'].every(g => groupsOf.includes(g)), `an icon does not open its group: ${groupsOf}`);
+  await page.click('#uChips .ficon[data-fopen="quality"]'); await page.waitForTimeout(150);
+  expect(await page.locator('.drawer').count() === 1 && await page.locator('#uFlist').isHidden(), 'the Trd icon did not open More filters');
+  // the panel glides to the group (layout/filters.ts jumpTo, smooth unless reduced motion): its heading ends at the top
+  // of the panel, or the panel at its end (the last group)
+  const atGroup = await page.waitForFunction(() => {
+    const b = document.querySelector('.drawer-b'), q = document.querySelector('.drawer [data-k="quality"]');
+    if (!b || !q) return false;
+    const d = q.getBoundingClientRect().top - b.getBoundingClientRect().top;
+    return Math.abs(d) <= 2 || (d > 0 && d < b.clientHeight && b.scrollTop >= b.scrollHeight - b.clientHeight - 1);
+  }, null, { timeout:3000 }).then(() => true, () => false);
+  expect(atGroup, 'More filters did not open at the Stale stocks and price breaks group');
+  await page.click('.drawer [data-u="traded_on_eval_date"]'); await page.waitForTimeout(100);
+  await page.click('.drawer [data-u="exclude_price_breaks"]'); await page.waitForTimeout(100);
+  await page.keyboard.press('Escape'); await page.waitForTimeout(100);
   const n1 = Number((await text('#uCount')).match(/In universe ([\d,]+)/)[1]);
   expect(n1 === n0 + 4, `showing the hidden stocks should add 4, got ${n0} -> ${n1}`);
   expect(await pendingShown() && !(await counters()).run, 'a universe edit ran by itself or did not mark the table out of date');
@@ -813,13 +827,42 @@ await at('P4: stale and price-break stocks hidden by default, shown with remarks
   expect(/Price break: stock split \(1:5\) ex 2026-/.test(title || ''), `price-break remark: ${title}`);
   await page.fill('#tq', '');
   await page.click('[data-open="p:oversold"]'); await page.waitForTimeout(100);
-  await page.click('#cardU .chipbar .ficon').catch(() => {}); await page.click('[data-uclear="breaks"]').catch(() => {}); await screen();
+  if (await page.locator('#uChips .ficon[data-fopen="quality"]', { hasText:'Brk' }).count()) {   // the preset hides price breaks: show them
+    await page.click('#uChips .ficon[data-fopen="quality"] >> text=Brk'); await page.waitForTimeout(100);
+    if (await page.locator('.drawer [data-u="exclude_price_breaks"]').isChecked()) await page.click('.drawer [data-u="exclude_price_breaks"]');
+    await page.keyboard.press('Escape'); await page.waitForTimeout(100);
+  }
+  await screen();
   // a shown price-break stock keeps its values; a cell whose look-back crosses the ex-date is marked
   await page.evaluate(() => { const n = document.getElementById('nearT'); if (n && !n.checked) n.click() });
   await page.fill('#tq', 'GOTO');
   const marks = await page.locator('#resPane .rmk').count(), cells = await page.locator('#resPane tbody tr').count();
   expect(cells === 0 || marks > 0, 'no cell remark on a price-break row');
   await page.fill('#tq', '');
+});
+await at('active filter icons: each opens More filters at its own group, the list of filters stays closed (EXEC-ALPHA-GROUP)', async () => {
+  // the user 2026-12-06 ("klik ini harusnya buat more filter pop up"): Rp and Px open Liquidity, Trd and Brk the stale
+  // stocks and price breaks; an icon whose filter has no group in More filters (a ticker list) opens the list of filters
+  await fresh(); await ready();
+  const icons = await page.locator('#uChips .ficon').evaluateAll(b => b.map(x => ({ t:x.textContent.replace(/\d+$/, '').trim(), g:x.dataset.fopen || null, list:'flist' in x.dataset })));
+  const want = { Rp:'liq', Px:'liq', Trd:'quality', Brk:'quality' };
+  for (const [t, g] of Object.entries(want)) expect(icons.some(i => i.t === t && i.g === g), `the ${t} icon does not open ${g}: ${JSON.stringify(icons)}`);
+  expect(icons.every(i => i.g || i.list), `an icon opens nothing: ${JSON.stringify(icons)}`);
+  for (const [t, g] of Object.entries(want)) {
+    await page.locator('#uChips .ficon', { hasText:t }).first().click();
+    const opened = await page.waitForFunction(g => {
+      const b = document.querySelector('.drawer-b'), q = document.querySelector(`.drawer [data-k="${g}"]`);
+      if (!b || !q) return false;
+      const d = q.getBoundingClientRect().top - b.getBoundingClientRect().top;      // the panel glides to the group (jumpTo)
+      return Math.abs(d) <= 2 || (d > 0 && d < b.clientHeight && b.scrollTop >= b.scrollHeight - b.clientHeight - 1);
+    }, g, { timeout:3000 }).then(() => true, () => false);
+    expect(opened, `the ${t} icon did not open More filters at ${g}`);
+    expect(await page.locator('#uFlist').isHidden(), `the ${t} icon opened the list of filters as well`);
+    expect(await page.locator('.drawer [role="dialog"], .drawer[role="dialog"]').count() === 1, 'More filters is not one dialog');
+    await page.keyboard.press('Escape'); await page.waitForTimeout(150);
+    expect(await page.locator('.drawer').count() === 0, `Escape did not close More filters after the ${t} icon`);
+  }
+  expect(!(await counters()).run, 'opening More filters from an icon ran the screen');
 });
 await at('disabled with reason: board, market cap, free float, notation, fundamentals', async () => {
   // EXEC-SCREENER-STOCK-LISTS: the fixture publishes the index and group lists, so Index has data (its own steps below)
@@ -991,8 +1034,12 @@ await at('Index and Group: the pickers beside Sector and Industry, each list wit
   await screen();
   const rows = await shownTickers();
   expect(rows.length === counted && rows.every(t => both.includes(t)), `the table shows ${rows}, members of both: ${both}`);
-  // the list of active filters removes one; a second click on a list excludes it, a third clears it (as a sector chip)
-  await page.click('#cardU .chipbar .ficon'); await page.click('[data-uclear="groups_in"]');
+  // the Grp icon opens More filters at Group, where the list is removed (on, then excluded, then cleared); the Index
+  // list: a second click excludes it, a third clears it (as a sector chip)
+  await page.click('#uChips .ficon[data-fopen="group"]'); await page.waitForTimeout(100);
+  const grp = page.locator('.drawer [data-k="group"] [data-list^="KONGLO:"].on');
+  await grp.first().click(); await page.waitForTimeout(50); await page.locator('.drawer [data-k="group"] [data-list^="KONGLO:"].ex').first().click();
+  await page.keyboard.press('Escape'); await page.waitForTimeout(100);
   expect(!(await iconTitles()).some(t => /^Group /.test(t)), 'the group chip was not removed');
   await page.click('[data-qf="index"]'); await page.click('.drawer [data-list="INDEX:IDX80"]');
   expect(await page.locator('.drawer [data-list="INDEX:IDX80"].ex').count() === 1, 'a second click did not exclude the index');

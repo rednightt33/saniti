@@ -96,6 +96,9 @@ export function ruleErrors(e: Entry): Record<string, string> {
 export interface AddItem {
   kind: 'ind' | 'metric'; key: string; label: string; group: string; sub: string; ok: boolean; why: string | null;
   entry: Entry | null; metric: SavedItem | null;
+  /** the entry listed again under one of its collections (Alpha; EXEC-ALPHA-GROUP, the user 2026-12-06: "Muncul di
+      keduanya"): shown only while the list is browsed by group, never in a search, On the screen or a sort by name */
+  copy?: true;
 }
 const paramsText = (e: Entry) => e.params.length ? e.params.map(p => `${p.label || p.key} ${optionText(p, p.default)}`).join(' · ') : 'No parameters';
 /** a saved metric's card: its own test on its catalog entry (null when the entry is not in this catalog) */
@@ -110,7 +113,8 @@ function itemsAll(): AddItem[] {
     return { kind:'metric', key:'m:' + m.item_id, label:m.name, group:MY, sub:'Saved parameters', ok, why:ok ? null : (x?.e?.reason || 'Its indicator is not in this catalog.'), entry:x?.e ?? null, metric:m };
   });
   const es: AddItem[] = ctx.entries.map(e => ({ kind:'ind', key:e.key, label:e.label, group:e.group, sub:e.available ? paramsText(e) : (e.reason || 'No data'), ok:e.available, why:e.available ? null : e.reason, entry:e, metric:null }));
-  return [...ms, ...es];
+  const copies: AddItem[] = es.flatMap(it => (it.entry!.collections || []).map(c => ({ ...it, group:c, copy:true as const })));
+  return [...ms, ...copies, ...es];
 }
 /** the wire test a row adds, canonical; '' when it cannot be built */
 export function itemSig(it: AddItem): string {
@@ -125,17 +129,24 @@ export function screenSigs(): Set<string> {
   for (const c of S.cards) { try { out.add(canonical(toWire(entryOf(c), c).test)) } catch { /* a card the page cannot write */ } }
   return out;
 }
-/** the catalog's groups in the page's order, with their counts (counts ignore the search) */
+/** the catalog's collections (Alpha: the groups an entry is listed in besides its own; EXEC-ALPHA-GROUP), in the order
+    the catalog first names them */
+const collections = () => [...new Set(ctx.entries.flatMap(e => e.collections || []))];
+/** the catalog's groups in the page's order, with their counts (counts ignore the search): the collections first (they
+    hold Technical and Flow entries alike), then the categories */
 export function groupsOf(): { g: string; label: string; n: number }[] {
-  const seen = [...new Set(ctx.entries.map(e => e.group))];
+  const seen = [...new Set(ctx.entries.map(e => e.group))], cols = collections().filter(c => !seen.includes(c));
   const order = [...GORD.filter(g => seen.includes(g)), ...seen.filter(g => !GORD.includes(g))];
-  return order.map(g => ({ g, label:GHEAD(g), n:ctx.entries.filter(e => e.group === g).length }));
+  return [...cols.map(g => ({ g, label:GHEAD(g), n:ctx.entries.filter(e => e.collections?.includes(g)).length })),
+    ...order.map(g => ({ g, label:GHEAD(g), n:ctx.entries.filter(e => e.group === g).length }))];
 }
 /** the rows shown: searched, filtered by the left panel's choice (On the screen, My metrics, or every indicator),
     sorted (by group in the catalog's order, or by name), the ones without data last */
 export function listItems(q: string, g: string, sort: Sort): AddItem[] {
   const n = q.trim().toLowerCase(), on = screenSigs();
-  let items = itemsAll().filter(it => !n || (it.entry && it.kind === 'ind' ? matches(it.entry, n) : it.label.toLowerCase().includes(n)));
+  // a collection's copies only while the list is browsed by group: a search, On the screen and a sort by name list an entry once
+  let items = itemsAll().filter(it => !it.copy || (!n && g !== ON_SCREEN && sort === 'group'))
+    .filter(it => !n || (it.entry && it.kind === 'ind' ? matches(it.entry, n) : it.label.toLowerCase().includes(n)));
   if (g === ON_SCREEN) items = items.filter(it => it.ok && on.has(itemSig(it)));
   else if (g === MY) items = items.filter(it => it.kind === 'metric');
   else items = items.filter(it => it.kind === 'ind');
@@ -399,6 +410,7 @@ function rowHtml(it: AddItem, i: number, added: boolean): string {
 /** a group's section, from its entries: Fundamental when every entry is a fundamental, Flow when one reads the broker
     flow (a Terminal flow indicator, or a metric of the Flow group), Technical otherwise */
 function sectionOf(g: string): string {
+  if (collections().includes(g) && !ctx.entries.some(e => e.group === g)) return '';     // a collection: under All indicators, no title
   const es = ctx.entries.filter(e => e.group === g);
   return es.length && es.every(e => e.kind === 'fundamental') ? 'Fundamental' : es.some(e => !!e.flow) ? 'Flow' : 'Technical';
 }
@@ -409,7 +421,7 @@ function railHtml(): string {
     + `<div class="qrsep"></div>`
     + btn(ALL, `<span class="lab">All indicators</span><span class="c">${ctx.entries.length}</span>`)
     /* user 2026-11-08 (the Terminal's Indicators window): the groups under their section's title */
-    + groupsOf().map((x, k, a) => (k === 0 || sectionOf(a[k - 1].g) !== sectionOf(x.g) ? `<div class="qrtitle">${sectionOf(x.g)}</div>` : '')
+    + groupsOf().map((x, k, a) => (sectionOf(x.g) && (k === 0 || sectionOf(a[k - 1].g) !== sectionOf(x.g)) ? `<div class="qrtitle">${sectionOf(x.g)}</div>` : '')
       + btn(x.g, `<span class="lab">${esc(x.label)}</span><span class="c">${x.n}</span>`)).join('');
 }
 function footHtml(): string {

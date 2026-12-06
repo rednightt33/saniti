@@ -14,6 +14,7 @@
 import type { Ctx, FilterApi } from './context';
 import { ColorBoxHost } from './colorPicker';
 import { draggable } from './draggable';
+import { followerEcho } from './crosshairLead';
 import { $, brokerEnd, cls, hasLogos, logoHtml, keyOf, onLogos, rupiah, spin, store } from './context';
 import { countedCandles, cumulativeFrom, FLOW_CUMULATIVE_FROM } from './flow';
 import type { AssetBar, Bar, Combo, Instrument } from '../data/types';
@@ -647,8 +648,10 @@ export function initAssets(ctx: Ctx) {
     try { panes().forEach(q => crossAt(q, p.point ? i : undefined)) }
     finally { xLock = false }
   };
-  chart.subscribeCrosshairMove(follow);
-  ctx.flowChart.subscribeCrosshairMove(follow);
+  /* EXEC-CROSSHAIR-FLING (ERRORS M604): only the leading chart's events move the asset panes; the other chart's event for
+     the crosshair put on it from code is fired again after each scroll, at its old screen point */
+  chart.subscribeCrosshairMove((p: any) => { if (!followerEcho(p, ctx.chartLeads)) follow(p) });
+  ctx.flowChart.subscribeCrosshairMove((p: any) => { if (!followerEcho(p, ctx.flowLeads)) follow(p) });
   /* a crosshair put on the chart from code (Broker inventory hover) fires no crosshair event (lightweight-charts 5.2.1,
      ERRORS EXEC-TERMINAL-BS-SIDE): ctx.crosshairAt moves the asset panes too */
   const baseCrosshairAt = ctx.crosshairAt;

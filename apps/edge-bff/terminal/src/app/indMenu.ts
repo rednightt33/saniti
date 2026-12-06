@@ -15,7 +15,14 @@ import { FLOW_REG, SINGLE_SECURITY } from './flowIndicators';
 import { ALL_INPUTS, fits, inputsOf, needsOf, type Input } from '../data/inputs';
 import { askLocked, lockMark } from './locked';
 
-export interface MenuItem { id: string; name: string; group: string; kind: 'Technical' | 'Flow' | 'Base'; place: string; unit: string; tip: string; short?: string; release?: string }
+/** collections: the extra groups that also list the item (the registries' `collections`, e.g. ["Alpha"]; EXEC-ALPHA-GROUP) */
+export interface MenuItem { id: string; name: string; group: string; kind: 'Technical' | 'Flow' | 'Base'; place: string; unit: string; tip: string; short?: string; release?: string; collections?: string[] }
+/** a registry entry's collections (indRegistry.json and flowRegistry.json `collections`: the groups that list it besides
+    its own category or family; EXEC-ALPHA-GROUP, the user 2026-12-06: "kita buat satu grouping indikator, isinya adalah
+    indikator alpha", answered "Muncul di keduanya") */
+const collectionsOf = (r: any): { collections?: string[] } => Array.isArray(r.collections) && r.collections.length ? { collections:r.collections.map(String) } : {};
+/** the collections of the menu's rows, in the order the registries first name them */
+export const collectionNames = (items: MenuItem[]): string[] => [...new Set(items.flatMap(i => i.collections || []))];
 
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' } as Record<string, string>)[c]);
 const FAV_KEY = 'ml.ind.favs', SIZE_KEY = 'ml.ind.box', NAV_KEY = 'ml.ind.navw';
@@ -36,12 +43,12 @@ export const MENU_HIDDEN: ReadonlySet<string> = new Set(['I37', 'I41', 'FL07', '
 export function menuItems(indReg: any[], flowReg: { families: string[]; indicators: any[] }, have: ReadonlySet<Input> = ALL_INPUTS): MenuItem[] {
   const group = (cat: string) => cat === 'PriceVolume' ? 'Price & Volume' : cat.replace(/([a-z])([A-Z])/g, '$1 & $2');
   const out: MenuItem[] = indReg.filter(r => !MENU_HIDDEN.has(r.id) && fits(needsOf({ reg:r }), have)).map(r => ({ id:r.id, name:r.name, group:group(r.cat), kind:'Technical', place:r.zone === 'overlay' ? 'Overlay' : 'Panel',
-    unit:r.unit || '', tip:r.tip || '', short:r.short || '', ...(r.release ? { release:r.release } : {}) }));
+    unit:r.unit || '', tip:r.tip || '', short:r.short || '', ...(r.release ? { release:r.release } : {}), ...collectionsOf(r) }));
   const vol = out.findIndex(i => i.group === 'Volume');
   if (have.has('V')) out.splice(vol < 0 ? out.length : vol, 0, { id:'VOL', name:'Volume', group:'Volume', kind:'Base', place:'Panel', unit:'shares',
     tip:'Batang volume transaksi harian di bagian bawah chart harga.' });
   if (have.has('flow')) for (const f of flowReg.families) for (const r of flowReg.indicators.filter(x => x.family === f))
-    if (!MENU_HIDDEN.has(r.id) && fits(needsOf({ flow:true, single:SINGLE_SECURITY.has(r.id) }), have)) out.push({ id:r.id, name:r.name, group:f, kind:'Flow', place:flowPlace(r.place), unit:r.unit || '', tip:r.tip || '', ...(r.release ? { release:r.release } : {}) });
+    if (!MENU_HIDDEN.has(r.id) && fits(needsOf({ flow:true, single:SINGLE_SECURITY.has(r.id) }), have)) out.push({ id:r.id, name:r.name, group:f, kind:'Flow', place:flowPlace(r.place), unit:r.unit || '', tip:r.tip || '', ...(r.release ? { release:r.release } : {}), ...collectionsOf(r) });
   return out;
 }
 
@@ -91,6 +98,7 @@ function visibleAll(items: MenuItem[], group: string, query: string, favs: Set<s
   if (group === 'fav') return items.filter(i => favs.has(i.id));
   if (group === 'all') return items;
   const [k, g] = [group.slice(0, 1), group.slice(2)];
+  if (k === 'c') return items.filter(i => i.collections?.includes(g));        // a collection: Technical and Flow alike
   return items.filter(i => (k === 'f' ? i.kind === 'Flow' : i.kind !== 'Flow') && i.group === g);
 }
 
@@ -164,6 +172,8 @@ export function initIndMenu(ctx: Ctx) {
       + (P() ? b('presets', 'My presets', P()!.list().length, 'q-pre', PRESET_ICON) : '')
       + b('fav', 'Favorites', view('fav', '').length, 'q-my', STAR.replace('<svg ', '<svg class="ico" '))
       + `<div class="im-sep"></div>${b('all', 'All indicators', items.length)}`
+      // a collection (Alpha) under All indicators, before the Technical and Flow groups: it holds both kinds
+      + collectionNames(items).map(c => b(`c:${c}`, esc(c), view(`c:${c}`, '').length)).join('')
       + `<div class="im-title">Technical</div>${groupsOf('Technical').map(g => b(`t:${g}`, esc(g), view(`t:${g}`, '').length)).join('')}`
       + (flow.length ? `<div class="im-title">Flow</div>${flow.map(g => b(`f:${g}`, esc(g), view(`f:${g}`, '').length)).join('')}` : '');
   };
@@ -172,8 +182,11 @@ export function initIndMenu(ctx: Ctx) {
      heading; a group on the left jumps to its heading and the group in view is marked on the left (Screener v16 qSpyMode) */
   const spyMode = () => group !== 'chart' && group !== 'fav' && group !== 'presets' && !query.trim();
   const keyOf = (i: MenuItem) => `${i.kind === 'Flow' ? 'f' : 't'}:${i.group}`;
-  const ordered = () => [...groupsOf('Technical').map(g => `t:${g}`), ...groupsOf('Flow').map(g => `f:${g}`)]
-    .flatMap(k => items.filter(i => keyOf(i) === k));
+  /* every group in the nav's order with its rows: the collections first (their rows are listed again under their own
+     group, "Muncul di keduanya"), then Technical, then Flow */
+  const ordered = (): { k: string; i: MenuItem }[] => [
+    ...collectionNames(items).flatMap(c => items.filter(i => i.collections?.includes(c)).map(i => ({ k:`c:${c}`, i }))),
+    ...[...groupsOf('Technical').map(g => `t:${g}`), ...groupsOf('Flow').map(g => `f:${g}`)].flatMap(k => items.filter(i => keyOf(i) === k).map(i => ({ k, i })))];
   let spyLock = 0;
   const mark = (g: string) => {
     group = g;
@@ -210,14 +223,15 @@ export function initIndMenu(ctx: Ctx) {
       return;
     }
     const hits = ps && q ? ps.list().filter(p => (ps.defName(p) ? `${p.name} ${p.summary} ${ps.defName(p)} ${p.def_id}` : p.name).toLowerCase().includes(q)) : [];   // I-1: a preset not available here is found by its own name only
-    const spying = spyMode(), rows = spying ? ordered() : view(group, query), wide = !spying;
+    const spying = spyMode(), rows = spying ? ordered() : view(group, query).map(i => ({ k:keyOf(i), i })), wide = !spying;
     let last = '';
     /* EXEC-IND-NAV B1 (user 2026-11-07: "B1 ok"): every group heading carries how many indicators it holds */
-    const counts = new Map<string, number>(); rows.forEach(i => counts.set(keyOf(i), (counts.get(keyOf(i)) || 0) + 1));
+    const counts = new Map<string, number>(); rows.forEach(({ k }) => counts.set(k, (counts.get(k) || 0) + 1));
+    const secName = (k: string, i: MenuItem) => k.startsWith('c:') ? k.slice(2) : `${i.kind === 'Flow' ? 'Flow · ' : ''}${i.group}`;
     const cnt = (k: number) => `<span class="im-sec-n">${k}</span>`;
     list.innerHTML = (hits.length ? `<div class="im-sec" role="presentation">My presets${cnt(hits.length)}</div>${hits.map(presetRow).join('')}${rows.length ? `<div class="im-sec" role="presentation">Indicators${cnt(rows.length)}</div>` : ''}` : '')
-      + (rows.length ? rows.map(i => {
-      const k = keyOf(i), head = spying && k !== last ? `<div class="im-sec" data-sec="${esc(k)}" role="presentation">${i.kind === 'Flow' ? 'Flow · ' : ''}${esc(i.group)}${cnt(counts.get(k) || 0)}</div>` : '';
+      + (rows.length ? rows.map(({ k, i }) => {
+      const head = spying && k !== last ? `<div class="im-sec" data-sec="${esc(k)}" role="presentation">${esc(secName(k, i))}${cnt(counts.get(k) || 0)}</div>` : '';
       last = k;
       return head + rowHtml(i, wide);
     }).join('') : hits.length ? '' : `<div class="im-empty">${group === 'fav' && !query ? 'No favorites yet: star an indicator to keep it here.' : group === 'chart' && !query ? 'No indicator on the chart yet.' : 'No indicators match.'}</div>`);

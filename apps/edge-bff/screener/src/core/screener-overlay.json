@@ -3922,6 +3922,364 @@
           ]
         }
       }
+    },
+    "I61": {
+      "shape": "line",
+      "synonyms": [
+        "Alpha Bullish Price Structure",
+        "higher high",
+        "higher low",
+        "HH HL",
+        "swing high",
+        "break swing high",
+        "market structure",
+        "SMI"
+      ],
+      "description": "Confirmed SMI swing highs and lows, each classed HH/LH or HL/LL, the structure state, and the close breaking above the last swing high.",
+      "default_test": {
+        "form": "event_value",
+        "output": "break_high",
+        "op": "crosses_above",
+        "value": 0.5,
+        "within": 5
+      },
+      "outputs": {
+        "break_high": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Break swing high on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "Break swing high"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "swing_high": {
+          "tests": [
+            {
+              "form": "state_level",
+              "ops": [
+                "gt",
+                "lt"
+              ],
+              "labels": {
+                "gt": "Close above the last swing high",
+                "lt": "Close below the last swing high"
+              }
+            },
+            {
+              "form": "event_level",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ]
+            },
+            {
+              "form": "value_pct_distance",
+              "ops": [
+                "gt",
+                "lt",
+                "between"
+              ]
+            }
+          ]
+        },
+        "swing_low": {
+          "tests": [
+            {
+              "form": "state_level",
+              "ops": [
+                "gt",
+                "lt"
+              ],
+              "labels": {
+                "gt": "Close above the last swing low",
+                "lt": "Close below the last swing low"
+              }
+            },
+            {
+              "form": "event_level",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ]
+            },
+            {
+              "form": "value_pct_distance",
+              "ops": [
+                "gt",
+                "lt",
+                "between"
+              ]
+            }
+          ]
+        },
+        "high_class": {
+          "tests": [
+            {
+              "form": "state_category",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Last swing high is"
+              },
+              "defaults": {
+                "categories": "hh"
+              }
+            },
+            {
+              "form": "event_category_change",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Last swing high changed (from → to)"
+              },
+              "defaults": {
+                "changes": "lh>hh"
+              }
+            }
+          ]
+        },
+        "low_class": {
+          "tests": [
+            {
+              "form": "state_category",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Last swing low is"
+              },
+              "defaults": {
+                "categories": "hl"
+              }
+            },
+            {
+              "form": "event_category_change",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Last swing low changed (from → to)"
+              },
+              "defaults": {
+                "changes": "ll>hl"
+              }
+            }
+          ]
+        },
+        "structure": {
+          "tests": [
+            {
+              "form": "state_category",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Structure is"
+              },
+              "defaults": {
+                "categories": "bullish"
+              }
+            },
+            {
+              "form": "event_category_change",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Structure changed (from → to)"
+              },
+              "defaults": {
+                "changes": "mixed>bullish"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "I62": {
+      "shape": "osc",
+      "synonyms": [
+        "Alpha Block Money Anomaly",
+        "block money",
+        "orange bar",
+        "frequency analyzer",
+        "volume z-score",
+        "FA spike"
+      ],
+      "description": "Volume over the cube of a frequency proxy (the close), its average, and the orange bar when FA or the volume z-score spikes.",
+      "default_test": {
+        "form": "event_value",
+        "output": "spike",
+        "op": "crosses_above",
+        "value": 0.5,
+        "within": 5
+      },
+      "outputs": {
+        "fa": {
+          "tests": [
+            {
+              "form": "value",
+              "ops": [
+                "gt",
+                "lt",
+                "between"
+              ]
+            },
+            {
+              "form": "state_output",
+              "ops": [
+                "gt"
+              ],
+              "with_output": "fa_average",
+              "labels": {
+                "gt": "FA above its average"
+              }
+            }
+          ]
+        },
+        "fa_average": {
+          "tests": [
+            {
+              "form": "value",
+              "ops": [
+                "gt",
+                "lt",
+                "between"
+              ]
+            }
+          ]
+        },
+        "spike": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Block money (orange bar) on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "Block money (orange bar)"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "fa_spike": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "FA multiplier spike on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "FA multiplier spike"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "z_spike": {
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Volume z-score spike on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "Volume z-score spike"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ]
+        },
+        "vol_z": {
+          "tests": [
+            {
+              "form": "value",
+              "ops": [
+                "gt",
+                "lt",
+                "between"
+              ]
+            }
+          ]
+        },
+        "fa_ratio": {
+          "tests": [
+            {
+              "form": "value",
+              "ops": [
+                "gt",
+                "lt",
+                "between"
+              ]
+            }
+          ]
+        }
+      }
     }
   }
 }

@@ -5,16 +5,15 @@ CACHE = os.path.expanduser('~/.pgweb_auth')  # mode 0600, outside the repository
 def auth():
     if os.path.exists(CACHE):
         return json.load(open(CACHE))
-    # ERRORS M433: the Railway CLI's credential is RAILWAY_TOKEN (a project token) when it works, else the session's own
-    # (RAILWAY_TOKEN unset: the account token or the agent proxy); read only when the cache is missing, never printed
-    cmd = ['railway', 'variables', '--service', 'pgweb', '--environment', '4d3e5af2-302b-4a2e-84e2-7d7476d6ff49', '--json']
-    run = subprocess.run(cmd, capture_output=True, text=True, env=dict(os.environ))
-    if run.returncode != 0 and os.environ.get('RAILWAY_TOKEN'):
-        run = subprocess.run(cmd, capture_output=True, text=True,
-                             env={k: v for k, v in os.environ.items() if k != 'RAILWAY_TOKEN'})
-    if run.returncode != 0:
-        raise SystemExit('pgq: the pgweb login could not be read from Railway (no working Railway credential)')
-    v = json.loads(run.stdout)
+    # read only when the cache is missing, never printed. scripts/railway_cli.py scopes the call to the project (ERRORS
+    # M603: no linked folder needed) and drops a RAILWAY_TOKEN Railway refuses (M433, M589)
+    sys.path.append(os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), 'scripts'))
+    import railway_cli  # noqa: E402
+    try:
+        v = railway_cli.variables('pgweb')
+    except subprocess.CalledProcessError as e:     # the CLI's own reason (an error line, never a value)
+        why = (e.stderr or e.stdout or '').strip().splitlines()[:1]
+        raise SystemExit('pgq: the pgweb login could not be read from Railway: ' + (why[0][:200] if why else f'exit {e.returncode}'))
     a = {'u': v['PGWEB_AUTH_USER'], 'p': v['PGWEB_AUTH_PASS'], 'd': v['RAILWAY_PUBLIC_DOMAIN']}
     fd = os.open(CACHE, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600); os.write(fd, json.dumps(a).encode()); os.close(fd)
     return a

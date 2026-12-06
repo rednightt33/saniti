@@ -9,6 +9,7 @@ import { anchorTimeScale } from '../data/chartTime';
 import type { Ctx, FilterApi } from './context';
 import { $, cls, keyOf, nfCompact, rupiah, spin, store } from './context';
 import { dateFormat } from '../data/intlCache';
+import { followerEcho, pointerLead } from './crosshairLead';
 
 /** EXEC-TERMINAL-CUM: where the Flow's cumulative line starts, live: 'view' = the first visible candle (Stockbit's F
     Flow), 'history' = the first session of the data (the line before 2026-10-27). */
@@ -351,8 +352,11 @@ export function initFlow(ctx: Ctx) {
   const mainRef = (i: number): [any, number] => ctx.displayMode === 'return'
     ? [ctx.mainLine, (closes[i]/closes[0]-1)*100]
     : [ctx.chartStyle === 'line' ? ctx.mainLine : ctx.candle, closes[i]];
+  /* EXEC-CROSSHAIR-FLING (ERRORS M604): the chart under the pointer leads; a following chart's event for the crosshair
+     put there from code (fired again after each of its scrolls) is not sent back (crosshairLead.ts) */
+  const chartLeads = ctx.chartLeads = pointerLead($('chart')), flowLeads = ctx.flowLeads = pointerLead($('flowChart'));
   chart.subscribeCrosshairMove(p => {
-    if(xhLock) return;
+    if(xhLock || followerEcho(p, chartLeads)) return;
     xhLock = true;
     try{
       const k = keyOf(p.time), i = k ? idxByTime.get(k) : undefined;
@@ -370,7 +374,7 @@ export function initFlow(ctx: Ctx) {
     } finally { xhLock = false }
   };
   flowChart.subscribeCrosshairMove(p => {
-    if(xhLock) return;
+    if(xhLock || followerEcho(p, flowLeads)) return;
     xhLock = true;
     try{
       const k = keyOf(p.time), i = k ? idxByTime.get(k) : undefined;

@@ -542,6 +542,45 @@
         "value": "K"
       },
       "adv_floor": false
+    },
+    "FL53": {
+      "outputs": {
+        "fa": "Rp",
+        "average": "Rp",
+        "pctl": "Rp",
+        "above_avg": "F",
+        "above_pctl": "F"
+      },
+      "adv_floor": false
+    },
+    "FL54": {
+      "outputs": {
+        "fa": "Rp",
+        "average": "Rp",
+        "spike": "F",
+        "fa_spike": "F",
+        "z_spike": "F",
+        "vol_z": "P",
+        "fa_ratio": "K"
+      },
+      "adv_floor": false
+    },
+    "FL55": {
+      "outputs": {
+        "value": "Rp"
+      },
+      "adv_floor": false
+    },
+    "FL56": {
+      "outputs": {
+        "value": "Rp"
+      },
+      "adv_floor": false,
+      "current_only": true,
+      "note": "Point-in-time guard as FL34 (EXEC-ALPHA-INDICATORS): the broker groups are today's classification (current-state), so a value is read only at the last date of the loaded broker window; on every earlier session it is missing (n/a), so an operator over its history is n/a too.",
+      "screener": {
+        "misuse": "The brokers' classification is today's, not the one of the day the trades happened: the value is read only at the latest broker date, and is n/a on any earlier session (also inside an operator over its history)."
+      }
     }
   },
   "screener_params": {

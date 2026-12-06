@@ -19,7 +19,7 @@ import type { StockListEntry, StockListKind } from './core/contract.ts';
 import { condText, displayUnit, newCard, optOf, type Card } from './forms.ts';
 import { byGroup, OPLABEL } from './entries.ts';
 import { hiddenCounts, universeView } from './universe-view.ts';
-import { bindPopResize, dressPop, drawerClass, fnavHtml, FKEYS, shownFKeys, indScopeHtml, naButtonHtml, scopeIndustries, spy, summaryHtml, toggleNa, unsetClass, jumpTo, bindFilterDialog } from './layout/filters.ts';
+import { bindPopResize, dressPop, drawerClass, fnavHtml, FKEYS, shownFKeys, indScopeHtml, naButtonHtml, scopeIndustries, spy, summaryHtml, toggleNa, unsetClass, jumpTo, bindFilterDialog, type FKey } from './layout/filters.ts';
 import { filtersFolded, setFiltersFolded, syncRails } from './layout/panes.ts';
 import { layoutHooks, wide } from './layout/prefs.ts';
 import { afterPress } from './press.ts';
@@ -91,14 +91,27 @@ export function universeEdited(u = S.universe): boolean {
 
 /** the active-filter chips (scopeChips) */
 /* user 2026-11-08 (the HTML of ten options, "Opsi 9"): each active filter is a small round icon on the bar (its short
-   name, and how many stocks it hides as a count), the full wording in its tooltip; a click opens the list of every
-   filter in full, with its remove (×) or Hide button. The bar stays one line. */
+   name, and how many stocks it hides as a count), the full wording in its tooltip. The bar stays one line.
+   User 2026-12-06 (EXEC-ALPHA-GROUP: "klik ini harusnya buat more filter pop up"): a click opens More filters at the
+   filter's own group (GROUP_OF_FILTER), where it is changed or removed; a filter More filters has no group for (a ticker
+   list, a history floor: set by a saved screen) opens the list of every filter in full, with its remove (×) or Hide
+   button, as before. */
 const ICON_OF: Record<string, string> = { sectors_in:'Sec', sectors_out:'−Sec', industries_in:'Ind', industries_out:'−Ind',
   indices_in:LIST_TEXT.INDEX.icon, indices_out:'−' + LIST_TEXT.INDEX.icon, groups_in:LIST_TEXT.KONGLO.icon, groups_out:'−' + LIST_TEXT.KONGLO.icon, include_unclassified:'Unc', adv:'Rp', price:'Px', min_history_bars:'Hist', tickers:'Tkr', traded:'Trd', breaks:'Brk' };
+/** the More filters group (layout/filters.ts FKEYS) that sets an active filter, or null when none does */
+const GROUP_OF_FILTER: Record<string, FKey> = { sectors_in:'sector', sectors_out:'sector', include_unclassified:'sector', industries_in:'industry',
+  industries_out:'industry', indices_in:'index', indices_out:'index', groups_in:'group', groups_out:'group', adv:'liq', price:'liq', traded:'quality', breaks:'quality' };
+export function filterGroup(key: string): FKey | null {
+  const g = GROUP_OF_FILTER[key] ?? (/^f\d+$/.test(key) ? 'metric' : null);
+  return g && shownFKeys().includes(g) ? g : null;
+}
 function scopeChips(): { html: string; removable: number; texts: string[] } {
   const U = S.universe, out: string[] = [], texts: string[] = [], icons: string[] = []; let n = 0;
-  const icon = (key: string, full: string, count: string, cls = '') =>
-    icons.push(`<button type="button" class="ficon ${cls}" data-flist title="${esc(full)}" aria-label="${esc(full)}: show the active filters">${esc(ICON_OF[key] || (key.startsWith('f') ? 'F' + (Number(key.slice(1)) + 1) : '·'))}${count ? `<em>${esc(count)}</em>` : ''}</button>`);
+  const icon = (key: string, full: string, count: string, cls = '') => {
+    const g = ctx.catalog ? filterGroup(key) : null;
+    const act = g ? `data-fopen="${g}" aria-haspopup="dialog" aria-label="${esc(full)}: change it in More filters"` : `data-flist aria-label="${esc(full)}: show the active filters"`;
+    icons.push(`<button type="button" class="ficon ${cls}" ${act} title="${esc(full)}">${esc(ICON_OF[key] || (key.startsWith('f') ? 'F' + (Number(key.slice(1)) + 1) : '·'))}${count ? `<em>${esc(count)}</em>` : ''}</button>`);
+  };
   const add = (label: string, val: string, clear: string | null, title = '', key = clear || '') => {
     if (clear && clear !== 'traded' && clear !== 'breaks') n++;     // the P4 chips are on by default: not an edit
     texts.push(`${label} ${val}`.trim());
@@ -373,6 +386,7 @@ if (typeof document !== 'undefined') {
 export function onUniverseClick(b: HTMLElement): boolean {
   const U = S.universe, d = b.dataset;
   if (d.flist !== undefined) { setFlist(!flistOpen); return true }
+  if (d.fopen) { setFlist(false); openDrawerAt(d.fopen); return true }
   // EXEC-SCREENER-V21: on a wide screen a quick filter opens More filters at its group (reference layout.js 616-626)
   if (d.qf) { if (wide() && (d.qf === 'sector' || d.qf === 'liq' || d.qf === 'index') && layoutHooks.openFiltersAt(d.qf)) return true; openPop(d.qf); return true }
   if (d.na != null) { toggleNa(b); return true }

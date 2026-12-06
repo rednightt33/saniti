@@ -3,8 +3,9 @@ listing per prefix, GET time of a few manifests, and the same GETs in parallel. 
 publisher's Railway variables into memory and never printed. Writes nothing to the bucket."""
 import json, os, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
-v = json.loads(subprocess.run(['railway', 'variable', 'list', '-s', 'terminal-publisher', '-e', 'dev', '--json'],
-                              capture_output=True, text=True, timeout=60, check=True).stdout)
+sys.path.append(str(__import__('pathlib').Path(__file__).resolve().parents[3] / 'scripts'))  # railway_cli: the CLI scoped to the project (ERRORS M603)
+import railway_cli  # noqa: E402
+v = railway_cli.variables('terminal-publisher')
 import boto3
 from botocore.config import Config
 s3 = boto3.client('s3', endpoint_url=v['TERMINAL_BUCKET_ENDPOINT'], region_name=v['TERMINAL_BUCKET_REGION'],

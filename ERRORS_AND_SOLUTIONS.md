@@ -5999,6 +5999,13 @@ saja"). Aksi korporasi berikutnya ditangani manual dengan prosedur yang sama.
 - **Status:** the syntax FIXED in `e50d5669` (on `main` 2026-11-09; `node --check` passes on
   `apps/edge-bff/screener/tests/smoke/smoke.mjs` today; on the live site, rule 9 correction 2026-11-22); the five failing
   steps OPEN (not diagnosed here: outside the stock-list scope).
+- **2026-12-06 (EXEC-ALPHA-GROUP, a Screener change: the register's trigger "the next Screener change" came):** 12 steps
+  fail on `9b740e6b` before the change and the same 12 after it (`1f2b4241`), run in this session: the five above, plus
+  "boot" (data line "MARKET INTELLIGENCE" missing), "gate: a preset sends nothing" (the previous table replaced before
+  Screen now), "preset run" (no match line), "P4" (the page now shows the stale and price-break stocks by default with a
+  Hide button; the step expects them hidden), the two CSV-name steps (`untitled-screen-…`) and a long task of 60-63 ms.
+  Not diagnosed: asked as UD146 (diagnose and fix or retire each step, then whether the suite joins CI). The new check of
+  this change (each active-filter icon opens More filters at its group) is a step of its own that passes, not inside P4.
 
 ### M412 — Terminal in EDGE: two Statistics buttons while the Terminal loads (2026-11-09, fixed)
 
@@ -8971,7 +8978,7 @@ in its staleness check.
 - **Lesson:** a cache's key holds every input its drawing reads, the theme included; a chart library that bakes colours
   is drawn again when the theme changes.
 
-### M602 — CI edge-bff red at `a1cc0a69`: a Terminal visitor test timed out, then passed on a re-run (2026-12-06; open: flaky, cause not found)
+### M611 — CI edge-bff red at `a1cc0a69`: a Terminal visitor test timed out, then passed on a re-run (2026-12-06; open: flaky, cause not found)
 
 - **Symptom:** CI on `main` at `a1cc0a69`, job edge-bff: `tests/test_live_terminal_locked.py::test_a_visitor_sees_no_closed_data_as_empty_and_reads_the_history_window`
   failed with `Locator.wait_for: Timeout 10000ms exceeded` after two automatic reruns (1 failed, 1,342 passed); the same
@@ -8981,6 +8988,161 @@ in its staleness check.
   times in CI's image and read which locator waits, and how long the Terminal page's history window takes there.
 - **Status:** OPEN (flaky). Owner: the next session touching the Terminal visitor tests; trigger: its next red.
 - **Lesson:** a browser test waits on a state the page announces, not on a fixed 10 s.
+### M606 — Screener and Backtest: a flow indicator's outputs named by their keys ("Fa greater than", "Vol z"), not as the Terminal names them ("FA", "Volume z-score") (2026-12-06; fixed in `1f2b4241`, on the beta since 2026-12-06 (`1ccc5176`); tested by its author only)
+
+- **Symptom (the user's screenshot, 2026-12-06: "font FA harusnya CAPS."):** in the Screener's Add a condition, FL54
+  Alpha Block Frequency Anomaly offered "Fa greater than", "Fa spike ...", "Vol z ...", while the Terminal's legend and
+  Style tab name the same outputs "FA", "FA multiplier spike", "Volume z-score". The Backtest's condition window lists
+  the Screener's own entries (`backtest/src/grammar.ts` `setScreenerCatalog` → `entriesOf`), so it showed the same.
+- **Root cause (verified by reading the code at `9b740e6b`):** the Screener registry generator copied each flow output's
+  key and kind only (`screener/scripts/build-screener-registry.mjs:1178`: `outputs: outKeys.map(o => ({ key: o, kind }))`),
+  so the label `flowRegistry.json` draws the output with (`draw[k].label`) never reached the catalog. The page then built
+  a name from the key (`screener/src/entries.ts:337` `words(o.key)`: the first letter capitalised, `_` to a space), so an
+  acronym (`fa`) became "Fa" and a short key (`vol_z`) "Vol z". The same `words(key)` named the output in the reasons
+  ("… is drawn only with …", `entries.ts:319-335`).
+- **Class:** a name for the user derived from an internal key on the page, where the registry already holds the shown
+  name. Reach today: the 13 outputs of FL53-FL56 (the four flows with draw labels, all lab, the beta only); every older
+  multi-output flow has no draw label and keeps its key's words, which read as before. A future flow indicator with draw
+  labels is covered by the same path, and a technical indicator's outputs are named from its own registry entry already.
+- **Solution (`1f2b4241`; EXEC-ALPHA-GROUP):** the generator keeps `draw[k].label` on each flow output
+  (`build-screener-registry.mjs:1181`), the worker's catalog passes it (`screener-worker/src/catalog.ts`), and the page
+  names an output by that label, else by its key's words (`entries.ts` `outWords`, in the condition names, the operator's
+  series list and the reasons). `screener/tests/page/flow.test.ts` "a flow output's words": a released multi-output flow
+  given a label is offered as "FA greater than" while its other output keeps its key's words, and every label of the
+  generated registry equals `flowRegistry.json`'s draw label.
+- **Covers / does not cover:** covers the Screener and the Backtest (one entry builder). Does not rename the outputs of
+  the older flows that have no draw label (none read wrongly today); a new flow output gets its shown name by a draw
+  label in `scripts/build_flow_registry.py`.
+- **Status:** FIXED (`1f2b4241`), on the beta since 2026-12-06 (`1ccc5176`), tested by its author only (RECHECK.md).
+- **Lesson:** a page shows the registry's names; a name made from a key is a fallback only where the registry has none.
+
+### M605 — `scripts/set_postgres_memory.py` refuses every change since 2026-11-21: its pattern misses the `cpu: 1` now on the Postgres line (2026-12-06; fixed in `d218a235`, a script only, on `main` and the beta since 2026-12-06 (`1ccc5176`); tested by its author only)
+
+- **Symptom (found in passing, not run):** `set_postgres_memory.py` finds the Postgres limit in `.railway/railway.ts` with
+  `LINE` (`scripts/set_postgres_memory.py:37`): `Postgres.deploy = { limitOverride: { containers: { memoryBytes: N } } };`.
+  The file's line has been `Postgres.deploy = { limitOverride: { containers: { cpu: 1, memoryBytes: 2000000000 } } };`
+  since `183a07e` (2026-11-21, the 1 vCPU recorded from `railway config plan`). The pattern does not match it (read
+  2026-12-06), so the script stops at "refused: the Postgres memoryBytes line was not found" before any change.
+- **Root cause (verified by reading, not by a run):** the pattern pins the whole line's text, so any other key in
+  `containers` breaks it. **Class:** a script that edits `.railway/railway.ts` by a pattern of the exact line
+  (`set_postgres_restart_times.py` `BLOCK` for the cron schedule is the other one: it matches the file today, read
+  2026-12-06, and has no test that would say when it stops).
+- **Effect:** none on the live system (the script refuses before it changes anything); the documented way to change the
+  Postgres memory (AGENTS.md "Postgres memory after large updates") is unusable until fixed.
+- **Solution (`d218a235`, the user 2026-12-06: "Temuan sampingan (M605) perbaiki masukan exec."; EXEC-PG-MEMORY-SCRIPT):**
+  `LINE` reads `memoryBytes` inside the Postgres `containers` block whatever other keys it holds, and the substitution
+  keeps the rest of the line (`cpu: 1`) as it is. `scripts/tests/test_railway_ts_patterns.py` runs `LINE` and
+  `set_postgres_restart_times.py` `BLOCK` against the real `.railway/railway.ts`, checks that a memory change alters one
+  line and only its `memoryBytes`, three shapes of the line (before `cpu`, `cpu` first, `cpu` after) and that another
+  service's limit is never taken. With the old pattern 4 of its 7 tests fail (the real file among them); with the new one
+  all pass. It runs in CI in the `railway-cli-scope` job (`.github/workflows/backend-tests.yml`).
+- **Covers / does not cover:** covers the two scripts that edit `railway.ts` by pattern (a search of `scripts/` for
+  `railway.ts` writes found no third). Does not run the script itself: its check mode edits `railway.ts` and calls
+  `railway config plan`, which needs the Railway SDK (`npm install railway`) not installed in this session; the test
+  works on the file's text.
+- **Status:** FIXED (`d218a235`), on `main` and the beta since 2026-12-06 (`1ccc5176`), tested by its author only (RECHECK.md).
+- **Lesson:** a script that edits a file by pattern has a test against the file as it is in the repository, so a change
+  of the file turns red at once.
+
+### M604 — Terminal: after a throw the chart glides on and its crosshair rides along with the candles, off the pointer (2026-12-06; fixed in `21b0ae6e`, on the beta since 2026-12-06 (`1ccc5176`); tested by its author only)
+
+- **Symptom (the user on the beta, 2026-12-06, a 6.7 s video of ANTM):** "saya hold mouse klik kiri ... saya lempar/
+  geser mouse ke kanan dengan cepat. Expected behavior adalah chart tersebut akan ke kiri. Nah, yang jadi masalah ada
+  crosshair-nya kayak stuck gitu." In the video the dashed vertical line moves with the candles while the chart glides,
+  away from the pointer, and the legend's date follows that candle (2021 down to 2018).
+- **Root cause (verified):** lightweight-charts 5.2.1 keeps a crosshair put from code (`setCrosshairPosition`) at its
+  screen point and puts it back there after every scroll or redraw of that chart (`updateCrosshair` from
+  `recalculateAllPanes`), firing that chart's crosshair event with a point (development build, model
+  `_internal_updateCrosshair`). The price chart sets the Flow chart's crosshair from its own event; when the Flow chart
+  then scrolls with it (`pushRange`), its event fires at the old screen point, and `flow.ts`'s Flow handler, guarded only
+  by a lock that is not held then, put the price chart's crosshair on that candle. The price chart re-applies it at that
+  point after its next scroll, so while it glides the line rides with the candles. The asset panes had the rule already
+  (`pane.over`, EXEC-TERMINAL-LAG: "a crosshair put here from code also fires this event a frame later"); the two main
+  charts and the asset panes' `follow` did not. **Class:** every chart whose crosshair is set from another chart's event:
+  the price and Flow charts, the asset Flow panes, and any pane added later.
+- **Solution:** `apps/edge-bff/terminal/src/app/crosshairLead.ts`: the chart under the pointer leads (`pointerLead`); an
+  event with a point from a chart the pointer is not over is an echo (`followerEcho`) and is not sent on; a clear (no
+  point) still passes, so leaving a chart clears the others. Used by both handlers in `flow.ts` and by the asset panes'
+  `follow` in `assets.ts`.
+- **Tests:** `terminal/tests/data/crosshair_lead.test.ts` (the rule, the pointer flag, and a scan: every crosshair
+  handler in `src/app` that moves another chart skips an echo); `verification/terminal_api/terminal_look/fling_check.mjs`
+  throws the price chart in a browser and reads the line from the canvases: before the fix 178-282 px for a pointer at
+  877 (FAIL), after it within 4 px (PASS). Terminal vitest 1228, `look_check11.mjs` PASS.
+- **Status:** FIXED in `21b0ae6e`, on the beta since 2026-12-06 (`1ccc5176`). Tested by its author only. Not covered: a throw on the
+  Flow chart did not glide in the check (no crosshair drift there; why it does not glide is not examined).
+- **Lesson:** a chart that copies a position to another chart listens only while the pointer is on it; what the library
+  fires back for a position set from code is an echo, not the user's hand.
+
+### M603 — The repository's Railway CLI calls stopped at "No linked project" in a session whose `railway link` is refused (2026-12-06; fixed in `6fa1fae4`, scripts the agent runs (no service deploys them), on `main` and the beta since 2026-12-06 (`1ccc5176`); tested by its author only)
+
+- **Symptom:** during the EXEC-ALPHA-INDICATORS beta deploy, `python3 scripts/restart_postgres.py` (the M340 check)
+  stopped at "pgq: the pgweb login could not be read from Railway (no working Railway credential)"; by hand,
+  `railway deployment list` and `railway variables` answered "No linked project found", and `railway link --project
+  <id> --environment <id>` answered "Unauthorized".
+- **Root cause (verified):** `verification/terminal_api/pgq.py:10` reads the pgweb login with `railway variables
+  --service pgweb --environment <id>`, without `--project`, so the CLI needs a project linked to the folder. In this
+  session nothing was linked, and `railway link` cannot link: the session's credential (the agent proxy's, with
+  `RAILWAY_TOKEN` unset as M589 says) answers a project query (`lucid-patience`) but refuses the `me` query the link
+  makes ("Not Authorized"). The same calls with `-p <project>` answer at once. **Class:** every CLI call in the
+  repository that names no project: 30 Python files under `scripts/`, `verification/` and `apps/` (`pgq.py`, the
+  `*_dev.py` and live-check scripts, `parity_f04.py`, the `variable` and `config` calls of `set_postgres_*.py`); the
+  shell scripts that pass `-p $P` (`run_job.sh`, the `deploy.sh` uploads) are not affected. `PROJECT_CONTEXT.md`
+  already says to scope every CLI call with the explicit IDs; the Python helpers did not.
+- **Workaround used (this deploy):** the pgweb login read once with `railway variables -p <project> ...` into pgq's
+  own cache (`~/.pgweb_auth`, 0600, outside the repository, never printed); `restart_postgres.py` then ran: user runs 0.
+  The uploads and listings passed `-p` and `-e` themselves.
+- **Solution (the user's go 2026-12-06, UD143: "Ok kerjakan sekarang perbaikan UD143 - masukan exec dulu";
+  EXEC-RAILWAY-CLI-SCOPE):** `scripts/railway_cli.py` runs every CLI call with `RAILWAY_PROJECT_ID` and
+  `RAILWAY_ENVIRONMENT_ID` set to the IDs of `PROJECT_CONTEXT.md`. The CLI reads them in place of a linked folder, for
+  every subcommand: `railway config plan/apply` has no `--project` flag, and with the two variables it went past the
+  link step (it stopped next at the missing `railway` npm SDK, a separate local prerequisite). A RAILWAY_TOKEN Railway
+  refuses is dropped and the call made once more (M589), named on stderr by its variable name only. The 38 Python
+  callers go through it (`railway_cli.variables(service)` or `railway_cli.run([...])`); `pgq.py`'s refusal now names
+  the CLI's own reason. `scripts/tests/test_railway_cli_scope.py` (Backend tests, job `railway-cli-scope`) fails on a bare
+  `['railway', ...]` call in Python and on a shell or JavaScript call without `-p`; it caught one caller the first sweep
+  missed (`verification/terminal_api/validate.py`). `restart_postgres.py` is unchanged: it is deployed alone in
+  postgres-memory-cron and calls Railway by GraphQL with the IDs itself.
+- **Covers / does not cover:** covers every CLI call in the repository's Python, shell and JavaScript files, and new ones
+  (the guard). Does not cover the usage lines written in docstrings and Markdown (for example `railway run --service
+  market-ai-orc --environment dev -- ...` in `scripts/benchmark_*.py`): a person or agent who types them in such a
+  session still needs `-p`. Not concerned: the GraphQL callers (`flow_data_check.py`, `measure_dev.py`, `e2e_dev.py`,
+  `restart_postgres.py`), which send the IDs themselves.
+- **Status:** FIXED in `6fa1fae4`, on `main` and the beta since 2026-12-06 (`1ccc5176`; scripts the agent runs, no service deploys them). Checked in this
+  session, with no folder linked: `pgq.py` read the pgweb login from Railway and answered `SELECT 1` (6 of 7 tries; the
+  first failed once with the session credential and did not recur; the message now carries the CLI's reason. Suspected, not
+  verified: a passing network failure, as a `deployment list` of screener-worker showed minutes later, "Failed to fetch: error
+  sending request", and answered at once when repeated; the helper does not repeat such a call);
+  `python3 scripts/restart_postgres.py` (check) ran through (statements 0, user runs 0; refused for the B6 window, as it
+  should at 19:21 WIB); `railway_cli.variables` for edge-bff, terminal-api, terminal-publisher and pgweb; `deployment
+  list` without `-p`. Tests: `test_railway_cli_scope.py` 7 passed, `test_restart_postgres.py` and
+  `test_railway_reference_consumers.py` passed (35 passed, 1 skipped). Tested by its author only.
+- **Lesson:** a script that calls a CLI scoped by a linked folder names the scope itself; a link is the agent's local
+  state, not the repository's.
+
+### M602 — Onboarding documents still said 53 indicators, the next id I54 and the Screener "BRANCH, not deployed" (2026-12-06; fixed in `8a262d81` (its commit message says M599: another session took that number on `main` the same day), on the beta since 2026-12-06 (`9b2e03f9`), documentation only; tested by its author only)
+
+- **Symptom:** the user's review of `main` before new indicators (2026-12-06): `INDICATOR_BETA_TO_LIVE.md` gave the next
+  id as "I54 after I53" and pinned counts of 53, while `indRegistry.json` holds I01-I60 (122 outputs) and the page tests
+  pin 60 (`terminal/tests/calc/edge.test.ts` "has the 60 registry keys", `screener/tests/core/registry.test.ts`);
+  `SCREENER_ONBOARDING.md` labelled 59 places BRANCH ("not deployed", "service does not exist", "migration not
+  applied") though the Screener is released on the live site since 2026-11-20, and described flow as the October
+  proposal (FL01-FL20 catalog entries, `broker_window`, a refusal at `condition.ts:192`) though the Screener reads
+  FL01-FL52 from `flowRegistry.json` over the P4 broker day files; `BACKTEST_END_TO_END.md` and `LIVE_PROMOTION.md`
+  said 53.
+- **Root cause (verified):** counts and statuses were written as numbers and labels in prose. The release of I54-I60
+  (EXEC-PINE-INDICATORS, 2026-11-26) moved the tests' pins, which fail when wrong, but no check reads the prose; the
+  Screener's header asked for each BRANCH to become FACT at the deploy, and no step of the deploy did it. The pointer test
+  (`onboarding_pointers.test.ts`) checks file:line pointers only. **Class:** any hand-written count, next id or status in
+  a document that a release changes (the onboarding guides, the formula documents' prose, the feature notes).
+- **Solution:** the four documents now give counts with their date and say to read the count or the next id from the
+  registry; the Screener's status says what is deployed with its evidence (deployments, `APPLIED.sha256`, the live
+  site's release), every BRANCH reads FACT, and the October flow design is marked historical where it remains. The
+  pointer test passes (2/2). Not built (a proposal for the user): a test that compares the counts these guides state
+  with the registries.
+- **Status:** FIXED in the documents, on `main` and the beta since 2026-12-06 (`9b2e03f9`). Tested by its author only
+  (pointer test, `git diff --check`).
+- **Lesson:** a document states a count or a next id with its date and the file it is read from; a release that moves a
+  test's pin also searches the guides for the old number.
 
 ### M601 — Broker P&L: a stock opened for the first time took about 4 s, its files read one after another (2026-12-06; fixed in `c81edd5d`, on the beta since 2026-12-06 (`d12e35db`); tested by its author only)
 

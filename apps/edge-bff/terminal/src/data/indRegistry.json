@@ -3370,6 +3370,9 @@
 {
 "id": "I54",
 "cat": "Volatility",
+"collections": [
+"Alpha"
+],
 "name": "Alpha Volatile",
 "key": "alpha_volatile",
 "short": "Alpha Volatile",
@@ -3660,6 +3663,9 @@
 {
 "id": "I56",
 "cat": "Trend",
+"collections": [
+"Alpha"
+],
 "name": "Alpha Price Action BUY",
 "key": "price_action_buy",
 "short": "Price Action BUY",
@@ -3794,6 +3800,9 @@
 {
 "id": "I57",
 "cat": "Trend",
+"collections": [
+"Alpha"
+],
 "name": "Alpha Price Action SELL",
 "key": "price_action_sell",
 "short": "Price Action SELL",
@@ -3928,6 +3937,9 @@
 {
 "id": "I58",
 "cat": "Trend",
+"collections": [
+"Alpha"
+],
 "name": "Alpha KAMA",
 "key": "alpha_kama",
 "short": "Alpha KAMA",
@@ -4175,6 +4187,9 @@
 {
 "id": "I59",
 "cat": "Momentum",
+"collections": [
+"Alpha"
+],
 "name": "Alpha Extract",
 "key": "alpha_extract",
 "short": "Alpha Extract",
@@ -4481,6 +4496,9 @@
 {
 "id": "I60",
 "cat": "Momentum",
+"collections": [
+"Alpha"
+],
 "name": "Alpha Divergence",
 "key": "alpha_divergence",
 "short": "Alpha Divergence",
@@ -4589,5 +4607,392 @@
 "info": "Swing low dilacak saat SMI (K 10, D 3) di bawah -40 dan dikonfirmasi saat SMI menembus 0 ke atas; swing high sebaliknya. BULL DIV: low swing terakhir lebih rendah dari sebelumnya sementara SMI-nya lebih tinggi; BEAR DIV kebalikannya. BUY A: close pertama di atas swing high terakhir sesudah BULL DIV. Label SH/SL/DIV digambar di candle swing seperti TradingView (diketahui saat konfirmasi); Screener dan Backtest memakai hari konfirmasi.",
 "display": "Label swing dan divergensi, garis divergensi, level BUY A dan arsiran latar opsional di chart harga",
 "position": "Price chart overlay (candle pane)"
+},
+{
+"id": "I61",
+"cat": "Trend",
+"collections": [
+"Alpha"
+],
+"name": "Alpha Bullish Price Structure",
+"key": "alpha_price_structure",
+"short": "Alpha Price Structure",
+"req": "HLC",
+"zone": "overlay",
+"unit": "price",
+"colorRule": "distinct_lines",
+"outs": [
+{
+"k": "break_high",
+"label": "Break Swing High",
+"r": "marker",
+"role": "marker_dots",
+"vis": true,
+"w": 1,
+"rule": "single_line",
+"cond": "1 on the session the close crosses above the last confirmed swing high.",
+"colors": [
+"#4caf50"
+],
+"marker": {
+"shape": "arrowUp",
+"position": "aboveBar"
+}
+},
+{
+"k": "swing_high",
+"label": "Last swing high",
+"r": "line",
+"role": "numeric_line",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "The price of the last swing high confirmed up to the session.",
+"colors": [
+"#f23645"
+],
+"step": true
+},
+{
+"k": "swing_low",
+"label": "Last swing low",
+"r": "line",
+"role": "numeric_line",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "The price of the last swing low confirmed up to the session.",
+"colors": [
+"#2962ff"
+],
+"step": true
+},
+{
+"k": "high_class",
+"label": "Last swing high class",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "The last confirmed swing high against the one before it: 1 higher high (HH), 0 lower or equal high (LH).",
+"categories": [
+{
+"value": 0,
+"key": "lh",
+"label": "Lower high (LH)"
+},
+{
+"value": 1,
+"key": "hh",
+"label": "Higher high (HH)"
+}
+]
+},
+{
+"k": "low_class",
+"label": "Last swing low class",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "The last confirmed swing low against the one before it: 1 higher low (HL), 0 lower or equal low (LL).",
+"categories": [
+{
+"value": 0,
+"key": "ll",
+"label": "Lower low (LL)"
+},
+{
+"value": 1,
+"key": "hl",
+"label": "Higher low (HL)"
+}
+]
+},
+{
+"k": "structure",
+"label": "Structure",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "2 Bullish (the last swing high HH and the last swing low HL), 0 Bearish (LH and LL), 1 Mixed.",
+"categories": [
+{
+"value": 0,
+"key": "bearish",
+"label": "Bearish (LH + LL)"
+},
+{
+"value": 1,
+"key": "mixed",
+"label": "Mixed"
+},
+{
+"value": 2,
+"key": "bullish",
+"label": "Bullish (HH + HL)"
+}
+]
+}
+],
+"params": [
+{
+"k": "smi_k_length",
+"label": "SMI K Length",
+"type": "integer",
+"def": 14,
+"ev": "PROPOSED_DEFAULT",
+"min": 1,
+"step": 1,
+"hint": "Window of the highest high and lowest low"
+},
+{
+"k": "smi_d_length",
+"label": "SMI D Length",
+"type": "integer",
+"def": 5,
+"ev": "PROPOSED_DEFAULT",
+"min": 1,
+"step": 1,
+"hint": "First EMA of the SMI"
+},
+{
+"k": "smi_ema_length",
+"label": "SMI EMA Length",
+"type": "integer",
+"def": 5,
+"ev": "PROPOSED_DEFAULT",
+"min": 1,
+"step": 1,
+"hint": "Second EMA of the SMI"
+},
+{
+"k": "smi_threshold",
+"label": "SMI Threshold (±)",
+"type": "integer",
+"def": 40,
+"ev": "PROPOSED_DEFAULT",
+"min": 10,
+"max": 80,
+"step": 1,
+"hint": "A swing is tracked beyond this SMI level and confirmed when SMI crosses back"
+}
+],
+"layers": [
+{
+"k": "swings",
+"label": "Swing labels (Swing High, Swing Low)",
+"on": true
+}
+],
+"guides": [],
+"fill": null,
+"tip": "Swing high dan swing low dari SMI, kelasnya (HH, HL, LH, LL), struktur bullish, dan tanda Break Swing High.",
+"info": "Swing high dilacak saat SMI (K 14, D 5, EMA 5) di atas 40 dan dikonfirmasi saat SMI turun menembus 40; swing low sebaliknya (-40). Tiap swing yang terkonfirmasi dibanding swing sebelumnya: lebih tinggi berarti HH atau HL, selain itu LH atau LL. Struktur Bullish bila swing high terakhir HH dan swing low terakhir HL. Break Swing High: close menembus swing high terakhir ke atas. Label swing digambar di candle swing seperti TradingView (diketahui saat konfirmasi); Screener dan Backtest memakai hari konfirmasi. Terjemahan skrip Pine user 'Nic - HH LL'.",
+"display": "Label swing, tanda Break Swing High dan level swing opsional di chart harga",
+"position": "Price chart overlay (candle pane)"
+},
+{
+"id": "I62",
+"cat": "Volume",
+"collections": [
+"Alpha"
+],
+"name": "Alpha Block Money Anomaly",
+"key": "alpha_block_money",
+"short": "Alpha Block Money",
+"req": "CV",
+"zone": "panel",
+"unit": "volume_derived",
+"colorRule": "distinct_lines",
+"outs": [
+{
+"k": "fa",
+"label": "FA",
+"r": "histogram",
+"role": "histogram_bars",
+"vis": true,
+"w": 1,
+"rule": "single_line",
+"cond": "Volume / (source / divisor)^3 x the display multiplier; orange on a spike of the method chosen.",
+"colors": [
+"#b0b8b4",
+"#ffa500"
+],
+"palette": [
+"#b0b8b4",
+"#ffa500"
+],
+"paletteFrom": "spike",
+"paletteLabels": [
+"Normal",
+"Spike"
+]
+},
+{
+"k": "fa_average",
+"label": "FA Average",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "SMA of FA.",
+"colors": [
+"#e53935"
+]
+},
+{
+"k": "spike",
+"label": "Block money (orange bar)",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 on a spike of the method chosen (the orange bar), else 0."
+},
+{
+"k": "fa_spike",
+"label": "FA multiplier spike",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 when FA is above its average x the accumulation multiplier."
+},
+{
+"k": "z_spike",
+"label": "Volume z-score spike",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "1 when the volume z-score is above the threshold."
+},
+{
+"k": "vol_z",
+"label": "Volume z-score",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "(Volume - its SMA) / its population standard deviation over the z-score lookback."
+},
+{
+"k": "fa_ratio",
+"label": "FA / FA average",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": "FA divided by its average, where the average is above 0."
+}
+],
+"params": [
+{
+"k": "freq_source",
+"label": "Frequency Source / Aux Proxy",
+"type": "enum",
+"def": "close",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"open",
+"high",
+"low",
+"close",
+"hl2",
+"hlc3",
+"ohlc4"
+],
+"hint": "The price used in place of the transaction count"
+},
+{
+"k": "freq_divisor",
+"label": "Frequency Divisor",
+"type": "number",
+"def": 1,
+"ev": "PROPOSED_DEFAULT",
+"min": 1e-06,
+"step": 0.1
+},
+{
+"k": "display_multiplier",
+"label": "Display Multiplier",
+"type": "number",
+"def": 100000000,
+"ev": "PROPOSED_DEFAULT",
+"min": 1e-06,
+"step": 1
+},
+{
+"k": "average_length",
+"label": "FA Average Length",
+"type": "integer",
+"def": 55,
+"ev": "PROPOSED_DEFAULT",
+"min": 1,
+"step": 1,
+"hint": "SMA of FA"
+},
+{
+"k": "accumulation_multiplier",
+"label": "Accumulation Multiplier",
+"type": "number",
+"def": 3,
+"ev": "PROPOSED_DEFAULT",
+"min": 0.1,
+"step": 0.1,
+"hint": "FA spike: FA above its average times this"
+},
+{
+"k": "z_length",
+"label": "Z-Score Lookback",
+"type": "integer",
+"def": 60,
+"ev": "PROPOSED_DEFAULT",
+"min": 5,
+"step": 1,
+"hint": "Window of the volume average and standard deviation"
+},
+{
+"k": "z_threshold",
+"label": "Z Threshold (Extreme)",
+"type": "number",
+"def": 2,
+"ev": "PROPOSED_DEFAULT",
+"min": 0.5,
+"step": 0.1
+},
+{
+"k": "spike_method",
+"label": "Spike Method",
+"type": "enum",
+"def": "Volume Z-Score",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"FA Multiplier",
+"Volume Z-Score",
+"Combined (AND)"
+],
+"hint": "Which spike colours the bar orange"
+}
+],
+"guides": [
+0.0
+],
+"fill": null,
+"tip": "Frequency Analyzer dengan harga sebagai pengganti frekuensi; bar oranye saat lonjakan (block money).",
+"info": "FA = volume dibagi (harga close ÷ pembagi) pangkat tiga, dikali 100 juta, dengan garis rata-rata 55. Bar oranye saat lonjakan menurut metode terpilih: FA di atas 3 kali rata-ratanya, z-score volume 60 hari di atas 2 (bawaan), atau keduanya. Harga hanya pengganti jumlah transaksi; Alpha Block Frequency Anomaly (Flow) memakai jumlah transaksi sebenarnya. Terjemahan skrip Pine user 'Nic - AHP Frequency Analyzer V2'.",
+"display": "Histogram FA abu-abu dan oranye, garis rata-rata merah di panel terpisah",
+"position": "Separate indicator pane"
 }
 ]

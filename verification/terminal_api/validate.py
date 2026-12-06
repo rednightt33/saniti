@@ -32,9 +32,9 @@ def check(name, ok, evidence):
 
 
 def admin_key():
-    out = subprocess.run(['railway', 'variable', 'list', '-s', 'terminal-api', '-e', 'dev', '--json'],
-                         capture_output=True, text=True, check=True).stdout
-    return json.loads(out)['TERMINAL_ADMIN_KEY']
+    sys.path.append(str(__import__('pathlib').Path(__file__).resolve().parents[2] / 'scripts'))  # railway_cli: the CLI scoped to the project (ERRORS M603)
+    import railway_cli  # noqa: E402
+    return railway_cli.variables('terminal-api')['TERMINAL_ADMIN_KEY']
 
 
 class Client:

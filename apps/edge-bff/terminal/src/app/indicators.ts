@@ -24,6 +24,7 @@ import { followPointer, viewFollower } from './viewFollow';
 import { numberFormat } from '../data/intlCache';
 import { snapBox, snapTo } from '../data/pixelSnap';
 import { drawnColors } from '../data/drawnColors';
+import { paletteSource } from '../data/palette';
 import { migrateSaved } from '../data/migrateSaved';
 
 export function initIndicators(ctx: Ctx) {
@@ -806,10 +807,15 @@ export function initIndicators(ctx: Ctx) {
         pt.series.applyOptions({ visible:vis });
       } else if(pt.kind === 'hist') {
         const rising = /rising/.test(pt.o.rule), states = s.states && /optional_state/.test(pt.o.rule), V = BARS.V;
+        /* EXEC-ALPHA-INDICATORS: a bar coloured from a palette by another output's index (registry `palette` and
+           `paletteFrom`, as a line's: an orange bar on a spike, grey otherwise; FL53: the line the user picks), the user's
+           colours where set */
+        const pal = paletteSource(pt.o, inst.params, inst.disp);
+        const palColor = (i: number) => { const k = pal ? pal[i] : null; return isN(k) && pt.o.palette[k] ? alpha((k === 0 ? s.color : k === 1 ? s.color2 : null) || pt.o.palette[k], op) : null };
         /* EXEC-QA5-FIX (QA 2026-11-07, agent 5 F1): a day without a value is a gap (whitespace), never bridged */
         pt.series.setData(inRange(a, (v, i) => v === null ? [{ time:T(i) }] : [{ time:T(i), value:v,
-          color: states ? (i && a[i - 1] !== null ? alpha(STATE_COLORS[v >= a[i - 1] ? (V[i] >= V[i - 1] ? 0 : 2) : (V[i] >= V[i - 1] ? 3 : 1)], op) : c1)
-               : rising ? (i && a[i - 1] !== null && v < a[i - 1] ? c2 : c1) : (v >= 0 ? c1 : c2) }]));
+          color: palColor(i) || (states ? (i && a[i - 1] !== null ? alpha(STATE_COLORS[v >= a[i - 1] ? (V[i] >= V[i - 1] ? 0 : 2) : (V[i] >= V[i - 1] ? 3 : 1)], op) : c1)
+               : rising ? (i && a[i - 1] !== null && v < a[i - 1] ? c2 : c1) : (v >= 0 ? c1 : c2)) }]));
         pt.series.applyOptions({ visible:vis });
       } else if(pt.kind === 'strip') {
         /* the strength: the value's size against the largest size in the data (a fixed scale, so panning does not
@@ -833,7 +839,7 @@ export function initIndicators(ctx: Ctx) {
       } else {
         /* EXEC-PINE-INDICATORS: a line coloured per bar from a palette by another output's index (registry `palette` and
            `paletteFrom`: Alpha KAMA's 20 colours) */
-        const pal = Array.isArray(pt.o.palette) && pt.o.paletteFrom ? inst.disp[pt.o.paletteFrom] : null;
+        const pal = paletteSource(pt.o, inst.params, inst.disp);
         const tint = (i: number) => { const k = pal ? pal[i] : null; return isN(k) && pt.o.palette[k] ? { color:alpha(pt.o.palette[k], ao) } : {} };   // checker S-2: the output's own opacity too
         /* EXEC-PINE-INDICATORS: an output its source draws with Pine's plot.style_line / style_stepline (registry `join`)
            runs on over a bar without a value, as TradingView draws it (Alpha Price Action's levels while no Candle A or
@@ -1154,7 +1160,7 @@ export function initIndicators(ctx: Ctx) {
         const c = pt.kind === 'marker' ? (v === 1 ? s.color : 'var(--text-3)') : pt.o.quad ? quadColor(s, pt.o, v) : pt.kind === 'strip' || pt.kind === 'cells' ? (v >= 0 ? s.color : s.color2) : pt.kind === 'seg' || pt.kind === 'dots' ? (dir && dir[i] === -1 ? s.color2 : s.color)
                 : pt.kind === 'hist' ? (/rising/.test(pt.o.rule) ? (prev !== null && prev !== undefined && v < prev ? s.color2 : s.color) : /optional_state/.test(pt.o.rule) ? 'var(--text)' : (v >= 0 ? s.color : s.color2)) : s.color;
         /* checker V2-2: a line coloured per bar by its palette (Alpha KAMA, Alpha Extract's BDO) reads in that bar's colour */
-        const pk = Array.isArray(pt.o.palette) && pt.o.paletteFrom ? inst.disp[pt.o.paletteFrom]?.[i] : null, cc = isN(pk) && pt.o.palette[pk] ? pt.o.palette[pk] : c;
+        const pk = paletteSource(pt.o, inst.params, inst.disp)?.[i] ?? null, cc = isN(pk) && pt.o.palette[pk] ? pt.o.palette[pk] : c;
         /* EXEC-QA5-FIX (agent 5 F8): a line on the price reads in the price's own decimals, as the price axis (2,903 · 3,316) */
         /* EXEC-DQ-SIZE (FL49): the quadrant's name and the bar's size */
         const sz = pt.o.quad ? inst.raw?.[pt.o.size]?.[i - (inst.style.offset | 0)] : null;
@@ -1428,7 +1434,8 @@ export function initIndicators(ctx: Ctx) {
         const left = document.createElement('span'); left.className = 'idlg-lab';
         left.append(checkbox(s.on, v => { s.on = v; refresh(inst) }, 'Show ' + pt.o.label), document.createTextNode(pt.o.label));
         const right = document.createElement('span'); right.className = 'idlg-ctl';
-        const pair = pt.kind === 'hist' ? (/rising/.test(pt.o.rule) ? ['Rising', 'Falling'] : /optional_state/.test(pt.o.rule) ? null : ['Positive', 'Negative']) : pt.kind === 'seg' || pt.kind === 'dots' ? ['Up trend', 'Down trend'] : null;
+        /* EXEC-ALPHA-INDICATORS: a bar coloured by a two-colour palette names its colours from the registry (`paletteLabels`) */
+        const pair = pt.kind === 'hist' ? (Array.isArray(pt.o.paletteLabels) && pt.o.paletteLabels.length === 2 ? pt.o.paletteLabels : /rising/.test(pt.o.rule) ? ['Rising', 'Falling'] : /optional_state/.test(pt.o.rule) ? null : ['Positive', 'Negative']) : pt.kind === 'seg' || pt.kind === 'dots' ? ['Up trend', 'Down trend'] : null;
         /* EXEC-DQ-COLORS (user 2026-11-12: "opsi di setting untuk ganti tiap warnanya"): one colour per quadrant (FL49) */
         if(pt.o.quad) { if(!s.quad) s.quad = pt.o.quad.slice(0, 4);
           ([[0, 'Both accumulate'], [2, 'Foreign absorbs'], [1, 'Domestic absorbs'], [3, 'Both leave']] as [number, string][])

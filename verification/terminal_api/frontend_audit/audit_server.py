@@ -28,8 +28,9 @@ from app.main import create_app  # noqa: E402
 from app.security import password_verifier  # noqa: E402
 
 port = int(sys.argv[1]) if len(sys.argv) > 1 else 18770
-v = json.loads(subprocess.run(['railway', 'variable', 'list', '-s', 'terminal-api', '-e', 'dev', '--json'],
-                              capture_output=True, text=True, timeout=60, check=True).stdout)
+sys.path.append(str(Path(__file__).resolve().parents[3] / 'scripts'))  # railway_cli: the CLI scoped to the project (ERRORS M603)
+import railway_cli  # noqa: E402
+v = railway_cli.variables('terminal-api')
 admin = os.environ['EDGE_TEST_POSTGRES_URL']
 name = 'edge_audit_' + uuid.uuid4().hex[:10]
 p = urlsplit(admin); db = urlunsplit((p.scheme, p.netloc, '/' + name, p.query, p.fragment))

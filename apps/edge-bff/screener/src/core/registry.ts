@@ -92,6 +92,8 @@ export interface ScreenerOutput {
 export interface OracleRow { output: string; params: ParamMap; table: string; column?: string; expr?: string; columns?: string[] }
 export interface ScreenerIndicator {
   id: string; key: string; name: string; category: string; short: string | null; formula_version: string;
+  /** the groups that list it besides its category (indRegistry.json `collections`, e.g. ["Alpha"]; EXEC-ALPHA-GROUP) */
+  collections?: string[];
   /** one plain-English line (screener-overlay.json): the catalog's tooltip and search text */
   description: string;
   params: ScreenerParam[];
@@ -151,10 +153,14 @@ export const FLOW_READS: readonly FlowRead[] = ['lots', 'close', 'volume'];
     and whether the probe measured that or could not tell (then every read, from the window's start). */
 export interface FlowRegistryOutput {
   key: string; kind: FlowKindSpec;
+  /** the Terminal's own words for the output (flowRegistry.json draw[key].label), absent where it names none */
+  label?: string;
   reads?: FlowRead[]; reads_from?: 'depth' | 'window_start'; reads_probe?: 'measured' | 'cannot_tell';
 }
 export interface FlowRegistryEntry {
   id: string; name: string; family: string; unit: string; place: string; tip: string | null; needs_frequency: boolean;
+  /** the groups that list it besides its family (flowRegistry.json `collections`; EXEC-ALPHA-GROUP) */
+  collections?: string[];
   outputs: FlowRegistryOutput[]; default_output: string;
   params: FlowRegistryParam[];
   adv_floor: boolean; requires: 'insider' | 'ksei' | null; needs_classification: boolean;
@@ -441,6 +447,7 @@ export function catalogIndicator(ind: ScreenerIndicator, opts: ParamOptions): Ca
     formula_version: ind.formula_version, params, outputs, history_class: ind.history_class, cost_class: ind.cost_class,
     overlay: { shape: ind.overlay.shape, default_test: ind.overlay.default_test },
     default_offered: ind.default_offered, short: ind.short, description: ind.description,
+    ...(ind.collections?.length ? { collections: ind.collections } : {}),
   };
 }
 export const catalogIndicators = (opts: ParamOptions): CatalogIndicator[] => INDICATORS.map(r => catalogIndicator(r, opts));

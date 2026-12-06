@@ -22,8 +22,9 @@ PRICE_T, BROKER_T = 'public."Price_Stock_Indonesia_IDX"', 'public."Feature_05_Fo
 def bucket():
     import boto3
     from botocore.config import Config
-    env = json.loads(subprocess.run(['railway', 'variable', 'list', '-s', 'terminal-publisher', '-e', 'dev', '--json'],
-                                    capture_output=True, text=True, check=True).stdout)
+    sys.path.append(str(__import__('pathlib').Path(__file__).resolve().parents[2] / 'scripts'))  # railway_cli: the CLI scoped to the project (ERRORS M603)
+    import railway_cli  # noqa: E402
+    env = railway_cli.variables('terminal-publisher')
     s3 = boto3.client('s3', endpoint_url=env['TERMINAL_BUCKET_ENDPOINT'], region_name=env['TERMINAL_BUCKET_REGION'],
                       aws_access_key_id=env['TERMINAL_BUCKET_ACCESS_KEY_ID'],
                       aws_secret_access_key=env['TERMINAL_BUCKET_SECRET_ACCESS_KEY'],

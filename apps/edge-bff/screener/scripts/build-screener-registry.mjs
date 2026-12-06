@@ -1175,7 +1175,10 @@ export function flowEntries(reg, kinds) {
     const compute = common(row, `flow-kinds.json: ${r.id}`);
     return {
       id: r.id, name: r.name, family: r.family, unit: r.unit, place: r.place, tip: r.tip ?? null, needs_frequency: !!r.needs_frequency,
-      outputs: outKeys.map(o => ({ key: o, kind: row.outputs?.[o] ?? null })),
+      ...(Array.isArray(r.collections) && r.collections.length ? { collections: r.collections.map(String) } : {}),   // flowRegistry.json, as an indicator's
+      // an output's words are the Terminal's own (flowRegistry draw[k].label: "FA", "Volume z-score"; EXEC-ALPHA-GROUP, the
+      // user 2026-12-06: "font FA harusnya CAPS."); an output the Terminal names nowhere keeps its key's words on the page
+      outputs: outKeys.map(o => ({ key: o, kind: row.outputs?.[o] ?? null, ...(typeof r.draw?.[o]?.label === 'string' && r.draw[o].label ? { label: r.draw[o].label } : {}) })),
       default_output: outKeys[0],
       params,
       adv_floor: !!row.adv_floor,
@@ -1477,6 +1480,8 @@ export async function build({ against = null } = {}) {
     });
     return {
       id: r.id, key: r.key, name: r.name, category: r.category, short: ti.short ?? null,
+      // the groups that list it besides its category (indRegistry.json `collections`; EXEC-ALPHA-GROUP), where it has any
+      ...(Array.isArray(ti.collections) && ti.collections.length ? { collections: ti.collections.map(String) } : {}),
       formula_version: base.registry_version,
       params,
       start_params: startParams,

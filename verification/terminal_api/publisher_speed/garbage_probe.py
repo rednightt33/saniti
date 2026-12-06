@@ -4,8 +4,9 @@ import gzip, json, subprocess, sys, time, datetime as dt
 from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, str(__import__('pathlib').Path(__file__).resolve().parents[3] / 'apps' / 'terminal-publisher'))
 import publisher as pub
-v = json.loads(subprocess.run(['railway', 'variable', 'list', '-s', 'terminal-publisher', '-e', 'dev', '--json'],
-                              capture_output=True, text=True, timeout=60, check=True).stdout)
+sys.path.append(str(__import__('pathlib').Path(__file__).resolve().parents[3] / 'scripts'))  # railway_cli: the CLI scoped to the project (ERRORS M603)
+import railway_cli  # noqa: E402
+v = railway_cli.variables('terminal-publisher')
 import boto3
 from botocore.config import Config
 s3 = boto3.client('s3', endpoint_url=v['TERMINAL_BUCKET_ENDPOINT'], region_name=v['TERMINAL_BUCKET_REGION'],

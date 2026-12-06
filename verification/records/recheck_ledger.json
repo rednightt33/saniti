@@ -17093,6 +17093,269 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "beta",
+   "key": "errors/M602",
+   "execution": "EXEC-INDICATOR-ONBOARDING-DOCS",
+   "area": "Dokumen onboarding indikator",
+   "finding_id": "M602",
+   "title": "Onboarding documents still said 53 indicators, the next id I54 and the Screener \"BRANCH, not deployed\"",
+   "finding": "ERRORS M602 symptom: INDICATOR_BETA_TO_LIVE.md gave the next id as I54 after I53 and pinned counts of 53 while indRegistry.json holds I01-I60 (122 outputs); SCREENER_ONBOARDING.md labelled 59 places BRANCH (not deployed, service does not exist, migration not applied) and described flow as the October proposal; BACKTEST_END_TO_END.md and LIVE_PROMOTION.md said 53.",
+   "errors": [
+    "M602"
+   ],
+   "fix_commits": [
+    "8a262d81"
+   ],
+   "fix_note": "dated counts read from the registries; the Screener status with its evidence; BRANCH reads FACT; the October flow design marked historical",
+   "author_test": "onboarding_pointers.test.ts 2/2; git diff --check",
+   "recheck_action": "Compare each count, next id and status the four guides state with indRegistry.json, flowRegistry.json, releases.json, the page tests' pins and the two sites' /version; follow INDICATOR_BETA_TO_LIVE.md Part 0 and A step 1 and check every file and step it names exists as said.",
+   "evidence": "ERRORS M602"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "from": "feature",
+   "runs_on": "beta",
+   "execution": "EXEC-ALPHA-INDICATORS",
+   "area": "Fitur: indikator lab baru (EXEC-ALPHA-INDICATORS)",
+   "errors": [],
+   "fix_commits": [
+    "4238b841"
+   ],
+   "evidence": "EXEC.md EXEC-ALPHA-INDICATORS (the user's request of 2026-12-06 and answers)",
+   "key": "feature/alpha-indicators-I61-I62",
+   "finding_id": "ALPHA-I61-I62",
+   "title": "Lab technical indicators I61 Alpha Bullish Price Structure and I62 Alpha Block Money Anomaly",
+   "finding": "Check on the beta as the admin (lab stage): I61 draws the confirmed swing highs and lows with the HH/HL/LH/LL label of each, the structure state and a mark where the close breaks the last swing high, each swing only after its right-hand bars are in (no repaint against the Pine 'Nic - HH LL' on the same bars); I62 draws the grey FA histogram (close as the frequency proxy) with an orange bar on a spike and the average line, its three spike methods switchable (Volume Z-Score by default) and matching the Pine 'Nic - AHP Frequency Analyzer V2' on a stock; the Screener's 'break swing high within N' and 'orange within N' screens run and agree with the chart; a Backtest condition with each runs and its trades start no earlier than the confirmation; a visitor and the live site see neither (public bundles, catalogs, lab probe 404).",
+   "fix_note": "lab/index.ts (structureRun, blockSpikes, DRAWINGS), indicators.ts palette histogram, releases.json lab, screener-overlay.json, regenerated registries, tripwire records, engine.test.ts LEVEL_LINES",
+   "author_test": "vitest alpha_price_structure (7: a second Pine implementation, a second parameter set, causality) and alpha_block_money (5: hand values), terminal 1225, look-ahead gate green, edge-bff release and bundle tests 123, a browser draw of the lab build on synthetic data",
+   "recheck_action": "Compare I61 and I62 with the two Pine scripts on two real stocks over the same bars; run the Screener and Backtest conditions above; probe the public bundles and the live site for the ids."
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "from": "feature",
+   "runs_on": "beta",
+   "execution": "EXEC-ALPHA-INDICATORS",
+   "area": "Fitur: indikator lab baru (EXEC-ALPHA-INDICATORS)",
+   "errors": [],
+   "fix_commits": [
+    "4238b841"
+   ],
+   "evidence": "EXEC.md EXEC-ALPHA-INDICATORS (the user's request of 2026-12-06 and answers)",
+   "key": "feature/alpha-indicators-FL53-FL56",
+   "finding_id": "ALPHA-FL53-FL56",
+   "title": "Lab Flow indicators FL53 Alpha Frequency Analyzer, FL54 Alpha Block Frequency Anomaly, FL55 Foreign Strength, FL56 Broker Strength",
+   "finding": "Check on the beta as the admin (lab stage): FL53 FA = volume/frequency^3 x 10^8 from the broker data, every board by default and a board filter that changes it, the average line (20) and the rolling percentile line (90th of 40) adjustable; FL54 orange spikes on the real-frequency FA, to contrast with I62; FL55 the rolling sum (50 sessions by default) of the foreign net buy in Rupiah, matching the broker summary by hand on one stock and day range; FL56 the same for the Institutional-heavy group by default and the Retail-heavy group, each list editable and its reset button restoring the classification, the board, window and investor settings as FL34's; the Screener (60-session broker window) and Backtest conditions run (FL53 above the average/percentile within N, FL55/FL56 above or crossing 0), FL56 refused for a past date as FL34; a visitor and the live site see none of them.",
+   "fix_note": "lab/index.ts (faOf, percentileLine, registerFlow FL53-FL56), flow.ts flowKit resolveBrokers/classBrokers, flowIndicators.ts draw spec, fills, broker-group select and derived reset, build_flow_registry.py alpha_indicators, flow-kinds.json, releases.json lab, regenerated registries",
+   "author_test": "vitest alpha_flow (7: FL53 by hand, the percentile line, FL54 = FL53 FA with I62's spikes, FL55 and FL56 by hand), look-ahead gate green (every option at min, 3x default and max), screener-worker 150 of 152 (2 heap tests fail here as on main, green in CI), registry checks, a browser draw of the lab build on synthetic broker data",
+   "recheck_action": "Recompute FL53 and FL55 by hand from the broker summary of one real stock over 3 days; switch FL56's group, edit and reset its list; run the Screener and Backtest conditions above; probe the public bundles and the live site for the ids."
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "beta",
+   "key": "errors/M604",
+   "execution": "EXEC-CROSSHAIR-FLING",
+   "area": "Terminal: crosshair",
+   "finding_id": "M604",
+   "title": "After a throw the chart glides on and its crosshair rides along with the candles, off the pointer",
+   "finding": "ERRORS M604 symptom: the user on the beta 2026-12-06 (video of ANTM): pressing the chart and throwing it right, the chart glides on and the dashed crosshair line moves with the candles away from the pointer; the legend's date follows that candle.",
+   "errors": [
+    "M604"
+   ],
+   "fix_commits": [
+    "21b0ae6e"
+   ],
+   "fix_note": "terminal src/app/crosshairLead.ts (pointerLead, followerEcho); flow.ts both crosshair handlers; assets.ts follow",
+   "author_test": "vitest crosshair_lead (3) and the Terminal suite 1228; fling_check.mjs FAIL before (178-282 px vs 877), PASS after; look_check11 PASS",
+   "recheck_action": "Throw the price chart on the beta (ANTM, D) and keep the pointer still: the line stays under the pointer and the legend date is the candle under it; hover the Flow chart and an asset pane: the others follow; leave a chart: the others clear; run fling_check.mjs.",
+   "evidence": "EXEC.md EXEC-CROSSHAIR-FLING; ERRORS M604"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "beta",
+   "key": "errors/M605",
+   "execution": "EXEC-PG-MEMORY-SCRIPT",
+   "area": "Scripts: Railway CLI",
+   "finding_id": "M605",
+   "title": "scripts/set_postgres_memory.py refused every change: its pattern missed the cpu: 1 on the Postgres line",
+   "finding": "ERRORS M605 symptom (found in passing while fixing M603, 2026-12-06): set_postgres_memory.py finds the Postgres limit in .railway/railway.ts with LINE (Postgres.deploy = { limitOverride: { containers: { memoryBytes: N } } };). The file's line has been Postgres.deploy = { limitOverride: { containers: { cpu: 1, memoryBytes: 2000000000 } } }; since 183a07e (2026-11-21); the pattern does not match it, so the script stops at \"refused: the Postgres memoryBytes line was not found\" before any change.",
+   "errors": [
+    "M605"
+   ],
+   "fix_commits": [
+    "d218a235"
+   ],
+   "fix_note": "scripts/set_postgres_memory.py LINE reads memoryBytes inside the Postgres containers block whatever else it holds; scripts/tests/test_railway_ts_patterns.py (LINE and set_postgres_restart_times BLOCK against the real railway.ts) in Backend tests, job railway-cli-scope",
+   "author_test": "test_railway_ts_patterns 7 passed; with the old pattern 4 of 7 fail (the real file among them); test_railway_cli_scope and test_generated_files passed. The script's check mode was not run (it edits railway.ts and needs the Railway SDK for config plan).",
+   "recheck_action": "Run python3 scripts/set_postgres_memory.py --gb 2 (check only: the limit is already 2 GB, so railway.ts must stay unchanged and the plan say up to date) in a session with the Railway SDK installed (npm install railway at the root) and confirm it no longer refuses with 'line was not found'; then --gb 3 check only, git diff .railway/railway.ts shows only memoryBytes changed with cpu: 1 kept, then git checkout the file. Look for another script that edits railway.ts by an exact-line pattern. Run scripts/tests/test_railway_ts_patterns.py and plant the old pattern to see it fail.",
+   "evidence": "EXEC.md EXEC-PG-MEMORY-SCRIPT; ERRORS M605"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "beta",
+   "key": "errors/M603",
+   "execution": "EXEC-RAILWAY-CLI-SCOPE",
+   "area": "Scripts: Railway CLI",
+   "finding_id": "M603",
+   "title": "The repository's Railway CLI calls stopped at \"No linked project\" in a session whose railway link is refused",
+   "finding": "ERRORS M603 symptom: during the EXEC-ALPHA-INDICATORS beta deploy (2026-12-06), python3 scripts/restart_postgres.py (the M340 check) stopped at \"pgq: the pgweb login could not be read from Railway (no working Railway credential)\"; by hand, railway deployment list and railway variables answered \"No linked project found\", and railway link --project <id> --environment <id> answered \"Unauthorized\". 30 Python files called the CLI without the project ID.",
+   "errors": [
+    "M603"
+   ],
+   "fix_commits": [
+    "6fa1fae4"
+   ],
+   "fix_note": "scripts/railway_cli.py (env, run, variables: RAILWAY_PROJECT_ID/RAILWAY_ENVIRONMENT_ID, a refused RAILWAY_TOKEN dropped); 38 Python callers; scripts/tests/test_railway_cli_scope.py in Backend tests (job railway-cli-scope)",
+   "author_test": "in a session with no linked folder: pgq.py SELECT 1 (6 of 7; one failure not reproduced), restart_postgres.py check ran through, variables of four services, deployment list; test_railway_cli_scope 7 passed, test_restart_postgres and test_railway_reference_consumers passed",
+   "recheck_action": "In a session with no folder linked (railway unlink, or a fresh container) and both RAILWAY_TOKEN and RAILWAY_API_TOKEN set: remove ~/.pgweb_auth, run echo 'SELECT 1' | python3 verification/terminal_api/pgq.py and python3 scripts/restart_postgres.py (check); run one *_dev.py check up to its login; grep the repository for a Railway CLI call the guard does not see (other spellings, docs); run scripts/tests/test_railway_cli_scope.py and plant a bare ['railway', ...] call to see it fail.",
+   "evidence": "EXEC.md EXEC-RAILWAY-CLI-SCOPE; ERRORS M603"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "beta",
+   "key": "errors/M606",
+   "execution": "EXEC-ALPHA-GROUP",
+   "area": "Screener and Backtest: flow output names",
+   "finding_id": "M606",
+   "title": "Screener and Backtest named a flow indicator's outputs by their keys (\"Fa greater than\", \"Vol z\") instead of the Terminal's names",
+   "finding": "The user's screenshot, 2026-12-06 (\"font FA harusnya CAPS.\"): in the Screener's Add a condition FL54 offered \"Fa greater than\", \"Fa spike ...\", \"Vol z ...\", while the Terminal names the same outputs \"FA\", \"FA multiplier spike\", \"Volume z-score\". The Backtest's condition window lists the same Screener entries.",
+   "errors": [
+    "M606"
+   ],
+   "fix_commits": [
+    "1f2b4241"
+   ],
+   "fix_note": "build-screener-registry.mjs keeps flowRegistry draw[k].label on each flow output; screener-worker catalog.ts passes it; entries.ts outWords names an output by it, else by its key's words (conditions, the operator's series list, the reasons)",
+   "author_test": "screener flow.test.ts 'a flow output's words' (2: a synthetic label on a released flow; every generated label equals the draw label); Screener page suite 1559 (1 skipped); backtest 120; screener-worker 150 (+ heap 3 without the container's heap option)",
+   "recheck_action": "On the beta as the admin, open Add a condition in the Screener and the Backtest's condition window: FL53 and FL54 conditions read \"FA greater than\", \"Volume z-score ...\" etc. as the Terminal's legend; an older flow (FL01) keeps its names. Look for another place that names an output from its key (the reasons, the operator's series list, CSV headers, the Backtest's card titles).",
+   "evidence": "ERRORS M606; EXEC.md EXEC-ALPHA-GROUP"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "from": "feature",
+   "runs_on": "beta",
+   "execution": "EXEC-ALPHA-GROUP",
+   "area": "Fitur: grup Alpha, FL53 dan Screener (EXEC-ALPHA-GROUP)",
+   "errors": [],
+   "fix_commits": [
+    "1f2b4241"
+   ],
+   "evidence": "EXEC.md EXEC-ALPHA-GROUP (the user's requests and answers of 2026-12-06)",
+   "key": "feature/alpha-group-pickers",
+   "finding_id": "ALPHA-GROUP",
+   "title": "An Alpha group in the indicator pickers of the Terminal, the Screener and the Backtest",
+   "finding": "Check on the beta as the admin and on the public build: the Terminal's Indicators window, the Screener's Add a condition and the Backtest's condition window each show an 'Alpha' group under All indicators holding I54, I56-I62, FL53 and FL54 (on the beta; the public build and the live site after a promotion: I54, I56-I60 only, the lab ones absent), each still listed in its own group (Trend, Volume, Flow, ...); FL55 and FL56 not in it; the counts beside the group right; a search lists an indicator once; scrolling the Terminal's and the Screener's lists marks the group in view.",
+   "fix_note": "registries `collections: [\"Alpha\"]` (indRegistry.json, build_flow_registry.py); terminal indMenu.ts (collection buttons, ordered rows); backtest cwviews.ts and condwin.ts; screener add-condition.ts (copies listed only while browsed by group); generator and worker catalog pass collections",
+   "author_test": "terminal ind_menu 16, backtest cwviews 5 (over the public catalog and made-up rows), screener add-condition (a collection of the catalog), look_check11 PASS",
+   "recheck_action": "Open the three pickers on the beta and on a public build; compare the Alpha lists with the registries' collections and releases.json; search for an Alpha indicator in each picker; add one from the Alpha group and from its own group."
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "from": "feature",
+   "runs_on": "beta",
+   "execution": "EXEC-ALPHA-GROUP",
+   "area": "Fitur: grup Alpha, FL53 dan Screener (EXEC-ALPHA-GROUP)",
+   "errors": [],
+   "fix_commits": [
+    "1f2b4241"
+   ],
+   "evidence": "EXEC.md EXEC-ALPHA-GROUP (the user's requests and answers of 2026-12-06)",
+   "key": "feature/fl53-colour-bars-above",
+   "finding_id": "ALPHA-FL53-BARS",
+   "title": "FL53 'Colour bars above': the FA bars above the chosen line in the user's colour",
+   "finding": "Check on the beta as the admin (FL53 is lab): FL53's settings offer 'Colour bars above' Off (default), Average and Percentile line; with Average every FA bar above the red average line takes the Style tab's second colour (orange by default), with Percentile line every bar above the blue line, with Off none; the Style tab shows the two colours ('Bars', 'Above the line') while a choice is on and lets the user change them; the values, the Screener's and the Backtest's results do not change with the choice.",
+   "fix_note": "build_flow_registry.py FL53 param bar_color and fa draw palette with paletteFrom {param}; terminal src/data/palette.ts paletteSource; indicators.ts and drawnColors.ts read it",
+   "author_test": "terminal palette_param 5 (the parameter's options, the outputs equal for every choice, the colours offered); a browser draw of the lab build on ANTM's real rows: Off 0 orange pixels, Average 4,388, Percentile line 2,825",
+   "recheck_action": "Draw FL53 on two real stocks with each choice; count the orange bars against the days the FA is above each line (marketLabIndicators.list() values above_avg / above_pctl); change the second colour in the Style tab; reload and check the choice is kept."
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "from": "feature",
+   "runs_on": "beta",
+   "execution": "EXEC-ALPHA-GROUP",
+   "area": "Fitur: grup Alpha, FL53 dan Screener (EXEC-ALPHA-GROUP)",
+   "errors": [],
+   "fix_commits": [
+    "1f2b4241"
+   ],
+   "evidence": "EXEC.md EXEC-ALPHA-GROUP (the user's requests and answers of 2026-12-06)",
+   "key": "feature/screener-ticker-plain",
+   "finding_id": "SCREENER-TICKER",
+   "title": "The Screener table's ticker as plain dark text, no filled badge",
+   "finding": "Check on the beta: the Symbol column of the Screener's results shows the ticker as dark semibold text with no filled black badge, in the normal and the dense table, on a picked row too, at 1440 px and on a phone; the Backtest's header badge is unchanged (the user chose 'Tabel Screener saja').",
+   "fix_note": "screener/src/styles/screener.css .res .sym (and its dense variant), the picked-row shadow rule removed",
+   "author_test": "a browser probe of the smoke build: background transparent, colour rgb(23,23,23), no border or shadow",
+   "recheck_action": "Look at the Screener table on the beta at 1440 px, 1100 px and 390 px, dense on and off, a row picked; compare with the Backtest header."
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "from": "feature",
+   "runs_on": "beta",
+   "execution": "EXEC-ALPHA-GROUP",
+   "area": "Fitur: grup Alpha, FL53 dan Screener (EXEC-ALPHA-GROUP)",
+   "errors": [],
+   "fix_commits": [
+    "1f2b4241"
+   ],
+   "evidence": "EXEC.md EXEC-ALPHA-GROUP (the user's requests and answers of 2026-12-06)",
+   "key": "feature/screener-filter-icons-more-filters",
+   "finding_id": "SCREENER-FICONS",
+   "title": "The Screener's active-filter icons open More filters at the filter's group",
+   "finding": "Check on the beta: a click on an active-filter icon (Rp and Px: Liquidity; Trd and Brk: stale stocks and price breaks; Sec, Ind, Idx, Grp and a metric filter: their groups) opens More filters scrolled to that group, the small list of filters stays closed, Escape and Done close it, nothing runs before Screen now; an icon whose filter has no group there (a ticker list, minimum history) still opens the list of filters with its x buttons.",
+   "fix_note": "screener/src/universe-ui.ts GROUP_OF_FILTER, filterGroup, the icon's data-fopen, onUniverseClick opens openDrawerAt",
+   "author_test": "Screener smoke step 'active filter icons' (Rp, Px, Trd, Brk open their groups, the list closed, Escape closes, no run) and the changed Index and Group step: pass",
+   "recheck_action": "Click every active-filter icon on the beta with sectors, industries, an index, a group and a metric filter set; check the group in view and that a change there marks the table out of date only."
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
    "execution": "EXEC-BROKER-PNL",
    "fix_commits": [
     "eb36d620",
