@@ -16840,7 +16840,7 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD140 | (answered 2026-12-06: "Saya lebih prefer dengan biarkan dengan keterangan", with clicking a group or broker row plotting its own net lots) EXEC-BROKER-PNL, ERRORS M600 (2026-12-06): at the default filters the group is every broker-side, whose net lots sum to 0 every session (BREN and BBCA 3M: all 63 sessions; Foreign and Domestic are exact mirrors), so the stock window's net lots pane is empty (now a note) and the table's "Group net lots" is 0 for every stock. Options: (A) keep it, with the note; (B) the pane plots Foreign against Domestic net; (C) the default group is the sides still holding at the end; (D) also change the table's default figures to a meaningful split | 2026-12-06 with context | what the group figures mean at the defaults | before the Broker P&L goes live |
   | UD141 | EXEC-BROKER-PNL, ERRORS M601 (2026-12-06): after the fix a stock opened for the first time takes 1.5-2.5 s on the beta (TLKM 1.5 s, was 4.0 s; warm 0.25 s); the rest is the Terminal bundle and its storage downloads per stock. Options: (A) keep it; (B) serve the stock window from the broker-pnl-worker's memory (it holds the presets' broker days and closes; it would need the candles and the older days, and it skips the plan's per-ticker quota, a decision); (C) keep a small server cache warm with the most viewed stocks after each publish (it counts against no user quota if read by a service account) | 2026-12-06 with context | the first open of a stock | before the Broker P&L goes live |
   | UD142 | (answered 2026-12-06: "ok pakai A, bangun usulan filternya": definition A, the window filter strips as proposed) EXEC-BROKER-PNL (2026-12-06): the inventory panel's per-broker "correlation during period" (definition: same-day net vs return, as the page's Corr.; or inventory vs price level; or net vs next days' return) and the filters of the expanded windows (Close and avg cost, Who holds the inventory, Depth vs size), proposed with context | 2026-12-06 with context | the inventory panel and the windows' filters | before building them |
-  | UD143 | ERRORS M603 (2026-12-06): 30 Python files call the Railway CLI without the project ID and stop at "No linked project" in a session that cannot run `railway link` (the M340 check of this deploy did; worked around by hand). Proposal: one helper that adds the project and environment IDs to every call, and a test that refuses a call without them | 2026-12-06 with context (the EXEC-ALPHA-INDICATORS deploy report) | the M340 check, the restart, the live checks and the `*_dev.py` checks in such a session | before the next deploy from a session like this one |
+  | UD143 | (answered 2026-12-06: "Ok kerjakan sekarang perbaikan UD143 - masukan exec dulu"; EXEC-RAILWAY-CLI-SCOPE) ERRORS M603 (2026-12-06): 30 Python files call the Railway CLI without the project ID and stop at "No linked project" in a session that cannot run `railway link` (the M340 check of this deploy did; worked around by hand). Proposal: one helper that adds the project and environment IDs to every call, and a test that refuses a call without them | 2026-12-06 with context (the EXEC-ALPHA-INDICATORS deploy report) | the M340 check, the restart, the live checks and the `*_dev.py` checks in such a session | before the next deploy from a session like this one |
   | UD92 | (answered 2026-11-30: "UD92 OK" for (1)-(4) as recommended: sort by one column, a ticker search ignores the Period, stocks only, a "New" mark; the go for C0 and C1-C4 asked again, separately in the chat) EXEC-CORP-ACTION (2026-11-30): page decisions from the audit: (1) a column-head click sorts by that column only (as the Screener) or adds a level (as the HTML); (2) a ticker search shows all its events whatever the Period, or stays within it; (3) stocks only, or ETFs and funds too (R-LQ45X, XCID); (4) a "New" mark on events first seen in the latest Stockbit round (`first_seen_at`); and the go for C0 (a read-only job on orc-test-runner, an upload) and C1-C4 on the branch and dev | 2026-11-30 with context | EXEC-CORP-ACTION | before C0 |
 - **Carried open parts (AGENTS.md "Findings and fixes", rule 1: a part left open has an owner and a trigger).** From
   the test-out of 2026-11-22 (`wf_c72ae04c-a73`) and its fix round:
@@ -19444,3 +19444,43 @@ data sintetis di browser; sesudah deploy: pengunjung kedua situs mendapat build 
 tanpa nama atau id keenamnya. Belum: cek admin di beta dengan data asli (Part A langkah 12, termasuk round trip layout
 CRIT-1 untuk indikator lab) dan cek pertama oleh agen lain (RECHECK.md `feature/alpha-indicators-I61-I62`,
 `feature/alpha-indicators-FL53-FL56`, menunggu persetujuan user untuk satu ronde cek).
+
+## EXEC-RAILWAY-CLI-SCOPE — setiap panggilan Railway CLI di skrip menyebut ID project dan environment (UD143, ERRORS M603; go user 2026-12-06)
+
+**Keputusan user 2026-12-06 (verbatim):** "Ok kerjakan sekarang perbaikan UD143 - masukan exec dulu."
+
+**Masalahnya (ERRORS M603, terverifikasi):** 30 file Python di `scripts/`, `verification/` dan `apps/` memanggil
+Railway CLI tanpa `-p <project>`, sehingga CLI butuh project yang di-*link* ke folder. Di sesi cloud seperti ini
+`railway link` ditolak (kredensial proxy menjawab query project, menolak query `me`), jadi panggilan itu berhenti di
+"No linked project" (cek M340 deploy 2026-12-06 sempat terhenti di `pgq.py`).
+
+**Rencana:**
+1. Satu helper bersama yang membangun panggilan CLI dengan ID project dan environment dari `PROJECT_CONTEXT.md`
+   (`-p`, `-e`), dan memilih kredensial seperti M589/M433 (`RAILWAY_TOKEN` ditinggal bila Railway menolaknya).
+2. Ke-30 file memakai helper itu (perilaku lain tidak berubah; hanya cakupan project yang ditulis).
+3. Tes yang gagal bila ada panggilan `['railway', ...]` di repo tanpa ID project (kecuali perintah yang memang tidak
+   butuh, misalnya `--version`), supaya skrip baru ikut aturan.
+4. Uji: `restart_postgres.py` (mode cek) dan `pgq.py` jalan di sesi ini tanpa link; tes repo yang relevan.
+5. Catatan: ERRORS M603 (status), UD143 dijawab, RECHECK ledger (`waiting`). Tidak ada deploy: skrip ini dijalankan
+   agen, tidak dipakai service.
+
+**Status 2026-12-06:** dicatat; dikerjakan.
+
+## EXEC-CROSSHAIR-FLING — crosshair Terminal tertinggal saat chart dilempar (laporan user 2026-12-06)
+
+**Laporan user 2026-12-06 (verbatim):** "Also ada bug Di mana misalkan saya hold mouse klik kiri di flowchart. Kemudian
+tangan saya while I'm holding the mouse klik kiri, while at the same time saya lempar/ geser mouse ke kanan dengan cepat.
+Expected behavior adalah chart tersebut akan ke kiri. Nah, yang jadi masalah ada crosshair-nya kayak stuck gitu. Coba kau
+lihat vid terlampir. Lakukan pengecekan dan sekalian di benerin nanti. - masukan exec." (video 6,7 detik, ANTM di
+Terminal beta).
+
+**Yang terlihat di video (dibaca per 0,5 detik):** saat chart meluncur sesudah dilempar, garis vertikal crosshair tidak
+berada di bawah kursor: ia ikut bergeser bersama candle (tanggal di legenda berubah dari 2021 ke 2018) sementara kursor
+"+" di tempat lain; baru menyatu lagi ketika luncuran melambat.
+
+**Rencana:** cari akar masalah di kode chart (lightweight-charts 5.2.1 dan sinkronisasi crosshair antar panel di
+`apps/edge-bff/terminal/src/app/`), perbaiki untuk semua panel (harga, Flow, indikator) bukan hanya satu, tambah tes yang
+mereproduksi luncuran, jalankan look check Terminal (`look_check11.mjs`) bila tampilan tersentuh. Deploy ke beta hanya
+dengan konfirmasi user.
+
+**Status 2026-12-06:** dicatat; pemeriksaan dimulai.
