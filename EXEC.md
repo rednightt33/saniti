@@ -19377,6 +19377,10 @@ Rp1" "B: buat kunci khusus dulu" "Batas memori Screener (UD133) ... boleh".
   judul daftar dan dilebarkan, subjudul dua tabel Stock detail dihapus, tombol Who holds the inventory satu baris dengan
   judul dan jarak kolom rata. Dibangun di `835bef2f`, `3c5b3221`, `9971aaa6`, `fb8481f2`, `26910c68`; disetujui user
   ("oke, jalankan cek lalu deploy ke beta"). Look check sekali pada build final (ERRORS M610: urutan cek).
+- **Live (user 2026-12-06, verbatim):** "ok, lanjut deploy ke live", lalu setelah daftar semua yang ikut pindah (118 commit;
+  Broker P&L hanya untuk admin karena belum ada paket yang memegang kapabilitasnya; indikator Alpha tetap lab): "Oke,
+  jalankan." `live` `c5ddd6a5` → `37ef9a05`, edge-bff-live `ac4309fa` SUCCESS, smoke HTTP dan browser lolos
+  (RAILWAY_CHANGELOG 2026-12-06).
 - **Persetujuan user 2026-12-06 (verbatim):** "tidak usah tunggu CI hijau, langsung deploy. then pengecekan CI
   afterwards." Deploy berjalan sejak 06:25 UTC (catatan RAILWAY_CHANGELOG saat selesai).
 - **Deploy selesai 2026-12-06 07:05 UTC (RAILWAY_CHANGELOG 2026-12-06):** beta `6237921f`; `broker-pnl-worker` berjalan

@@ -1,5 +1,22 @@
 # Railway changelog
 
+## 2026-12-06 — The live site on `37ef9a05` (`c5ddd6a5` → `37ef9a05`, 118 commits): the Broker P&L page (admin only), logos on the Screener and Backtest, the Screener's ticker and filter icons, flow output names, the Terminal's crosshair after a throw; the Alpha group's indicators stay lab
+
+- **The user's words (2026-12-06):** "ok, lanjut deploy ke live", then, after the list of everything that moves
+  (`scripts/live_diff.py --sites`: 118 commits; the Broker P&L tab released but no plan holds its capability, so the
+  admin only; FL53-FL56, I61, I62 lab, off on the live site; the four migrations of 2026-12-06 already on the shared
+  database): "Oke, jalankan."
+- **Before:** the target is the commit the beta runs (`/version` `37ef9a05`); its CI completed green (three duplicate
+  jobs cancelled, each with a green run); no active user run (`edge_jobs` 0, `orc_turns` 0).
+- **`live` `c5ddd6a5` → `37ef9a05`** (fast-forward): `edge-bff-live` `ac4309fa` SUCCESS; the live site's `/version`
+  `37ef9a05`.
+- **Smoke from outside:** HTTP (`verification/edge_multiuser/live_smoke/http_smoke.py`): `/ready` 200, 68 routes, none
+  unexpected (15 beta-only 404, 51 gated 401, 2 made-up relay paths 404). Browser (`browser_smoke.cjs`, /terminal): the
+  Terminal opens, no Monitor or lab tab, no model list asked; the two 401s are a visitor's session read. The rail lists
+  Broker P&L as it lists every released tab; a visitor who opens it reads "Sign in to open Broker P&L" and no data
+  (its visitor example answers 404: the page has no example, as decided).
+- **Rollback:** `live` back to `c5ddd6a5` (EXEC option A), or edge-bff-live redeploy `5cedd8b2`.
+
 ## 2026-12-06 — The beta on `37ef9a05`: the Broker P&L windows revised (a window keeps its own stock and filters, one broker spot beside each table's title, ten inventory layers, the Corr. as a number, one pressed pill, charts follow a theme change); the live site unchanged on `c5ddd6a5`
 
 - **The user's words (2026-12-06):** "oke, jalankan cek lalu deploy ke beta", after the standalone HTMLs of the revision
