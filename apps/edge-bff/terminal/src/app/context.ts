@@ -181,6 +181,8 @@ export interface Ctx {
   /* EXEC-TERMINAL-PANELS: drag a period on the main chart (rangeSelect.ts) */
   selectRangeOnChart: (done: (from: string, to: string) => void, cancelled?: () => void) => void;
   crosshairAt: (i: number | null) => void;           // flow.ts: both charts' crosshair on session i
+  chartLeads: () => boolean;                         // flow.ts: the pointer is over the price chart (it leads the crosshair, ERRORS M604)
+  flowLeads: () => boolean;                          // flow.ts: the pointer is over the Flow chart
   /* EXEC-TERMINAL-FRESH: the last session with broker data (N - 1 when none is missing); later sessions are no data */
   brokerEnd: number;
   /* EXEC-TERMINAL-WM: each candle's last session date (= dates for daily candles); the first view of the timeframe */
