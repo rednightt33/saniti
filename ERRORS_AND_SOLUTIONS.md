@@ -8910,7 +8910,7 @@ in its staleness check.
   line 610. Fourth recurrence: a script that moves the pointers by each file's line diff (the one used here, in the
   session's scratchpad) is proposed to the user (M585).
 
-### M606 — Screener and Backtest: a flow indicator's outputs named by their keys ("Fa greater than", "Vol z"), not as the Terminal names them ("FA", "Volume z-score") (2026-12-06; fixed in `1f2b4241` on the branch, not deployed; tested by its author only)
+### M606 — Screener and Backtest: a flow indicator's outputs named by their keys ("Fa greater than", "Vol z"), not as the Terminal names them ("FA", "Volume z-score") (2026-12-06; fixed in `1f2b4241`, on the beta since 2026-12-06 (`1ccc5176`); tested by its author only)
 
 - **Symptom (the user's screenshot, 2026-12-06: "font FA harusnya CAPS."):** in the Screener's Add a condition, FL54
   Alpha Block Frequency Anomaly offered "Fa greater than", "Fa spike ...", "Vol z ...", while the Terminal's legend and
@@ -8935,10 +8935,10 @@ in its staleness check.
 - **Covers / does not cover:** covers the Screener and the Backtest (one entry builder). Does not rename the outputs of
   the older flows that have no draw label (none read wrongly today); a new flow output gets its shown name by a draw
   label in `scripts/build_flow_registry.py`.
-- **Status:** FIXED on the branch (`1f2b4241`), tested by its author only (RECHECK.md).
+- **Status:** FIXED (`1f2b4241`), on the beta since 2026-12-06 (`1ccc5176`), tested by its author only (RECHECK.md).
 - **Lesson:** a page shows the registry's names; a name made from a key is a fallback only where the registry has none.
 
-### M605 — `scripts/set_postgres_memory.py` refuses every change since 2026-11-21: its pattern misses the `cpu: 1` now on the Postgres line (2026-12-06; fixed in `d218a235` on the branch, a script only, nothing deployed; tested by its author only)
+### M605 — `scripts/set_postgres_memory.py` refuses every change since 2026-11-21: its pattern misses the `cpu: 1` now on the Postgres line (2026-12-06; fixed in `d218a235`, a script only, on `main` and the beta since 2026-12-06 (`1ccc5176`); tested by its author only)
 
 - **Symptom (found in passing, not run):** `set_postgres_memory.py` finds the Postgres limit in `.railway/railway.ts` with
   `LINE` (`scripts/set_postgres_memory.py:37`): `Postgres.deploy = { limitOverride: { containers: { memoryBytes: N } } };`.
@@ -8962,11 +8962,11 @@ in its staleness check.
   `railway.ts` writes found no third). Does not run the script itself: its check mode edits `railway.ts` and calls
   `railway config plan`, which needs the Railway SDK (`npm install railway`) not installed in this session; the test
   works on the file's text.
-- **Status:** FIXED on the branch (`d218a235`), tested by its author only (RECHECK.md).
+- **Status:** FIXED (`d218a235`), on `main` and the beta since 2026-12-06 (`1ccc5176`), tested by its author only (RECHECK.md).
 - **Lesson:** a script that edits a file by pattern has a test against the file as it is in the repository, so a change
   of the file turns red at once.
 
-### M604 — Terminal: after a throw the chart glides on and its crosshair rides along with the candles, off the pointer (2026-12-06; fixed in `21b0ae6e` on the branch, not deployed; tested by its author only)
+### M604 — Terminal: after a throw the chart glides on and its crosshair rides along with the candles, off the pointer (2026-12-06; fixed in `21b0ae6e`, on the beta since 2026-12-06 (`1ccc5176`); tested by its author only)
 
 - **Symptom (the user on the beta, 2026-12-06, a 6.7 s video of ANTM):** "saya hold mouse klik kiri ... saya lempar/
   geser mouse ke kanan dengan cepat. Expected behavior adalah chart tersebut akan ke kiri. Nah, yang jadi masalah ada
@@ -8990,12 +8990,12 @@ in its staleness check.
   handler in `src/app` that moves another chart skips an echo); `verification/terminal_api/terminal_look/fling_check.mjs`
   throws the price chart in a browser and reads the line from the canvases: before the fix 178-282 px for a pointer at
   877 (FAIL), after it within 4 px (PASS). Terminal vitest 1228, `look_check11.mjs` PASS.
-- **Status:** FIXED in `21b0ae6e` on the branch, not deployed. Tested by its author only. Not covered: a throw on the
+- **Status:** FIXED in `21b0ae6e`, on the beta since 2026-12-06 (`1ccc5176`). Tested by its author only. Not covered: a throw on the
   Flow chart did not glide in the check (no crosshair drift there; why it does not glide is not examined).
 - **Lesson:** a chart that copies a position to another chart listens only while the pointer is on it; what the library
   fires back for a position set from code is an echo, not the user's hand.
 
-### M603 — The repository's Railway CLI calls stopped at "No linked project" in a session whose `railway link` is refused (2026-12-06; fixed in `6fa1fae4` on the branch, scripts the agent runs (no service deploys them); tested by its author only)
+### M603 — The repository's Railway CLI calls stopped at "No linked project" in a session whose `railway link` is refused (2026-12-06; fixed in `6fa1fae4`, scripts the agent runs (no service deploys them), on `main` and the beta since 2026-12-06 (`1ccc5176`); tested by its author only)
 
 - **Symptom:** during the EXEC-ALPHA-INDICATORS beta deploy, `python3 scripts/restart_postgres.py` (the M340 check)
   stopped at "pgq: the pgweb login could not be read from Railway (no working Railway credential)"; by hand,
@@ -9029,7 +9029,7 @@ in its staleness check.
   market-ai-orc --environment dev -- ...` in `scripts/benchmark_*.py`): a person or agent who types them in such a
   session still needs `-p`. Not concerned: the GraphQL callers (`flow_data_check.py`, `measure_dev.py`, `e2e_dev.py`,
   `restart_postgres.py`), which send the IDs themselves.
-- **Status:** FIXED in `6fa1fae4` on the branch (scripts the agent runs; no service deploys them). Checked in this
+- **Status:** FIXED in `6fa1fae4`, on `main` and the beta since 2026-12-06 (`1ccc5176`; scripts the agent runs, no service deploys them). Checked in this
   session, with no folder linked: `pgq.py` read the pgweb login from Railway and answered `SELECT 1` (6 of 7 tries; the
   first failed once with the session credential and did not recur; the message now carries the CLI's reason. Suspected, not
   verified: a passing network failure, as a `deployment list` of screener-worker showed minutes later, "Failed to fetch: error

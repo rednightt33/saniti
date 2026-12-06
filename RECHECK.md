@@ -41,10 +41,10 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Fitur: logo perusahaan di Screener dan Backtest | `feature/logos-screener-backtest` | Issuer logos beside the tickers of the Screener and the Backtest (the user 2026-12-06: "tambahkan company logo di screener dan backtest") | `62112bab` | beta |
 | Fitur: indikator lab baru (EXEC-ALPHA-INDICATORS) | `feature/alpha-indicators-I61-I62` | Lab technical indicators I61 Alpha Bullish Price Structure and I62 Alpha Block Money Anomaly | `4238b841` | beta |
 | Fitur: indikator lab baru (EXEC-ALPHA-INDICATORS) | `feature/alpha-indicators-FL53-FL56` | Lab Flow indicators FL53 Alpha Frequency Analyzer, FL54 Alpha Block Frequency Anomaly, FL55 Foreign Strength, FL56 Broker Strength | `4238b841` | beta |
-| Fitur: grup Alpha, FL53 dan Screener (EXEC-ALPHA-GROUP) | `feature/alpha-group-pickers` | An Alpha group in the indicator pickers of the Terminal, the Screener and the Backtest | `1f2b4241` | branch |
-| Fitur: grup Alpha, FL53 dan Screener (EXEC-ALPHA-GROUP) | `feature/fl53-colour-bars-above` | FL53 'Colour bars above': the FA bars above the chosen line in the user's colour | `1f2b4241` | branch |
-| Fitur: grup Alpha, FL53 dan Screener (EXEC-ALPHA-GROUP) | `feature/screener-ticker-plain` | The Screener table's ticker as plain dark text, no filled badge | `1f2b4241` | branch |
-| Fitur: grup Alpha, FL53 dan Screener (EXEC-ALPHA-GROUP) | `feature/screener-filter-icons-more-filters` | The Screener's active-filter icons open More filters at the filter's group | `1f2b4241` | branch |
+| Fitur: grup Alpha, FL53 dan Screener (EXEC-ALPHA-GROUP) | `feature/alpha-group-pickers` | An Alpha group in the indicator pickers of the Terminal, the Screener and the Backtest | `1f2b4241` | beta |
+| Fitur: grup Alpha, FL53 dan Screener (EXEC-ALPHA-GROUP) | `feature/fl53-colour-bars-above` | FL53 'Colour bars above': the FA bars above the chosen line in the user's colour | `1f2b4241` | beta |
+| Fitur: grup Alpha, FL53 dan Screener (EXEC-ALPHA-GROUP) | `feature/screener-ticker-plain` | The Screener table's ticker as plain dark text, no filled badge | `1f2b4241` | beta |
+| Fitur: grup Alpha, FL53 dan Screener (EXEC-ALPHA-GROUP) | `feature/screener-filter-icons-more-filters` | The Screener's active-filter icons open More filters at the filter's group | `1f2b4241` | beta |
 
 ## Menunggu uji ulang: 320 item
 
@@ -91,9 +91,9 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Broker P&L: kecepatan klik | EXEC-BROKER-PNL | 3 | 0 | 3 | 0 | 0 | 0 |
 | CI: catatan dan penunjuk dokumen | EXEC-BROKER-PNL | 1 | 0 | 1 | 0 | 0 | 0 |
 | Dokumen onboarding indikator | EXEC-INDICATOR-ONBOARDING-DOCS | 1 | 0 | 1 | 0 | 0 | 0 |
-| Terminal: crosshair | EXEC-CROSSHAIR-FLING | 1 | 0 | 0 | 1 | 0 | 0 |
-| Scripts: Railway CLI | EXEC-PG-MEMORY-SCRIPT, EXEC-RAILWAY-CLI-SCOPE | 2 | 0 | 0 | 2 | 0 | 0 |
-| Screener and Backtest: flow output names | EXEC-ALPHA-GROUP | 1 | 0 | 0 | 1 | 0 | 0 |
+| Terminal: crosshair | EXEC-CROSSHAIR-FLING | 1 | 0 | 1 | 0 | 0 | 0 |
+| Scripts: Railway CLI | EXEC-PG-MEMORY-SCRIPT, EXEC-RAILWAY-CLI-SCOPE | 2 | 0 | 2 | 0 | 0 | 0 |
+| Screener and Backtest: flow output names | EXEC-ALPHA-GROUP | 1 | 0 | 1 | 0 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -610,20 +610,20 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M604` | After a throw the chart glides on and its crosshair rides along with the candles, off the pointer | `21b0ae6e` | branch | M604 | 0 |
+| `errors/M604` | After a throw the chart glides on and its crosshair rides along with the candles, off the pointer | `21b0ae6e` | beta | M604 | 0 |
 
 ### Scripts: Railway CLI (2)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M605` | scripts/set_postgres_memory.py refused every change: its pattern missed the cpu: 1 on the Postgres line | `d218a235` | branch | M605 | 0 |
-| `errors/M603` | The repository's Railway CLI calls stopped at "No linked project" in a session whose railway link is refused | `6fa1fae4` | branch | M603 | 0 |
+| `errors/M605` | scripts/set_postgres_memory.py refused every change: its pattern missed the cpu: 1 on the Postgres line | `d218a235` | beta | M605 | 0 |
+| `errors/M603` | The repository's Railway CLI calls stopped at "No linked project" in a session whose railway link is refused | `6fa1fae4` | beta | M603 | 0 |
 
 ### Screener and Backtest: flow output names (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M606` | Screener and Backtest named a flow indicator's outputs by their keys ("Fa greater than", "Vol z") instead of the Terminal's names | `1f2b4241` | branch | M606 | 0 |
+| `errors/M606` | Screener and Backtest named a flow indicator's outputs by their keys ("Fa greater than", "Vol z") instead of the Terminal's names | `1f2b4241` | beta | M606 | 0 |
 
 ## Hitungan per status
 

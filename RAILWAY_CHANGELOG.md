@@ -1,5 +1,37 @@
 # Railway changelog
 
+## 2026-12-06 — The beta on `1ccc5176`: the Alpha group, FL53 "Colour bars above", the Screener's ticker and filter icons, flow output names (EXEC-ALPHA-GROUP, M606), the crosshair after a throw (M604), scripts M603 and M605; backtest-worker uploaded; the live site unchanged on `c5ddd6a5`
+
+- **The user's words (2026-12-06):** asked with context (what moves from `9b2e03f9` to `1ccc5176`, 14 commits; the
+  order M340 check, backtest-worker upload, `main` fast-forward; the shared workers change for both sites, their
+  versions change so saved screens are re-reviewed once; the live pages unchanged): "Yes, please deploy ke beta."
+- **Before:** no deployment waiting or building (Railway, 14:05 UTC). The beta on `9b2e03f9`.
+- **CI before the upload (Wait for CI off; the user 2026-12-06: deploys do not wait for green, CI is read and a red run
+  reported):** `1ccc5176` Backtest look-ahead gate 47656766451, Generated files 47656766463 and record statuses
+  47656766418 green, Backend tests 47656766376 running; the same code at `dbfc7123`: Backtest page smoke 47656756890
+  and image builds 47656756872 green (its other runs cancelled by the next push). The `main` push's runs: page smoke
+  47659141322, image builds 47659141345 and record statuses 47659141272 green; Backend tests 47659141256, the
+  look-ahead gate 47659141344 and Generated files 47659141304 read to their end after the deploy.
+- **M340 check** (`scripts/restart_postgres.py`, check mode, 14:07 UTC): `user_runs` `edge_jobs` 0, `orc_turns` 0,
+  active statements 0 (its REFUSED verdict concerns a restart, not asked: memory 0.27 GB, a cron due).
+- **Order (worker first):**
+  1. **backtest-worker `752dacf2`** SUCCESS 14:08 UTC: CLI upload of `git archive 1ccc5176` of its Dockerfile's COPY
+     paths with the Dockerfile (75 files; `railway up --path-as-root -p <project> --service backtest-worker -e dev`,
+     with `RAILWAY_TOKEN` unset, ERRORS M589); start line `engine_version="ce7c88fc3f147fa8"`,
+     `registry_version="59aa2d072cf43d75"`, the values the commit computes (the indicator registry gained
+     `collections`; no formula changed).
+  2. **`main` `9b2e03f9` → `1ccc5176`** 14:09 UTC (fast-forward): `edge-bff` `499ef98a` and `screener-worker`
+     `4874588f` SUCCESS (its start at 14:09:47, the data swap at 14:10:14); every other service SKIPPED (their watch
+     paths untouched). The beta's `/version` names `1ccc5176`, `/ready` 200.
+- **Checks:** `verification/edge_multiuser/live_smoke/http_smoke.py` on both sites: a visitor gets the public builds,
+  `lab_worker_file` and `lab_probe_file` 404 for `terminal-app` and `backtest-app`. The beta's public bundles of the
+  Terminal, Backtest and Screener hold none of the lab ids or names (FL53-FL56, I61, I62, their names, `bar_color`);
+  two of them hold the collection name "Alpha" (the released I54, I56-I60). The admin's check on the beta is the user's.
+- **The live site:** unchanged on `c5ddd6a5`, `/ready` 200; it shares backtest-worker and screener-worker (their catalog
+  gains `collections` and the flow outputs' `label`, fields the live pages ignore).
+- **Rollback:** backtest-worker redeploy `9c21ed69`; edge-bff redeploy `a7744449` (`9b2e03f9`); screener-worker
+  redeploy `6667903d`.
+
 ## 2026-12-06 — The beta on `9b2e03f9`: six lab indicators (EXEC-ALPHA-INDICATORS: I61, I62, FL53-FL56) for the admin on the beta; backtest-worker uploaded; the live site unchanged on `c5ddd6a5`
 
 - **The user's words (2026-12-06):** asked with context (the shared workers change for both sites and saved screens are

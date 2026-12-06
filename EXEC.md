@@ -19467,7 +19467,8 @@ Railway CLI tanpa `-p <project>`, sehingga CLI butuh project yang di-*link* ke f
 5. Catatan: ERRORS M603 (status), UD143 dijawab, RECHECK ledger (`waiting`). Tidak ada deploy: skrip ini dijalankan
    agen, tidak dipakai service.
 
-**Status 2026-12-06:** selesai di branch (`6fa1fae4`), tanpa deploy (skrip yang dijalankan agen). `scripts/railway_cli.py`
+**Status 2026-12-06:** selesai (`6fa1fae4`), di `main` sejak 2026-12-06 (`1ccc5176`; skrip yang dijalankan agen, tidak ada
+layanan yang ter-deploy olehnya). `scripts/railway_cli.py`
 memasang `RAILWAY_PROJECT_ID` dan `RAILWAY_ENVIRONMENT_ID` (berlaku untuk semua subperintah, termasuk `railway config`
 yang tidak punya `--project`) dan meninggalkan `RAILWAY_TOKEN` yang ditolak (M589); 38 file Python memakainya; tes
 `scripts/tests/test_railway_cli_scope.py` (job CI `railway-cli-scope`) menolak panggilan tanpa project di Python, shell dan
@@ -19503,7 +19504,8 @@ tidak di bawah kursor diabaikan; event hapus (kursor keluar) tetap diteruskan. D
 `fling_check.mjs` di browser (sebelum: garis di 178-282 px untuk kursor di 877, FAIL; sesudah: dalam 4 px, PASS),
 Terminal vitest 1228, look_check11 PASS. Diuji oleh pembuatnya saja (RECHECK `errors/M604`).
 
-**Status 2026-12-06:** diperbaiki di branch, belum di-deploy (menunggu konfirmasi user).
+**Status 2026-12-06:** diperbaiki (`21b0ae6e`), di beta sejak 2026-12-06 (`1ccc5176`, konfirmasi user "Yes, please deploy ke
+beta."; RAILWAY_CHANGELOG.md); diuji oleh penulisnya saja (RECHECK.md).
 
 ## EXEC-PG-MEMORY-SCRIPT — `set_postgres_memory.py` membaca baris memori Postgres apa pun isi lainnya (ERRORS M605, UD144; go user 2026-12-06)
 
@@ -19518,7 +19520,7 @@ Terminal vitest 1228, look_check11 PASS. Diuji oleh pembuatnya saja (RECHECK `er
 `.railway/railway.ts` yang ada di repo, supaya perubahan file langsung memerahkan tes. Tidak ada deploy dan tidak ada
 perubahan memori: hanya skripnya (mode cek tidak dijalankan karena mengedit `railway.ts`; tes memakai salinan teks).
 
-**Status 2026-12-06:** selesai di branch (`d218a235`): pola baru, `scripts/tests/test_railway_ts_patterns.py` (7 tes; 4
+**Status 2026-12-06:** selesai (`d218a235`), di `main` sejak 2026-12-06 (`1ccc5176`): pola baru, `scripts/tests/test_railway_ts_patterns.py` (7 tes; 4
 gagal dengan pola lama), dijalankan CI di job `railway-cli-scope`. Dites oleh penulisnya saja (RECHECK.md, `errors/M605`).
 
 ## EXEC-ALPHA-GROUP — grup indikator Alpha, warna batang FL53, label FA, ticker Screener, chip filter aktif (permintaan user 2026-12-06)
@@ -19562,7 +19564,8 @@ gagal dengan pola lama), dijalankan CI di job `railway-cli-scope`. Dites oleh pe
 Tes yang relevan per halaman, look check Terminal bila tampilan Terminal tersentuh, gerbang look-ahead untuk FL53 (hanya
 tampilan, rumus tidak berubah). Deploy ke beta hanya dengan konfirmasi user.
 
-**Status 2026-12-06:** dibangun di branch (`1f2b4241`), belum di-deploy; diuji oleh penulisnya saja (RECHECK.md: empat
+**Status 2026-12-06:** dibangun (`1f2b4241`), di beta sejak 2026-12-06 (`1ccc5176`, konfirmasi user "Yes, please deploy ke
+beta."; RAILWAY_CHANGELOG.md); situs live tetap `c5ddd6a5`; diuji oleh penulisnya saja (RECHECK.md: empat
 fitur `to_check`, perbaikan M606 `waiting`).
 - Rencana 1 berubah bentuk: tanda di registry adalah `collections: ["Alpha"]` (bukan `alpha`), supaya grup lain bisa
   ditambah dengan cara yang sama; ketiga halaman menurunkan grup dari tanda itu. Di build publik grup Alpha berisi I54,
