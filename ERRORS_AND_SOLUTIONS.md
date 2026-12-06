@@ -8903,6 +8903,30 @@ in its staleness check.
   line 610. Fourth recurrence: a script that moves the pointers by each file's line diff (the one used here, in the
   session's scratchpad) is proposed to the user (M585).
 
+### M599 — Onboarding documents still said 53 indicators, the next id I54 and the Screener "BRANCH, not deployed" (2026-12-06; fixed in the documents on the branch; documentation only, nothing deployed)
+
+- **Symptom:** the user's review of `main` before new indicators (2026-12-06): `INDICATOR_BETA_TO_LIVE.md` gave the next
+  id as "I54 after I53" and pinned counts of 53, while `indRegistry.json` holds I01-I60 (122 outputs) and the page tests
+  pin 60 (`terminal/tests/calc/edge.test.ts` "has the 60 registry keys", `screener/tests/core/registry.test.ts`);
+  `SCREENER_ONBOARDING.md` labelled 59 places BRANCH ("not deployed", "service does not exist", "migration not
+  applied") though the Screener is released on the live site since 2026-11-20, and described flow as the October
+  proposal (FL01-FL20 catalog entries, `broker_window`, a refusal at `condition.ts:192`) though the Screener reads
+  FL01-FL52 from `flowRegistry.json` over the P4 broker day files; `BACKTEST_END_TO_END.md` and `LIVE_PROMOTION.md`
+  said 53.
+- **Root cause (verified):** counts and statuses were written as numbers and labels in prose. The release of I54-I60
+  (EXEC-PINE-INDICATORS, 2026-11-26) moved the tests' pins, which fail when wrong, but no check reads the prose; the
+  Screener's header asked for each BRANCH to become FACT at the deploy, and no step of the deploy did it. The pointer test
+  (`onboarding_pointers.test.ts`) checks file:line pointers only. **Class:** any hand-written count, next id or status in
+  a document that a release changes (the onboarding guides, the formula documents' prose, the feature notes).
+- **Solution:** the four documents now give counts with their date and say to read the count or the next id from the
+  registry; the Screener's status says what is deployed with its evidence (deployments, `APPLIED.sha256`, the live
+  site's release), every BRANCH reads FACT, and the October flow design is marked historical where it remains. The
+  pointer test passes (2/2). Not built (a proposal for the user): a test that compares the counts these guides state
+  with the registries.
+- **Status:** FIXED in the documents on the branch. Tested by its author only (pointer test, `git diff --check`).
+- **Lesson:** a document states a count or a next id with its date and the file it is read from; a release that moves a
+  test's pin also searches the guides for the old number.
+
 ### M598 — CI records and screener-worker red on the branch: a ledger row named an agent's pre-cherry-pick hash, and two onboarding pointers moved (2026-12-06; fixed in `569143fd` on the branch; tested by its author only)
 
 - **Symptom:** CI at `c615ca8b`: job records, `scripts/tests/test_recheck_ledger.py:91` "fix commits not in git:

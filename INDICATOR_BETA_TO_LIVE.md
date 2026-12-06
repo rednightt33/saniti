@@ -17,6 +17,11 @@ gate, the derived counts, the Screener overlay test), then released by Part B st
 on-site steps (Part A 11-13, Part B 5-8) were not run (no deploy); the formula test of Part A step 7 is there because the
 run showed that the page tests never see a lab formula. The files and lines it changed are cited.
 
+**Ids in this guide (updated 2026-12-06).** The examples say I54 (and FL53): the ids of the dry run of 2026-11-23.
+I54-I60 are now the seven Pine indicators released on 2026-11-26 (EXEC-PINE-INDICATORS), and the registry holds I01-I60
+with 122 outputs and FL01-FL52. A new indicator takes the next free id read from the registry (I61 and FL53 on 2026-12-06);
+read every "I54" below as that id, and every count as the registry's count on the day.
+
 **Read with it:**
 - `SCREENER_ONBOARDING.md` §2.11 (the worked example of a released indicator, end to end: formula, registry, parity,
   overlay, tests, deploy order, records) and §3.2 (the one-page checklist). They predate the lab stage; this file says
@@ -52,8 +57,8 @@ Not covered by the lab stage:
 - [ ] Its definition settled with the user (SCREENER_ONBOARDING §2.11 Step 0): the outputs, the parameters with their
       defaults, minimums and steps, the reference it is checked against. **Causal only**: a value at bar t reads bars up
       to t, never later ones (the Backtest look-ahead gate refuses it otherwise).
-- [ ] Its id: the next free `I..` after the last row of `indRegistry.json` (I54 after I53), and a `key` (snake case) no
-      other entry has.
+- [ ] Its id: the next free `I..` after the last row of `indRegistry.json` (read it from the file: I61 after I60 on
+      2026-12-06), and a `key` (snake case) no other entry has.
 - [ ] Its Screener presentation (shape, test forms, synonyms, a 20-160 character description) from SCREENER_ONBOARDING
       §1.10 and §2.11 Step 4.
 
@@ -61,7 +66,9 @@ Not covered by the lab stage:
 
 All edits are on the session branch; one commit per indicator (or one per batch) is fine.
 
-1. **The formula wrapper, first lab indicator only.** `terminal/src/calc/indicators.ts` keeps its wrapper `def` and the
+1. **The formula wrapper, first lab indicator only. Done since the lab of I54-I60 (2026-11-23):** `def`, `srcOf`, `SRC`
+   and `Seg` are exported from `calc/indicators.ts` (re-checked 2026-12-06); skip this step unless one is private again.
+   What the step did: `terminal/src/calc/indicators.ts` keeps its wrapper `def` and the
    helpers a lab formula needs private (`function def`, `const srcOf`, `const SRC`, `interface Seg`: find them by symbol,
    the lines move). Export them (`export function def`, `export const srcOf`, `export const SRC`, `export interface Seg`); the
    formulas do not change. This changes `registry_version` and both engine versions once (the file is hashed): the
@@ -137,8 +144,9 @@ All edits are on the session branch; one commit per indicator (or one per batch)
      indicator, the lab one included, and fails if one has no formula in the process: `loader/register.mjs` registers the
      lab module in every process it starts) and in `apps/screener-worker`.
    - `node scripts/check_image_imports.mjs apps/backtest-worker/Dockerfile` and the Screener's.
-   - Expected changes: `registry_version`, both engine versions and `screener_registry_version`. Pinned counts of 53
-     indicators in the page tests do not change at the lab stage (the page tests see the public registry).
+   - Expected changes: `registry_version`, both engine versions and `screener_registry_version`. The pinned counts of
+     the page tests (60 indicators and 122 outputs on 2026-12-06) do not change at the lab stage (the page tests see the
+     public registry).
 10. **Commit and push the session branch; read its CI runs** (the whole suites; a red run is fixed before step 11).
 11. **The beta deploy, with the user's confirmation (AGENTS.md "Deploys").** Tell the user, before asking:
     - the shared workers change for **both** sites at this deploy: they compute the new formula for anyone whose allow
@@ -201,10 +209,12 @@ Only when the user names the indicator ("I54 boleh ke live"); never on a schedul
    - `releases.json`: its stage `released`;
    - `npm run registry` in `apps/backtest-worker` and `apps/edge-bff/screener`, then `registry:check` in both;
    - the release pins (the page tests count the public registry, which now holds it): `terminal/tests/calc/edge.test.ts`
-     (a row in its `REGISTRY` table and the count in "has the 53 registry keys"), `screener/tests/core/registry.test.ts`
+     (a row in its `REGISTRY` table and the count in "has the 60 registry keys", 2026-12-06),
+     `screener/tests/core/registry.test.ts`
      (the indicator and output counts, the shape counts of "keeps the shapes of report 6.9.1", the catalog counts),
      `screener/tests/core/metrics.test.ts` (the output count), `screener/tests/page/plain-words.test.ts` (the indicator
-     count); the dry run changed exactly these (53 to 54, 76 to 77, `osc` 25 to 26);
+     count); the dry run of 2026-11-23 changed exactly these (53 to 54, 76 to 77, `osc` 25 to 26),
+     and the release of I54-I60 on 2026-11-26 moved them from 53 to 60 indicators and 76 to 122 outputs (EXEC.md EXEC-PINE-INDICATORS);
    - the Screener golden (`screener/tests/core/golden-grammar.test.mjs`) keeps every recorded case and lets new ones in;
      record the new indicator's cases with `GOLDEN_UPDATE=1 npx vitest run tests/core/golden-grammar.test.mjs` in this
      commit;
@@ -306,7 +316,7 @@ the preview stage; LIVE_PROMOTION.md §7), so the first preview item's promotion
 
 0. **Can it be preview?** an indicator or a Flow indicator may be preview only when no shipped code but its own formula
    definition names or computes it (`tests/test_releases.py` `test_an_item_the_shipped_code_names_is_never_lab`, its
-   `FORMULA_HOME` rule): 36 of today's 53 indicators and 20 of the 52 Flow indicators qualify today; a new one qualifies
+   `FORMULA_HOME` rule): 36 of the 53 indicators and 20 of the 52 Flow indicators qualified when it was counted on 2026-11-23 (before I54-I60; the test decides per item); a new one qualifies
    when only its formula names it (checked on disk 2026-11-23 with I53 and FL22 at preview: every
    suite named below green). An item that another formula, a built-in, a worker or a page list names or computes stays lab or
    released, or that code moves first.
@@ -343,12 +353,12 @@ record (`--record-release` answers "there is no release to record"); then Part B
   `candles.test.ts` and `operators.test.ts` made derived, and a dry run like the indicator's (EXEC-MU-ACCOUNTS, Carried
   open parts). Preview (Part C): an indicator or a Flow indicator may be preview only when no shipped code but its own
   formula definition names or computes it (`tests/test_releases.py` `test_an_item_the_shipped_code_names_is_never_lab`,
-  its `FORMULA_HOME` rule): 36 of today's 53 indicators and 20 of the 52 Flow indicators qualify today; a new one
+  its `FORMULA_HOME` rule): 36 of the 53 indicators and 20 of the 52 Flow indicators qualified when it was counted on 2026-11-23 (before I54-I60; the test decides per item); a new one
   qualifies when only its formula names it; candle patterns, most Screener metrics and presets qualify
   as data. Its formula is public at that stage.
 
 ## Many indicators at once
 
 A batch follows the same steps once: one lab commit for all of them (Part A), one beta deploy; each release (Part B) may
-take one or several, by the user's words. The ids stay in order (I54, I55, ...); the release pins of Part B step 2
-change by the number released.
+take one or several, by the user's words. The ids stay in order (I61, I62, ... on 2026-12-06); the release
+pins of Part B step 2 change by the number released.

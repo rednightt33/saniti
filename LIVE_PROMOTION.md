@@ -100,7 +100,7 @@ admin saja yang bisa lihat, user paid tidak bisa lihat"; plan "B"; CONTRACT 8 "P
   stay private stays `lab`;
 - which items may be preview: an indicator or a Flow indicator may be preview only when no shipped code but its own
   formula definition names or computes it (`tests/test_releases.py` `test_an_item_the_shipped_code_names_is_never_lab`,
-  its `FORMULA_HOME` rule): 36 of today's 53 indicators and 20 of the 52 Flow indicators qualify today; a new one
+  its `FORMULA_HOME` rule): 36 of the 53 indicators and 20 of the 52 Flow indicators qualified when it was counted on 2026-11-23 (before I54-I60; the test decides per item); a new one
   qualifies when only its formula names it (checked on disk 2026-11-23 with I53 and FL22); candle patterns,
   most Screener metrics and presets as data; an item no worker gates by id may not (as for lab);
 - `scripts/live_diff.py` names the items at preview on the beta's side ("preview (on the live site for the admin only,
@@ -176,8 +176,8 @@ How a new piece of work enters:
   - The registry generators and both workers load that module (built, 3f TR-2: `@edge-lab`, `terminal/src/lab` in both
     engine versions; every process the workers' loader starts registers it, the tests and the look-ahead gate
     included). The workers' engine and registry versions change when the item is added. The Screener also needs its
-    overlay entry (`screener-overlay.json`). The page tests pin 53 indicators of the public registry: they change only
-    at the release.
+    overlay entry (`screener-overlay.json`). The page tests pin the public registry's counts (60 indicators and 122
+    outputs on 2026-12-06): they change only at the release.
   - Releasing it moves the formula into `calc/indicators.ts` and the stage to `"released"`, in one commit, with the
     page tests' pinned counts.
   - A lab Flow indicator's formula is registered from `terminal/src/lab/index.ts` with `calc/flow.ts` `registerFlow` and
