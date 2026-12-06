@@ -8903,6 +8903,41 @@ in its staleness check.
   line 610. Fourth recurrence: a script that moves the pointers by each file's line diff (the one used here, in the
   session's scratchpad) is proposed to the user (M585).
 
+### M600 — Broker P&L: at the default filters the group is every broker-side, so its net lots are 0 every session (2026-12-06; open: what the group figures show is the user's decision, UD140; the pane's note in `751f6984` on the branch)
+
+- **Symptom (the user on the beta, 2026-12-06):** "net lotsnya kok kosong yah": the stock window's "Group net lots per
+  session — cumulative (own scale)" pane is a flat 0 line for BREN 3M.
+- **Root cause (verified on the beta's real answers, 2026-12-06):** at the page's defaults (Show All, Investor All, All
+  brokers) the group is every Regular-board broker-side of the stock; every lot one side buys another side sells, so the
+  sum per session is exactly 0. BREN 3M and BBCA 3M: 0 on all 63 sessions; Foreign alone up to 386,676 (BREN) and
+  4,478,351 (BBCA) lots, Domestic its exact mirror (`scratchpad/bpreal/probe2.ts` over the captured stock answers).
+  **Class:** a group figure defined over "the selected sides" whose default selection is the whole market; the same holds
+  for the Stocks table's "Group net lots" (0 for every stock at the defaults), and "Net ÷ value", "Corr." and the up share
+  at the defaults rest only on the differences between buy and sell average prices, not on direction. The code computes
+  what the prototype defines; the definition is the open part.
+- **Solution so far:** the pane says in plain words why it is empty and how to see a direction (pick an Investor, Show or
+  Broker filter or a broker group) instead of a flat line; `tests/lots.test.ts` compares the pane with sums read from the
+  answer's rows. What the group figures show at the defaults is UD140.
+- **Status:** OPEN (UD140).
+- **Lesson:** a "group" figure is checked at its default selection on real data; a sum over every counterparty of a market
+  is zero by construction.
+
+### M599 — Broker P&L: a sort or a filter rebuilt the whole 849-row table (about 0.4 s per click) (2026-12-06; fixed in `751f6984` on the branch, not deployed; tested by its author only)
+
+- **Symptom (the user on the beta, 2026-12-06):** "untuk sort table juga rada lama, kayak ada delay"; "pas ngefilter disini
+  juga kayaknya rada berat, ada delay".
+- **Root cause (verified by the page agent's profile at 849 rows):** each sort and each filter rebuilt and laid out every
+  row of the table (about 290 ms of layout per sort) and redrew the scatter and cards even when their data had not
+  changed; the M597 fix had been measured on a 312-stock fixture, where the cost did not show. **Class:** a page drawing
+  all of a long list at once, measured below its real size.
+- **Solution:** above 160 rows the body draws only the rows in view plus 30 each way (column widths and scroll height
+  kept); a filter updates the toolbar, table, card heads and counts in place, the scatter and cards only when their data
+  changed; one shared number formatter. Median at 849 rows (click to next frame): sort 413 → 41 ms; Show 401 → 105 ms;
+  Investor 412 → 81 ms; Accumulation 433 → 68 ms; Period 530 → 67 ms; Behaviour 410 → 101 ms (done 652 ms with the
+  worker); look-check guards V3-V4 at 849 rows.
+- **Status:** FIXED on the branch (`751f6984`). Tested by its author only.
+- **Lesson:** a page's speed is measured at the real size of its data, and a long list never draws every row.
+
 ### M598 — CI records and screener-worker red on the branch: a ledger row named an agent's pre-cherry-pick hash, and two onboarding pointers moved (2026-12-06; fixed in `569143fd`, on the beta since 2026-12-06 (`6237921f`), a test and records; tested by its author only)
 
 - **Symptom:** CI at `c615ca8b`: job records, `scripts/tests/test_recheck_ledger.py:91` "fix commits not in git:

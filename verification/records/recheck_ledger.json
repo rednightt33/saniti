@@ -16964,6 +16964,56 @@
    "author_test": "test_recheck_ledger.py and test_record_status.py 17 passed; onboarding pointers 2/2",
    "recheck_action": "Name a commit that exists only on another local branch in a ledger row and run test_recheck_ledger.py: it must fail locally; read CI of the branch head.",
    "evidence": "ERRORS M598; CI at c615ca8b"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
+   "key": "errors/M599",
+   "execution": "EXEC-BROKER-PNL",
+   "area": "Broker P&L: kecepatan klik",
+   "finding_id": "M599",
+   "title": "Broker P&L: a sort or a filter rebuilt the whole 849-row table",
+   "finding": "ERRORS M599 symptom (the user on the beta 2026-12-06): \"untuk sort table juga rada lama, kayak ada delay\"; \"pas ngefilter disini juga kayaknya rada berat, ada delay\".",
+   "errors": [
+    "M599"
+   ],
+   "fix_commits": [
+    "751f6984"
+   ],
+   "fix_note": "windowed table body above 160 rows; filters update in place; shared formatter",
+   "author_test": "look check V3-V4 at 849 rows; sort 413 -> 41 ms, Show 401 -> 105 ms, Period 530 -> 67 ms",
+   "recheck_action": "On the beta (849 stocks): time a sort and each filter kind; scroll the long table, arrow keys, Ctrl K jump past the drawn rows.",
+   "evidence": "ERRORS M599"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "from": "feature",
+   "runs_on": "branch",
+   "key": "feature/broker-pnl-ticker-box",
+   "execution": "EXEC-BROKER-PNL",
+   "area": "Fitur: halaman Broker P&L (EXEC-BROKER-PNL)",
+   "finding_id": "BROKER-PNL-TICKER-BOX",
+   "title": "Broker P&L: the ticker filter as a search box with a floating, draggable picker; Top N within the zoomed view; the net lots pane note",
+   "finding": "Check on the beta (1440, 1000, 390): the Stocks card head's search box opens the ticker picker on click, Enter, down arrow or typing; applied tickers as a chip with a clear x; at 390 an icon with a count; the picker drags by its head or free area only, stays inside the window, keeps its place while the page is open, Escape and outside click return focus; Ctrl/Cmd K still opens the jump search; zoomed Depth vs size draws the N largest in view labelled; the stock window's net lots pane shows its note at the defaults and bars with an Investor, Show or Broker filter.",
+   "errors": [
+    "M600"
+   ],
+   "fix_commits": [
+    "751f6984"
+   ],
+   "fix_note": "app.ts, controls.ts (floating picker option), cards.ts, lw.ts, model.ts",
+   "author_test": "vitest 113 (lots.test.ts, view.test.ts), look check 69 (NL1, ZT1, TQ1-TQ4)",
+   "recheck_action": "Run the interactions above on the beta.",
+   "evidence": "EXEC.md EXEC-BROKER-PNL (the user's second beta report)"
   }
  ]
 }
