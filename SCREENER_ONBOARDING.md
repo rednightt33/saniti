@@ -84,7 +84,7 @@ technical, tapi ada macro juga dll)".
    saved screens, My metrics, one watchlist in edge_bff tables (migration BRANCH, not applied)
         ▲ same origin
  browser: EDGE /screener → frame /screener-app/ (BRANCH): renders only, no formula code,
-   connect-src 'self' (never the bucket)
+   no rack file (connect-src reaches the bucket only for the issuer logo list, 2026-12-06)
 ```
 
 In one paragraph: the Screener reads no market table at request time. Twice a day the existing terminal publisher,
@@ -632,7 +632,10 @@ Auth (EXEC-MU-ACCOUNTS Phase 3a, CONTRACT.md 8b): every route needs the session 
   50, `screener.py:81-82`; since EXEC-WATCHLIST 2A the star fills the first watchlist, so the limit is that list's
   `PER_LIST`, `apps/edge-bff/app/watchlist.py`).
 - **Page and frame**: `/screener` (`main.py:612`) and `/screener-app/` with its assets (`main.py:705-729`) under
-  `SCREENER_CSP` (`main.py:144-147`: `connect-src 'self'`).
+  `SCREENER_CSP` (`main.py:144-147`: `connect-src 'self'`) until 2026-12-06; since then under `WATCHLIST_CSP` (the
+  Terminal page's policy: connect-src adds the bucket), because the page shows the Terminal's issuer logos beside its
+  tickers (the user: "tambahkan company logo di screener dan backtest"; `src/logos.ts`, `shared/issuer-logos.ts`), whose
+  list is a presigned bucket file; the images come from `/api/terminal/v1/logo/<T>` on this origin.
 - **A new metric needs no edge-bff change:** the catalog is relayed as the worker built it.
 
 Tests: `apps/edge-bff/tests/test_screener.py` (35 tests, on a disposable PostgreSQL through `EDGE_TEST_POSTGRES_URL`;
@@ -642,8 +645,9 @@ one browser test with Chromium).
 
 A port of the user's prototype (`screener EDGE layout.html`), module by module, under `apps/edge-bff/screener/src/`.
 Words of the app live in `src/texts.ts`; words of the EDGE shell in `apps/edge-bff/static/edge-labels.js` (AGENTS.md).
-The page holds no formula code and downloads no rack file (test `tests/bundle/bundle.test.mjs`); its CSP is
-`connect-src 'self'`.
+The page holds no formula code and downloads no rack file (test `tests/bundle/bundle.test.mjs`); its CSP was
+`connect-src 'self'` until the issuer logos of 2026-12-06, which read one bucket file, the Terminal's logo list (the
+Watchlist's policy since then, section 1.8 "Page and frame").
 
 Load sequence (`src/app.ts` header `:1-14`; PAGE LOAD SEQUENCE 6c.4; the Terminal and Backtest pattern):
 

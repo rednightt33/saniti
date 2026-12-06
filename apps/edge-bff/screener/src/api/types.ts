@@ -58,4 +58,10 @@ export interface ScreenerApi {
   watchlist(): Promise<WatchlistResponse>;
   /** PUT (on) or DELETE (off) watchlist/{ticker}; both idempotent. */
   watch(ticker: string, on: boolean): Promise<void>;
+  /** The Terminal's issuer logos (ticker → version; the user 2026-12-06: "tambahkan company logo di screener dan
+      backtest"): {} when the list cannot be read (a plan without the Terminal). Absent (the example, the test builds):
+      no logo is read and every stock shows its monogram (logos.ts). */
+  logos?(): Promise<Record<string, string>>;
+  /** the image URL of a ticker's logo at a version (shared/issuer-logos.ts issuerLogoSrc) */
+  logoSrc?(ticker: string, version: string): string;
 }

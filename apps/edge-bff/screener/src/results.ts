@@ -27,6 +27,7 @@ import { afterPress } from './press.ts';
 import { keepField } from './keep-field.ts';
 import { cellNote, cellText, kindOfCard as kindOf, readsFlow } from './cell-text.ts';
 import { tap } from '../../shared/touch-words.ts';   // UD81: touch words on a touch screen
+import { logo } from './logos.ts';   // the issuer logo beside the ticker (the user 2026-12-06)
 
 const $ = (id: string) => document.getElementById(id)!;
 
@@ -178,7 +179,7 @@ export function renderResults() {
       <tbody>${pr.map(r => {
         const w = ctx.watch?.has(r.ticker) ?? false, nearRow = r.status === 'near';
         return `<tr data-tk="${esc(r.ticker)}" tabindex="0" class="${nearRow ? 'near' : ''} ${S.pick === r.ticker && S.preview ? 'picked' : ''}${r.stale ? ' stale' : ''}"><td class="l"><input type="checkbox" data-sel="${esc(r.ticker)}" ${S.sel.has(r.ticker) ? 'checked' : ''} aria-label="Select ${esc(r.ticker)}"></td><td class="l"><button class="watch-dot ${w ? 'on' : ''}" data-watch="${esc(r.ticker)}" ${watchOk ? `title="${w ? `In Watchlist — ${tap('click', 'tap')} to remove` : 'Add to Watchlist'}"` : watchNo} aria-label="${w ? 'Remove ' + esc(r.ticker) + ' from' : 'Add ' + esc(r.ticker) + ' to'} Watchlist" aria-pressed="${w}">${ico(w ? IC.check : IC.plus, 's')}</button></td>
-          <td class="l"><span class="sym">${esc(r.ticker)}</span>${r.remarks.length ? `<span class="rmark" role="img" tabindex="0" aria-label="${esc(rowRemarkLabel(r.remarks))}" title="${esc(rowRemarkTitle(r.remarks))}">${ico(IC.warn, 's')}</span>` : ''}${nearRow ? `<span class="neard" role="img" aria-label="Near miss" title="Near miss: ${r.met} of ${conds.length} conditions met"></span>` : ''}</td><td class="l co" title="${esc(r.name || '')}">${esc(r.name || '')}</td>${showSector ? `<td class="l">${sectorTag(r.sector)}</td>` : ''}${lastTd(r)}${d1Td(r)}<td title="Rp ${r.adv20_idr == null ? '—' : nf(r.adv20_idr / 1e9, 1) + ' billion'} a session (20-session average)">${r.adv20_idr == null ? '—' : nf(r.adv20_idr / 1e9, 1) + 'B'}</td>
+          ${symbolTd(r, conds.length)}<td class="l co" title="${esc(r.name || '')}">${esc(r.name || '')}</td>${showSector ? `<td class="l">${sectorTag(r.sector)}</td>` : ''}${lastTd(r)}${d1Td(r)}<td title="Rp ${r.adv20_idr == null ? '—' : nf(r.adv20_idr / 1e9, 1) + ' billion'} a session (20-session average)">${r.adv20_idr == null ? '—' : nf(r.adv20_idr / 1e9, 1) + 'B'}</td>
           ${conds.length ? `<td><span class="dots">${conds.map(c => `<i class="${cellOf(r, c.id)?.status === 'pass' ? 'y' : ''}" style="--c:${colorOf(c)}"></i>`).join('')}</span> <b style="margin-left:4px">${r.met}/${conds.length}</b></td>` : ''}${conds.map(c => cellHtml(r, c)).join('')}${xdefs.map(d => extraTd(r, d)).join('')}</tr>`;
       }).join('')}</tbody></table></div>
     <div class="tbl-foot"><span>Showing ${nf((S.page - 1) * S.perPage + 1)}–${nf(Math.min(S.page * S.perPage, rows.length))} of ${nf(rows.length)}</span><div class="acts"><label style="display:flex;align-items:center;gap:6px">Rows per page<select class="sel" id="perPage">${[10, 25, 50, 100].map(n => `<option value="${n}" ${n === S.perPage ? 'selected' : ''}>${n}</option>`).join('')}</select></label><button class="iconbtn sm" data-pg="-1" ${S.page === 1 ? 'disabled' : ''} title="Previous page" aria-label="Previous page">${ico(IC.left, 's')}</button><span>${S.page} / ${pages}</span><button class="iconbtn sm" data-pg="1" ${S.page === pages ? 'disabled' : ''} title="Next page" aria-label="Next page">${ico(IC.right, 's')}</button></div></div>`;
@@ -195,6 +196,12 @@ export function renderResults() {
   $('preview').hidden = !S.preview; document.body.classList.toggle('has-pv', S.preview); sizePreview();
   const tbl = $('resPane').querySelector('table.res') as HTMLTableElement | null; if (tbl) applyTable(tbl);
   layoutHooks.afterResults();
+}
+/** a row's Symbol cell: the issuer logo (its monogram where there is none; logos.ts, the user 2026-12-06), the ticker,
+    the row's remarks badge on the ticker's top-right corner and a near miss's dot; `n` is the number of conditions */
+export function symbolTd(r: Row, n: number): string {
+  const near = r.status === 'near';
+  return `<td class="l">${logo(r.ticker)}<span class="sym">${esc(r.ticker)}</span>${r.remarks.length ? `<span class="rmark" role="img" tabindex="0" aria-label="${esc(rowRemarkLabel(r.remarks))}" title="${esc(rowRemarkTitle(r.remarks))}">${ico(IC.warn, 's')}</span>` : ''}${near ? `<span class="neard" role="img" aria-label="Near miss" title="Near miss: ${r.met} of ${n} conditions met"></span>` : ''}</td>`;
 }
 /** the 1-day change, marked when the stock's last session is the ex-date of an unadjusted corporate action (the move
     is distorted; texts.ts chg1dBreakText) */

@@ -1485,6 +1485,10 @@ def test_backtest_tab_page_and_its_frame_csp(app, monkeypatch, tmp_path):
     csp = frame.headers['content-security-policy']
     assert csp == main.TERMINAL_CSP and "script-src 'self';" in csp and 'unsafe-eval' not in csp
     assert "connect-src 'self' https://*.t3.storageapi.dev;" in csp and "frame-ancestors 'self'" in csp
+    # the issuer logos beside its tickers (the user 2026-12-06: "tambahkan company logo di screener dan backtest"): the
+    # logo list's presigned bucket URL (connect-src above) and the images from /api/terminal/v1/logo/<T> on this origin,
+    # the Watchlist's and the Radar's policy
+    assert "img-src 'self' data: blob:;" in csp and csp == main.WATCHLIST_CSP
     asset = c.get('/backtest-app/assets/index-abc123.js')
     assert asset.status_code == 200 and 'immutable' in asset.headers['cache-control'] and asset.headers['content-security-policy'] == csp
     assert c.get('/backtest-app/assets/..%2F..%2Fapp%2Fmain.py').status_code == 404

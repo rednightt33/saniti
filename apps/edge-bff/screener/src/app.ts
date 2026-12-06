@@ -40,6 +40,7 @@ import { bindScreenGate, gateHooks, renderScreen } from './screen-gate.ts';
 import { initLayout } from './layout/index.ts';   // V21 layout (subagent 1)
 import { afterPress, bindPress } from './press.ts';
 import { bindKeepField, keepField } from './keep-field.ts';
+import { loadLogos } from './logos.ts';
 
 const $ = (id: string) => document.getElementById(id)!;
 let boot!: BootCache;
@@ -281,6 +282,9 @@ export async function bootPage(api: ScreenerApi, opts: { cache?: FileCache } = {
   let session;
   try { session = await sessionP }
   catch (e) { bootFailed(failMsg(e), !(e instanceof ApiFailure && e.status === 401)); return }
+  // the Terminal's issuer logos beside the tickers (logos.ts; the user 2026-12-06), for a signed-in page only: until the
+  // list answers, and wherever it has no logo or the plan cannot read it, a stock shows its monogram
+  loadLogos(api);
 
   // S3: cached paint, only after an authenticated answer, only for this login under the same access (cacheId)
   const cached = await boot.read(cacheId(session)).catch(() => ({ catalog:null, universe:null, result:null }));

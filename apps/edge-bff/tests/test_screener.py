@@ -1285,10 +1285,15 @@ def test_screener_tab_page_and_its_frame_csp(app, monkeypatch, tmp_path):
     frame = c.get('/screener-app/')
     assert frame.status_code == 200 and 'EDGE Screener' in frame.text and frame.headers['cache-control'] == 'no-store'
     csp = frame.headers['content-security-policy']
-    assert csp == main.SCREENER_CSP and "script-src 'self';" in csp and 'unsafe-eval' not in csp
-    # the page reads nothing from the bucket (its preview is computed by the worker): connect-src is this origin only
-    assert "connect-src 'self';" in csp and 'storageapi' not in csp and "frame-ancestors 'self'" in csp
-    assert csp == main.TERMINAL_CSP.replace(" https://*.t3.storageapi.dev", '')
+    assert csp == main.WATCHLIST_CSP and "script-src 'self';" in csp and 'unsafe-eval' not in csp
+    # its preview is computed by the worker, so the bucket is there for one file only: the Terminal's issuer logo list,
+    # whose reference answers a presigned bucket URL (the user 2026-12-06: "tambahkan company logo di screener dan
+    # backtest"; the Watchlist's and the Radar's policy); the logo images come from /api/terminal/v1/logo/<T> on this origin
+    assert "connect-src 'self' https://*.t3.storageapi.dev;" in csp and "img-src 'self' data: blob:;" in csp
+    assert "frame-ancestors 'self'" in csp and csp == main.TERMINAL_CSP
+    # the pages without logos keep the policy without the bucket
+    assert c.get('/overview-app/').headers['content-security-policy'] == main.SCREENER_CSP
+    assert 'storageapi' not in main.SCREENER_CSP
     asset = c.get('/screener-app/assets/index-abc123.js')
     assert asset.status_code == 200 and 'immutable' in asset.headers['cache-control'] and asset.headers['content-security-policy'] == csp
     assert c.get('/screener-app/assets/..%2F..%2Fapp%2Fmain.py').status_code == 404

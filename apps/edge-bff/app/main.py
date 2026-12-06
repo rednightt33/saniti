@@ -102,7 +102,9 @@ TERMINAL_CSP = ("default-src 'self'; script-src 'self'; worker-src 'self'; "
 # EDGE backtest (CONTRACT.md section 10): the built backtest page (apps/edge-bff/backtest -> static/backtest-app), shown in
 # the Backtest tab's frame. It loads what the terminal page loads (its own script and stylesheet, EDGE's own Inter from
 # /fonts/, inline style attributes) and, for the signal preview, the ticker files the /api/terminal/v1/bundle answer
-# presigns on the bucket, so it takes the terminal page's policy.
+# presigns on the bucket, so it takes the terminal page's policy. That policy also holds the issuer logos it shows beside
+# its tickers since 2026-12-06 (the user: "tambahkan company logo di screener dan backtest"; shared/issuer-logos.ts): the
+# reference file's presigned bucket URL (connect-src) and the images from /api/terminal/v1/logo/<T> (img-src 'self').
 BACKTEST_APP = STATIC / 'backtest-app'
 # 3f (EXEC option A item 4; CONTRACT.md 8 "Lab code"): the lab builds of the pages that carry definitions and formulas
 # (every item, the lab formulas of terminal/src/lab), served at /<app>/lab/ only to the admin on the beta who holds every
@@ -111,9 +113,10 @@ TERMINAL_LAB_APP = STATIC / 'terminal-app-lab'
 BACKTEST_LAB_APP = STATIC / 'backtest-app-lab'
 BACKTEST_CSP = TERMINAL_CSP
 # EDGE screener (EXEC-SCREENER; report FRONTEND INTEGRATION 9.1, 9.7): the built screener page (apps/edge-bff/screener ->
-# static/screener-app), shown in the Screener tab's frame. It loads what the backtest page loads except the bucket: its
-# preview is computed by the screener-worker and every answer comes from /api/v1/screener on this origin, so it reads no
-# rack file and connect-src is 'self' only.
+# static/screener-app), shown in the Screener tab's frame. Its preview is computed by the screener-worker and every answer
+# comes from /api/v1/screener on this origin, so it reads no rack file. Since 2026-12-06 (the user: "tambahkan company logo
+# di screener dan backtest") it shows the Terminal's issuer logos beside its tickers, so it takes the Watchlist page's
+# policy (WATCHLIST_CSP below): connect-src to the bucket for the logo list only, the images from this origin.
 SCREENER_APP = STATIC / 'screener-app'
 # EXEC-RADAR R6 (user go 2026-11-14): the built Radar page (apps/edge-bff/radar -> static/radar-app), the Radar tab's
 # frame. Its data comes from /api/v1/radar on this origin (the bytes are relayed, app/radar.py), so it takes the
@@ -149,7 +152,8 @@ SCREENER_CSP = ("default-src 'self'; script-src 'self'; worker-src 'self'; "
 # (GET /api/terminal/v1/reference/logos answers a presigned URL on the bucket), so the page takes the Terminal page's
 # policy: the Screener's plus connect-src to the bucket (a host EDGE already uses; no new one). The images come from
 # /api/terminal/v1/logo/<T> on this origin. The Radar page too, since EXEC-RADAR-VIEW (the user 2026-11-28: "tambahin asset
-# logo ya disini"): the same logos through shared/issuer-logos.ts.
+# logo ya disini"): the same logos through shared/issuer-logos.ts. The Screener page too, since 2026-12-06 (the user:
+# "tambahkan company logo di screener dan backtest"; the Backtest page already had the Terminal page's policy).
 WATCHLIST_CSP = TERMINAL_CSP
 CONV = r'^conv_[0-9a-f]{32}$'
 CHOICES = r'^(QUICK_SUMMARY|ANALYSIS|RESEARCH|EXPLORE|FACT|CLARIFY|INSIGHT|CONTINUE|APPROVE|NEW_TOPIC)$'
@@ -573,7 +577,7 @@ def create_app(settings=None, store=None, orc=None):
         # EXEC-ASK-BRANCH: the side chat frames EDGE inside EDGE, so only EDGE's own pages may frame it (another site
         # still cannot; frame-ancestors 'self' keeps the clickjacking guard). Re-check R2-19: the shell has no inline
         # script (static/edge-boot.js, static/edge-app.js), so script-src is 'self' alone, and form-action is 'self'
-        response.headers['Content-Security-Policy'] = TERMINAL_CSP if request.url.path.startswith('/terminal-app/') else BACKTEST_CSP if request.url.path.startswith('/backtest-app/') else WATCHLIST_CSP if request.url.path.startswith(('/watchlist-app/', '/radar-app/', '/corp_actions-app/', '/broker_pnl-app/')) else SCREENER_CSP if request.url.path.startswith(('/screener-app/', '/overview-app/', '/sector-app/', '/admin-app/')) else "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+        response.headers['Content-Security-Policy'] = TERMINAL_CSP if request.url.path.startswith('/terminal-app/') else BACKTEST_CSP if request.url.path.startswith('/backtest-app/') else WATCHLIST_CSP if request.url.path.startswith(('/watchlist-app/', '/radar-app/', '/corp_actions-app/', '/broker_pnl-app/', '/screener-app/')) else SCREENER_CSP if request.url.path.startswith(('/overview-app/', '/sector-app/', '/admin-app/')) else "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
         return response
 
     # ERRORS R2-25: added last, so it is the outermost middleware: an exception no handler expected is answered 503

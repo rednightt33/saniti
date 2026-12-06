@@ -686,6 +686,14 @@ exist only in the test fixture build (`?fixture=reference`), checked absent from
     (review PG-4).
   - The limit toast counts in the core's words: "1 stock" when `BACKTEST_MAX_PORTFOLIO_TICKERS` is 1, else "n stocks"
     (review PG-5; `picked.ts limitText`).
+- Issuer logos (the user 2026-12-06: "tambahkan company logo di screener dan backtest"; `logos.ts`): the Terminal's
+  logo beside a ticker in the picker's search list, group list and chips, the signal table and the trade list. The list
+  is the Watchlist's and the Radar's (`shared/issuer-logos.ts`, kept 12 hours under their key), read once after the
+  first draw through `BacktestApi.logos` (live: `GET /api/terminal/v1/reference/logos`, then the presigned file it
+  names, under the page's `connect-src`); the images come from `/api/terminal/v1/logo/<T>`. A stock without a logo, an
+  image that fails, a refused read (a plan without the Terminal) and the example show the stock's first letter in a
+  circle. Presentation only: no request, run or result reads it. The design reference has no logo; the 1:1 check sees
+  the logo place (a monogram, the fixture having no list unless `?logos=1`) as this agreed change.
 - Toasts: the page's own texts keep the reference's toast (a pill centred at `left:50%`, so it wraps at half the
   window). A text the page did not write (an error message from the server or the network, any length) goes through
   `format.ts toastError`: as wide as its line up to the window less the page's side padding (`.toast.line`, as the

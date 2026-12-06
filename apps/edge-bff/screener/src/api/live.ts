@@ -17,8 +17,11 @@ import { SCHEMA_VERSION } from '../core/contract.ts';
 import { ApiFailure, isAbort, type CallOpts, type Conditional, type RunAnswer, type ScreenerApi, type Session } from './types.ts';
 import { errorText, T } from '../texts.ts';
 import { accessText, isAccessRefusal, readError, retryAfter as readRetryAfter, SessionError, sessionClient } from '../../../shared/edge-session.ts';
+import { issuerLogoSrc, readIssuerLogos } from '../../../shared/issuer-logos.ts';
 
 const BASE = '/api/v1/screener';
+/** the Terminal's issuer logo list (the Watchlist's and the Radar's, apps/edge-bff/shared/issuer-logos.ts) */
+const LOGOS = '/api/terminal/v1/reference/logos';
 
 /** Reads Retry-After (seconds, or an HTTP date) as whole seconds; null when absent or unreadable. */
 export function retryAfter(h: string | null, now = Date.now()): number | null { return readRetryAfter(h, now) }
@@ -114,5 +117,14 @@ export function liveApi(opts: { fetchImpl?: typeof fetch } = {}): ScreenerApi {
     async deleteItem(id: string) { await json('DELETE', `/items/${encodeURIComponent(id)}`) },
     watchlist: () => json<WatchlistResponse>('GET', '/watchlist'),
     async watch(ticker: string, on: boolean) { await json(on ? 'PUT' : 'DELETE', `/watchlist/${encodeURIComponent(ticker)}`) },
+    // the Terminal's issuer logos (shared/issuer-logos.ts, the Watchlist's and the Radar's list under the same key): the
+    // reference answers a presigned URL on the bucket (the page's connect-src, app/main.py). A refused read (a plan
+    // without the Terminal) or a failed one is no logo, and every stock keeps its monogram.
+    logos: () => readIssuerLogos(async () => {
+      const res = await edge.send(LOGOS, { headers:{ accept:'application/json' } });
+      if (!res.ok) throw await failure(res);
+      return decode<{ url: string; sha256: string | null }>(await bytesOf(res));
+    }).catch(() => ({})),
+    logoSrc: issuerLogoSrc,
   };
 }

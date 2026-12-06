@@ -833,3 +833,15 @@ body.bx .pk-f{grid-template-columns:repeat(auto-fit,minmax(0,1fr))}
 .pk-gh .btn{margin-left:auto}
 .pk-rows{overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--border);border-radius:8px;padding:4px}
 .pk-row:hover{background:var(--hover)}
+
+/* the issuer logo beside a ticker (logos.ts; the user 2026-12-06: "tambahkan company logo di screener dan backtest"), the
+   Radar's and the Watchlist's: a round image from the Terminal's logo route, or the stock's first letter in a circle
+   where it has none. In the signal table and the trade list it sits before the ticker as the Watchlist table's does; in
+   the picker's lists it is a column of its own, in a picked chip its first item. */
+.slg{display:inline-grid;place-items:center;flex:none;border-radius:50%;background:var(--sel);color:var(--text-2);font-size:var(--fs-2xs);font-weight:var(--fw-semibold);line-height:1;overflow:hidden;vertical-align:middle}
+img.slg{object-fit:cover;background:var(--surface-2)}
+/* (the 2 px off its top centre it on the ticker's capitals and keep the row as tall as before, as the Watchlist's -4 px) */
+.sigtbl td .slg,.trtbl td .slg{margin:-2px var(--s-4) 0 0}
+.pk-opt,.pk-row{grid-template-columns:auto auto minmax(0,1fr) auto}
+.pk-chips .chip{padding-left:6px}
+.pk-chips .chip .slg{font-size:10px}

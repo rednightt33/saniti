@@ -9,7 +9,8 @@
 import { CandlestickSeries, ColorType, createChart, createSeriesMarkers, LineSeries, type IChartApi, type SeriesMarker, type Time } from 'lightweight-charts';
 import type { PerfPeriod, PreviewResponse } from './core/contract.ts';
 import { PERF_PERIODS } from './core/contract.ts';
-import { esc, fmtValue, hue, nf, sectorTag, sgn, timeText, tone } from './format.ts';
+import { esc, fmtValue, nf, sectorTag, sgn, timeText, tone } from './format.ts';
+import { headLogo, logo } from './logos.ts';   // the issuer logo of the head and the lookup (the user 2026-12-06)
 import { IC, ico } from './icons.ts';
 import { activeCards, ctx, definitionOf, entryOf, evalDate, presetOf, S, savedOf, ui } from './state.ts';
 import { formatOfOpt } from './entries.ts';
@@ -149,7 +150,6 @@ function perfCard(tk: string, a: PreviewResponse): string {
     <div class="legend2"><span><i style="background:${line}"></i>${esc(tk)} <b class="${tone(ra)}">${sgn(ra, 1)}</b></span><span><i style="background:#a1a1a1"></i>IHSG <b class="${tone(rb)}">${sgn(rb, 1)}</b></span></div>
     <div class="note">${diff == null ? 'No comparison for this period.' : `${diff >= 0 ? 'Outperformed' : 'Underperformed'} IHSG by <b class="${tone(diff)}">${sgn(diff, 1, ' pts')}</b> over ${per} (${n} of the stock's sessions to ${esc(a.bars.d[N - 1] || a.data.evaluation_date)}). Not a screen backtest: the stock is chosen by today's screen.`}</div></div>`;
 }
-const logoOf = (tk: string) => `<span class="logo" style="--h:${hue(tk)}" aria-hidden="true">${esc(tk.slice(0, 2))}</span>`;
 const closeBtn = (label = 'Close preview') => `<button class="iconbtn sm" data-pv="close" title="${label}" aria-label="${label}">${ico(IC.x, 's')}</button>`;
 const lookup = () => `<label class="searchbox pvlook">${ico(IC.search, 's')}<input id="pvq" placeholder="Look up a ticker" aria-label="Look up a ticker" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="pvsug"></label><div class="suggest" id="pvsug" role="listbox" hidden></div>`;
 
@@ -178,7 +178,7 @@ export function renderDetails() {
     : !A.length ? '<span class="pill t-info">In universe</span>'
     : a.status === 'match' ? `<span class="pill t-positive"><i></i>Match ${a.met}/${A.length}</span>`
     : a.status === 'near' ? `<span class="pill t-neutral nearp"><i></i>Near ${a.met}/${A.length}</span>` : `<span class="pill t-negative"><i></i>${a.met}/${A.length}</span>`;
-  const head = `<div class="pvtop">${lookup()}</div><div class="preview-head">${logoOf(tk)}<div><strong>${esc(tk)}${sectorTag(sector)}</strong><small>${esc(name || '')}</small></div>${closeBtn()}</div>`;
+  const head = `<div class="pvtop">${lookup()}</div><div class="preview-head">${headLogo(tk)}<div><strong>${esc(tk)}${sectorTag(sector)}</strong><small>${esc(name || '')}</small></div>${closeBtn()}</div>`;
   const rmk = remarks.length ? `<div class="chips">${remarks.map(r => `<span class="pill t-warning rbadge" title="${esc(remarkTitle(r))}">${ico(IC.warn, 's')}${esc(remarkText(r))}</span>`).join('')}</div>` : '';
   const why = A.length && a ? `<div class="sec-title">Why it ${a.status === 'match' ? 'passed' : 'did not pass'}</div><div class="chk-list">${A.map(c => {
       // the table's own cell text (cell-text.ts): an operator card in its unit, never by the card's default condition
@@ -279,7 +279,7 @@ function drawLookup(q: string) {
   if (!q.trim()) { box.hidden = true; inp?.setAttribute('aria-expanded', 'false'); return }
   const matchSet = new Set((ctx.R?.rows || []).filter(r => r.status === 'match').map(r => r.ticker));
   lookIdx = Math.min(lookIdx, Math.max(0, shown.length - 1));
-  box.innerHTML = shown.length ? shown.map((s, i) => `<button class="${i === lookIdx ? 'act' : ''}" data-g="${esc(s.ticker)}" role="option" aria-selected="${i === lookIdx}"><span class="tag ${matchSet.has(s.ticker) ? 'Flow' : 'Technical'}">${matchSet.has(s.ticker) ? 'Match' : 'Stock'}</span>${esc(s.ticker)}<small>${esc(s.name || '')}</small></button>`).join('')
+  box.innerHTML = shown.length ? shown.map((s, i) => `<button class="${i === lookIdx ? 'act' : ''}" data-g="${esc(s.ticker)}" role="option" aria-selected="${i === lookIdx}"><span class="tag ${matchSet.has(s.ticker) ? 'Flow' : 'Technical'}">${matchSet.has(s.ticker) ? 'Match' : 'Stock'}</span><span class="sgtk">${logo(s.ticker, 16)}${esc(s.ticker)}</span><small>${esc(s.name || '')}</small></button>`).join('')
     : `<div class="note" style="padding:10px">No ticker “${esc(q.trim().toUpperCase())}”.</div>`;
   box.hidden = false; inp?.setAttribute('aria-expanded', 'true');
 }

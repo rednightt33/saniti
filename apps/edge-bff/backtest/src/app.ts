@@ -19,6 +19,7 @@ import { bindHover } from './results/svg.ts';
 import { renderResults } from './results/index.ts';
 import { bindRun, run } from './run.ts';
 import { touchMarkup } from '../../shared/touch-words.ts';   // check 3 EW3-1: the touch words of index.html
+import { loadLogos } from './logos.ts';
 
 export interface BootOptions {
   /** run once after the first render, as the reference does (test builds; 3e, the example mode: the stored run) */
@@ -62,6 +63,9 @@ export async function boot(api: BacktestApi, opts: BootOptions = {}) {
   bindLayout(); bindFocusEscape(); bindViewSeg(); bindMenuClose(); bindSignals(); bindTicker(); bindRun(); bindHover(); bindTheme(); bindHeader();
   runButtons().forEach(b => b.disabled = false);
   renderBuilder(); initPriceChart(); refreshSignals(); renderResults();
+  // the Terminal's issuer logos beside the tickers (logos.ts; the user 2026-12-06), after the first draw: until the list
+  // answers, and wherever it has no logo or the plan cannot read it, a stock shows its monogram
+  loadLogos(api);
   if (!early) asked.then(cat => catalogArrived(api, cat), failed);
   // Stage D (D5): the Screener's catalog for the condition window, after the first draw (its rows wait for it, the page
   // does not); a failure is the window's own message

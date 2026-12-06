@@ -15,6 +15,7 @@ import { PUBLISHED_TEXTS } from './texts.ts';
 import type { CatalogResponse } from '../../../screener/src/core/contract.ts';
 import { retryAfter } from '../../../screener/src/api/live.ts';   // Retry-After as the Screener page reads it
 import { accessText, edge, isAccessRefusal, readError, SessionError } from '../../../shared/edge-session.ts';
+import { issuerLogoSrc, readIssuerLogos } from '../../../shared/issuer-logos.ts';
 
 const sleep = (ms: number) => new Promise(ok => setTimeout(ok, ms));
 
@@ -209,6 +210,11 @@ export function liveApi(opts: { cache?: FileCache } = {}): BacktestApi {
       const p = await priceOf(ticker);
       return asOf(p.dates, p.bars.C as (number | null)[], calendar);
     },
+
+    // the Terminal's issuer logos (shared/issuer-logos.ts, the Watchlist's and the Radar's list under the same key): a
+    // refused read (a plan without the Terminal) or a failed one is no logo, and every stock keeps its monogram
+    logos: () => readIssuerLogos(() => call<{ url: string; sha256: string | null }>(TERMINAL, '/reference/logos', undefined, 'market data service')).catch(() => ({})),
+    logoSrc: issuerLogoSrc,
   };
 }
 

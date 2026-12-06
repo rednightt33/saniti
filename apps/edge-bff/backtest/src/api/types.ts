@@ -85,4 +85,10 @@ export interface BacktestApi {
   tracks(ticker: string, detail: PreviewDetail | null): void;
   /** the worker's combined entry ('__entry') or exit-signal ('__exit') state from those tracks (null: none) */
   tracked(ticker: string, which: '__entry' | '__exit'): Uint8Array | null;
+  /** The Terminal's issuer logos (ticker → version; the user 2026-12-06: "tambahkan company logo di screener dan
+      backtest"): {} when the list cannot be read (a plan without the Terminal). Absent (the example, the test builds):
+      no logo is read and every stock shows its monogram (logos.ts). */
+  logos?(): Promise<Record<string, string>>;
+  /** the image URL of a ticker's logo at a version (shared/issuer-logos.ts issuerLogoSrc) */
+  logoSrc?(ticker: string, version: string): string;
 }

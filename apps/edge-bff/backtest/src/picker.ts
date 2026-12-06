@@ -2,8 +2,9 @@
    reference, which has a Universe select here): a search box (a combobox over the catalog's stocks), one select per
    catalog grouping whose chosen groups list their stocks with an add control, and the picked stocks as removable
    chips with their count against catalog.limits.max_portfolio_tickers. The looks are the reference's: its field,
-   select, chip, pill, button and menu styles (backtest.css, the picker block beside them). The rules are picked.ts;
-   every catalog string goes into the markup through esc(). */
+   select, chip, pill, button and menu styles (backtest.css, the picker block beside them), with the issuer logo
+   beside each ticker (logos.ts, the user 2026-12-06). The rules are picked.ts; every catalog string goes into the
+   markup through esc(). */
 import type { Grouping } from './core/contract.ts';
 import { CAT, catalogReady } from './env.ts';
 import { $, esc, ico, toast } from './format.ts';
@@ -12,6 +13,7 @@ import { addTickers, filtering, groupLabel, groupStocks, limitText, searchMatche
 import { markStale, renderNav, updateViewbar } from './builder.ts';
 import { refreshSignals } from './signals.ts';
 import { companyName } from '../../shared/company-name.ts';   // UD71: a name "Pt …" shows as "PT …"
+import { logo } from './logos.ts';   // the issuer logo beside each ticker (the user 2026-12-06)
 
 /** the note of a portfolio without a picked stock (the picker, the signal table) */
 export const NO_STOCK = 'No stock picked yet. Search for a stock or filter by a group to add one.';
@@ -43,7 +45,7 @@ export const pickerHtml = () => `<div class="row pk" id="pk">
 const renderChips = (focus = -1) => {
   $('pkN').textContent = `${S.tickers.length} / ${max()}`;
   const names = new Map(stocks().map(s => [s.ticker, nameOf(s)]));
-  $('pkChips').innerHTML = S.tickers.length ? S.tickers.map(t => `<span class="chip" role="listitem" title="${esc(names.get(t))}"><b>${esc(t)}</b><button data-pk-del="${esc(t)}" aria-label="Remove ${esc(t)}" title="Remove ${esc(t)}">${ico(CROSS)}</button></span>`).join('')
+  $('pkChips').innerHTML = S.tickers.length ? S.tickers.map(t => `<span class="chip" role="listitem" title="${esc(names.get(t))}">${logo(t, 16)}<b>${esc(t)}</b><button data-pk-del="${esc(t)}" aria-label="Remove ${esc(t)}" title="Remove ${esc(t)}">${ico(CROSS)}</button></span>`).join('')
     : `<div class="exempty">${NO_STOCK}</div>`;
   $('pkChips').querySelectorAll('[data-pk-del]').forEach((b: HTMLButtonElement) => b.onclick = () => {
     const k = S.tickers.indexOf(b.dataset.pkDel); setPicked(S.tickers.filter(t => t !== b.dataset.pkDel), k) });
@@ -59,7 +61,7 @@ const renderGroup = () => {
   const list = groupStocks(stocks(), S.pick.f), open = list.filter(s => !S.tickers.includes(s.ticker)).length;
   const keep = (el.querySelector('.pk-rows') as HTMLElement)?.scrollTop || 0;
   el.innerHTML = `<div class="pk-gh"><span>${stocksText(list.length)} in this group</span>${list.length ? `<button class="btn sm" id="pkAll" ${open && S.tickers.length < max() ? '' : 'disabled'}>${ico(PLUS)}Add all</button>` : ''}</div>`
-    + (list.length ? `<div class="pk-rows" role="list" aria-label="Stocks in this group">${list.map(s => `<div class="pk-row" role="listitem"><b>${esc(s.ticker)}</b><small>${esc(nameOf(s))}</small>${S.tickers.includes(s.ticker) ? '<span class="pill neu">Picked</span>' : `<button class="btn sm" data-pk-add="${esc(s.ticker)}" aria-label="Add ${esc(s.ticker)}">${ico(PLUS)}Add</button>`}</div>`).join('')}</div>`
+    + (list.length ? `<div class="pk-rows" role="list" aria-label="Stocks in this group">${list.map(s => `<div class="pk-row" role="listitem">${logo(s.ticker)}<b>${esc(s.ticker)}</b><small>${esc(nameOf(s))}</small>${S.tickers.includes(s.ticker) ? '<span class="pill neu">Picked</span>' : `<button class="btn sm" data-pk-add="${esc(s.ticker)}" aria-label="Add ${esc(s.ticker)}">${ico(PLUS)}Add</button>`}</div>`).join('')}</div>`
       : `<div class="exempty">No stock in this group.</div>`);
   const rows = el.querySelector('.pk-rows') as HTMLElement;
   if (rows) { rows.style.maxHeight = Math.max(0, visibleHeight()) + 'px'; rows.scrollTop = keep }
@@ -84,7 +86,7 @@ const setActive = (k: number) => {
   else inp.removeAttribute('aria-activedescendant');
 };
 const option = (s: Stock, k: number) => { const on = S.tickers.includes(s.ticker);
-  return `<div class="pk-opt" role="option" id="pkO${k}" data-i="${k}" aria-selected="false" aria-disabled="${on}"><b>${esc(s.ticker)}</b><small>${esc(nameOf(s))}</small>${on ? '<span class="pill neu">Picked</span>' : ''}</div>` };
+  return `<div class="pk-opt" role="option" id="pkO${k}" data-i="${k}" aria-selected="false" aria-disabled="${on}">${logo(s.ticker)}<b>${esc(s.ticker)}</b><small>${esc(nameOf(s))}</small>${on ? '<span class="pill neu">Picked</span>' : ''}</div>` };
 const closeList = () => { $('pkList').hidden = true; $('pkQ').setAttribute('aria-expanded', 'false'); $('pkQ').removeAttribute('aria-activedescendant'); shown = []; active = -1 };
 /* The list opens under the search box like the reference's add-condition menu (#menu: fixed to the window, under its
    button), so the builder's scroll box never cuts it, and shows the matches that fit between the search box and the
