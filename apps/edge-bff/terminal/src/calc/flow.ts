@@ -877,7 +877,9 @@ export function registerFlow(id: string, fn: FlowFn): void {
     a released output another principal is served). */
 const cohortCopy = (...a: Parameters<typeof cohort>) => { const C = cohort(...a); return C ? C.slice() : C };
 export const flowKit = { grid0, boardOnly, each, sided, mirrored, cohort:cohortCopy, cw, cmiss, cc, bw, aw, div, W, win, series, int,
-  firstData, lastData, topBrokers, topOf, netOf, distance, percentile, zscore, meanSd, changeOf, lagOf } as const;
+  firstData, lastData, topBrokers, topOf, netOf, distance, percentile, zscore, meanSd, changeOf, lagOf,
+  /* EXEC-ALPHA-INDICATORS (2026-12-06): a broker list as FL34 reads it (a list, or a classification token) */
+  resolveBrokers, classBrokers } as const;
 /** lots per transaction of p's cohort on one side, the cohort ranked exactly as p says (no side rule): the series FL08 and
     FL09 rank, read by their cards for the history */
 export function transactionSize(ctx: FlowContext, p: FlowParams, side: 'buy' | 'sell'): Series { ctxRows = ctx.rows; return sizeLot(ctx, p, side) }

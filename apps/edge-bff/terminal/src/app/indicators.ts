@@ -806,10 +806,14 @@ export function initIndicators(ctx: Ctx) {
         pt.series.applyOptions({ visible:vis });
       } else if(pt.kind === 'hist') {
         const rising = /rising/.test(pt.o.rule), states = s.states && /optional_state/.test(pt.o.rule), V = BARS.V;
+        /* EXEC-ALPHA-INDICATORS: a bar coloured from a palette by another output's index (registry `palette` and
+           `paletteFrom`, as a line's: an orange bar on a spike, grey otherwise), the user's colours where set */
+        const pal = Array.isArray(pt.o.palette) && pt.o.paletteFrom ? inst.disp[pt.o.paletteFrom] : null;
+        const palColor = (i: number) => { const k = pal ? pal[i] : null; return isN(k) && pt.o.palette[k] ? alpha((k === 0 ? s.color : k === 1 ? s.color2 : null) || pt.o.palette[k], op) : null };
         /* EXEC-QA5-FIX (QA 2026-11-07, agent 5 F1): a day without a value is a gap (whitespace), never bridged */
         pt.series.setData(inRange(a, (v, i) => v === null ? [{ time:T(i) }] : [{ time:T(i), value:v,
-          color: states ? (i && a[i - 1] !== null ? alpha(STATE_COLORS[v >= a[i - 1] ? (V[i] >= V[i - 1] ? 0 : 2) : (V[i] >= V[i - 1] ? 3 : 1)], op) : c1)
-               : rising ? (i && a[i - 1] !== null && v < a[i - 1] ? c2 : c1) : (v >= 0 ? c1 : c2) }]));
+          color: palColor(i) || (states ? (i && a[i - 1] !== null ? alpha(STATE_COLORS[v >= a[i - 1] ? (V[i] >= V[i - 1] ? 0 : 2) : (V[i] >= V[i - 1] ? 3 : 1)], op) : c1)
+               : rising ? (i && a[i - 1] !== null && v < a[i - 1] ? c2 : c1) : (v >= 0 ? c1 : c2)) }]));
         pt.series.applyOptions({ visible:vis });
       } else if(pt.kind === 'strip') {
         /* the strength: the value's size against the largest size in the data (a fixed scale, so panning does not
@@ -1428,7 +1432,8 @@ export function initIndicators(ctx: Ctx) {
         const left = document.createElement('span'); left.className = 'idlg-lab';
         left.append(checkbox(s.on, v => { s.on = v; refresh(inst) }, 'Show ' + pt.o.label), document.createTextNode(pt.o.label));
         const right = document.createElement('span'); right.className = 'idlg-ctl';
-        const pair = pt.kind === 'hist' ? (/rising/.test(pt.o.rule) ? ['Rising', 'Falling'] : /optional_state/.test(pt.o.rule) ? null : ['Positive', 'Negative']) : pt.kind === 'seg' || pt.kind === 'dots' ? ['Up trend', 'Down trend'] : null;
+        /* EXEC-ALPHA-INDICATORS: a bar coloured by a two-colour palette names its colours from the registry (`paletteLabels`) */
+        const pair = pt.kind === 'hist' ? (Array.isArray(pt.o.paletteLabels) && pt.o.paletteLabels.length === 2 ? pt.o.paletteLabels : /rising/.test(pt.o.rule) ? ['Rising', 'Falling'] : /optional_state/.test(pt.o.rule) ? null : ['Positive', 'Negative']) : pt.kind === 'seg' || pt.kind === 'dots' ? ['Up trend', 'Down trend'] : null;
         /* EXEC-DQ-COLORS (user 2026-11-12: "opsi di setting untuk ganti tiap warnanya"): one colour per quadrant (FL49) */
         if(pt.o.quad) { if(!s.quad) s.quad = pt.o.quad.slice(0, 4);
           ([[0, 'Both accumulate'], [2, 'Foreign absorbs'], [1, 'Domestic absorbs'], [3, 'Both leave']] as [number, string][])

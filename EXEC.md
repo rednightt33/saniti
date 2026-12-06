@@ -19360,3 +19360,54 @@ tunggu lebih lama" (UD128).
   - Custom 3 bulan yang lebih lama membaca file harian dari storage saat diminta, boleh lebih lambat.
   - Publisher menerbitkan file harian sejak 2025-01-02, tidak hanya 60 hari terakhir.
   - Hasilnya dicocokkan dengan PostgreSQL.
+
+## EXEC-ALPHA-INDICATORS — enam indikator baru untuk Terminal, Screener dan Backtest (lab di beta; permintaan 2026-12-06)
+
+**Permintaan user 2026-12-06 (verbatim):**
+- "Kita akan mulai dari 3 indikator terlampir yang akan ditambahkan pertama-tama pada terminal, kemudian ditambahkan pada
+  screener, dan ditambahkan pada backtest. Alpha bullish price. Ini adalah indikator untuk mendeteksi higher high and
+  higher low. Untuk screener, bisa ditambahkan apabila break swing high, which is buy signal, buy potential buy signal,
+  triggered, last end sessions. Berlaku juga untuk backtest. Untuk alpha block money, secara visual sebenarnya dari file
+  script tersebut block money dikatakan eksis ketika bar berwarna oranye. Again, untuk screener dan backtest sama seperti
+  higher high and higher low. Last X end sessions, di mana terdapat indikasi block money atau barnya berwarna orange.
+  Untuk frekuensi analyzer, jujur saya belum tahu kira-kira ini indikatornya akan seperti apa. Jadi bisa dikalkulate dulu
+  baru nanti di indikator tersebut kita bisa tambahkan average line, rolling percentile, dan sebagainya. Dimana untuk
+  backtest dan screener, misalkan frekuensi analyzer di atas average line atau rolling percentile X and sessions dengan
+  parameter average atau rolling percentile yang bisa di-adjust masing-masing. Konfirmasi dulu saja kalau ada yang perlu
+  kamu confirm." (lampiran: Pine "Nic - HH LL", Pine "Nic - AHP Frequency Analyzer V2", spesifikasi Frequency Analyzer)
+- Jawaban atas konfirmasi: "B — A ditambah klasifikasi HH/HL/LH/LL" (Bullish Price Structure); "A — Port persis: close
+  sebagai pengganti, 3 metode, bawaan z-score ... dan coba buat versi yang B - namakan Alpha Block Frequency Anomaly jadi
+  saya bisa contrast" (Block Money); papan pasar Frequency Analyzer "All, tapi bisa ada opsi filter"; "Ok 60 sesi"
+  (batas jendela broker Screener); urutan rilis "abaikan ini, lakukan sesuai code yang valid" (INDICATOR_BETA_TO_LIVE.md:
+  satu tahap lab, semua permukaan sekaligus).
+- "Hei, tambahkan lagi satu. Satu indikator saya lupa dan terlewat, which is foreign strength. Kira-kira seperti
+  terlampir ya. Ini kayaknya indikator net buyakumulatif by pierod" dan "We also add ANOTHER indicator, sama seperti
+  foreign strength, but we call it broker strength. Konsepnya sama, which is cumulative by atau net by. Tapi instead of
+  net foreign, kita bisa add another broker. Atau add another filter. Seperti bisa pakai market board, kemudian rolling
+  days-nya bisa diatur, investor type, institutional broker, whether they are institutional heavy atau retail heavy. Yang
+  mana setiap institutional heavy atau retail heavy bisa di-adjust oleh user atau dikembalikan ke default. Feel free to
+  refer to terminal sekarang." Jawaban atas konfirmasi (pilihan dengan konteks, 2026-12-06): rumus Foreign Strength
+  "Total rupiah net buy"; Broker Strength "Satu kelompok"; papan bawaan "Semua papan".
+
+**Tahap:** `lab` untuk keenamnya (INDICATOR_BETA_TO_LIVE.md Part A dan "A lab Flow indicator"): hanya admin di beta; live
+tidak melihatnya; ke live hanya atas permintaan user (Part B). Deploy beta dengan konfirmasi user (AGENTS.md "Deploys").
+
+**Indikator dan rumusnya (id dari registry pada 2026-12-06):**
+
+| Id | Nama | Jenis | Rumus (kausal: nilai hari t hanya membaca data sampai t) |
+|---|---|---|---|
+| I61 | Alpha Bullish Price Structure | teknikal, di chart harga | Port Pine "Nic - HH LL": SMI (K 14, D 5, EMA 5); swing high dilacak sejak SMI menembus +40 ke atas, high tertinggi selama SMI > 40, dikonfirmasi saat SMI menembus 40 ke bawah; swing low cermin (-40). Break swing high = close menembus swing high terakhir ke atas (Pine `ta.crossover`). Tambahan B: tiap swing terkonfirmasi dibanding swing sebelumnya (HH bila lebih tinggi, selain itu LH; HL bila lebih tinggi, selain itu LL) dan status struktur (Bullish = swing high terakhir HH dan swing low terakhir HL; Bearish = LH dan LL; selain itu Campuran), semua pada hari konfirmasi. Label swing di candle swing hanya gambar Terminal (hindsight). |
+| I62 | Alpha Block Money Anomaly | teknikal, panel | Port persis Pine "Nic - AHP Frequency Analyzer V2": FA = volume ÷ (sumber ÷ pembagi)^3 × pengali (bawaan close, 1, 10^8); rata-rata FA SMA 55; spike FA = FA > rata-rata × 3; z-score volume (SMA dan simpangan baku populasi 60) > 2; metode spike FA, Volume Z-Score (bawaan) atau keduanya. Bar oranye = spike menurut metode terpilih. |
+| FL53 | Alpha Frequency Analyzer | Flow, panel | FA = volume ÷ frekuensi^3 × pengali tampilan, per candle, dari baris broker: volume = lot beli semua broker dan kedua jenis investor × 100 lembar, frekuensi = jumlah transaksi beli (setiap transaksi sekali), papan terpilih (bawaan semua, bisa difilter); dijumlah dulu per candle baru dihitung; kosong bila frekuensi ≤ 0 atau tidak ada. Garis rata-rata (SMA N sesi) dan garis persentil bergulir (persentil P dari W sesi terakhir, interpolasi linear), masing-masing bisa diatur; tanda FA di atas rata-rata dan di atas garis persentil. |
+| FL54 | Alpha Block Frequency Anomaly | Flow, panel | Logika I62 dengan frekuensi transaksi sebenarnya (bukan close): FA dari FL53, volume z-score dari volume broker yang sama, tiga metode yang sama, bar oranye = spike. Untuk dibandingkan dengan I62. |
+| FL55 | Foreign Strength | Flow, panel | Jumlah rupiah net buy asing (nilai beli − nilai jual transaksi berjenis investor Foreign, semua broker) selama N sesi terakhir (bergulir, bawaan 50), papan bawaan semua; zona hijau di atas 0, merah di bawah 0. |
+| FL56 | Broker Strength | Flow, panel | Rumus FL55 untuk satu kelompok broker: Institutional-heavy (bawaan) atau Retail-heavy, tiap daftar bisa diubah dan dikembalikan ke klasifikasi bawaan; papan (bawaan semua), jenis investor (bawaan keduanya), periode (bawaan 50). Klasifikasi broker adalah yang terkini (seperti FL34): Screener membacanya hanya di tanggal broker terakhir. |
+
+**Screener dan Backtest:** I61 "break swing high dalam N sesi" (event pada `break_high`), level swing, kategori HH/LH,
+HL/LL dan struktur ("termasuk" dan "berganti dari → ke dalam N sesi"); I62 dan FL54 "bar oranye dalam N sesi"
+(`spike`); FL53 "FA di atas garis rata-rata / garis persentil dalam N sesi" dengan parameter garisnya; FL55/FL56 nilai
+dan arah (di atas/di bawah 0, menembus 0). Indikator Flow di Screener memakai jendela broker 60 sesi (diterima user).
+
+**Asumsi yang diambil (user belum menyebut; bisa diubah user):** pengali tampilan FA 10^8 (sama dengan Pine; spesifikasi
+mengusulkan 1, nilai Stockbit belum dicocokkan); FL53 rata-rata 20 sesi, garis persentil 90 dari 40 sesi; HH/HL hanya
+bila lebih tinggi tegas (sama tinggi = LH/LL); nama indikator mengikuti nama Pine/user tanpa tanda pisah.

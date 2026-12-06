@@ -1,18 +1,18 @@
 {
   "schema_version": 1,
-  "screener_registry_version": "175fef76ebf003e5",
-  "registry_version": "91ef7941e9731f97",
+  "screener_registry_version": "864a02d0b2ebfe42",
+  "registry_version": "04cc60a5c4918a5a",
   "generated_by": "apps/edge-bff/screener/scripts/build-screener-registry.mjs",
   "sources": [
     {
       "role": "base",
       "file": "apps/edge-bff/backtest/src/core/backtest-registry.json",
-      "sha256": "c54fd55d51b4b71de7d9b40a7b87239aa233e1542f97c720f058385b148c4813"
+      "sha256": "bff348fd0c17b165b3289d68f682fe6389217894bb941a94135a52572ff03cdc"
     },
     {
       "role": "terminal",
       "file": "apps/edge-bff/terminal/src/data/indRegistry.json",
-      "sha256": "5d78bb4ab9d246969310f966f87a499013a8e44f4f205d46a6fdef8aa7718e6c"
+      "sha256": "d20090b97c0cfb935b07c3ef98224b9a2ff6cd6833bacf01220468c2bf9ba52d"
     },
     {
       "role": "calc",
@@ -22,7 +22,7 @@
     {
       "role": "overlay",
       "file": "apps/edge-bff/screener/src/core/screener-overlay.json",
-      "sha256": "680ee122b92f34f7580db900b5e74baa8cb69e535e31355886142aed5febcf86"
+      "sha256": "f81a2d744c5e319cde207725d4c8d43e6e9a37c1651158c4112a82a7527be518"
     },
     {
       "role": "oracle",
@@ -37,17 +37,17 @@
     {
       "role": "flow_registry",
       "file": "apps/edge-bff/terminal/src/data/flowRegistry.json",
-      "sha256": "693448d2a40980170b3b8e97f56f147049b147e140c71ad799aee3ab5a447f7b"
+      "sha256": "a6cb1297b13e3465b1521b0ae361794af71d1068ad2aaa3cf34432443322f602"
     },
     {
       "role": "flow_kinds",
       "file": "apps/edge-bff/screener/src/core/flow-kinds.json",
-      "sha256": "a7c5454420b495d4ae9e1e35d89ed683e76e41bd217fc4aa12f2a45be00068a0"
+      "sha256": "68ebe7e8830b433f01cb5a1afec1e03050d443b34a6651ddeab979503d1ec21e"
     },
     {
       "role": "flow_calc",
       "file": "apps/edge-bff/terminal/src/calc/flow.ts",
-      "sha256": "a7d1e494f592836c90af1f0f67df43dea4c37cdaad22d0596a74468c5d93f456"
+      "sha256": "f481075f0fba36ee75d780e7c61fd3b7832eef5a9327b5b71493370ebd3503c1"
     },
     {
       "role": "flow_probe",
@@ -392,7 +392,7 @@
       "name": "Simple Moving Average",
       "category": "Trend",
       "short": "SMA",
-      "formula_version": "91ef7941e9731f97",
+      "formula_version": "04cc60a5c4918a5a",
       "params": [
         {
           "key": "length",
@@ -594,7 +594,7 @@
       "name": "Exponential Moving Average",
       "category": "Trend",
       "short": "EMA",
-      "formula_version": "91ef7941e9731f97",
+      "formula_version": "04cc60a5c4918a5a",
       "params": [
         {
           "key": "length",
@@ -874,7 +874,7 @@
       "name": "Weighted Moving Average",
       "category": "Trend",
       "short": "WMA",
-      "formula_version": "91ef7941e9731f97",
+      "formula_version": "04cc60a5c4918a5a",
       "params": [
         {
           "key": "length",
@@ -1034,7 +1034,7 @@
       "name": "Hull Moving Average",
       "category": "Trend",
       "short": "HMA",
-      "formula_version": "91ef7941e9731f97",
+      "formula_version": "04cc60a5c4918a5a",
       "params": [
         {
           "key": "length",
@@ -1194,7 +1194,7 @@
       "name": "Kaufman Adaptive Moving Average",
       "category": "Trend",
       "short": "KAMA",
-      "formula_version": "91ef7941e9731f97",
+      "formula_version": "04cc60a5c4918a5a",
       "params": [
         {
           "key": "length",
@@ -1421,7 +1421,7 @@
       "name": "MACD",
       "category": "Trend",
       "short": "MACD",
-      "formula_version": "91ef7941e9731f97",
+      "formula_version": "04cc60a5c4918a5a",
       "params": [
         {
           "key": "fast_length",
@@ -2108,7 +2108,7 @@
       "name": "Average Directional Index",
       "category": "Trend",
       "short": "DMI",
-      "formula_version": "91ef7941e9731f97",
+      "formula_version": "04cc60a5c4918a5a",
       "params": [
         {
           "key": "di_length",
@@ -2531,7 +2531,7 @@
       "name": "Aroon Indicator",
       "category": "Trend",
       "short": "Aroon",
-      "formula_version": "91ef7941e9731f97",
+      "formula_version": "04cc60a5c4918a5a",
       "params": [
         {
           "key": "length",
@@ -2659,7 +2659,7 @@
       "name": "Supertrend",
       "category": "Trend",
       "short": "Supertrend",
-      "formula_version": "91ef7941e9731f97",
+      "formula_version": "04cc60a5c4918a5a",
       "params": [
         {
           "key": "atr_length",
@@ -2818,7 +2818,7 @@
       "name": "Donchian Channels",
       "category": "Trend",
       "short": "DC",
-      "formula_version": "91ef7941e9731f97",
+      "formula_version": "04cc60a5c4918a5a",
       "params": [
         {
           "key": "length",
@@ -2986,7 +2986,7 @@
       "name": "Keltner Channels",
       "category": "Trend",
       "short": "KC",
-      "formula_version": "91ef7941e9731f97",
+      "formula_version": "04cc60a5c4918a5a",
       "params": [
         {
           "key": "length",
@@ -3790,7 +3790,7 @@
       "name": "Parabolic SAR",
       "category": "Trend",
       "short": "SAR",
-      "formula_version": "91ef7941e9731f97",
+      "formula_version": "04cc60a5c4918a5a",
       "params": [
         {
           "key": "start",
@@ -3952,7 +3952,7 @@
       "name": "Relative Strength Index",
       "category": "Momentum",
       "short": "RSI",
-      "formula_version": "91ef7941e9731f97",
+      "formula_version": "04cc60a5c4918a5a",
       "params": [
         {
           "key": "length",
@@ -4212,7 +4212,7 @@
       "name": "Stochastic RSI",
       "category": "Momentum",
       "short": "Stoch RSI",
-      "formula_version": "91ef7941e9731f97",
+      "formula_version": "04cc60a5c4918a5a",
       "params": [
         {
           "key": "rsi_length",
@@ -4478,7 +4478,7 @@
       "name": "Stochastic Oscillator",
       "category": "Momentum",
       "short": "Stoch",
-      "formula_version": "91ef7941e9731f97",
+      "formula_version": "04cc60a5c4918a5a",
       "params": [
         {
           "key": "k_length",
@@ -4636,7 +4636,7 @@
       "name": "Williams %R",
       "category": "Momentum",
       "short": "%R",
-      "formula_version": "91ef7941e9731f97",
+      "formula_version": "04cc60a5c4918a5a",
       "params": [
         {
           "key": "length",
@@ -4779,7 +4779,7 @@
       "name": "Rate of Change",
       "category": "Momentum",
       "short": "ROC",
-      "formula_version": "91ef7941e9731f97",
+      "formula_version": "04cc60a5c4918a5a",
       "params": [
         {
           "key": "length",
@@ -4942,7 +4942,7 @@
       "name": "Momentum",
       "category": "Momentum",
       "short": "Mom",
-      "formula_version": "91ef7941e9731f97",
+      "formula_version": "04cc60a5c4918a5a",
       "params": [
         {
           "key": "length",
@@ -5076,7 +5076,7 @@
       "name": "Commodity Channel Index",
       "category": "Momentum",
       "short": "CCI",
-      "formula_version": "91ef7941e9731f97",
+      "formula_version": "04cc60a5c4918a5a",
       "params": [
         {
           "key": "length",
@@ -5188,7 +5188,7 @@
       "name": "Chande Momentum Oscillator",
       "category": "Momentum",
       "short": "CMO",
-      "formula_version": "91ef7941e9731f97",
+      "formula_version": "04cc60a5c4918a5a",
       "params": [
         {
           "key": "length",
@@ -5323,7 +5323,7 @@
       "name": "True Strength Index",
       "category": "Momentum",
       "short": "TSI",
-      "formula_version": "91ef7941e9731f97",
+      "formula_version": "04cc60a5c4918a5a",
       "params": [
         {
           "key": "long_length",
@@ -5824,7 +5824,7 @@
       "name": "TRIX",
       "category": "Momentum",
       "short": "TRIX",
-      "formula_version": "91ef7941e9731f97",
+      "formula_version": "04cc60a5c4918a5a",
       "params": [
         {
           "key": "length",
@@ -6018,7 +6018,7 @@
       "name": "Ultimate Oscillator",
       "category": "Momentum",
       "short": "UO",
-      "formula_version": "91ef7941e9731f97",
+      "formula_version": "04cc60a5c4918a5a",
       "params": [
         {
           "key": "fast_length",
@@ -6168,7 +6168,7 @@
       "name": "Awesome Oscillator",
       "category": "Momentum",
       "short": "AO",
-      "formula_version": "91ef7941e9731f97",
+      "formula_version": "04cc60a5c4918a5a",
       "params": [
         {
           "key": "fast_length",
@@ -6267,7 +6267,7 @@
       "name": "Percentage Price Oscillator",
       "category": "Momentum",
       "short": "PPO",
-      "formula_version": "91ef7941e9731f97",
+      "formula_version": "04cc60a5c4918a5a",
       "params": [
         {
           "key": "fast_length",
@@ -6872,7 +6872,7 @@
       "name": "Balance of Power",
       "category": "Momentum",
       "short": "BOP",
-      "formula_version": "91ef7941e9731f97",
+      "formula_version": "04cc60a5c4918a5a",
       "params": [],
       "start_params": {},
       "default_offered": true,
@@ -6952,7 +6952,7 @@
       "name": "Bollinger Bands",
       "category": "Volatility",
       "short": "BB",
-      "formula_version": "91ef7941e9731f97",
+      "formula_version": "04cc60a5c4918a5a",
       "params": [
         {
           "key": "length",
@@ -7422,7 +7422,7 @@
       "name": "Bollinger %B",
       "category": "Volatility",
       "short": "%B",
-      "formula_version": "91ef7941e9731f97",
+      "formula_version": "04cc60a5c4918a5a",
       "params": [
         {
           "key": "length",
@@ -7647,7 +7647,7 @@
       "name": "Bollinger Bandwidth",
       "category": "Volatility",
       "short": "BBW",
-      "formula_version": "91ef7941e9731f97",
+      "formula_version": "04cc60a5c4918a5a",
       "params": [
         {
           "key": "length",
@@ -7873,7 +7873,7 @@
       "name": "Average True Range",
       "category": "Volatility",
       "short": "ATR",
-      "formula_version": "91ef7941e9731f97",
+      "formula_version": "04cc60a5c4918a5a",
       "params": [
         {
           "key": "length",
@@ -8089,7 +8089,7 @@
       "name": "Normalized ATR",
       "category": "Volatility",
       "short": "NATR",
-      "formula_version": "91ef7941e9731f97",
+      "formula_version": "04cc60a5c4918a5a",
       "params": [
         {
           "key": "length",
@@ -8310,7 +8310,7 @@
       "name": "Standard Deviation",
       "category": "Volatility",
       "short": "StdDev",
-      "formula_version": "91ef7941e9731f97",
+      "formula_version": "04cc60a5c4918a5a",
       "params": [
         {
           "key": "length",
@@ -8487,7 +8487,7 @@
       "name": "Historical Volatility",
       "category": "Volatility",
       "short": "HV",
-      "formula_version": "91ef7941e9731f97",
+      "formula_version": "04cc60a5c4918a5a",
       "params": [
         {
           "key": "length",
@@ -8668,7 +8668,7 @@
       "name": "Average Daily Range",
       "category": "Volatility",
       "short": "ADR",
-      "formula_version": "91ef7941e9731f97",
+      "formula_version": "04cc60a5c4918a5a",
       "params": [
         {
           "key": "length",
@@ -8759,7 +8759,7 @@
       "name": "Volume SMA",
       "category": "Volume",
       "short": "Vol SMA",
-      "formula_version": "91ef7941e9731f97",
+      "formula_version": "04cc60a5c4918a5a",
       "params": [
         {
           "key": "length",
@@ -8863,7 +8863,7 @@
       "name": "Volume EMA",
       "category": "Volume",
       "short": "Vol EMA",
-      "formula_version": "91ef7941e9731f97",
+      "formula_version": "04cc60a5c4918a5a",
       "params": [
         {
           "key": "length",
@@ -9018,7 +9018,7 @@
       "name": "Relative Volume",
       "category": "Volume",
       "short": "RVOL",
-      "formula_version": "91ef7941e9731f97",
+      "formula_version": "04cc60a5c4918a5a",
       "params": [
         {
           "key": "length",
@@ -9128,7 +9128,7 @@
       "name": "Percentage Volume Oscillator",
       "category": "Volume",
       "short": "PVO",
-      "formula_version": "91ef7941e9731f97",
+      "formula_version": "04cc60a5c4918a5a",
       "params": [
         {
           "key": "fast_length",
@@ -9416,7 +9416,7 @@
       "name": "Volume Rate of Change",
       "category": "Volume",
       "short": "VROC",
-      "formula_version": "91ef7941e9731f97",
+      "formula_version": "04cc60a5c4918a5a",
       "params": [
         {
           "key": "length",
@@ -9502,7 +9502,7 @@
       "name": "On-Balance Volume",
       "category": "PriceVolume",
       "short": "OBV",
-      "formula_version": "91ef7941e9731f97",
+      "formula_version": "04cc60a5c4918a5a",
       "params": [],
       "start_params": {},
       "default_offered": true,
@@ -9606,7 +9606,7 @@
       "name": "Price Volume Trend",
       "category": "PriceVolume",
       "short": "PVT",
-      "formula_version": "91ef7941e9731f97",
+      "formula_version": "04cc60a5c4918a5a",
       "params": [],
       "start_params": {},
       "default_offered": true,
@@ -9710,7 +9710,7 @@
       "name": "Volume Weighted Moving Average",
       "category": "PriceVolume",
       "short": "VWMA",
-      "formula_version": "91ef7941e9731f97",
+      "formula_version": "04cc60a5c4918a5a",
       "params": [
         {
           "key": "length",
@@ -9878,7 +9878,7 @@
       "name": "Volume Weighted Average Price",
       "category": "PriceVolume",
       "short": "VWAP",
-      "formula_version": "91ef7941e9731f97",
+      "formula_version": "04cc60a5c4918a5a",
       "params": [
         {
           "key": "anchor",
@@ -10360,7 +10360,7 @@
       "name": "Accumulation/Distribution Line",
       "category": "PriceVolume",
       "short": "ADL",
-      "formula_version": "91ef7941e9731f97",
+      "formula_version": "04cc60a5c4918a5a",
       "params": [],
       "start_params": {},
       "default_offered": true,
@@ -10466,7 +10466,7 @@
       "name": "Chaikin Money Flow",
       "category": "PriceVolume",
       "short": "CMF",
-      "formula_version": "91ef7941e9731f97",
+      "formula_version": "04cc60a5c4918a5a",
       "params": [
         {
           "key": "length",
@@ -10555,7 +10555,7 @@
       "name": "Chaikin Oscillator",
       "category": "PriceVolume",
       "short": "Chaikin Osc",
-      "formula_version": "91ef7941e9731f97",
+      "formula_version": "04cc60a5c4918a5a",
       "params": [
         {
           "key": "fast_length",
@@ -10738,7 +10738,7 @@
       "name": "Money Flow Index",
       "category": "PriceVolume",
       "short": "MFI",
-      "formula_version": "91ef7941e9731f97",
+      "formula_version": "04cc60a5c4918a5a",
       "params": [
         {
           "key": "length",
@@ -10827,7 +10827,7 @@
       "name": "Elder's Force Index",
       "category": "PriceVolume",
       "short": "EFI",
-      "formula_version": "91ef7941e9731f97",
+      "formula_version": "04cc60a5c4918a5a",
       "params": [
         {
           "key": "length",
@@ -10973,7 +10973,7 @@
       "name": "Ease of Movement",
       "category": "PriceVolume",
       "short": "EOM",
-      "formula_version": "91ef7941e9731f97",
+      "formula_version": "04cc60a5c4918a5a",
       "params": [
         {
           "key": "length",
@@ -11078,7 +11078,7 @@
       "name": "Negative Volume Index",
       "category": "PriceVolume",
       "short": "NVI",
-      "formula_version": "91ef7941e9731f97",
+      "formula_version": "04cc60a5c4918a5a",
       "params": [
         {
           "key": "initial_value",
@@ -11196,7 +11196,7 @@
       "name": "Positive Volume Index",
       "category": "PriceVolume",
       "short": "PVI",
-      "formula_version": "91ef7941e9731f97",
+      "formula_version": "04cc60a5c4918a5a",
       "params": [
         {
           "key": "initial_value",
@@ -11314,7 +11314,7 @@
       "name": "Klinger Volume Oscillator",
       "category": "PriceVolume",
       "short": "KVO",
-      "formula_version": "91ef7941e9731f97",
+      "formula_version": "04cc60a5c4918a5a",
       "params": [
         {
           "key": "fast_length",
@@ -11624,7 +11624,7 @@
       "name": "Market Facilitation Index",
       "category": "PriceVolume",
       "short": "MFI (BW)",
-      "formula_version": "91ef7941e9731f97",
+      "formula_version": "04cc60a5c4918a5a",
       "params": [
         {
           "key": "volume_scale",
@@ -11716,7 +11716,7 @@
       "name": "Alpha Volatile",
       "category": "Volatility",
       "short": "Alpha Volatile",
-      "formula_version": "91ef7941e9731f97",
+      "formula_version": "04cc60a5c4918a5a",
       "params": [
         {
           "key": "ma_type",
@@ -12692,7 +12692,7 @@
       "name": "Inside Bar Detection",
       "category": "Trend",
       "short": "Inside Bar",
-      "formula_version": "91ef7941e9731f97",
+      "formula_version": "04cc60a5c4918a5a",
       "params": [],
       "start_params": {},
       "default_offered": true,
@@ -12891,7 +12891,7 @@
       "name": "Alpha Price Action BUY",
       "category": "Trend",
       "short": "Price Action BUY",
-      "formula_version": "91ef7941e9731f97",
+      "formula_version": "04cc60a5c4918a5a",
       "params": [
         {
           "key": "lookback_length",
@@ -13324,7 +13324,7 @@
       "name": "Alpha Price Action SELL",
       "category": "Trend",
       "short": "Price Action SELL",
-      "formula_version": "91ef7941e9731f97",
+      "formula_version": "04cc60a5c4918a5a",
       "params": [
         {
           "key": "lookback_length",
@@ -13757,7 +13757,7 @@
       "name": "Alpha KAMA",
       "category": "Trend",
       "short": "Alpha KAMA",
-      "formula_version": "91ef7941e9731f97",
+      "formula_version": "04cc60a5c4918a5a",
       "params": [
         {
           "key": "kama_length",
@@ -14500,7 +14500,7 @@
       "name": "Alpha Extract",
       "category": "Momentum",
       "short": "Alpha Extract",
-      "formula_version": "91ef7941e9731f97",
+      "formula_version": "04cc60a5c4918a5a",
       "params": [
         {
           "key": "ma_type",
@@ -16035,7 +16035,7 @@
       "name": "Alpha Divergence",
       "category": "Momentum",
       "short": "Alpha Divergence",
-      "formula_version": "91ef7941e9731f97",
+      "formula_version": "04cc60a5c4918a5a",
       "params": [
         {
           "key": "swing_mode",
@@ -16404,6 +16404,1251 @@
         "default_test": {
           "form": "event_value",
           "output": "bull_div",
+          "op": "crosses_above",
+          "value": 0.5,
+          "within": 5
+        }
+      },
+      "probe_params": null,
+      "oracle": [],
+      "oracle_note": null
+    },
+    {
+      "id": "I61",
+      "key": "alpha_price_structure",
+      "name": "Alpha Bullish Price Structure",
+      "category": "Trend",
+      "short": "Alpha Price Structure",
+      "formula_version": "04cc60a5c4918a5a",
+      "params": [
+        {
+          "key": "smi_k_length",
+          "type": "integer",
+          "label": "SMI K Length",
+          "default": 14,
+          "min": 1,
+          "step": 1,
+          "exclusive_min": false,
+          "integer": true,
+          "narrowing": [],
+          "cost_class": "O(N·n)"
+        },
+        {
+          "key": "smi_d_length",
+          "type": "integer",
+          "label": "SMI D Length",
+          "default": 5,
+          "min": 1,
+          "step": 1,
+          "exclusive_min": false,
+          "integer": true,
+          "narrowing": [],
+          "cost_class": "O(N)"
+        },
+        {
+          "key": "smi_ema_length",
+          "type": "integer",
+          "label": "SMI EMA Length",
+          "default": 5,
+          "min": 1,
+          "step": 1,
+          "exclusive_min": false,
+          "integer": true,
+          "narrowing": [],
+          "cost_class": "O(N)"
+        },
+        {
+          "key": "smi_threshold",
+          "type": "integer",
+          "label": "SMI Threshold (±)",
+          "default": 40,
+          "min": 10,
+          "max": 80,
+          "step": 1,
+          "exclusive_min": false,
+          "integer": true,
+          "narrowing": [],
+          "cost_class": "O(N)"
+        }
+      ],
+      "start_params": {
+        "smi_k_length": 14,
+        "smi_d_length": 5,
+        "smi_ema_length": 5,
+        "smi_threshold": 40
+      },
+      "default_offered": true,
+      "hidden_params": [],
+      "fixed_params": [],
+      "outputs": [
+        {
+          "key": "break_high",
+          "label": "Break Swing High",
+          "display_unit": "price",
+          "unit": "dimensionless",
+          "level_comparable": false,
+          "comparable_with": null,
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "recursive",
+          "effective_window": {
+            "bars": null,
+            "reason": "reach",
+            "at": "uptrend@844"
+          },
+          "first_valid_bar": 21,
+          "inputs": [
+            "H",
+            "L",
+            "C"
+          ],
+          "inputs_by_source": {},
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Break swing high on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "Break swing high"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ],
+          "disabled_tests": []
+        },
+        {
+          "key": "swing_high",
+          "label": "Last swing high",
+          "display_unit": "price",
+          "unit": "price",
+          "level_comparable": true,
+          "comparable_with": "close",
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "recursive",
+          "effective_window": {
+            "bars": null,
+            "reason": "reach",
+            "at": "sideways@215"
+          },
+          "first_valid_bar": 250,
+          "inputs": [
+            "H",
+            "L",
+            "C"
+          ],
+          "inputs_by_source": {},
+          "tests": [
+            {
+              "form": "state_level",
+              "ops": [
+                "gt",
+                "lt"
+              ],
+              "labels": {
+                "gt": "Close above the last swing high",
+                "lt": "Close below the last swing high"
+              }
+            },
+            {
+              "form": "event_level",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ]
+            },
+            {
+              "form": "value_pct_distance",
+              "ops": [
+                "gt",
+                "lt",
+                "between"
+              ]
+            }
+          ],
+          "disabled_tests": []
+        },
+        {
+          "key": "swing_low",
+          "label": "Last swing low",
+          "display_unit": "price",
+          "unit": "price",
+          "level_comparable": true,
+          "comparable_with": "close",
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "recursive",
+          "effective_window": {
+            "bars": null,
+            "reason": "reach",
+            "at": "crash@881"
+          },
+          "first_valid_bar": 65,
+          "inputs": [
+            "H",
+            "L",
+            "C"
+          ],
+          "inputs_by_source": {},
+          "tests": [
+            {
+              "form": "state_level",
+              "ops": [
+                "gt",
+                "lt"
+              ],
+              "labels": {
+                "gt": "Close above the last swing low",
+                "lt": "Close below the last swing low"
+              }
+            },
+            {
+              "form": "event_level",
+              "ops": [
+                "crosses_above",
+                "crosses_below"
+              ]
+            },
+            {
+              "form": "value_pct_distance",
+              "ops": [
+                "gt",
+                "lt",
+                "between"
+              ]
+            }
+          ],
+          "disabled_tests": []
+        },
+        {
+          "key": "high_class",
+          "label": "Last swing high class",
+          "display_unit": "price",
+          "categories": [
+            {
+              "value": 0,
+              "key": "lh",
+              "label": "Lower high (LH)"
+            },
+            {
+              "value": 1,
+              "key": "hh",
+              "label": "Higher high (HH)"
+            }
+          ],
+          "unit": "dimensionless",
+          "level_comparable": false,
+          "comparable_with": null,
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "recursive",
+          "effective_window": {
+            "bars": null,
+            "reason": "reach",
+            "at": "recovery@104"
+          },
+          "first_valid_bar": 286,
+          "inputs": [
+            "H",
+            "L",
+            "C"
+          ],
+          "inputs_by_source": {},
+          "tests": [
+            {
+              "form": "state_category",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Last swing high is"
+              },
+              "defaults": {
+                "categories": "hh"
+              }
+            },
+            {
+              "form": "event_category_change",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Last swing high changed (from → to)"
+              },
+              "defaults": {
+                "changes": "lh>hh"
+              }
+            }
+          ],
+          "disabled_tests": []
+        },
+        {
+          "key": "low_class",
+          "label": "Last swing low class",
+          "display_unit": "price",
+          "categories": [
+            {
+              "value": 0,
+              "key": "ll",
+              "label": "Lower low (LL)"
+            },
+            {
+              "value": 1,
+              "key": "hl",
+              "label": "Higher low (HL)"
+            }
+          ],
+          "unit": "dimensionless",
+          "level_comparable": false,
+          "comparable_with": null,
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "recursive",
+          "effective_window": {
+            "bars": null,
+            "reason": "reach",
+            "at": "crash@881"
+          },
+          "first_valid_bar": 82,
+          "inputs": [
+            "H",
+            "L",
+            "C"
+          ],
+          "inputs_by_source": {},
+          "tests": [
+            {
+              "form": "state_category",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Last swing low is"
+              },
+              "defaults": {
+                "categories": "hl"
+              }
+            },
+            {
+              "form": "event_category_change",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Last swing low changed (from → to)"
+              },
+              "defaults": {
+                "changes": "ll>hl"
+              }
+            }
+          ],
+          "disabled_tests": []
+        },
+        {
+          "key": "structure",
+          "label": "Structure",
+          "display_unit": "price",
+          "categories": [
+            {
+              "value": 0,
+              "key": "bearish",
+              "label": "Bearish (LH + LL)"
+            },
+            {
+              "value": 1,
+              "key": "mixed",
+              "label": "Mixed"
+            },
+            {
+              "value": 2,
+              "key": "bullish",
+              "label": "Bullish (HH + HL)"
+            }
+          ],
+          "unit": "dimensionless",
+          "level_comparable": false,
+          "comparable_with": null,
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "recursive",
+          "effective_window": {
+            "bars": null,
+            "reason": "reach",
+            "at": "crash@881"
+          },
+          "first_valid_bar": 286,
+          "inputs": [
+            "H",
+            "L",
+            "C"
+          ],
+          "inputs_by_source": {},
+          "tests": [
+            {
+              "form": "state_category",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Structure is"
+              },
+              "defaults": {
+                "categories": "bullish"
+              }
+            },
+            {
+              "form": "event_category_change",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Structure changed (from → to)"
+              },
+              "defaults": {
+                "changes": "mixed>bullish"
+              }
+            }
+          ],
+          "disabled_tests": []
+        }
+      ],
+      "history_class": "recursive",
+      "cost_class": "O(N·n)",
+      "description": "Confirmed SMI swing highs and lows, each classed HH/LH or HL/LL, the structure state, and the close breaking above the last swing high.",
+      "overlay": {
+        "shape": "line",
+        "synonyms": [
+          "Alpha Bullish Price Structure",
+          "higher high",
+          "higher low",
+          "HH HL",
+          "swing high",
+          "break swing high",
+          "market structure",
+          "SMI"
+        ],
+        "default_test": {
+          "form": "event_value",
+          "output": "break_high",
+          "op": "crosses_above",
+          "value": 0.5,
+          "within": 5
+        }
+      },
+      "probe_params": null,
+      "oracle": [],
+      "oracle_note": null
+    },
+    {
+      "id": "I62",
+      "key": "alpha_block_money",
+      "name": "Alpha Block Money Anomaly",
+      "category": "Volume",
+      "short": "Alpha Block Money",
+      "formula_version": "04cc60a5c4918a5a",
+      "params": [
+        {
+          "key": "freq_source",
+          "type": "enum",
+          "label": "Frequency Source / Aux Proxy",
+          "default": "close",
+          "options": [
+            "open",
+            "high",
+            "low",
+            "close",
+            "hl2",
+            "hlc3",
+            "ohlc4"
+          ],
+          "exclusive_min": false,
+          "integer": false,
+          "narrowing": []
+        },
+        {
+          "key": "freq_divisor",
+          "type": "number",
+          "label": "Frequency Divisor",
+          "default": 1,
+          "min": 0.000001,
+          "step": 0.1,
+          "exclusive_min": true,
+          "integer": false,
+          "narrowing": [
+            {
+              "rule": "exclusive_min",
+              "source": "degeneracy_probe",
+              "evidence": "at freq_divisor = 0.000001: fa is constant (3.745601923578016e-17)"
+            }
+          ]
+        },
+        {
+          "key": "display_multiplier",
+          "type": "number",
+          "label": "Display Multiplier",
+          "default": 100000000,
+          "min": 0.000001,
+          "step": 1,
+          "exclusive_min": false,
+          "integer": false,
+          "narrowing": []
+        },
+        {
+          "key": "average_length",
+          "type": "integer",
+          "label": "FA Average Length",
+          "default": 55,
+          "min": 1,
+          "step": 1,
+          "exclusive_min": true,
+          "integer": true,
+          "narrowing": [
+            {
+              "rule": "exclusive_min",
+              "source": "degeneracy_probe",
+              "evidence": "at average_length = 1: fa_spike is constant (0)"
+            }
+          ],
+          "cost_class": "O(N)"
+        },
+        {
+          "key": "accumulation_multiplier",
+          "type": "number",
+          "label": "Accumulation Multiplier",
+          "default": 3,
+          "min": 0.1,
+          "step": 0.1,
+          "exclusive_min": false,
+          "integer": false,
+          "narrowing": []
+        },
+        {
+          "key": "z_length",
+          "type": "integer",
+          "label": "Z-Score Lookback",
+          "default": 60,
+          "min": 5,
+          "step": 1,
+          "exclusive_min": true,
+          "integer": true,
+          "narrowing": [
+            {
+              "rule": "exclusive_min",
+              "source": "degeneracy_probe",
+              "evidence": "at z_length = 5: spike is constant (0)"
+            }
+          ],
+          "cost_class": "O(N·n)"
+        },
+        {
+          "key": "z_threshold",
+          "type": "number",
+          "label": "Z Threshold (Extreme)",
+          "default": 2,
+          "min": 0.5,
+          "step": 0.1,
+          "exclusive_min": false,
+          "integer": false,
+          "narrowing": []
+        },
+        {
+          "key": "spike_method",
+          "type": "enum",
+          "label": "Spike Method",
+          "default": "Volume Z-Score",
+          "options": [
+            "FA Multiplier",
+            "Volume Z-Score",
+            "Combined (AND)"
+          ],
+          "exclusive_min": false,
+          "integer": false,
+          "narrowing": []
+        }
+      ],
+      "start_params": {
+        "freq_source": "close",
+        "freq_divisor": 1,
+        "display_multiplier": 100000000,
+        "average_length": 55,
+        "accumulation_multiplier": 3,
+        "z_length": 60,
+        "z_threshold": 2,
+        "spike_method": "Volume Z-Score"
+      },
+      "default_offered": true,
+      "hidden_params": [],
+      "fixed_params": [],
+      "outputs": [
+        {
+          "key": "fa",
+          "label": "FA",
+          "display_unit": "volume_derived",
+          "unit": "other",
+          "level_comparable": false,
+          "comparable_with": null,
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "window",
+          "first_valid_bar": 0,
+          "inputs": [
+            "C",
+            "V"
+          ],
+          "inputs_by_source": {
+            "freq_source": {
+              "open": [
+                "O",
+                "V"
+              ],
+              "high": [
+                "H",
+                "V"
+              ],
+              "low": [
+                "L",
+                "V"
+              ],
+              "close": [
+                "C",
+                "V"
+              ],
+              "hl2": [
+                "H",
+                "L",
+                "V"
+              ],
+              "hlc3": [
+                "H",
+                "L",
+                "C",
+                "V"
+              ],
+              "ohlc4": [
+                "O",
+                "H",
+                "L",
+                "C",
+                "V"
+              ]
+            },
+            "spike_method": {
+              "FA Multiplier": [
+                "C",
+                "V"
+              ],
+              "Volume Z-Score": [
+                "C",
+                "V"
+              ],
+              "Combined (AND)": [
+                "C",
+                "V"
+              ]
+            }
+          },
+          "tests": [
+            {
+              "form": "value",
+              "ops": [
+                "gt",
+                "lt",
+                "between"
+              ]
+            },
+            {
+              "form": "state_output",
+              "ops": [
+                "gt"
+              ],
+              "with_output": "fa_average",
+              "labels": {
+                "gt": "FA above its average"
+              }
+            }
+          ],
+          "disabled_tests": []
+        },
+        {
+          "key": "fa_average",
+          "label": "FA Average",
+          "display_unit": "volume_derived",
+          "unit": "other",
+          "level_comparable": false,
+          "comparable_with": null,
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "window",
+          "first_valid_bar": 54,
+          "inputs": [
+            "C",
+            "V"
+          ],
+          "inputs_by_source": {
+            "freq_source": {
+              "open": [
+                "O",
+                "V"
+              ],
+              "high": [
+                "H",
+                "V"
+              ],
+              "low": [
+                "L",
+                "V"
+              ],
+              "close": [
+                "C",
+                "V"
+              ],
+              "hl2": [
+                "H",
+                "L",
+                "V"
+              ],
+              "hlc3": [
+                "H",
+                "L",
+                "C",
+                "V"
+              ],
+              "ohlc4": [
+                "O",
+                "H",
+                "L",
+                "C",
+                "V"
+              ]
+            },
+            "spike_method": {
+              "FA Multiplier": [
+                "C",
+                "V"
+              ],
+              "Volume Z-Score": [
+                "C",
+                "V"
+              ],
+              "Combined (AND)": [
+                "C",
+                "V"
+              ]
+            }
+          },
+          "tests": [
+            {
+              "form": "value",
+              "ops": [
+                "gt",
+                "lt",
+                "between"
+              ]
+            }
+          ],
+          "disabled_tests": []
+        },
+        {
+          "key": "spike",
+          "label": "Block money (orange bar)",
+          "display_unit": "volume_derived",
+          "unit": "dimensionless",
+          "level_comparable": false,
+          "comparable_with": null,
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "window",
+          "first_valid_bar": 59,
+          "inputs": [
+            "C",
+            "V"
+          ],
+          "inputs_by_source": {
+            "freq_source": {
+              "open": [
+                "O",
+                "V"
+              ],
+              "high": [
+                "H",
+                "V"
+              ],
+              "low": [
+                "L",
+                "V"
+              ],
+              "close": [
+                "C",
+                "V"
+              ],
+              "hl2": [
+                "H",
+                "L",
+                "V"
+              ],
+              "hlc3": [
+                "H",
+                "L",
+                "C",
+                "V"
+              ],
+              "ohlc4": [
+                "O",
+                "H",
+                "L",
+                "C",
+                "V"
+              ]
+            },
+            "spike_method": {
+              "FA Multiplier": [
+                "C",
+                "V"
+              ],
+              "Volume Z-Score": [
+                "C",
+                "V"
+              ],
+              "Combined (AND)": [
+                "C",
+                "V"
+              ]
+            }
+          },
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Block money (orange bar) on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "Block money (orange bar)"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ],
+          "disabled_tests": []
+        },
+        {
+          "key": "fa_spike",
+          "label": "FA multiplier spike",
+          "display_unit": "volume_derived",
+          "unit": "dimensionless",
+          "level_comparable": false,
+          "comparable_with": null,
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "window",
+          "first_valid_bar": 54,
+          "inputs": [
+            "C",
+            "V"
+          ],
+          "inputs_by_source": {
+            "freq_source": {
+              "open": [
+                "O",
+                "V"
+              ],
+              "high": [
+                "H",
+                "V"
+              ],
+              "low": [
+                "L",
+                "V"
+              ],
+              "close": [
+                "C",
+                "V"
+              ],
+              "hl2": [
+                "H",
+                "L",
+                "V"
+              ],
+              "hlc3": [
+                "H",
+                "L",
+                "C",
+                "V"
+              ],
+              "ohlc4": [
+                "O",
+                "H",
+                "L",
+                "C",
+                "V"
+              ]
+            },
+            "spike_method": {
+              "FA Multiplier": [
+                "C",
+                "V"
+              ],
+              "Volume Z-Score": [
+                "C",
+                "V"
+              ],
+              "Combined (AND)": [
+                "C",
+                "V"
+              ]
+            }
+          },
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "FA multiplier spike on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "FA multiplier spike"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ],
+          "disabled_tests": []
+        },
+        {
+          "key": "z_spike",
+          "label": "Volume z-score spike",
+          "display_unit": "volume_derived",
+          "unit": "dimensionless",
+          "level_comparable": false,
+          "comparable_with": null,
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "window",
+          "first_valid_bar": 59,
+          "inputs": [
+            "C",
+            "V"
+          ],
+          "inputs_by_source": {
+            "freq_source": {
+              "open": [
+                "O",
+                "V"
+              ],
+              "high": [
+                "H",
+                "V"
+              ],
+              "low": [
+                "L",
+                "V"
+              ],
+              "close": [
+                "C",
+                "V"
+              ],
+              "hl2": [
+                "H",
+                "L",
+                "V"
+              ],
+              "hlc3": [
+                "H",
+                "L",
+                "C",
+                "V"
+              ],
+              "ohlc4": [
+                "O",
+                "H",
+                "L",
+                "C",
+                "V"
+              ]
+            },
+            "spike_method": {
+              "FA Multiplier": [
+                "C",
+                "V"
+              ],
+              "Volume Z-Score": [
+                "C",
+                "V"
+              ],
+              "Combined (AND)": [
+                "C",
+                "V"
+              ]
+            }
+          },
+          "tests": [
+            {
+              "form": "state_value",
+              "ops": [
+                "gt"
+              ],
+              "labels": {
+                "gt": "Volume z-score spike on this session"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            },
+            {
+              "form": "event_value",
+              "ops": [
+                "crosses_above"
+              ],
+              "labels": {
+                "crosses_above": "Volume z-score spike"
+              },
+              "defaults": {
+                "value": 0.5
+              }
+            }
+          ],
+          "disabled_tests": []
+        },
+        {
+          "key": "vol_z",
+          "label": "Volume z-score",
+          "display_unit": "volume_derived",
+          "unit": "dimensionless",
+          "level_comparable": false,
+          "comparable_with": null,
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "window",
+          "first_valid_bar": 59,
+          "inputs": [
+            "C",
+            "V"
+          ],
+          "inputs_by_source": {
+            "freq_source": {
+              "open": [
+                "O",
+                "V"
+              ],
+              "high": [
+                "H",
+                "V"
+              ],
+              "low": [
+                "L",
+                "V"
+              ],
+              "close": [
+                "C",
+                "V"
+              ],
+              "hl2": [
+                "H",
+                "L",
+                "V"
+              ],
+              "hlc3": [
+                "H",
+                "L",
+                "C",
+                "V"
+              ],
+              "ohlc4": [
+                "O",
+                "H",
+                "L",
+                "C",
+                "V"
+              ]
+            },
+            "spike_method": {
+              "FA Multiplier": [
+                "C",
+                "V"
+              ],
+              "Volume Z-Score": [
+                "C",
+                "V"
+              ],
+              "Combined (AND)": [
+                "C",
+                "V"
+              ]
+            }
+          },
+          "tests": [
+            {
+              "form": "value",
+              "ops": [
+                "gt",
+                "lt",
+                "between"
+              ]
+            }
+          ],
+          "disabled_tests": []
+        },
+        {
+          "key": "fa_ratio",
+          "label": "FA / FA average",
+          "display_unit": "volume_derived",
+          "unit": "dimensionless",
+          "level_comparable": false,
+          "comparable_with": null,
+          "price_compare_lag": {
+            "gt": 0,
+            "lt": 0
+          },
+          "history_class": "window",
+          "first_valid_bar": 54,
+          "inputs": [
+            "C",
+            "V"
+          ],
+          "inputs_by_source": {
+            "freq_source": {
+              "open": [
+                "O",
+                "V"
+              ],
+              "high": [
+                "H",
+                "V"
+              ],
+              "low": [
+                "L",
+                "V"
+              ],
+              "close": [
+                "C",
+                "V"
+              ],
+              "hl2": [
+                "H",
+                "L",
+                "V"
+              ],
+              "hlc3": [
+                "H",
+                "L",
+                "C",
+                "V"
+              ],
+              "ohlc4": [
+                "O",
+                "H",
+                "L",
+                "C",
+                "V"
+              ]
+            },
+            "spike_method": {
+              "FA Multiplier": [
+                "C",
+                "V"
+              ],
+              "Volume Z-Score": [
+                "C",
+                "V"
+              ],
+              "Combined (AND)": [
+                "C",
+                "V"
+              ]
+            }
+          },
+          "tests": [
+            {
+              "form": "value",
+              "ops": [
+                "gt",
+                "lt",
+                "between"
+              ]
+            }
+          ],
+          "disabled_tests": []
+        }
+      ],
+      "history_class": "window",
+      "cost_class": "O(N·n)",
+      "description": "Volume over the cube of a frequency proxy (the close), its average, and the orange bar when FA or the volume z-score spikes.",
+      "overlay": {
+        "shape": "osc",
+        "synonyms": [
+          "Alpha Block Money Anomaly",
+          "block money",
+          "orange bar",
+          "frequency analyzer",
+          "volume z-score",
+          "FA spike"
+        ],
+        "default_test": {
+          "form": "event_value",
+          "output": "spike",
           "op": "crosses_above",
           "value": 0.5,
           "within": 5
@@ -23294,6 +24539,470 @@
       "current_only": false,
       "formula": null,
       "misuse": null
+    },
+    {
+      "id": "FL53",
+      "name": "Alpha Frequency Analyzer",
+      "family": "Transactions",
+      "unit": "index",
+      "place": "pane",
+      "tip": "Frequency Analyzer: volume dibagi jumlah transaksi pangkat tiga, per sesi, dari data broker (setiap transaksi dihitung sekali). Tinggi berarti volume besar dengan sedikit transaksi. Garis rata-rata dan garis persentil bergulir bisa diatur; tanda saat FA di atas masing-masing garis. Tidak menunjukkan arah beli atau jual.",
+      "needs_frequency": true,
+      "outputs": [
+        {
+          "key": "fa",
+          "kind": "Rp",
+          "reads": [
+            "lots"
+          ],
+          "reads_from": "depth",
+          "reads_probe": "measured"
+        },
+        {
+          "key": "average",
+          "kind": "Rp",
+          "reads": [
+            "lots"
+          ],
+          "reads_from": "depth",
+          "reads_probe": "measured"
+        },
+        {
+          "key": "pctl",
+          "kind": "Rp",
+          "reads": [
+            "lots"
+          ],
+          "reads_from": "depth",
+          "reads_probe": "measured"
+        },
+        {
+          "key": "above_avg",
+          "kind": "F",
+          "reads": [
+            "lots"
+          ],
+          "reads_from": "depth",
+          "reads_probe": "measured"
+        },
+        {
+          "key": "above_pctl",
+          "kind": "F",
+          "reads": [
+            "lots"
+          ],
+          "reads_from": "depth",
+          "reads_probe": "measured"
+        }
+      ],
+      "default_output": "fa",
+      "params": [
+        {
+          "key": "boards",
+          "label": "Market board",
+          "status": "DECIDED",
+          "kind": "multi",
+          "options": [
+            "Regular",
+            "Nego",
+            "Cash"
+          ],
+          "default": [
+            "Regular",
+            "Nego",
+            "Cash"
+          ],
+          "condition": true
+        },
+        {
+          "key": "multiplier",
+          "label": "Display multiplier",
+          "status": "PROPOSED",
+          "kind": "num",
+          "default": 100000000,
+          "min": 0,
+          "min_exclusive": true,
+          "condition": true
+        },
+        {
+          "key": "avg",
+          "label": "Average line (sessions)",
+          "status": "PROPOSED",
+          "kind": "int",
+          "default": 20,
+          "min": 1,
+          "max": 250,
+          "condition": true
+        },
+        {
+          "key": "pct_window",
+          "label": "Percentile line: sessions",
+          "status": "PROPOSED",
+          "kind": "int",
+          "default": 40,
+          "min": 2,
+          "max": 250,
+          "condition": true
+        },
+        {
+          "key": "pct",
+          "label": "Percentile line: percentile",
+          "status": "PROPOSED",
+          "kind": "num",
+          "default": 90,
+          "min": 0,
+          "max": 100,
+          "condition": true
+        }
+      ],
+      "adv_floor": false,
+      "requires": null,
+      "needs_classification": false,
+      "version": "terminal",
+      "compute": "terminal",
+      "current_only": false,
+      "formula": null,
+      "misuse": null
+    },
+    {
+      "id": "FL54",
+      "name": "Alpha Block Frequency Anomaly",
+      "family": "Transactions",
+      "unit": "index",
+      "place": "pane",
+      "tip": "Alpha Block Money Anomaly dengan jumlah transaksi sebenarnya dari data broker (bukan harga close): FA, garis rata-rata, dan bar oranye saat lonjakan menurut metode terpilih (FA di atas kelipatan rata-ratanya, z-score volume, atau keduanya). Untuk dibandingkan dengan Alpha Block Money Anomaly.",
+      "needs_frequency": true,
+      "outputs": [
+        {
+          "key": "fa",
+          "kind": "Rp",
+          "reads": [
+            "lots"
+          ],
+          "reads_from": "depth",
+          "reads_probe": "measured"
+        },
+        {
+          "key": "average",
+          "kind": "Rp",
+          "reads": [
+            "lots"
+          ],
+          "reads_from": "depth",
+          "reads_probe": "measured"
+        },
+        {
+          "key": "spike",
+          "kind": "F",
+          "reads": [
+            "lots"
+          ],
+          "reads_from": "depth",
+          "reads_probe": "measured"
+        },
+        {
+          "key": "fa_spike",
+          "kind": "F",
+          "reads": [
+            "lots"
+          ],
+          "reads_from": "depth",
+          "reads_probe": "measured"
+        },
+        {
+          "key": "z_spike",
+          "kind": "F",
+          "reads": [
+            "lots"
+          ],
+          "reads_from": "depth",
+          "reads_probe": "measured"
+        },
+        {
+          "key": "vol_z",
+          "kind": "P",
+          "reads": [
+            "lots"
+          ],
+          "reads_from": "depth",
+          "reads_probe": "measured"
+        },
+        {
+          "key": "fa_ratio",
+          "kind": "K",
+          "reads": [
+            "lots"
+          ],
+          "reads_from": "depth",
+          "reads_probe": "measured"
+        }
+      ],
+      "default_output": "fa",
+      "params": [
+        {
+          "key": "boards",
+          "label": "Market board",
+          "status": "DECIDED",
+          "kind": "multi",
+          "options": [
+            "Regular",
+            "Nego",
+            "Cash"
+          ],
+          "default": [
+            "Regular",
+            "Nego",
+            "Cash"
+          ],
+          "condition": true
+        },
+        {
+          "key": "multiplier",
+          "label": "Display multiplier",
+          "status": "PROPOSED",
+          "kind": "num",
+          "default": 100000000,
+          "min": 0,
+          "min_exclusive": true,
+          "condition": true
+        },
+        {
+          "key": "average_length",
+          "label": "FA Average Length",
+          "status": "DECIDED",
+          "kind": "int",
+          "default": 55,
+          "min": 1,
+          "max": 250,
+          "condition": true
+        },
+        {
+          "key": "accumulation_multiplier",
+          "label": "Accumulation Multiplier",
+          "status": "DECIDED",
+          "kind": "num",
+          "default": 3,
+          "min": 0.1,
+          "condition": true
+        },
+        {
+          "key": "z_length",
+          "label": "Z-Score Lookback",
+          "status": "DECIDED",
+          "kind": "int",
+          "default": 60,
+          "min": 5,
+          "max": 250,
+          "condition": true
+        },
+        {
+          "key": "z_threshold",
+          "label": "Z Threshold (Extreme)",
+          "status": "DECIDED",
+          "kind": "num",
+          "default": 2,
+          "min": 0.5,
+          "condition": true
+        },
+        {
+          "key": "spike_method",
+          "label": "Spike Method",
+          "status": "DECIDED",
+          "kind": "select",
+          "options": [
+            [
+              "FA Multiplier",
+              "FA Multiplier"
+            ],
+            [
+              "Volume Z-Score",
+              "Volume Z-Score"
+            ],
+            [
+              "Combined (AND)",
+              "Combined (AND)"
+            ]
+          ],
+          "default": "Volume Z-Score",
+          "condition": true
+        }
+      ],
+      "adv_floor": false,
+      "requires": null,
+      "needs_classification": false,
+      "version": "terminal",
+      "compute": "terminal",
+      "current_only": false,
+      "formula": null,
+      "misuse": null
+    },
+    {
+      "id": "FL55",
+      "name": "Foreign Strength",
+      "family": "Net Flow",
+      "unit": "IDR",
+      "place": "pane",
+      "tip": "Jumlah rupiah net buy asing (beli dikurangi jual oleh investor asing, semua broker) selama periode bergulir. Di atas 0 (hijau) asing akumulasi bersih dalam periode itu, di bawah 0 (merah) distribusi bersih.",
+      "needs_frequency": false,
+      "outputs": [
+        {
+          "key": "value",
+          "kind": "Rp",
+          "reads": [],
+          "reads_from": "depth",
+          "reads_probe": "measured"
+        }
+      ],
+      "default_output": "value",
+      "params": [
+        {
+          "key": "boards",
+          "label": "Market board",
+          "status": "DECIDED",
+          "kind": "multi",
+          "options": [
+            "Regular",
+            "Nego",
+            "Cash"
+          ],
+          "default": [
+            "Regular",
+            "Nego",
+            "Cash"
+          ],
+          "condition": true
+        },
+        {
+          "key": "window",
+          "label": "Period (sessions)",
+          "status": "PROPOSED",
+          "kind": "int",
+          "default": 50,
+          "min": 1,
+          "max": 250,
+          "condition": true
+        }
+      ],
+      "adv_floor": false,
+      "requires": null,
+      "needs_classification": false,
+      "version": "terminal",
+      "compute": "terminal",
+      "current_only": false,
+      "formula": null,
+      "misuse": null
+    },
+    {
+      "id": "FL56",
+      "name": "Broker Strength",
+      "family": "Net Flow",
+      "unit": "IDR",
+      "place": "pane",
+      "tip": "Jumlah rupiah net buy satu kelompok broker (institusi atau ritel) selama periode bergulir. Daftar institusi dan ritel memakai klasifikasi broker terkini untuk semua tanggal dan bisa diubah; tombolnya mengembalikan ke klasifikasi bawaan.",
+      "needs_frequency": false,
+      "outputs": [
+        {
+          "key": "value",
+          "kind": "Rp",
+          "reads": [],
+          "reads_from": "depth",
+          "reads_probe": "measured"
+        }
+      ],
+      "default_output": "value",
+      "params": [
+        {
+          "key": "boards",
+          "label": "Market board",
+          "status": "DECIDED",
+          "kind": "multi",
+          "options": [
+            "Regular",
+            "Nego",
+            "Cash"
+          ],
+          "default": [
+            "Regular",
+            "Nego",
+            "Cash"
+          ],
+          "condition": true
+        },
+        {
+          "key": "window",
+          "label": "Period (sessions)",
+          "status": "PROPOSED",
+          "kind": "int",
+          "default": 50,
+          "min": 1,
+          "max": 250,
+          "condition": true
+        },
+        {
+          "key": "investors",
+          "label": "Investor type",
+          "status": "DECIDED",
+          "kind": "multi",
+          "options": [
+            "Foreign",
+            "Domestic"
+          ],
+          "default": [
+            "Foreign",
+            "Domestic"
+          ],
+          "condition": true
+        },
+        {
+          "key": "group",
+          "label": "Broker group",
+          "status": "DECIDED",
+          "kind": "select",
+          "options": [
+            [
+              "inst",
+              "Institutional brokers"
+            ],
+            [
+              "retail",
+              "Retail brokers"
+            ]
+          ],
+          "default": "inst",
+          "condition": true
+        },
+        {
+          "key": "inst",
+          "label": "Institutional brokers",
+          "status": "DECIDED",
+          "kind": "brokers",
+          "default": "class:Institutional-heavy",
+          "condition": true
+        },
+        {
+          "key": "retail",
+          "label": "Retail brokers",
+          "status": "DECIDED",
+          "kind": "brokers",
+          "default": "class:Retail-heavy",
+          "condition": true
+        },
+        {
+          "key": "reset",
+          "label": "Back to the default classification",
+          "status": "DECIDED",
+          "kind": "button",
+          "condition": false
+        }
+      ],
+      "adv_floor": false,
+      "requires": null,
+      "needs_classification": true,
+      "version": "terminal",
+      "compute": "terminal",
+      "current_only": true,
+      "formula": null,
+      "misuse": "The brokers' classification is today's, not the one of the day the trades happened: the value is read only at the latest broker date, and is n/a on any earlier session (also inside an operator over its history)."
     },
     {
       "id": "fnet",

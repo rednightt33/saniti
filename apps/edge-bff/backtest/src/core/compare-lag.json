@@ -78,6 +78,10 @@
     "I60": [
       "swing_high",
       "swing_low"
+    ],
+    "I61": [
+      "swing_high",
+      "swing_low"
     ]
   }
 }

@@ -297,6 +297,68 @@ def extra_indicators(by_id):
          'params': [take('FL23', 'brokers', default='panel', max=10), take('FL23', 'unit'), boards, investors,
                     {'key': 'start', 'label': 'From', 'status': 'DECIDED', 'kind': 'date', 'default': 'view'},
                     {'key': 'box', 'label': 'Show box', 'status': 'DECIDED', 'kind': 'bool', 'default': True}]},
+    ] + alpha_indicators(take)
+
+
+def alpha_indicators(take):
+    """EXEC-ALPHA-INDICATORS (the user 2026-12-06): FL53-FL56, at the lab stage. The board choice defaults to every board
+    (the user: "All, tapi bisa ada opsi filter"; "Semua papan"). `draw` is how the Terminal draws each output (the
+    registry's way, as indRegistry.json `outs`: r, label, colors, palette, paletteFrom); `fills` an area between two
+    outputs (Foreign and Broker Strength: green above 0, red below, the screenshot's zones); `guides` reference lines;
+    `terminal_only_outputs` an output drawn and never offered by the Screener (the zero line the zones are filled to)."""
+    boards = take('FL24', 'boards', default=list(BOARDS), status='DECIDED')
+    multiplier = {'key': 'multiplier', 'label': 'Display multiplier', 'status': 'PROPOSED', 'kind': 'num', 'default': 100000000,
+                  'min': 0, 'min_exclusive': True}
+    hist = lambda label, **kw: {'r': 'histogram', 'label': label, **kw}
+    line = lambda label, color: {'r': 'line', 'label': label, 'colors': [color]}
+    state = lambda label: {'r': 'state', 'label': label}
+    window = {'key': 'window', 'label': 'Period (sessions)', 'status': 'PROPOSED', 'kind': 'int', 'default': 50, 'min': 1, 'max': 250}
+    zones = [{'a': 'value', 'b': 'zero', 'color': '#089981', 'color2': '#f23645', 'opacity': 0.2}]
+    strength_draw = {'value': line('Net', '#171717'), 'zero': {'r': 'line', 'label': 'Zero', 'colors': ['#8f8f8f'], 'w': 1}}
+    return [
+        {'id': 'FL53', 'name': 'Alpha Frequency Analyzer', 'family': 'Transactions', 'place': 'pane', 'unit': 'index', 'needs_frequency': True,
+         'outputs': ['fa', 'average', 'pctl', 'above_avg', 'above_pctl'],
+         'tip': 'Frequency Analyzer: volume dibagi jumlah transaksi pangkat tiga, per sesi, dari data broker (setiap transaksi '
+                'dihitung sekali). Tinggi berarti volume besar dengan sedikit transaksi. Garis rata-rata dan garis persentil '
+                'bergulir bisa diatur; tanda saat FA di atas masing-masing garis. Tidak menunjukkan arah beli atau jual.',
+         'params': [boards, multiplier,
+                    {'key': 'avg', 'label': 'Average line (sessions)', 'status': 'PROPOSED', 'kind': 'int', 'default': 20, 'min': 1, 'max': 250},
+                    {'key': 'pct_window', 'label': 'Percentile line: sessions', 'status': 'PROPOSED', 'kind': 'int', 'default': 40, 'min': 2, 'max': 250},
+                    {'key': 'pct', 'label': 'Percentile line: percentile', 'status': 'PROPOSED', 'kind': 'num', 'default': 90, 'min': 0, 'max': 100}],
+         'draw': {'fa': hist('FA', colors=['#8f8f8f']), 'average': line('Average', '#e53935'), 'pctl': line('Percentile line', '#0070f3'),
+                  'above_avg': state('FA above the average'), 'above_pctl': state('FA above the percentile line')}},
+        {'id': 'FL54', 'name': 'Alpha Block Frequency Anomaly', 'family': 'Transactions', 'place': 'pane', 'unit': 'index', 'needs_frequency': True,
+         'outputs': ['fa', 'average', 'spike', 'fa_spike', 'z_spike', 'vol_z', 'fa_ratio'],
+         'tip': 'Alpha Block Money Anomaly dengan jumlah transaksi sebenarnya dari data broker (bukan harga close): FA, garis '
+                'rata-rata, dan bar oranye saat lonjakan menurut metode terpilih (FA di atas kelipatan rata-ratanya, z-score '
+                'volume, atau keduanya). Untuk dibandingkan dengan Alpha Block Money Anomaly.',
+         'params': [boards, multiplier,
+                    {'key': 'average_length', 'label': 'FA Average Length', 'status': 'DECIDED', 'kind': 'int', 'default': 55, 'min': 1, 'max': 250},
+                    {'key': 'accumulation_multiplier', 'label': 'Accumulation Multiplier', 'status': 'DECIDED', 'kind': 'num', 'default': 3, 'min': 0.1},
+                    {'key': 'z_length', 'label': 'Z-Score Lookback', 'status': 'DECIDED', 'kind': 'int', 'default': 60, 'min': 5, 'max': 250},
+                    {'key': 'z_threshold', 'label': 'Z Threshold (Extreme)', 'status': 'DECIDED', 'kind': 'num', 'default': 2, 'min': 0.5},
+                    {'key': 'spike_method', 'label': 'Spike Method', 'status': 'DECIDED', 'kind': 'select',
+                     'options': [['FA Multiplier', 'FA Multiplier'], ['Volume Z-Score', 'Volume Z-Score'], ['Combined (AND)', 'Combined (AND)']],
+                     'default': 'Volume Z-Score'}],
+         'draw': {'fa': hist('FA', colors=['#b0b8b4', '#ffa500'], palette=['#b0b8b4', '#ffa500'], paletteFrom='spike', paletteLabels=['Normal', 'Spike']),
+                  'average': line('FA Average', '#e53935'), 'spike': state('Block money (orange bar)'),
+                  'fa_spike': state('FA multiplier spike'), 'z_spike': state('Volume z-score spike'),
+                  'vol_z': state('Volume z-score'), 'fa_ratio': state('FA / FA average')}},
+        {'id': 'FL55', 'name': 'Foreign Strength', 'family': 'Net Flow', 'place': 'pane', 'unit': 'IDR', 'needs_frequency': False,
+         'outputs': ['value', 'zero'], 'terminal_only_outputs': ['zero'],
+         'tip': 'Jumlah rupiah net buy asing (beli dikurangi jual oleh investor asing, semua broker) selama periode bergulir. '
+                'Di atas 0 (hijau) asing akumulasi bersih dalam periode itu, di bawah 0 (merah) distribusi bersih.',
+         'params': [boards, window], 'draw': strength_draw, 'fills': zones},
+        {'id': 'FL56', 'name': 'Broker Strength', 'family': 'Net Flow', 'place': 'pane', 'unit': 'IDR', 'needs_frequency': False,
+         'outputs': ['value', 'zero'], 'terminal_only_outputs': ['zero'],
+         'tip': 'Jumlah rupiah net buy satu kelompok broker (institusi atau ritel) selama periode bergulir. Daftar institusi dan '
+                'ritel memakai klasifikasi broker terkini untuk semua tanggal dan bisa diubah; tombolnya mengembalikan ke '
+                'klasifikasi bawaan.',
+         'params': [boards, window, take('FL34', 'investors'),
+                    {'key': 'group', 'label': 'Broker group', 'status': 'DECIDED', 'kind': 'select',
+                     'options': [['inst', 'Institutional brokers'], ['retail', 'Retail brokers']], 'default': 'inst'},
+                    take('FL34', 'inst'), take('FL34', 'retail'), take('FL34', 'reset')],
+         'draw': strength_draw, 'fills': zones},
     ]
 
 

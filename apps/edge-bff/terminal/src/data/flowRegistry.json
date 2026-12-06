@@ -5814,6 +5814,442 @@
      "default": true
     }
    ]
+  },
+  {
+   "id": "FL53",
+   "name": "Alpha Frequency Analyzer",
+   "family": "Transactions",
+   "place": "pane",
+   "unit": "index",
+   "needs_frequency": true,
+   "outputs": [
+    "fa",
+    "average",
+    "pctl",
+    "above_avg",
+    "above_pctl"
+   ],
+   "tip": "Frequency Analyzer: volume dibagi jumlah transaksi pangkat tiga, per sesi, dari data broker (setiap transaksi dihitung sekali). Tinggi berarti volume besar dengan sedikit transaksi. Garis rata-rata dan garis persentil bergulir bisa diatur; tanda saat FA di atas masing-masing garis. Tidak menunjukkan arah beli atau jual.",
+   "params": [
+    {
+     "key": "boards",
+     "label": "Market board",
+     "status": "DECIDED",
+     "kind": "multi",
+     "options": [
+      "Regular",
+      "Nego",
+      "Cash"
+     ],
+     "default": [
+      "Regular",
+      "Nego",
+      "Cash"
+     ]
+    },
+    {
+     "key": "multiplier",
+     "label": "Display multiplier",
+     "status": "PROPOSED",
+     "kind": "num",
+     "default": 100000000,
+     "min": 0,
+     "min_exclusive": true
+    },
+    {
+     "key": "avg",
+     "label": "Average line (sessions)",
+     "status": "PROPOSED",
+     "kind": "int",
+     "default": 20,
+     "min": 1,
+     "max": 250
+    },
+    {
+     "key": "pct_window",
+     "label": "Percentile line: sessions",
+     "status": "PROPOSED",
+     "kind": "int",
+     "default": 40,
+     "min": 2,
+     "max": 250
+    },
+    {
+     "key": "pct",
+     "label": "Percentile line: percentile",
+     "status": "PROPOSED",
+     "kind": "num",
+     "default": 90,
+     "min": 0,
+     "max": 100
+    }
+   ],
+   "draw": {
+    "fa": {
+     "r": "histogram",
+     "label": "FA",
+     "colors": [
+      "#8f8f8f"
+     ]
+    },
+    "average": {
+     "r": "line",
+     "label": "Average",
+     "colors": [
+      "#e53935"
+     ]
+    },
+    "pctl": {
+     "r": "line",
+     "label": "Percentile line",
+     "colors": [
+      "#0070f3"
+     ]
+    },
+    "above_avg": {
+     "r": "state",
+     "label": "FA above the average"
+    },
+    "above_pctl": {
+     "r": "state",
+     "label": "FA above the percentile line"
+    }
+   }
+  },
+  {
+   "id": "FL54",
+   "name": "Alpha Block Frequency Anomaly",
+   "family": "Transactions",
+   "place": "pane",
+   "unit": "index",
+   "needs_frequency": true,
+   "outputs": [
+    "fa",
+    "average",
+    "spike",
+    "fa_spike",
+    "z_spike",
+    "vol_z",
+    "fa_ratio"
+   ],
+   "tip": "Alpha Block Money Anomaly dengan jumlah transaksi sebenarnya dari data broker (bukan harga close): FA, garis rata-rata, dan bar oranye saat lonjakan menurut metode terpilih (FA di atas kelipatan rata-ratanya, z-score volume, atau keduanya). Untuk dibandingkan dengan Alpha Block Money Anomaly.",
+   "params": [
+    {
+     "key": "boards",
+     "label": "Market board",
+     "status": "DECIDED",
+     "kind": "multi",
+     "options": [
+      "Regular",
+      "Nego",
+      "Cash"
+     ],
+     "default": [
+      "Regular",
+      "Nego",
+      "Cash"
+     ]
+    },
+    {
+     "key": "multiplier",
+     "label": "Display multiplier",
+     "status": "PROPOSED",
+     "kind": "num",
+     "default": 100000000,
+     "min": 0,
+     "min_exclusive": true
+    },
+    {
+     "key": "average_length",
+     "label": "FA Average Length",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 55,
+     "min": 1,
+     "max": 250
+    },
+    {
+     "key": "accumulation_multiplier",
+     "label": "Accumulation Multiplier",
+     "status": "DECIDED",
+     "kind": "num",
+     "default": 3,
+     "min": 0.1
+    },
+    {
+     "key": "z_length",
+     "label": "Z-Score Lookback",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 60,
+     "min": 5,
+     "max": 250
+    },
+    {
+     "key": "z_threshold",
+     "label": "Z Threshold (Extreme)",
+     "status": "DECIDED",
+     "kind": "num",
+     "default": 2,
+     "min": 0.5
+    },
+    {
+     "key": "spike_method",
+     "label": "Spike Method",
+     "status": "DECIDED",
+     "kind": "select",
+     "options": [
+      [
+       "FA Multiplier",
+       "FA Multiplier"
+      ],
+      [
+       "Volume Z-Score",
+       "Volume Z-Score"
+      ],
+      [
+       "Combined (AND)",
+       "Combined (AND)"
+      ]
+     ],
+     "default": "Volume Z-Score"
+    }
+   ],
+   "draw": {
+    "fa": {
+     "r": "histogram",
+     "label": "FA",
+     "colors": [
+      "#b0b8b4",
+      "#ffa500"
+     ],
+     "palette": [
+      "#b0b8b4",
+      "#ffa500"
+     ],
+     "paletteFrom": "spike",
+     "paletteLabels": [
+      "Normal",
+      "Spike"
+     ]
+    },
+    "average": {
+     "r": "line",
+     "label": "FA Average",
+     "colors": [
+      "#e53935"
+     ]
+    },
+    "spike": {
+     "r": "state",
+     "label": "Block money (orange bar)"
+    },
+    "fa_spike": {
+     "r": "state",
+     "label": "FA multiplier spike"
+    },
+    "z_spike": {
+     "r": "state",
+     "label": "Volume z-score spike"
+    },
+    "vol_z": {
+     "r": "state",
+     "label": "Volume z-score"
+    },
+    "fa_ratio": {
+     "r": "state",
+     "label": "FA / FA average"
+    }
+   }
+  },
+  {
+   "id": "FL55",
+   "name": "Foreign Strength",
+   "family": "Net Flow",
+   "place": "pane",
+   "unit": "IDR",
+   "needs_frequency": false,
+   "outputs": [
+    "value",
+    "zero"
+   ],
+   "terminal_only_outputs": [
+    "zero"
+   ],
+   "tip": "Jumlah rupiah net buy asing (beli dikurangi jual oleh investor asing, semua broker) selama periode bergulir. Di atas 0 (hijau) asing akumulasi bersih dalam periode itu, di bawah 0 (merah) distribusi bersih.",
+   "params": [
+    {
+     "key": "boards",
+     "label": "Market board",
+     "status": "DECIDED",
+     "kind": "multi",
+     "options": [
+      "Regular",
+      "Nego",
+      "Cash"
+     ],
+     "default": [
+      "Regular",
+      "Nego",
+      "Cash"
+     ]
+    },
+    {
+     "key": "window",
+     "label": "Period (sessions)",
+     "status": "PROPOSED",
+     "kind": "int",
+     "default": 50,
+     "min": 1,
+     "max": 250
+    }
+   ],
+   "draw": {
+    "value": {
+     "r": "line",
+     "label": "Net",
+     "colors": [
+      "#171717"
+     ]
+    },
+    "zero": {
+     "r": "line",
+     "label": "Zero",
+     "colors": [
+      "#8f8f8f"
+     ],
+     "w": 1
+    }
+   },
+   "fills": [
+    {
+     "a": "value",
+     "b": "zero",
+     "color": "#089981",
+     "color2": "#f23645",
+     "opacity": 0.2
+    }
+   ]
+  },
+  {
+   "id": "FL56",
+   "name": "Broker Strength",
+   "family": "Net Flow",
+   "place": "pane",
+   "unit": "IDR",
+   "needs_frequency": false,
+   "outputs": [
+    "value",
+    "zero"
+   ],
+   "terminal_only_outputs": [
+    "zero"
+   ],
+   "tip": "Jumlah rupiah net buy satu kelompok broker (institusi atau ritel) selama periode bergulir. Daftar institusi dan ritel memakai klasifikasi broker terkini untuk semua tanggal dan bisa diubah; tombolnya mengembalikan ke klasifikasi bawaan.",
+   "params": [
+    {
+     "key": "boards",
+     "label": "Market board",
+     "status": "DECIDED",
+     "kind": "multi",
+     "options": [
+      "Regular",
+      "Nego",
+      "Cash"
+     ],
+     "default": [
+      "Regular",
+      "Nego",
+      "Cash"
+     ]
+    },
+    {
+     "key": "window",
+     "label": "Period (sessions)",
+     "status": "PROPOSED",
+     "kind": "int",
+     "default": 50,
+     "min": 1,
+     "max": 250
+    },
+    {
+     "key": "investors",
+     "label": "Investor type",
+     "status": "DECIDED",
+     "kind": "multi",
+     "options": [
+      "Foreign",
+      "Domestic"
+     ],
+     "default": [
+      "Foreign",
+      "Domestic"
+     ]
+    },
+    {
+     "key": "group",
+     "label": "Broker group",
+     "status": "DECIDED",
+     "kind": "select",
+     "options": [
+      [
+       "inst",
+       "Institutional brokers"
+      ],
+      [
+       "retail",
+       "Retail brokers"
+      ]
+     ],
+     "default": "inst"
+    },
+    {
+     "key": "inst",
+     "label": "Institutional brokers",
+     "status": "DECIDED",
+     "kind": "brokers",
+     "default": "class:Institutional-heavy"
+    },
+    {
+     "key": "retail",
+     "label": "Retail brokers",
+     "status": "DECIDED",
+     "kind": "brokers",
+     "default": "class:Retail-heavy"
+    },
+    {
+     "key": "reset",
+     "label": "Back to the default classification",
+     "status": "DECIDED",
+     "kind": "button"
+    }
+   ],
+   "draw": {
+    "value": {
+     "r": "line",
+     "label": "Net",
+     "colors": [
+      "#171717"
+     ]
+    },
+    "zero": {
+     "r": "line",
+     "label": "Zero",
+     "colors": [
+      "#8f8f8f"
+     ],
+     "w": 1
+    }
+   },
+   "fills": [
+    {
+     "a": "value",
+     "b": "zero",
+     "color": "#089981",
+     "color2": "#f23645",
+     "opacity": 0.2
+    }
+   ]
   }
  ]
 }

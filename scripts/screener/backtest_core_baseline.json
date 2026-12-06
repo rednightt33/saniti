@@ -1,18 +1,18 @@
 {
   "schema": 1,
   "about": "The approved state of apps/edge-bff/backtest/src/core for scripts/screener/check_backtest_untouched.mjs: the tripwire passes a core that differs from origin/main only while its content hash is core_tree (and, while the worker is the base's, the versions are these). Recorded with --record-core and changed only by a deliberate commit (EXEC-SCREENER-FLOW-CANDLES, K2 A).",
-  "base_commit": "e9a3f0134246331478110e18f59368f184b1a584",
-  "recorded_on": "40df6e41f6289ed42693df935f874b8885e2e4c9",
-  "recorded_at": "2026-11-26",
-  "engine_version": "6a95b8e51bb9d7ce",
-  "base_engine_version": "64ac7cd874cc0750",
-  "registry_version": "91ef7941e9731f97",
-  "core_tree": "19e17bb456ea07c0fbd986947cb4b3c2f7dfe546a8e11e99e1e7c4dca18163a4",
+  "base_commit": "d12e35db91385512bb62c9f26e91fbea6ae9fe10",
+  "recorded_on": "8d1ac75dd818771aea236031d628d53805fd8bb4",
+  "recorded_at": "2026-12-06",
+  "engine_version": "790e2b290cb40513",
+  "base_engine_version": "6a95b8e51bb9d7ce",
+  "registry_version": "04cc60a5c4918a5a",
+  "core_tree": "29be2166a6a78077860df3129108f5196d765abcb7dff64b20e53f02383e3dbb",
   "core_files": 18,
   "exec": {
-    "section": "EXEC-PINE-INDICATORS",
-    "decision": "\"Push to main push to live beserta indikator baru\"; \"A\" (released to every paid user on the live site)",
-    "date": "2026-11-26"
+    "section": "EXEC-ALPHA-INDICATORS",
+    "decision": "\"Kita akan mulai dari 3 indikator terlampir yang akan ditambahkan pertama-tama pada terminal, kemudian ditambahkan pada screener, dan ditambahkan pada backtest\"; \"Hei, tambahkan lagi satu ... foreign strength\"; \"We also add ANOTHER indicator ... broker strength\"; \"abaikan ini, lakukan sesuai code yang valid\" (lab on the beta)",
+    "date": "2026-12-06"
   },
-  "note": "backtest-registry.json rebuilt for the release of I54-I60 (their formulas now in the released Terminal file; compare-lag.json unchanged)"
+  "note": "backtest-registry.json rebuilt for the lab indicators I61 and I62; compare-lag.json gains their outputs"
 }

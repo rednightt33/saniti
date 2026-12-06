@@ -112,7 +112,7 @@ const NF2 = new Intl.NumberFormat('en-US', { minimumFractionDigits:2, maximumFra
 const TITLE_SKIP = /^(scope|brokers|top|rank|ranking|side|plot|boards|investors|levels|lag|num_.*|den_.*)$/;
 /** EXEC-QA5-FIX (QA 2026-11-07, Q3/F3/F2-12): selects that say what the number is, named even at their default (FL15 lots
     and FL16 Rupiah read the same title before) */
-const TITLE_ALWAYS = /^(unit|measure)$/;
+const TITLE_ALWAYS = /^(unit|measure|group)$/;
 /** a date as the title shows it: "28 Oct 2025" */
 const dayText = (d: string) => longDay(d);
 const MEASURE_TEXT: Record<string, string> = { gross_buy:'Gross buy', gross_sell:'Gross sell', net_buy:'Net buy', net_sell:'Net sell' };
@@ -389,6 +389,11 @@ export function initFlowIndicators(ctx: Ctx) {
       if (r.unit === 'quadrant') return [{ k:'value', label:'Quadrant', r:'histogram', role:'numeric_line', vis:true, w:2, rule:'', cond:'', quad:QUAD_COLORS, size:'_size',
         /* the axis reads the bar (the size, %); the legend names the quadrant beside it */
         qname:(v: number) => FD_QUADRANTS[v] ?? '', fmt:(v: number) => `${(Math.round(v * 100) / 100).toFixed(2)}%`, minMove:.01, fk:'pct' }];
+      /* EXEC-ALPHA-INDICATORS: an indicator whose registry entry says how each output is drawn (`draw`: r, label, colors,
+         palette, as indRegistry.json's outs) is drawn so, whatever the plot choice; a `state` output is not drawn */
+      const draw = (r as any).draw as Record<string, any> | undefined;
+      if (draw) return r.outputs.map(k => ({ k, label:k, r:kind, role:draw[k]?.r === 'state' ? 'internal_state_not_plot' : 'numeric_line', vis:draw[k]?.r !== 'state',
+        w:2, rule:'', cond:'', ...(draw[k] || {}) }));
       return r.outputs.map(k => lineParam(r, k) ? { k, label:lineParam(r, k)!.label.split(' (')[0].replace(/ line$/, ''), r:'line', role:'numeric_line', vis:true, w:2, rule:'', cond:'',
           color:PART_COLORS[k] ?? '#7928ca', hidden:p ? !p[k] : !lineParam(r, k)!.default, ...(PART_COLORS[k] ? { fmt:fdPct, fk:'fd', minMove:.01 } : {}) }
         : PART_COLORS[k] ? { k, label:k[0].toUpperCase() + k.slice(1), r:kind, role:'numeric_line', vis:true, w:2, rule:'', cond:'', color:PART_COLORS[k], fmt:fdPct, fk:'fd', minMove:.01 }
@@ -413,12 +418,19 @@ export function initFlowIndicators(ctx: Ctx) {
     const cohortNote = r.unit !== 'price' && byKey.rank?.default === 'net_buy' && (byKey.scope ? byKey.scope.default === 'topn' : !!byKey.top)
       ? ' Kelompok bawaan: N pembeli bersih terbesar setiap hari; ukuran yang punya arah (net, selisih, rasio beli/jual) karena itu condong ke sisi beli, jadi bandingkan besar-kecilnya antar hari.' : '';
     const note = note0 + cohortNote;
+    /* EXEC-ALPHA-INDICATORS: areas between two outputs (registry `fills`, as indRegistry.json's: a net line's zones
+       above and below 0), following the indicator's fill switch */
+    const fills = Array.isArray((r as any).fills) && (r as any).fills.length ? (r as any).fills : null;
     const reg = { key:r.id, id:r.id, name:r.name, short:r.name, zone:r.place === 'pane' ? 'panel' : 'overlay', unit:r.unit, outs:outs(plotDefault),
       /* FL50's parts are signed shares: their 0 is drawn (domestic above, foreign below = domestic absorbing) */
-      guides:levels.length || !r.outputs.some(k => PART_COLORS[k]) ? levels : [0], levelsParam:!!byKey.levels, fill:null, tip:r.tip + note, info:r.tip + note + (r.needs_frequency ? ' Membutuhkan jumlah transaksi (frekuensi) di file broker.' : ''), flow:true, place:r.place };
+      guides:levels.length || !r.outputs.some(k => PART_COLORS[k]) ? levels : [0], levelsParam:!!byKey.levels, fill:null, fills, tip:r.tip + note, info:r.tip + note + (r.needs_frequency ? ' Membutuhkan jumlah transaksi (frekuensi) di file broker.' : ''), flow:true, place:r.place };
     /* a field that only applies to one broker scope is shown only with it (audit I8: "Brokers: None" beside Top-N); FL46's
        numerator and denominator each have their own scope (num_scope, den_scope) */
     const scopeKey = (key: string) => { const pre = key.replace(/(brokers|top|rank|ranking)$/, ''); return r.params.some(q => q.key === pre + 'scope') ? pre + 'scope' : null };
+    /* EXEC-ALPHA-INDICATORS: a choice between broker lists (a select whose options are the lists' keys) shows the list
+       chosen */
+    const groupOf = (key: string) => r.params.find(q => q.kind === 'select' && (q.options || []).some(o => o[0] === key)
+      && r.params.some(x => x.kind === 'brokers' && x.key === key)) || null;
     const scopeDef = (k: string) => r.params.find(q => q.key === k)?.default ?? 'topn';
     const topnOnly = (key: string) => { const k = scopeKey(key); return k ? { when:(p: any) => (p[k] ?? scopeDef(k)) === 'topn' } : {} };
     /* EXEC-IHSG-FLOW, EXEC-TERMINAL-IND-EDIT (user 2026-11-05 "Ok, masukan exec"): an index has no lots (lots of different
@@ -441,14 +453,15 @@ export function initFlowIndicators(ctx: Ctx) {
           const isBoard = q.key.endsWith('boards'), all = isBoard ? ctx.BOARDS : ctx.INVESTORS;
           return { ...base, kind:'multi', def:q.default, options:() => all, all:() => all.map(x => x.id), title:isBoard ? 'Board' : 'Investor' };
         }
-        case 'brokers': { const k = scopeKey(q.key); return { ...base, kind:'brokers', def:q.default, max:q.max ?? undefined, resolve:brokersOf, tokenLabel,
+        case 'brokers': { const k = scopeKey(q.key), g = groupOf(q.key); return { ...base, kind:'brokers', def:q.default, max:q.max ?? undefined, resolve:brokersOf, tokenLabel,
           ...(q.default === 'auto_c' || q.default === 'panel' ? { freezeToken:q.default } : {}),
-          ...(k ? { when:(p: any) => p[k] === 'selected' } : {}) } }
+          ...(k ? { when:(p: any) => p[k] === 'selected' } : g ? { when:(p: any) => (p[g.key] ?? g.default) === q.key } : {}) } }
         case 'int': return { ...base, kind:'int', min:q.min ?? 1, max:q.max ?? 5000, def:q.default };
         case 'num': return { ...base, kind:'num', min:q.min ?? -1e12, max:q.max ?? 1e12, minExclusive:!!(q as any).min_exclusive, step:'any', def:q.default };
         case 'bool': return { ...base, kind:'bool', def:!!q.default };
         case 'date': return { ...base, kind:'date', def:'view', first:firstVisible };
-        case 'button': return { ...base, kind:'button', reset:['inst', 'retail'] };
+        /* the lists a classification fills by default go back to it (FL34's institutional and retail lists, a one-group list) */
+        case 'button': return { ...base, kind:'button', reset:r.params.filter(x => x.kind === 'brokers' && String(x.default ?? '').startsWith('class:')).map(x => x.key) };
         default: return { ...base, kind:'fixed', text:q.text };
       }
     });
@@ -481,7 +494,7 @@ export function initFlowIndicators(ctx: Ctx) {
     const boxChoices = new Set(byKey.end ? ['side', 'top'] : []);
     const paneFilters = PANE_FILTER_KEYS.filter(k => !boxChoices.has(k) && inputs.some((f: any) => f.key === k));
     return {
-      id:r.id, name:r.name, reg, multi:true, flow:true, single:SINGLE_SECURITY.has(r.id), viewBound, zeroLabel, paneFilters, inputs, style:[], fill:null,
+      id:r.id, name:r.name, reg, multi:true, flow:true, single:SINGLE_SECURITY.has(r.id), viewBound, zeroLabel, paneFilters, inputs, style:[], fill:null, fills,
       /* the brokers' codes are written at the end of their lines (user 2026-11-08), not on the axis */
       endLabels:brokerLines,
       /* EXEC-DQ-SIZE: what the colours and the height mean, always on the legend row */
