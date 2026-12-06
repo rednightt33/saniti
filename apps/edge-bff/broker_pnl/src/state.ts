@@ -29,6 +29,8 @@ export const topN = (v: Top) => (v === 'all' ? Infinity : +v);
 export const hooks = {
   render: (_keep?: boolean) => {}, toast: (_t: string) => {},
   select: (_t: string) => {}, stock: (_t: string) => {}, group: (_key: string) => {}, groups: () => {}, inv: () => {}, top: () => {},
+  /** a page filter set (the filter bar or a window's strip: filters.ts) and the page's Custom period */
+  setF: (_k: keyof M.Filters, _v: unknown) => {}, setCustom: (_r: { from: string; to: string }) => {},
 };
 type Load<T> = { v?: T; err?: PnlError; busy?: boolean };
 
@@ -63,6 +65,9 @@ export const UI = {
   ISORT: { k: 'inv', dir: -1 },
   COLL: { charts: false, stocks: false } as Record<string, boolean>,
   INVSEL: null as string | null, INVT: null as string | null, INVHIDE: new Set<string>(),
+  /** the inventory window's own choices (UD142): its layers (4, 10, all), the least share of a layer, the ranking, and the
+      brokers added to the layers (kept while the window is open) */
+  INVN: '10' as '4' | '10' | 'all', INVMIN: 0, INVRANK: 'inv' as M.InvRank, INVADD: [] as string[],
   TOP: readTop(),
 };
 /** a Top choice of the Depth vs size chart, kept for the next visit of this browser */

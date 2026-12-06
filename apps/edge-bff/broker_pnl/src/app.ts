@@ -11,8 +11,9 @@ import { lwDrop, LWZ } from './lw.ts';
 import { drawScatter, fwx, markTop, renderInv, renderTrap, scattersRedraw, scattersSelect, topSeg, wireTop } from './cards.ts';
 import { logo } from './logos.ts';
 import { openSearch, opensOn, searchClose, searchOpen } from './search.ts';
-import { closePicker, cusClose, cusPop, openPicker, PK_OWNERS, pickBtn, rsEnd, rsHost, rsOpen, rsStart, rsTrack, segHtml, tkBox, uniBox, wireTkBox, wireUniBox } from './controls.ts';
-import { FW, fit, fwClose, fwDraw, fwGroup, fwMark, fwOpen, fwUnpin, route, winCustom } from './windows.ts';
+import { closePicker, cusClose, cusPop, PK_OWNERS, rsEnd, rsHost, rsOpen, rsStart, rsTrack, tkBox, wireTkBox } from './controls.ts';
+import { afterPaint, filterHtml, PAGE_FILTERS, wireFilters } from './filters.ts';
+import { FW, fit, fwClose, fwDraw, fwEscape, fwGroup, fwMark, fwOpen, route, winCustom } from './windows.ts';
 import type { PnlApi } from './types.ts';
 import { vHolds, vSpan, vWindow } from './view.ts';
 import { BEH, W } from './words.ts';
@@ -32,48 +33,21 @@ function pills() {
   const px = pricesThrough();
   return `${px ? `<span class="pill pos" title="${esc(W.pills.pricesTip)}"><span class="dot"></span>${esc(W.pills.prices(M.fDW(px)))}</span>` : ''}<span class="pill warn" title="${esc(W.pills.brokerTip)}"><span class="dot"></span>${esc(W.pills.broker(M.fDW(m.as_of)))}</span>${notes.length ? `<span class="pill dnote" tabindex="0" title="${esc(notes.slice(0, 12).join('\n'))}"><span class="dot"></span>${esc(W.pills.notes(notes.length))}</span>` : ''}`;
 }
-/** the Accumulation buttons: one per criterion edge-bff serves (catalog/broker_pnl_criteria.json), its label and tooltip
-    with the parameters written in (the page names no criterion) */
-function accOpts(): [string, string, string][] {
-  return S.criteria.map(c => {
-    const tip = M.critText(c.tip, c, S.figures), held = c.release ? W.bar.accRelease[c.release] : '';
-    return [c.id, M.critText(c.label, c, S.figures), held ? `${tip}. ${held}` : tip] as [string, string, string];
-  });
-}
-const seg = (name: string, opts: [string, string, string?][], val: string, label: string) => segHtml(name, opts, val, label, (M.DEF as any)[name]);
 function toolbar() {
   const F = S.F, changed = (Object.keys(M.DEF) as (keyof M.Filters)[]).some(k => k !== 'per' && k !== 'cus' && !isDef(F, k));
-  const per: [string, string, string?][] = M.PRESETS.map(p => [p, p]);
-  if (S.canCustom) per.push(['CUS', W.bar.custom, F.cus ? W.bar.customSet(M.fDY(F.cus.from), M.fDY(F.cus.to)) : W.bar.customTip]);
   const res = result(), note = res.daily === 'wait' ? W.bar.waitDaily : res.daily === 'failed' ? W.bar.dailyFailed : '';
   return `<div class="card tb" role="toolbar" aria-label="${W.bar.filters}">
-    <div class="g"><span class="plab">${W.bar.period}</span>${seg('per', per, F.per, W.bar.period)}</div>
-    <div class="g"><span class="plab">${W.bar.show}</span>${seg('st', [['all', W.bar.all], ['uw', W.bar.uw], ['pf', W.bar.pf]], F.st, W.bar.show)}</div>
-    <div class="g"><span class="plab">${W.bar.behaviour}</span>${seg('beh', [['all', W.bar.all], ...(M.BKEYS.map(k => [k, BEH[k]]) as [string, string][])], F.beh, W.bar.behaviour)}</div>
-    <div class="g"><span class="plab">${W.bar.investor}</span>${seg('typ', [['all', W.bar.all], ['D', W.bar.domestic], ['F', W.bar.foreign]], F.typ, W.bar.investor)}</div>
-    <div class="g"><span class="plab">${W.bar.broker}</span>${pickBtn('brk', F.brk)}</div>
-    <div class="g"><span class="plab">${W.bar.accumulation}</span>${seg('acc', [['all', W.bar.any], ...accOpts()], F.acc, W.bar.accumulation)}</div>
-    <div class="g" title="${esc(W.uni.tip)}"><span class="plab">${W.uni.label}</span>${uniBox(F.uni)}</div>
+    ${filterHtml(PAGE_FILTERS, F)}
     <span class="sp"></span>${changed ? `<button type="button" class="rst" id="rst">${W.bar.reset}</button>` : ''}
     ${note ? `<div class="nt" role="status">${esc(note)}</div>` : ''}
   </div>`;
 }
 function setF(k: keyof M.Filters, v: unknown) { (S.F as any)[k] = v; if (k === 'per') { for (const z in LWZ) delete LWZ[z]; resetViews() } render() }
-/** after the next painted frame (a pressed button shows before the work it starts) */
-const afterPaint = (f: () => void) => requestAnimationFrame(() => setTimeout(f, 0));
+/** the filter bar's (and the Stocks card head's) controls: the page's filters (filters.ts), Reset, the ticker box */
 function bindToolbar(root: HTMLElement) {
-  $$('.seg[data-f] button', root).forEach(b => b.addEventListener('click', e => {
-    const sg = b.parentNode as HTMLElement, f = sg.dataset.f as keyof M.Filters, v = b.dataset.v as string;
-    if (v === 'CUS') { e.stopPropagation(); const per = result().per; cusPop(b, S.meta?.sessions ?? [], per ? { from: per.from, to: per.to } : null, r => setCustom(r), M.mainCustomMax(S.meta?.periods)); return }
-    // the user 2026-12-06 ("pas ngefilter disini juga kayaknya rada berat, ada delay"): the button shows pressed in the next
-    // frame, the page follows it (a filter's figures and drawing take a frame or two more)
-    $$('button', sg).forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', String(on)) });
-    afterPaint(() => { if ((S.F as any)[f] !== v) setF(f, v) });
-  }));
-  $$('.pkb[data-pk]', root).forEach(b => b.addEventListener('click', e => { e.stopPropagation(); openPicker(b, (k, v) => setF(k, v)) }));
+  wireFilters(root);
   const r = $('#rst', root); if (r) r.addEventListener('click', () => { const keep = { per: S.F.per, cus: S.F.cus }; S.F = { ...M.fresh(), ...keep }; render() });
   const tq = $('.tkq[data-pk="tk"]', root); if (tq) wireTkBox(tq, v => setF('tk', v));
-  const ub = $('.unq', root); if (ub) wireUniBox(ub, v => setF('uni', v));
 }
 /** the page's Custom period (beta: broker_pnl_lab.custom) */
 function setCustom(r: { from: string; to: string }) { S.F.per = 'CUS'; S.F.cus = r; for (const z in LWZ) delete LWZ[z]; resetViews(); render(true) }
@@ -464,7 +438,7 @@ function wire() {
       if (rsEnd() || cusClose()) { e.preventDefault(); e.stopPropagation(); return }
       if (menuOpen()) { bgClose(); e.preventDefault(); return }
       if (document.querySelector('.pk')) { const b = $(PK_OWNERS); closePicker(); b?.focus(); e.preventDefault(); return }
-      if (FW) { e.preventDefault(); if (!fwUnpin()) fwClose() }
+      if (FW) { e.preventDefault(); if (!fwEscape()) fwClose() }
       return;
     }
     // the ticker search: a letter or a digit typed outside a field, or Ctrl K / ⌘ K (search.ts opensOn)
@@ -506,7 +480,7 @@ export function start(api: PnlApi, el: HTMLElement) {
   view = el; S.api = api;
   hooks.render = (keep?: boolean) => render(!!keep);
   hooks.select = (t: string) => setSel(t); hooks.stock = stockArrived; hooks.group = groupToggled; hooks.groups = groupsChanged;
-  hooks.inv = invChanged; hooks.top = topChanged;
+  hooks.inv = invChanged; hooks.top = topChanged; hooks.setF = setF; hooks.setCustom = setCustom;
   wire();
   return {
     boot: async () => { await boot(api); route() },

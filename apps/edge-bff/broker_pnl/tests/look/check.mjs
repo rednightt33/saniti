@@ -12,6 +12,9 @@
    2026-12-06: the stock window's lots pane following the rows clicked, its strip's page filters and stock search, and
    type-to-search over a window (SW), the floating pickers placed by their control at every scroll position (PP), the
    Universe filter of sector, industry and index (UF), and a stock's cards drawn soon after its answer (ST).
+   UD142 (2026-12-06): the inventory's ten layers, its legend's place and the Corr. column (IV), a filter strip in every
+   window, the cost window's broker search and group pills, the depth window's ticker mark (WF), a window's working set
+   of brokers (WS); the floating pickers centred at every open (PP, TQ2).
 
    Usage: npm run build:fixture && node tests/look/check.mjs   (CHECK_ONLY=<regex> runs the matching steps; SHOTS=<dir>
    saves screenshots). Uses the preinstalled Playwright (PLAYWRIGHT_MODULE_DIR, else /opt/node-tools/node_modules) and
@@ -531,7 +534,8 @@ await step('Z2 the depth window fills the page; a box there zooms the chart and 
   const n = (await rows()).length;
   await page.click('#depth .fwx'); await settle(900);
   const geo = await page.evaluate(() => { const c = document.querySelector('#scW').getBoundingClientRect(), l = document.querySelector('.fw .fw-r').getBoundingClientRect(); return { full: document.querySelector('.fw').classList.contains('fw-full'), w: c.width, h: c.height, W: innerWidth, H: innerHeight, list: l.width } });
-  must(geo.full && geo.w >= geo.W * 0.45 && geo.h >= geo.H - 260 && geo.list > 300, `the scatter does not fill the window: ${JSON.stringify(geo)}`);
+  // the strip of the page's filters (UD142) takes two rows above it
+  must(geo.full && geo.w >= geo.W * 0.45 && geo.h >= geo.H - 330 && geo.list > 300, `the scatter does not fill the window: ${JSON.stringify(geo)}`);
   await shot('z2-window');
   const listed = () => page.$$eval('.fw table[data-tb="depth"] tbody tr[data-id]', r => r.filter(x => getComputedStyle(x).display !== 'none').length);
   const all = await listed();
@@ -822,7 +826,7 @@ for (const w of [1440, 1000]) await step(`TQ1 the ticker box at ${w} px: a searc
   must(await page.locator('.pk.pkf').count() === 1 && await page.locator('.pk .pk-q input').inputValue() === 'gg', 'typing in the box did not open the picker with the letters');
   must(!(await palette().count()), 'typing in the box opened the page search');
 });
-await step('TQ2 the floating picker: dragged by its head anywhere inside the window, kept there for the next opening; a press in its field selects text, not the panel; Tab stays inside', async () => {
+await step('TQ2 the floating picker: dragged by its head anywhere inside the window while open, centred again at the next opening; a press in its field selects text, not the panel; Tab stays inside', async () => {
   await open(1440);
   await page.click('#stk .tkq-i'); await settle(200);
   const p0 = await pkAt(), hd = await page.locator('.pk-hd').boundingBox();
@@ -850,7 +854,8 @@ await step('TQ2 the floating picker: dragged by its head anywhere inside the win
   must(!(await page.locator('.pk').count()), 'an outside click left it open');
   await page.click('#stk .tkq-i'); await settle(200);
   const p4 = await pkAt();
-  must(p4.x === p2.x && p4.y === p2.y, `it opened at ${JSON.stringify(p4)}, not where it was left ${JSON.stringify(p2)}`);
+  // the drag is not kept: every open is centred (the user 2026-12-06: "selalu appear di tengah layar")
+  must(Math.abs(p4.x - (p4.W - (p4.r - p4.x)) / 2) <= 1 && Math.abs(p4.y - (p4.H - (p4.b - p4.y)) / 2) <= 1, `it opened at ${JSON.stringify(p4)}, not centred`);
 });
 await step('TQ3 a pick applied: the box shows it as a chip with its clear button; the clear button lists every stock again', async () => {
   await open(1440);
@@ -937,28 +942,30 @@ await step('SW3 type-to-search over a window: a letter on the stock window switc
   must(await sel() === 'EEEE' && await page.locator('.fw table[data-tb="depth"] tr.on[data-id="EEEE"]').count() === 1, 'a pick over the depth window did not select EEEE');
 });
 
-/* ---------- PP: the floating pickers open by their control at every scroll position (the user 2026-12-06: "opens at the
-   bottom-left of the page") ---------- */
-const nextTo = (ctrl) => page.evaluate(c => {
-  const p = document.querySelector('.pk.pkf')?.getBoundingClientRect(), b = document.querySelector(c)?.getBoundingClientRect(), W = innerWidth, H = innerHeight;
-  if (!p || !b) return { ok: false, why: 'no panel' };
+/* ---------- PP: the floating pickers open in the centre of the window, at every scroll position and width, after a drag too
+   (the user 2026-12-06: "setiap kali kita klik itu, pop-up box-nya selalu appear di tengah layar") ---------- */
+const centred = () => page.evaluate(() => {
+  const p = document.querySelector('.pk.pkf')?.getBoundingClientRect(), W = innerWidth, H = innerHeight;
+  if (!p) return { ok: false, why: 'no panel' };
   const inView = p.left >= 7 && p.top >= 7 && p.right <= W - 7 && p.bottom <= H - 7;
-  const below = Math.abs(p.top - b.bottom - 6) <= 1, above = Math.abs(b.top - p.bottom - 6) <= 1, centred = Math.abs(p.top - (H - p.height) / 2) <= 1;
-  const overlapX = p.right > b.left && p.left < b.right;
-  return { ok: inView && (below || above || centred) && overlapX, why: JSON.stringify({ p: [p.left, p.top, p.right, p.bottom].map(Math.round), b: [b.left, b.top, b.right, b.bottom].map(Math.round), W, H }) };
-}, ctrl);
-for (const [name, q] of [['both rows', ''], ['the Charts row shut', 'shut'], ['many stocks', 'many=60']]) await step(`PP1 the ticker and Universe pickers open next to their control, fully in view (${name}), at the page's top, middle and bottom`, async () => {
-  await open(1440, 'light', { query: q === 'shut' ? '' : q, wait: 1000 });
+  const mid = Math.abs(p.left - (W - p.width) / 2) <= 1 && (Math.abs(p.top - (H - p.height) / 2) <= 1 || (p.height > H - 16 && Math.abs(p.top - 8) <= 1));
+  return { ok: inView && mid, why: JSON.stringify({ p: [p.left, p.top, p.right, p.bottom].map(Math.round), W, H }) };
+});
+for (const [w, name, q] of [[1440, 'both rows', ''], [1440, 'the Charts row shut', 'shut'], [1000, 'many stocks', 'many=60'], [390, 'a phone', '']]) await step(`PP1 the ticker and Universe pickers open centred in the window at ${w} px (${name}), at the page's top, middle and bottom, after a drag too`, async () => {
+  await open(w, 'light', { query: q === 'shut' ? '' : q, wait: 1000 });
   if (q === 'shut') { await page.click('.crl[data-c="charts"]'); await settle(300) }
+  let dragged = false;
   for (const f of [0, 0.5, 1]) {
     await page.evaluate(f => { const v = document.querySelector('.page'); v.scrollTop = (v.scrollHeight - v.clientHeight) * f }, f); await settle(200);
-    for (const [ctrl, open_] of [['#stk .tkq', '#stk .tkq-i'], ['.tb .unq', '.tb .unb']]) {
+    for (const [ctrl, open_] of [['#stk .tkq', w < 600 ? '#stk .tkq-b' : '#stk .tkq-i'], ['.tb .unq', '.tb .unb']]) {
       const vis = await page.evaluate(c => { const r = document.querySelector(c).getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight }, ctrl);
       if (!vis) continue;
       await page.click(open_); await settle(200);
-      const r = await nextTo(ctrl);
-      must(r.ok, `${ctrl} at ${f * 100}%: ${r.why}`);
-      if (f === 0.5 && ctrl === '#stk .tkq' && !q) await shot('pp1-ticker-mid');
+      const r = await centred();
+      must(r.ok, `${ctrl} at ${f * 100}%${dragged ? ' after a drag' : ''}: ${r.why}`);
+      if (f === 0.5 && ctrl === '#stk .tkq' && !q && w === 1440) await shot('pp1-ticker-centred');
+      // drag it away once: the next open is centred again
+      if (!dragged) { const hd = await page.locator('.pk-hd').boundingBox(); await page.mouse.move(hd.x + 40, hd.y + 15); await page.mouse.down(); await page.mouse.move(hd.x - 300, hd.y + 200, { steps: 4 }); await page.mouse.up(); dragged = true }
       await page.keyboard.press('Escape'); await settle(100);
     }
   }
@@ -1024,6 +1031,150 @@ await step('ST1 a stock opened: its cards are drawn within 200 ms of its answer 
   console.log('     ST1 ms', Math.round(ms));
   must(ms < 400 + 200, `the cards took ${Math.round(ms)} ms of which 400 the answer`);
   must((await calls()).stock >= 1, 'no read');
+});
+
+/* ---------- IV: who holds the inventory (UD142, the user 2026-12-06): ten layers, the Corr. column, the legend's place ---------- */
+/** the legend's box and the "Session date" axis title's box of the inventory chart in `host`; the plot's left edge */
+const invGeo = host => page.evaluate(h => {
+  const el = document.querySelector(h); if (!el) return null;
+  const sv = el.querySelector('.icv > svg') ?? el.querySelector('svg'), t = [...(sv?.querySelectorAll('text') ?? [])].find(x => x.textContent === 'Session date');
+  const lg = el.querySelector('.lgd2'), r = x => { const b = x.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom } };
+  const first = lg?.querySelector('.lgt');
+  return t && lg ? { lg: r(lg), first: first ? r(first) : null, ax: r(t), plotL: sv.getBoundingClientRect().left + 60, items: lg.querySelectorAll('.lgt').length } : null;
+}, host);
+const apart = (a, b) => a.r <= b.l || b.r <= a.l || a.b <= b.t || b.b <= a.t;
+for (const w of [1440, 1000, 390]) await step(`IV1 the inventory card and window at ${w} px: ten layers and Other, the legend below the axis title from the plot's left edge`, async () => {
+  await open(w, 'light', { query: 'many=40', wait: 1200 });
+  await page.evaluate(() => document.querySelector('#invc').scrollIntoView()); await settle(200);
+  const c = await invGeo('#invc');
+  must(c && c.items === 12, `the card's legend holds ${c?.items} items (10 layers, Other, Close)`);
+  must(apart(c.lg, c.ax) && c.lg.t >= c.ax.b - 1, `the card's legend crowds the axis title: ${JSON.stringify(c)}`);
+  must(Math.abs(c.first.l - c.plotL) <= 2, `the card's legend does not start at the plot's left edge: ${c.first.l} vs ${c.plotL}`);
+  if (w === 1440) await shot('iv1-card');
+  await page.click('#invc .fwx[data-fw="inv"]'); await settle(1000);
+  const g = await invGeo('.fw .fw-l');
+  must(g && apart(g.lg, g.ax) && g.lg.t >= g.ax.b + 4, `the window's legend crowds the axis title: ${JSON.stringify(g)}`);
+  must(Math.abs(g.first.l - g.plotL) <= 2, `the window's legend does not start at the plot's left edge: ${g.first.l} vs ${g.plotL}`);
+  const over = await page.evaluate(() => [...document.querySelectorAll('.fw .fw-k .g')].filter(e => { const r = e.getBoundingClientRect(); return r.right > innerWidth + 1 || r.left < -1 }).length + (document.documentElement.scrollWidth > innerWidth + 1 ? 1 : 0));
+  must(!over, 'the window\'s strip is past the window\'s edge');
+  await shot(`iv1-window-${w}`);
+});
+await step('IV2 the Corr. column: from −1 to +1 or —, sorted by a click; the window\'s holders the same; a tooltip in words', async () => {
+  await open(1440, 'light', { query: 'many=40', wait: 1200 });
+  const vals = () => page.$$eval('#invc .ilr .crc b', b => b.map(x => x.textContent === '—' ? null : +x.textContent.replace('−', '-')));
+  const v0 = await vals();
+  must(v0.length > 5 && v0.every(v => v === null || (v >= -1 && v <= 1)), 'the Corr. values: ' + v0.join(' '));
+  must(/bought on the days the price rose/.test(await page.getAttribute('#invc .ilh [data-s="corr"]', 'title')), 'no tooltip in words');
+  await page.click('#invc .ilh [data-s="corr"]'); await settle(300);
+  const v1 = (await vals()).filter(v => v !== null);
+  must(v1.every((v, i) => !i || v1[i - 1] >= v), 'not sorted by Corr. (highest first): ' + v1.join(' '));
+  await shot('iv2-corr-sorted');
+  await page.click('#invc .fwx[data-fw="inv"]'); await settle(1000);
+  await page.click('.fw table[data-tb="invH"] th[data-k="corr"]'); await settle(300);
+  const h = (await page.$$eval('.fw table[data-tb="invH"] tbody tr[data-id] .crc b', b => b.map(x => x.textContent === '—' ? null : +x.textContent.replace('−', '-')))).filter(v => v !== null);
+  must(h.length > 5 && (h.every((v, i) => !i || h[i - 1] >= v) || h.every((v, i) => !i || h[i - 1] <= v)), 'the window\'s holders are not sorted by Corr.: ' + h.join(' '));
+});
+await step('IV3 the inventory window\'s own choices: 4 / 10 / All layers, a least share, a ranking, a broker added to the layers', async () => {
+  await open(1440, 'light', { query: 'many=40', hash: '', wait: 1200 });
+  await page.click('#invc .fwx[data-fw="inv"]'); await settle(1000);
+  const layers = () => page.evaluate(() => document.querySelectorAll('.fw .icv path[data-lk]:not([data-lk="OTHER"])').length);
+  must(await layers() === 10, `${await layers()} layers by default`);
+  await page.click('.fw .seg[data-w="n"] button[data-v="4"]'); await settle(500);
+  must(await layers() === 4, `${await layers()} layers at 4`);
+  await page.click('.fw .seg[data-w="n"] button[data-v="all"]'); await settle(500);
+  const all = await layers();
+  await page.click('.fw .seg[data-w="min"] button[data-v="0.05"]'); await settle(500);
+  must(await layers() < all, 'the least share did not send the small holders to Other');
+  await page.click('.fw .seg[data-w="min"] button[data-v="0"]'); await page.click('.fw .seg[data-w="n"] button[data-v="4"]'); await settle(500);
+  // a broker added: a layer while the window is open
+  const small = await page.evaluate(() => [...document.querySelectorAll('.fw table[data-tb="invH"] tbody tr[data-id]')].map(r => r.dataset.id).pop());
+  await page.click('.fw .fw-ba[data-add="inv"] input'); await page.fill('.fw .fw-ba[data-add="inv"] input', small.slice(0, 2)); await settle(200);
+  await page.click(`.fw .fw-ba[data-add="inv"] .fw-bo[data-k="${small}"]`); await settle(500);
+  // a layer in place of the last one, as the selected broker is
+  must(await layers() === 4 && await page.locator(`.fw .icv path[data-lk="${small}"]`).count() === 1, `${small} added is not a layer`);
+  await page.click('.fw .seg[data-w="rank"] button[data-v="corr"]'); await settle(500);
+  must(await page.locator('.fw table[data-tb="invH"] th[data-k="corr"].on').count() === 1, 'ranking by Corr. does not sort the holders by it');
+  await shot('iv3-window-choices');
+});
+
+/* ---------- WF: a filter strip in every expanded window (UD142) ---------- */
+await step('WF1 each window\'s strip changes the page and the window together', async () => {
+  await open(1440, 'light', { query: 'many=40', wait: 1200 });
+  for (const [fw, f, v] of [['trap', 'typ', 'F'], ['inv', 'st', 'uw'], ['depth', 'acc', 'net']]) {
+    await page.click(`.fwx[data-fw="${fw}"]`); await settle(1000);
+    await page.click(`.fw .fw-k .seg[data-f="${f}"] button[data-v="${v}"]`); await settle(800);
+    must(await page.locator(`.tb .seg[data-f="${f}"] button[data-v="${v}"].on`).count() === 1, `${fw}: the page did not take ${f}=${v}`);
+    must(await page.locator(`.fw .fw-k .seg[data-f="${f}"] button[data-v="${v}"].on`).count() === 1, `${fw}: the window did not keep ${f}=${v}`);
+    must(/page/.test(await text('.fw .fw-tbn')), `${fw}: the strip does not say its filters are the page's`);
+    if (fw === 'trap') { must(/Foreign/.test(await text('.fw .fw-st')), 'the cost window did not follow Investor Foreign'); await shot('wf1-trap-strip') }
+    await page.click('.fw .fw-x'); await settle(300);
+  }
+});
+await step('WF2 the cost window\'s broker search filters its list; a group\'s pill pins its line', async () => {
+  await open(1440, 'light', { wait: 1200 });
+  await page.click('#trap .fwx[data-fw="trap"]'); await settle(1000);
+  const n0 = await page.$$eval('.fw table[data-tb="trap"] tbody tr[data-id]:not(.hid)', r => r.length);
+  const k = await page.$eval('.fw table[data-tb="trap"] tbody tr[data-id]', r => r.dataset.id);
+  await page.fill('.fw .fw-bq input', k); await settle(200);
+  const n1 = await page.$$eval('.fw table[data-tb="trap"] tbody tr[data-id]:not(.hid)', r => r.map(x => x.dataset.id));
+  must(n1.length >= 1 && n1.length < n0 && n1.every(x => x.includes(k)), `the broker search: ${n1.join(' ')} of ${n0}`);
+  await page.fill('.fw .fw-bq input', ''); await settle(200);
+  const g = page.locator('.fw .fw-grp .fw-gp').first();
+  must(await g.count() === 1, 'no group pill');
+  await g.click(); await settle(300);
+  must(await page.locator('.fw .fw-grp .fw-gp.on').count() === 1 && await page.locator('.fw table[data-tb="trap"] tr.fw-gr.on').count() === 1, 'the group pill did not pin its group');
+});
+await step('WF3 the depth window\'s ticker search marks and centres the stock without selecting it; Enter selects it', async () => {
+  await open(1440, 'light', { query: 'many=40', wait: 1200 });
+  const before = await sel();
+  await page.click('#depth .fwx'); await settle(1000);
+  // a stock away from the chart's edges (one on an edge is centred as far as the chart reaches)
+  const T = await page.evaluate(() => { const [L, R, Tp, B] = document.querySelector('#scW').dataset.plot.split(',').map(Number); return [...document.querySelectorAll('#scW circle[data-t]:not(.selm)')].find(c => { const x = +c.getAttribute('cx'), y = +c.getAttribute('cy'); return x > L + (R - L) * 0.3 && x < L + (R - L) * 0.6 && y > Tp + (B - Tp) * 0.3 && y < Tp + (B - Tp) * 0.7 && c.dataset.t !== document.querySelector('#scW circle.selm')?.dataset.t })?.dataset.t ?? 'LLLL' });
+  await page.fill('.fw .fw-ts input', T); await settle(400);
+  must(await page.locator(`#scW circle.pkm[data-t="${T}"]`).count() === 1, `${T} is not marked`);
+  const c = await page.evaluate(t => { const m = document.querySelector(`#scW circle.pkm[data-t="${t}"]`), [L, R, Tp, B] = document.querySelector('#scW').dataset.plot.split(',').map(Number); return { x: +m.getAttribute('cx'), y: +m.getAttribute('cy'), mx: (L + R) / 2, my: (Tp + B) / 2, w: R - L, h: B - Tp } }, T);
+  must(Math.abs(c.x - c.mx) < c.w * 0.2 && Math.abs(c.y - c.my) < c.h * 0.2, `${T} is not near the centre: ${JSON.stringify(c)}`);
+  must(await sel() === before, 'the search changed the page\'s selection');
+  await shot('wf3-ticker-mark');
+  await page.focus('.fw .fw-ts input'); await page.keyboard.press('Enter'); await settle(500);
+  must(await sel() === T, `Enter did not select ${T}`);
+  await page.keyboard.press('Escape'); await settle(200);
+  must(await page.locator('.fw').count() === 1 && !(await page.locator('#scW circle.pkm').count()), 'Escape did not clear the mark first');
+});
+
+/* ---------- WS: a window's working set of brokers (the user 2026-12-06: "opsi untuk remove all broker ... start from
+   scratch"): the stock window, the cost window, the inventory window; not the depth window ---------- */
+const wsRun = async (name, rowsSel) => {
+  await page.click('.fw .fw-wsx'); await settle(400);
+  must(/No broker chosen: add brokers to start/.test(await text('.fw .fw-wse')) && /0 brokers · add/.test(await text('.fw .fw-wsn')), `${name}: no empty state`);
+  await shot(`ws-${name}-empty`);
+  for (let i = 0; i < 2; i++) { await page.click('.fw .fw-ba[data-add="ws"] input'); await settle(150); await page.click('.fw .fw-ba[data-add="ws"] .fw-bo >> nth=0'); await settle(400) }
+  must(/^2 brokers/.test(await text('.fw .fw-wsn')) && await page.locator(rowsSel).count() === 2, `${name}: two brokers added show ${await page.locator(rowsSel).count()}`);
+  await shot(`ws-${name}-two`);
+  await page.click('.fw .fw-wsa'); await settle(500);
+  must(await page.locator('.fw .fw-wsx').count() === 1 && await page.locator(rowsSel).count() > 2, `${name}: All brokers did not come back`);
+};
+await step('WS1 the stock window: Remove all brokers, the empty state, two brokers added (its rows and its lots pane), All brokers', async () => {
+  await open(1440, 'light', { hash: '#/stock/AAAA', wait: 1500 });
+  await page.click('.fw .fw-wsx'); await settle(400);
+  for (let i = 0; i < 2; i++) { await page.click('.fw .fw-ba[data-add="ws"] input'); await settle(150); await page.click('.fw .fw-ba[data-add="ws"] .fw-bo >> nth=0'); await settle(400) }
+  const keys = await page.$$eval('.fw table[data-tb="stockL"] tbody tr[data-id]', r => r.map(x => x.dataset.id));
+  const pt = await text('.fw .lw-pt');
+  must(keys.length === 2 && keys.every(k => pt.includes(k)) && /^Net lots per session/.test(pt), 'the rows or the lots pane do not hold the two brokers: ' + keys.join(' ') + ' / ' + pt);
+  await page.click('.fw .fw-wsa'); await settle(500);
+  await wsRun('stock', '.fw table[data-tb="stockL"] tbody tr[data-id]');
+});
+await step('WS2 the cost window and the inventory window: Remove all brokers, the empty state, two brokers added, All brokers; the depth window has none', async () => {
+  await open(1440, 'light', { query: 'many=40', wait: 1200 });
+  await page.click('#trap .fwx[data-fw="trap"]'); await settle(1000);
+  await wsRun('trap', '.fw table[data-tb="trap"] tbody tr[data-id]');
+  await page.click('.fw .fw-x'); await settle(300);
+  await page.click('#invc .fwx[data-fw="inv"]'); await settle(1000);
+  await wsRun('inv', '.fw table[data-tb="invH"] tbody tr[data-id]');
+  must(await page.locator('.fw .icv path[data-lk]:not([data-lk="OTHER"])').count() > 2, 'the inventory window lost its layers after All brokers');
+  await page.click('.fw .fw-x'); await settle(300);
+  await page.click('#depth .fwx'); await settle(900);
+  must(!(await page.locator('.fw .fw-wsx').count()), 'the depth window offers Remove all brokers');
 });
 
 /* ---------- TZ: the inventory chart (handoff 1A + 1C) ---------- */

@@ -37,6 +37,8 @@ export interface LwOpts {
   sel?: Set<string> | null; bar?: number[] | null; onPick?: ((k: string) => void) | null; onBar?: ((d: number[]) => void) | null;
   runs?: boolean; cum?: boolean; cost?: boolean; lots?: boolean; only?: Set<string> | null;
   extra?: { k: string; avg: number; uw: boolean; name: string; col: string }[]; hist?: boolean; legend?: boolean; small?: boolean;
+  /** the lots pane's group named (a window's working set of brokers), its title "Net lots per session · <paneName>" */
+  paneName?: string;
 }
 export interface LwCtx { t: string; prep: M.StockPrep; s0: number; W: number; positions: M.Pos[] }
 export interface Lw {
@@ -140,9 +142,9 @@ export function lwChart(host: RsHost, c: LwCtx, w: number, h: number, o: LwOpts 
     CUM = []; { let s = 0; for (let i = 0; i < n; i++) CUM.push((s += gnl[i])) }
     hsr?.setData(flat ? [] : SD.size ? HD.map((x, j) => (SD.has(j) ? { ...x, color: C.text } : x)) : HD);
     cl?.setData(flat ? [] : times.map((t, i) => ({ time: t, value: CUM[i] })));
-    if (pt) { pt.innerHTML = `${names.length ? esc(W.lw.paneSel(names.join(', '))) : W.lw.pane}${o.cum && !flat ? ` <span class="lw-cum">${W.lw.cumPane}</span>` : ''}`; pt.classList.toggle('lw-pts', !!names.length) }
+    if (pt) { pt.innerHTML = `${names.length ? esc(W.lw.paneSel(names.join(', '))) : o.paneName ? esc(W.lw.paneSel(o.paneName)) : W.lw.pane}${o.cum && !flat ? ` <span class="lw-cum">${W.lw.cumPane}</span>` : ''}`; pt.classList.toggle('lw-pts', !!names.length) }
     if (fl) fl.hidden = !flat;
-    host.dataset.pane = names.length ? [...P].sort().join(',') : '';
+    host.dataset.pane = names.length ? [...P].sort().join(',') : o.paneName ? 'set' : '';
   };
   const panes = ch.panes(); if (panes[1]) panes[1].setHeight(ph);
   // the axis titles and the pane title from the library's real pane rows (2D)

@@ -1,0 +1,59 @@
+/* The page's filters, defined once (UD142, the user 2026-12-06: the expanded windows get the page's filters so "tidak
+   bolak-balik ke halaman utama"): the filter bar (app.ts toolbar) and every window's strip (windows.ts fwStrip) draw them
+   from FILTERS by key and wire them with wireFilters. They are the page's filters wherever they are shown: a change goes
+   through hooks.setF (app.ts setF: the page and an open window drawn again, the light path), its button pressed in the
+   next frame. */
+import * as M from './model.ts';
+import { S, hooks, result } from './state.ts';
+import { cusPop, openPicker, pickBtn, segHtml, uniBox, wireUniBox } from './controls.ts';
+import { BEH, W } from './words.ts';
+
+const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as T | null;
+const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => [...r.querySelectorAll(s)] as T[];
+const esc = M.esc;
+
+export type FKey = 'per' | 'st' | 'beh' | 'typ' | 'brk' | 'acc' | 'uni';
+/** the filter bar's filters, in its order */
+export const PAGE_FILTERS: readonly FKey[] = ['per', 'st', 'beh', 'typ', 'brk', 'acc', 'uni'];
+
+/** the Accumulation buttons: one per criterion edge-bff serves (catalog/broker_pnl_criteria.json), its label and tooltip
+    with the parameters written in (the page names no criterion) */
+function accOpts(): [string, string, string][] {
+  return S.criteria.map(c => {
+    const tip = M.critText(c.tip, c, S.figures), held = c.release ? W.bar.accRelease[c.release] : '';
+    return [c.id, M.critText(c.label, c, S.figures), held ? `${tip}. ${held}` : tip] as [string, string, string];
+  });
+}
+const seg = (name: keyof M.Filters, opts: [string, string, string?][], val: string, label: string) => segHtml(name, opts, val, label, (M.DEF as any)[name]);
+const g = (label: string, inner: string, tip = '') => `<div class="g"${tip ? ` title="${esc(tip)}"` : ''}><span class="plab">${esc(label)}</span>${inner}</div>`;
+/** each filter's control (its label and its buttons, picker or box) for the filters F */
+const FILTERS: Record<FKey, (F: M.Filters) => string> = {
+  per: F => {
+    const per: [string, string, string?][] = M.PRESETS.map(p => [p, p]);
+    if (S.canCustom) per.push(['CUS', W.bar.custom, F.cus ? W.bar.customSet(M.fDY(F.cus.from), M.fDY(F.cus.to)) : W.bar.customTip]);
+    return g(W.bar.period, seg('per', per, F.per, W.bar.period));
+  },
+  st: F => g(W.bar.show, seg('st', [['all', W.bar.all], ['uw', W.bar.uw], ['pf', W.bar.pf]], F.st, W.bar.show)),
+  beh: F => g(W.bar.behaviour, seg('beh', [['all', W.bar.all], ...(M.BKEYS.map(k => [k, BEH[k]]) as [string, string][])], F.beh, W.bar.behaviour)),
+  typ: F => g(W.bar.investor, seg('typ', [['all', W.bar.all], ['D', W.bar.domestic], ['F', W.bar.foreign]], F.typ, W.bar.investor)),
+  brk: F => g(W.bar.broker, pickBtn('brk', F.brk)),
+  acc: F => g(W.bar.accumulation, seg('acc', [['all', W.bar.any], ...accOpts()], F.acc, W.bar.accumulation)),
+  uni: F => g(W.uni.label, uniBox(F.uni), W.uni.tip),
+};
+/** the controls of these filters, in this order */
+export const filterHtml = (keys: readonly FKey[], F: M.Filters = S.F) => keys.map(k => FILTERS[k](F)).join('');
+/** after the next painted frame (a pressed button shows before the work it starts) */
+export const afterPaint = (f: () => void) => requestAnimationFrame(() => setTimeout(f, 0));
+/** the filters' controls inside `root` wired: a radio button pressed at once, the filter applied after the next frame
+    (the user 2026-12-06: "pas ngefilter disini juga kayaknya rada berat, ada delay"); Custom's dates, the Broker picker
+    and the Universe picker */
+export function wireFilters(root: HTMLElement) {
+  $$('.seg[data-f] button', root).forEach(b => b.addEventListener('click', e => {
+    const sg = b.parentNode as HTMLElement, f = sg.dataset.f as keyof M.Filters, v = b.dataset.v as string;
+    if (v === 'CUS') { e.stopPropagation(); const per = result().per; cusPop(b, S.meta?.sessions ?? [], per ? { from: per.from, to: per.to } : null, r => hooks.setCustom(r), M.mainCustomMax(S.meta?.periods)); return }
+    $$('button', sg).forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', String(on)) });
+    afterPaint(() => { if ((S.F as any)[f] !== v) hooks.setF(f, v) });
+  }));
+  $$('.pkb[data-pk="brk"]', root).forEach(b => b.addEventListener('click', e => { e.stopPropagation(); openPicker(b, (k, v) => hooks.setF(k, v)) }));
+  const ub = $('.unq', root); if (ub) wireUniBox(ub, v => hooks.setF('uni', v));
+}
