@@ -3,7 +3,7 @@
    floating aja"). The views themselves (scroll, arrow keys, drag, Escape, the phone) are checked in the browser
    (tests/look/check.mjs, steps V and TQ). */
 import { describe, expect, it } from 'vitest';
-import { PK_NO_DRAG, pkClamp, pkHandle, pkPlace, vHolds, vSpan, vWindow } from '../src/view.ts';
+import { PK_NO_DRAG, pkCentre, pkClamp, pkHandle, vHolds, vSpan, vWindow } from '../src/view.ts';
 
 describe('the table body by windows of rows', () => {
   it('reads the rows a view shows from its edges and the first row\'s place', () => {
@@ -37,21 +37,15 @@ describe('the floating ticker picker', () => {
     expect(pkClamp(0, 400, 366, 900, 390, 844)).toEqual({ x: 8, y: 8 });
     expect(pkClamp(10.6, 20.4, 100, 100, 1000, 800)).toEqual({ x: 11, y: 20 });
   });
-  it('opens by its box at any scroll position: below it, else above it, else centred; a box out of view: centred (the user 2026-12-06)', () => {
-    const box = (top: number, right = 1350, left = 1070) => ({ top, bottom: top + 32, left, right });
-    // the box high on the page: below it, the panel's right edge on the box's
-    expect(pkPlace(box(220), 520, 528, 1384, 900)).toEqual({ x: 830, y: 258 });
-    // the box low on the page (the Stocks card scrolled down, the Charts row shut): above it
-    expect(pkPlace(box(700), 520, 528, 1384, 900)).toEqual({ x: 830, y: 166 });
-    // no room either way (a short window): centred in the window's height, still by the box
-    expect(pkPlace(box(300), 520, 528, 1384, 600)).toEqual({ x: 830, y: 36 });
-    // the box out of the window: centred
-    expect(pkPlace(box(1200), 520, 528, 1384, 900)).toEqual({ x: 432, y: 186 });
-    // a phone: the panel as wide as the window less its margins, no room by the box: centred
-    expect(pkPlace({ top: 300, bottom: 332, left: 330, right: 362 }, 374, 600, 390, 844)).toEqual({ x: 8, y: 122 });
-    // the viewer's drag from that place is kept, inside the window
-    expect(pkPlace(box(220), 520, 528, 1384, 900, { x: -400, y: -100 })).toEqual({ x: 430, y: 158 });
-    expect(pkPlace(box(220), 520, 528, 1384, 900, { x: -2000, y: 0 })).toEqual({ x: 8, y: 258 });
+  it('opens in the centre of the window at every open, sized to fit (the user 2026-12-06: "selalu appear di tengah layar")', () => {
+    expect(pkCentre(520, 528, 1384, 900)).toEqual({ x: 432, y: 186 });
+    expect(pkCentre(760, 470, 1000, 844)).toEqual({ x: 120, y: 187 });
+    // a phone: as wide as the window less its margins, centred in its height
+    expect(pkCentre(374, 600, 390, 844)).toEqual({ x: 8, y: 122 });
+    // taller than the window: its head in view
+    expect(pkCentre(520, 1000, 1384, 600)).toEqual({ x: 432, y: 8 });
+    // nothing of a box, a scroll or an earlier drag enters it: the same window, the same place
+    expect(pkCentre(520, 528, 1384, 900)).toEqual(pkCentre(520, 528, 1384, 900));
   });
   it('is dragged by its head and free areas, never by a field, a chip, a list row or a button', () => {
     // an element that is inside the given kinds (a stand-in for Element.closest)

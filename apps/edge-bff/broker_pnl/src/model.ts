@@ -323,6 +323,41 @@ export function groupNetLots(prep: Pick<StockPrep, 'sides'>, keys: ReadonlySet<s
 export const netsOut = (g: ArrayLike<number>, positions: readonly Pick<Pos, 'buyL' | 'sellL'>[]) =>
   positions.some(p => p.buyL || p.sellL) && Array.prototype.every.call(g, (v: number) => Math.abs(v) < 0.5);
 
+/* ================= who holds the inventory: a broker-side's Corr., the layers (the user 2026-12-06, UD142) ============== */
+/** a broker-side's Corr. over the period (UD142 definition A): the page's Corr. (daily, F-14) of a group of this one side:
+    the Pearson correlation of its net value per session over the session's traded value with the session's price
+    return, on the sessions with a traded value and a close before, NaN under 20 of them. `p.gnet` (walk with
+    keepDaily) holds its net value per period session, index 0 = s0. Kept per side: computed once per stock and period */
+const SIDE_CORR = new WeakMap<Pos, number>();
+export function sideCorr(p: Pick<Pos, 'gnet'> & object, prep: Pick<StockPrep, 'close' | 'tv'>, s0: number, E: number): number {
+  const hit = SIDE_CORR.get(p as Pos); if (hit !== undefined) return hit;
+  const v = p.gnet ? daily(p.gnet, prep.close, prep.tv, s0, E).corr : NaN;
+  SIDE_CORR.set(p as Pos, v); return v;
+}
+/** a window's working set of broker-sides (the user 2026-12-06: "remove all broker ... start from scratch"): null every
+    side (All brokers), [] none, else only the sides named, in the positions' order */
+export const workingSet = <T extends { key: string }>(ps: readonly T[], keys: readonly string[] | null): T[] => (keys === null ? ps.slice() : ps.filter(p => keys.includes(p.key)));
+/** how the holders are ranked for the layers and the list: Lots (and Share, the same order), Avg (highest first), vs cost
+    (deepest below cost first), Corr. (highest first; unknown last) */
+export const INV_RANKS = ['inv', 'share', 'avg', 'dist', 'corr'] as const;
+export type InvRank = typeof INV_RANKS[number];
+/** the holders at the period's end, the layers drawn and the rest ("Other"): the first `n` of the holders by `rank`
+    whose share of the lots held is at least `minShare`; every key of `keep` (the selected broker, the brokers added in
+    the window) is a layer whatever its rank or share, in place of the last ones; the rest are Other */
+export function invLayers(positions: readonly Pos[], o: { n: number; minShare?: number; keep?: readonly string[]; rank?: InvRank; corr?: (p: Pos) => number } = { n: 10 }) {
+  const rank = o.rank ?? 'inv', cv = (p: Pos) => { const c = o.corr?.(p); return fin(c) ? c : -Infinity };
+  const by: Record<InvRank, (a: Pos, b: Pos) => number> = {
+    inv: (a, b) => b.inv - a.inv, share: (a, b) => b.inv - a.inv, avg: (a, b) => b.avg - a.avg,
+    dist: (a, b) => (fin(a.pct) ? a.pct : 0) - (fin(b.pct) ? b.pct : 0), corr: (a, b) => cv(b) - cv(a),
+  };
+  const hold = positions.filter(p => p.inv > 0 && p.invS).sort((a, b) => by[rank](a, b) || b.inv - a.inv || (a.key < b.key ? -1 : 1));
+  const tot = hold.reduce((s, p) => s + p.inv, 0), keep = new Set((o.keep ?? []).filter(k => hold.some(p => p.key === k)));
+  const big = hold.filter(p => keep.has(p.key) || !o.minShare || p.inv / tot >= o.minShare);
+  const n = Number.isFinite(o.n) ? Math.max(0, o.n) : big.length, kept = big.filter(p => keep.has(p.key));
+  const free = Math.max(0, n - kept.length), top = big.filter((p, i) => keep.has(p.key) || big.slice(0, i).filter(q => !keep.has(q.key)).length < free);
+  return { hold, top, rest: hold.filter(p => !top.includes(p)), tot };
+}
+
 /* ================= the rows of the table from the published files ================= */
 /** {column: index} of a columnar document; a column it lacks is -1 (its value reads null) */
 export function cols(c: Columnar | null | undefined): Record<string, number> {

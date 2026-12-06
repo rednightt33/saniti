@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 15 item
+## Fitur baru menunggu cek pertama: 16 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -33,8 +33,9 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Fitur: halaman Broker P&L (EXEC-BROKER-PNL) | `feature/broker-pnl-layout` | The Broker P&L page without its side panel: the Stocks table on the whole row, the Ticker picker in its head, Open in Terminal on the cost card | `886c7e33` | beta |
 | Fitur: halaman Broker P&L (EXEC-BROKER-PNL) | `feature/broker-pnl-returns-topn` | The Broker P&L Stocks table's Price 1W/1M/3M/YTD to the newest price, Depth and Nearest cost columns (UD129); Depth vs size Top 30/100/All (UD130) | `d8c43ef4`, `af0493a1` | beta |
 | Fitur: halaman Broker P&L (EXEC-BROKER-PNL) | `feature/broker-pnl-interactions` | Broker P&L: the scatter marker, the Custom popover, the full depth window with Ctrl-drag box zoom, issuer logos, the ticker search box | `b7b1d9bd`, `bfd0b0c9` | beta |
-| Fitur: halaman Broker P&L (EXEC-BROKER-PNL) | `feature/broker-pnl-ticker-box` | Broker P&L: the ticker filter as a search box with a floating, draggable picker; Top N within the zoomed view; the net lots pane note | `751f6984` | branch |
-| Fitur: halaman Broker P&L (EXEC-BROKER-PNL) | `feature/broker-pnl-universe-window` | Broker P&L: the Universe filter (sector, industry, index), the stock window's filters and stock search, type-to-search in windows, net lots by selection, picker placement | `c81edd5d` | branch |
+| Fitur: halaman Broker P&L (EXEC-BROKER-PNL) | `feature/broker-pnl-ticker-box` | Broker P&L: the ticker filter as a search box with a floating, draggable picker; Top N within the zoomed view; the net lots pane note | `751f6984` | beta |
+| Fitur: halaman Broker P&L (EXEC-BROKER-PNL) | `feature/broker-pnl-universe-window` | Broker P&L: the Universe filter (sector, industry, index), the stock window's filters and stock search, type-to-search in windows, net lots by selection, picker placement | `c81edd5d` | beta |
+| Fitur: halaman Broker P&L (EXEC-BROKER-PNL) | `feature/broker-pnl-inventory-strips` | Broker P&L: the inventory panel's 10 layers and per-broker Corr. (definition A), one filter strip for every window, remove all brokers, pickers centred | `b64eba2a` | branch |
 | Fitur: service broker-pnl-worker (EXEC-BROKER-PNL BP-SVC) | `feature/broker-pnl-worker` | The broker-pnl-worker (aggregate and Custom from the broker day files in memory), the publisher's broker days from 2025-01-02 and edge-bff's switch | `3271848c`, `1d722720`, `fafdc56b`, `cf0680bf` | beta |
 | Fitur: service broker-pnl-worker (EXEC-BROKER-PNL BP-SVC) | `feature/broker-pnl-worker-key` | The broker-pnl-worker's own terminal-api service account (UD132): /state, /xsection and the Broker P&L files only | `d5712fda` | beta |
 | Fitur: logo perusahaan di Screener dan Backtest | `feature/logos-screener-backtest` | Issuer logos beside the tickers of the Screener and the Backtest (the user 2026-12-06: "tambahkan company logo di screener dan backtest") | `62112bab` | beta |
@@ -83,7 +84,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | CI: pembaca railway.ts | EXEC-BROKER-PNL | 1 | 0 | 1 | 0 | 0 | 0 |
 | Broker P&L: aturan hari naik | EXEC-BROKER-PNL | 1 | 0 | 1 | 0 | 0 | 0 |
 | CI: file hasil build shell | EXEC-BROKER-PNL | 1 | 0 | 1 | 0 | 0 | 0 |
-| Broker P&L: kecepatan klik | EXEC-BROKER-PNL | 3 | 0 | 1 | 2 | 0 | 0 |
+| Broker P&L: kecepatan klik | EXEC-BROKER-PNL | 3 | 0 | 3 | 0 | 0 | 0 |
 | CI: catatan dan penunjuk dokumen | EXEC-BROKER-PNL | 1 | 0 | 1 | 0 | 0 | 0 |
 | Dokumen onboarding indikator | EXEC-INDICATOR-ONBOARDING-DOCS | 1 | 0 | 0 | 1 | 0 | 0 |
 
@@ -583,8 +584,8 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
 | `errors/M597` | Broker P&L page: every click redrew the whole page (slow row pick, rail collapse, group open, Top N) | `bfd0b0c9` | beta | M597 | 0 |
-| `errors/M599` | Broker P&L: a sort or a filter rebuilt the whole 849-row table | `751f6984` | branch | M599 | 0 |
-| `errors/M601` | Broker P&L: a stock opened for the first time took about 4 s, its files read one after another | `c81edd5d` | branch | M601 | 0 |
+| `errors/M599` | Broker P&L: a sort or a filter rebuilt the whole 849-row table | `751f6984` | beta | M599 | 0 |
+| `errors/M601` | Broker P&L: a stock opened for the first time took about 4 s, its files read one after another | `c81edd5d` | beta | M601 | 0 |
 
 ### CI: catatan dan penunjuk dokumen (1)
 
@@ -610,9 +611,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 98 |
 | `accepted` | diterima user apa adanya | 4 |
 | `obsolete` | tidak berlaku lagi | 5 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 15 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 16 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 0 |
-| **Total** | | **642** |
+| **Total** | | **643** |
 
 Dari 98 baris `open`, 33 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

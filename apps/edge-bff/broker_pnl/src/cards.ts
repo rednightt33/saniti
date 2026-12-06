@@ -4,7 +4,7 @@
    the price chart of the cost card is lightweight-charts (lw.ts). The table's figures come from the published files; a
    card's broker list and charts come from the selected stock's own walk (state.ts detail). */
 import * as M from './model.ts';
-import { axHover, dateView, dateZoom, isFullWin, scatterView, scatterZoom, stepDecimals, winTicks, zoomSync, type AxLayer, type DWin, type Win } from '../../shared/chart-zoom.ts';
+import { axHover, clampWin, dateView, dateZoom, isFullWin, scatterView, scatterZoom, stepDecimals, winTicks, zoomSync, type AxLayer, type DWin, type Win } from '../../shared/chart-zoom.ts';
 import { S, UI, GCOL, TOPS, filtTxt, hooks, perLabel, setTop, topN, type Detail } from './state.ts';
 import { bgList, bgPill, bgWire, bgName, GCOLV, gk, pinSync, pinToggle, pinsFor, type Grp } from './groups.ts';
 import { lwChart, type RsHost } from './lw.ts';
@@ -57,7 +57,12 @@ export function wireTop(root: ParentNode) {
 export function markTop() { $$('[data-top] button').forEach(b => { const on = b.dataset.v === UI.TOP; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)) }) }
 /* the drawn scatters (the card's and the depth window's), for the light updates: a selection moves their marker only, a
    Top N choice draws them again (the user 2026-12-06: "kalau klik tidak perlu merubah whole chart karena akan berat") */
-const SCATTERS = new Map<HTMLElement, { sel(): void; redraw(): void }>();
+const SCATTERS = new Map<HTMLElement, { sel(): void; redraw(): void; peek(t: string | null): boolean }>();
+/** a stock marked on a scatter without selecting it (the depth window's ticker search, UD142), per chart */
+const PEEK = new Map<string, string>();
+/** mark `t` on the scatter drawn in `cv` (the same marker as the selected stock) and centre the view on it; null: no mark.
+    false when the chart does not show `t` */
+export function scatterPeek(cv: HTMLElement | null, t: string | null): boolean { const s = cv && SCATTERS.get(cv); return s ? s.peek(t) : false }
 const live = () => { for (const el of [...SCATTERS.keys()]) if (!el.isConnected) SCATTERS.delete(el); return [...SCATTERS.values()] };
 export const scattersSelect = () => live().forEach(s => s.sel());
 export const scattersRedraw = () => live().forEach(s => s.redraw());
@@ -75,7 +80,7 @@ export function drawScatter(cv: HTMLElement, rows: M.Row[], mode: 'uw' | 'pf', n
   let top = topAll;
   const full_ = (t: string) => top.has(t) || t === S.SEL;
   cv.querySelector(':scope > svg')?.remove();
-  SCATTERS.set(cv, { sel: () => drawSel(), redraw: () => drawScatter(cv, rows, mode, noteEl, opt) });
+  SCATTERS.set(cv, { sel: () => drawSel(), redraw: () => drawScatter(cv, rows, mode, noteEl, opt), peek: t => peek(t) });
   if (!pts.length) { noteEl.textContent = W.scatter.empty; cv.classList.add('nodata'); const z = cv.querySelector(':scope > .zrs') as HTMLElement | null; if (z) z.hidden = true; return }
   cv.classList.remove('nodata');
   const [w, h] = sizeOf(cv), qOut = opt.quads === 'out', L = 62, Rr = 10, T = qOut ? 32 : 8, B = 42, iw = w - L - Rr, ih = h - T - B;
@@ -152,14 +157,28 @@ export function drawScatter(cv: HTMLElement, rows: M.Row[], mode: 'uw' | 'pf', n
       labels and dots where it can be, over them with a halo where it cannot) */
   function drawSel() {
     const g = cv.querySelector(':scope > svg > g.selg'); if (!g) return;
-    const o = P2.find(x => x.p.t === S.SEL);
-    if (!o) { g.innerHTML = ''; return }
-    let s = `<circle class="selm" data-t="${esc(o.p.t)}" cx="${o.x.toFixed(1)}" cy="${o.y.toFixed(1)}" r="5" fill="var(--text)" stroke="var(--surface)" stroke-width="1.5"/>`;
-    if (!cv.querySelector(`:scope > svg text.lbl[data-t="${CSS.escape(o.p.t)}"]`)) {
-      const at = place(o, false) ?? place(o, true) ?? place(o, true, true);
-      if (at) s += label(o.p.t, at.x, at.y, at.a, 'lbl sell');
+    let s = '';
+    for (const [t, cls] of [[S.SEL, 'selm'], [PEEK.get(cv.id) ?? null, 'selm pkm']] as [string | null, string][]) {
+      const o = t ? P2.find(x => x.p.t === t) : null; if (!o || (cls !== 'selm' && t === S.SEL)) continue;
+      s += `<circle class="${cls}" data-t="${esc(o.p.t)}" cx="${o.x.toFixed(1)}" cy="${o.y.toFixed(1)}" r="5" fill="var(--text)" stroke="var(--surface)" stroke-width="1.5"/>`;
+      if (!cv.querySelector(`:scope > svg text.lbl[data-t="${CSS.escape(o.p.t)}"]`)) {
+        const at = place(o, false) ?? place(o, true) ?? place(o, true, true);
+        if (at) s += label(o.p.t, at.x, at.y, at.a, 'lbl sell');
+      }
     }
     g.innerHTML = s;
+  }
+  /** the ticker search's mark (UD142): the view centred on the stock (its zoom kept, or a third of the chart at the full
+      view), the marker drawn; the page's selection unchanged */
+  function peek(t: string | null): boolean {
+    if (!t) { PEEK.delete(cv.id); drawSel(); return true }
+    const p = pts.find(x => x.t === t); if (!p) { PEEK.delete(cv.id); drawSel(); return false }
+    PEEK.set(cv.id, t);
+    const vx = p.dpt * 100, vy = Math.log10(Math.abs(p.val)), full = isFullWin(z, F);
+    const sx = full ? (F.x1 - F.x0) / 3 : z.x1 - z.x0, sy = full ? (F.y1 - F.y0) / 3 : z.y1 - z.y0;
+    [z.x0, z.x1] = clampWin(vx - sx / 2, vx + sx / 2, F.x0, F.x1); [z.y0, z.y1] = clampWin(vy - sy / 2, vy + sy / 2, F.y0, F.y1);
+    paintAgain(); const zr = cv.querySelector(':scope > .zrs') as HTMLElement | null; if (zr) zr.hidden = isFullWin(z, F);
+    return true;
   }
   // the nearest full dot within 14 px, else the nearest faint one (a faint dot is a stock too: hover and click reach it)
   const near = (mx: number, my: number) => {
@@ -242,31 +261,44 @@ export function renderTrap(el: HTMLElement & { _lwc?: any; _pinSync?: () => void
 }
 
 /* ================= who holds the inventory (1C; prototype 1856-1942) ================= */
-export const SER = ['var(--navy)', 'var(--amber-400)', 'var(--violet)', 'var(--text)'];
-const IK: Record<string, (p: M.Pos) => number | string> = { key: p => p.key, inv: p => p.inv, avg: p => p.avg, dist: p => (M.fin(p.pct) ? p.pct : 0) };
-/** the holders, the four layers drawn (the selected broker always one of them) and the rest */
-export function invSplit(positions: M.Pos[]) {
-  const hold = positions.filter(p => p.inv > 0 && p.invS).sort((a, b) => b.inv - a.inv);
-  if (UI.INVSEL && !hold.find(p => p.key === UI.INVSEL)) UI.INVSEL = null;
-  let top = hold.slice(0, 4); if (UI.INVSEL && !top.find(p => p.key === UI.INVSEL)) top = [...hold.slice(0, 3), hold.find(p => p.key === UI.INVSEL) as M.Pos];
-  return { hold, top, rest: hold.filter(p => !top.includes(p)) };
+/** the layers' colours (UD142, the user 2026-12-06: ten holders as layers): the design system's chart accents and colour
+    ramps, the first four as before; the same in both themes but the accents (--navy, --violet and --text follow the
+    theme). Beyond ten (All in the window) they repeat */
+export const SER = ['var(--navy)', 'var(--amber-400)', 'var(--violet)', 'var(--text)', 'var(--green-500)', 'var(--red-400)', 'var(--blue-400)', 'var(--amber-600)', 'var(--violet-300)', 'var(--navy-300)'];
+export const serOf = (k: number) => SER[k % SER.length];
+/** the layers of the card: the ten largest holders (UD142) */
+export const INV_CARD_N = 10;
+/** a stock's broker-side Corr. (M.sideCorr: the page's Corr. of a group of that side), for the period the result covers */
+export const corrOf = (R: M.StockResult, prep: M.StockPrep) => (p: M.Pos) => M.sideCorr(p, prep, R.s0, R.E);
+const IK: Record<string, (p: M.Pos, c: (p: M.Pos) => number) => number | string> = { key: p => p.key, inv: p => p.inv, avg: p => p.avg, dist: p => (M.fin(p.pct) ? p.pct : 0), corr: (p, c) => { const v = c(p); return M.fin(v) ? v : -9 } };
+/** the holders, the layers drawn (the selected broker always one of them, and in the window the brokers added there) and
+    the rest: the card's ten largest, the window's own choice (its count, minimum share and ranking: windows.ts) */
+export function invSplit(positions: M.Pos[], o: { n?: number; minShare?: number; rank?: M.InvRank; add?: readonly string[]; corr?: (p: M.Pos) => number } = {}) {
+  if (UI.INVSEL && !positions.some(p => p.key === UI.INVSEL && p.inv > 0 && p.invS)) UI.INVSEL = null;
+  return M.invLayers(positions, { n: o.n ?? INV_CARD_N, minShare: o.minShare, rank: o.rank, corr: o.corr, keep: [...(UI.INVSEL ? [UI.INVSEL] : []), ...(o.add ?? [])] });
 }
+/** a Corr. cell: its value and a bar from the middle (-1 left, +1 right) that fills the column's room */
+export const corrCell = (v: number) => (M.fin(v)
+  ? `<span class="crc" title="${esc(W.inv.corrCell(M.sg(v) + Math.abs(v).toFixed(2)))}"><span class="crb"><i style="${v >= 0 ? `left:50%;width:${(v * 50).toFixed(1)}%` : `right:50%;width:${(-v * 50).toFixed(1)}%`}" class="${v >= 0 ? 'up' : 'dn'}"></i></span><b class="${M.cls(v)}">${M.sg(v)}${Math.abs(v).toFixed(2)}</b></span>`
+  : `<span class="crc" title="${esc(W.inv.corrNone)}"><span class="crb"></span><b class="zero">—</b></span>`);
 /** a layer of the inventory chart picked (again: none); its card and window alone are drawn again (hooks.inv) */
 export function invPick(k: string | null) { UI.INVSEL = k && UI.INVSEL !== k ? k : null; hooks.inv() }
 const niceR = M.niceR;
 const fullAx = (z: DWin, F: DWin, a: 'y' | 'r') => (z as any)[a + '1'] - (z as any)[a + '0'] >= (F as any)[a + '1'] - (F as any)[a + '0'] - 1e-9;
 const tzDates = (z: DWin) => { const a = Math.ceil(z.x0 - 1e-9), b = Math.floor(z.x1 + 1e-9); return [a, Math.round((a + b) / 2), b] };
 export interface InvChart { top: M.Pos[]; rest: M.Pos[]; layers: number[][]; tot: number[]; PS: number[]; mark(i: number | null): void }
-export function invChart(host: HTMLElement, o: { r: M.StockResult; prep: M.StockPrep; w: number; h: number; id: string; hide: Set<string>; legend?: boolean; onLegend?: (k: string) => void }): InvChart {
-  const { r, prep, w, h, id, hide } = o, n = r.W, PS = Array.from(prep.close.subarray(r.s0, r.s0 + n)), { top, rest } = invSplit(r.positions);
+/** the plot's left edge in the inventory chart (its legend starts there, UD142) */
+export const INV_L = 60;
+export function invChart(host: HTMLElement, o: { r: M.StockResult; prep: M.StockPrep; w: number; h: number; id: string; hide: Set<string>; legend?: boolean; onLegend?: (k: string) => void; split?: { top: M.Pos[]; rest: M.Pos[] } }): InvChart {
+  const { r, prep, w, h, id, hide } = o, n = r.W, PS = Array.from(prep.close.subarray(r.s0, r.s0 + n)), { top, rest } = o.split ?? invSplit(r.positions);
   const lkeys = [...top.map(p => p.key), 'OTHER'], off = (k: number) => hide.has(lkeys[k]), showClose = !hide.has('CLOSE');
   const layers = [...top.map(p => Array.from(p.invS as Float64Array, v => Math.max(0, v))), Array.from({ length: n }, (_, i) => rest.reduce((s, p) => s + Math.max(0, (p.invS as Float64Array)[i]), 0))].map((l, k) => (off(k) ? l.map(() => 0) : l));
-  const L = 60, R = w - 60, T = 8, Bt = h - 38, ih = Bt - T, tot = Array.from({ length: n }, (_, i) => layers.reduce((s, l) => s + l[i], 0));
+  const L = INV_L, R = w - 60, T = 8, Bt = h - 38, ih = Bt - T, tot = Array.from({ length: n }, (_, i) => layers.reduce((s, l) => s + l[i], 0));
   const lt = niceR(0, Math.max(1, ...tot), 4), pt = niceR(Math.min(...PS), Math.max(...PS), 4);
   const FF: DWin = { x0: 0, x1: n - 1, y0: 0, y1: lt.hi, r0: pt.lo, r1: pt.hi };
   const z = dateView(id, [r.row.t, prep.dates[r.s0], n, lt.hi, pt.lo, pt.hi, [...hide].join()].join('|'), FF);
   let X = (i: number) => 0, Y = (v: number) => 0, Yp = (v: number) => 0, ax: AxLayer | null = null, sv: SVGSVGElement | null = null;
-  host.innerHTML = `<div class="tip" style="display:none"></div>` + (o.legend ? `<div class="lgd2 in">${top.map((p, k) => `<button type="button" class="lgt${hide.has(p.key) ? ' off' : ''}" data-lk="${p.key}" aria-pressed="${!hide.has(p.key)}"><i class="sq" style="background:${SER[k]};opacity:.7"></i>${esc(p.key)}</button>`).join('')}${rest.length ? `<button type="button" class="lgt${hide.has('OTHER') ? ' off' : ''}" data-lk="OTHER" aria-pressed="${!hide.has('OTHER')}"><i class="sq" style="background:var(--bp-dim)"></i>${W.inv.other(rest.length)}</button>` : ''}<button type="button" class="lgt${hide.has('CLOSE') ? ' off' : ''}" data-lk="CLOSE" aria-pressed="${!hide.has('CLOSE')}"><i class="ln"></i>${W.inv.close}</button></div>` : '');
+  host.innerHTML = `<div class="tip" style="display:none"></div>` + (o.legend ? `<div class="lgd2 in" style="padding-left:${INV_L}px">${top.map((p, k) => `<button type="button" class="lgt${hide.has(p.key) ? ' off' : ''}" data-lk="${p.key}" aria-pressed="${!hide.has(p.key)}"><i class="sq" style="background:${serOf(k)};opacity:.7"></i>${esc(p.key)}</button>`).join('')}${rest.length ? `<button type="button" class="lgt${hide.has('OTHER') ? ' off' : ''}" data-lk="OTHER" aria-pressed="${!hide.has('OTHER')}"><i class="sq" style="background:var(--bp-dim)"></i>${W.inv.other(rest.length)}</button>` : ''}<button type="button" class="lgt${hide.has('CLOSE') ? ' off' : ''}" data-lk="CLOSE" aria-pressed="${!hide.has('CLOSE')}"><i class="ln"></i>${W.inv.close}</button></div>` : '');
   const tip = $('.tip', host) as HTMLElement;
   if (o.legend && o.onLegend) $$('.lgt', host).forEach(b => (b.onclick = e => { e.stopPropagation(); o.onLegend?.(b.dataset.lk as string) }));
   function paint() {
@@ -281,7 +313,7 @@ export function invChart(host: HTMLElement, o: { r: M.StockResult; prep: M.Stock
       if (off(k)) return; const lo = acc.slice(); l.forEach((v, i) => (acc[i] += v));
       const d = acc.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ',' + Y(v).toFixed(1)).join('') + lo.map((v, i) => 'L' + X(i).toFixed(1) + ',' + Y(v).toFixed(1)).reverse().join('') + 'Z';
       const isTop = k < top.length, key = isTop ? top[k].key : '', on = UI.INVSEL && key === UI.INVSEL, dim = UI.INVSEL && !on;
-      s += isTop ? `<path d="${d}" fill="${SER[k]}" fill-opacity="${on ? 0.9 : dim ? 0.12 : 0.55}"/>` : `<path d="${d}" fill="var(--bp-dim)" fill-opacity="${UI.INVSEL ? 0.4 : 1}"/>`;
+      s += isTop ? `<path d="${d}" data-lk="${esc(key)}" fill="${serOf(k)}" fill-opacity="${on ? 0.9 : dim ? 0.12 : 0.55}"/>` : `<path d="${d}" data-lk="OTHER" fill="var(--bp-dim)" fill-opacity="${UI.INVSEL ? 0.4 : 1}"/>`;
     });
     if (showClose) s += `<path d="${PS.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ',' + Yp(v).toFixed(1)).join('')}" fill="none" stroke="var(--text)" stroke-width="1.6"/>`;
     s += `</g><line class="mk" x1="0" x2="0" y1="${T}" y2="${Bt}" stroke="var(--text)" stroke-width="1" visibility="hidden"/>`;
@@ -304,7 +336,7 @@ export function invChart(host: HTMLElement, o: { r: M.StockResult; prep: M.Stock
       ax?.show({ lines: [[mx, T, mx, Bt], [L, my, R, my]], chips: [{ ax: 'yl', x: L - 6, y: my + 3.5, a: 'end', t: M.fKu(Math.max(0, z.y0 + fr * (z.y1 - z.y0))) }, ...(showClose ? [{ ax: 'yr' as const, x: R + 6, y: my + 3.5, a: 'start' as const, t: M.fPx((z.r0 as number) + fr * ((z.r1 as number) - (z.r0 as number))) }] : []), { ax: 'x', x: mx, y: Bt + 15, a: 'middle', t: M.fD(prep.dates[r.s0 + i]) }] });
       const k = layerAt(mx, my), pick = k >= 0 && k < top.length;
       if (UI.INVSEL || lkeys.every((_, q) => off(q))) { tip.style.display = 'none'; return pick ? 'pointer' : '' }
-      tip.innerHTML = top.map((p, q) => (off(q) ? '' : `<div class="r"><i style="background:${SER[q]}"></i><span>${esc(p.key)}</span><b>${M.fKu(layers[q][i])}</b></div>`)).join('') + (rest.length && !off(layers.length - 1) ? `<div class="r"><i style="background:var(--bp-dim)"></i><span>${W.inv.other(rest.length)}</span><b>${M.fKu(layers[layers.length - 1][i])}</b></div>` : '');
+      tip.innerHTML = top.map((p, q) => (off(q) ? '' : `<div class="r"><i style="background:${serOf(q)}"></i><span>${esc(p.key)}</span><b>${M.fKu(layers[q][i])}</b></div>`)).join('') + (rest.length && !off(layers.length - 1) ? `<div class="r"><i style="background:var(--bp-dim)"></i><span>${W.inv.other(rest.length)}</span><b>${M.fKu(layers[layers.length - 1][i])}</b></div>` : '');
       tip.style.left = '0px'; tip.style.display = 'block';
       const tw = tip.offsetWidth, tl = mx > (L + R) / 2 ? mx - tw - 8 : mx + 8;
       tip.style.left = Math.max(L, Math.min(R - tw, tl)) + 'px'; tip.style.top = T + (rsVisible() ? 30 : 0) + 'px';
@@ -321,18 +353,21 @@ export function renderInv(el: HTMLElement, r: M.Row | null, d: Detail | null) {
   const narrow = el.clientWidth < 700, p0 = perLabel(S.F);
   const head = `<div class="card-h"><div class="ttl"><h3>${esc(W.inv.title(r.t))}${fwx('inv', W.inv.expand)}</h3><span class="ttl-s">${esc(narrow ? W.inv.subShort(p0) : W.inv.subLong(p0, filtTxt()))}</span></div></div>`;
   const wait = pending(d); if (wait) { el.innerHTML = head + wait; return }
-  const R = (d as Detail).r as M.StockResult, prep = (d as Detail).prep as M.StockPrep, { hold, top, rest } = invSplit(R.positions);
+  const R = (d as Detail).r as M.StockResult, prep = (d as Detail).prep as M.StockPrep, { hold, top, rest } = invSplit(R.positions), corr = corrOf(R, prep);
   if (!hold.length) { el.innerHTML = head + `<div class="tc-empty">${W.trap.empty}</div>`; return }
   const tot = hold.reduce((s, p) => s + p.inv, 0), Wd = el.clientWidth, cw = Math.max(120, narrow ? Wd - 32 : Math.round((Wd - 32) * 0.58)), chH = narrow ? 160 : 264, listW = narrow ? cw : Wd - 32 - cw - 24;
   const tg = (k: string, inner: string) => `<button type="button" class="lgt${UI.INVHIDE.has(k) ? ' off' : ''}" data-lk="${k}" aria-pressed="${!UI.INVHIDE.has(k)}" title="${UI.INVHIDE.has(k) ? W.inv.show : W.inv.hide}">${inner}</button>`;
-  const lgd = `<div class="lgd2">${top.map((p, k) => tg(p.key, `<i class="sq" style="background:${SER[k]};opacity:.7"></i>${esc(p.key)}`)).join('')}${rest.length ? tg('OTHER', `<i class="sq" style="background:var(--bp-dim)"></i>${W.inv.other(rest.length)}`) : ''}${tg('CLOSE', `<i class="ln"></i>${W.inv.close}`)}</div>`;
-  const st = UI.ISORT, rowsS = hold.slice().sort((a, b) => { const x = IK[st.k](a), y = IK[st.k](b); return (x < y ? -1 : x > y ? 1 : 0) * st.dir });
-  const colOf = (p: M.Pos) => { const k = top.indexOf(p); return k < 0 ? 'var(--bp-dim)' : SER[k] };
+  // the legend starts at the plot's left edge (UD142: it crowded the axis title)
+  const lgd = `<div class="lgd2" style="padding-left:${(narrow ? 0 : 16) + INV_L}px">${top.map((p, k) => tg(p.key, `<i class="sq" style="background:${serOf(k)};opacity:.7"></i>${esc(p.key)}`)).join('')}${rest.length ? tg('OTHER', `<i class="sq" style="background:var(--bp-dim)"></i>${W.inv.other(rest.length)}`) : ''}${tg('CLOSE', `<i class="ln"></i>${W.inv.close}`)}</div>`;
+  const st = UI.ISORT, rowsS = hold.slice().sort((a, b) => { const x = IK[st.k](a, corr), y = IK[st.k](b, corr); return (x < y ? -1 : x > y ? 1 : 0) * st.dir });
+  const colOf = (p: M.Pos) => { const k = top.indexOf(p); return k < 0 ? 'var(--bp-dim)' : serOf(k) };
   // D-18: Share is the lots' share, so it is not a sort of its own (Lots held sorts both)
-  const ihead = `<div class="ilh" style="grid-template-columns:__G__">${sortHead(st, 'key', W.inv.heads.key)}${sortHead(st, 'inv', narrow ? W.inv.heads.invS : W.inv.heads.inv, 'r')}<span class="r">${W.inv.heads.share}</span>${sortHead(st, 'avg', narrow ? W.inv.heads.avgS : W.inv.heads.avg, 'r')}${sortHead(st, 'dist', narrow ? W.inv.heads.distS : W.inv.heads.dist, 'r')}</div>`;
-  const irows = rowsS.map(p => `<div class="ilr${p.key === UI.INVSEL ? ' on' : ''}" data-k="${p.key}" role="button" tabindex="0" aria-pressed="${p.key === UI.INVSEL}" style="grid-template-columns:__G__"><span style="display:flex;align-items:center;white-space:nowrap"><i class="sq2" style="background:${colOf(p)}"></i>${bkTag(p)}</span><b>${M.fKu(p.inv)}</b><b>${M.fPct(p.inv / tot, 0, false)}</b><b>${M.fPx(p.avg)}</b><b class="${M.cls(p.pct)}">${M.fPct(p.pct, 1)}</b></div>`).join('');
-  const icw = measureCols(el, `<div class="il">${(ihead + irows).split('__G__').join('repeat(5,max-content)')}</div>`, '.ilh,.ilr');
-  const g = icw.map((x, i) => (i ? x + 'px' : `minmax(${x}px,1fr)`)).join(' ');
+  // UD142 (definition A): the broker-side's Corr. in the room beside the broker (the user's blue box, image 111)
+  const ihead = `<div class="ilh" style="grid-template-columns:__G__">${sortHead(st, 'key', W.inv.heads.key)}<span data-s="corr" class="r crh${st.k === 'corr' ? ' on' : ''}" role="button" tabindex="0" title="${esc(W.inv.corrTip)}">${W.inv.heads.corr}<span class="ar"${st.k === 'corr' ? '' : ' style="visibility:hidden"'}>${st.k === 'corr' && st.dir > 0 ? '▲' : '▼'}</span></span>${sortHead(st, 'inv', narrow ? W.inv.heads.invS : W.inv.heads.inv, 'r')}<span class="r">${W.inv.heads.share}</span>${sortHead(st, 'avg', narrow ? W.inv.heads.avgS : W.inv.heads.avg, 'r')}${sortHead(st, 'dist', narrow ? W.inv.heads.distS : W.inv.heads.dist, 'r')}</div>`;
+  const irows = rowsS.map(p => `<div class="ilr${p.key === UI.INVSEL ? ' on' : ''}" data-k="${p.key}" role="button" tabindex="0" aria-pressed="${p.key === UI.INVSEL}" style="grid-template-columns:__G__"><span style="display:flex;align-items:center;white-space:nowrap"><i class="sq2" style="background:${colOf(p)}"></i>${bkTag(p)}</span>${corrCell(corr(p))}<b>${M.fKu(p.inv)}</b><b>${M.fPct(p.inv / tot, 0, false)}</b><b>${M.fPx(p.avg)}</b><b class="${M.cls(p.pct)}">${M.fPct(p.pct, 1)}</b></div>`).join('');
+  const icw = measureCols(el, `<div class="il">${(ihead + irows).split('__G__').join('repeat(6,max-content)')}</div>`, '.ilh,.ilr');
+  // the Corr. column takes the room left (its bar grows with it)
+  const g = icw.map((x, i) => (i === 1 ? `minmax(${Math.max(x, 44)}px,1fr)` : x + 'px')).join(' ');
   const list = `<div class="il" style="width:${listW}px">${ihead.split('__G__').join(g)}<div class="ilb">${irows.split('__G__').join(g)}</div><div class="ilf">${esc(W.inv.foot(hold.length, M.fKu(tot)))}</div></div>`;
   const cvh = `<div class="cv icv" style="width:${cw}px;height:${chH}px"></div>`;
   el.innerHTML = head + (narrow ? `<div class="ibd vst">${cvh}${lgd.replace('lgd2', 'lgd2 in')}${list}</div>` : `<div class="ibd">${cvh}${list}</div>${lgd}`);

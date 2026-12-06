@@ -248,6 +248,59 @@ dan diberi label bila labelnya muat tanpa menimpa label atau titik penuh lain (p
 pudar. Pilihan **Top 30** (bawaan), **Top 100**, **All** di kepala kartu dan di jendelanya, disimpan per browser.
 Saham yang dipilih selalu digambar penuh dan diberi label lebih dulu, walau di luar N.
 
+## 6b. Corr. per broker-side dan lapisan "Who holds the inventory" (UD142)
+
+Persetujuan pengguna 6 Des 2026 ("ok pakai A, bangun usulan filternya"; definisi A).
+
+- **Corr. per broker-side** (kolom Corr. di daftar pemegang kartu dan jendela "Who holds the inventory"):
+  - Rumusnya sama persis dengan Corr. saham (bagian 6, F-14), dihitung untuk "kelompok" yang isinya satu broker-side
+    saja. Halaman memanggil fungsi yang sama (`model.ts` `daily`, lewat `sideCorr`); tidak ada rumus kedua.
+  - y = nilai bersih broker-side itu pada hari tersebut (lot bersih × harga sisi bersihnya × 100) dibagi nilai transaksi
+    saham hari itu. x = return harian penutupan. Corr. = korelasi Pearson x dan y.
+  - Sesi yang dihitung sama dengan Corr. saham: setiap sesi periode yang punya nilai transaksi dan penutupan sebelumnya.
+    Hari ketika broker itu tidak bertransaksi tetap ikut dengan y = 0.
+  - Kurang dari 20 sesi, atau tidak ada variasi: ditulis "—".
+- **Cara membaca.**
+  - Positif: broker itu membeli pada hari harga naik (dan menjual pada hari turun), ikut arah.
+  - Negatif: broker itu membeli pada hari harga turun, menyerap penjualan.
+  - Angka ini menggambarkan cara bertransaksi, bukan untung atau rugi.
+- **Contoh nyata (BREN, periode 3M 11 Agu - 9 Nov 2026, 63 sesi, data beta yang ditangkap 6 Des 2026).** Sepuluh
+  pemegang terbesar di akhir periode, berurut lot yang dipegang:
+
+  | Broker-side | Lot dipegang | Porsi | Corr. |
+  |---|---|---|---|
+  | NI-D | 1.001.350 | 28,9% | +0,18 |
+  | DX-F | 619.177 | 17,9% | +0,07 |
+  | KZ-F | 456.131 | 13,2% | +0,08 |
+  | TP-F | 295.918 | 8,5% | +0,03 |
+  | OD-D | 196.494 | 5,7% | −0,14 |
+  | XL-D | 165.846 | 4,8% | −0,10 |
+  | MG-D | 131.200 | 3,8% | −0,15 |
+  | CP-D | 69.965 | 2,0% | +0,06 |
+  | ZP-D | 68.564 | 2,0% | +0,08 |
+  | XC-D | 47.593 | 1,4% | −0,21 |
+
+  - DX-F hanya bertransaksi 7 dari 63 hari. Hari lainnya ikut dengan y = 0, jadi Corr.-nya kecil (+0,07).
+  - Corr. saham BREN untuk kelompok semua broker-side: +0,25.
+  - BBCA pada periode yang sama: SQ-D −0,54, XL-D −0,58 dan YP-D −0,66 (menyerap saat harga turun); YU-F +0,04.
+  - Seluruh broker-side satu saham dihitung dalam kira-kira 1 ms (BREN, 110 broker-side). Hasilnya disimpan per
+    broker-side, sehingga hanya dihitung sekali per saham dan periode.
+- **Lapisan grafik.**
+  - Kartu menampilkan 10 pemegang terbesar di akhir periode sebagai lapisan berwarna; sisanya digabung menjadi "Other N".
+    Dulu hanya 4 lapisan.
+  - Broker yang dipilih selalu menjadi lapisan, menggantikan lapisan terakhir.
+  - Jendela "Who holds the inventory" bisa memilih jumlah lapisan (4, 10 atau semua) dan porsi minimum (pemegang di
+    bawahnya masuk Other). Urutan peringkat bisa Lots/Share, Avg, vs cost (paling dalam di bawah biaya lebih dulu) atau
+    Corr. Peringkat ini menentukan pemegang mana yang menjadi lapisan dan urutan daftarnya.
+  - Broker yang ditambahkan lewat kotak "Add to the layers" juga selalu menjadi lapisan selama jendela terbuka.
+  - Tidak ada angka yang berubah karenanya: hanya pengelompokan gambar.
+- **Kumpulan broker sebuah jendela** (permintaan pengguna 6 Des 2026: "opsi untuk remove all broker").
+  - Berlaku di jendela detail saham, "Close and avg cost" dan "Who holds the inventory"; tidak di scatter.
+  - "Remove all brokers" mengosongkan daftar. Broker ditambahkan satu per satu dan hanya broker itu yang tampil (baris,
+    garis biaya, lapisan, panel net lots). "All brokers" kembali ke semua broker.
+  - Ini pilihan jendela, bukan filter Broker halaman: tabel halaman adalah daftar saham, dan tanpa broker sama sekali
+    tabel itu akan kosong. Kumpulan ini tidak mengubah angka saham mana pun.
+
 ## 6a. Return harga 1W, 1M, 3M, YTD (UD129)
 
 User 6 Des 2026: "a. Horizon apa? Usul saya: Price 1W, 1M, 3M, YTD." dan "B — sampai harga terbaru (4 Dec)". Empat

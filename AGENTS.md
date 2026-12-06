@@ -233,6 +233,12 @@ A question that only makes sense to someone who has read the earlier turns or EX
      the document with the code; the daily workflow (`--check`) also compares the functions on dev with their newest
      migration. The walk has one SQL implementation (`feature_09_positions`); the page's TypeScript walk for one stock
      follows `verification/broker_pnl/CONTRACT.md` section 4 to the bit.
+   - EDGE page performance (user 2026-12-06: "ok, setuju buat PAGE_PERFORMANCE.md"; budgets adopted "Oke, kalau gitu"): a
+     new or changed EDGE page follows `PAGE_PERFORMANCE.md` (its rules, its budgets, its checks and the new page's
+     checklist): data prepared by the publisher or a worker, view changes that redraw only what changed, long lists
+     windowed, measured at the real data size, with timing and node-identity guards in the page's look check. A change
+     that crosses a budget is a defect (ERRORS); a budget is tightened when a page beats it and loosened only with the
+     user's approval.
    - EDGE design system (user decision 2026-11-18, EXEC-DESIGN-SYSTEM): a new EDGE page, panel, chart or HTML mockup
      follows `.claude/skills/edge-design-system/` (spec v1.2, its canonical layer and components); a change to the
      system itself rebuilds its claude.ai copy as that folder's `README.md` says.

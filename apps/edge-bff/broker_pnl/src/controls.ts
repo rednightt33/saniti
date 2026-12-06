@@ -8,7 +8,7 @@ import { S } from './state.ts';
 import { bgClose } from './groups.ts';
 import type { RsHost } from './lw.ts';
 import { W } from './words.ts';
-import { pkClamp, pkHandle, pkPlace } from './view.ts';
+import { pkCentre, pkClamp, pkHandle } from './view.ts';
 
 const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as T | null;
 const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => [...r.querySelectorAll(s)] as T[];
@@ -52,9 +52,6 @@ export function wireTkBox(box: HTMLElement, apply: (v: string[]) => void) {
   ib.addEventListener('click', e => { e.stopPropagation(); open(ib) });
   const x = $('.tkq-x', box); if (x) x.addEventListener('click', e => { e.stopPropagation(); apply([]) });
 }
-/** where the viewer dragged each floating picker, as an offset from its place by its box (view.ts pkPlace), kept while
-    the page is open (not stored: a new visit starts by its box) */
-const PKOFF: Record<string, { x: number; y: number }> = {};
 /** an outside press closes the floating picker (the page's click handler closes the docked ones) */
 function pkGuard(e: Event) { if (!(e.target as HTMLElement)?.closest?.('.pk,.tkq,.unq')) closePicker() }
 /** the multi-select picker: search on top, the list with checkboxes on the left, the added ones on the right; `float`: a
@@ -101,14 +98,13 @@ export function openPicker(btn: HTMLElement, apply: (k: 'brk' | 'tk', v: string[
     if (o.float && e.key === 'Tab') trapTab(pop, e);
   });
 }
-/** the floating picker (the user 2026-12-06: it opened at the bottom left of the page, partly off the table): placed by its
-    box at every scroll position (below it, else above it, else centred; view.ts pkPlace) and moved by where the viewer
-    last dragged it, kept inside the window; a press on its head or a free area drags it (pointer capture; the page's text
-    is not selected meanwhile) */
-function floatPicker(pop: HTMLElement, box: HTMLElement, kind: string) {
-  const base = () => pkPlace(box.getBoundingClientRect(), pop.offsetWidth, pop.offsetHeight, innerWidth, innerHeight);
+/** the floating picker: centred in the window at every open (the user 2026-12-06: "selalu appear di tengah layar"; it had
+    opened where an earlier drag, kept as an offset from the box, put it from a box placed elsewhere: by a corner); a press
+    on its head or a free area drags it while it is open (pointer capture; the page's text is not selected meanwhile), and
+    the next open is centred again. `_box`, `_kind`: kept for the callers, unused */
+function floatPicker(pop: HTMLElement, _box: HTMLElement, _kind: string) {
   const at = (x: number, y: number) => { const c = pkClamp(x, y, pop.offsetWidth, pop.offsetHeight, innerWidth, innerHeight); pop.style.left = c.x + 'px'; pop.style.top = c.y + 'px'; return c };
-  const b0 = base(), off = PKOFF[kind]; at(b0.x + (off?.x ?? 0), b0.y + (off?.y ?? 0));
+  { const c = pkCentre(pop.offsetWidth, pop.offsetHeight, innerWidth, innerHeight); at(c.x, c.y) }
   document.addEventListener('pointerdown', pkGuard, true);
   let d: { id: number; dx: number; dy: number } | null = null;
   pop.addEventListener('pointerdown', e => {
@@ -117,7 +113,7 @@ function floatPicker(pop: HTMLElement, box: HTMLElement, kind: string) {
     const p = pop.getBoundingClientRect(); d = { id: e.pointerId, dx: e.clientX - p.left, dy: e.clientY - p.top };
     pop.setPointerCapture(e.pointerId); pop.classList.add('drag');
   });
-  pop.addEventListener('pointermove', e => { if (!d || e.pointerId !== d.id) return; const c = at(e.clientX - d.dx, e.clientY - d.dy), b = base(); PKOFF[kind] = { x: c.x - b.x, y: c.y - b.y } });
+  pop.addEventListener('pointermove', e => { if (d && e.pointerId === d.id) at(e.clientX - d.dx, e.clientY - d.dy) });
   const end = (e: PointerEvent) => { if (!d || e.pointerId !== d.id) return; d = null; pop.classList.remove('drag') };
   pop.addEventListener('pointerup', end); pop.addEventListener('pointercancel', end);
   const keep = () => { if (!pop.isConnected) { removeEventListener('resize', keep); return } const p = pop.getBoundingClientRect(); at(p.left, p.top) };

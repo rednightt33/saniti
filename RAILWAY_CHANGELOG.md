@@ -1,5 +1,24 @@
 # Railway changelog
 
+## 2026-12-06 — The beta on `d12e35db`: the Broker P&L page's beta reports (speed at 849 rows, the stock window's filters and search, the Universe filter, net lots by selection, a faster first stock open); terminal-publisher uploaded; the live site unchanged on `c5ddd6a5`
+
+- **The user's words (2026-12-06):** "better di-deploy all at once saja"; asked with context (push `main` to the beta's
+  edge-bff, the publisher's upload and Run Now with a full refresh, a Postgres restart): "ok, langsung deploy".
+- **Before:** no deployment waiting or building.
+- **Order:**
+  1. **`main` `6237921f` → `d12e35db`** (fast-forward, 08:58 UTC): `edge-bff` `5a873c65` SUCCESS; every other service
+     SKIPPED. The beta's `/version` `d12e35db`.
+  2. **terminal-publisher** CLI upload `49265000` (`d12e35db`, mode `daily`) SUCCESS; Run Now 08:59 UTC: `broker_pnl
+     built=true files=12` (16.29 MB, 156.6 s, the meta with `lists`: the enabled INDEX lists of `Stock_List` as of
+     2026-11-09), `done` after 509.2 s.
+  3. **Postgres restart:** `scripts/restart_postgres.py --apply` at 09:08:56 UTC from 1.87 GB, 11 s; the beta's and the
+     live site's `/ready` 200.
+- **Beta check** (`verification/broker_pnl/beta_check.py`, 0 failed): aggregates through the worker 275-955 ms; Custom
+  63 sessions 4.6 s, again 2.2 s; load 20 different asks at once, 20 answered in 1.41 s. Cold stock opens (ERRORS M601):
+  TLKM 1.5 s (4.0 s before), ASII 2.5 s, UNVR 2.3 s, BMRI 1.7 s, ICBP 2.0 s, INDF 1.7 s, PGAS 1.7 s; warm 0.23-0.31 s.
+- **The live site:** unchanged on `c5ddd6a5`; the publisher's new `lists` field is in a file its page does not read.
+- **Rollback:** edge-bff redeploy `198cacfb` (`6237921f`); publisher redeploy `f78a4216`.
+
 ## 2026-12-06 — The beta on `6237921f`: the broker-pnl-worker (new service), the worker's own key on terminal-api, broker day files from 2025-01-02, the Broker P&L returns and page fixes, logos on the Screener and the Backtest; the live site unchanged on `c5ddd6a5`
 
 - **The user's words (2026-12-06):** "B. Tunggu dulu sampai pertanyaan kolom dan grafik di bawah dijawab, lalu semuanya
