@@ -8,6 +8,7 @@ import { S } from './state.ts';
 import { bgClose } from './groups.ts';
 import type { RsHost } from './lw.ts';
 import { W } from './words.ts';
+import { pkClamp, pkHandle } from './view.ts';
 
 const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as T | null;
 const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => [...r.querySelectorAll(s)] as T[];
@@ -24,16 +25,47 @@ export function pickBtn(k: 'brk' | 'tk', sel: string[]) {
   const n = sel.length, all = k === 'brk' ? W.bar.allBrokers : W.bar.allTickers, many = k === 'brk' ? W.bar.brokers(n) : W.bar.tickers(n);
   return `<button type="button" class="pkb${n ? ' chg' : ''}" data-pk="${k}" aria-haspopup="dialog" aria-expanded="false">${esc(n ? (n <= 2 ? sel.join(', ') : many) : all)}${CHEV}</button>`;
 }
-export function closePicker() { $$('.pk').forEach(p => p.remove()); $$('.pkb[aria-expanded="true"]').forEach(b => b.setAttribute('aria-expanded', 'false')) }
-/** the multi-select picker: search on top, the list with checkboxes on the left, the added ones on the right */
-export function openPicker(btn: HTMLElement, apply: (k: 'brk' | 'tk', v: string[]) => void) {
+export function closePicker() {
+  $$('.pk').forEach(p => p.remove());
+  $$('.pkb[aria-expanded="true"],.tkq-i[aria-expanded="true"],.tkq-b[aria-expanded="true"]').forEach(b => b.setAttribute('aria-expanded', 'false'));
+  document.removeEventListener('pointerdown', pkGuard, true);
+}
+
+/* ---- the Stocks table's ticker filter: a search box and a floating picker (the user 2026-12-06: "klik search ticker maka
+   muncul ... panel search. Kalau bisa panel ini dibuat floating aja, jadi ... bisa drag kiri kanan atas bawah", "dibuat
+   saja kayak semacam search box"). The box filters the table (Apply); Ctrl K / ⌘ K (search.ts) jumps to one stock. ---- */
+const SEARCH_IC = '<svg class="tkq-ic" viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/><path d="M13.2 13.2L17 17"/></svg>';
+/** the box: a magnifier and a field (a phone: an icon button); the tickers applied as one chip with its clear button */
+export function tkBox(sel: string[]) {
+  const n = sel.length, chip = n ? (n <= 2 ? sel.join(', ') : W.bar.tickers(n)) : '';
+  return `<div class="tkq${n ? ' chg' : ''}" data-pk="tk">${SEARCH_IC}${n ? `<span class="tkq-c" title="${esc(sel.join(', '))}">${esc(chip)}<button type="button" class="tkq-x" aria-label="${esc(W.tkq.clear)}" title="${esc(W.tkq.clear)}">×</button></span>` : ''}<input type="text" class="tkq-i" placeholder="${esc(n ? W.tkq.more : W.tkq.ph)}" aria-label="${esc(W.tkq.label)}" aria-haspopup="dialog" aria-expanded="false" autocomplete="off" spellcheck="false"><button type="button" class="tkq-b" aria-label="${esc(W.tkq.label)}" title="${esc(W.tkq.label)}" aria-haspopup="dialog" aria-expanded="false">${SEARCH_IC}${n ? `<i>${n}</i>` : ''}</button></div>`;
+}
+/** the box's clicks and keys: a click or a typed letter opens the floating picker with what was typed; the chip's × clears */
+export function wireTkBox(box: HTMLElement, apply: (v: string[]) => void) {
+  const inp = $('.tkq-i', box) as HTMLInputElement, ib = $('.tkq-b', box) as HTMLElement;
+  const open = (owner: HTMLElement) => { const seed = inp.value; inp.value = ''; openPicker(box, (_k, v) => apply(v), { float: true, seed, owner }) };
+  inp.addEventListener('click', e => { e.stopPropagation(); if (!$('.pk')) open(inp) });
+  inp.addEventListener('input', () => { if (!$('.pk')) open(inp) });
+  inp.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === 'ArrowDown') && !$('.pk')) { e.preventDefault(); open(inp) } });
+  ib.addEventListener('click', e => { e.stopPropagation(); open(ib) });
+  const x = $('.tkq-x', box); if (x) x.addEventListener('click', e => { e.stopPropagation(); apply([]) });
+}
+/** the floating picker's place, kept while the page is open (not stored: a new visit starts by its box) */
+let PKPOS: { x: number; y: number } | null = null;
+/** an outside press closes the floating picker (the page's click handler closes the docked ones) */
+function pkGuard(e: Event) { if (!(e.target as HTMLElement)?.closest?.('.pk,.tkq')) closePicker() }
+/** the multi-select picker: search on top, the list with checkboxes on the left, the added ones on the right; `float`: a
+    panel of its own the viewer drags anywhere (the Stocks table's ticker filter), its focus kept inside, `seed` its first
+    search, `owner` the element that opened it (the focus goes back to it) */
+export function openPicker(btn: HTMLElement, apply: (k: 'brk' | 'tk', v: string[]) => void, o: { float?: boolean; seed?: string; owner?: HTMLElement } = {}) {
   closePicker();
   const k = btn.dataset.pk as 'brk' | 'tk', items = pickItems(k), draft = new Set(S.F[k]), noun = k === 'brk' ? 'broker' : 'ticker';
-  let q = '', sec = 'all'; btn.setAttribute('aria-expanded', 'true');
+  const owner = o.owner ?? btn, back = () => { if (owner.isConnected) owner.focus(); else ($(`.tkq .tkq-i`) as HTMLElement | null)?.focus() };
+  let q = (o.seed ?? '').trim(), sec = 'all'; owner.setAttribute('aria-expanded', 'true');
   const secs = k === 'tk' ? [...new Set(items.map(it => it.sec).filter(Boolean) as string[])].sort() : [];
-  const pop = document.createElement('div'); pop.className = 'pk'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', k === 'brk' ? W.picker.brokers : W.picker.tickers);
-  (btn.parentNode as HTMLElement).appendChild(pop);
-  pop.innerHTML = `<label class="pk-q"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-search"/></svg><input type="text" placeholder="${k === 'brk' ? W.picker.searchBroker : W.picker.searchTicker}" aria-label="${k === 'brk' ? W.picker.searchBroker : W.picker.searchTicker}"></label>${secs.length ? `<div class="pk-sec" role="group" aria-label="${W.picker.sector}"></div>` : ''}<div class="pk-b"><div class="pk-l"></div><div class="pk-a"></div></div><div class="pk-f"><button type="button" class="btn sm pk-no">${W.picker.cancel}</button><button type="button" class="btn sm primary pk-ok">${W.picker.apply(0)}</button></div>`;
+  const pop = document.createElement('div'); pop.className = o.float ? 'pk pkf' : 'pk'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', o.float ? W.tkq.panel : k === 'brk' ? W.picker.brokers : W.picker.tickers);
+  if (o.float) { pop.setAttribute('aria-modal', 'true'); document.body.appendChild(pop) } else (btn.parentNode as HTMLElement).appendChild(pop);
+  pop.innerHTML = `${o.float ? `<div class="pk-hd" title="${esc(W.tkq.drag)}"><span class="pk-grip" aria-hidden="true"></span><b>${esc(W.tkq.panel)}</b><span class="pk-hint">${esc(W.tkq.hint)}</span></div>` : ''}<label class="pk-q"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-search"/></svg><input type="text" placeholder="${k === 'brk' ? W.picker.searchBroker : W.picker.searchTicker}" aria-label="${k === 'brk' ? W.picker.searchBroker : W.picker.searchTicker}"></label>${secs.length ? `<div class="pk-sec" role="group" aria-label="${W.picker.sector}"></div>` : ''}<div class="pk-b"><div class="pk-l"></div><div class="pk-a"></div></div><div class="pk-f"><button type="button" class="btn sm pk-no">${W.picker.cancel}</button><button type="button" class="btn sm primary pk-ok">${W.picker.apply(0)}</button></div>`;
   const paint = () => {
     const Q = q.toUpperCase(), shown = items.filter(it => (sec === 'all' || it.sec === sec) && (!Q || it.v.includes(Q) || (it.sub || '').toUpperCase().includes(Q))), all = shown.length > 0 && shown.every(it => draft.has(it.v));
     ($('.pk-l', pop) as HTMLElement).innerHTML = `<div class="pk-h"><label><input type="checkbox" class="pk-all" ${all ? 'checked' : ''}> ${Q || sec !== 'all' ? W.picker.selectShown : W.picker.selectAll}</label><span>${esc(W.picker.count(shown.length, noun))}</span></div><div class="pk-list">${shown.map(it => `<label class="pk-r"><input type="checkbox" value="${esc(it.v)}" ${draft.has(it.v) ? 'checked' : ''}>${pickTag(k, it)}<span class="pk-s">${esc(it.sub || '')}</span></label>`).join('') || `<div class="pk-e">${W.picker.noMatch}</div>`}</div>`;
@@ -51,13 +83,45 @@ export function openPicker(btn: HTMLElement, apply: (k: 'brk' | 'tk', v: string[
     const cl = $('.pk-clr', pop); if (cl) cl.onclick = () => { draft.clear(); paint() };
   };
   paint();
-  if (pop.getBoundingClientRect().right > innerWidth - 8) { pop.style.left = 'auto'; pop.style.right = '0' }
-  if (pop.getBoundingClientRect().left < 8) { pop.style.left = 8 - (btn.parentNode as HTMLElement).getBoundingClientRect().left + 'px'; pop.style.right = 'auto' }
-  const inp = $('.pk-q input', pop) as HTMLInputElement; inp.focus(); inp.oninput = () => { q = inp.value.trim(); paint() };
-  ($('.pk-no', pop) as HTMLElement).onclick = () => { closePicker(); btn.focus() };
+  if (o.float) floatPicker(pop, btn);
+  else {
+    if (pop.getBoundingClientRect().right > innerWidth - 8) { pop.style.left = 'auto'; pop.style.right = '0' }
+    if (pop.getBoundingClientRect().left < 8) { pop.style.left = 8 - (btn.parentNode as HTMLElement).getBoundingClientRect().left + 'px'; pop.style.right = 'auto' }
+  }
+  const inp = $('.pk-q input', pop) as HTMLInputElement; inp.value = q; inp.focus(); inp.setSelectionRange(q.length, q.length); inp.oninput = () => { q = inp.value.trim(); paint() };
+  ($('.pk-no', pop) as HTMLElement).onclick = () => { closePicker(); back() };
   ($('.pk-ok', pop) as HTMLElement).onclick = () => { const v = items.filter(it => draft.has(it.v)).map(it => it.v); closePicker(); apply(k, v) };
   pop.addEventListener('click', e => e.stopPropagation());
-  pop.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); closePicker(); btn.focus() } });
+  pop.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { e.stopPropagation(); closePicker(); back(); return }
+    // the floating panel keeps the keyboard inside it (Tab and Shift+Tab go round)
+    if (o.float && e.key === 'Tab') {
+      const f = $$<HTMLElement>('input,button,[tabindex]:not([tabindex="-1"])', pop).filter(x => !x.hidden && x.offsetParent !== null);
+      if (!f.length) return;
+      const i = f.indexOf(document.activeElement as HTMLElement), n = e.shiftKey ? (i <= 0 ? f.length - 1 : i - 1) : (i === f.length - 1 ? 0 : i + 1);
+      e.preventDefault(); f[n].focus();
+    }
+  });
+}
+/** the floating picker: placed where the viewer last left it, else under its box at the box's right edge, kept inside the
+    window; a press on its head or a free area drags it (pointer capture; the page's text is not selected meanwhile) */
+function floatPicker(pop: HTMLElement, box: HTMLElement) {
+  const r = pop.getBoundingClientRect(), b = box.getBoundingClientRect();
+  const at = (x: number, y: number) => { const c = pkClamp(x, y, pop.offsetWidth, pop.offsetHeight, innerWidth, innerHeight); pop.style.left = c.x + 'px'; pop.style.top = c.y + 'px'; return c };
+  at(PKPOS?.x ?? b.right - r.width, PKPOS?.y ?? b.bottom + 6);
+  document.addEventListener('pointerdown', pkGuard, true);
+  let d: { id: number; dx: number; dy: number } | null = null;
+  pop.addEventListener('pointerdown', e => {
+    if (e.button !== 0 || !pkHandle(e.target as Element)) return;
+    e.preventDefault();
+    const p = pop.getBoundingClientRect(); d = { id: e.pointerId, dx: e.clientX - p.left, dy: e.clientY - p.top };
+    pop.setPointerCapture(e.pointerId); pop.classList.add('drag');
+  });
+  pop.addEventListener('pointermove', e => { if (d && e.pointerId === d.id) PKPOS = at(e.clientX - d.dx, e.clientY - d.dy) });
+  const end = (e: PointerEvent) => { if (!d || e.pointerId !== d.id) return; d = null; pop.classList.remove('drag') };
+  pop.addEventListener('pointerup', end); pop.addEventListener('pointercancel', end);
+  const keep = () => { if (!pop.isConnected) { removeEventListener('resize', keep); return } const p = pop.getBoundingClientRect(); const c = at(p.left, p.top); if (PKPOS) PKPOS = c };
+  addEventListener('resize', keep);
 }
 /** the ticker switcher of the stock window: the same search and sector chips; one pick opens that stock */
 export function openTickJump(btn: HTMLElement, cur: string, pick: (t: string) => void) {

@@ -6,7 +6,7 @@
    stocks), ?crit=0 (the criteria read refused: Accumulation offers Any only), ?critlab=weak (that criterion served as
    lab, as the beta lists it to the admin), ?many=<n> (n more stocks Z000..: Depth vs size has more than its Top 30;
    Z000 is a new listing whose 3M and YTD returns have no start), ?noret=1 (a publication before UD129: no returns file,
-   the meta names the price date), ?retfail=1 (the returns file read refused until window.__healRet()). window.__nav
+   the meta names the price date), ?retfail=1 (the returns file read refused until window.__healRet()), ?cleared=<T> (T's broker rows clear as one board: the group of every side nets to 0), window.__bundles (a stock answer the check hands in, by ticker). window.__nav
    records the shell navigations the page asks for. */
 import '../../../shared/focus-modality.ts';   // UD75: the focus ring follows the last input (no ring after a mouse or a touch)
 import '../../src/styles/broker_pnl.css';
@@ -26,6 +26,14 @@ const live = p.get('site') === 'live', B = build({ ...(live ? { site: 'live', fr
 if (p.get('empty') === '1') (B.files['broker_pnl-meta'] as any).stocks = [];
 // a publication before UD129: no returns file, the price date in the meta
 if (p.get('noret') === '1') { (B.files['broker_pnl-meta'] as any).prices_through = (B.files['broker_pnl-returns'] as any).prices_through; delete B.files['broker_pnl-returns'] }
+// ?cleared=<T>: T's answer as one board clears it (every lot one broker-side bought, another sold): one more row per date
+// of XJ-F takes the rest, so the group of every broker-side nets to 0 lots each session (the lots pane's note)
+for (const t of (p.get('cleared') || '').split(',').filter(x => B.bundles[x])) {
+  const b = B.bundles[t].broker as any, rest = new Map<string, number>();
+  b.d.forEach((d: string, k: number) => rest.set(d, (rest.get(d) ?? 0) + b.bl[k] - b.sl[k]));
+  rest.forEach((v, d) => { if (!v) return; const px = (B.bundles[t].price.c[B.bundles[t].price.d.indexOf(d)] as number) || 1;
+    b.d.push(d); b.b.push('XJ'); b.i.push('F'); b.bl.push(Math.max(0, -v)); b.sl.push(Math.max(0, v)); b.bv.push(Math.max(0, -v) * 100 * px); b.sv.push(Math.max(0, v) * 100 * px) });
+}
 let fail = p.get('fail') === '1', retFail = p.get('retfail') === '1';
 (window as any).__healRet = () => { retFail = false };
 const stockFail = p.get('stockfail') === '1', slow = +(p.get('slow') || 0);
@@ -39,7 +47,7 @@ const api: PnlApi = {
     criteria: CRIT.criteria.map(c => (c.id === p.get('critlab') ? { ...c, release: 'lab' } : c)) }))),
   file: async <T>(name: string) => { if (fail || (retFail && name === 'broker_pnl-returns')) return refuse(); if (name.includes('sides')) calls.sides++; await wait(10); if (!(name in B.files)) throw new PnlError('BROKER_PNL_FILE_NOT_PUBLISHED', 'not published', 404); return B.files[name] as T },
   aggregate: async ask => { calls.aggregate++; await wait(30); return aggregate(B, ask) as AggregateAnswer },
-  stock: async t => { calls.stock++; if (slow) await wait(slow); if (stockFail) return refuse(); const b = B.bundles[t]; if (!b) throw new PnlError('BROKER_PNL_NO_PRICE', 'no price', 404); return b },
+  stock: async t => { calls.stock++; if (slow) await wait(slow); if (stockFail) return refuse(); const b = (window as any).__bundles?.[t] ?? B.bundles[t]; if (!b) throw new PnlError('BROKER_PNL_NO_PRICE', 'no price', 404); return b },
   custom: async (from, to) => { calls.custom++; await wait(30); return custom(B, from, to) },
   can: async cap => p.get('lab') !== '0' && cap === 'broker_pnl_lab.custom',
   nav: (route, ticker) => { ((window as any).__nav ??= []).push({ route, ticker }) },

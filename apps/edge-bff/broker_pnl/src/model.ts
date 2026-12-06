@@ -12,8 +12,12 @@ export const MINUS = '−';
 /* ================= formats (prototype 1159-1163, 1712) ================= */
 export const fin = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 export const sg = (v: number) => (v < 0 ? MINUS : v > 0 ? '+' : '');
-export const fPx = (v: number) => (fin(v) ? Math.round(v).toLocaleString('en-US') : '—');
-export const fLots = (v: number) => (fin(v) ? (v < 0 ? MINUS : '') + Math.abs(Math.round(v)).toLocaleString('en-US') : '—');
+/** whole numbers with thousands commas: one formatter for the page (Number.toLocaleString builds one per call, about 40 µs:
+    the 849 rows of the Stocks table spent 36 ms on it) */
+const INT = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
+const fInt = (v: number) => INT.format(Math.round(v));
+export const fPx = (v: number) => (fin(v) ? fInt(v) : '—');
+export const fLots = (v: number) => (fin(v) ? (v < 0 ? MINUS : '') + fInt(Math.abs(v)) : '—');
 export function fPct(v: number, d = 2, sign = true): string {
   if (!fin(v)) return '—';
   if (Math.abs(v) < 5e-5) return (0).toFixed(d) + '%';
@@ -23,7 +27,7 @@ export function fRp(v: number, sign = true): string {
   if (!fin(v)) return '—';
   if (!v) return 'Rp 0';
   const a = Math.abs(v);
-  const s = a >= 1e12 ? (a / 1e12).toFixed(2) + 'T' : a >= 1e9 ? (a / 1e9).toFixed(1) + 'B' : a >= 1e6 ? (a / 1e6).toFixed(1) + 'M' : Math.round(a).toLocaleString('en-US');
+  const s = a >= 1e12 ? (a / 1e12).toFixed(2) + 'T' : a >= 1e9 ? (a / 1e9).toFixed(1) + 'B' : a >= 1e6 ? (a / 1e6).toFixed(1) + 'M' : fInt(a);
   return (sign ? sg(v) : v < 0 ? MINUS : '') + 'Rp ' + s;
 }
 export function fK(v: number): string {
@@ -302,6 +306,20 @@ export function computeStock(prep: StockPrep, info: StockInfo, s0: number, E: nu
   const row = finishRow(info, sums, { last, chg: last / prep.close[s0 - 1] - 1, tv: dl.tv, corr: dl.corr, upShare: dl.upShare }, F);
   return { row, positions: kept as Pos[], all, s0, E, W, gd };
 }
+
+/** the group's net lots per period session (the price chart's lots pane): the sum of the net lots of the broker-sides
+    `keys` over [s0, s0 + W), index 0 = s0 */
+export function groupNetLots(prep: Pick<StockPrep, 'sides'>, keys: ReadonlySet<string>, s0: number, W: number): Float64Array {
+  const g = new Float64Array(W);
+  for (const s of prep.sides) if (keys.has(s.key)) for (let i = 0; i < W; i++) g[i] += s.net[s0 + i];
+  return g;
+}
+/** the group nets out (the user 2026-12-06: "net lotsnya kok kosong yah"): its sides traded in the period, yet its
+    net lots are 0 every session. On one board every lot one broker-side bought, another sold, so a group of every
+    broker-side of a stock (Show All, Investor All, every broker) sums to exactly 0 each session: the pane says so instead
+    of drawing a flat line. A basis factor leaves float dust, hence the half lot. */
+export const netsOut = (g: ArrayLike<number>, positions: readonly Pick<Pos, 'buyL' | 'sellL'>[]) =>
+  positions.some(p => p.buyL || p.sellL) && Array.prototype.every.call(g, (v: number) => Math.abs(v) < 0.5);
 
 /* ================= the rows of the table from the published files ================= */
 /** {column: index} of a columnar document; a column it lacks is -1 (its value reads null) */

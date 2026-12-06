@@ -53,14 +53,13 @@ export function lwChart(host: RsHost, c: LwCtx, w: number, h: number, o: LwOpts 
   const held = c.positions.filter(p => p.inv > 0 && (!o.only || o.only.has(p.key)));
   const day = (d: number) => prep.dates[d] as Time;
   const times = Array.from({ length: n }, (_, i) => day(s0 + i)), idx = new Map(times.map((t, i) => [t, i]));
-  const keys = new Set(c.positions.map(p => p.key)), gnl = new Float64Array(n);
-  for (const s of prep.sides) if (keys.has(s.key)) for (let i = 0; i < n; i++) gnl[i] += s.net[s0 + i];
+  const gnl = M.groupNetLots(prep, new Set(c.positions.map(p => p.key)), s0, n), flat = lots && M.netsOut(gnl, c.positions);
   const gmx = Math.max(...Array.from(gnl, Math.abs)) || 1, big = new Set(Array.from({ length: n }, (_, i) => i).filter(i => Math.abs(gnl[i]) >= gmx * 0.25));
   const C = { up: cssv('--up'), down: cssv('--down'), text: cssv('--text'), t3: cssv('--text-3'), grid: cssv('--border'), surf: cssv('--surface'), navy: cssv('--navy'),
     uw: cssv('--gray-500'), pf: cssv('--up'), d: cssv('--side-d'), f: cssv('--side-f'), hl: hexA(cssv('--amber-300'), 0.6) };
   const G = 20, XB = 20, ph = lots ? Math.max(70, Math.round((h - XB) * 0.24)) : 0;
   host.classList.add('lwh'); host.classList.toggle('sm', small); host.style.width = w + 'px'; host.style.height = h + 'px';
-  host.innerHTML = `<div class="lw-c" style="left:${G}px;width:${w - G}px;height:${h - XB}px"></div><div class="lw-lg"${showLg ? '' : ' hidden'}></div>${lots ? `<div class="lw-pt" style="top:${h - XB - ph + 4}px">${W.lw.pane}${o.cum ? ` <span class="lw-cum">${W.lw.cumPane}</span>` : ''}</div>` : ''}
+  host.innerHTML = `<div class="lw-c" style="left:${G}px;width:${w - G}px;height:${h - XB}px"></div><div class="lw-lg"${showLg ? '' : ' hidden'}></div>${lots ? `<div class="lw-pt" style="top:${h - XB - ph + 4}px">${W.lw.pane}${o.cum && !flat ? ` <span class="lw-cum">${W.lw.cumPane}</span>` : ''}</div>` : ''}${flat ? `<div class="lw-flat" role="note">${W.lw.netsOut}</div>` : ''}
     <span class="lw-yt" style="top:${(h - XB - ph) / 2}px">${W.lw.price}</span>${lots ? `<span class="lw-yt" style="top:${h - XB - ph / 2}px">${W.lw.netLots}</span>` : ''}<span class="lw-xt">${W.lw.date}</span>
     <button class="btn sm tz-rs lw-rs" type="button" hidden>${W.zoom.reset}</button><div class="bdet" hidden></div>`;
   const box = $('.lw-c', host) as HTMLElement, lg = $('.lw-lg', host) as HTMLElement, det = $('.bdet', host) as HTMLElement, rs = $('.lw-rs', host) as HTMLButtonElement;
@@ -120,9 +119,9 @@ export function lwChart(host: RsHost, c: LwCtx, w: number, h: number, o: LwOpts 
   const hsr = lots ? ch.addSeries(HistogramSeries, { priceFormat: { type: 'custom', formatter: (v: number) => M.fK(v) }, priceLineVisible: false, lastValueVisible: false, priceScaleId: 'left' }, 1) : null;
   const barCol = (i: number) => hexA(gnl[i] >= 0 ? C.up : C.down, Math.abs(gnl[i]) >= gmx * 0.25 ? 0.85 : 0.35);
   const HD = times.map((t, i) => ({ time: t, value: gnl[i], color: barCol(i) }));
-  if (hsr) { hsr.setData(HD); hsr.priceScale().applyOptions({ scaleMargins: { top: 0.22, bottom: 0.04 } }) }
+  if (hsr) { hsr.setData(flat ? [] : HD); hsr.priceScale().applyOptions({ scaleMargins: { top: 0.22, bottom: 0.04 } }) }
   const CUM: number[] = []; { let s = 0; for (let i = 0; i < n; i++) CUM.push((s += gnl[i])) }
-  if (lots && o.cum) {
+  if (lots && o.cum && !flat) {
     const cl = ch.addSeries(LineSeries, { priceScaleId: 'cum', color: C.navy, lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, priceFormat: { type: 'custom', formatter: (v: number) => M.fK(v) } }, 1);
     cl.setData(times.map((t, i) => ({ time: t, value: CUM[i] }))); cl.priceScale().applyOptions({ scaleMargins: { top: 0.22, bottom: 0.04 } });
   }
@@ -136,6 +135,7 @@ export function lwChart(host: RsHost, c: LwCtx, w: number, h: number, o: LwOpts 
     if (pr.length < 2 || !yt[1]) return;
     yt[1].style.top = pr[1].top - hb.top + pr[1].height / 2 + 'px';
     const pt = $('.lw-pt', host); if (pt) { pt.style.top = pr[1].top - hb.top + 4 + 'px'; pt.style.left = axw + 'px' }
+    const fl = $('.lw-flat', host); if (fl) { fl.style.top = pr[1].top - hb.top + 22 + 'px'; fl.style.left = axw + 'px'; fl.style.height = Math.max(0, pr[1].height - 26) + 'px' }
   };
   requestAnimationFrame(live(placeTitles)); setTimeout(live(placeTitles), 60);
   // the default view: the last 63 sessions of the period (2B); a view the viewer changed is kept per ticker and period
@@ -159,7 +159,7 @@ export function lwChart(host: RsHost, c: LwCtx, w: number, h: number, o: LwOpts 
   // the legend: the day's group net and the cumulative net (2D), the last day when no crosshair
   const legend = (i: number | null) => {
     const k = i ?? n - 1, v = gnl[k];
-    lg.innerHTML = `<b>${M.fD(prep.dates[s0 + k])}</b> <span>·</span> <span>${W.lw.groupNet}</span> <b class="${M.cls(v)}">${M.fK(v)}</b>${o.cum ? ` <span>·</span> <span>${W.lw.cumulative}</span> <b class="${M.cls(CUM[k])}">${M.fK(CUM[k])}</b>` : ''}${hasO ? '' : `<span>${W.lw.closeOnly}</span>`}`;
+    lg.innerHTML = `<b>${M.fD(prep.dates[s0 + k])}</b> <span>·</span> <span>${W.lw.groupNet}</span> <b class="${M.cls(v)}">${M.fK(v)}</b>${o.cum && !flat ? ` <span>·</span> <span>${W.lw.cumulative}</span> <b class="${M.cls(CUM[k])}">${M.fK(CUM[k])}</b>` : ''}${hasO ? '' : `<span>${W.lw.closeOnly}</span>`}`;
   };
   legend(null);
   const gidx = new Map(prep.dates.map((d, k) => [d, k]));
