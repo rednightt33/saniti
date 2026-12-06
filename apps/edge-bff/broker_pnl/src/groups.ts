@@ -52,6 +52,8 @@ export function pinToggle(t: string, k: string) {
   let s = PINS.b.get(t); if (!s) PINS.b.set(t, (s = new Set()));
   if (s.has(k)) s.delete(k); else s.add(k);
 }
+/** a stock's pins cleared (and the viewer's group pins): Escape in the stock window (its lots pane back to the group) */
+export function pinClear(t: string) { PINS.b.delete(t); PINS.g.clear() }
 type Pinned = HTMLElement & { _pinSync?: () => void };
 export function pinSync() { $$<Pinned>('[data-pin]').forEach(e => { if (e.isConnected && e._pinSync) e._pinSync() }) }
 /* ---- the selection bar and the menu ---- */

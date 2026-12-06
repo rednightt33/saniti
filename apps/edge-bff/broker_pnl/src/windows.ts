@@ -10,10 +10,10 @@
    the inventory window applies the card's hidden layers and its legend toggles them. */
 import * as M from './model.ts';
 import { S, UI, GCOL, PINS, detail, filtTxt, hooks, period, perLabel, result, retry, type Detail } from './state.ts';
-import { bgList, bgPill, bgWire, gk, pinSync, pinToggle, pinsFor } from './groups.ts';
+import { bgList, bgPill, bgWire, gk, pinClear, pinSync, pinToggle, pinsFor } from './groups.ts';
 import { LWZ, lwChart, type Lw } from './lw.ts';
 import { bkTag, drawScatter, invChart, invPick, pending, SER, toggleHide, topSeg, wireTop, type InvChart } from './cards.ts';
-import { closePicker, cusPop, openPicker, openTickJump, pickBtn } from './controls.ts';
+import { closePicker, cusPop, openPicker, pickBtn, segHtml, stockBox, uniBox, wireStockBox, wireUniBox } from './controls.ts';
 import { BEH, W } from './words.ts';
 import { logo } from './logos.ts';
 
@@ -121,6 +121,12 @@ function fwWireTable(el: HTMLElement, id: string, o: { onRow?: (k: string) => vo
 }
 /** the window's title and subtitle; `lead`: markup before the title (a stock's logo) */
 const fwHead = (el: HTMLElement, t: string, s: string, lead = '') => { const tt = $('.fw-tt', el) as HTMLElement; tt.textContent = t; if (lead) tt.insertAdjacentHTML('afterbegin', lead); ($('.fw-st', el) as HTMLElement).textContent = s; el.setAttribute('aria-label', t) };
+/** Escape in the stock window with pinned rows: the pins go (the lots pane is the group's again, the user 2026-12-06), the
+    window stays; false when nothing was pinned (Escape closes the window) */
+export function fwUnpin(): boolean {
+  if (!FW || FW.id !== 'stock' || !pinsFor(FW.arg).size) return false;
+  pinClear(FW.arg); pinSync(); return true;
+}
 /** the light updates of an open window (state.ts hooks): the selected stock's row of a table marked (the depth list) */
 export function fwMark(id: string, t: string) {
   if (!FW) return;
@@ -252,9 +258,22 @@ const DRAW: Record<string, (el: WinEl, arg: string) => void> = {
     const curP = per ? { from: per.from, to: per.to } : null;
     const segs = [...M.PRESETS.map(p => [p, p]), ['CUS', W.bar.custom]].map(([v, l]) => `<button type="button" data-v="${v}" class="${F.per === v ? 'on' : ''}" aria-pressed="${F.per === v}"${v === 'CUS' ? ` title="${esc(F.cus ? W.bar.customSet(M.fDY(F.cus.from), M.fDY(F.cus.to)) : W.bar.customTip)}"` : ''}>${l}</button>`).join('');
     k.classList.add('fw-tbar');
-    k.innerHTML = `<div class="g"><span class="plab">${W.stock.stockL}</span><button type="button" class="pkb fw-tj" aria-haspopup="dialog" aria-expanded="false"><b class="pk-t">${esc(t)}</b><span class="fw-tjn">${esc(info?.name ?? '')}</span><svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><div class="g"><span class="plab">${W.stock.brokerL}</span>${pickBtn('brk', S.F.brk)}</div><div class="g" title="${esc(W.stock.periodTip)}"><span class="plab">${W.stock.periodL}</span><div class="seg sm wper" role="group" aria-label="${W.stock.periodL}">${segs}</div>${rg && d?.prep ? `<span class="fw-pv">${M.fDY(dates[rg.s0])} – ${M.fDY(dates[rg.E - 1])}<i>${esc(W.stock.sessions(rg.W))}</i></span>` : ''}</div><span class="fw-tbn">${S.canCustom ? W.stock.pageNote : W.stock.ownNote}${d?.bundle?.site === 'live' ? ' ' + W.stock.liveCut : ''}</span>`;
-    ($('.fw-tj', k) as HTMLElement).onclick = e => { e.stopPropagation(); openTickJump(e.currentTarget as HTMLElement, t, x => { if (!FW) return; FW.arg = x; history.replaceState(null, '', `#/stock/${x}`); hooks.select(x); fwDraw() }) };
+    // the user 2026-12-06 ("boleh nggak kamu tambahkan filtering? Beserta fitur untuk search ticker ... investor type-nya"):
+    // the stock is a search box; Show, Behaviour, Investor, the Broker and the Universe filter are the page's filters, as
+    // the Broker and the period already were (the strip says so). Accumulation is a test of a stock list: the page's only
+    const F0 = S.F, sg = (name: keyof M.Filters, opts: [string, string, string?][], label: string) => `<div class="g"><span class="plab">${esc(label)}</span>${segHtml(name, opts, String(F0[name]), label, String((M.DEF as any)[name]))}</div>`;
+    k.innerHTML = `<div class="g"><span class="plab">${W.stock.stockL}</span>${stockBox(t, info?.name ?? '')}</div><div class="g" title="${esc(W.stock.periodTip)}"><span class="plab">${W.stock.periodL}</span><div class="seg sm wper" role="group" aria-label="${W.stock.periodL}">${segs}</div>${rg && d?.prep ? `<span class="fw-pv">${M.fDY(dates[rg.s0])} – ${M.fDY(dates[rg.E - 1])}<i>${esc(W.stock.sessions(rg.W))}</i></span>` : ''}</div><span class="fw-tbn">${S.canCustom ? W.stock.pageNote : W.stock.ownNote}${d?.bundle?.site === 'live' ? ' ' + W.stock.liveCut : ''}</span>`
+      + `<div class="fw-tf">${sg('st', [['all', W.bar.all], ['uw', W.bar.uw], ['pf', W.bar.pf]], W.bar.show)}${sg('beh', [['all', W.bar.all], ...(M.BKEYS.map(x => [x, BEH[x]]) as [string, string][])], W.bar.behaviour)}${sg('typ', [['all', W.bar.all], ['D', W.bar.domestic], ['F', W.bar.foreign]], W.bar.investor)}<div class="g"><span class="plab">${W.stock.brokerL}</span>${pickBtn('brk', S.F.brk)}</div><div class="g" title="${esc(W.uni.tip)}"><span class="plab">${W.uni.label}</span>${uniBox(S.F.uni)}</div></div>`;
+    const go = (x: string) => { if (!FW) return; FW.arg = x; history.replaceState(null, '', `#/stock/${x}`); hooks.select(x); fwDraw() };
+    wireStockBox($('.fw-sq', k) as HTMLElement, t, go);
     $$('.pkb[data-pk]', k).forEach(b => (b.onclick = e => { e.stopPropagation(); openPicker(b, (kk, v) => { (S.F as any)[kk] = v; hooks.render(true) }) }));
+    const ub = $('.unq', k); if (ub) wireUniBox(ub, v => { S.F.uni = v; hooks.render(true) });
+    // a page filter from the strip: pressed in the next frame, the page and this window follow it
+    $$('.fw-tf .seg[data-f] button', k).forEach(b => b.addEventListener('click', e => {
+      e.stopPropagation(); const sgEl = b.parentNode as HTMLElement, f = sgEl.dataset.f as keyof M.Filters, v = b.dataset.v as string;
+      $$('button', sgEl).forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', String(on)) });
+      requestAnimationFrame(() => setTimeout(() => { if ((S.F as any)[f] !== v) { (S.F as any)[f] = v; hooks.render(true) } }, 0));
+    }));
     $$('.wper button', k).forEach(b => (b.onclick = e => {
       e.stopPropagation(); const v = b.dataset.v as string;
       if (v === 'CUS') { cusPop(b, dates.length ? dates : (S.meta?.sessions ?? []), curP, rr => setWinPeriod('CUS', rr)); return }

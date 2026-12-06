@@ -16676,7 +16676,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "key": "errors/M592",
    "execution": "EXEC-BROKER-PNL",
    "area": "Publisher: Broker P&L basis",
@@ -16701,7 +16701,7 @@
    "tested_out_by": "none",
    "status": "to_check",
    "from": "feature",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "key": "feature/broker-pnl-worker",
    "execution": "EXEC-BROKER-PNL",
    "area": "Fitur: service broker-pnl-worker (EXEC-BROKER-PNL BP-SVC)",
@@ -16730,7 +16730,7 @@
    "tested_out_by": "none",
    "status": "to_check",
    "from": "feature",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "key": "feature/broker-pnl-layout",
    "execution": "EXEC-BROKER-PNL",
    "area": "Fitur: halaman Broker P&L (EXEC-BROKER-PNL)",
@@ -16753,7 +16753,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "key": "errors/M595",
    "execution": "EXEC-BROKER-PNL",
    "area": "CI: pembaca railway.ts",
@@ -16778,7 +16778,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "key": "errors/M593",
    "execution": "EXEC-BROKER-PNL",
    "area": "Broker P&L: aturan hari naik",
@@ -16803,7 +16803,7 @@
    "tested_out_by": "none",
    "status": "to_check",
    "from": "feature",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "key": "feature/broker-pnl-worker-key",
    "execution": "EXEC-BROKER-PNL",
    "area": "Fitur: service broker-pnl-worker (EXEC-BROKER-PNL BP-SVC)",
@@ -16826,7 +16826,7 @@
    "tested_out_by": "none",
    "status": "to_check",
    "from": "feature",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "key": "feature/broker-pnl-returns-topn",
    "execution": "EXEC-BROKER-PNL",
    "area": "Fitur: halaman Broker P&L (EXEC-BROKER-PNL)",
@@ -16850,7 +16850,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "key": "errors/M596",
    "execution": "EXEC-BROKER-PNL",
    "area": "CI: file hasil build shell",
@@ -16875,7 +16875,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "key": "errors/M597",
    "execution": "EXEC-BROKER-PNL",
    "area": "Broker P&L: kecepatan klik",
@@ -16900,7 +16900,7 @@
    "tested_out_by": "none",
    "status": "to_check",
    "from": "feature",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "key": "feature/broker-pnl-interactions",
    "execution": "EXEC-BROKER-PNL",
    "area": "Fitur: halaman Broker P&L (EXEC-BROKER-PNL)",
@@ -16924,7 +16924,7 @@
    "tested_out_by": "none",
    "status": "to_check",
    "from": "feature",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "key": "feature/logos-screener-backtest",
    "execution": "EXEC-BROKER-PNL",
    "area": "Fitur: logo perusahaan di Screener dan Backtest",
@@ -16947,7 +16947,7 @@
    "tested_out_by": "none",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "key": "errors/M598",
    "execution": "EXEC-BROKER-PNL",
    "area": "CI: catatan dan penunjuk dokumen",
@@ -16974,13 +16974,113 @@
    "from": "fix",
    "runs_on": "branch",
    "key": "errors/M599",
-   "execution": "EXEC-INDICATOR-ONBOARDING-DOCS",
-   "area": "Dokumen onboarding indikator",
+   "execution": "EXEC-BROKER-PNL",
+   "area": "Broker P&L: kecepatan klik",
    "finding_id": "M599",
-   "title": "Onboarding documents still said 53 indicators, the next id I54 and the Screener \"BRANCH, not deployed\"",
-   "finding": "ERRORS M599 symptom: INDICATOR_BETA_TO_LIVE.md gave the next id as I54 after I53 and pinned counts of 53 while indRegistry.json holds I01-I60 (122 outputs); SCREENER_ONBOARDING.md labelled 59 places BRANCH (not deployed, service does not exist, migration not applied) and described flow as the October proposal; BACKTEST_END_TO_END.md and LIVE_PROMOTION.md said 53.",
+   "title": "Broker P&L: a sort or a filter rebuilt the whole 849-row table",
+   "finding": "ERRORS M599 symptom (the user on the beta 2026-12-06): \"untuk sort table juga rada lama, kayak ada delay\"; \"pas ngefilter disini juga kayaknya rada berat, ada delay\".",
    "errors": [
     "M599"
+   ],
+   "fix_commits": [
+    "751f6984"
+   ],
+   "fix_note": "windowed table body above 160 rows; filters update in place; shared formatter",
+   "author_test": "look check V3-V4 at 849 rows; sort 413 -> 41 ms, Show 401 -> 105 ms, Period 530 -> 67 ms",
+   "recheck_action": "On the beta (849 stocks): time a sort and each filter kind; scroll the long table, arrow keys, Ctrl K jump past the drawn rows.",
+   "evidence": "ERRORS M599"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "from": "feature",
+   "runs_on": "branch",
+   "key": "feature/broker-pnl-ticker-box",
+   "execution": "EXEC-BROKER-PNL",
+   "area": "Fitur: halaman Broker P&L (EXEC-BROKER-PNL)",
+   "finding_id": "BROKER-PNL-TICKER-BOX",
+   "title": "Broker P&L: the ticker filter as a search box with a floating, draggable picker; Top N within the zoomed view; the net lots pane note",
+   "finding": "Check on the beta (1440, 1000, 390): the Stocks card head's search box opens the ticker picker on click, Enter, down arrow or typing; applied tickers as a chip with a clear x; at 390 an icon with a count; the picker drags by its head or free area only, stays inside the window, keeps its place while the page is open, Escape and outside click return focus; Ctrl/Cmd K still opens the jump search; zoomed Depth vs size draws the N largest in view labelled; the stock window's net lots pane shows its note at the defaults and bars with an Investor, Show or Broker filter.",
+   "errors": [
+    "M600"
+   ],
+   "fix_commits": [
+    "751f6984"
+   ],
+   "fix_note": "app.ts, controls.ts (floating picker option), cards.ts, lw.ts, model.ts",
+   "author_test": "vitest 113 (lots.test.ts, view.test.ts), look check 69 (NL1, ZT1, TQ1-TQ4)",
+   "recheck_action": "Run the interactions above on the beta.",
+   "evidence": "EXEC.md EXEC-BROKER-PNL (the user's second beta report)"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
+   "key": "errors/M601",
+   "execution": "EXEC-BROKER-PNL",
+   "area": "Broker P&L: kecepatan klik",
+   "finding_id": "M601",
+   "title": "Broker P&L: a stock opened for the first time took about 4 s, its files read one after another",
+   "finding": "ERRORS M601 symptom: \"Misalkan saya klik satu ticker di table. It takes quite a while to display chart\"; beta GET /api/v1/broker_pnl/stock/TLKM cold 4,047 ms (2.14 MB), again 346 ms.",
+   "errors": [
+    "M601"
+   ],
+   "fix_commits": [
+    "c81edd5d"
+   ],
+   "fix_note": "edge-bff stock(): files read at once, CPU work in a thread, gzip answers kept; the page starts the read on press",
+   "author_test": "edge-bff test: five files at 0.3 s each 1.51 s -> 0.30 s, warm send no gzip; look step cards at 439 ms with the answer held 400 ms",
+   "recheck_action": "After the deploy: time cold stocks never opened (TLKM, ASII, ...) on the beta; check the plan checks still refuse a ticker outside the plan.",
+   "evidence": "ERRORS M601"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "from": "feature",
+   "runs_on": "branch",
+   "key": "feature/broker-pnl-universe-window",
+   "execution": "EXEC-BROKER-PNL",
+   "area": "Fitur: halaman Broker P&L (EXEC-BROKER-PNL)",
+   "finding_id": "BROKER-PNL-UNIVERSE-WINDOW",
+   "title": "Broker P&L: the Universe filter (sector, industry, index), the stock window's filters and stock search, type-to-search in windows, net lots by selection, picker placement",
+   "finding": "Check on the beta (1440, 1000, 390): the Universe picker (search, Sector, Industry, Index with counts and 'Members as of'), OR within and AND across groups, chip and clear, no server request; the index lists match Stock_List's enabled INDEX lists; the stock window's strip has Show, Behaviour, Investor, Broker and Universe as page filters and a searchable Stock box; typing or Ctrl/Cmd K inside a window opens the ticker search and a pick switches the window; clicking a group or broker row in 'Broker P&L in X' plots that selection's net lots with its title, a second click or Escape returns the default note; both floating pickers open beside their control at any scroll position and stay in view.",
+   "errors": [
+    "M600"
+   ],
+   "fix_commits": [
+    "c81edd5d"
+   ],
+   "fix_note": "publisher broker_pnl.py meta lists; page controls.ts, windows.ts, lw.ts, model.ts, view.ts",
+   "author_test": "vitest 124 (universe, placement, keys), look check 80 at 849 rows (SW1-SW3, PP1, UF1-UF2, ST1), publisher 330",
+   "recheck_action": "Run the interactions above on the beta after the publisher has published the lists.",
+   "evidence": "EXEC.md EXEC-BROKER-PNL (the user's third beta report)"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
+   "key": "errors/M602",
+   "execution": "EXEC-INDICATOR-ONBOARDING-DOCS",
+   "area": "Dokumen onboarding indikator",
+   "finding_id": "M602",
+   "title": "Onboarding documents still said 53 indicators, the next id I54 and the Screener \"BRANCH, not deployed\"",
+   "finding": "ERRORS M602 symptom: INDICATOR_BETA_TO_LIVE.md gave the next id as I54 after I53 and pinned counts of 53 while indRegistry.json holds I01-I60 (122 outputs); SCREENER_ONBOARDING.md labelled 59 places BRANCH (not deployed, service does not exist, migration not applied) and described flow as the October proposal; BACKTEST_END_TO_END.md and LIVE_PROMOTION.md said 53.",
+   "errors": [
+    "M602"
    ],
    "fix_commits": [
     "8a262d8"
@@ -16988,7 +17088,7 @@
    "fix_note": "dated counts read from the registries; the Screener status with its evidence; BRANCH reads FACT; the October flow design marked historical",
    "author_test": "onboarding_pointers.test.ts 2/2; git diff --check",
    "recheck_action": "Compare each count, next id and status the four guides state with indRegistry.json, flowRegistry.json, releases.json, the page tests' pins and the two sites' /version; follow INDICATOR_BETA_TO_LIVE.md Part 0 and A step 1 and check every file and step it names exists as said.",
-   "evidence": "ERRORS M599"
+   "evidence": "ERRORS M602"
   }
  ]
 }

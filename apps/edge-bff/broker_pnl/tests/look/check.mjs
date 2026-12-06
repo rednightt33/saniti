@@ -5,6 +5,13 @@
    tests/fixture), at 1440 and 1000 px (the desktop widths less the shell's 56 px rail) and 390 px, light and dark: no
    sideways page scroll, no console error. Since 2026-12-06: the Stocks table's price returns, Depth and Nearest cost
    (UD129, steps U), and Depth vs size's Top 30 / Top 100 / All with the selected stock outside the top N (UD130, SN).
+   Since the user's beta report of 2026-12-06: the light updates keep the nodes they do not show (LU), the box zoom (Z),
+   the logos (LG), the ticker search (K), the lots pane of a group that nets out (NL), Top N of the stocks in view when
+   zoomed (ZT), the Stocks table at the beta's 849 stocks with timing guards for a sort, a row pick, a rail, Top N and the
+   Show and Behaviour filters (V), and the ticker filter's search box and floating picker (TQ). Since the third report of
+   2026-12-06: the stock window's lots pane following the rows clicked, its strip's page filters and stock search, and
+   type-to-search over a window (SW), the floating pickers placed by their control at every scroll position (PP), the
+   Universe filter of sector, industry and index (UF), and a stock's cards drawn soon after its answer (ST).
 
    Usage: npm run build:fixture && node tests/look/check.mjs   (CHECK_ONLY=<regex> runs the matching steps; SHOTS=<dir>
    saves screenshots). Uses the preinstalled Playwright (PLAYWRIGHT_MODULE_DIR, else /opt/node-tools/node_modules) and
@@ -166,12 +173,12 @@ await step('F5 Broker picker: search, pick, Apply names the broker; Escape close
   must(/Apply · 1/.test(await text('.pk .pk-ok')), await text('.pk .pk-ok'));
   await page.click('.pk .pk-ok'); await settle(1200);
   must(/XA-D/.test(await text('.tb .pkb[data-pk="brk"]')), await text('.tb .pkb[data-pk="brk"]'));
-  await page.click('#stk .pkb[data-pk="tk"]'); await settle(150);
+  await page.click('#stk .tkq-i'); await settle(150);
   await page.click('.pk .pk-sec button[data-s="Energy"]'); await settle(100);
   must((await page.locator('.pk .pk-l .pk-r').count()) === 2, 'the sector chip does not narrow the tickers');
   await page.keyboard.press('Escape'); await settle(100);
   must(!(await page.locator('.pk').count()), 'Escape left the picker open');
-  must(await page.evaluate(() => document.activeElement?.dataset.pk === 'tk'), 'the focus did not return to the picker button');
+  must(await page.evaluate(() => document.activeElement?.classList.contains('tkq-i')), 'the focus did not return to the ticker box');
 });
 await step('F6 Custom (the beta\'s lab): an empty date says so (D-13), Apply computes every stock for the dates', async () => {
   await open();
@@ -251,7 +258,7 @@ await step('T3 the chevron opens the stock window and selects its stock (D-15)',
 await step('T4 no stock matches: one empty state everywhere, its Reset filters resets the period too (D-12)', async () => {
   await open();
   await seg('per', '20D'); await seg('st', 'pf'); await seg('typ', 'F'); await seg('acc', 'net');
-  await page.click('#stk .pkb[data-pk="tk"]'); await page.locator('.pk .pk-l input[value="HHHH"]').check(); await page.click('.pk .pk-ok'); await settle(400);
+  await page.click('#stk .tkq-i'); await page.locator('.pk .pk-l input[value="HHHH"]').check(); await page.click('.pk .pk-ok'); await settle(400);
   if ((await rows()).length) { await seg('acc', 'steady'); await seg('beh', 'rallysell'); await settle(1200) }
   must((await rows()).length === 0, 'rows still match');
   must(/No stocks match these filters/.test(await text('#mt tbody')), 'no empty row');
@@ -591,15 +598,14 @@ await step('K3 typing in a field never opens it (the Custom dates, the ticker pi
   await page.locator('.cusp input').first().focus(); await page.keyboard.press('1'); await settle(100);
   must(!(await palette().count()), 'a Custom date opened it');
   await page.keyboard.press('Escape'); await settle(100);
-  await page.click('#stk .pkb[data-pk="tk"]'); await settle(150);
+  await page.click('#stk .tkq-i'); await settle(150);
   await page.keyboard.type('aa'); await settle(100);
   must(!(await palette().count()) && await page.locator('.pk .pk-q input').inputValue() === 'aa', 'the ticker picker\'s search opened it');
   await page.keyboard.press('Escape'); await settle(100);
   await page.click('#depth .fwx'); await settle(700);
   await page.fill('.fw .fw-q input', ''); await page.focus('.fw .fw-q input'); await page.keyboard.type('a'); await settle(100);
   must(!(await palette().count()), 'the window\'s search opened it');
-  await page.focus('.fw table[data-tb="depth"] th[data-k="t"]'); await page.keyboard.press('a'); await settle(100);
-  must(!(await palette().count()), 'a key in an open window opened it');
+  // (a key on the window's table, outside its fields, opens it since the user's 2026-12-06 report: step K7)
   await page.keyboard.press('Escape'); await settle(200);
   await page.focus('#mt th[data-k="t"]');
   for (const k of ['Alt+KeyB', 'Control+KeyA', 'Shift+Space', 'F2']) { await page.keyboard.press(k); await settle(60) }
@@ -631,7 +637,7 @@ await step('K4 arrows and Enter select a stock of the table: its row in view wit
 });
 await step('K5 a stock the filters leave out of the table: Enter opens its stock window; Group by sector is kept for the next search', async () => {
   await open(1440);
-  await page.click('#stk .pkb[data-pk="tk"]'); await page.locator('.pk .pk-l input[value="HHHH"]').check(); await page.click('.pk .pk-ok'); await settle(400);
+  await page.click('#stk .tkq-i'); await page.locator('.pk .pk-l input[value="HHHH"]').check(); await page.click('.pk .pk-ok'); await settle(400);
   must(JSON.stringify(await rows()) === '["HHHH"]', 'the ticker filter did not leave HHHH alone');
   await page.focus('#mt th[data-k="t"]'); await page.keyboard.press('a'); await page.keyboard.type('aaa'); await settle(150);
   must(/Not in the table/.test(await text('.sp-row.on')), 'the result does not say it is not in the table');
@@ -668,6 +674,356 @@ for (const w of [1440, 390]) await step(`SH the Custom popover, the table with l
   await page.evaluate(() => { document.querySelector('.page').scrollTop = 0 }); await settle(100);
   await page.click('#depth .fwx'); await settle(900);
   await shot(`sh-window-${w}`);
+});
+
+/* ---------- NL: the stock window's lots pane (the user 2026-12-06: "net lotsnya kok kosong yah") ---------- */
+await step('NL1 the lots pane: a group of every broker-side of a board that clears says it nets out; a narrower group draws its net', async () => {
+  // ?cleared=AAAA: AAAA's broker rows clear as one board does (every lot one side bought, another sold)
+  await open(1440, 'light', { query: 'cleared=AAAA', hash: '#/stock/AAAA', wait: 1500 });
+  must(await page.locator('.fw .lw-flat:not([hidden])').count() === 1 && /nets to 0 lots each session/.test(await text('.fw .lw-flat')), 'no note in a pane that nets out');
+  must(!(await page.locator('.fw .lw-cum').count()), 'a cumulative line is offered for a group that nets out');
+  await shot('nl1-nets-out');
+  await page.keyboard.press('Escape'); await settle(200);
+  await seg('typ', 'F');
+  await page.evaluate(() => { location.hash = '#/stock/AAAA' }); await settle(1500);
+  must(!(await page.locator('.fw .lw-flat:not([hidden])').count()) && /Cumulative/.test(await text('.fw .lw-lg')), 'the foreign group does not draw its net');
+  await shot('nl1-foreign');
+  // the made-up data of every other check does not clear: no note there
+  await open(1440, 'light', { hash: '#/stock/AAAA', wait: 1500 });
+  must(!(await page.locator('.fw .lw-flat:not([hidden])').count()), 'a note where the group does not net out');
+});
+
+/* ---------- ZT: zoomed in, the top N are those in view (the user 2026-12-06: "kalau zoom in, in enough, keluarin saja nama
+   tickernya") ---------- */
+await step('ZT1 zoomed in, Top 30 is the 30 largest of the stocks in view, drawn in full and labelled where they fit; the full view is as before', async () => {
+  await open(1440, 'light', { query: 'many=300', wait: 2500 });
+  const d0 = await dots('#sc');
+  must(d0.full.length === 30 && d0.faint.length > 200, `the full view draws ${d0.full.length} full, ${d0.faint.length} faint`);
+  // a box over the crowd of faint dots: the shallow and small corner
+  await boxDrag('#sc', [0.7, 0.55], [1, 1]);
+  const d = await dots('#sc'), note = await text('#scn'), m = /^(\d+) of (\d+) stocks in view/.exec(note);
+  must(m, 'no in-view note: ' + note);
+  const inView = +m[1];
+  must(d.full.length === Math.min(30, inView), `${d.full.length} full dots of ${inView} in view`);
+  must(d.full.filter(t => d0.faint.includes(t)).length >= 10, 'the stocks faint at the full view stay faint when zoomed in');
+  must(d.labels.length >= 8 && d.labels.every(t => d.full.includes(t) || t === d.sel), 'too few labels, or a label on a faint dot: ' + d.labels.length);
+  must(inView <= 30 || /the 30 largest in full/.test(note), 'the note does not say the largest in view are in full: ' + note);
+  await shot('zt1-zoomed');
+  await page.click('#sc .zrs'); await settle(300);
+  const d1 = await dots('#sc');
+  must(JSON.stringify([...d1.full].sort()) === JSON.stringify([...d0.full].sort()), 'the full view does not draw the same top 30 again');
+});
+
+/* ---------- V: the Stocks table at the beta's size (849 stocks; the user 2026-12-06: "untuk sort table juga rada lama, kayak
+   ada delay", "pas ngefilter disini juga kayaknya rada berat, ada delay") ---------- */
+/** the time from a click to the frame after it, ms, the median of `n` (a click on `a`, then on `b` when given) */
+const clickMs = async (a, b = null, n = 5, gap = 250) => {
+  const one = s => page.evaluate(async s => {
+    const el = document.querySelector(s); if (!el) return null;
+    const t0 = performance.now(); el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); return performance.now() - t0;
+  }, s);
+  const xs = [];
+  for (let i = 0; i < n; i++) { xs.push(await one(a)); await settle(gap); if (b) { xs.push(await one(b)); await settle(gap) } }
+  must(xs.every(x => x != null), 'nothing to click: ' + a);
+  return xs.sort((x, y) => x - y)[Math.floor(xs.length / 2)];
+};
+/** a filter clicked: whether its button shows pressed in the frame after the click, and the time until the page shows its
+    figures (no waiting note, the rows drawn), ms */
+const filterMs = (s) => page.evaluate(async s => {
+  const el = document.querySelector(s), t0 = performance.now();
+  el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+  const pressed = await new Promise(r => requestAnimationFrame(() => r(!!document.querySelector(s + '.on'))));
+  const note = !!document.querySelector('.tb .nt');
+  const pend = await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(!!document.querySelector('.tb .nt')))));
+  while (document.querySelector('.tb .nt') || !document.querySelector('#mt tbody tr[data-t]')) { await new Promise(r => setTimeout(r, 5)); if (performance.now() - t0 > 10000) break }
+  await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  return { pressed, note, pend, done: performance.now() - t0 };
+}, s);
+const BIG = { query: 'many=837', wait: 3000 };
+await step('V1 849 stocks: the body holds a window of rows, the columns as wide as the whole table\'s, scrolling draws the rows in view', async () => {
+  await open(1440, 'light', BIG);
+  const st = () => page.evaluate(() => ({ drawn: document.querySelectorAll('#mt tbody tr[data-t]').length, count: +document.querySelector('#mt').getAttribute('aria-rowcount'),
+    w: [...document.querySelectorAll('#mt thead tr:first-child th')].map(t => Math.round(t.getBoundingClientRect().width)).join(',') }));
+  const a = await st();
+  must(a.count === 851 && a.drawn >= 30 && a.drawn < 120, `rows drawn ${a.drawn}, rowcount ${a.count}`);
+  for (const f of [0.5, 1]) {
+    await page.evaluate(f => { const w = document.querySelector('#stk .tbl-wrap'); w.scrollTop = (w.scrollHeight - w.clientHeight) * f }, f); await settle(300);
+    const b = await st();
+    must(b.w === a.w, `the columns changed width at ${f * 100}%: ${a.w} → ${b.w}`);
+    const hit = await page.evaluate(() => { const w = document.querySelector('#stk .tbl-wrap').getBoundingClientRect(), y = Math.min(innerHeight - 8, w.bottom - 30); return document.elementFromPoint(w.left + 120, y)?.closest('tr')?.dataset.t ?? null });
+    must(hit, `no row drawn under the view at ${f * 100}%`);
+  }
+  must(await page.evaluate(() => document.querySelector('#mt tbody tr[data-t]:last-of-type')?.getAttribute('aria-rowindex')) === '851', 'the last row is not drawn at the end');
+  await shot('v1-849-end');
+});
+await step('V2 849 stocks: the arrow keys walk past the drawn rows; the search reveals a row far down with the focus', async () => {
+  await open(1440, 'light', BIG);
+  const t0 = (await rows())[0];
+  await page.click(`#mt tr[data-t="${t0}"] td:nth-child(3)`); await settle(300);
+  for (let i = 0; i < 100; i++) await page.keyboard.press('ArrowDown');
+  await settle(300);
+  const at = await page.evaluate(() => [document.activeElement?.getAttribute('aria-rowindex'), document.querySelector('#mt tr.on')?.getAttribute('aria-rowindex'), document.querySelector('#mt thead.two') ? 2 : 1]);
+  must(at[0] === String(at[2] + 101) && at[1] === at[0], 'the 101st row is not selected with the focus: ' + at.join(' '));
+  // the last stock of the table's order, far below the drawn rows once the table is back at its top
+  await page.evaluate(() => { const w = document.querySelector('#stk .tbl-wrap'); w.scrollTop = w.scrollHeight }); await settle(300);
+  const tEnd = await page.evaluate(() => [...document.querySelectorAll('#mt tbody tr[data-t]')].at(-1).dataset.t);
+  await page.evaluate(() => { document.querySelector('#stk .tbl-wrap').scrollTop = 0 }); await settle(300);
+  await page.focus('#mt th[data-k="t"]'); await page.keyboard.press('Control+KeyK'); await settle(150);
+  await page.fill('.sp-in', tEnd); await settle(150); await page.keyboard.press('Enter'); await settle(500);
+  must(await sel() === tEnd && await page.evaluate(() => document.activeElement?.dataset.t) === tEnd, `the search did not select ${tEnd} with the focus`);
+  must(await page.evaluate(t => { const r = document.querySelector(`#mt tr[data-t="${t}"]`).getBoundingClientRect(), w = document.querySelector('#stk .tbl-wrap').getBoundingClientRect(); return r.top >= w.top && r.bottom <= w.bottom + 1 }, tEnd), 'the row is not in view');
+});
+await step('V3 849 stocks, timing guards: a sort, a row pick, a rail, Top N under 100 ms from the click to the next frame', async () => {
+  await open(1440, 'light', BIG);
+  const r = await rows();
+  await page.click(`#mt tr[data-t="${r[2]}"] td:nth-child(3)`); await settle(500); await page.click(`#mt tr[data-t="${r[3]}"] td:nth-child(3)`); await settle(500);
+  const ms = {
+    pick: await clickMs(`#mt tr[data-t="${r[2]}"] td:nth-child(3)`, `#mt tr[data-t="${r[3]}"] td:nth-child(3)`, 3, 400),
+    sort: await clickMs('#mt th.sort[data-k="netL"]', '#mt th.sort[data-k="corr"]'),
+    rail: await clickMs('.crl[data-c="stocks"]', '.crl[data-c="stocks"]'),
+    top: await clickMs('#depth [data-top] button[data-v="100"]', '#depth [data-top] button[data-v="30"]'),
+  };
+  console.log('     V3 ms', JSON.stringify(Object.fromEntries(Object.entries(ms).map(([k, v]) => [k, Math.round(v)]))));
+  for (const [k, v] of Object.entries(ms)) must(v < 100, `${k} took ${Math.round(v)} ms`);
+});
+await step('V4 849 stocks, filter guards: Show (no request) pressed in the next frame and done under 250 ms; Behaviour (the worker) pressed and pending at once, done when it answers', async () => {
+  await open(1440, 'light', BIG);
+  const show = [];
+  for (const v of ['uw', 'all', 'uw', 'all', 'uw']) { show.push(await filterMs(`.seg[data-f="st"] button[data-v="${v}"]`)); await settle(300) }
+  must(show.every(x => x.pressed), 'the Show button did not show pressed in the next frame');
+  const sd = show.map(x => x.done).sort((a, b) => a - b)[2];
+  const b = await filterMs('.seg[data-f="beh"] button[data-v="dipadd"]');
+  console.log('     V4 ms', JSON.stringify({ show: Math.round(sd), behaviour: Math.round(b.done), pending: b.pend }));
+  must(sd < 250, `Show took ${Math.round(sd)} ms`);
+  must(b.pressed && b.pend, `Behaviour: pressed ${b.pressed}, its pending note shown ${b.pend}`);
+  must(b.done < 1500 && (await calls()).aggregate === 1, `Behaviour took ${Math.round(b.done)} ms, ${(await calls()).aggregate} asks`);
+});
+
+/* ---------- TQ: the ticker filter box and its floating picker (the user 2026-12-06: "dibuat saja kayak semacam search box",
+   "panel ini dibuat floating aja ... bisa drag kiri kanan atas bawah") ---------- */
+const pkAt = () => page.evaluate(() => { const r = document.querySelector('.pk.pkf')?.getBoundingClientRect(); return r ? { x: Math.round(r.x), y: Math.round(r.y), r: Math.round(r.right), b: Math.round(r.bottom), W: innerWidth, H: innerHeight } : null });
+for (const w of [1440, 1000]) await step(`TQ1 the ticker box at ${w} px: a search box in the Stocks card's head; a click opens the floating picker, typing searches it`, async () => {
+  await open(w);
+  const hd = await page.evaluate(() => { const h = document.querySelector('#stk .card-h').getBoundingClientRect(), b = document.querySelector('#stk .tkq').getBoundingClientRect(); return { inside: b.right <= h.right + 1 && b.top >= h.top - 1 && b.bottom <= h.bottom + 1, w: b.width, ph: document.querySelector('#stk .tkq-i').placeholder } });
+  must(hd.inside && hd.w >= 200 && /ticker or company/.test(hd.ph), 'the box does not sit in the head: ' + JSON.stringify(hd));
+  const issues = await layout(); must(!issues.length, issues.join('; '));
+  await page.click('#stk .tkq-i'); await settle(200);
+  const p = await pkAt();
+  must(p && p.x >= 8 && p.r <= p.W - 8 && p.y >= 8, 'the floating picker is not inside the window: ' + JSON.stringify(p));
+  must(await page.evaluate(() => document.activeElement === document.querySelector('.pk .pk-q input')), 'the focus is not in the picker\'s search');
+  await page.keyboard.type('cc'); await settle(150);
+  must(JSON.stringify(await page.$$eval('.pk .pk-l .pk-r input', x => x.map(i => i.value))) === '["CCCC"]', 'typing did not search');
+  if (w === 1440) await shot('tq1-open');
+  await page.keyboard.press('Escape'); await settle(150);
+  must(!(await page.locator('.pk').count()) && await page.evaluate(() => document.activeElement?.classList.contains('tkq-i')), 'Escape did not close and give the focus back to the box');
+  // typing straight into the box opens the picker with the letters typed
+  await page.focus('#stk .tkq-i'); await page.keyboard.type('gg'); await settle(200);
+  must(await page.locator('.pk.pkf').count() === 1 && await page.locator('.pk .pk-q input').inputValue() === 'gg', 'typing in the box did not open the picker with the letters');
+  must(!(await palette().count()), 'typing in the box opened the page search');
+});
+await step('TQ2 the floating picker: dragged by its head anywhere inside the window, kept there for the next opening; a press in its field selects text, not the panel; Tab stays inside', async () => {
+  await open(1440);
+  await page.click('#stk .tkq-i'); await settle(200);
+  const p0 = await pkAt(), hd = await page.locator('.pk-hd').boundingBox();
+  await page.mouse.move(hd.x + 80, hd.y + 18); await page.mouse.down();
+  await page.mouse.move(hd.x - 150, hd.y - 80, { steps: 5 }); await page.mouse.move(hd.x - 400, hd.y - 200, { steps: 5 });
+  await shot('tq2-drag');
+  await page.mouse.up(); await settle(100);
+  const p1 = await pkAt();
+  must(p1.x === Math.max(8, p0.x - 480) && p1.y === Math.max(8, p0.y - 218), `the panel moved from ${JSON.stringify(p0)} to ${JSON.stringify(p1)}`);
+  // past the window's edge: kept inside
+  const hd2 = await page.locator('.pk-hd').boundingBox();
+  await page.mouse.move(hd2.x + 80, hd2.y + 18); await page.mouse.down(); await page.mouse.move(5000, 5000, { steps: 4 }); await page.mouse.up(); await settle(100);
+  const p2 = await pkAt();
+  must(p2.r <= p2.W - 8 + 1 && p2.b <= p2.H - 8 + 1, 'dragged out of the window: ' + JSON.stringify(p2));
+  // a press and drag in the search field selects its text and leaves the panel where it is
+  await page.fill('.pk .pk-q input', 'contoh'); const q = await page.locator('.pk .pk-q input').boundingBox();
+  await page.mouse.move(q.x + 4, q.y + q.height / 2); await page.mouse.down(); await page.mouse.move(q.x + 120, q.y + q.height / 2, { steps: 4 }); await page.mouse.up();
+  const p3 = await pkAt(), selLen = await page.evaluate(() => { const i = document.querySelector('.pk .pk-q input'); return i.selectionEnd - i.selectionStart });
+  must(p3.x === p2.x && p3.y === p2.y && selLen > 0, `the field press moved the panel or selected nothing (${selLen})`);
+  // Tab goes round inside
+  for (let i = 0; i < 40; i++) await page.keyboard.press('Tab');
+  must(await page.evaluate(() => !!document.activeElement?.closest('.pk')), 'Tab left the panel');
+  // an outside click closes it; it opens again where it was left
+  await page.mouse.click(30, 30); await settle(150);
+  must(!(await page.locator('.pk').count()), 'an outside click left it open');
+  await page.click('#stk .tkq-i'); await settle(200);
+  const p4 = await pkAt();
+  must(p4.x === p2.x && p4.y === p2.y, `it opened at ${JSON.stringify(p4)}, not where it was left ${JSON.stringify(p2)}`);
+});
+await step('TQ3 a pick applied: the box shows it as a chip with its clear button; the clear button lists every stock again', async () => {
+  await open(1440);
+  const all = (await rows()).length;
+  await page.click('#stk .tkq-i'); await settle(150);
+  for (const t of ['AAAA', 'CCCC', 'EEEE']) await page.locator(`.pk .pk-l input[value="${t}"]`).check();
+  await page.click('.pk .pk-ok'); await settle(500);
+  must(await text('#stk .tkq-c') === '3 tickers×' || /^3 tickers/.test(await text('#stk .tkq-c')), 'no chip: ' + await text('#stk .tkq'));
+  must((await rows()).length === 3 && /Add or change/.test(await page.locator('#stk .tkq-i').getAttribute('placeholder')), 'the table or the box did not follow the pick');
+  await shot('tq3-chip');
+  await page.click('#stk .tkq-x'); await settle(500);
+  must(!(await page.locator('#stk .tkq-c').count()) && (await rows()).length === all, 'the clear button did not list every stock again');
+});
+await step('TQ4 the phone: the box is an icon button in the head; it opens the same picker inside the window; a pick shows its chip', async () => {
+  await open(390);
+  must(await page.locator('#stk .tkq-b').isVisible() && !(await page.locator('#stk .tkq-i').isVisible()), 'no icon button on a phone');
+  const issues = await layout(); must(!issues.length, issues.join('; '));
+  await page.click('#stk .tkq-b'); await settle(200);
+  const p = await pkAt();
+  must(p && p.x >= 8 && p.r <= p.W - 8 && p.y >= 8 && p.b <= p.H - 8 + 1, 'the picker is not inside a phone\'s window: ' + JSON.stringify(p));
+  await shot('tq4-phone-open');
+  await page.locator('.pk .pk-l input[value="BBBB"]').check(); await page.click('.pk .pk-ok'); await settle(500);
+  must(/BBBB/.test(await text('#stk .tkq-c')) && (await rows()).length === 1, 'no chip on a phone');
+  const more = await layout(); must(!more.length, more.join('; '));
+  await page.evaluate(() => { const v = document.querySelector('.page'), s = document.querySelector('#stk'); v.scrollTop += s.getBoundingClientRect().top - v.getBoundingClientRect().top - 8 }); await settle(200);
+  await shot('tq4-phone-chip');
+});
+
+/* ---------- SW: the stock window (the user 2026-12-06: net lots of what is clicked, filters and a stock search in its strip,
+   type-to-search) ---------- */
+const paneT = () => page.evaluate(() => (document.querySelector('.fw .lw-pt')?.textContent ?? '').replace(/\s+/g, ' ').trim());
+await step('SW1 the lots pane follows the rows clicked: a group, a broker, both; again or Escape: the group\'s again; the price chart stays', async () => {
+  await open(1440, 'light', { hash: '#/stock/AAAA', wait: 1500 });
+  must(/^Group net lots per session/.test(await paneT()), 'the pane does not start on the group: ' + await paneT());
+  await tagNodes(['.fw .lw-c canvas']);
+  const g = page.locator('.fw table[data-tb="stockL"] tr.fw-gr[data-gid="uw"] td:nth-child(3)');
+  const n = await page.evaluate(() => document.querySelectorAll('.fw table[data-tb="stockL"] tr[data-id][data-gid="uw"]').length);
+  await g.click(); await settle(300);
+  must(await paneT() === `Net lots per session · Underwater (${n}) — cumulative (own scale)`, 'the pane does not name the group: ' + await paneT());
+  must(/^\d+ \w+ · Net /.test(await text('.fw .lw-lg')), 'the legend does not read the selection\'s net: ' + await text('.fw .lw-lg'));
+  await shot('sw1-group');
+  const k = await page.evaluate(() => document.querySelector('.fw table[data-tb="stockL"] tr[data-id][data-gid="pf"], .fw table[data-tb="stockL"] tr[data-id]:not([data-gid="uw"])')?.dataset.id);
+  if (k) { await page.click(`.fw table[data-tb="stockL"] tr[data-id="${k}"] td:nth-child(2)`); await settle(300); must((await paneT()).includes(`Underwater (${n}), ${k}`), 'a broker added to the pane: ' + await paneT()) }
+  await g.click(); await settle(300);
+  if (k) must((await paneT()).startsWith(`Net lots per session · ${k}`), 'the group\'s second click did not take it out: ' + await paneT());
+  await page.keyboard.press('Escape'); await settle(300);
+  must(await page.locator('.fw').count() === 1 && /^Group net lots per session/.test(await paneT()), 'Escape did not bring the group back: ' + await paneT());
+  await mustKeep(['.fw .lw-c canvas'], 'a pane change');
+});
+for (const w of [1440, 1000, 390]) await step(`SW2 the window's strip at ${w} px: the page's Show, Behaviour, Investor, Broker and Universe; a searchable stock; no sideways scroll`, async () => {
+  await open(w, 'light', { hash: '#/stock/AAAA', wait: 1500 });
+  for (const f of ['st', 'beh', 'typ']) must(await page.locator(`.fw .fw-tf .seg[data-f="${f}"]`).count() === 1, `no ${f} in the strip`);
+  must(await page.locator('.fw .fw-tf .pkb[data-pk="brk"]').count() === 1 && await page.locator('.fw .fw-tf .unq').count() === 1, 'no Broker or Universe in the strip');
+  const over = await page.evaluate(() => { const W = innerWidth; return [...document.querySelectorAll('.fw .fw-k .g, .fw .fw-k .seg')].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > W + 1 || r.left < -1) }).map(e => e.textContent.trim().slice(0, 20)) });
+  must(!over.length && await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'past the window\'s edge: ' + over.join(' | '));
+  await shot(`sw2-strip-${w}`);
+  if (w !== 1440) return;
+  // a page filter from the strip: the page's bar and the window follow it
+  await page.click('.fw .fw-tf .seg[data-f="typ"] button[data-v="F"]'); await settle(600);
+  must(await page.locator('.tb .seg[data-f="typ"] button[data-v="F"].on').count() === 1 && await page.locator('.fw .fw-tf .seg[data-f="typ"] button[data-v="F"].on').count() === 1, 'the page or the window did not take Investor Foreign');
+  // the stock: a search box (by ticker or company); Enter opens the first stock listed
+  await page.click('.fw .fw-sq'); await settle(150);
+  await page.keyboard.type('gamma'); await settle(150);
+  must(await page.locator('.fw .pk.pk1 .pk-o').count() === 1, 'the company name did not find its stock');
+  await page.keyboard.press('Enter'); await settle(900);
+  must((await text('.fw .fw-tt')).startsWith('CCCC') && await page.evaluate(() => location.hash) === '#/stock/CCCC' && await sel() === 'CCCC', 'the window did not switch to CCCC and select it');
+});
+await step('SW3 type-to-search over a window: a letter on the stock window switches it and selects the stock; over the depth window it selects as on the page; never in a field or on Alt+B', async () => {
+  await open(1440, 'light', { hash: '#/stock/AAAA', wait: 1500 });
+  await page.focus('.fw table[data-tb="stockL"] th[data-k="key"]'); await page.keyboard.press('d'); await page.keyboard.type('ddd'); await settle(200);
+  must(await palette().count() === 1 && await page.locator('.sp-in').inputValue() === 'dddd', 'a letter in the stock window did not open the search');
+  await page.keyboard.press('Enter'); await settle(900);
+  must((await text('.fw .fw-tt')).startsWith('DDDD') && await sel() === 'DDDD', 'the pick did not switch the window and select DDDD');
+  await shot('sw3-switched');
+  await page.focus('.fw table[data-tb="stockL"] th[data-k="key"]'); await page.keyboard.press('Alt+KeyB'); await settle(100);
+  must(!(await palette().count()), 'Alt+B opened it');
+  await page.keyboard.press('Escape'); await settle(100);
+  await page.click('.fw .fw-x'); await settle(300);
+  await page.click('#depth .fwx'); await settle(900);
+  await page.focus('.fw .fw-q input'); await page.keyboard.type('e'); await settle(150);
+  must(!(await palette().count()), 'the window\'s search field opened it');
+  await page.focus('.fw table[data-tb="depth"] th[data-k="t"]'); await page.keyboard.press('Control+KeyK'); await settle(150);
+  await page.fill('.sp-in', 'eeee'); await settle(100); await page.keyboard.press('Enter'); await settle(500);
+  must(await sel() === 'EEEE' && await page.locator('.fw table[data-tb="depth"] tr.on[data-id="EEEE"]').count() === 1, 'a pick over the depth window did not select EEEE');
+});
+
+/* ---------- PP: the floating pickers open by their control at every scroll position (the user 2026-12-06: "opens at the
+   bottom-left of the page") ---------- */
+const nextTo = (ctrl) => page.evaluate(c => {
+  const p = document.querySelector('.pk.pkf')?.getBoundingClientRect(), b = document.querySelector(c)?.getBoundingClientRect(), W = innerWidth, H = innerHeight;
+  if (!p || !b) return { ok: false, why: 'no panel' };
+  const inView = p.left >= 7 && p.top >= 7 && p.right <= W - 7 && p.bottom <= H - 7;
+  const below = Math.abs(p.top - b.bottom - 6) <= 1, above = Math.abs(b.top - p.bottom - 6) <= 1, centred = Math.abs(p.top - (H - p.height) / 2) <= 1;
+  const overlapX = p.right > b.left && p.left < b.right;
+  return { ok: inView && (below || above || centred) && overlapX, why: JSON.stringify({ p: [p.left, p.top, p.right, p.bottom].map(Math.round), b: [b.left, b.top, b.right, b.bottom].map(Math.round), W, H }) };
+}, ctrl);
+for (const [name, q] of [['both rows', ''], ['the Charts row shut', 'shut'], ['many stocks', 'many=60']]) await step(`PP1 the ticker and Universe pickers open next to their control, fully in view (${name}), at the page's top, middle and bottom`, async () => {
+  await open(1440, 'light', { query: q === 'shut' ? '' : q, wait: 1000 });
+  if (q === 'shut') { await page.click('.crl[data-c="charts"]'); await settle(300) }
+  for (const f of [0, 0.5, 1]) {
+    await page.evaluate(f => { const v = document.querySelector('.page'); v.scrollTop = (v.scrollHeight - v.clientHeight) * f }, f); await settle(200);
+    for (const [ctrl, open_] of [['#stk .tkq', '#stk .tkq-i'], ['.tb .unq', '.tb .unb']]) {
+      const vis = await page.evaluate(c => { const r = document.querySelector(c).getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight }, ctrl);
+      if (!vis) continue;
+      await page.click(open_); await settle(200);
+      const r = await nextTo(ctrl);
+      must(r.ok, `${ctrl} at ${f * 100}%: ${r.why}`);
+      if (f === 0.5 && ctrl === '#stk .tkq' && !q) await shot('pp1-ticker-mid');
+      await page.keyboard.press('Escape'); await settle(100);
+    }
+  }
+});
+
+/* ---------- UF: the Universe filter: sector, industry, index (the user 2026-12-06: "filter by sektor, by industry, ataupun by
+   index") ---------- */
+await step('UF1 the Universe filter: three groups from the data with counts and the index date; OR within, AND across; applied as a chip with a clear button; no request', async () => {
+  await open(1440);
+  const all = (await rows()).length, c0 = await calls();
+  await page.click('.tb .unb'); await settle(200);
+  must(await page.locator('.pku .un-s').count() === 3 && /Members as of 28 Nov 2026/.test(await text('.pku .un-s[data-g="index"]')), 'no three groups or no index date');
+  must(await page.locator('.pku .un-s[data-g="sector"] .un-r').count() === 9 && /Financials\s*2/.test(await text('.pku .un-s[data-g="sector"]')), 'the sectors or their counts: ' + await text('.pku .un-s[data-g="sector"]'));
+  await page.fill('.pku .pk-q input', 'ener'); await settle(100);
+  must(await page.locator('.pku .un-s[data-g="sector"] .un-r').count() === 1, 'the search does not narrow the choices');
+  await page.fill('.pku .pk-q input', '');  await settle(100);
+  await page.locator('.pku input[value="sector:Financials"]').check(); await page.locator('.pku input[value="sector:Healthcare"]').check(); await settle(100);
+  must(/^3 of 12 stocks match/.test(await text('.pku .un-n')), 'two sectors are not either: ' + await text('.pku .un-n'));
+  await page.locator('.pku input[value="index:IDX30"]').check(); await settle(100);
+  must(/^2 of 12 stocks match/.test(await text('.pku .un-n')), 'a sector and an index are not both: ' + await text('.pku .un-n'));
+  await shot('uf1-picker');
+  await page.click('.pku .pk-ok'); await settle(600);
+  const r = await rows();
+  must(JSON.stringify([...r].sort()) === '["AAAA","BBBB"]', 'the table: ' + r.join(' '));
+  must(/^2 sectors · IDX30/.test(await text('.tb .unc')), 'no chip: ' + await text('.tb .unq'));
+  must(JSON.stringify(await calls()) === JSON.stringify(c0), 'the filter asked the server');
+  must(await page.locator('#sc circle[data-t]:not(.selm)').count() <= 2, 'the scatter did not follow');
+  await shot('uf1-chip');
+  await page.click('.tb .unx'); await settle(600);
+  must((await rows()).length === all && !(await page.locator('.tb .unc').count()), 'the clear button did not list every stock again');
+});
+await step('UF2 the Universe filter on a phone, in the stock window\'s strip, and with a publication without index lists', async () => {
+  await open(390);
+  const issues = await layout(); must(!issues.length, issues.join('; '));
+  await page.click('.tb .unb'); await settle(200);
+  const p = await page.evaluate(() => { const r = document.querySelector('.pk.pku').getBoundingClientRect(); return r.left >= 7 && r.right <= innerWidth - 7 && r.top >= 7 && r.bottom <= innerHeight - 7 });
+  must(p, 'the picker is not inside a phone\'s window');
+  await shot('uf2-phone');
+  await page.locator('.pku input[value="index:LQ45"]').check(); await page.click('.pku .pk-ok'); await settle(600);
+  must(/LQ45/.test(await text('.tb .unc')) && (await rows()).length > 0, 'no chip on a phone');
+  const more = await layout(); must(!more.length, more.join('; '));
+  // the stock window's strip holds the same filter, as a page filter
+  await page.evaluate(() => { location.hash = '#/stock/AAAA' }); await settle(1500);
+  must(/LQ45/.test(await text('.fw .fw-tf .unc')), 'the window\'s strip does not show the page\'s Universe filter');
+  await open(1440, 'light', { query: 'nolists=1' });
+  await page.click('.tb .unb'); await settle(200);
+  must(/not in this publication yet/.test(await text('.pku .un-s[data-g="index"]')) && await page.locator('.pku .un-s[data-g="sector"] .un-r').count() === 9, 'without lists: no note, or no sector');
+});
+
+/* ---------- ST: a stock opened (the user 2026-12-06: "klik ticker ... lama munculnya chart") ---------- */
+await step('ST1 a stock opened: its cards are drawn within 200 ms of its answer (the answer held back 400 ms here); the read starts on the press', async () => {
+  await open(1440, 'light', { query: 'many=60&slow=400', wait: 1500 });
+  const t = (await rows())[7];
+  const ms = await page.evaluate(async t => {
+    const td = document.querySelector(`#mt tr[data-t="${t}"] td:nth-child(3)`), t0 = performance.now();
+    td.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }));
+    await new Promise(r => setTimeout(r, 120));                       // the press held 120 ms
+    td.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    while (!document.querySelector('#trap .lw-c canvas') || !(document.querySelector('#trap h3')?.textContent ?? '').startsWith(t)) { await new Promise(r => setTimeout(r, 5)); if (performance.now() - t0 > 5000) break }
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    return performance.now() - t0;
+  }, t);
+  console.log('     ST1 ms', Math.round(ms));
+  must(ms < 400 + 200, `the cards took ${Math.round(ms)} ms of which 400 the answer`);
+  must((await calls()).stock >= 1, 'no read');
 });
 
 /* ---------- TZ: the inventory chart (handoff 1A + 1C) ---------- */
@@ -758,6 +1114,9 @@ await step('W4 the stock window: #/stock/<ticker> in any case (D-09), the addres
   // the matrix: a row click pins as a Broker P&L row does (D-15)
   await page.click('.fw table[data-tb="stockM"] tbody tr[data-id] td:first-child >> nth=0'); await settle(300);
   must(await page.locator('.fw table[data-tb="stockL"] tbody tr.on').count() >= 1, 'a matrix row click did not pin');
+  // Escape with a pin: the pins go, the window stays (the lots pane back to the group, the user 2026-12-06); again: it closes
+  await page.keyboard.press('Escape'); await settle(300);
+  must(await page.locator('.fw').count() === 1 && !(await page.locator('.fw table[data-tb="stockL"] tbody tr.on').count()), 'Escape did not clear the pins first');
   await page.keyboard.press('Escape'); await settle(300);
   must(!(await page.locator('.fw').count()) && !/stock/.test(await page.evaluate(() => location.hash)), 'the address stayed after closing');
 });

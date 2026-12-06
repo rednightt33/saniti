@@ -16837,6 +16837,7 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD137 | (answered 2026-12-06: "Option B: hanya grafik dan daftar di jendela": the box zooms the chart and the window's list follows it; the Stocks table stays as the filters set it) EXEC-BROKER-PNL (2026-12-06, the user: "ctrl + klik kiri hold akan buat kotak semi transparan di scatter ... untuk zoom in di area tersebut ... ini akan affect juga ke panel kiri in terms of ticker yang di show"): which list the box zoom of the Depth vs size chart filters. The expanded window's list already follows the zoom ("114 of 836 stocks in view"). Options: (A) the page's Stocks table also shows only the tickers inside the box, with a chip "N stocks in the box · Clear"; (B) only the chart and the window's list follow the box, the Stocks table stays as the filters set it | 2026-12-06 with context | the box zoom's effect on the Stocks table | before the beta deploy |
   | UD138 | EXEC-BROKER-PNL (2026-12-06, built in b7b1d9bd): the Ctrl/Cmd + drag box zoom is an option of the shared chart-zoom module, on for the Broker P&L Depth vs size only. The Sector Analysis and Overview scatters use the same module without it. Options: (A) Broker P&L only; (B) also on the Sector and Overview scatters (a small change each, their look checks re-run) | 2026-12-06 with context | nothing for the deploy | at the next Sector or Overview page change |
   | UD139 | Issuer logos (2026-12-06): the five pages that show logos (Watchlist, Radar, Corporate Actions, Broker P&L, Screener, Backtest) read the logo list through the Terminal's reference route; a plan without the Terminal gets a 403 for it once per page load (monograms shown, the page works; the browser writes one "Failed to load resource: 403" console line). Options: (A) keep it; (B) skip the read when the session lacks terminal.view (a change to shared/issuer-logos.ts and its callers) | 2026-12-06 with context | a console line for plans without the Terminal | before the live release of a logo page to paid plans |
+  | UD140 | (answered 2026-12-06: "Saya lebih prefer dengan biarkan dengan keterangan", with clicking a group or broker row plotting its own net lots) EXEC-BROKER-PNL, ERRORS M600 (2026-12-06): at the default filters the group is every broker-side, whose net lots sum to 0 every session (BREN and BBCA 3M: all 63 sessions; Foreign and Domestic are exact mirrors), so the stock window's net lots pane is empty (now a note) and the table's "Group net lots" is 0 for every stock. Options: (A) keep it, with the note; (B) the pane plots Foreign against Domestic net; (C) the default group is the sides still holding at the end; (D) also change the table's default figures to a meaningful split | 2026-12-06 with context | what the group figures mean at the defaults | before the Broker P&L goes live |
   | UD92 | (answered 2026-11-30: "UD92 OK" for (1)-(4) as recommended: sort by one column, a ticker search ignores the Period, stocks only, a "New" mark; the go for C0 and C1-C4 asked again, separately in the chat) EXEC-CORP-ACTION (2026-11-30): page decisions from the audit: (1) a column-head click sorts by that column only (as the Screener) or adds a level (as the HTML); (2) a ticker search shows all its events whatever the Period, or stays within it; (3) stocks only, or ETFs and funds too (R-LQ45X, XCID); (4) a "New" mark on events first seen in the latest Stockbit round (`first_seen_at`); and the go for C0 (a read-only job on orc-test-runner, an upload) and C1-C4 on the branch and dev | 2026-11-30 with context | EXEC-CORP-ACTION | before C0 |
 - **Carried open parts (AGENTS.md "Findings and fixes", rule 1: a part left open has an owner and a trigger).** From
   the test-out of 2026-11-22 (`wf_c72ae04c-a73`) and its fix round:
@@ -19305,8 +19306,34 @@ Rp1" "B: buat kunci khusus dulu" "Batas memori Screener (UD133) ... boleh".
   kunci 12 jam yang sama; CSP `/screener-app/` menjadi `WATCHLIST_CSP` (connect-src ke bucket untuk daftar logo saja).
   Tes: Screener 1.553, Backtest 115 (smoke 57 langkah), edge-bff 162. Pertanyaan lanjutan: UD139.
 - **Deploy:** sekali jalan sesudah semuanya selesai (pilihan B).
+- **Laporan beta kedua user 2026-12-06 (verbatim):** "net lotsnya kok kosong yah"; "kalau zoom in, in enough, keluarin saja
+  nama tickernya"; "untuk sort table juga rada lama"; "pas ngefilter disini juga kayaknya rada berat"; "klik search sticker
+  maka muncul ... panel ini dibuat floating ... dibuat saja kayak semacam search box". Dibangun (agen halaman, `751f6984`,
+  belum di-deploy): M599 (sortir dan filter di 849 baris), Top N mengikuti area zoom, kotak cari ticker di judul tabel
+  dengan panel pemilih yang bisa digeser, catatan panel net lots (M600, keputusan UD140).
+- **Permintaan user 2026-12-06, putaran ketiga (verbatim):** "take this account di page performancen nanti" (tabel panjang
+  diukur di ukuran data asli dan hanya menggambar baris terlihat: masuk PAGE_PERFORMANCE.md); UD140 A; "kalau kita klik
+  under group, underwater, atau kita klik specific broker, seharusnya ini juga mendisplay netloads berdasarkan yang
+  diklik"; "klik satu ticker di table. It takes quite a while to display chart" (diukur di beta: TLKM dingin 4.047 ms,
+  2,14 MB; hangat 212-346 ms); di jendela saham "tambahkan filtering ... search sticker ... investor type-nya ... filter-filter
+  lain"; "type keyboard untuk search by ticker ... di-enable juga di expandable panel ini". Dikerjakan agen halaman.
+- **Tambahan user 2026-12-06 (verbatim):** "kita klik search sticker, maka search sticker box-nya muncul di pojok kiri
+  bawah" (posisi panel pemilih); "better di-deploy all at once saja" (deploy berikutnya sekali jalan setelah semua item
+  selesai); "boleh nggak kamu tambahkan filter ... filter by sektor, by industry, ataupun by index. Possible?" (dibangun:
+  satu filter Sector/Industry/Index di baris kedua filter bar dan di jendela saham; OR di dalam kelompok, AND antar
+  kelompok; opsi diturunkan dari meta dan referensi `stock_lists`).
+- **Putaran ketiga dibangun (agen halaman, `c81edd5d`, belum di-deploy):** net lots mengikuti klik (grup atau broker); M601
+  (saham dibuka pertama kali: file dibaca bersamaan, kerja CPU di thread); filter dan pencarian saham di jendela saham;
+  ketik untuk mencari di jendela; posisi panel pemilih; filter Universe (sektor, industri, indeks; daftar indeks dari
+  `Stock_List` di meta publisher). Deploy: push `main` (beta edge-bff) dan upload terminal-publisher + Run Now (refresh
+  penuh, lalu restart Postgres).
 - **Persetujuan user 2026-12-06 (verbatim):** "tidak usah tunggu CI hijau, langsung deploy. then pengecekan CI
   afterwards." Deploy berjalan sejak 06:25 UTC (catatan RAILWAY_CHANGELOG saat selesai).
+- **Deploy selesai 2026-12-06 07:05 UTC (RAILWAY_CHANGELOG 2026-12-06):** beta `6237921f`; `broker-pnl-worker` berjalan
+  (`8cba401a`); terminal-api `30aa4f3d`; publisher `f78a4216` (file broker sejak 2025-01-02, file return); migrasi 051 dan
+  100 diterapkan di dev; Postgres direstart. Cek beta 0 gagal; 20 permintaan sekaligus terjawab semua (1,2 s). Live tetap
+  `c5ddd6a5`. Yang menunggu: cek oleh agen lain (RECHECK.md, persetujuan user untuk model dan effort), live atas
+  permintaan user, UD134-UD136 dan UD138-UD139.
 - **PAGE_PERFORMANCE.md disetujui dibuat setelah deploy (user 2026-12-06, verbatim):** "ok, setuju buat
   PAGE_PERFORMANCE.md setelah deploy Note-nya adalah page performance ini bukan suatu yang fix, dalam artian pasti akan
   diupdate seiring dengan pengkinian atau reperform atau reperformance dalam hal load data di front end. Ini adalah

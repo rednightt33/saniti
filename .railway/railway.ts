@@ -250,30 +250,20 @@ export default defineRailway(() => {
     deploy: { restartPolicyType: "ALWAYS", limitOverride: { containers: { memoryBytes: 2750000000 } }, sleepApplication: true },
     env: { SCREENER_CACHE_BYTES: preserve(), SCREENER_CACHE_DIR: preserve(), SCREENER_CACHE_DIR_BYTES: preserve(), SCREENER_CAP_BUDGET_MS: preserve(), SCREENER_DEADLINE_MS: preserve(), SCREENER_DOWNLOAD_CONCURRENCY: preserve(), SCREENER_DOWNLOAD_RETRIES: preserve(), SCREENER_FILE_ORIGIN: preserve(), SCREENER_HTTP_TIMEOUT_MS: preserve(), SCREENER_MAX_CONDITIONS: preserve(), SCREENER_MAX_COUNTS: preserve(), SCREENER_MAX_CPU_MS: preserve(), SCREENER_MAX_FILE_BYTES: preserve(), SCREENER_MAX_INFLATED_BYTES: preserve(), SCREENER_MAX_METRIC_FILTERS: preserve(), SCREENER_MAX_REFRESH_BYTES: preserve(), SCREENER_MAX_REQUEST_BYTES: preserve(), SCREENER_MAX_RESPONSE_BYTES: preserve(), SCREENER_OWNER_CPU_MS: preserve(), SCREENER_OWNER_INFLIGHT: preserve(), SCREENER_PREVIOUS_GRACE_S: preserve(), SCREENER_QUEUE: preserve(), SCREENER_RETRY_BASE_MS: preserve(), SCREENER_THREADS: preserve(), SCREENER_THREAD_HEAP_MB: preserve(), SCREENER_WITHIN_MAX: preserve(), SCREENER_WORKER_KEY: preserve(), TERMINAL_PROXY_KEY: preserve(), TERMINAL_URL: preserve() },
   });
-  // EXEC-BROKER-PNL BP-SVC (the user 2026-12-05: "Jalankan servis opsi C"): the broker-pnl-worker (apps/broker-pnl-worker,
-  // README.md "Deploy"), not created yet; each step waits for the user's confirmation. Proposed: created by the CLI and
-  // deployed by `railway up` from the repository root (as the backtest-worker: not GitHub-connected at first), its own
-  // Dockerfile; healthcheck /ready (it is ready once the publication indexes every broker day of the presets' window);
-  // no sleep (it polls /state every 60 s); 1 GB (README "Measured": 477 MB at ready, 686 MB with two Custom answers
-  // cached, on a synthetic market larger than dev's). Its variables by name (values never here): BROKER_PNL_WORKER_KEY
-  // (a generated secret), TERMINAL_URL, TERMINAL_PROXY_KEY (${{terminal-api.TERMINAL_SERVICE_KEY_BROKER_PNL_WORKER}}, its
-  // own service account broker-pnl-worker@terminal.local, migration 20261206_100, UD132; never the gateway key: terminal-api
-  // serves it /state, /xsection and the Broker P&L family's files, not the page's queries), BROKER_PNL_FILE_ORIGIN,
-  // BROKER_PNL_DOWNLOAD_CONCURRENCY, BROKER_PNL_DOWNLOAD_RETRIES,
-  // BROKER_PNL_RETRY_BASE_MS, BROKER_PNL_HTTP_TIMEOUT_MS, BROKER_PNL_MAX_FILE_BYTES, BROKER_PNL_MAX_INFLATED_BYTES,
-  // BROKER_PNL_PRICE_HEAP_MB, BROKER_PNL_OLD_DAYS, BROKER_PNL_QUEUE, BROKER_PNL_OWNER_QUEUE, BROKER_PNL_OWNER_INFLIGHT,
-  // BROKER_PNL_RUNNING, BROKER_PNL_CUSTOM_RUNNING, BROKER_PNL_AGGREGATE_DEADLINE_MS, BROKER_PNL_CUSTOM_DEADLINE_MS,
-  // BROKER_PNL_AGGREGATE_CACHE, BROKER_PNL_CUSTOM_CACHE, BROKER_PNL_MAX_REQUEST_BYTES. Then edge-bff gets
-  // BROKER_PNL_WORKER_URL (http://broker-pnl-worker.railway.internal:8080) and BROKER_PNL_WORKER_KEY
-  // (${{broker-pnl-worker.BROKER_PNL_WORKER_KEY}}).
-  // const brokerPnlWorker = service("broker-pnl-worker", {
-  //   build: { buildEnvironment: "V3", builder: "DOCKERFILE", dockerfilePath: "apps/broker-pnl-worker/Dockerfile" },
-  //   healthcheck: "/ready",
-  //   healthcheckTimeout: 300,
-  //   replicas: { "sfo": 1 },
-  //   deploy: { restartPolicyType: "ALWAYS", limitOverride: { containers: { memoryBytes: 1000000000 } } },
-  //   env: { BROKER_PNL_WORKER_KEY: preserve(), TERMINAL_URL: preserve(), TERMINAL_PROXY_KEY: preserve(), ... },
-  // });
+  // EXEC-BROKER-PNL BP-SVC (the user 2026-12-05: "Jalankan servis opsi C"; deployed 2026-12-06, the user: "tidak usah tunggu
+  // CI hijau, langsung deploy"): the broker-pnl-worker (apps/broker-pnl-worker, README.md "Deploy"), service
+  // 19d3abbc-b739-4216-aadd-d232e357072f created with the API serviceCreate, deployed by `railway up` of a repository-root
+  // layout (not GitHub-connected; its Dockerfile through RAILWAY_DOCKERFILE_PATH and dockerfilePath); healthcheck /ready;
+  // restart ALWAYS; no sleep (it polls /state every 60 s); 1 GB (serviceInstanceLimitsUpdate). TERMINAL_PROXY_KEY is the
+  // reference ${{terminal-api.TERMINAL_SERVICE_KEY_BROKER_PNL_WORKER}} (its own service account, UD132), never the gateway
+  // key; edge-bff reaches it at http://broker-pnl-worker.railway.internal:8080 with ${{broker-pnl-worker.BROKER_PNL_WORKER_KEY}}.
+  const brokerPnlWorker = service("broker-pnl-worker", {
+    build: { buildEnvironment: "V3", builder: "DOCKERFILE", dockerfilePath: "apps/broker-pnl-worker/Dockerfile" },
+    healthcheck: "/ready",
+    healthcheckTimeout: 300,
+    deploy: { restartPolicyType: "ALWAYS", limitOverride: { containers: { memoryBytes: 1000000000 } } },
+    env: { BROKER_PNL_AGGREGATE_CACHE: preserve(), BROKER_PNL_AGGREGATE_DEADLINE_MS: preserve(), BROKER_PNL_CUSTOM_CACHE: preserve(), BROKER_PNL_CUSTOM_DEADLINE_MS: preserve(), BROKER_PNL_CUSTOM_RUNNING: preserve(), BROKER_PNL_DOWNLOAD_CONCURRENCY: preserve(), BROKER_PNL_DOWNLOAD_RETRIES: preserve(), BROKER_PNL_FILE_ORIGIN: preserve(), BROKER_PNL_HTTP_TIMEOUT_MS: preserve(), BROKER_PNL_MAX_FILE_BYTES: preserve(), BROKER_PNL_MAX_INFLATED_BYTES: preserve(), BROKER_PNL_MAX_REQUEST_BYTES: preserve(), BROKER_PNL_OLD_DAYS: preserve(), BROKER_PNL_OWNER_INFLIGHT: preserve(), BROKER_PNL_OWNER_QUEUE: preserve(), BROKER_PNL_PRICE_HEAP_MB: preserve(), BROKER_PNL_QUEUE: preserve(), BROKER_PNL_RETRY_BASE_MS: preserve(), BROKER_PNL_RUNNING: preserve(), BROKER_PNL_WORKER_KEY: preserve(), RAILWAY_DOCKERFILE_PATH: preserve(), TERMINAL_PROXY_KEY: preserve(), TERMINAL_URL: preserve() },
+  });
   // 2026-11-19 (EXEC-MU-ACCOUNTS, the live website of the agreed beta/live design): the service "edge-bff-live"
   // (3baa0d66-41ce-4986-9b56-93b4d13a4e10) exists empty, with the custom domain app.edgefinance.id (port 8080), created
   // by the CLI; it is declared here once it gets its source and variables (RAILWAY_CHANGELOG.md 2026-11-19).
@@ -287,7 +277,7 @@ export default defineRailway(() => {
     deploy: { restartPolicyType: "ALWAYS" },
     // 2026-11-22 (Phase 4 on the beta): EDGE_ADMIN_ORIGIN (the admin page's link in the support mail), TELEGRAM_NOTIFY_URL
     // (telegram-monitor's private /notify) and TELEGRAM_SUPPORT_SECRET (a reference to telegram-monitor's)
-    env: { BACKTEST_MAX_RESULT_BYTES: preserve(), BACKTEST_TIMEOUT_SECONDS: preserve(), BACKTEST_WORKER_KEY: preserve(), BACKTEST_WORKER_URL: preserve(), EDGE_ADMIN_ORIGIN: preserve(), EDGE_CODE_SECRET: preserve(), EDGE_DATABASE_URL: preserve(), EDGE_ENVIRONMENT: preserve(), EDGE_HEARTBEAT_SECONDS: preserve(), EDGE_HOUSEKEEPING_ENABLED: preserve(), EDGE_INITIAL_PASSWORD: preserve(), EDGE_LEASE_SECONDS: preserve(), EDGE_LOGIN: preserve(), EDGE_MFA_KEY: preserve(), EDGE_ORC_TIMEOUT_SECONDS: preserve(), EDGE_ORC_URL: preserve(), EDGE_OWNER: preserve(), EDGE_PASSWORD_VERIFIER: preserve(), EDGE_POLL_SECONDS: preserve(), EDGE_PUBLIC_ORIGIN: preserve(), EDGE_SECURE_COOKIE: preserve(), EDGE_SESSION_SECONDS: preserve(), EDGE_SESSION_SECRET: preserve(), EDGE_TERMINAL_URL: preserve(), EDGE_WORKER_ENABLED: preserve(), MARKET_AI_ORC_API_KEY: preserve(), PORT: preserve(), SCREENER_TIMEOUT_SECONDS: preserve(), SCREENER_WORKER_KEY: preserve(), SCREENER_WORKER_URL: preserve(), TELEGRAM_NOTIFY_URL: preserve(), TELEGRAM_SUPPORT_SECRET: preserve(), TERMINAL_PROXY_KEY: preserve() },
+    env: { BROKER_PNL_WORKER_KEY: preserve(), BROKER_PNL_WORKER_URL: preserve(), BACKTEST_MAX_RESULT_BYTES: preserve(), BACKTEST_TIMEOUT_SECONDS: preserve(), BACKTEST_WORKER_KEY: preserve(), BACKTEST_WORKER_URL: preserve(), EDGE_ADMIN_ORIGIN: preserve(), EDGE_CODE_SECRET: preserve(), EDGE_DATABASE_URL: preserve(), EDGE_ENVIRONMENT: preserve(), EDGE_HEARTBEAT_SECONDS: preserve(), EDGE_HOUSEKEEPING_ENABLED: preserve(), EDGE_INITIAL_PASSWORD: preserve(), EDGE_LEASE_SECONDS: preserve(), EDGE_LOGIN: preserve(), EDGE_MFA_KEY: preserve(), EDGE_ORC_TIMEOUT_SECONDS: preserve(), EDGE_ORC_URL: preserve(), EDGE_OWNER: preserve(), EDGE_PASSWORD_VERIFIER: preserve(), EDGE_POLL_SECONDS: preserve(), EDGE_PUBLIC_ORIGIN: preserve(), EDGE_SECURE_COOKIE: preserve(), EDGE_SESSION_SECONDS: preserve(), EDGE_SESSION_SECRET: preserve(), EDGE_TERMINAL_URL: preserve(), EDGE_WORKER_ENABLED: preserve(), MARKET_AI_ORC_API_KEY: preserve(), PORT: preserve(), SCREENER_TIMEOUT_SECONDS: preserve(), SCREENER_WORKER_KEY: preserve(), SCREENER_WORKER_URL: preserve(), TELEGRAM_NOTIFY_URL: preserve(), TELEGRAM_SUPPORT_SECRET: preserve(), TERMINAL_PROXY_KEY: preserve() },
   });
   // EXEC-MU-ACCOUNTS "Production environment" (user decisions 2026-11-19): the live website. A comment, not a
   // declaration, until its source is connected with the go for the live site; the service exists on Railway with its

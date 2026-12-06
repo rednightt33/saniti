@@ -5,15 +5,16 @@
    and rows are reached and used with the keyboard; D-12 one kind of empty state; D-15 the chevron selects its stock;
    D-16 the charts of a drawing are removed before it is replaced; D-17 the layout holds at 1000 px and on a phone. */
 import * as M from './model.ts';
-import { S, UI, boot, detail, filtTxt, hooks, isDef, perLabel, pricesThrough, result, retry, retryReturns, resetViews, type Res } from './state.ts';
+import { S, UI, boot, detail, filtTxt, hooks, isDef, loadStock, perLabel, pricesThrough, result, retry, retryReturns, resetViews, type Res } from './state.ts';
 import { bgClose, menuOpen } from './groups.ts';
 import { lwDrop, LWZ } from './lw.ts';
 import { drawScatter, fwx, markTop, renderInv, renderTrap, scattersRedraw, scattersSelect, topSeg, wireTop } from './cards.ts';
 import { logo } from './logos.ts';
 import { openSearch, opensOn, searchClose, searchOpen } from './search.ts';
-import { closePicker, cusClose, cusPop, openPicker, pickBtn, rsEnd, rsHost, rsOpen, rsStart, rsTrack } from './controls.ts';
-import { FW, fit, fwClose, fwDraw, fwGroup, fwMark, fwOpen, route, winCustom } from './windows.ts';
+import { closePicker, cusClose, cusPop, openPicker, PK_OWNERS, pickBtn, rsEnd, rsHost, rsOpen, rsStart, rsTrack, segHtml, tkBox, uniBox, wireTkBox, wireUniBox } from './controls.ts';
+import { FW, fit, fwClose, fwDraw, fwGroup, fwMark, fwOpen, fwUnpin, route, winCustom } from './windows.ts';
 import type { PnlApi } from './types.ts';
+import { vHolds, vSpan, vWindow } from './view.ts';
 import { BEH, W } from './words.ts';
 
 const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as T | null;
@@ -39,9 +40,7 @@ function accOpts(): [string, string, string][] {
     return [c.id, M.critText(c.label, c, S.figures), held ? `${tip}. ${held}` : tip] as [string, string, string];
   });
 }
-function seg(name: string, opts: [string, string, string?][], val: string, label: string) {
-  return `<div class="seg sm${val !== (M.DEF as any)[name] ? ' chg' : ''}" role="radiogroup" aria-label="${esc(label)}" data-f="${name}">${opts.map(([v, l, tt]) => `<button type="button" role="radio" aria-checked="${v === val}" class="${v === val ? 'on' : ''}" data-v="${v}"${tt ? ` title="${esc(tt)}"` : ''}>${esc(l)}</button>`).join('')}</div>`;
-}
+const seg = (name: string, opts: [string, string, string?][], val: string, label: string) => segHtml(name, opts, val, label, (M.DEF as any)[name]);
 function toolbar() {
   const F = S.F, changed = (Object.keys(M.DEF) as (keyof M.Filters)[]).some(k => k !== 'per' && k !== 'cus' && !isDef(F, k));
   const per: [string, string, string?][] = M.PRESETS.map(p => [p, p]);
@@ -54,19 +53,27 @@ function toolbar() {
     <div class="g"><span class="plab">${W.bar.investor}</span>${seg('typ', [['all', W.bar.all], ['D', W.bar.domestic], ['F', W.bar.foreign]], F.typ, W.bar.investor)}</div>
     <div class="g"><span class="plab">${W.bar.broker}</span>${pickBtn('brk', F.brk)}</div>
     <div class="g"><span class="plab">${W.bar.accumulation}</span>${seg('acc', [['all', W.bar.any], ...accOpts()], F.acc, W.bar.accumulation)}</div>
+    <div class="g" title="${esc(W.uni.tip)}"><span class="plab">${W.uni.label}</span>${uniBox(F.uni)}</div>
     <span class="sp"></span>${changed ? `<button type="button" class="rst" id="rst">${W.bar.reset}</button>` : ''}
     ${note ? `<div class="nt" role="status">${esc(note)}</div>` : ''}
   </div>`;
 }
 function setF(k: keyof M.Filters, v: unknown) { (S.F as any)[k] = v; if (k === 'per') { for (const z in LWZ) delete LWZ[z]; resetViews() } render() }
+/** after the next painted frame (a pressed button shows before the work it starts) */
+const afterPaint = (f: () => void) => requestAnimationFrame(() => setTimeout(f, 0));
 function bindToolbar(root: HTMLElement) {
   $$('.seg[data-f] button', root).forEach(b => b.addEventListener('click', e => {
-    const f = (b.parentNode as HTMLElement).dataset.f as keyof M.Filters, v = b.dataset.v as string;
+    const sg = b.parentNode as HTMLElement, f = sg.dataset.f as keyof M.Filters, v = b.dataset.v as string;
     if (v === 'CUS') { e.stopPropagation(); const per = result().per; cusPop(b, S.meta?.sessions ?? [], per ? { from: per.from, to: per.to } : null, r => setCustom(r), M.mainCustomMax(S.meta?.periods)); return }
-    setF(f, v);
+    // the user 2026-12-06 ("pas ngefilter disini juga kayaknya rada berat, ada delay"): the button shows pressed in the next
+    // frame, the page follows it (a filter's figures and drawing take a frame or two more)
+    $$('button', sg).forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', String(on)) });
+    afterPaint(() => { if ((S.F as any)[f] !== v) setF(f, v) });
   }));
   $$('.pkb[data-pk]', root).forEach(b => b.addEventListener('click', e => { e.stopPropagation(); openPicker(b, (k, v) => setF(k, v)) }));
   const r = $('#rst', root); if (r) r.addEventListener('click', () => { const keep = { per: S.F.per, cus: S.F.cus }; S.F = { ...M.fresh(), ...keep }; render() });
+  const tq = $('.tkq[data-pk="tk"]', root); if (tq) wireTkBox(tq, v => setF('tk', v));
+  const ub = $('.unq', root); if (ub) wireUniBox(ub, v => setF('uni', v));
 }
 /** the page's Custom period (beta: broker_pnl_lab.custom) */
 function setCustom(r: { from: string; to: string }) { S.F.per = 'CUS'; S.F.cus = r; for (const z in LWZ) delete LWZ[z]; resetViews(); render(true) }
@@ -116,11 +123,72 @@ function mainTable(res: Res) {
     : `<tr>${cols.filter(c => !c.g).map(c => thOf(c, true)).join('')}<th class="grp" colspan="${grp.length}" scope="colgroup" title="${esc(W.table.retGroupTip(M.fDW(ret?.through), M.fDW(ret?.broker ?? S.meta?.as_of)))}">${esc(W.table.retGroup(nb(M.fD(ret?.through))))}</th>${chv}</tr><tr class="r2">${grp.map(c => thOf(c, false)).join('')}</tr>`;
   const wait = res.waiting ? `<tr><td colspan="${cols.length + 1}" class="l es-row" role="status">${esc(res.waiting)}</td></tr>` : null;
   const fail = res.failed ? `<tr><td colspan="${cols.length + 1}" class="l es-row">${esc(res.failed.message)} <button type="button" class="btn sm" id="retryRes">${W.status.retry}</button></td></tr>` : null;
-  const body = fail ?? wait ?? (rows.length ? rows.map(r => `<tr data-t="${esc(r.t)}" tabindex="${r.t === S.SEL ? 0 : -1}" aria-selected="${r.t === S.SEL}" class="${r.t === S.SEL ? 'on' : ''}">${cols.map(c => c.h(r)).join('')}<td class="chv"><button type="button" class="chvb" title="${esc(W.table.open(r.t))}" aria-label="${esc(W.table.open(r.t))}">${NEXT}</button></td></tr>`).join('')
+  const hr = two ? 2 : 1, cells = (r: M.Row) => cols.map(c => c.h(r)).join('');
+  const rowHtml = (r: M.Row, i: number) => `<tr data-t="${esc(r.t)}" aria-rowindex="${hr + i + 1}" tabindex="${r.t === S.SEL ? 0 : -1}" aria-selected="${r.t === S.SEL}" class="${r.t === S.SEL ? 'on' : ''}">${cells(r)}<td class="chv"><button type="button" class="chvb" title="${esc(W.table.open(r.t))}" aria-label="${esc(W.table.open(r.t))}">${NEXT}</button></td></tr>`;
+  // the sizer rows (a long table only): per column the rows with its longest texts, collapsed (no height, no paint), so
+  // the columns are as wide as the whole table's while its body holds a window of rows; kept while the rows are the same
+  const virt = !fail && !wait && rows.length > VMIN, szKey = cols.map(c => c.k).join(',');
+  if (virt && (TB.szRes !== res || TB.szKey !== szKey)) {
+    const pick = new Set<M.Row>(), txt = (h: string) => h.replace(/<[^>]*>/g, '').length;
+    cols.forEach(c => res.rows.map(r => [txt(c.h(r)), r] as [number, M.Row]).sort((a, b) => b[0] - a[0]).slice(0, 2).forEach(([, r]) => pick.add(r)));
+    TB.sz = [...pick].map(r => `<tr class="vsz" aria-hidden="true">${cells(r)}<td class="chv"></td></tr>`).join(''); TB.szRes = res; TB.szKey = szKey;
+  }
+  Object.assign(TB, { rows, html: rowHtml, n: cols.length + 1, virt });
+  if (!virt) { TB.a = 0; TB.b = rows.length }
+  else { TB.a = Math.max(0, Math.min(TB.a, rows.length - 1)); TB.b = Math.min(rows.length, Math.max(TB.a + VFIRST, TB.b)) }
+  const body = fail ?? wait ?? (rows.length ? bodyRows()
     : `<tr><td colspan="${cols.length + 1}" class="l es-row">${W.table.empty} <button type="button" class="lnk" id="rst2">${W.table.resetAll}</button></td></tr>`);
-  return `<div class="card" id="stk"><div class="card-h"><div class="ttl"><h3>${W.table.title}</h3><span class="ttl-s">${esc(W.table.sub(rows.length, perLabel(F)))}</span></div><span class="grow"></span><span class="plab">${W.bar.ticker}</span>${pickBtn('tk', F.tk)}</div>
-   <div class="tbl-wrap"><table class="tbl padat" id="mt" aria-label="${W.table.title}"><thead${two ? ' class="two"' : ''}>${th}</thead><tbody>${body}</tbody></table></div>
-   <div class="tbl-foot"><span>${W.table.foot}</span>${S.retErr ? `<span class="rtf" role="status">${esc(W.table.retFailed)} <button type="button" class="lnk" id="retryRet">${W.status.retry}</button></span>` : ''}</div></div>`;
+  return `<div class="card" id="stk">${stkHead(rows.length)}
+   <div class="tbl-wrap"><table class="tbl padat" id="mt" aria-label="${W.table.title}" aria-rowcount="${rows.length + hr}"><thead${two ? ' class="two"' : ''}>${th}</thead><tbody>${body}</tbody></table></div>
+   ${stkFoot()}</div>`;
+}
+const stkHead = (n: number) => `<div class="card-h"><div class="ttl"><h3>${W.table.title}</h3><span class="ttl-s">${esc(W.table.sub(n, perLabel(S.F)))}</span></div><span class="grow"></span>${tkBox(S.F.tk)}</div>`;
+const stkFoot = () => `<div class="tbl-foot"><span>${W.table.foot}</span>${S.retErr ? `<span class="rtf" role="status">${esc(W.table.retFailed)} <button type="button" class="lnk" id="retryRet">${W.status.retry}</button></span>` : ''}</div>`;
+
+/* ---------- the Stocks table's body by windows of rows (the user 2026-12-06: "untuk sort table juga rada lama, kayak ada
+   delay") ---------- */
+/* The beta lists 849 stocks: a body of every row took about 300 ms to lay out after each sort and each filter. A table of
+   more than VMIN rows holds the rows in view and VOVER more each way, between two spacer rows of the height of the rows
+   left out, and the sizer rows that keep the columns as wide as the whole table's (mainTable). Scrolling draws the next
+   window when the view nears its edge; a row asked for (the search, the arrow keys) is drawn first. */
+const VMIN = 160, VOVER = 30, VFIRST = 60;
+const TB = { rows: [] as M.Row[], html: (_r: M.Row, _i: number) => '', n: 1, virt: false, a: 0, b: 0, rh: 41, sz: '', szRes: null as Res | null, szKey: '' };
+const spacer = (k: number) => (k > 0 ? `<tr class="vsp" aria-hidden="true"><td colspan="${TB.n}" style="height:${k * TB.rh}px"></td></tr>` : '');
+function bodyRows() {
+  const out: string[] = [];
+  for (let i = TB.a; i < TB.b; i++) out.push(TB.html(TB.rows[i], i));
+  return TB.virt ? TB.sz + spacer(TB.a) + out.join('') + spacer(TB.rows.length - TB.b) : out.join('');
+}
+/** the rows the table box and the window show now: [first, last) */
+function vRange(): [number, number] | null {
+  const tw = $('#stk .tbl-wrap', view), first = $('#mt tbody tr[data-t]', view) as HTMLElement | null;
+  if (!tw || !first || !TB.virt) return null;
+  TB.rh = first.offsetHeight || TB.rh;
+  const r = tw.getBoundingClientRect();
+  return vSpan(Math.max(r.top, 0), Math.min(r.bottom, innerHeight), first.getBoundingClientRect().top - TB.a * TB.rh, TB.rh, TB.rows.length);
+}
+/** the body drawn again when the rows in view are not all drawn (`force`: always; `at`: a row that must be drawn) */
+function vPaint(force = false, at = -1) {
+  if (!TB.virt) return;
+  const rh0 = TB.rh, rg = vRange(); if (!rg) return;
+  if (TB.rh !== rh0) force = true;
+  let [f, l] = rg;
+  if (at >= 0 && (at < f || at >= l)) { f = Math.max(0, at - 10); l = Math.min(TB.rows.length, at + 10) }
+  if (!force && vHolds(TB.a, TB.b, f, l)) return;
+  [TB.a, TB.b] = vWindow(f, l, TB.rows.length, VOVER, VFIRST);
+  const tb = $('#mt tbody', view); if (!tb) return;
+  const ft = ((document.activeElement as HTMLElement | null)?.closest?.('#mt tbody tr[data-t]') as HTMLElement | null)?.dataset.t;
+  tb.innerHTML = bodyRows();
+  if (ft) ($(`#mt tbody tr[data-t="${CSS.escape(ft)}"]`, view) as HTMLElement | null)?.focus({ preventScroll: true });
+}
+let vRaf = 0;
+const vScroll = () => { if (!vRaf) vRaf = requestAnimationFrame(() => { vRaf = 0; vPaint() }) };
+/** a row of the table by ticker, drawn first when the window left it out */
+function rowEl(t: string): HTMLElement | null {
+  const q = () => $(`#mt tbody tr[data-t="${CSS.escape(t)}"]`, view) as HTMLElement | null;
+  const row = q(); if (row || !TB.virt) return row;
+  const i = TB.rows.findIndex(r => r.t === t); if (i < 0) return null;
+  vPaint(true, i); return q();
 }
 /* ---------- the collapsible rows (the Screener's rail ribbon) ---------- */
 const ROWS: Record<string, () => [string, number, string]> = {
@@ -151,6 +219,7 @@ function renderMain(keepScroll = false) {
   // the table's order decides the first selection (prototype 1704)
   const tableHtml = mainTable(res);
   if (UI.INVT !== S.SEL) { UI.INVSEL = null; UI.INVHIDE.clear(); UI.INVT = S.SEL }
+  if ($('#stk', view) && $('#sc', view)) { patchMain(res, tableHtml, keepScroll); return }
   // the table box's own scroll (sideways at a narrow width, down a long list) is kept across a drawing
   const tw0 = $('#stk .tbl-wrap', view), keep = keepScroll && tw0 ? [tw0.scrollLeft, tw0.scrollTop] : null;
   lwDrop(view);
@@ -168,17 +237,47 @@ function renderMain(keepScroll = false) {
   wireTop(view);
   $$('.crl', view).forEach(b => b.addEventListener('click', () => toggleRow(b.dataset.c as string)));
   drawCharts(res);
-  const rr = $('#retryRes', view); if (rr) rr.onclick = () => { for (const k of [...S.files.keys()]) if (S.files.get(k)?.err) S.files.delete(k); for (const k of [...S.custom.keys()]) if (S.custom.get(k)?.err) S.custom.delete(k); S.version++; render() };
   const tw = $('#stk .tbl-wrap', view) as HTMLElement;
   if (tw) {
     if (keep) { tw.scrollLeft = keep[0]; tw.scrollTop = keep[1] }
     // the ticker column stays at the left while the table scrolls sideways; a line marks its edge then
     const edge = () => tw.classList.toggle('sx', tw.scrollLeft > 0); edge(); tw.addEventListener('scroll', edge, { passive: true });
-    wireTable(tw, uw);
+    tw.addEventListener('scroll', vScroll, { passive: true });
+    wireTable(tw);
   }
+  wireStk();
+  sizeTable(); vPaint();
+}
+/** the Stocks card's own buttons (Try again of the figures and of the returns, Reset filters of an empty table) */
+function wireStk() {
+  const rr = $('#retryRes', view); if (rr) rr.onclick = () => { for (const k of [...S.files.keys()]) if (S.files.get(k)?.err) S.files.delete(k); for (const k of [...S.custom.keys()]) if (S.custom.get(k)?.err) S.custom.delete(k); S.version++; render() };
   const rt = $('#retryRet', view); if (rt) rt.addEventListener('click', () => void retryReturns());
   const r2 = $('#rst2', view); if (r2) r2.addEventListener('click', e => { e.preventDefault(); S.F = M.fresh(); render() });
-  sizeTable();
+}
+/** new figures on the page already drawn (a filter, a data arrival): its parts replaced in place, the table in its box
+    (its body a window of rows), the charts drawn only when what they show changed (drawCharts' `light`); the toolbar,
+    the cards' frames and the scroll stay (the user 2026-12-06: the filters felt slow, 849 rows) */
+function patchMain(res: Res, tableHtml: string, keepScroll: boolean) {
+  const uw = res.mode === 'uw', tpl = document.createElement('template');
+  ($('.frz .rt', view) as HTMLElement).innerHTML = pills();
+  const tb = $('.frz .tb', view) as HTMLElement; tpl.innerHTML = toolbar(); const ntb = tpl.content.firstElementChild as HTMLElement; tb.replaceWith(ntb); bindToolbar(ntb);
+  const dp = $('#depth', view) as HTMLElement, dh = $(':scope > .card-h', dp) as HTMLElement;
+  if (dp.getAttribute('aria-label') !== (uw ? W.scatter.uw : W.scatter.pf)) {
+    dp.setAttribute('aria-label', uw ? W.scatter.uw : W.scatter.pf);
+    tpl.innerHTML = `<div class="card-h"><div class="ttl"><h3>${uw ? W.scatter.uw : W.scatter.pf}${fwx('depth', W.scatter.expand)}</h3><span class="ttl-s">${uw ? W.scatter.uwSub : W.scatter.pfSub}</span></div><span class="pctl">${topSeg(uw)}</span></div>`;
+    const nh = tpl.content.firstElementChild as HTMLElement; dh.replaceWith(nh); wireTop(nh);
+  }
+  // the Stocks card: its head (the count, the ticker picker), the table in its box, its foot
+  const stk = $('#stk', view) as HTMLElement, tw = $('.tbl-wrap', stk) as HTMLElement;
+  tpl.innerHTML = tableHtml; const ns = tpl.content.firstElementChild as HTMLElement;
+  ($(':scope > .card-h', stk) as HTMLElement).replaceWith($(':scope > .card-h', ns) as HTMLElement);
+  ($('#mt', tw) as HTMLElement).replaceWith($('#mt', ns) as HTMLElement);
+  ($(':scope > .tbl-foot', stk) as HTMLElement).replaceWith($(':scope > .tbl-foot', ns) as HTMLElement);
+  bindToolbar($(':scope > .card-h', stk) as HTMLElement); wireStk();
+  if (!keepScroll) tw.scrollTop = 0;
+  $$('.crl', view).forEach(b => { b.innerHTML = crlInner(b.dataset.c as string) });
+  drawCharts(res, true);
+  sizeTable(); vPaint(true);
 }
 /** the stocks row fills the window under the frozen header on a wide screen (the table alone since 2026-12-05) */
 function sizeTable() {
@@ -186,20 +285,33 @@ function sizeTable() {
   if (dg && fz) dg.style.height = innerWidth > 1000 ? Math.max(480, innerHeight - fz.offsetHeight - 16 - parseFloat(getComputedStyle(view).paddingBottom)) + 'px' : '';
 }
 /** the Charts row: the scatter and the selected stock's cards (none while the row is shut: drawn when it opens) */
-function drawCharts(res: Res = result()) {
+/** what the scatter and the cards showed when last drawn: a light drawing (new figures) skips a chart whose own data
+    did not change (an Accumulation filter keeps the selected stock's cards; a Show filter that keeps the same stocks and
+    figures keeps the scatter) */
+const SIG = { sc: '', cd: '' };
+function drawCharts(res: Res = result(), light = false) {
   if (UI.COLL.charts) { chartsStale = true; return }
   chartsStale = false;
   const sc = $('#sc', view), scn = $('#scn', view); if (!sc || !scn) return;
-  if (res.waiting || res.failed) scn.textContent = res.waiting ?? '';
-  else drawScatter(sc, res.rows, res.mode, scn);
-  drawCards(res);
+  const sig = res.waiting ?? res.failed?.message ?? `${res.mode}|${UI.TOP}|${res.rows.map(r => `${r.t}:${r.val}:${r.dpt}:${r.n}`).join(',')}`;
+  if (!light || sig !== SIG.sc || !$(':scope > svg', sc)) {
+    SIG.sc = sig;
+    if (res.waiting || res.failed) { $(':scope > svg', sc)?.remove(); scn.textContent = res.waiting ?? '' }
+    else drawScatter(sc, res.rows, res.mode, scn);
+  } else scattersSelect();
+  // a light drawing shows the table and the scatter first; the cards (two charts) a frame later
+  if (light) afterPaint(() => drawCards(result(), true)); else drawCards(res);
 }
 /** the selected stock's two cards (the cost card and the inventory card) */
-function drawCards(res: Res = result()) {
+function drawCards(res: Res = result(), light = false) {
   if (UI.COLL.charts) { chartsStale = true; return }
   const trap = $('#trap', view), inv = $('#invc', view); if (!trap || !inv) return;
   // the period's figures still coming (or not readable): the cards say so, never "no stock" (D-12)
   const note = res.waiting ?? res.failed?.message ?? null;
+  const F = S.F, per = res.per, d0 = S.SEL ? S.stocks.get(S.SEL) : null;
+  const sig = note ?? `${S.version}|${S.SEL}|${per?.from}|${per?.to}|${F.typ}|${F.st}|${F.beh}|${F.brk.join(',')}|${d0?.v ? 'v' : d0?.err ? 'e' : ''}`;
+  if (light && sig === SIG.cd && trap.firstElementChild) return;
+  SIG.cd = sig;
   if (note) { for (const [el, h] of [[trap, W.trap.title], [inv, W.inv.titleNone]] as [HTMLElement, string][]) { (el as HTMLElement & { _lwc?: { remove(): void } | null })._lwc?.remove(); el.innerHTML = `<div class="card-h"><h3>${esc(h)}</h3></div><div class="tc-empty" role="status">${esc(note)}</div>` } return }
   const r = res.rows.find(x => x.t === S.SEL) ?? null, d = r ? detail(r.t) : null;
   renderTrap(trap, r, d); renderInv(inv, r, d);
@@ -212,9 +324,12 @@ function wireCards() {
   const ot = $('#openT', view); if (ot) ot.onclick = () => S.api.nav('terminal', S.SEL as string);
 }
 /** the table's clicks and keys, on its box (the table inside may be drawn again: a sort) */
-function wireTable(tw: HTMLElement, uw: boolean) {
-  const curDir = () => (UI.SORT.k ? UI.SORT.dir : uw ? 1 : -1);
-  const sortBy = (k: string) => { if ((UI.SORT.k || 'unr') === k) UI.SORT = { k, dir: -curDir() }; else UI.SORT = { k, dir: ASC_FIRST(k, uw) ? 1 : -1 }; redrawTable(); ($(`#mt th[data-k="${CSS.escape(k)}"]`, view) as HTMLElement)?.focus() };
+function wireTable(tw: HTMLElement) {
+  const curDir = () => (UI.SORT.k ? UI.SORT.dir : result().mode === 'uw' ? 1 : -1);
+  const sortBy = (k: string) => { if ((UI.SORT.k || 'unr') === k) UI.SORT = { k, dir: -curDir() }; else UI.SORT = { k, dir: ASC_FIRST(k, result().mode === 'uw') ? 1 : -1 }; redrawTable(); ($(`#mt th[data-k="${CSS.escape(k)}"]`, view) as HTMLElement)?.focus() };
+  // a row pressed: its stock's data is asked for at once, a click's worth before the click (the user 2026-12-06: "klik
+  // ticker ... lama munculnya chart"); the click asks for the same stock (only a press dragged away reads one not opened)
+  tw.addEventListener('pointerdown', e => { const tr = (e.target as HTMLElement).closest('#mt tbody tr[data-t]') as HTMLElement | null; if (tr && e.button === 0) loadStock(tr.dataset.t as string) });
   tw.addEventListener('click', e => {
     const tg = e.target as HTMLElement, th = tg.closest('#mt th.sort') as HTMLElement | null;
     if (th) { sortBy(th.dataset.k as string); return }
@@ -230,7 +345,8 @@ function wireTable(tw: HTMLElement, uw: boolean) {
     const t = tg.dataset.t as string;
     if (e.key === 'Enter') { e.preventDefault(); setSel(t); fwOpen('stock', t); return }
     if (e.key === ' ') { e.preventDefault(); setSel(t, true); return }
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const n = (e.key === 'ArrowDown' ? tg.nextElementSibling : tg.previousElementSibling) as HTMLElement | null; if (n?.dataset.t) setSel(n.dataset.t, true) }
+    // by the table's order, not the next element: a long table's body holds a window of its rows
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const i = TB.rows.findIndex(r => r.t === t), n = TB.rows[i + (e.key === 'ArrowDown' ? 1 : -1)]; if (i >= 0 && n) setSel(n.t, true) }
   });
 }
 
@@ -240,6 +356,7 @@ function redrawTable() {
   const old = $('#mt', view); if (!old) return;
   const tpl = document.createElement('template'); tpl.innerHTML = mainTable(result());
   const nt = tpl.content.querySelector('#mt'); if (nt) old.replaceWith(nt);
+  vPaint();
 }
 /** a stock selected (a row, a dot, a window's row, the search): its row's mark, the scatters' marker, its cards, and a
     window that shows the selected stock; the table and the scatter are not drawn again. `focus`: the row takes the focus
@@ -249,7 +366,7 @@ export function setSel(t: string, focus = false, reveal = focus) {
   const prev = S.SEL; S.SEL = t;
   if (UI.INVT !== S.SEL) { UI.INVSEL = null; UI.INVHIDE.clear(); UI.INVT = S.SEL }
   $$('#mt tbody tr.on', view).forEach(tr => { if (tr.dataset.t !== t) { tr.classList.remove('on'); tr.setAttribute('aria-selected', 'false'); tr.tabIndex = -1 } });
-  const row = $(`#mt tbody tr[data-t="${CSS.escape(t)}"]`, view);
+  const row = reveal ? rowEl(t) : $(`#mt tbody tr[data-t="${CSS.escape(t)}"]`, view);
   if (row) { row.classList.add('on'); row.setAttribute('aria-selected', 'true'); row.tabIndex = 0; if (reveal) row.scrollIntoView({ block: 'nearest' }); if (focus) row.focus({ preventScroll: !reveal }) }
   scattersSelect();
   if (prev !== t) drawCards();
@@ -264,7 +381,7 @@ function toggleRow(k: string) {
   row.classList.toggle('shut', shut); b.innerHTML = crlInner(k); b.setAttribute('aria-expanded', String(!shut));
   b.title = shut ? W.ribbon.show(label.toLowerCase()) : W.ribbon.hide(label.toLowerCase());
   if (!shut && k === 'charts' && chartsStale) drawCharts();
-  if (!shut && k === 'stocks') sizeTable();
+  if (!shut && k === 'stocks') { sizeTable(); vPaint() }
 }
 /** a stock's data arrived (or Try again): the cards of the selected stock and a window that shows it */
 function stockArrived(t: string) {
@@ -317,16 +434,22 @@ export function render(keepScroll = false) {
 
 /* ---------- the ticker search (search.ts; the user 2026-12-06) ---------- */
 /** a popover, a menu, Alt+B's picker or a window holds the keyboard: typing does not open the search */
-const busy = () => searchOpen() || !!FW || menuOpen() || rsOpen() || !!document.querySelector('.pk,.cusp,.bgm');
+/** a popover, a menu or Alt+B's picker holds the keyboard: typing does not open the search. An open window does not (the
+    user 2026-12-06: "kalau kita buka detail stocks, maka kita tidak bisa menggunakan fitur type keyboard untuk search by
+    ticker. Saya minta untuk di-enable juga di expandable panel ini") */
+const busy = () => searchOpen() || menuOpen() || rsOpen() || !!document.querySelector('.pk,.cusp,.bgm');
 /** the search over the page's universe; a pick selects the stock as a row click does (its row in view and focused), or,
-    when the filters leave it out of the table, opens its stock window (which shows it whatever the filters) */
+    when the filters leave it out of the table, opens its stock window (which shows it whatever the filters). With the
+    stock window open, a pick switches the window to that stock and selects it on the page */
 function openPalette(seed: string) {
   const u = S.u; if (!u) return;
   const listed = new Set(result().rows.map(r => r.t));
   openSearch(seed, {
     stocks: [...u.info.values()].map(i => ({ t: i.t, name: i.name, sector: i.sector })), listed: t => listed.has(t), logo,
     pick: t => {
+      if (FW?.id === 'stock') { FW.arg = t; history.replaceState(null, '', `#/stock/${t}`); setSel(t); fwDraw(); return }
       if (!listed.has(t)) { fwOpen('stock', t); return }
+      if (FW) { setSel(t); return }
       if (UI.COLL.stocks) toggleRow('stocks');
       setSel(t, true, true);
     },
@@ -340,8 +463,8 @@ function wire() {
       if (searchClose()) { e.preventDefault(); e.stopPropagation(); return }
       if (rsEnd() || cusClose()) { e.preventDefault(); e.stopPropagation(); return }
       if (menuOpen()) { bgClose(); e.preventDefault(); return }
-      if (document.querySelector('.pk')) { const b = $('.pkb[aria-expanded="true"]'); closePicker(); b?.focus(); e.preventDefault(); return }
-      if (FW) { e.preventDefault(); fwClose() }
+      if (document.querySelector('.pk')) { const b = $(PK_OWNERS); closePicker(); b?.focus(); e.preventDefault(); return }
+      if (FW) { e.preventDefault(); if (!fwUnpin()) fwClose() }
       return;
     }
     // the ticker search: a letter or a digit typed outside a field, or Ctrl K / ⌘ K (search.ts opensOn)
@@ -376,6 +499,7 @@ function wire() {
   let rt = 0;
   addEventListener('resize', () => { fit(); clearTimeout(rt); rt = window.setTimeout(() => render(true), 120) });
   addEventListener('hashchange', route);
+  view.addEventListener('scroll', vScroll, { passive: true });
   if (document.fonts) document.fonts.ready.then(() => { if (S.status === 'ready') render(true) });
 }
 export function start(api: PnlApi, el: HTMLElement) {

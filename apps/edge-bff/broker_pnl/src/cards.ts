@@ -69,7 +69,11 @@ export function drawScatter(cv: HTMLElement, rows: M.Row[], mode: 'uw' | 'pf', n
   // UD130 (the user 2026-12-06: "Hanya yang terbesar"): the top N by the size the chart shows are drawn in full and
   // labelled, the rest faint behind them; the selected stock is always drawn and marked, inside the top N or not, on a
   // layer of its own over them (a selection redraws that layer only)
-  const top = M.topBySize(pts, topN(UI.TOP)), full_ = (t: string) => top.has(t) || t === S.SEL;
+  // zoomed in (the user 2026-12-06: "kalau zoom in, in enough, keluarin saja nama tickernya"), the top N are the largest of
+  // the stocks in view, so a closer view draws and labels more of its own stocks; at the full view, of all of them
+  const N = topN(UI.TOP), topAll = M.topBySize(pts, N);
+  let top = topAll;
+  const full_ = (t: string) => top.has(t) || t === S.SEL;
   cv.querySelector(':scope > svg')?.remove();
   SCATTERS.set(cv, { sel: () => drawSel(), redraw: () => drawScatter(cv, rows, mode, noteEl, opt) });
   if (!pts.length) { noteEl.textContent = W.scatter.empty; cv.classList.add('nodata'); const z = cv.querySelector(':scope > .zrs') as HTMLElement | null; if (z) z.hidden = true; return }
@@ -117,6 +121,7 @@ export function drawScatter(cv: HTMLElement, rows: M.Row[], mode: 'uw' | 'pf', n
     for (const v of wt.out) { const x = X(v); s += `<line x1="${x}" x2="${x}" y1="${T}" y2="${T + ih}" stroke="${Math.abs(v) < 1e-9 ? 'var(--chart-base)' : 'var(--chart-grid)'}"/><text class="ax" data-ax="x" x="${x}" y="${T + ih + 15}" text-anchor="middle">${Math.abs(v) < 1e-9 ? '0%' : (v < 0 ? M.MINUS : '+') + Math.abs(v).toFixed(dp) + '%'}</text>` }
     s += `<g clip-path="url(#${cid})"><line x1="${X(medX)}" x2="${X(medX)}" y1="${T}" y2="${T + ih}" stroke="var(--chart-base)" stroke-dasharray="3 3"/><line x1="${L}" x2="${w - Rr}" y1="${Y(medY)}" y2="${Y(medY)}" stroke="var(--chart-base)" stroke-dasharray="3 3"/>`;
     P2 = pts.map(p => ({ p, vx: p.dpt * 100, vy: Math.log10(Math.abs(p.val)) })).filter(o => full || (o.vx >= V.x0 && o.vx <= V.x1 && o.vy >= V.y0 && o.vy <= V.y1)).map(o => ({ p: o.p, x: X(o.vx), y: Y(o.vy) }));
+    top = full ? topAll : M.topBySize(P2.map(o => o.p), N);
     if (mode === 'uw') s += `<rect x="${L}" y="${T}" width="${Math.max(0, X(medX) - L)}" height="${Math.max(0, Y(medY) - T)}" fill="var(--red)" opacity=".05"/>`;
     // the faint ones first, then the top N (the selected stock's marker is its own layer, drawSel)
     P2.forEach(o => { if (!top.has(o.p.t)) s += `<circle class="bgd" data-t="${esc(o.p.t)}" cx="${o.x.toFixed(1)}" cy="${o.y.toFixed(1)}" r="2.4"/>` });
@@ -137,7 +142,7 @@ export function drawScatter(cv: HTMLElement, rows: M.Row[], mode: 'uw' | 'pf', n
     cv.insertAdjacentHTML('afterbegin', s + '<g class="selg"></g></svg>');
     cv.querySelectorAll(':scope > svg').forEach((x, i) => { if (i) x.remove() });
     const inView = full ? pts.length : P2.length;
-    const notes = [!full ? W.scatter.inView(inView, pts.length) : top.size < pts.length ? W.scatter.topNote(top.size, pts.length) : '', hidden ? W.scatter.hidden(hidden) : ''];
+    const notes = [!full ? (top.size < inView ? W.scatter.inViewTop(inView, pts.length, top.size) : W.scatter.inView(inView, pts.length)) : top.size < pts.length ? W.scatter.topNote(top.size, pts.length) : '', hidden ? W.scatter.hidden(hidden) : ''];
     noteEl.innerHTML = notes.some(Boolean) ? notes.map(x => `<span>${esc(x)}</span>`).join('') : '';
     const sv = cv.querySelector(':scope > svg') as SVGSVGElement; ax = axHover(sv, [L, w - Rr]);
     drawSel();

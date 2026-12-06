@@ -38,7 +38,10 @@ as for terminal-api's page queries. Empty, the queries go to terminal-api as bef
 (terminal_access.check: the plan's tickers and datasets) before terminal-api is asked, reads only the files its window
 needs (a yearly file of an earlier year, or the broker archive when the yearly files cover the window, is never
 downloaded), checks each file's bytes against the sha256 the bundle announced, and keeps the checked bytes by sha256
-(CACHE_BYTES) so a stock opened again downloads nothing. The answer is gzip JSON (Content-Encoding gzip):
+(CACHE_BYTES) so a stock opened again downloads nothing. The files of one stock are read at once (not one after the
+other), and their inflating, the answer's building and its gzip run in a thread, so the event loop serves the other
+requests meanwhile; the gzip answer is kept (ANSWERS) and sent again as it is (the user 2026-12-06: "klik ticker ... lama
+munculnya chart"; a cold stock waited for its four files in turn). The answer is gzip JSON (Content-Encoding gzip):
 
   {"ticker", "site": "beta"|"live", "from": first date shown, "through": {"price", "broker"} (newest dates),
    "price":  {"columns": ["d","o","h","l","c"], "d": [...], ...}        final daily prices, oldest first
@@ -96,7 +99,7 @@ REGULAR = 'Regular'
 FILE_BYTES = 64 * 1024 * 1024          # one published file at most (gzip)
 JSON_BYTES = 512 * 1024 * 1024         # its JSON at most
 CACHE_BYTES = 96 * 1024 * 1024         # the checked gzip bytes kept by sha256 (oldest first)
-ANSWERS = 12                           # the stock answers kept (ticker, window, the files' sha256s)
+ANSWERS = 32                           # the stock answers kept, gzip (ticker, window, the files' sha256s): ~0.3-0.5 MB each
 GZIP_ABOVE = 64 * 1024                 # a relayed JSON answer larger than this is sent gzip
 TIMEOUT, CUSTOM_TIMEOUT = 30, 75       # seconds; terminal-api's custom query may take 60 s (CONTRACT.md section 5)
 # The beta's Custom answer is large (dev job f0630e2c: 27 MB for 3M, 76 MB for YTD): parsing it here would hold millions
@@ -277,6 +280,18 @@ def stock_doc(ticker, site, start, docs, basis_locked):
             'basis': basis, **({'basis_locked': True} if basis_locked else {})}
 
 
+def stock_answer(ticker, site, start, bodies, basis_locked):
+    """The gzip bytes of the stock window's answer from the checked gzip files {dataset: [bytes, ...]} (oldest first),
+    or None when the window holds no price; raises ValueError for a file that is not the JSON it should be. CPU only
+    (inflate, stock_doc, dumps, gzip: about 0.2 s for a large stock): run in a thread."""
+    docs = {name: [gunzip(b) for b in bodies_] for name, bodies_ in bodies.items()}
+    doc = stock_doc(ticker, site, start, docs, basis_locked)
+    if not doc['price']['d']:
+        return None
+    raw = json.dumps(doc, separators=(',', ':'), allow_nan=False).encode()
+    return gzip.compress(raw, compresslevel=6, mtime=0)
+
+
 def gz_json(data, status=200):
     raw = json.dumps(data, separators=(',', ':'), allow_nan=False).encode()
     if len(raw) <= GZIP_ABOVE:
@@ -293,7 +308,7 @@ class BrokerPnl:
         self.files = PageFiles(settings, FAMILY, NAME, 'Broker P&L', NAMES)
         self.http, self.slow, self.worker = None, None, None
         self.bodies: OrderedDict[str, bytes] = OrderedDict()       # sha256 -> checked gzip bytes
-        self.answers: OrderedDict[tuple, bytes] = OrderedDict()    # (ticker, from, shas) -> the answer's JSON
+        self.answers: OrderedDict[tuple, bytes] = OrderedDict()    # (ticker, from, shas) -> the answer, gzip
 
     async def aclose(self):
         await self.files.aclose()
@@ -462,29 +477,33 @@ class BrokerPnl:
         cached = self.answers.get(key)
         if cached is None:
             sent = terminal_access.headers(self.settings, p)
-            docs = {}
+            jobs = [(name, f) for name, files in picks.items() for f in files]
             try:
-                for name, files in picks.items():
-                    for f in files:
-                        body = await self.read(p, sent, f)
-                        if body is None:
-                            return failure('UNAVAILABLE', 503)
-                        docs.setdefault(name, []).append(gunzip(body))
-                doc = stock_doc(ticker, self.settings.site, start, docs, bool((sets.get('events') or {}).get('locked')))
+                # every file at once (a cold stock waited for each in turn); the first failure is raised as before
+                got = await asyncio.gather(*(self.read(p, sent, f) for _, f in jobs), return_exceptions=True)
+                for g in got:
+                    if isinstance(g, BaseException):
+                        raise g
+                if any(g is None for g in got):
+                    return failure('UNAVAILABLE', 503)
+                bodies = {}
+                for (name, _), body in zip(jobs, got):
+                    bodies.setdefault(name, []).append(body)
+                cached = await asyncio.to_thread(stock_answer, ticker, self.settings.site, start, bodies,
+                                                 bool((sets.get('events') or {}).get('locked')))
             except ValueError as e:
                 logger.warning(json.dumps({'event': 'broker_pnl_file_damaged', 'ticker': ticker, 'why': str(e)[:80]}))
                 return failure('FILE_DAMAGED', 502, {'ticker': ticker})
             except (httpx.HTTPError, httpx.InvalidURL, KeyError, TypeError, IndexError, OSError, EOFError):
                 return failure('UNAVAILABLE', 503)
-            if not doc['price']['d']:
+            if cached is None:
                 return failure('NO_PRICE', 404, {'ticker': ticker})
-            cached = json.dumps(doc, separators=(',', ':'), allow_nan=False).encode()
             self.answers[key] = cached
             while len(self.answers) > ANSWERS:
                 self.answers.popitem(last=False)
         else:
             self.answers.move_to_end(key)
-        return Response(gzip.compress(cached, compresslevel=6, mtime=0), media_type='application/json',
+        return Response(cached, media_type='application/json',
                         headers={'Content-Encoding': 'gzip', 'Cache-Control': 'private, no-store'})
 
     def routes(self, app, auth):
@@ -522,5 +541,5 @@ class BrokerPnl:
         app.post(f'/api/v1/{LAB}/custom', name='broker_pnl_custom')(broker_pnl_custom)
 
 
-__all__ = ['BrokerPnl', 'NAME', 'BETA', 'LIVE', 'window_from', 'chosen', 'stock_doc', 'aggregate_request',
+__all__ = ['BrokerPnl', 'NAME', 'BETA', 'LIVE', 'window_from', 'chosen', 'stock_doc', 'stock_answer', 'aggregate_request',
            'custom_request']

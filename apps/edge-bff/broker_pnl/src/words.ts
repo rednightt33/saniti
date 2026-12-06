@@ -38,6 +38,23 @@ export const W = {
     noMatch: 'No match', cancel: 'Cancel', apply: (n: number) => (n ? `Apply · ${n}` : 'Apply · all'), remove: (v: string) => `Remove ${v}`,
     allSectors: 'All sectors', sector: 'Sector', openStock: 'Open a stock',
   },
+  // the Stocks table's ticker filter (the user 2026-12-06): a search box, its picker a floating panel; Ctrl K / ⌘ K is the
+  // page's jump to one stock, not this
+  // the Universe filter (the user 2026-12-06: "filter by sektor, by industry, ataupun by index")
+  uni: {
+    label: 'Universe', all: 'All stocks', panel: 'Sector, industry and index', search: 'Search a sector, industry or index',
+    edit: 'Change the sector, industry and index filter', clear: 'Clear the sector, industry and index filter',
+    groups: { sector: 'Sector', industry: 'Industry', index: 'Index' } as Record<string, string>,
+    many: (g: string, n: number) => `${n} ${g === 'sector' ? 'sectors' : g === 'industry' ? 'industries' : 'indexes'}`,
+    on: (n: number) => `${n} picked`, asOf: (d: string) => `Members as of ${d}`,
+    noLists: 'The index lists are not in this publication yet: the next one carries them.',
+    match: (n: number, of: number) => `${n} of ${of} stocks match`,
+    tip: 'Picks in one group: any of them. Picks in two groups: both.',
+  },
+  tkq: {
+    ph: 'Filter by ticker or company', more: 'Add or change tickers', label: 'Filter the Stocks table by ticker',
+    clear: 'Clear the ticker filter', panel: 'Filter the table by ticker', hint: 'Drag to move', drag: 'Drag the panel by its head or any free area',
+  },
   cus: {
     // the popover (the user 2026-12-06: "ugly pop up window"): fields, a calm hint of the bounds, a short inline error
     from: 'From', to: 'To', altb: 'over a price chart, then drag across the days', or: 'Or press',
@@ -88,8 +105,10 @@ export const W = {
     top: 'Stocks drawn in full',
     topL: { '30': 'Top 30', '100': 'Top 100', all: 'All' } as Record<string, string>,
     topTip: (v: string, uw: boolean, labels: number) => (v === 'all' ? `Every stock drawn in full; the ${labels} ${uw ? 'largest losses' : 'largest gains'} labelled`
-      : `The ${v} stocks with the ${uw ? 'largest underwater loss' : 'largest paper gain'} drawn and labelled; the rest as faint dots`),
+      : `The ${v} stocks with the ${uw ? 'largest underwater loss' : 'largest paper gain'} in view drawn and labelled; the rest as faint dots. Zoomed in, the ${v} largest of the stocks in view`),
     topNote: (n: number, of: number) => `Top ${n} of ${of} stocks · the rest faint`,
+    // the user 2026-12-06 ("kalau zoom in, in enough, keluarin saja nama tickernya"): zoomed, the top N are those in view
+    inViewTop: (a: number, b: number, n: number) => `${a} of ${b} stocks in view · the ${n} largest in full, the rest faint`,
   },
   trap: {
     title: 'Close and avg cost', expand: 'broker cost chart',
@@ -130,6 +149,7 @@ export const W = {
   },
   pos: { key: 'Broker', beh: 'Behaviour', inv: 'Lots', avg: 'Avg cost', pct: '%', unreal: 'Potential unrealized', real: 'Potential realized' },
   stock: {
+    searchOther: 'Search a ticker or company',
     stockL: 'Stock', brokerL: 'Broker', periodL: 'Calculation period', sessions: (n: number) => `${n} sessions`,
     periodTip: 'Average cost, lots and P&L count the buys and sells in this period. Change it here, or press Alt + B over the chart and drag.',
     pageNote: 'Broker and period are the page filters: changing them changes the page too.',
@@ -148,6 +168,9 @@ export const W = {
   },
   lw: {
     price: 'Price (Rp)', netLots: 'Net lots', date: 'Session date', pane: 'Group net lots per session', cumPane: '— cumulative (own scale)',
+    paneSel: (what: string) => `Net lots per session · ${what}`,
+    selNet: 'Net',
+    netsOut: 'Every broker-side together nets to 0 lots each session: each lot one bought, another sold. Pick an Investor, a Show or a Broker filter, or a group of brokers, to see one side of the trade.',
     groupNet: 'Group net', cumulative: 'Cumulative', outside: 'outside the period', closeOnly: ' · close only (no open/high/low in the data)',
     noLib: 'The chart could not be drawn.',
     day: { buy: 'buy', sell: 'sell', lots: 'lots', close: 'close', buyers: 'Top net buyers', sellers: 'Top net sellers', none: 'none',

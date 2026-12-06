@@ -8903,7 +8903,7 @@ in its staleness check.
   line 610. Fourth recurrence: a script that moves the pointers by each file's line diff (the one used here, in the
   session's scratchpad) is proposed to the user (M585).
 
-### M599 — Onboarding documents still said 53 indicators, the next id I54 and the Screener "BRANCH, not deployed" (2026-12-06; fixed in `8a262d8` on the branch, documentation only, nothing deployed; tested by its author only)
+### M602 — Onboarding documents still said 53 indicators, the next id I54 and the Screener "BRANCH, not deployed" (2026-12-06; fixed in `8a262d8` on the branch (its commit message says M599: another session took that number on `main` the same day), documentation only, nothing deployed; tested by its author only)
 
 - **Symptom:** the user's review of `main` before new indicators (2026-12-06): `INDICATOR_BETA_TO_LIVE.md` gave the next
   id as "I54 after I53" and pinned counts of 53, while `indRegistry.json` holds I01-I60 (122 outputs) and the page tests
@@ -8927,7 +8927,60 @@ in its staleness check.
 - **Lesson:** a document states a count or a next id with its date and the file it is read from; a release that moves a
   test's pin also searches the guides for the old number.
 
-### M598 — CI records and screener-worker red on the branch: a ledger row named an agent's pre-cherry-pick hash, and two onboarding pointers moved (2026-12-06; fixed in `569143fd` on the branch; tested by its author only)
+### M601 — Broker P&L: a stock opened for the first time took about 4 s, its files read one after another (2026-12-06; fixed in `c81edd5d` on the branch, not deployed; tested by its author only)
+
+- **Symptom (the user on the beta, 2026-12-06):** "Misalkan saya klik satu ticker di table. It takes quite a while to
+  display chart". Measured on the beta from this container: `GET /api/v1/broker_pnl/stock/TLKM` cold 4,047 ms (2.14 MB),
+  again 346 ms; WMUU, MANG, EMAS 212-300 ms.
+- **Root cause (verified):** `apps/edge-bff/app/broker_pnl.py` `stock()` downloaded a stock's files (price pack, the
+  broker years, events) one after another, and inflated, built and gzipped the answer on the event loop (about 0.2 s of
+  CPU for a large stock, gzip on every request, warm ones too). The browser's part is about 20 ms (parse, prepare, walk;
+  62-77 ms to both cards drawn), measured on the captured real answers. **Class:** independent reads awaited in turn and
+  CPU work on a request's event loop; the same route shape is the Terminal relay's (not touched: "Terminal jangan
+  disentuh").
+- **Solution:** the files of one stock are read at once (`asyncio.gather`), the inflating, building and gzip run in a
+  thread (`stock_answer`), the gzip answer is kept (32) and sent again as is, and the page starts the read on the row's
+  press. Test with five files at 0.3 s each: 1.51 s → 0.30 s, five reads at once; a warm send does no gzip. The real cold
+  time is measured after the deploy.
+- **Status:** FIXED on the branch (`c81edd5d`). Tested by its author only.
+- **Lesson:** reads that do not depend on each other start together; CPU work of a request leaves the event loop.
+
+### M600 — Broker P&L: at the default filters the group is every broker-side, so its net lots are 0 every session (2026-12-06; open: what the group figures show is the user's decision, UD140; the pane's note in `751f6984` on the branch)
+
+- **Symptom (the user on the beta, 2026-12-06):** "net lotsnya kok kosong yah": the stock window's "Group net lots per
+  session — cumulative (own scale)" pane is a flat 0 line for BREN 3M.
+- **Root cause (verified on the beta's real answers, 2026-12-06):** at the page's defaults (Show All, Investor All, All
+  brokers) the group is every Regular-board broker-side of the stock; every lot one side buys another side sells, so the
+  sum per session is exactly 0. BREN 3M and BBCA 3M: 0 on all 63 sessions; Foreign alone up to 386,676 (BREN) and
+  4,478,351 (BBCA) lots, Domestic its exact mirror (`scratchpad/bpreal/probe2.ts` over the captured stock answers).
+  **Class:** a group figure defined over "the selected sides" whose default selection is the whole market; the same holds
+  for the Stocks table's "Group net lots" (0 for every stock at the defaults), and "Net ÷ value", "Corr." and the up share
+  at the defaults rest only on the differences between buy and sell average prices, not on direction. The code computes
+  what the prototype defines; the definition is the open part.
+- **Solution so far:** the pane says in plain words why it is empty and how to see a direction (pick an Investor, Show or
+  Broker filter or a broker group) instead of a flat line; `tests/lots.test.ts` compares the pane with sums read from the
+  answer's rows. What the group figures show at the defaults is UD140.
+- **Status:** OPEN (UD140).
+- **Lesson:** a "group" figure is checked at its default selection on real data; a sum over every counterparty of a market
+  is zero by construction.
+
+### M599 — Broker P&L: a sort or a filter rebuilt the whole 849-row table (about 0.4 s per click) (2026-12-06; fixed in `751f6984` on the branch, not deployed; tested by its author only)
+
+- **Symptom (the user on the beta, 2026-12-06):** "untuk sort table juga rada lama, kayak ada delay"; "pas ngefilter disini
+  juga kayaknya rada berat, ada delay".
+- **Root cause (verified by the page agent's profile at 849 rows):** each sort and each filter rebuilt and laid out every
+  row of the table (about 290 ms of layout per sort) and redrew the scatter and cards even when their data had not
+  changed; the M597 fix had been measured on a 312-stock fixture, where the cost did not show. **Class:** a page drawing
+  all of a long list at once, measured below its real size.
+- **Solution:** above 160 rows the body draws only the rows in view plus 30 each way (column widths and scroll height
+  kept); a filter updates the toolbar, table, card heads and counts in place, the scatter and cards only when their data
+  changed; one shared number formatter. Median at 849 rows (click to next frame): sort 413 → 41 ms; Show 401 → 105 ms;
+  Investor 412 → 81 ms; Accumulation 433 → 68 ms; Period 530 → 67 ms; Behaviour 410 → 101 ms (done 652 ms with the
+  worker); look-check guards V3-V4 at 849 rows.
+- **Status:** FIXED on the branch (`751f6984`). Tested by its author only.
+- **Lesson:** a page's speed is measured at the real size of its data, and a long list never draws every row.
+
+### M598 — CI records and screener-worker red on the branch: a ledger row named an agent's pre-cherry-pick hash, and two onboarding pointers moved (2026-12-06; fixed in `569143fd`, on the beta since 2026-12-06 (`6237921f`), a test and records; tested by its author only)
 
 - **Symptom:** CI at `c615ca8b`: job records, `scripts/tests/test_recheck_ledger.py:91` "fix commits not in git:
   ['1088c50a']"; job screener-worker, `onboarding_pointers.test.ts`: `main.py:920` (`screeners.routes`) and
@@ -8945,7 +8998,7 @@ in its staleness check.
 - **Lesson:** after a cherry-pick, records name the commit the branch holds; a check that something exists in git checks
   the branch's history, not the object store.
 
-### M597 — Broker P&L page: every click redrew the whole page (slow row pick, rail collapse, group open, Top N) (2026-12-06; fixed in `bfd0b0c9` on the branch, not deployed; tested by its author only)
+### M597 — Broker P&L page: every click redrew the whole page (slow row pick, rail collapse, group open, Top N) (2026-12-06; fixed in `bfd0b0c9`, on the beta since 2026-12-06 (`6237921f`); tested by its author only)
 
 - **Symptom (the user on the beta, 2026-12-06):** "kalau klik tidak perlu merubah whole chart karena akan berat"; "laggy buka
   underwater dan in profit drop down"; "wrong in terms of interaction, bahkan yang tidak memerlukan perhitungan. misal klik
@@ -8967,7 +9020,7 @@ in its staleness check.
 - **Lesson:** a page separates what new data draws from what a view choice changes; a click that computes nothing must
   not draw what it did not change.
 
-### M596 — CI edge-bff red on the branch: the shell copy was built with an esbuild found outside the Terminal's node_modules (2026-12-06; fixed in `368ab7d2` on the branch, not deployed; tested by its author only)
+### M596 — CI edge-bff red on the branch: the shell copy was built with an esbuild found outside the Terminal's node_modules (2026-12-06; fixed in `368ab7d2`, on the beta since 2026-12-06 (`6237921f`), a build script; tested by its author only)
 
 - **Symptom:** CI on the session branch at `869818c5`: job edge-bff failed, `tests/test_shell_copy_build.py:37`
   "static/edge-session.js is not the build of shared/edge-session.ts: run node shared/build-shell.mjs" (1 failed).
@@ -8986,7 +9039,7 @@ in its staleness check.
 - **Lesson:** a build that writes a committed file loads its tool from one pinned place and checks the version; it never
   lets module resolution pick whatever is installed further up.
 
-### M595 — CI terminal-api red on the branch: a commented service block in railway.ts was read as a service (2026-12-05; fixed in `b87b19f4` on the branch, not deployed: a test only; tested by its author only)
+### M595 — CI terminal-api red on the branch: a commented service block in railway.ts was read as a service (2026-12-05; fixed in `b87b19f4`, on the beta since 2026-12-06 (`6237921f`), a test only; tested by its author only)
 
 - **Symptom:** CI on the session branch at `8b8ab0d2`: job terminal-api failed, 1 of 201,
   `test_railway_healthcheck_probes_the_port_the_app_listens_on`: "broker-pnl-worker: healthcheck on port 8080 without
@@ -9034,7 +9087,7 @@ in its staleness check.
 - **Lesson:** a limit the code relies on is tested on the runtime the image really runs; a floating tag is pinned where a
   guarantee depends on its behaviour.
 
-### M593 — The Broker P&L up-share of a group can flip on a session where every trade was at one price (float sum of an exact zero) (2026-12-05; fixed in `179d2c2d` on the branch, not deployed: migration 20261206_051 not applied on dev; tested by its author only)
+### M593 — The Broker P&L up-share of a group can flip on a session where every trade was at one price (float sum of an exact zero) (2026-12-05; fixed in `179d2c2d`, on the beta since 2026-12-06 (`6237921f`); migration 20261206_051 applied on dev (APPLY `0fe63d1c`), the publisher's refresh of 06:54 UTC rewrote the stored figures; tested by its author only)
 
 - **Symptom:** the broker-pnl-worker's equality check against PostgreSQL on dev (job `e404d718`) found 9 of 1,976,577
   values different, all `up_share` of the YTD aggregate with no filter (BUVA, COCO, DUTI, JRPT, KREN, MEJA, PADI, SINI,
@@ -9060,7 +9113,7 @@ in its staleness check.
   refresh rewrites the stored figures). Tested by its author only.
 - **Lesson:** a sign or threshold test over a float sum uses a tolerance in the unit of the data (here 1 rupiah), never 0.
 
-### M592 — The Broker P&L meta file rounded the basis factor to 10 decimals (2026-12-05; fixed in `1d722720` on the branch, not deployed; tested by its author only)
+### M592 — The Broker P&L meta file rounded the basis factor to 10 decimals (2026-12-05; fixed in `1d722720`, on the beta since 2026-12-06 (`6237921f`); terminal-publisher runs it (`f78a4216`) for both sites; tested by its author only)
 
 - **Symptom:** found while building the broker-pnl-worker: the meta file's `basis.rows` factor was written with
   `num(f, 10)` (`apps/terminal-publisher/broker_pnl.py` `build`), so a factor below 0.1 (for example 1/15) lost

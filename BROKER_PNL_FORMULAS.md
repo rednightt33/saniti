@@ -1,6 +1,6 @@
 # Rumus Broker P&L (dev)
 
-<!-- explained-for: broker_pnl.py=906c65a5f5e2122a254cf25fb371d3f7, terminal-api broker_pnl.py=fc9f30a13738f64a5a3bfe9ab13251c2, broker_pnl_criteria.json=08db16191c6633683d4fb0eed4bf22ea, worker figures.ts=8feb39d0bdd22bbe208205747e535e39, worker answers.ts=333fc1a870113b11d7d748c9290d7c9d, worker round.ts=d18627bb0f55ceb69f086a8952151402, feature_09_universe=ce225bc0171edf958da5dbf20ab3d9da, feature_09_sessions=c30849fcdb62dcf7faa6985e55b5ede6, feature_09_walk_step=be7a76555e35c68bda57467b362083af, feature_09_positions=f1a6ea0d3ca719c253665c167a8ae7fd, feature_09_stock_days=3d793e8caadc9d0b8c2f864c4ac8eb3d, feature_09_stock_figures=184a66d9848b393f5fe484b0c7ed2a26, feature_09_aggregate=3919f6f030ff9d5b72754dab5799dd74, refresh_feature_09=080b1e23409975412a772e9e5c5e4320 -->
+<!-- explained-for: broker_pnl.py=7a3626944a3b4b58326eedfbe21bf4fb, terminal-api broker_pnl.py=fc9f30a13738f64a5a3bfe9ab13251c2, broker_pnl_criteria.json=08db16191c6633683d4fb0eed4bf22ea, worker figures.ts=8feb39d0bdd22bbe208205747e535e39, worker answers.ts=333fc1a870113b11d7d748c9290d7c9d, worker round.ts=d18627bb0f55ceb69f086a8952151402, feature_09_universe=ce225bc0171edf958da5dbf20ab3d9da, feature_09_sessions=c30849fcdb62dcf7faa6985e55b5ede6, feature_09_walk_step=be7a76555e35c68bda57467b362083af, feature_09_positions=f1a6ea0d3ca719c253665c167a8ae7fd, feature_09_stock_days=3d793e8caadc9d0b8c2f864c4ac8eb3d, feature_09_stock_figures=184a66d9848b393f5fe484b0c7ed2a26, feature_09_aggregate=3919f6f030ff9d5b72754dab5799dd74, refresh_feature_09=080b1e23409975412a772e9e5c5e4320 -->
 
 Dokumen ini menjelaskan **setiap angka halaman Broker P&L** (tab "Broker P&L" di EDGE) dengan bahasa sederhana dan
 contoh angka asli dev. Pakai dokumen ini saat ingin mengubah rumus, atau saat bertanya dari mana sebuah angka datang.
@@ -59,7 +59,7 @@ harga harian final saja (tanpa data broker, tanpa refresh)
 
 | File | Isinya | Kapan diunduh |
 |---|---|---|
-| `broker_pnl-meta` | tanggal broker (`as_of`), lima periode (awal, jumlah sesi, saham, broker-side, yang masih memegang), daftar sesi sejak 2 Jan 2025, semua saham biasa (nama, sektor, industri), kode broker, keputusan basis yang dipakai (faktor dengan semua digitnya: broker-pnl-worker mengalikan lot dengannya persis seperti SQL; dulu dibulatkan 10 desimal, sehingga faktor di bawah 0,1 kehilangan satu digit), catatan. Sejak UD129 meta tidak lagi menyebut tanggal harga (stempelnya tidak membaca harga sesudah tanggal broker, jadi tanggal itu akan basi); tanggal harga ada di `broker_pnl-returns` | saat halaman dibuka |
+| `broker_pnl-meta` | tanggal broker (`as_of`), lima periode (awal, jumlah sesi, saham, broker-side, yang masih memegang), daftar sesi sejak 2 Jan 2025, semua saham biasa (nama, sektor, industri), kode broker, keputusan basis yang dipakai (faktor dengan semua digitnya: broker-pnl-worker mengalikan lot dengannya persis seperti SQL; dulu dibulatkan 10 desimal, sehingga faktor di bawah 0,1 kehilangan satu digit), daftar indeks (`lists`, bagian 2), catatan. Sejak UD129 meta tidak lagi menyebut tanggal harga (stempelnya tidak membaca harga sesudah tanggal broker, jadi tanggal itu akan basi); tanggal harga ada di `broker_pnl-returns` | saat halaman dibuka |
 | `broker_pnl-stocks-<periode>` | per saham dan filter bawaan (Investor all/D/F × Show all/uw/pf): semua angka tabel (bagian 6) | periode yang dipilih |
 | `broker_pnl-sides-<periode>` | per broker-side: hasil jalan (bagian 4) tanpa nilai harian | hanya bila filter Behaviour atau Broker dipakai |
 | `broker_pnl-returns` | UD129: tanggal harga terbaru (`prices_through`, juga pil "Prices to" di kepala halaman), horizon (`horizons`: kunci, jumlah sesi, tanggal awal, nama kolom), per saham biasa penutupan terakhir (`close`) dan return tiap horizon (`r_1w`, `r_1m`, `r_3m`, `r_ytd`; bagian 6a), dan catatan "Broker data to …, prices to …" | saat halaman dibuka |
@@ -89,6 +89,16 @@ harga harian final saja (tanpa data broker, tanpa refresh)
 - **Saham biasa saja** (UD119): `IDX_Stock_Universe` dengan `Security Type` = `stock` (862 di dev). Waran, right, reksa
   dana dan indeks tidak ikut. 21 saham biasa belum punya sektor (`Undefined`, misalnya PLIN, AKKU); mereka tetap ikut
   dan ditulis sektornya "Other" di meta (aturan Overview dan Sector Analysis).
+- **Daftar indeks** (`lists` di meta; filter Universe halaman, permintaan pengguna 6 Des 2026: "filter by sektor, by
+  industry, ataupun by index"): setiap daftar berjenis `INDEX` yang aktif di tabel `Stock_List` (sumber yang sama dengan
+  file referensi `stock_lists` Terminal), dengan tanggal anggotanya (`last_seen_at` putaran stockbit-updater terakhir yang
+  memuatnya) dan anggotanya yang termasuk saham halaman ini. Contoh rekaan (tes publisher): LQ45 per 28 Nov 2026 dengan
+  anggota BBCA; IDX30 per 28 Nov tanpa anggota di halaman (tetap tertulis, jumlahnya 0); `as_of` blok = tanggal terbaru
+  (28 Nov). Tanpa tabel itu (database lama) `lists` bernilai null dan halaman menyebut daftar indeks belum ada. Daftar
+  ini ikut meta, jadi diperbarui bersama meta (saat bagian utama stempel berubah, bagian 7), bukan setiap putaran daftar;
+  tanggalnya ditampilkan di pemilih filter. Filter itu sendiri dihitung di halaman: dalam satu kelompok (Sektor,
+  Industri, Indeks) pilihan digabung dengan ATAU, antarkelompok dengan DAN; saham tanpa daftar tidak cocok dengan pilihan
+  indeks mana pun. Tidak ada angka yang berubah karenanya: filter hanya memilih baris.
 - **Board Regular saja** (UD117): baris Nego dan Tunai tidak dihitung.
 - **Investor** (UD118): `D` = klien domestik, `F` = klien asing dari broker itu (kolom `investor_type` Feature 05: asal
   klien, bukan domisili broker). Satu broker = dua **broker-side**, misalnya `YU-D` dan `YU-F`.
@@ -392,7 +402,7 @@ Kriteria Accumulation (`apps/edge-bff/catalog/broker_pnl_criteria.json`; tahap d
 
 | Kode | Sumber | Sidik jari (md5) |
 |---|---|---|
-| `broker_pnl.py` | `apps/terminal-publisher/broker_pnl.py` (= `CODE` publisher) | `906c65a5f5e2122a254cf25fb371d3f7` |
+| `broker_pnl.py` | `apps/terminal-publisher/broker_pnl.py` (= `CODE` publisher) | `7a3626944a3b4b58326eedfbe21bf4fb` |
 | `terminal-api broker_pnl.py` | `apps/terminal-api/app/broker_pnl.py` | `fc9f30a13738f64a5a3bfe9ab13251c2` |
 | `broker_pnl_criteria.json` | `apps/edge-bff/catalog/broker_pnl_criteria.json` (kriteria Accumulation) | `08db16191c6633683d4fb0eed4bf22ea` |
 | `worker figures.ts` | `apps/broker-pnl-worker/src/figures.ts` (broker-pnl-worker) | `8feb39d0bdd22bbe208205747e535e39` |

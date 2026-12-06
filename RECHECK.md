@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 11 item
+## Fitur baru menunggu cek pertama: 13 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -30,14 +30,16 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Fitur: state terpilih dan hover grafik (EXEC-SELECT-HOVER) | `feature/select-hover-W4` | Hover, zoom and pan on eight charts (handoff v2, UD113 A, UD114 A) | `40398f1c`, `dd9be840` | live |
 | Fitur: situs live sesudah promosi 2026-12-05 | `feature/live-2026-12-05-paid` | Sector Analysis and Corporate Actions as a paid account on the live site; free and visitor views | `c5ddd6a5` | live |
 | Fitur: halaman Broker P&L (EXEC-BROKER-PNL) | `feature/broker-pnl` | The Broker P&L page end to end: database, publisher files, terminal-api queries, edge-bff routes, the page, the Accumulation criteria | `e6f30302`, `4bf18a9a`, `ccfa9199`, `a37c6ae0`, `b94d31ab`, `6c3c7e9e`, `26e91b82`, `4186ae92`, `73afa2cc` | beta |
-| Fitur: halaman Broker P&L (EXEC-BROKER-PNL) | `feature/broker-pnl-layout` | The Broker P&L page without its side panel: the Stocks table on the whole row, the Ticker picker in its head, Open in Terminal on the cost card | `886c7e33` | branch |
-| Fitur: halaman Broker P&L (EXEC-BROKER-PNL) | `feature/broker-pnl-returns-topn` | The Broker P&L Stocks table's Price 1W/1M/3M/YTD to the newest price, Depth and Nearest cost columns (UD129); Depth vs size Top 30/100/All (UD130) | `d8c43ef4`, `af0493a1` | branch |
-| Fitur: halaman Broker P&L (EXEC-BROKER-PNL) | `feature/broker-pnl-interactions` | Broker P&L: the scatter marker, the Custom popover, the full depth window with Ctrl-drag box zoom, issuer logos, the ticker search box | `b7b1d9bd`, `bfd0b0c9` | branch |
-| Fitur: service broker-pnl-worker (EXEC-BROKER-PNL BP-SVC) | `feature/broker-pnl-worker` | The broker-pnl-worker (aggregate and Custom from the broker day files in memory), the publisher's broker days from 2025-01-02 and edge-bff's switch | `3271848c`, `1d722720`, `fafdc56b`, `cf0680bf` | branch |
-| Fitur: service broker-pnl-worker (EXEC-BROKER-PNL BP-SVC) | `feature/broker-pnl-worker-key` | The broker-pnl-worker's own terminal-api service account (UD132): /state, /xsection and the Broker P&L files only | `d5712fda` | branch |
-| Fitur: logo perusahaan di Screener dan Backtest | `feature/logos-screener-backtest` | Issuer logos beside the tickers of the Screener and the Backtest (the user 2026-12-06: "tambahkan company logo di screener dan backtest") | `62112bab` | branch |
+| Fitur: halaman Broker P&L (EXEC-BROKER-PNL) | `feature/broker-pnl-layout` | The Broker P&L page without its side panel: the Stocks table on the whole row, the Ticker picker in its head, Open in Terminal on the cost card | `886c7e33` | beta |
+| Fitur: halaman Broker P&L (EXEC-BROKER-PNL) | `feature/broker-pnl-returns-topn` | The Broker P&L Stocks table's Price 1W/1M/3M/YTD to the newest price, Depth and Nearest cost columns (UD129); Depth vs size Top 30/100/All (UD130) | `d8c43ef4`, `af0493a1` | beta |
+| Fitur: halaman Broker P&L (EXEC-BROKER-PNL) | `feature/broker-pnl-interactions` | Broker P&L: the scatter marker, the Custom popover, the full depth window with Ctrl-drag box zoom, issuer logos, the ticker search box | `b7b1d9bd`, `bfd0b0c9` | beta |
+| Fitur: halaman Broker P&L (EXEC-BROKER-PNL) | `feature/broker-pnl-ticker-box` | Broker P&L: the ticker filter as a search box with a floating, draggable picker; Top N within the zoomed view; the net lots pane note | `751f6984` | branch |
+| Fitur: halaman Broker P&L (EXEC-BROKER-PNL) | `feature/broker-pnl-universe-window` | Broker P&L: the Universe filter (sector, industry, index), the stock window's filters and stock search, type-to-search in windows, net lots by selection, picker placement | `c81edd5d` | branch |
+| Fitur: service broker-pnl-worker (EXEC-BROKER-PNL BP-SVC) | `feature/broker-pnl-worker` | The broker-pnl-worker (aggregate and Custom from the broker day files in memory), the publisher's broker days from 2025-01-02 and edge-bff's switch | `3271848c`, `1d722720`, `fafdc56b`, `cf0680bf` | beta |
+| Fitur: service broker-pnl-worker (EXEC-BROKER-PNL BP-SVC) | `feature/broker-pnl-worker-key` | The broker-pnl-worker's own terminal-api service account (UD132): /state, /xsection and the Broker P&L files only | `d5712fda` | beta |
+| Fitur: logo perusahaan di Screener dan Backtest | `feature/logos-screener-backtest` | Issuer logos beside the tickers of the Screener and the Backtest (the user 2026-12-06: "tambahkan company logo di screener dan backtest") | `62112bab` | beta |
 
-## Menunggu uji ulang: 314 item
+## Menunggu uji ulang: 316 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -75,12 +77,12 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Sector Analysis: zoom dan hover grafik (W4) | EXEC-SELECT-HOVER | 1 | 1 | 0 | 0 | 0 | 0 |
 | Alat kerja: job runner Railway | EXEC-BROKER-PNL | 1 | 0 | 1 | 0 | 0 | 0 |
 | Publisher: catatan kegagalan halaman | EXEC-BROKER-PNL | 1 | 0 | 1 | 0 | 0 | 0 |
-| Publisher: Broker P&L basis | EXEC-BROKER-PNL | 2 | 0 | 1 | 1 | 0 | 0 |
-| CI: pembaca railway.ts | EXEC-BROKER-PNL | 1 | 0 | 0 | 1 | 0 | 0 |
-| Broker P&L: aturan hari naik | EXEC-BROKER-PNL | 1 | 0 | 0 | 1 | 0 | 0 |
-| CI: file hasil build shell | EXEC-BROKER-PNL | 1 | 0 | 0 | 1 | 0 | 0 |
-| Broker P&L: kecepatan klik | EXEC-BROKER-PNL | 1 | 0 | 0 | 1 | 0 | 0 |
-| CI: catatan dan penunjuk dokumen | EXEC-BROKER-PNL | 1 | 0 | 0 | 1 | 0 | 0 |
+| Publisher: Broker P&L basis | EXEC-BROKER-PNL | 2 | 0 | 2 | 0 | 0 | 0 |
+| CI: pembaca railway.ts | EXEC-BROKER-PNL | 1 | 0 | 1 | 0 | 0 | 0 |
+| Broker P&L: aturan hari naik | EXEC-BROKER-PNL | 1 | 0 | 1 | 0 | 0 | 0 |
+| CI: file hasil build shell | EXEC-BROKER-PNL | 1 | 0 | 1 | 0 | 0 | 0 |
+| Broker P&L: kecepatan klik | EXEC-BROKER-PNL | 3 | 0 | 1 | 2 | 0 | 0 |
+| CI: catatan dan penunjuk dokumen | EXEC-BROKER-PNL | 1 | 0 | 1 | 0 | 0 | 0 |
 | Dokumen onboarding indikator | EXEC-INDICATOR-ONBOARDING-DOCS | 1 | 0 | 0 | 1 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
@@ -554,49 +556,51 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
 | `errors/M591` | The Broker P&L refresh refused the publisher's basis decisions: one was a warrant's | `fb999d39` | beta | M591 | 0 |
-| `errors/M592` | The Broker P&L meta file rounded the basis factor to 10 decimals | `1d722720` | branch | M592 | 0 |
+| `errors/M592` | The Broker P&L meta file rounded the basis factor to 10 decimals | `1d722720` | beta | M592 | 0 |
 
 ### CI: pembaca railway.ts (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M595` | CI terminal-api red on the branch: a commented service block in railway.ts was read as a service | `b87b19f4` | branch | M595 | 0 |
+| `errors/M595` | CI terminal-api red on the branch: a commented service block in railway.ts was read as a service | `b87b19f4` | beta | M595 | 0 |
 
 ### Broker P&L: aturan hari naik (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M593` | The Broker P&L up-share of a group can flip on a session where every trade was at one price (float sum of an exact zero) | `179d2c2d` | branch | M593 | 0 |
+| `errors/M593` | The Broker P&L up-share of a group can flip on a session where every trade was at one price (float sum of an exact zero) | `179d2c2d` | beta | M593 | 0 |
 
 ### CI: file hasil build shell (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M596` | CI edge-bff red on the branch: the shell copy was built with an esbuild found outside the Terminal's node_modules | `368ab7d2` | branch | M596 | 0 |
+| `errors/M596` | CI edge-bff red on the branch: the shell copy was built with an esbuild found outside the Terminal's node_modules | `368ab7d2` | beta | M596 | 0 |
 
-### Broker P&L: kecepatan klik (1)
+### Broker P&L: kecepatan klik (3)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M597` | Broker P&L page: every click redrew the whole page (slow row pick, rail collapse, group open, Top N) | `bfd0b0c9` | branch | M597 | 0 |
+| `errors/M597` | Broker P&L page: every click redrew the whole page (slow row pick, rail collapse, group open, Top N) | `bfd0b0c9` | beta | M597 | 0 |
+| `errors/M599` | Broker P&L: a sort or a filter rebuilt the whole 849-row table | `751f6984` | branch | M599 | 0 |
+| `errors/M601` | Broker P&L: a stock opened for the first time took about 4 s, its files read one after another | `c81edd5d` | branch | M601 | 0 |
 
 ### CI: catatan dan penunjuk dokumen (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M598` | CI records and screener-worker red on the branch: a ledger row named an agent's pre-cherry-pick hash, and two onboarding pointers moved | `569143fd` | branch | M598 | 0 |
+| `errors/M598` | CI records and screener-worker red on the branch: a ledger row named an agent's pre-cherry-pick hash, and two onboarding pointers moved | `569143fd` | beta | M598 | 0 |
 
 ### Dokumen onboarding indikator (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M599` | Onboarding documents still said 53 indicators, the next id I54 and the Screener "BRANCH, not deployed" | `8a262d8` | branch | M599 | 0 |
+| `errors/M602` | Onboarding documents still said 53 indicators, the next id I54 and the Screener "BRANCH, not deployed" | `8a262d8` | branch | M602 | 0 |
 
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 314 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 316 |
 | `fixed` | diuji ulang agen lain: beres | 196 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 8 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -604,9 +608,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 98 |
 | `accepted` | diterima user apa adanya | 4 |
 | `obsolete` | tidak berlaku lagi | 5 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 11 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 13 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 0 |
-| **Total** | | **636** |
+| **Total** | | **640** |
 
 Dari 98 baris `open`, 33 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

@@ -35,7 +35,9 @@ describe('the ranking: the exact ticker, then ticker prefixes, tickers holding t
 });
 
 /** a keydown as the page sees it: the key, its modifiers, and the element that has the focus */
-const el = (tagName: string, o: { editable?: boolean; inDialog?: boolean } = {}) => ({ tagName, isContentEditable: !!o.editable, closest: (s: string) => (o.inDialog && s.includes('dialog') ? {} : null) }) as unknown as EventTarget;
+// inDialog: inside a popover or picker dialog; inWindow: inside a page window (.fw, a dialog the search opens over)
+const el = (tagName: string, o: { editable?: boolean; inDialog?: boolean; inWindow?: boolean } = {}) => ({ tagName, isContentEditable: !!o.editable,
+  closest: (s: string) => (o.inDialog && s.includes('dialog') ? {} : o.inWindow && s.includes('dialog') && !s.includes(':not(.fw)') ? {} : null) }) as unknown as EventTarget;
 const key = (k: string, o: Partial<{ ctrlKey: boolean; metaKey: boolean; altKey: boolean; isComposing: boolean; defaultPrevented: boolean; target: EventTarget }> = {}) =>
   ({ key: k, ctrlKey: false, metaKey: false, altKey: false, isComposing: false, defaultPrevented: false, target: el('BODY'), ...o });
 
@@ -55,7 +57,15 @@ describe('the keys that open it', () => {
   it('nothing in a field, a dialog or an editable text', () => {
     for (const t of ['INPUT', 'TEXTAREA', 'SELECT']) expect(opensOn(key('a', { target: el(t) }), false)).toBeNull();
     expect(opensOn(key('a', { target: el('DIV', { editable: true }) }), false)).toBeNull();
-    expect(opensOn(key('a', { target: el('TD', { inDialog: true }) }), false)).toBeNull();     // a window has the keyboard
+    expect(opensOn(key('a', { target: el('TD', { inDialog: true }) }), false)).toBeNull();     // a picker has the keyboard
+  });
+  it('inside a page window (the stock window, an expanded card) a letter opens it too (the user 2026-12-06: "di-enable juga di expandable panel ini")', () => {
+    expect(opensOn(key('e', { target: el('TH', { inWindow: true }) }), false)).toBe('e');
+    expect(opensOn(key('k', { ctrlKey: true, target: el('TR', { inWindow: true }) }), false)).toBe('');
+    // the guards stay: a field of the window, Alt+B, composing
+    expect(opensOn(key('a', { target: el('INPUT', { inWindow: true }) }), false)).toBeNull();
+    expect(opensOn(key('b', { altKey: true, target: el('TH', { inWindow: true }) }), false)).toBeNull();
+    expect(opensOn(key('a', { isComposing: true, target: el('TH', { inWindow: true }) }), false)).toBeNull();
   });
   it('nothing for another modifier, Alt+B, a composing input method, a handled key, or a key that is not a letter or a digit', () => {
     expect(opensOn(key('b', { altKey: true }), false)).toBeNull();              // Alt+B: the period picker
@@ -66,7 +76,7 @@ describe('the keys that open it', () => {
     expect(opensOn(key('a', { defaultPrevented: true }), false)).toBeNull();
     for (const k of [' ', 'Enter', 'Escape', 'ArrowDown', 'F1', 'Tab', '-', '/']) expect(opensOn(key(k), false)).toBeNull();
   });
-  it('nothing while a popover, a menu, the period picker, a window or the search itself holds the keyboard', () => {
+  it('nothing while a popover, a menu, the period picker or the search itself holds the keyboard', () => {
     expect(opensOn(key('a'), true)).toBeNull();
     expect(opensOn(key('k', { ctrlKey: true }), true)).toBeNull();
   });
