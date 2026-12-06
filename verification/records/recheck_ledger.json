@@ -17083,7 +17083,7 @@
     "M602"
    ],
    "fix_commits": [
-    "8a262d8"
+    "8a262d81"
    ],
    "fix_note": "dated counts read from the registries; the Screener status with its evidence; BRANCH reads FACT; the October flow design marked historical",
    "author_test": "onboarding_pointers.test.ts 2/2; git diff --check",

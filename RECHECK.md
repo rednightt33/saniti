@@ -596,7 +596,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M602` | Onboarding documents still said 53 indicators, the next id I54 and the Screener "BRANCH, not deployed" | `8a262d8` | branch | M602 | 0 |
+| `errors/M602` | Onboarding documents still said 53 indicators, the next id I54 and the Screener "BRANCH, not deployed" | `8a262d81` | branch | M602 | 0 |
 
 ## Hitungan per status
 
