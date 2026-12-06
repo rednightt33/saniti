@@ -5999,6 +5999,13 @@ saja"). Aksi korporasi berikutnya ditangani manual dengan prosedur yang sama.
 - **Status:** the syntax FIXED in `e50d5669` (on `main` 2026-11-09; `node --check` passes on
   `apps/edge-bff/screener/tests/smoke/smoke.mjs` today; on the live site, rule 9 correction 2026-11-22); the five failing
   steps OPEN (not diagnosed here: outside the stock-list scope).
+- **2026-12-06 (EXEC-ALPHA-GROUP, a Screener change: the register's trigger "the next Screener change" came):** 12 steps
+  fail on `9b740e69` before the change and the same 12 after it (`1f2b4241`), run in this session: the five above, plus
+  "boot" (data line "MARKET INTELLIGENCE" missing), "gate: a preset sends nothing" (the previous table replaced before
+  Screen now), "preset run" (no match line), "P4" (the page now shows the stale and price-break stocks by default with a
+  Hide button; the step expects them hidden), the two CSV-name steps (`untitled-screen-…`) and a long task of 60-63 ms.
+  Not diagnosed: asked as UD146 (diagnose and fix or retire each step, then whether the suite joins CI). The new check of
+  this change (each active-filter icon opens More filters at its group) is a step of its own that passes, not inside P4.
 
 ### M412 — Terminal in EDGE: two Statistics buttons while the Terminal loads (2026-11-09, fixed)
 
@@ -8902,6 +8909,34 @@ in its staleness check.
   `85ae67a3` (the last green commit); one pointer, `GC_GRACE_SECONDS` (`publisher.py:205`), was stale before and now names
   line 610. Fourth recurrence: a script that moves the pointers by each file's line diff (the one used here, in the
   session's scratchpad) is proposed to the user (M585).
+
+### M606 — Screener and Backtest: a flow indicator's outputs named by their keys ("Fa greater than", "Vol z"), not as the Terminal names them ("FA", "Volume z-score") (2026-12-06; fixed in `1f2b4241` on the branch, not deployed; tested by its author only)
+
+- **Symptom (the user's screenshot, 2026-12-06: "font FA harusnya CAPS."):** in the Screener's Add a condition, FL54
+  Alpha Block Frequency Anomaly offered "Fa greater than", "Fa spike ...", "Vol z ...", while the Terminal's legend and
+  Style tab name the same outputs "FA", "FA multiplier spike", "Volume z-score". The Backtest's condition window lists
+  the Screener's own entries (`backtest/src/grammar.ts` `setScreenerCatalog` → `entriesOf`), so it showed the same.
+- **Root cause (verified by reading the code at `9b740e69`):** the Screener registry generator copied each flow output's
+  key and kind only (`screener/scripts/build-screener-registry.mjs:1178`: `outputs: outKeys.map(o => ({ key: o, kind }))`),
+  so the label `flowRegistry.json` draws the output with (`draw[k].label`) never reached the catalog. The page then built
+  a name from the key (`screener/src/entries.ts:337` `words(o.key)`: the first letter capitalised, `_` to a space), so an
+  acronym (`fa`) became "Fa" and a short key (`vol_z`) "Vol z". The same `words(key)` named the output in the reasons
+  ("… is drawn only with …", `entries.ts:319-335`).
+- **Class:** a name for the user derived from an internal key on the page, where the registry already holds the shown
+  name. Reach today: the 13 outputs of FL53-FL56 (the four flows with draw labels, all lab, the beta only); every older
+  multi-output flow has no draw label and keeps its key's words, which read as before. A future flow indicator with draw
+  labels is covered by the same path, and a technical indicator's outputs are named from its own registry entry already.
+- **Solution (`1f2b4241`; EXEC-ALPHA-GROUP):** the generator keeps `draw[k].label` on each flow output
+  (`build-screener-registry.mjs:1181`), the worker's catalog passes it (`screener-worker/src/catalog.ts`), and the page
+  names an output by that label, else by its key's words (`entries.ts` `outWords`, in the condition names, the operator's
+  series list and the reasons). `screener/tests/page/flow.test.ts` "a flow output's words": a released multi-output flow
+  given a label is offered as "FA greater than" while its other output keeps its key's words, and every label of the
+  generated registry equals `flowRegistry.json`'s draw label.
+- **Covers / does not cover:** covers the Screener and the Backtest (one entry builder). Does not rename the outputs of
+  the older flows that have no draw label (none read wrongly today); a new flow output gets its shown name by a draw
+  label in `scripts/build_flow_registry.py`.
+- **Status:** FIXED on the branch (`1f2b4241`), tested by its author only (RECHECK.md).
+- **Lesson:** a page shows the registry's names; a name made from a key is a fallback only where the registry has none.
 
 ### M605 — `scripts/set_postgres_memory.py` refuses every change since 2026-11-21: its pattern misses the `cpu: 1` now on the Postgres line (2026-12-06; fixed in `d218a235` on the branch, a script only, nothing deployed; tested by its author only)
 

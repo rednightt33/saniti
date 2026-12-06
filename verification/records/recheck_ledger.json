@@ -17233,6 +17233,123 @@
    "author_test": "in a session with no linked folder: pgq.py SELECT 1 (6 of 7; one failure not reproduced), restart_postgres.py check ran through, variables of four services, deployment list; test_railway_cli_scope 7 passed, test_restart_postgres and test_railway_reference_consumers passed",
    "recheck_action": "In a session with no folder linked (railway unlink, or a fresh container) and both RAILWAY_TOKEN and RAILWAY_API_TOKEN set: remove ~/.pgweb_auth, run echo 'SELECT 1' | python3 verification/terminal_api/pgq.py and python3 scripts/restart_postgres.py (check); run one *_dev.py check up to its login; grep the repository for a Railway CLI call the guard does not see (other spellings, docs); run scripts/tests/test_railway_cli_scope.py and plant a bare ['railway', ...] call to see it fail.",
    "evidence": "EXEC.md EXEC-RAILWAY-CLI-SCOPE; ERRORS M603"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
+   "key": "errors/M606",
+   "execution": "EXEC-ALPHA-GROUP",
+   "area": "Screener and Backtest: flow output names",
+   "finding_id": "M606",
+   "title": "Screener and Backtest named a flow indicator's outputs by their keys (\"Fa greater than\", \"Vol z\") instead of the Terminal's names",
+   "finding": "The user's screenshot, 2026-12-06 (\"font FA harusnya CAPS.\"): in the Screener's Add a condition FL54 offered \"Fa greater than\", \"Fa spike ...\", \"Vol z ...\", while the Terminal names the same outputs \"FA\", \"FA multiplier spike\", \"Volume z-score\". The Backtest's condition window lists the same Screener entries.",
+   "errors": [
+    "M606"
+   ],
+   "fix_commits": [
+    "1f2b4241"
+   ],
+   "fix_note": "build-screener-registry.mjs keeps flowRegistry draw[k].label on each flow output; screener-worker catalog.ts passes it; entries.ts outWords names an output by it, else by its key's words (conditions, the operator's series list, the reasons)",
+   "author_test": "screener flow.test.ts 'a flow output's words' (2: a synthetic label on a released flow; every generated label equals the draw label); Screener page suite 1559 (1 skipped); backtest 120; screener-worker 150 (+ heap 3 without the container's heap option)",
+   "recheck_action": "On the beta as the admin, open Add a condition in the Screener and the Backtest's condition window: FL53 and FL54 conditions read \"FA greater than\", \"Volume z-score ...\" etc. as the Terminal's legend; an older flow (FL01) keeps its names. Look for another place that names an output from its key (the reasons, the operator's series list, CSV headers, the Backtest's card titles).",
+   "evidence": "ERRORS M606; EXEC.md EXEC-ALPHA-GROUP"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "from": "feature",
+   "runs_on": "branch",
+   "execution": "EXEC-ALPHA-GROUP",
+   "area": "Fitur: grup Alpha, FL53 dan Screener (EXEC-ALPHA-GROUP)",
+   "errors": [],
+   "fix_commits": [
+    "1f2b4241"
+   ],
+   "evidence": "EXEC.md EXEC-ALPHA-GROUP (the user's requests and answers of 2026-12-06)",
+   "key": "feature/alpha-group-pickers",
+   "finding_id": "ALPHA-GROUP",
+   "title": "An Alpha group in the indicator pickers of the Terminal, the Screener and the Backtest",
+   "finding": "Check on the beta as the admin and on the public build: the Terminal's Indicators window, the Screener's Add a condition and the Backtest's condition window each show an 'Alpha' group under All indicators holding I54, I56-I62, FL53 and FL54 (on the beta; the public build and the live site after a promotion: I54, I56-I60 only, the lab ones absent), each still listed in its own group (Trend, Volume, Flow, ...); FL55 and FL56 not in it; the counts beside the group right; a search lists an indicator once; scrolling the Terminal's and the Screener's lists marks the group in view.",
+   "fix_note": "registries `collections: [\"Alpha\"]` (indRegistry.json, build_flow_registry.py); terminal indMenu.ts (collection buttons, ordered rows); backtest cwviews.ts and condwin.ts; screener add-condition.ts (copies listed only while browsed by group); generator and worker catalog pass collections",
+   "author_test": "terminal ind_menu 16, backtest cwviews 5 (over the public catalog and made-up rows), screener add-condition (a collection of the catalog), look_check11 PASS",
+   "recheck_action": "Open the three pickers on the beta and on a public build; compare the Alpha lists with the registries' collections and releases.json; search for an Alpha indicator in each picker; add one from the Alpha group and from its own group."
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "from": "feature",
+   "runs_on": "branch",
+   "execution": "EXEC-ALPHA-GROUP",
+   "area": "Fitur: grup Alpha, FL53 dan Screener (EXEC-ALPHA-GROUP)",
+   "errors": [],
+   "fix_commits": [
+    "1f2b4241"
+   ],
+   "evidence": "EXEC.md EXEC-ALPHA-GROUP (the user's requests and answers of 2026-12-06)",
+   "key": "feature/fl53-colour-bars-above",
+   "finding_id": "ALPHA-FL53-BARS",
+   "title": "FL53 'Colour bars above': the FA bars above the chosen line in the user's colour",
+   "finding": "Check on the beta as the admin (FL53 is lab): FL53's settings offer 'Colour bars above' Off (default), Average and Percentile line; with Average every FA bar above the red average line takes the Style tab's second colour (orange by default), with Percentile line every bar above the blue line, with Off none; the Style tab shows the two colours ('Bars', 'Above the line') while a choice is on and lets the user change them; the values, the Screener's and the Backtest's results do not change with the choice.",
+   "fix_note": "build_flow_registry.py FL53 param bar_color and fa draw palette with paletteFrom {param}; terminal src/data/palette.ts paletteSource; indicators.ts and drawnColors.ts read it",
+   "author_test": "terminal palette_param 5 (the parameter's options, the outputs equal for every choice, the colours offered); a browser draw of the lab build on ANTM's real rows: Off 0 orange pixels, Average 4,388, Percentile line 2,825",
+   "recheck_action": "Draw FL53 on two real stocks with each choice; count the orange bars against the days the FA is above each line (marketLabIndicators.list() values above_avg / above_pctl); change the second colour in the Style tab; reload and check the choice is kept."
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "from": "feature",
+   "runs_on": "branch",
+   "execution": "EXEC-ALPHA-GROUP",
+   "area": "Fitur: grup Alpha, FL53 dan Screener (EXEC-ALPHA-GROUP)",
+   "errors": [],
+   "fix_commits": [
+    "1f2b4241"
+   ],
+   "evidence": "EXEC.md EXEC-ALPHA-GROUP (the user's requests and answers of 2026-12-06)",
+   "key": "feature/screener-ticker-plain",
+   "finding_id": "SCREENER-TICKER",
+   "title": "The Screener table's ticker as plain dark text, no filled badge",
+   "finding": "Check on the beta: the Symbol column of the Screener's results shows the ticker as dark semibold text with no filled black badge, in the normal and the dense table, on a picked row too, at 1440 px and on a phone; the Backtest's header badge is unchanged (the user chose 'Tabel Screener saja').",
+   "fix_note": "screener/src/styles/screener.css .res .sym (and its dense variant), the picked-row shadow rule removed",
+   "author_test": "a browser probe of the smoke build: background transparent, colour rgb(23,23,23), no border or shadow",
+   "recheck_action": "Look at the Screener table on the beta at 1440 px, 1100 px and 390 px, dense on and off, a row picked; compare with the Backtest header."
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "from": "feature",
+   "runs_on": "branch",
+   "execution": "EXEC-ALPHA-GROUP",
+   "area": "Fitur: grup Alpha, FL53 dan Screener (EXEC-ALPHA-GROUP)",
+   "errors": [],
+   "fix_commits": [
+    "1f2b4241"
+   ],
+   "evidence": "EXEC.md EXEC-ALPHA-GROUP (the user's requests and answers of 2026-12-06)",
+   "key": "feature/screener-filter-icons-more-filters",
+   "finding_id": "SCREENER-FICONS",
+   "title": "The Screener's active-filter icons open More filters at the filter's group",
+   "finding": "Check on the beta: a click on an active-filter icon (Rp and Px: Liquidity; Trd and Brk: stale stocks and price breaks; Sec, Ind, Idx, Grp and a metric filter: their groups) opens More filters scrolled to that group, the small list of filters stays closed, Escape and Done close it, nothing runs before Screen now; an icon whose filter has no group there (a ticker list, minimum history) still opens the list of filters with its x buttons.",
+   "fix_note": "screener/src/universe-ui.ts GROUP_OF_FILTER, filterGroup, the icon's data-fopen, onUniverseClick opens openDrawerAt",
+   "author_test": "Screener smoke step 'active filter icons' (Rp, Px, Trd, Brk open their groups, the list closed, Escape closes, no run) and the changed Index and Group step: pass",
+   "recheck_action": "Click every active-filter icon on the beta with sectors, industries, an index, a group and a metric filter set; check the group in view and that a change there marks the table out of date only."
   }
  ]
 }
