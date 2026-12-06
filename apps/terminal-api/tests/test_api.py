@@ -1153,20 +1153,27 @@ def railway_declarations(root):
 def test_railway_declares_the_healthcheck_and_a_key_variable_for_every_service_account():
     """T1/T9: the terminal-api block of .railway/railway.ts names /ready as its healthcheck and one
     TERMINAL_SERVICE_KEY_<NAME> per service account the migrations create (derived from their rows), so the IaC file,
-    the migration and app/config.py cannot drift apart unnoticed."""
+    the migration and app/config.py cannot drift apart unnoticed. EXEC-BROKER-PNL UD132: the broker-pnl-worker's row
+    (20261206_100); the refusal of an inactive account names the migration of its row (SERVICE_ACCOUNT_MIGRATIONS),
+    derived here from the files as well."""
     import pathlib
     import re as re_
-    from app.config import SERVICE_DOMAIN, service_variable
+    from app.config import SERVICE_ACCOUNT_MIGRATIONS, SERVICE_DOMAIN, service_variable
     root = pathlib.Path(__file__).resolve().parents[3]
     block = re_.search(r'service\("terminal-api", \{(.*?)\n  \}\);', railway_declarations(root), re_.S)
     assert block, 'terminal-api block not found in .railway/railway.ts'
     body = block.group(1)
     assert 'healthcheck: "/ready"' in body and 'TERMINAL_POOL_MAX' not in body.split('env:')[1]   # default 8 applies
-    sql = ''.join(p.read_text() for p in sorted((root / 'database/migrations').glob('*_terminal_*.sql')))
-    rows = re_.findall(r'INSERT INTO terminal\.subscriber \([^)]*\bkind\) VALUES(.*?)ON CONFLICT', sql, re_.S)
-    services = sorted({m.group(1) for block in rows for m in re_.finditer(
-        r"\('([a-z0-9-]+)@" + re_.escape(SERVICE_DOMAIN) + r"',[^\n]*\n[^\n]*'service'\)", block)})
-    assert services == ['backtest-worker', 'screener-worker']
+    made = {}                                                   # service -> the migration that inserts its row
+    for path in sorted((root / 'database/migrations').glob('*_terminal_*.sql')):
+        rows = re_.findall(r'INSERT INTO terminal\.subscriber \([^)]*\bkind\) VALUES(.*?)ON CONFLICT', path.read_text(),
+                           re_.S)
+        for m in (m for block in rows for m in re_.finditer(
+                r"\('([a-z0-9-]+)@" + re_.escape(SERVICE_DOMAIN) + r"',[^\n]*\n[^\n]*'service'\)", block)):
+            made.setdefault(m.group(1), path.name)
+    services = sorted(made)
+    assert services == ['backtest-worker', 'broker-pnl-worker', 'screener-worker']
+    assert made == SERVICE_ACCOUNT_MIGRATIONS
     for name in services:
         assert f'{service_variable(name)}: preserve()' in body, name
     assert 'TERMINAL_PROXY_KEY: preserve()' in body and 'TERMINAL_PROXY_SUBSCRIBER: preserve()' in body

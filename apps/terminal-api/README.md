@@ -15,9 +15,18 @@ GitHub-connected: a new build is uploaded with the CLI (`git archive <commit> ap
 | Caller | Credential | Where it is accepted |
 |---|---|---|
 | EDGE (edge-bff's Terminal gateway) | `X-Terminal-Proxy-Key` = `TERMINAL_PROXY_KEY`; acts as the one account `TERMINAL_PROXY_SUBSCRIBER` | only on the private host (below) |
-| backtest-worker, screener-worker | `X-Terminal-Proxy-Key` = their own `TERMINAL_SERVICE_KEY_<NAME>` (their service account) | only on the private host |
+| backtest-worker, screener-worker, broker-pnl-worker | `X-Terminal-Proxy-Key` = their own `TERMINAL_SERVICE_KEY_<NAME>` (`TERMINAL_SERVICE_KEY_BACKTEST_WORKER`, `TERMINAL_SERVICE_KEY_SCREENER_WORKER`, `TERMINAL_SERVICE_KEY_BROKER_PNL_WORKER`; their service account, rows of migrations `20261028_100` and `20261206_100`) | only on the private host |
 | administrator | `X-Terminal-Admin-Key` = `TERMINAL_ADMIN_KEY` (`/admin/...`) | only on the private host, in both modes |
 | a person signing in directly | cookie `terminal_session` from `POST /auth/sign-in` | only while a browser origin is configured |
+
+A service account reads published files only, counted per clock hour against the service ceilings (`terminal.usage_hour`,
+`service_grants_per_hour` 20,000, `service_files_per_hour` 100,000, `service_megabytes_per_hour` 100,000; a service's own
+value: `terminal.quota_override`). Cross-sectional files (`POST /xsection`) go only to the services `app/main.py`
+`XSECTION_SERVICES` names (screener-worker, broker-pnl-worker), a page family's files (`GET`/`POST /<family>`) only to
+those `PAGE_FILE_SERVICES` names for it (`broker_pnl`: broker-pnl-worker, EXEC-BROKER-PNL UD132), and a page's queries
+(`/broker_pnl/aggregate`, `/broker_pnl/custom`) to no service: anything else is 403 `gateway_only` naming the key to use
+and where a service is admitted. An account that is missing or inactive is 401 `service_account_inactive` naming the
+migration of its row (`app/config.py` `SERVICE_ACCOUNT_MIGRATIONS`).
 
 Every service already calls `http://terminal-api.railway.internal:8080` (edge-bff `EDGE_TERMINAL_URL`, the workers'
 `TERMINAL_URL`). Scripts that use the admin key (`scripts/terminal_subscriber.py`, `verification/terminal_api/validate.py`,
@@ -146,7 +155,8 @@ CONTRACT.md section 8b "3c in detail"; code `app/entitlements.py` (the headers),
   (`terminal.access_log.client_key`, read through the partial index `access_log_client_at`). Without it the owner's row
   is counted as a whole (stricter, never wider). Anywhere else (no owner headers, an admin owner, a service key, a
   cookie, a value that is not 32 lower-case hex) it is 400 with the header named.
-- `/xsection`: the gateway key is refused with an owner header, whatever the plan; only the screener-worker's key reads it.
+- `/xsection`: the gateway key is refused with an owner header, whatever the plan; only the keys of the services
+  `XSECTION_SERVICES` names (screener-worker, broker-pnl-worker) read it.
 - `/state`: no data file, no refusal; `xsection` is null for such an owner, and `refs` is null without `reference`.
 - `/logo/{t}`: an image, not data, so no filter here (edge-bff refuses another ticker's logo first, and a plan without the
   dataset `reference` is given the logo list of its own tickers only).

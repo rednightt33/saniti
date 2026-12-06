@@ -15,10 +15,17 @@ serve page ini specifically"; "C, setuju P7 dulu, periode lama boleh tunggu lebi
   `factorAt`), imported, never copied: the one TypeScript walk proven equal to the SQL (dev job `e80d0618`). The worker
   feeds it the inputs the SQL functions read (`src/figures.ts`; `verification/broker_pnl/CONTRACT.md` section 4) and
   writes the answers as terminal-api does (`src/answers.ts`, `src/round.ts`). The SQL functions stay the reference.
-- **Data access.** terminal-api only, with the gateway key: `GET /state` (the xsection index: the price file and the
-  broker day files `broker-YYYY-MM-DD`), `POST /xsection` (presigned URLs, 16 names per call), `GET`/`POST /broker_pnl`
-  (the page family's index and `broker_pnl-meta`: the periods, the sessions, the basis decisions). Files only from
-  presigned URLs on `BROKER_PNL_FILE_ORIGIN`. No PostgreSQL or bucket credential; it writes nothing but its disk cache.
+- **Data access.** terminal-api only, with a service key of its own, never the EDGE gateway key (decision UD132, the user
+  2026-12-06: "B: buat kunci khusus dulu, sehingga service ini tertunda sedikit"): the account
+  `broker-pnl-worker@terminal.local` (migration `20261206_100`), whose key is terminal-api's
+  `TERMINAL_SERVICE_KEY_BROKER_PNL_WORKER`, sent as `x-terminal-proxy-key`. It reads `GET /state` (the xsection index: the
+  price file and the broker day files `broker-YYYY-MM-DD`), `POST /xsection` (presigned URLs, 16 names per call;
+  terminal-api `XSECTION_SERVICES`), `GET`/`POST /broker_pnl` (the page family's index and `broker_pnl-meta`: the periods,
+  the sessions, the basis decisions; terminal-api `PAGE_FILE_SERVICES`). terminal-api refuses it the page's queries
+  (`POST /broker_pnl/aggregate`, `/broker_pnl/custom`: the gateway key only) and every other page family (403
+  `gateway_only`). Its grants count per clock hour against the service ceilings (`terminal.usage_hour`; a start is about
+  30 grants and 442 files, far below 20,000 grants, 100,000 files and 100,000 MB an hour). Files only from presigned URLs
+  on `BROKER_PNL_FILE_ORIGIN`. No PostgreSQL or bucket credential; it writes nothing but its disk cache.
 
 ## Layout
 
@@ -32,7 +39,7 @@ serve page ini specifically"; "C, setuju P7 dulu, periode lama boleh tunggu lebi
 | `src/book.ts` | a snapshot: the session axis, each stock's closes on it (own close, last close on or before, the close before the first session), the basis factors per session, the days held in memory |
 | `src/figures.ts` | the figures: a stock's sides walked over a range (feature_09_positions), the five presets (refresh_feature_09), the aggregate (feature_09_stock_figures for one investor and show key), a Custom range's sides and series (feature_09_stock_days) |
 | `src/answers.ts`, `src/round.ts` | the requests' checks, the answers' columns and refusals (terminal-api's), Python's and PostgreSQL's rounding |
-| `src/api.ts`, `src/config.ts` | the terminal-api client (gateway key, retries, caps), the variables |
+| `src/api.ts`, `src/config.ts` | the terminal-api client (its service key, retries, caps), the variables |
 | `tests/` | `node:test` suites (below); `tests/bench/bench.ts` the measurement (not run by `npm test`) |
 
 ## Refresh and memory
@@ -112,7 +119,7 @@ Every limit is required (no default); a missing or invalid variable stops the st
 | `PORT` | 1-65535, default 8080 | not set |
 | `BROKER_PNL_WORKER_KEY` | at least 32 characters | secret: 64 hex generated on Railway; edge-bff's `BROKER_PNL_WORKER_KEY` references it |
 | `TERMINAL_URL` | an http(s) origin, no path or credentials | `http://terminal-api.railway.internal:8080` |
-| `TERMINAL_PROXY_KEY` | at least 32 characters | `${{terminal-api.TERMINAL_PROXY_KEY}}` (the gateway key: terminal-api serves the page family to it only) |
+| `TERMINAL_PROXY_KEY` | at least 32 characters | a reference, never a value: `${{terminal-api.TERMINAL_SERVICE_KEY_BROKER_PNL_WORKER}}`, the worker's own service account (UD132); never the gateway key `${{terminal-api.TERMINAL_PROXY_KEY}}` |
 | `BROKER_PNL_FILE_ORIGIN` | scheme://host[:port], `*.` allowed | the screener-worker's `SCREENER_FILE_ORIGIN` (`${{screener-worker.SCREENER_FILE_ORIGIN}}`) |
 | `BROKER_PNL_DOWNLOAD_CONCURRENCY` | at least 1 | 8 |
 | `BROKER_PNL_DOWNLOAD_RETRIES` | at least 0 | 2 |
@@ -150,10 +157,20 @@ A new service, not GitHub-connected at first (a CLI upload from the repository r
 1. terminal-publisher (CLI upload): the broker day files from 2025-01-02 and the meta's factor in full. Its next daily
    runs fill the days 60 a run, newest first; or one Run Now in the mode `broker-days` fills them at once (a large read,
    about 10.8 M rows: restart Postgres after it). The changed `broker_pnl.py` makes the next run refresh the Broker P&L.
-2. The service `broker-pnl-worker` (create, then `railway up` with `apps/broker-pnl-worker/Dockerfile`, root `/`):
-   healthcheck `/ready` (300 s), restart ALWAYS, memory limit 1 GB, its variables above. It is ready once the publication
-   indexes every day of the presets' window.
-3. edge-bff (the beta): `BROKER_PNL_WORKER_URL=http://broker-pnl-worker.railway.internal:8080` and
+2. The worker's own key on terminal-api (UD132), in this order:
+   1. the migration `database/migrations/20261206_100_terminal_broker_pnl_worker_account.sql` on dev (one row,
+      expand-only, idempotent; the running terminal-api ignores it until its key exists), read back, then its line in
+      `APPLIED.sha256`;
+   2. terminal-api's code of this branch (`app/main.py` `XSECTION_SERVICES` and `PAGE_FILE_SERVICES`; a CLI upload, it
+      is not GitHub-connected; terminal-api serves the live site too, and the gateway key keeps every route it has);
+   3. terminal-api's variable `TERMINAL_SERVICE_KEY_BROKER_PNL_WORKER`: a generated secret (64 hex, at least 32
+      characters, different from every other key); setting it redeploys terminal-api (or set it with the upload of
+      step 2, one deployment). Until it is set terminal-api answers the worker 401 `proxy_key_rejected`.
+3. The service `broker-pnl-worker` (create, then `railway up` with `apps/broker-pnl-worker/Dockerfile`, root `/`):
+   healthcheck `/ready` (300 s), restart ALWAYS, memory limit 1 GB, its variables above, `TERMINAL_PROXY_KEY` the
+   reference `${{terminal-api.TERMINAL_SERVICE_KEY_BROKER_PNL_WORKER}}` (resolved when the worker deploys, so after step
+   2). It is ready once the publication indexes every day of the presets' window.
+4. edge-bff (the beta): `BROKER_PNL_WORKER_URL=http://broker-pnl-worker.railway.internal:8080` and
    `BROKER_PNL_WORKER_KEY=${{broker-pnl-worker.BROKER_PNL_WORKER_KEY}}`, with the code of this branch (a push to main).
    Unset, edge-bff asks terminal-api as before.
-4. The live site (edge-bff-live) only on the user's request: the same two variables when `live` moves to that code.
+5. The live site (edge-bff-live) only on the user's request: the same two variables when `live` moves to that code.

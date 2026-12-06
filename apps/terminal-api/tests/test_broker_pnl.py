@@ -2,6 +2,8 @@
 the EDGE gateway key only, with a cache per refresh, a gate of queries at once (429 with the wait) and a statement
 timeout (504). The SQL functions themselves are rehearsed on PostgreSQL (verification/broker_pnl/db/rehearsal)."""
 import datetime as dt
+import hashlib
+import json
 import threading
 import time
 
@@ -9,10 +11,13 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app import broker_pnl as BP
+from app import quota
+from app.bucket import PAGE_FAMILIES
 from app.config import Settings
-from app.main import API, ROUTE_ACCESS, create_app
-from test_api import (ADMIN, GATEWAY, NOW, ORIGIN, PRIVATE, PROXY_KEY, SCREENER, SETTINGS, FakeBucket, FakeStore,
-                      services_client, sign_in)
+from app.main import API, PAGE_FILE_SERVICES, ROUTE_ACCESS, XSECTION_SERVICES, create_app
+from app.security import password_verifier
+from test_api import (ADMIN, BACKTEST, BACKTEST_KEY, GATEWAY, LIMITS, NOW, ORIGIN, OVERVIEW, PRIVATE, PROXY_KEY, SCREENER,
+                      SCREENER_KEY, SETTINGS, XSECTION, FakeBucket, FakeStore, services_client, sign_in)
 
 VERSION = {'as_of': '2026-11-09', 'calculated_at': '2026-12-05 15:30:00+00'}
 AGG_ROW = {'as_of': '2026-11-09', 'period_start': '2026-08-11', 'ticker': 'BBCA', 'sides': 6, 'n_uw': 2, 'n_pf': 3,
@@ -244,3 +249,226 @@ def test_custom_refuses_a_range_outside_its_bounds(body):
     client, store = client_with()
     r = client.post(f'{API}/broker_pnl/custom', headers=GATEWAY, json=body)
     assert r.status_code == 400 and store.queries == []
+
+
+# ---- EXEC-BROKER-PNL UD132 (the user 2026-12-06: "B: buat kunci khusus dulu, sehingga service ini tertunda sedikit"):
+# the broker-pnl-worker reads with its own service account (migration 20261206_100), never the gateway key -------------
+BROKER_PNL_KEY = 'W' * 40
+WORKER = {'x-terminal-proxy-key': BROKER_PNL_KEY}
+SHA_BP_META, SHA_BP_STOCKS = '6' * 64, '7' * 64
+BP_FILES = {   # state.json `broker_pnl`, the family's index (terminal-publisher broker_pnl.py)
+    'broker_pnl-meta': {'key': f'v1/broker_pnl/broker_pnl-meta.{SHA_BP_META[:16]}.json.gz', 'sha256': SHA_BP_META,
+                        'bytes': 60_000, 'rows': 440, 'as_of': '2026-11-09'},
+    'broker_pnl-stocks': {'key': f'v1/broker_pnl/broker_pnl-stocks.{SHA_BP_STOCKS[:16]}.json.gz',
+                          'sha256': SHA_BP_STOCKS, 'bytes': 900_000, 'rows': 4300, 'as_of': '2026-11-09'}}
+
+
+def day_files(dates, size=300_000):
+    """Broker day files `broker-YYYY-MM-DD` of the xsection index (P4_BROKER_DAYS.md), one sha256 per date."""
+    out = {}
+    for d in dates:
+        sha = hashlib.sha256(d.encode()).hexdigest()
+        out[f'broker-{d}'] = {'key': f'v1/xsection/broker-{d}.{sha[:16]}.json.gz', 'sha256': sha, 'bytes': size,
+                              'rows': 24_000, 'as_of': d}
+    return out
+
+
+DAYS = day_files(['2026-11-06', '2026-11-09'])
+
+
+def worker_client(days=DAYS):
+    """terminal-api with the gateway (sub@example.com, id 1) and the service accounts of migrations 20261028_100 and
+    20261206_100 (backtest-worker 2, screener-worker 3, broker-pnl-worker 4), each with its own key, over a publication
+    that indexes the price file, the broker day files, the Broker P&L family's files and the Market Overview's."""
+    bucket = FakeBucket()
+    bucket.state_doc = {**FakeBucket.state_doc, 'xsection': {**json.loads(json.dumps(XSECTION)), **days},
+                        'broker_pnl': json.loads(json.dumps(BP_FILES)), 'overview': json.loads(json.dumps(OVERVIEW))}
+    store = PnlStore()
+    settings = Settings(**{**SETTINGS.__dict__, 'proxy_key': PROXY_KEY, 'proxy_subscriber': 'sub@example.com',
+                           'service_keys': (('backtest-worker', BACKTEST_KEY), ('broker-pnl-worker', BROKER_PNL_KEY),
+                                            ('screener-worker', SCREENER_KEY))})
+    settings.validate()
+    client = TestClient(create_app(settings, store, bucket), base_url=PRIVATE)
+    r = client.post(f'{API}/admin/subscribers', headers={**ADMIN, 'origin': ORIGIN}, json={
+        'email': 'sub@example.com', 'display_name': 'Owner', 'password': 'correct horse battery',
+        'expires_at': (NOW + dt.timedelta(days=30)).isoformat()})
+    assert r.status_code == 201, r.text
+    for sid, name in ((2, 'backtest-worker'), (3, 'screener-worker'), (4, 'broker-pnl-worker')):
+        store.subs[sid] = {'email': f'{name}@terminal.local', 'name': f'{name} (service account)', 'kind': 'service',
+                           'hash': password_verifier('a service never signs in'), 'active': True,
+                           'expires_at': NOW + dt.timedelta(days=365 * 70)}
+    return client, store
+
+
+def test_the_worker_key_reads_state_the_broker_days_and_the_familys_files_on_its_own_account():
+    client, store = worker_client()
+    r = client.get(f'{API}/state', headers=WORKER)
+    assert r.status_code == 200 and {'price', *DAYS} <= set(r.json()['xsection'])
+    names = ['price', *sorted(DAYS)]
+    r = client.post(f'{API}/xsection', headers=WORKER, json={'names': names})
+    assert r.status_code == 200, r.text
+    assert [f['name'] for f in r.json()['files']] == names
+    row = store.access[-1]
+    assert (row['sid'], row['ticker'], row['dataset'], row['files']) == (4, quota.REF, 'xsection', 3)
+    r = client.get(f'{API}/broker_pnl', headers=WORKER)                       # the index grants nothing
+    assert r.status_code == 200 and sorted(r.json()['files']) == sorted(BP_FILES) and len(store.access) == 1
+    r = client.post(f'{API}/broker_pnl', headers=WORKER, json={'names': ['broker_pnl-meta']})
+    assert r.status_code == 200, r.text
+    meta_key = BP_FILES['broker_pnl-meta']['key']
+    assert r.json()['files'][0]['url'] == f'https://bucket.example/{meta_key}?X-Amz-Expires=120&sig=x'
+    row = store.access[-1]
+    assert (row['sid'], row['ticker'], row['dataset'], row['files']) == (4, quota.REF, 'broker_pnl', 1)
+    # its own hourly counter (the service ceilings), its own lock; nothing on the gateway's account
+    assert store.hours[(4, store.hour)] == {'hour_start': store.hour, 'grants': 2, 'files': 4,
+                                            'bytes': 14_000_000 + 2 * 300_000 + 60_000}
+    assert ('lock', 4) in store.events and ('lock', 1) not in store.events
+    assert store.usage(None, 1) == quota.Usage(0, frozenset(), frozenset(), 0, 0)
+    store.limits_value.update(files_per_hour=1, megabytes_per_day=1)          # a person's quotas never apply to it
+    assert client.post(f'{API}/xsection', headers=WORKER, json={'names': names}).status_code == 200
+    # an account the administrator turned off is refused at its next grant (T3: /state may answer from the 60 s account
+    # cache), and one the migration has not added at once; the refusal names the migration that adds it
+    store.subs[4]['active'] = False
+    fresh, missing = worker_client()
+    del missing.subs[4]
+    for r in (client.post(f'{API}/broker_pnl', headers=WORKER, json={'names': ['broker_pnl-meta']}),
+              client.post(f'{API}/xsection', headers=WORKER, json={'names': ['price']}),
+              fresh.get(f'{API}/state', headers=WORKER)):
+        m = r.json()['message']
+        assert r.status_code == 401 and r.json()['error'] == 'service_account_inactive', r.text
+        assert 'broker-pnl-worker@terminal.local' in m and '20261206_100_terminal_broker_pnl_worker_account.sql' in m
+        assert 'Fix:' in m and 'Example:' in m
+
+
+def test_the_workers_start_and_refresh_stay_within_the_service_ceilings():
+    """README "Refresh and memory": a start reads the meta (POST /broker_pnl), the price file and the broker days in
+    batches of 16 (POST /xsection); /state and GET /broker_pnl grant nothing. Every broker day since 2025-01-02 (440 on
+    dev) at the worker's file cap (BROKER_PNL_MAX_FILE_BYTES 24 MB) under the ceilings of 20261028_100 (LIMITS:
+    20,000 grants, 100,000 files, 100,000 MB an hour): 30 grants, 442 files, 10.6 GB; then a refresh's changed files."""
+    weekdays = [dt.date(2025, 1, 2) + dt.timedelta(days=k) for k in range(640)]
+    days = day_files([d.isoformat() for d in weekdays if d.weekday() < 5][:440], size=24_000_000)
+    client, store = worker_client(days)
+    assert client.get(f'{API}/state', headers=WORKER).status_code == 200
+    assert client.get(f'{API}/broker_pnl', headers=WORKER).status_code == 200
+    assert client.post(f'{API}/broker_pnl', headers=WORKER, json={'names': ['broker_pnl-meta']}).status_code == 200
+    assert client.post(f'{API}/xsection', headers=WORKER, json={'names': ['price']}).status_code == 200
+    names = sorted(days)
+    for k in range(0, len(names), 16):
+        r = client.post(f'{API}/xsection', headers=WORKER, json={'names': names[k:k + 16]})
+        assert r.status_code == 200, (k, r.text[:300])
+    used = store.hours[(4, store.hour)]
+    assert (used['grants'], used['files']) == (30, 442)
+    assert used['bytes'] == 440 * 24_000_000 + 14_000_000 + 60_000 <= LIMITS['service_megabytes_per_hour'] * 1_000_000
+    assert used['grants'] * 600 < LIMITS['service_grants_per_hour'] and used['files'] * 200 < LIMITS['service_files_per_hour']
+    # a refresh: the changed meta, the price file and the new day
+    for route, batch in (('broker_pnl', ['broker_pnl-meta']), ('xsection', ['price']), ('xsection', names[-1:])):
+        assert client.post(f'{API}/{route}', headers=WORKER, json={'names': batch}).status_code == 200
+    assert store.hours[(4, store.hour)]['grants'] == 33
+    assert {a['sid'] for a in store.access} == {4}
+
+
+def test_the_worker_key_never_asks_the_page_queries_nor_another_familys_files():
+    client, store = worker_client()
+    for path, body in (('aggregate', ASK), ('custom', {'from': '2026-01-05', 'to': '2026-01-30'})):
+        r = client.post(f'{API}/broker_pnl/{path}', headers=WORKER, json=body)
+        m = r.json()['message']
+        assert r.status_code == 403 and r.json()['error'] == 'gateway_only', r.text
+        assert f'POST {API}/broker_pnl/{path} is a query of the Broker P&L' in m and 'EDGE gateway key only' in m
+        assert 'the service key of broker-pnl-worker cannot ask it' in m and 'Fix:' in m and 'Example:' in m
+        assert f'GET and POST {API}/broker_pnl' in m                          # what it reads instead
+    assert store.queries == []
+    others = [f for f in PAGE_FAMILIES if f not in PAGE_FILE_SERVICES]
+    assert 'overview' in others and 'radar' in others
+    for family in others:
+        for r in (client.get(f'{API}/{family}', headers=WORKER),
+                  client.post(f'{API}/{family}', headers=WORKER, json={'names': [f'{family}-meta']})):
+            m = r.json()['message']
+            assert r.status_code == 403 and r.json()['error'] == 'gateway_only', (family, r.text)
+            assert 'EDGE gateway key only' in m and 'the service key of broker-pnl-worker cannot' in m, m
+            assert 'PAGE_FILE_SERVICES (apps/terminal-api/app/main.py)' in m and 'Fix:' in m and 'Example:' in m
+    # a person's routes stay closed to it, as to every service account
+    r = client.get(f'{API}/history/broker', headers=WORKER, params={'ticker': 'BBCA', 'from': '2019-01-01',
+                                                                    'to': '2019-02-01'})
+    assert r.status_code == 403 and r.json()['error'] == 'not_for_service_accounts'
+    assert store.access == [] and store.hours == {}
+
+
+def test_the_broker_pnl_files_open_to_no_other_service_and_the_gateway_keeps_files_and_queries():
+    client, store = worker_client()
+    for headers, name in ((SCREENER, 'screener-worker'), (BACKTEST, 'backtest-worker')):
+        for r in (client.get(f'{API}/broker_pnl', headers=headers),
+                  client.post(f'{API}/broker_pnl', headers=headers, json={'names': ['broker_pnl-meta']})):
+            m = r.json()['message']
+            assert r.status_code == 403 and r.json()['error'] == 'gateway_only', r.text
+            assert 'the EDGE gateway key and the service key of broker-pnl-worker only' in m
+            assert f'the service key of {name} cannot' in m and 'PAGE_FILE_SERVICES' in m
+            assert 'TERMINAL_SERVICE_KEY_BROKER_PNL_WORKER' in m and 'Fix:' in m and 'Example:' in m
+    # the backtest-worker is in no list: /xsection refuses it and names every service it admits
+    r = client.post(f'{API}/xsection', headers=BACKTEST, json={'names': ['price']})
+    m = r.json()['message']
+    assert r.status_code == 403 and 'broker-pnl-worker, screener-worker or the EDGE gateway key' in m
+    assert '${{terminal-api.TERMINAL_SERVICE_KEY_BROKER_PNL_WORKER}} on broker-pnl-worker' in m and 'XSECTION_SERVICES' in m
+    assert store.access == []
+    # the gateway key as before: the family's index and files, both queries, cross-sectional files
+    assert client.get(f'{API}/broker_pnl', headers=GATEWAY).status_code == 200
+    assert client.post(f'{API}/broker_pnl', headers=GATEWAY, json={'names': ['broker_pnl-stocks']}).status_code == 200
+    assert client.post(f'{API}/broker_pnl/aggregate', headers=GATEWAY, json=ASK).status_code == 200
+    assert client.post(f'{API}/broker_pnl/custom', headers=GATEWAY,
+                       json={'from': '2026-01-05', 'to': '2026-01-07'}).status_code == 200
+    assert client.post(f'{API}/xsection', headers=GATEWAY, json={'names': ['price']}).status_code == 200
+    assert {a['sid'] for a in store.access} == {1} and store.hours == {}
+
+
+def test_the_service_lists_name_known_families_and_service_accounts():
+    """A typo in PAGE_FILE_SERVICES or XSECTION_SERVICES would open nothing and refuse the worker: every name is a page
+    family (bucket.py PAGE_FAMILIES) and a service account a migration adds (config.py SERVICE_ACCOUNT_MIGRATIONS,
+    which test_api.py derives from the migrations)."""
+    from app.config import SERVICE_ACCOUNT_MIGRATIONS
+    assert set(PAGE_FILE_SERVICES) <= set(PAGE_FAMILIES)
+    assert set().union(*PAGE_FILE_SERVICES.values(), XSECTION_SERVICES) <= set(SERVICE_ACCOUNT_MIGRATIONS)
+    assert PAGE_FILE_SERVICES == {'broker_pnl': frozenset({'broker-pnl-worker'})}
+    assert 'broker-pnl-worker' in XSECTION_SERVICES and 'backtest-worker' not in XSECTION_SERVICES
+
+
+def test_the_worker_account_on_a_real_server():
+    """Migration 20261206_100 on PostgreSQL (TERMINAL_TEST_POSTGRES_URL; conftest builds a disposable database from the
+    terminal migrations, this one included): the row is the active service account Store.account reads, held to the
+    service ceilings, which a start fits; applied again the migration changes nothing."""
+    import os
+    url = os.environ.get('TERMINAL_TEST_POSTGRES_URL')
+    if not url:
+        pytest.skip('TERMINAL_TEST_POSTGRES_URL is not set')
+    import pathlib
+    import psycopg
+    from app.store import Store
+    migration = (pathlib.Path(__file__).resolve().parents[3] / 'database' / 'migrations'
+                 / '20261206_100_terminal_broker_pnl_worker_account.sql')
+    email = 'broker-pnl-worker@terminal.local'
+    store = Store(url, max_size=1)
+    store.open()
+
+    class Rollback(Exception):
+        pass
+    try:
+        with store.tx() as c:
+            row = store.account(c, email, 'service')
+        if row is None:
+            pytest.skip('the server has no row of migration 20261206_100')
+        assert row['kind'] == 'service' and row['expires_at'].year == 2100
+        try:
+            with store.tx() as c:                       # the counter of a start, rolled back
+                limits = store.limits(c, row['subscriber_id'])
+                used = store.meter(c, row['subscriber_id'], 442, 442 * 24_000_000)
+                assert used['grants'] >= 1 and used['files'] >= 442
+                assert quota.check_service('broker-pnl-worker', limits, used) is None
+                raise Rollback
+        except Rollback:
+            pass
+        with psycopg.connect(url, autocommit=True) as c:
+            c.execute(migration.read_text())
+            n = c.execute('SELECT count(*) FROM terminal.subscriber WHERE email = %s', (email,)).fetchone()[0]
+        assert n == 1
+        with store.tx() as c:
+            assert store.account(c, email, 'service')['subscriber_id'] == row['subscriber_id']
+            assert store.account(c, email, 'person') is None
+    finally:
+        store.close()

@@ -192,11 +192,14 @@ export default defineRailway(() => {
   // (2 uvicorn workers x 8 = 16 of terminal_api_login's 20 connections). TERMINAL_SERVICE_KEY_<NAME>: one secret per
   // worker service account (app/config.py), referenced by that worker's TERMINAL_PROXY_KEY. Code only: never
   // `railway config apply` (pull first, R5); values are set with the CLI as in the build log's deploy order.
+  // EXEC-BROKER-PNL UD132 (the user 2026-12-06: "B: buat kunci khusus dulu"): TERMINAL_SERVICE_KEY_BROKER_PNL_WORKER,
+  // the broker-pnl-worker's account (migration 20261206_100), is declared before it is set: a generated secret set with
+  // the CLI after the migration on dev, which redeploys terminal-api (apps/broker-pnl-worker/README.md "Deploy").
   const terminalApi = service("terminal-api", {
     healthcheck: "/ready",
     healthcheckTimeout: 120,
     replicas: { "sfo": 1 },
-    env: { PORT: preserve(), TERMINAL_ADMIN_KEY: preserve(), TERMINAL_BUCKET_ACCESS_KEY_ID: preserve(), TERMINAL_BUCKET_ENDPOINT: preserve(), TERMINAL_BUCKET_NAME: preserve(), TERMINAL_BUCKET_REGION: preserve(), TERMINAL_BUCKET_SECRET_ACCESS_KEY: preserve(), TERMINAL_DATABASE_URL: preserve(), TERMINAL_DB_PASSWORD: preserve(), TERMINAL_PROXY_KEY: preserve(), TERMINAL_PROXY_SUBSCRIBER: preserve(), TERMINAL_SERVICE_KEY_BACKTEST_WORKER: preserve(), TERMINAL_SERVICE_KEY_SCREENER_WORKER: preserve() },
+    env: { PORT: preserve(), TERMINAL_ADMIN_KEY: preserve(), TERMINAL_BUCKET_ACCESS_KEY_ID: preserve(), TERMINAL_BUCKET_ENDPOINT: preserve(), TERMINAL_BUCKET_NAME: preserve(), TERMINAL_BUCKET_REGION: preserve(), TERMINAL_BUCKET_SECRET_ACCESS_KEY: preserve(), TERMINAL_DATABASE_URL: preserve(), TERMINAL_DB_PASSWORD: preserve(), TERMINAL_PROXY_KEY: preserve(), TERMINAL_PROXY_SUBSCRIBER: preserve(), TERMINAL_SERVICE_KEY_BACKTEST_WORKER: preserve(), TERMINAL_SERVICE_KEY_BROKER_PNL_WORKER: preserve(), TERMINAL_SERVICE_KEY_SCREENER_WORKER: preserve() },
   });
   const feature04Worker = service("feature-04-worker", {
     source: github("rednightt33/saniti", { checkSuites: false, rootDirectory: "/" }),
@@ -253,8 +256,10 @@ export default defineRailway(() => {
   // Dockerfile; healthcheck /ready (it is ready once the publication indexes every broker day of the presets' window);
   // no sleep (it polls /state every 60 s); 1 GB (README "Measured": 477 MB at ready, 686 MB with two Custom answers
   // cached, on a synthetic market larger than dev's). Its variables by name (values never here): BROKER_PNL_WORKER_KEY
-  // (a generated secret), TERMINAL_URL, TERMINAL_PROXY_KEY (${{terminal-api.TERMINAL_PROXY_KEY}}, the gateway key: the
-  // page family is served to it only), BROKER_PNL_FILE_ORIGIN, BROKER_PNL_DOWNLOAD_CONCURRENCY, BROKER_PNL_DOWNLOAD_RETRIES,
+  // (a generated secret), TERMINAL_URL, TERMINAL_PROXY_KEY (${{terminal-api.TERMINAL_SERVICE_KEY_BROKER_PNL_WORKER}}, its
+  // own service account broker-pnl-worker@terminal.local, migration 20261206_100, UD132; never the gateway key: terminal-api
+  // serves it /state, /xsection and the Broker P&L family's files, not the page's queries), BROKER_PNL_FILE_ORIGIN,
+  // BROKER_PNL_DOWNLOAD_CONCURRENCY, BROKER_PNL_DOWNLOAD_RETRIES,
   // BROKER_PNL_RETRY_BASE_MS, BROKER_PNL_HTTP_TIMEOUT_MS, BROKER_PNL_MAX_FILE_BYTES, BROKER_PNL_MAX_INFLATED_BYTES,
   // BROKER_PNL_PRICE_HEAP_MB, BROKER_PNL_OLD_DAYS, BROKER_PNL_QUEUE, BROKER_PNL_OWNER_QUEUE, BROKER_PNL_OWNER_INFLIGHT,
   // BROKER_PNL_RUNNING, BROKER_PNL_CUSTOM_RUNNING, BROKER_PNL_AGGREGATE_DEADLINE_MS, BROKER_PNL_CUSTOM_DEADLINE_MS,

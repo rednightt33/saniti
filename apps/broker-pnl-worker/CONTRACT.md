@@ -67,8 +67,11 @@ refused before it waits.
 
 ## 6. What the worker never does
 
-It holds no PostgreSQL or bucket credential; it reads terminal-api only with the gateway key (`GET /state`,
-`POST /xsection` in batches of 16, `GET` and `POST /broker_pnl`) and presigned URLs on `BROKER_PNL_FILE_ORIGIN`; it writes
+It holds no PostgreSQL or bucket credential and never the EDGE gateway key; it reads terminal-api only with its own service
+key (`TERMINAL_PROXY_KEY` = `${{terminal-api.TERMINAL_SERVICE_KEY_BROKER_PNL_WORKER}}`, the account
+`broker-pnl-worker@terminal.local` of migration `20261206_100`; UD132, the user 2026-12-06: "B: buat kunci khusus dulu"):
+`GET /state`, `POST /xsection` in batches of 16, `GET` and `POST /broker_pnl`, the routes terminal-api opens to that key
+(`XSECTION_SERVICES`, `PAGE_FILE_SERVICES`; never the page's queries), and presigned URLs on `BROKER_PNL_FILE_ORIGIN`; it writes
 nothing anywhere but its own disk cache; it logs no key, header, body or presigned URL; it computes no figure of its own:
 every number is the page's walk (`apps/edge-bff/broker_pnl/src/model.ts`) over the inputs the SQL reads, and the SQL
 functions stay the reference (`verification/broker_pnl/worker_check`).

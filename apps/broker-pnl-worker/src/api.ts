@@ -1,7 +1,9 @@
-/* The worker's terminal-api client: the four routes it reads, with the gateway key only (the screener-worker's
-   TerminalApi rules, apps/screener-worker/src/refresh.ts: the key goes to terminal-api only and is never logged, network
-   errors and 5xx are retried with backoff, every body is read under a cap, 404 is DATA_MISSING, another refusal
-   DATA_UNAVAILABLE, a malformed answer DATA_INTEGRITY).
+/* The worker's terminal-api client: the four routes it reads, with its own service key only, never the gateway key
+   (UD132; config.ts TERMINAL_PROXY_KEY; terminal-api opens /xsection and the family's files to it by XSECTION_SERVICES
+   and PAGE_FILE_SERVICES in apps/terminal-api/app/main.py). The screener-worker's TerminalApi rules
+   (apps/screener-worker/src/refresh.ts): the key goes to terminal-api only and is never logged, network errors and 5xx
+   are retried with backoff, every body is read under a cap, 404 is DATA_MISSING, another refusal DATA_UNAVAILABLE, a
+   malformed answer DATA_INTEGRITY.
 
    GET  /state            the publication: finished_at and the xsection index (the price file and the broker days
                           `broker-YYYY-MM-DD`, publisher.py publish_broker_days)

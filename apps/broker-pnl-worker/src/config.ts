@@ -7,8 +7,10 @@
    PORT                            HTTP port
    BROKER_PNL_WORKER_KEY           shared secret edge-bff sends as x-broker-pnl-worker-key (>= 32 characters)
    TERMINAL_URL                    terminal-api origin (private network), without user name, password or path
-   TERMINAL_PROXY_KEY              the EDGE gateway key (>= 32 characters): GET /state, POST /xsection, GET and POST
-                                   /broker_pnl (terminal-api serves the page family to the gateway key only)
+   TERMINAL_PROXY_KEY              the worker's own service key (>= 32 characters), the reference
+                                   ${{terminal-api.TERMINAL_SERVICE_KEY_BROKER_PNL_WORKER}} (account
+                                   broker-pnl-worker@terminal.local, UD132), never the EDGE gateway key: GET /state,
+                                   POST /xsection, GET and POST /broker_pnl, sent as x-terminal-proxy-key
    BROKER_PNL_FILE_ORIGIN          the bucket origin every presigned URL must have (terminal.ts fileOriginOf)
    BROKER_PNL_DOWNLOAD_CONCURRENCY HTTP requests in flight to terminal-api and the bucket
    BROKER_PNL_DOWNLOAD_RETRIES     retries of a network error or a 5xx

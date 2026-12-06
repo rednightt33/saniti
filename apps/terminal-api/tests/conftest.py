@@ -11,12 +11,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 # quota windows and the gateway row (tests/test_phase3c.py, test_terminal_fix_round.py, test_guest_tickers.py). CI gives
 # them a bare PostgreSQL (.github/workflows/backend-tests.yml), so a server without the schema gets a disposable
 # database built from the repository's own terminal migrations (integration fix-int2, ERRORS: the schema tests failed
-# on a bare server): every database/migrations/*_terminal_*.sql that creates or alters a terminal.* object, in file
-# order, after empty stand-ins of the public market tables they grant on (derived from the files, never listed here).
-# A server that already holds the schema is used as it is.
+# on a bare server): every database/migrations/*_terminal_*.sql that creates or alters a terminal.* object, or adds
+# rows to one (a service account, EXEC-BROKER-PNL 20261206_100), in file order, after empty stand-ins of the public
+# market tables they grant on (derived from the files, never listed here). A server that already holds the schema is
+# used as it is.
 MIGRATIONS = Path(__file__).resolve().parents[3] / 'database' / 'migrations'
-TERMINAL_DDL = re.compile(r'\b(?:CREATE|ALTER)\s+(?:TABLE|(?:UNIQUE\s+)?INDEX|(?:OR\s+REPLACE\s+)?FUNCTION)\s+'
-                          r'(?:IF\s+NOT\s+EXISTS\s+)?(?:\w+\s+ON\s+)?terminal\.', re.I)
+TERMINAL_DDL = re.compile(r'\b(?:(?:CREATE|ALTER)\s+(?:TABLE|(?:UNIQUE\s+)?INDEX|(?:OR\s+REPLACE\s+)?FUNCTION)\s+'
+                          r'(?:IF\s+NOT\s+EXISTS\s+)?(?:\w+\s+ON\s+)?|INSERT\s+INTO\s+)terminal\.', re.I)
 PUBLIC_TABLE = re.compile(r'public\."([A-Za-z0-9_]+)"')
 ROLES = ('terminal_runtime', 'terminal_market_reader')
 

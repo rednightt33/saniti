@@ -60,7 +60,7 @@ def xsection_index(raw):
 
 
 # EXEC-RADAR R5, EXEC-OVERVIEW: the EDGE pages whose files the publisher builds (publisher.py PAGES); each is served by
-# GET/POST /<family> to the EDGE gateway key only
+# GET/POST /<family> to the EDGE gateway key and the services main.py PAGE_FILE_SERVICES names (EXEC-BROKER-PNL UD132)
 PAGE_FAMILIES = ('radar', 'overview', 'watchlist', 'sector', 'corp_actions', 'broker_pnl')   # EXEC-WATCHLIST: the Watchlist's daily file;
 # EXEC-SECTOR-ANALYSIS (user go 2026-11-26): the Sector Analysis files, served as the Overview's; EXEC-CORP-ACTION (user go
 # 2026-11-30): the Corporate Actions file; EXEC-BROKER-PNL (user go 2026-12-05): the Broker P&L files
@@ -69,7 +69,7 @@ PAGE_FAMILIES = ('radar', 'overview', 'watchlist', 'sector', 'corp_actions', 'br
 def page_index(raw, family):
     """state.json `<family>` = {name: {key, sha256, bytes, rows, as_of}}, a page's files under content keys
     v1/<family>/<name>.<first 16 hex of sha256>.json.gz, validated by the same rules (content_index). Never part of
-    /state (STATE_FIELDS): only GET/POST /<family>, for the EDGE gateway key, read it (Bucket.page)."""
+    /state (STATE_FIELDS): only GET/POST /<family>, for the callers main.py page_caller admits, read it (Bucket.page)."""
     return content_index(raw, family, XSECTION_FIELDS)
 
 

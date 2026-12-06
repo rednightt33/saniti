@@ -46,6 +46,10 @@ quotas of that owner are then counted per visitor: the usage, its lock and the a
 (terminal.access_log.client_key, migration 20261119_170; meter()). A call without it is counted on the owner's row as
 a whole (stricter, never wider). Every plan that holds terminal.view, and the guest, reads the whole ticker list
 (refcut.py names_only).
+
+EXEC-BROKER-PNL UD132 (the user 2026-12-06: "B: buat kunci khusus dulu"): the broker-pnl-worker reads with a service
+account of its own (migration 20261206_100): /state, /xsection (XSECTION_SERVICES) and the Broker P&L page family's
+files (PAGE_FILE_SERVICES), never the page's queries nor another family.
 """
 import datetime as dt
 import json
@@ -65,7 +69,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 from . import broker_pnl, quota
 from .accounts import AccountCache, Caller
 from .bucket import PAGE_FAMILIES, REF_NAME, SHA256, XSECTION_NAME, radar_index, refs_index, xsection_index
-from .config import PRIVATE_HOST, Settings, service_email, service_variable
+from .config import PRIVATE_HOST, SERVICE_ACCOUNT_MIGRATIONS, Settings, service_email, service_variable
 from .cut import CutCache, CutError, make_cut
 from .refcut import RefError, make_copy
 from .entitlements import (APPLIED_HEADER, CAPS_HEADER, CLIENT_EXAMPLE, CLIENT_HEADER, EXAMPLE as CAPS_EXAMPLE,
@@ -78,8 +82,13 @@ PROXY_HEADER = 'x-terminal-proxy-key'
 # T2 (EXEC-MU-ACCOUNTS Phase 3c): the gateway names the EDGE owner in OWNER_HEADER and its plan in CAPS_HEADER
 # (entitlements.py). A service key acts as its own account and may never name one (T1).
 # T1: the services that may be granted cross-sectional files (one file holds every ticker); the gateway key keeps its
-# access until a later, separate step removes it (compatibility with the deployed screener-worker build)
-XSECTION_SERVICES = frozenset({'screener-worker'})
+# access until a later, separate step removes it (compatibility with the deployed screener-worker build). UD132: the
+# broker-pnl-worker reads the price file and the broker day files broker-YYYY-MM-DD.
+XSECTION_SERVICES = frozenset({'screener-worker', 'broker-pnl-worker'})
+# EXEC-BROKER-PNL UD132: the services that may read a page family's files (GET and POST /<family>) beside the EDGE
+# gateway key, the one place that opens a family to a service (page_caller); a family not named here is the gateway's
+# only. A page's queries (ROUTE_ACCESS 'page-query') stay the gateway's only whatever this says.
+PAGE_FILE_SERVICES = {'broker_pnl': frozenset({'broker-pnl-worker'})}
 # M470: headers Railway's public edge adds to every request it forwards; a call over the private network (edge-bff's
 # httpx client, which sends only content-type and the key) carries none of them. The gateway key is refused with any.
 EDGE_HEADERS = ('x-forwarded-for', 'x-forwarded-host', 'x-real-ip', 'forwarded', 'x-railway-edge')
@@ -233,6 +242,16 @@ def lacks(capability, what, fix):
     lacks (edge-bff names it to the person with its display_name and refuses most of these before calling here)."""
     error(403, 'capability_required', f"{what} is not in the plan of this EDGE account ({capability}). Fix: {fix}",
           capability=capability)
+
+
+def service_keys(services):
+    """The key variable of each of `services`, for a refusal: 'TERMINAL_SERVICE_KEY_A for a or ...'."""
+    return ' or '.join(f'{service_variable(n)} for {n}' for n in sorted(services))
+
+
+def service_references(services):
+    """What each service's TERMINAL_PROXY_KEY holds, for a refusal's example (a reference, never a value)."""
+    return ', '.join(f'TERMINAL_PROXY_KEY=${{{{terminal-api.{service_variable(n)}}}}} on {n}' for n in sorted(services))
 
 
 def create_app(settings: Settings | None = None, store=None, bucket=None):
@@ -450,12 +469,13 @@ def create_app(settings: Settings | None = None, store=None, bucket=None):
         if caller.kind == 'gateway':
             error(401, 'session_ended', 'The terminal account of this gateway is not active.')
         if caller.kind == 'service':
+            migration = SERVICE_ACCOUNT_MIGRATIONS.get(caller.name, f'the database/migrations file that adds '
+                                                                    f'{caller.email}')
             error(401, 'service_account_inactive',
                   f'The service account of {caller.name} ({caller.email}, kind service) is missing, inactive or '
-                  f'expired in terminal.subscriber, so its key is refused. Fix: apply migration '
-                  f'20261028_100_terminal_service_accounts.sql, or let the administrator set it active with a later '
-                  f'expires_at (POST {API}/admin/subscribers/<id>). Example: {{"active": true, "expires_at": '
-                  f'"2100-01-01T00:00:00Z"}}.')
+                  f'expired in terminal.subscriber, so its key is refused. Fix: apply migration {migration}, or let '
+                  f'the administrator set it active with a later expires_at (POST {API}/admin/subscribers/<id>). '
+                  f'Example: {{"active": true, "expires_at": "2100-01-01T00:00:00Z"}}.')
         error(401, 'session_ended', 'Your session ended or your subscription is not active. Sign in again.')
 
     def subscriber(request: Request):
@@ -517,43 +537,65 @@ def create_app(settings: Settings | None = None, store=None, bucket=None):
         return row
 
     def xsection_caller(request: Request) -> Caller:
-        """EXEC-SCREENER: one cross-sectional file holds every ticker, so it is granted only to the screener-worker's
-        service account (EXEC-MU-RUNTIME T1) and, until a later step removes it, to the EDGE gateway key; a subscriber
-        session or another service is refused. Signing in would not help, so the refusal is 403, not 401; a wrong key
-        is 401 proxy_key_rejected as on every route."""
+        """EXEC-SCREENER: one cross-sectional file holds every ticker, so it is granted only to the service accounts
+        XSECTION_SERVICES names (EXEC-MU-RUNTIME T1: the screener-worker; EXEC-BROKER-PNL UD132: the broker-pnl-worker)
+        and, until a later step removes it, to the EDGE gateway key; a subscriber session or another service is refused.
+        Signing in would not help, so the refusal is 403, not 401; a wrong key is 401 proxy_key_rejected as on every
+        route."""
         caller = identify(request) if PROXY_HEADER in request.headers else None
+        keys, example = service_keys(XSECTION_SERVICES), service_references(XSECTION_SERVICES)
         if caller and caller.owner is not None:
             # Phase 3c: one file holds every ticker, so no EDGE owner's plan can be applied to it
             error(403, 'gateway_only', f'POST {API}/xsection grants cross-sectional files (every ticker in one file), '
                                        f'which no EDGE owner\'s plan can be applied to, so the gateway key is refused '
-                                       f'with {OWNER_HEADER}. Fix: the screener-worker reads them with its own '
-                                       f'service key ({service_variable("screener-worker")}); one ticker\'s files: '
-                                       f'POST {API}/bundle. Example: {PROXY_HEADER}: '
-                                       f'${{{{terminal-api.{service_variable("screener-worker")}}}}}.')
+                                       f'with {OWNER_HEADER}. Fix: a worker reads them with its own service key '
+                                       f'({keys}); one ticker\'s files: POST {API}/bundle. Example: {example}, sent '
+                                       f'in {PROXY_HEADER}.')
         if caller and (caller.kind == 'gateway' or (caller.kind == 'service' and caller.name in XSECTION_SERVICES)):
             return known(request)[0]
         who = f'the service key of {caller.name}' if caller else 'a subscriber session'
-        error(403, 'gateway_only', f'POST {API}/xsection grants cross-sectional files only to the screener-worker '
-                                   f'service key or the EDGE gateway key, sent in the {PROXY_HEADER} header; '
-                                   f'{who} cannot ask for them. Fix: call with the screener-worker key '
-                                   f'({service_variable("screener-worker")}). One ticker\'s files: POST '
-                                   f'{API}/bundle. Example: {PROXY_HEADER}: '
-                                   f'${{{{terminal-api.{service_variable("screener-worker")}}}}}.')
+        opens = (' A service is admitted only where XSECTION_SERVICES (apps/terminal-api/app/main.py) names it.'
+                 if caller else '')
+        error(403, 'gateway_only', f'POST {API}/xsection grants cross-sectional files only to the service keys of '
+                                   f'{", ".join(sorted(XSECTION_SERVICES))} or the EDGE gateway key, sent in the '
+                                   f'{PROXY_HEADER} header; {who} cannot ask for them. Fix: call with the key of one '
+                                   f'of those services ({keys}).{opens} One ticker\'s files: POST {API}/bundle. '
+                                   f'Example: {example}.')
 
-    def page_caller(family):
+    def page_caller(family, query=False):
         """EXEC-RADAR R5 (user 2026-11-14: the Radar is an admin page, the owner's only), EXEC-OVERVIEW (decision 7, the
-        same): a page's files go to the EDGE gateway key only (edge-bff relays them to the owner's session); a
-        subscriber session or any service key is refused with 403, a wrong key 401 as on every route."""
+        same): a page's files go to the EDGE gateway key (edge-bff relays them to the owner's session) and to the
+        service accounts PAGE_FILE_SERVICES names for the family (EXEC-BROKER-PNL UD132: the broker-pnl-worker, the
+        Broker P&L's files). A page's query (query=True, ROUTE_ACCESS 'page-query') goes to the gateway key only. A
+        subscriber session or any other service key is refused with 403, a wrong key 401 as on every route."""
+        readers = PAGE_FILE_SERVICES.get(family, frozenset())
+        services = frozenset() if query else readers
+        label = PAGE_LABELS[family]
+        gateway = f'{PROXY_HEADER}: ${{{{terminal-api.TERMINAL_PROXY_KEY}}}} from edge-bff'
+
         def check(request: Request) -> Caller:
             caller = identify(request) if PROXY_HEADER in request.headers else None
-            if caller and caller.kind == 'gateway':
+            if caller and (caller.kind == 'gateway' or (caller.kind == 'service' and caller.name in services)):
                 return known(request)[0]
             who = f'the service key of {caller.name}' if caller else 'a subscriber session'
-            label = PAGE_LABELS[family]
-            error(403, 'gateway_only', f'{API}/{family} serves {label}\'s files to the EDGE gateway key only, sent in '
-                                       f'the {PROXY_HEADER} header; {who} cannot ask for them. Fix: open {label} in '
-                                       f'EDGE (edge-bff /api/v1/{family}). Example: {PROXY_HEADER}: '
-                                       f'${{{{terminal-api.TERMINAL_PROXY_KEY}}}} from edge-bff.')
+            if query:
+                files = (f' A worker reads the page\'s files instead (GET and POST {API}/{family} with its own service '
+                         f'key, {service_keys(readers)}) and answers the query itself.' if readers else '')
+                error(403, 'gateway_only', f'{request.method} {request.scope.get("path")} is a query of {label}, '
+                                           f'answered to the EDGE gateway key only, sent in the {PROXY_HEADER} '
+                                           f'header; {who} cannot ask it. Fix: open {label} in EDGE (edge-bff '
+                                           f'/api/v1/{family}), which asks it with the gateway key.{files} Example: '
+                                           f'{gateway}.')
+            allowed = (f'the EDGE gateway key and the service key of {", ".join(sorted(services))} only' if services
+                       else 'the EDGE gateway key only')
+            worker = (f'; the service that reads them calls with its own key ({service_keys(services)})'
+                      if services else '')
+            opens = (' A service reads a page family\'s files only where PAGE_FILE_SERVICES '
+                     '(apps/terminal-api/app/main.py) names it.' if caller and caller.kind == 'service' else '')
+            example = f'; {service_references(services)}' if services else ''
+            error(403, 'gateway_only', f'{API}/{family} serves {label}\'s files to {allowed}, sent in the '
+                                       f'{PROXY_HEADER} header; {who} cannot ask for them. Fix: open {label} in EDGE '
+                                       f'(edge-bff /api/v1/{family}){worker}.{opens} Example: {gateway}{example}.')
         return check
 
 
@@ -1132,8 +1174,9 @@ def create_app(settings: Settings | None = None, store=None, bucket=None):
     def page_routes(family):
         """EXEC-RADAR R5, EXEC-OVERVIEW: GET /<family> lists the page's file index of the current publication ({name:
         {sha256, bytes, rows, as_of}}; no key, nothing granted); POST /<family> presigns files of it by their index
-        names. Both for the EDGE gateway only (page_caller); a grant is counted under the REF pseudo-ticker with one
-        audit row (dataset = the family), as /xsection."""
+        names. Both for the EDGE gateway and the services PAGE_FILE_SERVICES names for the family (page_caller); a grant
+        is counted under the REF pseudo-ticker with one audit row (dataset = the family), as /xsection (a service's
+        against its hourly ceilings, grant)."""
         label = PAGE_LABELS[family]
 
         def files(request: Request, caller=Depends(page_caller(family))):
@@ -1195,7 +1238,7 @@ def create_app(settings: Settings | None = None, store=None, bucket=None):
             raise
 
     @app.post(f'{API}/broker_pnl/aggregate')
-    def broker_pnl_aggregate(body: broker_pnl.AggregateRequest, caller=Depends(page_caller('broker_pnl'))):
+    def broker_pnl_aggregate(body: broker_pnl.AggregateRequest, caller=Depends(page_caller('broker_pnl', query=True))):
         """The per-stock Broker P&L figures of a preset period under a broker pick or a behaviour (feature_09_aggregate),
         for the EDGE gateway key only; cached per refresh and request."""
         as_of, calculated = bp_version()
@@ -1218,7 +1261,7 @@ def create_app(settings: Settings | None = None, store=None, bucket=None):
         return {**answer, 'cached': False}
 
     @app.post(f'{API}/broker_pnl/custom')
-    def broker_pnl_custom(body: broker_pnl.CustomRequest, caller=Depends(page_caller('broker_pnl'))):
+    def broker_pnl_custom(body: broker_pnl.CustomRequest, caller=Depends(page_caller('broker_pnl', query=True))):
         """A Custom range's broker-sides (feature_09_positions, one net value per session) and stocks (feature_09_stock_days:
         closes and traded value per session), for the EDGE gateway key only (edge-bff serves it to the beta's lab family
         alone). CONTRACT 5.1: {from, to, sessions, columns, rows, stocks: {columns, rows}}."""

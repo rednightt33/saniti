@@ -210,7 +210,8 @@ The page's TypeScript walk (stock window, Custom) is tested against the SQL rows
 ## 5. terminal-api and edge-bff (P4)
 
 terminal-api (`apps/terminal-api`, `app/broker_pnl.py`):
-- `broker_pnl` in PAGE_FAMILIES (GET/POST `/broker_pnl`, the files, to the EDGE gateway key, as sector and corp_actions).
+- `broker_pnl` in PAGE_FAMILIES (GET/POST `/broker_pnl`, the files, to the EDGE gateway key, as sector and corp_actions,
+  and to the broker-pnl-worker's own service key: `main.py` `PAGE_FILE_SERVICES`, UD132, section 5.3).
 - `POST /v1/broker_pnl/aggregate`: feature_09_aggregate (read from the Position and Series rows only); an in-process LRU
   (256) keyed by (as_of, calculated_at, the request); 4 queries at once, 16 waiting at most 5 s, then 429 `busy` with
   retry_after_s; statement_timeout 15 s (504 `broker_pnl_too_slow`; dev job dedea76b: one behaviour over YTD 4.8 s cold,
@@ -346,7 +347,18 @@ The two page queries above, answered without PostgreSQL per request (`apps/broke
   `retry_after_s`; 504 `broker_pnl_too_slow`; 404 `broker_pnl_not_refreshed`). One difference of source: a Custom range's
   sessions are the meta's (the broker dates to `as_of`), where terminal-api reads Feature 05's dates at the time of the
   query (a broker date written after the last refresh).
-- **Its data:** the files of the publication, read with the gateway key: `broker_pnl-meta` (periods, sessions, basis),
+- **Its key** (decision UD132, the user 2026-12-06: "B: buat kunci khusus dulu, sehingga service ini tertunda
+  sedikit"): a service account of its own, never the EDGE gateway key. Account `broker-pnl-worker@terminal.local`
+  (migration `20261206_100_terminal_broker_pnl_worker_account.sql`); terminal-api's variable
+  `TERMINAL_SERVICE_KEY_BROKER_PNL_WORKER` (a generated secret); the worker's `TERMINAL_PROXY_KEY` =
+  `${{terminal-api.TERMINAL_SERVICE_KEY_BROKER_PNL_WORKER}}`, sent as `x-terminal-proxy-key`. terminal-api opens to it
+  `GET /state`, `POST /xsection` (`XSECTION_SERVICES`) and the family's files, `GET`/`POST /broker_pnl`
+  (`PAGE_FILE_SERVICES`); the page's queries (`/broker_pnl/aggregate`, `/broker_pnl/custom`) and every other page family
+  stay the gateway's (403 `gateway_only`). Its grants count per clock hour against the service ceilings of `20261028_100`
+  (20,000 grants, 100,000 files, 100,000 MB): a start is 30 grants and 442 files (the meta, the price file, 440 broker
+  days in batches of 16; at most 10.6 GB at the 24 MB file cap); `/state` every 60 s and `GET /broker_pnl` are not
+  counted. No override is needed.
+- **Its data:** the files of the publication, read with that key: `broker_pnl-meta` (periods, sessions, basis),
   the price xsection file (closes) and the broker day files `broker-YYYY-MM-DD` (verification/screener/P4_BROKER_DAYS.md),
   which the publisher writes for every broker date from `SESSIONS_FROM` (BP-SVC; the screener-worker reads the newest 60).
   The days of the presets' window are held in memory; older ones are read on demand for a Custom range.
@@ -382,7 +394,8 @@ The two page queries above, answered without PostgreSQL per request (`apps/broke
 - DB: the migration on the local test Postgres; the walk against a hand-computed broker-side (buys, sells beyond
   holdings, a basis factor); DRYRUN and APPLY on dev with read-backs; EXPLAIN of the aggregate.
 - Publisher: unit tests of the files' shapes and the refresh call; formulas doc test.
-- terminal-api: routes, cache, semaphore, gateway key only.
+- terminal-api: routes, cache, semaphore, gateway key only for the queries; the broker-pnl-worker's service key on
+  `/state`, `/xsection` and the family's files, refused on the queries and the other families (`tests/test_broker_pnl.py`).
 - edge-bff: routes, capabilities, beta-only lab family (404 on live), the live 365-day cut, page apps wired, releases.
 - Page: vitest of the walk (against the SQL rows fixture), the filters and the aggregates; a browser check of the
   interactions (zoom/hover as W4) on the fixture build; widths 1440 and 390, light and dark.
