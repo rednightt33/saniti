@@ -16916,6 +16916,29 @@
    "author_test": "page vitest 106 (search, zoom, logo API, bundle), look check 58 (Z1, Z2, LG1, K1-K6), Sector vitest 133 and zoom_hover 4/4, Overview vitest 28",
    "recheck_action": "Run the interactions above on the beta with real data.",
    "evidence": "EXEC.md EXEC-BROKER-PNL (the user's report of 2026-12-06)"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "from": "feature",
+   "runs_on": "branch",
+   "key": "feature/logos-screener-backtest",
+   "execution": "EXEC-BROKER-PNL",
+   "area": "Fitur: logo perusahaan di Screener dan Backtest",
+   "finding_id": "LOGOS-SCREENER-BACKTEST",
+   "title": "Issuer logos beside the tickers of the Screener and the Backtest (the user 2026-12-06: \"tambahkan company logo di screener dan backtest\")",
+   "finding": "Check on the beta (admin and a plan without the Terminal, light and dark, 1440 and 390): Screener results table, preview head and the ticker lookup; Backtest picker list, groups and chips, the signals table and the trade list show the logo or the monogram; row heights unchanged; the Screener frame's CSP is WATCHLIST_CSP (connect-src to the bucket for the logo list only) and no CSP refusal appears; a plan without the Terminal sees monograms and a working page (one 403 read of the list, UD139); the Backtest's signal-table row selection still works (data-lg, not data-t).",
+   "errors": [],
+   "fix_commits": [
+    "1088c50a"
+   ],
+   "fix_note": "apps/edge-bff/screener src/logos.ts, results.ts, preview.ts, app.ts, api; apps/edge-bff/backtest src/logos.ts, picker.ts, signals.ts, results/list.ts, app.ts, api; app/main.py CSP of /screener-app/",
+   "author_test": "Screener vitest 1553, Backtest vitest 115 and smoke 57 steps, edge-bff 224 (CSP tests), refused and granted logo reads in Chromium",
+   "recheck_action": "Run the pages above on the beta; read the console and the CSP header of /screener-app/.",
+   "evidence": "EXEC.md EXEC-BROKER-PNL (the user's request of 2026-12-06)"
   }
  ]
 }
