@@ -8903,7 +8903,7 @@ in its staleness check.
   line 610. Fourth recurrence: a script that moves the pointers by each file's line diff (the one used here, in the
   session's scratchpad) is proposed to the user (M585).
 
-### M606 — Process: the full Broker P&L look check run before the page was finished, then run again (2026-12-06; the agent's error; rule kept from now on)
+### M610 — Process: the full Broker P&L look check run before the page was finished, then run again (2026-12-06; the agent's error; rule kept from now on)
 
 - **Symptom (the user, 2026-12-06):** "Barisan penuh buat apa orang kamu aja belum build page-nya. Jadi maksudnya kamu
   build page-nya terus kamu lakukan pemeriksaan lagi. Double dong." and "karena kesalahan kamu, token dan waktu saya
@@ -8919,7 +8919,7 @@ in its staleness check.
 - **Status:** RECORDED; the rule applies to the rest of this execution.
 - **Lesson:** a check runs on the finished thing; reading one's own screenshot comes before sending.
 
-### M605 — Broker P&L: the Broker picker opened in a window ran past the window's edge and moved the window (2026-12-06; fixed in `a4f961df`, on the branch; tested by its author only)
+### M609 — Broker P&L: the Broker picker opened in a window ran past the window's edge and moved the window (2026-12-06; fixed in `a4f961df`, on the branch; tested by its author only)
 
 - **Symptom (the user, 2026-12-06, image 120):** in the Close and avg cost window the Broker picker was cut at the
   window's right edge (its Clear and Apply half hidden) and the window's left part slid out of view: "Ini seperti bug
@@ -8938,7 +8938,7 @@ in its staleness check.
 - **Lesson:** a popover is placed against the box that clips it, or floats above every box; a docked popover in a
   window is the first kind of bug.
 
-### M604 — Broker P&L: a pressed pill was filled black on the page's filter bar and white with a border in the windows (2026-12-06; fixed in `eb36d620`, on the branch; tested by its author only)
+### M608 — Broker P&L: a pressed pill was filled black on the page's filter bar and white with a border in the windows (2026-12-06; fixed in `eb36d620`, on the branch; tested by its author only)
 
 - **Symptom (the user on the beta, 2026-12-06, image 116):** "tidak konsisten dari sisi warna selected pill antara
   expandable panel vs non".
@@ -8952,7 +8952,7 @@ in its staleness check.
 - **Status:** FIXED on the branch (`eb36d620`), not deployed; tested by its author only.
 - **Lesson:** a control's look belongs to the control, not to each place it is put.
 
-### M603 — Broker P&L: after a theme change and back, the cost card's chart kept the other theme's colours (2026-12-06; fixed in `eb36d620`, on the branch; tested by its author only)
+### M607 — Broker P&L: after a theme change and back, the cost card's chart kept the other theme's colours (2026-12-06; fixed in `eb36d620`, on the branch; tested by its author only)
 
 - **Symptom (the user on the beta, 2026-12-06, image 117):** "switch light ke dark kemudian ke light lagi jadi spt ini":
   the Close and avg cost card's chart stayed dark on the light page.

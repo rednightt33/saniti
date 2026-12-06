@@ -85,9 +85,9 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | CI: file hasil build shell | EXEC-BROKER-PNL | 1 | 0 | 1 | 0 | 0 | 0 |
 | Broker P&L: kecepatan klik | EXEC-BROKER-PNL | 3 | 0 | 3 | 0 | 0 | 0 |
 | CI: catatan dan penunjuk dokumen | EXEC-BROKER-PNL | 1 | 0 | 1 | 0 | 0 | 0 |
-| Broker P&L: grafik mengikuti ganti tema (ERRORS M603) | EXEC-BROKER-PNL | 1 | 0 | 0 | 1 | 0 | 0 |
-| Broker P&L: satu gaya pil terpilih (ERRORS M604) | EXEC-BROKER-PNL | 1 | 0 | 0 | 1 | 0 | 0 |
-| Broker P&L: pemilih broker di jendela (ERRORS M605) | EXEC-BROKER-PNL | 1 | 0 | 0 | 1 | 0 | 0 |
+| Broker P&L: grafik mengikuti ganti tema (ERRORS M607) | EXEC-BROKER-PNL | 1 | 0 | 0 | 1 | 0 | 0 |
+| Broker P&L: satu gaya pil terpilih (ERRORS M608) | EXEC-BROKER-PNL | 1 | 0 | 0 | 1 | 0 | 0 |
+| Broker P&L: pemilih broker di jendela (ERRORS M609) | EXEC-BROKER-PNL | 1 | 0 | 0 | 1 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -594,23 +594,23 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M598` | CI records and screener-worker red on the branch: a ledger row named an agent's pre-cherry-pick hash, and two onboarding pointers moved | `569143fd` | beta | M598 | 0 |
 
-### Broker P&L: grafik mengikuti ganti tema (ERRORS M603) (1)
+### Broker P&L: grafik mengikuti ganti tema (ERRORS M607) (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M603` | After light, dark, light the cost card's chart kept the dark colours | `eb36d620` | branch | M603 | 0 |
+| `errors/M607` | After light, dark, light the cost card's chart kept the dark colours | `eb36d620` | branch | M607 | 0 |
 
-### Broker P&L: satu gaya pil terpilih (ERRORS M604) (1)
-
-| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
-|---|---|---|---|---|---|
-| `errors/M604` | A pressed pill was black on the filter bar and white in the windows | `eb36d620` | branch | M604 | 0 |
-
-### Broker P&L: pemilih broker di jendela (ERRORS M605) (1)
+### Broker P&L: satu gaya pil terpilih (ERRORS M608) (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M605` | The Broker picker opened in a window ran past the window's edge and moved the window | `a4f961df` | branch | M605 | 0 |
+| `errors/M608` | A pressed pill was black on the filter bar and white in the windows | `eb36d620` | branch | M608 | 0 |
+
+### Broker P&L: pemilih broker di jendela (ERRORS M609) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M609` | The Broker picker opened in a window ran past the window's edge and moved the window | `a4f961df` | branch | M609 | 0 |
 
 ## Hitungan per status
 

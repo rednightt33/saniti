@@ -17122,20 +17122,20 @@
     "eb36d620"
    ],
    "runs_on": "branch",
-   "key": "errors/M603",
+   "key": "errors/M607",
    "status": "waiting",
    "from": "fix",
-   "area": "Broker P&L: grafik mengikuti ganti tema (ERRORS M603)",
-   "finding_id": "M603",
+   "area": "Broker P&L: grafik mengikuti ganti tema (ERRORS M607)",
+   "finding_id": "M607",
    "title": "After light, dark, light the cost card's chart kept the dark colours",
-   "finding": "ERRORS M603 symptom (the user on the beta, 2026-12-06, image 117): \"switch light ke dark kemudian ke light lagi jadi spt ini\": the Close and avg cost card's chart stayed dark on the light page.",
+   "finding": "ERRORS M607 symptom (the user on the beta, 2026-12-06, image 117): \"switch light ke dark kemudian ke light lagi jadi spt ini\": the Close and avg cost card's chart stayed dark on the light page.",
    "errors": [
-    "M603"
+    "M607"
    ],
    "fix_note": "src/app.ts themeSig in the cards' and the scatter's signatures; tests/fixture/main.ts the theme path",
    "author_test": "look check TH1 (light, dark, light with the card and a window open; fails without the fix: the card stays 255,255,255 in dark)",
    "recheck_action": "On the beta switch the theme in the shell light, dark, light (and dark, light, dark) with a stock selected and with each window open; every chart (the cost card, the stock window, the cost window) follows. Look for another drawing cache that leaves out the theme (the scatter, the inventory chart, the table).",
-   "evidence": "eb36d620; ERRORS M603"
+   "evidence": "eb36d620; ERRORS M607"
   },
   {
    "run": "",
@@ -17147,20 +17147,20 @@
     "eb36d620"
    ],
    "runs_on": "branch",
-   "key": "errors/M604",
+   "key": "errors/M608",
    "status": "waiting",
    "from": "fix",
-   "area": "Broker P&L: satu gaya pil terpilih (ERRORS M604)",
-   "finding_id": "M604",
+   "area": "Broker P&L: satu gaya pil terpilih (ERRORS M608)",
+   "finding_id": "M608",
    "title": "A pressed pill was black on the filter bar and white in the windows",
-   "finding": "ERRORS M604 symptom (the user on the beta, 2026-12-06, image 116): \"tidak konsisten dari sisi warna selected pill antara expandable panel vs non\".",
+   "finding": "ERRORS M608 symptom (the user on the beta, 2026-12-06, image 116): \"tidak konsisten dari sisi warna selected pill antara expandable panel vs non\".",
    "errors": [
-    "M604"
+    "M608"
    ],
    "fix_note": "src/styles/broker_pnl.css: one rule for .tb, .pctl and .fw-tbar",
    "author_test": "look check WP1 (the bar, the Top N card, three windows and the stock window: the same colour)",
    "recheck_action": "On the beta in both themes compare every pressed pill: the filter bar, the Top N card, each window strip, the stock window's period, the pickers.",
-   "evidence": "eb36d620; ERRORS M604"
+   "evidence": "eb36d620; ERRORS M608"
   },
   {
    "run": "",
@@ -17172,20 +17172,20 @@
     "a4f961df"
    ],
    "runs_on": "branch",
-   "key": "errors/M605",
+   "key": "errors/M609",
    "status": "waiting",
    "from": "fix",
-   "area": "Broker P&L: pemilih broker di jendela (ERRORS M605)",
-   "finding_id": "M605",
+   "area": "Broker P&L: pemilih broker di jendela (ERRORS M609)",
+   "finding_id": "M609",
    "title": "The Broker picker opened in a window ran past the window's edge and moved the window",
-   "finding": "ERRORS M605 symptom (the user, 2026-12-06, image 120): the Broker picker in the Close and avg cost window cut at the window's right edge, the window's left part out of view: \"Ini seperti bug kayaknya\".",
+   "finding": "ERRORS M609 symptom (the user, 2026-12-06, image 120): the Broker picker in the Close and avg cost window cut at the window's right edge, the window's left part out of view: \"Ini seperti bug kayaknya\".",
    "errors": [
-    "M605"
+    "M609"
    ],
    "fix_note": "src/filters.ts float; controls.ts listBtn, openPicker list; windows.ts wireList",
    "author_test": "look check WK1 at 1440, 1000, 390 px (fails with the docked picker), 96/96",
    "recheck_action": "On the beta open the Broker picker, Add to the layers and the working set in every window at desktop, tablet and phone widths: whole in view, the window unmoved, Escape gives the focus back. Look for another popover docked inside a window (Custom dates, the stock search, Alt+B).",
-   "evidence": "a4f961df; ERRORS M605"
+   "evidence": "a4f961df; ERRORS M609"
   }
  ]
 }

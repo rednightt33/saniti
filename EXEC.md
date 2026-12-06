@@ -19355,14 +19355,14 @@ Rp1" "B: buat kunci khusus dulu" "Batas memori Screener (UD133) ... boleh".
   ambil dari mai ndan tambahkan ke prevous: Period, invetor type, Broker, universe. 4. Stock detail. Pakai prevous, ambil
   dari main dan tambakhan ke prevous: Invetor type, broker, univere dan remove all broker."; bug warna pil terpilih tidak
   konsisten antara jendela dan halaman; bug grafik tetap gelap setelah tema terang → gelap → terang. Dikerjakan langsung
-  tanpa subagen (user: "For now stop dulu pakai subagent") di `eb36d620` (ERRORS M603 tema, M604 pil); HTML mandiri
+  tanpa subagen (user: "For now stop dulu pakai subagent") di `eb36d620` (ERRORS M607 tema, M608 pil); HTML mandiri
   dikirim ke user untuk ditinjau; belum di-deploy (deploy menunggu konfirmasi user).
 - **Tambah broker satu tombol (user 2026-12-06, verbatim, gambar 118-120):** "kalau kita menambahkan broker, maka akan
   muncul [chip] terpisah. Yang jadi masalah adalah kalau nambahin 20 broker, maka panel akan messy. Bisa kau sesuaikan
   dalam hal menambah broker, disesuaikan dengan screenshot 3. ... Tidak usah ada selected state untuk border Broker ...
   I don't think ketika menambahkan broker yang appear adalah seperti screenshot nomor 2. Ini seperti bug kayaknya."
   Dikerjakan di `a4f961df`: Add to the layers dan daftar broker jendela (setelah Remove all brokers) menjadi satu tombol
-  yang membuka pemilih broker; semua pemilih broker di tengah layar (ERRORS M605); tombol Broker tanpa border saat terisi.
+  yang membuka pemilih broker; semua pemilih broker di tengah layar (ERRORS M609); tombol Broker tanpa border saat terisi.
   HTML mandiri kedua dikirim; belum di-deploy.
 - **Persetujuan user 2026-12-06 (verbatim):** "tidak usah tunggu CI hijau, langsung deploy. then pengecekan CI
   afterwards." Deploy berjalan sejak 06:25 UTC (catatan RAILWAY_CHANGELOG saat selesai).

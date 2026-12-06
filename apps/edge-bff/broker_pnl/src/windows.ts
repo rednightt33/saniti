@@ -364,8 +364,11 @@ const DRAW: Record<string, (el: WinEl, arg: string) => void> = {
     fwWireTable(el, 'depth', { onRow: t => winStock(t) });
     c.style.gridTemplateColumns = '';
     if (innerWidth >= 760) {
+      // as wide as its columns, or its title with Broker, Universe and the search on one row (at most half the window)
       const tw = $('.fw-tw', fr) as HTMLElement, tb = $('table', tw) as HTMLElement, cs = getComputedStyle(fr);
-      const want = Math.ceil(tb.scrollWidth + (tw.offsetWidth - tw.clientWidth) + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + 1);
+      const dh = $('.fw-dh', fr) as HTMLElement, dt = $('.fw-dt', dh) as HTMLElement, tl = $('.fw-dtools', dh) as HTMLElement | null;
+      dt.style.flex = 'none'; const head = dt.offsetWidth + (tl ? tl.scrollWidth + 12 : 0) + 2; dt.style.flex = '';
+      const want = Math.ceil(Math.max(tb.scrollWidth + (tw.offsetWidth - tw.clientWidth), head) + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + 1);
       c.style.gridTemplateColumns = `minmax(0,1fr) ${Math.min(want, Math.round(c.clientWidth * 0.5))}px`;
     }
     const [w, h] = fwBox(el), l = $('.fw-l', el) as HTMLElement;

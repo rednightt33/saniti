@@ -222,8 +222,9 @@ export function result(F: M.Filters = S.F): Res {
   // the Universe filter (sector, industry, index) is a test of the stock: local, no request (the user 2026-12-06)
   const rows = [...all.values()].filter(r => M.shown(r, F, crit_(F.acc)) && M.uniPass(r, F.uni, u ?? { member: new Map() }));
   const res: Res = { rows, all, mode, per, waiting, failed, daily: dailyState };
-  if (memo.size >= 4) memo.delete(memo.keys().next().value as string);
-  memo.set(key, res);
+  // a result still waiting is not kept: what it waits for (a pending aggregate) can be dropped by a newer ask, and a kept
+  // result would not ask again (look check F3: three quick Behaviour changes asked the aggregate twice)
+  if (!waiting && dailyState !== 'wait') { if (memo.size >= 4) memo.delete(memo.keys().next().value as string); memo.set(key, res) }
   return res;
 }
 /* ---- one stock under the page's filters (the cards, the side panel, the windows) ---- */

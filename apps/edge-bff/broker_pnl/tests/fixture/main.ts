@@ -63,7 +63,7 @@ const api: PnlApi = {
 if (p.get('theme') === 'dark') { document.documentElement.dataset.theme = 'dark'; document.documentElement.classList.add('dark') }
 const page = start(api, document.getElementById('view') as HTMLElement);
 // the production entry's theme path (src/main.ts): the shell's key changed in another tab (or a check's StorageEvent) sets
-// the theme and draws the page again (the look check's theme round trip, ERRORS M603)
+// the theme and draws the page again (the look check's theme round trip, ERRORS M607)
 addEventListener('storage', e => {
   if (e.key !== 'edge-auth-monitor-theme' && e.key !== null) return;
   let dark = false; try { dark = localStorage.getItem('edge-auth-monitor-theme') === 'dark' } catch { /* storage off: light */ }
