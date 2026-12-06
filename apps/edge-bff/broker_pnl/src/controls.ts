@@ -29,9 +29,9 @@ export function pickBtn(k: 'brk' | 'tk', sel: string[]) {
 }
 /** a picker button of a window's own broker list (the inventory's layers added, a window's working set): `id` names it,
     `empty` its text with none chosen */
-export function listBtn(id: string, sel: readonly string[], empty: string) {
+export function listBtn(id: string, sel: readonly string[], empty: string, prefix = '') {
   const n = sel.length;
-  return `<button type="button" class="pkb" data-pl="${esc(id)}" aria-haspopup="dialog" aria-expanded="false" title="${esc(sel.join(', '))}">${esc(n ? (n <= 2 ? sel.join(', ') : W.bar.brokers(n)) : empty)}${CHEV}</button>`;
+  return `<button type="button" class="pkb" data-pl="${esc(id)}" aria-haspopup="dialog" aria-expanded="false" title="${esc(sel.join(', '))}">${esc(n ? prefix + (n <= 2 ? sel.join(', ') : W.bar.brokers(n)) : empty)}${CHEV}</button>`;
 }
 /** the elements that open a picker and say whether it is open */
 export const PK_OWNERS = '.pkb[aria-expanded="true"],.tkq-i[aria-expanded="true"],.tkq-b[aria-expanded="true"],.unb[aria-expanded="true"]';
@@ -68,9 +68,9 @@ function pkGuard(e: Event) { if (!(e.target as HTMLElement)?.closest?.('.pk,.tkq
     element that opened it (the focus goes back to it). A window's own list (`list`): its rows, its choice, its title and
     the words of none chosen (empty is none there, not every broker) */
 export interface PickList { items: Item[]; sel: readonly string[]; title: string; none: string; apply: (n: number) => string }
-export function openPicker(btn: HTMLElement, apply: (k: 'brk' | 'tk', v: string[]) => void, o: { float?: boolean; seed?: string; owner?: HTMLElement; list?: PickList } = {}) {
+export function openPicker(btn: HTMLElement, apply: (k: 'brk' | 'tk', v: string[]) => void, o: { float?: boolean; seed?: string; owner?: HTMLElement; list?: PickList; sel?: readonly string[] } = {}) {
   closePicker();
-  const k = (btn.dataset.pk ?? 'brk') as 'brk' | 'tk', L = o.list, items = L ? L.items : pickItems(k), draft = new Set(L ? L.sel : S.F[k]), noun = k === 'brk' ? 'broker' : 'ticker';
+  const k = (btn.dataset.pk ?? 'brk') as 'brk' | 'tk', L = o.list, items = L ? L.items : pickItems(k), draft = new Set(L ? L.sel : o.sel ?? S.F[k]), noun = k === 'brk' ? 'broker' : 'ticker';
   const title = L ? L.title : k === 'tk' ? W.tkq.panel : W.picker.brokers, applyT = L ? L.apply : W.picker.apply;
   const owner = o.owner ?? btn, back = () => { if (owner.isConnected) owner.focus(); else ($(`.tkq .tkq-i`) as HTMLElement | null)?.focus() };
   let q = (o.seed ?? '').trim(), sec = 'all'; owner.setAttribute('aria-expanded', 'true');
@@ -156,16 +156,16 @@ export function uniBox(picks: readonly string[]) {
     ? `<span class="unc"><button type="button" class="unb on" aria-haspopup="dialog" aria-expanded="false" title="${esc(W.uni.edit)}">${esc(uniSummary(picks, opts))}</button><button type="button" class="unx" aria-label="${esc(W.uni.clear)}" title="${esc(W.uni.clear)}">×</button></span>`
     : `<button type="button" class="pkb unb" aria-haspopup="dialog" aria-expanded="false">${esc(W.uni.all)}${CHEV2}</button>`}</div>`;
 }
-export function wireUniBox(box: HTMLElement, apply: (v: string[]) => void) {
+export function wireUniBox(box: HTMLElement, apply: (v: string[]) => void, cur: readonly string[] = S.F.uni) {
   const b = $('.unb', box) as HTMLElement;
-  b.addEventListener('click', e => { e.stopPropagation(); if ($('.pk.pku')) { closePicker(); return } openUniPicker(box, b, apply) });
+  b.addEventListener('click', e => { e.stopPropagation(); if ($('.pk.pku')) { closePicker(); return } openUniPicker(box, b, apply, cur) });
   const x = $('.unx', box); if (x) x.addEventListener('click', e => { e.stopPropagation(); apply([]) });
 }
 /** the Universe picker: a search, then Sector, Industry and Index side by side (stacked on a phone), each choice with how
     many of the page's stocks it holds; the Index group says the date its members are as of */
-export function openUniPicker(box: HTMLElement, owner: HTMLElement, apply: (v: string[]) => void) {
+export function openUniPicker(box: HTMLElement, owner: HTMLElement, apply: (v: string[]) => void, cur: readonly string[] = S.F.uni) {
   closePicker();
-  const u = S.u as M.Universe, opts = M.uniOptions(u), draft = new Set(S.F.uni);
+  const u = S.u as M.Universe, opts = M.uniOptions(u), draft = new Set(cur);
   let q = ''; owner.setAttribute('aria-expanded', 'true');
   const pop = document.createElement('div'); pop.className = 'pk pkf pku'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-modal', 'true'); pop.setAttribute('aria-label', W.uni.panel);
   document.body.appendChild(pop);

@@ -68,7 +68,9 @@ export const scattersSelect = () => live().forEach(s => s.sel());
 export const scattersRedraw = () => live().forEach(s => s.redraw());
 /** quads: the plates outside the plot (the window); onView: the stocks in view after each drawing, null at the full view
     (the depth window's list follows it) */
-export interface ScatterOpt { quads?: 'out'; onSel?: () => void; onView?: (inView: Set<string> | null) => void }
+/** `sel`: the stock this scatter marks (a window's own pick, the user 2026-12-06: a window does not change the page; the
+    page's selection otherwise), `pick`: a dot pressed (the page's selection otherwise) */
+export interface ScatterOpt { quads?: 'out'; onSel?: () => void; onView?: (inView: Set<string> | null) => void; sel?: () => string | null; pick?: (t: string) => void }
 export function drawScatter(cv: HTMLElement, rows: M.Row[], mode: 'uw' | 'pf', noteEl: HTMLElement, opt: ScatterOpt = {}) {
   const pts = rows.filter(r => r.n > 0 && M.fin(r.dpt) && r.val !== 0);
   // UD130 (the user 2026-12-06: "Hanya yang terbesar"): the top N by the size the chart shows are drawn in full and
@@ -78,7 +80,8 @@ export function drawScatter(cv: HTMLElement, rows: M.Row[], mode: 'uw' | 'pf', n
   // the stocks in view, so a closer view draws and labels more of its own stocks; at the full view, of all of them
   const N = topN(UI.TOP), topAll = M.topBySize(pts, N);
   let top = topAll;
-  const full_ = (t: string) => top.has(t) || t === S.SEL;
+  const selT = () => (opt.sel ? opt.sel() : S.SEL);
+  const full_ = (t: string) => top.has(t) || t === selT();
   cv.querySelector(':scope > svg')?.remove();
   SCATTERS.set(cv, { sel: () => drawSel(), redraw: () => drawScatter(cv, rows, mode, noteEl, opt), peek: t => peek(t) });
   if (!pts.length) { noteEl.textContent = W.scatter.empty; cv.classList.add('nodata'); const z = cv.querySelector(':scope > .zrs') as HTMLElement | null; if (z) z.hidden = true; return }
@@ -158,8 +161,9 @@ export function drawScatter(cv: HTMLElement, rows: M.Row[], mode: 'uw' | 'pf', n
   function drawSel() {
     const g = cv.querySelector(':scope > svg > g.selg'); if (!g) return;
     let s = '';
-    for (const [t, cls] of [[S.SEL, 'selm'], [PEEK.get(cv.id) ?? null, 'selm pkm']] as [string | null, string][]) {
-      const o = t ? P2.find(x => x.p.t === t) : null; if (!o || (cls !== 'selm' && t === S.SEL)) continue;
+    const st = selT();
+    for (const [t, cls] of [[st, 'selm'], [PEEK.get(cv.id) ?? null, 'selm pkm']] as [string | null, string][]) {
+      const o = t ? P2.find(x => x.p.t === t) : null; if (!o || (cls !== 'selm' && t === st)) continue;
       s += `<circle class="${cls}" data-t="${esc(o.p.t)}" cx="${o.x.toFixed(1)}" cy="${o.y.toFixed(1)}" r="5" fill="var(--text)" stroke="var(--surface)" stroke-width="1.5"/>`;
       if (!cv.querySelector(`:scope > svg text.lbl[data-t="${CSS.escape(o.p.t)}"]`)) {
         const at = place(o, false) ?? place(o, true) ?? place(o, true, true);
@@ -206,7 +210,7 @@ export function drawScatter(cv: HTMLElement, rows: M.Row[], mode: 'uw' | 'pf', n
     leave: () => { ax?.hide(); hideTip() },
   });
   // a click on a dot selects its stock: the light selection (the chart keeps its drawing, its marker moves)
-  cv.onclick = e => { const sv = cv.querySelector(':scope > svg') as SVGSVGElement | null; if (!sv) return; const b = sv.getBoundingClientRect(), o = near(e.clientX - b.left, e.clientY - b.top); if (o) { hooks.select(o.p.t); opt.onSel?.() } };
+  cv.onclick = e => { const sv = cv.querySelector(':scope > svg') as SVGSVGElement | null; if (!sv) return; const b = sv.getBoundingClientRect(), o = near(e.clientX - b.left, e.clientY - b.top); if (o) { if (opt.pick) opt.pick(o.p.t); else hooks.select(o.p.t); opt.onSel?.() } };
 }
 
 /* ================= the cost card: close and every listed holder's average cost (prototype 1805-1854) ================= */

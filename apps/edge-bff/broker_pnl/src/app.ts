@@ -13,7 +13,7 @@ import { logo } from './logos.ts';
 import { openSearch, opensOn, searchClose, searchOpen } from './search.ts';
 import { closePicker, cusClose, cusPop, PK_OWNERS, rsEnd, rsHost, rsOpen, rsStart, rsTrack, tkBox, wireTkBox } from './controls.ts';
 import { afterPaint, filterHtml, PAGE_FILTERS, wireFilters } from './filters.ts';
-import { FW, fit, fwClose, fwDraw, fwEscape, fwGroup, fwMark, fwOpen, route, winCustom } from './windows.ts';
+import { FW, fit, fwClose, fwDraw, fwEscape, fwGroup, fwOpen, route, winCustom, winStock } from './windows.ts';
 import type { PnlApi } from './types.ts';
 import { vHolds, vSpan, vWindow } from './view.ts';
 import { BEH, W } from './words.ts';
@@ -348,8 +348,6 @@ export function setSel(t: string, focus = false, reveal = focus) {
   if (row) { row.classList.add('on'); row.setAttribute('aria-selected', 'true'); row.tabIndex = 0; if (reveal) row.scrollIntoView({ block: 'nearest' }); if (focus) row.focus({ preventScroll: !reveal }) }
   scattersSelect();
   if (prev !== t) drawCards();
-  if (FW && (FW.id === 'trap' || FW.id === 'inv')) fwDraw();
-  else if (FW?.id === 'depth') fwMark('depth', t);
 }
 /** a rail clicked: its row shut or opened (a class); the charts drawn when they open with something new */
 function toggleRow(k: string) {
@@ -365,7 +363,7 @@ function toggleRow(k: string) {
 function stockArrived(t: string) {
   if (S.status !== 'ready') return;
   if (t === S.SEL) drawCards();
-  if (FW && ((FW.id === 'stock' && FW.arg === t) || ((FW.id === 'trap' || FW.id === 'inv') && t === S.SEL))) fwDraw();
+  if (FW && FW.id !== 'depth' && FW.t === t) fwDraw();
 }
 /** a group opened or closed: the window tables that list it in place, the cost card when it shows the group as a row */
 function groupToggled(key: string) {
@@ -425,9 +423,10 @@ function openPalette(seed: string) {
   openSearch(seed, {
     stocks: [...u.info.values()].map(i => ({ t: i.t, name: i.name, sector: i.sector })), listed: t => listed.has(t), logo,
     pick: t => {
-      if (FW?.id === 'stock') { FW.arg = t; history.replaceState(null, '', `#/stock/${t}`); setSel(t); fwDraw(); return }
+      // an open window takes the pick as its own stock (decision A, the user 2026-12-06: the page is not changed by a
+      // window); the page's search (no window open) selects on the page, which the next window follows
+      if (FW) { winStock(t); return }
       if (!listed.has(t)) { fwOpen('stock', t); return }
-      if (FW) { setSel(t); return }
       if (UI.COLL.stocks) toggleRow('stocks');
       setSel(t, true, true);
     },
@@ -454,10 +453,10 @@ function wire() {
     e.preventDefault();
     const inWin = !!FW && FW.el.contains(host);
     // the chart's own dates: a stock window's its stock's; a card's (and the cost window's) the selected stock's
-    const d = detail(inWin ? (FW?.id === 'stock' ? FW.arg : S.SEL) : S.SEL), dates = d?.prep?.dates ?? [];
+    const d = inWin && FW ? detail(FW.t, FW.F) : detail(S.SEL), dates = d?.prep?.dates ?? [];
     if (!dates.length) return;
     rsStart(host, dates, (a, b) => {
-      if (inWin && FW?.id === 'stock') { winCustom(a, b); return }
+      if (inWin) { winCustom(a, b); return }
       const s = M.snapCustom(S.meta?.sessions ?? [], a, b), max = M.mainCustomMax(S.meta?.periods);
       if (!s || !S.canCustom) return;
       if (M.customLen(S.meta?.sessions ?? [], s) <= max) { setCustom(s); return }

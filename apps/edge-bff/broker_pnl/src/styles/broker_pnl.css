@@ -286,6 +286,13 @@ svg{flex:none}
 .fw-f{flex:none;padding:8px 18px 10px;font-size:12px;color:var(--text-3);border-top:1px solid var(--border)}.fw-f b{color:var(--text-2)}.fw-f[hidden]{display:none}
 .fw-dh{display:flex;align-items:flex-start;gap:12px;margin-bottom:8px;flex:none;flex-wrap:wrap}
 .fw-dt{flex:1 1 220px;min-width:0;display:flex;flex-direction:column}.fw-dt b{font-size:14px;font-weight:600;color:var(--text)}.fw-dt span{font-size:12px;color:var(--text-3)}
+/* the tools beside a window table's title (decision A, the user 2026-12-06: the broker search and the broker choice in one
+   spot): the search, the Brokers or layers button, Remove all brokers */
+.fw-dtools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-left:auto;justify-content:flex-end}
+.fw-dtl{font-size:12px;color:var(--text-3);white-space:nowrap}
+.fw-dtools .fw-ws{display:flex;align-items:center;gap:8px}
+.fw-tb tbody tr.fw-em td{color:var(--text-3);padding:18px 10px;white-space:normal}
+.fw-rs.cx .fw-dtools{display:none}
 .fw-q{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 8px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface);color:var(--text-3);flex:none}
 .fw-q:focus-within{border-color:transparent;box-shadow:var(--shadow)}
 .fw-q input{border:0;outline:0;box-shadow:none;background:none;font:inherit;font-size:12px;color:var(--text);width:170px;height:26px;padding:0}

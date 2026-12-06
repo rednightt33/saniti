@@ -4,7 +4,7 @@
    through hooks.setF (app.ts setF: the page and an open window drawn again, the light path), its button pressed in the
    next frame. */
 import * as M from './model.ts';
-import { S, hooks, result } from './state.ts';
+import { S, hooks, period } from './state.ts';
 import { cusPop, openPicker, pickBtn, segHtml, uniBox, wireUniBox } from './controls.ts';
 import { BEH, W } from './words.ts';
 
@@ -44,16 +44,20 @@ const FILTERS: Record<FKey, (F: M.Filters) => string> = {
 export const filterHtml = (keys: readonly FKey[], F: M.Filters = S.F) => keys.map(k => FILTERS[k](F)).join('');
 /** after the next painted frame (a pressed button shows before the work it starts) */
 export const afterPaint = (f: () => void) => requestAnimationFrame(() => setTimeout(f, 0));
+/** where a strip's filters go: the page's (the filter bar), or a window's own (the user 2026-12-06: a window does not
+    change the page, "as light as possible"; windows.ts SINK) */
+export interface FilterSink { F: () => M.Filters; set: (k: keyof M.Filters, v: unknown) => void; setCustom: (r: { from: string; to: string }) => void }
+const PAGE: FilterSink = { F: () => S.F, set: (k, v) => hooks.setF(k, v), setCustom: r => hooks.setCustom(r) };
 /** the filters' controls inside `root` wired: a radio button pressed at once, the filter applied after the next frame
     (the user 2026-12-06: "pas ngefilter disini juga kayaknya rada berat, ada delay"); Custom's dates, the Broker picker
     and the Universe picker */
-export function wireFilters(root: HTMLElement) {
+export function wireFilters(root: HTMLElement, to: FilterSink = PAGE) {
   $$('.seg[data-f] button', root).forEach(b => b.addEventListener('click', e => {
     const sg = b.parentNode as HTMLElement, f = sg.dataset.f as keyof M.Filters, v = b.dataset.v as string;
-    if (v === 'CUS') { e.stopPropagation(); const per = result().per; cusPop(b, S.meta?.sessions ?? [], per ? { from: per.from, to: per.to } : null, r => hooks.setCustom(r), M.mainCustomMax(S.meta?.periods)); return }
+    if (v === 'CUS') { e.stopPropagation(); const per = period(to.F()); cusPop(b, S.meta?.sessions ?? [], per ? { from: per.from, to: per.to } : null, r => to.setCustom(r), M.mainCustomMax(S.meta?.periods)); return }
     $$('button', sg).forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', String(on)) });
-    afterPaint(() => { if ((S.F as any)[f] !== v) hooks.setF(f, v) });
+    afterPaint(() => { if ((to.F() as any)[f] !== v) to.set(f, v) });
   }));
-  $$('.pkb[data-pk="brk"]', root).forEach(b => b.addEventListener('click', e => { e.stopPropagation(); openPicker(b, (k, v) => hooks.setF(k, v), { float: true }) }));
-  const ub = $('.unq', root); if (ub) wireUniBox(ub, v => hooks.setF('uni', v));
+  $$('.pkb[data-pk="brk"]', root).forEach(b => b.addEventListener('click', e => { e.stopPropagation(); openPicker(b, (k, v) => to.set(k, v), { float: true, sel: to.F().brk }) }));
+  const ub = $('.unq', root); if (ub) wireUniBox(ub, v => to.set('uni', v), to.F().uni);
 }

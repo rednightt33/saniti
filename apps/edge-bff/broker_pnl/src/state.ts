@@ -189,10 +189,12 @@ export const criterion = crit_;
 
 /* ---- the result of the filters ---- */
 export interface Res { rows: M.Row[]; all: Map<string, M.Row>; mode: 'uw' | 'pf'; per: PerInfo | null; waiting: string | null; failed: PnlError | null; daily: 'ok' | 'wait' | 'failed' }
-let memo: { key: string; res: Res } | null = null;
+/** the results kept: the page's and an open window's own filters (the user 2026-12-06: a window does not change the page)
+    are both drawn on a data arrival, so one kept result would be computed again each time */
+const memo = new Map<string, Res>();
 export function result(F: M.Filters = S.F): Res {
   const key = `${S.version}|${JSON.stringify(F)}`;
-  if (memo?.key === key) return memo.res;
+  const hit = memo.get(key); if (hit) return hit;
   const per = period(F), mode = M.modeOf(F), u = S.u as M.Universe;
   let all = new Map<string, M.Row>(), waiting: string | null = null, failed: PnlError | null = null, dailyState: Res['daily'] = 'ok';
   if (per && u) {
@@ -220,7 +222,8 @@ export function result(F: M.Filters = S.F): Res {
   // the Universe filter (sector, industry, index) is a test of the stock: local, no request (the user 2026-12-06)
   const rows = [...all.values()].filter(r => M.shown(r, F, crit_(F.acc)) && M.uniPass(r, F.uni, u ?? { member: new Map() }));
   const res: Res = { rows, all, mode, per, waiting, failed, daily: dailyState };
-  memo = { key, res };
+  if (memo.size >= 4) memo.delete(memo.keys().next().value as string);
+  memo.set(key, res);
   return res;
 }
 /* ---- one stock under the page's filters (the cards, the side panel, the windows) ---- */
