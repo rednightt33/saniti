@@ -9,7 +9,9 @@ Broker summary at top 10 (net, all investors, and Foreign and Domestic) for the 
 Usage: python3 collect_panels.py OUT.json TICKER ...   (build_options.py reads OUT.json)"""
 import json, os, subprocess, sys
 from playwright.sync_api import sync_playwright
-v = json.loads(subprocess.run(['railway','variable','list','-s','edge-bff','-e','dev','--json'],capture_output=True,text=True,check=True).stdout)
+sys.path.append(str(__import__('pathlib').Path(__file__).resolve().parents[3] / 'scripts'))  # railway_cli: the CLI scoped to the project (ERRORS M603)
+import railway_cli  # noqa: E402
+v = railway_cli.variables('edge-bff')
 base='https://'+v['RAILWAY_PUBLIC_DOMAIN']; login,pw=v.get('EDGE_LOGIN'),v.get('EDGE_INITIAL_PASSWORD'); del v
 out={}
 TICKERS=sys.argv[2:] or ['BBCA']

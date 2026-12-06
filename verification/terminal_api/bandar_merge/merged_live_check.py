@@ -11,7 +11,9 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 out = Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True)
-v = json.loads(subprocess.run(['railway', 'variable', 'list', '-s', 'edge-bff', '-e', 'dev', '--json'], capture_output=True, text=True, check=True).stdout)
+sys.path.append(str(Path(__file__).resolve().parents[3] / 'scripts'))  # railway_cli: the CLI scoped to the project (ERRORS M603)
+import railway_cli  # noqa: E402
+v = railway_cli.variables('edge-bff')
 base = 'https://' + v['RAILWAY_PUBLIC_DOMAIN']; login, pw = v.get('EDGE_LOGIN'), v.get('EDGE_INITIAL_PASSWORD'); del v
 BUILD = Path(__file__).resolve().parents[3] / 'apps/edge-bff/static/terminal-app'
 old = json.loads((Path(__file__).parent / 'panel_data_2026-10-27.json').read_text())['BBRI']['5']['bd']

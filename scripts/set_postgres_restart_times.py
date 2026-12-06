@@ -29,6 +29,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
 import restart_postgres as rp  # noqa: E402
+import railway_cli  # noqa: E402  (the CLI scoped to the project, ERRORS M603)
 
 SERVICE = 'postgres-memory-cron'
 RAILWAY_TS = ROOT / '.railway/railway.ts'
@@ -75,7 +76,7 @@ def main():
         raise SystemExit('refused: the postgres-memory-cron cronSchedule was not found in .railway/railway.ts')
     if m.group(2) != cron:
         RAILWAY_TS.write_text(text[:m.start(2)] + cron + text[m.end(2):])
-    shown = subprocess.run(['railway', 'config', 'plan'], cwd=ROOT, capture_output=True, text=True, env=rp.cli_env()).stdout
+    shown = railway_cli.run(['config', 'plan'], cwd=ROOT, base_env=rp.cli_env()).stdout
     up_to_date = 'up to date' in shown
     one_change = '0 to add, 1 to change, 0 to destroy' in shown and 'deploy.cronSchedule' in shown \
         and f'→ "{cron}")' in shown and 'postgres-memory-cron' in shown
@@ -86,13 +87,12 @@ def main():
     if not args.apply:
         return 0
     base = ['-p', rp.PID, '-e', rp.ENV, '-s', SERVICE]
-    subprocess.run(['railway', 'variable', 'set', *base, '--skip-deploys', f'PG_RESTART_TIMES_WIB={value}'],
-                   check=True, capture_output=True, text=True, env=rp.cli_env())
+    railway_cli.run(['variable', 'set', *base, '--skip-deploys', f'PG_RESTART_TIMES_WIB={value}'], check=True,
+                    base_env=rp.cli_env())
     if not up_to_date:
-        subprocess.run(['railway', 'config', 'apply', '--yes'], cwd=ROOT, check=True, capture_output=True, text=True,
-                       env=rp.cli_env())
+        railway_cli.run(['config', 'apply', '--yes'], cwd=ROOT, check=True, base_env=rp.cli_env())
     subprocess.run(['bash', 'apps/postgres-memory-cron/deploy.sh'], cwd=ROOT, check=True, capture_output=True,
-                   text=True, env=rp.cli_env())
+                   text=True, env=railway_cli.env(rp.cli_env()))
     status, started = None, time.monotonic()
     while time.monotonic() - started < 600:
         time.sleep(15)
@@ -102,8 +102,8 @@ def main():
         if status in ('SUCCESS', 'FAILED', 'CRASHED'):
             break
     live_cron = rp.cron_schedules({SERVICE: services[SERVICE]}).get(SERVICE)
-    live_var = json.loads(subprocess.run(['railway', 'variable', 'list', *base, '--json'], capture_output=True,
-                                         text=True, env=rp.cli_env()).stdout).get('PG_RESTART_TIMES_WIB')
+    live_var = json.loads(railway_cli.run(['variable', 'list', *base, '--json'],
+                                          base_env=rp.cli_env()).stdout).get('PG_RESTART_TIMES_WIB')
     print(json.dumps({'deployment': dep['id'], 'status': status, 'cron_live': live_cron, 'times_live': live_var}))
     return 0 if status == 'SUCCESS' and live_cron == cron and live_var == value else 1
 

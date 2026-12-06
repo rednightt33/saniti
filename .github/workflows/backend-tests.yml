@@ -299,3 +299,17 @@ jobs:
         with:
           node-version: "22"
       - run: npm test
+
+  # ERRORS M603 (EXEC-RAILWAY-CLI-SCOPE, UD143): every Railway CLI call of the repository names the project itself (Python
+  # through scripts/railway_cli.py, shell and JavaScript with -p), so a script works in a session with no folder linked
+  # by `railway link`; the helper is checked with a stand-in CLI. No Railway call, no secrets.
+  railway-cli-scope:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pytest==8.4.2
+      - run: python -m pytest -q -p no:cacheprovider scripts/tests/test_railway_cli_scope.py

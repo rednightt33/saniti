@@ -45,10 +45,9 @@ CACHE = os.path.expanduser('~/.pgweb_auth')
 def auth():
     if os.path.exists(CACHE):
         return json.load(open(CACHE))
-    env = dict(os.environ, RAILWAY_TOKEN=os.environ['RAILWAY_TOKEN'])     # the Railway project token; never committed
-    out = subprocess.run(['railway', 'variables', '--service', 'pgweb', '--environment', '4d3e5af2-302b-4a2e-84e2-7d7476d6ff49', '--json'],
-                         capture_output=True, text=True, env=env, check=True).stdout
-    v = json.loads(out)
+    sys.path.append(os.path.join(ROOT, 'scripts'))   # railway_cli: the CLI scoped to the project (ERRORS M603)
+    import railway_cli  # noqa: E402
+    v = railway_cli.variables('pgweb')                # in memory and the 0600 cache only, never printed
     a = {'u': v['PGWEB_AUTH_USER'], 'p': v['PGWEB_AUTH_PASS'], 'd': v['RAILWAY_PUBLIC_DOMAIN']}
     fd = os.open(CACHE, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600); os.write(fd, json.dumps(a).encode()); os.close(fd)
     return a

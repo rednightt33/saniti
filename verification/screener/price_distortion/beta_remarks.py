@@ -15,8 +15,9 @@ from pathlib import Path
 SECRETS = set()
 out = Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True)
 named = [t.upper() for t in sys.argv[2:]]
-v = json.loads(subprocess.run(['railway', 'variable', 'list', '-p', '8aef1702-030b-49cb-9df7-5ac2e0a42691', '-s', 'edge-bff', '-e', 'dev', '--json'],
-                              capture_output=True, text=True, timeout=60, check=True).stdout)
+sys.path.append(str(Path(__file__).resolve().parents[3] / 'scripts'))  # railway_cli: the CLI scoped to the project (ERRORS M603)
+import railway_cli  # noqa: E402
+v = railway_cli.variables('edge-bff')
 base = 'https://' + v['RAILWAY_PUBLIC_DOMAIN']
 login, password = v.get('EDGE_LOGIN'), v.get('EDGE_INITIAL_PASSWORD')
 del v

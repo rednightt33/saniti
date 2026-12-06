@@ -30,6 +30,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
 sys.path.insert(0, str(ROOT / 'verification/terminal_api'))
 import restart_postgres as rp  # noqa: E402  (guards, Railway GraphQL)
+import railway_cli  # noqa: E402  (the CLI scoped to the project, ERRORS M603)
 import pgq  # noqa: E402
 
 RAILWAY_TS = ROOT / '.railway/railway.ts'
@@ -40,7 +41,7 @@ LINE = re.compile(r'(Postgres\.deploy = \{ limitOverride: \{ containers: \{ memo
 
 
 def plan() -> str:
-    return subprocess.run(['railway', 'config', 'plan'], cwd=ROOT, capture_output=True, text=True, env=rp.cli_env()).stdout
+    return railway_cli.run(['config', 'plan'], cwd=ROOT, base_env=rp.cli_env()).stdout
 
 
 def main() -> int:
@@ -81,8 +82,7 @@ def main() -> int:
 
     before = pgq.q('SELECT pg_postmaster_start_time()::text')['rows'][0][0]
     urls = rp.readable_site_urls()                   # the websites to wait for, read before the restart (F4)
-    applied = subprocess.run(['railway', 'config', 'apply', '--yes'], cwd=ROOT, capture_output=True, text=True,
-                             env=rp.cli_env())
+    applied = railway_cli.run(['config', 'apply', '--yes'], cwd=ROOT, base_env=rp.cli_env())
     print(applied.stdout[-400:])
     if applied.returncode != 0:
         raise SystemExit('railway config apply failed')

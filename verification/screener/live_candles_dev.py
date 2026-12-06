@@ -231,8 +231,9 @@ def credentials(args):
     login, password = os.environ.get('EDGE_LOGIN'), os.environ.get('EDGE_INITIAL_PASSWORD')
     if args.base_url and login and password:
         return args.base_url.rstrip('/'), login, password
-    v = json.loads(subprocess.run(['railway', 'variable', 'list', '-p', PROJECT, '-s', 'edge-bff', '-e', 'dev', '--json'],
-                                  capture_output=True, text=True, timeout=60, check=True).stdout)
+    sys.path.append(str(Path(__file__).resolve().parents[2] / 'scripts'))  # railway_cli: the CLI scoped to the project (ERRORS M603)
+    import railway_cli  # noqa: E402
+    v = railway_cli.variables('edge-bff')
     base = (args.base_url or 'https://' + v['RAILWAY_PUBLIC_DOMAIN']).rstrip('/')
     login, password = v.get('EDGE_LOGIN'), v.get('EDGE_INITIAL_PASSWORD')
     del v
