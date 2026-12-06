@@ -1436,3 +1436,19 @@ menit lalu dibatalkan untuk jadwal itu (pesan Telegram ⚠️ menyebut job-nya);
 selesai (`large_write`). Tidak ada perubahan pada batas memori atau jam restart.
 
 **Perkiraan:** langkah 1 satu sampai dua hari (pasif); langkah 2-5 sekitar setengah hari kerja; langkah 6 sekitar 1 jam.
+
+## CHART-PATTERNS — Chart Pattern Engine dan indikator "All Chart Patterns" (usulan 2026-12-06, menunggu keputusan user)
+
+**Asal:** dua handoff dari user pada 2026-12-06 (`verification/chart_patterns/handoff/`), sesudah user meminta
+konfirmasi arsitektur ("Silahkan konfirmasi dulu how architecture works sebelum saya akan kirimkan full handoff
+pembuatan indikator baru ini"). Kedua handoff meminta Tahap A dulu, yaitu audit baca-saja sebelum implementasi.
+
+**Hasil Tahap A:** `verification/chart_patterns/ARCHITECTURE_AUDIT.md`. Rekomendasinya: bangun deteksi pola sebagai
+indikator lab di jalur indikator yang ada, dengan sinyal kausal di `F` dan geometri di `DRAWINGS`, sehingga Terminal,
+Screener dan Backtest memakai satu kode yang sama. Untuk V1 tanpa bucket atau service baru. Rekomendasi ini bertentangan
+dengan arah dua bucket riset dan Research Compute Worker di handoff, sehingga ditanyakan dulu, tidak diputuskan sendiri.
+
+**Keputusan terbuka (ditanyakan 2026-12-06 dengan konteks; menahan seluruh implementasi):** D1 sumber OHLC compute,
+D2 mesin hitung server, D3 penyimpanan hasil pola, D4 timeframe Screener/Backtest, D5 timeframe Terminal, D6 bentuk
+indikator dan pola yang dibaca Screener/Backtest, D7 target di Backtest. Opsi dan rekomendasinya ada di audit, bagian 8.
+Setelah dijawab, butir ini pindah ke `EXEC.md` dengan kata-kata user.
