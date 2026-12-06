@@ -17072,7 +17072,7 @@
    "tested_out_by": "none",
    "status": "to_check",
    "from": "feature",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "key": "feature/broker-pnl-inventory-strips",
    "execution": "EXEC-BROKER-PNL",
    "area": "Fitur: halaman Broker P&L (EXEC-BROKER-PNL)",

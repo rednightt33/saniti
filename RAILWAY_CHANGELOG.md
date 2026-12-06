@@ -1,5 +1,16 @@
 # Railway changelog
 
+## 2026-12-06 — The beta on `a1cc0a69`: the Broker P&L inventory panel (10 layers, per-broker Corr.), a filter strip in every window, remove-all-brokers, pickers centred; the live site unchanged on `c5ddd6a5`
+
+- **The user's words (2026-12-06):** asked with context (a push of `main` reaches the beta's edge-bff only): "ok, langsung
+  deploy".
+- **Before:** no deployment waiting or building.
+- **`main` `d12e35db` → `a1cc0a69`** (fast-forward): `edge-bff` `4308dcbb` SUCCESS; screener-worker and every other
+  service SKIPPED. The beta's `/version` `a1cc0a69`; the live site's `/ready` 200.
+- **Beta check** (`verification/broker_pnl/beta_check.py`, 0 failed): load 20 different asks at once, 20 answered in
+  0.74 s; the selected stock's cards filled after 1.67 s at 1440 px and 0.68 s at 390 px.
+- **Rollback:** edge-bff redeploy `5a873c65` (`d12e35db`).
+
 ## 2026-12-06 — The beta on `d12e35db`: the Broker P&L page's beta reports (speed at 849 rows, the stock window's filters and search, the Universe filter, net lots by selection, a faster first stock open); terminal-publisher uploaded; the live site unchanged on `c5ddd6a5`
 
 - **The user's words (2026-12-06):** "better di-deploy all at once saja"; asked with context (push `main` to the beta's
