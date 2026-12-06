@@ -8988,7 +8988,9 @@ in its staleness check.
   `restart_postgres.py`), which send the IDs themselves.
 - **Status:** FIXED in `6fa1fae4` on the branch (scripts the agent runs; no service deploys them). Checked in this
   session, with no folder linked: `pgq.py` read the pgweb login from Railway and answered `SELECT 1` (6 of 7 tries; the
-  first failed once with the session credential and did not recur; the message now carries the CLI's reason);
+  first failed once with the session credential and did not recur; the message now carries the CLI's reason. Suspected, not
+  verified: a passing network failure, as a `deployment list` of screener-worker showed minutes later, "Failed to fetch: error
+  sending request", and answered at once when repeated; the helper does not repeat such a call);
   `python3 scripts/restart_postgres.py` (check) ran through (statements 0, user runs 0; refused for the B6 window, as it
   should at 19:21 WIB); `railway_cli.variables` for edge-bff, terminal-api, terminal-publisher and pgweb; `deployment
   list` without `-p`. Tests: `test_railway_cli_scope.py` 7 passed, `test_restart_postgres.py` and
