@@ -17359,7 +17359,12 @@
    "execution": "EXEC-BROKER-PNL",
    "fix_commits": [
     "eb36d620",
-    "a4f961df"
+    "a4f961df",
+    "835bef2f",
+    "3c5b3221",
+    "9971aaa6",
+    "fb8481f2",
+    "26910c68"
    ],
    "runs_on": "branch",
    "key": "feature/broker-pnl-window-revision",
@@ -17368,10 +17373,10 @@
    "area": "Fitur: halaman Broker P&L (EXEC-BROKER-PNL)",
    "finding_id": "BROKER-PNL-WINDOW-REVISION",
    "title": "Broker P&L: the windows revised by the user (each window's own filters, ten inventory layers, the Corr. as a number)",
-   "finding": "Check at 1440, 1000 and 390 px: Close and avg cost shows Stock, Period, Investor, Broker, the broker list search and Remove all brokers (no Show, Behaviour or group pills); Who holds the inventory shows Stock, Period, Investor, Add to the layers and Remove all brokers, ten layers always (and a broker added becomes one), no sessions table, the holders list as wide as its columns, the Corr. a number without a bar (the card too, its columns sharing the room left); Depth vs size shows Period, Investor, Broker, Universe and Top N (no ticker search, Show, Behaviour or Accumulation); the stock window shows Stock, Broker, its period, Investor, Universe and Remove all brokers (no Show or Behaviour). Each filter changes the page and the window together. Since a4f961df: Add to the layers and the working set (after Remove all brokers) are one button opening the broker picker (no chips), its rows the stock's broker-sides with their lots; a set Broker button keeps the plain border.",
+   "finding": "Check at 1440, 1000 and 390 px: Close and avg cost shows Stock, Period, Investor, Broker, the broker list search and Remove all brokers (no Show, Behaviour or group pills); Who holds the inventory shows Stock, Period, Investor, Add to the layers and Remove all brokers, ten layers always (and a broker added becomes one), no sessions table, the holders list as wide as its columns, the Corr. a number without a bar (the card too, its columns sharing the room left); Depth vs size shows Period, Investor, Broker, Universe and Top N (no ticker search, Show, Behaviour or Accumulation); the stock window shows Stock, Broker, its period, Investor, Universe and Remove all brokers (no Show or Behaviour). Each filter changes the page and the window together. Since a4f961df: Add to the layers and the working set (after Remove all brokers) are one button opening the broker picker (no chips), its rows the stock's broker-sides with their lots; a set Broker button keeps the plain border. Since decision A and A (835bef2f..26910c68): a window keeps its own stock and filters (the page not changed or drawn again; the next window starts from the page's); the cost and stock windows' one broker choice is the Brokers button beside the table's search (Select all, Clear, Apply); the depth list's Broker and Universe beside its title; the inventory's Add to the layers and Remove all brokers on the title's row, its columns evenly spaced; no note that the filters are the page's; no subtitles under the stock window's tables.",
    "errors": [],
    "fix_note": "apps/edge-bff/broker_pnl/src/windows.ts, cards.ts (corrCell), words.ts, state.ts, styles",
-   "author_test": "look check 93/93 (SW2, IV3, WF1-WF3 rewritten), vitest 131, tsc; the standalone HTML opened in Chromium; a4f961df: look check 96/96 (WK1, IV3, WS rewritten)",
+   "author_test": "look check 93/93 (SW2, IV3, WF1-WF3 rewritten), vitest 131, tsc; the standalone HTML opened in Chromium; a4f961df: look check 96/96 (WK1, IV3, WS rewritten); 26910c68: look check (SW2, SW3, IV3, WF1-WF3, WK1, WS1, WS2, W3, W6 rewritten), F3 found a waiting result kept (fixed)",
    "recheck_action": "",
    "evidence": "eb36d620; EXEC.md EXEC-BROKER-PNL \"Revisi jendela\""
   },

@@ -19368,6 +19368,15 @@ Rp1" "B: buat kunci khusus dulu" "Batas memori Screener (UD133) ... boleh".
   Dikerjakan di `a4f961df`: Add to the layers dan daftar broker jendela (setelah Remove all brokers) menjadi satu tombol
   yang membuka pemilih broker; semua pemilih broker di tengah layar (ERRORS M609); tombol Broker tanpa border saat terisi.
   HTML mandiri kedua dikirim; belum di-deploy.
+- **Keputusan A dan A (user 2026-12-06, verbatim):** "Both opsi A, coba kasih HTML", setelah usulan dengan konteks: (1)
+  satu tempat broker di jendela Close and avg cost dan Stock detail (kotak cari dan tombol "Brokers" di samping judul
+  tabel; filter Broker halaman dilepas dari jendela itu), (2) semua filter dan ticker di jendela milik jendela itu saja,
+  halaman utama tidak dihitung atau digambar ulang; jendela berikutnya mulai dari pilihan halaman ("bisa di-line kembali
+  kalau seandainya user klik ticker di main table utama atau dia search ticker di main page"). Ikon cari: ikon garis EDGE.
+  Revisi lanjutan user hari yang sama (dikerjakan): tulisan catatan dihapus, Broker dan Universe Depth vs size di samping
+  judul daftar dan dilebarkan, subjudul dua tabel Stock detail dihapus, tombol Who holds the inventory satu baris dengan
+  judul dan jarak kolom rata. Dibangun di `835bef2f`, `3c5b3221`, `9971aaa6`, `fb8481f2`, `26910c68`; disetujui user
+  ("oke, jalankan cek lalu deploy ke beta"). Look check sekali pada build final (ERRORS M610: urutan cek).
 - **Persetujuan user 2026-12-06 (verbatim):** "tidak usah tunggu CI hijau, langsung deploy. then pengecekan CI
   afterwards." Deploy berjalan sejak 06:25 UTC (catatan RAILWAY_CHANGELOG saat selesai).
 - **Deploy selesai 2026-12-06 07:05 UTC (RAILWAY_CHANGELOG 2026-12-06):** beta `6237921f`; `broker-pnl-worker` berjalan
