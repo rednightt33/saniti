@@ -16795,6 +16795,29 @@
    "author_test": "local bp_rehearsal: applied, second run refused, catalog read back, HAND 3M 4/63 at 0.5 rupiah and 5/63 at 1 rupiah; page vitest 89 (UP_MIN_NET equals the newest migration's literal); worker 20",
    "recheck_action": "After APPLY on dev and the publisher's refresh: rerun verification/broker_pnl/worker_check on dev and see up_share equal everywhere; look for another sign test on a float sum (Corr. sums, net_share, the Accumulation criteria) with the same mechanism.",
    "evidence": "ERRORS M593; DATABASE_CHANGELOG (at APPLY)"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "from": "feature",
+   "runs_on": "branch",
+   "key": "feature/broker-pnl-worker-key",
+   "execution": "EXEC-BROKER-PNL",
+   "area": "Fitur: service broker-pnl-worker (EXEC-BROKER-PNL BP-SVC)",
+   "finding_id": "BROKER-PNL-WORKER-KEY",
+   "title": "The broker-pnl-worker's own terminal-api service account (UD132): /state, /xsection and the Broker P&L files only",
+   "finding": "Check once deployed: the worker key (TERMINAL_SERVICE_KEY_BROKER_PNL_WORKER) reads /state, POST /xsection (broker days, price) and GET/POST /broker_pnl files, counted on its own account and hourly counter; it is refused (403 gateway_only, with the fix named) on POST /broker_pnl/aggregate and /custom, on every other page family (overview, radar, sector, corp_actions, watchlist) and on /history; the screener-worker and backtest-worker keys are refused on /broker_pnl; the gateway key works as before; migration 20261206_100 is idempotent and keeps an administrator's active=false; the worker starts and refreshes within the service ceilings.",
+   "errors": [],
+   "fix_commits": [
+    "d5712fda"
+   ],
+   "fix_note": "migration 20261206_100; apps/terminal-api/app/main.py XSECTION_SERVICES, PAGE_FILE_SERVICES, page_caller(family, query); config.py SERVICE_ACCOUNT_MIGRATIONS; worker docs",
+   "author_test": "terminal-api 207 with PostgreSQL (tests/test_broker_pnl.py 303-432), worker 20, onboarding pointers 2; the migration rehearsed on a temporary local cluster (three runs, rollback)",
+   "recheck_action": "Probe each route with the worker key on dev after the deploy; read the refusals; check usage_hour rows of the account.",
+   "evidence": "EXEC.md EXEC-BROKER-PNL UD132; apps/broker-pnl-worker/README.md Data access"
   }
  ]
 }
