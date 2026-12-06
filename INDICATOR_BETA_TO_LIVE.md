@@ -92,11 +92,17 @@ All edits are on the session branch; one commit per indicator (or one per batch)
 3. **The registry row.** Append to `terminal/src/data/indRegistry.json` (the fields of a neighbour of the same zone, e.g.
    I17 for a panel line: `id`, `cat`, `name`, `key`, `short`, `req`, `zone`, `unit`, `colorRule`, `outs`, `params`,
    `guides`, `fill`, `tip`, `info`, `display`, `position`). The file is written one value per line: keep it so with
-   `json.dumps(rows, indent=0, ensure_ascii=False)`.
+   `json.dumps(rows, indent=0, ensure_ascii=False)`. `collections` (optional, after `cat`; a Flow indicator's in
+   `scripts/build_flow_registry.py`, after `family`) lists the extra groups the Terminal's, the Screener's and the
+   Backtest's pickers show the indicator in besides its category, e.g. `["Alpha"]` (EXEC-ALPHA-GROUP, the user
+   2026-12-06); the group appears under All indicators as soon as one entry names it, nothing else is coded.
    To draw an indicator as its source draws it (EXEC-PINE-INDICATORS, 2026-11-23; `terminal/src/app/indicators.ts` reads
    them, nothing is coded per indicator): per output `colors` [main, second], `alpha` (0..1), `step` (a stepped line),
    `join` (the line drawn across days without a value, as Pine's `style_line` and `style_stepline` do; ERRORS M557),
-   `palette` with `paletteFrom` (a line coloured per bar by another output's index: Alpha KAMA, Alpha Extract), `marker`
+   `palette` with `paletteFrom` (a line or a bar coloured per bar by another output's index: Alpha KAMA, Alpha Extract,
+   FL54's spike; or `paletteFrom: {"param": key}`, a select whose value names that output, "none" colouring no bar:
+   FL53's "Colour bars above", EXEC-ALPHA-GROUP; `terminal/src/data/palette.ts`, a display choice that changes no
+   value, so the Screener generator marks the select display-only by itself), `marker`
    {shape, position, text, size, on, style, textColor} (a mark on the price, or with `on` at another output's value;
    `style` "label" draws Pine's `label.new` box with a pointer and `textColor` text, at `on`'s value or over / under the
    candle (`aboveBar`, `belowBar`, Pine's `yloc.abovebar`), `size` as Pine's size.tiny/small/normal/large: every Pine

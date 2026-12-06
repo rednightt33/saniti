@@ -29,15 +29,18 @@ const sigOf = (c: (typeof S.cards)[number]) => canonical(toWire(entryOf(c), c).t
 describe('the rows (from the catalog)', () => {
   it('every indicator once, by group in the page order, the ones without data last in their group', () => {
     const rows = listItems('', ALL, 'group');
-    expect(rows.length).toBe(ctx.entries.length);
+    // EXEC-ALPHA-GROUP: a collection (Alpha) lists its entries again, first; every entry is listed once outside it
+    expect(rows.filter(r => !r.copy).length).toBe(ctx.entries.length);
+    expect(new Set(rows.filter(r => !r.copy).map(r => r.key)).size).toBe(ctx.entries.length);
     const order = groupsOf().map(g => g.g);
     for (let i = 1; i < rows.length; i++) {
       const a = order.indexOf(rows[i - 1].group), b = order.indexOf(rows[i].group);
       expect(a <= b, `${rows[i - 1].key} before ${rows[i].key}`).toBe(true);
       if (a === b) expect(Number(rows[i - 1].ok) >= Number(rows[i].ok)).toBe(true);
     }
-    // the group counts are the catalog's and add up to every indicator
-    expect(groupsOf().reduce((n, g) => n + g.n, 0)).toBe(ctx.entries.length);
+    // the group counts are the catalog's and the categories' add up to every indicator (a collection's are counted again)
+    const cols = new Set(ctx.entries.flatMap(e => e.collections || []));
+    expect(groupsOf().filter(g => !cols.has(g.g)).reduce((n, g) => n + g.n, 0)).toBe(ctx.entries.length);
     // an indicator without data says why (the catalog's reason), never a blank row
     for (const r of rows.filter(r => !r.ok)) expect(r.why || r.sub).toBeTruthy();
   });
@@ -152,5 +155,33 @@ describe('the preview chart draws price overlays only (ERRORS M368)', () => {
     const ov = (unit: string | null | undefined): PreviewResponse['overlays'][number] => ({ condition_id:'a', output:String(unit), ...(unit === undefined ? {} : { unit }), values:[] });
     const kept = candleOverlays([ov('price'), ov('dimensionless'), ov('volume'), ov('other'), ov(null), ov(undefined), ov('price_change')]);
     expect(kept.map(o => o.unit)).toEqual(['price']);
+  });
+});
+
+/* EXEC-ALPHA-GROUP (the user 2026-12-06: "kita buat satu grouping indikator, isinya adalah indikator alpha", answered "10
+   indikator Alpha" and "Muncul di keduanya"): the catalog's `collections` (indRegistry.json and flowRegistry.json) make a
+   group of their own, first, listing its entries again; each stays in its category. Chosen from the catalog, never by id. */
+describe('a collection of the catalog (Alpha)', () => {
+  const alpha = () => ctx.entries.filter(e => e.collections?.includes('Alpha'));
+  it('is a group first, holding every entry the catalog marks, and each stays in its own group', () => {
+    expect(alpha().length).toBeGreaterThan(0);
+    expect(groupsOf()[0]).toMatchObject({ g:'Alpha', n:alpha().length });
+    const rows = listItems('', ALL, 'group'), inAlpha = rows.filter(r => r.group === 'Alpha');
+    expect(inAlpha.map(r => r.key)).toEqual(alpha().map(e => e.key));
+    expect(inAlpha.every(r => r.copy)).toBe(true);
+    expect(rows.slice(0, inAlpha.length)).toEqual(inAlpha);
+    for (const e of alpha()) expect(rows.some(r => !r.copy && r.key === e.key && r.group === e.group && r.group !== 'Alpha')).toBe(true);
+  });
+  it('a search, On the screen and a sort by name list an entry once', () => {
+    const e = alpha()[0];
+    expect(listItems(e.label.toLowerCase(), ALL, 'group').filter(r => r.key === e.key)).toHaveLength(1);
+    expect(listItems('', ALL, 'az').filter(r => r.key === e.key)).toHaveLength(1);
+    addItem(item(e.key));
+    expect(listItems('', ON_SCREEN, 'group').filter(r => r.key === e.key)).toHaveLength(1);
+  });
+  it('a copy adds the same condition as its entry', () => {
+    const e = alpha()[0], rows = listItems('', ALL, 'group');
+    const copy = rows.find(r => r.copy && r.key === e.key)!, own = rows.find(r => !r.copy && r.key === e.key)!;
+    expect(itemSig(copy)).toBe(itemSig(own));
   });
 });

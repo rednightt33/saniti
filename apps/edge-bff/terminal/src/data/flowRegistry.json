@@ -5819,6 +5819,9 @@
    "id": "FL53",
    "name": "Alpha Frequency Analyzer",
    "family": "Transactions",
+   "collections": [
+    "Alpha"
+   ],
    "place": "pane",
    "unit": "index",
    "needs_frequency": true,
@@ -5829,7 +5832,7 @@
     "above_avg",
     "above_pctl"
    ],
-   "tip": "Frequency Analyzer: volume dibagi jumlah transaksi pangkat tiga, per sesi, dari data broker (setiap transaksi dihitung sekali). Tinggi berarti volume besar dengan sedikit transaksi. Garis rata-rata dan garis persentil bergulir bisa diatur; tanda saat FA di atas masing-masing garis. Tidak menunjukkan arah beli atau jual.",
+   "tip": "Frequency Analyzer: volume dibagi jumlah transaksi pangkat tiga, per sesi, dari data broker (setiap transaksi dihitung sekali). Tinggi berarti volume besar dengan sedikit transaksi. Garis rata-rata dan garis persentil bergulir bisa diatur; tanda saat FA di atas masing-masing garis. \"Colour bars above\" mewarnai setiap batang FA yang berada di atas garis yang dipilih (Average atau Percentile line) dengan warna kedua di tab Style; hanya tampilan, nilainya tidak berubah. Tidak menunjukkan arah beli atau jual.",
    "params": [
     {
      "key": "boards",
@@ -5882,6 +5885,27 @@
      "default": 90,
      "min": 0,
      "max": 100
+    },
+    {
+     "key": "bar_color",
+     "label": "Colour bars above",
+     "status": "DECIDED",
+     "kind": "select",
+     "options": [
+      [
+       "none",
+       "Off"
+      ],
+      [
+       "above_avg",
+       "Average"
+      ],
+      [
+       "above_pctl",
+       "Percentile line"
+      ]
+     ],
+     "default": "none"
     }
    ],
    "draw": {
@@ -5889,7 +5913,19 @@
      "r": "histogram",
      "label": "FA",
      "colors": [
-      "#8f8f8f"
+      "#8f8f8f",
+      "#ffa500"
+     ],
+     "palette": [
+      "#8f8f8f",
+      "#ffa500"
+     ],
+     "paletteFrom": {
+      "param": "bar_color"
+     },
+     "paletteLabels": [
+      "Bars",
+      "Above the line"
      ]
     },
     "average": {
@@ -5920,6 +5956,9 @@
    "id": "FL54",
    "name": "Alpha Block Frequency Anomaly",
    "family": "Transactions",
+   "collections": [
+    "Alpha"
+   ],
    "place": "pane",
    "unit": "index",
    "needs_frequency": true,

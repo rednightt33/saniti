@@ -596,12 +596,12 @@ table.res tr.stale td:not(.l),table.res tr.stale td:not(.l).up,table.res tr.stal
 input[type="checkbox"],input[type="radio"]{accent-color:var(--text)}
 .qf[aria-disabled="true"]{display:none}
 
-/* results table: tinted header, ticker badge */
+/* results table: tinted header; the ticker as plain dark text beside its logo (the user 2026-12-06: "font hitam saja tanpa
+   badge fill hitam?", EXEC-ALPHA-GROUP; the black badge stays on the Backtest's header) */
 .res th{background:var(--sel);color:var(--text-2);border-bottom:1px solid var(--border-2)}
 .res th button,.res th>span{font-weight:var(--fw-semibold)}
 .res th button:hover{color:var(--text)}
-.res .sym{display:inline-flex;align-items:center;height:22px;padding:0 var(--s-4);border-radius:var(--r-sm);background:var(--text);border:1px solid var(--text);color:var(--surface);font-size:var(--fs-12);font-weight:var(--fw-semibold);letter-spacing:.02em}
-.res tbody tr.picked .sym{box-shadow:var(--shadow);transform:translateY(-1px)}
+.res .sym{display:inline-flex;align-items:center;height:22px;color:var(--text);font-size:var(--fs-12);font-weight:var(--fw-semibold);letter-spacing:.02em;vertical-align:middle}
 /* the issuer logo beside a ticker (logos.ts; the user 2026-12-06: "tambahkan company logo di screener dan backtest"), the
    Radar's and the Watchlist's: a round image from the Terminal's logo route, or the stock's first letter in a circle where
    it has none; before the ticker in the results table (as the Watchlist table's) and in the preview's lookup */
@@ -1217,7 +1217,7 @@ body.col-dragging,body.col-dragging *{cursor:grabbing!important;user-select:none
 .res.dense th.xcol>span{padding:3px 6px 2px!important}
 .res.dense td.co{max-width:150px;overflow:hidden;text-overflow:ellipsis}
 .res.dense .sector{max-width:120px;overflow:hidden;text-overflow:ellipsis;font-size:var(--fs-2xs)}
-.res.dense .sym{height:20px;font-size:var(--fs-xs);padding:0 6px}
+.res.dense .sym{height:20px;font-size:var(--fs-xs)}
 .res.dense .watch-dot{width:18px;height:18px}
 .res th .xcol-x{display:grid;place-items:center;width:16px;height:16px;padding:0;justify-content:center}
 .res .pin{position:sticky!important}

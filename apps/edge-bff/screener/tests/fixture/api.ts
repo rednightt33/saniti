@@ -82,7 +82,7 @@ function buildFlowMetrics(): CatalogMetric[] {
     if (!f.requires) try { depth = indicatorDepth(f, f.default_output, defaults) } catch { depth = null }
     const version = (f as { version?: string }).version;
     return { ...catalogMetric(x, { availability:'AVAILABLE', reason:null }),
-      flow:{ family:f.family, place:f.place, tip:f.tip, unit:f.unit, outputs:f.outputs, default_output:f.default_output,
+      flow:{ family:f.family, place:f.place, tip:f.tip, unit:f.unit, ...(f.collections?.length ? { collections:f.collections } : {}), outputs:f.outputs, default_output:f.default_output,
         params:f.params.map(p => p.key in defaults ? { ...p, default:defaults[p.key] } : p), adv_floor:f.adv_floor, needs_classification:f.needs_classification,
         ...(version ? { version } : {}), depth, sessions:BROKER_SESSIONS } } as CatalogMetric;
   });

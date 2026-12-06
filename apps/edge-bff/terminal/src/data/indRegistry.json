@@ -3370,6 +3370,9 @@
 {
 "id": "I54",
 "cat": "Volatility",
+"collections": [
+"Alpha"
+],
 "name": "Alpha Volatile",
 "key": "alpha_volatile",
 "short": "Alpha Volatile",
@@ -3660,6 +3663,9 @@
 {
 "id": "I56",
 "cat": "Trend",
+"collections": [
+"Alpha"
+],
 "name": "Alpha Price Action BUY",
 "key": "price_action_buy",
 "short": "Price Action BUY",
@@ -3794,6 +3800,9 @@
 {
 "id": "I57",
 "cat": "Trend",
+"collections": [
+"Alpha"
+],
 "name": "Alpha Price Action SELL",
 "key": "price_action_sell",
 "short": "Price Action SELL",
@@ -3928,6 +3937,9 @@
 {
 "id": "I58",
 "cat": "Trend",
+"collections": [
+"Alpha"
+],
 "name": "Alpha KAMA",
 "key": "alpha_kama",
 "short": "Alpha KAMA",
@@ -4175,6 +4187,9 @@
 {
 "id": "I59",
 "cat": "Momentum",
+"collections": [
+"Alpha"
+],
 "name": "Alpha Extract",
 "key": "alpha_extract",
 "short": "Alpha Extract",
@@ -4481,6 +4496,9 @@
 {
 "id": "I60",
 "cat": "Momentum",
+"collections": [
+"Alpha"
+],
 "name": "Alpha Divergence",
 "key": "alpha_divergence",
 "short": "Alpha Divergence",
@@ -4593,6 +4611,9 @@
 {
 "id": "I61",
 "cat": "Trend",
+"collections": [
+"Alpha"
+],
 "name": "Alpha Bullish Price Structure",
 "key": "alpha_price_structure",
 "short": "Alpha Price Structure",
@@ -4778,6 +4799,9 @@
 {
 "id": "I62",
 "cat": "Volume",
+"collections": [
+"Alpha"
+],
 "name": "Alpha Block Money Anomaly",
 "key": "alpha_block_money",
 "short": "Alpha Block Money",

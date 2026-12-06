@@ -305,7 +305,12 @@ def alpha_indicators(take):
     (the user: "All, tapi bisa ada opsi filter"; "Semua papan"). `draw` is how the Terminal draws each output (the
     registry's way, as indRegistry.json `outs`: r, label, colors, palette, paletteFrom); `fills` an area between two
     outputs (Foreign and Broker Strength: green above 0, red below, the screenshot's zones); `guides` reference lines;
-    `terminal_only_outputs` an output drawn and never offered by the Screener (the zero line the zones are filled to)."""
+    `terminal_only_outputs` an output drawn and never offered by the Screener (the zero line the zones are filled to).
+    EXEC-ALPHA-GROUP (the user 2026-12-06): `collections` the extra groups the pickers list an indicator in ("Alpha":
+    FL53 and FL54, as I54 and I56-I62 in indRegistry.json; answered "10 indikator Alpha", "Muncul di keduanya"); FL53's
+    "Colour bars above" (answered "Setiap batang di atas garis") colours each FA bar above the line picked in the Style
+    tab's second colour, its palette chosen by that parameter (`paletteFrom: {param}`): a display choice, no value
+    changes."""
     boards = take('FL24', 'boards', default=list(BOARDS), status='DECIDED')
     multiplier = {'key': 'multiplier', 'label': 'Display multiplier', 'status': 'PROPOSED', 'kind': 'num', 'default': 100000000,
                   'min': 0, 'min_exclusive': True}
@@ -316,18 +321,23 @@ def alpha_indicators(take):
     zones = [{'a': 'value', 'b': 'zero', 'color': '#089981', 'color2': '#f23645', 'opacity': 0.2}]
     strength_draw = {'value': line('Net', '#171717'), 'zero': {'r': 'line', 'label': 'Zero', 'colors': ['#8f8f8f'], 'w': 1}}
     return [
-        {'id': 'FL53', 'name': 'Alpha Frequency Analyzer', 'family': 'Transactions', 'place': 'pane', 'unit': 'index', 'needs_frequency': True,
+        {'id': 'FL53', 'name': 'Alpha Frequency Analyzer', 'family': 'Transactions', 'collections': ['Alpha'], 'place': 'pane', 'unit': 'index', 'needs_frequency': True,
          'outputs': ['fa', 'average', 'pctl', 'above_avg', 'above_pctl'],
          'tip': 'Frequency Analyzer: volume dibagi jumlah transaksi pangkat tiga, per sesi, dari data broker (setiap transaksi '
                 'dihitung sekali). Tinggi berarti volume besar dengan sedikit transaksi. Garis rata-rata dan garis persentil '
-                'bergulir bisa diatur; tanda saat FA di atas masing-masing garis. Tidak menunjukkan arah beli atau jual.',
+                'bergulir bisa diatur; tanda saat FA di atas masing-masing garis. "Colour bars above" mewarnai setiap batang FA '
+                'yang berada di atas garis yang dipilih (Average atau Percentile line) dengan warna kedua di tab Style; hanya '
+                'tampilan, nilainya tidak berubah. Tidak menunjukkan arah beli atau jual.',
          'params': [boards, multiplier,
                     {'key': 'avg', 'label': 'Average line (sessions)', 'status': 'PROPOSED', 'kind': 'int', 'default': 20, 'min': 1, 'max': 250},
                     {'key': 'pct_window', 'label': 'Percentile line: sessions', 'status': 'PROPOSED', 'kind': 'int', 'default': 40, 'min': 2, 'max': 250},
-                    {'key': 'pct', 'label': 'Percentile line: percentile', 'status': 'PROPOSED', 'kind': 'num', 'default': 90, 'min': 0, 'max': 100}],
-         'draw': {'fa': hist('FA', colors=['#8f8f8f']), 'average': line('Average', '#e53935'), 'pctl': line('Percentile line', '#0070f3'),
+                    {'key': 'pct', 'label': 'Percentile line: percentile', 'status': 'PROPOSED', 'kind': 'num', 'default': 90, 'min': 0, 'max': 100},
+                    {'key': 'bar_color', 'label': 'Colour bars above', 'status': 'DECIDED', 'kind': 'select',
+                     'options': [['none', 'Off'], ['above_avg', 'Average'], ['above_pctl', 'Percentile line']], 'default': 'none'}],
+         'draw': {'fa': hist('FA', colors=['#8f8f8f', '#ffa500'], palette=['#8f8f8f', '#ffa500'], paletteFrom={'param': 'bar_color'},
+                             paletteLabels=['Bars', 'Above the line']), 'average': line('Average', '#e53935'), 'pctl': line('Percentile line', '#0070f3'),
                   'above_avg': state('FA above the average'), 'above_pctl': state('FA above the percentile line')}},
-        {'id': 'FL54', 'name': 'Alpha Block Frequency Anomaly', 'family': 'Transactions', 'place': 'pane', 'unit': 'index', 'needs_frequency': True,
+        {'id': 'FL54', 'name': 'Alpha Block Frequency Anomaly', 'family': 'Transactions', 'collections': ['Alpha'], 'place': 'pane', 'unit': 'index', 'needs_frequency': True,
          'outputs': ['fa', 'average', 'spike', 'fa_spike', 'z_spike', 'vol_z', 'fa_ratio'],
          'tip': 'Alpha Block Money Anomaly dengan jumlah transaksi sebenarnya dari data broker (bukan harga close): FA, garis '
                 'rata-rata, dan bar oranye saat lonjakan menurut metode terpilih (FA di atas kelipatan rata-ratanya, z-score '

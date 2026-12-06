@@ -320,3 +320,38 @@ describe('a flow cell names its broker data date (P10 a)', () => {
     expect(flowDateShown({ ...cell, status: 'na' }, '2026-10-23')).toBeNull();
   });
 });
+
+/* EXEC-ALPHA-GROUP (the user 2026-12-06: "font FA harusnya CAPS."): a flow output's words are the Terminal's own (the
+   catalog's output `label`, from flowRegistry.json draw[k].label: "FA", "Volume z-score"), in the conditions, the
+   operator's series list and the reasons; an output the Terminal names nowhere keeps its key's words. The Alpha flow
+   indicators are lab (the page tests run the public build), so the label is put on a released multi-output entry here. */
+describe("a flow output's words", () => {
+  it('are the catalog label where it has one, else the key in words', () => {
+    // a released flow entry with two outputs or more and a condition on one of them, chosen from the catalog's data
+    const pick = entriesOf(catalog).find(x => x.flow && x.flow.outputs.length > 1 && x.available && x.opts.some(o => o.form === 'metric' && o.output))!;
+    const multi = catalog.metrics.find(m => m.id === pick.key)!;
+    const a = multi.flow!.outputs.find(o => o.key === pick.opts.find(x => x.form === 'metric' && x.output)!.output)!;
+    const b = multi.flow!.outputs.find(o => o.key !== a.key)!;
+    const labelled: CatalogResponse = { ...catalog, metrics:catalog.metrics.map(m => m.id !== multi.id ? m
+      : { ...m, flow:{ ...m.flow!, outputs:m.flow!.outputs.map(o => o.key === a.key ? { ...o, label:'FA' } : o) } }) };
+    const e = entriesOf(labelled).find(x => x.key === multi.id)!;
+    const outs = flowOutputs(e);
+    expect(outs.find(o => o.key === a.key)!.label).toBe('FA');
+    expect(outs.find(o => o.key === b.key)!.label).toBe(b.key[0].toUpperCase() + b.key.slice(1).replace(/_/g, ' '));
+    const conds = e.opts.filter(o => o.output === a.key && o.form === 'metric').map(o => o.label);
+    expect(conds.length).toBeGreaterThan(0);
+    expect(conds.every(l => l.startsWith('FA '))).toBe(true);           // "FA greater than", never "Fa greater than"
+  });
+  it('the generated registry carries every label flowRegistry.json draws an output with', async () => {
+    // @ts-expect-error: the page's tsconfig has no Node types; vitest runs in Node
+    const { readFileSync } = await import('node:fs');
+    const raw = (p: string) => JSON.parse(readFileSync(new URL(p, import.meta.url), 'utf8'));
+    const flowReg = raw('../../../terminal/src/data/flowRegistry.json'), reg = raw('../../src/core/screener-registry.json');
+    let n = 0;
+    for (const f of reg.flows) {
+      const draw = flowReg.indicators.find((r: { id: string }) => r.id === f.id)?.draw || {};
+      for (const o of f.outputs) { expect(o.label, `${f.id}.${o.key}`).toBe(draw[o.key]?.label); if (o.label) n++ }
+    }
+    expect(n).toBeGreaterThan(0);
+  });
+});

@@ -566,6 +566,9 @@ export interface CatalogIndicator {
   default_offered: boolean;
   /** additive (page O5): the registry's short name (indRegistry.json `short`, e.g. 'SMA', 'Stoch'); null when it has none */
   short: string | null;
+  /** additive (EXEC-ALPHA-GROUP): the groups the pickers also list it in (indRegistry.json `collections`, e.g. ["Alpha"]);
+      absent when none */
+  collections?: string[];
   /** additive (page O1): one plain-English sentence on what the indicator measures (screener-overlay.json, our own
       wording), the page's tooltip and search text */
   description: string;
@@ -600,7 +603,8 @@ export const PATTERN_SIDES: readonly PatternSide[] = ['bullish', 'bearish'];
     (depth; null when not known) and the loaded broker sessions they are measured against (K1). */
 export interface CatalogFlow {
   family: string; place: string; tip: string | null; unit: string;
-  outputs: { key: string; kind: unknown }[]; default_output: string;
+  collections?: string[];   // additive (EXEC-ALPHA-GROUP): the groups the pickers also list it in (flowRegistry.json)
+  outputs: { key: string; kind: unknown; label?: string }[]; default_output: string;   // label: the Terminal's words (additive, EXEC-ALPHA-GROUP)
   params: { key: string; label: string; kind: string; status?: string; options?: unknown[]; default?: unknown; min?: number | null; max?: number | null; text?: string; condition: boolean; screener?: boolean }[];
   adv_floor: boolean; needs_classification: boolean;
   version?: 'terminal' | 'screener';

@@ -142,3 +142,36 @@ describe('preview entries', () => {
     expect(visibleItems(rows.filter(i => !heldBack(i, paid)), 'all', ind.name, new Set()).map(i => i.id)).not.toContain(ind.id);
   });
 });
+
+/* EXEC-ALPHA-GROUP (the user 2026-12-06: "kita buat satu grouping indikator, isinya adalah indikator alpha"; answered "10
+   indikator Alpha" and "Muncul di keduanya"): a group the registries name in `collections` lists its indicators, Technical
+   and Flow alike, and each stays in its own category or family. Read from the registry files themselves (lab entries
+   included: the page tests run the public build, which leaves them out). */
+import { collectionNames } from '../../src/app/indMenu';
+// @ts-expect-error: the Terminal's tsconfig has no Node types; vitest runs in Node
+import { readFileSync } from 'node:fs';
+describe('the Alpha collection', () => {
+  const raw = (f: string) => JSON.parse(readFileSync(new URL(`../../src/data/${f}`, import.meta.url), 'utf8'));
+  const ind = raw('indRegistry.json'), flow = raw('flowRegistry.json');
+  const rows = menuItems(ind, flow);
+  it('lists the ten Alpha indicators, Technical and Flow, from the registry mark only', () => {
+    expect(collectionNames(rows)).toEqual(['Alpha']);
+    const alpha = visibleItems(rows, 'c:Alpha', '', new Set());
+    expect(alpha.map(i => i.id).sort()).toEqual(['FL53', 'FL54', 'I54', 'I56', 'I57', 'I58', 'I59', 'I60', 'I61', 'I62']);
+    expect(new Set(alpha.map(i => i.kind))).toEqual(new Set(['Technical', 'Flow']));
+    // the mark follows the registries: every entry marked is listed, none else
+    const marked = [...ind, ...flow.indicators].filter((r: any) => r.collections?.includes('Alpha')).map((r: any) => r.id).sort();
+    expect(alpha.map(i => i.id).sort()).toEqual(marked);
+  });
+  it('keeps each in its own group too, and in a search once', () => {
+    expect(visibleItems(rows, 't:Trend', '', new Set()).map(i => i.id)).toEqual(expect.arrayContaining(['I56', 'I57', 'I58', 'I61']));
+    expect(visibleItems(rows, 'f:Transactions', '', new Set()).map(i => i.id)).toEqual(expect.arrayContaining(['FL53', 'FL54']));
+    expect(visibleItems(rows, 'all', 'alpha kama', new Set()).map(i => i.id)).toEqual(['I58']);
+    expect(rows.filter(i => i.id === 'I58')).toHaveLength(1);
+  });
+  it('an indicator outside the collection, and a group that is not one, list nothing extra', () => {
+    expect(rows.find(i => i.id === 'I55')?.collections).toBeUndefined();     // Inside Bar Detection: not an Alpha indicator
+    expect(rows.find(i => i.id === 'FL55')?.collections).toBeUndefined();
+    expect(visibleItems(rows, 'c:Nope', '', new Set())).toEqual([]);
+  });
+});

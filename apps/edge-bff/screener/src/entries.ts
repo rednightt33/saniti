@@ -46,6 +46,9 @@ export interface Entry {
   def: { opt: string; value: number | ''; value2: number | ''; within: number };
   available: boolean; availability: Availability; reason: string | null;
   synonyms: string[];
+  /** the groups the pickers also list it in besides `group` (the catalog's `collections`: "Alpha"; EXEC-ALPHA-GROUP, the
+      user 2026-12-06, answered "Muncul di keduanya"); absent when none */
+  collections?: string[];
   history: string | null;      // history_class note ("level depends on history start" for cumulative)
   indicator?: CatalogIndicator; metric?: CatalogMetric; metricKind?: MetricKind;
   /** the catalog's universal operators (GET /catalog `operators`, P3) on an indicator entry, on a flow indicator (P5c)
@@ -202,7 +205,7 @@ function indicatorEntry(ind: CatalogIndicator, indicators: readonly CatalogIndic
   const defOpt = (dt && opts.find(x => x.form === dt.form && x.output === dt.output && x.op === dt.op && !x.disabled)) || opts.find(x => !x.disabled);
   const short = shortOf(ind);
   return {
-    key:ind.id, kind:'indicator', group:ind.category, label:ind.name, short, xid:ind.id,
+    key:ind.id, kind:'indicator', group:ind.category, label:ind.name, short, xid:ind.id, ...(ind.collections?.length ? { collections:ind.collections } : {}),
     desc:(ind as any).description || `${ind.name} (${ind.id}).`,
     params:withOptionLabels(ind.params, indicators), opts,
     def:cardDefault(dt, defOpt),
@@ -266,6 +269,9 @@ export function testTakes(ops: CatalogOperators | undefined, key: string, type: 
 }
 
 const words = (k: string) => cap(k.replace(/_/g, ' '));
+/** a flow output's words: the Terminal's own (the catalog's label, "FA", "Volume z-score"; EXEC-ALPHA-GROUP, the user
+    2026-12-06: "font FA harusnya CAPS."), else its key's ("Buy", "Net") */
+const outWords = (f: CatalogFlow, k: string) => f.outputs.find(o => o.key === k)?.label || words(k);
 /** A flow indicator's condition parameters as the page edits them (the kinds that only draw are not among them). */
 function flowParamsOf(f: CatalogFlow, w: BrokerWindow | null | undefined): EntryParam[] {
   const out: EntryParam[] = [];
@@ -316,14 +322,14 @@ function notDrawn(e: Entry, key: string, params: ParamMap): string | null {
       const v = String(params[p.key]);
       if (v !== key && keys.includes(v)) {
         const all = opts.filter(o => !keys.includes(o)).map(o => optionText(p, o));
-        return `${words(key)} is drawn only with ${p.label || p.key} ${[optionText(p, key), ...all].join(' or ')}: set it, or read ${words(v)}.`;
+        return `${outWords(e.flow!, key)} is drawn only with ${p.label || p.key} ${[optionText(p, key), ...all].join(' or ')}: set it, or read ${outWords(e.flow!, v)}.`;
       }
     }
-    if (p.type === 'boolean' && p.key === key && params[p.key] !== true) return `${words(key)} is drawn only with ${p.label || p.key} on: switch it on, or read another line.`;
+    if (p.type === 'boolean' && p.key === key && params[p.key] !== true) return `${outWords(e.flow!, key)} is drawn only with ${p.label || p.key} on: switch it on, or read another line.`;
   }
   if (key === 'lines') {
     const b = e.params.find(p => p.type === 'brokers');
-    if (b && listOf(params[b.key]).length !== 1) return `${words(key)} draws one line per broker and a condition reads one: name exactly one broker in ${b.label || b.key} (right: YP; wrong: none, or YP, AK).`;
+    if (b && listOf(params[b.key]).length !== 1) return `${outWords(e.flow!, key)} draws one line per broker and a condition reads one: name exactly one broker in ${b.label || b.key} (right: YP; wrong: none, or YP, AK).`;
   }
   return null;
 }
@@ -332,9 +338,9 @@ export function flowOutputs(e: Entry, params: ParamMap = defaultParams(e)): Flow
   const f = e.flow; if (!f) return [];
   const multi = f.outputs.length > 1;
   return f.outputs.map(o => {
-    const k = flowKindAt(f, o.kind, params), why = k ? notDrawn(e, o.key, params) : `${words(o.key)} has no series at this setup.`;
+    const k = flowKindAt(f, o.kind, params), why = k ? notDrawn(e, o.key, params) : `${outWords(f, o.key)} has no series at this setup.`;
     const level = k?.kind === 'H';
-    return { key:o.key, label:multi ? words(o.key) : e.short || e.label, kind:k?.kind ?? '', unit:level ? 'price' : k?.unit ?? f.unit, comparable:level ? 'close' : null, drawn:!why, why };
+    return { key:o.key, label:multi ? outWords(f, o.key) : e.short || e.label, kind:k?.kind ?? '', unit:level ? 'price' : k?.unit ?? f.unit, comparable:level ? 'close' : null, drawn:!why, why };
   });
 }
 /** The sessions of broker data a flow indicator reads back at a setup (K1), as a hint: the catalog's depth at its
@@ -385,7 +391,8 @@ export function flowSetupErrors(e: Entry, params: ParamMap): Record<string, stri
 
 function flowEntry(m: CatalogMetric, cat: CatalogResponse): Entry {
   const f = m.flow!, w = cat.data.broker_window ?? null, ops = cat.operators;
-  const base: Entry = { ...metricEntry(m, 'metric', cat.indicators), params:flowParamsOf(f, w), flow:f, window:w, opts:[], ...(ops ? { ops } : {}) };
+  const base: Entry = { ...metricEntry(m, 'metric', cat.indicators), params:flowParamsOf(f, w), flow:f, window:w, opts:[], ...(ops ? { ops } : {}),
+    ...(f.collections?.length ? { collections:f.collections } : {}) };
   const budget = flowBudget(base), outs = flowOutputs(base), multi = outs.length > 1;
   const opts: Opt[] = [];
   for (const o of outs) {
