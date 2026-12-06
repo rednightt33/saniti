@@ -8903,7 +8903,7 @@ in its staleness check.
   line 610. Fourth recurrence: a script that moves the pointers by each file's line diff (the one used here, in the
   session's scratchpad) is proposed to the user (M585).
 
-### M598 — CI records and screener-worker red on the branch: a ledger row named an agent's pre-cherry-pick hash, and two onboarding pointers moved (2026-12-06; fixed in the commit after `5f463134` on the branch; tested by its author only)
+### M598 — CI records and screener-worker red on the branch: a ledger row named an agent's pre-cherry-pick hash, and two onboarding pointers moved (2026-12-06; fixed in `569143fd` on the branch; tested by its author only)
 
 - **Symptom:** CI at `c615ca8b`: job records, `scripts/tests/test_recheck_ledger.py:91` "fix commits not in git:
   ['1088c50a']"; job screener-worker, `onboarding_pointers.test.ts`: `main.py:920` (`screeners.routes`) and

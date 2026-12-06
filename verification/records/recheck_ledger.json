@@ -16957,7 +16957,9 @@
    "errors": [
     "M598"
    ],
-   "fix_commits": [],
+   "fix_commits": [
+    "569143fd"
+   ],
    "fix_note": "the ledger row names 62112bab; test_every_fix_commit_is_in_git requires ancestry of HEAD; two pointers moved",
    "author_test": "test_recheck_ledger.py and test_record_status.py 17 passed; onboarding pointers 2/2",
    "recheck_action": "Name a commit that exists only on another local branch in a ledger row and run test_recheck_ledger.py: it must fail locally; read CI of the branch head.",

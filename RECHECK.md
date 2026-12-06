@@ -35,9 +35,9 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Fitur: halaman Broker P&L (EXEC-BROKER-PNL) | `feature/broker-pnl-interactions` | Broker P&L: the scatter marker, the Custom popover, the full depth window with Ctrl-drag box zoom, issuer logos, the ticker search box | `b7b1d9bd`, `bfd0b0c9` | branch |
 | Fitur: service broker-pnl-worker (EXEC-BROKER-PNL BP-SVC) | `feature/broker-pnl-worker` | The broker-pnl-worker (aggregate and Custom from the broker day files in memory), the publisher's broker days from 2025-01-02 and edge-bff's switch | `3271848c`, `1d722720`, `fafdc56b`, `cf0680bf` | branch |
 | Fitur: service broker-pnl-worker (EXEC-BROKER-PNL BP-SVC) | `feature/broker-pnl-worker-key` | The broker-pnl-worker's own terminal-api service account (UD132): /state, /xsection and the Broker P&L files only | `d5712fda` | branch |
-| Fitur: logo perusahaan di Screener dan Backtest | `feature/logos-screener-backtest` | Issuer logos beside the tickers of the Screener and the Backtest (the user 2026-12-06: "tambahkan company logo di screener dan backtest") | `1088c50a` | branch |
+| Fitur: logo perusahaan di Screener dan Backtest | `feature/logos-screener-backtest` | Issuer logos beside the tickers of the Screener and the Backtest (the user 2026-12-06: "tambahkan company logo di screener dan backtest") | `62112bab` | branch |
 
-## Menunggu uji ulang: 312 item
+## Menunggu uji ulang: 313 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -80,6 +80,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Broker P&L: aturan hari naik | EXEC-BROKER-PNL | 1 | 0 | 0 | 1 | 0 | 0 |
 | CI: file hasil build shell | EXEC-BROKER-PNL | 1 | 0 | 0 | 1 | 0 | 0 |
 | Broker P&L: kecepatan klik | EXEC-BROKER-PNL | 1 | 0 | 0 | 1 | 0 | 0 |
+| CI: catatan dan penunjuk dokumen | EXEC-BROKER-PNL | 1 | 0 | 0 | 1 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -578,11 +579,17 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M597` | Broker P&L page: every click redrew the whole page (slow row pick, rail collapse, group open, Top N) | `bfd0b0c9` | branch | M597 | 0 |
 
+### CI: catatan dan penunjuk dokumen (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M598` | CI records and screener-worker red on the branch: a ledger row named an agent's pre-cherry-pick hash, and two onboarding pointers moved | `569143fd` | branch | M598 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 312 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 313 |
 | `fixed` | diuji ulang agen lain: beres | 196 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 8 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -592,7 +599,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 5 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 11 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 0 |
-| **Total** | | **634** |
+| **Total** | | **635** |
 
 Dari 98 baris `open`, 33 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).
