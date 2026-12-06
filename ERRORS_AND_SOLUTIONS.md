@@ -8903,7 +8903,7 @@ in its staleness check.
   line 610. Fourth recurrence: a script that moves the pointers by each file's line diff (the one used here, in the
   session's scratchpad) is proposed to the user (M585).
 
-### M601 — Broker P&L: a stock opened for the first time took about 4 s, its files read one after another (2026-12-06; fixed in `c81edd5d` on the branch, not deployed; tested by its author only)
+### M601 — Broker P&L: a stock opened for the first time took about 4 s, its files read one after another (2026-12-06; fixed in `c81edd5d`, on the beta since 2026-12-06 (`d12e35db`); tested by its author only)
 
 - **Symptom (the user on the beta, 2026-12-06):** "Misalkan saya klik satu ticker di table. It takes quite a while to
   display chart". Measured on the beta from this container: `GET /api/v1/broker_pnl/stock/TLKM` cold 4,047 ms (2.14 MB),
@@ -8918,10 +8918,10 @@ in its staleness check.
   thread (`stock_answer`), the gzip answer is kept (32) and sent again as is, and the page starts the read on the row's
   press. Test with five files at 0.3 s each: 1.51 s → 0.30 s, five reads at once; a warm send does no gzip. The real cold
   time is measured after the deploy.
-- **Status:** FIXED on the branch (`c81edd5d`). Tested by its author only.
+- **Status:** FIXED, on the beta since 2026-12-06 (`d12e35db`). On the beta, cold stock opens after the deploy: TLKM 1.5 s (4.0 s before), ASII 2.5 s, UNVR 2.3 s, BMRI 1.7 s, ICBP 2.0 s, INDF 1.7 s, PGAS 1.7 s; GGRM 4.6 s right after the Postgres restart; warm 0.23-0.31 s. The remaining cold time is the Terminal bundle and the storage downloads (UD141). Tested by its author only.
 - **Lesson:** reads that do not depend on each other start together; CPU work of a request leaves the event loop.
 
-### M600 — Broker P&L: at the default filters the group is every broker-side, so its net lots are 0 every session (2026-12-06; open: what the group figures show is the user's decision, UD140; the pane's note in `751f6984` on the branch)
+### M600 — Broker P&L: at the default filters the group is every broker-side, so its net lots are 0 every session (2026-12-06; open: what the group figures show is the user's decision, UD140; the pane's note in `751f6984`, on the beta since 2026-12-06 (`d12e35db`))
 
 - **Symptom (the user on the beta, 2026-12-06):** "net lotsnya kok kosong yah": the stock window's "Group net lots per
   session — cumulative (own scale)" pane is a flat 0 line for BREN 3M.
@@ -8940,7 +8940,7 @@ in its staleness check.
 - **Lesson:** a "group" figure is checked at its default selection on real data; a sum over every counterparty of a market
   is zero by construction.
 
-### M599 — Broker P&L: a sort or a filter rebuilt the whole 849-row table (about 0.4 s per click) (2026-12-06; fixed in `751f6984` on the branch, not deployed; tested by its author only)
+### M599 — Broker P&L: a sort or a filter rebuilt the whole 849-row table (about 0.4 s per click) (2026-12-06; fixed in `751f6984`, on the beta since 2026-12-06 (`d12e35db`); tested by its author only)
 
 - **Symptom (the user on the beta, 2026-12-06):** "untuk sort table juga rada lama, kayak ada delay"; "pas ngefilter disini
   juga kayaknya rada berat, ada delay".
@@ -8953,7 +8953,7 @@ in its staleness check.
   changed; one shared number formatter. Median at 849 rows (click to next frame): sort 413 → 41 ms; Show 401 → 105 ms;
   Investor 412 → 81 ms; Accumulation 433 → 68 ms; Period 530 → 67 ms; Behaviour 410 → 101 ms (done 652 ms with the
   worker); look-check guards V3-V4 at 849 rows.
-- **Status:** FIXED on the branch (`751f6984`). Tested by its author only.
+- **Status:** FIXED, on the beta since 2026-12-06 (`d12e35db`). Tested by its author only.
 - **Lesson:** a page's speed is measured at the real size of its data, and a long list never draws every row.
 
 ### M598 — CI records and screener-worker red on the branch: a ledger row named an agent's pre-cherry-pick hash, and two onboarding pointers moved (2026-12-06; fixed in `569143fd`, on the beta since 2026-12-06 (`6237921f`), a test and records; tested by its author only)
