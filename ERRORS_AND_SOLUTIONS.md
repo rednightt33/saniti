@@ -8903,6 +8903,31 @@ in its staleness check.
   line 610. Fourth recurrence: a script that moves the pointers by each file's line diff (the one used here, in the
   session's scratchpad) is proposed to the user (M585).
 
+### M603 — The repository's Railway CLI calls stopped at "No linked project" in a session whose `railway link` is refused (2026-12-06; open: the fix is the user's go, UD143)
+
+- **Symptom:** during the EXEC-ALPHA-INDICATORS beta deploy, `python3 scripts/restart_postgres.py` (the M340 check)
+  stopped at "pgq: the pgweb login could not be read from Railway (no working Railway credential)"; by hand,
+  `railway deployment list` and `railway variables` answered "No linked project found", and `railway link --project
+  <id> --environment <id>` answered "Unauthorized".
+- **Root cause (verified):** `verification/terminal_api/pgq.py:10` reads the pgweb login with `railway variables
+  --service pgweb --environment <id>`, without `--project`, so the CLI needs a project linked to the folder. In this
+  session nothing was linked, and `railway link` cannot link: the session's credential (the agent proxy's, with
+  `RAILWAY_TOKEN` unset as M589 says) answers a project query (`lucid-patience`) but refuses the `me` query the link
+  makes ("Not Authorized"). The same calls with `-p <project>` answer at once. **Class:** every CLI call in the
+  repository that names no project: 30 Python files under `scripts/`, `verification/` and `apps/` (`pgq.py`, the
+  `*_dev.py` and live-check scripts, `parity_f04.py`, the `variable` and `config` calls of `set_postgres_*.py`); the
+  shell scripts that pass `-p $P` (`run_job.sh`, the `deploy.sh` uploads) are not affected. `PROJECT_CONTEXT.md`
+  already says to scope every CLI call with the explicit IDs; the Python helpers did not.
+- **Workaround used (this deploy):** the pgweb login read once with `railway variables -p <project> ...` into pgq's
+  own cache (`~/.pgweb_auth`, 0600, outside the repository, never printed); `restart_postgres.py` then ran: user runs 0.
+  The uploads and listings passed `-p` and `-e` themselves.
+- **Solution (proposed, not built):** one helper that builds every CLI call with the project and environment IDs of
+  `PROJECT_CONTEXT.md` (`-p`, `-e`), used by the 30 files, and a test that fails on a `['railway', ...]` call without
+  it. Waits for the user (EXEC.md pending decisions, UD143).
+- **Status:** OPEN.
+- **Lesson:** a script that calls a CLI scoped by a linked folder names the scope itself; a link is the agent's local
+  state, not the repository's.
+
 ### M602 — Onboarding documents still said 53 indicators, the next id I54 and the Screener "BRANCH, not deployed" (2026-12-06; fixed in `8a262d81` (its commit message says M599: another session took that number on `main` the same day), on the beta since 2026-12-06 (`9b2e03f9`), documentation only; tested by its author only)
 
 - **Symptom:** the user's review of `main` before new indicators (2026-12-06): `INDICATOR_BETA_TO_LIVE.md` gave the next
