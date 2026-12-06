@@ -19343,6 +19343,10 @@ Rp1" "B: buat kunci khusus dulu" "Batas memori Screener (UD133) ... boleh".
 - **Posisi panel pemilih (user 2026-12-06, verbatim):** "setiap kali kita klik itu, pop-up box-nya selalu appear di
   tengah layar. Sekarang itu dia bisa appear randomly, bisa di pojok kiri, pojok kanan" (pemilih ticker dan Universe:
   selalu di tengah layar; geseran tidak diingat). Dikerjakan agen halaman.
+- **UD142 dibangun (agen halaman, `b64eba2a`, belum di-deploy):** 10 lapisan inventory, kolom Corr. per broker (definisi A,
+  fungsi `daily` halaman yang sama), satu baris filter untuk semua jendela (`src/filters.ts`), hapus semua broker (set kerja
+  jendela, bukan filter halaman), pemilih di tengah layar. Dua tafsiran ditanyakan ke user: set kerja per jendela; "Rank by"
+  juga memilih lapisan.
 - **Persetujuan user 2026-12-06 (verbatim):** "tidak usah tunggu CI hijau, langsung deploy. then pengecekan CI
   afterwards." Deploy berjalan sejak 06:25 UTC (catatan RAILWAY_CHANGELOG saat selesai).
 - **Deploy selesai 2026-12-06 07:05 UTC (RAILWAY_CHANGELOG 2026-12-06):** beta `6237921f`; `broker-pnl-worker` berjalan

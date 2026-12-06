@@ -17064,6 +17064,29 @@
    "author_test": "vitest 124 (universe, placement, keys), look check 80 at 849 rows (SW1-SW3, PP1, UF1-UF2, ST1), publisher 330",
    "recheck_action": "Run the interactions above on the beta after the publisher has published the lists.",
    "evidence": "EXEC.md EXEC-BROKER-PNL (the user's third beta report)"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "from": "feature",
+   "runs_on": "branch",
+   "key": "feature/broker-pnl-inventory-strips",
+   "execution": "EXEC-BROKER-PNL",
+   "area": "Fitur: halaman Broker P&L (EXEC-BROKER-PNL)",
+   "finding_id": "BROKER-PNL-INVENTORY-STRIPS",
+   "title": "Broker P&L: the inventory panel's 10 layers and per-broker Corr. (definition A), one filter strip for every window, remove all brokers, pickers centred",
+   "finding": "Check on the beta (1440, 1000, 390): the inventory card and window draw the 10 largest holders, the legend 12 px under the axis title; the per-broker Corr. equals the page's Corr. with the Broker filter set to that one side, '—' under 20 sessions, sortable; each window's strip (Close and avg cost, Who holds the inventory, Depth vs size) changes the page and the window together; broker search and group pills; Add to the layers, Layers 4/10/All, Least share, Rank by; the scatter's ticker search marks and centres, Enter selects, Escape clears; Remove all brokers in the stock, Close and avg cost and inventory windows (a window's working set, not the page filter), add two, back to all; the ticker and Universe pickers open centred within 1 px at any scroll, a drag not remembered.",
+   "errors": [],
+   "fix_commits": [
+    "b64eba2a"
+   ],
+   "fix_note": "src/filters.ts (one filter definition), cards.ts, windows.ts, controls.ts, model.ts sideCorr; BROKER_PNL_FORMULAS.md 6b",
+   "author_test": "vitest 131 (inventory.test.ts), look check 91 (IV1-IV3, WF1-WF3, WS1-WS2, PP1), timings at 849 rows within budget",
+   "recheck_action": "Run the interactions above on the beta; compare a few brokers' Corr. with the page's Corr. filtered to that broker.",
+   "evidence": "EXEC.md EXEC-BROKER-PNL UD142"
   }
  ]
 }
