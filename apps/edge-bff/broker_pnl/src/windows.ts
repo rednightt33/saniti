@@ -325,13 +325,17 @@ const DRAW: Record<string, (el: WinEl, arg: string) => void> = {
       // Broker column); the head's buttons go under the title when they do not fit beside it
       // measured at its own width (max-content), not stretched to a column the head has widened
       const tw = $('.fw-tw', fr) as HTMLElement, tb = $('table', tw) as HTMLElement, cs = getComputedStyle(fr);
-      tb.style.width = 'max-content'; const own = tb.offsetWidth; tb.style.width = '';
+      tb.style.width = 'max-content'; const own = tb.offsetWidth, nat = $$('thead th', tb).map(th => th.offsetWidth); tb.style.width = '';
       // and wide enough for its title and its buttons on one row (the user 2026-12-06: "dibuat saja 1 row jadi filternya di
       // sebelah Title/Subtitle ... tablenya harus dilebarin")
       const dh = $('.fw-dh', fr) as HTMLElement, dt = $('.fw-dt', dh) as HTMLElement, tl = $('.fw-dtools', dh) as HTMLElement | null;
       dt.style.flex = 'none'; const head = dt.offsetWidth + (tl ? tl.scrollWidth + 12 : 0) + 2; dt.style.flex = '';
       const want = Math.ceil(Math.max(own + (tw.offsetWidth - tw.clientWidth), head) + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + 1);
       c.style.gridTemplateColumns = `minmax(0,1fr) ${Math.min(want, Math.round(c.clientWidth * 0.5))}px`;
+      // the room the head added is shared between the columns, so no column holds a gap of its own (the user 2026-12-06:
+      // "jarak antar kolomnya kan bisa dibuat sejajar satu sama lainnya")
+      const extra = Math.max(0, tw.clientWidth - own) / nat.length;
+      if (extra > 0) { tb.style.tableLayout = 'fixed'; tb.insertAdjacentHTML('afterbegin', `<colgroup>${nat.map(w => `<col style="width:${(w + extra).toFixed(1)}px">`).join('')}</colgroup>`) }
     }
     if (WS.keys && !ps.length) { wsEmpty(el); return }
     const [w, h] = fwBox(el), l = $('.fw-l', el) as HTMLElement;
