@@ -8921,7 +8921,7 @@ in its staleness check.
 - **Lesson:** a reader of a declaration file parses declarations, never comments; a planned resource may stay commented
   only where every reader skips comments.
 
-### M594 — Node 22.23.4 ignores a worker thread's heap limit (`resourceLimits.maxOldGenerationSizeMb`): two screener-worker heap tests fail locally (2026-12-05; open: the production version not read yet)
+### M594 — Node 22.23.4 ignores a worker thread's heap limit (`resourceLimits.maxOldGenerationSizeMb`): two screener-worker heap tests fail locally (2026-12-05; production not affected: it runs 22.23.5, read 2026-12-06; no code change)
 
 - **Symptom:** while building the broker-pnl-worker (EXEC-BROKER-PNL BP-SVC), the screener-worker tests 69-70
   (`tests/heap.test.ts`: a thread runs under its configured heap limit; a thread over its limit stops alone) fail in this
@@ -8940,11 +8940,18 @@ in its staleness check.
 - **Solution (proposed, not built):** read the deployed version; if it ignores the option, pin the base image to a version
   that honours it (by digest) and keep `heap.test.ts` as the guard in CI, or bound the threads another way. Asked as part of
   the BP-SVC report (EXEC.md UD133).
-- **Status:** OPEN.
+- **Production read (2026-12-06, the user: "boleh"):** the running screener-worker deployment `66e716cc` logs
+  `node="v22.23.5"` in its `start` line; its image was built `FROM node:22-slim@sha256:be979e55…`. CI's screener-worker
+  job on `1e4ed38f` ran Node v22.23.5 (setup-node "22") and passed both heap tests (`ok 69`, `ok 70`; 152 passed). So the
+  per-thread limit holds in production; only this session's container (v22.23.4) ignores it. The user's condition for a
+  pin ("kalau ternyata batas memori per thread tidak berlaku") is not met: no image is pinned.
+- **Status:** CLOSED for production (no change). **Latent part (rule 7):** the image and CI both float on Node 22; CI's
+  heap tests catch a regressing 22.x at the next push, but screener-worker deploys without waiting for CI (Wait for CI
+  off since 2026-11-23), so a rebuild could reach production before the red. Registered as UD134 (EXEC.md).
 - **Lesson:** a limit the code relies on is tested on the runtime the image really runs; a floating tag is pinned where a
   guarantee depends on its behaviour.
 
-### M593 — The Broker P&L up-share of a group can flip on a session where every trade was at one price (float sum of an exact zero) (2026-12-05; open: a decision for the user, UD131)
+### M593 — The Broker P&L up-share of a group can flip on a session where every trade was at one price (float sum of an exact zero) (2026-12-05; fixed in `179d2c2d` on the branch, not deployed: migration 20261206_051 not applied on dev; tested by its author only)
 
 - **Symptom:** the broker-pnl-worker's equality check against PostgreSQL on dev (job `e404d718`) found 9 of 1,976,577
   values different, all `up_share` of the YTD aggregate with no filter (BUVA, COCO, DUTI, JRPT, KREN, MEJA, PADI, SINI,
@@ -8959,7 +8966,15 @@ in its staleness check.
   the worker alike (one rule, one constant). It changes stored figures, so it is the user's decision (EXEC.md UD131).
   Meanwhile the case does not reach the page: without a broker or behaviour filter the page reads the publisher's file,
   not the aggregate.
-- **Status:** OPEN (UD131).
+- **Built (UD131 answered 2026-12-06: "A (saran saya): hari baru dihitung naik kalau beli bersihnya minimal Rp1. Aturan
+  ini dipakai sama di Postgres, halaman, dan service baru."):** migration `20261206_051_feature_09_up_rule.sql` replaces
+  `feature_09_stock_figures` with `count(*) FILTER (WHERE g.v >= 1)` and the catalog texts of `up_share`; the page's
+  `model.ts` has one constant `UP_MIN_NET = 1` (`upCount`, used by `daily()` and the aggregate path), which the
+  broker-pnl-worker imports. `tests/model.test.ts` compares the constant with the newest migration defining the function.
+  Local rehearsal (`bp_rehearsal`): applied, a second run refused by its preflight, the catalog read back; HAND 3M up share
+  4/63 at a 0.5-rupiah net and 5/63 at 1 rupiah (rolled back). Page 89 tests, worker 20.
+- **Status:** FIXED on the branch (`179d2c2d`); the migration waits for the deploy (APPLY on dev, then the publisher's
+  refresh rewrites the stored figures). Tested by its author only.
 - **Lesson:** a sign or threshold test over a float sum uses a tolerance in the unit of the data (here 1 rupiah), never 0.
 
 ### M592 — The Broker P&L meta file rounded the basis factor to 10 decimals (2026-12-05; fixed in `1d722720` on the branch, not deployed; tested by its author only)

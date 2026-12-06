@@ -16770,6 +16770,31 @@
    "author_test": "terminal-api suite 196 passed locally; CI on the fix commit",
    "recheck_action": "Add a commented service block with a healthcheck to railway.ts in a scratch copy and run the test; look for other readers of railway.ts that walk every service.",
    "evidence": "ERRORS M595; CI job terminal-api at 8b8ab0d2"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
+   "key": "errors/M593",
+   "execution": "EXEC-BROKER-PNL",
+   "area": "Broker P&L: aturan hari naik",
+   "finding_id": "M593",
+   "title": "The Broker P&L up-share of a group can flip on a session where every trade was at one price (float sum of an exact zero)",
+   "finding": "ERRORS M593 symptom: the broker-pnl-worker's equality check against PostgreSQL on dev (job e404d718) found 9 of 1,976,577 values different, all up_share of the YTD aggregate with no filter (BUVA, COCO, DUTI, JRPT, KREN, MEJA, PADI, SINI, SMMA).",
+   "errors": [
+    "M593"
+   ],
+   "fix_commits": [
+    "179d2c2d"
+   ],
+   "fix_note": "migration 20261206_051 (feature_09_stock_figures g.v >= 1, catalog texts); model.ts UP_MIN_NET = 1 (upCount in daily() and the aggregate path; the worker imports it)",
+   "author_test": "local bp_rehearsal: applied, second run refused, catalog read back, HAND 3M 4/63 at 0.5 rupiah and 5/63 at 1 rupiah; page vitest 89 (UP_MIN_NET equals the newest migration's literal); worker 20",
+   "recheck_action": "After APPLY on dev and the publisher's refresh: rerun verification/broker_pnl/worker_check on dev and see up_share equal everywhere; look for another sign test on a float sum (Corr. sums, net_share, the Accumulation criteria) with the same mechanism.",
+   "evidence": "ERRORS M593; DATABASE_CHANGELOG (at APPLY)"
   }
  ]
 }
