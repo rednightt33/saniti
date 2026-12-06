@@ -19322,6 +19322,11 @@ Rp1" "B: buat kunci khusus dulu" "Batas memori Screener (UD133) ... boleh".
   selesai); "boleh nggak kamu tambahkan filter ... filter by sektor, by industry, ataupun by index. Possible?" (dibangun:
   satu filter Sector/Industry/Index di baris kedua filter bar dan di jendela saham; OR di dalam kelompok, AND antar
   kelompok; opsi diturunkan dari meta dan referensi `stock_lists`).
+- **Putaran ketiga dibangun (agen halaman, `c81edd5d`, belum di-deploy):** net lots mengikuti klik (grup atau broker); M601
+  (saham dibuka pertama kali: file dibaca bersamaan, kerja CPU di thread); filter dan pencarian saham di jendela saham;
+  ketik untuk mencari di jendela; posisi panel pemilih; filter Universe (sektor, industri, indeks; daftar indeks dari
+  `Stock_List` di meta publisher). Deploy: push `main` (beta edge-bff) dan upload terminal-publisher + Run Now (refresh
+  penuh, lalu restart Postgres).
 - **Persetujuan user 2026-12-06 (verbatim):** "tidak usah tunggu CI hijau, langsung deploy. then pengecekan CI
   afterwards." Deploy berjalan sejak 06:25 UTC (catatan RAILWAY_CHANGELOG saat selesai).
 - **Deploy selesai 2026-12-06 07:05 UTC (RAILWAY_CHANGELOG 2026-12-06):** beta `6237921f`; `broker-pnl-worker` berjalan

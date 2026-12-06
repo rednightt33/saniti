@@ -17014,6 +17014,56 @@
    "author_test": "vitest 113 (lots.test.ts, view.test.ts), look check 69 (NL1, ZT1, TQ1-TQ4)",
    "recheck_action": "Run the interactions above on the beta.",
    "evidence": "EXEC.md EXEC-BROKER-PNL (the user's second beta report)"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
+   "key": "errors/M601",
+   "execution": "EXEC-BROKER-PNL",
+   "area": "Broker P&L: kecepatan klik",
+   "finding_id": "M601",
+   "title": "Broker P&L: a stock opened for the first time took about 4 s, its files read one after another",
+   "finding": "ERRORS M601 symptom: \"Misalkan saya klik satu ticker di table. It takes quite a while to display chart\"; beta GET /api/v1/broker_pnl/stock/TLKM cold 4,047 ms (2.14 MB), again 346 ms.",
+   "errors": [
+    "M601"
+   ],
+   "fix_commits": [
+    "c81edd5d"
+   ],
+   "fix_note": "edge-bff stock(): files read at once, CPU work in a thread, gzip answers kept; the page starts the read on press",
+   "author_test": "edge-bff test: five files at 0.3 s each 1.51 s -> 0.30 s, warm send no gzip; look step cards at 439 ms with the answer held 400 ms",
+   "recheck_action": "After the deploy: time cold stocks never opened (TLKM, ASII, ...) on the beta; check the plan checks still refuse a ticker outside the plan.",
+   "evidence": "ERRORS M601"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "from": "feature",
+   "runs_on": "branch",
+   "key": "feature/broker-pnl-universe-window",
+   "execution": "EXEC-BROKER-PNL",
+   "area": "Fitur: halaman Broker P&L (EXEC-BROKER-PNL)",
+   "finding_id": "BROKER-PNL-UNIVERSE-WINDOW",
+   "title": "Broker P&L: the Universe filter (sector, industry, index), the stock window's filters and stock search, type-to-search in windows, net lots by selection, picker placement",
+   "finding": "Check on the beta (1440, 1000, 390): the Universe picker (search, Sector, Industry, Index with counts and 'Members as of'), OR within and AND across groups, chip and clear, no server request; the index lists match Stock_List's enabled INDEX lists; the stock window's strip has Show, Behaviour, Investor, Broker and Universe as page filters and a searchable Stock box; typing or Ctrl/Cmd K inside a window opens the ticker search and a pick switches the window; clicking a group or broker row in 'Broker P&L in X' plots that selection's net lots with its title, a second click or Escape returns the default note; both floating pickers open beside their control at any scroll position and stay in view.",
+   "errors": [
+    "M600"
+   ],
+   "fix_commits": [
+    "c81edd5d"
+   ],
+   "fix_note": "publisher broker_pnl.py meta lists; page controls.ts, windows.ts, lw.ts, model.ts, view.ts",
+   "author_test": "vitest 124 (universe, placement, keys), look check 80 at 849 rows (SW1-SW3, PP1, UF1-UF2, ST1), publisher 330",
+   "recheck_action": "Run the interactions above on the beta after the publisher has published the lists.",
+   "evidence": "EXEC.md EXEC-BROKER-PNL (the user's third beta report)"
   }
  ]
 }

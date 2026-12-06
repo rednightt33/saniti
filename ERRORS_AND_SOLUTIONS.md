@@ -8903,6 +8903,24 @@ in its staleness check.
   line 610. Fourth recurrence: a script that moves the pointers by each file's line diff (the one used here, in the
   session's scratchpad) is proposed to the user (M585).
 
+### M601 — Broker P&L: a stock opened for the first time took about 4 s, its files read one after another (2026-12-06; fixed in `c81edd5d` on the branch, not deployed; tested by its author only)
+
+- **Symptom (the user on the beta, 2026-12-06):** "Misalkan saya klik satu ticker di table. It takes quite a while to
+  display chart". Measured on the beta from this container: `GET /api/v1/broker_pnl/stock/TLKM` cold 4,047 ms (2.14 MB),
+  again 346 ms; WMUU, MANG, EMAS 212-300 ms.
+- **Root cause (verified):** `apps/edge-bff/app/broker_pnl.py` `stock()` downloaded a stock's files (price pack, the
+  broker years, events) one after another, and inflated, built and gzipped the answer on the event loop (about 0.2 s of
+  CPU for a large stock, gzip on every request, warm ones too). The browser's part is about 20 ms (parse, prepare, walk;
+  62-77 ms to both cards drawn), measured on the captured real answers. **Class:** independent reads awaited in turn and
+  CPU work on a request's event loop; the same route shape is the Terminal relay's (not touched: "Terminal jangan
+  disentuh").
+- **Solution:** the files of one stock are read at once (`asyncio.gather`), the inflating, building and gzip run in a
+  thread (`stock_answer`), the gzip answer is kept (32) and sent again as is, and the page starts the read on the row's
+  press. Test with five files at 0.3 s each: 1.51 s → 0.30 s, five reads at once; a warm send does no gzip. The real cold
+  time is measured after the deploy.
+- **Status:** FIXED on the branch (`c81edd5d`). Tested by its author only.
+- **Lesson:** reads that do not depend on each other start together; CPU work of a request leaves the event loop.
+
 ### M600 — Broker P&L: at the default filters the group is every broker-side, so its net lots are 0 every session (2026-12-06; open: what the group figures show is the user's decision, UD140; the pane's note in `751f6984` on the branch)
 
 - **Symptom (the user on the beta, 2026-12-06):** "net lotsnya kok kosong yah": the stock window's "Group net lots per
