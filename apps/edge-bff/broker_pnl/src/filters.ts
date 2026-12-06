@@ -54,6 +54,6 @@ export function wireFilters(root: HTMLElement) {
     $$('button', sg).forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', String(on)) });
     afterPaint(() => { if ((S.F as any)[f] !== v) hooks.setF(f, v) });
   }));
-  $$('.pkb[data-pk="brk"]', root).forEach(b => b.addEventListener('click', e => { e.stopPropagation(); openPicker(b, (k, v) => hooks.setF(k, v)) }));
+  $$('.pkb[data-pk="brk"]', root).forEach(b => b.addEventListener('click', e => { e.stopPropagation(); openPicker(b, (k, v) => hooks.setF(k, v), { float: true }) }));
   const ub = $('.unq', root); if (ub) wireUniBox(ub, v => hooks.setF('uni', v));
 }

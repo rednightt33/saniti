@@ -13,7 +13,7 @@ import { S, UI, GCOL, PINS, detail, filtTxt, hooks, period, perLabel, result, re
 import { bgList, bgPill, bgWire, gk, pinClear, pinSync, pinToggle, pinsFor } from './groups.ts';
 import { LWZ, lwChart, type Lw } from './lw.ts';
 import { bkTag, corrCell, corrOf, drawScatter, INV_CARD_N, invChart, invPick, invSplit, pending, serOf, toggleHide, topSeg, wireTop } from './cards.ts';
-import { closePicker, cusPop, stockBox, wireStockBox } from './controls.ts';
+import { brokerItem, closePicker, cusPop, listBtn, openPicker, stockBox, wireStockBox, type PickList } from './controls.ts';
 import { filterHtml, wireFilters, type FKey } from './filters.ts';
 import { BEH, W } from './words.ts';
 import { logo } from './logos.ts';
@@ -131,11 +131,10 @@ export function fwUnpin(): boolean {
   if (!FW || FW.id !== 'stock' || !pinsFor(FW.arg).size) return false;
   pinClear(FW.arg); pinSync(); return true;
 }
-/** Escape in a window, before it closes: an open add list closes, the stock window's pins
-    go (fwUnpin); false when there is nothing of these (the window closes) */
+/** Escape in a window, before it closes: the stock window's pins go (fwUnpin); false when there is nothing of these (the
+    window closes) */
 export function fwEscape(): boolean {
   if (!FW) return false;
-  const open = $$('.fw-bal:not([hidden])', FW.el); if (open.length) { open.forEach(x => (x.hidden = true)); return true }
   return fwUnpin();
 }
 /* ---- the windows' strip (UD142, the user 2026-12-06: the expanded windows get the page's filters, "tidak bolak-balik ke
@@ -148,33 +147,25 @@ function fwStrip(el: WinEl, keys: readonly FKey[], lead = '', tail = ''): HTMLEl
   wireFilters(k); return k;
 }
 const stockLead = (t: string) => `<div class="g"><span class="plab">${W.stock.stockL}</span>${stockBox(t, S.u?.info.get(t)?.name ?? '')}</div>`;
-/** a search that lists broker-sides to add (the working set, the inventory window's layers): `id` names it */
-const addBox = (id: string, ph: string) => `<div class="fw-ba" data-add="${id}"><label class="fw-q">${SRCH}<input type="text" placeholder="${esc(ph)}" aria-label="${esc(ph)}" aria-haspopup="listbox" aria-expanded="false" autocomplete="off" spellcheck="false"></label><div class="fw-bal" role="listbox" hidden></div></div>`;
-function wireAdd(k: HTMLElement, id: string, cands: () => M.Pos[], pick: (key: string) => void) {
-  const box = $(`.fw-ba[data-add="${id}"]`, k); if (!box) return;
-  const inp = $('input', box) as HTMLInputElement, list = $('.fw-bal', box) as HTMLElement;
-  const paint = () => {
-    const q = inp.value.trim().toUpperCase(), xs = cands().filter(p => !q || p.key.includes(q)).slice(0, 12);
-    list.innerHTML = xs.map(p => `<button type="button" role="option" class="fw-bo" data-k="${esc(p.key)}">${bkTag(p)}<span>${p.inv ? M.fKu(p.inv) + ' ' + W.win.lotsHeld : W.win.soldOut}</span></button>`).join('') || `<div class="pk-e">${W.picker.noMatch}</div>`;
-    list.hidden = false; inp.setAttribute('aria-expanded', 'true');
-    $$('.fw-bo', list).forEach(o => (o.onclick = e => { e.stopPropagation(); pick(o.dataset.k as string) }));
-  };
-  inp.addEventListener('focus', paint); inp.addEventListener('input', paint);
-  inp.addEventListener('keydown', e => { if (e.key === 'Enter') { const o = $('.fw-bo', list) as HTMLElement | null; if (o) { e.preventDefault(); o.click() } } });
-  inp.addEventListener('blur', () => setTimeout(() => { if (!box.contains(document.activeElement)) { list.hidden = true; inp.setAttribute('aria-expanded', 'false') } }, 150));
+/** a window's own list of broker-sides (the inventory's layers added, the working set): one button that opens the
+    page's broker picker, centred (the user 2026-12-06: a chip per broker added "kalau nambahin 20 broker, maka panel akan
+    messy", image 118; "disesuaikan dengan" the Broker filter's button, image 119) */
+const lotsSub = (p: M.Pos) => `${p.side === 'D' ? W.bar.domestic : W.bar.foreign} · ${p.inv ? M.fKu(p.inv) + ' ' + W.win.lotsHeld : W.win.soldOut}`;
+function wireList(k: HTMLElement, id: string, list: () => PickList, set: (v: string[]) => void) {
+  const b = $(`.pkb[data-pl="${id}"]`, k); if (!b) return;
+  b.addEventListener('click', e => { e.stopPropagation(); openPicker(b, (_k, v) => { set(v); fwDraw() }, { float: true, list: list() }) });
 }
-/** the working-set control: Remove all brokers; with a working set, its count and chips, a search to add a broker-side and
-    All brokers (back to the page's filter) */
+/** the working-set control: Remove all brokers; with a working set, its brokers' button (the picker) and All brokers (back
+    to the page's filter) */
 function wsHtml(): string {
   if (WS.keys === null) return `<div class="g fw-ws"><button type="button" class="btn sm fw-wsx" title="${esc(W.ws.removeTip)}">${W.ws.remove}</button></div>`;
-  const n = WS.keys.length;
-  return `<div class="g fw-ws"><span class="plab">${W.ws.label}</span><span class="fw-wsn${n ? '' : ' zero'}">${esc(W.ws.count(n))}</span>${WS.keys.map(x => `<span class="tkq-c fw-wsc">${esc(x)}<button type="button" class="tkq-x" data-rm="${esc(x)}" aria-label="${esc(W.ws.out(x))}" title="${esc(W.ws.out(x))}">×</button></span>`).join('')}${addBox('ws', W.ws.add)}<button type="button" class="btn sm fw-wsa" title="${esc(W.ws.allTip)}">${W.ws.all}</button></div>`;
+  return `<div class="g fw-ws"><span class="plab">${W.ws.label}</span>${listBtn('ws', WS.keys, W.ws.none)}<button type="button" class="btn sm fw-wsa" title="${esc(W.ws.allTip)}">${W.ws.all}</button></div>`;
 }
 function wireWs(k: HTMLElement, cands: () => M.Pos[]) {
-  const x = $('.fw-wsx', k); if (x) x.addEventListener('click', e => { e.stopPropagation(); WS.keys = []; fwDraw(); ($('.fw-ba[data-add="ws"] input', FW?.el) as HTMLElement | null)?.focus() });
+  const wsBtn = () => $('.pkb[data-pl="ws"]', FW?.el) as HTMLElement | null;
+  const x = $('.fw-wsx', k); if (x) x.addEventListener('click', e => { e.stopPropagation(); WS.keys = []; fwDraw(); wsBtn()?.focus() });
   const a = $('.fw-wsa', k); if (a) a.addEventListener('click', e => { e.stopPropagation(); WS.keys = null; fwDraw() });
-  $$('.fw-wsc [data-rm]', k).forEach(b => b.addEventListener('click', e => { e.stopPropagation(); WS.keys = (WS.keys ?? []).filter(y => y !== b.dataset.rm); fwDraw() }));
-  wireAdd(k, 'ws', () => cands().filter(p => !(WS.keys ?? []).includes(p.key)), key => { WS.keys = [...(WS.keys ?? []), key]; fwDraw(); ($('.fw-ba[data-add="ws"] input', FW?.el) as HTMLElement | null)?.focus() });
+  wireList(k, 'ws', () => ({ items: cands().map(p => brokerItem(p.key, lotsSub(p))), sel: WS.keys ?? [], title: W.ws.pickT, none: W.ws.pickNone, apply: W.ws.apply }), v => { WS.keys = v });
 }
 /** the broker-sides a window shows: its working set's (M.workingSet) */
 const wsOf = (ps: M.Pos[]) => M.workingSet(ps, WS.keys);
@@ -267,10 +258,9 @@ const DRAW: Record<string, (el: WinEl, arg: string) => void> = {
     const allPs = () => (d?.r?.positions ?? []);
     const R0 = d?.state === 'ready' ? d.r as M.StockResult : null, prep0 = d?.prep as M.StockPrep | undefined, corr = R0 && prep0 ? corrOf(R0, prep0) : () => NaN;
     const k = fwStrip(el, ['per', 'typ'], S.SEL ? stockLead(S.SEL) : '',
-      (WS.keys === null ? `<div class="g"><span class="plab">${W.win.layerAdd}</span>${addBox('inv', W.win.addBroker)}${UI.INVADD.map(x => `<span class="tkq-c fw-wsc">${esc(x)}<button type="button" class="tkq-x" data-rmi="${esc(x)}" aria-label="${esc(W.ws.out(x))}">×</button></span>`).join('')}</div>` : '') + wsHtml());
+      (WS.keys === null ? `<div class="g"><span class="plab">${W.win.layerAdd}</span>${listBtn('inv', UI.INVADD, W.win.layerNone)}</div>` : '') + wsHtml());
     const sq = $('.fw-sq', k); if (sq && S.SEL) wireStockBox(sq, S.SEL, x => hooks.select(x));
-    wireAdd(k, 'inv', () => allPs().filter(p => p.inv > 0 && !UI.INVADD.includes(p.key)), key => { UI.INVADD = [...UI.INVADD, key]; fwDraw() });
-    $$('[data-rmi]', k).forEach(b => b.addEventListener('click', e => { e.stopPropagation(); UI.INVADD = UI.INVADD.filter(x => x !== b.dataset.rmi); fwDraw() }));
+    wireList(k, 'inv', () => ({ items: allPs().filter(p => p.inv > 0).sort((a, b) => b.inv - a.inv).map(p => brokerItem(p.key, lotsSub(p))), sel: UI.INVADD, title: W.win.layerPickT, none: W.win.layerPickNone, apply: W.win.layerApply }), v => { UI.INVADD = v });
     wireWs(k, allPs);
     if (!r || d?.state !== 'ready') { fwHead(el, W.inv.titleNone, ''); waitBody(el, d); return }
     const R = d.r as M.StockResult, ps = wsOf(R.positions);

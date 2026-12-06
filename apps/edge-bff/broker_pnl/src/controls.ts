@@ -14,16 +14,24 @@ const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document)
 const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => [...r.querySelectorAll(s)] as T[];
 const esc = M.esc;
 const CHEV = '<svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-type Item = { v: string; side?: string; sub: string; sec?: string };
+export type Item = { v: string; side?: string; sub: string; sec?: string };
+/** one broker-side as a picker row */
+export const brokerItem = (x: string, sub?: string): Item => ({ v: x, side: x.slice(-1), sub: sub ?? (x.endsWith('-D') ? W.bar.domestic : W.bar.foreign) });
 export const pickItems = (k: 'brk' | 'tk'): Item[] => {
   const u = S.u as M.Universe;
-  return k === 'brk' ? u.keys.map(x => ({ v: x, side: x.slice(-1), sub: x.endsWith('-D') ? W.bar.domestic : W.bar.foreign }))
+  return k === 'brk' ? u.keys.map(x => brokerItem(x))
     : [...u.info.values()].map(s => ({ v: s.t, sub: s.name, sec: s.sector })).sort((a, b) => a.v.localeCompare(b.v));
 };
 const pickTag = (k: string, it: Item) => (k === 'brk' ? `<span class="bk ${it.side === 'D' ? 'd' : 'f'}">${esc(it.v)}</span>` : `<b class="pk-t">${esc(it.v)}</b>`);
 export function pickBtn(k: 'brk' | 'tk', sel: string[]) {
   const n = sel.length, all = k === 'brk' ? W.bar.allBrokers : W.bar.allTickers, many = k === 'brk' ? W.bar.brokers(n) : W.bar.tickers(n);
   return `<button type="button" class="pkb${n ? ' chg' : ''}" data-pk="${k}" aria-haspopup="dialog" aria-expanded="false">${esc(n ? (n <= 2 ? sel.join(', ') : many) : all)}${CHEV}</button>`;
+}
+/** a picker button of a window's own broker list (the inventory's layers added, a window's working set): `id` names it,
+    `empty` its text with none chosen */
+export function listBtn(id: string, sel: readonly string[], empty: string) {
+  const n = sel.length;
+  return `<button type="button" class="pkb" data-pl="${esc(id)}" aria-haspopup="dialog" aria-expanded="false" title="${esc(sel.join(', '))}">${esc(n ? (n <= 2 ? sel.join(', ') : W.bar.brokers(n)) : empty)}${CHEV}</button>`;
 }
 /** the elements that open a picker and say whether it is open */
 export const PK_OWNERS = '.pkb[aria-expanded="true"],.tkq-i[aria-expanded="true"],.tkq-b[aria-expanded="true"],.unb[aria-expanded="true"]';
@@ -55,17 +63,21 @@ export function wireTkBox(box: HTMLElement, apply: (v: string[]) => void) {
 /** an outside press closes the floating picker (the page's click handler closes the docked ones) */
 function pkGuard(e: Event) { if (!(e.target as HTMLElement)?.closest?.('.pk,.tkq,.unq')) closePicker() }
 /** the multi-select picker: search on top, the list with checkboxes on the left, the added ones on the right; `float`: a
-    panel of its own the viewer drags anywhere (the Stocks table's ticker filter), its focus kept inside, `seed` its first
-    search, `owner` the element that opened it (the focus goes back to it) */
-export function openPicker(btn: HTMLElement, apply: (k: 'brk' | 'tk', v: string[]) => void, o: { float?: boolean; seed?: string; owner?: HTMLElement } = {}) {
+    panel of its own the viewer drags anywhere, centred at every open, its focus kept inside (every picker since the user
+    2026-12-06: a picker docked in a window ran past the window's edge, image 120), `seed` its first search, `owner` the
+    element that opened it (the focus goes back to it). A window's own list (`list`): its rows, its choice, its title and
+    the words of none chosen (empty is none there, not every broker) */
+export interface PickList { items: Item[]; sel: readonly string[]; title: string; none: string; apply: (n: number) => string }
+export function openPicker(btn: HTMLElement, apply: (k: 'brk' | 'tk', v: string[]) => void, o: { float?: boolean; seed?: string; owner?: HTMLElement; list?: PickList } = {}) {
   closePicker();
-  const k = btn.dataset.pk as 'brk' | 'tk', items = pickItems(k), draft = new Set(S.F[k]), noun = k === 'brk' ? 'broker' : 'ticker';
+  const k = (btn.dataset.pk ?? 'brk') as 'brk' | 'tk', L = o.list, items = L ? L.items : pickItems(k), draft = new Set(L ? L.sel : S.F[k]), noun = k === 'brk' ? 'broker' : 'ticker';
+  const title = L ? L.title : k === 'tk' ? W.tkq.panel : W.picker.brokers, applyT = L ? L.apply : W.picker.apply;
   const owner = o.owner ?? btn, back = () => { if (owner.isConnected) owner.focus(); else ($(`.tkq .tkq-i`) as HTMLElement | null)?.focus() };
   let q = (o.seed ?? '').trim(), sec = 'all'; owner.setAttribute('aria-expanded', 'true');
   const secs = k === 'tk' ? [...new Set(items.map(it => it.sec).filter(Boolean) as string[])].sort() : [];
-  const pop = document.createElement('div'); pop.className = o.float ? 'pk pkf' : 'pk'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', o.float ? W.tkq.panel : k === 'brk' ? W.picker.brokers : W.picker.tickers);
+  const pop = document.createElement('div'); pop.className = o.float ? 'pk pkf' : 'pk'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', title);
   if (o.float) { pop.setAttribute('aria-modal', 'true'); document.body.appendChild(pop) } else (btn.parentNode as HTMLElement).appendChild(pop);
-  pop.innerHTML = `${o.float ? `<div class="pk-hd" title="${esc(W.tkq.drag)}"><span class="pk-grip" aria-hidden="true"></span><b>${esc(W.tkq.panel)}</b><span class="pk-hint">${esc(W.tkq.hint)}</span></div>` : ''}<label class="pk-q"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-search"/></svg><input type="text" placeholder="${k === 'brk' ? W.picker.searchBroker : W.picker.searchTicker}" aria-label="${k === 'brk' ? W.picker.searchBroker : W.picker.searchTicker}"></label>${secs.length ? `<div class="pk-sec" role="group" aria-label="${W.picker.sector}"></div>` : ''}<div class="pk-b"><div class="pk-l"></div><div class="pk-a"></div></div><div class="pk-f"><button type="button" class="btn sm pk-no">${W.picker.cancel}</button><button type="button" class="btn sm primary pk-ok">${W.picker.apply(0)}</button></div>`;
+  pop.innerHTML = `${o.float ? `<div class="pk-hd" title="${esc(W.tkq.drag)}"><span class="pk-grip" aria-hidden="true"></span><b>${esc(title)}</b><span class="pk-hint">${esc(W.tkq.hint)}</span></div>` : ''}<label class="pk-q"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-search"/></svg><input type="text" placeholder="${k === 'brk' ? W.picker.searchBroker : W.picker.searchTicker}" aria-label="${k === 'brk' ? W.picker.searchBroker : W.picker.searchTicker}"></label>${secs.length ? `<div class="pk-sec" role="group" aria-label="${W.picker.sector}"></div>` : ''}<div class="pk-b"><div class="pk-l"></div><div class="pk-a"></div></div><div class="pk-f"><button type="button" class="btn sm pk-no">${W.picker.cancel}</button><button type="button" class="btn sm primary pk-ok">${W.picker.apply(0)}</button></div>`;
   const paint = () => {
     const Q = q.toUpperCase(), shown = items.filter(it => (sec === 'all' || it.sec === sec) && (!Q || it.v.includes(Q) || (it.sub || '').toUpperCase().includes(Q))), all = shown.length > 0 && shown.every(it => draft.has(it.v));
     ($('.pk-l', pop) as HTMLElement).innerHTML = `<div class="pk-h"><label><input type="checkbox" class="pk-all" ${all ? 'checked' : ''}> ${Q || sec !== 'all' ? W.picker.selectShown : W.picker.selectAll}</label><span>${esc(W.picker.count(shown.length, noun))}</span></div><div class="pk-list">${shown.map(it => `<label class="pk-r"><input type="checkbox" value="${esc(it.v)}" ${draft.has(it.v) ? 'checked' : ''}>${pickTag(k, it)}<span class="pk-s">${esc(it.sub || '')}</span></label>`).join('') || `<div class="pk-e">${W.picker.noMatch}</div>`}</div>`;
@@ -75,15 +87,15 @@ export function openPicker(btn: HTMLElement, apply: (k: 'brk' | 'tk', v: string[
       $$('.pk-sec button', pop).forEach(b => (b.onclick = () => { sec = b.dataset.s as string; paint() }));
     }
     const added = items.filter(it => draft.has(it.v));
-    ($('.pk-a', pop) as HTMLElement).innerHTML = `<div class="pk-h"><span>${esc(W.picker.added(noun, added.length))}</span>${added.length ? `<button type="button" class="pk-clr">${W.picker.clear}</button>` : ''}</div><div class="pk-list">${added.map(it => `<div class="pk-r on">${pickTag(k, it)}<span class="pk-s">${esc(it.sub || '')}</span><button type="button" class="pk-x" data-v="${esc(it.v)}" aria-label="${esc(W.picker.remove(it.v))}">×</button></div>`).join('') || `<div class="pk-e">${esc(W.picker.none(noun))}</div>`}</div>`;
-    ($('.pk-ok', pop) as HTMLElement).textContent = W.picker.apply(added.length);
+    ($('.pk-a', pop) as HTMLElement).innerHTML = `<div class="pk-h"><span>${esc(W.picker.added(noun, added.length))}</span>${added.length ? `<button type="button" class="pk-clr">${W.picker.clear}</button>` : ''}</div><div class="pk-list">${added.map(it => `<div class="pk-r on">${pickTag(k, it)}<span class="pk-s">${esc(it.sub || '')}</span><button type="button" class="pk-x" data-v="${esc(it.v)}" aria-label="${esc(W.picker.remove(it.v))}">×</button></div>`).join('') || `<div class="pk-e">${esc(L ? L.none : W.picker.none(noun))}</div>`}</div>`;
+    ($('.pk-ok', pop) as HTMLElement).textContent = applyT(added.length);
     ($('.pk-all', pop) as HTMLInputElement).onchange = e => { shown.forEach(it => ((e.target as HTMLInputElement).checked ? draft.add(it.v) : draft.delete(it.v))); paint() };
     $$<HTMLInputElement>('.pk-l .pk-list input', pop).forEach(c => (c.onchange = () => { if (c.checked) draft.add(c.value); else draft.delete(c.value); paint() }));
     $$('.pk-x', pop).forEach(x => (x.onclick = () => { draft.delete(x.dataset.v as string); paint() }));
     const cl = $('.pk-clr', pop); if (cl) cl.onclick = () => { draft.clear(); paint() };
   };
   paint();
-  if (o.float) floatPicker(pop, btn, 'tk');
+  if (o.float) floatPicker(pop, btn, k);
   else {
     if (pop.getBoundingClientRect().right > innerWidth - 8) { pop.style.left = 'auto'; pop.style.right = '0' }
     if (pop.getBoundingClientRect().left < 8) { pop.style.left = 8 - (btn.parentNode as HTMLElement).getBoundingClientRect().left + 'px'; pop.style.right = 'auto' }

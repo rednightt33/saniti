@@ -136,15 +136,18 @@ export const W = {
   // a window's working set of brokers (the user 2026-12-06: "remove all broker ... start from scratch")
   ws: {
     remove: 'Remove all brokers', removeTip: 'Start from no broker in this window and add the ones you want; the page keeps its filters',
-    label: 'Brokers here', count: (n: number) => (n ? `${n} broker${n > 1 ? 's' : ''}` : '0 brokers · add'), add: 'Add a broker',
-    out: (k: string) => `Take ${k} out`, all: 'All brokers', allTip: 'Back to every broker the page\'s filters leave',
-    empty: 'No broker chosen: add brokers to start (the search beside "Brokers here").',
+    label: 'Brokers here', none: 'None', all: 'All brokers', allTip: 'Back to every broker the page\'s filters leave',
+    pickT: 'Brokers in this window', pickNone: 'None added: the window shows no broker',
+    apply: (n: number) => (n ? `Apply · ${n}` : 'Apply · none'),
+    empty: 'No broker chosen: pick the brokers to show with "Brokers here".',
     paneName: (ks: string[]) => (ks.length <= 3 ? ks.join(', ') : `${ks.length} brokers`),
   },
   win: {
     pageFilters: 'These filters are the page\'s: changing them here changes the page too.',
     lotsHeld: 'lots held', soldOut: 'sold out', brokerList: 'Broker list', groups: 'Groups',
-    layerAdd: 'Add to the layers', addBroker: 'Add a broker',
+    layerAdd: 'Add to the layers', layerNone: 'None', layerPickT: 'Add to the layers',
+    layerPickNone: 'None added: the ten largest holders are the layers',
+    layerApply: (n: number) => (n ? `Apply · ${n}` : 'Apply · none'),
     holders: 'Holders at the period end',
     close: 'Close window', expand: (l: string) => `Expand ${l}`, expandTip: 'Expand',
     trapT: (t: string) => `Close and avg cost · ${t}`, trapS: (n: string, p: string, f: string) => `${n} · every broker-side holding stock from ${p} · ${f}`,

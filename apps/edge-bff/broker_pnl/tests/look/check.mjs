@@ -1091,8 +1091,9 @@ await step('IV3 the inventory window (revision 2026-12-06): Stock, Period, Inves
   must(slack <= 2, `the holders list leaves ${slack} px blank`);
   // a broker added: a layer while the window is open
   const small = await page.evaluate(() => [...document.querySelectorAll('.fw table[data-tb="invH"] tbody tr[data-id]')].map(r => r.dataset.id).pop());
-  await page.click('.fw .fw-ba[data-add="inv"] input'); await page.fill('.fw .fw-ba[data-add="inv"] input', small.slice(0, 2)); await settle(200);
-  await page.click(`.fw .fw-ba[data-add="inv"] .fw-bo[data-k="${small}"]`); await settle(500);
+  await page.click('.fw .pkb[data-pl="inv"]'); await settle(200);
+  await page.locator(`.pk.pkf .pk-l input[value="${small}"]`).check(); await page.click('.pk.pkf .pk-ok'); await settle(500);
+  must(/^\s*\S+-[DF]\s*$/.test(await text('.fw .pkb[data-pl="inv"]')) && !(await page.locator('.fw .fw-k .tkq-c').count()), 'the broker added is not named on the button, or a chip is drawn');
   must(await page.locator(`.fw .icv path[data-lk="${small}"]`).count() === 1, `${small} added is not a layer`);
   await shot('iv3-window');
 });
@@ -1166,14 +1167,44 @@ await step('TH1 light, dark, light: the cost card\'s chart and an open window\'s
   await shot('th1-light-again');
 });
 
+/* ---------- WK: a picker opened in a window (the user 2026-12-06, image 120: it ran past the window's edge and the window
+   moved; image 119: no border for a set Broker) ---------- */
+for (const w of [1440, 1000, 390]) await step(`WK1 at ${w} px every picker of a window opens centred and whole, the window unmoved; a set Broker keeps the plain border`, async () => {
+  await open(w, 'light', { query: 'many=40', wait: 1200 });
+  const inView = () => page.evaluate(() => { const r = document.querySelector('.pk.pkf')?.getBoundingClientRect(); return !!r && r.left >= 0 && r.top >= 0 && r.right <= innerWidth + 0.5 && r.bottom <= innerHeight + 0.5 });
+  const fwScroll = () => page.evaluate(() => { const f = document.querySelector('.fw'); return f ? f.scrollLeft + f.scrollTop + [...f.querySelectorAll('*')].reduce((s, e) => s + (getComputedStyle(e).overflow === 'hidden' ? e.scrollLeft : 0), 0) : 0 });
+  for (const [fw, btn] of [['trap', '.pkb[data-pk="brk"]'], ['depth', '.pkb[data-pk="brk"]'], ['inv', '.pkb[data-pl="inv"]']]) {
+    await page.click(`.fwx[data-fw="${fw}"]`); await settle(900);
+    await page.click(`.fw ${btn}`); await settle(250);
+    must(await inView(), `${fw}: the picker is not whole in view`);
+    must(await fwScroll() === 0, `${fw}: the window moved under the picker`);
+    if (fw === 'trap') {
+      await page.locator('.pk.pkf .pk-l .pk-list input').first().check(); await page.click('.pk.pkf .pk-ok'); await settle(700);
+      const bc = await page.evaluate(() => [...document.querySelectorAll('.pkb[data-pk="brk"]')].map(b => getComputedStyle(b).borderTopColor));
+      const plain = await page.evaluate(() => { const b = document.createElement('button'); b.className = 'pkb'; document.body.appendChild(b); const c = getComputedStyle(b).borderTopColor; b.remove(); return c });
+      must(bc.length >= 2 && bc.every(c => c === plain), `a set Broker draws its own border: ${bc.join(' ')} vs ${plain}`);
+      if (w === 1440) await shot('wk1-trap-set');
+      await page.click('.fw .pkb[data-pk="brk"]'); await settle(200); await page.click('.pk.pkf .pk-clr'); await page.click('.pk.pkf .pk-ok'); await settle(600);
+    } else { await page.keyboard.press('Escape'); await settle(200) }
+    await page.click('.fw .fw-x'); await settle(300);
+  }
+});
+
 /* ---------- WS: a window's working set of brokers (the user 2026-12-06: "opsi untuk remove all broker ... start from
    scratch"): the stock window, the cost window, the inventory window; not the depth window ---------- */
+/** two broker-sides picked in a window's working-set picker (centred, Apply) */
+const addTwo = async () => {
+  await page.click('.fw .pkb[data-pl="ws"]'); await settle(200);
+  must(await page.locator('.pk.pkf').count() === 1, 'the working set\'s picker did not open');
+  for (let i = 0; i < 2; i++) await page.locator('.pk.pkf .pk-l .pk-list input').nth(i).check();
+  await page.click('.pk.pkf .pk-ok'); await settle(500);
+};
 const wsRun = async (name, rowsSel) => {
   await page.click('.fw .fw-wsx'); await settle(400);
-  must(/No broker chosen: add brokers to start/.test(await text('.fw .fw-wse')) && /0 brokers · add/.test(await text('.fw .fw-wsn')), `${name}: no empty state`);
+  must(/No broker chosen/.test(await text('.fw .fw-wse')) && /None/.test(await text('.fw .pkb[data-pl="ws"]')), `${name}: no empty state`);
   await shot(`ws-${name}-empty`);
-  for (let i = 0; i < 2; i++) { await page.click('.fw .fw-ba[data-add="ws"] input'); await settle(150); await page.click('.fw .fw-ba[data-add="ws"] .fw-bo >> nth=0'); await settle(400) }
-  must(/^2 brokers/.test(await text('.fw .fw-wsn')) && await page.locator(rowsSel).count() === 2, `${name}: two brokers added show ${await page.locator(rowsSel).count()}`);
+  await addTwo();
+  must(/,/.test(await text('.fw .pkb[data-pl="ws"]')) && await page.locator(rowsSel).count() === 2, `${name}: two brokers added show ${await page.locator(rowsSel).count()}`);
   await shot(`ws-${name}-two`);
   await page.click('.fw .fw-wsa'); await settle(500);
   must(await page.locator('.fw .fw-wsx').count() === 1 && await page.locator(rowsSel).count() > 2, `${name}: All brokers did not come back`);
@@ -1181,7 +1212,7 @@ const wsRun = async (name, rowsSel) => {
 await step('WS1 the stock window: Remove all brokers, the empty state, two brokers added (its rows and its lots pane), All brokers', async () => {
   await open(1440, 'light', { hash: '#/stock/AAAA', wait: 1500 });
   await page.click('.fw .fw-wsx'); await settle(400);
-  for (let i = 0; i < 2; i++) { await page.click('.fw .fw-ba[data-add="ws"] input'); await settle(150); await page.click('.fw .fw-ba[data-add="ws"] .fw-bo >> nth=0'); await settle(400) }
+  await addTwo();
   const keys = await page.$$eval('.fw table[data-tb="stockL"] tbody tr[data-id]', r => r.map(x => x.dataset.id));
   const pt = await text('.fw .lw-pt');
   must(keys.length === 2 && keys.every(k => pt.includes(k)) && /^Net lots per session/.test(pt), 'the rows or the lots pane do not hold the two brokers: ' + keys.join(' ') + ' / ' + pt);
