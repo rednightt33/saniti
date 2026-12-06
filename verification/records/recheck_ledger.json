@@ -17078,7 +17078,7 @@
    "area": "Fitur: halaman Broker P&L (EXEC-BROKER-PNL)",
    "finding_id": "BROKER-PNL-INVENTORY-STRIPS",
    "title": "Broker P&L: the inventory panel's 10 layers and per-broker Corr. (definition A), one filter strip for every window, remove all brokers, pickers centred",
-   "finding": "Check on the beta (1440, 1000, 390): the inventory card and window draw the 10 largest holders, the legend 12 px under the axis title; the per-broker Corr. equals the page's Corr. with the Broker filter set to that one side, '—' under 20 sessions, sortable; each window's strip (Close and avg cost, Who holds the inventory, Depth vs size) changes the page and the window together; broker search and group pills; Add to the layers, Layers 4/10/All, Least share, Rank by; the scatter's ticker search marks and centres, Enter selects, Escape clears; Remove all brokers in the stock, Close and avg cost and inventory windows (a window's working set, not the page filter), add two, back to all; the ticker and Universe pickers open centred within 1 px at any scroll, a drag not remembered.",
+   "finding": "Check on the beta (1440, 1000, 390): the inventory card and window draw the 10 largest holders, the legend 12 px under the axis title; the per-broker Corr. equals the page's Corr. with the Broker filter set to that one side, '—' under 20 sessions, sortable; each window's strip (Close and avg cost, Who holds the inventory, Depth vs size) changes the page and the window together; broker search and group pills; Add to the layers, Layers 4/10/All, Least share, Rank by; the scatter's ticker search marks and centres, Enter selects, Escape clears; Remove all brokers in the stock, Close and avg cost and inventory windows (a window's working set, not the page filter), add two, back to all; the ticker and Universe pickers open centred within 1 px at any scroll, a drag not remembered. Parts dropped by the revision of 2026-12-06 (feature/broker-pnl-window-revision, eb36d620): the windows' Show and Behaviour, the cost window's group pills, Layers 4/10/All, Least share, Rank by, the sessions table, the scatter's ticker search and the Corr. bar; check those parts by the revision's row.",
    "errors": [],
    "fix_commits": [
     "b64eba2a"
@@ -17087,6 +17087,79 @@
    "author_test": "vitest 131 (inventory.test.ts), look check 91 (IV1-IV3, WF1-WF3, WS1-WS2, PP1), timings at 849 rows within budget",
    "recheck_action": "Run the interactions above on the beta; compare a few brokers' Corr. with the page's Corr. filtered to that broker.",
    "evidence": "EXEC.md EXEC-BROKER-PNL UD142"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-BROKER-PNL",
+   "fix_commits": [
+    "eb36d620"
+   ],
+   "runs_on": "branch",
+   "key": "feature/broker-pnl-window-revision",
+   "status": "to_check",
+   "from": "feature",
+   "area": "Fitur: halaman Broker P&L (EXEC-BROKER-PNL)",
+   "finding_id": "BROKER-PNL-WINDOW-REVISION",
+   "title": "Broker P&L: the windows revised by the user (each window's own filters, ten inventory layers, the Corr. as a number)",
+   "finding": "Check at 1440, 1000 and 390 px: Close and avg cost shows Stock, Period, Investor, Broker, the broker list search and Remove all brokers (no Show, Behaviour or group pills); Who holds the inventory shows Stock, Period, Investor, Add to the layers and Remove all brokers, ten layers always (and a broker added becomes one), no sessions table, the holders list as wide as its columns, the Corr. a number without a bar (the card too, its columns sharing the room left); Depth vs size shows Period, Investor, Broker, Universe and Top N (no ticker search, Show, Behaviour or Accumulation); the stock window shows Stock, Broker, its period, Investor, Universe and Remove all brokers (no Show or Behaviour). Each filter changes the page and the window together.",
+   "errors": [],
+   "fix_note": "apps/edge-bff/broker_pnl/src/windows.ts, cards.ts (corrCell), words.ts, state.ts, styles",
+   "author_test": "look check 93/93 (SW2, IV3, WF1-WF3 rewritten), vitest 131, tsc; the standalone HTML opened in Chromium",
+   "recheck_action": "",
+   "evidence": "eb36d620; EXEC.md EXEC-BROKER-PNL \"Revisi jendela\""
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-BROKER-PNL",
+   "fix_commits": [
+    "eb36d620"
+   ],
+   "runs_on": "branch",
+   "key": "errors/M603",
+   "status": "waiting",
+   "from": "fix",
+   "area": "Broker P&L: grafik mengikuti ganti tema (ERRORS M603)",
+   "finding_id": "M603",
+   "title": "After light, dark, light the cost card's chart kept the dark colours",
+   "finding": "ERRORS M603 symptom (the user on the beta, 2026-12-06, image 117): \"switch light ke dark kemudian ke light lagi jadi spt ini\": the Close and avg cost card's chart stayed dark on the light page.",
+   "errors": [
+    "M603"
+   ],
+   "fix_note": "src/app.ts themeSig in the cards' and the scatter's signatures; tests/fixture/main.ts the theme path",
+   "author_test": "look check TH1 (light, dark, light with the card and a window open; fails without the fix: the card stays 255,255,255 in dark)",
+   "recheck_action": "On the beta switch the theme in the shell light, dark, light (and dark, light, dark) with a stock selected and with each window open; every chart (the cost card, the stock window, the cost window) follows. Look for another drawing cache that leaves out the theme (the scatter, the inventory chart, the table).",
+   "evidence": "eb36d620; ERRORS M603"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-BROKER-PNL",
+   "fix_commits": [
+    "eb36d620"
+   ],
+   "runs_on": "branch",
+   "key": "errors/M604",
+   "status": "waiting",
+   "from": "fix",
+   "area": "Broker P&L: satu gaya pil terpilih (ERRORS M604)",
+   "finding_id": "M604",
+   "title": "A pressed pill was black on the filter bar and white in the windows",
+   "finding": "ERRORS M604 symptom (the user on the beta, 2026-12-06, image 116): \"tidak konsisten dari sisi warna selected pill antara expandable panel vs non\".",
+   "errors": [
+    "M604"
+   ],
+   "fix_note": "src/styles/broker_pnl.css: one rule for .tb, .pctl and .fw-tbar",
+   "author_test": "look check WP1 (the bar, the Top N card, three windows and the stock window: the same colour)",
+   "recheck_action": "On the beta in both themes compare every pressed pill: the filter bar, the Top N card, each window strip, the stock window's period, the pickers.",
+   "evidence": "eb36d620; ERRORS M604"
   }
  ]
 }

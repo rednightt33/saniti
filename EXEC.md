@@ -19354,8 +19354,9 @@ Rp1" "B: buat kunci khusus dulu" "Batas memori Screener (UD133) ... boleh".
   to the layers dan remove all brokers. Pakai 10 as default dan hilangkan kotak biru ... 3. Depthy vs price. Pakai previous,
   ambil dari mai ndan tambahkan ke prevous: Period, invetor type, Broker, universe. 4. Stock detail. Pakai prevous, ambil
   dari main dan tambakhan ke prevous: Invetor type, broker, univere dan remove all broker."; bug warna pil terpilih tidak
-  konsisten antara jendela dan halaman; bug grafik tetap gelap setelah tema terang → gelap → terang. Dikerjakan agen
-  halaman; hasilnya HTML mandiri untuk ditinjau user, belum di-deploy.
+  konsisten antara jendela dan halaman; bug grafik tetap gelap setelah tema terang → gelap → terang. Dikerjakan langsung
+  tanpa subagen (user: "For now stop dulu pakai subagent") di `eb36d620` (ERRORS M603 tema, M604 pil); HTML mandiri
+  dikirim ke user untuk ditinjau; belum di-deploy (deploy menunggu konfirmasi user).
 - **Persetujuan user 2026-12-06 (verbatim):** "tidak usah tunggu CI hijau, langsung deploy. then pengecekan CI
   afterwards." Deploy berjalan sejak 06:25 UTC (catatan RAILWAY_CHANGELOG saat selesai).
 - **Deploy selesai 2026-12-06 07:05 UTC (RAILWAY_CHANGELOG 2026-12-06):** beta `6237921f`; `broker-pnl-worker` berjalan

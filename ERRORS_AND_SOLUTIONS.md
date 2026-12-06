@@ -8903,6 +8903,39 @@ in its staleness check.
   line 610. Fourth recurrence: a script that moves the pointers by each file's line diff (the one used here, in the
   session's scratchpad) is proposed to the user (M585).
 
+### M604 — Broker P&L: a pressed pill was filled black on the page's filter bar and white with a border in the windows (2026-12-06; fixed in `eb36d620`, on the branch; tested by its author only)
+
+- **Symptom (the user on the beta, 2026-12-06, image 116):** "tidak konsisten dari sisi warna selected pill antara
+  expandable panel vs non".
+- **Root cause (verified):** `apps/edge-bff/broker_pnl/src/styles/broker_pnl.css` filled a pressed button only under the
+  filter bar (`.tb .seg button.on`) and the stock window's period (`.fw-tbar .wper button.on`); the window strips (UD142)
+  and the cards' Top N drew the shell's default pressed look. **Class:** one control drawn by one function
+  (`filters.ts` segHtml) in several containers, its pressed look written per container.
+- **Solution:** one rule for the filter bar, the cards' own choices (`.pctl`) and every window strip (`.fw-tbar`); the
+  stock window's own rule removed. Look check WP1: the pressed pill's colour is the same in the bar, the Top N card, the
+  three windows and the stock window.
+- **Status:** FIXED on the branch (`eb36d620`), not deployed; tested by its author only.
+- **Lesson:** a control's look belongs to the control, not to each place it is put.
+
+### M603 — Broker P&L: after a theme change and back, the cost card's chart kept the other theme's colours (2026-12-06; fixed in `eb36d620`, on the branch; tested by its author only)
+
+- **Symptom (the user on the beta, 2026-12-06, image 117):** "switch light ke dark kemudian ke light lagi jadi spt ini":
+  the Close and avg cost card's chart stayed dark on the light page.
+- **Root cause (verified):** the cards' lightweight charts read the theme's colours once, when created
+  (`apps/edge-bff/broker_pnl/src/lw.ts` `lwChart`, `cssv`). A theme change draws the page again on the light path
+  (`src/main.ts` storage listener → `page.rerender()` → `render(true)` → `drawCharts(res, true)`), and `drawCards` keeps
+  the cards when their signature is unchanged (`src/app.ts`, `SIG.cd`: stock, period and filters, no theme), so the old
+  chart stayed. Reproduced in the fixture with the production theme path: without the fix the card's chart stays light
+  after the switch to dark (pixel 255,255,255), with it 17,17,17 and back to 255. **Class:** a drawing cache whose key
+  leaves out an input the drawing reads (the theme); here the cards' and the scatter's signatures. The windows draw again
+  on every change (`fwDraw`), and the other EDGE pages have no such cache (their charts are SVG with CSS colours).
+- **Solution:** the theme is part of both signatures (`themeSig`, `src/app.ts`); the fixture follows the production
+  entry's theme path (`tests/fixture/main.ts`), and the look check's TH1 switches light, dark, light with the page and a
+  window open and reads the charts' pixels (it fails without the fix).
+- **Status:** FIXED on the branch (`eb36d620`), not deployed; tested by its author only.
+- **Lesson:** a cache's key holds every input its drawing reads, the theme included; a chart library that bakes colours
+  is drawn again when the theme changes.
+
 ### M602 — CI edge-bff red at `a1cc0a69`: a Terminal visitor test timed out, then passed on a re-run (2026-12-06; open: flaky, cause not found)
 
 - **Symptom:** CI on `main` at `a1cc0a69`, job edge-bff: `tests/test_live_terminal_locked.py::test_a_visitor_sees_no_closed_data_as_empty_and_reads_the_history_window`
