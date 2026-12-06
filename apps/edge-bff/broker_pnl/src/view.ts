@@ -21,6 +21,19 @@ export const vHolds = (a: number, b: number, f: number, l: number) => f >= a && 
 export function pkClamp(x: number, y: number, w: number, h: number, vw: number, vh: number, m = 8): { x: number; y: number } {
   return { x: Math.round(Math.max(m, Math.min(vw - w - m, x))), y: Math.round(Math.max(m, Math.min(Math.max(m, vh - h - m), y))) };
 }
+/** a floating picker's place by its box (the user 2026-12-06: it opened at the bottom left of the page): its right edge on
+    the box's right edge, just below the box, else just above it, else centred in the window's height when neither has
+    room; a box out of the window: centred. `off` the viewer's drag from that place; kept inside the window (pkClamp) */
+export function pkPlace(b: { left: number; top: number; right: number; bottom: number }, w: number, h: number, vw: number, vh: number, off: { x: number; y: number } = { x: 0, y: 0 }, m = 8, gap = 6): { x: number; y: number } {
+  const seen = b.bottom > 0 && b.top < vh && b.right > 0 && b.left < vw;
+  let x = b.right - w, y: number;
+  if (!seen) { x = (vw - w) / 2; y = (vh - h) / 2 }
+  else if (b.bottom + gap + h <= vh - m) y = b.bottom + gap;
+  else if (b.top - gap - h >= m) y = b.top - gap - h;
+  else y = (vh - h) / 2;
+  if (seen && x < m) x = b.left;                        // a box near the left edge: the panel starts at its left edge
+  return pkClamp(x + off.x, y + off.y, w, h, vw, vh, m);
+}
 /** what a press on the floating picker may not drag it by: its fields, chips, list rows and buttons (a text selection in
     the search field stays a text selection) */
 export const PK_NO_DRAG = 'input,button,label,select,textarea,a,.pk-list,.pk-sec,.pk-r,.pk-o';

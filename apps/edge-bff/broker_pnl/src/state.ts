@@ -212,7 +212,8 @@ export function result(F: M.Filters = S.F): Res {
       }
     }
   }
-  const rows = [...all.values()].filter(r => M.shown(r, F, crit_(F.acc)));
+  // the Universe filter (sector, industry, index) is a test of the stock: local, no request (the user 2026-12-06)
+  const rows = [...all.values()].filter(r => M.shown(r, F, crit_(F.acc)) && M.uniPass(r, F.uni, u ?? { member: new Map() }));
   const res: Res = { rows, all, mode, per, waiting, failed, daily: dailyState };
   memo = { key, res };
   return res;

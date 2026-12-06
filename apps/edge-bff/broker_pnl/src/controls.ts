@@ -8,7 +8,7 @@ import { S } from './state.ts';
 import { bgClose } from './groups.ts';
 import type { RsHost } from './lw.ts';
 import { W } from './words.ts';
-import { pkClamp, pkHandle } from './view.ts';
+import { pkClamp, pkHandle, pkPlace } from './view.ts';
 
 const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as T | null;
 const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => [...r.querySelectorAll(s)] as T[];
@@ -25,9 +25,11 @@ export function pickBtn(k: 'brk' | 'tk', sel: string[]) {
   const n = sel.length, all = k === 'brk' ? W.bar.allBrokers : W.bar.allTickers, many = k === 'brk' ? W.bar.brokers(n) : W.bar.tickers(n);
   return `<button type="button" class="pkb${n ? ' chg' : ''}" data-pk="${k}" aria-haspopup="dialog" aria-expanded="false">${esc(n ? (n <= 2 ? sel.join(', ') : many) : all)}${CHEV}</button>`;
 }
+/** the elements that open a picker and say whether it is open */
+export const PK_OWNERS = '.pkb[aria-expanded="true"],.tkq-i[aria-expanded="true"],.tkq-b[aria-expanded="true"],.unb[aria-expanded="true"]';
 export function closePicker() {
   $$('.pk').forEach(p => p.remove());
-  $$('.pkb[aria-expanded="true"],.tkq-i[aria-expanded="true"],.tkq-b[aria-expanded="true"]').forEach(b => b.setAttribute('aria-expanded', 'false'));
+  $$(PK_OWNERS).forEach(b => b.setAttribute('aria-expanded', 'false'));
   document.removeEventListener('pointerdown', pkGuard, true);
 }
 
@@ -50,10 +52,11 @@ export function wireTkBox(box: HTMLElement, apply: (v: string[]) => void) {
   ib.addEventListener('click', e => { e.stopPropagation(); open(ib) });
   const x = $('.tkq-x', box); if (x) x.addEventListener('click', e => { e.stopPropagation(); apply([]) });
 }
-/** the floating picker's place, kept while the page is open (not stored: a new visit starts by its box) */
-let PKPOS: { x: number; y: number } | null = null;
+/** where the viewer dragged each floating picker, as an offset from its place by its box (view.ts pkPlace), kept while
+    the page is open (not stored: a new visit starts by its box) */
+const PKOFF: Record<string, { x: number; y: number }> = {};
 /** an outside press closes the floating picker (the page's click handler closes the docked ones) */
-function pkGuard(e: Event) { if (!(e.target as HTMLElement)?.closest?.('.pk,.tkq')) closePicker() }
+function pkGuard(e: Event) { if (!(e.target as HTMLElement)?.closest?.('.pk,.tkq,.unq')) closePicker() }
 /** the multi-select picker: search on top, the list with checkboxes on the left, the added ones on the right; `float`: a
     panel of its own the viewer drags anywhere (the Stocks table's ticker filter), its focus kept inside, `seed` its first
     search, `owner` the element that opened it (the focus goes back to it) */
@@ -83,7 +86,7 @@ export function openPicker(btn: HTMLElement, apply: (k: 'brk' | 'tk', v: string[
     const cl = $('.pk-clr', pop); if (cl) cl.onclick = () => { draft.clear(); paint() };
   };
   paint();
-  if (o.float) floatPicker(pop, btn);
+  if (o.float) floatPicker(pop, btn, 'tk');
   else {
     if (pop.getBoundingClientRect().right > innerWidth - 8) { pop.style.left = 'auto'; pop.style.right = '0' }
     if (pop.getBoundingClientRect().left < 8) { pop.style.left = 8 - (btn.parentNode as HTMLElement).getBoundingClientRect().left + 'px'; pop.style.right = 'auto' }
@@ -95,20 +98,17 @@ export function openPicker(btn: HTMLElement, apply: (k: 'brk' | 'tk', v: string[
   pop.addEventListener('keydown', e => {
     if (e.key === 'Escape') { e.stopPropagation(); closePicker(); back(); return }
     // the floating panel keeps the keyboard inside it (Tab and Shift+Tab go round)
-    if (o.float && e.key === 'Tab') {
-      const f = $$<HTMLElement>('input,button,[tabindex]:not([tabindex="-1"])', pop).filter(x => !x.hidden && x.offsetParent !== null);
-      if (!f.length) return;
-      const i = f.indexOf(document.activeElement as HTMLElement), n = e.shiftKey ? (i <= 0 ? f.length - 1 : i - 1) : (i === f.length - 1 ? 0 : i + 1);
-      e.preventDefault(); f[n].focus();
-    }
+    if (o.float && e.key === 'Tab') trapTab(pop, e);
   });
 }
-/** the floating picker: placed where the viewer last left it, else under its box at the box's right edge, kept inside the
-    window; a press on its head or a free area drags it (pointer capture; the page's text is not selected meanwhile) */
-function floatPicker(pop: HTMLElement, box: HTMLElement) {
-  const r = pop.getBoundingClientRect(), b = box.getBoundingClientRect();
+/** the floating picker (the user 2026-12-06: it opened at the bottom left of the page, partly off the table): placed by its
+    box at every scroll position (below it, else above it, else centred; view.ts pkPlace) and moved by where the viewer
+    last dragged it, kept inside the window; a press on its head or a free area drags it (pointer capture; the page's text
+    is not selected meanwhile) */
+function floatPicker(pop: HTMLElement, box: HTMLElement, kind: string) {
+  const base = () => pkPlace(box.getBoundingClientRect(), pop.offsetWidth, pop.offsetHeight, innerWidth, innerHeight);
   const at = (x: number, y: number) => { const c = pkClamp(x, y, pop.offsetWidth, pop.offsetHeight, innerWidth, innerHeight); pop.style.left = c.x + 'px'; pop.style.top = c.y + 'px'; return c };
-  at(PKPOS?.x ?? b.right - r.width, PKPOS?.y ?? b.bottom + 6);
+  const b0 = base(), off = PKOFF[kind]; at(b0.x + (off?.x ?? 0), b0.y + (off?.y ?? 0));
   document.addEventListener('pointerdown', pkGuard, true);
   let d: { id: number; dx: number; dy: number } | null = null;
   pop.addEventListener('pointerdown', e => {
@@ -117,17 +117,97 @@ function floatPicker(pop: HTMLElement, box: HTMLElement) {
     const p = pop.getBoundingClientRect(); d = { id: e.pointerId, dx: e.clientX - p.left, dy: e.clientY - p.top };
     pop.setPointerCapture(e.pointerId); pop.classList.add('drag');
   });
-  pop.addEventListener('pointermove', e => { if (d && e.pointerId === d.id) PKPOS = at(e.clientX - d.dx, e.clientY - d.dy) });
+  pop.addEventListener('pointermove', e => { if (!d || e.pointerId !== d.id) return; const c = at(e.clientX - d.dx, e.clientY - d.dy), b = base(); PKOFF[kind] = { x: c.x - b.x, y: c.y - b.y } });
   const end = (e: PointerEvent) => { if (!d || e.pointerId !== d.id) return; d = null; pop.classList.remove('drag') };
   pop.addEventListener('pointerup', end); pop.addEventListener('pointercancel', end);
-  const keep = () => { if (!pop.isConnected) { removeEventListener('resize', keep); return } const p = pop.getBoundingClientRect(); const c = at(p.left, p.top); if (PKPOS) PKPOS = c };
+  const keep = () => { if (!pop.isConnected) { removeEventListener('resize', keep); return } const p = pop.getBoundingClientRect(); at(p.left, p.top) };
   addEventListener('resize', keep);
 }
-/** the ticker switcher of the stock window: the same search and sector chips; one pick opens that stock */
-export function openTickJump(btn: HTMLElement, cur: string, pick: (t: string) => void) {
+/** Tab and Shift + Tab go round inside a floating panel */
+function trapTab(pop: HTMLElement, e: KeyboardEvent) {
+  const f = $$<HTMLElement>('input,button,[tabindex]:not([tabindex="-1"])', pop).filter(x => !x.hidden && x.offsetParent !== null);
+  if (!f.length) return;
+  const i = f.indexOf(document.activeElement as HTMLElement), n = e.shiftKey ? (i <= 0 ? f.length - 1 : i - 1) : (i === f.length - 1 ? 0 : i + 1);
+  e.preventDefault(); f[n].focus();
+}
+
+/* ---- the Universe filter: sector, industry and index (the user 2026-12-06: "boleh nggak kamu tambahkan filter ... by
+   sektor, by industry, ataupun by index"). One control in the filter bar (and the stock window's strip): a button that
+   opens a floating picker with a search and three groups; the picks applied show as a chip with its clear button. The
+   choices come from the meta file only (M.uniOptions: its stocks' sectors and industries, its index lists). ---- */
+const CHEV2 = '<svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+/** the picks in words: one choice by its name, more by their count per group ("Financials · 2 indexes") */
+export function uniSummary(picks: readonly string[], opts: readonly M.UniOpt[]): string {
+  const by = new Map<M.UniGroup, string[]>();
+  for (const k of picks) { const x = M.uniSplit(k); if (x) (by.get(x[0]) ?? by.set(x[0], []).get(x[0]) as string[]).push(x[1]) }
+  return M.UNI_GROUPS.filter(g => by.has(g)).map(g => { const v = by.get(g) as string[]; return v.length === 1 ? (opts.find(o => o.g === g && o.v === v[0])?.label ?? v[0]) : W.uni.many(g, v.length) }).join(' · ');
+}
+export function uniBox(picks: readonly string[]) {
+  const opts = S.u ? M.uniOptions(S.u) : [], n = picks.length;
+  return `<div class="unq${n ? ' chg' : ''}" data-uni>${n
+    ? `<span class="unc"><button type="button" class="unb on" aria-haspopup="dialog" aria-expanded="false" title="${esc(W.uni.edit)}">${esc(uniSummary(picks, opts))}</button><button type="button" class="unx" aria-label="${esc(W.uni.clear)}" title="${esc(W.uni.clear)}">×</button></span>`
+    : `<button type="button" class="pkb unb" aria-haspopup="dialog" aria-expanded="false">${esc(W.uni.all)}${CHEV2}</button>`}</div>`;
+}
+export function wireUniBox(box: HTMLElement, apply: (v: string[]) => void) {
+  const b = $('.unb', box) as HTMLElement;
+  b.addEventListener('click', e => { e.stopPropagation(); if ($('.pk.pku')) { closePicker(); return } openUniPicker(box, b, apply) });
+  const x = $('.unx', box); if (x) x.addEventListener('click', e => { e.stopPropagation(); apply([]) });
+}
+/** the Universe picker: a search, then Sector, Industry and Index side by side (stacked on a phone), each choice with how
+    many of the page's stocks it holds; the Index group says the date its members are as of */
+export function openUniPicker(box: HTMLElement, owner: HTMLElement, apply: (v: string[]) => void) {
+  closePicker();
+  const u = S.u as M.Universe, opts = M.uniOptions(u), draft = new Set(S.F.uni);
+  let q = ''; owner.setAttribute('aria-expanded', 'true');
+  const pop = document.createElement('div'); pop.className = 'pk pkf pku'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-modal', 'true'); pop.setAttribute('aria-label', W.uni.panel);
+  document.body.appendChild(pop);
+  pop.innerHTML = `<div class="pk-hd" title="${esc(W.tkq.drag)}"><span class="pk-grip" aria-hidden="true"></span><b>${esc(W.uni.panel)}</b><span class="pk-hint">${esc(W.tkq.hint)}</span></div><label class="pk-q">${SEARCH_IC}<input type="text" placeholder="${esc(W.uni.search)}" aria-label="${esc(W.uni.search)}"></label><div class="un-g"></div><div class="pk-f"><span class="un-n"></span><button type="button" class="pk-clr un-clr">${W.picker.clear}</button><button type="button" class="btn sm pk-no">${W.picker.cancel}</button><button type="button" class="btn sm primary pk-ok"></button></div>`;
+  const back = () => { if (owner.isConnected) owner.focus(); else ($('.unq .unb') as HTMLElement | null)?.focus() };
+  const paint = () => {
+    const Q = q.toLowerCase();
+    ($('.un-g', pop) as HTMLElement).innerHTML = M.UNI_GROUPS.map(g => {
+      const all = opts.filter(o => o.g === g), shown = all.filter(o => !Q || o.label.toLowerCase().includes(Q) || o.v.toLowerCase().includes(Q)), on = all.filter(o => draft.has(M.uniKey(g, o.v))).length;
+      const note = g === 'index' ? (u.lists ? (u.lists.as_of ? `<div class="un-as">${esc(W.uni.asOf(M.fDY(u.lists.as_of)))}</div>` : '') : `<div class="pk-e">${esc(W.uni.noLists)}</div>`) : '';
+      return `<section class="un-s" data-g="${g}" aria-label="${esc(W.uni.groups[g])}"><div class="pk-h"><span><b>${esc(W.uni.groups[g])}</b> ${all.length}</span>${on ? `<span class="un-on">${esc(W.uni.on(on))}</span>` : ''}</div>${note}<div class="pk-list">${shown.map(o => `<label class="pk-r un-r"><input type="checkbox" value="${esc(M.uniKey(g, o.v))}" ${draft.has(M.uniKey(g, o.v)) ? 'checked' : ''}><span class="un-l" title="${esc(o.label)}">${esc(o.label)}${g === 'index' && o.label !== o.v ? ` <i>${esc(o.v)}</i>` : ''}</span><span class="pk-s un-c">${o.n}</span></label>`).join('') || (all.length ? `<div class="pk-e">${W.picker.noMatch}</div>` : '')}</div></section>`;
+    }).join('');
+    $$<HTMLInputElement>('.un-g input', pop).forEach(c => (c.onchange = () => { if (c.checked) draft.add(c.value); else draft.delete(c.value); paint() }));
+    ($('.pk-ok', pop) as HTMLElement).textContent = W.picker.apply(draft.size);
+    ($('.un-n', pop) as HTMLElement).textContent = W.uni.match([...u.info.values()].filter(s => M.uniPass(s, [...draft], u)).length, u.info.size);
+  };
+  paint();
+  floatPicker(pop, box, 'uni');
+  const inp = $('.pk-q input', pop) as HTMLInputElement; inp.focus(); inp.oninput = () => { q = inp.value.trim(); paint() };
+  ($('.un-clr', pop) as HTMLElement).onclick = () => { draft.clear(); paint() };
+  ($('.pk-no', pop) as HTMLElement).onclick = () => { closePicker(); back() };
+  ($('.pk-ok', pop) as HTMLElement).onclick = () => { const v = opts.map(o => M.uniKey(o.g, o.v)).filter(k => draft.has(k)); closePicker(); apply(v) };
+  pop.addEventListener('click', e => e.stopPropagation());
+  pop.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); closePicker(); back(); return } if (e.key === 'Tab') trapTab(pop, e) });
+}
+
+/** a radio group of the filter bar (the page's and the stock window's strip): its buttons, the pressed one marked */
+export function segHtml(name: string, opts: [string, string, string?][], val: string, label: string, def: string) {
+  return `<div class="seg sm${val !== def ? ' chg' : ''}" role="radiogroup" aria-label="${esc(label)}" data-f="${name}">${opts.map(([v, l, tt]) => `<button type="button" role="radio" aria-checked="${v === val}" class="${v === val ? 'on' : ''}" data-v="${v}"${tt ? ` title="${esc(tt)}"` : ''}>${esc(l)}</button>`).join('')}</div>`;
+}
+
+/* ---- the stock window's stock: a search box with the stock it shows (the user 2026-12-06: "beserta fitur untuk search
+   ticker") ---- */
+export function stockBox(t: string, name: string) {
+  return `<div class="tkq fw-sq" data-sq>${SEARCH_IC}<span class="fw-sqc" title="${esc(name)}"><b class="pk-t">${esc(t)}</b><span class="fw-tjn">${esc(name)}</span></span><input type="text" class="tkq-i" placeholder="${esc(W.stock.searchOther)}" aria-label="${esc(W.stock.searchOther)}" aria-haspopup="dialog" aria-expanded="false" autocomplete="off" spellcheck="false"></div>`;
+}
+/** its clicks and keys: a click or a typed letter opens the stock list with what was typed; a pick switches the window */
+export function wireStockBox(box: HTMLElement, cur: string, pick: (t: string) => void) {
+  const inp = $('.tkq-i', box) as HTMLInputElement;
+  const open = () => { const seed = inp.value; inp.value = ''; openTickJump(inp, cur, pick, seed, box) };
+  box.addEventListener('click', e => { e.stopPropagation(); if (!$('.pk')) { open() } });
+  inp.addEventListener('input', () => { if (!$('.pk')) open() });
+  inp.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === 'ArrowDown') && !$('.pk')) { e.preventDefault(); open() } });
+}
+/** the ticker switcher of the stock window: the same search and sector chips; one pick opens that stock. `seed`: the
+    letters typed into its box; `host`: where it docks (its box) */
+export function openTickJump(btn: HTMLElement, cur: string, pick: (t: string) => void, seed = '', host: HTMLElement = btn.parentNode as HTMLElement) {
   closePicker(); btn.setAttribute('aria-expanded', 'true');
-  const items = pickItems('tk'), secs = [...new Set(items.map(it => it.sec).filter(Boolean) as string[])].sort(); let q = '', sec = 'all';
-  const pop = document.createElement('div'); pop.className = 'pk pk1'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', W.picker.openStock); (btn.parentNode as HTMLElement).appendChild(pop);
+  const items = pickItems('tk'), secs = [...new Set(items.map(it => it.sec).filter(Boolean) as string[])].sort(); let q = seed.trim(), sec = 'all';
+  const pop = document.createElement('div'); pop.className = 'pk pk1'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', W.picker.openStock); host.appendChild(pop);
   pop.innerHTML = `<label class="pk-q"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-search"/></svg><input type="text" placeholder="${W.picker.searchTicker}" aria-label="${W.picker.searchTicker}"></label><div class="pk-sec" role="group" aria-label="${W.picker.sector}"></div><div class="pk-one" role="listbox"></div>`;
   const paint = () => {
     const Q = q.toUpperCase(), shown = items.filter(it => (sec === 'all' || it.sec === sec) && (!Q || it.v.includes(Q) || (it.sub || '').toUpperCase().includes(Q)));
@@ -138,7 +218,9 @@ export function openTickJump(btn: HTMLElement, cur: string, pick: (t: string) =>
   };
   paint();
   if (pop.getBoundingClientRect().right > innerWidth - 8) { pop.style.left = 'auto'; pop.style.right = '0' }
-  const inp = $('.pk-q input', pop) as HTMLInputElement; inp.focus(); inp.oninput = () => { q = inp.value.trim(); paint() };
+  const inp = $('.pk-q input', pop) as HTMLInputElement; inp.value = q; inp.focus(); inp.oninput = () => { q = inp.value.trim(); paint() };
+  // Enter picks the first stock listed (a typed ticker opens at once)
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') { const o = $('.pk-o', pop) as HTMLElement | null; if (o) { e.preventDefault(); o.click() } } });
   pop.addEventListener('click', e => e.stopPropagation());
   pop.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); closePicker(); btn.focus() } });
 }

@@ -18,6 +18,10 @@ export interface Meta {
   stocks: MetaStock[];
   brokers: string[];                     // broker codes
   notes?: string[] | string | null;
+  /** the index lists (the user 2026-12-06: "filter ... by index"; publisher broker_pnl.py from the Terminal's stock lists):
+      {as_of, columns: [code, name, as_of, tickers], rows}, each list's members among `stocks`; null or absent in a
+      publication before it, or when the lists could not be read */
+  lists?: ({ as_of: string | null } & Columnar) | null;
 }
 /** broker_pnl-stocks-<period>: per stock, for every (investor_key all|D|F, show_key all|uw|pf) */
 export interface StocksFile extends Columnar { schema_version?: number; as_of?: string; period?: string; from?: string }

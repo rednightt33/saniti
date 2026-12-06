@@ -9,7 +9,9 @@ figure.
                                  sides, holding, stocks}, the sessions (the broker dates from SESSIONS_FROM to as_of),
                                  every common stock {t, name, sector, industry}, the broker codes, the broker basis
                                  decisions the walk applied (the factor with every digit: the broker-pnl-worker applies
-                                 it), and notes (plain sentences)
+                                 it), the index lists (`lists`: each enabled INDEX list of the Terminal's stock lists,
+                                 the date its members are as of and its members among those stocks; the page's
+                                 Universe filter, the user 2026-12-06), and notes (plain sentences)
   broker_pnl-stocks-<period>     per stock and default filter (investor all/D/F x show all/uw/pf): the figures of
                                  Feature_09_Broker_Stock, columnar (`columns` + `rows`)
   broker_pnl-sides-<period>      per broker-side: the walk of Feature_09_Broker_Position without its daily values,
@@ -111,6 +113,18 @@ SESSIONS_SQL = 'SELECT d::text FROM unnest(public.feature_09_sessions(%s, %s)) A
 STOCKS_SQL = (f'SELECT s."Ticker", s."Company Name", s."Sector", s."Industry" FROM {UNIVERSE} AS s '
               'WHERE s."Ticker" IN (SELECT u.ticker FROM public.feature_09_universe() AS u) ORDER BY 1')
 BROKERS_SQL = f'SELECT DISTINCT x.broker FROM {POSITION} AS x WHERE x.as_of = %s ORDER BY 1'
+# the user 2026-12-06 ("filter ... by sektor, by industry, ataupun by index"): the index lists of the stock-lists tables
+# the publisher's reference file `stock_lists` reads (publisher.py STOCK_LISTS_SQL), the INDEX kind only, each with its
+# members among the page's stocks; on a database without those tables the meta says none (`lists`: null)
+LISTS_PROBE_SQL = ("SELECT to_regclass('public.\"Stock_List\"') IS NOT NULL "
+                   "AND to_regclass('public.\"Stock_List_Member\"') IS NOT NULL")
+LISTS_SQL = ('SELECT l.code, l.name, l.last_seen_at::date::text, '
+             'coalesce(array_agg(m."Ticker" ORDER BY m."Ticker") FILTER (WHERE m."Ticker" IS NOT NULL), \'{}\'::text[]) '
+             'FROM public."Stock_List" AS l LEFT JOIN public."Stock_List_Member" AS m ON m.list_key = l.list_key '
+             'AND m."Ticker" IN (SELECT u.ticker FROM public.feature_09_universe() AS u) '
+             "WHERE l.is_enabled AND l.list_kind = 'INDEX' "
+             'GROUP BY l.list_key, l.code, l.name, l.last_seen_at, l.sort_order ORDER BY l.sort_order, l.list_key')
+LIST_COLUMNS = ['code', 'name', 'as_of', 'tickers']
 APPLIED_SQL = f'SELECT k.ticker, k.ex_date::text, k.event_type, k.factor, k.status, k.decided::text FROM {BASIS} AS k ORDER BY 1, 2, 3'
 PERIODS_SQL = (f'SELECT s.period_key, s.period_start::text, max(s.sessions), count(DISTINCT p.ticker), count(*), '
                f'count(*) FILTER (WHERE p.inv_lots > 0) FROM {SERIES} AS s JOIN {POSITION} AS p ON p.as_of = s.as_of '
@@ -307,6 +321,7 @@ def build(run):
         'basis': {'columns': ['t', 'ex', 'type', 'factor', 'status', 'decided'],
                   'rows': [[t, ex, typ, num(f, None), st, dec] for t, ex, typ, f, st, dec in applied]},
         'notes': notes,
+        'lists': lists_block(run),
     }
     files = [('broker_pnl-meta', meta, len(meta['stocks']), as_of)]
     for k in PERIODS:
@@ -318,6 +333,15 @@ def build(run):
         files.append((f'broker_pnl-stocks-{k.lower()}', stocks, len(stocks['rows']), as_of))
         files.append((f'broker_pnl-sides-{k.lower()}', sides, len(sides['rows']), as_of))
     return files
+
+
+def lists_block(run):
+    """The meta's `lists`: {as_of (the newest list date), columns LIST_COLUMNS, rows} in the lists' own order, a list with
+    no member among the page's stocks kept (its count is 0); None without the stock-lists tables."""
+    if not run(LISTS_PROBE_SQL, None)[0][0]:
+        return None
+    rows = [[code, name, as_of, list(tickers or [])] for code, name, as_of, tickers in run(LISTS_SQL, None)]
+    return {'as_of': max((r[2] for r in rows if r[2]), default=None), 'columns': LIST_COLUMNS, 'rows': rows}
 
 
 def read_files(conn):

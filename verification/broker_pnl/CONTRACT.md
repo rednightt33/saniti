@@ -166,6 +166,10 @@ show key (the prototype's `inStatus`).
     Regular board only, corporate actions whose basis is open]. *Changed by UD129:* no `prices_through` and no "broker data
     behind the prices" note any more (the meta's stamp ignores the prices after the broker date, so they went stale when
     only the prices moved): both are the returns file's.
+    *Added 2026-12-06 (the user: "filter ... by sektor, by industry, ataupun by index"):* lists {as_of (the newest list
+    date), columns [code, name, as_of, tickers], rows} (each enabled INDEX list of `Stock_List`, in its sort order, its
+    members among the stocks above; a list with none kept) or null on a database without the stock-lists tables; the
+    page's Universe filter reads it (sector and industry come from `stocks`). The broker-pnl-worker does not read it.
   - `broker_pnl-returns` (UD129, the user 2026-12-06: "Price 1W, 1M, 3M, YTD", "sampai harga terbaru"): schema_version,
     as_of and prices_through (the market's newest final close date), broker_through (the broker date), horizons [{key,
     sessions, from, column}] in the order of the publisher's `RETURNS` (1W 5, 1M 21, 3M 63 market sessions back; YTD

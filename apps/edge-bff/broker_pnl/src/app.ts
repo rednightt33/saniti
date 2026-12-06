@@ -5,14 +5,14 @@
    and rows are reached and used with the keyboard; D-12 one kind of empty state; D-15 the chevron selects its stock;
    D-16 the charts of a drawing are removed before it is replaced; D-17 the layout holds at 1000 px and on a phone. */
 import * as M from './model.ts';
-import { S, UI, boot, detail, filtTxt, hooks, isDef, perLabel, pricesThrough, result, retry, retryReturns, resetViews, type Res } from './state.ts';
+import { S, UI, boot, detail, filtTxt, hooks, isDef, loadStock, perLabel, pricesThrough, result, retry, retryReturns, resetViews, type Res } from './state.ts';
 import { bgClose, menuOpen } from './groups.ts';
 import { lwDrop, LWZ } from './lw.ts';
 import { drawScatter, fwx, markTop, renderInv, renderTrap, scattersRedraw, scattersSelect, topSeg, wireTop } from './cards.ts';
 import { logo } from './logos.ts';
 import { openSearch, opensOn, searchClose, searchOpen } from './search.ts';
-import { closePicker, cusClose, cusPop, openPicker, pickBtn, rsEnd, rsHost, rsOpen, rsStart, rsTrack, tkBox, wireTkBox } from './controls.ts';
-import { FW, fit, fwClose, fwDraw, fwGroup, fwMark, fwOpen, route, winCustom } from './windows.ts';
+import { closePicker, cusClose, cusPop, openPicker, PK_OWNERS, pickBtn, rsEnd, rsHost, rsOpen, rsStart, rsTrack, segHtml, tkBox, uniBox, wireTkBox, wireUniBox } from './controls.ts';
+import { FW, fit, fwClose, fwDraw, fwGroup, fwMark, fwOpen, fwUnpin, route, winCustom } from './windows.ts';
 import type { PnlApi } from './types.ts';
 import { vHolds, vSpan, vWindow } from './view.ts';
 import { BEH, W } from './words.ts';
@@ -40,9 +40,7 @@ function accOpts(): [string, string, string][] {
     return [c.id, M.critText(c.label, c, S.figures), held ? `${tip}. ${held}` : tip] as [string, string, string];
   });
 }
-function seg(name: string, opts: [string, string, string?][], val: string, label: string) {
-  return `<div class="seg sm${val !== (M.DEF as any)[name] ? ' chg' : ''}" role="radiogroup" aria-label="${esc(label)}" data-f="${name}">${opts.map(([v, l, tt]) => `<button type="button" role="radio" aria-checked="${v === val}" class="${v === val ? 'on' : ''}" data-v="${v}"${tt ? ` title="${esc(tt)}"` : ''}>${esc(l)}</button>`).join('')}</div>`;
-}
+const seg = (name: string, opts: [string, string, string?][], val: string, label: string) => segHtml(name, opts, val, label, (M.DEF as any)[name]);
 function toolbar() {
   const F = S.F, changed = (Object.keys(M.DEF) as (keyof M.Filters)[]).some(k => k !== 'per' && k !== 'cus' && !isDef(F, k));
   const per: [string, string, string?][] = M.PRESETS.map(p => [p, p]);
@@ -55,6 +53,7 @@ function toolbar() {
     <div class="g"><span class="plab">${W.bar.investor}</span>${seg('typ', [['all', W.bar.all], ['D', W.bar.domestic], ['F', W.bar.foreign]], F.typ, W.bar.investor)}</div>
     <div class="g"><span class="plab">${W.bar.broker}</span>${pickBtn('brk', F.brk)}</div>
     <div class="g"><span class="plab">${W.bar.accumulation}</span>${seg('acc', [['all', W.bar.any], ...accOpts()], F.acc, W.bar.accumulation)}</div>
+    <div class="g" title="${esc(W.uni.tip)}"><span class="plab">${W.uni.label}</span>${uniBox(F.uni)}</div>
     <span class="sp"></span>${changed ? `<button type="button" class="rst" id="rst">${W.bar.reset}</button>` : ''}
     ${note ? `<div class="nt" role="status">${esc(note)}</div>` : ''}
   </div>`;
@@ -73,7 +72,8 @@ function bindToolbar(root: HTMLElement) {
   }));
   $$('.pkb[data-pk]', root).forEach(b => b.addEventListener('click', e => { e.stopPropagation(); openPicker(b, (k, v) => setF(k, v)) }));
   const r = $('#rst', root); if (r) r.addEventListener('click', () => { const keep = { per: S.F.per, cus: S.F.cus }; S.F = { ...M.fresh(), ...keep }; render() });
-  const tq = $('.tkq', root); if (tq) wireTkBox(tq, v => setF('tk', v));
+  const tq = $('.tkq[data-pk="tk"]', root); if (tq) wireTkBox(tq, v => setF('tk', v));
+  const ub = $('.unq', root); if (ub) wireUniBox(ub, v => setF('uni', v));
 }
 /** the page's Custom period (beta: broker_pnl_lab.custom) */
 function setCustom(r: { from: string; to: string }) { S.F.per = 'CUS'; S.F.cus = r; for (const z in LWZ) delete LWZ[z]; resetViews(); render(true) }
@@ -327,6 +327,9 @@ function wireCards() {
 function wireTable(tw: HTMLElement) {
   const curDir = () => (UI.SORT.k ? UI.SORT.dir : result().mode === 'uw' ? 1 : -1);
   const sortBy = (k: string) => { if ((UI.SORT.k || 'unr') === k) UI.SORT = { k, dir: -curDir() }; else UI.SORT = { k, dir: ASC_FIRST(k, result().mode === 'uw') ? 1 : -1 }; redrawTable(); ($(`#mt th[data-k="${CSS.escape(k)}"]`, view) as HTMLElement)?.focus() };
+  // a row pressed: its stock's data is asked for at once, a click's worth before the click (the user 2026-12-06: "klik
+  // ticker ... lama munculnya chart"); the click asks for the same stock (only a press dragged away reads one not opened)
+  tw.addEventListener('pointerdown', e => { const tr = (e.target as HTMLElement).closest('#mt tbody tr[data-t]') as HTMLElement | null; if (tr && e.button === 0) loadStock(tr.dataset.t as string) });
   tw.addEventListener('click', e => {
     const tg = e.target as HTMLElement, th = tg.closest('#mt th.sort') as HTMLElement | null;
     if (th) { sortBy(th.dataset.k as string); return }
@@ -431,16 +434,22 @@ export function render(keepScroll = false) {
 
 /* ---------- the ticker search (search.ts; the user 2026-12-06) ---------- */
 /** a popover, a menu, Alt+B's picker or a window holds the keyboard: typing does not open the search */
-const busy = () => searchOpen() || !!FW || menuOpen() || rsOpen() || !!document.querySelector('.pk,.cusp,.bgm');
+/** a popover, a menu or Alt+B's picker holds the keyboard: typing does not open the search. An open window does not (the
+    user 2026-12-06: "kalau kita buka detail stocks, maka kita tidak bisa menggunakan fitur type keyboard untuk search by
+    ticker. Saya minta untuk di-enable juga di expandable panel ini") */
+const busy = () => searchOpen() || menuOpen() || rsOpen() || !!document.querySelector('.pk,.cusp,.bgm');
 /** the search over the page's universe; a pick selects the stock as a row click does (its row in view and focused), or,
-    when the filters leave it out of the table, opens its stock window (which shows it whatever the filters) */
+    when the filters leave it out of the table, opens its stock window (which shows it whatever the filters). With the
+    stock window open, a pick switches the window to that stock and selects it on the page */
 function openPalette(seed: string) {
   const u = S.u; if (!u) return;
   const listed = new Set(result().rows.map(r => r.t));
   openSearch(seed, {
     stocks: [...u.info.values()].map(i => ({ t: i.t, name: i.name, sector: i.sector })), listed: t => listed.has(t), logo,
     pick: t => {
+      if (FW?.id === 'stock') { FW.arg = t; history.replaceState(null, '', `#/stock/${t}`); setSel(t); fwDraw(); return }
       if (!listed.has(t)) { fwOpen('stock', t); return }
+      if (FW) { setSel(t); return }
       if (UI.COLL.stocks) toggleRow('stocks');
       setSel(t, true, true);
     },
@@ -454,8 +463,8 @@ function wire() {
       if (searchClose()) { e.preventDefault(); e.stopPropagation(); return }
       if (rsEnd() || cusClose()) { e.preventDefault(); e.stopPropagation(); return }
       if (menuOpen()) { bgClose(); e.preventDefault(); return }
-      if (document.querySelector('.pk')) { const b = $('.pkb[aria-expanded="true"],.tkq-i[aria-expanded="true"],.tkq-b[aria-expanded="true"]'); closePicker(); b?.focus(); e.preventDefault(); return }
-      if (FW) { e.preventDefault(); fwClose() }
+      if (document.querySelector('.pk')) { const b = $(PK_OWNERS); closePicker(); b?.focus(); e.preventDefault(); return }
+      if (FW) { e.preventDefault(); if (!fwUnpin()) fwClose() }
       return;
     }
     // the ticker search: a letter or a digit typed outside a field, or Ctrl K / ⌘ K (search.ts opensOn)

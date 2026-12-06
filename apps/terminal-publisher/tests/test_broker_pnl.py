@@ -73,6 +73,7 @@ class PnlConn(FakeConn):
         # UD129: the newest price date and the closes the returns read (a copy: a test may change them)
         self.prices_to, self.closes = PRICES_TO, {t: dict(v) for t, v in CLOSES.items()}
         self.closes_read = []                            # CLOSES_SQL parameters, one per read
+        self.lists = True                                # the stock-lists tables are there
 
     def _closes(self, params):
         self.closes_read.append(params)
@@ -99,6 +100,9 @@ class PnlConn(FakeConn):
             B.STOCKS_SQL: lambda: [('BBCA', 'Bank Central Asia Tbk', 'Financials', 'Banks'),
                                    ('PLIN', 'Plaza Indonesia Realty Tbk', 'Undefined', 'Undefined')],
             B.BROKERS_SQL: lambda: [('AK',), ('YU',)],
+            B.LISTS_PROBE_SQL: lambda: [(self.lists,)],
+            B.LISTS_SQL: lambda: [('LQ45', 'LQ45', '2026-11-28', ['BBCA']), ('IDX30', 'IDX30', '2026-11-28', []),
+                                  ('KOMPAS100', 'Kompas 100', '2026-11-21', ['BBCA', 'PLIN'])],
             B.STOCK_ROWS_SQL: lambda: [STOCK_ROW, UNDERWATER_ONLY],
             B.SIDE_ROWS_SQL: lambda: [SIDE_ROW],
             pub.BASIS_SINCE_SQL: lambda: [(t,) for t in self.since],
@@ -140,6 +144,21 @@ def test_meta_names_the_broker_date_the_periods_in_order_the_stocks_and_the_appl
     assert B.num(1 / 15, None) == 1 / 15 and B.num(1 / 15, 10) != 1 / 15 and B.num(float('nan'), None) is None
     assert len(meta['notes']) == 3 and all(isinstance(n, str) for n in meta['notes'])        # the page's string[]
     assert not any(PRICES_TO in n for n in meta['notes']) and meta['notes'][2].startswith('1 corporate action')
+
+
+def test_meta_holds_the_index_lists_with_their_dates_and_members_and_none_without_the_tables():
+    """The user 2026-12-06 ("filter ... by index"): the page's Universe filter reads the index lists from the meta (no
+    request of its own): each list in its order, the date its members are as of, its members among the page's stocks."""
+    meta = files_by_name()['broker_pnl-meta'][0]
+    assert meta['lists'] == {'as_of': '2026-11-28', 'columns': ['code', 'name', 'as_of', 'tickers'],
+                             'rows': [['LQ45', 'LQ45', '2026-11-28', ['BBCA']], ['IDX30', 'IDX30', '2026-11-28', []],
+                                      ['KOMPAS100', 'Kompas 100', '2026-11-21', ['BBCA', 'PLIN']]]}
+    # the INDEX kind and the page's stocks only, in SQL
+    assert "list_kind = 'INDEX'" in B.LISTS_SQL and 'feature_09_universe()' in B.LISTS_SQL
+    conn = PnlConn(PRICES, BROKERS, UNIVERSE)
+    conn.lists = False
+    meta = {n: d for n, d, _, _ in B.build(lambda sql, params: conn.execute(sql, params).fetchall())}['broker_pnl-meta']
+    assert meta['lists'] is None
 
 
 def test_a_stocks_file_is_columnar_and_rounded_rupiah_prices_ratios():

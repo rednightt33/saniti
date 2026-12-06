@@ -40,6 +40,17 @@ export const W = {
   },
   // the Stocks table's ticker filter (the user 2026-12-06): a search box, its picker a floating panel; Ctrl K / ⌘ K is the
   // page's jump to one stock, not this
+  // the Universe filter (the user 2026-12-06: "filter by sektor, by industry, ataupun by index")
+  uni: {
+    label: 'Universe', all: 'All stocks', panel: 'Sector, industry and index', search: 'Search a sector, industry or index',
+    edit: 'Change the sector, industry and index filter', clear: 'Clear the sector, industry and index filter',
+    groups: { sector: 'Sector', industry: 'Industry', index: 'Index' } as Record<string, string>,
+    many: (g: string, n: number) => `${n} ${g === 'sector' ? 'sectors' : g === 'industry' ? 'industries' : 'indexes'}`,
+    on: (n: number) => `${n} picked`, asOf: (d: string) => `Members as of ${d}`,
+    noLists: 'The index lists are not in this publication yet: the next one carries them.',
+    match: (n: number, of: number) => `${n} of ${of} stocks match`,
+    tip: 'Picks in one group: any of them. Picks in two groups: both.',
+  },
   tkq: {
     ph: 'Filter by ticker or company', more: 'Add or change tickers', label: 'Filter the Stocks table by ticker',
     clear: 'Clear the ticker filter', panel: 'Filter the table by ticker', hint: 'Drag to move', drag: 'Drag the panel by its head or any free area',
@@ -138,6 +149,7 @@ export const W = {
   },
   pos: { key: 'Broker', beh: 'Behaviour', inv: 'Lots', avg: 'Avg cost', pct: '%', unreal: 'Potential unrealized', real: 'Potential realized' },
   stock: {
+    searchOther: 'Search a ticker or company',
     stockL: 'Stock', brokerL: 'Broker', periodL: 'Calculation period', sessions: (n: number) => `${n} sessions`,
     periodTip: 'Average cost, lots and P&L count the buys and sells in this period. Change it here, or press Alt + B over the chart and drag.',
     pageNote: 'Broker and period are the page filters: changing them changes the page too.',
@@ -156,6 +168,8 @@ export const W = {
   },
   lw: {
     price: 'Price (Rp)', netLots: 'Net lots', date: 'Session date', pane: 'Group net lots per session', cumPane: '— cumulative (own scale)',
+    paneSel: (what: string) => `Net lots per session · ${what}`,
+    selNet: 'Net',
     netsOut: 'Every broker-side together nets to 0 lots each session: each lot one bought, another sold. Pick an Investor, a Show or a Broker filter, or a group of brokers, to see one side of the trade.',
     groupNet: 'Group net', cumulative: 'Cumulative', outside: 'outside the period', closeOnly: ' · close only (no open/high/low in the data)',
     noLib: 'The chart could not be drawn.',

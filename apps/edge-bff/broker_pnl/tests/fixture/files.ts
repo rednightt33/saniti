@@ -17,8 +17,20 @@ export function makeMeta(bundles: Record<string, StockBundle>, stocks: string[][
   const sessions = (bundles[STOCKS[0][0]] as StockBundle).price.d.filter(d => d <= AS_OF), n = sessions.length;
   const ytd = sessions.findIndex(d => d.slice(0, 4) === AS_OF.slice(0, 4));
   const periods = M.PRESETS.map(key => { const s0 = key === 'YTD' ? ytd : n - LEN[key]; return { key, from: sessions[s0], sessions: n - s0 } });
-  return { schema_version: 1, as_of: AS_OF, periods, sessions, stocks: stocks.map(([t, name, sector, industry]) => ({ t, name, sector, industry })), brokers: [...BROKERS], notes: null };
+  return { schema_version: 1, as_of: AS_OF, periods, sessions, stocks: stocks.map(([t, name, sector, industry]) => ({ t, name, sector, industry })), brokers: [...BROKERS], notes: null,
+    lists: makeLists(stocks.map(x => x[0])) };
 }
+/** broker_pnl-meta `lists` (the publisher's index lists): three made-up memberships of the fixture's stocks (the names are
+    the IDX lists' kind of name; the members are invented), one list as of an older round */
+export function makeLists(tickers: string[]) {
+  const pick = (f: (i: number) => boolean) => tickers.filter((_, i) => f(i));
+  return { as_of: LISTS_AS_OF, columns: ['code', 'name', 'as_of', 'tickers'], rows: [
+    ['LQ45', 'LQ45', LISTS_AS_OF, pick(i => i < 8 || (i >= 12 && i % 7 === 0))],
+    ['IDX30', 'IDX30', LISTS_AS_OF, pick(i => i < 4)],
+    ['KOMPAS100', 'Kompas 100', '2026-11-21', pick(i => i < 11 || (i >= 12 && i % 3 === 0))],
+  ] };
+}
+export const LISTS_AS_OF = '2026-11-28';
 /** the publisher's horizons (apps/terminal-publisher/broker_pnl.py RETURNS), here only to make the made-up file: the
     page reads them from the file and names none */
 export const FIXTURE_RETURNS: [string, number | null][] = [['1W', 5], ['1M', 21], ['3M', 63], ['YTD', null]];

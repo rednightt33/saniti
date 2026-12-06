@@ -176,9 +176,11 @@ export function walk(t: string, s: Pick<SideSeries, 'code' | 'side' | 'key' | 'n
 
 /* ================= filters ================= */
 /** acc: 'all' (Any) or the id of an Accumulation criterion (catalog/broker_pnl_criteria.json, served by edge-bff) */
-export interface Filters { per: string; cus: { from: string; to: string } | null; st: 'all' | 'uw' | 'pf'; beh: 'all' | Beh; typ: 'all' | 'D' | 'F'; acc: string; brk: string[]; tk: string[] }
-export const DEF: Filters = Object.freeze({ per: '3M', cus: null, st: 'all', beh: 'all', typ: 'all', acc: 'all', brk: [] as string[], tk: [] as string[] }) as Filters;
-export const fresh = (): Filters => ({ ...DEF, brk: [], tk: [] });
+/** uni: the Universe filter's picks (the user 2026-12-06: "filter by sektor, by industry, ataupun by index"), each
+    `<group>:<value>` of UNI_GROUPS (uniKey); none: every stock */
+export interface Filters { per: string; cus: { from: string; to: string } | null; st: 'all' | 'uw' | 'pf'; beh: 'all' | Beh; typ: 'all' | 'D' | 'F'; acc: string; brk: string[]; tk: string[]; uni: string[] }
+export const DEF: Filters = Object.freeze({ per: '3M', cus: null, st: 'all', beh: 'all', typ: 'all', acc: 'all', brk: [] as string[], tk: [] as string[], uni: [] as string[] }) as Filters;
+export const fresh = (): Filters => ({ ...DEF, brk: [], tk: [], uni: [] });
 /** a broker-side passes the Investor and Broker filters (prototype matchBase 1345; the Client filter is dropped, UD118) */
 export const matchBase = (p: { side: string; key: string }, F: Filters) => (F.typ === 'all' || p.side === F.typ) && (!F.brk.length || F.brk.includes(p.key));
 export const modeOf = (F: Filters): 'uw' | 'pf' => (F.st === 'pf' ? 'pf' : 'uw');
@@ -328,13 +330,65 @@ export function cols(c: Columnar | null | undefined): Record<string, number> {
 }
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : NaN);
 const at = (row: unknown[], k: number | undefined) => (k === undefined || k < 0 ? null : row[k]);
-export interface Universe { info: Map<string, StockInfo>; brokers: string[]; keys: string[] }
-/** the stocks and broker-sides of the meta file (UD119: common stocks; a name through the display rule, UD71) */
+/** lists: the index lists of the meta (null: the publication has none, an older one or the lists could not be read);
+    member: per ticker the codes of the lists it is in */
+export interface Universe { info: Map<string, StockInfo>; brokers: string[]; keys: string[]; lists: StockLists | null; member: Map<string, Set<string>> }
+/** one index list of broker_pnl-meta `lists` (the publisher's, from the Terminal's stock lists): its code, its name, the
+    date its members are as of, and its members among the page's stocks */
+export interface StockList { code: string; name: string; as_of: string | null; tickers: string[] }
+export interface StockLists { as_of: string | null; lists: StockList[] }
+/** the meta's `lists` block ({columns: [code, name, as_of, tickers], rows}) read by its column names; null when absent
+    or not that shape */
+export function stockLists(block: unknown): StockLists | null {
+  const b = block as { as_of?: unknown; columns?: unknown; rows?: unknown } | null;
+  if (!b || !Array.isArray(b.columns) || !Array.isArray(b.rows)) return null;
+  const c = cols(b as Columnar), lists: StockList[] = [];
+  for (const r of b.rows as unknown[][]) {
+    const code = at(r, c.code), tk = at(r, c.tickers);
+    if (typeof code !== 'string' || !code || !Array.isArray(tk)) continue;
+    const name = at(r, c.name), asOf = at(r, c.as_of);
+    lists.push({ code, name: typeof name === 'string' && name ? name : code, as_of: typeof asOf === 'string' ? asOf : null, tickers: tk.filter((t): t is string => typeof t === 'string') });
+  }
+  return { as_of: typeof b.as_of === 'string' ? b.as_of : lists.reduce<string | null>((m, l) => (l.as_of && (!m || l.as_of > m) ? l.as_of : m), null), lists };
+}
+/** the stocks and broker-sides of the meta file (UD119: common stocks; a name through the display rule, UD71), and its
+    index lists */
 export function universe(meta: Meta): Universe {
   const info = new Map<string, StockInfo>();
   for (const s of meta.stocks ?? []) if (s && typeof s.t === 'string') info.set(s.t, { t: s.t, name: companyName(s.name ?? null) || s.t, sector: s.sector || '—', industry: s.industry ?? null });
   const brokers = [...new Set((meta.brokers ?? []).filter(b => typeof b === 'string'))].sort();
-  return { info, brokers, keys: brokers.flatMap(b => [`${b}-D`, `${b}-F`]) };
+  const lists = stockLists((meta as { lists?: unknown }).lists), member = new Map<string, Set<string>>();
+  for (const l of lists?.lists ?? []) for (const t of l.tickers) (member.get(t) ?? member.set(t, new Set()).get(t) as Set<string>).add(l.code);
+  return { info, brokers, keys: brokers.flatMap(b => [`${b}-D`, `${b}-F`]), lists, member };
+}
+
+/* ================= the Universe filter: sector, industry, index (the user 2026-12-06) ================= */
+export const UNI_GROUPS = ['sector', 'industry', 'index'] as const;
+export type UniGroup = typeof UNI_GROUPS[number];
+export const uniKey = (g: UniGroup, v: string) => `${g}:${v}`;
+export const uniSplit = (k: string): [UniGroup, string] | null => { const i = k.indexOf(':'), g = k.slice(0, i) as UniGroup; return i > 0 && (UNI_GROUPS as readonly string[]).includes(g) ? [g, k.slice(i + 1)] : null };
+/** one choice of the filter: its group, its value, its label and how many of the page's stocks it holds */
+export interface UniOpt { g: UniGroup; v: string; label: string; n: number }
+/** every choice, from the data only (the meta's stocks and lists: a new sector, industry or list is a new choice): the
+    sectors and industries by name, the lists in the file's order; a choice no stock holds is left out */
+export function uniOptions(u: Pick<Universe, 'info' | 'lists'>): UniOpt[] {
+  const count = (k: (s: StockInfo) => string | null) => { const m = new Map<string, number>(); u.info.forEach(s => { const v = k(s); if (v) m.set(v, (m.get(v) ?? 0) + 1) }); return [...m].sort((a, b) => a[0].localeCompare(b[0])) };
+  const out: UniOpt[] = [];
+  for (const [v, n] of count(s => (s.sector && s.sector !== '—' ? s.sector : null))) out.push({ g: 'sector', v, label: v, n });
+  for (const [v, n] of count(s => s.industry)) out.push({ g: 'industry', v, label: v, n });
+  for (const l of u.lists?.lists ?? []) { const n = l.tickers.filter(t => u.info.has(t)).length; if (n) out.push({ g: 'index', v: l.code, label: l.name, n }) }
+  return out;
+}
+/** a stock passes the Universe filter: a choice of each group picked matches it (OR within a group, AND across the
+    groups); a stock in no list matches no index choice */
+export function uniPass(s: { t: string; sector: string; industry: string | null }, picks: readonly string[], u: Pick<Universe, 'member'>): boolean {
+  if (!picks.length) return true;
+  const by: Partial<Record<UniGroup, string[]>> = {};
+  for (const k of picks) { const x = uniSplit(k); if (x) (by[x[0]] ??= []).push(x[1]) }
+  if (by.sector && !by.sector.includes(s.sector)) return false;
+  if (by.industry && !(s.industry != null && by.industry.includes(s.industry))) return false;
+  if (by.index) { const m = u.member.get(s.t); if (!m || !by.index.some(c => m.has(c))) return false }
+  return true;
 }
 const infoOf = (u: Universe, t: string): StockInfo => u.info.get(t) ?? { t, name: t, sector: '—', industry: null };
 /** the stored figures of the stocks file (or an aggregate answer) for one investor and show key, by ticker */

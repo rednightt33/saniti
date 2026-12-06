@@ -40,7 +40,8 @@ export function opensOn(e: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | '
   if ((e.ctrlKey || e.metaKey) && !e.altKey && k.toLowerCase() === 'k') return '';
   if (e.ctrlKey || e.metaKey || e.altKey || !/^[a-z0-9]$/i.test(k)) return null;
   const t = e.target as (HTMLElement & { isContentEditable?: boolean }) | null;
-  if (t && (/^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName ?? '') || t.isContentEditable || t.closest?.('[contenteditable="true"],[role="dialog"]'))) return null;
+  // a page window (.fw) is a dialog the search may open over; a popover or picker dialog is not
+  if (t && (/^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName ?? '') || t.isContentEditable || t.closest?.('[contenteditable="true"],[role="dialog"]:not(.fw)'))) return null;
   return k;
 }
 

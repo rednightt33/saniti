@@ -14,8 +14,10 @@ sections 3 and 5): the Broker P&L page's data through this gateway (app/broker_p
   tests/test_broker_pnl_criteria.py), no plan row, refuses a second run; the tab is released, the lab family is not
   a tab of the release file; no plan holds broker_pnl.view, so a paid account is refused (UD123: the admin only).
 The page itself (apps/edge-bff/broker_pnl, built into static/broker_pnl-app) has its own tests (vitest, tests/look)."""
+import asyncio
 import dataclasses
 import gzip
+import time
 import hashlib
 import json
 from pathlib import Path
@@ -84,6 +86,7 @@ class PnlApi(FakeApi):
     """terminal-api's broker_pnl family, /bundle, /broker_pnl/aggregate and /broker_pnl/custom, and the bucket."""
     bundle_locked = set()
     damaged = False
+    delay, inflight, peak = 0.0, 0, 0    # a bucket read's wait (s), the reads in flight and their most at once
     custom_extra = {}                    # planted into the custom answer (the raw relay's test)
 
     def answer(self, method, url, content):
@@ -130,7 +133,14 @@ class PnlApi(FakeApi):
                 return False
 
             async def aiter_bytes(self):
-                yield body
+                PnlApi.inflight += 1
+                PnlApi.peak = max(PnlApi.peak, PnlApi.inflight)
+                try:
+                    if PnlApi.delay:
+                        await asyncio.sleep(PnlApi.delay)
+                    yield body
+                finally:
+                    PnlApi.inflight -= 1
         return Answer()
 
 
@@ -138,6 +148,7 @@ class PnlApi(FakeApi):
 def pnl_api(api, monkeypatch):
     monkeypatch.setattr(httpx, 'AsyncClient', PnlApi)
     PnlApi.bundle_locked, PnlApi.damaged, PnlApi.custom_extra = set(), False, {}
+    PnlApi.delay, PnlApi.inflight, PnlApi.peak = 0.0, 0, 0
     return PnlApi
 
 
@@ -246,6 +257,32 @@ def test_the_stock_window_reads_the_bundle_and_cuts_the_beta_window_from_2025_01
     # opened again: no file is downloaded again (the bytes are kept by sha256)
     FakeApi.calls.clear()
     assert gw.get('/api/v1/broker_pnl/stock/AAAA').json() == doc and bucket_reads() == []
+
+
+def test_a_cold_stock_reads_its_files_at_once_and_a_warm_one_sends_its_kept_gzip_answer(gw, monkeypatch):
+    """The user 2026-12-06 ("klik ticker ... lama munculnya chart"): the beta's cold stock took 4 s, its files read one after
+    the other. Five files of 0.3 s each: read at once, the answer comes in well under their sum; the answer is built and
+    gzipped once (in a thread) and sent again as it is."""
+    login(gw)
+    PnlApi.delay = 0.3
+    t0 = time.perf_counter()
+    r = gw.get('/api/v1/broker_pnl/stock/AAAA')
+    cold = time.perf_counter() - t0
+    assert r.status_code == 200 and len(bucket_reads()) == 5, r.text
+    assert PnlApi.peak == 5 and cold < 1.0, (PnlApi.peak, cold)        # one after the other: 1.5 s at least
+    packed = []
+    monkeypatch.setattr(bp.gzip, 'compress', lambda *a, **k: packed.append(1) or gzip.compress(*a, **k))
+    FakeApi.calls.clear()
+    again = gw.get('/api/v1/broker_pnl/stock/AAAA')
+    assert again.content == r.content and again.json() == r.json() and bucket_reads() == [] and packed == []
+    assert again.headers['content-encoding'] == 'gzip'
+
+
+def test_a_file_that_fails_among_the_ones_read_at_once_still_names_its_cause(gw):
+    login(gw)
+    PnlApi.damaged = True
+    r = gw.get('/api/v1/broker_pnl/stock/AAAA')
+    assert r.status_code == 502 and r.json()['error']['code'].endswith('FILE_DAMAGED'), r.text
 
 
 def test_the_live_site_cuts_the_stock_window_to_365_days_and_refuses_the_lab_family(settings, store, pnl_api):

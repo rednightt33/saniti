@@ -6,7 +6,7 @@
    stocks), ?crit=0 (the criteria read refused: Accumulation offers Any only), ?critlab=weak (that criterion served as
    lab, as the beta lists it to the admin), ?many=<n> (n more stocks Z000..: Depth vs size has more than its Top 30;
    Z000 is a new listing whose 3M and YTD returns have no start), ?noret=1 (a publication before UD129: no returns file,
-   the meta names the price date), ?retfail=1 (the returns file read refused until window.__healRet()), ?cleared=<T> (T's broker rows clear as one board: the group of every side nets to 0), window.__bundles (a stock answer the check hands in, by ticker). window.__nav
+   the meta names the price date), ?retfail=1 (the returns file read refused until window.__healRet()), ?cleared=<T> (T's broker rows clear as one board: the group of every side nets to 0), window.__bundles (a stock answer the check hands in, by ticker), ?nolists=1 (a meta without its index lists). window.__nav
    records the shell navigations the page asks for. */
 import '../../../shared/focus-modality.ts';   // UD75: the focus ring follows the last input (no ring after a mouse or a touch)
 import '../../src/styles/broker_pnl.css';
@@ -24,6 +24,8 @@ import { fakeSha } from './make.mjs';
 const p = new URLSearchParams(location.search);
 const live = p.get('site') === 'live', B = build({ ...(live ? { site: 'live', from: '2025-11-09' } : {}), extra: +(p.get('many') || 0) });
 if (p.get('empty') === '1') (B.files['broker_pnl-meta'] as any).stocks = [];
+// a publication before the index lists (the meta has no `lists`)
+if (p.get('nolists') === '1') delete (B.files['broker_pnl-meta'] as any).lists;
 // a publication before UD129: no returns file, the price date in the meta
 if (p.get('noret') === '1') { (B.files['broker_pnl-meta'] as any).prices_through = (B.files['broker_pnl-returns'] as any).prices_through; delete B.files['broker_pnl-returns'] }
 // ?cleared=<T>: T's answer as one board clears it (every lot one broker-side bought, another sold): one more row per date
