@@ -19334,6 +19334,12 @@ Rp1" "B: buat kunci khusus dulu" "Batas memori Screener (UD133) ... boleh".
   correlation during period"; legenda jendela inventory "tidak berada exactly precise"; "boleh nggak kamu propose kira-kira
   filter yang bisa kita tambahkan pada panel-panel" yang di-expand (Close and avg cost, Who holds the inventory, Depth vs
   size), agar user tidak bolak-balik ke halaman utama. Usulan dan definisi korelasi ditanyakan (UD142).
+- **PAGE_PERFORMANCE.md (2026-12-06):** versi pertama `f5c6bea9`; anggaran waktu usulan awal diadopsi (user: "Oke, kalau
+  gitu", setelah penjelasan bahwa angka adalah batas maksimal, bukan target); dirujuk dari AGENTS.md (Mandatory workflow); rujukan di
+  panduan halaman baru design system menyusul bersama pembangunan ulang salinan claude.ai-nya (README design system).
+- **Hapus semua broker (user 2026-12-06, verbatim):** "di setiap expandable panel, kan belum ada opsi untuk remove all
+  broker ... Boleh tambahkan fitur ini di stocks detail. Kemudian who holds the inventory. Kemudian close and average cost.
+  Untuk scatter plot tidak usah ditambahkan." Dikerjakan agen halaman.
 - **Persetujuan user 2026-12-06 (verbatim):** "tidak usah tunggu CI hijau, langsung deploy. then pengecekan CI
   afterwards." Deploy berjalan sejak 06:25 UTC (catatan RAILWAY_CHANGELOG saat selesai).
 - **Deploy selesai 2026-12-06 07:05 UTC (RAILWAY_CHANGELOG 2026-12-06):** beta `6237921f`; `broker-pnl-worker` berjalan

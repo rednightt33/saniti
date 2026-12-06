@@ -5,11 +5,12 @@ seiring dengan pengkinian atau reperform atau reperformance dalam hal load data 
 point. Untuk kedepannya nanti akan bisa diupdate performance MD supaya ketika load page less than 1 millisecond."
 
 It applies to every EDGE page (`apps/edge-bff/<page>`, the shell and its windows), new or changed. The budgets below are
-the **current ceilings**, measured on the pages that exist; each later round tightens them toward the user's direction
+the **current ceilings** (the slowest each action may be, not a target: a page stays as fast as it is, and a change that
+crosses a ceiling fails its guard), measured on the pages that exist; each later round tightens them toward the user's direction
 (a page that loads in under 1 ms). A change that makes a page slower than its budget is a defect, recorded in
 `ERRORS_AND_SOLUTIONS.md` like any other.
 
-## 1. Budgets (status: proposed, measured 2026-12-06; waiting for the user's confirmation of the numbers)
+## 1. Budgets (adopted 2026-12-06, the user: "Oke, kalau gitu"; measured 2026-12-06)
 
 Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, from the click to the next painted frame
 (the page agent's `timing3.mjs`, the look check's V3-V4 guards; ERRORS M597, M599, M601).
@@ -76,6 +77,9 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
 - **Freshness while a page stays open:** a page reads the index when it opens; one left open across a publish shows the
   older data until reloaded (the user, 2026-12-06: "No need for now").
 - **Real time:** the architecture is batch (scheduled publications), not streaming; see the conversation of 2026-12-06.
+
+- **The design system's new-page guide** (`.claude/skills/edge-design-system/reference/new-page.md`) does not point here
+  yet; that change rebuilds its claude.ai copy (its README) and is done with the next design-system change.
 
 ## 6. Updating this document
 
