@@ -341,7 +341,7 @@ const DRAW: Record<string, (el: WinEl, arg: string) => void> = {
     fwHead(el, W.win.depthT(uw), `${uw ? W.scatter.uwSub : W.scatter.pfSub} · ${perLabel(F)} · ${filtTxt(F)}`);
     // the user 2026-12-06 (revision): the window as before the strip (Top 30/100/All, UD130), with Period · Investor ·
     // Broker · Universe (Show, Behaviour, Accumulation and the ticker search dropped)
-    const k = fwStrip(el, ['per', 'typ', 'brk', 'uni'], '', `<div class="g">${topSeg(uw)}</div>`);
+    const k = fwStrip(el, ['per', 'typ'], '', `<div class="g">${topSeg(uw)}</div>`);
     wireTop(k);
     // the list first, as wide as its columns (at most about half the window); the scatter takes every pixel left (the
     // user 2026-12-06: "full in saja agar scatterplot bs luas")
@@ -351,7 +351,8 @@ const DRAW: Record<string, (el: WinEl, arg: string) => void> = {
       { k: 'sector', l: W.win.cols.sector, txt: true, v: x => x.sector, h: x => esc(x.sector) }, { k: 'dpt', l: uw ? W.win.cols.depth : W.win.cols.gain, v: x => x.dpt, h: x => `<span class="${M.cls(x.dpt)}">${M.fPct(x.dpt, 1)}</span>` },
       { k: 'val', l: uw ? W.win.cols.loss : W.win.cols.gain, v: x => x.val, h: x => `<span class="${M.cls(x.val)}">${M.fRp(x.val)}</span>` }, { k: 'n', l: uw ? W.win.cols.uw : W.win.cols.pf, v: x => x.n / (x.held || 1), h: x => esc(W.table.of(x.n, x.held)) }];
     const fr = $('.fw-r', el) as HTMLElement, c = $('.fw-c', el) as HTMLElement;
-    fr.innerHTML = fwTable('depth', cols, rows, { def: { k: 'val', dir: uw ? 1 : -1 }, selId: FW?.t ?? undefined, title: W.win.depthTable(uw), sub: W.win.depthTableS(rows.length, uw, perLabel(F)), search: true });
+    fr.innerHTML = fwTable('depth', cols, rows, { def: { k: 'val', dir: uw ? 1 : -1 }, selId: FW?.t ?? undefined, title: W.win.depthTable(uw), sub: W.win.depthTableS(rows.length, uw, perLabel(F)), search: true, tools: filterHtml(['brk', 'uni'], F) });
+    wireFilters(fr, SINK);
     fwWireTable(el, 'depth', { onRow: t => winStock(t) });
     c.style.gridTemplateColumns = '';
     if (innerWidth >= 760) {
@@ -399,7 +400,7 @@ const DRAW: Record<string, (el: WinEl, arg: string) => void> = {
     c.style.gridTemplateColumns = narrow ? '' : `minmax(0,1fr) ${Math.min(FWCOL, c.clientWidth - 420)}px`;
     const R = rg, prep = d.prep as M.StockPrep, r = R.row, Wn = R.W, ps = wsOf(R.positions);
     if (WS.keys && !ps.length) {
-      ($('.fw-r', el) as HTMLElement).innerHTML = `<div class="fw-rs">${fwTable('stockL', posCols, [] as PosRow[], { title: W.stock.pnl(t), sub: W.stock.pnlS(0, 0, perLabel(F)), search: W.win.searchBroker, noun: 'broker', tools: brokersHtml(), empty: W.ws.empty })}</div>`;
+      ($('.fw-r', el) as HTMLElement).innerHTML = `<div class="fw-rs">${fwTable('stockL', posCols, [] as PosRow[], { title: W.stock.pnl(t), search: W.win.searchBroker, noun: 'broker', tools: brokersHtml(), empty: W.ws.empty })}</div>`;
       wireBrokers($('.fw-r', el) as HTMLElement, () => R.positions); fwWireTable(el, 'stockL'); wsEmpty(el); return
     }
     if (!ps.length) { ($('.fw-l', el) as HTMLElement).innerHTML = `<div class="tc-empty">${W.stock.noPos}</div>`; ($('.fw-r', el) as HTMLElement).innerHTML = ''; return }
@@ -407,9 +408,8 @@ const DRAW: Record<string, (el: WinEl, arg: string) => void> = {
     const dl = (p: M.Pos, i: number) => (p.invS as Float64Array)[i] - (p.invS as Float64Array)[i - 1], mx = Math.max(1, ...hold.flatMap(p => last10.map(i => Math.abs(dl(p, i)))));
     const mcols: Col<PosRow>[] = [{ k: 'key', l: W.pos.key, txt: true, v: p => p.key, h: p => bkTag(p) }, { k: 'inv', l: W.pos.inv, agg: (_ps, a) => `<b>${M.fKu(a.inv)}</b>`, v: p => p.inv, h: p => (p.inv ? M.fKu(p.inv) : '<span class="zero">0</span>') },
       ...last10.map((i, j) => ({ k: 'm' + j, l: String(new Date(prep.dates[R.s0 + i] + 'T00:00:00Z').getUTCDate()), agg: (ps: M.Pos[]) => { const x = ps.reduce((s, p) => s + (p.invS ? dl(p, i) : 0), 0); return x ? `<b class="${M.cls(x)}">${M.fKu(x)}</b>` : '<span class="zero">·</span>' }, v: (p: PosRow) => dl(p, i), h: (p: PosRow) => { const x = dl(p, i); return x ? M.fKu(x) : '<span class="zero">·</span>' }, st: (p: PosRow) => heat(dl(p, i), mx), cls: 'fw-dc', hc: 'fw-dc' }))];
-    const uwN = ps.filter(p => p.st === 'uw').length, heldN = ps.filter(p => p.inv > 0).length;
-    ($('.fw-r', el) as HTMLElement).innerHTML = `<div class="fw-rs">${fwTable('stockL', posCols, ps.map(p => Object.assign({ _id: p.key, _q: `${p.key} ${BEH[p.beh]}` }, p)) as PosRow[], { def: { k: 'avg', dir: -1 }, title: W.stock.pnl(t), sub: W.stock.pnlS(heldN, uwN, perLabel(F)), search: W.win.searchBroker, noun: 'broker', group: true, last: r.last, tools: brokersHtml() })}</div>
-      <div class="fw-split" role="separator" aria-orientation="horizontal" aria-label="${W.stock.split}" tabindex="0" title="${W.stock.splitTip}"></div><div class="fw-rs fw-mx">${fwTable('stockM', mcols, hold.map(p => Object.assign({ _id: p.key, _q: `${p.key} ${BEH[p.beh]}` }, p)) as PosRow[], { def: { k: 'inv', dir: -1 }, search: W.win.searchBroker, noun: 'broker', group: true, last: r.last, title: W.stock.mx, sub: W.stock.mxS(M.fD(prep.dates[R.s0 + last10[0]]), M.fD(prep.dates[R.s0 + last10[m - 1]]), hold.filter(p => p.inv > 0).length) })}</div>`;
+    ($('.fw-r', el) as HTMLElement).innerHTML = `<div class="fw-rs">${fwTable('stockL', posCols, ps.map(p => Object.assign({ _id: p.key, _q: `${p.key} ${BEH[p.beh]}` }, p)) as PosRow[], { def: { k: 'avg', dir: -1 }, title: W.stock.pnl(t), search: W.win.searchBroker, noun: 'broker', group: true, last: r.last, tools: brokersHtml() })}</div>
+      <div class="fw-split" role="separator" aria-orientation="horizontal" aria-label="${W.stock.split}" tabindex="0" title="${W.stock.splitTip}"></div><div class="fw-rs fw-mx">${fwTable('stockM', mcols, hold.map(p => Object.assign({ _id: p.key, _q: `${p.key} ${BEH[p.beh]}` }, p)) as PosRow[], { def: { k: 'inv', dir: -1 }, search: W.win.searchBroker, noun: 'broker', group: true, last: r.last, title: W.stock.mx })}</div>`;
     const l = $('.fw-l', el) as HTMLElement;
     const tg = (kk: string, lab: string, tip?: string) => `<button type="button" class="lwt${LWMK[kk] ? ' on' : ''}" data-k="${kk}" role="checkbox" aria-checked="${LWMK[kk]}" title="${esc(tip ?? (LWMK[kk] ? W.stock.hideT(lab) : W.stock.showT(lab)))}"><i class="cb">${LWMK[kk] ? '✓' : ''}</i>${lab}</button>`;
     l.innerHTML = `<div class="fw-sec fw-sec2"><span>${W.stock.bigDays}</span><span class="lwts" role="group" aria-label="${W.stock.show}">${tg('runs', W.stock.runs, W.stock.runsTip)}${tg('cum', W.stock.cum)}${tg('cost', W.stock.cost)}</span></div><div class="fw-c1"></div>`;

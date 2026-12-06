@@ -8903,6 +8903,22 @@ in its staleness check.
   line 610. Fourth recurrence: a script that moves the pointers by each file's line diff (the one used here, in the
   session's scratchpad) is proposed to the user (M585).
 
+### M606 — Process: the full Broker P&L look check run before the page was finished, then run again (2026-12-06; the agent's error; rule kept from now on)
+
+- **Symptom (the user, 2026-12-06):** "Barisan penuh buat apa orang kamu aja belum build page-nya. Jadi maksudnya kamu
+  build page-nya terus kamu lakukan pemeriksaan lagi. Double dong." and "karena kesalahan kamu, token dan waktu saya
+  habis. Catat ya ini karna kesalahan kamu."
+- **Root cause (verified):** while the window revision (decision A and A) was still being changed, the agent started the
+  full look check (about 100 browser steps, several minutes) on an unfinished build; the next change made that run
+  useless and the check had to be run again. Separately, a standalone HTML was sent before its screenshot was read, and
+  the gap it was meant to fix was still there (it was sent again). Both are the agent's error, not the user's.
+- **Solution (rule from now on):** while the user is still reviewing a page, the agent builds it, reads its own
+  screenshot of each change before sending the HTML, and sends it; the targeted tests run once, and the full look check
+  once, only after the user approves the page and before the commit that records it (AGENTS.md, Mandatory workflow 4:
+  targeted tests, a full suite only when needed).
+- **Status:** RECORDED; the rule applies to the rest of this execution.
+- **Lesson:** a check runs on the finished thing; reading one's own screenshot comes before sending.
+
 ### M605 — Broker P&L: the Broker picker opened in a window ran past the window's edge and moved the window (2026-12-06; fixed in `a4f961df`, on the branch; tested by its author only)
 
 - **Symptom (the user, 2026-12-06, image 120):** in the Close and avg cost window the Broker picker was cut at the
