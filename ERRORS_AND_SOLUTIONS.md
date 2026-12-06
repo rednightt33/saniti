@@ -8903,7 +8903,7 @@ in its staleness check.
   line 610. Fourth recurrence: a script that moves the pointers by each file's line diff (the one used here, in the
   session's scratchpad) is proposed to the user (M585).
 
-### M602 — Onboarding documents still said 53 indicators, the next id I54 and the Screener "BRANCH, not deployed" (2026-12-06; fixed in `8a262d81` on the branch (its commit message says M599: another session took that number on `main` the same day), documentation only, nothing deployed; tested by its author only)
+### M602 — Onboarding documents still said 53 indicators, the next id I54 and the Screener "BRANCH, not deployed" (2026-12-06; fixed in `8a262d81` (its commit message says M599: another session took that number on `main` the same day), on the beta since 2026-12-06 (`9b2e03f9`), documentation only; tested by its author only)
 
 - **Symptom:** the user's review of `main` before new indicators (2026-12-06): `INDICATOR_BETA_TO_LIVE.md` gave the next
   id as "I54 after I53" and pinned counts of 53, while `indRegistry.json` holds I01-I60 (122 outputs) and the page tests
@@ -8923,7 +8923,8 @@ in its staleness check.
   site's release), every BRANCH reads FACT, and the October flow design is marked historical where it remains. The
   pointer test passes (2/2). Not built (a proposal for the user): a test that compares the counts these guides state
   with the registries.
-- **Status:** FIXED in the documents on the branch. Tested by its author only (pointer test, `git diff --check`).
+- **Status:** FIXED in the documents, on `main` and the beta since 2026-12-06 (`9b2e03f9`). Tested by its author only
+  (pointer test, `git diff --check`).
 - **Lesson:** a document states a count or a next id with its date and the file it is read from; a release that moves a
   test's pin also searches the guides for the old number.
 

@@ -19432,12 +19432,14 @@ dan arah (di atas/di bawah 0, menembus 0). Indikator Flow di Screener memakai je
 mengusulkan 1, nilai Stockbit belum dicocokkan); FL53 rata-rata 20 sesi, garis persentil 90 dari 40 sesi; HH/HL hanya
 bila lebih tinggi tegas (sama tinggi = LH/LL); nama indikator mengikuti nama Pine/user tanpa tanda pisah.
 
-**Status 2026-12-06: dibangun di branch sesi, belum di-deploy.** Commit fitur `4238b841` (lab di `releases.json`;
-rumus di modul lab; registri Backtest dan Screener dibuat ulang; catatan tripwire release, core dan worker ditulis).
+**Status 2026-12-06: di beta untuk admin (lab), live tidak berubah.** Commit fitur `4238b841`; di `main` dan beta
+sejak 2026-12-06 (`9b2e03f9`, user: "Ok go deploy ke beta kalau CI hijau"; RAILWAY_CHANGELOG 2026-12-06): backtest-worker
+`9c21ed69` (engine `790e2b290cb40513`, registry `04cc60a5c4918a5a`), edge-bff `a7744449`, screener-worker `6667903d`.
 Diuji oleh pembuatnya saja: tes rumus baru (I61 7, I62 5, Flow 7, nilai hitung tangan dan implementasi Pine kedua),
-Terminal vitest 1225, Screener dan Backtest page suites, gerbang look-ahead hijau, backtest-worker 294 dari 296 dan
-screener-worker 150 dari 152 (dua tes batas heap/OOM gagal di container ini, sama di `main`; CI `main` hijau), tes
-edge-bff release, bundle publik dan halaman lab 123, cek registri, dan gambar keenamnya di build lab Terminal pada data
-sintetis di browser. Belum: cek di beta dengan data asli (Part A langkah 12) dan cek pertama oleh agen lain (RECHECK.md
-`feature/alpha-indicators-I61-I62`, `feature/alpha-indicators-FL53-FL56`). Deploy beta menunggu konfirmasi user
-(AGENTS.md "Deploys"; urutan: cek M340, upload backtest-worker, fast-forward `main`).
+Terminal vitest 1225, Screener dan Backtest page suites, gerbang look-ahead hijau (lokal dan CI), backtest-worker 294
+dari 296 dan screener-worker 150 dari 152 lokal (dua tes batas heap/OOM gagal di container ini, sama di `main`; hijau di
+CI), tes edge-bff release, bundle publik dan halaman lab 123, cek registri, gambar keenamnya di build lab Terminal pada
+data sintetis di browser; sesudah deploy: pengunjung kedua situs mendapat build publik, file lab 404, bundle publik
+tanpa nama atau id keenamnya. Belum: cek admin di beta dengan data asli (Part A langkah 12, termasuk round trip layout
+CRIT-1 untuk indikator lab) dan cek pertama oleh agen lain (RECHECK.md `feature/alpha-indicators-I61-I62`,
+`feature/alpha-indicators-FL53-FL56`, menunggu persetujuan user untuk satu ronde cek).

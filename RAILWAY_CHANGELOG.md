@@ -1,5 +1,34 @@
 # Railway changelog
 
+## 2026-12-06 — The beta on `9b2e03f9`: six lab indicators (EXEC-ALPHA-INDICATORS: I61, I62, FL53-FL56) for the admin on the beta; backtest-worker uploaded; the live site unchanged on `c5ddd6a5`
+
+- **The user's words (2026-12-06):** asked with context (the shared workers change for both sites and saved screens are
+  re-reviewed once, the live pages unchanged, the order M340 check, backtest-worker upload, `main` fast-forward): "Ok go
+  deploy ke beta kalau CI hijau".
+- **Before:** no deployment waiting or building. The beta was on `a1cc0a6` (`edge-bff` `4308dcbb` SUCCESS 10:28 UTC,
+  another session's push of the Broker P&L inventory and filter strips; no entry of its own here), merged into this
+  branch first (`9b2e03f9`, conflicts in the records only).
+- **CI of `9b2e03f9`, every run green before the uploads:** Backtest look-ahead gate 47641508974, Backend tests
+  47641509154, Generated files 47641508984, image builds 47641509101, record statuses 47641508953 (the branch push);
+  the `main` push's runs: page smoke 47645027193, image builds 47645027166 and record statuses 47645027233 green, the
+  look-ahead gate, Backend tests and Generated files read to their end after the deploy (below).
+- **M340 check** (`scripts/restart_postgres.py`, check mode, 11:39 UTC): `user_runs` `edge_jobs` 0, `orc_turns` 0,
+  active statements 0 (its REFUSED verdict concerns a restart, not asked: crons due).
+- **Order (worker first):**
+  1. **backtest-worker `9c21ed69`** SUCCESS 11:39 UTC: CLI upload of `git archive 9b2e03f9` of its Dockerfile's COPY
+     paths with the Dockerfile (`railway up --path-as-root -p <project> -e dev`, with `RAILWAY_TOKEN` unset, ERRORS M589);
+     start line `engine_version="790e2b290cb40513"` (the tripwire's), `registry_version="04cc60a5c4918a5a"`.
+  2. **`main` `a1cc0a6` → `9b2e03f9`** 11:40 UTC (fast-forward): `edge-bff` `a7744449` and `screener-worker` `6667903d`
+     SUCCESS (its start at 11:40:22, the data swap at 11:41:13); the beta's `/version` names `9b2e03f9`, `/ready` 200.
+- **Checks:** `verification/edge_multiuser/live_smoke/http_smoke.py` on both sites: a visitor gets the public builds,
+  `lab_worker_file` and `lab_probe_file` 404 for `terminal-app` and `backtest-app`; the public bundles of the Terminal,
+  Backtest and Screener on both sites hold none of the six names or ids (the one match of "Block Money" is the released
+  FL09 "Block Money Candidate"). The admin's check on the beta (Part A step 12) is the user's.
+- **The live site:** unchanged on `c5ddd6a5`, `/ready` 200; it shares backtest-worker and screener-worker, which compute
+  the lab formulas only for an allow that holds them (the admin's on the beta).
+- **Rollback:** backtest-worker redeploy `2bc8bc9a`; edge-bff redeploy `4308dcbb` (`a1cc0a6`); screener-worker redeploy
+  `5660f73d`.
+
 ## 2026-12-06 — The beta on `d12e35db`: the Broker P&L page's beta reports (speed at 849 rows, the stock window's filters and search, the Universe filter, net lots by selection, a faster first stock open); terminal-publisher uploaded; the live site unchanged on `c5ddd6a5`
 
 - **The user's words (2026-12-06):** "better di-deploy all at once saja"; asked with context (push `main` to the beta's
