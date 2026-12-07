@@ -207,6 +207,88 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
     return { border:cs.borderTopColor, shadow:cs.boxShadow !== 'none', outline:cs.outlineStyle } });
   check('settings open control: no border line, soft shadow', !!R.focus && /rgba\(0, 0, 0, 0\)|transparent/.test(R.focus.border) && R.focus.shadow && R.focus.outline === 'none', R.focus);
   await ctx.close() }
+/* EXEC-INV-AUTO (user 2026-12-07, "B, B"; AGENTS.md "EDGE Terminal look": a new switch and control row enter the check):
+   - each box's period is one switch "Select on chart" (track 30 x 17, knob 13, the knob in the middle of its track, off
+     by default), its head one line, the Auto control of FL52 included once its list is the user's;
+   - the choices mark the selected one with a 2 px underline in the text colour (the others none), bold; Cost lines is a
+     checkbox;
+   - a box's height is its content's (no empty space under the rows): Top 3 shorter than Top 10, the last row's bottom at
+     the box's bottom (2 px for the border), unless the box reached the pane and scrolls;
+   - the legend row of FL51 and FL52 has a box button between Save as preset and Remove, on the row's line, pressed while
+     the box shows; it hides and shows the box; a row without a box has none;
+   - the right panel's Broker inventory starts with 7 brokers on Auto; after a chip's × the Auto control shows after the
+     chips (in the chips' grid: a row's line, a column's start, a chip's height), and brings 7 back. */
+{ const ctx = await b.newContext({ viewport:{ width:1440, height:1300 } }), p = await ctx.newPage(); p.on('pageerror', e => errs.push('inv ' + e.message));   // a tall window: the price pane holds the boxes unscrolled beside FL03's pane
+  await p.addInitScript(() => { if (!sessionStorage.getItem('i')) { sessionStorage.setItem('i', '1'); localStorage.setItem('ml.broker.collapsed', '0');
+    localStorage.setItem('ml.ind.v1', JSON.stringify([{ def:'FL03', params:{} }, { def:'FL51', params:{ lines:true } }, { def:'FL52', params:{} }])) } });
+  await p.goto(origin + '/terminal-app/'); await p.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 }); await p.waitForTimeout(3500);
+  const I = R.invAuto = {};
+  const sw = def => p.evaluate(d => { const box = document.querySelector(`.ind-box[data-def="${d}"]`), s = box?.querySelector('.ldb-sw'); if (!s) return null;
+    const t = s.querySelector('.ldb-sw-t').getBoundingClientRect(), k = s.querySelector('.ldb-sw-t i').getBoundingClientRect(), head = box.querySelector('.ldb-head');
+    return { on:s.getAttribute('aria-checked'), role:s.getAttribute('role'), text:s.textContent.trim(), track:[+t.width.toFixed(1), +t.height.toFixed(1)], knob:[+k.width.toFixed(1), +k.height.toFixed(1)],
+      dy:+((k.top + k.height / 2) - (t.top + t.height / 2)).toFixed(2), left:+(k.left - t.left).toFixed(1), bg:getComputedStyle(s.querySelector('.ldb-sw-t')).backgroundColor,
+      headLines:new Set([...head.children].map(c => Math.round(c.getBoundingClientRect().top + c.getBoundingClientRect().height / 2))).size,
+      acts:new Set([...head.querySelector('.ldb-acts').children].map(c => Math.round(c.getBoundingClientRect().top + c.getBoundingClientRect().height / 2))).size } }, def);
+  for (const d of ['FL51', 'FL52']) { const s = I[d] = await sw(d);
+    check(`${d} box: one switch "Select on chart", off, 30 x 17 track, 13 px knob in its middle, head one line`, !!s && s.role === 'switch' && s.on === 'false' && s.text === 'Select on chart'
+      && s.track[0] === 30 && s.track[1] === 17 && s.knob[0] === 13 && s.knob[1] === 13 && Math.abs(s.dy) <= 0.5 && Math.abs(s.left - 2) <= 0.5 && s.headLines === 1 && s.acts === 1, s) }
+  I.seg = await p.evaluate(() => [...document.querySelectorAll('.ind-box[data-def="FL51"] .ldb-seg .ldb-btn')].map(x => { const cs = getComputedStyle(x);
+    return [x.textContent, x.classList.contains('on'), cs.borderBottomWidth, cs.borderBottomColor, cs.color, cs.fontWeight] }));
+  I.text = await p.evaluate(() => getComputedStyle(document.querySelector('.ind-box .ldb-head b')).color);
+  check('Loaders choices: the selected one underlined 2 px in the text colour and bold, the others not', I.seg.length >= 8 && I.seg.every(([, on, w, c, col, fw]) => on
+    ? w === '2px' && c === I.text && col === I.text && +fw >= 600 : c === 'rgba(0, 0, 0, 0)' || c === 'transparent'), I.seg);
+  I.chk = await p.evaluate(() => { const c = document.querySelector('.ind-box[data-def="FL51"] .ldb-chk input'); return c ? { type:c.type, on:c.checked, text:c.parentElement.textContent.trim() } : null });
+  check('Loaders Cost lines is a checkbox, on', !!I.chk && I.chk.type === 'checkbox' && I.chk.on && I.chk.text === 'Cost lines', I.chk);
+  /* the box fits its content */
+  const fit = def => p.evaluate(d => { const box = document.querySelector(`.ind-box[data-def="${d}"]`), sc = box.querySelector('.ldb-scroll'), last = sc.lastElementChild.getBoundingClientRect(), r = box.getBoundingClientRect();
+    return { h:Math.round(r.height), gap:+(r.bottom - last.bottom).toFixed(1), scrolls:sc.scrollHeight > sc.clientHeight + 1, rows:box.querySelectorAll('.ldb-t tbody tr:not(.ldb-grp)').length } }, def);
+  const top = async n => { await p.click(`.ind-box[data-def="FL51"] [data-param="top"][data-v="${n}"]`); await p.waitForTimeout(400); return fit('FL51') };
+  I.top10 = await top('10'); await p.screenshot({ path:`${SP}/look11_inv_loaders_top10.png`, clip:await p.locator('.ind-box[data-def="FL51"]').boundingBox() });
+  I.top3 = await top('3'); await p.screenshot({ path:`${SP}/look11_inv_loaders_top3.png`, clip:await p.locator('.ind-box[data-def="FL51"]').boundingBox() });
+  check('Loaders box fits its rows: Top 3 shorter than Top 10, no space under the last row', I.top3.h < I.top10.h && I.top3.gap <= 2 && (I.top10.scrolls || I.top10.gap <= 2) && !I.top3.scrolls, I);
+  I.inv7 = await fit('FL52');
+  for (let k = 0; k < 4; k++) { await p.click('.ind-box[data-def="FL52"] [data-rmb]'); await p.waitForTimeout(250) }
+  I.inv3 = await fit('FL52'); I.inv3.sw = await sw('FL52');
+  I.inv3.auto = await p.evaluate(() => !!document.querySelector('.ind-box[data-def="FL52"] .ldb-auto'));
+  await p.screenshot({ path:`${SP}/look11_inv_fl52_user3.png`, clip:await p.locator('.ind-box[data-def="FL52"]').boundingBox() });
+  check('Broker Inventory box: 7 on Auto, 3 after three removals shorter, fitted, Auto shown on the head line', I.inv7.rows === 7 && I.inv3.rows === 3 && I.inv3.h < I.inv7.h
+    && I.inv7.gap <= 2 && I.inv3.gap <= 2 && I.inv3.auto && I.inv3.sw.headLines === 1 && I.inv3.sw.acts === 1, I);
+  await p.click('.ind-box[data-def="FL52"] .ldb-auto'); await p.waitForTimeout(400);
+  I.back = await fit('FL52');
+  check('Broker Inventory Auto brings the 7 back', I.back.rows === 7 && !(await p.$('.ind-box[data-def="FL52"] .ldb-auto')), I.back);
+  /* the legend's box button */
+  const leg = def => p.evaluate(d => { const r = document.querySelector(`.ind-row[data-def="${d}"]`); if (!r) return null; const acts = [...r.querySelectorAll(':scope > [data-act]')].map(x => x.dataset.act);
+    const bx = r.querySelector(':scope > [data-act="box"]'), del = r.querySelector(':scope > [data-act="del"]'), mid = e => { const q = e.getBoundingClientRect(); return q.top + q.height / 2 };
+    return { acts, pressed:bx?.getAttribute('aria-pressed') ?? null, label:bx?.getAttribute('aria-label') ?? null, dy:bx ? +(mid(bx) - mid(del)).toFixed(2) : null,
+      shown:!document.querySelector(`.ind-box[data-def="${d}"]`)?.hidden } }, def);
+  const row51 = await p.locator('.ind-row[data-def="FL51"]').boundingBox(); await p.mouse.move(row51.x + 20, row51.y + row51.height / 2); await p.waitForTimeout(300);
+  I.leg = { FL51:await leg('FL51'), FL52:await leg('FL52'), FL03:await leg('FL03') };
+  await p.screenshot({ path:`${SP}/look11_inv_legend.png`, clip:{ x:row51.x - 4, y:row51.y - 30, width:Math.min(900, row51.width + 220), height:row51.height + 60 } });
+  for (const d of ['FL51', 'FL52']) { const L = I.leg[d], k = L.acts.indexOf('box');
+    check(`${d} legend: a box button before Remove (after Settings and Save as preset), on the row's line, pressed while shown`, k > 0 && L.acts[k + 1] === 'del' && k > L.acts.indexOf('cfg')
+      && L.pressed === 'true' && L.label === 'Hide the box' && Math.abs(L.dy) <= 0.5 && L.shown, L) }
+  check('a legend row without a box has no box button', !!I.leg.FL03 && !I.leg.FL03.acts.includes('box'), I.leg.FL03);
+  await p.click('.ind-row[data-def="FL51"] > [data-act="box"]'); await p.waitForTimeout(300); I.hid = await leg('FL51');
+  await p.click('.ind-row[data-def="FL51"] > [data-act="box"]'); await p.waitForTimeout(300); I.shownAgain = await leg('FL51');
+  check('the legend box button hides and shows the box', !I.hid.shown && I.hid.pressed === 'false' && I.hid.label === 'Show the box' && I.shownAgain.shown && I.shownAgain.pressed === 'true', [I.hid, I.shownAgain]);
+  /* the right panel's Broker inventory */
+  const inv = p.locator('.st[data-sec="inv"]'); await inv.scrollIntoViewIfNeeded(); await p.waitForTimeout(200);
+  const panel = () => p.evaluate(() => { const chips = [...document.querySelectorAll('#invLegend .rp-chip')], a = document.querySelector('#invLegend .rp-auto'), mid = e => { const q = e.getBoundingClientRect(); return q.top + q.height / 2 };
+    /* the chips sit in a grid of three: Auto after the last chip, in a chip's row line (its middle on a row's middle) and
+       its start on a column's start */
+    const rows = [...new Set(chips.map(mid))], last = chips.at(-1);
+    return { n:chips.length, hint:document.getElementById('invHint').textContent, auto:a ? { h:Math.round(a.getBoundingClientRect().height),
+      dy:+Math.min(...rows.map(m => Math.abs(m - mid(a))), Math.abs(mid(last) + (rows.length > 1 ? rows[1] - rows[0] : 26) - mid(a))).toFixed(2),
+      dx:+Math.min(...chips.map(c => Math.abs(c.getBoundingClientRect().left - a.getBoundingClientRect().left))).toFixed(2), after:a.getBoundingClientRect().top >= last.getBoundingClientRect().top - 1 } : null } });
+  I.panel = await panel(); await p.screenshot({ path:`${SP}/look11_inv_panel.png`, clip:await inv.boundingBox() });
+  await p.click('#invLegend [data-rm]'); await p.waitForTimeout(300); I.panelUser = await panel();
+  await p.screenshot({ path:`${SP}/look11_inv_panel_user.png`, clip:await inv.boundingBox() });
+  I.autoInk = await ink(p, '#invLegend .rp-auto');
+  await p.click('#invLegend .rp-auto'); await p.waitForTimeout(300); I.panelBack = await panel();
+  check('right panel Broker inventory: 7 on Auto; after a ×, Auto after the chips at a chip\'s height and line, its text centred; Auto brings 7 back',
+    I.panel.n === 7 && / · Auto · /.test(I.panel.hint) && !I.panel.auto && I.panelUser.n === 6 && !!I.panelUser.auto && I.panelUser.auto.h === 22 && I.panelUser.auto.dy <= 0.5 && I.panelUser.auto.dx <= 1 && I.panelUser.auto.after
+    && !/Auto/.test(I.panelUser.hint) && (!I.autoInk || Math.abs(I.autoInk.above - I.autoInk.below) <= 1) && I.panelBack.n === 7 && !I.panelBack.auto, I);
+  await ctx.close() }
 /* EXEC-PINE-INDICATORS, checker round 1 (2026-11-23, C-3; AGENTS.md "EDGE Terminal look": a new control row enters the
    check): the colour box of an indicator drawn on the price chart (Bollinger Bands' last line, the box with Opacity,
    Thickness and Line style), on a wide screen, a laptop, a short window and the phone. The box is inside the window

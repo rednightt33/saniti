@@ -171,6 +171,9 @@ export interface Ctx {
   setFlowData: (combos: Combo[], flowFrom: number, more?: boolean, flowTo?: number) => void;
   setBrokerPanelData: (broker: MarketData['broker']) => void;
   refreshFlowIndicators: () => void;
+  /** EXEC-INV-AUTO: the view settled (500 ms): the indicators whose broker list follows it (FL52 on Auto) are computed
+      again when their `autoKey` changed (indicators.ts) */
+  refreshAutoBrokers?: () => void;
   /* EXEC-TERMINAL-FLOW-IND, live: the raw broker rows on the candles (worker.ts flowRowsOf), for the Flow indicators */
   flowRows?: FlowRows;
   /** QA M6: the broker files could not be loaded */
@@ -214,5 +217,10 @@ export interface BrokerShared {
   ready(): boolean;                                     // the broker data has arrived
   brokers(): string[];                                  // every broker code of the data
   selected(): string | null;
-  ensureDefaults(): void;                               // no broker chosen: the three largest net buyers of the last 20 sessions
+  ensureDefaults(): void;                               // no broker chosen: live, the default list of the view (EXEC-INV-AUTO)
+  /** EXEC-INV-AUTO (Q1 = B): the default brokers of the sessions from..to, 4 movers + 3 sellers, on an investor and board
+      choice (null: every one), from the broker data and the daily closes (data/invPick.ts) */
+  autoPick(from: string, to: string, investors: string[] | null, boards: string[] | null): string[];
+  /** whether the panel's list follows the rule (Q2 = B: until the user changes it) */
+  auto(): boolean;
 }
