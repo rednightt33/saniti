@@ -150,7 +150,10 @@ with no row had no non-regular trade (0, not missing).
 
 The broker basis (EXEC-BACKTEST-REVAMP P9, as Broker P&L UD122): the publisher's decisions of the run; before an action
 with status `terms` (ex date after `d`) the lots are multiplied by its factor, so `price` and `close` are on one basis;
-an action with status `pending` or `unresolved` after `d` leaves `prem_pct` null for that stock's earlier rows.
+an action with status `pending` or `unresolved` after `d` leaves `prem_pct` null for that stock's earlier rows. Check
+C1207 (B01): a broker step row (the session a split's broker lots change basis on before its ex date, publisher.py
+broker_step) is a `terms` row like any other, so the rows before it are scaled and those from it are not (PBSA's Nego
+rows before 2026-09-01: price ÷ 2, premium median +107.5 % before the fix, +3.75 % after).
 
 The page's weighted premium of a stock over a window (b5) is Σ (`prem_pct` × `value`) ÷ Σ `value` over its rows with a
 premium, each row against its own day's close; the exact per-crossing premium of the spec is known only for `single` rows.

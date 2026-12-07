@@ -831,7 +831,10 @@ lowered) and today's broker classification on every date (FL34, user decision 5)
 from terminal-api's `brokers` reference. P9 (option A; user 2026-11-16 "A dulu", "opsi A"; ERRORS M450, M458 item 2):
 the lots are put on the published prices' basis first (`datafile.ts brokerBasis`, `onPriceBasis`: the events file's
 `basis` block, per price-affecting action its factor and status, written by the publisher, `publisher.py broker_basis`;
-the lots of every date before a `terms` action are multiplied by its factor, rupiah unchanged). A broker-price value
+the lots of every date before a `terms` action are multiplied by its factor, rupiah unchanged; check C1207 B01: a
+broker step row, the session a split's or bonus share's broker lots change basis on before its ex date, found in the
+data by `publisher.py broker_step` and keyed on that session with the action's factor and `decided`, is read the same
+way, so only the lots before it are scaled and a value across it before `decided` takes the traded lots). A broker-price value
 (family "Buy VWAP & Implied Cost" or a price unit) is then empty only where its window reads a bar whose basis the
 data up to that bar leaves unsettled (`apps/backtest-worker/src/basis.ts`): a bar whose Regular-board broker VWAP is
 outside its own low and high (1 %), or an action inside the window whose basis is pending, unresolved, or whose close

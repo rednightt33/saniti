@@ -120,6 +120,20 @@ Untuk setiap baris Feature 05 (saham, tanggal, broker, investor, Regular):
   keputusan waran membuat `refresh_feature_09` menolak seluruh kiriman).
   - Contoh hitung tangan (saham HNDB, rights issue `terms` faktor 2, ex hari ke-3): beli 10 lot @ Rp 200 sebelum ex
     menjadi 20 lot @ Rp 100; jual 4 lot @ Rp 250 menjadi 8 lot @ Rp 125; pada hari ex beli 8 @ Rp 90 tidak diubah.
+  - **Titik ganti basis yang bukan tanggal ex** (cek C1207, temuan B01, 7 Des 2026): Stockbit menyesuaikan split dan
+    saham bonus pada setiap baris yang diambil sesudah aksinya. Bila rentang broker diunduh ulang sesudah aksi, lot
+    sebelum awal rentang itu tetap di basis lama. PBSA (split 1:2, ex 14 Okt 2026): VWAP Regular ÷ close 1,97-2,03 setiap
+    sesi sampai 31 Agu 2026, 0,98-1,01 mulai 1 Sep 2026 (30 sesi sebelum ex). Jendela 21 hari di sekitar tanggal ex
+    hanya melihat satu basis, jadi aksinya `same` dan lot sebelum 1 Sep tidak pernah dikalikan 2. Sekarang publisher
+    mencari sesi tempat rasio itu melompat sebesar faktor aksinya (`broker_step`, hanya split, reverse split, saham bonus
+    dan dividen saham dengan faktor minimal 1,1, mulai dari tanggal ex aksi sebelumnya, paling jauh 730 hari) dan
+    menulisnya sebagai baris basis sendiri: tanggalnya 1 Sep 2026, status `terms`, faktor 2, `decided` sama dengan
+    aksinya (4 Nov 2026); baris aksinya tetap `same`. Rumus di atas tidak berubah: lot sebelum 1 Sep × 2 dan harga ÷ 2.
+    Diukur di dev atas semua split, reverse split dan saham bonus sejak 2021: hanya PBSA yang berubah. Akibatnya untuk
+    PBSA per 9 Nov 2026 (harga terakhir Rp 276): YTD 50 dari 95 broker-side berubah, lot yang dipegang 1.940.166 →
+    3.263.841 lot, rata-rata biaya Rp 802,64 → Rp 547,09, status XA-D berubah; 6M 16 dari 69 berubah, lot 1.121.907 →
+    1.531.503, biaya Rp 464,32 → Rp 365,37; 3M 10 dari 63 berubah, lot 793.025 → 805.537, biaya Rp 334,57 → Rp 333,56,
+    status YB-D berubah; 1M dan 20D tidak berubah (`verification/broker_basis_step/`).
 
 ## 4. Jalan setiap broker-side
 

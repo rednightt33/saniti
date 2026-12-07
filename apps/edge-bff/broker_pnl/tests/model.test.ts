@@ -44,6 +44,12 @@ describe('the walk of one broker-side (CONTRACT.md 4)', () => {
     expect(Array.from(s.px)).toEqual([0, 500, 550, 1200, 1050, 900, 950]);
     expect(M.factorAt(M.basisOf(hand.basis), '2026-01-07')).toBe(2);
     expect(M.factorAt(M.basisOf(hand.basis), '2026-01-08')).toBe(1);
+    // check C1207 (B01): a broker step row (the lots change basis on 2026-01-07, before the split's ex date 2026-01-09:
+    // a range downloaded again after it) is a terms row keyed on the step, the split's own row same: the factor applies
+    // to the dates before the step only, as the publisher writes it (publisher.py broker_step)
+    const step = { columns: ['ex', 'type', 'factor', 'status', 'step_of'], ex: ['2026-01-07', '2026-01-09'], type: ['STOCK_SPLIT', 'STOCK_SPLIT'],
+      factor: [2, 1], status: ['terms', 'same'], step_of: ['2026-01-09', null] } as any;
+    expect(['2026-01-06', '2026-01-07', '2026-01-08', '2026-01-09'].map(d => M.factorAt(M.basisOf(step), d))).toEqual([2, 1, 1, 1]);
     expect(prep.sides.map(x => x.key)).toEqual(['XA-D']);              // XB-F netted to 0: no side
     expect(prep.tv[6]).toBe(8 * 100 * 950 + 4 * 100 * 900);             // but its buy value is traded value
   });

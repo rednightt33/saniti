@@ -122,6 +122,12 @@ dipakai. Bila hanya tanggal harga yang bergeser, file ini tidak ditulis ulang.
   sesudah hari itu (lot × faktor, seperti Broker P&L).
 - **Premi** = (harga rata-rata ÷ close Regular **hari yang sama** − 1) × 100 (D-08: prototipe memakai close terakhir).
   Kosong bila tidak ada close hari itu, atau bila basis aksi korporasi sesudahnya masih pending.
+- **Titik ganti basis lot** (cek C1207, temuan B01): bila lot broker sebuah split berganti basis bukan di tanggal ex
+  (rentang broker diunduh ulang sesudah aksi), publisher menemukan sesi gantinya dari data (VWAP Regular ÷ close melompat
+  sebesar faktor) dan memakai faktor itu untuk hari-hari sebelum sesi tersebut saja. PBSA (split 1:2, ex 14 Okt 2026, lot
+  baru disesuaikan mulai 1 Sep 2026): 40 baris Nego sebelum 1 Sep (Rp 255,4 miliar) dulu berharga 2× close dengan premi
+  +34,8 % sampai +210,8 % (median +107,5 %); sekarang harga ÷ 2, lot × 2, premi −32,6 % sampai +55,4 % (median +3,75 %).
+  Contoh 22 Jul 2026: harga 695 → 347,5, close 402,5, premi +72,67 % → −13,66 %.
 - **single** = tepat 1 transaksi beli dan 1 jual: baris itu memang satu crossing, harganya harga crossing itu. Pada 60
   tanggal terakhir 3.517 dari 7.142 baris single.
 - **Asing/domestik di sisi crossing** = jenis investor klien di baris itu (keputusan 11), bukan asal broker.
