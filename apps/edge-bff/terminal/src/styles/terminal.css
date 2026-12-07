@@ -1634,6 +1634,24 @@ html.fit .chart-legend .ind-row{min-height:24px}
   .symbol-pill{padding:0 8px}
   .lay-btn{max-width:84px;padding:0 6px}
 }
+/* C1207-J02: the same steps taken by measure (app/toolbarFit.ts), as the bar's content needs them: an intraday chart's
+   timeframes and Session lines pill on a bar of any width above 900 px of window */
+.tvbar.tb-fit1 .ind-btn > span:not(.ev-lock){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.tvbar.tb-fit1 .mk-search kbd{display:none}
+.tvbar.tb-fit1 .lay-btn{max-width:120px}
+.tvbar.tb-fit2 .divider{margin:0 1px}
+.tvbar.tb-fit2 .symbol-pill{padding:0 8px}
+.tvbar.tb-fit2 .lay-btn{max-width:84px;padding:0 6px}
+.tvbar.tb-fit2 .seg-pill button{padding:0 7px}
+.ses-pill .pt-ico{display:none;flex:none;color:var(--text-2)}
+.tvbar.tb-fit3 .ses-pill{gap:6px;padding:0 5px 0 8px}
+.tvbar.tb-fit3 .ses-pill .pt-ico{display:block}
+.tvbar.tb-fit3 .ses-pill .pt-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.tvbar.tb-fit4 .timeframes button{padding:0 5px}
+/* C1207-J03: the bar's controls keep their own width; only the search box gives way (to its icon). A button that could
+   shrink lost the width its semibold label keeps (data-text) while the bar was full and took it back when its window
+   opened: Indicators grew 1 px and moved every control after it (the + button was squeezed from 30 to 25.7 px too) */
+.tvbar > :not(.mk-search):not(.series-tabs){flex-shrink:0}
 
 /* EXEC-TERMINAL-LOOK-3 (user 2026-11-06: A "disamakan saja dengan B dari sisi ukuran dan lain-lain"; "kotaknya ini bisa
    disamakan saja dengan posisi flow timeline"): a pane row reaches its y-axis (indicators.ts placeRow sets its right

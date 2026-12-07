@@ -352,6 +352,11 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
       acts:[...r.querySelectorAll(':scope > [data-act]')].map(x => x.dataset.act) } });
   /* the legend reads the candle under the pointer (the last candles have no broker data yet): a candle in the middle */
   const cb = await p.locator('#chart').boundingBox(), at = async () => { await p.mouse.move(cb.x + cb.width * 0.6, cb.y + cb.height * 0.5); await p.waitForTimeout(300) };
+  /* C1207-I03: at the default candle, the last one (the prices run past the broker data), the row still names its 7
+     brokers, each with its auto mark (a Keep at the default place), and its note says why there is no value */
+  I.late = await row(); I.lateNote = await p.evaluate(() => document.querySelector('.ind-row[data-def="FL23"] > b .flow-nodata-tip')?.textContent || '');
+  check('C1207-I03: FL23 at the last candle (no broker data yet) names its 7 brokers with their auto marks (14 px, in the label\'s line) and says "No broker data yet"', !!I.late
+    && I.late.labels.length === 7 && I.late.marks.length === 7 && I.late.marks.every(m => m[1] === 14 && Math.abs(m[2]) <= 0.5) && /No broker data yet/.test(I.lateNote), { row:I.late, note:I.lateNote });
   await at(); I.row = await row();
   const saved = () => p.evaluate(() => (JSON.parse(localStorage.getItem('ml.ind.v1') || '[]').find(o => o.def === 'FL23') || {}).params || {});
   I.converted = await saved();
@@ -369,6 +374,67 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
   check('FL23: converted once: after a reload the kept broker is still saved (no mark), the others marked auto', !!I.reopened && I.reopened.labels[0] === kb && !I.reopened.marks.some(m => m[0] === kb)
     && Array.isArray(I.reopenedParams.brokers) && I.reopenedParams.brokers.includes(kb), { row:I.reopened, params:I.reopenedParams });
   await ctx.close() }
+/* Check C1207 (2026-12-07; AGENTS.md "EDGE Terminal look": a box, a control row, the toolbar):
+   - J01: FL51's and FL52's boxes on their default places on a phone (390 px), at 768 and at 1280 x 800 with the right panel
+     open, and at 1440: apart, inside the chart, every control of each box on top where it shows (its middle hits the box);
+   - J04: a box shorter than its rows (the Loaders box, Top 10) ends under a whole row (no row crosses the table's bottom
+     edge), and its table scrolls and stays scrolled (placeBox ran on every scroll event and set it back to the top);
+   - J02: the toolbar at 1280 and 1440 with the right panel open, on D and on 1H (more timeframes, the Session lines
+     pill): no control past the bar's edge, the search box at least 40 px with its icon seen, the Session lines pill named
+     by its words or, on a full bar, its mark;
+   - J03: the Indicators and Events buttons as wide open as closed on that full bar, the controls after them unmoved. */
+for (const [nm, opt] of [['phone', devices['iPhone 13']], ['t768', { viewport:{ width:768, height:1000 } }], ['s1280', { viewport:{ width:1280, height:800 } }], ['d1440', { viewport:{ width:1440, height:900 } }]]) {
+  const ctx = await b.newContext(opt), p = await ctx.newPage(); p.on('pageerror', e => errs.push('c1207 ' + nm + ' ' + e.message));
+  await p.addInitScript(() => { if (!sessionStorage.getItem('j')) { sessionStorage.setItem('j', '1'); localStorage.setItem('ml.broker.collapsed', '0');
+    localStorage.setItem('ml.ind.v1', JSON.stringify([{ def:'FL51', params:{ lines:true, top:'10' } }, { def:'FL52', params:{} }])) } });
+  await p.goto(origin + '/terminal-app/'); await p.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 }); await p.waitForTimeout(3500);
+  const J = (R.c1207 ||= {})[nm] = {};
+  J.boxes = await p.evaluate(() => {
+    const st = document.querySelector('.chart-legend').parentElement.getBoundingClientRect();
+    const one = d => { const b = document.querySelector(`.ind-box[data-def="${d}"]`); if (!b || b.hidden) return null; const r = b.getBoundingClientRect(), sc = b.querySelector('.ldb-scroll'), sr = sc?.getBoundingClientRect();
+      const ctl = [...b.querySelectorAll('button, select, input, label.ldb-dd')].filter(e => { const q = e.getBoundingClientRect(); if (!q.width || !q.height) return false; const cy = q.top + q.height / 2;
+        return cy > r.top && cy < r.bottom && (!sc || !sc.contains(e) || (cy > sr.top && cy < sr.bottom)) });
+      const name = e => e.dataset.param || e.dataset.act || e.dataset.rmb || e.dataset.keep || e.dataset.broker || e.className || e.tagName;
+      const blocked = ctl.filter(e => { const q = e.getBoundingClientRect(), t = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); return !t || !b.contains(t) }).map(name);
+      return { r:[r.left, r.top, r.right, r.bottom].map(Math.round), n:ctl.length, blocked, inside:r.left >= st.left - 0.5 && r.right <= st.right + 0.5 && r.top >= st.top - 0.5 && r.bottom <= st.bottom + 0.5 } };
+    return { FL51:one('FL51'), FL52:one('FL52') } });
+  { const a = J.boxes.FL51, c = J.boxes.FL52, apart = !!a && !!c && (a.r[2] <= c.r[0] || c.r[2] <= a.r[0] || a.r[3] <= c.r[1] || c.r[3] <= a.r[1]);
+    check(`C1207-J01 (${nm}): the Loaders and Broker Inventory boxes apart, inside the chart, every control on top where it shows`, apart && a.inside && c.inside && !a.blocked.length && !c.blocked.length && a.n > 0 && c.n > 0, J.boxes) }
+  if (nm !== 'd1440') await p.screenshot({ path:`${SP}/look11_c1207_boxes_${nm}.png` });
+  J.cut = await p.evaluate(() => { const sc = document.querySelector('.ind-box[data-def="FL51"] .ldb-scroll'), sr = sc.getBoundingClientRect();
+    return { scrolls:sc.scrollHeight > sc.clientHeight + 1, crossing:[...sc.querySelectorAll('tr, .ldb-foot')].filter(e => { const q = e.getBoundingClientRect(); return q.top < sr.bottom - 0.5 && q.bottom > sr.bottom + 0.5 }).map(e => e.textContent.trim().slice(0, 24)) } });
+  if (J.cut.scrolls) {
+    if (nm !== 'phone') { const sb = await p.locator('.ind-box[data-def="FL51"] .ldb-scroll').boundingBox(); await p.mouse.move(sb.x + sb.width / 2, sb.y + sb.height / 2);
+      for (let k = 0; k < 3; k++) { await p.mouse.wheel(0, 60); await p.waitForTimeout(120) } await p.waitForTimeout(300);
+      J.cut.wheel = await p.$eval('.ind-box[data-def="FL51"] .ldb-scroll', e => e.scrollTop) }
+    J.cut.kept = await p.evaluate(async () => { const e = document.querySelector('.ind-box[data-def="FL51"] .ldb-scroll'); e.scrollTop = 40; await new Promise(r => setTimeout(r, 300)); return e.scrollTop });
+  }
+  check(`C1207-J04 (${nm}): a Loaders box shorter than its rows ends under a whole row, its table scrolls (wheel) and stays scrolled`,
+    !J.cut.scrolls || (!J.cut.crossing.length && J.cut.kept === 40 && (nm === 'phone' || J.cut.wheel > 0)), J.cut);
+  if (nm === 's1280' || nm === 'd1440') {
+    const tb = () => p.evaluate(() => { const bar = document.querySelector('.main-col .tvbar'), br = bar.getBoundingClientRect(), s = document.getElementById('symSearch'), sq = s?.getBoundingClientRect(), sv = s?.querySelector('svg')?.getBoundingClientRect();
+      return { over:bar.scrollWidth - bar.clientWidth, past:[...bar.children].filter(c => c.offsetWidth && c.getBoundingClientRect().right > br.right + 0.5).map(c => c.id || c.className),
+        search:sq ? +sq.width.toFixed(1) : null, icon:!!sv && sv.width >= 12 && sv.left >= sq.left && sv.right <= sq.right, steps:[...bar.classList].filter(c => c.startsWith('tb-fit')).length,
+        /* the Session lines pill names itself: its words, or on a full bar its mark */
+        ses:(() => { const q = document.getElementById('sessionPill'); if (!q) return null; const w = s => { const e = q.querySelector(s); return e ? e.getBoundingClientRect().width : 0 }; return w('.pt-label') > 1 || w('.pt-ico') >= 12 })() } });
+    J.tbD = await tb();
+    const lefts = () => p.evaluate(() => ['indBtn', 'evBtn', 'modeGroup', 'symSearch', 'fullBtn'].map(i => document.getElementById(i)?.getBoundingClientRect()).map(r => r ? +r.left.toFixed(2) : null));
+    J.open = {};
+    for (const id of ['indBtn', 'evBtn']) {
+      const w0 = await p.$eval('#' + id, e => e.getBoundingClientRect().width), l0 = await lefts();
+      await p.click('#' + id); await p.mouse.move(2, 2); await p.waitForTimeout(300);
+      const w1 = await p.$eval('#' + id, e => e.getBoundingClientRect().width), l1 = await lefts();
+      J.open[id] = { w0:+w0.toFixed(2), w1:+w1.toFixed(2), moved:l0.map((v, k) => v === null || l1[k] === null ? 0 : +Math.abs(v - l1[k]).toFixed(2)) };
+      await p.keyboard.press('Escape'); await p.waitForTimeout(250);
+    }
+    check(`C1207-J03 (${nm}, right panel open): Indicators and Events as wide open as closed (0.5 px), nothing after them moved`, Object.values(J.open).every(o => Math.abs(o.w1 - o.w0) <= 0.5 && o.moved.every(d => d <= 0.5)), J.open);
+    await p.click('[data-timeframe="1h"]'); await p.waitForTimeout(3000); J.tbH = await tb();
+    await p.screenshot({ path:`${SP}/look11_c1207_toolbar_${nm}_1h.png`, clip:{ x:0, y:0, width:opt.viewport.width, height:56 } });
+    check(`C1207-J02 (${nm}, right panel open): on D and 1H no toolbar control past the bar's edge, the search box at least 40 px with its icon`,
+      [J.tbD, J.tbH].every(t => t.over <= 0 && !t.past.length && t.search >= 40 && t.icon && t.ses !== false) && J.tbH.ses === true, { D:J.tbD, H1:J.tbH });
+  }
+  await ctx.close();
+}
 /* EXEC-PINE-INDICATORS, checker round 1 (2026-11-23, C-3; AGENTS.md "EDGE Terminal look": a new control row enters the
    check): the colour box of an indicator drawn on the price chart (Bollinger Bands' last line, the box with Opacity,
    Thickness and Line style), on a wide screen, a laptop, a short window and the phone. The box is inside the window
