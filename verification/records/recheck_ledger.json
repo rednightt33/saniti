@@ -17454,6 +17454,55 @@
    "author_test": "look check WK1 at 1440, 1000, 390 px (fails with the docked picker), 96/96",
    "recheck_action": "On the beta open the Broker picker, Add to the layers and the working set in every window at desktop, tablet and phone widths: whole in view, the window unmoved, Escape gives the focus back. Look for another popover docked inside a window (Custom dates, the stock search, Alt+B).",
    "evidence": "a4f961df; ERRORS M609"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-MULTI-TIMEFRAME",
+   "fix_commits": [
+    "cb827f13",
+    "f8313907",
+    "7c2bf5a4"
+   ],
+   "runs_on": "branch",
+   "key": "feature/multi-timeframe-data",
+   "status": "to_check",
+   "from": "feature",
+   "area": "Fitur: Backtest dan Screener intraday (EXEC-MULTI-TIMEFRAME)",
+   "finding_id": "MULTI-TIMEFRAME-F1",
+   "title": "Intraday data for the Backtest and the Screener: the publisher's intraday-{tf} cross-sectional files and terminal-api /state intraday",
+   "finding": "Check on dev after the publisher and terminal-api deploy: one xsection file per intraday timeframe (intraday-5m, 15m, 1h, 4h; derived from price_stock_idx_intraday_quality, no list in code) with the newest 1,500 bars of every published ticker, IHSG included, ordered by ticker then time; each ticker's first, last, rows, last_session, daily_last_session and lagging (an intraday series older than the stock's last daily session, e.g. stopped after a split) against the daily table; sessions incomplete and before_depth from the quality table; bars_per_year from public.intraday_bars_per_year; the publisher's verify compares every file with SQL (counts, first, last, close sums). state.json and terminal-api /state carry intraday {tf: {through, bars_per_year}}; terminal_check passes; a daily run rebuilds only the files whose data changed; the first build is a large read (Postgres restart after it, AGENTS.md).",
+   "errors": [],
+   "fix_note": "apps/terminal-publisher/publisher.py (intraday_xsection_doc, intraday_xsection_plan, INTRADAY_TIMEFRAMES_SQL), apps/terminal-api/app/main.py (/state intraday), verification terminal_check",
+   "author_test": "publisher and terminal-api unit tests on the branch, by its author",
+   "recheck_action": "",
+   "evidence": ""
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-MULTI-TIMEFRAME",
+   "fix_commits": [
+    "6d797ade",
+    "9172e930"
+   ],
+   "runs_on": "branch",
+   "key": "feature/multi-timeframe-backtest",
+   "status": "to_check",
+   "from": "feature",
+   "area": "Fitur: Backtest dan Screener intraday (EXEC-MULTI-TIMEFRAME)",
+   "finding_id": "MULTI-TIMEFRAME-F2",
+   "title": "The Backtest on intraday bars (5m, 15m, 1h, 4h): as-of alignment, 2A, per-bar statistics, trials per timeframe",
+   "finding": "Check (apps/edge-bff/backtest/CONTRACT.md section 14): (1) a request without timeframe or with \"daily\" gives the same result and hashes as before (a golden run); (2) a run on 1h/5m bars reads each condition of a higher timeframe on its last bar completed by the bar's close, a daily price at the session's end, and broker data and corporate actions of session D only from the first bar of D+1 (decision 2A); try to find a value read before it is known (period ends inside a session, a stock missing sessions, a 4h bar closing at the session end, post-close trades to 16:15); (3) the ARA gap uses the previous session's close; an entry without the stock's bar at the next time buys at its next bar of the same session, never in the next session; (4) statistics per bar annualised with meta.bars_per_year (CAGR, Sharpe, Sortino, alpha, rolling window half a year of bars), weekday table per session; (5) trials: prior_trials and edge-bff owner_trials hold only the job's timeframe; (6) refusals with field and way out: INVALID_TIMEFRAME (a condition below the run, a broker condition on an intraday timeframe), CAPABILITY_REQUIRED (allow timeframe missing or narrower, fail closed for an old edge-bff), TIMEFRAME_UNAVAILABLE, PERIOD_AFTER_DATA, DATA_MISSING <ticker>.intraday; a portfolio leaves out a stock only when its entry needs the missing timeframe; (7) the real-data look-ahead check for one intraday timeframe; memory and result size on real 5m data (author measured synthetic: 1 year portfolio 416 MB peak, 5.0 MB).",
+   "errors": [],
+   "fix_note": "core timekey.ts, frames.ts, barsource.ts, engine.ts tickerCalc, conditions.ts conditionTimeframe/onFrame, stats/robustness/result per-bar annualisation, hash.ts; worker run.ts checkTimeframes/groupsOf/marketOf, load.ts, terminal.ts, validate.ts timeframesOf, access.ts kind timeframe, catalog.ts; edge-bff app/backtest.py timeframe_of/owner_trials",
+   "author_test": "worker suite 313/314 (M463 OOM local only), look-ahead gate with the intraday market (per bar and whole runs, self-tests for an early daily value and a broker value at session end), tests/intraday.test.ts 7, timeframe.test.ts; backtest page vitest 120 and tsc; edge-bff test_backtest 71 with the owner_trials timeframe test; synthetic 5m measurement",
+   "recheck_action": "",
+   "evidence": ""
   }
  ]
 }

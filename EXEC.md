@@ -19940,3 +19940,25 @@ deploy ditanyakan terpisah dengan konteks (F6).
   halaman Backtest vitest 120/120. Temuan data (dev, 2026-12-03/04): bar 5m terakhir IHSG 16:00, saham (BBCA) 16:10
   (perdagangan pasca-penutupan) — akhir sesi diambil yang paling akhir dari pasar dan saham itu, bukan pasar saja
   (kalau pasar saja, bar 4h siang BBCA dianggap selesai 16:05 padahal datanya sampai 16:15: bocoran masa depan).
+- F1 (2026-12-07, branch `cb827f13`, `f8313907`, `7c2bf5a4`): publisher `xsection/intraday-{tf}` (1.500 bar terakhir
+  per saham, IHSG ikut; daftar saham dengan `lagging` terhadap tabel harian; sesi `incomplete`/`before_depth` dari
+  tabel kualitas; `bars_per_year`), state.json dan terminal-api `/state` `intraday`, `terminal_check` mengikutinya.
+- F2 (2026-12-07, branch `9172e930`): Backtest intraday. Kontrak `timeframe` (permintaan, pratinjau, per kondisi:
+  sama atau lebih tinggi, UD147 B; kondisi broker selalu di bar harian), worker memuat bar timeframe uji + data harian
+  + timeframe lebih tinggi yang dibaca kondisi, allow `timeframe` (`backtest.timeframe`, tertutup bila tidak dikirim;
+  harian tidak pernah dikunci), `TIMEFRAME_UNAVAILABLE`/`INVALID_TIMEFRAME`; mesin: penyejajaran as-of (`frames.ts`,
+  "2A": broker hari D mulai bar pertama D+1), batas ARA dari close sesi sebelumnya, aksi korporasi per sesi, saham tanpa
+  bar di slot berikutnya beli di bar berikutnya miliknya pada sesi yang sama (asumsi bawaan rencana); statistik per bar
+  dengan bar per tahun run itu (UD148 B, UD150 B), jendela bergulir setengah tahun dalam bar, tabel hari per sesi;
+  trial per timeframe (hash varian dan garis strategi memuatnya; edge-bff `owner_trials` disaring per timeframe job).
+  terminal-api `/manifest` memuat `intraday`. Gerbang look-ahead: pasar intraday sintetis (1h, 4h, harian, broker,
+  Flow, PIT FL45) per bar dan per run, dengan tes-diri. Dokumen: `apps/edge-bff/backtest/CONTRACT.md` §14,
+  `BACKTEST_END_TO_END.md` §19. Tes: suite worker 313/314 (M463 OOM, lokal saja), look-ahead + intraday + timeframe
+  29/29, halaman Backtest vitest 120/120 + tsc, edge-bff 89, terminal-api 114. Diuji oleh penulisnya saja (ledger
+  RECHECK `feature/multi-timeframe-data`, `feature/multi-timeframe-backtest`, `to_check`).
+  - Ukuran (sintetis 5m, kontainer, sensitivitas dan 1.000 Monte Carlo): 1 tahun tunggal 0,9 s, puncak 244 MB, hasil
+    2,2 MB JSON; portofolio 12 saham 3,0 s, 416 MB, 5,0 MB; 3 tahun portofolio 10,5 s, 837 MB, 15,9 MB (batas
+    `BACKTEST_MAX_RESULT_BYTES` 32 MiB). Riwayat 5m sekarang ±5 bulan, jadi deret per bar tidak dipadatkan.
+  - **Bagian yang dibawa (pemilik: eksekusi ini).** Pemadatan kurva per bar untuk grafik: dikerjakan bila sebuah job
+    intraday berakhir `LIMIT_EXCEEDED` `max_result_bytes`, atau bila riwayat 5m mencapai 2 tahun (±Juli 2028), mana
+    yang lebih dulu. Ukuran dan memori pada data 5m nyata: di F5 sesudah deploy (dengan konfirmasi user).
