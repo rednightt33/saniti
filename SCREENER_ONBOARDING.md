@@ -111,7 +111,7 @@ same publication of the same data.
 | Market tables | `database/migrations/`, `DATABASE_SCHEMA.md` | FACT | Railway `Postgres` (sfo) | the source rows | — |
 | terminal-publisher | `apps/terminal-publisher/publisher.py` | FACT, the xsection writer included (`publish_xsection`, `publisher.py:1781`) | Railway cron, CLI upload, sfo | read-only DB login, bucket write credentials | serves readers |
 | Bucket `terminal-display` | written by the publisher | FACT | Railway bucket, sin | every published file | — |
-| terminal-api | `apps/terminal-api/app/` | FACT, `xsection` on `/state` and `POST /xsection` included (`bucket.py:51` `xsection_index`, `apps/terminal-api/app/main.py:1150` `xsection`) | FastAPI, CLI upload, sfo | bucket credentials, quotas, audit and service accounts (schema `terminal`) | streams a data file |
+| terminal-api | `apps/terminal-api/app/` | FACT, `xsection` on `/state` and `POST /xsection` included (`bucket.py:56` `xsection_index`, `apps/terminal-api/app/main.py:1156` `xsection`) | FastAPI, CLI upload, sfo | bucket credentials, quotas, audit and service accounts (schema `terminal`) | streams a data file |
 | Shared formulas | `apps/edge-bff/terminal/src/calc/indicators.ts`, `terminal/src/data/indRegistry.json` | FACT, unchanged by the Screener | TypeScript, imported | the indicator formulas and their registry (60 on 2026-12-06) | — |
 | Backtest shared core | `apps/edge-bff/backtest/src/core/` | FACT, unchanged by the Screener | TypeScript, imported | parameter contract (`registry.ts`), `Calc`, `compare`, patterns, file decoding (`datafile.ts`) | — |
 | Screener core | `apps/edge-bff/screener/src/core/` and its generator `apps/edge-bff/screener/scripts/build-screener-registry.mjs` | FACT | TypeScript imported by the worker; the page imports only `contract.ts` and `universe.ts` | contract, registry and metric catalog, validation, series path, transforms and patterns, evaluation, planner, universe and cross-section rules | defines an indicator formula |
@@ -270,8 +270,9 @@ The existing publisher is described in `BACKTEST_END_TO_END.md` section 4. What 
 - **Change detection by stamps (FACT).** A `daily` run republishes only what changed: price stamps per ticker-year,
   event stamps per ticker, broker by date (`Publisher.run`, `publisher.py:10`).
 - **Write order (FACT).** Data files, packs, the xsection files, manifests, reference files and their `refs` copies,
-  then `state.json` last with `finished_at`, `xsection` and `refs`; the order is `publisher.py:1129-1170`. terminal-api
-  and the workers treat a new `finished_at` as a new publication.
+  then `state.json` last with `finished_at`, `xsection` and `refs` (and, on the branch of EXEC-MULTI-TIMEFRAME F1,
+  `intraday`); the order is `publisher.py:1129-1170`. terminal-api and the workers treat a new `finished_at` as a new
+  publication.
 - **Verify mode (FACT, extended on the branch).** `verify` (`publisher.py:2796`) compares every manifest-listed file
   with SQL (rows, first and last date, a column sum), the xsection files too (`verify_xsection`, `publisher.py:2977`),
   and exits 1 on a mismatch (`publisher.py:1608`; test `test_verify_checks_the_xsection_files`).
@@ -283,7 +284,7 @@ The existing publisher is described in `BACKTEST_END_TO_END.md` section 4. What 
 | Key | `v1/xsection/<name>.<sha16>.json.gz` (`XSECTION_KEY = indexed_key('xsection')`, `publisher.py:183-189`): content-addressed by the first 16 hex of its sha256, never overwritten |
 | Body | one columnar document from `encode`: `schema_version`, `dataset` `xsection`, `name`, `units`, `means` (what each column and null mean), `columns`, equal-length arrays (`xsection_price_doc` `publisher.py:974`, `xsection_actions_doc` `publisher.py:1050`) |
 | Index | `state.json` `xsection: {name: {key, sha256, bytes, rows, as_of}}`, written before nothing else reads it (test `test_the_xsection_files_are_written_before_the_state_json_that_indexes_them`); `xsection_entries` (`publisher.py:1202`) keeps exactly what terminal-api's `xsection_index` serves (test `test_terminal_api_reads_the_index_as_written`) |
-| Rebuild | `XSECTION_REBUILT_BY` (`publisher.py:546`): `daily`, `backfill`, `packs` rebuild `price` and `actions`; `events` rebuilds `actions`; every other mode carries the entries forward (test `test_modes_that_do_not_rebuild_an_xsection_file_carry_its_entry_forward`). A file that fails to build keeps its previous entry, the rest of the run goes on, and the run exits 3 (`publisher.py:1650`; test `test_a_failed_xsection_file_keeps_its_entry_and_the_rest_is_published`) |
+| Rebuild | `XSECTION_REBUILT_BY` (`publisher.py:546`): `daily`, `backfill`, `packs` rebuild `price` and `actions`; `events` rebuilds `actions`; every other mode carries the entries forward (test `test_modes_that_do_not_rebuild_an_xsection_file_carry_its_entry_forward`). The broker day files follow `BROKER_DAYS_MAINTAINED_BY`, the intraday files `INTRADAY_XSECTION_REBUILT_BY` (below). A file that fails to build keeps its previous entry, the rest of the run goes on, and the run exits 3 (`publisher.py:1650`; test `test_a_failed_xsection_file_keeps_its_entry_and_the_rest_is_published`) |
 | Cleanup | `collect_garbage` deletes an xsection object the index no longer names (tests `test_pruning_keeps_the_objects_of_the_previous_index`, `test_the_xsection_cleanup_waits_for_the_grace_so_two_runs_minutes_apart_keep_the_previous_index`, `test_the_xsection_cleanup_keeps_newer_objects_other_keys_and_everything_when_no_index_names_a_file`) |
 | Slices equal packs | each ticker's slice of `price` is encoded as its price pack and compared with the manifest's pack sha256; a pack that differs is republished from the slice (`xsection_price`, `publisher.py:1711`; tests `test_each_ticker_slice_of_the_price_file_equals_its_price_pack`, `test_a_pack_that_differs_from_the_table_is_republished_from_the_slice`) |
 
@@ -299,6 +300,27 @@ apply their own bounds: the price-break rule uses `ADJUSTED_HISTORY_BOUNDARY`). 
 date (`bv, sv, bl, sl, bf, sf` per broker, investor type and board); the screener-worker reads the newest 60
 (`apps/screener-worker/src/broker.ts` `BROKER_DAY_SESSIONS`). The October design (`broker_window` of 41 sessions,
 `flow_series`, FLOW INDICATOR PROPOSALS 16.9) was not built.
+
+**Intraday files (EXEC-MULTI-TIMEFRAME F1, user go 2026-12-07 "A - jalankan"; on the worktree branch, not deployed,
+tested by its author only).** One file per intraday timeframe the database has, `intraday-{tf}` (5m, 15m, 1h and 4h
+on dev; the list is `INTRADAY_TIMEFRAMES_SQL`'s timeframes with bars per year, as for the per-ticker intraday files,
+never a list in code; a timeframe without bars per year has no file):
+
+| Rule | As built |
+|---|---|
+| Body | `schema_version`, `dataset` `intraday`, `name`, `timeframe`, `timezone` (the exchange's, `Asia/Jakarta`), `utc_offset_seconds`, `bars_per_year` (`public.intraday_bars_per_year`, UD150 B), `window_bars`, `units`, `means`, `columns` `t, ts, o, h, l, c, v` (`ts` the bar's start in Unix seconds, as the per-ticker intraday files' `t`), rows ordered by ticker (code point) then `ts` strictly increasing (`intraday_xsection_doc`, `publisher.py:1091`) |
+| Window | the newest `INTRADAY_XSECTION_BARS` = 1500 bars of each ticker (`publisher.py:572`, UD151 A): the Screener's longest lookback (252) plus its longest `within` (130) plus an exponential average's warm-up, with margin |
+| Tickers | the `price` file's set (every published ticker, IHSG included; an index without intraday bars and a stock without bars of the timeframe are absent). `tickers: [{t, first, last, rows, last_session, daily_last_session, lagging}]`: `last_session` the Jakarta date of its newest bar, `daily_last_session` its newest final daily row with volume > 0 (an index: its newest final row; `DAILY_LAST_TRADED_SQL`, `publisher.py:605`), `lagging` when the bars stop before the daily table (ERRORS M315 lesson) |
+| Sessions | `sessions: {incomplete, before_depth}`: the dates inside the file's span whose `price_stock_idx_intraday_quality` status is `INCOMPLETE` or another non-pass status, and `BEFORE_DEPTH`; `COMPLETE` and `UNCHECKED` are passes (migration 20261031_003) |
+| Index and state | the `xsection` index entry as every file (`as_of` = the newest `last_session`); `state.json` `intraday: {tf: {through, bars_per_year}}`, served by terminal-api `/state` (section 1.6); the stamps `intraday_xsection_stamps` stay publisher-private |
+| Rebuild | `INTRADAY_XSECTION_REBUILT_BY` (`publisher.py:577`): `backfill` and `intraday` rebuild every file; `daily` a file that has no entry (`new`), whose object is missing (`missing`), whose timeframe has series in this run's intraday plan (`changed`, `intraday_publish_change`) or whose stamp changed (`stamp`: the form, the window, the zone, bars per year, the timeframe's quality rows and every ticker's newest daily session; `intraday_xsection_plan`, `publisher.py:2008`); every other mode carries the entries, `intraday` and the stamps forward. A timeframe the database no longer has loses its entry (the object goes after the grace). A failed file keeps its entry, its stamp is cleared (the next `daily` builds it again) and the run exits 3 |
+| Verify | `intraday_xsection_problems` (`publisher.py:3322`): the header (zone, bars per year as `state.json` names it), each ticker's entry against its rows and the daily table, its rows, first and last bar and sum of closes against SQL's newest window, no ticker with bars missing, `sessions` against the quality table |
+| SQL | one statement per timeframe (`INTRADAY_XSECTION_SQL`, `publisher.py:591`): per ticker a backward walk of the partition's primary key, no new index. Dev 2026-12-07, 951 tickers, cold: 5m 1,347,896 rows, 49,294 buffers, 3.0 s; 15m 1,344,429 rows, 54,279 buffers, 14.2 s; 1h 1,332,210 rows, 49,270 buffers, 15.7 s (1.2 s warm); 4h 1,287,910 rows, 48,444 buffers, 5.5 s |
+| Size | measured on a dev sample (57 tickers, 83,866 rows of 5m) with the publisher's own builder: 6.0 B gzip and 49.7 B inflated per row, Python peak 165 B per row, 1.8 s; extrapolated to 1.35 M rows: about 8 MB gzip, 67 MB inflated, 220 MB of Python peak and 30 s per file (an estimate; not measured on the whole universe) |
+
+A first `backfill` or `intraday` run after the deploy reads about 200,000 pages (1.6 GB) for the four files: a large
+update (AGENTS.md "Postgres memory after large updates"). The loader rewrites nearly every series of every timeframe each
+trading day (850 of 901 on 2026-12-04), so the first `daily` run after it rebuilds all four files.
 
 **Flow raw data and formulas ready (EXEC-TERMINAL-FLOW-IND, 2026-10-30).** The terminal-display broker files carry
 `bf`/`sf`, the buy and sell transactions of every Feature 05 row, besides `bv, sv, bl, sl`. `ref/brokers` carries
@@ -319,10 +341,10 @@ cache and quotas.
 
 | Route | Status | Answer | Quota, audit |
 |---|---|---|---|
-| `GET /api/terminal/v1/state` | FACT on `main` (EXEC-BACKTEST-LOAD); the `xsection` and `refs` fields too (`bucket.py:11` `STATE_FIELDS`; `xsection_index` `bucket.py:51`, `refs_index` `bucket.py:80`) | `finished_at`, `price_through`, `broker_through`, `broker_behind_sessions`, the `xsection` index (well-formed entries only, else null) and `refs` | none |
-| `POST /api/terminal/v1/xsection {names}` | FACT (`apps/terminal-api/app/main.py:1149`; caller check `xsection_caller`, `main.py:539`) | per name a presigned URL, `sha256`, `bytes`, `rows`, `as_of`; a name not in the index answers 404 `xsection_not_published` with the indexed names | only the service keys of `XSECTION_SERVICES` (`main.py:87`): the screener-worker's (`TERMINAL_SERVICE_KEY_SCREENER_WORKER`, EXEC-MU-RUNTIME T1) and the broker-pnl-worker's (`TERMINAL_SERVICE_KEY_BROKER_PNL_WORKER`, EXEC-BROKER-PNL UD132), or, until a later step removes it, the gateway key; anything else 403 `gateway_only`. One audit row under the `REF` pseudo-ticker (`apps/terminal-api/app/quota.py:11`), dataset `xsection`; file quota = number of names; bytes counted |
+| `GET /api/terminal/v1/state` | FACT on `main` (EXEC-BACKTEST-LOAD); the `xsection` and `refs` fields too (`bucket.py:13` `STATE_FIELDS`; `xsection_index` `bucket.py:56`, `refs_index` `bucket.py:85`); the `intraday` field on the branch of EXEC-MULTI-TIMEFRAME F1, not deployed (`intraday_index` `bucket.py:94`) | `finished_at`, `price_through`, `broker_through`, `broker_behind_sessions`, the `xsection` index (well-formed entries only, else null), `refs` and `intraday` (`{tf: {through, bars_per_year}}`, null before the publisher writes it; for an owner null wherever `/bundle` locks its intraday bars) | none |
+| `POST /api/terminal/v1/xsection {names}` | FACT (`apps/terminal-api/app/main.py:1155`; caller check `xsection_caller`, `main.py:539`) | per name a presigned URL, `sha256`, `bytes`, `rows`, `as_of`; a name not in the index answers 404 `xsection_not_published` with the indexed names | only the service keys of `XSECTION_SERVICES` (`main.py:87`): the screener-worker's (`TERMINAL_SERVICE_KEY_SCREENER_WORKER`, EXEC-MU-RUNTIME T1) and the broker-pnl-worker's (`TERMINAL_SERVICE_KEY_BROKER_PNL_WORKER`, EXEC-BROKER-PNL UD132), or, until a later step removes it, the gateway key; anything else 403 `gateway_only`. One audit row under the `REF` pseudo-ticker (`apps/terminal-api/app/quota.py:11`), dataset `xsection`; file quota = number of names; bytes counted |
 
-Rules a new file must meet at terminal-api (`bucket.py:13` `XSECTION_NAME` and `xsection_index`): the name matches
+Rules a new file must meet at terminal-api (`bucket.py:16` `XSECTION_NAME` and `xsection_index`): the name matches
 `^[a-z0-9][a-z0-9_-]{0,31}$`; the index entry has exactly `key`, `sha256` (64 hex), `bytes` (≥ 1), `rows` (≥ 0) and
 `as_of` (a string of at most 64 characters, else null); the key is `v1/xsection/<name>.<first 16 hex of the
 sha256>.json.gz`. An entry that breaks a rule is dropped from `/state` and never presigned. A call asks at most 16
@@ -1193,7 +1215,7 @@ Tick every line or record why it does not apply. "Evidence" is what you cite in 
 
 | Check | Evidence |
 |---|---|
-| No code change needed: `/xsection` validates names against the index (FACT, `bucket.py:51` `xsection_index`). Check the entry passes its rules (name, five fields, key pattern) or it is silently dropped from `/state`; and that the total names per publication stay within `MAX_XSECTION_NAMES` (16, `apps/terminal-api/app/main.py:114`) per call. If a change is needed, follow M248 for the CLI deploy and keep `/state`'s existing tests | `apps/terminal-api/tests/test_api.py` `test_xsection_*` |
+| No code change needed: `/xsection` validates names against the index (FACT, `bucket.py:56` `xsection_index`). Check the entry passes its rules (name, five fields, key pattern) or it is silently dropped from `/state`; and that the total names per publication stay within `MAX_XSECTION_NAMES` (16, `apps/terminal-api/app/main.py:114`) per call. If a change is needed, follow M248 for the CLI deploy and keep `/state`'s existing tests | `apps/terminal-api/tests/test_api.py` `test_xsection_*` |
 | Quota: grants per day × bytes fit the screener-worker service account's hourly ceilings (EXEC-MU-RUNTIME T1, `BACKTEST_END_TO_END.md` 6.1) and, while the gateway key is still used, `files_per_hour` and `megabytes_per_day` of the shared subscriber without the TEMPORARY override (6d.7) | arithmetic in the change record |
 
 **L4 — Contract, registry and metric catalog**
