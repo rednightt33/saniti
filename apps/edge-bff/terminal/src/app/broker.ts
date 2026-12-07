@@ -130,8 +130,9 @@ export function initBroker(ctx: Ctx) {
   const brokerCodes = () => { const B = M.broker, s = new Set<string>(); for(let d = 0; d < B.dates.length; d++) for(const r of B.rows(d)) s.add(r[0]); return [...s].sort() };
   /* EXEC-INV-AUTO (user 2026-12-07, Q1 = B "4 penggerak + 3 penjual") and EXEC-TERMINAL-INV-UI (B: "Tetap hormati daftar
      tersimpan + kalau bergeser ... will auto add"; "A, ketiganya"): live, the list is the brokers the user put on it
-     (kept) and the brokers the rule added (marked auto): each time the chart's view settles (500 ms, never while a pointer
-     is held) or the investor or board choice changes, the period's 4 movers (net buyers whose buying moved with the price,
+     (kept) and the brokers the rule added (marked auto): each time the chart's view settles (500 ms after it stopped
+     moving, or 1 s after the last move while a pointer is still held: data/invPick.ts listFollower) or the investor or
+     board choice changes, the period's 4 movers (net buyers whose buying moved with the price,
      Broker P&L's Corr.) and 3 largest net sellers (data/invPick.ts) not on the list and not taken off are added, until 7.
      The auto mark keeps an added broker; × takes a broker off (not added again); Auto takes the added ones off and adds
      the rule's brokers of the view again. */

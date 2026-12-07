@@ -47,9 +47,12 @@ export function pickDays(dates: readonly string[], rowsOf: (k: number) => Broker
   return out;
 }
 
-/** the settle timer of the lists that follow the chart (EXEC-INV-AUTO Q2): `moved` (the visible range changed) arms
-    `apply` `quiet` ms later (500: nothing flickers while the chart moves), never while a pointer is held
-    (app/viewFollow.ts, as the indicators that follow the view) */
+/** the settle timer of the lists that follow the chart (EXEC-INV-AUTO Q2 B: "dipilih ulang otomatis setiap rentang
+    tampilan berhenti bergeser (jeda ~0,5 s)"): `moved` (the visible range changed) arms `apply` `quiet` ms later (500:
+    nothing flickers while the chart moves; a glide after a throw is moves, so it counts from the glide's last frame),
+    or `hold` ms (1000) after the last move while a pointer is still held: a drag that stopped with the button down is
+    a view that stopped (app/viewFollow.ts, ERRORS M538 U1, the same timer as the indicators that follow the view;
+    C1207-I02: never while a held pointer still moves the view, not never while one is held) */
 export function listFollower(apply: () => void, { quiet = 500, hold = 1000, timers }: FollowOptions = {}) {
   return viewFollower(apply, { quiet, hold, timers });
 }

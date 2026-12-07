@@ -1,0 +1,73 @@
+/* The default place and height of an indicator's floating box (FL51 Loaders, FL52 Broker Inventory; app/indicators.ts
+   placeBox measures the page and applies the result). Check C1207 (2026-12-07):
+   - J01: every box got one default place, by the right axis under the legend rows (a wide chart) or across the chart's
+     foot (a narrow one, under 640 px), and only a wide chart moved a box left of the boxes before it, without looking up
+     or down or at the chart's left edge. At 390 px the Broker Inventory box lay exactly on the Loaders box (none of its
+     controls could be reached), and at 768 px the second box was clamped back over the first. A default place is now
+     clear of every box shown before it in the list (a box the user placed included): on a wide chart left of the boxes
+     in its way, else on the row under them inside the price pane; on a narrow chart over the box before it.
+   - J04: a box taller than its room was cut through a row ("Top 3 hold ..." in half at 1280 x 800); a cut now ends under a
+     whole row (`wholeRows`), the box scrolling for the rest (indicators.ts boxMetrics: the scroll kept, see there). */
+export interface Rect { x: number; y: number; w: number; h: number }
+/** a box's measure: `chrome` its height without the scrolling part, `natural` the height that shows all of it, `rows` the
+    bottoms of its rows in the scrolling part's own coordinates */
+export interface BoxMetrics { chrome: number; natural: number; rows: number[] }
+export const BOX_M = 8, BOX_MIN_W = 320, BOX_MIN_H = 140, BOX_GAP_X = 12, NARROW_MIN_H = 96, NARROW_SHARE = 0.42;
+
+/** a height that cuts the box (it scrolls) ends under its last whole row, when that leaves at least `min` (rounded to a
+    whole pixel: the last row and the next one each cross the table's edge by half a pixel at most) */
+export function wholeRows(h: number, m: BoxMetrics, min: number): number {
+  if (h >= m.natural || !m.rows.length) return h;
+  const view = h - m.chrome, fit = m.rows.filter(b => b <= view + 0.5);
+  if (!fit.length) return h;
+  const cut = view - Math.max(...fit);
+  return cut > 0.5 && h - cut >= min ? Math.round(h - cut) : h;
+}
+
+export interface SpotIn {
+  /** the chart's size, its right axis' width, the first row under the legend rows, the price pane's last usable line */
+  W: number; H: number; axis: number; top: number; paneB: number;
+  /** the box's width, its measure, a height the user gave it (null: its own) */
+  w: number; m: BoxMetrics; userH: number | null;
+  narrow: boolean;
+  /** the boxes shown before it, in the chart's coordinates */
+  others: readonly Rect[];
+  /** how many boxes take a default place (this one included; 1 when omitted), and their widths added up: on a narrow
+      chart they share its foot; on a wide chart too narrow for them side by side, they share the pane's height */
+  stack?: number; stackW?: number;
+}
+/** the default place and height of a box, in the chart's coordinates */
+export function defaultSpot(s: SpotIn): Rect {
+  const { W, H, axis, top, paneB, w, m, userH, narrow, others } = s, n = Math.max(1, s.stack ?? 1);
+  const hit = (x: number, y: number, h: number) => others.find(o => o.x < x + w && x < o.x + o.w && o.y < y + h && y < o.y + o.h);
+  if (narrow) {
+    /* across the chart's foot, each box over the one before it, at most 42 % of the chart's height and at most its share of
+       the chart among the boxes there (three boxes on a 433 px chart: 133 px each); where a box the user placed is in the
+       way, as tall as the room left (at least a head and a row) */
+    let h = userH ?? Math.min(m.natural, Math.round(H * NARROW_SHARE), Math.floor((H - (n + 1) * BOX_M) / n)), y = H - BOX_M - h, o: Rect | undefined;
+    while ((o = hit(BOX_M, y, h))) y = o.y - BOX_M - h;
+    if (y < BOX_M && userH === null) { const bottom = y + h; h = Math.max(NARROW_MIN_H, bottom - BOX_M); y = bottom - h }
+    if (userH === null) { const h2 = wholeRows(h, m, NARROW_MIN_H); y += h - h2; h = h2 }
+    return { x:BOX_M, y, w, h };
+  }
+  /* audit U4: inside the price pane (the lower panes' rows and buttons stay free), the box scrolling. The first row is
+     under the legend rows; a box with no room there goes left of the boxes in its way, else on the row under them (as tall
+     as the pane leaves it, at least BOX_MIN_H). A chart too narrow for the boxes side by side (768 px: 388 + 420 px of
+     boxes) stacks them by the axis, each at most its share of the pane under the legend rows */
+  const sideBySide = n <= 1 || (s.stackW ?? 0) + (n - 1) * BOX_GAP_X <= W - axis - BOX_GAP_X - BOX_M;
+  const share = sideBySide ? Infinity : Math.max(NARROW_MIN_H, Math.floor((paneB - top - (n - 1) * BOX_M) / n));
+  const capAt = (y: number) => userH ?? Math.min(m.natural, Math.max(BOX_MIN_H, paneB - y), share);
+  const right = W - axis - w - BOX_GAP_X;
+  const rows = [...new Set([top, ...others.map(o => o.y + o.h + BOX_M)])].filter(v => v >= top).sort((a, b) => a - b);
+  for (const y of rows) {
+    const h = capAt(y); if (y !== top && y + h > paneB + 0.5) continue;
+    let x = right, o: Rect | undefined;
+    while ((o = hit(x, y, h)) && x >= BOX_M) x = o.x - w - BOX_GAP_X;
+    if (x >= BOX_M && !hit(x, y, h)) return { x, y, w, h:userH === null ? wholeRows(h, m, BOX_MIN_H) : h };
+  }
+  /* no row holds it: under the lowest box, as tall as the pane leaves (at least a head and a row) */
+  const y = Math.max(top, ...others.map(o => o.y + o.h + BOX_M));
+  const h = userH ?? Math.max(NARROW_MIN_H, Math.min(m.natural, paneB - y));
+  const h2 = userH === null ? wholeRows(h, m, NARROW_MIN_H) : h;
+  return { x:right, y:Math.min(y, H - BOX_M - h2), w, h:h2 };
+}

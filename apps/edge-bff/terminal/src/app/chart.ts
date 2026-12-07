@@ -312,7 +312,10 @@ function sessionPill(onChange: (on: boolean) => void) {
   const pill = document.createElement('label');
   pill.className = 'pill-toggle ses-pill'; pill.id = 'sessionPill';
   pill.title = 'Show or hide the line at the start of each trading day';
-  pill.innerHTML = '<span class="pt-label">Session lines</span><span class="toggle t02"><input type="checkbox" id="tglSession" role="switch"'
+  /* C1207-J02: on a full toolbar (app/toolbarFit.ts, tb-fit3) the words give way to a mark of a line between two days */
+  pill.innerHTML = '<svg class="pt-ico" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">'
+    + '<path d="M8 1.5v13" stroke-dasharray="2 2"/><path d="M3.5 5v6M12.5 4v7"/></svg>'
+    + '<span class="pt-label">Session lines</span><span class="toggle t02"><input type="checkbox" id="tglSession" role="switch"'
     + (sessionLinesOn() ? ' checked' : '') + ' aria-label="Session lines"><span class="track"></span><span class="thumb"></span></span>';
   search.before(pill);
   (pill.querySelector('input') as HTMLInputElement).addEventListener('change', e => {

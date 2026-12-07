@@ -274,7 +274,8 @@ export function initFlowIndicators(ctx: Ctx) {
      user's saved brokers plus the brokers the 4 + 3 rule adds (data/invPick.ts growList, at most 7 for FL23 and 10 for
      FL52). The rule runs on the indicator's own period, boards and investors (through the panel's broker data): In view
      (FL23 always, FL52 by default), the sessions in view as they were when the view last settled (500 ms after it
-     stopped moving, never while a pointer is held), so nothing flickers during a pan; Select on chart (FL52), from the
+     stopped moving, or 1 s after the last move while a pointer is still held: app/viewFollow.ts), so nothing flickers
+     during a pan; Select on chart (FL52), from the
      picked date to the last session with broker data, once for that period. indicators.ts runs the step (grow) each time
      the period it read changes (autoKey). */
   const viewDates = (): [string, string] => {

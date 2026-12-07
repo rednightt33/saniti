@@ -35,6 +35,27 @@ function market(seed: number, n: number, brokers: string[], gaps = true) {
   return { price:{ d, c } as PriceDays, rows };
 }
 
+/** Broker P&L's own preparation of the same rows (model.ts prepareStock), from the answer edge-bff builds for its stock
+    window (app/broker_pnl.py stock_doc): the Regular board's rows in the file's order, investor type D or F */
+async function pnlPrep(m: { price: PriceDays; rows: BrokerRow[][] }) {
+  const { prepareStock } = await pnl();
+  const reg = m.rows.flatMap((rows, k) => rows.filter(r => r[2] === 'Regular').map(r => ({ d:m.price.d[k], r })));
+  const col = (j: number) => reg.map(x => x.r[j] as number), c = m.price.c;
+  return prepareStock({ ticker:'X', site:'beta', from:m.price.d[0], through:{ price:null, broker:null }, basis:null,
+    price:{ columns:['d', 'o', 'h', 'l', 'c'], d:m.price.d, o:c, h:c, l:c, c },
+    broker:{ columns:['d', 'b', 'i', 'bv', 'sv', 'bl', 'sl'], d:reg.map(x => x.d), b:reg.map(x => x.r[0]), i:reg.map(x => (x.r[1] === 'Foreign' ? 'F' : 'D')),
+      bv:col(3), sv:col(4), bl:col(5), sl:col(6) } });
+}
+/** a broker's net value per session [s0, E) the shorter way, net lots x (value / lots), the arithmetic before C1207-I01 */
+function shortWay(m: { rows: BrokerRow[][] }, b: string, s0: number, E: number) {
+  const gd = new Float64Array(E - s0);
+  for (let k = s0; k < E; k++) for (const i of ['Domestic', 'Foreign']) {
+    const r = m.rows[k].find(x => x[0] === b && x[1] === i && x[2] === 'Regular'); if (!r) continue;
+    const net = r[5] - r[6]; if (net) gd[k - s0] += net > 0 ? net * (r[3] / r[5]) : net * (r[4] / r[6]);
+  }
+  return gd;
+}
+
 describe('Corr. is Broker P&L\'s (UD142 definition A, BROKER_PNL_FORMULAS.md 6b)', () => {
   it('corrDaily equals model.ts daily().corr on the same arrays', async () => {
     const { daily } = await pnl();
@@ -54,28 +75,29 @@ describe('Corr. is Broker P&L\'s (UD142 definition A, BROKER_PNL_FORMULAS.md 6b)
     const flat = Array.from({ length:30 }, () => 100);
     expect(corrDaily(flat.map((_, k) => k), flat, flat.map(() => 1e6), 1, 30)).toBeNaN();
   });
-  it('a broker\'s Corr. in the pick is Broker P&L\'s sideCorr of its group of sides (walk -> gnet -> daily)', async () => {
+  it('a broker\'s Corr. in the pick is Broker P&L\'s to the bit: its prepareStock, walk (gnet) and daily on the same rows (C1207-I01)', async () => {
     const { walk, daily } = await pnl();
-    const B = ['AK', 'BK', 'CC', 'DX', 'EP'], m = market(11, 60, B), s0 = 5, E = 55;
-    const days: PickDay[] = m.rows.map((rows, k) => ({ date:m.price.d[k], rows })).slice(s0, E);
-    const res = pickInventory(days, m.price, { investors:null, boards:['Regular'], pool:20 });
-    /* Broker P&L's path: each broker-side's net lots and price per session (model.ts prep), walked with keepDaily, the
-       group's gnet summed, its daily().corr */
-    const n = m.price.d.length, tv = new Float64Array(n);
-    m.rows.forEach((rows, k) => rows.forEach(r => { tv[k] += r[3] }));
-    for (const b of B) {
-      const gd = new Float64Array(E - s0);
-      for (const side of ['Domestic', 'Foreign']) {
-        const s = { code:b, side:side[0], key:`${b}-${side[0]}`, net:new Float64Array(n), px:new Float64Array(n) };
-        m.rows.forEach((rows, k) => rows.forEach(r => { if (r[0] !== b || r[1] !== side) return; const net = r[5] - r[6]; if (!net) return;
-          s.net[k] += net; s.px[k] = net > 0 ? r[3] / (r[5] * 100) : r[4] / (r[6] * 100) }));
-        const p = walk('X', s, m.price.c, s0, E, true);
-        if (p) for (let i = 0; i < E - s0; i++) gd[i] += p.gnet[i];
+    let compared = 0, shortWayOff = 0;
+    for (const seed of [11, 12, 13, 14, 15, 16, 17, 18, 19, 20]) {
+      const B = ['AK', 'BK', 'CC', 'DX', 'EP'], m = market(seed, 60, B), s0 = 5, E = 55;
+      // the Terminal's rows also hold another board: the pick reads the Regular board, as Broker P&L's stock answer does
+      m.rows.forEach((rows, k) => { if (k % 5 === 2) rows.push(['AK', 'Domestic', 'Nego', 5e8 + k, 0, 50, 0]) });
+      const prep = await pnlPrep(m), days: PickDay[] = m.rows.map((rows, k) => ({ date:m.price.d[k], rows })).slice(s0, E);
+      const res = pickInventory(days, m.price, { investors:null, boards:['Regular'], pool:20 });
+      for (const b of B) {
+        const gd = new Float64Array(E - s0);
+        for (const sd of prep.sides) if (sd.code === b) { const p = walk('X', sd, prep.close, s0, E, true); if (p) for (let i = 0; i < E - s0; i++) gd[i] += p.gnet[i] }
+        const want = daily(gd, prep.close, prep.tv, s0, E).corr, got = res.pool.find(x => x.b === b)!.corr;
+        expect(Number.isNaN(got)).toBe(Number.isNaN(want));
+        if (Number.isNaN(want)) continue;
+        expect(got).toBe(want); compared++;                               // the same bits, not "close to"
+        /* the class: the shorter arithmetic of before (net lots x value / lots) is algebraically equal and rounds
+           differently, so this comparison would have failed on it */
+        if (corrDaily(shortWay(m, b, s0, E), prep.close, prep.tv, s0, E) !== want) shortWayOff++;
       }
-      const want = daily(gd, m.price.c, tv, s0, E).corr, got = res.pool.find(x => x.b === b)!.corr;
-      expect(got).toBeCloseTo(want, 12);
     }
-    expect(res.sessions).toBeGreaterThanOrEqual(20);
+    expect(compared).toBeGreaterThanOrEqual(40);
+    expect(shortWayOff).toBeGreaterThan(0);
   });
 });
 
@@ -134,19 +156,21 @@ describe('the default brokers: 4 movers + 3 sellers (Q1 = B)', () => {
 });
 
 describe('one rule for every caller (calc/invPick.ts), session by session', () => {
-  it('the running Corr. is corrDaily over the same sessions, to the bit, after every session', () => {
+  it('the running Corr. is Broker P&L\'s over the same sessions (walk\'s gnet, daily), to the bit, after every session', async () => {
+    const { walk, daily } = await pnl();
     for (const seed of [21, 22, 23]) {
-      const B = ['AK', 'BK', 'CC', 'DX', 'EP', 'FS'], m = market(seed, 70, B), P = new InvPick(B), n = m.price.d.length;
-      const tv = new Float64Array(n), gd = B.map(() => new Float64Array(n));
+      const B = ['AK', 'BK', 'CC', 'DX', 'EP', 'FS'], m = market(seed, 70, B), P = new InvPick(B), n = m.price.d.length, prep = await pnlPrep(m);
+      /* each broker's net value per session as Broker P&L walks it (its sides' gnet summed), index 0 = the first session */
+      const gd = B.map(b => { const g = new Float64Array(n);
+        for (const sd of prep.sides) if (sd.code === b) { const p = walk('X', sd, prep.close, 0, n, true); if (p) for (let k = 0; k < n; k++) g[k] += p.gnet[k] }
+        return g });
       for (let k = 0; k < n; k++) {
         P.begin();
-        const side = new Map<string, number[]>();
-        for (const r of m.rows[k]) { P.traded(r[3]); tv[k] += r[3]; P.row(B.indexOf(r[0]), r[1] === 'Foreign' ? 1 : 0, r[3], r[4], r[5], r[6]);
-          const key = r[0] + r[1], x = side.get(key) || [0, 0, 0, 0]; x[0] += r[3]; x[1] += r[4]; x[2] += r[5]; x[3] += r[6]; side.set(key, x) }
-        for (const [key, [bv, sv, bl, sl]] of side) { const net = bl - sl; if (net) gd[B.indexOf(key.slice(0, 2))][k] += net > 0 ? net * (bv / bl) : net * (sv / sl) }
+        for (const r of m.rows[k]) { P.traded(r[3]); P.row(B.indexOf(r[0]), r[1] === 'Foreign' ? 1 : 0, r[3], r[4], r[5], r[6]) }
         P.end(closeReturn(m.price.c[k], k > 0 ? m.price.c[k - 1] : null));
         if (k < 25) continue;
-        B.forEach((_, b) => { const want = corrDaily(gd[b], m.price.c, tv, 0, k + 1), got = P.corr(b);
+        B.forEach((_, b) => { const want = daily(gd[b], prep.close, prep.tv, 0, k + 1).corr, got = P.corr(b);
+          expect(corrDaily(gd[b], prep.close, prep.tv, 0, k + 1)).toBe(want);
           expect(Number.isNaN(got)).toBe(Number.isNaN(want)); if (!Number.isNaN(want)) expect(got).toBe(want) });
       }
     }
@@ -241,13 +265,24 @@ describe('the saved list kept, the rule\'s brokers added (user 2026-12-07 B, "1.
     expect(growOf(p, 'TLKM').auto).toEqual(NO_AUTO);
     expect(growParams(keepBroker(l, 'A1'), 'panel', 'BBCA').brokers).toEqual(['A1']);
   });
-  it('the list follower chooses 500 ms after the view settles, not while it moves or a pointer is held', () => {
+  it('the list follower chooses 500 ms after the view settles, not while it moves or a held pointer moves it', () => {
     let t = 0, q: { at: number; fn: () => void; id: number }[] = [], id = 0;
     const timers = { set:(fn: () => void, ms: number) => { q.push({ at:t + ms, fn, id:++id }); return id }, clear:(x: unknown) => { q = q.filter(e => e.id !== x) } };
     const tick = (ms: number) => { t += ms; const due = q.filter(e => e.at <= t); q = q.filter(e => e.at > t); due.forEach(e => e.fn()) };
     let n = 0; const a = listFollower(() => n++, { timers });
     a.moved(); tick(200); a.moved(); tick(499); expect(n).toBe(0); tick(1); expect(n).toBe(1);
     a.down(); a.moved(); tick(600); expect(n).toBe(1); a.up(); tick(500); expect(n).toBe(2);
+    /* C1207-I02: a held pointer that keeps moving the view (frames up to 900 ms apart) never chooses; one that stopped
+       with the button down chooses 1 s after its last move (the view stopped: Q2 B, ERRORS M538 U1), and its release
+       with no further move chooses nothing again */
+    a.down(); for (let k = 0; k < 8; k++) { a.moved(); tick(900) } expect(n).toBe(2);
+    tick(99); expect(n).toBe(2); tick(1); expect(n).toBe(3);
+    a.up(); tick(2000); expect(n).toBe(3);
+    /* C1207-I04: a glide after a throw is moves of the view (lightweight-charts' kinetic scroll, a frame each 16 ms for
+       1.1-1.4 s on TLKM): the list is chosen 500 ms after the glide's last frame, once, never in the glide */
+    a.down(); a.moved(); a.up();
+    for (let k = 0; k < 85; k++) { tick(16); a.moved() }
+    expect(n).toBe(3); tick(499); expect(n).toBe(3); tick(1); expect(n).toBe(4); tick(3000); expect(n).toBe(4);
   });
   it('sameList compares codes and order', () => {
     expect(sameList(['A', 'B'], ['A', 'B'])).toBe(true); expect(sameList(['A', 'B'], ['B', 'A'])).toBe(false);

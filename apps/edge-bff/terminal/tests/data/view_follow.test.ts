@@ -1,5 +1,6 @@
 // EXEC-TERMINAL-LAG-2 U1 (user 2026-11-22: "U1 + U2 + U4 go"): the indicators that follow the view are computed again
-// once the view has settled, never while a pointer is still held (src/app/viewFollow.ts). With the CPU four times slower
+// once the view has settled, never while a held pointer still moves it (a held pointer still for 1 s has settled;
+// src/app/viewFollow.ts). With the CPU four times slower
 // the 150 ms quiet rule alone fired in the middle of a drag (frames more than 150 ms apart): 1 to 8 recomputes of 1-1.7 s.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { followPointer, viewFollower } from '../../src/app/viewFollow';
