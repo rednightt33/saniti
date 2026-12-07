@@ -174,6 +174,13 @@ export interface Pos {
   bv: Record<Beh, number>;
   invS: Float64Array | null; gnet: Float64Array | null;
 }
+/** the lots below which a broker-side holds nothing (check C1207-G03): a millionth of a lot (0.0001 share), far below the
+    least anyone can hold (a share, 0.01 lot; a basis factor makes lots fractional but never below a share) and far above
+    the float dust of a sum of lots (Feature 05 stores lots such as 74.99999999999999, so a full sell can leave about
+    1e-14 lots, which counted the side as underwater or in profit and gave it a Nearest cost). The walk clears a holding
+    a sell leaves below it, as feature_09_walk_step does (migration 20261207_120), and the readers of a published side
+    (sideRows, customRows) count one below it as flat */
+export const LOT_DUST = 1e-6;
 /** one broker-side over sessions [s0, E) of its arrays: null when it neither bought nor sold on net (prototype I-01). A
     session is up when its close is not below the one before; with no close before (NaN: the stock's first close, or none
     yet) it is up, as the SQL's coalesce(close >= previous close, true) and the worker's -Infinity */
@@ -183,7 +190,7 @@ export function walk(t: string, s: Pick<SideSeries, 'code' | 'side' | 'key' | 'n
   for (let d = s0; d < E; d++) {
     const n = s.net[d], x = s.px[d], up = d > 0 && !(close[d] < close[d - 1]);
     if (n > 0) { avg = (avg * inv + x * n) / (inv + n); inv += n; buyL += n; buyV += n * x * 100 }
-    else if (n < 0) { const q = -n; sellL += q; sellV += q * x * 100; const m = Math.min(q, inv); real += m * (x - avg) * 100; inv -= m; if (!inv) avg = 0 }
+    else if (n < 0) { const q = -n; sellL += q; sellV += q * x * 100; const m = Math.min(q, inv); real += m * (x - avg) * 100; inv -= m; if (inv < LOT_DUST) { inv = 0; avg = 0 } }
     const v = Math.abs(n) * x * 100; netV += n * x * 100;
     if (n > 0) { if (up) bU += v; else bD += v } else if (n < 0) { if (up) sU += v; else sD += v }
     if (invS) invS[d - s0] = inv;
@@ -466,14 +473,20 @@ export function storedRows(file: Columnar, investor: string, show: string, u: Un
   }
   return out;
 }
+/** one broker-side of a published file (the sides file, a Custom answer) as the sums read it: one holding less than
+    LOT_DUST holds nothing (flat, no cost, no unrealized), whatever status the file gives it (check C1207-G03: a file the
+    walk wrote before it cleared the float dust of a full sell lists such a side as underwater or in profit) */
+function sideOf(r: unknown[], c: Record<string, number>): SideLike {
+  const side = at(r, c.investor_type) === 'F' ? 'F' : 'D', g = (k: string) => num(at(r, c[k])), inv = g('inv_lots') || 0, held = inv >= LOT_DUST;
+  return { key: `${at(r, c.broker)}-${side}`, side, inv: held ? inv : 0, avg: held ? g('avg_cost') || 0 : 0, buyL: g('buy_lots') || 0, sellL: g('sell_lots') || 0,
+    real: g('realized_value') || 0, unreal: held ? g('unrealized_value') || 0 : 0, st: held ? String(at(r, c.status) ?? 'flat') : 'flat', beh: String(at(r, c.behaviour) ?? 'dipadd'), net: g('net_value') || 0 };
+}
 /** the rows of a Behaviour or Broker filter from the per-side file (prototype compute over the stored sides): the stock's
     close, price change and traded value from the stocks file, Corr. and up share from the aggregate (`daily`) when known */
 export function sideRows(sides: Columnar, base: Map<string, Row>, daily: Map<string, Row> | null, u: Universe, F: Filters): Map<string, Row> {
   const c = cols(sides), by = new Map<string, SideLike[]>();
   for (const r of sides?.rows ?? []) {
-    const t = String(at(r, c.ticker)), side = at(r, c.investor_type) === 'F' ? 'F' : 'D', g = (k: string) => num(at(r, c[k]));
-    const s: SideLike = { key: `${at(r, c.broker)}-${side}`, side, inv: g('inv_lots') || 0, avg: g('avg_cost') || 0, buyL: g('buy_lots') || 0, sellL: g('sell_lots') || 0,
-      real: g('realized_value') || 0, unreal: g('unrealized_value') || 0, st: String(at(r, c.status) ?? 'flat'), beh: String(at(r, c.behaviour) ?? 'dipadd'), net: g('net_value') || 0 };
+    const t = String(at(r, c.ticker)), s = sideOf(r, c);
     (by.get(t) ?? by.set(t, []).get(t) as SideLike[]).push(s);
   }
   const out = new Map<string, Row>();
@@ -490,10 +503,8 @@ export function sideRows(sides: Columnar, base: Map<string, Row>, daily: Map<str
 export function customRows(a: CustomAnswer, u: Universe, F: Filters): Map<string, Row> {
   const c = cols(a), W = a.sessions?.length ?? 0, by = new Map<string, { list: SideLike[]; gd: Float64Array; lastSide: number }>();
   for (const r of a.rows ?? []) {
-    const t = String(at(r, c.ticker)), side = at(r, c.investor_type) === 'F' ? 'F' : 'D', g = (k: string) => num(at(r, c[k]));
-    const s: SideLike = { key: `${at(r, c.broker)}-${side}`, side, inv: g('inv_lots') || 0, avg: g('avg_cost') || 0, buyL: g('buy_lots') || 0, sellL: g('sell_lots') || 0,
-      real: g('realized_value') || 0, unreal: g('unrealized_value') || 0, st: String(at(r, c.status) ?? 'flat'), beh: String(at(r, c.behaviour) ?? 'dipadd'), net: g('net_value') || 0 };
-    let e = by.get(t); if (!e) by.set(t, (e = { list: [], gd: new Float64Array(W), lastSide: g('last_close') }));
+    const t = String(at(r, c.ticker)), s = sideOf(r, c);
+    let e = by.get(t); if (!e) by.set(t, (e = { list: [], gd: new Float64Array(W), lastSide: num(at(r, c.last_close)) }));
     e.list.push(s);
     const keep = matchBase(s, F) && (F.beh === 'all' || s.beh === F.beh) && (F.st === 'all' || F.st === s.st), dn = at(r, c.daily_net_value);
     if (keep && Array.isArray(dn)) for (let i = 0; i < W; i++) e.gd[i] += +dn[i] || 0;

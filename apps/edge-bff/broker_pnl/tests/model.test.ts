@@ -251,6 +251,46 @@ describe('check C1207-G02: a stock is walked on the page\'s sessions', () => {
   });
 });
 
+/* ---------- check C1207-G03: the float dust of a full sell holds nothing ---------- */
+describe('check C1207-G03: a broker-side left with float dust lots is flat', () => {
+  const close = [1000, 960, 795, 795];
+  // 35 lots bought at 960, then 34.99999999999999 sold (Feature 05 stores lots such as 74.99999999999999): about 1e-14 left
+  const dust = { code: 'AD', side: 'D' as const, key: 'AD-D', net: Float64Array.from([0, 35, -34.99999999999999, 0]), px: Float64Array.from([0, 960, 900, 0]) };
+  const real = { code: 'BK', side: 'F' as const, key: 'BK-F', net: Float64Array.from([0, 0.5, 0, 0]), px: Float64Array.from([0, 980, 0, 0]) };
+  it('the walk clears a holding below LOT_DUST (inventory and cost 0, flat), and keeps a real fraction of a lot', () => {
+    expect(35 - 34.99999999999999).toBeGreaterThan(0);
+    const p = M.walk('BRPT', dust, close, 1, 4, true) as M.Pos;
+    expect(p.inv).toBe(0); expect(p.avg).toBe(0); expect(p.st).toBe('flat'); expect(p.unreal).toBe(0); expect(Number.isNaN(p.pct)).toBe(true);
+    expect(Array.from(p.invS as Float64Array)).toEqual([35, 0, 0]);
+    const q = M.walk('BRPT', real, close, 1, 4) as M.Pos;
+    expect(q.inv).toBe(0.5); expect(q.st).toBe('uw');
+  });
+  it('every reader of a side counts one below LOT_DUST as flat: the sums, the Nearest cost, the sides file, a Custom answer', () => {
+    const p = M.walk('BRPT', dust, close, 1, 4, true) as M.Pos, q = M.walk('BRPT', real, close, 1, 4, true) as M.Pos;
+    const { sums } = M.sumSides([p, q], M.fresh());
+    expect(sums.nUW).toBe(1); expect(sums.nearest).toBe(980); expect(sums.hInv).toBe(0.5);
+    // a published file the walk wrote before the dust was cleared: status uw, inv_lots 0 at 4 decimals, avg 960
+    const u = M.universe({ schema_version: 1, as_of: '2026-01-08', periods: [], sessions: [], stocks: [{ t: 'BRPT', name: 'B', sector: 'S', industry: null }], brokers: ['AD', 'BK'] } as Meta);
+    const cols = ['period_start', 'ticker', 'broker', 'investor_type', 'inv_lots', 'avg_cost', 'buy_lots', 'buy_value', 'sell_lots', 'sell_value', 'realized_value', 'dip_buy', 'dip_sell', 'rally_buy', 'rally_sell', 'net_value', 'last_close', 'status', 'behaviour', 'unrealized_value'];
+    const rows = [['2026-01-06', 'BRPT', 'AD', 'D', 0, 960, 35, 3360000, 35, 3150000, -210000, 3360000, 3150000, 0, 0, 210000, 795, 'uw', 'dipadd', 0],
+      ['2026-01-06', 'BRPT', 'BK', 'F', 0.5, 980, 0.5, 49000, 0, 0, 0, 49000, 0, 0, 0, 49000, 795, 'uw', 'dipadd', -9250]];
+    const base = new Map([['BRPT', { t: 'BRPT', last: 795, chg: -0.2, tv: 1e9 } as M.Row]]);
+    for (const r of [M.sideRows({ columns: cols, rows }, base, null, u, M.fresh()).get('BRPT'),
+      M.customRows({ from: '2026-01-06', to: '2026-01-08', sessions: ['2026-01-06', '2026-01-07', '2026-01-08'], columns: [...cols, 'daily_net_value'], rows: rows.map(x => [...x, [0, 0, 0]]) }, u, M.fresh()).get('BRPT')]) {
+      expect(r?.nUW).toBe(1); expect(r?.nearest).toBe(980); expect(r?.held).toBe(1);
+    }
+  });
+  it('the SQL clears it with the same number: the newest migration that defines feature_09_walk_step', () => {
+    const dir = fileURLToPath(new URL('../../../../database/migrations/', import.meta.url));
+    const newest = readdirSync(dir).filter(f => f.endsWith('.sql')).sort()
+      .filter(f => /FUNCTION public\.feature_09_walk_step\(/.test(readFileSync(dir + f, 'utf8'))).pop() as string;
+    const src = readFileSync(dir + newest, 'utf8');
+    expect(newest).toBe('20261207_120_feature_09_lot_dust.sql');
+    expect(M.LOT_DUST).toBe(1e-6);
+    expect(src).toContain('IF inv < 1e-6 THEN');
+  });
+});
+
 describe('an up session is a group net of at least 1 rupiah (UD131, ERRORS M593)', () => {
   it('a float zero, a fraction of a rupiah and a negative net are not up; 1 rupiah and more are', () => {
     expect(M.UP_MIN_NET).toBe(1);
