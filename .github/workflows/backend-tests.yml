@@ -230,6 +230,20 @@ jobs:
       - run: pip install -r requirements.txt pytest==8.4.2
       - run: python -m pytest -q -p no:cacheprovider test_telegram_monitor.py
 
+  idx-redis-worker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: apps/idx-redis-worker
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt pytest==8.4.2
+      - run: python -m pytest -q -p no:cacheprovider test_idx_redis_worker.py
+
   market-ai-orc:
     runs-on: ubuntu-latest
     timeout-minutes: 30
