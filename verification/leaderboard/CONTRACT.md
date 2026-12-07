@@ -184,7 +184,7 @@ Regular rows only. No PostgreSQL. Transport, key, owner tag and refusals as the 
 Request `{"group": "<inv>|<brk>||<codes>|<cls>"}` (the prototype's key): `inv` `f`|`d`|`all` (client investor type);
 `brk` `all` or `sel`; `codes` the chosen broker codes (2 characters each, joined, at most 40 codes) when `brk` is `sel`,
 empty otherwise; `cls` `all`|`inst`|`ret`|`mixed`|`niche` (`all` when `brk` is `sel`). Refused (400 `invalid_request`):
-any other form, an unknown broker code, and `all|all||all` (nets to zero by construction).
+any other form, an unknown broker code, and `all|all|||all` (the empty codes field included; nets to zero by construction).
 
 Answer:
 ```
