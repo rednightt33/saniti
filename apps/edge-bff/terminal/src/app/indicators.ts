@@ -168,7 +168,9 @@ export function initIndicators(ctx: Ctx) {
   const labelText = new Map<string, { w: number; asc: number; desc: number }>();
   const measureLabel = (c, font: string, text: string) => {
     const k = font + '\u0000' + text; let m = labelText.get(k);
-    if(!m) { c.font = font; const t = c.measureText(text); m = { w:t.width, asc:t.actualBoundingBoxAscent || 8, desc:t.actualBoundingBoxDescent || 0 }; if(labelText.size > 500) labelText.clear(); labelText.set(k, m) }
+    /* user 2026-12-07 ("Font tidak centered atas bawah"): the ink metrics are measured on the baseline the text is drawn
+       on (alphabetic); read on another baseline left in the canvas (an end tag set 'middle'), they put the text 3 px off */
+    if(!m) { c.font = font; c.textBaseline = 'alphabetic'; const t = c.measureText(text); m = { w:t.width, asc:t.actualBoundingBoxAscent || 8, desc:t.actualBoundingBoxDescent || 0 }; if(labelText.size > 500) labelText.clear(); labelText.set(k, m) }
     return m;
   };
   /** the chart canvas's own pixel ratio (bitmap over media size) */
@@ -1019,14 +1021,18 @@ export function initIndicators(ctx: Ctx) {
       for(let k = 1; k < tags.length; k++) if(tags[k].y - tags[k - 1].y < 18) tags[k].y = tags[k - 1].y + 18;
       const ratio = labelRatio(target);                     // re-check 3 NEW-1: the tag's every edge on the canvas's pixels
       target.useMediaCoordinateSpace(({ context:c, mediaSize }) => {
-        c.font = `600 11px ${getComputedStyle(document.documentElement).getPropertyValue('--mono').trim() || 'Inter, sans-serif'}`;   // the Terminal's font token (ERRORS M411) c.textBaseline = 'middle';
+        /* the Terminal's font token (ERRORS M411). The code sits in the middle of its box from the font's own ink (textBaseline
+           'middle' sat low in Inter), its metrics read on the alphabetic baseline it is drawn on (measureLabel). User
+           2026-12-07 ("Font tidak centered atas bawah"): each tag after the first was measured while the canvas still held
+           the 'middle' baseline the tag before it left, so every tag but the top one had its code 3 px high (ink 1 px from
+           the top, 7 px from the bottom of 16) */
+        const font = labelFont(11);
+        c.font = font; c.textBaseline = 'alphabetic';
         for(const g of tags) {
-          const tw = c.measureText(g.t).width + 10, y = Math.min(Math.max(g.y, 9), mediaSize.height - 9);
+          const m = measureLabel(c, font, g.t), tw = m.w + 10, y = Math.min(Math.max(g.y, 9), mediaSize.height - 9);
           const { x, y:top, w, h } = snapBox(Math.min(g.x + 6, mediaSize.width - tw - 2), y - 8, tw, 16, ratio);
           c.fillStyle = g.c; c.beginPath(); (c as any).roundRect ? (c as any).roundRect(x, top, w, h, 3) : c.rect(x, top, w, h); c.fill();
-          // the code in the middle of its box, from the font's own ink (textBaseline 'middle' sat low in Inter)
-          const m = c.measureText(g.t), asc = m.actualBoundingBoxAscent || 8, desc = m.actualBoundingBoxDescent || 0;
-          c.textBaseline = 'alphabetic'; c.fillStyle = '#fff'; c.fillText(g.t, x + 5, top + h / 2 + (asc - desc) / 2); c.textBaseline = 'middle';
+          c.fillStyle = '#fff'; c.fillText(g.t, x + 5, top + h / 2 + (m.asc - m.desc) / 2);
         }
       });
     }
@@ -1357,6 +1363,51 @@ export function initIndicators(ctx: Ctx) {
     }
     const sel = (options, value, onChange, fmt: (v: any) => string = String) => { const s = document.createElement('select'); s.className = 'idlg-in sm'; options.forEach(o => s.add(new Option(fmt(o), String(o), false, String(value) === String(o)))); s.onchange = () => onChange(s.value); return s };
     const checkbox = (on, onChange, label) => { const c = document.createElement('input'); c.type = 'checkbox'; c.className = 'idlg-cb'; c.checked = on; c.setAttribute('aria-label', label); c.onchange = () => onChange(c.checked); return c };
+    /* the broker codes' button and its list (floating over the dialog: float) */
+    function brokersPicker(f, store_, recomputes) {
+      const host = document.createElement('div'); host.className = 'fl idlg-fl';
+      const state = new Set<string>(f.resolve(store_[f.key]));
+      makeFilter(host, { title:'Broker', searchable:true, placeholder:'Search broker code…', grid:true, mono:true, max:f.max, float:true,
+        getOptions:() => allBrokers().map(b => ({ id:b, label:b })), state,
+        summary:s => {
+          /* a default given as a rule (a classification, the largest net buyers) is named as such (audit I8) */
+          const tok = typeof store_[f.key] === 'string' && f.tokenLabel ? f.tokenLabel(store_[f.key]) : '';
+          if(tok) return s.size ? `${tok} (${s.size})` : `${tok} (not loaded)`;
+          /* option B7 (user 2026-12-07): the codes picked, the first three and how many more ("YU, HP, NI +2") */
+          const c = [...s].sort();
+          return c.length === 0 ? 'None' : c.length <= 3 ? c.join(', ') : `${c.slice(0, 3).join(', ')} +${c.length - 3}`;
+        },
+        onChange:() => { store_[f.key] = [...state].sort(); live(recomputes) } });
+      return host;
+    }
+    /* Option B7 (user 2026-12-07: "All / Selected lalu daftar"): a broker scope and its broker list are one row, named as the
+       list ("Brokers"), the scope a segmented choice of its own values (All, Top N, Selected: the registry's options, so
+       what the indicator computes and the saved inputs stay as they were); with Selected, the button of the codes under it.
+       A scope is the select `<prefix>scope` whose options hold 'selected' beside a list `<prefix>brokers` (FL46's numerator
+       and denominator each have theirs). Top N and Rank by stay rows of their own (shown for Top N). */
+    const SCOPE_WORD: Record<string, string> = { all:'All', topn:'Top N', selected:'Selected' };
+    const SCOPE_ORDER = ['all', 'topn', 'selected'];
+    function brokersOfScope(f) {
+      if(!def.flow || f.kind !== 'select' || !/(^|_)scope$/.test(f.key) || !f.options.includes('selected')) return null;
+      return def.inputs.find(x => x.kind === 'brokers' && x.key === f.key.replace(/scope$/, 'brokers')) || null;
+    }
+    const scoped = new Set(def.inputs.filter(x => x.kind === 'select' && brokersOfScope(x)).map(x => brokersOfScope(x).key));
+    function scopeField(f, bf, store_, recomputes) {
+      const wrap = document.createElement('div'); wrap.className = 'idlg-row idlg-brk';
+      const lab = document.createElement('span'); lab.id = `idlg-lab-${f.key}`; lab.textContent = bf.label; if(f.hint || bf.hint) lab.title = [f.hint, bf.hint].filter(Boolean).join(' ');
+      const seg = document.createElement('div'); seg.className = 'seg-pill idlg-seg'; seg.setAttribute('role', 'group'); seg.setAttribute('aria-labelledby', lab.id); seg.dataset.key = f.key;
+      const opts = [...SCOPE_ORDER.filter(o => f.options.includes(o)), ...f.options.filter(o => !SCOPE_ORDER.includes(o))], cur = String(store_[f.key]);
+      seg.innerHTML = opts.map(o => { const w = esc(SCOPE_WORD[o] ?? f.labels?.[o] ?? o), on = String(o) === cur;
+        return `<button type="button" data-v="${esc(o)}" data-text="${w}" title="${esc(f.labels?.[o] ?? o)}" aria-pressed="${on}"${on ? ' class="active"' : ''}>${w}</button>` }).join('');
+      const pick = (v: string) => { if(v === String(store_[f.key])) return; store_[f.key] = v; live(recomputes); paint();
+        (body.querySelector(`.idlg-seg[data-key="${f.key}"] button[data-v="${v}"]`) as HTMLElement | null)?.focus() };
+      seg.onclick = (e: any) => { const b = e.target.closest('button'); if(b) pick(b.dataset.v) };
+      seg.onkeydown = (e: any) => { if(e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return; e.preventDefault();
+        const i = opts.indexOf(cur), j = Math.min(opts.length - 1, Math.max(0, i + (e.key === 'ArrowRight' ? 1 : -1))); pick(String(opts[j])) };
+      wrap.append(lab, seg);
+      if(cur === 'selected' && (!bf.when || bf.when(store_))) { const host = brokersPicker(bf, store_, recomputes); host.classList.add('idlg-brk-list'); wrap.appendChild(host) }
+      return wrap;
+    }
     function field(f, store_, recomputes) {
       if(f.kind === 'fixed') { const s = document.createElement('span'); s.className = 'idlg-fixed'; s.textContent = f.text; return row(f.label, s, f.hint) }
       if(f.kind === 'bool') {
@@ -1365,6 +1416,7 @@ export function initIndicators(ctx: Ctx) {
         t.querySelector('input').onchange = (e: any) => { store_[f.key] = e.target.checked; live(recomputes) };
         return row(f.label, t, f.hint);
       }
+      if(f.kind === 'select' && brokersOfScope(f)) return scopeField(f, brokersOfScope(f), store_, recomputes);
       if(f.kind === 'select') {
         const s = document.createElement('select'); s.className = 'idlg-in';
         f.options.forEach(o => s.add(new Option(f.labels ? f.labels[o] ?? String(o) : String(o), String(o), false, String(store_[f.key]) === String(o))));
@@ -1378,26 +1430,13 @@ export function initIndicators(ctx: Ctx) {
       if(f.kind === 'multi') {
         const host = document.createElement('div'); host.className = 'fl idlg-fl';
         const all = f.all(), state = new Set(store_[f.key] === null ? all : store_[f.key]);
-        makeFilter(host, { title:f.title, searchable:f.searchable, placeholder:'Search…', grid:f.grid, mono:f.mono, max:f.max, getOptions:f.options, state,
+        makeFilter(host, { title:f.title, searchable:f.searchable, placeholder:'Search…', grid:f.grid, mono:f.mono, max:f.max, getOptions:f.options, state, float:true,
           summary:s => s.size === all.length ? `All (${all.length})` : s.size === 0 ? 'None' : s.size <= 2 ? [...s].sort().join(', ') : `${s.size} selected`,
           onChange:() => { store_[f.key] = state.size === all.length && f.def === null ? null : [...state]; live(recomputes) } });
         return row(f.label, host);
       }
       /* EXEC-TERMINAL-FLOW-IND: broker codes (a default may be a token: a classification, the three largest net buyers) */
-      if(f.kind === 'brokers') {
-        const host = document.createElement('div'); host.className = 'fl idlg-fl';
-        const state = new Set<string>(f.resolve(store_[f.key]));
-        makeFilter(host, { title:'Broker', searchable:true, placeholder:'Search broker code…', grid:true, mono:true, max:f.max,
-          getOptions:() => allBrokers().map(b => ({ id:b, label:b })), state,
-          summary:s => {
-            /* a default given as a rule (a classification, the largest net buyers) is named as such (audit I8) */
-            const tok = typeof store_[f.key] === 'string' && f.tokenLabel ? f.tokenLabel(store_[f.key]) : '';
-            if(tok) return s.size ? `${tok} (${s.size})` : `${tok} (not loaded)`;
-            return s.size === 0 ? 'None' : s.size <= 3 ? [...s].sort().join(', ') : `${s.size} selected`;
-          },
-          onChange:() => { store_[f.key] = [...state].sort(); live(recomputes) } });
-        return row(f.label, host, f.hint);
-      }
+      if(f.kind === 'brokers') return row(f.label, brokersPicker(f, store_, recomputes), f.hint);
       /* a date: empty = the first visible candle; "On chart" picks it with the range tool (the dialog steps aside) */
       if(f.kind === 'date') {
         const box = document.createElement('span'); box.className = 'idlg-ctl';
@@ -1474,7 +1513,7 @@ export function initIndicators(ctx: Ctx) {
       closeCpop();
       back.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
       body.innerHTML = '';
-      if(tab === 'Inputs') def.inputs.forEach(f => { if(!f.when || f.when(inst.params)) body.appendChild(field(f, inst.params, true)) });
+      if(tab === 'Inputs') def.inputs.forEach(f => { if(!scoped.has(f.key) && (!f.when || f.when(inst.params))) body.appendChild(field(f, inst.params, true)) });
       else if(def.multi) styleMulti();
       else def.style.forEach(f => body.appendChild(field(f, inst.style, false)));
       check();

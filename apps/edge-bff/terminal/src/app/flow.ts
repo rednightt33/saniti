@@ -391,8 +391,11 @@ export function initFlow(ctx: Ctx) {
   document.addEventListener('keydown', e => { if(e.key !== 'Escape') return;
     const owner = [...openPops].find(p => p.root.contains(document.activeElement)); closeAll();
     if(owner) (owner.root.querySelector('.fl-btn') as HTMLElement | null)?.focus() });
+  /* a floating list (float: a settings dialog's) follows its button when the window or a box around it scrolls or resizes */
+  const placeOpen = (e?: Event) => openPops.forEach(p => { if(!(e?.target instanceof Node && p.root.querySelector('.fl-pop')?.contains(e.target))) (p as any).place?.() });
+  addEventListener('resize', () => placeOpen()); addEventListener('scroll', placeOpen, true);
 
-  const makeFilter = ctx.makeFilter = (root: HTMLElement, { title, searchable, placeholder, grid, mono, max, getOptions, state, summary, onChange }: any) => {
+  const makeFilter = ctx.makeFilter = (root: HTMLElement, { title, searchable, placeholder, grid, mono, max, getOptions, state, summary, onChange, float }: any) => {
     root.innerHTML = `<button class="fl-btn" aria-haspopup="true" aria-expanded="false"><span class="fl-k">${title}</span><span class="fl-v"></span><i class="chev"></i></button>
       <div class="fl-pop" hidden>${searchable?`<input class="fl-search" type="search" placeholder="${placeholder||'Search…'}" aria-label="${title} search" autocomplete="off">`:''}
         <div class="fl-actions">${max?'':'<button data-act="all">Select all</button>'}<button data-act="none">Clear</button><span class="fl-count"></span></div>
@@ -420,15 +423,33 @@ export function initFlow(ctx: Ctx) {
       pop.hidden = !open; btn.setAttribute('aria-expanded', String(open));
       /* reviewer 5 (2026-11-06): a list that would leave the window is moved back inside it (Broker Inventory's buttons sit
          at the left of a pane, the Flow Timeline's at the right; a phone is narrower than the list) */
-      if(open){ pop.style.translate = ''; pop.style.maxHeight = ''; const r = pop.getBoundingClientRect(), dx = r.right > innerWidth - 8 ? innerWidth - 8 - r.right : r.left < 8 ? 8 - r.left : 0;
+      if(open && !float){ pop.style.translate = ''; pop.style.maxHeight = ''; const r = pop.getBoundingClientRect(), dx = r.right > innerWidth - 8 ? innerWidth - 8 - r.right : r.left < 8 ? 8 - r.left : 0;
         /* QA R2-M5 (2026-11-06): a list taller than the room under its button opens above it when there is more room there,
            else it is cut to the room left and scrolls */
         let dy = 0; const below = innerHeight - 8 - r.top, bh = btn.getBoundingClientRect(), above = bh.top - 8;
         if(r.bottom > innerHeight - 8) { if(above > below) { const h = Math.min(r.height, above); pop.style.maxHeight = h + 'px'; dy = -(r.top - bh.top) - h - 4 } else pop.style.maxHeight = Math.max(120, below) + 'px' }
         if(dx || dy) pop.style.translate = `${Math.round(dx)}px ${Math.round(dy)}px` }
-      if(open){ openPops.add(api); renderList(); if(search){ search.value=''; renderList(); search.focus() } } else openPops.delete(api);
+      if(open){ openPops.add(api); renderList(); if(search){ search.value=''; renderList() } if(float) floatAt(); search?.focus() } else openPops.delete(api);
     };
-    if(search) search.oninput = renderList;
+    /* user 2026-12-07 (a settings dialog's broker list opened inside the dialog's scrolling body: two rows seen, the rest cut
+       off): with `float` the list is fixed over the page, under its button (above it when there is more room there; in the
+       middle of the window when neither has room), its right edge on the button's, and kept whole inside the window. It is
+       placed from where a fixed box lands at (0, 0): a dragged dialog (its translate) is the fixed box's container */
+    function floatAt() {
+      const M = 8, GAP = 6;
+      pop.classList.add('fl-float'); pop.style.translate = ''; pop.style.maxHeight = ''; pop.style.left = '0px'; pop.style.top = '0px';
+      const o = pop.getBoundingClientRect(), b = btn.getBoundingClientRect(), want = o.height;
+      const below = innerHeight - M - (b.bottom + GAP), above = b.top - GAP - M, need = Math.min(want, 200);
+      let h: number, top: number;
+      if(below >= need || (below >= above && below >= 120)) { h = Math.min(want, below); top = b.bottom + GAP }
+      else if(above >= need || above >= 120) { h = Math.min(want, above); top = b.top - GAP - h }
+      else { h = Math.min(want, innerHeight - 2 * M); top = (innerHeight - h) / 2 }
+      const left = Math.min(Math.max(M, b.right - o.width), innerWidth - M - o.width);
+      if(h < want) pop.style.maxHeight = Math.round(h) + 'px';
+      pop.style.left = Math.round(left - o.left) + 'px'; pop.style.top = Math.round(top - o.top) + 'px';
+    }
+    if(float) (api as any).place = () => { if(!pop.hidden) floatAt() };
+    if(search) search.oninput = () => { renderList(); if(float) floatAt() };
     list.onchange = (e: any) => {
       const cb = e.target.closest('input'); if(!cb) return;
       cb.checked ? state.add(cb.value) : state.delete(cb.value);
