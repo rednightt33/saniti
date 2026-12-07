@@ -79,7 +79,7 @@ Later the Screener and the Backtest use the same module on the same raw data.
   tersimpan + kalau bergeser ... will auto add", "1. A", "2. B", "A, ketiganya"; `src/data/invPick.ts` `growList`): in
   the right panel (at most 7), FL23 (7) and FL52 (10) the brokers the user put on the list (a pick, the filter, Settings,
   a saved layout or preset) are never removed by the rule; each time the view settles (500 ms after it stops moving,
-  never while a pointer is held) or a period is picked, the rule's brokers of that period not yet on the list are added,
+  or 1 s after the last move while a pointer is still held, `src/app/viewFollow.ts`) or a period is picked, the rule's brokers of that period not yet on the list are added,
   marked "auto", and stay (they accumulate) until the cap; on a full list (user 2026-12-07, "Opsi B: broker 'auto' yang
   paling lama diganti oleh broker baru dari kriteria. Broker tersimpan tidak pernah tersentuh") the oldest added broker
   the rule did not choose again leaves for each new one (an added broker chosen again stays; a saved one never leaves),

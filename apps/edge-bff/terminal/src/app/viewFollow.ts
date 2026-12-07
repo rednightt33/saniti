@@ -1,10 +1,13 @@
 /* When the indicators that follow the view are computed again (every definition with `viewBound`: an anchor or a start on
    the first candle in view, FL18-FL20, FL23, FL44, FL45, FL51, FL52 today). ERRORS M538, EXEC-TERMINAL-LAG-2 U1 (user
    2026-11-22: "U1 + U2 + U4 go"):
-   - never while a pointer is held on the page (a drag of the chart, a pane or the time axis): the view is still moving;
-   - `quiet` ms after the last move when no pointer is held (the release, a wheel, a key, the glide of a touch);
-   - `hold` ms after the last move while the pointer is still held (the user stopped but did not let go; also the way out
-     when the release happened outside the frame and was never seen).
+   - never while the view still moves under a held pointer (a drag of the chart, a pane or the time axis): each move
+     waits `hold` ms again, however slow its frames;
+   - `quiet` ms after the last move when no pointer is held (the release, a wheel, a key, the glide after a throw, by
+     the mouse or a touch: the glide's frames are moves, so the wait counts from its last one);
+   - `hold` ms after the last move while the pointer is still held: a drag that stopped with the button still down is
+     computed then, the view having stopped (also the way out when the release happened outside the frame and was never
+     seen). So "never while a pointer is held" is true only of a pointer that still moves the view (C1207-I02).
    A time gap alone was not enough: with the CPU four times slower the frames of one drag are more than 150 ms apart, so
    the 1-1.7 s recompute ran in the middle of the drag (BBCA, the owner's 4 Flow indicators, 1 to 8 times per drag). */
 export interface FollowTimers { set: (fn: () => void, ms: number) => unknown; clear: (id: unknown) => void }

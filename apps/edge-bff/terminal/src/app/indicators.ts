@@ -1177,7 +1177,8 @@ export function initIndicators(ctx: Ctx) {
      "sangat laggy kalau di klik kiri kemudian drag"): a recompute (the whole series, setData, the legend) costs 100-200 ms,
      so the earlier "one per 120 ms while the view moves" (front-end audit I12) left no idle frame during a drag (live NTBK:
      80-step pan 19 s, 70 long tasks; after: 2 s, none) */
-  /* U1 (EXEC-TERMINAL-LAG-2): and never while the pointer is still held (src/app/viewFollow.ts) */
+  /* U1 (EXEC-TERMINAL-LAG-2): and never while a held pointer still moves the view; a held pointer that stopped for 1 s
+     counts as settled (src/app/viewFollow.ts) */
   /* re-test R2-01: the same "in view" rule as the anchor itself (visibleBars), so a pan that moves the anchor recomputes */
   const firstVisibleIdx = () => visibleBars(chart.timeScale().getVisibleLogicalRange(), N)[0];
   const followView = () => {

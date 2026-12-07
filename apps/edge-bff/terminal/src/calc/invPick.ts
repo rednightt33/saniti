@@ -12,16 +12,22 @@
      that session over the stock's traded value that session, on every session of the period with a traded value and a
      close before it (a session the broker did not trade counts with y = 0); NaN under 20 such sessions or without
      variation. The broker's net value of a session is the sum over its investor sides of net lots x the net side's
-     average price x 100 (model.ts `walk`'s `gnet`); the traded value is the buy value of every broker row of the chosen
-     boards, all investors (model.ts `prep` `tv`); a broker side's rows are summed over the chosen boards first;
+     average price x 100, in model.ts's own arithmetic (`prepareStock`'s px = value / (lots x 100), then `walk`'s `gnet`
+     = n x px x 100: the shorter net x (value / lots) rounds differently in about 4 sessions of 10, C1207-I01); the
+     traded value is the buy value of every broker row of the chosen boards, all investors (model.ts `prepareStock`
+     `tv`); a broker side's rows are summed over the chosen boards first;
    - the choice: the MOVERS (4) pool brokers with the highest positive Corr. that bought on net over the period (net
      value > 0), then the SELLERS (3) largest net sellers (value); no broker twice; when fewer qualify, the next largest
      net buyers fill the places (after the movers); at most PICK_MAX (7). Ties by broker code A-Z.
 
    The sums are kept session by session (`InvPick`): a caller adds the sessions in date order and may ask for the choice
    after any of them, which is the choice of the period from its first session to that one. The Corr. sums are the ones
-   `corrDaily` makes over the same sessions, in the same order, so the result is the same to the bit
-   (tests/data/inv_pick.test.ts). Nothing of a later session is read before it is added: the Backtest's value on day t
+   `corrDaily` makes over the same sessions, in the same order, and each session's net value is `walk`'s, so a broker's
+   Corr. is Broker P&L's to the bit on the Regular board (tests/data/inv_pick.test.ts runs Broker P&L's prepareStock,
+   walk and daily on the same rows). One exception: across a split, bonus share or rights issue the Broker P&L page
+   multiplies the earlier lots by the basis factor f and divides their price by f ((n x f) x (px / f) x 100), which
+   rounds differently in the last bits when f is not a power of 2; the Terminal's broker rows carry no basis factor
+   (the same value, not the same bits). Nothing of a later session is read before it is added: the Backtest's value on day t
    uses the data up to t only (the look-ahead gate, apps/backtest-worker/tests/lookahead.test.ts and pit.test.ts). */
 
 export const POOL = 20, MOVERS = 4, SELLERS = 3, PICK_MAX = MOVERS + SELLERS;
@@ -81,12 +87,14 @@ export class InvPick {
   end(x: number | null): void {
     const tv = this.tv;
     if (x === null || !(tv > 0)) return;
-    /* each broker's net value of the session: its sides in the order touched (model.ts walk's gnet) */
+    /* each broker's net value of the session, its sides in the order touched, in Broker P&L's arithmetic (C1207-I01):
+       the net side's price per share as model.ts prepareStock keeps it, then walk's gnet, n x px x 100. A side's sum
+       over two investor types does not depend on the order (0 + a + b) */
     const gd = new Map<number, number>();
     for (const [k, [bv, sv, bl, sl]] of this.side) {
       const net = bl - sl; if (!net) continue;
-      const b = (k / 16) | 0;
-      gd.set(b, (gd.get(b) ?? 0) + (net > 0 ? net * (bv / bl) : net * (sv / sl)));   // net lots x (value / (lots x 100)) x 100
+      const b = (k / 16) | 0, px = net > 0 ? bv / (bl * 100) : sv / (sl * 100);
+      gd.set(b, (gd.get(b) ?? 0) + net * px * 100);
     }
     this.n++; this.sx += x; this.sxx += x * x;
     for (const [b, g] of gd) { const y = g / tv; this.sy[b] += y; this.syy[b] += y * y; this.sxy[b] += x * y }
