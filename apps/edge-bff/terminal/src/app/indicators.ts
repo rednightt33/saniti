@@ -390,6 +390,8 @@ export function initIndicators(ctx: Ctx) {
   const LIVE = ctx.M.mode === 'live';
   const ARROW_UP = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 15.5V4.5M5.5 9 10 4.5 14.5 9"/></svg>';
   const ARROW_DOWN = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4.5v11M5.5 11 10 15.5 14.5 11"/></svg>';                 // EXEC-IND-PRESETS: presets live on the EDGE account (the fixture keeps the reference's rows)
+  /* EXEC-INV-AUTO: a box (a frame, its head line, its body filled while the box shows) */
+  const BOXICON = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="13" height="11" rx="1.5"/><path d="M3.5 8h13"/><rect class="bx-fill" x="5" y="9.5" width="10" height="4.5" rx=".5" fill="currentColor" stroke="none"/></svg>';
   const BOOKMARK = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h8v13l-4-3-4 3z"/></svg>';
   const CHEV = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8l4 4 4-4"/></svg>';
   const GEAR = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2.6l6.4 3.7v7.4L10 17.4l-6.4-3.7V6.3z"/><circle cx="10" cy="10" r="2.3"/></svg>';
@@ -618,7 +620,7 @@ export function initIndicators(ctx: Ctx) {
        the name keeps its room; they press the row's own buttons */
     const acts = document.createElement('span'); acts.className = 'ind-act';
     /* EXEC-TERMINAL-LAYOUTS: a pane indicator's Collapse joins them there too (on a phone the row keeps one line) */
-    for(const [act, label] of [['eye', 'Hide or show'], ['cfg', 'Settings'], ...(PRESETS ? [['preset', 'Save as preset']] : []), ['del', 'Remove']] as [string, string][]) {
+    for(const [act, label] of [['eye', 'Hide or show'], ['cfg', 'Settings'], ...(PRESETS ? [['preset', 'Save as preset']] : []), ...(inst.def.box ? [['box', 'Show or hide the box']] : []), ['del', 'Remove']] as [string, string][]) {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'ind-actbtn'; b.textContent = label; b.dataset.act = act;
       b.onclick = e => { e.stopPropagation(); (inst.row.querySelector(`:scope > [data-act="${act}"]`) as HTMLElement | null)?.click(); if(act !== 'eye') fltClose() };
       acts.appendChild(b);
@@ -955,12 +957,17 @@ export function initIndicators(ctx: Ctx) {
       el.addEventListener('click', (e: any) => {
         const b = e.target.closest('button'); if(!b) return;
         if(b.dataset.broker) { ctx.brokerShared?.pick(b.dataset.broker); return }
-        if(b.dataset.rmb) { const now = Array.isArray(inst.params.brokers) ? inst.params.brokers : []; setFromBox(inst, { brokers:now.filter(x => x !== b.dataset.rmb) }); return }
+        /* a list still on its token (FL52 on Auto) is the one drawn (raw._labels): taking a broker off makes it the user's */
+        if(b.dataset.rmb) { const now = Array.isArray(inst.params.brokers) ? inst.params.brokers : inst.raw?._labels || []; setFromBox(inst, { brokers:now.filter(x => x !== b.dataset.rmb) }); return }
         if(b.dataset.param) { const f = inst.def.inputs.find(x => x.key === b.dataset.param); if(f) setFromBox(inst, { [f.key]:f.kind === 'bool' ? b.dataset.v === 'true' : f.kind === 'multi' ? b.dataset.v.split(',').filter(Boolean) : b.dataset.v }); return }
         const ds = inst.def.inputs.filter(f => f.kind === 'date');
+        /* EXEC-INV-AUTO: the period switch shows its new state at once; a pick cancelled (Esc) puts it back */
+        if(b.getAttribute('role') === 'switch') b.setAttribute('aria-checked', String(b.getAttribute('aria-checked') !== 'true'));
         if(b.dataset.act === 'view') setFromBox(inst, Object.fromEntries(ds.map(f => [f.key, 'view'])));
-        if(b.dataset.act === 'pick') ctx.selectRangeOnChart((f, t) => setFromBox(inst, { [ds[0].key]:f, ...(ds[1] ? { [ds[1].key]:t } : {}) }));
+        if(b.dataset.act === 'pick') ctx.selectRangeOnChart((f, t) => setFromBox(inst, { [ds[0].key]:f, ...(ds[1] ? { [ds[1].key]:t } : {}) }), () => paintBox(inst));
       });
+      /* EXEC-INV-AUTO: a checkbox of the box (Loaders' Cost lines) sets its parameter */
+      el.addEventListener('change', (e: any) => { const c = e.target; if(c?.matches?.('input[type="checkbox"][data-param]')) setFromBox(inst, { [c.dataset.param]:!!c.checked }) });
       el.addEventListener('pointerdown', (e: any) => {
         if(e.button !== 0) return;
         const rz = e.target.closest('[data-rz]')?.dataset.rz;
@@ -983,11 +990,11 @@ export function initIndicators(ctx: Ctx) {
     el.hidden = !drawn(inst) || inst.params.box === false;
     if(!el.hidden) {
       /* audit U18: the content is drawn again on every change; the focused control and the table's scroll are kept */
-      const fa = document.activeElement as HTMLElement | null, keyOf = (b: HTMLElement) => ['param', 'v', 'act', 'broker'].map(k => b.dataset[k] ?? '').join('|');
+      const fa = document.activeElement as HTMLElement | null, keyOf = (b: HTMLElement) => [b.tagName, ...['param', 'v', 'act', 'broker'].map(k => b.dataset[k] ?? '')].join('|');
       const fk = fa && el.contains(fa) ? keyOf(fa) : null, sc = inst.boxBody.querySelector('.ldb-scroll')?.scrollTop || 0;
       inst.boxBody.innerHTML = inst.def.box(inst.raw, inst.params);
       const s2 = inst.boxBody.querySelector('.ldb-scroll'); if(s2) s2.scrollTop = sc;
-      if(fk) ([...inst.boxBody.querySelectorAll('button')] as HTMLElement[]).find(b => keyOf(b) === fk)?.focus();
+      if(fk) ([...inst.boxBody.querySelectorAll('button, input')] as HTMLElement[]).find(b => keyOf(b) === fk)?.focus();
       placeBox(inst);
     }
   }
@@ -1104,7 +1111,7 @@ export function initIndicators(ctx: Ctx) {
       } else if(Array.isArray(v) && inst.params[tk] !== SYMBOL) {                     // the user's own list on this ticker
         inst.params = { ...inst.params, [tk]:SYMBOL }; changed = true;
       }
-      if(inst.params[f.key] === f.freezeToken && f.resolve) {
+      if(inst.params[f.key] === f.freezeToken && f.resolve && !f.liveToken) {        // EXEC-INV-AUTO: FL52's Auto stays a token
         const codes = f.resolve(f.freezeToken, inst.params);
         if(Array.isArray(codes) && codes.length) { inst.params = { ...inst.params, [f.key]:codes, [tk]:SYMBOL }; changed = true }
       }
@@ -1115,10 +1122,15 @@ export function initIndicators(ctx: Ctx) {
     freezeTokens(inst);
     if(inst.def.outsOf && inst.parts && plotKeyOf(inst.def.outsOf(inst.params)) !== inst.plotKey) rebuildParts(inst);
     inst.raw = inst.def.compute(inst.params); inst.drawingData = inst.def.drawing ? inst.def.drawing(inst.params) : null; refresh(inst);
+    if(inst.def.autoKey) inst.autoAt = inst.def.autoKey(inst.params);      // EXEC-INV-AUTO: the period its list was chosen for
     (inst.flt || []).forEach(f => f.sync && f.sync());
   };
   // live: the broker files arrive after the first draw; the flow indicators are computed again then (EXEC-TERMINAL-UI-1026 U5)
   ctx.refreshFlowIndicators = () => list.forEach(inst => { if(inst.def === flowDef || inst.def === flowLineDef || inst.def.flow) recompute(inst) });
+  /* EXEC-INV-AUTO (Q2 = B): a broker list that follows the view as it last settled (FL52 on Auto), computed again when the
+     period it was chosen for changed */
+  ctx.refreshAutoBrokers = () => list.forEach(inst => { if(!inst.def.autoKey) return; const k = inst.def.autoKey(inst.params);
+    if(k !== null && k !== inst.autoAt) { inst.autoAt = k; recompute(inst) } });
   /* EXEC-TERMINAL-FLOW-IND: an anchor on the first visible candle (FL18-FL20) and Broker Inventory (FL23) follow the view */
   /* recomputed once the view has stopped moving for 150 ms, and only when the candle it follows changed (2026-11-22, user:
      "sangat laggy kalau di klik kiri kemudian drag"): a recompute (the whole series, setData, the legend) costs 100-200 ms,
@@ -1192,6 +1204,9 @@ export function initIndicators(ctx: Ctx) {
     r.classList.toggle('off', !inst.on);
     const eye = r.querySelector('[data-act="eye"]');
     put(eye.dataset, 'label', inst.on ? 'Hide' : 'Show'); if(eye.getAttribute('aria-pressed') !== String(inst.on)) eye.setAttribute('aria-pressed', String(inst.on));
+    const bx = r.querySelector(':scope > [data-act="box"]');
+    if(bx) { const shown = inst.params.box !== false, t = shown ? 'Hide the box' : 'Show the box';
+      put(bx.dataset, 'label', t); if(bx.getAttribute('aria-pressed') !== String(shown)) { bx.setAttribute('aria-pressed', String(shown)); bx.setAttribute('aria-label', t) } }
   }
 
   const HOVER_GRACE_MS = 500;
@@ -1204,6 +1219,9 @@ export function initIndicators(ctx: Ctx) {
       + `<button class="ind-eye" type="button" data-act="eye" aria-pressed="true" data-label="Hide" aria-label="Show or hide">${EYE}</button>`
       + `<button class="ind-eye ind-cfg" type="button" data-act="cfg" data-label="Settings" aria-label="Settings">${GEAR}</button>`
       + (PRESETS ? `<button class="ind-eye ind-save" type="button" data-act="preset" data-label="Save as preset" aria-label="Save as preset">${BOOKMARK}</button>` : '')
+      /* EXEC-INV-AUTO (user 2026-12-07: "display box harus di sebelah indikator name agar mudah mau display box atau tidak"):
+         an indicator with a box (FL51, FL52) shows or hides it from its row; the same `box` parameter as the box's × */
+      + (inst.def.box ? `<button class="ind-eye ind-boxbtn" type="button" data-act="box" aria-pressed="true" data-label="Hide the box" aria-label="Hide the box">${BOXICON}</button>` : '')
       + `<button class="ind-eye ind-x" type="button" data-act="del" data-label="Remove" aria-label="Remove">${XICON}</button>`;
     /* EXEC-TERMINAL-LOOK-3 (user 2026-11-06: "collapse panel di bawah, bisa disamakan juga dengan B ... taruh saja di atas
        y-axis"): the pane's chevron sits on its right, above the y-axis, as the Flow Timeline's does */
@@ -1250,6 +1268,7 @@ export function initIndicators(ctx: Ctx) {
       if(a.dataset.act === 'eye') { inst.on = !inst.on; refresh(inst); save() }
       else if(a.dataset.act === 'cfg') openSettings(inst)
       else if(a.dataset.act === 'preset') askPreset(inst)
+      else if(a.dataset.act === 'box') setFromBox(inst, { box:inst.params.box === false })
       else userRemove(inst);
     });
     if(inst.def.pane === 'sub') { r.classList.add('in-pane'); stage.appendChild(r) } else legend.appendChild(r);

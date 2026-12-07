@@ -201,8 +201,14 @@ Parallel downloads of one ticker: 26 files, 1.55 MB, about 5 s from the sandbox.
   per side, search, a total per side and for the period, % of value),
   `inventory` (daily net and running sum per broker with its period sums), `invStats`, `toCsv`.
 - `broker.ts` shares `ctx.brokerShared`: the Broker inventory brokers (one set for the panel and the window), `pick`
-  (highlight and add), `changed` (the panel and every window redraw), `ensureDefaults` (three largest net buyers of the
-  last 20 sessions, also when the broker data arrives with the panel closed).
+  (highlight and add), `changed` (the user changed the list: auto stops; the panel and every window redraw),
+  `ensureDefaults` (live: the default list of the sessions in view, also when the broker data arrives with the panel
+  closed; the fixture: three largest net buyers of the last 20 sessions), `autoPick` and `auto`.
+- EXEC-INV-AUTO (user 2026-12-07, "B, B"): `src/data/invPick.ts` `pickInventory` chooses Broker inventory's default 7 (the
+  pool of the 20 brokers with the largest gross value, its 4 net buyers with the highest positive Corr., Broker P&L's
+  `daily` ported line for line as `corrDaily`, then the 3 largest net sellers; net buyers fill missing places) for the
+  right panel (live, max 7) and FL52; `autoList` chooses again 500 ms after the chart's view settles (app/viewFollow.ts)
+  until the user changes the list; the panel's Auto (after the chips) and FL52's box Auto turn it back on.
 - No frequency columns: the rack carries no `buy_freq`/`sell_freq` (user 2026-10-27: "tanpa frekuensi dulu.").
 
 ## 15. One rack module for every page (EXEC-BACKTEST-LOAD K3, 2026-10-27)

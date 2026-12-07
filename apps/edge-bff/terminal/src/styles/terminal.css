@@ -1749,9 +1749,7 @@ select.idlg-in,.side.right select{-webkit-appearance:none;appearance:none;backgr
 @media(max-width:640px){.tvbar{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent)}}
 /* audit U26 (390 px): the Flow Timeline's legend stays on one line (the "left axis" note is in the toggle's title) */
 @media(max-width:640px){.flow-wrap .flow-legend{gap:10px;white-space:nowrap}.flow-wrap .flow-legend>span{white-space:nowrap}.flow-wrap .flow-legend .pt-sub{display:none}}
-/* user 2026-11-08: the Loaders' "Cost lines" switch in its box; FL52's box (its remove buttons) */
-.ldb-tg{margin-left:auto;border:1px solid var(--border)}
-.ldb-tg.on{border-color:transparent;background:var(--sel);color:var(--text)}
+/* FL52's box (its remove buttons) */
 .ldb-inv td:last-child{width:22px;padding-left:0}
 .ldb-rm{width:20px;height:20px;font-size:13px}
 /* user 2026-11-08 ("kecilin font size yang indikator-indikator", only the price chart's legend, top left): 12 px, rows of
@@ -1772,3 +1770,30 @@ html.edge-rail .workspace.left-collapsed .side.left{visibility:hidden;overflow:h
 .ind-keys{display:inline-flex;flex-wrap:wrap;gap:4px 12px;margin-right:14px;font-weight:400;font-size:11.5px;color:var(--text-2)}
 .ind-key{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
 .ind-key i{display:inline-block;width:9px;height:9px;border-radius:2px}
+/* EXEC-INV-AUTO (user 2026-12-07): the boxes' controls. The period is one black switch "Select on chart" (track 30 x 17,
+   knob 13, on = the text colour, off = border-2); the choices show the selected one with a black underline, as the bottom
+   tabs (its bold width kept by an invisible copy, so the row does not move); Cost lines is a checkbox; FL52's Auto */
+.ldb-sw{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 4px;border:0;border-radius:5px;background:none;color:var(--text-2);font:inherit;font-size:11px;white-space:nowrap;cursor:pointer}
+.ldb-sw:hover{color:var(--text)}
+.ldb-sw-t{position:relative;flex:0 0 auto;width:30px;height:17px;border-radius:999px;background:var(--border-2);transition:background 140ms ease-out}
+.ldb-sw-t i{position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:999px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:left 150ms ease-out}
+.ldb-sw[aria-checked="true"] .ldb-sw-t{background:var(--text)}
+.ldb-sw[aria-checked="true"] .ldb-sw-t i{left:15px}
+.ldb-sw:focus-visible,.ldb-auto:focus-visible,.ldb-chk:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:1px}
+.ldb-seg{gap:10px;padding:0;border-radius:0;background:none}
+.ldb-seg .ldb-btn{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;height:22px;padding:2px 1px 0;border-radius:0;border-bottom:2px solid transparent;color:var(--text-3)}
+.ldb-seg .ldb-btn::after{content:attr(data-t);height:0;overflow:hidden;visibility:hidden;font-weight:600}
+.ldb-seg .ldb-btn:hover{background:none;color:var(--text)}
+.ldb-seg .ldb-btn.on{background:none;color:var(--text);font-weight:600;border-bottom-color:var(--text)}
+.ldb-chk{display:inline-flex;align-items:center;gap:5px;margin-left:auto;height:22px;font-size:11px;color:var(--text-2);white-space:nowrap;cursor:pointer;border-radius:4px}
+.ldb-chk input{width:13px;height:13px;margin:0;accent-color:var(--text);cursor:pointer}
+.ldb-chk:hover{color:var(--text)}
+.ldb-acts{align-items:center}
+.ldb-auto{height:20px;padding:0 7px;border:1px solid var(--border);border-radius:5px;background:var(--surface);color:var(--text);font:inherit;font-size:11px;font-weight:500;cursor:pointer;white-space:nowrap}
+.ldb-auto:hover{border-color:var(--border-2);background:var(--hover)}
+/* the right panel's Auto, after the chips (shown while the list is the user's) */
+.rp-auto{justify-self:start;height:22px;padding:0 12px;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--text);font-size:11px;font-weight:600;cursor:pointer}
+.rp-auto:hover{border-color:var(--border-2);background:var(--hover)}
+/* the legend row's box button: its body filled while the box shows */
+.ind-boxbtn[aria-pressed="false"] .bx-fill{display:none}
+.ind-boxbtn .bx-fill{opacity:.35}
