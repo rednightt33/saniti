@@ -426,6 +426,23 @@ def test_state_logo_and_the_page_routes_with_an_owner():
     assert store.access[-1]['sid'] != 1 and store.access[-1]['version'] == 'db-0123456789ab'
 
 
+def test_state_shows_an_owner_the_intraday_field_only_where_bundle_serves_it_intraday_bars():
+    """EXEC-MULTI-TIMEFRAME F1: /state `intraday` follows the lock /bundle puts on a timeframe (no dataset `intraday`,
+    or a history limit); the administrator's plan and the gateway see the same answer."""
+    from test_api import INTRADAY
+    bucket = CutBucket()
+    bucket.state_doc = {**FakeBucket.state_doc, 'refs': {}, 'xsection': {}, 'intraday': copy.deepcopy(INTRADAY)}
+    client, _, _ = make(bucket)
+    assert client.get(f'{API}/state', headers=GATEWAY).json()['intraday'] == INTRADAY
+    assert client.get(f'{API}/state', headers=FREE).json()['intraday'] is None
+    limited = caps(datasets=['price', 'intraday'])                          # the dataset with a 730-day history limit
+    assert client.get(f'{API}/state', headers=owner(capabilities=limited)).json()['intraday'] is None
+    paid = caps(tickers='*', datasets=['price', 'intraday'], history_days=None)
+    s = client.get(f'{API}/state', headers=owner(capabilities=paid)).json()
+    assert s['intraday'] == INTRADAY and s['xsection'] is None
+    assert client.get(f'{API}/state', headers=owner(capabilities=ADMIN_CAPS)).json()['intraday'] == INTRADAY
+
+
 def test_reference_with_the_reference_dataset():
     bucket = CutBucket()
     client, store, _ = make(bucket)

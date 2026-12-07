@@ -892,15 +892,21 @@ def create_app(settings: Settings | None = None, store=None, bucket=None):
         one); it names keys and hashes but grants nothing (the bucket is private), so a reader with the file cached by
         sha256 asks POST /xsection only for the files it lacks. EXEC-MU-RUNTIME T5: `refs` is the reference file index
         ({name: {key, sha256, bytes, rows}}, null before the publisher writes one), which /reference grants from.
+        EXEC-MULTI-TIMEFRAME F1: `intraday` is, per published intraday-{tf} cross-sectional file, {through,
+        bars_per_year} (null before the publisher writes it); it names no key.
         Phase 3c: no data file, so no refusal; for an owner whose plan is not * `xsection` is null (it is never granted
-        to an owner) and so is `refs` without the dataset `reference`."""
+        to an owner) and so is `refs` without the dataset `reference`, and `intraday` whenever /bundle would lock the
+        owner's intraday bars (no dataset `intraday`, or a history limit)."""
         caller = who[0]
         state = bucket.state()
         if not state:
             error(503, 'state_unavailable', 'The publication state could not be read; try again shortly.')
-        if plan(caller):
+        caps = plan(caller)
+        if caps:
             state = {**state, 'xsection': None,
-                     'refs': state.get('refs') if plan(caller).dataset_ok('reference') else None}
+                     'refs': state.get('refs') if caps.dataset_ok('reference') else None,
+                     'intraday': state.get('intraday') if caps.dataset_ok('intraday') and caps.history_days is None
+                     else None}
         return state
 
     @app.get(f'{API}/manifest/{{ticker}}')
