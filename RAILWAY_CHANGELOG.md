@@ -1,5 +1,14 @@
 # Railway changelog
 
+## 2026-12-07 — Dev Postgres: migration 20261207_001 (the non-regular partial index of Feature 05) by an orc-test-runner job, then a Postgres restart; no service deployed
+
+- **The user's words (2026-12-07):** "B, jalankan sesuai langkah yang kamu sebutc" (EXEC-LEADERBOARD option B).
+- **Before:** orc-test-runner idle (its last deployment `32bd8baa` ended with `JOB_EXIT 0` on 2026-12-06); no user run.
+- **Job `6e2d6d56`** (orc-test-runner, `scripts/onboarding/run_job.sh`, `migration_job.py` APPLY, `large_write`):
+  `DATABASE_URL` set as the reference for the run and removed after it (`VAR_REMOVED`). DATABASE_CHANGELOG 2026-12-07.
+- **Postgres restart** (the index build read the whole 9.9 GB table): `scripts/restart_postgres.py --apply` by the job at
+  07:37 UTC, deployment `387a3c04`, from 2.00 GB, 11 s; the beta's and the live site's `/ready` 200 after it.
+
 ## 2026-12-07 — The beta on `11928b78`: the Terminal's Broker Inventory follows the chart (4 net buyers + 3 sellers, saved lists with auto-added brokers, the oldest auto broker rotating out, old FL23 lists opened as automatic once), its UI fixes (M612-M615), the Loaders dropdowns; backtest-worker uploaded; the live site unchanged on `37ef9a05`
 
 - **The user's words (2026-12-07):** "Boleh deploy ke beta, tapi setelah saya confirm", then "langsung deploy saja,

@@ -1,5 +1,32 @@
 # Database changelog
 
+## 2026-12-07 — EXEC-LEADERBOARD option B: a partial index of Feature 05's non-regular rows (migration 20261207_001), applied on dev
+
+- **The user's words (2026-12-07):** "B, jalankan sesuai langkah yang kamu sebutc" (option B of three: A the file only,
+  B a partial index on Feature 05, C a new Feature table; EXEC.md EXEC-LEADERBOARD "Sumber data Nego/Cash").
+- **Why (read-only, dev, 2026-12-07):** Feature 05 46.5 M rows, 9.9 GB; on 2026-11-09 Regular 21,351, Nego 255, Tunai 6
+  rows (about 1.2 % non-regular). Its indexes were the key (ticker, trade_date, broker, investor_type, market_board) and
+  (trade_date) only, so the non-regular rows of 20 dates were read by walking every row of those dates: `EXPLAIN
+  (ANALYZE, BUFFERS)` of the publisher's `NONREG_SQL`, 20 broker dates 2026-10-13..2026-11-09: Index Scan on the
+  trade_date index, 5,557 rows kept, Rows Removed by Filter 467,309, 15,642 buffers, 68.1 ms; a year about 6.7 M rows.
+- **`20261207_001_feature_05_nonregular_index.sql`** (sha256 `95aaf636…`): APPLY with
+  `scripts/onboarding/migration_job.py` on orc-test-runner, job `6e2d6d56` (`DATABASE_URL` set for the run and removed,
+  `VAR_REMOVED`): `CREATE INDEX CONCURRENTLY "Feature_05_Foreign_Domestic_Broker_Detail_nonregular_idx"` on
+  (trade_date, ticker) INCLUDE (broker, investor_type, market_board, buy_value, sell_value, buy_lots, sell_lots, buy_freq,
+  sell_freq) WHERE market_board <> 'Regular'.
+- **Read back (same job):** `indisvalid` and `indisready` true, 71 MB. Plans after (same statements):
+  - 20 dates: Index Only Scan on the new index, 5,556 rows, 2,958 buffers, 18.5 ms (Heap Fetches 5,557: the newest
+    pages not yet all-visible);
+  - 60 dates (2026-08-14..2026-11-09): 16,336 rows, 7,349 buffers, 24.6 ms;
+  - 2025-08-01..2026-11-09 (count and sum of the non-regular rows): Parallel Index Only Scan, 9,572 buffers, 21.2 ms.
+- **AI reader:** the probe as `market_ai_sql_reader` on the base table was refused (permission denied), as intended: the AI
+  reads Feature 05 through its views. No catalog row changes (an index is physical; `Table_Catalog` and `Column_Catalog`
+  unaffected). A Regular read is unchanged: the index predicate excludes it.
+- **Postgres restart** (the build read the whole table): by the job's `large_write`, deployment `387a3c04` at 07:37 UTC
+  from 2.00 GB, 11 s; the beta's and the live site's `/ready` 200.
+- **Reader:** the publisher's Leaderboard module reads every nonreg date again through this index (`85caaa23`, no carry of
+  rows in its own file).
+
 ## 2026-12-06 — EXEC-BROKER-PNL: the 1-rupiah up rule (migration 20261206_051) and the broker-pnl-worker's service account (migration 20261206_100), applied on dev
 
 - **`20261206_051_feature_09_up_rule.sql`** (UD131, ERRORS M593; sha256 `02c607a7…`): DRYRUN `19c16a1e`, APPLY
