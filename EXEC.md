@@ -19801,6 +19801,11 @@ user):
   tersembunyi, Ⓐ 2,3 px lebih tinggi dari kodenya, kolom × memotong tombolnya. Judul kolom "Net since start" menjadi "Net"
   (tanggal mulai sudah di kepala kotak). FL23 tetap memakai tombol Auto (pilih ulang) di baris legendanya karena FL23 tidak
   punya kotak; sakelar Auto-pick ada di panel kanan dan kotak FL52. Diuji oleh pembuatnya saja (RECHECK.md).
+  **Go deploy ke beta (user 2026-12-07, verbatim):** "Oke, jalankan step nomor 1 untuk pengecekan setelah deploy ke beta.
+  Nanti akan saya pikirkan lagi." Step 1 = deploy ke beta (`87b0bca5` dan catatannya): migration 20261207_021 dan
+  20261207_120 di dev, upload backtest-worker, broker-pnl-worker dan terminal-publisher, publisher Run Now, restart Postgres,
+  push `main` (edge-bff beta dan screener-worker, yang dipakai juga oleh situs live). Uji ulang oleh agen (step 2) belum:
+  user akan memutuskan nanti (model dan tingkat berpikir pilihan user); live tidak dipindah.
 - Usulan, belum dibangun: FL23/FL52 dihitung dua kali per perubahan tampilan (FX-F); kolom pertama tetap di tabel ponsel
   (FX-A); memori worker sekitar 168 MB setelah indeks sisi broker (FX-C). Deploy menunggu perbaikan Terminal
 (user: "once perbaikan terminal done, bisa kita deploy dulu nanti").
