@@ -19760,5 +19760,12 @@ agen (Sonnet, effort high), masing-masing di worktree sendiri, baca-saja, login 
 - J: perbaikan UI Terminal.
 
 Arahan bersama: `scratchpad/check1207/BRIEF.md`; temuan per agen di `scratchpad/check1207/C1207-<X>.json`, dengan id
-`C1207-<X>NN`. Deploy menunggu perbaikan Terminal
+`C1207-<X>NN`.
+
+**Perbaikan C1207 (2026-12-07):** enam agen perbaikan (FX-A sampai FX-F, satu pemilik per temuan), arahan bersama
+`scratchpad/check1207/FIX_BRIEF.md`. Koreksi user (2026-12-07, verbatim): "Seharusnya tugas agent pengecekan adalah
+mengecek, yg mereview dan perbaiki adalah kau. Keep the existing process karna sub agent lg run." Ronde ini diselesaikan
+seperti berjalan; agen utama meninjau setiap perubahan terhadap temuan aslinya sebelum digabung. Mulai ronde berikutnya
+agen utama sendiri yang meninjau dan memperbaiki temuan (AGENTS.md aturan 8: "agents find the bugs, the agent fixes
+them"). Deploy menunggu perbaikan Terminal
 (user: "once perbaikan terminal done, bisa kita deploy dulu nanti").
