@@ -212,7 +212,9 @@ Parallel downloads of one ticker: 26 files, 1.55 MB, about 5 s from the sandbox.
   ketiganya"): the rule itself is `src/calc/invPick.ts` (`InvPick`, session by session; calc/flow.ts
   `autoInventoryBrokers` for FL23's `auto_c` and the Backtest's point-in-time FL23 use it too); the three lists keep the
   user's brokers and add the rule's (`growList`, `drawnList`, `keepBroker`, `dropBroker`, `addBroker`, `setBrokers`,
-  `repick`; caps 7, 7 and 10): `listFollower` runs the step 500 ms after the chart's view settles (app/viewFollow.ts), and
+  `repick`; caps 7, 7 and 10; on a full list the oldest added broker not chosen again makes room for a new one, user
+  2026-12-07 "Opsi B"; an FL23 saved before, without `brokers_auto`, becomes automatic once on opening, `convertFrozen`
+  in indicators.ts dropStale): `listFollower` runs the step 500 ms after the chart's view settles (app/viewFollow.ts), and
   for FL23 / FL52 indicators.ts `growStep` runs it when the period the indicator reads changed (`def.autoKey`,
   `def.autoPicks`; the list in the parameters `brokers` and `brokers_auto`). An added broker carries an "auto" mark (the
   panel's chips and its windows, FL52's box, the FL23 / FL52 legend): a click keeps it; Auto (after the panel's chips, in

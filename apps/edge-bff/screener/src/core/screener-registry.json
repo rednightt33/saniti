@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "screener_registry_version": "a37cc0d6aef03f9e",
+  "screener_registry_version": "695407595b8b782a",
   "registry_version": "59aa2d072cf43d75",
   "generated_by": "apps/edge-bff/screener/scripts/build-screener-registry.mjs",
   "sources": [
@@ -37,7 +37,7 @@
     {
       "role": "flow_registry",
       "file": "apps/edge-bff/terminal/src/data/flowRegistry.json",
-      "sha256": "9fb34e683494b4ae08a3f56b6f7cf1555d8c6f3ccb4e944c0d9ca7be1bca4602"
+      "sha256": "a6f5a3d1012b791d54bec3eb85a1cb2d09f6fc06a99c22e4d05dc7f6afa98f4d"
     },
     {
       "role": "flow_kinds",
