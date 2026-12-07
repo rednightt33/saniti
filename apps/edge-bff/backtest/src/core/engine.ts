@@ -33,6 +33,7 @@ import display from '../../../terminal/src/data/indRegistry.json' with { type: '
 import { Calc, conditionSeries } from './conditions.ts';
 import type { Condition, Signal } from './conditions.ts';
 import { priceLevels } from './priceLevels.ts';
+import { dayOf, periodEnd } from './timekey.ts';
 import { BY_ID, REGISTRY, ValidationError, indicator, resolveParams } from './registry.ts';
 import { RANK_BY, barMap, byTicker, conditionsWithin, emptyTrack, isIsoDate, leftOut, liquidity, lowerBound, periodSignals, rankScores, requestConditions, resultCalendar, signalSummary, track, unlessLeftOut, upperBound } from './signals.ts';
 import type { BarMap, Exclusion, RankBy, TickerSignals } from './signals.ts';
@@ -239,7 +240,7 @@ function flowWarnings(prep: readonly Prepared[], active: ReturnType<typeof reque
     if (legacyDepth < 0 && !notes) continue;
     const dates = p.data.prices.dates, n = dates.length;
     let i0 = 0; while (i0 < n && dates[i0] < from) i0++;
-    let iEnd = n - 1; while (iEnd >= 0 && dates[iEnd] > to) iEnd--;
+    let iEnd = n - 1; while (iEnd >= 0 && dates[iEnd] > periodEnd(to)) iEnd--;    // every bar of `to`, intraday too (timekey.ts)
     if (i0 > iEnd) continue;
     const depth = notes && notes.depth === null ? Infinity : Math.max(legacyDepth, notes?.depth ?? 0);
     const start = depth === Infinity ? 0 : Math.max(0, i0 - depth), startDate = dates[start], endDate = dates[iEnd];
@@ -401,7 +402,8 @@ export function run(ctx: Context, req: BacktestRequest, hooks: Hooks = {}): Ledg
   let from = req.period.from;
   // single mode: the ticker has no bar, and a buy-and-hold benchmark no value, before its first published bar, so a
   // period that starts earlier starts there (PERIOD_CLIPPED, lead decision 2026-10-26); a portfolio keeps its period
-  const listed = single ? prep[0].data.prices.dates[0] : undefined;
+  // (the session of its first bar: an intraday key of the day `from` is not after `from`, timekey.ts)
+  const listed = single ? dayOf(prep[0].data.prices.dates[0]) : undefined;
   if (listed !== undefined && listed > from && listed <= to) {
     warnings.push({ code: 'PERIOD_CLIPPED', message: `${prep[0].ticker} has no published bar before ${listed}: the backtest starts on ${listed} instead of the requested ${from}.` });
     from = listed;
@@ -711,7 +713,7 @@ export function columnMoves(ctx: Context, req: BacktestRequest, shouldStop?: () 
   let spans: { calc: Calc; first: number; last: number }[] | null = null;
   const stocks = () => spans ??= (single ? [req.single!.ticker] : pickedLoaded(ctx.data, req)).map(t => {
     const p = prepared(ctx, t, single ? 'single.ticker' : 'portfolio.tickers'), d = p.data.prices.dates;
-    return { calc: p.calc, first: lowerBound(d, req.period.from), last: upperBound(d, req.period.to) - 1 };
+    return { calc: p.calc, first: lowerBound(d, req.period.from), last: upperBound(d, periodEnd(req.period.to)) - 1 };
   }).filter(s => s.first <= s.last);
   const signal = (calc: Calc, c: Condition, last: number): Signal | string => {
     if (shouldStop?.()) throw new Cancelled();

@@ -12,6 +12,7 @@ import type { Ledger, LedgerTrade, ResultInput } from './ledger.ts';
 import { finiteOrNull, mean, quant, sd, seriesStats, skew, toSeriesStats, toTradeStats, tradeStats } from './stats.ts';
 import { cellStats, deflatedSharpe, distinctResults, monteCarlo, monteCarloScale, sensitivityPlan, trialSet, trialSharpe } from './robustness.ts';
 import type { RunVariant } from './robustness.ts';
+import { dayOf } from './timekey.ts';
 
 const ROLL = 126;   // the page's rolling-Sharpe window (6 months of trading days)
 
@@ -72,7 +73,7 @@ function calendarTables(dates: string[], vals: number[], bench: number[], T: rea
 
 /* ---- tabReturns: weekday bars, rolling Sharpe ------------------------------------------------------------------- */
 function weekdays(dates: string[], vals: number[]): WeekdayRow[] {
-  const dow = dates.map(d => new Date(d).getUTCDay());       // the page: new Date('YYYY-MM-DD') is UTC midnight
+  const dow = dates.map(d => new Date(dayOf(d)).getUTCDay());   // the page: new Date('YYYY-MM-DD') is UTC midnight; an intraday key by its session (timekey.ts)
   return ([1, 2, 3, 4, 5] as const).map(d => {
     const rr: number[] = []; for (let k = 1; k < vals.length; k++) if (dow[k] === d) rr.push(vals[k] / vals[k - 1] - 1);
     let best = -Infinity, worst = Infinity; for (const x of rr) { best = Math.max(best, x); worst = Math.min(worst, x) }

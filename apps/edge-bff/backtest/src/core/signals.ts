@@ -18,6 +18,7 @@ import { isN, sma } from '../../../terminal/src/calc/indicators.ts';
 import { combineEntry, combineExit, conditionSeries, entryNeed, switchOns } from './conditions.ts';
 import type { Calc, Signal } from './conditions.ts';
 import { BY_ID, ValidationError, resolveParams } from './registry.ts';
+import { inPeriod, periodEnd } from './timekey.ts';
 
 /* ---- the conditions a request evaluates ------------------------------------------------------------------ */
 
@@ -125,7 +126,7 @@ export function upperBound(a: readonly string[], d: string): number { let lo = 0
     bars inside the period after a day never decide what it trades up to that day either (no look-ahead). */
 export function periodSignals(calc: Calc, tickerDates: readonly string[], req: SignalRequest, active: ReturnType<typeof requestConditions>, from: string, to: string,
   portfolio = false): { first: number; last: number; sig: TickerSignals | null; events: number[] } {
-  const first = lowerBound(tickerDates, from), last = upperBound(tickerDates, to) - 1;
+  const first = lowerBound(tickerDates, from), last = upperBound(tickerDates, periodEnd(to)) - 1;   // every bar of `to` (timekey.ts)
   const sig = first <= last ? tickerSignals(calc, req, active, last, portfolio) : null;
   return { first, last, sig, events: sig ? entryEvents(sig, first, last) : [] };
 }
@@ -197,11 +198,11 @@ export const isIsoDate = (s: unknown): s is string => {
   return Number.isFinite(t) && new Date(t).toISOString().slice(0, 10) === s;      // 2024-02-30 is not a date
 };
 
-/** The result calendar: the sorted union of the given bar dates inside [from, to] (IHSG and every ticker whose bars
-    the run read, PF8). */
+/** The result calendar: the sorted union of the given bar keys inside [from, to] (IHSG and every ticker whose bars
+    the run read, PF8); an intraday run's keys of the day `to` are inside (timekey.ts inPeriod). */
 export function resultCalendar(from: string, to: string, lists: ReadonlyArray<readonly string[]>): string[] {
   const days = new Set<string>();
-  for (const l of lists) for (const d of l) if (d >= from && d <= to) days.add(d);
+  for (const l of lists) for (const d of l) if (inPeriod(d, from, to)) days.add(d);
   return [...days].sort();
 }
 

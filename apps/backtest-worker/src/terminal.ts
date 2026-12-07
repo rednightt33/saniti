@@ -54,6 +54,7 @@ import type { BasisAction, BrokerColumns, BrokerGap, BrokerRow, Columnar, Corpor
 import { flowData } from '../../edge-bff/backtest/src/core/flow.ts';
 import type { FlowData } from '../../edge-bff/backtest/src/core/flow.ts';
 import { isIsoDate } from '../../edge-bff/backtest/src/core/signals.ts';
+import { inPeriod } from '../../edge-bff/backtest/src/core/timekey.ts';
 
 export const API = '/api/terminal/v1';
 export const PROXY_HEADER = 'x-terminal-proxy-key';
@@ -178,10 +179,10 @@ export function unpublished(b: { ticker: string; datasets: Partial<Record<Datase
   for (const name of datasets) if (name !== 'events' && !b.datasets[name]?.files.length) return new DataError('DATA_MISSING', `No ${name} file is published for ${b.ticker}.`, `${b.ticker}.${name}`);
   return null;
 }
-/** The caller's range check: the ticker has a price bar inside [from, to]. */
+/** The caller's range check: the ticker has a price bar inside [from, to] (an intraday bar of the day `to` too, timekey.ts). */
 export function checkPriceRange(t: LoadedTicker, from: string, to: string): void {
   const d = t.prices?.dates;
-  if (!d || !d.some(x => x >= from && x <= to))
+  if (!d || !d.some(x => inPeriod(x, from, to)))
     throw new DataError('DATA_MISSING', `${t.ticker} has no published price bar from ${from} to ${to}.`, t.ticker, { from, to, first: d?.[0] ?? null, last: d?.[d.length - 1] ?? null });
 }
 

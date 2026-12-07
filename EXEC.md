@@ -19930,3 +19930,13 @@ bukan menurut tanggal yang sama. Mekanismenya satu: kunci waktu bar, `known_at` 
 deploy ditanyakan terpisah dengan konteks (F6).
 
 **Kemajuan:** dimulai 2026-12-07 di branch `claude/hopeful-shannon-bqgb1a`.
+
+- F0 (2026-12-07, branch): `apps/edge-bff/backtest/src/core/timekey.ts` (kunci bar, `periodEnd`/`inPeriod`,
+  `closeKey`, `sessionEnds`), `frames.ts` (penyelarasan as-of: `alignIndex`, `knownKeys`, `frameSet`), `barsource.ts`
+  (pintu real-time: `completedBars`, `mergeTail`, `barsFor`), `datafile.ts` `intradaySeries`; titik perbandingan akhir
+  periode diganti (`engine.ts` flowWarnings, PERIOD_CLIPPED, columnMoves; `signals.ts` periodSignals, resultCalendar;
+  `result.ts` weekday; worker `terminal.ts` checkPriceRange). Tes: `apps/backtest-worker/tests/timeframe.test.ts`;
+  suite worker 302/303 (gagal satu: M463 OOM, juga gagal di kode tanpa perubahan di kontainer ini, hijau di CI),
+  halaman Backtest vitest 120/120. Temuan data (dev, 2026-12-03/04): bar 5m terakhir IHSG 16:00, saham (BBCA) 16:10
+  (perdagangan pasca-penutupan) — akhir sesi diambil yang paling akhir dari pasar dan saham itu, bukan pasar saja
+  (kalau pasar saja, bar 4h siang BBCA dianggap selesai 16:05 padahal datanya sampai 16:15: bocoran masa depan).
