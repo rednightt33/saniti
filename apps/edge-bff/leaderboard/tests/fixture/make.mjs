@@ -78,23 +78,26 @@ export function build(o = {}) {
     rows.sort((a, b) => (a[0] < b[0] ? 1 : -1));
     return { schema: 1, broker_date: BD, sessions: nrSessions, columns: ['d', 't', 'board', 'value', 'lots', 'price', 'close', 'prem_pct', 'fbuy', 'fsell', 'tx_buy', 'tx_sell', 'single', 'buyers', 'sellers'], rows, notes: [], means: {} };
   })();
-  /* the worker's answers: a group is a share of the foreign net with its own sign mix, per group key (made up) */
+  /* the worker's answers: a group is a share of the foreign net with its own sign mix, per group key (made up), on the
+     worker's own 300 broker dates (apps/broker-pnl-worker/src/leaderboard.ts WINDOW), which start 19 sessions before the
+     281 of overview-stocks, as in production (C1207-E01: a window must never mix the two lists) */
+  const wdates = weekdays(BD, 300), early = wdates.length - bdates.length, GE = wdates.length - 1;
   function group(key) {
     const g = rng([...key].reduce((s, c) => s * 31 + c.charCodeAt(0), 7)), f = 0.2 + g() * 0.6;
-    const daily = Object.fromEntries(tickers.map((t, i) => [t, fnet[i].map(v => (v === null ? null : v * f * (g() < 0.3 ? -1 : 1)))]));
+    const daily = Object.fromEntries(tickers.map((t, i) => [t, [...Array.from({ length: early }, () => (g() - 0.5) * (size[i] ?? 1e9) * 0.1), ...fnet[i].map(v => (v === null ? null : v * f * (g() < 0.3 ? -1 : 1)))]]));
     const d = tickers.map(t => daily[t]);
-    const st = { t: tickers, n1: d.map(a => sum(a, E, E)), n5: d.map(a => sum(a, E - 4, E)), n20: d.map(a => sum(a, E - 19, E)), b1: size.map(x => x * 0.2), s1: size.map(x => x * 0.18), b5: size.map(x => x), s5: size.map(x => x * 0.9) };
+    const st = { t: tickers, n1: d.map(a => sum(a, GE, GE)), n5: d.map(a => sum(a, GE - 4, GE)), n20: d.map(a => sum(a, GE - 19, GE)), b1: size.map(x => x * 0.2), s1: size.map(x => x * 0.18), b5: size.map(x => x), s5: size.map(x => x * 0.9) };
     st.nv5 = st.n5.map((v, i) => (v / (size[i] * 5)) * 100); st.nv20 = st.n20.map((v, i) => (v / (size[i] * 20)) * 100); st.z5 = st.n5.map(() => (g() - 0.5) * 4); st.pctl5 = st.n5.map(() => g() * 100); st.z5_n = st.n5.map(() => 252);
-    const net = bdates.map((_, j) => d.reduce((s, a) => s + (a[j] ?? 0), 0));
-    return { as_of: BD, group: key, dates: bdates, brokers: [], market: { net, buy: net.map(v => Math.abs(v) * 3), sell: net.map(v => Math.abs(v) * 2.8), turnover, share: net.map(() => 10 + g() * 20) }, stocks: st, daily: { fnet: daily }, cached: false };
+    const net = wdates.map((_, j) => d.reduce((s, a) => s + (a[j] ?? 0), 0)), tv = [...Array.from({ length: early }, () => 9e12), ...turnover];
+    return { as_of: BD, group: key, dates: wdates, brokers: [], market: { net, buy: net.map(v => Math.abs(v) * 3), sell: net.map(v => Math.abs(v) * 2.8), turnover: tv, share: net.map(() => 10 + g() * 20) }, stocks: st, daily: { fnet: daily }, cached: false };
   }
   function custom(from, to, key) {
-    const a = bdates.indexOf(from), b = bdates.indexOf(to), k = Math.max(1, b - a + 1), c = rng(a * 1000 + b);
+    const a = Math.max(0, bdates.findIndex(d => d >= from)), b = bdates.indexOf(to), k = Math.max(1, b - a + 1), c = rng(a * 1000 + b);
     const rows = tickers.map((t, i) => { const fn = sum(fnet[i], a, b); return [t, size[i] * k, size[i] * k * 0.3, size[i] * k * 0.28, size[i] * k * 0.2, size[i] * k * 0.22, fn, (c() - 0.5) * 30, pick3(), pick3(), Math.floor(8 + c() * 40), 0.3 + c() * 0.6, (c() - 0.5) * 50, BROKERS[0], c() * 100, ...(key ? [size[i] * k * 0.1, size[i] * k * 0.09, fn * 0.3] : [])] });
     return { as_of: BD, from, to, sessions: k, columns: ['t', 'value', 'fbuy', 'fsell', 'dbuy', 'dsell', 'fnet', 'top3_score', 'top3_buyers', 'top3_sellers', 'k', 'cr3', 'inst_retail', 'inst_top_broker', 'inst_top_share', ...(key ? ['gbuy', 'gsell', 'gnet'] : [])], rows, cached: false };
   }
   return { files: { 'overview-meta': meta, 'overview-series': series, 'overview-stocks': stocksFile, 'leaderboard-day': day, 'leaderboard-nonreg': nonreg,
-    'leaderboard-nonreg-recent': realRecent ?? recentOf(nonreg) }, group, custom, tickers, bdates };
+    'leaderboard-nonreg-recent': realRecent ?? recentOf(nonreg) }, group, custom, tickers, bdates, wdates };
 }
 /** leaderboard-nonreg-recent from leaderboard-nonreg, by the publisher's rule (leaderboard.py recent_doc, CONTRACT.md 3.1):
     the rows of the newest `n` sessions, and over every session the market's value per board and each stock's (sparse) */

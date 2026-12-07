@@ -31,11 +31,11 @@ let ctx, page, errs = [], expected = [];
 const set = q => fetch(`${ORIGIN}/__set?${q}`).then(r => r.json());
 async function open(w = 1440, theme = 'light', o = {}) {
   await ctx?.close();
-  await set('fail=0&worker=1&slow=0&nonreg=1&daily=1');
+  await set('fail=0&worker=1&slow=0&nonreg=1&daily=1&reason=0');
   if (o.set) await set(o.set);
   ctx = await browser.newContext({ viewport: { width: w >= 1000 ? w - 56 : w, height: w >= 1000 ? 900 : 844 }, deviceScaleFactor: 1 });
   await ctx.addInitScript(t => { try { localStorage.setItem('edge-auth-monitor-theme', t) } catch {} }, theme);
-  page = await ctx.newPage(); errs = []; expected = o.expect503 ? [/status of 503/] : [];
+  page = await ctx.newPage(); errs = []; expected = [...(o.expect503 ? [/status of 503/] : []), ...(o.expect400 ? [/status of 400/] : [])];
   page.on('console', m => { if (m.type() === 'error' && !expected.some(x => x.test(m.text()))) errs.push(m.text()) });
   page.on('pageerror', e => errs.push(e.message));
   await page.goto(BASE, { waitUntil: 'load' });
@@ -60,7 +60,7 @@ const cards = () => page.locator('#tp .lbcard').evaluateAll(cs => cs.map(c => ({
 const WAIT = /Waiting for data/;
 /** b3 compares a window with the stock's own year: with a non-regular file shorter than a year and a window (the data
     agent's sample holds 60 broker dates; production 312) it waits, naming the history (D-20), and that is its right state */
-const shortHistory = (id, t) => id === 'b3' && /history: the non-regular rows start/.test(t);
+const shortHistory = (id, t) => id === 'b3' && /compares a window with the stock's previous 252 windows/.test(t);
 
 /* ---------- P: the panels ---------- */
 for (const [w, theme] of [[1440, 'light'], [1280, 'dark']]) {
@@ -167,7 +167,7 @@ await step('W5 b4 and b5 windows: every column, one row per stock, day and board
   await page.keyboard.press('Escape'); await settle(200);
   await page.click('#card-b5 .fwx'); await settle(800);
   const h5 = await page.locator('.fw-r thead th').evaluateAll(t => t.map(x => x.childNodes[0].textContent.trim()));
-  must(JSON.stringify(h5) === JSON.stringify(['Ticker', 'Premium / discount', 'Avg price', 'Close', 'Value', 'Daily value', 'Value ÷ daily']), JSON.stringify(h5));
+  must(JSON.stringify(h5) === JSON.stringify(['Ticker', 'Premium / discount', 'Avg price', 'Close 9 Nov', 'Value', 'Daily value', 'Value ÷ daily']), JSON.stringify(h5));
 });
 
 /* ---------- S: sort, search, selection ---------- */
@@ -322,6 +322,99 @@ await step('F7 a tab switch draws its cards within 250 ms once its data is in (t
   console.log(`  tab switch ms: ${ms.map(x => x.toFixed(0)).join(', ')}`);
   must(ms.every(x => x <= 250), `tab switch ${ms.map(x => x.toFixed(0)).join(', ')} ms`);
 });
+
+/* ---------- C: check C1207 (the fixes of FX-B, proved in the browser) ---------- */
+const hoverAt = async (sel, fx = 0.5, fy = 0.45) => { const b = await page.locator(sel).boundingBox(); await page.mouse.move(b.x + b.width * fx, b.y + b.height * fy); await settle(150) };
+await step('C1 the per-session charts hover and zoom (E02): p1, b1, the sp-net and b4 windows', async () => {
+  await open(); await tab('who');
+  await hoverAt('#ss-p1 svg');
+  must(!(await page.locator('#ss-p1 .ctip').isHidden()) && /\w{3} \d+ \w{3}/.test(await text('#ss-p1 .ctip')), 'p1: no tooltip on hover');
+  must(await count('#ss-p1 svg .axh line') === 1 && await count('#ss-p1 svg .axh .axc') === 1, 'p1: no crosshair or date chip');
+  const x0 = await page.locator('#ss-p1 text[data-ax=x]').allTextContents();
+  await page.mouse.wheel(0, -400); await settle(300);
+  must(!(await page.locator('#ss-p1 .zrs').isHidden()), 'p1: the wheel did not zoom (no Reset zoom)');
+  must(JSON.stringify(await page.locator('#ss-p1 text[data-ax=x]').allTextContents()) !== JSON.stringify(x0), 'p1: the dates did not change');
+  await page.click('#ss-p1 .zrs'); await settle(200);
+  must(JSON.stringify(await page.locator('#ss-p1 text[data-ax=x]').allTextContents()) === JSON.stringify(x0), 'p1: Reset zoom did not return');
+  await page.click('#card-spnet .fwx'); await settle(900);
+  await hoverAt('#wsp svg'); must(!(await page.locator('#wsp .ctip').isHidden()), 'sp-net window: no tooltip');
+  await page.keyboard.press('Escape'); await tab('blk');
+  await hoverAt('#ss-b1 svg', 0.7); must(/Nego/.test(await text('#ss-b1 .ctip')), 'b1: no tooltip');
+  await page.click('#card-b4 .fwx'); await settle(900);
+  await hoverAt('#wnr svg'); must(/Close/.test(await text('#wnr .ctip')), 'b4 window: no tooltip');
+});
+await step('C2 a window on another broker group draws that group\'s dates (E01): 60 bars inside the plot', async () => {
+  await open(); await tab('who'); await page.click('#card-spnet .fwx'); await settle(900);
+  const ax0 = await page.locator('#wsp text[data-ax=x]').allTextContents();
+  await page.click('.fw-k [data-ws=brk] [data-v=sel]'); await settle(300);
+  const codes = await page.locator('.pk .pk-r input').evaluateAll(i => i.slice(0, 2).map(x => x.value));
+  for (const c of codes) await page.check(`.pk .pk-r input[value="${c}"]`);
+  await page.click('.pk [data-apply]'); await settle(1200);
+  must(/brokers /.test(await text('.fw-s')), 'the window did not take the Chosen group');
+  const ax1 = await page.locator('#wsp text[data-ax=x]').allTextContents();
+  must(JSON.stringify(ax1) === JSON.stringify(ax0), `the dates moved: ${ax0} -> ${ax1}`);
+  const g = await page.evaluate(() => { const [L, R] = document.querySelector('#wsp').dataset.plot.split(',').map(Number); const xs = [...document.querySelectorAll('#wsp svg rect.bup, #wsp svg rect.bdn')].map(r => +r.getAttribute('x') + +r.getAttribute('width')); return { L, R, max: Math.max(...xs), min: Math.min(...xs) } });
+  must(g.max <= g.R + 0.5 && g.max > g.L + (g.R - g.L) * 0.9, `bars do not fill the plot: ${JSON.stringify(g)}`);
+});
+await step('C3 sp-cons: the band label above the bars (E06), the order marked on the headers, a class window (E08)', async () => {
+  await open(); await tab('who'); await page.click('#card-spcons .fwx'); await settle(900);
+  const b = await page.evaluate(() => ({ t: +document.querySelector('#wsp text.bandl')?.getAttribute('y'), r: +document.querySelector('#wsp rect.band')?.getAttribute('y') }));
+  must(b.t > 0 && b.t < b.r, `the band label is not above the plot ${JSON.stringify(b)}`);
+  must((await page.locator('.fw-r th.on').evaluateAll(t => t.map(x => x.dataset.k))).join() === 'b20,n20', 'Most buy days is not marked on the headers');
+  await page.click('.fw-k [data-ws=sort] [data-v=d20]'); await settle(400);
+  must((await page.locator('.fw-r th.on').evaluateAll(t => t.map(x => x.dataset.k))).join() === 'n20', 'Most accumulation is not marked');
+  await page.keyboard.press('Escape'); await settle(200);
+  await page.click('.tb [data-f=cls] [data-v=inst]'); await settle(1200);
+  await page.click('#card-spcons .fwx'); await settle(900);
+  must(await page.getAttribute('.fw-k [data-ws=cls] [data-v=inst]', 'aria-pressed') === 'true', 'the window does not show its class');
+  await page.click('.fw-k [data-ws=cls] [data-v=all]'); await settle(900);
+  must(/all brokers/.test(await text('.fw-s')), 'the window did not leave the class');
+  await page.keyboard.press('Escape'); await settle(200);
+  must(await page.getAttribute('.tb [data-f=cls] [data-v=inst]', 'aria-pressed') === 'true', 'the page\'s class changed');
+});
+await step('C4 a window search finds any stock of its chart, not only the listed (D11)', async () => {
+  await open(); await page.click('#card-f1 .fwx'); await settle(900);
+  const listed = await page.locator('.fw-r tbody tr[data-t]').evaluateAll(t => t.map(x => x.dataset.t));
+  const t = (await page.locator('#card-f2 .lbr[data-t]').evaluateAll(r => r.map(x => x.dataset.t))).find(x => !listed.includes(x));
+  await page.fill('.fw-r input[type=search]', t); await settle(300);
+  must((await page.locator('.fw-r tbody tr[data-t]').evaluateAll(r => r.map(x => x.dataset.t))).includes(t), `${t} not found`);
+  must(/whole universe/.test(await text('.fw-tn')), await text('.fw-tn'));
+});
+await step('C5 Nego ranges the panels cannot answer say why with the range they can (F03, F04) and a worker refusal its reason (C02)', async () => {
+  await open(1440, 'light', { expect400: true }); await tab('blk');
+  const yr = (await set('')).asks.files['leaderboard-nonreg'] ?? 0;
+  await page.click('#card-b3 [data-w] [data-v=c]'); await settle(300);
+  const min = await page.getAttribute('#card-b3 input[data-cust=from]', 'min');
+  await page.fill('#card-b3 input[data-cust=from]', min); await settle(1500);
+  const b3 = await text('#card-b3 [data-body]');
+  must(/^Not available/.test(b3) && /at the earliest/.test(b3) && await count('#card-b3 [data-retry]') === 0, `b3: ${b3}`);
+  must(((await set('')).asks.files['leaderboard-nonreg'] ?? 0) === yr, 'b3 loaded the year for a range it cannot answer');
+  await page.click('#card-b2 [data-w] [data-v=c]'); await settle(2000);
+  must(/^No share of value for this range/.test(await text('#card-b2 .fnf')) && !/Some fields are not valid/.test(await text('#card-b2')), `b2: ${await text('#card-b2 .fnf')}`);
+  await page.click('#card-b6 [data-w] [data-v=c]'); await settle(1500);
+  must(/Regular foreign net starts/.test(await text('#card-b6 .fnf')), `b6: ${await text('#card-b6 .fnf')}`);
+  await open(1440, 'light', { set: 'reason=1', expect400: true }); await tab('blk');
+  await page.click('#card-b2 [data-w] [data-v=c]'); await settle(300);
+  await page.fill('#card-b2 input[data-cust=from]', min); await settle(2000);
+  must(/Start date: on or after/.test(await text('#card-b2 .fnf')), `b2 with the worker's reason: ${await text('#card-b2 .fnf')}`);
+});
+await step('C6 the b4 and b5 windows draw without overview-stocks (F06)', async () => {
+  await open(); const n0 = (await set('')).asks.files['overview-stocks'] ?? 0;
+  await tab('blk');
+  for (const id of ['b4', 'b5']) { await page.click(`#card-${id} .fwx`); await settle(800); must(await count('#wnr svg path.ln') === 1, `${id}: no close line`); await page.keyboard.press('Escape'); await settle(200) }
+  must(((await set('')).asks.files['overview-stocks'] ?? 0) === n0, 'a Nego window read overview-stocks');
+});
+for (const [w, theme] of [[1280, 'dark'], [390, 'light']]) {
+  await step(`C7 Flow at ${w} ${theme}: axis labels apart (D08), treemap labels inside their tiles (D07), muted dots dim in dark (D06)`, async () => {
+    await open(w, theme);
+    const o = await page.evaluate(() => { const t = [...document.querySelectorAll('#card-f4 svg text[data-ax=x]')].map(x => x.getBoundingClientRect()); let k = 0; for (let i = 1; i < t.length; i++) if (t[i].left < t[i - 1].right) k++; return k });
+    must(o === 0, `${o} x labels of f4 overlap`);
+    const c = await page.evaluate(() => { let k = 0; document.querySelectorAll('svg.tm g.tl').forEach(g => { const r = g.querySelector('rect').getBoundingClientRect(); g.querySelectorAll('text').forEach(t => { const b = t.getBoundingClientRect(); if (b.right > r.right + 0.5 || b.bottom > r.bottom + 0.5) k++ }) }); return k });
+    must(c === 0, `${c} treemap labels pass their tile`);
+    const lum = await page.evaluate(() => { const m = getComputedStyle(document.querySelector('#card-f4 circle.dt.mute')).fill.match(/[\d.]+/g).map(Number); const v = m.slice(-3).map(x => (x > 1 ? x / 255 : x)); return (v[0] + v[1] + v[2]) / 3 });
+    must(theme === 'dark' ? lum < 0.3 : lum > 0.7, `muted dot lightness ${lum.toFixed(2)} in ${theme}`);
+  });
+}
 
 /* ---------- M: a phone ---------- */
 await step('M1 390 px: every tab without sideways scroll, a window fits', async () => {

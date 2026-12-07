@@ -7,7 +7,8 @@ import type { Source } from './data.ts';
 import type { SortKey, Uni } from './model.ts';
 
 export type Tab = 'flow' | 'who' | 'blk';
-export type Part<T> = { ok: T } | Wait | { err: string } | null;      // null: loading
+/** null: loading; `err` with `final`: a refusal that asking again cannot change (C1207-C02/F02: no "Try again" for it) */
+export type Part<T> = { ok: T } | Wait | { err: string; final?: boolean } | null;
 export interface Who { inv: Inv; brk: 'all' | 'sel'; sel: string[]; cls: Cls }
 export interface Blk { board: 'all' | 'nego' | 'cash'; floor: number; brk: 'all' | 'sel'; sel: string[]; cls: Cls }
 

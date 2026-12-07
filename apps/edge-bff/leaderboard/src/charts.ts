@@ -1,15 +1,52 @@
 /* EXEC-LEADERBOARD: the page's charts, hand-made SVG and HTML (the design system's charts.md: small and static charts are
    SVG), drawn at their box's pixel size. The scatter and the per-session charts take the shared hover and zoom of every
    EDGE chart (shared/chart-zoom.ts, EXEC-SELECT-HOVER): axis chips on hover, the scatter's wheel zoom, drag, Ctrl + drag
-   box and Reset zoom; the per-session charts of Participants and Nego + Cash behave the same (D-24: crosshair, no zoom,
-   the page scrolls under the wheel). A selection redraws only the selected stock's layer (PAGE_PERFORMANCE rule 3). */
-import { axHover, dateZoom, isFullWin, clampWin, scatterView, scatterZoom, winTicks, stepDecimals, type AxLayer, type Win } from '../../shared/chart-zoom.ts';
+   box and Reset zoom; the per-session charts of Participants and Nego + Cash zoom their sessions as every EDGE date chart
+   (D-24 made p1 and b1 alike; C1207-E02: both now hover and zoom, the wheel zooms only inside the chart). A selection
+   redraws only the selected stock's layer (PAGE_PERFORMANCE rule 3). */
+import { axHover, dateView, dateZoom, isFullWin, clampWin, scatterView, scatterZoom, winTicks, stepDecimals, type AxLayer, type DWin, type Win } from '../../shared/chart-zoom.ts';
 import { cls, dDay, dShort, esc, fin, MINUS, rp, rpAxis } from './fmt.ts';
 import { squarify } from './model.ts';
 import type { Num } from './types.ts';
 import { W } from './words.ts';
 
 export const sizeOf = (el: Element): [number, number] => { const r = el.getBoundingClientRect(); return [Math.max(40, Math.floor(r.width)), Math.max(40, Math.floor(r.height))] };
+
+/* ============================== text widths and label room ============================== */
+let ctx2d: CanvasRenderingContext2D | null | undefined, family = '';
+/** a label's width in px at `px` and `weight`, measured with the page's own font (an estimate per character where no
+    canvas exists, as in the unit tests: wide enough to never under-measure the page's digits and capitals) */
+export function textW(t: string, px: number, weight = 400): number {
+  if (ctx2d === undefined) { try { ctx2d = typeof document !== 'undefined' ? document.createElement('canvas').getContext('2d') : null; family = ctx2d ? getComputedStyle(document.body).fontFamily : '' } catch { ctx2d = null } }
+  if (ctx2d) { ctx2d.font = `${weight} ${px}px ${family || 'sans-serif'}`; return ctx2d.measureText(t).width }
+  return [...t].reduce((a, c) => a + px * (/[0-9]/.test(c) ? 0.62 : /[A-Z%×]/.test(c) ? 0.72 : /[.,:;' ]/.test(c) ? 0.32 : 0.6), 0);
+}
+/** the ticks whose labels stand apart on an axis (C1207-D08: "−1B", "0" and "+1B" of the symmetric-log axis ran into one
+    another at 1280 and 390 px): 0 first, then the ticks farthest from it, each kept only when its label clears every label
+    kept by `gap` px */
+export function spaceTicks(t: [number, string][], px: (v: number) => number, w: (s: string) => number, gap = 6): [number, string][] {
+  const order = t.map((_, i) => i).sort((a, b) => (t[a][0] === 0 ? -1 : t[b][0] === 0 ? 1 : Math.abs(t[b][0]) - Math.abs(t[a][0]) || a - b));
+  const kept: [number, number][] = [], on = new Set<number>();
+  for (const i of order) {
+    const c = px(t[i][0]), hw = w(t[i][1]) / 2;
+    if (kept.some(([a, b]) => c - hw < b + gap && c + hw > a - gap)) continue;
+    kept.push([c - hw, c + hw]); on.add(i);
+  }
+  return t.filter((_, i) => on.has(i));
+}
+export type Box = [number, number, number, number];
+/** a dot's label box [x, y, w, h]: above right of the dot, else above left, else below right, else below left; the first
+    inside the plot that covers no box kept, or null (C1207-F10: the label of the top dot, above the plot, was dropped) */
+export function placeLabel(px: number, py: number, r: number, tw: number, plot: { L: number; R: number; T: number; B: number }, boxes: Box[], h = 11): Box | null {
+  const up = py - r - 1 - (h - 1), down = py + r + 1;
+  for (const [x, y] of [[px + r + 2, up], [px - r - 2 - tw, up], [px + r + 2, down], [px - r - 2 - tw, down]] as [number, number][]) {
+    const b: Box = [x, y, tw, h];
+    if (b[0] < plot.L || b[0] + b[2] > plot.R || b[1] < plot.T || b[1] + b[3] > plot.B) continue;
+    if (boxes.some(q => b[0] < q[0] + q[2] && b[0] + b[2] > q[0] && b[1] < q[1] + q[3] && b[1] + b[3] > q[1])) continue;
+    return b;
+  }
+  return null;
+}
 
 /* ============================== ranked lists ============================== */
 export interface ListRow { t: string; v: number; txt: string; tag?: string; tagCls?: string; tone: 'up' | 'down' | 'nv'; tip?: string; bar?: number }
@@ -27,7 +64,9 @@ export function treemap(rows: ListRow[], w: number, h: number, sel: string | nul
   const rects = squarify(rows.map(r => Math.abs(r.v)), 0, 0, w, h), mx = Math.max(1, ...rows.map(r => Math.abs(r.v)));
   return `<svg class="tm" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="${esc(rows.map(r => `${r.t} ${r.txt}`).join(', '))}">${rects.map(q => {
     const r = rows[q.i], k = Math.abs(r.v) / mx, tone = r.tone === 'up' ? 'var(--up)' : 'var(--down)', pc = Math.round(30 + 70 * Math.sqrt(k));
-    const big = q.w > 46 && q.h > 30, mid = q.w > 34 && q.h > 16;
+    // a label shows only where it fits the tile (C1207-D07: "AMMN", "−Rp 25.3B" ran past small tiles): 6 px in from the
+    // left, 4 px clear of the right edge
+    const room = q.w - 12, mid = q.h > 16 && textW(r.t, 11, 600) <= room, big = mid && q.h > 30 && textW(r.txt, 10.5) <= room;
     return `<g class="tl${r.t === sel ? ' on' : ''}" data-t="${esc(r.t)}"${r.tip ? ` data-tip="${esc(r.tip)}"` : ''}><rect x="${(q.x + 1).toFixed(1)}" y="${(q.y + 1).toFixed(1)}" width="${Math.max(0, q.w - 2).toFixed(1)}" height="${Math.max(0, q.h - 2).toFixed(1)}" rx="3" fill="color-mix(in srgb, ${tone} ${pc}%, var(--surface))"/>${mid ? `<text x="${(q.x + 6).toFixed(1)}" y="${(q.y + 14).toFixed(1)}" class="tmt${pc > 70 ? ' inv' : ''}">${esc(r.t)}</text>` : ''}${big ? `<text x="${(q.x + 6).toFixed(1)}" y="${(q.y + 27).toFixed(1)}" class="tmv${pc > 70 ? ' inv' : ''}">${esc(r.txt)}</text>` : ''}</g>`;
   }).join('')}</svg>`;
 }
@@ -62,7 +101,7 @@ export function drawScatter(host: HTMLElement, o: ScatterSpec) {
     const full = isFullWin(z, o.F), cid = `cl-${o.id}`;
     let s = `<svg class="scv" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><defs><clipPath id="${cid}"><rect x="${L}" y="${T}" width="${iw}" height="${ih}"/></clipPath></defs>`;
     const yt = full ? o.yTicks.filter(([v]) => v >= z.y0 && v <= z.y1) : winTicks(z.y0, z.y1, 4).out.map(v => [v, o.yChip(v)] as [number, string]);
-    const xt = full ? o.xTicks.filter(([v]) => v >= z.x0 && v <= z.x1) : winTicks(z.x0, z.x1, 4).out.map(v => [v, o.xChip(v)] as [number, string]);
+    const xt = spaceTicks(full ? o.xTicks.filter(([v]) => v >= z.x0 && v <= z.x1) : winTicks(z.x0, z.x1, 4).out.map(v => [v, o.xChip(v)] as [number, string]), X, t => textW(t, 10.5));
     for (const [v, lb] of yt) { const y = Y(v); s += `<line x1="${L}" x2="${L + iw}" y1="${y}" y2="${y}" stroke="var(--chart-grid)"/><text class="ax" data-ax="yl" x="${L - 6}" y="${y + 3.5}" text-anchor="end">${esc(lb)}</text>` }
     for (const [v, lb] of xt) { const x = X(v); s += `<text class="ax" data-ax="x" x="${x}" y="${T + ih + 15}" text-anchor="middle">${esc(lb)}</text>` }
     s += `<g clip-path="url(#${cid})">`;
@@ -73,12 +112,10 @@ export function drawScatter(host: HTMLElement, o: ScatterSpec) {
     const order = (d: Dot) => (d.tone === 'mute' ? 0 : 1);
     for (const d of P.slice().sort((a, b) => order(a) - order(b))) s += `<circle class="dt ${d.tone}" data-t="${esc(d.t)}" cx="${d.px.toFixed(1)}" cy="${d.py.toFixed(1)}" r="${d.r.toFixed(1)}"/>`;
     // labels: the marked dots, then (zoomed in) the dots in view, never over another label
-    const boxes: [number, number, number, number][] = [];
+    const boxes: Box[] = [];
     const want = full ? P.filter(d => d.label) : P.filter(d => d.label || d.tone !== 'mute').slice(0, 40);
     for (const d of want) {
-      const tw = d.t.length * 6.4 + 2, x = d.px + d.r + 2, y = d.py - d.r - 1;
-      const b: [number, number, number, number] = x + tw > L + iw ? [d.px - d.r - 2 - tw, y - 10, tw, 11] : [x, y - 10, tw, 11];
-      if (b[0] < L || b[1] < T || boxes.some(q => b[0] < q[0] + q[2] && b[0] + b[2] > q[0] && b[1] < q[1] + q[3] && b[1] + b[3] > q[1])) continue;
+      const b = placeLabel(d.px, d.py, d.r, textW(d.t, 10.5, 600) + 2, { L, R: L + iw, T, B: T + ih }, boxes); if (!b) continue;
       boxes.push(b); s += `<text class="lbl" data-t="${esc(d.t)}" x="${b[0].toFixed(1)}" y="${(b[1] + 9).toFixed(1)}">${esc(d.t)}</text>`;
     }
     s += `</g>`;
@@ -95,7 +132,11 @@ export function drawScatter(host: HTMLElement, o: ScatterSpec) {
     for (const [t, c] of [[o.sel(), 'selm'], [peekT, 'selm pkm']] as [string | null, string][]) {
       const d = t ? P.find(x => x.t === t) : null; if (!d) continue;
       s += `<circle class="${c}" cx="${d.px.toFixed(1)}" cy="${d.py.toFixed(1)}" r="${Math.max(5, d.r + 1.5).toFixed(1)}"/>`;
-      if (!host.querySelector(`:scope > svg text.lbl[data-t="${CSS.escape(d.t)}"]`)) s += `<text class="lbl sell" x="${(d.px + d.r + 3).toFixed(1)}" y="${(d.py - d.r - 2).toFixed(1)}">${esc(d.t)}</text>`;
+      if (!host.querySelector(`:scope > svg text.lbl[data-t="${CSS.escape(d.t)}"]`)) {
+        // the picked stock's label: the same four places as every label (C1207-F10), right above the dot if none is free
+        const b = placeLabel(d.px, d.py, d.r + 1, textW(d.t, 10.5, 600) + 2, { L, R: L + iw, T, B: T + ih }, []) ?? [d.px + d.r + 3, d.py - d.r - 11, 0, 11];
+        s += `<text class="lbl sell" x="${b[0].toFixed(1)}" y="${(b[1] + 9).toFixed(1)}">${esc(d.t)}</text>`;
+      }
     }
     g.innerHTML = s;
   }
@@ -146,64 +187,90 @@ export interface SessSpec {
   id: string; dates: string[];
   /** bars: one signed series (green/red), or two stacked series with their colours */
   bars: { name: string; v: Num[]; color?: string }[];
-  /** a line on the right axis and a line on its own hidden scale (value on hover) */
-  right?: { name: string; v: Num[]; color: string; fmt(v: number): string };
+  /** a line on the right axis and a line on its own hidden scale (value on hover); `join` draws the line across sessions
+      without a value (a series known on some sessions only, as the closes of a stock's non-regular rows) */
+  right?: { name: string; v: Num[]; color: string; fmt(v: number): string; join?: boolean };
   extra?: { name: string; v: Num[]; color: string; fmt(v: number): string };
   barFmt(v: number): string;
   /** a shaded band over the last n sessions with its label */
   band?: { n: number; label: string };
 }
+/** the session under the pointer at `mx` (svg px) of a chart whose x window is [z0, z1] in session slots (session i spans
+    [i, i + 1]), kept inside the sessions in view (C1207-E02: the per-session charts' crosshair) */
+export function sessAt(mx: number, L: number, iw: number, z0: number, z1: number, n: number): number {
+  const u = z0 + ((mx - L) / iw) * (z1 - z0), lo = Math.max(0, Math.ceil(z0 - 0.5)), hi = Math.min(n - 1, Math.floor(z1 - 0.5));
+  return Math.max(lo, Math.min(Math.max(lo, hi), Math.floor(u)));
+}
+/** the per-session chart with the hover and the zoom every EDGE date chart has (shared/chart-zoom.ts dateZoom, handoff
+    1C; C1207-E02: it drew with no view, so the crosshair and the tooltip never showed): a crosshair with the date's chip and
+    a tooltip of the session; the wheel zooms the sessions inside the chart, Shift + wheel moves along them, a drag pans,
+    a drag on an axis stretches it, Reset zoom. The band's label sits above the plot, never on a bar (C1207-E06). */
 export function drawSessions(host: HTMLElement, o: SessSpec) {
   host.querySelector(':scope > svg')?.remove();
-  const [w, h] = sizeOf(host), L = 58, Rr = o.right ? 58 : 12, T = 10, B = 24, iw = w - L - Rr, ih = h - T - B, n = o.dates.length;
-  if (!n) return;
+  const n = o.dates.length; if (!n) return;
+  const [w, h] = sizeOf(host), L = 58, Rr = o.right ? 58 : 12, T = o.band ? 24 : 10, B = 24, iw = w - L - Rr, ih = h - T - B;
   const stacked = o.bars.length > 1;
   const tot = o.dates.map((_, i) => o.bars.reduce((s, b) => s + (fin(b.v[i]) ? (b.v[i] as number) : 0), 0));
   const lo = stacked ? 0 : Math.min(0, ...tot), hi = Math.max(0, ...tot), span = hi - lo || 1;
   const yt = winTicks(lo - span * 0.06 * (lo < 0 ? 1 : 0), hi + span * 0.06, 4);
-  const y0 = Math.min(lo, yt.out[0]), y1 = Math.max(hi, yt.out[yt.out.length - 1]);
-  const X = (i: number) => L + ((i + 0.5) / n) * iw, Y = (v: number) => T + ih - ((v - y0) / (y1 - y0 || 1)) * ih, bw = Math.max(1, (iw / n) * 0.7);
   const rng = (a: Num[]) => { const f = a.filter(fin) as number[]; if (!f.length) return null; const a0 = Math.min(...f), a1 = Math.max(...f), pad = (a1 - a0 || Math.abs(a1) || 1) * 0.06; return [a0 - pad, a1 + pad] as [number, number] };
   const rr = o.right ? rng(o.right.v) : null, er = o.extra ? rng(o.extra.v) : null;
-  const line = (a: Num[], r: [number, number], color: string, cls: string) => {
-    let d = '', pen = false;
-    a.forEach((v, i) => { if (!fin(v)) { pen = false; return } const y = T + ih - ((v - r[0]) / (r[1] - r[0] || 1)) * ih; d += `${pen ? 'L' : 'M'}${X(i).toFixed(1)},${y.toFixed(1)}`; pen = true });
-    return `<path class="${cls}" d="${d}" fill="none" stroke="${color}" stroke-width="1.6" stroke-linejoin="round"/>`;
-  };
-  let s = `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true">`;
-  for (const v of yt.out) { const y = Y(v); s += `<line x1="${L}" x2="${L + iw}" y1="${y}" y2="${y}" stroke="${v === 0 ? 'var(--chart-base)' : 'var(--chart-grid)'}"/><text class="ax" data-ax="yl" x="${L - 6}" y="${y + 3.5}" text-anchor="end">${esc(rpAxis(v))}</text>` }
-  if (o.band && n > o.band.n) { const x = X(n - o.band.n) - (iw / n) / 2; s += `<rect class="band" x="${x}" y="${T}" width="${L + iw - x}" height="${ih}"/><text class="ax" x="${x + 4}" y="${T + 10}">${esc(o.band.label)}</text>` }
-  o.dates.forEach((_, i) => {
-    let acc = 0;
-    for (const b of o.bars) {
-      const v = b.v[i]; if (!fin(v) || v === 0) continue;
-      if (stacked) { const ya = Y(acc), yb = Y(acc + v); s += `<rect x="${(X(i) - bw / 2).toFixed(1)}" y="${Math.min(ya, yb).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.abs(yb - ya).toFixed(1)}" fill="${b.color}"/>`; acc += v }
-      else { const ya = Y(0), yb = Y(v); s += `<rect class="${v > 0 ? 'bup' : 'bdn'}${o.band && i < n - o.band.n ? ' fade' : ''}" x="${(X(i) - bw / 2).toFixed(1)}" y="${Math.min(ya, yb).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0.5, Math.abs(yb - ya)).toFixed(1)}"/>` }
-    }
-  });
-  if (o.right && rr) {
-    s += line(o.right.v, rr, o.right.color, 'ln');
-    for (const v of winTicks(rr[0], rr[1], 4).out) { const y = T + ih - ((v - rr[0]) / (rr[1] - rr[0] || 1)) * ih; if (y >= T && y <= T + ih) s += `<text class="ax" data-ax="yr" x="${L + iw + 6}" y="${y + 3.5}">${esc(o.right.fmt(v))}</text>` }
-  }
-  if (o.extra && er) s += line(o.extra.v, er, o.extra.color, 'ln2');
-  const k = Math.min(4, Math.max(2, Math.floor(iw / 110)));
-  for (let j = 0; j < k; j++) { const i = Math.round((j / (k - 1)) * (n - 1)); s += `<text class="ax" data-ax="x" x="${X(i)}" y="${T + ih + 15}" text-anchor="${j === 0 ? 'start' : j === k - 1 ? 'end' : 'middle'}">${esc(dShort(o.dates[i]))}</text>` }
-  host.insertAdjacentHTML('afterbegin', s + '</svg>');
-  const svg = host.querySelector(':scope > svg') as SVGSVGElement, ax = axHover(svg, [L, L + iw]);
+  const F: DWin = { x0: 0, x1: n, y0: Math.min(lo, yt.out[0]), y1: Math.max(hi, yt.out[yt.out.length - 1]), ...(rr ? { r0: rr[0], r1: rr[1] } : {}) };
+  const z = dateView(o.id, `${o.dates[0]}|${o.dates[n - 1]}|${n}|${F.y0}|${F.y1}|${F.r0 ?? ''}|${F.r1 ?? ''}`, F);
+  const X = (u: number) => L + ((u - z.x0) / (z.x1 - z.x0)) * iw, Y = (v: number) => T + ih - ((v - z.y0) / (z.y1 - z.y0 || 1)) * ih;
+  const RY = (v: number) => T + ih - ((v - (z.r0 as number)) / ((z.r1 as number) - (z.r0 as number) || 1)) * ih;
+  const cid = `cs-${o.id}`;
+  let svg: SVGSVGElement | null = null, ax: AxLayer | null = null, last: number | null = null;
   let tip = host.querySelector(':scope > .ctip') as HTMLElement | null;
   if (!tip) { tip = document.createElement('div'); tip.className = 'ctip'; tip.hidden = true; host.appendChild(tip) }
-  dateZoom(host, {
-    view: () => null, svg: () => svg, plot: () => ({ L, R: L + iw, T, B: T + ih }), paint: () => {}, reset: W.resetZoom, gestures: false,
-    hover: (mx) => {
-      const i = Math.max(0, Math.min(n - 1, Math.floor(((mx - L) / iw) * n)));
-      const rows = [...o.bars.map(b => [b.name, fin(b.v[i]) ? o.barFmt(b.v[i] as number) : '—', fin(b.v[i]) ? cls(b.v[i]) : '', b.color]), ...(o.right ? [[o.right.name, fin(o.right.v[i]) ? o.right.fmt(o.right.v[i] as number) : '—', '', o.right.color]] : []), ...(o.extra ? [[o.extra.name, fin(o.extra.v[i]) ? o.extra.fmt(o.extra.v[i] as number) : '—', '', o.extra.color]] : [])];
-      ax.show({ lines: [[X(i), T, X(i), T + ih]], chips: [{ ax: 'x', x: X(i), y: T + ih + 15, a: 'middle', t: dShort(o.dates[i]) }] });
-      if (tip) {
-        tip.innerHTML = `<span class="d">${esc(dDay(o.dates[i]))}</span>${rows.map(([a, b, c, col]) => `<div class="r"><span>${col && !stacked && a === o.bars[0]?.name && o.bars.length === 1 ? '' : `<i style="background:${col}"></i>`}${esc(a)}</span><b class="${c}">${esc(b)}</b></div>`).join('')}`;
-        tip.hidden = false; const tw = tip.offsetWidth; tip.style.left = Math.max(0, Math.min(w - tw, X(i) > w / 2 ? X(i) - tw - 10 : X(i) + 10)) + 'px'; tip.style.top = T + 'px';
+  const path = (a: Num[], y: (v: number) => number, join: boolean) => {
+    let d = '', pen = false;
+    a.forEach((v, i) => { if (!fin(v)) { if (!join) pen = false; return } d += `${pen ? 'L' : 'M'}${X(i + 0.5).toFixed(1)},${y(v).toFixed(1)}`; pen = true });
+    return d;
+  };
+  function paint() {
+    const fullY = z.y1 - z.y0 >= F.y1 - F.y0 - 1e-9, bw = Math.max(1, (iw / (z.x1 - z.x0)) * 0.7);
+    let s = `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><defs><clipPath id="${cid}"><rect x="${L}" y="${T}" width="${iw}" height="${ih}"/></clipPath></defs>`;
+    for (const v of (fullY ? yt.out : winTicks(z.y0, z.y1, 4).out).filter(v => v >= z.y0 - 1e-9 && v <= z.y1 + 1e-9)) { const y = Y(v); s += `<line x1="${L}" x2="${L + iw}" y1="${y}" y2="${y}" stroke="${v === 0 ? 'var(--chart-base)' : 'var(--chart-grid)'}"/><text class="ax" data-ax="yl" x="${L - 6}" y="${y + 3.5}" text-anchor="end">${esc(rpAxis(v))}</text>` }
+    s += `<g clip-path="url(#${cid})">`;
+    if (o.band && n > o.band.n) { const x = X(n - o.band.n); s += `<rect class="band" x="${x}" y="${T}" width="${Math.max(0, L + iw - x)}" height="${ih}"/>` }
+    const i0 = Math.max(0, Math.floor(z.x0) - 1), i1 = Math.min(n - 1, Math.ceil(z.x1));
+    for (let i = i0; i <= i1; i++) {
+      let acc = 0;
+      for (const b of o.bars) {
+        const v = b.v[i]; if (!fin(v) || v === 0) continue;
+        if (stacked) { const ya = Y(acc), yb = Y(acc + v); s += `<rect x="${(X(i + 0.5) - bw / 2).toFixed(1)}" y="${Math.min(ya, yb).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.abs(yb - ya).toFixed(1)}" fill="${b.color}"/>`; acc += v }
+        else { const ya = Y(0), yb = Y(v); s += `<rect class="${v > 0 ? 'bup' : 'bdn'}${o.band && i < n - o.band.n ? ' fade' : ''}" x="${(X(i + 0.5) - bw / 2).toFixed(1)}" y="${Math.min(ya, yb).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0.5, Math.abs(yb - ya)).toFixed(1)}"/>` }
       }
-    },
-    leave: () => { ax.hide(); if (tip) tip.hidden = true },
+    }
+    if (o.right && rr) s += `<path class="ln" d="${path(o.right.v, RY, !!o.right.join)}" fill="none" stroke="${o.right.color}" stroke-width="1.6" stroke-linejoin="round"/>`;
+    if (o.extra && er) s += `<path class="ln2" d="${path(o.extra.v, v => T + ih - ((v - er[0]) / (er[1] - er[0] || 1)) * ih, false)}" fill="none" stroke="${o.extra.color}" stroke-width="1.6" stroke-linejoin="round"/>`;
+    s += `</g>`;
+    // the band's label in the margin above the plot, from the band's left edge (or the plot's, zoomed past it)
+    const bx = o.band && n > o.band.n ? X(n - o.band.n) : null;
+    if (o.band && bx !== null && bx < L + iw) s += `<text class="ax bandl" x="${(Math.max(L, Math.min(L + iw - 60, bx)) + 2).toFixed(1)}" y="${T - 7}">${esc(o.band.label)}</text>`;
+    if (o.right && rr) for (const v of winTicks(z.r0 as number, z.r1 as number, 4).out) { const y = RY(v); if (y >= T && y <= T + ih) s += `<text class="ax" data-ax="yr" x="${L + iw + 6}" y="${y + 3.5}">${esc(o.right.fmt(v))}</text>` }
+    const a0 = Math.max(0, Math.ceil(z.x0 - 0.5)), b0 = Math.min(n - 1, Math.floor(z.x1 - 0.5)), k = Math.min(4, Math.max(2, Math.floor(iw / 110)), b0 - a0 + 1);
+    for (let j = 0; j < k; j++) { const i = k === 1 ? a0 : Math.round(a0 + (j / (k - 1)) * (b0 - a0)); s += `<text class="ax" data-ax="x" x="${X(i + 0.5)}" y="${T + ih + 15}" text-anchor="${k > 1 && j === 0 ? 'start' : k > 1 && j === k - 1 ? 'end' : 'middle'}">${esc(dShort(o.dates[i]))}</text>` }
+    host.querySelector(':scope > svg')?.remove();
+    host.insertAdjacentHTML('afterbegin', s + '</svg>');
+    svg = host.querySelector(':scope > svg') as SVGSVGElement; ax = axHover(svg, [L, L + iw]);
+  }
+  function hover(mx: number) {
+    const i = sessAt(mx, L, iw, z.x0, z.x1, n), x = X(i + 0.5); last = mx;
+    const rows = [...o.bars.map(b => [b.name, fin(b.v[i]) ? o.barFmt(b.v[i] as number) : '—', fin(b.v[i]) ? cls(b.v[i]) : '', b.color]), ...(o.right ? [[o.right.name, fin(o.right.v[i]) ? o.right.fmt(o.right.v[i] as number) : '—', '', o.right.color]] : []), ...(o.extra ? [[o.extra.name, fin(o.extra.v[i]) ? o.extra.fmt(o.extra.v[i] as number) : '—', '', o.extra.color]] : [])];
+    ax?.show({ lines: [[x, T, x, T + ih]], chips: [{ ax: 'x', x, y: T + ih + 15, a: 'middle', t: dShort(o.dates[i]) }] });
+    if (!tip) return;
+    tip.innerHTML = `<span class="d">${esc(dDay(o.dates[i]))}</span>${rows.map(([a, b, c, col]) => `<div class="r"><span>${col && !stacked && a === o.bars[0]?.name && o.bars.length === 1 ? '' : `<i style="background:${col}"></i>`}${esc(a)}</span><b class="${c}">${esc(b)}</b></div>`).join('')}`;
+    tip.hidden = false; const tw = tip.offsetWidth; tip.style.left = Math.max(0, Math.min(w - tw, x > w / 2 ? x - tw - 10 : x + 10)) + 'px'; tip.style.top = T + 'px';
+  }
+  const leave = () => { last = null; ax?.hide(); if (tip) tip.hidden = true };
+  paint();
+  dateZoom(host, {
+    view: () => ({ z, F }), svg: () => svg, plot: () => ({ L, R: L + iw, T, B: T + ih }), min: { x: 4 }, reset: W.resetZoom,
+    paint: () => { paint(); if (last !== null) hover(last) },
+    hover: mx => { hover(mx) },
+    leave,
   });
 }
 

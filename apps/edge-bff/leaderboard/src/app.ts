@@ -163,6 +163,7 @@ export function start(view: HTMLElement, src: Source = source(), nav: Nav = navL
       const k = (ws.parentElement as HTMLElement).dataset.ws, v = ws.dataset.v as string, w = WS.who;
       if (k === 'inv') w.inv = v as Inv;
       if (k === 'brk') { if (v === 'sel') { brokersPicker(w.sel, codes => { if (codes.length) { w.brk = 'sel'; w.sel = codes; w.cls = 'all' } else { w.brk = 'all'; if (w.inv === 'all') w.inv = 'F' } drawWin() }); return } w.brk = 'all'; if (w.inv === 'all' && w.cls === 'all') w.inv = 'F' }
+      if (k === 'cls') { w.cls = v as Cls; if (v !== 'all') w.brk = 'all'; if (v === 'all' && w.brk === 'all' && w.inv === 'all') w.inv = 'F' }   // the page's rule (R-25)
       if (k === 'sort') WS.sortK = v;
       drawWin(); return;
     }

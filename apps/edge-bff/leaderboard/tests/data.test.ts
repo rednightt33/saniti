@@ -39,7 +39,7 @@ describe('the readers', () => {
   });
   it('reads a group answer and a Custom answer', () => {
     const g = readGroup('f|all|||inst', B.group('f|all|||inst'));
-    expect(g.market.dates.length).toBe(281); expect(g.stocks.size).toBe(60); expect(g.daily!.byT.size).toBe(60);
+    expect(g.market.dates.length).toBe(300); expect(g.stocks.size).toBe(60); expect(g.daily!.byT.size).toBe(60);    // the worker's own 300 dates
     const c = readCustom(B.custom('2026-10-27', '2026-11-09', 'f|all|||inst'), '2026-10-27', '2026-11-09');
     expect(c.sessions).toBe(10); expect(c.byT.get(B.tickers[0])!.gn).not.toBeNull(); expect(c.byT.get(B.tickers[0])!.top3b).toHaveLength(3);
   });

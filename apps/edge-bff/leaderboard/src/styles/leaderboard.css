@@ -7,6 +7,11 @@
 @import './spec-v1.2.css';
 @import './edge-canonical.css';
 
+/* the muted marks of the charts (the scatters' other dots, the rank chart's unlisted bars, the previous window of p2): a
+   themed grey from the text and surface tokens, light about the old --gray-300, dim on the dark surface (C1207-D06: the
+   fixed --gray-300 drew near-white dots in dark) */
+:root{--lb-dim:color-mix(in srgb,var(--text) 16%,var(--surface))}
+
 /* ---------- the frame: the page scrolls inside the shell's frame ---------- */
 html,body{width:auto;height:100%;overflow:hidden;background:var(--bg)}
 svg{flex:none}
@@ -110,7 +115,7 @@ svg{flex:none}
 .schost.big{height:calc(100% - 44px);min-height:320px}
 .schost.nodata::after{content:"—";position:absolute;inset:0;display:grid;place-items:center;color:var(--text-3)}
 .scv .dt{stroke:var(--surface);stroke-width:1}
-.scv .dt.up{fill:var(--up)}.scv .dt.down{fill:var(--down)}.scv .dt.mute{fill:var(--gray-300);opacity:.85}.scv .dt.nv{fill:var(--navy)}
+.scv .dt.up{fill:var(--up)}.scv .dt.down{fill:var(--down)}.scv .dt.mute{fill:var(--lb-dim);opacity:.85}.scv .dt.nv{fill:var(--navy)}
 .scv .lbl{font-size:10.5px;font-weight:var(--fw-semibold);fill:var(--text);paint-order:stroke;stroke:var(--surface);stroke-width:3px}
 .scv .selm{fill:none;stroke:var(--text);stroke-width:2}.scv .pkm{stroke-dasharray:3 2}
 .scv .qd,.ax{font-size:10.5px;fill:var(--text-3);font-variant-numeric:tabular-nums}
@@ -132,7 +137,7 @@ svg{flex:none}
 .lgd i{display:inline-block}
 .lgd .sw{width:9px;height:9px;border-radius:2px}.lgd .sw.up{background:var(--up)}.lgd .sw.dn{background:var(--down)}.lgd .sw.nv{background:var(--navy)}.lgd .sw.am{background:var(--c3)}
 .lgd .ln{width:14px;height:0;border-top:2px solid}.lgd .ln.nv{border-color:var(--navy)}.lgd .ln.am{border-color:var(--c3)}.lgd .ln.tx{border-color:var(--text-2)}
-.lgd .dot{width:8px;height:8px;border-radius:50%}.lgd .dot.gr{background:var(--gray-300)}.lgd .dot.up{background:var(--up)}
+.lgd .dot{width:8px;height:8px;border-radius:50%}.lgd .dot.gr{background:var(--lb-dim)}.lgd .dot.up{background:var(--up)}
 .hvl{stroke:var(--text-3);stroke-width:1;stroke-dasharray:3 3}
 
 /* ---------- p2, p3: the sectors ---------- */
@@ -235,7 +240,7 @@ body.fw-on .page{overflow:hidden}
 .fw-dist{flex:none;margin:0 0 10px;padding-bottom:8px;border-bottom:1px solid var(--border)}
 .fw-dt b{font-size:var(--fs-sm)}.fw-dt span{display:block;font-size:11.5px;color:var(--text-3)}
 .dist{height:150px;cursor:crosshair;user-select:none;-webkit-user-select:none}
-.dist .bup{fill:var(--up)}.dist .bdn{fill:var(--down)}.dist .bmu{fill:var(--gray-300)}
+.dist .bup{fill:var(--up)}.dist .bdn{fill:var(--down)}.dist .bmu{fill:var(--lb-dim)}
 .dist .dr{fill:color-mix(in srgb,var(--text) 10%,transparent)}
 .dist .dmt{fill:var(--text);font-weight:var(--fw-semibold)}
 .fw-f{padding:8px 18px;border-top:1px solid var(--border);color:var(--text-3);font-size:11.5px;line-height:1.5;max-height:72px;overflow:auto}
