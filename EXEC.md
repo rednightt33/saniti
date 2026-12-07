@@ -19789,6 +19789,10 @@ user):
   A dalam lingkaran" di kanan kode broker ("1. Gak usah.. cukup disebelah kanan broker di kasih huruf A dalam lingkaran spt
   arterisk bold"); jumlah bawaan panel dan overlay 5 ("coba kita set defaultnya 5 deh jangan sebanyak sekarnag ya"). Rincian
   yang ditanyakan dulu: pembagian 5 (pembeli/penjual), batas tumbuhnya daftar, cara Keep, tampilan tombol Auto.
+  Jawaban user 2026-12-07 (verbatim): "1A OK / 2B / 3 ya, tapi bagaimana behaviour panel kanan ketika scroll ke kiri nanti
+  grafik wise? / 4 OK": bawaan 3 pembeli + 2 penjual dari 20 broker teraktif (UD150); batas tumbuh tetap 7 panel, 7 FL23,
+  10 FL52; berlaku di panel kanan, FL52 dan FL23 (FL23 Backtest point-in-time mengikuti, seperti keputusan "Opsi B: FL23
+  juga diubah"); tombol Auto menjadi sakelar "Auto-pick"; Ⓐ diklik = Keep. Dikerjakan oleh agen utama sendiri.
 - Usulan, belum dibangun: FL23/FL52 dihitung dua kali per perubahan tampilan (FX-F); kolom pertama tetap di tabel ponsel
   (FX-A); memori worker sekitar 168 MB setelah indeks sisi broker (FX-C). Deploy menunggu perbaikan Terminal
 (user: "once perbaikan terminal done, bisa kita deploy dulu nanti").
