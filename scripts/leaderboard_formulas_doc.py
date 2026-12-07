@@ -3,23 +3,27 @@
 "formula2 yang live saat ini di DEV harus selalu terupdate MDnya").
 
 The Leaderboard's figures live in the publisher module apps/terminal-publisher/leaderboard.py (leaderboard-day,
-leaderboard-nonreg) and in the broker-pnl-worker's module apps/broker-pnl-worker/src/leaderboard.ts (broker groups and
-Custom windows). No formula lives in the database (every figure is computed in those two modules from stored rows), so
-there is nothing to compare on dev, as for the Watchlist.
+leaderboard-nonreg), in the broker-pnl-worker's module apps/broker-pnl-worker/src/leaderboard.ts (broker groups and
+Custom windows), and in the page itself (apps/edge-bff/leaderboard/src: model.ts, ctx.ts, panels.ts, cards.ts: buy days,
+streaks, window percentiles, sector sums, the f5 rank, the Nego + Cash aggregates per stock). No formula lives in the
+database (every figure is computed in those modules from stored rows), so there is nothing to compare on dev, as for the
+Watchlist.
 
 LEADERBOARD_FORMULAS.md has two parts:
   * the explanation, written by hand, in plain Indonesian with examples from dev; its line
-    `<!-- explained-for: leaderboard.py=..., src/leaderboard.ts=... -->` names the version it explains;
+    `<!-- explained-for: leaderboard.py=..., src/leaderboard.ts=..., page/model.ts=..., ... -->` names the version it
+    explains;
   * the section between `<!-- leaderboard-live:start -->` and `<!-- leaderboard-live:end -->`, written by this script from
-    the repository: the constants of both modules, the files' columns and the fingerprints.
+    the repository: the constants of the three places, the files' columns and the fingerprints.
 
   python3 scripts/leaderboard_formulas_doc.py --write   rewrite the generated section from the repository
-  python3 scripts/leaderboard_formulas_doc.py --check   exit 1 when the document differs from the repository, or the two
-                                                        modules' shared rules (the z-score's window, base and minimum, the
-                                                        top N) differ
+  python3 scripts/leaderboard_formulas_doc.py --check   exit 1 when the document differs from the repository, or the
+                                                        shared rules differ: the z-score's window, base and minimum and
+                                                        the top N of the publisher and the worker, and the page's window
+                                                        percentile (its minimum and its base) against the same rule
 
 Where it runs: scripts/tests/test_leaderboard_formulas_doc.py on every push (generated-files workflow). After a change of
-either module: run --write, update the explanation and its explained-for line, commit them together.
+any of those files: run --write, update the explanation and its explained-for line, commit them together.
 """
 import argparse
 import ast
@@ -31,6 +35,19 @@ ROOT = Path(__file__).resolve().parents[1]
 DOC = ROOT / 'LEADERBOARD_FORMULAS.md'
 PUBLISHER = ROOT / 'apps/terminal-publisher/leaderboard.py'
 WORKER = ROOT / 'apps/broker-pnl-worker/src/leaderboard.ts'
+PAGE = ROOT / 'apps/edge-bff/leaderboard/src'
+PAGE_FILES = ('model.ts', 'ctx.ts', 'panels.ts', 'cards.ts')     # the page's files that compute a figure
+# (name, file, pattern, meaning): the page's own constants, read from its code
+PAGE_CONSTANTS = (
+    ('PCTL_MIN', 'model.ts', r'export function pctlOwn\([^)]*?min = (\d+)', 'pembanding minimal persentil jendela (p1, p3, p4, b1)'),
+    ('PCTL_BASE', 'model.ts', r'export function pctlOwn\([^)]*?back = (\d+)', 'tanggal sebelumnya yang dibandingkan persentil jendela'),
+    ('B3_BASE', 'model.ts', r'export function ownAvgRatio\([^)]*?back = (\d+)', 'jendela sebelumnya untuk "x rata-rata 1 tahun" (b3)'),
+    ('F5_K_MIN', 'model.ts', r'\(x\.k as number\) >= (\d+)', 'pembeli minimal (k) untuk skor f5'),
+    ('F5_GROUPS', 'model.ts', r'const G = (\d+);', 'kelompok k untuk persentil f5'),
+    ('FL24_BIG', 'model.ts', r"v >= (\d+) \? 'bigAcc'", 'skor top-3 untuk Big Acc / Big Dist (FL24)'),
+    ('FL24_ACC', 'model.ts', r"'bigAcc' : v >= (\d+) \? 'acc'", 'skor top-3 untuk Acc / Dist (FL24)'),
+    ('F2_FLOOR', 'panels.ts', r'gr\.b \+ gr\.s < ([0-9.e]+)', 'beli + jual minimal (Rp) untuk rasio f2'),
+)
 START, END = '<!-- leaderboard-live:start -->', '<!-- leaderboard-live:end -->'
 CONSTANTS = (('SCHEMA', 'versi format file'),
              ('DAY_SESSIONS', 'tanggal broker terbaru yang dijumlah leaderboard-day (jendela terpanjangnya)'),
@@ -92,8 +109,19 @@ def worker_constants():
     return out
 
 
+def page_constants():
+    out = {}
+    for name, f, pattern, _ in PAGE_CONSTANTS:
+        m = re.search(pattern, (PAGE / f).read_text())
+        if not m:
+            raise SystemExit(f'apps/edge-bff/leaderboard/src/{f} no longer matches {name} ({pattern}): update this script')
+        out[name] = m.group(1)
+    return out
+
+
 def fingerprints():
-    return {'leaderboard.py': md5(PUBLISHER), 'src/leaderboard.ts': md5(WORKER)}
+    return {'leaderboard.py': md5(PUBLISHER), 'src/leaderboard.ts': md5(WORKER),
+            **{f'page/{f}': md5(PAGE / f) for f in PAGE_FILES}}
 
 
 def fmt(v):
@@ -101,12 +129,14 @@ def fmt(v):
 
 
 def section():
-    c, w, fps = constants(), worker_constants(), fingerprints()
+    c, w, pg, fps = constants(), worker_constants(), page_constants(), fingerprints()
     lines = [START, '', 'Ditulis oleh `scripts/leaderboard_formulas_doc.py --write` dari kode di repo; jangan diedit dengan tangan.', '',
              '| Konstanta (`apps/terminal-publisher/leaderboard.py`) | Nilai | Arti |', '|---|---|---|']
     lines += [f'| `{n}` | {fmt(c[n])} | {meaning} |' for n, meaning in CONSTANTS]
     lines += ['', '| Konstanta (`apps/broker-pnl-worker/src/leaderboard.ts`) | Nilai | Arti |', '|---|---|---|']
     lines += [f'| `{n}` | {w[n]} | {meaning} |' for n, meaning in WORKER_CONSTANTS]
+    lines += ['', '| Konstanta halaman (`apps/edge-bff/leaderboard/src`) | Berkas | Nilai | Arti |', '|---|---|---|---|']
+    lines += [f'| `{n}` | `{f}` | {pg[n]} | {meaning} |' for n, f, _, meaning in PAGE_CONSTANTS]
     lines += ['', '| File | Kolom |', '|---|---|',
               f'| `leaderboard-day` `stocks` | {", ".join(f"`{x}`" for x in c["DAY_COLUMNS"])} |',
               f'| `leaderboard-nonreg` `rows` | {", ".join(f"`{x}`" for x in c["NONREG_COLUMNS"])} |',
@@ -129,11 +159,16 @@ def explained_for(text):
 
 def problems(text):
     out = []
-    c, w = constants(), worker_constants()
+    c, w, pg = constants(), worker_constants(), page_constants()
     differ = [n for n in SHARED if c[n] != w[n]]
     if differ:
         out.append('the publisher and the worker apply different rules (' + ', '.join(f'{n} {c[n]} against {w[n]}' for n in differ)
                    + '): the z-score and the top-3 must be one rule on every panel (decision 8); change both modules')
+    page = [(p, z) for p, z in (('PCTL_MIN', 'Z_MIN'), ('PCTL_BASE', 'Z_BASE')) if int(pg[p]) != c[z] or int(pg[p]) != w[z]]
+    if page:
+        out.append('the page\'s window percentile and the z-score apply different rules (' + ', '.join(
+            f'{p} {pg[p]} against {z} {c[z]} (publisher) and {w[z]} (worker)' for p, z in page)
+                   + '): one percentile rule on every panel (decision 8); change the page (model.ts pctlOwn) or both modules')
     block, fps = written(text), fingerprints()
     if block is None:
         out.append(f'LEADERBOARD_FORMULAS.md has no generated section ({START} ... {END}): run --write')

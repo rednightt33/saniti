@@ -144,7 +144,7 @@ export function nrStocks(w: string): { m: ReturnType<typeof nrPerStock>; rows: N
 }
 /** the regular value of a stock over a window (leaderboard-day value_*; Custom: the worker's) */
 export function regValue(s: Stock, w: string): Num {
-  if (w === '1') return s.v1; if (w === '5') return s.v5; if (w === '20') return s.v20;
+  if (w === '1') return s.v1; if (w === '5') return s.v5; if (w === '10') return s.v10; if (w === '20') return s.v20;
   return C.custFig(false).c?.byT.get(s.t)?.value ?? null;
 }
 function b2Items(w: string): Items {
@@ -209,7 +209,7 @@ export const PANELS: Record<string, Panel> = {
     rank: { items: p4Items, split: 'sign', sideHead: W.p4.sides as [string, string], sideSub: W.p4.sideSub as [string, string], dist: it => it.v, distFmt: v => rp(v, true), distLog: true, counts: ['buy', 'sell'],
       cols: rankCols(() => [colX('nv', 'Net ÷ value', v => pct(v), 92, true), colX('pc', W.table.pctl, v => num(v), 96, false, 'Percentile of this window\'s net among the stock\'s own same-length windows of the previous 252 sessions (at least 60)')]) },
   },
-  p5: { id: 'p5', tab: 'who', title: () => W.p5.title, sub: () => W.p5.short(wOf('p5')), foot: () => `${W.p5.foot}${wOf('p5') === '10' ? ' · 10D: value traded ≈ 20-session average × 10' : ''}`, read: W.p5.read, ctl: { label: W.win.label, opts: [['5', '5D'], ['10', '10D'], ['20', '20D']] } },
+  p5: { id: 'p5', tab: 'who', title: () => W.p5.title, sub: () => W.p5.short(wOf('p5')), foot: () => W.p5.foot, read: W.p5.read, ctl: { label: W.win.label, opts: [['5', '5D'], ['10', '10D'], ['20', '20D']] } },
   p6: { id: 'p6', tab: 'who', title: () => W.p6.title, sub: () => W.p6.short, foot: () => W.p6.foot, read: W.p6.read, ctl: { label: W.win.order, opts: [['buy', W.p6.order.buy], ['sell', W.p6.order.sell]] } },
   spnet: { id: 'spnet', tab: 'who', title: () => W.spnet.title, sub: () => '', foot: () => W.spnet.foot, read: W.spnet.read },
   spcons: { id: 'spcons', tab: 'who', title: () => W.spcons.title, sub: () => '', foot: () => W.spcons.foot, read: W.spcons.read },

@@ -41,13 +41,23 @@ export function streak(a: Num[] | undefined, E: number): number {
   for (let i = E; i >= 0 && fin(a[i]) && Math.sign(a[i] as number) === sg; i--) k++;
   return k * sg;
 }
+/** the sum of the n sessions ending at E when every one has a value, else null (a window over a session the stock did not
+    trade is no comparator: the publisher's and the worker's z-score rule, LEADERBOARD_FORMULAS.md 2.6) */
+export function fullSum(a: Num[], E: number, n: number): Num {
+  if (E - n + 1 < 0 || E >= a.length) return null;
+  let s = 0;
+  for (let i = E - n + 1; i <= E; i++) { const v = a[i]; if (!fin(v)) return null; s += v }
+  return s;
+}
 /** the share (0–100) of the previous `back` same-length window sums that lie strictly below the window of n sessions
-    ending at E (calculation-spec: "jumlah pembanding < now ÷ banyaknya × 100"); null under `min` comparators */
+    ending at E (calculation-spec: "jumlah pembanding < now ÷ banyaknya × 100"); a window with a session without a value
+    is skipped, as in the publisher's and the worker's zscore (leaderboard.py, leaderboard.ts); null under `min`
+    comparators */
 export function pctlOwn(a: Num[] | undefined, E: number, n: number, min = 60, back = 252): Num {
   if (!a) return null;
-  const now = winSum(a, E, n); if (!fin(now)) return null;
+  const now = fullSum(a, E, n); if (!fin(now)) return null;
   let below = 0, cnt = 0;
-  for (let j = E - 1; j >= E - back && j - n + 1 >= 0; j--) { const v = winSum(a, j, n); if (fin(v)) { cnt++; if (v < now) below++ } }
+  for (let j = E - 1; j >= E - back && j - n + 1 >= 0; j--) { const v = fullSum(a, j, n); if (fin(v)) { cnt++; if (v < now) below++ } }
   return cnt >= min ? (below / cnt) * 100 : null;
 }
 /** the same on a series of sums kept as numbers (a market or sector series) */

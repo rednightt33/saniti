@@ -235,11 +235,13 @@ A question that only makes sense to someone who has read the earlier turns or EX
      follows `verification/broker_pnl/CONTRACT.md` section 4 to the bit.
    - Leaderboard formulas (EXEC-LEADERBOARD, the same rule): `LEADERBOARD_FORMULAS.md` explains every figure of the
      Leaderboard page (Flow, Participants, Nego + Cash) in plain Indonesian with real examples. A change of
-     `apps/terminal-publisher/leaderboard.py` or of the broker-pnl-worker's Leaderboard module
-     (`apps/broker-pnl-worker/src/leaderboard.ts`: broker groups and Custom windows) updates it in the same commit: run
+     `apps/terminal-publisher/leaderboard.py`, of the broker-pnl-worker's Leaderboard module
+     (`apps/broker-pnl-worker/src/leaderboard.ts`: broker groups and Custom windows) or of the page's files that compute
+     figures (`apps/edge-bff/leaderboard/src/model.ts`, `ctx.ts`, `panels.ts`, `cards.ts`) updates it in the same commit: run
      `python3 scripts/leaderboard_formulas_doc.py --write`, rewrite the explanation and set its `explained-for` line to
      the new fingerprints. `scripts/tests/test_leaderboard_formulas_doc.py` (every push) compares the document with the
-     code and fails when the two modules' z-score or top-3 rule differ (one rule on every panel, decision 8). No formula
+     code and fails when the publisher's, the worker's or the page's z-score, percentile or top-3 rule differ (one rule on
+     every panel, decision 8). No formula
      lives in the database, so there is no daily check on dev (as for the Watchlist). The contract the page reads is
      `verification/leaderboard/CONTRACT.md`.
    - EDGE page performance (user 2026-12-06: "ok, setuju buat PAGE_PERFORMANCE.md"; budgets adopted "Oke, kalau gitu"): a

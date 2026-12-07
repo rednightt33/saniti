@@ -1,10 +1,11 @@
 # Rumus halaman Leaderboard (Flow, Participants, Nego + Cash)
 
-<!-- explained-for: leaderboard.py=58a1f376d6df688fe3c504c224f565c2, src/leaderboard.ts=eacaa4e7cb773e1efbe15a593e44df39 -->
+<!-- explained-for: leaderboard.py=6aa01eb400e91ba0dfa274fa09e59cc3, src/leaderboard.ts=eacaa4e7cb773e1efbe15a593e44df39, page/model.ts=35bbec9b75fc096a053a8a1631d00199, page/ctx.ts=9c0512f9bc3cef77f0f37750c2dce0b9, page/panels.ts=ef3cf6d33fd8631fc83d2ce7d0dee61b, page/cards.ts=35c63b77a57acbba088b3e9056ee33f1 -->
 
 Dokumen ini menjelaskan setiap angka halaman Leaderboard dalam bahasa sehari-hari, dengan contoh asli dari database dev
 (data broker per 9 November 2026). Aturannya sama dengan dokumen rumus halaman lain (AGENTS.md, "Leaderboard formulas"):
-setiap perubahan `apps/terminal-publisher/leaderboard.py` atau `apps/broker-pnl-worker/src/leaderboard.ts` memperbarui
+setiap perubahan `apps/terminal-publisher/leaderboard.py`, `apps/broker-pnl-worker/src/leaderboard.ts` atau berkas halaman
+yang menghitung angka (`apps/edge-bff/leaderboard/src/model.ts`, `ctx.ts`, `panels.ts`, `cards.ts`; bagian 5) memperbarui
 dokumen ini di commit yang sama. Kontrak teknisnya: `verification/leaderboard/CONTRACT.md`. Keputusan user:
 EXEC.md EXEC-LEADERBOARD (14 saran, 7 Desember 2026).
 
@@ -36,7 +37,12 @@ Semua dari papan **Regular**. Saham = saham biasa (`Security Type` stock, sama d
 - **Net asing** = beli klien asing − jual klien asing, dijumlah di jendela. BBCA 1D: beli Rp 1.154,33 M − jual
   Rp 631,18 M = **+Rp 523,15 M** (sama persis dengan Feature 06 `foreign_net_1d`).
 - **Net domestik** = − net asing (di papan Regular selalu berlawanan persis: 16.684 baris dicek, 0 beda).
-- **Nilai transaksi** (`value_*`) = jumlah nilai beli semua broker di jendela. BBCA 5D: Rp 5.782,55 M.
+- **Nilai transaksi** (`value_1d`, `value_5d`, `value_10d`, `value_1m`) = jumlah nilai beli semua broker di jendela.
+  BBCA 5D: Rp 5.782,55 M; 10D (27 Okt-9 Nov): Rp 14.565,92 M. `value_10d` dipakai p5 pada jendela 10D (Net ÷ nilai 10
+  sesi yang sama; dulu halaman memakai rata-rata 20 sesi × 10).
+- **Industri** (`industry`) = kolom `Industry` tabel `IDX_Stock_Universe`, untuk grup Industry di pemilih Universe:
+  58 industri, 8 saham tanpa industri (`Undefined` ditulis kosong). BBCA dan BMRI: Banks; TLKM: Telecommunication
+  Services.
 - **Net ÷ nilai** (`fnv_5d`, `fnv_1m`) = net ÷ nilai transaksi di **sesi yang sama** × 100 (keputusan 3/4). BBCA 5D:
   1.155,46 ÷ 5.782,55 × 100 = **+19,98%**. BBCA 1M: −3.284,22 ÷ 38.924,95 × 100 = −8,44%.
 - "Net buy 20D" di tabel Most consistent buying = net 1M (20 sesi); "Net ÷ value 20D" = `fnv_1m`. Peringkat akumulasi
@@ -140,17 +146,94 @@ Leaderboard di broker-pnl-worker dari file broker harian yang sudah terbit, tanp
   dijumlah di seluruh rentang, lalu rumus 2.2-2.5 dipakai sekali. Bukan rata-rata skor harian (rata-rata skor top-3 harian
   memakai broker top-3 yang berbeda tiap hari, jadi tidak sebanding dengan 5D/10D).
 
-## 5. Ukuran file (dev, data 9 Nov 2026)
+## 5. Angka yang dihitung halaman
+
+Halaman (`apps/edge-bff/leaderboard/src`) menghitung sendiri angka yang bergantung pada pilihan pengguna (grup broker,
+jendela, universe, filter Nego). Contoh di bawah dihitung dengan kode halaman itu sendiri pada data dev 9 Nov 2026.
+
+### 5.1 Hari beli, hari jual, streak (p5, p6, sp-net, sp-cons)
+
+- Seri harian = net grup per tanggal broker (asing: `overview-stocks`; grup lain: worker). Hari tanpa transaksi saham itu
+  kosong: bukan hari beli, bukan hari jual.
+- **Hari beli N** = banyak sesi dari N terakhir dengan net > 0; **hari jual** = net < 0.
+- **Streak** = sesi berturut-turut sampai tanggal broker dengan tanda yang sama (+ beli, − jual); 0 bila hari terakhir
+  datar atau tanpa transaksi.
+- BBCA (asing), net 8 sesi terakhir (M): −503,49, −5,95, −116,14, −23,85, +133,28, +303,89, +218,99, +523,15. Hari beli
+  **4 dari 5**, 9 dari 20, 28 dari 60; hari jual 11 dari 20; streak **+4**.
+
+### 5.2 Persentil jendela (p1, p3, p4, b1)
+
+Aturan yang sama dengan 2.6 (keputusan 8), untuk jendela N sesi apa pun: jumlah N sesi sekarang dibanding jumlah N sesi
+pada 252 tanggal sebelumnya; jendela yang menyentuh hari kosong dilewati; minimal 60 pembanding; persentil = porsi
+pembanding yang lebih kecil × 100. Generator dokumen ini memeriksa bahwa minimal dan jumlah pembanding halaman sama dengan
+publisher dan worker.
+
+- BBCA net asing 5D Rp 1.155,46 M: persentil **94,84**, sama persis dengan `foreign_pctl5` publisher (2.6).
+- BBCA 1M −Rp 3.284,22 M: persentil 43,65.
+- Dipakai pada saham (p4 "Pctl vs own 252"), jumlah sektor (p3), jumlah pasar per sesi (ubin p1) dan total non-regular per
+  sesi (ubin b1).
+
+### 5.3 Jumlah per sektor (p2, p3)
+
+- **Net sektor** = jumlah net grup semua saham sektor itu yang lolos batas likuiditas (default: rata-rata nilai 20 sesi
+  > Rp 500 juta). Net 5D asing 9 Nov: Industrials +Rp 441,52 M (29 saham), Financials +Rp 415,36 M (40 saham),
+  Basic Materials −Rp 575,89 M (55 saham).
+- **Net ÷ nilai sektor** = net sektor ÷ jumlah nilai transaksi saham-sahamnya di sesi yang sama × 100. Financials 5D:
+  415,36 ÷ 13.854,83 × 100 = **3,00%**.
+- **Rotasi** (p2) = net sektor N sesi terakhir dibanding N sesi sebelumnya. **Persentil sektor** (p3) = 5.2 pada seri
+  net harian sektor.
+
+### 5.4 Net ÷ nilai dan rasio beli ÷ jual di halaman (f1, f2, f4, p4, p5)
+
+- Tag Net ÷ nilai = net ÷ nilai transaksi di **sesi yang sama** × 100, aturan yang sama dengan `fnv_*` (2.1): 5D dan 1M
+  dari file, 1D (`value_1d`), 10D (`value_10d`) dan Custom (nilai dari worker) dihitung halaman. BBCA 1D: 523,15 ÷
+  1.491,96 × 100 = 35,06%.
+- **Rasio f2** = beli ÷ jual grup, hanya bila beli + jual ≥ Rp 1 M. BBCA 1D asing: 1.154,33 ÷ 631,18 = **1,83×**.
+- **Level f3** (garis FL24): skor ≥ +10 Big Acc, ≥ +6 Acc, ≤ −6 Dist, ≤ −10 Big Dist, selebihnya Neutral.
+
+### 5.5 Peringkat f5
+
+1. Skor = CR3 − 3/k (seberapa jauh di atas pembagian rata tiga pembeli teratas), hanya saham dengan k ≥ 10.
+2. Saham diurutkan menurut k dan dibagi lima kelompok sama besar; persentil = urutan skor di dalam kelompoknya (0-100; 50
+   bila sendirian).
+- BBCA 1D: k 11, CR3 0,9766 → skor 0,9766 − 3/11 = **0,7038**. Di universe default 390 saham punya k ≥ 10; BBCA di
+  kelompok pertama (78 saham, k 10-12) dengan persentil **94,8**. GOTO (k 29, skor 0,8246) persentil 100; TLKM (k 15,
+  skor 0,4486) 11,7.
+
+### 5.6 Nego + Cash per saham (b2, b3, b5, b6)
+
+Untuk satu saham di satu jendela, dari baris `leaderboard-nonreg` yang lolos filter papan dan broker:
+- **Nilai** = jumlah nilai baris. **Porsi nilai** (b2, b3) = nilai non-regular ÷ (nilai non-regular + nilai Regular di
+  sesi yang sama) × 100.
+- **Premi tertimbang** (b5) = Σ(premi × nilai) ÷ Σ nilai, setiap baris terhadap close harinya sendiri; kosong bila satu
+  baris tanpa premi. **Harga rata-rata** = Σ nilai ÷ Σ(nilai ÷ harga). **Nilai ÷ harian** = nilai ÷ rata-rata nilai 20
+  sesi.
+- **Net asing non-regular** (b6) = Σ beli klien asing − Σ jual klien asing.
+- BMRI 5D, 5 baris Nego (3, 4, 5, 6 dan 9 Nov) dengan premi +4,51%, −0,35%, +1,03%, −1,14%, +0,22% →
+  nilai Rp 330,62 M, premi tertimbang **−0,11%**, harga rata-rata Rp 3.644,17, net asing non-regular −Rp 48,58 M;
+  porsi nilai 330,62 ÷ (330,62 + 2.674,88) = **11,00%**; nilai ÷ harian 330,62 ÷ 915,01 = 0,36×.
+- **× rata-rata 1 tahun sendiri** (b3) = nilai jendela ÷ rata-rata nilai jendela sepanjang sama pada 252 tanggal
+  sebelumnya; kosong bila riwayat kurang dari 252 + N sesi (D-20). BMRI 5D: **0,82×**; 1M: 0,55×.
+
+### 5.7 Porsi grup dan total per sesi (p1, b1)
+
+- **Porsi asing** (p1) = (beli asing + jual asing) ÷ (2 × nilai transaksi pasar) × 100, dari `overview-series`
+  `series.flow` (IHSG). 9 Nov: (3.258,2 + 3.141,6) ÷ (2 × 8.153,2) × 100 = **39,25%**. Domestik = (2 × nilai − beli − jual
+  asing) ÷ (2 × nilai) × 100. Grup lain: `market.share` worker.
+- **% nilai non-regular** (b1) = total Nego + Cash sesi ÷ (total itu + nilai Regular pasar) × 100. 9 Nov: Nego Rp 1.130,00 M
+  + Cash Rp 0,01 M → **12,17%**.
+
+## 6. Ukuran file (dev, data 9 Nov 2026)
 
 | File | Mentah | gzip | Dasar |
 |---|---|---|---|
-| `leaderboard-day` | 0,39 MB | 0,14 MB | diukur (844 saham) |
+| `leaderboard-day` | 0,42 MB | 0,15 MB | diukur (844 saham, dengan `industry` dan `value_10d`) |
 | `leaderboard-nonreg`, 60 tanggal | 1,12 MB | 0,29 MB | diukur (7.142 baris) |
 | `leaderboard-nonreg`, 312 tanggal | ≈ 5,8 MB | ≈ 1,5 MB | perkiraan dari 60 tanggal (≈ 37.000 baris) |
 | jawaban grup worker (dengan seri harian) | ≈ 2,7 MB | ≈ 1 MB | perkiraan (844 saham × 300 tanggal) |
 | jawaban Custom worker | ≈ 0,15 MB | | perkiraan |
 
-## 6. Yang tidak ada di data EDGE
+## 7. Yang tidak ada di data EDGE
 
 - Crossing satu per satu (pembeli dan penjual tiap transaksi): hanya per saham-hari-papan (bagian 3).
 - Riwayat kelas broker: kelas terkini dipakai untuk semua tanggal.
@@ -187,15 +270,30 @@ Ditulis oleh `scripts/leaderboard_formulas_doc.py --write` dari kode di repo; ja
 | `MAX_CODES` | 40 | broker pilihan per grup |
 | `LB_CACHE` | 8 | jawaban yang disimpan per jenis |
 
+| Konstanta halaman (`apps/edge-bff/leaderboard/src`) | Berkas | Nilai | Arti |
+|---|---|---|---|
+| `PCTL_MIN` | `model.ts` | 60 | pembanding minimal persentil jendela (p1, p3, p4, b1) |
+| `PCTL_BASE` | `model.ts` | 252 | tanggal sebelumnya yang dibandingkan persentil jendela |
+| `B3_BASE` | `model.ts` | 252 | jendela sebelumnya untuk "x rata-rata 1 tahun" (b3) |
+| `F5_K_MIN` | `model.ts` | 10 | pembeli minimal (k) untuk skor f5 |
+| `F5_GROUPS` | `model.ts` | 5 | kelompok k untuk persentil f5 |
+| `FL24_BIG` | `model.ts` | 10 | skor top-3 untuk Big Acc / Big Dist (FL24) |
+| `FL24_ACC` | `model.ts` | 6 | skor top-3 untuk Acc / Dist (FL24) |
+| `F2_FLOOR` | `panels.ts` | 1e9 | beli + jual minimal (Rp) untuk rasio f2 |
+
 | File | Kolom |
 |---|---|
-| `leaderboard-day` `stocks` | `t`, `close`, `r1d`, `r5d`, `r1m`, `size`, `value_1d`, `value_5d`, `value_1m`, `fnet_1d`, `fnet_5d`, `fnet_1m`, `fnv_5d`, `fnv_1m`, `fbuy_1d`, `fsell_1d`, `fbuy_5d`, `fsell_5d`, `dbuy_1d`, `dsell_1d`, `dbuy_5d`, `dsell_5d`, `top3_score_1d`, `top3_score_5d`, `top3_score_10d`, `top3_buyers_1d`, `top3_buyers_5d`, `top3_buyers_10d`, `top3_sellers_1d`, `top3_sellers_5d`, `top3_sellers_10d`, `foreign_z5`, `foreign_pctl5`, `domestic_pctl5`, `z5_n`, `buyers_1d`, `cr3_1d`, `inst_retail_5d`, `inst_retail_20d`, `inst_top_broker_5d`, `inst_top_broker_20d`, `inst_top_share_5d`, `inst_top_share_20d` |
+| `leaderboard-day` `stocks` | `t`, `industry`, `close`, `r1d`, `r5d`, `r1m`, `size`, `value_1d`, `value_5d`, `value_10d`, `value_1m`, `fnet_1d`, `fnet_5d`, `fnet_1m`, `fnv_5d`, `fnv_1m`, `fbuy_1d`, `fsell_1d`, `fbuy_5d`, `fsell_5d`, `dbuy_1d`, `dsell_1d`, `dbuy_5d`, `dsell_5d`, `top3_score_1d`, `top3_score_5d`, `top3_score_10d`, `top3_buyers_1d`, `top3_buyers_5d`, `top3_buyers_10d`, `top3_sellers_1d`, `top3_sellers_5d`, `top3_sellers_10d`, `foreign_z5`, `foreign_pctl5`, `domestic_pctl5`, `z5_n`, `buyers_1d`, `cr3_1d`, `inst_retail_5d`, `inst_retail_20d`, `inst_top_broker_5d`, `inst_top_broker_20d`, `inst_top_share_5d`, `inst_top_share_20d` |
 | `leaderboard-nonreg` `rows` | `d`, `t`, `board`, `value`, `lots`, `price`, `close`, `prem_pct`, `fbuy`, `fsell`, `tx_buy`, `tx_sell`, `single`, `buyers`, `sellers` |
 | worker Custom `rows` | `t`, `value`, `fbuy`, `fsell`, `dbuy`, `dsell`, `fnet`, `top3_score`, `top3_buyers`, `top3_sellers`, `k`, `cr3`, `inst_retail`, `inst_top_broker`, `inst_top_share` (+ `gbuy`, `gsell`, `gnet` dengan grup) |
 
 | Kode | Sidik jari (md5) |
 |---|---|
-| `leaderboard.py` | `58a1f376d6df688fe3c504c224f565c2` |
+| `leaderboard.py` | `6aa01eb400e91ba0dfa274fa09e59cc3` |
 | `src/leaderboard.ts` | `eacaa4e7cb773e1efbe15a593e44df39` |
+| `page/model.ts` | `35bbec9b75fc096a053a8a1631d00199` |
+| `page/ctx.ts` | `9c0512f9bc3cef77f0f37750c2dce0b9` |
+| `page/panels.ts` | `ef3cf6d33fd8631fc83d2ce7d0dee61b` |
+| `page/cards.ts` | `35c63b77a57acbba088b3e9056ee33f1` |
 
 <!-- leaderboard-live:end -->

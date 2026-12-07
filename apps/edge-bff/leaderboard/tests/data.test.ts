@@ -16,6 +16,8 @@ describe('the readers', () => {
     expect(s.t).toBe(day.stocks.t[0]); expect(s.fn5).toBe(day.stocks.fnet_5d[0]); expect(s.v20).toBe(day.stocks.value_1m[0]);
     expect(s.top3['5'].b).toEqual(day.stocks.top3_buyers_5d[0]); expect(s.conc['20'].k).toBe(day.concentration['20'].k[0]);
     expect(s.inst['20'].t).toBe(day.stocks.inst_top_broker_20d[0]);
+    expect(s.v10).toBe(day.stocks.value_10d[0]); expect(s.industry).toBe(day.stocks.industry[0]);   // p5 10D, the Industry group
+    expect(b.stocks[8].industry).toBeNull();                            // no industry (Undefined): null, never a made-up name
     expect(b.stocks[2].name.startsWith('PT ')).toBe(true);              // UD71: "Pt …" shown as "PT …"
     expect(b.lists.map(l => l.code)).toEqual(['LQ45', 'IDX30']);
     expect(b.brokers!.cls).toContain('niche');                          // decision 5: the four classes

@@ -115,9 +115,9 @@ export function group(): GroupView {
     return { dates: d.fnet.dates, get: t => aligned(d.fnet, t, d.fnet.dates, sign) };
   };
   const valOf = (s: Stock, wd: string): Num => {
-    if (wd === '1') return s.v1; if (wd === '5') return s.v5; if (wd === '20') return s.v20;
+    if (wd === '1') return s.v1; if (wd === '5') return s.v5; if (wd === '10') return s.v10; if (wd === '20') return s.v20;
     if (wd === 'c') { const c = custFig(false).c?.byT.get(s.t); return c?.value ?? null }
-    return fin(s.size) ? s.size * nOf(wd) : null;                 // 10D: the 20-session average × 10 (footnoted)
+    return null;
   };
   if (baseGroup(w)) {
     const sg = w.inv === 'D' ? -1 : 1;
