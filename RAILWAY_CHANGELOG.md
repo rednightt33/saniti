@@ -1,5 +1,25 @@
 # Railway changelog
 
+## 2026-12-07 — The beta on `11928b78`: the Terminal's Broker Inventory follows the chart (4 net buyers + 3 sellers, saved lists with auto-added brokers, the oldest auto broker rotating out, old FL23 lists opened as automatic once), its UI fixes (M612-M615), the Loaders dropdowns; backtest-worker uploaded; the live site unchanged on `37ef9a05`
+
+- **The user's words (2026-12-07):** "Boleh deploy ke beta, tapi setelah saya confirm", then "langsung deploy saja,
+  kecuali ada yang perlu saya confirm ya." (EXEC-TERMINAL-INV-UI.)
+- **Before:** no deployment waiting (`pending.py`: none of 40); no active user run (`edge_jobs` 0, `orc_turns` 0); the
+  branch commit `11928b78`'s CI green (Backtest look-ahead gate, Backend tests, Generated files, Record statuses, Backtest
+  page smoke, edge-bff image builds).
+- **Order (worker first):**
+  1. **backtest-worker:** the first upload `72203cfa` FAILED at build: only `apps/backtest-worker` was uploaded, while
+     its Dockerfile copies paths of `apps/edge-bff` too (the running worker was not touched). The second upload
+     **`848b43b6`** SUCCESS: `git archive 11928b78` of the Dockerfile's COPY paths with the Dockerfile (76 files,
+     `railway up --path-as-root`); start line `engine_version="631fad972099d782"`, `registry_version="59aa2d072cf43d75"`
+     (the commit's values).
+  2. **`main` `37ef9a05` → `11928b78`** (fast-forward): `edge-bff` `d293638f` SUCCESS on `11928b78`, `screener-worker` `a5ffa1b3` SUCCESS;
+     the other services SKIPPED.
+- **Shared:** both sites use the new workers. Their engine versions changed, so saved screens are re-reviewed once;
+  the live pages are unchanged. FL23 in the Screener and Backtest is offered to nobody on the live site.
+- **After:** `/ready` 200 on both sites; `http_smoke.py` passed on both.
+- **Records:** `deployed_commits.json` beta `11928b78`; ERRORS M612-M615 on the beta.
+
 ## 2026-12-06 — The live site on `37ef9a05` (`c5ddd6a5` → `37ef9a05`, 118 commits): the Broker P&L page (admin only), logos on the Screener and Backtest, the Screener's ticker and filter icons, flow output names, the Terminal's crosshair after a throw; the Alpha group's indicators stay lab
 
 - **The user's words (2026-12-06):** "ok, lanjut deploy ke live", then, after the list of everything that moves
