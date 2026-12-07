@@ -1,0 +1,321 @@
+## C1 Relevant public tables, estimated rows and size (catalog only) (412 ms)
+relname | relkind | est_rows | total
+Feature_01_Stock_Daily | r | 1395499 | 481 MB
+Feature_01_Stock_Daily_INDEX | r | 31144 | 8416 kB
+Feature_01_Stock_Intraday | p | -1 | 0 bytes
+Feature_01_Stock_Intraday_15m | r | 4594294 | 2010 MB
+Feature_01_Stock_Intraday_1h | r | 4703334 | 1832 MB
+Feature_01_Stock_Intraday_4h | r | 2288464 | 985 MB
+Feature_01_Stock_Intraday_5m | r | 5303156 | 1810 MB
+Feature_02_Broker_Rolling | r | 46430824 | 15 GB
+Feature_02_Broker_Rolling_INDEX | r | 6634865 | 2524 MB
+Feature_03_Stock_Broker_Daily | r | 2303250 | 1086 MB
+Feature_03_Stock_Broker_Daily_INDEX | r | 123894 | 35 MB
+Feature_04_Technical_Indicator | r | 2457997 | 2624 MB
+Feature_04_Technical_Indicator_INDEX | r | 31144 | 15 MB
+Feature_04_Technical_Indicator_Intraday | p | -1 | 0 bytes
+Feature_04_Technical_Indicator_Intraday_15m | r | 4818319 | 2032 MB
+Feature_04_Technical_Indicator_Intraday_1h | r | 4658703 | 1710 MB
+Feature_04_Technical_Indicator_Intraday_4h | r | 2302149 | 813 MB
+Feature_04_Technical_Indicator_Intraday_5m | r | 5187307 | 1747 MB
+Feature_05_Foreign_Domestic_Broker_Detail | r | 46456276 | 9872 MB
+Feature_05_Foreign_Domestic_Broker_Detail_INDEX | r | 6633687 | 1548 MB
+Feature_05_Foreign_Domestic_Broker_Detail_Stock | v | -1 | 0 bytes
+Feature_06_Foreign_Domestic | r | 2315345 | 1371 MB
+Feature_06_Foreign_Domestic_INDEX | r | 123894 | 93 MB
+Feature_06_Foreign_Domestic_Stock | v | -1 | 0 bytes
+Feature_07_Radar_Filter | r | -1 | 32 kB
+Feature_07_Radar_Gate | r | 250 | 88 kB
+Feature_07_Radar_Measure | r | 214992 | 88 MB
+Feature_07_Radar_Result | r | 652598 | 173 MB
+Feature_07_Radar_Rule | r | 90 | 64 kB
+Feature_08_Group_Daily | r | 98326 | 21 MB
+Feature_09_Broker_Basis | r | 64 | 64 kB
+Feature_09_Broker_Position | r | 269964 | 349 MB
+Feature_09_Broker_Series | r | 4246 | 12 MB
+Feature_09_Broker_Stock | r | 38109 | 20 MB
+Feature_Index_Entity | r | 77 | 64 kB
+IDX_Broker_Profile | r | 112 | 80 kB
+IDX_Broker_Profile_History | r | 112 | 88 kB
+IDX_Broker_Summary | r | 45186988 | 10095 MB
+IDX_Stock_Universe | r | 844 | 808 kB
+IDX_Stock_Universe_History | r | 844 | 504 kB
+Price_Stock_Indonesia_IDX | r | 1458556 | 543 MB
+Stock_List | r | 66 | 112 kB
+Stock_List_By_Ticker | v | -1 | 0 bytes
+Stock_List_Load_Log | r | -1 | 32 kB
+Stock_List_Member | r | 4151 | 1208 kB
+Stock_List_Member_History | r | 4151 | 1328 kB
+broker_summary_date_quality | r | 2601 | 984 kB
+idx_event_annotation | r | 123745 | 300 MB
+idx_event_annotation_terms_map | r | -1 | 32 kB
+idx_stockbit_backfill_status | r | 2595 | 680 kB
+idx_stockbit_value_corrections | r | -1 | 64 kB
+stockbit_broker_summary_load_log | r | 3030 | 840 kB
+stockbit_full_broker_import_status | r | 39 | 56 kB
+
+## C2 Table_Catalog rows of the sources (168 ms)
+table_name | category | documentation_status | definition | update_rule
+Feature_03_Stock_Broker_Daily | Feature | VERIFIED | Validated stock-level daily broker breadth, source-Investor-Type flows, current broker-profile classified flows, dominant brokers and net-flow concentration; Ma | Full v2 rebuild after Feature 02 Investor-Type cutover. Refresh affected date/tickers after valid Feature 02 refresh; no
+Feature_05_Foreign_Domestic_Broker_Detail | Feature | VERIFIED | Broker-level daily buy/sell value, lots and frequency by investor type and board; the only source of Feature 06. | refresh_feature_05(date range, tickers) after the IDX_Broker_Summary load for the same dates (the load carries buy_freq
+Feature_06_Foreign_Domestic | Feature | VERIFIED | Stock-level foreign/domestic flow, persistence, z-scores and percentiles, strength and frequency analytics per ticker, board and date. | refresh_feature_06(ticker, first changed date) after refresh_feature_05; reads 312 prior sessions From 2026-11-05 (EXEC-
+Feature_06_Foreign_Domestic_INDEX | Feature | VERIFIED | Dedicated index output. Stock-level foreign/domestic flow, persistence, z-scores and percentiles, strength and frequency analytics per ticker, board and date. O | After each broker round of stockbit-updater: IHSG (scripts/backfill_index_features.py, incremental), then every other en
+Feature_Index_Entity | Reference | PARTIAL | The entities whose rows the *_INDEX Feature tables may hold, one row per INDEX ticker, and how their members are found: IHSG (MARKET) every source symbol of IDX | Changed only by a migration: a new INDEX entity is a new row (its ticker, kind, member source, has_price, rows_from).
+IDX_Broker_Profile | Reference | PARTIAL | Broker code and name, domestic/foreign type, and usage profile such as Institutional-heavy, Retail-heavy, Mixed, or Niche. | Updated when broker reference data or broker usage classification changes.
+IDX_Broker_Summary | Transactional | PARTIAL | Daily broker buy/sell values and lots by symbol, broker, investor type, and market board. | Loaded by the Stockbit broker backfill or subsequent daily broker ingestion.
+IDX_Stock_Universe | Reference | PARTIAL | Current Indonesian listed-security universe, ticker identity, and classifications. | Updated when the listed universe or classifications change.
+Price_Stock_Indonesia_IDX | Transactional | VERIFIED | Final daily Indonesian equity OHLCV observations with market-close finality evidence. Includes universe-classified benchmark indices: missing index volume is NU | Market-aware daily/recovery jobs material-upsert exact final candles; recovery re-verifies configured recent sessions.
+Stock_List | Reference | PARTIAL | The Stockbit stock groups (KONGLO: companies Stockbit links to one owner or controller) and Indeks lists (indices) the user chose, one row per list with its pla | Seeded by the migration (66 lists); member_count, first_seen_at and last_seen_at set by every complete stockbit-updater
+Stock_List_Member | Reference | PARTIAL | Current members of each Stock_List as Stockbit showed them in the last complete stockbit-updater round: one row per list and ticker, with Stockbit's order and n | Replaced list by list by apply_stock_list_snapshot in every complete stockbit-updater round: members that left are delet
+Stock_List_Member_History | Reference | PARTIAL | Point-in-time membership of each Stockbit list and ticker recorded by Saniti from its first capture onward: valid_from/valid_to effective interval, recorded_fro | Written only by apply_stock_list_snapshot: an entering ticker opens a version valid from the round date; a leaving one c
+
+## C3 Feature_Catalog formulas the ext fields would reuse (158 ms)
+feature_table | feature_column | version | unit | minimum_history | calculation
+Feature_03_Stock_Broker_Daily | institutional_net_value | v2 | IDR | 1 Feature 02 row | First SUM both Investor Types per broker; SUM broker net values where current IDX_Broker_Profile.broker_classification is Institutional-heavy.
+Feature_03_Stock_Broker_Daily | net_buy_broker_count | v2 | Count | 1 Feature 02 row | First SUM both Investor Types per date, ticker, board and broker; COUNT broker aggregates where net_value_1d > 0.
+Feature_03_Stock_Broker_Daily | retail_net_value | v2 | IDR | 1 Feature 02 row | First SUM both Investor Types per broker; SUM broker net values where current IDX_Broker_Profile.broker_classification is Retail-heavy.
+Feature_03_Stock_Broker_Daily | top3_buyer_share | v2 | Fraction | 1 positive-net broker | top3_buyer_net_value / positive_net_value_total.
+Feature_03_Stock_Broker_Daily | top_buyer | v2 | Broker code | 1 positive-net broker | First SUM both Investor Types per broker; choose greatest positive broker net value, ties broker code ascending.
+Feature_03_Stock_Broker_Daily | total_buy_value | v2 | IDR | 1 Feature 02 row | SUM(Feature_02_Broker_Rolling.buy_value_1d) across brokers at date, ticker and board.
+Feature_06_Foreign_Domestic | foreign_buy_1d | v1 | IDR | 1 session | FB = SUM(buy_value) WHERE investor_type = Foreign over Feature 05
+Feature_06_Foreign_Domestic | foreign_buy_days_20d | v1 | sessions | 20 sessions | COUNT(F > 0) over 20 sessions; F = 0 counts neither
+Feature_06_Foreign_Domestic | foreign_net_5d | v1 | IDR | 5 sessions | SUM_5(F); ticker sessions: the dates on which the ticker has any Feature 05 row on any board (as Feature 02); a board that did not trade in a session counts zero
+Feature_06_Foreign_Domestic | foreign_net_percentile_5d_base252d | v1 | Percentile 0-100 | 257 sessions | 100 * (COUNT(prev < current) + 0.5 * COUNT(prev = current)) / 252; today excluded
+Feature_06_Foreign_Domestic | foreign_net_zscore_5d_base252d | v1 | standard deviations | 257 sessions | (foreign_net_5d - AVG(prev 252 foreign_net_5d)) / STDDEV_SAMP(prev 252); today excluded
+
+## F1 Newest and oldest broker dates (Feature 05, 06, 03), newest Feature 01 and IHSG price dates, Feature 09, last broker round (29563 ms)
+what | value
+F05 newest | 2026-11-09
+F05 oldest | 2016-01-04
+F06 newest | 2026-11-09
+F03 newest | 2026-11-09
+F01 newest | 2026-12-04
+IHSG final price newest | 2026-12-04
+F09 as_of | 2026-11-09
+last APPLY broker round finished | 2026-11-09 13:32:28.383881+00
+
+## F2 Broker dates (IHSG Feature 06 INDEX, Regular): count since 2025-01-02 and in all, the 252nd and 300th newest (252 ms)
+since_2025 | all_dates | first | last | d252 | d300
+440 | 2610 | 2016-01-04 | 2026-11-09 | 2025-10-22 | 2025-08-13
+
+## F3 overview-stocks today: the 300 newest IHSG price sessions and the broker dates among them (129 ms)
+first_series_date | last_series_date | broker_dates_in_series | price_dates_without_broker
+2025-09-11 | 2026-12-04 | 281 | 19
+
+## F4 broker_summary_date_quality of the 25 newest broker dates (117 ms)
+status | count | min | max
+COMPLETE | 25 | 2026-10-06 | 2026-11-09
+
+## B1 Broker profile: domicile type x usage classification (110 ms)
+broker_type | classification | count
+Domestic | Institutional-heavy | 12
+Domestic | Mixed | 19
+Domestic | Niche | 39
+Domestic | Retail-heavy | 10
+Foreign | Institutional-heavy | 13
+Foreign | Mixed | 4
+Foreign | Niche | 6
+Foreign | Retail-heavy | 9
+
+## B2 Broker profile history: versions captured (165 ms)
+rows | brokers | first_valid_from | last_valid_from | superseded
+112 | 112 | 2026-09-28 | 2026-09-28 | 0
+
+## B3 Brokers trading on DATE '2026-11-09' without a profile (136 ms)
+brokers | without_profile
+89 | 0
+
+## L1 Stock lists by kind (Stock_List) and the INDEX lists with their members (180 ms)
+list_kind | code | is_enabled | as_of | members
+INDEX | IHSG | True | 2026-11-09 | 962
+INDEX | LQ45 | True | 2026-11-09 | 45
+INDEX | JII | True | 2026-11-09 | 30
+INDEX | MBX | True | 2026-11-09 | 291
+INDEX | DBX | True | 2026-11-09 | 558
+INDEX | BISNIS-27 | True | 2026-11-09 | 27
+INDEX | KOMPAS100 | True | 2026-11-09 | 100
+INDEX | SRI-KEHATI | True | 2026-11-09 | 25
+INDEX | ISSI | True | 2026-11-09 | 579
+INDEX | IDX30 | True | 2026-11-09 | 30
+INDEX | INFOBANK15 | True | 2026-11-09 | 15
+INDEX | Investor33 | True | 2026-11-09 | 33
+INDEX | MNC36 | True | 2026-11-09 | 36
+INDEX | SMinfra18 | True | 2026-11-09 | 18
+INDEX | IDXHIDIV20 | True | 2026-11-09 | 20
+INDEX | IDXBUMN20 | True | 2026-11-09 | 20
+INDEX | JII70 | True | 2026-11-09 | 70
+INDEX | IDXG30 | True | 2026-11-09 | 30
+INDEX | IDXV30 | True | 2026-11-09 | 30
+INDEX | IDXQ30 | True | 2026-11-09 | 30
+INDEX | IDXESGL | True | 2026-11-09 | 30
+INDEX | IDX80 | True | 2026-11-09 | 80
+INDEX | IDXMESBUMN | True | 2026-11-09 | 17
+INDEX | ESGSKEHATI | True | 2026-11-09 | 49
+INDEX | ESGQKEHATI | True | 2026-11-09 | 45
+INDEX | IDXSMC-LIQ | True | 2026-11-09 | 64
+INDEX | IDXSMC-COM | True | 2026-11-09 | 420
+INDEX | I-GRADE | True | 2026-11-09 | 30
+INDEX | IDXSHAGROW | True | 2026-11-09 | 30
+INDEX | IDXLQ45LCL | True | 2026-11-09 | 30
+INDEX | PRIMBANK10 | True | 2026-11-09 | 10
+INDEX | ECONOMIC30 | True | 2026-11-09 | 30
+INDEX | IDXVESTA28 | True | 2026-11-09 | 28
+
+## L2 Stock list member history: first capture (157 ms)
+rows | first_valid_from | last_valid_from | superseded
+4151 | 2026-11-09 | 2026-11-09 | 0
+
+## U1 IDX_Stock_Universe by security type, undefined sectors (125 ms)
+Security Type | count | undefined_sector
+fund | 45 | 45
+index | 44 | 44
+stock | 862 | 21
+
+## R1 Feature 05 on DATE '2026-11-09': rows by board x investor type (stocks) (160 ms)
+market_board | investor_type | rows | tickers | brokers | buy_bn
+Nego | Domestic | 183 | 103 | 45 | 1007.61
+Nego | Foreign | 72 | 51 | 10 | 122.39
+Regular | Domestic | 18382 | 834 | 89 | 4890.16
+Regular | Foreign | 2870 | 699 | 47 | 3257.82
+Tunai | Domestic | 6 | 3 | 4 | 0.01
+
+## R2 Domestic net = -foreign net? Regular stock rows of the 20 newest broker dates (Feature 06) (530 ms)
+rows | not_mirror | gap_rows
+16684 | 0 | 0
+
+## N1 Non-regular stock-days per month, one year (Feature 03, stocks) (1077 ms)
+month | sessions | nego_stock_days | nego_tn | tunai_stock_days | tunai_bn
+2025-11 | 20 | 2492 | 55.90 | 71 | 1.08
+2025-12 | 20 | 2834 | 113.90 | 71 | 1.24
+2026-01 | 20 | 2575 | 55.80 | 76 | 7.89
+2026-02 | 18 | 2220 | 60.42 | 39 | 1.84
+2026-03 | 17 | 1958 | 60.17 | 86 | 7.56
+2026-04 | 21 | 2298 | 40.03 | 75 | 1.19
+2026-05 | 16 | 2008 | 60.26 | 61 | 0.25
+2026-06 | 20 | 2275 | 63.20 | 116 | 6.31
+2026-07 | 23 | 2552 | 45.76 | 171 | 18.56
+2026-08 | 19 | 2190 | 31.64 | 102 | 1.38
+2026-09 | 22 | 2579 | 33.02 | 94 | 2.30
+2026-10 | 22 | 2413 | 66.59 | 103 | 0.26
+2026-11 | 6 | 734 | 9.17 | 26 | 1.28
+
+## N2 Oldest Nego and Tunai rows (Feature 03) (2455 ms)
+nego_first | tunai_first
+2016-01-04 | 2016-01-06
+
+## N3 Non-regular stock-days of the 5 newest broker dates: one crossing (1 buy and 1 sell transaction), one buyer and one seller broker, or more (Feature 05) (980 ms)
+market_board | dates | stock_days | single_crossing | one_buyer_one_seller | several_brokers | freq_null | pct_value_single | pct_value_1x1 | median_buy_tx | max_buy_tx
+Nego | 5 | 604 | 306 | 410 | 194 | 0 | 14.8 | 48.9 | 1 | 620
+Tunai | 5 | 22 | 14 | 19 | 3 | 0 | 3.3 | 99.3 | 1 | 18
+
+## N4 The one-buyer-one-seller Nego stock-days of DATE '2026-11-09': implied price against the Regular close (222 ms)
+ticker | value_bn | nego_px | regular_close | prem_pct | buyer | seller
+MPRO | 400.00 | 11800.00 |  |  | II-D | ID-D
+SMMA | 71.19 | 11547.72 | 21400.00000000 | -46.04 | DH-D | DH-D
+APIC | 68.68 | 466.05 | 394.00000000 | 18.29 | AP-D | AP-D
+SGER | 59.97 | 655.00 | 630.00000000 | 3.97 | MI-D | MI-D
+BVIC | 59.97 | 80.00 | 72.00000000 | 11.11 | MI-D | MI-D
+MTLA | 52.92 | 695.63 | 700.00000000 | -0.62 | RB-D | RB-D
+SMSM | 45.41 | 1648.37 | 1645.00000000 | 0.20 | CC-F | CC-F
+DGIK | 27.58 | 135.00 | 132.00000000 | 2.27 | BQ-D | BQ-D
+MPMX | 13.77 | 1078.00 | 1075.00000000 | 0.28 | BB-D | BB-D
+NRCA | 5.46 | 390.00 | 396.00000000 | -1.52 | KI-D | IF-F
+SCCO | 5.00 | 2570.00 | 2570.00000000 | 0.00 | AO-D | AZ-D
+CMRY | 4.20 | 4202.00 | 4140.00000000 | 1.50 | AK-F | AK-F
+
+## N5 What Feature 03 keeps of a non-regular stock-day (DATE '2026-11-09'): net per broker, so a broker crossing itself shows no top buyer (115 ms)
+ticker | market_board | total_buy_value | active_broker_count | top_buyer | top_buyer_net_value | top_seller | top_seller_net_value
+MPRO | Nego | 400000010800 | 2 | II | 400000010800 | ID | -400000010800
+BMRI | Nego | 78399000048 | 5 |  |  |  |
+SMMA | Nego | 71193956518 | 1 |  |  |  |
+APIC | Nego | 68676021970 | 1 |  |  |  |
+BVIC | Nego | 59970752000 | 1 |  |  |  |
+SGER | Nego | 59970752000 | 1 |  |  |  |
+
+## N6 Market foreign flow per board, 5 newest broker dates (IHSG, Feature 06 INDEX) (128 ms)
+trade_date | market_board | fbuy_bn | fsell_bn | fnet_bn | value_bn
+2026-11-03 | Nego | 570.4 | 386.6 | 183.8 | 1401.4
+2026-11-03 | Regular | 3569.6 | 4329.6 | -760.0 | 10325.5
+2026-11-03 | Tunai | 1.2 | 0.0 | 1.2 | 1.2
+2026-11-04 | Nego | 278.9 | 285.6 | -6.7 | 1041.0
+2026-11-04 | Regular | 4098.8 | 3834.3 | 264.5 | 9707.2
+2026-11-04 | Tunai | 0.0 | 0.0 | 0.0 | 0.0
+2026-11-05 | Nego | 193.5 | 233.6 | -40.1 | 859.8
+2026-11-05 | Regular | 3263.5 | 3289.1 | -25.6 | 9113.7
+2026-11-05 | Tunai | 0.0 | 0.0 | 0.0 | 0.0
+2026-11-06 | Nego | 616.2 | 396.2 | 220.0 | 2478.6
+2026-11-06 | Regular | 3141.7 | 3032.4 | 109.3 | 7831.0
+2026-11-06 | Tunai | 0.0 | 0.0 | 0.0 | 0.0
+2026-11-09 | Nego | 122.4 | 135.5 | -13.1 | 1130.0
+2026-11-09 | Regular | 3258.2 | 3141.6 | 116.6 | 8153.2
+2026-11-09 | Tunai | 0.0 | 0.0 | 0.0 | 0.0
+
+## S1 BBCA, GOTO, TLKM on DATE '2026-11-09' (Regular): the Feature 06 and Feature 03 values the ext.stocks fields would read (113 ms)
+ticker | fbuy_1d | fsell_1d | fnet_1d | fnet_5d | z5_f06 | pctl5_f06_midrank | k_1d | cr3_1d | total_buy | inst_net | retail_net | ir_1d
+BBCA | 1154329645000 | 631183697500 | 523145947500 | 1155455462500 | 1.105 | 94.84 | 11 | 0.9766 | 1491958595000 | 468123857500 | -218389177500 | 46.01
+GOTO | 608815600 | 14079743100 | -13470927500 | -154150852900 | -0.449 | 17.46 | 29 | 0.9281 | 89659451200 | -3742597000 | -17357458400 | 15.19
+TLKM | 207321820000 | 228081447500 | -20759627500 | 20826082500 | 0.202 | 53.57 | 15 | 0.6486 | 396202195000 | 9264019000 | 57636016000 | -12.21
+
+## S2 BBCA top-3 score, buyers, sellers, k and CR3 over the 5 newest broker dates (Feature 05, Regular, brokers summed over both investor types) (130 ms)
+top3_buy_bn | top3_sell_bn | total_buy_bn | top3_score_5d | buyers | sellers | k_5d | cr3_5d
+1237.01 | 973.38 | 5782.55 | 4.56 | KZ,ZP,AK | BK,CC,XL | 21 | 0.6924
+
+## S3 BBCA: Feature 06 z and percentile against the spec rule recomputed from its stored 5-session sums (previous 252, sample SD) (176 ms)
+n_prev | z_recomputed | pctl_strictly_below | pctl_midrank
+252 | 1.1047 | 94.84 | 94.84
+
+## S4 Regular stocks on DATE '2026-11-09': Feature 06 z5 NULL, 5-session foreign net exactly 0 (ties), foreign gross >= Rp 1 bn (116 ms)
+stocks | z_null | fnet5_zero | gross_ge_1bn
+834 | 11 | 51 | 194
+
+## E1 PLAN: Feature 06 foreign buy/sell of the 5 newest broker dates (fbuy/fsell 1d and 5d) (118 ms)
+QUERY PLAN
+Nested Loop  (cost=0.43..8775.71 rows=1558 width=18)
+  ->  Seq Scan on "IDX_Stock_Universe"  (cost=0.00..98.55 rows=844 width=5)
+        Filter: ("Security Type" = 'stock'::text)
+  ->  Index Scan using feature_06_foreign_domestic_pkey on "Feature_06_Foreign_Domestic"  (cost=0.43..10.26 rows=2 width=18)
+        Index Cond: ((ticker = "IDX_Stock_Universe"."Ticker") AND (market_board = 'Regular'::text) AND (trade_date >= '2026-11-03'::date) AND (trade_date <= '2026-11-09'::date))
+
+## E2 PLAN: Feature 06 one broker date, z and percentile (foreign_z5, foreign_pctl5) (108 ms)
+QUERY PLAN
+Bitmap Heap Scan on "Feature_06_Foreign_Domestic"  (cost=11.93..2799.35 rows=732 width=21)
+  Recheck Cond: ((trade_date = '2026-11-09'::date) AND (market_board = 'Regular'::text))
+  ->  Bitmap Index Scan on "Feature_06_Foreign_Domestic_date_board_idx"  (cost=0.00..11.75 rows=732 width=0)
+        Index Cond: ((trade_date = '2026-11-09'::date) AND (market_board = 'Regular'::text))
+
+## E3 PLAN: Feature 03 20 broker dates (inst_retail 5d/20d, buyers_1d, cr3_1d, daily.ir) (109 ms)
+QUERY PLAN
+Index Scan using "Feature_03_Stock_Broker_Daily_date_board_ticker_idx" on "Feature_03_Stock_Broker_Daily"  (cost=0.43..33851.75 rows=15504 width=37)
+  Index Cond: ((date >= '2026-10-13'::date) AND (date <= '2026-11-09'::date) AND (market_board = 'Regular'::text))
+
+## E4 PLAN: Feature 05 20 broker dates, Regular, net per stock and broker (top-3 10D, CR3 and k 5D/20D, top institution broker) (151 ms)
+QUERY PLAN
+HashAggregate  (cost=74905.04..82104.01 rows=152243 width=72)
+  Group Key: ticker, broker
+  Planned Partitions: 16
+  ->  Index Scan using "Feature_05_Foreign_Domestic_Broker_Detail_trade_date_idx" on "Feature_05_Foreign_Domestic_Broker_Detail"  (cost=0.44..42660.51 rows=419441 width=20)
+        Index Cond: ((trade_date >= '2026-10-13'::date) AND (trade_date <= '2026-11-09'::date))
+        Filter: (market_board = 'Regular'::text)
+
+## E5 PLAN: Feature 05 one broker date, every board (the read of one new day) (115 ms)
+QUERY PLAN
+Index Scan using "Feature_05_Foreign_Domestic_Broker_Detail_trade_date_idx" on "Feature_05_Foreign_Domestic_Broker_Detail"  (cost=0.44..1891.19 rows=16970 width=35)
+  Index Cond: (trade_date = '2026-11-09'::date)
+
+## E6 PLAN: Feature 05 one year of non-regular rows (crossing sides) (152 ms)
+QUERY PLAN
+Gather  (cost=1000.44..399140.79 rows=119833 width=63)
+  Workers Planned: 2
+  ->  Parallel Index Scan using "Feature_05_Foreign_Domestic_Broker_Detail_trade_date_idx" on "Feature_05_Foreign_Domestic_Broker_Detail"  (cost=0.44..386157.49 rows=49930 width=63)
+        Index Cond: ((trade_date >= '2025-11-10'::date) AND (trade_date <= '2026-11-09'::date))
+        Filter: (market_board = ANY ('{Nego,Tunai}'::text[]))
+JIT:
+  Functions: 6
+  Options: Inlining false, Optimization false, Expressions true, Deforming true
+
+## E7 PLAN: Feature 03 one year of non-regular stock-days (130 ms)
+QUERY PLAN
+Bitmap Heap Scan on "Feature_03_Stock_Broker_Daily"  (cost=3663.90..81893.81 rows=43360 width=29)
+  Recheck Cond: ((date >= '2025-11-10'::date) AND (date <= '2026-11-09'::date) AND (market_board = ANY ('{Nego,Tunai}'::text[])))
+  ->  Bitmap Index Scan on "Feature_03_Stock_Broker_Daily_date_board_ticker_idx"  (cost=0.00..3653.06 rows=43360 width=0)
+        Index Cond: ((date >= '2025-11-10'::date) AND (date <= '2026-11-09'::date) AND (market_board = ANY ('{Nego,Tunai}'::text[])))

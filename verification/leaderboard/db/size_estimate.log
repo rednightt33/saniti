@@ -1,0 +1,11 @@
+daily.fnet (one series, Rp)                     2.62 MB JSON    1.22 MB gzip
+daily.fgross (one series, Rp, >= 0)             2.50 MB JSON    1.17 MB gzip
+daily.tb3 (one series, score 2 dp)              1.48 MB JSON    0.52 MB gzip
+daily.ir (one series, score 2 dp)               1.48 MB JSON    0.52 MB gzip
+stocks (one day, 19 columns)                    0.12 MB JSON    0.04 MB gzip
+concentration (1, 5, 20)                        0.03 MB JSON    0.01 MB gzip
+groups[one group] with daily.fnet               2.67 MB JSON    1.25 MB gzip
+groups[one group] without daily.fnet            0.05 MB JSON    0.02 MB gzip
+nonreg.events, 1 year, row objects              4.67 MB JSON    0.38 MB gzip
+nonreg.events, 1 year, columnar                 1.93 MB JSON    0.27 MB gzip
+nonreg.events, 60 sessions, columnar            0.47 MB JSON    0.07 MB gzip
