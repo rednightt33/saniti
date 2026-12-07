@@ -56,8 +56,11 @@ const noSideways = async () => { const o = await page.evaluate(() => { const v =
 /** the time from an action to the second painted frame after it (ms) */
 const timed = (fn) => page.evaluate(async src => { const t0 = performance.now(); (0, eval)(src); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); return performance.now() - t0 }, `(${fn})()`);
 const tab = t => page.click(`#tab-${t}`).then(() => settle(900));
-const cards = () => page.locator('#tp .lbcard').evaluateAll(cs => cs.map(c => ({ id: c.dataset.p, body: c.querySelector('[data-body]').innerText.trim().length + c.querySelectorAll('[data-body] svg, [data-body] table').length, wait: !!c.querySelector('.wait') })));
+const cards = () => page.locator('#tp .lbcard').evaluateAll(cs => cs.map(c => ({ id: c.dataset.p, body: c.querySelector('[data-body]').innerText.trim().length + c.querySelectorAll('[data-body] svg, [data-body] table').length, wait: !!c.querySelector('.wait'), text: c.querySelector('[data-body]').innerText })));
 const WAIT = /Waiting for data/;
+/** b3 compares a window with the stock's own year: with a non-regular file shorter than a year and a window (the data
+    agent's sample holds 60 broker dates; production 312) it waits, naming the history (D-20), and that is its right state */
+const shortHistory = (id, t) => id === 'b3' && /history: the non-regular rows start/.test(t);
 
 /* ---------- P: the panels ---------- */
 for (const [w, theme] of [[1440, 'light'], [1280, 'dark']]) {
@@ -68,7 +71,7 @@ for (const [w, theme] of [[1440, 'light'], [1280, 'dark']]) {
       await settle(600);
       const c = await cards();
       must(c.length === n, `${t}: ${c.length} cards`);
-      must(c.every(x => x.body > 0 && !x.wait), `${t}: empty or waiting ${JSON.stringify(c.filter(x => !x.body || x.wait))}`);
+      must(c.every(x => x.body > 0 && (!x.wait || shortHistory(x.id, x.text))), `${t}: empty or waiting ${JSON.stringify(c.filter(x => !x.body || (x.wait && !shortHistory(x.id, x.text))).map(x => ({ id: x.id, text: x.text.slice(0, 120) })))}`);
       await noSideways();
     }
   });
@@ -105,7 +108,8 @@ await step('W1 every panel opens its window with a table or a chart, and Escape,
       await page.click(`#card-${id} .fwx`); await settle(700);
       must(await count('.fw[role=dialog][aria-modal=true]') === 1, `${id}: no window`);
       const has = await page.evaluate(() => document.querySelectorAll('.fw svg, .fw table, .fw .wgr, .fw .b6').length);
-      must(has > 0 && !(await text('.fw-l')).match(WAIT), `${id}: window empty or waiting: ${(await text('.fw-l')).slice(0, 80)}`);
+      const lt = await text('.fw-l');
+      must((has > 0 && !WAIT.test(lt)) || shortHistory(id, lt), `${id}: window empty or waiting: ${lt.slice(0, 80)}`);
       const how = k++ % 3;
       if (how === 0) await page.keyboard.press('Escape'); else if (how === 1) await page.click('.fw-x'); else await page.mouse.click(5, 5);
       await settle(200);

@@ -155,8 +155,9 @@ def test_the_published_names_are_the_publishers():
         assert lb.OVERVIEW_NAME.fullmatch(name)
     pub = ROOT / 'apps/terminal-publisher/leaderboard.py'
     if pub.is_file():                                   # the data side's module (EXEC-LEADERBOARD LB-DATA), once merged
-        text = pub.read_text()
-        assert "'leaderboard-day'" in text and "'leaderboard-nonreg'" in text
+        import re
+        found = re.search(r"^NAME = re\.compile\(r'([^']+)'\)", pub.read_text(), re.M)
+        assert found and found.group(1) == lb.NAME.pattern, 'edge-bff\'s name rule is not the publisher\'s'
 
 
 # ---- the worker routes ----------------------------------------------------------------------------------------------------
