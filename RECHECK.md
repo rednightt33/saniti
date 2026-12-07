@@ -46,11 +46,11 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Fitur: grup Alpha, FL53 dan Screener (EXEC-ALPHA-GROUP) | `feature/fl53-colour-bars-above` | FL53 'Colour bars above': the FA bars above the chosen line in the user's colour | `1f2b4241` | live |
 | Fitur: grup Alpha, FL53 dan Screener (EXEC-ALPHA-GROUP) | `feature/screener-ticker-plain` | The Screener table's ticker as plain dark text, no filled badge | `1f2b4241` | live |
 | Fitur: grup Alpha, FL53 dan Screener (EXEC-ALPHA-GROUP) | `feature/screener-filter-icons-more-filters` | The Screener's active-filter icons open More filters at the filter's group | `1f2b4241` | live |
-| Fitur: Terminal Broker Inventory dan tampilan (EXEC-TERMINAL-INV-UI) | `feature/terminal-inv-ui` | Terminal: Broker Inventory 4 movers + 3 sellers that follow the chart (panel, FL52, FL23 and the point-in-time Backtest FL23), saved lists with auto-added brokers, Indicators/Events underline, Price/Return pill, Brokers row B7, Loaders dropdowns, box switch and legend box button | `3876a362`, `a7e28e48`, `0af0b2ca`, `888d53ca`, `c6bd8ead`, `6a98a539`, `d44d60ad` | beta |
+| Fitur: Terminal Broker Inventory dan tampilan (EXEC-TERMINAL-INV-UI) | `feature/terminal-inv-ui` | Terminal: Broker Inventory 3 movers + 2 sellers of the 20 most active that follow the chart (panel, FL52, FL23 and the point-in-time Backtest FL23), saved lists with added brokers marked by a circled A, the Auto-pick switch, the FL52 box redesign (two-row head, compact table, row highlight, axis badges), centred boxes; Indicators/Events underline, Price/Return pill, Brokers row B7, Loaders dropdowns, box switch and legend box button | `08bcf1ef`, `0af0b2ca`, `3876a362`, `6a98a539`, `888d53ca`, `a7e28e48`, `c6bd8ead`, `d44d60ad` | branch |
 | Fitur: Leaderboard, data (publisher, terminal-api, broker-pnl-worker) | `feature/leaderboard-data` | Leaderboard data: leaderboard-day and leaderboard-nonreg (publisher), their terminal-api routes, the worker module for groups and Custom windows | `cb27a8f5`, `37f02224`, `f049bfa7`, `68e178a0`, `e102cdfd`, `b752dcac`, `85caaa23`, `2a0acd73`, `30802007` | beta |
 | Fitur: Leaderboard, halaman (Flow, Participants, Nego + Cash; beta saja) | `feature/leaderboard-page` | Leaderboard page: 20 panels over three tabs with expand windows, the sp-net/sp-cons windows as approved, b4/b5 windows, beta only | `c4fcd05b`, `113433d9`, `92d8ac92`, `b752dcac`, `2a0acd73` | beta |
 
-## Menunggu uji ulang: 392 item
+## Menunggu uji ulang: 398 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -108,14 +108,15 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | CI (M616) | EXEC-LEADERBOARD | 1 | 0 | 0 | 1 | 0 | 0 |
 | Cek C1207 A | EXEC-LEADERBOARD | 5 | 0 | 0 | 5 | 0 | 0 |
 | Cek C1207 B | EXEC-LEADERBOARD | 4 | 0 | 0 | 4 | 0 | 0 |
-| Cek C1207 C | EXEC-LEADERBOARD | 4 | 0 | 0 | 4 | 0 | 0 |
+| Cek C1207 C | EXEC-LEADERBOARD | 5 | 0 | 0 | 5 | 0 | 0 |
 | Cek C1207 D | EXEC-LEADERBOARD | 13 | 0 | 0 | 13 | 0 | 0 |
 | Cek C1207 E | EXEC-LEADERBOARD | 8 | 0 | 0 | 8 | 0 | 0 |
-| Cek C1207 F | EXEC-LEADERBOARD | 9 | 0 | 0 | 9 | 0 | 0 |
-| Cek C1207 G | EXEC-LEADERBOARD | 3 | 0 | 0 | 3 | 0 | 0 |
-| Cek C1207 H | EXEC-LEADERBOARD | 10 | 0 | 0 | 10 | 0 | 0 |
+| Cek C1207 F | EXEC-LEADERBOARD | 10 | 0 | 0 | 10 | 0 | 0 |
+| Cek C1207 G | EXEC-LEADERBOARD | 4 | 0 | 0 | 4 | 0 | 0 |
+| Cek C1207 H | EXEC-LEADERBOARD | 12 | 0 | 0 | 12 | 0 | 0 |
 | Cek C1207 I | EXEC-LEADERBOARD | 4 | 0 | 0 | 4 | 0 | 0 |
 | Cek C1207 J | EXEC-LEADERBOARD | 4 | 0 | 0 | 4 | 0 | 0 |
+| Broker P&L worker | EXEC-BROKER-PNL | 1 | 0 | 0 | 1 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -714,12 +715,13 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `check/C1207/C1207-B03` | Doc says about 81,000 non-regular rows a year; the index range holds 102,460 (95,925 stock rows) | `41ad0ff7`, `8db6300b` | branch | - | 0 |
 | `check/C1207/C1207-B04` | Non-regular numerator covers current common stocks only; the Regular denominator (overview IHSG) covers the whole market | `41ad0ff7`, `8db6300b` | branch | - | 0 |
 
-### Cek C1207 C (4)
+### Cek C1207 C (5)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
 | `check/C1207/C1207-C01` | 20 different group asks at once miss the budget (all answered, <= 2 s): 2.3-5 s, and one run refused 9 of 20 with 429 | `41ad0ff7`, `8db6300b` | branch | M620 | 0 |
 | `check/C1207/C1207-C02` | A worker refusal reaches the page without its reason: the oldest-date, newest-date and unknown-broker messages are dropped | `41ad0ff7`, `8db6300b` | branch | - | 0 |
+| `check/C1207/C1207-C03` | The 12 oldest Nego dates are outside the worker window: b3 shows a generic error, b2 silently loses its regular-value share | `08bcf1ef` | branch | - | 0 |
 | `check/C1207/C1207-C04` | A group answer's "market" block sums only the 844 stocks of leaderboard-day, so old dates differ from the whole market by up to 0.35% of turnover | `41ad0ff7`, `8db6300b` | branch | - | 0 |
 | `check/C1207/C1207-C05` | Documented worker memory (114 MB for 300 days, 0.38 MB a day) is 19% below the measured 135 MB; overview-file errors on the leaderboard route name the wrong route and a name that is refused | `41ad0ff7`, `8db6300b` | branch | - | 0 |
 
@@ -754,11 +756,12 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `check/C1207/C1207-E07` | Search placeholder is cut ("Search ticker or nam") in the window at 390 px | `892189a0`, `7d00c5b5`, `57faca31`, `01a6943a` | branch | - | 0 |
 | `check/C1207/C1207-E08` | The 'Most buy days' / 'Most accumulation' toggle marks no column header; and a window opened on a class group shows Brokers 'All' selected with no way to leave the class | `450a4f78`, `01a6943a` | branch | - | 0 |
 
-### Cek C1207 F (9)
+### Cek C1207 F (10)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
 | `check/C1207/C1207-F01` | Expand window tables draw only the first ~31 rows; scrolling shows an empty panel, and sorting is 5-40x slower than the 100 ms budget | `892189a0`, `7d00c5b5`, `57faca31`, `01a6943a` | branch | M619 | 0 |
+| `check/C1207/C1207-F02` | A Custom range starting in the 12 oldest sessions (28 Jul to 12 Aug 2025): b2 silently loses its 'share of value', b3 shows a refusal that cannot be fixed by 'Try again' | `08bcf1ef` | branch | - | 0 |
 | `check/C1207/C1207-F03` | b6 Custom starting before 12 Sep 2025: 'Regular foreign net' and 'Direction' are a dash for every stock, with no message | `450a4f78`, `01a6943a` | branch | - | 0 |
 | `check/C1207/C1207-F04` | b3 with a Custom range starting before 14 Aug 2026 can never show figures: it downloads the full 1.66 MB file and then says 'No stock in this window.' | `450a4f78`, `01a6943a` | branch | - | 0 |
 | `check/C1207/C1207-F05` | Tabbing through the rows of a windowed table drops the focus to the page body (it leaves the dialog's focus trap) | `892189a0`, `7d00c5b5`, `57faca31`, `01a6943a` | branch | - | 0 |
@@ -768,15 +771,16 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `check/C1207/C1207-F09` | b5 card column headers are cut at 1280 px and below ('Value ÷ da...', 'Premium / discount' clipped) | `892189a0`, `7d00c5b5`, `57faca31`, `01a6943a` | branch | - | 0 |
 | `check/C1207/C1207-F10` | The highest dot of the b3 scatter (DGIK 163x, 90.1%) has no label while lower ones do | `450a4f78`, `01a6943a` | branch | - | 0 |
 
-### Cek C1207 G (3)
+### Cek C1207 G (4)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
+| `check/C1207/C1207-G01` | At the default filters Accumulation is meaningless: Net buy and Bought on weakness list 0 stocks, Steady buying lists 219 of 849 on rounding noise | `08bcf1ef` | branch | - | 0 |
 | `check/C1207/C1207-G02` | The stock window counts the stock's price days as the period's sessions: session count and Up share differ from the table for stocks with a day without a close | `db003e13`, `630bfc7e`, `7642d39d` | branch | - | 0 |
 | `check/C1207/C1207-G03` | Broker-sides with 0 lots held (float dust) are counted as Underwater or In profit; Nearest cost can come from them | `db003e13`, `630bfc7e`, `7642d39d` | branch | - | 0 |
 | `check/C1207/C1207-G04` | Six stocks whose broker basis is open are computed on a mixed basis and the page does not say which | `db003e13`, `630bfc7e`, `7642d39d` | branch | - | 0 |
 
-### Cek C1207 H (10)
+### Cek C1207 H (12)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
@@ -785,9 +789,11 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `check/C1207/C1207-H03` | Custom period takes 2.3 to 5.5 s and, while it computes, shows "0 stocks" in the card head and a rail count of 0 | `db003e13`, `630bfc7e`, `7642d39d` | branch | - | 0 |
 | `check/C1207/C1207-H04` | A period change takes 255-498 ms to the new figures (budget 250 ms); the table, scatter and cards are emptied while it waits | `db003e13`, `630bfc7e`, `7642d39d` | branch | - | 0 |
 | `check/C1207/C1207-H05` | Local filters (Show, Investor, Accumulation, Behaviour) block the main thread for 100-320 ms; one run was 261 ms against the 250 ms budget | `db003e13`, `630bfc7e`, `7642d39d` | branch | - | 0 |
+| `check/C1207/C1207-H06` | View choices made in a window leak to the page: the depth window's Top N and the inventory window's hidden or selected layer change the page card | `08bcf1ef` | branch | - | 0 |
 | `check/C1207/C1207-H07` | After choosing a stock or a filter in a window the focus falls to <body> (the window redraws without restoring the focus) | `db003e13`, `630bfc7e`, `7642d39d` | branch | - | 0 |
 | `check/C1207/C1207-H08` | The top price label of the cost chart is half cut off ("10,000" in the card, "10,400" in the cost and stock windows) | `db003e13`, `630bfc7e`, `7642d39d` | branch | - | 0 |
 | `check/C1207/C1207-H09` | Matrix cell tooltip says "Lots held -1.3K" for the day's change in lots held | `db003e13`, `630bfc7e`, `7642d39d` | branch | - | 0 |
+| `check/C1207/C1207-H10` | "Net buy >= 6%" and "Bought on weakness" always give 0 stocks with the default Broker (All brokers) and the empty state does not say why | `08bcf1ef` | branch | - | 0 |
 | `check/C1207/C1207-H11` | The "How to read" footer is fixed at the bottom of every window and takes 110-140 px of a 792 px phone screen | `db003e13`, `630bfc7e`, `7642d39d` | branch | - | 0 |
 | `check/C1207/C1207-H12` | Per-ticker logo requests: 52 at load and 65 more after one scroll of the table, although a logos bundle is also read | `db003e13`, `630bfc7e`, `7642d39d` | branch | - | 0 |
 
@@ -809,21 +815,27 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `check/C1207/C1207-J03` | The open underline makes the Indicators button about 1 px wider and moves its neighbours | `21a4c833`, `1c40720e`, `7be774b4` | branch | - | 0 |
 | `check/C1207/C1207-J04` | On a shorter window the Loaders box does not fit its content: its last rows are cut and scroll | `21a4c833`, `1c40720e`, `7be774b4` | branch | - | 0 |
 
+### Broker P&L worker (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M621` | broker-pnl-worker held about 140 MB of answer caches that never expired (0.49 GB idle) | `08bcf1ef` | branch | M621 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 392 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 398 |
 | `fixed` | diuji ulang agen lain: beres | 196 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 8 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
 | `cannot_tell` | diuji ulang agen lain: tidak bisa dipastikan | 0 |
-| `open` | belum diperbaiki | 105 |
-| `accepted` | diterima user apa adanya | 4 |
+| `open` | belum diperbaiki | 99 |
+| `accepted` | diterima user apa adanya | 5 |
 | `obsolete` | tidak berlaku lagi | 5 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 24 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 0 |
-| **Total** | | **734** |
+| **Total** | | **735** |
 
-Dari 105 baris `open`, 40 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
+Dari 99 baris `open`, 34 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

@@ -8910,6 +8910,14 @@ in its staleness check.
   line 610. Fourth recurrence: a script that moves the pointers by each file's line diff (the one used here, in the
   session's scratchpad) is proposed to the user (M585).
 
+### M621 — broker-pnl-worker held about 140 MB of answer caches that never expired (0.49 GB idle) (2026-12-07; fixed in `08bcf1ef`, on the branch; tested by its author only)
+
+- **Symptom:** the user (2026-12-07): "untuk PNL worker, saya cek RAM stuck di 500MB... apakah ini intended meski tidak ada yang pakai?". The beta's broker-pnl-worker stayed about 0.49 GB with no one on the pages.
+- **Root cause (verified, `apps/broker-pnl-worker/src/server.ts` and `src/publication.ts` at `ccbbb479`):** the Broker P&L data (about 270 MB) and the Leaderboard's broker days (about 85 MB) are held by design; on top, four least-recently-used caches (aggregates, Custom answers, Leaderboard groups, older broker days) kept every entry until a newer one pushed it out, so the last answers asked stayed in memory forever, about 140 MB. **Class:** a cache bounded by count only, never by idle time, in a long-running service.
+- **Solution (UD159, the user: "7 Kadaluarsa sendiri", option A):** `Lru.sweep(idle)` and `OldDays.sweep(idle)` drop an entry unused for `CACHE_IDLE_MS` (10 minutes); one timer every minute (`SWEEP_MS`, unref'd, cleared on close) sweeps the four and logs `cache_swept` with the entries dropped and the process RSS. Expected idle about 350 MB (INFERENCE from the parts above; to be read on the beta after the deploy). Test: `apps/broker-pnl-worker/tests/cache_sweep.test.ts` (an entry used within the idle time stays, one idle longer goes; the old broker days the same).
+- **Status:** FIXED on the branch (`08bcf1ef`), not deployed; tested by its author only.
+- **Lesson:** every cache of a long-running service has an idle expiry as well as a size cap; the size cap alone keeps the last answers for ever.
+
 ### M620 — Edge-bff re-parsed and re-gzipped every private worker answer on its event loop (Leaderboard groups, Broker P&L Custom) (2026-12-07; fixed in `8db6300b`, on the branch; tested by its author only)
 
 - **Symptom:** check C1207 (C1207-C01, D03; FX-E's measurement): 20 different Leaderboard group asks at once took 2.3-5 s (budget 2 s) and one run refused 9 of 20 with a "plan limit" text; a Broker P&L Custom answer (25-30 MB JSON) took 2.2-3.0 s even from the worker's cache.

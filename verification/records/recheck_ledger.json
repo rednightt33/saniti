@@ -17561,22 +17561,23 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-TERMINAL-INV-UI",
-   "runs_on": "beta",
+   "runs_on": "branch",
    "key": "feature/terminal-inv-ui",
    "status": "to_check",
    "from": "feature",
    "area": "Fitur: Terminal Broker Inventory dan tampilan (EXEC-TERMINAL-INV-UI)",
    "finding_id": "TERMINAL-INV-UI",
-   "title": "Terminal: Broker Inventory 4 movers + 3 sellers that follow the chart (panel, FL52, FL23 and the point-in-time Backtest FL23), saved lists with auto-added brokers, Indicators/Events underline, Price/Return pill, Brokers row B7, Loaders dropdowns, box switch and legend box button",
-   "finding": "Check at 1440, 1280 and 390 px: the default 7 brokers (pool of the 20 most active, 4 net buyers with the highest Corr. definition A, 3 largest net sellers) in the right panel, FL52 and FL23; panning re-runs the rule after 0.5 s and adds brokers marked auto, accumulating to the cap (panel 7, FL23 7, FL52 10); a removed broker is not added again; Keep moves an auto broker to the saved list; Auto clears the added ones and re-picks; undo; saved layouts keep their lists; the Backtest FL23 is point in time (pit.test.ts); Indicators/Events underline while open; Price/Return white pill; the dialog Brokers row (Top N | Selected or All | Top N | Selected) and its floating list; the Loaders box dropdowns (Show, Top, Investor in one font size), the Select on chart switch, the Cost lines checkbox, box heights fitting; the legend box button. Also (the user 2026-12-07, Opsi B and B): on a full list the oldest auto broker the rule did not choose again leaves for a new broker of the rule, saved brokers never leave and a removed broker never comes back; an FL23 saved before this change (an explicit list without brokers_auto) opens once as automatic, and a later Keep or pick stays the user's.",
+   "title": "Terminal: Broker Inventory 3 movers + 2 sellers of the 20 most active that follow the chart (panel, FL52, FL23 and the point-in-time Backtest FL23), saved lists with added brokers marked by a circled A, the Auto-pick switch, the FL52 box redesign (two-row head, compact table, row highlight, axis badges), centred boxes; Indicators/Events underline, Price/Return pill, Brokers row B7, Loaders dropdowns, box switch and legend box button",
+   "finding": "Check at 1440, 1280 and 390 px: the default 7 brokers (pool of the 20 most active, 4 net buyers with the highest Corr. definition A, 3 largest net sellers) in the right panel, FL52 and FL23; panning re-runs the rule after 0.5 s and adds brokers marked auto, accumulating to the cap (panel 7, FL23 7, FL52 10); a removed broker is not added again; Keep moves an auto broker to the saved list; Auto clears the added ones and re-picks; undo; saved layouts keep their lists; the Backtest FL23 is point in time (pit.test.ts); Indicators/Events underline while open; Price/Return white pill; the dialog Brokers row (Top N | Selected or All | Top N | Selected) and its floating list; the Loaders box dropdowns (Show, Top, Investor in one font size), the Select on chart switch, the Cost lines checkbox, box heights fitting; the legend box button. Also (the user 2026-12-07, Opsi B and B): on a full list the oldest auto broker the rule did not choose again leaves for a new broker of the rule, saved brokers never leave and a removed broker never comes back; an FL23 saved before this change (an explicit list without brokers_auto) opens once as automatic, and a later Keep or pick stays the user's. Since 08bcf1ef (the user 2026-12-07, \"1A OK\", \"2B\", \"3 ya\", \"4 OK\" and the SS of the box): the default is 5 (3 net buyers with the highest Corr. and 2 net sellers, every one from the 20 most active, UD150); lists still grow to 7/7/10; Auto-pick is a switch on the panel and FL52 (off: the list does not follow the view; on: chooses again, the user's brokers first); an added broker carries a circled A (click: Keep); FL52's box has a two-row head (title, start date, x; Auto-pick, Select on chart), a compact table of three equal columns, a row click highlights its line (Ctrl+click adds, Esc or the same click clears), each line's value on a badge of its colour on the price axis (only the highlighted ones while some are); FL52's legend is its title alone; the Loaders and Broker Inventory boxes open side by side centred in the price pane. Check at 1440, 1280 and 390 px, with saved layouts, and on a ticker with few brokers.",
    "errors": [],
    "fix_commits": [
-    "3876a362",
-    "a7e28e48",
+    "08bcf1ef",
     "0af0b2ca",
-    "888d53ca",
-    "c6bd8ead",
+    "3876a362",
     "6a98a539",
+    "888d53ca",
+    "a7e28e48",
+    "c6bd8ead",
     "d44d60ad"
    ],
    "fix_note": "apps/edge-bff/terminal (src/calc/invPick.ts, src/data/invPick.ts, src/app/broker.ts, flowIndicators.ts, indicators.ts, flow.ts, styles), apps/backtest-worker/src/pit",
@@ -17680,13 +17681,13 @@
    "tested_out_by": "none",
    "recheck_action": "Reproduce the original finding on the beta after the deploy; look for the same mechanism elsewhere; run the tests of the fix commits' files.",
    "evidence": "scratchpad/check1207/C1207-A.json",
-   "open_row": "EXEC.md EXEC-MU-ACCOUNTS pending decisions UD151",
-   "status": "open",
+   "open_row": "",
+   "status": "accepted",
    "from": "fix",
    "fix_commits": [],
-   "fix_note": "held for the user (UD151)",
-   "runs_on": "none",
-   "author_test": ""
+   "fix_note": "UD151 answered 2026-12-07: \"6UD 151 aturan sekarang\": the strictly-below rule stays; no change",
+   "runs_on": "not_code",
+   "author_test": "no code change: the user kept the current rule (UD151); nothing to test"
   },
   {
    "key": "check/C1207/C1207-A02",
@@ -17968,13 +17969,15 @@
    "tested_out_by": "none",
    "recheck_action": "Reproduce the original finding on the beta after the deploy; look for the same mechanism elsewhere; run the tests of the fix commits' files.",
    "evidence": "scratchpad/check1207/C1207-C.json",
-   "open_row": "EXEC.md EXEC-MU-ACCOUNTS pending decisions UD153",
-   "status": "open",
+   "open_row": "",
+   "status": "waiting",
    "from": "fix",
-   "fix_commits": [],
-   "fix_note": "held for the user (UD153)",
-   "runs_on": "none",
-   "author_test": ""
+   "fix_commits": [
+    "08bcf1ef"
+   ],
+   "fix_note": "UD153 (the user 2026-12-07: \"(a) worker memegang 312 hari\"): leaderboard-day carries history = NONREG_SESSIONS (312); the worker holds that many broker dates (WINDOW 312 for a file without it; at least the z-score's 257, at most 600)",
+   "runs_on": "branch",
+   "author_test": "broker-pnl-worker tests/leaderboard.test.ts (UD153 two tests), publisher tests/test_leaderboard.py"
   },
   {
    "key": "check/C1207/C1207-C04",
@@ -18587,13 +18590,15 @@
    "tested_out_by": "none",
    "recheck_action": "Reproduce the original finding on the beta after the deploy; look for the same mechanism elsewhere; run the tests of the fix commits' files.",
    "evidence": "scratchpad/check1207/C1207-F.json",
-   "open_row": "EXEC.md EXEC-MU-ACCOUNTS pending decisions UD153",
-   "status": "open",
+   "open_row": "",
+   "status": "waiting",
    "from": "fix",
-   "fix_commits": [],
-   "fix_note": "held for the user (UD153)",
-   "runs_on": "none",
-   "author_test": ""
+   "fix_commits": [
+    "08bcf1ef"
+   ],
+   "fix_note": "UD153: as C1207-C03 (the same fix): a Custom range in the Nego + Cash tab's oldest dates is inside the worker's dates",
+   "runs_on": "branch",
+   "author_test": "broker-pnl-worker tests/leaderboard.test.ts (UD153), publisher tests/test_leaderboard.py"
   },
   {
    "key": "check/C1207/C1207-F03",
@@ -18804,13 +18809,15 @@
    "tested_out_by": "none",
    "recheck_action": "Reproduce the original finding on the beta after the deploy; look for the same mechanism elsewhere; run the tests of the fix commits' files.",
    "evidence": "scratchpad/check1207/C1207-G.json",
-   "open_row": "EXEC.md EXEC-MU-ACCOUNTS pending decisions UD152",
-   "status": "open",
+   "open_row": "",
+   "status": "waiting",
    "from": "fix",
-   "fix_commits": [],
-   "fix_note": "held for the user (UD152)",
-   "runs_on": "none",
-   "author_test": ""
+   "fix_commits": [
+    "08bcf1ef"
+   ],
+   "fix_note": "UD152 (the user 2026-12-07): the criteria over the group's own net (figures marked reads_group_net in catalog/broker_pnl_criteria.json) are greyed with the note \"Pick an Investor type or a broker first\" while the group is every broker-side (Investor All, every broker, Behaviour All, Show All); none applied there, the choice kept",
+   "runs_on": "branch",
+   "author_test": "broker_pnl tests/criteria.test.ts (UD152 block), look step F4c, edge-bff tests/test_broker_pnl_criteria.py"
   },
   {
    "key": "check/C1207/C1207-G02",
@@ -19025,13 +19032,15 @@
    "tested_out_by": "none",
    "recheck_action": "Reproduce the original finding on the beta after the deploy; look for the same mechanism elsewhere; run the tests of the fix commits' files.",
    "evidence": "scratchpad/check1207/C1207-H.json",
-   "open_row": "EXEC.md EXEC-MU-ACCOUNTS pending decisions UD154",
-   "status": "open",
+   "open_row": "",
+   "status": "waiting",
    "from": "fix",
-   "fix_commits": [],
-   "fix_note": "held for the user (UD154)",
-   "runs_on": "none",
-   "author_test": ""
+   "fix_commits": [
+    "08bcf1ef"
+   ],
+   "fix_note": "UD154 (the user 2026-12-07: \"'milik jendela sendiri' berlaku juga untuk pilihan tampilan ini\"): a window takes a copy of every page view choice at open (state.ts viewCopy) and gives it back at close (viewRestore; the Top N kept for the next visit again), the cards drawn again when one differed",
+   "runs_on": "branch",
+   "author_test": "broker_pnl tests/window_view.test.ts, look steps SN2 and W2"
   },
   {
    "key": "check/C1207/C1207-H07",
@@ -19121,13 +19130,15 @@
    "tested_out_by": "none",
    "recheck_action": "Reproduce the original finding on the beta after the deploy; look for the same mechanism elsewhere; run the tests of the fix commits' files.",
    "evidence": "scratchpad/check1207/C1207-H.json",
-   "open_row": "EXEC.md EXEC-MU-ACCOUNTS pending decisions UD152",
-   "status": "open",
+   "open_row": "",
+   "status": "waiting",
    "from": "fix",
-   "fix_commits": [],
-   "fix_note": "held for the user (UD152)",
-   "runs_on": "none",
-   "author_test": ""
+   "fix_commits": [
+    "08bcf1ef"
+   ],
+   "fix_note": "UD152: as C1207-G01 (the same fix): Net buy and Bought on weakness are greyed with the note at All brokers instead of an empty table",
+   "runs_on": "branch",
+   "author_test": "broker_pnl tests/criteria.test.ts (UD152 block), look step F4c"
   },
   {
    "key": "check/C1207/C1207-H11",
@@ -19399,6 +19410,31 @@
    "fix_note": "held for the user (UD158)",
    "runs_on": "none",
    "author_test": ""
+  },
+  {
+   "key": "errors/M621",
+   "execution": "EXEC-BROKER-PNL",
+   "area": "Broker P&L worker",
+   "run": "",
+   "finding_id": "M621",
+   "title": "broker-pnl-worker held about 140 MB of answer caches that never expired (0.49 GB idle)",
+   "finding": "ERRORS M621 symptom: the user (2026-12-07): \"untuk PNL worker, saya cek RAM stuck di 500MB... apakah ini intended meski tidak ada yang pakai?\". The beta's broker-pnl-worker stayed about 0.49 GB with no one on the pages; four caches bounded by count only kept the last answers for ever.",
+   "errors": [
+    "M621"
+   ],
+   "fix_commits": [
+    "08bcf1ef"
+   ],
+   "fix_note": "UD159 (the user: \"7 Kadaluarsa sendiri\", option A): Lru.sweep and OldDays.sweep drop entries idle 10 minutes; a one-minute timer sweeps the four caches and logs cache_swept with the RSS",
+   "runs_on": "branch",
+   "author_test": "broker-pnl-worker tests/cache_sweep.test.ts and the worker suite (34)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "After the deploy: read the beta worker's RSS 15 minutes after the last use (expected about 350 MB) and its cache_swept logs; check that a page used again answers as before; look for other caches without an idle expiry.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M621; apps/broker-pnl-worker/src/server.ts, src/publication.ts",
+   "from": "fix"
   }
  ]
 }
