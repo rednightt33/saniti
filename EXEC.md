@@ -19719,5 +19719,14 @@ cukup di beta dulu for now". Pelaksanaan: tab `released` di `catalog/releases.js
 walaupun `live` nanti dipindah ke commit yang memuat tab ini. Untuk membawanya ke live: hapus dari `BETA_ONLY_PAGES`, atas
 permintaan user.
 
+**Sumber data Nego/Cash (2026-12-07).** Diukur di dev (baca saja): Feature 05 46,5 juta baris (9,9 GB); pada 9 Nov
+Regular 21.351, Nego 255, Tunai 6 baris (sekitar 1,2% non-Regular). Tanpa indeks per papan, 20 tanggal membaca 472.866
+baris untuk 5.557 baris Nego/Cash (68 ms, 15.642 buffer), dan setahun sekitar 6,7 juta baris; publisher menyimpan hasilnya
+hanya di file `leaderboard-nonreg` sebagai "ingatan". Pilihan yang diajukan: A tetap file saja, B indeks parsial non-Regular
+di Feature 05, C tabel baru. User 2026-12-07: "B, jalankan sesuai langkah yang kamu sebutc". Langkah: (1) bangun indeks
+`20261207_001` di dev, ukur dengan EXPLAIN, restart Postgres; (2) publisher membaca lewat indeks, file tidak lagi menjadi
+ingatan; (3) deploy Leaderboard ke beta. Pertanyaan ukuran file di browser (A 1 file 1,5 MB, B dipecah sekitar 0,5 MB saat
+tab dibuka) masih terbuka.
+
 **Status:** build berjalan. Deploy menunggu perbaikan Terminal
 (user: "once perbaikan terminal done, bisa kita deploy dulu nanti").
