@@ -8,6 +8,9 @@
    the owner's lane; absent: one shared lane):
    POST /v1/aggregate  terminal-api's POST /broker_pnl/aggregate, the same request and answer (answers.ts)
    POST /v1/custom     terminal-api's POST /broker_pnl/custom, the same request and answer
+   POST /v1/leaderboard/group, /v1/leaderboard/custom
+                       EXEC-LEADERBOARD: a broker group's figures and a Custom window of the Leaderboard page, from the
+                       broker day files of its own snapshot (leaderboard.ts; verification/leaderboard/CONTRACT.md 5)
 
    A computing request: the snapshot's cache answers it at once (cached: true); else it joins the same computation if
    one is waiting or running; else it is admitted by the scheduler (scheduler.ts: queue, owner lane, deadline). A caller
@@ -34,6 +37,8 @@ import { Scheduler, Stopped } from './scheduler.ts';
 import type { Kind, Signal } from './scheduler.ts';
 import { viewOf } from './book.ts';
 import type { DayView, Snapshot } from './book.ts';
+import { LB_CACHE, LbRefresher, customAnswer, groupAnswer, groupAsk, inlineLb, lbCustomAsk, lbInThread, lbRange, lbSnapshotBytes } from './leaderboard.ts';
+import type { GroupAsk, LbCustomAsk, LbSnap } from './leaderboard.ts';
 
 export const KEY_HEADER = 'x-broker-pnl-worker-key';
 export const OWNER_HEADER = 'x-broker-pnl-owner';
@@ -62,7 +67,7 @@ export interface Deps {
   closes?: (file: Granted) => Promise<Closes>;
   refresh?: boolean;                                   // start polling (false in tests that drive tick() themselves)
 }
-export interface Worker { server: http.Server; refresher: Refresher; scheduler: Scheduler; oldDays: OldDays; snapshot(): Snapshot | null; close(): Promise<void> }
+export interface Worker { server: http.Server; refresher: Refresher; leaderboard: LbRefresher; scheduler: Scheduler; oldDays: OldDays; snapshot(): Snapshot | null; close(): Promise<void> }
 
 export function createWorker(d: Deps): Worker {
   const cfg = d.config, L = cfg.limits;
@@ -80,6 +85,11 @@ export function createWorker(d: Deps): Worker {
     closes: d.closes ?? (f => closesInThread(f, threadOptions, L.price_heap_mb)),
     onSnapshot: (s, before) => { if (before) { aggCache.dropPrefix(`${before.sid} `); customCache.dropPrefix(`${before.sid} `) } } });
   const snapshot = () => refresher.held?.snap ?? null;
+  // EXEC-LEADERBOARD: the Leaderboard's snapshot (its own broker table and days), its answers as JSON without the closing
+  // brace (the `cached` flag is appended), dropped with the snapshot they were computed from
+  const lbCache = new Lru<Buffer>(LB_CACHE);
+  const leaderboard = new LbRefresher({ api, read: d.client ? inlineLb(client) : lbInThread(threadOptions, L.price_heap_mb), reg: new BrokerRegistry(),
+    maxFileBytes: L.max_file_bytes, onSnapshot: (_s, before) => { if (before) lbCache.dropPrefix(`${before.sid} `) } });
 
   /* ---- the computations ---------------------------------------------------------------------------------------- */
   const yieldTurn = () => new Promise<void>(r => setImmediate(r));
@@ -152,6 +162,20 @@ export function createWorker(d: Deps): Worker {
     res.end(raw);
     return raw.byteLength;
   }
+  function lbNotReady(): Refused {
+    if (leaderboard.phase === 'not_published')
+      return refusal(404, 'leaderboard_not_published', 'The Leaderboard files are not published yet: terminal-publisher writes leaderboard-day (its mode leaderboard, or the daily run once its sources exist). Fix: wait for the next publication.');
+    const why = leaderboard.lastError ? ` The last attempt failed: ${leaderboard.lastError.message}` : '';
+    return refusal(503, 'leaderboard_not_ready', `The worker is still loading the Leaderboard's broker days (${leaderboard.phase}).${why} Fix: try again in ${NOT_READY_RETRY_S} s.`,
+      { retry_after_s: NOT_READY_RETRY_S }, { 'retry-after': String(NOT_READY_RETRY_S) });
+  }
+  async function computeLb(ls: LbSnap, route: 'lb_group' | 'lb_custom', ask: GroupAsk | LbCustomAsk): Promise<Buffer> {
+    const t0 = performance.now();
+    const answer = route === 'lb_group' ? groupAnswer(ls, ask as GroupAsk) : customAnswer(ls, ask as LbCustomAsk);
+    const text = JSON.stringify(answer);
+    log('info', route === 'lb_group' ? 'leaderboard_group' : 'leaderboard_custom', { key: ask.key, bytes: text.length, ms: Math.round(performance.now() - t0) });
+    return Buffer.from(text.slice(0, -1));
+  }
   function notReady(): Refused {
     if (refresher.phase === 'not_published')
       return refusal(404, 'broker_pnl_not_refreshed', 'The Broker P&L files are not published yet: terminal-publisher writes them after a broker round (refresh_feature_09). Fix: wait for the next publication, or run the publisher in its mode broker_pnl.');
@@ -194,7 +218,11 @@ export function createWorker(d: Deps): Worker {
           sessions: s?.S.length ?? 0, memory: s ? { from: s.S[s.memFrom], days: s.S.length - s.memFrom } : null, old_days: oldDays.size,
           presets: s ? Object.fromEntries([...s.presets].map(([k, p]) => [k, { from: s.S[p.a], sessions: p.W, stocks: p.stocks, sides: p.sides, holding: p.holding, ms: p.ms }])) : null,
           anomalies: s?.anomalies ?? null, last_error: refresher.lastError, load: scheduler.load,
-          caches: { aggregate: aggCache.size, custom: customCache.size, custom_bytes: customCache.bytes(b => b.byteLength) }, rss: process.memoryUsage().rss, memory: memoryOf() });
+          caches: { aggregate: aggCache.size, custom: customCache.size, custom_bytes: customCache.bytes(b => b.byteLength) },
+          leaderboard: { phase: leaderboard.phase, published_at: leaderboard.held?.finished_at ?? null, as_of: leaderboard.held?.meta.broker_date ?? null,
+            days: leaderboard.held?.dates.length ?? 0, from: leaderboard.held?.dates[0] ?? null, bytes: leaderboard.held ? lbSnapshotBytes(leaderboard.held) : 0,
+            cache: lbCache.size, last_error: leaderboard.lastError },
+          rss: process.memoryUsage().rss, memory: memoryOf() });
         return;
       }
       if (path === '/ready' && req.method === 'GET') {
@@ -203,8 +231,9 @@ export function createWorker(d: Deps): Worker {
           status === 200 ? {} : { 'retry-after': String(NOT_READY_RETRY_S) });
         return;
       }
-      const route = path === '/v1/aggregate' ? 'aggregate' : path === '/v1/custom' ? 'custom' : null;
-      if (!route) throw refusal(404, 'not_found', `No route ${path}. Fix: ask POST /v1/aggregate or POST /v1/custom (CONTRACT.md section 2).`);
+      const route = path === '/v1/aggregate' ? 'aggregate' : path === '/v1/custom' ? 'custom'
+        : path === '/v1/leaderboard/group' ? 'lb_group' : path === '/v1/leaderboard/custom' ? 'lb_custom' : null;
+      if (!route) throw refusal(404, 'not_found', `No route ${path}. Fix: ask POST /v1/aggregate, /v1/custom, /v1/leaderboard/group or /v1/leaderboard/custom (CONTRACT.md section 2).`);
       if (!keyOk(req.headers[KEY_HEADER])) { for await (const _ of req) { /* drain */ } throw refusal(401, 'worker_key_rejected', `A valid ${KEY_HEADER} header is required. Fix: send the value of BROKER_PNL_WORKER_KEY (edge-bff reads it by reference).`) }
       if (req.method !== 'POST') throw refusal(405, 'method_not_allowed', `${path} takes POST. Fix: send the question as a POST with a JSON body.`);
       const tag = req.headers[OWNER_HEADER];
@@ -212,6 +241,21 @@ export function createWorker(d: Deps): Worker {
         throw refusal(400, 'invalid_request', 'Check the listed fields.', { fields: [{ field: OWNER_HEADER, problem: 'the owner tag is 16 lowercase hex characters' }] });
       const owner = (tag as string | undefined) ?? '-';
       const body = await readBody(req);
+      if (route === 'lb_group' || route === 'lb_custom') {
+        const ask = route === 'lb_group' ? groupAsk(body) : lbCustomAsk(body);
+        const ls = leaderboard.held;
+        if (!ls) throw lbNotReady();
+        if (route === 'lb_custom') lbRange(ls, (ask as LbCustomAsk).from, (ask as LbCustomAsk).to);   // refused before it waits
+        const key = `${ls.sid} ${route} ${ask.key}`, hit = lbCache.get(key);
+        line.cached = !!hit;
+        if (hit) { status = 200; bytes = send(res, 200, Buffer.concat([hit, Buffer.from(',"cached":true}')])); return }
+        const job = shared(key, 'aggregate', owner, () => computeLb(ls, route, ask), res);
+        const answer = await job.done as Buffer;
+        if (leaderboard.held?.sid === ls.sid) lbCache.set(key, answer);
+        Object.assign(line, { joined: job.joined, waited_ms: Math.round(job.waited()) });
+        status = 200; bytes = send(res, 200, Buffer.concat([answer, Buffer.from(',"cached":false}')]));
+        return;
+      }
       const snap = snapshot();
       if (route === 'aggregate') {
         const ask = aggregateAsk(body);
@@ -248,8 +292,8 @@ export function createWorker(d: Deps): Worker {
     }
   });
   server.keepAliveTimeout = 65_000;
-  if (d.refresh !== false) refresher.start();
-  return { server, refresher, scheduler, oldDays, snapshot, close: () => { refresher.stop(); return new Promise(r => server.close(() => r())) } };
+  if (d.refresh !== false) { refresher.start(); leaderboard.start() }
+  return { server, refresher, leaderboard, scheduler, oldDays, snapshot, close: () => { refresher.stop(); leaderboard.stop(); return new Promise(r => server.close(() => r())) } };
 }
 
 export function main(): void {

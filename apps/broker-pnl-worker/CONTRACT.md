@@ -29,6 +29,9 @@ on-demand queries in terminal-api's place: the same request and the same answer 
 | `POST /v1/aggregate` | terminal-api's `AggregateRequest`: `{period: 20D\|1M\|3M\|6M\|YTD, investor: all\|D\|F, show: all\|uw\|pf, brokers: [at most 20 codes (YP: both sides) or broker-sides (YP-D)], behaviour: all\|dipadd\|dipsell\|rallyadd\|rallysell}`, extra fields refused | `{as_of, calculated_at, period, period_start, filters {investor, show, brokers (sorted, unique), behaviour}, columns, rows, cached}`: terminal-api's keys in its order; `columns` its `STOCK_COLUMNS`; one row per stock that has a side under the filter, in ticker order; numbers rounded as terminal-api's Python rounds them (`round.ts pyRound`) |
 | `POST /v1/custom` | terminal-api's `CustomRequest`: `{from, to}` (YYYY-MM-DD; from on or after 2025-01-02 and on or before to) | `{as_of, calculated_at, from, to, period_start, sessions, columns, rows, stocks {columns, rows}, cached}`: terminal-api's keys in its order; `columns` its `CUSTOM_COLUMNS` (the sides file's columns, then `daily_net_value`, one value per session); `stocks` its `CUSTOM_STOCK_COLUMNS`; numbers as PostgreSQL writes them (`round.ts pgRound`); plain JSON (edge-bff's raw relay checks and gzips it) |
 
+| `POST /v1/leaderboard/group` | `{group: "<inv>\|<brk>\|\|<codes>\|<cls>"}` (EXEC-LEADERBOARD; `verification/leaderboard/CONTRACT.md` 5.1) | `{as_of, group, dates, brokers, market {net, buy, sell, turnover, share}, stocks {t, n1, n5, n20, b1, s1, b5, s5, nv5, nv20, z5, pctl5, z5_n}, daily {fnet {ticker: [...]}}, cached}` |
+| `POST /v1/leaderboard/custom` | `{from, to, group?}` (broker dates the worker holds) | `{as_of, from, to, sessions, group, columns, rows, cached}`: per stock f2, f3, f5, f6 over the range, summed per broker (5.2) |
+
 `tests/shapes.test.ts` reads the columns, decimals and bounds from `apps/terminal-api/app/broker_pnl.py`;
 `scripts/tests/test_broker_pnl_formulas_doc.py` compares the worker's columns with the publisher's and terminal-api's.
 
@@ -45,6 +48,9 @@ on-demand queries in terminal-api's place: the same request and the same answer 
 | 503 | `broker_days_missing` | a Custom range over a date whose broker day file is not published | 503 `TERMINAL_UNAVAILABLE` |
 | 504 | `broker_pnl_too_slow` | the deadline from arrival passed (queue included) | 503 `TERMINAL_UNAVAILABLE` |
 | 401 | `worker_key_rejected` | the key | 503 `TERMINAL_UNAVAILABLE` (logged) |
+| 404 | `leaderboard_not_published` | the publication indexes no `leaderboard-day` (or terminal-api serves no `leaderboard` family yet) | 404 `NOT_FOUND` |
+| 503 | `leaderboard_not_ready` | no Leaderboard snapshot yet; `retry_after_s` 5 | 503 `TERMINAL_UNAVAILABLE` |
+| 400 | `invalid_request` | a group key outside the form (all investors through all brokers included: it nets to zero), an unknown broker code, a Custom range outside the broker dates held | 400 `INVALID_INPUT` |
 
 ## 4. Admission (scheduler.ts)
 
@@ -65,12 +71,22 @@ refused before it waits.
 - Files: by sha256 on `BROKER_PNL_CACHE_DIR` when set (terminal.ts DiskCache). Old broker days: an LRU of
   `BROKER_PNL_OLD_DAYS` days (by name and sha256).
 
+## 5.1 The Leaderboard (EXEC-LEADERBOARD, `src/leaderboard.ts`)
+
+A second snapshot beside the Broker P&L's, with its own refresh (`LbRefresher`, the same `/state` poll): `leaderboard-day`
+(`GET`/`POST /leaderboard`, its broker date, stocks and broker classes) and the broker day files of the newest 300 broker
+dates up to that broker date, Regular rows with their buy and sell values (about 0.38 MB a day; 114 MB for 300 days at dev's
+size), carried by sha256. Its answers share the admission (kind `aggregate`) and keep an LRU of 8 answers, dropped with
+their snapshot. `/health` has a `leaderboard` block (phase, as_of, days, bytes, last_error). The figures are the
+publisher's rules (`apps/terminal-publisher/leaderboard.py`), restated; `tests/leaderboard.test.ts` checks them on the
+publisher's cases and against the rows.
+
 ## 6. What the worker never does
 
 It holds no PostgreSQL or bucket credential and never the EDGE gateway key; it reads terminal-api only with its own service
 key (`TERMINAL_PROXY_KEY` = `${{terminal-api.TERMINAL_SERVICE_KEY_BROKER_PNL_WORKER}}`, the account
 `broker-pnl-worker@terminal.local` of migration `20261206_100`; UD132, the user 2026-12-06: "B: buat kunci khusus dulu"):
-`GET /state`, `POST /xsection` in batches of 16, `GET` and `POST /broker_pnl`, the routes terminal-api opens to that key
+`GET /state`, `POST /xsection` in batches of 16, `GET` and `POST /broker_pnl` and `/leaderboard`, the routes terminal-api opens to that key
 (`XSECTION_SERVICES`, `PAGE_FILE_SERVICES`; never the page's queries), and presigned URLs on `BROKER_PNL_FILE_ORIGIN`; it writes
 nothing anywhere but its own disk cache; it logs no key, header, body or presigned URL; it computes no figure of its own:
 every number is the page's walk (`apps/edge-bff/broker_pnl/src/model.ts`) over the inputs the SQL reads, and the SQL
