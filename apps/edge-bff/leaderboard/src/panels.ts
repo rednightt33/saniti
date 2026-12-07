@@ -34,9 +34,9 @@ const cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 const tipOf = (s: Stock, extra = '') => `<b>${esc(s.t)}</b> · ${esc(s.name)}<br>${esc(W.tip.sector(s.sector, s.industry))}${extra ? `<br>${extra}` : ''}`;
 const WIN: Ctl = { label: W.win.label, opts: [['1', '1D'], ['5', '5D'], ['20', '1M'], ['c', W.win.custom]] };
 
-/* ---------------- the shared columns of a window's table ---------------- */
-export const colT: Col<Item> = { k: 't', label: W.table.t, l: true, text: true, w: 156, get: r => r.s.t, html: r => `<td class="l"><span class="sym">${esc(r.s.t)}</span><span class="sub">${esc(r.s.name)}</span></td>` };
-export const colS: Col<Item> = { k: 'ss', label: W.table.s, l: true, text: true, w: 104, get: r => r.s.sector, html: r => `<td class="l"><span class="secn">${esc(r.s.sector)}</span></td>` };
+/* ---------------- the shared columns of a window's table (`cut`: a name or a sector may be cut, a figure never: C1207-D01) ---------------- */
+export const colT: Col<Item> = { k: 't', label: W.table.t, l: true, text: true, cut: true, w: 156, get: r => r.s.t, html: r => `<td class="l"><span class="sym">${esc(r.s.t)}</span><span class="sub">${esc(r.s.name)}</span></td>` };
+export const colS: Col<Item> = { k: 'ss', label: W.table.s, l: true, text: true, cut: true, w: 104, get: r => r.s.sector, html: r => `<td class="l"><span class="secn">${esc(r.s.sector)}</span></td>` };
 /** the close at the broker date, named so beside a window's figures (C1207-F07: "Close" next to a premium over several days
     read as the close of those days) */
 export const colClose = (w = 72): Col<Item> => ({ k: 'close', label: W.table.closeAt(C.base().brokerDate), tip: W.table.closeTip(C.base().brokerDate), w, get: r => r.s.close, html: r => `<td>${price(r.s.close)}</td>` });

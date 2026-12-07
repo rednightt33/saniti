@@ -3,13 +3,16 @@
    theirs too, D-15). One window at a time, a dialog: Escape, × and the backdrop close it, Tab stays inside it, the focus
    returns to the button that opened it. The card's own control drives the card and its window together (LB-I73); the
    windows of sp-net and sp-cons keep their own filters (Investor, Brokers, Sector, search) and their own pick, so the
-   page does not change (as the Broker P&L windows, the user's A and A). */
+   page does not change (as the Broker P&L windows, the user's A and A). Check C1207: a redraw of the window keeps the
+   focus on the control that had it (D05's mechanism), and the focus never rests outside the open window (D04, E03, F05:
+   the Tab cycle took its first and last control only while the focus was inside). */
 import { S, type Who } from './state.ts';
 import * as C from './ctx.ts';
 import * as P from './panels.ts';
-import { drawBody, mapBody, p1Data, b1Data, p2Svg, p3Html, p6Html, scatterSpec, spCols, spRows, spBase, b4Cols, b4Rows, b5Cols, b5Rows, b6Rows, b6Html, SEARCH } from './cards.ts';
+import { drawBody, mapBody, p1Data, b1Data, p2Svg, p3Html, p6Html, scatterSpec, spCols, spRows, spBase, b4Cols, b4Rows, B4_BASE, b5Cols, b5Rows, b6Rows, b6Html, SEARCH } from './cards.ts';
 import { drawDist, drawScatter, drawSessions, scatterPeek } from './charts.ts';
 import { drawTable, type Col } from './table.ts';
+import { keepFocus } from './focus.ts';
 import { cls, dDay, dShort, esc, fin, num, pct, price, rp, rpAxis, snum, times } from './fmt.ts';
 import { endIdx, matches, nrPerSession, nrPerStock, nrPrem, nrFNet, sumRange } from './model.ts';
 import type { Cls, NRRow, Num, Stock } from './types.ts';
@@ -22,6 +25,25 @@ let opener: HTMLElement | null = null;
 export const WS = { id: '', sec: 'all', who: { ...S.who } as Who, sortK: 'b20', sortSet: '', sel: null as string | null, range: null as [number, number] | null, wsec: null as string | null };
 
 export function isOpen() { return !!S.win }
+/** the window's controls in Tab order */
+const tabbables = (fw: HTMLElement) => [...fw.querySelectorAll<HTMLElement>('button,input,select,[tabindex="0"],th[tabindex]')].filter(x => !x.hidden && !(x as HTMLButtonElement).disabled && x.offsetParent !== null);
+/* the focus never rests outside the open window: a focus that lands on the page behind it comes back to the window's
+   first control, and Tab from the page body (where a removed control leaves the focus) enters the window; a picker opened
+   from the window is its own dialog */
+let guarded = false;
+function guard() {
+  if (guarded) return; guarded = true;
+  const inside = (t: EventTarget | null) => !!(t as HTMLElement | null)?.closest?.('.fw, .pk');
+  document.addEventListener('focusin', e => {
+    if (!S.win || inside(e.target)) return;
+    const fw = $('.fw') as HTMLElement | null; if (fw) (tabbables(fw)[0] ?? fw).focus({ preventScroll: true });
+  }, true);
+  document.addEventListener('keydown', e => {
+    if (!S.win || e.key !== 'Tab' || inside(document.activeElement)) return;
+    const fw = $('.fw') as HTMLElement | null, f = fw ? tabbables(fw) : []; if (!f.length) return;
+    e.preventDefault(); (e.shiftKey ? f[f.length - 1] : f[0]).focus();
+  }, true);
+}
 export function closeWin() {
   S.win = null; WS.range = null;
   $('.fw')?.remove(); $('.fw-bd')?.remove();
@@ -37,13 +59,14 @@ export function openWin(id: string, from?: HTMLElement | null, sec?: string) {
   const p = P.PANELS[id];
   document.body.insertAdjacentHTML('beforeend', `<div class="fw-bd" data-close></div><div class="fw" role="dialog" aria-modal="true" aria-labelledby="fw-t" data-p="${id}"><div class="fw-h"><b id="fw-t">${esc(p.title())}</b><span class="fw-s"></span><button type="button" class="iconbtn fw-x" data-close aria-label="${esc(W.close)}" title="${esc(W.close)}">${X_ICON}</button></div><div class="fw-k"></div><div class="fw-c"><div class="fw-l"></div><div class="fw-r"></div></div><div class="fw-f"></div></div>`);
   document.body.classList.add('fw-on');
+  guard();
   const fw = $('.fw') as HTMLElement;
   fw.addEventListener('click', e => { if ((e.target as HTMLElement).closest('[data-close]')) closeWin() });
   ($('.fw-bd') as HTMLElement).onclick = closeWin;
   fw.addEventListener('keydown', e => {
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeWin(); return }
     if (e.key !== 'Tab') return;
-    const f = [...fw.querySelectorAll<HTMLElement>('button,input,select,[tabindex="0"],th[tabindex]')].filter(x => !x.hidden && x.offsetParent !== null);
+    const f = tabbables(fw);
     if (!f.length) return;
     const a = f[0], b = f[f.length - 1];
     if (e.shiftKey && document.activeElement === a) { e.preventDefault(); b.focus() } else if (!e.shiftKey && document.activeElement === b) { e.preventDefault(); a.focus() }
@@ -51,10 +74,14 @@ export function openWin(id: string, from?: HTMLElement | null, sec?: string) {
   drawWin();
   ($('.fw-x', fw) as HTMLElement).focus({ preventScroll: true });
 }
-/** draws the open window again (new data, a control changed) */
+/** draws the open window again (new data, a control changed); the focus stays on the control that had it (C1207-D05) */
 export function drawWin() {
   const id = S.win; if (!id) return;
-  const fw = $('.fw') as HTMLElement, p = P.PANELS[id];
+  const fw = $('.fw') as HTMLElement;
+  keepFocus(fw, () => drawWinBody(id, fw), () => $('.fw-x', fw));
+}
+function drawWinBody(id: string, fw: HTMLElement) {
+  const p = P.PANELS[id];
   ($('#fw-t', fw) as HTMLElement).textContent = p.title();
   const to = W.win.to9(C.base().brokerDate);                         // C1207-D12: the date the window's figures end on
   ($('.fw-s', fw) as HTMLElement).textContent = id === 'spnet' ? `${W.spnet.winSub(C.groupDesc(WS.who), W.bar.gate[S.gate])} · ${to}` : id === 'spcons' ? `${W.spcons.winSub(C.groupDesc(WS.who))} · ${to}` : p.sub();
@@ -226,7 +253,9 @@ function spWin(id: string, l: HTMLElement, r: HTMLElement) {
   const tid = 'w:' + id;
   // the order the window shows is marked on its headers (C1207-E08: the Sort toggle marked none): set when the window
   // opens and when its Sort changes; a header click of the person's own then holds until the next change
-  if (WS.sortSet !== `${id}|${WS.sortK}`) { S.sorts.set(tid, spBase(id, WS.sortK)); WS.sortSet = `${id}|${WS.sortK}` }
+  // the toggle's order is the table's base (table.ts marks it on the headers, C1207-E08); a change of the toggle drops a
+  // header sort chosen before, so the new base orders the rows (not a second key behind an old choice)
+  if (WS.sortSet !== `${id}|${WS.sortK}`) { S.sorts.delete(tid); WS.sortSet = `${id}|${WS.sortK}` }
   const tv = drawTable($('.fw-tab', r) as HTMLElement, { id: tid, cols: spCols(id, false), rows, key: x => x.s.t, name: x => x.s.name, rowH: 40, empty: W.noRows, base: spBase(id, WS.sortK), sel: () => WS.sel, pick: t => { WS.sel = t; tv.select(); stock() } }, () => {});
   const q = document.querySelector('.fw-k input[data-ws="q"]') as HTMLInputElement | null;
   if (q) { S.q.set(tid, q.value); tv.update(); q.oninput = () => { S.q.set('w:' + id, q.value); S.q.set(tid, q.value); tv.update() } }
@@ -251,7 +280,7 @@ function nrWin(id: string, l: HTMLElement, r: HTMLElement) {
   r.innerHTML = `<div class="fw-tt"><div><b class="fw-tn">${esc(id === 'b4' ? W.b4.count(rows.length) : W.b5.count(rows.length))}</b></div>${search('w:' + id, id === 'b4' ? W.searchBroker : W.search)}</div><div class="fw-tab"></div>`;
   const keyOf = (x: any) => (id === 'b4' ? (x as NRRow).t : (x as { s: Stock }).s.t);
   if (!WS.sel || !(rows as any[]).some(x => keyOf(x) === WS.sel)) WS.sel = rows[0] ? keyOf(rows[0]) : null;
-  const tv = drawTable($('.fw-tab', r) as HTMLElement, { id: 'w:' + id, cols: (id === 'b4' ? b4Cols(false) : b5Cols(false)) as Col<any>[], rows: rows as any[], key: keyOf, name: x => (id === 'b4' ? (x as NRRow).buyers.concat((x as NRRow).sellers).map(y => y.b).join(' ') : (x as { s: Stock }).s.name), rowH: 40, empty: W.noRows, base: id === 'b5' ? [{ k: 'prem', dir: -1 }] : undefined, sel: () => WS.sel, pick: t => { WS.sel = t; tv.select(); stock() } }, () => {});
+  const tv = drawTable($('.fw-tab', r) as HTMLElement, { id: 'w:' + id, cols: (id === 'b4' ? b4Cols(false) : b5Cols(false)) as Col<any>[], rows: rows as any[], key: keyOf, name: x => (id === 'b4' ? (x as NRRow).buyers.concat((x as NRRow).sellers).map(y => y.b).join(' ') : (x as { s: Stock }).s.name), rowH: 40, empty: W.noRows, base: id === 'b5' ? [{ k: 'prem', dir: -1 }] : B4_BASE, sel: () => WS.sel, pick: t => { WS.sel = t; tv.select(); stock() } }, () => {});
   bindSearch(r, 'w:' + id, () => tv.update());
   const stock = () => {
     const t = WS.sel, nr = P.nrRows(); if (!t || typeof nr === 'string') { l.innerHTML = `<div class="lbe">${esc(W.stockChart.none)}</div>`; return }
@@ -276,7 +305,7 @@ function b6Win(l: HTMLElement, r: HTMLElement) {
   r.innerHTML = `<div class="fw-tt"><div></div>${search('w:b6')}</div><div class="fw-tab"></div>`;
   const tv = drawTable($('.fw-tab', r) as HTMLElement, { id: 'w:b6', rows: items, key: x => x.s.t, name: x => x.s.name, rowH: 40, empty: W.noRows, base: [{ k: 'abs', dir: -1 }], cols: [P.colT, P.colS,
     { k: 'v', label: W.b6.cols.nr, w: 120, get: x => x.v, html: x => `<td class="${cls(x.v)}">${esc(x.txt)}</td>` }, num2('reg', W.b6.cols.reg, v => rp(v, true), true),
-    { k: 'dir', label: W.b6.cols.dir, w: 84, text: true, get: x => x.x.dir as string, html: x => `<td>${esc(String(x.x.dir))}</td>` }, { k: 'abs', label: '|Net|', w: 1, get: x => Math.abs(x.v), html: () => '<td class="hid"></td>' }] }, pick);
+    { k: 'dir', label: W.b6.cols.dir, w: 84, text: true, get: x => x.x.dir as string, html: x => `<td>${esc(String(x.x.dir))}</td>` }, { k: 'abs', label: W.b6.cols.abs, w: 0, hid: true, get: x => Math.abs(x.v), html: () => '<td class="hid"></td>' }] }, pick);
   bindSearch(r, 'w:b6', () => tv.update());
 }
 export { drawBody, dShort };

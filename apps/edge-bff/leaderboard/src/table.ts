@@ -3,13 +3,33 @@
    row tr.on), a multi-column sort by the header (click, Enter or Space: first descending for numbers, ascending for text,
    again reverses, a third time removes; up to three keys, LB-I56), a search, and the rows windowed (PAGE_PERFORMANCE rule
    4: the rows in view and a margin are drawn, the scroll height and the column widths kept; a selection or a sort never
-   replaces the table element, rule 3). */
+   replaces the table element, rule 3).
+   Check C1207 (2026-12-07):
+   - F01: the rows drawn are those of the part of the table's box on screen, whether the box scrolls itself or grows with
+     its rows inside a scrolling window or page (viewRows), and a scroll anywhere above the table draws them;
+   - D04, E03, F05: a scroll keeps the rows still in view as the same nodes (a focused row keeps its focus; rule 4 "keeps
+     the keyboard working past the drawn rows"), a new order puts the focus back on its stock, and Tab from the last drawn
+     row draws the next ones first;
+   - D01, D02, E04, F09: every column is as wide as its header and its widest figure, measured from the rows (fitCols);
+     only a name or a sector column (`cut`) may be narrower than its text; a table still wider than its box fades on the
+     side that has more columns;
+   - E08 (its mechanism on every table): the order a table shows when none is chosen (its `base`) is marked on its headers
+     as a chosen one is (a key with no column of its own is named in the note), a click on a header starts from that order,
+     and the sort mark keeps its room on a narrow header (the label is cut before the mark). */
 import { esc } from './fmt.ts';
 import { matches, multiSort, sortClick, vRange, type SortKey } from './model.ts';
 import { S } from './state.ts';
 import { W } from './words.ts';
 
-export interface Col<R> { k: string; label: string; l?: boolean; text?: boolean; tip?: string; w: number; get(r: R): number | string | null | undefined; html(r: R): string }
+export interface Col<R> {
+  k: string; label: string; l?: boolean; text?: boolean; tip?: string; w: number;
+  /** a name or a sector: the column may be narrower than its text (cut with an ellipsis); every other column is as wide
+      as its header and its widest cell (C1207-D01, E04, F09) */
+  cut?: boolean;
+  /** a sort key with no column of its own: drawn 0 px wide, out of the Tab order */
+  hid?: boolean;
+  get(r: R): number | string | null | undefined; html(r: R): string;
+}
 export interface TableSpec<R> {
   id: string; cols: Col<R>[]; rows: R[];
   /** the stock of a row (selection and search) and its name */
@@ -21,61 +41,243 @@ export interface TableSpec<R> {
   sel?: () => string | null; pick?: (t: string) => void;
 }
 export interface TableView { update(rows?: unknown[]): void; select(): void; el: HTMLElement }
-const TABLES = new Map<HTMLElement, TableView>();
+interface Live extends TableView { scrolled(from: Node): void }
+const TABLES = new Map<HTMLElement, Live>();
 /** the selection moved: every drawn table marks its row (the table itself stays) */
 export const tablesSelect = () => { for (const [el, v] of [...TABLES]) { if (!el.isConnected) TABLES.delete(el); else v.select() } };
 
+/** the rows a table draws (C1207-F01): those of the part of its box on screen, then vRange's margin. `scrollTop` and
+    `boxH` are the box's own scroll and height, `boxTop` its top on the screen and `screenH` the screen's height: a box
+    that scrolls itself is on screen whole (its own scroll picks the rows); a box that grew with its rows inside a
+    scrolling window (its height the rows' height) shows only the part between the screen's top and bottom. */
+export function viewRows(scrollTop: number, boxH: number, boxTop: number, screenH: number, rowH: number, n: number): [number, number] {
+  const a = scrollTop + Math.min(boxH, Math.max(0, -boxTop)), b = scrollTop + Math.max(0, Math.min(boxH, screenH - boxTop));
+  return vRange(a, Math.max(0, b - a), rowH, n);
+}
+
+/** how a table goes from its drawn rows [p, q) to [A, B) (C1207-D04, E03, F05): without `force`, when the two overlap,
+    the rows of both (`keep`) stay the same nodes, so a focused row keeps its focus; `dropFront` rows go from the start and
+    `dropBack` from the end, `addFront` rows come before and `addBack` after. Otherwise (`all`) every row is drawn anew. */
+export interface RowPlan { all: boolean; keep: [number, number]; dropFront: number; dropBack: number; addFront: [number, number] | null; addBack: [number, number] | null }
+export function rowPlan(p: number, q: number, A: number, B: number, force = false): RowPlan {
+  if (force || !(q > p && A < q && B > p)) return { all: true, keep: [0, 0], dropFront: 0, dropBack: 0, addFront: [A, B], addBack: null };
+  return { all: false, keep: [Math.max(A, p), Math.min(B, q)], dropFront: Math.max(0, A - p), dropBack: Math.max(0, q - B), addFront: A < p ? [A, p] : null, addBack: B > q ? [q, B] : null };
+}
+/** the rows to draw before Tab leaves row `i` (C1207-D04): from the last drawn row (Shift+Tab: the first) of a table with
+    more rows, `by` rows more on that side, so the focus moves on to them; null when nothing needs drawing */
+export function tabGrow(i: number, drawn: [number, number], n: number, back: boolean, by = 20): [number, number] | null {
+  if (!back && i === drawn[1] - 1 && drawn[1] < n) return [drawn[0], Math.min(n, drawn[1] + by)];
+  if (back && i === drawn[0] && drawn[0] > 0) return [Math.max(0, drawn[0] - by), drawn[1]];
+  return null;
+}
+
+/** a column's measures for fitCols: its specified width, its header on one line, on two lines and down to its longest
+    word (each with room for the sort mark), its widest cell, and whether it may be cut */
+export interface Fit { spec: number; head: number; headTwo?: number; headMin: number; body: number; cut?: boolean; hid?: boolean }
+/** the column widths (C1207-D01, D02, E04, F09): every column as wide as its header and its widest cell; a name or a
+    sector column no wider than specified. When the sum passes the box (`avail`): first the headers wrap onto two lines,
+    the column whose header is widest over its own cells first, then further down to their longest word; then, only when
+    that makes the table fit, the name and sector columns shrink, to three quarters of their width at most (a table that
+    scrolls sideways anyway keeps its names whole). What is still over scrolls sideways (the table fades on that side).
+    A column is never narrower than its widest cell; `wrap` names the headers drawn on more than one line. */
+export function fitCols(cs: Fit[], avail: number): { w: number[]; wrap: boolean[] } {
+  const body = (c: Fit) => (c.cut ? Math.min(c.spec, c.body) : c.body);
+  const w = cs.map(c => (c.hid ? 0 : Math.max(c.head, body(c))));
+  const wrap = cs.map(() => false);
+  let sum = w.reduce((s, x) => s + x, 0);
+  if (!(avail > 0) || sum <= avail) return { w, wrap };
+  for (const lim of [(c: Fit) => Math.max(c.headTwo ?? c.head, c.headMin, body(c)), (c: Fit) => Math.max(c.headMin, body(c))]) {
+    const gain = cs.map((c, i) => (c.hid ? 0 : w[i] - lim(c)));
+    for (const i of cs.map((_, i) => i).filter(i => gain[i] > 0).sort((a, b) => gain[b] - gain[a] || a - b)) {
+      if (sum <= avail) break;
+      const nw = Math.max(w[i] - gain[i], w[i] - (sum - avail));
+      sum -= w[i] - nw; w[i] = nw; wrap[i] = nw < cs[i].head;
+    }
+  }
+  const floor = (c: Fit) => Math.max(c.headMin, Math.ceil(c.spec * 0.75));
+  const room = cs.reduce((s, c, i) => s + (c.cut && !c.hid ? Math.max(0, w[i] - floor(c)) : 0), 0);
+  if (sum <= avail || sum - room > avail) return { w, wrap };
+  for (let i = 0; i < cs.length && sum > avail; i++) {
+    const c = cs[i]; if (!c.cut || c.hid) continue;
+    const nw = Math.max(floor(c), w[i] - (sum - avail));
+    if (nw >= w[i]) continue;
+    sum -= w[i] - nw; w[i] = nw; if (nw < c.head) wrap[i] = true;
+  }
+  return { w, wrap };
+}
+
+/* a scroll anywhere (a table's own box, a window's body, the page) draws the rows that came into view (C1207-F01), and a
+   sideways scroll of a table moves its fade */
+let bound = false;
+function bind() {
+  if (bound) return; bound = true;
+  document.addEventListener('scroll', e => {
+    const t = e.target as Node;
+    for (const [el, v] of [...TABLES]) {
+      if (!el.isConnected) { TABLES.delete(el); continue }
+      if (t === document || el.contains(t) || t.contains?.(el)) v.scrolled(t);
+    }
+  }, { capture: true, passive: true });
+}
+/** a cell's text (its tags gone, an entity as one character) */
+const textOf = (html: string) => html.replace(/<[^>]*>/g, '').replace(/&#?\w+;/g, '_');
+const attr = (v: string) => v.replace(/["\\]/g, '\\$&');
+/** a header's two-line splits: [first line, second line] at each space */
+const split = (label: string): [string, string][] => { const ws = label.split(' '); return ws.slice(1).map((_, k) => [ws.slice(0, k + 1).join(' '), ws.slice(k + 1).join(' ')]) };
+
 export function drawTable<R>(host: HTMLElement, o: TableSpec<R>, onPick: (t: string) => void): TableView {
-  const width = o.cols.reduce((s, c) => s + c.w, 0);
-  host.innerHTML = `<div class="tnote" hidden></div><div class="tw" tabindex="-1"><table class="tbl lbt" style="min-width:${width}px"><colgroup>${o.cols.map(c => `<col style="width:${c.w}px">`).join('')}</colgroup><thead><tr>${o.cols.map(c =>
-    `<th class="sort${c.l ? ' l' : ''}" data-k="${c.k}" tabindex="0" role="columnheader" aria-sort="none"${c.tip ? ` title="${esc(c.tip)}"` : ''}>${esc(c.label)}<span class="ar"></span></th>`).join('')}</tr></thead><tbody></tbody></table><div class="tempty" hidden></div></div>`;
+  bind();
+  host.classList.add('tbh'); host.classList.remove('xl', 'xr');
+  const width = o.cols.reduce((s, c) => s + (c.hid ? 0 : c.w), 0);
+  host.innerHTML = `<div class="tnote" hidden></div><div class="tw" tabindex="-1"><table class="tbl lbt" style="min-width:${width}px"><colgroup>${o.cols.map(c => `<col style="width:${c.hid ? 0 : c.w}px">`).join('')}</colgroup><thead><tr>${o.cols.map(c => c.hid
+    ? `<th class="hid" data-k="${c.k}" aria-hidden="true"></th>`
+    : `<th class="sort${c.l ? ' l' : ''}" data-k="${c.k}" tabindex="0" role="columnheader" aria-sort="none"${c.tip ? ` title="${esc(c.tip)}"` : ''}><span class="lb">${esc(c.label)}</span><span class="ar"></span></th>`).join('')}</tr></thead><tbody></tbody></table><div class="tempty" hidden></div></div>`;
   const tw = host.querySelector('.tw') as HTMLElement, tb = host.querySelector('tbody') as HTMLElement, note = host.querySelector('.tnote') as HTMLElement, empty = host.querySelector('.tempty') as HTMLElement;
+  const table = host.querySelector('table') as HTMLElement;
   let rows = o.rows, shown: R[] = [], drawn: [number, number] = [0, 0];
   const keys = () => S.sorts.get(o.id) ?? [];
+  /** the order shown: the one chosen on the headers, else the table's own */
+  const current = () => { const ks = keys(); return ks.length ? ks : o.base ?? [] };
+  const colOf = (k: string) => o.cols.find(c => c.k === k);
   const selT = () => (o.sel ? o.sel() : S.sel);
   const get = (r: R, k: string) => o.cols.find(c => c.k === k)?.get(r);
   function order() {
     const q = S.q.get(o.id) ?? '';
     const f = q ? rows.filter(r => matches(q, o.key(r), o.name?.(r))) : rows;
-    const ks = keys(); shown = ks.length ? multiSort(f, ks, get) : o.base ? multiSort(f, o.base, get) : f;
+    const ks = keys(), cur = current(); shown = cur.length ? multiSort(f, cur, get) : f;
     empty.hidden = shown.length > 0; empty.textContent = q ? W.noMatch(q) : o.empty;
-    // the header's marks and the note of a sort by two keys or more (LB-I56, D-18: the note names the current query)
-    host.querySelectorAll('th').forEach(th => {
-      const i = ks.findIndex(x => x.k === th.dataset.k), on = i >= 0;
-      th.classList.toggle('on', on); th.setAttribute('aria-sort', on ? (ks[i].dir > 0 ? 'ascending' : 'descending') : 'none');
-      (th.querySelector('.ar') as HTMLElement).textContent = on ? (ks[i].dir > 0 ? ' ▲' : ' ▼') + (ks.length > 1 ? String(i + 1) : '') : '';
+    // the header's marks (the chosen order, else the table's own: C1207-E08) and the note of a chosen sort by two keys or
+    // more (LB-I56, D-18: the note names the current query) or of an own order by a key with no column
+    host.querySelectorAll<HTMLElement>('th.sort').forEach(th => {
+      const i = cur.findIndex(x => x.k === th.dataset.k), on = i >= 0;
+      th.classList.toggle('on', on); th.setAttribute('aria-sort', on ? (cur[i].dir > 0 ? 'ascending' : 'descending') : 'none');
+      (th.querySelector('.ar') as HTMLElement).textContent = on ? (cur[i].dir > 0 ? ' ▲' : ' ▼') + (cur.length > 1 ? String(i + 1) : '') : '';
     });
-    note.hidden = ks.length < 2;
-    if (ks.length > 1) note.innerHTML = `${esc(W.sortedBy(ks.map(x => `${o.cols.find(c => c.k === x.k)?.label ?? x.k} ${x.dir > 0 ? '↑' : '↓'}`).join(', then ')))} · <button type="button" class="lnk" data-clr>${esc(W.clearSort)}</button>`;
+    const named = (xs: SortKey[]) => W.sortedBy(xs.map(x => `${colOf(x.k)?.label ?? x.k} ${x.dir > 0 ? '↑' : '↓'}`).join(', then '));
+    const hidKey = !ks.length && cur.some(x => colOf(x.k)?.hid);
+    note.hidden = ks.length < 2 && !hidKey;
+    if (ks.length > 1) note.innerHTML = `${esc(named(ks))} · <button type="button" class="lnk" data-clr>${esc(W.clearSort)}</button>`;
+    else if (hidKey) note.textContent = named(cur);
+  }
+  const rowHtml = (i: number, sel: string | null) => { const r = shown[i], t = o.key(r); return `<tr data-t="${esc(t)}" data-i="${i}" tabindex="0" style="height:${o.rowH}px"${t === sel ? ' class="on" aria-selected="true"' : ''}>${o.cols.map(c => c.html(r)).join('')}</tr>` };
+  const rowsHtml = (a: number, b: number) => { const sel = selT(); let s = ''; for (let i = a; i < b; i++) s += rowHtml(i, sel); return s };
+  const spH = (n: number) => `${n * o.rowH}px`;
+  /** the row of this table that holds the focus */
+  const focused = () => { const a = document.activeElement as HTMLElement | null; return a && a.parentElement === tb && a.dataset.i !== undefined ? a : null };
+  function range(): [number, number] {
+    const h = tw.clientHeight;
+    if (!h) return vRange(tw.scrollTop, 600, o.rowH, shown.length);
+    return viewRows(tw.scrollTop, h, tw.getBoundingClientRect().top, window.innerHeight || h, o.rowH, shown.length);
+  }
+  /** draws the rows [A, B). Without `force` the rows still in range stay the same nodes (a focused row keeps its focus),
+      those that left go and the new ones come at either end; `force` (a new order, new rows) draws them all again and puts
+      the focus back on its stock. A focused row that left the drawn rows (a scroll far away) leaves the focus on the box. */
+  function draw(A: number, B: number, force: boolean) {
+    const top = tb.firstElementChild as HTMLElement | null, bot = tb.lastElementChild as HTMLElement | null, f = focused();
+    const plan = rowPlan(drawn[0], drawn[1], A, B, force || !top || top === bot);
+    drawn = [A, B];
+    if (!plan.all && top && bot) {
+      for (let k = 0; k < plan.dropFront; k++) (top.nextElementSibling as HTMLElement).remove();
+      for (let k = 0; k < plan.dropBack; k++) (bot.previousElementSibling as HTMLElement).remove();
+      if (plan.addFront) top.insertAdjacentHTML('afterend', rowsHtml(...plan.addFront));
+      if (plan.addBack) bot.insertAdjacentHTML('beforebegin', rowsHtml(...plan.addBack));
+      top.style.height = spH(A); bot.style.height = spH(shown.length - B);
+      if (f && !f.isConnected) tw.focus({ preventScroll: true });
+      return;
+    }
+    tb.innerHTML = `<tr class="sp" style="height:${spH(A)}" aria-hidden="true"></tr>${rowsHtml(A, B)}<tr class="sp" style="height:${spH(shown.length - B)}" aria-hidden="true"></tr>`;
+    if (f) {
+      const t = attr(f.dataset.t ?? ''), n = tb.querySelector<HTMLElement>(`tr[data-t="${t}"][data-i="${f.dataset.i}"]`) ?? tb.querySelector<HTMLElement>(`tr[data-t="${t}"]`);
+      (n ?? tw).focus({ preventScroll: true });
+    }
   }
   function paint(force = false) {
-    const [a, b] = vRange(tw.scrollTop, tw.clientHeight || 600, o.rowH, shown.length);
+    const [a, b] = range();
     if (!force && a >= drawn[0] && b <= drawn[1] && drawn[1] > drawn[0]) return;
-    const A = Math.max(0, a - 10), B = Math.min(shown.length, b + 10), sel = selT();
-    drawn = [A, B];
-    tb.innerHTML = `<tr class="sp" style="height:${A * o.rowH}px" aria-hidden="true"></tr>${shown.slice(A, B).map(r => { const t = o.key(r); return `<tr data-t="${esc(t)}" tabindex="0" style="height:${o.rowH}px"${t === sel ? ' class="on" aria-selected="true"' : ''}>${o.cols.map(c => c.html(r)).join('')}</tr>` }).join('')}<tr class="sp" style="height:${(shown.length - B) * o.rowH}px" aria-hidden="true"></tr>`;
+    draw(Math.max(0, a - 10), Math.min(shown.length, b + 10), force);
   }
-  const view: TableView = {
+  /** a table wider than its box says so (C1207-D02): a fade on the side that has more columns */
+  function cue() {
+    const x = tw.scrollLeft, r = tw.scrollWidth - tw.clientWidth - x > 1, l = x > 1;
+    host.classList.toggle('xr', r); host.classList.toggle('xl', l);
+    if (r || l) for (const [k, v] of [['--tw-t', tw.offsetTop + tw.clientTop], ['--tw-h', tw.clientHeight], ['--tw-l', tw.offsetLeft + tw.clientLeft], ['--tw-w', tw.clientWidth]] as const) host.style.setProperty(k, `${v}px`);
+  }
+  /** the column widths from the rows (C1207-D01, D02, E04, F09): measured when the table is drawn or gets new rows, kept
+      through sorts, searches and scrolls. The cells measured per column: the 3 with the longest text among the column's
+      extremes and an even sample of the rows. */
+  function fit() {
+    const live = o.cols.map((c, i) => ({ c, i })).filter(x => !x.c.hid);
+    if (!live.length) return;
+    const step = Math.max(1, Math.floor(rows.length / 400)), cand = new Set<R>();
+    for (let i = 0; i < rows.length; i += step) cand.add(rows[i]);
+    for (const { c } of live) {
+      let hi: R | null = null, lo: R | null = null, hv = -Infinity, lv = Infinity;
+      for (const r of rows) { const v = c.get(r), n = typeof v === 'number' ? v : typeof v === 'string' ? v.length : NaN; if (n > hv) { hv = n; hi = r } if (n < lv) { lv = n; lo = r } }
+      if (hi) cand.add(hi); if (lo) cand.add(lo);
+    }
+    // the candidates ranked by their text's width in the table's font (letters differ: "MG, QA" is wider than "AK, BK"),
+    // or by its length where there is no canvas; the 3 widest of each column are measured in the page
+    const g = document.createElement('canvas').getContext?.('2d') ?? null, seen = new Map<string, number>();
+    if (g) g.font = getComputedStyle(table).font;
+    const wide = (h: string) => { const x = textOf(h); let n = seen.get(x); if (n === undefined) { n = g ? g.measureText(x).width : x.length; seen.set(x, n) } return n };
+    const best = live.map(() => [] as { h: string; n: number }[]);
+    for (const r of cand) live.forEach(({ c }, j) => { const h = c.html(r), n = wide(h), t = best[j]; if (t.length < 3 || n > t[t.length - 1].n) { t.push({ h, n }); t.sort((x, y) => y.n - x.n); if (t.length > 3) t.pop() } });
+    // a header's room: its label (on one line, on two, down to its longest word), its padding and the widest sort mark
+    // (" ▼3", measured once; the page's headers leave it free as --mk), so neither the label nor the mark is ever cut
+    const box = document.createElement('div');
+    box.className = 'tfit'; box.setAttribute('aria-hidden', 'true');
+    box.innerHTML = `<table class="tbl lbt"><thead><tr>${live.map(({ c }) => `<th class="sort${c.l ? ' l' : ''}"><span class="mp">${esc(c.label)}</span><span class="mw">${esc(c.label)}</span><span class="mp mk ar">&nbsp;▼3</span>${split(c.label).map(([a, b]) => `<span class="mp">${esc(a)}</span><span class="mp">${esc(b)}</span>`).join('')}</th>`).join('')}</tr></thead></table>`
+      + `<table class="tbl lbt"><tbody>${[0, 1, 2].map(k => `<tr>${best.map(t => (t.length ? (t[k] ?? t[0]).h : '<td></td>')).join('')}</tr>`).join('')}</tbody></table>`;
+    host.appendChild(box);
+    const sw = (e: Element) => e.getBoundingClientRect().width;
+    const B = [...box.children[1].querySelectorAll('tr:first-child > td')].map(x => Math.ceil(sw(x))), H: number[] = [], Hm: number[] = [], H2: number[] = [];
+    const ths = [...box.children[0].querySelectorAll('th')], mk = ths.length ? Math.ceil(sw(ths[0].querySelector('.mk') as Element)) + 1 : 0;
+    ths.forEach((th, j) => {
+      const cs = getComputedStyle(th), pad = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + mk, mp = [...th.querySelectorAll('.mp:not(.mk)')].map(sw);
+      let two = Infinity; for (let k = 1; k + 1 < mp.length; k += 2) two = Math.min(two, Math.max(mp[k], mp[k + 1]));
+      H[j] = Math.ceil(mp[0] + pad); Hm[j] = Math.ceil(sw(th.querySelector('.mw') as Element) + pad); H2[j] = Number.isFinite(two) ? Math.ceil(two + pad) : H[j];
+    });
+    box.remove();
+    if (mk) table.style.setProperty('--mk', `${mk}px`);
+    if (!H.some(x => x > 0) || B.length !== live.length) return;           // not laid out (hidden): the widths stay as specified
+    const { w, wrap } = fitCols(live.map(({ c }, j) => ({ spec: c.w, head: H[j] + 1, headTwo: H2[j] + 1, headMin: Hm[j] + 1, body: B[j] + 1, cut: c.cut })), tw.clientWidth);
+    const cols = table.querySelectorAll<HTMLElement>('col'), heads = table.querySelectorAll<HTMLElement>('thead th');
+    live.forEach(({ i }, j) => { cols[i].style.width = `${w[j]}px`; heads[i].classList.toggle('wr', wrap[j]) });
+    table.style.minWidth = `${w.reduce((s, x) => s + x, 0)}px`;
+    cue();
+  }
+  const view: Live = {
     el: host,
-    update(next) { if (next) rows = next as R[]; order(); drawn = [0, 0]; paint(true) },
+    update(next) { if (next) rows = next as R[]; order(); drawn = [0, 0]; paint(true); if (next) fit() },
     select() { const t = selT(); tb.querySelectorAll('tr[data-t]').forEach(tr => { const on = (tr as HTMLElement).dataset.t === t; tr.classList.toggle('on', on); if (on) tr.setAttribute('aria-selected', 'true'); else tr.removeAttribute('aria-selected') }) },
+    scrolled(from) { paint(); if (from === tw) cue() },
   };
-  tw.addEventListener('scroll', () => paint(), { passive: true });
-  const sortBy = (th: HTMLElement) => { const c = o.cols.find(x => x.k === th.dataset.k); if (!c) return; S.sorts.set(o.id, sortClick(keys(), c.k, !!c.text)); order(); drawn = [0, 0]; paint(true) };
+  // a click starts from the order shown: a header of the table's own order reverses it, another header sorts by itself
+  const sortBy = (th: HTMLElement) => { const c = colOf(th.dataset.k as string); if (!c) return; const ks = keys(), from = ks.length ? ks : (o.base ?? []).some(x => x.k === c.k) ? o.base! : []; S.sorts.set(o.id, sortClick(from, c.k, !!c.text)); order(); paint(true) };
   host.addEventListener('click', e => {
     const t = e.target as HTMLElement;
     if (t.closest('[data-clr]')) { S.sorts.delete(o.id); order(); paint(true); return }
-    const th = t.closest('th[data-k]') as HTMLElement | null; if (th) { sortBy(th); return }
+    const th = t.closest('th.sort[data-k]') as HTMLElement | null; if (th) { sortBy(th); return }
     const tr = t.closest('tr[data-t]') as HTMLElement | null; if (tr) (o.pick ?? onPick)(tr.dataset.t as string);
   });
   host.addEventListener('keydown', e => {
+    const t = e.target as HTMLElement;
+    if (e.key === 'Tab') {
+      // C1207-D04: Tab from the last (Shift+Tab from the first) drawn row draws the next (previous) rows first, so the
+      // focus moves on to them instead of leaving the table or the window's Tab cycle wrapping before the table's end
+      if (t.parentElement !== tb || t.dataset.i === undefined) return;
+      const g = tabGrow(+t.dataset.i, drawn, shown.length, e.shiftKey);
+      if (g) draw(g[0], g[1], false);
+      return;
+    }
     if (e.key !== 'Enter' && e.key !== ' ') return;
-    const t = e.target as HTMLElement, th = t.closest('th[data-k]') as HTMLElement | null;
+    const th = t.closest('th.sort[data-k]') as HTMLElement | null;
     if (th) { e.preventDefault(); sortBy(th); (host.querySelector(`th[data-k="${th.dataset.k}"]`) as HTMLElement)?.focus(); return }
     const tr = t.closest('tr[data-t]') as HTMLElement | null;
-    if (tr) { e.preventDefault(); const k = tr.dataset.t as string; (o.pick ?? onPick)(k); (tb.querySelector(`tr[data-t="${CSS.escape(k)}"]`) as HTMLElement)?.focus() }
+    if (tr) { e.preventDefault(); const k = tr.dataset.t as string, i = tr.dataset.i; (o.pick ?? onPick)(k); if (!tr.isConnected) tb.querySelector<HTMLElement>(`tr[data-i="${i}"]`)?.focus() }
   });
-  order(); paint(true);
+  order(); paint(true); fit();
+  if (document.fonts && document.fonts.status !== 'loaded') document.fonts.ready.then(() => { if (host.isConnected && TABLES.get(host) === view) fit() });
   TABLES.set(host, view);
   return view;
 }

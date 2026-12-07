@@ -251,7 +251,7 @@ export const W = {
     title: 'Foreign: non-regular vs Regular board', short: (b: string, w: string, c: string) => `Foreign flow off-board vs on the Regular board · ${b} · ${wl(w, c)}`,
     foot: (b: string) => `Non-regular foreign net = foreign buy − foreign sell in ${b} trades · Regular foreign net over the same window`,
     read: '"Opposite" means foreign investors were net buyers on one board and net sellers on the other in the same window.',
-    cols: { t: 'Stock', nr: 'Non-regular foreign net', reg: 'Regular foreign net', dir: 'Direction' }, same: 'Same', opp: 'Opposite',
+    cols: { t: 'Stock', nr: 'Non-regular foreign net', reg: 'Regular foreign net', dir: 'Direction', abs: 'size of the non-regular foreign net' }, same: 'Same', opp: 'Opposite',
     regFrom: (d: string) => `Regular foreign net starts ${dLong(d)}; this range starts earlier, so Regular and Direction are empty. Start on or after ${dLong(d)} to compare the boards.`,
   },
   table: { rank: '#', side: 'Side', t: 'Ticker · name', s: 'Sector', close: 'Close', r: (w: string) => `Return ${w}`, size: 'Value 20D avg', tag: 'Tag', pctl: 'Pctl vs own 252',
