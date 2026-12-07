@@ -19737,5 +19737,23 @@ tab dibuka) masih terbuka.
 Bagian terbuka (pemilik: agen sesi ini; pemicu: cek pertama fitur ini atau permintaan user):
 - broker-pnl-worker memegang 300 tanggal broker, tab Nego memegang 312: Custom yang mulai di 12 tanggal tertua mendapat
   angka barisnya, tetapi "share of value" b2/b3 dari worker ditolak untuk rentang itu.
-- Halaman dengan sesi admin belum diperiksa oleh agen (tanpa kredensial pemilik); user membuka `/leaderboard` di beta. Deploy menunggu perbaikan Terminal
+- Halaman dengan sesi admin belum diperiksa oleh agen (tanpa kredensial pemilik); user membuka `/leaderboard` di beta.
+
+**Cek C1207 (perintah user 2026-12-07, verbatim):** "coba saja login dengan admin" dan "assisn 10 sub agents sonnet 5.5
+high cek integrity data dan visual dan source. konsistensi kalkulasi, interaksi, glitch dll / termasuk ke panel broker P&L
+dan perbaikan terminal yang tadi kamu apply." Ini cek awal (aturan 8: agen menemukan, agen utama memperbaiki). Sepuluh
+agen (Sonnet, effort high), masing-masing di worktree sendiri, baca-saja, login admin di beta:
+- A: data `leaderboard-day`;
+- B: data Nego/Cash;
+- C: worker dan rute;
+- D: tab Flow;
+- E: tab Participants;
+- F: tab Nego + Cash;
+- G: data Broker P&L;
+- H: tampilan Broker P&L;
+- I: logika Broker Inventory Terminal;
+- J: perbaikan UI Terminal.
+
+Arahan bersama: `scratchpad/check1207/BRIEF.md`; temuan per agen di `scratchpad/check1207/C1207-<X>.json`, dengan id
+`C1207-<X>NN`. Deploy menunggu perbaikan Terminal
 (user: "once perbaikan terminal done, bisa kita deploy dulu nanti").

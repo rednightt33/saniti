@@ -17641,6 +17641,31 @@
    "fix_note": "apps/edge-bff/leaderboard, apps/edge-bff/app/leaderboard.py, principal.py, static shell, catalog/releases.json, migration 20261207_050 (not applied)",
    "author_test": "page vitest 39, edge-bff pytest 225 (13 new), look check 22 steps at 844 stocks (the agent); page vitest 35 + 4 skipped after the merge",
    "evidence": "verification/leaderboard/AUDIT.md"
+  },
+  {
+   "key": "errors/M616",
+   "status": "waiting",
+   "from": "fix",
+   "area": "CI (M616)",
+   "finding_id": "M616",
+   "title": "CI red at 3d7b8226: SCREENER_ONBOARDING.md's line pointers moved by the Leaderboard code",
+   "finding": "ERRORS M616 symptom: onboarding_pointers.test.ts failed with 27 pointers into publisher.py, terminal-api main.py and bucket.py, edge-bff main.py naming lines that no longer held their symbol.",
+   "errors": [
+    "M616"
+   ],
+   "fix_commits": [
+    "9dc2f9f0"
+   ],
+   "fix_note": "pointers remapped through git diff -U0 11928b78 HEAD",
+   "author_test": "onboarding_pointers.test.ts 2 of 2 pass",
+   "recheck_action": "Run the screener-worker suite; look for other documents that cite line numbers of files the Leaderboard edited.",
+   "evidence": "run 47775825297; 9dc2f9f0",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-LEADERBOARD",
+   "runs_on": "branch"
   }
  ]
 }

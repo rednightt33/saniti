@@ -8910,6 +8910,23 @@ in its staleness check.
   line 610. Fourth recurrence: a script that moves the pointers by each file's line diff (the one used here, in the
   session's scratchpad) is proposed to the user (M585).
 
+### M616 — CI red at `3d7b8226` (main): SCREENER_ONBOARDING.md's line pointers moved by the Leaderboard code (2026-12-07; fixed in `9dc2f9f0`, on `main` (a document: no service runs it); tested by its author only)
+
+- **Symptom:** the workflow "Backtest look-ahead gate", job screener-worker, failed at `3d7b8226` (run `47775825297`):
+  `onboarding_pointers.test.ts` "every line pointer of SCREENER_ONBOARDING.md names one file, existing lines, and the symbol
+  written next to it on its first line": 27 pointers into `apps/terminal-publisher/publisher.py`,
+  `apps/terminal-api/app/main.py`, `bucket.py` and `apps/edge-bff/app/main.py` named lines that no longer held their symbol.
+- **Root cause (verified):** the Leaderboard commits added lines to those four files (the `leaderboard` page family, its
+  routes and the publisher hook), so every pointer below the inserted lines shifted. The pointer test runs only in the
+  screener-worker suite on CI; the agents' targeted runs (publisher, terminal-api, edge-bff, page) did not include it.
+  **Class:** a document that cites line numbers of shared files that another feature edits.
+- **Solution:** each pointer remapped through `git diff -U0 11928b78 HEAD` of its file (the old line to the new line), not by
+  searching the symbol; the test passes (2 of 2). The edit is a document only: no service deployed from it.
+- **Status:** FIXED on `main` (`9dc2f9f0`; a document, no service deployed from it); tested by its author only.
+- **Lesson:** a change to a file that SCREENER_ONBOARDING.md cites (publisher.py, terminal-api main.py and bucket.py,
+  edge-bff main.py) runs `onboarding_pointers.test.ts` (screener-worker, with `--import ../backtest-worker/loader/register.mjs`)
+  before the push to `main`.
+
 ### M615 — Terminal: FL23's first and sixth broker lines drew in the same colour (2026-12-07; fixed in `888d53ca`, on the beta since 2026-12-07 (`11928b78`); tested by its author only)
 
 - **Symptom:** the agent building EXEC-TERMINAL-INV-UI (2026-12-07): with seven brokers FL23's 1st and 6th lines were both black.
