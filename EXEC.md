@@ -19635,3 +19635,12 @@ it 7"; pertanyaan perilaku saat chart digeser. Usulan dengan konteks, jawaban us
 **Pelaksanaan:** user 2026-12-07: "Minta sub agents opus 5.5 high kerjakan." Dua agen (Opus, effort high), worktree
 terpisah: (1) toolbar, dialog broker, label sumbu; (2) logika Broker Inventory, kotak Loaders/Inventory, tombol kotak di
 legenda. Belum di-deploy; deploy menunggu konfirmasi user.
+- **Keputusan lanjutan user 2026-12-07 (verbatim):**
+  - Kotak Loaders: "4. Dropdown ringkas tapi ensure font size sama untuk Investor, Show dan Top". Dibangun di `0af0b2ca`
+    (label dan nilai 12px).
+  - Dialog indikator: "Top N | Selected" tanpa "All" untuk 19 indikator yang registry-nya tidak punya All: "OK".
+  - FL23: "Opsi B: FL23 juga diubah. Ini perlu catatan rilis Backtest" (aturan 4+3, maksimal 7, ikut chart di Terminal;
+    versi Backtest point-in-time). Dikerjakan agen ketiga (Opus, effort high).
+  - Daftar FL52 tersimpan: "TEtap hormati daftar tersimpan + kalau bergeser dan ada broker yg belum ada di daftar
+    tersimpan, maka will auto add", lalu "1. A" (maksimal 10 garis) dan "2. B" (tambahan otomatis menumpuk). Dikerjakan
+    agen ketiga untuk FL52. Terbuka (ditanyakan ke user): apakah aturan ini juga untuk panel kanan dan FL23.
