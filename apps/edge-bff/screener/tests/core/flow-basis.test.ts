@@ -170,6 +170,12 @@ describe('flowBasisDates: the actions of the broker window whose lots are not on
     expect(flowBasisDates([act(WINDOW[10], null, 'DIVIDEND'), act(FIRST, 'terms'), act('2099-01-02', 'terms'), act(WINDOW[3], 'terms', 'RIGHT_ISSUE'), act(WINDOW[3], 'terms', 'RIGHT_ISSUE')], FIRST, LAST)).toEqual([WINDOW[3]]);
     expect(flowBasisDates([act(WINDOW[10], 'terms')], null, null)).toEqual([]);
   });
+  it('check C1207 (B01): a broker step before the ex date (a range downloaded again after a split) is marked on its own session, the `same` action not', () => {
+    const step = (ex_date: string, basis_step: string | null): ActionRow => ({ ...act(ex_date, 'same'), basis_step });
+    expect(flowBasisDates([step(WINDOW[40], WINDOW[12])], FIRST, LAST)).toEqual([WINDOW[12]]);
+    expect(flowBasisDates([step(WINDOW[40], FIRST), step(WINDOW[41], null), { ...step(WINDOW[42], WINDOW[5]), type: 'DIVIDEND' }], FIRST, LAST)).toEqual([]);
+    expect(flowBasisDates([{ ...step(WINDOW[40], WINDOW[12]), basis: 'pending' }], FIRST, LAST)).toEqual([WINDOW[12], WINDOW[40]]);
+  });
   it('a screen carries them to the cells (ScreenEnv.flowBasisDates); the warning counts the marked rows and cells, a row without a price break included', () => {
     const rows = [rowOf(A, E)], env = memoryEnv([A], INDEX, rows, E, { flow: FLOW_CTX, flowBasisDates: t => t === 'AAAA' ? [IN] : [] });
     const def = { universe: { security_types: ['stock'], price_min: null, adv20_min_idr: null }, logic: 'all', conditions: [

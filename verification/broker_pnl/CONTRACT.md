@@ -66,13 +66,17 @@ the period (the stored closes carry every later action).
 | Column | Type | Meaning |
 |---|---|---|
 | ticker | text | |
-| ex_date | date | the action's ex date (its annotation date without one: unresolved) |
+| ex_date | date | the action's ex date (its annotation date without one: unresolved); on a broker step row (check C1207 B01) the session the stock's broker lots change basis on, before the ex date |
 | event_type | text | STOCK_SPLIT, REVERSE_SPLIT, BONUS_SHARE, RIGHT_ISSUE, STOCK_DIVIDEND |
 | factor | float8 | the lot factor (lots before ex × factor, prices ÷ factor); 1 unless status `terms` |
 | status | text | terms, same, pending, unresolved (an action listed twice keeps its worst) |
-| decided | date | ex + 21 days (null while pending) |
+| decided | date | the action's ex + 21 days (null while pending) |
 | written_at | timestamptz | |
-PK (ticker, ex_date, event_type).
+PK (ticker, ex_date, event_type). Check C1207 (B01): when a split's, reverse split's or bonus share's broker lots change
+basis on a session before its ex date (a broker range downloaded again after the action: PBSA, ex 2026-10-14, lots
+restated only from 2026-09-01), the publisher writes that session as a row of its own (status `terms`, the action's
+factor and `decided`) and the action's row reads `same`; the walk needs no change (a terms row scales the sessions
+before its ex_date). publisher.py broker_step; migration 20261207_021 (catalog text only).
 
 `public."Feature_09_Broker_Position"`: one row per broker-side per preset period, for one broker date only (the refresh
 replaces every row in one transaction).

@@ -162,3 +162,17 @@ test('EXEC-PRICE-DISTORTION D-5: a lots output is marked FLOW_BASIS_IN_LOOKBACK 
   assert.deepEqual([so.T001.remark, so.T002.remark, so.T003.remark], ['FLOW_BASIS_IN_LOOKBACK', 'FLOW_BASIS_IN_LOOKBACK', null]);
   for (const t of ['T001', 'T002', 'T003']) assert.deepEqual([t, so[t].status, so[t].value], [t, s[t].status, s[t].value], 'the value, pass and fail never change');
 });
+
+test('check C1207 (B01): a broker step before the ex date (the actions file\'s basis_step) marks a lots output across the step, the `same` action itself not; an actions file without the column reads as before', async () => {
+  const EX = DAYS[55], STEP = DAYS[45], share = { kind: 'value', metric: { kind: 'flow', metric: 'FL03', params: { window: 20 } }, op: 'gt', value: -1e9 };
+  // T001: PBSA's case (the split `same` across its ex date, the lots before STEP on the old basis); T002: no step
+  const rows = [['T001', EX, 'STOCK_SPLIT', 1, 2, null, null, 'same', STEP], ['T002', EX, 'STOCK_SPLIT', 1, 2, null, null, 'same', null]];
+  const a = await start(pubOf('2026-10-27T19:00:00Z', { actions: rows }));
+  assert.deepEqual(a.app.state().current!.desc.flowBasis, { T001: [STEP] });
+  const r = await run(a.port, share);
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  const s = Object.fromEntries((r.body.rows as any[]).map(x => [x.ticker, x.cells[0]]));
+  assert.deepEqual([s.T001.remark, s.T001.remark_dates, s.T002.remark], ['FLOW_BASIS_IN_LOOKBACK', [STEP], null]);
+  const old = await start(pubOf('2026-10-27T20:00:00Z', { actions: rows.map(x => x.slice(0, 8)) }));
+  assert.deepEqual(old.app.state().current!.desc.flowBasis, {});
+});

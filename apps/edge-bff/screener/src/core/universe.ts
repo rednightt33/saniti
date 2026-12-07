@@ -111,18 +111,28 @@ export interface ActionRow {
       publisher measured it (the actions file's additive column `basis`: terms, same, pending, unresolved; null for every
       other row); absent when the file has no such column (an older file, R2) */
   basis?: string | null;
+  /** Check C1207 (B01): the session the action's broker lots change basis on when that is not its ex date (a broker
+      range downloaded again after a split or bonus share: the lots before it on the old basis), inside the broker window
+      (the actions file's additive column `basis_step`, publisher.py action_step_column); null or absent otherwise */
+  basis_step?: string | null;
 }
 /** EXEC-PRICE-DISTORTION D-5 (the agent's detail D-5, EXEC.md: "bila jendelanya melewati aksi yang lot-nya belum satu
     basis (status `terms`, `pending`, `unresolved`)"): the ex dates of a ticker's price-affecting actions inside the
     loaded broker window (first < ex <= last: an action on the window's first date or before it leaves every lot of the
     window on one side) whose broker lots before them are not on one basis with the lots after them: every status but
     `same`, no status included (null, or a file without the column, R2: an action the publisher did not measure is
-    marked rather than passed over). Ascending, each once; none without a window. condition.ts marks a flow cell whose
+    marked rather than passed over). Check C1207 (B01): an action's broker step (`basis_step`, the session its lots change
+    basis on before its ex date) inside the window too, whatever the action's own status (the step's lots are not on
+    one basis across it). Ascending, each once; none without a window. condition.ts marks a flow cell whose
     output reads the lots and whose sessions cross one (FLOW_BASIS_IN_LOOKBACK). */
 export function flowBasisDates(actions: readonly ActionRow[], first: string | null, last: string | null): string[] {
   if (!first || !last) return [];
   const out = new Set<string>();
-  for (const a of actions) if ((PRICE_ACTIONS as readonly string[]).includes(a.type) && a.ex_date > first && a.ex_date <= last && a.basis !== 'same') out.add(a.ex_date);
+  for (const a of actions) {
+    if (!(PRICE_ACTIONS as readonly string[]).includes(a.type)) continue;
+    if (a.ex_date > first && a.ex_date <= last && a.basis !== 'same') out.add(a.ex_date);
+    if (typeof a.basis_step === 'string' && a.basis_step > first && a.basis_step <= last) out.add(a.basis_step);
+  }
   return [...out].sort();
 }
 /** EXEC-PRICE-DISTORTION (user 2026-11-24, ERRORS M559-M562): the PRICE_BREAK remarks of one ticker from the one rule

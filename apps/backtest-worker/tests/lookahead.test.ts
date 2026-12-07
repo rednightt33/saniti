@@ -459,3 +459,44 @@ test('Stage C2 (user 2026-11-16 "A", ERRORS M459 items 1, 9) and EXEC-PRICE-DIST
   const c = world(N, action('terms')), v = seriesOfRef(c, refs[0], 'f');
   assert.ok(typeof v[EX + 3] === 'number' && c.flowNotes!.distorted.has(EX + 3), `FL17: bar ${EX + 3} kept and noted`);
 });
+
+test('Check C1207 (B01): a broker step row before the ex date puts the lots before the step on the price basis, and every bar from the step reads only the data up to it', () => {
+  // PBSA: its broker rows before 2026-09-01 are on the split's old basis (lots not restated, VWAP twice the published
+  // close), the rows from 2026-09-01 on the new one, 30 sessions before the ex date (a range downloaded again after the
+  // split). The publisher (publisher.py broker_step) writes a terms row keyed on the step's session with the action's
+  // factor and decided date, and the action's own row `same`; before the action is decided it publishes `pending` and
+  // no step row. The readers are unchanged: a terms row scales the dates before its `ex`, so the step row is read as an
+  // action dated on the step (onPriceBasis, grammar.ts pointInTime, basis.ts) and the bars from it are compared as the
+  // bars from an ex date are above (the bars before it are restated, K4 a).
+  const STEP = 220, EX = 250, step = A.dates[STEP], ex = A.dates[EX];
+  const dec = new Date(Date.parse(ex + 'T00:00:00Z') + 21 * 86_400_000).toISOString().slice(0, 10), DEC = A.dates.findIndex(d => d >= dec);
+  const traded = M.rows[A.ticker].map(r => r.d < step ? { ...r, bl: r.bl / 2, sl: r.sl / 2 } : r);
+  const full: BasisAction[] = [{ ex: step, type: 'STOCK_SPLIT', factor: 2, status: 'terms', price: null, decided: dec },
+    { ex, type: 'STOCK_SPLIT', factor: 1, status: 'same', price: 'adjusted', decided: dec }];
+  const pending: BasisAction[] = [{ ex, type: 'STOCK_SPLIT', factor: 1, status: 'pending', price: null, decided: dec }];
+  const before: BasisAction[] = [{ ex, type: 'STOCK_SPLIT', factor: 1, status: 'same', price: 'adjusted', decided: dec }];   // the decision without the step
+  const world = (n: number, basis: BasisAction[]) => { const h = head(A, n), last = h.dates[h.dates.length - 1];
+    return new Calc(h.bars as never, undefined, { ticker: A.ticker, dates: h.dates, broker: { columns: onPriceBasis(brokerColumns(traded.filter(r => r.d <= last)), basis), classification: {}, basis } }) };
+  // the published columns are the fixture's own (one basis): the lots before the step doubled, those from it as traded
+  const cols = onPriceBasis(brokerColumns(traded), full), one = brokerColumns(M.rows[A.ticker]);
+  assert.equal(cols.rows, one.rows);
+  for (let k = 0; k < cols.rows; k++) assert.ok(Math.abs(cols.BL[k] - one.BL[k]) <= 1e-9 * Math.max(1, one.BL[k]) && Math.abs(cols.SL[k] - one.SL[k]) <= 1e-9 * Math.max(1, one.SL[k]), `row ${k}`);
+  const refs = [{ kind: 'flow', metric: 'FL17', params: { window: 10 } }, { kind: 'flow', metric: 'FL11', params: {} }, { kind: 'flow', metric: 'FL01', output: 'buy', params: {} }];
+  const differs = (a: unknown, b: unknown) => (a ?? null) === null ? (b ?? null) !== null : (b ?? null) === null || Math.abs((a as number) - (b as number)) > 1e-9 * Math.max(1, Math.abs(a as number));
+  for (const ref of refs) {
+    const s = seriesOfRef(world(N, full), ref, 'f');
+    for (const k of [STEP + 2, STEP + 9, EX + 3, DEC - 1, DEC + 4]) {
+      const p = seriesOfRef(world(k + 1, k < DEC ? pending : full), ref, 'f');
+      for (let i = STEP; i <= k; i++) assert.ok(!differs(s[i], p[i]), `${JSON.stringify(ref)} cut at ${k} (decided at ${DEC}): bar ${i} full ${s[i]} cut ${p[i]}`);
+    }
+  }
+  // the per-day guard (a session's broker VWAP outside its own range) marked every session before the step while the
+  // lots stayed on the old basis; with the step row it marks none of them, and a window across the step before the
+  // decision is noted as distorted
+  const fixed = world(N, full), old = world(N, before);
+  seriesOfRef(fixed, refs[0], 'f'); seriesOfRef(old, refs[0], 'f');
+  const early = Array.from({ length: STEP - 30 }, (_, k) => k + 20);
+  assert.ok(early.filter(i => old.flowNotes!.distorted.has(i)).length > early.length / 2, 'without the step row the sessions before it are off the price basis');
+  assert.ok(early.every(i => !fixed.flowNotes!.distorted.has(i)), 'with it they are on the price basis');
+  assert.ok(fixed.flowNotes!.distorted.has(STEP + 3) && !fixed.flowNotes!.distorted.has(DEC + 12), 'a window across the step is noted until the decision');
+});
