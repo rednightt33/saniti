@@ -46,6 +46,10 @@ Modes (TERMINAL_PUBLISH_MODE, or the first argument):
                 backfill do it when the stamp's main part changed (the broker date, a round, the window's prices, the basis;
                 BROKER_PNL_FORMULAS.md), and rebuild broker_pnl-returns alone when only newer closes did (UD129). The
                 refresh reads the newest YTD/6M window of Feature 05: a large read (AGENTS.md, Postgres memory).
+  leaderboard   EXEC-LEADERBOARD: rebuild every Leaderboard file (leaderboard.py) whatever its stamp, reading every
+                non-regular date of its window again (312 broker dates of Feature 05, 20 per statement: a large read,
+                AGENTS.md, Postgres memory); daily and backfill rebuild them when the stamp changed, carrying the
+                non-regular rows of the dates they hold (LEADERBOARD_FORMULAS.md).
   verify        compare every published file with SQL (row count, sums, first and last date); prints mismatches.
 The cross-sectional files (below) are rebuilt by the modes in XSECTION_REBUILT_BY: daily, backfill and packs rebuild
 `price` and `actions`, events rebuilds `actions`; every other mode carries the previous index entries forward. The broker
@@ -139,6 +143,9 @@ Objects (all under v1/; <sha> is the sha256 of the object's gzip bytes, ERRORS M
   broker_pnl/{name}.<sha16>.json.gz  EXEC-BROKER-PNL (user go 2026-12-05): the Broker P&L files (broker_pnl.py: -meta,
                                    -stocks-<period>, -sides-<period>, -returns), indexed in state.json `broker_pnl`;
                                    `broker_pnl_carry` holds the basis rows read per events file and the stamp's main part
+  leaderboard/{name}.<sha16>.json.gz  EXEC-LEADERBOARD (user go 2026-12-07): the Leaderboard files (leaderboard.py:
+                                   leaderboard-day, leaderboard-nonreg), indexed in state.json `leaderboard`;
+                                   `leaderboard_carry` holds the basis rows read per events file and the stamp's main part
 EXEC-TERMINAL-SPEED (user 2026-10-26): a ticker is five objects for the page instead of 21 (ERRORS M240: the bucket's
 cost is per object, ~0.8 s each, HTTP/1.1); the packs are listed in manifest `packs` with their sha256.
 Data files are written before the manifest that names them, and the xsection and content-keyed reference files before
@@ -179,6 +186,7 @@ import radar
 import sector
 import corp_actions
 import broker_pnl
+import leaderboard
 
 SCHEMA_VERSION = 1
 PREFIX = 'v1'
@@ -666,7 +674,8 @@ HEALTH_SOURCE = 'Terminal_Publisher_Health'
 # the step a failed put belongs to, by its key's first part (a failed run's alert names it)
 PUT_STEPS = {'price': 'files', 'yield': 'files', 'broker': 'files', 'events': 'files', 'pack': 'packs', 'intraday': 'intraday', 'xsection': 'xsection',
              'manifest': 'manifests', 'logo': 'refs', 'ref': 'refs', 'radar': 'radar', 'overview': 'overview',
-             'watchlist': 'watchlist', 'sector': 'sector', 'corp_actions': 'corp_actions', 'broker_pnl': 'broker_pnl'}
+             'watchlist': 'watchlist', 'sector': 'sector', 'corp_actions': 'corp_actions', 'broker_pnl': 'broker_pnl',
+             'leaderboard': 'leaderboard'}
 # cleanup_baseline gives up after this long and the run publishes without a cleanup (one hung listing page must not
 # hold the publication; the two listings take about 2 s on dev)
 BASELINE_SECONDS = 60
@@ -1255,18 +1264,23 @@ def broker_pnl_entries(raw):
     return page_entries(raw, 'broker_pnl')
 
 
+def leaderboard_entries(raw):
+    return page_entries(raw, 'leaderboard')
+
+
 # The EDGE pages whose files the publisher builds from the database (one mechanism, publish_page): family -> module.
 # A module gives MAINTAINED_BY, UNAVAILABLE, available(conn), busy(conn), stamp(conn) and files(conn, names, lists,
 # stream, carry, previous, present) -> (files, kept names, carry).
 PAGES = {'radar': radar, 'overview': overview, 'watchlist': watchlist, 'sector': sector, 'corp_actions': corp_actions,
-         'broker_pnl': broker_pnl}
+         'broker_pnl': broker_pnl, 'leaderboard': leaderboard}   # leaderboard after overview: it reads overview-stocks
 OVERVIEW_KEY = indexed_key('overview')
 WATCHLIST_KEY = indexed_key('watchlist')
 SECTOR_KEY = indexed_key('sector')             # EXEC-SECTOR-ANALYSIS (user go 2026-11-26)
 CORP_ACTIONS_KEY = indexed_key('corp_actions')  # EXEC-CORP-ACTION (user go 2026-11-30)
 BROKER_PNL_KEY = indexed_key('broker_pnl')      # EXEC-BROKER-PNL (user go 2026-12-05)
+LEADERBOARD_KEY = indexed_key('leaderboard')    # EXEC-LEADERBOARD (user go 2026-12-07)
 PAGE_KEYS = {'radar': RADAR_KEY, 'overview': OVERVIEW_KEY, 'watchlist': WATCHLIST_KEY, 'sector': SECTOR_KEY,
-             'corp_actions': CORP_ACTIONS_KEY, 'broker_pnl': BROKER_PNL_KEY}
+             'corp_actions': CORP_ACTIONS_KEY, 'broker_pnl': BROKER_PNL_KEY, 'leaderboard': LEADERBOARD_KEY}
 
 
 # The families whose objects a state.json index names instead of a manifest: family -> (state.json field, key pattern,
@@ -1276,7 +1290,8 @@ INDEXED = {'xsection': ('xsection', XSECTION_KEY, xsection_entries), 'ref': ('re
            'watchlist': ('watchlist', WATCHLIST_KEY, watchlist_entries),
            'sector': ('sector', SECTOR_KEY, sector_entries),
            'corp_actions': ('corp_actions', CORP_ACTIONS_KEY, corp_actions_entries),
-           'broker_pnl': ('broker_pnl', BROKER_PNL_KEY, broker_pnl_entries)}
+           'broker_pnl': ('broker_pnl', BROKER_PNL_KEY, broker_pnl_entries),
+           'leaderboard': ('leaderboard', LEADERBOARD_KEY, leaderboard_entries)}
 # the modes that rebuild a page's files are the module's MAINTAINED_BY (radar.py, overview.py); every other mode
 # carries its index forward unchanged
 
@@ -1954,6 +1969,14 @@ class Publisher:
             if getattr(mod, 'USES_BASIS', False):
                 basis, basis_carry = self.run_basis(mod.BASIS_SINCE, None if mode == family else (page['carry'] or {}).get('basis'))
                 kw = {'basis': basis}
+            # EXEC-LEADERBOARD: a module that reads another page's file (READS_PAGES: the Leaderboard's z-score reads
+            # overview-stocks) gets that family's index entry as this run left it (built earlier in PAGES order, or
+            # carried) and a reader of its decoded file
+            if getattr(mod, 'READS_PAGES', ()):
+                reads = set(mod.READS_PAGES)
+                kw['page_entry'] = lambda f, n: self.pages[f]['index'].get(n) if f in reads else None
+                kw['page_read'] = lambda f, n: (self.bucket.get_json(self.pages[f]['index'][n]['key'][len(PREFIX) + 1:])
+                                                if f in reads else None)
             now = mod.stamp(self.conn, **kw)
             # QA 2026-11-14: the index is carried only when it is whole: every entry of state.json was usable and every
             # object it names is in the bucket (else it is rebuilt, as an xsection file is put again)
@@ -2017,6 +2040,8 @@ class Publisher:
     corp_actions_failed = property(lambda self: self.pages['corp_actions']['failed'])
     broker_pnl = property(lambda self: self.pages['broker_pnl']['index'])
     broker_pnl_failed = property(lambda self: self.pages['broker_pnl']['failed'])
+    leaderboard = property(lambda self: self.pages['leaderboard']['index'])
+    leaderboard_failed = property(lambda self: self.pages['leaderboard']['failed'])
 
     def present_keys(self, family, previous):
         """The keys under `<family>/` of an indexed family (xsection, ref; one listing of that prefix; no cleanup runs
