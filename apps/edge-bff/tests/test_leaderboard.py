@@ -46,7 +46,7 @@ def gz(doc):
 
 
 FAMILIES = {
-    'leaderboard': {n: gz({'schema': 1, 'name': n}) for n in ('leaderboard-day', 'leaderboard-nonreg')},
+    'leaderboard': {n: gz({'schema': 1, 'name': n}) for n in ('leaderboard-day', 'leaderboard-nonreg', 'leaderboard-nonreg-recent')},
     'overview': {n: gz({'schema': 1, 'name': n}) for n in ('overview-meta', 'overview-series', 'overview-stocks', 'overview-day-2026-11-09')},
 }
 
@@ -123,15 +123,18 @@ def test_the_files_need_a_session_and_come_from_terminal_apis_family_with_the_ga
     assert gw.get('/api/v1/leaderboard/index').status_code == 401
     login(gw)
     index = gw.get('/api/v1/leaderboard/index')
-    assert index.status_code == 200 and set(index.json()['files']) == {'leaderboard-day', 'leaderboard-nonreg'}
+    assert index.status_code == 200 and set(index.json()['files']) == {'leaderboard-day', 'leaderboard-nonreg', 'leaderboard-nonreg-recent'}
     sha = index.json()['files']['leaderboard-day']['sha256']
     r = gw.get(f'/api/v1/leaderboard/file/leaderboard-day?sha={sha}')
     assert r.status_code == 200 and r.json() == {'schema': 1, 'name': 'leaderboard-day'}
+    sha = index.json()['files']['leaderboard-nonreg-recent']['sha256']       # the Nego + Cash tab's first read (3.1)
+    r = gw.get(f'/api/v1/leaderboard/file/leaderboard-nonreg-recent?sha={sha}')
+    assert r.status_code == 200 and r.json() == {'schema': 1, 'name': 'leaderboard-nonreg-recent'}
     assert all(x['headers']['x-terminal-proxy-key'] == KEY for x in terminal_calls())
     for name in ('leaderboard-meta', 'leaderboard-day-2026-11-09', 'overview-meta', 'sector-meta'):
         r = gw.get(f'/api/v1/leaderboard/file/{name}')
         assert r.status_code == 400 and r.json()['error']['code'] == 'LEADERBOARD_INVALID_NAME', name
-        assert 'leaderboard-day, leaderboard-nonreg' in r.json()['error']['message']
+        assert 'leaderboard-day, leaderboard-nonreg, leaderboard-nonreg-recent' in r.json()['error']['message']
 
 
 def test_the_overview_files_the_page_reads_come_under_its_own_capability_and_no_other(gw):
@@ -149,8 +152,9 @@ def test_the_overview_files_the_page_reads_come_under_its_own_capability_and_no_
 
 
 def test_the_published_names_are_the_publishers():
-    for name in ('leaderboard-day', 'leaderboard-nonreg'):
+    for name in ('leaderboard-day', 'leaderboard-nonreg', 'leaderboard-nonreg-recent'):
         assert lb.NAME.fullmatch(name)
+    assert not lb.NAME.fullmatch('leaderboard-nonreg-recent-x') and not lb.NAME.fullmatch('leaderboard-recent')
     for name in ('overview-meta', 'overview-series', 'overview-stocks'):
         assert lb.OVERVIEW_NAME.fullmatch(name)
     pub = ROOT / 'apps/terminal-publisher/leaderboard.py'

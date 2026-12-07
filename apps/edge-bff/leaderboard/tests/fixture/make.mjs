@@ -24,6 +24,7 @@ export function build(o = {}) {
   const realDir = o.real && existsSync(join(o.real, 'leaderboard-day.json')) ? o.real : null;
   const realDay = realDir ? JSON.parse(readFileSync(join(realDir, 'leaderboard-day.json'), 'utf8')) : null;
   const realNr = realDir ? JSON.parse(readFileSync(join(realDir, 'leaderboard-nonreg.json'), 'utf8')) : null;
+  const realRecent = realDir && existsSync(join(realDir, 'leaderboard-nonreg-recent.json')) ? JSON.parse(readFileSync(join(realDir, 'leaderboard-nonreg-recent.json'), 'utf8')) : null;
   const tickers = realDay ? realDay.stocks.t : Array.from({ length: N }, (_, i) => tickerOf(i));
   const n = tickers.length;
   const bdates = weekdays(BD, 281), pdates = [...bdates.slice(-281), ...weekdays(PD, 19)].slice(-300);
@@ -92,6 +93,21 @@ export function build(o = {}) {
     const rows = tickers.map((t, i) => { const fn = sum(fnet[i], a, b); return [t, size[i] * k, size[i] * k * 0.3, size[i] * k * 0.28, size[i] * k * 0.2, size[i] * k * 0.22, fn, (c() - 0.5) * 30, pick3(), pick3(), Math.floor(8 + c() * 40), 0.3 + c() * 0.6, (c() - 0.5) * 50, BROKERS[0], c() * 100, ...(key ? [size[i] * k * 0.1, size[i] * k * 0.09, fn * 0.3] : [])] });
     return { as_of: BD, from, to, sessions: k, columns: ['t', 'value', 'fbuy', 'fsell', 'dbuy', 'dsell', 'fnet', 'top3_score', 'top3_buyers', 'top3_sellers', 'k', 'cr3', 'inst_retail', 'inst_top_broker', 'inst_top_share', ...(key ? ['gbuy', 'gsell', 'gnet'] : [])], rows, cached: false };
   }
-  return { files: { 'overview-meta': meta, 'overview-series': series, 'overview-stocks': stocksFile, 'leaderboard-day': day, 'leaderboard-nonreg': nonreg }, group, custom, tickers, bdates };
+  return { files: { 'overview-meta': meta, 'overview-series': series, 'overview-stocks': stocksFile, 'leaderboard-day': day, 'leaderboard-nonreg': nonreg,
+    'leaderboard-nonreg-recent': realRecent ?? recentOf(nonreg) }, group, custom, tickers, bdates };
+}
+/** leaderboard-nonreg-recent from leaderboard-nonreg, by the publisher's rule (leaderboard.py recent_doc, CONTRACT.md 3.1):
+    the rows of the newest `n` sessions, and over every session the market's value per board and each stock's (sparse) */
+export function recentOf(nonreg, n = 60) {
+  const S = nonreg.sessions, first = S[Math.max(0, S.length - n)], at = new Map(S.map((d, i) => [d, i])), c = nonreg.columns;
+  const I = { d: c.indexOf('d'), t: c.indexOf('t'), b: c.indexOf('board'), v: c.indexOf('value') };
+  const market = { nego: S.map(() => 0), cash: S.map(() => 0) }, daily = { nego: {}, cash: {} };
+  for (const r of nonreg.rows) {
+    const i = at.get(r[I.d]), v = r[I.v]; if (i === undefined || !v) continue;
+    market[r[I.b]][i] += v;
+    const p = (daily[r[I.b]][r[I.t]] ??= {}); p[i] = (p[i] ?? 0) + v;
+  }
+  const sparse = m => Object.fromEntries(Object.keys(m).sort().map(t => [t, Object.keys(m[t]).map(Number).sort((a, b) => a - b).map(i => [i, m[t][i]])]));
+  return { ...nonreg, from: first, rows: nonreg.rows.filter(r => r[I.d] >= first), market, daily: { nego: sparse(daily.nego), cash: sparse(daily.cash) } };
 }
 export const fakeSha = name => [...name].reduce((s, c) => s + c.charCodeAt(0).toString(16), '').padEnd(64, '0').slice(0, 64);

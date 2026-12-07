@@ -3,7 +3,8 @@
 data, for the principal of each request.
 
   GET  /api/v1/leaderboard/index, /api/v1/leaderboard/file/<name>?sha=
-       the publisher's family leaderboard (leaderboard-day, leaderboard-nonreg; CONTRACT.md sections 2-3), relayed by the
+       the publisher's family leaderboard (leaderboard-day, leaderboard-nonreg, leaderboard-nonreg-recent; CONTRACT.md
+       sections 2, 3 and 3.1), relayed by the
        page-files mechanism (app/pages.py PageFiles), behind leaderboard.view
   GET  /api/v1/leaderboard/overview/index, /api/v1/leaderboard/overview/file/<name>?sha=
        the Overview files the page reads (overview-meta, overview-series, overview-stocks: names, sectors, the IHSG line,
@@ -47,8 +48,8 @@ from .screener import owner_tag
 
 FAMILY = 'leaderboard'
 # the publisher's file names (apps/terminal-publisher/leaderboard.py; CONTRACT.md section 1)
-NAME = re.compile(r'leaderboard-(?:day|nonreg)')
-NAMES = 'leaderboard-day, leaderboard-nonreg'
+NAME = re.compile(r'leaderboard-(?:day|nonreg|nonreg-recent)')
+NAMES = 'leaderboard-day, leaderboard-nonreg, leaderboard-nonreg-recent'
 # the Overview files the page reads (CONTRACT.md section 1), under leaderboard.view
 OVERVIEW_NAME = re.compile(r'overview-(?:meta|series|stocks)')
 # CONTRACT.md 5.1: <inv>|<brk>||<codes>|<cls>; inv the client investor type, codes 2 characters each (at most 40) when

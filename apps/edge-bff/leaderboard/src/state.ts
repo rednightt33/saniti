@@ -21,7 +21,8 @@ export const S = {
   src: null as unknown as Source,
   base: null as Part<Base>,
   daily: null as Part<{ fnet: Series; close: Series }>,
-  nonreg: null as Part<NonReg>,
+  nonreg: null as Part<NonReg>,                       // leaderboard-nonreg-recent (the tab's first read)
+  nonregFull: null as Part<NonReg>,                   // leaderboard-nonreg (the year's rows), read on demand
   groups: new Map<string, Part<Group>>(),
   customs: new Map<string, Part<Custom>>(),
   tab: 'flow' as Tab,

@@ -1,6 +1,6 @@
 # Rumus halaman Leaderboard (Flow, Participants, Nego + Cash)
 
-<!-- explained-for: leaderboard.py=f0c573c06461cd530199aff20177c96e, src/leaderboard.ts=eacaa4e7cb773e1efbe15a593e44df39, page/model.ts=35bbec9b75fc096a053a8a1631d00199, page/ctx.ts=9c0512f9bc3cef77f0f37750c2dce0b9, page/panels.ts=ef3cf6d33fd8631fc83d2ce7d0dee61b, page/cards.ts=35c63b77a57acbba088b3e9056ee33f1 -->
+<!-- explained-for: leaderboard.py=802f798dbf6abf14b2e34331879a3e57, src/leaderboard.ts=eacaa4e7cb773e1efbe15a593e44df39, page/model.ts=2f5dc2ce1899eb7c55e168cb3de7e7c6, page/ctx.ts=5e3f4ac9e4a904c52de9a948f495be60, page/panels.ts=a674bcb38bc7a08e9c495afca39fae8d, page/cards.ts=73508ce2432683df0892ab433804ded0 -->
 
 Dokumen ini menjelaskan setiap angka halaman Leaderboard dalam bahasa sehari-hari, dengan contoh asli dari database dev
 (data broker per 9 November 2026). Aturannya sama dengan dokumen rumus halaman lain (AGENTS.md, "Leaderboard formulas"):
@@ -135,6 +135,14 @@ Contoh 9 Nov:
   CP, CD, ZP; penjual AK klien asing Rp 73,00 M, CC, CP, CD, ZP. Harga rata-rata Rp 3.718,26 vs close Rp 3.710 → premi
   +0,22%. Net asing non-regular = 63,36 − 73,00 = −Rp 9,64 M.
 
+**Dua file** (opsi B ukuran file browser, keputusan user 7 Des 2026): saat tab Nego + Cash dibuka, halaman hanya membaca
+`leaderboard-nonreg-recent`: baris 60 tanggal broker terbaru, ditambah total nilai pasar per papan per sesi dan total
+nilai setiap saham per papan per sesi untuk ke-312 tanggal (dari baris yang sama, dalam run yang sama). b1 dan b3 dihitung
+dari total itu; hasilnya sama persis dengan menjumlah baris setahun (diuji pada data asli). File setahun
+`leaderboard-nonreg` baru diunduh bila rentang Custom mulai sebelum 60 tanggal itu, atau bila filter broker (Chosen atau
+kelas) dipakai di tab itu; selama diunduh, panel yang membutuhkannya menulis "Loading the year of non-regular rows…".
+Ukuran 9 Nov: 0,53 MB gzip untuk file pembuka, 1,66 MB untuk file setahun (39.042 baris).
+
 Premi tertimbang satu saham di satu jendela (b5) = Σ(premi × nilai) ÷ Σ nilai dari barisnya, masing-masing terhadap
 close harinya sendiri (dihitung halaman).
 
@@ -236,8 +244,8 @@ Untuk satu saham di satu jendela, dari baris `leaderboard-nonreg` yang lolos fil
 | File | Mentah | gzip | Dasar |
 |---|---|---|---|
 | `leaderboard-day` | 0,42 MB | 0,15 MB | diukur (844 saham, dengan `industry` dan `value_10d`) |
-| `leaderboard-nonreg`, 60 tanggal | 1,12 MB | 0,29 MB | diukur (7.142 baris) |
-| `leaderboard-nonreg`, 312 tanggal | ≈ 5,8 MB | ≈ 1,5 MB | perkiraan dari 60 tanggal (≈ 37.000 baris) |
+| `leaderboard-nonreg-recent` (dibaca saat tab dibuka) | 1,73 MB | 0,53 MB | diukur (7.142 baris dari 60 tanggal, ditambah total per sesi 312 tanggal) |
+| `leaderboard-nonreg`, 312 tanggal (dibaca bila perlu) | 6,37 MB | 1,66 MB | diukur (39.042 baris, 28 Jul 2025 - 9 Nov 2026) |
 | jawaban grup worker (dengan seri harian) | ≈ 2,7 MB | ≈ 1 MB | perkiraan (844 saham × 300 tanggal) |
 | jawaban Custom worker | ≈ 0,15 MB | | perkiraan |
 
@@ -298,11 +306,11 @@ Ditulis oleh `scripts/leaderboard_formulas_doc.py --write` dari kode di repo; ja
 
 | Kode | Sidik jari (md5) |
 |---|---|
-| `leaderboard.py` | `f0c573c06461cd530199aff20177c96e` |
+| `leaderboard.py` | `802f798dbf6abf14b2e34331879a3e57` |
 | `src/leaderboard.ts` | `eacaa4e7cb773e1efbe15a593e44df39` |
-| `page/model.ts` | `35bbec9b75fc096a053a8a1631d00199` |
-| `page/ctx.ts` | `9c0512f9bc3cef77f0f37750c2dce0b9` |
-| `page/panels.ts` | `ef3cf6d33fd8631fc83d2ce7d0dee61b` |
-| `page/cards.ts` | `35c63b77a57acbba088b3e9056ee33f1` |
+| `page/model.ts` | `2f5dc2ce1899eb7c55e168cb3de7e7c6` |
+| `page/ctx.ts` | `5e3f4ac9e4a904c52de9a948f495be60` |
+| `page/panels.ts` | `a674bcb38bc7a08e9c495afca39fae8d` |
+| `page/cards.ts` | `73508ce2432683df0892ab433804ded0` |
 
 <!-- leaderboard-live:end -->
