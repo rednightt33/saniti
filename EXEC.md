@@ -19645,3 +19645,25 @@ legenda. Belum di-deploy; deploy menunggu konfirmasi user.
     tersimpan, maka will auto add", lalu "1. A" (maksimal 10 garis) dan "2. B" (tambahan otomatis menumpuk). Dikerjakan
     agen ketiga. Lingkup (user 2026-12-07, verbatim): "A, ketiganya": FL52 (maksimal 10), panel kanan dan FL23
     (maksimal 7); diteruskan ke agen ketiga.
+
+## EXEC-LEADERBOARD — halaman Leaderboard (Flow, Participants, Nego + Cash Transaction) sebagai halaman terpisah (permintaan user 2026-12-07)
+
+**Permintaan user (verbatim):** "while at the same time please kerjakan HTML terlampir ya... Ini akan dibuat separate page
+lagi, tapi once perbaikan terminal done, bisa kita deploy dulu nanti. again, inspect the HTML, read handoff dll, cek setiap
+button, Inspect HTML, cek interaksi, data apa yang di tunjukan pada setiapnya. Cek database whether we can server those
+data as well." Bahan: `EDGE_Leaderboard_flow-participants-nego.html`, `backend-handoff.md`, `data-mapping.md`,
+`calculation-spec.md`, `requirements-register.md`, `leaderboard-flow-data-contract.json`.
+
+**LB-1 inventaris klik** (`verification/leaderboard/AUDIT.md`, agen, Chromium 390-1920 px): 97 interaksi, 20 panel, 16
+jendela, 2 dialog; 31 cacat (3 tinggi: tanggal broker dan harga tercampur; mode backend tetap mengarang gross buy/sell f2;
+angka karangan di tab Flow tanpa tanda), 10 pertanyaan. Catatan privasi D-25: file HTML menyimpan sesi login beta yang
+terekam (nama pengguna, owner key, token CSRF); nilainya tidak disalin; file tidak untuk diedarkan.
+
+**LB-2 peta data** (`verification/leaderboard/DATA_MAPPING.md`, agen, baca-saja di dev): 87 field kontrak: 41 tersedia, 41
+bisa diturunkan (Feature 03/05/06, file broker harian), 4 tidak ada (pembeli/penjual per crossing Nego/Cash), 1 belum jelas
+(kelas broker: DB punya 4 kelas, kontrak 3). Data broker berhenti 2026-11-09, harga sampai 2026-12-04. Usulan: modul
+publisher `leaderboard-day` dan `leaderboard-nonreg`, worker untuk grup Chosen dan jendela Custom; ~2-2,5 MB gzip pada
+pemakaian penuh pertama.
+
+**Status:** menunggu keputusan user (daftar pertanyaan di laporan 2026-12-07); belum ada kode. Deploy menunggu perbaikan
+Terminal (user: "once perbaikan terminal done, bisa kita deploy dulu nanti").
