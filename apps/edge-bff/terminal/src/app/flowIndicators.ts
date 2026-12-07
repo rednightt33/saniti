@@ -4,7 +4,7 @@
    scripts/build_flow_registry.py); the numbers come from calc/flow.ts on the raw broker rows the worker sends
    (ctx.flowRows). Rules of the spreadsheet that need the chart: the default anchor and Broker Inventory's start are the
    first visible candle; "days" are the chart's candles (user 2026-10-30: "2-3 OK"). */
-import { autoInventoryBrokers, boardIndex, classBrokers, computeFlow, defaultInventoryBrokers, fdParts, investorIndex, loadersTable, type FlowContext, type FlowRows, type InsiderRow, type LoaderRow } from '../calc/flow';
+import { boardIndex, classBrokers, computeFlow, defaultInventoryBrokers, fdParts, investorIndex, loadersTable, type FlowContext, type FlowRows, type InsiderRow, type LoaderRow } from '../calc/flow';
 import { FD_QUADRANTS } from '../data/brokerAgg';
 import { fdPct } from './fdMap';
 import { sideWord } from '../data/sideWord';
@@ -14,6 +14,8 @@ import { nfCompact, rupiah, visibleBars } from './context';
 import { longDay } from '../ui/calendar';
 import * as spec from '../data/specFormat';
 import { INV_COLORS } from './broker';
+import { drawnList, growOf, isAuto } from '../data/invPick';
+import { PICK_MAX } from '../calc/invPick';
 import { markerOnCandles, onCandles } from '../data/timeframe';
 import { followPointer, viewFollower } from './viewFollow';
 import { lifeId } from './life';
@@ -78,16 +80,6 @@ const INDEX_NOTE: Record<string, string> = {
   FL28:' Pada indeks (IHSG): jumlah nilai beli semua broker per hari, karena indeks tidak punya volume.',
 };
 
-/** EXEC-INV-AUTO (user 2026-12-07): FL52's tip as the list is chosen now. The registry's tip (flowRegistry.json, from
-    scripts/build_flow_registry.py) still says the list starts from the panel's brokers; that file is a source of the
-    Backtest's engine_version, so its text is changed with a release record (reported to the lead), and the Terminal shows
-    this one meanwhile */
-const TIP_NOW: Record<string, string> = {
-  FL52:'Posisi bersih kumulatif sampai 10 broker, digambar di chart harga dengan sumbu kanan sendiri (lot atau Rupiah), sejak candle '
-    + 'pertama yang terlihat atau sejak tanggal yang dipilih di chart; bukan kepemilikan sebenarnya. Daftar bawaan (Auto): 4 pembeli '
-    + 'bersih dari 20 broker teraktif yang pembeliannya paling searah dengan harga (Corr., seperti di halaman Broker P&L), ditambah 3 '
-    + 'penjual bersih terbesar periode itu; dipilih ulang saat chart digeser, sampai pengguna mengubah daftarnya.',
-};
 const EMPTY = (N: number): FlowRows => ({ n:0, N, t:new Int32Array(0), b:new Uint16Array(0), inv:new Uint8Array(0), brd:new Uint8Array(0),
   bv:new Float64Array(0), sv:new Float64Array(0), bl:new Float64Array(0), sl:new Float64Array(0), bf:new Float64Array(0), sf:new Float64Array(0),
   brokers:[], has:new Uint8Array(N) });
@@ -118,11 +110,10 @@ const hasCounts = (R: FlowRows) => {
   if (v === undefined) { v = false; for (let k = 0; k < R.n; k++) if (!Number.isNaN(R.bf[k])) { v = true; break } counts.set(R, v) }
   return v;
 };
-/** EXEC-INV-AUTO (user 2026-12-07: a default list of 7): FL52 is FL23's formula on the price chart, and calc/flow.ts FL23
-    draws at most 5 brokers (`.slice(0, 5)`), so a list of 6 to 10 (FL52's registry maximum) drew only its first 5 lines.
-    The list is computed 5 brokers at a time and the lines joined (each broker's line is its own, FL52 has no total).
-    calc/flow.ts stays as it is: it is a source of the Backtest's engine_version. */
-export function inventoryInChunks(codes: readonly string[], compute: (part: string[]) => Record<string, any>, per = 5): Record<string, any> {
+/** EXEC-INV-AUTO (user 2026-12-07): FL52 is FL23's formula on the price chart, and calc/flow.ts FL23 draws at most
+    PICK_MAX (7, EXEC-TERMINAL-INV-UI; was 5) brokers, so a list of 8 to 10 (FL52's registry maximum) is computed 7
+    brokers at a time and the lines joined (each broker's line is its own, FL52 has no total). */
+export function inventoryInChunks(codes: readonly string[], compute: (part: string[]) => Record<string, any>, per = PICK_MAX): Record<string, any> {
   const out: Record<string, any> = {};
   for (let k = 0; k < codes.length; k += per) Object.assign(out, compute(codes.slice(k, k + per)));
   return out;
@@ -279,25 +270,33 @@ export function initFlowIndicators(ctx: Ctx) {
     const cd = ctx.dates;
     return cd[visibleBars(ctx.chart.timeScale().getVisibleLogicalRange(), cd.length)[1]].slice(0, 10);
   };
-  /* EXEC-INV-AUTO (user 2026-12-07, Q1 = B, Q2 = B): FL52's list on its token ('panel', "Auto") is the default 4 movers + 3
-     sellers of its own period, on its own boards and investors (data/invPick.ts, through the panel's broker data): In
-     view, the sessions in view as they were when the view last settled (500 ms after it stopped moving, never while a
-     pointer is held), so the list does not flicker during a pan; Select on chart, from the picked date to the last
-     session with broker data (chosen once for that period). The list stays a token while it follows the rule; a broker
-     the user adds, removes or picks turns it into the user's list (auto off); the box's Auto puts the token back. */
+  /* EXEC-INV-AUTO (user 2026-12-07, Q1 = B) and EXEC-TERMINAL-INV-UI (B, "A, ketiganya"): FL23's and FL52's lists are the
+     user's saved brokers plus the brokers the 4 + 3 rule adds (data/invPick.ts growList, at most 7 for FL23 and 10 for
+     FL52). The rule runs on the indicator's own period, boards and investors (through the panel's broker data): In view
+     (FL23 always, FL52 by default), the sessions in view as they were when the view last settled (500 ms after it
+     stopped moving, never while a pointer is held), so nothing flickers during a pan; Select on chart (FL52), from the
+     picked date to the last session with broker data, once for that period. indicators.ts runs the step (grow) each time
+     the period it read changes (autoKey). */
   const viewDates = (): [string, string] => {
     const [a, b] = visibleBars(ctx.chart.timeScale().getVisibleLogicalRange(), ctx.dates.length);
     return [ctx.dates[a].slice(0, 10), ctx.endDates?.[b] || ctx.dates[b].slice(0, 10)];
   };
+  /* the view as it last settled; none before the first settle (the chart still takes its first range then: the rule
+     reads the view the user sees, not a range of the loading page, so a fresh FL52 starts with 7, not 10) */
   let settled: [string, string] | null = null;
-  const settledView = () => settled ?? (settled = viewDates());
+  const settledView = () => settled;
   const life = lifeId(), autoFollow = viewFollower(() => { if (life !== lifeId()) return; settled = viewDates(); ctx.refreshAutoBrokers?.() }, { quiet:500 });   // not after a rebuild (app/life.ts)
   followPointer(autoFollow);
   ctx.chart.timeScale().subscribeVisibleLogicalRangeChange(() => autoFollow.moved());
-  const autoInv = (p: any): string[] => {
-    const S = ctx.brokerShared; if (!S?.ready()) return [];
-    const inView = (p?.start ?? 'view') === 'view', B = ctx.M.broker?.dates || [];
-    const [from, to] = inView ? settledView() : [String(p.start).slice(0, 10), B[B.length - 1] || ''];
+  autoFollow.moved();                                       // the first settle, also when the chart's range never moves
+  /** a start that is not a date (FL23's fixed start, FL52's "view") follows the view */
+  const followsView = (p: any) => !/^\d{4}-\d{2}-\d{2}/.test(String(p?.start ?? 'view'));
+  /** the 4 + 3 rule's brokers of the indicator's period; null while the broker data is not there */
+  const autoInv = (p: any): string[] | null => {
+    const S = ctx.brokerShared; if (!S?.ready()) return null;
+    const B = ctx.M.broker?.dates || [];
+    const v = settledView(); if (followsView(p) && !v) return null;
+    const [from, to] = followsView(p) ? v! : [String(p.start).slice(0, 10), B[B.length - 1] || ''];
     return S.autoPick(from, to, Array.isArray(p?.investors) ? p.investors : null, Array.isArray(p?.boards) ? p.boards : null);
   };
   /* the daily outputs on the candles: a value on every candle of its day, a marker once */
@@ -307,17 +306,20 @@ export function initFlowIndicators(ctx: Ctx) {
     for (const k of Object.keys(o)) out[k] = Array.isArray(o[k]) ? (marker ? markerOnCandles : onCandles)(o[k], DAY.dayOf) : o[k];
     return out;
   };
-  /** a token default (`class:...`, `top3_net_buy_20`, `auto_c`) as broker codes, for the settings dialog; `auto_c` (FL23,
-      EXEC-BROKER-INV-PANEL option C) reads the candles on screen and the indicator's own boards and investors */
+  /** the list a growing indicator draws (FL23 `auto_c`, FL52 `panel`): its saved brokers, then the added ones (the
+      parameters `brokers` and `brokers_auto`, data/invPick.ts growOf) */
+  const GROW_CAP: Record<string, number> = Object.fromEntries(FLOW_REG.indicators.flatMap(r => r.params.filter(q => q.key === 'brokers' && (q.default === 'auto_c' || q.default === 'panel'))
+    .map(q => [q.default as string, Number(q.max) || PICK_MAX])));
+  const growDrawn = (p: any, token: string) => drawnList(growOf(p, ctx.SYMBOL), GROW_CAP[token] ?? PICK_MAX);
+  /** a token default (`class:...`, `top3_net_buy_20`) as broker codes, for the settings dialog; FL23's `auto_c` and FL52's
+      `panel` (EXEC-TERMINAL-INV-UI): the list drawn, saved then added */
   const brokersOf = (v: any, p?: any): string[] =>
-    Array.isArray(v) ? v : typeof v === 'string' && v.startsWith('class:') ? classBrokers(context(), v.slice(6))
-      : v === 'top3_net_buy_20' ? defaultInventoryBrokers(context().rows)
-      : v === 'auto_c' ? (ctx.flowRows?.n ? autoInventoryBrokers(context(), { start:firstVisible(), boards:p?.boards, investors:p?.investors }) : [])
-      /* FL52: EXEC-INV-AUTO, the default 4 movers + 3 sellers of its own period (was the panel's brokers, user 2026-11-08) */
-      : v === 'panel' ? autoInv(p) : [];
+    typeof v === 'string' && v in GROW_CAP ? growDrawn({ ...p, brokers:v }, v)
+      : Array.isArray(v) ? v : typeof v === 'string' && v.startsWith('class:') ? classBrokers(context(), v.slice(6))
+      : v === 'top3_net_buy_20' ? defaultInventoryBrokers(context().rows) : [];
 
   const tokenLabel = (v: string) => v.startsWith('class:') ? v.slice(6) : v === 'top3_net_buy_20' ? 'Top 3 net buyers, last 20'
-    : v === 'auto_c' ? '2 net buyers + 1 net seller on screen' : v === 'panel' ? 'Auto: 4 movers + 3 net sellers of the period' : v;
+    : v in GROW_CAP ? 'Auto: 4 movers + 3 net sellers of the period' : v;
   const per = tf === 'W' ? 'weekly' : tf === 'M' ? 'monthly' : 'daily';
   /* a candle is a "day" (user 2026-10-30: "2-3 OK"); on weekly and monthly charts the words follow the candle (Reviewer B,
      B2, B3: "Rolling weeks (1 = daily)", "Average Daily Value · 20W") */
@@ -394,17 +396,20 @@ export function initFlowIndicators(ctx: Ctx) {
     const startDay = inView ? firstVisible() : String(p.start).slice(0, 10), shown = fb >= 0 && dates[fb] && dates[fb].slice(0, 10) > startDay ? dates[fb].slice(0, 10) : startDay;
     const fmt = (p.unit ?? 'lot') === 'value' || ctx.M.index ? spec.idr : (v: number) => nfCompact.format(Math.abs(v));
     const sg = (v: number) => (v > 0 ? '+' : v < 0 ? '−' : '') + (fmt === spec.idr ? spec.idr(Math.abs(v)) : fmt(v));
-    /* EXEC-INV-AUTO (Q2 = B): while the list is the user's, Auto puts the rule back (4 movers + 3 sellers of the period) */
-    const auto = p.brokers === 'panel', autoBtn = auto ? '' : `<button type="button" class="ldb-auto" data-param="brokers" data-v="panel" title="Choose the brokers again for this period: the 4 net buyers whose buying moved with the price (Corr.) and the 3 largest net sellers${inView ? ', again as the chart moves' : ''}">Auto</button>`;
+    /* EXEC-TERMINAL-INV-UI (B, "A, ketiganya"): Auto empties the brokers the rule added (and the ones taken off) and adds
+       the rule's brokers of this period again; the saved brokers stay */
+    const l = growOf(p, ctx.SYMBOL), autoBtn = `<button type="button" class="ldb-auto" data-act="repick" title="Auto: take off the brokers marked auto and add the rule's brokers of this period again (the 4 net buyers whose buying moved with the price, Corr., and the 3 largest net sellers); your saved brokers stay">Auto</button>`;
     const head = `<div class="ldb-head" data-drag="1"><b>Broker Inventory</b><span class="ldb-when">from ${esc(dayText(shown))}</span>
       <span class="ldb-acts">${autoBtn}${periodSwitch(inView, 'Count from a date picked on the chart (as Alt+B); off: from the first candle in view')}
       <button type="button" class="ldb-x" data-param="box" data-v="false" aria-label="Hide the box" title="Hide the box (Settings → Show box brings it back; the lines stay)">×</button></span></div>`;
-    if (!codes.length) return head + `<div class="ldb-empty">${!ctx.flowRows || !ctx.brokerShared?.ready() ? 'Loading broker data' : auto ? 'No broker traded in this period' : 'No broker on this list: pick one in the right panel'}</div>`;
+    if (!codes.length) return head + `<div class="ldb-empty">${!ctx.flowRows || !ctx.brokerShared?.ready() || (inView && !settled) ? 'Loading broker data' : 'No broker on this list: no broker traded in this period, or pick one in the right panel'}</div>`;
     const rows = codes.map((b, j) => {
       const a: (number | null)[] = raw[SLOTS[j]] || []; let i = a.length - 1; while (i >= 0 && (a[i] === null || a[i] === undefined)) i--;
       const last = i >= 0 ? a[i]! : null; let k = i, n = 0; while (k > 0 && n < 5) { k--; if (a[k] !== null && a[k] !== undefined) n++ }
       const d5 = last !== null && k >= 0 && a[k] !== null && a[k] !== undefined && k < i ? last - a[k]! : null;
-      return `<tr><td><span class="ldb-b" style="--c:${INV_COLORS[j]}">${esc(b)}</span></td><td class="${last === null ? '' : last >= 0 ? 'up' : 'down'}">${last === null ? '—' : sg(last)}</td>
+      /* an added broker carries its "auto" mark; a click on it keeps the broker (it joins the saved list) */
+      const mark = isAuto(l, b) ? `<button type="button" class="ldb-am" data-keep="${esc(b)}" aria-label="${esc(b)} was added by the rule: keep it" title="Added by the rule (4 + 3) for a period in view. Click to keep ${esc(b)} on your list">auto</button>` : '';
+      return `<tr${mark ? ' class="ldb-isauto"' : ''}><td><span class="ldb-b" style="--c:${INV_COLORS[j]}">${esc(b)}</span>${mark}</td><td class="${last === null ? '' : last >= 0 ? 'up' : 'down'}">${last === null ? '—' : sg(last)}</td>
         <td class="${d5 === null ? '' : d5 >= 0 ? 'up' : 'down'}">${d5 === null ? '—' : sg(d5)}</td><td><button type="button" class="ldb-x ldb-rm" data-rmb="${esc(b)}" aria-label="Take ${esc(b)} off this list" title="Take ${esc(b)} off this list">×</button></td></tr>` }).join('');
     return head + `<div class="ldb-scroll"><table class="ldb-t ldb-inv"><thead><tr><th>Broker</th><th title="Net position since the start date">Net since start</th><th title="Change over the last 5 candles">5D</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
   };
@@ -424,7 +429,7 @@ export function initFlowIndicators(ctx: Ctx) {
        (place price, unit lot|IDR) on its own right axis in lots or Rupiah, the price staying on the left; Loaders' cost
        lines on the price itself */
     const brokerLines = r.outputs[0] === 'lines' && r.id !== 'FL23', ownAxis = brokerLines && r.unit !== 'price';
-    const lineSlots = brokerLines ? SLOTS : r.id === 'FL23' ? SLOTS.slice(0, 5) : [];
+    const lineSlots = brokerLines ? SLOTS : r.id === 'FL23' ? SLOTS.slice(0, Number(byKey.brokers?.max) || PICK_MAX) : [];   // FL23: 7 (EXEC-TERMINAL-INV-UI)
     const outs = (plot: string, p?: any) => {
       const kind = r.place === 'marker' ? 'marker' : plot;
       /* Broker Inventory: the panel's inventory colours, the total in ink (front-end audit 2026-10-30: two orange lines) */
@@ -474,7 +479,7 @@ export function initFlowIndicators(ctx: Ctx) {
     /* EXEC-ALPHA-INDICATORS: areas between two outputs (registry `fills`, as indRegistry.json's: a net line's zones
        above and below 0), following the indicator's fill switch */
     const fills = Array.isArray((r as any).fills) && (r as any).fills.length ? (r as any).fills : null;
-    const tip0 = TIP_NOW[r.id] ?? r.tip;
+    const tip0 = r.tip;                                  // FL23, FL52: the registry says the 4 + 3 rule (EXEC-TERMINAL-INV-UI)
     const reg = { key:r.id, id:r.id, name:r.name, short:r.name, zone:r.place === 'pane' ? 'panel' : 'overlay', unit:r.unit, outs:outs(plotDefault),
       /* FL50's parts are signed shares: their 0 is drawn (domestic above, foreign below = domestic absorbing) */
       guides:levels.length || !r.outputs.some(k => PART_COLORS[k]) ? levels : [0], levelsParam:!!byKey.levels, fill:null, fills, tip:tip0 + note, info:tip0 + note + (r.needs_frequency ? ' Membutuhkan jumlah transaksi (frekuensi) di file broker.' : ''), flow:true, place:r.place };
@@ -509,8 +514,9 @@ export function initFlowIndicators(ctx: Ctx) {
         }
         case 'brokers': { const k = scopeKey(q.key), g = groupOf(q.key); return { ...base, kind:'brokers', def:q.default, max:q.max ?? undefined, resolve:brokersOf, tokenLabel,
           ...(q.default === 'auto_c' || q.default === 'panel' ? { freezeToken:q.default } : {}),
-          /* EXEC-INV-AUTO: FL52's token stays a token while the list follows the rule (resolved at every computation) */
-          ...(q.default === 'panel' ? { liveToken:true } : {}),
+          /* EXEC-INV-AUTO, EXEC-TERMINAL-INV-UI: FL23's and FL52's token stays a token (no saved broker): the list drawn
+             is the saved and the added brokers, read at every computation (`grow`) */
+          ...(q.default === 'panel' || q.default === 'auto_c' ? { liveToken:true, grow:{ token:q.default, cap:Number(q.max) || PICK_MAX }, resolve:(v: any, p?: any) => growDrawn({ ...p, brokers:v }, q.default as string) } : {}),
           ...(k ? { when:(p: any) => p[k] === 'selected' } : g ? { when:(p: any) => (p[g.key] ?? g.default) === q.key } : {}) } }
         case 'int': return { ...base, kind:'int', min:q.min ?? 1, max:q.max ?? 5000, def:q.default };
         case 'num': return { ...base, kind:'num', min:q.min ?? -1e12, max:q.max ?? 1e12, minExclusive:!!(q as any).min_exclusive, step:'any', def:q.default };
@@ -568,8 +574,12 @@ export function initFlowIndicators(ctx: Ctx) {
         return first || last ? `${first ? a : ''}:${last ? b : ''}` : null;
       },
       ...(byKey.end ? { box:loadersBox } : brokerLines && ownAxis ? { box:inventoryBox } : {}),
-      /* EXEC-INV-AUTO: a list on its live token follows the view as it last settled: computed again when that changes */
-      ...(byKey.brokers?.default === 'panel' ? { autoKey:(p: any) => p.brokers === 'panel' && (p.start ?? 'view') === 'view' ? settledView().join(':') : null } : {}),
+      /* EXEC-TERMINAL-INV-UI: a growing list (FL23, FL52) takes the rule's brokers of each period it reads: the view as it
+         last settled, or the date picked; `autoKey` names that period, `autoPicks` gives the rule's brokers for it (null
+         while the broker data is not there) and `grow` its token and cap */
+      ...(byKey.brokers?.default in GROW_CAP ? { grow:{ token:byKey.brokers.default as string, cap:GROW_CAP[byKey.brokers.default as string] },
+        autoKey:(p: any) => followsView(p) ? (settled ? `view:${settled.join(':')}` : null) : `start:${String(p.start).slice(0, 10)}`,
+        autoPicks:(p: any) => autoInv(p) } : {}),
       pane:r.place === 'pane' ? 'sub' : 'overlay', format:F.fmt, minMove:F.minMove,
       outsOf:(p: any) => outs(fixedPlot ?? (['hist', 'line', 'strip', 'cells'].includes(p.plot) ? plotOf(p.plot) : plotDefault), p),
       compute:(p: any) => {
@@ -583,11 +593,16 @@ export function initFlowIndicators(ctx: Ctx) {
         /* FL51: a period of dates, each end "view" by default (the first and the last candle in view) */
         if (byKey.end) { if (q.start === 'view' || q.start == null) { q.start = firstVisible(); u.start = q.start }
           if (q.end === 'view' || q.end == null) { q.end = lastVisible(); u.end = q.end } }
-        /* FL52: a list still on its token (the panel's brokers not loaded yet) draws nothing until it is resolved */
-        if (typeof q.brokers === 'string' && byKey.brokers?.default === q.brokers) { const c = brokersOf(q.brokers, { ...q, start:p.start }); if (!c.length) return {}; q.brokers = c }
+        /* FL23, FL52 (EXEC-TERMINAL-INV-UI): the list drawn, the saved brokers then the added ones; none yet (the broker
+           data not loaded, or no broker in the period): no line */
+        let added: string[] = [];
+        if (byKey.brokers?.default in GROW_CAP) { const tok = byKey.brokers.default as string, l = growOf(p, ctx.SYMBOL), c = drawnList(l, GROW_CAP[tok]);
+          if (!c.length) return {}; q.brokers = c; added = c.filter(b => isAuto(l, b)) }
+        else if (typeof q.brokers === 'string' && byKey.brokers?.default === q.brokers) { const c = brokersOf(q.brokers, { ...q, start:p.start }); if (!c.length) return {}; q.brokers = c }
+        delete q.brokers_auto;
         noLot(q);
         if (usesInsider(r) && insiderState !== 'ready') return {};      // QA F2-03: no "Rp 0" while the events are missing
-        const o: any = toCandles(r.id === 'FL52' && Array.isArray(q.brokers) && q.brokers.length > 5
+        const o: any = toCandles(r.id === 'FL52' && Array.isArray(q.brokers) && q.brokers.length > PICK_MAX
           ? inventoryInChunks(q.brokers, part => computeFlow(r.id, context(), { ...q, brokers:part })) : computeFlow(r.id, context(), q), r.place === 'marker');
         /* EXEC-DQ-SIZE: the bar's height, from the same parts the quadrant is read from (calc/flow.ts fdParts) */
         if (r.unit === 'quadrant') { const { x, y } = fdParts(context(), q);
@@ -607,7 +622,7 @@ export function initFlowIndicators(ctx: Ctx) {
           if (pre) for (const k of Object.keys(o)) if (Array.isArray(o[k])) o[k] = o[k].map((v: any, t: number) => v !== null && pre[t + 1] - pre[Math.max(0, t - w + 1)] === 0 ? null : v);
         }
         if (r.id !== 'FL23' && !brokerLines) return o;
-        const codes = Object.keys(o).filter(k => k !== 'total').slice(0, lineSlots.length), slots: any = { _labels:codes };
+        const codes = Object.keys(o).filter(k => k !== 'total').slice(0, lineSlots.length), slots: any = { _labels:codes, ...(added.length ? { _auto:added } : {}) };
         if (byKey.end) slots._box = loadersTable(context(), q);
         codes.forEach((c, j) => { slots[SLOTS[j]] = o[c] });
         if (o.total) slots.total = o.total;

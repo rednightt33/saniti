@@ -10,6 +10,7 @@
    - INVALID_CONDITION: an unknown parameter, option or output, with the ones allowed.
    Defaults are the registry's (calc/flow.ts flowDefaults). */
 import { flowDefaults } from '../../../edge-bff/terminal/src/calc/flow.ts';
+import { PICK_MAX } from '../../../edge-bff/terminal/src/calc/invPick.ts';
 import { ValidationError } from '../../../edge-bff/backtest/src/core/registry.ts';
 import { isIsoDate } from '../../../edge-bff/backtest/src/core/signals.ts';
 
@@ -88,7 +89,7 @@ export function checkDRef(ref: Record<string, unknown>, field: string): DRef {
       bad('RANK_NOT_ALLOWED', `${pf}.rank`, `${field}: ${id} is computed for net buyers only (the cost of a position bought); set params.rank to net_buy.`);
     params = { anchor: date, scope, top: top('top', 3), rank, boards, investors, ...(scope === 'selected' ? { brokers: codes('brokers', TOP_MAX) } : {}) };
   } else if (s.family === 'inventory') {
-    const b = g.brokers === undefined || g.brokers === 'auto_c' ? 'auto_c' : codes('brokers', 5);
+    const b = g.brokers === undefined || g.brokers === 'auto_c' ? 'auto_c' : codes('brokers', PICK_MAX);   // at most 7 (EXEC-TERMINAL-INV-UI)
     params = { start: date, brokers: b, unit: one('unit', ['lot', 'value'] as const), view: one('view', ['cum', 'daily'] as const), boards, investors };
   } else {
     const n = top('top', Number(def.top) || 3), loader = 'loader' in g ? g.loader : 0;

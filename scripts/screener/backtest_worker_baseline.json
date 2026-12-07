@@ -1,17 +1,17 @@
 {
   "schema": 1,
   "about": "The approved state of apps/backtest-worker for scripts/screener/check_backtest_untouched.mjs: the tripwire passes a worker that differs from origin/main only while its content hash is worker_tree and the versions are these. Recorded with --record and changed only by a deliberate commit (EXEC-MU-RUNTIME).",
-  "base_commit": "d12e35db91385512bb62c9f26e91fbea6ae9fe10",
-  "recorded_on": "8d1ac75dd818771aea236031d628d53805fd8bb4",
-  "recorded_at": "2026-12-06",
-  "engine_version": "790e2b290cb40513",
-  "base_engine_version": "6a95b8e51bb9d7ce",
-  "registry_version": "04cc60a5c4918a5a",
-  "worker_tree": "ce9c3c612f4d0950ba6801c3d27e801740474fa3db289e6563e711f40f28b861",
+  "base_commit": "37ef9a05612b8977534f8c54941dae662d6f172e",
+  "recorded_on": "888d53ca9cafda007afe7a0a28cb7918a950ed0c",
+  "recorded_at": "2026-12-07",
+  "engine_version": "85d73fac45f5670b",
+  "base_engine_version": "ce7c88fc3f147fa8",
+  "registry_version": "59aa2d072cf43d75",
+  "worker_tree": "2105738ea0d2d8c0a7808d7b335dddd24f3cfbb64602e8973a6fc1b0d4649b12",
   "worker_files": 69,
   "exec": {
-    "section": "EXEC-ALPHA-INDICATORS",
-    "decision": "\"Kita akan mulai dari 3 indikator terlampir yang akan ditambahkan pertama-tama pada terminal, kemudian ditambahkan pada screener, dan ditambahkan pada backtest\" (lab on the beta, 2026-12-06)"
+    "section": "EXEC-TERMINAL-INV-UI",
+    "decision": "\"Opsi B: FL23 juga diubah. Ini perlu catatan rilis Backtest, karena hasil Backtest yang memakai FL23 akan berbeda\" (2026-12-07)"
   },
-  "note": "tests/engine.test.ts: the pinned price lines gain the lab I61's last swing levels (derived from the registry, as I60's); no source change"
+  "note": "FL23 auto_c in the point-in-time Backtest (src/pit/compute.ts autoCohorts, series.ts closes, spec.ts named lists up to 7): the 4 + 3 rule of apps/edge-bff/terminal/src/calc/invPick.ts chosen again each day from the start to that day (was the two largest net buyers and the largest net seller); calc/flow.ts FL23 draws at most 7 and auto_c is the same rule; flowRegistry.json FL23 brokers max 7 and the FL23 / FL52 tips; tests/pit.test.ts checks the choice on the data cut at each day. Results of Backtests that read FL23 auto_c change."
 }

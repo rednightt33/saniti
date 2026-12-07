@@ -9,7 +9,7 @@ import { atLeast } from '../calc/flow';
 import FLOW_REG from '../data/flowRegistry.json';
 import { fdPct, mapLimit, mapReadout, mapSvg, quadrantTag, type MapPoint } from './fdMap';
 import { dateFormat, numberFormat } from '../data/intlCache';
-import { autoList, pickDays, pickInventory, sameList, type PriceDays } from '../data/invPick';
+import { NO_AUTO, addBroker, drawnList, dropBroker, growList, isAuto, keepBroker, listFollower, pickDays, pickInventory, repick, sameList, setBrokers, type GrowList, type PriceDays } from '../data/invPick';
 import { followPointer } from './viewFollow';
 import { lifeId } from './life';
 
@@ -128,11 +128,13 @@ export function initBroker(ctx: Ctx) {
   const notify = () => listeners.forEach(fn => fn());
   const redraw = () => { if(rendered) panelRefresh(); notify() };
   const brokerCodes = () => { const B = M.broker, s = new Set<string>(); for(let d = 0; d < B.dates.length; d++) for(const r of B.rows(d)) s.add(r[0]); return [...s].sort() };
-  /* EXEC-INV-AUTO (user 2026-12-07, Q1 = B "4 penggerak + 3 penjual"; Q2 = B "Ikut otomatis sampai pengguna mengubah
-     daftar"): live, the list is the period's 4 movers (net buyers whose buying moved with the price, Broker P&L's Corr.)
-     and 3 largest net sellers (data/invPick.ts), on the panel's investor and board choice and its period (the sessions in
-     view). It is chosen again each time the chart's view settles (500 ms, never while a pointer is held) until the user
-     adds, removes or picks a broker; the Auto control turns it back on. */
+  /* EXEC-INV-AUTO (user 2026-12-07, Q1 = B "4 penggerak + 3 penjual") and EXEC-TERMINAL-INV-UI (B: "Tetap hormati daftar
+     tersimpan + kalau bergeser ... will auto add"; "A, ketiganya"): live, the list is the brokers the user put on it
+     (kept) and the brokers the rule added (marked auto): each time the chart's view settles (500 ms, never while a pointer
+     is held) or the investor or board choice changes, the period's 4 movers (net buyers whose buying moved with the price,
+     Broker P&L's Corr.) and 3 largest net sellers (data/invPick.ts) not on the list and not taken off are added, until 7.
+     The auto mark keeps an added broker; × takes a broker off (not added again); Auto takes the added ones off and adds
+     the rule's brokers of the view again. */
   let closesMemo: { k: unknown; v: PriceDays } | null = null;
   const priceDays = (): PriceDays => {
     const k = M.intraday || M.dailyClose || ctx.closes;
@@ -150,40 +152,51 @@ export function initBroker(ctx: Ctx) {
     const [a, b] = visibleBars(ctx.chart.timeScale().getVisibleLogicalRange(), ctx.N);
     return [ctx.dates[a].slice(0, 10), ctx.endDates[b] || ctx.dates[b].slice(0, 10)];
   };
-  /** the list chosen again by the rule for the view; true when it changed */
-  const repickInv = (): boolean => {
-    const sp = viewSpan(); if(!sp) return false;
-    const codes = autoPick(sp[0], sp[1], RS.invInv === 'All' ? null : [RS.invInv], RS.invBoard === 'All' ? null : [RS.invBoard]).slice(0, INV_MAX);
-    if(!codes.length || sameList(codes, [...invSel])) return false;
-    invSel.clear(); codes.forEach(c => invSel.add(c));
-    if(!RS.broker) RS.broker = codes[0];
-    return true;
+  /** the rule's brokers of the sessions in view, on the panel's choice (null: no view yet) */
+  const viewPicks = (): string[] | null => {
+    const sp = viewSpan(); if(!sp || !M.broker.dates.length) return null;
+    return autoPick(sp[0], sp[1], RS.invInv === 'All' ? null : [RS.invInv], RS.invBoard === 'All' ? null : [RS.invBoard]);
   };
+  /* the list (live): saved and added brokers (data/invPick.ts GrowList); invSel is the list drawn, the set the panel, its
+     windows and the broker filter read */
+  let inv: GrowList = { saved:[], auto:NO_AUTO };
+  const setInv = (l: GrowList): boolean => {
+    inv = l; const now = drawnList(l, INV_MAX), was = [...invSel];
+    invSel.clear(); now.forEach(c => invSel.add(c));
+    if(!RS.broker && now.length) RS.broker = now[0];
+    return !sameList(was, now);
+  };
+  /** the rule's brokers of the view added to the list; true when it changed */
+  const growInv = (): boolean => { const picks = viewPicks(); return !!picks && setInv(growList(inv, picks, INV_MAX)) };
   /* a timer of a page built again in place (a timeframe switch, app/life.ts) does nothing */
-  const life = lifeId(), invAuto = autoList(() => { if(life === lifeId() && repickInv()) redraw() });
-  /* a change the user made to the list (a chip's ×, the Broker filter, a window's list): auto stops */
-  const changed = () => { invAuto.edit(); redraw() };
-  /* Auto: the rule again, at once; one step of the chart's undo timeline */
-  const resumeAuto = () => {
-    const before = [...invSel], was = invAuto.on;
-    invAuto.set(true); repickInv(); redraw();
-    const after = [...invSel], set = (codes: string[], on: boolean) => { invSel.clear(); codes.forEach(c => invSel.add(c)); invAuto.set(on); redraw() };
-    if(!was || !sameList(before, after)) ctx.Hist?.push({ undo:() => set(before, was), redo:() => set(after, true) });
+  const life = lifeId(), invAuto = listFollower(() => { if(life === lifeId() && ready && growInv()) redraw() });
+  /** a change the user made, one step of the chart's undo timeline (the list before and after, with its kinds) */
+  const userInv = (l: GrowList) => {
+    const before = inv; setInv(l); redraw();
+    const after = inv; if(before === after) return;
+    ctx.Hist?.push({ undo:() => { setInv(before); redraw() }, redo:() => { setInv(after); redraw() } });
   };
-  // no broker chosen: live, the rule above (auto); the fixture, the three biggest net accumulators of the last 20 sessions
+  /* invSel changed outside (the Broker filter, a window's list or ×): who left is taken off, who came is the user's */
+  const changed = () => { if(!live) return redraw(); const codes = [...invSel]; invSel.clear(); drawnList(inv, INV_MAX).forEach(c => invSel.add(c)); userInv(setBrokers(inv, codes, INV_MAX)) };
+  /* Auto: the brokers marked auto (and the ones taken off) emptied, the rule's brokers of the view added again */
+  const resumeAuto = () => userInv(repick(inv, viewPicks() || [], INV_MAX));
+  // no broker chosen: live, the rule above; the fixture, the three biggest net accumulators of the last 20 sessions
   const ensureDefaults = () => {
     const n = M.broker.dates.length;
-    if(live && n && invAuto.on) repickInv();
+    if(live && n) growInv();
     if(invSel.size || !n) return;
     // EXEC-QA5-FIX (S-13): on the inventory's own investor and board choice (live: Regular), as its hint says
     const top = aggregate(M.broker.rows, Math.max(0, n - 20), n - 1, live ? RS.invInv : 'All', live ? RS.invBoard : 'All').sort((a,b) => (b.bv-b.sv)-(a.bv-a.sv)).slice(0,3);
     top.forEach(o => invSel.add(o.b)); RS.broker = top.length ? top[0].b : brokerCodes()[0] ?? null;
   };
-  ctx.brokerShared = { invSel, max:INV_MAX, colors:INV_COLORS, changed, ensureDefaults, brokers:brokerCodes, autoPick, auto:() => invAuto.on,
-    /* a pick that adds the broker changes the list: auto stops (EXEC-INV-AUTO Q2); one already on it only highlights it */
-    pick(b){ const before = [...invSel], was = invAuto.on; RS.broker = b; if(!invSel.has(b)){ if(invSel.size >= INV_MAX) invSel.delete(invSel.values().next().value!); invSel.add(b); invAuto.edit() } redraw();
-      /* one undo step with the indicators that follow the picks (user 2026-11-08); undo brings back the auto state too */
-      ctx.Ind?.brokerPicked?.(b, { before, after:[...invSel], restore:codes => { invSel.clear(); codes.forEach(c => invSel.add(c)); invAuto.set(codes === before ? was : false); redraw() } }) },
+  ctx.brokerShared = { invSel, max:INV_MAX, colors:INV_COLORS, changed, ensureDefaults, brokers:brokerCodes, autoPick, isAuto:(b: string) => live && isAuto(inv, b), keep:(b: string) => { if(live) userInv(keepBroker(inv, b)) },
+    /* a pick that adds the broker: one of the user's (live: on a full list the oldest added broker makes room); one
+       already on it only highlights it */
+    pick(b){ const before = [...invSel], was = inv; RS.broker = b;
+      if(!invSel.has(b)){ if(live) setInv(addBroker(inv, b, INV_MAX)); else { if(invSel.size >= INV_MAX) invSel.delete(invSel.values().next().value!); invSel.add(b) } }
+      redraw(); const now = inv;
+      /* one undo step with the indicators that follow the picks (user 2026-11-08); undo brings back the list's kinds too */
+      ctx.Ind?.brokerPicked?.(b, { before, after:[...invSel], restore:codes => { if(live) setInv(codes === before ? was : now); else { invSel.clear(); codes.forEach(c => invSel.add(c)) } redraw() } }) },
     listen:fn => { listeners.push(fn) }, ready:() => ready, selected:() => RS.broker };
   let applyChartRange = (_f: string, _t: string) => {};
   /* EXEC-TERMINAL-BS-SIDE (user 2026-10-28: "Bisa nggak dibuatkan shortcut seperti alt apa kek? ... tombol select on
@@ -579,8 +592,8 @@ export function initBroker(ctx: Ctx) {
   if(live){
     $('invInv').value = RS.invInv; $('invBoard').value = RS.invBoard;
     // EXEC-INV-AUTO: an auto list is chosen again on the new choice
-    $('invInv').onchange = e => { RS.invInv = e.target.value; if(invAuto.on && repickInv()) redraw(); else renderInv() };
-    $('invBoard').onchange = e => { RS.invBoard = e.target.value; if(invAuto.on && repickInv()) redraw(); else renderInv() };
+    $('invInv').onchange = e => { RS.invInv = e.target.value; if(growInv()) redraw(); else renderInv() };
+    $('invBoard').onchange = e => { RS.invBoard = e.target.value; if(growInv()) redraw(); else renderInv() };
   }
   const invSeries = b => {
     const out = []; let cum = 0;
@@ -614,15 +627,18 @@ export function initBroker(ctx: Ctx) {
     // EXEC-TERMINAL-INVBADGE (user 2026-10-29: "batch 3/5 dikasih batch juga"): the count of brokers as a badge
     // QA S-11: on a weekly or monthly chart the broker figures stay daily, as the window says
     const tfNote = M.tf === 'W' || M.tf === 'M' || M.intraday ? ' · daily figures' : '';
-    $('invHint').innerHTML = `<span class="rp-count">${picks.length}/${INV_MAX}</span>${invAuto.on ? ' · Auto' : ''}${scope ? ' · ' + scope : ''} · ${none ? 'no broker data in view' : invRange.text()}${tfNote}`;
+    $('invHint').innerHTML = `<span class="rp-count">${picks.length}/${INV_MAX}</span>${scope ? ' · ' + scope : ''} · ${none ? 'no broker data in view' : invRange.text()}${tfNote}`;
     $('invHint').title = $('invHint').textContent;
     const chips = (i = null) => picks.map((bk, k) => {
       const p = all[k] ? (i === null ? all[k].at(-1) : all[k][i]) : null, v = p ? p.cum : 0;
-      return `<span class="rp-chip" style="--c:${INV_COLORS[k]}"><i></i>${bk}<b class="${v>0?'up':v<0?'down':''}">${sgn(v)}</b><button type="button" data-rm="${bk}" aria-label="Remove ${bk}">×</button></span>`;
+      /* EXEC-TERMINAL-INV-UI: a broker the rule added carries its auto mark; a click keeps it */
+      const am = isAuto(inv, bk) ? `<button type="button" class="rp-am" data-keep="${bk}" aria-label="${bk} was added by the rule: keep it" data-tip="${bk} · auto|Added by the rule (4 + 3) for a period in view. Click to keep it on your list">auto</button>` : '';
+      return `<span class="rp-chip${am ? ' is-auto' : ''}" data-b="${bk}" style="--c:${INV_COLORS[k]}"><i></i>${am}${bk}<b class="${v>0?'up':v<0?'down':''}">${sgn(v)}</b><button type="button" data-rm="${bk}" aria-label="Remove ${bk}">×</button></span>`;
     }).join('');
-    /* EXEC-INV-AUTO: while the list is the user's, an Auto control after the chips turns the rule back on */
-    const autoBtn = () => invAuto.on ? '' : `<button type="button" class="rp-auto" data-tip="Auto|Choose the brokers again for the period in view: the 4 net buyers whose buying moved with the price (Corr.) and the 3 largest net sellers, chosen again as the chart moves">Auto</button>`;
-    const wireChips = () => { $('invLegend').querySelectorAll('[data-rm]').forEach(x => x.onclick = () => { invSel.delete(x.dataset.rm); changed() });
+    /* EXEC-TERMINAL-INV-UI: Auto after the chips: the brokers marked auto taken off, the rule's of the view added again */
+    const autoBtn = () => `<button type="button" class="rp-auto" data-tip="Auto|Take off the brokers marked auto and add the rule's brokers of the period in view again: the 4 net buyers whose buying moved with the price (Corr.) and the 3 largest net sellers. Your own brokers stay">Auto</button>`;
+    const wireChips = () => { $('invLegend').querySelectorAll('[data-rm]').forEach(x => x.onclick = () => { hideStTip(); userInv(dropBroker(inv, x.dataset.rm)) });
+      $('invLegend').querySelectorAll('[data-keep]').forEach(x => x.onclick = () => { hideStTip(); userInv(keepBroker(inv, x.dataset.keep)) });
       const a = $('invLegend').querySelector('.rp-auto'); if(a) a.onclick = () => { hideStTip(); resumeAuto() } };
     $('invLegend').innerHTML = chips() + autoBtn(); wireChips();
     invOnCross = null;
@@ -641,7 +657,7 @@ export function initBroker(ctx: Ctx) {
           <line class="inv-xh" x1="0" x2="0" y1="0" y2="${H}" stroke="#9ca3af" stroke-dasharray="3 3" vector-effect="non-scaling-stroke" visibility="hidden"/></svg>
         <span class="rp-invdate" hidden></span></div>
       <div class="axis"><span class="l">${axDay(f, t, f)}</span><span class="r">${axDay(f, t, t)}</span></div>
-      <div class="rp-invnote">${invNote(f, va)}${invAuto.on ? ' Brokers: the 4 net buyers whose buying moved with the price (Corr.) and the 3 largest net sellers of the sessions in view.' : ''}</div>`;
+      <div class="rp-invnote">${invNote(f, va)}${inv.auto.add.some(b => invSel.has(b)) ? ' Marked auto: added by the rule (the 4 net buyers whose buying moved with the price, Corr., and the 3 largest net sellers of a period in view).' : ''}</div>`;
     const svg = $('invBody').querySelector('svg'), xh = svg.querySelector('.inv-xh'), lab = $('invBody').querySelector('.rp-invdate');
     // EXEC-TERMINAL-LAG: the plot's place is measured once per drawing, not on every crosshair move (a forced layout each time)
     let geo = null;

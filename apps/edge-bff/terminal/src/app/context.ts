@@ -221,6 +221,8 @@ export interface BrokerShared {
   /** EXEC-INV-AUTO (Q1 = B): the default brokers of the sessions from..to, 4 movers + 3 sellers, on an investor and board
       choice (null: every one), from the broker data and the daily closes (data/invPick.ts) */
   autoPick(from: string, to: string, investors: string[] | null, boards: string[] | null): string[];
-  /** whether the panel's list follows the rule (Q2 = B: until the user changes it) */
-  auto(): boolean;
+  /** EXEC-TERMINAL-INV-UI: whether broker b is on the panel's list because the rule added it (its auto mark) */
+  isAuto(b: string): boolean;
+  /** EXEC-TERMINAL-INV-UI: Keep, an added broker becomes one of the user's (one undo step) */
+  keep(b: string): void;
 }

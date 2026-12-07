@@ -1,9 +1,12 @@
-// EXEC-INV-AUTO (user 2026-12-07, "B, B"): Broker inventory's default brokers (4 movers + 3 sellers) and the auto list
-// that follows the chart until the user changes it.
+// EXEC-INV-AUTO (user 2026-12-07, "B, B"): Broker inventory's default brokers (4 movers + 3 sellers); EXEC-TERMINAL-INV-UI
+// (user 2026-12-07, "Opsi B: FL23 juga diubah", B and "A, ketiganya"): one rule for the right panel, FL23 and FL52
+// (calc/invPick.ts) and the lists that keep the user's brokers and add the rule's (growList).
 import { describe, expect, it } from 'vitest';
-import { autoList, corrDaily, pickDays, pickInventory, sameList, type PickDay, type PriceDays } from '../../src/data/invPick';
+import { NO_AUTO, addBroker, corrDaily, drawnList, dropBroker, growList, growOf, growParams, isAuto, keepBroker, listFollower, pickDays, pickInventory, repick, sameList, setBrokers,
+  type GrowList, type PickDay, type PriceDays } from '../../src/data/invPick';
+import { InvPick, PICK_MAX, closeReturn } from '../../src/calc/invPick';
 import type { BrokerRow } from '../../src/data/types';
-import { computeFlow, flowRows, type FlowContext } from '../../src/calc/flow';
+import { autoInventoryBrokers, computeFlow, flowRows, type FlowContext } from '../../src/calc/flow';
 import { inventoryInChunks, periodSwitch } from '../../src/app/flowIndicators';
 
 /* Broker P&L's own model (apps/edge-bff/broker_pnl/src/model.ts), read at run time so the Terminal's type check does not
@@ -130,40 +133,103 @@ describe('the default brokers: 4 movers + 3 sellers (Q1 = B)', () => {
   });
 });
 
-describe('the auto list follows the chart until the user changes it (Q2 = B)', () => {
-  const fake = () => { let t = 0, q: { at: number; fn: () => void; id: number }[] = [], id = 0;
-    return { timers:{ set:(fn: () => void, ms: number) => { q.push({ at:t + ms, fn, id:++id }); return id }, clear:(x: unknown) => { q = q.filter(e => e.id !== x) } },
-      tick(ms: number) { t += ms; const due = q.filter(e => e.at <= t); q = q.filter(e => e.at > t); due.forEach(e => e.fn()) } } };
-  it('chooses again 500 ms after the view settles, once, not while it moves', () => {
-    const f = fake(); let n = 0; const a = autoList(() => n++, { timers:f.timers });
-    a.moved(); f.tick(200); a.moved(); f.tick(200); a.moved(); f.tick(499);
-    expect(n).toBe(0);                                                  // the chart is still moving
-    f.tick(1); expect(n).toBe(1);
+describe('one rule for every caller (calc/invPick.ts), session by session', () => {
+  it('the running Corr. is corrDaily over the same sessions, to the bit, after every session', () => {
+    for (const seed of [21, 22, 23]) {
+      const B = ['AK', 'BK', 'CC', 'DX', 'EP', 'FS'], m = market(seed, 70, B), P = new InvPick(B), n = m.price.d.length;
+      const tv = new Float64Array(n), gd = B.map(() => new Float64Array(n));
+      for (let k = 0; k < n; k++) {
+        P.begin();
+        const side = new Map<string, number[]>();
+        for (const r of m.rows[k]) { P.traded(r[3]); tv[k] += r[3]; P.row(B.indexOf(r[0]), r[1] === 'Foreign' ? 1 : 0, r[3], r[4], r[5], r[6]);
+          const key = r[0] + r[1], x = side.get(key) || [0, 0, 0, 0]; x[0] += r[3]; x[1] += r[4]; x[2] += r[5]; x[3] += r[6]; side.set(key, x) }
+        for (const [key, [bv, sv, bl, sl]] of side) { const net = bl - sl; if (net) gd[B.indexOf(key.slice(0, 2))][k] += net > 0 ? net * (bv / bl) : net * (sv / sl) }
+        P.end(closeReturn(m.price.c[k], k > 0 ? m.price.c[k - 1] : null));
+        if (k < 25) continue;
+        B.forEach((_, b) => { const want = corrDaily(gd[b], m.price.c, tv, 0, k + 1), got = P.corr(b);
+          expect(Number.isNaN(got)).toBe(Number.isNaN(want)); if (!Number.isNaN(want)) expect(got).toBe(want) });
+      }
+    }
   });
-  it('not while the pointer is held; 500 ms after the release', () => {
-    const f = fake(); let n = 0; const a = autoList(() => n++, { timers:f.timers });
-    a.down(); a.moved(); f.tick(600); expect(n).toBe(0);
-    a.up(); f.tick(499); expect(n).toBe(0); f.tick(1); expect(n).toBe(1);
+  it('FL23\'s auto_c (calc/flow.ts) is the panel\'s pickInventory on the same sessions, at most 7', () => {
+    const B = ['AK', 'BK', 'CC', 'DX', 'EP', 'FS', 'GR', 'HP', 'II'], m = market(31, 60, B), at = new Map(m.price.d.map((d, k) => [d, k]));
+    const rows = m.rows.flatMap((rs, k) => rs.map(r => ({ d:m.price.d[k], b:r[0], i:r[1], m:r[2], bv:r[3], sv:r[4], bl:r[5], sl:r[6] })));
+    const c: FlowContext = { rows:flowRows(rows, m.price.d.length, d => at.get(d) ?? -1), dates:m.price.d, close:m.price.c, volume:m.price.c.map(() => 1), insider:[], classification:{} };
+    for (const s0 of [0, 10, 35]) {
+      const want = pickInventory(m.rows.map((rows, k) => ({ date:m.price.d[k], rows })).slice(s0), m.price, { investors:null, boards:['Regular'] }).codes;
+      expect(autoInventoryBrokers(c, { start:m.price.d[s0], boards:['Regular'] })).toEqual(want);
+      expect(want.length).toBeLessThanOrEqual(PICK_MAX);
+    }
+    // FL23 draws the 7 (it cut at 5 before EXEC-TERMINAL-INV-UI)
+    const seven = autoInventoryBrokers(c, { start:m.price.d[10], boards:['Regular'] });
+    expect(seven).toHaveLength(7);
+    expect(Object.keys(computeFlow('FL23', c, { brokers:'auto_c', start:m.price.d[10], boards:['Regular'], investors:['Foreign', 'Domestic'], unit:'lot', view:'cum' }))).toEqual(seven);
   });
-  it('a manual edit stops it; Auto turns it back on and chooses at once', () => {
-    const f = fake(); let n = 0; const a = autoList(() => n++, { timers:f.timers });
-    a.edit(); a.moved(); f.tick(600); expect(n).toBe(0); expect(a.on).toBe(false);
-    a.resume(); expect(n).toBe(1); expect(a.on).toBe(true);
-    a.moved(); f.tick(500); expect(n).toBe(2);
+});
+
+describe('the saved list kept, the rule\'s brokers added (user 2026-12-07 B, "1. A", "2. B", "A, ketiganya")', () => {
+  const L = (saved: string[], add: string[] = [], off: string[] = []): GrowList => ({ saved, auto:{ add, off } });
+  it('the saved brokers stay, the rule\'s new ones are added after them, marked auto', () => {
+    const l = growList(L(['YP', 'AK']), ['BK', 'YP', 'CC'], 10);
+    expect(l.saved).toEqual(['YP', 'AK']); expect(l.auto.add).toEqual(['BK', 'CC']);
+    expect(drawnList(l, 10)).toEqual(['YP', 'AK', 'BK', 'CC']);
+    expect(isAuto(l, 'BK')).toBe(true); expect(isAuto(l, 'YP')).toBe(false);
+  });
+  it('the added brokers accumulate over the periods (2. B), until the cap: 10 on FL52, 7 on the panel and FL23', () => {
+    let l = growList(L(['YP']), ['A1', 'A2', 'A3'], 10);
+    l = growList(l, ['A3', 'A4', 'A5', 'A6', 'A7'], 10);                 // the next period: A1-A3 stay
+    expect(drawnList(l, 10)).toEqual(['YP', 'A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7']);
+    l = growList(l, ['B1', 'B2', 'B3', 'B4'], 10);                        // full at 10 lines (1. A)
+    expect(drawnList(l, 10)).toEqual(['YP', 'A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'B1', 'B2']);
+    expect(growList(l, ['C1'], 10)).toEqual(l);                          // full: nothing more
+    const p = growList(L([]), ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8'], 7);
+    expect(drawnList(p, 7)).toHaveLength(7);
+  });
+  it('a broker taken off is not added again for that list (dismissed); Auto empties the added and dismissed ones', () => {
+    let l = growList(L(['YP']), ['A1', 'A2'], 10);
+    l = dropBroker(l, 'A1'); expect(drawnList(l, 10)).toEqual(['YP', 'A2']);
+    l = growList(l, ['A1', 'A3'], 10); expect(drawnList(l, 10)).toEqual(['YP', 'A2', 'A3']);
+    l = dropBroker(l, 'YP'); l = growList(l, ['YP'], 10); expect(l.saved).toEqual([]); expect(drawnList(l, 10)).toEqual(['A2', 'A3']);
+    const r = repick(l, ['A1', 'A9'], 10); expect(drawnList(r, 10)).toEqual(['A1', 'A9']); expect(r.auto.off).toEqual([]);
+  });
+  it('Keep (the auto mark) moves an added broker to the saved list; the user\'s own pick is saved; on a full list the oldest added makes room', () => {
+    let l = growList(L(['YP']), ['A1', 'A2'], 3);
+    l = keepBroker(l, 'A2'); expect(l.saved).toEqual(['YP', 'A2']); expect(l.auto.add).toEqual(['A1']); expect(isAuto(l, 'A2')).toBe(false);
+    l = addBroker(l, 'ZZ', 3); expect(l.saved).toEqual(['YP', 'A2', 'ZZ']); expect(l.auto.add).toEqual([]);
+    l = addBroker(l, 'QQ', 3); expect(l.saved).toEqual(['A2', 'ZZ', 'QQ']);   // no added left: the oldest saved
+    const back = addBroker(dropBroker(l, 'ZZ'), 'ZZ', 3); expect(back.auto.off).toEqual([]);   // added again by the user
+  });
+  it('a list set from the filter or Settings keeps its kinds: who left is dismissed, who came is the user\'s', () => {
+    const l = setBrokers(growList(L(['YP']), ['A1', 'A2'], 10), ['YP', 'A2', 'NEW'], 10);
+    expect(l.saved).toEqual(['YP', 'NEW']); expect(l.auto.add).toEqual(['A2']); expect(l.auto.off).toEqual(['A1']);
+  });
+  it('in the parameters: the token while nothing is saved, the auto part with its ticker (another ticker starts empty)', () => {
+    const l = growList(L([]), ['A1'], 10), p = growParams(l, 'panel', 'BBCA');
+    expect(p.brokers).toBe('panel'); expect(growOf(p, 'BBCA')).toEqual(l);
+    expect(growOf(p, 'TLKM').auto).toEqual(NO_AUTO);
+    expect(growParams(keepBroker(l, 'A1'), 'panel', 'BBCA').brokers).toEqual(['A1']);
+  });
+  it('the list follower chooses 500 ms after the view settles, not while it moves or a pointer is held', () => {
+    let t = 0, q: { at: number; fn: () => void; id: number }[] = [], id = 0;
+    const timers = { set:(fn: () => void, ms: number) => { q.push({ at:t + ms, fn, id:++id }); return id }, clear:(x: unknown) => { q = q.filter(e => e.id !== x) } };
+    const tick = (ms: number) => { t += ms; const due = q.filter(e => e.at <= t); q = q.filter(e => e.at > t); due.forEach(e => e.fn()) };
+    let n = 0; const a = listFollower(() => n++, { timers });
+    a.moved(); tick(200); a.moved(); tick(499); expect(n).toBe(0); tick(1); expect(n).toBe(1);
+    a.down(); a.moved(); tick(600); expect(n).toBe(1); a.up(); tick(500); expect(n).toBe(2);
   });
   it('sameList compares codes and order', () => {
     expect(sameList(['A', 'B'], ['A', 'B'])).toBe(true); expect(sameList(['A', 'B'], ['B', 'A'])).toBe(false);
   });
 });
 
-describe('FL52 draws the whole default list of 7 (calc/flow.ts FL23 draws at most 5)', () => {
+describe('FL52 draws its whole list of 10 (calc/flow.ts FL23 draws at most 7)', () => {
   const D = Array.from({ length:6 }, (_, k) => day(k)), at = new Map(D.map((d, k) => [d, k]));
-  const codes = ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7'];
+  const codes = ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8', 'A9', 'A10'];
   const rows = D.flatMap((d, k) => codes.map((b, j) => ({ d, b, i:'Domestic', m:'Regular', bv:(j + 1) * 1000 * (k + 1), sv:500 * k, bl:(j + 1) * (k + 1), sl:k, bf:1, sf:1 })));
   const c: FlowContext = { rows:flowRows(rows, D.length, d => at.get(d) ?? -1), dates:D, close:D.map(() => 100), volume:D.map(() => 1), insider:[], classification:{} };
   const p = { brokers:codes, unit:'lot', boards:['Regular'], start:D[0] };
-  it('FL52 alone stops at 5 lines; computed 5 at a time it has all 7, each the same line as alone', () => {
-    expect(Object.keys(computeFlow('FL52', c, p))).toHaveLength(5);
+  it('FL52 alone stops at 7 lines; computed 7 at a time it has all 10, each the same line as alone', () => {
+    expect(Object.keys(computeFlow('FL52', c, p))).toHaveLength(7);
     const all = inventoryInChunks(codes, part => computeFlow('FL52', c, { ...p, brokers:part }));
     expect(Object.keys(all)).toEqual(codes);
     for (const b of codes) expect(all[b]).toEqual(computeFlow('FL52', c, { ...p, brokers:[b] })[b]);

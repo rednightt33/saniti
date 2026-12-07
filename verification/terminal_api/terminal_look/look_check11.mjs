@@ -209,15 +209,24 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
   await ctx.close() }
 /* EXEC-INV-AUTO (user 2026-12-07, "B, B"; AGENTS.md "EDGE Terminal look": a new switch and control row enter the check):
    - each box's period is one switch "Select on chart" (track 30 x 17, knob 13, the knob in the middle of its track, off
-     by default), its head one line, the Auto control of FL52 included once its list is the user's;
+     by default), its head one line, the Auto control of FL52 included;
    - the choices mark the selected one with a 2 px underline in the text colour (the others none), bold; Cost lines is a
      checkbox;
    - a box's height is its content's (no empty space under the rows): Top 3 shorter than Top 10, the last row's bottom at
      the box's bottom (2 px for the border), unless the box reached the pane and scrolls;
    - the legend row of FL51 and FL52 has a box button between Save as preset and Remove, on the row's line, pressed while
      the box shows; it hides and shows the box; a row without a box has none;
-   - the right panel's Broker inventory starts with 7 brokers on Auto; after a chip's × the Auto control shows after the
-     chips (in the chips' grid: a row's line, a column's start, a chip's height), and brings 7 back. */
+   - EXEC-TERMINAL-INV-UI (user 2026-12-07, B and "A, ketiganya"): the lists keep the user's brokers and add the rule's,
+     marked "auto". FL52's box starts with the rule's 7, each with its auto mark (a 14 px tag in the row's line, its text
+     in its middle); a click on a mark keeps the broker (its mark goes); × takes brokers off; after the view moves the
+     brokers taken off are not back and the kept one stays; Auto (always on the head line) takes the added ones off and
+     adds the rule's again, the kept one first;
+   - the right panel's Broker inventory: 7 chips, each with its auto mark on its top border (inside its width, over no
+     other chip; no value cut); Auto always after the chips
+     (in the chips' grid: a row's line, a column's start, a chip's height, its text centred); a mark's click keeps the
+     broker; × leaves 6; Auto brings 7 back with the kept one first;
+   - FL23 in its pane: 7 lines (was 5), its legend names each broker with the auto mark of the added ones, its row has an
+     Auto button (between Save as preset and Remove), and a click on a mark keeps that broker. */
 { const ctx = await b.newContext({ viewport:{ width:1440, height:1300 } }), p = await ctx.newPage(); p.on('pageerror', e => errs.push('inv ' + e.message));   // a tall window: the price pane holds the boxes unscrolled beside FL03's pane
   await p.addInitScript(() => { if (!sessionStorage.getItem('i')) { sessionStorage.setItem('i', '1'); localStorage.setItem('ml.broker.collapsed', '0');
     localStorage.setItem('ml.ind.v1', JSON.stringify([{ def:'FL03', params:{} }, { def:'FL51', params:{ lines:true } }, { def:'FL52', params:{} }])) } });
@@ -232,30 +241,52 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
   for (const d of ['FL51', 'FL52']) { const s = I[d] = await sw(d);
     check(`${d} box: one switch "Select on chart", off, 30 x 17 track, 13 px knob in its middle, head one line`, !!s && s.role === 'switch' && s.on === 'false' && s.text === 'Select on chart'
       && s.track[0] === 30 && s.track[1] === 17 && s.knob[0] === 13 && s.knob[1] === 13 && Math.abs(s.dy) <= 0.5 && Math.abs(s.left - 2) <= 0.5 && s.headLines === 1 && s.acts === 1, s) }
-  I.seg = await p.evaluate(() => [...document.querySelectorAll('.ind-box[data-def="FL51"] .ldb-seg .ldb-btn')].map(x => { const cs = getComputedStyle(x);
-    return [x.textContent, x.classList.contains('on'), cs.borderBottomWidth, cs.borderBottomColor, cs.color, cs.fontWeight] }));
-  I.text = await p.evaluate(() => getComputedStyle(document.querySelector('.ind-box .ldb-head b')).color);
-  check('Loaders choices: the selected one underlined 2 px in the text colour and bold, the others not', I.seg.length >= 8 && I.seg.every(([, on, w, c, col, fw]) => on
-    ? w === '2px' && c === I.text && col === I.text && +fw >= 600 : c === 'rgba(0, 0, 0, 0)' || c === 'transparent'), I.seg);
+  /* the user's option 4 of 2026-12-07 (commit 0af0b2ca): Show, Top and Investor are compact dropdowns, the name and the
+     value in one font size on one line (the underlined choices before it) */
+  I.seg = await p.evaluate(() => [...document.querySelectorAll('.ind-box[data-def="FL51"] .ldb-dd')].map(x => { const n = x.querySelector('.ldb-dd-n'), v = x.querySelector('.ldb-dd-v'), mid = e => { const q = e.getBoundingClientRect(); return q.top + q.height / 2 };
+    return [n.textContent, v.textContent, getComputedStyle(n).fontSize, getComputedStyle(v).fontSize, +(mid(n) - mid(v)).toFixed(2), !!x.querySelector('select[data-param]')] }));
+  check('Loaders choices: Show, Top and Investor as dropdowns, name and value in one font size on one line', I.seg.map(x => x[0]).join() === 'Show,Top,Investor'
+    && I.seg.every(([, , fn, fv, dy, sel]) => fn === fv && Math.abs(dy) <= 0.5 && sel), I.seg);
   I.chk = await p.evaluate(() => { const c = document.querySelector('.ind-box[data-def="FL51"] .ldb-chk input'); return c ? { type:c.type, on:c.checked, text:c.parentElement.textContent.trim() } : null });
   check('Loaders Cost lines is a checkbox, on', !!I.chk && I.chk.type === 'checkbox' && I.chk.on && I.chk.text === 'Cost lines', I.chk);
   /* the box fits its content */
   const fit = def => p.evaluate(d => { const box = document.querySelector(`.ind-box[data-def="${d}"]`), sc = box.querySelector('.ldb-scroll'), last = sc.lastElementChild.getBoundingClientRect(), r = box.getBoundingClientRect();
     return { h:Math.round(r.height), gap:+(r.bottom - last.bottom).toFixed(1), scrolls:sc.scrollHeight > sc.clientHeight + 1, rows:box.querySelectorAll('.ldb-t tbody tr:not(.ldb-grp)').length } }, def);
-  const top = async n => { await p.click(`.ind-box[data-def="FL51"] [data-param="top"][data-v="${n}"]`); await p.waitForTimeout(400); return fit('FL51') };
+  const top = async n => { await p.selectOption('.ind-box[data-def="FL51"] select[data-param="top"]', n); await p.waitForTimeout(400); return fit('FL51') };
   I.top10 = await top('10'); await p.screenshot({ path:`${SP}/look11_inv_loaders_top10.png`, clip:await p.locator('.ind-box[data-def="FL51"]').boundingBox() });
   I.top3 = await top('3'); await p.screenshot({ path:`${SP}/look11_inv_loaders_top3.png`, clip:await p.locator('.ind-box[data-def="FL51"]').boundingBox() });
   check('Loaders box fits its rows: Top 3 shorter than Top 10, no space under the last row', I.top3.h < I.top10.h && I.top3.gap <= 2 && (I.top10.scrolls || I.top10.gap <= 2) && !I.top3.scrolls, I);
-  I.inv7 = await fit('FL52');
-  for (let k = 0; k < 4; k++) { await p.click('.ind-box[data-def="FL52"] [data-rmb]'); await p.waitForTimeout(250) }
+  /* FL52's box: the rule's 7 marked auto, Keep, ×, the view moved, Auto */
+  const invBox = () => p.evaluate(() => { const box = document.querySelector('.ind-box[data-def="FL52"]'), mid = e => { const q = e.getBoundingClientRect(); return q.top + q.height / 2 };
+    const rows = [...box.querySelectorAll('.ldb-t tbody tr')].map(tr => { const code = tr.querySelector('.ldb-b')?.textContent, am = tr.querySelector('.ldb-am');
+      return { code, auto:!!am, h:am ? Math.round(am.getBoundingClientRect().height) : null, dy:am ? +(mid(am) - mid(tr.querySelector('.ldb-b'))).toFixed(2) : null } });
+    const a = box.querySelector('.ldb-head .ldb-auto');
+    return { rows, auto:!!a, autoLine:a ? new Set([...box.querySelector('.ldb-acts').children].map(c => Math.round(mid(c)))).size : null } });
+  I.inv7 = await fit('FL52'); I.box0 = await invBox();
+  I.amInk = await ink(p, '.ind-box[data-def="FL52"] .ldb-am');
+  check('Broker Inventory box: the rule\'s 7, each marked auto (14 px, in the row\'s line, its text centred), Auto on the head line', I.inv7.rows === 7 && I.box0.rows.every(r => r.auto && r.h === 14 && Math.abs(r.dy) <= 0.5)
+    && I.box0.auto && I.box0.autoLine === 1 && (!I.amInk || Math.abs(I.amInk.above - I.amInk.below) <= 1), [I.inv7, I.box0, I.amInk]);
+  const kept = I.box0.rows[1].code;
+  await p.click('.ind-box[data-def="FL52"] tbody tr:nth-child(2) .ldb-am'); await p.waitForTimeout(300); I.box1 = await invBox();
+  check('Keep: a click on the auto mark keeps the broker (its mark goes, the others keep theirs)', I.box1.rows.length === 7 && I.box1.rows.find(r => r.code === kept)?.auto === false
+    && I.box1.rows.filter(r => r.auto).length === 6, I.box1);
+  const gone = [];
+  for (let k = 0; k < 3; k++) { const c = await p.evaluate(kp => [...document.querySelectorAll('.ind-box[data-def="FL52"] tbody tr')].find(tr => tr.querySelector('.ldb-b').textContent !== kp)?.querySelector('[data-rmb]')?.dataset.rmb, kept);
+    gone.push(c); await p.click(`.ind-box[data-def="FL52"] [data-rmb="${c}"]`); await p.waitForTimeout(250) }
   I.inv3 = await fit('FL52'); I.inv3.sw = await sw('FL52');
-  I.inv3.auto = await p.evaluate(() => !!document.querySelector('.ind-box[data-def="FL52"] .ldb-auto'));
   await p.screenshot({ path:`${SP}/look11_inv_fl52_user3.png`, clip:await p.locator('.ind-box[data-def="FL52"]').boundingBox() });
-  check('Broker Inventory box: 7 on Auto, 3 after three removals shorter, fitted, Auto shown on the head line', I.inv7.rows === 7 && I.inv3.rows === 3 && I.inv3.h < I.inv7.h
-    && I.inv7.gap <= 2 && I.inv3.gap <= 2 && I.inv3.auto && I.inv3.sw.headLines === 1 && I.inv3.sw.acts === 1, I);
-  await p.click('.ind-box[data-def="FL52"] .ldb-auto'); await p.waitForTimeout(400);
-  I.back = await fit('FL52');
-  check('Broker Inventory Auto brings the 7 back', I.back.rows === 7 && !(await p.$('.ind-box[data-def="FL52"] .ldb-auto')), I.back);
+  check('Broker Inventory box: 4 after three removals, shorter, fitted, Auto and the switch on the head line', I.inv3.rows === 4 && I.inv3.h < I.inv7.h
+    && I.inv7.gap <= 2 && I.inv3.gap <= 2 && I.inv3.sw.headLines === 1 && I.inv3.sw.acts === 1, I);
+  /* the view moves (zoomed out): the rule's brokers of the new view are added; the ones taken off are not */
+  const cb = await p.locator('#chart').boundingBox(); await p.mouse.move(cb.x + cb.width * 0.5, cb.y + cb.height * 0.4);
+  for (let k = 0; k < 4; k++) { await p.mouse.wheel(0, 400); await p.waitForTimeout(80) }
+  await p.mouse.move(cb.x + cb.width + 40, cb.y + 10); await p.waitForTimeout(1400); I.box2 = await invBox();
+  await p.screenshot({ path:`${SP}/look11_inv_fl52_saved_auto.png`, clip:await p.locator('.ind-box[data-def="FL52"]').boundingBox() });
+  check('after the view moves: the kept broker stays, the ones taken off are not added again, at most 10', I.box2.rows.some(r => r.code === kept && !r.auto)
+    && !I.box2.rows.some(r => gone.includes(r.code)) && I.box2.rows.length >= 4 && I.box2.rows.length <= 10, { gone, kept, box2:I.box2 });
+  await p.click('.ind-box[data-def="FL52"] .ldb-auto'); await p.waitForTimeout(400); I.box3 = await invBox();
+  check('Auto: the kept broker first, the rule\'s brokers of the view after it, marked auto', I.box3.rows[0]?.code === kept && !I.box3.rows[0].auto && I.box3.rows.length >= 7
+    && I.box3.rows.slice(1).every(r => r.auto), I.box3);
   /* the legend's box button */
   const leg = def => p.evaluate(d => { const r = document.querySelector(`.ind-row[data-def="${d}"]`); if (!r) return null; const acts = [...r.querySelectorAll(':scope > [data-act]')].map(x => x.dataset.act);
     const bx = r.querySelector(':scope > [data-act="box"]'), del = r.querySelector(':scope > [data-act="del"]'), mid = e => { const q = e.getBoundingClientRect(); return q.top + q.height / 2 };
@@ -277,17 +308,45 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
     /* the chips sit in a grid of three: Auto after the last chip, in a chip's row line (its middle on a row's middle) and
        its start on a column's start */
     const rows = [...new Set(chips.map(mid))], last = chips.at(-1);
-    return { n:chips.length, hint:document.getElementById('invHint').textContent, auto:a ? { h:Math.round(a.getBoundingClientRect().height),
+    return { n:chips.length, codes:chips.map(c => c.dataset.b), clipped:chips.some(c => { const v = c.querySelector('b'); return v.scrollWidth > v.clientWidth + 0.5 }), marks:chips.map(c => { const m = c.querySelector('.rp-am'); if (!m) return null; const q = m.getBoundingClientRect(), r = c.getBoundingClientRect();
+        return [Math.round(q.height), +(mid(m) - r.top).toFixed(2), q.left >= r.left && q.right <= r.right] }),
+      overlap:chips.some(c => chips.some(d => c !== d && (() => { const m = c.querySelector('.rp-am')?.getBoundingClientRect(), r = d.getBoundingClientRect(); return !!m && m.left < r.right && m.right > r.left && m.top < r.bottom && m.bottom > r.top })())),
+      hint:document.getElementById('invHint').textContent, auto:a ? { h:Math.round(a.getBoundingClientRect().height),
       dy:+Math.min(...rows.map(m => Math.abs(m - mid(a))), Math.abs(mid(last) + (rows.length > 1 ? rows[1] - rows[0] : 26) - mid(a))).toFixed(2),
       dx:+Math.min(...chips.map(c => Math.abs(c.getBoundingClientRect().left - a.getBoundingClientRect().left))).toFixed(2), after:a.getBoundingClientRect().top >= last.getBoundingClientRect().top - 1 } : null } });
   I.panel = await panel(); await p.screenshot({ path:`${SP}/look11_inv_panel.png`, clip:await inv.boundingBox() });
-  await p.click('#invLegend [data-rm]'); await p.waitForTimeout(300); I.panelUser = await panel();
-  await p.screenshot({ path:`${SP}/look11_inv_panel_user.png`, clip:await inv.boundingBox() });
   I.autoInk = await ink(p, '#invLegend .rp-auto');
+  check('right panel Broker inventory: 7 chips each marked auto (12 px, its middle on the chip\'s top border, inside the chip\'s width, over no other chip), no value cut, Auto after the chips at a chip\'s height and line, its text centred',
+    I.panel.n === 7 && I.panel.marks.every(m => m && m[0] === 12 && Math.abs(m[1]) <= 0.5 && m[2]) && !I.panel.overlap && !I.panel.clipped && !!I.panel.auto && I.panel.auto.h === 22 && I.panel.auto.dy <= 0.5 && I.panel.auto.dx <= 1 && I.panel.auto.after
+    && (!I.autoInk || Math.abs(I.autoInk.above - I.autoInk.below) <= 1), I);
+  const pk = I.panel.codes[2];
+  await p.click('#invLegend .rp-chip:nth-child(3) .rp-am'); await p.waitForTimeout(300); I.panelKeep = await panel();
+  await p.click('#invLegend .rp-chip:nth-child(7) [data-rm]', { force:true }); await p.waitForTimeout(300); I.panelUser = await panel();
+  await p.screenshot({ path:`${SP}/look11_inv_panel_user.png`, clip:await inv.boundingBox() });
   await p.click('#invLegend .rp-auto'); await p.waitForTimeout(300); I.panelBack = await panel();
-  check('right panel Broker inventory: 7 on Auto; after a ×, Auto after the chips at a chip\'s height and line, its text centred; Auto brings 7 back',
-    I.panel.n === 7 && / · Auto · /.test(I.panel.hint) && !I.panel.auto && I.panelUser.n === 6 && !!I.panelUser.auto && I.panelUser.auto.h === 22 && I.panelUser.auto.dy <= 0.5 && I.panelUser.auto.dx <= 1 && I.panelUser.auto.after
-    && !/Auto/.test(I.panelUser.hint) && (!I.autoInk || Math.abs(I.autoInk.above - I.autoInk.below) <= 1) && I.panelBack.n === 7 && !I.panelBack.auto, I);
+  check('right panel: Keep takes the mark off, × leaves 6, Auto brings 7 back with the kept broker first',
+    I.panelKeep.marks[I.panelKeep.codes.indexOf(pk)] === null && I.panelKeep.marks.filter(Boolean).length === 6 && I.panelUser.n === 6
+    && I.panelBack.n === 7 && I.panelBack.codes[0] === pk && I.panelBack.marks[0] === null, I);
+  await ctx.close() }
+/* EXEC-TERMINAL-INV-UI: FL23 in its pane, 7 lines, its legend's auto marks and its row's Auto */
+{ const ctx = await b.newContext({ viewport:{ width:1440, height:1000 } }), p = await ctx.newPage(); p.on('pageerror', e => errs.push('fl23 ' + e.message));
+  await p.addInitScript(() => { if (!sessionStorage.getItem('f')) { sessionStorage.setItem('f', '1'); localStorage.setItem('ml.ind.v1', JSON.stringify([{ def:'FL23', params:{} }])) } });
+  await p.goto(origin + '/terminal-app/'); await p.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 }); await p.waitForTimeout(3500);
+  const I = R.fl23 = {};
+  const row = () => p.evaluate(() => { const r = document.querySelector('.ind-row[data-def="FL23"]'); if (!r) return null; const mid = e => { const q = e.getBoundingClientRect(); return q.top + q.height / 2 };
+    const labels = [...r.querySelectorAll(':scope > b .ind-ok')].map(x => x.textContent), marks = [...r.querySelectorAll(':scope > b .ind-am')];
+    return { labels, marks:marks.map(m => [m.dataset.b, Math.round(m.getBoundingClientRect().height), +(mid(m) - mid(m.previousElementSibling)).toFixed(2)]),
+      acts:[...r.querySelectorAll(':scope > [data-act]')].map(x => x.dataset.act) } });
+  /* the legend reads the candle under the pointer (the last candles have no broker data yet): a candle in the middle */
+  const cb = await p.locator('#chart').boundingBox(), at = async () => { await p.mouse.move(cb.x + cb.width * 0.6, cb.y + cb.height * 0.5); await p.waitForTimeout(300) };
+  await at(); I.row = await row();
+  const pane = await p.evaluate(() => { const r = document.querySelector('.ind-row[data-def="FL23"]').getBoundingClientRect(); return { x:0, y:Math.max(0, r.top - 8), width:1440, height:260 } });
+  await p.screenshot({ path:`${SP}/look11_fl23_pane.png`, clip:pane });
+  check('FL23: 7 lines (the rule\'s, marked auto: 14 px, in the label\'s line), an Auto button before Remove', !!I.row && I.row.labels.filter(x => x !== 'Total').length === 7
+    && I.row.marks.length === 7 && I.row.marks.every(m => m[1] === 14 && Math.abs(m[2]) <= 0.5) && I.row.acts.indexOf('repick') > 0 && I.row.acts[I.row.acts.indexOf('repick') + 1] === 'del', I.row);
+  const kb = I.row?.marks[0]?.[0];
+  if (kb) { await p.evaluate(b => document.querySelector(`.ind-row[data-def="FL23"] .ind-am[data-b="${b}"]`).click(), kb); await p.waitForTimeout(400); await at(); I.kept = await row() }
+  check('FL23: a click on a mark keeps that broker (its mark goes)', !!I.kept && I.kept.labels.includes(kb) && !I.kept.marks.some(m => m[0] === kb) && I.kept.marks.length === 6, I.kept);
   await ctx.close() }
 /* EXEC-PINE-INDICATORS, checker round 1 (2026-11-23, C-3; AGENTS.md "EDGE Terminal look": a new control row enters the
    check): the colour box of an indicator drawn on the price chart (Bollinger Bands' last line, the box with Opacity,
