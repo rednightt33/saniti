@@ -20,6 +20,24 @@ Aturan:
 
 Kode masalah (M, P, S, G, W, R, C, D) merujuk ke `ERRORS_AND_SOLUTIONS.md`.
 
+## MULTI-TIMEFRAME — Backtest dan Screener memakai timeframe intraday (5m, 15m, 1h, 4h) selain harian (arah disetujui 2026-12-07; rencana eksekusi belum ditulis, belum "go")
+
+**Konteks (diperiksa 2026-12-07 di `main` 37ef9a05):** bar intraday ada di `price_stock_idx_intraday_{5m,15m,1h,4h}`
+(sudah disesuaikan split, diperbarui sekali sehari 17:30 WIB oleh `idx-intraday-cron`); hampir semua saham tercakup
+sejak Apr 2024 (1h, 4h), Nov 2025 (15m), Jul 2026 (5m). Publisher sudah menerbitkan berkas intraday per saham dan
+terminal-api `/bundle` menerima `timeframe`, tetapi yang memakainya baru Terminal. Backtest meminta dataset `price`
+harian saja (`apps/backtest-worker/src/run.ts:140`, `:248`) dan statistiknya menganggap 252 bar per tahun
+(`apps/edge-bff/backtest/src/core/stats.ts:58-72`); Screener membaca berkas penampang harian `xsection/price`.
+
+**Jawaban user, 2026-12-07:** "semua" (semua timeframe di Backtest dan Screener); "2A" (nilai broker/Flow dan aksi
+korporasi hari H baru boleh dipakai mulai bar pertama hari H+1, supaya tidak bocor look-ahead); "3 yes, for now ini dulu"
+(Screener intraday membaca bar terakhir yang selesai dari data akhir hari; data real time menyusul lewat pipeline lain);
+"4 C" (Backtest dan Screener dikerjakan bersamaan). Juga: "sebentar lagi akan ada pipeline atau update di mana
+pengambilan data secara real time. Now, we need to ensure that the system is ready for it."
+
+**Terbuka:** rencana eksekusi (tahapan, tes, gerbang look-ahead untuk intraday, uji di dev) ditulis dan diajukan untuk
+"go"; kesiapan untuk data real time (sumber harga Backtest/Screener di balik satu antarmuka) ikut di rencana itu.
+
 ## SECTOR-ANALYSIS — dipindah ke `EXEC.md` EXEC-SECTOR-ANALYSIS (2026-11-26)
 
 ## RADAR — halaman Radar untuk library screener S1-S8 (desain disetujui 2026-11-12 s.d. 2026-11-14; rancangan, belum "go")
