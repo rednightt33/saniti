@@ -204,7 +204,8 @@ svg{flex:none}
 .tbl.lbt td.hid,.tbl.lbt th.hid{padding:0;border:0}
 /* C1207: a header wider than its column's figures wraps when the table would pass its box (table.ts fitCols); a table
    still wider than its box fades on the side that has more columns (D02); the hidden box measures the columns */
-.tbl.lbt th.wr{white-space:normal;line-height:1.25;padding-top:3px;padding-bottom:3px;text-overflow:clip}
+.tbl.lbt th.wr{line-height:1.25;padding-top:3px;padding-bottom:3px;text-overflow:clip}
+.tbl.lbt th.wr .lb{white-space:normal}
 .tbh{position:relative;display:flex;flex-direction:column}
 .tbh>.tw{flex:1 1 0;min-height:0;height:auto}.tbh>.tnote{flex:none}
 /* the sort mark keeps its room on a narrow header: the label is cut first (C1207-E08's mechanism) */

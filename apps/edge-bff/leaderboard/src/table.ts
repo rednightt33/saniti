@@ -222,28 +222,27 @@ export function drawTable<R>(host: HTMLElement, o: TableSpec<R>, onPick: (t: str
     const wide = (h: string) => { const x = textOf(h); let n = seen.get(x); if (n === undefined) { n = g ? g.measureText(x).width : x.length; seen.set(x, n) } return n };
     const best = live.map(() => [] as { h: string; n: number }[]);
     for (const r of cand) live.forEach(({ c }, j) => { const h = c.html(r), n = wide(h), t = best[j]; if (t.length < 3 || n > t[t.length - 1].n) { t.push({ h, n }); t.sort((x, y) => y.n - x.n); if (t.length > 3) t.pop() } });
-    // a header's room: its label (on one line, on two, down to its longest word) and beside it the widest sort mark's
-    // (" ▼3", measured; the page's headers leave it free as --mk), so neither is ever cut
-    const mark = '<span class="ar"> ▼3</span>', box = document.createElement('div');
+    // a header's room: its label (on one line, on two, down to its longest word), its padding and the widest sort mark
+    // (" ▼3", measured once; the page's headers leave it free as --mk), so neither the label nor the mark is ever cut
+    const box = document.createElement('div');
     box.className = 'tfit'; box.setAttribute('aria-hidden', 'true');
-    box.innerHTML = `<table class="tbl lbt"><thead><tr>${live.map(({ c }) => `<th class="sort${c.l ? ' l' : ''}">${esc(c.label)}${mark}</th>`).join('')}</tr></thead></table>`
-      + `<table class="tbl lbt"><thead><tr>${live.map(({ c }) => `<th class="sort${c.l ? ' l' : ''}"><span class="mw">${esc(c.label)}</span><span class="mp mk ar"> ▼3</span>${split(c.label).map(([a, b]) => `<span class="mp">${esc(a)}</span><span class="mp">${esc(b)}</span>`).join('')}</th>`).join('')}</tr></thead></table>`
+    box.innerHTML = `<table class="tbl lbt"><thead><tr>${live.map(({ c }) => `<th class="sort${c.l ? ' l' : ''}"><span class="mp">${esc(c.label)}</span><span class="mw">${esc(c.label)}</span><span class="mp mk ar">&nbsp;▼3</span>${split(c.label).map(([a, b]) => `<span class="mp">${esc(a)}</span><span class="mp">${esc(b)}</span>`).join('')}</th>`).join('')}</tr></thead></table>`
       + `<table class="tbl lbt"><tbody>${[0, 1, 2].map(k => `<tr>${best.map(t => (t.length ? (t[k] ?? t[0]).h : '<td></td>')).join('')}</tr>`).join('')}</tbody></table>`;
     host.appendChild(box);
-    const wOf = (k: number, s: string) => [...box.children[k].querySelectorAll(s)].map(x => Math.ceil(x.getBoundingClientRect().width));
-    const H = wOf(0, 'th'), B = wOf(2, 'tr:first-child > td'), Hm: number[] = [], H2: number[] = [];
-    box.children[1].querySelectorAll('th').forEach((th, j) => {
-      const cs = getComputedStyle(th), sw = (e: Element) => e.getBoundingClientRect().width, mk = Math.ceil(sw(th.querySelector('.mk') as Element)) + 1;
-      const pad = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + mk, mp = [...th.querySelectorAll('.mp:not(.mk)')].map(sw);
-      if (!j) table.style.setProperty('--mk', `${mk}px`);
-      let two = Infinity; for (let k = 0; k + 1 < mp.length; k += 2) two = Math.min(two, Math.max(mp[k], mp[k + 1]));
-      Hm[j] = Math.ceil(sw(th.querySelector('.mw') as Element) + pad); H2[j] = Number.isFinite(two) ? Math.ceil(two + pad) : H[j];
+    const sw = (e: Element) => e.getBoundingClientRect().width;
+    const B = [...box.children[1].querySelectorAll('tr:first-child > td')].map(x => Math.ceil(sw(x))), H: number[] = [], Hm: number[] = [], H2: number[] = [];
+    const ths = [...box.children[0].querySelectorAll('th')], mk = ths.length ? Math.ceil(sw(ths[0].querySelector('.mk') as Element)) + 1 : 0;
+    ths.forEach((th, j) => {
+      const cs = getComputedStyle(th), pad = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + mk, mp = [...th.querySelectorAll('.mp:not(.mk)')].map(sw);
+      let two = Infinity; for (let k = 1; k + 1 < mp.length; k += 2) two = Math.min(two, Math.max(mp[k], mp[k + 1]));
+      H[j] = Math.ceil(mp[0] + pad); Hm[j] = Math.ceil(sw(th.querySelector('.mw') as Element) + pad); H2[j] = Number.isFinite(two) ? Math.ceil(two + pad) : H[j];
     });
     box.remove();
+    if (mk) table.style.setProperty('--mk', `${mk}px`);
     if (!H.some(x => x > 0) || B.length !== live.length) return;           // not laid out (hidden): the widths stay as specified
     const { w, wrap } = fitCols(live.map(({ c }, j) => ({ spec: c.w, head: H[j] + 1, headTwo: H2[j] + 1, headMin: Hm[j] + 1, body: B[j] + 1, cut: c.cut })), tw.clientWidth);
-    const cols = table.querySelectorAll<HTMLElement>('col'), ths = table.querySelectorAll<HTMLElement>('thead th');
-    live.forEach(({ i }, j) => { cols[i].style.width = `${w[j]}px`; ths[i].classList.toggle('wr', wrap[j]) });
+    const cols = table.querySelectorAll<HTMLElement>('col'), heads = table.querySelectorAll<HTMLElement>('thead th');
+    live.forEach(({ i }, j) => { cols[i].style.width = `${w[j]}px`; heads[i].classList.toggle('wr', wrap[j]) });
     table.style.minWidth = `${w.reduce((s, x) => s + x, 0)}px`;
     cue();
   }
