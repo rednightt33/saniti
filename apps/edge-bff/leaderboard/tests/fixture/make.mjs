@@ -8,6 +8,7 @@ import { join } from 'node:path';
 
 export function rng(seed) { let s = seed >>> 0 || 1; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296) }
 const SECTORS = ['Financials', 'Energy', 'Basic Materials', 'Industrials', 'Consumer Non-Cyclicals', 'Consumer Cyclicals', 'Healthcare', 'Property & Real Estate', 'Technology', 'Infrastructures', 'Transportation & Logistic', 'Other'];
+const INDUSTRIES = ['Banks', 'Coal', 'Telecommunication Service', 'Retailing', 'Property Development', 'Software & IT Services'];
 const BROKERS = ['AK', 'BK', 'CC', 'DH', 'KZ', 'NI', 'PD', 'RX', 'XL', 'YP', 'YU', 'ZP', 'MG', 'DX', 'HP', 'CS', 'AI', 'TP', 'GR', 'LG'];
 /** weekdays ending at `end` (count of them) */
 export function weekdays(end, count) {
@@ -45,7 +46,8 @@ export function build(o = {}) {
     const col = f => tickers.map((_, i) => f(i));
     const fs = (i, k) => sum(fnet[i], E - k + 1, E), val = (i, k) => size[i] * k * (0.8 + r() * 0.4);
     const st = { t: tickers, close: col(i => close[i][allP.indexOf(BD)]), r1d: col(() => (r() - 0.5) * 6), r5d: col(() => (r() - 0.5) * 14), r1m: col(() => (r() - 0.5) * 30), size: col(i => size[i]),
-      value_1d: col(i => val(i, 1)), value_5d: col(i => val(i, 5)), value_1m: col(i => val(i, 20)), fnet_1d: col(i => fs(i, 1)), fnet_5d: col(i => fs(i, 5)), fnet_1m: col(i => fs(i, 20)) };
+      value_1d: col(i => val(i, 1)), value_5d: col(i => val(i, 5)), value_10d: col(i => val(i, 10)), value_1m: col(i => val(i, 20)),
+      industry: col(i => (i % 9 === 8 ? null : INDUSTRIES[i % INDUSTRIES.length])), fnet_1d: col(i => fs(i, 1)), fnet_5d: col(i => fs(i, 5)), fnet_1m: col(i => fs(i, 20)) };
     st.fnv_5d = col(i => (st.fnet_5d[i] / st.value_5d[i]) * 100); st.fnv_1m = col(i => (st.fnet_1m[i] / st.value_1m[i]) * 100);
     for (const k of ['fbuy_1d', 'fsell_1d', 'fbuy_5d', 'fsell_5d', 'dbuy_1d', 'dsell_1d', 'dbuy_5d', 'dsell_5d']) st[k] = col(i => size[i] * (k.endsWith('5d') ? 5 : 1) * (0.1 + r() * 0.4));
     for (const w of ['1d', '5d', '10d']) { st[`top3_score_${w}`] = col(() => (r() - 0.5) * 30); st[`top3_buyers_${w}`] = col(pick3); st[`top3_sellers_${w}`] = col(pick3) }

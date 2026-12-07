@@ -87,7 +87,7 @@ export const W = {
     title: (g: string) => `Top net ${g} buy / sell`, sides: ['Net buy', 'Net sell'], sideSub: ['Ranked by net · highest first', 'Ranked by net · lowest first'],
     views: { list: 'Table', tm: 'Map' },
     short: (w: string, c: string, g: string) => `${g} buy − sell over ${w === 'c' ? c : sess(w)}`,
-    foot: (g: string) => `Net ${g} = ${g} buy − ${g} sell (Rp), Regular board · tag = net ÷ value traded (20-session average × sessions)`,
+    foot: (g: string) => `Net ${g} = ${g} buy − ${g} sell (Rp), Regular board · tag = net ÷ value traded over the same broker dates`,
     total: (n: number) => `Total of the ${n} shown`,
     read: 'Rupiah net is led by the largest stocks. The tag (net ÷ value traded) shows the flow relative to the stock\'s own trading.',
     ex: (t: string, v: string, w: string, p: string) => `${t} had ${v} net over ${w}, ${p} of its value traded`,
@@ -148,7 +148,7 @@ export const W = {
   },
   p3: {
     title: 'Net flow by sector', short: (w: string, c: string) => `Group net by sector · ${wl(w, c)}`,
-    foot: 'Net = sum of the group\'s net over the sector\'s stocks · tag = net ÷ the sector\'s value traded (20-session average × sessions) · pctl = against the sector\'s own windows of the same length in the previous 252 sessions (at least 60)',
+    foot: 'Net = sum of the group\'s net over the sector\'s stocks · tag = net ÷ the sector\'s value traded over the same broker dates · pctl = against the sector\'s own windows of the same length in the previous 252 sessions (at least 60)',
     read: 'Bars point right for net buying, left for net selling. The percentage shows the net against the sector\'s own value traded; the dot shows where this window sits in the sector\'s own year.',
     cols: { s: 'Sector', net: 'Net', nv: '÷ value', p: 'Pctl' },
   },
@@ -207,7 +207,7 @@ export const W = {
   b2: {
     title: 'Largest non-regular value', sides: ['Rank 1–10', 'Rank 11–20'], sideSub: ['Value · highest first', 'Value · next 10'],
     short: (b: string, w: string, c: string) => `Stocks with the most ${b} value · ${wl(w, c)}`,
-    foot: (b: string) => `Tag = ${b} value ÷ (${b} + Regular value) of the stock · Regular value ≈ 20-session average × sessions`,
+    foot: (b: string) => `Tag = ${b} value ÷ (${b} + Regular value) of the stock · Regular value = value traded over the same broker dates`,
     read: 'The tag shows how much of all trading in the stock went through Nego or Cash; a stock with 60% has most of its value outside the Regular board.',
   },
   b3: {

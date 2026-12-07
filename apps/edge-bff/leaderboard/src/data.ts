@@ -105,7 +105,7 @@ export function readBase(meta: any, series: any, day: any): Base {
   const stocks: Stock[] = tick.map((t, i) => ({
     t, name: name.get(t) ?? t, sector: sec.get(t) ?? W.otherSector, industry: s(st.industry?.[i]),
     close: c('close', i), r1: c('r1d', i), r5: c('r5d', i), r20: c('r1m', i), size: c('size', i),
-    v1: c('value_1d', i), v5: c('value_5d', i), v20: c('value_1m', i),
+    v1: c('value_1d', i), v5: c('value_5d', i), v10: c('value_10d', i), v20: c('value_1m', i),
     fn1: c('fnet_1d', i), fn5: c('fnet_5d', i), fn20: c('fnet_1m', i), fnv5: c('fnv_5d', i), fnv20: c('fnv_1m', i),
     fb1: c('fbuy_1d', i), fs1: c('fsell_1d', i), fb5: c('fbuy_5d', i), fs5: c('fsell_5d', i),
     db1: c('dbuy_1d', i), ds1: c('dsell_1d', i), db5: c('dbuy_5d', i), ds5: c('dsell_5d', i),

@@ -14,8 +14,8 @@ export interface Stock {
   close: Num; r1: Num; r5: Num; r20: Num;
   /** the 20-session average value traded at the broker date (Rp) */
   size: Num;
-  /** the value traded over 1, 5, 20 broker dates (Rp) */
-  v1: Num; v5: Num; v20: Num;
+  /** the value traded over 1, 5, 10, 20 broker dates (Rp) */
+  v1: Num; v5: Num; v10: Num; v20: Num;
   /** foreign-client net over 1, 5, 20 broker dates, and its net ÷ value over 5 and 20 (%) */
   fn1: Num; fn5: Num; fn20: Num; fnv5: Num; fnv20: Num;
   /** foreign and domestic gross buy and sell over 1 and 5 broker dates */

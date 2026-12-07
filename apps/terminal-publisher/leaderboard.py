@@ -94,7 +94,8 @@ STAMP_SQL = ("SELECT (SELECT max(finished_at)::text FROM public.\"Monitoring_Sto
              "AND status = 'SUCCESS'), "
              "(SELECT md5(coalesce(string_agg(broker_code || ':' || coalesce(broker_name, '') || ':' || coalesce(broker_type, '') "
              f"|| ':' || coalesce(broker_classification, ''), ',' ORDER BY broker_code), '')) FROM {PROFILE}), "
-             f'(SELECT md5(coalesce(string_agg("Ticker", \',\' ORDER BY "Ticker"), \'\')) FROM {UNIVERSE} '
+             f'(SELECT md5(coalesce(string_agg("Ticker" || \':\' || coalesce("Industry", \'\'), \',\' ORDER BY "Ticker"), \'\')) '
+             f'FROM {UNIVERSE} '
              'WHERE "Security Type" = \'stock\'), '
              '(SELECT md5(coalesce(string_agg(list_key || \':\' || "Ticker", \',\' ORDER BY list_key, "Ticker"), \'\')) '
              'FROM public."Stock_List_Member"), '
@@ -107,7 +108,9 @@ STAMP_SQL = ("SELECT (SELECT max(finished_at)::text FROM public.\"Monitoring_Sto
 PRICE_STAMP_SQL = (f"SELECT count(*), sum(p.close)::text, max(p.ingestion_time)::text FROM {PRICE} AS p "
                    "WHERE p.timeframe = 'Daily' AND p.is_final AND p.date BETWEEN %s AND %s "
                    f'AND p.ticker IN {STOCK_SET}')
-STOCKS_SQL = f'SELECT "Ticker" FROM {UNIVERSE} WHERE "Security Type" = \'stock\' ORDER BY 1'
+# the common stocks with their industry (the page's Universe picker; "Undefined" is no industry, as Broker P&L's meta)
+STOCKS_SQL = f'SELECT "Ticker", "Industry" FROM {UNIVERSE} WHERE "Security Type" = \'stock\' ORDER BY 1'
+UNDEFINED = 'Undefined'
 PROFILE_SQL = f'SELECT broker_code, broker_name, broker_type, broker_classification FROM {PROFILE} ORDER BY 1'
 LISTS_PROBE_SQL = ("SELECT to_regclass('public.\"Stock_List\"') IS NOT NULL "
                    "AND to_regclass('public.\"Stock_List_Member\"') IS NOT NULL")
@@ -142,7 +145,8 @@ CLOSES_SQL = (f'SELECT k.t, k.d::text, p.close::float8 FROM unnest(%s::text[], %
               "ON p.ticker = k.t AND p.date = k.d AND p.timeframe = 'Daily' AND p.is_final")
 CODE = hashlib.md5(Path(__file__).read_bytes()).hexdigest()
 
-DAY_COLUMNS = ('t', 'close', 'r1d', 'r5d', 'r1m', 'size', 'value_1d', 'value_5d', 'value_1m', 'fnet_1d', 'fnet_5d', 'fnet_1m',
+DAY_COLUMNS = ('t', 'industry', 'close', 'r1d', 'r5d', 'r1m', 'size', 'value_1d', 'value_5d', 'value_10d', 'value_1m', 'fnet_1d',
+               'fnet_5d', 'fnet_1m',
                'fnv_5d', 'fnv_1m', 'fbuy_1d', 'fsell_1d', 'fbuy_5d', 'fsell_5d', 'dbuy_1d', 'dsell_1d', 'dbuy_5d', 'dsell_5d',
                'top3_score_1d', 'top3_score_5d', 'top3_score_10d', 'top3_buyers_1d', 'top3_buyers_5d', 'top3_buyers_10d',
                'top3_sellers_1d', 'top3_sellers_5d', 'top3_sellers_10d', 'foreign_z5', 'foreign_pctl5', 'domestic_pctl5',
@@ -159,7 +163,8 @@ MEANS = {
         'windows': 'the broker dates each window sums over (from, to, sessions)',
         'close, r1d, r5d, r1m': 'Feature 01 at broker_date: the final close and the returns over 1, 5 and 20 price sessions (%)',
         'size': 'the 20-session average value traded at broker_date (overview_stock_size, Rp)',
-        'value_<w>': 'Rp: the sum of every Regular buy value over the window (the value traded)',
+        'industry': 'IDX_Stock_Universe.Industry (null for Undefined): the Universe picker\'s Industry group',
+        'value_<w>': 'Rp: the sum of every Regular buy value over the window (the value traded); w = 1d, 5d, 10d, 1m',
         'fnet_<w>': 'Rp: foreign clients\' buy minus sell over the window; Domestic is minus this',
         'fnv_<w>': '%: fnet over value over the same broker dates, x 100',
         'fbuy_<w>, fsell_<w>, dbuy_<w>, dsell_<w>': 'Rp: the foreign (f) and domestic (d) clients\' gross buy and sell',
@@ -312,6 +317,7 @@ def window_figures(rows, classes):
             fb, fs = foreign[n]
             f[f'value_{name}'] = num(total[n], 0)
             f[f'fnet_{name}'] = num(fb - fs, 0) if has[n] else None
+        f['value_10d'] = num(total[10], 0)                 # p5 at 10D: Net / value over the same 10 broker dates
         f['fnv_5d'] = ratio(f['fnet_5d'], f['value_5d'])
         f['fnv_1m'] = ratio(f['fnet_1m'], f['value_1m'])
         for n, name in GROSS_WINDOWS:
@@ -350,8 +356,10 @@ def z_figures(doc, broker_date):
     return out, broker_date, None
 
 
-def day_doc(broker_date, price_date, rnd, sessions, stocks, f01, sizes, figures, zs, z_through, z_note, profile, lists):
-    """leaderboard-day (CONTRACT section 2)."""
+def day_doc(broker_date, price_date, rnd, sessions, stocks, f01, sizes, figures, zs, z_through, z_note, profile, lists,
+            industry=None):
+    """leaderboard-day (CONTRACT section 2). industry: {ticker: industry or None}."""
+    industry = industry or {}
     tickers = sorted(t for t in stocks if t in figures or t in f01)
     windows = {str(n): {'from': sessions[-n], 'to': sessions[-1], 'sessions': n} for n in WINDOWS if len(sessions) >= n}
     col = {c: [] for c in DAY_COLUMNS}
@@ -359,7 +367,7 @@ def day_doc(broker_date, price_date, rnd, sessions, stocks, f01, sizes, figures,
     for t in tickers:
         f, d, z = figures.get(t, {}), f01.get(t), zs.get(t, (None, None, None, None))
         k1, c1 = f.get('conc', {}).get(1, (None, None))
-        row = {'t': t, 'close': num(d[0], 2) if d else None, 'r1d': num(d[1], 4) if d else None,
+        row = {'t': t, 'industry': industry.get(t), 'close': num(d[0], 2) if d else None, 'r1d': num(d[1], 4) if d else None,
                'r5d': num(d[2], 4) if d else None, 'r1m': num(d[3], 4) if d else None, 'size': num(sizes.get(t), 0),
                'foreign_z5': z[0], 'foreign_pctl5': z[1], 'domestic_pctl5': z[2], 'z5_n': z[3],
                'buyers_1d': k1, 'cr3_1d': c1}
@@ -568,7 +576,9 @@ def files(conn, names, lists, stream=None, carry=None, previous=None, present=No
     if broker_date is None:
         return [], [], {'code': CODE}
     sessions = [r[0] for r in conn.execute(SESSIONS_SQL, (NONREG_SESSIONS,)).fetchall()]
-    stocks = [r[0] for r in run(STOCKS_SQL, None)]
+    stock_rows = run(STOCKS_SQL, None)
+    stocks = [r[0] for r in stock_rows]
+    industry = {r[0]: None if r[1] in (None, UNDEFINED) else r[1] for r in stock_rows}
     basis = of_stocks(basis, stocks)
     main = main_stamp(conn, broker_date, sessions, basis)
     price_date = conn.execute(PRICE_DATE_SQL).fetchone()[0]
@@ -600,7 +610,7 @@ def files(conn, names, lists, stream=None, carry=None, previous=None, present=No
     f01 = {r[0]: r[1:] for r in stream(DAY_SQL, (broker_date,))}
     sizes = {t: v for t, v, _ in stream(SIZE_SQL, (broker_date,))}
     day = day_doc(broker_date, price_date, main[2], day_sessions, stocks, f01, sizes, figures, zs, z_through, z_note,
-                  profile, lists_block(run))
+                  profile, lists_block(run), industry)
     # leaderboard-nonreg: the previous file's broker rows are reused whatever moved (they do not depend on the formulas),
     # except in the manual mode and the first run (carry None) or when the file is not there
     nonreg_sessions = sessions[-NONREG_SESSIONS:]

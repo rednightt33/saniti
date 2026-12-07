@@ -28,6 +28,15 @@ describe('windows on a daily series', () => {
     const flat = Array.from({ length: 80 }, () => 1);
     expect(M.pctlOwn(flat, 79, 5)).toBe(0);                        // ties are not below
   });
+  it('the 5-session percentile is the publisher\'s and the worker\'s rule: a window over a missing session is skipped', () => {
+    // the cases of apps/terminal-publisher/tests/test_leaderboard.py and apps/broker-pnl-worker/tests/leaderboard.test.ts
+    // (leaderboard.py zscore printed 86.15 with 65 comparators, 86.67 with 60 after the gap)
+    const s7 = Array.from({ length: 70 }, (_, k) => k % 7), r2 = (v: number | null) => (v === null ? null : Math.round(v * 100) / 100);
+    expect(r2(M.pctlOwn(s7, 69, 5))).toBe(86.15);
+    const gap: (number | null)[] = [...s7]; gap[30] = null;
+    expect(r2(M.pctlOwn(gap, 69, 5))).toBe(86.67);
+    expect(M.pctlOwn([...s7.slice(0, -1), null], 69, 5)).toBeNull();      // no window now
+  });
   it('net ÷ value needs both figures', () => {
     expect(M.netPerValue(10, 100, 2)).toBe(5);
     expect(M.netPerValue(null, 100, 2)).toBeNull();

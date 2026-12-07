@@ -1,7 +1,8 @@
 """LEADERBOARD_FORMULAS.md describes the Leaderboard code (EXEC-LEADERBOARD): its generated section equals the constants,
-columns and fingerprints of apps/terminal-publisher/leaderboard.py and apps/broker-pnl-worker/src/leaderboard.ts
-(scripts/leaderboard_formulas_doc.py --check), the explanation was written for those fingerprints, and the two modules
-apply one z-score and top-3 rule (decision 8: the spec's rule on every panel)."""
+columns and fingerprints of apps/terminal-publisher/leaderboard.py, apps/broker-pnl-worker/src/leaderboard.ts and the
+page's files that compute figures (apps/edge-bff/leaderboard/src) (scripts/leaderboard_formulas_doc.py --check), the
+explanation was written for those fingerprints, and the three places apply one z-score, percentile and top-3 rule
+(decision 8: the spec's rule on every panel)."""
 import subprocess
 import sys
 from pathlib import Path
@@ -34,11 +35,29 @@ def test_the_publisher_and_the_worker_share_the_z_score_and_top3_rule(monkeypatc
     assert any('different rules (Z_MIN 60 against 30)' in p for p in doc.problems(text))
 
 
+def test_the_pages_window_percentile_is_the_z_score_rule(monkeypatch):
+    text = doc.DOC.read_text()
+    page = dict(doc.page_constants(), PCTL_MIN='59')
+    monkeypatch.setattr(doc, 'page_constants', lambda: page)
+    assert any("page's window percentile and the z-score apply different rules (PCTL_MIN 59 against Z_MIN 60" in p
+               for p in doc.problems(text))
+
+
+def test_every_page_file_that_computes_a_figure_is_fingerprinted_and_its_constants_shown():
+    text = doc.DOC.read_text()
+    for f in doc.PAGE_FILES:
+        assert f'page/{f}=' in text and (doc.PAGE / f).exists(), f
+    for name, *_ in doc.PAGE_CONSTANTS:
+        assert f'| `{name}` |' in text, name
+
+
 def test_a_changed_module_is_reported_with_the_way_out(monkeypatch):
     text = doc.DOC.read_text()
-    moved = dict(doc.fingerprints(), **{'src/leaderboard.ts': 'b' * 32})
-    monkeypatch.setattr(doc, 'fingerprints', lambda: moved)
-    assert any('explanation was written for another version of src/leaderboard.ts' in p for p in doc.problems(text))
+    now = doc.fingerprints()
+    for key in ('src/leaderboard.ts', 'page/panels.ts'):        # a worker or a page change without the document fails
+        moved = dict(now, **{key: 'b' * 32})
+        monkeypatch.setattr(doc, 'fingerprints', lambda moved=moved: moved)
+        assert any(f'explanation was written for another version of {key}:' in p for p in doc.problems(text))
     monkeypatch.undo()
     stale = text.replace('| `Z_MIN` | 60 | pembanding minimal; kurang', '| `Z_MIN` | 61 | pembanding minimal; kurang')
     assert any('--write' in p for p in doc.problems(stale))

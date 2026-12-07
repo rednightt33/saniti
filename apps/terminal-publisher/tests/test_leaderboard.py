@@ -76,6 +76,7 @@ CLOSES = {('SMMA', SESSIONS[-1]): 21400.0, ('BMRI', SESSIONS[-1]): 3710.0, ('EFG
 # lot is five new lots), so its crossing at 5,000 before the split is 1,000 on the published prices' basis
 BASIS = [['EFGH', SESSIONS[-6], 'STOCK_SPLIT', 5.0, 'terms', SESSIONS[-1]],
          ['WXYZ', SESSIONS[-3], 'RIGHT_ISSUE', 1.0, 'pending', None]]
+INDUSTRY = {'BBCA': 'Banks', 'TLKM': 'Telecommunication Service', 'ZERO': None}   # others: Undefined
 LISTS = [('LQ45', 'LQ45', '2026-11-09', ['BBCA', 'TLKM']), ('IDX30', 'IDX30', '2026-11-09', [])]
 
 
@@ -116,7 +117,7 @@ class LbConn(FakeConn):
             LB.PRICE_DATE_SQL: lambda: [(self.price_to,)],
             LB.STAMP_SQL: lambda: [(self.round, 'profile', 'stocks', 'lists', 'size', 'f01-' + params[0])],
             LB.PRICE_STAMP_SQL: lambda: [(100, '12345.0', '2026-12-04 10:00:00+00')],
-            LB.STOCKS_SQL: lambda: [(t,) for t in stocks],
+            LB.STOCKS_SQL: lambda: [(t, INDUSTRY.get(t, 'Undefined')) for t in stocks],
             LB.PROFILE_SQL: lambda: list(PROFILE),
             LB.LISTS_PROBE_SQL: lambda: [(True,)],
             LB.LISTS_SQL: lambda: list(LISTS),
@@ -232,6 +233,9 @@ def test_leaderboard_day_holds_the_flow_figures_of_the_broker_date():
         if n < 20:
             assert (f[f'fbuy_{name}'], f[f'fsell_{name}'], f[f'dbuy_{name}'], f[f'dsell_{name}']) == (fb, fs, buy - fb, sell - fs)
     assert f['fnv_5d'] == round(f['fnet_5d'] / f['value_5d'] * 100, 4)
+    assert f['value_10d'] == expect_window('BBCA', 10)[1]           # p5 at 10D: the value of the same 10 broker dates
+    assert (f['industry'], stock(day, 'TLKM')[0]['industry'], stock(day, 'ZERO')[0]['industry']) == (
+        'Banks', 'Telecommunication Service', None)                 # a NULL or Undefined industry is null
     for n in (1, 5, 10):
         nets, buy, *_ = expect_window('BBCA', n)
         score, buyers, sellers = LB.top3(list(nets.items()), buy)

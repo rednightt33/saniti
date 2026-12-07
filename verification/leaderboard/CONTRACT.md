@@ -92,10 +92,11 @@ broker dates or a Feature 01 row on `broker_date`. A field the stock has no data
 | Field | Unit | Formula | Source | Contract |
 |---|---|---|---|---|
 | `t` | | ticker | | new: the page aligns by ticker, not by `day.stocks.i` (another file's order) |
+| `industry` | | the stock's industry, null when `Undefined` | `IDX_Stock_Universe."Industry"` | new: the Universe picker's Industry group (58 industries, 8 stocks null on dev) |
 | `close` | Rp | final close on `broker_date` | Feature 01 `close` | sx `day.stocks.close`, read at the broker date |
 | `r1d`, `r5d`, `r1m` | % | the return over 1, 5, 20 price sessions ending on `broker_date` | Feature 01 `return_1d_pct`, `return_5d_pct`, `return_20d_pct` | sx, at the broker date (D-01) |
 | `size` | Rp | 20-session average value traded at `broker_date` | `public.overview_stock_size(broker_date)` (the Overview's size) | sx, at the broker date |
-| `value_1d`, `value_5d`, `value_1m` | Rp | Σ Regular buy value of every broker and investor type over 1, 5, 20 broker dates (= value traded) | Feature 05 | new (Net ÷ value, b3) |
+| `value_1d`, `value_5d`, `value_10d`, `value_1m` | Rp | Σ Regular buy value of every broker and investor type over 1, 5, 10, 20 broker dates (= value traded) | Feature 05 | new (Net ÷ value over the same dates, b3; `value_10d`: p5 at 10D) |
 | `fnet_1d`, `fnet_5d`, `fnet_1m` | Rp | Σ (buy − sell) of foreign-client rows over 1, 5, 20 broker dates; Domestic = − this (exact on Regular) | Feature 05 (`investor_type` Foreign) | sx `fnet_*` (Feature 06 counts the stock's own sessions; this counts broker dates, as the worker does) |
 | `fnv_5d`, `fnv_1m` | % | `fnet_5d` ÷ `value_5d` × 100, `fnet_1m` ÷ `value_1m` × 100 (null when the value is 0) | | new: decision 3/4 Net ÷ value over the same sessions |
 | `fbuy_1d`, `fsell_1d`, `fbuy_5d`, `fsell_5d` | Rp | Σ buy, Σ sell of foreign-client rows over 1, 5 broker dates | Feature 05 | contract |
@@ -229,7 +230,7 @@ Measured on dev's data of 2026-11-09 with the module (read-only, 2026-12-07; the
 
 | File | Raw JSON | gzip | Basis |
 |---|---|---|---|
-| `leaderboard-day` | 0.39 MB | 0.14 MB | measured, 844 stocks (DATA_MAPPING 5.1 estimated 0.05-0.1 MB: the per-window broker lists and gross columns add) |
+| `leaderboard-day` | 0.42 MB | 0.15 MB | measured, 844 stocks (with `industry` and `value_10d`, 2026-12-07) (DATA_MAPPING 5.1 estimated 0.05-0.1 MB: the per-window broker lists and gross columns add) |
 | `leaderboard-nonreg`, 60 broker dates | 1.12 MB | 0.29 MB | measured, 7,142 rows |
 | `leaderboard-nonreg`, 312 broker dates | about 5.8 MB | about 1.5 MB | INFERENCE: 60 dates x 5.2 (about 37,000 rows); DATA_MAPPING estimated 0.3-0.8 MB (real broker lists compress less) |
 | worker group answer with `daily.fnet` | about 2.7 MB | about 1 MB | INFERENCE: 844 stocks x 300 dates (DATA_MAPPING 1.25 MB) |
@@ -266,7 +267,7 @@ No new index is needed. The page and the worker read no PostgreSQL.
 | `fnet_*` counted on the stock's own sessions (Feature 06) | counted on broker dates | one window rule with the worker's groups |
 | `top3_buyers`, `top3_sellers` (5D only) | per window `_1d`, `_5d`, `_10d` | D-17 |
 | `inst_top_broker`, `inst_top_share` (window unstated) | `_5d`, `_20d` | f6's two windows |
-| — | `dbuy_*`, `dsell_*`, `value_*`, `fnv_*`, `domestic_pctl5`, `z5_n` | decisions 3, 8, 9 |
+| — | `industry`, `dbuy_*`, `dsell_*`, `value_*`, `fnv_*`, `domestic_pctl5`, `z5_n` | decisions 3, 8, 9; the Universe picker's Industry group |
 | `ext.daily.fnet` aligned to `series.dates` | `overview-stocks.fnet` on `fnet_dates` (broker dates) | 4.2, D-01 |
 | `ext.daily.fgross`, `tb3`, `ir` | not sent; Custom computed by the worker (5.2) | decision 7 |
 | `ext.concentration` aligned to `day.stocks.i`; no Custom | aligned to `stocks.t`; Custom k, cr3 by the worker | D-28 |
