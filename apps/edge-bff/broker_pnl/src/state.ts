@@ -159,7 +159,9 @@ export function retry(map: 'files' | 'agg' | 'custom' | 'stocks', key: string) {
   S.version++; hooks.render(true);
 }
 const file = <T>(name: string) => load(S.files as Map<string, Load<T>>, name, () => readFile<T>(S.api, name, S.index ?? undefined).then(r => { S.index = r.index; return r.doc }));
-export const loadStock = (t: string) => load(S.stocks, t, () => S.api.stock(t).then(b => ({ b, prep: M.prepareStock(b, S.meta?.as_of) })), () => hooks.stock(t));
+/** one stock's data on the page's sessions (the meta's: its window counts the period's sessions, not its price days,
+    check C1207-G02) */
+export const loadStock = (t: string) => load(S.stocks, t, () => S.api.stock(t).then(b => ({ b, prep: M.prepareStock(b, S.meta?.as_of, S.meta?.sessions) })), () => hooks.stock(t));
 let aggTimer = 0;
 /** a filter's aggregate (Corr. and up share), asked 400 ms after the filter last changed (debounced); a 429 waits */
 function aggregate(ask: { period: string; investor: string; show: string; brokers: string[]; behaviour: string }) {

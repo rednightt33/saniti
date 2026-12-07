@@ -55,7 +55,7 @@ export interface Built { meta: Meta; u: M.Universe; preps: Record<string, M.Stoc
 export function build(opts: { site?: 'beta' | 'live'; from?: string; extra?: number } = {}): Built {
   const bundles = makeBundles(opts) as Record<string, StockBundle>, all = makeBundles({ extra: opts.extra }) as Record<string, StockBundle>;
   const meta = makeMeta(all, stocksOf(opts.extra ?? 0)), u = M.universe(meta), preps: Record<string, M.StockPrep> = {};
-  for (const t of Object.keys(all)) preps[t] = M.prepareStock(all[t], meta.as_of);
+  for (const t of Object.keys(all)) preps[t] = M.prepareStock(all[t], meta.as_of, meta.sessions);
   const files: Record<string, unknown> = { 'broker_pnl-meta': meta, 'broker_pnl-returns': makeReturns(all, meta.as_of) };
   for (const p of meta.periods) {
     const rows: unknown[][] = [], sides: unknown[][] = [];

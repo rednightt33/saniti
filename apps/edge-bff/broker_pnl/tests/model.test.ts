@@ -196,6 +196,61 @@ describe('filters and periods', () => {
   });
 });
 
+/* ---------- check C1207-G02: one stock on the period's sessions, not on its own price days ---------- */
+describe('check C1207-G02: a stock is walked on the page\'s sessions', () => {
+  // eight sessions; the stock has no close on 01-08 and 01-09 (a suspension, one broker row on 01-09 all the same) and a
+  // price date 01-10 that is no session (a market day without broker data): its close still carries into 01-12
+  const ses = ['2026-01-05', '2026-01-06', '2026-01-07', '2026-01-08', '2026-01-09', '2026-01-12', '2026-01-13', '2026-01-14'];
+  const pd = ['2026-01-02', '2026-01-05', '2026-01-06', '2026-01-07', '2026-01-10', '2026-01-12', '2026-01-13', '2026-01-14'];
+  const pc = [95, 100, 98, 99, 97, 97, 101, 100];
+  const sus: StockBundle = { ticker: 'SUSP', site: 'beta', from: '2026-01-05', through: { price: '2026-01-14', broker: '2026-01-14' },
+    price: { columns: ['d', 'o', 'h', 'l', 'c'], d: pd, o: pc, h: pc, l: pc, c: pc },
+    broker: { columns: ['d', 'b', 'i', 'bv', 'sv', 'bl', 'sl'], d: ['2026-01-06', '2026-01-09', '2026-01-13'], b: ['XA', 'XA', 'XA'], i: ['D', 'D', 'D'],
+      bv: [10 * 100 * 98, 4 * 100 * 99, 0], sv: [0, 0, 6 * 100 * 101], bl: [10, 4, 0], sl: [0, 0, 6] }, basis: null };
+  it('takes the sessions as its axis, its last close on the sessions without one, and marks them', () => {
+    const p = M.prepareStock(sus, '2026-01-14', ses);
+    expect(p.dates).toEqual(ses);
+    expect(Array.from(p.close)).toEqual([100, 98, 99, 99, 99, 97, 101, 100]);     // 01-08/09 carry 99, 01-12 its own 97
+    expect(Array.from(p.own)).toEqual([1, 1, 1, 0, 0, 1, 1, 1]);
+    // the broker row on 01-09 (no close that day) is walked, as the SQL walks it, on an up session
+    const s = p.sides[0];
+    expect(Array.from(s.net)).toEqual([0, 10, 0, 0, 4, 0, -6, 0]);
+    const w = M.walk('SUSP', s, p.close, 1, 8) as M.Pos;
+    expect(w.buyL).toBe(14); expect(w.bv.rallyadd).toBe(4 * 100 * 99);
+  });
+  it('counts every session of the period: the up share over 7, not over its 5 closes; Corr. skips the sessions without a close', () => {
+    const p = M.prepareStock(sus, '2026-01-14', ses), rg = M.rangeOf(p.dates, '2026-01-06', '2026-01-14') as { s0: number; E: number };
+    expect(rg.E - rg.s0).toBe(7);
+    const R = M.computeStock(p, { t: 'SUSP', name: 'SUSP', sector: '', industry: null }, rg.s0, rg.E, M.fresh());
+    expect(R.row.upShare).toBe(2 / 7);                                               // the net buys of 01-06 and 01-09
+    expect(R.row.last).toBe(100); expect(R.row.chg).toBe(100 / 100 - 1);             // the close before 01-06 is 01-05's
+  });
+  it('Corr. leaves out a session without the stock\'s own close (the SQL\'s null return), not a return of 0', () => {
+    // 31 sessions, no close on 10 and 11 (carried): Corr. equals the one over the 29 sessions with a close, as before
+    const N = 31, own = Uint8Array.from({ length: N }, (_, i) => (i === 10 || i === 11 ? 0 : 1)), close = new Float64Array(N), tv = new Float64Array(N);
+    for (let i = 0; i < N; i++) { close[i] = own[i] ? 100 + ((i * 7) % 11) - 5 : close[i - 1]; tv[i] = 1e6 + i * 1e4 }
+    const gd = Float64Array.from({ length: N - 1 }, (_, i) => ((i * 13) % 7) * 1e4 - 3e4);
+    const keep = [...Array(N).keys()].filter(i => own[i]), gk = keep.slice(1).map(i => gd[i - 1]);
+    const masked = M.daily(gd, close, tv, 1, N, own), bare = M.daily(gd, close, tv, 1, N);
+    const ref = M.daily(gk, keep.map(i => close[i]), keep.map(i => tv[i]), 1, keep.length);
+    expect(masked.corr).toBeCloseTo(ref.corr, 12);
+    expect(Math.abs(bare.corr - ref.corr)).toBeGreaterThan(1e-6);
+    expect(masked.upShare).toBe(M.upCount(gd, N - 1) / (N - 1));                     // the up share over every session
+  });
+  it('a stock listed inside the period: NaN before its first close, its first day walked as up (the SQL\'s coalesce(..., true))', () => {
+    const late: StockBundle = { ...sus, price: { columns: ['d', 'o', 'h', 'l', 'c'], d: ses.slice(5), o: [97, 101, 100], h: [97, 101, 100], l: [97, 101, 100], c: [97, 101, 100] },
+      broker: { columns: ['d', 'b', 'i', 'bv', 'sv', 'bl', 'sl'], d: ['2026-01-12'], b: ['XA'], i: ['D'], bv: [5 * 100 * 97], sv: [0], bl: [5], sl: [0] } };
+    const p = M.prepareStock(late, '2026-01-14', ses), rg = M.rangeOf(p.dates, '2026-01-06', '2026-01-14') as { s0: number; E: number };
+    expect(Number.isNaN(p.close[4])).toBe(true); expect(p.close[5]).toBe(97);
+    expect(p.ohlc?.o[5]).toBe(97); expect(Number.isNaN(p.ohlc?.o[4] as number)).toBe(true);
+    const w = M.walk('LATE', p.sides[0], p.close, rg.s0, rg.E) as M.Pos;
+    expect(w.bv.rallyadd).toBe(5 * 100 * 97);
+    const R = M.computeStock(p, { t: 'LATE', name: 'LATE', sector: '', industry: null }, rg.s0, rg.E, M.fresh());
+    expect(Number.isNaN(R.row.chg)).toBe(true); expect(R.W).toBe(7);
+    expect(M.costCross(Array.from(p.close.subarray(1)), 200)).toBe(5);        // the closest close, never a session before the listing
+  });
+});
+
 describe('an up session is a group net of at least 1 rupiah (UD131, ERRORS M593)', () => {
   it('a float zero, a fraction of a rupiah and a negative net are not up; 1 rupiah and more are', () => {
     expect(M.UP_MIN_NET).toBe(1);

@@ -91,9 +91,11 @@ export function lwChart(host: RsHost, c: LwCtx, w: number, h: number, o: LwOpts 
   const cs = (hasO ? ch.addSeries(CandlestickSeries, { priceScaleId: 'left', upColor: C.up, downColor: C.down, wickUpColor: C.up, wickDownColor: C.down, borderVisible: false, priceFormat: pf, priceLineVisible: false, lastValueVisible: true })
     : ch.addSeries(LineSeries, { priceScaleId: 'left', color: C.text, lineWidth: 2, priceFormat: pf, priceLineVisible: false, lastValueVisible: true, crosshairMarkerVisible: false })) as ISeriesApi<any>;
   const dim = hexA(C.t3, 0.45);
-  const OHA: any[] = Array.from({ length: N }, (_, d) => (hasO ? { time: day(d), open: prep.ohlc!.o[d], high: prep.ohlc!.h[d], low: prep.ohlc!.l[d], close: P[d] } : { time: day(d), value: P[d] }));
+  // a session without the stock's own close (a suspension, before its listing: check C1207-G02) is a gap, not a candle
+  const hasClose = (d: number) => !!prep.own?.[d] && M.fin(P[d]);
+  const OHA: any[] = Array.from({ length: N }, (_, d) => (!hasClose(d) ? { time: day(d) } : hasO ? { time: day(d), open: prep.ohlc!.o[d], high: prep.ohlc!.h[d], low: prep.ohlc!.l[d], close: P[d] } : { time: day(d), value: P[d] }));
   const OH = OHA.slice(s0, s0 + n);
-  cs.setData(hist ? OHA.map((x, d) => (d >= s0 && d < s0 + n ? x : hasO ? { ...x, color: dim, borderColor: dim, wickColor: dim } : { ...x, color: dim })) : OH);
+  cs.setData(hist ? OHA.map((x, d) => (d >= s0 && d < s0 + n || !hasClose(d) ? x : hasO ? { ...x, color: dim, borderColor: dim, wickColor: dim } : { ...x, color: dim })) : OH);
   if (!hasO) host.classList.add('lw-closeonly');
   const L0 = hist ? s0 : 0;                                            // the logical index of the period's first bar
   cs.priceScale().applyOptions({ scaleMargins: { top: showLg ? 0.12 : 0.06, bottom: 0.06 } });
@@ -306,7 +308,7 @@ export function lwChart(host: RsHost, c: LwCtx, w: number, h: number, o: LwOpts 
     yOf: v => cs.priceToCoordinate(v) as number | null, onView: f => { VW.push(f); requestAnimationFrame(live(f)) },
     hi: k => { curK = k; if (inst.alive) show(k) },
     sel: k => { PN = new Set(k); if (inst.alive) { paneTo(PN); legend(null); if (SD.size) showDet(); glow(); show(curK) } },
-    mark: i => { if (!inst.alive) return; if (i == null) { ch.clearCrosshairPosition(); legend(null); return } ch.setCrosshairPosition(PS[i], times[i], cs); legend(i) },
+    mark: i => { if (!inst.alive) return; if (i == null || !M.fin(PS[i])) { ch.clearCrosshairPosition(); legend(i); return } ch.setCrosshairPosition(PS[i], times[i], cs); legend(i) },
     pickBar: (i, mod) => { if (inst.alive) pickBar(i, mod ?? null) }, remove: () => inst.remove(), alive: () => inst.alive,
   };
   return api;
