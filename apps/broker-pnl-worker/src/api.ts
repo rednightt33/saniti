@@ -11,6 +11,7 @@
    GET  /broker_pnl       the page family's index of the publication: {finished_at, files: {name: {sha256, bytes, rows,
                           as_of}}} (terminal-api page_routes)
    POST /broker_pnl       presigned URLs of the family's files by name (the worker reads broker_pnl-meta)
+   GET, POST /leaderboard the same for the Leaderboard family (EXEC-LEADERBOARD: the worker reads leaderboard-day)
 
    The files themselves: the columnar xsection files go through TerminalClient.file (sha256 and size, inflated under the
    cap, decoded); the meta file is no columnar document, so readJson checks it the same way here. Every URL must be on
@@ -24,6 +25,7 @@ export const API = '/api/terminal/v1';
 export const PROXY_HEADER = 'x-terminal-proxy-key';
 export const XSECTION_MAX_NAMES = 16;            // terminal-api MAX_XSECTION_NAMES
 export const FAMILY = 'broker_pnl';
+export type Family = typeof FAMILY | 'leaderboard';
 const NAME = /^[a-z0-9][a-z0-9_-]{0,31}$/;       // terminal-api XSECTION_NAME and the page names
 const SHA = /^[0-9a-f]{64}$/;
 
@@ -114,16 +116,16 @@ export class TerminalApi {
     return { finished_at: j.finished_at, xsection };
   }
 
-  /** GET /broker_pnl: the family's index of the publication; null when the publication has none (terminal-api answers
-      an empty index before the publisher's first Broker P&L run). */
-  async pageIndex(): Promise<PageIndex> {
-    const j = await this.call('GET', `/${FAMILY}`, undefined, 'The Broker P&L file index', FAMILY);
+  /** GET /broker_pnl (or /leaderboard): the family's index of the publication; null when the publication has none
+      (terminal-api answers an empty index before the publisher's first run of the family). */
+  async pageIndex(family: Family = FAMILY): Promise<PageIndex> {
+    const j = await this.call('GET', `/${family}`, undefined, family === FAMILY ? 'The Broker P&L file index' : `The ${family} file index`, family);
     if (typeof j.finished_at !== 'string' || !j.files || typeof j.files !== 'object' || Array.isArray(j.files))
-      throw new DataError('DATA_INTEGRITY', 'terminal-api /broker_pnl: no finished_at or files.', FAMILY);
+      throw new DataError('DATA_INTEGRITY', `terminal-api /${family}: no finished_at or files.`, family);
     const files: Record<string, IndexEntry> = {};
     for (const [name, e] of Object.entries(j.files as Record<string, unknown>)) {
       const entry = entryOf(e);
-      if (!NAME.test(name) || !entry) throw new DataError('DATA_INTEGRITY', `terminal-api /broker_pnl: the entry ${JSON.stringify(name).slice(0, 40)} is not {sha256, bytes, rows, as_of}.`, FAMILY);
+      if (!NAME.test(name) || !entry) throw new DataError('DATA_INTEGRITY', `terminal-api /${family}: the entry ${JSON.stringify(name).slice(0, 40)} is not {sha256, bytes, rows, as_of}.`, family);
       files[name] = entry;
     }
     return { finished_at: j.finished_at, files };
@@ -132,7 +134,7 @@ export class TerminalApi {
   /** Presigned URLs of `names` (POST /xsection in batches of XSECTION_MAX_NAMES, or POST /broker_pnl), each checked
       against the index entry the caller holds (`want`: the same sha256 and size, else the publication moved on:
       DATA_UNAVAILABLE, retried by the next refresh) and the bucket origin. */
-  async grant(route: 'xsection' | typeof FAMILY, names: readonly string[], want: (name: string) => IndexEntry | undefined): Promise<Map<string, Granted>> {
+  async grant(route: 'xsection' | Family, names: readonly string[], want: (name: string) => IndexEntry | undefined): Promise<Map<string, Granted>> {
     const out = new Map<string, Granted>();
     for (let k = 0; k < names.length; k += XSECTION_MAX_NAMES) {
       const batch = names.slice(k, k + XSECTION_MAX_NAMES);

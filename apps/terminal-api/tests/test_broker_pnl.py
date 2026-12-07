@@ -425,7 +425,8 @@ def test_the_service_lists_name_known_families_and_service_accounts():
     from app.config import SERVICE_ACCOUNT_MIGRATIONS
     assert set(PAGE_FILE_SERVICES) <= set(PAGE_FAMILIES)
     assert set().union(*PAGE_FILE_SERVICES.values(), XSECTION_SERVICES) <= set(SERVICE_ACCOUNT_MIGRATIONS)
-    assert PAGE_FILE_SERVICES == {'broker_pnl': frozenset({'broker-pnl-worker'})}
+    assert PAGE_FILE_SERVICES == {'broker_pnl': frozenset({'broker-pnl-worker'}),
+                                  'leaderboard': frozenset({'broker-pnl-worker'})}   # EXEC-LEADERBOARD
     assert 'broker-pnl-worker' in XSECTION_SERVICES and 'backtest-worker' not in XSECTION_SERVICES
 
 

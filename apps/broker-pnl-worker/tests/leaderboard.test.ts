@@ -1,0 +1,193 @@
+/* EXEC-LEADERBOARD: the worker's Leaderboard module (src/leaderboard.ts; verification/leaderboard/CONTRACT.md section 5).
+   The rules on the publisher's own cases (apps/terminal-publisher/tests/test_leaderboard.py: the same series give the same
+   z-score, percentile and comparators as leaderboard.py zscore, the values below printed by it), the group key, and the
+   two routes end to end over a synthetic market's published broker days (tests/market.ts), checked against a
+   restatement of the figures from the market's rows that never calls the module. */
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import zlib from 'node:zlib';
+import type { AddressInfo } from 'node:net';
+import { test } from 'node:test';
+import { TerminalClient } from '../../backtest-worker/src/terminal.ts';
+import { TerminalApi } from '../src/api.ts';
+import { closesOf } from '../src/data.ts';
+import { concentration, instTop, parseGroup, top3, zscore } from '../src/leaderboard.ts';
+import { pyRound } from '../src/round.ts';
+import { createWorker } from '../src/server.ts';
+import { KEY, call, configFor } from './helpers.ts';
+import { fakeTerminal, makeMarket, publish } from './market.ts';
+import type { Market, Published } from './market.ts';
+
+/* ---- the rules ------------------------------------------------------------------------------------------------------- */
+test('the z-score and percentile equal the publisher\'s on the same series', () => {
+  const s = Array.from({ length: 70 }, (_, k) => k % 7);
+  assert.deepEqual(zscore(s), [1.5874, 86.15, 65]);
+  assert.deepEqual(zscore(Array.from({ length: 400 }, (_, k) => k % 13)), [0.4382, 62.3, 252]);   // the previous 252 only
+  const gap: (number | null)[] = [...s]; gap[30] = null;
+  assert.deepEqual(zscore(gap), [1.5798, 86.67, 60]);                                            // five sums skipped
+  assert.deepEqual(zscore(Array.from({ length: 80 }, (_, k) => ((k * 37) % 11 - 5) * 1e9)), [-0.7724, 17.33, 75]);
+  assert.deepEqual(zscore(s.slice(0, 64)), [null, null, 59]);                                     // below 60 comparators
+  assert.deepEqual(zscore([...s.slice(0, -1), null]), [null, null, 0]);
+  assert.deepEqual(zscore(Array(80).fill(1)), [null, 0, 75]);                                     // no SD
+});
+
+test('top 3, concentration and the top institution broker equal the publisher\'s', () => {
+  assert.deepEqual(top3([['AK', 50], ['BK', 50], ['CC', 10], ['DD', -40], ['EE', -5], ['FF', 0], ['GG', 5]], 200), [32.5, ['AK', 'BK', 'CC'], ['DD', 'EE']]);
+  assert.deepEqual(top3([['AK', -1]], 0), [null, [], ['AK']]);
+  const nets: [string, number][] = [['AK', 60], ['KZ', 30], ['YP', 10], ['CC', 5], ['ZZ', -20]];
+  assert.deepEqual(concentration(nets), [4, 0.952381]);
+  assert.deepEqual(concentration([['AK', -1]]), [0, null]);
+  const cls = new Map<string, string | null>([['AK', 'inst'], ['KZ', 'inst'], ['YP', 'ret'], ['CC', 'mixed'], ['ZZ', 'niche']]);
+  assert.deepEqual(instTop(nets, cls), ['AK', 66.6667]);
+});
+
+test('a group key is checked and made canonical; the refusals name the field and the form', () => {
+  assert.deepEqual(parseGroup('f|sel||KZAKAK|all'), { key: 'f|sel||AKKZ|all', inv: 'f', brk: 'sel', codes: ['AK', 'KZ'], cls: 'all' });
+  assert.equal(parseGroup('all|all|||inst').key, 'all|all|||inst');
+  assert.equal(parseGroup('d|all|||niche').cls, 'niche');
+  for (const bad of ['all|all|||all', 'f|sel|||all', 'f|sel||AK|inst', 'f|all||AK|all', 'x|all|||all', 'f|top|5gross||all', 'f|sel||A|all', 7]) {
+    assert.throws(() => parseGroup(bad), (e: any) => e.r.status === 400 && e.r.body.fields[0].field === 'group', String(bad));
+  }
+  const many = Array.from({ length: 41 }, (_, k) => String.fromCharCode(65 + (k % 26)) + String.fromCharCode(65 + Math.floor(k / 26))).join('');
+  assert.throws(() => parseGroup(`f|sel||${many}|all`), (e: any) => /at most 40/.test(e.r.body.fields[0].problem));
+});
+
+/* ---- end to end ------------------------------------------------------------------------------------------------------ */
+const M = makeMarket({ stocks: 8, brokers: 8, sessions: 90, seed: 11, from: '2025-07-01' });
+const CLS = ['inst', 'ret', 'mixed', 'niche'];
+const brokersOf = (m: Market) => [...new Set(Object.values(m.broker).flat().map(r => r[1]))].sort();
+const classOf = (m: Market) => new Map(brokersOf(m).map((c, k) => [c, CLS[k % 4]]));
+function lbDayDoc(m: Market): Record<string, unknown> {
+  const cls = classOf(m);
+  return { schema: 1, broker_date: m.as_of, price_date: m.as_of, stocks: { t: m.stocks }, brokers: { code: [...cls.keys()], name: [...cls.keys()], type: [...cls.keys()].map(() => 'domestic'), cls: [...cls.values()] } };
+}
+function lbPublished(m: Market): Record<string, Published> {
+  const body = zlib.gzipSync(Buffer.from(JSON.stringify(lbDayDoc(m))), { level: 9 });
+  return { 'leaderboard-day': { body, sha256: crypto.createHash('sha256').update(body).digest('hex'), bytes: body.byteLength, rows: m.stocks.length, as_of: m.as_of } };
+}
+async function start(m: Market, leaderboard: Record<string, Published> | null = lbPublished(m)) {
+  const state = { finished_at: '2026-12-07T10:00:00Z', ...publish(m), ...(leaderboard ? { leaderboard } : {}) };
+  const term = fakeTerminal(state);
+  const config = configFor(term.base);
+  const api = new TerminalApi({ url: term.base, proxyKey: config.terminal.proxyKey, retries: 0, retryBaseMs: 1, timeoutMs: 5000, maxBytes: config.limits.max_inflated_bytes, fileOrigin: 'https://bucket.test', fetch: term.fetch });
+  const client = new TerminalClient({ ...config.terminal, fetch: term.fetch });
+  const w = createWorker({ config, api, client, refresh: false, closes: async f => closesOf((await client.file({ url: f.url, sha256: f.sha256, bytes: f.bytes }, 'The price file', 'price')).doc) });
+  await new Promise<void>(r => w.server.listen(0, '127.0.0.1', () => r()));
+  return { w, base: `http://127.0.0.1:${(w.server.address() as AddressInfo).port}`, term, state };
+}
+const H = { 'x-broker-pnl-worker-key': KEY };
+
+/** The group's net, buy and sell per stock and date restated from the market's rows (Regular board). */
+function restate(m: Market, inGroup: (broker: string, inv: string) => boolean) {
+  const out = new Map<string, Map<string, { net: number; buy: number; sell: number; tv: number }>>();
+  for (const d of m.sessions) for (const [t, b, inv, board, bv, sv] of m.broker[d]) {
+    if (board !== 'Regular' || !m.stocks.includes(t)) continue;
+    const day = out.get(t) ?? out.set(t, new Map()).get(t)!;
+    const x = day.get(d) ?? day.set(d, { net: 0, buy: 0, sell: 0, tv: 0 }).get(d)!;
+    x.tv += bv;
+    if (inGroup(b, inv)) { x.net += bv - sv; x.buy += bv; x.sell += sv }
+  }
+  return out;
+}
+
+test('a group answer holds the group\'s nets, gross, Net / value, z-score and daily series of every stock', async () => {
+  const { w, base } = await start(M);
+  try {
+    await w.leaderboard.tick();
+    assert.equal(w.leaderboard.phase, 'ready');
+    const cls = classOf(M);
+    const r = await call(base, 'POST', '/v1/leaderboard/group', { group: 'f|all|||inst' }, H);
+    assert.equal(r.status, 200, r.text);
+    const a = r.body;
+    assert.equal(a.as_of, M.as_of); assert.equal(a.group, 'f|all|||inst'); assert.equal(a.cached, false);
+    assert.deepEqual(a.dates, M.sessions);
+    assert.deepEqual(a.brokers, [...cls].filter(([, k]) => k === 'inst').map(([c]) => c).sort());
+    const want = restate(M, (b, inv) => inv === 'Foreign' && cls.get(b) === 'inst');
+    const last = (t: string, n: number, f: 'net' | 'buy' | 'sell' | 'tv') => {
+      const rows = M.sessions.slice(-n).map(d => want.get(t)?.get(d)).filter(x => x);
+      return rows.length ? rows.reduce((s, x) => s + x![f], 0) : null;
+    };
+    for (const [j, t] of a.stocks.t.entries()) {
+      assert.equal(a.stocks.n1[j], last(t, 1, 'net'), t); assert.equal(a.stocks.n20[j], last(t, 20, 'net'), t);
+      assert.equal(a.stocks.b5[j], last(t, 5, 'buy'), t); assert.equal(a.stocks.s5[j], last(t, 5, 'sell'), t);
+      const n20 = last(t, 20, 'net'), tv20 = last(t, 20, 'tv');
+      assert.equal(a.stocks.nv20[j], n20 === null || !tv20 ? null : pyRound(n20 / tv20 * 100, 4), t);
+      const series = M.sessions.map(d => want.get(t)?.get(d)?.net ?? null);
+      assert.deepEqual(a.daily.fnet[t], series, t);
+      assert.deepEqual([a.stocks.z5[j], a.stocks.pctl5[j], a.stocks.z5_n[j]], zscore(series), t);
+    }
+    assert.ok(!a.stocks.t.includes('XWAR'));                                   // in the files, not a stock of the page
+    const k = M.sessions.length - 1;
+    const day = [...want.values()].map(x => x.get(M.sessions[k])).filter(x => x);
+    assert.equal(a.market.net[k], day.reduce((s, x) => s + x!.net, 0));
+    assert.equal(a.market.turnover[k], day.reduce((s, x) => s + x!.tv, 0));
+    const again = await call(base, 'POST', '/v1/leaderboard/group', { group: 'f|all|||inst' }, H);
+    assert.equal(again.body.cached, true); assert.deepEqual({ ...again.body, cached: false }, a);
+  } finally { await w.close() }
+});
+
+test('a custom window sums every broker over the range: f2, f3, f5, f6 and the group\'s gross', async () => {
+  const { w, base } = await start(M);
+  try {
+    await w.leaderboard.tick();
+    const from = M.sessions[M.sessions.length - 15], to = M.sessions[M.sessions.length - 3];
+    const r = await call(base, 'POST', '/v1/leaderboard/custom', { from, to, group: 'all|sel||BAAA|all' }, H);
+    assert.equal(r.status, 200, r.text);
+    const a = r.body, col = (n: string) => a.columns.indexOf(n);
+    assert.equal(a.sessions, 13); assert.equal(a.group, 'all|sel||AABA|all');
+    assert.deepEqual(a.columns.slice(-3), ['gbuy', 'gsell', 'gnet']);
+    const days = new Set(M.sessions.slice(-15, -2)), cls = classOf(M);
+    for (const row of a.rows) {
+      const t = row[0], rows = M.sessions.filter(d => days.has(d)).flatMap(d => M.broker[d]).filter(x => x[0] === t && x[3] === 'Regular');
+      const nets = new Map<string, number>();
+      for (const x of rows) nets.set(x[1], (nets.get(x[1]) ?? 0) + x[4] - x[5]);
+      const total = rows.reduce((s, x) => s + x[4], 0), list = [...nets] as [string, number][];
+      assert.equal(row[col('value')], total);
+      assert.equal(row[col('fbuy')], rows.filter(x => x[2] === 'Foreign').reduce((s, x) => s + x[4], 0));
+      assert.equal(row[col('dsell')], rows.filter(x => x[2] === 'Domestic').reduce((s, x) => s + x[5], 0));
+      assert.deepEqual([row[col('top3_score')], row[col('top3_buyers')], row[col('top3_sellers')]], top3(list, total));
+      assert.deepEqual([row[col('k')], row[col('cr3')]], concentration(list));
+      assert.deepEqual([row[col('inst_top_broker')], row[col('inst_top_share')]], instTop(list, cls));
+      assert.equal(row[col('gbuy')], rows.filter(x => x[1] === 'AA' || x[1] === 'BA').reduce((s, x) => s + x[4], 0));
+    }
+    const out = await call(base, 'POST', '/v1/leaderboard/custom', { from: '2024-01-02', to }, H);
+    assert.equal(out.status, 400); assert.match(out.body.fields[0].problem, new RegExp(`on or after ${M.sessions[0]}`));
+    const late = await call(base, 'POST', '/v1/leaderboard/custom', { from, to: '2099-01-01' }, H);
+    assert.equal(late.status, 400); assert.equal(late.body.fields[0].field, 'to');
+    const extra = await call(base, 'POST', '/v1/leaderboard/custom', { from, to, window: 5 }, H);
+    assert.equal(extra.status, 400); assert.equal(extra.body.fields[0].field, 'window');
+    const unknown = await call(base, 'POST', '/v1/leaderboard/group', { group: 'f|sel||QQ|all' }, H);
+    assert.equal(unknown.status, 400); assert.match(unknown.body.fields[0].problem, /unknown broker code\(s\) QQ/);
+  } finally { await w.close() }
+});
+
+test('without leaderboard-day the routes answer not published; the Broker P&L routes are not disturbed', async () => {
+  const { w, base } = await start(M, null);
+  try {
+    await w.leaderboard.tick();
+    assert.equal(w.leaderboard.phase, 'not_published');
+    const r = await call(base, 'POST', '/v1/leaderboard/group', { group: 'f|all|||inst' }, H);
+    assert.equal(r.status, 404); assert.equal(r.body.error, 'leaderboard_not_published'); assert.match(r.body.message, /Fix:/);
+    assert.equal((await call(base, 'POST', '/v1/leaderboard/group', { group: 'f|all|||inst' }, {})).status, 401);
+    const h = await call(base, 'GET', '/health', undefined, {});
+    assert.equal(h.body.leaderboard.phase, 'not_published');
+  } finally { await w.close() }
+});
+
+test('a new publication with the same files keeps the snapshot; a new day is read alone', async () => {
+  const { w, state, term } = await start(M);
+  try {
+    await w.leaderboard.tick();
+    const sid = w.leaderboard.held!.sid;
+    state.finished_at = '2026-12-07T11:00:00Z';
+    await w.leaderboard.tick();
+    assert.equal(w.leaderboard.held!.sid, sid); assert.equal(w.leaderboard.held!.finished_at, '2026-12-07T11:00:00Z');
+    const next = makeMarket({ stocks: 8, brokers: 8, sessions: 91, seed: 11, from: '2025-07-01' });
+    Object.assign(state, { finished_at: '2026-12-08T10:00:00Z', ...publish(next), leaderboard: lbPublished(next) });
+    term.calls.length = 0;
+    await w.leaderboard.tick();
+    assert.equal(w.leaderboard.held!.meta.broker_date, next.as_of);
+    const granted = term.calls.filter(c => c.path.endsWith('/xsection')).flatMap(c => c.body.names);
+    assert.deepEqual(granted, [`broker-${next.as_of}`]);
+  } finally { await w.close() }
+});

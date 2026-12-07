@@ -38,6 +38,7 @@ serve page ini specifically"; "C, setuju P7 dulu, periode lama boleh tunggu lebi
 | `src/data.ts` | the meta check, the closes, a broker day kept as typed arrays (Regular rows: side, net lots n0, net-side price p0; traded value per ticker), the process's broker table |
 | `src/book.ts` | a snapshot: the session axis, each stock's closes on it (own close, last close on or before, the close before the first session), the basis factors per session, the days held in memory |
 | `src/figures.ts` | the figures: a stock's sides walked over a range (feature_09_positions), the five presets (refresh_feature_09), the aggregate (feature_09_stock_figures for one investor and show key), a Custom range's sides and series (feature_09_stock_days) |
+| `src/leaderboard.ts`, `src/lb-thread.ts` | EXEC-LEADERBOARD: the Leaderboard's snapshot (leaderboard-day and the newest 300 broker days, Regular rows with buy and sell values), `POST /v1/leaderboard/group` and `/v1/leaderboard/custom` (verification/leaderboard/CONTRACT.md 5; CONTRACT.md 5.1) |
 | `src/answers.ts`, `src/round.ts` | the requests' checks, the answers' columns and refusals (terminal-api's), Python's and PostgreSQL's rounding |
 | `src/api.ts`, `src/config.ts` | the terminal-api client (its service key, retries, caps), the variables |
 | `tests/` | `node:test` suites (below); `tests/bench/bench.ts` the measurement (not run by `npm test`) |
