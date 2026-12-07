@@ -969,7 +969,9 @@ export function initIndicators(ctx: Ctx) {
         if(b.dataset.act === 'pick') ctx.selectRangeOnChart((f, t) => setFromBox(inst, { [ds[0].key]:f, ...(ds[1] ? { [ds[1].key]:t } : {}) }), () => paintBox(inst));
       });
       /* EXEC-INV-AUTO: a checkbox of the box (Loaders' Cost lines) sets its parameter */
-      el.addEventListener('change', (e: any) => { const c = e.target; if(c?.matches?.('input[type="checkbox"][data-param]')) setFromBox(inst, { [c.dataset.param]:!!c.checked }) });
+      el.addEventListener('change', (e: any) => { const c = e.target; if(c?.matches?.('input[type="checkbox"][data-param]')) setFromBox(inst, { [c.dataset.param]:!!c.checked });
+        /* the Loaders box's dropdowns (user 2026-12-07, option 4): a select sets its parameter as a button did */
+        if(c?.matches?.('select[data-param]')) { const f = inst.def.inputs.find(x => x.key === c.dataset.param); if(f) setFromBox(inst, { [f.key]:f.kind === 'multi' ? String(c.value).split(',').filter(Boolean) : c.value }) } });
       el.addEventListener('pointerdown', (e: any) => {
         if(e.button !== 0) return;
         const rz = e.target.closest('[data-rz]')?.dataset.rz;

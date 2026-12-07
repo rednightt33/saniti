@@ -1785,6 +1785,13 @@ html.edge-rail .workspace.left-collapsed .side.left{visibility:hidden;overflow:h
 .ldb-seg .ldb-btn::after{content:attr(data-t);height:0;overflow:hidden;visibility:hidden;font-weight:600}
 .ldb-seg .ldb-btn:hover{background:none;color:var(--text)}
 .ldb-seg .ldb-btn.on{background:none;color:var(--text);font-weight:600;border-bottom-color:var(--text)}
+.ldb-dd{position:relative;display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 8px 0 9px;border:1px solid var(--border);border-radius:6px;background:var(--surface);font-size:12px;line-height:1;white-space:nowrap;cursor:pointer}
+.ldb-dd:hover{border-color:var(--border-2)}
+.ldb-dd:has(select:focus-visible){outline:2px solid var(--accent);outline-offset:1px}
+.ldb-dd-n{color:var(--text-3);font-weight:500}
+.ldb-dd-v{color:var(--text);font-weight:600}
+.ldb-dd svg{color:var(--text-3);flex:none}
+.ldb-dd select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font:inherit}
 .ldb-chk{display:inline-flex;align-items:center;gap:5px;margin-left:auto;height:22px;font-size:11px;color:var(--text-2);white-space:nowrap;cursor:pointer;border-radius:4px}
 .ldb-chk input{width:13px;height:13px;margin:0;accent-color:var(--text);cursor:pointer}
 .ldb-chk:hover{color:var(--text)}

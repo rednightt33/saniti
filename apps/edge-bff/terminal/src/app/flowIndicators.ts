@@ -352,8 +352,13 @@ export function initFlowIndicators(ctx: Ctx) {
       <button type="button" class="ldb-x" data-param="box" data-v="false" aria-label="Hide the box" title="Hide the box (Settings → Show box brings it back; the cost lines stay)">×</button></span></div>`;
     /* option E (user 2026-11-08: "Opsi E sudah oke"): the side the box lists and how many, as labelled choices; each one is
        the indicator's own parameter (data-param), the same as in its Settings */
-    const seg = (key: string, cur: string) => `<span class="ldb-seg" role="group" aria-label="${key === 'side' ? 'Show' : 'Top N'}">${(FLOW_REG.indicators.find(x => x.id === 'FL51')!.params.find(q => q.key === key)!.options || [])
-      .map(([v, t]) => `<button type="button" class="ldb-btn${String(cur) === v ? ' on' : ''}" data-param="${key}" data-v="${v}" data-t="${esc(t)}" aria-pressed="${String(cur) === v}">${esc(t)}</button>`).join('')}</span>`;
+    /* user 2026-12-07 (Loaders box option 4, "Dropdown ringkas tapi ensure font size sama untuk Investor, Show dan Top"):
+       each choice is a compact dropdown, its name and its value in one font size (the name grey, the value ink); a native
+       select keeps the keyboard and screen readers; the box's change handler sets the parameter */
+    const CHEV_DD = '<svg viewBox="0 0 16 16" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>';
+    const dd = (key: string, name: string, opts: [string, string][], cur: string) => `<label class="ldb-dd"><span class="ldb-dd-n">${esc(name)}</span><span class="ldb-dd-v">${esc((opts.find(o => o[0] === cur) || opts[0] || ['', ''])[1])}</span>${CHEV_DD}<select data-param="${key}" aria-label="${esc(name)}">${opts.map(([v, t]) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
+    const optsOf = (key: string) => (FLOW_REG.indicators.find(x => x.id === 'FL51')!.params.find(q => q.key === key)!.options || []) as [string, string][];
+    const seg = (key: string, cur: string) => dd(key, key === 'side' ? 'Show' : 'Top', key === 'top' ? optsOf(key).map(([v, t]) => [v, t.replace(/^Top\s*/i, '')] as [string, string]) : optsOf(key), String(cur));
     /* user 2026-11-08 ("kasih opsi to display cost line ... di bagian floating"): the same parameter as Settings' */
     /* EXEC-INV-AUTO (user 2026-12-07): a checkbox (the box's change handler sets the parameter) */
     const lines = `<label class="ldb-chk" title="Cost lines of the loaders on the price chart"><input type="checkbox" data-param="lines"${p.lines ? ' checked' : ''}>Cost lines</label>`;
@@ -361,9 +366,8 @@ export function initFlowIndicators(ctx: Ctx) {
        parameter as Settings' Investor type; All is both (the parameter's own options, read from the registry) */
     const invOpts = (FLOW_REG.indicators.find(x => x.id === 'FL51')!.params.find(q => q.key === 'investors')?.options || []) as string[];
     const invNow = (Array.isArray(p.investors) ? p.investors : invOpts) as string[], invAll = invOpts.every(o => invNow.includes(o));
-    const inv = invOpts.length > 1 ? `<span class="ldb-seg" role="group" aria-label="Investor type">${[['All', invOpts], ...invOpts.map(o => [o, [o]])].map(([t, v]) => {
-      const on = t === 'All' ? invAll : !invAll && invNow.length === 1 && invNow[0] === t;
-      return `<button type="button" class="ldb-btn${on ? ' on' : ''}" data-param="investors" data-v="${esc((v as string[]).join(','))}" data-t="${esc(t as string)}" aria-pressed="${on}">${esc(t as string)}</button>` }).join('')}</span>` : '';
+    const invCur = invAll ? invOpts.join(',') : invNow.length === 1 ? invNow[0] : invOpts.join(',');
+    const inv = invOpts.length > 1 ? dd('investors', 'Investor', [[invOpts.join(','), 'All'], ...invOpts.map(o => [o, o] as [string, string])], invCur) : '';
     const ctl = `<div class="ldb-ctl">${seg('side', p.side ?? 'both')}${seg('top', String(p.top ?? '3'))}${inv}${lines}</div>`;
     if (!T || !T.rows.length) return head + ctl + `<div class="ldb-empty">${!ctx.flowRows ? 'Loading broker data' : !ctx.flowRows.n ? 'No broker data for this ticker' : 'No broker data in this period'}</div>`;
     const costLabel = p.cost === 'model' ? 'Cost held' : 'Avg buy', nl = T.nl ?? 0, ns = T.ns ?? 0;
