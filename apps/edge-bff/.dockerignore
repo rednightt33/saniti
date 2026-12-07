@@ -38,6 +38,10 @@ broker_pnl/node_modules
 broker_pnl/tests
 broker_pnl/dist*
 static/broker_pnl-app
+leaderboard/node_modules
+leaderboard/tests
+leaderboard/dist*
+static/leaderboard-app
 watchlist/node_modules
 watchlist/tests
 watchlist/dist*

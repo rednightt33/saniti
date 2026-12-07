@@ -40,7 +40,8 @@ def test_the_config_names_the_tabs_the_live_site_does_not_offer(settings, store)
     live = dataclasses.replace(settings, site='live', multiuser=True, code_secret='c' * 40, mfa_key='m' * 40,
                                orc_url='', orc_key='', environment='local')
     with TestClient(create_app(live, store, FakeOrc())) as c:
-        assert c.get('/api/v1/auth/config').json()['hidden_tabs'] == ['admin', 'monitor']
+        # EXEC-LEADERBOARD (the user 2026-12-07: "Untuk leaderboard cukup di beta dulu for now"): the Leaderboard too
+        assert c.get('/api/v1/auth/config').json()['hidden_tabs'] == ['admin', 'leaderboard', 'monitor']
     with TestClient(create_app(settings, store, FakeOrc())) as c:          # the beta, switch off: as before
         assert c.get('/api/v1/auth/config').json() == {'multiuser': False}
 

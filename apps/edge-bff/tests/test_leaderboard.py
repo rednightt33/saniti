@@ -1,0 +1,295 @@
+"""EXEC-LEADERBOARD (the user's go 2026-12-07: "ok, sambil nunggu agen, mulai build Leaderboard"; the user 2026-12-07:
+"Untuk leaderboard cukup di beta dulu for now"; verification/leaderboard/CONTRACT.md section 1): the Leaderboard page's
+data through this gateway (app/leaderboard.py).
+
+- /api/v1/leaderboard/index and /file/<name> relay terminal-api's family `leaderboard` (app/pages.py PageFiles: the
+  gateway key, leaderboard.view before the caches, the publisher's two names);
+- /api/v1/leaderboard/overview/index and /file/<name> serve the three Overview files the page reads under
+  leaderboard.view (the Overview's own PageFiles), and no other Overview file;
+- POST /api/v1/leaderboard/group and /custom check their body (the contract's group key, the dates), name every wrong
+  field and what it takes, need CSRF, and relay the broker-pnl-worker's answer through client.public_data with its key
+  and the owner's tag; without the worker configured they answer 503 LEADERBOARD_NOT_CONFIGURED;
+- the tab is one of principal.BETA_ONLY_PAGES: on the live site the page, its app and every route answer 404 NOT_FOUND to
+  everyone, the admin's '*' included, no one holds leaderboard.view, and auth/config names the tab in hidden_tabs;
+- the migration 20261207_050: one flag, no plan row, refuses a second run; the tab is released in the release file;
+  no plan holds leaderboard.view, so a paid account on the beta is refused.
+The page itself (apps/edge-bff/leaderboard, built into static/leaderboard-app) has its own tests (vitest, tests/look)."""
+import dataclasses
+import gzip
+import hashlib
+import json
+from pathlib import Path
+
+import httpx
+import psycopg
+import pytest
+from fastapi.testclient import TestClient
+
+from app import leaderboard as lb, main, releases
+from app.main import create_app
+from app.principal import BETA_ONLY_PAGES, BETA_ONLY_TABS, Principal, beta_only
+from conftest import FakeOrc
+from test_beta_live_site import db, live_of
+from test_edge import ORIGIN, login
+from test_plan_catalog import subscribe
+from test_principal import make_user, on, sign_in, workers  # noqa: F401 - the fixtures
+from test_terminal_access import KEY, URL, FakeApi, api, terminal_calls  # noqa: F401 - the fixture
+
+ROOT = Path(__file__).resolve().parents[3]
+MIGRATION = ROOT / 'database/migrations/20261207_050_edge_bff_leaderboard_capability.sql'
+PLANTED = 'planted-private-value-0123456789'
+WORKER_URL, WORKER_KEY = 'http://broker-pnl-worker.test', 'w' * 40
+
+
+def gz(doc):
+    return gzip.compress(json.dumps(doc, separators=(',', ':')).encode(), mtime=0)
+
+
+FAMILIES = {
+    'leaderboard': {n: gz({'schema': 1, 'name': n}) for n in ('leaderboard-day', 'leaderboard-nonreg')},
+    'overview': {n: gz({'schema': 1, 'name': n}) for n in ('overview-meta', 'overview-series', 'overview-stocks', 'overview-day-2026-11-09')},
+}
+
+
+class LbApi(FakeApi):
+    """terminal-api's leaderboard and overview families and their bucket; the broker-pnl-worker's two routes."""
+    worker_calls = []
+
+    def __init__(self, timeout=None, **kw):
+        super().__init__(timeout)
+
+    def answer(self, method, url, content):
+        for fam, files in FAMILIES.items():
+            if url.endswith(f'/api/terminal/v1/{fam}') and method == 'GET':
+                return httpx.Response(200, json={'finished_at': '2026-12-07T01:00:00Z', 'files': {
+                    n: {'sha256': hashlib.sha256(b).hexdigest(), 'bytes': len(b), 'rows': 1, 'as_of': '2026-11-09'} for n, b in files.items()}})
+            if url.endswith(f'/api/terminal/v1/{fam}') and method == 'POST':
+                name = json.loads(content)['names'][0]
+                b = files[name]
+                return httpx.Response(200, json={'files': [{'name': name, 'url': f'https://bucket.example/{fam}/{name}',
+                                                            'sha256': hashlib.sha256(b).hexdigest(), 'bytes': len(b)}]})
+        if url.startswith(WORKER_URL):
+            body = json.loads(content)
+            LbApi.worker_calls.append({'url': url, 'body': body})
+            if body.get('group') == 'f|sel||ZZ|all':
+                return httpx.Response(400, json={'error': 'invalid_request', 'message': 'unknown broker code ZZ'})
+            return httpx.Response(200, json={'as_of': '2026-11-09', **body, 'api_key': PLANTED, 'note': 'http://terminal-api.railway.internal:8080/x'})
+        return super().answer(method, url, content)
+
+    def stream(self, method, url, params=None, headers=None):
+        if not url.startswith('https://bucket.example/'):
+            return super().stream(method, url, params, headers)
+        FakeApi.calls.append({'method': method, 'url': url, 'params': {}, 'body': None, 'headers': dict(headers or {})})
+        fam, name = url.rsplit('/', 2)[1:]
+        body = FAMILIES[fam][name]
+
+        class Answer:
+            status_code = 200
+            headers = httpx.Headers({})
+
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, *exc):
+                return False
+
+            async def aiter_bytes(self):
+                yield body
+        return Answer()
+
+
+@pytest.fixture
+def lb_api(api, monkeypatch):
+    monkeypatch.setattr(httpx, 'AsyncClient', LbApi)
+    LbApi.worker_calls = []
+    return LbApi
+
+
+def beta(settings, worker=True):
+    return dataclasses.replace(settings, terminal_url=URL, terminal_proxy_key=KEY,
+                               **({'broker_pnl_worker_url': WORKER_URL, 'broker_pnl_worker_key': WORKER_KEY} if worker else {}))
+
+
+@pytest.fixture
+def gw(settings, store, lb_api):
+    """The beta's switch off: the configured owner holds '*'."""
+    with TestClient(create_app(beta(settings), store, FakeOrc())) as c:
+        yield c
+
+
+# ---- the files ----------------------------------------------------------------------------------------------------------
+
+def test_the_files_need_a_session_and_come_from_terminal_apis_family_with_the_gateway_key(gw):
+    assert gw.get('/api/v1/leaderboard/index').status_code == 401
+    login(gw)
+    index = gw.get('/api/v1/leaderboard/index')
+    assert index.status_code == 200 and set(index.json()['files']) == {'leaderboard-day', 'leaderboard-nonreg'}
+    sha = index.json()['files']['leaderboard-day']['sha256']
+    r = gw.get(f'/api/v1/leaderboard/file/leaderboard-day?sha={sha}')
+    assert r.status_code == 200 and r.json() == {'schema': 1, 'name': 'leaderboard-day'}
+    assert all(x['headers']['x-terminal-proxy-key'] == KEY for x in terminal_calls())
+    for name in ('leaderboard-meta', 'leaderboard-day-2026-11-09', 'overview-meta', 'sector-meta'):
+        r = gw.get(f'/api/v1/leaderboard/file/{name}')
+        assert r.status_code == 400 and r.json()['error']['code'] == 'LEADERBOARD_INVALID_NAME', name
+        assert 'leaderboard-day, leaderboard-nonreg' in r.json()['error']['message']
+
+
+def test_the_overview_files_the_page_reads_come_under_its_own_capability_and_no_other(gw):
+    assert gw.get('/api/v1/leaderboard/overview/index').status_code == 401
+    login(gw)
+    index = gw.get('/api/v1/leaderboard/overview/index')
+    assert index.status_code == 200 and set(index.json()['files']) == {'overview-meta', 'overview-series', 'overview-stocks'}
+    sha = index.json()['files']['overview-stocks']['sha256']
+    r = gw.get(f'/api/v1/leaderboard/overview/file/overview-stocks?sha={sha}')
+    assert r.status_code == 200 and r.json() == {'schema': 1, 'name': 'overview-stocks'}
+    r = gw.get('/api/v1/leaderboard/overview/file/overview-day-2026-11-09')
+    assert r.status_code == 400 and r.json()['error']['code'] == 'OVERVIEW_INVALID_NAME'
+    # the Overview's own routes keep every file of the family
+    assert 'overview-day-2026-11-09' in gw.get('/api/v1/overview/index').json()['files']
+
+
+def test_the_published_names_are_the_publishers():
+    for name in ('leaderboard-day', 'leaderboard-nonreg'):
+        assert lb.NAME.fullmatch(name)
+    for name in ('overview-meta', 'overview-series', 'overview-stocks'):
+        assert lb.OVERVIEW_NAME.fullmatch(name)
+    pub = ROOT / 'apps/terminal-publisher/leaderboard.py'
+    if pub.is_file():                                   # the data side's module (EXEC-LEADERBOARD LB-DATA), once merged
+        import re
+        found = re.search(r"^NAME = re\.compile\(r'([^']+)'\)", pub.read_text(), re.M)
+        assert found and found.group(1) == lb.NAME.pattern, 'edge-bff\'s name rule is not the publisher\'s'
+
+
+# ---- the worker routes ----------------------------------------------------------------------------------------------------
+
+def test_the_group_route_checks_the_key_and_names_what_it_takes(gw):
+    h = login(gw)
+    for body in ({'group': 'all|all|||all'}, {'group': 'f|all||inst'}, {'group': 'f|sel||Y|all'}, {'group': 'f|sel||YP|inst'},
+                 {'group': 'x|all|||inst'}, {'group': 'f|sel||' + 'AB' * 41 + '|all'}, {'group': 7}, {}):
+        r = gw.post('/api/v1/leaderboard/group', headers=h, json=body)
+        assert r.status_code == 400 and r.json()['error']['details']['fields'] == ['group'], (body, r.text)
+        assert '<inv>|<brk>||<codes>|<cls>' in r.json()['error']['details']['expected']['group']
+    r = gw.post('/api/v1/leaderboard/group', headers=h, json=[])
+    assert r.status_code == 400 and r.json()['error']['details']['fields'] == ['body']
+    assert not LbApi.worker_calls
+
+
+def test_the_group_route_needs_csrf_and_relays_the_workers_answer_without_private_keys(gw):
+    h = login(gw)
+    assert gw.post('/api/v1/leaderboard/group', headers=ORIGIN, json={'group': 'f|all|||inst'}).status_code == 403
+    r = gw.post('/api/v1/leaderboard/group', headers=h, json={'group': 'd|sel||YPAKYP|all'})
+    assert r.status_code == 200, r.text
+    assert r.json()['group'] == 'd|sel||AKYP|all' and PLANTED not in r.text and 'railway.internal' not in r.text
+    sent = LbApi.worker_calls[-1]
+    assert sent['url'] == f'{WORKER_URL}/v1/leaderboard/group' and sent['body'] == {'group': 'd|sel||AKYP|all'}
+    headers = [x for x in FakeApi.calls if x['url'].startswith(WORKER_URL)][-1]['headers']
+    assert headers['x-broker-pnl-worker-key'] == WORKER_KEY and len(headers['x-broker-pnl-owner']) == 16
+    assert r.headers['cache-control'] == 'private, no-store'
+    # the worker's refusal is relayed with its reason, never as the page's sign-in or plan
+    r = gw.post('/api/v1/leaderboard/group', headers=h, json={'group': 'f|sel||ZZ|all'})
+    assert r.status_code == 400 and r.json()['error']['code'] == 'INVALID_INPUT' and r.json()['error']['details']['reason'] == 'invalid_request'
+
+
+def test_the_custom_route_checks_its_dates_and_its_group(gw):
+    h = login(gw)
+    for body, bad in (({'from': '2015-12-31', 'to': '2026-11-09'}, ['from']), ({'from': '2026-11-09', 'to': '2026-10-01'}, ['to']),
+                      ({'from': '2026-13-01', 'to': '2026-11-01'}, ['from', 'to']), ({'from': '2026-10-01', 'to': '2026-11-09', 'group': 'all|all|||all'}, ['group'])):
+        r = gw.post('/api/v1/leaderboard/custom', headers=h, json=body)
+        assert r.status_code == 400 and r.json()['error']['details']['fields'] == bad, (body, r.text)
+    r = gw.post('/api/v1/leaderboard/custom', headers=h, json={'from': '2026-10-27', 'to': '2026-11-09', 'group': 'all|all|||niche'})
+    assert r.status_code == 200 and LbApi.worker_calls[-1]['body'] == {'from': '2026-10-27', 'to': '2026-11-09', 'group': 'all|all|||niche'}
+    assert LbApi.worker_calls[-1]['url'].endswith('/v1/leaderboard/custom')
+
+
+def test_without_the_worker_the_two_routes_say_so_and_the_files_still_come(settings, store, lb_api):
+    with TestClient(create_app(beta(settings, worker=False), store, FakeOrc())) as c:
+        h = login(c)
+        for path, body in (('/api/v1/leaderboard/group', {'group': 'f|all|||inst'}), ('/api/v1/leaderboard/custom', {'from': '2026-10-27', 'to': '2026-11-09'})):
+            r = c.post(path, headers=h, json=body)
+            assert r.status_code == 503 and r.json()['error']['code'] == 'LEADERBOARD_NOT_CONFIGURED', r.text
+            assert 'not available on this server right now' in r.json()['error']['message']
+        assert c.get('/api/v1/leaderboard/index').status_code == 200
+        assert not LbApi.worker_calls
+
+
+# ---- the beta only (the user 2026-12-07: "Untuk leaderboard cukup di beta dulu for now") ----------------------------------
+
+def test_the_tab_is_a_beta_only_page():
+    assert 'leaderboard' in BETA_ONLY_PAGES and 'leaderboard' in BETA_ONLY_TABS
+    assert beta_only('leaderboard.view') and not beta_only('broker_pnl.view')
+    admin = Principal(user_id=1, owner_key='o', username='a', role='admin', plan_key='admin', status='active',
+                      expires_at=None, mfa_ok=True, capabilities=frozenset({'*'}))
+    assert admin.can('leaderboard.view')                                             # the beta: the admin opens it
+    assert not dataclasses.replace(admin, live=True).can('leaderboard.view')         # the live site: no one, '*' included
+
+
+def test_the_live_site_hides_the_tab_and_refuses_every_leaderboard_route(settings, store, lb_api, monkeypatch, tmp_path):
+    (tmp_path / 'assets').mkdir()
+    (tmp_path / 'index.html').write_text('<!doctype html><title>leaderboard</title>')
+    (tmp_path / 'assets' / 'index-abc123.js').write_text('void 0')
+    monkeypatch.setattr(main, 'LEADERBOARD_APP', tmp_path)
+    site = dataclasses.replace(live_of(settings), terminal_url=URL, terminal_proxy_key=KEY, broker_pnl_worker_url=WORKER_URL,
+                               broker_pnl_worker_key=WORKER_KEY)
+    with TestClient(create_app(site, store, FakeOrc())) as c:
+        assert 'leaderboard' in c.get('/api/v1/auth/config').json()['hidden_tabs']
+        make_user(store, 'adm', 'adm-password', role='admin')
+        h = sign_in(c, 'adm', 'adm-password')
+        db(store, 'UPDATE edge_bff.sessions SET mfa_passed_at = now() WHERE revoked_at IS NULL AND user_id IS NOT NULL')
+        for headers in (h, ORIGIN):
+            for method, path, body in (('GET', '/api/v1/leaderboard/index', None), ('GET', '/api/v1/leaderboard/file/leaderboard-day', None),
+                                       ('GET', '/api/v1/leaderboard/overview/index', None), ('GET', '/api/v1/leaderboard/overview/file/overview-meta', None),
+                                       ('POST', '/api/v1/leaderboard/group', {'group': 'f|all|||inst'}),
+                                       ('POST', '/api/v1/leaderboard/custom', {'from': '2026-10-27', 'to': '2026-11-09'}),
+                                       ('GET', '/leaderboard', None), ('GET', '/leaderboard-app/', None), ('GET', '/leaderboard-app/assets/index-abc123.js', None)):
+                r = c.post(path, headers=headers, json=body) if method == 'POST' else c.get(path, headers=headers)
+                assert r.status_code == 404 and r.json()['error']['code'] == 'NOT_FOUND', (path, r.status_code, r.text)
+        assert not LbApi.worker_calls and not [x for x in terminal_calls() if '/leaderboard' in x['url']]
+        held = c.get('/api/v1/auth/session', headers=h).json()['access']['capabilities']
+        assert 'leaderboard.view' not in held
+        # the Overview's own files stay on the live site (another tab)
+        assert c.get('/api/v1/overview/index', headers=h).status_code == 200
+
+
+def test_the_beta_serves_the_page_and_its_app(gw, monkeypatch, tmp_path):
+    (tmp_path / 'assets').mkdir()
+    (tmp_path / 'index.html').write_text('<!doctype html><title>leaderboard</title>')
+    (tmp_path / 'assets' / 'index-abc123.js').write_text('void 0')
+    monkeypatch.setattr(main, 'LEADERBOARD_APP', tmp_path)
+    login(gw)
+    assert gw.get('/leaderboard').status_code == 200
+    r = gw.get('/leaderboard-app/')
+    assert r.status_code == 200 and 'leaderboard' in r.text
+    assert "connect-src 'self'" in r.headers['content-security-policy']
+    assert gw.get('/leaderboard-app/assets/index-abc123.js').status_code == 200
+    assert gw.get('/api/v1/auth/session').json()['capabilities']['leaderboard'] is True
+
+
+# ---- the capability -----------------------------------------------------------------------------------------------------
+
+def test_the_migration_adds_one_flag_no_plan_holds_and_refuses_a_second_run(database):
+    with psycopg.connect(database) as c:
+        rows = c.execute("SELECT capability_key, kind, data_scope, display_name FROM edge_bff.capabilities "
+                         "WHERE capability_key LIKE 'leaderboard%' ORDER BY 1").fetchall()
+        assert rows == [('leaderboard.view', 'flag', None, 'Leaderboard')]
+        assert not c.execute("SELECT 1 FROM edge_bff.plan_capabilities WHERE capability_key LIKE 'leaderboard%'").fetchall()
+    with psycopg.connect(database) as c, pytest.raises(psycopg.errors.RaiseException, match='ran already'):
+        c.execute(MIGRATION.read_text())
+    text = MIGRATION.read_text()
+    assert '-- Rollback' in text and 'DELETE FROM edge_bff.capabilities' in text
+
+
+def test_the_tab_is_released_in_the_release_file():
+    assert releases.CURRENT.tabs()['leaderboard'] == 'released'
+
+
+def test_no_plan_holds_the_tab_so_a_paid_account_on_the_beta_is_refused(on, store, lb_api):
+    with TestClient(create_app(beta(on), store, FakeOrc())) as c:
+        u = make_user(store, 'payer', 'payer-password')
+        subscribe(store, u['user_id'], 'paid')
+        h = sign_in(c, 'payer', 'payer-password')
+        for method, path, body in (('GET', '/api/v1/leaderboard/index', None), ('GET', '/api/v1/leaderboard/overview/index', None),
+                                   ('POST', '/api/v1/leaderboard/group', {'group': 'f|all|||inst'}),
+                                   ('POST', '/api/v1/leaderboard/custom', {'from': '2026-10-27', 'to': '2026-11-09'})):
+            r = c.post(path, headers=h, json=body) if method == 'POST' else c.get(path, headers=h)
+            assert r.status_code == 403 and r.json()['error']['code'] == 'CAPABILITY_REQUIRED', (path, r.text)
+        assert not LbApi.worker_calls and not [x for x in terminal_calls() if '/leaderboard' in x['url']]

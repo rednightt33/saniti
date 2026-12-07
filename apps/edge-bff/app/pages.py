@@ -269,10 +269,15 @@ class PageFiles:
             return None, failed
         return body, None
 
-    def routes(self, app, auth):
+    def routes(self, app, auth, base=None, capability=None, only=None):
+        """The index and file routes of the family. EXEC-LEADERBOARD: `base`, `capability` and `only` serve the same
+        files under another page's path and capability, limited to the names `only` matches (the Overview files the
+        Leaderboard reads, at /api/v1/leaderboard/overview behind leaderboard.view; CONTRACT.md section 1)."""
         family = self.family
+        base = base or family
+        names = only or self.name
         # Phase 3a: before the shared caches (docstring); Phase 3c: the page-sent terminal headers refused first
-        view = terminal_access.guard(auth.need(f'{family}.view'))
+        view = terminal_access.guard(auth.need(capability or f'{family}.view'))
 
         async def page_index(p=Depends(view)):
             if not self.settings.terminal_url:
@@ -281,13 +286,14 @@ class PageFiles:
             data = await self.index(p, sent)
             if data is None:
                 return self.failure('UNAVAILABLE', 503)
-            files = {n: e for n, e in data['files'].items() if self.readable(p, n)}     # Phase 3d
+            files = {n: e for n, e in data['files'].items()
+                     if self.readable(p, n) and (only is None or only.fullmatch(n))}   # Phase 3d; EXEC-LEADERBOARD
             return JSONResponse({'finished_at': data.get('finished_at'), 'files': files})
 
         async def page_file(name: str, request: Request, sha: str = "", p=Depends(view)):
             if not self.settings.terminal_url:
                 return self.failure('NOT_CONFIGURED', 503)
-            if not self.name.fullmatch(name):
+            if not names.fullmatch(name):
                 return self.failure('INVALID_NAME', 400, {'name': name[:64]})
             if sha and not SHA.fullmatch(sha):
                 return self.failure('INVALID_SHA', 400, {'sha': sha[:80]})
@@ -326,5 +332,6 @@ class PageFiles:
             return Response(body, media_type='application/json', headers={
                 'Content-Encoding': 'gzip', 'ETag': f'"{current[:32]}"', 'Cache-Control': 'private, no-cache'})
 
-        app.get(f'/api/v1/{family}/index', name=f'{family}_index')(page_index)
-        app.get(f'/api/v1/{family}/file/{{name}}', name=f'{family}_file')(page_file)
+        route = base.replace('/', '_')
+        app.get(f'/api/v1/{base}/index', name=f'{route}_index')(page_index)
+        app.get(f'/api/v1/{base}/file/{{name}}', name=f'{route}_file')(page_file)

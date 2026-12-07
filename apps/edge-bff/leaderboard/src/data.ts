@@ -1,0 +1,221 @@
+/* EXEC-LEADERBOARD: the page's only data path and the only module that knows the files' field names (the coordinator,
+   2026-12-07: "Keep every fetch and every field access in ONE data module, so that a field rename at merge touches one
+   file"). The wire shapes are verification/leaderboard/CONTRACT.md's. Every read goes to edge-bff on this origin with this
+   EDGE session (app/leaderboard.py):
+   - /api/v1/leaderboard/overview: the Overview files the page reads (overview-meta: names and sectors; overview-series:
+     the IHSG line and series.flow; overview-stocks: every stock's daily foreign net per broker date), under leaderboard.view;
+   - /api/v1/leaderboard: leaderboard-day (every stock's flow figures of the broker date, the brokers, the index lists; at
+     load) and leaderboard-nonreg (the Nego and Cash stock-day-board rows; when the Nego + Cash tab opens);
+   - POST /api/v1/leaderboard/group and /custom: the worker's answers (a broker group; a Custom range).
+   A file is asked for with its sha256 (the index names it), so a newer publication is a new URL; a file replaced (409) or
+   gone (404) between the index and the file is asked once more with a fresh index, as the Broker P&L page does.
+   Nothing here makes up a figure: a field the files do not carry stays null, and a part with no file is a Wait naming it. */
+import { accessText, edge, isAccessRefusal, readError } from '../../shared/edge-session.ts';
+import { companyName } from '../../shared/company-name.ts';
+import type { Base, Brokers, Cls, Custom, CustomFig, Group, GroupStock, Inv, NonReg, NRRow, Num, Series, Side, Stock, Wait } from './types.ts';
+import { W } from './words.ts';
+
+export class DataError extends Error {
+  constructor(public code: string, message: string, public status: number) { super(message) }
+}
+interface FileEntry { sha256: string; bytes?: number; rows?: number; as_of?: string | null }
+interface Index { finished_at?: string | null; files: Record<string, FileEntry> }
+/** the transport (tests pass their own): GET a JSON document, POST a JSON body */
+export interface Transport { get<T>(url: string): Promise<T>; post<T>(url: string, body: unknown, signal?: AbortSignal): Promise<T> }
+
+async function answer<T>(r: Response): Promise<T> {
+  if (r.status === 401) throw new DataError('SIGNED_OUT', W.err.signedOut, 401);
+  let body: any = null;
+  try { body = await r.json() } catch { body = null }
+  if (!r.ok) {
+    const info = readError(r.status, body, r.headers.get('Retry-After'));
+    if (isAccessRefusal(info)) throw new DataError(info.code, accessText(info) as string, r.status);
+    const e = body?.error;
+    throw new DataError(e?.code || 'LEADERBOARD_UNAVAILABLE', e?.message || W.err.unavailable, r.status);
+  }
+  return body as T;
+}
+export const live: Transport = {
+  async get<T>(url: string) {
+    let r: Response;
+    try { r = await fetch(url, { credentials: 'same-origin', headers: { accept: 'application/json' } }) } catch { throw new DataError('OFFLINE', W.err.offline, 0) }
+    return answer<T>(r);
+  },
+  async post<T>(url: string, body: unknown, signal?: AbortSignal) {
+    let r: Response;
+    try { r = await edge.send(url, { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify(body), signal }) }
+    catch (e) { if ((e as Error)?.name === 'AbortError') throw e; throw new DataError('OFFLINE', W.err.offline, 0) }
+    return answer<T>(r);
+  },
+};
+
+export const LEADERBOARD = '/api/v1/leaderboard';
+export const OVERVIEW = `${LEADERBOARD}/overview`;
+export const FILES = { meta: 'overview-meta', series: 'overview-series', stocks: 'overview-stocks', day: 'leaderboard-day', nonreg: 'leaderboard-nonreg' };
+
+const arr = (v: unknown): any[] => (Array.isArray(v) ? v : []);
+const n = (v: unknown): Num => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+const s = (v: unknown): string | null => (typeof v === 'string' && v ? v : null);
+const codes = (v: unknown): string[] => arr(v).filter((x): x is string => typeof x === 'string' && !!x);
+const strs = (v: unknown): string[] => arr(v).map(x => String(x));
+
+/** a family's index and files, each file read once per sha256 */
+class Family {
+  private index: Promise<Index> | null = null;
+  private files = new Map<string, Promise<any>>();
+  constructor(private t: Transport, private base: string) {}
+  ix(fresh = false): Promise<Index> {
+    if (fresh || !this.index) this.index = this.t.get<Index>(`${this.base}/index`).catch(e => { this.index = null; throw e });
+    return this.index;
+  }
+  async has(name: string) { return !!(await this.ix()).files?.[name] }
+  async file<T>(name: string): Promise<T> {
+    for (let again = true; ; again = false) {
+      const ix = await this.ix(!again), e = ix.files?.[name];
+      if (!e) throw new DataError('NOT_PUBLISHED', W.err.notPublished(name), 404);
+      const k = `${name}@${e.sha256}`;
+      if (!this.files.has(k)) this.files.set(k, this.t.get<T>(`${this.base}/file/${encodeURIComponent(name)}?sha=${e.sha256}`).catch(err => { this.files.delete(k); throw err }));
+      try { return await this.files.get(k) }
+      catch (err) { if (again && err instanceof DataError && (err.status === 409 || err.status === 404)) continue; throw err }
+    }
+  }
+}
+
+/* ============================== the readers: wire shape -> the page's shapes ============================== */
+
+const CLS: Record<string, Cls> = { inst: 'inst', 'institutional-heavy': 'inst', ret: 'ret', 'retail-heavy': 'ret', mixed: 'mixed', niche: 'niche' };
+/** leaderboard-day `brokers`: code, name, domicile (the code's colour only, decision 11), class (decision 5) */
+export function readBrokers(b: any): Brokers {
+  const code = codes(b?.code), type = arr(b?.type), cl = arr(b?.cls);
+  return {
+    code, name: code.map((_, i) => s(arr(b?.name)[i])),
+    type: code.map((_, i) => (type[i] === 'foreign' ? 'F' : type[i] === 'domestic' ? 'D' : null)),
+    cls: code.map((_, i) => CLS[String(cl[i] ?? '').toLowerCase()] ?? 'mixed'),
+  };
+}
+
+/** the page's base: overview-meta (names, sectors), overview-series (series.flow, IHSG) and leaderboard-day (every
+    stock's figures at the broker date, CONTRACT.md section 2) */
+export function readBase(meta: any, series: any, day: any): Base {
+  const mt = arr(meta?.stocks?.ticker), name = new Map<string, string>(), sec = new Map<string, string>();
+  mt.forEach((t: string, i: number) => { const nm = s(meta.stocks.name?.[i]); if (nm) name.set(t, companyName(nm)); const sc = s(meta.stocks.sector?.[i]); if (sc) sec.set(t, sc) });
+  const st = day?.stocks ?? {}, tick = strs(st.t), conc = day?.concentration ?? {};
+  const c = (k: string, i: number) => n(st[k]?.[i]), l = (k: string, i: number) => codes(st[k]?.[i]);
+  const cc = (w: string, i: number) => ({ k: n(conc[w]?.k?.[i]), cr3: n(conc[w]?.cr3?.[i]) });
+  const stocks: Stock[] = tick.map((t, i) => ({
+    t, name: name.get(t) ?? t, sector: sec.get(t) ?? W.otherSector, industry: s(st.industry?.[i]),
+    close: c('close', i), r1: c('r1d', i), r5: c('r5d', i), r20: c('r1m', i), size: c('size', i),
+    v1: c('value_1d', i), v5: c('value_5d', i), v20: c('value_1m', i),
+    fn1: c('fnet_1d', i), fn5: c('fnet_5d', i), fn20: c('fnet_1m', i), fnv5: c('fnv_5d', i), fnv20: c('fnv_1m', i),
+    fb1: c('fbuy_1d', i), fs1: c('fsell_1d', i), fb5: c('fbuy_5d', i), fs5: c('fsell_5d', i),
+    db1: c('dbuy_1d', i), ds1: c('dsell_1d', i), db5: c('dbuy_5d', i), ds5: c('dsell_5d', i),
+    tb: { 1: c('top3_score_1d', i), 5: c('top3_score_5d', i), 10: c('top3_score_10d', i) },
+    top3: { 1: { b: l('top3_buyers_1d', i), s: l('top3_sellers_1d', i) }, 5: { b: l('top3_buyers_5d', i), s: l('top3_sellers_5d', i) }, 10: { b: l('top3_buyers_10d', i), s: l('top3_sellers_10d', i) } },
+    z5: c('foreign_z5', i), p5: c('foreign_pctl5', i), dp5: c('domestic_pctl5', i), z5n: c('z5_n', i),
+    conc: { 1: conc['1'] ? cc('1', i) : { k: c('buyers_1d', i), cr3: c('cr3_1d', i) }, 5: cc('5', i), 20: cc('20', i) },
+    ir: { 5: c('inst_retail_5d', i), 20: c('inst_retail_20d', i) },
+    inst: { 5: { t: s(st.inst_top_broker_5d?.[i]), share: c('inst_top_share_5d', i) }, 20: { t: s(st.inst_top_broker_20d?.[i]), share: c('inst_top_share_20d', i) } },
+  }));
+  const flow = series?.flow ?? {};
+  const sectors = [...new Set(arr(meta?.sectors).map((x: any) => s(x?.name)).filter(Boolean) as string[])];
+  for (const x of stocks) if (!sectors.includes(x.sector)) sectors.push(x.sector);
+  return {
+    brokerDate: s(day?.broker_date) ?? s(meta?.broker_through) ?? '', pricesThrough: s(day?.price_date) ?? s(meta?.prices_through) ?? '',
+    sessions: codes(day?.sessions), stocks, byT: new Map(stocks.map((x, i) => [x.t, i])), sectors,
+    lists: arr(day?.index?.lists).map((x: any) => ({ code: String(x?.code ?? ''), name: String(x?.name ?? x?.code ?? ''), members: codes(x?.tickers) })).filter(x => x.code),
+    listsAsOf: s(day?.index?.as_of),
+    flow: { dates: codes(flow.dates), buy: arr(flow.foreign_buy).map(n), sell: arr(flow.foreign_sell).map(n), turnover: arr(flow.turnover).map(n) },
+    ihsg: { dates: codes(series?.dates), close: arr(series?.index?.IHSG).map(n) },
+    brokers: day?.brokers ? readBrokers(day.brokers) : null,
+    notes: strs(day?.notes),
+  };
+}
+
+/** overview-stocks: every stock's foreign-client net per broker date (`fnet` on `fnet_dates`, CONTRACT.md 4.2) and its
+    close per price date (`close` on `dates`: the price line of a stock's window) */
+export function readDaily(doc: any): { fnet: Series; close: Series } {
+  const fnet = new Map<string, Num[]>(), close = new Map<string, Num[]>();
+  arr(doc?.ticker).forEach((k: string, i: number) => { fnet.set(k, arr(doc.fnet?.[i]).map(n)); close.set(k, arr(doc.close?.[i]).map(n)) });
+  return { fnet: { dates: codes(doc?.fnet_dates), byT: fnet }, close: { dates: codes(doc?.dates), byT: close } };
+}
+
+const sides = (v: unknown): Side[] => arr(v).map((x: any) => (Array.isArray(x) ? { b: String(x[0] ?? ''), f: (x[1] === 'F' || x[1] === 'D' ? x[1] : null) as Side['f'], v: n(x[2]) } : null)).filter((x): x is Side => !!x && !!x.b);
+/** leaderboard-nonreg: columns and rows, one row per stock, broker date and board (CONTRACT.md section 3) */
+export function readNonReg(doc: any): NonReg {
+  const cols = strs(doc?.columns), ix = (k: string) => cols.indexOf(k);
+  const I = { d: ix('d'), t: ix('t'), board: ix('board'), value: ix('value'), price: ix('price'), close: ix('close'), prem: ix('prem_pct'), fb: ix('fbuy'), fs: ix('fsell'), single: ix('single'), buyers: ix('buyers'), sellers: ix('sellers') };
+  const at = (r: any[], k: number) => (k < 0 ? undefined : r[k]);
+  const rows: NRRow[] = [];
+  for (const r of arr(doc?.rows)) {
+    if (!Array.isArray(r)) continue;
+    const board = at(r, I.board) === 'nego' ? 'nego' : at(r, I.board) === 'cash' ? 'cash' : null, v = n(at(r, I.value)), d = s(at(r, I.d)), t = s(at(r, I.t));
+    if (!board || !d || !t || !(v && v > 0)) continue;
+    const sg = at(r, I.single);
+    rows.push({ d, t, board, v, px: n(at(r, I.price)), close: n(at(r, I.close)), prem: n(at(r, I.prem)), fb: n(at(r, I.fb)), fs: n(at(r, I.fs)),
+                buyers: sides(at(r, I.buyers)), sellers: sides(at(r, I.sellers)), single: sg === true ? true : sg === false ? false : null });
+  }
+  rows.sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0));
+  return { sessions: codes(doc?.sessions), rows, notes: strs(doc?.notes) };
+}
+
+/** a worker group answer (CONTRACT.md 5.1) */
+export function readGroup(key: string, doc: any): Group {
+  const m = doc?.market ?? {}, st = doc?.stocks ?? {}, fn = doc?.daily?.fnet, dates = codes(doc?.dates);
+  const stocks = new Map<string, GroupStock>();
+  strs(st.t).forEach((t, i) => stocks.set(t, { n1: n(st.n1?.[i]), n5: n(st.n5?.[i]), n20: n(st.n20?.[i]), b1: n(st.b1?.[i]), s1: n(st.s1?.[i]), b5: n(st.b5?.[i]), s5: n(st.s5?.[i]), nv5: n(st.nv5?.[i]), nv20: n(st.nv20?.[i]), z5: n(st.z5?.[i]), p5: n(st.pctl5?.[i]) }));
+  const daily = new Map<string, Num[]>();
+  if (fn && typeof fn === 'object') for (const t of Object.keys(fn)) daily.set(t, arr(fn[t]).map(n));
+  return {
+    key, asOf: s(doc?.as_of),
+    market: { dates, net: arr(m.net).map(n), buy: arr(m.buy).map(n), sell: arr(m.sell).map(n), turnover: arr(m.turnover).map(n), share: arr(m.share).map(n) },
+    stocks, daily: daily.size ? { dates, byT: daily } : null,
+  };
+}
+
+/** a worker Custom answer (CONTRACT.md 5.2): columns and rows */
+export function readCustom(doc: any, from: string, to: string): Custom {
+  const cols = strs(doc?.columns), byT = new Map<string, CustomFig>();
+  for (const r of arr(doc?.rows)) {
+    if (!Array.isArray(r)) continue;
+    const g = (k: string) => { const i = cols.indexOf(k); return i < 0 ? undefined : r[i] };
+    const t = s(g('t')); if (!t) continue;
+    byT.set(t, { value: n(g('value')), fb: n(g('fbuy')), fs: n(g('fsell')), db: n(g('dbuy')), ds: n(g('dsell')), fn: n(g('fnet')), tb: n(g('top3_score')),
+      top3b: codes(g('top3_buyers')), top3s: codes(g('top3_sellers')), k: n(g('k')), cr3: n(g('cr3')), ir: n(g('inst_retail')),
+      instTop: s(g('inst_top_broker')), instShare: n(g('inst_top_share')), gb: n(g('gbuy')), gs: n(g('gsell')), gn: n(g('gnet')) });
+  }
+  return { from: s(doc?.from) ?? from, to: s(doc?.to) ?? to, sessions: n(doc?.sessions) ?? 0, byT };
+}
+
+/* ============================== the page's data: what is loaded, when ============================== */
+
+export interface GroupAsk { inv: Inv; brokers: string[]; cls: Cls }
+/** the worker's group key (CONTRACT.md 5.1): <inv>|<brk>||<codes>|<cls> */
+export const groupKey = (g: GroupAsk) => `${g.inv === 'F' ? 'f' : g.inv === 'D' ? 'd' : 'all'}|${g.brokers.length ? 'sel' : 'all'}||${g.brokers.slice().sort().join('')}|${g.brokers.length ? 'all' : g.cls}`;
+
+/** the page's data, each part loaded once (DATA_MAPPING.md 5.3: the parts a tab needs load when it opens) */
+export function source(t: Transport = live) {
+  const ov = new Family(t, OVERVIEW), lb = new Family(t, LEADERBOARD);
+  const parts = new Map<string, Promise<any>>();
+  const once = <T>(k: string, f: () => Promise<T>): Promise<T> => {
+    if (!parts.has(k)) parts.set(k, f().catch(e => { parts.delete(k); throw e }));
+    return parts.get(k) as Promise<T>;
+  };
+  const wait = (what: string): Wait => ({ wait: W.wait.notPublished(what) });
+  return {
+    base: () => once('base', async (): Promise<Base | Wait> => {
+      const [meta, series, has] = await Promise.all([ov.file<any>(FILES.meta), ov.file<any>(FILES.series), lb.has(FILES.day)]);
+      if (!has) return wait(W.what.figs);
+      return readBase(meta, series, await lb.file<any>(FILES.day));
+    }),
+    daily: () => once('daily', async (): Promise<{ fnet: Series; close: Series } | Wait> => (await ov.has(FILES.stocks)) ? readDaily(await ov.file<any>(FILES.stocks)) : wait(W.what.daily)),
+    nonreg: () => once('nonreg', async (): Promise<NonReg | Wait> => (await lb.has(FILES.nonreg)) ? readNonReg(await lb.file<any>(FILES.nonreg)) : wait(W.what.nonreg)),
+    group: (g: GroupAsk) => { const k = groupKey(g); return once('g:' + k, async (): Promise<Group> => readGroup(k, await t.post<any>(`${LEADERBOARD}/group`, { group: k }))) },
+    custom: (from: string, to: string, g?: GroupAsk) => {
+      const k = g ? groupKey(g) : '';
+      return once(`c:${from}:${to}:${k}`, async (): Promise<Custom> => readCustom(await t.post<any>(`${LEADERBOARD}/custom`, k ? { from, to, group: k } : { from, to }), from, to));
+    },
+    /** forget the parts (a Retry after a failure) */
+    reset: () => parts.clear(),
+  };
+}
+export type Source = ReturnType<typeof source>;

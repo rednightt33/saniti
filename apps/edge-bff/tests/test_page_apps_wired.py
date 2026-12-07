@@ -18,7 +18,7 @@ CI = (ROOT / '.github/workflows/backend-tests.yml').read_text()
 
 def test_the_pages_are_derived():
     assert {'terminal', 'backtest', 'screener', 'radar', 'overview', 'sector', 'watchlist', 'admin', 'corp_actions',
-            'broker_pnl'} <= set(PAGES)
+            'broker_pnl', 'leaderboard'} <= set(PAGES)
 
 
 def test_every_page_has_its_build_stage_and_its_copy_into_static():

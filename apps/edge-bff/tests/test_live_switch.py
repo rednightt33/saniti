@@ -18,7 +18,7 @@ from fastapi.testclient import TestClient
 
 from app import releases
 from app.main import create_app
-from app.principal import BETA_ONLY_TABS, Principal, beta_only
+from app.principal import BETA_ONLY_PAGES, BETA_ONLY_TABS, Principal, beta_only
 from conftest import FakeOrc
 from test_beta_live_site import live_of
 
@@ -68,8 +68,11 @@ def test_no_tab_is_at_the_lab_stage_yet():
     # 'broker_pnl' (EXEC-BROKER-PNL UD123, the user 2026-12-05: "setuju UD126, go P0 sampai P6": released on main as
     # Corporate Actions was, no plan holding broker_pnl.view until the user releases it; its Custom periods of the main
     # page are the beta-only family broker_pnl_lab, principal.BETA_ONLY_TABS)
+    # 'leaderboard' (EXEC-LEADERBOARD, the user 2026-12-07: "Untuk leaderboard cukup di beta dulu for now": released on
+    # main as Broker P&L was, no plan holding leaderboard.view, and a beta-only page, principal.BETA_ONLY_PAGES, so the
+    # live site never offers it whatever commit `live` runs)
     assert released == {'terminal', 'backtest', 'screener', 'watchlist', 'radar', 'overview', 'support', 'sector',
-                        'corp_actions', 'broker_pnl'}, (
+                        'corp_actions', 'broker_pnl', 'leaderboard'}, (
         f'the released tabs are {sorted(released)}: a new tab enters "released" only with the user\'s go and with this '
         'list (LIVE_PROMOTION.md section 3; 3f round 2, TRC2-8)')
 
@@ -103,7 +106,8 @@ def test_the_live_rail_hides_a_lab_tab_and_the_beta_does_not(settings, store, mo
         # changed with 3f SERVE-3 (2026-11-22, a stated reason): the public answer names no lab tab; the lab tab has no
         # entry in the public shell (test_no_lab_tab_is_named_in_the_public_shell) and no one holds it on the live site
         answer = c.get('/api/v1/auth/config').json()
-        assert answer['hidden_tabs'] == ['admin', 'monitor'] and 'newpage' not in json.dumps(answer)
+        # EXEC-LEADERBOARD: the shell's beta-only pages (the Leaderboard joined the Monitor and the admin page)
+        assert answer['hidden_tabs'] == sorted(BETA_ONLY_PAGES) and 'newpage' not in json.dumps(answer)
     with TestClient(create_app(dataclasses.replace(settings, multiuser=True, code_secret='c' * 40, mfa_key='m' * 40),
                                store, FakeOrc())) as c:
         assert c.get('/api/v1/auth/config').json()['hidden_tabs'] == []

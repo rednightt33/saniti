@@ -94,6 +94,7 @@ jobs:
           (cd sector && npm ci && npm run build)
           (cd corp_actions && npm ci && npm run build)
           (cd broker_pnl && npm ci && npm run build)
+          (cd leaderboard && npm ci && npm run build)
           (cd admin && npm ci && npm run build)
       # -rR and --rerun-show-tracebacks (the example-mode checker and its re-check, ERRORS M510 and M527): a test that
       # passed only on its rerun is named in the summary (-rR) and its first failure's traceback is printed, so a rerun
@@ -124,6 +125,9 @@ jobs:
         run: npm ci && npm run build && npx vitest run
       - name: Broker P&L (typecheck, build, tests; EXEC-BROKER-PNL P5, P6)
         working-directory: apps/edge-bff/broker_pnl
+        run: npm ci && npm run build && npx vitest run
+      - name: Leaderboard (typecheck, build, tests; EXEC-LEADERBOARD)
+        working-directory: apps/edge-bff/leaderboard
         run: npm ci && npm run build && npx vitest run
       - name: Radar (typecheck, build, tests)
         working-directory: apps/edge-bff/radar

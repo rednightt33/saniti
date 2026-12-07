@@ -1,0 +1,217 @@
+/* EXEC-LEADERBOARD: the page's pure computations (the unit tests' target, tests/model.test.ts), on the page's shapes
+   (src/types.ts). The formulas are the prototype's calculation spec (verification/leaderboard/input/calculation-spec.md)
+   with the user's decisions of 2026-12-07: every window counts broker sessions and ends at the broker date (decision 1,
+   AUDIT D-01, D-09); a percentile needs at least 60 comparators of the previous 252 (decision 9); a non-regular history
+   shorter than its window gives no figure, never a zero (D-20); a missing input gives null, never a made-up number. */
+import type { NRRow, Num, Series, Stock } from './types.ts';
+import { fin } from './fmt.ts';
+
+/** the last index of `dates` (ascending) at or before `d`, or −1 */
+export function endIdx(dates: string[], d: string): number {
+  let lo = 0, hi = dates.length - 1, r = -1;
+  while (lo <= hi) { const m = (lo + hi) >> 1; if (dates[m] <= d) { r = m; lo = m + 1 } else hi = m - 1 }
+  return r;
+}
+/** the first index of `dates` at or after `d`, or dates.length */
+export const startIdx = (dates: string[], d: string) => { const e = endIdx(dates, d); return e >= 0 && dates[e] === d ? e : e + 1 };
+/** the sum of a[a0..a1] (a session without a value counts 0: no trade, no net); null when the window leaves the series */
+export function sumRange(a: Num[] | undefined, a0: number, a1: number): Num {
+  if (!a || a0 < 0 || a1 >= a.length || a1 < a0) return null;
+  let s = 0, any = false;
+  for (let i = a0; i <= a1; i++) { const v = a[i]; if (fin(v)) { s += v; any = true } }
+  return any ? s : 0;
+}
+/** the sum of the n sessions ending at E */
+export const winSum = (a: Num[] | undefined, E: number, n: number): Num => sumRange(a, E - n + 1, E);
+/** the sessions of [a0, a1] in which the value was above zero (a net buyer) */
+export function buyDays(a: Num[] | undefined, a0: number, a1: number): number | null {
+  if (!a || a0 < 0 || a1 >= a.length) return null;
+  let k = 0; for (let i = a0; i <= a1; i++) if (fin(a[i]) && (a[i] as number) > 0) k++;
+  return k;
+}
+export const sellDays = (a: Num[] | undefined, a0: number, a1: number): number | null => {
+  if (!a || a0 < 0 || a1 >= a.length) return null;
+  let k = 0; for (let i = a0; i <= a1; i++) if (fin(a[i]) && (a[i] as number) < 0) k++;
+  return k;
+};
+/** sessions in a row with the same sign up to E (+ buying, − selling; 0 when E is flat or has no trade) */
+export function streak(a: Num[] | undefined, E: number): number {
+  if (!a || E < 0 || E >= a.length || !fin(a[E]) || a[E] === 0) return 0;
+  const sg = Math.sign(a[E] as number); let k = 0;
+  for (let i = E; i >= 0 && fin(a[i]) && Math.sign(a[i] as number) === sg; i--) k++;
+  return k * sg;
+}
+/** the share (0–100) of the previous `back` same-length window sums that lie strictly below the window of n sessions
+    ending at E (calculation-spec: "jumlah pembanding < now ÷ banyaknya × 100"); null under `min` comparators */
+export function pctlOwn(a: Num[] | undefined, E: number, n: number, min = 60, back = 252): Num {
+  if (!a) return null;
+  const now = winSum(a, E, n); if (!fin(now)) return null;
+  let below = 0, cnt = 0;
+  for (let j = E - 1; j >= E - back && j - n + 1 >= 0; j--) { const v = winSum(a, j, n); if (fin(v)) { cnt++; if (v < now) below++ } }
+  return cnt >= min ? (below / cnt) * 100 : null;
+}
+/** the same on a series of sums kept as numbers (a market or sector series) */
+export const pctlSeries = (a: Num[], E: number, n: number, min = 60, back = 252) => pctlOwn(a, E, n, min, back);
+
+/** net ÷ value traded (%): the window's net against the 20-session average value × the sessions */
+export const netPerValue = (net: Num, size: Num, n: number): Num => (fin(net) && fin(size) && size > 0 && n > 0 ? (net / (size * n)) * 100 : null);
+
+/* ---------------- the universe ---------------- */
+export interface Uni { sec: string[]; ind: string[]; idx: string[] }
+export const uniEmpty = (u: Uni) => !u.sec.length && !u.ind.length && !u.idx.length;
+/** whether a stock passes the liquidity cut (its 20-session average value above `gate`) */
+export const liquid = (s: Stock, gate: number) => fin(s.size) && s.size > gate;
+/** the Universe picks: within a group any pick, across groups every group (the prototype's rule) */
+export function picked(s: Stock, u: Uni, members: Map<string, Set<string>>): boolean {
+  if (u.sec.length && !u.sec.includes(s.sector)) return false;
+  if (u.ind.length && !(s.industry && u.ind.includes(s.industry))) return false;
+  if (u.idx.length && !u.idx.some(k => members.get(k)?.has(s.t))) return false;
+  return true;
+}
+
+/* ---------------- ranks ---------------- */
+export interface Ranked<T> { t: string; v: number; x: T }
+/** the `n` largest above `cut` (highest first) and the `n` smallest below it (lowest first); ties by ticker */
+export function sides<T>(rows: Ranked<T>[], n: number, cut = 0): [Ranked<T>[], Ranked<T>[]] {
+  const up = rows.filter(r => r.v > cut).sort((a, b) => b.v - a.v || (a.t < b.t ? -1 : 1)).slice(0, n);
+  const dn = rows.filter(r => r.v < cut).sort((a, b) => a.v - b.v || (a.t < b.t ? -1 : 1)).slice(0, n);
+  return [up, dn];
+}
+/** every row ranked from the highest to the lowest (the window's rank chart) */
+export const ranked = <T>(rows: Ranked<T>[]) => rows.slice().sort((a, b) => b.v - a.v || (a.t < b.t ? -1 : 1));
+
+/** the FL24 level of a top-3 score */
+export const tbLevel = (v: Num): 'bigAcc' | 'acc' | 'neu' | 'dist' | 'bigDist' | null =>
+  !fin(v) ? null : v >= 10 ? 'bigAcc' : v >= 6 ? 'acc' : v <= -10 ? 'bigDist' : v <= -6 ? 'dist' : 'neu';
+
+/** f5: the score CR3 − 3/k of every stock with k ≥ 10, and its percentile within its buyer-count group (five groups of
+    equal size by k; the prototype's F5W) */
+export function f5Scores(items: { t: string; k: Num; cr3: Num }[]): Map<string, { e: number; k: number; cr3: number; p: number }> {
+  const out = new Map<string, { e: number; k: number; cr3: number; p: number }>();
+  const ok = items.filter(x => fin(x.k) && fin(x.cr3) && (x.k as number) >= 10).map(x => ({ t: x.t, k: x.k as number, cr3: x.cr3 as number, e: (x.cr3 as number) - 3 / (x.k as number) }));
+  ok.sort((a, b) => a.k - b.k || (a.t < b.t ? -1 : 1));
+  const G = 5;
+  for (let g = 0; g < G; g++) {
+    const m = ok.filter((_, i) => Math.min(G - 1, Math.floor((i / ok.length) * G)) === g).sort((a, b) => a.e - b.e);
+    m.forEach((x, i) => out.set(x.t, { e: x.e, k: x.k, cr3: x.cr3, p: m.length > 1 ? (i / (m.length - 1)) * 100 : 50 }));
+  }
+  return out;
+}
+
+/* ---------------- the treemap (the Overview's squarify) ---------------- */
+export interface Rect { i: number; x: number; y: number; w: number; h: number }
+export function squarify(vals: number[], x: number, y: number, w: number, h: number): Rect[] {
+  const items = vals.map((v, i) => ({ i, v: Math.max(0, v) })).filter(o => o.v > 0);
+  const total = items.reduce((s, o) => s + o.v, 0), out: Rect[] = [];
+  if (!total || w <= 0 || h <= 0) return out;
+  const scale = (w * h) / total;
+  let rest = items.map(o => ({ ...o, a: o.v * scale })), X = x, Y = y, Wd = w, Ht = h;
+  const worst = (row: { a: number }[], side: number) => {
+    const s = row.reduce((t, o) => t + o.a, 0), mx = Math.max(...row.map(o => o.a)), mn = Math.min(...row.map(o => o.a));
+    return Math.max((side * side * mx) / (s * s), (s * s) / (side * side * mn));
+  };
+  while (rest.length) {
+    const side = Math.min(Wd, Ht); let row = [rest[0]], k = 1;
+    while (k < rest.length && worst([...row, rest[k]], side) <= worst(row, side)) { row.push(rest[k]); k++ }
+    const s = row.reduce((t, o) => t + o.a, 0);
+    if (Wd >= Ht) { const cw = s / Ht; let cy = Y; for (const o of row) { const ch = o.a / cw; out.push({ i: o.i, x: X, y: cy, w: cw, h: ch }); cy += ch } X += cw; Wd -= cw }
+    else { const rh = s / Wd; let cx = X; for (const o of row) { const cw = o.a / rh; out.push({ i: o.i, x: cx, y: Y, w: cw, h: rh }); cx += cw } Y += rh; Ht -= rh }
+    rest = rest.slice(k);
+  }
+  return out;
+}
+
+/* ---------------- the non-regular rows ---------------- */
+export interface NRFilter { board: 'all' | 'nego' | 'cash'; brokers: string[]; cls: string; clsOf: Map<string, string> }
+/** a row counts for the board, and for a broker pick or a class when its buyer or its seller is in it (the prototype's
+    rule, LB-I14, LB-I15) */
+export function nrKeep(r: NRRow, f: NRFilter): boolean {
+  if (f.board !== 'all' && r.board !== f.board) return false;
+  if (f.brokers.length && !r.buyers.concat(r.sellers).some(x => f.brokers.includes(x.b))) return false;
+  if (f.cls !== 'all' && !r.buyers.concat(r.sellers).some(x => f.clsOf.get(x.b) === f.cls)) return false;
+  return true;
+}
+export interface NRStock { t: string; v: number; rows: number; nego: number; cash: number; premV: number; premOk: boolean; shares: number; pxOk: boolean; fb: number; fs: number; fOk: boolean }
+/** per stock over a set of rows: the value, the value-weighted premium (null when a row lacks one, calculation-spec), the
+    value-weighted price (Σ value ÷ Σ value/price), the foreign gross buy and sell */
+export function nrPerStock(rows: NRRow[]): Map<string, NRStock> {
+  const m = new Map<string, NRStock>();
+  for (const r of rows) {
+    let o = m.get(r.t);
+    if (!o) m.set(r.t, (o = { t: r.t, v: 0, rows: 0, nego: 0, cash: 0, premV: 0, premOk: true, shares: 0, pxOk: true, fb: 0, fs: 0, fOk: true }));
+    o.v += r.v; o.rows++; if (r.board === 'nego') o.nego += r.v; else o.cash += r.v;
+    if (fin(r.prem)) o.premV += r.prem * r.v; else o.premOk = false;
+    if (fin(r.px) && r.px > 0) o.shares += r.v / r.px; else o.pxOk = false;
+    if (fin(r.fb) && fin(r.fs)) { o.fb += r.fb; o.fs += r.fs } else o.fOk = false;
+  }
+  return m;
+}
+export const nrPrem = (o: NRStock): Num => (o.premOk && o.v > 0 ? o.premV / o.v : null);
+export const nrPx = (o: NRStock): Num => (o.pxOk && o.shares > 0 ? o.v / o.shares : null);
+export const nrFNet = (o: NRStock): Num => (o.fOk ? o.fb - o.fs : null);
+/** Nego and Cash value per session of `sessions` (rows on other dates are left out) */
+export function nrPerSession(rows: NRRow[], sessions: string[]): { nego: number[]; cash: number[] } {
+  const ix = new Map(sessions.map((d, i) => [d, i])), nego = sessions.map(() => 0), cash = sessions.map(() => 0);
+  for (const r of rows) { const i = ix.get(r.d); if (i === undefined) continue; if (r.board === 'nego') nego[i] += r.v; else cash[i] += r.v }
+  return { nego, cash };
+}
+/** b3: the stock's value in the window of n sessions ending at E against the mean of its previous `back` same-length
+    window sums; null when the history (from index `first`) is shorter than back + n sessions (D-20) */
+export function ownAvgRatio(perSession: number[], E: number, n: number, first: number, back = 252): Num {
+  if (E - n + 1 - back < first) return null;
+  const now = winSum(perSession, E, n) as number;
+  let s = 0, c = 0;
+  for (let j = E - 1; j >= E - back; j--) { s += winSum(perSession, j, n) as number; c++ }
+  const avg = s / c;
+  return avg > 0 ? now / avg : null;
+}
+
+/* ---------------- tables ---------------- */
+export interface SortKey { k: string; dir: 1 | -1 }
+/** multi-column sort (up to three keys): numbers and text, nulls last whatever the direction */
+export function multiSort<T>(rows: T[], keys: SortKey[], get: (r: T, k: string) => number | string | null | undefined): T[] {
+  if (!keys.length) return rows;
+  return rows.slice().sort((a, b) => {
+    for (const { k, dir } of keys) {
+      const x = get(a, k), y = get(b, k), xn = x === null || x === undefined || (typeof x === 'number' && !Number.isFinite(x)), yn = y === null || y === undefined || (typeof y === 'number' && !Number.isFinite(y));
+      if (xn || yn) { if (xn && yn) continue; return xn ? 1 : -1 }
+      const c = typeof x === 'string' ? x.localeCompare(String(y)) : (x as number) - (y as number);
+      if (c) return c * dir;
+    }
+    return 0;
+  });
+}
+/** a header click: first click descending for numbers (ascending for text), again reverses, a third time removes; at
+    most three keys (the prototype's LB-I56) */
+export function sortClick(keys: SortKey[], k: string, text: boolean): SortKey[] {
+  const i = keys.findIndex(x => x.k === k), first: 1 | -1 = text ? 1 : -1;
+  if (i < 0) return [...keys, { k, dir: first }].slice(-3);
+  if (keys[i].dir === first) return keys.map((x, j) => (j === i ? { k, dir: (-first) as 1 | -1 } : x));
+  return keys.filter((_, j) => j !== i);
+}
+/** the search of a table: ticker or name contains the query (case-insensitive) */
+export const matches = (q: string, ...texts: (string | null | undefined)[]) => !q || texts.some(t => (t ?? '').toUpperCase().includes(q.trim().toUpperCase()));
+
+/** the rows a scrolled view shows, [first, last) (as the Broker P&L page's vSpan/vWindow) */
+export function vRange(scrollTop: number, viewH: number, rowH: number, n: number, over = 20): [number, number] {
+  const f = Math.max(0, Math.floor(scrollTop / rowH) - over), l = Math.min(n, Math.ceil((scrollTop + viewH) / rowH) + over);
+  return [f, Math.max(f, l)];
+}
+
+/** the dates of the Custom range snapped to sessions: an end on a non-session goes to the session before, a start to the
+    session after; a start after the end moves to the session before the end (fixed true) */
+export function snapRange(dates: string[], from: string, to: string): { a: number; b: number; fixed: boolean } {
+  let b = endIdx(dates, to); if (b < 0) b = 0;
+  let a = startIdx(dates, from); let fixed = false;
+  if (a > b) { a = Math.max(0, b - 1); fixed = true }
+  return { a, b, fixed };
+}
+/** the series of a group for a stock, aligned to `dates` (a different date list is matched by date, never by position:
+    D-01) */
+export function aligned(src: Series, t: string, dates: string[], sign = 1): Num[] | undefined {
+  const a = src.byT.get(t); if (!a) return undefined;
+  if (src.dates === dates || (src.dates.length === dates.length && src.dates[0] === dates[0] && src.dates[src.dates.length - 1] === dates[dates.length - 1]))
+    return sign === 1 ? a : a.map(v => (fin(v) ? -v : v));
+  const ix = new Map(src.dates.map((d, i) => [d, i]));
+  return dates.map(d => { const i = ix.get(d); const v = i === undefined ? null : a[i]; return fin(v) ? v * sign : null });
+}
