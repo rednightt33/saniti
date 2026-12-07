@@ -19610,3 +19610,28 @@ fitur `to_check`, perbaikan M606 `waiting`).
   (115 + cwviews 5); Screener halaman 1559 (1 dilewati); screener-worker 150 + heap 3 (dua tes heap gagal hanya karena
   `NODE_OPTIONS=--max-old-space-size=8192` di kontainer sesi ini, lolos tanpanya); gerbang look-ahead 34; registry check
   flow/backtest/screener; release tests 32. Smoke Screener: 12 langkah gagal sebelum dan sesudah perubahan (M417, UD146).
+
+## EXEC-TERMINAL-INV-UI — Broker Inventory yang mewakili pergerakan harga, toggle Price/Return, broker di dialog, kotak Loaders/Inventory (permintaan user 2026-12-06/07)
+
+**Permintaan user (verbatim, dengan screenshot):** "UI selected state indicators dan events maybe dibuat underline spt X";
+"Price dan return di buat toggle? Coba kasih 10 opsi dalam 1 HTML juga"; "bug cek tampilan selected brokers, kasih saya
+10 opsi dalam 1 HTML untuk display selected brokers drop down di terminal"; "masalah: semua yang button saat ini tidak
+tahu yang mana, maybe dibuat underline seperti X warna hitam ... kalau in view dan selected chart, bisa dibuat pills ...
+display box harus di sebelah indikator name (Y) ... auto fit box kalau isinya 3, 5 dst"; "bug di broker inventory chart
+tulisan blm center". Mockup `terminal_options.html` dikirim (A: 10 opsi Price/Return, B: 10 opsi broker terpilih, C:
+kotak). Jawaban user 2026-12-07: "7. Pil putih bergeser (gaya iOS)", "7. All / Selected lalu daftar", "untuk opsi di
+loaders dll pakai SS terlampir" (saklar hitam untuk In view / Select on chart), "Font tidak centered atas bawah".
+
+**Broker Inventory (user, verbatim):** "Di broker inventory indicator (both overlay dan panel bawah) serta broker
+inventory kanan panel tidak actually represent dalam hal bagaimana harga bergerak ... siapa yang beli untuk naikin harga
+pada selected period dan yang jual pada selected period paling banyak. Saat ini total ada 5 by default, but we can make
+it 7"; pertanyaan perilaku saat chart digeser. Usulan dengan konteks, jawaban user 2026-12-07: "B B":
+- Q1 B: kolam 20 broker teraktif (nilai beli + jual) periode itu; 4 broker dengan Corr. tertinggi (definisi A Broker
+  P&L, UD142) yang membeli bersih, ditambah 3 penjual bersih terbesar; maksimal 7 (panel kanan `INV_MAX` 5 → 7).
+- Q2 B: daftar dipilih ulang otomatis setiap rentang tampilan berhenti bergeser (jeda ~0,5 s) selama user belum
+  mengubah daftar; setelah user mengubah, otomatis berhenti dan tombol "Auto" menyalakannya lagi. Sama untuk panel kanan
+  dan FL52.
+
+**Pelaksanaan:** user 2026-12-07: "Minta sub agents opus 5.5 high kerjakan." Dua agen (Opus, effort high), worktree
+terpisah: (1) toolbar, dialog broker, label sumbu; (2) logika Broker Inventory, kotak Loaders/Inventory, tombol kotak di
+legenda. Belum di-deploy; deploy menunggu konfirmasi user.
