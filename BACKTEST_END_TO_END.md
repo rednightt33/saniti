@@ -1031,3 +1031,46 @@ The rules are in `apps/edge-bff/backtest/CONTRACT.md` section 13; this is where 
 - **How to change things (section 14).** Adding a Flow indicator, transform or pattern needs no list here: the
   registries decide, and the look-ahead gate tests it. Changing the Screener's lag probe or registry rebuilds
   `compare-lag.json` in the same commit (`npm run registry` in `apps/edge-bff/screener`).
+
+## 19. EXEC-MULTI-TIMEFRAME (2026-12-07): intraday timeframes along the pipeline
+
+The rules are in `apps/edge-bff/backtest/CONTRACT.md` section 14; the approvals in `EXEC.md` EXEC-MULTI-TIMEFRAME
+(go "A - jalankan", 2026-12-07). A request without `timeframe` takes the daily path of sections 3-10 unchanged.
+
+- **Stage 1, PostgreSQL (section 3).** FACT: the intraday bars are in `price_stock_idx_intraday` (partitions per
+  timeframe `5m`, `15m`, `1h`, `4h`; adjusted for splits; written once a day at 17:30 WIB by `idx-intraday-cron`), with
+  `price_stock_idx_intraday_quality` per session and `public.intraday_bars_per_year(tf)` (252 × the mean bars of IHSG's
+  complete sessions; it shifts as sessions are added, UD150 B). Depth (2026-12-07): 1h and 4h since April 2024, 15m
+  since November 2025, 5m since July 2026 for the liquid stocks (ERRORS M315).
+- **Stage 2, the publisher (section 4).** FACT: per stock and timeframe, `intraday/{ticker}/{tf}-archive` and one file
+  per period (EXEC-INTRADAY-FEATURES C1, built for the Terminal); the ticker's manifest lists them under `intraday` with
+  `first`, `last`, `rows`, `bars_per_year` and `utc_offset_seconds`. F1 added `xsection/intraday-{tf}` (the newest 1,500
+  bars of every ticker, for the Screener) and state.json `intraday` `{tf: {through, bars_per_year}}`.
+- **Stage 4, terminal-api (section 6).** FACT: `/bundle` takes `timeframe` and answers `datasets.intraday` (the files of
+  that timeframe, or `{locked, capability}` without `terminal.dataset:intraday`) and `timeframes` (every published
+  timeframe of the ticker); `datasets: []` with a timeframe asks the bars alone. `/manifest` names the timeframes
+  (`intraday`), `/state` their freshness (`intraday`).
+- **Stage 5, the worker (section 7).** FACT: `run.ts checkTimeframes` reads IHSG's manifest first (the timeframes and the
+  last session of the run's), then `groupsOf` plans the bundles: the run's timeframe with the daily `price`, `broker`
+  and `events` of every ticker, and one bundle per higher timeframe a condition reads (IHSG and each stock, no
+  exclusion of its own). `marketOf` makes the `MarketData`: IHSG's bars of the timeframe (calendar and benchmark), its
+  daily and higher bars (`ihsg_frames`), per stock `prices` (the run's bars), `daily` and `frames`, and `bars_per_year`
+  from IHSG's bundle. The download limits count the intraday files as any other (`max_download_bytes`).
+- **Stage 6, edge-bff (section 8).** FACT: `owner_trials` holds the owner's trials of the job's timeframe only
+  (`app/backtest.py timeframe_of`; a trial without a job row is daily). The per-session catalog filter and the
+  `releases.json` stage of the timeframes are stage F4 (OPEN on 2026-12-07).
+- **Stage 7, the engine (section 9).** FACT: `engine.ts tickerCalc` builds one Calc over the run's bars and, through
+  `frames.ts frameSet`, a Calc per other timeframe a condition reads (the daily one with the broker data), read as of
+  (`alignIndex`, `knownKeys`; broker values from the next session's first bar, "2A"). `stats.ts`, `robustness.ts` and
+  `result.ts` take the run's bars a year instead of 252.
+- **Stage 8, the page (section 10).** OPEN: the timeframe choice in the builder, the units in the labels and the trade
+  times are stage F4.
+- **Cross-cutting (section 11).** FACT: the look-ahead gate runs the intraday market of
+  `tests/lookahead/fixture.ts intradayMarket` (`lookahead.test.ts`, two tests with self-tests); the real-data check for
+  one intraday timeframe is stage F5.
+- **Where the time goes (section 15).** FACT, measured 2026-12-07 on synthetic 5m data in the container (sensitivity on,
+  1,000 Monte Carlo runs): one year single 0.9 s, 12-stock portfolio 3.0 s (peak 416 MB), three years portfolio 10.5 s
+  (peak 837 MB, result 15.9 MB JSON). INFERENCE: on today's 5m depth (about five months) a run is lighter than these.
+- **Known open items (section 13).** OPEN: thinning the per-bar series for the charts when a timeframe's history would
+  cross `BACKTEST_MAX_RESULT_BYTES` (not needed at today's depth; trigger in EXEC-MULTI-TIMEFRAME); the real-time tail
+  of `core/barsource.ts` (waits for the real-time pipeline's design).

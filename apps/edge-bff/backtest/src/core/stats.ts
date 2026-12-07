@@ -3,7 +3,9 @@
    worker's numbers are bit for bit the page's for the same series (tests/stats.test.ts compares them with the page's
    own code in tests/stats-oracle.mjs). The raw objects keep the page's field names; toSeriesStats / toTradeStats map
    them to the wire (contract.ts), where a number the page shows as '—' (NaN, ±Infinity) becomes null and an infinite
-   profit factor 'inf'. 252 trading days a year, rf = 0.
+   profit factor 'inf'. 252 trading days a year, rf = 0; an intraday run passes its bars a year instead (EXEC-MULTI-TIMEFRAME,
+   UD148 B: the statistics per bar of the run, annualised with the bars a year the run records, UD150 B; 252, the default,
+   keeps a daily run's numbers bit for bit).
    Pure module: no DOM and no Node API. */
 import type { LedgerTrade } from './ledger.ts';
 import type { ProfitFactor, SeriesStats, TradeStats } from './contract.ts';
@@ -51,25 +53,26 @@ export interface SeriesStatsRaw {
 }
 
 /** Statistics of a daily value series (equity or a scaled benchmark), with beta / alpha / correlation against the
-    benchmark values when given and aligned. Needs at least one value (the page's tot divides by vals[0]). */
-export function seriesStats(vals: Nums, benchVals?: Nums | null): SeriesStatsRaw {
+    benchmark values when given and aligned. Needs at least one value (the page's tot divides by vals[0]). `perYear`:
+    the series' values a year (252 for days; an intraday run's bars a year). */
+export function seriesStats(vals: Nums, benchVals?: Nums | null, perYear = 252): SeriesStatsRaw {
   const r: number[] = []; for (let k = 1; k < vals.length; k++) r.push(vals[k] / vals[k - 1] - 1);
   const br: number[] = []; if (benchVals) for (let k = 1; k < benchVals.length; k++) br.push(benchVals[k] / benchVals[k - 1] - 1);
-  const years = vals.length / 252, tot = vals[vals.length - 1] / vals[0] - 1, cagr = Math.pow(1 + tot, 1 / Math.max(years, .01)) - 1;
-  const vol = sd(r) * Math.sqrt(252), down = Math.sqrt(mean(r.map(x => Math.min(0, x) ** 2))) * Math.sqrt(252);
+  const years = vals.length / perYear, tot = vals[vals.length - 1] / vals[0] - 1, cagr = Math.pow(1 + tot, 1 / Math.max(years, .01)) - 1;
+  const vol = sd(r) * Math.sqrt(perYear), down = Math.sqrt(mean(r.map(x => Math.min(0, x) ** 2))) * Math.sqrt(perYear);
   let peak = vals[0], mdd = 0, curDur = 0, maxDur = 0, ulc = 0; const dd: number[] = [];
   for (let k = 0; k < vals.length; k++) { const v = vals[k]; peak = Math.max(peak, v); const d = v / peak - 1; dd.push(d); mdd = Math.min(mdd, d); ulc += d * d; curDur = d < 0 ? curDur + 1 : 0; maxDur = Math.max(maxDur, curDur) }
-  const sharpe = sd(r) ? mean(r) / sd(r) * Math.sqrt(252) : 0, srd = sd(r) ? mean(r) / sd(r) : 0;
+  const sharpe = sd(r) ? mean(r) / sd(r) * Math.sqrt(perYear) : 0, srd = sd(r) ? mean(r) / sd(r) : 0;
   const sk = r.length > 3 ? skew(r) : 0, ku = r.length > 3 ? kurt(r) : 3, n = r.length;
   const psr = (sr0: number) => ncdf(((srd - sr0) * Math.sqrt(n - 1)) / Math.sqrt(Math.max(1e-9, 1 - sk * srd + (ku - 1) / 4 * srd * srd)));
   let beta: number | null = null, alpha: number | null = null, corr: number | null = null;
   if (br.length === r.length && br.length > 2) {
     const mb = mean(br), mr = mean(r); let cov = 0, vb = 0, vr = 0;
     for (let k = 0; k < r.length; k++) { cov += (r[k] - mr) * (br[k] - mb); vb += (br[k] - mb) ** 2; vr += (r[k] - mr) ** 2 }
-    beta = cov / (vb || 1); corr = cov / Math.sqrt((vb || 1) * (vr || 1)); alpha = (mr - beta * mb) * 252;
+    beta = cov / (vb || 1); corr = cov / Math.sqrt((vb || 1) * (vr || 1)); alpha = (mr - beta * mb) * perYear;
   }
   const var95 = r.length ? quant(r, .05) : 0, tail = r.filter(x => x <= var95);
-  return { r, tot, cagr, vol, sharpe, sortino: down ? mean(r) * 252 / down : 0, mdd, calmar: mdd ? cagr / Math.abs(mdd) : 0, maxDur, ulcer: Math.sqrt(ulc / vals.length), var95, cvar95: tail.length ? mean(tail) : 0, skew: sk, kurt: ku, beta, alpha, corr, dd, psr, srd, n,
+  return { r, tot, cagr, vol, sharpe, sortino: down ? mean(r) * perYear / down : 0, mdd, calmar: mdd ? cagr / Math.abs(mdd) : 0, maxDur, ulcer: Math.sqrt(ulc / vals.length), var95, cvar95: tail.length ? mean(tail) : 0, skew: sk, kurt: ku, beta, alpha, corr, dd, psr, srd, n,
     best: r.length ? maxOf(r) : 0, worst: r.length ? minOf(r) : 0, pos: r.filter(x => x > 0).length / (r.length || 1) };
 }
 
@@ -102,11 +105,12 @@ export function tradeStats(T: readonly StatTrade[]): TradeStatsRaw {
 /* ---- deflated Sharpe ------------------------------------------------------------------------------------------- */
 /** The page's dsr (Bailey & López de Prado): PSR against the expected maximum daily Sharpe of `trials` attempts, with
     the variance of the trials' daily Sharpes `srs` when there are at least 2, else 1 / n (the sample rule).
-    sr0 is returned annualised (× √252), as the page shows it. */
-export function dsr(st: SeriesStatsRaw, trials: number, srs: readonly number[]): { sr0: number; dsr: number } {
+    sr0 is returned annualised (× √252; an intraday run's × √ its bars a year, `perYear`), as the page shows it. The
+    Sharpes are per bar of the series (srd), so the trials must be of the same timeframe (edge-bff app/backtest.py). */
+export function dsr(st: SeriesStatsRaw, trials: number, srs: readonly number[], perYear = 252): { sr0: number; dsr: number } {
   const N_ = Math.max(2, trials), v = srs.length > 1 ? sd(srs) ** 2 : (1 / st.n), g = .5772156649;
   const sr0 = Math.sqrt(v) * ((1 - g) * ninv(1 - 1 / N_) + g * ninv(1 - 1 / (N_ * Math.E)));
-  return { sr0: sr0 * Math.sqrt(252), dsr: st.psr(sr0) };
+  return { sr0: sr0 * Math.sqrt(perYear), dsr: st.psr(sr0) };
 }
 
 /* ---- wire mapping ------------------------------------------------------------------------------------------------ */

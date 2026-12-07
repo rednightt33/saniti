@@ -44,8 +44,10 @@ export function knownKeys(keys: readonly string[], tf: Timeframe, ends: Readonly
 export interface Frames {
   base: Timeframe;
   close: readonly string[];
-  /** the Calc of a higher timeframe (null: not loaded for this run) */
+  /** the Calc of a higher timeframe (null: not loaded for this run), made when first asked */
   calc(tf: Timeframe): Calc | null;
+  /** the Calc of a timeframe if a condition has read it already (never makes one: the run's warnings read the notes) */
+  peek(tf: Timeframe): Calc | null;
   /** per base bar, the frame bar whose value the base bar reads (alignIndex), memoised */
   index(tf: Timeframe, broker: boolean): Int32Array;
 }
@@ -62,6 +64,7 @@ export function frameSet(base: Timeframe, baseKeys: readonly string[], market: r
   return {
     base, close,
     calc: tf => get(tf)?.calc ?? null,
+    peek: tf => made.get(tf)?.calc ?? null,
     index(tf, broker) {
       const key = `${tf}|${broker ? 1 : 0}`;
       let x = idx.get(key);

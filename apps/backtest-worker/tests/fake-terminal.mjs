@@ -22,6 +22,9 @@
      'all'; the packs are not listed there) with bytes, rows, first, last and sha256; no URL.
      /bundle with packs: true answers the price pack instead of the yearly price files, and the broker archive plus the
      yearly broker files after its last year, as main.py does.
+     EXEC-MULTI-TIMEFRAME: a ticker's `intraday` { TF: { utc_offset_seconds, bars_per_year, files: { archive?, current? }
+     (docs, intradayDoc) } }: /bundle with `timeframe` answers datasets.intraday (its files, archive then current, and
+     how to read them; datasets may then be []) and every answer lists `timeframes`; /manifest lists `intraday`.
    requests: every request seen ({ method, path, headers, body }); fault(match, statuses): the next requests whose path
    starts with `match` (or for which match(req) is true) are answered with these statuses in turn ('reset' drops the
    connection) before the normal answer; publish(ticker, t): the ticker's files published again in the `tickers` shape
@@ -45,6 +48,12 @@ export const priceDoc = (ticker, year, rows) => ({
   columns: ['d', 'o', 'h', 'l', 'c', 'v'], ...columnar(rows, ['d', 'o', 'h', 'l', 'c', 'v']),
 });
 export const pricePack = (ticker, rows) => ({ ...priceDoc(ticker, null, rows), dataset: 'price-pack' });
+/** rows: [t, o, h, l, c, v] (t the bar's open in epoch seconds UTC; publisher.py intraday_doc) */
+export const intradayDoc = (ticker, timeframe, rows) => ({
+  schema_version: SCHEMA_VERSION, dataset: 'intraday', ticker, timeframe,
+  columns: ['t', 'o', 'h', 'l', 'c', 'v'], ...columnar(rows, ['t', 'o', 'h', 'l', 'c', 'v']),
+});
+const isoOf = t => new Date(t * 1000).toISOString().replace('.000Z', '+00:00');
 /** The yearly price files the publisher writes next to the pack (publish: one file per calendar year of the rows), as
     file entries; /manifest lists them, /bundle with packs: true hands out the pack instead. */
 export const priceYears = (ticker, rows) => [...new Set(rows.map(r => r[0].slice(0, 4)))].sort()
@@ -118,9 +127,20 @@ export async function startFakeTerminal({ key, tickers: initial = {}, refs = {},
   const tickers = {};                            // what is published now (publish replaces a ticker)
   const objects = new Map();                     // bucket key -> { body, status? , missing? }
   const answers = {};                            // ticker -> dataset -> [{ key, entry, file }]
+  const intraday = {};                           // ticker -> timeframe -> { meta, first, last, rows, parts: [{ part, key, entry }] }
   function put(ticker, t) {
     tickers[ticker] = t;
     answers[ticker] = {};
+    intraday[ticker] = {};
+    for (const [tf, x] of Object.entries(t.intraday || {})) {
+      const parts = Object.entries(x.files || {}).map(([part, doc]) => {
+        const real = encode(doc), key = `intraday/${ticker}/${tf}-${part}.json.gz`;
+        objects.set(key, { body: real.body });
+        return { part, key, entry: { sha256: real.sha256, bytes: real.body.length, rows: doc.t.length }, t: doc.t };
+      }).sort((a, b) => a.part === 'archive' ? -1 : b.part === 'archive' ? 1 : 0);
+      const ts = parts.flatMap(p => p.t);
+      intraday[ticker][tf] = { meta: x, first: ts.length ? isoOf(Math.min(...ts)) : null, last: ts.length ? isoOf(Math.max(...ts)) : null, rows: ts.length, parts };
+    }
     for (const [name, ds] of Object.entries(t.datasets || {})) {
       answers[ticker][name] = (ds.files || []).map((f, k) => {
         const real = f.body ? { body: Buffer.from(f.body), sha256: crypto.createHash('sha256').update(Buffer.from(f.body)).digest('hex') } : encode(f.doc);
@@ -141,12 +161,13 @@ export async function startFakeTerminal({ key, tickers: initial = {}, refs = {},
   const lapsed = u => { const at = Number(u.searchParams.get('X-Amz-Date')), s = Number(u.searchParams.get('X-Amz-Expires')); return Number.isFinite(at) && at > 0 && Date.now() > at + s * 1000 };
 
   function bundle(body) {
-    const extra = Object.keys(body).filter(k => !['ticker', 'datasets', 'packs'].includes(k));
+    const extra = Object.keys(body).filter(k => !['ticker', 'datasets', 'packs', 'timeframe'].includes(k));
     if (extra.length || typeof body.ticker !== 'string' || !TICKER.test(body.ticker))
       return [400, { error: 'invalid_request', message: 'Check the listed fields.', fields: extra.length ? extra.map(f => ({ field: f, problem: 'Extra inputs are not permitted' })) : [{ field: 'ticker', problem: 'String should match pattern' }] }];
     const t = tickers[body.ticker];
     if (!t) return [404, { error: 'unknown_ticker', message: `No published data for ${body.ticker}.` }];
     const asked = [...new Set(body.datasets ?? ['price', 'broker', 'events'])];
+    if (!asked.length && !body.timeframe) return [400, { error: 'invalid_request', message: 'datasets must name at least one dataset, or timeframe an intraday timeframe.' }];
     const datasets = {};
     for (const name of asked) {
       const ds = t.datasets?.[name] ?? {}, all = answers[body.ticker][name] ?? [];
@@ -160,7 +181,15 @@ export async function startFakeTerminal({ key, tickers: initial = {}, refs = {},
       datasets[name] = { data_through: ds.data_through ?? null, first_year: ds.first_year ?? null,
         files: chosen.map(x => ({ year: x.f.pack ? null : name === 'events' ? null : x.f.year, url: x.f.url ?? presign(x.key), ...x.entry, ...(x.f.pack ? { pack: x.f.pack } : {}) })) };
     }
-    return [200, { ticker: body.ticker, window: t.window ?? null, generated_at: t.generated_at ?? null, expires_in_seconds: ttl, encoding: 'gzip json', datasets }];
+    const own = intraday[body.ticker];
+    if (body.timeframe) {
+      const x = own[body.timeframe];
+      datasets.intraday = { timeframe: body.timeframe, files: (x?.parts ?? []).map(p => ({ year: null, url: presign(p.key), ...p.entry, part: p.part })),
+        first: x?.first ?? null, last: x?.last ?? null, rows: x?.rows ?? null, bars_per_year: x?.meta.bars_per_year ?? null,
+        timezone: x ? 'Asia/Jakarta' : null, utc_offset_seconds: x?.meta.utc_offset_seconds ?? null, period: x ? 'month' : null, current: null };
+    }
+    const timeframes = Object.fromEntries(Object.entries(own).map(([tf, x]) => [tf, { first: x.first, last: x.last, rows: x.rows, bars_per_year: x.meta.bars_per_year ?? null }]));
+    return [200, { ticker: body.ticker, window: t.window ?? null, generated_at: t.generated_at ?? null, expires_in_seconds: ttl, encoding: 'gzip json', datasets, timeframes }];
   }
 
   function manifest(ticker) {
@@ -177,7 +206,9 @@ export async function startFakeTerminal({ key, tickers: initial = {}, refs = {},
       }
       datasets[name] = { data_through: ds.data_through ?? null, years: Object.fromEntries(Object.entries(years).sort()) };
     }
-    return [200, { ticker, window: t.window ?? null, generated_at: t.generated_at ?? null, datasets }];
+    const own = Object.fromEntries(Object.entries(intraday[ticker]).map(([tf, x]) => [tf, { first: x.first, last: x.last, rows: x.rows,
+      bars_per_year: x.meta.bars_per_year ?? null, utc_offset_seconds: x.meta.utc_offset_seconds ?? null }]));
+    return [200, { ticker, window: t.window ?? null, generated_at: t.generated_at ?? null, datasets, intraday: own }];
   }
 
   const server = http.createServer(async (req, res) => {

@@ -2500,6 +2500,28 @@ def test_owner_trials_cross_every_line_of_the_owner_within_90_days(app, worker):
     assert sent == kept and len(set(sent)) == len(sent) and len(recorded) > len(kept)
 
 
+def test_owner_trials_are_of_the_job_timeframe_only(app, worker):
+    """EXEC-MULTI-TIMEFRAME F2 (UD148 B): a job's owner_trials hold only the owner's variants of its own timeframe (a
+    request that names none is daily): a Sharpe per 1h bar is on another scale than a daily one, so mixing them would
+    bend the second deflated Sharpe. Each side keeps its first-recorded order."""
+    c = app
+    daily = submit(c, single('BBCA'), 'tf-d').json()['request_id']
+    run_next(c)
+    hourly = submit(c, single('BMRI', timeframe='1h'), 'tf-h').json()['request_id']
+    run_next(c)
+    named = submit(c, single('BBRI', timeframe='daily'), 'tf-d2').json()['request_id']   # 'daily' named: the same side
+    run_next(c)
+    after = submit(c, single('BBRI', timeframe='1h'), 'tf-h2').json()['request_id']
+    run_next(c)
+    of = lambda *jobs: [r['variant_hash'] for r in db(c, 'SELECT variant_hash FROM edge_bff.backtest_trials WHERE request_id = ANY(%s) ORDER BY recorded_seq', list(jobs))]
+    sent = lambda job: [t['variant_hash'] for t in handed(worker, job)['context']['owner_trials']]
+    assert of(daily) and of(hourly) and not set(of(daily)) & set(of(hourly))
+    assert sent(named) == of(daily), 'a daily job sees the daily trials only'
+    assert sent(after) == of(hourly), 'a 1h job sees the 1h trials only, not the daily job recorded just before it'
+    from app.backtest import timeframe_of
+    assert [timeframe_of(x) for x in ({}, {'timeframe': None}, {'timeframe': ''}, {'timeframe': '4h'}, None)] == ['daily', 'daily', 'daily', '4h', 'daily']
+
+
 # ---- EXEC-MU-ACCOUNTS Phase 3b: context.allow and the worker's CAPABILITY_REQUIRED -------------------------------------
 
 REFUSED_ITEM = {'code': 'CAPABILITY_REQUIRED', 'field': 'entry.conditions[0].indicator',

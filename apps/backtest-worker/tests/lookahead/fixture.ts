@@ -90,3 +90,39 @@ export function brokerColumns(rows: readonly Row[]): import('../../../edge-bff/b
   return { rows: D.length, dates, brokers, investor_types: inv, boards: brd, D: Int32Array.from(D), B: Int32Array.from(B), I: Uint8Array.from(I), M: Uint8Array.from(Mm),
     BV: f(V[0]), SV: f(V[1]), BL: f(V[2]), SL: f(V[3]), BF: f(V[4]), SF: f(V[5]) };
 }
+
+/* EXEC-MULTI-TIMEFRAME F2 (user go 2026-12-07): the gate's intraday market. Each session has eight 1h bars opening
+   09:00 to 16:00 on the exchange's clock (no break, so a 4h bar ends where its last 1h bar does); the 4h bars (09:00
+   and 13:00) and the daily bars are the 1h bars aggregated as the publisher's files hold them (open of the first,
+   highest high, lowest low, close of the last, summed volume), and the broker rows are drawn on the daily sessions.
+   IHSG and three stocks; SUSP misses five sessions. */
+export interface IntradayTicker { ticker: string; h1: Ticker; h4: Ticker; daily: Ticker }
+const HOURS = ['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00'];
+function aggregate(name: string, src: Ticker, key: (k: string) => string): Ticker {
+  const keys: string[] = [], O: number[] = [], H: number[] = [], L: number[] = [], C: number[] = [], V: (number | null)[] = [];
+  src.dates.forEach((k, i) => {
+    const g = key(k), last = keys.length - 1, v = src.bars.V[i] as number | null;
+    if (keys[last] !== g) { keys.push(g); O.push(src.bars.O[i] as number); H.push(src.bars.H[i] as number); L.push(src.bars.L[i] as number); C.push(src.bars.C[i] as number); V.push(v); return }
+    H[last] = Math.max(H[last], src.bars.H[i] as number); L[last] = Math.min(L[last], src.bars.L[i] as number); C[last] = src.bars.C[i] as number;
+    V[last] = v === null || V[last] === null ? null : (V[last] as number) + v;
+  });
+  return { ticker: name, dates: keys, bars: { O, H, L, C, V: V as number[], T: keys } };
+}
+export function intradayTicker(name: string, seed: number, days: string[], index = false): IntradayTicker {
+  const keys = days.flatMap(d => HOURS.map(h => `${d}T${h}`));
+  const h1 = { ...ticker(name, seed, keys, index), ticker: name };
+  return { ticker: name, h1,
+    h4: aggregate(name, h1, k => `${k.slice(0, 11)}${k.slice(11) < '13:00' ? '09:00' : '13:00'}`),
+    daily: aggregate(name, h1, k => k.slice(0, 10)) };
+}
+export function intradayMarket() {
+  const N = 120, ALL = sessions('2018-01-02', N), skip = new Set([40, 41, 42, 43, 44]);
+  const ihsg = intradayTicker('IHSG', 41, ALL, true);
+  const stocks = [intradayTicker('AAAA', 51, ALL), intradayTicker('BBBB', 52, ALL), intradayTicker('SUSP', 53, ALL.filter((_, k) => !skip.has(k)))];
+  return { days: ALL, ihsg, stocks, rows: Object.fromEntries(stocks.map((t, k) => [t.ticker, brokerRows(t.daily, 61 + k)])) as Record<string, Row[]> };
+}
+/** The bars of a series known by `at` (a key): the bars whose last 1h bar is at or before it (a forming bar is not
+    published: its file holds completed bars only). `last1h` maps each bar to the key of its last 1h bar. */
+export function knownBy(t: Ticker, at: string, last1h: (k: string) => string): Ticker {
+  return head(t, t.dates.filter(k => last1h(k) <= at).length);
+}

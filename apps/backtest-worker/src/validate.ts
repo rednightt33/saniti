@@ -20,11 +20,17 @@
      has a net of 0 there, flow.ts brokerNet);
    - a condition id has the page's shape (CONDITION_ID) and a list has at most limits.max_conditions enabled
      conditions (LIMIT_EXCEEDED): the result repeats the ids per ticker track and per trade.
+   - EXEC-MULTI-TIMEFRAME (user go 2026-12-07): the run's timeframe (left out: daily) and each condition's (left out:
+     the run's) is daily or an intraday timeframe by its form (timekey.ts), an intraday one held to the plan (allow
+     `timeframe`; daily is no item); a condition reads its run's timeframe or a higher one (UD147 B), one that reads the
+     broker data the daily bars (conditions.ts conditionTimeframe). Which timeframes are published is run.ts
+     checkTimeframes' (TIMEFRAME_UNAVAILABLE, IHSG's manifest).
    PERIOD_AFTER_DATA (IHSG's last bar) and FLOW_DATA_THROUGH (the broker data's date) need terminal-api's manifests
    (run.ts checkPublished, at /v1/validate, and the run again); the other data-dependent errors are the run's: they need
    the published files. */
 import type { BacktestRequest, SignalsPreviewRequest } from '../../edge-bff/backtest/src/core/contract.ts';
-import { Calc, FLOW as LEGACY_FLOW_TYPES, PRICE_ACTION, conditionSeries, flowConditionShape } from '../../edge-bff/backtest/src/core/conditions.ts';
+import { Calc, FLOW as LEGACY_FLOW_TYPES, PRICE_ACTION, conditionSeries, conditionTimeframe, flowConditionShape } from '../../edge-bff/backtest/src/core/conditions.ts';
+import { DAILY, isIntradayTf, isTimeframe } from '../../edge-bff/backtest/src/core/timekey.ts';
 import type { Condition as CoreCondition, FlowCondition } from '../../edge-bff/backtest/src/core/conditions.ts';
 import { lineOf, portfolioTickers, validateRun } from '../../edge-bff/backtest/src/core/engine.ts';
 import { ValidationError } from '../../edge-bff/backtest/src/core/registry.ts';
@@ -58,7 +64,7 @@ const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v =
 
 /* ---- the fields of each object (contract.ts, as the page's buildRequest and catalog.ts write them) ------------------ */
 const FIELDS: Record<string, string[]> = {
-  request: ['schema_version', 'mode', 'single', 'portfolio', 'period', 'entry', 'exit', 'sizing', 'costs', 'robustness'],
+  request: ['schema_version', 'mode', 'single', 'portfolio', 'period', 'entry', 'exit', 'sizing', 'costs', 'robustness', 'timeframe'],
   single: ['ticker', 'benchmark'],
   portfolio: ['tickers', 'max_positions', 'rank_by', 'min_avg_value_20d_idr'],
   period: ['from', 'to', 'oos_fraction'],
@@ -72,10 +78,10 @@ const FIELDS: Record<string, string[]> = {
   sizing: ['capital_idr', 'allocation_fraction'],
   costs: ['buy_fee', 'sell_fee', 'slippage', 'skip_ara_open_gap', 'ara_gap_fraction'],
   robustness: ['monte_carlo_runs', 'seed', 'sensitivity'],
-  indicator: ['id', 'enabled', 'kind', 'indicator', 'params', 'lhs', 'op', 'rhs'],
-  price_action: ['id', 'enabled', 'kind', 'type', 'params', 'op', 'value'],
-  flow: ['id', 'enabled', 'kind', 'type', 'params', 'op', 'value'],
-  preview: ['schema_version', 'tickers', 'period', 'entry', 'detail'],
+  indicator: ['id', 'enabled', 'kind', 'indicator', 'params', 'lhs', 'op', 'rhs', 'timeframe'],
+  price_action: ['id', 'enabled', 'kind', 'type', 'params', 'op', 'value', 'timeframe'],
+  flow: ['id', 'enabled', 'kind', 'type', 'params', 'op', 'value', 'timeframe'],
+  preview: ['schema_version', 'tickers', 'period', 'entry', 'detail', 'timeframe'],
   preview_period: ['from', 'to'],
   preview_detail: ['ticker', 'exit_signals'],
 };
@@ -252,7 +258,9 @@ function checkConditions(list: readonly Listed[], flow: Config['flow'], brokers:
       needsBroker = true;
       continue;
     }
-    try { conditionSeries(new Calc(EMPTY), c, field) }                // an unknown kind is UNKNOWN_CONDITION here
+    // the timeframe is checked against the run's (timeframesOf); the bare condition is what an empty bar set can check
+    const { timeframe: _tf, ...bare } = c as CoreCondition & { timeframe?: unknown };
+    try { conditionSeries(new Calc(EMPTY), bare as CoreCondition, field) }   // an unknown kind is UNKNOWN_CONDITION here
     catch (e) { if (!(e instanceof ValidationError && e.code === 'INDICATOR_OUTPUT_EMPTY')) throw e }   // needs the ticker's bars
   }
   return { broker: needsBroker, columns };
@@ -281,6 +289,29 @@ export interface CheckedRequest {
   tickers: string[];            // single: [ticker]; portfolio: the picked stocks, ticker order (PF3)
   broker: boolean;              // the run reads the broker files (a flow condition, or rank_by 'fnet')
   columns: boolean;             // the run keeps the broker rows as columns (a Flow indicator in the grammar, P3)
+  timeframe: string;            // EXEC-MULTI-TIMEFRAME: the run's bars ('daily' when left out)
+  frames: Frame[];              // the higher intraday timeframes its conditions read (an intraday run's daily bars aside)
+}
+/** A higher intraday timeframe a condition reads, with the first condition's field that reads it (TIMEFRAME_UNAVAILABLE). */
+export interface Frame { timeframe: string; field: string }
+
+const TIMEFRAME_HOW = 'daily or a timeframe the catalog lists (catalog timeframes), or left out for daily bars';
+/** EXEC-MULTI-TIMEFRAME: the run's timeframe and those its conditions read, every condition enabled or not (it is stored
+    with the job and kept by the page). An intraday timeframe is held to the plan (allow `timeframe`, before its shape
+    is checked, so an item outside the plan is refused alike whether it is published or not; daily is no item). */
+function timeframesOf(tf: unknown, list: readonly Listed[], allow: Allow): Pick<CheckedRequest, 'timeframe' | 'frames'> {
+  if (isIntradayTf(tf)) requireItem(allow, 'timeframe', tf, 'timeframe');
+  if (tf !== undefined && !isTimeframe(tf)) fail('INVALID_TIMEFRAME', 'timeframe', `timeframe must be ${TIMEFRAME_HOW} (right: "timeframe": "daily"; wrong: "timeframe": ${JSON.stringify(tf)}).`);
+  const base = (tf ?? DAILY) as string, frames = new Map<string, string>();
+  for (const { path, cond } of list) {
+    const own = (cond as { timeframe?: unknown }).timeframe;
+    if (isIntradayTf(own)) requireItem(allow, 'timeframe', own, `${path}.timeframe`);
+  }
+  for (const { field, cond } of list) {
+    const t = conditionTimeframe(cond, base, field);
+    if (t !== base && t !== DAILY && !frames.has(t)) frames.set(t, `${field}.timeframe`);
+  }
+  return { timeframe: base, frames: [...frames].map(([timeframe, field]) => ({ timeframe, field })).sort((a, b) => a.timeframe < b.timeframe ? -1 : 1) };
 }
 
 /** A backtest request checked as far as it can be without market data; ValidationError (422) otherwise. */
@@ -336,8 +367,9 @@ export function checkRequest(input: unknown, refs: References, cfg: Pick<Config,
   const active = requestConditions(q);
   unreadTypes(q);
   withinConditions([[active.entry, 'entry.conditions'], [active.exit, 'exit.signals.conditions']], cfg.limits.max_conditions);
-  const reads = checkConditions([...listed(q.entry.conditions, 'entry.conditions'), ...listed(q.exit.signals.conditions, 'exit.signals.conditions')], cfg.flow, refs.brokers, cfg.limits.max_flow_series, rights, allow);
-  return { tickers, broker: broker || reads.broker, columns: reads.columns };
+  const conditions = [...listed(q.entry.conditions, 'entry.conditions'), ...listed(q.exit.signals.conditions, 'exit.signals.conditions')];
+  const reads = checkConditions(conditions, cfg.flow, refs.brokers, cfg.limits.max_flow_series, rights, allow);
+  return { tickers, broker: broker || reads.broker, columns: reads.columns, ...timeframesOf(q.timeframe, conditions, allow) };
 }
 
 /** A signals preview request (SignalsPreviewRequest) checked the same way. */
@@ -363,7 +395,7 @@ export function checkSignalsRequest(input: unknown, refs: References, cfg: Pick<
   const active = requestConditions({ entry: q.entry, ...(isObject(exit) ? { exit: { signals: exit } } : {}) } as never);
   entryTypes(q.entry);
   withinConditions([[active.entry, 'entry.conditions'], [active.exit, 'exit.signals.conditions']], cfg.limits.max_conditions);
-  const reads = checkConditions([...listed(q.entry.conditions, 'entry.conditions'), ...(isObject(exit) ? listed(exit.conditions, 'exit.signals.conditions', 'detail.exit_signals.conditions') : [])],
-    cfg.flow, refs.brokers, cfg.limits.max_flow_series, rights, allow);
-  return { tickers, broker: reads.broker, columns: reads.columns };
+  const conditions = [...listed(q.entry.conditions, 'entry.conditions'), ...(isObject(exit) ? listed(exit.conditions, 'exit.signals.conditions', 'detail.exit_signals.conditions') : [])];
+  const reads = checkConditions(conditions, cfg.flow, refs.brokers, cfg.limits.max_flow_series, rights, allow);
+  return { tickers, broker: reads.broker, columns: reads.columns, ...timeframesOf(q.timeframe, conditions, allow) };
 }

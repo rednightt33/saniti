@@ -473,6 +473,18 @@ def test_bundle_adds_the_intraday_files_of_the_asked_timeframe_and_lists_every_t
     assert none['datasets']['intraday']['files'] == [] and none['datasets']['intraday']['rows'] is None
     assert 'intraday' not in client.post(f'{API}/bundle', json={'ticker': 'BBCA', 'datasets': ['price']}).json()['datasets']
     assert client.post(f'{API}/bundle', json={'ticker': 'BBCA', 'timeframe': '5x'}).status_code == 400
+    # EXEC-MULTI-TIMEFRAME F2: no dataset with a timeframe asks the intraday bars alone (counted alone)
+    only = client.post(f'{API}/bundle', json={'ticker': 'BBCA', 'datasets': [], 'timeframe': '5m'})
+    assert only.status_code == 200, only.text
+    assert list(only.json()['datasets']) == ['intraday'] and len(only.json()['datasets']['intraday']['files']) == 2
+    assert store.access[-1]['files'] == 2 and store.access[-1]['bytes'] == 49_000
+    refused = client.post(f'{API}/bundle', json={'ticker': 'BBCA', 'datasets': []})
+    assert refused.status_code == 400 and 'timeframe' in refused.text
+    # the manifest lists the timeframes without granting a file (the Backtest's published-data check)
+    m = client.get(f'{API}/manifest/BBCA').json()['intraday']
+    assert m['5m'] == {'first': '2026-07-13T02:00:00+00:00', 'last': '2026-10-30T09:10:00+00:00', 'rows': 5000,
+                       'bars_per_year': 16017, 'utc_offset_seconds': 25200}
+    assert set(m) == {'5m', '4h'} and m['4h']['utc_offset_seconds'] is None
 
 
 def test_bundle_gives_a_bonds_yield_and_price_packs_and_says_it_is_a_bond(env):

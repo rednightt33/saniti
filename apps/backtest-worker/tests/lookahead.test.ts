@@ -4,7 +4,10 @@
    (the 53 indicators with short, long and extreme parameters and every option; the transform functions and pattern
    types the shared grammar implements; the 20 candles; the Flow indicators with every option), so a new entry is covered
    without a list here, and a coverage check fails when one has no case. The engine is checked as a whole too: the same
-   request on the full data and on the data cut at t gives the same ledger. A deliberately leaking series (a centred
+   request on the full data and on the data cut at t gives the same ledger. EXEC-MULTI-TIMEFRAME F2: an intraday run on
+   the data known by the close of its bar t (the 1h bars up to t, the 4h and daily bars completed by then, the broker
+   rows of the sessions ended by then) reads on every bar up to t what it reads on the full data, each condition of its
+   own timeframe, a higher one and the daily one, and a broker value from the first bar of the next session (2A). A deliberately leaking series (a centred
    moving average) must be caught (self-test). Synthetic data only (tests/lookahead/fixture.ts); the real-data run is
    verification/backtest/lookahead/real_data.ts. */
 import assert from 'node:assert/strict';
@@ -16,11 +19,13 @@ import { REGISTRY, ValidationError, resolveParams } from '../../edge-bff/backtes
 import { Calc, FLOW, PRICE_ACTION, conditionSeries, flowCondition, priceActionCondition } from '../../edge-bff/backtest/src/core/conditions.ts';
 import { CANDLE_IDS, candlePattern, candleSignal } from '../../edge-bff/backtest/src/core/candles.ts';
 import { flowData } from '../../edge-bff/backtest/src/core/flow.ts';
-import { prepare, run } from '../../edge-bff/backtest/src/core/engine.ts';
+import { prepare, run, tickerCalc as engineCalc } from '../../edge-bff/backtest/src/core/engine.ts';
+import type { MarketData } from '../../edge-bff/backtest/src/core/engine.ts';
+import { alignIndex, projectSignal } from '../../edge-bff/backtest/src/core/frames.ts';
 import { IMPLEMENTED_PATTERNS, IMPLEMENTED_TRANSFORMS, resolveSignal } from '../../edge-bff/screener/src/core/transforms.ts';
 import { resolveSeries, tickerCalc } from '../../edge-bff/screener/src/core/metrics.ts';
 import { SCREENER_REGISTRY } from '../../edge-bff/screener/src/core/registry.ts';
-import { brokerColumns, head, market, type Row, type Ticker } from './lookahead/fixture.ts';
+import { brokerColumns, head, intradayMarket, knownBy, market, type IntradayTicker, type Row, type Ticker } from './lookahead/fixture.ts';
 import { changeBars, cutsFor } from '../../edge-bff/screener/tests/core/cuts.ts';
 import { installBacktestGrammar, seriesOfRef } from '../src/grammar.ts';
 import { onPriceBasis } from '../../edge-bff/backtest/src/core/datafile.ts';
@@ -458,4 +463,117 @@ test('Stage C2 (user 2026-11-16 "A", ERRORS M459 items 1, 9) and EXEC-PRICE-DIST
   // a window across the action (FL17's 10 sessions on bar EX + 3) keeps its value and is noted as distorted
   const c = world(N, action('terms')), v = seriesOfRef(c, refs[0], 'f');
   assert.ok(typeof v[EX + 3] === 'number' && c.flowNotes!.distorted.has(EX + 3), `FL17: bar ${EX + 3} kept and noted`);
+});
+
+/* ---- EXEC-MULTI-TIMEFRAME F2: intraday runs (user go 2026-12-07) ----------------------------------------------------- */
+const IM = intradayMarket(), IA = IM.stocks[0], NB = IA.h1.dates.length;
+/** The 1h bar each bar of a timeframe ends with: a 1h bar itself, a 4h bar its fourth, a session its last. */
+const L1 = (k: string) => k, L4 = (k: string) => `${k.slice(0, 11)}${k.slice(11) < '13:00' ? '12:00' : '16:00'}`, LD = (d: string) => `${d}T16:00`;
+const CLASSES = { AA: 'Institutional-heavy', BK: 'Retail-heavy', YP: 'Retail-heavy' };
+/** The market known by the close of the 1h bar `at` (null: everything): a forming 4h or daily bar is not published; a
+    session's broker rows are published after it (decision 2A), so by a bar's close only those of earlier sessions. */
+function intradayAt(at: string | null): MarketData {
+  const cut = (t: Ticker, last: (k: string) => string) => at === null ? t : knownBy(t, at, last);
+  const series = (t: Ticker) => ({ ticker: t.ticker, dates: t.dates, bars: t.bars, dropped: 0 });
+  const tick = (x: IntradayTicker) => {
+    const daily = cut(x.daily, LD), rows = IM.rows[x.ticker].filter(r => at === null || r.d < at.slice(0, 10));
+    return { prices: series(cut(x.h1, L1)), daily: series(daily), frames: { '4h': series(cut(x.h4, L4)) }, corporate_actions: [],
+      flow: flowData(rows, daily.dates), broker: onPriceBasis(brokerColumns(rows), []) };
+  };
+  return { ihsg: series(cut(IM.ihsg.h1, L1)), timeframe: '1h', bars_per_year: 8 * 245, classification: CLASSES,
+    ihsg_frames: { daily: series(cut(IM.ihsg.daily, LD)), '4h': series(cut(IM.ihsg.h4, L4)) },
+    tickers: Object.fromEntries(IM.stocks.map(x => [x.ticker, tick(x)])) } as MarketData;
+}
+const I_RSI = { id: 'r1', kind: 'indicator', indicator: 'I13', params: { length: 14 }, lhs: { type: 'output', output: 'rsi' }, op: 'crosses_above', rhs: { type: 'value', value: 45 } };
+const I_RSI4 = { ...I_RSI, id: 'r4', timeframe: '4h', op: 'gt', rhs: { type: 'value', value: 50 } };
+const I_SMA_D = { id: 'sd', kind: 'test', timeframe: 'daily', test: { kind: 'state', lhs: { kind: 'price', field: 'close' }, op: 'gt', rhs: { kind: 'indicator', indicator: 'I01', output: 'sma', params: { length: 10 } } } };
+const I_BRK = { id: 'bk', kind: 'price_action', type: 'breakout', params: { length: 20 }, op: 'close_above_high' };
+const I_FNET = { id: 'fn', kind: 'flow', type: 'fnet', op: 'gt', params: { length: 3 }, value: 0 };
+// a Flow reference in the grammar reads the broker data: the daily bars, its value from the next session (no timeframe given)
+const I_FLOW = { id: 'fl', kind: 'test', test: { kind: 'event', within: 2, signal: { lhs: { kind: 'transform', fn: 'zscore', of: { kind: 'flow', metric: 'FL11', params: {} }, args: { length: 10 } }, op: 'crosses_above', rhs: { value: 0 } } } };
+const I_WIN4 = { id: 'w4', kind: 'test', timeframe: '4h', test: { kind: 'window', mode: 'at_least', length: 6, count: 2, test: { kind: 'value', metric: { kind: 'transform', fn: 'zscore', of: { kind: 'price', field: 'close' }, args: { length: 20 } }, op: 'gt', value: 0.3 } } };
+// a point-in-time Flow indicator (FL45 against its anchored cohort, admins only) reads the broker data too: the daily frame
+const I_PIT = { id: 'pt', kind: 'test', test: { kind: 'state', lhs: { kind: 'flow', metric: 'FL45', params: { anchor: IA.daily.dates[30] } }, op: 'gt', rhs: { value: 0 } } };
+const I_CONDS = [I_RSI, I_RSI4, I_SMA_D, I_BRK, I_FNET, I_FLOW, I_WIN4, I_PIT];
+// cuts inside sessions (the 13:00, 14:00, 12:00 and 16:00 bars) and on a session's last bar
+const I_CUTS = [300, 437, 555, 700, 851, 495];
+
+test('EXEC-MULTI-TIMEFRAME: on an intraday run, every condition (its own timeframe, a higher one, the daily bars, broker data) reads on bar t only what is known by its close', () => {
+  for (const ticker of ['AAAA', 'SUSP']) {
+    const keys = intradayAt(null).tickers[ticker].prices.dates, total = keys.length;
+    const runAt = (n: number): Out => {
+      const md = intradayAt(n >= total ? null : keys[n - 1]), d = md.tickers[ticker], { calc } = engineCalc(md, ticker, d, 'x');
+      return Object.fromEntries(I_CONDS.map(c => [c.id, conditionSeries(calc, c as never, c.id)]));
+    };
+    assert.equal(leak(runAt, I_CUTS.filter(c => c < total - 2), total), null, ticker);
+    const pit = runAt(total).pt as Uint8Array, on = pit.reduce((a, x) => a + x, 0);
+    assert.ok(on > 0 && on < pit.length, `${ticker}: the point-in-time case switches (${on} of ${pit.length} bars)`);
+  }
+  // self-test: a daily value read from its session's first bar (before the session has ended) is caught
+  const early = (n: number): Out => {
+    const md = intradayAt(n >= NB ? null : IA.h1.dates[n - 1]), d = md.tickers.AAAA, { calc } = engineCalc(md, 'AAAA', d, 'x');
+    const daily = calc.meta.frames!.calc('daily')!, { timeframe: _t, ...bare } = I_SMA_D;
+    return { s: projectSignal(conditionSeries(daily, bare as never, 'x'), alignIndex(d.daily!.dates.map(x => `${x}T09:00`), d.prices.dates)) };
+  };
+  assert.match(leak(early, I_CUTS, NB) ?? '', /^cut \d+: s\[/);
+  // self-test (2A): a broker value read at its session's end, as a price is, instead of from the next session is caught
+  const atEnd = (n: number): Out => {
+    const md = intradayAt(n >= NB ? null : IA.h1.dates[n - 1]), d = md.tickers.AAAA, { calc } = engineCalc(md, 'AAAA', d, 'x'), f = calc.meta.frames!;
+    return { s: projectSignal(conditionSeries(f.calc('daily')!, I_FNET as never, 'x'), f.index('daily', false)) };
+  };
+  assert.match(leak(atEnd, I_CUTS, NB) ?? '', /^cut \d+: s\[/);
+  // the timing itself: a daily value of session D on D's last 1h bar (its close is the session's end), a broker value of
+  // D from the first bar of D+1, a 4h bar from the 1h bar that closes it
+  const md = intradayAt(null), d = md.tickers.AAAA, { calc } = engineCalc(md, 'AAAA', d, 'x'), f = calc.meta.frames!;
+  calc.meta.frames!.calc('daily'); calc.meta.frames!.calc('4h');
+  const keys = d.prices.dates, day = IA.daily.dates[50], k16 = keys.indexOf(`${day}T16:00`), k15 = keys.indexOf(`${day}T15:00`);
+  assert.equal(IA.daily.dates[f.index('daily', false)[k16]], day);
+  assert.equal(IA.daily.dates[f.index('daily', false)[k15]], IA.daily.dates[49]);
+  assert.equal(IA.daily.dates[f.index('daily', true)[k16]], IA.daily.dates[49]);
+  assert.equal(IA.daily.dates[f.index('daily', true)[k16 + 1]], day);
+  const k12 = keys.indexOf(`${day}T12:00`), k11 = keys.indexOf(`${day}T11:00`);
+  assert.equal(IA.h4.dates[f.index('4h', false)[k12]], `${day}T09:00`);
+  assert.equal(IA.h4.dates[f.index('4h', false)[k11]], `${IA.daily.dates[49]}T13:00`);
+});
+
+test('EXEC-MULTI-TIMEFRAME: an intraday run as a whole: the same request on the full data and on the data cut at a session\'s end gives the same ledger', () => {
+  const base = (over: Record<string, unknown>) => ({
+    schema_version: 1, timeframe: '1h', period: { from: IA.daily.dates[15], to: IA.daily.dates[119], oos_fraction: 0 },
+    entry: { logic: 'any', at_least: 1, window_bars: 3, conditions: [] as unknown[] },
+    exit: { atr_length: 14, stop: { mode: 'atr', pct: 0.07, atr_mult: 2, reward_risk_x: 2, line: { indicator: 'I09', output: 'supertrend' } },
+      take_profit: { mode: 'r', pct: 0.15, r_multiple: 2, atr_mult: 3 },
+      trailing: { mode: 'chandelier', pct: 0.05, chandelier_length: 22, chandelier_mult: 3, line: { indicator: 'I01', output: 'sma' } },
+      max_hold_bars: 40, signals: { logic: 'any', conditions: [] as unknown[] } },
+    sizing: { capital_idr: 100_000_000, allocation_fraction: 1 },
+    costs: { buy_fee: 0.0015, sell_fee: 0.0025, slippage: 0.001, skip_ara_open_gap: true, ara_gap_fraction: 0.2 },
+    robustness: { monte_carlo_runs: 0, seed: 7, sensitivity: false }, ...over });
+  const PF = { tickers: ['AAAA', 'BBBB', 'SUSP'], max_positions: 2, rank_by: 'fnet', min_avg_value_20d_idr: 0 };
+  const cases: [string, Record<string, unknown>][] = [
+    ['single, own and higher timeframes', base({ mode: 'single', single: { ticker: 'AAAA', benchmark: 'buy_and_hold' }, entry: { logic: 'any', at_least: 1, window_bars: 3, conditions: [I_RSI, I_BRK, I_RSI4] } })],
+    ['single, daily and broker', base({ mode: 'single', single: { ticker: 'AAAA', benchmark: 'ihsg' }, entry: { logic: 'all', at_least: 1, window_bars: 8, conditions: [I_SMA_D, I_FLOW] },
+      exit: { ...(base({}).exit as object), signals: { logic: 'any', conditions: [{ ...I_RSI4, id: 'x4', op: 'lt', rhs: { type: 'value', value: 40 } }] } } })],
+    ['portfolio ranked by foreign net flow', base({ mode: 'portfolio', portfolio: PF, entry: { logic: 'at_least', at_least: 2, window_bars: 4, conditions: [I_RSI, I_FNET, I_WIN4] } })],
+    ['portfolio ranked by RSI', base({ mode: 'portfolio', portfolio: { ...PF, rank_by: 'rsi' }, entry: { logic: 'any', at_least: 1, window_bars: 2, conditions: [I_BRK, I_SMA_D] } })],
+  ];
+  const strip = (x: unknown) => JSON.parse(JSON.stringify(x, (k, v) => k === 'duration_ms' ? undefined : v));
+  const go = (q: Record<string, unknown>, day: string, at: string | null) => {
+    const req = { ...q, period: { ...(q.period as object), to: day } } as never;
+    try { return strip(run(prepare(intradayAt(at)), req)) } catch (e) { if (e instanceof ValidationError) return { refused: e.code }; throw e }
+  };
+  let traded = 0;
+  for (const [name, q] of cases) {
+    const full = run(prepare(intradayAt(null)), q as never);
+    assert.equal(full.bars_per_year, 8 * 245, name);
+    // the sessions of the fixed cuts and those where the full run signals, enters or exits (cuts.ts: a read of a later
+    // bar shows where an event sits)
+    const days = new Set([30, 47, 66, 90].map(k => IA.daily.dates[k]));
+    for (const t of full.trades.slice(0, 6)) for (const b of [t.signal_bar, t.entry_bar, t.exit_bar]) days.add(full.dates[b].slice(0, 10));
+    for (const day of days) {
+      if (day >= IA.daily.dates[118] || day < IA.daily.dates[16]) continue;
+      assert.deepEqual(go(q, day, LD(day)), go(q, day, null), `${name}, cut at the end of ${day}`);
+    }
+    traded += full.trades.length;
+    assert.ok(full.trades.length > 0, `${name}: the case trades`);
+  }
+  assert.ok(traded > 8, `${traded} trades`);
 });

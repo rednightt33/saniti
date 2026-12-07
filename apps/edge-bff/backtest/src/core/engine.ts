@@ -33,7 +33,9 @@ import display from '../../../terminal/src/data/indRegistry.json' with { type: '
 import { Calc, conditionSeries } from './conditions.ts';
 import type { Condition, Signal } from './conditions.ts';
 import { priceLevels } from './priceLevels.ts';
-import { dayOf, periodEnd } from './timekey.ts';
+import { DAILY, dayOf, isIntradayTf, isTimeframe, periodEnd } from './timekey.ts';
+import type { Timeframe } from './timekey.ts';
+import { frameSet, projectValues } from './frames.ts';
 import { BY_ID, REGISTRY, ValidationError, indicator, resolveParams } from './registry.ts';
 import { RANK_BY, barMap, byTicker, conditionsWithin, emptyTrack, isIsoDate, leftOut, liquidity, lowerBound, periodSignals, rankScores, requestConditions, resultCalendar, signalSummary, track, unlessLeftOut, upperBound } from './signals.ts';
 import type { BarMap, Exclusion, RankBy, TickerSignals } from './signals.ts';
@@ -42,13 +44,19 @@ export type { Exclusion } from './signals.ts';
 
 /* ---- input ---------------------------------------------------------------------------------------------- */
 
-/** One ticker's market data, decoded and verified by datafile.ts (and flow.ts for the broker files). */
+/** One ticker's market data, decoded and verified by datafile.ts (and flow.ts for the broker files). In an intraday run
+    (MarketData.timeframe, EXEC-MULTI-TIMEFRAME) `prices` are the bars of the run's timeframe and `daily` the stock's
+    daily bars: the broker data (`flow`, `broker`) is aligned with the daily bars (it is published per session), and the
+    corporate actions and price distortions are read per session; `frames` holds the higher intraday timeframes the
+    run's conditions read. */
 export interface TickerData {
   prices: PriceSeries;                     // published bars as they are (no adjusted close), bars.T = dates
   corporate_actions: CorporateAction[];    // price-affecting actions only (datafile corporateActions)
-  flow?: FlowData;                         // aligned with prices.bars; absent while catalog.flow.available is false
+  flow?: FlowData;                         // aligned with prices.bars (an intraday run: daily.bars); absent while catalog.flow.available is false
   broker?: BrokerColumns;                  // the broker rows as columns, when a Flow indicator in the grammar reads them (P3)
   basis?: BasisAction[];                   // P9: the price actions' broker basis (absent: unknown, datafile unknownBasis)
+  daily?: PriceSeries;                     // an intraday run only: the stock's daily bars
+  frames?: Partial<Record<string, PriceSeries>>;   // an intraday run only: the higher intraday timeframes' bars
 }
 /** Everything a run reads. IHSG is always present (calendar, IHSG benchmark). Single mode reads the request's ticker;
     portfolio mode reads the request's picked stocks (portfolio.tickers, PF1), and every one of them in `tickers`
@@ -56,7 +64,14 @@ export interface TickerData {
     none of their bars is read); the run lists them in its TICKERS_EXCLUDED warning with the stocks it leaves out
     itself. In portfolio mode `tickers` and `excluded` hold each picked stock exactly once and no other ticker (the
     worker loads exactly the picked stocks); run() refuses other market data (pickedLoaded). */
-export interface MarketData { ihsg: PriceSeries; tickers: Record<string, TickerData>; excluded?: Exclusion[]; classification?: Readonly<Record<string, string>> }
+export interface MarketData {
+  ihsg: PriceSeries; tickers: Record<string, TickerData>; excluded?: Exclusion[]; classification?: Readonly<Record<string, string>>;
+  /** EXEC-MULTI-TIMEFRAME (user go 2026-12-07): the bars' timeframe (absent: daily). In an intraday run `ihsg` holds
+      IHSG's bars of that timeframe (the calendar and the benchmark), `ihsg_frames` its daily bars and those of the
+      higher intraday timeframes (the market calendar of a condition on them), and `bars_per_year` the bars a year the
+      statistics are annualised with (UD148 B; the catalog's value of the day, recorded in the result, UD150 B). */
+  timeframe?: string; bars_per_year?: number; ihsg_frames?: Partial<Record<string, PriceSeries>>;
+}
 
 export interface Hooks { progress?(done: number, total: number): void; shouldStop?(): boolean }
 /** Thrown by run() when hooks.shouldStop() answers true (job state CANCELLED). */
@@ -78,6 +93,9 @@ interface Prepared {
   scores: Partial<Record<RankBy, Num[]>>; liq: Num[] | null; maps: Map<string, BarMap>;
   /** EXEC-PRICE-DISTORTION: the ticker's price distortions, by bar (priceDistortions, once per ticker) */
   distortions?: PriceDistortion[];
+  /** an intraday run: per bar, the close of the session before the bar's (the auto-rejection limits' reference, IDX);
+      absent in a daily run, where it is the previous bar's close */
+  ref?: Float64Array;
 }
 /** A price distortion of a ticker (EXEC-PRICE-DISTORTION, user 2026-11-24; the Screener's rule, pricecheck.ts, as the
     Screener's row badges read it, universe.ts distortionRemarks): `unadjusted` an action whose ex-date jump is in the
@@ -90,9 +108,12 @@ export interface PriceDistortion { date: string; bar: number; kind: 'unadjusted'
     price and is no distortion. An action before the boundary that cannot be measured reads as adjusted, as the bulk
     load left it (the Screener's rule). Values are never changed by it: it only flags trades and counts them (PRICE_DISTORTIONS). */
 export function priceDistortions(d: TickerData): PriceDistortion[] {
-  const dates = d.prices.dates, C = d.prices.bars.C as ArrayLike<number | null>, n = dates.length, out: PriceDistortion[] = [];
+  // EXEC-MULTI-TIMEFRAME: an intraday run reads the actions and the 35 % cap on the daily bars (both are per session) and
+  // puts each on the run's first bar of its session
+  const src = d.daily ?? d.prices, dates = src.dates, C = src.bars.C as ArrayLike<number | null>, n = dates.length, out: PriceDistortion[] = [];
   if (!n) return out;
-  const barOf = (x: string) => { let lo = 0, hi = n; while (lo < hi) { const m = (lo + hi) >> 1; if (dates[m] < x) lo = m + 1; else hi = m } return lo };
+  const base = d.prices.dates, nb = base.length;
+  const barOf = (x: string) => { let lo = 0, hi = nb; while (lo < hi) { const m = (lo + hi) >> 1; if (base[m] < x) lo = m + 1; else hi = m } return lo };
   const seen = new Set<string>();
   for (const a of d.corporate_actions) {
     if (a.date > dates[n - 1] || seen.has(`${a.type}|${a.date}`)) continue;
@@ -120,7 +141,9 @@ export function priceDistortions(d: TickerData): PriceDistortion[] {
 export function tradeDistortions(p: Prepared, signalBar: number, exitBar: number): { date: string; kind: PriceDistortion['kind'] | 'flow' }[] {
   const start = p.calc.reach ? p.calc.reach[signalBar] : signalBar, out: { date: string; kind: PriceDistortion['kind'] | 'flow' }[] = [];
   const dates = p.data.prices.dates;
-  if ((p.calc.flowNotes?.entry ?? new Set<number>()).has(signalBar)) out.push({ date: dates[signalBar], kind: 'flow' });
+  // an intraday run: the Flow values are the daily frame's, read on the signal bar as of (frames.ts)
+  const f = p.calc.meta.frames, notes = f ? f.peek(DAILY)?.flowNotes : p.calc.flowNotes, fb = f ? f.index(DAILY, true)[signalBar] : signalBar;
+  if (fb >= 0 && (notes?.entry ?? new Set<number>()).has(fb)) out.push({ date: dates[signalBar], kind: 'flow' });
   for (const x of p.distortions ??= priceDistortions(p.data))
     if (x.bar <= exitBar && (x.kind === 'anomaly' ? x.bar >= start : x.bar > start)) out.push({ date: x.date, kind: x.kind });
   return out;
@@ -148,18 +171,49 @@ export function prepare(data: MarketData): Context {
   return { data, tickers: new Map(), calendars: new Map() };
 }
 
+/** One ticker's Calc over the bars of the run's timeframe (the run's and the signals preview's one way to build it):
+    a daily run's carries the flow data, the broker columns and IHSG's bars; an intraday run's carries its frames
+    (frames.ts: the daily bars with the broker data, and the higher intraday timeframes), with, per bar, the previous
+    session's close (`ref`, the auto-rejection limits' reference). */
+export function tickerCalc(data: MarketData, ticker: string, d: TickerData, field: string): { calc: Calc; ref?: Float64Array } {
+  const b = d.prices.bars, tf = (data.timeframe ?? DAILY) as Timeframe;
+  const broker = () => d.broker ? { broker: { columns: d.broker, classification: data.classification ?? {}, basis: d.basis ?? unknownBasis(d.corporate_actions) } } : {};
+  let calc: Calc, ref: Float64Array | undefined;
+  if (tf === DAILY) {
+    // conditions.ts Calc takes the ticker's flow data as its second argument (flow conditions, kind 'flow'), and the
+    // ticker, its bar dates and IHSG's bars for the grammar (kind test: vs_index)
+    calc = new Calc(b, d.flow, { ticker, dates: d.prices.dates, index: { dates: data.ihsg.dates, bars: data.ihsg.bars }, ...broker() });
+  } else {
+    // EXEC-MULTI-TIMEFRAME: the run's bars carry the conditions of its timeframe; a condition of the daily or a higher
+    // timeframe (and every one that reads the broker data, on the daily bars) is computed on that frame and read as of
+    // (conditions.ts onFrame, frames.ts)
+    if (!d.daily) throw new EngineDataError('DATA_MISSING', `${ticker}: an intraday run reads the stock's daily bars too (its broker data, corporate actions and daily conditions), and they were not loaded.`, field);
+    checkSeries(d.daily, `${ticker} (daily)`, true);
+    const ih = data.ihsg_frames ?? {};
+    const frames = frameSet(tf, d.prices.dates, data.ihsg.dates, f => {
+      const s = f === DAILY ? d.daily : d.frames?.[f], ix = ih[f];
+      if (!s) return null;
+      if (f !== DAILY) checkSeries(s, `${ticker} (${f})`, true);
+      return { keys: s.dates, calc: new Calc(s.bars, f === DAILY ? d.flow : undefined, { ticker, dates: s.dates,
+        ...(ix ? { index: { dates: ix.dates, bars: ix.bars } } : {}), ...(f === DAILY ? broker() : {}) }) };
+    });
+    calc = new Calc(b, undefined, { ticker, dates: d.prices.dates, index: { dates: data.ihsg.dates, bars: data.ihsg.bars }, frames });
+    // the auto-rejection limits are set on the previous session's close: per bar, the daily close before its session
+    const dd = d.daily.dates, dc = d.daily.bars.C, keys = d.prices.dates;
+    ref = new Float64Array(keys.length).fill(NaN);
+    for (let i = 0, j = -1; i < keys.length; i++) { const day = dayOf(keys[i]); while (j + 1 < dd.length && dd[j + 1] < day) j++; if (j >= 0) ref[i] = dc[j] as number }
+  }
+  return { calc, ...(ref ? { ref } : {}) };
+}
+
 function prepared(ctx: Context, ticker: string, field: string): Prepared {
   let p = ctx.tickers.get(ticker);
   if (p) return p;
   const d = ctx.data.tickers[ticker];
   if (!d || !d.prices) throw new EngineDataError('DATA_MISSING', `No price data was loaded for ${ticker}.`, field);
   checkSeries(d.prices, ticker, true);
-  const b = d.prices.bars;
-  // conditions.ts Calc takes the ticker's flow data as its second argument (flow conditions, kind 'flow'), and the
-  // ticker, its bar dates and IHSG's bars for the grammar (kind test: vs_index)
-  const calc = new Calc(b, d.flow, { ticker, dates: d.prices.dates, index: { dates: ctx.data.ihsg.dates, bars: ctx.data.ihsg.bars },
-    ...(d.broker ? { broker: { columns: d.broker, classification: ctx.data.classification ?? {}, basis: d.basis ?? unknownBasis(d.corporate_actions) } } : {}) });
-  p = { ticker, data: d, calc, O: b.O as number[], H: b.H as number[], L: b.L as number[], C: b.C as number[], scores: {}, liq: null, maps: new Map() };
+  const b = d.prices.bars, { calc, ref } = tickerCalc(ctx.data, ticker, d, field);
+  p = { ticker, data: d, calc, O: b.O as number[], H: b.H as number[], L: b.L as number[], C: b.C as number[], scores: {}, liq: null, maps: new Map(), ...(ref ? { ref } : {}) };
   ctx.tickers.set(ticker, p);
   return p;
 }
@@ -236,9 +290,10 @@ function flowWarnings(prep: readonly Prepared[], active: ReturnType<typeof reque
   const legacyDepth = legacy.length ? Math.max(...legacy) : -1;
   const pre: string[] = [], basis: string[] = [], crossing: string[] = [], lots: string[] = [], gap = new Map<string, number>(), dropped = { Regular: 0, Nego: 0, Cash: 0 }, droppedTickers = new Set<string>();
   for (const p of prep) {
-    const notes = p.calc.flowNotes;
+    // an intraday run: the Flow conditions are the daily frame's (their notes, sessions and broker data; EXEC-MULTI-TIMEFRAME)
+    const f = p.calc.meta.frames, notes = (f ? f.peek(DAILY) : p.calc)?.flowNotes ?? null;
     if (legacyDepth < 0 && !notes) continue;
-    const dates = p.data.prices.dates, n = dates.length;
+    const dates = (p.data.daily ?? p.data.prices).dates, n = dates.length;
     let i0 = 0; while (i0 < n && dates[i0] < from) i0++;
     let iEnd = n - 1; while (iEnd >= 0 && dates[iEnd] > periodEnd(to)) iEnd--;    // every bar of `to`, intraday too (timekey.ts)
     if (i0 > iEnd) continue;
@@ -298,6 +353,9 @@ export interface ExitPlan { atr: Params | null; chandelier: Params | null; stopL
     themselves are checked when they are evaluated on the first ticker (conditions.ts). */
 export function validateRun(req: BacktestRequest, ihsgThrough?: string, limits: RunLimits = CEILINGS): ExitPlan {
   object(req, 'INVALID_REQUEST', 'request');
+  // EXEC-MULTI-TIMEFRAME: which timeframes the data has is the worker's check (validate.ts, the catalog's timeframes)
+  if (req.timeframe !== undefined && !isTimeframe(req.timeframe))
+    fail('INVALID_TIMEFRAME', 'timeframe', `timeframe must be daily or a timeframe the catalog lists (catalog timeframes), or left out for daily bars (right: "timeframe": "daily"; wrong: "timeframe": ${JSON.stringify(req.timeframe)}).`);
   oneOf(req.mode, ['single', 'portfolio'], 'INVALID_MODE', 'mode');
   if (req.mode === 'single') {
     object(req.single, 'INVALID_SINGLE', 'single');
@@ -391,7 +449,10 @@ const PHASE: Record<ExitPhase, number> = { open: 0, intraday: 1, close: 2 };
 
 export function run(ctx: Context, req: BacktestRequest, hooks: Hooks = {}): Ledger {
   const ihsg = ctx.data.ihsg;
-  const plan = validateRun(req, ihsg.dates[ihsg.dates.length - 1]);
+  const plan = validateRun(req, ihsg.dates.length ? dayOf(ihsg.dates[ihsg.dates.length - 1]) : undefined);
+  const tf = req.timeframe ?? DAILY, intraday = isIntradayTf(tf);
+  if (tf !== (ctx.data.timeframe ?? DAILY)) throw new Error(`engine: the request reads ${tf} bars, the market data holds ${ctx.data.timeframe ?? DAILY} bars.`);
+  if (intraday && !(typeof ctx.data.bars_per_year === 'number' && ctx.data.bars_per_year > 0)) throw new Error('engine: an intraday run needs the bars a year of its timeframe (MarketData.bars_per_year).');
   const active = requestConditions(req);
   const single = req.mode === 'single';
   const tickers = single ? [req.single!.ticker] : pickedLoaded(ctx.data, req);
@@ -433,9 +494,16 @@ export function run(ctx: Context, req: BacktestRequest, hooks: Hooks = {}): Ledg
         if (plan.chandelier) r.chandelier = c.out(BY_ID.I30.key, plan.chandelier).atr;
         if (plan.stopLine) r.stopLine = c.out(plan.stopLine.key, plan.stopLine.params)[plan.stopLine.output];
         if (plan.trailLine) r.trailLine = c.out(plan.trailLine.key, plan.trailLine.params)[plan.trailLine.output];
-        if (rankBy) {
+        const f = c.meta.frames;
+        if (rankBy && !f) {
           r.score = p.scores[rankBy] ||= rankScores(c, rankBy, p.data.flow);
           r.liq = p.liq ||= liquidity(c);
+        } else if (rankBy && f) {
+          // EXEC-MULTI-TIMEFRAME: the foreign net flow (5 sessions) and the 20-session average value are the daily frame's,
+          // read on the signal bar as of; ADX, RSI and the volume ratio are the run's bars'
+          const dc = f.calc(DAILY) as Calc;
+          r.score = p.scores[rankBy] ||= rankBy === 'fnet' ? projectValues(rankScores(dc, 'fnet', p.data.flow), f.index(DAILY, true)) : rankScores(c, rankBy);
+          r.liq = p.liq ||= projectValues(liquidity(dc), f.index(DAILY, false));
         }
       }
       return r;
@@ -484,12 +552,17 @@ export function run(ctx: Context, req: BacktestRequest, hooks: Hooks = {}): Ledg
     entries[t] = sig ? { on: r.events.map(j => m!.bar[j]), runs: track(sig.entry, m).runs } : emptyTrack();
     exits[t] = sig ? track(sig.exit, m) : emptyTrack();
     perTicker.push({ ticker: t, ...signalSummary(entries[t], dates) });
-    // every event inside the period becomes an order for the next calendar day, or a skipped signal
+    // every event inside the period becomes an order for the next calendar day, or a skipped signal. EXEC-MULTI-TIMEFRAME
+    // (the plan's default, kept by the user's answers of 2026-12-07): in an intraday run a stock without a bar at the
+    // next time of the calendar (no trade in that span) buys at the open of its own next bar of the same session; none
+    // left in the session is no_next_bar, as a daily run's missing day (a fill is never carried to another session)
+    const own = s.p.data.prices.dates;
     r.events.forEach((j, ev) => {
       const kj = m!.bar[j];
       if (kj === lastDay) skip(r, j, ev, 'period_end');                        // the next day is after the period
-      else if (m!.cal[kj + 1] !== j + 1) { skip(r, j, ev, 'no_next_bar'); gap(t, kj + 1) }   // no stale fills
-      else orders[kj + 1].push({ r, j, ev });
+      else if (m!.cal[kj + 1] === j + 1) orders[kj + 1].push({ r, j, ev });
+      else if (intraday && j + 1 <= m!.last && dayOf(own[j + 1]) === dayOf(own[j])) orders[m!.bar[j + 1]].push({ r, j, ev });
+      else { skip(r, j, ev, 'no_next_bar'); gap(t, kj + 1) }                   // no stale fills
     });
   }
 
@@ -589,7 +662,8 @@ export function run(ctx: Context, req: BacktestRequest, hooks: Hooks = {}): Ledg
     for (const { r, j, ev } of cands) {
       if (filled >= slots) { skip(r, j, ev, 'no_slot'); continue }
       const i = j + 1, o = r.p.O[i];
-      if (req.costs.skip_ara_open_gap && o >= r.p.C[j] * (1 + req.costs.ara_gap_fraction)) { skip(r, j, ev, 'ara_open_gap'); continue }
+      // the limit's reference: the previous session's close (an intraday run's bar j + 1 is mostly inside a session)
+      if (req.costs.skip_ara_open_gap && o >= (r.p.ref ? r.p.ref[i] : r.p.C[j]) * (1 + req.costs.ara_gap_fraction)) { skip(r, j, ev, 'ara_open_gap'); continue }
       let mv = 0;
       for (const q of held) { const qi = q.r.m.cal[k]; mv += q.shares * (qi >= 0 ? q.r.p.O[qi] : q.r.p.C[q.r.m.asof[k]]) }
       const equityNow = cash + mv;
@@ -652,7 +726,9 @@ export function run(ctx: Context, req: BacktestRequest, hooks: Hooks = {}): Ledg
   if (gaps.size) {
     const count = gaps.size;
     warnings.push({ code: 'DATA_GAP', count, tickers: [...gapTickers].sort(byTicker),
-      message: `A held or signalled stock had no bar on ${count === 1 ? '1 trading day' : `${count} trading days`} (counted per stock): a position held through such a day was valued at its last close, and an entry signal on the day before it was skipped instead of filled at a stale price.` });
+      message: intraday
+        ? `A held or signalled stock had no ${tf} bar at ${count === 1 ? '1 time of the run\'s calendar' : `${count} times of the run's calendar`} (counted per stock; a stock that does not trade in a span has no bar there): a position held through such a time was valued at its last close, and an entry signal on the bar before it was skipped instead of filled at a stale price.`
+        : `A held or signalled stock had no bar on ${count === 1 ? '1 trading day' : `${count} trading days`} (counted per stock): a position held through such a day was valued at its last close, and an entry signal on the day before it was skipped instead of filled at a stale price.` });
   }
   // EXEC-BACKTEST-REVAMP P7 (user K4 a, 2026-11-15; ERRORS M449): a stock with a split, bonus share or rights issue after
   // the period's start whose published prices carry it has its prices inside the period restated with a factor the
@@ -687,6 +763,7 @@ export function run(ctx: Context, req: BacktestRequest, hooks: Hooks = {}): Ledg
     dates: dates.slice(), equity, exposure, benchmark_close,
     benchmark: { kind: single ? req.single!.benchmark : 'ihsg', ticker: bench === ihsg ? ihsg.ticker : prep[0].ticker },
     trades, events: { conditions, entries, exits, skipped }, per_ticker_signals: perTicker, warnings,
+    ...(intraday ? { bars_per_year: ctx.data.bars_per_year } : {}),
   };
 }
 

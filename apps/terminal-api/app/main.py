@@ -174,7 +174,7 @@ class BundleRequest(Strict):
     # EXEC-FI-TERMINAL (user go 2026-11-01): `yield`, a government bond's yield rows (its `price` is the bond price). The
     # list is at most every dataset once (the answer reads each once): the bound is derived from BUNDLE_DATASET, so a new
     # dataset needs no second edit (M327: a fixed 3 refused the page's 4-dataset request)
-    datasets: list[BUNDLE_DATASET] = Field(default=['price', 'broker', 'events'], min_length=1,
+    datasets: list[BUNDLE_DATASET] = Field(default=['price', 'broker', 'events'],
                                            max_length=len(get_args(BUNDLE_DATASET)))
     # EXEC-TERMINAL-SPEED: the packs instead of yearly files where the manifest has them (price: one file for every
     # year; broker: the archive pack plus the last two yearly files)
@@ -182,6 +182,16 @@ class BundleRequest(Strict):
     # EXEC-INTRADAY-FEATURES C2 (user 2026-11-01): the intraday files of one timeframe as well (its archive and its
     # current period, manifest `intraday`); which timeframes exist is the manifest's, never a list here
     timeframe: str | None = Field(default=None, pattern=r'^[0-9]{1,3}[mh]$')
+
+    @model_validator(mode='after')
+    def _asks_something(self):
+        # EXEC-MULTI-TIMEFRAME F2: an empty `datasets` asks the timeframe's intraday bars alone (the Backtest reads a
+        # higher timeframe of a stock whose daily files it already has); without a timeframe it would ask nothing
+        if not self.datasets and not self.timeframe:
+            raise ValueError('datasets must name at least one dataset, or timeframe an intraday timeframe whose bars '
+                             'alone are answered; right: {"ticker": "BBCA", "datasets": [], "timeframe": "1h"}, wrong: '
+                             '{"ticker": "BBCA", "datasets": []}')
+        return self
 
 
 class XsectionRequest(Strict):
@@ -913,7 +923,9 @@ def create_app(settings: Settings | None = None, store=None, bucket=None):
     def manifest(ticker: str, who=Depends(known)):
         """Phase 3c: for an owner, a ticker outside its plan is refused, a data set outside it answers {locked,
         capability}, and with a history cap only the files /files would grant are listed (each entirely after the
-        window start), with `cut` {history_days, after}."""
+        window start), with `cut` {history_days, after}. EXEC-MULTI-TIMEFRAME F2: `intraday` lists every intraday
+        timeframe of the ticker {first, last, rows, bars_per_year, utc_offset_seconds} (the Backtest's published-data
+        check), or {locked, capability} whenever /bundle would lock the owner's intraday bars."""
         caller = who[0]
         need_ticker(caller, ticker)
         m = ticker_manifest(ticker)
@@ -930,7 +942,15 @@ def create_app(settings: Settings | None = None, store=None, bucket=None):
                 entry['cut'] = {'history_days': caps.history_days, 'after': after.isoformat() if after else None}
             out[name] = {**entry, 'years': {y: {k: f[k] for k in ('bytes', 'rows', 'first', 'last', 'sha256')}
                                             for y, f in files}}
-        return {'ticker': ticker, 'window': m.get('window'), 'generated_at': m.get('generated_at'), 'datasets': out}
+        if caps and not caps.dataset_ok('intraday'):
+            intraday = {'locked': True, 'capability': 'terminal.dataset:intraday'}
+        elif caps and caps.history_days is not None:
+            intraday = {'locked': True, 'capability': 'terminal.history_days'}
+        else:
+            intraday = {tf: {k: s.get(k) for k in ('first', 'last', 'rows', 'bars_per_year', 'utc_offset_seconds')}
+                        for tf, s in (m.get('intraday') or {}).items()}
+        return {'ticker': ticker, 'window': m.get('window'), 'generated_at': m.get('generated_at'), 'datasets': out,
+                'intraday': intraday}
 
     pruned = {'at': None}                                    # the first grant of a worker prunes once
 

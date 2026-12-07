@@ -35,13 +35,21 @@
    - single mode: the ticker has a published bar inside the period (DATA_MISSING otherwise, terminal.ts
      checkPriceRange); a period.from before its first bar starts the run there (engine.ts PERIOD_CLIPPED);
    - PERIOD_BEFORE_DATA (engine.ts): the primary benchmark has no close on or before the first day of the result
-     calendar (result.ts cannot scale a benchmark without a first close). */
+     calendar (result.ts cannot scale a benchmark without a first close).
+   EXEC-MULTI-TIMEFRAME (user go 2026-12-07): an intraday run (or preview) reads IHSG's and each stock's bars of its
+   timeframe with their daily data (the broker files, the events, the daily bars the daily conditions and the broker
+   values read) and the bars of the higher timeframes its conditions read (load.ts frame groups); TIMEFRAME_UNAVAILABLE
+   when IHSG's manifest lists no bars of one of them (checkTimeframes: the publisher writes IHSG with every stock), and
+   PERIOD_AFTER_DATA on the last session of the run's bars. The bars a year the statistics are annualised with are
+   IHSG's of that timeframe as the manifest gives them on the day (UD150 B; recorded in meta.bars_per_year). */
 import crypto from 'node:crypto';
 import type { BacktestRequest, BacktestResult, JobContext, JobProgress, PreviewDetail, SignalsPreview, SignalsPreviewRequest, Warning } from '../../edge-bff/backtest/src/core/contract.ts';
-import { Calc } from '../../edge-bff/backtest/src/core/conditions.ts';
-import { DataError, INDEX_TICKER, dataVersion, unknownBasis } from '../../edge-bff/backtest/src/core/datafile.ts';
-import { Cancelled, columnMoves, prepare, run } from '../../edge-bff/backtest/src/core/engine.ts';
-import type { MarketData } from '../../edge-bff/backtest/src/core/engine.ts';
+import type { Calc } from '../../edge-bff/backtest/src/core/conditions.ts';
+import { DataError, INDEX_TICKER, dataVersion } from '../../edge-bff/backtest/src/core/datafile.ts';
+import { Cancelled, columnMoves, prepare, run, tickerCalc } from '../../edge-bff/backtest/src/core/engine.ts';
+import type { MarketData, TickerData } from '../../edge-bff/backtest/src/core/engine.ts';
+import { DAILY, dayOf, isIntradayTf } from '../../edge-bff/backtest/src/core/timekey.ts';
+import type { PriceSeries } from '../../edge-bff/backtest/src/core/datafile.ts';
 import { canonicalJson, canonicalRequest, lineageKey, requestHash, variantHash } from '../../edge-bff/backtest/src/core/hash.ts';
 import type { CellRun, ResultInput } from '../../edge-bff/backtest/src/core/ledger.ts';
 import { ValidationError } from '../../edge-bff/backtest/src/core/registry.ts';
@@ -51,8 +59,8 @@ import type { Condition } from '../../edge-bff/backtest/src/core/contract.ts';
 import { EXCLUDED_CODES, byTicker, emptyTrack, leftOut, periodSignals, previewRow, requestConditions, track, unlessLeftOut } from '../../edge-bff/backtest/src/core/signals.ts';
 import type { BarMap, Exclusion } from '../../edge-bff/backtest/src/core/signals.ts';
 import type { Config } from './config.ts';
-import { brokerDataThrough, loadMarket } from './load.ts';
-import type { Bundle, PlannedClient } from './load.ts';
+import { brokerDataThrough, frameKey, loadMarket } from './load.ts';
+import type { Bundle, LoadGroup, Loaded, PlannedClient } from './load.ts';
 import { checkPriceRange } from './terminal.ts';
 import type { Dataset, LoadedTicker, TerminalClient } from './terminal.ts';
 import { hashForm, lineageForm } from './canonical.ts';
@@ -95,9 +103,59 @@ async function checkFlowThrough(known: readonly (string | null | undefined)[], g
     the other stocks' manifests. */
 const flowThroughOf = (bundles: ReadonlyMap<string, Bundle>, to: string, refs: Refs, env: CheckEnv, shouldStop?: () => boolean) =>
   checkFlowThrough([...bundles.values()].map(b => b.datasets.broker?.data_through), [stocksOf(refs.tickers).filter(t => !bundles.has(t))], to, env, shouldStop);
-/** PERIOD_AFTER_DATA: period.to after IHSG's last published bar. */
+/** PERIOD_AFTER_DATA: period.to after IHSG's last published bar (an intraday run: its last session). */
 function checkAfterData(last: string, to: string): void {
   if (to > last) throw new ValidationError('PERIOD_AFTER_DATA', 'period.to', `period.to is after the latest published bar (${last}).`);
+}
+/** EXEC-MULTI-TIMEFRAME: an intraday request's timeframe and the higher ones its conditions read are published
+    (IHSG's manifest, no file granted: TIMEFRAME_UNAVAILABLE at the request's timeframe or the first condition that
+    reads one), and the run's has a last bar and its bars a year. Answers IHSG's last session of the run's timeframe. */
+async function checkTimeframes(checked: Pick<CheckedRequest, 'timeframe' | 'frames'>, client: TerminalClient): Promise<string> {
+  const m = (await client.manifest(INDEX_TICKER)).intraday;
+  for (const { timeframe, field } of [{ timeframe: checked.timeframe, field: 'timeframe' }, ...checked.frames])
+    if (!m[timeframe]) throw new ValidationError('TIMEFRAME_UNAVAILABLE', field, `${field}: the ${timeframe} bars are not published; choose a timeframe the catalog lists (catalog timeframes).`);
+  const own = m[checked.timeframe];
+  if (own.last_session === null || own.bars_per_year === null)
+    throw new DataError('DATA_INTEGRITY', `terminal-api's manifest of ${INDEX_TICKER} gives its ${checked.timeframe} bars no last bar or no bars a year.`, `${INDEX_TICKER}.intraday`);
+  return own.last_session;
+}
+/** The load groups of a request: IHSG's prices and the tickers' datasets, both with the run's intraday bars, and an
+    intraday run's frame groups (IHSG's and the tickers' bars of each higher timeframe its conditions read). A daily
+    request's groups are the two it always had. */
+function groupsOf(checked: CheckedRequest, datasets: Dataset[], skipUnpublished: boolean): LoadGroup[] {
+  const tf = checked.timeframe, own = isIntradayTf(tf) ? { timeframe: tf } : {};
+  return [{ tickers: [INDEX_TICKER], datasets: ['price'], ...own },
+    { tickers: checked.tickers, datasets, skipUnpublished, brokerColumns: checked.columns, ...own },
+    ...(isIntradayTf(tf) ? checked.frames.map(f => ({ tickers: [INDEX_TICKER, ...checked.tickers], datasets: [], timeframe: f.timeframe, frame: true, skipUnpublished: true })) : [])];
+}
+/** The market data of what was loaded: a daily request's as it always was; an intraday request's on its bars (IHSG's
+    as the calendar and the benchmark, with its daily and higher bars as ihsg_frames), each stock with its daily bars
+    and its higher timeframes' bars (absent where not published: TIMEFRAME_UNAVAILABLE in the engine). */
+function marketOf(loaded: Loaded, checked: CheckedRequest, classification: Record<string, string>): { market: MarketData; stocks: LoadedTicker[] } {
+  const tf = checked.timeframe, intraday = isIntradayTf(tf), ihsgT = loaded.tickers.get(INDEX_TICKER) as LoadedTicker;
+  const stocks = checked.tickers.filter(t => loaded.tickers.has(t)).map(t => loaded.tickers.get(t) as LoadedTicker);
+  const higher = (ticker: string) => Object.fromEntries(checked.frames
+    .map(f => [f.timeframe, loaded.frames.get(frameKey(ticker, f.timeframe))?.intraday?.series] as const).filter(([, x]) => x)) as Record<string, PriceSeries>;
+  const own = (t: LoadedTicker): PriceSeries => {
+    const x = t.intraday?.series;
+    if (!x) throw new DataError('DATA_MISSING', `No ${tf} bars are published for ${t.ticker}.`, `${t.ticker}.intraday`);
+    return x;
+  };
+  let market: MarketData;
+  if (!intraday) market = { ihsg: ihsgT.prices!, tickers: {}, excluded: loaded.excluded, classification };
+  else {
+    const bpy = ihsgT.intraday?.bars_per_year;
+    if (!bpy) throw new DataError('DATA_INTEGRITY', `terminal-api gives IHSG's ${tf} bars no bars a year.`, `${INDEX_TICKER}.intraday`);
+    market = { ihsg: own(ihsgT), tickers: {}, excluded: loaded.excluded, classification, timeframe: tf, bars_per_year: bpy,
+      ihsg_frames: { [DAILY]: ihsgT.prices!, ...higher(INDEX_TICKER) } };
+  }
+  for (const t of stocks) {
+    const d: TickerData = { prices: intraday ? own(t) : t.prices!, corporate_actions: t.corporate_actions ?? [], ...(t.flow ? { flow: t.flow } : {}),
+      ...(t.broker_columns ? { broker: t.broker_columns } : {}), ...(t.broker_basis ? { basis: t.broker_basis } : {}) };
+    if (intraday) { d.daily = t.prices!; d.frames = higher(t.ticker) }
+    market.tickers[t.ticker] = d;
+  }
+  return { market, stocks };
 }
 
 /** POST /v1/validate's checks against the published data (lead decision 2026-10-26), in the job's order and with its
@@ -112,6 +170,7 @@ export async function checkPublished(request: BacktestRequest, checked: CheckedR
   const to = request.period.to;
   const own = new Set(checked.tickers);
   if (checked.broker) await checkFlowThrough([], [checked.tickers, stocksOf(refs.tickers).filter(t => !own.has(t))], to, env);
+  if (isIntradayTf(checked.timeframe)) { checkAfterData(await checkTimeframes(checked, env.client), to); return }
   const last = (await env.client.manifest(INDEX_TICKER)).last_bar;
   if (last === null) throw new DataError('DATA_MISSING', `No price file is published for ${INDEX_TICKER}.`, `${INDEX_TICKER}.price`);
   checkAfterData(last, to);
@@ -136,20 +195,18 @@ export async function runJob(request: unknown, context: RunContext, refs: Refs, 
   const checked = checkRequest(request, refs, env.config, new Set(context.rights ?? []), context.allow);
   const q = canonicalRequest(request as BacktestRequest), single = q.mode === 'single', { from, to } = q.period;
   const datasets: Dataset[] = checked.broker ? ['price', 'events', 'broker'] : ['price', 'events'];
-  const field = single ? 'single.ticker' : 'portfolio.tickers';
-  const loaded = await loadMarket(env.client, [{ tickers: [INDEX_TICKER], datasets: ['price'] }, { tickers: checked.tickers, datasets, skipUnpublished: !single, brokerColumns: checked.columns }],
+  const field = single ? 'single.ticker' : 'portfolio.tickers', intraday = isIntradayTf(checked.timeframe);
+  if (intraday) await checkTimeframes(checked, env.client);
+  const loaded = await loadMarket(env.client, groupsOf(checked, datasets, !single),
     limits, field, env.config.terminal.concurrency, {
       shouldStop: hooks.shouldStop, progress: (d, t) => report('loading', d, t),
       planned: checked.broker ? b => flowThroughOf(new Map([...b].filter(([t]) => t !== INDEX_TICKER)), to, refs, env, hooks.shouldStop) : undefined,
     });
-  const ihsg = (loaded.tickers.get(INDEX_TICKER) as LoadedTicker).prices!;
-  const ihsgLast = lastOf(ihsg.dates);
+  const { market, stocks } = marketOf(loaded, checked, classificationOf(refs));
+  const ihsgLast = dayOf(lastOf(market.ihsg.dates));      // a day (an intraday run: its last session)
   checkAfterData(ihsgLast, to);
-  const stocks = checked.tickers.filter(t => loaded.tickers.has(t)).map(t => loaded.tickers.get(t) as LoadedTicker);
-  if (single) checkPriceRange(stocks[0], from, to);
-  const market: MarketData = { ihsg, tickers: {}, excluded: loaded.excluded, classification: classificationOf(refs) };
-  for (const t of stocks) market.tickers[t.ticker] = { prices: t.prices!, corporate_actions: t.corporate_actions ?? [], ...(t.flow ? { flow: t.flow } : {}), ...(t.broker_columns ? { broker: t.broker_columns } : {}), ...(t.broker_basis ? { basis: t.broker_basis } : {}) };
-  const dataThrough = [ihsgLast, ...stocks.map(t => lastOf(t.prices!.dates))].sort();
+  if (single) checkPriceRange(stocks[0], from, to, market.tickers[stocks[0].ticker].prices);
+  const dataThrough = [ihsgLast, ...stocks.map(t => dayOf(lastOf(market.tickers[t.ticker].prices.dates)))].sort();
   stop();
 
   /* 2-3. signals and backtest: engine.ts counts the tickers first, then the calendar days */
@@ -245,23 +302,25 @@ export async function runSignals(request: unknown, refs: Refs, env: RunEnv, hook
   const q = request as SignalsPreviewRequest;
   // IHSG's prices too, as a run loads them: a grammar condition may compare with the index (vs_index), and a preview
   // never fails where the matching run succeeds (EXEC-BACKTEST-REVAMP P2)
-  const loaded = await loadMarket(env.client, [{ tickers: [INDEX_TICKER], datasets: ['price'] }, { tickers: checked.tickers, datasets: checked.columns ? ['price', 'broker', 'events'] : checked.broker ? ['price', 'broker'] : ['price'], skipUnpublished: true, brokerColumns: checked.columns }], env.config.limits, 'tickers',
+  if (isIntradayTf(checked.timeframe)) await checkTimeframes(checked, env.client);
+  const datasets: Dataset[] = checked.columns ? ['price', 'broker', 'events'] : checked.broker ? ['price', 'broker'] : ['price'];
+  const loaded = await loadMarket(env.client, groupsOf(checked, datasets, true), env.config.limits, 'tickers',
     env.config.terminal.concurrency, {
       shouldStop: hooks.shouldStop, progress: (d, t) => hooks.progress?.({ phase: 'loading', done: d, total: t }),
       planned: checked.broker ? b => flowThroughOf(new Map([...b].filter(([t]) => t !== INDEX_TICKER)), q.period.to, refs, env, hooks.shouldStop) : undefined,
     });
-  const ihsg = (loaded.tickers.get(INDEX_TICKER) as LoadedTicker).prices!, classification = classificationOf(refs);
+  const classification = classificationOf(refs), { market } = marketOf(loaded, checked, classification);
   const req = { entry: q.entry }, active = requestConditions(req), rows: SignalsPreview['rows'] = [], excluded = [...loaded.excluded];
   let done = 0, detail: PreviewDetail | undefined;
   for (const ticker of checked.tickers) {
     stop();
-    const t = loaded.tickers.get(ticker);
-    if (t) {
-      const calc = new Calc(t.prices!.bars, t.flow ?? undefined, { ticker, dates: t.prices!.dates, index: { dates: ihsg.dates, bars: ihsg.bars },
-        ...(t.broker_columns ? { broker: { columns: t.broker_columns, classification, basis: t.broker_basis ?? unknownBasis(t.corporate_actions ?? []) } } : {}) });
-      const row = unlessLeftOut(ticker, excluded, () => previewRow(calc, t.prices!.dates, req, q.period.from, q.period.to, active));
+    const d = market.tickers[ticker];
+    if (d) {
+      // the run's one way to build a stock's Calc (engine.ts tickerCalc), so a preview reads what the run reads
+      const { calc } = tickerCalc(market, ticker, d, 'tickers'), dates = d.prices.dates;
+      const row = unlessLeftOut(ticker, excluded, () => previewRow(calc, dates, req, q.period.from, q.period.to, active));
       if (row) rows.push({ ticker, ...row });
-      if (q.detail?.ticker === ticker) detail = previewDetail(calc, ticker, t.prices!.dates, q);
+      if (q.detail?.ticker === ticker) detail = previewDetail(calc, ticker, dates, q);
     }
     hooks.progress?.({ phase: 'signals', done: ++done, total: checked.tickers.length });
   }

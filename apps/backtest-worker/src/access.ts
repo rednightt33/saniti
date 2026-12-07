@@ -2,10 +2,12 @@
    detail"; user go 2026-11-17 "Aman, lanjutkan"): the plan's item grants and limits edge-bff sends in a request's
    context, beside the rights (server.ts rightsOf).
 
-   context.allow  {indicator, flow_indicator, candle_pattern, screener_metric}: each "*" (every id, lab included) or a
-                  list of distinct ids (possibly empty), the principal's grants expanded by edge-bff against
-                  releases.json. All four kinds are named; any other key, or a value of another shape, is
-                  INVALID_CONTEXT. Required on the HTTP layer since step 3 of the 3b deploy order (server.ts: absent,
+   context.allow  {indicator, flow_indicator, candle_pattern, screener_metric, timeframe}: each "*" (every id, lab
+                  included) or a list of distinct ids (possibly empty), the principal's grants expanded by edge-bff
+                  against releases.json. The first four kinds are named; `timeframe` (EXEC-MULTI-TIMEFRAME: the intraday
+                  timeframes, daily is no item) may be left out, which is [] (an edge-bff before the kind sends four:
+                  the worker answers its sites as before, daily only; OPTIONAL_KINDS). Any other key, or a value of
+                  another shape, is INVALID_CONTEXT. Required on the HTTP layer since step 3 of the 3b deploy order (server.ts: absent,
                   or no context, is INVALID_CONTEXT naming context.allow, requiredAllowOf); allowOf's undefined =
                   ALLOW_ALL is for the internal calls only.
    context.limits {name: whole number}: a plan's own ceilings, for the worker's per-request limits (LIMIT_KEYS); the
@@ -22,31 +24,36 @@ import { WorkerError, invalid } from './errors.ts';
 import type { ErrorBody } from './errors.ts';
 import { BY_ID } from '../../edge-bff/backtest/src/core/registry.ts';
 import { CANDLE_IDS } from '../../edge-bff/backtest/src/core/candles.ts';
+import { isIntradayTf } from '../../edge-bff/backtest/src/core/timekey.ts';
 import { FLOW_BY_ID } from '../../edge-bff/screener/src/core/flowmetrics.ts';
 import { SHOWN_ATTRIBUTES } from '../../edge-bff/screener/src/core/catalog.ts';
 import SCREENER_METRICS from '../../edge-bff/screener/src/core/screener-metrics.json' with { type: 'json' };
 
-export const ALLOW_KINDS = ['indicator', 'flow_indicator', 'candle_pattern', 'screener_metric'] as const;
+export const ALLOW_KINDS = ['indicator', 'flow_indicator', 'candle_pattern', 'screener_metric', 'timeframe'] as const;
 export type AllowKind = (typeof ALLOW_KINDS)[number];
+/** The kinds context.allow may leave out (an empty list then: fail closed). EXEC-MULTI-TIMEFRAME: `timeframe`, so the
+    worker deploys before the edge-bff that sends it (the plan's F6 order) and an older edge-bff's site stays daily. */
+export const OPTIONAL_KINDS: readonly AllowKind[] = ['timeframe'];
 /** The wire form, kept as it is so it crosses to the compute threads unchanged ("*" or the ids). */
 export type Allow = Readonly<Record<AllowKind, '*' | readonly string[]>>;
-export const ALLOW_ALL: Allow = Object.freeze({ indicator: '*', flow_indicator: '*', candle_pattern: '*', screener_metric: '*' });
+export const ALLOW_ALL: Allow = Object.freeze({ indicator: '*', flow_indicator: '*', candle_pattern: '*', screener_metric: '*', timeframe: '*' });
 
 /** The capability family of each kind on the Backtest, the one edge-bff expands for this worker (app/allow.py FAMILIES;
     edge-bff tests/test_allow.py reads this table and fails when the two differ), so details.capability names the grant
     the plan lacks and edge-bff's display_name finds it in the catalog. CONTRACT 8b "3b follow-up" (user decision
     2026-11-18, "gate-nya adalah terminal"): the indicator and Flow items are the Terminal's grants; a Backtest test
     condition reads the Screener's metrics, so their family is the Screener's; the candlestick patterns are the
-    Backtest's own. */
+    Backtest's own. EXEC-MULTI-TIMEFRAME: the intraday timeframes are the Backtest's own (backtest.timeframe). */
 export const FAMILY: Readonly<Record<AllowKind, string>> = {
   indicator: 'terminal.indicator', flow_indicator: 'terminal.flow_indicator', candle_pattern: 'backtest.candle_pattern', screener_metric: 'screener.metric',
+  timeframe: 'backtest.timeframe',
 };
-const WORDS: Readonly<Record<AllowKind, string>> = { indicator: 'indicator', flow_indicator: 'Flow indicator', candle_pattern: 'candlestick pattern', screener_metric: 'Screener metric' };
+const WORDS: Readonly<Record<AllowKind, string>> = { indicator: 'indicator', flow_indicator: 'Flow indicator', candle_pattern: 'candlestick pattern', screener_metric: 'Screener metric', timeframe: 'timeframe' };
 
 const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 
 /** How to pass context.allow, with a right and a wrong example (AGENTS.md "Gates and evidence"). */
-export const ALLOW_HOW = `context.allow names every kind (${ALLOW_KINDS.join(', ')}), each "*" or a list of distinct ids; right: {"indicator": "*", "flow_indicator": ["FL01", "fnet"], "candle_pattern": [], "screener_metric": "*"}; wrong: no allow, or {"indicator": "I01"}`;
+export const ALLOW_HOW = `context.allow names every kind (${ALLOW_KINDS.filter(k => !OPTIONAL_KINDS.includes(k)).join(', ')}; ${OPTIONAL_KINDS.join(', ')} may be left out), each "*" or a list of distinct ids; right: {"indicator": "*", "flow_indicator": ["FL01", "fnet"], "candle_pattern": [], "screener_metric": "*", "timeframe": ["1h"]}; wrong: no allow, or {"indicator": "I01"}`;
 /** context.allow of an HTTP request (step 3 of the 3b deploy order): required; edge-bff sends it on every call. */
 export function requiredAllowOf(v: unknown, field = 'context.allow'): Allow {
   if (v === undefined) throw invalid('INVALID_CONTEXT', field, `${field} is required: edge-bff sends the plan's items on every call. ${ALLOW_HOW}.`);
@@ -63,6 +70,7 @@ export function allowOf(v: unknown, field = 'context.allow'): Allow {
   const out = {} as Record<AllowKind, '*' | readonly string[]>;
   for (const k of ALLOW_KINDS) {
     const x = v[k], f = `${field}.${k}`;
+    if (x === undefined && OPTIONAL_KINDS.includes(k)) { out[k] = Object.freeze([]); continue }
     if (x === undefined) throw invalid('INVALID_CONTEXT', f, `${f} is missing: ${field} names every kind (${ALLOW_KINDS.join(', ')}), each "*" or a list of ids.`);
     if (x === '*') { out[k] = '*'; continue }
     if (!Array.isArray(x) || x.some(id => typeof id !== 'string' || !id) || new Set(x).size !== x.length)
@@ -128,7 +136,8 @@ const ITEM_KIND: ReadonlyMap<string, AllowKind> = (() => {
   return m;
 })();
 const heldBy = (allow: Allow, v: unknown): boolean => {
-  const kind = typeof v === 'string' ? ITEM_KIND.get(v) : undefined;
+  // an intraday timeframe (EXEC-MULTI-TIMEFRAME) is an item by its form (timekey.ts), the names the publisher lists
+  const kind = typeof v === 'string' ? ITEM_KIND.get(v) ?? (isIntradayTf(v) ? 'timeframe' : undefined) : undefined;
   if (!kind) return true;                                              // not an item: an output, an option, an operator
   const a = allow[kind];
   return a === '*' || a.includes(v as string);

@@ -16,18 +16,21 @@ import type { FlowData } from './flow.ts';
 import type { BasisAction, BrokerColumns } from './datafile.ts';
 import { brokerNet, rollingSum, top5Accumulation } from './flow.ts';
 import { ValidationError, indicator, resolveParams } from './registry.ts';
+import { projectSignal } from './frames.ts';
+import type { Frames } from './frames.ts';
+import { DAILY, atLeast, isTimeframe } from './timekey.ts';
 import lagDoc from './compare-lag.json' with { type: 'json' };
 
 export type Op = 'gt' | 'lt' | 'crosses_above' | 'crosses_below';
 export interface Side { type: 'price' | 'output' | 'value'; output?: string; value?: number }
-export interface IndicatorCondition { id: string; enabled?: boolean; kind: 'indicator'; indicator: string; params?: Params; lhs: Side; op: Op; rhs: Side }
-export interface PriceActionCondition { id: string; enabled?: boolean; kind: 'price_action'; type: string; params?: Params; op?: string; value?: number }
-export interface FlowCondition { id: string; enabled?: boolean; kind: 'flow'; type: string; params?: { length?: unknown; broker?: unknown; [key: string]: unknown }; op?: string; value?: number }
+export interface IndicatorCondition { id: string; enabled?: boolean; timeframe?: string; kind: 'indicator'; indicator: string; params?: Params; lhs: Side; op: Op; rhs: Side }
+export interface PriceActionCondition { id: string; enabled?: boolean; timeframe?: string; kind: 'price_action'; type: string; params?: Params; op?: string; value?: number }
+export interface FlowCondition { id: string; enabled?: boolean; timeframe?: string; kind: 'flow'; type: string; params?: { length?: unknown; broker?: unknown; [key: string]: unknown }; op?: string; value?: number }
 /** EXEC-BACKTEST-REVAMP P1-P2: a condition in the Screener's grammar (its `test`: VALUE, STATE, EVENT or window over
     metric references, transforms and patterns; screener core contract.ts Test), evaluated per bar by the grammar the
     worker installs (installGrammar). The core never imports the Screener core (it imports this core: one direction,
     no module cycle, Stage A Agent 3); a page or a process without the grammar refuses such a condition. */
-export interface TestCondition { id: string; enabled?: boolean; kind: 'test'; test: unknown }
+export interface TestCondition { id: string; enabled?: boolean; timeframe?: string; kind: 'test'; test: unknown }
 export type Condition = IndicatorCondition | PriceActionCondition | FlowCondition | TestCondition;
 export type Signal = Uint8Array;
 
@@ -40,6 +43,10 @@ export interface CalcMeta {
   /** EXEC-BACKTEST-REVAMP P9: the ticker's price actions with their broker basis (datafile.ts brokerBasis); the
       columns' lots are already on the price basis (onPriceBasis) */
   broker?: { columns: BrokerColumns; classification: Readonly<Record<string, string>>; basis?: readonly BasisAction[] };
+  /** EXEC-MULTI-TIMEFRAME: an intraday run's other timeframes of the ticker (frames.ts frameSet); absent in a daily run
+      and on a frame's own Calc. A condition of another timeframe is computed on that frame and put on these bars as of
+      (conditionSeries). */
+  frames?: Frames;
 }
 /** What the grammar noted while it read the ticker's broker data (EXEC-BACKTEST-REVAMP P3; the engine turns it into the
     run's FLOW_* warnings for the period and the trades' flags): the most sessions a Flow series read before its bar
@@ -60,7 +67,12 @@ export interface FlowNotes {
 
 /** The per-bar evaluation of a TestCondition: a 0/1 series on the Calc's bars, with the grammar's own rules (EVENT
     `within` per condition, bar 0 false, a series without a value up to `last` refused as INDICATOR_OUTPUT_EMPTY). */
-export interface GrammarEvaluator { signal(c: Calc, cond: TestCondition, field: string, last?: number): Signal }
+export interface GrammarEvaluator {
+  signal(c: Calc, cond: TestCondition, field: string, last?: number): Signal;
+  /** whether the test reads the broker data (a Flow reference): a session's broker values are known after it (decision
+      "2A"), so an intraday run computes such a test on the daily bars (conditionSeries) */
+  readsBroker?(cond: TestCondition): boolean;
+}
 let GRAMMAR: GrammarEvaluator | null = null;
 /** Installs the grammar (the backtest worker at start, in every compute thread); null removes it (tests). */
 export function installGrammar(g: GrammarEvaluator | null): void { GRAMMAR = g }
@@ -312,10 +324,57 @@ export function flowCondition(c: Calc, cond: FlowCondition, field = 'condition',
   return compare(s as unknown as Series, q.op, null, q.value, n);     // the page's cmpSeries: bar 0 never, NaN false
 }
 
+/* ---- the timeframe a condition reads (EXEC-MULTI-TIMEFRAME, UD147 B, user 2026-12-07) ---- */
+/** Whether a condition reads the broker data, whose values of a session are known after it (decision "2A"): a flow card,
+    or a test with a Flow reference. */
+const readsBroker = (cond: Condition): boolean => cond.kind === 'flow' || (cond.kind === 'test' && !!GRAMMAR?.readsBroker?.(cond));
+/** The timeframe a condition is computed on in a run on `base` bars: its own `timeframe` (absent: the run's), which must
+    be the run's or a higher one; a condition that reads the broker data is computed on the daily bars whatever the run
+    (absent or 'daily' only). Refusals name the field and the way out (AGENTS.md "Gates and evidence"). */
+export function conditionTimeframe(cond: Condition, base: string, field: string): string {
+  const tf = (cond as { timeframe?: unknown }).timeframe, at = `${field}.timeframe`;
+  if (tf !== undefined && !isTimeframe(tf))
+    throw new ValidationError('INVALID_TIMEFRAME', at, `${at} must be daily or a timeframe the catalog lists (catalog timeframes), or left out to read the run's bars (right: "timeframe": "daily"; wrong: "timeframe": ${JSON.stringify(tf)}).`);
+  if (readsBroker(cond)) {
+    if (tf !== undefined && tf !== DAILY)
+      throw new ValidationError('INVALID_TIMEFRAME', at, `${at}: this condition reads the broker data, which is published per session, so it reads the daily bars; set its timeframe to daily or leave it out (right: "timeframe": "daily"; wrong: "timeframe": ${JSON.stringify(tf)}).`);
+    return DAILY;
+  }
+  const own = (tf as string | undefined) ?? base;
+  if (!atLeast(own, base))
+    throw new ValidationError('INVALID_TIMEFRAME', at, `${at}: a condition reads its run's timeframe or a higher one; this run is ${base}, so ${own} is too short. Leave the timeframe out or choose ${base} or higher.`);
+  return own;
+}
+/** A condition of another timeframe on the run's bars: computed on that frame's Calc up to the frame bar the run's bar
+    `last` can see, then put on the run's bars as of (frames.ts: a run's bar reads the frame's last bar known by its
+    close; a broker value from the first bar of the next session). The bars the grammar notes as read (Calc.reach) go
+    onto the run's bars as the first run bar of each frame bar's session or time. */
+function onFrame(c: Calc, f: Frames, tf: string, cond: Condition, field: string, last?: number): Signal {
+  const fc = f.calc(tf);
+  if (!fc) throw new ValidationError('TIMEFRAME_UNAVAILABLE', `${field}.timeframe`, `${field}: the ${tf} bars of ${c.meta.ticker ?? 'this stock'} are not published, so this condition cannot be read; choose another timeframe for it.`);
+  const idx = f.index(tf, readsBroker(cond));
+  const fl = last === undefined ? undefined : last < 0 || !idx.length ? -1 : idx[Math.min(last, idx.length - 1)];
+  const { timeframe: _tf, ...own } = cond as Condition & { timeframe?: string };
+  const s = conditionSeries(fc, own as Condition, field, fl);
+  // a frame bar's value reads its own bars from its start (and further back when the grammar noted a lookback): the run's
+  // bars from the first one in that span are read, so a trade's price-distortion flag covers them (over-marks, never
+  // under-marks; Calc.reach)
+  const keys = fc.meta.dates ?? [], at = c.meta.dates ?? [], reach = c.reach ??= Int32Array.from({ length: c.n }, (_, i) => i);
+  const first = (j: number) => { const k = keys[fc.reach ? fc.reach[j] : j]; let lo = 0, hi = at.length; while (lo < hi) { const m = (lo + hi) >> 1; if (at[m] < k) lo = m + 1; else hi = m } return lo };
+  for (let i = 0; i < c.n; i++) { const j = idx[i]; if (j >= 0) { const r = first(j); if (r < reach[i]) reach[i] = r } }
+  return projectSignal(s, idx);
+}
+
 /** A condition's 0/1 series on the ticker's bars; `last` as in indicatorCondition (price-action conditions have no
-    data check). */
+    data check). In an intraday run (CalcMeta.frames) a condition of another timeframe is read from its frame
+    (conditionTimeframe, onFrame); in a daily run a condition reads the daily bars (absent or 'daily'). */
 export function conditionSeries(c: Calc, cond: Condition, field = 'condition', last?: number): Signal {
   if (!cond || typeof cond !== 'object') throw new ValidationError('INVALID_CONDITION', field, `${field} must be an object.`);
+  const frames = c.meta.frames;
+  if (frames) {
+    const tf = conditionTimeframe(cond, frames.base, field);
+    if (tf !== frames.base) return onFrame(c, frames, tf, cond, field, last);
+  } else if ((cond as { timeframe?: unknown }).timeframe !== undefined) conditionTimeframe(cond, DAILY, field);
   // EXEC-PRICE-DISTORTION D-4 (re-check 2026-11-25): an entry condition of a kind the grammar does not compute (indicator,
   // flow, breakout cards of the page's own builder) adds no lookback the grammar could measure: its trades read the
   // whole history for their price-distortion flag (over-marks, never under-marks; Calc.reach)

@@ -118,8 +118,8 @@ test('every place an item is named: refused 403 CAPABILITY_REQUIRED at its JSON 
   }
   // the families (edge-bff app/allow.py FAMILIES; CONTRACT 8b "3b follow-up", user 2026-11-18 "gate-nya adalah
   // terminal"): the indicator and Flow items are the Terminal's grants, a candlestick pattern backtest.candle_pattern,
-  // a Screener metric screener.metric
-  assert.deepEqual(FAMILY, { indicator: 'terminal.indicator', flow_indicator: 'terminal.flow_indicator', candle_pattern: 'backtest.candle_pattern', screener_metric: 'screener.metric' });
+  // a Screener metric screener.metric; EXEC-MULTI-TIMEFRAME: an intraday timeframe backtest.timeframe
+  assert.deepEqual(FAMILY, { indicator: 'terminal.indicator', flow_indicator: 'terminal.flow_indicator', candle_pattern: 'backtest.candle_pattern', screener_metric: 'screener.metric', timeframe: 'backtest.timeframe' });
   // every candle id of the core's registry is a candle_pattern; any other pattern type a screener_metric
   for (const id of CANDLE_IDS) assert.equal(testItems({ kind: 'state', pattern: { kind: 'pattern', type: id } }, 't')[0].kind, 'candle_pattern', id);
   assert.equal(testItems({ kind: 'state', pattern: { kind: 'pattern', type: 'squeeze' } }, 't')[0].kind, 'screener_metric');
@@ -165,7 +165,9 @@ test('signals preview: the entry and detail.exit_signals items, the latter at th
 
 test('allow and limits: the shapes refused as INVALID_CONTEXT, with the key and how to fix it', () => {
   const ok = { indicator: '*', flow_indicator: ['FL01'], candle_pattern: [], screener_metric: ['breakout', 'hi52'] };
-  assert.deepEqual(allowOf(ok), ok);
+  // EXEC-MULTI-TIMEFRAME: `timeframe` may be left out (an edge-bff before the kind): no intraday timeframe, fail closed
+  assert.deepEqual(allowOf(ok), { ...ok, timeframe: [] });
+  assert.deepEqual(allowOf({ ...ok, timeframe: ['1h', '5m'] }), { ...ok, timeframe: ['1h', '5m'] });
   assert.equal(allowOf(undefined), ALLOW_ALL);
   const bad: [unknown, string][] = [
     [null, 'context.allow'], ['*', 'context.allow'], [[], 'context.allow'],
@@ -173,6 +175,7 @@ test('allow and limits: the shapes refused as INVALID_CONTEXT, with the key and 
     [{ indicator: '*', flow_indicator: '*', candle_pattern: '*' }, 'context.allow.screener_metric'],
     [{ ...ok, indicator: 'all' }, 'context.allow.indicator'], [{ ...ok, indicator: ['I01', 'I01'] }, 'context.allow.indicator'],
     [{ ...ok, indicator: ['I01', 7] }, 'context.allow.indicator'], [{ ...ok, indicator: [''] }, 'context.allow.indicator'], [{ ...ok, indicator: null }, 'context.allow.indicator'],
+    [{ ...ok, timeframe: 'all' }, 'context.allow.timeframe'], [{ ...ok, timeframe: ['1h', '1h'] }, 'context.allow.timeframe'], [{ ...ok, timeframe: null }, 'context.allow.timeframe'],
   ];
   for (const [v, field] of bad) {
     const r = refusal(() => allowOf(v));
@@ -195,8 +198,8 @@ test('allow and limits: the shapes refused as INVALID_CONTEXT, with the key and 
     assert.deepEqual(r && [r.status, r.code, r.field], [422, 'INVALID_CONTEXT', 'context.allow'], JSON.stringify(c));
     assert.ok(r!.message!.includes('right: {"indicator": "*"') && r!.message!.includes('wrong: no allow'), r!.message);
   }
-  assert.deepEqual(contextGrants({ allow: ok }), { rights: [], allow: ok, limits: {} });
-  assert.deepEqual(contextGrants({ rights: [], allow: ok, limits: {} }), { rights: [], allow: ok, limits: {} });
+  assert.deepEqual(contextGrants({ allow: ok }), { rights: [], allow: { ...ok, timeframe: [] }, limits: {} });
+  assert.deepEqual(contextGrants({ rights: [], allow: ok, limits: {} }), { rights: [], allow: { ...ok, timeframe: [] }, limits: {} });
   assert.deepEqual(refusal(() => contextGrants({ allow: ok, plan: 'paid' }))?.field, 'context.plan');
   assert.deepEqual(refusal(() => contextGrants({ allow: { ...ok, indicator: 'I01' } }))?.field, 'context.allow.indicator');
   // requireItem alone

@@ -202,6 +202,15 @@ def mode_of(request):
     return mode if mode in MODES else (None if mode is None else 'invalid')
 
 
+def timeframe_of(request):
+    """EXEC-MULTI-TIMEFRAME F2 (UD148 B): the timeframe a job's prior trials are compared on ('daily' when the request
+    names none). Per-bar Sharpes of different timeframes are not comparable, so a job's prior trials are the owner's
+    trials of its own timeframe only; the worker refuses a timeframe it does not know, so the value is matched against
+    the stored requests as written and never logged."""
+    tf = request.get('timeframe') if isinstance(request, dict) else None
+    return tf if isinstance(tf, str) and tf else 'daily'
+
+
 def ms_since(t0):
     return round((time.monotonic() - t0) * 1000)
 
@@ -773,15 +782,22 @@ class BacktestStore:
                 WHERE owner_key=%s AND lineage_key=%s ORDER BY recorded_seq''', (owner, lineage_key)).fetchall()
         return [{'variant_hash': r['variant_hash'], 'sharpe_daily': r['sharpe_daily']} for r in rows]
 
-    def owner_trials(self, owner, days=OWNER_TRIAL_DAYS):
+    def owner_trials(self, owner, timeframe='daily', days=OWNER_TRIAL_DAYS):
         """EXEC-BACKTEST-REVAMP (user K6 a, 2026-11-15): JobContext.owner_trials: every distinct variant the owner had a
         Sharpe recorded for in the last `days` days, across every strategy line (first-recorded order); the worker reports
-        a second deflated Sharpe over them, and the page shows the stricter of the two."""
+        a second deflated Sharpe over them, and the page shows the stricter of the two. EXEC-MULTI-TIMEFRAME F2: of the
+        job's timeframe only, since a trial's Sharpe is per bar of its run (a 1h Sharpe and a daily one are on other
+        scales): the timeframe of the run that last reported the variant (its job's request, timeframe_of; a variant
+        hash holds the timeframe, so every run of it has the same one). A trial whose job row is not found is daily
+        (every trial before intraday runs was)."""
         with self.connect() as c:
             rows = c.execute('''SELECT variant_hash, sharpe_daily FROM (
-                    SELECT DISTINCT ON (variant_hash) variant_hash, sharpe_daily, recorded_seq FROM edge_bff.backtest_trials
-                    WHERE owner_key=%s AND updated_at > now() - make_interval(days => %s) ORDER BY variant_hash, recorded_seq) t
-                ORDER BY recorded_seq''', (owner, days)).fetchall()
+                    SELECT DISTINCT ON (t.variant_hash) t.variant_hash, t.sharpe_daily, t.recorded_seq
+                    FROM edge_bff.backtest_trials t LEFT JOIN edge_bff.backtest_jobs j ON j.request_id = t.request_id
+                    WHERE t.owner_key=%s AND t.updated_at > now() - make_interval(days => %s)
+                      AND coalesce(j.request->>'timeframe', 'daily') = %s
+                    ORDER BY t.variant_hash, t.recorded_seq) x
+                ORDER BY recorded_seq''', (owner, days, timeframe)).fetchall()
         return [{'variant_hash': r['variant_hash'], 'sharpe_daily': r['sharpe_daily']} for r in rows]
 
     def end(self, row, state, error=None, duration_ms=None):
@@ -1051,7 +1067,7 @@ class BacktestLoop:
                     await self.end_job(row, deadline, 'CANCELLED')
                     return False
                 prior = await self.call(self.store.prior_trials, row['owner_key'], row['lineage_key'])
-                owner_trials = await self.call(self.store.owner_trials, row['owner_key'])
+                owner_trials = await self.call(self.store.owner_trials, row['owner_key'], timeframe_of(row['request']))
                 # EXEC-BACKTEST-REVAMP P5, EXEC-MU-ACCOUNTS Phase 1: the owner's rights as they are now, from its
                 # principal (an admin right taken away while the job waited: the worker refuses it, CONDITION_RESTRICTED).
                 # Phase 3b (CONTRACT.md 8b): its allow and limits too (an item the plan lost meanwhile: the worker refuses

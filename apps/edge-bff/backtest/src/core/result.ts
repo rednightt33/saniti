@@ -12,9 +12,9 @@ import type { Ledger, LedgerTrade, ResultInput } from './ledger.ts';
 import { finiteOrNull, mean, quant, sd, seriesStats, skew, toSeriesStats, toTradeStats, tradeStats } from './stats.ts';
 import { cellStats, deflatedSharpe, distinctResults, monteCarlo, monteCarloScale, sensitivityPlan, trialSet, trialSharpe } from './robustness.ts';
 import type { RunVariant } from './robustness.ts';
-import { dayOf } from './timekey.ts';
+import { dayOf, isIntradayKey } from './timekey.ts';
 
-const ROLL = 126;   // the page's rolling-Sharpe window (6 months of trading days)
+const ROLL = 126;   // the page's rolling-Sharpe window (6 months of trading days); an intraday run's: half its bars a year
 
 /** Throws on anything JSON cannot carry exactly: NaN, ±Infinity, undefined inside an array, typed arrays (they
     serialise as objects), functions, bigints. `undefined` object properties are allowed (JSON leaves them out). */
@@ -30,6 +30,9 @@ export function assertFiniteJson(value: unknown, path = 'result'): void {
 function checkLedger(L: Ledger): void {
   const n = L.dates.length;
   if (n < 1) throw new Error('ledger: the result calendar is empty');
+  // EXEC-MULTI-TIMEFRAME (UD150 B): an intraday run records the bars a year its statistics used
+  if (isIntradayKey(L.dates[0]) !== (L.bars_per_year !== undefined)) throw new Error(`ledger: ${L.bars_per_year === undefined ? 'an intraday run has no bars_per_year' : 'a daily run has a bars_per_year'}`);
+  if (L.bars_per_year !== undefined && !(Number.isFinite(L.bars_per_year) && L.bars_per_year > 0)) throw new Error(`ledger: bars_per_year ${L.bars_per_year} is not a number above 0`);
   for (const [k, a] of [['equity', L.equity], ['exposure', L.exposure], ['benchmark_close', L.benchmark_close]] as const)
     if (a.length !== n) throw new Error(`ledger: ${k} has ${a.length} values for ${n} calendar days`);
   // the page scales the benchmark by its first close and divides consecutive values: every day needs a close
@@ -72,7 +75,14 @@ function calendarTables(dates: string[], vals: number[], bench: number[], T: rea
 }
 
 /* ---- tabReturns: weekday bars, rolling Sharpe ------------------------------------------------------------------- */
-function weekdays(dates: string[], vals: number[]): WeekdayRow[] {
+/** An intraday run's values as one per session, its last (the weekday table is a table of days; EXEC-MULTI-TIMEFRAME). */
+function sessionValues(dates: string[], vals: number[]): { dates: string[]; vals: number[] } {
+  const d: string[] = [], v: number[] = [];
+  for (let k = 0; k < dates.length; k++) { const day = dayOf(dates[k]); if (d.length && d[d.length - 1] === day) v[v.length - 1] = vals[k]; else { d.push(day); v.push(vals[k]) } }
+  return { dates: d, vals: v };
+}
+function weekdays(allDates: string[], allVals: number[]): WeekdayRow[] {
+  const { dates, vals } = allDates.length && isIntradayKey(allDates[0]) ? sessionValues(allDates, allVals) : { dates: allDates, vals: allVals };
   const dow = dates.map(d => new Date(dayOf(d)).getUTCDay());   // the page: new Date('YYYY-MM-DD') is UTC midnight; an intraday key by its session (timekey.ts)
   return ([1, 2, 3, 4, 5] as const).map(d => {
     const rr: number[] = []; for (let k = 1; k < vals.length; k++) if (dow[k] === d) rr.push(vals[k] / vals[k - 1] - 1);
@@ -82,10 +92,23 @@ function weekdays(dates: string[], vals: number[]): WeekdayRow[] {
   });
 }
 /* roll[k] uses the 126 returns before return k (slice(k-126, k): the current return is not in its own window); the
-   tooltip's 6-month return compounds the same window; the share above 1 counts the finite points. */
-function rolling(r: number[]) {
+   tooltip's 6-month return compounds the same window; the share above 1 counts the finite points. An intraday run
+   (perYear given): the window is half its bars a year, annualised with them, from running sums (the page's loop reads
+   each window again: a 5m year is about 7,500 bars a window). */
+function rolling(r: number[], perYear?: number) {
   const roll: (number | null)[] = [], ret: (number | null)[] = [];
   let above = 0, finite = 0;
+  if (perYear !== undefined) {
+    const W = Math.max(2, Math.round(perYear / 2)), s1 = [0], s2 = [0], lg = [0];
+    for (const x of r) { s1.push(s1[s1.length - 1] + x); s2.push(s2[s2.length - 1] + x * x); lg.push(lg[lg.length - 1] + Math.log1p(x)) }
+    for (let k = 0; k < r.length; k++) {
+      if (k < W) { roll.push(null); ret.push(null); continue }
+      const m = (s1[k] - s1[k - W]) / W, v2 = Math.max(0, (s2[k] - s2[k - W] - W * m * m) / (W - 1)), sdv = Math.sqrt(v2);
+      const v = sdv > 1e-15 ? m / sdv * Math.sqrt(perYear) : 0;
+      roll.push(v); ret.push(Math.expm1(lg[k] - lg[k - W])); finite++; if (v >= 1) above++;
+    }
+    return { roll, ret, above: finite ? above / finite : null };
+  }
   for (let k = 0; k < r.length; k++) {
     if (k < ROLL) { roll.push(null); ret.push(null); continue }
     const s = r.slice(k - ROLL, k), v = sd(s) ? mean(s) / sd(s) * Math.sqrt(252) : 0;
@@ -183,7 +206,7 @@ function sensitivity(input: ResultInput, runs: { variant: RunVariant; equity: re
     if (!req) { if (c) throw new Error(`result: sensitivity cell [${i}][${j}] has a run but its threshold is refused`); return null }
     if (!c) throw new Error(`result: sensitivity cell [${i}][${j}] is missing`);
     const cell = cellStats(c.ledger);
-    runs.push({ variant: { variant_hash: c.variant_hash, sharpe_daily: trialSharpe(cell), kind: 'sensitivity' }, equity: c.ledger.equity });
+    runs.push({ variant: { variant_hash: c.variant_hash, sharpe_daily: trialSharpe(cell, c.ledger.bars_per_year), kind: 'sensitivity' }, equity: c.ledger.equity });
     return cell;
   }));
   return { condition_id: plan.condition_id, x_param: plan.x_param, x_field: plan.x_field, x_label: plan.x_label, xs: plan.xs, xs_display: plan.xs_display,
@@ -238,16 +261,18 @@ export function buildResult(input: ResultInput): BacktestResult {
   const n = L.dates.length, dates = L.dates, vals = L.equity, cap0 = q.sizing.capital_idr, T = L.trades;
   // backtest(): the benchmark scaled to the capital on the first day; run(): st, bst, the OOS cut and its splits
   const b0 = L.benchmark_close[0], bench = L.benchmark_close.map(v => v / b0 * cap0);
-  const st = seriesStats(vals, bench), bst = seriesStats(bench);
+  // EXEC-MULTI-TIMEFRAME (UD148 B, UD150 B): an intraday run's statistics per bar, annualised with its bars a year
+  const bpy = L.bars_per_year;
+  const st = seriesStats(vals, bench, bpy), bst = seriesStats(bench, null, bpy);
   const f = q.period.oos_fraction;
   const cut = f ? Math.floor(n * (1 - f)) : n;
-  const ins = cut > 20 ? seriesStats(vals.slice(0, cut), bench.slice(0, cut)) : null;
-  const oos = f && n - cut > 20 ? seriesStats(vals.slice(cut - 1), bench.slice(cut - 1)) : null;
+  const ins = cut > 20 ? seriesStats(vals.slice(0, cut), bench.slice(0, cut), bpy) : null;
+  const oos = f && n - cut > 20 ? seriesStats(vals.slice(cut - 1), bench.slice(cut - 1), bpy) : null;
   const cutDay = cut >= 1 ? cut - 1 : null;                 // page: res.eq[cut-1] ? its day : null
   const tsIn = tradeStats(T.filter(t => cutDay == null || t.entry_bar <= cutDay));
   const tsOut = oos ? tradeStats(T.filter(t => cutDay != null && t.entry_bar > cutDay)) : null;   // shown only with OOS stats
 
-  const runs: { variant: RunVariant; equity: readonly number[] }[] = [{ variant: { variant_hash: input.variant_hash, sharpe_daily: trialSharpe(st), kind: 'run' }, equity: vals }];
+  const runs: { variant: RunVariant; equity: readonly number[] }[] = [{ variant: { variant_hash: input.variant_hash, sharpe_daily: trialSharpe(st, bpy), kind: 'run' }, equity: vals }];
   const grid = sensitivity(input, runs);
   // one trial per distinct result (re-check of ERRORS M558 B-2, 2026-11-25): a cell whose equity the run or an earlier
   // cell gave is the same trial, whatever its hash; a prior entry of a hash this run ran again is replaced either way
@@ -255,7 +280,7 @@ export function buildResult(input: ResultInput): BacktestResult {
   const tset = trialSet(input.prior_trials, variants, evaluated);
   // K6 a: the owner's trials across lines (the variants list is complete only after the grid's cells, so after sensitivity())
   const oset = input.owner_trials ? trialSet(input.owner_trials, variants, evaluated) : null;
-  const rets = T.map(t => t.return), cal = calendarTables(dates, vals, bench, T), roll = rolling(st.r);
+  const rets = T.map(t => t.return), cal = calendarTables(dates, vals, bench, T), roll = rolling(st.r, bpy);
 
   const warnings = [...L.warnings, ...statWarnings(q, T, cutDay, oos !== null, tset.total, dates)];
   const result: BacktestResult = {
@@ -266,6 +291,7 @@ export function buildResult(input: ResultInput): BacktestResult {
       seed: q.robustness.seed, duration_ms: input.duration_ms, mode: q.mode, tickers: input.tickers,
       benchmark: L.benchmark, data_through: input.versions.data_through, warnings,
       trials: { prior: tset.prior, this_run: tset.this_run, total: tset.total, variants: tset.variants, owner: oset ? { total: oset.total, days: OWNER_TRIAL_DAYS } : null },
+      ...(bpy !== undefined ? { timeframe: q.timeframe, bars_per_year: bpy } : {}),
     },
     dates, equity: vals, benchmark: bench, drawdown: st.dd, exposure: L.exposure, daily_returns: st.r,
     oos: { fraction: f, cut, cut_date: cutDay != null ? dates[cutDay] : null },
@@ -282,8 +308,8 @@ export function buildResult(input: ResultInput): BacktestResult {
     robustness: {
       monte_carlo: monteCarlo(T, monteCarloScale(q), q.robustness.monte_carlo_runs, q.robustness.seed),
       sensitivity: grid,
-      deflated: deflatedSharpe(st, tset.srs),
-      deflated_owner: oset ? deflatedSharpe(st, oset.srs) : null,
+      deflated: deflatedSharpe(st, tset.srs, bpy),
+      deflated_owner: oset ? deflatedSharpe(st, oset.srs, bpy) : null,
     },
   };
   assertFiniteJson(result);

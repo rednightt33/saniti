@@ -33,11 +33,22 @@ export async function sha256Hex(text: string): Promise<string> {
 /** The request in its canonical form (PF3, 2026-10-27): a portfolio's picked stocks in ticker order (signals.ts
     byTicker), because the order the user picked them in does not matter: the same set in any order is the same
     request, variant and result. The worker runs and hashes this form; every hash below takes it too, so a request
-    in another order hashes the same wherever it is hashed. Anything else is kept as it is (a copy where it changes). */
+    in another order hashes the same wherever it is hashed. EXEC-MULTI-TIMEFRAME: a timeframe that says the default is
+    left out (the request's 'daily'; a condition's equal to the run's), so a request that names it hashes as one that
+    does not, and a daily request hashes as before the timeframes. Anything else is kept as it is (a copy where it
+    changes). */
 export function canonicalRequest(q: BacktestRequest): BacktestRequest {
+  let out = q;
   const p = q.portfolio;
-  if (!p || !Array.isArray(p.tickers)) return q;
-  return { ...q, portfolio: { ...p, tickers: [...p.tickers].sort(byTicker) } };
+  if (p && Array.isArray(p.tickers)) out = { ...out, portfolio: { ...p, tickers: [...p.tickers].sort(byTicker) } };
+  if (out.timeframe === 'daily') { const { timeframe: _t, ...rest } = out; out = rest as BacktestRequest }
+  const run = out.timeframe ?? 'daily';
+  const same = (cs: unknown): boolean => Array.isArray(cs) && cs.some(c => c && typeof c === 'object' && (c as { timeframe?: unknown }).timeframe === run);
+  const strip = (cs: Condition[]) => cs.map(c => c && typeof c === 'object' && c.timeframe === run ? (({ timeframe: _t, ...rest }) => rest as Condition)(c) : c);
+  if (out.entry && same(out.entry.conditions)) out = { ...out, entry: { ...out.entry, conditions: strip(out.entry.conditions) } };
+  const sig = out.exit?.signals;
+  if (sig && same(sig.conditions)) out = { ...out, exit: { ...out.exit, signals: { ...sig, conditions: strip(sig.conditions) } } };
+  return out;
 }
 
 /** The part of a request that decides the trades and the equity curve: what the engine reads, in a canonical form.
@@ -57,7 +68,9 @@ export function canonicalRequest(q: BacktestRequest): BacktestRequest {
       only with an ATR stop or target (engine.ts validateRun reads exactly these);
     - `sizing.allocation_fraction` in portfolio mode (a slot is 1 / max_positions of equity); `costs.ara_gap_fraction`
       while skip_ara_open_gap is off;
-    - the order of the picked stocks (canonicalRequest): the set is kept, so another set is another variant (PF4).
+    - the order of the picked stocks (canonicalRequest): the set is kept, so another set is another variant (PF4);
+    - a timeframe that names the default (canonicalRequest): an intraday run's timeframe is in it, and each condition's
+      own timeframe is in its content (EXEC-MULTI-TIMEFRAME).
     Rerunning a request that differs only there is not a new trial. */
 export function variantOf(request: BacktestRequest): Record<string, unknown> {
   const q = canonicalRequest(request), x = q.exit, single = q.mode === 'single';
@@ -71,7 +84,7 @@ export function variantOf(request: BacktestRequest): Record<string, unknown> {
   const trailing = tr.mode === 'pct' ? { mode: tr.mode, pct: tr.pct } : tr.mode === 'chandelier' ? { mode: tr.mode, chandelier_length: tr.chandelier_length, chandelier_mult: tr.chandelier_mult }
     : tr.mode === 'line' ? { mode: tr.mode, line: tr.line } : { mode: tr.mode };
   return {
-    schema_version: q.schema_version, mode: q.mode,
+    schema_version: q.schema_version, mode: q.mode, ...(q.timeframe !== undefined ? { timeframe: q.timeframe } : {}),
     ...(single ? { single: { ticker: q.single?.ticker } } : { portfolio: q.portfolio }),
     period: { from: q.period.from, to: q.period.to },
     entry: { logic: q.entry.logic, ...(q.entry.logic === 'at_least' ? { at_least: Math.min(q.entry.at_least, entryConditions.length) } : {}),
@@ -117,11 +130,14 @@ export function testShape(x: unknown): unknown {
   }
   return x;
 }
+/* EXEC-MULTI-TIMEFRAME: a condition's own timeframe is categorical (an hourly RSI and a daily RSI are two strategies),
+   so it is in its shape; absent (the run's) adds nothing, so a daily line keeps its key. */
 function conditionShape(c: Condition): unknown {
-  if (c.kind === 'indicator') return { kind: c.kind, indicator: c.indicator, lhs: sideShape(c.lhs), op: c.op, rhs: sideShape(c.rhs) };
-  if (c.kind === 'price_action') return { kind: c.kind, type: c.type, op: c.op ?? PRICE_ACTION[c.type]?.ops[0] ?? null };
-  if (c.kind === 'test') return { kind: c.kind, test: testShape(c.test) };
-  return { kind: c.kind, type: c.type, op: c.op };
+  const tf = c.timeframe !== undefined ? { timeframe: c.timeframe } : {};
+  if (c.kind === 'indicator') return { kind: c.kind, indicator: c.indicator, lhs: sideShape(c.lhs), op: c.op, rhs: sideShape(c.rhs), ...tf };
+  if (c.kind === 'price_action') return { kind: c.kind, type: c.type, op: c.op ?? PRICE_ACTION[c.type]?.ops[0] ?? null, ...tf };
+  if (c.kind === 'test') return { kind: c.kind, test: testShape(c.test), ...tf };
+  return { kind: c.kind, type: c.type, op: c.op, ...tf };
 }
 const shapes = (cs: readonly Condition[]) => cs.filter(c => c.enabled !== false).map(c => canonicalJson(conditionShape(c))).sort();
 const lineShape = (l: LineRef) => ({ indicator: l.indicator, output: l.output });
@@ -135,11 +151,13 @@ const lineShape = (l: LineRef) => ({ indicator: l.indicator, output: l.output })
     same line. The picked stocks are in the variant, not in the line (PF4, lead 2026-10-27): picking stocks is
     selection, so adding or removing one is another trial of the same strategy, never a line whose count restarts at
     1. `universe` stays in the shape as null (the portfolio universes it held are gone, PF1), so a single-mode line
-    keeps the key it had. */
-export function lineageShape(q: BacktestRequest): unknown {
-  const x = q.exit, exitConds = shapes(x.signals.conditions);
+    keeps the key it had. EXEC-MULTI-TIMEFRAME (UD148 B): an intraday run's timeframe is in the shape, so its trials
+    (Sharpes per bar of that timeframe) are counted apart from the daily line's and another timeframe's; a daily
+    request's shape is unchanged. */
+export function lineageShape(request: BacktestRequest): unknown {
+  const q = canonicalRequest(request), x = q.exit, exitConds = shapes(x.signals.conditions);
   return {
-    lineage: 1, mode: q.mode,
+    lineage: 1, mode: q.mode, ...(q.timeframe !== undefined ? { timeframe: q.timeframe } : {}),
     ticker: q.mode === 'single' ? q.single?.ticker ?? null : null,
     universe: null,
     entry: { logic: q.entry.logic, conditions: shapes(q.entry.conditions) },

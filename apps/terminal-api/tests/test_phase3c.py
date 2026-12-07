@@ -209,7 +209,9 @@ def test_a_free_owner_is_refused_on_every_second_path_and_nothing_is_counted():
         r = client.post(f'{API}/xsection', headers=headers, json={'names': ['price']})
         assert r.status_code == 403 and r.json()['error'] == 'gateway_only' and 'Fix:' in r.json()['message']
     # the manifest names no file outside the plan: broker and events locked, the price years inside the window only
-    m = client.get(f'{API}/manifest/BBCA', headers=FREE).json()['datasets']
+    whole = client.get(f'{API}/manifest/BBCA', headers=FREE).json()
+    assert whole['intraday'] == {'locked': True, 'capability': 'terminal.dataset:intraday'}   # EXEC-MULTI-TIMEFRAME F2
+    m = whole['datasets']
     assert m['broker'] == {'locked': True, 'capability': 'terminal.dataset:broker'}
     assert list(m['price']['years']) == ['2025', '2026'] and m['price']['cut'] == {'history_days': 730,
                                                                                    'after': '2024-11-17'}
@@ -232,6 +234,8 @@ def test_a_paid_owner_with_every_dataset_but_a_cap_gets_cuts_and_no_intraday():
     assert all([f['pack'] for f in d[n]['files']] == ['cut'] for n in ('price', 'broker', 'events'))
     assert d['intraday']['locked'] and d['intraday']['capability'] == 'terminal.history_days' and d['intraday']['reason']
     assert 'url' not in json.dumps(d['intraday'])
+    assert client.get(f'{API}/manifest/BBCA', headers=h).json()['intraday'] == {'locked': True,
+                                                                                'capability': 'terminal.history_days'}
     assert r.json()['expires_in_seconds'] == 0 and store.access == []      # the cuts are counted when served
     refused(client.post(f'{API}/files', headers=h, json={'ticker': 'BBCA', 'dataset': 'events'}), 'terminal.history_days')
 
