@@ -104,7 +104,7 @@ test('a group answer holds the group\'s nets, gross, Net / value, z-score and da
     const r = await call(base, 'POST', '/v1/leaderboard/group', { group: 'f|all|||inst' }, H);
     assert.equal(r.status, 200, r.text);
     const a = r.body;
-    assert.equal(a.as_of, M.as_of); assert.equal(a.group, 'f|all|||inst'); assert.equal(r.headers.get('x-cached'), 'false');
+    assert.equal(a.as_of, M.as_of); assert.equal(a.group, 'f|all|||inst'); assert.equal(a.cached, false);
     assert.equal(r.headers.get('content-encoding'), 'gzip');                    // C1207-C01: written and gzipped once
     assert.deepEqual(a.dates, M.sessions);
     assert.deepEqual(a.brokers, [...cls].filter(([, k]) => k === 'inst').map(([c]) => c).sort());
@@ -128,10 +128,10 @@ test('a group answer holds the group\'s nets, gross, Net / value, z-score and da
     assert.equal(a.market.net[k], day.reduce((s, x) => s + x!.net, 0));
     assert.equal(a.market.turnover[k], day.reduce((s, x) => s + x!.tv, 0));
     const again = await call(base, 'POST', '/v1/leaderboard/group', { group: 'f|all|||inst' }, H);
-    assert.equal(again.headers.get('x-cached'), 'true'); assert.deepEqual(again.body, a);
+    assert.equal(again.body.cached, true); assert.deepEqual({ ...again.body, cached: false }, a);
     // a caller that takes no gzip gets the same JSON inflated
     const plain = await call(base, 'POST', '/v1/leaderboard/group', { group: 'f|all|||inst' }, { ...H, 'accept-encoding': 'identity' });
-    assert.equal(plain.headers.get('content-encoding'), null); assert.deepEqual(plain.body, a);
+    assert.equal(plain.headers.get('content-encoding'), null); assert.equal(plain.text, again.text);
   } finally { await w.close() }
 });
 

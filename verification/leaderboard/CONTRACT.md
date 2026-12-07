@@ -73,11 +73,12 @@ Routes (the paths of broker_pnl, `apps/edge-bff/app/broker_pnl.py`):
 
 Caching: every file is content-keyed; the page re-reads the index and downloads a file only when its sha256 changed. A
 worker answer is cached by the worker per snapshot (the sha256 of `leaderboard-day` and of every broker day file it holds)
-and request, as gzip bytes written once (check C1207-C01); `as_of` in each answer is the broker date it was computed for.
-The worker sends the gzip bytes to a caller that takes gzip (`content-encoding: gzip`; its header `x-cached` says whether
-its cache answered), and edge-bff passes them to the page as they are when they hold nothing `client.public_data` would
-change (`client.page_json`, in a thread: inflated and checked, never parsed); any other answer is parsed and filtered
-there.
+and request, written once and compressed once (check C1207-C01; `apps/broker-pnl-worker/src/packed.ts`: the gzip of the
+answer without its `cached` tail, which alone is compressed per request); `as_of` in each answer is the broker date it was
+computed for. The worker sends the gzip bytes to a caller that takes gzip (`content-encoding: gzip`), and edge-bff passes
+them to the page as they are when they hold nothing `client.public_data` would change (`client.page_json`, in a thread:
+inflated and checked, never parsed, and the same bytes checked once: their digest is kept); any other answer is parsed
+and filtered there.
 
 When the publisher writes them (`apps/terminal-publisher/leaderboard.py`; MAINTAINED_BY daily, backfill and the manual
 mode `leaderboard`):
@@ -248,7 +249,7 @@ Answer:
 {as_of, group, dates: [WINDOW broker dates, oldest first], brokers: [the group's codes],
  market: {net: [...], buy: [...], sell: [...], turnover: [...], share: [...]},       (one per date)
  stocks: {t: [...], n1, n5, n20, b1, s1, b5, s5, nv5, nv20, z5, pctl5, z5_n},
- daily: {fnet: {ticker: [one per date]}}}
+ daily: {fnet: {ticker: [one per date]}}, cached}
 ```
 - `market.net/buy/sell` = Σ of the group's rows per date over every ticker of that date's broker day file in `universe`
   (section 0.1: in `stocks.t` or not); `turnover` = Σ buy value of every Regular row of the same tickers; `share` = (buy +
@@ -264,7 +265,7 @@ Answer:
 Request `{"from": "YYYY-MM-DD", "to": "YYYY-MM-DD", "group"?: "<key>"}`: broker dates within WINDOW (refused with the
 first date it holds otherwise). Answer:
 ```
-{as_of, from, to, sessions, group, columns: [...], rows: [[...], ...]}
+{as_of, from, to, sessions, group, columns: [...], rows: [[...], ...], cached}
 columns: t, value, fbuy, fsell, dbuy, dsell, fnet, top3_score, top3_buyers, top3_sellers, k, cr3,
          inst_retail, inst_top_broker, inst_top_share[, gbuy, gsell, gnet]
 ```

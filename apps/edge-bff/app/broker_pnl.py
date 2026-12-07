@@ -68,7 +68,7 @@ from fastapi import Depends, Request
 from fastapi.responses import JSONResponse, Response
 
 from . import catalog, pnl_criteria, terminal_access, wake
-from .client import page_json, public_data
+from .client import page_json, post_raw, public_data, refusal_json
 from .config import BETA, LIVE
 from .errors import Refusal, refusal
 from .pages import PageFiles
@@ -401,22 +401,24 @@ class BrokerPnl:
         (answered)."""
         client, url, sent, terminal = self.upstream(p, path, slow)
         try:
-            answer = await client.request('POST', url, content=json.dumps(body, separators=(',', ':')).encode(), headers=sent)
+            # the answer's bytes as sent: the worker's answer compressed once (its cache keeps it so) goes on as it is
+            got = await post_raw(client, url, json.dumps(body, separators=(',', ':')).encode(), sent, JSON_BYTES)
         except httpx.HTTPError:
             return failure('UNAVAILABLE', 503)
-        acknowledged = terminal_access.acknowledged(p, answer.headers) if terminal else True
-        if 200 <= answer.status_code < 300 and acknowledged:
-            out = await asyncio.to_thread(page_json, answer.content, False, JSON_BYTES, gzip_above, level)
+        if got is None:
+            return failure('UNAVAILABLE', 503)
+        status, headers, raw, gzipped = got
+        acknowledged = terminal_access.acknowledged(p, headers) if terminal else True
+        if 200 <= status < 300 and acknowledged:
+            out = await asyncio.to_thread(page_json, raw, gzipped, JSON_BYTES, gzip_above, level)
             if out is None:
                 return failure('UNAVAILABLE', 503)
             body_, packed = out
             return Response(body_, media_type='application/json',
                             headers={'Cache-Control': 'private, no-store', **({'Content-Encoding': 'gzip'} if packed else {})})
-        try:
-            data = answer.json()
-        except ValueError:
-            data = None
-        refused, data = self.answered(p, answer.status_code, data, answer.headers, path, terminal)
+        # a refusal (small), or a 2xx terminal-api did not acknowledge (answered refuses it whatever it holds)
+        data = refusal_json(raw, gzipped) if not 200 <= status < 300 else None
+        refused, data = self.answered(p, status, data, headers, path, terminal)
         if refused is not None:
             await self.refuse(auth, p, refused)
         if not isinstance(data, dict):

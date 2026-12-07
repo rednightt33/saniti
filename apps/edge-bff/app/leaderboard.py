@@ -44,7 +44,7 @@ from fastapi import Depends, Request
 from fastapi.responses import JSONResponse, Response
 
 from . import terminal_access, wake
-from .client import inflate, page_json
+from .client import page_json, post_raw, refusal_json
 from .errors import Refusal
 from .pages import PageFiles
 from .screener import owner_tag
@@ -65,7 +65,6 @@ FIRST = '2016-01-04'                                 # the first broker date EDG
 TIMEOUT = 60                                         # seconds; a group's daily series is about 1 MB gzip
 GZIP_ABOVE = 64 * 1024
 ANSWER_BYTES = JSON_BYTES = 64 * 1024 * 1024         # a worker answer at most, as sent and inflated (a group: 0.6-3 MB)
-REFUSAL_BYTES = 64 * 1024
 WORKER_ROUTES = {'group': '/v1/leaderboard/group', 'custom': '/v1/leaderboard/custom'}
 WORKER_KEY_HEADER, WORKER_OWNER_HEADER = 'x-broker-pnl-worker-key', 'x-broker-pnl-owner'
 
@@ -171,29 +170,20 @@ class Leaderboard:
         if not self.settings.broker_pnl_worker_url:
             return failure('NOT_CONFIGURED', 503)
         key = self.settings.broker_pnl_worker_key
-        sent = {'content-type': 'application/json', 'accept-encoding': 'gzip', WORKER_KEY_HEADER: key,
+        sent = {'content-type': 'application/json', WORKER_KEY_HEADER: key,
                 **({WORKER_OWNER_HEADER: owner_tag(key, p.owner_key)} if p.owner_key else {})}
         try:
-            async with self.client().stream('POST', f'{self.settings.broker_pnl_worker_url}{WORKER_ROUTES[route]}',
-                                            content=json.dumps(body, separators=(',', ':')).encode(), headers=sent) as answer:
-                raw, size = bytearray(), 0
-                async for chunk in answer.aiter_raw():
-                    size += len(chunk)
-                    if size > ANSWER_BYTES:
-                        return failure('UNAVAILABLE', 503)
-                    raw += chunk
+            got = await post_raw(self.client(), f'{self.settings.broker_pnl_worker_url}{WORKER_ROUTES[route]}',
+                                 json.dumps(body, separators=(',', ':')).encode(), sent, ANSWER_BYTES)
         except httpx.HTTPError:
             return failure('UNAVAILABLE', 503)
-        gzipped = answer.headers.get('content-encoding', '').strip().lower() == 'gzip'
-        if not 200 <= answer.status_code < 300:
-            plain = inflate(bytes(raw), REFUSAL_BYTES) if gzipped else bytes(raw[:REFUSAL_BYTES])
-            try:
-                data = json.loads(plain or b'')
-            except (ValueError, UnicodeDecodeError):
-                data = None
-            raise terminal_access.refused_answer(answer.status_code, data, answer.headers,
+        if got is None:
+            return failure('UNAVAILABLE', 503)
+        status, headers, raw, gzipped = got
+        if not 200 <= status < 300:
+            raise terminal_access.refused_answer(status, refusal_json(raw, gzipped), headers,
                                                  f'broker-pnl-worker leaderboard/{route}', worker=True)
-        out = await asyncio.to_thread(page_json, bytes(raw), gzipped, JSON_BYTES, GZIP_ABOVE)
+        out = await asyncio.to_thread(page_json, raw, gzipped, JSON_BYTES, GZIP_ABOVE)
         if out is None:
             return failure('UNAVAILABLE', 503)
         body_, packed = out

@@ -1,7 +1,10 @@
 import gzip
+import hashlib
 import json
 import re
+import threading
 import zlib
+from collections import OrderedDict
 from urllib.parse import urlsplit
 import httpx
 
@@ -56,17 +59,42 @@ def inflate(raw, cap):
     return out if len(out) <= cap and d.eof else None
 
 
+PASSED_GZIP = 64                       # the digests of gzip answers public_bytes passed, kept (oldest out)
+_passed: 'OrderedDict[bytes, None]' = OrderedDict()
+_passed_lock = threading.Lock()
+
+
+def _seen(digest):
+    with _passed_lock:
+        if digest in _passed:
+            _passed.move_to_end(digest)
+            return True
+    return False
+
+
+def _keep(digest):
+    with _passed_lock:
+        _passed[digest] = None
+        while len(_passed) > PASSED_GZIP:
+            _passed.popitem(last=False)
+
+
 def page_json(raw, gzipped, cap, gzip_above, level=1):
     """(body, gzip or not) for the page from a worker's 2xx JSON answer `raw` (gzip bytes when `gzipped`), or None when
     it is not a JSON object or holds more than `cap` bytes. Its bytes go on as they came when public_bytes passes
     (inflated to be checked, never parsed; plain bytes larger than gzip_above are gzipped at `level`); otherwise the JSON
-    is parsed, filtered by public_data and written again. CPU only (inflate, the check, a parse, gzip): run it in a
-    thread."""
+    is parsed, filtered by public_data and written again. A gzip answer that passed is remembered by its digest, so the
+    same bytes again (an answer the worker's cache keeps, sent again: a Broker P&L Custom answer is 25-30 MB of JSON) are
+    not inflated and checked again. CPU only (a digest, inflate, the check, a parse, gzip): run it in a thread."""
+    digest = hashlib.blake2b(raw, digest_size=20).digest() if gzipped else None
+    if digest is not None and _seen(digest):
+        return raw, True
     plain = inflate(raw, cap) if gzipped else raw
     if plain is None or len(plain) > cap:
         return None
     if public_bytes(plain):
         if gzipped:
+            _keep(digest)
             return raw, True
         return (gzip.compress(plain, level, mtime=0), True) if len(plain) > gzip_above else (plain, False)
     try:
@@ -77,6 +105,35 @@ def page_json(raw, gzipped, cap, gzip_above, level=1):
         return None
     text = json.dumps(public_data(data), separators=(',', ':'), allow_nan=False).encode()
     return (gzip.compress(text, level, mtime=0), True) if len(text) > gzip_above else (text, False)
+
+
+async def post_raw(client, url, content, headers, cap):
+    """POST asking for gzip and read the answer's bytes as they were sent, never decoded (check C1207-C01: a worker
+    answer compressed once goes to the page as it is, page_json): (status, headers, bytes, gzip or not), or None when
+    the answer passes `cap` bytes or comes in an encoding other than gzip. httpx.HTTPError propagates."""
+    async with client.stream('POST', url, content=content, headers={**headers, 'accept-encoding': 'gzip'}) as answer:
+        raw, size = bytearray(), 0
+        async for chunk in answer.aiter_raw():
+            size += len(chunk)
+            if size > cap:
+                return None
+            raw += chunk
+    encoding = answer.headers.get('content-encoding', '').strip().lower()
+    if encoding not in ('', 'identity', 'gzip'):
+        return None
+    return answer.status_code, answer.headers, bytes(raw), encoding == 'gzip'
+
+
+REFUSAL_BYTES = 64 * 1024
+
+
+def refusal_json(raw, gzipped):
+    """The JSON of a refusal read by post_raw (small: at most REFUSAL_BYTES read), or None."""
+    plain = inflate(raw, REFUSAL_BYTES) if gzipped else raw[:REFUSAL_BYTES]
+    try:
+        return json.loads(plain or b'')
+    except (ValueError, UnicodeDecodeError):
+        return None
 
 
 class OrcClient:

@@ -106,7 +106,7 @@ class LbApi(FakeApi):
                         yield body[k:k + 4096]
             return Raw()
         if not url.startswith('https://bucket.example/'):
-            return super().stream(method, url, params, headers)
+            return super().stream(method, url, params, headers, content)
         FakeApi.calls.append({'method': method, 'url': url, 'params': {}, 'body': None, 'headers': dict(headers or {})})
         fam, name = url.rsplit('/', 2)[1:]
         body = FAMILIES[fam][name]

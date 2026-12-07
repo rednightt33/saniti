@@ -26,11 +26,11 @@ on-demand queries in terminal-api's place: the same request and the same answer 
 |---|---|---|
 | `GET /health` | | `{ok, phase, published_at, as_of, calculated_at, sessions, memory {from, days}, old_days, presets {key: {from, sessions, stocks, sides, holding, ms}}, anomalies, last_error, load, caches, rss, memory}`; `phase` is `loading`, `refreshing`, `ready`, `failed_keeping_previous`, `failed` or `not_published` |
 | `GET /ready` | | `200 {ready: true}` with a snapshot, else `503 {ready: false, retry_after_seconds, phase}` with `Retry-After` |
-| `POST /v1/aggregate` | terminal-api's `AggregateRequest`: `{period: 20D\|1M\|3M\|6M\|YTD, investor: all\|D\|F, show: all\|uw\|pf, brokers: [at most 20 codes (YP: both sides) or broker-sides (YP-D)], behaviour: all\|dipadd\|dipsell\|rallyadd\|rallysell}`, extra fields refused | `{as_of, calculated_at, period, period_start, filters {investor, show, brokers (sorted, unique), behaviour}, columns, rows, cached}`: terminal-api's keys in its order; `columns` its `STOCK_COLUMNS`; one row per stock that has a side under the filter, in ticker order; numbers rounded as terminal-api's Python rounds them (`round.ts pyRound`) |
-| `POST /v1/custom` | terminal-api's `CustomRequest`: `{from, to}` (YYYY-MM-DD; from on or after 2025-01-02 and on or before to) | `{as_of, calculated_at, from, to, period_start, sessions, columns, rows, stocks {columns, rows}, cached}`: terminal-api's keys in its order; `columns` its `CUSTOM_COLUMNS` (the sides file's columns, then `daily_net_value`, one value per session); `stocks` its `CUSTOM_STOCK_COLUMNS`; numbers as PostgreSQL writes them (`round.ts pgRound`); plain JSON (edge-bff's raw relay checks and gzips it) |
+| `POST /v1/aggregate` | terminal-api's `AggregateRequest`: `{period: 20D\|1M\|3M\|6M\|YTD, investor: all\|D\|F, show: all\|uw\|pf, brokers: [at most 20 codes (YP: both sides) or broker-sides (YP-D)], behaviour: all\|dipadd\|dipsell\|rallyadd\|rallysell}`, extra fields refused | `{as_of, calculated_at, period, period_start, filters {investor, show, brokers (sorted, unique), behaviour}, columns, rows, cached}`: terminal-api's keys in its order; `columns` its `STOCK_COLUMNS`; one row per stock that has a side under the filter, in ticker order; numbers rounded as terminal-api's Python rounds them (`round.ts pyRound`); gzip to a caller that takes it (5) |
+| `POST /v1/custom` | terminal-api's `CustomRequest`: `{from, to}` (YYYY-MM-DD; from on or after 2025-01-02 and on or before to) | `{as_of, calculated_at, from, to, period_start, sessions, columns, rows, stocks {columns, rows}, cached}`: terminal-api's keys in its order; `columns` its `CUSTOM_COLUMNS` (the sides file's columns, then `daily_net_value`, one value per session); `stocks` its `CUSTOM_STOCK_COLUMNS`; numbers as PostgreSQL writes them (`round.ts pgRound`); gzip to a caller that takes it, else plain JSON (5) |
 
-| `POST /v1/leaderboard/group` | `{group: "<inv>\|<brk>\|\|<codes>\|<cls>"}` (EXEC-LEADERBOARD; `verification/leaderboard/CONTRACT.md` 5.1) | `{as_of, group, dates, brokers, market {net, buy, sell, turnover, share}, stocks {t, n1, n5, n20, b1, s1, b5, s5, nv5, nv20, z5, pctl5, z5_n}, daily {fnet {ticker: [...]}}}`; gzip (`content-encoding: gzip`) to a caller whose `accept-encoding` takes it, the header `x-cached` true or false (5.1) |
-| `POST /v1/leaderboard/custom` | `{from, to, group?}` (broker dates the worker holds) | `{as_of, from, to, sessions, group, columns, rows}`: per stock f2, f3, f5, f6 over the range, summed per broker (5.2); sent as the group's answer |
+| `POST /v1/leaderboard/group` | `{group: "<inv>\|<brk>\|\|<codes>\|<cls>"}` (EXEC-LEADERBOARD; `verification/leaderboard/CONTRACT.md` 5.1) | `{as_of, group, dates, brokers, market {net, buy, sell, turnover, share}, stocks {t, n1, n5, n20, b1, s1, b5, s5, nv5, nv20, z5, pctl5, z5_n}, daily {fnet {ticker: [...]}}, cached}`; gzip to a caller that takes it (5) |
+| `POST /v1/leaderboard/custom` | `{from, to, group?}` (broker dates the worker holds) | `{as_of, from, to, sessions, group, columns, rows, cached}`: per stock f2, f3, f5, f6 over the range, summed per broker (5.2); gzip to a caller that takes it (5) |
 
 `tests/shapes.test.ts` reads the columns, decimals and bounds from `apps/terminal-api/app/broker_pnl.py`;
 `scripts/tests/test_broker_pnl_formulas_doc.py` compares the worker's columns with the publisher's and terminal-api's.
@@ -60,7 +60,7 @@ for the operator's log. A 429 `busy` names its `lane`: `account` (the caller's o
 
 ## 4. Admission (scheduler.ts)
 
-In order: the snapshot's cache answers at once (`cached: true`; a Leaderboard answer: `x-cached: true`); a request equal to one waiting or running joins it; the
+In order: the snapshot's cache answers at once (`cached: true`); a request equal to one waiting or running (computing or being compressed) joins it; the
 queue (`BROKER_PNL_QUEUE` on the replica, `BROKER_PNL_OWNER_QUEUE` per owner tag) else 429 `busy`; the owner's lane (at
 most `BROKER_PNL_OWNER_INFLIGHT` computing per owner; a free slot of `BROKER_PNL_RUNNING`, of which
 `BROKER_PNL_CUSTOM_RUNNING` for Custom ranges, goes to the lane served least recently); the deadline
@@ -74,6 +74,12 @@ refused before it waits.
   one's caches.
 - Aggregate answers: an LRU of `BROKER_PNL_AGGREGATE_CACHE` per snapshot and request (terminal-api keeps 256). Custom
   answers: an LRU of `BROKER_PNL_CUSTOM_CACHE` (terminal-api keeps 2). Nothing of the owner is in a key or an answer.
+- Check C1207-C01 (a 25-30 MB Custom answer took 2.2-3.0 s on the beta even from this cache: edge-bff compressed it again
+  on every request): every answer is written once and compressed once, after its scheduler slot is free, and kept so
+  (`src/packed.ts`: the gzip member of the answer without its `cached` tail, ended by a full flush; a request compresses
+  only its tail and adds the trailer). A caller whose `accept-encoding` takes gzip (edge-bff asks for it) gets those bytes
+  (`content-encoding: gzip`); any other caller the same JSON inflated. Levels: 4 for the aggregate and the Leaderboard,
+  1 for a Custom answer (tens of MB).
 - Files: by sha256 on `BROKER_PNL_CACHE_DIR` when set (terminal.ts DiskCache). Old broker days: an LRU of
   `BROKER_PNL_OLD_DAYS` days (by name and sha256).
 
