@@ -26,6 +26,10 @@ export const W = {
     // the Accumulation criteria's own labels and tooltips come from edge-bff (catalog/broker_pnl_criteria.json); a criterion
     // held back says so in its tooltip
     accRelease: { lab: 'Beta only: not on the live site yet', preview: 'Admin preview' } as Record<string, string>,
+    // UD152 (the user 2026-12-07: "catatan 'pilih tipe investor atau broker dulu'"): a criterion over the group's own net,
+    // off while the group is every broker-side
+    accNeedsGroup: 'Pick an Investor type or a broker first',
+    accNeedsGroupTip: 'Pick an Investor type or a broker first: with every broker-side in the group, each lot one side bought and another sold, so the group\'s net is about 0 and this test means nothing.',
     allBrokers: 'All brokers', allTickers: 'All tickers', brokers: (n: number) => `${n} brokers`, tickers: (n: number) => `${n} tickers`,
     reset: 'Reset filters',
     waitDaily: 'Corr. and the up share of this filter are being computed…',

@@ -112,9 +112,9 @@ test('the Terminal\'s value: with named brokers on every candle after the warm-u
   }
 });
 
-test('FL23 auto_c, 4 + 3 (EXEC-TERMINAL-INV-UI, user 2026-12-07 "Opsi B"): on each day the Terminal\'s choice on the data cut at that day, at most 7', () => {
+test('FL23 auto_c, 3 + 2 of the pool (EXEC-TERMINAL-INV-UI, user 2026-12-07 "Opsi B", "1A OK", UD150): on each day the Terminal\'s choice on the data cut at that day, at most 5', () => {
   const ctx = terminalCtx(A, ROWS), close = A.bars.C as number[], s = A.dates.indexOf(START);
-  let checked = 0, seven = 0, hindsight = 0;
+  let checked = 0, full5 = 0, hindsight = 0;
   for (const v of [{}, { boards: ['Regular', 'Nego', 'Cash'], investors: ['Foreign'] }]) {
     const p = { start: START, boards: ['Regular'], investors: ['Foreign', 'Domestic'], ...v };
     const mine = autoCohorts(ctx.rows, A.dates, close, null, p), full = TF.autoInventoryBrokers(ctx, p);
@@ -122,7 +122,7 @@ test('FL23 auto_c, 4 + 3 (EXEC-TERMINAL-INV-UI, user 2026-12-07 "Opsi B"): on ea
       if (!ctx.rows.has[t]) { assert.equal(mine[t], null, `no choice on a candle without data (${t})`); continue }
       const codes = mine[t]!.map(b => ctx.rows.brokers[b]);
       assert.ok(codes.length <= PICK_MAX && new Set(codes).size === codes.length, `at most ${PICK_MAX}, no broker twice (${t})`);
-      if (codes.length === PICK_MAX) seven++;
+      if (codes.length === PICK_MAX) full5++;
       if (t % 5 && t !== LAST) continue;
       // the self-check: the Terminal's rule on the rows, closes and candles up to t only, from the same start
       const at = new Map(A.dates.slice(0, t + 1).map((d, k) => [d, k]));
@@ -134,7 +134,7 @@ test('FL23 auto_c, 4 + 3 (EXEC-TERMINAL-INV-UI, user 2026-12-07 "Opsi B"): on ea
     assert.deepEqual(mine[LAST]!.map(b => ctx.rows.brokers[b]), full, 'on the last candle the Terminal\'s choice');
   }
   assert.ok(checked > 40, `${checked} days checked`);
-  assert.ok(seven > 0, 'the rule fills its 7 places');
+  assert.ok(full5 > 0, `the rule fills its ${PICK_MAX} places`);
   // the choice with the whole period (the Terminal's, read on an earlier day) differs on some days: a hindsight choice
   // would be caught by the comparison above
   assert.ok(hindsight > 0, 'the full-period choice differs from the day\'s on some days');
@@ -142,7 +142,7 @@ test('FL23 auto_c, 4 + 3 (EXEC-TERMINAL-INV-UI, user 2026-12-07 "Opsi B"): on ea
   const P = new InvPick(ctx.rows.brokers), R = ctx.rows;
   for (let t = s; t <= LAST; t++) { P.begin(); for (let k = 0; k < R.n; k++) if (R.t[k] === t && R.brd[k] === 0) { P.traded(R.bv[k]); P.row(R.b[k], R.inv[k], R.bv[k], R.sv[k], R.bl[k], R.sl[k]) } P.end(closeReturn(close[t], close[t - 1])) }
   const r = P.pick();
-  assert.ok(r.movers.length > 0 && r.sellers.length === 3 && r.sessions >= 20, JSON.stringify({ movers: r.movers, fill: r.fill, sellers: r.sellers, sessions: r.sessions }));
+  assert.ok(r.movers.length > 0 && r.sellers.length === 2 && r.sessions >= 20, JSON.stringify({ movers: r.movers, fill: r.fill, sellers: r.sellers, sessions: r.sessions }));
   assert.deepEqual(r.codes, TF.autoInventoryBrokers(ctx, { start: START, boards: ['Regular'] }));
 });
 

@@ -157,6 +157,7 @@ await step('F4 Investor Foreign and Accumulation narrow the rows; Reset filters 
 await step('F4b the Accumulation buttons are the criteria edge-bff serves, numbers written in; a failed read leaves Any', async () => {
   const file = JSON.parse(readFileSync(join(app, '..', 'catalog', 'broker_pnl_criteria.json'), 'utf8'));
   await open(1440, 'light', { query: 'critlab=weak' });
+  await seg('typ', 'D');   // UD152: at the whole group the criteria are greyed with the note (F4c); a side shows their own words
   const btns = await page.$$eval('.seg[data-f="acc"] button', b => b.map(x => [x.dataset.v, x.textContent, x.title]));
   must(JSON.stringify(btns.map(b => b[0])) === JSON.stringify(['all', ...file.criteria.map(c => c.id)]), JSON.stringify(btns));
   must(btns[1][1] === 'Net buy ≥ 6%' && /at least 6% of the value/.test(btns[1][2]), JSON.stringify(btns[1]));
@@ -166,6 +167,26 @@ await step('F4b the Accumulation buttons are the criteria edge-bff serves, numbe
   const only = await page.$$eval('.seg[data-f="acc"] button', b => b.map(x => x.dataset.v));
   must(JSON.stringify(only) === '["all"]', JSON.stringify(only));
   must(await rows().then(r => r.length) > 0, 'no rows without the criteria');
+});
+await step('F4c UD152: at the whole group (Investor All, every broker) the criteria over the group\'s net are greyed with the note; a side picked brings them back, the choice kept', async () => {
+  // the user 2026-12-07: "tombol Accumulation dinonaktifkan dengan catatan 'pilih tipe investor atau broker dulu'"
+  // (check C1207-G01, H10); which criteria is the file's (reads_group_net)
+  const file = JSON.parse(readFileSync(join(app, '..', 'catalog', 'broker_pnl_criteria.json'), 'utf8'));
+  const marked = new Set(file.figures.filter(f => f.reads_group_net).map(f => f.id)), off = file.criteria.filter(c => c.when.some(w => marked.has(w.figure))).map(c => c.id);
+  await open(1440, 'light');
+  const state = () => page.$$eval('.tb .seg[data-f="acc"] button', b => b.map(x => [x.dataset.v, x.disabled, x.getAttribute('aria-checked')]));
+  const at0 = await state(), note = await page.locator('.tb .acc-note').count() ? await text('.tb .acc-note') : '';
+  must(off.length && at0.filter(b => b[1]).map(b => b[0]).join() === off.join() && /Pick an Investor type or a broker first/.test(note), JSON.stringify({ at0, note }));
+  await shot('f4c-acc-greyed');
+  await seg('typ', 'D'); await seg('acc', 'net');
+  must((await state()).every(b => !b[1]) && !(await page.locator('.tb .acc-note').count()), 'a side picked left the criteria greyed');
+  const nD = (await rows()).length;
+  await seg('typ', 'all');
+  const back = await state();
+  must(back.find(b => b[0] === 'all')[2] === 'true' && back.find(b => b[0] === 'net')[1] === true, 'at the whole group Any is not pressed or Net buy is not greyed: ' + JSON.stringify(back));
+  must((await rows()).length >= nD, 'the greyed criterion still narrows the rows');
+  await seg('typ', 'F');
+  must((await state()).find(b => b[0] === 'net')[2] === 'true', 'the kept choice did not apply again with a side picked');
 });
 await step('F5 Broker picker: search, pick, Apply names the broker; Escape closes and gives the focus back', async () => {
   await open();
@@ -435,8 +456,13 @@ await step('SN2 the selected stock outside the top N is drawn, marked and labell
   const w = await dots('#scW');
   must(w.faint.length > 0 && w.full.length <= 31, `the window draws ${w.full.length} full and ${w.faint.length} faint`);
   await page.click('.fw [data-top] button[data-v="100"]'); await settle(600);
-  must((await dots('#scW')).faint.length === 0 && (await dots('#sc')).faint.length === 0, 'the window\'s choice did not reach the card');
-  await page.keyboard.press('Escape'); await settle(200);
+  must((await dots('#scW')).faint.length === 0, 'the window did not take Top 100');
+  // UD154 (the user 2026-12-07: "'milik jendela sendiri' berlaku juga untuk pilihan tampilan ini"; check C1207-H06): the
+  // window's Top N goes with it; the card is back at its own, the next visit too
+  await page.keyboard.press('Escape'); await settle(400);
+  must((await dots('#sc')).faint.length > 0 && JSON.stringify(await page.$$eval('#depth [data-top] button[aria-pressed="true"]', b => b.map(x => x.dataset.v))) === '["30"]',
+    'the window\'s Top 100 stayed on the card after it closed');
+  must(await page.evaluate(() => localStorage.getItem('edge.broker_pnl.scatter')) !== '100', 'the window\'s Top 100 was kept for the next visit');
 });
 
 /* ---------- LU: the light updates (the user 2026-12-06: "wrong in terms of interaction, bahkan yang tidak memerlukan
@@ -1307,6 +1333,12 @@ await step('W2 the inventory window applies the card\'s hidden layers and its le
   must(await page.locator('.fw .lgt[data-lk="CLOSE"][aria-pressed="true"]').count() === 1, 'the window legend does not toggle');
   await page.click('.fw table[data-tb="invH"] tbody tr[data-id] >> nth=1'); await settle(400);
   must(await page.locator('.fw table[data-tb="invH"] tbody tr.on').count() === 1, 'a holder\'s row did not select its layer');
+  // UD154: the window's layers (Close shown again, a layer selected) go with it; the card keeps its own (Close hidden,
+  // no layer selected)
+  await page.keyboard.press('Escape'); await settle(400);
+  must(await page.locator('#invc .lgt[data-lk="CLOSE"][aria-pressed="false"]').count() === 1, 'the window\'s Close shown again reached the card');
+  must(!(await page.locator('#invc .ilr.on').count()), 'the window\'s selected layer reached the card');
+  await shot('w2-card-after-window');
 });
 await step('W3 the depth window: search, a row marks its stock in the window (the page unchanged), the window stays', async () => {
   await open();

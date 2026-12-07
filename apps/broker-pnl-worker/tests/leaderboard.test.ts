@@ -11,7 +11,7 @@ import { test } from 'node:test';
 import { TerminalClient } from '../../backtest-worker/src/terminal.ts';
 import { TerminalApi } from '../src/api.ts';
 import { closesOf } from '../src/data.ts';
-import { concentration, instTop, parseGroup, top3, zscore } from '../src/leaderboard.ts';
+import { HISTORY_MAX, HISTORY_MIN, WINDOW, concentration, instTop, parseGroup, parseLbDay, top3, zscore } from '../src/leaderboard.ts';
 import { pyRound } from '../src/round.ts';
 import { createWorker } from '../src/server.ts';
 import { KEY, call, configFor } from './helpers.ts';
@@ -57,12 +57,12 @@ const M = makeMarket({ stocks: 8, brokers: 8, sessions: 90, seed: 11, from: '202
 const CLS = ['inst', 'ret', 'mixed', 'niche'];
 const brokersOf = (m: Market) => [...new Set(Object.values(m.broker).flat().map(r => r[1]))].sort();
 const classOf = (m: Market) => new Map(brokersOf(m).map((c, k) => [c, CLS[k % 4]]));
-function lbDayDoc(m: Market): Record<string, unknown> {
+function lbDayDoc(m: Market, extra: Record<string, unknown> = {}): Record<string, unknown> {
   const cls = classOf(m);
-  return { schema: 1, broker_date: m.as_of, price_date: m.as_of, stocks: { t: m.stocks }, brokers: { code: [...cls.keys()], name: [...cls.keys()], type: [...cls.keys()].map(() => 'domestic'), cls: [...cls.values()] } };
+  return { schema: 1, broker_date: m.as_of, price_date: m.as_of, stocks: { t: m.stocks }, brokers: { code: [...cls.keys()], name: [...cls.keys()], type: [...cls.keys()].map(() => 'domestic'), cls: [...cls.values()] }, ...extra };
 }
-function lbPublished(m: Market): Record<string, Published> {
-  const body = zlib.gzipSync(Buffer.from(JSON.stringify(lbDayDoc(m))), { level: 9 });
+function lbPublished(m: Market, extra: Record<string, unknown> = {}): Record<string, Published> {
+  const body = zlib.gzipSync(Buffer.from(JSON.stringify(lbDayDoc(m, extra))), { level: 9 });
   return { 'leaderboard-day': { body, sha256: crypto.createHash('sha256').update(body).digest('hex'), bytes: body.byteLength, rows: m.stocks.length, as_of: m.as_of } };
 }
 async function start(m: Market, leaderboard: Record<string, Published> | null = lbPublished(m)) {
@@ -218,6 +218,36 @@ test('without leaderboard-day the routes answer not published; the Broker P&L ro
     const h = await call(base, 'GET', '/health', undefined, {});
     assert.equal(h.body.leaderboard.phase, 'not_published');
   } finally { await w.close() }
+});
+
+test('UD153: the worker holds leaderboard-day\'s history of broker dates, so a Custom range over all of it is answered', async () => {
+  // the Nego + Cash tab picks a Custom range from leaderboard-nonreg's sessions (the publisher's NONREG_SESSIONS); the
+  // worker held a constant 300 of them (C1207-C03, F02): a range in the oldest dates was refused and its b2/b3 share lost
+  const big = makeMarket({ stocks: 4, brokers: 6, sessions: 275, seed: 5, from: '2025-01-02' });
+  for (const history of [260, 270]) {
+    const { w, base } = await start(big, lbPublished(big, { history }));
+    try {
+      await w.leaderboard.tick();
+      const held = w.leaderboard.held!;
+      assert.equal(held.meta.history, history);
+      assert.deepEqual(held.dates, big.sessions.slice(-history));
+      const first = big.sessions[big.sessions.length - history], to = big.sessions[big.sessions.length - 1];
+      const ok = await call(base, 'POST', '/v1/leaderboard/custom', { from: first, to }, H);
+      assert.equal(ok.status, 200, ok.text); assert.equal(ok.body.sessions, history);
+      const before = big.sessions[big.sessions.length - history - 1];
+      const no = await call(base, 'POST', '/v1/leaderboard/custom', { from: before, to }, H);
+      assert.equal(no.status, 400, no.text);
+      assert.match(no.body.fields[0].problem, new RegExp(`the newest ${history}, leaderboard-day's history`));
+    } finally { await w.close() }
+  }
+});
+
+test('UD153: a history outside the z-score\'s need and the memory guard is refused, naming the bounds; absent is WINDOW', () => {
+  const doc = lbDayDoc(M);
+  assert.equal(parseLbDay(doc).history, WINDOW);
+  assert.equal(parseLbDay({ ...doc, history: HISTORY_MIN }).history, HISTORY_MIN);
+  for (const bad of [HISTORY_MIN - 1, HISTORY_MAX + 1, 312.5, '312', null])
+    assert.throws(() => parseLbDay({ ...doc, history: bad }), (e: any) => e.code === 'DATA_INTEGRITY' && new RegExp(`from ${HISTORY_MIN} .* to ${HISTORY_MAX}`).test(e.message), String(bad));
 });
 
 test('a new publication with the same files keeps the snapshot; a new day is read alone', async () => {

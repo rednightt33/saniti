@@ -17,14 +17,22 @@ export type FKey = 'per' | 'st' | 'beh' | 'typ' | 'brk' | 'acc' | 'uni';
 export const PAGE_FILTERS: readonly FKey[] = ['per', 'st', 'beh', 'typ', 'brk', 'acc', 'uni'];
 
 /** the Accumulation buttons: one per criterion edge-bff serves (catalog/broker_pnl_criteria.json), its label and tooltip
-    with the parameters written in (the page names no criterion) */
-function accOpts(): [string, string, string][] {
+    with the parameters written in (the page names no criterion); a criterion over the group's own net greyed with the
+    note while the group is every broker-side (UD152, model.ts accOff) */
+function accOpts(F: M.Filters): [string, string, string, boolean][] {
   return S.criteria.map(c => {
-    const tip = M.critText(c.tip, c, S.figures), held = c.release ? W.bar.accRelease[c.release] : '';
-    return [c.id, M.critText(c.label, c, S.figures), held ? `${tip}. ${held}` : tip] as [string, string, string];
+    const tip = M.critText(c.tip, c, S.figures), held = c.release ? W.bar.accRelease[c.release] : '', off = M.accOff(c, F, S.figures);
+    return [c.id, M.critText(c.label, c, S.figures), off ? W.bar.accNeedsGroupTip : held ? `${tip}. ${held}` : tip, off] as [string, string, string, boolean];
   });
 }
-const seg = (name: keyof M.Filters, opts: [string, string, string?][], val: string, label: string) => segHtml(name, opts, val, label, (M.DEF as any)[name]);
+const seg = (name: keyof M.Filters, opts: [string, string, string?, boolean?][], val: string, label: string) => segHtml(name, opts, val, label, (M.DEF as any)[name]);
+/** the Accumulation control: Any pressed while the chosen criterion is off (the choice is kept: it applies again once an
+    Investor type or a broker is picked), the note beside it when any criterion is off (UD152) */
+function accControl(F: M.Filters): string {
+  const opts = accOpts(F), applied = M.accApplied(F, S.criteria, S.figures), anyOff = opts.some(o => o[3]);
+  const note = anyOff ? `<span class="acc-note" role="note">${esc(W.bar.accNeedsGroup)}</span>` : '';
+  return g(W.bar.accumulation, seg('acc', [['all', W.bar.any], ...opts], applied ? applied.id : 'all', W.bar.accumulation) + note);
+}
 const g = (label: string, inner: string, tip = '') => `<div class="g"${tip ? ` title="${esc(tip)}"` : ''}><span class="plab">${esc(label)}</span>${inner}</div>`;
 /** each filter's control (its label and its buttons, picker or box) for the filters F */
 const FILTERS: Record<FKey, (F: M.Filters) => string> = {
@@ -37,7 +45,7 @@ const FILTERS: Record<FKey, (F: M.Filters) => string> = {
   beh: F => g(W.bar.behaviour, seg('beh', [['all', W.bar.all], ...(M.BKEYS.map(k => [k, BEH[k]]) as [string, string][])], F.beh, W.bar.behaviour)),
   typ: F => g(W.bar.investor, seg('typ', [['all', W.bar.all], ['D', W.bar.domestic], ['F', W.bar.foreign]], F.typ, W.bar.investor)),
   brk: F => g(W.bar.broker, pickBtn('brk', F.brk)),
-  acc: F => g(W.bar.accumulation, seg('acc', [['all', W.bar.any], ...accOpts()], F.acc, W.bar.accumulation)),
+  acc: F => accControl(F),
   uni: F => g(W.uni.label, uniBox(F.uni), W.uni.tip),
 };
 /** the controls of these filters, in this order */

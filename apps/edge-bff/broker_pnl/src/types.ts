@@ -60,7 +60,9 @@ export interface StockBundle {
 }
 /** GET /api/v1/broker_pnl/criteria (app/broker_pnl.py, catalog/broker_pnl_criteria.json): the Accumulation criteria the
     principal holds, in file order; a criterion held back carries its stage as `release` */
-export interface Figure { id: string; unit: 'share' | 'number' | 'count'; means: string }
+/** `reads_group_net`: the figure reads the group's own buying and selling, about 0 with every broker-side in the group
+    (UD152: a criterion naming one is off there, model.ts accOff) */
+export interface Figure { id: string; unit: 'share' | 'number' | 'count'; means: string; reads_group_net?: boolean }
 export interface Cond { figure: string; op: '>=' | '>' | '<=' | '<'; param?: string; value?: number }
 export interface Criterion { id: string; label: string; tip: string; params: Record<string, number>; logic: 'all' | 'any'; when: Cond[]; why: string; release?: 'lab' | 'preview' }
 export interface CriteriaAnswer { figures: Figure[]; criteria: Criterion[] }

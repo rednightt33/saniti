@@ -71,6 +71,23 @@ export const UI = {
   INVADD: [] as string[],
   TOP: readTop(),
 };
+/* UD154 (the user 2026-12-07: "'milik jendela sendiri' berlaku juga untuk pilihan tampilan ini"; check C1207-H06): a
+   window works on the page's view choices (the cards' code is the window's), so it takes a copy of every one of them when
+   it opens and gives the copy back when it closes. Every key of UI is a view choice (the Depth vs size Top N, the
+   inventory's selected and hidden layers, the sorts, the folded cards), so a new one is covered with no list to keep;
+   the page cannot change them while a window is open (the window is modal). */
+export type View = typeof UI;
+const viewSig = (u: View) => JSON.stringify(u, (_k, x) => (x instanceof Set ? [...x].sort() : x));
+/** the page's view choices as they are now */
+export const viewCopy = (): View => structuredClone(UI);
+/** the page's view choices put back as `v` (the Top N kept for the next visit as well); true when one differed, so the
+    page's cards are drawn again */
+export function viewRestore(v: View): boolean {
+  const changed = viewSig(UI) !== viewSig(v);
+  Object.assign(UI, structuredClone(v));
+  if (changed) setTop(UI.TOP);
+  return changed;
+}
 /** a Top choice of the Depth vs size chart, kept for the next visit of this browser */
 export function setTop(v: string) {
   if (!(TOPS as readonly string[]).includes(v)) return;
@@ -233,7 +250,8 @@ export function result(F: M.Filters = S.F): Res {
     }
   }
   // the Universe filter (sector, industry, index) is a test of the stock: local, no request (the user 2026-12-06)
-  const rows = [...all.values()].filter(r => M.shown(r, F, crit_(F.acc)) && M.uniPass(r, F.uni, u ?? { member: new Map() }));
+  const c = M.accApplied(F, S.criteria, S.figures);   // UD152: none while the group is every broker-side
+  const rows = [...all.values()].filter(r => M.shown(r, F, c) && M.uniPass(r, F.uni, u ?? { member: new Map() }));
   const res: Res = { rows, all, mode, per, waiting, failed, daily: dailyState };
   // a result still waiting is not kept: what it waits for (a pending aggregate) can be dropped by a newer ask, and a kept
   // result would not ask again (look check F3: three quick Behaviour changes asked the aggregate twice)

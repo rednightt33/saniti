@@ -1,6 +1,6 @@
 # Rumus Broker P&L (dev)
 
-<!-- explained-for: broker_pnl.py=7a3626944a3b4b58326eedfbe21bf4fb, terminal-api broker_pnl.py=fc9f30a13738f64a5a3bfe9ab13251c2, broker_pnl_criteria.json=08db16191c6633683d4fb0eed4bf22ea, worker figures.ts=8feb39d0bdd22bbe208205747e535e39, worker answers.ts=f1d67353fa098d2065f0540e1b961be5, worker round.ts=d18627bb0f55ceb69f086a8952151402, feature_09_universe=ce225bc0171edf958da5dbf20ab3d9da, feature_09_sessions=c30849fcdb62dcf7faa6985e55b5ede6, feature_09_walk_step=7b9009ffe571097ecec6981ef8a9af27, feature_09_positions=f1a6ea0d3ca719c253665c167a8ae7fd, feature_09_stock_days=3d793e8caadc9d0b8c2f864c4ac8eb3d, feature_09_stock_figures=184a66d9848b393f5fe484b0c7ed2a26, feature_09_aggregate=3919f6f030ff9d5b72754dab5799dd74, refresh_feature_09=080b1e23409975412a772e9e5c5e4320 -->
+<!-- explained-for: broker_pnl.py=7a3626944a3b4b58326eedfbe21bf4fb, terminal-api broker_pnl.py=fc9f30a13738f64a5a3bfe9ab13251c2, broker_pnl_criteria.json=b936503a72da34df78bbe610368bc285, worker figures.ts=8feb39d0bdd22bbe208205747e535e39, worker answers.ts=f1d67353fa098d2065f0540e1b961be5, worker round.ts=d18627bb0f55ceb69f086a8952151402, feature_09_universe=ce225bc0171edf958da5dbf20ab3d9da, feature_09_sessions=c30849fcdb62dcf7faa6985e55b5ede6, feature_09_walk_step=7b9009ffe571097ecec6981ef8a9af27, feature_09_positions=f1a6ea0d3ca719c253665c167a8ae7fd, feature_09_stock_days=3d793e8caadc9d0b8c2f864c4ac8eb3d, feature_09_stock_figures=184a66d9848b393f5fe484b0c7ed2a26, feature_09_aggregate=3919f6f030ff9d5b72754dab5799dd74, refresh_feature_09=080b1e23409975412a772e9e5c5e4320 -->
 
 Dokumen ini menjelaskan **setiap angka halaman Broker P&L** (tab "Broker P&L" di EDGE) dengan bahasa sederhana dan
 contoh angka asli dev. Pakai dokumen ini saat ingin mengubah rumus, atau saat bertanya dari mana sebuah angka datang.
@@ -242,6 +242,16 @@ baris dari isinya.
 - Angka yang berlaku dan tahap rilis setiap kriteria ada di tabel "Kriteria Accumulation" pada bagian "Angka yang
   berlaku" di bawah.
 - Tahap rilis: `lab` = hanya di beta; `released` = di kedua situs untuk yang memegang halaman.
+- **Grup semua broker (UD152, user 2026-12-07: "tombol Accumulation dinonaktifkan dengan catatan 'pilih tipe investor
+  atau broker dulu'").** Pada setelan bawaan (Investor All, tanpa Broker, Behaviour All, Show All) grupnya adalah semua
+  broker-side saham itu. Setiap lot dibeli satu sisi dan dijual sisi lain, jadi net grup hampir 0: yang terbaca hanya sisa
+  pembulatan. Contoh cek C1207-G01 (3M, setelan bawaan): Net buy ≥ 6% dan Bought on weakness 0 saham, Steady buying 219
+  dari 849 saham hanya karena sisa positif yang sangat kecil (median |Net ÷ value| 0,05%). Dengan Investor Domestic:
+  Net buy 107 saham. Karena itu angka yang membaca net grup sendiri ditandai di file (`reads_group_net`: `net_share`,
+  `up_share`, `corr`, `cost_distance`), dan kriteria yang memakai salah satunya dimatikan (abu-abu) di setelan itu dengan
+  catatan "Pick an Investor type or a broker first". Pilihan kriteria tetap disimpan: begitu tipe investor, broker,
+  Behaviour atau Show dipilih, kriteria itu berlaku lagi. Kriteria baru yang hanya membaca posisi (misalnya `depth`)
+  tetap aktif.
 
 Contoh perubahan:
 - Mengganti 6% menjadi 5% = ubah `min_net` menjadi 0.05. Tombol otomatis menjadi "Net buy ≥ 5%".
@@ -501,7 +511,7 @@ Kriteria Accumulation (`apps/edge-bff/catalog/broker_pnl_criteria.json`; tahap d
 |---|---|---|
 | `broker_pnl.py` | `apps/terminal-publisher/broker_pnl.py` (= `CODE` publisher) | `7a3626944a3b4b58326eedfbe21bf4fb` |
 | `terminal-api broker_pnl.py` | `apps/terminal-api/app/broker_pnl.py` | `fc9f30a13738f64a5a3bfe9ab13251c2` |
-| `broker_pnl_criteria.json` | `apps/edge-bff/catalog/broker_pnl_criteria.json` (kriteria Accumulation) | `08db16191c6633683d4fb0eed4bf22ea` |
+| `broker_pnl_criteria.json` | `apps/edge-bff/catalog/broker_pnl_criteria.json` (kriteria Accumulation) | `b936503a72da34df78bbe610368bc285` |
 | `worker figures.ts` | `apps/broker-pnl-worker/src/figures.ts` (broker-pnl-worker) | `8feb39d0bdd22bbe208205747e535e39` |
 | `worker answers.ts` | `apps/broker-pnl-worker/src/answers.ts` (broker-pnl-worker) | `f1d67353fa098d2065f0540e1b961be5` |
 | `worker round.ts` | `apps/broker-pnl-worker/src/round.ts` (broker-pnl-worker) | `d18627bb0f55ceb69f086a8952151402` |

@@ -58,6 +58,19 @@ export function defaultSpot(s: SpotIn): Rect {
   const share = sideBySide ? Infinity : Math.max(NARROW_MIN_H, Math.floor((paneB - top - (n - 1) * BOX_M) / n));
   const capAt = (y: number) => userH ?? Math.min(m.natural, Math.max(BOX_MIN_H, paneB - y), share);
   const right = W - axis - w - BOX_GAP_X;
+  /* the user 2026-12-07 ("ketika di klik tidak exactly appear di tengah layar"; "5. OK": the middle of the chart area,
+     the second beside the first, as tall as its rows up to the pane): a box opens in the middle of the price pane, as
+     tall as its rows (at most the pane's height under the legend rows, then it scrolls); a box after it goes beside the
+     boxes before it (right of them, else left), on the same middle line, else the rows below as before */
+  {
+    /* the boxes that open side by side are centred as one group (their widths and gaps); each box on the pane's middle line
+       for its own height; a box that finds no room beside the others takes the rows below (as before) */
+    const h = capAt(top), mid = Math.round(top + Math.max(0, (paneB - top - h) / 2));
+    const hh = userH === null ? wholeRows(h, m, BOX_MIN_H) : h;
+    const groupW = sideBySide && n > 1 ? (s.stackW ?? w) + (n - 1) * BOX_GAP_X : w, gx = Math.round((W - axis - groupW) / 2);
+    const tries = [...(others.length ? others.map(o => o.x + o.w + BOX_GAP_X) : []), gx, ...others.map(o => o.x - w - BOX_GAP_X)];
+    for (const x of tries) if (x >= BOX_M && x + w <= W - axis - BOX_M && !hit(x, mid, hh)) return { x, y:mid, w, h:hh };
+  }
   const rows = [...new Set([top, ...others.map(o => o.y + o.h + BOX_M)])].filter(v => v >= top).sort((a, b) => a - b);
   for (const y of rows) {
     const h = capAt(y); if (y !== top && y + h > paneB + 0.5) continue;

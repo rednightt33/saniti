@@ -77,8 +77,8 @@ FIELDS = {
     'group': (f'group is "<inv>|<brk>||<codes>|<cls>": inv f, d or all; brk all (codes empty, cls all, inst, ret, mixed '
               f'or niche) or sel (1 to {MAX_BROKERS} two-character broker codes joined, such as YPAK, and cls all); '
               '"all|all|||all" nets to zero and is not a group'),
-    'from': ('from must be a date (YYYY-MM-DD) among the broker dates the Leaderboard holds (about the newest 300; a range '
-             'outside them is refused with the first and the newest date)'),
+    'from': ('from must be a date (YYYY-MM-DD) among the broker dates the Leaderboard holds (the newest 312, the '
+             'history of the Nego and Cash rows; a range outside them is refused with the first and the newest date)'),
     'to': 'to must be a date (YYYY-MM-DD) on or after from',
 }
 

@@ -205,6 +205,10 @@ export interface Ctx {
   refitFlow?: () => void;
   /* EXEC-TERMINAL-POPOUT (broker.ts): what Broker activity shares with its windows (popout.ts), live */
   brokerShared?: BrokerShared;
+  /** the brokers highlighted on the chart (the user 2026-12-07: a click on a Broker Inventory row, Ctrl+click adds; Esc
+      clears): their lines drawn bold, every other broker line faded, their axis badges alone shown */
+  invHL?: Set<string>;
+  setInvHL?: (code: string | null, add?: boolean) => void;
   /** EXEC-IND-PRESETS: the owner's indicator presets (live only; presets.ts) */
   presets?: import('./presets').PresetsSurface | null;
 }

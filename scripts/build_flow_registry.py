@@ -208,13 +208,15 @@ PLAIN = {
     'FL21': 'Posisi arus bersih dibanding nilai transaksi hari ini terhadap riwayat saham itu sendiri (0-100).',
     'FL22': 'Persentase broker aktif yang menjadi pembeli bersih.',
     # EXEC-TERMINAL-INV-UI (user 2026-12-07, "Opsi B: FL23 juga diubah"; "A, ketiganya"): the default brokers are the
-    # 4 + 3 rule (apps/edge-bff/terminal/src/calc/invPick.ts), at most 7; the Terminal keeps the user's own brokers and adds
-    # the rule's as the chart moves
+    # 3 + 2 rule of the 20 most active (apps/edge-bff/terminal/src/calc/invPick.ts; 4 + 3 until the user 2026-12-07, "1A OK",
+    # UD150), the list growing to 7 in the Terminal; the Terminal keeps the user's own brokers and adds the rule's as the
+    # chart moves
     'FL23': 'Perkiraan posisi bersih (lot atau Rupiah) sampai 7 broker sejak tanggal awal; bukan kepemilikan sebenarnya. '
-            'Broker bawaan: 4 pembeli bersih dari 20 broker teraktif periode itu yang pembeliannya paling searah dengan harga '
-            '(Corr., seperti di halaman Broker P&L), ditambah 3 penjual bersih terbesar; pembeli bersih terbesar berikutnya '
-            'mengisi tempat yang kosong. Di Terminal broker yang dipilih pengguna tetap, dan broker pilihan aturan ini ditambahkan '
-            '(bertanda auto) saat chart digeser; di Backtest broker dipilih ulang setiap hari dari tanggal awal sampai hari itu.',
+            'Broker bawaan: dari 20 broker teraktif periode itu, 3 pembeli bersih yang pembeliannya paling searah dengan harga '
+            '(Corr., seperti di halaman Broker P&L), ditambah 2 penjual bersih terbesar; pembeli bersih terbesar berikutnya dari '
+            '20 broker itu mengisi tempat yang kosong. Di Terminal broker yang dipilih pengguna tetap, dan broker pilihan aturan '
+            'ini ditambahkan (bertanda A) saat chart digeser selama Auto-pick menyala, sampai 7; di Backtest broker dipilih '
+            'ulang setiap hari dari tanggal awal sampai hari itu.',
     'FL24': 'Apakah broker besar di sisi beli lebih kuat dari broker besar di sisi jual: (net beli N pembeli terbesar − net jual N penjual terbesar) ÷ nilai beli semua broker pada papan dan jenis investor yang dipilih (dengan satu jenis investor, penyebutnya hanya jenis itu).',
     'FL26': 'Berapa hari berturut-turut kelompok (misalnya asing) membeli bersih atau menjual bersih; hitungan dibatasi sampai batas hari yang dipilih.',
     'FL28': 'Rata-rata nilai Rupiah yang diperdagangkan per hari di papan Regular (harga penutupan × volume).',
@@ -242,7 +244,7 @@ PLAIN = {
 DROP_OPTIONS = {('FL09', 'rank'): {'net_sell'}}
 # EXEC-TERMINAL-INV-UI (user 2026-12-07, "Opsi B: FL23 juga diubah ... maksimal 7"): a parameter decided after the
 # spreadsheet (its Parameter_Terminal row for FL23 Broker still reads "1 - 5 broker" and the earlier 2 + 1 default text;
-# the token auto_c now names the 4 + 3 rule)
+# the token auto_c now names the rule of calc/invPick.ts, 3 + 2 since 2026-12-07)
 PARAM_OVER = {('FL23', 'brokers'): {'max': 7}}
 # EXEC-RP-LOOK-2 C (user 2026-11-08: "Buat 3 opsi... pertama opsi existing di main ... kedua opsi Strip ... yg ketiga Kolom
 # kotak tanpa ruang kosong ... default opsi existing yang di main"; "Empat opsi"): Net Flow Streak's plot choices, the
@@ -300,16 +302,16 @@ def extra_indicators(by_id):
         {'id': 'FL52', 'name': 'Broker Inventory · Price Chart', 'family': 'Other', 'place': 'price', 'unit': 'lot|IDR',
          'needs_frequency': False, 'outputs': ['lines'], 'terminal_only': True,
          # EXEC-TERMINAL-INV-UI (user 2026-12-07, "B, B"; "Tetap hormati daftar tersimpan + ... will auto add"; "1. A",
-         # "2. B"): the 4 + 3 rule of its period, added to the user's own list (kept) until 10 lines; then (Opsi B) the
+         # "2. B"): the 3 + 2 rule of its period (4 + 3 until "1A OK"), added to the user's own list (kept) until 10 lines; then (Opsi B) the
          # oldest auto broker gives its place to a new one
          'tip': 'Posisi bersih kumulatif sampai 10 broker, digambar di chart harga dengan sumbu kanan sendiri (lot atau Rupiah), '
                 'sejak candle pertama yang terlihat atau sejak tanggal yang dipilih di chart; bukan kepemilikan sebenarnya. '
                 'Broker yang dipilih pengguna (atau yang tersimpan di layout) selalu tetap. Setiap chart berhenti digeser atau '
-                'periode baru dipilih, aturan 4 + 3 berjalan untuk periode itu (4 pembeli bersih dari 20 broker teraktif yang '
-                'pembeliannya paling searah dengan harga, Corr. seperti di halaman Broker P&L, ditambah 3 penjual bersih '
-                'terbesar) dan broker pilihannya yang belum ada ditambahkan dengan tanda auto, menumpuk sampai 10 garis; bila '
-                'penuh, broker auto yang paling lama (dan tidak dipilih lagi) diganti broker baru, broker tersimpan tidak '
-                'pernah diganti. Klik tanda auto untuk menyimpannya; broker yang dihapus tidak ditambahkan lagi.',
+                'periode baru dipilih, selama Auto-pick menyala, aturan 3 + 2 berjalan untuk periode itu (dari 20 broker '
+                'teraktif: 3 pembeli bersih yang pembeliannya paling searah dengan harga, Corr. seperti di halaman Broker P&L, '
+                'ditambah 2 penjual bersih terbesar) dan broker pilihannya yang belum ada ditambahkan dengan tanda A, menumpuk '
+                'sampai 10 garis; bila penuh, broker A yang paling lama (dan tidak dipilih lagi) diganti broker baru, broker '
+                'tersimpan tidak pernah diganti. Klik tanda A untuk menyimpannya; broker yang dihapus tidak ditambahkan lagi.',
          # its own list of up to 10 (user 2026-11-08: "10 broker hanya untuk indikator broker inventory saja yang overlay"),
          # starting from the panel's brokers ('panel'); a broker picked in the panel joins it
          # its box (user 2026-11-08, "a. FL52 / b. ok"): the start is the first candle in view or a date picked on the chart

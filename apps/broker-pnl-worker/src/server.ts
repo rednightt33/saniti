@@ -63,13 +63,20 @@ const tailOf = (cached: boolean) => `,"cached":${cached ? 'true' : 'false'}}`;
 const takesGzip = (h: string | string[] | undefined) => typeof h === 'string' && h.split(',').some(x => /^\s*(gzip|\*)\s*(;\s*q=(0?\.\d*[1-9]\d*|1(\.0*)?)\s*)?$/i.test(x));
 
 /* ---- caches ------------------------------------------------------------------------------------------------------ */
-class Lru<V> {
-  private map = new Map<string, V>(); private max: number;
+/* UD159 (the user 2026-12-07, "7 Kadaluarsa sendiri"): the worker held about 0.49 GB with nobody using it, about 140 MB of
+   it answers kept in these caches since the morning's checks (two Custom answers of 25-30 MB, groups of 1-3 MB) that
+   nothing ever let go. An answer not asked for CACHE_IDLE_MS leaves its cache (sweep, each SWEEP_MS); the data the pages
+   read from memory (the Broker P&L snapshot, the Leaderboard's days) stays, as decided (UD148) */
+export const CACHE_IDLE_MS = 10 * 60_000, SWEEP_MS = 60_000;
+export class Lru<V> {
+  private map = new Map<string, V>(); private used = new Map<string, number>(); private max: number;
   hits = 0; misses = 0;
   constructor(max: number) { this.max = max }
-  get(k: string): V | undefined { const v = this.map.get(k); if (v === undefined) { this.misses++; return undefined } this.hits++; this.map.delete(k); this.map.set(k, v); return v }
-  set(k: string, v: V): void { if (this.max <= 0) return; this.map.delete(k); this.map.set(k, v); while (this.map.size > this.max) this.map.delete(this.map.keys().next().value as string) }
-  dropPrefix(p: string): void { for (const k of [...this.map.keys()]) if (k.startsWith(p)) this.map.delete(k) }
+  get(k: string): V | undefined { const v = this.map.get(k); if (v === undefined) { this.misses++; return undefined } this.hits++; this.map.delete(k); this.map.set(k, v); this.used.set(k, Date.now()); return v }
+  set(k: string, v: V): void { if (this.max <= 0) return; this.map.delete(k); this.map.set(k, v); this.used.set(k, Date.now()); while (this.map.size > this.max) { const o = this.map.keys().next().value as string; this.map.delete(o); this.used.delete(o) } }
+  /** the entries not asked for `idle` ms leave (UD159); how many left */
+  sweep(idle: number, now = Date.now()): number { let n = 0; for (const [k, t] of this.used) if (now - t >= idle) { this.map.delete(k); this.used.delete(k); n++ } return n }
+  dropPrefix(p: string): void { for (const k of [...this.map.keys()]) if (k.startsWith(p)) { this.map.delete(k); this.used.delete(k) } }
   get size(): number { return this.map.size }
   bytes(f: (v: V) => number): number { let n = 0; for (const v of this.map.values()) n += f(v); return n }
 }
@@ -102,6 +109,11 @@ export function createWorker(d: Deps): Worker {
   // EXEC-LEADERBOARD: the Leaderboard's snapshot (its own broker table and days), its answers packed (C1207-C01), dropped
   // with the snapshot they were computed from
   const lbCache = new Lru<Packed>(LB_CACHE);
+  /* UD159: the caches let go of what nobody asked for in CACHE_IDLE_MS (a timer that never keeps the process alive) */
+  const sweeper = setInterval(() => {
+    const n = aggCache.sweep(CACHE_IDLE_MS) + customCache.sweep(CACHE_IDLE_MS) + lbCache.sweep(CACHE_IDLE_MS) + oldDays.sweep(CACHE_IDLE_MS);
+    if (n) log('info', 'cache_swept', { entries: n, rss: process.memoryUsage().rss });
+  }, SWEEP_MS); sweeper.unref();
   const leaderboard = new LbRefresher({ api, read: d.client ? inlineLb(client) : lbInThread(threadOptions, L.price_heap_mb), reg: new BrokerRegistry(),
     maxFileBytes: L.max_file_bytes, onSnapshot: (_s, before) => { if (before) lbCache.dropPrefix(`${before.sid} `) } });
 
@@ -344,7 +356,7 @@ export function createWorker(d: Deps): Worker {
   });
   server.keepAliveTimeout = 65_000;
   if (d.refresh !== false) { refresher.start(); leaderboard.start() }
-  return { server, refresher, leaderboard, scheduler, oldDays, snapshot, close: () => { refresher.stop(); leaderboard.stop(); return new Promise(r => server.close(() => r())) } };
+  return { server, refresher, leaderboard, scheduler, oldDays, snapshot, close: () => { clearInterval(sweeper); refresher.stop(); leaderboard.stop(); return new Promise(r => server.close(() => r())) } };
 }
 
 export function main(): void {

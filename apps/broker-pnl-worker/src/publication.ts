@@ -91,7 +91,9 @@ export function daysInThread(options: Record<string, unknown>, heapMb: number): 
 /** The old days a Custom range reads, kept least recently used first out (key: name and sha256, so a rewritten day is
     another key). */
 export class OldDays {
-  private lru = new Map<string, DayRecord>(); private inflight = new Map<string, Promise<DayRecord>>();
+  private lru = new Map<string, DayRecord>(); private inflight = new Map<string, Promise<DayRecord>>(); private used = new Map<string, number>();
+  /** UD159: the old days not read for `idle` ms leave (server.ts sweeps them with the answer caches) */
+  sweep(idle: number, now = Date.now()): number { let n = 0; for (const [k, t] of this.used) if (now - t >= idle) { this.lru.delete(k); this.used.delete(k); n++ } return n }
   private reader: DayReader; private max: number;
   stats = { read: 0, hits: 0 };
   constructor(reader: DayReader, max: number) { this.reader = reader; this.max = max }
@@ -101,15 +103,15 @@ export class OldDays {
   put(rec: DayRecord): void {
     if (this.max <= 0) return;
     const k = OldDays.key(rec.name, rec.sha256);
-    this.lru.delete(k); this.lru.set(k, rec);
-    while (this.lru.size > this.max) this.lru.delete(this.lru.keys().next().value as string);
+    this.lru.delete(k); this.lru.set(k, rec); this.used.set(k, Date.now());
+    while (this.lru.size > this.max) { const o = this.lru.keys().next().value as string; this.lru.delete(o); this.used.delete(o) }
   }
   /** The days of `files`: cached ones at once, the others read (one read per file even when asked twice at once). */
   async get(files: (IndexEntry & { name: string })[], stop?: () => void): Promise<DayRecord[]> {
     const out: (DayRecord | Promise<DayRecord>)[] = [], missing: (IndexEntry & { name: string })[] = [];
     for (const f of files) {
       const k = OldDays.key(f.name, f.sha256), hit = this.lru.get(k);
-      if (hit) { this.lru.delete(k); this.lru.set(k, hit); this.stats.hits++; out.push(hit); continue }
+      if (hit) { this.lru.delete(k); this.lru.set(k, hit); this.used.set(k, Date.now()); this.stats.hits++; out.push(hit); continue }
       const p = this.inflight.get(k);
       if (p) { out.push(p); continue }
       missing.push(f);

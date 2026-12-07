@@ -101,7 +101,7 @@ describe('Corr. is Broker P&L\'s (UD142 definition A, BROKER_PNL_FORMULAS.md 6b)
   });
 });
 
-describe('the default brokers: 4 movers + 3 sellers (Q1 = B)', () => {
+describe('the default brokers: 3 movers + 2 sellers, all of the pool (the user 2026-12-07 "1A OK", UD150)', () => {
   /* 30 sessions, price up on even days, down on odd days. MOV1..MOV5 buy on up days (positive Corr., net buyers, MOV1 the
      most in step), ABS buys on down days (net buyer, negative Corr.), S1..S4 sell every day (S1 the most), TINY buys a
      little every day (outside the pool when the pool is small) */
@@ -119,12 +119,11 @@ describe('the default brokers: 4 movers + 3 sellers (Q1 = B)', () => {
   it('movers by Corr. (net buyers in step with the price), then the largest net sellers', () => {
     const r = pickInventory(days, price, { investors:null, boards:['Regular'] });
     const cr = (b: string) => r.pool.find(x => x.b === b)!.corr;
-    expect(r.movers.length).toBe(4);
+    expect(r.movers.length).toBe(3);
     expect(r.movers.every(b => b.startsWith('MOV'))).toBe(true);
-    for (let k = 1; k < 4; k++) expect(cr(r.movers[k - 1])).toBeGreaterThanOrEqual(cr(r.movers[k]));   // highest Corr. first
-    const left = ['MOV1', 'MOV2', 'MOV3', 'MOV4', 'MOV5'].find(b => !r.movers.includes(b))!;
-    expect(cr(left)).toBeLessThanOrEqual(cr(r.movers[3]));
-    expect(r.sellers).toEqual(['S1', 'S2', 'S3']);
+    for (let k = 1; k < 3; k++) expect(cr(r.movers[k - 1])).toBeGreaterThanOrEqual(cr(r.movers[k]));   // highest Corr. first
+    for (const left of ['MOV1', 'MOV2', 'MOV3', 'MOV4', 'MOV5'].filter(b => !r.movers.includes(b))) expect(cr(left)).toBeLessThanOrEqual(cr(r.movers[2]));
+    expect(r.sellers).toEqual(['S1', 'S2']);
     expect(r.codes).toEqual([...r.movers, ...r.sellers]);
     expect(r.codes).not.toContain('ABS');                                // a net buyer against the price is not a mover
     expect(r.codes).not.toContain('NEGO');                               // the board choice
@@ -138,17 +137,26 @@ describe('the default brokers: 4 movers + 3 sellers (Q1 = B)', () => {
   it('fewer movers: the next largest net buyers fill their places, after the movers, sellers last', () => {
     const r = pickInventory(days.slice(0, 15), price, { investors:null, boards:['Regular'] });   // 15 sessions: no Corr. (under 20)
     expect(r.movers).toEqual([]);
-    expect(r.fill).toHaveLength(4);
-    expect(r.codes).toEqual([...r.fill, 'S1', 'S2', 'S3']);
+    expect(r.fill).toHaveLength(3);
+    expect(r.codes).toEqual([...r.fill, 'S1', 'S2']);
     expect(new Set(r.codes).size).toBe(r.codes.length);                  // no broker twice
   });
   it('no closes: no Corr., the largest net buyers and sellers', () => {
     const r = pickInventory(days, null, { investors:null, boards:['Regular'] });
-    expect(r.movers).toEqual([]); expect(r.codes).toHaveLength(7);
+    expect(r.movers).toEqual([]); expect(r.codes).toHaveLength(5);
   });
-  it('the investor choice: only Foreign rows count (S1..S4 here), so no buyer and four sellers would be wanted; three kept', () => {
+  it('the investor choice: only Foreign rows count (S1..S4 here), so no buyer; two sellers kept', () => {
     const r = pickInventory(days, price, { investors:['Foreign'], boards:['Regular'] });
-    expect(r.codes).toEqual(['S1', 'S2', 'S3']);
+    expect(r.codes).toEqual(['S1', 'S2']);
+  });
+  it('UD150: the sellers and the fill come from the pool, never from a broker outside it', () => {
+    /* a pool of 4 by gross activity: MOV1, ABS, MOV2 and S1 here (S2..S4 sell less); S2 is the second largest seller of
+       every broker but outside this pool, so it is not chosen */
+    const r = pickInventory(days, price, { investors:null, boards:['Regular'], pool:4 });
+    const pool = r.pool.map(x => x.b);
+    expect(r.codes.every(b => pool.includes(b))).toBe(true);
+    expect(r.sellers.every(b => pool.includes(b))).toBe(true);
+    expect(r.fill.every(b => pool.includes(b))).toBe(true);
   });
   it('the period\'s sessions by date', () => {
     expect(pickDays(d, rowsAt, d[3], d[5]).map(x => x.date)).toEqual([d[3], d[4], d[5]]);
@@ -175,7 +183,7 @@ describe('one rule for every caller (calc/invPick.ts), session by session', () =
       }
     }
   });
-  it('FL23\'s auto_c (calc/flow.ts) is the panel\'s pickInventory on the same sessions, at most 7', () => {
+  it('FL23\'s auto_c (calc/flow.ts) is the panel\'s pickInventory on the same sessions, at most 5', () => {
     const B = ['AK', 'BK', 'CC', 'DX', 'EP', 'FS', 'GR', 'HP', 'II'], m = market(31, 60, B), at = new Map(m.price.d.map((d, k) => [d, k]));
     const rows = m.rows.flatMap((rs, k) => rs.map(r => ({ d:m.price.d[k], b:r[0], i:r[1], m:r[2], bv:r[3], sv:r[4], bl:r[5], sl:r[6] })));
     const c: FlowContext = { rows:flowRows(rows, m.price.d.length, d => at.get(d) ?? -1), dates:m.price.d, close:m.price.c, volume:m.price.c.map(() => 1), insider:[], classification:{} };
@@ -184,10 +192,10 @@ describe('one rule for every caller (calc/invPick.ts), session by session', () =
       expect(autoInventoryBrokers(c, { start:m.price.d[s0], boards:['Regular'] })).toEqual(want);
       expect(want.length).toBeLessThanOrEqual(PICK_MAX);
     }
-    // FL23 draws the 7 (it cut at 5 before EXEC-TERMINAL-INV-UI)
-    const seven = autoInventoryBrokers(c, { start:m.price.d[10], boards:['Regular'] });
-    expect(seven).toHaveLength(7);
-    expect(Object.keys(computeFlow('FL23', c, { brokers:'auto_c', start:m.price.d[10], boards:['Regular'], investors:['Foreign', 'Domestic'], unit:'lot', view:'cum' }))).toEqual(seven);
+    // FL23 draws the rule's 5 (3 + 2 since the user 2026-12-07; its list grows to 7 with the auto brokers, data/invPick.ts)
+    const five = autoInventoryBrokers(c, { start:m.price.d[10], boards:['Regular'] });
+    expect(five).toHaveLength(5);
+    expect(Object.keys(computeFlow('FL23', c, { brokers:'auto_c', start:m.price.d[10], boards:['Regular'], investors:['Foreign', 'Domestic'], unit:'lot', view:'cum' }))).toEqual(five);
   });
 });
 

@@ -330,6 +330,11 @@ def test_nonreg_has_one_row_per_stock_day_and_board_with_every_buyer_and_seller(
     (files, _, _), _ = build()
     doc = by_name(files)['leaderboard-nonreg']
     assert doc['sessions'] == SESSIONS[-LB.NONREG_SESSIONS:] and doc['columns'] == list(LB.NONREG_COLUMNS)
+    # UD153: leaderboard-day states the history the broker-pnl-worker holds, the same number as the nonreg window, so a
+    # Custom range the Nego + Cash tab offers from these sessions is never outside the worker's dates
+    day = by_name(files)['leaderboard-day']
+    assert day['history'] == LB.NONREG_SESSIONS >= len(doc['sessions']) and 'history' in LB.MEANS['day']
+    assert LB.NONREG_SESSIONS >= LB.Z_BASE + LB.Z_WINDOW   # the worker's z-score needs its base and window (HISTORY_MIN)
     smma = nonreg_row(doc, 'SMMA')
     assert smma['single'] is True and smma['buyers'] == [['DH', 'D', 71000000000]] == smma['sellers']
     assert smma['price'] == round(71e9 / (61652 * 100), 4) and smma['prem_pct'] == round((71e9 / 6165200 / 21400 - 1) * 100, 4)

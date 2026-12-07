@@ -13,9 +13,10 @@
    - FL19: the Terminal's implied cost of the cohort's position (calc/flow.ts impliedCost), walked from the anchor; the
      walk is redone from the anchor when the cohort changes, else it takes one more step;
    - FL23 (K2 a; EXEC-TERMINAL-INV-UI, user 2026-12-07 "Opsi B: FL23 juga diubah"): the Terminal's auto_c chosen again
-     each day from the start to t, the rule of calc/invPick.ts "4 penggerak + 3 penjual" (of the 20 brokers with the
-     largest buy + sell value from the start to t, the 4 net buyers with the highest positive Corr. of Broker P&L, then
-     the 3 largest net sellers, net buyers filling the places left; at most 7): the Corr. reads the closes up to t and
+     each day from the start to t, the rule of calc/invPick.ts "3 penggerak + 2 penjual" (of the 20 brokers with the
+     largest buy + sell value from the start to t, the 3 net buyers with the highest positive Corr. of Broker P&L, then
+     the 2 largest net sellers of those 20, their net buyers filling the places left; at most 5, UD150 and the user
+     2026-12-07 "1A OK"): the Corr. reads the closes up to t and
      the close of the bar before the start; their summed position since the start (or the day's net, view daily); named
      brokers (at most 7) are kept as named;
    - FL51: the top N loaders (net lots from the start to t), their cost (average buy price or the implied cost of the
@@ -26,7 +27,7 @@
    brokers differ from the previous candle with a value. */
 import type { FlowRows } from '../../../edge-bff/terminal/src/calc/flow.ts';
 import { boardIndex, investorIndex } from '../../../edge-bff/terminal/src/calc/flow.ts';
-import { InvPick, PICK_MAX, closeReturn } from '../../../edge-bff/terminal/src/calc/invPick.ts';
+import { InvPick, LIST_MAX, closeReturn } from '../../../edge-bff/terminal/src/calc/invPick.ts';
 
 export type Num = number | null;
 export type Out = Record<string, Num[]>;
@@ -160,7 +161,7 @@ export function autoCohorts(R: FlowRows, dates: readonly string[], close: readon
 export function inventory(R: FlowRows, dates: readonly string[], close: readonly Num[], close0: Num, p: InventoryParams): { total: Num[]; cohort_changed: Num[] } {
   const N = R.N, d = days(R, p.boards, p.investors), s = candleAt(dates, p.start), run = new Running(d.B);
   const total = blank(N), cohort_changed = blank(N);
-  const named = Array.isArray(p.brokers) ? p.brokers.slice(0, PICK_MAX).map(b => R.brokers.indexOf(b)) : null;
+  const named = Array.isArray(p.brokers) ? p.brokers.slice(0, LIST_MAX).map(b => R.brokers.indexOf(b)) : null;
   const auto = named ? null : autoCohorts(R, dates, close, close0, p);
   const pos = (b: number) => b < 0 ? 0 : p.unit === 'value' ? run.bv[b] - run.sv[b] : run.bl[b] - run.sl[b];
   let prev: number[] | null = null, seen = 0;

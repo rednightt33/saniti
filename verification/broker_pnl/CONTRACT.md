@@ -314,7 +314,12 @@ meng-upgrade parameter pada existing filter". The criteria of the Accumulation f
 Steady buying) are data, not page code:
 
 - **The file:** `apps/edge-bff/catalog/broker_pnl_criteria.json` (hand-kept). It has two lists.
-  - `figures`: the per-stock figures a criterion may test, each with an id, a unit (share, number, count) and its meaning.
+  - `figures`: the per-stock figures a criterion may test, each with an id, a unit (share, number, count) and its meaning,
+    and `reads_group_net` (optional, true or false; UD152, the user 2026-12-07): the figure reads the group's own buying
+    and selling. With every broker-side of the stock in the group (Investor All, every broker, Behaviour All, Show All)
+    that is rounding residue, so the page greys every criterion naming such a figure, with the note "Pick an Investor type
+    or a broker first", and applies none (Any) until a side is picked; the choice is kept (model.ts wholeGroup, accOff,
+    accApplied). Marked now: net_share, up_share, corr, cost_distance.
   - `criteria`: each criterion has `id`, `label`, `tip`, `params`, `logic` (all or any), `when` and `why`.
     - `label` and `tip` are English, with `{param}` slots.
     - `params` maps a name to a number.

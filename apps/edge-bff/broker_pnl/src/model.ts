@@ -317,6 +317,28 @@ export function critText(text: string, c: Criterion, figures: readonly Figure[])
   });
 }
 
+/* UD152 (the user 2026-12-07: "tombol Accumulation dinonaktifkan dengan catatan 'pilih tipe investor atau broker dulu'";
+   check C1207-G01, H10): with every broker-side of a stock in the group, each lot one side bought and another sold, so the
+   group's net, its share of net-buying sessions, its Corr. and its cost read rounding residue, not a side of the trade
+   (3M at the defaults: Net buy and Bought on weakness 0 stocks, Steady buying 219 of 849 on a residue). Which criteria
+   that switches off is the file's: each figure marked `reads_group_net` (catalog/broker_pnl_criteria.json), so a new
+   criterion over such a figure is off there too and one over the positions (depth, the sides in profit) stays on. */
+/** the group is every broker-side of the stock: no Investor, Broker or Behaviour filter and Show All (the sides kept,
+    sumSides; the lots pane's netsOut is the same group) */
+export const wholeGroup = (F: Pick<Filters, 'typ' | 'brk' | 'beh' | 'st'>) => F.typ === 'all' && !F.brk.length && F.beh === 'all' && F.st === 'all';
+/** criterion c names a figure that reads the group's own net (`reads_group_net` in the served figures) */
+export function readsGroupNet(c: Criterion, figures: readonly Figure[]): boolean {
+  const g = new Set(figures.filter(f => f.reads_group_net === true).map(f => f.id));
+  return c.when.some(w => g.has(w.figure));
+}
+/** criterion c is switched off under the filters F (its button greyed with the note, its test not applied) */
+export const accOff = (c: Criterion | null | undefined, F: Filters, figures: readonly Figure[]) => !!c && wholeGroup(F) && readsGroupNet(c, figures);
+/** the criterion the filters apply: F.acc's, none (Any) for Any or one switched off (accOff) */
+export function accApplied(F: Filters, criteria: readonly Criterion[], figures: readonly Figure[]): Criterion | null {
+  const c = F.acc === 'all' ? null : criteria.find(x => x.id === F.acc) ?? null;
+  return c && !accOff(c, F, figures) ? c : null;
+}
+
 /** whether a row is listed (F-24): someone holds (Show All) or someone in the chosen status, the Ticker filter, the
     Accumulation criterion chosen (F-11; `c` the criterion of F.acc, null for Any) */
 export function shown(r: Row, F: Filters, c: Criterion | null = null): boolean {

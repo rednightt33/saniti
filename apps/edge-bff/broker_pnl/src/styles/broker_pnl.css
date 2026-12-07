@@ -37,7 +37,10 @@ svg{flex:none}
    filter bar, the cards' own choices and every window strip draw a pressed button filled with the text colour */
 .tb .seg button,.fw-tbar .seg button,.pctl .seg button{padding:0 9px}
 .tb .seg button.on,.tb .seg button[aria-checked="true"],.fw-tbar .seg button.on,.fw-tbar .seg button[aria-checked="true"],.pctl .seg button.on,.pctl .seg button[aria-checked="true"]{background:var(--text);color:var(--surface);box-shadow:none}
-.tb .seg button:not(.on):hover,.fw-tbar .seg button:not(.on):hover,.pctl .seg button:not(.on):hover{color:var(--text);background:color-mix(in srgb,var(--text) 6%,transparent)}
+.tb .seg button:not(.on):not(:disabled):hover,.fw-tbar .seg button:not(.on):not(:disabled):hover,.pctl .seg button:not(.on):not(:disabled):hover{color:var(--text);background:color-mix(in srgb,var(--text) 6%,transparent)}
+/* UD152: an Accumulation criterion over the group's own net, off while the group is every broker-side, and its note */
+.tb .seg button:disabled,.fw-tbar .seg button:disabled{color:var(--text-3);opacity:.55;cursor:not-allowed}
+.acc-note{font-size:var(--fs-12);color:var(--text-3);white-space:nowrap}
 .tb .sp{flex:1}
 .tb .rst{font-size:var(--fs-12);color:var(--blue);cursor:pointer;font-weight:var(--fw-medium);background:none;border:0;height:auto;padding:0;box-shadow:none}
 .tb .rst:hover{box-shadow:none;text-decoration:underline}

@@ -4,9 +4,11 @@
    LEADERBOARD_FORMULAS.md explains every figure.
 
    Inputs: leaderboard-day (apps/terminal-publisher/leaderboard.py: the broker date, the stocks, the universe, every
-   broker's class) and the broker day files `broker-YYYY-MM-DD` of the newest WINDOW broker dates up to that broker date,
-   Regular board only, kept as typed arrays (per stock its rows: broker-side, buy value, sell value; measured on the beta
-   2026-12-07: 135,471,110 bytes for 300 days, about 0.45 MB a day, log leaderboard_refresh).
+   broker's class, its `history`) and the broker day files `broker-YYYY-MM-DD` of the newest `history` broker dates up to
+   that broker date (UD153, the user 2026-12-07: "(a) worker memegang 312 hari": the publisher's one number, so every
+   Custom range the page offers is answered whole), Regular board only, kept as typed arrays (per stock its rows:
+   broker-side, buy value, sell value; measured on the beta 2026-12-07: 135,471,110 bytes for 300 days, about 0.45 MB a
+   day, log leaderboard_refresh).
 
    POST /v1/leaderboard/group   {group: "<inv>|<brk>||<codes>|<cls>"} -> a broker group's net per session (market and per
                                 stock), its 1/5/20-session nets and gross, its Net / value, its 5-session z-score and
@@ -34,8 +36,12 @@ import { brokerDays } from './publication.ts';
 export const LB_FAMILY = 'leaderboard';
 export const LB_DAY = 'leaderboard-day';
 export const LB_SCHEMA = 1;
-export const WINDOW = 300;                         // broker dates held: the daily series and every Custom range
 export const Z_WINDOW = 5, Z_BASE = 252, Z_MIN = 60;   // calculation-spec, decision 8
+/** broker dates held (the daily series and every Custom range): leaderboard-day's `history` (UD153: the publisher's
+    NONREG_SESSIONS, the dates leaderboard-nonreg and so the Nego + Cash tab's Custom range hold); WINDOW for a file
+    written before it carried one. At least the z-score's base and window; at most HISTORY_MAX (about 0.45 MB a day held:
+    a guard of the worker's memory, not a choice of the page) */
+export const WINDOW = 312, HISTORY_MIN = Z_BASE + Z_WINDOW, HISTORY_MAX = 600;
 export const MAX_CODES = 40;                       // chosen brokers in one group
 export const TOP_N = 3;
 // answers kept, gzip (C1207-C01: a group answer is 0.6-3 MB of JSON, about 0.3-1.2 MB gzip; at most about 40 MB)
@@ -53,7 +59,7 @@ export const CUSTOM_COLUMNS = ['t', 'value', 'fbuy', 'fsell', 'dbuy', 'dsell', '
 export const GROUP_COLUMNS = ['gbuy', 'gsell', 'gnet'];
 
 /* ---- leaderboard-day ---------------------------------------------------------------------------------------------- */
-export interface LbMeta { broker_date: string; stocks: string[]; codes: string[]; cls: Map<string, string | null>; universe: string[] }
+export interface LbMeta { broker_date: string; stocks: string[]; codes: string[]; cls: Map<string, string | null>; universe: string[]; history: number }
 /** The leaderboard-day document checked (what the worker reads of it); DATA_INTEGRITY naming what is wrong. */
 export function parseLbDay(doc: unknown, name = LB_DAY): LbMeta {
   const fail = (why: string) => new DataError('DATA_INTEGRITY', `The ${name} file ${why}.`, name);
@@ -68,13 +74,16 @@ export function parseLbDay(doc: unknown, name = LB_DAY): LbMeta {
   const u = d.universe === undefined ? t : d.universe;
   if (!Array.isArray(u) || !u.every((x: unknown) => typeof x === 'string' && TICKER.test(x)))
     throw fail('has a universe that is not a list of tickers');
+  const h = d.history === undefined ? WINDOW : d.history;
+  if (!Number.isInteger(h) || h < HISTORY_MIN || h > HISTORY_MAX)
+    throw fail(`has a history of ${JSON.stringify(d.history)} broker dates, not a whole number from ${HISTORY_MIN} (the z-score's base and window) to ${HISTORY_MAX}`);
   const b = d.brokers;
   if (!b || !Array.isArray(b.code) || !Array.isArray(b.cls) || b.code.length !== b.cls.length
       || !b.code.every((c: unknown) => typeof c === 'string' && /^[A-Z0-9]{2}$/.test(c))
       || !b.cls.every((c: unknown) => c === null || CLASSES.includes(c as string)))
     throw fail(`has no brokers {code, cls} of one length with classes ${CLASSES.join(', ')} or null`);
   return { broker_date: d.broker_date, stocks: [...t], codes: [...b.code], cls: new Map(b.code.map((c: string, k: number) => [c, b.cls[k]])),
-    universe: [...new Set([...u, ...t])] };
+    universe: [...new Set([...u, ...t])], history: h };
 }
 
 /* ---- one broker day, Regular rows ------------------------------------------------------------------------------- */
@@ -332,7 +341,7 @@ export function groupAnswer(snap: LbSnap, ask: GroupAsk): Record<string, unknown
 export function lbRange(snap: LbSnap, from: string, to: string): [number, number] {
   const D = snap.dates;
   if (!D.length) throw refusal(503, 'leaderboard_not_ready', 'The worker holds no broker day yet. Fix: try again in 5 s.', { retry_after_s: 5 }, { 'retry-after': '5' });
-  if (from < D[0]) throw invalid('from', `on or after ${D[0]}, the first of the ${D.length} broker dates the worker holds (the newest ${WINDOW})`,
+  if (from < D[0]) throw invalid('from', `on or after ${D[0]}, the first of the ${D.length} broker dates the worker holds (the newest ${snap.meta.history}, leaderboard-day's history)`,
     `The range starts before ${D[0]}, the oldest broker date the Leaderboard holds. Pick a start on or after ${D[0]}.`);
   if (to > D[D.length - 1]) throw invalid('to', `on or before ${D[D.length - 1]}, the newest broker date (every Leaderboard figure is as of it)`,
     `The range ends after ${D[D.length - 1]}, the newest broker date. Pick an end on or before ${D[D.length - 1]}.`);
@@ -409,7 +418,7 @@ export function lbInThread(options: Record<string, unknown>, heapMb: number): Lb
 export type LbPhase = 'loading' | 'refreshing' | 'ready' | 'failed_keeping_previous' | 'failed' | 'not_published';
 export interface LbRefreshOptions { api: TerminalApi; read: LbReader; reg: BrokerRegistry; maxFileBytes: number; onSnapshot?(s: LbSnap, before: LbSnap | null): void }
 /** One publication -> the Leaderboard snapshot: leaderboard-day (GET/POST /leaderboard) and the broker day files of the
-    newest WINDOW broker dates up to its broker date, a day carried from the held snapshot when its sha256 is the same;
+    newest `history` broker dates up to its broker date, a day carried from the held snapshot when its sha256 is the same;
     all or nothing (a failure keeps the previous snapshot). */
 export class LbRefresher {
   private o: LbRefreshOptions; private running = false; private timer: NodeJS.Timeout | null = null; private failedFor: string | null = null;
@@ -452,7 +461,7 @@ export class LbRefresher {
         meta = parseLbDay(await this.o.api.readJson(g.get(LB_DAY) as Granted, 'The leaderboard-day file'));
       }
       const days = brokerDays(st.xsection);
-      const window = [...days.keys()].filter(d => d <= meta.broker_date).sort().slice(-WINDOW);
+      const window = [...days.keys()].filter(d => d <= meta.broker_date).sort().slice(-meta.history);
       if (window[window.length - 1] !== meta.broker_date)
         throw new DataError('DATA_UNAVAILABLE', `The publication of ${st.finished_at} indexes no broker day file of the broker date ${meta.broker_date}; the publisher writes it with leaderboard-day.`, 'broker_days');
       for (const d of window) this.cap(`broker-${d}`, days.get(d) as IndexEntry);

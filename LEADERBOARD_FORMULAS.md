@@ -1,6 +1,6 @@
 # Rumus halaman Leaderboard (Flow, Participants, Nego + Cash)
 
-<!-- explained-for: leaderboard.py=f048d4bfc9b460e708846b2e27f27197, src/leaderboard.ts=7196f814627a501676e61fef72b710b1, page/model.ts=26fe079973a5842154bca4ef2dc6032a, page/ctx.ts=9daf842bf17a47311f38330b3606995c, page/panels.ts=294758c55944fa9a3e67ef19d2d6ab59, page/cards.ts=138b92e37eb9b46d5b42f38c62cb1f29 -->
+<!-- explained-for: leaderboard.py=8b83cd2840b5108735a7307ddcccb2e8, src/leaderboard.ts=d5eb755d6a773aa781ec92474ec4aa7e, page/model.ts=26fe079973a5842154bca4ef2dc6032a, page/ctx.ts=9daf842bf17a47311f38330b3606995c, page/panels.ts=294758c55944fa9a3e67ef19d2d6ab59, page/cards.ts=138b92e37eb9b46d5b42f38c62cb1f29 -->
 
 Dokumen ini menjelaskan setiap angka halaman Leaderboard dalam bahasa sehari-hari, dengan contoh asli dari database dev
 (data broker per 9 November 2026). Aturannya sama dengan dokumen rumus halaman lain (AGENTS.md, "Leaderboard formulas"):
@@ -177,7 +177,9 @@ Leaderboard di broker-pnl-worker dari file broker harian yang sudah terbit, tanp
 - **Net grup per hari** = jumlah (beli − jual) baris broker dan jenis investor anggota grup. 0 bila grup tidak bertransaksi
   hari itu tetapi sahamnya ditransaksikan; kosong bila sahamnya tidak ditransaksikan sama sekali.
 - Net 1D/5D/20D, beli/jual kotor 1D/5D (f2 grup), Net ÷ nilai 5D/20D, z-score dan persentil (aturan 2.6), dan seri
-  harian per saham (untuk Buy days 5/20/60, streak, p2, p3, p5, p6). Worker memegang 300 tanggal broker terakhir.
+  harian per saham (untuk Buy days 5/20/60, streak, p2, p3, p5, p6). Worker memegang 312 tanggal broker terakhir, angka `history`
+  dari file leaderboard-day (sama dengan riwayat Nego/Cash, UD153), jadi rentang Custom apa pun yang ditawarkan tab Nego +
+  Cash dihitung utuh.
 - **Pasar grup** (p1) = jumlah net, beli dan jual grup serta nilai transaksi di **semua saham biasa yang ada di file broker
   harian tanggal itu** (daftar `universe`), termasuk saham yang dulu bertransaksi tetapi tidak lagi ada di daftar saham
   terkini (cek C1207-C04: dulu hanya 844 saham terkini, jadi 13 Agu 2025 nilai transaksinya Rp 18.819,0 M, bukan Rp 18.884,6
@@ -225,7 +227,7 @@ publisher dan worker.
 - **Rotasi** (p2) = net sektor N sesi terakhir dibanding N sesi sebelumnya. **Persentil sektor** (p3) = 5.2 pada seri
   net harian sektor.
 - Seri harian sektor pada sesi yang tidak satu pun sahamnya bertransaksi kosong (bukan 0), sama dengan aturan per saham.
-- Jendela dicari pada tanggal seri itu sendiri (cek C1207-E01): seri grup dari worker memegang 300 tanggal broker, seri
+- Jendela dicari pada tanggal seri itu sendiri (cek C1207-E01): seri grup dari worker memegang 312 tanggal broker, seri
   `overview-stocks` 281. Jendela 5D atau rentang Custom yang sama punya indeks lain di kedua daftar, jadi halaman tidak
   pernah memakai indeks satu daftar pada daftar lain. Rentang yang mulai sebelum seri tidak dihitung sebagian: panel
   menulis tanggal pertama seri.
@@ -329,7 +331,8 @@ Ditulis oleh `scripts/leaderboard_formulas_doc.py --write` dari kode di repo; ja
 
 | Konstanta (`apps/broker-pnl-worker/src/leaderboard.ts`) | Nilai | Arti |
 |---|---|---|
-| `WINDOW` | 300 | tanggal broker yang dipegang worker (seri harian grup dan rentang Custom) |
+| `WINDOW` | 312 | tanggal broker yang dipegang worker bila leaderboard-day tidak membawa `history` (file sejak UD153 membawa NONREG_SESSIONS: seri harian grup dan rentang Custom) |
+| `HISTORY_MAX` | 600 | batas atas `history` yang diterima worker (penjaga memori, sekitar 0,45 MB per tanggal); batas bawahnya Z_BASE + Z_WINDOW |
 | `Z_WINDOW` | 5 | sesi yang dijumlah z-score |
 | `Z_BASE` | 252 | pembanding z-score |
 | `Z_MIN` | 60 | pembanding minimal |
@@ -357,8 +360,8 @@ Ditulis oleh `scripts/leaderboard_formulas_doc.py --write` dari kode di repo; ja
 
 | Kode | Sidik jari (md5) |
 |---|---|
-| `leaderboard.py` | `f048d4bfc9b460e708846b2e27f27197` |
-| `src/leaderboard.ts` | `7196f814627a501676e61fef72b710b1` |
+| `leaderboard.py` | `8b83cd2840b5108735a7307ddcccb2e8` |
+| `src/leaderboard.ts` | `d5eb755d6a773aa781ec92474ec4aa7e` |
 | `page/model.ts` | `26fe079973a5842154bca4ef2dc6032a` |
 | `page/ctx.ts` | `9daf842bf17a47311f38330b3606995c` |
 | `page/panels.ts` | `294758c55944fa9a3e67ef19d2d6ab59` |

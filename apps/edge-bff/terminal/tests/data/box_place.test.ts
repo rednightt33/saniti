@@ -28,10 +28,15 @@ describe('J01: a default place is clear of every box before it', () => {
     for (let i = 0; i < r.length; i++) for (let j = i + 1; j < r.length; j++) expect(apart(r[i], r[j])).toBe(true);
     for (const x of r) { expect(x.h).toBeGreaterThanOrEqual(NARROW_MIN_H); expect(x.y).toBeGreaterThanOrEqual(BOX_M) }
   });
-  it('a wide chart with room: side by side under the legend rows (1440 px), the first by the axis', () => {
-    const W = 1080, H = 578, base = { W, H, axis:60, top:146, paneB:540, userH:null, narrow:false };
+  it('a wide chart with room (1440 px): the boxes side by side as one group in the middle of the chart, each on the pane\'s middle line (the user 2026-12-07, "5. OK")', () => {
+    const W = 1080, H = 578, base = { W, H, axis:60, top:146, paneB:540, userH:null, narrow:false, stack:2, stackW:388 + 420 };
     const [a, b] = placeAll(base, [{ w:388, m:box(8) }, { w:420, m:box(7, 60) }]);
-    expect(a.x + a.w).toBe(W - 60 - 12); expect(b.x + b.w).toBe(a.x - 12); expect(a.y).toBe(146); expect(b.y).toBe(146);
+    expect(a.x).toBe(Math.round((W - 60 - (388 + 420 + 12)) / 2)); expect(b.x).toBe(a.x + a.w + 12);
+    expect(a.y).toBe(Math.round(146 + Math.max(0, (540 - 146 - a.h) / 2))); expect(b.y).toBe(Math.round(146 + Math.max(0, (540 - 146 - b.h) / 2)));
+    expect(apart(a, b)).toBe(true);
+    // one box alone: the middle of the chart area (left of the axis)
+    const one = defaultSpot({ ...base, stack:1, stackW:388, w:388, m:box(8), others:[] });
+    expect(one.x).toBe(Math.round((W - 60 - 388) / 2));
   });
   it('a chart too narrow for both side by side (768 px): stacked by the axis, sharing the pane, not clamped over each other', () => {
     const W = 768, H = 668, base = { W, H, axis:60, top:186, paneB:632, userH:null, narrow:false, stack:2, stackW:388 + 420 };
@@ -40,7 +45,7 @@ describe('J01: a default place is clear of every box before it', () => {
     expect(a.h).toBeLessThanOrEqual(Math.floor((632 - 186 - 8) / 2));
     // without the share (the second box alone taking what the first left) there was no room: the old clamp put it over the first
     const wide = placeAll({ ...base, W:1080 }, [{ w:388, m:box(14) }, { w:420, m:box(7, 60) }]);
-    expect(wide[1].y).toBe(186); expect(apart(wide[0], wide[1])).toBe(true);                // room for both: side by side, no share
+    expect(wide[1].x).toBe(wide[0].x + wide[0].w + 12); expect(apart(wide[0], wide[1])).toBe(true);   // room for both: side by side, no share
   });
   it('a box the user placed is kept clear of too', () => {
     const W = 1080, H = 578, base = { W, H, axis:60, top:146, paneB:540, userH:null, narrow:false };

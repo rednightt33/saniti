@@ -195,6 +195,9 @@ MEANS = {
         'broker_date': 'the newest Feature 05 trade date: every flow figure is as of it (Regular board)',
         'price_date': 'the newest final price date of the market (a label: no figure of this file reads it)',
         'round': 'the newest finished broker round (Monitoring_Stockbit_Update, APPLY)',
+        'history': 'the broker dates of the family\'s history: leaderboard-nonreg holds the newest `history` broker dates '
+                   'and the broker-pnl-worker holds as many broker day files, so every Custom range the page offers (the '
+                   'Nego + Cash tab picks from leaderboard-nonreg\'s sessions) is answered over its whole range (UD153)',
         'windows': 'the broker dates each window sums over (from, to, sessions)',
         'close, r1d, r5d, r1m': 'Feature 01 at broker_date: the final close and the returns over 1, 5 and 20 price sessions (%)',
         'size': 'the 20-session average value traded at broker_date (overview_stock_size, Rp)',
@@ -453,7 +456,8 @@ def day_doc(broker_date, price_date, rnd, sessions, stocks, f01, sizes, figures,
     if z_note:
         notes.append(z_note)
     return {
-        'schema': SCHEMA, 'broker_date': broker_date, 'price_date': price_date, 'round': rnd, 'sessions': sessions[-DAY_SESSIONS:],
+        'schema': SCHEMA, 'broker_date': broker_date, 'price_date': price_date, 'round': rnd, 'history': NONREG_SESSIONS,
+        'sessions': sessions[-DAY_SESSIONS:],
         'windows': windows, 'stocks': col, 'concentration': conc,
         'universe': sorted(stocks),
         'brokers': {'code': [r[0] for r in profile], 'name': [r[1] for r in profile],

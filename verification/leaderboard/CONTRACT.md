@@ -235,9 +235,12 @@ Domestic uses − x (its z is − the foreign z; its percentile is computed, not
 
 ## 5. The worker (broker-pnl-worker, module `src/leaderboard.ts`)
 
-Input: `leaderboard-day` (its `broker_date`, `stocks.t`, `universe`, `brokers` with their class) and the broker day
-files (`broker-YYYY-MM-DD`, every board, both investor types) of the newest 300 broker dates up to `broker_date`
-(WINDOW). Regular rows only, indexed by broker-side as well (a group walks only its own sides' rows; check C1207-C01). No
+Input: `leaderboard-day` (its `broker_date`, `stocks.t`, `universe`, `brokers` with their class, `history`) and the
+broker day files (`broker-YYYY-MM-DD`, every board, both investor types) of the newest `history` broker dates up to
+`broker_date`: the publisher's NONREG_SESSIONS, 312, the dates of `leaderboard-nonreg` (UD153, the user 2026-12-07: "(a)
+worker memegang 312 hari", so a Custom range the Nego + Cash tab offers is answered over its whole range; check C1207-C03,
+F02). A file without `history` holds WINDOW (312); a history below the z-score's base and window (257) or above 600 (a
+memory guard) is refused as DATA_INTEGRITY. Regular rows only, indexed by broker-side as well (a group walks only its own sides' rows; check C1207-C01). No
 PostgreSQL. Transport, key, owner tag and refusals as the worker's CONTRACT.md.
 
 ### 5.1 `POST /v1/leaderboard/group`
@@ -305,7 +308,7 @@ Measured on dev's data of 2026-11-09 with the module (read-only, 2026-12-07; the
 | `leaderboard-nonreg`, 312 broker dates | 6.37 MB | 1.66 MB | measured: 39,042 rows (2025-07-28 .. 2026-11-09), read through the partial index in one statement (3.2 s over pgweb) |
 | worker group answer with `daily.fnet` | 0.6-2.6 MB | 0.7 MB for 3 brokers | measured on the beta 2026-12-07 (check C1207: worker log `leaderboard_group` bytes 607,347-2,585,363; 697 KB gzip for a 3-broker group); the worker gzips it once at level 4 |
 | worker Custom answer | 0.13-0.14 MB | | measured on the beta 2026-12-07 (126,440-140,866 bytes for 1 to 20 dates) |
-| worker memory for the Leaderboard | 0.45 MB a day, 135 MB for 300 days | | measured on the beta 2026-12-07 (log `leaderboard_refresh` bytes 135,471,110 for 300 days; process RSS 344-476 MB; check C1207-C05). The side index of check C1207-C01 adds about 4 bytes a row and 2.3 MB of stock-day arrays: about 168 MB (INFERENCE from a local snapshot of the same size: 114.9 MB before, 143.5 MB after, +25%) |
+| worker memory for the Leaderboard | 0.45 MB a day, 135 MB for 300 days; 312 days (UD153) about 5.4 MB more (INFERENCE from the same rate) | | measured on the beta 2026-12-07 (log `leaderboard_refresh` bytes 135,471,110 for 300 days; process RSS 344-476 MB; check C1207-C05). The side index of check C1207-C01 adds about 4 bytes a row and 2.3 MB of stock-day arrays: about 168 MB (INFERENCE from a local snapshot of the same size: 114.9 MB before, 143.5 MB after, +25%) |
 
 At load the page reads `leaderboard-day` (0.15 MB) beside the Overview files it already reads (about 0.8 MB with
 `overview-stocks` 1 MB more when Participants opens); the Nego tab adds 0.53 MB (`leaderboard-nonreg-recent`), and 1.66 MB

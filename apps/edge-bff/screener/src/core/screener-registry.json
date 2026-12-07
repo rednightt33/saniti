@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "screener_registry_version": "695407595b8b782a",
+  "screener_registry_version": "c96db9eba6acf245",
   "registry_version": "59aa2d072cf43d75",
   "generated_by": "apps/edge-bff/screener/scripts/build-screener-registry.mjs",
   "sources": [
@@ -37,7 +37,7 @@
     {
       "role": "flow_registry",
       "file": "apps/edge-bff/terminal/src/data/flowRegistry.json",
-      "sha256": "a6f5a3d1012b791d54bec3eb85a1cb2d09f6fc06a99c22e4d05dc7f6afa98f4d"
+      "sha256": "c6c2845fa0cbd5e21c6facb36290e4b97004f22b30b6eff26ae4b483df80fcfe"
     },
     {
       "role": "flow_kinds",
@@ -47,7 +47,7 @@
     {
       "role": "flow_calc",
       "file": "apps/edge-bff/terminal/src/calc/flow.ts",
-      "sha256": "829b5af367275b04223a0b782a98a143550100417a12cc208e4c94c07cb440a7"
+      "sha256": "61c2caba999198aceef240ae59f6d7744801e1deaad0cc142e96ce058fb9b21f"
     },
     {
       "role": "flow_probe",
@@ -21151,7 +21151,7 @@
       "family": "Other",
       "unit": "lot|IDR",
       "place": "pane",
-      "tip": "Perkiraan posisi bersih (lot atau Rupiah) sampai 7 broker sejak tanggal awal; bukan kepemilikan sebenarnya. Broker bawaan: 4 pembeli bersih dari 20 broker teraktif periode itu yang pembeliannya paling searah dengan harga (Corr., seperti di halaman Broker P&L), ditambah 3 penjual bersih terbesar; pembeli bersih terbesar berikutnya mengisi tempat yang kosong. Di Terminal broker yang dipilih pengguna tetap, dan broker pilihan aturan ini ditambahkan (bertanda auto) saat chart digeser; di Backtest broker dipilih ulang setiap hari dari tanggal awal sampai hari itu.",
+      "tip": "Perkiraan posisi bersih (lot atau Rupiah) sampai 7 broker sejak tanggal awal; bukan kepemilikan sebenarnya. Broker bawaan: dari 20 broker teraktif periode itu, 3 pembeli bersih yang pembeliannya paling searah dengan harga (Corr., seperti di halaman Broker P&L), ditambah 2 penjual bersih terbesar; pembeli bersih terbesar berikutnya dari 20 broker itu mengisi tempat yang kosong. Di Terminal broker yang dipilih pengguna tetap, dan broker pilihan aturan ini ditambahkan (bertanda A) saat chart digeser selama Auto-pick menyala, sampai 7; di Backtest broker dipilih ulang setiap hari dari tanggal awal sampai hari itu.",
       "needs_frequency": false,
       "outputs": [
         {

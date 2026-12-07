@@ -17,7 +17,7 @@ import { onCandles, UNIT } from '../data/timeframe';
 import { SETTLE, cutOf, settled, unsettledAt } from '../calc/settle';
 import { sumOverDays } from './flow';
 import { withPicked } from '../data/brokerAgg';
-import { addBroker, convertFrozen, dropBroker, growList, growOf, growParams, keepBroker, repick, sameList, setBrokers, drawnList, type GrowList } from '../data/invPick';
+import { addBroker, autoOff, convertFrozen, dropBroker, growList, growOf, growParams, keepBroker, repick, sameList, setBrokers, drawnList, type GrowList } from '../data/invPick';
 import { fits, inputsOf, needsOf, restoreList, withParked, type Input } from '../data/inputs';
 import { newPaneId } from '../data/drawingsApi';
 import { StripSeries, STRIP_PANE_PX } from './stripSeries';
@@ -28,6 +28,8 @@ import { snapBox, snapTo } from '../data/pixelSnap';
 import { drawnColors } from '../data/drawnColors';
 import { paletteSource } from '../data/palette';
 import { migrateSaved } from '../data/migrateSaved';
+/** an open dialog (a window, the indicator dialog's shown backdrop, any shown dialog): Escape is the dialog's then */
+const OPEN_DIALOG = '.fw, .idlg-back:not([hidden]), [role="dialog"]:not([hidden])';
 
 export function initIndicators(ctx: Ctx) {
   const { L, chart, ohlc, volume, N, closes, BOARDS, INVESTORS, allBrokers, makeFilter, IND_REG, Ind, volCtl, Hist, displayHooks, tipHooks } = ctx;
@@ -479,7 +481,7 @@ export function initIndicators(ctx: Ctx) {
     const k = chart.panes().findIndex(pn => { const r = pn.getHTMLElement()?.getBoundingClientRect(); return r && e.clientY >= r.top && e.clientY <= r.bottom });
     if(k >= 0) setMax(k);
   });
-  document.addEventListener('keydown', (e: KeyboardEvent) => { if(e.key === 'Escape' && maxPane !== null && !document.querySelector('.fw, .idlg-back:not([hidden]), [role="dialog"]:not([hidden])')) setMax(null) });
+  document.addEventListener('keydown', (e: KeyboardEvent) => { if(e.key === 'Escape' && maxPane !== null && !document.querySelector(OPEN_DIALOG)) setMax(null) });
   let relayoutAt = 0;
   const relayout = () => { if(relayoutAt) return; relayoutAt = requestAnimationFrame(() => { relayoutAt = 0; layoutPanes() }) };
   const setFold = (inst, on: boolean, keep = true) => {
@@ -775,11 +777,15 @@ export function initIndicators(ctx: Ctx) {
          levels at TradingView's transparency) */
       /* UD31: an output's own opacity (the colour box, indicators drawn on the price chart) */
       /* checker S-8: a stored opacity or line style that is not one of the box's values reads as its default */
-      const s = st.out[pt.o.k], a = inst.disp[pt.o.k], vis = shown(pt), ao = op * (pt.o.alpha ?? 1) * (opacityOf(s) / 100), c1 = alpha(s.color, ao), c2 = alpha(s.color2 || s.color, ao);
+      /* the highlighted brokers (ctx.invHL): theirs drawn a pixel wider, every other broker line of a growing list faded */
+      const hb = !!inst.def.grow && pt.o.k !== 'total' && !!ctx.invHL?.size, hon = hb && ctx.invHL!.has(pt.o.label), hw = hon ? 1 : 0;
+      const s = st.out[pt.o.k], a = inst.disp[pt.o.k], vis = shown(pt), ao = op * (pt.o.alpha ?? 1) * (opacityOf(s) / 100) * (hb && !hon ? 0.22 : 1), c1 = alpha(s.color, ao), c2 = alpha(s.color2 || s.color, ao);
       const ls = LINE_STYLES[lineStyleOf(s)];
       /* re-test Q2: the axis shows the last value only when the last candle has one (an empty end showed 1.68× of 30 Oct) */
       const cv = own(pt) ? (v => v) : conv;                   // the right axis is not the price: no return conversion
-      if(pt.series && (r.zone !== 'overlay' || own(pt)) && pt.kind !== 'marker' && pt.kind !== 'strip' && pt.kind !== 'cells') pt.series.applyOptions({ lastValueVisible:a ? a[a.length - 1] !== null && a[a.length - 1] !== undefined : false });
+      /* a growing broker list (FL23, FL52) labels its lines on the axis itself (EndLabels: each broker's last value, in its
+         colour, white text, also when the prices run past the broker data): the series' own label stays off */
+      if(pt.series && (r.zone !== 'overlay' || own(pt)) && pt.kind !== 'marker' && pt.kind !== 'strip' && pt.kind !== 'cells') pt.series.applyOptions({ lastValueVisible:inst.def.grow ? false : a ? a[a.length - 1] !== null && a[a.length - 1] !== undefined : false });
       if(pt.kind === 'marker') {
         /* EXEC-TERMINAL-FLOW-IND: a mark under each candle where the indicator holds (FL09, FL27), on the series drawn */
         /* EXEC-PINE-INDICATORS: a mark as its source draws it (registry `marker` {shape, position, text, size, on}): on the
@@ -857,7 +863,7 @@ export function initIndicators(ctx: Ctx) {
            B is found, Alpha KAMA's first bars); every other line keeps the gap */
         const gap = (i: number) => pt.o.join ? [] : [{ time:T(i) }];
         pt.series.setData(gapped(inRange(a, (v, i) => v === null ? gap(i) : [breaks.has(i + 1) ? { time:T(i), value:cv(v), color:GAP } : { time:T(i), value:cv(v), ...tint(i) }])))   // a gap, not a bridge (agent 5 F1);
-        pt.series.applyOptions({ visible:vis, color:c1, lineWidth:s.width, lineStyle:ls });
+        pt.series.applyOptions({ visible:vis, color:c1, lineWidth:s.width + hw, lineStyle:ls });
       }
       if(r.zone === 'overlay' && !own(pt)) [pt.series, pt.series2].filter(Boolean).forEach(se => se.applyOptions({ priceFormat:ctx.formatMode() }));
     });
@@ -984,7 +990,9 @@ export function initIndicators(ctx: Ctx) {
       inst.boxBody = document.createElement('div'); inst.boxBody.className = 'ind-box-c'; el.appendChild(inst.boxBody);
       for(const k of ['l', 'r', 'b', 'c']) { const h = document.createElement('span'); h.className = `ind-box-rz rz-${k}`; h.dataset.rz = k; h.setAttribute('aria-hidden', 'true'); el.appendChild(h) }
       el.addEventListener('click', (e: any) => {
-        const b = e.target.closest('button'); if(!b) return;
+        const b = e.target.closest('button');
+        /* the user 2026-12-07: a click on a broker's row highlights its line on the chart, Ctrl+click adds it */
+        if(!b) { const tr = e.target.closest('tr[data-hl]'); if(tr) setHL(tr.dataset.hl, e.ctrlKey || e.metaKey); return }
         if(b.dataset.broker) { ctx.brokerShared?.pick(b.dataset.broker); return }
         /* a list still on its token (FL52 on Auto) is the one drawn (raw._labels): taking a broker off makes it the user's */
         /* EXEC-TERMINAL-INV-UI: × takes the broker off (not added again by the rule); the "auto" mark keeps an added one;
@@ -993,6 +1001,7 @@ export function initIndicators(ctx: Ctx) {
           else { const now = Array.isArray(inst.params.brokers) ? inst.params.brokers : inst.raw?._labels || []; setFromBox(inst, { brokers:now.filter(x => x !== b.dataset.rmb) }) } return }
         if(b.dataset.keep) { setGrow(inst, l => keepBroker(l, b.dataset.keep)); return }
         if(b.dataset.act === 'repick') { repickInst(inst); return }
+        if(b.dataset.act === 'autooff') { setGrow(inst, autoOff); return }
         if(b.dataset.param) { const f = inst.def.inputs.find(x => x.key === b.dataset.param); if(f) setFromBox(inst, { [f.key]:f.kind === 'bool' ? b.dataset.v === 'true' : f.kind === 'multi' ? b.dataset.v.split(',').filter(Boolean) : b.dataset.v }); return }
         const ds = inst.def.inputs.filter(f => f.kind === 'date');
         /* EXEC-INV-AUTO: the period switch shows its new state at once; a pick cancelled (Esc) puts it back */
@@ -1039,11 +1048,32 @@ export function initIndicators(ctx: Ctx) {
      Y-axis"): a line named by its broker (FL51 cost lines, FL52 positions) carries the broker's code in a tag of its colour
      at its last point, inside the pane; tags of one indicator are stacked so they never overlap */
   class EndLabels {
-    inst: any; chart: any; req: any; view: any;
+    inst: any; chart: any; req: any; view: any; axis: any[] = [];
     constructor(inst) { this.inst = inst; const self = this; this.view = { zOrder:() => 'top', renderer:() => ({ draw:t => self.draw(t) }) } }
     attached(p) { this.chart = p.chart; this.req = p.requestUpdate }
     detached() { this.chart = null }
-    updateAllViews() {}
+    /* the user 2026-12-07 ("value of broker inventory juga mesti di taruh di Y axis", "badge kuning fill putih dilokasi Harga
+       Y axis"): a growing broker list's lines (FL23, FL52) each carry a badge on their axis at the line's last value, in
+       the line's colour with white text, also when the prices run past the broker data (the value as of the newest broker
+       session); badges closer than 16 px are stacked so none hides another; with brokers highlighted only theirs show */
+    updateAllViews() {
+      const inst = this.inst; this.axis = [];
+      if(!this.chart || !inst.def.grow || !drawn(inst) || !inst.disp) return;
+      const H = ctx.invHL, tags: any[] = [];
+      inst.parts.forEach(pt => {
+        if(!pt.series || pt.o.hidden || !inst.style.out[pt.o.k]?.on || !pt.o.label || /^Broker \d+$/.test(pt.o.label)) return;
+        if(H?.size && pt.o.k !== 'total' && !H.has(pt.o.label)) return;
+        const a = inst.disp[pt.o.k] || []; let i = a.length - 1; while(i >= 0 && (a[i] === null || a[i] === undefined)) i--;
+        if(i < 0) return;
+        const y = pt.series.priceToCoordinate(a[i]); if(y === null) return;
+        const c = inst.style.out[pt.o.k].color, fmt = pt.o.fmt || inst.def.format;
+        tags.push({ y, text:fmt ? fmt(a[i]) : String(a[i]), back:c === '#171717' ? '#171717' : c });
+      });
+      tags.sort((p, q) => p.y - q.y);
+      for(let k = 1; k < tags.length; k++) if(tags[k].y - tags[k - 1].y < 16) tags[k].y = tags[k - 1].y + 16;
+      this.axis = tags.map(g => ({ coordinate:() => g.y, text:() => g.text, textColor:() => '#ffffff', backColor:() => g.back, visible:() => true, tickVisible:() => true }));
+    }
+    priceAxisViews() { return this.axis }
     paneViews() { return [this.view] }
     update() { if(this.req) this.req() }
     draw(target) {
@@ -1055,7 +1085,8 @@ export function initIndicators(ctx: Ctx) {
         if(i < 0) return;
         const x = ts.logicalToCoordinate(i), y = pt.series.priceToCoordinate(a[i]);
         if(x === null || y === null || x < 0) return;
-        tags.push({ x, y, t:pt.o.label, c:inst.style.out[pt.o.k].color });
+        const H = ctx.invHL, dim = !!H?.size && pt.o.k !== 'total' && !H.has(pt.o.label);   // highlighted brokers: the others' tags faded
+        tags.push({ x, y, t:pt.o.label, c:dim ? alpha(inst.style.out[pt.o.k].color, .3) : inst.style.out[pt.o.k].color });
       });
       if(!tags.length) return;
       tags.sort((p, q) => p.y - q.y);
@@ -1173,6 +1204,23 @@ export function initIndicators(ctx: Ctx) {
     inst.params = { ...inst.params, ...growParams(next, g.token, SYMBOL) };
     if(list.includes(inst)) save();
   };
+  /* the user 2026-12-07 ("klik brokernya, maka akan highlight broker yang di overlay. CTRL klik kiri juga menambah broker
+     yang di highlight"; "3. OK": the others faded, a click on the same one or Esc clears, every place the broker is drawn,
+     not saved): ctx.invHL, read by refreshMulti (the line's width and opacity), EndLabels (its tag and axis badge) and
+     the boxes (the row) */
+  ctx.invHL = new Set<string>();
+  const setHL = (code: string | null, add = false) => {
+    const H = ctx.invHL!;
+    if(code === null) { if(!H.size) return; H.clear() }
+    else if(add) { if(H.has(code)) H.delete(code); else H.add(code) }
+    else if(H.size === 1 && H.has(code)) H.clear();
+    else { H.clear(); H.add(code) }
+    list.forEach(i => { if(i.def.grow || i.def.endLabels) { if(i.disp) refreshMulti(i); i.endPrim?.update?.(); if(i.box && !i.box.hidden) paintBox(i) } });
+  };
+  ctx.setInvHL = setHL;
+  /* Esc clears the highlight unless a dialog is open; the dialog's backdrop is always in the page, hidden when closed, so
+     only a shown one counts (the guard of the pane's Escape above; the look check's FL52 steps found Esc did nothing) */
+  addEventListener('keydown', (e: KeyboardEvent) => { if(e.key === 'Escape' && ctx.invHL?.size && !document.querySelector(OPEN_DIALOG)) setHL(null) });
   /** a change the user made to a growing list (Keep, ×, Auto, a pick, the Settings list): one step of the undo timeline */
   const setGrow = (inst, f: (l: GrowList) => GrowList) => {
     const g = inst.def.grow; if(!g) return;
@@ -1236,7 +1284,11 @@ export function initIndicators(ctx: Ctx) {
         const s = inst.style.out[pt.o.k], v = inst.disp[pt.o.k][at];
         if(!s.on || pt.o.hidden || v === null || v === undefined) return '';
         /* EXEC-TERMINAL-INV-UI: a broker the rule added carries its "auto" mark; a click keeps it (FL23, FL52) */
-        const am = many && inst.raw?._auto?.includes(pt.o.label) ? `<button type="button" class="ind-am" data-act="keep" data-b="${pt.o.label}" aria-label="${pt.o.label} was added by the rule: keep it" title="Added by the rule (4 + 3) for a period in view. Click to keep ${pt.o.label}">auto</button>` : '';
+        const am = many && inst.raw?._auto?.includes(pt.o.label) ? `<button type="button" class="ind-am" data-act="keep" data-b="${pt.o.label}" aria-label="${pt.o.label} was added automatically: keep it" title="Added automatically. Click to keep ${pt.o.label}">A</button>` : '';
+        /* the user 2026-12-07 ("hilangkan yang saya kotakin, tidak perlu ada value indicatornya karna akan terlalu panjang"):
+           a growing broker list names no broker values in its legend. FL52 lists its brokers in its box, so its legend is
+           the title alone; FL23 (no box) names its brokers with their A mark (Keep), without values; its Total keeps its value */
+        if(inst.def.grow && pt.o.k !== 'total') return inst.def.box || !many ? '' : `<span style="color:${s.color === '#171717' ? 'var(--text)' : s.color}"><i class="ind-ok">${pt.o.label}</i>${am}</span>`;
         if(late) return many && inst.raw?._labels?.includes(pt.o.label) ? `<span style="color:${s.color === '#171717' ? 'var(--text)' : s.color}"><i class="ind-ok">${pt.o.label}</i>${am}</span>` : '';
         const prev = inst.disp[pt.o.k][i - 1];
         const c = pt.kind === 'marker' ? (v === 1 ? s.color : 'var(--text-3)') : pt.o.quad ? quadColor(s, pt.o, v) : pt.kind === 'strip' || pt.kind === 'cells' ? (v >= 0 ? s.color : s.color2) : pt.kind === 'seg' || pt.kind === 'dots' ? (dir && dir[i] === -1 ? s.color2 : s.color)

@@ -65,7 +65,10 @@ CONSTANTS = (('SCHEMA', 'versi format file'),
              ('Z_BASE', 'pembanding z-score: jumlah 5 sesi pada tanggal sebelumnya'),
              ('Z_MIN', 'pembanding minimal; kurang dari ini z dan persentil kosong'),
              ('PRICE_DIGITS', 'desimal harga dan close leaderboard-nonreg; premi dihitung dari keduanya yang sudah dibulatkan'))
-WORKER_CONSTANTS = (('WINDOW', 'tanggal broker yang dipegang worker (seri harian grup dan rentang Custom)'),
+WORKER_CONSTANTS = (('WINDOW', 'tanggal broker yang dipegang worker bila leaderboard-day tidak membawa `history` (file '
+                               'sejak UD153 membawa NONREG_SESSIONS: seri harian grup dan rentang Custom)'),
+                    ('HISTORY_MAX', 'batas atas `history` yang diterima worker (penjaga memori, sekitar 0,45 MB per tanggal); '
+                                    'batas bawahnya Z_BASE + Z_WINDOW'),
                     ('Z_WINDOW', 'sesi yang dijumlah z-score'), ('Z_BASE', 'pembanding z-score'),
                     ('Z_MIN', 'pembanding minimal'), ('TOP_N', 'broker teratas'),
                     ('MAX_CODES', 'broker pilihan per grup'), ('LB_CACHE', 'jawaban yang disimpan (gzip)'),

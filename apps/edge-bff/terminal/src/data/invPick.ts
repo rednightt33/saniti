@@ -1,4 +1,4 @@
-/* EXEC-INV-AUTO (user 2026-12-07, "B, B"; EXEC-TERMINAL-INV-UI): Broker inventory's default brokers, "4 penggerak + 3
+/* EXEC-INV-AUTO (user 2026-12-07, "B, B"; EXEC-TERMINAL-INV-UI): Broker inventory's default brokers, "3 penggerak + 2 (was 4 + 3)
    penjual", for the Terminal's right panel, FL52 and FL23. The rule itself (the pool, the Corr. of Broker P&L, the movers,
    the sellers, the fill) is calc/invPick.ts, one implementation the Backtest's point-in-time FL23 shares; this module
    feeds it the panel's broker sessions and closes, and holds the list rules of the three places (`growList`: the
@@ -7,7 +7,7 @@ import type { BrokerRow } from './types';
 import { viewFollower, type FollowOptions } from '../app/viewFollow';
 import { InvPick, closeReturn, type PickOptions, type PickResult } from '../calc/invPick';
 
-export { POOL, MOVERS, SELLERS, PICK_MAX, corrDaily, type PoolRow, type PickResult } from '../calc/invPick';
+export { POOL, MOVERS, SELLERS, PICK_MAX, LIST_MAX, corrDaily, type PoolRow, type PickResult } from '../calc/invPick';
 
 /** the daily price sessions, oldest first (the closes the Corr. reads) */
 export interface PriceDays { d: string[]; c: number[] }
@@ -67,13 +67,17 @@ export const sameList = (a: readonly string[], b: readonly string[]) => a.length
    - `auto.add`: the brokers the rule added, in the order added, after the saved ones;
    - `auto.off`: the brokers the user removed (dismissed): the rule does not add them again to this list.
    The list drawn is saved then added, at most `cap`. Each time the view settles (In view) or a period is picked (Select
-   on chart), `growList` runs the 4 + 3 rule's brokers of that period through it: a broker not on the list and not
+   on chart), `growList` runs the 3 + 2 rule's brokers of that period through it: a broker not on the list and not
    dismissed is added; the brokers added before stay while there is room. On a full list (user 2026-12-07, "Opsi B:
    broker 'auto' yang paling lama diganti oleh broker baru dari kriteria. Broker tersimpan tidak pernah tersentuh. Panel
    jadi benar-benar mengikuti chart.") the oldest added broker the rule did not choose this time makes room for the new
    one; a saved broker never does, and an added broker the rule chose again stays. `repick` (the Auto control) empties
    the added and dismissed brokers and adds the rule's of the period again. */
-export interface AutoPart { add: string[]; off: string[] }
+/* Auto-pick (the user 2026-12-07, "4 OK": the Auto control becomes a switch, as "Select on chart"): `on` false freezes the
+   list (the view adds nothing, no added broker rotates out); switched on again it chooses again (repick). The user's own
+   edits (×, Keep, a pick) do not switch it: the rule keeps adding around the saved brokers ("Tetap hormati daftar
+   tersimpan + ... will auto add"). Absent = on. */
+export interface AutoPart { add: string[]; off: string[]; on?: boolean }
 export interface GrowList { saved: string[]; auto: AutoPart }
 export const NO_AUTO: AutoPart = Object.freeze({ add:[], off:[] }) as AutoPart;
 const uniq = (xs: Iterable<string>) => [...new Set(xs)];
@@ -84,6 +88,7 @@ export const isAuto = (l: GrowList, b: string) => !l.saved.includes(b) && l.auto
 /** the rule's brokers of a period (`picks`, in the rule's order) added to the list: not twice, not a dismissed one, while
     the list draws fewer than `cap` */
 export function growList(l: GrowList, picks: readonly string[], cap: number): GrowList {
+  if (l.auto.on === false) return l;                         // Auto-pick off: the list stays as it is
   const off = new Set(l.auto.off), add = l.auto.add.filter(b => !l.saved.includes(b)), on = new Set([...l.saved, ...add]), now = new Set(picks);
   for (const b of picks) {
     if (on.has(b) || off.has(b)) continue;
@@ -96,14 +101,18 @@ export function growList(l: GrowList, picks: readonly string[], cap: number): Gr
   }
   return { saved:[...l.saved], auto:{ add, off:[...l.auto.off] } };
 }
+/** whether Auto-pick is on (absent: on) */
+export const autoOn = (l: GrowList) => l.auto.on !== false;
+/** Auto-pick switched off: the list as it is, frozen */
+export const autoOff = (l: GrowList): GrowList => ({ saved:[...l.saved], auto:{ add:[...l.auto.add], off:[...l.auto.off], on:false } });
 /** Keep: an added broker becomes one of the user's */
 export function keepBroker(l: GrowList, b: string): GrowList {
   if (!isAuto(l, b)) return l;
-  return { saved:[...l.saved, b], auto:{ add:l.auto.add.filter(x => x !== b), off:l.auto.off } };
+  return { saved:[...l.saved, b], auto:{ ...l.auto, add:l.auto.add.filter(x => x !== b) } };
 }
 /** the user removed b (×, the filter, Settings): off the list, and not added again by the rule */
 export function dropBroker(l: GrowList, b: string): GrowList {
-  return { saved:l.saved.filter(x => x !== b), auto:{ add:l.auto.add.filter(x => x !== b), off:uniq([...l.auto.off, b]) } };
+  return { saved:l.saved.filter(x => x !== b), auto:{ ...l.auto, add:l.auto.add.filter(x => x !== b), off:uniq([...l.auto.off, b]) } };
 }
 /** the user added b: one of the user's (no longer dismissed); on a full list the oldest added broker makes room, else
     the oldest saved one (the user's own choice of a new broker) */
@@ -112,7 +121,7 @@ export function addBroker(l: GrowList, b: string, cap: number): GrowList {
   let saved = [...l.saved, b], add = l.auto.add.filter(x => x !== b);
   const off = l.auto.off.filter(x => x !== b);
   while (saved.length + add.length > cap) { if (add.length) add = add.slice(1); else saved = saved.slice(1) }
-  return { saved, auto:{ add, off } };
+  return { saved, auto:{ ...l.auto, add, off } };
 }
 /** the list after the user set it to `codes` (the filter, Settings, a window's list): the ones that left are dismissed,
     the new ones are the user's; the others keep their kind */
@@ -131,7 +140,7 @@ export const repick = (l: GrowList, picks: readonly string[], cap: number): Grow
 export function growOf(p: any, symbol: string): GrowList {
   const a = p?.brokers_auto;
   return { saved:Array.isArray(p?.brokers) ? p.brokers.filter((x: unknown) => typeof x === 'string') : [],
-    auto:a && a.t === symbol ? { add:Array.isArray(a.add) ? a.add : [], off:Array.isArray(a.off) ? a.off : [] } : NO_AUTO };
+    auto:a && a.t === symbol ? { add:Array.isArray(a.add) ? a.add : [], off:Array.isArray(a.off) ? a.off : [], ...(a.on === false ? { on:false } : {}) } : NO_AUTO };
 }
 /** user 2026-12-07 ("Opsi B: saat dibuka, ubah sekali menjadi otomatis, karena broker itu dulu bukan pilihan Anda"): an FL23
     saved before EXEC-TERMINAL-INV-UI holds the brokers the old rule froze into it when it was added (2 net buyers + 1
@@ -146,4 +155,4 @@ export function convertFrozen(p: Record<string, any>, token: string, symbol: str
 }
 /** the parameters that hold list `l` (growOf's inverse) */
 export const growParams = (l: GrowList, token: string, symbol: string) =>
-  ({ brokers:l.saved.length ? [...l.saved] : token, brokers_auto:{ t:symbol, add:[...l.auto.add], off:[...l.auto.off] } });
+  ({ brokers:l.saved.length ? [...l.saved] : token, brokers_auto:{ t:symbol, add:[...l.auto.add], off:[...l.auto.off], ...(l.auto.on === false ? { on:false } : {}) } });

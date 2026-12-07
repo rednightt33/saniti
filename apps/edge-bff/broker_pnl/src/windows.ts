@@ -9,7 +9,7 @@
    table lists; D-15 the chevron selects its stock as the switcher does, a matrix row click pins as a Broker P&L row does,
    the inventory window applies the card's hidden layers and its legend toggles them. */
 import * as M from './model.ts';
-import { S, UI, GCOL, PINS, detail, filtTxt, forgetShown, hooks, period, perLabel, resultShown, retry, type Detail } from './state.ts';
+import { S, UI, GCOL, PINS, detail, filtTxt, forgetShown, hooks, period, perLabel, resultShown, retry, viewCopy, viewRestore, type Detail, type View } from './state.ts';
 import { bgList, bgPill, bgWire, gk, pinClear, pinSync, pinToggle, pinsFor } from './groups.ts';
 import { LWZ, lwChart, type Lw } from './lw.ts';
 import { basisTag, basisText, bkTag, corrCell, corrOf, drawScatter, INV_CARD_N, invChart, invPick, invSplit, pending, scattersSelect, serOf, toggleHide, topSeg, wireTop } from './cards.ts';
@@ -25,7 +25,7 @@ type WinEl = HTMLElement & { _lwc?: Lw | null; _box?: [number, number] | null; _
 /** an open window: `F` its own filters and `t` its own stock (the user 2026-12-06, decision A and A: what is changed in a
     window stays in it, the page is not computed or drawn again; it starts from the page's at every open and goes when it
     closes; the page's own selection and search bring the next window back in line) */
-export interface Win { id: string; arg: string; el: WinEl; bd: HTMLElement; F: M.Filters; t: string | null; back: HTMLElement | null }
+export interface Win { id: string; arg: string; el: WinEl; bd: HTMLElement; F: M.Filters; t: string | null; back: HTMLElement | null; ui0: View }
 export let FW: Win | null = null;
 const FWS: Record<string, { k: string; dir: number; q: string }> = {};
 let FWBAR: { t: string | null; d: string[] } = { t: null, d: [] }, FWSPLIT = 0.5, FWCOL = 695;
@@ -64,7 +64,9 @@ export function fwClose(back = true) {
   if (!FW) return false;
   WS.keys = null; UI.INVADD = [];
   FW.el._lwc?.remove(); FW.el.remove(); FW.bd.remove();
-  const b = FW.back, wasStock = FW.id === 'stock'; FW = null;
+  // UD154: the window's view choices (Top N, the layers hidden or selected) go with it; the page's come back
+  const b = FW.back, wasStock = FW.id === 'stock', changed = viewRestore(FW.ui0); FW = null;
+  if (changed) { hooks.top(); hooks.inv() }
   if (wasStock && /^#\/stock\//i.test(location.hash)) history.replaceState(null, '', location.pathname + location.search);
   if (back && b?.isConnected) b.focus();
   return true;
@@ -85,7 +87,7 @@ export function fwOpen(id: string, arg = '') {
   const F0 = JSON.parse(JSON.stringify(S.F)) as M.Filters;
   if (id !== 'depth') { WS.keys = F0.brk.length ? [...F0.brk] : null; F0.brk = [] }
   if (id === 'stock' && !S.canCustom && F0.per === 'CUS') { F0.per = M.DEF.per; F0.cus = null }
-  FW = { id, arg, el, bd, F: F0, t: id === 'stock' ? arg : S.SEL, back };
+  FW = { id, arg, el, bd, F: F0, t: id === 'stock' ? arg : S.SEL, back, ui0: viewCopy() };
   el.classList.toggle('fw-full', big);
   fit();
   ($('.fw-x', el) as HTMLElement).onclick = () => fwClose();
