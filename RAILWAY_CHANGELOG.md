@@ -1,5 +1,39 @@
 # Railway changelog
 
+## 2026-12-07 — The beta on `3d7b8226`: the Leaderboard page (beta only, the admin), its publisher files, terminal-api routes and broker-pnl-worker module; the live site unchanged on `37ef9a05`
+
+- **The user's words (2026-12-07):** "Untuk leaderboard cukup di beta dulu for now"; "Pengisian awal riwayat Nego/Cash.
+  --> ok jalankan saja sekarang"; "B, jalankan sesuai langkah yang kamu sebutc"; "B, lanjut deploy ke beta".
+- **Before:** no deployment waiting (40 read); no active user run (`edge_jobs` 0, `orc_turns` 0); migrations
+  `20261207_001` (job `6e2d6d56`) and `20261207_050` (DRYRUN `fb5be1c2`, APPLY `cc50b5b1`) applied on dev
+  (DATABASE_CHANGELOG 2026-12-07).
+- **Order:**
+  1. **terminal-api:** CLI upload of `git archive 1f0debd1 apps/terminal-api` (the page family `leaderboard`, readable by
+     the gateway and broker-pnl-worker keys): `41b38f39` SUCCESS; both sites' `/ready` 200.
+  2. **broker-pnl-worker:** the first upload `63c8bf9e` FAILED at build (the Dockerfile only at the upload's root, while
+     the service builds `apps/broker-pnl-worker/Dockerfile`; the running worker untouched); the second, a repository-root
+     layout of `1f0debd1` with the Dockerfile at its path, **`400f0a41`** SUCCESS. Broker P&L refresh as before (204
+     days, as of 2026-11-09); after the publisher run `leaderboard_refresh` 300 broker days, 135.5 MB, 30.5 s, rss 353 MB
+     (limit 1 GB).
+  3. **terminal-publisher:** `TERMINAL_PUBLISH_MODE=leaderboard` (API `variableUpsert`, skipDeploys; read back), CLI
+     upload `7c3326e3` (`3d7b8226`; an upload a moment earlier, `584c30f0`, was replaced) SUCCESS, Run Now 07:52:06 UTC:
+     `leaderboard` built 3 files (2.34 MB, 108.7 s): `leaderboard-day` 844 stocks, `leaderboard-nonreg` 39,042 rows,
+     `leaderboard-nonreg-recent` 7,142 rows; `nonreg_plan` one statement through
+     `Feature_05_Foreign_Domestic_Broker_Detail_nonregular_idx` over 312 dates; `done` after 132 s. Then
+     `TERMINAL_PUBLISH_MODE=daily` (read back) and upload `8790141b` SUCCESS, no run; cron `0,30 0,1,12 * * *` kept.
+  4. **`main` `11928b78` → `3d7b8226`** (fast-forward): `edge-bff` `5a44ac26` SUCCESS on `3d7b8226`, `telegram-monitor`
+     `3a9e2691` SUCCESS (the new `leaderboard` stage); the other services SKIPPED.
+  5. **Postgres restart** (a manual publisher run): `scripts/restart_postgres.py --apply` at 07:57 UTC, deployment
+     `387a3c04`, from 1.98 GB, 11 s; both sites' `/ready` 200.
+- **Checks (no sign-in):** the beta `/version` `3d7b8226`, `/leaderboard` 200, `/api/v1/leaderboard/index` 401 without a
+  session; the live site `/version` `37ef9a05`, `/leaderboard` and `/api/v1/leaderboard/index` 404, `hidden_tabs`
+  `admin`, `monitor` (its older code knows no Leaderboard; after a later `live` move, `principal.BETA_ONLY_PAGES` hides
+  it). The page signed in as the admin is not checked by the agent (no owner credentials read).
+- **The live site:** unchanged on `37ef9a05`; it shares terminal-api (a new page family nobody on it reads), the publisher
+  (three new files), broker-pnl-worker (a new module) and the new Feature 05 index (Regular reads unchanged).
+- **Rollback:** edge-bff redeploy `d293638f` (`11928b78`); terminal-api and the worker redeploy their previous
+  deployments; the publisher's Leaderboard files are ignored by every older reader.
+
 ## 2026-12-07 — Dev Postgres: migration 20261207_001 (the non-regular partial index of Feature 05) by an orc-test-runner job, then a Postgres restart; no service deployed
 
 - **The user's words (2026-12-07):** "B, jalankan sesuai langkah yang kamu sebutc" (EXEC-LEADERBOARD option B).

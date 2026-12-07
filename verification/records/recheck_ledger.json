@@ -17590,7 +17590,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-LEADERBOARD",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "errors": [],
    "recheck_action": "",
    "status": "to_check",
@@ -17605,7 +17605,11 @@
     "37f02224",
     "f049bfa7",
     "68e178a0",
-    "e102cdfd"
+    "e102cdfd",
+    "b752dcac",
+    "85caaa23",
+    "2a0acd73",
+    "30802007"
    ],
    "fix_note": "apps/terminal-publisher/leaderboard.py, apps/terminal-api, apps/broker-pnl-worker/src/leaderboard.ts, lb-thread.ts, LEADERBOARD_FORMULAS.md",
    "author_test": "publisher 347, terminal-api 204, worker 27, formulas and generated-file tests 44 (the agent); worker 27, formulas doc and records 27 after the merge",
@@ -17617,7 +17621,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-LEADERBOARD",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "errors": [],
    "recheck_action": "",
    "status": "to_check",
@@ -17630,7 +17634,9 @@
    "fix_commits": [
     "c4fcd05b",
     "113433d9",
-    "92d8ac92"
+    "92d8ac92",
+    "b752dcac",
+    "2a0acd73"
    ],
    "fix_note": "apps/edge-bff/leaderboard, apps/edge-bff/app/leaderboard.py, principal.py, static shell, catalog/releases.json, migration 20261207_050 (not applied)",
    "author_test": "page vitest 39, edge-bff pytest 225 (13 new), look check 22 steps at 844 stocks (the agent); page vitest 35 + 4 skipped after the merge",

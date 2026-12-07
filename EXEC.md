@@ -19728,5 +19728,14 @@ di Feature 05, C tabel baru. User 2026-12-07: "B, jalankan sesuai langkah yang k
 ingatan; (3) deploy Leaderboard ke beta. Pertanyaan ukuran file di browser (A 1 file 1,5 MB, B dipecah sekitar 0,5 MB saat
 tab dibuka) masih terbuka.
 
-**Status:** build berjalan. Deploy menunggu perbaikan Terminal
+**Pecah file Nego + Cash (pilihan B, user 2026-12-07: "B, lanjut deploy ke beta"):** `leaderboard-nonreg-recent`
+(60 tanggal broker + total pasar dan total per saham untuk b1/b3, 0,53 MB gzip) dibaca saat tab dibuka;
+`leaderboard-nonreg` (1 tahun, 1,66 MB) hanya untuk Custom yang lebih tua atau filter broker/kelas di tab itu.
+
+**Status:** di beta sejak 2026-12-07 (`3d7b8226`, RAILWAY_CHANGELOG); situs live tidak menampilkannya
+(`BETA_ONLY_PAGES`). Diuji oleh pembuatnya saja (RECHECK.md, `feature/leaderboard-data`, `feature/leaderboard-page`).
+Bagian terbuka (pemilik: agen sesi ini; pemicu: cek pertama fitur ini atau permintaan user):
+- broker-pnl-worker memegang 300 tanggal broker, tab Nego memegang 312: Custom yang mulai di 12 tanggal tertua mendapat
+  angka barisnya, tetapi "share of value" b2/b3 dari worker ditolak untuk rentang itu.
+- Halaman dengan sesi admin belum diperiksa oleh agen (tanpa kredensial pemilik); user membuka `/leaderboard` di beta. Deploy menunggu perbaikan Terminal
 (user: "once perbaikan terminal done, bisa kita deploy dulu nanti").
