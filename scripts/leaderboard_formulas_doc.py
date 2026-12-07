@@ -62,11 +62,13 @@ CONSTANTS = (('SCHEMA', 'versi format file'),
              ('NONREG_INDEX', 'indeks parsial baris non-regular Feature 05 (migrasi 20261207_001)'),
              ('Z_WINDOW', 'sesi yang dijumlah z-score'),
              ('Z_BASE', 'pembanding z-score: jumlah 5 sesi pada tanggal sebelumnya'),
-             ('Z_MIN', 'pembanding minimal; kurang dari ini z dan persentil kosong'))
+             ('Z_MIN', 'pembanding minimal; kurang dari ini z dan persentil kosong'),
+             ('PRICE_DIGITS', 'desimal harga dan close leaderboard-nonreg; premi dihitung dari keduanya yang sudah dibulatkan'))
 WORKER_CONSTANTS = (('WINDOW', 'tanggal broker yang dipegang worker (seri harian grup dan rentang Custom)'),
                     ('Z_WINDOW', 'sesi yang dijumlah z-score'), ('Z_BASE', 'pembanding z-score'),
                     ('Z_MIN', 'pembanding minimal'), ('TOP_N', 'broker teratas'),
-                    ('MAX_CODES', 'broker pilihan per grup'), ('LB_CACHE', 'jawaban yang disimpan per jenis'))
+                    ('MAX_CODES', 'broker pilihan per grup'), ('LB_CACHE', 'jawaban yang disimpan (gzip)'),
+                    ('LB_GZIP_LEVEL', 'tingkat gzip jawaban, sekali per jawaban'))
 SHARED = ('Z_WINDOW', 'Z_BASE', 'Z_MIN', 'TOP_N')
 
 

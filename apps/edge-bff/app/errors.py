@@ -56,6 +56,9 @@ MESSAGES = {
     'RUN_IN_PROGRESS': 'Another question is still being answered. Wait for it to finish or stop it first.',
     'SUBMISSION_CONFLICT': 'This request was already sent with different content. Send it again as a new request.',
     'QUEUE_FULL': 'Too many requests are waiting. Wait for one to finish, then try again.',
+    # check C1207-C01: a computing service's queue is full (the broker-pnl-worker's or terminal-api's 429 busy); not a plan
+    # limit, so it never says to upgrade (words names the wait and whose requests fill it)
+    'BUSY': 'Many requests are being computed right now. Wait a few seconds, then try again.',
     'BACKTEST_NOT_READY': 'Backtests are not available right now. Wait a moment, then try again.',
     'BACKTEST_NOT_FOUND': 'This backtest was not found.',
     'RESULT_INTEGRITY': 'This result could not be read back correctly. Run the backtest again.',
@@ -131,10 +134,12 @@ def display_name(capability):
 
 
 class Refusal(Exception):
-    """A refusal in the contract's shape, raised from a dependency or a handler."""
+    """A refusal in the contract's shape, raised from a dependency or a handler. `message` replaces the code's sentence
+    (words) only when a relay has the person's own sentence for this refusal (check C1207-C02: a worker's `say`, checked
+    by terminal_access.said); otherwise the code's sentence stands."""
 
-    def __init__(self, status, code, details=None, headers=None):
-        self.status, self.code, self.details, self.headers = status, code, details or {}, headers
+    def __init__(self, status, code, details=None, headers=None, message=None):
+        self.status, self.code, self.details, self.headers, self.message = status, code, details or {}, headers, message
         super().__init__(code)
 
 
@@ -252,6 +257,13 @@ def words(code, status, details=None):
             # the uploads one account starts in an hour, refused ones too (throttle.SUPPORT_UPLOAD)
             return f'Too many messages were started from this account in the last hour. Wait {wait or "a while"}, then send yours again.'
         return f'Too many attempts. Wait {wait or "a while"}, then try again.'
+    elif code == 'BUSY':
+        # check C1207-C01: a service computing for many requests at once (details.lane: 'account' when the person's own
+        # requests fill their lane), never a plan limit
+        wait = wait_words(d.get('retry_after_s')) or 'a few seconds'
+        if d.get('lane') == 'account':
+            return f'Several of your requests are still being computed. Try again in {wait}.'
+        return f'Many requests are being computed right now. Try again in {wait}.'
     elif code == 'MFA_LOCKED' and d.get('step_up') is True:
         # Phase 4, the admin page's code step on the beta: the code locks on both sites (one authenticator, one count)
         return ('Too many wrong authenticator codes, so codes are locked on both sites for now. Wait 24 hours, reset your '
@@ -290,9 +302,9 @@ def plan_cap(capability, allowed, needed):
     return 'LIMIT_REACHED', 403, words('LIMIT_REACHED', 403, details), details
 
 
-def refusal(status, code, details=None, headers=None):
+def refusal(status, code, details=None, headers=None, message=None):
     return JSONResponse(status_code=status, headers=headers, content={'error': {
-        'code': code, 'message': words(code, status, details), 'details': details or {}}})
+        'code': code, 'message': message or words(code, status, details), 'details': details or {}}})
 
 
 def failure_class(e):

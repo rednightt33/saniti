@@ -18,6 +18,7 @@ import dataclasses
 import gzip
 import hashlib
 import json
+import types
 from pathlib import Path
 
 import httpx
@@ -54,6 +55,8 @@ FAMILIES = {
 class LbApi(FakeApi):
     """terminal-api's leaderboard and overview families and their bucket; the broker-pnl-worker's two routes."""
     worker_calls = []
+    gzipped = True                                       # the worker gzips its answers (C1207-C01)
+    refusals = {}                                        # a group key -> (status, body, headers) the worker answers
 
     def __init__(self, timeout=None, **kw):
         super().__init__(timeout)
@@ -71,14 +74,39 @@ class LbApi(FakeApi):
         if url.startswith(WORKER_URL):
             body = json.loads(content)
             LbApi.worker_calls.append({'url': url, 'body': body})
+            if body.get('group') in LbApi.refusals:
+                status, doc, hdrs = LbApi.refusals[body['group']]
+                return httpx.Response(status, json=doc, headers=hdrs)
             if body.get('group') == 'f|sel||ZZ|all':
                 return httpx.Response(400, json={'error': 'invalid_request', 'message': 'unknown broker code ZZ'})
             return httpx.Response(200, json={'as_of': '2026-11-09', **body, 'api_key': PLANTED, 'note': 'http://terminal-api.railway.internal:8080/x'})
         return super().answer(method, url, content)
 
-    def stream(self, method, url, params=None, headers=None):
+    def stream(self, method, url, params=None, headers=None, content=None):
+        if url.startswith(WORKER_URL):
+            # the worker's answer as it sends it (C1207-C01): its JSON gzipped when the caller takes gzip
+            FakeApi.calls.append({'method': method, 'url': url, 'params': {}, 'body': content, 'headers': dict(headers or {})})
+            answer = self.answer(method, url, content)
+            gz = 'gzip' in (headers or {}).get('accept-encoding', '') and answer.status_code == 200 and LbApi.gzipped
+            body = gzip.compress(answer.content, mtime=0) if gz else answer.content
+            hdrs = httpx.Headers({**dict(answer.headers), **({'content-encoding': 'gzip'} if gz else {})})
+
+            class Raw:
+                status_code = answer.status_code
+                headers = hdrs
+
+                async def __aenter__(self):
+                    return self
+
+                async def __aexit__(self, *exc):
+                    return False
+
+                async def aiter_raw(self):
+                    for k in range(0, len(body), 4096):
+                        yield body[k:k + 4096]
+            return Raw()
         if not url.startswith('https://bucket.example/'):
-            return super().stream(method, url, params, headers)
+            return super().stream(method, url, params, headers, content)
         FakeApi.calls.append({'method': method, 'url': url, 'params': {}, 'body': None, 'headers': dict(headers or {})})
         fam, name = url.rsplit('/', 2)[1:]
         body = FAMILIES[fam][name]
@@ -101,7 +129,7 @@ class LbApi(FakeApi):
 @pytest.fixture
 def lb_api(api, monkeypatch):
     monkeypatch.setattr(httpx, 'AsyncClient', LbApi)
-    LbApi.worker_calls = []
+    LbApi.worker_calls, LbApi.gzipped, LbApi.refusals = [], True, {}
     return LbApi
 
 
@@ -192,6 +220,115 @@ def test_the_group_route_needs_csrf_and_relays_the_workers_answer_without_privat
     # the worker's refusal is relayed with its reason, never as the page's sign-in or plan
     r = gw.post('/api/v1/leaderboard/group', headers=h, json={'group': 'f|sel||ZZ|all'})
     assert r.status_code == 400 and r.json()['error']['code'] == 'INVALID_INPUT' and r.json()['error']['details']['reason'] == 'invalid_request'
+
+
+RANGE_SAY = 'The range starts before 2025-08-13, the oldest broker date the Leaderboard holds. Pick a start on or after 2025-08-13.'
+
+
+def test_a_worker_refusal_reaches_the_page_with_its_sentence_for_the_person(gw):
+    """C1207-C02: the worker's `say` (the dates a range may take, the unknown broker code) is the refusal's reason and its
+    message; its code moves to details.code. A sentence with markup, a quote or a name of the system is dropped (the code
+    stays the reason, the message the generic one)."""
+    h = login(gw)
+    unknown = 'Unknown broker codes QQ, ZZ. Pick brokers from the broker list.'
+    LbApi.refusals = {
+        'f|sel||QQZZ|all': (400, {'error': 'invalid_request', 'message': 'Check the listed fields.', 'say': unknown,
+                                  'fields': [{'field': 'group', 'problem': 'unknown broker code(s) QQ, ZZ: leaderboard-day brokers.code'}]}, {}),
+        'd|sel||QQ|all': (400, {'error': 'invalid_request', 'say': 'Pick <b>codes</b> from leaderboard-day brokers.code.',
+                                'fields': [{'field': 'group', 'problem': 'x'}]}, {}),
+        'd|sel||QZ|all': (400, {'error': 'invalid_request', 'say': 'The worker holds 300 dates on http://x.railway.internal',
+                                'fields': [{'field': 'group', 'problem': 'x'}]}, {}),
+    }
+    r = gw.post('/api/v1/leaderboard/group', headers=h, json={'group': 'f|sel||ZZQQ|all'})
+    err = r.json()['error']
+    assert r.status_code == 400 and err['code'] == 'INVALID_INPUT' and err['message'] == unknown
+    assert err['details'] == {'reason': unknown, 'code': 'invalid_request', 'fields': ['group']}
+    for key in ('d|sel||QQ|all', 'd|sel||QZ|all'):
+        err = gw.post('/api/v1/leaderboard/group', headers=h, json={'group': key}).json()['error']
+        assert err['details'] == {'reason': 'invalid_request', 'fields': ['group']}, key
+        assert err['message'] == 'Some fields are not valid. Check them and try again.'
+    # the Custom route's range refusal the same way (the worker's oldest broker date)
+    from app import terminal_access
+    refused = terminal_access.refused_answer(400, {'error': 'invalid_request', 'say': RANGE_SAY, 'fields': [{'field': 'from'}]},
+                                             {}, 'w', worker=True)
+    assert refused.message == RANGE_SAY and refused.details == {'reason': RANGE_SAY, 'code': 'invalid_request', 'fields': ['from']}
+    # terminal-api's prose never reaches the page, whatever field it is in
+    plain = terminal_access.refused_answer(400, {'error': 'invalid_request', 'say': RANGE_SAY, 'fields': [{'field': 'from'}]}, {}, 't')
+    assert plain.message is None and plain.details == {'reason': 'invalid_request', 'fields': ['from']}
+
+
+def test_a_full_worker_queue_is_busy_with_its_wait_never_a_plan_limit(gw):
+    """C1207-C01 and D03: the worker's 429 busy (its queue, or the account's lane) answers 429 BUSY with Retry-After and the
+    wait in the message; never LIMIT_REACHED "your plan's limit ... upgrade". terminal-api's busy gate the same."""
+    h = login(gw)
+    LbApi.refusals = {'f|sel||AK|all': (429, {'error': 'busy', 'message': 'x', 'retry_after_s': 5, 'lane': 'account'}, {'retry-after': '5'}),
+                      'd|sel||AK|all': (429, {'error': 'busy', 'message': 'x', 'retry_after_s': 7, 'lane': 'all'}, {'retry-after': '7'})}
+    r = gw.post('/api/v1/leaderboard/group', headers=h, json={'group': 'f|sel||AK|all'})
+    assert r.status_code == 429 and r.headers['retry-after'] == '5' and r.json()['error']['code'] == 'BUSY'
+    assert r.json()['error']['message'] == 'Several of your requests are still being computed. Try again in 5 seconds.'
+    r = gw.post('/api/v1/leaderboard/group', headers=h, json={'group': 'd|sel||AK|all'})
+    assert r.json()['error']['message'] == 'Many requests are being computed right now. Try again in 7 seconds.'
+    assert 'plan' not in r.text and 'upgrade' not in r.text
+    from app import terminal_access
+    gate = terminal_access.refused_answer(429, {'error': 'busy', 'retry_after_s': 10}, {}, 'terminal-api broker_pnl/custom')
+    assert (gate.code, gate.details) == ('BUSY', {'retry_after_s': 10})
+    quota = terminal_access.refused_answer(429, {'error': 'quota_exceeded', 'quota': 'files_per_hour', 'limit': 60, 'retry_after_s': 9}, {}, 't')
+    assert quota.code == 'LIMIT_REACHED' and quota.details['limit'] == 'terminal.files_per_hour'   # a plan quota stays one
+
+
+def test_a_clean_worker_answer_goes_on_as_its_bytes_never_parsed(gw, monkeypatch):
+    """C1207-C01: the worker's gzip answer is not parsed, walked, written and compressed again on the event loop: its
+    bytes reach the page as they came when they hold nothing public_data would change; an answer that holds one is
+    parsed and filtered (in a thread)."""
+    from app import client
+    h = login(gw)
+    seen = []
+    real = client.page_json
+    monkeypatch.setattr(lb, 'page_json', lambda raw, gz, *a: seen.append((raw, gz)) or real(raw, gz, *a))
+
+    def no_parse(*a, **k):
+        raise AssertionError('a clean answer was parsed')
+    LbApi.refusals = {}
+    original = LbApi.answer
+
+    def clean(self, method, url, content):
+        if url.startswith(WORKER_URL):
+            LbApi.worker_calls.append({'url': url, 'body': json.loads(content)})
+            return httpx.Response(200, json={'as_of': '2026-11-09', 'group': 'f|all|||inst', 'daily': {'fnet': {'BBCA': [1, None, -2]}}})
+        return original(self, method, url, content)
+    monkeypatch.setattr(LbApi, 'answer', clean)
+    monkeypatch.setattr(client, 'json', types.SimpleNamespace(loads=no_parse, dumps=json.dumps))   # client.py's json only
+    r = gw.post('/api/v1/leaderboard/group', headers=h, json={'group': 'f|all|||inst'})
+    monkeypatch.undo()
+    assert r.status_code == 200 and r.json()['daily'] == {'fnet': {'BBCA': [1, None, -2]}}
+    raw, gz = seen[-1]
+    assert gz is True and r.headers['content-encoding'] == 'gzip'
+    # page_json hands back the very bytes it was given
+    assert client.page_json(raw, True, 1 << 20, 0)[0] is raw
+    plain = b'{"a":1}'
+    assert client.page_json(plain, False, 1 << 20, 1 << 10) == (plain, False)
+    for unsafe in (b'{"Token":"x","a":1}', b'{"a":"http://w.railway.internal:8080"}', b'{"a":"\\u0074oken"}'):
+        body, packed = client.page_json(unsafe, False, 1 << 20, 1 << 10)
+        assert body != unsafe and b'railway.internal' not in body and b'"Token"' not in body, unsafe
+    assert client.page_json(b'[1]', False, 1 << 20, 0) is None and client.page_json(b'xx', True, 1 << 20, 0) is None
+    assert client.page_json(gzip.compress(b'{"a":"' + b'x' * 5000 + b'"}'), True, 1000, 0) is None      # past the cap
+
+
+def test_the_overview_files_refusals_name_this_route_and_its_names(gw):
+    """C1207-C05 (b): the Overview files served under the Leaderboard name this route and its three names, never the
+    Overview's own route or a name this route refuses."""
+    login(gw)
+    r = gw.get('/api/v1/leaderboard/overview/file/overview-day-2026-11-09')
+    m = r.json()['error']['message']
+    assert r.status_code == 400 and 'GET /api/v1/leaderboard/overview/index' in m and 'overview-day' not in m
+    assert 'overview-meta, overview-series, overview-stocks' in m
+    r = gw.get('/api/v1/leaderboard/overview/file/overview-meta?sha=' + 'a' * 64)
+    assert r.status_code == 409 and '/api/v1/leaderboard/overview/index' in r.json()['error']['message']
+    r = gw.get('/api/v1/leaderboard/overview/file/overview-meta?sha=xyz')
+    assert r.status_code == 400 and '/api/v1/leaderboard/overview/index' in r.json()['error']['message']
+    # the Overview's own route keeps its own texts
+    r = gw.get('/api/v1/overview/file/overview-foo')
+    assert r.status_code == 400 and 'GET /api/v1/overview/index' in r.json()['error']['message']
 
 
 def test_the_custom_route_checks_its_dates_and_its_group(gw):

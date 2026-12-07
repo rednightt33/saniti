@@ -482,7 +482,7 @@ def create_app(settings=None, store=None, orc=None):
 
     @app.exception_handler(Refusal)
     async def refused(_, exc):
-        return refusal(exc.status, exc.code, exc.details, exc.headers)
+        return refusal(exc.status, exc.code, exc.details, exc.headers, getattr(exc, 'message', None))
 
     @app.exception_handler(Exception)
     async def unexpected(_, exc):

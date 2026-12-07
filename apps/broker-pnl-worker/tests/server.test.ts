@@ -75,6 +75,9 @@ test('the aggregate answers terminal-api\'s shape, rounded as Python rounds, and
     assert.equal(r.body.rows[0][5], pyRound(want[0].netV, 0)); assert.equal(r.body.rows[0].at(-1), want[0].sides);
     const again = await call(base, 'POST', '/v1/aggregate', { ...ask, brokers: ['AA', 'CA-F'] }, H(OWNER_B));
     assert.equal(again.body.cached, true); assert.deepEqual(again.body.rows, r.body.rows);
+    // check C1207-C01: written and compressed once; a cached answer is the same bytes but its `cached` tail
+    assert.equal(r.headers.get('content-encoding'), 'gzip'); assert.equal(again.headers.get('content-encoding'), 'gzip');
+    assert.equal(again.text.replace('"cached":true}', '"cached":false}'), r.text);
     assert.equal(logs.events('aggregate').length, 1);
     // a wrong body names every field and what it takes (terminal-api's 400 invalid_request)
     const bad = await call(base, 'POST', '/v1/aggregate', { period: '2Y', show: 'flat', brokers: ['y'], extra: 1 }, H());
@@ -111,6 +114,15 @@ test('a Custom range answers terminal-api\'s shape; one too long is refused with
     assert.deepEqual(r.body.stocks.columns, ['ticker', 'prev_close', 'last_close', 'close', 'traded_value']);
     const again = await call(base, 'POST', '/v1/custom', { from, to }, H(OWNER_B));
     assert.equal(again.body.cached, true); assert.deepEqual(again.body.rows, r.body.rows);
+    // check C1207-C01: packed once (a Custom answer is tens of MB), the cached one differs only in its `cached` tail, and
+    // a caller that takes no gzip gets the same JSON
+    assert.equal(again.headers.get('content-encoding'), 'gzip');
+    assert.equal(again.text.replace('"cached":true}', '"cached":false}'), r.text);
+    const plain = await call(base, 'POST', '/v1/custom', { from, to }, { ...H(OWNER_B), 'accept-encoding': 'identity' });
+    assert.equal(plain.headers.get('content-encoding'), null); assert.equal(plain.text, again.text);
+    // check C1207-C01: written and compressed once; a cached answer is the same bytes but its `cached` tail
+    assert.equal(r.headers.get('content-encoding'), 'gzip'); assert.equal(again.headers.get('content-encoding'), 'gzip');
+    assert.equal(again.text.replace('"cached":true}', '"cached":false}'), r.text);
     const long = await call(base, 'POST', '/v1/custom', { from: S[0], to: S[99] }, H());
     assert.equal(long.status, 400); assert.equal(long.body.error, 'custom_range_too_long');
     assert.match(long.body.message, new RegExp(`the earliest with this \`to\` is ${S[99 - 62]}`));

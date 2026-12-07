@@ -68,7 +68,7 @@ from fastapi import Depends, Request
 from fastapi.responses import JSONResponse, Response
 
 from . import catalog, pnl_criteria, terminal_access, wake
-from .client import PRIVATE_KEYS, public_data
+from .client import page_json, post_raw, public_data, refusal_json
 from .config import BETA, LIVE
 from .errors import Refusal, refusal
 from .pages import PageFiles
@@ -104,10 +104,9 @@ GZIP_ABOVE = 64 * 1024                 # a relayed JSON answer larger than this 
 TIMEOUT, CUSTOM_TIMEOUT = 30, 75       # seconds; terminal-api's custom query may take 60 s (CONTRACT.md section 5)
 # The beta's Custom answer is large (dev job f0630e2c: 27 MB for 3M, 76 MB for YTD): parsing it here would hold millions
 # of numbers as Python objects (hundreds of MB). It goes to the page as its bytes when nothing in them is what
-# client.public_data would change: a private key (case-insensitive, as public_data compares k.lower()), an internal
-# address, or a \u escape (which could spell either); any other answer is parsed and filtered as every relay is.
-UNSAFE_BYTES = re.compile(rb'"(?:' + b'|'.join(re.escape(k.encode()) for k in sorted(PRIVATE_KEYS)) + rb')"\s*:'
-                          rb'|railway\.internal|\\u', re.I)
+# client.public_data would change (client.public_bytes: a private key, any case, an internal address, a unicode escape);
+# any other answer is parsed and filtered as every relay is. Check C1207-C01: the aggregate takes the same way, in a
+# thread (client.page_json), so neither answer is parsed, walked, written and compressed on the event loop.
 RAW_GZIP_LEVEL = 1                     # the Custom answer's gzip: fast over tens of MB (the page is the beta's admin)
 # EXEC-BROKER-PNL BP-SVC: the broker-pnl-worker's routes for terminal-api's two page queries, and its headers
 WORKER_ROUTES = {'broker_pnl/aggregate': '/v1/aggregate', 'broker_pnl/custom': '/v1/custom'}
@@ -342,7 +341,8 @@ class BrokerPnl:
             return terminal_access.relayed(p, status, data, headers, where)
         if 200 <= status < 300:
             return None, public_data(data)
-        return terminal_access.refused_answer(status, data, headers, f'broker-pnl-worker {where}'), None
+        # check C1207-C02: the worker's sentence for the person (a Custom period too long: the earliest start that fits)
+        return terminal_access.refused_answer(status, data, headers, f'broker-pnl-worker {where}', worker=True), None
 
     def client(self, slow=False):
         if slow:
@@ -392,30 +392,33 @@ class BrokerPnl:
             return None, failure('UNAVAILABLE', 503)
         return data, None
 
-    async def relay_raw(self, auth, p, path, body):
-        """POST as relay does, for an answer too large to parse in this process (the beta's Custom, UNSAFE_BYTES): a 2xx
-        JSON object terminal-api acknowledged (the broker-pnl-worker applies no plan: nothing to acknowledge) whose bytes
-        hold nothing public_data would change is sent to the page as it is (gzip); any other answer, a refusal included,
-        goes through relay's rule (answered)."""
-        client, url, sent, terminal = self.upstream(p, path, True)
+    async def relay_raw(self, auth, p, path, body, slow=True, gzip_above=0, level=RAW_GZIP_LEVEL):
+        """POST as relay does, for an answer not to be parsed on the event loop (the beta's Custom; the aggregate, check
+        C1207-C01): a 2xx JSON object terminal-api acknowledged (the broker-pnl-worker applies no plan: nothing to
+        acknowledge) goes to the page as its bytes when they hold nothing public_data would change, else parsed and
+        filtered by public_data, both in a thread (client.page_json; gzip at `level` above `gzip_above` bytes: every Custom
+        answer, an aggregate above GZIP_ABOVE); any other answer, a refusal included, goes through relay's rule
+        (answered)."""
+        client, url, sent, terminal = self.upstream(p, path, slow)
         try:
-            answer = await client.request('POST', url, content=json.dumps(body, separators=(',', ':')).encode(), headers=sent)
+            # the answer's bytes as sent: the worker's answer compressed once (its cache keeps it so) goes on as it is
+            got = await post_raw(client, url, json.dumps(body, separators=(',', ':')).encode(), sent, JSON_BYTES)
         except httpx.HTTPError:
             return failure('UNAVAILABLE', 503)
-        raw = answer.content
-
-        def clean():
-            return raw.lstrip()[:1] == b'{' and UNSAFE_BYTES.search(raw) is None
-        acknowledged = terminal_access.acknowledged(p, answer.headers) if terminal else True
-        if 200 <= answer.status_code < 300 and acknowledged and await asyncio.to_thread(clean):
-            packed = await asyncio.to_thread(gzip.compress, raw, RAW_GZIP_LEVEL, mtime=0)
-            return Response(packed, media_type='application/json',
-                            headers={'Content-Encoding': 'gzip', 'Cache-Control': 'private, no-store'})
-        try:
-            data = answer.json()
-        except ValueError:
-            data = None
-        refused, data = self.answered(p, answer.status_code, data, answer.headers, path, terminal)
+        if got is None:
+            return failure('UNAVAILABLE', 503)
+        status, headers, raw, gzipped = got
+        acknowledged = terminal_access.acknowledged(p, headers) if terminal else True
+        if 200 <= status < 300 and acknowledged:
+            out = await asyncio.to_thread(page_json, raw, gzipped, JSON_BYTES, gzip_above, level)
+            if out is None:
+                return failure('UNAVAILABLE', 503)
+            body_, packed = out
+            return Response(body_, media_type='application/json',
+                            headers={'Cache-Control': 'private, no-store', **({'Content-Encoding': 'gzip'} if packed else {})})
+        # a refusal (small), or a 2xx terminal-api did not acknowledge (answered refuses it whatever it holds)
+        data = refusal_json(raw, gzipped) if not 200 <= status < 300 else None
+        refused, data = self.answered(p, status, data, headers, path, terminal)
         if refused is not None:
             await self.refuse(auth, p, refused)
         if not isinstance(data, dict):
@@ -518,8 +521,7 @@ class BrokerPnl:
             if not (self.settings.terminal_url or self.settings.broker_pnl_worker_url):
                 return failure('NOT_CONFIGURED', 503)
             asked = aggregate_request(await request.body())
-            data, failed = await self.relay(auth, p, 'broker_pnl/aggregate', asked)
-            return failed if failed is not None else gz_json(data)
+            return await self.relay_raw(auth, p, 'broker_pnl/aggregate', asked, slow=False, gzip_above=GZIP_ABOVE, level=6)
 
         async def broker_pnl_criteria(p=Depends(view_local)):
             criteria = pnl_criteria.CURRENT
