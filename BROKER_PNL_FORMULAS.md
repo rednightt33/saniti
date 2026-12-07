@@ -1,6 +1,6 @@
 # Rumus Broker P&L (dev)
 
-<!-- explained-for: broker_pnl.py=7a3626944a3b4b58326eedfbe21bf4fb, terminal-api broker_pnl.py=fc9f30a13738f64a5a3bfe9ab13251c2, broker_pnl_criteria.json=08db16191c6633683d4fb0eed4bf22ea, worker figures.ts=8feb39d0bdd22bbe208205747e535e39, worker answers.ts=333fc1a870113b11d7d748c9290d7c9d, worker round.ts=d18627bb0f55ceb69f086a8952151402, feature_09_universe=ce225bc0171edf958da5dbf20ab3d9da, feature_09_sessions=c30849fcdb62dcf7faa6985e55b5ede6, feature_09_walk_step=be7a76555e35c68bda57467b362083af, feature_09_positions=f1a6ea0d3ca719c253665c167a8ae7fd, feature_09_stock_days=3d793e8caadc9d0b8c2f864c4ac8eb3d, feature_09_stock_figures=184a66d9848b393f5fe484b0c7ed2a26, feature_09_aggregate=3919f6f030ff9d5b72754dab5799dd74, refresh_feature_09=080b1e23409975412a772e9e5c5e4320 -->
+<!-- explained-for: broker_pnl.py=7a3626944a3b4b58326eedfbe21bf4fb, terminal-api broker_pnl.py=fc9f30a13738f64a5a3bfe9ab13251c2, broker_pnl_criteria.json=08db16191c6633683d4fb0eed4bf22ea, worker figures.ts=8feb39d0bdd22bbe208205747e535e39, worker answers.ts=333fc1a870113b11d7d748c9290d7c9d, worker round.ts=d18627bb0f55ceb69f086a8952151402, feature_09_universe=ce225bc0171edf958da5dbf20ab3d9da, feature_09_sessions=c30849fcdb62dcf7faa6985e55b5ede6, feature_09_walk_step=7b9009ffe571097ecec6981ef8a9af27, feature_09_positions=f1a6ea0d3ca719c253665c167a8ae7fd, feature_09_stock_days=3d793e8caadc9d0b8c2f864c4ac8eb3d, feature_09_stock_figures=184a66d9848b393f5fe484b0c7ed2a26, feature_09_aggregate=3919f6f030ff9d5b72754dab5799dd74, refresh_feature_09=080b1e23409975412a772e9e5c5e4320 -->
 
 Dokumen ini menjelaskan **setiap angka halaman Broker P&L** (tab "Broker P&L" di EDGE) dengan bahasa sederhana dan
 contoh angka asli dev. Pakai dokumen ini saat ingin mengubah rumus, atau saat bertanya dari mana sebuah angka datang.
@@ -83,6 +83,11 @@ harga harian final saja (tanpa data broker, tanpa refresh)
   keputusan user 2026-12-05 "Untuk custom buat 3 bulan saja"; halaman menolak rentang lebih panjang sebelum bertanya ke
   server, dengan angka sesi 3M dari file meta); di jendela
   saham dihitung halaman sendiri untuk satu saham.
+- **Jendela saham dan kartu memakai sesi yang sama dengan tabel** (cek C1207-G02): halaman berjalan di daftar sesi file
+  meta, bukan di hari harga saham itu. Sesi tanpa penutupan sendiri (suspensi) memakai penutupan terakhir sebelumnya:
+  dihitung naik, tanpa return untuk Corr., lilinnya kosong; sebelum penutupan pertama (saham baru tercatat) tidak ada
+  penutupan. Sama dengan SQL dan broker-pnl-worker. Dulu jendela BRAM 3M menulis "58 sessions" dan up share 17/58 =
+  29,3%, padahal tabel 17/63 = 27,0%; baris broker pada sesi tanpa penutupan juga terlewat.
 
 ## 2. Saham, board dan investor
 
@@ -130,6 +135,18 @@ sesi demi sesi:
 - **Jual bersih** (`n < 0`): yang terjual dari persediaan `m = min(jumlah dijual, lot dipegang)`; untung/rugi
   terealisasi potensial bertambah `m × (px − rata) × 100`; lot dipegang berkurang `m`. **Jual melebihi yang dipegang**
   tidak menggerakkan apa pun di luar persediaan. Bila lot dipegang habis, rata-rata kembali 0.
+- **Sisa debu lot dianggap habis** (cek C1207-G03, migrasi `20261207_120`; **belum diterapkan di dev** saat ditulis 7 Des
+  2026: halaman dan broker-pnl-worker sudah memakainya, tabel dan file yang ditulis SQL baru mengikutinya setelah migrasi
+  diterapkan dan publisher menghitung ulang). Feature 05 menyimpan sebagian lot dengan sisa pembulatan komputer
+  (74,99999999999999 lot, bukan 75), sehingga jual habis bisa menyisakan sekitar 0,00000000000001 lot. Dulu sisa itu
+  membuat broker-side tetap berstatus underwater atau in profit (lotnya tertulis 0,0), ikut dihitung di "Underwater x of
+  y" dan bisa menjadi Nearest cost. Kini: bila sisa lot sesudah jual kurang dari **0,000001 lot** (`LOT_DUST` di
+  `model.ts` = `IF inv < 1e-6` di `feature_09_walk_step`; sepersejuta lot = 0,0001 lembar, jauh di bawah satu lembar,
+  kepemilikan terkecil yang mungkin), lot dipegang menjadi 0 dan rata-rata 0 (flat). Contoh nyata beta (YTD, 7 Des 2026):
+  BRPT broker AD domestik beli 35 lot @ 960 lalu jual 34,99999999999999 lot: sebelumnya tersisa 7,1 × 10⁻¹⁵ lot dengan
+  rata 960 (underwater, penutupan 795), kini flat; Nearest cost IMPC YTD menjadi 752,14 (dulu 748,88 dari broker-side
+  debu). Pembaca file (`sideRows`, `customRows`) juga membaca broker-side dengan lot di bawah batas itu sebagai flat,
+  jadi file lama tetap terbaca benar untuk filter Behaviour, Broker dan Custom.
 - Broker-side yang tidak punya beli maupun jual bersih di periode itu tidak punya baris.
 
 Contoh hitung tangan (saham HAND, broker XX klien domestik; penutupan 95 sebelum periode lalu 100, 110, 105, 108, 90):
@@ -406,7 +423,13 @@ oleh service `apps/broker-pnl-worker`, tanpa PostgreSQL per permintaan:
 - Harga rata-rata adalah harga rata-rata sisi bersih per hari, bukan setiap transaksi; biaya transaksi tidak dihitung.
 - Angka "potensial": bukan laba yang dibukukan broker.
 - Aksi korporasi `pending`/`unresolved` (catatan `basis_open` di meta) belum disesuaikan: rata-rata di sekitar tanggal
-  ex bisa berbeda basis dengan penutupan.
+  ex bisa berbeda basis dengan penutupan. Sejak cek C1207-G04 halaman **menyebut sahamnya**: catatan data di kepala
+  halaman mendaftar setiap aksi terbuka (saham, jenis, tanggal ex, status, dari blok `basis` file meta), dan tanda kecil
+  "Basis" di samping ticker (tabel Stocks dan daftar jendela Depth) muncul bila tanggal ex jatuh **di dalam** periode
+  (sesudah sesi pertamanya, sampai sesi terakhirnya): hanya di periode itu baris sebelum dan sesudah ex tercampur dua
+  basis. Jendela saham menulis "Broker basis open in this period: …" di jalurnya. Contoh beta 7 Des 2026: FORU (rights
+  issue, ex 22 Sep, unresolved) bertanda di 3M, 6M dan YTD, tidak di 20D dan 1M (ex sebelum sesi pertamanya). Deteksi
+  basisnya sendiri dikerjakan terpisah (cek C1207, FX-D).
 - **Up share: hari naik minimal Rp1** (keputusan user UD131, 2026-12-06: "hari baru dihitung naik kalau beli bersihnya
   minimal Rp1"; ERRORS M593). Up share menghitung sesi ketika kelompok broker membeli bersih paling sedikit Rp1. Alasannya:
   bila kelompoknya semua broker-side sebuah saham dan semua transaksi hari itu terjadi di satu harga, jumlahnya tepat
@@ -463,7 +486,7 @@ Kriteria Accumulation (`apps/edge-bff/catalog/broker_pnl_criteria.json`; tahap d
 | `worker round.ts` | `apps/broker-pnl-worker/src/round.ts` (broker-pnl-worker) | `d18627bb0f55ceb69f086a8952151402` |
 | `feature_09_universe` | isi fungsi di `database/migrations/20261206_001_feature_09_broker_position.sql` | `ce225bc0171edf958da5dbf20ab3d9da` |
 | `feature_09_sessions` | isi fungsi di `database/migrations/20261206_001_feature_09_broker_position.sql` | `c30849fcdb62dcf7faa6985e55b5ede6` |
-| `feature_09_walk_step` | isi fungsi di `database/migrations/20261206_001_feature_09_broker_position.sql` | `be7a76555e35c68bda57467b362083af` |
+| `feature_09_walk_step` | isi fungsi di `database/migrations/20261207_120_feature_09_lot_dust.sql` | `7b9009ffe571097ecec6981ef8a9af27` |
 | `feature_09_positions` | isi fungsi di `database/migrations/20261206_001_feature_09_broker_position.sql` | `f1a6ea0d3ca719c253665c167a8ae7fd` |
 | `feature_09_stock_days` | isi fungsi di `database/migrations/20261206_001_feature_09_broker_position.sql` | `3d793e8caadc9d0b8c2f864c4ac8eb3d` |
 | `feature_09_stock_figures` | isi fungsi di `database/migrations/20261206_051_feature_09_up_rule.sql` | `184a66d9848b393f5fe484b0c7ed2a26` |

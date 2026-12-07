@@ -3,6 +3,7 @@
    the broker day files through the screener-worker's fake encoders, publisher-format bytes); a fake terminal-api and
    bucket as a fetch function; and `Sql`, a line-by-line re-statement of the migration's functions
    (database/migrations/20261206_001_feature_09_broker_position.sql: feature_09_positions, feature_09_stock_days,
+   feature_09_walk_step as 20261207_120 re-creates it,
    feature_09_stock_figures, refresh_feature_09's periods) that never calls the page's model.ts, so the worker is checked
    against the SQL's rules, not against itself.
 
@@ -202,7 +203,7 @@ export class Sql {
         for (const { n, px, up: u } of g.f) {
           let inv = s[0], avg = s[1];
           if (n > 0) { avg = (avg * inv + px * n) / (inv + n); inv = inv + n; s[2] += n; s[3] += n * px * 100 }
-          else if (n < 0) { const q = -n; s[4] += q; s[5] += q * px * 100; const mm = Math.min(q, inv); s[6] += mm * (px - avg) * 100; inv = inv - mm; if (inv === 0) avg = 0 }
+          else if (n < 0) { const q = -n; s[4] += q; s[5] += q * px * 100; const mm = Math.min(q, inv); s[6] += mm * (px - avg) * 100; inv = inv - mm; if (inv < 1e-6) { inv = 0; avg = 0 } }   // 20261207_120: the float dust of a full sell holds nothing
           const v = Math.abs(n) * px * 100;
           if (n > 0) { if (u) s[9] += v; else s[7] += v } else if (n < 0) { if (u) s[10] += v; else s[8] += v }
           s[11] += n * px * 100; s[0] = inv; s[1] = avg;

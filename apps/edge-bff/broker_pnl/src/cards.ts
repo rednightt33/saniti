@@ -17,6 +17,17 @@ const esc = M.esc;
 export const XICON = '<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5L9 7M2.5 13.5L7 9" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 export const fwx = (id: string, label: string) => `<button class="fwx" type="button" data-fw="${id}" aria-label="${esc(W.win.expand(label))}" title="${W.win.expandTip}">${XICON}</button>`;
 export const bkTag = (p: { side: string; key: string }) => `<span class="bk ${p.side === 'D' ? 'd' : 'f'}">${esc(p.key)}</span>`;
+/** check C1207-G04: a stock's corporate actions whose broker basis is open and whose ex date falls inside the period (its
+    figures mix two bases), in words; '' when none */
+export function basisText(t: string, per: { from: string; to: string } | null | undefined): string {
+  if (!per) return '';
+  return M.openIn(S.u?.open.get(t), per.from, per.to).map(b => W.basis.action(b.type, M.fDY(b.ex), b.status)).join('; ');
+}
+/** its mark beside the stock's ticker (the Stocks table, the depth list) */
+export function basisTag(t: string, per: { from: string; to: string } | null | undefined): string {
+  const s = basisText(t, per);
+  return s ? `<span class="bso" title="${esc(W.basis.tip(s))}" aria-label="${esc(W.basis.tip(s))}">${W.basis.tag}</span>` : '';
+}
 export function sizeOf(el: Element): [number, number] { const r = el.getBoundingClientRect(); return [Math.max(10, Math.floor(r.width)), Math.max(10, Math.floor(r.height))] }
 /** sort headers of a card list: click, Enter or Space sorts; again reverses */
 export const sortHead = (st: { k: string; dir: number }, k: string, l: string, c = '') =>
@@ -298,7 +309,8 @@ export function invChart(host: HTMLElement, o: { r: M.StockResult; prep: M.Stock
   const lkeys = [...top.map(p => p.key), 'OTHER'], off = (k: number) => hide.has(lkeys[k]), showClose = !hide.has('CLOSE');
   const layers = [...top.map(p => Array.from(p.invS as Float64Array, v => Math.max(0, v))), Array.from({ length: n }, (_, i) => rest.reduce((s, p) => s + Math.max(0, (p.invS as Float64Array)[i]), 0))].map((l, k) => (off(k) ? l.map(() => 0) : l));
   const L = INV_L, R = w - 60, T = 8, Bt = h - 38, ih = Bt - T, tot = Array.from({ length: n }, (_, i) => layers.reduce((s, l) => s + l[i], 0));
-  const lt = niceR(0, Math.max(1, ...tot), 4), pt = niceR(Math.min(...PS), Math.max(...PS), 4);
+  // the close scale over the sessions with a close (none before the stock's first close: check C1207-G02)
+  const PF = PS.filter(M.fin), lt = niceR(0, Math.max(1, ...tot), 4), pt = PF.length ? niceR(Math.min(...PF), Math.max(...PF), 4) : niceR(0, 1, 4);
   const FF: DWin = { x0: 0, x1: n - 1, y0: 0, y1: lt.hi, r0: pt.lo, r1: pt.hi };
   const z = dateView(id, [r.row.t, prep.dates[r.s0], n, lt.hi, pt.lo, pt.hi, [...hide].join()].join('|'), FF);
   let X = (i: number) => 0, Y = (v: number) => 0, Yp = (v: number) => 0, ax: AxLayer | null = null, sv: SVGSVGElement | null = null;
@@ -319,7 +331,7 @@ export function invChart(host: HTMLElement, o: { r: M.StockResult; prep: M.Stock
       const isTop = k < top.length, key = isTop ? top[k].key : '', on = UI.INVSEL && key === UI.INVSEL, dim = UI.INVSEL && !on;
       s += isTop ? `<path d="${d}" data-lk="${esc(key)}" fill="${serOf(k)}" fill-opacity="${on ? 0.9 : dim ? 0.12 : 0.55}"/>` : `<path d="${d}" data-lk="OTHER" fill="var(--bp-dim)" fill-opacity="${UI.INVSEL ? 0.4 : 1}"/>`;
     });
-    if (showClose) s += `<path d="${PS.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ',' + Yp(v).toFixed(1)).join('')}" fill="none" stroke="var(--text)" stroke-width="1.6"/>`;
+    if (showClose) { let d = '', pen = false; PS.forEach((v, i) => { if (!M.fin(v)) { pen = false; return } d += (pen ? 'L' : 'M') + X(i).toFixed(1) + ',' + Yp(v).toFixed(1); pen = true }); if (d) s += `<path d="${d}" fill="none" stroke="var(--text)" stroke-width="1.6"/>` }
     s += `</g><line class="mk" x1="0" x2="0" y1="${T}" y2="${Bt}" stroke="var(--text)" stroke-width="1" visibility="hidden"/>`;
     const st = 'font-size="11" font-weight="500" fill="var(--text-2)" font-family="var(--sans)"', cy = (T + Bt) / 2;
     s += `<text ${st} x="${(L + R) / 2}" y="${h - 2}" text-anchor="middle">${W.inv.axX}</text><text ${st} transform="rotate(-90 11 ${cy})" x="11" y="${cy}" text-anchor="middle">${W.inv.axY}</text>${showClose ? `<text ${st} transform="rotate(90 ${w - 11} ${cy})" x="${w - 11}" y="${cy}" text-anchor="middle">${W.inv.axR}</text>` : ''}`;

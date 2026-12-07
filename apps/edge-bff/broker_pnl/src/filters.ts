@@ -4,7 +4,7 @@
    through hooks.setF (app.ts setF: the page and an open window drawn again, the light path), its button pressed in the
    next frame. */
 import * as M from './model.ts';
-import { S, hooks, period } from './state.ts';
+import { S, hooks, period, prefetchPeriod } from './state.ts';
 import { cusPop, openPicker, pickBtn, segHtml, uniBox, wireUniBox } from './controls.ts';
 import { BEH, W } from './words.ts';
 
@@ -52,6 +52,8 @@ const PAGE: FilterSink = { F: () => S.F, set: (k, v) => hooks.setF(k, v), setCus
     (the user 2026-12-06: "pas ngefilter disini juga kayaknya rada berat, ada delay"); Custom's dates, the Broker picker
     and the Universe picker */
 export function wireFilters(root: HTMLElement, to: FilterSink = PAGE) {
+  // check C1207-H04: a period pressed reads its files at once (the press is a click's worth before the click)
+  $$('.seg[data-f="per"] button', root).forEach(b => b.addEventListener('pointerdown', e => { if (e.button === 0) prefetchPeriod(b.dataset.v as string, to.F()) }));
   $$('.seg[data-f] button', root).forEach(b => b.addEventListener('click', e => {
     const sg = b.parentNode as HTMLElement, f = sg.dataset.f as keyof M.Filters, v = b.dataset.v as string;
     if (v === 'CUS') { e.stopPropagation(); const per = period(to.F()); cusPop(b, S.meta?.sessions ?? [], per ? { from: per.from, to: per.to } : null, r => to.setCustom(r), M.mainCustomMax(S.meta?.periods)); return }

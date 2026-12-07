@@ -69,6 +69,8 @@ export const W = {
   table: {
     title: 'Stocks',
     sub: (n: number, per: string) => `${n} stock${n === 1 ? '' : 's'} · lots the group added in ${per}, their average cost against the close · click a row for details`,
+    // check C1207-H03, H04: the figures kept on screen while a new period's (or filter's) are read
+    stale: (n: number, old: string, now: string) => `Showing ${old} (${n} stock${n === 1 ? '' : 's'}) while ${now} is read…`,
     cols: { t: 'Ticker · name', ss: 'Sector', last: (d: string) => `Close ${d}`, chg: (p: string) => `Price ${p}`, netL: 'Group net lots', netF: 'Net ÷ value', corr: 'Corr.', gCost: 'Avg cost', gDist: 'Close vs cost', unr: 'Unrealized P&L', uw: 'Underwater', depth: 'Depth', nearest: 'Nearest cost' },
     corrTip: 'Correlation of the daily return with the group\'s daily net value over the value traded (at least 20 sessions)',
     netFTip: 'The group\'s net value over the value traded in the period',
@@ -186,12 +188,15 @@ export const W = {
     paneSel: (what: string) => `Net lots per session · ${what}`,
     selNet: 'Net',
     netsOut: 'Every broker-side together nets to 0 lots each session: each lot one bought, another sold. Pick an Investor, a Show or a Broker filter, or a group of brokers, to see one side of the trade.',
+    // check C1207-H01: the same where the pane is short (a phone)
+    netsOutShort: 'Nets to 0 lots each session. Pick an Investor or a Broker to see one side.',
     groupNet: 'Group net', cumulative: 'Cumulative', outside: 'outside the period', closeOnly: ' · close only (no open/high/low in the data)',
     noLib: 'The chart could not be drawn.',
     day: { buy: 'buy', sell: 'sell', lots: 'lots', close: 'close', buyers: 'Top net buyers', sellers: 'Top net sellers', none: 'none',
       days: (n: number) => `${n} days`, many: 'Lots summed over the days; price = lots-weighted average of those days', one: 'Ctrl/⌘-click more bars to add days · Shift-click for a range', closeTip: 'Close the day detail' },
   },
-  mx: { held: 'Lots held', traded: 'Net traded', none: 'none', close: 'Close' },
+  // the matrix cell's card (check C1207-H09: the day's change was labelled "Lots held", read as a negative holding)
+  mx: { change: 'Change in lots held', held: 'Lots held that day', traded: 'Net traded', none: 'none', close: 'Close' },
   groups: {
     uw: 'Underwater', pf: 'In profit', name: (n: number) => `Group ${n}`, selected: (n: number) => `${n} broker${n > 1 ? 's' : ''} selected`,
     group: 'Group', groupN: (n: number) => `Group ${n} brokers`, clear: 'Clear', clearN: (n: number) => `Clear selection (${n})`, atLeast: 'Select at least 2 brokers',
@@ -209,6 +214,14 @@ export const W = {
   status: {
     loading: 'Loading the Broker P&L…', retry: 'Try again',
     failed: 'The Broker P&L could not be loaded.', empty: 'No stock in the data yet.', emptySub: 'The publisher has not written the Broker P&L files yet. Try again after the next broker round.',
+  },
+  // check C1207-G04: the stocks whose broker basis is open (pending or unresolved), named where their figures are shown
+  basis: {
+    tag: 'Basis',
+    action: (type: string, ex: string, status: string) => `${(type || 'corporate action').toLowerCase().replace(/_/g, ' ').replace(/^right issue$/, 'rights issue')} ex ${ex} (${status})`,
+    tip: (acts: string) => `Broker basis open: ${acts}. Its lots and prices before the ex date are read as traded, not scaled to the published prices, so this period's figures mix two bases.`,
+    note: (list: string) => `Broker basis open (lots before the ex date not scaled): ${list}`,
+    win: (acts: string) => `Broker basis open in this period: ${acts}`,
   },
   notes: {
     short: (n: number) => `Only ${n} sessions of history: the period is cut to them`,

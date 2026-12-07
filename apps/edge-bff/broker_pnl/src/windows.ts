@@ -9,10 +9,10 @@
    table lists; D-15 the chevron selects its stock as the switcher does, a matrix row click pins as a Broker P&L row does,
    the inventory window applies the card's hidden layers and its legend toggles them. */
 import * as M from './model.ts';
-import { S, UI, GCOL, PINS, detail, filtTxt, hooks, period, perLabel, result, retry, type Detail } from './state.ts';
+import { S, UI, GCOL, PINS, detail, filtTxt, forgetShown, hooks, period, perLabel, resultShown, retry, type Detail } from './state.ts';
 import { bgList, bgPill, bgWire, gk, pinClear, pinSync, pinToggle, pinsFor } from './groups.ts';
 import { LWZ, lwChart, type Lw } from './lw.ts';
-import { bkTag, corrCell, corrOf, drawScatter, INV_CARD_N, invChart, invPick, invSplit, pending, scattersSelect, serOf, toggleHide, topSeg, wireTop } from './cards.ts';
+import { basisTag, basisText, bkTag, corrCell, corrOf, drawScatter, INV_CARD_N, invChart, invPick, invSplit, pending, scattersSelect, serOf, toggleHide, topSeg, wireTop } from './cards.ts';
 import { brokerItem, closePicker, cusPop, listBtn, openPicker, stockBox, wireStockBox, type PickList } from './controls.ts';
 import { filterHtml, wireFilters, type FilterSink, type FKey } from './filters.ts';
 import { BEH, W } from './words.ts';
@@ -47,6 +47,9 @@ export function winStock(t: string) {
   if (FW.id === 'stock') { FW.arg = t; history.replaceState(null, '', `#/stock/${t}`) }
   if (FW.id === 'depth') { fwMark('depth', t); scattersSelect(); return }
   fwDraw();
+  // check C1207-H07: a stock picked from the window's stock list (its list is gone) leaves the focus on the window's stock
+  // box, not on the page's body
+  if (FW && !FW.el.contains(document.activeElement)) ($('.fw-sq .tkq-i', FW.el) as HTMLElement | null)?.focus({ preventScroll: true });
 }
 /** a window's working set of broker-sides (the user 2026-12-06: "opsi untuk remove all broker ... sehingga user bisa start
     from scratch untuk menambahkan broker yang mereka mau"): null every broker-side the page's filters leave (All
@@ -69,7 +72,7 @@ export function fwClose(back = true) {
 export function fwOpen(id: string, arg = '') {
   for (const k in LWZ) if (!k.endsWith(':s')) delete LWZ[k];         // a window opens on its default view (2B)
   const back = document.activeElement as HTMLElement | null;
-  fwClose(false); WS.keys = null; UI.INVADD = [];
+  fwClose(false); WS.keys = null; UI.INVADD = []; forgetShown('fw:depth');
   const bd = document.createElement('div'); bd.className = 'fw-bd'; bd.onclick = () => fwClose(); document.body.appendChild(bd);
   const el = document.createElement('div') as WinEl; el.className = 'fw'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.tabIndex = -1;
   el.innerHTML = `<div class="fw-h"><div class="fw-ti"><b class="fw-tt"></b><span class="fw-st"></span></div><button class="fw-b fw-x" type="button" aria-label="${W.win.close}" title="${W.win.close}"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></div><div class="fw-k"></div><div class="fw-c"><div class="fw-l"></div><div class="fw-r"></div></div><div class="fw-f"></div>`;
@@ -115,9 +118,24 @@ export function fit() {
 /** charts are sized from the left column; a header, key strip or footer filled while drawing changes that room, so a
     second pass draws again when the first no longer fits */
 export function fwDraw() {
-  if (!FW) return; const { id, el } = FW; el._box = null; DRAW[id](el, FW.arg); const l = $('.fw-l', el) as HTMLElement, b = el._box;
+  if (!FW) return; const { id, el } = FW, fk = winFocusKey(el); el._box = null; DRAW[id](el, FW.arg); const l = $('.fw-l', el) as HTMLElement, b = el._box;
   const moved = b && (() => { const cs = getComputedStyle(l); return Math.abs(l.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - b[1]) > 1 || Math.abs(l.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - b[0]) > 1 })();
   if (FW && (l.scrollHeight > l.clientHeight + 1 || moved)) DRAW[id](el, FW.arg);
+  if (fk && FW?.el === el && !el.contains(document.activeElement)) (el.querySelector(fk) as HTMLElement | null)?.focus({ preventScroll: true });
+}
+/** check C1207-H07: the control of the window that has the focus, as a selector that finds its twin in the window's next
+    drawing (fwDraw rebuilds the window: after a period, an Investor or a stock picked there the focus fell to the page's
+    body, so the keyboard lost its place), searched in the window only (the page has twins of its filter buttons) */
+function winFocusKey(el: HTMLElement): string | null {
+  const a = document.activeElement as HTMLElement | null;
+  if (!a || a === el || !el.contains(a)) return null;
+  if (a.id) return '#' + CSS.escape(a.id);
+  const attrs = ['data-t', 'data-k', 'data-v', 'data-pk', 'data-pl', 'data-c', 'data-id', 'data-gid', 'data-lk', 'data-s'].filter(n => a.hasAttribute(n)).map(n => `[${n}="${CSS.escape(a.getAttribute(n) as string)}"]`).join('');
+  const SCOPES = ['wper', 'fw-sq', 'fw-q', 'fw-k', 'fw-dtools', 'fw-r', 'fw-l', 'fw-f'];
+  const host = a.closest(`[data-f],[data-tb],${SCOPES.map(c => '.' + c).join(',')}`) as HTMLElement | null;
+  const scope = !host ? '' : host.dataset.f ? `[data-f="${CSS.escape(host.dataset.f)}"] ` : host.dataset.tb ? `[data-tb="${CSS.escape(host.dataset.tb)}"] ` : `.${SCOPES.find(c => host.classList.contains(c))} `;
+  const cls = a.classList[0] ? '.' + CSS.escape(a.classList[0]) : '';
+  return attrs || cls || scope ? `${scope}${a.tagName.toLowerCase()}${attrs || cls}` : null;
 }
 /** the search glyph: EDGE's line icon (the page's sprite, as the rail's and the pickers'; the user 2026-12-06: an icon of
     the rail's kind, not an emoji) */
@@ -259,7 +277,19 @@ const waitBody = (el: HTMLElement, d: Detail | null) => {
   ($('.fw-l', el) as HTMLElement).innerHTML = pending(d) ?? `<div class="tc-empty">${W.stock.noPos}</div>`; ($('.fw-r', el) as HTMLElement).innerHTML = '';
   const b = $('[data-retry-stock]', el); if (b) b.onclick = () => retry('stocks', FW?.t || (S.SEL as string));
 };
-const readText = (alt: boolean, text: string) => `<b>${esc(text.split('.')[0])}.</b>${esc(text.slice(text.indexOf('.') + 1))}${alt ? esc(W.win.altbRead) : ''}`;
+/** a window's "How to read" note. Check C1207-H11: on a phone it took 110-140 px of the screen under every window (over
+    the depth window's search, the inventory's buttons), so there it is one line that opens on a tap (closed at first; the
+    choice kept while the page is open); wider, the note as before */
+let READ_OPEN = false;
+const readText = (alt: boolean, text: string) => {
+  const head = esc(text.split('.')[0]), body = `${esc(text.slice(text.indexOf('.') + 1))}${alt ? esc(W.win.altbRead) : ''}`;
+  return innerWidth < 760 ? `<details class="fw-rd"${READ_OPEN ? ' open' : ''}><summary>${head}</summary>${body}</details>` : `<b>${head}.</b>${body}`;
+};
+/** the footer of a window filled with its note (the phone's fold wired) */
+function readFoot(el: HTMLElement, alt: boolean, text: string) {
+  const f = $('.fw-f', el) as HTMLElement; f.hidden = false; f.innerHTML = readText(alt, text);
+  const d = $('details', f) as HTMLDetailsElement | null; if (d) d.addEventListener('toggle', () => { READ_OPEN = d.open });
+}
 
 const DRAW: Record<string, (el: WinEl, arg: string) => void> = {
   // 1 · the cost window: every holder's cost line on the price, the broker-sides table
@@ -285,7 +315,7 @@ const DRAW: Record<string, (el: WinEl, arg: string) => void> = {
     const ch = lwChart(host, { t: r.t, prep: d.prep as M.StockPrep, s0: R.s0, W: R.W, positions: ps }, w, Math.max(200, h), { lots: false, onPick: kk => pick(kk, true) });
     el._lwc = ch;
     fwWireTable(el, 'trap', { onHover: kk => ch.hi(kk), onRow: kk => pick(kk, false) }); pick = fwBrokerSel(el, r.t, ch, ['trap']);
-    ($('.fw-f', el) as HTMLElement).hidden = false; ($('.fw-f', el) as HTMLElement).innerHTML = readText(S.canCustom, W.win.trapRead);
+    readFoot(el, S.canCustom, W.win.trapRead);
   },
   // 2 · the inventory window (D-15: the card's hidden layers apply, the legend toggles them)
   inv(el) {
@@ -341,12 +371,14 @@ const DRAW: Record<string, (el: WinEl, arg: string) => void> = {
     const [w, h] = fwBox(el), l = $('.fw-l', el) as HTMLElement;
     fwFit(el, h, hh => { l.innerHTML = `<div class="cv icv" style="width:${w}px"></div>`; return invChart(l.firstChild as HTMLElement, { r: R, prep: d.prep as M.StockPrep, w, h: hh - 44, id: 'fwinv', hide: UI.INVHIDE, legend: true, onLegend: toggleHide, split }) });
     fwWireTable(el, 'invH', { onRow: kk => invPick(kk) });
-    ($('.fw-f', el) as HTMLElement).hidden = false; ($('.fw-f', el) as HTMLElement).innerHTML = readText(false, W.win.invRead);
+    readFoot(el, false, W.win.invRead);
   },
   // 3 · depth (or gain) vs size: the scatter with its quadrant plates, the stocks table with a search
   depth(el) {
-    const F = winF(), res = result(F), uw = res.mode === 'uw';
-    fwHead(el, W.win.depthT(uw), `${uw ? W.scatter.uwSub : W.scatter.pfSub} · ${perLabel(F)} · ${filtTxt(F)}`);
+    // check C1207-H04: while a new period is read the list and the scatter keep the figures shown, marked pending
+    const F = winF(), res = resultShown('fw:depth', F), uw = res.mode === 'uw', pl = res.stale ? res.label ?? perLabel(F) : perLabel(F);
+    fwHead(el, W.win.depthT(uw), `${uw ? W.scatter.uwSub : W.scatter.pfSub} · ${pl} · ${filtTxt(F)}`);
+    ($('.fw-c', el) as HTMLElement).classList.toggle('pend', !!res.stale);
     // the user 2026-12-06 (revision): the window as before the strip (Top 30/100/All, UD130), with Period · Investor ·
     // Broker · Universe (Show, Behaviour, Accumulation and the ticker search dropped)
     const k = fwStrip(el, ['per', 'typ'], '', `<div class="g">${topSeg(uw)}</div>`);
@@ -355,11 +387,11 @@ const DRAW: Record<string, (el: WinEl, arg: string) => void> = {
     // user 2026-12-06: "full in saja agar scatterplot bs luas")
     type DR = M.Row & { _id: string; _q: string };
     const rows: DR[] = res.rows.filter(x => x.n > 0).map(x => Object.assign({ _id: x.t, _q: `${x.t} ${x.name} ${x.sector}` }, x)), rk = new Map(rows.slice().sort((a, b) => (uw ? a.val - b.val : b.val - a.val)).map((x, i) => [x.t, i + 1]));
-    const cols: Col<DR>[] = [{ k: 'rk', l: W.win.cols.rank, v: x => rk.get(x.t) as number, h: x => String(rk.get(x.t)) }, { k: 't', l: W.win.cols.t, txt: true, cls: 'l tn', v: x => x.t, h: x => `<div class="stk">${logo(x.t, 20)}<div><b>${esc(x.t)}</b><span title="${esc(x.name)}">${esc(x.name)}</span></div></div>` },
+    const cols: Col<DR>[] = [{ k: 'rk', l: W.win.cols.rank, v: x => rk.get(x.t) as number, h: x => String(rk.get(x.t)) }, { k: 't', l: W.win.cols.t, txt: true, cls: 'l tn', v: x => x.t, h: x => `<div class="stk">${logo(x.t, 20)}<div><b>${esc(x.t)}</b>${basisTag(x.t, res.per)}<span title="${esc(x.name)}">${esc(x.name)}</span></div></div>` },
       { k: 'sector', l: W.win.cols.sector, txt: true, v: x => x.sector, h: x => esc(x.sector) }, { k: 'dpt', l: uw ? W.win.cols.depth : W.win.cols.gain, v: x => x.dpt, h: x => `<span class="${M.cls(x.dpt)}">${M.fPct(x.dpt, 1)}</span>` },
       { k: 'val', l: uw ? W.win.cols.loss : W.win.cols.gain, v: x => x.val, h: x => `<span class="${M.cls(x.val)}">${M.fRp(x.val)}</span>` }, { k: 'n', l: uw ? W.win.cols.uw : W.win.cols.pf, v: x => x.n / (x.held || 1), h: x => esc(W.table.of(x.n, x.held)) }];
     const fr = $('.fw-r', el) as HTMLElement, c = $('.fw-c', el) as HTMLElement;
-    fr.innerHTML = fwTable('depth', cols, rows, { def: { k: 'val', dir: uw ? 1 : -1 }, selId: FW?.t ?? undefined, title: W.win.depthTable(uw), sub: W.win.depthTableS(rows.length, uw, perLabel(F)), search: true, tools: filterHtml(['brk', 'uni'], F) });
+    fr.innerHTML = fwTable('depth', cols, rows, { def: { k: 'val', dir: uw ? 1 : -1 }, selId: FW?.t ?? undefined, title: W.win.depthTable(uw), sub: res.stale ? W.table.stale(rows.length, pl, perLabel(F)) : W.win.depthTableS(rows.length, uw, pl), search: true, tools: filterHtml(['brk', 'uni'], F) });
     wireFilters(fr, SINK);
     fwWireTable(el, 'depth', { onRow: t => winStock(t) });
     c.style.gridTemplateColumns = '';
@@ -379,10 +411,10 @@ const DRAW: Record<string, (el: WinEl, arg: string) => void> = {
     const onView = (inView: Set<string> | null) => {
       if (!tbl) return;
       $$('tbody tr[data-id]', tbl).forEach(tr => tr.classList.toggle('zo', !!inView && !inView.has(tr.dataset.id as string)));
-      if (sub) sub.textContent = inView ? W.win.depthTableIn(inView.size, rows.length, uw, perLabel(F)) : W.win.depthTableS(rows.length, uw, perLabel(F));
+      if (sub) sub.textContent = inView ? W.win.depthTableIn(inView.size, rows.length, uw, pl) : res.stale ? W.table.stale(rows.length, pl, perLabel(F)) : W.win.depthTableS(rows.length, uw, pl);
     };
     drawScatter($('#scW', el) as HTMLElement, res.rows, res.mode, $('#scWn', el) as HTMLElement, { quads: 'out', onView, sel: () => FW?.t ?? null, pick: t => winStock(t) });
-    ($('.fw-f', el) as HTMLElement).hidden = false; ($('.fw-f', el) as HTMLElement).innerHTML = readText(false, W.win.depthRead);
+    readFoot(el, false, W.win.depthRead);
   },
 
   // 4 · one stock: big buy and sell days on the price, Broker P&L and brokers x the last 10 sessions
@@ -396,7 +428,7 @@ const DRAW: Record<string, (el: WinEl, arg: string) => void> = {
     k.classList.add('fw-tbar');
     // the user 2026-12-06 (revision, then decision A and A): Stock, its period, Investor and Universe on the strip, the
     // window's own (the page unchanged); the broker search and the one broker choice beside the Broker P&L table's title
-    k.innerHTML = `<div class="g"><span class="plab">${W.stock.stockL}</span>${stockBox(t, info?.name ?? '')}</div><div class="g" title="${esc(W.stock.periodTip)}"><span class="plab">${W.stock.periodL}</span><div class="seg sm wper" role="group" aria-label="${W.stock.periodL}">${segs}</div>${rg && d?.prep ? `<span class="fw-pv">${M.fDY(dates[rg.s0])} – ${M.fDY(dates[rg.E - 1])}<i>${esc(W.stock.sessions(rg.W))}</i></span>` : ''}</div>${d?.bundle?.site === 'live' ? `<span class="fw-tbn">${W.stock.liveCut}</span>` : ''}`
+    k.innerHTML = `<div class="g"><span class="plab">${W.stock.stockL}</span>${stockBox(t, info?.name ?? '')}</div><div class="g" title="${esc(W.stock.periodTip)}"><span class="plab">${W.stock.periodL}</span><div class="seg sm wper" role="group" aria-label="${W.stock.periodL}">${segs}</div>${rg && d?.prep ? `<span class="fw-pv">${M.fDY(dates[rg.s0])} – ${M.fDY(dates[rg.E - 1])}<i>${esc(W.stock.sessions(rg.W))}</i></span>` : ''}</div>${d?.bundle?.site === 'live' ? `<span class="fw-tbn">${W.stock.liveCut}</span>` : ''}${basisText(t, per) ? `<span class="fw-tbn bsn" role="note">${esc(W.basis.win(basisText(t, per)))}</span>` : ''}`
       + `<div class="fw-tf">${filterHtml(['typ', 'uni'], F)}</div>`;
     wireStockBox($('.fw-sq', k) as HTMLElement, t, x => winStock(x));
     wireFilters(k, SINK);
@@ -468,7 +500,7 @@ function stockMxWire(el: WinEl) {
   const colMark = (j: number) => { $$('.mx-col', t).forEach(x => x.classList.remove('mx-col')); if (j < 0) return; const th = $(`thead th[data-k="m${j}"]`, t) as HTMLTableCellElement | null; if (!th) return; th.classList.add('mx-col'); $$('tbody tr', t).forEach(tr => { const td = tr.children[th.cellIndex]; if (td) td.classList.add('mx-col') }) };
   const card = (td: HTMLElement, k: string, i: number) => {
     const p = pos(k), q = PK.get(k); if (!p) return; const d = R.s0 + i, dlt = (p.invS as Float64Array)[i] - (p.invS as Float64Array)[i - 1], nt = q ? q.net[d] : 0, px = q ? q.px[d] : 0, b = td.getBoundingClientRect(), eb = el.getBoundingClientRect();
-    tp.innerHTML = `<b>${bkTag(p)} · ${M.fD(prep.dates[d])}</b><div class="r"><span>${W.mx.held}</span><b class="${M.cls(dlt)}">${dlt ? M.fK(dlt) : '0'}</b></div><div class="r"><span>${W.mx.traded}</span><b class="${M.cls(nt)}">${nt ? M.fK(nt) + ' @ ' + M.fPx(px) : W.mx.none}</b></div><div class="r"><span>${W.mx.close}</span><b>${M.fPx(prep.close[d])}</b></div>`;
+    tp.innerHTML = `<b>${bkTag(p)} · ${M.fD(prep.dates[d])}</b><div class="r"><span>${W.mx.change}</span><b class="${M.cls(dlt)}">${dlt ? M.fK(dlt) : '0'}</b></div><div class="r"><span>${W.mx.held}</span><b>${M.fKu((p.invS as Float64Array)[i])}</b></div><div class="r"><span>${W.mx.traded}</span><b class="${M.cls(nt)}">${nt ? M.fK(nt) + ' @ ' + M.fPx(px) : W.mx.none}</b></div><div class="r"><span>${W.mx.close}</span><b>${M.fPx(prep.close[d])}</b></div>`;
     tp.hidden = false; const tw = tp.offsetWidth, th = tp.offsetHeight; tp.style.left = Math.max(8, Math.min(eb.width - tw - 12, b.left - eb.left - tw - 8)) + 'px'; tp.style.top = Math.max(8, b.top - eb.top - th - 6) + 'px';
   };
   const off = () => { tp.hidden = true; ch.mark(null); colMark(-1) };

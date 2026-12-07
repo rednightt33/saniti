@@ -22,6 +22,9 @@ export interface Meta {
       {as_of, columns: [code, name, as_of, tickers], rows}, each list's members among `stocks`; null or absent in a
       publication before it, or when the lists could not be read */
   lists?: ({ as_of: string | null } & Columnar) | null;
+  /** the publisher's broker-basis decisions ({columns: [t, ex, type, factor, status, decided], rows}): the page names the
+      stocks whose basis is pending or unresolved (check C1207-G04; model.ts openBasis) */
+  basis?: Columnar | null;
 }
 /** broker_pnl-stocks-<period>: per stock, for every (investor_key all|D|F, show_key all|uw|pf) */
 export interface StocksFile extends Columnar { schema_version?: number; as_of?: string; period?: string; from?: string }
