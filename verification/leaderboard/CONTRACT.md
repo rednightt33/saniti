@@ -58,14 +58,16 @@ and request; `as_of` in each answer is the broker date it was computed for.
 
 When the publisher writes them (`apps/terminal-publisher/leaderboard.py`; MAINTAINED_BY daily, backfill and the manual
 mode `leaderboard`):
-- The stamp has a main part (the broker date, the newest finished broker round, the broker profile, the stock list and
-  the index lists, the sha256 of `overview-stocks`, the closes and returns at the broker date, the size function, the
-  broker basis decisions, the module's code) and a light part (`price_date`).
+- The stamp has a main part (the broker dates, the newest finished broker round, the broker profile, the stock list and
+  the index lists, Feature 01 at the broker date, the size function, the closes of the nonreg window, the broker basis
+  decisions of the common stocks, the module's code) and a light part (the sha256 of `overview-stocks`, the z-score's
+  input written by overview.py earlier in the same run, and `price_date`).
 - Only the light part moved (the daily case while the broker data waits): `leaderboard-day` is written again from the
-  previous file with the new `price_date`; `leaderboard-nonreg` is kept. No PostgreSQL read beyond the stamp.
+  previous file with the z-score of now and the new `price_date`; `leaderboard-nonreg` is kept. No PostgreSQL read
+  beyond the stamp.
 - The main part moved: `leaderboard-day` is computed (reads in section 7); `leaderboard-nonreg` keeps the previous file's
-  rows of every date it held except the newest 5 (RECHECK_SESSIONS, a round may rewrite them) and reads the others,
-  one date per statement.
+  broker rows of every date it held except the newest 5 (RECHECK_SESSIONS, a round may rewrite them) and reads the
+  others, 20 dates per statement; the prices and premiums of every row are computed again (closes, basis).
 - The manual mode `leaderboard` (and the first run, without a previous file) reads every date of the nonreg window: a
   large read (section 7).
 
@@ -204,25 +206,56 @@ Answer:
 Request `{"from": "YYYY-MM-DD", "to": "YYYY-MM-DD", "group"?: "<key>"}`: broker dates within WINDOW (refused with the
 first date it holds otherwise). Answer:
 ```
-{as_of, from, to, sessions, columns: [...], rows: [[...], ...], cached}
+{as_of, from, to, sessions, group, columns: [...], rows: [[...], ...], cached}
 columns: t, value, fbuy, fsell, dbuy, dsell, fnet, top3_score, top3_buyers, top3_sellers, k, cr3,
          inst_retail, inst_top_broker, inst_top_share[, gbuy, gsell, gnet]
 ```
-Every figure by the formula of the same name in section 2, summed per broker over the range (decision 7: not a mean of
-daily scores); `gbuy/gsell/gnet` the group's when `group` is given (f2 for a group, D-02).
+`from`/`to` in the answer are the first and last broker dates of the range; `group` the canonical key or null. Every
+figure by the formula of the same name in section 2, summed per broker over the range (decision 7: not a mean of daily
+scores); `gbuy/gsell/gnet` the group's when `group` is given (f2 for a group, D-02). One row per stock with a Regular row
+in the range.
+
+### 5.3 Refusals
+
+As the worker's CONTRACT.md section 3, plus: 404 `leaderboard_not_published` (no `leaderboard-day` yet), 503
+`leaderboard_not_ready` (loading; `retry_after_s` 5), 400 `invalid_request` with `fields` (a key outside the form, an
+unknown broker code, a range outside the dates held: the message names the first and the newest date). edge-bff maps them
+as for Broker P&L (404 `NOT_FOUND`, 503 `TERMINAL_UNAVAILABLE`, 400 `INVALID_INPUT`). The group key is canonical in the
+answer: the chosen codes sorted and once (`f|sel||KZAK|all` answers `f|sel||AKKZ|all`).
 
 ## 6. Sizes
 
-Measured on dev's data of 2026-11-09 (`LEADERBOARD_FORMULAS.md` "Ukuran"; filled in when built).
+Measured on dev's data of 2026-11-09 with the module (read-only, 2026-12-07; the sample files of the build):
+
+| File | Raw JSON | gzip | Basis |
+|---|---|---|---|
+| `leaderboard-day` | 0.39 MB | 0.14 MB | measured, 844 stocks (DATA_MAPPING 5.1 estimated 0.05-0.1 MB: the per-window broker lists and gross columns add) |
+| `leaderboard-nonreg`, 60 broker dates | 1.12 MB | 0.29 MB | measured, 7,142 rows |
+| `leaderboard-nonreg`, 312 broker dates | about 5.8 MB | about 1.5 MB | INFERENCE: 60 dates x 5.2 (about 37,000 rows); DATA_MAPPING estimated 0.3-0.8 MB (real broker lists compress less) |
+| worker group answer with `daily.fnet` | about 2.7 MB | about 1 MB | INFERENCE: 844 stocks x 300 dates (DATA_MAPPING 1.25 MB) |
+| worker Custom answer | about 0.15 MB | | INFERENCE |
+| worker memory for the Leaderboard | about 0.38 MB a day, 114 MB for 300 days | | INFERENCE: 21,252 Regular rows on 2026-11-09 x 18 bytes |
+
+At load the page reads `leaderboard-day` (0.14 MB) beside the Overview files it already reads (about 0.8 MB with
+`overview-stocks` 1 MB more when Participants opens); the Nego tab adds about 1.5 MB.
 
 ## 7. Reads (PostgreSQL, publisher only)
 
-| Read | Plan (dev) | When |
+| Read | Plan and measurement (dev, read-only, 2026-12-07) | When |
 |---|---|---|
-| the 20 newest broker dates' Feature 05 Regular rows, summed per stock and broker with FILTERed windows | `trade_date` index, about 420,000 rows ([E4]) | main part moved |
-| Feature 01 and `overview_stock_size` at `broker_date` | one date | main part moved |
-| Feature 05 non-regular rows of one date | `trade_date` index, about 21,600 rows read, 260 kept, 3 ms ([E5]) | each new date |
-| Feature 05 non-regular rows of the whole nonreg window (312 dates), 20 dates per statement | `trade_date` index, about 6.7 M rows read | first run and the manual mode `leaderboard`: a large read (AGENTS.md, Postgres memory: restart after) |
+| the 20 newest broker dates' Feature 05 Regular rows, summed per stock and broker with FILTERed windows (`WINDOW_SQL`) | `trade_date` index, about 420,000 rows read ([E4], HashAggregate cost 82k); 39,180 rows answered in 2.7 s | main part moved |
+| Feature 01 and `overview_stock_size` at `broker_date` | one date: 834 and 888 rows, 0.2-0.3 s | main part moved |
+| the stamp: round, profile, stocks, lists, size function, Feature 01 at the broker date | one statement, 0.5 s | every run of the maintained modes |
+| the stamp's closes of the nonreg window (`PRICE_STAMP_SQL`, 312 dates) | bitmap on `Price_Stock_Indonesia_IDX_date_idx`, 270,000 rows, 7,600 buffers, 0.36 s | every run of the maintained modes |
+| Feature 05 non-regular rows of one date (`NONREG_SQL`) | `trade_date` index, 21,612 rows read, 261 kept, 361 buffers, 3.3 ms (EXPLAIN ANALYZE 2026-11-09) | each new date and the 5 recheck dates |
+| the same, 20 dates per statement | about 430,000 rows read, about 5,500 kept, 0.3-7 s (cold) per chunk; 60 dates measured | first run and the manual mode `leaderboard`: 312 dates, about 6.7 M rows read: a large read (AGENTS.md, Postgres memory: restart after) |
+| that day's close of each nonreg row (`CLOSES_SQL`) | primary key probe per (ticker, date): 6,661 probes 2.6 s | main part moved |
+
+The alternative for the first fill through Feature 03's non-regular stock-days (index-only scan, then a primary-key probe
+of Feature 05 per stock-day) read 4,344 buffers for 5 dates and gave the same 1,419 rows (626 stock-days) as `NONREG_SQL`;
+it is not used: it depends on Feature 03 holding every stock-day Feature 05 holds.
+
+No new index is needed. The page and the worker read no PostgreSQL.
 
 ## 8. Deviations from `leaderboard-flow-data-contract.json`
 
@@ -240,6 +273,7 @@ Measured on dev's data of 2026-11-09 (`LEADERBOARD_FORMULAS.md` "Ukuran"; filled
 | `ext.groups[key].stocks` `t, n1, n5, n20, z5, pctl5` | + `b1, s1, b5, s5, nv5, nv20, z5_n`; `market` + `sell`, `turnover` | decisions 3, 9 |
 | `ext.nonreg.events` one row per crossing with one buyer and one seller | one row per stock-day-board with every buyer and seller, `single` marks a lone crossing | decision 3; EDGE stores no crossing |
 | `prem_pct` against "the Regular close" | against that day's close, on one basis | D-08 |
+| `prem_pct` of a crossing; b5 Σ(prem × value) ÷ Σ value over crossings | `price` = the stock-day-board's total value ÷ total shares; its premium; the page weights rows by value | no crossing prices in EDGE; exact for `single` rows |
 | `brokers.cls` `inst`/`ret`/`mixed` | + `niche` | decision 5 |
 | `brokers.type` used for F/D on crossings | domicile label only; crossing sides carry the client type | decision 11 |
 | `index` `{code: [tickers]}` | `index.lists` `[{code, name, tickers}]` with `as_of` | names for the Universe picker |

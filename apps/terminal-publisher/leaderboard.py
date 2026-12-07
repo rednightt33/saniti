@@ -51,7 +51,7 @@ IR_WINDOWS = (5, 20)               # f6: 5D, 20D
 FLOW_WINDOWS = ((1, '1d'), (5, '5d'), (20, '1m'))   # f1, sp-net: Net 1D, 5D, 1M (20 broker dates, the Overview's 1M)
 GROSS_WINDOWS = ((1, '1d'), (5, '5d'))               # f2: 1D, 5D
 TOP_N = 3
-NONREG_SESSIONS = 252 + 60         # decision 8: 1 year + the longest window (60 sessions)
+NONREG_SESSIONS = 312                # decision 8: 1 year (252 sessions) + the longest window (60 sessions)
 NONREG_CHUNK = 20                  # dates per statement of the nonreg read (about 430,000 Feature 05 rows read each)
 RECHECK_SESSIONS = 5               # the newest nonreg dates read again on every rebuild (a round may rewrite them)
 Z_WINDOW, Z_BASE, Z_MIN = 5, 252, 60   # calculation-spec, decision 8: the 5-session net against the previous 252, >= 60
