@@ -1,6 +1,6 @@
 # Rumus halaman Leaderboard (Flow, Participants, Nego + Cash)
 
-<!-- explained-for: leaderboard.py=802f798dbf6abf14b2e34331879a3e57, src/leaderboard.ts=eacaa4e7cb773e1efbe15a593e44df39, page/model.ts=2f5dc2ce1899eb7c55e168cb3de7e7c6, page/ctx.ts=5e3f4ac9e4a904c52de9a948f495be60, page/panels.ts=a674bcb38bc7a08e9c495afca39fae8d, page/cards.ts=73508ce2432683df0892ab433804ded0 -->
+<!-- explained-for: leaderboard.py=802f798dbf6abf14b2e34331879a3e57, src/leaderboard.ts=eacaa4e7cb773e1efbe15a593e44df39, page/model.ts=2f5dc2ce1899eb7c55e168cb3de7e7c6, page/ctx.ts=5e3f4ac9e4a904c52de9a948f495be60, page/panels.ts=2b34c475256232615e10a137f5b941dc, page/cards.ts=0d975480810a18a93ac40a2dd8191846 -->
 
 Dokumen ini menjelaskan setiap angka halaman Leaderboard dalam bahasa sehari-hari, dengan contoh asli dari database dev
 (data broker per 9 November 2026). Aturannya sama dengan dokumen rumus halaman lain (AGENTS.md, "Leaderboard formulas"):
@@ -310,7 +310,7 @@ Ditulis oleh `scripts/leaderboard_formulas_doc.py --write` dari kode di repo; ja
 | `src/leaderboard.ts` | `eacaa4e7cb773e1efbe15a593e44df39` |
 | `page/model.ts` | `2f5dc2ce1899eb7c55e168cb3de7e7c6` |
 | `page/ctx.ts` | `5e3f4ac9e4a904c52de9a948f495be60` |
-| `page/panels.ts` | `a674bcb38bc7a08e9c495afca39fae8d` |
-| `page/cards.ts` | `73508ce2432683df0892ab433804ded0` |
+| `page/panels.ts` | `2b34c475256232615e10a137f5b941dc` |
+| `page/cards.ts` | `0d975480810a18a93ac40a2dd8191846` |
 
 <!-- leaderboard-live:end -->

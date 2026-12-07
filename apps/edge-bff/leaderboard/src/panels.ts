@@ -32,9 +32,9 @@ const cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 const tipOf = (s: Stock, extra = '') => `<b>${esc(s.t)}</b> · ${esc(s.name)}<br>${esc(W.tip.sector(s.sector, s.industry))}${extra ? `<br>${extra}` : ''}`;
 const WIN: Ctl = { label: W.win.label, opts: [['1', '1D'], ['5', '5D'], ['20', '1M'], ['c', W.win.custom]] };
 
-/* ---------------- the shared columns of a window's table ---------------- */
-export const colT: Col<Item> = { k: 't', label: W.table.t, l: true, text: true, w: 156, get: r => r.s.t, html: r => `<td class="l"><span class="sym">${esc(r.s.t)}</span><span class="sub">${esc(r.s.name)}</span></td>` };
-export const colS: Col<Item> = { k: 'ss', label: W.table.s, l: true, text: true, w: 104, get: r => r.s.sector, html: r => `<td class="l"><span class="secn">${esc(r.s.sector)}</span></td>` };
+/* ---------------- the shared columns of a window's table (`cut`: a name or a sector may be cut, a figure never: C1207-D01) ---------------- */
+export const colT: Col<Item> = { k: 't', label: W.table.t, l: true, text: true, cut: true, w: 156, get: r => r.s.t, html: r => `<td class="l"><span class="sym">${esc(r.s.t)}</span><span class="sub">${esc(r.s.name)}</span></td>` };
+export const colS: Col<Item> = { k: 'ss', label: W.table.s, l: true, text: true, cut: true, w: 104, get: r => r.s.sector, html: r => `<td class="l"><span class="secn">${esc(r.s.sector)}</span></td>` };
 const colClose: Col<Item> = { k: 'close', label: W.table.close, w: 64, get: r => r.s.close, html: r => `<td>${price(r.s.close)}</td>` };
 const colR = (w: string): Col<Item> => ({ k: 'r', label: w === '20' ? '1M' : w === '1' ? '1D' : '5D', tip: W.table.r(w === '20' ? '1M' : w === '1' ? '1D' : '5D'), w: 60, get: r => (w === '20' ? r.s.r20 : w === '1' ? r.s.r1 : r.s.r5), html: r => { const v = w === '20' ? r.s.r20 : w === '1' ? r.s.r1 : r.s.r5; return `<td class="${cls(v)}">${pct(v)}</td>` } });
 const colV: Col<Item> = { k: 'v', label: 'Value', w: 96, get: r => r.v, html: r => `<td class="${cls(r.v)}"><b>${esc(r.txt)}</b></td>` };

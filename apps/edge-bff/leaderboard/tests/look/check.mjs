@@ -5,7 +5,9 @@
    drawn or waiting with its reason, the tabs (click and arrow keys), the expand windows (open, Escape, ×, the backdrop, the
    focus back), sort, search, selection marked in place, Open in Terminal, the pickers, the worker's group and its
    absence, the approved windows of sp-net and sp-cons, no sideways scroll, no console error, and the PAGE_PERFORMANCE
-   guards (a view change ≤ 100 ms, a filter the page holds ≤ 250 ms, a worker filter ≤ 1 s; node identity on a selection).
+   guards (a view change ≤ 100 ms, a filter the page holds ≤ 250 ms, a worker filter ≤ 1 s; node identity on a selection);
+   check C1207's tables (K1-K3 the keyboard in the windows and the filter bar, L1 every table's widths, marks and fades at
+   1440, 1280 and 390, R1 every window's rows at 390 and 800 px).
 
    Usage: npm run build && node tests/look/check.mjs   (CHECK_ONLY=<regex> runs the matching steps; SHOTS=<dir> saves
    screenshots; LB_FILES=<dir> the real leaderboard files). Uses the preinstalled Playwright (PLAYWRIGHT_MODULE_DIR, else
@@ -330,6 +332,133 @@ await step('M1 390 px: every tab without sideways scroll, a window fits', async 
   await page.click('#card-b4 .fwx'); await settle(600);
   const fw = await page.evaluate(() => { const b = document.querySelector('.fw').getBoundingClientRect(); return { r: b.right, w: innerWidth } });
   must(fw.r <= fw.w, `the window passes the screen ${JSON.stringify(fw)}`);
+});
+
+/* ---------- K, L, R: check C1207 (2026-12-07): the tables, the windows' keyboard, the filter bar ---------- */
+const tabOf = id => Object.keys(IDS).find(t => IDS[t].includes(id));
+const LONG = ['f4', 'p5', 'p6', 'spnet', 'spcons', 'b3', 'b4', 'b5', 'b6'];
+const inWin = () => page.evaluate(() => { const e = document.activeElement; return { inside: !!e?.closest('.fw'), i: e?.dataset?.i ?? null, tag: `${e?.tagName}.${e?.className}` } });
+await step('K1 Tab walks the rows of every long window table and never leaves the window; a far scroll keeps the focus inside (C1207-D04, E03, F05)', async () => {
+  for (const w of [1440, 390]) {
+    await open(w); let cur = 'flow';
+    for (const id of LONG) {
+      const t = tabOf(id); if (t !== cur) { await tab(t); cur = t }
+      await page.click(`#card-${id} .fwx`); await settle(700);
+      await page.focus('.fw .fw-r tbody tr[data-i="0"]');
+      const total = await page.evaluate(() => { const tw = document.querySelector('.fw .fw-r .tw'), sp = [...tw.querySelectorAll('tbody tr.sp')].map(x => x.offsetHeight), rows = tw.querySelectorAll('tbody tr[data-i]'); return Math.round((sp[0] + sp[1]) / rows[0].offsetHeight) + rows.length });
+      let last = 0;
+      for (let k = 1; k <= Math.min(60, total); k++) {                          // past the last row the window's Tab cycle wraps
+        await page.keyboard.press('Tab');
+        const a = await inWin();
+        must(a.inside, `${w} ${id}: Tab ${k} left the window for ${a.tag}`);
+        if (last === total - 1) break;
+        must(a.i !== null && +a.i === last + 1, `${w} ${id}: Tab ${k} went to ${a.tag} (row ${a.i}) after row ${last}`);
+        last = +a.i;
+      }
+      await page.evaluate(() => { const tw = document.querySelector('.fw .fw-r .tw'); tw.scrollTop = tw.scrollHeight });
+      await settle(150);
+      must((await inWin()).inside, `${w} ${id}: a far scroll dropped the focus out of the window`);
+      await page.keyboard.press('Escape'); await settle(200);
+    }
+  }
+});
+await step('K2 a press on the filter bar, a card control, a window control or a picker tick keeps the focus on it (C1207-D05)', async () => {
+  await open();
+  const keep = async (sel, key = 'Enter') => {
+    await page.focus(sel); await page.keyboard.press(key); await settle(400);
+    must(await page.evaluate(s => document.activeElement === document.querySelector(s), sel), `${sel} (${key}): the focus went to ${(await inWin()).tag}`);
+  };
+  await keep('.tb [data-f=inv] [data-v=D]'); await keep('.tb [data-f=gate] [data-v="5000000000"]'); await keep('#card-f2 [data-w] [data-v="5"]');
+  await page.click('#card-f1 .fwx'); await settle(700);
+  await keep('.fw-k [data-w] [data-v="5"]', ' ');
+  await page.keyboard.press('Escape'); await settle(200);
+  await tab('who'); await page.click('#card-spnet .fwx'); await settle(800);
+  await keep('.fw-k [data-ws=inv] [data-v=F]');
+  await page.keyboard.press('Escape'); await settle(200);
+  await page.click('.tb [data-f=brk] [data-v=sel]'); await settle(300);
+  const code = await page.locator('.pk .pk-r input').nth(1).getAttribute('value');
+  await keep(`.pk .pk-r input[value="${code}"]`, ' ');
+  await page.keyboard.press('Escape'); await settle(200);
+  await tab('blk'); await keep('.tb [data-f=board] [data-v=nego]'); await keep('.tb [data-f=floor] [data-v="0"]');
+});
+await step('K3 with a window open, Tab from the page body enters the window, never the page behind it (C1207-D04)', async () => {
+  await open(); await page.click('#card-f4 .fwx'); await settle(700);
+  for (const key of ['Tab', 'Shift+Tab']) {
+    await page.evaluate(() => (document.activeElement)?.blur());
+    await page.keyboard.press(key);
+    must((await inWin()).inside, `${key} from the body went to ${(await inWin()).tag}`);
+  }
+});
+/** every table drawn now: cells and headers cut (a name or a sector may be), its mark, its fade, its order marked */
+const tablesLook = () => page.evaluate(() => [...document.querySelectorAll('.tbh')].filter(h => h.offsetParent !== null).map(h => {
+  const tw = h.querySelector('.tw'), ths = [...h.querySelectorAll('thead th')], bad = [];
+  h.querySelectorAll('tbody tr[data-i]').forEach(tr => [...tr.children].forEach((td, i) => { if (!['t', 'ss'].includes(ths[i]?.dataset.k) && td.scrollWidth > td.clientWidth + 1) bad.push(td.textContent.trim()) }));
+  for (const th of ths) {
+    const lb = th.querySelector('.lb'), ar = th.querySelector('.ar'); if (!lb) continue;
+    if (lb.scrollWidth > lb.clientWidth + 1) bad.push(`header ${lb.textContent}`);
+    if (ar.textContent && ar.getBoundingClientRect().right > th.getBoundingClientRect().right + 0.5) bad.push(`mark of ${lb.textContent}`);
+  }
+  const over = tw.scrollWidth > tw.clientWidth + 1, faded = h.classList.contains('xr') || h.classList.contains('xl');
+  const marked = ths.some(th => (th.getAttribute('aria-sort') ?? 'none') !== 'none') || !h.querySelector('.tnote').hidden;
+  return { id: h.closest('[data-p]')?.dataset.p ?? h.closest('.fw')?.dataset.p, bad: bad.slice(0, 4), over, faded, marked };
+}));
+const searchCut = () => page.evaluate(() => [...document.querySelectorAll('input[type=search]')].filter(i => i.offsetParent !== null && i.placeholder).filter(i => { const v = i.value; i.value = i.placeholder; const cut = i.scrollWidth > i.clientWidth + 1; i.value = v; return cut }).map(i => i.placeholder));
+for (const w of [1440, 1280, 390]) {
+  await step(`L1 every table at ${w}: no figure or header cut, a wider table fades on its side, its own order marked, a search placeholder whole (C1207-D01, D02, E04, E07, E08, F09)`, async () => {
+    await open(w);
+    const fails = [];
+    const look = async where => {
+      for (const x of await tablesLook()) {
+        if (x.bad.length) fails.push(`${where} ${x.id}: cut ${x.bad.join(' | ')}`);
+        if (x.over && !x.faded) fails.push(`${where} ${x.id}: wider than its box without a fade`);
+        if (!x.marked) fails.push(`${where} ${x.id}: its order is not marked`);
+      }
+      const ph = await searchCut(); if (ph.length) fails.push(`${where}: placeholder cut ${ph.join(', ')}`);
+    };
+    for (const t of ['flow', 'who', 'blk']) {
+      if (t !== 'flow') await tab(t);
+      await look(`${t} cards`);
+      for (const id of IDS[t]) {
+        await page.click(`#card-${id} .fwx`); await settle(700);
+        if (id === 'p2' || id === 'p3') { await page.locator('.fw-l [data-sec]').first().click(); await settle(500) }
+        await look(`window ${id}`);
+        await page.keyboard.press('Escape'); await settle(150);
+      }
+    }
+    must(!fails.length, fails.slice(0, 6).join('; '));
+  });
+}
+await step('R1 at 390 and 800 px every window table scrolls in its own box: the rows in view are drawn at its top, middle and end, and a sort takes <= 100 ms (C1207-F01)', async () => {
+  const fails = [];
+  for (const w of [390, 800]) {
+    await open(w);
+    for (const t of ['flow', 'who', 'blk']) {
+      if (t !== 'flow') await tab(t);
+      for (const id of IDS[t]) {
+        if (await count(`#card-${id} [data-w] [data-v="20"]`)) { await page.click(`#card-${id} [data-w] [data-v="20"]`); await settle(300) }   // the longest window
+        await page.click(`#card-${id} .fwx`); await settle(700);
+        if (id === 'p2' || id === 'p3') { await page.locator('.fw-l [data-sec]').first().click(); await settle(500) }
+        await page.evaluate(() => document.querySelector('.fw .fw-r .tw').scrollIntoView({ block: 'start' })); await settle(200);
+        for (const where of ['top', 'mid', 'end']) {
+          await page.evaluate(wh => { const tw = document.querySelector('.fw .fw-r .tw'); tw.scrollTop = wh === 'top' ? 0 : wh === 'mid' ? (tw.scrollHeight - tw.clientHeight) / 2 : tw.scrollHeight }, where);
+          await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))); await settle(60);
+          const v = await page.evaluate(() => {
+            const tw = document.querySelector('.fw .fw-r .tw'), r = tw.getBoundingClientRect(), top = Math.max(r.top + 40, 0), bot = Math.min(r.bottom, innerHeight);
+            const rows = [...tw.querySelectorAll('tbody tr[data-i]')], sp = [...tw.querySelectorAll('tbody tr.sp')].map(x => x.offsetHeight), rh = rows[0]?.offsetHeight || 40;
+            const total = Math.round((sp[0] + sp[1]) / rh) + rows.length;
+            return { total, own: tw.scrollHeight > tw.clientHeight + 1, vis: rows.filter(x => { const b = x.getBoundingClientRect(); return b.bottom > top && b.top < bot }).length, need: Math.max(0, Math.min(total, Math.floor((bot - top) / rh))), last: Math.max(-1, ...rows.map(x => +x.dataset.i)) };
+          });
+          if (v.vis < v.need) fails.push(`${w} ${id} ${where}: ${v.vis} rows in view of ${v.need}`);
+          if (where === 'end' && v.last !== v.total - 1) fails.push(`${w} ${id}: the last row drawn is ${v.last} of ${v.total}`);
+          if (where === 'top' && v.total * 40 > 600 && !v.own) fails.push(`${w} ${id}: the table's box grows with its rows`);
+        }
+        const ms = await timed(`() => document.querySelector('.fw .fw-r th.sort:not(.l)').click()`);
+        if (ms > 100) fails.push(`${w} ${id}: sort ${ms.toFixed(0)} ms`);
+        await page.keyboard.press('Escape'); await settle(150);
+      }
+    }
+  }
+  must(!fails.length, fails.slice(0, 6).join('; '));
 });
 
 await ctx?.close(); await browser.close(); local.srv.close();

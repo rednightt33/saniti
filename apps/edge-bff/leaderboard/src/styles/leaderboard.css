@@ -179,6 +179,7 @@ svg{flex:none}
 .b6r .opp{color:var(--amber-tag);font-weight:var(--fw-medium)}
 
 /* ---------- tables ---------- */
+/* a search box is as wide as its longest placeholder at every width (C1207-E07: 130 px on a phone cut "Search ticker or name") */
 .q{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 9px;border:1px solid var(--border);border-radius:var(--r-md);color:var(--text-3);background:var(--surface);max-width:100%}
 .q input{border:0;outline:0;font:var(--fs-12) var(--sans);width:170px;max-width:100%;min-width:0;background:none;color:var(--text);box-shadow:none;height:24px;padding:0}
 .q:focus-within{border-color:transparent;box-shadow:var(--shadow)}
@@ -200,7 +201,23 @@ svg{flex:none}
 .tbl.lbt td .sub{display:block;font-size:11px;color:var(--text-3);overflow:hidden;text-overflow:ellipsis}
 .tbl.lbt td .secn{font-size:var(--fs-12);color:var(--text-2)}
 .tbl.lbt td.up{color:var(--up)}.tbl.lbt td.down{color:var(--down)}
-.tbl.lbt td.hid{padding:0}
+.tbl.lbt td.hid,.tbl.lbt th.hid{padding:0;border:0}
+/* C1207: a header wider than its column's figures wraps when the table would pass its box (table.ts fitCols); a table
+   still wider than its box fades on the side that has more columns (D02); the hidden box measures the columns */
+.tbl.lbt th.wr{white-space:normal;line-height:1.25;padding-top:3px;padding-bottom:3px;text-overflow:clip}
+.tbh{position:relative;display:flex;flex-direction:column}
+.tbh>.tw{flex:1 1 0;min-height:0;height:auto}.tbh>.tnote{flex:none}
+/* the sort mark keeps its room on a narrow header: the label is cut first (C1207-E08's mechanism) */
+.tbl.lbt th .lb{display:inline-block;max-width:calc(100% - 1.7em);overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
+.tbl.lbt th .ar{white-space:nowrap}
+.tbh.xr::after,.tbh.xl::before{content:"";position:absolute;z-index:3;top:var(--tw-t,0px);height:var(--tw-h,100%);width:28px;pointer-events:none}
+.tbh.xr::after{left:calc(var(--tw-l,0px) + var(--tw-w,100%) - 28px);background:linear-gradient(to right,transparent,var(--surface))}
+.tbh.xl::before{left:var(--tw-l,0px);background:linear-gradient(to left,transparent,var(--surface))}
+.tfit{position:absolute;left:0;top:0;width:0;height:0;overflow:hidden;visibility:hidden;pointer-events:none}
+.tfit .tbl.lbt{table-layout:auto;width:max-content;min-width:0}
+.tfit .mw{display:inline-block;width:min-content;white-space:normal}
+.tfit .mp{display:block;width:max-content;white-space:nowrap}
+.tfit .arw{display:inline-block;width:1.7em}
 .tbl.lbt tbody tr[data-t]{cursor:pointer}
 .tbl.lbt tbody tr:focus-visible td{box-shadow:inset 0 0 0 2px var(--focus-ring)}
 .tbl.lbt tr.sp td,.tbl.lbt tr.sp{padding:0;border:0}
@@ -249,7 +266,9 @@ body.fw-on .page{overflow:hidden}
   .fw{width:calc(100vw - 16px);height:calc(100vh - 16px)}
   .fw-c,.fw-spnet .fw-c,.fw-spcons .fw-c,.fw-b4 .fw-c,.fw-b5 .fw-c{display:block;overflow:auto}
   .fw-l{border-right:0;border-bottom:1px solid var(--border);overflow:visible}
-  .fw-r{overflow:visible}.fw-r .fw-tab{height:520px}
+  /* C1207-F01: the table keeps a box of its own height (flex:none: the column's flex basis would win over the height and
+     grow the box with its rows, so the table never scrolled and drew only its first rows) */
+  .fw-r{overflow:visible}.fw-r .fw-tab{flex:none;height:520px}
   .sess.big,.schost.big{height:280px;min-height:0}
   .fw-f{display:none}.fw-s{display:none}
   .kpis4{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -299,6 +318,5 @@ body.fw-on .page{overflow:hidden}
   .wgh,.wgx{grid-template-columns:42px minmax(60px,1fr) 46px 48px 70px;gap:5px}
   .b6h,.b6r{grid-template-columns:46px minmax(0,1fr) minmax(0,1fr) 58px;gap:6px}
   .kpi b{font-size:var(--fs-md)}
-  .q input{width:130px}
 }
 @media (max-width:420px){.lbb{grid-template-columns:minmax(0,1fr)}.kpis3{grid-template-columns:repeat(3,minmax(0,1fr))}}

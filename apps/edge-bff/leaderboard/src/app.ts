@@ -2,7 +2,8 @@
    files. No rail and no theme button of its own (the shell's); no date picker (decision 12: the date is the newest data,
    the header names both dates, decision 1); "Open in Terminal" opens the Terminal on the selected stock (decision 2).
    Drawing (PAGE_PERFORMANCE rule 3): new data or a filter redraws the cards of the tab; a selection only marks the rows,
-   tiles, cells and dots that show the stock (select); a resize redraws the charts once it settles (D-12). */
+   tiles, cells and dots that show the stock (select); a resize redraws the charts once it settles (D-12). A redraw keeps
+   the keyboard focus on the control that had it: the filter bar, a card's controls and its body (check C1207-D05). */
 import { S, W0, baseGroup, hooks, type Tab } from './state.ts';
 import * as C from './ctx.ts';
 import * as P from './panels.ts';
@@ -11,6 +12,7 @@ import { closeWin, ctlSeg, custHtml, drawWin, openWin, WS } from './windows.ts';
 import { brokersPicker, closePicker, uniLabel, universePicker } from './dialogs.ts';
 import { scattersSelect } from './charts.ts';
 import { tablesSelect } from './table.ts';
+import { keepFocus } from './focus.ts';
 import { source, type Source } from './data.ts';
 import { esc, dDay } from './fmt.ts';
 import { clearViews } from '../../shared/chart-zoom.ts';
@@ -52,7 +54,12 @@ export function start(view: HTMLElement, src: Source = source(), nav: Nav = navL
   const seg = (key: string, label: string, opts: [string, string][], on: string, dis: (v: string) => string = () => '') =>
     `<span class="g"><span class="plab">${esc(label)}</span><div class="seg sm" role="group" aria-label="${esc(label)}" data-f="${key}">${opts.map(([v, t]) => { const d = dis(v); return `<button type="button" data-v="${v}" class="${v === on ? 'on' : ''}" aria-pressed="${v === on}"${d ? ` disabled title="${esc(d)}"` : ''}>${esc(t)}</button>` }).join('')}</div></span>`;
   function bar() {
-    const tb = $('.tb', view) as HTMLElement, b = C.okOf(S.base);
+    const tb = $('.tb', view) as HTMLElement;
+    // C1207-D05: a press redraws the bar; the focus stays on the pressed button (or its group's pressed one)
+    keepFocus(tb, () => barBody(tb), () => (tb.querySelector('.seg button[aria-pressed="true"]:not([disabled])') as HTMLElement | null));
+  }
+  function barBody(tb: HTMLElement) {
+    const b = C.okOf(S.base);
     if (!b) { tb.innerHTML = ''; return }
     const n5 = b.stocks.filter(s => (s.size ?? 0) > 5e8).length, n50 = b.stocks.filter(s => (s.size ?? 0) > 5e9).length;
     const gate = `<span class="g"><span class="plab">${esc(W.bar.liquidity)}</span><div class="seg sm" role="group" aria-label="${esc(W.bar.liquidity)}" data-f="gate">${[[5e8, n5], [5e9, n50]].map(([v, n]) => `<button type="button" data-v="${v}" class="${v === S.gate ? 'on' : ''}" aria-pressed="${v === S.gate}" title="${esc(W.bar.gateTip(n, b.stocks.length))}">${esc(W.bar.gate[v])}</button>`).join('')}</div></span>`;
@@ -83,12 +90,12 @@ export function start(view: HTMLElement, src: Source = source(), nav: Nav = navL
     ($('.tt', el) as HTMLElement).textContent = p.title();
     if (!P.SIDE_TABLES.includes(id)) ($('.ttl-s', el) as HTMLElement).textContent = p.sub();
     ($('.fnf', el) as HTMLElement).textContent = (p.notes?.() ?? []).join(' · ');
-    const ctl = $('.ctls', el) as HTMLElement;
-    const focus = (document.activeElement as HTMLElement | null)?.closest('.ctls') === ctl ? (document.activeElement as HTMLElement).dataset.v : null;
-    ctl.innerHTML = `${p.views ? `<div class="seg sm" role="group" aria-label="View" data-view="${id}">${p.views.map(([v, t]) => `<button type="button" data-v="${v}" class="${(S.view[id] ?? 'tm') === v ? 'on' : ''}" aria-pressed="${(S.view[id] ?? 'tm') === v}">${esc(t)}</button>`).join('')}</div>` : ''}${p.ctl ? ctlSeg(id) : ''}`;
-    if (focus) (ctl.querySelector(`button[data-v="${focus}"]`) as HTMLElement | null)?.focus({ preventScroll: true });
+    const ctl = $('.ctls', el) as HTMLElement, fx = () => $('.fwx', el);
+    // the focus stays on the control that had it: a window button, a view button, a Custom date (C1207-D05's mechanism)
+    keepFocus(ctl, () => { ctl.innerHTML = `${p.views ? `<div class="seg sm" role="group" aria-label="View" data-view="${id}">${p.views.map(([v, t]) => `<button type="button" data-v="${v}" class="${(S.view[id] ?? 'tm') === v ? 'on' : ''}" aria-pressed="${(S.view[id] ?? 'tm') === v}">${esc(t)}</button>`).join('')}</div>` : ''}${p.ctl ? ctlSeg(id) : ''}` }, fx);
     ($('.card-f', el) as HTMLElement).textContent = p.foot();
-    drawBody(id, $('[data-body]', el) as HTMLElement);
+    const body = $('[data-body]', el) as HTMLElement;
+    keepFocus(body, () => drawBody(id, body), fx);
   }
   function fill() {
     const b = C.okOf(S.base);

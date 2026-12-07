@@ -145,8 +145,8 @@ function p6Body(_id: string, el: HTMLElement) { el.innerHTML = p6Html(12) }
 
 /* ---------------- sp-net and sp-cons: the side tables ---------------- */
 export function spCols(id: string, card: boolean): Col<P.DayFig>[] {
-  const t: Col<P.DayFig> = { k: 't', label: W.spnet.cols.t, l: true, text: true, w: card ? 128 : 190, get: r => r.s.t, html: r => `<td class="l"><span class="sym">${esc(r.s.t)}</span><span class="sub">${esc(r.s.name)}</span></td>` };
-  const s: Col<P.DayFig> = { k: 'ss', label: W.spnet.cols.s, l: true, text: true, w: 120, get: r => r.s.sector, html: r => `<td class="l"><span class="secn">${esc(r.s.sector)}</span></td>` };
+  const t: Col<P.DayFig> = { k: 't', label: W.spnet.cols.t, l: true, text: true, cut: true, w: card ? 128 : 190, get: r => r.s.t, html: r => `<td class="l"><span class="sym">${esc(r.s.t)}</span><span class="sub">${esc(r.s.name)}</span></td>` };
+  const s: Col<P.DayFig> = { k: 'ss', label: W.spnet.cols.s, l: true, text: true, cut: true, w: 120, get: r => r.s.sector, html: r => `<td class="l"><span class="secn">${esc(r.s.sector)}</span></td>` };
   const rpC = (k: 'n1' | 'n5' | 'n20', label: string, w = card ? 86 : 96): Col<P.DayFig> => ({ k, label, w, get: r => r[k], html: r => `<td class="${cls(r[k])}">${rp(r[k], true)}</td>` });
   const pcC = (k: 'nv5' | 'nv20', label: string): Col<P.DayFig> => ({ k, label, w: card ? 84 : 108, get: r => r[k], html: r => `<td class="${cls(r[k])}">${pct(r[k])}</td>` });
   const days = (k: 'b5' | 'b20' | 'b60', label: string, of: number): Col<P.DayFig> => ({ k, label, w: card ? 74 : 86, get: r => r[k], html: r => `<td>${r[k] === null ? '—' : `${r[k]}/${of}`}</td>` });
@@ -188,13 +188,15 @@ export function b4Cols(card: boolean): Col<NRRow>[] {
   ];
   return card ? all.filter(c => !['px', 'f', 'b'].includes(c.k)) : all;
 }
+/** b4's own order (b4Rows'), marked on its headers (C1207-E08's mechanism): the newest day first, then the largest value */
+export const B4_BASE = [{ k: 'd', dir: -1 as const }, { k: 'v', dir: -1 as const }];
 export function b4Rows(): NRRow[] | string { const a = P.nrStocks(P.wOf('b4')); return typeof a === 'string' ? a : a.rows.slice().sort((x, y) => (y.d < x.d ? -1 : y.d > x.d ? 1 : y.v - x.v)) }
 function b4Body(id: string, el: HTMLElement) {
   const rows = b4Rows(); if (typeof rows === 'string') return wait(el, rows);
   if (!el.querySelector(':scope > .spq')) el.innerHTML = `<div class="tbar"><label class="q spq">${SEARCH}<input type="search" placeholder="${esc(W.searchBroker)}" aria-label="${esc(W.searchBroker)}" value="${esc(S.q.get(id) ?? '')}"></label><span class="cnt"></span></div><div class="sptab"></div>`;
   (el.querySelector('.cnt') as HTMLElement).textContent = W.b4.count(rows.length);
   const inp = el.querySelector('.spq input') as HTMLInputElement;
-  const tv = drawTable(el.querySelector('.sptab') as HTMLElement, { id, cols: b4Cols(true), rows, key: r => r.t, name: r => r.buyers.concat(r.sellers).map(x => x.b).join(' '), rowH: 36, empty: W.noRows }, pick);
+  const tv = drawTable(el.querySelector('.sptab') as HTMLElement, { id, cols: b4Cols(true), rows, key: r => r.t, name: r => r.buyers.concat(r.sellers).map(x => x.b).join(' '), rowH: 36, empty: W.noRows, base: B4_BASE }, pick);
   inp.oninput = () => { S.q.set(id, inp.value); tv.update() };
 }
 export interface B5Row { s: Stock; v: number; prem: Num; px: Num; daily: Num; x: Num }
@@ -206,7 +208,7 @@ export function b5Rows(): B5Row[] | string {
 }
 export function b5Cols(card: boolean): Col<B5Row>[] {
   const all: Col<B5Row>[] = [
-    { k: 't', label: W.b5.cols.t, l: true, text: true, w: card ? 68 : 170, get: r => r.s.t, html: r => `<td class="l"><span class="sym">${esc(r.s.t)}</span>${card ? '' : `<span class="sub">${esc(r.s.name)}</span>`}</td>` },
+    { k: 't', label: W.b5.cols.t, l: true, text: true, cut: true, w: card ? 68 : 170, get: r => r.s.t, html: r => `<td class="l"><span class="sym">${esc(r.s.t)}</span>${card ? '' : `<span class="sub">${esc(r.s.name)}</span>`}</td>` },
     { k: 'prem', label: W.b5.cols.prem, w: 120, get: r => r.prem, html: r => `<td class="${cls(r.prem)}">${pct(r.prem)}</td>` },
     { k: 'px', label: W.b5.cols.px, w: 80, get: r => r.px, html: r => `<td>${price(r.px)}</td>` },
     { k: 'close', label: W.b5.cols.close, w: 72, get: r => r.s.close, html: r => `<td>${price(r.s.close)}</td>` },
