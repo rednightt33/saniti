@@ -28,11 +28,14 @@ lists, Feature 01 at the broker date, the size function, the closes of the nonre
 module's code); then the sha256 of overview-stocks (the z-score's input, published by overview.py earlier in the same
 run) and the newest price date. When only the last two moved (the daily case while the broker data waits), leaderboard-day
 is written again from the previous file with the z-score and the price date of now, and leaderboard-nonreg is kept: no
-PostgreSQL read. When the main part moved, leaderboard-day is computed (one 20-date aggregate of Feature 05, about 420,000
-rows) and leaderboard-nonreg keeps the previous file's broker rows of every date but the newest RECHECK_SESSIONS (a round
-may rewrite them), reading the others one chunk of dates at a time. The first run, or the manual mode `leaderboard`,
-reads every nonreg date (about 6.7 M Feature 05 rows read, 20 dates per statement): a large read (AGENTS.md "Postgres
-memory after large updates").
+PostgreSQL read. When the main part moved (and in the manual mode `leaderboard`), leaderboard-day is computed (one 20-date
+aggregate of Feature 05, about 420,000 rows) and leaderboard-nonreg reads every one of its NONREG_SESSIONS dates again:
+the publisher keeps no memory of the rows in its own files (EXEC-LEADERBOARD option B, the user 2026-12-07). The read goes
+through the partial index NONREG_INDEX (migration 20261207_001_feature_05_nonregular_index.sql: Feature 05's non-regular
+rows only, keyed by (trade_date, ticker), with every column NONREG_SQL selects), an index-only scan of about 81,000 rows a
+year in one statement. Without that index (or with it invalid) the same statement walks every row of those dates (about
+6.7 M through the trade_date index), so the dates go NONREG_CHUNK_SLOW at a time: slower, still correct. The log line says
+which index the planner chose (EXPLAIN of the first statement, log_fields `nonreg_plan`).
 """
 from __future__ import annotations
 
@@ -52,8 +55,9 @@ FLOW_WINDOWS = ((1, '1d'), (5, '5d'), (20, '1m'))   # f1, sp-net: Net 1D, 5D, 1M
 GROSS_WINDOWS = ((1, '1d'), (5, '5d'))               # f2: 1D, 5D
 TOP_N = 3
 NONREG_SESSIONS = 312                # decision 8: 1 year (252 sessions) + the longest window (60 sessions)
-NONREG_CHUNK = 20                  # dates per statement of the nonreg read (about 430,000 Feature 05 rows read each)
-RECHECK_SESSIONS = 5               # the newest nonreg dates read again on every rebuild (a round may rewrite them)
+NONREG_CHUNK = 312                 # dates per statement of the nonreg read with the partial index (one statement a year)
+NONREG_CHUNK_SLOW = 20             # dates per statement without it (about 430,000 Feature 05 rows read each)
+NONREG_INDEX = 'Feature_05_Foreign_Domestic_Broker_Detail_nonregular_idx'   # migration 20261207_001
 Z_WINDOW, Z_BASE, Z_MIN = 5, 252, 60   # calculation-spec, decision 8: the 5-session net against the previous 252, >= 60
 BOARDS = {'Nego': 'nego', 'Tunai': 'cash'}
 CLASSES = {'Institutional-heavy': 'inst', 'Retail-heavy': 'ret', 'Mixed': 'mixed', 'Niche': 'niche'}
@@ -134,12 +138,19 @@ WINDOW_SQL = ('SELECT f.ticker, f.broker, '
                           for n in (1, 5, 20) for c in ('buy', 'sell'))
               + f' FROM {F05} AS f WHERE f.trade_date BETWEEN %(d20)s AND %(d1)s AND f.market_board = \'Regular\' '
               f'AND f.ticker IN {STOCK_SET} GROUP BY 1, 2')
-# the non-regular rows of some broker dates (the trade_date index, one date's rows read together: 21,600 read and about
-# 260 kept, 3 ms on dev, [E5]); in chunks of NONREG_CHUNK dates
+# the non-regular rows of some broker dates. `market_board <> 'Regular'` is written exactly as the predicate of
+# NONREG_INDEX, so the planner can answer it from that partial index (an index-only scan: every column read is in the
+# index); without the index, the trade_date index reads every row of those dates and drops the Regular ones ([E5]: 21,600
+# read and about 260 kept a date)
 NONREG_SQL = ('SELECT f.trade_date::text, f.ticker, f.broker, f.investor_type, f.market_board, f.buy_value::float8, '
               'f.sell_value::float8, f.buy_lots::float8, f.sell_lots::float8, f.buy_freq, f.sell_freq '
               f'FROM {F05} AS f WHERE f.trade_date = ANY(%s::date[]) AND f.market_board <> \'Regular\' '
               f'AND f.ticker IN {STOCK_SET}')
+# whether NONREG_INDEX is there and valid (a failed CREATE INDEX CONCURRENTLY leaves it invalid): True, False or None
+NONREG_INDEX_SQL = ('SELECT i.indisvalid FROM pg_index AS i '
+                    f"WHERE i.indexrelid = to_regclass('public.\"{NONREG_INDEX}\"')")
+# the plan of the first statement (planning only, no execution): which index the planner chose
+NONREG_PLAN_SQL = 'EXPLAIN (FORMAT JSON) ' + NONREG_SQL
 # that day's final close of each (ticker, date) of the nonreg rows: one probe of the primary key (ticker, date) each
 CLOSES_SQL = (f'SELECT k.t, k.d::text, p.close::float8 FROM unnest(%s::text[], %s::date[]) AS k(t, d) JOIN {PRICE} AS p '
               "ON p.ticker = k.t AND p.date = k.d AND p.timeframe = 'Daily' AND p.is_final")
@@ -488,23 +499,43 @@ def chunks(items, n):
     return [items[k:k + n] for k in range(0, len(items), n)]
 
 
-def nonreg_rows(stream, sessions, prev, full):
-    """(raw rows of every date of `sessions`, dates read): the previous file's broker part of every date it holds but the
-    newest RECHECK_SESSIONS (none when `full`), the others read NONREG_CHUNK dates per statement."""
-    keep = set()
-    held = {}
-    if not full and isinstance(prev, dict) and prev.get('schema') == SCHEMA and prev.get('columns') == list(NONREG_COLUMNS):
-        old = set(prev.get('sessions') or [])
-        keep = {d for d in sessions[:-RECHECK_SESSIONS] if d in old}
-        at = {c: k for k, c in enumerate(NONREG_COLUMNS)}
-        for r in prev.get('rows') or []:
-            if r[0] in keep:
-                held.setdefault(r[0], []).append([r[at[c]] for c in RAW_COLUMNS])
-    need = [d for d in sessions if d not in keep]
-    raw = [r for d in sorted(keep) for r in held.get(d, [])]
-    for part in chunks(need, NONREG_CHUNK):
+def plan_name(explained):
+    """The index names (or the scan types without one) of an EXPLAIN (FORMAT JSON) answer, in plan order."""
+    doc = explained if not isinstance(explained, str) else json.loads(explained)
+    out = []
+
+    def walk(node):
+        if isinstance(node, dict):
+            if 'Index Name' in node or str(node.get('Node Type', '')).endswith('Scan') and 'Relation Name' in node:
+                name = node.get('Index Name') or f"{node['Node Type']} on {node['Relation Name']}"
+                if name not in out:
+                    out.append(name)
+            for v in node.values():
+                walk(v)
+        elif isinstance(node, list):
+            for v in node:
+                walk(v)
+    walk(doc)
+    return out
+
+
+def nonreg_rows(run, stream, sessions):
+    """(raw rows of every date of `sessions`, the plan): every date read again (no carry), NONREG_CHUNK dates per
+    statement with a valid NONREG_INDEX, NONREG_CHUNK_SLOW without it; the plan is {index: valid or None, scans: the
+    first statement's index names}."""
+    valid = (run(NONREG_INDEX_SQL, None) or [(None,)])[0][0]
+    size = NONREG_CHUNK if valid else NONREG_CHUNK_SLOW
+    parts = chunks(list(sessions), size)
+    plan = {'index': valid, 'chunk': size, 'statements': len(parts), 'scans': []}
+    if parts:
+        try:
+            plan['scans'] = plan_name(run(NONREG_PLAN_SQL, (parts[0],))[0][0])
+        except Exception:  # noqa: BLE001 - the plan is a log line, never a reason to fail the publication
+            plan['scans'] = ['unknown']
+    raw = []
+    for part in parts:
         raw += nonreg_raw(stream(NONREG_SQL, (part,)))
-    return raw, need
+    return raw, plan
 
 
 def closes_of(stream, raw):
@@ -563,11 +594,11 @@ _LAST = {}       # this run's counts (log_fields; one publisher run at a time)
 
 def files(conn, names, lists, stream=None, carry=None, previous=None, present=None, read=None, basis=(), page_entry=None,
           page_read=None):
-    """(files [(name, document, rows, as_of)], kept names, carry). carry None (the manual mode, the first run) reads
-    everything; a carry whose `main` equals this run's main stamp, with both previous files in the bucket, writes
-    leaderboard-day again from the previous one with the z-score and price date of now and keeps leaderboard-nonreg (the
-    light rebuild); otherwise leaderboard-day is computed and leaderboard-nonreg reads its new and recheck dates. names,
-    lists: unused (the stocks and the index lists are read here)."""
+    """(files [(name, document, rows, as_of)], kept names, carry). A carry whose `main` equals this run's main stamp, with
+    both previous files in the bucket, writes leaderboard-day again from the previous one with the z-score and price date
+    of now and keeps leaderboard-nonreg (the light rebuild); otherwise (the main part moved, the manual mode's carry None,
+    the first run) leaderboard-day is computed and leaderboard-nonreg reads every one of its dates again (nonreg_rows: no
+    carry of rows). names, lists: unused (the stocks and the index lists are read here)."""
     stream = stream or (lambda sql, params: conn.execute(sql, params).fetchall())
     run = lambda sql, params: conn.execute(sql, params).fetchall()   # noqa: E731
     previous, present = previous or {}, present or set()
@@ -611,17 +642,9 @@ def files(conn, names, lists, stream=None, carry=None, previous=None, present=No
     sizes = {t: v for t, v, _ in stream(SIZE_SQL, (broker_date,))}
     day = day_doc(broker_date, price_date, main[2], day_sessions, stocks, f01, sizes, figures, zs, z_through, z_note,
                   profile, lists_block(run), industry)
-    # leaderboard-nonreg: the previous file's broker rows are reused whatever moved (they do not depend on the formulas),
-    # except in the manual mode and the first run (carry None) or when the file is not there
+    # leaderboard-nonreg: every date read again (EXEC-LEADERBOARD option B: through NONREG_INDEX, no carry)
     nonreg_sessions = sessions[-NONREG_SESSIONS:]
-    prev_nonreg = None
-    full = carry is None or not there(NONREG)
-    if not full:
-        try:
-            prev_nonreg = read(NONREG)
-        except Exception:  # noqa: BLE001 - unreadable: read every date
-            full = True
-    raw, read_dates = nonreg_rows(stream, nonreg_sessions, prev_nonreg, full)
+    raw, plan = nonreg_rows(run, stream, nonreg_sessions)
     rows = priced(raw, closes_of(stream, raw), basis_by_ticker(basis))
     notes = []
     if len(nonreg_sessions) < NONREG_SESSIONS:
@@ -631,13 +654,14 @@ def files(conn, names, lists, stream=None, carry=None, previous=None, present=No
         notes.append(f'{len(pending)} stock(s) with a corporate action whose broker basis is pending or unresolved: their '
                      'premiums before its ex date are null.')
     nonreg = nonreg_doc(broker_date, nonreg_sessions, rows, notes)
-    _LAST.update(dates_read=len(read_dates), nonreg_rows=len(rows), stocks=len(day['stocks']['t']), full=full)
+    _LAST.update(dates_read=len(nonreg_sessions), nonreg_rows=len(rows), stocks=len(day['stocks']['t']), plan=plan)
     return ([(DAY, day, len(day['stocks']['t']), broker_date), (NONREG, nonreg, len(rows), broker_date)], [],
             {'code': CODE, 'main': main})
 
 
 def log_fields(files_):
     """What the publisher's log line of this family adds: light (leaderboard-day rewritten from the previous file), the
-    nonreg dates read, the rows per file."""
+    nonreg dates read and the plan of their read (NONREG_INDEX valid or not, the chunk, the statements, the index the
+    planner chose), the rows per file."""
     return {'light': bool(_LAST.get('light')), 'nonreg_dates_read': _LAST.get('dates_read', 0),
-            'full': bool(_LAST.get('full')), 'rows': {name: rows for name, _, rows, _ in files_}}
+            'nonreg_plan': _LAST.get('plan'), 'rows': {name: rows for name, _, rows, _ in files_}}

@@ -65,11 +65,13 @@ mode `leaderboard`):
 - Only the light part moved (the daily case while the broker data waits): `leaderboard-day` is written again from the
   previous file with the z-score of now and the new `price_date`; `leaderboard-nonreg` is kept. No PostgreSQL read
   beyond the stamp.
-- The main part moved: `leaderboard-day` is computed (reads in section 7); `leaderboard-nonreg` keeps the previous file's
-  broker rows of every date it held except the newest 5 (RECHECK_SESSIONS, a round may rewrite them) and reads the
-  others, 20 dates per statement; the prices and premiums of every row are computed again (closes, basis).
-- The manual mode `leaderboard` (and the first run, without a previous file) reads every date of the nonreg window: a
-  large read (section 7).
+- The main part moved, and the manual mode `leaderboard`: `leaderboard-day` is computed (reads in section 7) and
+  `leaderboard-nonreg` reads every one of its 312 dates again (option B, the user 2026-12-07): the publisher keeps no
+  memory of the rows in its own files. The read goes through the partial index
+  `Feature_05_Foreign_Domestic_Broker_Detail_nonregular_idx` (migration `20261207_001_feature_05_nonregular_index.sql`),
+  one statement; the prices and premiums of every row are computed with it (closes, basis).
+- Without that index (not built yet, or invalid after a failed build) the same read runs 20 dates per statement through the
+  `trade_date` index: slower, the same rows. The publisher's log line (`nonreg_plan`) names the index the planner chose.
 
 ## 2. `leaderboard-day`
 
@@ -248,15 +250,17 @@ At load the page reads `leaderboard-day` (0.14 MB) beside the Overview files it 
 | Feature 01 and `overview_stock_size` at `broker_date` | one date: 834 and 888 rows, 0.2-0.3 s | main part moved |
 | the stamp: round, profile, stocks, lists, size function, Feature 01 at the broker date | one statement, 0.5 s | every run of the maintained modes |
 | the stamp's closes of the nonreg window (`PRICE_STAMP_SQL`, 312 dates) | bitmap on `Price_Stock_Indonesia_IDX_date_idx`, 270,000 rows, 7,600 buffers, 0.36 s | every run of the maintained modes |
-| Feature 05 non-regular rows of one date (`NONREG_SQL`) | `trade_date` index, 21,612 rows read, 261 kept, 361 buffers, 3.3 ms (EXPLAIN ANALYZE 2026-11-09) | each new date and the 5 recheck dates |
-| the same, 20 dates per statement | about 430,000 rows read, about 5,500 kept, 0.3-7 s (cold) per chunk; 60 dates measured | first run and the manual mode `leaderboard`: 312 dates, about 6.7 M rows read: a large read (AGENTS.md, Postgres memory: restart after) |
+| Feature 05 non-regular rows of the 312 nonreg dates (`NONREG_SQL`), one statement | through the partial index `Feature_05_Foreign_Domestic_Broker_Detail_nonregular_idx` (migration 20261207_001: the non-regular rows only, keyed by (trade_date, ticker), every selected column included): an index-only scan of about 81,000 rows a year (expected; the coordinator's measured plan follows the build on dev) | main part moved, and the manual mode |
+| the same without the partial index, 20 dates per statement | `trade_date` index: about 430,000 rows read and about 5,500 kept per chunk (21,612 read and 261 kept for one date, 3.3 ms; 0.3-7 s cold per chunk), about 6.7 M rows for 312 dates | only while the index is absent or invalid (`nonreg_plan` says so) |
 | that day's close of each nonreg row (`CLOSES_SQL`) | primary key probe per (ticker, date): 6,661 probes 2.6 s | main part moved |
 
 The alternative for the first fill through Feature 03's non-regular stock-days (index-only scan, then a primary-key probe
 of Feature 05 per stock-day) read 4,344 buffers for 5 dates and gave the same 1,419 rows (626 stock-days) as `NONREG_SQL`;
 it is not used: it depends on Feature 03 holding every stock-day Feature 05 holds.
 
-No new index is needed. The page and the worker read no PostgreSQL.
+The only index the Leaderboard needs is the partial index of migration 20261207_001 (built with CREATE INDEX
+CONCURRENTLY: one read of the whole table, a large read, Postgres restart after it). The page and the worker read no
+PostgreSQL.
 
 ## 8. Deviations from `leaderboard-flow-data-contract.json`
 

@@ -1,6 +1,6 @@
 # Rumus halaman Leaderboard (Flow, Participants, Nego + Cash)
 
-<!-- explained-for: leaderboard.py=6aa01eb400e91ba0dfa274fa09e59cc3, src/leaderboard.ts=eacaa4e7cb773e1efbe15a593e44df39, page/model.ts=35bbec9b75fc096a053a8a1631d00199, page/ctx.ts=9c0512f9bc3cef77f0f37750c2dce0b9, page/panels.ts=ef3cf6d33fd8631fc83d2ce7d0dee61b, page/cards.ts=35c63b77a57acbba088b3e9056ee33f1 -->
+<!-- explained-for: leaderboard.py=f0c573c06461cd530199aff20177c96e, src/leaderboard.ts=eacaa4e7cb773e1efbe15a593e44df39, page/model.ts=35bbec9b75fc096a053a8a1631d00199, page/ctx.ts=9c0512f9bc3cef77f0f37750c2dce0b9, page/panels.ts=ef3cf6d33fd8631fc83d2ce7d0dee61b, page/cards.ts=35c63b77a57acbba088b3e9056ee33f1 -->
 
 Dokumen ini menjelaskan setiap angka halaman Leaderboard dalam bahasa sehari-hari, dengan contoh asli dari database dev
 (data broker per 9 November 2026). Aturannya sama dengan dokumen rumus halaman lain (AGENTS.md, "Leaderboard formulas"):
@@ -108,6 +108,14 @@ yang sama 1,105; persentilnya midrank, sama pada BBCA). `z5_n` menuliskan banyak
 Satu baris = **satu saham, satu hari, satu papan** (Nego atau Cash/Tunai), keputusan 3. EDGE tidak menyimpan crossing
 satu per satu, jadi baris ini menuliskan semua broker pembeli dan penjual hari itu dengan nilainya. Riwayat: 312
 tanggal broker (1 tahun + 60 sesi, keputusan 8).
+
+Cara membacanya (opsi B, keputusan user 7 Des 2026): setiap kali data broker berubah, publisher membaca ulang **semua**
+312 tanggal dari database, tidak menyimpan baris lama di filenya sendiri. Bacaan itu lewat indeks parsial
+`Feature_05_Foreign_Domestic_Broker_Detail_nonregular_idx` (migrasi `20261207_001_feature_05_nonregular_index.sql`), yang
+hanya memuat baris Nego dan Tunai Feature 05 (±1,2% baris tabel): sekitar 81.000 baris setahun dalam satu perintah, bukan
+sekitar 6,7 juta baris yang harus dilewati tanpa indeks itu. Bila indeks belum ada atau tidak valid, publisher tetap
+membaca dengan cara lama (20 tanggal per perintah, lebih lambat, hasil sama) dan baris lognya menyebut indeks mana yang
+dipakai. Bila hanya tanggal harga yang bergeser, file ini tidak ditulis ulang.
 
 - **Nilai** = jumlah nilai beli semua baris papan itu (sama dengan jumlah nilai jual).
 - **Harga rata-rata** = nilai ÷ (lot × 100 lembar), disamakan dengan basis harga terbit bila ada aksi korporasi
@@ -254,8 +262,9 @@ Ditulis oleh `scripts/leaderboard_formulas_doc.py --write` dari kode di repo; ja
 | `IR_WINDOWS` | 5, 20 | jendela institusi vs ritel (f6) |
 | `TOP_N` | 3 | broker teratas di skor top-3 dan CR3 |
 | `NONREG_SESSIONS` | 312 | tanggal broker di leaderboard-nonreg (1 tahun + 60 sesi) |
-| `NONREG_CHUNK` | 20 | tanggal per perintah baca non-regular |
-| `RECHECK_SESSIONS` | 5 | tanggal non-regular terbaru yang dibaca ulang tiap pembaruan |
+| `NONREG_CHUNK` | 312 | tanggal per perintah baca non-regular lewat indeks parsial (satu perintah setahun) |
+| `NONREG_CHUNK_SLOW` | 20 | tanggal per perintah bila indeks parsial tidak ada (lebih lambat, hasil sama) |
+| `NONREG_INDEX` | Feature_05_Foreign_Domestic_Broker_Detail_nonregular_idx | indeks parsial baris non-regular Feature 05 (migrasi 20261207_001) |
 | `Z_WINDOW` | 5 | sesi yang dijumlah z-score |
 | `Z_BASE` | 252 | pembanding z-score: jumlah 5 sesi pada tanggal sebelumnya |
 | `Z_MIN` | 60 | pembanding minimal; kurang dari ini z dan persentil kosong |
@@ -289,7 +298,7 @@ Ditulis oleh `scripts/leaderboard_formulas_doc.py --write` dari kode di repo; ja
 
 | Kode | Sidik jari (md5) |
 |---|---|
-| `leaderboard.py` | `6aa01eb400e91ba0dfa274fa09e59cc3` |
+| `leaderboard.py` | `f0c573c06461cd530199aff20177c96e` |
 | `src/leaderboard.ts` | `eacaa4e7cb773e1efbe15a593e44df39` |
 | `page/model.ts` | `35bbec9b75fc096a053a8a1631d00199` |
 | `page/ctx.ts` | `9c0512f9bc3cef77f0f37750c2dce0b9` |

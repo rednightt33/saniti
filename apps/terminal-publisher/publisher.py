@@ -46,10 +46,11 @@ Modes (TERMINAL_PUBLISH_MODE, or the first argument):
                 backfill do it when the stamp's main part changed (the broker date, a round, the window's prices, the basis;
                 BROKER_PNL_FORMULAS.md), and rebuild broker_pnl-returns alone when only newer closes did (UD129). The
                 refresh reads the newest YTD/6M window of Feature 05: a large read (AGENTS.md, Postgres memory).
-  leaderboard   EXEC-LEADERBOARD: rebuild every Leaderboard file (leaderboard.py) whatever its stamp, reading every
-                non-regular date of its window again (312 broker dates of Feature 05, 20 per statement: a large read,
-                AGENTS.md, Postgres memory); daily and backfill rebuild them when the stamp changed, carrying the
-                non-regular rows of the dates they hold (LEADERBOARD_FORMULAS.md).
+  leaderboard   EXEC-LEADERBOARD: rebuild every Leaderboard file (leaderboard.py) whatever its stamp; daily and backfill
+                rebuild them when the stamp changed. Either reads every non-regular date of its window again (312 broker
+                dates of Feature 05, no carry, option B) through the partial index of migration 20261207_001 (an
+                index-only scan of about 81,000 rows a year); without that index, 20 dates per statement through the
+                trade_date index (about 6.7 M rows; LEADERBOARD_FORMULAS.md).
   verify        compare every published file with SQL (row count, sums, first and last date); prints mismatches.
 The cross-sectional files (below) are rebuilt by the modes in XSECTION_REBUILT_BY: daily, backfill and packs rebuild
 `price` and `actions`, events rebuilds `actions`; every other mode carries the previous index entries forward. The broker

@@ -80,6 +80,14 @@ INDUSTRY = {'BBCA': 'Banks', 'TLKM': 'Telecommunication Service', 'ZERO': None} 
 LISTS = [('LQ45', 'LQ45', '2026-11-09', ['BBCA', 'TLKM']), ('IDX30', 'IDX30', '2026-11-09', [])]
 
 
+# EXPLAIN (FORMAT JSON) answers: through the partial index of migration 20261207_001, and without it
+INDEX_PLAN = [{'Plan': {'Node Type': 'Hash Join', 'Plans': [{'Node Type': 'Index Only Scan', 'Index Name': LB.NONREG_INDEX,
+                                                   'Relation Name': 'Feature_05_Foreign_Domestic_Broker_Detail'},
+                                                  {'Node Type': 'Seq Scan', 'Relation Name': 'IDX_Stock_Universe'}]}}]
+DATE_PLAN = [{'Plan': {'Node Type': 'Index Scan', 'Index Name': 'Feature_05_Foreign_Domestic_Broker_Detail_trade_date_idx',
+                       'Relation Name': 'Feature_05_Foreign_Domestic_Broker_Detail'}}]
+
+
 class LbConn(FakeConn):
     """FakeConn plus the Leaderboard's statements over regular_rows() and nonreg_rows()."""
 
@@ -89,6 +97,7 @@ class LbConn(FakeConn):
         self.f05 = regular_rows() + nonreg_rows()
         self.price_to, self.round, self.size_ok = PRICE_TO, '2026-11-09 13:32:28+00', True
         self.closes = dict(CLOSES)
+        self.nonreg_index = True                         # migration 20261207_001 applied and its index valid
         self.lb_calls = []
 
     def _window(self, p):
@@ -128,6 +137,8 @@ class LbConn(FakeConn):
             LB.NONREG_SQL: lambda: [r for r in self.f05 if r[0] in params[0] and r[4] != 'Regular'],
             LB.CLOSES_SQL: lambda: [(t, d, self.closes[(t, d)]) for t, d in zip(*params) if (t, d) in self.closes],
             pub.BASIS_SINCE_SQL: lambda: [],
+            LB.NONREG_INDEX_SQL: lambda: [(self.nonreg_index,)] if self.nonreg_index is not None else [],
+            LB.NONREG_PLAN_SQL: lambda: [(json.dumps(INDEX_PLAN if self.nonreg_index else DATE_PLAN),)],
         }
         if sql in answers:
             return answers[sql]()
@@ -347,30 +358,46 @@ def test_a_new_price_date_alone_rewrites_the_day_file_from_the_previous_one_and_
     assert LB.log_fields(again)['light'] is True
 
 
-def test_a_new_broker_date_reads_its_nonreg_rows_and_the_recheck_dates_and_reuses_the_others():
+def test_a_new_broker_date_reads_every_nonreg_date_again_never_the_previous_file():
     (files, _, carry), conn = build()
     previous, present, read = published(files)
     new = weekdays('2026-11-10', 1)[0]
     conn.sessions.append(new)
     conn.f05.append((new, 'SMMA', 'DH', 'Domestic', 'Nego', 1e9, 1e9, 1000.0, 1000.0, 1, 1))
+    conn.f05 = [r for r in conn.f05 if not (r[1] == 'EFGH' and r[4] == 'Nego')]       # a round rewrote an older date
     conn.lb_calls = []
-    (again, kept, carry2), conn = build(conn, carry, previous, present, read)
-    assert kept == [] and carry2['main'] != carry['main']
-    read_dates = [d for p in conn.calls_of(LB.NONREG_SQL) for d in p[0]]
-    assert sorted(read_dates) == conn.sessions[-LB.RECHECK_SESSIONS:]
+    asked = []
+    (again, kept, carry2), conn = build(conn, carry, previous, present, lambda n: asked.append(n) or read(n))
+    assert kept == [] and carry2['main'] != carry['main'] and 'leaderboard-nonreg' not in asked   # no carry of rows
+    assert sorted(d for p in conn.calls_of(LB.NONREG_SQL) for d in p[0]) == conn.sessions
     doc = by_name(again)['leaderboard-nonreg']
     assert doc['broker_date'] == new and nonreg_row(doc, 'SMMA', new)['value'] == 1e9
-    assert nonreg_row(doc, 'EFGH', SESSIONS[-12]) == nonreg_row(by_name(files)['leaderboard-nonreg'], 'EFGH', SESSIONS[-12])
+    assert not [r for r in doc['rows'] if r[1] == 'EFGH']                              # the rewrite is read, not carried
 
 
-def test_the_manual_mode_reads_every_nonreg_date_in_bounded_chunks():
+def test_the_nonreg_read_goes_through_the_partial_index_in_one_statement_and_says_which_plan_ran():
     conn = LbConn(PRICES, BROKERS, UNIVERSE)
     conn.sessions = weekdays('2026-11-09', 45)
     (files, _, _), conn = build(conn)
     calls = conn.calls_of(LB.NONREG_SQL)
-    assert len(calls) == 3 and all(len(p[0]) <= LB.NONREG_CHUNK for p in calls)
+    assert len(calls) == 1 and sorted(calls[0][0]) == conn.sessions
+    assert "f.market_board <> 'Regular'" in LB.NONREG_SQL                    # the index predicate, written as it is
+    assert LB.log_fields(files)['nonreg_plan'] == {'index': True, 'chunk': LB.NONREG_CHUNK, 'statements': 1,
+                                                  'scans': [LB.NONREG_INDEX, 'Seq Scan on IDX_Stock_Universe']}
+
+
+@pytest.mark.parametrize('state', [None, False])       # no index (migration not applied), or an invalid one (a failed build)
+def test_without_the_partial_index_the_read_still_works_in_bounded_chunks(state):
+    conn = LbConn(PRICES, BROKERS, UNIVERSE)
+    conn.sessions = weekdays('2026-11-09', 45)
+    conn.nonreg_index = state
+    (files, _, _), conn = build(conn)
+    calls = conn.calls_of(LB.NONREG_SQL)
+    assert len(calls) == 3 and all(len(p[0]) <= LB.NONREG_CHUNK_SLOW for p in calls)
     assert sorted(d for p in calls for d in p[0]) == conn.sessions
-    assert LB.log_fields(files)['full'] is True
+    plan = LB.log_fields(files)['nonreg_plan']
+    assert plan['index'] is state and plan['statements'] == 3 and plan['scans'] == ['Feature_05_Foreign_Domestic_Broker_Detail_trade_date_idx']
+    assert by_name(files)['leaderboard-nonreg']['rows'] == build()[0][0][1][1]['rows']   # the same rows either way
 
 
 def test_every_statement_names_its_schema():
