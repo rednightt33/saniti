@@ -20,7 +20,7 @@ Aturan:
 
 Kode masalah (M, P, S, G, W, R, C, D) merujuk ke `ERRORS_AND_SOLUTIONS.md`.
 
-## MULTI-TIMEFRAME — Backtest dan Screener memakai timeframe intraday (5m, 15m, 1h, 4h) selain harian (arah disetujui 2026-12-07; rencana eksekusi ditulis 2026-12-07, menunggu jawaban UD147-UD151 dan "go")
+## MULTI-TIMEFRAME — Backtest dan Screener memakai timeframe intraday (5m, 15m, 1h, 4h) selain harian (arah disetujui 2026-12-07; rencana eksekusi ditulis dan UD147-UD151 dijawab 2026-12-07; belum "go")
 
 **Konteks (diperiksa 2026-12-07 di `main` 37ef9a05):** bar intraday ada di `price_stock_idx_intraday_{5m,15m,1h,4h}`
 (sudah disesuaikan split, diperbarui sekali sehari 17:30 WIB oleh `idx-intraday-cron`); hampir semua saham tercakup
@@ -35,8 +35,26 @@ korporasi hari H baru boleh dipakai mulai bar pertama hari H+1, supaya tidak boc
 "4 C" (Backtest dan Screener dikerjakan bersamaan). Juga: "sebentar lagi akan ada pipeline atau update di mana
 pengambilan data secara real time. Now, we need to ensure that the system is ready for it."
 
-**User 2026-12-07: "ok lanjut tulis rencananya".** Rencana di bawah ditulis hari itu dan diajukan; belum "go". Pertanyaan
-UD147-UD151 (di bawah dan di register EXEC-MU-ACCOUNTS "Pending decisions") dijawab dulu. Sesudah "go" bagian ini
+**User 2026-12-07: "ok lanjut tulis rencananya".** Rencana di bawah ditulis hari itu dan diajukan; belum "go".
+
+**Jawaban user atas UD147-UD151, 2026-12-07:** "UD147 - B", "UD148 B", "UD149 A", "UD150 B", "UD 151 A"; "Catat
+persetujuan saya di atas tapi jangan execute dulu". Artinya:
+
+- UD147 B: satu timeframe dasar, tiap kondisi boleh timeframe yang sama atau lebih tinggi (Daily termasuk), dibaca pada
+  bar selesai terakhirnya.
+- UD148 B: statistik Backtest intraday per bar, disetahunkan dengan bar per tahun; kurva per bar.
+- UD149 A: Screener membaca semua yang sudah diketahui saat screen dijalankan; "2A" berlaku bar demi bar di Backtest.
+- UD150 B: bar per tahun tetap bergeser; Backtest mencatat nilai yang dipakai.
+- UD151 A: Screener memegang N bar terakhir per saham; indikator kumulatif tetap ditawarkan dengan keterangan.
+
+Akibat yang mengikuti jawaban itu (ditulis di tahap masing-masing, bisa diubah user): dengan UD148 B, Sharpe trial
+harian dan intraday tidak sesatuan, jadi trial DSR dihitung per timeframe (timeframe masuk garis strategi,
+`core/hash.ts:139-153`); kurva per bar dipadatkan untuk grafik bila melewati batas ukuran hasil
+(`BACKTEST_MAX_RESULT_BYTES`), statistik tetap dari semua bar. Dengan UD150 B, bar per tahun dibaca dari manifest saat
+run, tetap selama satu run, dan dicatat di meta hasil; gerbang look-ahead memperlakukannya sebagai parameter tetap
+(seperti 252), dengan catatan bahwa nilainya diturunkan dari seluruh sesi lengkap (M335).
+
+Sesudah "go" bagian ini
 pindah ke `EXEC.md` sebagai EXEC-MULTI-TIMEFRAME.
 
 ### Rencana eksekusi (draft untuk review, 2026-12-07)
@@ -86,7 +104,8 @@ bukan menurut tanggal yang sama. Mekanismenya satu: kunci waktu bar, `known_at` 
 - `BarSource` + implementasi storage di kedua worker; kait ekor (kosong sekarang); aturan bar selesai.
 - Decoder berkas intraday (kolom `t,o,h,l,c,v`, `t` detik UTC → kunci jam bursa lewat `utc_offset_seconds`), di samping
   `priceSeries` harian (`core/datafile.ts:131-163`, yang mensyaratkan kolom `d`).
-- Bila UD150 = A: `bars_per_year` per timeframe dibekukan dan diterbitkan sebagai satu angka.
+- UD150 B: `bars_per_year` dibaca dari manifest (`intraday[tf].bars_per_year`) sekali per run, dipakai tetap selama
+  run itu, dan dicatat di meta hasil.
 - Tes: setiap titik perbandingan tanggal yang tercatat dijalankan dengan periode yang berakhir pada hari yang punya bar
   intraday (hari `to` harus ikut). Titiknya: `signals.ts:117-118, 202-206`; `engine.ts:241-242, 404-408, 540, 714`;
   `backtest-worker/src/terminal.ts:182-186`; `result.ts:74-82` (tabel hari dalam minggu memakai `new Date(d)`),
@@ -96,7 +115,7 @@ bukan menurut tanggal yang sama. Mekanismenya satu: kunci waktu bar, `known_at` 
 **F1 — Data: publisher, terminal-api, status kualitas**
 
 - **Berkas penampang intraday untuk Screener:** `xsection/intraday-{tf}`, satu berkas per timeframe, berisi N bar
-  terakhir tiap saham (N menurut UD151). Isinya kolom bar, daftar saham (`first`, `last`, `rows`),
+  terakhir tiap saham (UD151 A). Isinya kolom bar, daftar saham (`first`, `last`, `rows`),
   `utc_offset_seconds`, `bars_per_year`. Dibangun ulang oleh run publisher sesudah `idx-intraday-cron` (17:30 WIB,
   sudah memanggil `request_publication`), lewat `XSECTION_REBUILT_BY` (`apps/terminal-publisher/publisher.py:546`).
 - **Ukuran (pg_class, 2026-12-07):** 5m 5,1 juta baris, 15m 4,6 juta, 1h 4,5 juta, 4h 2,2 juta, dibanding harian
@@ -142,7 +161,10 @@ bukan menurut tanggal yang sama. Mekanismenya satu: kunci waktu bar, `known_at` 
   - isi di open bar berikutnya (seperti sekarang);
   - tingkat ARA dihitung dari close sesi sebelumnya, bukan close bar sinyal (`core/engine.ts:590`);
   - lainnya menurut asumsi bawaan di bawah.
-- **Statistik:** menurut UD148.
+- **Statistik (UD148 B):** imbal hasil per bar, disetahunkan dengan bar per tahun run itu (UD150 B) menggantikan 252
+  di `core/stats.ts:58-72`, `robustness.ts:66-67`, `result.ts:85-95`; jendela bergulir 126 dihitung ulang dalam bar
+  setara enam bulan; tabel bulanan dan hari dalam minggu dikelompokkan per sesi lewat `dayOf`; trial DSR per timeframe;
+  kurva per bar dipadatkan untuk grafik bila melewati batas ukuran hasil.
 - **Gerbang look-ahead** (wajib, AGENTS.md "Backtest look-ahead gate"):
   - `apps/backtest-worker/tests/lookahead.test.ts` diperluas ke intraday: setiap deret registry, transform, pola, Flow
     FL01-FL52 dan mesin dengan data dipotong di bar t;
@@ -159,14 +181,14 @@ bukan menurut tanggal yang sama. Mekanismenya satu: kunci waktu bar, `known_at` 
 - **Definisi:**
   - `timeframe` dasar masuk ke dalam Definition (kuncinya sekarang tertutup, `screener/src/core/validate.ts:576`),
     sehingga otomatis ikut `definitionHash` dan semua cache yang memakainya;
-  - timeframe per kondisi menurut UD147.
+  - timeframe per kondisi (UD147 B): sama atau lebih tinggi dari dasar, dibaca pada bar selesai terakhirnya.
 - **Worker:**
   - snapshot per timeframe dibangun saat pertama diminta dan dilepas sesudah menganggur (RAM hanya terpakai saat
     dipakai, seperti backtest-worker M463), dari `xsection/intraday-{tf}`;
   - kunci cache deret (`screener/src/core/metrics.ts:337-339`) memuat timeframe;
   - momen evaluasi per timeframe = bar selesai terakhir pada sesi `price_through`;
   - atribut universe (last, chg_1d, adv20) tetap dari snapshot harian;
-  - Flow tetap harian, menurut UD149.
+  - Flow tetap harian; screen membaca semua yang sudah diketahui saat dijalankan (UD149 A).
 - **Grafik pratinjau:** timeframe ikut di permintaan pratinjau. Waktu grafik lewat `keyedChart`/`toChart` Terminal
   (`terminal/src/data/chartTime.ts`), karena kunci intraday bukan tanggal.
 - **Memori (diukur dulu, angka disetujui sebelum dibangun penuh):**
@@ -266,7 +288,7 @@ bukan menurut tanggal yang sama. Mekanismenya satu: kunci waktu bar, `known_at` 
 - Atribut universe Screener (last, chg_1d, adv20) tetap harian.
 - 20 pola candlestick tersedia di intraday dengan catatan "dirancang untuk candle harian".
 
-**Pertanyaan ke user (2026-12-07, dengan konteks; juga di register EXEC-MU-ACCOUNTS):**
+**Pertanyaan ke user (2026-12-07, dengan konteks; dijawab hari itu: 147 B, 148 B, 149 A, 150 B, 151 A):**
 
 - **UD147 — timeframe per kondisi.** Halaman Screener sudah punya pilihan timeframe di setiap baris kondisi, sekarang
   abu-abu. Contohnya: "harga di atas MA50 harian DAN RSI 1 jam < 30" dalam satu screen. Mekanisme as-of yang dibutuhkan
@@ -305,7 +327,7 @@ bukan menurut tanggal yang sama. Mekanismenya satu: kunci waktu bar, `known_at` 
   - (B) Jendela N; indikator kumulatif tidak ditawarkan di intraday.
   - (C) Seluruh riwayat untuk 1h dan 4h (lebih kecil), jendela untuk 5m dan 15m.
 
-**Sesudah jawaban:** "go" untuk F0-F5 di branch. Uji di dev (F5) memerlukan deploy ke beta; setiap deploy ditanyakan
+**Berikutnya:** "go" untuk F0-F5 di branch (belum diberikan: "jangan execute dulu"). Uji di dev (F5) memerlukan deploy ke beta; setiap deploy ditanyakan
 terpisah dengan konteks (F6).
 
 ## SECTOR-ANALYSIS — dipindah ke `EXEC.md` EXEC-SECTOR-ANALYSIS (2026-11-26)

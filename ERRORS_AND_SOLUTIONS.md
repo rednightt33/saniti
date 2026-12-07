@@ -7256,6 +7256,9 @@ saja"). Aksi korporasi berikutnya ditangani manual dengan prosedur yang sama.
   - B — tetap bergeser, tetapi seluruh deret dihitung ulang setiap kali nilainya berubah (±15 juta baris per hari).
   - C — terima campuran, dicatat sebagai sifat data; pemeriksa memakai nilai per baris (sudah).
 - **Status:** OPEN, menunggu keputusan user. Pemeriksa `repro.py` sudah memakai nilai per baris.
+- **2026-12-07 (UD150 B, PLAN.md MULTI-TIMEFRAME):** untuk Backtest dan Screener intraday user memilih "tetap
+  bergeser": nilai manifest dibaca sekali per run dan dicatat. Keputusan untuk Feature 01 intraday (A/B/C di atas) tetap
+  terbuka (UD17).
 - **Lesson:** setiap konstanta turunan yang dipakai hitungan bertahap harus punya aturan tertulis: beku atau hitung
   ulang penuh saat berubah.
 
