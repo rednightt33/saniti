@@ -17454,6 +17454,133 @@
    "author_test": "look check WK1 at 1440, 1000, 390 px (fails with the docked picker), 96/96",
    "recheck_action": "On the beta open the Broker picker, Add to the layers and the working set in every window at desktop, tablet and phone widths: whole in view, the window unmoved, Escape gives the focus back. Look for another popover docked inside a window (Custom dates, the stock search, Alt+B).",
    "evidence": "a4f961df; ERRORS M609"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-TERMINAL-INV-UI",
+   "runs_on": "branch",
+   "key": "errors/M615",
+   "status": "waiting",
+   "from": "fix",
+   "area": "Terminal (M615)",
+   "finding_id": "M615",
+   "title": "Terminal: FL23's first and sixth broker lines drew in the same colour",
+   "finding": "ERRORS M615 symptom: the agent building EXEC-TERMINAL-INV-UI (2026-12-07): with seven brokers FL23's 1st and 6th lines were both black.",
+   "errors": [
+    "M615"
+   ],
+   "fix_commits": [
+    "888d53ca"
+   ],
+   "fix_note": "the broker lines keep their defined colours (INV_COLORS / LOADER_COLORS); new FL51/FL52 instances' default colours now match their box codes",
+   "author_test": "Terminal vitest 1257, look check 11 PASS (the agent's final run)",
+   "recheck_action": "Reproduce the symptom on the beta in the Terminal; look for the same mechanism elsewhere (a palette shorter than the number of series it colours).",
+   "evidence": "888d53ca; ERRORS M615"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-TERMINAL-INV-UI",
+   "runs_on": "branch",
+   "key": "errors/M614",
+   "status": "waiting",
+   "from": "fix",
+   "area": "Terminal (M614)",
+   "finding_id": "M614",
+   "title": "Terminal: FL52 never drew more than 5 broker lines",
+   "finding": "ERRORS M614 symptom: the agent building EXEC-INV-AUTO (2026-12-07): FL52's registry allows 10 brokers but at most 5 lines were drawn.",
+   "errors": [
+    "M614"
+   ],
+   "fix_commits": [
+    "888d53ca"
+   ],
+   "fix_note": "FL23's cut is 7 (the 4 + 3 rule, `calc/flow.ts`), and FL52 is computed 7 brokers at a time and joined (`inventoryInChunks`); look check: FL52 draws 7 and up to 10 lines",
+   "author_test": "Terminal vitest 1257, look check 11 PASS (the agent's final run)",
+   "recheck_action": "Reproduce the symptom on the beta in the Terminal; look for the same mechanism elsewhere (a wrapper whose limit is narrower than the caller's).",
+   "evidence": "888d53ca; ERRORS M614"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-TERMINAL-INV-UI",
+   "runs_on": "branch",
+   "key": "errors/M613",
+   "status": "waiting",
+   "from": "fix",
+   "area": "Terminal (M613)",
+   "finding_id": "M613",
+   "title": "Terminal: the broker labels at the end of the Broker Inventory lines drew their text 3px off centre",
+   "finding": "ERRORS M613 symptom: the user, 2026-12-06/07 (screenshot): \"bug di broker inventory chart tulisan blm center\", \"Font tidak centered atas bawah\".",
+   "errors": [
+    "M613"
+   ],
+   "fix_commits": [
+    "a7e28e48"
+   ],
+   "fix_note": "measure on the baseline the text is drawn on (`indicators.ts:173`, `:1029-1037`); look check: every end label and Inside Bar label within 1px of its middle",
+   "author_test": "Terminal vitest 1257, look check 11 PASS (the agent's final run)",
+   "recheck_action": "Reproduce the symptom on the beta in the Terminal; look for the same mechanism elsewhere (a canvas measurement that depends on state left by an earlier drawing).",
+   "evidence": "a7e28e48; ERRORS M613"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-TERMINAL-INV-UI",
+   "runs_on": "branch",
+   "key": "errors/M612",
+   "status": "waiting",
+   "from": "fix",
+   "area": "Terminal (M612)",
+   "finding_id": "M612",
+   "title": "Terminal: the broker picker in an indicator's settings dialog was cut off, two rows visible",
+   "finding": "ERRORS M612 symptom: the user, 2026-12-06 (screenshot of Buy VWAP · Anchored): \"bug cek tampilan selected brokers\".",
+   "errors": [
+    "M612"
+   ],
+   "fix_commits": [
+    "a7e28e48"
+   ],
+   "fix_note": "the shared filter component (`src/app/flow.ts`) gets a `float` option: the list is fixed over the page under its button, clamped inside the window, following its button; on for the dialog's broker, board and investor lists; look check: the list whole in the window with at least 8 rows, Escape",
+   "author_test": "Terminal vitest 1257, look check 11 PASS (the agent's final run)",
+   "recheck_action": "Reproduce the symptom on the beta in the Terminal; look for the same mechanism elsewhere (a popover docked inside a box that clips (the same as M609 on the Broker P&L page)).",
+   "evidence": "a7e28e48; ERRORS M612"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-TERMINAL-INV-UI",
+   "runs_on": "branch",
+   "key": "feature/terminal-inv-ui",
+   "status": "to_check",
+   "from": "feature",
+   "area": "Fitur: Terminal Broker Inventory dan tampilan (EXEC-TERMINAL-INV-UI)",
+   "finding_id": "TERMINAL-INV-UI",
+   "title": "Terminal: Broker Inventory 4 movers + 3 sellers that follow the chart (panel, FL52, FL23 and the point-in-time Backtest FL23), saved lists with auto-added brokers, Indicators/Events underline, Price/Return pill, Brokers row B7, Loaders dropdowns, box switch and legend box button",
+   "finding": "Check at 1440, 1280 and 390 px: the default 7 brokers (pool of the 20 most active, 4 net buyers with the highest Corr. definition A, 3 largest net sellers) in the right panel, FL52 and FL23; panning re-runs the rule after 0.5 s and adds brokers marked auto, accumulating to the cap (panel 7, FL23 7, FL52 10); a removed broker is not added again; Keep moves an auto broker to the saved list; Auto clears the added ones and re-picks; undo; saved layouts keep their lists; the Backtest FL23 is point in time (pit.test.ts); Indicators/Events underline while open; Price/Return white pill; the dialog Brokers row (Top N | Selected or All | Top N | Selected) and its floating list; the Loaders box dropdowns (Show, Top, Investor in one font size), the Select on chart switch, the Cost lines checkbox, box heights fitting; the legend box button.",
+   "errors": [],
+   "fix_commits": [
+    "3876a362",
+    "a7e28e48",
+    "0af0b2ca",
+    "888d53ca",
+    "c6bd8ead"
+   ],
+   "fix_note": "apps/edge-bff/terminal (src/calc/invPick.ts, src/data/invPick.ts, src/app/broker.ts, flowIndicators.ts, indicators.ts, flow.ts, styles), apps/backtest-worker/src/pit",
+   "author_test": "Terminal vitest 1257, look check 11 PASS, look-ahead gate 43/43",
+   "recheck_action": "",
+   "evidence": "EXEC.md EXEC-TERMINAL-INV-UI"
   }
  ]
 }

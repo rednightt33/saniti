@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 21 item
+## Fitur baru menunggu cek pertama: 22 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -46,8 +46,9 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Fitur: grup Alpha, FL53 dan Screener (EXEC-ALPHA-GROUP) | `feature/fl53-colour-bars-above` | FL53 'Colour bars above': the FA bars above the chosen line in the user's colour | `1f2b4241` | live |
 | Fitur: grup Alpha, FL53 dan Screener (EXEC-ALPHA-GROUP) | `feature/screener-ticker-plain` | The Screener table's ticker as plain dark text, no filled badge | `1f2b4241` | live |
 | Fitur: grup Alpha, FL53 dan Screener (EXEC-ALPHA-GROUP) | `feature/screener-filter-icons-more-filters` | The Screener's active-filter icons open More filters at the filter's group | `1f2b4241` | live |
+| Fitur: Terminal Broker Inventory dan tampilan (EXEC-TERMINAL-INV-UI) | `feature/terminal-inv-ui` | Terminal: Broker Inventory 4 movers + 3 sellers that follow the chart (panel, FL52, FL23 and the point-in-time Backtest FL23), saved lists with auto-added brokers, Indicators/Events underline, Price/Return pill, Brokers row B7, Loaders dropdowns, box switch and legend box button | `3876a362`, `a7e28e48`, `0af0b2ca`, `888d53ca`, `c6bd8ead` | branch |
 
-## Menunggu uji ulang: 323 item
+## Menunggu uji ulang: 327 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -98,6 +99,10 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Broker P&L: grafik mengikuti ganti tema (ERRORS M607) | EXEC-BROKER-PNL | 1 | 1 | 0 | 0 | 0 | 0 |
 | Broker P&L: satu gaya pil terpilih (ERRORS M608) | EXEC-BROKER-PNL | 1 | 1 | 0 | 0 | 0 | 0 |
 | Broker P&L: pemilih broker di jendela (ERRORS M609) | EXEC-BROKER-PNL | 1 | 1 | 0 | 0 | 0 | 0 |
+| Terminal (M615) | EXEC-TERMINAL-INV-UI | 1 | 0 | 0 | 1 | 0 | 0 |
+| Terminal (M614) | EXEC-TERMINAL-INV-UI | 1 | 0 | 0 | 1 | 0 | 0 |
+| Terminal (M613) | EXEC-TERMINAL-INV-UI | 1 | 0 | 0 | 1 | 0 | 0 |
+| Terminal (M612) | EXEC-TERMINAL-INV-UI | 1 | 0 | 0 | 1 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -647,11 +652,35 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M609` | The Broker picker opened in a window ran past the window's edge and moved the window | `a4f961df` | live | M609 | 0 |
 
+### Terminal (M615) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M615` | Terminal: FL23's first and sixth broker lines drew in the same colour | `888d53ca` | branch | M615 | 0 |
+
+### Terminal (M614) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M614` | Terminal: FL52 never drew more than 5 broker lines | `888d53ca` | branch | M614 | 0 |
+
+### Terminal (M613) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M613` | Terminal: the broker labels at the end of the Broker Inventory lines drew their text 3px off centre | `a7e28e48` | branch | M613 | 0 |
+
+### Terminal (M612) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M612` | Terminal: the broker picker in an indicator's settings dialog was cut off, two rows visible | `a7e28e48` | branch | M612 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 323 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 327 |
 | `fixed` | diuji ulang agen lain: beres | 196 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 8 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -659,9 +688,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 98 |
 | `accepted` | diterima user apa adanya | 4 |
 | `obsolete` | tidak berlaku lagi | 5 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 21 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 22 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 0 |
-| **Total** | | **655** |
+| **Total** | | **660** |
 
 Dari 98 baris `open`, 33 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

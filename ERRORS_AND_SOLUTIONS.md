@@ -8910,6 +8910,38 @@ in its staleness check.
   line 610. Fourth recurrence: a script that moves the pointers by each file's line diff (the one used here, in the
   session's scratchpad) is proposed to the user (M585).
 
+### M615 — Terminal: FL23's first and sixth broker lines drew in the same colour (2026-12-07; fixed in `888d53ca`, on the branch; tested by its author only)
+
+- **Symptom:** the agent building EXEC-TERMINAL-INV-UI (2026-12-07): with seven brokers FL23's 1st and 6th lines were both black.
+- **Root cause (verified):** `apps/edge-bff/terminal/src/app/indicators.ts` `regStyle` cycled six colours, so a seventh slot reused the first; the broker lines' own defined colours were not used. **Class:** a palette shorter than the number of series it colours.
+- **Solution:** the broker lines keep their defined colours (INV_COLORS / LOADER_COLORS); new FL51/FL52 instances' default colours now match their box codes.
+- **Status:** FIXED on the branch (`888d53ca`), not deployed; tested by its author only.
+- **Lesson:** a palette is as long as the largest number of series, or the series carry their own colour.
+
+### M614 — Terminal: FL52 never drew more than 5 broker lines (2026-12-07; fixed in `888d53ca`, on the branch; tested by its author only)
+
+- **Symptom:** the agent building EXEC-INV-AUTO (2026-12-07): FL52's registry allows 10 brokers but at most 5 lines were drawn.
+- **Root cause (verified):** FL52 goes through FL23's computation in `apps/edge-bff/terminal/src/calc/flow.ts`, which cut its list at 5 (`.slice(0, 5)`). **Class:** a wrapper whose limit is narrower than the caller's.
+- **Solution:** FL23's cut is 7 (the 4 + 3 rule, `calc/flow.ts`), and FL52 is computed 7 brokers at a time and joined (`inventoryInChunks`); look check: FL52 draws 7 and up to 10 lines.
+- **Status:** FIXED on the branch (`888d53ca`), not deployed; tested by its author only.
+- **Lesson:** a limit is checked at every layer a value passes through, not only where it is declared.
+
+### M613 — Terminal: the broker labels at the end of the Broker Inventory lines drew their text 3px off centre (2026-12-07; fixed in `a7e28e48`, on the branch; tested by its author only)
+
+- **Symptom:** the user, 2026-12-06/07 (screenshot): "bug di broker inventory chart tulisan blm center", "Font tidak centered atas bawah".
+- **Root cause (verified):** `EndLabels` (and Pine `LabelPrim`) measured the text height with `measureText` before the canvas text baseline was set back to alphabetic; the previous label had left it at 'middle', so every label after the first was measured on the wrong baseline (pixels at 2x: the first label 4px above and below the text, the next ones 1px above and 7px below). **Class:** a canvas measurement that depends on state left by an earlier drawing.
+- **Solution:** measure on the baseline the text is drawn on (`indicators.ts:173`, `:1029-1037`); look check: every end label and Inside Bar label within 1px of its middle.
+- **Status:** FIXED on the branch (`a7e28e48`), not deployed; tested by its author only.
+- **Lesson:** a canvas drawing sets every state it depends on before it measures.
+
+### M612 — Terminal: the broker picker in an indicator's settings dialog was cut off, two rows visible (2026-12-07; fixed in `a7e28e48`, on the branch; tested by its author only)
+
+- **Symptom:** the user, 2026-12-06 (screenshot of Buy VWAP · Anchored): "bug cek tampilan selected brokers".
+- **Root cause (verified):** the list was `position:absolute` inside the dialog body, which has `max-height:min(52vh,430px); overflow:auto` (`terminal.css:672`), so it was clipped. **Class:** a popover docked inside a box that clips (the same as M609 on the Broker P&L page).
+- **Solution:** the shared filter component (`src/app/flow.ts`) gets a `float` option: the list is fixed over the page under its button, clamped inside the window, following its button; on for the dialog's broker, board and investor lists; look check: the list whole in the window with at least 8 rows, Escape.
+- **Status:** FIXED on the branch (`a7e28e48`), not deployed; tested by its author only.
+- **Lesson:** a popover is placed against the box that clips it, or floats above every box.
+
 ### M610 — Process: the full Broker P&L look check run before the page was finished, then run again (2026-12-06; the agent's error; rule kept from now on)
 
 - **Symptom (the user, 2026-12-06):** "Barisan penuh buat apa orang kamu aja belum build page-nya. Jadi maksudnya kamu
