@@ -1,6 +1,6 @@
 # Rumus Broker P&L (dev)
 
-<!-- explained-for: broker_pnl.py=7a3626944a3b4b58326eedfbe21bf4fb, terminal-api broker_pnl.py=fc9f30a13738f64a5a3bfe9ab13251c2, broker_pnl_criteria.json=08db16191c6633683d4fb0eed4bf22ea, worker figures.ts=8feb39d0bdd22bbe208205747e535e39, worker answers.ts=333fc1a870113b11d7d748c9290d7c9d, worker round.ts=d18627bb0f55ceb69f086a8952151402, feature_09_universe=ce225bc0171edf958da5dbf20ab3d9da, feature_09_sessions=c30849fcdb62dcf7faa6985e55b5ede6, feature_09_walk_step=be7a76555e35c68bda57467b362083af, feature_09_positions=f1a6ea0d3ca719c253665c167a8ae7fd, feature_09_stock_days=3d793e8caadc9d0b8c2f864c4ac8eb3d, feature_09_stock_figures=184a66d9848b393f5fe484b0c7ed2a26, feature_09_aggregate=3919f6f030ff9d5b72754dab5799dd74, refresh_feature_09=080b1e23409975412a772e9e5c5e4320 -->
+<!-- explained-for: broker_pnl.py=7a3626944a3b4b58326eedfbe21bf4fb, terminal-api broker_pnl.py=fc9f30a13738f64a5a3bfe9ab13251c2, broker_pnl_criteria.json=08db16191c6633683d4fb0eed4bf22ea, worker figures.ts=8feb39d0bdd22bbe208205747e535e39, worker answers.ts=f1d67353fa098d2065f0540e1b961be5, worker round.ts=d18627bb0f55ceb69f086a8952151402, feature_09_universe=ce225bc0171edf958da5dbf20ab3d9da, feature_09_sessions=c30849fcdb62dcf7faa6985e55b5ede6, feature_09_walk_step=be7a76555e35c68bda57467b362083af, feature_09_positions=f1a6ea0d3ca719c253665c167a8ae7fd, feature_09_stock_days=3d793e8caadc9d0b8c2f864c4ac8eb3d, feature_09_stock_figures=184a66d9848b393f5fe484b0c7ed2a26, feature_09_aggregate=3919f6f030ff9d5b72754dab5799dd74, refresh_feature_09=080b1e23409975412a772e9e5c5e4320 -->
 
 Dokumen ini menjelaskan **setiap angka halaman Broker P&L** (tab "Broker P&L" di EDGE) dengan bahasa sederhana dan
 contoh angka asli dev. Pakai dokumen ini saat ingin mengubah rumus, atau saat bertanya dari mana sebuah angka datang.
@@ -399,6 +399,13 @@ oleh service `apps/broker-pnl-worker`, tanpa PostgreSQL per permintaan:
   tunggu, 504 `broker_pnl_too_slow`, 404 `broker_pnl_not_refreshed`). Antrean, jalur per pemilik (setiap akun antre di
   jalurnya sendiri, giliran ke jalur yang paling lama belum dilayani) dan batas waktu diatur variabel
   `BROKER_PNL_*` (README worker).
+- **Pesan penolakan untuk pengguna (cek C1207, 7 Des 2026):** penolakan yang bisa disebabkan pengguna membawa `say`, satu
+  kalimat biasa tanpa nama internal yang menyebut sebab dan jalan keluarnya (rentang Custom terlalu panjang: "This period
+  holds 300 sessions; one calculation covers at most 63 (3 months). Pick a start on or after 2026-08-07, or an earlier
+  end."). edge-bff meneruskannya ke halaman sebagai `details.reason` dan pesan penolakan (kodenya pindah ke
+  `details.code`). 429 `busy` menyebut jalurnya (`lane`: `account` bila permintaan akun itu sendiri yang memenuhi jalurnya,
+  `all` bila antrean semua pengguna penuh) dan sampai ke halaman sebagai 429 `BUSY` dengan waktu tunggunya, bukan lagi
+  "batas paket" (`LIMIT_REACHED`).
 
 ## 9. Yang perlu diingat saat membaca angka
 
@@ -459,7 +466,7 @@ Kriteria Accumulation (`apps/edge-bff/catalog/broker_pnl_criteria.json`; tahap d
 | `terminal-api broker_pnl.py` | `apps/terminal-api/app/broker_pnl.py` | `fc9f30a13738f64a5a3bfe9ab13251c2` |
 | `broker_pnl_criteria.json` | `apps/edge-bff/catalog/broker_pnl_criteria.json` (kriteria Accumulation) | `08db16191c6633683d4fb0eed4bf22ea` |
 | `worker figures.ts` | `apps/broker-pnl-worker/src/figures.ts` (broker-pnl-worker) | `8feb39d0bdd22bbe208205747e535e39` |
-| `worker answers.ts` | `apps/broker-pnl-worker/src/answers.ts` (broker-pnl-worker) | `333fc1a870113b11d7d748c9290d7c9d` |
+| `worker answers.ts` | `apps/broker-pnl-worker/src/answers.ts` (broker-pnl-worker) | `f1d67353fa098d2065f0540e1b961be5` |
 | `worker round.ts` | `apps/broker-pnl-worker/src/round.ts` (broker-pnl-worker) | `d18627bb0f55ceb69f086a8952151402` |
 | `feature_09_universe` | isi fungsi di `database/migrations/20261206_001_feature_09_broker_position.sql` | `ce225bc0171edf958da5dbf20ab3d9da` |
 | `feature_09_sessions` | isi fungsi di `database/migrations/20261206_001_feature_09_broker_position.sql` | `c30849fcdb62dcf7faa6985e55b5ede6` |

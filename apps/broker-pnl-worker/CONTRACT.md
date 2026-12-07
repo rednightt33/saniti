@@ -29,32 +29,38 @@ on-demand queries in terminal-api's place: the same request and the same answer 
 | `POST /v1/aggregate` | terminal-api's `AggregateRequest`: `{period: 20D\|1M\|3M\|6M\|YTD, investor: all\|D\|F, show: all\|uw\|pf, brokers: [at most 20 codes (YP: both sides) or broker-sides (YP-D)], behaviour: all\|dipadd\|dipsell\|rallyadd\|rallysell}`, extra fields refused | `{as_of, calculated_at, period, period_start, filters {investor, show, brokers (sorted, unique), behaviour}, columns, rows, cached}`: terminal-api's keys in its order; `columns` its `STOCK_COLUMNS`; one row per stock that has a side under the filter, in ticker order; numbers rounded as terminal-api's Python rounds them (`round.ts pyRound`) |
 | `POST /v1/custom` | terminal-api's `CustomRequest`: `{from, to}` (YYYY-MM-DD; from on or after 2025-01-02 and on or before to) | `{as_of, calculated_at, from, to, period_start, sessions, columns, rows, stocks {columns, rows}, cached}`: terminal-api's keys in its order; `columns` its `CUSTOM_COLUMNS` (the sides file's columns, then `daily_net_value`, one value per session); `stocks` its `CUSTOM_STOCK_COLUMNS`; numbers as PostgreSQL writes them (`round.ts pgRound`); plain JSON (edge-bff's raw relay checks and gzips it) |
 
-| `POST /v1/leaderboard/group` | `{group: "<inv>\|<brk>\|\|<codes>\|<cls>"}` (EXEC-LEADERBOARD; `verification/leaderboard/CONTRACT.md` 5.1) | `{as_of, group, dates, brokers, market {net, buy, sell, turnover, share}, stocks {t, n1, n5, n20, b1, s1, b5, s5, nv5, nv20, z5, pctl5, z5_n}, daily {fnet {ticker: [...]}}, cached}` |
-| `POST /v1/leaderboard/custom` | `{from, to, group?}` (broker dates the worker holds) | `{as_of, from, to, sessions, group, columns, rows, cached}`: per stock f2, f3, f5, f6 over the range, summed per broker (5.2) |
+| `POST /v1/leaderboard/group` | `{group: "<inv>\|<brk>\|\|<codes>\|<cls>"}` (EXEC-LEADERBOARD; `verification/leaderboard/CONTRACT.md` 5.1) | `{as_of, group, dates, brokers, market {net, buy, sell, turnover, share}, stocks {t, n1, n5, n20, b1, s1, b5, s5, nv5, nv20, z5, pctl5, z5_n}, daily {fnet {ticker: [...]}}}`; gzip (`content-encoding: gzip`) to a caller whose `accept-encoding` takes it, the header `x-cached` true or false (5.1) |
+| `POST /v1/leaderboard/custom` | `{from, to, group?}` (broker dates the worker holds) | `{as_of, from, to, sessions, group, columns, rows}`: per stock f2, f3, f5, f6 over the range, summed per broker (5.2); sent as the group's answer |
 
 `tests/shapes.test.ts` reads the columns, decimals and bounds from `apps/terminal-api/app/broker_pnl.py`;
 `scripts/tests/test_broker_pnl_formulas_doc.py` compares the worker's columns with the publisher's and terminal-api's.
 
 ## 3. Refusals (terminal-api's shape `{error, message, fields?, retry_after_s?}` and codes)
 
+Check C1207-C02: a refusal the person can cause from the page also carries `say`, one sentence for the person that names
+the cause and the way out (the dates a range may take, the unknown broker code, the earliest start that fits) in plain
+words without an internal name (`src/answers.ts`); edge-bff passes it as `details.reason` and the refusal's message, the
+code then in `details.code`, only when it passes `terminal_access.SAID` (else the code stays the reason). The `message` is
+for the operator's log. A 429 `busy` names its `lane`: `account` (the caller's own requests fill its lane) or `all`.
+
 | Status | `error` | When | edge-bff gives the page |
 |---|---|---|---|
 | 400 | `invalid_request` | a field outside the request's, a value it does not take (`fields`: `[{field, problem}]`) | 400 `INVALID_INPUT` (edge-bff checks the body first) |
-| 400 | `custom_range_too_long` | more than 63 sessions; the message names the earliest `from` that fits with the same `to` | 400 `INVALID_INPUT`, reason `custom_range_too_long` |
-| 400 | `custom_range_too_large` | the answer passes 120 MB of JSON | 400 `INVALID_INPUT`, reason `custom_range_too_large` |
+| 400 | `custom_range_too_long` | more than 63 sessions; the message and `say` name the earliest `from` that fits with the same `to` | 400 `INVALID_INPUT`, reason `say`, code `custom_range_too_long` |
+| 400 | `custom_range_too_large` | the answer passes 120 MB of JSON | 400 `INVALID_INPUT`, reason `say`, code `custom_range_too_large` |
 | 404 | `broker_pnl_not_refreshed` | the publication indexes no `broker_pnl-meta` yet | 404 `NOT_FOUND`, reason `broker_pnl_not_refreshed` |
-| 429 | `busy` | the queue or the owner's lane is full; `retry_after_s` (5 aggregate, 10 Custom) and `Retry-After` | 429 `LIMIT_REACHED` with the wait (the page asks again) |
+| 429 | `busy` | the queue (`lane` `all`) or the owner's lane (`lane` `account`) is full; `retry_after_s` (5 aggregate, 10 Custom) and `Retry-After` | 429 `BUSY` with the wait and the lane, never a plan limit (check C1207-C01; the page asks again) |
 | 503 | `broker_pnl_not_ready` | no snapshot yet (loading, or the last refresh failed: the message names why); `retry_after_s` 5 | 503 `TERMINAL_UNAVAILABLE` |
 | 503 | `broker_days_missing` | a Custom range over a date whose broker day file is not published | 503 `TERMINAL_UNAVAILABLE` |
 | 504 | `broker_pnl_too_slow` | the deadline from arrival passed (queue included) | 503 `TERMINAL_UNAVAILABLE` |
 | 401 | `worker_key_rejected` | the key | 503 `TERMINAL_UNAVAILABLE` (logged) |
 | 404 | `leaderboard_not_published` | the publication indexes no `leaderboard-day` (or terminal-api serves no `leaderboard` family yet) | 404 `NOT_FOUND` |
 | 503 | `leaderboard_not_ready` | no Leaderboard snapshot yet; `retry_after_s` 5 | 503 `TERMINAL_UNAVAILABLE` |
-| 400 | `invalid_request` | a group key outside the form (all investors through all brokers included: it nets to zero), an unknown broker code, a Custom range outside the broker dates held | 400 `INVALID_INPUT` |
+| 400 | `invalid_request` | a group key outside the form (all investors through all brokers included: it nets to zero), an unknown broker code, a Custom range outside the broker dates held or without one (the last three with `say`) | 400 `INVALID_INPUT`, reason `say` |
 
 ## 4. Admission (scheduler.ts)
 
-In order: the snapshot's cache answers at once (`cached: true`); a request equal to one waiting or running joins it; the
+In order: the snapshot's cache answers at once (`cached: true`; a Leaderboard answer: `x-cached: true`); a request equal to one waiting or running joins it; the
 queue (`BROKER_PNL_QUEUE` on the replica, `BROKER_PNL_OWNER_QUEUE` per owner tag) else 429 `busy`; the owner's lane (at
 most `BROKER_PNL_OWNER_INFLIGHT` computing per owner; a free slot of `BROKER_PNL_RUNNING`, of which
 `BROKER_PNL_CUSTOM_RUNNING` for Custom ranges, goes to the lane served least recently); the deadline
@@ -74,10 +80,15 @@ refused before it waits.
 ## 5.1 The Leaderboard (EXEC-LEADERBOARD, `src/leaderboard.ts`)
 
 A second snapshot beside the Broker P&L's, with its own refresh (`LbRefresher`, the same `/state` poll): `leaderboard-day`
-(`GET`/`POST /leaderboard`, its broker date, stocks and broker classes) and the broker day files of the newest 300 broker
-dates up to that broker date, Regular rows with their buy and sell values (about 0.38 MB a day; 114 MB for 300 days at dev's
-size), carried by sha256. Its answers share the admission (kind `aggregate`) and keep an LRU of 8 answers, dropped with
-their snapshot. `/health` has a `leaderboard` block (phase, as_of, days, bytes, last_error). The figures are the
+(`GET`/`POST /leaderboard`, its broker date, stocks, universe and broker classes) and the broker day files of the newest 300
+broker dates up to that broker date, Regular rows with their buy and sell values, carried by sha256: measured on the beta
+2026-12-07, 135,471,110 bytes for 300 days (0.45 MB a day; log `leaderboard_refresh`; it said 0.38 MB and 114 MB, an
+inference, until check C1207-C05). Check C1207-C01: the rows are also indexed by broker-side (a group walks only its own
+sides' rows) with the stock-day turnover kept, about 4 bytes a row more (about 168 MB at dev's size, INFERENCE: +25% on a
+local snapshot of the same size). Its answers share the admission (kind `aggregate`); each answer is written once in its
+slot and gzipped once (level 4, in the thread pool, after the slot is free), and an LRU of 32 gzip answers is kept,
+dropped with their snapshot. `/health` has a `leaderboard` block (phase, as_of, days, bytes, cache, cache_bytes,
+last_error). The figures are the
 publisher's rules (`apps/terminal-publisher/leaderboard.py`), restated; `tests/leaderboard.test.ts` checks them on the
 publisher's cases and against the rows.
 

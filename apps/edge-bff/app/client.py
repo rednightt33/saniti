@@ -1,4 +1,7 @@
+import gzip
+import json
 import re
+import zlib
 from urllib.parse import urlsplit
 import httpx
 
@@ -23,6 +26,57 @@ def public_data(value):
         # Redact service addresses even when embedded in a provider/error/answer string.
         return re.sub(r'(?:https?://)?[A-Za-z0-9_.-]+\.railway\.internal(?::\d+)?[^\s<>"\[\]()]*', '[internal address]', value)
     return value
+
+
+# Check C1207-C01: a private worker's JSON answer is megabytes (a Leaderboard group: 1-3 MB). Parsing it, walking it with
+# public_data, writing and compressing it again took 0.2-0.35 s of the event loop per answer, so 20 at once waited for
+# each other (2-5 s on the beta). public_bytes decides from the bytes alone whether public_data would change anything; an
+# answer that passes goes on as its bytes (page_json), in a thread.
+PRIVATE_KEY_BYTES = tuple(f'"{k}"'.encode() for k in sorted(PRIVATE_KEYS))
+UNICODE_ESCAPE = b'\\u'
+
+
+def public_bytes(raw):
+    """Whether the JSON text `raw` (bytes) is an object holding nothing public_data would change: no private key (a
+    quoted private key's name anywhere, any case; as a value too, which only costs the parse), no *.railway.internal
+    address and no unicode escape (which could spell either). A byte check, never a parse."""
+    if raw.lstrip()[:1] != b'{' or UNICODE_ESCAPE in raw:
+        return False
+    low = raw.lower()
+    return b'railway.internal' not in low and not any(k in low for k in PRIVATE_KEY_BYTES)
+
+
+def inflate(raw, cap):
+    """The gzip bytes `raw` inflated, or None past `cap` bytes or when they are not one whole gzip stream."""
+    d = zlib.decompressobj(16 + zlib.MAX_WBITS)
+    try:
+        out = d.decompress(raw, cap + 1)
+    except zlib.error:
+        return None
+    return out if len(out) <= cap and d.eof else None
+
+
+def page_json(raw, gzipped, cap, gzip_above, level=1):
+    """(body, gzip or not) for the page from a worker's 2xx JSON answer `raw` (gzip bytes when `gzipped`), or None when
+    it is not a JSON object or holds more than `cap` bytes. Its bytes go on as they came when public_bytes passes
+    (inflated to be checked, never parsed; plain bytes larger than gzip_above are gzipped at `level`); otherwise the JSON
+    is parsed, filtered by public_data and written again. CPU only (inflate, the check, a parse, gzip): run it in a
+    thread."""
+    plain = inflate(raw, cap) if gzipped else raw
+    if plain is None or len(plain) > cap:
+        return None
+    if public_bytes(plain):
+        if gzipped:
+            return raw, True
+        return (gzip.compress(plain, level, mtime=0), True) if len(plain) > gzip_above else (plain, False)
+    try:
+        data = json.loads(plain)
+    except (ValueError, UnicodeDecodeError):
+        return None
+    if not isinstance(data, dict):
+        return None
+    text = json.dumps(public_data(data), separators=(',', ':'), allow_nan=False).encode()
+    return (gzip.compress(text, level, mtime=0), True) if len(text) > gzip_above else (text, False)
 
 
 class OrcClient:

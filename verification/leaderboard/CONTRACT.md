@@ -26,6 +26,24 @@ Sources: `input/leaderboard-flow-data-contract.json` (the shape `sx` + `ext`, ve
 | 12 | The date = the newest data, no picker; "Open in Terminal" with the selected stock | The page's. No file carries a date picker list. |
 | 14 | No dummy or preview data | A field without data is `null` (never 0, never invented); a file states why in `notes`. Nothing in this contract is synthetic. |
 
+### 0.1 The universe of each figure (check C1207: A03, A04, B04, C04)
+
+Every share is a numerator over a denominator taken over **the same securities**. The universes are derived from the
+data's own rules, never listed by hand:
+
+| Figure | Universe | Where it comes from |
+|---|---|---|
+| every per-stock figure (`leaderboard-day.stocks`, `leaderboard-nonreg` rows and `-recent` `daily`, the worker's `stocks`, `daily` and Custom rows) | the common stocks of `IDX_Stock_Universe` (`"Security Type" = 'stock'`, the Overview's): `leaderboard-day.universe` | the publisher's `STOCK_SET` |
+| `stocks.t` | those of them with a figure in the family's files: a Regular row in the 20 newest broker dates, a Feature 01 row at `broker_date`, **or a non-regular row in the 312 nonreg dates** | `leaderboard.py stock_list`; so every nonreg row's stock is in `stocks.t` and the page's per-stock Nego panels find it (A04: 17 stocks with Nego rows only lately, such as PPGL and SUPR, were absent: no Regular row in the 20 dates and no Feature 01 row at the broker date) |
+| `index.lists` | each list's members among `stocks.t` | `lists_among` (A03: 18 members had no figure) |
+| the market's non-regular value per session (`-recent` `market`, b1's numerator) | **the MARKET entity (IHSG): every security of the broker summary on that date**, warrants, rights, funds and stocks delisted since included | `Feature_06_Foreign_Domestic_INDEX`, the MARKET entity, Nego and Tunai, foreign + domestic buy value: the table, entity and formula of `overview-series` `series.flow`, whose Regular turnover is b1's denominator (B04) |
+| a broker group's `market` (the worker; p1 of a group) | every ticker of that date's broker day file that is in `universe` (the common stocks that traded then), in `stocks.t` or not; the group's net, buy, sell and the turnover over the same tickers | `leaderboard.ts groupAnswer` (C04: it summed `stocks.t` only, so a stock that traded on an old date and not lately dropped out: 2025-08-13 18,819.0 bn against the universe's 18,884.6 bn) |
+
+The two market universes differ by the securities that are not common stocks (warrants, rights, funds): Foreign and
+Domestic read `series.flow` (IHSG: 8,153.2 bn of Regular value on 2026-11-09), a broker group the common stocks of the
+day file (8,148.2 bn of Feature 05 Regular rows of every code the same day, 0.06% less). Each share is consistent on its
+own; the page says which market a tile reads.
+
 ## 1. Files, routes, when they are fetched
 
 The publisher writes gzip JSON files of the family `leaderboard/` under content keys
@@ -51,11 +69,15 @@ Routes (the paths of broker_pnl, `apps/edge-bff/app/broker_pnl.py`):
 | edge-bff | `GET /api/v1/leaderboard/index`, `GET /api/v1/leaderboard/file/<name>?sha=` | PageFiles (app/pages.py), behind `leaderboard.view`; the browser keeps a file by its sha256 (ETag) |
 | edge-bff | `POST /api/v1/leaderboard/group {group}` | relayed to the worker's `POST /v1/leaderboard/group` (section 5) |
 | edge-bff | `POST /api/v1/leaderboard/custom {from, to, group?}` | relayed to the worker's `POST /v1/leaderboard/custom` |
-| edge-bff | the overview files | `/api/v1/overview/index` and `/file/<name>`: the page needs them under `leaderboard.view` too (LB-PAGE decides how edge-bff grants it) |
+| edge-bff | the overview files | `GET /api/v1/leaderboard/overview/index` and `/api/v1/leaderboard/overview/file/<name>?sha=`: `overview-meta`, `overview-series` and `overview-stocks` only, behind `leaderboard.view` (the Overview's own PageFiles and caches; its refusals name this path and these three names, check C1207-C05) |
 
 Caching: every file is content-keyed; the page re-reads the index and downloads a file only when its sha256 changed. A
 worker answer is cached by the worker per snapshot (the sha256 of `leaderboard-day` and of every broker day file it holds)
-and request; `as_of` in each answer is the broker date it was computed for.
+and request, as gzip bytes written once (check C1207-C01); `as_of` in each answer is the broker date it was computed for.
+The worker sends the gzip bytes to a caller that takes gzip (`content-encoding: gzip`; its header `x-cached` says whether
+its cache answered), and edge-bff passes them to the page as they are when they hold nothing `client.public_data` would
+change (`client.page_json`, in a thread: inflated and checked, never parsed); any other answer is parsed and filtered
+there.
 
 When the publisher writes them (`apps/terminal-publisher/leaderboard.py`; MAINTAINED_BY daily, backfill and the manual
 mode `leaderboard`):
@@ -89,8 +111,9 @@ mode `leaderboard`):
 
 Every flow figure is the **Regular board**, as of `broker_date`, over the newest N **broker dates** (market sessions with
 broker data, the dates of the broker day files) ending on it. A stock is in `stocks.t` when it is a common stock
-(`IDX_Stock_Universe."Security Type" = 'stock'`, the Overview's universe) with a Regular broker row in the 20 newest
-broker dates or a Feature 01 row on `broker_date`. A field the stock has no data for is `null`.
+(`IDX_Stock_Universe."Security Type" = 'stock'`, the Overview's universe, listed in `universe`) with a Regular broker row
+in the 20 newest broker dates, a Feature 01 row on `broker_date` or a non-regular row in the 312 nonreg dates (section
+0.1). A field the stock has no data for is `null` (a stock with non-regular rows only has every flow figure null).
 
 | Field | Unit | Formula | Source | Contract |
 |---|---|---|---|---|
@@ -119,8 +142,9 @@ broker dates or a Feature 01 row on `broker_date`. A field the stock has no data
 `brokers` (every broker of `IDX_Broker_Profile`, by code): `name`; `type` `foreign`|`domestic` (the broker's domicile,
 `broker_type`: the code's colour only, never the side of a crossing, decision 11); `cls` `inst`|`ret`|`mixed`|`niche`
 (`broker_classification`; current, applied to every date). `index.lists`: each enabled INDEX list of the Stock_List
-tables with its members among `stocks.t`; `index.as_of` the newest list date (members as of then; history from
-2026-11-09 only).
+tables with its members among `stocks.t` (a member without any figure in the files is left out); `index.as_of` the
+newest list date (members as of then; history from 2026-11-09 only). `universe`: every common stock of
+`IDX_Stock_Universe` at the run (the universe of the per-stock figures and of a broker group's market, section 0.1).
 
 ## 3. `leaderboard-nonreg`
 
@@ -140,9 +164,9 @@ with no row had no non-regular trade (0, not missing).
 | `board` | | `nego` (Nego) or `cash` (Tunai) | `market_board` |
 | `value` | Rp | Σ buy value of every row of the stock-day-board (= Σ sell value unless the source has a balance gap) | Feature 05 |
 | `lots` | lots | Σ buy lots (100 shares; odd lots as fractions), as traded | Feature 05 |
-| `price` | Rp/share | `value` ÷ (`lots` × factor × 100): the board's average price (total value ÷ total shares) on the published prices' basis (factor: the broker basis, below) | |
-| `close` | Rp | that day's final Regular close (null without one, e.g. MPRO 2026-11-09) | `Price_Stock_Indonesia_IDX` |
-| `prem_pct` | % | (`price` ÷ `close` − 1) × 100, both of the same day (D-08); null without a close or when a corporate action after the day has a pending or unresolved basis | |
+| `price` | Rp/share | `value` ÷ (`lots` × factor × 100): the board's average price (total value ÷ total shares) on the published prices' basis (factor: the broker basis, below); 4 decimals | |
+| `close` | Rp | that day's final Regular close (null without one, e.g. MPRO 2026-11-09); 4 decimals (a close on the published prices' basis has decimals after a corporate action: BNBR 34.8936) | `Price_Stock_Indonesia_IDX` |
+| `prem_pct` | % | (`price` ÷ `close` − 1) × 100 of the two published columns, both of the same day (D-08; check C1207-B02: computed from the rounded columns, so they give it back); null without a close or when a corporate action after the day has a pending or unresolved basis | |
 | `fbuy`, `fsell` | Rp | Σ buy value, Σ sell value of the foreign-client rows (b6: non-regular foreign net = `fbuy` − `fsell`) | Feature 05 `investor_type` |
 | `tx_buy`, `tx_sell` | count | Σ buy, sell transactions (null when the source has none) | Feature 05 `buy_freq`, `sell_freq` |
 | `single` | bool | `tx_buy` = 1 and `tx_sell` = 1: the row is exactly one crossing (its `price` and `prem_pct` are the crossing's); null without counts | |
@@ -152,8 +176,10 @@ The broker basis (EXEC-BACKTEST-REVAMP P9, as Broker P&L UD122): the publisher's
 with status `terms` (ex date after `d`) the lots are multiplied by its factor, so `price` and `close` are on one basis;
 an action with status `pending` or `unresolved` after `d` leaves `prem_pct` null for that stock's earlier rows.
 
-The page's weighted premium of a stock over a window (b5) is Σ (`prem_pct` × `value`) ÷ Σ `value` over its rows with a
-premium, each row against its own day's close; the exact per-crossing premium of the spec is known only for `single` rows.
+The page's weighted premium of a stock over a window (b5, b2, b4) is Σ (`prem_pct` × `value`) ÷ Σ `value` over its rows
+in the window, each row against its own day's close, and null when any of those rows has no premium (the spec's rule;
+`model.ts nrPerStock`, `nrPrem`; LEADERBOARD_FORMULAS.md 3 and 5.6; check C1207-F08: this sentence said "over its rows
+with a premium"). The exact per-crossing premium of the spec is known only for `single` rows.
 
 ### 3.1 `leaderboard-nonreg-recent` (option B of the browser file size, the user 2026-12-07: "B, lanjut deploy ke beta")
 
@@ -165,11 +191,15 @@ premium, each row against its own day's close; the exact per-crossing premium of
 ```
 
 Built in the same run from the same rows as `leaderboard-nonreg` (one read through the partial index, no second
-statement). `market` = Σ `value` of the board's rows per session (b1: its 20/60/120-session bars, its 1D/5D/1M tiles and
-their percentiles among the previous 252 same-length sums); `daily` = each stock's Σ `value` per board and session, sparse
-(b3: "× own 1Y average"). Whole rupiah sums: every figure equals the one the full file's rows give for the same window
-(`apps/edge-bff/leaderboard/tests/split.test.ts`, on the fixture and on the real samples; the publisher's
-`test_the_recent_file_holds_the_newest_rows_and_series_equal_to_the_full_years_rows`).
+statement). `market` = the whole market's value per board and session (b1: its 20/60/120-session bars, its 1D/5D/1M tiles
+and their percentiles among the previous 252 same-length sums): the MARKET entity's Nego and Tunai rows of
+`Feature_06_Foreign_Domestic_INDEX` (`MARKET_NONREG_SQL`, foreign + domestic buy value), the securities whose Regular
+turnover (`series.flow`) is b1's denominator (section 0.1, check C1207-B04). It is at least the sum of the rows, by the
+other securities (over the 312 dates: Nego 945,555.8 bn against the stocks' 942,028.0 bn; Tunai 1,770.5 bn against
+82.9 bn). `daily` = each stock's Σ `value` per board and session, sparse (b3: "× own 1Y average"). Whole rupiah sums: every
+per-stock figure equals the one the full file's rows give for the same window (`apps/edge-bff/leaderboard/tests/
+split.test.ts`; the publisher's `test_the_recent_file_holds_the_newest_rows_and_series_equal_to_the_full_years_rows`). b1
+with every broker reads `market` of this file only; under a broker filter it sums that filter's rows.
 
 The page reads the full file only when the recent one cannot give the figure:
 - a Custom window that starts before `from` (b2, b3, b4, b5, b6 on Custom; the Nego tab's Custom range picks from the 312
@@ -201,9 +231,10 @@ Domestic uses − x (its z is − the foreign z; its percentile is computed, not
 
 ## 5. The worker (broker-pnl-worker, module `src/leaderboard.ts`)
 
-Input: `leaderboard-day` (its `broker_date`, `stocks.t`, `brokers` with their class) and the broker day files
-(`broker-YYYY-MM-DD`, every board, both investor types) of the newest 300 broker dates up to `broker_date` (WINDOW).
-Regular rows only. No PostgreSQL. Transport, key, owner tag and refusals as the worker's CONTRACT.md.
+Input: `leaderboard-day` (its `broker_date`, `stocks.t`, `universe`, `brokers` with their class) and the broker day
+files (`broker-YYYY-MM-DD`, every board, both investor types) of the newest 300 broker dates up to `broker_date`
+(WINDOW). Regular rows only, indexed by broker-side as well (a group walks only its own sides' rows; check C1207-C01). No
+PostgreSQL. Transport, key, owner tag and refusals as the worker's CONTRACT.md.
 
 ### 5.1 `POST /v1/leaderboard/group`
 
@@ -217,11 +248,12 @@ Answer:
 {as_of, group, dates: [WINDOW broker dates, oldest first], brokers: [the group's codes],
  market: {net: [...], buy: [...], sell: [...], turnover: [...], share: [...]},       (one per date)
  stocks: {t: [...], n1, n5, n20, b1, s1, b5, s5, nv5, nv20, z5, pctl5, z5_n},
- daily: {fnet: {ticker: [one per date]}}, cached}
+ daily: {fnet: {ticker: [one per date]}}}
 ```
-- `market.net/buy/sell` = Σ over the stocks of the group's rows per date; `turnover` = Σ buy value of every Regular row
-  of those stocks; `share` = (buy + sell) ÷ (2 × turnover) × 100 (Foreign/Domestic's p1 share reads `series.flow`, IHSG
-  over every security: a slightly larger denominator).
+- `market.net/buy/sell` = Σ of the group's rows per date over every ticker of that date's broker day file in `universe`
+  (section 0.1: in `stocks.t` or not); `turnover` = Σ buy value of every Regular row of the same tickers; `share` = (buy +
+  sell) ÷ (2 × turnover) × 100 (Foreign/Domestic's p1 share reads `series.flow`, IHSG over every security: a slightly
+  larger universe, 0.06% of the turnover on 2026-11-09).
 - `stocks`: every stock of `leaderboard-day.stocks.t` with a Regular row in WINDOW; `n1/n5/n20` the group's net over the
   newest 1, 5, 20 dates (sp-cons Net buy 20D = `n20`); `b1/s1/b5/s5` its gross buy and sell (f2); `nv5`, `nv20` =
   `n5` ÷ the stock's value over the same dates × 100 (sp-cons Net ÷ value 20D = `nv20`); `z5`, `pctl5`, `z5_n` by 4.3.
@@ -232,7 +264,7 @@ Answer:
 Request `{"from": "YYYY-MM-DD", "to": "YYYY-MM-DD", "group"?: "<key>"}`: broker dates within WINDOW (refused with the
 first date it holds otherwise). Answer:
 ```
-{as_of, from, to, sessions, group, columns: [...], rows: [[...], ...], cached}
+{as_of, from, to, sessions, group, columns: [...], rows: [[...], ...]}
 columns: t, value, fbuy, fsell, dbuy, dsell, fnet, top3_score, top3_buyers, top3_sellers, k, cr3,
          inst_retail, inst_top_broker, inst_top_share[, gbuy, gsell, gnet]
 ```
@@ -249,6 +281,15 @@ unknown broker code, a range outside the dates held: the message names the first
 as for Broker P&L (404 `NOT_FOUND`, 503 `TERMINAL_UNAVAILABLE`, 400 `INVALID_INPUT`). The group key is canonical in the
 answer: the chosen codes sorted and once (`f|sel||KZAK|all` answers `f|sel||AKKZ|all`).
 
+Check C1207-C02: a refusal the person can cause (a range outside the dates held, a range without a broker date, an
+unknown broker code) carries `say`, its sentence for the person in plain words (`The range starts before 2025-08-13, the
+oldest broker date the Leaderboard holds. Pick a start on or after 2025-08-13.`; `Unknown broker code ZZ. Pick brokers
+from the broker list.`). edge-bff passes it as `details.reason` and as the refusal's `message`, the worker's code then in
+`details.code`; a sentence outside `terminal_access.SAID` (markup, quotes, a name of the system) is dropped and the code
+stays the reason. Check C1207-C01: a full queue (429 `busy`, `lane` `account` or `all`) reaches the page as 429 `BUSY`
+with `Retry-After` and the wait ("Several of your requests are still being computed. Try again in 5 seconds."), never as
+a plan limit.
+
 ## 6. Sizes
 
 Measured on dev's data of 2026-11-09 with the module (read-only, 2026-12-07; the sample files of the build):
@@ -258,9 +299,9 @@ Measured on dev's data of 2026-11-09 with the module (read-only, 2026-12-07; the
 | `leaderboard-day` | 0.42 MB | 0.15 MB | measured, 844 stocks (with `industry` and `value_10d`, 2026-12-07) (DATA_MAPPING 5.1 estimated 0.05-0.1 MB: the per-window broker lists and gross columns add) |
 | `leaderboard-nonreg-recent` | 1.73 MB | 0.53 MB | measured: 7,142 rows of 60 dates (0.29 MB gzip), `market` 0.003 MB, `daily` 0.23 MB (819 Nego and 276 Cash stocks) |
 | `leaderboard-nonreg`, 312 broker dates | 6.37 MB | 1.66 MB | measured: 39,042 rows (2025-07-28 .. 2026-11-09), read through the partial index in one statement (3.2 s over pgweb) |
-| worker group answer with `daily.fnet` | about 2.7 MB | about 1 MB | INFERENCE: 844 stocks x 300 dates (DATA_MAPPING 1.25 MB) |
-| worker Custom answer | about 0.15 MB | | INFERENCE |
-| worker memory for the Leaderboard | about 0.38 MB a day, 114 MB for 300 days | | INFERENCE: 21,252 Regular rows on 2026-11-09 x 18 bytes |
+| worker group answer with `daily.fnet` | 0.6-2.6 MB | 0.7 MB for 3 brokers | measured on the beta 2026-12-07 (check C1207: worker log `leaderboard_group` bytes 607,347-2,585,363; 697 KB gzip for a 3-broker group); the worker gzips it once at level 4 |
+| worker Custom answer | 0.13-0.14 MB | | measured on the beta 2026-12-07 (126,440-140,866 bytes for 1 to 20 dates) |
+| worker memory for the Leaderboard | 0.45 MB a day, 135 MB for 300 days | | measured on the beta 2026-12-07 (log `leaderboard_refresh` bytes 135,471,110 for 300 days; process RSS 344-476 MB; check C1207-C05). The side index of check C1207-C01 adds about 4 bytes a row and 2.3 MB of stock-day arrays: about 168 MB (INFERENCE from a local snapshot of the same size: 114.9 MB before, 143.5 MB after, +25%) |
 
 At load the page reads `leaderboard-day` (0.15 MB) beside the Overview files it already reads (about 0.8 MB with
 `overview-stocks` 1 MB more when Participants opens); the Nego tab adds 0.53 MB (`leaderboard-nonreg-recent`), and 1.66 MB
@@ -274,6 +315,7 @@ more only for a Custom range before its 60 dates or a broker filter on that tab.
 | Feature 01 and `overview_stock_size` at `broker_date` | one date: 834 and 888 rows, 0.2-0.3 s | main part moved |
 | the stamp: round, profile, stocks, lists, size function, Feature 01 at the broker date | one statement, 0.5 s | every run of the maintained modes |
 | the stamp's closes of the nonreg window (`PRICE_STAMP_SQL`, 312 dates) | bitmap on `Price_Stock_Indonesia_IDX_date_idx`, 270,000 rows, 7,600 buffers, 0.36 s | every run of the maintained modes |
+| the market's Nego and Tunai value per date (`MARKET_NONREG_SQL`, section 0.1) | the primary key of `Feature_06_Foreign_Domestic_INDEX` (ticker, trade_date, market_board): 614 rows, 124 buffers, 82 ms cold for the 312 dates (EXPLAIN ANALYZE, dev, 2026-12-07) | every run of the maintained modes (the stamp) |
 | Feature 05 non-regular rows of the 312 nonreg dates (`NONREG_SQL`), one statement | through the partial index `Feature_05_Foreign_Domestic_Broker_Detail_nonregular_idx` (migration 20261207_001: the non-regular rows only, keyed by (trade_date, ticker), every selected column included): an index-only scan; measured on dev 2026-12-07 (job `6e2d6d56`): 20 dates 18.5 ms and 2,958 buffers (5,556 rows; before the index 68 ms, 15,642 buffers, 467,309 Regular rows dropped), 60 dates 24.6 ms (16,336 rows), 2025-08-01..2026-11-09 21.2 ms and 9,572 buffers | main part moved, and the manual mode |
 | the same without the partial index, 20 dates per statement | `trade_date` index: about 430,000 rows read and about 5,500 kept per chunk (21,612 read and 261 kept for one date, 3.3 ms; 0.3-7 s cold per chunk), about 6.7 M rows for 312 dates | only while the index is absent or invalid (`nonreg_plan` says so) |
 | that day's close of each nonreg row (`CLOSES_SQL`) | primary key probe per (ticker, date): 6,661 probes 2.6 s | main part moved |
@@ -295,7 +337,7 @@ PostgreSQL.
 | `fnet_*` counted on the stock's own sessions (Feature 06) | counted on broker dates | one window rule with the worker's groups |
 | `top3_buyers`, `top3_sellers` (5D only) | per window `_1d`, `_5d`, `_10d` | D-17 |
 | `inst_top_broker`, `inst_top_share` (window unstated) | `_5d`, `_20d` | f6's two windows |
-| — | `industry`, `dbuy_*`, `dsell_*`, `value_*`, `fnv_*`, `domestic_pctl5`, `z5_n` | decisions 3, 8, 9; the Universe picker's Industry group |
+| — | `industry`, `dbuy_*`, `dsell_*`, `value_*`, `fnv_*`, `domestic_pctl5`, `z5_n`, `universe` | decisions 3, 8, 9; the Universe picker's Industry group; section 0.1 |
 | `ext.daily.fnet` aligned to `series.dates` | `overview-stocks.fnet` on `fnet_dates` (broker dates) | 4.2, D-01 |
 | `ext.daily.fgross`, `tb3`, `ir` | not sent; Custom computed by the worker (5.2) | decision 7 |
 | `ext.concentration` aligned to `day.stocks.i`; no Custom | aligned to `stocks.t`; Custom k, cr3 by the worker | D-28 |

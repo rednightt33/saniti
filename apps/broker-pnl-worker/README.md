@@ -107,6 +107,7 @@ times dev's broker-sides per period), a 1.33 M-row price file; the files served 
 | 20 different aggregates at once, 20 owners | 20 of 20 answered; 19 ms to 617 ms (terminal-api on the beta: 9 of 20 refused 429) |
 | Custom 63 sessions in memory, 57 MB answer | 2.6-3.3 s; cached 0.2 s |
 | Custom 63 old sessions (read from the bucket) | 3.1-3.8 s; again from the old-day cache 2.2-2.8 s |
+| Leaderboard group (check C1207-C01, 2026-12-07: a snapshot of dev's size, 844 + 20 stocks x 300 days, 89 brokers with dev's spread of rows; through edge-bff's relay) | one new group 123-187 ms (before: 340-419 ms); a cached one 27-62 ms through edge-bff (before: 168-289 ms, all of it on edge-bff's event loop); 20 new groups of 20 owners at once: 20 of 20, the slowest 1.55-1.95 s (before: 3.2-4.6 s); 20 of one owner at once: 9-11 answered, the rest 429 `busy` (`lane` `account`: `BROKER_PNL_OWNER_QUEUE` 8, `BROKER_PNL_OWNER_INFLIGHT` 1; the page asks one group at a time) |
 
 Proposed Railway memory limit: 1 GB (dev's data holds fewer sides than the bench).
 

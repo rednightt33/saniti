@@ -76,6 +76,11 @@ async function start(m: Market, leaderboard: Record<string, Published> | null = 
   return { w, base: `http://127.0.0.1:${(w.server.address() as AddressInfo).port}`, term, state };
 }
 const H = { 'x-broker-pnl-worker-key': KEY };
+/** answers.ts `say`: one sentence in plain words, without an internal name (edge-bff terminal_access.SAID passes it) */
+function sayable(text: string) {
+  assert.match(text, /^[A-Za-z0-9 .,:;()%'+-]{8,300}$/, text);
+  assert.doesNotMatch(text, /\b(worker|railway|internal|https?|api|json|sql|postgres|publisher|terminal|snapshot|sha256|leaderboard-day)\b/i, text);
+}
 
 /** The group's net, buy and sell per stock and date restated from the market's rows (Regular board). */
 function restate(m: Market, inGroup: (broker: string, inv: string) => boolean) {
@@ -99,7 +104,8 @@ test('a group answer holds the group\'s nets, gross, Net / value, z-score and da
     const r = await call(base, 'POST', '/v1/leaderboard/group', { group: 'f|all|||inst' }, H);
     assert.equal(r.status, 200, r.text);
     const a = r.body;
-    assert.equal(a.as_of, M.as_of); assert.equal(a.group, 'f|all|||inst'); assert.equal(a.cached, false);
+    assert.equal(a.as_of, M.as_of); assert.equal(a.group, 'f|all|||inst'); assert.equal(r.headers.get('x-cached'), 'false');
+    assert.equal(r.headers.get('content-encoding'), 'gzip');                    // C1207-C01: written and gzipped once
     assert.deepEqual(a.dates, M.sessions);
     assert.deepEqual(a.brokers, [...cls].filter(([, k]) => k === 'inst').map(([c]) => c).sort());
     const want = restate(M, (b, inv) => inv === 'Foreign' && cls.get(b) === 'inst');
@@ -122,7 +128,37 @@ test('a group answer holds the group\'s nets, gross, Net / value, z-score and da
     assert.equal(a.market.net[k], day.reduce((s, x) => s + x!.net, 0));
     assert.equal(a.market.turnover[k], day.reduce((s, x) => s + x!.tv, 0));
     const again = await call(base, 'POST', '/v1/leaderboard/group', { group: 'f|all|||inst' }, H);
-    assert.equal(again.body.cached, true); assert.deepEqual({ ...again.body, cached: false }, a);
+    assert.equal(again.headers.get('x-cached'), 'true'); assert.deepEqual(again.body, a);
+    // a caller that takes no gzip gets the same JSON inflated
+    const plain = await call(base, 'POST', '/v1/leaderboard/group', { group: 'f|all|||inst' }, { ...H, 'accept-encoding': 'identity' });
+    assert.equal(plain.headers.get('content-encoding'), null); assert.deepEqual(plain.body, a);
+  } finally { await w.close() }
+});
+
+test('a group\'s market sums every stock of the universe in each day\'s file, the stocks block only stocks.t (C1207-C04)', async () => {
+  // leaderboard-day's stocks.t is the stocks with figures lately; a stock of the universe that traded on older dates only
+  // (S000 here) still counts in the market of those dates, as the denominator and the numerator of its share; XWAR (in
+  // the files, not in the universe) counts in neither
+  const out = 'S000', doc = { ...lbDayDoc(M), universe: M.stocks };
+  (doc.stocks as { t: string[] }).t = M.stocks.filter(t => t !== out);
+  const body = zlib.gzipSync(Buffer.from(JSON.stringify(doc)));
+  const lb = { 'leaderboard-day': { body, sha256: crypto.createHash('sha256').update(body).digest('hex'), bytes: body.byteLength, rows: M.stocks.length - 1, as_of: M.as_of } };
+  const { w, base } = await start(M, lb);
+  try {
+    await w.leaderboard.tick();
+    const a = (await call(base, 'POST', '/v1/leaderboard/group', { group: 'f|all|||all' }, H)).body;
+    assert.ok(!a.stocks.t.includes(out) && !a.stocks.t.includes('XWAR') && !(out in a.daily.fnet));
+    const want = restate(M, (_b, inv) => inv === 'Foreign');           // every stock of M (XWAR left out)
+    let checked = 0;
+    for (const [k, d] of M.sessions.entries()) {
+      const day = [...want.values()].map(x => x.get(d)).filter(x => x);
+      assert.equal(a.market.turnover[k], day.reduce((s, x) => s + x!.tv, 0), d);
+      assert.equal(a.market.net[k], day.reduce((s, x) => s + x!.net, 0), d);
+      const b = day.reduce((s, x) => s + x!.buy, 0), sl = day.reduce((s, x) => s + x!.sell, 0), t = day.reduce((s, x) => s + x!.tv, 0);
+      assert.equal(a.market.share[k], t ? pyRound((b + sl) / (2 * t) * 100, 4) : null, d);
+      if (want.get(out)?.get(d)) checked++;
+    }
+    assert.ok(checked > 10, 'S000 traded on the dates checked');
   } finally { await w.close() }
 });
 
@@ -152,12 +188,22 @@ test('a custom window sums every broker over the range: f2, f3, f5, f6 and the g
     }
     const out = await call(base, 'POST', '/v1/leaderboard/custom', { from: '2024-01-02', to }, H);
     assert.equal(out.status, 400); assert.match(out.body.fields[0].problem, new RegExp(`on or after ${M.sessions[0]}`));
+    assert.match(out.body.say, new RegExp(`Pick a start on or after ${M.sessions[0]}\\.`)); sayable(out.body.say);
     const late = await call(base, 'POST', '/v1/leaderboard/custom', { from, to: '2099-01-01' }, H);
     assert.equal(late.status, 400); assert.equal(late.body.fields[0].field, 'to');
+    assert.match(late.body.say, new RegExp(`Pick an end on or before ${M.as_of}\\.`)); sayable(late.body.say);
+    const k = M.sessions.findIndex((d, i) => i > 0 && Date.parse(d) - Date.parse(M.sessions[i - 1]) > 86400000);
+    const off = new Date(Date.parse(M.sessions[k - 1]) + 86400000).toISOString().slice(0, 10);   // a day between two sessions
+    const gap = await call(base, 'POST', '/v1/leaderboard/custom', { from: off, to: off }, H);
+    assert.equal(gap.status, 400); assert.equal(gap.body.say, `The range ${off} to ${off} holds no broker date. Pick a range with at least one session.`);
+    sayable(gap.body.say);
     const extra = await call(base, 'POST', '/v1/leaderboard/custom', { from, to, window: 5 }, H);
     assert.equal(extra.status, 400); assert.equal(extra.body.fields[0].field, 'window');
     const unknown = await call(base, 'POST', '/v1/leaderboard/group', { group: 'f|sel||QQ|all' }, H);
     assert.equal(unknown.status, 400); assert.match(unknown.body.fields[0].problem, /unknown broker code\(s\) QQ/);
+    assert.equal(unknown.body.say, 'Unknown broker code QQ. Pick brokers from the broker list.'); sayable(unknown.body.say);
+    const two = await call(base, 'POST', '/v1/leaderboard/group', { group: 'f|sel||QQZZAA|all' }, H);
+    assert.equal(two.body.say, 'Unknown broker codes QQ, ZZ. Pick brokers from the broker list.');
   } finally { await w.close() }
 });
 

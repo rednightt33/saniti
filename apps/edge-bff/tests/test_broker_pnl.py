@@ -496,14 +496,26 @@ def test_with_the_worker_set_the_custom_answer_is_relayed_as_its_bytes_and_filte
 
 def test_the_workers_refusals_reach_the_page_as_terminal_apis_would(worker_gw):
     h = login(worker_gw)
-    WorkerApi.worker = {'/v1/aggregate': (429, {'error': 'busy', 'message': 'queue full', 'retry_after_s': 5}, {'retry-after': '5'})}
+    # check C1207-C01: a full queue is BUSY with its wait, never "your plan's limit ... upgrade"; the page still waits it out
+    WorkerApi.worker = {'/v1/aggregate': (429, {'error': 'busy', 'message': 'queue full', 'retry_after_s': 5, 'lane': 'account'},
+                                          {'retry-after': '5'})}
     r = worker_gw.post('/api/v1/broker_pnl/aggregate', headers=h, json={'period': '3M'})
-    assert r.status_code == 429 and r.json()['error']['code'] == 'LIMIT_REACHED' and r.headers['retry-after'] == '5'
-    assert r.json()['error']['details']['retry_after_s'] == 5
+    assert r.status_code == 429 and r.json()['error']['code'] == 'BUSY' and r.headers['retry-after'] == '5'
+    assert r.json()['error']['details'] == {'retry_after_s': 5, 'lane': 'account'}
+    assert r.json()['error']['message'] == 'Several of your requests are still being computed. Try again in 5 seconds.'
     WorkerApi.worker = {'/v1/custom': (400, {'error': 'custom_range_too_long', 'message': 'at most 63',
                                              'fields': [{'field': 'from', 'problem': 'at most 63 sessions before `to`'}]}, {})}
     r = worker_gw.post('/api/v1/broker_pnl_lab/custom', headers=h, json={'from': '2025-01-02', 'to': '2026-11-09'})
     assert r.status_code == 400 and r.json()['error']['details'] == {'reason': 'custom_range_too_long', 'fields': ['from']}
+    # check C1207-C02: the worker's sentence for the person names the earliest start that fits; it is the reason and the
+    # message, the code moves to details.code
+    say = ('This period holds 300 sessions; one calculation covers at most 63 (3 months). Pick a start on or after '
+           '2026-08-07, or an earlier end.')
+    WorkerApi.worker = {'/v1/custom': (400, {'error': 'custom_range_too_long', 'message': 'at most 63', 'say': say,
+                                             'fields': [{'field': 'from', 'problem': 'at most 63 sessions before `to`'}]}, {})}
+    r = worker_gw.post('/api/v1/broker_pnl_lab/custom', headers=h, json={'from': '2025-01-02', 'to': '2026-11-09'})
+    assert r.status_code == 400 and r.json()['error']['details'] == {'reason': say, 'code': 'custom_range_too_long', 'fields': ['from']}
+    assert r.json()['error']['message'] == say
     WorkerApi.worker = {'/v1/aggregate': (404, {'error': 'broker_pnl_not_refreshed', 'message': 'no files'}, {})}
     r = worker_gw.post('/api/v1/broker_pnl/aggregate', headers=h, json={'period': '3M'})
     assert r.status_code == 404 and r.json()['error']['details'] == {'reason': 'broker_pnl_not_refreshed'}
