@@ -17568,17 +17568,19 @@
    "area": "Fitur: Terminal Broker Inventory dan tampilan (EXEC-TERMINAL-INV-UI)",
    "finding_id": "TERMINAL-INV-UI",
    "title": "Terminal: Broker Inventory 4 movers + 3 sellers that follow the chart (panel, FL52, FL23 and the point-in-time Backtest FL23), saved lists with auto-added brokers, Indicators/Events underline, Price/Return pill, Brokers row B7, Loaders dropdowns, box switch and legend box button",
-   "finding": "Check at 1440, 1280 and 390 px: the default 7 brokers (pool of the 20 most active, 4 net buyers with the highest Corr. definition A, 3 largest net sellers) in the right panel, FL52 and FL23; panning re-runs the rule after 0.5 s and adds brokers marked auto, accumulating to the cap (panel 7, FL23 7, FL52 10); a removed broker is not added again; Keep moves an auto broker to the saved list; Auto clears the added ones and re-picks; undo; saved layouts keep their lists; the Backtest FL23 is point in time (pit.test.ts); Indicators/Events underline while open; Price/Return white pill; the dialog Brokers row (Top N | Selected or All | Top N | Selected) and its floating list; the Loaders box dropdowns (Show, Top, Investor in one font size), the Select on chart switch, the Cost lines checkbox, box heights fitting; the legend box button.",
+   "finding": "Check at 1440, 1280 and 390 px: the default 7 brokers (pool of the 20 most active, 4 net buyers with the highest Corr. definition A, 3 largest net sellers) in the right panel, FL52 and FL23; panning re-runs the rule after 0.5 s and adds brokers marked auto, accumulating to the cap (panel 7, FL23 7, FL52 10); a removed broker is not added again; Keep moves an auto broker to the saved list; Auto clears the added ones and re-picks; undo; saved layouts keep their lists; the Backtest FL23 is point in time (pit.test.ts); Indicators/Events underline while open; Price/Return white pill; the dialog Brokers row (Top N | Selected or All | Top N | Selected) and its floating list; the Loaders box dropdowns (Show, Top, Investor in one font size), the Select on chart switch, the Cost lines checkbox, box heights fitting; the legend box button. Also (the user 2026-12-07, Opsi B and B): on a full list the oldest auto broker the rule did not choose again leaves for a new broker of the rule, saved brokers never leave and a removed broker never comes back; an FL23 saved before this change (an explicit list without brokers_auto) opens once as automatic, and a later Keep or pick stays the user's.",
    "errors": [],
    "fix_commits": [
     "3876a362",
     "a7e28e48",
     "0af0b2ca",
     "888d53ca",
-    "c6bd8ead"
+    "c6bd8ead",
+    "6a98a539",
+    "d44d60ad"
    ],
    "fix_note": "apps/edge-bff/terminal (src/calc/invPick.ts, src/data/invPick.ts, src/app/broker.ts, flowIndicators.ts, indicators.ts, flow.ts, styles), apps/backtest-worker/src/pit",
-   "author_test": "Terminal vitest 1257, look check 11 PASS, look-ahead gate 43/43",
+   "author_test": "Terminal vitest 1259, inv_pick 23, look check 11 PASS, look-ahead gate 43/43, registry checks",
    "recheck_action": "",
    "evidence": "EXEC.md EXEC-TERMINAL-INV-UI"
   }
