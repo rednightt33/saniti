@@ -19645,6 +19645,12 @@ legenda. Belum di-deploy; deploy menunggu konfirmasi user.
     tersimpan, maka will auto add", lalu "1. A" (maksimal 10 garis) dan "2. B" (tambahan otomatis menumpuk). Dikerjakan
     agen ketiga. Lingkup (user 2026-12-07, verbatim): "A, ketiganya": FL52 (maksimal 10), panel kanan dan FL23
     (maksimal 7); diteruskan ke agen ketiga.
+  - FL23 tersimpan sebelum perubahan: "Opsi B (saran agen dan saya): saat dibuka, ubah sekali menjadi otomatis".
+  - Batas penuh: "Opsi B: broker 'auto' yang paling lama diganti oleh broker baru dari kriteria. Broker tersimpan tidak
+    pernah tersentuh." Keduanya diteruskan ke agen ketiga.
+  - Deploy: "Boleh deploy ke beta, tapi setelah saya confirm", lalu (2026-12-07, konfirmasi untuk deploy ini): "langsung
+    deploy saja, kecuali ada yang perlu saya confirm ya." Yang bergerak: push `main` (edge-bff beta; screener-worker
+    lewat watch path, registry), unggah CLI backtest-worker (FL23 point-in-time); `live` tidak dipindah.
 
 ## EXEC-LEADERBOARD — halaman Leaderboard (Flow, Participants, Nego + Cash Transaction) sebagai halaman terpisah (permintaan user 2026-12-07)
 
@@ -19677,7 +19683,11 @@ expandable table, boleh propose dalam HTML? Termasuk berkaitan dengan nomor 4 ya
 - Rekomendasi lain (2, 3, 6-11, 13, 14) tidak dibantah.
 - Proposal jendela expand untuk sp-net ("Group net per stock") dan sp-cons ("Most consistent buying") dikirim sebagai HTML
   (2026-12-07; angka contoh, semua kolom tampil, grafik saham terpilih di kiri, filter milik jendela sendiri seperti Broker
-  P&L); menunggu tanggapan user.
+  P&L). User 2026-12-07: "Sudah ok dengan rekomendasi, cuma untuk expandavble Most consisten buying, kolom "last 20
+  sessions" tidak usah ada." Disetujui tanpa kolom "Last 20 sessions". Kolom jendela sp-net: Ticker · name, Sector, Net 1D,
+  Net 5D, Net 1M, Net ÷ value 5D, Buy days 20. Kolom jendela sp-cons: Ticker · name, Sector, Buy days 20, Buy days 5,
+  Buy days 60, Streak, Net buy 20D, Net ÷ value 20D; peringkat akumulasi di kotak angka; urutan "Most buy days" atau
+  "Most accumulation (net buy)". Semua usulan lain disetujui ("Sudah ok dengan rekomendasi").
 
-**Status:** belum ada kode; menunggu tanggapan proposal jendela expand dan go build. Deploy menunggu perbaikan Terminal
+**Status:** belum ada kode; desain jendela expand disetujui; build menunggu go user. Deploy menunggu perbaikan Terminal
 (user: "once perbaikan terminal done, bisa kita deploy dulu nanti").
