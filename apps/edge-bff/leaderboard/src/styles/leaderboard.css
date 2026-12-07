@@ -208,7 +208,8 @@ svg{flex:none}
 .tbh{position:relative;display:flex;flex-direction:column}
 .tbh>.tw{flex:1 1 0;min-height:0;height:auto}.tbh>.tnote{flex:none}
 /* the sort mark keeps its room on a narrow header: the label is cut first (C1207-E08's mechanism) */
-.tbl.lbt th .lb{display:inline-block;max-width:calc(100% - 1.7em);overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
+.tbl.lbt th.sort{text-overflow:clip}
+.tbl.lbt th .lb{display:inline-block;max-width:calc(100% - var(--mk,2.2em));overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
 .tbl.lbt th .ar{white-space:nowrap}
 .tbh.xr::after,.tbh.xl::before{content:"";position:absolute;z-index:3;top:var(--tw-t,0px);height:var(--tw-h,100%);width:28px;pointer-events:none}
 .tbh.xr::after{left:calc(var(--tw-l,0px) + var(--tw-w,100%) - 28px);background:linear-gradient(to right,transparent,var(--surface))}
@@ -217,7 +218,6 @@ svg{flex:none}
 .tfit .tbl.lbt{table-layout:auto;width:max-content;min-width:0}
 .tfit .mw{display:inline-block;width:min-content;white-space:normal}
 .tfit .mp{display:block;width:max-content;white-space:nowrap}
-.tfit .arw{display:inline-block;width:1.7em}
 .tbl.lbt tbody tr[data-t]{cursor:pointer}
 .tbl.lbt tbody tr:focus-visible td{box-shadow:inset 0 0 0 2px var(--focus-ring)}
 .tbl.lbt tr.sp td,.tbl.lbt tr.sp{padding:0;border:0}

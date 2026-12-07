@@ -337,15 +337,16 @@ await step('M1 390 px: every tab without sideways scroll, a window fits', async 
 /* ---------- K, L, R: check C1207 (2026-12-07): the tables, the windows' keyboard, the filter bar ---------- */
 const tabOf = id => Object.keys(IDS).find(t => IDS[t].includes(id));
 const LONG = ['f4', 'p5', 'p6', 'spnet', 'spcons', 'b3', 'b4', 'b5', 'b6'];
-const inWin = () => page.evaluate(() => { const e = document.activeElement; return { inside: !!e?.closest('.fw'), i: e?.dataset?.i ?? null, tag: `${e?.tagName}.${e?.className}` } });
+/** where the focus is: inside the window or not, and a table row's index (its place under the spacer of the rows above) */
+const inWin = () => page.evaluate(() => { const e = document.activeElement, tr = e?.matches?.('tbody tr[data-t]') ? e : null; return { inside: !!e?.closest('.fw'), i: tr ? Math.round((tr.getBoundingClientRect().top - tr.parentElement.getBoundingClientRect().top) / tr.offsetHeight) : null, tag: `${e?.tagName}.${e?.className}` } });
 await step('K1 Tab walks the rows of every long window table and never leaves the window; a far scroll keeps the focus inside (C1207-D04, E03, F05)', async () => {
   for (const w of [1440, 390]) {
     await open(w); let cur = 'flow';
     for (const id of LONG) {
       const t = tabOf(id); if (t !== cur) { await tab(t); cur = t }
       await page.click(`#card-${id} .fwx`); await settle(700);
-      await page.focus('.fw .fw-r tbody tr[data-i="0"]');
-      const total = await page.evaluate(() => { const tw = document.querySelector('.fw .fw-r .tw'), sp = [...tw.querySelectorAll('tbody tr.sp')].map(x => x.offsetHeight), rows = tw.querySelectorAll('tbody tr[data-i]'); return Math.round((sp[0] + sp[1]) / rows[0].offsetHeight) + rows.length });
+      await page.focus('.fw .fw-r tbody tr[data-t]');
+      const total = await page.evaluate(() => { const tw = document.querySelector('.fw .fw-r .tw'), sp = [...tw.querySelectorAll('tbody tr.sp')].map(x => x.offsetHeight), rows = tw.querySelectorAll('tbody tr[data-t]'); return Math.round((sp[0] + sp[1]) / rows[0].offsetHeight) + rows.length });
       let last = 0;
       for (let k = 1; k <= Math.min(60, total); k++) {                          // past the last row the window's Tab cycle wraps
         await page.keyboard.press('Tab');
@@ -381,22 +382,24 @@ await step('K2 a press on the filter bar, a card control, a window control or a 
   await page.keyboard.press('Escape'); await settle(200);
   await tab('blk'); await keep('.tb [data-f=board] [data-v=nego]'); await keep('.tb [data-f=floor] [data-v="0"]');
 });
-await step('K3 with a window open, Tab from the page body enters the window, never the page behind it (C1207-D04)', async () => {
+await step('K3 with a window open, Tab from the page body enters the window, and a focus on the page behind comes back into it (C1207-D04)', async () => {
   await open(); await page.click('#card-f4 .fwx'); await settle(700);
   for (const key of ['Tab', 'Shift+Tab']) {
     await page.evaluate(() => (document.activeElement)?.blur());
     await page.keyboard.press(key);
     must((await inWin()).inside, `${key} from the body went to ${(await inWin()).tag}`);
   }
+  await page.evaluate(() => (document.querySelector('#tab-who'))?.focus());          // a focus that lands on the page behind
+  must((await inWin()).inside, `a focus on the page behind stayed there: ${(await inWin()).tag}`);
 });
 /** every table drawn now: cells and headers cut (a name or a sector may be), its mark, its fade, its order marked */
-const tablesLook = () => page.evaluate(() => [...document.querySelectorAll('.tbh')].filter(h => h.offsetParent !== null).map(h => {
+const tablesLook = () => page.evaluate(() => [...document.querySelectorAll('.tw')].map(tw => tw.parentElement).filter(h => h.offsetParent !== null).map(h => {
   const tw = h.querySelector('.tw'), ths = [...h.querySelectorAll('thead th')], bad = [];
-  h.querySelectorAll('tbody tr[data-i]').forEach(tr => [...tr.children].forEach((td, i) => { if (!['t', 'ss'].includes(ths[i]?.dataset.k) && td.scrollWidth > td.clientWidth + 1) bad.push(td.textContent.trim()) }));
+  h.querySelectorAll('tbody tr[data-t]').forEach(tr => [...tr.children].forEach((td, i) => { if (!['t', 'ss'].includes(ths[i]?.dataset.k) && td.scrollWidth > td.clientWidth + 1) bad.push(td.textContent.trim()) }));
   for (const th of ths) {
-    const lb = th.querySelector('.lb'), ar = th.querySelector('.ar'); if (!lb) continue;
+    const lb = th.querySelector('.lb') ?? th, ar = th.querySelector('.ar'); if (th.classList.contains('hid')) continue;
     if (lb.scrollWidth > lb.clientWidth + 1) bad.push(`header ${lb.textContent}`);
-    if (ar.textContent && ar.getBoundingClientRect().right > th.getBoundingClientRect().right + 0.5) bad.push(`mark of ${lb.textContent}`);
+    if (ar?.textContent && ar.getBoundingClientRect().right > th.getBoundingClientRect().right - parseFloat(getComputedStyle(th).paddingRight) + 0.5) bad.push(`mark of ${lb.textContent}`);
   }
   const over = tw.scrollWidth > tw.clientWidth + 1, faded = h.classList.contains('xr') || h.classList.contains('xl');
   const marked = ths.some(th => (th.getAttribute('aria-sort') ?? 'none') !== 'none') || !h.querySelector('.tnote').hidden;
@@ -406,9 +409,10 @@ const searchCut = () => page.evaluate(() => [...document.querySelectorAll('input
 for (const w of [1440, 1280, 390]) {
   await step(`L1 every table at ${w}: no figure or header cut, a wider table fades on its side, its own order marked, a search placeholder whole (C1207-D01, D02, E04, E07, E08, F09)`, async () => {
     await open(w);
-    const fails = [];
+    const fails = []; let seen = 0;
     const look = async where => {
       for (const x of await tablesLook()) {
+        seen++;
         if (x.bad.length) fails.push(`${where} ${x.id}: cut ${x.bad.join(' | ')}`);
         if (x.over && !x.faded) fails.push(`${where} ${x.id}: wider than its box without a fade`);
         if (!x.marked) fails.push(`${where} ${x.id}: its order is not marked`);
@@ -422,10 +426,13 @@ for (const w of [1440, 1280, 390]) {
         await page.click(`#card-${id} .fwx`); await settle(700);
         if (id === 'p2' || id === 'p3') { await page.locator('.fw-l [data-sec]').first().click(); await settle(500) }
         await look(`window ${id}`);
+        // sorted by two keys: both headers carry a numbered mark, neither cut
+        const hs = page.locator('.fw .fw-r th.sort:not(.l)');
+        if (await hs.count() >= 2) { await hs.nth(0).click(); await hs.nth(1).click(); await settle(150); await look(`window ${id} sorted`) }
         await page.keyboard.press('Escape'); await settle(150);
       }
     }
-    must(!fails.length, fails.slice(0, 6).join('; '));
+    must(seen >= 20 && !fails.length, `${seen} tables; ${fails.slice(0, 6).join('; ')}`);
   });
 }
 await step('R1 at 390 and 800 px every window table scrolls in its own box: the rows in view are drawn at its top, middle and end, and a sort takes <= 100 ms (C1207-F01)', async () => {
@@ -444,9 +451,9 @@ await step('R1 at 390 and 800 px every window table scrolls in its own box: the 
           await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))); await settle(60);
           const v = await page.evaluate(() => {
             const tw = document.querySelector('.fw .fw-r .tw'), r = tw.getBoundingClientRect(), top = Math.max(r.top + 40, 0), bot = Math.min(r.bottom, innerHeight);
-            const rows = [...tw.querySelectorAll('tbody tr[data-i]')], sp = [...tw.querySelectorAll('tbody tr.sp')].map(x => x.offsetHeight), rh = rows[0]?.offsetHeight || 40;
+            const rows = [...tw.querySelectorAll('tbody tr[data-t]')], sp = [...tw.querySelectorAll('tbody tr.sp')].map(x => x.offsetHeight), rh = rows[0]?.offsetHeight || 40;
             const total = Math.round((sp[0] + sp[1]) / rh) + rows.length;
-            return { total, own: tw.scrollHeight > tw.clientHeight + 1, vis: rows.filter(x => { const b = x.getBoundingClientRect(); return b.bottom > top && b.top < bot }).length, need: Math.max(0, Math.min(total, Math.floor((bot - top) / rh))), last: Math.max(-1, ...rows.map(x => +x.dataset.i)) };
+            return { total, own: tw.scrollHeight > tw.clientHeight + 1, vis: rows.filter(x => { const b = x.getBoundingClientRect(); return b.bottom > top && b.top < bot }).length, need: Math.max(0, Math.min(total, Math.floor((bot - top) / rh))), last: Math.max(-1, ...rows.map(x => Math.round((x.getBoundingClientRect().top - x.parentElement.getBoundingClientRect().top) / rh))) };
           });
           if (v.vis < v.need) fails.push(`${w} ${id} ${where}: ${v.vis} rows in view of ${v.need}`);
           if (where === 'end' && v.last !== v.total - 1) fails.push(`${w} ${id}: the last row drawn is ${v.last} of ${v.total}`);
