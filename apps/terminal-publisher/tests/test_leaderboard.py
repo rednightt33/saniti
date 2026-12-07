@@ -231,7 +231,7 @@ def expect_window(t, n):
 
 def test_leaderboard_day_holds_the_flow_figures_of_the_broker_date():
     (files, kept, carry), _ = build()
-    assert [f[0] for f in files] == ['leaderboard-day', 'leaderboard-nonreg'] and kept == []
+    assert [f[0] for f in files] == ['leaderboard-day', 'leaderboard-nonreg', 'leaderboard-nonreg-recent'] and kept == []
     day = by_name(files)['leaderboard-day']
     assert day['broker_date'] == AS_OF and day['price_date'] == PRICE_TO and day['round'].startswith('2026-11-09')
     assert day['sessions'] == SESSIONS[-20:] and day['windows']['5'] == {'from': SESSIONS[-5], 'to': AS_OF, 'sessions': 5}
@@ -324,6 +324,27 @@ def test_nonreg_has_one_row_per_stock_day_and_board_with_every_buyer_and_seller(
     assert [r[0] for r in doc['rows']] == sorted((r[0] for r in doc['rows']), reverse=True)   # newest date first
 
 
+def test_the_recent_file_holds_the_newest_rows_and_series_equal_to_the_full_years_rows(monkeypatch):
+    monkeypatch.setattr(LB, 'NONREG_RECENT_SESSIONS', 5)        # the fixture's rows span 12 dates: 5 keeps some out
+    (files, _, _), conn = build()
+    full, recent = by_name(files)['leaderboard-nonreg'], by_name(files)['leaderboard-nonreg-recent']
+    assert recent['sessions'] == full['sessions'] and recent['from'] == full['sessions'][-5]
+    assert recent['rows'] == [r for r in full['rows'] if r[0] >= recent['from']] and recent['columns'] == full['columns']
+    assert len(recent['rows']) < len(full['rows'])                      # EFGH's row of 12 dates ago is out of the rows ...
+    at = {d: i for i, d in enumerate(full['sessions'])}
+    for board in ('nego', 'cash'):                                       # ... and in the series, equal to the rows' sums
+        want = [0] * len(full['sessions'])
+        per = {}
+        for r in full['rows']:
+            if r[2] == board:
+                want[at[r[0]]] += r[3]
+                per.setdefault(r[1], {})[at[r[0]]] = per.get(r[1], {}).get(at[r[0]], 0) + r[3]
+        assert recent['market'][board] == want
+        assert recent['daily'][board] == {t: [[i, v] for i, v in sorted(x.items())] for t, x in sorted(per.items())}
+    assert recent['daily']['nego']['EFGH'] == [[at[SESSIONS[-12]], 1000000000]]
+    assert len(conn.calls_of(LB.NONREG_SQL)) == 1                       # one read for both files
+
+
 def test_the_premium_is_on_the_published_prices_basis_and_null_with_an_open_basis():
     (files, _, _), _ = build()
     efgh = nonreg_row(by_name(files)['leaderboard-nonreg'], 'EFGH', SESSIONS[-12])
@@ -351,7 +372,8 @@ def test_a_new_price_date_alone_rewrites_the_day_file_from_the_previous_one_and_
     previous, present, read = published(files)
     conn.price_to, conn.lb_calls = '2026-12-05', []
     (again, kept, carry2), conn = build(conn, carry, previous, present, read)
-    assert [f[0] for f in again] == ['leaderboard-day'] and kept == ['leaderboard-nonreg'] and carry2 == carry
+    assert [f[0] for f in again] == ['leaderboard-day'] and kept == ['leaderboard-nonreg', 'leaderboard-nonreg-recent']
+    assert carry2 == carry
     day = again[0][1]
     assert day['price_date'] == '2026-12-05' and day['stocks'] == by_name(files)['leaderboard-day']['stocks']
     assert not conn.calls_of(LB.WINDOW_SQL) and not conn.calls_of(LB.NONREG_SQL) and not conn.calls_of(LB.DAY_SQL)
@@ -429,7 +451,7 @@ def test_the_files_are_content_keyed_and_indexed_as_terminal_api_reads_them():
     p, conn, bucket = publish()
     state = bucket.get_json('state.json')
     index = state['leaderboard']
-    assert sorted(index) == ['leaderboard-day', 'leaderboard-nonreg'] and p.leaderboard_failed is None
+    assert sorted(index) == ['leaderboard-day', 'leaderboard-nonreg', 'leaderboard-nonreg-recent'] and p.leaderboard_failed is None
     reader = terminal_api_bucket()
     for name, e in index.items():
         assert re.fullmatch(rf'v1/leaderboard/{name}\.{e["sha256"][:16]}\.json\.gz', e['key']) and e['as_of'] == AS_OF

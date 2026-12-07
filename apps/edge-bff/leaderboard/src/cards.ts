@@ -6,7 +6,7 @@ import * as P from './panels.ts';
 import { drawScatter, drawSessions, treemap, type ListRow } from './charts.ts';
 import { drawTable, type Col } from './table.ts';
 import { cls, dShort, esc, fin, num, pct, price, rp, rpAxis, snum } from './fmt.ts';
-import { endIdx, nrPerSession, nrPrem, nrPx, nrFNet, pctlSeries, sumRange } from './model.ts';
+import { endIdx, nrMarket, nrPerSession, nrPrem, nrPx, nrFNet, pctlSeries, sumRange } from './model.ts';
 import type { NRRow, Num, Stock } from './types.ts';
 import { W } from './words.ts';
 
@@ -78,8 +78,9 @@ function p1Body(_id: string, el: HTMLElement) {
   drawSessions(el.querySelector('#ss-p1') as HTMLElement, { id: 'p1', dates: d.dates, bars: [{ name: 'Net', v: d.net }], right: { name: W.p1.legend.run, v: d.runL, color: 'var(--navy)', fmt: v => rpAxis(v) }, extra: { name: 'IHSG', v: d.ih, color: 'var(--c3)', fmt: v => num(v, 0) }, barFmt: v => rp(v, true) });
 }
 export function b1Data() {
-  const r = P.nrRows(); if (typeof r === 'string') return r;
-  const all = nrPerSession(r.rows, r.sessions), n = +P.wOf('b1'), E = r.E, b = C.base();
+  // the market's value per session: the recent file's series; under a broker filter, the year's rows of that filter
+  const f = C.blkBrokers(), r = P.nrRows(f); if (typeof r === 'string') return r;
+  const all = f ? nrPerSession(r.rows, r.sessions) : nrMarket(r.nr, S.blk.board), n = +P.wOf('b1'), E = r.E, b = C.base();
   const reg = r.sessions.map(d => { const i = b.flow.dates.indexOf(d); return i < 0 ? null : b.flow.turnover[i] });
   const tot = r.sessions.map((_, i) => all.nego[i] + all.cash[i]);
   const tl = (['1', '5', '20'] as const).map(w => {

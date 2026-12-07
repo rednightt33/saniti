@@ -5,7 +5,9 @@
    - /api/v1/leaderboard/overview: the Overview files the page reads (overview-meta: names and sectors; overview-series:
      the IHSG line and series.flow; overview-stocks: every stock's daily foreign net per broker date), under leaderboard.view;
    - /api/v1/leaderboard: leaderboard-day (every stock's flow figures of the broker date, the brokers, the index lists; at
-     load) and leaderboard-nonreg (the Nego and Cash stock-day-board rows; when the Nego + Cash tab opens);
+     load), leaderboard-nonreg-recent (the Nego and Cash rows of the newest 60 broker dates with the year's series of b1
+     and b3; when the Nego + Cash tab opens) and leaderboard-nonreg (the year's rows; only for a Custom range before the
+     recent rows or a broker filter on that tab, CONTRACT.md 3.1);
    - POST /api/v1/leaderboard/group and /custom: the worker's answers (a broker group; a Custom range).
    A file is asked for with its sha256 (the index names it), so a newer publication is a new URL; a file replaced (409) or
    gone (404) between the index and the file is asked once more with a fresh index, as the Broker P&L page does.
@@ -51,7 +53,7 @@ export const live: Transport = {
 
 export const LEADERBOARD = '/api/v1/leaderboard';
 export const OVERVIEW = `${LEADERBOARD}/overview`;
-export const FILES = { meta: 'overview-meta', series: 'overview-series', stocks: 'overview-stocks', day: 'leaderboard-day', nonreg: 'leaderboard-nonreg' };
+export const FILES = { meta: 'overview-meta', series: 'overview-series', stocks: 'overview-stocks', day: 'leaderboard-day', nonreg: 'leaderboard-nonreg', recent: 'leaderboard-nonreg-recent' };
 
 const arr = (v: unknown): any[] => (Array.isArray(v) ? v : []);
 const n = (v: unknown): Num => (typeof v === 'number' && Number.isFinite(v) ? v : null);
@@ -140,7 +142,19 @@ export function readDaily(doc: any): { fnet: Series; close: Series } {
 }
 
 const sides = (v: unknown): Side[] => arr(v).map((x: any) => (Array.isArray(x) ? { b: String(x[0] ?? ''), f: (x[1] === 'F' || x[1] === 'D' ? x[1] : null) as Side['f'], v: n(x[2]) } : null)).filter((x): x is Side => !!x && !!x.b);
-/** leaderboard-nonreg: columns and rows, one row per stock, broker date and board (CONTRACT.md section 3) */
+/** leaderboard-nonreg-recent's series (CONTRACT.md 3.1): the market's value per board and session, and each stock's from
+    its sparse [[session index, value], ...] (dense here, aligned to `sessions`) */
+function readSeries(doc: any, n: number): Pick<NonReg, 'market' | 'daily'> {
+  const m = doc?.market, d = doc?.daily;
+  if (!m || !d) return { market: null, daily: null };
+  const dense = (v: unknown) => { const a = new Array<number>(n).fill(0); for (const p of arr(v)) { const i = Array.isArray(p) ? p[0] : -1, x = Array.isArray(p) ? n0(p[1]) : 0; if (Number.isInteger(i) && i >= 0 && i < n) a[i] += x } return a };
+  const board = (b: any) => new Map(Object.keys(b && typeof b === 'object' ? b : {}).map(t => [t, dense(b[t])]));
+  const line = (v: unknown) => Array.from({ length: n }, (_, i) => n0(arr(v)[i]));
+  return { market: { nego: line(m.nego), cash: line(m.cash) }, daily: { nego: board(d.nego), cash: board(d.cash) } };
+}
+const n0 = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+/** leaderboard-nonreg and leaderboard-nonreg-recent: columns and rows, one row per stock, broker date and board
+    (CONTRACT.md section 3), and the recent file's `from` and series */
 export function readNonReg(doc: any): NonReg {
   const cols = strs(doc?.columns), ix = (k: string) => cols.indexOf(k);
   const I = { d: ix('d'), t: ix('t'), board: ix('board'), value: ix('value'), price: ix('price'), close: ix('close'), prem: ix('prem_pct'), fb: ix('fbuy'), fs: ix('fsell'), single: ix('single'), buyers: ix('buyers'), sellers: ix('sellers') };
@@ -155,7 +169,8 @@ export function readNonReg(doc: any): NonReg {
                 buyers: sides(at(r, I.buyers)), sellers: sides(at(r, I.sellers)), single: sg === true ? true : sg === false ? false : null });
   }
   rows.sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0));
-  return { sessions: codes(doc?.sessions), rows, notes: strs(doc?.notes) };
+  const sessions = codes(doc?.sessions);
+  return { sessions, rows, notes: strs(doc?.notes), from: s(doc?.from) ?? sessions[0] ?? rows[0]?.d ?? '', ...readSeries(doc, sessions.length) };
 }
 
 /** a worker group answer (CONTRACT.md 5.1) */
@@ -208,6 +223,12 @@ export function source(t: Transport = live) {
       return readBase(meta, series, await lb.file<any>(FILES.day));
     }),
     daily: () => once('daily', async (): Promise<{ fnet: Series; close: Series } | Wait> => (await ov.has(FILES.stocks)) ? readDaily(await ov.file<any>(FILES.stocks)) : wait(W.what.daily)),
+    /** what the Nego + Cash tab reads when it opens: the recent file (the full one while a publication has no recent) */
+    nonregRecent: () => once('nonregRecent', async (): Promise<NonReg | Wait> => {
+      const name = (await lb.has(FILES.recent)) ? FILES.recent : (await lb.has(FILES.nonreg)) ? FILES.nonreg : null;
+      return name ? readNonReg(await lb.file<any>(name)) : wait(W.what.nonreg);
+    }),
+    /** the year's rows: a Custom range before the recent rows, a broker filter on the Nego + Cash tab */
     nonreg: () => once('nonreg', async (): Promise<NonReg | Wait> => (await lb.has(FILES.nonreg)) ? readNonReg(await lb.file<any>(FILES.nonreg)) : wait(W.what.nonreg)),
     group: (g: GroupAsk) => { const k = groupKey(g); return once('g:' + k, async (): Promise<Group> => readGroup(k, await t.post<any>(`${LEADERBOARD}/group`, { group: k }))) },
     custom: (from: string, to: string, g?: GroupAsk) => {

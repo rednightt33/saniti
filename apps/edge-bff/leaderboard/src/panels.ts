@@ -4,11 +4,11 @@
    a made-up figure. */
 import { S, baseGroup, type Tab } from './state.ts';
 import * as C from './ctx.ts';
-import { buyDays, endIdx, f5Scores, nrKeep, nrPerSession, nrPerStock, nrFNet, nrPrem, nrPx, ownAvgRatio, pctlOwn, sellDays, sides, streak, sumRange, tbLevel, type Ranked } from './model.ts';
+import { buyDays, endIdx, f5Scores, nrKeep, nrPerSession, nrPerStock, nrFNet, nrPrem, nrPx, nrStockSeries, ownAvgRatio, pctlOwn, sellDays, sides, streak, sumRange, tbLevel, type Ranked } from './model.ts';
 import { cls, dShort, esc, fin, num, pct, price, rp, snum, times } from './fmt.ts';
 import { levelTag, listCol, symlog, symTicks, unsymlog, linTicks, logTicks, type Dot, type ListRow } from './charts.ts';
 import type { Col } from './table.ts';
-import type { NRRow, Num, Stock } from './types.ts';
+import type { NonReg, NRRow, Num, Stock } from './types.ts';
 import { W, WLAB } from './words.ts';
 import type { Who } from './state.ts';
 
@@ -119,13 +119,14 @@ function p4Items(w: string): Items {
 
 /* ============================== Nego + Cash ============================== */
 export const boardWord = () => W.bar.boards[S.blk.board];
-/** the non-regular rows of the Nego filters (board, brokers, class), and the sessions */
-export function nrRows(): { rows: NRRow[]; sessions: string[]; E: number } | string {
-  const nr = C.nonreg(); if (typeof nr === 'string') return nr;
+/** the non-regular rows of the Nego filters (board, brokers, class), and the sessions: the recent file's rows (the newest
+    60 broker dates), or with `full` the year's rows (a Custom range before them, a broker filter for b1 and b3) */
+export function nrRows(full = false): { rows: NRRow[]; sessions: string[]; E: number; nr: NonReg } | string {
+  const nr = C.nonreg(full); if (typeof nr === 'string') return nr;
   const f = { board: S.blk.board, brokers: S.blk.brk === 'sel' ? S.blk.sel : [], cls: S.blk.cls, clsOf: C.clsOf() };
   const rows = nr.rows.filter(r => nrKeep(r, f));
   const sessions = nr.sessions.length ? nr.sessions : [...new Set(nr.rows.map(r => r.d))].sort();
-  return { rows, sessions, E: endIdx(sessions, C.base().brokerDate) };
+  return { rows, sessions, E: endIdx(sessions, C.base().brokerDate), nr };
 }
 /** a window's session range on the non-regular sessions */
 export function nrWin(sessions: string[], E: number, w: string): [number, number] {
@@ -133,8 +134,8 @@ export function nrWin(sessions: string[], E: number, w: string): [number, number
   return [E - C.nOf(w) + 1, E];
 }
 /** the per-stock aggregates of a window, within the universe and the per-stock floor */
-export function nrStocks(w: string): { m: ReturnType<typeof nrPerStock>; rows: NRRow[]; n: number } | string {
-  const r = nrRows(); if (typeof r === 'string') return r;
+export function nrStocks(w: string, full = C.custBefore(w)): { m: ReturnType<typeof nrPerStock>; rows: NRRow[]; n: number } | string {
+  const r = nrRows(full); if (typeof r === 'string') return r;
   const [a, b] = nrWin(r.sessions, r.E, w); if (a < 0) return W.wait.history(r.sessions[0]);
   const from = r.sessions[a], to = r.sessions[b], uni = new Set(C.uniStocks().map(s => s.t));
   const rows = r.rows.filter(x => x.d >= from && x.d <= to && uni.has(x.t));
@@ -322,12 +323,16 @@ export function p5Dots(): { dots: Dot[]; F: { x0: number; x1: number; y0: number
   return { dots, F: { x0: -0.5, x1: n + 0.5, y0: y0 - py, y1: y1 + py }, n };
 }
 export function b3Dots(): { dots: Dot[]; F: { x0: number; x1: number; y0: number; y1: number } } | string {
-  const r = nrRows(); if (typeof r === 'string') return r;
-  const w = wOf('b3'), a = nrStocks(w); if (typeof a === 'string') return a;
+  const w = wOf('b3'), full = C.blkBrokers() || C.custBefore(w);
+  const r = nrRows(full); if (typeof r === 'string') return r;
+  const a = nrStocks(w, full); if (typeof a === 'string') return a;
   if (w === 'c' && !C.custFig(false).c) return C.custFig(false).wait as string;
   const [w0, w1] = nrWin(r.sessions, r.E, w), n = w1 - w0 + 1, b = C.base(), dots: Dot[] = [];
-  const per = new Map<string, number[]>(), at = new Map(r.sessions.map((d, i) => [d, i]));
-  for (const x of r.rows) { if (!a.m.has(x.t)) continue; let p = per.get(x.t); if (!p) per.set(x.t, (p = r.sessions.map(() => 0))); const i = at.get(x.d); if (i !== undefined) p[i] += x.v }
+  // each stock's value per session: the recent file's series, or the rows' sums under a broker filter (the same numbers
+  // without one: tests/split.test.ts)
+  const per = C.blkBrokers() ? (() => { const m = new Map<string, number[]>(), at = new Map(r.sessions.map((d, i) => [d, i]));
+    for (const x of r.rows) { if (!a.m.has(x.t)) continue; let p = m.get(x.t); if (!p) m.set(x.t, (p = r.sessions.map(() => 0))); const i = at.get(x.d); if (i !== undefined) p[i] += x.v }
+    return m })() : nrStockSeries(r.nr, a.m.keys(), S.blk.board);
   for (const [t, o] of a.m) {
     const s = b.stocks[b.byT.get(t) ?? -1]; if (!s) continue;
     const rv = regValue(s, w), sh = fin(rv) ? (o.v / (o.v + rv)) * 100 : null, ratio = ownAvgRatio(per.get(t) ?? [], w1, n, 0);

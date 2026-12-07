@@ -65,7 +65,15 @@ export interface NRRow {
   /** one buy and one sell transaction: the row is exactly one crossing (null: no transaction counts) */
   single: boolean | null;
 }
-export interface NonReg { sessions: string[]; rows: NRRow[]; notes: string[] }
+export interface NonReg {
+  sessions: string[]; rows: NRRow[]; notes: string[];
+  /** the first date `rows` hold: leaderboard-nonreg-recent's newest 60 broker dates, the full file's first session */
+  from: string;
+  /** leaderboard-nonreg-recent's series over every date of `sessions` (CONTRACT.md 3.1): the market's value per board and
+      session (b1) and each stock's (b3); null in the full file, whose rows give them */
+  market: { nego: number[]; cash: number[] } | null;
+  daily: { nego: Map<string, number[]>; cash: Map<string, number[]> } | null;
+}
 
 /** one broker group's figures from the worker (CONTRACT.md 5.1) */
 export interface GroupStock { n1: Num; n5: Num; n20: Num; b1: Num; s1: Num; b5: Num; s5: Num; nv5: Num; nv20: Num; z5: Num; p5: Num }

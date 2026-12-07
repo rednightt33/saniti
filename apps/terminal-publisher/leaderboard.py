@@ -15,6 +15,12 @@ verification/leaderboard/CONTRACT.md; LEADERBOARD_FORMULAS.md explains every fig
   leaderboard-nonreg  every Nego and Cash stock-day of the newest NONREG_SESSIONS broker dates (1 year + 60 sessions, the
                       user's decision 8): value, lots, the board's average price against that day's close, the foreign
                       clients' buy and sell, the transactions, and every buyer and seller broker with its client side.
+  leaderboard-nonreg-recent  what the Nego + Cash tab reads when it opens (the user 2026-12-07, option B of the browser
+                      file size: "B, lanjut deploy ke beta"): the rows of the newest NONREG_RECENT_SESSIONS broker dates
+                      (leaderboard-nonreg's columns), and over all NONREG_SESSIONS dates the market's value per board and
+                      session (b1) and every stock's value per board and session (b3's own 1-year average). The page
+                      reads leaderboard-nonreg only for a Custom range before those dates or a broker filter. Both files
+                      come from one read of the rows.
 
 Decisions (EXEC.md EXEC-LEADERBOARD, the 14 recommendations): every flow figure is as of the newest broker date and the
 price figures paired with it are read at that date too (D-01); one row per stock, day and board for Nego and Cash, with
@@ -55,6 +61,7 @@ FLOW_WINDOWS = ((1, '1d'), (5, '5d'), (20, '1m'))   # f1, sp-net: Net 1D, 5D, 1M
 GROSS_WINDOWS = ((1, '1d'), (5, '5d'))               # f2: 1D, 5D
 TOP_N = 3
 NONREG_SESSIONS = 312                # decision 8: 1 year (252 sessions) + the longest window (60 sessions)
+NONREG_RECENT_SESSIONS = 60         # the rows leaderboard-nonreg-recent holds: every window but Custom (1D, 5D, 1M) fits
 NONREG_CHUNK = 312                 # dates per statement of the nonreg read with the partial index (one statement a year)
 NONREG_CHUNK_SLOW = 20             # dates per statement without it (about 430,000 Feature 05 rows read each)
 NONREG_INDEX = 'Feature_05_Foreign_Domestic_Broker_Detail_nonregular_idx'   # migration 20261207_001
@@ -62,8 +69,8 @@ Z_WINDOW, Z_BASE, Z_MIN = 5, 252, 60   # calculation-spec, decision 8: the 5-ses
 BOARDS = {'Nego': 'nego', 'Tunai': 'cash'}
 CLASSES = {'Institutional-heavy': 'inst', 'Retail-heavy': 'ret', 'Mixed': 'mixed', 'Niche': 'niche'}
 INST, RETAIL = 'Institutional-heavy', 'Retail-heavy'
-NAME = re.compile(r'leaderboard-(?:day|nonreg)')
-DAY, NONREG = 'leaderboard-day', 'leaderboard-nonreg'
+NAME = re.compile(r'leaderboard-(?:day|nonreg|nonreg-recent)')
+DAY, NONREG, RECENT = 'leaderboard-day', 'leaderboard-nonreg', 'leaderboard-nonreg-recent'
 OVERVIEW_STOCKS = ('overview', 'overview-stocks')    # the family and file of the daily foreign net (overview.py F1)
 MAINTAINED_BY = ('daily', 'backfill', 'leaderboard')
 USES_BASIS = True                  # publisher.publish_page passes the run's broker basis decisions (run_basis)
@@ -194,6 +201,13 @@ MEANS = {
                          'top 3\'s share of their net (0-1)',
         'brokers': 'type: the broker\'s domicile (a label: a crossing\'s side is the client investor type); cls: '
                    'inst, ret, mixed or niche (IDX_Broker_Profile.broker_classification, current)'},
+    'recent': {
+        'from': 'the first broker date of `rows` (the newest NONREG_RECENT_SESSIONS); `sessions` holds every date of '
+                'leaderboard-nonreg',
+        'rows': 'leaderboard-nonreg\'s rows of the dates from `from`, the same columns',
+        'market': '{nego, cash}: Rp, the value of every row of that board per session of `sessions` (b1)',
+        'daily': '{nego, cash}: {ticker: [[index into sessions, Rp], ...]}: a stock\'s value per board and session, '
+                 'sessions without one left out (b3\'s own 1-year average)'},
     'nonreg': {
         'rows': 'one per common stock, broker date and non-regular board with any value; newest date first',
         'board': 'nego (Nego) or cash (Tunai)',
@@ -495,6 +509,31 @@ def nonreg_doc(broker_date, sessions, rows, notes):
             'rows': rows, 'notes': notes, 'means': MEANS['nonreg']}
 
 
+def recent_doc(broker_date, sessions, rows, notes):
+    """leaderboard-nonreg-recent from leaderboard-nonreg's rows (CONTRACT section 3.1): the rows of the newest
+    NONREG_RECENT_SESSIONS dates; `market` {nego, cash}: the value per session over every date of `sessions`; `daily`
+    {nego, cash}: {ticker: [[session index, value], ...]} for every stock with a value (sparse: a stock trades off the
+    Regular board on few days). Sums of whole rupiah: exact, so every figure equals the one the rows give."""
+    recent = sessions[-NONREG_RECENT_SESSIONS:]
+    first = recent[0] if recent else None
+    at = {d: i for i, d in enumerate(sessions)}
+    market = {b: [0] * len(sessions) for b in BOARDS.values()}
+    daily = {b: {} for b in BOARDS.values()}
+    for r in rows:
+        i = at.get(r[0])
+        if i is None or not r[3]:
+            continue
+        market[r[2]][i] += r[3]
+        per = daily[r[2]].setdefault(r[1], {})
+        per[i] = per.get(i, 0) + r[3]
+    return {'schema': SCHEMA, 'broker_date': broker_date, 'sessions': sessions, 'from': first,
+            'columns': list(NONREG_COLUMNS), 'rows': [r for r in rows if first is not None and r[0] >= first],
+            'market': {b: [num(v, 0) for v in vs] for b, vs in market.items()},
+            'daily': {b: {t: [[i, num(v, 0)] for i, v in sorted(per.items())] for t, per in sorted(m.items())}
+                      for b, m in daily.items()},
+            'notes': notes, 'means': MEANS['recent']}
+
+
 def chunks(items, n):
     return [items[k:k + n] for k in range(0, len(items), n)]
 
@@ -623,7 +662,7 @@ def files(conn, names, lists, stream=None, carry=None, previous=None, present=No
     if stocks_doc is None:
         z_note = 'overview-stocks is not published: no z-score or percentile until it is.'
     there = lambda n: n in previous and previous[n]['key'][len('v1/'):] in present and read is not None   # noqa: E731
-    if isinstance(carry, dict) and carry.get('main') == main and there(DAY) and there(NONREG):
+    if isinstance(carry, dict) and carry.get('main') == main and all(there(n) for n in (DAY, NONREG, RECENT)):
         try:
             prev_day = read(DAY)
         except Exception:  # noqa: BLE001 - unreadable: build it again
@@ -631,7 +670,7 @@ def files(conn, names, lists, stream=None, carry=None, previous=None, present=No
         if isinstance(prev_day, dict) and prev_day.get('schema') == SCHEMA and prev_day.get('broker_date') == broker_date:
             doc = with_z(prev_day, zs, z_through, z_note, price_date)
             _LAST['light'] = True
-            return [(DAY, doc, len(doc['stocks']['t']), broker_date)], [NONREG], {'code': CODE, 'main': main}
+            return [(DAY, doc, len(doc['stocks']['t']), broker_date)], [NONREG, RECENT], {'code': CODE, 'main': main}
     # leaderboard-day
     day_sessions = sessions[-DAY_SESSIONS:]
     profile = run(PROFILE_SQL, None)
@@ -654,8 +693,10 @@ def files(conn, names, lists, stream=None, carry=None, previous=None, present=No
         notes.append(f'{len(pending)} stock(s) with a corporate action whose broker basis is pending or unresolved: their '
                      'premiums before its ex date are null.')
     nonreg = nonreg_doc(broker_date, nonreg_sessions, rows, notes)
+    recent = recent_doc(broker_date, nonreg_sessions, rows, notes)            # the same rows: no second read
     _LAST.update(dates_read=len(nonreg_sessions), nonreg_rows=len(rows), stocks=len(day['stocks']['t']), plan=plan)
-    return ([(DAY, day, len(day['stocks']['t']), broker_date), (NONREG, nonreg, len(rows), broker_date)], [],
+    return ([(DAY, day, len(day['stocks']['t']), broker_date), (NONREG, nonreg, len(rows), broker_date),
+             (RECENT, recent, len(recent['rows']), broker_date)], [],
             {'code': CODE, 'main': main})
 
 

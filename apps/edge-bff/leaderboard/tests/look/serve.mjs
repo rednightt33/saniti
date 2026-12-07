@@ -4,7 +4,8 @@
    made-up files of tests/fixture/make.mjs, or around the data agent's real samples when LB_FILES names their folder
    (outside Git). GET /__set?<k>=<v> changes the server's behaviour for the next requests: fail=1 (every data read 503),
    worker=0 (the worker routes 503 LEADERBOARD_NOT_CONFIGURED), slow=<ms> (the worker answers wait), nonreg=0 (no
-   leaderboard-nonreg in the index), daily=0 (no overview-stocks). */
+   leaderboard-nonreg nor leaderboard-nonreg-recent in the index), daily=0 (no overview-stocks), fullslow=<ms> (the
+   year's file leaderboard-nonreg answers wait). /__asks counts the file reads by name (`files`). */
 import { createServer } from 'node:http';
 import { existsSync, readFileSync } from 'node:fs';
 import { extname, join } from 'node:path';
@@ -17,10 +18,10 @@ export function serve(o = {}) {
   const dist = join(app, '..', 'static', 'leaderboard-app'), fonts = join(app, '..', 'static', 'fonts');
   if (!existsSync(join(dist, 'index.html'))) throw new Error('serve: run `npm run build` first');
   const B = build({ real: process.env.LB_FILES || o.real, stocks: o.stocks });
-  const cfg = { fail: false, worker: true, slow: 0, nonreg: true, daily: true };
-  const asks = { group: 0, custom: 0 };
+  const cfg = { fail: false, worker: true, slow: 0, nonreg: true, daily: true, fullslow: 0 };
+  const asks = { group: 0, custom: 0, files: {} };
   const idx = fam => ({ finished_at: '2026-12-07T01:00:00Z', files: Object.fromEntries(Object.keys(B.files).filter(k => (fam === 'overview' ? k.startsWith('overview-') : k.startsWith('leaderboard-')))
-    .filter(k => (cfg.nonreg || k !== 'leaderboard-nonreg') && (cfg.daily || k !== 'overview-stocks')).map(k => [k, { sha256: fakeSha(k), bytes: 1, rows: 1, as_of: '2026-11-09' }])) });
+    .filter(k => (cfg.nonreg || !k.startsWith('leaderboard-nonreg')) && (cfg.daily || k !== 'overview-stocks')).map(k => [k, { sha256: fakeSha(k), bytes: 1, rows: 1, as_of: '2026-11-09' }])) });
   return new Promise(ok => {
     const srv = createServer(async (req, res) => {
       const u = new URL(req.url, 'http://x'), p = u.pathname;
@@ -36,6 +37,8 @@ export function serve(o = {}) {
         const fam = m[1] ? 'overview' : 'leaderboard';
         if (m[2] === 'index') return json(200, idx(fam));
         const name = m[3]; if (!idx(fam).files[name]) return json(404, { error: { code: 'NOT_PUBLISHED', message: 'not published' } });
+        asks.files[name] = (asks.files[name] ?? 0) + 1;
+        if (name === 'leaderboard-nonreg' && cfg.fullslow) await new Promise(r => setTimeout(r, cfg.fullslow));
         return json(200, B.files[name]);
       }
       if (req.method === 'POST' && (p === '/api/v1/leaderboard/group' || p === '/api/v1/leaderboard/custom')) {

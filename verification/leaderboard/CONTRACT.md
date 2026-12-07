@@ -37,7 +37,8 @@ relays them to the page.
 | File | What | Fetched by the page | Size (dev, 2026-11-09) |
 |---|---|---|---|
 | `leaderboard-day` | every stock's flow figures of the broker date (section 2), the brokers with their class, the index lists | at load | section 6 |
-| `leaderboard-nonreg` | every Nego and Cash stock-day of the newest 312 broker dates (section 3) | when the Nego + Cash tab opens | section 6 |
+| `leaderboard-nonreg-recent` | the Nego and Cash rows of the newest 60 broker dates, the market's value per board and session and every stock's, over the 312 dates (section 3.1) | when the Nego + Cash tab opens | section 6 |
+| `leaderboard-nonreg` | every Nego and Cash stock-day of the newest 312 broker dates (section 3) | only on that tab, when a Custom range starts before the recent file's `from` (that window's panels) or a broker filter other than all brokers is on (b1, b3); the panels that wait for it show "Loading the year of non-regular rows…" | section 6 |
 | `overview-meta`, `overview-series`, `overview-stocks` (family `overview/`, existing) | names and sectors, the index lines and `series.flow`, every stock's daily foreign net per broker date (`fnet`, `fnet_dates`) | at load (meta, series); `overview-stocks` when Participants opens or f1 Custom | existing |
 | worker answers (section 5) | a broker group; a Custom window | when a group other than Foreign/Domestic with all brokers is picked; when Custom is picked on f2, f3, f5, f6 | section 6 |
 
@@ -63,7 +64,7 @@ mode `leaderboard`):
   decisions of the common stocks, the module's code) and a light part (the sha256 of `overview-stocks`, the z-score's
   input written by overview.py earlier in the same run, and `price_date`).
 - Only the light part moved (the daily case while the broker data waits): `leaderboard-day` is written again from the
-  previous file with the z-score of now and the new `price_date`; `leaderboard-nonreg` is kept. No PostgreSQL read
+  previous file with the z-score of now and the new `price_date`; `leaderboard-nonreg` and `-recent` are kept. No PostgreSQL read
   beyond the stamp.
 - The main part moved, and the manual mode `leaderboard`: `leaderboard-day` is computed (reads in section 7) and
   `leaderboard-nonreg` reads every one of its 312 dates again (option B, the user 2026-12-07): the publisher keeps no
@@ -154,6 +155,28 @@ an action with status `pending` or `unresolved` after `d` leaves `prem_pct` null
 The page's weighted premium of a stock over a window (b5) is Σ (`prem_pct` × `value`) ÷ Σ `value` over its rows with a
 premium, each row against its own day's close; the exact per-crossing premium of the spec is known only for `single` rows.
 
+### 3.1 `leaderboard-nonreg-recent` (option B of the browser file size, the user 2026-12-07: "B, lanjut deploy ke beta")
+
+```
+{schema: 1, broker_date, sessions: [the same 312 broker dates], from: the first date of rows (the newest 60),
+ columns: [leaderboard-nonreg's], rows: [leaderboard-nonreg's rows with d >= from],
+ market: {nego: [Rp per session of sessions], cash: [...]},
+ daily: {nego: {ticker: [[index into sessions, Rp], ...]}, cash: {...}}, notes, means}
+```
+
+Built in the same run from the same rows as `leaderboard-nonreg` (one read through the partial index, no second
+statement). `market` = Σ `value` of the board's rows per session (b1: its 20/60/120-session bars, its 1D/5D/1M tiles and
+their percentiles among the previous 252 same-length sums); `daily` = each stock's Σ `value` per board and session, sparse
+(b3: "× own 1Y average"). Whole rupiah sums: every figure equals the one the full file's rows give for the same window
+(`apps/edge-bff/leaderboard/tests/split.test.ts`, on the fixture and on the real samples; the publisher's
+`test_the_recent_file_holds_the_newest_rows_and_series_equal_to_the_full_years_rows`).
+
+The page reads the full file only when the recent one cannot give the figure:
+- a Custom window that starts before `from` (b2, b3, b4, b5, b6 on Custom; the Nego tab's Custom range picks from the 312
+  sessions);
+- a broker filter other than all brokers (Chosen or a class) on that tab: b1 and b3 then need the rows of that filter over
+  the year; b2, b4, b5, b6 filter the recent rows (their windows, 1D to 1M, are within the 60 dates).
+
 ## 4. Rules shared by the files and the worker
 
 ### 4.1 Dates
@@ -233,14 +256,15 @@ Measured on dev's data of 2026-11-09 with the module (read-only, 2026-12-07; the
 | File | Raw JSON | gzip | Basis |
 |---|---|---|---|
 | `leaderboard-day` | 0.42 MB | 0.15 MB | measured, 844 stocks (with `industry` and `value_10d`, 2026-12-07) (DATA_MAPPING 5.1 estimated 0.05-0.1 MB: the per-window broker lists and gross columns add) |
-| `leaderboard-nonreg`, 60 broker dates | 1.12 MB | 0.29 MB | measured, 7,142 rows |
-| `leaderboard-nonreg`, 312 broker dates | about 5.8 MB | about 1.5 MB | INFERENCE: 60 dates x 5.2 (about 37,000 rows); DATA_MAPPING estimated 0.3-0.8 MB (real broker lists compress less) |
+| `leaderboard-nonreg-recent` | 1.73 MB | 0.53 MB | measured: 7,142 rows of 60 dates (0.29 MB gzip), `market` 0.003 MB, `daily` 0.23 MB (819 Nego and 276 Cash stocks) |
+| `leaderboard-nonreg`, 312 broker dates | 6.37 MB | 1.66 MB | measured: 39,042 rows (2025-07-28 .. 2026-11-09), read through the partial index in one statement (3.2 s over pgweb) |
 | worker group answer with `daily.fnet` | about 2.7 MB | about 1 MB | INFERENCE: 844 stocks x 300 dates (DATA_MAPPING 1.25 MB) |
 | worker Custom answer | about 0.15 MB | | INFERENCE |
 | worker memory for the Leaderboard | about 0.38 MB a day, 114 MB for 300 days | | INFERENCE: 21,252 Regular rows on 2026-11-09 x 18 bytes |
 
-At load the page reads `leaderboard-day` (0.14 MB) beside the Overview files it already reads (about 0.8 MB with
-`overview-stocks` 1 MB more when Participants opens); the Nego tab adds about 1.5 MB.
+At load the page reads `leaderboard-day` (0.15 MB) beside the Overview files it already reads (about 0.8 MB with
+`overview-stocks` 1 MB more when Participants opens); the Nego tab adds 0.53 MB (`leaderboard-nonreg-recent`), and 1.66 MB
+more only for a Custom range before its 60 dates or a broker filter on that tab.
 
 ## 7. Reads (PostgreSQL, publisher only)
 

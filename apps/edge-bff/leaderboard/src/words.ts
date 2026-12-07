@@ -54,6 +54,7 @@ export const W = {
   loading: 'Loading…',
   loadingGroup: 'Asking the worker for this broker group…',
   loadingCustom: 'Asking the worker for this Custom range…',
+  loadingYear: 'Loading the year of non-regular rows (a broker filter or a Custom range before the newest 60 sessions)…',
   retry: 'Try again',
   wait: {
     prefix: 'Waiting for data',

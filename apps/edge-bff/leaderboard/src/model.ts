@@ -3,7 +3,7 @@
    with the user's decisions of 2026-12-07: every window counts broker sessions and ends at the broker date (decision 1,
    AUDIT D-01, D-09); a percentile needs at least 60 comparators of the previous 252 (decision 9); a non-regular history
    shorter than its window gives no figure, never a zero (D-20); a missing input gives null, never a made-up number. */
-import type { NRRow, Num, Series, Stock } from './types.ts';
+import type { NonReg, NRRow, Num, Series, Stock } from './types.ts';
 import { fin } from './fmt.ts';
 
 /** the last index of `dates` (ascending) at or before `d`, or −1 */
@@ -164,6 +164,29 @@ export function nrPerSession(rows: NRRow[], sessions: string[]): { nego: number[
   const ix = new Map(sessions.map((d, i) => [d, i])), nego = sessions.map(() => 0), cash = sessions.map(() => 0);
   for (const r of rows) { const i = ix.get(r.d); if (i === undefined) continue; if (r.board === 'nego') nego[i] += r.v; else cash[i] += r.v }
   return { nego, cash };
+}
+/** the Nego and Cash value per session of `sessions` for a board: the recent file's market series, or the rows' sums
+    (the full file); both give the same numbers (CONTRACT.md 3.1, tests/split.test.ts) */
+export function nrMarket(nr: NonReg, board: 'all' | 'nego' | 'cash'): { nego: number[]; cash: number[] } {
+  const zero = () => nr.sessions.map(() => 0);
+  if (nr.market) return { nego: board === 'cash' ? zero() : nr.market.nego.slice(), cash: board === 'nego' ? zero() : nr.market.cash.slice() };
+  return nrPerSession(nr.rows.filter(r => board === 'all' || r.board === board), nr.sessions);
+}
+/** each stock's non-regular value per session of `sessions` for a board: the recent file's daily series, or the rows' sums */
+export function nrStockSeries(nr: NonReg, tickers: Iterable<string>, board: 'all' | 'nego' | 'cash'): Map<string, number[]> {
+  const out = new Map<string, number[]>(), want = new Set(tickers);
+  if (nr.daily) {
+    for (const t of want) {
+      const a = nr.sessions.map(() => 0);
+      for (const b of ['nego', 'cash'] as const) { if (board !== 'all' && board !== b) continue; const x = nr.daily[b].get(t); if (x) x.forEach((v, i) => { a[i] += v }) }
+      out.set(t, a);
+    }
+    return out;
+  }
+  const at = new Map(nr.sessions.map((d, i) => [d, i]));
+  for (const t of want) out.set(t, nr.sessions.map(() => 0));
+  for (const r of nr.rows) { if (!want.has(r.t) || (board !== 'all' && r.board !== board)) continue; const i = at.get(r.d); if (i !== undefined) (out.get(r.t) as number[])[i] += r.v }
+  return out;
 }
 /** b3: the stock's value in the window of n sessions ending at E against the mean of its previous `back` same-length
     window sums; null when the history (from index `first`) is shorter than back + n sessions (D-20) */

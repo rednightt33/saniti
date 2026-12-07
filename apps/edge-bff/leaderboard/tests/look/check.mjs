@@ -267,6 +267,30 @@ await step('F4 a Custom range: broker dates only, an emptied date keeps the rang
   await page.fill('#card-f1 input[data-cust=to]', '2026-11-04'); await settle(400);
   must(/moved/.test(await text('#card-f1 .cust .cn')), 'no word on the moved start');
 });
+await step('N1 Nego + Cash opens on the recent file; a broker filter or an old Custom range loads the year, pending first', async () => {
+  await open(); await set('fullslow=1500');
+  const files0 = (await set('')).asks.files;
+  await tab('blk');
+  let f = (await set('')).asks.files;
+  must((f['leaderboard-nonreg-recent'] ?? 0) === (files0['leaderboard-nonreg-recent'] ?? 0) + 1, `the recent file was not read once: ${JSON.stringify(f)}`);
+  must(!f['leaderboard-nonreg'], `the year's file was read on open: ${JSON.stringify(f)}`);
+  const c = await cards();
+  must(c.every(x => x.body > 0 && !x.wait), `a Nego panel waits on the recent file: ${JSON.stringify(c.filter(x => x.wait).map(x => x.id))}`);
+  const b1 = await text('#card-b1 [data-body]');
+  await page.click('.tb [data-f=bcls] [data-v=inst]'); await settle(300);
+  must(/Loading the year/.test(await text('#card-b1 [data-body]')) && /Loading the year/.test(await text('#card-b3 [data-body]')), 'b1 and b3 are not pending on the year');
+  must(!/Loading the year/.test(await text('#card-b2 [data-body]')), 'b2 (1M within the recent rows) waits on the year');
+  await settle(2200);
+  must(!/Loading the year/.test(await text('#card-b1 [data-body]')) && await text('#card-b1 [data-body]') !== b1, 'b1 did not draw the class from the year');
+  f = (await set('')).asks.files; must(f['leaderboard-nonreg'] === 1, `the year's file read ${f['leaderboard-nonreg']} times`);
+  await open(); await set('fullslow=1500'); await tab('blk');
+  await page.click('#card-b2 [data-w] [data-v=c]'); await settle(300);
+  await page.fill('#card-b2 input[data-cust=from]', '2026-01-05'); await settle(300);
+  must(/Loading the year/.test(await text('#card-b2 [data-body]')), 'b2 with a Custom range before the recent rows is not pending');
+  await settle(2200);
+  must(!/Loading the year/.test(await text('#card-b2 [data-body]')), 'b2 did not draw the old Custom range');
+  await set('fullslow=0');
+});
 await step('F5 the Universe picker: a sector applies everywhere, Apply is off when nothing matches', async () => {
   await open();
   await page.click('#unib'); await settle(300);

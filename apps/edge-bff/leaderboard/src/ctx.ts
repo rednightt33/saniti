@@ -22,9 +22,10 @@ function load<T>(set: (p: Part<T>) => void, f: () => Promise<T | Wait>) {
 let asked = new Set<string>();
 /** ask for a part once (a Retry clears the asks) */
 function ask(k: string, f: () => void) { if (!asked.has(k)) { asked.add(k); f() } }
-export function retryAll() { asked = new Set(); S.src.reset(); S.daily = null; S.nonreg = null; S.groups.clear(); S.customs.clear() }
+export function retryAll() { asked = new Set(); S.src.reset(); S.daily = null; S.nonreg = null; S.nonregFull = null; S.groups.clear(); S.customs.clear() }
 export const needDaily = () => ask('daily', () => load(p => { S.daily = p }, () => S.src.daily()));
-export const needNonreg = () => ask('nonreg', () => load(p => { S.nonreg = p }, () => S.src.nonreg()));
+export const needNonreg = () => ask('nonreg', () => load(p => { S.nonreg = p }, () => S.src.nonregRecent()));
+export const needNonregFull = () => ask('nonregFull', () => load(p => { S.nonregFull = p }, () => S.src.nonreg()));
 export function needGroup(w: Who): Part<Group> {
   const k = groupKey({ inv: w.inv, brokers: w.brk === 'sel' ? w.sel : [], cls: w.cls });
   if (!S.groups.has(k)) {
@@ -50,6 +51,9 @@ export function needCustom(withGroup: boolean): Part<Custom> {
 export const base = () => okOf(S.base) as Base;
 /** the broker dates the Custom range picks from: the daily series' when it is in, else the 20 sessions of leaderboard-day */
 export function brokerDates(): string[] {
+  // the Nego + Cash tab picks from the non-regular sessions (312 broker dates): a range before the recent file's rows
+  // reads the year's rows (CONTRACT.md 3.1)
+  const nr = S.tab === 'blk' ? okOf(S.nonreg) : null; if (nr && nr.sessions.length) return nr.sessions.filter(x => x <= base().brokerDate);
   const d = okOf(S.daily); if (d) return d.fnet.dates.filter(x => x <= base().brokerDate);
   return base().sessions;
 }
@@ -169,9 +173,22 @@ export function group(): GroupView {
 export const dailyOf = (g: GroupView) => g.daily();
 
 /* ---------------- Nego + Cash ---------------- */
-export function nonreg(): NonReg | string {
+/** the non-regular data: the recent file (its rows from `from`, the year's series); with `full`, the year's rows, asked
+    for when first needed (CONTRACT.md 3.1). While they load, the panels that need them wait with W.loadingYear. */
+export function nonreg(full = false): NonReg | string {
   needNonreg(); const n = okOf(S.nonreg);
-  return n ?? (S.nonreg === null ? W.loading : (waitOf(S.nonreg) as string));
+  if (!n) return S.nonreg === null ? W.loading : (waitOf(S.nonreg) as string);
+  if (!full || !n.market) return n;                  // a file without series is the full file already
+  needNonregFull(); const f = okOf(S.nonregFull);
+  return f ?? (S.nonregFull === null ? W.loadingYear : (waitOf(S.nonregFull) as string));
+}
+/** a broker filter other than every broker on the Nego + Cash tab (Chosen or a class): b1 and b3 need the year's rows */
+export const blkBrokers = () => (S.blk.brk === 'sel' && S.blk.sel.length > 0) || S.blk.cls !== 'all';
+/** a Custom window starting before the recent rows: that window needs the year's rows */
+export function custBefore(w: string): boolean {
+  if (w !== 'c') return false;
+  const n = okOf(S.nonreg); if (!n) return false;
+  return custDates().from < n.from;
 }
 /** the class of each broker code (leaderboard-day brokers) */
 export function clsOf(): Map<string, string> {
