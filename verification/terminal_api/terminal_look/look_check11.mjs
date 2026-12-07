@@ -382,5 +382,137 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
   await p.screenshot({ path:`${SP}/look11_session_${nm}.png` });
   await ctx.close();
 }
+/* The user's decisions of 2026-12-07 (mockup of 2026-12-06). (1) The Indicators and Events buttons, while their window is
+   open, are underlined as the bottom tabs: a 2 px line of the text colour along the button's bottom (read from the pixels:
+   its last two rows dark across the button), no fill, and the button as wide as when closed. (2) Price | Return is option
+   A7: a grey track of 30 px holding pills of 26 px, the chosen one raised on the surface colour, both as wide, its text in
+   the middle of the pill, the group as wide after a switch. (3) Option B7 in a Flow indicator's settings (FL18 Buy VWAP ·
+   Anchored, the user's example): one "Brokers" row, its scope a pill choice with the codes' button under it (Selected), the
+   name on the pill's line, the button's right edge on the pill's; its list floats over the dialog, whole inside the window
+   (its corners hit the list itself: never cut by the dialog's scrolling body, the user's screenshot showed 2 rows), at least
+   8 rows seen, Escape closes the list only and gives the focus back to its button. On a wide screen, a short window and the
+   phone. (4) "Font tidak centered atas bawah": every code drawn in a box on the chart (Broker Inventory's end tags, a Pine
+   label: LabelPrim) has its ink within 1 px of the box's middle, read from the pixels of each box found by a canvas spy
+   (roundRect then fillText); boxes that touch another box are not read. */
+/* the ink of a box's text: rows holding a pixel far from the box's colour or, with fg (the text's colour, a canvas label's:
+   a see-through label shows a candle under it), near the text's colour */
+const inkIn = async (p, clip, fg = null) => {
+  const png = await p.screenshot({ clip });
+  return p.evaluate(async ([data, h, fg]) => {
+    const img = new Image(); img.src = 'data:image/png;base64,' + data; await img.decode();
+    const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+    const d = g.getImageData(0, 0, c.width, c.height).data, sc = c.height / h, lum = k => 0.3 * d[k] + 0.59 * d[k + 1] + 0.11 * d[k + 2];
+    const bg = lum((Math.floor(c.height / 2) * c.width + Math.round(2 * sc)) * 4), x0 = Math.round(4 * sc), x1 = c.width - Math.round(4 * sc), rows = [];
+    let rgb = null; if (fg) { const t = document.createElement('canvas').getContext('2d'); t.fillStyle = fg; t.fillRect(0, 0, 1, 1); rgb = t.getImageData(0, 0, 1, 1).data }
+    const isInk = k => rgb ? Math.abs(d[k] - rgb[0]) + Math.abs(d[k + 1] - rgb[1]) + Math.abs(d[k + 2] - rgb[2]) < 150 : Math.abs(lum(k) - bg) > 60;
+    for (let y = 0; y < c.height; y++) { let n = 0; for (let x = x0; x < x1; x++) if (isInk((y * c.width + x) * 4)) n++; rows.push(n) }
+    const yy = rows.map((n, y) => n ? y : -1).filter(y => y >= 0); if (!yy.length) return null;
+    /* with fg, a box something else is drawn over (another mark on its edge: the strips beside the text are not all the
+       box's colour) is said so and not read */
+    let dirty = false; if (fg) { const k0 = (Math.floor(c.height / 2) * c.width + Math.round(2 * sc)) * 4, base = [d[k0], d[k0 + 1], d[k0 + 2]];
+      for (let y = Math.round(3 * sc); y < c.height - Math.round(3 * sc); y++) for (const x of [Math.round(1.5 * sc), c.width - 1 - Math.round(1.5 * sc)]) { const k = (y * c.width + x) * 4;
+        if (Math.abs(d[k] - base[0]) + Math.abs(d[k + 1] - base[1]) + Math.abs(d[k + 2] - base[2]) > 60) dirty = true } }
+    return { above:+(yy[0] / sc).toFixed(1), below:+((c.height - 1 - yy.at(-1)) / sc).toFixed(1), ...(dirty ? { dirty } : {}) } }, [png.toString('base64'), clip.height, fg]) };
+for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['s1280', { viewport:{ width:1280, height:640 } }], ['phone', devices['iPhone 13']]]) {
+  const ctx = await b.newContext(opt), p = await ctx.newPage(); p.on('pageerror', e => errs.push('ud1207 ' + nm + ' ' + e.message));
+  await p.addInitScript(() => {
+    if (!sessionStorage.getItem('u')) { sessionStorage.setItem('u', '1'); localStorage.setItem('ml.ind.v1', JSON.stringify([{ def:'FL18', params:{ scope:'selected', brokers:['AK', 'CC', 'HP', 'NI', 'OD'] } }, { def:'FL52', params:{} }, { def:'inside_bar', params:{} }])) }
+    const P = CanvasRenderingContext2D.prototype, rr = P.roundRect, ft = P.fillText, last = new WeakMap(); window.__lbl = [];
+    P.roundRect = function (x, y, w, h) { last.set(this.canvas, { x, y, w, h, t:this.getTransform() }); return rr.apply(this, arguments) };
+    P.fillText = function (s) { const q = last.get(this.canvas); if (q && /^[A-Z0-9]{1,6}$/.test(s)) { window.__lbl.push({ canvas:this.canvas, s, fg:String(this.fillStyle), x:q.x * q.t.a + q.t.e, y:q.y * q.t.d + q.t.f, w:q.w * q.t.a, h:q.h * q.t.d }); last.delete(this.canvas) }
+      return ft.apply(this, arguments) };
+  });
+  await p.goto(origin + '/terminal-app/'); await p.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 }); await p.waitForTimeout(2500);
+  const U = (R.ud1207 ||= {})[nm] = {};
+  const shown = id => p.evaluate(id => !!document.getElementById(id)?.offsetWidth, id);
+  // (1) the underline of an open window's button
+  for (const id of ['indBtn', 'evBtn']) {
+    if (!(await shown(id))) continue;
+    const w0 = await p.$eval('#' + id, e => e.getBoundingClientRect().width);
+    await p.click('#' + id); await p.mouse.move(2, 2); await p.waitForTimeout(300);
+    const s = await p.$eval('#' + id, e => { const r = e.getBoundingClientRect(), a = getComputedStyle(e, '::after'), cs = getComputedStyle(e);
+      return { open:e.getAttribute('aria-expanded'), w:r.width, bg:cs.backgroundColor, weight:cs.fontWeight, line:a.height, lineBg:a.backgroundColor, color:cs.color, r:{ x:r.x, y:r.y, width:r.width, height:r.height } } });
+    const png = await p.screenshot({ clip:{ x:s.r.x + 2, y:s.r.y + s.r.height - 2, width:s.r.width - 4, height:2 } });
+    s.dark = await p.evaluate(async data => { const img = new Image(); img.src = 'data:image/png;base64,' + data; await img.decode();
+      const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d'); g.drawImage(img, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data;
+      let n = 0; for (let x = 0; x < c.width; x++) { let dark = false; for (let y = 0; y < c.height; y++) { const k = (y * c.width + x) * 4; if (0.3 * d[k] + 0.59 * d[k + 1] + 0.11 * d[k + 2] < 80) dark = true } if (dark) n++ }
+      return +(n / c.width).toFixed(2) }, png.toString('base64'));
+    /* a window over the button (the Indicators window on a short screen and the phone) hides the line: its pixels are read
+       where the button is on top */
+    s.seen = await p.$eval('#' + id, e => { const r = e.getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.bottom - 1); if (!t) return false;
+      if (e.contains(t)) return true;                       // else only a see-through backdrop over it: no opaque box from t up
+      for (let n = t; n && n !== document.documentElement && !n.contains(e); n = n.parentElement) { const bg = getComputedStyle(n).backgroundColor, a = bg.match(/rgba\([^)]*,\s*([\d.]+)\)/);
+        if (a ? +a[1] >= .5 : bg !== 'transparent') return false }
+      return true });
+    U[id] = { w0:+w0.toFixed(1), ...s, r:undefined };
+    check(`open window's button underlined (${nm}, ${id}): a 2 px line of the text colour, its bottom rows dark, no fill, semibold, as wide as closed`,
+      s.open === 'true' && s.line === '2px' && s.lineBg === s.color && (!s.seen || s.dark >= 0.9) && /rgba\(0, 0, 0, 0\)|transparent/.test(s.bg) && +s.weight === 600 && Math.abs(s.w - w0) <= 0.5, U[id]);
+    if (nm === 'd1440') await p.screenshot({ path:`${SP}/look11_ud1207_${id}_open.png`, clip:await p.locator('.tvbar').boundingBox() });
+    await p.keyboard.press('Escape'); await p.waitForTimeout(250);
+  }
+  // (2) Price | Return
+  if (await shown('modeGroup')) {
+    const pill = () => p.$eval('#modeGroup', g => { const t = g.getBoundingClientRect(), bs = [...g.querySelectorAll('button')].map(x => x.getBoundingClientRect()), a = g.querySelector('button.active').getBoundingClientRect();
+      return { track:+t.height.toFixed(1), gw:+t.width.toFixed(1), pill:+a.height.toFixed(1), inset:[+(a.top - t.top).toFixed(1), +(t.bottom - a.bottom).toFixed(1)], widths:bs.map(r => +r.width.toFixed(1)),
+        bg:getComputedStyle(g).backgroundColor, on:getComputedStyle(g.querySelector('button.active')).backgroundColor } });
+    U.mode = await pill(); U.mode.ink = await inkIn(p, await p.locator('#modeGroup button.active').boundingBox());
+    await p.click('#modeGroup [data-mode="return"]'); await p.mouse.move(2, 2); await p.waitForTimeout(300);
+    U.mode.ret = await pill(); U.mode.ret.ink = await inkIn(p, await p.locator('#modeGroup button.active').boundingBox());
+    if (nm === 'd1440') await p.screenshot({ path:`${SP}/look11_ud1207_mode.png`, clip:await p.locator('#modeGroup').boundingBox() });
+    await p.click('#modeGroup [data-mode="price"]'); await p.waitForTimeout(300);
+    const m = U.mode, ok = v => Math.abs(v.track - 30) <= 0.5 && Math.abs(v.pill - 26) <= 0.5 && Math.abs(v.inset[0] - v.inset[1]) <= 0.5 && Math.abs(v.widths[0] - v.widths[1]) <= 0.5 && v.bg !== v.on && !!v.ink && Math.abs(v.ink.above - v.ink.below) <= 2;
+    /* the text's middle within 1 px of the pill's (|above - below| <= 2): on a 2x or 3x screen Inter's ink sits 0.5-0.85 px
+       low in every button of the toolbar (the timeframe D: 11 above, 9.5 below at 2x), the pill's as theirs */
+    check(`Price | Return (${nm}): a 30 px track, a 26 px pill in its middle, both choices as wide, the text's middle within 1 px of the pill's, the same width after a switch`, ok(m) && ok(m.ret) && Math.abs(m.gw - m.ret.gw) <= 0.5, m);
+  }
+  // (3) the settings dialog's Brokers row and its floating list
+  await p.evaluate(() => document.querySelector('.ind-row[data-def="FL18"] [data-act="cfg"]').click());
+  await p.waitForSelector('.idlg-brk', { timeout:5000 });
+  U.row = await p.evaluate(() => { const r = document.querySelector('.idlg-brk'), l = r.querySelector(':scope > span').getBoundingClientRect(), s = r.querySelector('.idlg-seg').getBoundingClientRect(), f = r.querySelector('.fl-btn').getBoundingClientRect();
+    const mid = q => q.top + q.height / 2;
+    return { name:r.querySelector(':scope > span').textContent, words:[...r.querySelectorAll('.idlg-seg button')].map(b => b.textContent), on:r.querySelector('.idlg-seg button.active')?.textContent,
+      dy:+(mid(l) - mid(s)).toFixed(1), right:+(s.right - f.right).toFixed(1), under:+(f.top - s.bottom).toFixed(1), summary:r.querySelector('.fl-v').textContent,
+      scopeSelect:!!document.querySelector('.idlg select[data-key="scope"]') } });
+  check(`B7 Brokers row (${nm}): one row named Brokers, Top N | Selected with Selected on, the name on the pill's line, the codes' button under it with its right edge on the pill's`,
+    U.row.name === 'Brokers' && U.row.words.join('|') === 'Top N|Selected' && U.row.on === 'Selected' && Math.abs(U.row.dy) <= 1 && Math.abs(U.row.right) <= 1 && U.row.under > 0 && U.row.summary === 'AK, CC, HP +2' && !U.row.scopeSelect, U.row);
+  U.row.ink = await inkIn(p, await p.locator('.idlg-seg button.active').boundingBox());
+  check(`B7 pill text centred (${nm})`, !!U.row.ink && Math.abs(U.row.ink.above - U.row.ink.below) <= 1, U.row.ink);
+  await p.click('.idlg-brk .fl-btn'); await p.waitForTimeout(300);
+  U.list = await p.evaluate(() => { const pop = document.querySelector('.idlg .fl-pop:not([hidden])'); if (!pop) return null; const r = pop.getBoundingClientRect(), lr = pop.querySelector('.fl-list').getBoundingClientRect();
+    const corners = [[r.left + 6, r.top + 6], [r.right - 6, r.top + 6], [r.left + 6, r.bottom - 6], [r.right - 6, r.bottom - 6]].map(([x, y]) => pop.contains(document.elementFromPoint(x, y)));
+    return { inside:r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, corners, rows:[...pop.querySelectorAll('.fl-opt')].filter(o => { const q = o.getBoundingClientRect(); return q.top >= lr.top - 1 && q.bottom <= lr.bottom + 1 }).length,
+      focus:pop.contains(document.activeElement) } });
+  await p.screenshot({ path:`${SP}/look11_ud1207_brokers_${nm}.png` });
+  check(`B7 broker list (${nm}): floats over the dialog, whole inside the window (its four corners are the list), at least 8 rows seen, the focus in it`,
+    !!U.list && U.list.inside && U.list.corners.every(Boolean) && U.list.rows >= 8 && U.list.focus, U.list);
+  await p.keyboard.press('Escape'); await p.waitForTimeout(250);
+  U.esc = await p.evaluate(() => ({ list:!!document.querySelector('.idlg .fl-pop:not([hidden])'), dialog:!document.querySelector('.idlg-back').hidden, focus:document.activeElement === document.querySelector('.idlg-brk .fl-btn') }));
+  check(`B7 broker list (${nm}): Escape closes the list only, the focus back on its button`, !U.esc.list && U.esc.dialog && U.esc.focus, U.esc);
+  // Top N takes the codes' button away (the scope is the indicator's own input)
+  await p.click('.idlg-seg button[data-v="topn"]'); await p.waitForTimeout(250);
+  U.topn = await p.evaluate(() => ({ list:!!document.querySelector('.idlg-brk .fl-btn'), top:[...document.querySelectorAll('.idlg-row > span:first-child')].some(s => s.textContent === 'Top N') }));
+  check(`B7 Top N (${nm}): no codes' button, the Top N row shown`, !U.topn.list && U.topn.top, U.topn);
+  await p.click('.idlg [data-act="cancel"]'); await p.waitForTimeout(250);
+  // (4) codes drawn in boxes on the chart: the ink in the middle of each box (boxes clear of others), the floating boxes put aside
+  if (nm !== 'phone') {
+    await p.addStyleTag({ content:'.ind-box{visibility:hidden !important}' });
+    await p.evaluate(() => { window.__lbl = [] }); await p.mouse.move(600, 300); await p.mouse.move(640, 320); await p.waitForTimeout(300); await p.mouse.move(4, 4); await p.waitForTimeout(400);
+    const boxes = await p.evaluate(() => { const all = window.__lbl.map(l => { const cr = l.canvas.getBoundingClientRect(), k = l.canvas.width / cr.width, x = cr.left + l.x / k, y = cr.top + l.y / k, w = l.w / k, h = l.h / k;
+      return { s:l.s, fg:l.fg, x, y, w, h, whole:x >= cr.left && y >= cr.top && x + w <= cr.right && y + h <= cr.bottom } }).filter(q => q.whole);
+      const key = q => [q.s, Math.round(q.x), Math.round(q.y)].join('|'), uniq = [...new Map(all.map(q => [key(q), q])).values()];
+      const apart = q => uniq.every(o => o === q || o.x > q.x + q.w + 1 || o.x + o.w < q.x - 1 || o.y > q.y + q.h + 1 || o.y + o.h < q.y - 1);
+      /* a box under the page's own elements at its middle or a corner (a legend row, an event's mark) is not read */
+      const bare = q => [[.5, .5], [0, 0], [1, 0], [0, 1], [1, 1]].every(([u, v]) => { const t = document.elementFromPoint(q.x + 1 + u * (q.w - 2), q.y + 1 + v * (q.h - 2)); return !!t && t.tagName === 'CANVAS' });
+      return uniq.filter(q => apart(q) && bare(q) && q.x >= 0 && q.y >= 0 && q.x + q.w <= innerWidth && q.y + q.h <= innerHeight) });
+    const tags = boxes.filter(q => /^[A-Z]{2}$/.test(q.s) && q.s !== 'IB').slice(0, 6), pine = boxes.filter(q => q.s === 'IB').slice(0, 4);
+    U.tags = [];
+    for (const q of [...tags, ...pine]) U.tags.push({ s:q.s, ...(await inkIn(p, { x:q.x, y:q.y, width:q.w, height:q.h }, q.fg)) });
+    const read = U.tags.filter(t => !t.dirty);
+    check(`codes in boxes on the chart (${nm}): Broker Inventory's end tags and Inside Bar's labels found and read, each code's ink within 1 px of its box's middle`,
+      read.some(t => t.s !== 'IB') && read.some(t => t.s === 'IB') && read.every(t => t.above !== undefined && Math.abs(t.above - t.below) <= 1), U.tags);
+    if (nm === 'd1440' && tags.length) { const t = tags[0]; await p.screenshot({ path:`${SP}/look11_ud1207_tags.png`, clip:{ x:t.x - 80, y:Math.max(0, t.y - 20), width:t.w + 100, height:120 } }) }
+  }
+  await ctx.close();
+}
 console.log(JSON.stringify(R)); console.log('errs', errs); console.log(bad.length ? 'FAIL\n' + bad.join('\n') : 'PASS');
 await b.close(); close(); process.exit(bad.length || errs.length ? 1 : 0);

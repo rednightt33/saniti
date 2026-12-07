@@ -96,7 +96,7 @@ function bondPage(M: MarketData) {
     : fi.units.price === 'PCTDY' ? 'Price as quoted: a discount quote (US bill)' : 'Price, % of par';
   group.setAttribute('aria-label', 'Bond value');
   group.innerHTML = (['yield', 'price'] as const).map(m => `<button type="button" data-fi="${m}" class="${m === fi.metric ? 'active' : ''}" `
-    + `aria-pressed="${m === fi.metric}" title="${title(m)}">${m === 'yield' ? 'Yield' : 'Price'}</button>`).join('');
+    + `aria-pressed="${m === fi.metric}" title="${title(m)}" data-text="${m === 'yield' ? 'Yield' : 'Price'}">${m === 'yield' ? 'Yield' : 'Price'}</button>`).join('');
   group.addEventListener('click', (e: any) => {
     const b = e.target.closest('button'); if (!b) return;
     e.stopImmediatePropagation();                           // the chart's Price | Return handler is not for a bond

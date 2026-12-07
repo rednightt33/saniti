@@ -1797,3 +1797,27 @@ html.edge-rail .workspace.left-collapsed .side.left{visibility:hidden;overflow:h
 /* the legend row's box button: its body filled while the box shows */
 .ind-boxbtn[aria-pressed="false"] .bx-fill{display:none}
 .ind-boxbtn .bx-fill{opacity:.35}
+/* user 2026-12-07 (mockup of 2026-12-06): (1) the Indicators and Events buttons, while their window is open, are underlined
+   as the bottom tabs (.bottom-tab.active: the text colour, a 2 px line, the text in semibold), not filled; hover as before.
+   A label keeps the width of its semibold self (data-text), so opening a window moves nothing on the toolbar. */
+#indBtn,#evBtn{position:relative}
+#indBtn[aria-expanded="true"],#evBtn[aria-expanded="true"]{background:transparent;box-shadow:none;color:var(--text);font-weight:600}
+#indBtn[aria-expanded="true"]:hover,#evBtn[aria-expanded="true"]:hover{background:var(--hover)}
+#indBtn[aria-expanded="true"]::after,#evBtn[aria-expanded="true"]::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:currentColor;pointer-events:none}
+.ind-btn > span[data-text],.seg-pill button{display:inline-grid;align-content:center;justify-items:center}
+.ind-btn > span[data-text]::after,.seg-pill button::after{content:attr(data-text);font-weight:600;height:0;overflow:hidden;visibility:hidden;pointer-events:none}
+/* (2) option A7, a white pill that moves (iOS): Price | Return (a bond's Yield | Price) and the settings dialog's broker
+   scope. A grey track holds the choices, each as wide as the widest; the one chosen is a raised pill of the surface colour. */
+.seg-pill{display:inline-grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:0;height:30px;box-sizing:border-box;padding:2px;border-radius:8px;background:var(--sel);flex:0 0 auto}
+.seg-pill button{height:26px;padding:0 10px;border-radius:6px;background:transparent;color:var(--text-2);font-weight:500;box-shadow:none;white-space:nowrap}
+.seg-pill button:hover{background:transparent;color:var(--text)}
+.seg-pill button.active,.seg-pill button[aria-pressed="true"]{background:var(--surface);color:var(--text);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.12),0 0 0 1px rgba(0,0,0,.04)}
+@container tvbar (max-width: 780px){.tvbar .seg-pill button{padding:0 7px}}   /* QA round 4: a narrow bar keeps Search and Full screen */
+/* (3) option B7: the settings dialog's "Brokers" row, its scope as the pill and, with Selected, the codes' button under it */
+.idlg-brk{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:16px;row-gap:8px;align-items:center;padding:6px 0;box-sizing:border-box}
+.idlg-brk > span:first-child{grid-column:1;grid-row:1;white-space:nowrap}
+.idlg-brk .idlg-seg{grid-column:2;grid-row:1;min-width:176px;height:var(--h-md)}
+.idlg-brk .idlg-seg button{height:calc(var(--h-md) - 4px);font-size:var(--fs-base)}
+.idlg-brk .idlg-brk-list{grid-column:2;grid-row:2;width:100%;min-width:176px}
+/* the dialog's lists float over the page (makeFilter float), whole inside the window, never cut by the dialog's body */
+.fl .fl-pop.fl-float{position:fixed;right:auto;bottom:auto;translate:none;z-index:140}

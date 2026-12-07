@@ -119,11 +119,11 @@
       <div class="divider"></div>
       <button class="tool-btn ind-btn" id="indBtn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="indPop" title="Indicators">
         <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14.5c2.2 0 2.6-9 5-9 2 0 2 7 4 7 1.6 0 2-4 5-4"/></svg>
-        <span>Indicators</span>
+        <span data-text="Indicators">Indicators</span>
       </button>
       <button class="tool-btn ind-btn" id="evBtn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="evPop" title="Corporate actions on the chart">
         <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 17V3.5M5 4.5h9l-2 3.2 2 3.3H5"/></svg>
-        <span>Events</span>
+        <span data-text="Events">Events</span>
       </button>
       <!-- audit U13 (user 2026-11-08: "tambahkan laci"): at 1100 px and below the Broker activity panel opens as a drawer -->
       <button class="tool-btn ind-btn rp-drawer-btn" id="rpDrawerBtn" type="button" aria-controls="brokerPanel" aria-expanded="false" title="Broker activity">
@@ -131,9 +131,9 @@
         <span>Broker activity</span>
       </button>
       <div class="divider"></div>
-      <div class="segmented" id="modeGroup" aria-label="Price mode">
-        <button class="active" data-mode="price">Price</button>
-        <button data-mode="return">Return</button>
+      <div class="segmented seg-pill" id="modeGroup" role="group" aria-label="Price mode">
+        <button class="active" data-mode="price" data-text="Price">Price</button>
+        <button data-mode="return" data-text="Return">Return</button>
       </div>
       <div class="series-tabs" id="seriesTabs" aria-label="Active series"></div>
       <button class="mk-search" id="symSearch" type="button" aria-haspopup="dialog" aria-label="Search markets">
