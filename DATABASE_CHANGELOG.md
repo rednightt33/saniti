@@ -1,5 +1,15 @@
 # Database changelog
 
+## 2026-12-07 — EXEC-LEADERBOARD: the Leaderboard capability (migration 20261207_050), applied on dev
+
+- **The user's words (2026-12-07):** "Untuk leaderboard cukup di beta dulu for now"; "B, lanjut deploy ke beta".
+- **`20261207_050_edge_bff_leaderboard_capability.sql`** (sha256 `262f8113…`): DRYRUN `fb5be1c2` (body OK, rolled back),
+  APPLY `cc50b5b1` (orc-test-runner, `migration_job.py`, `DATABASE_URL` removed after each, `VAR_REMOVED`).
+- **Read back:** `edge_bff.capabilities` `leaderboard.view` flag, no data scope, display name "Leaderboard"; plans
+  holding a `leaderboard.*` key: 0 (the admin's `*` on the beta only; on the live site the tab is one of
+  `principal.BETA_ONLY_PAGES`). Expand only: an older edge-bff reads none of it. Not a large write (Postgres memory 0.15
+  GB, no restart).
+
 ## 2026-12-07 — EXEC-LEADERBOARD option B: a partial index of Feature 05's non-regular rows (migration 20261207_001), applied on dev
 
 - **The user's words (2026-12-07):** "B, jalankan sesuai langkah yang kamu sebutc" (option B of three: A the file only,
