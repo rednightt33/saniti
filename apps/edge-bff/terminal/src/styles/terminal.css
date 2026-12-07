@@ -1801,6 +1801,25 @@ html.edge-rail .workspace.left-collapsed .side.left{visibility:hidden;overflow:h
 /* the right panel's Auto, after the chips (shown while the list is the user's) */
 .rp-auto{justify-self:start;height:22px;padding:0 12px;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--text);font-size:11px;font-weight:600;cursor:pointer}
 .rp-auto:hover{border-color:var(--border-2);background:var(--hover)}
+/* EXEC-TERMINAL-INV-UI (user 2026-12-07, B and "A, ketiganya"): the "auto" mark of a broker the rule added (FL52's box,
+   the FL23 / FL52 legend), a small outlined tag in the accent; a click keeps the broker (it joins the user's list and the
+   mark goes) */
+.ldb-am,.ind-row b .ind-am{display:inline-flex;align-items:center;justify-content:center;height:14px;padding:0 4px;margin:0;
+  border:1px solid color-mix(in srgb,var(--accent) 45%,transparent);border-radius:4px;background:color-mix(in srgb,var(--accent) 7%,var(--surface));
+  color:var(--accent);font-family:inherit;font-size:9px;font-weight:600;line-height:1;letter-spacing:.02em;cursor:pointer;vertical-align:middle;flex:none}
+.ldb-am:hover,.ind-row b .ind-am:hover{background:var(--accent);border-color:var(--accent);color:#fff}
+.ldb-am:focus-visible,.ind-row b .ind-am:focus-visible,.rp-chip .rp-am:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.ldb-am{margin-left:6px}
+.ldb-isauto .ldb-b{vertical-align:middle}
+.ind-row b .ind-am{margin-left:3px;pointer-events:auto;position:relative;top:-1.5px}
+/* the right panel's chips (three to a row) and its window's: the mark sits on the chip's top border, its middle on the
+   border line, so the chip keeps its colour square, its width and its value whole; the rows open up to hold it */
+.rp-chip.is-auto{position:relative}
+.rp-chip .rp-am,html.fit #invLegend .rp-chip .rp-am{position:absolute;left:5px;right:auto;top:-7px;opacity:1;display:inline-flex;align-items:center;justify-content:center;width:auto;height:12px;padding:0 3px;margin:0;
+  border:1px solid var(--c);border-radius:3px;background:var(--surface);color:var(--text);font-family:inherit;font-size:8px;font-weight:600;line-height:1;letter-spacing:.02em;cursor:pointer}
+.rp-chip .rp-am:hover,html.fit #invLegend .rp-chip .rp-am:hover{background:var(--c);color:#fff}
+.rp-legend:has(.is-auto),html.fit #invLegend:has(.is-auto){row-gap:10px;padding-top:6px}
+.rp-chip.is-auto{border-style:dashed}
 /* the legend row's box button: its body filled while the box shows */
 .ind-boxbtn[aria-pressed="false"] .bx-fill{display:none}
 .ind-boxbtn .bx-fill{opacity:.35}

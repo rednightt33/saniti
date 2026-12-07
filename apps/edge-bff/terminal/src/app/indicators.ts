@@ -17,6 +17,7 @@ import { onCandles, UNIT } from '../data/timeframe';
 import { SETTLE, cutOf, settled, unsettledAt } from '../calc/settle';
 import { sumOverDays } from './flow';
 import { withPicked } from '../data/brokerAgg';
+import { addBroker, dropBroker, growList, growOf, growParams, keepBroker, repick, sameList, setBrokers, drawnList, type GrowList } from '../data/invPick';
 import { fits, inputsOf, needsOf, restoreList, withParked, type Input } from '../data/inputs';
 import { newPaneId } from '../data/drawingsApi';
 import { StripSeries, STRIP_PANE_PX } from './stripSeries';
@@ -143,6 +144,9 @@ export function initIndicators(ctx: Ctx) {
       else if(/(^|_)(plus|up|buy)(_|$)/.test(o.k)) s.color = UP;
       else if(/(^|_)(minus|down|sell)(_|$)/.test(o.k)) s.color = DOWN;
       else if(o.role === 'boundary_line') s.color = base;
+      /* EXEC-TERMINAL-INV-UI: a broker line (FL23, FL51, FL52: b1..b10) keeps its definition's colour, the colour its code
+         carries in the box and the panel; the six-colour cycle gave FL23's 1st and 6th line the same ink once it drew 7 */
+      else if(o.color && /^b\d+$/.test(o.k)) s.color = o.color;
       else s.color = n++ === 0 ? base : PALETTE[(PALETTE.indexOf(base) + n) % 6];
       /* EXEC-PINE-INDICATORS: colours an indicator brings from its source (Pine), registry `colors` [main, second], set
          last so they win over the renderer's defaults (Alpha Volatile: blue dots, red outside the band) */
@@ -394,6 +398,8 @@ export function initIndicators(ctx: Ctx) {
   const ARROW_DOWN = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4.5v11M5.5 11 10 15.5 14.5 11"/></svg>';                 // EXEC-IND-PRESETS: presets live on the EDGE account (the fixture keeps the reference's rows)
   /* EXEC-INV-AUTO: a box (a frame, its head line, its body filled while the box shows) */
   const BOXICON = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="13" height="11" rx="1.5"/><path d="M3.5 8h13"/><rect class="bx-fill" x="5" y="9.5" width="10" height="4.5" rx=".5" fill="currentColor" stroke="none"/></svg>';
+  /* EXEC-TERMINAL-INV-UI: Auto of a growing broker list (FL23): two arrows round, choose again */
+  const REPICK = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 8.5A5.5 5.5 0 0 0 5.6 6.2L4.5 7.5"/><path d="M4.5 4.5v3h3"/><path d="M4.5 11.5a5.5 5.5 0 0 0 9.9 2.3l1.1-1.3"/><path d="M15.5 15.5v-3h-3"/></svg>';
   const BOOKMARK = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h8v13l-4-3-4 3z"/></svg>';
   const CHEV = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8l4 4 4-4"/></svg>';
   const GEAR = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2.6l6.4 3.7v7.4L10 17.4l-6.4-3.7V6.3z"/><circle cx="10" cy="10" r="2.3"/></svg>';
@@ -622,7 +628,7 @@ export function initIndicators(ctx: Ctx) {
        the name keeps its room; they press the row's own buttons */
     const acts = document.createElement('span'); acts.className = 'ind-act';
     /* EXEC-TERMINAL-LAYOUTS: a pane indicator's Collapse joins them there too (on a phone the row keeps one line) */
-    for(const [act, label] of [['eye', 'Hide or show'], ['cfg', 'Settings'], ...(PRESETS ? [['preset', 'Save as preset']] : []), ...(inst.def.box ? [['box', 'Show or hide the box']] : []), ['del', 'Remove']] as [string, string][]) {
+    for(const [act, label] of [['eye', 'Hide or show'], ['cfg', 'Settings'], ...(PRESETS ? [['preset', 'Save as preset']] : []), ...(inst.def.box ? [['box', 'Show or hide the box']] : []), ...(inst.def.grow && !inst.def.box ? [['repick', 'Auto: choose the brokers again']] : []), ['del', 'Remove']] as [string, string][]) {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'ind-actbtn'; b.textContent = label; b.dataset.act = act;
       b.onclick = e => { e.stopPropagation(); (inst.row.querySelector(`:scope > [data-act="${act}"]`) as HTMLElement | null)?.click(); if(act !== 'eye') fltClose() };
       acts.appendChild(b);
@@ -960,7 +966,12 @@ export function initIndicators(ctx: Ctx) {
         const b = e.target.closest('button'); if(!b) return;
         if(b.dataset.broker) { ctx.brokerShared?.pick(b.dataset.broker); return }
         /* a list still on its token (FL52 on Auto) is the one drawn (raw._labels): taking a broker off makes it the user's */
-        if(b.dataset.rmb) { const now = Array.isArray(inst.params.brokers) ? inst.params.brokers : inst.raw?._labels || []; setFromBox(inst, { brokers:now.filter(x => x !== b.dataset.rmb) }); return }
+        /* EXEC-TERMINAL-INV-UI: × takes the broker off (not added again by the rule); the "auto" mark keeps an added one;
+           Auto takes the added ones off and adds the rule's brokers of the period again */
+        if(b.dataset.rmb) { if(inst.def.grow) setGrow(inst, l => dropBroker(l, b.dataset.rmb));
+          else { const now = Array.isArray(inst.params.brokers) ? inst.params.brokers : inst.raw?._labels || []; setFromBox(inst, { brokers:now.filter(x => x !== b.dataset.rmb) }) } return }
+        if(b.dataset.keep) { setGrow(inst, l => keepBroker(l, b.dataset.keep)); return }
+        if(b.dataset.act === 'repick') { repickInst(inst); return }
         if(b.dataset.param) { const f = inst.def.inputs.find(x => x.key === b.dataset.param); if(f) setFromBox(inst, { [f.key]:f.kind === 'bool' ? b.dataset.v === 'true' : f.kind === 'multi' ? b.dataset.v.split(',').filter(Boolean) : b.dataset.v }); return }
         const ds = inst.def.inputs.filter(f => f.kind === 'date');
         /* EXEC-INV-AUTO: the period switch shows its new state at once; a pick cancelled (Esc) puts it back */
@@ -1126,11 +1137,33 @@ export function initIndicators(ctx: Ctx) {
     }
     if(changed && list.includes(inst)) save();
   };
+  /* EXEC-TERMINAL-INV-UI (user 2026-12-07, B and "A, ketiganya"): a growing broker list (FL23, FL52: def.grow) takes the
+     rule's brokers of each new period it reads (def.autoKey: the view as it last settled, or the date picked): the ones
+     not on it and not taken off are added, marked auto, until the cap (data/invPick.ts growList). Not a step of the undo
+     timeline: the chart's view moved, the user did nothing. `inst.autoAt` the period last read (set once the broker
+     data could answer) */
+  const growStep = inst => {
+    const g = inst.def.grow; if(!g || !inst.def.autoKey) return;
+    const k = inst.def.autoKey(inst.params); if(k === null || k === inst.autoAt) return;
+    const picks = inst.def.autoPicks(inst.params); if(!picks) return;
+    inst.autoAt = k;
+    const l = growOf(inst.params, SYMBOL), next = growList(l, picks, g.cap);
+    if(sameList(next.auto.add, l.auto.add) && inst.params.brokers_auto?.t === SYMBOL) return;
+    inst.params = { ...inst.params, ...growParams(next, g.token, SYMBOL) };
+    if(list.includes(inst)) save();
+  };
+  /** a change the user made to a growing list (Keep, ×, Auto, a pick, the Settings list): one step of the undo timeline */
+  const setGrow = (inst, f: (l: GrowList) => GrowList) => {
+    const g = inst.def.grow; if(!g) return;
+    setFromBox(inst, growParams(f(growOf(inst.params, SYMBOL)), g.token, SYMBOL));
+  };
+  const repickInst = inst => { const g = inst.def.grow; if(!g) return; const picks = inst.def.autoPicks(inst.params) || [];
+    setGrow(inst, l => repick(l, picks, g.cap)) };
   const recompute = inst => {
     freezeTokens(inst);
+    growStep(inst);
     if(inst.def.outsOf && inst.parts && plotKeyOf(inst.def.outsOf(inst.params)) !== inst.plotKey) rebuildParts(inst);
     inst.raw = inst.def.compute(inst.params); inst.drawingData = inst.def.drawing ? inst.def.drawing(inst.params) : null; refresh(inst);
-    if(inst.def.autoKey) inst.autoAt = inst.def.autoKey(inst.params);      // EXEC-INV-AUTO: the period its list was chosen for
     (inst.flt || []).forEach(f => f.sync && f.sync());
   };
   // live: the broker files arrive after the first draw; the flow indicators are computed again then (EXEC-TERMINAL-UI-1026 U5)
@@ -1138,7 +1171,7 @@ export function initIndicators(ctx: Ctx) {
   /* EXEC-INV-AUTO (Q2 = B): a broker list that follows the view as it last settled (FL52 on Auto), computed again when the
      period it was chosen for changed */
   ctx.refreshAutoBrokers = () => list.forEach(inst => { if(!inst.def.autoKey) return; const k = inst.def.autoKey(inst.params);
-    if(k !== null && k !== inst.autoAt) { inst.autoAt = k; recompute(inst) } });
+    if(k !== null && k !== inst.autoAt) recompute(inst) });
   /* EXEC-TERMINAL-FLOW-IND: an anchor on the first visible candle (FL18-FL20) and Broker Inventory (FL23) follow the view */
   /* recomputed once the view has stopped moving for 150 ms, and only when the candle it follows changed (2026-11-22, user:
      "sangat laggy kalau di klik kiri kemudian drag"): a recompute (the whole series, setData, the legend) costs 100-200 ms,
@@ -1186,7 +1219,9 @@ export function initIndicators(ctx: Ctx) {
         const sz = pt.o.quad ? inst.raw?.[pt.o.size]?.[i - (inst.style.offset | 0)] : null;
         const txt = pt.o.quad ? `${pt.o.qname(v)}${sz != null ? ` · ${pt.o.fmt(sz)}` : ''}`
           : overlay && pt.kind !== 'marker' && pt.o.scale !== 'right' ? (ret ? spec.change((v / closes[0] - 1) * 100) : ctx.priceText ? ctx.priceText(v) : spec.indicator(v)) : (pt.o.fmt || inst.def.format)(v);   // a mark reads Yes/No
-        return `<span style="color:${cc === '#171717' ? 'var(--text)' : cc}">${many && pt.kind !== 'seg' ? `<i class="ind-ok">${pt.o.label}</i> ` : ''}${txt}</span>`;
+        /* EXEC-TERMINAL-INV-UI: a broker the rule added carries its "auto" mark; a click keeps it (FL23, FL52) */
+        const am = many && inst.raw?._auto?.includes(pt.o.label) ? `<button type="button" class="ind-am" data-act="keep" data-b="${pt.o.label}" aria-label="${pt.o.label} was added by the rule: keep it" title="Added by the rule (4 + 3) for a period in view. Click to keep ${pt.o.label}">auto</button>` : '';
+        return `<span style="color:${cc === '#171717' ? 'var(--text)' : cc}">${many && pt.kind !== 'seg' ? `<i class="ind-ok">${pt.o.label}</i>${am} ` : ''}${txt}</span>`;
       }).filter(Boolean).join(' &nbsp;');
       /* Flow: why it is empty. UD33 option B: a note about some outputs (noteOuts: those a settle rule empties) shows while
          one of them is switched on, beside the other outputs' values too; the note reads the bar without the Offset */
@@ -1230,6 +1265,9 @@ export function initIndicators(ctx: Ctx) {
       /* EXEC-INV-AUTO (user 2026-12-07: "display box harus di sebelah indikator name agar mudah mau display box atau tidak"):
          an indicator with a box (FL51, FL52) shows or hides it from its row; the same `box` parameter as the box's × */
       + (inst.def.box ? `<button class="ind-eye ind-boxbtn" type="button" data-act="box" aria-pressed="true" data-label="Hide the box" aria-label="Hide the box">${BOXICON}</button>` : '')
+      /* EXEC-TERMINAL-INV-UI: a growing list without a box (FL23) has its Auto on the row: the brokers marked auto taken off,
+         the rule's brokers of the view added again (the box of FL52 has its own) */
+      + (inst.def.grow && !inst.def.box ? `<button class="ind-eye ind-repick" type="button" data-act="repick" data-label="Auto: choose the brokers again" aria-label="Auto: take off the brokers marked auto and add the rule's brokers of the view again">${REPICK}</button>` : '')
       + `<button class="ind-eye ind-x" type="button" data-act="del" data-label="Remove" aria-label="Remove">${XICON}</button>`;
     /* EXEC-TERMINAL-LOOK-3 (user 2026-11-06: "collapse panel di bawah, bisa disamakan juga dengan B ... taruh saja di atas
        y-axis"): the pane's chevron sits on its right, above the y-axis, as the Flow Timeline's does */
@@ -1277,6 +1315,8 @@ export function initIndicators(ctx: Ctx) {
       else if(a.dataset.act === 'cfg') openSettings(inst)
       else if(a.dataset.act === 'preset') askPreset(inst)
       else if(a.dataset.act === 'box') setFromBox(inst, { box:inst.params.box === false })
+      else if(a.dataset.act === 'repick') repickInst(inst)
+      else if(a.dataset.act === 'keep') { if(a.dataset.b) setGrow(inst, l => keepBroker(l, a.dataset.b)) }
       else userRemove(inst);
     });
     if(inst.def.pane === 'sub') { r.classList.add('in-pane'); stage.appendChild(r) } else legend.appendChild(r);
@@ -1387,7 +1427,7 @@ export function initIndicators(ctx: Ctx) {
     /* the broker codes' button and its list (floating over the dialog: float) */
     function brokersPicker(f, store_, recomputes) {
       const host = document.createElement('div'); host.className = 'fl idlg-fl';
-      const state = new Set<string>(f.resolve(store_[f.key]));
+      const state = new Set<string>(f.resolve(store_[f.key], store_));
       makeFilter(host, { title:'Broker', searchable:true, placeholder:'Search broker code…', grid:true, mono:true, max:f.max, float:true,
         getOptions:() => allBrokers().map(b => ({ id:b, label:b })), state,
         summary:s => {
@@ -1398,7 +1438,10 @@ export function initIndicators(ctx: Ctx) {
           const c = [...s].sort();
           return c.length === 0 ? 'None' : c.length <= 3 ? c.join(', ') : `${c.slice(0, 3).join(', ')} +${c.length - 3}`;
         },
-        onChange:() => { store_[f.key] = [...state].sort(); live(recomputes) } });
+        /* EXEC-TERMINAL-INV-UI: a growing list (FL23, FL52) keeps its kinds: a broker taken off is dismissed, a new one is
+           the user's, the others stay saved or added (data/invPick.ts setBrokers) */
+        onChange:() => { if(f.grow) Object.assign(store_, growParams(setBrokers(growOf(store_, SYMBOL), [...state], f.grow.cap), f.grow.token, SYMBOL));
+          else store_[f.key] = [...state].sort(); live(recomputes) } });
       return host;
     }
     /* Option B7 (user 2026-12-07: "All / Selected lalu daftar"): a broker scope and its broker list are one row, named as the
@@ -1680,6 +1723,11 @@ export function initIndicators(ctx: Ctx) {
     const steps: { hid: number; before: string; after: string }[] = [];
     list.filter(inst => inst.def.joinsPicks).forEach(inst => {
       const inp = inst.def.inputs.find(f => f.key === 'brokers'); if(!inp) return;
+      /* EXEC-TERMINAL-INV-UI: on a growing list (FL23, FL52) the pick is one of the user's (data/invPick.ts addBroker) */
+      if(inst.def.grow) { const l = growOf(inst.params, SYMBOL); if(drawnList(l, inst.def.grow.cap).includes(code)) return;
+        const before = JSON.stringify(inst.params);
+        inst.params = { ...inst.params, ...growParams(addBroker(l, code, inst.def.grow.cap), inst.def.grow.token, SYMBOL) }; recompute(inst);
+        steps.push({ hid:inst.hid, before, after:JSON.stringify(inst.params) }); return }
       const now = inp.resolve ? inp.resolve(inst.params.brokers, inst.params) : inst.params.brokers;
       const next = withPicked(Array.isArray(now) ? now : [], code, inp.max ?? 5);
       if(next === now) return;

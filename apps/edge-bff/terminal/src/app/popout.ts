@@ -233,9 +233,12 @@ export function initPopout(ctx: Ctx) {
     const series = span ? inventory(B().rows, span[0], span[1], picks, st.inv, st.board, lot ? 'lot' : 'value') : [];
     const val = (k: number) => cum ? series[k].cum : series[k].daily;
     const chips = (i: number | null) => picks.map((b, k) => { const v = series[k] ? (i === null ? val(k).at(-1) ?? 0 : val(k)[i]) : 0;
-      return `<span class="rp-chip" style="--c:${S.colors[k]}"><i></i>${b}<b class="${v > 0 ? 'up' : v < 0 ? 'down' : ''}">${sgn(v)}</b><button type="button" data-rm="${b}" aria-label="Remove ${b}">×</button></span>` }).join('');
+      /* EXEC-TERMINAL-INV-UI: the panel's auto mark (an added broker), a click keeps it */
+      const am = S.isAuto(b) ? `<button type="button" class="rp-am" data-keep="${b}" aria-label="${b} was added by the rule: keep it" title="Added by the rule (4 + 3) for a period in view. Click to keep it on your list">auto</button>` : '';
+      return `<span class="rp-chip${am ? ' is-auto' : ''}" data-b="${b}" style="--c:${S.colors[k]}"><i></i>${am}${b}<b class="${v > 0 ? 'up' : v < 0 ? 'down' : ''}">${sgn(v)}</b><button type="button" data-rm="${b}" aria-label="Remove ${b}">×</button></span>` }).join('');
     const paintLegend = (i: number | null) => { legend.innerHTML = chips(i) + (i === null ? '' : `<span class="pw-at">${longDay(B().dates[span![0] + i])}</span>`);
-      legend.querySelectorAll('[data-rm]').forEach((x: any) => x.onclick = () => { S.invSel.delete(x.dataset.rm); S.changed() }) };
+      legend.querySelectorAll('[data-rm]').forEach((x: any) => x.onclick = () => { S.invSel.delete(x.dataset.rm); S.changed() });
+      legend.querySelectorAll('[data-keep]').forEach((x: any) => x.onclick = () => S.keep(x.dataset.keep)) };
     paintLegend(null);
     if (!picks.length) { box.innerHTML = `<div class="rp-empty">Choose 1–${S.max} brokers to see their net buying.</div>`; return }
     if (!span) { box.innerHTML = `<div class="rp-empty">The chart’s view has no broker session; broker data covers ${longDay(B().dates[0])} – ${longDay(B().dates.at(-1)!)}.</div>`; return }

@@ -857,7 +857,11 @@ entry crosses (at most the ex bar itself more than the output the condition read
 **13.3 Point-in-time indicators (sections 3, 5).** FL18, FL19, FL20, FL23, FL44, FL45, FL51 (`apps/backtest-worker/src/pit/`,
 worker-only, admins only): the brokers chosen again on each candle from the anchor (FL18-FL20, FL44, FL45: `anchor`) or
 start (FL23, FL51: `start`) to that candle with the Terminal's own choice, the Terminal's formula for them; FL23 is the
-Terminal's `auto_c` chosen each day (K2 a); FL51 the top N loaders (lots-weighted cost, distance, share, one loader by
+Terminal's `auto_c` chosen each day (K2 a): since EXEC-TERMINAL-INV-UI (user 2026-12-07, "Opsi B: FL23 juga diubah") the
+"4 + 3" rule of `apps/edge-bff/terminal/src/calc/invPick.ts` (of the 20 brokers with the largest buy + sell value from the
+start to that candle, the 4 net buyers with the highest positive Corr. of Broker P&L, then the 3 largest net sellers, the
+next net buyers filling places left; at most 7), its Corr. on the closes up to that candle and the close before the start
+(the brokers named: at most 7, were 5); FL51 the top N loaders (lots-weighted cost, distance, share, one loader by
 rank); every value empty for the first 5 sessions with data from the anchor; output `cohort_changed` (0/1). Equal to the
 Terminal with named brokers on every candle after the warm-up, and with chosen brokers on the last candle. Forms: VALUE,
 STATE, EVENT, window with a point-in-time side, a price, a constant or any other reference, checked by unit.

@@ -201,9 +201,11 @@ describe('Broker Inventory and the classification lists', () => {
     const c = ctx([r(D[0], 'A', 30, 0, 1, 0), r(D[0], 'B', 20, 0, 1, 0), r(D[0], 'C', 10, 0, 1, 0), r(D[0], 'D', 5, 0, 1, 0)], D);
     expect(defaultInventoryBrokers(c.rows)).toEqual(['A', 'B', 'C']);
   });
-  /* EXEC-BROKER-INV-PANEL option C (user 2026-11-06): two net buyers and one net seller from the start candle, on the
-     chosen boards and investors; earlier candles and other boards/investors do not count */
-  it('FL23 option C: the two largest net buyers and the largest net seller from the start candle, filters applied', () => {
+  /* EXEC-TERMINAL-INV-UI (user 2026-12-07, "Opsi B: FL23 juga diubah"; was option C, two net buyers and one net seller):
+     the 4 + 3 rule (calc/invPick.ts) from the start candle, on the chosen boards and investors; earlier candles and other
+     boards/investors do not count. Three sessions: no Corr. (under 20), so the largest net buyers fill the movers' four
+     places, then the three largest net sellers (the rule's Corr. side: tests/data/inv_pick.test.ts) */
+  it('FL23 auto_c: the 4 + 3 rule from the start candle, filters applied, at most 7', () => {
     const c = ctx([
       r(D[0], 'OLD', 999, 0, 1, 0),                                        // before the start: ignored
       r(D[1], 'A', 50, 0, 1, 0), r(D[2], 'A', 10, 30, 1, 1),               // A net +30
@@ -212,10 +214,10 @@ describe('Broker Inventory and the classification lists', () => {
       r(D[1], 'F', 500, 0, 1, 0, 1, 1, 'Foreign'),                         // a foreign buy: out with investors Domestic
       r(D[1], 'N', 0, 900, 0, 1, 1, 1, 'Domestic', 'Nego'),                // a Nego sale: out with boards Regular
     ], D);
-    expect(autoInventoryBrokers(c, { start:D[1], boards:['Regular'], investors:['Domestic'] })).toEqual(['B', 'C', 'S']);
-    expect(autoInventoryBrokers(c, { start:D[1] })).toEqual(['F', 'B', 'N']);
+    expect(autoInventoryBrokers(c, { start:D[1], boards:['Regular'], investors:['Domestic'] })).toEqual(['B', 'C', 'A', 'S', 'T']);
+    expect(autoInventoryBrokers(c, { start:D[1] })).toEqual(['F', 'B', 'C', 'A', 'N', 'S', 'T']);
     const o = computeFlow('FL23', c, { brokers:'auto_c', unit:'value', view:'cum', start:D[1], boards:['Regular'], investors:['Domestic'] });
-    expect(Object.keys(o)).toEqual(['B', 'C', 'S']);
+    expect(Object.keys(o)).toEqual(['B', 'C', 'A', 'S', 'T']);
   });
   it('FL34 institutional minus retail net over the traded value; a broker in both lists gives nothing', () => {
     const c = ctx([r(D[0], 'II', 60, 0, 1, 0), r(D[0], 'RR', 0, 40, 0, 1), r(D[0], 'XX', 40, 60, 1, 1)], D,

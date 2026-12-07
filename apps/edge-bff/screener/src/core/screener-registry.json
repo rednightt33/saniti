@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "screener_registry_version": "d5d6776a6c86b5a5",
+  "screener_registry_version": "a37cc0d6aef03f9e",
   "registry_version": "59aa2d072cf43d75",
   "generated_by": "apps/edge-bff/screener/scripts/build-screener-registry.mjs",
   "sources": [
@@ -37,7 +37,7 @@
     {
       "role": "flow_registry",
       "file": "apps/edge-bff/terminal/src/data/flowRegistry.json",
-      "sha256": "f4ab3c5015f3d1bb1b7c2793b8c178c416ae30e4c275f73d904543a8f2050220"
+      "sha256": "9fb34e683494b4ae08a3f56b6f7cf1555d8c6f3ccb4e944c0d9ca7be1bca4602"
     },
     {
       "role": "flow_kinds",
@@ -47,7 +47,7 @@
     {
       "role": "flow_calc",
       "file": "apps/edge-bff/terminal/src/calc/flow.ts",
-      "sha256": "f481075f0fba36ee75d780e7c61fd3b7832eef5a9327b5b71493370ebd3503c1"
+      "sha256": "829b5af367275b04223a0b782a98a143550100417a12cc208e4c94c07cb440a7"
     },
     {
       "role": "flow_probe",
@@ -21151,7 +21151,7 @@
       "family": "Other",
       "unit": "lot|IDR",
       "place": "pane",
-      "tip": "Perkiraan posisi bersih (lot atau Rupiah) tiap broker yang dipilih sejak tanggal awal; bukan kepemilikan sebenarnya.",
+      "tip": "Perkiraan posisi bersih (lot atau Rupiah) sampai 7 broker sejak tanggal awal; bukan kepemilikan sebenarnya. Broker bawaan: 4 pembeli bersih dari 20 broker teraktif periode itu yang pembeliannya paling searah dengan harga (Corr., seperti di halaman Broker P&L), ditambah 3 penjual bersih terbesar; pembeli bersih terbesar berikutnya mengisi tempat yang kosong. Di Terminal broker yang dipilih pengguna tetap, dan broker pilihan aturan ini ditambahkan (bertanda auto) saat chart digeser; di Backtest broker dipilih ulang setiap hari dari tanggal awal sampai hari itu.",
       "needs_frequency": false,
       "outputs": [
         {

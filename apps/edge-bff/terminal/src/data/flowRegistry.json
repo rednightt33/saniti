@@ -2868,7 +2868,7 @@
     "lines",
     "total"
    ],
-   "tip": "Perkiraan posisi bersih (lot atau Rupiah) tiap broker yang dipilih sejak tanggal awal; bukan kepemilikan sebenarnya.",
+   "tip": "Perkiraan posisi bersih (lot atau Rupiah) sampai 7 broker sejak tanggal awal; bukan kepemilikan sebenarnya. Broker bawaan: 4 pembeli bersih dari 20 broker teraktif periode itu yang pembeliannya paling searah dengan harga (Corr., seperti di halaman Broker P&L), ditambah 3 penjual bersih terbesar; pembeli bersih terbesar berikutnya mengisi tempat yang kosong. Di Terminal broker yang dipilih pengguna tetap, dan broker pilihan aturan ini ditambahkan (bertanda auto) saat chart digeser; di Backtest broker dipilih ulang setiap hari dari tanggal awal sampai hari itu.",
    "params": [
     {
      "key": "brokers",
@@ -2877,7 +2877,7 @@
      "kind": "brokers",
      "default": "auto_c",
      "min": 1,
-     "max": 5
+     "max": 7
     },
     {
      "key": "unit",
@@ -5743,7 +5743,7 @@
     "lines"
    ],
    "terminal_only": true,
-   "tip": "Posisi bersih kumulatif sampai 10 broker (awalnya broker panel Broker inventory; broker yang diklik di panel ikut ditambahkan), digambar di chart harga dengan sumbu kanan sendiri (lot atau Rupiah), sejak candle pertama yang terlihat; bukan kepemilikan sebenarnya.",
+   "tip": "Posisi bersih kumulatif sampai 10 broker, digambar di chart harga dengan sumbu kanan sendiri (lot atau Rupiah), sejak candle pertama yang terlihat atau sejak tanggal yang dipilih di chart; bukan kepemilikan sebenarnya. Broker yang dipilih pengguna (atau yang tersimpan di layout) selalu tetap. Setiap chart berhenti digeser atau periode baru dipilih, aturan 4 + 3 berjalan untuk periode itu (4 pembeli bersih dari 20 broker teraktif yang pembeliannya paling searah dengan harga, Corr. seperti di halaman Broker P&L, ditambah 3 penjual bersih terbesar) dan broker pilihannya yang belum ada ditambahkan dengan tanda auto, menumpuk sampai 10 garis. Klik tanda auto untuk menyimpannya; broker yang dihapus tidak ditambahkan lagi.",
    "params": [
     {
      "key": "brokers",
