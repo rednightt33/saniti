@@ -17503,6 +17503,30 @@
    "author_test": "worker suite 313/314 (M463 OOM local only), look-ahead gate with the intraday market (per bar and whole runs, self-tests for an early daily value and a broker value at session end), tests/intraday.test.ts 7, timeframe.test.ts; backtest page vitest 120 and tsc; edge-bff test_backtest 71 with the owner_trials timeframe test; synthetic 5m measurement",
    "recheck_action": "",
    "evidence": ""
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-MULTI-TIMEFRAME",
+   "fix_commits": [
+    "c2b4deef",
+    "a6638715"
+   ],
+   "runs_on": "branch",
+   "key": "feature/multi-timeframe-screener",
+   "status": "to_check",
+   "from": "feature",
+   "area": "Fitur: Backtest dan Screener intraday (EXEC-MULTI-TIMEFRAME)",
+   "finding_id": "MULTI-TIMEFRAME-F3",
+   "title": "The Screener on intraday bars (5m, 15m, 1h, 4h): a base timeframe, per-condition timeframes, the worker's intraday frames",
+   "finding": "Check (EXEC-MULTI-TIMEFRAME F3; part built, the worker's wiring waits for UD152): (1) a definition without timeframe or with \"daily\" normalizes, hashes and screens exactly as before (a golden daily screen, counts and saved screens unchanged); (2) a condition below the base timeframe, '1d' or any id the catalog does not list is refused with its field; a Flow, cross-section, rank or universe reference is daily only; an unserved timeframe is METRIC_UNAVAILABLE with a way out; (3) an intraday condition reads each stock at its last completed bar of the price_through session, never a bar after it (try a stock whose intraday series lags, one with no bar of the timeframe: INSUFFICIENT_HISTORY); (4) WINDOW_START_IN_LOOKBACK on a cumulative or whole-history value where the 1,500-bar window cut older bars, never on a window that holds the stock's whole history, and it adds no row badge or PRICE_BREAKS_IN_RESULT; (5) the allow kind timeframe: an edge-bff context without it holds no intraday timeframe (fail closed), screener.timeframe items, an unlisted timeframe only by '*'; (6) the worker's frame (src/intraday.ts) gives the same bars as the Backtest's intradaySeries for the same file, drops what the core drops, and refuses a file the publisher cannot have written; (7) memory and build time on the real intraday files after the deploy, against verification/screener/intraday_memory/RESULTS.md.",
+   "errors": [],
+   "fix_note": "screener core contract.ts, validate.ts (checkTimeframe, DAILY_ONLY), evaluate.ts evaluationBar, condition.ts windowStart, screen.ts ScreenFrame/frameOf; screener-worker run.ts allow kind timeframe, src/intraday.ts buildFrame/FrameView, snapshot.ts ViewDesc; edge-bff app/allow.py, app/releases.py; migration 20261207_050",
+   "author_test": "screener core timeframe.test.ts 16/16 and contract tests, screener-worker intraday.test.ts 6/6 and allow/shown tests, edge-bff test_allow, test_releases, test_plan_catalog, test_backtest, test_screener (119 passed), by its author",
+   "recheck_action": "",
+   "evidence": "verification/screener/intraday_memory/RESULTS.md"
   }
  ]
 }
