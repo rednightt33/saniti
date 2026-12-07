@@ -17561,7 +17561,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-TERMINAL-INV-UI",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "key": "feature/terminal-inv-ui",
    "status": "to_check",
    "from": "feature",
@@ -17666,7 +17666,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-LEADERBOARD",
-   "runs_on": "branch"
+   "runs_on": "beta"
   },
   {
    "key": "check/C1207/C1207-A01",
@@ -17710,7 +17710,7 @@
     "8db6300b"
    ],
    "fix_note": "fixed by FX-C",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "FX-C: publisher, worker, edge-bff and terminal-api tests; load timing before and after"
   },
   {
@@ -17734,7 +17734,7 @@
     "8db6300b"
    ],
    "fix_note": "fixed by FX-C",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "FX-C: publisher, worker, edge-bff and terminal-api tests; load timing before and after"
   },
   {
@@ -17758,7 +17758,7 @@
     "8db6300b"
    ],
    "fix_note": "fixed by FX-C",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "FX-C: publisher, worker, edge-bff and terminal-api tests; load timing before and after"
   },
   {
@@ -17782,7 +17782,7 @@
     "01a6943a"
    ],
    "fix_note": "fixed by FX-B",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "FX-B: Leaderboard page vitest (c1207) and look steps C1-C7; merged look check 37/37"
   },
   {
@@ -17806,7 +17806,7 @@
     "01a6943a"
    ],
    "fix_note": "fixed by FX-B",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "FX-B: Leaderboard page vitest (c1207) and look steps C1-C7; merged look check 37/37"
   },
   {
@@ -17831,7 +17831,7 @@
     "9127bb03"
    ],
    "fix_note": "publisher broker_step finds the basis step from the data; migration 20261207_021 (catalog text) not applied until the deploy",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "FX-D: publisher tests (step 41 days before the ex date), backtest-worker look-ahead, screener flow-basis; old and new code over 235 actions since 2021"
   },
   {
@@ -17855,7 +17855,7 @@
     "8db6300b"
    ],
    "fix_note": "fixed by FX-C",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "FX-C: publisher, worker, edge-bff and terminal-api tests; load timing before and after"
   },
   {
@@ -17879,7 +17879,7 @@
     "8db6300b"
    ],
    "fix_note": "fixed by FX-C",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "FX-C: publisher, worker, edge-bff and terminal-api tests; load timing before and after"
   },
   {
@@ -17903,7 +17903,7 @@
     "8db6300b"
    ],
    "fix_note": "fixed by FX-C",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "FX-C: publisher, worker, edge-bff and terminal-api tests; load timing before and after"
   },
   {
@@ -17929,7 +17929,7 @@
     "8db6300b"
    ],
    "fix_note": "fixed by FX-C",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "FX-C: publisher, worker, edge-bff and terminal-api tests; load timing before and after"
   },
   {
@@ -17953,7 +17953,7 @@
     "8db6300b"
    ],
    "fix_note": "fixed by FX-C",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "FX-C: publisher, worker, edge-bff and terminal-api tests; load timing before and after"
   },
   {
@@ -17976,7 +17976,7 @@
     "08bcf1ef"
    ],
    "fix_note": "UD153 (the user 2026-12-07: \"(a) worker memegang 312 hari\"): leaderboard-day carries history = NONREG_SESSIONS (312); the worker holds that many broker dates (WINDOW 312 for a file without it; at least the z-score's 257, at most 600)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "broker-pnl-worker tests/leaderboard.test.ts (UD153 two tests), publisher tests/test_leaderboard.py"
   },
   {
@@ -18000,7 +18000,7 @@
     "8db6300b"
    ],
    "fix_note": "fixed by FX-C",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "FX-C: publisher, worker, edge-bff and terminal-api tests; load timing before and after"
   },
   {
@@ -18024,7 +18024,7 @@
     "8db6300b"
    ],
    "fix_note": "fixed by FX-C",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "FX-C: publisher, worker, edge-bff and terminal-api tests; load timing before and after"
   },
   {
@@ -18050,7 +18050,7 @@
     "01a6943a"
    ],
    "fix_note": "fixed by FX-A",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "FX-A: Leaderboard page vitest (table.test.ts) and look steps K1-K3, L1, R1; merged look check 37/37"
   },
   {
@@ -18076,7 +18076,7 @@
     "01a6943a"
    ],
    "fix_note": "fixed by FX-A",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "FX-A: Leaderboard page vitest (table.test.ts) and look steps K1-K3, L1, R1; merged look check 37/37"
   },
   {
@@ -18102,7 +18102,7 @@
     "8db6300b"
    ],
    "fix_note": "fixed by FX-C",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "FX-C: publisher, worker, edge-bff and terminal-api tests; load timing before and after"
   },
   {
@@ -18128,7 +18128,7 @@
     "01a6943a"
    ],
    "fix_note": "fixed by FX-A",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "FX-A: Leaderboard page vitest (table.test.ts) and look steps K1-K3, L1, R1; merged look check 37/37"
   },
   {
@@ -18154,7 +18154,7 @@
     "01a6943a"
    ],
    "fix_note": "fixed by FX-A",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "FX-A: Leaderboard page vitest (table.test.ts) and look steps K1-K3, L1, R1; merged look check 37/37"
   },
   {
@@ -18178,7 +18178,7 @@
     "01a6943a"
    ],
    "fix_note": "fixed by FX-B",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "FX-B: Leaderboard page vitest (c1207) and look steps C1-C7; merged look check 37/37"
   },
   {
@@ -18202,7 +18202,7 @@
     "01a6943a"
    ],
    "fix_note": "fixed by FX-B",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "FX-B: Leaderboard page vitest (c1207) and look steps C1-C7; merged look check 37/37"
   },
   {
@@ -18226,7 +18226,7 @@
     "01a6943a"
    ],
    "fix_note": "fixed by FX-B",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "FX-B: Leaderboard page vitest (c1207) and look steps C1-C7; merged look check 37/37"
   },
   {
@@ -18250,7 +18250,7 @@
     "01a6943a"
    ],
    "fix_note": "fixed by FX-B",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "FX-B: Leaderboard page vitest (c1207) and look steps C1-C7; merged look check 37/37"
   },
   {
@@ -18274,7 +18274,7 @@
     "01a6943a"
    ],
    "fix_note": "fixed by FX-B",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "FX-B: Leaderboard page vitest (c1207) and look steps C1-C7; merged look check 37/37"
   },
   {
@@ -18298,7 +18298,7 @@
     "01a6943a"
    ],
    "fix_note": "fixed by FX-B",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "FX-B: Leaderboard page vitest (c1207) and look steps C1-C7; merged look check 37/37"
   },
   {
@@ -18322,7 +18322,7 @@
     "01a6943a"
    ],
    "fix_note": "fixed by FX-B",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "FX-B: Leaderboard page vitest (c1207) and look steps C1-C7; merged look check 37/37"
   },
   {
@@ -18346,7 +18346,7 @@
     "01a6943a"
    ],
    "fix_note": "fixed by FX-B",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "FX-B: Leaderboard page vitest (c1207) and look steps C1-C7; merged look check 37/37"
   },
   {
@@ -18372,7 +18372,7 @@
     "01a6943a"
    ],
    "fix_note": "fixed by FX-B",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "FX-B: Leaderboard page vitest (c1207) and look steps C1-C7; merged look check 37/37"
   },
   {
@@ -18396,7 +18396,7 @@
     "01a6943a"
    ],
    "fix_note": "fixed by FX-B",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "FX-B: Leaderboard page vitest (c1207) and look steps C1-C7; merged look check 37/37"
   },
   {
@@ -18422,7 +18422,7 @@
     "01a6943a"
    ],
    "fix_note": "fixed by FX-A",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "FX-A: Leaderboard page vitest (table.test.ts) and look steps K1-K3, L1, R1; merged look check 37/37"
   },
   {
@@ -18448,7 +18448,7 @@
     "01a6943a"
    ],
    "fix_note": "fixed by FX-A",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "FX-A: Leaderboard page vitest (table.test.ts) and look steps K1-K3, L1, R1; merged look check 37/37"
   },
   {
@@ -18472,7 +18472,7 @@
     "01a6943a"
    ],
    "fix_note": "fixed by FX-B",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "FX-B: Leaderboard page vitest (c1207) and look steps C1-C7; merged look check 37/37"
   },
   {
@@ -18496,7 +18496,7 @@
     "01a6943a"
    ],
    "fix_note": "fixed by FX-B",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "FX-B: Leaderboard page vitest (c1207) and look steps C1-C7; merged look check 37/37"
   },
   {
@@ -18522,7 +18522,7 @@
     "01a6943a"
    ],
    "fix_note": "fixed by FX-A",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "FX-A: Leaderboard page vitest (table.test.ts) and look steps K1-K3, L1, R1; merged look check 37/37"
   },
   {
@@ -18546,7 +18546,7 @@
     "01a6943a"
    ],
    "fix_note": "fixed by FX-B",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "FX-B: Leaderboard page vitest (c1207) and look steps C1-C7; merged look check 37/37"
   },
   {
@@ -18574,7 +18574,7 @@
     "01a6943a"
    ],
    "fix_note": "fixed by FX-A",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "FX-A: Leaderboard page vitest (table.test.ts) and look steps K1-K3, L1, R1; merged look check 37/37"
   },
   {
@@ -18597,7 +18597,7 @@
     "08bcf1ef"
    ],
    "fix_note": "UD153: as C1207-C03 (the same fix): a Custom range in the Nego + Cash tab's oldest dates is inside the worker's dates",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "broker-pnl-worker tests/leaderboard.test.ts (UD153), publisher tests/test_leaderboard.py"
   },
   {
@@ -18621,7 +18621,7 @@
     "01a6943a"
    ],
    "fix_note": "fixed by FX-B",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "FX-B: Leaderboard page vitest (c1207) and look steps C1-C7; merged look check 37/37"
   },
   {
@@ -18645,7 +18645,7 @@
     "01a6943a"
    ],
    "fix_note": "fixed by FX-B",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "FX-B: Leaderboard page vitest (c1207) and look steps C1-C7; merged look check 37/37"
   },
   {
@@ -18671,7 +18671,7 @@
     "01a6943a"
    ],
    "fix_note": "fixed by FX-A",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "FX-A: Leaderboard page vitest (table.test.ts) and look steps K1-K3, L1, R1; merged look check 37/37"
   },
   {
@@ -18695,7 +18695,7 @@
     "01a6943a"
    ],
    "fix_note": "fixed by FX-B",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "FX-B: Leaderboard page vitest (c1207) and look steps C1-C7; merged look check 37/37"
   },
   {
@@ -18719,7 +18719,7 @@
     "01a6943a"
    ],
    "fix_note": "fixed by FX-B",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "FX-B: Leaderboard page vitest (c1207) and look steps C1-C7; merged look check 37/37"
   },
   {
@@ -18743,7 +18743,7 @@
     "8db6300b"
    ],
    "fix_note": "fixed by FX-C",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "FX-C: publisher, worker, edge-bff and terminal-api tests; load timing before and after"
   },
   {
@@ -18769,7 +18769,7 @@
     "01a6943a"
    ],
    "fix_note": "fixed by FX-A",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "FX-A: Leaderboard page vitest (table.test.ts) and look steps K1-K3, L1, R1; merged look check 37/37"
   },
   {
@@ -18793,7 +18793,7 @@
     "01a6943a"
    ],
    "fix_note": "fixed by FX-B",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "FX-B: Leaderboard page vitest (c1207) and look steps C1-C7; merged look check 37/37"
   },
   {
@@ -18816,7 +18816,7 @@
     "08bcf1ef"
    ],
    "fix_note": "UD152 (the user 2026-12-07): the criteria over the group's own net (figures marked reads_group_net in catalog/broker_pnl_criteria.json) are greyed with the note \"Pick an Investor type or a broker first\" while the group is every broker-side (Investor All, every broker, Behaviour All, Show All); none applied there, the choice kept",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "broker_pnl tests/criteria.test.ts (UD152 block), look step F4c, edge-bff tests/test_broker_pnl_criteria.py"
   },
   {
@@ -18841,7 +18841,7 @@
     "7642d39d"
    ],
    "fix_note": "fixed; a latent case remains (a Custom answer does not carry which sessions have their own close; EXEC open part)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "FX-E: Broker P&L page vitest 135, worker figures, look check 106 steps"
   },
   {
@@ -18866,7 +18866,7 @@
     "7642d39d"
    ],
    "fix_note": "code fixed with migration 20261207_120 (not applied until the deploy)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "FX-E: Broker P&L page vitest 135, worker figures, look check 106 steps"
   },
   {
@@ -18891,7 +18891,7 @@
     "7642d39d"
    ],
    "fix_note": "fixed by FX-E",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "FX-E: Broker P&L page vitest 135, worker figures, look check 106 steps"
   },
   {
@@ -18916,7 +18916,7 @@
     "7642d39d"
    ],
    "fix_note": "fixed by FX-E",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "FX-E: Broker P&L page vitest 135, worker figures, look check 106 steps"
   },
   {
@@ -18941,7 +18941,7 @@
     "7642d39d"
    ],
    "fix_note": "fixed by FX-E",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "FX-E: Broker P&L page vitest 135, worker figures, look check 106 steps"
   },
   {
@@ -18966,7 +18966,7 @@
     "7642d39d"
    ],
    "fix_note": "partly: old figures kept with a pending mark; the real cost (a 25-30 MB Custom answer) waits for UD155 (a per-stock answer)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "FX-E: Broker P&L page vitest 135, worker figures, look check 106 steps"
   },
   {
@@ -18991,7 +18991,7 @@
     "7642d39d"
    ],
    "fix_note": "partly: the views keep the old figures pending; the remaining cost is the stocks file read (190-230 ms)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "FX-E: Broker P&L page vitest 135, worker figures, look check 106 steps"
   },
   {
@@ -19016,7 +19016,7 @@
     "7642d39d"
    ],
    "fix_note": "fixed by FX-E",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "FX-E: Broker P&L page vitest 135, worker figures, look check 106 steps"
   },
   {
@@ -19039,7 +19039,7 @@
     "08bcf1ef"
    ],
    "fix_note": "UD154 (the user 2026-12-07: \"'milik jendela sendiri' berlaku juga untuk pilihan tampilan ini\"): a window takes a copy of every page view choice at open (state.ts viewCopy) and gives it back at close (viewRestore; the Top N kept for the next visit again), the cards drawn again when one differed",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "broker_pnl tests/window_view.test.ts, look steps SN2 and W2"
   },
   {
@@ -19064,7 +19064,7 @@
     "7642d39d"
    ],
    "fix_note": "fixed by FX-E",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "FX-E: Broker P&L page vitest 135, worker figures, look check 106 steps"
   },
   {
@@ -19089,7 +19089,7 @@
     "7642d39d"
    ],
    "fix_note": "fixed by FX-E",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "FX-E: Broker P&L page vitest 135, worker figures, look check 106 steps"
   },
   {
@@ -19114,7 +19114,7 @@
     "7642d39d"
    ],
    "fix_note": "fixed by FX-E",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "FX-E: Broker P&L page vitest 135, worker figures, look check 106 steps"
   },
   {
@@ -19137,7 +19137,7 @@
     "08bcf1ef"
    ],
    "fix_note": "UD152: as C1207-G01 (the same fix): Net buy and Bought on weakness are greyed with the note at All brokers instead of an empty table",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "broker_pnl tests/criteria.test.ts (UD152 block), look step F4c"
   },
   {
@@ -19162,7 +19162,7 @@
     "7642d39d"
    ],
    "fix_note": "fixed by FX-E",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "FX-E: Broker P&L page vitest 135, worker figures, look check 106 steps"
   },
   {
@@ -19187,7 +19187,7 @@
     "7642d39d"
    ],
    "fix_note": "partly: sizer rows ask for no logos; a logo bundle across pages waits for UD156",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "FX-E: Broker P&L page vitest 135, worker figures, look check 106 steps"
   },
   {
@@ -19212,7 +19212,7 @@
     "7be774b4"
    ],
    "fix_note": "fixed by FX-F",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "FX-F: Terminal vitest 1273, backtest gate 35/35, look_check11 PASS"
   },
   {
@@ -19237,7 +19237,7 @@
     "7be774b4"
    ],
    "fix_note": "wording corrected to the approved behaviour (a pointer held still for 1 s is a settled view); test covers a held stop",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "FX-F: Terminal vitest 1273, backtest gate 35/35, look_check11 PASS"
   },
   {
@@ -19262,7 +19262,7 @@
     "7be774b4"
    ],
    "fix_note": "fixed by FX-F",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "FX-F: Terminal vitest 1273, backtest gate 35/35, look_check11 PASS"
   },
   {
@@ -19287,7 +19287,7 @@
     "7be774b4"
    ],
    "fix_note": "no code change: measured, the lists follow 0.55 s after the glide ends; the glide case added to the follower test",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "FX-F: Terminal vitest 1273, backtest gate 35/35, look_check11 PASS"
   },
   {
@@ -19312,7 +19312,7 @@
     "7be774b4"
    ],
    "fix_note": "fixed by FX-F",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "FX-F: Terminal vitest 1273, backtest gate 35/35, look_check11 PASS"
   },
   {
@@ -19337,7 +19337,7 @@
     "7be774b4"
    ],
    "fix_note": "partly: the toolbar fits by measure; under about 870 px on intraday charts it still scrolls a few pixels (design choice, EXEC open part)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "FX-F: Terminal vitest 1273, backtest gate 35/35, look_check11 PASS"
   },
   {
@@ -19362,7 +19362,7 @@
     "7be774b4"
    ],
    "fix_note": "fixed by FX-F",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "FX-F: Terminal vitest 1273, backtest gate 35/35, look_check11 PASS"
   },
   {
@@ -19387,7 +19387,7 @@
     "7be774b4"
    ],
    "fix_note": "fixed by FX-F",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "FX-F: Terminal vitest 1273, backtest gate 35/35, look_check11 PASS"
   },
   {
@@ -19426,7 +19426,7 @@
     "08bcf1ef"
    ],
    "fix_note": "UD159 (the user: \"7 Kadaluarsa sendiri\", option A): Lru.sweep and OldDays.sweep drop entries idle 10 minutes; a one-minute timer sweeps the four caches and logs cache_swept with the RSS",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "broker-pnl-worker tests/cache_sweep.test.ts and the worker suite (34)",
    "status": "waiting",
    "open_row": "",

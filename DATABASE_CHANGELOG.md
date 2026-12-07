@@ -1,5 +1,27 @@
 # Database changelog
 
+## 2026-12-07 — Check C1207 fixes: Feature 09 broker step rows (migration 20261207_021) and the walk's lot dust (migration 20261207_120), applied on dev; Feature 09 refreshed by the publisher
+
+- **The user's words (2026-12-07):** "Oke, jalankan step nomor 1 untuk pengecekan setelah deploy ke beta. Nanti akan saya
+  pikirkan lagi." (the beta deploy; EXEC.md EXEC-TERMINAL-INV-UI and the C1207 fix round).
+- **`20261207_021_feature_09_broker_basis_step.sql`** (sha256 `f17affd8…`, check C1207-B01, ERRORS M617): text only, the
+  table comment of `Feature_09_Broker_Basis` and its `Table_Catalog`, `Column_Catalog` (`ex_date`, `decided`) and active
+  `Feature_Catalog` rows say what a broker step row holds. **`20261207_120_feature_09_lot_dust.sql`** (sha256
+  `7d58c300…`, check C1207-G03): `feature_09_walk_step` clears a holding a sell leaves below 1e-6 lots (inventory and
+  average cost 0; the page's `LOT_DUST`).
+- **Jobs (orc-test-runner, `migration_job.py`, both files in one transaction per mode):** DRYRUN `a5443359` (bodies OK,
+  probes, rolled back), APPLY `673bfcac`; `DATABASE_URL` removed after each (`VAR_REMOVED`). Postgres memory 0.31 GB at the
+  end of each (no restart for the migrations).
+- **Read back (APPLY probes):** the walk holds `1e-6` in its source; a buy of 74.99999999999999 lots then a sell of 75
+  leaves `[0, 0]` (it left about 1e-14 lots and the average cost); the table comment names the step row; `Column_Catalog`
+  and `Feature_Catalog` `ex_date` name `publisher.broker_step`, `decided` "action ex date + BASIS_WINDOW_DAYS (21)".
+- **Data:** terminal-publisher's daily Run Now (deployment `e9b86227`, 18:24-18:34 UTC, 570.5 s) found the Feature 09
+  functions changed (its stamp holds their md5) and ran `refresh_feature_09` for the five periods (20D 43,401 positions,
+  1M 43,860, 3M 54,349, 6M 60,187, YTD 67,880), then wrote the 12 Broker P&L files (16.28 MB); `broker_basis`: 13
+  measured, 3 needing attention, 1 pending, 2 unresolved, 1 raw price (the Telegram report). A large write: Postgres
+  restarted afterwards (RAILWAY_CHANGELOG 2026-12-07, `c1effbf8`). `BROKER_PNL_FORMULAS.md --check` is OK now (its
+  `feature_09_walk_step` fingerprint was the applied migration's).
+
 ## 2026-12-07 — EXEC-LEADERBOARD: the Leaderboard capability (migration 20261207_050), applied on dev
 
 - **The user's words (2026-12-07):** "Untuk leaderboard cukup di beta dulu for now"; "B, lanjut deploy ke beta".

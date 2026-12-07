@@ -8910,44 +8910,52 @@ in its staleness check.
   line 610. Fourth recurrence: a script that moves the pointers by each file's line diff (the one used here, in the
   session's scratchpad) is proposed to the user (M585).
 
-### M621 — broker-pnl-worker held about 140 MB of answer caches that never expired (0.49 GB idle) (2026-12-07; fixed in `08bcf1ef`, on the branch; tested by its author only)
+### M622 — The shared file downloader does not retry a bucket 408: one timed-out file fails a whole refresh (2026-12-07; open, a proposal to the user)
+
+- **Symptom:** the beta deploy of 2026-12-07 (`44c152be`, broker-pnl-worker at start): `leaderboard_refresh_failed` at 18:18:11 (`broker-2026-03-17`) and 18:20:16 (`broker-2026-06-26`), and the Broker P&L `refresh_failed` at 18:18:12 (`broker-2026-04-01`), each "the bucket refused the presigned URL (408)". Each try read hundreds of broker day files (the Leaderboard 312, Broker P&L 204, two threads at once); one 408 failed the whole try, and the worker loaded only on its next tries (Broker P&L 18:20:22, the Leaderboard 18:23:22, 312 days, 175 MB). No user saw a failure: the beta's pages answer "not ready" until the first load.
+- **Root cause (verified, `apps/backtest-worker/src/terminal.ts:396-415` `TerminalClient.http`):** only network errors and 5xx are retried; every status under 500 is final, a 408 Request Timeout (the bucket's "try again") included. **Class:** a transient 4xx (408, and 429 Too Many Requests) treated as a final answer by the one downloader of backtest-worker, broker-pnl-worker (its day, price and Leaderboard threads) and screener-worker, so a refresh or a run of many files fails on one transient refusal and starts again from the first file. Suspected (not verified): the two start-up threads reading 516 files together make the bucket time out; the previous worker deploy's logs are no longer readable to compare.
+- **Solution (proposed, not built: it changes three services and needs the user's go and a deploy):** retry 408 and 429 as a 5xx is retried (backoff, `Retry-After` honoured), in `TerminalClient.http` alone, with a test that a 408 then 200 succeeds and a 403 or 404 is still final; optionally the worker's two start-up loads one after the other.
+- **Status:** OPEN; asked of the user 2026-12-07 with the deploy report.
+- **Lesson:** a downloader's retry rule names the transient statuses (network, 5xx, 408, 429), not "status >= 500" alone.
+
+### M621 — broker-pnl-worker held about 140 MB of answer caches that never expired (0.49 GB idle) (2026-12-07; fixed in `08bcf1ef`, on the beta since 2026-12-07 (`c1effbf8`); tested by its author only)
 
 - **Symptom:** the user (2026-12-07): "untuk PNL worker, saya cek RAM stuck di 500MB... apakah ini intended meski tidak ada yang pakai?". The beta's broker-pnl-worker stayed about 0.49 GB with no one on the pages.
 - **Root cause (verified, `apps/broker-pnl-worker/src/server.ts` and `src/publication.ts` at `ccbbb479`):** the Broker P&L data (about 270 MB) and the Leaderboard's broker days (about 85 MB) are held by design; on top, four least-recently-used caches (aggregates, Custom answers, Leaderboard groups, older broker days) kept every entry until a newer one pushed it out, so the last answers asked stayed in memory forever, about 140 MB. **Class:** a cache bounded by count only, never by idle time, in a long-running service.
 - **Solution (UD159, the user: "7 Kadaluarsa sendiri", option A):** `Lru.sweep(idle)` and `OldDays.sweep(idle)` drop an entry unused for `CACHE_IDLE_MS` (10 minutes); one timer every minute (`SWEEP_MS`, unref'd, cleared on close) sweeps the four and logs `cache_swept` with the entries dropped and the process RSS. Expected idle about 350 MB (INFERENCE from the parts above; to be read on the beta after the deploy). Test: `apps/broker-pnl-worker/tests/cache_sweep.test.ts` (an entry used within the idle time stays, one idle longer goes; the old broker days the same).
-- **Status:** FIXED on the branch (`08bcf1ef`), not deployed; tested by its author only.
+- **Status:** FIXED (`08bcf1ef`), on the beta since 2026-12-07 (`c1effbf8`), not on the live site; tested by its author only.
 - **Lesson:** every cache of a long-running service has an idle expiry as well as a size cap; the size cap alone keeps the last answers for ever.
 
-### M620 — Edge-bff re-parsed and re-gzipped every private worker answer on its event loop (Leaderboard groups, Broker P&L Custom) (2026-12-07; fixed in `8db6300b`, on the branch; tested by its author only)
+### M620 — Edge-bff re-parsed and re-gzipped every private worker answer on its event loop (Leaderboard groups, Broker P&L Custom) (2026-12-07; fixed in `8db6300b`, on the beta since 2026-12-07 (`c1effbf8`); tested by its author only)
 
 - **Symptom:** check C1207 (C1207-C01, D03; FX-E's measurement): 20 different Leaderboard group asks at once took 2.3-5 s (budget 2 s) and one run refused 9 of 20 with a "plan limit" text; a Broker P&L Custom answer (25-30 MB JSON) took 2.2-3.0 s even from the worker's cache.
 - **Root cause (verified):** `apps/edge-bff/app/client.py`/`pages.py`: every 1-3 MB (and 25-30 MB) answer was parsed, filtered by public_data, written and gzipped again on the event loop (0.2-0.35 s each), so concurrent answers queued behind each other; a full worker queue (429 busy) was relayed as LIMIT_REACHED. **Class:** a relay that rebuilds a large trusted answer instead of passing its bytes.
 - **Solution:** the worker compresses each answer once (`packed.ts`); edge-bff checks the bytes without parsing (`public_bytes`, in a thread, remembered by digest) and forwards them; a full queue is `429 BUSY` with its wait. Local timings: 20 owners 3.2-4.6 s -> 1.47-1.82 s, a cached Custom 1.31-1.54 s -> 79-101 ms.
-- **Status:** FIXED on the branch (`8db6300b`), not deployed; tested by its author only.
+- **Status:** FIXED (`8db6300b`), on the beta since 2026-12-07 (`c1effbf8`), not on the live site; tested by its author only.
 - **Lesson:** a relay of a large answer forwards its bytes after a byte-level check; it never re-parses and re-compresses on the event loop.
 
-### M619 — Leaderboard: the expand-window tables drew only the first ~31 rows below about 900 px; scrolling showed an empty panel (2026-12-07; fixed in `57faca31`, on the branch; tested by its author only)
+### M619 — Leaderboard: the expand-window tables drew only the first ~31 rows below about 900 px; scrolling showed an empty panel (2026-12-07; fixed in `57faca31`, on the beta since 2026-12-07 (`c1effbf8`); tested by its author only)
 
 - **Symptom:** check C1207 (C1207-F01, high): at 390 and 800 px the b2-b6 window tables showed ~31 rows, the rest blank on scroll; sorting took 150 ms to 1.1 s.
 - **Root cause (verified):** `leaderboard.css` narrow block: `.fw-r .fw-tab{flex:1}` beat `height:520px`, so the table box grew to its full height and never scrolled, while `table.ts` paint() redrew only on the box's own scroll. **Class:** row windowing that assumes its own box is what scrolls.
 - **Solution:** `flex:none` in the narrow block; `table.ts` viewRows draws the rows of the part on screen and redraws on a scroll anywhere above it; every window of the three tabs and the cards; focus kept on repaint (C1207-D04/E03/F05).
-- **Status:** FIXED on the branch (`57faca31`), not deployed; tested by its author only.
+- **Status:** FIXED (`57faca31`), on the beta since 2026-12-07 (`c1effbf8`), not on the live site; tested by its author only.
 - **Lesson:** a windowed list computes its visible rows from the viewport, not from the scroll of one assumed box.
 
-### M618 — Leaderboard: the sp-net/sp-cons window chart drew the window group's series on the page group's dates (2026-12-07; fixed in `450a4f78`, on the branch; tested by its author only)
+### M618 — Leaderboard: the sp-net/sp-cons window chart drew the window group's series on the page group's dates (2026-12-07; fixed in `450a4f78`, on the beta since 2026-12-07 (`c1effbf8`); tested by its author only)
 
 - **Symptom:** check C1207 (C1207-E01, high): with the page on Foreign/all and the window on Chosen brokers, the axis started 14 Sep instead of 14 Aug, 60 bars on 41 dates, the price line on the wrong dates.
 - **Root cause (verified):** `windows.ts:227` called `C.group().daily()` (the page group, 281 dates) while the series came from `dayFigs(WS.who)` (the worker group, 300 dates); dayFigs swapped S.who and restored it before the chart ran. **Class:** a window index taken from one date list and used on another.
 - **Solution:** `ctx.group(w)` takes the group as an argument (no swap); every figure carries its own dates and every window is found on its own series' dates (`model.winOn`, `ctx.winOf`); the same mechanism fixed in the 10D/Custom net, p4 percentile, sector sums, the sector window, b6 Custom and the p6 cells.
-- **Status:** FIXED on the branch (`450a4f78`), not deployed; tested by its author only.
+- **Status:** FIXED (`450a4f78`), on the beta since 2026-12-07 (`c1effbf8`), not on the live site; tested by its author only.
 - **Lesson:** a series always travels with its own date axis; no index crosses date lists.
 
-### M617 — Broker basis: a split whose broker lots changed basis more than 21 days before its ex date was read as "same" (PBSA Nego price 2x, premium +107%) (2026-12-07; fixed in `9127bb03`, on the branch; tested by its author only)
+### M617 — Broker basis: a split whose broker lots changed basis more than 21 days before its ex date was read as "same" (PBSA Nego price 2x, premium +107%) (2026-12-07; fixed in `9127bb03`, on the beta since 2026-12-07 (`c1effbf8`); tested by its author only)
 
 - **Symptom:** check C1207 (C1207-B01, high): PBSA's 39-40 Nego rows before 2026-09-01 (Rp 254.6-255.4 bn) priced about 2x the close, premium +67% to +167% (median +107.5%).
 - **Root cause (verified):** `apps/terminal-publisher/publisher.py` broker_basis read only the sessions 21 days around the ex date (lines 279, 385-392), so it assumed the broker lots change basis on the ex date; PBSA's lots changed on 2026-09-01, 30 sessions before its ex date 2026-10-14. **Class:** the broker data changes basis on a session that is not the ex date; every reader of the basis (Leaderboard, Broker P&L, Backtest, Screener, the Telegram report) inherits it.
 - **Solution:** `broker_step` finds the session from the data (Regular VWAP / close stepping by the factor, splits, reverse splits, bonus and stock dividends >= 10%, back to the previous action, at most 730 days) and writes a basis row of its own (status terms, step_of the ex date); readers unchanged. Over 235 actions since 2021 only PBSA changes. Migration 20261207_021 (catalog text) not applied yet.
-- **Status:** FIXED on the branch (`9127bb03`), not deployed; tested by its author only.
+- **Status:** FIXED (`9127bb03`), on the beta since 2026-12-07 (`c1effbf8`), not on the live site; tested by its author only.
 - **Lesson:** a basis change is located in the data, never assumed at a calendar date.
 
 ### M616 — CI red at `3d7b8226` (main): SCREENER_ONBOARDING.md's line pointers moved by the Leaderboard code (2026-12-07; fixed in `9dc2f9f0`, on `main` (a document: no service runs it); tested by its author only)
