@@ -17583,6 +17583,58 @@
    "author_test": "Terminal vitest 1259, inv_pick 23, look check 11 PASS, look-ahead gate 43/43, registry checks",
    "recheck_action": "",
    "evidence": "EXEC.md EXEC-TERMINAL-INV-UI"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-LEADERBOARD",
+   "runs_on": "branch",
+   "errors": [],
+   "recheck_action": "",
+   "status": "to_check",
+   "from": "feature",
+   "key": "feature/leaderboard-data",
+   "area": "Fitur: Leaderboard, data (publisher, terminal-api, broker-pnl-worker)",
+   "finding_id": "LEADERBOARD-DATA",
+   "title": "Leaderboard data: leaderboard-day and leaderboard-nonreg (publisher), their terminal-api routes, the worker module for groups and Custom windows",
+   "finding": "Check against dev: every leaderboard-day field as CONTRACT.md section 3 defines it (broker date and price date apart, flow windows on broker dates, the 4 broker classes, z and percentile with at least 60 comparators, top-3 and concentration per window, Domestic gross from dbuy/dsell); leaderboard-nonreg one row per stock-day-board over 1 year + 60 sessions with buyers, sellers, client F/D and the premium against that day's close; the worker's group and Custom answers equal sums per broker over the range (not means of daily scores), refuse all|all|||all, and read no PostgreSQL; LEADERBOARD_FORMULAS.md matches the code.",
+   "fix_commits": [
+    "cb27a8f5",
+    "37f02224",
+    "f049bfa7",
+    "68e178a0",
+    "e102cdfd"
+   ],
+   "fix_note": "apps/terminal-publisher/leaderboard.py, apps/terminal-api, apps/broker-pnl-worker/src/leaderboard.ts, lb-thread.ts, LEADERBOARD_FORMULAS.md",
+   "author_test": "publisher 347, terminal-api 204, worker 27, formulas and generated-file tests 44 (the agent); worker 27, formulas doc and records 27 after the merge",
+   "evidence": "verification/leaderboard/CONTRACT.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-LEADERBOARD",
+   "runs_on": "branch",
+   "errors": [],
+   "recheck_action": "",
+   "status": "to_check",
+   "from": "feature",
+   "key": "feature/leaderboard-page",
+   "area": "Fitur: Leaderboard, halaman (Flow, Participants, Nego + Cash; beta saja)",
+   "finding_id": "LEADERBOARD-PAGE",
+   "title": "Leaderboard page: 20 panels over three tabs with expand windows, the sp-net/sp-cons windows as approved, b4/b5 windows, beta only",
+   "finding": "Check at 1440, 1280 and 390 px on the beta (admin): the header's price date, broker date and lag; every panel of Flow, Participants and Nego + Cash against the published files; groups other than Foreign/Domestic and Custom answered by the worker (pending, then figures; \"Waiting for data\" with the reason when it cannot answer); the sp-net and sp-cons expand windows as verification/leaderboard/input/participants_expand_windows_approved.html (own filters, own pick, chart and four tiles, sort toggle, no Acc. days, no Last 20 sessions); b4/b5 one row per stock per day per board; Open in Terminal with the selected stock; no invented figures; the AUDIT defects marked fixed; keyboard (Escape, Tab inside windows); PAGE_PERFORMANCE timings at real size; on the live site the tab hidden and every /api/v1/leaderboard route 404.",
+   "fix_commits": [
+    "c4fcd05b",
+    "113433d9",
+    "92d8ac92"
+   ],
+   "fix_note": "apps/edge-bff/leaderboard, apps/edge-bff/app/leaderboard.py, principal.py, static shell, catalog/releases.json, migration 20261207_050 (not applied)",
+   "author_test": "page vitest 39, edge-bff pytest 225 (13 new), look check 22 steps at 844 stocks (the agent); page vitest 35 + 4 skipped after the merge",
+   "evidence": "verification/leaderboard/AUDIT.md"
   }
  ]
 }
