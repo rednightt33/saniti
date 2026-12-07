@@ -6,7 +6,7 @@ import * as P from './panels.ts';
 import { drawScatter, drawSessions, treemap, type ListRow } from './charts.ts';
 import { drawTable, type Col } from './table.ts';
 import { cls, dShort, esc, fin, num, pct, price, rp, rpAxis, snum } from './fmt.ts';
-import { endIdx, nrMarket, nrPerSession, nrPrem, nrPx, nrFNet, pctlSeries, sumRange } from './model.ts';
+import { fullSum, nrMarket, nrPerSession, nrPrem, nrPx, nrFNet, pctlSeries, sumRange } from './model.ts';
 import type { NRRow, Num, Stock } from './types.ts';
 import { W } from './words.ts';
 
@@ -81,15 +81,21 @@ export function b1Data() {
   // the market's value per session: the recent file's series; under a broker filter, the year's rows of that filter
   const f = C.blkBrokers(), r = P.nrRows(f); if (typeof r === 'string') return r;
   const all = f ? nrPerSession(r.rows, r.sessions) : nrMarket(r.nr, S.blk.board), n = +P.wOf('b1'), E = r.E, b = C.base();
+  // the share's base is the whole market's value of the board: every broker's non-regular value plus the Regular value
+  // traded (C1207-A06: under a broker filter the base was the filtered value plus the market's Regular value, a mix of two
+  // populations); a window needs the Regular value of every one of its sessions (never the part it has)
+  const mk = f ? nrMarket(r.nr, S.blk.board) : all;
   const reg = r.sessions.map(d => { const i = b.flow.dates.indexOf(d); return i < 0 ? null : b.flow.turnover[i] });
-  const tot = r.sessions.map((_, i) => all.nego[i] + all.cash[i]);
+  const tot = r.sessions.map((_, i) => all.nego[i] + all.cash[i]), mtot = r.sessions.map((_, i) => mk.nego[i] + mk.cash[i]);
+  const share = (v: Num, m: Num, rv: Num): Num => (fin(v) && fin(m) && fin(rv) && m + rv > 0 ? (v / (m + rv)) * 100 : null);
   const tl = (['1', '5', '20'] as const).map(w => {
-    const k = +w, v = sumRange(tot, E - k + 1, E) as number, rv = sumRange(reg, E - k + 1, E), sh = fin(rv) ? (v / (v + rv)) * 100 : null, pc = pctlSeries(tot, E, k);
+    const k = +w, v = sumRange(tot, E - k + 1, E), sh = share(v, sumRange(mtot, E - k + 1, E), fullSum(reg, E, k)), pc = pctlSeries(tot, E, k);
     return [W.p1.tiles[w], rp(v), '', `${fin(sh) ? W.b1.tile(pct(sh, 1, false)) : '—'} · ${W.p1.pctl(fin(pc) ? num(pc) : '—')}`] as [string, string, string, string];
   });
   const a = Math.max(0, E - n + 1), dates = r.sessions.slice(a, E + 1);
   const ih = dates.map(d => { const i = b.ihsg.dates.indexOf(d); return i < 0 ? null : b.ihsg.close[i] });
-  return { r, all, tl, dates, nego: all.nego.slice(a, E + 1), cash: all.cash.slice(a, E + 1), reg: reg.slice(a, E + 1), ih };
+  const sh = dates.map((_, j) => share(tot[a + j], mtot[a + j], reg[a + j]));
+  return { r, all, tl, dates, nego: all.nego.slice(a, E + 1), cash: all.cash.slice(a, E + 1), reg: reg.slice(a, E + 1), share: sh, ih };
 }
 function b1Body(_id: string, el: HTMLElement) {
   const d = b1Data(); if (typeof d === 'string') return wait(el, d);
@@ -104,7 +110,7 @@ export function p2Svg(rows: NonNullable<Exclude<ReturnType<typeof P.sectorSums>,
   let s = `<svg class="dbl" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="${esc(rows.map(r => `${r.sec} ${rp(r.last, true)}`).join(', '))}"><line x1="${X(0)}" x2="${X(0)}" y1="4" y2="${h - 30}" stroke="var(--chart-base)"/>`;
   R.forEach((r, i) => {
     const y = 14 + i * rh, l = r.last as number, pv = r.prev;
-    s += `<g class="sr${r.sec === sel ? ' on' : ''}${r.picked ? ' pk' : ''}" data-sec="${esc(r.sec)}" tabindex="0" role="button" data-tip="${esc(`<b>${esc(r.sec)}</b><br>Last ${rp(l, true)} · previous ${rp(pv, true)}${fin(pv) ? ` · change ${rp(l - pv, true)}` : ''} · ${r.n} stocks`)}"><rect x="0" y="${y - 12}" width="${w}" height="${rh}" fill="transparent"/><text class="sl" x="6" y="${y + 4}">${esc(r.sec)}</text>${fin(pv) ? `<line x1="${X(pv)}" x2="${X(l)}" y1="${y}" y2="${y}" stroke="var(--gray-300)" stroke-width="2"/><circle cx="${X(pv)}" cy="${y}" r="4" fill="var(--gray-300)"/>` : ''}<circle cx="${X(l)}" cy="${y}" r="5" class="${l >= 0 ? 'cup' : 'cdn'}"/><text class="sv ${cls(l)}" x="${w - 6}" y="${y + 4}" text-anchor="end">${esc(rp(l, true))}</text></g>`;
+    s += `<g class="sr${r.sec === sel ? ' on' : ''}${r.picked ? ' pk' : ''}" data-sec="${esc(r.sec)}" tabindex="0" role="button" data-tip="${esc(`<b>${esc(r.sec)}</b><br>Last ${rp(l, true)} · previous ${rp(pv, true)}${fin(pv) ? ` · change ${rp(l - pv, true)}` : ''} · ${r.n} stocks`)}"><rect x="0" y="${y - 12}" width="${w}" height="${rh}" fill="transparent"/><text class="sl" x="6" y="${y + 4}">${esc(r.sec)}</text>${fin(pv) ? `<line x1="${X(pv)}" x2="${X(l)}" y1="${y}" y2="${y}" stroke="var(--lb-dim)" stroke-width="2"/><circle cx="${X(pv)}" cy="${y}" r="4" fill="var(--lb-dim)"/>` : ''}<circle cx="${X(l)}" cy="${y}" r="5" class="${l >= 0 ? 'cup' : 'cdn'}"/><text class="sv ${cls(l)}" x="${w - 6}" y="${y + 4}" text-anchor="end">${esc(rp(l, true))}</text></g>`;
   });
   s += `<text class="ax" x="${X(-mx)}" y="${h - 14}">${esc(rpAxis(-mx))}</text><text class="ax" x="${X(0)}" y="${h - 14}" text-anchor="middle">0</text><text class="ax" x="${X(mx)}" y="${h - 14}" text-anchor="end">${esc(rpAxis(mx))}</text><text class="ax" x="${L}" y="${h - 2}">${esc(W.p2.netSell)}</text><text class="ax" x="${w - Rr}" y="${h - 2}" text-anchor="end">${esc(W.p2.netBuy)}</text></svg>`;
   return s;
@@ -133,8 +139,8 @@ function p3Body(id: string, el: HTMLElement) {
 /* ---------------- p6: the buy-day grid ---------------- */
 export function p6Html(n: number): string {
   const f = P.dayFigs(); if (typeof f === 'string') return P.waitHtml(f);
-  const buy = P.wOf('p6') === 'buy', d = C.group().daily(); if (typeof d === 'string') return P.waitHtml(d);
-  const E = f[0]?.E ?? -1, dates = d.dates.slice(Math.max(0, E - 19), E + 1);
+  // the cells' dates from the same figures as the cells (C1207-E01: one group's series, one group's dates)
+  const buy = P.wOf('p6') === 'buy', E = f[0]?.E ?? -1, dates = (f[0]?.dates ?? []).slice(Math.max(0, E - 19), E + 1);
   const R = f.filter(x => x.b20 !== null && fin(x.n20)).sort((a, b) => (buy ? (b.b20 as number) - (a.b20 as number) || (b.n20 as number) - (a.n20 as number) : (b.s20 as number) - (a.s20 as number) || (a.n20 as number) - (b.n20 as number)) || (a.s.t < b.s.t ? -1 : 1)).slice(0, n);
   return `<div class="wgr"><div class="wgh"><span>${esc(W.p6.cols.t)}</span><span class="wgd">${dates.map((x, i) => `<i>${i % 5 === 0 ? esc(dShort(x)) : ''}</i>`).join('')}</span><span>${esc(W.p6.order[buy ? 'buy' : 'sell'])}</span><span>${esc(W.p6.cols.streak)}</span><span>${esc(W.p6.cols.net)}</span></div>${R.map(x => {
     const a = x.a ?? [], cells = dates.map((dd, i) => { const v = a[E - 19 + i] ?? null; return `<i class="${fin(v) && v > 0 ? 'up' : fin(v) && v < 0 ? 'dn' : ''}" title="${esc(W.p6.cell(dd, v))}"></i>` }).join('');
@@ -151,8 +157,11 @@ export function spCols(id: string, card: boolean): Col<P.DayFig>[] {
   const pcC = (k: 'nv5' | 'nv20', label: string): Col<P.DayFig> => ({ k, label, w: card ? 84 : 108, get: r => r[k], html: r => `<td class="${cls(r[k])}">${pct(r[k])}</td>` });
   const days = (k: 'b5' | 'b20' | 'b60', label: string, of: number): Col<P.DayFig> => ({ k, label, w: card ? 74 : 86, get: r => r[k], html: r => `<td>${r[k] === null ? '—' : `${r[k]}/${of}`}</td>` });
   const stk: Col<P.DayFig> = { k: 'streak', label: W.spcons.cols.streak, w: 64, get: r => r.streak, html: r => `<td class="${cls(r.streak)}">${r.streak ? snum(r.streak, 0) : '0'}</td>` };
-  if (id === 'spnet') return card ? [t, rpC('n5', W.spnet.cols.d5), rpC('n20', W.spnet.cols.m1), pcC('nv5', W.spnet.cols.nv5)] : [t, s, rpC('n1', W.spnet.cols.d1), rpC('n5', W.spnet.cols.d5), rpC('n20', W.spnet.cols.m1), pcC('nv5', W.spnet.cols.nv5), days('b20', W.spnet.cols.b20, 20)];
-  return card ? [t, days('b20', W.spcons.cols.b20, 20), stk, rpC('n20', W.spcons.cols.d20, 96)] : [t, s, days('b20', W.spcons.cols.b20, 20), days('b5', W.spcons.cols.b5, 5), days('b60', W.spcons.cols.b60, 60), stk, rpC('n20', W.spcons.cols.d20, 100), pcC('nv20', W.spcons.cols.nv20)];
+  // the window's sorted columns leave room for their header's mark ("Buy days 20 ▼1", "Net buy 20D ▼": C1207-E08), taken
+  // from the name column, so the table keeps its width
+  const tw: Col<P.DayFig> = { ...t, w: card ? 128 : id === 'spnet' ? 178 : 166 };
+  if (id === 'spnet') return card ? [t, rpC('n5', W.spnet.cols.d5), rpC('n20', W.spnet.cols.m1), pcC('nv5', W.spnet.cols.nv5)] : [tw, s, rpC('n1', W.spnet.cols.d1), rpC('n5', W.spnet.cols.d5), rpC('n20', W.spnet.cols.m1, 108), pcC('nv5', W.spnet.cols.nv5), days('b20', W.spnet.cols.b20, 20)];
+  return card ? [t, days('b20', W.spcons.cols.b20, 20), stk, rpC('n20', W.spcons.cols.d20, 96)] : [tw, { ...s, w: 112 }, { ...days('b20', W.spcons.cols.b20, 20), w: 112 }, days('b5', W.spcons.cols.b5, 5), days('b60', W.spcons.cols.b60, 60), stk, rpC('n20', W.spcons.cols.d20, 120), pcC('nv20', W.spcons.cols.nv20)];
 }
 /** sp-net: every stock of the universe with a group net; sp-cons: those with a positive group net over 1M */
 export function spRows(id: string, f: P.DayFig[]): P.DayFig[] { return id === 'spnet' ? f.filter(x => fin(x.n5) || fin(x.n20)) : f.filter(x => fin(x.n20) && (x.n20 as number) > 0) }
@@ -162,7 +171,7 @@ function spBody(id: string, el: HTMLElement) {
   const sub = el.parentElement?.querySelector('.ttl-s');
   if (typeof f === 'string') { if (sub) sub.textContent = ''; return wait(el, f) }
   const rows = spRows(id, f);
-  if (sub) sub.textContent = id === 'spnet' ? W.spnet.short(rows.length, C.groupDesc(), W.bar.gate[S.gate]) : W.spcons.short(rows.length);
+  if (sub) sub.textContent = `${id === 'spnet' ? W.spnet.short(rows.length, C.groupDesc(), W.bar.gate[S.gate]) : W.spcons.short(rows.length)} · ${W.win.to9(C.base().brokerDate)}`;
   if (!el.querySelector(':scope > .spq')) el.innerHTML = `<label class="q spq">${SEARCH}<input type="search" placeholder="${esc(W.search)}" aria-label="${esc(W.search)}" value="${esc(S.q.get(id) ?? '')}"></label><div class="sptab"></div>`;
   const inp = el.querySelector('.spq input') as HTMLInputElement, host = el.querySelector('.sptab') as HTMLElement;
   const tv = drawTable(host, { id, cols: spCols(id, true), rows, key: r => r.s.t, name: r => r.s.name, rowH: 40, empty: W.noRows, base: spBase(id) }, pick);
@@ -207,9 +216,10 @@ export function b5Rows(): B5Row[] | string {
 export function b5Cols(card: boolean): Col<B5Row>[] {
   const all: Col<B5Row>[] = [
     { k: 't', label: W.b5.cols.t, l: true, text: true, w: card ? 68 : 170, get: r => r.s.t, html: r => `<td class="l"><span class="sym">${esc(r.s.t)}</span>${card ? '' : `<span class="sub">${esc(r.s.name)}</span>`}</td>` },
-    { k: 'prem', label: W.b5.cols.prem, w: 120, get: r => r.prem, html: r => `<td class="${cls(r.prem)}">${pct(r.prem)}</td>` },
+    { k: 'prem', label: W.b5.cols.prem, tip: W.b5.premTip, w: 120, get: r => r.prem, html: r => `<td class="${cls(r.prem)}">${pct(r.prem)}</td>` },
     { k: 'px', label: W.b5.cols.px, w: 80, get: r => r.px, html: r => `<td>${price(r.px)}</td>` },
-    { k: 'close', label: W.b5.cols.close, w: 72, get: r => r.s.close, html: r => `<td>${price(r.s.close)}</td>` },
+    // C1207-F07: the close of the broker date, named so: over several days the premium is against each day's own close
+    { k: 'close', label: W.table.closeAt(C.base().brokerDate), tip: W.table.closeTip(C.base().brokerDate), w: 76, get: r => r.s.close, html: r => `<td>${price(r.s.close)}</td>` },
     { k: 'v', label: W.b5.cols.v, w: 92, get: r => r.v, html: r => `<td>${rp(r.v)}</td>` },
     { k: 'daily', label: W.b5.cols.daily, w: 92, get: r => r.daily, html: r => `<td>${rp(r.daily)}</td>` },
     { k: 'x', label: W.b5.cols.x, w: 84, get: r => r.x, html: r => `<td>${fin(r.x) ? r.x.toFixed(r.x >= 10 ? 0 : 1) + '×' : '—'}</td>` },
@@ -229,7 +239,9 @@ export function b6Rows(n: number): B6Row[] | string {
   const w = P.wOf('b6'), a = P.nrStocks(w); if (typeof a === 'string') return a;
   const b = C.base(), out: B6Row[] = [];
   let reg: (s: Stock) => Num = s => (w === '1' ? s.fn1 : w === '5' ? s.fn5 : s.fn20);
-  if (w === 'c') { C.needDaily(); const d = C.okOf(S.daily); if (!d) return C.waitOf(S.daily) as string; const c = C.custDates(); reg = s => { const x = d.fnet.byT.get(s.t); return x ? sumRange(x, d.fnet.dates.indexOf(c.from), endIdx(d.fnet.dates, c.to)) : null } }
+  // Custom: the Regular foreign net over the same range on overview-stocks' own dates; a range that starts before them has
+  // none (b6Note says why and from when, C1207-F03), never the part the series has
+  if (w === 'c') { C.needDaily(); const d = C.okOf(S.daily); if (!d) return C.waitOf(S.daily) as string; const r = C.winOf(d.fnet.dates, 'c'); reg = s => { const x = d.fnet.byT.get(s.t); return x && r ? sumRange(x, r[0], r[1]) : null } }
   for (const [t, o] of a.m) { const s = b.stocks[b.byT.get(t) ?? -1], nr = nrFNet(o); if (!s || !fin(nr) || nr === 0) continue; out.push({ s, nr, reg: reg(s) }) }
   return out.sort((x, y) => Math.abs(y.nr) - Math.abs(x.nr)).slice(0, n);
 }

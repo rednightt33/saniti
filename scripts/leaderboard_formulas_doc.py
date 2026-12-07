@@ -41,7 +41,8 @@ PAGE_FILES = ('model.ts', 'ctx.ts', 'panels.ts', 'cards.ts')     # the page's fi
 PAGE_CONSTANTS = (
     ('PCTL_MIN', 'model.ts', r'export function pctlOwn\([^)]*?min = (\d+)', 'pembanding minimal persentil jendela (p1, p3, p4, b1)'),
     ('PCTL_BASE', 'model.ts', r'export function pctlOwn\([^)]*?back = (\d+)', 'tanggal sebelumnya yang dibandingkan persentil jendela'),
-    ('B3_BASE', 'model.ts', r'export function ownAvgRatio\([^)]*?back = (\d+)', 'jendela sebelumnya untuk "x rata-rata 1 tahun" (b3)'),
+    # b3's history (C1207-F04): panels.ts holds the one value its range check and its ratio both use
+    ('B3_BASE', 'panels.ts', r'export const B3_BACK = (\d+);', 'jendela sebelumnya untuk "x rata-rata 1 tahun" (b3)'),
     ('F5_K_MIN', 'model.ts', r'\(x\.k as number\) >= (\d+)', 'pembeli minimal (k) untuk skor f5'),
     ('F5_GROUPS', 'model.ts', r'const G = (\d+);', 'kelompok k untuk persentil f5'),
     ('FL24_BIG', 'model.ts', r"v >= (\d+) \? 'bigAcc'", 'skor top-3 untuk Big Acc / Big Dist (FL24)'),

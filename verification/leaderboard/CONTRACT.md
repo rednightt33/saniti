@@ -57,7 +57,7 @@ relays them to the page.
 | `leaderboard-day` | every stock's flow figures of the broker date (section 2), the brokers with their class, the index lists | at load | section 6 |
 | `leaderboard-nonreg-recent` | the Nego and Cash rows of the newest 60 broker dates, the market's value per board and session and every stock's, over the 312 dates (section 3.1) | when the Nego + Cash tab opens | section 6 |
 | `leaderboard-nonreg` | every Nego and Cash stock-day of the newest 312 broker dates (section 3) | only on that tab, when a Custom range starts before the recent file's `from` (that window's panels) or a broker filter other than all brokers is on (b1, b3); the panels that wait for it show "Loading the year of non-regular rows…" | section 6 |
-| `overview-meta`, `overview-series`, `overview-stocks` (family `overview/`, existing) | names and sectors, the index lines and `series.flow`, every stock's daily foreign net per broker date (`fnet`, `fnet_dates`) | at load (meta, series); `overview-stocks` when Participants opens or f1 Custom | existing |
+| `overview-meta`, `overview-series`, `overview-stocks` (family `overview/`, existing) | names and sectors, the index lines and `series.flow`, every stock's daily foreign net per broker date (`fnet`, `fnet_dates`) | at load (meta, series); `overview-stocks` when Participants opens, f1 Custom, or b6 Custom (its Regular foreign net over the range); never for a line of the Nego + Cash windows, which draw the close of their rows (check C1207-F06) | existing |
 | worker answers (section 5) | a broker group; a Custom window | when a group other than Foreign/Domestic with all brokers is picked; when Custom is picked on f2, f3, f5, f6 | section 6 |
 
 Routes (the paths of broker_pnl, `apps/edge-bff/app/broker_pnl.py`):

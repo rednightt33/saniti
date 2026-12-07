@@ -1,11 +1,14 @@
 /* EXEC-LEADERBOARD: every word the page shows (decision 8: English labels throughout), from the prototype's texts
    (EDGE_Leaderboard_flow-participants-nego.html CARDS, WSUB, WFOOT, WREAD, BSUB, BFOOT, BREAD) with its preview words
    ("dummy", "Recorded") gone: the page has no dummy mode, and a part without data says what it waits for (decision 7). */
-import { dDay, dShort } from './fmt.ts';
+import { dDay, dLong, dShort } from './fmt.ts';
 
 export const WLAB: Record<string, string> = { '1': '1D', '5': '5D', '10': '10D', '20': '1M', c: 'Custom' };
 const wl = (w: string, c?: string) => (w === 'c' ? c ?? 'the Custom range' : WLAB[w] ?? `${w}D`);
 const sess = (w: string) => ({ '1': '1 session', '5': '5 sessions', '10': '10 sessions', '20': '20 sessions (1M)' } as Record<string, string>)[w] ?? `${w} sessions`;
+
+const FIELD: Record<string, string> = { from: 'Start date', to: 'End date', group: 'Broker group', body: 'Request' };
+const FIX: Record<string, string> = { from: 'Pick a later start.', to: 'Pick an earlier end.', group: 'Pick other brokers.' };
 
 export const W = {
   title: 'Leaderboard',
@@ -38,7 +41,8 @@ export const W = {
   win: { label: 'Window', sessions: 'Sessions', order: 'Order', from: 'From', to: 'To', custom: 'Custom',
     customN: (n: number, d: string) => `${n} broker session${n === 1 ? '' : 's'} · broker data to ${dShort(d)}`,
     customFixed: 'The start was after the end: the start moved to the session before the end',
-    customKept: 'An empty date keeps the range as it was' },
+    customKept: 'An empty date keeps the range as it was',
+    to9: (d: string) => `to ${dShort(d)}` },
   notChanged: 'Not changed by Investor, Brokers or Broker class',
   domMirror: 'All brokers: domestic net = − foreign net in every stock',
   wholeMarket: 'Whole market · not changed by Liquidity',
@@ -58,6 +62,7 @@ export const W = {
   retry: 'Try again',
   wait: {
     prefix: 'Waiting for data',
+    na: 'Not available',
     noBrokerDate: 'The Overview files name no broker date yet.',
     noDayFile: (d: string) => `The Overview file of the broker date ${dShort(d)} is not published (the Overview keeps the 20 newest dates).`,
     notPublished: (what: string) => `${what} is not published yet.`,
@@ -71,7 +76,6 @@ export const W = {
     f2Domestic: 'gross buy and sell for domestic investors (the published files carry the foreign side only)',
     f2Group: 'gross buy and sell for this broker group (the worker\'s answer carries none)',
     f5Custom: 'buyer counts over the Custom range (the worker\'s Custom answer carries none)',
-    history: (d: string) => `history: the non-regular rows start ${dShort(d)}, less than a year and a window before`,
     field: (what: string) => `${what} (not in the published file)`,
   },
   what: { figs: 'The per-stock broker figures', daily: 'The daily net per stock (overview-stocks)', nonreg: 'The non-regular rows', brokers: 'The broker list' },
@@ -80,6 +84,11 @@ export const W = {
     offline: 'The Leaderboard could not reach EDGE. Check the connection and reload the page.',
     unavailable: 'The Leaderboard data could not be read. Try again in a minute.',
     notPublished: (name: string) => `The file ${name} is not in the current publication.`,
+    /** a 400 refusal (C1207-C02 page side): the field in words, then the reason edge-bff relays */
+    refusedWhy: (f: string, why: string) => `${FIELD[f] ?? f}: ${why}${/[.!?]$/.test(why) ? '' : '.'}`,
+    refused: (fields: string[]) => fields.length
+      ? `The worker cannot answer for this ${fields.map(f => (FIELD[f] ?? f).toLowerCase()).join(' and ')}; asking again gives the same answer. ${fields.map(f => FIX[f] ?? '').join(' ').trim()}`.trim()
+      : 'The worker cannot answer this request; asking again gives the same answer.',
     page: 'The Leaderboard could not load',
   },
   tip: { sector: (s: string, ind: string | null) => `${s}${ind ? ' · ' + ind : ''}` },
@@ -102,7 +111,7 @@ export const W = {
   },
   f3: {
     title: 'Top 3 buyers vs top 3 sellers', sides: ['Accumulation', 'Distribution'], sideSub: ['Ranked by score · highest first', 'Ranked by score · lowest first'],
-    short: (w: string, c: string) => `Top 3 buyers vs top 3 sellers · ${wl(w, c)}`,
+    short: (w: string, c: string) => `Net of the 3 largest buyers against the 3 largest sellers, ÷ total buy · ${wl(w, c)}`,
     foot: 'Score = (Σ net of the 3 largest net buyers − Σ |net| of the 3 largest net sellers) ÷ total buy × 100, all investors, Regular board (FL24)',
     read: '≥ +10 Big Acc, ≥ +6 Acc, −6 to +6 Neutral, ≤ −6 Dist, ≤ −10 Big Dist (the FL24 reference lines). The lists name the three largest net buyers and sellers of the same window.',
     ex: (t: string, v: string, b: string) => `${t} scores ${v}: its 3 largest net buyers (${b}) against its 3 largest net sellers`,
@@ -110,7 +119,7 @@ export const W = {
     listsOf: (w: string) => `lists of ${w}`,
   },
   f4: {
-    title: (g: string) => `Net ${g} vs price`, short: (g: string) => `Net ${g} 5D in rupiah against the 5-day return, both to the broker date`,
+    title: (g: string) => `Net ${g} vs price`, short: (g: string) => `Net ${g} 5D in rupiah against the 5-day return over the same sessions`,
     foot: 'x = net 5D (Rp, symmetric log) · y = return 5D to the broker date · dot size = 20-session average value traded',
     read: 'Right = net buying, left = net selling, in rupiah on a log scale so large and small stocks both show. Up = the price rose over the same 5 sessions. Bottom right: bought while the price fell; top left: sold while it rose. Bigger dot = more value traded.',
     ex: (t: string, v: string, r: string) => `${t}: net ${v} over 5 sessions while the price moved ${r}`,
@@ -125,7 +134,7 @@ export const W = {
   },
   f6: {
     title: 'Institution vs retail', sides: ['Inst. net above retail net', 'Retail net above inst. net'], sideSub: ['Score · highest first', 'Score · lowest first'],
-    short: (w: string, c: string) => `Institution vs retail broker flow · ${w === 'c' ? c : w + 'D'}`,
+    short: (w: string, c: string) => `Net of institutional-heavy brokers against retail-heavy brokers, ÷ total buy · ${wl(w, c)}`,
     foot: 'Score = (net of institutional-heavy brokers − net of retail-heavy brokers) ÷ total buy × 100, Regular board (FL34); mixed and niche brokers left out',
     read: 'Broker labels describe their usual clients, not each trade. Mixed and niche brokers are left out. The score can pass ±100.',
     ex: (t: string, v: string) => `${t} scores ${v}`,
@@ -160,7 +169,7 @@ export const W = {
     read: 'Rupiah net favours the largest stocks; the tag (net ÷ value traded) shows how large the flow is for the stock itself.',
   },
   p5: {
-    title: 'Consistency vs strength', short: (w: string) => `Buy days against net ÷ value · ${w}D`,
+    title: 'Consistency vs strength', short: (w: string) => `Buy days against net ÷ value · ${w}`,
     foot: 'x = sessions the group was a net buyer in the window · y = group net ÷ value traded over the window',
     read: 'Top right: bought on most days and strongly for the stock. Top left: few buy days but a large net (one or two big days). Bottom right: many small buy days but a net sell overall.',
     x: (n: number) => `Sessions a net buyer, last ${n} →`, y: 'Net ÷ value →', q: ['Steady selling', 'Many buy days, net sell'],
@@ -179,7 +188,7 @@ export const W = {
     winSub: (g: string, gate: string) => `Net per stock · ${g} · Value traded ${gate} (20D avg)`,
     read: 'Click a row: its stock\'s sessions show on the left (bars: the group\'s net per session; navy: the running total; amber: the close). The window\'s filters are its own; the page does not change.',
     tableTitle: 'Every stock of the universe', tableSub: 'Click a column to sort; a row shows its stock on the left',
-    foot: 'Net = group buy − group sell on the Regular board. Net ÷ value 5D: the 5-session net against the stock\'s value traded. The window\'s filters are its own; the page does not change.',
+    foot: 'Net = group buy − group sell on the Regular board. Net ÷ value 5D: the 5-session net against the stock\'s value traded.',
     cols: { t: 'Ticker · name', s: 'Sector', d1: 'Net 1D', d5: 'Net 5D', m1: 'Net 1M', nv5: 'Net ÷ value 5D', b20: 'Buy days 20' },
   },
   spcons: {
@@ -196,11 +205,11 @@ export const W = {
   stockChart: {
     legend: (cons: boolean) => `Bars: the group's net per session (green buy, red sell)${cons ? ', the last 20 sessions darker' : ''} · navy: running total · amber: close`,
     ago: (n: number) => `${n} sessions ago`, last: 'last session', last20: 'last 20 sessions', none: 'Select a stock in the table to see its sessions.',
-    nrLegend: 'Bars: the stock\'s Nego (navy) and Cash (amber) value per session · line: close',
+    nrLegend: 'Bars: the stock\'s Nego (navy) and Cash (amber) value per session · line: the Regular close of the sessions with a row',
   },
   b1: {
     title: 'Non-regular value per session', short: (b: string, n: number) => `${b} value per session · last ${n} sessions`,
-    foot: (b: string) => `Non-regular share = ${b} value ÷ (${b} value + Regular value traded) · pctl = rank among the previous 252 same-length sums`,
+    foot: (b: string) => `Non-regular share = ${b} value ÷ (all ${b} value + Regular value traded), the whole market's; with a broker filter the value is those brokers' and the share is of the whole market's value · pctl = rank among the previous 252 same-length sums`,
     read: 'Navy = Nego, amber = Cash. Block trades are usually arranged between two parties, so a high day shows a large transfer, not one side of the market winning.',
     tile: (s: string) => `${s} of value`, legend: { nego: 'Nego', cash: 'Cash', ihsg: 'IHSG (right axis)' },
     cols: { d: 'Session', nego: 'Nego', cash: 'Cash', reg: 'Regular value', share: 'Non-regular %' },
@@ -208,6 +217,7 @@ export const W = {
   b2: {
     title: 'Largest non-regular value', sides: ['Rank 1–10', 'Rank 11–20'], sideSub: ['Value · highest first', 'Value · next 10'],
     short: (b: string, w: string, c: string) => `Stocks with the most ${b} value · ${wl(w, c)}`,
+    noShare: (why: string) => `No share of value for this range (the worker's Regular value): ${why}`,
     foot: (b: string) => `Tag = ${b} value ÷ (${b} + Regular value) of the stock · Regular value = value traded over the same broker dates`,
     read: 'The tag shows how much of all trading in the stock went through Nego or Cash; a stock with 60% has most of its value outside the Regular board.',
   },
@@ -216,6 +226,9 @@ export const W = {
     foot: (b: string) => `y = ${b} value in the window ÷ the stock's average over the previous 252 same-length windows · line at 5×`,
     read: 'Right = more of the stock traded outside the Regular board; up = more non-regular value than the stock usually has. 1× = its own average window of the past year.',
     x: (b: string, w: string) => `${b} share of the stock's value, ${w} →`, y: '× own 1Y average (log) →',
+    history: (first: string, earliest: string | null) => earliest
+      ? `This panel compares a window with the stock's previous 252 windows of the same length, so a window can start on ${dLong(earliest)} at the earliest (the non-regular rows start ${dLong(first)}). Pick a later start.`
+      : `This panel compares a window with the stock's previous 252 windows of the same length; the non-regular rows start ${dLong(first)}, less than 252 sessions ago, so no window can be compared yet.`,
   },
   b4: {
     title: 'Non-regular rows', short: (b: string, w: string, c: string) => `One row per stock per day per board · ${b} · ${wl(w, c)}`,
@@ -232,17 +245,24 @@ export const W = {
     read: 'Premium = traded above the Regular close; discount = below. Both sides agreed the price.',
     count: (n: number) => `${n} stock${n === 1 ? '' : 's'}`,
     cols: { t: 'Ticker', prem: 'Premium / discount', px: 'Avg price', close: 'Close', v: 'Value', daily: 'Daily value', x: 'Value ÷ daily' },
+    premTip: 'Value-weighted over the window, each trade against its own day\'s Regular close; over several days it differs from Avg price ÷ the close at the broker date',
   },
   b6: {
     title: 'Foreign: non-regular vs Regular board', short: (b: string, w: string, c: string) => `Foreign flow off-board vs on the Regular board · ${b} · ${wl(w, c)}`,
     foot: (b: string) => `Non-regular foreign net = foreign buy − foreign sell in ${b} trades · Regular foreign net over the same window`,
     read: '"Opposite" means foreign investors were net buyers on one board and net sellers on the other in the same window.',
     cols: { t: 'Stock', nr: 'Non-regular foreign net', reg: 'Regular foreign net', dir: 'Direction' }, same: 'Same', opp: 'Opposite',
+    regFrom: (d: string) => `Regular foreign net starts ${dLong(d)}; this range starts earlier, so Regular and Direction are empty. Start on or after ${dLong(d)} to compare the boards.`,
   },
-  table: { rank: '#', side: 'Side', t: 'Ticker · name', s: 'Sector', close: 'Close', r: (w: string) => `Return ${w}`, size: 'Value 20D avg', tag: 'Tag', pctl: 'Pctl vs own 252' },
+  table: { rank: '#', side: 'Side', t: 'Ticker · name', s: 'Sector', close: 'Close', r: (w: string) => `Return ${w}`, size: 'Value 20D avg', tag: 'Tag', pctl: 'Pctl vs own 252',
+    closeAt: (d: string) => `Close ${dShort(d)}`, closeTip: (d: string) => `The Regular close at the broker date, ${dDay(d)}; the window's figures beside it cover its own sessions` },
+  /** a window that starts before the series it reads (C1207-E01, F03) */
+  range: { rows: (d: string) => `This window is longer than the non-regular rows the page holds, which start ${dLong(d)}. Pick a shorter window.`,
+    series: (d: string) => (d ? `This window starts before the daily series, which begins ${dLong(d)}. Pick a start on or after it.` : 'The daily series holds no session for this window.') },
   dist: { title: 'Whole universe in rank order', sub: (n: number, gate: string) => `${n} stocks · Value traded ${gate} (20D avg) · coloured = stocks in the lists below`,
     counts: (a: number, z: number, b: number, pos: string, neg: string) => `${a} ${pos} · ${z} at 0 · ${b} ${neg}`,
-    range: (n: number, a: string, b: string) => `Stocks in the selected range · ${n} stocks · ${a} → ${b}`, clear: 'Clear range', drag: 'Drag across the chart to list a range of stocks' },
+    range: (n: number, a: string, b: string) => `Stocks in the selected range · ${n} stocks · ${a} → ${b}`, clear: 'Clear range', drag: 'Drag across the chart to list a range of stocks',
+    found: (q: string) => `Stocks matching “${q}” · the whole universe`, foundSub: 'The search reads every stock of the chart above, not only the lists' },
   pick: {
     brokersTitle: 'Brokers', search: 'Search code or name', selectAll: 'Select all', added: (n: number) => `Added brokers · ${n}`, clear: 'Clear',
     cancel: 'Cancel', apply: (n: number) => (n ? `Apply · ${n}` : 'Apply · all'), count: (n: number) => `${n} brokers`,

@@ -6,17 +6,25 @@
 import { S, baseGroup, hooks, type Part, type Who } from './state.ts';
 import type { Base, Custom, Group, NonReg, Num, Series, Stock, Wait } from './types.ts';
 import { groupKey, DataError } from './data.ts';
-import { endIdx, liquid, netPerValue, picked, snapRange, sumRange, aligned } from './model.ts';
+import { liquid, netPerValue, picked, snapRange, sumRange, aligned, winOn } from './model.ts';
 import { dShort, fin } from './fmt.ts';
 import { W, WLAB } from './words.ts';
 
 export const okOf = <T>(p: Part<T>): T | null => (p && 'ok' in p ? p.ok : null);
 export const waitOf = (p: Part<unknown>): string | null => (p === null ? W.loading : 'wait' in p ? p.wait : 'err' in p ? p.err : null);
+/* the texts that are a final answer, not a wait (C1207-C02/F02/F03/F04): a refusal the worker gives to the request itself,
+   or a range a panel cannot answer with the data the page holds. The panel shows them under "Not available", with no
+   "Try again" (asking again gives the same answer) */
+const FINAL = new Set<string>();
+export const final = (t: string) => { FINAL.add(t); return t };
+export const isFinal = (t: string) => FINAL.has(t);
+const isFinalPart = (p: Part<unknown>) => !!p && 'err' in p && !!p.final;
+const errPart = (e: unknown) => ({ err: e instanceof DataError ? e.message : W.err.unavailable, final: e instanceof DataError && e.final });
 
 /* ---------------- loading ---------------- */
 function load<T>(set: (p: Part<T>) => void, f: () => Promise<T | Wait>) {
   f().then(v => set(v && typeof v === 'object' && 'wait' in (v as object) ? (v as Wait) : { ok: v as T }))
-    .catch(e => set({ err: e instanceof DataError ? e.message : W.err.unavailable }))
+    .catch(e => set(errPart(e)))
     .finally(() => hooks.redraw());
 }
 let asked = new Set<string>();
@@ -31,18 +39,18 @@ export function needGroup(w: Who): Part<Group> {
   if (!S.groups.has(k)) {
     S.groups.set(k, null);
     S.src.group({ inv: w.inv, brokers: w.brk === 'sel' ? w.sel : [], cls: w.cls })
-      .then(g => S.groups.set(k, { ok: g })).catch(e => S.groups.set(k, { err: e instanceof DataError ? e.message : W.err.unavailable })).finally(() => hooks.redraw());
+      .then(g => S.groups.set(k, { ok: g })).catch(e => S.groups.set(k, errPart(e))).finally(() => hooks.redraw());
   }
   return S.groups.get(k) ?? null;
 }
-export function needCustom(withGroup: boolean): Part<Custom> {
+export function needCustom(withGroup: boolean, w: Who = S.who): Part<Custom> {
   const { from, to } = custDates();
   if (!from || !to) return { wait: W.wait.custom('') };
-  const g = withGroup && !baseGroup() ? { inv: S.who.inv, brokers: S.who.brk === 'sel' ? S.who.sel : [], cls: S.who.cls } : undefined;
+  const g = withGroup && !baseGroup(w) ? { inv: w.inv, brokers: w.brk === 'sel' ? w.sel : [], cls: w.cls } : undefined;
   const k = `${from}:${to}:${g ? groupKey(g) : ''}`;
   if (!S.customs.has(k)) {
     S.customs.set(k, null);
-    S.src.custom(from, to, g).then(c => S.customs.set(k, { ok: c })).catch(e => S.customs.set(k, { err: e instanceof DataError ? e.message : W.err.unavailable })).finally(() => hooks.redraw());
+    S.src.custom(from, to, g).then(c => S.customs.set(k, { ok: c })).catch(e => S.customs.set(k, errPart(e))).finally(() => hooks.redraw());
   }
   return S.customs.get(k) ?? null;
 }
@@ -63,10 +71,15 @@ export function custDates(): { from: string; to: string; n: number } {
   const r = snapRange(ds, S.cust.from, S.cust.to);
   return { from: ds[r.a], to: ds[r.b], n: r.b - r.a + 1 };
 }
-export const custLabel = () => { const c = custDates(); return c.from ? `${dShort(c.from)} – ${dShort(c.to)}` : W.win.custom };
+/** the Custom range's label: "6 Nov – 9 Nov", one session "6 Nov" (C1207-D12: never "6 Nov – 6 Nov") */
+export const custLabel = () => { const c = custDates(); return !c.from ? W.win.custom : c.from === c.to ? dShort(c.from) : `${dShort(c.from)} – ${dShort(c.to)}` };
 /** a window's sessions: 1, 5, 10, 20 or the Custom range's count */
 export const nOf = (w: string) => (w === 'c' ? custDates().n : +w || 0);
 export const wLabel = (w: string) => (w === 'c' ? custLabel() : WLAB[w] ?? `${w}D`);
+/** a window as model.winOn takes it: the Custom range by its dates, else n sessions ending at the broker date */
+export const winSpec = (w: string) => (w === 'c' ? custDates() : { n: +w || 0, end: base().brokerDate });
+/** the window [a, E] of `w` on a series' own dates (C1207-E01: the indexes of one date list are never used on another) */
+export const winOf = (dates: string[], w: string) => winOn(dates, winSpec(w));
 
 /* ---------------- the universe ---------------- */
 let memMembers: { lists: unknown; m: Map<string, Set<string>> } | null = null;
@@ -101,18 +114,25 @@ export function groupDesc(w: Who = S.who): string {
   const brk = w.brk === 'sel' ? `brokers ${w.sel.slice(0, 4).join(', ')}${w.sel.length > 4 ? ` +${w.sel.length - 4}` : ''}` : w.cls !== 'all' ? `${W.bar.clsNames[w.cls].toLowerCase()} brokers only` : 'all brokers';
   return `${inv} · ${brk}`;
 }
+/** a window's sum on a daily series, found on the series' own dates; null when the window starts before the series
+    (never the part it has: C1207-E01, F03) */
 const sumDaily = (a: Num[] | undefined, dates: string[], w: string): Num => {
-  if (!a) return null;
-  if (w === 'c') { const c = custDates(); return sumRange(a, endIdx(dates, c.from) + (dates.includes(c.from) ? 0 : 1), endIdx(dates, c.to)) }
-  const E = endIdx(dates, base().brokerDate), n = +w; return sumRange(a, E - n + 1, E);
+  const r = a ? winOf(dates, w) : null;
+  return r ? sumRange(a, r[0], r[1]) : null;
 };
 /** the custom answer's figures when it is in (and the wait text when it is not) */
-export function custFig(withGroup: boolean): { c: Custom | null; wait: string | null } {
-  const p = needCustom(withGroup); const c = okOf(p);
-  return { c, wait: c ? null : p === null ? W.loadingCustom : W.wait.custom(waitOf(p) ?? '') };
+export function custFig(withGroup: boolean, w: Who = S.who): { c: Custom | null; wait: string | null } {
+  const p = needCustom(withGroup, w); const c = okOf(p);
+  if (c) return { c, wait: null };
+  const t = p === null ? W.loadingCustom : W.wait.custom(waitOf(p) ?? '');
+  return { c, wait: isFinalPart(p) ? final(t) : t };
 }
-export function group(): GroupView {
-  const w = S.who, b = base();
+/** the worker's own words when it refused the Custom range (a final refusal), else null */
+export function custRefusal(): string | null { const p = needCustom(false); return isFinalPart(p) ? waitOf(p) : null }
+/** the view of a group: the page's (S.who) unless a window asks for its own (C1207-E01: the window's figures and its
+    chart's dates come from one view, never the page's dates with the window's series) */
+export function group(w: Who = S.who): GroupView {
+  const b = base();
   const dailyBase = (): ReturnType<GroupView['daily']> => {
     needDaily(); const d = okOf(S.daily); if (!d) return S.daily === null ? W.loading : (waitOf(S.daily) as string);
     const sign = w.inv === 'D' ? -1 : 1;
@@ -120,7 +140,7 @@ export function group(): GroupView {
   };
   const valOf = (s: Stock, wd: string): Num => {
     if (wd === '1') return s.v1; if (wd === '5') return s.v5; if (wd === '10') return s.v10; if (wd === '20') return s.v20;
-    if (wd === 'c') { const c = custFig(false).c?.byT.get(s.t); return c?.value ?? null }
+    if (wd === 'c') { const c = custFig(false, w).c?.byT.get(s.t); return c?.value ?? null }
     return null;
   };
   if (baseGroup(w)) {
@@ -131,7 +151,7 @@ export function group(): GroupView {
       net: (s, wd) => (wd === '1' ? neg(s.fn1) : wd === '5' ? neg(s.fn5) : wd === '20' ? neg(s.fn20) : (() => { const d = dailyBase(); return typeof d === 'string' ? null : sumDaily(d.get(s.t), d.dates, wd) })()),
       nv: (s, wd) => (wd === '5' ? neg(s.fnv5) : wd === '20' ? neg(s.fnv20) : (() => { const n = view.net(s, wd), v = valOf(s, wd); return fin(n) && fin(v) && v > 0 ? (n / v) * 100 : null })()),
       gross: (s, wd) => {
-        if (wd === 'c') { const { c, wait } = custFig(false); if (!c) return wait as string; const f = c.byT.get(s.t); return w.inv === 'F' ? { b: f?.fb ?? null, s: f?.fs ?? null } : { b: f?.db ?? null, s: f?.ds ?? null } }
+        if (wd === 'c') { const { c, wait } = custFig(false, w); if (!c) return wait as string; const f = c.byT.get(s.t); return w.inv === 'F' ? { b: f?.fb ?? null, s: f?.fs ?? null } : { b: f?.db ?? null, s: f?.ds ?? null } }
         return w.inv === 'F' ? { b: wd === '1' ? s.fb1 : s.fb5, s: wd === '1' ? s.fs1 : s.fs5 } : { b: wd === '1' ? s.db1 : s.db5, s: wd === '1' ? s.ds1 : s.ds5 };
       },
       z: s => (w.inv === 'F' ? { z: s.z5, p: s.p5 } : { z: fin(s.z5) ? -s.z5 : null, p: s.dp5 }),
@@ -151,7 +171,7 @@ export function group(): GroupView {
     return { word: '', desc: groupDesc(w), wait: W.bar.allOffTip, net: z, nv: z, gross: () => W.bar.allOffTip, z: () => ({ z: null, p: null }), daily: () => W.bar.allOffTip, market: () => W.bar.allOffTip };
   }
   const gp = needGroup(w), g = okOf(gp);
-  const wait = g ? null : gp === null ? W.loadingGroup : W.wait.group(waitOf(gp) ?? '');
+  const wait = g ? null : gp === null ? W.loadingGroup : isFinalPart(gp) ? final(W.wait.group(waitOf(gp) ?? '')) : W.wait.group(waitOf(gp) ?? '');
   const gs = (s: Stock) => g?.stocks.get(s.t);
   const dailyG = (): ReturnType<GroupView['daily']> => (g ? (g.daily ? { dates: g.daily.dates, get: t => g.daily!.byT.get(t) } : W.wait.field('the group\'s daily net')) : (wait as string));
   const view: GroupView = {
@@ -160,7 +180,7 @@ export function group(): GroupView {
     nv: (s, wd) => { const x = gs(s); if (wd === '5') return x?.nv5 ?? null; if (wd === '20') return x?.nv20 ?? null; const n = view.net(s, wd), v = valOf(s, wd); return fin(n) && fin(v) && v > 0 ? (n / v) * 100 : null },
     gross: (s, wd) => {
       if (!g) return wait as string;
-      if (wd === 'c') { const { c, wait: cw } = custFig(true); if (!c) return cw as string; const f = c.byT.get(s.t); return { b: f?.gb ?? null, s: f?.gs ?? null } }
+      if (wd === 'c') { const { c, wait: cw } = custFig(true, w); if (!c) return cw as string; const f = c.byT.get(s.t); return { b: f?.gb ?? null, s: f?.gs ?? null } }
       const x = gs(s); return { b: (wd === '1' ? x?.b1 : x?.b5) ?? null, s: (wd === '1' ? x?.s1 : x?.s5) ?? null };
     },
     z: s => ({ z: gs(s)?.z5 ?? null, p: gs(s)?.p5 ?? null }),
