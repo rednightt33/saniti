@@ -19634,7 +19634,8 @@ it 7"; pertanyaan perilaku saat chart digeser. Usulan dengan konteks, jawaban us
 
 **Pelaksanaan:** user 2026-12-07: "Minta sub agents opus 5.5 high kerjakan." Dua agen (Opus, effort high), worktree
 terpisah: (1) toolbar, dialog broker, label sumbu; (2) logika Broker Inventory, kotak Loaders/Inventory, tombol kotak di
-legenda. Belum di-deploy; deploy menunggu konfirmasi user.
+legenda. Di beta sejak 2026-12-07 (`11928b78`; backtest-worker `848b43b6`, RAILWAY_CHANGELOG); situs live tetap di
+`37ef9a05`. Diuji oleh pembuatnya saja (RECHECK.md, `feature/terminal-inv-ui`).
 - **Keputusan lanjutan user 2026-12-07 (verbatim):**
   - Kotak Loaders: "4. Dropdown ringkas tapi ensure font size sama untuk Investor, Show dan Top". Dibangun di `0af0b2ca`
     (label dan nilai 12px).
