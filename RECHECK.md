@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 24 item
+## Fitur baru menunggu cek pertama: 25 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -49,6 +49,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Fitur: Terminal Broker Inventory dan tampilan (EXEC-TERMINAL-INV-UI) | `feature/terminal-inv-ui` | Terminal: Broker Inventory 4 movers + 3 sellers that follow the chart (panel, FL52, FL23 and the point-in-time Backtest FL23), saved lists with auto-added brokers, Indicators/Events underline, Price/Return pill, Brokers row B7, Loaders dropdowns, box switch and legend box button | `3876a362`, `a7e28e48`, `0af0b2ca`, `888d53ca`, `c6bd8ead`, `6a98a539`, `d44d60ad` | beta |
 | Fitur: Leaderboard, data (publisher, terminal-api, broker-pnl-worker) | `feature/leaderboard-data` | Leaderboard data: leaderboard-day and leaderboard-nonreg (publisher), their terminal-api routes, the worker module for groups and Custom windows | `cb27a8f5`, `37f02224`, `f049bfa7`, `68e178a0`, `e102cdfd` | branch |
 | Fitur: Leaderboard, halaman (Flow, Participants, Nego + Cash; beta saja) | `feature/leaderboard-page` | Leaderboard page: 20 panels over three tabs with expand windows, the sp-net/sp-cons windows as approved, b4/b5 windows, beta only | `c4fcd05b`, `113433d9`, `92d8ac92` | branch |
+| Fitur: worker candle 15m IDX ke Redis (EXEC-IDX-REDIS-PILOT) | `feature/idx-redis-pilot` | IDX 15m Redis pilot worker: universe from IDX_Stock_Universe by Ticker, per-type rules from Security Type, index bars without volume kept | `96d03663` | branch |
 
 ## Menunggu uji ulang: 327 item
 
@@ -690,9 +691,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 98 |
 | `accepted` | diterima user apa adanya | 4 |
 | `obsolete` | tidak berlaku lagi | 5 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 24 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 25 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 0 |
-| **Total** | | **662** |
+| **Total** | | **663** |
 
 Dari 98 baris `open`, 33 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

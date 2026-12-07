@@ -8910,6 +8910,25 @@ in its staleness check.
   line 610. Fourth recurrence: a script that moves the pointers by each file's line diff (the one used here, in the
   session's scratchpad) is proposed to the user (M585).
 
+### M616 — IDX Redis pilot: index candles without volume were dropped without a message (2026-12-07; fixed in `96d03663`, before the code was used, not deployed; tested by its author only)
+
+- **Symptom:** review of the user's package `idx_redis_pilot.zip` (EXEC-IDX-REDIS-PILOT): `candles_from_event` kept a bar
+  only with six finite values and a volume of at least 0. A live read of TradingView on 2026-12-07 (BBCA and IHSG, 15m)
+  gave every IHSG bar five values (no volume), so with `IDX_PILOT_TICKERS=ALL` the index would never reach Redis and
+  no log line would say so. The package also matched the pilot list as `IDX:{name}` against the TradingView symbols, so `IHSG` failed
+  to match `IDX:COMPOSITE`, and one universe row with an unsupported TradingView symbol stopped the worker at start.
+- **Root cause (verified):** the package applied the stock rule to every row instead of reading the per-type rule the
+  universe already carries (`Security Type`), which `apps/idx-price-cron/price_update.py` applies (index: volume may
+  be NULL, adjustment none). **Class:** a new reader of `IDX_Stock_Universe` that hard-codes one security type's shape;
+  the same applies to any planned cross-asset or macro source whose bars lack a field.
+- **Solution:** the rules come from the row: `Security Type = index` allows a missing volume (stored `"null"`) and asks
+  without split adjustment; the key and the pilot list use `Ticker`; unusable rows are skipped and counted
+  (`universe_skipped`); dropped bars are logged (`bar_dropped`). Tests: `apps/idx-redis-worker/test_idx_redis_worker.py`.
+- **Status:** FIXED in `96d03663` on the session branch, not deployed. Tested by its author only (21 tests, a live read
+  without Redis).
+- **Lesson:** a reader of the universe takes per-type shape rules from `Security Type`, as the price crons do, and logs
+  every bar it drops.
+
 ### M615 — Terminal: FL23's first and sixth broker lines drew in the same colour (2026-12-07; fixed in `888d53ca`, on the beta since 2026-12-07 (`11928b78`); tested by its author only)
 
 - **Symptom:** the agent building EXEC-TERMINAL-INV-UI (2026-12-07): with seven brokers FL23's 1st and 6th lines were both black.

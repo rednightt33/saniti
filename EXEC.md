@@ -16847,6 +16847,7 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD147 | (answered 2026-12-07: "ok jalankan saja sekarang": the first fill runs as the manual mode right after the publisher deploy, then a Postgres restart) EXEC-LEADERBOARD (LB-DATA, 2026-12-07): the first fill of the Nego/Cash history (1 year + 60 sessions, about 6.7 M broker rows read once, a large read) runs as the publisher's manual mode `leaderboard` right after the deploy, then a Postgres restart, rather than inside a daily run | 2026-12-07 with context | the Nego + Cash tab's history | before the Leaderboard deploy |
   | UD148 | (answered 2026-12-07: "ok ikuti saran": 300 days held in memory, about 114 MB, about US$1 a month) EXEC-LEADERBOARD (LB-DATA, 2026-12-07): broker-pnl-worker holds 300 more broker days for the Leaderboard groups and Custom windows (about 114 MB more memory, limit 1 GB), or fewer days (shorter Custom ranges and daily series) | 2026-12-07 with context | Chosen groups, classes, Custom | before the Leaderboard deploy |
   | UD149 | (answered 2026-12-07: "Coba pakai alternatif": top N buyers and sellers per row plus an aggregate of the rest; N measured and reported) EXEC-LEADERBOARD (LB-DATA, 2026-12-07): the Nego + Cash file is about 1.5 MB gzip at 312 broker dates (fetched only when the tab opens, cached by content): accept, or keep only the top N buyers and sellers per row | 2026-12-07 with context | the Nego + Cash tab's first open | before the Leaderboard deploy |
+  | UD150 | EXEC-IDX-REDIS-PILOT (2026-12-07): (1) the go for the pilot's deploy: a new Redis service and the service `IDX-15m-Worker` (source, scope and cost named in the question); (2) the TradingView login question: stay anonymous (IDX 600 s late, as the price crons) or use an account with IDX real-time data, which needs the user's paid subscription, a session token kept as a secret and the data terms (UD2) | 2026-12-07 with context | the pilot's deploy | the pilot |
   | UD92 | (answered 2026-11-30: "UD92 OK" for (1)-(4) as recommended: sort by one column, a ticker search ignores the Period, stocks only, a "New" mark; the go for C0 and C1-C4 asked again, separately in the chat) EXEC-CORP-ACTION (2026-11-30): page decisions from the audit: (1) a column-head click sorts by that column only (as the Screener) or adds a level (as the HTML); (2) a ticker search shows all its events whatever the Period, or stays within it; (3) stocks only, or ETFs and funds too (R-LQ45X, XCID); (4) a "New" mark on events first seen in the latest Stockbit round (`first_seen_at`); and the go for C0 (a read-only job on orc-test-runner, an upload) and C1-C4 on the branch and dev | 2026-11-30 with context | EXEC-CORP-ACTION | before C0 |
 - **Carried open parts (AGENTS.md "Findings and fixes", rule 1: a part left open has an owner and a trigger).** From
   the test-out of 2026-11-22 (`wf_c72ae04c-a73`) and its fix round:
@@ -19730,3 +19731,25 @@ tab dibuka) masih terbuka.
 
 **Status:** build berjalan. Deploy menunggu perbaikan Terminal
 (user: "once perbaikan terminal done, bisa kita deploy dulu nanti").
+
+
+## EXEC-IDX-REDIS-PILOT — candle 15 menit IDX ke Redis, pilot BBCA (permintaan user 2026-12-07)
+
+Permintaan: user mengirim paket `idx_redis_pilot.zip` (worker WebSocket TradingView → Redis, ticker dari
+`IDX_Stock_Universe`). Dari tiga pilihan (A review saja, B masuk repo, C masuk repo lalu pilot BBCA di Railway), user
+2026-12-07: "C". Deploy tetap menunggu konfirmasi user tersendiri (AGENTS.md "Deploys"); UD150.
+
+Yang dibangun (`apps/idx-redis-worker`, commit `96d03663`):
+- Lingkup dan aturan per jenis diturunkan dari tabel: kunci Redis memakai `Ticker`, TradingView menerima `TradingView
+  Symbol` (IHSG → `IDX:COMPOSITE`), `Security Type = index` tanpa penyesuaian split dan boleh tanpa volume, sama
+  seperti `apps/idx-price-cron/price_update.py`.
+- Baris universe yang simbolnya kosong atau bukan `IDX:...` dilewati dan dihitung di log, tidak menghentikan worker.
+- Cacat paket asli yang diperbaiki: ERRORS M616 (candle indeks tanpa volume dibuang diam-diam).
+- Tes: 21 unit test (CI `backend-tests.yml` job `idx-redis-worker`); uji nyata 2026-12-07 ke TradingView tanpa Redis:
+  BBCA dan IHSG, 29 candle, `feed_delay_s=600`, IHSG tanpa volume.
+
+Langkah pilot setelah go user: (1) Redis baru di project; (2) service `IDX-15m-Worker` (root `/apps/idx-redis-worker`,
+1 replica, variabel referensi `DATABASE_URL`, `REDIS_URL`, `IDX_PILOT_TICKERS=BBCA`); (3) `--verify-universe` dan
+`--check-redis BBCA` dari log/shell; (4) catat di RAILWAY_CHANGELOG.md, PROJECT_CONTEXT.md, `.railway/railway.ts`.
+
+**Status:** kode di branch, belum di-deploy; menunggu UD150.

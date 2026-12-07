@@ -17635,6 +17635,31 @@
    "fix_note": "apps/edge-bff/leaderboard, apps/edge-bff/app/leaderboard.py, principal.py, static shell, catalog/releases.json, migration 20261207_050 (not applied)",
    "author_test": "page vitest 39, edge-bff pytest 225 (13 new), look check 22 steps at 844 stocks (the agent); page vitest 35 + 4 skipped after the merge",
    "evidence": "verification/leaderboard/AUDIT.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-IDX-REDIS-PILOT",
+   "runs_on": "branch",
+   "key": "feature/idx-redis-pilot",
+   "status": "to_check",
+   "from": "feature",
+   "area": "Fitur: worker candle 15m IDX ke Redis (EXEC-IDX-REDIS-PILOT)",
+   "finding_id": "IDX-REDIS-PILOT",
+   "title": "IDX 15m Redis pilot worker: universe from IDX_Stock_Universe by Ticker, per-type rules from Security Type, index bars without volume kept",
+   "finding": "Check that the worker reads every usable row of IDX_Stock_Universe (unusable TradingView symbols skipped and counted, never fatal), that IDX_PILOT_TICKERS takes Ticker names (IHSG maps to IDX:COMPOSITE), that index bars without volume reach Redis with volume null and stock bars without volume are dropped and logged, that keys are idx:ohlcv:15m:{Ticker}:{bar_open_s} with the TTL, and that a socket or Redis failure reconnects with backoff and re-requests the last two candles (ERRORS M616).",
+   "errors": [
+    "M616"
+   ],
+   "fix_commits": [
+    "96d03663"
+   ],
+   "fix_note": "apps/idx-redis-worker",
+   "author_test": "21 unit tests; live read of TradingView 2026-12-07 (BBCA, IHSG, 29 candles, delay 600 s) without Redis",
+   "recheck_action": "",
+   "evidence": "EXEC.md EXEC-IDX-REDIS-PILOT"
   }
  ]
 }
