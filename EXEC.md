@@ -19709,7 +19709,11 @@ Keputusan dari tabel 14 saran (laporan 2026-12-07; user: "Sudah ok dengan rekome
 
 Pelaksanaan: dua agen (worktree terpisah), LB-DATA (publisher `leaderboard.py`, rute, worker, dokumen rumus, kontrak)
 dan LB-PAGE (aplikasi halaman). Tahap rilis tab: diusulkan seperti Broker P&L, yaitu released di `main` tanpa plan yang
-memegang `leaderboard.view`, sehingga hanya admin di beta yang melihatnya. Ini ditanyakan ke user sebelum deploy.
+memegang `leaderboard.view`, sehingga hanya admin di beta yang melihatnya. Jawaban user 2026-12-07: "Untuk leaderboard
+cukup di beta dulu for now". Pelaksanaan: tab `released` di `catalog/releases.json` tanpa plan, dan `leaderboard` masuk
+`principal.BETA_ONLY_PAGES`. Situs live menyembunyikannya (hidden_tabs) dan tidak memegang kunci `leaderboard.*`,
+walaupun `live` nanti dipindah ke commit yang memuat tab ini. Untuk membawanya ke live: hapus dari `BETA_ONLY_PAGES`, atas
+permintaan user.
 
 **Status:** build berjalan. Deploy menunggu perbaikan Terminal
 (user: "once perbaikan terminal done, bisa kita deploy dulu nanti").
