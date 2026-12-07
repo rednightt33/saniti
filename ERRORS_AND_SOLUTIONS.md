@@ -8910,6 +8910,38 @@ in its staleness check.
   line 610. Fourth recurrence: a script that moves the pointers by each file's line diff (the one used here, in the
   session's scratchpad) is proposed to the user (M585).
 
+### M620 — Edge-bff re-parsed and re-gzipped every private worker answer on its event loop (Leaderboard groups, Broker P&L Custom) (2026-12-07; fixed in `8db6300b`, on the branch; tested by its author only)
+
+- **Symptom:** check C1207 (C1207-C01, D03; FX-E's measurement): 20 different Leaderboard group asks at once took 2.3-5 s (budget 2 s) and one run refused 9 of 20 with a "plan limit" text; a Broker P&L Custom answer (25-30 MB JSON) took 2.2-3.0 s even from the worker's cache.
+- **Root cause (verified):** `apps/edge-bff/app/client.py`/`pages.py`: every 1-3 MB (and 25-30 MB) answer was parsed, filtered by public_data, written and gzipped again on the event loop (0.2-0.35 s each), so concurrent answers queued behind each other; a full worker queue (429 busy) was relayed as LIMIT_REACHED. **Class:** a relay that rebuilds a large trusted answer instead of passing its bytes.
+- **Solution:** the worker compresses each answer once (`packed.ts`); edge-bff checks the bytes without parsing (`public_bytes`, in a thread, remembered by digest) and forwards them; a full queue is `429 BUSY` with its wait. Local timings: 20 owners 3.2-4.6 s -> 1.47-1.82 s, a cached Custom 1.31-1.54 s -> 79-101 ms.
+- **Status:** FIXED on the branch (`8db6300b`), not deployed; tested by its author only.
+- **Lesson:** a relay of a large answer forwards its bytes after a byte-level check; it never re-parses and re-compresses on the event loop.
+
+### M619 — Leaderboard: the expand-window tables drew only the first ~31 rows below about 900 px; scrolling showed an empty panel (2026-12-07; fixed in `57faca31`, on the branch; tested by its author only)
+
+- **Symptom:** check C1207 (C1207-F01, high): at 390 and 800 px the b2-b6 window tables showed ~31 rows, the rest blank on scroll; sorting took 150 ms to 1.1 s.
+- **Root cause (verified):** `leaderboard.css` narrow block: `.fw-r .fw-tab{flex:1}` beat `height:520px`, so the table box grew to its full height and never scrolled, while `table.ts` paint() redrew only on the box's own scroll. **Class:** row windowing that assumes its own box is what scrolls.
+- **Solution:** `flex:none` in the narrow block; `table.ts` viewRows draws the rows of the part on screen and redraws on a scroll anywhere above it; every window of the three tabs and the cards; focus kept on repaint (C1207-D04/E03/F05).
+- **Status:** FIXED on the branch (`57faca31`), not deployed; tested by its author only.
+- **Lesson:** a windowed list computes its visible rows from the viewport, not from the scroll of one assumed box.
+
+### M618 — Leaderboard: the sp-net/sp-cons window chart drew the window group's series on the page group's dates (2026-12-07; fixed in `450a4f78`, on the branch; tested by its author only)
+
+- **Symptom:** check C1207 (C1207-E01, high): with the page on Foreign/all and the window on Chosen brokers, the axis started 14 Sep instead of 14 Aug, 60 bars on 41 dates, the price line on the wrong dates.
+- **Root cause (verified):** `windows.ts:227` called `C.group().daily()` (the page group, 281 dates) while the series came from `dayFigs(WS.who)` (the worker group, 300 dates); dayFigs swapped S.who and restored it before the chart ran. **Class:** a window index taken from one date list and used on another.
+- **Solution:** `ctx.group(w)` takes the group as an argument (no swap); every figure carries its own dates and every window is found on its own series' dates (`model.winOn`, `ctx.winOf`); the same mechanism fixed in the 10D/Custom net, p4 percentile, sector sums, the sector window, b6 Custom and the p6 cells.
+- **Status:** FIXED on the branch (`450a4f78`), not deployed; tested by its author only.
+- **Lesson:** a series always travels with its own date axis; no index crosses date lists.
+
+### M617 — Broker basis: a split whose broker lots changed basis more than 21 days before its ex date was read as "same" (PBSA Nego price 2x, premium +107%) (2026-12-07; fixed in `9127bb03`, on the branch; tested by its author only)
+
+- **Symptom:** check C1207 (C1207-B01, high): PBSA's 39-40 Nego rows before 2026-09-01 (Rp 254.6-255.4 bn) priced about 2x the close, premium +67% to +167% (median +107.5%).
+- **Root cause (verified):** `apps/terminal-publisher/publisher.py` broker_basis read only the sessions 21 days around the ex date (lines 279, 385-392), so it assumed the broker lots change basis on the ex date; PBSA's lots changed on 2026-09-01, 30 sessions before its ex date 2026-10-14. **Class:** the broker data changes basis on a session that is not the ex date; every reader of the basis (Leaderboard, Broker P&L, Backtest, Screener, the Telegram report) inherits it.
+- **Solution:** `broker_step` finds the session from the data (Regular VWAP / close stepping by the factor, splits, reverse splits, bonus and stock dividends >= 10%, back to the previous action, at most 730 days) and writes a basis row of its own (status terms, step_of the ex date); readers unchanged. Over 235 actions since 2021 only PBSA changes. Migration 20261207_021 (catalog text) not applied yet.
+- **Status:** FIXED on the branch (`9127bb03`), not deployed; tested by its author only.
+- **Lesson:** a basis change is located in the data, never assumed at a calendar date.
+
 ### M616 — CI red at `3d7b8226` (main): SCREENER_ONBOARDING.md's line pointers moved by the Leaderboard code (2026-12-07; fixed in `9dc2f9f0`, on `main` (a document: no service runs it); tested by its author only)
 
 - **Symptom:** the workflow "Backtest look-ahead gate", job screener-worker, failed at `3d7b8226` (run `47775825297`):

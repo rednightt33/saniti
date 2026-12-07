@@ -16852,6 +16852,10 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD152 | Check C1207, C1207-G01 and H10: Broker P&L Accumulation at the default filters (Investor All, all brokers) is meaningless (the group's net is about 0): disable those criteria at that setting with a note, or keep as is | 2026-12-07 with context | FX-E | before the fix deploy |
   | UD153 | Check C1207, C1207-C03 and F02: the worker holds 300 broker dates, the Nego tab 312; a Custom range in the 12 oldest dates loses b2/b3's share of value. The worker holds 312 (about 5 MB more), or the tab's Custom stops at the worker's first date | 2026-12-07 with context | FX-B, FX-C | before the fix deploy |
   | UD154 | Check C1207, C1207-H06: in Broker P&L a view choice made in a window (the depth window's Top N, the inventory window's hidden or selected layer) also changes the page; decision A said a window's filters are its own. Does that hold for these view choices too? | 2026-12-07 with context | FX-E | before the fix deploy |
+  | UD155 | Check C1207, C1207-H03 (FX-E): a Broker P&L Custom answer is 25-30 MB for every stock; a per-stock Custom answer from the worker (about 0.4 MB) is a new route in the worker, edge-bff and the page (PAGE_PERFORMANCE.md section 5). Build it, or keep the whole answer (now relayed in 79-101 ms from the cache after M620) | 2026-12-07 with context | H03's remaining cost | when the user decides |
+  | UD156 | Check C1207, C1207-H12 (FX-E): logos are requested one per ticker on Broker P&L, Watchlist, Radar, Screener and the Terminal (52 at load, 65 more per table scroll on Broker P&L); a logo bundle across pages is a shared design change | 2026-12-07 with context | H12's remaining part | when the user decides |
+  | UD157 | Check C1207 (FX-C): one account asking 20 different broker groups at once gets about 10 BUSY answers (the worker's per-account queue holds 8, one in flight); the page asks one group at a time. Keep the per-account limit, or raise it | 2026-12-07 with context | the worker's queue | when the user decides |
+  | UD158 | Check C1207, C1207-J05: the Terminal has no dark theme and stays light in a dark shell (not a defect of today's work). Build a Terminal dark theme later, or leave it light | 2026-12-07 with context | nothing held | when the user decides |
   | UD92 | (answered 2026-11-30: "UD92 OK" for (1)-(4) as recommended: sort by one column, a ticker search ignores the Period, stocks only, a "New" mark; the go for C0 and C1-C4 asked again, separately in the chat) EXEC-CORP-ACTION (2026-11-30): page decisions from the audit: (1) a column-head click sorts by that column only (as the Screener) or adds a level (as the HTML); (2) a ticker search shows all its events whatever the Period, or stays within it; (3) stocks only, or ETFs and funds too (R-LQ45X, XCID); (4) a "New" mark on events first seen in the latest Stockbit round (`first_seen_at`); and the go for C0 (a read-only job on orc-test-runner, an upload) and C1-C4 on the branch and dev | 2026-11-30 with context | EXEC-CORP-ACTION | before C0 |
 - **Carried open parts (AGENTS.md "Findings and fixes", rule 1: a part left open has an owner and a trigger).** From
   the test-out of 2026-11-22 (`wf_c72ae04c-a73`) and its fix round:
@@ -19767,5 +19771,15 @@ Arahan bersama: `scratchpad/check1207/BRIEF.md`; temuan per agen di `scratchpad/
 mengecek, yg mereview dan perbaiki adalah kau. Keep the existing process karna sub agent lg run." Ronde ini diselesaikan
 seperti berjalan; agen utama meninjau setiap perubahan terhadap temuan aslinya sebelum digabung. Mulai ronde berikutnya
 agen utama sendiri yang meninjau dan memperbaiki temuan (AGENTS.md aturan 8: "agents find the bugs, the agent fixes
-them"). Deploy menunggu perbaikan Terminal
+them").
+
+**Bagian terbuka dari perbaikan C1207** (pemilik: agen utama; pemicu: perubahan berikutnya pada bagian itu, atau permintaan
+user):
+- C1207-G02: Custom Broker P&L belum membawa sesi mana yang punya close sendiri; sesi tanpa close dihitung return 0 di Corr.
+  (perlu perubahan jawaban terminal-api dan worker).
+- C1207-J02: toolbar Terminal di bawah sekitar 870 px pada grafik intraday masih bergeser beberapa piksel (pilihan desain).
+- Deteksi basis (FX-D): langkah lebih dari 730 hari, dua langkah untuk satu aksi, dan faktor di bawah 10% (PSSI 1,033) belum
+  tercakup; laporan Telegram belum menyebut langkah yang ditemukan.
+- Usulan, belum dibangun: FL23/FL52 dihitung dua kali per perubahan tampilan (FX-F); kolom pertama tetap di tabel ponsel
+  (FX-A); memori worker sekitar 168 MB setelah indeks sisi broker (FX-C). Deploy menunggu perbaikan Terminal
 (user: "once perbaikan terminal done, bisa kita deploy dulu nanti").
