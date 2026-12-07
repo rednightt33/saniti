@@ -5,10 +5,10 @@
    and rows are reached and used with the keyboard; D-12 one kind of empty state; D-15 the chevron selects its stock;
    D-16 the charts of a drawing are removed before it is replaced; D-17 the layout holds at 1000 px and on a phone. */
 import * as M from './model.ts';
-import { S, UI, boot, detail, filtTxt, hooks, isDef, loadStock, perLabel, pricesThrough, result, retry, retryReturns, resetViews, type Res } from './state.ts';
+import { S, UI, boot, detail, filtTxt, hooks, isDef, loadStock, perLabel, pricesThrough, result, resultShown, retry, retryReturns, resetViews, type Res, type Shown } from './state.ts';
 import { bgClose, menuOpen } from './groups.ts';
 import { lwDrop, LWZ } from './lw.ts';
-import { drawScatter, fwx, markTop, renderInv, renderTrap, scattersRedraw, scattersSelect, topSeg, wireTop } from './cards.ts';
+import { basisTag, drawScatter, fwx, markTop, renderInv, renderTrap, scattersRedraw, scattersSelect, topSeg, wireTop } from './cards.ts';
 import { logo } from './logos.ts';
 import { openSearch, opensOn, searchClose, searchOpen } from './search.ts';
 import { closePicker, cusClose, cusPop, PK_OWNERS, rsEnd, rsHost, rsOpen, rsStart, rsTrack, tkBox, wireTkBox } from './controls.ts';
@@ -29,13 +29,15 @@ function pills() {
   const m = S.meta; if (!m) return '';
   const res = result(), per = res.per, short = per && per.preset && per.sessions < (({ '20D': 20, '1M': 21, '3M': 63, '6M': 126 } as Record<string, number>)[per.key] ?? 0);
   // the price date and its note come with the price returns (UD129: the meta's stamp ignores the later prices)
-  const notes = [...(short && per ? [W.notes.short(per.sessions)] : []), ...(Array.isArray(m.notes) ? m.notes : m.notes ? [m.notes] : []), ...S.retNotes].map(String);
+  // check C1207-G04: the stocks whose broker basis is open, named (the publisher's note counts them only)
+  const ob = [...(S.u?.open.values() ?? [])].flat(), obNote = ob.length ? [W.basis.note(ob.map(b => `${b.t} ${W.basis.action(b.type, M.fDY(b.ex), b.status)}`).join(', '))] : [];
+  const notes = [...(short && per ? [W.notes.short(per.sessions)] : []), ...(Array.isArray(m.notes) ? m.notes : m.notes ? [m.notes] : []), ...obNote, ...S.retNotes].map(String);
   const px = pricesThrough();
   return `${px ? `<span class="pill pos" title="${esc(W.pills.pricesTip)}"><span class="dot"></span>${esc(W.pills.prices(M.fDW(px)))}</span>` : ''}<span class="pill warn" title="${esc(W.pills.brokerTip)}"><span class="dot"></span>${esc(W.pills.broker(M.fDW(m.as_of)))}</span>${notes.length ? `<span class="pill dnote" tabindex="0" title="${esc(notes.slice(0, 12).join('\n'))}"><span class="dot"></span>${esc(W.pills.notes(notes.length))}</span>` : ''}`;
 }
 function toolbar() {
   const F = S.F, changed = (Object.keys(M.DEF) as (keyof M.Filters)[]).some(k => k !== 'per' && k !== 'cus' && !isDef(F, k));
-  const res = result(), note = res.daily === 'wait' ? W.bar.waitDaily : res.daily === 'failed' ? W.bar.dailyFailed : '';
+  const res = shown(), note = res.stale ? W.table.stale(res.rows.length, res.label ?? '', perLabel(F)) : res.daily === 'wait' ? W.bar.waitDaily : res.daily === 'failed' ? W.bar.dailyFailed : '';
   return `<div class="card tb" role="toolbar" aria-label="${W.bar.filters}">
     ${filterHtml(PAGE_FILTERS, F)}
     <span class="sp"></span>${changed ? `<button type="button" class="rst" id="rst">${W.bar.reset}</button>` : ''}
@@ -52,6 +54,9 @@ function bindToolbar(root: HTMLElement) {
 /** the page's Custom period (beta: broker_pnl_lab.custom) */
 function setCustom(r: { from: string; to: string }) { S.F.per = 'CUS'; S.F.cus = r; for (const z in LWZ) delete LWZ[z]; resetViews(); render(true) }
 
+/** the result the page shows (state.ts resultShown: the last figures, marked pending, while new ones are read) */
+const shown = (): Shown => resultShown('page');
+
 /* ---------- the stock table (prototype 1686-1710; D-11) ---------- */
 type Col = { k: string; l: string; c?: string; tip?: string; g?: true; v(r: M.Row): number | string; h(r: M.Row): string };
 /** the columns sorted with their smallest value first on the first click: the names, the loss of the underwater view and
@@ -59,14 +64,19 @@ type Col = { k: string; l: string; c?: string; tip?: string; g?: true; v(r: M.Ro
 const ASC_FIRST = (k: string, uw: boolean) => k === 't' || k === 'ss' || (k === 'unr' && uw) || k === 'depth';
 /** a date kept on one line when its head wraps (9 Nov, not 9 / Nov) */
 const nb = (s: string) => s.replace(/ /g, '\u00a0');
-function mainTable(res: Res) {
-  const uw = res.mode === 'uw', F = S.F, per = res.per, ret = S.ret;
+/** check C1207-H12: the sizer rows (collapsed, never seen) hold a blank of the logo's size, not its image: their images
+    were requested with the rows in view (up to two rows per column) and swapped in again when the logo list arrived */
+let SIZING = false;
+const SIZER_LOGO = '<span class="slg" style="width:20px;height:20px" aria-hidden="true"></span>';
+function mainTable(res: Shown) {
+  // check C1207-H03, H04: while new figures are read, the old ones (res.stale), marked pending, under their own period
+  const uw = res.mode === 'uw', F = S.F, per = res.per, ret = S.ret, stale = res.stale ?? null, label = stale ? res.label ?? perLabel(F) : perLabel(F);
   const tdn = (v: number, f: (x: number) => string) => (M.fin(v) ? `<td class="${M.cls(v)}">${f(v)}</td>` : '<td class="zero">—</td>');
   const cols: Col[] = [
-    { k: 't', l: W.table.cols.t, c: 'l', v: r => r.t, h: r => `<td class="l sk"><div class="stk">${logo(r.t, 20)}<div class="stn"><span class="sym">${esc(r.t)}</span><span class="nmx" title="${esc(r.name)}">${esc(r.name)}</span></div></div></td>` },
+    { k: 't', l: W.table.cols.t, c: 'l', v: r => r.t, h: r => `<td class="l sk"><div class="stk">${SIZING ? SIZER_LOGO : logo(r.t, 20)}<div class="stn"><span class="sym">${esc(r.t)}</span>${basisTag(r.t, per)}<span class="nmx" title="${esc(r.name)}">${esc(r.name)}</span></div></div></td>` },
     { k: 'ss', l: W.table.cols.ss, c: 'l', v: r => r.sector, h: r => `<td class="l"><span class="secp2" title="${esc(r.sector)}">${esc(r.sector)}</span></td>` },
     { k: 'last', l: W.table.cols.last(nb(M.fD(per?.to))), v: r => r.last, h: r => `<td>${M.fPx(r.last)}</td>` },
-    { k: 'chg', l: W.table.cols.chg(perLabel(F)), v: r => (M.fin(r.chg) ? r.chg : -9), h: r => tdn(r.chg, v => M.fPct(v, 1)) },
+    { k: 'chg', l: W.table.cols.chg(label), v: r => (M.fin(r.chg) ? r.chg : -9), h: r => tdn(r.chg, v => M.fPct(v, 1)) },
     { k: 'netL', l: W.table.cols.netL, v: r => r.netL, h: r => `<td class="${M.cls(r.netL)}">${M.fK(r.netL)}</td>` },
     { k: 'netF', l: W.table.cols.netF, tip: W.table.netFTip, v: r => (M.fin(r.netF) ? r.netF : 0), h: r => tdn(r.netF, v => M.fPct(v, 1)) },
     { k: 'corr', l: W.table.cols.corr, tip: W.table.corrTip, v: r => (M.fin(r.corr) ? r.corr : -9), h: r => (M.fin(r.corr) ? `<td>${M.sg(r.corr)}${Math.abs(r.corr).toFixed(2)}</td>` : '<td class="zero">—</td>') },
@@ -88,7 +98,10 @@ function mainTable(res: Res) {
   const col = cols.find(c => c.k === (UI.SORT.k || 'unr')) ?? (cols.find(c => c.k === 'unr') as Col), sk = col.k;
   const dir = UI.SORT.k && UI.SORT.k === sk ? UI.SORT.dir : uw ? 1 : -1;
   const rows = [...res.rows].sort((a, b) => { const x = col.v(a), y = col.v(b); return (x < y ? -1 : x > y ? 1 : 0) * dir });
-  if (!S.SEL || !rows.find(r => r.t === S.SEL)) S.SEL = rows[0]?.t ?? null;
+  // check C1207-H02: the selection moves to the first row only when the new rows are there and leave it out; while the
+  // figures are read (pending), when they fail, and when a filter leaves no row, it stays on its stock (it comes back
+  // with the rows that hold it)
+  if (!stale && !res.waiting && !res.failed && rows.length && (!S.SEL || !rows.some(r => r.t === S.SEL))) S.SEL = rows[0].t;
   // two header rows when the price returns are there: their group names the date they end on
   const grp = cols.filter(c => c.g), two = grp.length > 0;
   const thOf = (c: Col, span: boolean) => `<th${span && two ? ' rowspan="2"' : ''} class="sort ${c.c || ''}${c.k === sk ? ' on' : ''}" data-k="${esc(c.k)}" tabindex="0" aria-sort="${c.k === sk ? (dir > 0 ? 'ascending' : 'descending') : 'none'}"${c.tip ? ` title="${esc(c.tip)}"` : ''}>${esc(c.l)}${c.k === sk ? `<span class="ar">${dir > 0 ? '▲' : '▼'}</span>` : ''}</th>`;
@@ -99,24 +112,32 @@ function mainTable(res: Res) {
   const fail = res.failed ? `<tr><td colspan="${cols.length + 1}" class="l es-row">${esc(res.failed.message)} <button type="button" class="btn sm" id="retryRes">${W.status.retry}</button></td></tr>` : null;
   const hr = two ? 2 : 1, cells = (r: M.Row) => cols.map(c => c.h(r)).join('');
   const rowHtml = (r: M.Row, i: number) => `<tr data-t="${esc(r.t)}" aria-rowindex="${hr + i + 1}" tabindex="${r.t === S.SEL ? 0 : -1}" aria-selected="${r.t === S.SEL}" class="${r.t === S.SEL ? 'on' : ''}">${cells(r)}<td class="chv"><button type="button" class="chvb" title="${esc(W.table.open(r.t))}" aria-label="${esc(W.table.open(r.t))}">${NEXT}</button></td></tr>`;
-  // the sizer rows (a long table only): per column the rows with its longest texts, collapsed (no height, no paint), so
-  // the columns are as wide as the whole table's while its body holds a window of rows; kept while the rows are the same
+  // the sizer rows (a long table only), collapsed (no height, no paint), so the columns are as wide as the whole table's
+  // while its body holds a window of rows; kept while the rows are the same. Two rows: the first holds each column's
+  // longest cell, the second its next longest (check C1207-H05: a row per stock with a long cell, up to 34 rows of 18
+  // cells, made every filter parse and lay out about 600 cells more, the largest part of its drawing)
   const virt = !fail && !wait && rows.length > VMIN, szKey = cols.map(c => c.k).join(',');
-  if (virt && (TB.szRes !== res || TB.szKey !== szKey)) {
-    const pick = new Set<M.Row>(), txt = (h: string) => h.replace(/<[^>]*>/g, '').length;
-    cols.forEach(c => res.rows.map(r => [txt(c.h(r)), r] as [number, M.Row]).sort((a, b) => b[0] - a[0]).slice(0, 2).forEach(([, r]) => pick.add(r)));
-    TB.sz = [...pick].map(r => `<tr class="vsz" aria-hidden="true">${cells(r)}<td class="chv"></td></tr>`).join(''); TB.szRes = res; TB.szKey = szKey;
+  if (virt && (TB.szRes?.rows !== res.rows || TB.szKey !== szKey)) {
+    const txt = (h: string) => h.replace(/<[^>]*>/g, '').length;
+    SIZING = true;
+    const top2 = cols.map(c => {
+      let a = '<td></td>', al = -1, b = '<td></td>', bl = -1;
+      for (const r of res.rows) { const h = c.h(r), n = txt(h); if (n > al) { b = a; bl = al; a = h; al = n } else if (n > bl) { b = h; bl = n } }
+      return [a, b];
+    });
+    SIZING = false;
+    TB.sz = [0, 1].map(k => `<tr class="vsz" aria-hidden="true">${top2.map(x => x[k]).join('')}<td class="chv"></td></tr>`).join(''); TB.szRes = res; TB.szKey = szKey;
   }
   Object.assign(TB, { rows, html: rowHtml, n: cols.length + 1, virt });
   if (!virt) { TB.a = 0; TB.b = rows.length }
   else { TB.a = Math.max(0, Math.min(TB.a, rows.length - 1)); TB.b = Math.min(rows.length, Math.max(TB.a + VFIRST, TB.b)) }
   const body = fail ?? wait ?? (rows.length ? bodyRows()
     : `<tr><td colspan="${cols.length + 1}" class="l es-row">${W.table.empty} <button type="button" class="lnk" id="rst2">${W.table.resetAll}</button></td></tr>`);
-  return `<div class="card" id="stk">${stkHead(rows.length)}
-   <div class="tbl-wrap"><table class="tbl padat" id="mt" aria-label="${W.table.title}" aria-rowcount="${rows.length + hr}"><thead${two ? ' class="two"' : ''}>${th}</thead><tbody>${body}</tbody></table></div>
+  return `<div class="card" id="stk">${stkHead(rows.length, stale, label)}
+   <div class="tbl-wrap"><table class="tbl padat${stale ? ' pend' : ''}" id="mt" aria-label="${W.table.title}" aria-rowcount="${rows.length + hr}"${stale ? ' aria-busy="true"' : ''}><thead${two ? ' class="two"' : ''}>${th}</thead><tbody>${body}</tbody></table></div>
    ${stkFoot()}</div>`;
 }
-const stkHead = (n: number) => `<div class="card-h"><div class="ttl"><h3>${W.table.title}</h3><span class="ttl-s">${esc(W.table.sub(n, perLabel(S.F)))}</span></div><span class="grow"></span>${tkBox(S.F.tk)}</div>`;
+const stkHead = (n: number, stale: string | null = null, label = perLabel(S.F)) => `<div class="card-h"><div class="ttl"><h3>${W.table.title}</h3><span class="ttl-s${stale ? ' pend-s' : ''}">${esc(stale ? W.table.stale(n, label, perLabel(S.F)) : W.table.sub(n, label))}</span></div><span class="grow"></span>${tkBox(S.F.tk)}</div>`;
 const stkFoot = () => `<div class="tbl-foot"><span>${W.table.foot}</span>${S.retErr ? `<span class="rtf" role="status">${esc(W.table.retFailed)} <button type="button" class="lnk" id="retryRet">${W.status.retry}</button></span>` : ''}</div>`;
 
 /* ---------- the Stocks table's body by windows of rows (the user 2026-12-06: "untuk sort table juga rada lama, kayak ada
@@ -167,7 +188,7 @@ function rowEl(t: string): HTMLElement | null {
 /* ---------- the collapsible rows (the Screener's rail ribbon) ---------- */
 const ROWS: Record<string, () => [string, number, string]> = {
   charts: () => [W.ribbon.charts, 3, W.ribbon.cards],
-  stocks: () => [W.ribbon.stocks, result().rows.length, W.ribbon.stocksUnit],
+  stocks: () => [W.ribbon.stocks, shown().rows.length, W.ribbon.stocksUnit],
 };
 /** a rail's button (its chevron, label, count and, shut, what it hides) */
 function crlInner(k: string) {
@@ -189,7 +210,9 @@ function statusHtml() {
 /** the charts row was shut when it had something new to draw: it is drawn when it opens */
 let chartsStale = false;
 function renderMain(keepScroll = false) {
-  const res = result(), uw = res.mode === 'uw';
+  const res = shown(), uw = res.mode === 'uw';
+  // a new filter or period shows the table from its top (patchMain scrolls it there): its body is drawn from the first row
+  if (!keepScroll) { TB.a = 0; TB.b = 0 }
   // the table's order decides the first selection (prototype 1704)
   const tableHtml = mainTable(res);
   if (UI.INVT !== S.SEL) { UI.INVSEL = null; UI.INVHIDE.clear(); UI.INVT = S.SEL }
@@ -251,7 +274,9 @@ function patchMain(res: Res, tableHtml: string, keepScroll: boolean) {
   if (!keepScroll) tw.scrollTop = 0;
   $$('.crl', view).forEach(b => { b.innerHTML = crlInner(b.dataset.c as string) });
   drawCharts(res, true);
-  sizeTable(); vPaint(true);
+  // check C1207-H05: the body mainTable drew already holds the rows in view (a new filter starts at the top, renderMain):
+  // drawn again only when it does not (a second parse of the whole window was a fifth of the drawing)
+  sizeTable(); vPaint();
 }
 /** the stocks row fills the window under the frozen header on a wide screen (the table alone since 2026-12-05) */
 function sizeTable() {
@@ -267,9 +292,11 @@ const SIG = { sc: '', cd: '' };
     kept by a light drawing after a theme change would keep the old theme's colours (the user 2026-12-06: light, dark,
     light again left the cost card dark); the theme is part of every kept chart's signature */
 const themeSig = () => document.documentElement.dataset.theme ?? '';
-function drawCharts(res: Res = result(), light = false) {
+function drawCharts(res: Shown = shown(), light = false) {
   if (UI.COLL.charts) { chartsStale = true; return }
   chartsStale = false;
+  // check C1207-H03, H04: the scatter and the cards keep the figures shown, marked pending, while new ones are read
+  $('.rowA', view)?.classList.toggle('pend', !!res.stale);
   const sc = $('#sc', view), scn = $('#scn', view); if (!sc || !scn) return;
   const sig = res.waiting ?? res.failed?.message ?? `${themeSig()}|${res.mode}|${UI.TOP}|${res.rows.map(r => `${r.t}:${r.val}:${r.dpt}:${r.n}`).join(',')}`;
   if (!light || sig !== SIG.sc || !$(':scope > svg', sc)) {
@@ -278,10 +305,10 @@ function drawCharts(res: Res = result(), light = false) {
     else drawScatter(sc, res.rows, res.mode, scn);
   } else scattersSelect();
   // a light drawing shows the table and the scatter first; the cards (two charts) a frame later
-  if (light) afterPaint(() => drawCards(result(), true)); else drawCards(res);
+  if (light) afterPaint(() => drawCards(shown(), true)); else drawCards(res);
 }
 /** the selected stock's two cards (the cost card and the inventory card) */
-function drawCards(res: Res = result(), light = false) {
+function drawCards(res: Res = shown(), light = false) {
   if (UI.COLL.charts) { chartsStale = true; return }
   const trap = $('#trap', view), inv = $('#invc', view); if (!trap || !inv) return;
   // the period's figures still coming (or not readable): the cards say so, never "no stock" (D-12)
@@ -303,8 +330,8 @@ function wireCards() {
 }
 /** the table's clicks and keys, on its box (the table inside may be drawn again: a sort) */
 function wireTable(tw: HTMLElement) {
-  const curDir = () => (UI.SORT.k ? UI.SORT.dir : result().mode === 'uw' ? 1 : -1);
-  const sortBy = (k: string) => { if ((UI.SORT.k || 'unr') === k) UI.SORT = { k, dir: -curDir() }; else UI.SORT = { k, dir: ASC_FIRST(k, result().mode === 'uw') ? 1 : -1 }; redrawTable(); ($(`#mt th[data-k="${CSS.escape(k)}"]`, view) as HTMLElement)?.focus() };
+  const curDir = () => (UI.SORT.k ? UI.SORT.dir : shown().mode === 'uw' ? 1 : -1);
+  const sortBy = (k: string) => { if ((UI.SORT.k || 'unr') === k) UI.SORT = { k, dir: -curDir() }; else UI.SORT = { k, dir: ASC_FIRST(k, shown().mode === 'uw') ? 1 : -1 }; redrawTable(); ($(`#mt th[data-k="${CSS.escape(k)}"]`, view) as HTMLElement)?.focus() };
   // a row pressed: its stock's data is asked for at once, a click's worth before the click (the user 2026-12-06: "klik
   // ticker ... lama munculnya chart"); the click asks for the same stock (only a press dragged away reads one not opened)
   tw.addEventListener('pointerdown', e => { const tr = (e.target as HTMLElement).closest('#mt tbody tr[data-t]') as HTMLElement | null; if (tr && e.button === 0) loadStock(tr.dataset.t as string) });
@@ -332,7 +359,7 @@ function wireTable(tw: HTMLElement) {
 /** the table drawn again in its box (a sort): its scroll and the page around it stay */
 function redrawTable() {
   const old = $('#mt', view); if (!old) return;
-  const tpl = document.createElement('template'); tpl.innerHTML = mainTable(result());
+  const tpl = document.createElement('template'); tpl.innerHTML = mainTable(shown());
   const nt = tpl.content.querySelector('#mt'); if (nt) old.replaceWith(nt);
   vPaint();
 }
@@ -370,7 +397,7 @@ function groupToggled(key: string) {
   const [scope, id] = [key.slice(0, key.indexOf(':')), key.slice(key.indexOf(':') + 1)];
   fwGroup(scope, id);
   if (scope === 'trap' && !UI.COLL.charts && $(`#trap .lgh[data-gid="${CSS.escape(id)}"]`, view)) {
-    const res = result(), r = res.rows.find(x => x.t === S.SEL) ?? null;
+    const res = shown(), r = res.rows.find(x => x.t === S.SEL) ?? null;
     renderTrap($('#trap', view) as HTMLElement, r, r ? detail(r.t) : null); wireCards();
   }
 }
@@ -378,7 +405,7 @@ function groupToggled(key: string) {
 function groupsChanged() { drawCards(); if (FW) fwDraw() }
 /** the inventory chart's pick or hidden layers: its card and its window */
 function invChanged() {
-  const res = result(), r = res.rows.find(x => x.t === S.SEL) ?? null, inv = $('#invc', view);
+  const res = shown(), r = res.rows.find(x => x.t === S.SEL) ?? null, inv = $('#invc', view);
   if (inv && !UI.COLL.charts && !res.waiting && !res.failed) { renderInv(inv, r, r ? detail(r.t) : null); wireCards() }
   if (FW?.id === 'inv') fwDraw();
 }
@@ -419,7 +446,7 @@ const busy = () => searchOpen() || menuOpen() || rsOpen() || !!document.querySel
     stock window open, a pick switches the window to that stock and selects it on the page */
 function openPalette(seed: string) {
   const u = S.u; if (!u) return;
-  const listed = new Set(result().rows.map(r => r.t));
+  const listed = new Set(shown().rows.map(r => r.t));
   openSearch(seed, {
     stocks: [...u.info.values()].map(i => ({ t: i.t, name: i.name, sector: i.sector })), listed: t => listed.has(t), logo,
     pick: t => {

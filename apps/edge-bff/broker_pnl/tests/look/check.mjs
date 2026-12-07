@@ -1398,6 +1398,128 @@ await step('E2 a stock that cannot be read: its cards say so with Try again (D-1
   must(/could not be read/.test(await text('#trap')) && await page.locator('#trap [data-retry-stock]').count() === 1, await text('#trap'));
 });
 
+/* ---------- CK: the fix round of check C1207 (2026-12-07) ---------- */
+const view = () => page.evaluate(() => ({ rows: document.querySelectorAll('#mt tbody tr[data-t]').length, pend: !!document.querySelector('#mt.pend'),
+  head: document.querySelector('#stk .ttl-s')?.textContent ?? '', rail: document.querySelector('.crl[data-c="stocks"] .rc')?.textContent ?? '',
+  dots: document.querySelectorAll('#sc svg circle').length, trap: document.querySelector('#trap .card-h h3')?.textContent ?? '', nt: document.querySelector('.tb .nt')?.textContent ?? '',
+  sel: document.querySelector('#mt tbody tr.on')?.dataset.t ?? null }));
+await step('CK1 C1207-H02, H04: while a period is read the table, the scatter and the cards keep their figures, marked pending, with the selection; then the new ones, the selection kept', async () => {
+  await open(1440, 'light', { query: 'fileslow=700', wait: 1800 });
+  const r = await rows(); await page.click(`#mt tr[data-t="${r[2]}"] td:nth-child(3)`); await settle(300);
+  const t = await sel();
+  await page.click('.tb .seg[data-f="per"] button[data-v="1M"]'); await settle(200);
+  const mid = await view();
+  must(mid.rows > 0 && mid.pend && /^Showing 3M \(\d+ stocks\) while 1M is read/.test(mid.head) && mid.rail !== '0' && mid.dots > 0 && !/No stock selected/.test(mid.trap) && mid.sel === t,
+    'while 1M was read: ' + JSON.stringify(mid));
+  must(/while 1M is read/.test(mid.nt), 'no status line while 1M is read: ' + mid.nt);
+  await shot('ck1-pending');
+  await settle(1200);
+  const end = await view();
+  must(!end.pend && /in 1M/.test(end.head) && end.sel === t && !end.nt, `after 1M: ${JSON.stringify(end)} (selected ${t} before)`);
+});
+await step('CK2 C1207-H02: a filter that leaves no row keeps the selection, which comes back with the rows', async () => {
+  await open(1440);
+  const r = await rows(); await page.click(`#mt tr[data-t="${r[3]}"] td:nth-child(3)`); await settle(300);
+  const t = await sel();
+  // the Universe filter: a sector AND an industry of another sector leave no stock (the beta's case: Accumulation "Net buy"
+  // at the default filters)
+  await page.click('.tb .unb'); await settle(200);
+  await page.locator('.pku input[value="sector:Financials"]').check(); await page.locator('.pku input[value="industry:Coal"]').check(); await settle(100);
+  await page.click('.pku .pk-ok'); await settle(600);
+  must(!(await rows()).length, 'the filter left rows');
+  await page.click('.tb .unx'); await settle(600);
+  must((await rows()).length > 0 && (await sel()) === t, `after a filter with no row and its clear the selection is ${await sel()}, not ${t}`);
+});
+await step('CK3 C1207-H03: a Custom period being computed never says 0 stocks; the figures shown are kept, marked pending', async () => {
+  await open(1440, 'light', { query: 'fileslow=1200', wait: 2200 });
+  await page.click('.seg[data-f="per"] button[data-v="CUS"]'); await settle(150);
+  const [a, b] = await page.locator('.cusp input').all();
+  await a.fill('2026-09-01'); await b.fill('2026-10-15'); await page.click('.cusp [data-a="ok"]'); await settle(300);
+  const mid = await view();
+  must(mid.rows > 0 && mid.pend && /^Showing 3M \(\d+ stocks\) while 1 Sep – 15 Oct is read/.test(mid.head) && mid.rail !== '0' && !/^0 stocks/.test(mid.head), 'while the Custom period was computed: ' + JSON.stringify(mid));
+  await settle(1800);
+  const end = await view();
+  must(!end.pend && end.rows > 0 && /in 1 Sep – 15 Oct/.test(end.head), 'after the Custom period: ' + JSON.stringify(end));
+});
+await step('CK4 C1207-H04: the depth window keeps its list and scatter, marked pending, while its own period is read', async () => {
+  await open(1440, 'light', { query: 'fileslow=700', wait: 1800 });
+  await page.click('#depth .fwx[data-fw="depth"]'); await settle(600);
+  const n0 = await page.locator('.fw table[data-tb="depth"] tbody tr[data-id]').count();
+  await page.click('.fw .fw-k .seg[data-f="per"] button[data-v="1M"]'); await settle(200);
+  const mid = await page.evaluate(() => ({ rows: document.querySelectorAll('.fw table[data-tb="depth"] tbody tr[data-id]').length, pend: !!document.querySelector('.fw .fw-c.pend'), dots: document.querySelectorAll('#scW svg circle').length, sub: document.querySelector('.fw .fw-dt span')?.textContent ?? '' }));
+  must(n0 > 0 && mid.rows > 0 && mid.pend && mid.dots > 0 && /while 1M is read/.test(mid.sub), 'the depth window while 1M was read: ' + JSON.stringify(mid));
+  await settle(1200);
+  must(!(await page.locator('.fw .fw-c.pend').count()) && /1M/.test(await text('.fw .fw-dt span')), 'the depth window after 1M: ' + await text('.fw .fw-dt span'));
+});
+await step('CK5 C1207-H07: after a period, an Investor or a stock picked in a window, the focus stays in the window on that control', async () => {
+  await open(1440, 'light', { hash: '#/stock/AAAA', wait: 1500 });
+  const act = () => page.evaluate(() => { const a = document.activeElement; return { inWin: !!a?.closest('.fw'), tag: a?.tagName, v: a?.dataset?.v ?? null, f: a?.closest('[data-f]')?.dataset.f ?? null, wper: !!a?.closest('.wper'), box: !!a?.closest('.fw-sq') } });
+  await page.click('.fw .wper button[data-v="1M"]'); await settle(400);
+  let a = await act(); must(a.inWin && a.wper && a.v === '1M', 'after the window\'s 1M: ' + JSON.stringify(a));
+  await page.click('.fw .fw-k .seg[data-f="typ"] button[data-v="D"]'); await settle(400);
+  a = await act(); must(a.inWin && a.f === 'typ' && a.v === 'D', 'after the window\'s Domestic: ' + JSON.stringify(a));
+  await page.click('.fw .fw-sq'); await settle(150); await page.keyboard.type('BBBB'); await settle(150); await page.keyboard.press('Enter'); await settle(800);
+  a = await act(); must(/^BBBB/.test(await text('.fw .fw-tt')) && a.inWin && a.box, 'after the stock pick: ' + JSON.stringify(a));
+});
+await step('CK6 C1207-H01: at 390 px the note of a group that nets out sits in its pane, under its title and over the dates', async () => {
+  for (const w of [390, 1440]) {
+    await open(w, 'light', { query: 'cleared=AAAA', hash: '#/stock/AAAA', wait: 1500 });
+    const g = await page.evaluate(() => {
+      const fl = document.querySelector('.fw .lw-flat:not([hidden])'), sp = fl?.firstElementChild, pt = document.querySelector('.fw .lw-pt'), xt = [...document.querySelectorAll('.fw .lw-c table tr:last-child')].map(x => x.getBoundingClientRect())[0];
+      if (!fl || !sp || !pt) return null;
+      const f = fl.getBoundingClientRect(), s = sp.getBoundingClientRect(), p = pt.getBoundingClientRect();
+      return { text: sp.textContent, fTop: f.top, fBot: f.bottom, sTop: s.top, sBot: s.bottom, sH: s.height, ptBot: p.bottom, axis: xt ? xt.top : null };
+    });
+    must(g && g.sTop >= g.ptBot - 0.5 && g.sBot <= g.fBot + 0.5 && (g.axis == null || g.sBot <= g.axis + 0.5), `${w} px: the note runs out of its pane: ${JSON.stringify(g)}`);
+    must(w === 390 ? /^Nets to 0 lots/.test(g.text) : /^Every broker-side together/.test(g.text), `${w} px: the note ${g.text}`);
+    await shot(`ck6-${w}`);
+  }
+});
+await step('CK7 C1207-H09: a matrix cell\'s card names the day\'s change and the lots held that day', async () => {
+  await open(1440, 'light', { hash: '#/stock/AAAA', wait: 1500 });
+  const cell = page.locator('.fw table[data-tb="stockM"] tbody tr[data-id] td.fw-dc').last();
+  await cell.hover(); await settle(200);
+  const tip = await text('.fw .mx-tip');
+  must(/Change in lots held/.test(tip) && /Lots held that day/.test(tip) && !/^Lots held -/.test(tip), 'the card: ' + tip);
+});
+await step('CK8 C1207-H11: on a phone a window\'s "How to read" is one line that opens on a tap; wider, the note as before', async () => {
+  await open(390);
+  await page.click('#depth .fwx[data-fw="depth"]'); await settle(800);
+  const f = await page.evaluate(() => { const f = document.querySelector('.fw .fw-f'); return { h: f.getBoundingClientRect().height, closed: !!f.querySelector('details.fw-rd:not([open])') } });
+  must(f.closed && f.h < 50, 'the phone\'s note: ' + JSON.stringify(f));
+  await page.click('.fw .fw-rd summary'); await settle(200);
+  must(await page.locator('.fw .fw-rd[open]').count() === 1, 'a tap did not open the note');
+  await shot('ck8-390-open');
+  await open(1440);
+  await page.click('#depth .fwx[data-fw="depth"]'); await settle(800);
+  must(!(await page.locator('.fw .fw-rd').count()) && /^How to read\./.test(await text('.fw .fw-f')), 'the wide note: ' + await text('.fw .fw-f'));
+});
+await step('CK9 C1207-H12: the sizer rows of the 849-stock table ask for no logo image', async () => {
+  logoAsks.length = 0;
+  await open(1440, 'light', BIG);
+  const z = await page.evaluate(() => ({ img: document.querySelectorAll('#mt tr.vsz img').length, named: document.querySelectorAll('#mt tr.vsz [data-t]').length, sizer: document.querySelectorAll('#mt tr.vsz').length }));
+  must(z.sizer === 2 && !z.img && !z.named, 'the sizer rows: ' + JSON.stringify(z));
+  const drawn = new Set(await rows()), asked = new Set(logoAsks);
+  must([...asked].every(t => drawn.has(t) || /^[A-L]{4}$/.test(t)), 'logos asked for rows not drawn: ' + [...asked].filter(t => !drawn.has(t)).slice(0, 8).join(','));
+});
+await step('CK10 C1207-G04: a stock whose broker basis is open in the period is marked beside its ticker, named in the notes and in its window', async () => {
+  await open(1440);
+  // the fixture's meta: DDDD's bonus share pending (ex inside 3M, not 20D); HHHH's rights issue unresolved (6M and YTD)
+  const tag = t => page.locator(`#mt tr[data-t="${t}"] .bso`).count();
+  must(await tag('DDDD') === 1 && !(await tag('HHHH')) && !(await tag('AAAA')), `3M: DDDD ${await tag('DDDD')}, HHHH ${await tag('HHHH')}`);
+  must(/bonus share ex .* \(pending\)/.test(await page.locator('#mt tr[data-t="DDDD"] .bso').getAttribute('title')), 'the mark\'s tooltip');
+  await page.locator('#mt tr[data-t="DDDD"]').scrollIntoViewIfNeeded(); await shot('ck10-table');
+  const notes = await page.locator('.pill.dnote').getAttribute('title');
+  must(/Broker basis open .*DDDD bonus share ex .*pending.*HHHH rights issue ex .*unresolved/.test(notes), 'the notes: ' + notes);
+  await seg('per', '20D');
+  must(!(await tag('DDDD')), 'DDDD is marked in 20D, after its ex date');
+  await seg('per', '6M');
+  must(await tag('DDDD') === 1 && await tag('HHHH') === 1, '6M: both open actions inside');
+  await page.evaluate(() => { location.hash = '#/stock/DDDD' }); await settle(1500);
+  must(/Broker basis open in this period: bonus share ex/.test(await text('.fw .fw-tbn.bsn')), 'the stock window does not say it');
+  await shot('ck10-window');
+});
+
 await ctx?.close(); await browser.close(); local.srv.close();
 console.log(done.join('\n'));
 if (fails.length) { console.log(`\n${fails.length} failed:\n` + fails.join('\n')); process.exit(1) }

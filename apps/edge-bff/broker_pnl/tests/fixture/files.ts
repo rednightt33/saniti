@@ -18,7 +18,16 @@ export function makeMeta(bundles: Record<string, StockBundle>, stocks: string[][
   const ytd = sessions.findIndex(d => d.slice(0, 4) === AS_OF.slice(0, 4));
   const periods = M.PRESETS.map(key => { const s0 = key === 'YTD' ? ytd : n - LEN[key]; return { key, from: sessions[s0], sessions: n - s0 } });
   return { schema_version: 1, as_of: AS_OF, periods, sessions, stocks: stocks.map(([t, name, sector, industry]) => ({ t, name, sector, industry })), brokers: [...BROKERS], notes: null,
-    lists: makeLists(stocks.map(x => x[0])) };
+    lists: makeLists(stocks.map(x => x[0])), basis: makeBasis(bundles, sessions) } as Meta;
+}
+/** broker_pnl-meta `basis` (the publisher's basis decisions): the stocks' own (their stock answers' blocks) and two made-up
+    open ones (check C1207-G04): DDDD's bonus share pending, its ex date inside 3M and before 20D; HHHH's rights issue
+    unresolved, before every period but YTD and 6M */
+export function makeBasis(bundles: Record<string, StockBundle>, sessions: string[]) {
+  const rows: unknown[][] = [], n = sessions.length;
+  for (const t of Object.keys(bundles).sort()) { const b = bundles[t].basis as any; if (b) b.ex.forEach((ex: string, k: number) => rows.push([t, ex, b.type[k], b.factor[k], b.status[k], b.decided?.[k] ?? null])) }
+  rows.push(['DDDD', sessions[n - 40], 'BONUS_SHARE', 1, 'pending', null], ['HHHH', sessions[n - 100], 'RIGHT_ISSUE', 1, 'unresolved', sessions[n - 80]]);
+  return { columns: ['t', 'ex', 'type', 'factor', 'status', 'decided'], rows };
 }
 /** broker_pnl-meta `lists` (the publisher's index lists): three made-up memberships of the fixture's stocks (the names are
     the IDX lists' kind of name; the members are invented), one list as of an older round */

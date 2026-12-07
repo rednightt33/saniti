@@ -291,6 +291,30 @@ describe('check C1207-G03: a broker-side left with float dust lots is flat', () 
   });
 });
 
+/* ---------- check C1207-G04: the stocks whose broker basis is open are named ---------- */
+describe('check C1207-G04: the open broker-basis actions of the meta', () => {
+  const block = { columns: ['t', 'ex', 'type', 'factor', 'status', 'decided'], rows: [
+    ['FORU', '2026-09-22', 'RIGHT_ISSUE', 1, 'unresolved', '2026-10-13'], ['VKTR', '2026-10-07', 'STOCK_SPLIT', 1, 'unresolved', null],
+    ['MGLV', '2026-11-03', 'BONUS_SHARE', 1, 'pending', null], ['BBCA', '2026-06-02', 'STOCK_SPLIT', 5, 'terms', '2026-06-20'], ['BBRI', '2026-05-02', 'STOCK_SPLIT', 1, 'same', '2026-05-20'],
+    ['FORU', '2026-03-02', 'BONUS_SHARE', 1, 'pending', null]] };
+  it('keeps the pending and unresolved actions by stock, by ex date, read by the column names (a decided basis is not open)', () => {
+    const o = M.openBasis(block);
+    expect([...o.keys()].sort()).toEqual(['FORU', 'MGLV', 'VKTR']);
+    expect(o.get('FORU')?.map(b => b.ex)).toEqual(['2026-03-02', '2026-09-22']);
+    expect(M.openBasis({ columns: ['status', 'ex', 't'], rows: [['pending', '2026-01-05', 'AAAA']] }).get('AAAA')?.[0].ex).toBe('2026-01-05');
+    expect(M.openBasis(null).size).toBe(0); expect(M.openBasis({ rows: 3 }).size).toBe(0);
+    expect(M.universe({ schema_version: 1, as_of: '2026-11-09', periods: [], sessions: [], stocks: [{ t: 'FORU', name: 'F', sector: 'S', industry: null }], brokers: [], basis: block } as Meta).open.get('VKTR')?.[0].status).toBe('unresolved');
+  });
+  it('an action falls in a period when its ex date is after the period\'s first session and on or before its last', () => {
+    const o = M.openBasis(block);
+    expect(M.openIn(o.get('FORU'), '2026-08-11', '2026-11-09').map(b => b.ex)).toEqual(['2026-09-22']);   // 3M: FORU mixes two bases
+    expect(M.openIn(o.get('FORU'), '2026-10-13', '2026-11-09')).toEqual([]);                              // 20D: after its ex date
+    expect(M.openIn(o.get('VKTR'), '2026-10-07', '2026-11-09')).toEqual([]);                              // from the ex date on: one basis
+    expect(M.openIn(o.get('MGLV'), '2026-10-13', '2026-11-03')).toHaveLength(1);                          // the ex date the last session
+    expect(M.openIn(undefined, '2026-01-01', '2026-12-31')).toEqual([]);
+  });
+});
+
 describe('an up session is a group net of at least 1 rupiah (UD131, ERRORS M593)', () => {
   it('a float zero, a fraction of a rupiah and a negative net are not up; 1 rupiah and more are', () => {
     expect(M.UP_MIN_NET).toBe(1);

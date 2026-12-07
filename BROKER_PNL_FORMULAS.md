@@ -423,7 +423,13 @@ oleh service `apps/broker-pnl-worker`, tanpa PostgreSQL per permintaan:
 - Harga rata-rata adalah harga rata-rata sisi bersih per hari, bukan setiap transaksi; biaya transaksi tidak dihitung.
 - Angka "potensial": bukan laba yang dibukukan broker.
 - Aksi korporasi `pending`/`unresolved` (catatan `basis_open` di meta) belum disesuaikan: rata-rata di sekitar tanggal
-  ex bisa berbeda basis dengan penutupan.
+  ex bisa berbeda basis dengan penutupan. Sejak cek C1207-G04 halaman **menyebut sahamnya**: catatan data di kepala
+  halaman mendaftar setiap aksi terbuka (saham, jenis, tanggal ex, status, dari blok `basis` file meta), dan tanda kecil
+  "Basis" di samping ticker (tabel Stocks dan daftar jendela Depth) muncul bila tanggal ex jatuh **di dalam** periode
+  (sesudah sesi pertamanya, sampai sesi terakhirnya): hanya di periode itu baris sebelum dan sesudah ex tercampur dua
+  basis. Jendela saham menulis "Broker basis open in this period: …" di jalurnya. Contoh beta 7 Des 2026: FORU (rights
+  issue, ex 22 Sep, unresolved) bertanda di 3M, 6M dan YTD, tidak di 20D dan 1M (ex sebelum sesi pertamanya). Deteksi
+  basisnya sendiri dikerjakan terpisah (cek C1207, FX-D).
 - **Up share: hari naik minimal Rp1** (keputusan user UD131, 2026-12-06: "hari baru dihitung naik kalau beli bersihnya
   minimal Rp1"; ERRORS M593). Up share menghitung sesi ketika kelompok broker membeli bersih paling sedikit Rp1. Alasannya:
   bila kelompoknya semua broker-side sebuah saham dan semua transaksi hari itu terjadi di satu harga, jumlahnya tepat

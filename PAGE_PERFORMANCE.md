@@ -78,6 +78,21 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
   older data until reloaded (the user, 2026-12-06: "No need for now").
 - **Real time:** the architecture is batch (scheduled publications), not streaming; see the conversation of 2026-12-06.
 
+- **Broker P&L, a Custom period (check C1207-H03, measured on the beta 2026-12-07):** 2.2-3.0 s to the figures even when
+  the broker-pnl-worker already holds the answer, over the 1 s of a worker filter. The cost is the answer's size: every
+  broker-side of every stock with its 63 daily values, 25-30 MB of JSON (54,349 rows for 11 Aug - 9 Nov); edge-bff scans
+  and gzips it on every request (about 0.3 s), the browser downloads several MB and parses the 30 MB. The page now keeps
+  the figures shown, marked pending, while it computes (no "0 stocks"). Proposal for the user: the worker answers the
+  per-stock figures of the page's filters for a Custom range (the aggregate's shape, about 0.4 MB), as it does for a
+  preset period; it is a new route of the worker, edge-bff and the page.
+- **Broker P&L, a period change on the beta (check C1207-H04, 2026-12-07):** a stocks file is 336-375 KB (gzip) and took
+  190-230 ms to read from a remote client, so with the page's own 80-100 ms a first read of a period crosses the 250 ms
+  budget by the network alone. The page now reads the period's files when its button is pressed (pointerdown, rule 7)
+  and keeps the old figures, marked pending, until the new ones are drawn (no empty table, scatter or cards).
+- **Broker P&L, a local filter's drawing (check C1207-H05, 2026-12-07, this sandbox, 849 stocks):** the table's sizer
+  rows went from up to 34 rows to 2 and its body is no longer drawn twice: the drawing's steps went from about 106 to 81
+  ms, Show (look check V4) from 179 to 164 ms. The patch of the table (its HTML parsed, about 45 ms) is the largest step
+  left.
 - **The design system's new-page guide** (`.claude/skills/edge-design-system/reference/new-page.md`) does not point here
   yet; that change rebuilds its claude.ai copy (its README) and is done with the next design-system change.
 

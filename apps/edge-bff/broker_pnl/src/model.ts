@@ -399,7 +399,7 @@ const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : N
 const at = (row: unknown[], k: number | undefined) => (k === undefined || k < 0 ? null : row[k]);
 /** lists: the index lists of the meta (null: the publication has none, an older one or the lists could not be read);
     member: per ticker the codes of the lists it is in */
-export interface Universe { info: Map<string, StockInfo>; brokers: string[]; keys: string[]; lists: StockLists | null; member: Map<string, Set<string>> }
+export interface Universe { info: Map<string, StockInfo>; brokers: string[]; keys: string[]; lists: StockLists | null; member: Map<string, Set<string>>; open: Map<string, OpenBasis[]> }
 /** one index list of broker_pnl-meta `lists` (the publisher's, from the Terminal's stock lists): its code, its name, the
     date its members are as of, and its members among the page's stocks */
 export interface StockList { code: string; name: string; as_of: string | null; tickers: string[] }
@@ -418,15 +418,36 @@ export function stockLists(block: unknown): StockLists | null {
   }
   return { as_of: typeof b.as_of === 'string' ? b.as_of : lists.reduce<string | null>((m, l) => (l.as_of && (!m || l.as_of > m) ? l.as_of : m), null), lists };
 }
-/** the stocks and broker-sides of the meta file (UD119: common stocks; a name through the display rule, UD71), and its
-    index lists */
+/** a corporate action whose broker basis is open (check C1207-G04): the publisher's basis decision is `pending` or
+    `unresolved`, so the walk reads its stock's lots and prices before the ex date unscaled (factor 1) */
+export interface OpenBasis { t: string; ex: string; type: string; status: string }
+export const OPEN_BASIS = ['pending', 'unresolved'] as const;
+/** the meta's `basis` block ({columns: [t, ex, type, factor, status, decided], rows}) read by its column names: per
+    stock its open actions, by ex date; empty when the block is absent or not that shape */
+export function openBasis(block: unknown): Map<string, OpenBasis[]> {
+  const b = block as { columns?: unknown; rows?: unknown } | null, out = new Map<string, OpenBasis[]>();
+  if (!b || !Array.isArray(b.columns) || !Array.isArray(b.rows)) return out;
+  const c = cols(b as Columnar);
+  for (const r of b.rows as unknown[][]) {
+    const t = at(r, c.t), ex = at(r, c.ex), st = at(r, c.status), ty = at(r, c.type);
+    if (typeof t !== 'string' || typeof ex !== 'string' || !(OPEN_BASIS as readonly unknown[]).includes(st)) continue;
+    (out.get(t) ?? out.set(t, []).get(t) as OpenBasis[]).push({ t, ex, type: typeof ty === 'string' ? ty : '', status: st as string });
+  }
+  out.forEach(l => l.sort((x, y) => (x.ex < y.ex ? -1 : x.ex > y.ex ? 1 : 0)));
+  return out;
+}
+/** the open actions that fall inside a period: an ex date after its first session and on or before its last, so the
+    period walks rows on both sides of it on two bases (before the first session, or after the last: one basis) */
+export const openIn = (list: readonly OpenBasis[] | undefined, from: string, to: string) => (list ?? []).filter(b => b.ex > from && b.ex <= to);
+/** the stocks and broker-sides of the meta file (UD119: common stocks; a name through the display rule, UD71), its
+    index lists, and the stocks whose broker basis is open (check C1207-G04) */
 export function universe(meta: Meta): Universe {
   const info = new Map<string, StockInfo>();
   for (const s of meta.stocks ?? []) if (s && typeof s.t === 'string') info.set(s.t, { t: s.t, name: companyName(s.name ?? null) || s.t, sector: s.sector || '—', industry: s.industry ?? null });
   const brokers = [...new Set((meta.brokers ?? []).filter(b => typeof b === 'string'))].sort();
   const lists = stockLists((meta as { lists?: unknown }).lists), member = new Map<string, Set<string>>();
   for (const l of lists?.lists ?? []) for (const t of l.tickers) (member.get(t) ?? member.set(t, new Set()).get(t) as Set<string>).add(l.code);
-  return { info, brokers, keys: brokers.flatMap(b => [`${b}-D`, `${b}-F`]), lists, member };
+  return { info, brokers, keys: brokers.flatMap(b => [`${b}-D`, `${b}-F`]), lists, member, open: openBasis((meta as { basis?: unknown }).basis) };
 }
 
 /* ================= the Universe filter: sector, industry, index (the user 2026-12-06) ================= */

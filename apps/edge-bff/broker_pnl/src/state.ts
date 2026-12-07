@@ -32,7 +32,8 @@ export const hooks = {
   /** a page filter set (the filter bar or a window's strip: filters.ts) and the page's Custom period */
   setF: (_k: keyof M.Filters, _v: unknown) => {}, setCustom: (_r: { from: string; to: string }) => {},
 };
-type Load<T> = { v?: T; err?: PnlError; busy?: boolean };
+/** a read kept for the life of the page; `loud`: its arrival redraws the page (a drawing waits for it) */
+type Load<T> = { v?: T; err?: PnlError; busy?: boolean; loud?: boolean };
 
 export const S = {
   api: null as unknown as PnlApi,
@@ -143,11 +144,13 @@ export async function boot(api: PnlApi) {
   if (S.status === 'ready' && api.logos && api.logoSrc) { wireLogos(api.logoSrc); void api.logos().then(logosArrived, () => undefined) }
 }
 /** a read kept for the life of the page; its arrival redraws the page (`done`: what shows it alone, for a stock's data,
-    which no figure of the table or the scatter reads: the version stays, the stock's cards and windows are drawn) */
-function load<T>(map: Map<string, Load<T>>, key: string, get: () => Promise<T>, done?: () => void) {
-  const e = map.get(key); if (e && (e.v !== undefined || e.busy || e.err)) return e;
-  const x: Load<T> = { busy: true }; map.set(key, x);
-  const arrived = () => { if (done) done(); else { S.version++; hooks.render(true) } };
+    which no figure of the table or the scatter reads: the version stays, the stock's cards and windows are drawn;
+    `quiet`: a read ahead of a press, check C1207-H04, which redraws nothing unless a drawing asked for it meanwhile) */
+function load<T>(map: Map<string, Load<T>>, key: string, get: () => Promise<T>, done?: () => void, quiet = false) {
+  const e = map.get(key);
+  if (e && (e.v !== undefined || e.busy || e.err)) { if (e.busy && !done && !quiet) e.loud = true; return e }
+  const x: Load<T> = { busy: true, loud: !done && !quiet }; map.set(key, x);
+  const arrived = () => { if (x.loud) { S.version++; hooks.render(true) } else if (done) done(); else S.version++ };
   get().then(v => { x.v = v; x.busy = false; arrived() },
     err => { x.err = err instanceof PnlError ? err : new PnlError('BROKER_PNL_UNAVAILABLE', W.err.unavailable, 0); x.busy = false; arrived() });
   return x;
@@ -158,7 +161,15 @@ export function retry(map: 'files' | 'agg' | 'custom' | 'stocks', key: string) {
   if (map === 'stocks') { hooks.stock(key); return }
   S.version++; hooks.render(true);
 }
-const file = <T>(name: string) => load(S.files as Map<string, Load<T>>, name, () => readFile<T>(S.api, name, S.index ?? undefined).then(r => { S.index = r.index; return r.doc }));
+const file = <T>(name: string, quiet = false) => load(S.files as Map<string, Load<T>>, name, () => readFile<T>(S.api, name, S.index ?? undefined).then(r => { S.index = r.index; return r.doc }), undefined, quiet);
+/** check C1207-H04: a period button pressed (pointerdown, a click's worth before the click; PAGE_PERFORMANCE rule 7: only
+    what the viewer is about to open) reads its files ahead: the stocks file, and the sides file when the filters `F`
+    need it. A preset only (a Custom period is asked on Apply) */
+export function prefetchPeriod(per: string, F: M.Filters = S.F) {
+  if (S.status !== 'ready' || !(M.PRESETS as readonly string[]).includes(per)) return;
+  file<StocksFile>(fileKey('stocks', per), true);
+  if (M.needsSides(F)) file<SidesFile>(fileKey('sides', per), true);
+}
 /** one stock's data on the page's sessions (the meta's: its window counts the period's sessions, not its price days,
     check C1207-G02) */
 export const loadStock = (t: string) => load(S.stocks, t, () => S.api.stock(t).then(b => ({ b, prep: M.prepareStock(b, S.meta?.as_of, S.meta?.sessions) })), () => hooks.stock(t));
@@ -229,6 +240,20 @@ export function result(F: M.Filters = S.F): Res {
   if (!waiting && dailyState !== 'wait') { if (memo.size >= 4) memo.delete(memo.keys().next().value as string); memo.set(key, res) }
   return res;
 }
+/** the result a view shows (check C1207-H03, H04): its filters' own once they are read; while they are read (a period's
+    file, a Custom period, a worker's answer), the last result the view showed, its `stale` the words of what is awaited
+    and `label` the period it covers, so the table, the scatter and the cards keep their figures, marked pending,
+    instead of emptying (and the table never says "0 stocks" for a period it is still computing). A failure is shown
+    as itself. `view`: 'page', or a window's id (fwOpen forgets a window's) */
+export type Shown = Res & { stale?: string | null; label?: string };
+const SHOWN = new Map<string, { res: Res; label: string }>();
+export function resultShown(view: string, F: M.Filters = S.F): Shown {
+  const res = result(F);
+  if (!res.waiting) { if (!res.failed) SHOWN.set(view, { res, label: perLabel(F) }); return res }
+  const old = SHOWN.get(view);
+  return old ? { ...old.res, stale: res.waiting, label: old.label } : res;
+}
+export const forgetShown = (view: string) => SHOWN.delete(view);
 /* ---- one stock under the page's filters (the cards, the side panel, the windows) ---- */
 export interface Detail { state: 'ready' | 'loading' | 'failed' | 'short'; r?: M.StockResult; prep?: M.StockPrep; bundle?: StockBundle; err?: PnlError }
 const dmemo = new Map<string, Detail>();

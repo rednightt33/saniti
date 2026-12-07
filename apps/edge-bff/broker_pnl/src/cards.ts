@@ -17,6 +17,17 @@ const esc = M.esc;
 export const XICON = '<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5L9 7M2.5 13.5L7 9" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 export const fwx = (id: string, label: string) => `<button class="fwx" type="button" data-fw="${id}" aria-label="${esc(W.win.expand(label))}" title="${W.win.expandTip}">${XICON}</button>`;
 export const bkTag = (p: { side: string; key: string }) => `<span class="bk ${p.side === 'D' ? 'd' : 'f'}">${esc(p.key)}</span>`;
+/** check C1207-G04: a stock's corporate actions whose broker basis is open and whose ex date falls inside the period (its
+    figures mix two bases), in words; '' when none */
+export function basisText(t: string, per: { from: string; to: string } | null | undefined): string {
+  if (!per) return '';
+  return M.openIn(S.u?.open.get(t), per.from, per.to).map(b => W.basis.action(b.type, M.fDY(b.ex), b.status)).join('; ');
+}
+/** its mark beside the stock's ticker (the Stocks table, the depth list) */
+export function basisTag(t: string, per: { from: string; to: string } | null | undefined): string {
+  const s = basisText(t, per);
+  return s ? `<span class="bso" title="${esc(W.basis.tip(s))}" aria-label="${esc(W.basis.tip(s))}">${W.basis.tag}</span>` : '';
+}
 export function sizeOf(el: Element): [number, number] { const r = el.getBoundingClientRect(); return [Math.max(10, Math.floor(r.width)), Math.max(10, Math.floor(r.height))] }
 /** sort headers of a card list: click, Enter or Space sorts; again reverses */
 export const sortHead = (st: { k: string; dir: number }, k: string, l: string, c = '') =>
