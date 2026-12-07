@@ -19689,5 +19689,27 @@ expandable table, boleh propose dalam HTML? Termasuk berkaitan dengan nomor 4 ya
   Buy days 60, Streak, Net buy 20D, Net ÷ value 20D; peringkat akumulasi di kotak angka; urutan "Most buy days" atau
   "Most accumulation (net buy)". Semua usulan lain disetujui ("Sudah ok dengan rekomendasi").
 
-**Status:** belum ada kode; desain jendela expand disetujui; build menunggu go user. Deploy menunggu perbaikan Terminal
+**Go build:** user 2026-12-07: "ok, sambil nunggu agen, mulai build Leaderboard". Bahan desain (tanpa HTML prototipe,
+yang menyimpan sesi login) di `verification/leaderboard/input/`, termasuk jendela expand yang disetujui.
+Keputusan dari tabel 14 saran (laporan 2026-12-07; user: "Sudah ok dengan rekomendasi"):
+- 1 ronde broker nanti: halaman tayang dengan data broker per tanggal terakhirnya, dan tanggalnya tertulis jelas.
+- 2 semua angka flow memakai tanggal data broker terakhir.
+- 3 b4/b5 satu baris per saham per hari per papan.
+- 4 sesuai jendela expand.
+- 5 empat kelas DB.
+- 6 grup Chosen dan kelas broker dihitung di broker-pnl-worker.
+- 7 jendela Custom dihitung tepat oleh worker.
+- 8 riwayat Nego/Cash 1 tahun + 60 sesi.
+- 9 z-score dan persentil minimal 60 pembanding.
+- 10 gross dari data asli.
+- 11 sisi asing/domestik dari tipe investor klien.
+- 12 tanggal = data terakhir tanpa pemilih, dan "Open in Terminal" dengan saham terpilih.
+- 13 jendela expand untuk sp-net, sp-cons, b4, b5.
+- 14 tanpa mode dummy; panel tanpa data menulis bahwa datanya menunggu.
+
+Pelaksanaan: dua agen (worktree terpisah), LB-DATA (publisher `leaderboard.py`, rute, worker, dokumen rumus, kontrak)
+dan LB-PAGE (aplikasi halaman). Tahap rilis tab: diusulkan seperti Broker P&L, yaitu released di `main` tanpa plan yang
+memegang `leaderboard.view`, sehingga hanya admin di beta yang melihatnya. Ini ditanyakan ke user sebelum deploy.
+
+**Status:** build berjalan. Deploy menunggu perbaikan Terminal
 (user: "once perbaikan terminal done, bisa kita deploy dulu nanti").

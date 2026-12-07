@@ -1,0 +1,240 @@
+{
+ "$id": "edge-leaderboard-flow-participants-nego-contract",
+ "version": "1.2 (extract: Flow · Participants · Nego + Cash)",
+ "status": {
+  "sx": "EXISTING (backend files overview-series / overview-meta / overview-day, schema 1)",
+  "ext": "PROPOSED — new backend output, needs backend agreement"
+ },
+ "delivery": "Provider answers { sx?, ext }. sx omitted = the page uses the overview files it already has. Unknown keys are ignored. Missing ext sections are allowed: panels that need them show 'Waiting for backend data' (no dummy).",
+ "conventions": {
+  "money": "rupiah, integer or float, not thousands",
+  "percent": "percentage points, e.g. 3.2 means 3.2 %, unless noted as share 0–1",
+  "missing": "null (never 0, never NaN)",
+  "per_stock_columns": "arrays in the same order as day.stocks.i (one value per stock of that day)",
+  "per_session_arrays": "arrays aligned to series.dates (300 sessions, oldest first); flow-date arrays aligned to series.flow.dates",
+  "dates": "YYYY-MM-DD, IDX trading days, Asia/Jakarta"
+ },
+ "sx": {
+  "series": {
+   "schema": "1",
+   "dates": "string[N]",
+   "index": "{IHSG, LQ45: number[N]}",
+   "sector": "{<sector>: number[N]}",
+   "above_ema50": "number[N]",
+   "above_ema200": "number[N]",
+   "breadth_n": "array[N]",
+   "flow": {
+    "dates": "string[F]",
+    "foreign_buy": "number[F]",
+    "foreign_sell": "number[F]",
+    "turnover": "number[F]"
+   }
+  },
+  "meta": {
+   "stocks": {
+    "ticker": "string[M]",
+    "name": "string[M]",
+    "sector": "string[M]"
+   },
+   "sectors": "object[]",
+   "market": "string",
+   "prices_through": "date",
+   "broker_through": "date"
+  },
+  "day": {
+   "date": "date (must be in series.dates)",
+   "index": "{IHSG, LQ45: {open, high, low, close, prior_close}}",
+   "volatility": "{window, value, rank_1y}",
+   "breadth": "{advancers, decliners, unchanged}",
+   "market": "{turnover, turnover_avg20, turnover_ratio, foreign_net_1d, foreign_net_10d, periods{1D,5D,1M,3M:{buy,sell,net,from}}}",
+   "stocks": {
+    "i": "int[n] index into meta.stocks",
+    "close": "number[n]",
+    "r1d": "number[n] %",
+    "r5d": "number[n] %",
+    "r1m": "number[n] %",
+    "size": "number[n] 20D average value traded (Rp)",
+    "above_ema50": "0|1[n]",
+    "above_ema200": "0|1[n]",
+    "fnet_1d": "number[n] Rp",
+    "fnet_5d": "number[n]",
+    "fnet_1m": "number[n]",
+    "fnet_3m": "number[n]"
+   }
+  },
+  "ind": "{ticker: industry}"
+ },
+ "ext": {
+  "schema": {
+   "type": "1"
+  },
+  "stocks": {
+   "fbuy_1d": {
+    "type": "number|null",
+    "unit": "Rp",
+    "def": "foreign gross buy, 1 session",
+    "panel": "f2"
+   },
+   "fsell_1d": {
+    "type": "number|null",
+    "unit": "Rp",
+    "panel": "f2"
+   },
+   "fbuy_5d": {
+    "type": "number|null",
+    "unit": "Rp",
+    "panel": "f2"
+   },
+   "fsell_5d": {
+    "type": "number|null",
+    "unit": "Rp",
+    "panel": "f2"
+   },
+   "top3_score_1d": {
+    "type": "number|null",
+    "unit": "% of total buy",
+    "def": "(Σ net of the 3 largest net-buying brokers − Σ |net| of the 3 largest net sellers) ÷ total buy value × 100",
+    "panel": "f3"
+   },
+   "top3_score_5d": {
+    "type": "number|null",
+    "panel": "f3"
+   },
+   "top3_score_10d": {
+    "type": "number|null",
+    "panel": "f3"
+   },
+   "top3_buyers": {
+    "type": "string[3]|null",
+    "def": "broker codes of the 3 largest net buyers (window of top3_score_5d)",
+    "panel": "f3"
+   },
+   "top3_sellers": {
+    "type": "string[3]|null",
+    "panel": "f3"
+   },
+   "foreign_z5": {
+    "type": "number|null",
+    "def": "z of the 5-session foreign net against the stock's own last 252 rolling 5-session values (sample SD)",
+    "panel": "f4 tag, Participants z (Foreign / Domestic)",
+    "derivable": "from daily.fnet"
+   },
+   "foreign_pctl5": {
+    "type": "number|null",
+    "unit": "0–100",
+    "def": "share of those 252 values below today's, × 100",
+    "derivable": "from daily.fnet"
+   },
+   "buyers_1d": {
+    "type": "integer|null",
+    "def": "number of brokers with net buy > 0, 1 session (k)",
+    "panel": "f5"
+   },
+   "cr3_1d": {
+    "type": "number|null",
+    "unit": "share 0–1",
+    "def": "net buy of the 3 largest net buyers ÷ total net buy of all net buyers",
+    "panel": "f5"
+   },
+   "inst_retail_20d": {
+    "type": "number|null",
+    "unit": "% of total buy",
+    "def": "(net of institution-heavy brokers − net of retail-heavy brokers) ÷ total buy × 100, 20 sessions",
+    "panel": "f6"
+   },
+   "inst_retail_5d": {
+    "type": "number|null",
+    "panel": "f6"
+   },
+   "inst_top_broker": {
+    "type": "string|null",
+    "def": "institution-heavy broker with the largest net",
+    "panel": "f6"
+   },
+   "inst_top_share": {
+    "type": "number|null",
+    "unit": "% (0–100)",
+    "def": "that broker's share of the institution-heavy net, %",
+    "panel": "f6"
+   }
+  },
+  "daily": {
+   "fnet": "{ticker: number[N]} foreign net per session (Rp) — f1 Custom; Participants p2/p5/p6/Most consistent buying and sector percentile (p3) for Foreign/Domestic; derivation of foreign_z5 / foreign_pctl5",
+   "fgross": "{ticker: number[N]} foreign gross buy per session — f2 Custom",
+   "tb3": "{ticker: number[N]} daily top-3 score — f3 Custom",
+   "ir": "{ticker: number[N]} daily institution-vs-retail score — f6 Custom"
+  },
+  "concentration": {
+   "<window '1'|'5'|'20'>": {
+    "k": "integer[n] buyers in the window",
+    "cr3": "number[n] share 0–1"
+   },
+   "panel": "f5 per window"
+  },
+  "groups": {
+   "<groupKey>": {
+    "market": {
+     "net": "number[F] group net per flow session",
+     "share": "number[F] (group buy + group sell) ÷ (2 × market turnover) × 100",
+     "buy": "number[F] group gross buy"
+    },
+    "stocks": {
+     "t": "string[g] tickers",
+     "n1": "number[g] net 1D",
+     "n5": "number[g]",
+     "n20": "number[g]",
+     "z5": "number[g]|null",
+     "pctl5": "number[g]|null"
+    },
+    "daily": {
+     "fnet": "{ticker: number[N]} the group's net per session"
+    }
+   },
+   "groupKey": "inv|brk|topN+rank|selectedCodes|cls — inv f|d|all, brk all|top|sel, rank gross|net, cls all|inst|ret. Example 'd|top|5gross||all', 'f|sel||AKBKZP|inst'. Foreign/Domestic with all brokers and all classes is derived from sx and never asked.",
+   "on_demand": "When the user picks a group ext does not carry, the page calls provider({need:{group}}) and merges ext.groups[group]."
+  },
+  "nonreg": {
+   "events": [
+    {
+     "date": "date in series.flow.dates",
+     "t": "ticker",
+     "board": "'nego'|'cash'",
+     "value": "number > 0 Rp",
+     "prem_pct": "number|null crossing price ÷ Regular close − 1 (%)",
+     "buyer": "broker code",
+     "seller": "broker code",
+     "buyer_foreign": "boolean",
+     "seller_foreign": "boolean"
+    }
+   ],
+   "panel": "b1–b6"
+  },
+  "brokers": {
+   "code": "string[] all broker codes (Brokers picker, Chosen)",
+   "name": "string[] broker names, same order as code (optional; shown next to the code in the picker)",
+   "type": "string[] 'foreign'|'domestic' per broker (READ since 1.2: colours the code in the picker, F/D on Nego crossings). Also accepted: side[] 'F'|'D' or foreign[] boolean. Missing: side taken from the crossings' buyer_foreign / seller_foreign (majority)",
+   "cls": "string[] 'inst'|'ret'|'mixed' per broker (READ since 1.2: Broker class on Nego + Cash; share of brokers per class scales the Participants preview). Missing in backend mode: Nego Broker class buttons are disabled"
+  },
+  "index": {
+   "status": "PROPOSED, not read yet",
+   "shape": "{ '<index code>': string[] tickers }, e.g. {'LQ45':[...], 'IDX30':[...]}",
+   "as_of": "date of the member lists",
+   "use": "Universe picker, Index column (hidden until present)"
+  }
+ },
+ "validation": "EdgeLeaderboard.validate(input) checks lengths, types, share ranges and known tickers; a failed check shows an error panel with the messages — nothing is drawn from dummy.",
+ "not_needed": {
+  "ext.bars": "Daily OHLC bars are not read by these three tabs. The page still accepts them (the full Leaderboard uses them), but this extract does not need them.",
+  "ext.stocks technical columns": "vol_ratio, vol_z, high52/60, low52, breakout60, adx14, cross10d, vol_change belong to the Technical / Cross-angle tabs and are not needed here."
+ },
+ "sx_used": {
+  "series.dates": "sessions",
+  "series.flow.dates/foreign_buy/foreign_sell/turnover": "P1 Foreign/Domestic, B6 Regular side, share of turnover",
+  "meta.stocks": "tickers, names, sectors",
+  "meta.prices_through / broker_through": "header pills",
+  "day.date, day.market.foreign_net_1d / periods": "header and reconciliation",
+  "day.stocks.i, close, r1d, r5d, r1m, size": "universe, liquidity filter, returns in tables",
+  "day.stocks.fnet_1d / fnet_5d / fnet_1m": "f1, f4, P1–P4 for Foreign/Domestic",
+  "ind": "industry when one sector is selected"
+ }
+}
