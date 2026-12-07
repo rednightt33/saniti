@@ -1,0 +1,46 @@
+/* EXEC-LEADERBOARD: the page's state (all in memory, as the prototype's: no browser storage, so no key in
+   shared/edge-session.ts STORAGE) and the data parts as they arrive. Global across tabs: Liquidity, Universe, the Custom
+   range and the selected stock; Investor, Brokers and Broker class are shared by Flow and Participants; Nego + Cash has its
+   own Board, Per stock at least, Brokers and Broker class (the prototype's LB-I07..LB-I16). */
+import type { Base, Cls, Custom, Group, Inv, NonReg, Series, Wait } from './types.ts';
+import type { Source } from './data.ts';
+import type { SortKey, Uni } from './model.ts';
+
+export type Tab = 'flow' | 'who' | 'blk';
+export type Part<T> = { ok: T } | Wait | { err: string } | null;      // null: loading
+export interface Who { inv: Inv; brk: 'all' | 'sel'; sel: string[]; cls: Cls }
+export interface Blk { board: 'all' | 'nego' | 'cash'; floor: number; brk: 'all' | 'sel'; sel: string[]; cls: Cls }
+
+/** each card's window (the prototype's defaults) */
+export const W0: Record<string, string> = {
+  f1: '1', f2: '1', f3: '5', f5: '1', f6: '20',
+  p1: '60', p2: '5', p3: '5', p4: '5', p5: '5', p6: 'buy',
+  b1: '60', b2: '5', b3: '5', b4: '5', b5: '5', b6: '5',
+};
+export const S = {
+  src: null as unknown as Source,
+  base: null as Part<Base>,
+  daily: null as Part<{ fnet: Series; close: Series }>,
+  nonreg: null as Part<NonReg>,
+  groups: new Map<string, Part<Group>>(),
+  customs: new Map<string, Part<Custom>>(),
+  tab: 'flow' as Tab,
+  gate: 5e8,
+  uni: { sec: [], ind: [], idx: [] } as Uni,
+  who: { inv: 'F', brk: 'all', sel: [], cls: 'all' } as Who,
+  blk: { board: 'all', floor: 1e9, brk: 'all', sel: [], cls: 'all' } as Blk,
+  w: { ...W0 },
+  view: { f1: 'tm' } as Record<string, string>,
+  /** the Custom range, broker dates (D-09: one meaning on every tab) */
+  cust: { from: '', to: '', fixed: false },
+  sel: null as string | null,
+  /** the tables' own sorts and searches, by table id */
+  sorts: new Map<string, SortKey[]>(),
+  q: new Map<string, string>(),
+  /** an open expand window: its panel id */
+  win: null as string | null,
+};
+/** whether the Flow/Participants group is Foreign or Domestic with every broker and class (read from the files) */
+export const baseGroup = (w: Who = S.who) => w.inv !== 'all' && w.brk === 'all' && w.cls === 'all';
+/** the hooks the page sets (app.ts): draw again after data arrives, a light selection update */
+export const hooks = { redraw: () => {}, select: (_t: string | null) => {} };

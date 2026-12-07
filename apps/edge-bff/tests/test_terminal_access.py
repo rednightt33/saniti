@@ -504,6 +504,9 @@ def test_every_terminal_forwarding_route_passes_the_guard(switched_off, store):
                        for p in ('index', 'file/{name}')},
                      ('POST', '/api/v1/broker_pnl/aggregate'), ('GET', '/api/v1/broker_pnl/stock/{ticker}'),
                      ('POST', '/api/v1/broker_pnl_lab/custom'),
+                     # EXEC-LEADERBOARD: its files and the Overview files it reads under leaderboard.view (its worker
+                     # routes call the broker-pnl-worker, never terminal-api)
+                     *{('GET', f'/api/v1/{f}/{p}') for f in ('leaderboard', 'leaderboard/overview') for p in ('index', 'file/{name}')},
                      *{('GET', f'/api/v1/examples/{t}/{p}') for t in examples.LATEST for p in ('index', 'file/{name}')}}
     assert unguarded(app) == []
     # a route that forgets the guard is found

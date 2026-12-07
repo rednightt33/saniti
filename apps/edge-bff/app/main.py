@@ -39,6 +39,7 @@ from .overview import Overview
 from .sector import Sector
 from .corp_actions import CorpActions
 from .broker_pnl import BrokerPnl
+from .leaderboard import Leaderboard
 from .watchlist import Watchlist
 from .radar import Radar
 from .examples import Examples
@@ -137,6 +138,11 @@ CORP_ACTIONS_APP = STATIC / 'corp_actions-app'
 # (apps/edge-bff/broker_pnl -> static/broker_pnl-app), the tab's frame; its data comes from /api/v1/broker_pnl (and the
 # beta's /api/v1/broker_pnl_lab) on this origin (app/broker_pnl.py), so the Corporate Actions page's policy
 BROKER_PNL_APP = STATIC / 'broker_pnl-app'
+# EXEC-LEADERBOARD (the user's go 2026-12-07: "ok, sambil nunggu agen, mulai build Leaderboard"): the built Leaderboard
+# page (apps/edge-bff/leaderboard -> static/leaderboard-app), the tab's frame on the beta only (the user 2026-12-07:
+# "Untuk leaderboard cukup di beta dulu for now"; principal.BETA_ONLY_PAGES); its data comes from /api/v1/leaderboard and
+# /api/v1/overview on this origin (app/leaderboard.py), so the Overview's policy (connect-src 'self')
+LEADERBOARD_APP = STATIC / 'leaderboard-app'
 # EXEC-WATCHLIST L5 (user go 2026-11-16): the built Watchlist page (apps/edge-bff/watchlist -> static/watchlist-app), the
 # Watchlist tab's frame; its lists come from /api/v1/watchlist/lists and its figures from /api/v1/watchlist (file)
 WATCHLIST_APP = STATIC / 'watchlist-app'
@@ -290,6 +296,7 @@ def create_app(settings=None, store=None, orc=None):
     sector = Sector(settings)                           # EXEC-SECTOR-ANALYSIS S3
     corp_actions = CorpActions(settings)                # EXEC-CORP-ACTION F4
     broker_pnl = BrokerPnl(settings)                    # EXEC-BROKER-PNL P4
+    leaderboard = Leaderboard(settings, overview)       # EXEC-LEADERBOARD (and the Overview files, under leaderboard.view)
     watchlist = Watchlist(settings, store)              # EXEC-WATCHLIST L3
     examples = Examples(store, overview, watchlist.files, sector=sector)   # 3e, the example mode (ERRORS M527)
     support = support_module.Support(settings, store)   # Phase 4, the contact-support panel (the user, 2026-11-22)
@@ -439,6 +446,7 @@ def create_app(settings=None, store=None, orc=None):
         await sector.aclose()
         await corp_actions.aclose()
         await broker_pnl.aclose()
+        await leaderboard.aclose()
         await watchlist.aclose()
         await support.aclose()
         await sender.aclose()
@@ -577,7 +585,7 @@ def create_app(settings=None, store=None, orc=None):
         # EXEC-ASK-BRANCH: the side chat frames EDGE inside EDGE, so only EDGE's own pages may frame it (another site
         # still cannot; frame-ancestors 'self' keeps the clickjacking guard). Re-check R2-19: the shell has no inline
         # script (static/edge-boot.js, static/edge-app.js), so script-src is 'self' alone, and form-action is 'self'
-        response.headers['Content-Security-Policy'] = TERMINAL_CSP if request.url.path.startswith('/terminal-app/') else BACKTEST_CSP if request.url.path.startswith('/backtest-app/') else WATCHLIST_CSP if request.url.path.startswith(('/watchlist-app/', '/radar-app/', '/corp_actions-app/', '/broker_pnl-app/', '/screener-app/')) else SCREENER_CSP if request.url.path.startswith(('/overview-app/', '/sector-app/', '/admin-app/')) else "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+        response.headers['Content-Security-Policy'] = TERMINAL_CSP if request.url.path.startswith('/terminal-app/') else BACKTEST_CSP if request.url.path.startswith('/backtest-app/') else WATCHLIST_CSP if request.url.path.startswith(('/watchlist-app/', '/radar-app/', '/corp_actions-app/', '/broker_pnl-app/', '/screener-app/')) else SCREENER_CSP if request.url.path.startswith(('/overview-app/', '/sector-app/', '/admin-app/', '/leaderboard-app/')) else "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
         return response
 
     # ERRORS R2-25: added last, so it is the outermost middleware: an exception no handler expected is answered 503
@@ -661,6 +669,14 @@ def create_app(settings=None, store=None, orc=None):
             return error('NOT_FOUND', 404)
         return FileResponse(STATIC / 'index.html', media_type='text/html')
 
+    # EXEC-LEADERBOARD (the user 2026-12-07: "Untuk leaderboard cukup di beta dulu for now"): a page of the shell on the
+    # beta only (principal.BETA_ONLY_PAGES), as the Monitor
+    @app.get('/leaderboard')
+    async def leaderboard_page():
+        if not on_this_site('leaderboard'):
+            return error('NOT_FOUND', 404)
+        return FileResponse(STATIC / 'index.html', media_type='text/html')
+
     # Phase 4: the admin page, a page of the shell on the beta only (the Telegram summary links /admin?ticket=<id>)
     @app.get('/admin')
     async def admin_page():
@@ -739,6 +755,9 @@ def create_app(settings=None, store=None, orc=None):
             # screen they draw; its data stay behind auth.admin_page (app/admin.py)
             if admin_only:
                 return await auth.lab_admin(request) is not None
+            # EXEC-LEADERBOARD: a page of a beta-only tab (principal.BETA_ONLY_TABS) is not served on the live site
+            if not on_this_site(tab):
+                return False
             # a lab tab's page carries the tab's code: the admin holding the tab (its own <tab>.view)
             if releases.tab_stage(tab) == releases.LAB:
                 p = await auth.lab_admin(request)
@@ -791,6 +810,7 @@ def create_app(settings=None, store=None, orc=None):
     page_app('sector-app', 'SECTOR_APP', 'sector')                  # EXEC-SECTOR-ANALYSIS S3
     page_app('corp_actions-app', 'CORP_ACTIONS_APP', 'corp_actions')  # EXEC-CORP-ACTION F4
     page_app('broker_pnl-app', 'BROKER_PNL_APP', 'broker_pnl')        # EXEC-BROKER-PNL P4
+    page_app('leaderboard-app', 'LEADERBOARD_APP', 'leaderboard')     # EXEC-LEADERBOARD (beta only)
     page_app('watchlist-app', 'WATCHLIST_APP', 'watchlist')
     page_app('admin-app', 'ADMIN_APP', 'admin', admin_only=True)
 
@@ -936,6 +956,9 @@ def create_app(settings=None, store=None, orc=None):
     # EXEC-BROKER-PNL P4: /api/v1/broker_pnl (index, file, aggregate, stock/<ticker>; broker_pnl.view) and the beta's
     # /api/v1/broker_pnl_lab/custom (broker_pnl_lab.custom; 404 on the live site, principal.BETA_ONLY_TABS)
     broker_pnl.routes(app, auth)
+    # EXEC-LEADERBOARD: /api/v1/leaderboard (index, file, group, custom; leaderboard.view, the beta only: 404 on the live
+    # site, principal.BETA_ONLY_PAGES)
+    leaderboard.routes(app, auth)
     watchlist.routes(app, auth)              # EXEC-WATCHLIST L3: the lists and the daily file
     # 3e, the example mode (user 2026-11-21; ERRORS M527): /api/v1/examples/<tab>, for <tab>.example, visitors too
     examples.routes(app, auth)
@@ -1113,7 +1136,9 @@ def create_app(settings=None, store=None, orc=None):
                 # EXEC-CORP-ACTION F4: the Corporate Actions tab, as the Sector Analysis's
                 'corp_actions': bool(settings.terminal_url),
                 # EXEC-BROKER-PNL P4: the Broker P&L tab, as the Corporate Actions's
-                'broker_pnl': bool(settings.terminal_url)}
+                'broker_pnl': bool(settings.terminal_url),
+                # EXEC-LEADERBOARD: the Leaderboard tab, as the Broker P&L's (the beta only: hidden_tabs on the live site)
+                'leaderboard': bool(settings.terminal_url)}
 
     @app.get('/api/v1/auth/session')
     async def get_session(p: Principal = Depends(auth.principal)):

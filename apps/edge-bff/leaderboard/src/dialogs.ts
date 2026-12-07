@@ -1,0 +1,109 @@
+/* EXEC-LEADERBOARD: the two pickers of the filter bar (the prototype's .pk dialogs, LB-I17..LB-I25): Brokers (Chosen: a
+   search, Select all of the rows shown, each code coloured by the broker's domicile with its name and class, the Added
+   pane, Apply · n) and Universe (Sector, Industry, Index; picks in one group are any of them, in two groups both; Apply
+   is off when nothing would match, R-26). A dialog keeps the focus inside (Tab cycles), Escape and Cancel close it and
+   give the focus back to the control that opened it, and its header drags it. */
+import { S } from './state.ts';
+import * as C from './ctx.ts';
+import { esc } from './fmt.ts';
+import { liquid, picked, type Uni } from './model.ts';
+import { W } from './words.ts';
+
+const MAX = 40;                                 // CONTRACT.md 5.1: at most 40 broker codes
+let back: HTMLElement | null = null;
+export function closePicker() { document.querySelector('.pk')?.remove(); if (back?.isConnected) back.focus({ preventScroll: true }); back = null }
+function frame(title: string, body: string, foot: string, wide = false): HTMLElement {
+  closePicker();
+  back = document.activeElement as HTMLElement | null;
+  document.body.insertAdjacentHTML('beforeend', `<div class="pk${wide ? ' wide' : ''}" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="pk-h"><b>${esc(title)}</b><button type="button" class="iconbtn sm" data-pkx aria-label="${esc(W.close)}"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-x"/></svg></button></div><div class="pk-b">${body}</div><div class="pk-f">${foot}</div></div>`);
+  const pk = document.querySelector('.pk') as HTMLElement;
+  const r = pk.getBoundingClientRect();
+  pk.style.left = Math.max(8, (innerWidth - r.width) / 2) + 'px'; pk.style.top = Math.max(8, (innerHeight - r.height) / 2) + 'px';
+  // the header drags it, kept inside the window (LB-I21)
+  const h = pk.querySelector('.pk-h') as HTMLElement;
+  h.onpointerdown = e => {
+    if ((e.target as HTMLElement).closest('button')) return;
+    const x0 = e.clientX, y0 = e.clientY, b = pk.getBoundingClientRect(); h.setPointerCapture(e.pointerId);
+    h.onpointermove = m => { pk.style.left = Math.max(8, Math.min(innerWidth - b.width - 8, b.left + m.clientX - x0)) + 'px'; pk.style.top = Math.max(8, Math.min(innerHeight - b.height - 8, b.top + m.clientY - y0)) + 'px' };
+    h.onpointerup = () => { h.onpointermove = null };
+  };
+  pk.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closePicker(); return }
+    if (e.key !== 'Tab') return;
+    const f = [...pk.querySelectorAll<HTMLElement>('button:not([disabled]),input,[tabindex="0"]')].filter(x => x.offsetParent !== null);
+    if (!f.length) return; const a = f[0], z = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus() } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus() }
+  });
+  pk.addEventListener('click', e => { if ((e.target as HTMLElement).closest('[data-pkx],[data-cancel]')) closePicker() });
+  return pk;
+}
+
+/** the Brokers picker for the page's group (who), the Nego filters (blk) or a window's own group (win) */
+export function brokersPicker(start: string[], apply: (codes: string[]) => void) {
+  const br = C.base().brokers;
+  if (!br) return;
+  const P = new Set(start);
+  const pk = frame(W.pick.brokersTitle, `<div class="pkb2"><div class="pkl"><label class="q">${'<svg class="ic ic-sm" aria-hidden="true"><use href="#i-search"/></svg>'}<input type="search" placeholder="${esc(W.pick.search)}" aria-label="${esc(W.pick.search)}"></label><label class="pk-all"><input type="checkbox"> <span>${esc(W.pick.selectAll)}</span> <span class="mut pk-n"></span></label><div class="pk-list" role="listbox" aria-multiselectable="true"></div></div><div class="pkr"><div class="pk-ah"><b class="pk-an"></b><button type="button" class="lnk" data-clear>${esc(W.pick.clear)}</button></div><div class="pk-added"></div></div></div>`,
+    `<span class="mut">${esc(W.pick.domicile)}</span><span class="grow"></span><button type="button" class="btn sm" data-cancel>${esc(W.pick.cancel)}</button><button type="button" class="btn sm primary" data-apply></button>`, true);
+  const inp = pk.querySelector('input[type=search]') as HTMLInputElement, list = pk.querySelector('.pk-list') as HTMLElement, all = pk.querySelector('.pk-all input') as HTMLInputElement;
+  const rows = br.code.map((c, i) => ({ c, n: br.name[i] ?? '', f: br.type[i], k: br.cls[i] }));
+  let shown = rows;
+  const draw = () => {
+    const q = inp.value.trim().toUpperCase();
+    shown = rows.filter(r => !q || r.c.includes(q) || r.n.toUpperCase().includes(q));
+    list.innerHTML = shown.length ? shown.map(r => `<label class="pk-r"><input type="checkbox" value="${esc(r.c)}"${P.has(r.c) ? ' checked' : ''}${!P.has(r.c) && P.size >= MAX ? ' disabled' : ''}><b class="bc ${r.f === 'F' ? 'f' : r.f === 'D' ? 'd' : ''}">${esc(r.c)}</b><span class="pk-nm">${esc(r.n)}</span><span class="mut">${esc(r.f === 'F' ? W.bar.foreign : r.f === 'D' ? W.bar.domestic : '')}${r.k ? ' · ' + esc(W.bar.clsNames[r.k]) : ''}</span></label>`).join('') : `<div class="lbe">${esc(W.pick.none)}</div>`;
+    const on = shown.filter(r => P.has(r.c)).length;
+    all.checked = on > 0 && on === shown.length; all.indeterminate = on > 0 && on < shown.length;
+    (pk.querySelector('.pk-n') as HTMLElement).textContent = W.pick.count(shown.length);
+    (pk.querySelector('.pk-an') as HTMLElement).textContent = W.pick.added(P.size);
+    (pk.querySelector('.pk-added') as HTMLElement).innerHTML = [...P].sort().map(c => `<span class="chip">${esc(c)}<button type="button" data-rm="${esc(c)}" aria-label="Remove ${esc(c)}">×</button></span>`).join('') + (P.size >= MAX ? `<div class="mut">${esc(W.pick.max(MAX))}</div>` : '');
+    (pk.querySelector('[data-apply]') as HTMLElement).textContent = W.pick.apply(P.size);
+  };
+  inp.oninput = draw;
+  list.onchange = e => { const c = (e.target as HTMLInputElement); if (c.checked) { if (P.size < MAX) P.add(c.value) } else P.delete(c.value); draw() };
+  all.onchange = () => { if (all.checked) { for (const r of shown) if (P.size < MAX) P.add(r.c) } else for (const r of shown) P.delete(r.c); draw() };
+  pk.addEventListener('click', e => {
+    const t = e.target as HTMLElement;
+    const rm = t.closest('[data-rm]') as HTMLElement | null; if (rm) { P.delete(rm.dataset.rm as string); draw() }
+    if (t.closest('[data-clear]')) { P.clear(); draw() }
+    if (t.closest('[data-apply]')) { const out = [...P].sort(); closePicker(); apply(out) }
+  });
+  draw();
+  if (matchMedia('(pointer: fine)').matches) inp.focus();
+}
+
+/** the Universe picker: Sector, Industry, Index */
+export function universePicker(apply: (u: Uni) => void) {
+  const b = C.base(), liq = b.stocks.filter(s => liquid(s, S.gate)), m = C.members();
+  const D: Uni = { sec: [...S.uni.sec], ind: [...S.uni.ind], idx: [...S.uni.idx] };
+  const inds = [...new Set(b.stocks.map(s => s.industry).filter(Boolean) as string[])].sort();
+  const pk = frame(W.pick.uniTitle, `<label class="q">${'<svg class="ic ic-sm" aria-hidden="true"><use href="#i-search"/></svg>'}<input type="search" placeholder="Search" aria-label="Search sectors, industries and indexes"></label><div class="uni-g"></div><p class="mut">${esc(W.pick.rule)}</p>`,
+    `<span class="pk-m mut"></span><span class="grow"></span><button type="button" class="btn sm ghost" data-uclear>${esc(W.pick.clear)}</button><button type="button" class="btn sm" data-cancel>${esc(W.pick.cancel)}</button><button type="button" class="btn sm primary" data-apply>Apply</button>`, true);
+  const inp = pk.querySelector('input') as HTMLInputElement, g = pk.querySelector('.uni-g') as HTMLElement;
+  const count = (u: Uni) => liq.filter(s => picked(s, u, m)).length;
+  const grp = (k: keyof Uni, title: string, items: [string, string, number][], none: string) => `<div class="ug"><b>${esc(title)} <span class="mut">${items.length}</span></b>${items.length ? items.map(([v, lb, n]) => `<label class="ur${n ? '' : ' zero'}"><input type="checkbox" data-g="${k}" value="${esc(v)}"${D[k].includes(v) ? ' checked' : ''}><span>${esc(lb)}</span><span class="mut">${n}</span></label>`).join('') : `<p class="mut">${esc(none)}</p>`}</div>`;
+  const draw = () => {
+    const q = inp.value.trim().toLowerCase(), f = (x: string) => !q || x.toLowerCase().includes(q);
+    const sec = b.sectors.filter(f).map(s => [s, s, liq.filter(x => x.sector === s).length] as [string, string, number]);
+    const ind = inds.filter(f).map(s => [s, s, liq.filter(x => x.industry === s).length] as [string, string, number]).sort((x, y) => y[2] - x[2]);
+    const idx = b.lists.filter(l => f(l.code) || f(l.name)).map(l => [l.code, l.name === l.code ? l.code : `${l.code} · ${l.name}`, liq.filter(x => m.get(l.code)?.has(x.t)).length] as [string, string, number]);
+    g.innerHTML = grp('sec', W.pick.sector, sec, '') + grp('ind', W.pick.industry, ind, W.pick.noIndustry) + grp('idx', W.pick.index, idx, W.pick.noIndex);
+    const n = count(D);
+    (pk.querySelector('.pk-m') as HTMLElement).textContent = n ? W.pick.match(n, liq.length) : W.pick.zero;
+    (pk.querySelector('[data-apply]') as HTMLButtonElement).disabled = n === 0;
+  };
+  inp.oninput = draw;
+  g.onchange = e => { const c = e.target as HTMLInputElement, k = c.dataset.g as keyof Uni; if (c.checked) D[k].push(c.value); else D[k] = D[k].filter(x => x !== c.value); draw() };
+  pk.addEventListener('click', e => {
+    const t = e.target as HTMLElement;
+    if (t.closest('[data-uclear]')) { D.sec = []; D.ind = []; D.idx = []; draw() }
+    if (t.closest('[data-apply]') && count(D) > 0) { closePicker(); apply(D) }
+  });
+  draw();
+  if (matchMedia('(pointer: fine)').matches) inp.focus();
+}
+/** the Universe button's words */
+export function uniLabel(u: Uni = S.uni): string {
+  const all = [...u.sec, ...u.ind, ...u.idx];
+  return !all.length ? W.bar.uniAll : all.length <= 2 ? all.join(', ') : W.bar.uniN(all.length);
+}

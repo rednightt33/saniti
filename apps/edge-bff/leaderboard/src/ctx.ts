@@ -1,0 +1,186 @@
+/* EXEC-LEADERBOARD: the figures of the chosen group and window, read from the parts that have arrived (state.ts) and
+   asked for when missing. Foreign or Domestic with every broker and class read the publisher's files (leaderboard-day,
+   overview-stocks; Domestic = − foreign, its gross and percentile its own, CONTRACT.md 2); any other group, and any
+   Custom range of the gross, top-3, concentration and institution figures, is the worker's (decisions 6, 7). A figure
+   whose part is missing is null, and the panel says what it waits for (decision 7). */
+import { S, baseGroup, hooks, type Part, type Who } from './state.ts';
+import type { Base, Custom, Group, NonReg, Num, Series, Stock, Wait } from './types.ts';
+import { groupKey, DataError } from './data.ts';
+import { endIdx, liquid, netPerValue, picked, snapRange, sumRange, aligned } from './model.ts';
+import { dShort, fin } from './fmt.ts';
+import { W, WLAB } from './words.ts';
+
+export const okOf = <T>(p: Part<T>): T | null => (p && 'ok' in p ? p.ok : null);
+export const waitOf = (p: Part<unknown>): string | null => (p === null ? W.loading : 'wait' in p ? p.wait : 'err' in p ? p.err : null);
+
+/* ---------------- loading ---------------- */
+function load<T>(set: (p: Part<T>) => void, f: () => Promise<T | Wait>) {
+  f().then(v => set(v && typeof v === 'object' && 'wait' in (v as object) ? (v as Wait) : { ok: v as T }))
+    .catch(e => set({ err: e instanceof DataError ? e.message : W.err.unavailable }))
+    .finally(() => hooks.redraw());
+}
+let asked = new Set<string>();
+/** ask for a part once (a Retry clears the asks) */
+function ask(k: string, f: () => void) { if (!asked.has(k)) { asked.add(k); f() } }
+export function retryAll() { asked = new Set(); S.src.reset(); S.daily = null; S.nonreg = null; S.groups.clear(); S.customs.clear() }
+export const needDaily = () => ask('daily', () => load(p => { S.daily = p }, () => S.src.daily()));
+export const needNonreg = () => ask('nonreg', () => load(p => { S.nonreg = p }, () => S.src.nonreg()));
+export function needGroup(w: Who): Part<Group> {
+  const k = groupKey({ inv: w.inv, brokers: w.brk === 'sel' ? w.sel : [], cls: w.cls });
+  if (!S.groups.has(k)) {
+    S.groups.set(k, null);
+    S.src.group({ inv: w.inv, brokers: w.brk === 'sel' ? w.sel : [], cls: w.cls })
+      .then(g => S.groups.set(k, { ok: g })).catch(e => S.groups.set(k, { err: e instanceof DataError ? e.message : W.err.unavailable })).finally(() => hooks.redraw());
+  }
+  return S.groups.get(k) ?? null;
+}
+export function needCustom(withGroup: boolean): Part<Custom> {
+  const { from, to } = custDates();
+  if (!from || !to) return { wait: W.wait.custom('') };
+  const g = withGroup && !baseGroup() ? { inv: S.who.inv, brokers: S.who.brk === 'sel' ? S.who.sel : [], cls: S.who.cls } : undefined;
+  const k = `${from}:${to}:${g ? groupKey(g) : ''}`;
+  if (!S.customs.has(k)) {
+    S.customs.set(k, null);
+    S.src.custom(from, to, g).then(c => S.customs.set(k, { ok: c })).catch(e => S.customs.set(k, { err: e instanceof DataError ? e.message : W.err.unavailable })).finally(() => hooks.redraw());
+  }
+  return S.customs.get(k) ?? null;
+}
+
+/* ---------------- dates and the Custom range ---------------- */
+export const base = () => okOf(S.base) as Base;
+/** the broker dates the Custom range picks from: the daily series' when it is in, else the 20 sessions of leaderboard-day */
+export function brokerDates(): string[] {
+  const d = okOf(S.daily); if (d) return d.fnet.dates.filter(x => x <= base().brokerDate);
+  return base().sessions;
+}
+export function custDates(): { from: string; to: string; n: number } {
+  const ds = brokerDates(); if (!ds.length) return { from: '', to: '', n: 0 };
+  if (!S.cust.to) { S.cust.to = ds[ds.length - 1]; S.cust.from = ds[Math.max(0, ds.length - 10)] }
+  const r = snapRange(ds, S.cust.from, S.cust.to);
+  return { from: ds[r.a], to: ds[r.b], n: r.b - r.a + 1 };
+}
+export const custLabel = () => { const c = custDates(); return c.from ? `${dShort(c.from)} – ${dShort(c.to)}` : W.win.custom };
+/** a window's sessions: 1, 5, 10, 20 or the Custom range's count */
+export const nOf = (w: string) => (w === 'c' ? custDates().n : +w || 0);
+export const wLabel = (w: string) => (w === 'c' ? custLabel() : WLAB[w] ?? `${w}D`);
+
+/* ---------------- the universe ---------------- */
+let memMembers: { lists: unknown; m: Map<string, Set<string>> } | null = null;
+export function members(): Map<string, Set<string>> {
+  const b = base();
+  if (!memMembers || memMembers.lists !== b.lists) memMembers = { lists: b.lists, m: new Map(b.lists.map(l => [l.code, new Set(l.members)])) };
+  return memMembers.m;
+}
+/** the stocks above the liquidity cut (the sector panels show every sector of these) */
+export const liqStocks = (): Stock[] => base().stocks.filter(s => liquid(s, S.gate));
+/** the stocks of the universe: above the liquidity cut and within the Universe picks */
+export const uniStocks = (): Stock[] => { const m = members(); return liqStocks().filter(s => picked(s, S.uni, m)) };
+
+/* ---------------- the group of Flow and Participants ---------------- */
+export interface GroupView {
+  /** the title word ("foreign", "domestic" or "") and the description of the group */
+  word: string; desc: string;
+  /** what the group's figures wait for, or null */
+  wait: string | null;
+  net(s: Stock, w: string): Num;
+  nv(s: Stock, w: string): Num;
+  gross(s: Stock, w: string): { b: Num; s: Num } | string;
+  z(s: Stock): { z: Num; p: Num };
+  /** the group's daily net per stock on broker dates (null with its wait text) */
+  daily(): { dates: string[]; get(t: string): Num[] | undefined } | string;
+  /** the group's net per broker date over the market (p1), with its buy and share */
+  market(): { dates: string[]; net: Num[]; buy: Num[]; share: Num[] } | string;
+}
+const invWord = (w: Who) => (w.inv === 'F' ? 'foreign' : w.inv === 'D' ? 'domestic' : '');
+export function groupDesc(w: Who = S.who): string {
+  const inv = w.inv === 'F' ? 'Foreign investors' : w.inv === 'D' ? 'Domestic investors' : 'All investors';
+  const brk = w.brk === 'sel' ? `brokers ${w.sel.slice(0, 4).join(', ')}${w.sel.length > 4 ? ` +${w.sel.length - 4}` : ''}` : w.cls !== 'all' ? `${W.bar.clsNames[w.cls].toLowerCase()} brokers only` : 'all brokers';
+  return `${inv} · ${brk}`;
+}
+const sumDaily = (a: Num[] | undefined, dates: string[], w: string): Num => {
+  if (!a) return null;
+  if (w === 'c') { const c = custDates(); return sumRange(a, endIdx(dates, c.from) + (dates.includes(c.from) ? 0 : 1), endIdx(dates, c.to)) }
+  const E = endIdx(dates, base().brokerDate), n = +w; return sumRange(a, E - n + 1, E);
+};
+/** the custom answer's figures when it is in (and the wait text when it is not) */
+export function custFig(withGroup: boolean): { c: Custom | null; wait: string | null } {
+  const p = needCustom(withGroup); const c = okOf(p);
+  return { c, wait: c ? null : p === null ? W.loadingCustom : W.wait.custom(waitOf(p) ?? '') };
+}
+export function group(): GroupView {
+  const w = S.who, b = base();
+  const dailyBase = (): ReturnType<GroupView['daily']> => {
+    needDaily(); const d = okOf(S.daily); if (!d) return S.daily === null ? W.loading : (waitOf(S.daily) as string);
+    const sign = w.inv === 'D' ? -1 : 1;
+    return { dates: d.fnet.dates, get: t => aligned(d.fnet, t, d.fnet.dates, sign) };
+  };
+  const valOf = (s: Stock, wd: string): Num => {
+    if (wd === '1') return s.v1; if (wd === '5') return s.v5; if (wd === '20') return s.v20;
+    if (wd === 'c') { const c = custFig(false).c?.byT.get(s.t); return c?.value ?? null }
+    return fin(s.size) ? s.size * nOf(wd) : null;                 // 10D: the 20-session average × 10 (footnoted)
+  };
+  if (baseGroup(w)) {
+    const sg = w.inv === 'D' ? -1 : 1;
+    const neg = (v: Num) => (fin(v) ? v * sg : null);
+    const view: GroupView = {
+      word: invWord(w), desc: groupDesc(w), wait: null,
+      net: (s, wd) => (wd === '1' ? neg(s.fn1) : wd === '5' ? neg(s.fn5) : wd === '20' ? neg(s.fn20) : (() => { const d = dailyBase(); return typeof d === 'string' ? null : sumDaily(d.get(s.t), d.dates, wd) })()),
+      nv: (s, wd) => (wd === '5' ? neg(s.fnv5) : wd === '20' ? neg(s.fnv20) : (() => { const n = view.net(s, wd), v = valOf(s, wd); return fin(n) && fin(v) && v > 0 ? (n / v) * 100 : null })()),
+      gross: (s, wd) => {
+        if (wd === 'c') { const { c, wait } = custFig(false); if (!c) return wait as string; const f = c.byT.get(s.t); return w.inv === 'F' ? { b: f?.fb ?? null, s: f?.fs ?? null } : { b: f?.db ?? null, s: f?.ds ?? null } }
+        return w.inv === 'F' ? { b: wd === '1' ? s.fb1 : s.fb5, s: wd === '1' ? s.fs1 : s.fs5 } : { b: wd === '1' ? s.db1 : s.db5, s: wd === '1' ? s.ds1 : s.ds5 };
+      },
+      z: s => (w.inv === 'F' ? { z: s.z5, p: s.p5 } : { z: fin(s.z5) ? -s.z5 : null, p: s.dp5 }),
+      daily: dailyBase,
+      market: () => {
+        const f = b.flow, net = f.dates.map((_, i) => (fin(f.buy[i]) && fin(f.sell[i]) ? ((f.buy[i] as number) - (f.sell[i] as number)) * sg : null));
+        const tot = f.dates.map((_, i) => (w.inv === 'F' ? f.buy[i] : fin(f.turnover[i]) && fin(f.buy[i]) ? (f.turnover[i] as number) - (f.buy[i] as number) : null));
+        const share = f.dates.map((_, i) => { const t = f.turnover[i]; if (!fin(t) || !t) return null; const bb = f.buy[i], ss = f.sell[i]; if (!fin(bb) || !fin(ss)) return null; return w.inv === 'F' ? ((bb + ss) / (2 * t)) * 100 : ((2 * t - bb - ss) / (2 * t)) * 100 });
+        return { dates: f.dates, net, buy: tot, share };
+      },
+    };
+    return view;
+  }
+  if (w.inv === 'all' && w.brk === 'all' && w.cls === 'all') {
+    // "All investors through all brokers nets to zero" (the bar never offers it; a state that reaches it waits)
+    const z = () => null;
+    return { word: '', desc: groupDesc(w), wait: W.bar.allOffTip, net: z, nv: z, gross: () => W.bar.allOffTip, z: () => ({ z: null, p: null }), daily: () => W.bar.allOffTip, market: () => W.bar.allOffTip };
+  }
+  const gp = needGroup(w), g = okOf(gp);
+  const wait = g ? null : gp === null ? W.loadingGroup : W.wait.group(waitOf(gp) ?? '');
+  const gs = (s: Stock) => g?.stocks.get(s.t);
+  const dailyG = (): ReturnType<GroupView['daily']> => (g ? (g.daily ? { dates: g.daily.dates, get: t => g.daily!.byT.get(t) } : W.wait.field('the group\'s daily net')) : (wait as string));
+  const view: GroupView = {
+    word: invWord(w), desc: groupDesc(w), wait,
+    net: (s, wd) => { const x = gs(s); if (!x) return null; if (wd === '1') return x.n1; if (wd === '5') return x.n5; if (wd === '20') return x.n20; const d = dailyG(); return typeof d === 'string' ? null : sumDaily(d.get(s.t), d.dates, wd) },
+    nv: (s, wd) => { const x = gs(s); if (wd === '5') return x?.nv5 ?? null; if (wd === '20') return x?.nv20 ?? null; const n = view.net(s, wd), v = valOf(s, wd); return fin(n) && fin(v) && v > 0 ? (n / v) * 100 : null },
+    gross: (s, wd) => {
+      if (!g) return wait as string;
+      if (wd === 'c') { const { c, wait: cw } = custFig(true); if (!c) return cw as string; const f = c.byT.get(s.t); return { b: f?.gb ?? null, s: f?.gs ?? null } }
+      const x = gs(s); return { b: (wd === '1' ? x?.b1 : x?.b5) ?? null, s: (wd === '1' ? x?.s1 : x?.s5) ?? null };
+    },
+    z: s => ({ z: gs(s)?.z5 ?? null, p: gs(s)?.p5 ?? null }),
+    daily: dailyG,
+    market: () => (g ? { dates: g.market.dates, net: g.market.net, buy: g.market.buy, share: g.market.share } : (wait as string)),
+  };
+  return view;
+}
+/** the daily series of a group view as numbers per broker date, or its wait text */
+export const dailyOf = (g: GroupView) => g.daily();
+
+/* ---------------- Nego + Cash ---------------- */
+export function nonreg(): NonReg | string {
+  needNonreg(); const n = okOf(S.nonreg);
+  return n ?? (S.nonreg === null ? W.loading : (waitOf(S.nonreg) as string));
+}
+/** the class of each broker code (leaderboard-day brokers) */
+export function clsOf(): Map<string, string> {
+  const br = base().brokers; return new Map(br ? br.code.map((c, i) => [c, br.cls[i]]) : []);
+}
+/** the closes of a stock on the dates `dates` (overview-stocks closes, matched by date), or undefined while they load */
+export function closesOn(t: string, dates: string[]): Num[] | undefined {
+  needDaily(); const d = okOf(S.daily); if (!d) return undefined;
+  return aligned(d.close, t, dates);
+}
+export type { Series };
+export { netPerValue };

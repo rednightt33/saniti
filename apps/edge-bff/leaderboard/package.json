@@ -1,0 +1,20 @@
+{
+  "name": "edge-leaderboard",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "EDGE Leaderboard page (EXEC-LEADERBOARD, the user's go 2026-12-07: \"ok, sambil nunggu agen, mulai build Leaderboard\"): the tabs Flow, Participants and Nego + Cash of the user's prototype EDGE_Leaderboard_flow-participants-nego.html, on the published Overview files and the publisher's leaderboard files that edge-bff relays (/api/v1/overview, /api/v1/leaderboard), with the broker groups and the Custom windows answered by the worker (/api/v1/leaderboard/group, /custom). No dummy mode: a panel without its data says what it waits for.",
+  "scripts": {
+    "build": "tsc --noEmit && vite build",
+    "build:fixture": "vite build --mode fixture",
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "look": "node tests/look/check.mjs"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "vite": "7.1.9",
+    "vitest": "3.2.4"
+  }
+}
