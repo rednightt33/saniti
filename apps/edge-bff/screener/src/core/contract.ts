@@ -43,6 +43,9 @@ export interface Versions {
   screener_registry: string;          // 16 hex: screener_registry_version of screener-registry.json, sha256 over base + overlay + derived fields (report 6.8 Versions; 8.3 abbreviates it as base + overlay)
   price_data: string;                 // 64 hex: datafile.dataVersion over (ticker, 'price', pack sha256) of every ticker
   flow_data: string | null;           // 64 hex: sha256 over the sorted name:sha256 of the loaded broker day files (EXEC-SCREENER-FLOW-CANDLES P4, verification/screener/P4_BROKER_DAYS.md section 3); null when none is loaded
+  /** additive (EXEC-MULTI-TIMEFRAME F3): the intraday files the answer read, timeframe -> the file's sha256 (state.json
+      xsection index, `intraday-{tf}`); absent when it read none (every daily answer, so their bytes are unchanged) */
+  timeframe_data?: Record<string, string>;
   definition_hash?: string;           // 64 hex: sha256 of canonicalJson(definition, params resolved, labels removed); set on run. Report 8.3 also names counts, but a counts answer covers up to max_counts definitions, which one hash cannot name: its versions leave it out (each entry is keyed by item_id; the worker caches per definition_hash, report 8.6)
 }
 
@@ -210,8 +213,13 @@ export const WINDOW_MODES: readonly WindowMode[] = ['ever', 'at_least', 'streak'
 export type Test = ValueTest | StateTest | EventTest | WindowTest;
 export type TestKind = Test['kind'];
 
-/** One condition card. id ^[0-9a-z]{1,6}$, unique in the definition; at most max_conditions enabled. */
-export interface ConditionDef { id: string; enabled: boolean; label?: string; test: Test }
+/** One condition card. id ^[0-9a-z]{1,6}$, unique in the definition; at most max_conditions enabled.
+    timeframe (additive, EXEC-MULTI-TIMEFRAME F3, UD147 B): the bars the test reads, the definition's base timeframe or
+    a higher one ('daily' included; atLeast of the backtest core timekey.ts), read at its last completed bar on or before
+    the evaluation date; absent: the base. The normalized definition leaves it out when it equals the base, so a daily
+    definition hashes as before (validate.ts). A test that reads a flow indicator, a cross-section (return rank, a rank
+    across stocks) or a universe attribute is daily only. */
+export interface ConditionDef { id: string; enabled: boolean; label?: string; test: Test; timeframe?: string }
 export const CONDITION_ID = /^[0-9a-z]{1,6}$/;
 
 /** Universe hard filters, stage S0 (report 8.5, 6.10, 6.12). Conjunctive and outside `met`, so safe for every logic.
@@ -255,8 +263,12 @@ export const UNIVERSE_DEFAULTS: Readonly<UniverseDef> = Object.freeze<UniverseDe
 
 export type Logic = 'all' | 'any' | 'at_least';
 /** The portable definition (screen/v1): one object for run, save, CSV metadata and Send to Backtest (report 6.15).
-    at_least is required with logic at_least (integer >= 1); above the active count it means all (core entryNeed). */
-export interface Definition { universe: UniverseDef; conditions: ConditionDef[]; logic: Logic; at_least?: number }
+    at_least is required with logic at_least (integer >= 1); above the active count it means all (core entryNeed).
+    timeframe (additive, EXEC-MULTI-TIMEFRAME F3, user go 2026-12-07): the base timeframe, 'daily' or one of
+    catalog.timeframes (5m, 15m, 1h, 4h on this publication); absent: daily, and the normalized definition leaves
+    'daily' out, so every daily definition and its hash, cache and saved items are unchanged. The universe (its
+    attributes and metric filters) stays daily whatever the base (the plan's assumption: last, chg_1d, adv20 daily). */
+export interface Definition { universe: UniverseDef; conditions: ConditionDef[]; logic: Logic; at_least?: number; timeframe?: string }
 
 /* ------------------------------------------------------------------------------------------------------------ */
 /* NA reasons and remarks (report 6.9, P4)                                                                       */
@@ -319,9 +331,18 @@ export const ROW_REMARK_CODES: readonly RowRemarkCode[] = ['STALE', 'PRICE_BREAK
       ex date of a price-affecting action whose broker lots before it are not on one basis with the lots after it (the
       actions file's `basis` status terms, pending or unresolved, or no status: an older file, R2), so lots of the old
       share count mix with the new. It wins over PRICE_BREAK_IN_LOOKBACK when both apply; remark_dates then names both.
+    - WINDOW_START_IN_LOOKBACK (EXEC-MULTI-TIMEFRAME F3, UD151 A: "indikator kumulatif tetap ditawarkan dengan
+      keterangan"): a cell on an intraday timeframe whose history the worker holds as a window (the publisher's newest
+      window_bars bars of the ticker, cut before older bars) and whose value reads the whole history (a cumulative or
+      calendar output, a recursive one whose effective window does not fit, evaluate.ts seriesLookbackStart null or
+      below the first bar): the value starts at the window, not at the ticker's first bar ever. remark_dates names the
+      window's first bar. It is the lowest: a cell with another remark keeps that one.
     ADV20, universe attributes and a flow output in rupiah or transactions only never carry one. */
-export type CellRemark = 'PRICE_BREAK_IN_LOOKBACK' | 'FLOW_BASIS_IN_LOOKBACK';
-export const CELL_REMARKS: readonly CellRemark[] = ['PRICE_BREAK_IN_LOOKBACK', 'FLOW_BASIS_IN_LOOKBACK'];
+export type CellRemark = 'PRICE_BREAK_IN_LOOKBACK' | 'FLOW_BASIS_IN_LOOKBACK' | 'WINDOW_START_IN_LOOKBACK';
+export const CELL_REMARKS: readonly CellRemark[] = ['PRICE_BREAK_IN_LOOKBACK', 'FLOW_BASIS_IN_LOOKBACK', 'WINDOW_START_IN_LOOKBACK'];
+/** The cell remarks that mean a distortion of the price or the lots (the row badge D-1 and the warning
+    PRICE_BREAKS_IN_RESULT read only these; WINDOW_START_IN_LOOKBACK is where the value starts, not a distortion). */
+export const DISTORTION_REMARKS: readonly CellRemark[] = ['PRICE_BREAK_IN_LOOKBACK', 'FLOW_BASIS_IN_LOOKBACK'];
 
 /* ------------------------------------------------------------------------------------------------------------ */
 /* POST run (report 8.5)                                                                                         */
@@ -347,6 +368,8 @@ export interface ConditionSummary {
   id: string; source: ConditionSource; metric: string; params_resolved: ResolvedParams; is_default: boolean; kind: TestKind;
   unit: string | null; evaluated: number; passed: number; na: number; exhaustive: boolean;
   eval_date_basis: 'ticker_last_bar' | 'flow_date';
+  /** additive (EXEC-MULTI-TIMEFRAME F3): the bars the condition read when not daily ('1h'); absent for daily */
+  timeframe?: string;
 }
 export type CellStatus = 'pass' | 'fail' | 'na' | 'not_evaluated';
 /** One condition on one ticker (report 8.5). value for VALUE; lhs and rhs for STATE and EVENT (the current values);
@@ -431,6 +454,10 @@ export const PERF_PERIODS: readonly PerfPeriod[] = ['1M', '3M', '6M', '1Y'];
 export interface PreviewResponse {
   versions: Versions; data: DataStatus;
   ticker: string; status: PreviewStatus; remarks: RowRemark[]; met: number; need: number; cells: Cell[];
+  /** additive (EXEC-MULTI-TIMEFRAME F3): the timeframe of `bars`, `ihsg_close`, the overlays and the markers when not
+      daily (the definition's base; bars.d then holds exchange-clock keys YYYY-MM-DDTHH:MM); absent for daily. perf stays
+      daily (sessions of catalog.periods). */
+  timeframe?: string;
   bars: { d: string[]; o: (number | null)[]; h: (number | null)[]; l: (number | null)[]; c: (number | null)[]; v: (number | null)[] };
   ihsg_close: (number | null)[];
   /** unit, additive (EXEC-SCREENER-ADD, ERRORS M368): the series' scaling class (registry Unit: 'price',
@@ -639,7 +666,15 @@ export interface CatalogResponse {
   /** additive (EXEC-SCREENER-FLOW-CANDLES P3): the universal operators the page offers (screener-metrics.json
       operators, each measure with its transform's arguments); absent from an older worker, whose page offers none */
   operators?: CatalogOperators;
+  /** additive (EXEC-MULTI-TIMEFRAME F3): the intraday timeframes this publication serves (its `intraday-{tf}` files,
+      state.json intraday), ascending by length; a definition may name only these and 'daily'. Absent or empty: daily
+      only (an older worker, or a publication without intraday files). */
+  timeframes?: CatalogTimeframe[];
 }
+/** One intraday timeframe of catalog.timeframes: through = the session of its newest bar, bars_per_year as the publisher
+    computed it (it shifts, UD150 B), window_bars = the bars per stock the worker holds (UD151 A: a value that reads
+    the whole history starts there, cell remark WINDOW_START_IN_LOOKBACK). */
+export interface CatalogTimeframe { timeframe: string; through: string | null; bars_per_year: number | null; window_bars: number | null }
 /** The universal operators of verification/screener/OPERATORS.md as the page offers them: measures (a transform of the
     condition's series, with the transform's arguments and the unit of its result) and tests (how the measured series
     is tested), plus the output types a series made by a transform has (types). */

@@ -71,7 +71,23 @@ def registry_ids():
         'screener_preset': ids('screener/src/core/presets.json', 'presets'),
         # the Broker P&L page's Accumulation criteria (EXEC-BROKER-PNL; app/pnl_criteria.py)
         'broker_pnl_criterion': ids('catalog/broker_pnl_criteria.json', 'criteria'),
+        # the intraday timeframes (EXEC-MULTI-TIMEFRAME): their registry is the database, read by the publisher at run
+        # time (no file lists them), so the release file's own ids stand for it, each of the form the workers read
+        'timeframe': intraday_timeframes(),
     }
+
+
+def intraday_timeframes():
+    """The release file's timeframe ids, each an intraday timeframe by backtest core timekey.ts's INTRADAY form (read
+    from its source as data): an id of another form would never match what the publisher lists."""
+    src = (BFF / 'backtest/src/core/timekey.ts').read_text(encoding='utf-8')
+    form = re.search(r'const INTRADAY = /(.*?)/;', src)
+    assert form, 'backtest/src/core/timekey.ts: the INTRADAY form was not found; update intraday_timeframes()'
+    listed = [e['id'] for e in releases.load(FILE).entries('timeframe')]
+    wrong = [i for i in listed if not re.fullmatch(form.group(1), i)]
+    assert not wrong, (f'apps/edge-bff/catalog/releases.json names timeframes not of the form <number><m|h> '
+                       f'({form.group(1)}): {wrong}; "daily" is no item')
+    return listed
 
 
 def test_every_registry_id_has_an_entry_and_every_entry_names_a_registry_id():
@@ -541,13 +557,15 @@ def test_kind_of_family_covers_every_item_family_of_section_8a():
         'terminal.indicator': 'indicator', 'terminal.flow_indicator': 'flow_indicator',
         'backtest.candle_pattern': 'candle_pattern', 'screener.candle_pattern': 'candle_pattern',
         'screener.metric': 'screener_metric', 'screener.preset': 'screener_preset',
-        'broker_pnl.criterion': 'broker_pnl_criterion'}
+        'broker_pnl.criterion': 'broker_pnl_criterion',
+        'backtest.timeframe': 'timeframe', 'screener.timeframe': 'timeframe'}
     assert set(KIND_OF_FAMILY.values()) == set(KINDS)
     # every item family the seed names (8a "Capability rows", less the four of 20261118_001), terminal.dataset and
     # monitor.model excepted (they have no release stage: data sets and models, not catalog items)
     seeded = {'terminal.indicator', 'terminal.flow_indicator', 'terminal.dataset', 'backtest.candle_pattern',
               'screener.candle_pattern', 'screener.metric', 'screener.preset', 'monitor.model',
-              'broker_pnl.criterion'}                     # 20261206_050 (EXEC-BROKER-PNL)
+              'broker_pnl.criterion',                     # 20261206_050 (EXEC-BROKER-PNL)
+              'backtest.timeframe', 'screener.timeframe'}  # 20261207_050 (EXEC-MULTI-TIMEFRAME)
     assert seeded - set(KIND_OF_FAMILY) == {'terminal.dataset', 'monitor.model'}
     assert set(KIND_OF_FAMILY) - seeded == set()
 

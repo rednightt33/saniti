@@ -49,7 +49,12 @@ TAB_STAGES = (LAB, RELEASED)
 GRANT_STAGES = (LAB, RELEASED)
 # broker_pnl_criterion: the Broker P&L page's Accumulation criteria (catalog/broker_pnl_criteria.json, app/pnl_criteria.py;
 # EXEC-BROKER-PNL, the user 2026-12-05): data the page tests rows with, held back as the Screener's presets are
-KINDS = ('indicator', 'flow_indicator', 'candle_pattern', 'screener_metric', 'screener_preset', 'broker_pnl_criterion')
+# timeframe (EXEC-MULTI-TIMEFRAME): an intraday timeframe of the Backtest and the Screener (`<number><m|h>`, backtest core
+# timekey.ts; daily is no item). Its ids are the timeframes the publisher lists from the database (state.json intraday),
+# never a list in code: one the file does not name is lab (fail closed), so a new timeframe in the data is on the beta
+# for the admin only until it is given a stage here with the user's go (tests/test_releases.py checks each id's form)
+KINDS = ('indicator', 'flow_indicator', 'candle_pattern', 'screener_metric', 'screener_preset', 'broker_pnl_criterion',
+         'timeframe')
 KIND_OF_FAMILY = {
     # the indicator and Flow items of every tab are granted by the Terminal's families (3b follow-up, user decision
     # 2026-11-18; migration 20261118_001 removed backtest/screener.indicator and backtest/screener.flow_indicator)
@@ -58,6 +63,7 @@ KIND_OF_FAMILY = {
     'screener.metric': 'screener_metric',
     'screener.preset': 'screener_preset',
     'broker_pnl.criterion': 'broker_pnl_criterion',
+    'backtest.timeframe': 'timeframe', 'screener.timeframe': 'timeframe',
 }
 FAMILIES_OF_KIND = {kind: tuple(f for f, k in KIND_OF_FAMILY.items() if k == kind) for kind in KINDS}
 TAB = re.compile(r'[a-z][a-z0-9_]{0,31}')

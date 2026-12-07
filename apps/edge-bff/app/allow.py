@@ -27,7 +27,10 @@ from .errors import display_name, words
 from .rights import rights_of
 
 EVERYTHING = '*'
-KINDS = ('indicator', 'flow_indicator', 'candle_pattern', 'screener_metric')
+# timeframe (EXEC-MULTI-TIMEFRAME, the user's go 2026-12-07 "A - jalankan"): the intraday timeframes of the Backtest and
+# the Screener (daily is no item), each worker's own family; the ids are the release file's (releases.py), so an intraday
+# timeframe it does not list is held by `*` only (lab)
+KINDS = ('indicator', 'flow_indicator', 'candle_pattern', 'screener_metric', 'timeframe')
 # CONTRACT.md 8b "Families per worker", changed by the "3b follow-up" (user decision 2026-11-18, O3b-1: "Pokoknya gate-nya
 # adalah terminal"): the Terminal's item grants decide the indicator and Flow items of the Backtest and the Screener too,
 # so no tab can differ from the Terminal (the backtest.* and screener.* families of those two kinds were removed by
@@ -36,9 +39,11 @@ KINDS = ('indicator', 'flow_indicator', 'candle_pattern', 'screener_metric')
 # CAPABILITY_FAMILY; tests/test_allow.py reads both).
 FAMILIES = {
     'backtest': {'indicator': 'terminal.indicator', 'flow_indicator': 'terminal.flow_indicator',
-                 'candle_pattern': 'backtest.candle_pattern', 'screener_metric': 'screener.metric'},
+                 'candle_pattern': 'backtest.candle_pattern', 'screener_metric': 'screener.metric',
+                 'timeframe': 'backtest.timeframe'},
     'screener': {'indicator': 'terminal.indicator', 'flow_indicator': 'terminal.flow_indicator',
-                 'candle_pattern': 'screener.candle_pattern', 'screener_metric': 'screener.metric'},
+                 'candle_pattern': 'screener.candle_pattern', 'screener_metric': 'screener.metric',
+                 'timeframe': 'screener.timeframe'},
 }
 CAPABILITY_REQUIRED = 'CAPABILITY_REQUIRED'
 # the context of a call no principal made (a direct latest_preview call): no right, no item

@@ -31,6 +31,7 @@ import { costEstimate, costTracker } from '../../edge-bff/screener/src/core/plan
 import type { CostTracker, PlanCondition } from '../../edge-bff/screener/src/core/plan.ts';
 import { SBY_ID, SCREENER_REGISTRY } from '../../edge-bff/screener/src/core/registry.ts';
 import { CANDLE_IDS } from '../../edge-bff/backtest/src/core/candles.ts';
+import { isIntradayTf } from '../../edge-bff/backtest/src/core/timekey.ts';
 import { runScreen } from '../../edge-bff/screener/src/core/screen.ts';
 import type { ScreenEnv } from '../../edge-bff/screener/src/core/screen.ts';
 import { applyUniverse } from '../../edge-bff/screener/src/core/universe.ts';
@@ -68,25 +69,32 @@ export interface Envelope { client_order: { page: string; seq: number } | null; 
      indicators that choose their brokers with later data in the Terminal (catalog.ts flowAdminOnly) need
      POINT_IN_TIME_RIGHT; read anywhere in a definition without it, CONDITION_RESTRICTED names the field (restrict).
    - allow (EXEC-MU-ACCOUNTS Phase 3b, verification/edge_multiuser/access_tiers/CONTRACT.md section 8b "3b in detail"):
-     {indicator, flow_indicator, candle_pattern, screener_metric}, each "*" (every id) or a list of distinct ids
-     (possibly empty), edge-bff's expansion of the principal's grants against releases.json (the indicator and Flow
+     {indicator, flow_indicator, candle_pattern, screener_metric, timeframe}, each "*" (every id) or a list of distinct
+     ids (possibly empty), edge-bff's expansion of the principal's grants against releases.json (the indicator and Flow
      kinds from the Terminal's terminal.indicator and terminal.flow_indicator, the 3b follow-up; the candlestick
-     patterns from screener.candle_pattern, the metrics from screener.metric). Required, all four kinds named. An item
-     outside it is refused 403 CAPABILITY_REQUIRED (checkAllow).
+     patterns from screener.candle_pattern, the metrics from screener.metric; the intraday timeframes from
+     screener.timeframe, EXEC-MULTI-TIMEFRAME). Required, the first four kinds named; `timeframe` may be left out, which
+     is [] (an edge-bff before the kind sends four: daily only, as before; OPTIONAL_KINDS). An item outside it is
+     refused 403 CAPABILITY_REQUIRED (checkAllow).
    - limits: a plan's ceilings, only the keys of CONTEXT_LIMITS (edge-bff sends {} today); each takes min(the worker's
      own SCREENER_* ceiling, the value) for this request (effectiveLimits). */
 export const KNOWN_RIGHTS: readonly string[] = [POINT_IN_TIME_RIGHT];
-export const ALLOW_KINDS = ['indicator', 'flow_indicator', 'candle_pattern', 'screener_metric'] as const;
+export const ALLOW_KINDS = ['indicator', 'flow_indicator', 'candle_pattern', 'screener_metric', 'timeframe'] as const;
 export type AllowKind = typeof ALLOW_KINDS[number];
+/** The kinds context.allow may leave out (an empty list then: fail closed). EXEC-MULTI-TIMEFRAME: `timeframe`, so an
+    edge-bff that does not send it yet keeps the Screener daily only (backtest-worker access.ts OPTIONAL_KINDS alike). */
+export const OPTIONAL_KINDS: readonly AllowKind[] = ['timeframe'];
 export type Allow = Readonly<Record<AllowKind, '*' | ReadonlySet<string>>>;
 /** Everything allowed: every internal call (tests of the core, the presets of a refresh); never an HTTP body. */
-export const ALLOW_ALL: Allow = Object.freeze({ indicator: '*', flow_indicator: '*', candle_pattern: '*', screener_metric: '*' });
+export const ALLOW_ALL: Allow = Object.freeze({ indicator: '*', flow_indicator: '*', candle_pattern: '*', screener_metric: '*', timeframe: '*' });
 /** The Screener's capability family of each kind, the one edge-bff expands for this worker (app/allow.py FAMILIES;
     edge-bff tests/test_allow.py reads this table and fails when the two differ): details.capability = family:id, so it
     names the grant the plan lacks and edge-bff's display_name finds it in the catalog. CONTRACT 8b "3b follow-up"
-    (user decision 2026-11-18, "gate-nya adalah terminal"): the indicator and Flow items are the Terminal's grants. */
+    (user decision 2026-11-18, "gate-nya adalah terminal"): the indicator and Flow items are the Terminal's grants.
+    EXEC-MULTI-TIMEFRAME: the intraday timeframes are the Screener's own (screener.timeframe). */
 export const CAPABILITY_FAMILY: Readonly<Record<AllowKind, string>> = Object.freeze({
   indicator: 'terminal.indicator', flow_indicator: 'terminal.flow_indicator', candle_pattern: 'screener.candle_pattern', screener_metric: 'screener.metric',
+  timeframe: 'screener.timeframe',
 });
 export type ContextLimitName = 'max_cpu_ms' | 'owner_cpu_ms' | 'owner_inflight' | 'max_conditions' | 'max_metric_filters' | 'max_counts';
 /** The worker's per-request and per-owner ceilings a plan may lower, with the smallest value each accepts (config.ts:
@@ -110,7 +118,7 @@ function contextRights(v: unknown): string[] {
     throw badContext('context.rights', `context.rights must be a list of distinct rights (${KNOWN_RIGHTS.join(', ')}).`);
   return v as string[];
 }
-const ALLOW_HOW = `context.allow names each of ${ALLOW_KINDS.join(', ')}, each "*" or a list of distinct ids (right: {"indicator": "*", "flow_indicator": ["FL01"], "candle_pattern": [], "screener_metric": "*"}; wrong: no allow, or {"indicator": "I01"})`;
+const ALLOW_HOW = `context.allow names each of ${ALLOW_KINDS.filter(k => !OPTIONAL_KINDS.includes(k)).join(', ')} (${OPTIONAL_KINDS.join(', ')} may be left out), each "*" or a list of distinct ids (right: {"indicator": "*", "flow_indicator": ["FL01"], "candle_pattern": [], "screener_metric": "*", "timeframe": ["1h"]}; wrong: no allow, or {"indicator": "I01"})`;
 function contextAllow(v: unknown): Allow {
   if (v === undefined) throw badContext('context.allow', `context.allow is required: edge-bff sends the plan's items on every call; ${ALLOW_HOW}.`);
   if (!obj(v)) throw badContext('context.allow', `context.allow must be an object: ${ALLOW_HOW}.`);
@@ -118,6 +126,7 @@ function contextAllow(v: unknown): Allow {
   const out = {} as Record<AllowKind, '*' | ReadonlySet<string>>;
   for (const k of ALLOW_KINDS) {
     const x = v[k];
+    if (x === undefined && OPTIONAL_KINDS.includes(k)) { out[k] = new Set<string>(); continue }
     if (x === undefined) throw badContext(`context.allow.${k}`, `context.allow.${k} is missing: ${ALLOW_HOW}.`);
     if (x === '*') { out[k] = '*'; continue }
     if (!Array.isArray(x) || x.some(i => typeof i !== 'string' || !i) || new Set(x).size !== x.length) throw badContext(`context.allow.${k}`, `context.allow.${k} must be "*" or a list of distinct ids: ${ALLOW_HOW}.`);
@@ -154,7 +163,9 @@ export function effectiveLimits<T extends Record<ContextLimitName, number>>(own:
     own) and a price field are not gated by id (CONTRACT 8b). Nor is a universe attribute every answer shows
     (catalog.ts SHOWN_ATTRIBUTES: last, chg_1d_pct, adv20_idr, bars, index_membership, read from the catalog's `row`;
     CONTRACT 8b O3b-2 and re-check R1-35, user 2026-11-19 "1a"): /universe and every result row carry its value
-    whatever the plan, so the page's extra-column anchor (bars gt 0) needs no grant either. */
+    whatever the plan, so the page's extra-column anchor (bars gt 0) needs no grant either. EXEC-MULTI-TIMEFRAME: an
+    intraday timeframe the definition or one of its conditions names (`timeframe`, backtest core timekey.ts
+    isIntradayTf) is a `timeframe` item; daily is none (timeframeRefs). */
 export function definitionItems(definition: unknown, field = 'definition'): { kind: AllowKind; id: string; field: string }[] {
   const out: { kind: AllowKind; id: string; field: string }[] = [];
   for (const r of itemRefs(definition, field)) if (typeof r.id === 'string' && r.kind) out.push({ kind: r.kind, id: r.id, field: r.field });
@@ -173,12 +184,28 @@ const ITEM_REFS: Readonly<Record<string, { key: string; kind: (id: string) => Al
     kind (null for a string id that is not gated, undefined for an id that is not a string) and the JSON path of the id. */
 function itemRefs(definition: unknown, field: string): { ref: string; key: string; id: unknown; kind: AllowKind | null | undefined; field: string }[] {
   const out: { ref: string; key: string; id: unknown; kind: AllowKind | null | undefined; field: string }[] = [];
+  out.push(...timeframeRefs(definition, field));
   eachObject(definition, field, (x, at) => {
     const spec = typeof x.kind === 'string' && Object.prototype.hasOwnProperty.call(ITEM_REFS, x.kind) ? ITEM_REFS[x.kind] : undefined;
     if (!spec) return;
     const id = x[spec.key];
     out.push({ ref: x.kind as string, key: spec.key, id, kind: typeof id === 'string' ? spec.kind(id) : undefined, field: `${at()}.${spec.key}` });
   });
+  return out;
+}
+/** The timeframes a definition names (EXEC-MULTI-TIMEFRAME, UD147 B): its own `timeframe` and each condition's, on or
+    switched off. An intraday one (`<number><m|h>`) is a `timeframe` item; "daily" is none (null). A value that is not a
+    string is left to the normalizer, which refuses it naming the field with the timeframes it may take (validate.ts
+    checkTimeframe), so it is not listed here. */
+function timeframeRefs(definition: unknown, field: string): { ref: string; key: string; id: unknown; kind: AllowKind | null | undefined; field: string }[] {
+  const out: { ref: string; key: string; id: unknown; kind: AllowKind | null | undefined; field: string }[] = [];
+  if (!obj(definition)) return out;
+  const one = (x: unknown, at: string) => {
+    if (typeof x === 'string') out.push({ ref: 'timeframe', key: 'timeframe', id: x, kind: isIntradayTf(x) ? 'timeframe' : null, field: at });
+  };
+  one(definition.timeframe, `${field}.timeframe`);
+  if (Array.isArray(definition.conditions))
+    definition.conditions.forEach((c, i) => { if (obj(c)) one(c.timeframe, `${field}.conditions[${i}].timeframe`) });
   return out;
 }
 /** Every object of a JSON value in document order (an object before what it holds, list items and keys in their order),
@@ -211,7 +238,7 @@ export function presetItems(definition: unknown): { kind: AllowKind; id: string 
   for (const { kind, id } of definitionItems(definition)) seen.set(`${kind}\u0000${id}`, { kind, id });
   return [...seen.values()].sort((a, b) => a.kind.localeCompare(b.kind) || a.id.localeCompare(b.id));
 }
-const KIND_WORDS: Readonly<Record<AllowKind, string>> = { indicator: 'indicator', flow_indicator: 'flow indicator', candle_pattern: 'candlestick pattern', screener_metric: 'Screener metric' };
+const KIND_WORDS: Readonly<Record<AllowKind, string>> = { indicator: 'indicator', flow_indicator: 'flow indicator', candle_pattern: 'candlestick pattern', screener_metric: 'Screener metric', timeframe: 'timeframe' };
 /** The first item of the definition outside `allow`, refused 403 CAPABILITY_REQUIRED (CONTRACT 8b "Worker refusal"):
     field its JSON path, details {kind, id, capability}, the message naming the item and how to pass. server.ts calls it
     (through gateSent) on the definition as sent and again (through gate) right after normalize and before any cache
@@ -230,7 +257,10 @@ export function checkAllow(definition: unknown, allow: Allow, field = 'definitio
     const capability = `${CAPABILITY_FAMILY[it.kind]}:${it.id}`;
     // 3f checker L2, CAT-3 (the lab gap; the user's go 2026-11-22): an item outside allow is named by the id the request
     // sent, never by a registry name (a lab item's name stays out of every answer); edge-bff adds its display name
-    throw new CapabilityError(`${it.field}: the ${KIND_WORDS[it.kind]} ${it.id} is not included in your plan. To run the screen, remove it (a condition, a switched-off condition, a filter or an extra column), or upgrade the plan.`,
+    const how = it.kind === 'timeframe'
+      ? 'choose "daily" or a timeframe the catalog lists for you (right: "timeframe": "daily"; wrong: a timeframe the catalog does not list)'
+      : 'remove it (a condition, a switched-off condition, a filter or an extra column)';
+    throw new CapabilityError(`${it.field}: the ${KIND_WORDS[it.kind]} ${it.id} is not included in your plan. To run the screen, ${how}, or upgrade the plan.`,
       it.field, { kind: it.kind, id: it.id, capability });
   }
 }
@@ -247,7 +277,8 @@ const ITEM_KIND: ReadonlyMap<string, AllowKind> = (() => {
   return m;
 })();
 const heldBy = (allow: Allow, v: unknown): boolean => {
-  const kind = typeof v === 'string' ? ITEM_KIND.get(v) : undefined;
+  // an intraday timeframe (EXEC-MULTI-TIMEFRAME) is an item by its form (timekey.ts), the names the publisher lists
+  const kind = typeof v === 'string' ? ITEM_KIND.get(v) ?? (isIntradayTf(v) ? 'timeframe' : undefined) : undefined;
   if (!kind) return true;                                              // not an item: an output, an option, an operator
   const a = allow[kind];
   return a === '*' || a.has(v as string);
