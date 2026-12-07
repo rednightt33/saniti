@@ -19643,4 +19643,5 @@ legenda. Belum di-deploy; deploy menunggu konfirmasi user.
     versi Backtest point-in-time). Dikerjakan agen ketiga (Opus, effort high).
   - Daftar FL52 tersimpan: "TEtap hormati daftar tersimpan + kalau bergeser dan ada broker yg belum ada di daftar
     tersimpan, maka will auto add", lalu "1. A" (maksimal 10 garis) dan "2. B" (tambahan otomatis menumpuk). Dikerjakan
-    agen ketiga untuk FL52. Terbuka (ditanyakan ke user): apakah aturan ini juga untuk panel kanan dan FL23.
+    agen ketiga. Lingkup (user 2026-12-07, verbatim): "A, ketiganya": FL52 (maksimal 10), panel kanan dan FL23
+    (maksimal 7); diteruskan ke agen ketiga.
