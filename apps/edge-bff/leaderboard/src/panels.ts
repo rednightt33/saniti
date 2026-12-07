@@ -285,6 +285,12 @@ export function dayFigs(w: Who = S.who): DayFig[] | string {
 }
 
 /* ============================== the scatters' specs ============================== */
+/** an axis span that leaves out the 1% at each end (a stock beyond it is drawn at the edge, its tooltip keeps its value):
+    one outlier no longer flattens every other dot (the real file: one 5-day return above +100%) */
+export function span(v: number[]): [number, number] {
+  const s = v.slice().sort((a, b) => a - b), q = (p: number) => s[Math.min(s.length - 1, Math.max(0, Math.round(p * (s.length - 1))))];
+  return s.length >= 50 ? [q(0.01), q(0.99)] : [s[0], s[s.length - 1]];
+}
 export function f4Dots(): { dots: Dot[]; F: { x0: number; x1: number; y0: number; y1: number } } | string {
   const g = C.group(); if (g.wait) return g.wait;
   const pts = C.uniStocks().map(s => ({ s, n: g.net(s, '5'), r: s.r5 })).filter(o => fin(o.n) && fin(o.r)) as { s: Stock; n: number; r: number }[];
@@ -296,7 +302,7 @@ export function f4Dots(): { dots: Dot[]; F: { x0: number; x1: number; y0: number
     return { t: o.s.t, x: symlog(o.n), y: o.r, r: Math.max(2.4, Math.min(12, 2.4 + Math.sqrt((o.s.size ?? 0) / 1e9) * 0.9)), tone: top.has(o.s.t) ? 'up' : bot.has(o.s.t) ? 'down' : 'mute', label: lab.has(o.s.t),
       tip: `<span class="d">${esc(o.s.t)} · ${esc(o.s.name)}</span><div class="r"><span>Net 5D</span><b class="${cls(o.n)}">${rp(o.n, true)}</b></div><div class="r"><span>Return 5D</span><b class="${cls(o.r)}">${pct(o.r)}</b></div>${zt ? `<div class="r"><span>5-session net</span><b>${esc(zt)}</b></div>` : ''}` };
   });
-  const xs = dots.map(d => d.x), ys = dots.map(d => d.y), xr = Math.max(...xs.map(Math.abs)) * 1.06 || 1, y0 = Math.min(...ys), y1 = Math.max(...ys), py = (y1 - y0 || 1) * 0.06;
+  const xs = dots.map(d => d.x), xr = Math.max(...xs.map(Math.abs)) * 1.06 || 1, [y0, y1] = span(dots.map(d => d.y)), py = (y1 - y0 || 1) * 0.06;
   return { dots, F: { x0: -xr, x1: xr, y0: y0 - py, y1: y1 + py } };
 }
 export function p5Dots(): { dots: Dot[]; F: { x0: number; x1: number; y0: number; y1: number }; n: number } | string {
@@ -312,7 +318,7 @@ export function p5Dots(): { dots: Dot[]; F: { x0: number; x1: number; y0: number
   }
   if (!dots.length) return W.noRows;
   const byY = dots.slice().sort((a, b) => b.y - a.y); for (const x of [...byY.slice(0, 5), ...byY.slice(-5)]) x.label = true;
-  const ys = dots.map(x => x.y), y0 = Math.min(...ys), y1 = Math.max(...ys), py = (y1 - y0 || 1) * 0.06;
+  const [y0, y1] = span(dots.map(x => x.y)), py = (y1 - y0 || 1) * 0.06;
   return { dots, F: { x0: -0.5, x1: n + 0.5, y0: y0 - py, y1: y1 + py }, n };
 }
 export function b3Dots(): { dots: Dot[]; F: { x0: number; x1: number; y0: number; y1: number } } | string {
@@ -320,8 +326,8 @@ export function b3Dots(): { dots: Dot[]; F: { x0: number; x1: number; y0: number
   const w = wOf('b3'), a = nrStocks(w); if (typeof a === 'string') return a;
   if (w === 'c' && !C.custFig(false).c) return C.custFig(false).wait as string;
   const [w0, w1] = nrWin(r.sessions, r.E, w), n = w1 - w0 + 1, b = C.base(), dots: Dot[] = [];
-  const per = new Map<string, number[]>();
-  for (const x of r.rows) { let p = per.get(x.t); if (!p) per.set(x.t, (p = r.sessions.map(() => 0))); const i = r.sessions.indexOf(x.d); if (i >= 0) p[i] += x.v }
+  const per = new Map<string, number[]>(), at = new Map(r.sessions.map((d, i) => [d, i]));
+  for (const x of r.rows) { if (!a.m.has(x.t)) continue; let p = per.get(x.t); if (!p) per.set(x.t, (p = r.sessions.map(() => 0))); const i = at.get(x.d); if (i !== undefined) p[i] += x.v }
   for (const [t, o] of a.m) {
     const s = b.stocks[b.byT.get(t) ?? -1]; if (!s) continue;
     const rv = regValue(s, w), sh = fin(rv) ? (o.v / (o.v + rv)) * 100 : null, ratio = ownAvgRatio(per.get(t) ?? [], w1, n, 0);
@@ -329,7 +335,7 @@ export function b3Dots(): { dots: Dot[]; F: { x0: number; x1: number; y0: number
     const y = Math.log10(ratio);
     dots.push({ t, x: sh, y, r: 3.4, tone: ratio >= 5 ? 'nv' : 'mute', label: ratio >= 5, tip: `<span class="d">${esc(t)} · ${esc(s.name)}</span><div class="r"><span>${esc(boardWord())}</span><b>${rp(o.v)}</b></div><div class="r"><span>Share of its value</span><b>${pct(sh, 1, false)}</b></div><div class="r"><span>× own 1Y average</span><b>${times(ratio)}</b></div>` });
   }
-  if (!dots.length) return W.noRows;
+  if (!dots.length) return a.m.size && r.sessions.length < n + 253 ? W.wait.history(r.sessions[0]) : W.noRows;
   const ys = dots.map(x => x.y), y0 = Math.min(-0.5, ...ys), y1 = Math.max(1, ...ys);
   return { dots, F: { x0: 0, x1: Math.min(100, Math.max(...dots.map(x => x.x)) * 1.08 || 1), y0: y0 - 0.1, y1: y1 + 0.1 } };
 }

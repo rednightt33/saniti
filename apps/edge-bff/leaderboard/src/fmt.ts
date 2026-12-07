@@ -29,7 +29,7 @@ export const num = (v: number | null | undefined, d = 0) => (fin(v) ? (v < 0 ? M
 export const snum = (v: number | null | undefined, d = 1) => (fin(v) ? sg(v) + Math.abs(v).toFixed(d) : '—');
 export const price = (v: number | null | undefined) => (fin(v) ? Math.round(v).toLocaleString('en-US') : '—');
 /** a ratio "10.1×" */
-export const times = (v: number | null | undefined) => (fin(v) ? v.toFixed(v >= 100 ? 0 : v >= 10 ? 1 : 2) + '×' : '—');
+export const times = (v: number | null | undefined) => (fin(v) ? v.toFixed(v >= 100 ? 0 : v >= 10 ? 1 : v >= 0.01 ? 2 : 3) + '×' : '—');
 
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];

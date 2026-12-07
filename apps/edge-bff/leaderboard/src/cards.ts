@@ -173,18 +173,19 @@ const chip = (x: { b: string; f: 'F' | 'D' | null }) => `<span class="bk">${esc(
 const sideList = (xs: { b: string; f: 'F' | 'D' | null }[], max = 3) => xs.slice(0, max).map(chip).join('') + (xs.length > max ? `<span class="more">+${xs.length - max}</span>` : '');
 export const fSide = (r: NRRow) => { const b = r.buyers.some(x => x.f === 'F'), s = r.sellers.some(x => x.f === 'F'); return b && s ? 'both' : b ? 'buy' : s ? 'sell' : '' };
 export function b4Cols(card: boolean): Col<NRRow>[] {
+  const board = (r: NRRow, short: boolean) => `<span class="tg ${r.board === 'nego' ? 'info' : 'warn'}"${r.single ? ` title="${esc(W.b4.singleTip)}"` : ''}>${short ? (r.board === 'nego' ? 'N' : 'C') : r.board === 'nego' ? 'Nego' : 'Cash'}${r.single && !short ? ' · ' + esc(W.b4.single) : ''}</span>`;
   const all: Col<NRRow>[] = [
-    { k: 'd', label: W.b4.cols.d, l: true, text: true, w: card ? 50 : 64, get: r => r.d, html: r => `<td class="l mut">${esc(dShort(r.d))}</td>` },
-    { k: 't', label: W.b4.cols.t, l: true, text: true, w: card ? 54 : 70, get: r => r.t, html: r => `<td class="l"><span class="sym">${esc(r.t)}</span></td>` },
-    { k: 'b', label: W.b4.cols.b, l: true, text: true, w: card ? 56 : 92, get: r => r.board, html: r => `<td class="l"><span class="tg ${r.board === 'nego' ? 'info' : 'warn'}"${r.single ? ` title="${esc(W.b4.singleTip)}"` : ''}>${r.board === 'nego' ? 'Nego' : 'Cash'}${r.single && !card ? ' · ' + esc(W.b4.single) : ''}</span></td>` },
-    { k: 'v', label: W.b4.cols.v, w: card ? 78 : 92, get: r => r.v, html: r => `<td>${rp(r.v)}</td>` },
+    { k: 'd', label: W.b4.cols.d, l: true, text: true, w: card ? 54 : 64, get: r => r.d, html: r => `<td class="l mut">${esc(dShort(r.d))}</td>` },
+    { k: 't', label: W.b4.cols.t, l: true, text: true, w: card ? 82 : 70, get: r => r.t, html: r => `<td class="l"><span class="sym inl">${esc(r.t)}</span>${card ? ' ' + board(r, true) : ''}</td>` },
+    { k: 'b', label: W.b4.cols.b, l: true, text: true, w: 92, get: r => r.board, html: r => `<td class="l">${board(r, false)}</td>` },
+    { k: 'v', label: W.b4.cols.v, w: card ? 80 : 92, get: r => r.v, html: r => `<td>${rp(r.v)}</td>` },
     { k: 'px', label: W.b4.cols.px, w: 76, get: r => r.px, html: r => `<td>${price(r.px)}</td>` },
-    { k: 'prem', label: W.b4.cols.prem, w: card ? 62 : 76, get: r => r.prem, html: r => `<td class="${cls(r.prem)}">${pct(r.prem)}</td>` },
+    { k: 'prem', label: W.b4.cols.prem, w: card ? 66 : 76, get: r => r.prem, html: r => `<td class="${cls(r.prem)}">${pct(r.prem)}</td>` },
     { k: 'buy', label: W.b4.cols.buy, l: true, text: true, w: card ? 62 : 150, get: r => r.buyers[0]?.b ?? '', html: r => `<td class="l">${sideList(r.buyers, card ? 1 : 4)}</td>` },
     { k: 'sell', label: W.b4.cols.sell, l: true, text: true, w: card ? 62 : 150, get: r => r.sellers[0]?.b ?? '', html: r => `<td class="l">${sideList(r.sellers, card ? 1 : 4)}</td>` },
     { k: 'f', label: W.b4.cols.f, l: true, text: true, w: 70, get: r => fSide(r), html: r => `<td class="l">${esc(W.b4.fside[fSide(r)] ?? '—')}</td>` },
   ];
-  return card ? all.filter(c => !['px', 'f'].includes(c.k)) : all;
+  return card ? all.filter(c => !['px', 'f', 'b'].includes(c.k)) : all;
 }
 export function b4Rows(): NRRow[] | string { const a = P.nrStocks(P.wOf('b4')); return typeof a === 'string' ? a : a.rows.slice().sort((x, y) => (y.d < x.d ? -1 : y.d > x.d ? 1 : y.v - x.v)) }
 function b4Body(id: string, el: HTMLElement) {
@@ -204,8 +205,8 @@ export function b5Rows(): B5Row[] | string {
 }
 export function b5Cols(card: boolean): Col<B5Row>[] {
   const all: Col<B5Row>[] = [
-    { k: 't', label: W.b5.cols.t, l: true, text: true, w: card ? 70 : 170, get: r => r.s.t, html: r => `<td class="l"><span class="sym">${esc(r.s.t)}</span>${card ? '' : `<span class="sub">${esc(r.s.name)}</span>`}</td>` },
-    { k: 'prem', label: W.b5.cols.prem, w: 92, get: r => r.prem, html: r => `<td class="${cls(r.prem)}">${pct(r.prem)}</td>` },
+    { k: 't', label: W.b5.cols.t, l: true, text: true, w: card ? 68 : 170, get: r => r.s.t, html: r => `<td class="l"><span class="sym">${esc(r.s.t)}</span>${card ? '' : `<span class="sub">${esc(r.s.name)}</span>`}</td>` },
+    { k: 'prem', label: W.b5.cols.prem, w: 120, get: r => r.prem, html: r => `<td class="${cls(r.prem)}">${pct(r.prem)}</td>` },
     { k: 'px', label: W.b5.cols.px, w: 80, get: r => r.px, html: r => `<td>${price(r.px)}</td>` },
     { k: 'close', label: W.b5.cols.close, w: 72, get: r => r.s.close, html: r => `<td>${price(r.s.close)}</td>` },
     { k: 'v', label: W.b5.cols.v, w: 92, get: r => r.v, html: r => `<td>${rp(r.v)}</td>` },

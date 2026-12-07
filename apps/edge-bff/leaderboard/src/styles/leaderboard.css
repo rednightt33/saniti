@@ -45,7 +45,8 @@ svg{flex:none}
 .lb-g.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
 .g-who{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;align-items:start}
 .whoR{display:grid;gap:16px}
-@media (max-width:1180px){.lb-g.g3{grid-template-columns:repeat(2,minmax(0,1fr))}.g-who{grid-template-columns:minmax(0,1fr)}.whoR{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:1300px){.g-who{grid-template-columns:minmax(0,1fr)}.whoR{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:1180px){.lb-g.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:760px){.lb-g.g3,.lb-g.g2,.whoR{grid-template-columns:minmax(0,1fr)}.page{padding:14px 16px 24px}}
 
 /* ---------- a card ---------- */
@@ -189,11 +190,13 @@ svg{flex:none}
 .lbcard[data-p="b4"] .sptab,.lbcard[data-p="b5"] .sptab{height:330px}
 .tw{height:100%;overflow:auto;border-top:1px solid var(--border)}
 .tbl.lbt{table-layout:fixed;width:100%}
+.tbl.lbt th,.tbl.lbt td{padding:0 var(--s-4)}
 .tbl.lbt th{position:sticky;top:0;z-index:1;background:var(--surface);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
 .tbl.lbt th.on{color:var(--text)}
 .tbl.lbt th:focus-visible{outline:2px solid var(--focus-ring);outline-offset:-2px}
 .tbl.lbt td{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
 .tbl.lbt td .sym{display:block;font-weight:var(--fw-semibold)}
+.tbl.lbt td .sym.inl{display:inline}
 .tbl.lbt td .sub{display:block;font-size:11px;color:var(--text-3);overflow:hidden;text-overflow:ellipsis}
 .tbl.lbt td .secn{font-size:var(--fs-12);color:var(--text-2)}
 .tbl.lbt td.up{color:var(--up)}.tbl.lbt td.down{color:var(--down)}

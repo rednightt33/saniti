@@ -184,7 +184,8 @@ export function start(view: HTMLElement, src: Source = source(), nav: Nav = navL
     }
     // D-21: Enter or Space selects a row and the focus stays on it (the row is marked, not drawn again)
     if ((e.key === 'Enter' || e.key === ' ') && t.matches('.lbr[data-t], .wgx[data-t], .b6r[data-t]')) { e.preventDefault(); select(t.dataset.t as string) }
-    if (e.key === 'Escape' && document.querySelector('.pk')) closePicker();
+    if (e.key === 'Escape' && document.querySelector('.pk')) { closePicker(); return }
+    if (e.key === 'Escape' && S.win) closeWin();                     // a window closes with Escape wherever the focus is
   });
   window.addEventListener('lb-pick', e => select((e as CustomEvent).detail as string));
   window.addEventListener('lb-open', e => { const d = (e as CustomEvent).detail as { id: string; sec?: string }; openWin(d.id, $(`#card-${d.id} .fwx`, view), d.sec) });
