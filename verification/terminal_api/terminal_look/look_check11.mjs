@@ -224,9 +224,13 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
    - the right panel's Broker inventory: 7 chips, each with its auto mark on its top border (inside its width, over no
      other chip; no value cut); Auto always after the chips
      (in the chips' grid: a row's line, a column's start, a chip's height, its text centred); a mark's click keeps the
-     broker; × leaves 6; Auto brings 7 back with the kept one first;
+     broker; × leaves 6; Auto brings 7 back with the kept one first; when the view moves again the list follows it (user
+     2026-12-07, Opsi B: the oldest auto broker gives its place to a new one): still 7, the kept broker there, new
+     brokers in (the dismissed ones are covered by FL52's box above and the unit tests);
    - FL23 in its pane: 7 lines (was 5), its legend names each broker with the auto mark of the added ones, its row has an
-     Auto button (between Save as preset and Remove), and a click on a mark keeps that broker. */
+     Auto button (between Save as preset and Remove), and a click on a mark keeps that broker. An FL23 saved before this
+     rule (an explicit list without brokers_auto: the old rule's frozen pick) opens as the rule's list (user 2026-12-07,
+     Opsi B), once: after a Keep and a reload the kept broker is still the user's. */
 { const ctx = await b.newContext({ viewport:{ width:1440, height:1300 } }), p = await ctx.newPage(); p.on('pageerror', e => errs.push('inv ' + e.message));   // a tall window: the price pane holds the boxes unscrolled beside FL03's pane
   await p.addInitScript(() => { if (!sessionStorage.getItem('i')) { sessionStorage.setItem('i', '1'); localStorage.setItem('ml.broker.collapsed', '0');
     localStorage.setItem('ml.ind.v1', JSON.stringify([{ def:'FL03', params:{} }, { def:'FL51', params:{ lines:true } }, { def:'FL52', params:{} }])) } });
@@ -327,10 +331,19 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
   check('right panel: Keep takes the mark off, × leaves 6, Auto brings 7 back with the kept broker first',
     I.panelKeep.marks[I.panelKeep.codes.indexOf(pk)] === null && I.panelKeep.marks.filter(Boolean).length === 6 && I.panelUser.n === 6
     && I.panelBack.n === 7 && I.panelBack.codes[0] === pk && I.panelBack.marks[0] === null, I);
+  /* the view moves again: the panel follows it (the oldest auto brokers give their places), the kept one stays */
+  const cb2 = await p.locator('#chart').boundingBox(); await p.mouse.move(cb2.x + cb2.width * 0.6, cb2.y + cb2.height * 0.85);   // under the boxes
+  for (let k = 0; k < 8; k++) { await p.mouse.wheel(0, -400); await p.waitForTimeout(80) }     // zoomed in on an earlier stretch
+  await p.mouse.move(cb2.x + cb2.width + 40, cb2.y + 10); await p.waitForTimeout(1400); I.panelMoved = await panel();
+  await p.screenshot({ path:`${SP}/look11_inv_panel_moved.png`, clip:await inv.boundingBox() });
+  check('right panel follows the chart: still 7, the kept broker first and unmarked, new brokers in place of the oldest auto ones',
+    I.panelMoved.n === 7 && I.panelMoved.codes[0] === pk && I.panelMoved.marks[0] === null
+    && I.panelMoved.codes.some(c => !I.panelBack.codes.includes(c)), { back:I.panelBack.codes, moved:I.panelMoved.codes });
   await ctx.close() }
 /* EXEC-TERMINAL-INV-UI: FL23 in its pane, 7 lines, its legend's auto marks and its row's Auto */
 { const ctx = await b.newContext({ viewport:{ width:1440, height:1000 } }), p = await ctx.newPage(); p.on('pageerror', e => errs.push('fl23 ' + e.message));
-  await p.addInitScript(() => { if (!sessionStorage.getItem('f')) { sessionStorage.setItem('f', '1'); localStorage.setItem('ml.ind.v1', JSON.stringify([{ def:'FL23', params:{} }])) } });
+  /* an FL23 saved before this rule: its list is the old rule's frozen pick (no brokers_auto) */
+  await p.addInitScript(() => { if (!sessionStorage.getItem('f')) { sessionStorage.setItem('f', '1'); localStorage.setItem('ml.ind.v1', JSON.stringify([{ def:'FL23', params:{ brokers:['AK', 'BK', 'CC'], brokers_ticker:'BBRI' } }])) } });
   await p.goto(origin + '/terminal-app/'); await p.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 }); await p.waitForTimeout(3500);
   const I = R.fl23 = {};
   const row = () => p.evaluate(() => { const r = document.querySelector('.ind-row[data-def="FL23"]'); if (!r) return null; const mid = e => { const q = e.getBoundingClientRect(); return q.top + q.height / 2 };
@@ -340,6 +353,9 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
   /* the legend reads the candle under the pointer (the last candles have no broker data yet): a candle in the middle */
   const cb = await p.locator('#chart').boundingBox(), at = async () => { await p.mouse.move(cb.x + cb.width * 0.6, cb.y + cb.height * 0.5); await p.waitForTimeout(300) };
   await at(); I.row = await row();
+  const saved = () => p.evaluate(() => (JSON.parse(localStorage.getItem('ml.ind.v1') || '[]').find(o => o.def === 'FL23') || {}).params || {});
+  I.converted = await saved();
+  check('FL23 saved before the rule opens as the rule\'s list (the token, brokers_auto set)', I.converted.brokers === 'auto_c' && !!I.converted.brokers_auto && !('brokers_ticker' in I.converted), I.converted);
   const pane = await p.evaluate(() => { const r = document.querySelector('.ind-row[data-def="FL23"]').getBoundingClientRect(); return { x:0, y:Math.max(0, r.top - 8), width:1440, height:260 } });
   await p.screenshot({ path:`${SP}/look11_fl23_pane.png`, clip:pane });
   check('FL23: 7 lines (the rule\'s, marked auto: 14 px, in the label\'s line), an Auto button before Remove', !!I.row && I.row.labels.filter(x => x !== 'Total').length === 7
@@ -347,6 +363,11 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
   const kb = I.row?.marks[0]?.[0];
   if (kb) { await p.evaluate(b => document.querySelector(`.ind-row[data-def="FL23"] .ind-am[data-b="${b}"]`).click(), kb); await p.waitForTimeout(400); await at(); I.kept = await row() }
   check('FL23: a click on a mark keeps that broker (its mark goes)', !!I.kept && I.kept.labels.includes(kb) && !I.kept.marks.some(m => m[0] === kb) && I.kept.marks.length === 6, I.kept);
+  /* once: opened again, the kept broker is still the user's (the list carries brokers_auto now) */
+  await p.reload(); await p.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 }); await p.waitForTimeout(3500);
+  await at(); I.reopened = await row(); I.reopenedParams = await saved();
+  check('FL23: converted once: after a reload the kept broker is still saved (no mark), the others marked auto', !!I.reopened && I.reopened.labels[0] === kb && !I.reopened.marks.some(m => m[0] === kb)
+    && Array.isArray(I.reopenedParams.brokers) && I.reopenedParams.brokers.includes(kb), { row:I.reopened, params:I.reopenedParams });
   await ctx.close() }
 /* EXEC-PINE-INDICATORS, checker round 1 (2026-11-23, C-3; AGENTS.md "EDGE Terminal look": a new control row enters the
    check): the colour box of an indicator drawn on the price chart (Bollinger Bands' last line, the box with Opacity,

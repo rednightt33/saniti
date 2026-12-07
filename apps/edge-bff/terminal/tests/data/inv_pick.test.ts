@@ -2,7 +2,7 @@
 // (user 2026-12-07, "Opsi B: FL23 juga diubah", B and "A, ketiganya"): one rule for the right panel, FL23 and FL52
 // (calc/invPick.ts) and the lists that keep the user's brokers and add the rule's (growList).
 import { describe, expect, it } from 'vitest';
-import { NO_AUTO, addBroker, corrDaily, drawnList, dropBroker, growList, growOf, growParams, isAuto, keepBroker, listFollower, pickDays, pickInventory, repick, sameList, setBrokers,
+import { NO_AUTO, addBroker, convertFrozen, corrDaily, drawnList, dropBroker, growList, growOf, growParams, isAuto, keepBroker, listFollower, pickDays, pickInventory, repick, sameList, setBrokers,
   type GrowList, type PickDay, type PriceDays } from '../../src/data/invPick';
 import { InvPick, PICK_MAX, closeReturn } from '../../src/calc/invPick';
 import type { BrokerRow } from '../../src/data/types';
@@ -175,15 +175,47 @@ describe('the saved list kept, the rule\'s brokers added (user 2026-12-07 B, "1.
     expect(drawnList(l, 10)).toEqual(['YP', 'AK', 'BK', 'CC']);
     expect(isAuto(l, 'BK')).toBe(true); expect(isAuto(l, 'YP')).toBe(false);
   });
-  it('the added brokers accumulate over the periods (2. B), until the cap: 10 on FL52, 7 on the panel and FL23', () => {
+  it('the added brokers accumulate over the periods (2. B) up to the cap: 10 on FL52, 7 on the panel and FL23', () => {
     let l = growList(L(['YP']), ['A1', 'A2', 'A3'], 10);
     l = growList(l, ['A3', 'A4', 'A5', 'A6', 'A7'], 10);                 // the next period: A1-A3 stay
     expect(drawnList(l, 10)).toEqual(['YP', 'A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7']);
-    l = growList(l, ['B1', 'B2', 'B3', 'B4'], 10);                        // full at 10 lines (1. A)
+    l = growList(l, ['B1', 'B2'], 10);                                    // 10 lines (1. A)
     expect(drawnList(l, 10)).toEqual(['YP', 'A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'B1', 'B2']);
-    expect(growList(l, ['C1'], 10)).toEqual(l);                          // full: nothing more
     const p = growList(L([]), ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8'], 7);
-    expect(drawnList(p, 7)).toHaveLength(7);
+    expect(drawnList(p, 7)).toEqual(['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7']);   // one period: the rule's order, 7
+  });
+  it('on a full list the oldest added broker makes room for the rule\'s new one; saved brokers are never touched (user 2026-12-07, Opsi B)', () => {
+    let l = growList(L(['YP']), ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8', 'A9'], 10);
+    expect(drawnList(l, 10)).toHaveLength(10);
+    l = growList(l, ['B1', 'B2'], 10);                                    // A1, A2 (the oldest) leave
+    expect(drawnList(l, 10)).toEqual(['YP', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8', 'A9', 'B1', 'B2']);
+    l = growList(l, ['A3', 'C1'], 10);                                    // A3 is chosen again: it stays, A4 leaves
+    expect(drawnList(l, 10)).toEqual(['YP', 'A3', 'A5', 'A6', 'A7', 'A8', 'A9', 'B1', 'B2', 'C1']);
+    // the panel follows the chart: 7 places, a new period's 7 replace the old ones
+    let panel = growList(L([]), ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7'], 7);
+    panel = growList(panel, ['A6', 'A7', 'N1', 'N2', 'N3', 'N4', 'N5'], 7);
+    expect(drawnList(panel, 7)).toEqual(['A6', 'A7', 'N1', 'N2', 'N3', 'N4', 'N5']);
+    // only saved brokers (or added ones chosen again): none leaves, nothing is added
+    const full = L(['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7']);
+    expect(growList(full, ['X1'], 7)).toEqual(full);
+    const again = growList(L(['S1', 'S2', 'S3', 'S4', 'S5']), ['A1', 'A2'], 7);
+    expect(drawnList(growList(again, ['A1', 'A2', 'X1'], 7), 7)).toEqual(['S1', 'S2', 'S3', 'S4', 'S5', 'A1', 'A2']);
+    // a dismissed broker never comes back, also into a freed place
+    const d = dropBroker(growList(L([]), ['A1', 'A2', 'A3'], 3), 'A1');
+    expect(drawnList(growList(d, ['A1', 'N1', 'N2'], 3), 3)).toEqual(['A3', 'N1', 'N2']);   // A2, the oldest not chosen, leaves
+    expect(drawnList(growList(growList(d, ['A1', 'N1', 'N2'], 3), ['A1', 'N2', 'N3'], 3), 3)).toEqual(['N1', 'N2', 'N3']);
+  });
+  it('an FL23 saved before the lists kept the user\'s brokers (no brokers_auto) becomes the rule\'s list once (user 2026-12-07, Opsi B)', () => {
+    const old = { brokers:['AK', 'BK', 'CC'], brokers_ticker:'BBRI', unit:'lot' };
+    const c = convertFrozen(old, 'auto_c', 'BBRI');
+    expect(c).toEqual({ brokers:'auto_c', brokers_auto:{ t:'BBRI', add:[], off:[] }, unit:'lot' });
+    expect(convertFrozen(c, 'auto_c', 'BBRI')).toBe(c);                   // once: it carries brokers_auto now
+    // a list saved since (Keep, a pick, Settings) carries brokers_auto and stays the user's
+    const kept = growParams(keepBroker(growList(L([]), ['AK', 'BK'], 7), 'AK'), 'auto_c', 'BBRI');
+    expect(convertFrozen({ ...kept, brokers_ticker:'BBRI' }, 'auto_c', 'BBRI').brokers).toEqual(['AK']);
+    expect(convertFrozen({ ...kept, brokers_auto:{ ...kept.brokers_auto, t:'TLKM' } }, 'auto_c', 'BBRI').brokers).toEqual(['AK']);   // another ticker's mark still marks it
+    expect(convertFrozen(old, 'panel', 'BBRI')).toBe(old);                 // FL52's lists were the user's: untouched
+    expect(convertFrozen({ brokers:'auto_c' }, 'auto_c', 'BBRI')).toEqual({ brokers:'auto_c' });   // a token: nothing to convert
   });
   it('a broker taken off is not added again for that list (dismissed); Auto empties the added and dismissed ones', () => {
     let l = growList(L(['YP']), ['A1', 'A2'], 10);

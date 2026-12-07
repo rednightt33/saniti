@@ -65,9 +65,11 @@ export const sameList = (a: readonly string[], b: readonly string[]) => a.length
    - `auto.off`: the brokers the user removed (dismissed): the rule does not add them again to this list.
    The list drawn is saved then added, at most `cap`. Each time the view settles (In view) or a period is picked (Select
    on chart), `growList` runs the 4 + 3 rule's brokers of that period through it: a broker not on the list and not
-   dismissed is added while there is room; the brokers added before stay. `repick` (the Auto control) empties the added
-   and dismissed brokers and adds the rule's of the period again: the way back to a list that follows the period when it
-   has filled up. */
+   dismissed is added; the brokers added before stay while there is room. On a full list (user 2026-12-07, "Opsi B:
+   broker 'auto' yang paling lama diganti oleh broker baru dari kriteria. Broker tersimpan tidak pernah tersentuh. Panel
+   jadi benar-benar mengikuti chart.") the oldest added broker the rule did not choose this time makes room for the new
+   one; a saved broker never does, and an added broker the rule chose again stays. `repick` (the Auto control) empties
+   the added and dismissed brokers and adds the rule's of the period again. */
 export interface AutoPart { add: string[]; off: string[] }
 export interface GrowList { saved: string[]; auto: AutoPart }
 export const NO_AUTO: AutoPart = Object.freeze({ add:[], off:[] }) as AutoPart;
@@ -79,12 +81,15 @@ export const isAuto = (l: GrowList, b: string) => !l.saved.includes(b) && l.auto
 /** the rule's brokers of a period (`picks`, in the rule's order) added to the list: not twice, not a dismissed one, while
     the list draws fewer than `cap` */
 export function growList(l: GrowList, picks: readonly string[], cap: number): GrowList {
-  const off = new Set(l.auto.off), add = l.auto.add.filter(b => !l.saved.includes(b)), on = new Set([...l.saved, ...add]);
-  let room = cap - on.size;
+  const off = new Set(l.auto.off), add = l.auto.add.filter(b => !l.saved.includes(b)), on = new Set([...l.saved, ...add]), now = new Set(picks);
   for (const b of picks) {
-    if (room <= 0) break;
     if (on.has(b) || off.has(b)) continue;
-    add.push(b); on.add(b); room--;
+    if (on.size >= cap) {                                  // full: the oldest added broker not chosen this time leaves
+      const k = add.findIndex(x => !now.has(x));
+      if (k < 0) break;                                    // only saved brokers, or added ones chosen again: none leaves
+      on.delete(add[k]); add.splice(k, 1);
+    }
+    add.push(b); on.add(b);
   }
   return { saved:[...l.saved], auto:{ add, off:[...l.auto.off] } };
 }
@@ -124,6 +129,17 @@ export function growOf(p: any, symbol: string): GrowList {
   const a = p?.brokers_auto;
   return { saved:Array.isArray(p?.brokers) ? p.brokers.filter((x: unknown) => typeof x === 'string') : [],
     auto:a && a.t === symbol ? { add:Array.isArray(a.add) ? a.add : [], off:Array.isArray(a.off) ? a.off : [] } : NO_AUTO };
+}
+/** user 2026-12-07 ("Opsi B: saat dibuka, ubah sekali menjadi otomatis, karena broker itu dulu bukan pilihan Anda"): an FL23
+    saved before EXEC-TERMINAL-INV-UI holds the brokers the old rule froze into it when it was added (2 net buyers + 1
+    net seller, EXEC-BROKER-INV-PANEL "3B"), not a list the user chose. Such a list is the only one without
+    `brokers_auto` (every list saved since carries it: growParams writes it with any saved broker), so on opening it
+    becomes the rule's list once: the token, and `brokers_auto` empty, which marks it converted (a later Keep or pick
+    is the user's and stays). FL52's lists were the user's (its automatic list was a token) and are not touched. */
+export function convertFrozen(p: Record<string, any>, token: string, symbol: string): Record<string, any> {
+  if (token !== 'auto_c' || !Array.isArray(p?.brokers) || p.brokers_auto) return p;
+  const { brokers_ticker: _, ...rest } = p;
+  return { ...rest, brokers:token, brokers_auto:{ t:symbol, add:[], off:[] } };
 }
 /** the parameters that hold list `l` (growOf's inverse) */
 export const growParams = (l: GrowList, token: string, symbol: string) =>

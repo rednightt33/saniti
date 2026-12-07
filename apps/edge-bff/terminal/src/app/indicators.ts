@@ -17,7 +17,7 @@ import { onCandles, UNIT } from '../data/timeframe';
 import { SETTLE, cutOf, settled, unsettledAt } from '../calc/settle';
 import { sumOverDays } from './flow';
 import { withPicked } from '../data/brokerAgg';
-import { addBroker, dropBroker, growList, growOf, growParams, keepBroker, repick, sameList, setBrokers, drawnList, type GrowList } from '../data/invPick';
+import { addBroker, convertFrozen, dropBroker, growList, growOf, growParams, keepBroker, repick, sameList, setBrokers, drawnList, type GrowList } from '../data/invPick';
 import { fits, inputsOf, needsOf, restoreList, withParked, type Input } from '../data/inputs';
 import { newPaneId } from '../data/drawingsApi';
 import { StripSeries, STRIP_PANE_PX } from './stripSeries';
@@ -1762,6 +1762,9 @@ export function initIndicators(ctx: Ctx) {
     const d = defOf(o.def); if(!d) return o;
     const params = { ...(o.params || {}) };
     for (const f of d.inputs || []) { const all = f.allOptions || f.options; if(f.kind === 'select' && Array.isArray(all) && params[f.key] !== undefined && !all.includes(params[f.key])) delete params[f.key] }
+    /* EXEC-TERMINAL-INV-UI (user 2026-12-07, "Opsi B: saat dibuka, ubah sekali menjadi otomatis"): an FL23 list the old
+       rule froze (saved before the lists kept the user's brokers: no brokers_auto) becomes the rule's list, once */
+    for (const f of d.inputs || []) if(f.grow) { const c = convertFrozen(params, f.grow.token, ctx.SYMBOL); if(c !== params) { delete params.brokers_ticker; Object.assign(params, c) } }
     /* EXEC-INV-PER-TICKER (ERRORS M421): a saved broker list made on another ticker, or saved before lists carried their
        ticker, goes back to its token on opening (resolved for this ticker once the broker data is there) */
     for (const f of d.inputs || []) if(f.freezeToken && Array.isArray(params[f.key]) && params[f.key + '_ticker'] !== ctx.SYMBOL) {

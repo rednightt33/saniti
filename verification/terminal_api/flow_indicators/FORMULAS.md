@@ -80,11 +80,15 @@ Later the Screener and the Backtest use the same module on the same raw data.
   the right panel (at most 7), FL23 (7) and FL52 (10) the brokers the user put on the list (a pick, the filter, Settings,
   a saved layout or preset) are never removed by the rule; each time the view settles (500 ms after it stops moving,
   never while a pointer is held) or a period is picked, the rule's brokers of that period not yet on the list are added,
-  marked "auto", and stay (they accumulate) until the cap; a broker the user takes off (×) is not added again to that
-  list; a click on the "auto" mark keeps the broker (it joins the user's list); Auto takes the added brokers off (and
+  marked "auto", and stay (they accumulate) until the cap; on a full list (user 2026-12-07, "Opsi B: broker 'auto' yang
+  paling lama diganti oleh broker baru dari kriteria. Broker tersimpan tidak pernah tersentuh") the oldest added broker
+  the rule did not choose again leaves for each new one (an added broker chosen again stays; a saved one never leaves),
+  so the panel follows the chart; a broker the user takes off (×) is not added again to that list; a click on the "auto" mark keeps the broker (it joins the user's list); Auto takes the added brokers off (and
   forgets the ones taken off) and adds the rule's brokers of the period again. In an indicator's parameters `brokers` is
   the saved list (the token while there is none) and `brokers_auto` `{t: ticker, add, off}` the added and dismissed ones
-  of that ticker. The Backtest's FL23 has no such list: `auto_c` is chosen again each day from its start to that day
+  of that ticker. An FL23 saved before this rule (its list the old 2 + 1 choice frozen when it was added, recognised by
+  having no `brokers_auto`) becomes the rule's list once on opening (user 2026-12-07, "Opsi B: saat dibuka, ubah sekali
+  menjadi otomatis"; `convertFrozen`). The Backtest's FL23 has no such list: `auto_c` is chosen again each day from its start to that day
   (point in time); named brokers are used as named.
   Charts saved earlier keep `top3_net_buy_20`:
   the three largest net buyers by `Σ(bv-sv)` (all boards, all investors) over the last 20 candles with data, as the Broker inventory panel picks them.

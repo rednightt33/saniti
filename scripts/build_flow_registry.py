@@ -300,14 +300,16 @@ def extra_indicators(by_id):
         {'id': 'FL52', 'name': 'Broker Inventory · Price Chart', 'family': 'Other', 'place': 'price', 'unit': 'lot|IDR',
          'needs_frequency': False, 'outputs': ['lines'], 'terminal_only': True,
          # EXEC-TERMINAL-INV-UI (user 2026-12-07, "B, B"; "Tetap hormati daftar tersimpan + ... will auto add"; "1. A",
-         # "2. B"): the 4 + 3 rule of its period, added to the user's own list (kept) until 10 lines
+         # "2. B"): the 4 + 3 rule of its period, added to the user's own list (kept) until 10 lines; then (Opsi B) the
+         # oldest auto broker gives its place to a new one
          'tip': 'Posisi bersih kumulatif sampai 10 broker, digambar di chart harga dengan sumbu kanan sendiri (lot atau Rupiah), '
                 'sejak candle pertama yang terlihat atau sejak tanggal yang dipilih di chart; bukan kepemilikan sebenarnya. '
                 'Broker yang dipilih pengguna (atau yang tersimpan di layout) selalu tetap. Setiap chart berhenti digeser atau '
                 'periode baru dipilih, aturan 4 + 3 berjalan untuk periode itu (4 pembeli bersih dari 20 broker teraktif yang '
                 'pembeliannya paling searah dengan harga, Corr. seperti di halaman Broker P&L, ditambah 3 penjual bersih '
-                'terbesar) dan broker pilihannya yang belum ada ditambahkan dengan tanda auto, menumpuk sampai 10 garis. '
-                'Klik tanda auto untuk menyimpannya; broker yang dihapus tidak ditambahkan lagi.',
+                'terbesar) dan broker pilihannya yang belum ada ditambahkan dengan tanda auto, menumpuk sampai 10 garis; bila '
+                'penuh, broker auto yang paling lama (dan tidak dipilih lagi) diganti broker baru, broker tersimpan tidak '
+                'pernah diganti. Klik tanda auto untuk menyimpannya; broker yang dihapus tidak ditambahkan lagi.',
          # its own list of up to 10 (user 2026-11-08: "10 broker hanya untuk indikator broker inventory saja yang overlay"),
          # starting from the panel's brokers ('panel'); a broker picked in the panel joins it
          # its box (user 2026-11-08, "a. FL52 / b. ok"): the start is the first candle in view or a date picked on the chart
