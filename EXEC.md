@@ -19665,5 +19665,19 @@ bisa diturunkan (Feature 03/05/06, file broker harian), 4 tidak ada (pembeli/pen
 publisher `leaderboard-day` dan `leaderboard-nonreg`, worker untuk grup Chosen dan jendela Custom; ~2-2,5 MB gzip pada
 pemakaian penuh pertama.
 
-**Status:** menunggu keputusan user (daftar pertanyaan di laporan 2026-12-07); belum ada kode. Deploy menunggu perbaikan
-Terminal (user: "once perbaikan terminal done, bisa kita deploy dulu nanti").
+**Keputusan user 2026-12-07 (verbatim):** "1. nantis aja jalankannya / Open in screener jadi open in terminal / Saya tidak
+setuju dengan nomor 4. Maybe bisa rubah ya saham dengan akumulasi, which pemendaman/ net buy terbanyak saja? / Boleh
+tambahkan juga jadi 4 kriteria untuk pertanyaan kamu nomor 5. / Lainnya ada 2 table di participants yang tidak ada
+expandable table, boleh propose dalam HTML? Termasuk berkaitan dengan nomor 4 yang kamu maksud / Jangan jalankan dulu."
+- Ronde broker Stockbit (data broker berhenti 2026-11-09): nanti, bukan sekarang.
+- Tombol "Open in Screener" menjadi "Open in Terminal".
+- Kolom "Acc. days 20D" di "Most consistent buying" diganti ukuran akumulasi (net buy terbanyak / pemendaman); usulan di
+  HTML proposal: "Net buy 20D" dan "Net ÷ value 20D", urutan "Most buy days" atau "Most accumulation (net buy)".
+- Kelas broker: 4 kelas DB (Institutional-heavy, Retail-heavy, Mixed, Niche), bukan 3 kelas kontrak.
+- Rekomendasi lain (2, 3, 6-11, 13, 14) tidak dibantah.
+- Proposal jendela expand untuk sp-net ("Group net per stock") dan sp-cons ("Most consistent buying") dikirim sebagai HTML
+  (2026-12-07; angka contoh, semua kolom tampil, grafik saham terpilih di kiri, filter milik jendela sendiri seperti Broker
+  P&L); menunggu tanggapan user.
+
+**Status:** belum ada kode; menunggu tanggapan proposal jendela expand dan go build. Deploy menunggu perbaikan Terminal
+(user: "once perbaikan terminal done, bisa kita deploy dulu nanti").
