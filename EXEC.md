@@ -19824,7 +19824,7 @@ user):
   kotak yang lebih lebar), A digambar sebagai ikon di tengah lingkaran 13 px (panel 9 px, di kanan kode broker, diuji tanpa
   angka terpotong untuk 112 kode broker), catatan panel dihapus. Menunggu persetujuan user sebelum dikerjakan.
   **Jawaban user 2026-12-08 (verbatim):** "Ok dengan usulan. A tetap berfungsi. Jangan kau jalankan dulu." Usulan HTML
-  disetujui; klik A tetap = Keep. Belum dikerjakan: menunggu aba-aba user.
+  disetujui; klik A tetap = Keep. Dibangun di cabang (`e4a7251a`, user 2026-12-08 "Ok proceed."), look check PASS; belum deploy.
 - Usulan, belum dibangun: FL23/FL52 dihitung dua kali per perubahan tampilan (FX-F); kolom pertama tetap di tabel ponsel
   (FX-A); memori worker sekitar 168 MB setelah indeks sisi broker (FX-C). Deploy menunggu perbaikan Terminal
 (user: "once perbaikan terminal done, bisa kita deploy dulu nanti").
