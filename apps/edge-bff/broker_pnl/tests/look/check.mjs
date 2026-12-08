@@ -1514,6 +1514,20 @@ await step('CK7 C1207-H09: a matrix cell\'s card names the day\'s change and the
   const tip = await text('.fw .mx-tip');
   must(/Change in lots held/.test(tip) && /Lots held that day/.test(tip) && !/^Lots held -/.test(tip), 'the card: ' + tip);
 });
+await step('CK11 UD164 (ERRORS M623): a matrix cell is the net lots traded that session, as its card\'s "Net traded"; the table says so', async () => {
+  await open(1440, 'light', { hash: '#/stock/AAAA', wait: 1500 });
+  must(/^Net lots traded per session/.test(await text('.fw table[data-tb="stockM"] ~ * , .fw .fw-mx .fw-tsub, .fw .fw-mx')) || /Net lots traded per session/.test(await text('.fw .fw-mx')), 'the table does not say it shows net lots traded');
+  const cells = page.locator('.fw table[data-tb="stockM"] tbody tr[data-id] td.fw-dc');
+  let n = 0;
+  for (let k = 0; k < Math.min(await cells.count(), 60) && n < 3; k++) {
+    const c = cells.nth(k), v = (await c.textContent()).trim(); if (!v || v === '·') continue;
+    await c.hover(); await settle(150);
+    const tip = await text('.fw .mx-tip'), m = /Net traded\s*([−+-]?[\d.,]+[KMB]?)/.exec(tip);
+    must(m && m[1].replace(/[−+-]/g, '') === v.replace(/[−+-]/g, ''), `cell ${v} against the card: ${tip}`); n++;
+  }
+  must(n > 0, 'no traded cell to compare');
+  await shot('ck11-matrix');
+});
 await step('CK8 C1207-H11: on a phone a window\'s "How to read" is one line that opens on a tap; wider, the note as before', async () => {
   await open(390);
   await page.click('#depth .fwx[data-fw="depth"]'); await settle(800);

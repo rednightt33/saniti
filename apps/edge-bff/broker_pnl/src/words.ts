@@ -179,7 +179,7 @@ export const W = {
     runs: 'Big-day arrows', runsTip: 'One arrow per run of big group buy or sell days, on the biggest day of the run. Label = total lots of the run · number of days.',
     cum: 'Cumulative net', cost: 'Cost lines', hideT: (l: string) => `Hide ${l.toLowerCase()}`, showT: (l: string) => `Show ${l.toLowerCase()}`,
     pnl: (t: string) => `Broker P&L in ${t}`, pnlS: (h: number, uw: number, p: string) => `${h} holders · ${uw} underwater · ${p}`,
-    mx: 'Brokers × last 10 sessions', mxS: (a: string, b: string, h: number) => `Change in estimated lots held per session (added green, cut red; sells beyond the lots held are not counted) · ${a} – ${b} · ${h} holders`,
+    mx: 'Brokers × last 10 sessions', mxS: (a: string, b: string, h: number) => `Net lots traded per session (bought green, sold red) · ${a} – ${b} · ${h} brokers`,
     split: 'Resize tables', splitTip: 'Drag to resize · double-click to reset', vsplit: 'Resize chart and tables',
     collapse: 'Collapse table', expandT: 'Expand table',
     loading: 'Reading this stock\'s prices and brokers…', failed: 'This stock\'s data could not be read.', retry: 'Try again',
