@@ -8910,7 +8910,7 @@ in its staleness check.
   line 610. Fourth recurrence: a script that moves the pointers by each file's line diff (the one used here, in the
   session's scratchpad) is proposed to the user (M585).
 
-### M625 — Leaderboard look step L1 fails at 1440, 1280 and 390 px: a figure "−<0.1%" is cut in the tables of windows f1 and f2 (2026-12-08; open, found while checking UD162)
+### M625 — Leaderboard look step L1 fails at 1440, 1280 and 390 px: a figure "−<0.1%" is cut in the tables of windows f1 and f2 (2026-12-08; open, its fix approved and held, found while checking UD162)
 
 - **Symptom:** `node apps/edge-bff/leaderboard/tests/look/check.mjs` (fixture data): L1 "every table ... no figure or header
   cut" fails with `window f1 f1: cut −<0.1%; window f1 sorted f1: cut −<0.1%; window f2 f2: cut −<0.1%; window f2 sorted f2:
@@ -8920,7 +8920,8 @@ in its staleness check.
 - **Root cause:** not verified (suspected: the cell holding "−<0.1%" in the expanded f1/f2 tables is narrower than that text
   with this container's fonts; the check that would confirm it: the cell's scrollWidth against its clientWidth and the
   column's width rule in `apps/edge-bff/leaderboard/src/table.ts`).
-- **Status:** OPEN; asked in the pending-decisions register (UD165 c) whether to fix it now.
+- **Status:** OPEN; the fix approved by the user 2026-12-08 ("Benerin L1 saya setuju. Jangan jalankan dl") and held until the
+  user's go (register UD165 c).
 
 ### M624 — The broker-pnl-worker image was not covered by the image import check (M405): a new import of model.ts would have stopped the worker at start (2026-12-08; fixed in `95d06b8`, on the branch; tested by its author only)
 
