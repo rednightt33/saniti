@@ -167,7 +167,10 @@ show key (the prototype's `inStatus`).
     name, sector ("Other" for Undefined), industry (null for Undefined)}], brokers [codes], basis {columns [t, ex, type,
     factor, status, decided], rows} (the decisions the walk applied; the factor with every digit since BP-SVC: the
     broker-pnl-worker multiplies the lots by it as feature_09_positions does), notes [plain sentences: every side starts at 0,
-    Regular board only, corporate actions whose basis is open]. *Changed by UD129:* no `prices_through` and no "broker data
+    Regular board only, corporate actions whose basis is open], broker_profile {name [..], cls [inst|ret|mixed|niche|null]}
+    in the order of `brokers` (UD162: the broker picker's names and class chips), period_sides {period key: [broker-side
+    keys "AK-D"]} (UD165 b: the broker-sides with a row in that period's sides file; the picker greys a Domestic or Foreign
+    switch without one; a Custom period has none, so every switch is on offer). *Changed by UD129:* no `prices_through` and no "broker data
     behind the prices" note any more (the meta's stamp ignores the prices after the broker date, so they went stale when
     only the prices moved): both are the returns file's.
     *Added 2026-12-06 (the user: "filter ... by sektor, by industry, ataupun by index"):* lists {as_of (the newest list

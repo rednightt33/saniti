@@ -1,6 +1,6 @@
 # Rumus Broker P&L (dev)
 
-<!-- explained-for: broker_pnl.py=40e64690b2df1af142c270219d0d641f, terminal-api broker_pnl.py=7ebad7860940236a6bdac5584cba3fd5, broker_pnl_criteria.json=b936503a72da34df78bbe610368bc285, worker figures.ts=8feb39d0bdd22bbe208205747e535e39, worker answers.ts=0ccfb383a00bff2b3e3f22ed4413d271, worker round.ts=d18627bb0f55ceb69f086a8952151402, feature_09_universe=ce225bc0171edf958da5dbf20ab3d9da, feature_09_sessions=c30849fcdb62dcf7faa6985e55b5ede6, feature_09_walk_step=7b9009ffe571097ecec6981ef8a9af27, feature_09_positions=f1a6ea0d3ca719c253665c167a8ae7fd, feature_09_stock_days=3d793e8caadc9d0b8c2f864c4ac8eb3d, feature_09_stock_figures=184a66d9848b393f5fe484b0c7ed2a26, feature_09_aggregate=3919f6f030ff9d5b72754dab5799dd74, refresh_feature_09=080b1e23409975412a772e9e5c5e4320 -->
+<!-- explained-for: broker_pnl.py=88f0a5ae644794c860b0e92369493b33, terminal-api broker_pnl.py=7ebad7860940236a6bdac5584cba3fd5, broker_pnl_criteria.json=b936503a72da34df78bbe610368bc285, worker figures.ts=8feb39d0bdd22bbe208205747e535e39, worker answers.ts=0ccfb383a00bff2b3e3f22ed4413d271, worker round.ts=d18627bb0f55ceb69f086a8952151402, feature_09_universe=ce225bc0171edf958da5dbf20ab3d9da, feature_09_sessions=c30849fcdb62dcf7faa6985e55b5ede6, feature_09_walk_step=7b9009ffe571097ecec6981ef8a9af27, feature_09_positions=f1a6ea0d3ca719c253665c167a8ae7fd, feature_09_stock_days=3d793e8caadc9d0b8c2f864c4ac8eb3d, feature_09_stock_figures=184a66d9848b393f5fe484b0c7ed2a26, feature_09_aggregate=3919f6f030ff9d5b72754dab5799dd74, refresh_feature_09=080b1e23409975412a772e9e5c5e4320 -->
 
 Dokumen ini menjelaskan **setiap angka halaman Broker P&L** (tab "Broker P&L" di EDGE) dengan bahasa sederhana dan
 contoh angka asli dev. Pakai dokumen ini saat ingin mengubah rumus, atau saat bertanya dari mana sebuah angka datang.
@@ -246,6 +246,12 @@ baris dari isinya.
   dari `IDX_Broker_Profile`, urutannya sama dengan `brokers`). Pemilih broker memakainya untuk menampilkan kode + nama dan
   untuk tombol kelas (Institutional-heavy, Retail-heavy, Mixed, Niche): satu klik kelas memilih semua broker-side kelas itu
   untuk tipe investor yang dinyalakan, tanpa menampilkan daftar kodenya.
+- **Tombol Domestic/Foreign abu-abu (UD165 b, user 2026-12-08).** File meta juga membawa `period_sides`: untuk tiap periode,
+  broker-side yang punya baris di file sides periode itu (ada transaksi atau lot yang dipegang di periode itu), diambil dari
+  baris yang sama dengan file sides. Di kotak Chosen, tombol broker-side yang tidak ada di daftar itu abu-abu dan tidak bisa
+  dipilih (yang sudah terpilih tetap bisa dimatikan). Contoh: AK punya baris Domestic di 3M tetapi tidak Foreign → tombol
+  "Foreign" AK abu-abu di 3M. Periode Custom tidak punya daftar, jadi semua tombol aktif. Angka P&L tidak berubah: yang
+  abu-abu memang tidak punya baris yang bisa dihitung.
 - **Grup semua broker (UD152, user 2026-12-07: "tombol Accumulation dinonaktifkan dengan catatan 'pilih tipe investor
   atau broker dulu'").** Pada setelan bawaan (Investor All, tanpa Broker, Behaviour All, Show All) grupnya adalah semua
   broker-side saham itu. Setiap lot dibeli satu sisi dan dijual sisi lain, jadi net grup hampir 0: yang terbaca hanya sisa
@@ -513,7 +519,7 @@ Kriteria Accumulation (`apps/edge-bff/catalog/broker_pnl_criteria.json`; tahap d
 
 | Kode | Sumber | Sidik jari (md5) |
 |---|---|---|
-| `broker_pnl.py` | `apps/terminal-publisher/broker_pnl.py` (= `CODE` publisher) | `40e64690b2df1af142c270219d0d641f` |
+| `broker_pnl.py` | `apps/terminal-publisher/broker_pnl.py` (= `CODE` publisher) | `88f0a5ae644794c860b0e92369493b33` |
 | `terminal-api broker_pnl.py` | `apps/terminal-api/app/broker_pnl.py` | `7ebad7860940236a6bdac5584cba3fd5` |
 | `broker_pnl_criteria.json` | `apps/edge-bff/catalog/broker_pnl_criteria.json` (kriteria Accumulation) | `b936503a72da34df78bbe610368bc285` |
 | `worker figures.ts` | `apps/broker-pnl-worker/src/figures.ts` (broker-pnl-worker) | `8feb39d0bdd22bbe208205747e535e39` |

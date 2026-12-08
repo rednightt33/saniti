@@ -426,7 +426,9 @@ const at = (row: unknown[], k: number | undefined) => (k === undefined || k < 0 
     member: per ticker the codes of the lists it is in */
 export interface Universe { info: Map<string, StockInfo>; brokers: string[]; keys: string[]; lists: StockLists | null; member: Map<string, Set<string>>; open: Map<string, OpenBasis[]>;
   /** UD162: the brokers as the shared picker lists them (code, name, class); `classes` whether the meta named any class */
-  profile: PickBroker[]; classes: boolean }
+  profile: PickBroker[]; classes: boolean;
+  /** UD165 b: per period key its broker-sides with data (the meta's period_sides); a period without one: none known */
+  sidesBy: Map<string, Set<string>> }
 /** one index list of broker_pnl-meta `lists` (the publisher's, from the Terminal's stock lists): its code, its name, the
     date its members are as of, and its members among the page's stocks */
 export interface StockList { code: string; name: string; as_of: string | null; tickers: string[] }
@@ -475,7 +477,14 @@ export function universe(meta: Meta): Universe {
   const lists = stockLists((meta as { lists?: unknown }).lists), member = new Map<string, Set<string>>();
   for (const l of lists?.lists ?? []) for (const t of l.tickers) (member.get(t) ?? member.set(t, new Set()).get(t) as Set<string>).add(l.code);
   const profile = brokerProfile(meta, brokers);
-  return { info, brokers, keys: brokers.flatMap(b => [`${b}-D`, `${b}-F`]), lists, member, open: openBasis((meta as { basis?: unknown }).basis), profile, classes: profile.some(p => p.cls) };
+  return { info, brokers, keys: brokers.flatMap(b => [`${b}-D`, `${b}-F`]), lists, member, open: openBasis((meta as { basis?: unknown }).basis), profile, classes: profile.some(p => p.cls), sidesBy: periodSides(meta.period_sides) };
+}
+/** UD165 b: the meta's period_sides, each period's broker-side keys as a set; another shape is left out */
+export function periodSides(v: unknown): Map<string, Set<string>> {
+  const out = new Map<string, Set<string>>();
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return out;
+  for (const [k, list] of Object.entries(v as Record<string, unknown>)) if (Array.isArray(list)) out.set(k, new Set(list.filter((x): x is string => typeof x === 'string' && /-[DF]$/.test(x))));
+  return out;
 }
 /** UD162: the meta's broker_profile read by position against its `brokers` (name and class each); a broker without one,
     or a publication before it: its code as its name, no class */

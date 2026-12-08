@@ -142,6 +142,9 @@ def test_meta_names_the_broker_date_the_periods_in_order_the_stocks_and_the_appl
     assert rows == 2 and meta['brokers'] == ['AK', 'YU']
     # UD162: names and classes in the order of brokers; a broker without a profile row: its code, no class
     assert meta['broker_profile'] == {'name': ['UBS Sekuritas Indonesia', 'YU'], 'cls': ['inst', None]}
+    # UD165 b: per period the broker-sides with a row in its sides file (YU Foreign in the fake rows)
+    assert meta['period_sides'] and all(v == ['YU-F'] for v in meta['period_sides'].values())
+    assert set(meta['period_sides']) == {p['key'] for p in meta['periods']}
     assert meta['basis'] == {'columns': ['t', 'ex', 'type', 'factor', 'status', 'decided'], 'rows': BASIS}
     # BP-SVC: every digit of the factor the walk applied (the broker-pnl-worker multiplies the lots by it)
     assert B.num(1 / 15, None) == 1 / 15 and B.num(1 / 15, 10) != 1 / 15 and B.num(float('nan'), None) is None

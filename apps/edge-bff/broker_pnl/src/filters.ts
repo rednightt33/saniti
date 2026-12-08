@@ -93,5 +93,8 @@ function brkPress(b: HTMLElement, v: string, to: FilterSink) {
   if (v !== 'sel') { if (to.F().brk.length) to.patch({ brk: [], bcl: '' }); return }
   if (!u) return;
   closePicker();
-  openBrokerPicker({ brokers: u.profile, start: M.brkPick(to.F()), classes: u.classes, owner: b, apply: p => to.patch(M.brkFilters(p, u.profile)) });
+  // UD165 b: a switch without a row in the period's sides file is greyed; Custom (no list) offers every switch
+  const known = u.sidesBy.get(to.F().per);
+  openBrokerPicker({ brokers: u.profile, start: M.brkPick(to.F()), classes: u.classes, owner: b, has: known ? (c, s) => known.has(`${c}-${s}`) : undefined,
+    apply: p => to.patch(M.brkFilters(p, u.profile)) });
 }

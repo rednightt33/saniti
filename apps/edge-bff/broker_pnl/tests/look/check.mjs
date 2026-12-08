@@ -1178,6 +1178,12 @@ await step('BP1 the shared broker picker (UD162): a press on a broker picks both
   await page.click('.tb .seg[data-f="brk"] button[data-v="sel"]'); await settle(200);
   must(await page.locator('.bpk .bpk-c').count() === 5, 'not None plus the four classes: ' + await page.locator('.bpk .bpk-c').count());
   must(/Institutional-heavy 3/.test(await text('.bpk .bpk-cls')), 'the class count is not shown: ' + await text('.bpk .bpk-cls'));
+  // UD165 b: a broker-side without data in the period is greyed (the fixture: XA Foreign, both sides of XJ), said once
+  must(await page.locator('.bpk .bpk-sd[data-code="XA"][data-s="F"][disabled]').count() === 1 && await page.locator('.bpk .bpk-sd[data-code="XA"][data-s="D"]:not([disabled])').count() === 1, 'XA Foreign is not greyed, or XA Domestic is');
+  must(await page.locator('.bpk .bpk-nm[data-both="XJ"][disabled]').count() === 1 && /Greyed: no trade or position in this period/.test(await text('.bpk .bpk-sel')), 'XJ is on offer, or the greyed note is missing');
+  await page.click('.bpk .bpk-nm[data-both="XA"]'); await settle(100);
+  must(await page.locator('.bpk .bpk-sd[data-code="XA"][aria-pressed="true"]').count() === 1, 'a press on XA picked a side without data');
+  await page.click('.bpk .bpk-nm[data-both="XA"]'); await settle(100);
   await page.click('.bpk .bpk-nm[data-both="XB"]'); await page.click('.bpk .bpk-sd[data-code="XC"][data-s="F"]'); await settle(100);
   const pressed = await page.evaluate(() => [...document.querySelectorAll('.bpk .bpk-sd[aria-pressed="true"]')].map(b => b.dataset.code + b.dataset.s).join(','));
   must(pressed === 'XBD,XBF,XCF', 'a press on the broker did not switch both types: ' + pressed);

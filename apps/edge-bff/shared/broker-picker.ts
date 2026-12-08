@@ -40,6 +40,8 @@ export const PW = {
   emptySubNoCls: 'Switch Domestic or Foreign on a broker\'s row. Apply with nothing chosen shows every broker.',
   byClass: 'The brokers you chose were replaced by the class.', byPick: 'The class was switched off: you are choosing brokers one by one.',
   max: (n: number) => `At most ${n} brokers in one selection.`,
+  noData: (code: string, side: string) => `${code} has no ${side} trade or position in this period`,
+  greyed: 'Greyed: no trade or position in this period.',
   both1: (code: string) => `${code}: Domestic and Foreign`, remove: (code: string) => `Remove ${code}`,
 };
 
@@ -75,6 +77,9 @@ export interface PickerOpts {
   classes: boolean;
   /** the most brokers (codes) a selection may hold; none: no limit */
   max?: number;
+  /** UD165 b: whether a broker-side has data in what the page shows (Broker P&L: a row in the period's sides file); a
+      switch without is greyed unless it is already on (so it can be switched off). None: every switch is on offer */
+  has?: (code: string, side: Side) => boolean;
   /** the element that opened the picker: the focus goes back to it */
   owner: HTMLElement;
   apply: (p: BrokerPick) => void;
@@ -114,6 +119,7 @@ export function openBrokerPicker(o: PickerOpts) {
   const $ = (s: string) => pop.querySelector(s) as HTMLElement;
   const inClass = (k: BrokerClass) => o.brokers.filter(b => b.cls === k).length;
   const full = () => o.max != null && S.picks.size >= o.max;
+  const avail = (code: string) => SIDES.filter(s => !o.has || o.has(code, s));
 
   const paintCls = () => {
     if (!o.classes) return;
@@ -124,9 +130,10 @@ export function openBrokerPicker(o: PickerOpts) {
     const Q = S.q.trim().toUpperCase(), shown = o.brokers.filter(b => !Q || b.code.includes(Q) || b.name.toUpperCase().includes(Q));
     $('.bpk-n').textContent = PW.count(shown.length);
     $('.bpk-list').innerHTML = shown.map(b => {
-      const on = S.picks.get(b.code), off = !on && full();
-      return `<div class="bpk-r${S.cls ? ' dim' : ''}" data-code="${esc(b.code)}"><button type="button" class="bpk-nm" data-both="${esc(b.code)}" title="${esc(PW.both1(b.code))}"${off ? ' disabled' : ''}><b>${esc(b.code)}</b>${b.name !== b.code ? `<span>${esc(b.name)}</span>` : ''}</button>`
-        + SIDES.map(s => `<button type="button" class="bpk-sd" data-code="${esc(b.code)}" data-s="${s}" aria-pressed="${!!on?.has(s)}" aria-label="${esc(`${b.code} ${sideName(s)}`)}"${off ? ' disabled' : ''}>${sideName(s)}</button>`).join('') + `</div>`;
+      const on = S.picks.get(b.code), off = !on && full(), can = avail(b.code);
+      const sd = (s: Side) => { const no = !can.includes(s) && !on?.has(s); return `<button type="button" class="bpk-sd" data-code="${esc(b.code)}" data-s="${s}" aria-pressed="${!!on?.has(s)}" aria-label="${esc(`${b.code} ${sideName(s)}`)}"${no ? ` title="${esc(PW.noData(b.code, sideName(s)))}"` : ''}${off || no ? ' disabled' : ''}>${sideName(s)}</button>` };
+      return `<div class="bpk-r${S.cls ? ' dim' : ''}" data-code="${esc(b.code)}"><button type="button" class="bpk-nm" data-both="${esc(b.code)}" title="${esc(PW.both1(b.code))}"${off || (!can.length && !on) ? ' disabled' : ''}><b>${esc(b.code)}</b>${b.name !== b.code ? `<span>${esc(b.name)}</span>` : ''}</button>`
+        + SIDES.map(sd).join('') + `</div>`;
     }).join('') || `<div class="bpk-e">${PW.noMatch}</div>`;
   };
   const paintSel = () => {
@@ -136,7 +143,7 @@ export function openBrokerPicker(o: PickerOpts) {
     else if (S.picks.size) h = `<div class="bpk-card"><div class="t">${PW.picked(S.picks.size)}</div><div class="bpk-chips">`
       + [...S.picks].map(([c, set]) => `<span>${esc(c)}<i>· ${set.size === 2 ? PW.both : sideName([...set][0])}</i><button type="button" data-rm="${esc(c)}" aria-label="${esc(PW.remove(c))}">×</button></span>`).join('') + `</div></div>`;
     else h = `<div class="bpk-card"><div class="t">${PW.empty}</div><div class="s">${o.classes ? PW.emptySub : PW.emptySubNoCls}</div></div>`;
-    const notes = [S.note, full() ? PW.max(o.max as number) : ''].filter(Boolean);
+    const notes = [S.note, full() ? PW.max(o.max as number) : '', o.has && o.brokers.some(b => avail(b.code).length < 2) ? PW.greyed : ''].filter(Boolean);
     $('.bpk-sel').innerHTML = h + notes.map(n => `<div class="bpk-note">${esc(n)}</div>`).join('');
   };
   /** draws again, the focus kept on the control that had it (a switch, a chip, the search) */
@@ -150,7 +157,8 @@ export function openBrokerPicker(o: PickerOpts) {
   const toggle = (code: string, s: Side | 'both') => {
     S.note = S.cls ? PW.byPick : ''; S.cls = null;
     const set = S.picks.get(code) ?? new Set<Side>();
-    if (s === 'both') { if (set.size === 2) set.clear(); else SIDES.forEach(x => set.add(x)) } else if (set.has(s)) set.delete(s); else set.add(s);
+    const can = avail(code);
+    if (s === 'both') { if (can.length && can.every(x => set.has(x))) set.clear(); else can.forEach(x => set.add(x)) } else if (set.has(s)) set.delete(s); else set.add(s);
     if (set.size) S.picks.set(code, set); else S.picks.delete(code);
     S.picks = new Map([...S.picks].sort((a, b) => a[0].localeCompare(b[0])));
   };

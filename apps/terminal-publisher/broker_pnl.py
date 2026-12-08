@@ -153,6 +153,8 @@ SIDE_COLUMNS = (('period_start', 'x.period_start::text', None), ('ticker', 'x.ti
                 ('dip_sell', 'x.dip_sell', 0), ('rally_buy', 'x.rally_buy', 0), ('rally_sell', 'x.rally_sell', 0),
                 ('net_value', 'x.net_value', 0), ('last_close', 'x.last_close', 2), ('status', 'x.status', None),
                 ('behaviour', 'x.behaviour', None), ('unrealized_value', 'x.unrealized_value', 0))
+# the positions of broker and investor_type in a sides row (UD165 b: the meta's period_sides)
+SIDE_BROKER, SIDE_INVESTOR = [n for n, _, _ in SIDE_COLUMNS].index('broker'), [n for n, _, _ in SIDE_COLUMNS].index('investor_type')
 STOCK_ROWS_SQL = (f'SELECT {", ".join(c for _, c, _ in STOCK_COLUMNS)} FROM {STOCK} AS x WHERE x.as_of = %s '
                   'AND x.period_key = %s ORDER BY x.ticker, x.investor_key, x.show_key')
 SIDE_ROWS_SQL = (f'SELECT {", ".join(c for _, c, _ in SIDE_COLUMNS)} FROM {POSITION} AS x WHERE x.as_of = %s '
@@ -335,12 +337,18 @@ def build(run):
         'lists': lists_block(run),
     }
     files = [('broker_pnl-meta', meta, len(meta['stocks']), as_of)]
+    # UD165 b (the user 2026-12-08): per period the broker-sides that have a row in its sides file (a trade or lots held in
+    # the period), so the broker picker greys a Domestic or Foreign switch without one; read from the rows the sides file
+    # is written from (no other query)
+    meta['period_sides'] = {}
     for k in PERIODS:
         if k not in periods:
             continue
         head = {'schema_version': SCHEMA, 'as_of': as_of, 'period': k, 'from': periods[k]['from'], 'sessions': periods[k]['sessions']}
         stocks = {**head, **columnar(run(STOCK_ROWS_SQL, (as_of, k)), STOCK_COLUMNS), 'means': MEANS['stocks']}
-        sides = {**head, **columnar(run(SIDE_ROWS_SQL, (as_of, k)), SIDE_COLUMNS), 'means': MEANS['sides']}
+        side_rows = run(SIDE_ROWS_SQL, (as_of, k))
+        sides = {**head, **columnar(side_rows, SIDE_COLUMNS), 'means': MEANS['sides']}
+        meta['period_sides'][k] = sorted({f"{r[SIDE_BROKER]}-{'F' if r[SIDE_INVESTOR] == 'F' else 'D'}" for r in side_rows})
         files.append((f'broker_pnl-stocks-{k.lower()}', stocks, len(stocks['rows']), as_of))
         files.append((f'broker_pnl-sides-{k.lower()}', sides, len(sides['rows']), as_of))
     return files

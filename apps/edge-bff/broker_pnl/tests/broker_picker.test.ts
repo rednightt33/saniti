@@ -51,3 +51,12 @@ describe('broker-side keys by broker', () => {
     expect([...byCode(['XL-D', 'BK-F', 'BK-D', 'junk', 'AK-X'])].map(([c, s]) => [c, [...s].sort()])).toEqual([['BK', ['D', 'F']], ['XL', ['D']]]);
   });
 });
+
+describe('UD165 b: the period\'s broker-sides from the meta', () => {
+  it('reads each period\'s keys as a set and leaves out another shape', () => {
+    const m = M.periodSides({ '3M': ['AK-D', 'BK-F', 'junk', 7], YTD: ['AK-F'], bad: 'x' });
+    expect([...m.keys()]).toEqual(['3M', 'YTD']);
+    expect([...(m.get('3M') as Set<string>)]).toEqual(['AK-D', 'BK-F']);
+    expect(M.periodSides(null).size).toBe(0); expect(M.periodSides(['AK-D']).size).toBe(0);
+  });
+});
