@@ -8910,11 +8910,12 @@ in its staleness check.
   line 610. Fourth recurrence: a script that moves the pointers by each file's line diff (the one used here, in the
   session's scratchpad) is proposed to the user (M585).
 
-### M623 — Broker P&L stock window: a large sale of lots bought before the period start shows nothing in "Brokers x last 10 sessions" (2026-12-08; open, asked as UD164)
+### M623 — Broker P&L stock window: a large sale of lots bought before the period start shows nothing in "Brokers x last 10 sessions" (2026-12-08; fixed in `9e17ccc2`, on the branch; tested by its author only)
 
 - **Symptom:** the user (2026-12-08, SS): BB-F on 30 Oct, the cell's card says "Net traded -461K @ 919", "Change in lots held 0", "Lots held that day 0", and the table's cell is empty.
 - **Root cause (verified in code):** the cell and the card's first line are the change in lots held (`apps/edge-bff/broker_pnl/src/windows.ts:504`, `invS[i] - invS[i-1]`); the walk holds only lots bought from the period start and a sell beyond them moves nothing (`feature_09_walk_step`, `m := least(q, inv)`, migration 20261207_120; the page's walk the same, CONTRACT section 4). BB-F held 0 of the period's lots on 30 Oct, so its 461K sale changed nothing. The figures are as designed; the table hides a large trade. **Class:** every view of a broker-side built on lots held (this table, the lots pane) is silent on trades of lots bought before the period start.
-- **Status:** OPEN; how to show it is the user's choice (UD164).
+- **Solution (UD164, the user: "lebih baik ini menampilakn jumlah lot yang di transaksikan"):** a cell shows the net lots traded that session; the rows add every broker-side that traded in those sessions; the subtitle says "Net lots traded per session". Look step CK11 compares each traded cell with its card.
+- **Status:** FIXED on the branch (`9e17ccc2`), not deployed; tested by its author only.
 
 ### M622 — The shared file downloader does not retry a bucket 408: one timed-out file fails a whole refresh (2026-12-07; open, a proposal to the user)
 

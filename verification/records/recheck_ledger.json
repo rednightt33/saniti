@@ -19435,6 +19435,31 @@
    "tested_out_by": "none",
    "evidence": "ERRORS_AND_SOLUTIONS.md M621; apps/broker-pnl-worker/src/server.ts, src/publication.ts",
    "from": "fix"
+  },
+  {
+   "key": "errors/M623",
+   "execution": "EXEC-BROKER-PNL",
+   "area": "Broker P&L: tabel sesi di jendela saham",
+   "run": "",
+   "finding_id": "M623",
+   "title": "A large sale of lots bought before the period start showed nothing in \"Brokers x last 10 sessions\"",
+   "finding": "ERRORS M623 symptom: the user (2026-12-08, SS): BB-F on 30 Oct, the card says Net traded -461K @ 919, Change in lots held 0, Lots held that day 0, and the table cell is empty.",
+   "errors": [
+    "M623"
+   ],
+   "fix_commits": [
+    "9e17ccc2"
+   ],
+   "fix_note": "UD164: the cells show net lots traded per session; rows include broker-sides that traded in the sessions",
+   "runs_on": "branch",
+   "author_test": "broker_pnl vitest 142; look steps CK7, CK11, SW1, ST1, T3",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "On the beta after the deploy: a stock with a broker-side selling lots bought before the period start; its cell shows the sale; every cell equals its card's Net traded; the lots pane and other views on lots held checked for the same silence.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M623; apps/edge-bff/broker_pnl/src/windows.ts",
+   "from": "fix"
   }
  ]
 }
