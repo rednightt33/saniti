@@ -26,9 +26,13 @@ export const W = {
   openTerminalTip: (t: string | null) => (t ? `Open ${t} in the Terminal` : 'Select a stock first: a row, a tile or a dot'),
   tabs: { flow: 'Flow', who: 'Participants', blk: 'Nego + Cash Transaction' } as Record<string, string>,
   bar: {
-    filters: 'Filters', investor: 'Investor', brokers: 'Brokers', cls: 'Broker class', liquidity: 'Liquidity', universe: 'Universe',
+    filters: 'Filters', investor: 'Investor type', brokers: 'Broker', cls: 'Broker class', liquidity: 'Liquidity', universe: 'Universe',
     board: 'Board', floor: 'Per stock, at least', all: 'All', foreign: 'Foreign', domestic: 'Domestic', chosen: 'Chosen',
     chosenN: (n: number) => `Chosen +${n}`,
+    // UD162 (the user 2026-12-08: "Investor Type: Domestic | Foreign dan Broker: All | Chosen"; Investor type while Chosen
+    // is set per broker: "OK")
+    chosenTip: 'Choose brokers, each with its investor types',
+    typPerBroker: 'Set per broker while Broker is Chosen: change it in the Chosen box',
     clsNames: { all: 'All', inst: 'Institutional-heavy', ret: 'Retail-heavy', mixed: 'Mixed', niche: 'Niche' } as Record<string, string>,
     gate: { 5e8: '> Rp 500M', 5e9: '> Rp 5B' } as Record<number, string>,
     gateTip: (n: number, of: number) => `${n} of ${of} stocks: 20-session average value traded above the cut`,

@@ -197,7 +197,10 @@ def test_the_published_names_are_the_publishers():
 def test_the_group_route_checks_the_key_and_names_what_it_takes(gw):
     h = login(gw)
     for body in ({'group': 'all|all|||all'}, {'group': 'f|all||inst'}, {'group': 'f|sel||Y|all'}, {'group': 'f|sel||YP|inst'},
-                 {'group': 'x|all|||inst'}, {'group': 'f|sel||' + 'AB' * 41 + '|all'}, {'group': 7}, {}):
+                 {'group': 'x|all|||inst'}, {'group': 'f|sel||' + 'AB' * 41 + '|all'}, {'group': 7}, {},
+                 # UD162: a mixed group is chosen brokers each with D or F, at most 40 brokers
+                 {'group': 'mix|sel||AKX|all'}, {'group': 'mix|all|||all'}, {'group': 'mix|sel||AKF|inst'}, {'group': 'mix|sel||AK|all'},
+                 {'group': 'mix|sel||' + ''.join(f'{chr(65 + i // 26)}{chr(65 + i % 26)}{"DF"[i % 2]}' for i in range(41)) + '|all'}):
         r = gw.post('/api/v1/leaderboard/group', headers=h, json=body)
         assert r.status_code == 400 and r.json()['error']['details']['fields'] == ['group'], (body, r.text)
         assert '<inv>|<brk>||<codes>|<cls>' in r.json()['error']['details']['expected']['group']
@@ -214,6 +217,11 @@ def test_the_group_route_needs_csrf_and_relays_the_workers_answer_without_privat
     assert r.json()['group'] == 'd|sel||AKYP|all' and PLANTED not in r.text and 'railway.internal' not in r.text
     sent = LbApi.worker_calls[-1]
     assert sent['url'] == f'{WORKER_URL}/v1/leaderboard/group' and sent['body'] == {'group': 'd|sel||AKYP|all'}
+    # UD162: a mixed group is sent canonical (sorted, once), and one investor type for every broker is the plain key
+    assert gw.post('/api/v1/leaderboard/group', headers=h, json={'group': 'mix|sel||DXDBKFAKFAKDBKF|all'}).status_code == 200
+    assert LbApi.worker_calls[-1]['body'] == {'group': 'mix|sel||AKDAKFBKFDXD|all'}
+    assert gw.post('/api/v1/leaderboard/group', headers=h, json={'group': 'mix|sel||KZFAKF|all'}).status_code == 200
+    assert LbApi.worker_calls[-1]['body'] == {'group': 'f|sel||AKKZ|all'}
     headers = [x for x in FakeApi.calls if x['url'].startswith(WORKER_URL)][-1]['headers']
     assert headers['x-broker-pnl-worker-key'] == WORKER_KEY and len(headers['x-broker-pnl-owner']) == 16
     assert r.headers['cache-control'] == 'private, no-store'

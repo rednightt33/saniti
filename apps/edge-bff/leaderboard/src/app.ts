@@ -9,7 +9,7 @@ import * as C from './ctx.ts';
 import * as P from './panels.ts';
 import { drawBody } from './cards.ts';
 import { closeWin, ctlSeg, custHtml, drawWin, openWin, WS } from './windows.ts';
-import { brokersPicker, closePicker, uniLabel, universePicker } from './dialogs.ts';
+import { brokersPicker, chooseBrokers, chosenLabel, closePicker, uniLabel, universePicker } from './dialogs.ts';
 import { scattersSelect } from './charts.ts';
 import { tablesSelect } from './table.ts';
 import { keepFocus } from './focus.ts';
@@ -72,8 +72,10 @@ export function start(view: HTMLElement, src: Source = source(), nav: Nav = navL
         + seg('bbrk', W.bar.brokers, [['all', W.bar.all], ['sel', k.brk === 'sel' ? W.bar.chosenN(k.sel.length) : W.bar.chosen]], k.brk, () => noCls) + seg('bcls', W.bar.cls, clsOpts, k.cls, v => (v !== 'all' ? noCls : '')) + gate + uni;
     } else {
       const w = S.who;
-      tb.innerHTML = seg('inv', W.bar.investor, [['all', W.bar.all], ['F', W.bar.foreign], ['D', W.bar.domestic]], w.inv, v => (v === 'all' && w.brk === 'all' && w.cls === 'all' ? W.bar.allOffTip : ''))
-        + seg('brk', W.bar.brokers, [['all', W.bar.all], ['sel', w.brk === 'sel' ? W.bar.chosenN(w.sel.length) : W.bar.chosen]], w.brk, () => noCls) + seg('cls', W.bar.cls, clsOpts, w.cls, v => (v !== 'all' ? noCls : '')) + gate + uni;
+      // UD162: Investor type Foreign | Domestic (no All), greyed while Broker is Chosen (each chosen broker has its own types);
+      // Broker All | Chosen, Chosen naming what it holds and opening the shared picker; Broker class as it was
+      tb.innerHTML = seg('inv', W.bar.investor, [['F', W.bar.foreign], ['D', W.bar.domestic]], w.brk === 'sel' ? '' : w.inv, () => (w.brk === 'sel' ? W.bar.typPerBroker : ''))
+        + seg('brk', W.bar.brokers, [['all', W.bar.all], ['sel', chosenLabel(w)]], w.brk, () => noCls) + seg('cls', W.bar.cls, clsOpts, w.cls, v => (v !== 'all' ? noCls : '')) + gate + uni;
     }
   }
   /* ---------------- the cards ---------------- */
@@ -130,14 +132,14 @@ export function start(view: HTMLElement, src: Source = source(), nav: Nav = navL
     tablesSelect(); scattersSelect(); markOpen();
   }
   /* ---------------- the events (the page and its windows) ---------------- */
-  function setFilter(key: string, v: string) {
+  function setFilter(key: string, v: string, owner: HTMLElement) {
     const w = S.who, k = S.blk;
     switch (key) {
-      case 'inv': if (v === 'all' && w.brk === 'all' && w.cls === 'all') return; w.inv = v as Inv; break;
+      case 'inv': if (v !== 'F' && v !== 'D') return; w.inv = v; break;
       case 'brk':
-        if (v === 'sel') { brokersPicker(w.sel, codes => { if (codes.length) { w.brk = 'sel'; w.sel = codes; w.cls = 'all' } else { w.brk = 'all'; if (w.inv === 'all' && w.cls === 'all') w.inv = 'F' } changed() }); return }
-        w.brk = 'all'; if (w.inv === 'all' && w.cls === 'all') w.inv = 'F'; break;
-      case 'cls': w.cls = v as Cls; if (v !== 'all') w.brk = 'all'; if (v === 'all' && w.brk === 'all' && w.inv === 'all') w.inv = 'F'; break;   // R-25
+        if (v === 'sel') { chooseBrokers(w, owner, changed); return }
+        w.brk = 'all'; if (w.inv === 'all') w.inv = 'F'; break;
+      case 'cls': w.cls = v as Cls; if (v !== 'all') w.brk = 'all'; if (w.inv === 'all') w.inv = 'F'; break;   // R-25: a class or every broker takes F or D
       case 'gate': S.gate = +v; break;
       case 'board': k.board = v as typeof k.board; break;
       case 'floor': k.floor = +v; break;
@@ -162,15 +164,15 @@ export function start(view: HTMLElement, src: Source = source(), nav: Nav = navL
     const tab = t.closest('[role=tab]') as HTMLElement | null; if (tab && !inWin) { setTab(tab.dataset.tab as Tab); return }
     if (t.closest('#openT')) { if (S.sel) nav('terminal', S.sel); return }
     if (t.closest('#unib')) { universePicker(u => { S.uni = u; S.sel = null; changed(); markOpen() }); return }
-    const sb = t.closest('.seg[data-f] button') as HTMLButtonElement | null; if (sb && !sb.disabled) { setFilter((sb.parentElement as HTMLElement).dataset.f as string, sb.dataset.v as string); return }
+    const sb = t.closest('.seg[data-f] button') as HTMLButtonElement | null; if (sb && !sb.disabled) { setFilter((sb.parentElement as HTMLElement).dataset.f as string, sb.dataset.v as string, sb); return }
     const wb = t.closest('.seg[data-w] button') as HTMLElement | null; if (wb) { setWindow((wb.parentElement as HTMLElement).dataset.w as string, wb.dataset.v as string); return }
     const vb = t.closest('.seg[data-view] button') as HTMLElement | null; if (vb) { S.view[(vb.parentElement as HTMLElement).dataset.view as string] = vb.dataset.v as string; fillCard('f1'); if (S.win === 'f1') drawWin(); return }
     const ws = t.closest('.seg[data-ws] button') as HTMLButtonElement | null;
     if (ws && !ws.disabled) {
       const k = (ws.parentElement as HTMLElement).dataset.ws, v = ws.dataset.v as string, w = WS.who;
-      if (k === 'inv') w.inv = v as Inv;
-      if (k === 'brk') { if (v === 'sel') { brokersPicker(w.sel, codes => { if (codes.length) { w.brk = 'sel'; w.sel = codes; w.cls = 'all' } else { w.brk = 'all'; if (w.inv === 'all') w.inv = 'F' } drawWin() }); return } w.brk = 'all'; if (w.inv === 'all' && w.cls === 'all') w.inv = 'F' }
-      if (k === 'cls') { w.cls = v as Cls; if (v !== 'all') w.brk = 'all'; if (v === 'all' && w.brk === 'all' && w.inv === 'all') w.inv = 'F' }   // the page's rule (R-25)
+      if (k === 'inv' && (v === 'F' || v === 'D')) w.inv = v;
+      if (k === 'brk') { if (v === 'sel') { chooseBrokers(w, ws, drawWin); return } w.brk = 'all'; if (w.inv === 'all') w.inv = 'F' }
+      if (k === 'cls') { w.cls = v as Cls; if (v !== 'all') w.brk = 'all'; if (w.inv === 'all') w.inv = 'F' }   // the page's rule (R-25)
       if (k === 'sort') WS.sortK = v;
       drawWin(); return;
     }

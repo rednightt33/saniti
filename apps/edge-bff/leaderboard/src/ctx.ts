@@ -3,6 +3,7 @@
    overview-stocks; Domestic = − foreign, its gross and percentile its own, CONTRACT.md 2); any other group, and any
    Custom range of the gross, top-3, concentration and institution figures, is the worker's (decisions 6, 7). A figure
    whose part is missing is null, and the panel says what it waits for (decision 7). */
+import { byCode } from '../../shared/broker-picker.ts';
 import { S, baseGroup, hooks, type Part, type Who } from './state.ts';
 import type { Base, Custom, Group, NonReg, Num, Series, Stock, Wait } from './types.ts';
 import { groupKey, DataError } from './data.ts';
@@ -108,10 +109,15 @@ export interface GroupView {
   /** the group's net per broker date over the market (p1), with its buy and share */
   market(): { dates: string[]; net: Num[]; buy: Num[]; share: Num[] } | string;
 }
-const invWord = (w: Who) => (w.inv === 'F' ? 'foreign' : w.inv === 'D' ? 'domestic' : '');
+const invWord = (w: Who) => (w.brk === 'sel' ? '' : w.inv === 'F' ? 'foreign' : w.inv === 'D' ? 'domestic' : '');
 export function groupDesc(w: Who = S.who): string {
+  if (w.brk === 'sel') {
+    // UD162: each chosen broker with its own investor types ("brokers BK foreign, DX domestic, AK both +2")
+    const by = [...byCode(w.sel)], one = (c: string, s: Set<string>) => `${c} ${s.size === 2 ? 'both' : s.has('F') ? 'foreign' : 'domestic'}`;
+    return `Chosen brokers · ${by.slice(0, 4).map(([c, s]) => one(c, s)).join(', ')}${by.length > 4 ? ` +${by.length - 4}` : ''}`;
+  }
   const inv = w.inv === 'F' ? 'Foreign investors' : w.inv === 'D' ? 'Domestic investors' : 'All investors';
-  const brk = w.brk === 'sel' ? `brokers ${w.sel.slice(0, 4).join(', ')}${w.sel.length > 4 ? ` +${w.sel.length - 4}` : ''}` : w.cls !== 'all' ? `${W.bar.clsNames[w.cls].toLowerCase()} brokers only` : 'all brokers';
+  const brk = w.cls !== 'all' ? `${W.bar.clsNames[w.cls].toLowerCase()} brokers only` : 'all brokers';
   return `${inv} · ${brk}`;
 }
 /** a window's sum on a daily series, found on the series' own dates; null when the window starts before the series

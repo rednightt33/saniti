@@ -60,6 +60,9 @@ OVERVIEW_NAMES = 'overview-meta, overview-series, overview-stocks'
 # brk is sel, cls one of the four broker classes of IDX_Broker_Profile (EXEC-LEADERBOARD decision 5)
 MAX_BROKERS = 40
 GROUP = re.compile(r'(f|d|all)\|(?:all\|\|\|(all|inst|ret|mixed|niche)|sel\|\|((?:[A-Z0-9]{2}){1,40})\|all)')
+# UD162 (the user 2026-12-08: "BK broker - f investor + DX broker - d investor"): chosen brokers each with its own investor
+# types, every chosen broker-side a code and D or F: "mix|sel||BKFDXD|all" (at most 40 brokers, so 80 broker-sides)
+GROUP_MIX = re.compile(r'mix\|sel\|\|((?:[A-Z0-9]{2}[DF]){1,80})\|all')
 ISO = re.compile(r'[0-9]{4}-[0-9]{2}-[0-9]{2}')
 FIRST = '2016-01-04'                                 # the first broker date EDGE holds (DATA_MAPPING.md fact 2)
 TIMEOUT = 60                                         # seconds; a group's daily series is about 1 MB gzip
@@ -76,7 +79,8 @@ TEXT = {
 FIELDS = {
     'group': (f'group is "<inv>|<brk>||<codes>|<cls>": inv f, d or all; brk all (codes empty, cls all, inst, ret, mixed '
               f'or niche) or sel (1 to {MAX_BROKERS} two-character broker codes joined, such as YPAK, and cls all); '
-              '"all|all|||all" nets to zero and is not a group'),
+              '"all|all|||all" nets to zero and is not a group; chosen brokers each with its own investor types: '
+              f'"mix|sel||BKFDXD|all" (each code followed by D or F, 1 to {MAX_BROKERS} brokers)'),
     'from': ('from must be a date (YYYY-MM-DD) among the broker dates the Leaderboard holds (the newest 312, the '
              'history of the Nego and Cash rows; a range outside them is refused with the first and the newest date)'),
     'to': 'to must be a date (YYYY-MM-DD) on or after from',
@@ -102,8 +106,26 @@ def body_of(raw):
     return data
 
 
+def mix_key(joined):
+    """A mixed group (UD162) made canonical as the worker makes it: the broker-sides sorted and once; every chosen broker
+    with the same investor types is the plain key of that type ("mix|sel||AKFKZF|all" is "f|sel||AKKZ|all")."""
+    by = {}
+    for i in range(0, len(joined), 3):
+        by.setdefault(joined[i:i + 2], set()).add(joined[i + 2])
+    if len(by) > MAX_BROKERS:
+        raise invalid('group')
+    kind = {c: ('all' if len(s) == 2 else 'f' if 'F' in s else 'd') for c, s in by.items()}
+    codes = sorted(by)
+    if len(set(kind.values())) == 1:
+        return f'{kind[codes[0]]}|sel||{"".join(codes)}|all'
+    return f'mix|sel||{"".join(c + s for c in codes for s in sorted(by[c]))}|all'
+
+
 def group_key(key):
     """The checked group key (CONTRACT.md 5.1), the broker codes of a pick unique and sorted."""
+    mx = GROUP_MIX.fullmatch(key) if isinstance(key, str) else None
+    if mx:
+        return mix_key(mx.group(1))
     m = GROUP.fullmatch(key) if isinstance(key, str) else None
     if not m or key == 'all|all|||all':
         raise invalid('group')
@@ -208,4 +230,4 @@ class Leaderboard:
         app.post(f'/api/v1/{FAMILY}/custom', name='leaderboard_custom')(leaderboard_custom)
 
 
-__all__ = ['Leaderboard', 'NAME', 'OVERVIEW_NAME', 'GROUP', 'group_key', 'group_request', 'custom_request']
+__all__ = ['Leaderboard', 'NAME', 'OVERVIEW_NAME', 'GROUP', 'GROUP_MIX', 'group_key', 'group_request', 'custom_request']

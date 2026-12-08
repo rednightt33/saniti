@@ -10,6 +10,8 @@ import { esc } from './fmt.ts';
 import { liquid, picked, type Uni } from './model.ts';
 import { W } from './words.ts';
 import { keepFocus } from './focus.ts';
+import { CLASSES, openBrokerPicker, pickSummary, type BrokerClass, type PickBroker } from '../../shared/broker-picker.ts';
+import type { Who } from './state.ts';
 
 const MAX = 40;                                 // CONTRACT.md 5.1: at most 40 broker codes
 let back: HTMLElement | null = null;
@@ -110,4 +112,30 @@ export function universePicker(apply: (u: Uni) => void) {
 export function uniLabel(u: Uni = S.uni): string {
   const all = [...u.sec, ...u.ind, ...u.idx];
   return !all.length ? W.bar.uniAll : all.length <= 2 ? all.join(', ') : W.bar.uniN(all.length);
+}
+
+/* UD162 (the user 2026-12-08, revision 3: "hanya klik chose yang membuka pop up box"): Broker: Chosen of the Flow and
+   Participants group (the page's and a window's) opens the shared broker picker (shared/broker-picker.ts): each broker
+   with its own investor types, at most MAX brokers. No class chips here: the toolbar's Broker class control picks a
+   class (the user: "Broker class: 4 opsi ... leave as is"). The Nego + Cash filter keeps brokersPicker above (its rows
+   have no investor type to choose). */
+/** the brokers as the shared picker lists them, from leaderboard-day's broker list */
+export function pickBrokers(): PickBroker[] {
+  const br = C.base().brokers;
+  if (!br) return [];
+  return br.code.map((c, i) => ({ code: c, name: br.name[i] ?? c, cls: (CLASSES as readonly string[]).includes(br.cls[i]) ? br.cls[i] as BrokerClass : null }));
+}
+/** Chosen's label: what it holds ("Chosen · BK · Foreign", "Chosen · 5 brokers") */
+export const chosenLabel = (w: Who) => (w.brk === 'sel' && w.sel.length ? `${W.bar.chosen} · ${pickSummary({ cls: null, sides: [], keys: w.sel })}` : W.bar.chosen);
+/** opens the picker on a group (Who) and applies its result to it: chosen broker-sides, or every broker when none */
+export function chooseBrokers(w: Who, owner: HTMLElement, done: () => void) {
+  if (!C.base().brokers) return;
+  closePicker();
+  openBrokerPicker({
+    brokers: pickBrokers(), start: { cls: null, sides: ['D', 'F'], keys: w.brk === 'sel' ? w.sel : [] }, classes: false, max: MAX, owner,
+    apply: p => {
+      if (p.keys.length) { w.brk = 'sel'; w.sel = [...p.keys].sort(); w.cls = 'all' } else { w.brk = 'all'; if (w.inv === 'all') w.inv = 'F' }
+      done();
+    },
+  });
 }

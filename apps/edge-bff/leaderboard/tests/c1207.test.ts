@@ -33,7 +33,7 @@ beforeEach(boot);
 
 describe('E01: a window\'s figures and its chart\'s dates come from one group', () => {
   it('a worker group\'s day figures carry its own 300 dates; the page\'s carry overview-stocks\' 281; the page\'s group is untouched', () => {
-    const who = { inv: 'F' as const, brk: 'sel' as const, sel: ['CC', 'YP'], cls: 'all' as const }, k = groupKey({ inv: 'F', brokers: ['CC', 'YP'], cls: 'all' });
+    const who = { inv: 'F' as const, brk: 'sel' as const, sel: ['CC-F', 'YP-F'], cls: 'all' as const }, k = groupKey({ inv: 'F', brokers: ['CC-F', 'YP-F'], cls: 'all' });
     S.groups.set(k, { ok: readGroup(k, B.group(k)) });
     const win = P.dayFigs(who) as P.DayFig[], page = P.dayFigs() as P.DayFig[];
     expect(win[0].dates).toHaveLength(300); expect(page[0].dates).toHaveLength(281);

@@ -12,6 +12,7 @@
    A file is asked for with its sha256 (the index names it), so a newer publication is a new URL; a file replaced (409) or
    gone (404) between the index and the file is asked once more with a fresh index, as the Broker P&L page does.
    Nothing here makes up a figure: a field the files do not carry stays null, and a part with no file is a Wait naming it. */
+import { byCode } from '../../shared/broker-picker.ts';
 import { accessText, edge, isAccessRefusal, readError } from '../../shared/edge-session.ts';
 import { companyName } from '../../shared/company-name.ts';
 import type { Base, Brokers, Cls, Custom, CustomFig, Group, GroupStock, Inv, NonReg, NRRow, Num, Series, Side, Stock, Wait } from './types.ts';
@@ -220,9 +221,19 @@ export function readCustom(doc: any, from: string, to: string): Custom {
 
 /* ============================== the page's data: what is loaded, when ============================== */
 
+/** `brokers`: the chosen broker-sides ("BK-F", "DX-D"; UD162: each chosen broker with its own investor types), empty for
+    every broker; `inv` the investor type of a group of every broker (or a class) */
 export interface GroupAsk { inv: Inv; brokers: string[]; cls: Cls }
 /** the worker's group key (CONTRACT.md 5.1): <inv>|<brk>||<codes>|<cls> */
-export const groupKey = (g: GroupAsk) => `${g.inv === 'F' ? 'f' : g.inv === 'D' ? 'd' : 'all'}|${g.brokers.length ? 'sel' : 'all'}||${g.brokers.slice().sort().join('')}|${g.brokers.length ? 'all' : g.cls}`;
+export function groupKey(g: GroupAsk): string {
+  if (!g.brokers.length) return `${g.inv === 'F' ? 'f' : g.inv === 'D' ? 'd' : 'all'}|all|||${g.cls}`;
+  // chosen brokers: one investor type for all of them is the plain key ("f|sel||AKYP|all"); their own types the mixed key
+  // ("mix|sel||AKDAKFBKF|all", each code with D or F, sorted), as the worker makes it canonical (CONTRACT.md 5.1)
+  const by = byCode(g.brokers), codes = [...by.keys()], kind = (s: Set<string>) => (s.size === 2 ? 'all' : s.has('F') ? 'f' : 'd');
+  const kinds = new Set(codes.map(c => kind(by.get(c) as Set<string>)));
+  if (kinds.size === 1) return `${[...kinds][0]}|sel||${codes.join('')}|all`;
+  return `mix|sel||${codes.map(c => [...(by.get(c) as Set<string>)].sort().map(s => c + s).join('')).join('')}|all`;
+}
 
 /** the page's data, each part loaded once (DATA_MAPPING.md 5.3: the parts a tab needs load when it opens) */
 export function source(t: Transport = live) {

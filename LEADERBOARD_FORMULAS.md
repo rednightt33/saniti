@@ -1,6 +1,6 @@
 # Rumus halaman Leaderboard (Flow, Participants, Nego + Cash)
 
-<!-- explained-for: leaderboard.py=8b83cd2840b5108735a7307ddcccb2e8, src/leaderboard.ts=d5eb755d6a773aa781ec92474ec4aa7e, page/model.ts=26fe079973a5842154bca4ef2dc6032a, page/ctx.ts=9daf842bf17a47311f38330b3606995c, page/panels.ts=294758c55944fa9a3e67ef19d2d6ab59, page/cards.ts=138b92e37eb9b46d5b42f38c62cb1f29 -->
+<!-- explained-for: leaderboard.py=8b83cd2840b5108735a7307ddcccb2e8, src/leaderboard.ts=dac18f311788616663fe5308d898a5a4, page/model.ts=26fe079973a5842154bca4ef2dc6032a, page/ctx.ts=1ce9d456dae92f05ffeecd837db35b10, page/panels.ts=294758c55944fa9a3e67ef19d2d6ab59, page/cards.ts=138b92e37eb9b46d5b42f38c62cb1f29 -->
 
 Dokumen ini menjelaskan setiap angka halaman Leaderboard dalam bahasa sehari-hari, dengan contoh asli dari database dev
 (data broker per 9 November 2026). Aturannya sama dengan dokumen rumus halaman lain (AGENTS.md, "Leaderboard formulas"):
@@ -174,6 +174,14 @@ Leaderboard di broker-pnl-worker dari file broker harian yang sudah terbit, tanp
 
 - **Kunci grup**: jenis investor (asing, domestik, semua) | semua broker atau pilihan | kode broker pilihan | kelas.
   "Semua investor lewat semua broker" ditolak karena net-nya nol di setiap saham.
+- **Broker pilihan dengan jenis investor masing-masing (UD162, user 2026-12-08)**: di kotak Chosen setiap broker punya
+  tombol Domestic dan Foreign sendiri, jadi satu grup bisa berisi "BK asing + DX domestik". Kuncinya `mix|sel||BKFDXD|all`:
+  setiap kode broker diikuti D atau F. Net grup = jumlah (beli − jual) baris broker itu untuk jenis investor yang dipilihnya
+  saja. Contoh: BK asing beli 10 M jual 4 M, DX domestik beli 3 M jual 5 M → net grup = (10 − 4) + (3 − 5) = 4 M. Bila
+  semua broker pilihan memakai jenis investor yang sama, kuncinya kunci biasa (`mix|sel||AKFKZF|all` = `f|sel||AKKZ|all`),
+  jadi satu grup selalu satu kunci dan satu jawaban di cache. Paling banyak 40 broker. Selama Broker = Chosen, tombol
+  Investor type di toolbar abu-abu, karena jenis investornya diatur per broker; toolbar hanya menawarkan Foreign dan
+  Domestic (tanpa All).
 - **Net grup per hari** = jumlah (beli − jual) baris broker dan jenis investor anggota grup. 0 bila grup tidak bertransaksi
   hari itu tetapi sahamnya ditransaksikan; kosong bila sahamnya tidak ditransaksikan sama sekali.
 - Net 1D/5D/20D, beli/jual kotor 1D/5D (f2 grup), Net ÷ nilai 5D/20D, z-score dan persentil (aturan 2.6), dan seri
@@ -361,9 +369,9 @@ Ditulis oleh `scripts/leaderboard_formulas_doc.py --write` dari kode di repo; ja
 | Kode | Sidik jari (md5) |
 |---|---|
 | `leaderboard.py` | `8b83cd2840b5108735a7307ddcccb2e8` |
-| `src/leaderboard.ts` | `d5eb755d6a773aa781ec92474ec4aa7e` |
+| `src/leaderboard.ts` | `dac18f311788616663fe5308d898a5a4` |
 | `page/model.ts` | `26fe079973a5842154bca4ef2dc6032a` |
-| `page/ctx.ts` | `9daf842bf17a47311f38330b3606995c` |
+| `page/ctx.ts` | `1ce9d456dae92f05ffeecd837db35b10` |
 | `page/panels.ts` | `294758c55944fa9a3e67ef19d2d6ab59` |
 | `page/cards.ts` | `138b92e37eb9b46d5b42f38c62cb1f29` |
 

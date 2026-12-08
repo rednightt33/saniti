@@ -54,6 +54,9 @@ const INST = 'inst', RETAIL = 'ret';
 const REGULAR = 0, FOREIGN = 1;                    // broker.ts BOARDS[0], INVESTOR_TYPES[1]
 const POLL_MS = 60_000;
 export const GROUP = /^(f|d|all)\|(all|sel)\|\|((?:[A-Z0-9]{2})*)\|(all|inst|ret|mixed|niche)$/;
+/** UD162 (the user 2026-12-08: "MISAL BK broker - f investor + DX broker - d investor"): chosen brokers each with its own
+    investor types, every chosen broker-side one code and its type (D, F) joined: "mix|sel||BKFDXD|all" */
+export const GROUP_MIX = /^mix\|sel\|\|((?:[A-Z0-9]{2}[DF])+)\|all$/;
 export const CUSTOM_COLUMNS = ['t', 'value', 'fbuy', 'fsell', 'dbuy', 'dsell', 'fnet', 'top3_score', 'top3_buyers', 'top3_sellers',
   'k', 'cr3', 'inst_retail', 'inst_top_broker', 'inst_top_share'];
 export const GROUP_COLUMNS = ['gbuy', 'gsell', 'gnet'];
@@ -230,11 +233,28 @@ function object(raw: unknown): Record<string, unknown> {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw invalid('', 'the body is a JSON object');
   return raw as Record<string, unknown>;
 }
-export interface GroupAsk { key: string; inv: 'f' | 'd' | 'all'; brk: 'all' | 'sel'; codes: string[]; cls: string }
+/** `sides`: a mixed group's investor types per chosen broker (UD162); absent: every broker of the group takes `inv` */
+export interface GroupAsk { key: string; inv: 'f' | 'd' | 'all' | 'mix'; brk: 'all' | 'sel'; codes: string[]; cls: string; sides?: Map<string, 'f' | 'd' | 'all'> }
+const sideOf = (s: Set<string>): 'f' | 'd' | 'all' => (s.size === 2 ? 'all' : s.has('F') ? 'f' : 'd');
+/** A mixed group (UD162) checked and made canonical: the broker-sides sorted and once; when every chosen broker has the
+    same investor types it is the plain key of that type ("mix|sel||AKFKZF|all" is "f|sel||AKKZ|all"), so one group has
+    one key and one cached answer. */
+function mixGroup(joined: string, field: string): GroupAsk {
+  const by = new Map<string, Set<string>>();
+  for (const x of joined.match(/.{3}/g) ?? []) (by.get(x.slice(0, 2)) ?? by.set(x.slice(0, 2), new Set()).get(x.slice(0, 2)) as Set<string>).add(x[2]);
+  const codes = [...by.keys()].sort();
+  if (codes.length > MAX_CODES) throw invalid(field, `at most ${MAX_CODES} chosen brokers`);
+  const kinds = new Set(codes.map(c => sideOf(by.get(c) as Set<string>)));
+  if (kinds.size === 1) { const inv = [...kinds][0]; return { key: `${inv}|sel||${codes.join('')}|all`, inv, brk: 'sel', codes, cls: 'all' } }
+  return { key: `mix|sel||${codes.map(c => [...(by.get(c) as Set<string>)].sort().map(s => c + s).join('')).join('')}|all`, inv: 'mix', brk: 'sel', codes, cls: 'all',
+    sides: new Map(codes.map(c => [c, sideOf(by.get(c) as Set<string>)])) };
+}
 /** A group key (CONTRACT 5.1) checked and made canonical (the codes sorted and once). */
 export function parseGroup(raw: unknown, field = 'group'): GroupAsk {
+  const mx = typeof raw === 'string' ? GROUP_MIX.exec(raw) : null;
+  if (mx) return mixGroup(mx[1], field);
   const m = typeof raw === 'string' ? GROUP.exec(raw) : null;
-  if (!m) throw invalid(field, 'a group key "<inv>|<brk>||<codes>|<cls>": inv f, d or all; brk all or sel; codes the chosen brokers (2 characters each, joined) when brk is sel; cls all, inst, ret, mixed or niche. Example: "f|sel||AKKZ|all"');
+  if (!m) throw invalid(field, 'a group key "<inv>|<brk>||<codes>|<cls>": inv f, d or all; brk all or sel; codes the chosen brokers (2 characters each, joined) when brk is sel; cls all, inst, ret, mixed or niche. Example: "f|sel||AKKZ|all". Chosen brokers each with its own investor types: "mix|sel||BKFDXD|all" (each broker code followed by D or F)');
   const [, inv, brk, joined, cls] = m;
   const codes = [...new Set(joined.match(/.{2}/g) ?? [])].sort();
   if (brk === 'sel' && !codes.length) throw invalid(field, 'brk sel names at least one broker code');
@@ -273,8 +293,9 @@ export function sideMask(snap: LbSnap, ask: GroupAsk): Uint8Array {
   reg.codes.forEach((code, id) => {
     if (ask.brk === 'sel' && !chosen.has(code)) return;
     if (ask.cls !== 'all' && snap.meta.cls.get(code) !== ask.cls) return;
-    if (ask.inv !== 'd') mask[id * 2 + 1] = 1;
-    if (ask.inv !== 'f') mask[id * 2] = 1;
+    const inv = ask.sides?.get(code) ?? ask.inv;        // a mixed group: the broker's own types (UD162)
+    if (inv !== 'd') mask[id * 2 + 1] = 1;
+    if (inv !== 'f') mask[id * 2] = 1;
   });
   return mask;
 }

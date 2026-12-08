@@ -7,6 +7,7 @@
    focus on the control that had it (D05's mechanism), and the focus never rests outside the open window (D04, E03, F05:
    the Tab cycle took its first and last control only while the focus was inside). */
 import { S, type Who } from './state.ts';
+import { chosenLabel } from './dialogs.ts';
 import * as C from './ctx.ts';
 import * as P from './panels.ts';
 import { drawBody, mapBody, p1Data, b1Data, p2Svg, p3Html, p6Html, scatterSpec, spCols, spRows, spBase, b4Cols, b4Rows, B4_BASE, b5Cols, b5Rows, b6Rows, b6Html, SEARCH } from './cards.ts';
@@ -112,8 +113,8 @@ function ctlHtml(id: string): string {
     // the window's group in full: Investor, Brokers and Broker class (C1207-E08: a window opened on a class showed Brokers
     // "All" with no way to see or leave the class)
     const noCls = C.base().brokers ? '' : W.bar.clsWait, clsOpts: [string, string][] = (['all', 'inst', 'ret', 'mixed', 'niche'] as Cls[]).map(c => [c, W.bar.clsNames[c]]);
-    return `<span class="g"><span class="plab">${esc(W.bar.investor)}</span>${seg('inv', [['all', W.bar.all], ['F', W.bar.foreign], ['D', W.bar.domestic]], WS.who.inv, v => (v === 'all' && WS.who.brk === 'all' && WS.who.cls === 'all' ? W.bar.allOffTip : ''))}</span>
-      <span class="g"><span class="plab">${esc(W.bar.brokers)}</span>${seg('brk', [['all', W.bar.all], ['sel', WS.who.brk === 'sel' ? W.bar.chosenN(WS.who.sel.length) : W.bar.chosen]], WS.who.brk)}</span>
+    return `<span class="g"><span class="plab">${esc(W.bar.investor)}</span>${seg('inv', [['F', W.bar.foreign], ['D', W.bar.domestic]], WS.who.brk === 'sel' ? '' : WS.who.inv, () => (WS.who.brk === 'sel' ? W.bar.typPerBroker : ''))}</span>
+      <span class="g"><span class="plab">${esc(W.bar.brokers)}</span>${seg('brk', [['all', W.bar.all], ['sel', chosenLabel(WS.who)]], WS.who.brk)}</span>
       <span class="g"><span class="plab">${esc(W.bar.cls)}</span>${seg('cls', clsOpts, WS.who.cls, v => (v !== 'all' ? noCls : ''))}</span>
       <label class="g dd"><span class="plab">Sector</span><select class="inp" data-ws="sec"><option value="all">All sectors</option>${sectors.map(s => `<option${s === WS.sec ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select></label>
       ${id === 'spcons' ? `<span class="g"><span class="plab">${esc(W.spcons.sort)}</span>${seg('sort', [['b20', W.spcons.sorts.b20], ['d20', W.spcons.sorts.d20]], WS.sortK)}</span>` : ''}

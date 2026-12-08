@@ -233,9 +233,9 @@ await step('F1 filters the page holds redraw within 250 ms (Liquidity, Investor,
   console.log(`  filter ms: ${ms.map(x => x.toFixed(0)).join(', ')}`);
   must(ms.every(x => x <= 250), `filters ${ms.map(x => x.toFixed(0)).join(', ')} ms`);
 });
-await step('F2 a broker class is a worker group: pending at once, figures within 1 s; Investor All needs a class first', async () => {
+await step('F2 a broker class is a worker group: pending at once, figures within 1 s; Investor type is Foreign | Domestic (UD162: no All)', async () => {
   await open(); await tab('who');
-  must(await page.locator('.tb [data-f=inv] [data-v=all]').isDisabled(), 'All is offered with all brokers and classes');
+  must(!(await count('.tb [data-f=inv] [data-v=all]')) && await count('.tb [data-f=inv] [data-v=F].on') === 1, 'Investor type offers All, or Foreign is not pressed');
   const before = (await set('')).asks.group;
   const ms = await page.evaluate(async () => {
     const t0 = performance.now(); document.querySelector('.tb [data-f=cls] [data-v=inst]').click();
@@ -245,7 +245,7 @@ await step('F2 a broker class is a worker group: pending at once, figures within
   must(ms <= 1000, `group ${ms.toFixed(0)} ms`);
   must((await set('')).asks.group === before + 1, 'the worker was not asked once');
   must(/institutional-heavy brokers only/i.test(await text('#card-p1 .ttl-s')), await text('#card-p1 .ttl-s'));
-  must(!(await page.locator('.tb [data-f=inv] [data-v=all]').isDisabled()), 'All stays off with a class');
+  must(await count('.tb [data-f=inv] [data-v=F].on') === 1 && !(await count('.tb [data-f=inv] button[disabled]')), 'a class changed or greyed the Investor type');
 });
 await step('F3 without the worker, the group and Custom panels wait with the reason; the others keep drawing', async () => {
   await open(1440, 'light', { set: 'worker=0', expect503: true });
@@ -304,17 +304,24 @@ await step('F5 the Universe picker: a sector applies everywhere, Apply is off wh
   must((await text('#unib')).includes(lab.trim()), `the button does not name ${lab}`);
   must(await count('.pk') === 0, 'the dialog stayed');
 });
-await step('F6 the Brokers picker: Chosen +n asks the worker for that group', async () => {
+await step('F6 Broker: Chosen opens the shared picker (UD162): one broker Foreign, another Domestic, asks the worker for that mixed group', async () => {
   await open(); await tab('who');
+  must(/Investor type/.test(await text('.tb')) && await count('.tb [data-f=inv] button') === 2 && !(await count('.tb [data-f=inv] [data-v=all]')), 'Investor type is not Foreign | Domestic');
   await page.click('.tb [data-f=brk] [data-v=sel]'); await settle(300);
-  const codes = await page.locator('.pk .pk-r input').evaluateAll(i => i.slice(0, 2).map(x => x.value));
-  for (const c of codes) await page.check(`.pk .pk-r input[value="${c}"]`);
-  must(/Added brokers · 2/.test(await text('.pk .pk-an')), await text('.pk .pk-an'));
+  must(await count('.bpk') === 1 && await count('.bpk .bpk-c') === 0, 'no shared picker, or class chips beside the toolbar\'s Broker class');
+  const codes = await page.locator('.bpk .bpk-r').evaluateAll(r => r.slice(0, 2).map(x => x.dataset.code));
+  await page.click(`.bpk .bpk-sd[data-code="${codes[0]}"][data-s="F"]`); await page.click(`.bpk .bpk-sd[data-code="${codes[1]}"][data-s="D"]`); await settle(100);
+  must(/2 brokers chosen/.test(await text('.bpk .bpk-sel')), await text('.bpk .bpk-sel'));
+  if (SHOTS) await page.screenshot({ path: join(SHOTS, 'F6-picker.png') });
   const before = (await set('')).asks.group;
-  await page.click('.pk [data-apply]'); await settle(1200);
-  must(/Chosen \+2/.test(await text('.tb [data-f=brk]')), await text('.tb [data-f=brk]'));
+  await page.click('.bpk [data-apply]'); await settle(1200);
+  must(/Chosen · /.test(await text('.tb [data-f=brk]')), await text('.tb [data-f=brk]'));
+  must(await count('.tb [data-f=inv] button[disabled]') === 2, 'Investor type is not greyed while Broker is Chosen');
   must((await set('')).asks.group === before + 1, 'no worker ask');
   must(!WAIT.test(await text('#card-p4 [data-body]')), 'the group did not draw');
+  if (SHOTS) await page.screenshot({ path: join(SHOTS, 'F6-chosen.png') });
+  await page.click('.tb [data-f=brk] [data-v=all]'); await settle(800);
+  must(await count('.tb [data-f=inv] button[disabled]') === 0 && await count('.tb [data-f=inv] .on') === 1, 'All did not give Investor type back');
 });
 
 await step('F7 a tab switch draws its cards within 250 ms once its data is in (the prototype: 119 ms the first time)', async () => {
@@ -349,10 +356,10 @@ await step('C2 a window on another broker group draws that group\'s dates (E01):
   await open(); await tab('who'); await page.click('#card-spnet .fwx'); await settle(900);
   const ax0 = await page.locator('#wsp text[data-ax=x]').allTextContents();
   await page.click('.fw-k [data-ws=brk] [data-v=sel]'); await settle(300);
-  const codes = await page.locator('.pk .pk-r input').evaluateAll(i => i.slice(0, 2).map(x => x.value));
-  for (const c of codes) await page.check(`.pk .pk-r input[value="${c}"]`);
-  await page.click('.pk [data-apply]'); await settle(1200);
-  must(/brokers /.test(await text('.fw-s')), 'the window did not take the Chosen group');
+  const codes = await page.locator('.bpk .bpk-r').evaluateAll(r => r.slice(0, 2).map(x => x.dataset.code));
+  for (const c of codes) await page.click(`.bpk .bpk-nm[data-both="${c}"]`);
+  await page.click('.bpk [data-apply]'); await settle(1200);
+  must(/Chosen brokers/.test(await text('.fw-s')), 'the window did not take the Chosen group');
   const ax1 = await page.locator('#wsp text[data-ax=x]').allTextContents();
   must(JSON.stringify(ax1) === JSON.stringify(ax0), `the dates moved: ${ax0} -> ${ax1}`);
   const g = await page.evaluate(() => { const [L, R] = document.querySelector('#wsp').dataset.plot.split(',').map(Number); const xs = [...document.querySelectorAll('#wsp svg rect.bup, #wsp svg rect.bdn')].map(r => +r.getAttribute('x') + +r.getAttribute('width')); return { L, R, max: Math.max(...xs), min: Math.min(...xs) } });
@@ -470,8 +477,8 @@ await step('K2 a press on the filter bar, a card control, a window control or a 
   await keep('.fw-k [data-ws=inv] [data-v=F]');
   await page.keyboard.press('Escape'); await settle(200);
   await page.click('.tb [data-f=brk] [data-v=sel]'); await settle(300);
-  const code = await page.locator('.pk .pk-r input').nth(1).getAttribute('value');
-  await keep(`.pk .pk-r input[value="${code}"]`, ' ');
+  const code = await page.locator('.bpk .bpk-r').nth(1).getAttribute('data-code');
+  await keep(`.bpk .bpk-sd[data-code="${code}"][data-s="F"]`, ' ');             // the shared picker (UD162): a switch keeps the focus
   await page.keyboard.press('Escape'); await settle(200);
   await tab('blk'); await keep('.tb [data-f=board] [data-v=nego]'); await keep('.tb [data-f=floor] [data-v="0"]');
 });

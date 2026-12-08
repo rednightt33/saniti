@@ -44,9 +44,12 @@ describe('the readers', () => {
     expect(c.sessions).toBe(10); expect(c.byT.get(B.tickers[0])!.gn).not.toBeNull(); expect(c.byT.get(B.tickers[0])!.top3b).toHaveLength(3);
   });
   it('the worker\'s group key (CONTRACT 5.1)', () => {
-    expect(groupKey({ inv: 'F', brokers: ['YP', 'AK'], cls: 'all' })).toBe('f|sel||AKYP|all');
+    // UD162: chosen brokers are broker-sides, each broker with its own investor types; one type for all is the plain key
+    expect(groupKey({ inv: 'D', brokers: ['YP-F', 'AK-F'], cls: 'all' })).toBe('f|sel||AKYP|all');
     expect(groupKey({ inv: 'all', brokers: [], cls: 'inst' })).toBe('all|all|||inst');
-    expect(groupKey({ inv: 'D', brokers: ['ZP'], cls: 'ret' })).toBe('d|sel||ZP|all');
+    expect(groupKey({ inv: 'F', brokers: [], cls: 'ret' })).toBe('f|all|||ret');
+    expect(groupKey({ inv: 'F', brokers: ['ZP-D', 'ZP-F'], cls: 'all' })).toBe('all|sel||ZP|all');
+    expect(groupKey({ inv: 'F', brokers: ['DX-D', 'BK-F', 'AK-D', 'AK-F'], cls: 'all' })).toBe('mix|sel||AKDAKFBKFDXD|all');
   });
 });
 
@@ -72,7 +75,7 @@ describe('the source', () => {
   });
   it('asks the worker with the group key once per group, and the Custom range with its group', async () => {
     const f = fake(), s = source(f.t);
-    await s.group({ inv: 'F', brokers: ['YP'], cls: 'all' }); await s.group({ inv: 'F', brokers: ['YP'], cls: 'all' });
+    await s.group({ inv: 'F', brokers: ['YP-F'], cls: 'all' }); await s.group({ inv: 'F', brokers: ['YP-F'], cls: 'all' });
     await s.custom('2026-10-27', '2026-11-09', { inv: 'all', brokers: [], cls: 'inst' });
     expect(f.posted).toEqual([['/api/v1/leaderboard/group', { group: 'f|sel||YP|all' }], ['/api/v1/leaderboard/custom', { from: '2026-10-27', to: '2026-11-09', group: 'all|all|||inst' }]]);
   });

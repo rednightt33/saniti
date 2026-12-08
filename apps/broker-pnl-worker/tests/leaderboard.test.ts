@@ -44,6 +44,16 @@ test('top 3, concentration and the top institution broker equal the publisher\'s
 test('a group key is checked and made canonical; the refusals name the field and the form', () => {
   assert.deepEqual(parseGroup('f|sel||KZAKAK|all'), { key: 'f|sel||AKKZ|all', inv: 'f', brk: 'sel', codes: ['AK', 'KZ'], cls: 'all' });
   assert.equal(parseGroup('all|all|||inst').key, 'all|all|||inst');
+  // UD162: chosen brokers each with its own investor types; one type for all of them is the plain key
+  const mix = parseGroup('mix|sel||DXDBKFBKFAKDAKF|all');
+  assert.equal(mix.key, 'mix|sel||AKDAKFBKFDXD|all'); assert.equal(mix.inv, 'mix'); assert.deepEqual(mix.codes, ['AK', 'BK', 'DX']);
+  assert.deepEqual([...(mix.sides as Map<string, string>)], [['AK', 'all'], ['BK', 'f'], ['DX', 'd']]);
+  assert.deepEqual(parseGroup('mix|sel||KZFAKF|all'), { key: 'f|sel||AKKZ|all', inv: 'f', brk: 'sel', codes: ['AK', 'KZ'], cls: 'all' });
+  assert.equal(parseGroup('mix|sel||AKDAKFKZDKZF|all').key, 'all|sel||AKKZ|all');
+  for (const bad of ['mix|sel||AKX|all', 'mix|all|||all', 'mix|sel|||all', 'mix|sel||AKF|inst', 'mix|sel||AK|all'])
+    assert.throws(() => parseGroup(bad), (e: any) => e.r.status === 400, bad);
+  const manyMix = Array.from({ length: 41 }, (_, i) => `${String.fromCharCode(65 + Math.floor(i / 26))}${String.fromCharCode(65 + (i % 26))}${i % 2 ? 'F' : 'D'}`).join('');
+  assert.throws(() => parseGroup(`mix|sel||${manyMix}|all`), (e: any) => /at most 40/.test(e.r.body.fields[0].problem));
   assert.equal(parseGroup('d|all|||niche').cls, 'niche');
   for (const bad of ['all|all|||all', 'f|sel|||all', 'f|sel||AK|inst', 'f|all||AK|all', 'x|all|||all', 'f|top|5gross||all', 'f|sel||A|all', 7]) {
     assert.throws(() => parseGroup(bad), (e: any) => e.r.status === 400 && e.r.body.fields[0].field === 'group', String(bad));
@@ -132,6 +142,30 @@ test('a group answer holds the group\'s nets, gross, Net / value, z-score and da
     // a caller that takes no gzip gets the same JSON inflated
     const plain = await call(base, 'POST', '/v1/leaderboard/group', { group: 'f|all|||inst' }, { ...H, 'accept-encoding': 'identity' });
     assert.equal(plain.headers.get('content-encoding'), null); assert.equal(plain.text, again.text);
+  } finally { await w.close() }
+});
+
+test('a mixed group (UD162) sums each chosen broker with its own investor types: BK Foreign + DX Domestic', async () => {
+  const { w, base } = await start(M);
+  try {
+    await w.leaderboard.tick();
+    const [c1, c2, c3] = [...classOf(M).keys()].sort();
+    const key = `mix|sel||${c2}D${c1}F${c3}D${c3}F|all`;
+    const r = await call(base, 'POST', '/v1/leaderboard/group', { group: key }, H);
+    assert.equal(r.status, 200, r.text);
+    const a = r.body, own: Record<string, string[]> = { [c1]: ['Foreign'], [c2]: ['Domestic'], [c3]: ['Foreign', 'Domestic'] };
+    assert.equal(a.group, `mix|sel||${c1}F${c2}D${c3}D${c3}F|all`);                       // canonical: sorted, once
+    assert.deepEqual(a.brokers, [c1, c2, c3]);
+    const want = restate(M, (b, inv) => !!own[b]?.includes(inv));
+    for (const [j, t] of a.stocks.t.entries()) {
+      const series = M.sessions.map(d => want.get(t)?.get(d)?.net ?? null);
+      assert.deepEqual(a.daily.fnet[t], series, t);
+      const rows = M.sessions.slice(-5).map(d => want.get(t)?.get(d)).filter(x => x);
+      assert.equal(a.stocks.n5[j], rows.length ? rows.reduce((s, x) => s + x!.net, 0) : null, t);
+    }
+    // one investor type for every chosen broker is the plain group, one cached answer
+    const plain = await call(base, 'POST', '/v1/leaderboard/group', { group: `mix|sel||${c2}F${c1}F|all` }, H);
+    assert.equal(plain.body.group, `f|sel||${c1}${c2}|all`);
   } finally { await w.close() }
 });
 

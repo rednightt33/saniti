@@ -9,6 +9,8 @@ import type { SortKey, Uni } from './model.ts';
 export type Tab = 'flow' | 'who' | 'blk';
 /** null: loading; `err` with `final`: a refusal that asking again cannot change (C1207-C02/F02: no "Try again" for it) */
 export type Part<T> = { ok: T } | Wait | { err: string; final?: boolean } | null;
+/** `inv` Foreign or Domestic (UD162: no All on the toolbar) for every broker or a class; `sel` the chosen broker-sides
+    ("BK-F", "DX-D") while `brk` is sel, each broker with its own investor types (the user 2026-12-08: "OK") */
 export interface Who { inv: Inv; brk: 'all' | 'sel'; sel: string[]; cls: Cls }
 export interface Blk { board: 'all' | 'nego' | 'cash'; floor: number; brk: 'all' | 'sel'; sel: string[]; cls: Cls }
 

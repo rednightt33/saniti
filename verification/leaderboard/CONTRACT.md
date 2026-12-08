@@ -250,6 +250,14 @@ Request `{"group": "<inv>|<brk>||<codes>|<cls>"}` (the prototype's key): `inv` `
 empty otherwise; `cls` `all`|`inst`|`ret`|`mixed`|`niche` (`all` when `brk` is `sel`). Refused (400 `invalid_request`):
 any other form, an unknown broker code, and `all|all|||all` (the empty codes field included; nets to zero by construction).
 
+UD162 (the user 2026-12-08: "BK broker - f investor + DX broker - d investor"): chosen brokers each with its own investor
+types, `mix|sel||<sides>|all`, `sides` every chosen broker-side as its code and `D` or `F` joined (`BKFDXD`: BK Foreign, DX
+Domestic; `AKDAKF`: AK both), at most 40 brokers. A group row counts when its broker is chosen and its investor type is
+one the broker was chosen with. Canonical: the broker-sides sorted and once; when every chosen broker has the same
+investor types the key is the plain one of that type (`mix|sel||AKFKZF|all` is `f|sel||AKKZ|all`), so a group has one
+key and one cached answer. edge-bff checks and makes the key canonical as the worker does (`app/leaderboard.py`
+`GROUP_MIX`, `mix_key`). The page sends it from the shared broker picker (Broker: Chosen; Investor type greyed meanwhile).
+
 Answer:
 ```
 {as_of, group, dates: [WINDOW broker dates, oldest first], brokers: [the group's codes],
