@@ -4,6 +4,7 @@
    scripts/build_flow_registry.py); the numbers come from calc/flow.ts on the raw broker rows the worker sends
    (ctx.flowRows). Rules of the spreadsheet that need the chart: the default anchor and Broker Inventory's start are the
    first visible candle; "days" are the chart's candles (user 2026-10-30: "2-3 OK"). */
+import { A_MARK } from './autoMark';
 import { boardIndex, classBrokers, computeFlow, defaultInventoryBrokers, fdParts, investorIndex, loadersTable, type FlowContext, type FlowRows, type InsiderRow, type LoaderRow } from '../calc/flow';
 import { FD_QUADRANTS } from '../data/brokerAgg';
 import { fdPct } from './fdMap';
@@ -415,7 +416,7 @@ export function initFlowIndicators(ctx: Ctx) {
       /* a broker the rule added carries a circled A beside its code (the user 2026-12-07: "huruf A dalam lingkaran"); a
          click on the A keeps the broker (it joins the saved list). A click elsewhere on the row highlights its line on the
          chart, Ctrl+click adds it to the highlighted ones (ctx.invHL; Esc clears) */
-      const mark = isAuto(l, b) ? `<button type="button" class="ldb-am" data-keep="${esc(b)}" aria-label="${esc(b)} was added automatically: keep it" title="Added automatically. Click to keep ${esc(b)} on your list">A</button>` : '';
+      const mark = isAuto(l, b) ? `<button type="button" class="ldb-am" data-keep="${esc(b)}" aria-label="${esc(b)} was added automatically: keep it" title="Added automatically. Click to keep ${esc(b)} on your list">${A_MARK}</button>` : '';
       const hl = ctx.invHL?.has(b);
       return `<tr data-hl="${esc(b)}" class="${hl ? 'ldb-hl' : ctx.invHL?.size ? 'ldb-dim' : ''}" title="Click to highlight ${esc(b)} on the chart (Ctrl+click: add)"><td><span class="ldb-b" style="--c:${INV_COLORS[j]}">${esc(b)}</span>${mark}</td><td class="${last === null ? '' : last >= 0 ? 'up' : 'down'}">${last === null ? '—' : sg(last)}</td>
         <td class="${d5 === null ? '' : d5 >= 0 ? 'up' : 'down'}">${d5 === null ? '—' : sg(d5)}</td><td><button type="button" class="ldb-x ldb-rm" data-rmb="${esc(b)}" aria-label="Take ${esc(b)} off this list" title="Take ${esc(b)} off this list">×</button></td></tr>` }).join('');

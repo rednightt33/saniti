@@ -5,6 +5,7 @@
      2. Flow indicators (Net Buy Flow, Net Buy Flow (Line)): hand-written schema (inputs[], style[], compute, title).
    Backend: window.marketLabIndicators.export() / import() carry the saved list as JSON.
    Ported line for line; closure values the reference reassigns are read from ctx. */
+import { A_MARK } from './autoMark';
 import { DEFAULTS, DRAWINGS, F, isN } from '../calc/indicators';
 import { initFlowIndicators } from './flowIndicators';
 import type { Ctx } from './context';
@@ -1284,7 +1285,7 @@ export function initIndicators(ctx: Ctx) {
         const s = inst.style.out[pt.o.k], v = inst.disp[pt.o.k][at];
         if(!s.on || pt.o.hidden || v === null || v === undefined) return '';
         /* EXEC-TERMINAL-INV-UI: a broker the rule added carries its "auto" mark; a click keeps it (FL23, FL52) */
-        const am = many && inst.raw?._auto?.includes(pt.o.label) ? `<button type="button" class="ind-am" data-act="keep" data-b="${pt.o.label}" aria-label="${pt.o.label} was added automatically: keep it" title="Added automatically. Click to keep ${pt.o.label}">A</button>` : '';
+        const am = many && inst.raw?._auto?.includes(pt.o.label) ? `<button type="button" class="ind-am" data-act="keep" data-b="${pt.o.label}" aria-label="${pt.o.label} was added automatically: keep it" title="Added automatically. Click to keep ${pt.o.label}">${A_MARK}</button>` : '';
         /* the user 2026-12-07 ("hilangkan yang saya kotakin, tidak perlu ada value indicatornya karna akan terlalu panjang"):
            a growing broker list names no broker values in its legend. FL52 lists its brokers in its box, so its legend is
            the title alone; FL23 (no box) names its brokers with their A mark (Keep), without values; its Total keeps its value */

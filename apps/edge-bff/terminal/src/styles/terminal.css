@@ -906,7 +906,6 @@ html.fit .flow-wrap .flow-legend{align-items:center;padding-top:4px}
 .rp-yax span{position:absolute;right:4px;transform:translateY(-50%);font:10px var(--mono);color:var(--text-3);white-space:nowrap}
 .rp-invdate{position:absolute;bottom:-2px;transform:translate(-50%,100%);padding:1px 5px;border-radius:4px;background:var(--text);color:#fff;font-size:10px;white-space:nowrap;pointer-events:none;z-index:2}
 .rp-invwrap.live + .axis{padding-left:44px}
-.rp-invnote{margin:-4px 0 6px 44px;font-size:var(--fs-2xs);color:var(--text-3);line-height:1.35}   /* EXEC-QA5-FIX H2 */
 /* EXEC-TERMINAL-FRESH: broker data older than the prices */
 .flow-nodata{position:absolute;top:0;z-index:4;pointer-events:none;display:flex;align-items:center;justify-content:center;
   background:repeating-linear-gradient(135deg,rgba(146,64,14,.07) 0 6px,transparent 6px 12px);border-left:1px dashed #f59e0b}
@@ -1836,7 +1835,6 @@ html.edge-rail .workspace.left-collapsed .side.left{visibility:hidden;overflow:h
 .rp-chip .rp-am,html.fit #invLegend .rp-chip .rp-am{position:absolute;left:5px;right:auto;top:-7px;opacity:1;display:inline-flex;align-items:center;justify-content:center;width:auto;height:12px;padding:0 3px;margin:0;
   border:1px solid var(--c);border-radius:3px;background:var(--surface);color:var(--text);font-family:inherit;font-size:8px;font-weight:600;line-height:1;letter-spacing:.02em;cursor:pointer}
 .rp-chip .rp-am:hover,html.fit #invLegend .rp-chip .rp-am:hover{background:var(--c);color:#fff}
-.rp-legend:has(.is-auto),html.fit #invLegend:has(.is-auto){row-gap:10px;padding-top:6px}
 .rp-chip.is-auto{border-style:dashed}
 /* the legend row's box button: its body filled while the box shows */
 .ind-boxbtn[aria-pressed="false"] .bx-fill{display:none}
@@ -1874,25 +1872,33 @@ html.edge-rail .workspace.left-collapsed .side.left{visibility:hidden;overflow:h
 .ldb-head2 .ldb-h1{display:flex;align-items:center;gap:8px;min-width:0}
 .ldb-head2 .ldb-h1 .ldb-x{margin-left:auto}
 .ldb-head2 .ldb-h2{display:flex;align-items:center;gap:12px;margin-top:4px;margin-left:-4px}
-/* compact: three columns of one width (the user: "Jarak antar kolom sama") and the × column; a fixed width, never the
-   chart's (width:100% of a box that sizes to its content took the whole chart, so the box could not sit beside the
-   Loaders box and its × left the screen: the look check's FL52 steps) */
-.ldb-inv{--inv-col:84px;table-layout:fixed;width:calc(3 * var(--inv-col) + 24px)}
-.ldb-inv col{width:var(--inv-col)}
-.ldb-inv col.c-x{width:24px}
-.ldb-inv th,.ldb-inv td{padding-left:8px;padding-right:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-/* the × column holds its 20 px button and its 2 px margin whole (with the cells' 8 px padding it was cut by 6 px) */
-.ldb-inv th:last-child,.ldb-inv td:last-child{padding-left:0;padding-right:2px}
+/* the user 2026-12-08 ("ideally loaders seperti SS terlampir in terms of antar column gap"; "kotak hitam itu masih ada
+   blank space"): the table as the Loaders table (.ldb-t: each column as wide as its content, 8 px padding, 16 px between
+   columns), filling the box when the box is wider (a width the user dragged): no blank space right of the table. The fixed
+   3 x 84 px width of 08bcf1ef left the rest of a dragged box empty */
+.ldb-inv{table-layout:auto}
+/* the × column holds its 20 px button and its 2 px margin whole */
+.ldb-inv th:last-child,.ldb-inv td:last-child{width:22px;padding:0 4px 0 0}
 .ldb-inv tr[data-hl]{cursor:pointer}
 .ldb-inv tr.ldb-hl td{background:var(--hover)}
 .ldb-inv tr.ldb-hl .ldb-b{font-weight:700}
 .ldb-inv tr.ldb-dim td{opacity:.5}
-.ldb-am,.ind-row b .ind-am,.rp-chip .rp-am,html.fit #invLegend .rp-chip .rp-am{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;padding:0;
-  border:1.5px solid var(--accent);border-radius:50%;background:var(--surface);color:var(--accent);font-family:inherit;font-size:9px;font-weight:800;
-  line-height:1;letter-spacing:0;cursor:pointer;vertical-align:middle;flex:none}
-.ldb-am:hover,.ind-row b .ind-am:hover,.rp-chip .rp-am:hover,html.fit #invLegend .rp-chip .rp-am:hover{background:var(--accent);border-color:var(--accent);color:#fff}
+/* the user 2026-12-08 ("tulisan A terlalu besar dan tidak exactly di tengah buletan"): the A is drawn (app/autoMark.ts), a
+   smaller letter always in the middle of its circle: 13 px in the box and FL23's legend, 9 px in the panel's chips, right
+   of the code ("tulisan A bisa di taruh di sebelah broker code, dengan font yang lebih kecil") */
+.ldb-am,.ind-row b .ind-am,.rp-chip .rp-am,html.fit #invLegend .rp-chip .rp-am{display:inline-flex;align-items:center;justify-content:center;width:13px;height:13px;padding:0;
+  border:0;border-radius:50%;background:none;color:var(--accent);cursor:pointer;vertical-align:middle;flex:none;line-height:0}
+.ldb-am svg,.ind-am svg,.rp-am svg{display:block;width:100%;height:100%}
+.ldb-am circle,.ind-am circle,.rp-am circle{fill:var(--surface);stroke:currentColor;stroke-width:1.2}
+.ldb-am path,.ind-am path,.rp-am path{fill:none;stroke:currentColor;stroke-width:1.25;stroke-linecap:round;stroke-linejoin:round}
+.ldb-am:hover circle,.ind-am:hover circle,.rp-am:hover circle{fill:var(--accent);stroke:var(--accent)}
+.ldb-am:hover path,.ind-am:hover path,.rp-am:hover path{stroke:#fff}
 .ldb-am{margin-left:5px}
-/* the A in the line of its code: both middles on one line (the look check measured the A 2.3 px above the code) */
+/* the A in the line of its code: both middles on one line */
 .ldb-inv td .ldb-b,.ldb-inv td .ldb-am{vertical-align:middle}
-.rp-chip .rp-am,html.fit #invLegend .rp-chip .rp-am{top:-8px}
+.rp-chip .rp-am,html.fit #invLegend .rp-chip .rp-am{position:static;opacity:1;width:9px;height:9px;margin:0 -1px 0 -1px;top:auto;left:auto}
+/* the chips hold the A in their width: a 6 px colour key, a 3 px gap, 4/3 px padding (no value cut for any of the 112
+   broker codes and a 7-character value such as -888.8K, measured on the mockup of 2026-12-08) */
+.rp-chip,html.fit #invLegend .rp-chip{gap:3px;padding:0 3px 0 4px}
+.rp-chip i,html.fit #invLegend .rp-chip i{width:6px;height:6px;flex:none;margin-right:-1px}
 .rp-autosw{justify-self:start}

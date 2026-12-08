@@ -282,7 +282,7 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
     return { on:s.getAttribute('aria-checked'), role:s.getAttribute('role'), track:[+t.width.toFixed(1), +t.height.toFixed(1)], knob:[+k.width.toFixed(1), +k.height.toFixed(1)], dy:+((k.top + k.height / 2) - (t.top + t.height / 2)).toFixed(2) } }, [def, text]);
   const invBox = () => p.evaluate(() => { const box = document.querySelector('.ind-box[data-def="FL52"]'), mid = e => { const q = e.getBoundingClientRect(); return q.top + q.height / 2 };
     const rows = [...box.querySelectorAll('.ldb-t tbody tr')].map(tr => { const b = tr.querySelector('.ldb-b'), am = tr.querySelector('.ldb-am'), q = am?.getBoundingClientRect();
-      return { code:b?.textContent, col:b ? getComputedStyle(b).getPropertyValue('--c').trim() : null, auto:!!am, size:q ? [Math.round(q.width), Math.round(q.height)] : null, txt:am?.textContent ?? null,
+      return { code:b?.textContent, col:b ? getComputedStyle(b).getPropertyValue('--c').trim() : null, auto:!!am, size:q ? [Math.round(q.width), Math.round(q.height)] : null, txt:am ? (am.querySelector('svg circle') && am.querySelector('svg path') ? 'A' : am.textContent) : null,
         round:am ? getComputedStyle(am).borderRadius : null, dy:am ? +(mid(am) - mid(b)).toFixed(2) : null, hl:tr.classList.contains('ldb-hl'), dim:tr.classList.contains('ldb-dim') } });
     const h1 = box.querySelector('.ldb-h1'), h2 = box.querySelector('.ldb-h2'), x = h1?.querySelector('.ldb-x'), hr = box.querySelector('.ldb-head').getBoundingClientRect();
     const line = el => el ? new Set([...el.children].map(c => Math.round(mid(c)))).size : null;
@@ -290,7 +290,9 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
       xRight:x ? +(hr.right - x.getBoundingClientRect().right).toFixed(1) : null,
       sws:[...(h2?.querySelectorAll('.ldb-sw') ?? [])].map(s => ({ text:s.textContent.trim(), on:s.getAttribute('aria-checked') })),
       th:[...box.querySelectorAll('.ldb-inv thead th')].slice(0, 3).map(t => +t.getBoundingClientRect().width.toFixed(1)),
-      cut:[...box.querySelectorAll('.ldb-inv th, .ldb-inv td')].some(c => c.scrollWidth > c.clientWidth + 0.5) } });
+      cut:[...box.querySelectorAll('.ldb-inv th, .ldb-inv td')].some(c => c.scrollWidth > c.clientWidth + 0.5),
+      blank:+(box.getBoundingClientRect().right - box.querySelector('.ldb-inv').getBoundingClientRect().right).toFixed(1),
+      pad:[...box.querySelectorAll('.ldb-inv thead th')].slice(1, 3).map(t => getComputedStyle(t).paddingLeft + '/' + getComputedStyle(t).paddingRight) } });
   /* the price axis of the price pane: how many pixels of each colour (the badges' fill is the line's colour) */
   const axisInk = async cols => { const ax = await p.evaluate(() => { const tr = document.querySelector('#chart table tr'), td = tr?.lastElementChild; if (!td) return null; const q = td.getBoundingClientRect(); return { x:q.left, y:q.top, width:q.width, height:q.height } });
     if (!ax) return null; const png = await p.screenshot({ clip:ax });
@@ -301,16 +303,21 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
   I.inv5 = await fit('FL52'); I.box0 = await invBox(); I.swSel = await swOf('FL52', 'Select on chart'); I.swAuto = await swOf('FL52', 'Auto-pick');
   I.amInk = await ink(p, '.ind-box[data-def="FL52"] .ldb-am');
   await p.screenshot({ path:`${SP}/look11_inv_fl52_box.png`, clip:await p.locator('.ind-box[data-def="FL52"]').boundingBox() });
-  check('Broker Inventory box: the rule\'s 5 (3 + 2), each with a circled A (14 x 14, round, "A", in the row\'s line, its text centred)', I.inv5.rows === 5
-    && I.box0.rows.every(r => r.auto && r.size?.[0] === 14 && r.size?.[1] === 14 && r.round === '50%' && r.txt === 'A' && Math.abs(r.dy) <= 0.5)
+  /* the user 2026-12-08: the A drawn (an svg circle and letter: always in the middle), 13 px, smaller than the text A of 14 */
+  check('Broker Inventory box: the rule\'s 5 (3 + 2), each with a drawn A in its circle (13 x 13, in the row\'s line, centred)', I.inv5.rows === 5
+    && I.box0.rows.every(r => r.auto && r.size?.[0] === 13 && r.size?.[1] === 13 && r.round === '50%' && r.txt === 'A' && Math.abs(r.dy) <= 0.5)
     && (!I.amInk || Math.abs(I.amInk.above - I.amInk.below) <= 1), [I.inv5, I.box0.rows, I.amInk]);
   check('Broker Inventory head: two rows; the title, start date and × on the first (× at the right); Auto-pick (on) then Select on chart (off) on the second',
     I.box0.h1Line === 1 && I.box0.h2Line === 1 && I.box0.h2Below && I.box0.xRight !== null && I.box0.xRight <= 10
     && I.box0.sws.map(s => s.text).join() === 'Auto-pick,Select on chart' && I.box0.sws[0].on === 'true' && I.box0.sws[1].on === 'false', I.box0);
   check('Broker Inventory switches: role switch, 30 x 17 track, 13 px knob in its middle', [I.swSel, I.swAuto].every(s => s && s.role === 'switch' && s.track[0] === 30 && s.track[1] === 17
     && s.knob[0] === 13 && s.knob[1] === 13 && Math.abs(s.dy) <= 0.5), [I.swSel, I.swAuto]);
-  check('Broker Inventory table: Broker, Net and 5D one width each (compact, even spacing), no header or value cut', I.box0.th.length === 3 && Math.max(...I.box0.th) - Math.min(...I.box0.th) <= 1
-    && !I.box0.cut, { th:I.box0.th, cut:I.box0.cut });
+  /* the user 2026-12-08: the columns as the Loaders table (8 px padding each side), no blank space right of the table,
+     also in a box the user dragged wider (415 px, the user's screenshot) */
+  I.wide = await p.evaluate(() => { const b = document.querySelector('.ind-box[data-def="FL52"]'), w0 = b.style.width; b.style.width = '415px';
+    const r = { blank:+(b.getBoundingClientRect().right - b.querySelector('.ldb-inv').getBoundingClientRect().right).toFixed(1), w:Math.round(b.getBoundingClientRect().width) }; b.style.width = w0; return r });
+  check('Broker Inventory table: columns as the Loaders table (8 px padding), no header or value cut, no blank space right of the table (natural and 415 px wide)',
+    I.box0.th.length === 3 && I.box0.pad.every(x => x === '8px/8px') && !I.box0.cut && I.box0.blank <= 6 && I.wide.w === 415 && I.wide.blank <= 6, { th:I.box0.th, pad:I.box0.pad, cut:I.box0.cut, blank:I.box0.blank, wide:I.wide });
   /* the price axis: every line's value badge in its colour; a highlight keeps only the highlighted ones */
   const cols = I.box0.rows.map(r => r.col);
   await p.mouse.move(5, 5); await p.waitForTimeout(300); I.axis0 = await axisInk(cols);
@@ -380,12 +387,14 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
   const panel = () => p.evaluate(() => { const chips = [...document.querySelectorAll('#invLegend .rp-chip')], a = document.querySelector('#invLegend .rp-autosw'), mid = e => { const q = e.getBoundingClientRect(); return q.top + q.height / 2 };
     const last = chips.at(-1);
     return { n:chips.length, codes:chips.map(c => c.dataset.b), clipped:chips.some(c => { const v = c.querySelector('b'); return v.scrollWidth > v.clientWidth + 0.5 }), marks:chips.map(c => { const m = c.querySelector('.rp-am'); if (!m) return null; const q = m.getBoundingClientRect(), r = c.getBoundingClientRect();
-        return [Math.round(q.width), Math.round(q.height), +(mid(m) - r.top).toFixed(2), q.left >= r.left && q.right <= r.right, m.textContent, getComputedStyle(m).borderRadius] }),
+        return [Math.round(q.width), Math.round(q.height), +(mid(m) - mid(c.querySelector('b'))).toFixed(2), q.left >= r.left && q.right <= r.right, m.querySelector('svg circle') ? 'A' : m.textContent, getComputedStyle(m).borderRadius,
+          q.left >= [...c.childNodes].filter(n => n.nodeType === 3 && /^[A-Z0-9]{2}$/.test(n.textContent.trim())).map(n => { const g = document.createRange(); g.selectNodeContents(n); return g.getBoundingClientRect().right })[0] - 0.5] }),
+      note:!!document.querySelector('.rp-invnote'),
       overlap:chips.some(c => chips.some(d => c !== d && (() => { const m = c.querySelector('.rp-am')?.getBoundingClientRect(), r = d.getBoundingClientRect(); return !!m && m.left < r.right && m.right > r.left && m.top < r.bottom && m.bottom > r.top })())),
       auto:a ? { role:a.getAttribute('role'), on:a.getAttribute('aria-checked'), text:a.textContent.trim(), after:!last || a.getBoundingClientRect().top >= last.getBoundingClientRect().top - 1 } : null } });
   I.panel = await panel(); await p.screenshot({ path:`${SP}/look11_inv_panel.png`, clip:await inv.boundingBox() });
-  check('right panel Broker inventory: the rule\'s 5 chips, each with a circled A (14 x 14, round, "A", its middle on the chip\'s top border within 1 px, inside the chip\'s width, over no other chip), no value cut, the Auto-pick switch (on) after the chips',
-    I.panel.n === 5 && I.panel.marks.every(m => m && m[0] === 14 && m[1] === 14 && Math.abs(m[2]) <= 1 && m[3] && m[4] === 'A' && m[5] === '50%') && !I.panel.overlap && !I.panel.clipped
+  check('right panel Broker inventory: the rule\'s 5 chips, each with a drawn A (9 x 9, right of the code, in the value\'s line, inside the chip\'s width, over no other chip), no note under the chart, no value cut, the Auto-pick switch (on) after the chips',
+    I.panel.n === 5 && I.panel.marks.every(m => m && m[0] === 9 && m[1] === 9 && Math.abs(m[2]) <= 0.5 && m[3] && m[4] === 'A' && m[5] === '50%' && m[6]) && !I.panel.overlap && !I.panel.clipped && !I.panel.note
     && I.panel.auto?.role === 'switch' && I.panel.auto.on === 'true' && I.panel.auto.text === 'Auto-pick' && I.panel.auto.after, I.panel);
   const pk = I.panel.codes[2];
   await p.click('#invLegend .rp-chip:nth-child(3) .rp-am'); await p.waitForTimeout(300); I.panelKeep = await panel();
@@ -413,7 +422,7 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
   const I = R.fl23 = {};
   const row = () => p.evaluate(() => { const r = document.querySelector('.ind-row[data-def="FL23"]'); if (!r) return null; const mid = e => { const q = e.getBoundingClientRect(); return q.top + q.height / 2 };
     const labels = [...r.querySelectorAll(':scope > b .ind-ok')].map(x => x.textContent), marks = [...r.querySelectorAll(':scope > b .ind-am')];
-    return { labels, marks:marks.map(m => [m.dataset.b, Math.round(m.getBoundingClientRect().height), +(mid(m) - mid(m.previousElementSibling)).toFixed(2), m.textContent]),
+    return { labels, marks:marks.map(m => [m.dataset.b, Math.round(m.getBoundingClientRect().height), +(mid(m) - mid(m.previousElementSibling)).toFixed(2), m.querySelector('svg circle') ? 'A' : m.textContent]),
       acts:[...r.querySelectorAll(':scope > [data-act]')].map(x => x.dataset.act) } });
   /* the legend reads the candle under the pointer (the last candles have no broker data yet): a candle in the middle */
   const cb = await p.locator('#chart').boundingBox(), at = async () => { await p.mouse.move(cb.x + cb.width * 0.6, cb.y + cb.height * 0.5); await p.waitForTimeout(300) };
@@ -421,7 +430,7 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
      brokers, each with its A (a Keep at the default place), and its note says why there is no value */
   I.late = await row(); I.lateNote = await p.evaluate(() => document.querySelector('.ind-row[data-def="FL23"] > b .flow-nodata-tip')?.textContent || '');
   check('C1207-I03: FL23 at the last candle (no broker data yet) names its 5 brokers with their A (14 px, in the label\'s line) and says "No broker data yet"', !!I.late
-    && I.late.labels.length === 5 && I.late.marks.length === 5 && I.late.marks.every(m => m[1] === 14 && Math.abs(m[2]) <= 0.5 && m[3] === 'A') && /No broker data yet/.test(I.lateNote), { row:I.late, note:I.lateNote });
+    && I.late.labels.length === 5 && I.late.marks.length === 5 && I.late.marks.every(m => m[1] === 13 && Math.abs(m[2]) <= 0.5 && m[3] === 'A') && /No broker data yet/.test(I.lateNote), { row:I.late, note:I.lateNote });
   await at(); I.row = await row();
   const saved = () => p.evaluate(() => (JSON.parse(localStorage.getItem('ml.ind.v1') || '[]').find(o => o.def === 'FL23') || {}).params || {});
   I.converted = await saved();
@@ -429,7 +438,7 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
   const pane = await p.evaluate(() => { const r = document.querySelector('.ind-row[data-def="FL23"]').getBoundingClientRect(); return { x:0, y:Math.max(0, r.top - 8), width:1440, height:260 } });
   await p.screenshot({ path:`${SP}/look11_fl23_pane.png`, clip:pane });
   check('FL23: the rule\'s 5 lines (marked A: 14 px, in the label\'s line), an Auto button before Remove', !!I.row && I.row.labels.filter(x => x !== 'Total').length === 5
-    && I.row.marks.length === 5 && I.row.marks.every(m => m[1] === 14 && Math.abs(m[2]) <= 0.5) && I.row.acts.indexOf('repick') > 0 && I.row.acts[I.row.acts.indexOf('repick') + 1] === 'del', I.row);
+    && I.row.marks.length === 5 && I.row.marks.every(m => m[1] === 13 && Math.abs(m[2]) <= 0.5) && I.row.acts.indexOf('repick') > 0 && I.row.acts[I.row.acts.indexOf('repick') + 1] === 'del', I.row);
   const kb = I.row?.marks[0]?.[0];
   if (kb) { await p.evaluate(b => document.querySelector(`.ind-row[data-def="FL23"] .ind-am[data-b="${b}"]`).click(), kb); await p.waitForTimeout(400); await at(); I.kept = await row() }
   check('FL23: a click on an A keeps that broker (its A goes)', !!I.kept && I.kept.labels.includes(kb) && !I.kept.marks.some(m => m[0] === kb) && I.kept.marks.length === 4, I.kept);

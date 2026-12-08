@@ -1,5 +1,6 @@
 /* RIGHT PANEL — Broker activity (reference lines 3685-3985). The fixture is the reference's dummy history built around
    a real BBCA day; live data is the published broker summary of the ticker (the last sessions in its files). */
+import { A_MARK } from './autoMark';
 import type { Ctx } from './context';
 import { askLocked } from './locked';
 import { $, keyOf, minus, nfCompact, pct, row, spin, store, tickCompact, visibleBars } from './context';
@@ -611,7 +612,6 @@ export function initBroker(ctx: Ctx) {
   /* EXEC-QA5-FIX H2 (QA 2026-11-07, S-02): the lines are net buying added up from the first session in view, not the shares
      a broker holds (they change with the zoom); said under the chart, with the date they start from, and when the view
      starts before the broker data, that the data starts there */
-  const invNote = (f: number, viewStart: string) => `Net ${RS.invUnit === 'lot' ? 'lots' : 'value'} bought since ${longDay(bkDates[f])}, the first session in view${viewStart < bkDates[0] ? ', where the broker data starts' : ''}. Not shares held.`;
   /* an axis date as the rest of the page writes it, "02 Jan", with its year when the span crosses one (re-test N-4) */
   const axDay = (f: number, t: number, d: number) => { const x = dateFormat('en-GB', { day:'2-digit', month:'short', timeZone:'UTC' }).format(new Date(bkDates[d] + 'T00:00:00Z')).replace('Sept', 'Sep');
     return bkDates[f].slice(0, 4) === bkDates[t].slice(0, 4) ? x : `${x} ${bkDates[d].slice(2, 4)}` };
@@ -633,8 +633,8 @@ export function initBroker(ctx: Ctx) {
     const chips = (i = null) => picks.map((bk, k) => {
       const p = all[k] ? (i === null ? all[k].at(-1) : all[k][i]) : null, v = p ? p.cum : 0;
       /* EXEC-TERMINAL-INV-UI: a broker the rule added carries its auto mark; a click keeps it */
-      const am = isAuto(inv, bk) ? `<button type="button" class="rp-am" data-keep="${bk}" aria-label="${bk} was added by the rule: keep it" data-tip="${bk} · A|Added automatically. Click to keep it on your list">A</button>` : '';
-      return `<span class="rp-chip${am ? ' is-auto' : ''}" data-b="${bk}" style="--c:${INV_COLORS[k]}"><i></i>${am}${bk}<b class="${v>0?'up':v<0?'down':''}">${sgn(v)}</b><button type="button" data-rm="${bk}" aria-label="Remove ${bk}">×</button></span>`;
+      const am = isAuto(inv, bk) ? `<button type="button" class="rp-am" data-keep="${bk}" aria-label="${bk} was added by the rule: keep it" data-tip="${bk} · A|Added automatically. Click to keep it on your list">${A_MARK}</button>` : '';
+      return `<span class="rp-chip${am ? ' is-auto' : ''}" data-b="${bk}" style="--c:${INV_COLORS[k]}"><i></i>${bk}${am}<b class="${v>0?'up':v<0?'down':''}">${sgn(v)}</b><button type="button" data-rm="${bk}" aria-label="Remove ${bk}">×</button></span>`;
     }).join('');
     /* EXEC-TERMINAL-INV-UI: Auto after the chips: the brokers marked auto taken off, the rule's of the view added again */
     /* the user 2026-12-07 ("4 OK"): Auto is a switch, Auto-pick, as the boxes' (data/invPick.ts autoOn) */
@@ -661,7 +661,7 @@ export function initBroker(ctx: Ctx) {
           <line class="inv-xh" x1="0" x2="0" y1="0" y2="${H}" stroke="#9ca3af" stroke-dasharray="3 3" vector-effect="non-scaling-stroke" visibility="hidden"/></svg>
         <span class="rp-invdate" hidden></span></div>
       <div class="axis"><span class="l">${axDay(f, t, f)}</span><span class="r">${axDay(f, t, t)}</span></div>
-      <div class="rp-invnote">${invNote(f, va)}${inv.auto.add.some(b => invSel.has(b)) ? ' Marked A: added automatically (the 3 net buyers whose buying moved with the price, Corr., and the 2 largest net sellers of the 20 most active brokers of a period in view).' : ''}</div>`;
+`;
     const svg = $('invBody').querySelector('svg'), xh = svg.querySelector('.inv-xh'), lab = $('invBody').querySelector('.rp-invdate');
     // EXEC-TERMINAL-LAG: the plot's place is measured once per drawing, not on every crosshair move (a forced layout each time)
     let geo = null;
