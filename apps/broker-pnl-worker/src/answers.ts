@@ -21,7 +21,7 @@ import { FIRST_DATE, PERIODS, isIso } from './data.ts';
 import type { AggregateAsk, CustomStock, StockFigures } from './figures.ts';
 import type { Pos } from '../../edge-bff/broker_pnl/src/model.ts';
 
-export const MAX_BROKERS = 20;                    // terminal-api MAX_BROKERS
+export const MAX_BROKERS = 240;                   // terminal-api MAX_BROKERS (UD162: a whole broker class)
 // UD127 (the user 2026-12-05: "Untuk custom buat 3 bulan saja"): a Custom range holds at most the 3M preset's 63
 // sessions (terminal-api MAX_CUSTOM_SESSIONS; the page's model.ts mainCustomMax)
 export const MAX_CUSTOM_SESSIONS = 63;

@@ -85,7 +85,7 @@ INVESTORS = ('all', 'D', 'F')
 SHOWS = ('all', 'uw', 'pf')
 BEHAVIOURS = ('all', 'dipadd', 'dipsell', 'rallyadd', 'rallysell')
 BROKER_SIDE = re.compile(r'[A-Z0-9]{1,6}-[DF]')       # a broker-side key: the broker code, its investor type
-MAX_BROKERS = 20                                      # CONTRACT.md section 5 (terminal-api's bound)
+MAX_BROKERS = 240                                     # CONTRACT.md section 5 (terminal-api's bound); UD162: a whole broker class (up to 90 sides)
 ISO = re.compile(r'[0-9]{4}-[0-9]{2}-[0-9]{2}')
 # UD126 "1B": the beta reads from 2025-01-02, the live site one year back at most
 BETA_FROM = '2025-01-02'

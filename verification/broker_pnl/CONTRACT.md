@@ -285,7 +285,7 @@ edge-bff (`apps/edge-bff`):
   an answer for a principal without '*' carries the applied-capabilities acknowledgement as every owner route does
   (terminal-api's middleware sets `x-terminal-capabilities-applied` on every answer to an owner call; tested).
 - aggregate request: `{period: '20D'|'1M'|'3M'|'6M'|'YTD', investor: 'all'|'D'|'F', show: 'all'|'uw'|'pf', brokers:
-  ['<code>-<D|F>', ...] (broker-side keys, at most 20, sorted, unique; [] = every broker), behaviour: 'all'|'dipadd'|
+  ['<code>-<D|F>', ...] (broker-side keys, at most 240 since UD162 (a whole broker class, up to 90 sides), sorted, unique; [] = every broker), behaviour: 'all'|'dipadd'|
   'dipsell'|'rallyadd'|'rallysell'}`. terminal-api also takes a bare code (`YP` = both of its sides) and the brokers in
   any order (the cache key sorts them). Answer: `{as_of, period, columns, rows}`, one row per stock with the stocks
   file's columns (section 3: investor_key and show_key are the request's, then `sides`); the page reads `ticker`, `corr`
@@ -372,7 +372,7 @@ The two page queries above, answered without PostgreSQL per request (`apps/broke
   as terminal-api's (the worker answers terminal-api's codes).
 - **Request and answer:** section 5.1's, to the key order: the columns and decimals of `STOCK_COLUMNS`,
   `SIDE_COLUMNS` and `CUSTOM_STOCK_COLUMNS`; the aggregate's numbers rounded as terminal-api's Python rounds them, the
-  Custom's as PostgreSQL writes them; the same bounds and refusals (at most 20 brokers; a Custom range of at most 63
+  Custom's as PostgreSQL writes them; the same bounds and refusals (at most 240 broker-sides; a Custom range of at most 63
   sessions, 400 `custom_range_too_long` with the earliest `from`; 120 MB, 400 `custom_range_too_large`; 429 `busy` with
   `retry_after_s`; 504 `broker_pnl_too_slow`; 404 `broker_pnl_not_refreshed`). One difference of source: a Custom range's
   sessions are the meta's (the broker dates to `as_of`), where terminal-api reads Feature 05's dates at the time of the

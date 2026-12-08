@@ -113,6 +113,11 @@ SESSIONS_SQL = 'SELECT d::text FROM unnest(public.feature_09_sessions(%s, %s)) A
 STOCKS_SQL = (f'SELECT s."Ticker", s."Company Name", s."Sector", s."Industry" FROM {UNIVERSE} AS s '
               'WHERE s."Ticker" IN (SELECT u.ticker FROM public.feature_09_universe() AS u) ORDER BY 1')
 BROKERS_SQL = f'SELECT DISTINCT x.broker FROM {POSITION} AS x WHERE x.as_of = %s ORDER BY 1'
+# UD162 (the user 2026-12-08: the broker picker lists brokers by code and name, a broker class picks every broker of the
+# class): each broker's name and class from IDX_Broker_Profile (current classification), for the brokers of `brokers`
+BROKER_PROFILE_SQL = ('SELECT broker_code, broker_name, broker_classification FROM public."IDX_Broker_Profile" '
+                      'ORDER BY broker_code')
+BROKER_CLASSES = {'Institutional-heavy': 'inst', 'Retail-heavy': 'ret', 'Mixed': 'mixed', 'Niche': 'niche'}
 # the user 2026-12-06 ("filter ... by sektor, by industry, ataupun by index"): the index lists of the stock-lists tables
 # the publisher's reference file `stock_lists` reads (publisher.py STOCK_LISTS_SQL), the INDEX kind only, each with its
 # members among the page's stocks; on a database without those tables the meta says none (`lists`: null)
@@ -309,13 +314,19 @@ def build(run):
     if open_basis:
         notes.append(f'{len(open_basis)} corporate action(s) whose broker basis is pending or unresolved: their stocks\' '
                      'lots before the ex date are not scaled.')
+    brokers = [r[0] for r in run(BROKERS_SQL, (as_of,))]
+    prof = {r[0]: (r[1], r[2]) for r in run(BROKER_PROFILE_SQL, None)}
     meta = {
         'schema_version': SCHEMA, 'as_of': as_of, 'calculated_at': calculated,
         'periods': [periods[k] for k in PERIODS if k in periods],
         'sessions': sessions,
         'stocks': [{'t': t, 'name': name, 'sector': OTHER if sector == UNDEFINED else sector,
                     'industry': None if industry == UNDEFINED else industry} for t, name, sector, industry in run(STOCKS_SQL, None)],
-        'brokers': [r[0] for r in run(BROKERS_SQL, (as_of,))],
+        'brokers': brokers,
+        # UD162: the broker picker's names and classes, in the order of `brokers` (a broker the profile lacks: its code as
+        # its name, no class)
+        'broker_profile': {'name': [prof.get(b, (b, None))[0] or b for b in brokers],
+                           'cls': [BROKER_CLASSES.get(prof.get(b, (b, None))[1]) for b in brokers]},
         # the factor as stored, every digit (EXEC-BROKER-PNL BP-SVC: the broker-pnl-worker multiplies the lots by it as
         # feature_09_positions does; rounded to 10 decimals a factor below 0.1 lost a digit)
         'basis': {'columns': ['t', 'ex', 'type', 'factor', 'status', 'decided'],

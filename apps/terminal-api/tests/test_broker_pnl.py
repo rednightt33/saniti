@@ -100,7 +100,7 @@ def test_the_aggregate_answers_the_gateway_in_the_stocks_file_columns_then_from_
 
 
 @pytest.mark.parametrize('bad', [{'period': '2W'}, {'investor': 'domestic'}, {'show': 'flat'}, {'behaviour': 'dip'},
-                                 {'brokers': ['yp']}, {'brokers': ['YP-X']}, {'brokers': [f'B{i:02d}' for i in range(21)]},
+                                 {'brokers': ['yp']}, {'brokers': ['YP-X']}, {'brokers': [f'B{i:03d}' for i in range(BP.MAX_BROKERS + 1)]},
                                  {'extra': 1}])
 def test_the_aggregate_refuses_a_request_outside_its_shape(bad):
     client, store = client_with()

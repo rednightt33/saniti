@@ -3,7 +3,7 @@ sections 3 and 5): the Broker P&L page's data through this gateway (app/broker_p
 
 - /api/v1/broker_pnl/index and /file/<name> relay terminal-api's family `broker_pnl` (app/pages.py PageFiles: the
   gateway key, broker_pnl.view before the caches, the family's names and codes);
-- POST /api/v1/broker_pnl/aggregate checks its body (period, investor, show, at most 20 broker-side keys, behaviour),
+- POST /api/v1/broker_pnl/aggregate checks its body (period, investor, show, at most MAX_BROKERS (240, UD162) broker-side keys, behaviour),
   names every wrong field and what it takes, and relays terminal-api's answer through client.public_data;
 - GET /api/v1/broker_pnl/stock/<ticker> asks terminal-api's /bundle for price, broker and events with the principal's
   headers, reads only the files its window needs, checks them against their sha256, keeps the Regular board, and cuts
@@ -213,7 +213,7 @@ def test_the_returns_file_comes_through_the_file_route(gw):
 def test_the_aggregate_checks_its_body_and_names_what_each_field_takes(gw):
     h = login(gw)
     for body, bad in (({'period': '2Y'}, ['period']), ({'period': '3M', 'investor': 'X', 'show': 'flat'}, ['investor', 'show']),
-                      ({'period': '3M', 'brokers': ['YP']}, ['brokers']), ({'period': '3M', 'brokers': [f'B{i}-D' for i in range(21)]}, ['brokers']),
+                      ({'period': '3M', 'brokers': ['YP']}, ['brokers']), ({'period': '3M', 'brokers': [f'B{i}-D' for i in range(bp.MAX_BROKERS + 1)]}, ['brokers']),
                       ({'period': '3M', 'behaviour': 'hold'}, ['behaviour']), ([], ['body'])):
         r = gw.post('/api/v1/broker_pnl/aggregate', headers=h, json=body)
         assert r.status_code == 400 and r.json()['error']['details']['fields'] == bad, (body, r.text)
