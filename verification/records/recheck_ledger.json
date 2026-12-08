@@ -19512,6 +19512,55 @@
    "tested_out_by": "none",
    "evidence": "ERRORS_AND_SOLUTIONS.md M624; scripts/tests/test_image_imports.py",
    "from": "fix"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-BROKER-PNL",
+   "runs_on": "branch",
+   "key": "feature/ud165-picker",
+   "status": "to_check",
+   "from": "feature",
+   "area": "Fitur: pemilih broker, kelas di Leaderboard dan tombol abu-abu (UD165)",
+   "finding_id": "UD165",
+   "errors": [],
+   "recheck_action": "",
+   "title": "The Leaderboard Chosen box has the class row (a class with its investor types; the toolbar Broker class back to All meanwhile); the Broker P&L picker greys a Domestic or Foreign switch without data in the period (the meta period_sides)",
+   "finding": "Leaderboard at 1440, 1280 and 390 px: Niche with Domestic + Foreign from the box asks all|all|||niche and its figures equal every investor of the class; one type asks its plain class key; the toolbar Broker class shows All while it holds and a toolbar class leaves it; a window takes its own. Broker P&L: after the publisher Run Now, period_sides lists per period the broker-sides of its sides file (compare with the file); a switch without data is greyed with its tooltip and the note, a picked one stays on to be switched off, a press on the broker picks only the sides on offer; Custom offers every switch; the depth window uses its own period. Collateral: both look checks, the publisher tests, the worker tests (model.ts), the image check.",
+   "fix_commits": [
+    "7ea5a64e",
+    "05c484fc"
+   ],
+   "fix_note": "apps/edge-bff/shared/broker-picker.ts, apps/edge-bff/leaderboard (src/dialogs.ts, ctx.ts, state.ts, app.ts), apps/edge-bff/broker_pnl (src/model.ts, filters.ts, types.ts), apps/terminal-publisher/broker_pnl.py",
+   "author_test": "leaderboard vitest 88 and look F2, F6, F6b, C2, K2; broker_pnl vitest 156 and look F5, BP1, WK1; publisher 25; worker 35; formula docs",
+   "evidence": "EXEC.md register UD165; BROKER_PNL_FORMULAS.md; LEADERBOARD_FORMULAS.md section 4"
+  },
+  {
+   "key": "errors/M625",
+   "execution": "EXEC-LEADERBOARD",
+   "area": "Leaderboard: lebar kolom tabel",
+   "run": "",
+   "finding_id": "M625",
+   "title": "Leaderboard look step L1: a figure \"−<0.1%\" cut in the tables of windows f1 and f2",
+   "finding": "ERRORS M625 symptom: node apps/edge-bff/leaderboard/tests/look/check.mjs (860 stocks): L1 fails with window f1 f1: cut −<0.1% (and f2) at 1440, 1280 and 390 px; the cell is 64 px of text in a 61 px column.",
+   "errors": [
+    "M625"
+   ],
+   "fix_commits": [
+    "21c48c50"
+   ],
+   "fix_note": "shared/html-text.ts htmlText: a tag starts with a letter, / or !, entities as their character; used by the Leaderboard fit and the Broker P&L sizer rows",
+   "runs_on": "branch",
+   "author_test": "leaderboard table.test.ts (htmlText); look L1 at 1440, 1280, 390 and R1",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Every table of both pages with a \"<\" figure (\"<0.1%\", \"<0.001×\"): no figure cut, the column as wide as the figure; the Broker P&L sizer rows with a long table; a cell with an entity (&amp;) sized right.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M625; apps/edge-bff/shared/html-text.ts",
+   "from": "fix"
   }
  ]
 }

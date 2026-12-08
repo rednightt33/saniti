@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 25 item
+## Fitur baru menunggu cek pertama: 26 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -50,8 +50,9 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Fitur: Leaderboard, data (publisher, terminal-api, broker-pnl-worker) | `feature/leaderboard-data` | Leaderboard data: leaderboard-day and leaderboard-nonreg (publisher), their terminal-api routes, the worker module for groups and Custom windows | `cb27a8f5`, `37f02224`, `f049bfa7`, `68e178a0`, `e102cdfd`, `b752dcac`, `85caaa23`, `2a0acd73`, `30802007` | beta |
 | Fitur: Leaderboard, halaman (Flow, Participants, Nego + Cash; beta saja) | `feature/leaderboard-page` | Leaderboard page: 20 panels over three tabs with expand windows, the sp-net/sp-cons windows as approved, b4/b5 windows, beta only | `c4fcd05b`, `113433d9`, `92d8ac92`, `b752dcac`, `2a0acd73` | beta |
 | Fitur: pemilih broker bersama Broker P&L dan Leaderboard (UD162) | `feature/ud162-broker-picker` | Broker: All \| Chosen on Broker P&L and the Leaderboard with one shared picker (revision 3): Domestic and Foreign per broker, a press on the code or name picks both, class chips with their own switches (Broker P&L), Selection card, Apply; Investor type All \| Domestic \| Foreign (Broker P&L) and Foreign \| Domestic (Leaderboard), greyed while Chosen; the Leaderboard group of brokers each with its own investor types (mix key); the meta broker_profile; MAX_BROKERS 240 | `08ce031a`, `179bfb22`, `95d06b87`, `aeacf11c` | branch |
+| Fitur: pemilih broker, kelas di Leaderboard dan tombol abu-abu (UD165) | `feature/ud165-picker` | The Leaderboard Chosen box has the class row (a class with its investor types; the toolbar Broker class back to All meanwhile); the Broker P&L picker greys a Domestic or Foreign switch without data in the period (the meta period_sides) | `7ea5a64e`, `05c484fc` | branch |
 
-## Menunggu uji ulang: 400 item
+## Menunggu uji ulang: 401 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -120,6 +121,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Broker P&L worker | EXEC-BROKER-PNL | 1 | 0 | 1 | 0 | 0 | 0 |
 | Broker P&L: tabel sesi di jendela saham | EXEC-BROKER-PNL | 1 | 0 | 0 | 1 | 0 | 0 |
 | Image worker: modul yang dimuat ikut tersalin | EXEC-BROKER-PNL | 1 | 0 | 0 | 1 | 0 | 0 |
+| Leaderboard: lebar kolom tabel | EXEC-LEADERBOARD | 1 | 0 | 0 | 1 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -836,11 +838,17 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M624` | The broker-pnl-worker image was not covered by the image import check (M405) | `95d06b87` | branch | M624 | 0 |
 
+### Leaderboard: lebar kolom tabel (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M625` | Leaderboard look step L1: a figure "−<0.1%" cut in the tables of windows f1 and f2 | `21c48c50` | branch | M625 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 400 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 401 |
 | `fixed` | diuji ulang agen lain: beres | 196 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 8 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -848,9 +856,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 99 |
 | `accepted` | diterima user apa adanya | 5 |
 | `obsolete` | tidak berlaku lagi | 5 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 25 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 26 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 0 |
-| **Total** | | **738** |
+| **Total** | | **740** |
 
 Dari 99 baris `open`, 34 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

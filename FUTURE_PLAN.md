@@ -1437,17 +1437,8 @@ selesai (`large_write`). Tidak ada perubahan pada batas memori atau jam restart.
 
 **Perkiraan:** langkah 1 satu sampai dua hari (pasif); langkah 2-5 sekitar setengah hari kerja; langkah 6 sekitar 1 jam.
 
-## BROKER-PICKER-LATER — dua pilihan pemilih broker UD162 yang ditunda (dicatat 2026-12-08, jangan dijalankan)
+## BROKER-PICKER-LATER — dikerjakan 2026-12-08 (UD165)
 
-Keputusan user 2026-12-08 (register EXEC.md UD165): "Opsi A catat" dan "biarkan aktif. Catat jangan jalankan dulu". Yang
-sekarang berjalan tetap seperti dibangun (`95d06b87`, `aeacf11c`); dua pilihan di bawah hanya dikerjakan bila user memintanya.
-
-1. **Baris kelas di kotak Chosen Leaderboard.** Sekarang kotak itu hanya berisi broker dengan tombol Domestic/Foreign per
-   broker; kelas dipilih lewat Broker class di toolbar dengan satu Investor type. Akibatnya "satu kelas dengan Domestic +
-   Foreign" tidak bisa dipilih di Leaderboard, dan kotaknya berbeda dari Broker P&L. Bila diminta: kotak Leaderboard memakai
-   `classes: true` seperti Broker P&L, kelas dari kotak menjadi grup kelas dengan kedua tipe investor (worker sudah
-   menghitungnya), dan Broker class di toolbar kembali ke All selama itu. Kerja kecil, hanya halaman.
-2. **Tombol Domestic/Foreign abu-abu bila sisi itu tidak punya posisi (Broker P&L).** Sekarang semua tombol aktif karena
-   halaman hanya tahu daftar semua broker dari file meta. Bila diminta: publisher menulis broker-side yang punya posisi per
-   periode ke file meta (atau halaman membaca file sides sebelum kotak dibuka), dan tombolnya abu-abu per periode.
-   Kerja publisher dan halaman, lalu Run Now publisher.
+Dua pilihan yang sempat ditunda (baris kelas di kotak Chosen Leaderboard; tombol Domestic/Foreign abu-abu di Broker P&L)
+dikerjakan atas permintaan user 2026-12-08 ("Both itu dikerjakan juga dong. di run sekarang. Sblm deploy ke beta ya."):
+`7ea5a64e` dan `05c484fc`, di branch, belum di-deploy. Register EXEC.md UD165.
