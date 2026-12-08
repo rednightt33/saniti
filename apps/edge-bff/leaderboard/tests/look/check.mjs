@@ -308,7 +308,7 @@ await step('F6 Broker: Chosen opens the shared picker (UD162): one broker Foreig
   await open(); await tab('who');
   must(/Investor type/.test(await text('.tb')) && await count('.tb [data-f=inv] button') === 2 && !(await count('.tb [data-f=inv] [data-v=all]')), 'Investor type is not Foreign | Domestic');
   await page.click('.tb [data-f=brk] [data-v=sel]'); await settle(300);
-  must(await count('.bpk') === 1 && await count('.bpk .bpk-c') === 0, 'no shared picker, or class chips beside the toolbar\'s Broker class');
+  must(await count('.bpk') === 1 && await count('.bpk .bpk-c') === 5, 'no shared picker, or not None plus the four class chips (UD165 a)');
   const codes = await page.locator('.bpk .bpk-r').evaluateAll(r => r.slice(0, 2).map(x => x.dataset.code));
   await page.click(`.bpk .bpk-sd[data-code="${codes[0]}"][data-s="F"]`); await page.click(`.bpk .bpk-sd[data-code="${codes[1]}"][data-s="D"]`); await settle(100);
   must(/2 brokers chosen/.test(await text('.bpk .bpk-sel')), await text('.bpk .bpk-sel'));
@@ -322,6 +322,23 @@ await step('F6 Broker: Chosen opens the shared picker (UD162): one broker Foreig
   if (SHOTS) await page.screenshot({ path: join(SHOTS, 'F6-chosen.png') });
   await page.click('.tb [data-f=brk] [data-v=all]'); await settle(800);
   must(await count('.tb [data-f=inv] button[disabled]') === 0 && await count('.tb [data-f=inv] .on') === 1, 'All did not give Investor type back');
+});
+
+await step('F6b UD165 a: a class from the Chosen box with Domestic + Foreign asks that class for every investor; Broker class stays All; a toolbar class leaves it', async () => {
+  await open(); await tab('who');
+  await page.click('.tb [data-f=brk] [data-v=sel]'); await settle(300);
+  await page.click('.bpk .bpk-c[data-cls="niche"]'); await settle(100);
+  must(/Niche brokers/.test(await text('.bpk .bpk-sel')) && await count('.bpk .bpk-card [data-cs][aria-pressed="true"]') === 2, 'the class card does not hold both investor types');
+  if (SHOTS) await page.screenshot({ path: join(SHOTS, 'F6b-class.png') });
+  const before = (await set('')).asks.group;
+  await page.click('.bpk [data-apply]'); await settle(1200);
+  must(/Chosen · Niche · Domestic \+ Foreign/.test(await text('.tb [data-f=brk]')), await text('.tb [data-f=brk]'));
+  must(await count('.tb [data-f=cls] [data-v=all].on') === 1, 'the toolbar\'s Broker class is not All while the box holds a class');
+  must((await set('')).asks.group === before + 1, 'no worker ask');
+  must(/All investors · niche brokers only/i.test(await text('#card-p1 .ttl-s')), await text('#card-p1 .ttl-s'));
+  if (SHOTS) await page.screenshot({ path: join(SHOTS, 'F6b-chosen.png') });
+  await page.click('.tb [data-f=cls] [data-v=inst]'); await settle(1000);
+  must(await count('.tb [data-f=brk] [data-v=all].on') === 1 && /^Chosen$/.test((await text('.tb [data-f=brk] [data-v=sel]')).trim()), 'a toolbar class did not leave the box\'s class');
 });
 
 await step('F7 a tab switch draws its cards within 250 ms once its data is in (the prototype: 119 ms the first time)', async () => {

@@ -43,6 +43,14 @@ export const PW = {
   both1: (code: string) => `${code}: Domestic and Foreign`, remove: (code: string) => `Remove ${code}`,
 };
 
+/** a whole-class choice as one word, "niche:DF" (the class, then its investor types), as the pages keep it */
+export const classWord = (p: BrokerPick) => (p.cls ? `${p.cls}:${SIDES.filter(s => p.sides.includes(s)).join('')}` : '');
+/** a class word read back; null for none or another shape */
+export function classPick(v: string | undefined): BrokerPick | null {
+  const [c, s] = (v ?? '').split(':');
+  if (!isClass(c) || !s || !/^(D|F|DF)$/.test(s)) return null;
+  return { cls: c, sides: s.split('') as Side[], keys: [] };
+}
 /** the selection in words for a toolbar button: "Niche · Foreign", "BK · Foreign", "BK, DX", "5 brokers" */
 export function pickSummary(p: BrokerPick): string {
   if (p.cls) return `${CLASS_NAME[p.cls]} · ${p.sides.length === 2 ? PW.both : sideName(p.sides[0])}`;

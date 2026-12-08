@@ -25,7 +25,7 @@ function boot() {
   S.nonreg = { ok: readNonReg(B.files['leaderboard-nonreg-recent']) };
   S.nonregFull = null; S.groups.clear(); S.customs.clear(); C.retryAll();
   S.daily = { ok: readDaily(B.files['overview-stocks']) }; S.nonreg = { ok: readNonReg(B.files['leaderboard-nonreg-recent']) };
-  S.tab = 'flow'; S.gate = 5e8; S.uni = { sec: [], ind: [], idx: [] }; S.who = { inv: 'F', brk: 'all', sel: [], cls: 'all' };
+  S.tab = 'flow'; S.gate = 5e8; S.uni = { sec: [], ind: [], idx: [] }; S.who = { inv: 'F', brk: 'all', sel: [], cls: 'all', bcl: '' };
   S.blk = { board: 'all', floor: 0, brk: 'all', sel: [], cls: 'all' }; S.w = { ...W0 }; S.cust = { from: '', to: '', fixed: false };
 }
 const BD = '2026-11-09', tick = () => new Promise(r => setTimeout(r, 0));
@@ -41,7 +41,17 @@ describe('E01: a window\'s figures and its chart\'s dates come from one group', 
     // the window's chart: 60 nets on 60 dates of the same list (the defect drew 60 nets on 41 dates of the page's list)
     const x = win[0], a = x.E - 59;
     expect(x.dates.slice(a, x.E + 1)).toHaveLength(60); expect((x.a as unknown[]).slice(a, x.E + 1)).toHaveLength(60);
-    expect(S.who).toEqual({ inv: 'F', brk: 'all', sel: [], cls: 'all' });
+    expect(S.who).toEqual({ inv: 'F', brk: 'all', sel: [], cls: 'all', bcl: '' });
+  });
+  it('UD165 a: a class chosen in the box asks the class with its investor types; brokers chosen with theirs', () => {
+    const both = { inv: 'F' as const, brk: 'sel' as const, sel: [], cls: 'all' as const, bcl: 'niche:DF' };
+    expect(C.askOf(both)).toEqual({ inv: 'all', brokers: [], cls: 'niche' });
+    expect(groupKey(C.askOf(both))).toBe('all|all|||niche');
+    expect(groupKey(C.askOf({ ...both, bcl: 'inst:D' }))).toBe('d|all|||inst');
+    expect(groupKey(C.askOf({ ...both, bcl: '', sel: ['AK-F', 'BK-D'] }))).toBe('mix|sel||AKFBKD|all');
+    expect(C.groupDesc(both)).toBe('All investors · niche brokers only');
+    // a class word of another shape is not a class: the chosen brokers (none here) are asked
+    expect(C.askOf({ ...both, bcl: 'gold:DF' })).toEqual({ inv: 'F', brokers: [], cls: 'all' });
   });
   it('a group\'s 10D and Custom net are summed on the group\'s own dates', () => {
     const who = { inv: 'F' as const, brk: 'all' as const, sel: [], cls: 'inst' as const }, k = groupKey({ inv: 'F', brokers: [], cls: 'inst' });

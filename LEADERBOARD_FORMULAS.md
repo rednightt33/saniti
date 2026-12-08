@@ -1,6 +1,6 @@
 # Rumus halaman Leaderboard (Flow, Participants, Nego + Cash)
 
-<!-- explained-for: leaderboard.py=8b83cd2840b5108735a7307ddcccb2e8, src/leaderboard.ts=dac18f311788616663fe5308d898a5a4, page/model.ts=26fe079973a5842154bca4ef2dc6032a, page/ctx.ts=1ce9d456dae92f05ffeecd837db35b10, page/panels.ts=294758c55944fa9a3e67ef19d2d6ab59, page/cards.ts=138b92e37eb9b46d5b42f38c62cb1f29 -->
+<!-- explained-for: leaderboard.py=8b83cd2840b5108735a7307ddcccb2e8, src/leaderboard.ts=dac18f311788616663fe5308d898a5a4, page/model.ts=26fe079973a5842154bca4ef2dc6032a, page/ctx.ts=0c25a5fa617e7c8c99c645c812aceb80, page/panels.ts=294758c55944fa9a3e67ef19d2d6ab59, page/cards.ts=138b92e37eb9b46d5b42f38c62cb1f29 -->
 
 Dokumen ini menjelaskan setiap angka halaman Leaderboard dalam bahasa sehari-hari, dengan contoh asli dari database dev
 (data broker per 9 November 2026). Aturannya sama dengan dokumen rumus halaman lain (AGENTS.md, "Leaderboard formulas"):
@@ -182,6 +182,10 @@ Leaderboard di broker-pnl-worker dari file broker harian yang sudah terbit, tanp
   jadi satu grup selalu satu kunci dan satu jawaban di cache. Paling banyak 40 broker. Selama Broker = Chosen, tombol
   Investor type di toolbar abu-abu, karena jenis investornya diatur per broker; toolbar hanya menawarkan Foreign dan
   Domestic (tanpa All).
+- **Satu kelas dari kotak Chosen (UD165 a, user 2026-12-08)**: kotak Chosen juga punya baris kelas (None dan 4 kelas)
+  dengan tombol Domestic dan Foreign sendiri. Kelas dengan Domestic + Foreign = semua investor yang bertransaksi lewat broker
+  kelas itu, kunci `all|all|||niche`; dengan satu tipe saja = kunci kelas biasa (`d|all|||inst`). Selama kelas dari kotak
+  berlaku, Broker class di toolbar kembali ke All; memilih kelas di toolbar membatalkan kelas dari kotak.
 - **Net grup per hari** = jumlah (beli − jual) baris broker dan jenis investor anggota grup. 0 bila grup tidak bertransaksi
   hari itu tetapi sahamnya ditransaksikan; kosong bila sahamnya tidak ditransaksikan sama sekali.
 - Net 1D/5D/20D, beli/jual kotor 1D/5D (f2 grup), Net ÷ nilai 5D/20D, z-score dan persentil (aturan 2.6), dan seri
@@ -371,7 +375,7 @@ Ditulis oleh `scripts/leaderboard_formulas_doc.py --write` dari kode di repo; ja
 | `leaderboard.py` | `8b83cd2840b5108735a7307ddcccb2e8` |
 | `src/leaderboard.ts` | `dac18f311788616663fe5308d898a5a4` |
 | `page/model.ts` | `26fe079973a5842154bca4ef2dc6032a` |
-| `page/ctx.ts` | `1ce9d456dae92f05ffeecd837db35b10` |
+| `page/ctx.ts` | `0c25a5fa617e7c8c99c645c812aceb80` |
 | `page/panels.ts` | `294758c55944fa9a3e67ef19d2d6ab59` |
 | `page/cards.ts` | `138b92e37eb9b46d5b42f38c62cb1f29` |
 

@@ -10,7 +10,7 @@ import { esc } from './fmt.ts';
 import { liquid, picked, type Uni } from './model.ts';
 import { W } from './words.ts';
 import { keepFocus } from './focus.ts';
-import { CLASSES, openBrokerPicker, pickSummary, type BrokerClass, type PickBroker } from '../../shared/broker-picker.ts';
+import { CLASSES, classPick, classWord, openBrokerPicker, pickSummary, type BrokerClass, type PickBroker } from '../../shared/broker-picker.ts';
 import type { Who } from './state.ts';
 
 const MAX = 40;                                 // CONTRACT.md 5.1: at most 40 broker codes
@@ -116,9 +116,10 @@ export function uniLabel(u: Uni = S.uni): string {
 
 /* UD162 (the user 2026-12-08, revision 3: "hanya klik chose yang membuka pop up box"): Broker: Chosen of the Flow and
    Participants group (the page's and a window's) opens the shared broker picker (shared/broker-picker.ts): each broker
-   with its own investor types, at most MAX brokers. No class chips here: the toolbar's Broker class control picks a
-   class (the user: "Broker class: 4 opsi ... leave as is"). The Nego + Cash filter keeps brokersPicker above (its rows
-   have no investor type to choose). */
+   with its own investor types, at most MAX brokers, or a whole class with its own investor types (UD165 a, the user
+   2026-12-08: "Both itu dikerjakan juga dong": the class row as on Broker P&L; the toolbar's Broker class stays, set back
+   to All while a class of the box holds). The Nego + Cash filter keeps brokersPicker above (its rows have no investor
+   type to choose). */
 /** the brokers as the shared picker lists them, from leaderboard-day's broker list */
 export function pickBrokers(): PickBroker[] {
   const br = C.base().brokers;
@@ -126,15 +127,21 @@ export function pickBrokers(): PickBroker[] {
   return br.code.map((c, i) => ({ code: c, name: br.name[i] ?? c, cls: (CLASSES as readonly string[]).includes(br.cls[i]) ? br.cls[i] as BrokerClass : null }));
 }
 /** Chosen's label: what it holds ("Chosen · BK · Foreign", "Chosen · 5 brokers") */
-export const chosenLabel = (w: Who) => (w.brk === 'sel' && w.sel.length ? `${W.bar.chosen} · ${pickSummary({ cls: null, sides: [], keys: w.sel })}` : W.bar.chosen);
+export const chosenLabel = (w: Who) => {
+  if (w.brk !== 'sel') return W.bar.chosen;
+  const p = classPick(w.bcl) ?? (w.sel.length ? { cls: null, sides: [], keys: w.sel } : null);
+  return p ? `${W.bar.chosen} · ${pickSummary(p)}` : W.bar.chosen;
+};
 /** opens the picker on a group (Who) and applies its result to it: chosen broker-sides, or every broker when none */
 export function chooseBrokers(w: Who, owner: HTMLElement, done: () => void) {
   if (!C.base().brokers) return;
   closePicker();
   openBrokerPicker({
-    brokers: pickBrokers(), start: { cls: null, sides: ['D', 'F'], keys: w.brk === 'sel' ? w.sel : [] }, classes: false, max: MAX, owner,
+    brokers: pickBrokers(), start: (w.brk === 'sel' && classPick(w.bcl)) || { cls: null, sides: ['D', 'F'], keys: w.brk === 'sel' ? w.sel : [] }, classes: true, max: MAX, owner,
     apply: p => {
-      if (p.keys.length) { w.brk = 'sel'; w.sel = [...p.keys].sort(); w.cls = 'all' } else { w.brk = 'all'; if (w.inv === 'all') w.inv = 'F' }
+      if (p.cls) { w.brk = 'sel'; w.sel = []; w.bcl = classWord(p); w.cls = 'all' }
+      else if (p.keys.length) { w.brk = 'sel'; w.sel = [...p.keys].sort(); w.bcl = ''; w.cls = 'all' }
+      else { w.brk = 'all'; w.bcl = ''; if (w.inv === 'all') w.inv = 'F' }
       done();
     },
   });

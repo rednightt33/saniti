@@ -138,8 +138,8 @@ export function start(view: HTMLElement, src: Source = source(), nav: Nav = navL
       case 'inv': if (v !== 'F' && v !== 'D') return; w.inv = v; break;
       case 'brk':
         if (v === 'sel') { chooseBrokers(w, owner, changed); return }
-        w.brk = 'all'; if (w.inv === 'all') w.inv = 'F'; break;
-      case 'cls': w.cls = v as Cls; if (v !== 'all') w.brk = 'all'; if (w.inv === 'all') w.inv = 'F'; break;   // R-25: a class or every broker takes F or D
+        w.brk = 'all'; w.bcl = ''; if (w.inv === 'all') w.inv = 'F'; break;
+      case 'cls': w.cls = v as Cls; if (v !== 'all') { w.brk = 'all'; w.bcl = '' } if (w.inv === 'all') w.inv = 'F'; break;   // R-25: a class or every broker takes F or D
       case 'gate': S.gate = +v; break;
       case 'board': k.board = v as typeof k.board; break;
       case 'floor': k.floor = +v; break;
@@ -171,8 +171,8 @@ export function start(view: HTMLElement, src: Source = source(), nav: Nav = navL
     if (ws && !ws.disabled) {
       const k = (ws.parentElement as HTMLElement).dataset.ws, v = ws.dataset.v as string, w = WS.who;
       if (k === 'inv' && (v === 'F' || v === 'D')) w.inv = v;
-      if (k === 'brk') { if (v === 'sel') { chooseBrokers(w, ws, drawWin); return } w.brk = 'all'; if (w.inv === 'all') w.inv = 'F' }
-      if (k === 'cls') { w.cls = v as Cls; if (v !== 'all') w.brk = 'all'; if (w.inv === 'all') w.inv = 'F' }   // the page's rule (R-25)
+      if (k === 'brk') { if (v === 'sel') { chooseBrokers(w, ws, drawWin); return } w.brk = 'all'; w.bcl = ''; if (w.inv === 'all') w.inv = 'F' }
+      if (k === 'cls') { w.cls = v as Cls; if (v !== 'all') { w.brk = 'all'; w.bcl = '' } if (w.inv === 'all') w.inv = 'F' }   // the page's rule (R-25)
       if (k === 'sort') WS.sortK = v;
       drawWin(); return;
     }

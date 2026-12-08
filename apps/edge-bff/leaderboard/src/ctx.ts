@@ -3,10 +3,11 @@
    overview-stocks; Domestic = − foreign, its gross and percentile its own, CONTRACT.md 2); any other group, and any
    Custom range of the gross, top-3, concentration and institution figures, is the worker's (decisions 6, 7). A figure
    whose part is missing is null, and the panel says what it waits for (decision 7). */
+import { classPick } from '../../shared/broker-picker.ts';
 import { byCode } from '../../shared/broker-picker.ts';
 import { S, baseGroup, hooks, type Part, type Who } from './state.ts';
 import type { Base, Custom, Group, NonReg, Num, Series, Stock, Wait } from './types.ts';
-import { groupKey, DataError } from './data.ts';
+import { groupKey, DataError, type GroupAsk } from './data.ts';
 import { liquid, netPerValue, picked, snapRange, sumRange, aligned, winOn } from './model.ts';
 import { dShort, fin } from './fmt.ts';
 import { W, WLAB } from './words.ts';
@@ -35,11 +36,18 @@ export function retryAll() { asked = new Set(); S.src.reset(); S.daily = null; S
 export const needDaily = () => ask('daily', () => load(p => { S.daily = p }, () => S.src.daily()));
 export const needNonreg = () => ask('nonreg', () => load(p => { S.nonreg = p }, () => S.src.nonregRecent()));
 export const needNonregFull = () => ask('nonregFull', () => load(p => { S.nonregFull = p }, () => S.src.nonreg()));
+/** the group a Who asks the worker for: a class chosen in the box (its investor types: both is every investor of the
+    class), the brokers chosen with their own types, or Foreign or Domestic through every broker or a class (UD162, UD165) */
+export function askOf(w: Who): GroupAsk {
+  const k = w.brk === 'sel' ? classPick(w.bcl) : null;
+  if (k?.cls) return { inv: k.sides.length === 2 ? 'all' : k.sides[0], brokers: [], cls: k.cls };
+  return { inv: w.inv, brokers: w.brk === 'sel' ? w.sel : [], cls: w.cls };
+}
 export function needGroup(w: Who): Part<Group> {
-  const k = groupKey({ inv: w.inv, brokers: w.brk === 'sel' ? w.sel : [], cls: w.cls });
+  const k = groupKey(askOf(w));
   if (!S.groups.has(k)) {
     S.groups.set(k, null);
-    S.src.group({ inv: w.inv, brokers: w.brk === 'sel' ? w.sel : [], cls: w.cls })
+    S.src.group(askOf(w))
       .then(g => S.groups.set(k, { ok: g })).catch(e => S.groups.set(k, errPart(e))).finally(() => hooks.redraw());
   }
   return S.groups.get(k) ?? null;
@@ -47,7 +55,7 @@ export function needGroup(w: Who): Part<Group> {
 export function needCustom(withGroup: boolean, w: Who = S.who): Part<Custom> {
   const { from, to } = custDates();
   if (!from || !to) return { wait: W.wait.custom('') };
-  const g = withGroup && !baseGroup(w) ? { inv: w.inv, brokers: w.brk === 'sel' ? w.sel : [], cls: w.cls } : undefined;
+  const g = withGroup && !baseGroup(w) ? askOf(w) : undefined;
   const k = `${from}:${to}:${g ? groupKey(g) : ''}`;
   if (!S.customs.has(k)) {
     S.customs.set(k, null);
@@ -109,8 +117,10 @@ export interface GroupView {
   /** the group's net per broker date over the market (p1), with its buy and share */
   market(): { dates: string[]; net: Num[]; buy: Num[]; share: Num[] } | string;
 }
-const invWord = (w: Who) => (w.brk === 'sel' ? '' : w.inv === 'F' ? 'foreign' : w.inv === 'D' ? 'domestic' : '');
+const invWord = (w: Who) => { const a = askOf(w); return a.brokers.length ? '' : a.inv === 'F' ? 'foreign' : a.inv === 'D' ? 'domestic' : '' };
 export function groupDesc(w: Who = S.who): string {
+  const k = w.brk === 'sel' ? classPick(w.bcl) : null;
+  if (k?.cls) return `${k.sides.length === 2 ? 'All investors' : k.sides[0] === 'F' ? 'Foreign investors' : 'Domestic investors'} · ${W.bar.clsNames[k.cls].toLowerCase()} brokers only`;
   if (w.brk === 'sel') {
     // UD162: each chosen broker with its own investor types ("brokers BK foreign, DX domestic, AK both +2")
     const by = [...byCode(w.sel)], one = (c: string, s: Set<string>) => `${c} ${s.size === 2 ? 'both' : s.has('F') ? 'foreign' : 'domestic'}`;

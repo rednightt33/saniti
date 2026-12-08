@@ -3,7 +3,7 @@
    per-stock aggregate (the prototype's figures F-09..F-24), the rows of the table from the publisher's files, from the
    per-side file under a Behaviour or Broker filter, and from a custom period's answer, and the show and accumulation
    tests. Lots are lots, Rp values are rupiah (lots x 100 shares x price), prices are rupiah per share. */
-import { classKeys, isClass, type BrokerPick, type PickBroker, type Side } from '../../shared/broker-picker.ts';
+import { classKeys, classPick, classWord, isClass, type BrokerPick, type PickBroker } from '../../shared/broker-picker.ts';
 import { companyName } from '../../shared/company-name.ts';
 import { niceStep } from '../../shared/chart-zoom.ts';
 import type { Columnar, Cond, Criterion, CustomAnswer, Figure, Meta, ReturnHorizon, ReturnsFile, StockBundle } from './types.ts';
@@ -488,18 +488,14 @@ export function brokerProfile(meta: Pick<Meta, 'brokers' | 'broker_profile'>, br
   });
 }
 /** UD162: the Broker filter's class choice ("niche:DF") read back; null for none or another shape */
-export function bclOf(v: string): BrokerPick | null {
-  const [c, s] = v.split(':');
-  if (!isClass(c) || !s || !/^(D|F|DF)$/.test(s)) return null;
-  return { cls: c, sides: s.split('') as Side[], keys: [] };
-}
+export const bclOf = (v: string): BrokerPick | null => classPick(v);
 /** UD162: what the Broker filter holds, as the picker reads it */
 export const brkPick = (F: Pick<Filters, 'brk' | 'bcl'>): BrokerPick => bclOf(F.bcl) ?? { cls: null, sides: ['D', 'F'], keys: [...F.brk] };
 /** UD162: the picker's result as filters: the broker-sides it names (a class: every member's sides of the types chosen,
     from the meta's broker list, so the same on every period), the class kept for its words, and Investor type All (the
     type is set per broker while Chosen, the user 2026-12-08: "OK") */
 export function brkFilters(p: BrokerPick, profile: readonly PickBroker[]): Partial<Filters> {
-  if (p.cls) return { brk: classKeys(profile, p.cls, p.sides), bcl: `${p.cls}:${p.sides.join('')}`, typ: 'all' };
+  if (p.cls) return { brk: classKeys(profile, p.cls, p.sides), bcl: classWord(p), typ: 'all' };
   if (p.keys.length) return { brk: [...new Set(p.keys)].sort(), bcl: '', typ: 'all' };
   return { brk: [], bcl: '' };
 }
