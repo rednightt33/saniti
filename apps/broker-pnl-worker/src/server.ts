@@ -246,7 +246,7 @@ export function createWorker(d: Deps): Worker {
   async function readBody(req: http.IncomingMessage): Promise<unknown> {
     const parts: Buffer[] = []; let n = 0, over = false;
     for await (const c of req) { n += (c as Buffer).byteLength; if (n > L.max_request_bytes) over = true; else parts.push(c as Buffer) }
-    if (over) throw refusal(413, 'request_too_large', `The request body is larger than ${L.max_request_bytes} bytes (BROKER_PNL_MAX_REQUEST_BYTES). Fix: send the request alone, as edge-bff writes it (an aggregate names at most 20 brokers).`);
+    if (over) throw refusal(413, 'request_too_large', `The request body is larger than ${L.max_request_bytes} bytes (BROKER_PNL_MAX_REQUEST_BYTES). Fix: send the request alone, as edge-bff writes it (an aggregate names at most MAX_BROKERS, 240, broker-sides).`);
     try { return JSON.parse(Buffer.concat(parts).toString('utf8') || 'null') }
     catch { throw refusal(400, 'invalid_request', 'Check the listed fields.', { fields: [{ field: '', problem: 'the body is not JSON' }] }) }
   }

@@ -24,7 +24,7 @@ def test_the_document_names_the_broker_pnl_code():
 
 def test_every_constant_and_function_is_found():
     c = doc.constants()
-    assert c[(doc.PUBLISHER, 'PERIODS')] == ('20D', '1M', '3M', '6M', 'YTD') and c[(doc.API, 'MAX_BROKERS')] == 20
+    assert c[(doc.PUBLISHER, 'PERIODS')] == ('20D', '1M', '3M', '6M', 'YTD') and c[(doc.API, 'MAX_BROKERS')] == 240
     fns = doc.migration_functions()
     assert set(fns) == set(doc.FUNCTIONS) and all(len(fp) == 32 for _, fp in fns.values())
     assert doc.fingerprints()['broker_pnl.py'] == hashlib.md5(doc.PUBLISHER.read_bytes()).hexdigest()
@@ -37,7 +37,7 @@ def test_a_changed_formula_is_reported_with_the_way_out(monkeypatch):
     monkeypatch.setattr(doc, 'fingerprints', lambda: moved)
     out = doc.problems(text)
     assert any('explanation was written for another version of feature_09_walk_step' in p for p in out)
-    stale = text.replace('| `terminal-api broker_pnl.py` `MAX_BROKERS` | 20 |', '| `terminal-api broker_pnl.py` `MAX_BROKERS` | 30 |')
+    stale = text.replace('| `terminal-api broker_pnl.py` `MAX_BROKERS` | 240 |', '| `terminal-api broker_pnl.py` `MAX_BROKERS` | 30 |')
     monkeypatch.undo()
     assert stale != text and any('--write' in p for p in doc.problems(stale))
 
@@ -66,5 +66,5 @@ def test_the_worker_answers_in_the_same_columns_and_decimals():
         assert m, name
         worker = [tuple(x) for x in ast.literal_eval(m.group(1).replace('null', 'None'))]
         assert worker == list(ast.literal_eval(api[name])), name
-    assert doc.worker_constants() == {'MAX_BROKERS': 20, 'MAX_CUSTOM_SESSIONS': 63, 'MAX_CUSTOM_BYTES': 120_000_000}
+    assert doc.worker_constants() == {'MAX_BROKERS': 240, 'MAX_CUSTOM_SESSIONS': 63, 'MAX_CUSTOM_BYTES': 120_000_000}
     assert ast.literal_eval(api['MAX_CUSTOM_SESSIONS']) == doc.worker_constants()['MAX_CUSTOM_SESSIONS']
