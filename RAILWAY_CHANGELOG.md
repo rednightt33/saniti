@@ -15,10 +15,12 @@
      606.9 s.
   4. **`main` `c1effbf8` → `3ee3914e`** (fast-forward, 09:35 UTC): `edge-bff` `e7d5b64d` SUCCESS; every other service
      SKIPPED (screener-worker included).
-  5. **Postgres restart:** PENDING. `scripts/restart_postgres.py --apply` refused every 5 minutes from 09:36 to 11:21 UTC
+  5. **Postgres restart:** not needed. `scripts/restart_postgres.py --apply` refused every 5 minutes from 09:36 to 11:21 UTC
      (crons within the 45-minute margin: 10:00, 10:30, 11:00, then terminal-publisher at 12:00, then B6 12:00-13:20 UTC);
-     memory 1.84 GB at 09:36, 1.97 GB at 11:21. Left to the scheduled restart of postgres-memory-cron at 13:45 UTC (20:45 WIB;
-     mode `apply`, switch ON, memory above 0.8 GB), checked afterwards (a reminder at 13:55 UTC).
+     memory 1.84 GB at 09:36, 1.97 GB at 11:21. By the scheduled run of postgres-memory-cron at 13:45 UTC (20:45 WIB) the
+     memory had fallen to 0.24 GB on its own (the page cache released), below the 0.8 GB threshold: `PG_RESTART
+     action=skipped reason=memory_low memory_gb=0.238`. Postgres not restarted (started 2026-12-07 18:37 UTC); both sites'
+     `/ready` 200 at 13:55 UTC.
 - **Checks:** the beta `/version` `3ee3914e`, `/ready`, `/broker_pnl`, `/leaderboard` 200; the live site `/version`
   `37ef9a05`, `/ready` 200. Signed in as the admin (read-only; credentials in memory only):
   `verification/broker_pnl/ud162_beta_check.py` 0 failed (the meta's broker_profile: 91 brokers, classes inst 15, ret 19,
