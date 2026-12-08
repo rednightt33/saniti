@@ -8910,7 +8910,7 @@ in its staleness check.
   line 610. Fourth recurrence: a script that moves the pointers by each file's line diff (the one used here, in the
   session's scratchpad) is proposed to the user (M585).
 
-### M626 — The Broker P&L bundle test refused UD162's class name "Institutional-heavy" as the dropped Client filter (2026-12-08; caught on the session branch by CI, before `main`; fixed in the commit after `1eef6e7f`)
+### M626 — The Broker P&L bundle test refused UD162's class name "Institutional-heavy" as the dropped Client filter (2026-12-08; caught on the session branch by CI, before `main`; fixed in `669eb6e5`)
 
 - **Symptom:** CI edge-bff-pages on `cab86e9a`: `apps/edge-bff/broker_pnl/tests/bundle.test.mjs` "no Client filter" failed:
   the production bundle matched `/Institution|Individual|clientType/`. The records job failed the same run: M624 cited a
@@ -8924,7 +8924,7 @@ in its staleness check.
 - **Lesson:** after a page change, build the page and run its bundle test before pushing; a word rule matches a word, not a
   substring.
 
-### M625 — Leaderboard look step L1 fails at 1440, 1280 and 390 px: a figure "−<0.1%" is cut in the tables of windows f1 and f2 (2026-12-08; fixed in the commit after `c361d87e`, on the branch; tested by its author only)
+### M625 — Leaderboard look step L1 fails at 1440, 1280 and 390 px: a figure "−<0.1%" is cut in the tables of windows f1 and f2 (2026-12-08; fixed in `21c48c50`, on the branch; tested by its author only)
 
 - **Symptom:** `node apps/edge-bff/leaderboard/tests/look/check.mjs` (fixture of 860 stocks): L1 "every table ... no figure or
   header cut" fails with `window f1 f1: cut −<0.1%` (and f2) at the three widths: the cell is 64 px of text in a 61 px column.
