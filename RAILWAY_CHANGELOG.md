@@ -1,5 +1,34 @@
 # Railway changelog
 
+## 2026-12-08 — The beta on `3ee3914e`: the shared broker picker (UD162, UD165 a and b), UD164, the Broker Inventory alignment, M624-M626; terminal-api, broker-pnl-worker and terminal-publisher uploaded; the live site unchanged on `37ef9a05`
+
+- **The user's words (2026-12-08):** "Ok go" (asked with context: `main` to the beta's edge-bff, terminal-api,
+  broker-pnl-worker and terminal-publisher, the publisher's Run Now, then a Postgres restart).
+- **Before:** no deployment waiting or building; the head's CI 20 of 20 green (`3ee3914e`).
+- **Order:**
+  1. **terminal-api** `ce6a8545` SUCCESS (CLI upload of `git archive 3ee3914e apps/terminal-api`): MAX_BROKERS 240 (UD162).
+  2. **broker-pnl-worker** `2828d612` SUCCESS (CLI upload, the repository-root layout of its Dockerfile's COPY paths, with
+     `shared/broker-picker.ts` (M624)): the mixed Leaderboard group, MAX_BROKERS 240. At start the Leaderboard loaded 312 days
+     (175.1 MB, rss 469 MB) at 09:24 UTC.
+  3. **terminal-publisher** `7cd6647a` SUCCESS (mode `daily` read back), Run Now 09:24:31 UTC: `broker_pnl built=true
+     files=12` (16.29 MB, 162.8 s; the meta with `broker_profile` and `period_sides`), `leaderboard` unchanged, `done` after
+     606.9 s.
+  4. **`main` `c1effbf8` → `3ee3914e`** (fast-forward, 09:35 UTC): `edge-bff` `e7d5b64d` SUCCESS; every other service
+     SKIPPED (screener-worker included).
+  5. **Postgres restart:** PENDING (09:36 and 09:39 refused: idx-price-cron and fixed-income-price-cron at 10:00 UTC within
+     the 45-minute margin; 1.84 GB); retried every 5 minutes.
+- **Checks:** the beta `/version` `3ee3914e`, `/ready`, `/broker_pnl`, `/leaderboard` 200; the live site `/version`
+  `37ef9a05`, `/ready` 200. Signed in as the admin (read-only; credentials in memory only):
+  `verification/broker_pnl/ud162_beta_check.py` 0 failed (the meta's broker_profile: 91 brokers, classes inst 15, ret 19,
+  mixed 23, niche 34; period_sides for the five presets, 3M equal to its sides file, 158 broker-sides; an aggregate of the
+  Niche class, 68 broker-sides, 200 in 436 ms; the mixed group AD Foreign + AF Domestic 200 in 1.3 s, canonical, its market
+  net equal to the two single groups on 312 dates; one type for both is the plain key; Niche with both investor types 200);
+  `verification/broker_pnl/beta_check.py` 0 failed after its refusal reader was fixed (ERRORS M627).
+- **The live site:** unchanged on `37ef9a05`. It shares terminal-api (the broker limit only higher), broker-pnl-worker (the
+  plain group keys answered as before) and the publisher's files (the meta has two more keys the live page ignores).
+- **Rollback:** edge-bff redeploy `9000822e` (`c1effbf8`); terminal-api `41b38f39`, broker-pnl-worker `44c152be`,
+  terminal-publisher `cfd36540` redeployed (then a publisher run).
+
 ## 2026-12-07 — The beta on `c1effbf8`: the Terminal Broker Inventory redesign (3 + 2, Auto-pick, highlight, axis badges, centred boxes), UD152-UD154, UD159 and the check C1207 fixes; backtest-worker, broker-pnl-worker and terminal-publisher uploaded; the live site unchanged on `37ef9a05`
 
 - **The user's words (2026-12-07):** "Oke, jalankan step nomor 1 untuk pengecekan setelah deploy ke beta. Nanti akan saya

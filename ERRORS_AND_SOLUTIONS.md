@@ -8910,6 +8910,19 @@ in its staleness check.
   line 610. Fourth recurrence: a script that moves the pointers by each file's line diff (the one used here, in the
   session's scratchpad) is proposed to the user (M585).
 
+### M627 — The Broker P&L beta check read a refusal's code from `reason`, which holds the sentence for the person since 2026-12-07 (2026-12-08; fixed in the records commit of the 2026-12-08 deploy)
+
+- **Symptom:** `verification/broker_pnl/beta_check.py` after the beta deploy of `3ee3914e`: "custom of 64 sessions 400 ...:
+  This period holds 64 sessions; one calculation covers at most 63 ..." counted as FAIL (it expects `custom_range_too_long`).
+- **Root cause (verified with a probe):** edge-bff relays a worker refusal with `details.code` (`custom_range_too_long`) and
+  `details.reason` the plain sentence for the person (check C1207 FX-C, on the beta since 2026-12-07); the check still read
+  the code from `reason`. The product is right (the page shows the sentence); the check was not updated with the shape.
+  **Class:** a verification script that reads an answer's shape by hand; the shape's owner changed it and nothing ran the
+  script (it needs the beta and the admin).
+- **Solution:** the check reads `details.code` (else `reason`); rerun: 0 failed.
+- **Status:** FIXED (a verification script; no deploy).
+- **Lesson:** a change of an answer's shape lists the scripts that read it (grep the field) in the same commit.
+
 ### M626 — The Broker P&L bundle test refused UD162's class name "Institutional-heavy" as the dropped Client filter (2026-12-08; caught on the session branch by CI, before `main`; fixed in `669eb6e5`)
 
 - **Symptom:** CI edge-bff-pages on `cab86e9a`: `apps/edge-bff/broker_pnl/tests/bundle.test.mjs` "no Client filter" failed:
@@ -8920,11 +8933,11 @@ in its staleness check.
   is skipped in a shallow clone, so both ran first in CI.
 - **Solution:** the rule matches the Client filter's word alone (`\bInstitution\b`); the records cite 8-character commits.
   Both bundle tests (Broker P&L, Leaderboard) run after `npm run build`: 5 and 4 passed.
-- **Status:** FIXED on the branch, caught before `main`.
+- **Status:** FIXED, caught before `main`; on the beta since 2026-12-08 (`3ee3914e`).
 - **Lesson:** after a page change, build the page and run its bundle test before pushing; a word rule matches a word, not a
   substring.
 
-### M625 — Leaderboard look step L1 fails at 1440, 1280 and 390 px: a figure "−<0.1%" is cut in the tables of windows f1 and f2 (2026-12-08; fixed in `21c48c50`, on the branch; tested by its author only)
+### M625 — Leaderboard look step L1 fails at 1440, 1280 and 390 px: a figure "−<0.1%" is cut in the tables of windows f1 and f2 (2026-12-08; fixed in `21c48c50`, on the beta since 2026-12-08 (`3ee3914e`); tested by its author only)
 
 - **Symptom:** `node apps/edge-bff/leaderboard/tests/look/check.mjs` (fixture of 860 stocks): L1 "every table ... no figure or
   header cut" fails with `window f1 f1: cut −<0.1%` (and f2) at the three widths: the cell is 64 px of text in a 61 px column.
@@ -8940,12 +8953,12 @@ in its staleness check.
   "/" or "!") and reads an entity as its character; both tables use it. Tests: `leaderboard/tests/table.test.ts` (four cells,
   "−<0.1%", "−&lt;0.1%", "&amp;", a comment); look steps L1 at the three widths and R1 pass.
 - **Where it does not apply:** a table whose columns have fixed widths, and text drawn on a canvas.
-- **Status:** FIXED on the branch, not deployed; tested by its author only. The fix was approved by the user 2026-12-08
+- **Status:** FIXED, on the beta since 2026-12-08 (`3ee3914e`); tested by its author only. The fix was approved by the user 2026-12-08
   ("Benerin L1 saya setuju") and run on the user's word ("Both itu dikerjakan juga dong. di run sekarang. Sblm deploy ke
   beta ya.").
 - **Lesson:** text taken from html for measuring follows the browser's parsing rules, not a shortcut regex.
 
-### M624 — The broker-pnl-worker image was not covered by the image import check (M405): a new import of model.ts would have stopped the worker at start (2026-12-08; fixed in `95d06b87`, on the branch; tested by its author only)
+### M624 — The broker-pnl-worker image was not covered by the image import check (M405): a new import of model.ts would have stopped the worker at start (2026-12-08; fixed in `95d06b87`, on the beta since 2026-12-08 (`3ee3914e`); tested by its author only)
 
 - **Symptom (found while building UD162, before any commit or deploy):** `apps/edge-bff/broker_pnl/src/model.ts` started
   importing `apps/edge-bff/shared/broker-picker.ts` (the broker classes of the shared picker). Every test passed, the
@@ -8966,16 +8979,16 @@ in its staleness check.
   not by the module, so Node never loads a stylesheet).
 - **Where it does not apply:** the Python services and the edge-bff image (whole folders copied: `COPY shared /build/shared`),
   and an image that loads a module only through a computed path (the checker follows literal imports).
-- **Status:** FIXED on the branch (`95d06b87`), not deployed; tested by its author only.
+- **Status:** FIXED (`95d06b87`), on the beta since 2026-12-08 (`3ee3914e`): the worker image starts (`2828d612` SUCCESS); tested by its author only.
 - **Lesson:** a guard that covers "every X" derives the X from the repository; a list of the X kept by hand (one test file per
   service) misses the next one.
 
-### M623 — Broker P&L stock window: a large sale of lots bought before the period start shows nothing in "Brokers x last 10 sessions" (2026-12-08; fixed in `9e17ccc2`, on the branch; tested by its author only)
+### M623 — Broker P&L stock window: a large sale of lots bought before the period start shows nothing in "Brokers x last 10 sessions" (2026-12-08; fixed in `9e17ccc2`, on the beta since 2026-12-08 (`3ee3914e`); tested by its author only)
 
 - **Symptom:** the user (2026-12-08, SS): BB-F on 30 Oct, the cell's card says "Net traded -461K @ 919", "Change in lots held 0", "Lots held that day 0", and the table's cell is empty.
 - **Root cause (verified in code):** the cell and the card's first line are the change in lots held (`apps/edge-bff/broker_pnl/src/windows.ts:504`, `invS[i] - invS[i-1]`); the walk holds only lots bought from the period start and a sell beyond them moves nothing (`feature_09_walk_step`, `m := least(q, inv)`, migration 20261207_120; the page's walk the same, CONTRACT section 4). BB-F held 0 of the period's lots on 30 Oct, so its 461K sale changed nothing. The figures are as designed; the table hides a large trade. **Class:** every view of a broker-side built on lots held (this table, the lots pane) is silent on trades of lots bought before the period start.
 - **Solution (UD164, the user: "lebih baik ini menampilakn jumlah lot yang di transaksikan"):** a cell shows the net lots traded that session; the rows add every broker-side that traded in those sessions; the subtitle says "Net lots traded per session". Look step CK11 compares each traded cell with its card.
-- **Status:** FIXED on the branch (`9e17ccc2`), not deployed; tested by its author only.
+- **Status:** FIXED (`9e17ccc2`), on the beta since 2026-12-08 (`3ee3914e`); tested by its author only.
 
 ### M622 — The shared file downloader does not retry a bucket 408: one timed-out file fails a whole refresh (2026-12-07; open, a proposal to the user)
 

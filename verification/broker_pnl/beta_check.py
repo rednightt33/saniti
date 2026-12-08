@@ -113,7 +113,9 @@ ok(s == 200 and cu.get('rows'), f"custom {ses[-63]}..{ses[-1]} (63 sessions) {s}
 s, cu2, ms = timed('POST', '/api/v1/broker_pnl_lab/custom', {'from': ses[-63], 'to': ses[-1]})
 ok(s == 200, f'the same custom again {s} ({ms} ms, from the cache)')
 s, lo, ms = timed('POST', '/api/v1/broker_pnl_lab/custom', {'from': ses[-64], 'to': ses[-1]})
-reason = ((lo or {}).get('error') or {}).get('details', {}).get('reason')
+# the refusal's code (since check C1207 FX-C, 2026-12-07, `reason` is the sentence for the person; ERRORS M627)
+det = ((lo or {}).get('error') or {}).get('details', {})
+reason = det.get('code') or det.get('reason')
 ok(s == 400 and reason == 'custom_range_too_long', f'custom of 64 sessions {s} ({ms} ms): {reason}')
 
 # ---- 2. load ----------------------------------------------------------------------------------------------------------
