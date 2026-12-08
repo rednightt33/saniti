@@ -19461,6 +19461,57 @@
    "tested_out_by": "none",
    "evidence": "ERRORS_AND_SOLUTIONS.md M623; apps/edge-bff/broker_pnl/src/windows.ts",
    "from": "fix"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-BROKER-PNL",
+   "runs_on": "branch",
+   "key": "feature/ud162-broker-picker",
+   "status": "to_check",
+   "from": "feature",
+   "area": "Fitur: pemilih broker bersama Broker P&L dan Leaderboard (UD162)",
+   "finding_id": "UD162",
+   "title": "Broker: All | Chosen on Broker P&L and the Leaderboard with one shared picker (revision 3): Domestic and Foreign per broker, a press on the code or name picks both, class chips with their own switches (Broker P&L), Selection card, Apply; Investor type All | Domestic | Foreign (Broker P&L) and Foreign | Domestic (Leaderboard), greyed while Chosen; the Leaderboard group of brokers each with its own investor types (mix key); the meta broker_profile; MAX_BROKERS 240",
+   "finding": "Check at 1440, 1280 and 390 px on both pages: only Chosen opens the box; a broker's two switches, the row press (both on, both off), the class chips and their switches (Broker P&L), the Selection card and the notes when a class replaces picks or a pick switches the class off; Apply with nothing chosen is every broker; the toolbar names the selection; Investor type greyed while Chosen and back after All. Broker P&L: a class gives every member's sides of the chosen types on every period, the aggregate answers for 90 broker-sides, the window strips (depth window) apply to the window only. Leaderboard: BK Foreign + DX Domestic asks the worker once and its figures equal the rows restated; a group with one type for all is the plain key (one cached answer); edge-bff refuses a malformed mix key; the Nego + Cash Broker filter unchanged. The worker image starts (shared/broker-picker.ts copied). Collateral: the Broker P&L and Leaderboard look checks, the worker tests, edge-bff tests/test_leaderboard.py and test_broker_pnl.py, terminal-api tests/test_broker_pnl.py, the publisher tests.",
+   "fix_commits": [
+    "08ce031",
+    "179bfb2",
+    "95d06b8",
+    "aeacf11"
+   ],
+   "author_test": "broker_pnl vitest 150 and look 109 + BP1; leaderboard vitest 82 and look F2, F6, C2, K2 (L1 fails before UD162: M625); worker 35; edge-bff test_broker_pnl 24, test_leaderboard 17; terminal-api test_broker_pnl 29; publisher 25; scripts formula docs and image imports",
+   "evidence": "EXEC.md register UD162; apps/edge-bff/shared/broker-picker.ts; verification/leaderboard/CONTRACT.md 5.1",
+   "errors": [],
+   "fix_note": "apps/edge-bff/shared/broker-picker.ts and .css, apps/edge-bff/broker_pnl (src/filters.ts, model.ts, state.ts, app.ts, windows.ts, words.ts), apps/edge-bff/leaderboard (src/app.ts, dialogs.ts, data.ts, ctx.ts, windows.ts, words.ts), apps/edge-bff/app/leaderboard.py, apps/broker-pnl-worker/src/leaderboard.ts and answers.ts, apps/terminal-api/app/broker_pnl.py, apps/terminal-publisher/broker_pnl.py",
+   "recheck_action": ""
+  },
+  {
+   "key": "errors/M624",
+   "execution": "EXEC-BROKER-PNL",
+   "area": "Image worker: modul yang dimuat ikut tersalin",
+   "run": "",
+   "finding_id": "M624",
+   "title": "The broker-pnl-worker image was not covered by the image import check (M405)",
+   "finding": "ERRORS M624 symptom: model.ts started importing shared/broker-picker.ts; every test passed while check_image_imports.mjs printed MISSING apps/edge-bff/shared/broker-picker.ts for apps/broker-pnl-worker/Dockerfile; the worker would have stopped at start.",
+   "errors": [
+    "M624"
+   ],
+   "fix_commits": [
+    "95d06b8"
+   ],
+   "fix_note": "scripts/tests/test_image_imports.py derives the Node services from the Dockerfiles and runs the checker on each, in CI; the worker image copies shared/broker-picker.ts",
+   "runs_on": "branch",
+   "author_test": "pytest scripts/tests/test_image_imports.py (4); node scripts/check_image_imports.mjs on the three Dockerfiles",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Add an import of a file outside the COPY lines to a module a worker loads: the test fails naming it; a fourth Node service is found without a list; the deployed broker-pnl-worker starts after the UD162 deploy.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M624; scripts/tests/test_image_imports.py",
+   "from": "fix"
   }
  ]
 }
