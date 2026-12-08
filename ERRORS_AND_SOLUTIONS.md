@@ -8924,6 +8924,16 @@ in its staleness check.
 - **Root cause (verified, `apps/broker-pnl-worker/src/server.ts` and `src/publication.ts` at `ccbbb479`):** the Broker P&L data (about 270 MB) and the Leaderboard's broker days (about 85 MB) are held by design; on top, four least-recently-used caches (aggregates, Custom answers, Leaderboard groups, older broker days) kept every entry until a newer one pushed it out, so the last answers asked stayed in memory forever, about 140 MB. **Class:** a cache bounded by count only, never by idle time, in a long-running service.
 - **Solution (UD159, the user: "7 Kadaluarsa sendiri", option A):** `Lru.sweep(idle)` and `OldDays.sweep(idle)` drop an entry unused for `CACHE_IDLE_MS` (10 minutes); one timer every minute (`SWEEP_MS`, unref'd, cleared on close) sweeps the four and logs `cache_swept` with the entries dropped and the process RSS. Expected idle about 350 MB (INFERENCE from the parts above; to be read on the beta after the deploy). Test: `apps/broker-pnl-worker/tests/cache_sweep.test.ts` (an entry used within the idle time stays, one idle longer goes; the old broker days the same).
 - **Status:** FIXED (`08bcf1ef`), on the beta since 2026-12-07 (`c1effbf8`), not on the live site; tested by its author only.
+- **Measured after the deploy (2026-12-08; Railway memory of the service and the worker's own logs):** the caches do expire
+  (`cache_swept` 18:48 UTC: 2 entries, process rss 392 MB), but the service stays at **505-511 MB** from 18:40 to 03:20 UTC
+  with no use at all (it was 490-498 MB before the deploy). The "about 140 MB of caches" and the expected "about 350 MB" of
+  the root cause above were an inference that did not hold: the caches held little. What stays is data held by design,
+  loaded at start (`server.ts:358` starts both refreshers) and after each publication, never released while the worker
+  runs (`publication.ts:235` `this.held`, `leaderboard.ts` `LbRefresher.held`): the Leaderboard's 312 broker days 175 MB
+  (log `leaderboard_refresh` bytes 175,112,432), Broker P&L's days 88.5 MB (`memory_bytes`) and snapshot 23.2 MB
+  (`snapshot_bytes`) and the closes (1.49 M price rows); then Node itself and the memory the allocator kept after the
+  loads (process rss 391-455 MB in total), and about 50-110 MB the container counts beyond the process. Flat, not
+  growing: not a leak. Lowering it is a design choice, asked as UD161.
 - **Lesson:** every cache of a long-running service has an idle expiry as well as a size cap; the size cap alone keeps the last answers for ever.
 
 ### M620 — Edge-bff re-parsed and re-gzipped every private worker answer on its event loop (Leaderboard groups, Broker P&L Custom) (2026-12-07; fixed in `8db6300b`, on the beta since 2026-12-07 (`c1effbf8`); tested by its author only)
