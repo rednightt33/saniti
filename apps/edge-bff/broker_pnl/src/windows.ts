@@ -39,7 +39,7 @@ function winSet(k: keyof M.Filters, v: unknown) {
   if (k === 'per') { FW.F.cus = null; for (const z in LWZ) if (!z.endsWith(':s')) delete LWZ[z]; UI.INVSEL = null }
   fwDraw();
 }
-const SINK: FilterSink = { F: winF, set: winSet, setCustom: r => { if (!FW) return; for (const z in LWZ) if (!z.endsWith(':s')) delete LWZ[z]; FW.F = { ...FW.F, per: 'CUS', cus: r }; UI.INVSEL = null; fwDraw() } };
+const SINK: FilterSink = { F: winF, set: winSet, patch: p => { if (!FW) return; FW.F = { ...FW.F, ...p } as M.Filters; fwDraw() }, setCustom: r => { if (!FW) return; for (const z in LWZ) if (!z.endsWith(':s')) delete LWZ[z]; FW.F = { ...FW.F, per: 'CUS', cus: r }; UI.INVSEL = null; fwDraw() } };
 /** a window's stock changed (its search box, the type-to-search, a row or a dot of the depth window): the window alone */
 export function winStock(t: string) {
   if (!FW) return;
@@ -85,7 +85,7 @@ export function fwOpen(id: string, arg = '') {
   // the window's own filters, a copy of the page's: the page's Broker filter becomes the working set of the windows that
   // list broker-sides (one broker choice, decision A); Custom on the main page needs the lab, the stock window has its own
   const F0 = JSON.parse(JSON.stringify(S.F)) as M.Filters;
-  if (id !== 'depth') { WS.keys = F0.brk.length ? [...F0.brk] : null; F0.brk = [] }
+  if (id !== 'depth') { WS.keys = F0.brk.length ? [...F0.brk] : null; F0.brk = []; F0.bcl = '' }
   if (id === 'stock' && !S.canCustom && F0.per === 'CUS') { F0.per = M.DEF.per; F0.cus = null }
   FW = { id, arg, el, bd, F: F0, t: id === 'stock' ? arg : S.SEL, back, ui0: viewCopy() };
   el.classList.toggle('fw-full', big);

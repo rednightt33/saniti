@@ -18,7 +18,7 @@ export const W = {
     notes: (n: number) => `${n} data note${n === 1 ? '' : 's'}`,
   },
   bar: {
-    filters: 'Filters', period: 'Period', show: 'Show', behaviour: 'Behaviour', investor: 'Investor', broker: 'Broker', ticker: 'Ticker', accumulation: 'Accumulation',
+    filters: 'Filters', period: 'Period', show: 'Show', behaviour: 'Behaviour', investor: 'Investor type', broker: 'Broker', ticker: 'Ticker', accumulation: 'Accumulation',
     custom: 'Custom',
     customTip: 'Pick dates, or press Alt+B over a price chart and drag',
     customSet: (a: string, b: string) => `${a} – ${b} · click to change, or press Alt+B over a price chart and drag`,
@@ -30,6 +30,10 @@ export const W = {
     // off while the group is every broker-side
     accNeedsGroup: 'Pick an Investor type or a broker first',
     accNeedsGroupTip: 'Pick an Investor type or a broker first: with every broker-side in the group, each lot one side bought and another sold, so the group\'s net is about 0 and this test means nothing.',
+    // UD162 (the user 2026-12-08: "Broker: All | Chosen ... hanya klik chose yang membuka pop up box"; Investor type while
+    // Chosen is set per broker: "OK")
+    chosen: 'Chosen', chosenTip: 'Choose brokers, each with its investor types, or a whole broker class',
+    typPerBroker: 'Set per broker while Broker is Chosen: change it in the Chosen box',
     allBrokers: 'All brokers', allTickers: 'All tickers', brokers: (n: number) => `${n} brokers`, tickers: (n: number) => `${n} tickers`,
     reset: 'Reset filters',
     waitDaily: 'Corr. and the up share of this filter are being computed…',

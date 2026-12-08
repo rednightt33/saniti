@@ -10,6 +10,7 @@
    (`hooks.select`: the table row's mark, the scatter's marker, the selected stock's cards, a window that shows it), a
    stock's data arriving (`hooks.stock`), a group opened or closed (`hooks.group`) or made, renamed or removed
    (`hooks.groups`), the inventory chart's pick or hidden layers (`hooks.inv`), the scatter's Top N (`hooks.top`). */
+import { pickSummary } from '../../shared/broker-picker.ts';
 import * as M from './model.ts';
 import { PnlError, readFile } from './api.ts';
 import type { AggregateAnswer, Criterion, CustomAnswer, Figure, Meta, PageIndex, PnlApi, ReturnsFile, SidesFile, StockBundle, StocksFile } from './types.ts';
@@ -31,6 +32,8 @@ export const hooks = {
   select: (_t: string) => {}, stock: (_t: string) => {}, group: (_key: string) => {}, groups: () => {}, inv: () => {}, top: () => {},
   /** a page filter set (the filter bar or a window's strip: filters.ts) and the page's Custom period */
   setF: (_k: keyof M.Filters, _v: unknown) => {}, setCustom: (_r: { from: string; to: string }) => {},
+  /** several page filters set at once, one drawing (UD162: the Broker picker sets the broker-sides, the class and the Investor type) */
+  setFs: (_p: Partial<M.Filters>) => {},
 };
 /** a read kept for the life of the page; `loud`: its arrival redraws the page (a drawing waits for it) */
 type Load<T> = { v?: T; err?: PnlError; busy?: boolean; loud?: boolean };
@@ -291,7 +294,7 @@ export function detail(t: string | null, F: M.Filters = S.F, per: PerInfo | null
 }
 /** the filter in words for card subtitles (Investor, Broker) */
 export const filtTxt = (F: M.Filters = S.F) => [F.typ === 'all' ? W.filt.allInv : F.typ === 'D' ? W.filt.dom : W.filt.fgn,
-  !F.brk.length ? W.filt.allBrk : F.brk.length <= 2 ? F.brk.join(', ') : W.filt.brks(F.brk.length)].join(' · ');
+  !F.brk.length ? W.filt.allBrk : F.bcl ? pickSummary(M.brkPick(F)) : F.brk.length <= 2 ? F.brk.join(', ') : W.filt.brks(F.brk.length)].join(' · ');
 export const isDef = (F: M.Filters, k: keyof M.Filters) => (Array.isArray(M.DEF[k]) ? (F[k] as string[]).length === 0 : F[k] === M.DEF[k]);
 /** a new publication or a period change: the views and selections that name dates or rows go */
 export function resetViews() { UI.INVSEL = null; UI.INVT = null }

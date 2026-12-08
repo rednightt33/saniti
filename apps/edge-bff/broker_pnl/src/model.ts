@@ -3,6 +3,7 @@
    per-stock aggregate (the prototype's figures F-09..F-24), the rows of the table from the publisher's files, from the
    per-side file under a Behaviour or Broker filter, and from a custom period's answer, and the show and accumulation
    tests. Lots are lots, Rp values are rupiah (lots x 100 shares x price), prices are rupiah per share. */
+import { classKeys, isClass, type BrokerPick, type PickBroker, type Side } from '../../shared/broker-picker.ts';
 import { companyName } from '../../shared/company-name.ts';
 import { niceStep } from '../../shared/chart-zoom.ts';
 import type { Columnar, Cond, Criterion, CustomAnswer, Figure, Meta, ReturnHorizon, ReturnsFile, StockBundle } from './types.ts';
@@ -208,8 +209,10 @@ export function walk(t: string, s: Pick<SideSeries, 'code' | 'side' | 'key' | 'n
 /** acc: 'all' (Any) or the id of an Accumulation criterion (catalog/broker_pnl_criteria.json, served by edge-bff) */
 /** uni: the Universe filter's picks (the user 2026-12-06: "filter by sektor, by industry, ataupun by index"), each
     `<group>:<value>` of UNI_GROUPS (uniKey); none: every stock */
-export interface Filters { per: string; cus: { from: string; to: string } | null; st: 'all' | 'uw' | 'pf'; beh: 'all' | Beh; typ: 'all' | 'D' | 'F'; acc: string; brk: string[]; tk: string[]; uni: string[] }
-export const DEF: Filters = Object.freeze({ per: '3M', cus: null, st: 'all', beh: 'all', typ: 'all', acc: 'all', brk: [] as string[], tk: [] as string[], uni: [] as string[] }) as Filters;
+/** `brk` the broker-sides the Broker filter holds (empty: every broker); `bcl` its class choice when a whole class was
+    picked ("niche:DF", UD162), empty otherwise */
+export interface Filters { per: string; cus: { from: string; to: string } | null; st: 'all' | 'uw' | 'pf'; beh: 'all' | Beh; typ: 'all' | 'D' | 'F'; acc: string; brk: string[]; bcl: string; tk: string[]; uni: string[] }
+export const DEF: Filters = Object.freeze({ per: '3M', cus: null, st: 'all', beh: 'all', typ: 'all', acc: 'all', brk: [] as string[], bcl: '', tk: [] as string[], uni: [] as string[] }) as Filters;
 export const fresh = (): Filters => ({ ...DEF, brk: [], tk: [], uni: [] });
 /** a broker-side passes the Investor and Broker filters (prototype matchBase 1345; the Client filter is dropped, UD118) */
 export const matchBase = (p: { side: string; key: string }, F: Filters) => (F.typ === 'all' || p.side === F.typ) && (!F.brk.length || F.brk.includes(p.key));
@@ -421,7 +424,9 @@ const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : N
 const at = (row: unknown[], k: number | undefined) => (k === undefined || k < 0 ? null : row[k]);
 /** lists: the index lists of the meta (null: the publication has none, an older one or the lists could not be read);
     member: per ticker the codes of the lists it is in */
-export interface Universe { info: Map<string, StockInfo>; brokers: string[]; keys: string[]; lists: StockLists | null; member: Map<string, Set<string>>; open: Map<string, OpenBasis[]> }
+export interface Universe { info: Map<string, StockInfo>; brokers: string[]; keys: string[]; lists: StockLists | null; member: Map<string, Set<string>>; open: Map<string, OpenBasis[]>;
+  /** UD162: the brokers as the shared picker lists them (code, name, class); `classes` whether the meta named any class */
+  profile: PickBroker[]; classes: boolean }
 /** one index list of broker_pnl-meta `lists` (the publisher's, from the Terminal's stock lists): its code, its name, the
     date its members are as of, and its members among the page's stocks */
 export interface StockList { code: string; name: string; as_of: string | null; tickers: string[] }
@@ -469,7 +474,34 @@ export function universe(meta: Meta): Universe {
   const brokers = [...new Set((meta.brokers ?? []).filter(b => typeof b === 'string'))].sort();
   const lists = stockLists((meta as { lists?: unknown }).lists), member = new Map<string, Set<string>>();
   for (const l of lists?.lists ?? []) for (const t of l.tickers) (member.get(t) ?? member.set(t, new Set()).get(t) as Set<string>).add(l.code);
-  return { info, brokers, keys: brokers.flatMap(b => [`${b}-D`, `${b}-F`]), lists, member, open: openBasis((meta as { basis?: unknown }).basis) };
+  const profile = brokerProfile(meta, brokers);
+  return { info, brokers, keys: brokers.flatMap(b => [`${b}-D`, `${b}-F`]), lists, member, open: openBasis((meta as { basis?: unknown }).basis), profile, classes: profile.some(p => p.cls) };
+}
+/** UD162: the meta's broker_profile read by position against its `brokers` (name and class each); a broker without one,
+    or a publication before it: its code as its name, no class */
+export function brokerProfile(meta: Pick<Meta, 'brokers' | 'broker_profile'>, brokers: readonly string[]): PickBroker[] {
+  const p = meta.broker_profile, at = new Map<string, number>();
+  (meta.brokers ?? []).forEach((b, i) => { if (typeof b === 'string' && !at.has(b)) at.set(b, i) });
+  return brokers.map(code => {
+    const i = at.get(code), n = p && i != null ? p.name?.[i] : null, c = p && i != null ? p.cls?.[i] : null;
+    return { code, name: typeof n === 'string' && n ? n : code, cls: isClass(c) ? c : null };
+  });
+}
+/** UD162: the Broker filter's class choice ("niche:DF") read back; null for none or another shape */
+export function bclOf(v: string): BrokerPick | null {
+  const [c, s] = v.split(':');
+  if (!isClass(c) || !s || !/^(D|F|DF)$/.test(s)) return null;
+  return { cls: c, sides: s.split('') as Side[], keys: [] };
+}
+/** UD162: what the Broker filter holds, as the picker reads it */
+export const brkPick = (F: Pick<Filters, 'brk' | 'bcl'>): BrokerPick => bclOf(F.bcl) ?? { cls: null, sides: ['D', 'F'], keys: [...F.brk] };
+/** UD162: the picker's result as filters: the broker-sides it names (a class: every member's sides of the types chosen,
+    from the meta's broker list, so the same on every period), the class kept for its words, and Investor type All (the
+    type is set per broker while Chosen, the user 2026-12-08: "OK") */
+export function brkFilters(p: BrokerPick, profile: readonly PickBroker[]): Partial<Filters> {
+  if (p.cls) return { brk: classKeys(profile, p.cls, p.sides), bcl: `${p.cls}:${p.sides.join('')}`, typ: 'all' };
+  if (p.keys.length) return { brk: [...new Set(p.keys)].sort(), bcl: '', typ: 'all' };
+  return { brk: [], bcl: '' };
 }
 
 /* ================= the Universe filter: sector, industry, index (the user 2026-12-06) ================= */

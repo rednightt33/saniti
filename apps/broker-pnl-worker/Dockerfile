@@ -2,7 +2,8 @@
 # Build context: the repository root (as apps/screener-worker), e.g.
 #   docker build -f apps/broker-pnl-worker/Dockerfile -t broker-pnl-worker .
 # The image keeps the repository layout under /app: the worker imports by relative path the page's walk
-# (apps/edge-bff/broker_pnl/src/model.ts and the two shared modules it reads), the backtest core and the Terminal's
+# (apps/edge-bff/broker_pnl/src/model.ts and the three shared modules it reads, UD162 added broker-picker.ts: the broker
+# classes), the backtest core and the Terminal's
 # indicator module that terminal.ts and broker.ts import, the backtest worker's terminal-api client
 # (apps/backtest-worker/src/terminal.ts: TerminalClient, the disk cache, fileOriginOf) and from the screener-worker the
 # broker day decoder (src/broker.ts decodeBrokerDay) and the log module. Only what the server reads is copied: never the
@@ -20,6 +21,7 @@ COPY apps/edge-bff/broker_pnl/src/model.ts ./apps/edge-bff/broker_pnl/src/model.
 COPY apps/edge-bff/broker_pnl/src/types.ts ./apps/edge-bff/broker_pnl/src/types.ts
 COPY apps/edge-bff/shared/company-name.ts ./apps/edge-bff/shared/company-name.ts
 COPY apps/edge-bff/shared/chart-zoom.ts ./apps/edge-bff/shared/chart-zoom.ts
+COPY apps/edge-bff/shared/broker-picker.ts ./apps/edge-bff/shared/broker-picker.ts
 COPY apps/edge-bff/backtest/src/core ./apps/edge-bff/backtest/src/core
 COPY apps/edge-bff/terminal/src/calc ./apps/edge-bff/terminal/src/calc
 COPY apps/backtest-worker/src/terminal.ts ./apps/backtest-worker/src/terminal.ts

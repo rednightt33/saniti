@@ -10,6 +10,7 @@
    records the shell navigations the page asks for. */
 import '../../../shared/focus-modality.ts';   // UD75: the focus ring follows the last input (no ring after a mouse or a touch)
 import '../../src/styles/broker_pnl.css';
+import '../../../shared/broker-picker.css';
 import { start } from '../../src/app.ts';
 import { LWREG } from '../../src/lw.ts';
 import { PnlError } from '../../src/api.ts';

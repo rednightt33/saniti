@@ -188,15 +188,17 @@ await step('F4c UD152: at the whole group (Investor All, every broker) the crite
   await seg('typ', 'F');
   must((await state()).find(b => b[0] === 'net')[2] === 'true', 'the kept choice did not apply again with a side picked');
 });
-await step('F5 Broker picker: search, pick, Apply names the broker; Escape closes and gives the focus back', async () => {
+await step('F5 Broker: Chosen opens the shared picker (UD162): search, a Domestic switch, Apply names the broker; Escape closes and gives the focus back', async () => {
   await open();
-  await page.click('.tb .pkb[data-pk="brk"]'); await settle(150);
-  must(await page.locator('.pk').count() === 1, 'no picker');
+  must(/Investor type/.test(await text('.tb')) && await page.locator('.tb .seg[data-f="brk"] button').count() === 2, 'no Investor type label, or Broker is not All | Chosen');
+  await page.click('.tb .seg[data-f="brk"] button[data-v="sel"]'); await settle(150);
+  must(await page.locator('.bpk').count() === 1, 'no picker');
   await page.keyboard.type('XA'); await settle(100);
-  await page.locator('.pk .pk-l input[value="XA-D"]').check(); await settle(100);
-  must(/Apply · 1/.test(await text('.pk .pk-ok')), await text('.pk .pk-ok'));
-  await page.click('.pk .pk-ok'); await settle(1200);
-  must(/XA-D/.test(await text('.tb .pkb[data-pk="brk"]')), await text('.tb .pkb[data-pk="brk"]'));
+  await page.click('.bpk .bpk-sd[data-code="XA"][data-s="D"]'); await settle(100);
+  must(/XA· Domestic|XA ?· Domestic/.test(await text('.bpk .bpk-chips')), await text('.bpk .bpk-sel'));
+  await page.click('.bpk [data-apply]'); await settle(1200);
+  must(/Chosen · XA · Domestic/.test(await text('.tb .seg[data-f="brk"] button[data-v="sel"]')), await text('.tb .seg[data-f="brk"]'));
+  must(await page.locator('.tb .seg[data-f="typ"] button[data-v="D"][disabled]').count() === 1, 'Investor type is not greyed while Broker is Chosen');
   await page.click('#stk .tkq-i'); await settle(150);
   await page.click('.pk .pk-sec button[data-s="Energy"]'); await settle(100);
   must((await page.locator('.pk .pk-l .pk-r').count()) === 2, 'the sector chip does not narrow the tickers');
@@ -1171,11 +1173,38 @@ await step('WF2 the cost window: the broker search and Brokers beside the table\
   await page.locator('.pk.pkf .pk-all').check(); await page.click('.pk.pkf .pk-ok'); await settle(500);
   must(/All/.test(await text('.fw .pkb[data-pl="ws"]')) && await page.locator('.fw table[data-tb="trap"] tbody tr[data-id]').count() === n0, 'Select all did not bring every broker back');
 });
+await step('BP1 the shared broker picker (UD162): a press on a broker picks both investor types, a class replaces the picks, Broker All clears', async () => {
+  await open(1440);
+  await page.click('.tb .seg[data-f="brk"] button[data-v="sel"]'); await settle(200);
+  must(await page.locator('.bpk .bpk-c').count() === 5, 'not None plus the four classes: ' + await page.locator('.bpk .bpk-c').count());
+  must(/Institutional-heavy 3/.test(await text('.bpk .bpk-cls')), 'the class count is not shown: ' + await text('.bpk .bpk-cls'));
+  await page.click('.bpk .bpk-nm[data-both="XB"]'); await page.click('.bpk .bpk-sd[data-code="XC"][data-s="F"]'); await settle(100);
+  const pressed = await page.evaluate(() => [...document.querySelectorAll('.bpk .bpk-sd[aria-pressed="true"]')].map(b => b.dataset.code + b.dataset.s).join(','));
+  must(pressed === 'XBD,XBF,XCF', 'a press on the broker did not switch both types: ' + pressed);
+  await shot('bp1-picks');
+  await page.click('.bpk .bpk-c[data-cls="niche"]'); await settle(100);
+  must(/replaced by the class/.test(await text('.bpk .bpk-sel')) && !(await page.locator('.bpk .bpk-chips').count()), 'the class did not replace the picks');
+  must(!/XD|XH/.test(await text('.bpk .bpk-sel')), 'the class reveals its brokers');
+  await page.click('.bpk .bpk-card .bpk-sd[data-cs="D"]'); await settle(100);
+  await shot('bp1-class');
+  await page.click('.bpk [data-apply]'); await settle(1200);
+  must(/Chosen · Niche · Foreign/.test(await text('.tb .seg[data-f="brk"] button[data-v="sel"]')), await text('.tb .seg[data-f="brk"]'));
+  await page.click('.tb .seg[data-f="brk"] button[data-v="all"]'); await settle(1000);
+  must(await page.locator('.tb .seg[data-f="brk"] button[data-v="all"][aria-checked="true"]').count() === 1 && !(await page.locator('.tb .seg[data-f="typ"] button[disabled]').count()), 'All did not clear the brokers, or Investor type stayed greyed');
+  // a phone: the picker fits the screen
+  await open(390);
+  await page.click('.tb .seg[data-f="brk"] button[data-v="sel"]'); await settle(250);
+  const fit = await page.evaluate(() => { const r = document.querySelector('.bpk')?.getBoundingClientRect(); return !!r && r.left >= 0 && r.right <= innerWidth + 0.5 && r.top >= 0 && r.bottom <= innerHeight + 0.5 });
+  must(fit, 'the picker runs past a phone screen');
+  await shot('bp1-phone');
+  await page.keyboard.press('Escape'); await settle(100);
+  must(!(await page.locator('.bpk').count()), 'Escape left the picker open');
+});
 await step('WF3 the depth window at 1600 px (the user\'s screen): Period, Investor and Top N on the strip; Broker and Universe beside the list\'s title on its row', async () => {
   await open(1600, 'light', { query: 'many=40', wait: 1200 });
   await page.click('#depth .fwx'); await settle(1000);
   must(await page.locator('.fw .fw-k .seg[data-f="per"]').count() === 1 && await page.locator('.fw .fw-k .seg[data-f="typ"]').count() === 1 && /Top 30/.test(await text('.fw .fw-k')), 'Period, Investor or Top N missing on the strip');
-  must(await page.locator('.fw .fw-dtools .pkb[data-pk="brk"]').count() === 1 && await page.locator('.fw .fw-dtools .unq').count() === 1, 'Broker or Universe not beside the list\'s title');
+  must(await page.locator('.fw .fw-dtools .seg[data-f="brk"]').count() === 1 && await page.locator('.fw .fw-dtools .unq').count() === 1, 'Broker or Universe not beside the list\'s title');
   const row1 = await page.evaluate(() => { const t = document.querySelector('.fw .fw-r .fw-dt').getBoundingClientRect(), b = document.querySelector('.fw .fw-r .fw-dtools').getBoundingClientRect(); return { ok: b.top < t.bottom, t: [t.top, t.bottom], b: b.top, w: innerWidth } });
   must(row1.ok, 'the list\'s filters are not on the title\'s row: ' + JSON.stringify(row1));
   await shot('wf3-depth-head');
@@ -1215,20 +1244,18 @@ await step('TH1 light, dark, light: the cost card\'s chart and an open window\'s
    moved; image 119: no border for a set Broker) ---------- */
 for (const w of [1440, 1000, 390]) await step(`WK1 at ${w} px every picker of a window opens centred and whole, the window unmoved; a set Broker keeps the plain border`, async () => {
   await open(w, 'light', { query: 'many=40', wait: 1200 });
-  const inView = () => page.evaluate(() => { const r = document.querySelector('.pk.pkf')?.getBoundingClientRect(); return !!r && r.left >= 0 && r.top >= 0 && r.right <= innerWidth + 0.5 && r.bottom <= innerHeight + 0.5 });
+  const inView = () => page.evaluate(() => { const r = document.querySelector('.pk.pkf, .bpk')?.getBoundingClientRect(); return !!r && r.left >= 0 && r.top >= 0 && r.right <= innerWidth + 0.5 && r.bottom <= innerHeight + 0.5 });
   const fwScroll = () => page.evaluate(() => { const f = document.querySelector('.fw'); return f ? f.scrollLeft + f.scrollTop + [...f.querySelectorAll('*')].reduce((s, e) => s + (getComputedStyle(e).overflow === 'hidden' ? e.scrollLeft : 0), 0) : 0 });
-  for (const [fw, btn] of [['trap', '.pkb[data-pl="ws"]'], ['depth', '.pkb[data-pk="brk"]'], ['inv', '.pkb[data-pl="inv"]']]) {
+  for (const [fw, btn] of [['trap', '.pkb[data-pl="ws"]'], ['depth', '.seg[data-f="brk"] button[data-v="sel"]'], ['inv', '.pkb[data-pl="inv"]']]) {
     await page.click(`.fwx[data-fw="${fw}"]`); await settle(900);
     await page.click(`.fw ${btn}`); await settle(250);
     must(await inView(), `${fw}: the picker is not whole in view`);
     must(await fwScroll() === 0, `${fw}: the window moved under the picker`);
     if (fw === 'depth') {
-      await page.locator('.pk.pkf .pk-l .pk-list input').first().check(); await page.click('.pk.pkf .pk-ok'); await settle(700);
-      const bc = await page.evaluate(() => [...document.querySelectorAll('.pkb[data-pk="brk"]')].map(b => getComputedStyle(b).borderTopColor));
-      const plain = await page.evaluate(() => { const b = document.createElement('button'); b.className = 'pkb'; document.body.appendChild(b); const c = getComputedStyle(b).borderTopColor; b.remove(); return c });
-      must(bc.length >= 2 && bc.every(c => c === plain), `a set Broker draws its own border: ${bc.join(' ')} vs ${plain}`);
+      await page.locator('.bpk .bpk-nm').first().click(); await page.click('.bpk [data-apply]'); await settle(700);
+      must(await page.locator('.fw .seg[data-f="brk"] button[data-v="sel"][aria-checked="true"]').count() === 1 && await page.locator('.tb .seg[data-f="brk"] button[data-v="all"][aria-checked="true"]').count() === 1, 'the window\'s Broker is not Chosen, or the page\'s changed with it');
       if (w === 1440) await shot('wk1-depth-set');
-      await page.click('.fw .pkb[data-pk="brk"]'); await settle(200); await page.click('.pk.pkf .pk-clr'); await page.click('.pk.pkf .pk-ok'); await settle(600);
+      await page.click('.fw .seg[data-f="brk"] button[data-v="all"]'); await settle(600);
     } else { await page.keyboard.press('Escape'); await settle(200) }
     await page.click('.fw .fw-x'); await settle(300);
   }

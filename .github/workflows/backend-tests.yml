@@ -316,5 +316,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
       - run: pip install pytest==8.4.2
-      - run: python -m pytest -q -p no:cacheprovider scripts/tests/test_railway_cli_scope.py scripts/tests/test_railway_ts_patterns.py
+      # ERRORS M624: every Node service image holds every module its start command loads (services derived from the Dockerfiles)
+      - run: python -m pytest -q -p no:cacheprovider scripts/tests/test_railway_cli_scope.py scripts/tests/test_railway_ts_patterns.py scripts/tests/test_image_imports.py

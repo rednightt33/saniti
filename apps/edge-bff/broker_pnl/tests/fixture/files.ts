@@ -18,6 +18,8 @@ export function makeMeta(bundles: Record<string, StockBundle>, stocks: string[][
   const ytd = sessions.findIndex(d => d.slice(0, 4) === AS_OF.slice(0, 4));
   const periods = M.PRESETS.map(key => { const s0 = key === 'YTD' ? ytd : n - LEN[key]; return { key, from: sessions[s0], sessions: n - s0 } });
   return { schema_version: 1, as_of: AS_OF, periods, sessions, stocks: stocks.map(([t, name, sector, industry]) => ({ t, name, sector, industry })), brokers: [...BROKERS], notes: null,
+    // UD162: names and classes by position (the last broker without a profile: its code, no class)
+    broker_profile: { name: BROKERS.map((b, i) => (i === BROKERS.length - 1 ? null : `${b} Sekuritas`)), cls: BROKERS.map((_, i) => (i === BROKERS.length - 1 ? null : ['inst', 'ret', 'mixed', 'niche'][i % 4])) },
     lists: makeLists(stocks.map(x => x[0])), basis: makeBasis(bundles, sessions) } as Meta;
 }
 /** broker_pnl-meta `basis` (the publisher's basis decisions): the stocks' own (their stock answers' blocks) and two made-up

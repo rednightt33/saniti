@@ -2,6 +2,7 @@
    page; D-08: no theme button of its own) and reads its data from edge-bff only (src/api.ts). */
 import '../../shared/focus-modality.ts';   // UD75: the focus ring follows the last input (no ring after a mouse or a touch)
 import './styles/broker_pnl.css';
+import '../../shared/broker-picker.css';   // UD162: the shared broker picker's look (the module itself is plain TypeScript: the worker loads model.ts)
 import { live } from './api.ts';
 import { start } from './app.ts';
 

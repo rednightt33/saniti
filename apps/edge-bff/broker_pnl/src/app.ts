@@ -45,6 +45,7 @@ function toolbar() {
   </div>`;
 }
 function setF(k: keyof M.Filters, v: unknown) { (S.F as any)[k] = v; if (k === 'per') { for (const z in LWZ) delete LWZ[z]; resetViews() } render() }
+function setFs(p: Partial<M.Filters>) { Object.assign(S.F, p); render() }
 /** the filter bar's (and the Stocks card head's) controls: the page's filters (filters.ts), Reset, the ticker box */
 function bindToolbar(root: HTMLElement) {
   wireFilters(root);
@@ -510,7 +511,7 @@ export function start(api: PnlApi, el: HTMLElement) {
   view = el; S.api = api;
   hooks.render = (keep?: boolean) => render(!!keep);
   hooks.select = (t: string) => setSel(t); hooks.stock = stockArrived; hooks.group = groupToggled; hooks.groups = groupsChanged;
-  hooks.inv = invChanged; hooks.top = topChanged; hooks.setF = setF; hooks.setCustom = setCustom;
+  hooks.inv = invChanged; hooks.top = topChanged; hooks.setF = setF; hooks.setFs = setFs; hooks.setCustom = setCustom;
   wire();
   return {
     boot: async () => { await boot(api); route() },

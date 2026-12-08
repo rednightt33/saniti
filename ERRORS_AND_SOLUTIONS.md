@@ -8910,6 +8910,31 @@ in its staleness check.
   line 610. Fourth recurrence: a script that moves the pointers by each file's line diff (the one used here, in the
   session's scratchpad) is proposed to the user (M585).
 
+### M624 — The broker-pnl-worker image was not covered by the image import check (M405): a new import of model.ts would have stopped the worker at start (2026-12-08; fixed on the branch; tested by its author only)
+
+- **Symptom (found while building UD162, before any commit or deploy):** `apps/edge-bff/broker_pnl/src/model.ts` started
+  importing `apps/edge-bff/shared/broker-picker.ts` (the broker classes of the shared picker). Every test passed, the
+  worker's own suite included, while `node scripts/check_image_imports.mjs apps/broker-pnl-worker/Dockerfile` printed
+  `MISSING apps/edge-bff/shared/broker-picker.ts: not copied into the image`: the deployed worker would have stopped at
+  start with ERR_MODULE_NOT_FOUND, as the screener-worker did in M405.
+- **Root cause (verified):** M405 wrote a checker derived from each Dockerfile (`scripts/check_image_imports.mjs`), but ran
+  it only from the two services' own suites (`apps/screener-worker/tests/image-imports.test.ts`,
+  `apps/backtest-worker/tests/image-imports.test.ts`). The broker-pnl-worker, built later on the same pattern (a fixed list
+  of COPY lines of `apps/edge-bff` files, `apps/broker-pnl-worker/Dockerfile:17-28`), got no such test: the list of
+  services the check covered was kept by hand, one test file per service. **Class:** every Node service image built from
+  hand-kept COPY lines (today backtest-worker, screener-worker, broker-pnl-worker; any new worker) loses a module when a
+  shared file it loads gains an import; a check run per service misses the service nobody added it to.
+- **Solution:** `scripts/tests/test_image_imports.py` derives the services from the Dockerfiles (every `apps/*/Dockerfile`
+  whose CMD or ENTRYPOINT runs node on a module of the repository) and runs the checker on each; CI runs it
+  (`.github/workflows/backend-tests.yml`, job railway-cli-scope, with Node 22). The worker image copies
+  `shared/broker-picker.ts` (the module is plain TypeScript: its look, `broker-picker.css`, is imported by each page entry,
+  not by the module, so Node never loads a stylesheet).
+- **Where it does not apply:** the Python services and the edge-bff image (whole folders copied: `COPY shared /build/shared`),
+  and an image that loads a module only through a computed path (the checker follows literal imports).
+- **Status:** FIXED on the branch (UD162 commits), not deployed; tested by its author only.
+- **Lesson:** a guard that covers "every X" derives the X from the repository; a list of the X kept by hand (one test file per
+  service) misses the next one.
+
 ### M623 — Broker P&L stock window: a large sale of lots bought before the period start shows nothing in "Brokers x last 10 sessions" (2026-12-08; fixed in `9e17ccc2`, on the branch; tested by its author only)
 
 - **Symptom:** the user (2026-12-08, SS): BB-F on 30 Oct, the cell's card says "Net traded -461K @ 919", "Change in lots held 0", "Lots held that day 0", and the table's cell is empty.
