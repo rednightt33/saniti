@@ -8910,6 +8910,20 @@ in its staleness check.
   line 610. Fourth recurrence: a script that moves the pointers by each file's line diff (the one used here, in the
   session's scratchpad) is proposed to the user (M585).
 
+### M626 — The Broker P&L bundle test refused UD162's class name "Institutional-heavy" as the dropped Client filter (2026-12-08; caught on the session branch by CI, before `main`; fixed in the commit after `1eef6e7f`)
+
+- **Symptom:** CI edge-bff-pages on `cab86e9a`: `apps/edge-bff/broker_pnl/tests/bundle.test.mjs` "no Client filter" failed:
+  the production bundle matched `/Institution|Individual|clientType/`. The records job failed the same run: M624 cited a
+  7-character commit (`scripts/record_status.py` reads 8 to 40).
+- **Root cause (verified):** the UD118 rule looked for the word "Institution" anywhere; the shared picker's class name
+  "Institutional-heavy" contains it. Locally the bundle test is skipped without a production build, and the record test
+  is skipped in a shallow clone, so both ran first in CI.
+- **Solution:** the rule matches the Client filter's word alone (`\bInstitution\b`); the records cite 8-character commits.
+  Both bundle tests (Broker P&L, Leaderboard) run after `npm run build`: 5 and 4 passed.
+- **Status:** FIXED on the branch, caught before `main`.
+- **Lesson:** after a page change, build the page and run its bundle test before pushing; a word rule matches a word, not a
+  substring.
+
 ### M625 — Leaderboard look step L1 fails at 1440, 1280 and 390 px: a figure "−<0.1%" is cut in the tables of windows f1 and f2 (2026-12-08; open, its fix approved and held, found while checking UD162)
 
 - **Symptom:** `node apps/edge-bff/leaderboard/tests/look/check.mjs` (fixture data): L1 "every table ... no figure or header
@@ -8923,7 +8937,7 @@ in its staleness check.
 - **Status:** OPEN; the fix approved by the user 2026-12-08 ("Benerin L1 saya setuju. Jangan jalankan dl") and held until the
   user's go (register UD165 c).
 
-### M624 — The broker-pnl-worker image was not covered by the image import check (M405): a new import of model.ts would have stopped the worker at start (2026-12-08; fixed in `95d06b8`, on the branch; tested by its author only)
+### M624 — The broker-pnl-worker image was not covered by the image import check (M405): a new import of model.ts would have stopped the worker at start (2026-12-08; fixed in `95d06b87`, on the branch; tested by its author only)
 
 - **Symptom (found while building UD162, before any commit or deploy):** `apps/edge-bff/broker_pnl/src/model.ts` started
   importing `apps/edge-bff/shared/broker-picker.ts` (the broker classes of the shared picker). Every test passed, the
@@ -8944,7 +8958,7 @@ in its staleness check.
   not by the module, so Node never loads a stylesheet).
 - **Where it does not apply:** the Python services and the edge-bff image (whole folders copied: `COPY shared /build/shared`),
   and an image that loads a module only through a computed path (the checker follows literal imports).
-- **Status:** FIXED on the branch (`95d06b8`), not deployed; tested by its author only.
+- **Status:** FIXED on the branch (`95d06b87`), not deployed; tested by its author only.
 - **Lesson:** a guard that covers "every X" derives the X from the repository; a list of the X kept by hand (one test file per
   service) misses the next one.
 
