@@ -19810,6 +19810,15 @@ user):
   **Deploy selesai 2026-12-07 (beta di `c1effbf8`; RAILWAY_CHANGELOG):** migration di dev, tiga upload, publisher, push
   `main`, restart Postgres, cek tanpa login dan dengan login admin (UD152 dan UD153 terbaca di beta). Temuan saat deploy:
   ERRORS M622 (bucket menjawab 408 saat worker start; pengunduh bersama tidak mengulangnya), register UD160.
+  **Masukan user 2026-12-08 (SS kotak, chip panel, kotak Loaders; verbatim, dipotong):** "ideally loaders seperti SS
+  terlampir in terms of antar column gap"; "liat SS kotak hitam itu masih ada blank space. harusnya tidak ada."; "di broker
+  inventory tulisan A terlalu besar dan tidak exactly di tengah buletan. ketika di klik "A" nya akan terhide, fungsinya
+  apa?"; panel: hapus catatan "Net lots bought since ..."; "tulisan A bisa di taruh di sebelah broker code, dengan font
+  yang lebih kecil"; "Saya minta HTML dulu sblm kamu exercise untuk alignment." Penyebab ruang kosong (diperiksa di kode):
+  lebar kotak yang pernah ditarik user (`style.box.w`) disimpan, sedangkan tabel sejak `08bcf1ef` berlebar tetap (3 × 84 px).
+  Usulan dalam HTML (dari Terminal sebenarnya, CSS asli): tabel seperti Loaders (kolom selebar isi, jarak 16 px, mengisi
+  kotak yang lebih lebar), A digambar sebagai ikon di tengah lingkaran 13 px (panel 9 px, di kanan kode broker, diuji tanpa
+  angka terpotong untuk 112 kode broker), catatan panel dihapus. Menunggu persetujuan user sebelum dikerjakan.
 - Usulan, belum dibangun: FL23/FL52 dihitung dua kali per perubahan tampilan (FX-F); kolom pertama tetap di tabel ponsel
   (FX-A); memori worker sekitar 168 MB setelah indeks sisi broker (FX-C). Deploy menunggu perbaikan Terminal
 (user: "once perbaikan terminal done, bisa kita deploy dulu nanti").
