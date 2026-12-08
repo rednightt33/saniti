@@ -8910,6 +8910,12 @@ in its staleness check.
   line 610. Fourth recurrence: a script that moves the pointers by each file's line diff (the one used here, in the
   session's scratchpad) is proposed to the user (M585).
 
+### M623 — Broker P&L stock window: a large sale of lots bought before the period start shows nothing in "Brokers x last 10 sessions" (2026-12-08; open, asked as UD164)
+
+- **Symptom:** the user (2026-12-08, SS): BB-F on 30 Oct, the cell's card says "Net traded -461K @ 919", "Change in lots held 0", "Lots held that day 0", and the table's cell is empty.
+- **Root cause (verified in code):** the cell and the card's first line are the change in lots held (`apps/edge-bff/broker_pnl/src/windows.ts:504`, `invS[i] - invS[i-1]`); the walk holds only lots bought from the period start and a sell beyond them moves nothing (`feature_09_walk_step`, `m := least(q, inv)`, migration 20261207_120; the page's walk the same, CONTRACT section 4). BB-F held 0 of the period's lots on 30 Oct, so its 461K sale changed nothing. The figures are as designed; the table hides a large trade. **Class:** every view of a broker-side built on lots held (this table, the lots pane) is silent on trades of lots bought before the period start.
+- **Status:** OPEN; how to show it is the user's choice (UD164).
+
 ### M622 — The shared file downloader does not retry a bucket 408: one timed-out file fails a whole refresh (2026-12-07; open, a proposal to the user)
 
 - **Symptom:** the beta deploy of 2026-12-07 (`44c152be`, broker-pnl-worker at start): `leaderboard_refresh_failed` at 18:18:11 (`broker-2026-03-17`) and 18:20:16 (`broker-2026-06-26`), and the Broker P&L `refresh_failed` at 18:18:12 (`broker-2026-04-01`), each "the bucket refused the presigned URL (408)". Each try read hundreds of broker day files (the Leaderboard 312, Broker P&L 204, two threads at once); one 408 failed the whole try, and the worker loaded only on its next tries (Broker P&L 18:20:22, the Leaderboard 18:23:22, 312 days, 175 MB). No user saw a failure: the beta's pages answer "not ready" until the first load.
