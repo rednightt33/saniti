@@ -8924,18 +8924,26 @@ in its staleness check.
 - **Lesson:** after a page change, build the page and run its bundle test before pushing; a word rule matches a word, not a
   substring.
 
-### M625 — Leaderboard look step L1 fails at 1440, 1280 and 390 px: a figure "−<0.1%" is cut in the tables of windows f1 and f2 (2026-12-08; open, its fix approved and held, found while checking UD162)
+### M625 — Leaderboard look step L1 fails at 1440, 1280 and 390 px: a figure "−<0.1%" is cut in the tables of windows f1 and f2 (2026-12-08; fixed in the commit after `c361d87e`, on the branch; tested by its author only)
 
-- **Symptom:** `node apps/edge-bff/leaderboard/tests/look/check.mjs` (fixture data): L1 "every table ... no figure or header
-  cut" fails with `window f1 f1: cut −<0.1%; window f1 sorted f1: cut −<0.1%; window f2 f2: cut −<0.1%; window f2 sorted f2:
-  cut −<0.1%` at the three widths. The other 34 steps pass.
-- **Verified:** it fails the same on `179bfb2` with the UD162 Leaderboard change stashed (the production build of that code,
-  this container), so UD162 did not cause it.
-- **Root cause:** not verified (suspected: the cell holding "−<0.1%" in the expanded f1/f2 tables is narrower than that text
-  with this container's fonts; the check that would confirm it: the cell's scrollWidth against its clientWidth and the
-  column's width rule in `apps/edge-bff/leaderboard/src/table.ts`).
-- **Status:** OPEN; the fix approved by the user 2026-12-08 ("Benerin L1 saya setuju. Jangan jalankan dl") and held until the
-  user's go (register UD165 c).
+- **Symptom:** `node apps/edge-bff/leaderboard/tests/look/check.mjs` (fixture of 860 stocks): L1 "every table ... no figure or
+  header cut" fails with `window f1 f1: cut −<0.1%` (and f2) at the three widths: the cell is 64 px of text in a 61 px column.
+  It fails the same on `179bfb22` with the UD162 Leaderboard change stashed, so UD162 did not cause it.
+- **Root cause (verified by instrumenting `fit`):** `pct()` (`apps/edge-bff/leaderboard/src/fmt.ts:25`) writes a small
+  non-zero change as "−<0.1%" with a raw "<" (C1207-D10), which the browser shows as text ("<" before a digit is not a
+  tag). The table sizes its columns from the cells' html (`src/table.ts` fit): it ranks the candidates by their text, and its
+  text rule `/<[^>]*>/g` read "<0.1%</td" as a tag, so the cell ranked as "−", was not among the 3 cells measured, and the
+  column was sized for "−2.9%". (A first guess, that the 400-row sample missed the row, was wrong: the table holds 40 rows.)
+  **Class:** every table that sizes its columns from its cells' html text: the Leaderboard's `fit` and the Broker P&L sizer
+  rows (`broker_pnl/src/app.ts`, the same rule on the text length); every figure with a "<" (`pct`, `times` "<0.001×").
+- **Solution:** `apps/edge-bff/shared/html-text.ts` `htmlText` follows the HTML parser's rule (a tag starts with a letter,
+  "/" or "!") and reads an entity as its character; both tables use it. Tests: `leaderboard/tests/table.test.ts` (four cells,
+  "−<0.1%", "−&lt;0.1%", "&amp;", a comment); look steps L1 at the three widths and R1 pass.
+- **Where it does not apply:** a table whose columns have fixed widths, and text drawn on a canvas.
+- **Status:** FIXED on the branch, not deployed; tested by its author only. The fix was approved by the user 2026-12-08
+  ("Benerin L1 saya setuju") and run on the user's word ("Both itu dikerjakan juga dong. di run sekarang. Sblm deploy ke
+  beta ya.").
+- **Lesson:** text taken from html for measuring follows the browser's parsing rules, not a shortcut regex.
 
 ### M624 — The broker-pnl-worker image was not covered by the image import check (M405): a new import of model.ts would have stopped the worker at start (2026-12-08; fixed in `95d06b87`, on the branch; tested by its author only)
 

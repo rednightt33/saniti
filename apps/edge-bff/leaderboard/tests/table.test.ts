@@ -159,3 +159,14 @@ describe('C1207-D05: a redraw keeps the focus on the control drawn in its place'
     expect(other.focused).toBe(false);
   });
 });
+
+/* ERRORS M625: the columns are sized from the cells' text as the browser shows it; the "<" of a figure is text, not a tag */
+import { htmlText } from '../../shared/html-text.ts';
+describe('a cell\'s text for sizing (shared/html-text.ts)', () => {
+  it('keeps the "<" of a figure and drops real tags', () => {
+    expect(htmlText('<td class="down">−<0.1%</td>')).toBe('−<0.1%');
+    expect(htmlText('<td>−&lt;0.1%</td>')).toBe('−<0.1%');
+    expect(htmlText('<td><span class="secn">Transportation &amp; Logistic</span></td>')).toBe('Transportation & Logistic');
+    expect(htmlText('<td><b>AK</b><!-- x --> <0.001×</td>')).toBe('AK <0.001×');
+  });
+});

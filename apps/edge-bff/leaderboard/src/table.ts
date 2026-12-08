@@ -16,6 +16,7 @@
    - E08 (its mechanism on every table): the order a table shows when none is chosen (its `base`) is marked on its headers
      as a chosen one is (a key with no column of its own is named in the note), a click on a header starts from that order,
      and the sort mark keeps its room on a narrow header (the label is cut before the mark). */
+import { htmlText } from '../../shared/html-text.ts';
 import { esc } from './fmt.ts';
 import { matches, multiSort, sortClick, vRange, type SortKey } from './model.ts';
 import { S } from './state.ts';
@@ -119,8 +120,8 @@ function bind() {
     }
   }, { capture: true, passive: true });
 }
-/** a cell's text (its tags gone, an entity as one character) */
-const textOf = (html: string) => html.replace(/<[^>]*>/g, '').replace(/&#?\w+;/g, '_');
+/** a cell's text as the browser shows it (shared/html-text.ts, ERRORS M625) */
+const textOf = htmlText;
 const attr = (v: string) => v.replace(/["\\]/g, '\\$&');
 /** a header's two-line splits: [first line, second line] at each space */
 const split = (label: string): [string, string][] => { const ws = label.split(' '); return ws.slice(1).map((_, k) => [ws.slice(0, k + 1).join(' '), ws.slice(k + 1).join(' ')]) };

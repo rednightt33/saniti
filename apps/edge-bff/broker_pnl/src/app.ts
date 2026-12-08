@@ -4,6 +4,7 @@
    Custom and Alt+B on the main page only with broker_pnl_lab.custom (the beta, UD126). Fixes: D-11 the table's headers
    and rows are reached and used with the keyboard; D-12 one kind of empty state; D-15 the chevron selects its stock;
    D-16 the charts of a drawing are removed before it is replaced; D-17 the layout holds at 1000 px and on a phone. */
+import { htmlText } from '../../shared/html-text.ts';
 import * as M from './model.ts';
 import { S, UI, boot, detail, filtTxt, hooks, isDef, loadStock, perLabel, pricesThrough, result, resultShown, retry, retryReturns, resetViews, type Res, type Shown } from './state.ts';
 import { bgClose, menuOpen } from './groups.ts';
@@ -119,7 +120,7 @@ function mainTable(res: Shown) {
   // cells, made every filter parse and lay out about 600 cells more, the largest part of its drawing)
   const virt = !fail && !wait && rows.length > VMIN, szKey = cols.map(c => c.k).join(',');
   if (virt && (TB.szRes?.rows !== res.rows || TB.szKey !== szKey)) {
-    const txt = (h: string) => h.replace(/<[^>]*>/g, '').length;
+    const txt = (h: string) => htmlText(h).length;          // the text as shown (shared/html-text.ts, ERRORS M625)
     SIZING = true;
     const top2 = cols.map(c => {
       let a = '<td></td>', al = -1, b = '<td></td>', bl = -1;
