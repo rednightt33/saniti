@@ -318,3 +318,21 @@ describe('the boxes\' period switch (Select on chart)', () => {
     for (const h of [off, on]) expect(h).toMatch(/>Select on chart<\/button>$/);
   });
 });
+
+/* UD170 (the user 2026-12-09: "ketika di klik mungkin A jadi blur, di klik lagi jadi terang"): a kept broker keeps a faded A;
+   a second click gives it back to the rule; the mark survives the saved parameters and a repick */
+import { isKept, unkeepBroker } from '../../src/data/invPick';
+describe('UD170: a kept broker can be given back to Auto-pick', () => {
+  it('keeps, marks kept, gives back as an added broker; a removal or a pick of the user clears the mark', () => {
+    const l0 = growList({ saved:['AK'], auto:{ add:[], off:[] } }, ['BK', 'CC'], 7);
+    const kept = keepBroker(l0, 'BK');
+    expect(isKept(kept, 'BK')).toBe(true); expect(kept.saved).toEqual(['AK', 'BK']); expect(isAuto(kept, 'BK')).toBe(false);
+    const back = unkeepBroker(kept, 'BK');
+    expect(isKept(back, 'BK')).toBe(false); expect(isAuto(back, 'BK')).toBe(true); expect(back.saved).toEqual(['AK']);
+    expect(unkeepBroker(kept, 'AK')).toBe(kept);                          // AK is the user's own: nothing to give back
+    expect(isKept(dropBroker(kept, 'BK'), 'BK')).toBe(false);
+    const p = growParams(kept, 'auto_c', 'BBRI'), again = growOf(p, 'BBRI');
+    expect(isKept(again, 'BK')).toBe(true);
+    expect(isKept(repick(kept, ['CC'], 7), 'BK')).toBe(true);
+  });
+});

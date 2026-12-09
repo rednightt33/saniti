@@ -18,7 +18,7 @@ import { onCandles, UNIT } from '../data/timeframe';
 import { SETTLE, cutOf, settled, unsettledAt } from '../calc/settle';
 import { sumOverDays } from './flow';
 import { withPicked } from '../data/brokerAgg';
-import { addBroker, autoOff, convertFrozen, dropBroker, growList, growOf, growParams, keepBroker, repick, sameList, setBrokers, drawnList, type GrowList } from '../data/invPick';
+import { addBroker, autoOff, convertFrozen, dropBroker, growList, growOf, growParams, keepBroker, unkeepBroker, repick, sameList, setBrokers, drawnList, type GrowList } from '../data/invPick';
 import { fits, inputsOf, needsOf, restoreList, withParked, type Input } from '../data/inputs';
 import { newPaneId } from '../data/drawingsApi';
 import { StripSeries, STRIP_PANE_PX } from './stripSeries';
@@ -1001,6 +1001,7 @@ export function initIndicators(ctx: Ctx) {
         if(b.dataset.rmb) { if(inst.def.grow) setGrow(inst, l => dropBroker(l, b.dataset.rmb));
           else { const now = Array.isArray(inst.params.brokers) ? inst.params.brokers : inst.raw?._labels || []; setFromBox(inst, { brokers:now.filter(x => x !== b.dataset.rmb) }) } return }
         if(b.dataset.keep) { setGrow(inst, l => keepBroker(l, b.dataset.keep)); return }
+        if(b.dataset.unkeep) { setGrow(inst, l => unkeepBroker(l, b.dataset.unkeep)); return }
         if(b.dataset.act === 'repick') { repickInst(inst); return }
         if(b.dataset.act === 'autooff') { setGrow(inst, autoOff); return }
         if(b.dataset.param) { const f = inst.def.inputs.find(x => x.key === b.dataset.param); if(f) setFromBox(inst, { [f.key]:f.kind === 'bool' ? b.dataset.v === 'true' : f.kind === 'multi' ? b.dataset.v.split(',').filter(Boolean) : b.dataset.v }); return }
@@ -1285,7 +1286,8 @@ export function initIndicators(ctx: Ctx) {
         const s = inst.style.out[pt.o.k], v = inst.disp[pt.o.k][at];
         if(!s.on || pt.o.hidden || v === null || v === undefined) return '';
         /* EXEC-TERMINAL-INV-UI: a broker the rule added carries its "auto" mark; a click keeps it (FL23, FL52) */
-        const am = many && inst.raw?._auto?.includes(pt.o.label) ? `<button type="button" class="ind-am" data-act="keep" data-b="${pt.o.label}" aria-label="${pt.o.label} was added automatically: keep it" title="Added automatically. Click to keep ${pt.o.label}">${A_MARK}</button>` : '';
+        const am = many && inst.raw?._auto?.includes(pt.o.label) ? `<button type="button" class="ind-am" data-act="keep" data-b="${pt.o.label}" aria-label="${pt.o.label} was added automatically: keep it" title="Added automatically. Click to keep ${pt.o.label}">${A_MARK}</button>`
+          : many && inst.raw?._kept?.includes(pt.o.label) ? `<button type="button" class="ind-am is-kept" data-act="unkeep" data-b="${pt.o.label}" aria-label="${pt.o.label} was kept: give it back to Auto-pick" title="Kept from Auto-pick (faded A). Click to give it back to Auto-pick">${A_MARK}</button>` : '';
         /* the user 2026-12-07 ("hilangkan yang saya kotakin, tidak perlu ada value indicatornya karna akan terlalu panjang"):
            a growing broker list names no broker values in its legend. FL52 lists its brokers in its box, so its legend is
            the title alone; FL23 (no box) names its brokers with their A mark (Keep), without values; its Total keeps its value */
@@ -1397,6 +1399,7 @@ export function initIndicators(ctx: Ctx) {
       else if(a.dataset.act === 'box') setFromBox(inst, { box:inst.params.box === false })
       else if(a.dataset.act === 'repick') repickInst(inst)
       else if(a.dataset.act === 'keep') { if(a.dataset.b) setGrow(inst, l => keepBroker(l, a.dataset.b)) }
+      else if(a.dataset.act === 'unkeep') { if(a.dataset.b) setGrow(inst, l => unkeepBroker(l, a.dataset.b)) }
       else userRemove(inst);
     });
     if(inst.def.pane === 'sub') { r.classList.add('in-pane'); stage.appendChild(r) } else legend.appendChild(r);

@@ -522,13 +522,15 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
      available", not a flat "Rp 0" (the indicator says so) */
   const loadInsider = async (): Promise<InsiderTx[]> => { if (!files.events?.length) throw new Error('no events file'); return (await job.events).flatMap((r: any) =>
     r.family === 'INSIDER' && (r.action === 'BUY' || r.action === 'SELL') && Number.isFinite(r.value) ? [{ d:r.d, value:r.action === 'BUY' ? r.value : -r.value }] : []) };
+  const brokerInfo = brokerRefP.then((rows: any[]) => Object.fromEntries(rows.filter(r => typeof r.code === 'string').map(r => [r.code,
+    { name: typeof r.name === 'string' ? r.name : '', cls: typeof r.classification === 'string' ? r.classification : null }])), () => ({}));
   const brokerClass = brokerRefP.then((rows: any[]) => Object.fromEntries(rows.filter(r => typeof r.classification === 'string').map(r => [r.code, r.classification])), () => ({}));
 
   return {
     /* ERRORS M333: the logo list arrives after the chart (main.ts setLogos); a bond shows its country's flag */
     mode:'live', symbol:SYMBOL, instruments, locks, ohlc, volume, lineData, catalog, loadCompare, ihsg:[], loadIhsg, logosLater:logosP,
     countries:Object.fromEntries(bonds.filter((b: any) => b.country).map((b: any) => [b.ticker, b.country])),
-    loadInsider, brokerClass,
+    loadInsider, brokerClass, brokerInfo,
     loadAsset, loadAssetFlow, isBond:(t: string) => bondOf.has(t),
     combos:[], flowSource:'real', flowFrom:N,
     broker: { dates:[], rows:() => [], label:SYMBOL, category:() => 'L' },

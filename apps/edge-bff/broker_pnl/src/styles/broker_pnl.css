@@ -590,3 +590,5 @@ img.slg{object-fit:cover;background:var(--surface-2)}
 }
 @media (pointer:coarse){.tb{--hit-x:4px;--hit-y:4px}.lgd2{--hit-y:2px}}
 @media (prefers-reduced-motion:reduce){.es-skel i{animation:none}.fw-cx i,.fw-split::after,.fw-vsplit::after{transition:none}.sp-dlg{animation:none}.sp-trk,.sp-knob{transition:none}}
+/* UD169: the faint dots' labels, muted under the top N's */
+svg text.lbl.faint{fill:var(--text-3);font-weight:500}

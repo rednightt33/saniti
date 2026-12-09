@@ -56,6 +56,8 @@ export function pending(d: Detail | null): string | null {
 /* ================= the scatter: depth (or gain) vs size (1B; prototype 1511-1632) ================= */
 /** UD130: the labels tried at most (Top 100 and All); a label that would overlap another label or a full dot is left out */
 export const LABEL_MAX = 100;
+/** UD169: the faint dots labelled at most, where a label fits (a full window of 800 stocks places a few hundred) */
+export const FAINT_LABEL_MAX = 400;
 /** the Top 30 / Top 100 / All choice of the chart (UD130), in its card's head and in its window's strip */
 export function topSeg(uw: boolean) {
   return `<div class="seg sm topn" role="group" aria-label="${esc(W.scatter.top)}" data-top>${TOPS.map(v => `<button type="button" data-v="${v}" class="${UI.TOP === v ? 'on' : ''}" aria-pressed="${UI.TOP === v}" title="${esc(W.scatter.topTip(v, uw, LABEL_MAX))}">${esc(W.scatter.topL[v])}</button>`).join('')}</div>`;
@@ -157,6 +159,12 @@ export function drawScatter(cv: HTMLElement, rows: M.Row[], mode: 'uw' | 'pf', n
     for (const o of P2.filter(o => top.has(o.p.t)).sort((a, b) => Math.abs(b.p.val) - Math.abs(a.p.val)).slice(0, LABEL_MAX)) {
       const at = place(o, false);
       if (at) { boxes.push(at.b); s += label(o.p.t, at.x, at.y, at.a) } else hidden++;
+    }
+    // UD169 (the user 2026-12-09: "banyak ticker yang bisa di show instead of di leave as greyed out"): then the faint dots
+    // in view, the largest first, wherever a label fits clear of the others (muted, so the top N still lead)
+    for (const o of P2.filter(o => !top.has(o.p.t)).sort((a, b) => Math.abs(b.p.val) - Math.abs(a.p.val)).slice(0, FAINT_LABEL_MAX)) {
+      const at = place(o, false);
+      if (at) { boxes.push(at.b); s += label(o.p.t, at.x, at.y, at.a, 'lbl faint') }
     }
     cv.insertAdjacentHTML('afterbegin', s + '<g class="selg"></g></svg>');
     cv.querySelectorAll(':scope > svg').forEach((x, i) => { if (i) x.remove() });

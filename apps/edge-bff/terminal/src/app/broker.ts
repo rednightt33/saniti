@@ -10,7 +10,7 @@ import { atLeast } from '../calc/flow';
 import FLOW_REG from '../data/flowRegistry.json';
 import { fdPct, mapLimit, mapReadout, mapSvg, quadrantTag, type MapPoint } from './fdMap';
 import { dateFormat, numberFormat } from '../data/intlCache';
-import { NO_AUTO, addBroker, autoOff, autoOn, drawnList, dropBroker, growList, isAuto, keepBroker, listFollower, pickDays, pickInventory, repick, sameList, setBrokers, type GrowList, type PriceDays } from '../data/invPick';
+import { NO_AUTO, addBroker, autoOff, autoOn, drawnList, dropBroker, growList, isAuto, isKept, keepBroker, unkeepBroker, listFollower, pickDays, pickInventory, repick, sameList, setBrokers, type GrowList, type PriceDays } from '../data/invPick';
 import { followPointer } from './viewFollow';
 import { lifeId } from './life';
 
@@ -192,6 +192,7 @@ export function initBroker(ctx: Ctx) {
     top.forEach(o => invSel.add(o.b)); RS.broker = top.length ? top[0].b : brokerCodes()[0] ?? null;
   };
   ctx.brokerShared = { invSel, max:INV_MAX, colors:INV_COLORS, changed, ensureDefaults, brokers:brokerCodes, autoPick, isAuto:(b: string) => live && isAuto(inv, b), keep:(b: string) => { if(live) userInv(keepBroker(inv, b)) },
+    isKept:(b: string) => live && isKept(inv, b), unkeep:(b: string) => { if(live) userInv(unkeepBroker(inv, b)) },
     /* a pick that adds the broker: one of the user's (live: on a full list the oldest added broker makes room); one
        already on it only highlights it */
     pick(b){ const before = [...invSel], was = inv; RS.broker = b;
@@ -633,7 +634,8 @@ export function initBroker(ctx: Ctx) {
     const chips = (i = null) => picks.map((bk, k) => {
       const p = all[k] ? (i === null ? all[k].at(-1) : all[k][i]) : null, v = p ? p.cum : 0;
       /* EXEC-TERMINAL-INV-UI: a broker the rule added carries its auto mark; a click keeps it */
-      const am = isAuto(inv, bk) ? `<button type="button" class="rp-am" data-keep="${bk}" aria-label="${bk} was added by the rule: keep it" data-tip="${bk} · A|Added automatically. Click to keep it on your list">${A_MARK}</button>` : '';
+      const am = isAuto(inv, bk) ? `<button type="button" class="rp-am" data-keep="${bk}" aria-label="${bk} was added by the rule: keep it" data-tip="${bk} · A|Added automatically. Click to keep it on your list">${A_MARK}</button>`
+        : isKept(inv, bk) ? `<button type="button" class="rp-am is-kept" data-unkeep="${bk}" aria-label="${bk} was kept: give it back to Auto-pick" data-tip="${bk} · A|Kept from Auto-pick (faded A). Click to give it back to Auto-pick">${A_MARK}</button>` : '';
       return `<span class="rp-chip${am ? ' is-auto' : ''}" data-b="${bk}" style="--c:${INV_COLORS[k]}"><i></i>${bk}${am}<b class="${v>0?'up':v<0?'down':''}">${sgn(v)}</b><button type="button" data-rm="${bk}" aria-label="Remove ${bk}">×</button></span>`;
     }).join('');
     /* EXEC-TERMINAL-INV-UI: Auto after the chips: the brokers marked auto taken off, the rule's of the view added again */
@@ -643,6 +645,7 @@ export function initBroker(ctx: Ctx) {
       : 'Off: the list stays as it is. Switch on to choose the brokers of the period in view again; your own brokers stay'}"><span class="ldb-sw-t" aria-hidden="true"><i></i></span>Auto-pick</button>` };
     const wireChips = () => { $('invLegend').querySelectorAll('[data-rm]').forEach(x => x.onclick = () => { hideStTip(); userInv(dropBroker(inv, x.dataset.rm)) });
       $('invLegend').querySelectorAll('[data-keep]').forEach(x => x.onclick = () => { hideStTip(); userInv(keepBroker(inv, x.dataset.keep)) });
+      $('invLegend').querySelectorAll('[data-unkeep]').forEach(x => x.onclick = () => { hideStTip(); userInv(unkeepBroker(inv, x.dataset.unkeep)) });
       const a = $('invLegend').querySelector('.rp-autosw'); if(a) a.onclick = () => { hideStTip(); if(autoOn(inv)) userInv(autoOff(inv)); else resumeAuto() } };
     $('invLegend').innerHTML = chips() + autoBtn(); wireChips();
     invOnCross = null;

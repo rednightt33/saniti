@@ -281,9 +281,9 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
     const t = s.querySelector('.ldb-sw-t').getBoundingClientRect(), k = s.querySelector('.ldb-sw-t i').getBoundingClientRect();
     return { on:s.getAttribute('aria-checked'), role:s.getAttribute('role'), track:[+t.width.toFixed(1), +t.height.toFixed(1)], knob:[+k.width.toFixed(1), +k.height.toFixed(1)], dy:+((k.top + k.height / 2) - (t.top + t.height / 2)).toFixed(2) } }, [def, text]);
   const invBox = () => p.evaluate(() => { const box = document.querySelector('.ind-box[data-def="FL52"]'), mid = e => { const q = e.getBoundingClientRect(); return q.top + q.height / 2 };
-    const rows = [...box.querySelectorAll('.ldb-t tbody tr')].map(tr => { const b = tr.querySelector('.ldb-b'), am = tr.querySelector('.ldb-am'), q = am?.getBoundingClientRect();
+    const rows = [...box.querySelectorAll('.ldb-t tbody tr')].map(tr => { const b = tr.querySelector('.ldb-b'), am = tr.querySelector('.ldb-am:not(.is-kept)'), km = tr.querySelector('.ldb-am.is-kept'), q = am?.getBoundingClientRect();
       return { code:b?.textContent, col:b ? getComputedStyle(b).getPropertyValue('--c').trim() : null, auto:!!am, size:q ? [Math.round(q.width), Math.round(q.height)] : null, txt:am ? (am.querySelector('svg circle') && am.querySelector('svg path') ? 'A' : am.textContent) : null,
-        round:am ? getComputedStyle(am).borderRadius : null, dy:am ? +(mid(am) - mid(b)).toFixed(2) : null, hl:tr.classList.contains('ldb-hl'), dim:tr.classList.contains('ldb-dim') } });
+        round:am ? getComputedStyle(am).borderRadius : null, dy:am ? +(mid(am) - mid(b)).toFixed(2) : null, hl:tr.classList.contains('ldb-hl'), dim:tr.classList.contains('ldb-dim'), kept:!!km, keptOp:km ? +getComputedStyle(km).opacity : null } });
     const h1 = box.querySelector('.ldb-h1'), h2 = box.querySelector('.ldb-h2'), x = h1?.querySelector('.ldb-x'), hr = box.querySelector('.ldb-head').getBoundingClientRect();
     const line = el => el ? new Set([...el.children].map(c => Math.round(mid(c)))).size : null;
     return { rows, h1Line:line(h1), h2Line:line(h2), h2Below:!!h1 && !!h2 && h2.getBoundingClientRect().top >= h1.getBoundingClientRect().bottom - 0.5,
@@ -339,8 +339,13 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
   /* Keep, ×, the view moved */
   const kept = I.box0.rows[1].code;
   await p.click('.ind-box[data-def="FL52"] tbody tr:nth-child(2) .ldb-am'); await p.waitForTimeout(300); I.box1 = await invBox();
-  check('Keep: a click on the A keeps the broker (its A goes, the others keep theirs)', I.box1.rows.length === 5 && I.box1.rows.find(r => r.code === kept)?.auto === false
-    && I.box1.rows.filter(r => r.auto).length === 4, I.box1.rows);
+  check('Keep: a click on the A keeps the broker (its A faded, UD170; the others keep theirs)', I.box1.rows.length === 5 && I.box1.rows.find(r => r.code === kept)?.auto === false
+    && I.box1.rows.find(r => r.code === kept)?.kept === true && I.box1.rows.find(r => r.code === kept)?.keptOp < 0.5 && I.box1.rows.filter(r => r.auto).length === 4, I.box1.rows);
+  // UD170 (the user 2026-12-09): the faded A clicked again gives the broker back to Auto-pick; a third click keeps it again
+  await p.click('.ind-box[data-def="FL52"] tbody tr .ldb-am.is-kept'); await p.waitForTimeout(300); I.box1back = await invBox();
+  check('UD170: the faded A clicked again gives the broker back to Auto-pick (its A bright again)', I.box1back.rows.find(r => r.code === kept)?.auto === true
+    && !I.box1back.rows.some(r => r.kept) && I.box1back.rows.length === 5, I.box1back.rows);
+  await p.click(`.ind-box[data-def="FL52"] tbody tr .ldb-am[data-keep="${kept}"]`); await p.waitForTimeout(300); I.box1 = await invBox();
   const gone = [];
   for (let k = 0; k < 2; k++) { const c = await p.evaluate(kp => [...document.querySelectorAll('.ind-box[data-def="FL52"] tbody tr')].find(tr => tr.querySelector('.ldb-b').textContent !== kp)?.querySelector('[data-rmb]')?.dataset.rmb, kept);
     gone.push(c); await p.click(`.ind-box[data-def="FL52"] [data-rmb="${c}"]`); await p.waitForTimeout(250) }
@@ -386,7 +391,7 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
   const inv = p.locator('.st[data-sec="inv"]'); await inv.scrollIntoViewIfNeeded(); await p.waitForTimeout(200);
   const panel = () => p.evaluate(() => { const chips = [...document.querySelectorAll('#invLegend .rp-chip')], a = document.querySelector('#invLegend .rp-autosw'), mid = e => { const q = e.getBoundingClientRect(); return q.top + q.height / 2 };
     const last = chips.at(-1);
-    return { n:chips.length, codes:chips.map(c => c.dataset.b), clipped:chips.some(c => { const v = c.querySelector('b'); return v.scrollWidth > v.clientWidth + 0.5 }), marks:chips.map(c => { const m = c.querySelector('.rp-am'); if (!m) return null; const q = m.getBoundingClientRect(), r = c.getBoundingClientRect();
+    return { n:chips.length, codes:chips.map(c => c.dataset.b), clipped:chips.some(c => { const v = c.querySelector('b'); return v.scrollWidth > v.clientWidth + 0.5 }), kept:chips.map(c => !!c.querySelector('.rp-am.is-kept')), marks:chips.map(c => { const m = c.querySelector('.rp-am:not(.is-kept)'); if (!m) return null; const q = m.getBoundingClientRect(), r = c.getBoundingClientRect();
         return [Math.round(q.width), Math.round(q.height), +(mid(m) - mid(c.querySelector('b'))).toFixed(2), q.left >= r.left && q.right <= r.right, m.querySelector('svg circle') ? 'A' : m.textContent, getComputedStyle(m).borderRadius,
           q.left >= [...c.childNodes].filter(n => n.nodeType === 3 && /^[A-Z0-9]{2}$/.test(n.textContent.trim())).map(n => { const g = document.createRange(); g.selectNodeContents(n); return g.getBoundingClientRect().right })[0] - 0.5] }),
       note:!!document.querySelector('.rp-invnote'),
@@ -400,7 +405,7 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
   await p.click('#invLegend .rp-chip:nth-child(3) .rp-am'); await p.waitForTimeout(300); I.panelKeep = await panel();
   await p.click('#invLegend .rp-chip:nth-child(5) [data-rm]', { force:true }); await p.waitForTimeout(300); I.panelUser = await panel();
   await p.screenshot({ path:`${SP}/look11_inv_panel_user.png`, clip:await inv.boundingBox() });
-  check('right panel: Keep takes the A off, × leaves 4', I.panelKeep.marks[I.panelKeep.codes.indexOf(pk)] === null && I.panelKeep.marks.filter(Boolean).length === 4 && I.panelUser.n === 4, I);
+  check('right panel: Keep fades the A (UD170), × leaves 4', I.panelKeep.marks[I.panelKeep.codes.indexOf(pk)] === null && I.panelKeep.kept[I.panelKeep.codes.indexOf(pk)] === true && I.panelKeep.marks.filter(Boolean).length === 4 && I.panelUser.n === 4, I);
   /* Auto-pick off: the panel does not follow the view; on again: the kept broker first, the rule's of the view after it */
   await p.click('#invLegend .rp-autosw'); await p.waitForTimeout(300); I.panelOff = await panel();
   const cb2 = await p.locator('#chart').boundingBox(); await p.mouse.move(cb2.x + cb2.width * 0.6, cb2.y + cb2.height * 0.85);   // under the boxes
@@ -421,9 +426,9 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
   await p.goto(origin + '/terminal-app/'); await p.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 }); await p.waitForTimeout(3500);
   const I = R.fl23 = {};
   const row = () => p.evaluate(() => { const r = document.querySelector('.ind-row[data-def="FL23"]'); if (!r) return null; const mid = e => { const q = e.getBoundingClientRect(); return q.top + q.height / 2 };
-    const labels = [...r.querySelectorAll(':scope > b .ind-ok')].map(x => x.textContent), marks = [...r.querySelectorAll(':scope > b .ind-am')];
+    const labels = [...r.querySelectorAll(':scope > b .ind-ok')].map(x => x.textContent), marks = [...r.querySelectorAll(':scope > b .ind-am:not(.is-kept)')], keptMarks = [...r.querySelectorAll(':scope > b .ind-am.is-kept')].map(x => x.dataset.b);
     return { labels, marks:marks.map(m => [m.dataset.b, Math.round(m.getBoundingClientRect().height), +(mid(m) - mid(m.previousElementSibling)).toFixed(2), m.querySelector('svg circle') ? 'A' : m.textContent]),
-      acts:[...r.querySelectorAll(':scope > [data-act]')].map(x => x.dataset.act) } });
+      kept:keptMarks, acts:[...r.querySelectorAll(':scope > [data-act]')].map(x => x.dataset.act) } });
   /* the legend reads the candle under the pointer (the last candles have no broker data yet): a candle in the middle */
   const cb = await p.locator('#chart').boundingBox(), at = async () => { await p.mouse.move(cb.x + cb.width * 0.6, cb.y + cb.height * 0.5); await p.waitForTimeout(300) };
   /* C1207-I03: at the default candle, the last one (the prices run past the broker data), the row still names its
@@ -441,7 +446,7 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
     && I.row.marks.length === 5 && I.row.marks.every(m => m[1] === 13 && Math.abs(m[2]) <= 0.5) && I.row.acts.indexOf('repick') > 0 && I.row.acts[I.row.acts.indexOf('repick') + 1] === 'del', I.row);
   const kb = I.row?.marks[0]?.[0];
   if (kb) { await p.evaluate(b => document.querySelector(`.ind-row[data-def="FL23"] .ind-am[data-b="${b}"]`).click(), kb); await p.waitForTimeout(400); await at(); I.kept = await row() }
-  check('FL23: a click on an A keeps that broker (its A goes)', !!I.kept && I.kept.labels.includes(kb) && !I.kept.marks.some(m => m[0] === kb) && I.kept.marks.length === 4, I.kept);
+  check('FL23: a click on an A keeps that broker (its A faded, UD170)', !!I.kept && I.kept.labels.includes(kb) && !I.kept.marks.some(m => m[0] === kb) && I.kept.kept.includes(kb) && I.kept.marks.length === 4, I.kept);
   /* once: opened again, the kept broker is still the user's (the list carries brokers_auto now) */
   await p.reload(); await p.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 }); await p.waitForTimeout(3500);
   await at(); I.reopened = await row(); I.reopenedParams = await saved();

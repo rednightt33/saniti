@@ -227,6 +227,9 @@ export interface BrokerShared {
   autoPick(from: string, to: string, investors: string[] | null, boards: string[] | null): string[];
   /** EXEC-TERMINAL-INV-UI: whether broker b is on the panel's list because the rule added it (its auto mark) */
   isAuto(b: string): boolean;
+  /** UD170: a broker kept from Auto-pick (its A faded), and giving it back */
+  isKept?(b: string): boolean;
+  unkeep?(b: string): void;
   /** EXEC-TERMINAL-INV-UI: Keep, an added broker becomes one of the user's (one undo step) */
   keep(b: string): void;
 }

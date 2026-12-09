@@ -56,7 +56,10 @@ export function defaultSpot(s: SpotIn): Rect {
      boxes) stacks them by the axis, each at most its share of the pane under the legend rows */
   const sideBySide = n <= 1 || (s.stackW ?? 0) + (n - 1) * BOX_GAP_X <= W - axis - BOX_GAP_X - BOX_M;
   const share = sideBySide ? Infinity : Math.max(NARROW_MIN_H, Math.floor((paneB - top - (n - 1) * BOX_M) / n));
-  const capAt = (y: number) => userH ?? Math.min(m.natural, Math.max(BOX_MIN_H, paneB - y), share);
+  /* UD171 (the user 2026-12-09: "loaders belum auto fit, ketika buka liat masih ada row paling bawah yang tertutup"): a box
+     is as tall as its rows down to the chart area's foot, over the lower panes when the price pane is shorter than its
+     rows (the box floats); it scrolls only when the chart area has no room left */
+  const capAt = (y: number) => userH ?? Math.min(m.natural, Math.max(BOX_MIN_H, H - BOX_M - y), share);
   const right = W - axis - w - BOX_GAP_X;
   /* the user 2026-12-07 ("ketika di klik tidak exactly appear di tengah layar"; "5. OK": the middle of the chart area,
      the second beside the first, as tall as its rows up to the pane): a box opens in the middle of the price pane, as

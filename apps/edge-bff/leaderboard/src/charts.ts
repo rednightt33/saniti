@@ -111,9 +111,11 @@ export function drawScatter(host: HTMLElement, o: ScatterSpec) {
     P = o.dots.filter(d => full || (d.x >= z.x0 && d.x <= z.x1 && d.y >= z.y0 && d.y <= z.y1)).map(d => ({ ...d, px: X(Math.max(z.x0, Math.min(z.x1, d.x))), py: Y(Math.max(z.y0, Math.min(z.y1, d.y))) }));
     const order = (d: Dot) => (d.tone === 'mute' ? 0 : 1);
     for (const d of P.slice().sort((a, b) => order(a) - order(b))) s += `<circle class="dt ${d.tone}" data-t="${esc(d.t)}" cx="${d.px.toFixed(1)}" cy="${d.py.toFixed(1)}" r="${d.r.toFixed(1)}"/>`;
-    // labels: the marked dots, then (zoomed in) the dots in view, never over another label
+    // labels: the marked dots, then (zoomed in) every dot in view, never over another label (UD169, the user 2026-12-09:
+    // "zoom in seharusnya reveal zoomed in tickers": the grey dots get their ticker too, the marked and the larger first)
     const boxes: Box[] = [];
-    const want = full ? P.filter(d => d.label) : P.filter(d => d.label || d.tone !== 'mute').slice(0, 40);
+    const rank = (d: Dot) => (d.label ? 2 : 0) + (d.tone !== 'mute' ? 1 : 0);
+    const want = full ? P.filter(d => d.label) : P.slice().sort((a, b) => rank(b) - rank(a) || b.r - a.r).slice(0, 120);
     for (const d of want) {
       const b = placeLabel(d.px, d.py, d.r, textW(d.t, 10.5, 600) + 2, { L, R: L + iw, T, B: T + ih }, boxes); if (!b) continue;
       boxes.push(b); s += `<text class="lbl" data-t="${esc(d.t)}" x="${b[0].toFixed(1)}" y="${(b[1] + 9).toFixed(1)}">${esc(d.t)}</text>`;
@@ -256,20 +258,28 @@ export function drawSessions(host: HTMLElement, o: SessSpec) {
     host.insertAdjacentHTML('afterbegin', s + '</svg>');
     svg = host.querySelector(':scope > svg') as SVGSVGElement; ax = axHover(svg, [L, L + iw]);
   }
-  function hover(mx: number) {
-    const i = sessAt(mx, L, iw, z.x0, z.x1, n), x = X(i + 0.5); last = mx;
+  let lastY: number | null = null;
+  function hover(mx: number, my: number | null = lastY) {
+    const i = sessAt(mx, L, iw, z.x0, z.x1, n), x = X(i + 0.5); last = mx; lastY = my;
     const rows = [...o.bars.map(b => [b.name, fin(b.v[i]) ? o.barFmt(b.v[i] as number) : '—', fin(b.v[i]) ? cls(b.v[i]) : '', b.color]), ...(o.right ? [[o.right.name, fin(o.right.v[i]) ? o.right.fmt(o.right.v[i] as number) : '—', '', o.right.color]] : []), ...(o.extra ? [[o.extra.name, fin(o.extra.v[i]) ? o.extra.fmt(o.extra.v[i] as number) : '—', '', o.extra.color]] : [])];
-    ax?.show({ lines: [[x, T, x, T + ih]], chips: [{ ax: 'x', x, y: T + ih + 15, a: 'middle', t: dShort(o.dates[i]) }] });
+    // UD167 (the user 2026-12-09: "label nilai di sumbu Y saat hover"): a horizontal line at the pointer with its value on
+    // the left axis (and on the right axis when the chart has one), as the date's chip on the X axis
+    const yIn = my !== null && my >= T && my <= T + ih, yv = yIn ? z.y0 + ((T + ih - (my as number)) / ih) * (z.y1 - z.y0) : 0;
+    const rv = yIn && o.right && rr ? (z.r0 as number) + ((T + ih - (my as number)) / ih) * ((z.r1 as number) - (z.r0 as number)) : null;
+    ax?.show({ lines: [[x, T, x, T + ih], ...(yIn ? [[L, my as number, L + iw, my as number] as [number, number, number, number]] : [])],
+      chips: [{ ax: 'x', x, y: T + ih + 15, a: 'middle', t: dShort(o.dates[i]) },
+        ...(yIn ? [{ ax: 'yl' as const, x: L - 6, y: (my as number) + 3.5, a: 'end' as const, t: rpAxis(yv) }] : []),
+        ...(rv !== null && o.right ? [{ ax: 'yr' as const, x: L + iw + 6, y: (my as number) + 3.5, a: 'start' as const, t: o.right.fmt(rv) }] : [])] });
     if (!tip) return;
     tip.innerHTML = `<span class="d">${esc(dDay(o.dates[i]))}</span>${rows.map(([a, b, c, col]) => `<div class="r"><span>${col && !stacked && a === o.bars[0]?.name && o.bars.length === 1 ? '' : `<i style="background:${col}"></i>`}${esc(a)}</span><b class="${c}">${esc(b)}</b></div>`).join('')}`;
     tip.hidden = false; const tw = tip.offsetWidth; tip.style.left = Math.max(0, Math.min(w - tw, x > w / 2 ? x - tw - 10 : x + 10)) + 'px'; tip.style.top = T + 'px';
   }
-  const leave = () => { last = null; ax?.hide(); if (tip) tip.hidden = true };
+  const leave = () => { last = null; lastY = null; ax?.hide(); if (tip) tip.hidden = true };
   paint();
   dateZoom(host, {
     view: () => ({ z, F }), svg: () => svg, plot: () => ({ L, R: L + iw, T, B: T + ih }), min: { x: 4 }, reset: W.resetZoom,
     paint: () => { paint(); if (last !== null) hover(last) },
-    hover: mx => { hover(mx) },
+    hover: (mx, my) => { hover(mx, my) },
     leave,
   });
 }

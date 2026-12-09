@@ -68,12 +68,17 @@ describe('J04: a box cut by its room ends under a whole row', () => {
     expect(wholeRows(160, m, 150)).toBe(150);                                // 88: three whole rows and 10 px of the fourth
     expect(wholeRows(160, m, 151)).toBe(160);                                // ... unless that leaves less than the least height
   });
-  it('the pane cap and the narrow cap end on a whole row too (defaultSpot)', () => {
-    const wide = defaultSpot({ W:956, H:508, axis:60, top:186, paneB:448, w:388, m, userH:null, narrow:false, others:[] });
+  it('the chart-area cap and the narrow cap end on a whole row too (defaultSpot)', () => {
+    // UD171: the room is the chart area's (H), not the price pane's: 450 - 8 - 186 = 256 cuts the 284 px box to whole rows
+    const wide = defaultSpot({ W:956, H:450, axis:60, top:186, paneB:400, w:388, m, userH:null, narrow:false, others:[] });
     expect(m.rows.includes(wide.h - m.chrome)).toBe(true);
     const phone = defaultSpot({ W:390, H:433, axis:0, top:300, paneB:425, w:374, m, userH:null, narrow:true, others:[] });
     expect(m.rows.includes(phone.h - m.chrome)).toBe(true);
     expect(phone.y + phone.h).toBe(433 - BOX_M);
+  });
+  it('UD171: a box taller than the room left in the price pane takes its whole height when the chart area has room', () => {
+    const r = defaultSpot({ W:956, H:600, axis:60, top:186, paneB:330, w:388, m, userH:null, narrow:false, others:[] });
+    expect(r.h).toBe(m.natural);
   });
   it('a height the user gave is kept (no snap)', () => {
     const r = defaultSpot({ W:956, H:508, axis:60, top:186, paneB:448, w:388, m, userH:203, narrow:false, others:[] });

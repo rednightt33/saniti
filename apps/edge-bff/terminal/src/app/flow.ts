@@ -59,6 +59,11 @@ export function initFlow(ctx: Ctx) {
   const normInvestor = (s: string) => /foreign|asing/i.test(s) ? 'Foreign' : 'Domestic';
 
   ctx.COMBOS = ctx.M.combos;
+  /* UD166: the brokers' names and classes for the code lists (a list opened before they arrive shows codes only) */
+  let brokerInfo: Record<string, { name: string; cls: string | null }> = {};
+  ctx.M.brokerInfo?.then((v: typeof brokerInfo) => { brokerInfo = v || {} }, () => {});
+  const CLS_KEY: Record<string, string> = { 'Institutional-heavy':'inst', 'Retail-heavy':'ret', 'Mixed':'mixed', 'Niche':'niche' };
+  const escT = (s: string) => s.replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c] as string));
   ctx.flowSource = ctx.M.flowSource;
 
   /* ---- filter state ---- */
@@ -403,14 +408,22 @@ export function initFlow(ctx: Ctx) {
     const btn = root.querySelector('.fl-btn') as HTMLElement, pop = root.querySelector('.fl-pop') as HTMLElement, list = root.querySelector('.fl-list') as HTMLElement;
     const search = root.querySelector('.fl-search') as HTMLInputElement | null, count = root.querySelector('.fl-count') as HTMLElement;
     const api: FilterApi = { root, close(){ pop.hidden = true; btn.setAttribute('aria-expanded','false'); openPops.delete(api) }, refresh(){} };
+    /* UD166 (the user 2026-12-09: "Opsi 1 Kode + nama"): a broker code list (mono) shows each code's name and a dot of
+       its class, finds a broker by its name too, and lists the brokers chosen when it opened first (the order is kept
+       while it is open, so a tick does not move the rows) */
+    const nameOf = (id: string) => (mono ? brokerInfo[id]?.name || '' : '');
+    let first = new Set<string>();
     const visible = () => {
       const q = search ? search.value.trim().toLowerCase() : '';
-      return getOptions().filter((o: any) => !q || o.label.toLowerCase().includes(q) || o.id.toLowerCase().includes(q));
+      const opts = getOptions().filter((o: any) => !q || o.label.toLowerCase().includes(q) || o.id.toLowerCase().includes(q) || nameOf(o.id).toLowerCase().includes(q));
+      return mono && first.size ? [...opts.filter((o: any) => first.has(o.id)), ...opts.filter((o: any) => !first.has(o.id))] : opts;
     };
+    const named = (o: any) => { const n = nameOf(o.id), k = mono ? brokerInfo[o.id]?.cls : null;
+      return `${mono && Object.values(brokerInfo).some(v => v.cls) ? `<i class="fl-dot k-${CLS_KEY[k as string] || 'none'}" title="${escT(k || 'No class')}"></i>` : ''}<span>${o.label}</span>${n ? `<em class="fl-nm">${escT(n)}</em>` : ''}` };
     const renderList = () => {
       const opts = visible();
       list.innerHTML = opts.length
-        ? opts.map((o: any) => `<label class="fl-opt${mono?' mono':''}${max && !state.has(o.id) && state.size>=max?' off':''}"><input type="checkbox" value="${o.id}" ${state.has(o.id)?'checked':''} ${max && !state.has(o.id) && state.size>=max?'disabled':''}><span>${o.label}</span></label>`).join('')
+        ? opts.map((o: any) => `<label class="fl-opt${mono?' mono':''}${max && !state.has(o.id) && state.size>=max?' off':''}"${nameOf(o.id) ? ` title="${o.id} · ${escT(nameOf(o.id))}"` : ''}><input type="checkbox" value="${o.id}" ${state.has(o.id)?'checked':''} ${max && !state.has(o.id) && state.size>=max?'disabled':''}>${named(o)}</label>`).join('')
         : `<div class="fl-empty">No matches</div>`;
       count.textContent = max ? `${state.size}/${max} max` : `${state.size}/${getOptions().length}`;
     };
@@ -429,7 +442,7 @@ export function initFlow(ctx: Ctx) {
         let dy = 0; const below = innerHeight - 8 - r.top, bh = btn.getBoundingClientRect(), above = bh.top - 8;
         if(r.bottom > innerHeight - 8) { if(above > below) { const h = Math.min(r.height, above); pop.style.maxHeight = h + 'px'; dy = -(r.top - bh.top) - h - 4 } else pop.style.maxHeight = Math.max(120, below) + 'px' }
         if(dx || dy) pop.style.translate = `${Math.round(dx)}px ${Math.round(dy)}px` }
-      if(open){ openPops.add(api); renderList(); if(search){ search.value=''; renderList() } if(float) floatAt(); search?.focus() } else openPops.delete(api);
+      if(open){ first = new Set(state); pop.classList.toggle('fl-br', mono && Object.keys(brokerInfo).length > 0); openPops.add(api); renderList(); if(search){ search.value=''; renderList() } if(float) floatAt(); search?.focus() } else openPops.delete(api);
     };
     /* user 2026-12-07 (a settings dialog's broker list opened inside the dialog's scrolling body: two rows seen, the rest cut
        off): with `float` the list is fixed over the page, under its button (above it when there is more room there; in the

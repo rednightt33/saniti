@@ -36,7 +36,9 @@ svg{flex:none}
 .tabs{margin-bottom:12px}
 .tabs button{display:inline-flex;align-items:center;gap:6px}
 .tb{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:10px 16px;margin-bottom:16px;z-index:6}
-@media (min-width:900px){.tb{position:sticky;top:-20px}}
+/* UD168 (the user 2026-12-09: "ketika scroll down tidak ada padding abu2 seperti yang exist"): the stuck bar keeps the page's
+   grey band around it (a spread of the page's background, as Broker P&L's frozen bar), so the cards scroll under the band */
+@media (min-width:900px){.tb{position:sticky;top:-20px;box-shadow:0 0 0 16px var(--bg)}}
 .tb .g,.fw-k .g{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .plab{font-size:var(--fs-12);color:var(--text-3)}
 .tb .seg button.on,.tb .seg button[aria-pressed="true"]{background:var(--text);color:var(--surface);box-shadow:none}

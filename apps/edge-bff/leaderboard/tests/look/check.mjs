@@ -355,7 +355,9 @@ await step('C1 the per-session charts hover and zoom (E02): p1, b1, the sp-net a
   await open(); await tab('who');
   await hoverAt('#ss-p1 svg');
   must(!(await page.locator('#ss-p1 .ctip').isHidden()) && /\w{3} \d+ \w{3}/.test(await text('#ss-p1 .ctip')), 'p1: no tooltip on hover');
-  must(await count('#ss-p1 svg .axh line') === 1 && await count('#ss-p1 svg .axh .axc') === 1, 'p1: no crosshair or date chip');
+  // UD167 (the user 2026-12-09): a horizontal line and the value chips on the Y axes join the date's line and chip
+  must(await count('#ss-p1 svg .axh line') === 2 && await count('#ss-p1 svg .axh .axc') >= 2, 'p1: no crosshair, date chip or Y value chip');
+  must(await page.evaluate(() => [...document.querySelectorAll('#ss-p1 svg .axh .axc')].some(t => t.getAttribute('text-anchor') === 'end' && /Rp|T|B|M|0/.test(t.textContent))), 'p1: no value chip on the left axis');
   const x0 = await page.locator('#ss-p1 text[data-ax=x]').allTextContents();
   await page.mouse.wheel(0, -400); await settle(300);
   must(!(await page.locator('#ss-p1 .zrs').isHidden()), 'p1: the wheel did not zoom (no Reset zoom)');
