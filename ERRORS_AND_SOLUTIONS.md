@@ -8936,7 +8936,7 @@ in its staleness check.
 - **Status:** FIXED (a verification script; no deploy).
 - **Lesson:** a change of an answer's shape lists the scripts that read it (grep the field) in the same commit.
 
-### M626 — The Broker P&L bundle test refused UD162's class name "Institutional-heavy" as the dropped Client filter (2026-12-08; caught on the session branch by CI, before `main`; fixed in `669eb6e5`)
+### M626 — The Broker P&L bundle test refused UD162's class name "Institutional-heavy" as the dropped Client filter (2026-12-08; caught by CI before `main`; fixed in `669eb6e5`, on the beta since 2026-12-08 (`3ee3914e`))
 
 - **Symptom:** CI edge-bff-pages on `cab86e9a`: `apps/edge-bff/broker_pnl/tests/bundle.test.mjs` "no Client filter" failed:
   the production bundle matched `/Institution|Individual|clientType/`. The records job failed the same run: M624 cited a
