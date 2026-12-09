@@ -19561,6 +19561,54 @@
    "tested_out_by": "none",
    "evidence": "ERRORS_AND_SOLUTIONS.md M625; apps/edge-bff/shared/html-text.ts",
    "from": "fix"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-TERMINAL-INV-UI",
+   "runs_on": "branch",
+   "key": "feature/ud166-ud171",
+   "status": "to_check",
+   "from": "feature",
+   "area": "Fitur: daftar kode broker bernama, A pudar, kotak pas, label Y, label zoom (UD166-UD171)",
+   "finding_id": "UD166-UD171",
+   "errors": [],
+   "recheck_action": "",
+   "title": "Terminal broker code lists with names, class dots and the chosen first (UD166); the faded A that gives a kept broker back to Auto-pick (UD170); boxes as tall as their rows to the chart area (UD171); Leaderboard Y value chip (UD167), stuck toolbar band (UD168), zoomed scatter labels (UD169); Broker P&L depth labels on faint dots (UD169)",
+   "finding": "Terminal at 1440, 1280 and 390 px: every broker code list (FL settings of FL01-FL56 with brokers, FL34/FL56 class defaults, the FL pane strip, Loaders, Broker Inventory and the pop-out) shows names and class dots, the chosen first, finds by name, fits the window; the A: keep, faded, give back, reload keeps the mark, a removal or a manual add clears it; a box with a short price pane takes its rows. Leaderboard: the Y chips on every per-session chart (left and right axes), the stuck toolbar band in light and dark, zoomed scatters label the dots in view without overlap. Broker P&L: the depth card and window label faint dots without covering the top N. Collateral: the three pages look checks, terminal vitest, box placement and inventory tests.",
+   "fix_commits": [
+    "9d09ce5c"
+   ],
+   "fix_note": "apps/edge-bff/terminal (src/app/flow.ts, boxPlace.ts, broker.ts, flowIndicators.ts, indicators.ts, popout.ts, data/invPick.ts, live.ts, types.ts, styles), apps/edge-bff/leaderboard (src/charts.ts, styles), apps/edge-bff/broker_pnl (src/cards.ts, styles)",
+   "author_test": "terminal vitest 1276, look_check11 PASS; leaderboard vitest 88, look C1, F6b; broker_pnl vitest 156, look SC1, SC2, Z1, Z2, WF3, WK1",
+   "evidence": "EXEC.md register UD166-UD171"
+  },
+  {
+   "key": "errors/M628",
+   "execution": "EXEC-TERMINAL-INV-UI",
+   "area": "Terminal: tinggi kotak",
+   "run": "",
+   "finding_id": "M628",
+   "title": "Terminal Loaders box opened with its last row cut while the price pane was short",
+   "finding": "ERRORS M628 symptom: the user (2026-12-09, SS): the Loaders box shows 2 of its 3 sellers and a scroll bar on opening.",
+   "errors": [
+    "M628"
+   ],
+   "fix_commits": [
+    "9d09ce5c"
+   ],
+   "fix_note": "boxPlace.ts capAt: the chart area foot instead of the price pane",
+   "runs_on": "branch",
+   "author_test": "tests/data/box_place.test.ts; look_check11 PASS",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "A layout with two or more Flow panes under a short price pane: Loaders, FL52 and FL51 boxes open with every row; a box that fills the chart area scrolls.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M628",
+   "from": "fix"
   }
  ]
 }

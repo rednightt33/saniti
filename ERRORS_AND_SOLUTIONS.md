@@ -8910,6 +8910,19 @@ in its staleness check.
   line 610. Fourth recurrence: a script that moves the pointers by each file's line diff (the one used here, in the
   session's scratchpad) is proposed to the user (M585).
 
+### M628 — Terminal Loaders box opened with its last row cut while the price pane was short (2026-12-09; fixed in `9d09ce5c`, on the branch; tested by its author only)
+
+- **Symptom:** the user (2026-12-09, SS): the Loaders box shows 2 of its 3 sellers and a scroll bar on opening ("loaders
+  belum auto fit").
+- **Root cause (verified in code, not reproduced with the user's layout):** a box's default height is its rows' height capped
+  at the room left in the price pane (`apps/edge-bff/terminal/src/app/boxPlace.ts` `capAt`, `paneB - y`, the user's choice of
+  2026-12-07); with Flow panes under the chart the price pane is short and the cap cuts the box to whole rows. **Class:**
+  every Terminal box placed by default (Loaders, Broker Inventory FL52, FL51 and the other boxes of `defaultSpot`).
+- **Solution (UD171):** the cap is the chart area's foot (`H - BOX_M - y`): the box floats over the lower panes when the
+  price pane is shorter than its rows and scrolls only when the chart area has no room. `tests/data/box_place.test.ts`
+  (the chart-area cap; a box taller than the pane's room takes its whole height); the Terminal look check passes.
+- **Status:** FIXED on the branch (`9d09ce5c`), not deployed; tested by its author only.
+
 ### M627 — The Broker P&L beta check read a refusal's code from `reason`, which holds the sentence for the person since 2026-12-07 (2026-12-08; fixed in the records commit of the 2026-12-08 deploy)
 
 - **Symptom:** `verification/broker_pnl/beta_check.py` after the beta deploy of `3ee3914e`: "custom of 64 sessions 400 ...:
