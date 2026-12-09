@@ -825,7 +825,8 @@ INTRADAY_XSECTION = {
                     'rows': 1_347_896, 'as_of': '2026-12-04'},
     'intraday-1h': {'key': f'v1/xsection/intraday-1h.{SHA_1H[:16]}.json.gz', 'sha256': SHA_1H, 'bytes': 11_000_000,
                     'rows': 1_332_210, 'as_of': '2026-12-04'}}
-INTRADAY = {'5m': {'through': '2026-12-04', 'bars_per_year': 15976}, '1h': {'through': '2026-12-04', 'bars_per_year': 1765}}
+INTRADAY = {'5m': {'through': '2026-12-04', 'bars_per_year': 15976, 'window_bars': 1500},
+            '1h': {'through': '2026-12-04', 'bars_per_year': 1765, 'window_bars': 1500}}
 
 
 def test_state_serves_the_intraday_field_and_xsection_grants_the_intraday_files():
@@ -856,16 +857,19 @@ def test_intraday_index_keeps_only_well_formed_entries():
     from app.bucket import intraday_index
     assert intraday_index(None) is None and intraday_index(['5m']) is None and intraday_index({}) == {}
     assert intraday_index({'5m': {**INTRADAY['5m'], 'extra': 1}}) == {'5m': INTRADAY['5m']}
-    assert intraday_index({'5m': {}}) == {'5m': {'through': None, 'bars_per_year': None}}   # the file, no metadata
+    assert intraday_index({'5m': {}}) == {'5m': {'through': None, 'bars_per_year': None, 'window_bars': None}}   # no metadata
     refused = {'5M': INTRADAY['5m'], '1d': INTRADAY['5m'], '1234m': INTRADAY['5m'], 'intraday-5m': INTRADAY['5m'],
                '15m': '2026-12-04'}
     assert intraday_index(refused) == {}
-    bad = {'5m': {'through': '2026-12-04T09:00', 'bars_per_year': 0}, '1h': {'through': 20261204, 'bars_per_year': True},
-           '4h': {'through': None, 'bars_per_year': 504.5}, '15m': {'through': '2026-12-04', 'bars_per_year': '5648'}}
-    assert intraday_index(bad) == {'5m': {'through': None, 'bars_per_year': None},
-                                   '1h': {'through': None, 'bars_per_year': None},
-                                   '4h': {'through': None, 'bars_per_year': None},
-                                   '15m': {'through': '2026-12-04', 'bars_per_year': None}}
+    bad = {'5m': {'through': '2026-12-04T09:00', 'bars_per_year': 0, 'window_bars': 0},
+           '1h': {'through': 20261204, 'bars_per_year': True, 'window_bars': True},
+           '4h': {'through': None, 'bars_per_year': 504.5, 'window_bars': 1500.5},
+           '15m': {'through': '2026-12-04', 'bars_per_year': '5648', 'window_bars': '1500'}}
+    none = {'through': None, 'bars_per_year': None, 'window_bars': None}
+    assert intraday_index(bad) == {'5m': none, '1h': none, '4h': none, '15m': {**none, 'through': '2026-12-04'}}
+    # a state.json of a publisher before F3 has no window_bars: null, the rest kept
+    assert intraday_index({'5m': {'through': '2026-12-04', 'bars_per_year': 15976}}) == {
+        '5m': {'through': '2026-12-04', 'bars_per_year': 15976, 'window_bars': None}}
 
 
 def test_xsection_index_keeps_only_well_formed_entries():

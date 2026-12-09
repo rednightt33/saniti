@@ -21,7 +21,7 @@
      a preset click is a cache hit; 6.7, 6c.4). */
 import crypto from 'node:crypto';
 import zlib from 'node:zlib';
-import type { Availability, CatalogMetric, CatalogOperators, CatalogParam, CatalogPreset, CatalogResponse, Grouping, LimitEntry, Periods, RefreshState, UniverseResponse } from '../../edge-bff/screener/src/core/contract.ts';
+import type { Availability, CatalogMetric, CatalogOperators, CatalogParam, CatalogPreset, CatalogResponse, CatalogTimeframe, Grouping, LimitEntry, Periods, RefreshState, UniverseResponse } from '../../edge-bff/screener/src/core/contract.ts';
 import type { MetricDefinition, MetricsCatalog } from '../../edge-bff/screener/src/core/catalog.ts';
 import { INDICATORS, capOf, catalogIndicators } from '../../edge-bff/screener/src/core/registry.ts';
 import { availabilityMap } from '../../edge-bff/screener/src/core/validate.ts';
@@ -131,6 +131,8 @@ export interface CatalogInput {
   desc: SnapshotDesc; refresh: RefreshState; limits: Limits; metrics: MetricsCatalog;
   availability: Map<string, { availability: Availability; reason: string | null }>;
   groupings: Grouping[]; presets: CatalogPreset[];
+  /** EXEC-MULTI-TIMEFRAME F3: the intraday timeframes the publication serves (frames.ts catalogTimeframes) */
+  timeframes?: CatalogTimeframe[];
 }
 /** The sessions a flow entry reads at its defaults (flowmetrics.ts indicatorDepth on its default output); null where it
     cannot be probed. */
@@ -151,6 +153,8 @@ export function catalogDoc(c: CatalogInput): Doc {
     metrics, fundamentals, periods: c.metrics.periods as Periods, groupings: c.groupings, presets: c.presets,
     operators: catalogOperators(c.metrics),
     ...(c.desc.stockLists ? { stock_lists: c.desc.stockLists } : {}),
+    // F3: absent when the publication serves none, so a daily-only catalog's bytes are unchanged
+    ...(c.timeframes?.length ? { timeframes: c.timeframes } : {}),
   };
   return doc(body);
 }

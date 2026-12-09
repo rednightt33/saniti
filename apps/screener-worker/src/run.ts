@@ -26,14 +26,14 @@ import { METRICS_CATALOG, POINT_IN_TIME_RIGHT, SHOWN_ATTRIBUTES, flowAdminOnly }
 import { bindCondition, bindTest } from '../../edge-bff/screener/src/core/condition.ts';
 import type { BindContext } from '../../edge-bff/screener/src/core/condition.ts';
 import { series, seriesKey, tickerCalc } from '../../edge-bff/screener/src/core/metrics.ts';
-import type { ResolvedSeries, SeriesSource, Tail, TickerBars, TickerCalc } from '../../edge-bff/screener/src/core/metrics.ts';
+import type { ResolvedSeries, SeriesContext, SeriesSource, Tail, TickerBars, TickerCalc } from '../../edge-bff/screener/src/core/metrics.ts';
 import { costEstimate, costTracker } from '../../edge-bff/screener/src/core/plan.ts';
 import type { CostTracker, PlanCondition } from '../../edge-bff/screener/src/core/plan.ts';
 import { SBY_ID, SCREENER_REGISTRY } from '../../edge-bff/screener/src/core/registry.ts';
 import { CANDLE_IDS } from '../../edge-bff/backtest/src/core/candles.ts';
-import { isIntradayTf } from '../../edge-bff/backtest/src/core/timekey.ts';
-import { runScreen } from '../../edge-bff/screener/src/core/screen.ts';
-import type { ScreenEnv } from '../../edge-bff/screener/src/core/screen.ts';
+import { DAILY, isIntradayTf, tfMinutes } from '../../edge-bff/backtest/src/core/timekey.ts';
+import { conditionTf, runScreen } from '../../edge-bff/screener/src/core/screen.ts';
+import type { ScreenEnv, ScreenFrame } from '../../edge-bff/screener/src/core/screen.ts';
 import { applyUniverse } from '../../edge-bff/screener/src/core/universe.ts';
 import { FLOW_BY_ID, FLOW_PRESENCE } from '../../edge-bff/screener/src/core/flowmetrics.ts';
 import { operandReach, resolveSignal } from '../../edge-bff/screener/src/core/transforms.ts';
@@ -43,6 +43,7 @@ import { canonicalJson } from '../../edge-bff/backtest/src/core/hash.ts';
 import { TickerView, barCount, brokerCounts, brokerRowCount, flowContextOf } from './snapshot.ts';
 import { BROKER_DAY_SESSIONS } from './broker.ts';
 import type { SnapshotDesc, ThreadSnapshot } from './snapshot.ts';
+import type { FrameView } from './intraday.ts';
 import { CapabilityError, refuse, toApiError } from './errors.ts';
 import type { ErrorBody } from './errors.ts';
 
@@ -398,9 +399,21 @@ export async function normalize(definition: unknown, vctx: ValidateContext, fiel
 
 /** The result cache key (8.10, 6d.2): the snapshot, the engine and registry versions, the definition hash and the two
     options that change the answer's bytes (exhaustive counts, explain's plan), and flow_data (P4: the broker days the
-    answer was computed with; sid names it too). No owner, page or order. */
-export const resultKey = (desc: SnapshotDesc, hash: string, options: RunOptionsN, kind = 'run'): string =>
-  canonicalJson([kind, desc.sid, desc.versions.screener_engine, desc.versions.registry, desc.versions.screener_registry, desc.versions.flow_data, hash, options.exhaustive, options.explain]);
+    answer was computed with; sid names it too). No owner, page or order. EXEC-MULTI-TIMEFRAME F3: the intraday frames
+    the answer reads (timeframe -> frames.ts frameId, the file's sha256 and the session), appended only when there are
+    any, so a daily key is the key it was. */
+export const resultKey = (desc: SnapshotDesc, hash: string, options: RunOptionsN, kind = 'run', frames?: Readonly<Record<string, string>>): string =>
+  canonicalJson([kind, desc.sid, desc.versions.screener_engine, desc.versions.registry, desc.versions.screener_registry, desc.versions.flow_data, hash, options.exhaustive, options.explain,
+    ...(frames && Object.keys(frames).length ? [frames] : [])]);
+/** EXEC-MULTI-TIMEFRAME F3 (UD147 B): the intraday timeframes a screen reads, each enabled condition's (its own, else
+    the definition's base; screen.ts conditionTf), shortest first; [] for a daily screen. A preview reads the base as
+    well (its chart is on the base's bars). */
+export function definitionTimeframes(def: Pick<Definition, 'timeframe' | 'conditions'>, withBase = false): string[] {
+  const s = new Set<string>();
+  for (const c of def.conditions) if (c.enabled) { const tf = conditionTf(def, c); if (tf !== DAILY) s.add(tf) }
+  if (withBase && def.timeframe && def.timeframe !== DAILY) s.add(def.timeframe);
+  return [...s].sort((a, b) => tfMinutes(a) - tfMinutes(b));
+}
 
 /* ---- cost (6.10 "Counts and budget") ------------------------------------------------------------------------- */
 
@@ -531,9 +544,14 @@ export const predictMs = (tracker: CostTracker, r: Pick<ResolvedSeries, 'ref' | 
 
 /** The parts of a held snapshot the estimate reads. */
 export interface CostView { desc: SnapshotDesc; pinned: Set<string>; position: Map<string, number>; index: TickerBars }
+/** EXEC-MULTI-TIMEFRAME F3: an intraday frame as the estimate reads it (frames.ts HeldFrame): its IHSG bars (a
+    condition on it is bound with them, as screen.ts binds it) and its mean bars per stock. */
+export interface FrameCost { index: TickerBars | undefined; avgBars: number }
 export interface Estimate { needed_ms: number; costliest: string | null; perTicker: number; eligible: number; s0_ms: number }
-/** The worst case of a definition on its S0 survivors (header). `only`: one ticker (a preview). */
-export function estimateCost(def: Definition, held: CostView, tracker: CostTracker, env: { capBudgetMs: number; withinMax: number }, only?: string): Estimate {
+/** The worst case of a definition on its S0 survivors (header). `only`: one ticker (a preview). EXEC-MULTI-TIMEFRAME
+    F3: a condition on an intraday timeframe is bound and costed on its frame (`frames`, by timeframe): its series are
+    never pre-warmed (stage S3), each predicted over the frame's mean bars per stock. */
+export function estimateCost(def: Definition, held: CostView, tracker: CostTracker, env: { capBudgetMs: number; withinMax: number }, only?: string, frames?: ReadonlyMap<string, FrameCost>): Estimate {
   const t0 = performance.now();
   const u = only === undefined ? applyUniverse(held.desc.rows, def.universe) : null;
   const survivors = only === undefined ? (u as ReturnType<typeof applyUniverse>).eligible.map(r => r.ticker) : [only];
@@ -550,12 +568,16 @@ export function estimateCost(def: Definition, held: CostView, tracker: CostTrack
   let readsFlow = false;
   const conds: PlanCondition[] = def.conditions.flatMap((c, k) => {
     if (!c.enabled) return [];
-    const b = bindCondition(c, `definition.conditions[${k}]`, ctx);
-    const stage = b.xsection ? 'S1' : b.universeAttr !== null || b.series.every(pinned) ? 'S2' : 'S3';
+    const tf = conditionTf(def, c), fr = tf === DAILY ? null : frames?.get(tf);
+    if (tf !== DAILY && !fr) throw refuse('METRIC_UNAVAILABLE', `definition.conditions[${k}].timeframe: the ${tf} bars are not loaded on this replica; run the screen again, or choose daily.`, `definition.conditions[${k}].timeframe`,
+      { metric: 'timeframe', timeframe: tf, availability: 'REQUIRES_DATA', reason: `The ${tf} bars are not loaded.` });
+    const b = bindCondition(c, `definition.conditions[${k}]`, fr ? { ...ctx, index: fr.index } : ctx);
+    const on = (r: ResolvedSeries) => r.kind === 'price' || (!fr && pinned(r));       // a frame's series are never pre-warmed
+    const stage = b.xsection ? 'S1' : b.universeAttr !== null || b.series.every(on) ? 'S2' : 'S3';
     // a rank across stocks (S1, operator 11) computes its series on every survivor: costed as screen.ts does
     const computes = stage === 'S3' || !!b.xsection?.rankOf;
     if (computes && b.readsFlow) readsFlow = true;
-    const predictedMs = computes ? b.series.filter(r => !pinned(r)).reduce((ms, r) => ms + predictMs(tracker, r, avg, sessions, avgRows), 0) : 0;
+    const predictedMs = computes ? b.series.filter(r => !on(r)).reduce((ms, r) => ms + (fr ? predictMs(tracker, r, fr.avgBars, sessions) : predictMs(tracker, r, avg, sessions, avgRows)), 0) : 0;
     return [{ id: c.id, stage, predictedMs, evaluate: () => { throw new Error('estimate only') } }];
   });
   const est = costEstimate(conds, survivors.length);
@@ -598,7 +620,7 @@ export interface Measured { pinned_hits: number; lru_hits: number; computed: num
     and Calc made on first use, missingInput from the snapshot's mask), so a screen of pre-warmed series is lookups
     only; the LRU of views is touched on every use and releases what falls out of it (CALC_KEEP). Each resolved
     series' cache key is computed once per request. */
-export function screenEnv(snap: ThreadSnapshot, env: ThreadEnv, cancelled: () => boolean, keep = CALC_KEEP): { env: ScreenEnv; measured: Measured; calc(ticker: string): TickerCalc | undefined } {
+export function screenEnv(snap: ThreadSnapshot, env: ThreadEnv, cancelled: () => boolean, keep = CALC_KEEP, frames?: ReadonlyMap<string, FrameView>): { env: ScreenEnv; measured: Measured; calc(ticker: string): TickerCalc | undefined; frameCalc(tf: string, ticker: string): TickerCalc | undefined } {
   const calcs = new Map<string, TickerView>();
   const measured: Measured = { pinned_hits: 0, lru_hits: 0, computed: 0, reused: 0, observe: new Map() };
   const sctx = { versions: snap.dv, tailLength: snap.desc.tailLength, cache: snap.cache };
@@ -625,30 +647,65 @@ export function screenEnv(snap: ThreadSnapshot, env: ThreadEnv, cancelled: () =>
     o.ms += Math.max(0, ms); o.series += n;
     bars.forEach((b, k) => { o.bars[k] += b });
   };
+  /** one series of a ticker through the one series() path, on the snapshot (ctx sctx) or on a frame (its own data
+      version, the same LRU); `lru`: the view's key in the request's LRU of views */
+  const seriesOn = (ctx: SeriesContext, key: string, r: ResolvedSeries, t: TickerBars, lru: string): { tail: Tail; source: SeriesSource } => {
+    const hit = snap.cache.get(key, t.ticker);
+    if (hit) { if (hit.pinned) measured.pinned_hits++; else measured.lru_hits++; return { tail: hit.tail, source: hit.pinned ? 'precomputed' : 'dynamic' } }
+    if (t instanceof TickerView) touch(lru, t);
+    const tc = t instanceof TickerView || (t as TickerCalc).calc ? t as TickerCalc : tickerCalc(t);
+    snap.reuse.begin();
+    const c0 = snap.contexts.ms, r0 = snap.contexts.rows, n0 = snap.contexts.built;
+    const t0 = performance.now(), out = series(ctx, tc, r), ms = performance.now() - t0;
+    measured.computed++;
+    // the window's context this series built (once per view): its own cost, observed on its own
+    if (snap.contexts.built > n0) record([{ ...CONTEXT_UNIT }], snap.contexts.ms - c0, [snap.contexts.rows - r0], snap.contexts.built - n0);
+    // QA unit B, QA4: every series computed cold teaches the cost model, whatever the number of its kernels (one that
+    // read a memo entry of an earlier series did less than its units say: not observed)
+    if (snap.reuse.reused) { measured.reused++; return out }
+    const units = costUnits(r.ref, sessions, r.flowReach);
+    if (!units.length) return out;
+    const f = t instanceof TickerView ? t.flowSize : NO_FLOW;
+    record(units, ms - (snap.contexts.ms - c0), units.map(u => unitBars(u, t.dates.length, f)), 1);
+    return out;
+  };
+  /* EXEC-MULTI-TIMEFRAME F3: each intraday frame the task holds as screen.ts reads it (ScreenFrame): a stock's view on
+     the frame (kept in the request's LRU of views under timeframe + ticker), its series in the snapshot's series LRU
+     under the frame's own data version (the file's sha256: never a daily entry, never pinned), IHSG's bars of the frame,
+     the window start (UD151 A), evaluated at session E (the frame holds no bar after it) */
+  const frameCalc = (tf: string, ticker: string): TickerView | undefined => {
+    const fv = frames?.get(tf);
+    if (!fv) return undefined;
+    const k = `${tf}\u0000${ticker}`, c = calcs.get(k) ?? fv.view(ticker, snap.reuse);
+    if (c) touch(k, c);
+    return c;
+  };
+  const screenFrames = new Map<string, ScreenFrame>();
+  const frame = (tf: string): ScreenFrame | undefined => {
+    const known = screenFrames.get(tf);
+    if (known) return known;
+    const fv = frames?.get(tf);
+    if (!fv) return undefined;
+    const ctx: SeriesContext = { versions: fv.dv, tailLength: snap.desc.tailLength, cache: snap.cache };
+    const fkeys = new WeakMap<ResolvedSeries, string>();
+    const fkeyOf = (r: ResolvedSeries): string => { let k = fkeys.get(r); if (k === undefined) fkeys.set(r, k = seriesKey(fv.dv, r)); return k };
+    const f: ScreenFrame = {
+      timeframe: tf, evaluationDate: snap.desc.data.evaluation_date, avgBars: fv.avgBars,
+      bars: ticker => frameCalc(tf, ticker),
+      series: (r, t) => seriesOn(ctx, fkeyOf(r), r, t, `${tf}\u0000${t.ticker}`),
+      windowStart: ticker => fv.windowStart(ticker),
+      predictMs: (r, bars) => predictMs(threadTracker, r, bars, sessions),
+      ...(fv.index ? { index: fv.index } : {}),
+    };
+    screenFrames.set(tf, f);
+    return f;
+  };
   const screen: ScreenEnv = {
     capBudgetMs: env.capBudgetMs, index: snap.ihsg, withinMax: env.withinMax, catalog: METRICS_CATALOG, flow,
     evaluationDate: snap.desc.data.evaluation_date, rows: snap.desc.rows, ihsgCalendar: snap.ihsgCalendar,
     bars: ticker => calc(ticker),
-    series(r: ResolvedSeries, t: TickerBars): { tail: Tail; source: SeriesSource } {
-      const hit = snap.cache.get(keyOf(r), t.ticker);
-      if (hit) { if (hit.pinned) measured.pinned_hits++; else measured.lru_hits++; return { tail: hit.tail, source: hit.pinned ? 'precomputed' : 'dynamic' } }
-      if (t instanceof TickerView) touch(t.ticker, t);
-      const tc = t instanceof TickerView || (t as TickerCalc).calc ? t as TickerCalc : tickerCalc(t);
-      snap.reuse.begin();
-      const c0 = snap.contexts.ms, r0 = snap.contexts.rows, n0 = snap.contexts.built;
-      const t0 = performance.now(), out = series(sctx, tc, r), ms = performance.now() - t0;
-      measured.computed++;
-      // the window's context this series built (once per view): its own cost, observed on its own
-      if (snap.contexts.built > n0) record([{ ...CONTEXT_UNIT }], snap.contexts.ms - c0, [snap.contexts.rows - r0], snap.contexts.built - n0);
-      // QA unit B, QA4: every series computed cold teaches the cost model, whatever the number of its kernels (one that
-      // read a memo entry of an earlier series did less than its units say: not observed)
-      if (snap.reuse.reused) { measured.reused++; return out }
-      const units = costUnits(r.ref, sessions, r.flowReach);
-      if (!units.length) return out;
-      const f = t instanceof TickerView ? t.flowSize : NO_FLOW;
-      record(units, ms - (snap.contexts.ms - c0), units.map(u => unitBars(u, t.dates.length, f)), 1);
-      return out;
-    },
+    series: (r: ResolvedSeries, t: TickerBars) => seriesOn(sctx, keyOf(r), r, t, t.ticker),
+    frame,
     // EXEC-PRICE-DISTORTION D-5: the ticker's actions in the broker window whose lots are not on one basis (snapshot.ts)
     flowBasisDates: ticker => snap.desc.flowBasis?.[ticker] ?? [],
     isPrewarmed: r => snap.pinned.has(keyOf(r)),
@@ -657,7 +714,7 @@ export function screenEnv(snap: ThreadSnapshot, env: ThreadEnv, cancelled: () =>
     cacheHits: () => measured.pinned_hits + measured.lru_hits,
     cancelled,
   };
-  return { env: screen, measured, calc };
+  return { env: screen, measured, calc, frameCalc };
 }
 /** The thread's own cost model orders S3 only (the budget was checked on the main thread with the measured one). */
 const threadTracker = newCostTracker();
@@ -668,9 +725,12 @@ export interface RunTask {
   queue_ms: number; s0_ms: number;
   /** the answer's blocks, from the main thread (published_at advances without a new snapshot, 6d.2) */
   versions: Omit<Versions, 'definition_hash'>; data: Omit<DataStatus, 'refresh'>;
+  /** EXEC-MULTI-TIMEFRAME F3: the intraday frames the screen reads, timeframe -> frames.ts frameKey (held while it runs) */
+  frames?: Record<string, string>;
 }
-/** POST /v1/counts as one job: each definition's match and near counts (8.6), one after the other on one thread. */
-export interface CountsTask { kind: 'counts_list'; sid: string; items: { item_id: string; definition: Definition; hash: string }[] }
+/** POST /v1/counts as one job: each definition's match and near counts (8.6), one after the other on one thread
+    (frames: every intraday frame any of them reads). */
+export interface CountsTask { kind: 'counts_list'; sid: string; items: { item_id: string; definition: Definition; hash: string }[]; frames?: Record<string, string> }
 export type CountsEntryOut = { item_id: string; match_count: number; near_count: number; busy_ms: number } | { item_id: string; error: { code: string; field?: string; message?: string; details?: Record<string, unknown> } };
 /** The counts answer's entries, one per requested definition in request order (contract.ts CountsEntry[]): its cached
     counts or its refusal (`settled[k]`, null while it waits for the thread), else the thread's answer for its item_id
@@ -698,9 +758,9 @@ export interface RunOutcome {
 /** One screen (or one definition's counts) on a snapshot, through core runScreen; `cancelled` is checked between
     tickers (plan.ts). The plan is always asked for (it names the stages and survivors the log explains) and left out of
     the answer unless options.explain. */
-export function runTask(task: RunTask, snap: ThreadSnapshot, env: ThreadEnv, cancelled: () => boolean): RunOutcome {
+export function runTask(task: RunTask, snap: ThreadSnapshot, env: ThreadEnv, cancelled: () => boolean, frames?: ReadonlyMap<string, FrameView>): RunOutcome {
   const t0 = performance.now();
-  const s = screenEnv(snap, env, cancelled);
+  const s = screenEnv(snap, env, cancelled, CALC_KEEP, frames);
   const r = runScreen(task.definition, s.env, { exhaustive: task.options.exhaustive, explain: true });
   const busy = () => Math.round(performance.now() - t0);
   const log: RunLog = {

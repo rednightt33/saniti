@@ -2049,7 +2049,8 @@ class Publisher:
         and loses its stamp, so the next daily run builds it again."""
         raw = state.get('intraday') if isinstance(state.get('intraday'), dict) else {}
         stamps = state.get('intraday_xsection_stamps') if isinstance(state.get('intraday_xsection_stamps'), dict) else {}
-        self.intraday_state = {tf: {'through': e.get('through'), 'bars_per_year': e.get('bars_per_year')}
+        self.intraday_state = {tf: {'through': e.get('through'), 'bars_per_year': e.get('bars_per_year'),
+                                    'window_bars': e.get('window_bars')}
                                for tf, e in raw.items() if isinstance(e, dict) and intraday_xsection_name(tf) in self.xsection}
         self.intraday_stamps = {tf: s for tf, s in stamps.items() if tf in self.intraday_state}
         if mode not in INTRADAY_XSECTION_REBUILT_BY or not timeframes:
@@ -2080,7 +2081,9 @@ class Publisher:
                     kept=self.xsection.get(name, {}).get('key'))
                 continue
             self.xsection[name] = entry
-            self.intraday_state[tf] = {'through': entry['as_of'], 'bars_per_year': timeframes[tf]['bars_per_year']}
+            # EXEC-MULTI-TIMEFRAME F3: window_bars too, the bars per ticker the file holds (the Screener's catalog names it)
+            self.intraday_state[tf] = {'through': entry['as_of'], 'bars_per_year': timeframes[tf]['bars_per_year'],
+                                       'window_bars': INTRADAY_XSECTION_BARS}
             self.intraday_stamps[tf] = new_stamps[tf]
 
     # ---- broker day files (EXEC-SCREENER-FLOW-CANDLES P4, user 2026-11-07; P4_BROKER_DAYS.md section 2) ---------------

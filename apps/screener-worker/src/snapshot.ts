@@ -91,7 +91,11 @@ export interface IndexEntry { key: string; sha256: string; bytes: number; rows: 
 export interface PublicationState {
   finished_at: string; price_through: string | null; broker_through: string | null; broker_behind_sessions: number | null;
   xsection: Record<string, IndexEntry> | null;
+  /** EXEC-MULTI-TIMEFRAME F3: state.json `intraday` (terminal-api bucket.py intraday_index), per intraday-{tf} file its
+      newest session, bars a year and window; absent or null before the publisher writes it */
+  intraday?: Record<string, IntradayMeta> | null;
 }
+export interface IntradayMeta { through: string | null; bars_per_year: number | null; window_bars: number | null }
 /** One entry of the price file's `tickers` list. */
 export interface TickerEntry { t: string; pack_sha256: string; first: string; last: string; rows: number }
 

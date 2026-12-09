@@ -15,11 +15,13 @@
      holds its whole history, no remark.
    - FrameView (a compute thread): a ticker's bars as the core reads them (snapshot.ts TickerView over the frame's
      buffers, each ticker's keys made on its first request and kept for the frame's life on the thread).
+   - frames.ts (the main thread) loads a frame on a builder thread when a request reads its timeframe, installs it on
+     every compute thread and releases it (UD152, UD153 A).
    Nothing here is pre-warmed: a frame's series are computed for the request and kept in the thread's series LRU. */
 import { DataError, intradaySeries } from '../../edge-bff/backtest/src/core/datafile.ts';
 import type { Columnar } from '../../edge-bff/backtest/src/core/datafile.ts';
 import { dayOf, isIntradayTf } from '../../edge-bff/backtest/src/core/timekey.ts';
-import type { DataVersions, SeriesCache, TickerBars } from '../../edge-bff/screener/src/core/metrics.ts';
+import type { DataVersions, TickerBars } from '../../edge-bff/screener/src/core/metrics.ts';
 import { INDEX_TICKER, TickerView, materialize } from './snapshot.ts';
 
 /** The intraday file's name of a timeframe (publisher.py intraday_xsection_name; the state.json xsection key). */
@@ -158,37 +160,37 @@ export function buildFrame(doc: Columnar, sha256: string, through: string, known
 }
 
 /** A compute thread's view of one frame: a ticker's bars (TickerView over the shared buffers: the core's Calc, lazy
-    columns, missingInput from the frame's mask), IHSG's bars, the series cache it writes to, and the mean bars per
-    ticker (the cost model's length). The cache is the thread's one series LRU (SCREENER_CACHE_BYTES is not raised for
-    the frames; measured 2026-12-07, verification/screener/intraday_memory/RESULTS.md): an entry's key carries the
-    frame's own data version, the file's sha256 (metrics.ts seriesKey), so a daily and an intraday series of one
-    ticker never share an entry, and an intraday entry is never pinned (the LRU evicts it first). */
+    columns, missingInput from the frame's mask), IHSG's bars, the frame's data version and the mean bars per ticker (the
+    cost model's length). It holds no series cache: a request computes a frame's series into the thread's series LRU of
+    the snapshot it runs on (run.ts screenEnv; SCREENER_CACHE_BYTES is not raised for the frames, measured 2026-12-07,
+    verification/screener/intraday_memory/RESULTS.md): an entry's key carries the frame's own data version, the file's
+    sha256 (metrics.ts seriesKey), so a daily and an intraday series of one ticker never share an entry, and an intraday
+    entry is never pinned (the LRU evicts it first). */
 export class FrameView {
   readonly desc: FrameDesc;
-  readonly cache: SeriesCache;
   readonly dv: DataVersions;
   readonly index: TickerBars | undefined;
   readonly avgBars: number;
   private position = new Map<string, number>();
   private dates: (readonly string[] | undefined)[];
-  constructor(desc: FrameDesc, cache: SeriesCache, screenerEngine: string) {
+  constructor(desc: FrameDesc, screenerEngine: string) {
     this.desc = desc;
-    this.cache = cache;
     this.dv = { price_data: desc.sha256, screener_engine: screenerEngine };
     desc.tickers.forEach((t, j) => this.position.set(t, j));
     this.dates = new Array(desc.tickers.length);
     this.index = desc.index >= 0 ? materialize(desc, desc.index) : undefined;
-    this.avgBars = desc.tickers.length ? desc.stats.bars / desc.tickers.length : 0;
+    this.avgBars = frameAvgBars(desc);
   }
   has(ticker: string): boolean { return this.position.has(ticker) }
-  /** A request's view of one ticker on the frame; undefined when it has no bar here. */
-  view(ticker: string): TickerView | undefined {
+  /** A request's view of one ticker on the frame (its Calc's memo reports to `reuse`, the thread's meter of reused
+      work, as a daily view's does); undefined when it has no bar here. */
+  view(ticker: string, reuse?: ConstructorParameters<typeof TickerView>[5]): TickerView | undefined {
     const j = this.position.get(ticker);
     if (j === undefined) return undefined;
     const d = this.desc, a = d.offsets[j], n = d.offsets[j + 1] - a;
     let dates = this.dates[j];
     if (!dates) { const T = new Array<string>(n); for (let i = 0; i < n; i++) T[i] = d.dates[d.T[a + i]]; this.dates[j] = dates = T }
-    return new TickerView(d, j, dates);
+    return new TickerView(d, j, dates, undefined, undefined, reuse);
   }
   /** The ticker's first key when the window cut older bars (UD151 A), else undefined. */
   windowStart(ticker: string): string | undefined {
@@ -196,3 +198,5 @@ export class FrameView {
     return j === undefined ? undefined : this.desc.windowStart[j] ?? undefined;
   }
 }
+/** The mean bars per ticker of a frame (the cost model's length of a series computed on it). */
+export const frameAvgBars = (d: Pick<FrameDesc, 'tickers' | 'stats'>): number => d.tickers.length ? d.stats.bars / d.tickers.length : 0;

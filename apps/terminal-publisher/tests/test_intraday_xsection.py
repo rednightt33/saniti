@@ -109,8 +109,8 @@ def test_one_file_per_timeframe_with_bars_per_year_holding_the_newest_bars_of_ev
     # the failures and BEFORE_DEPTH inside the span (2026-12-02 .. 2026-12-04); a pass status and 2026-12-01 are not
     assert doc['sessions'] == {'incomplete': ['2026-12-03'], 'before_depth': ['2026-12-02']}
     assert (entry['rows'], entry['as_of']) == (6, '2026-12-04')
-    assert s['intraday'] == {'5m': {'through': '2026-12-04', 'bars_per_year': 16017},
-                             '1h': {'through': '2026-12-04', 'bars_per_year': 1766}}
+    assert s['intraday'] == {'5m': {'through': '2026-12-04', 'bars_per_year': 16017, 'window_bars': WINDOW},
+                             '1h': {'through': '2026-12-04', 'bars_per_year': 1766, 'window_bars': WINDOW}}
     one = xfile(bucket, 'intraday-1h')[1]
     assert one['t'] == ['BBCA', 'IHSG'] and one['sessions'] == {'incomplete': [], 'before_depth': []}
     assert [e['lagging'] for e in one['tickers']] == [False, False]

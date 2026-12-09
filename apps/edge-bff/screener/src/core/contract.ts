@@ -648,8 +648,9 @@ export interface CatalogPreset {
       id>' or a column key); absent = the page's default (match first) */
   view?: SavedView;
   /** additive (EXEC-MU-ACCOUNTS Phase 3b): the items the definition reads, by the worker's allow walk; edge-bff leaves a
-      preset out for a plan that does not hold all of them */
-  items?: { kind: 'indicator' | 'flow_indicator' | 'candle_pattern' | 'screener_metric'; id: string }[];
+      preset out for a plan that does not hold all of them (EXEC-MULTI-TIMEFRAME: an intraday timeframe a preset reads is
+      a `timeframe` item; every preset is daily today) */
+  items?: { kind: 'indicator' | 'flow_indicator' | 'candle_pattern' | 'screener_metric' | 'timeframe'; id: string }[];
 }
 export interface CatalogResponse {
   versions: Versions; data: DataStatus;

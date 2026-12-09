@@ -10,13 +10,20 @@
    - markers: per EVENT condition, every bar of the window where its signal fires (core condition.ts conditionSignal on
      the full series), with the operator or the pattern type as the kind;
    - perf ("Stock vs IHSG", P14 relabelled): over the session counts of screener-metrics.json `periods` (P23 a), the
-     return of the stock and of IHSG aligned to the stock's dates, both through F's roc (the one formula path). */
+     return of the stock and of IHSG aligned to the stock's dates, both through F's roc (the one formula path).
+   EXEC-MULTI-TIMEFRAME F3 (UD147 B): the chart is on the definition's base timeframe. With an intraday base, bars and
+   ihsg_close are the base frame's (the stock's last PREVIEW_BARS bars there, IHSG's frame bars aligned by asOf; empty
+   when the stock has no bar of the timeframe), and the overlays and markers are those of the conditions on the base
+   (a condition on a higher timeframe has other bars; its cell, met and status are still shown, computed on its own
+   frame by previewCells). perf stays on the daily bars: its periods are sessions. */
 import type { Definition, EventTest, PerfPeriod, Periods, PreviewResponse } from '../../edge-bff/screener/src/core/contract.ts';
 import { PERF_PERIODS, PREVIEW_BARS } from '../../edge-bff/screener/src/core/contract.ts';
 import { conditionSignal } from '../../edge-bff/screener/src/core/condition.ts';
 import { round12 } from '../../edge-bff/screener/src/core/evaluate.ts';
 import type { ResolvedIndicator, ResolvedSeries } from '../../edge-bff/screener/src/core/metrics.ts';
 import { previewCells } from '../../edge-bff/screener/src/core/screen.ts';
+import { DAILY } from '../../edge-bff/backtest/src/core/timekey.ts';
+import type { FrameView } from './intraday.ts';
 import { asOf } from '../../edge-bff/backtest/src/core/datafile.ts';
 import { Calc } from '../../edge-bff/backtest/src/core/conditions.ts';
 import type { Bars } from '../../edge-bff/terminal/src/calc/indicators.ts';
@@ -27,6 +34,8 @@ import type { ThreadSnapshot } from './snapshot.ts';
 export interface PreviewTask {
   kind: 'preview'; sid: string; definition: Definition; ticker: string; periods: Periods | null;
   versions: PreviewResponse['versions']; data: PreviewResponse['data'];
+  /** EXEC-MULTI-TIMEFRAME F3: the intraday frames it reads (its conditions' and its base), timeframe -> frames.ts key */
+  frames?: Record<string, string>;
 }
 export interface PreviewOutcome { kind: 'preview'; gzip: Uint8Array; etag: string; json_bytes: number; busy_ms: number; status: string }
 
@@ -47,17 +56,23 @@ function roc(calc: Calc, p: number, at: number): number | null {
   return round12(calc.out('roc', { length: p, source: 'close' }).roc[at]);
 }
 
-export function runPreview(task: PreviewTask, snap: ThreadSnapshot, env: ThreadEnv): PreviewOutcome {
+export function runPreview(task: PreviewTask, snap: ThreadSnapshot, env: ThreadEnv, frames?: ReadonlyMap<string, FrameView>): PreviewOutcome {
   const t0 = performance.now();
-  const s = screenEnv(snap, env, () => false);
+  const s = screenEnv(snap, env, () => false, undefined, frames);
   const p = previewCells(task.definition, s.env, task.ticker);
-  const tc = s.calc(task.ticker)!, n = tc.dates.length, from = Math.max(0, n - PREVIEW_BARS), at = n - 1;
-  const bars = tc.bars, dates = tc.dates.slice(from, n) as string[];
-  const ih = snap.ihsg;
-  const aligned = asOf(ih.dates, ih.bars.C as (number | null)[], tc.dates as string[]);
-  const full = (r: ResolvedSeries) => r.full(tc);
+  const daily = s.calc(task.ticker)!;
+  // the chart's timeframe: the definition's base (daily when it names none)
+  const base = task.definition.timeframe && task.definition.timeframe !== DAILY ? task.definition.timeframe : null;
+  const tc = base ? s.frameCalc(base, task.ticker) : daily;
+  const n = tc ? tc.dates.length : 0, from = Math.max(0, n - PREVIEW_BARS);
+  const dates = tc ? tc.dates.slice(from, n) as string[] : [];
+  const ih = base ? frames?.get(base)?.index : snap.ihsg;
+  const aligned = tc ? (ih ? asOf(ih.dates, ih.bars.C as (number | null)[], tc.dates as string[]) : (tc.dates as string[]).map(() => null)) : [];
+  const full = (r: ResolvedSeries) => r.full(tc!);
   const overlays: PreviewResponse['overlays'] = [], markers: PreviewResponse['markers'] = [];
-  for (const b of p.bound) {
+  for (const [k, b] of p.bound.entries()) {
+    // only the conditions on the chart's bars (a frame's condition on its frame, a daily one on a daily chart)
+    if (!tc || (p.frames[k]?.timeframe ?? null) !== base) continue;
     for (const r of b.series) if (r.kind !== 'price' && r.kind !== 'pattern') overlays.push({ condition_id: b.id, output: overlayName(r), unit: r.unit ?? null, values: r12(full(r), from, n) });
     if (b.kind !== 'event') continue;
     const sig = conditionSignal(b, full, n);
@@ -68,16 +83,21 @@ export function runPreview(task: PreviewTask, snap: ThreadSnapshot, env: ThreadE
     for (let i = Math.max(1, from); i < n; i++) if (sig[i] === 1) fired.push({ date: tc.dates[i], kind });
     markers.push({ condition_id: b.id, bars: fired });
   }
+  // perf on the daily bars (its periods are sessions), whatever the chart's timeframe
   const perf = {} as PreviewResponse['perf'];
-  const index = new Calc({ O: aligned, H: aligned, L: aligned, C: aligned, V: aligned.map(() => null) } as Bars);
+  const dailyIhsg = base || !tc ? asOf(snap.ihsg.dates, snap.ihsg.bars.C as (number | null)[], daily.dates as string[]) : aligned;
+  const index = new Calc({ O: dailyIhsg, H: dailyIhsg, L: dailyIhsg, C: dailyIhsg, V: dailyIhsg.map(() => null) } as Bars);
+  const at = daily.dates.length - 1;
   for (const k of PERF_PERIODS as readonly PerfPeriod[]) {
     const len = task.periods?.[k];
-    perf[k] = typeof len === 'number' ? { stock_pct: roc(tc.calc, len, at), ihsg_pct: roc(index, len, at) } : { stock_pct: null, ihsg_pct: null };
+    perf[k] = typeof len === 'number' ? { stock_pct: roc(daily.calc, len, at), ihsg_pct: roc(index, len, at) } : { stock_pct: null, ihsg_pct: null };
   }
+  const bars = tc?.bars;
   const answer: PreviewResponse = {
     versions: task.versions, data: task.data,
     ticker: task.ticker, status: p.status, remarks: p.remarks, met: p.met, need: p.need, cells: p.cells,
-    bars: { d: dates, o: r12(bars.O, from, n), h: r12(bars.H, from, n), l: r12(bars.L, from, n), c: r12(bars.C, from, n), v: r12(bars.V, from, n) },
+    ...(base ? { timeframe: base } : {}),
+    bars: bars ? { d: dates, o: r12(bars.O, from, n), h: r12(bars.H, from, n), l: r12(bars.L, from, n), c: r12(bars.C, from, n), v: r12(bars.V, from, n) } : { d: [], o: [], h: [], l: [], c: [], v: [] },
     ihsg_close: r12(aligned, from, n), overlays, markers, perf,
   };
   return { kind: 'preview', ...pack(answer, env.maxResponseBytes), busy_ms: Math.round(performance.now() - t0), status: p.status };

@@ -216,8 +216,8 @@ the read-only login `terminal_publisher_login` (member of `terminal_market_reade
 | Table | Read by the publisher | Used by the Screener for | Phase |
 |---|---|---|---|
 | `Price_Stock_Indonesia_IDX` (`timeframe = 'Daily' AND is_final`) | per ticker-year (`PRICE_SQL`, FACT), and for the `price` xsection file one statement without the ticker filter (`XSECTION_PRICE_SQL`, `publisher.py:531`, FACT): a Seq Scan of 1,331,548 rows, 49,339 buffers, 5.3 s on dev, `EXPLAIN (ANALYZE, BUFFERS)` 2026-10-28, ordered in Python because `ORDER BY` spilled 86 MB (`publisher.py:153-157`) | whole-universe bars | 1 |
-| `IDX_Stock_Universe` | the reference file `ref/tickers.json.gz` (`UNIVERSE_SQL`, `publish_refs`, `publisher.py:2325`) | name, type, sector, industry, read from the existing reference file (not copied) | 1 |
-| `Stock_List`, `Stock_List_Member` | the reference file `ref/stock_lists.json.gz` (`publisher.py:491` `STOCK_LISTS_SQL`, `stock_lists_doc`, `publisher.py:2347`; EXEC-SCREENER-STOCK-LISTS): every enabled list (33 indices, 33 Stockbit groups) with its current members; `Stock_List_Member_History` is not read | the universe filters `indices_*` and `groups_*` (current membership only) | 1 |
+| `IDX_Stock_Universe` | the reference file `ref/tickers.json.gz` (`UNIVERSE_SQL`, `publish_refs`, `publisher.py:2328`) | name, type, sector, industry, read from the existing reference file (not copied) | 1 |
+| `Stock_List`, `Stock_List_Member` | the reference file `ref/stock_lists.json.gz` (`publisher.py:491` `STOCK_LISTS_SQL`, `stock_lists_doc`, `publisher.py:2350`; EXEC-SCREENER-STOCK-LISTS): every enabled list (33 indices, 33 Stockbit groups) with its current members; `Stock_List_Member_History` is not read | the universe filters `indices_*` and `groups_*` (current membership only) | 1 |
 | `idx_event_annotation` | per-ticker events files (FACT), and for the `actions` xsection file `XSECTION_ACTIONS_SQL` (`publisher.py:543`, FACT): family `CORPORATE_ACTION`, role `EX_DATE`, the five price-affecting types plus `DIVIDEND`, from the first published price year | price-break remarks (P4); cash dividends (PHASE 2 dividend metrics) | 1 |
 | `Feature_05_Foreign_Domestic_Broker_Detail` | per-ticker broker files (`BROKER_SQL`) | the per-date broker files `broker-YYYY-MM-DD` (P4; the October design named one `broker_window` file) | FACT |
 | `Feature_06_Foreign_Domestic` or `Feature_03_Stock_Broker_Daily` | **not readable** by the publisher (live L1: no SELECT on F06 or F04) | the long all-board foreign-flow series (`flow_series`); needs a new NOLOGIN read group by forward migration (migration 2, report 7.2; the source table is decision D9 of FLOW INDICATOR PROPOSALS 16.11) | PHASE 2 |
@@ -274,7 +274,7 @@ The existing publisher is described in `BACKTEST_END_TO_END.md` section 4. What 
   `intraday`); the order is `publisher.py:1129-1170`. terminal-api and the workers treat a new `finished_at` as a new
   publication.
 - **Verify mode (FACT, extended on the branch).** `verify` (`publisher.py:3094`) compares every manifest-listed file
-  with SQL (rows, first and last date, a column sum), the xsection files too (`verify_xsection`, `publisher.py:3275`),
+  with SQL (rows, first and last date, a column sum), the xsection files too (`verify_xsection`, `publisher.py:3278`),
   and exits 1 on a mismatch (`publisher.py:1608`; test `test_verify_checks_the_xsection_files`).
 
 **The xsection file family (FACT).** Each whole-universe file:
@@ -312,9 +312,9 @@ never a list in code; a timeframe without bars per year has no file):
 | Window | the newest `INTRADAY_XSECTION_BARS` = 1500 bars of each ticker (`publisher.py:572`, UD151 A): the Screener's longest lookback (252) plus its longest `within` (130) plus an exponential average's warm-up, with margin |
 | Tickers | the `price` file's set (every published ticker, IHSG included; an index without intraday bars and a stock without bars of the timeframe are absent). `tickers: [{t, first, last, rows, last_session, daily_last_session, lagging}]`: `last_session` the Jakarta date of its newest bar, `daily_last_session` its newest final daily row with volume > 0 (an index: its newest final row; `DAILY_LAST_TRADED_SQL`, `publisher.py:605`), `lagging` when the bars stop before the daily table (ERRORS M315 lesson) |
 | Sessions | `sessions: {incomplete, before_depth}`: the dates inside the file's span whose `price_stock_idx_intraday_quality` status is `INCOMPLETE` or another non-pass status, and `BEFORE_DEPTH`; `COMPLETE` and `UNCHECKED` are passes (migration 20261031_003) |
-| Index and state | the `xsection` index entry as every file (`as_of` = the newest `last_session`); `state.json` `intraday: {tf: {through, bars_per_year}}`, served by terminal-api `/state` (section 1.6); the stamps `intraday_xsection_stamps` stay publisher-private |
+| Index and state | the `xsection` index entry as every file (`as_of` = the newest `last_session`); `state.json` `intraday: {tf: {through, bars_per_year, window_bars}}` (`window_bars` added in F3, so the worker's catalog needs no file), served by terminal-api `/state` (section 1.6); the stamps `intraday_xsection_stamps` stay publisher-private |
 | Rebuild | `INTRADAY_XSECTION_REBUILT_BY` (`publisher.py:577`): `backfill` and `intraday` rebuild every file; `daily` a file that has no entry (`new`), whose object is missing (`missing`), whose timeframe has series in this run's intraday plan (`changed`, `intraday_publish_change`) or whose stamp changed (`stamp`: the form, the window, the zone, bars per year, the timeframe's quality rows and every ticker's newest daily session; `intraday_xsection_plan`, `publisher.py:2008`); every other mode carries the entries, `intraday` and the stamps forward. A timeframe the database no longer has loses its entry (the object goes after the grace). A failed file keeps its entry, its stamp is cleared (the next `daily` builds it again) and the run exits 3 |
-| Verify | `intraday_xsection_problems` (`publisher.py:3322`): the header (zone, bars per year as `state.json` names it), each ticker's entry against its rows and the daily table, its rows, first and last bar and sum of closes against SQL's newest window, no ticker with bars missing, `sessions` against the quality table |
+| Verify | `intraday_xsection_problems` (`publisher.py:3325`): the header (zone, bars per year as `state.json` names it), each ticker's entry against its rows and the daily table, its rows, first and last bar and sum of closes against SQL's newest window, no ticker with bars missing, `sessions` against the quality table |
 | SQL | one statement per timeframe (`INTRADAY_XSECTION_SQL`, `publisher.py:591`): per ticker a backward walk of the partition's primary key, no new index. Dev 2026-12-07, 951 tickers, cold: 5m 1,347,896 rows, 49,294 buffers, 3.0 s; 15m 1,344,429 rows, 54,279 buffers, 14.2 s; 1h 1,332,210 rows, 49,270 buffers, 15.7 s (1.2 s warm); 4h 1,287,910 rows, 48,444 buffers, 5.5 s |
 | Size | measured on a dev sample (57 tickers, 83,866 rows of 5m) with the publisher's own builder: 6.0 B gzip and 49.7 B inflated per row, Python peak 165 B per row, 1.8 s; extrapolated to 1.35 M rows: about 8 MB gzip, 67 MB inflated, 220 MB of Python peak and 30 s per file (an estimate; not measured on the whole universe) |
 
@@ -341,7 +341,7 @@ cache and quotas.
 
 | Route | Status | Answer | Quota, audit |
 |---|---|---|---|
-| `GET /api/terminal/v1/state` | FACT on `main` (EXEC-BACKTEST-LOAD); the `xsection` and `refs` fields too (`bucket.py:13` `STATE_FIELDS`; `xsection_index` `bucket.py:56`, `refs_index` `bucket.py:85`); the `intraday` field on the branch of EXEC-MULTI-TIMEFRAME F1, not deployed (`intraday_index` `bucket.py:94`) | `finished_at`, `price_through`, `broker_through`, `broker_behind_sessions`, the `xsection` index (well-formed entries only, else null), `refs` and `intraday` (`{tf: {through, bars_per_year}}`, null before the publisher writes it; for an owner null wherever `/bundle` locks its intraday bars) | none |
+| `GET /api/terminal/v1/state` | FACT on `main` (EXEC-BACKTEST-LOAD); the `xsection` and `refs` fields too (`bucket.py:13` `STATE_FIELDS`; `xsection_index` `bucket.py:56`, `refs_index` `bucket.py:85`); the `intraday` field on the branch of EXEC-MULTI-TIMEFRAME F1, not deployed (`intraday_index` `bucket.py:94`) | `finished_at`, `price_through`, `broker_through`, `broker_behind_sessions`, the `xsection` index (well-formed entries only, else null), `refs` and `intraday` (`{tf: {through, bars_per_year, window_bars}}`, null before the publisher writes it; `window_bars` null in a state written before F3; for an owner null wherever `/bundle` locks its intraday bars) | none |
 | `POST /api/terminal/v1/xsection {names}` | FACT (`apps/terminal-api/app/main.py:1155`; caller check `xsection_caller`, `main.py:549`) | per name a presigned URL, `sha256`, `bytes`, `rows`, `as_of`; a name not in the index answers 404 `xsection_not_published` with the indexed names | only the service keys of `XSECTION_SERVICES` (`main.py:87`): the screener-worker's (`TERMINAL_SERVICE_KEY_SCREENER_WORKER`, EXEC-MU-RUNTIME T1) and the broker-pnl-worker's (`TERMINAL_SERVICE_KEY_BROKER_PNL_WORKER`, EXEC-BROKER-PNL UD132), or, until a later step removes it, the gateway key; anything else 403 `gateway_only`. One audit row under the `REF` pseudo-ticker (`apps/terminal-api/app/quota.py:11`), dataset `xsection`; file quota = number of names; bytes counted |
 
 Rules a new file must meet at terminal-api (`bucket.py:16` `XSECTION_NAME` and `xsection_index`): the name matches
@@ -374,7 +374,7 @@ and the borrowed backtest-worker files.
 - **Threads** (`src/pool.ts`, `src/thread.ts`): the HTTP thread answers `/health`, `/ready`, the catalog, the universe
   and cache hits; K compute threads (`SCREENER_THREADS`) run screens, previews and counts; a builder thread is started
   for one refresh and killed after it (`apps/screener-worker/src/server.ts:252`, `:279`). Every thread runs under
-  `SCREENER_THREAD_HEAP_MB` (`pool.ts:56-66`, `resourceLimits.maxOldGenerationSizeMb`): a thread that needs more stops
+  `SCREENER_THREAD_HEAP_MB` (`pool.ts:60-70`, `resourceLimits.maxOldGenerationSizeMb`): a thread that needs more stops
   alone, its request answers `500 OUT_OF_MEMORY` (`server.ts:584`), and it is started again with every snapshot
   installed before it takes work (`pool.ts:99-107`). Tests: `tests/heap.test.ts`, `tests/pool.test.ts` "a thread that
   does not stop is terminated after the grace and started again with the snapshots installed".
@@ -392,26 +392,26 @@ and the borrowed backtest-worker files.
 
 `src/refresh.ts` `Refresher.refresh` (`:316-414`), rules in its header (`:14-32`):
 
-1. **Poll.** `GET /state` every 60 s (`POLL_MS`, `:76`); act only on a new `finished_at`, one refresh at a time
-   (`tick`, `:289`).
+1. **Poll.** `GET /state` every 60 s (`POLL_MS`, `:77`); act only on a new `finished_at`, one refresh at a time
+   (`tick`, `:300`).
 2. **Phase 1 files.** The index must name `price` and `actions` (`PHASE1_FILES`, `src/snapshot.ts:85`;
    `refresh.ts:333-334`, else `DATA_UNAVAILABLE`). Other indexed names are ignored by the refresh.
 3. **Skip unchanged.** The same sha256 for both files and the same reference contents (`referenceHash`,
-   `snapshot.ts:151`): nothing is downloaded, recomputed or swapped; only `published_at` and the state fields advance
-   (`refresh.ts:338-354`, server `advance`, `server.ts:308-328`: the snapshot's cached answers and counts are dropped
+   `snapshot.ts:155`): nothing is downloaded, recomputed or swapped; only `published_at` and the state fields advance
+   (`refresh.ts:338-354`, server `advance`, `server.ts:391-411`: the snapshot's cached answers and counts are dropped
    and the presets computed again, so no answer names the older publication). Test: `tests/refresh.test.ts` "the same
    files on a new publication: no download, no recompute, no swap; only published_at advances (6d.2)".
 4. **Caps before any grant.** An indexed size above `SCREENER_MAX_FILE_BYTES`, or downloads above
    `SCREENER_MAX_REFRESH_BYTES`, fail the refresh before `/xsection` is called (`refresh.ts:321-326, 355-357`).
 5. **Grant only what is missing**, from the publication `/state` named (`refresh.ts:359-371`, `grant` `:23-45`): a
    skewed answer (terminal-api's two processes may lag each other up to a minute) is asked again
-   `SCREENER_DOWNLOAD_RETRIES` times, then deferred 15 s (`SKEW_RETRY_MS`, `:77`; log `refresh_deferred`), never a
+   `SCREENER_DOWNLOAD_RETRIES` times, then deferred 15 s (`SKEW_RETRY_MS`, `:78`; log `refresh_deferred`), never a
    failure. Every URL must be on `SCREENER_FILE_ORIGIN`.
 6. **Build** on the builder thread (`thread.ts:96-113`): `TerminalClient.file` downloads (or reads the disk cache by
    sha256) and `inflateVerified` checks sha256 and size; `buildSnapshot` decodes (section 1.7.3).
 7. **Cross-check** every ticker against its `/manifest`: rows = the sum of its yearly files, last date = their newest
    (`refresh.ts:461-470`).
-8. **Pre-warm, digest, install, presets, documents, swap** (`server.ts` host `complete`, `:269-306`): the pinned series
+8. **Pre-warm, digest, install, presets, documents, swap** (`server.ts` host `complete`, `:350-387`): the pinned series
    are computed on the builder alone while a snapshot serves, at a cold start on the builder and every compute thread
    in chunks (`:267-275`); `snapshot_digest`; install on every compute thread, all-or-nothing (`pool.ts:224-230`); the
    available presets are computed in the system lane and pinned in the result cache (`server.ts:360-374`); catalog and
@@ -426,13 +426,13 @@ nothing; skew then deferral; skip unchanged; one refresh at a time; pinning acro
 
 ### 1.7.3 The snapshot: what is computed once per publication
 
-`src/snapshot.ts` `buildSnapshot` (`:202-318`) and `ThreadSnapshot` (`:489-589`):
+`src/snapshot.ts` `buildSnapshot` (`:202-318`) and `ThreadSnapshot` (`:499-599`):
 
 - **Bars once per replica** in `SharedArrayBuffer` columns (O, H, L, C, V as `Float64Array`, a null volume as NaN, T as
   an index into one date table). Each ticker's slice goes through the backtest core's `priceSeries` (`datafile.ts:140`),
   so the Terminal's and the Backtest's row rules apply; every ticker must be in the reference file and IHSG present
   (`snapshot.ts:207-211`). F never runs on a typed view: bars are materialized back into plain arrays equal to
-  `priceSeries`' (`materialize`, `snapshot.ts:386`; test `tests/typed_views.test.ts`, F bit-identical).
+  `priceSeries`' (`materialize`, `snapshot.ts:393`; test `tests/typed_views.test.ts`, F bit-identical).
 - **No look-ahead.** E = `state.json` `price_through` (`snapshot.ts:218`); a price file holding a bar after E is refused
   with `DATA_INTEGRITY` and the previous snapshot keeps serving (`snapshot.ts:265-269`; semantic review S3; test
   `tests/snapshot.test.ts` "no look-ahead (6.5 as-of policy) ...").
@@ -450,18 +450,18 @@ nothing; skew then deferral; skip unchanged; one refresh at a time; pinning acro
   bands, the rising lags and vs-MA averages); every series the presets read. 113 series on the real publication when the registry held 53
   indicators (LOCAL, 2026-10-29); the `refresh` log line gives today's `pinned_series`.
   Each is a tail of `SCREENER_WITHIN_MAX` + 1 bars per ticker (`metrics.ts:313` `tailLength`) in one shared
-  `Float64Array`, written by the pre-warm through the one `series()` path (`prewarmChunk`, `snapshot.ts:454-471`),
+  `Float64Array`, written by the pre-warm through the one `series()` path (`prewarmChunk`, `snapshot.ts:464-481`),
   installed in each thread's `SeriesCache` as pinned entries (`:467`). Test: `tests/snapshot.test.ts` "the pre-warm: ...
   each tail equal to the dynamic series() on the same bars".
 - **Identity**: `price_data` = `dataVersion` over (ticker, `price`, pack sha256) of every ticker (`snapshot.ts:278`);
   `sid` = price_data + the actions contents + the reference hash + flow_data (P4) (`:287`), the key of every cache; `snapshot_digest` =
   sha256 over the series keys, tickers and every tail with its header (`:420-426`): two replicas at one publication log
   the same digest. Test: `tests/snapshot.test.ts` "version stability".
-- **Per thread** (`ThreadSnapshot`, `TickerView` `snapshot.ts:410-435`): each ticker's dates kept for the snapshot's
+- **Per thread** (`ThreadSnapshot`, `TickerView` `snapshot.ts:417-442`): each ticker's dates kept for the snapshot's
   life (about 10.6 MB per thread), price columns and the backtest core's `Calc` made on first use, `missingInput`
   answered from a per-ticker mask (`:384-389`), so a screen of pinned series reads no bar column (test
   `tests/views.test.ts`); `return_rank` cross-sections once per thread and snapshot, at most 16 windows (`crossSection`,
-  `snapshot.ts:577-587`).
+  `snapshot.ts:587-597`).
 
 Custom parameters are computed per request through the same `series()` call (`metrics.ts:259`), keyed by
 (`price_data`, `screener_engine`, the resolved reference) (`seriesKey`, `metrics.ts:339`), on the ticker's **full**
@@ -540,8 +540,8 @@ unevaluated conditions is pruned iff m + r < θ. It never hides a match or a nea
 oracle on random whole screens).
 
 **Cost and budget.** Before any compute the worker prices the worst case on the S0 survivors
-(`apps/screener-worker/src/run.ts:536-574` `estimateCost`: each condition's stage; for S3 the predicted ms of its series
-that are not pinned, from `costUnits` `:462-521` over the core's `costTracker`, `plan.ts:151`, which learns ms per unit
+(`apps/screener-worker/src/run.ts:554-592` `estimateCost`: each condition's stage; for S3 the predicted ms of its series
+that are not pinned, from `costUnits` `:475-534` over the core's `costTracker`, `plan.ts:151`, which learns ms per unit
 per replica with an exponential mean, alpha 0.2, `run.ts:361`, seeded by the registry's provisional 5.96 ns per bar per
 length unit; a flow kernel by its stock's broker rows and brokers x sessions grid and a measured prior per way it is
 computed, the broker-data series and window context once per stock, every cold series observed with its time shared
@@ -552,11 +552,11 @@ series 24-62 times until the tracker has seen it and mispredicts up to 4.36 time
 
 ### 1.7.6 Admission, lanes and per-owner budgets (P33, built in Phase 1)
 
-In this order (`src/pool.ts` header `:4-23`; `server.ts:408-429` `compute`):
+In this order (`src/pool.ts` header `:4-23`; `server.ts:499-520` `compute`):
 
 1. a result-cache hit (and a counts hit) is answered at once, outside every queue and budget;
 2. the per-request compute budget (above);
-3. the per-owner budget (`OwnerBudget`, `pool.ts:149-178`): the thread ms an owner tag used in the last 60 s plus the
+3. the per-owner budget (`OwnerBudget`, `pool.ts:156-185`): the thread ms an owner tag used in the last 60 s plus the
    predicted ms it has waiting or running, against `SCREENER_OWNER_CPU_MS`; above it `422 LIMIT_EXCEEDED
    owner_cpu_budget` with `retry_after_seconds`;
 4. the replica queue: at most `SCREENER_QUEUE` users' requests wait, else `409 BUSY`; the system lane (the presets of a
@@ -564,11 +564,11 @@ In this order (`src/pool.ts` header `:4-23`; `server.ts:408-429` `compute`):
 5. the owner's lane: at most `SCREENER_OWNER_INFLIGHT` of its requests run at once; a free thread takes the next one by
    deficit round robin across lanes weighted by predicted cost, quantum `SCREENER_MAX_CPU_MS / 4`
    (`pool.ts:337-361`; `server.ts:220`), so a heavy user slows only themself; a newer request of the same page replaces
-   a waiting older one (`pool.ts:246-252`; it answers `409 SCREEN_REPLACED` or `PREVIEW_REPLACED`, `REPLACED` `:200`).
+   a waiting older one (`pool.ts:246-252`; it answers `409 SCREEN_REPLACED` or `PREVIEW_REPLACED`, `REPLACED` `:207`).
 
 The deadline is `SCREENER_DEADLINE_MS` from arrival, queue included (`504 TIMEOUT`); a running request past it, or one
 whose caller left, is asked to stop through a shared flag the planner checks between tickers, and its thread is
-terminated after 1 s (`KILL_GRACE_MS`, `pool.ts:31`, `:314-325`). Tests: `tests/pool.test.ts` (inflight, round robin,
+terminated after 1 s (`KILL_GRACE_MS`, `pool.ts:32`, `:314-325`). Tests: `tests/pool.test.ts` (inflight, round robin,
 cost-weighted DRR, BUSY, replacement, deadline, kill and respawn, a caller that leaves, P33),
 `tests/server.test.ts` "compute_budget: ..." and "P33: an owner over SCREENER_OWNER_CPU_MS per minute is refused with
 the seconds to wait; another owner is not; a cache hit is never refused". LOCAL fairness (`BENCHMARK_LOCAL.md`
@@ -593,7 +593,7 @@ caller but never cached under the newer publication (`server.ts:415-418`, `:499-
 `tests/refresh.test.ts` "a screen still computing when the same files advance the publication is never cached under the
 newer one").
 
-**Pinning** (`server.ts:397-406` `pinned`): `data_version` pins run, counts and preview to the current snapshot, or to
+**Pinning** (`server.ts:485-494` `pinned`): `data_version` pins run, counts and preview to the current snapshot, or to
 the previous one during `SCREENER_PREVIOUS_GRACE_S`; an older version answers `409 DATA_VERSION_CHANGED`; one this
 replica has not loaded while terminal-api names a newer publication answers `409 DATA_VERSION_PENDING` (edge-bff
 retries it once). Test: `tests/refresh.test.ts` "versions: a run pinned to the previous snapshot is served in the grace
@@ -604,7 +604,7 @@ window and refused after it ...".
 Header `x-screener-worker-key` (at least 32 characters, compared in constant time, `server.ts:157-161`) on every route
 except `/health` and `/ready`; `x-screener-owner` (16 hex: the first 16 of HMAC-SHA256(`SCREENER_WORKER_KEY`,
 `owner_key`) computed by edge-bff) selects the owner's lane and budget (`server.ts:430-435`). Routes (`server.ts` header
-`:5-16`, `contract.ts:761` `WORKER_ROUTES`): `GET /health` (versions, `published_at`, `snapshot_age_seconds`, refresh
+`:5-16`, `contract.ts:762` `WORKER_ROUTES`): `GET /health` (versions, `published_at`, `snapshot_age_seconds`, refresh
 state), `GET /ready` (200 only with a loaded snapshot, else 503 `SCREENER_NOT_READY` with `Retry-After`: the Railway
 healthcheck), `GET /v1/catalog` and `/v1/universe` (`ETag`, `304`), `POST /v1/run`, `/v1/preview`, `/v1/counts` (gzip
 with `ETag`), `POST /v1/validate` (`{valid, definition_hash, normalized, versions}`; `versions` is additive,
@@ -619,6 +619,40 @@ rss), `swap`, `REFRESH_FAILED` with its code, and one `run`, `preview` or `count
 `definition_hash`, cache hit, predicted ms, stages with tickers in and out, conditions with their source, pinned and
 LRU hits, series computed, queue, busy and total ms, payload bytes, status). The full event list is in the worker
 README "Logs".
+
+### 1.7.9 Intraday frames (EXEC-MULTI-TIMEFRAME F3, on the session branch, not deployed, tested by its author only)
+
+The user's go 2026-12-07 ("A - jalankan"), UD147 B (one base timeframe; a condition the same or higher, daily
+included), UD149 A (the Screener reads everything known when it runs), UD151 A (the newest N bars per stock), UD152
+("3 frame ok") and UD153 A. The intraday Screener is lab (beta, admin only).
+
+- **Served timeframes.** `intradayIndex` (`apps/screener-worker/src/frames.ts:50`) takes every `intraday-{tf}` entry of
+  the publication's xsection index at most `SCREENER_MAX_FILE_BYTES` (a larger one is logged `intraday_over_cap`);
+  `catalogTimeframes` (`apps/screener-worker/src/frames.ts:63`) gives `catalog.timeframes` from the index and state.json
+  `intraday` only, so every replica answers the same catalog. `validate.ts` refuses a timeframe outside them
+  (`METRIC_UNAVAILABLE` with `allowed`) and a condition below the base (`INVALID_CONDITION`).
+- **A frame.** `buildFrame` (`apps/screener-worker/src/intraday.ts:78`) reads the file with the backtest core's
+  `intradaySeries` per stock (the snapshot's stocks and IHSG), cuts each at the snapshot's evaluation date and keeps
+  shared-memory columns; `windowStart` names where the window cut older bars (a cumulative indicator's remark, UD151 A).
+  A compute thread reads it through `FrameView` (`apps/screener-worker/src/intraday.ts:169`).
+- **Held on demand.** `FrameStore` (`apps/screener-worker/src/frames.ts:94`) loads a frame on the first request that
+  reads its timeframe, through the server's `frameHost` (`apps/screener-worker/src/server.ts:278`: grant or disk cache,
+  a builder thread, then every compute thread), at most `FRAMES_HELD` (`apps/screener-worker/src/frames.ts:39`) held (a
+  screen reading more timeframes holds the extra ones only while it runs; a timeframe not held waits while the held ones
+  are in use, UD153 A), released after 15 minutes idle or when no held snapshot reads its file (`pruneFrames`,
+  `apps/screener-worker/src/server.ts:308`). A request waits at most 8 s for room and a load, then `503
+  SCREENER_NOT_READY` with `Retry-After: 5`. `BuilderLock` (`apps/screener-worker/src/frames.ts:258`) runs the frame
+  builds and the refresh's build one at a time.
+- **A request.** `definitionTimeframes` (`apps/screener-worker/src/run.ts:411`) names the frames a definition reads;
+  `compute` (`apps/screener-worker/src/server.ts:499`) keys the result cache with their ids, holds them from the cost
+  estimate to the answer and puts `versions.timeframe_data` in the answer. `screenEnv`
+  (`apps/screener-worker/src/run.ts:623`) gives the core `env.frame(tf)`: a frame's series go into the thread's series
+  LRU under the file's sha256, never pinned. `runPreview` (`apps/screener-worker/src/preview.ts:59`) draws the chart on
+  the base timeframe; `perf` stays daily.
+- **Memory.** About 75 MB per frame held and up to 120 MB more while a whole-market request reads one; three fit the
+  2.75 GB limit (`verification/screener/intraday_memory/RESULTS.md`).
+- **Tests.** `apps/screener-worker/tests/intraday.test.ts`, `tests/frames.test.ts` (the store's rules and the routes end
+  to end on an `intraday-1h` file).
 
 ## 1.8 Stage 5: edge-bff (FACT)
 
@@ -1206,7 +1240,7 @@ Tick every line or record why it does not apply. "Evidence" is what you cite in 
 | Change detection: a stamp so `daily` rebuilds the file only when its inputs changed; otherwise the index entry is carried forward | a test: an unchanged source uploads nothing |
 | Completeness gate for data written in rounds (a date is published only when it is complete for every ticker) | a fixture with a partial date |
 | `as_of` meaning stated (last complete date; for macro the last value available at the cut time) | the document and the catalog entry |
-| Verify mode extended: the file against SQL (rows, first and last date, a column sum) in `verify_xsection` (`publisher.py:3275`) | `test_verify_checks_the_xsection_files` and its new case |
+| Verify mode extended: the file against SQL (rows, first and last date, a column sum) in `verify_xsection` (`publisher.py:3278`) | `test_verify_checks_the_xsection_files` and its new case |
 | Size: gzip and inflated bytes measured at the first run; fits the worker caps and the daily quota | the `done` log line; `RAILWAY_CHANGELOG.md` |
 | Orphans (rows whose ticker is not in the reference file) counted and logged, never named in code | the log line |
 | Publisher tests green; backfill then daily uploads nothing new | `python -m pytest apps/terminal-publisher/tests` |
@@ -1235,8 +1269,8 @@ Tick every line or record why it does not apply. "Evidence" is what you cite in 
 
 | Check | Evidence |
 |---|---|
-| The file in the worker's file list (today `PHASE1_FILES`, `snapshot.ts:85`): the refresh requires it in the index (`refresh.ts:317-319`), caps it before any grant, grants it only when neither cache holds it, downloads it on the builder with sha256 and size checks and decodes it with the shared decoders (`decodeColumnar`/`inflateVerified`); its sha256 joins the skip-unchanged rule (`refresh.ts:339`) and the snapshot identity `sid` (`snapshot.ts:100`). A file that is optional needs its own rule, as the broker day files have (P4, `broker.ts`): the Phase 1 list makes a missing file fail the refresh | `tests/refresh.test.ts` |
-| The metric bound: a new kind or a new source in `condition.ts` (a Flow indicator binds by its registry id, `flowmetrics.ts` `FLOW_BY_ID`), costed in `apps/screener-worker/src/run.ts:462-517` `costUnits` or pinned in the snapshot | condition and estimate tests |
+| The file in the worker's file list (today `PHASE1_FILES`, `snapshot.ts:85`): the refresh requires it in the index (`refresh.ts:317-319`), caps it before any grant, grants it only when neither cache holds it, downloads it on the builder with sha256 and size checks and decodes it with the shared decoders (`decodeColumnar`/`inflateVerified`); its sha256 joins the skip-unchanged rule (`refresh.ts:339`) and the snapshot identity `sid` (`snapshot.ts:104`). A file that is optional needs its own rule, as the broker day files have (P4, `broker.ts`): the Phase 1 list makes a missing file fail the refresh | `tests/refresh.test.ts` |
+| The metric bound: a new kind or a new source in `condition.ts` (a Flow indicator binds by its registry id, `flowmetrics.ts` `FLOW_BY_ID`), costed in `apps/screener-worker/src/run.ts:475-530` `costUnits` or pinned in the snapshot | condition and estimate tests |
 | Plan gate (EXEC-MU-ACCOUNTS Phase 3b): a new indicator, flow entry, candlestick pattern, pattern, cross-sectional metric or universe attribute is gated by its id with no worker change: the worker's `checkAllow` walks every reference of the normalized definition and refuses an id outside the body's `context.allow` (`403 CAPABILITY_REQUIRED`, capability `screener.indicator:`, `screener.flow_indicator:`, `screener.candle_pattern:` or `screener.metric:` plus the id; `apps/screener-worker/CONTRACT.md` section 4a). The id needs its entry in `apps/edge-bff/catalog/releases.json`. A new reference kind, or an id carried in another field, is added to `definitionItems` with its test | `apps/edge-bff/tests/test_releases.py`; `apps/screener-worker/tests/allow.test.ts` |
 | Cross-checks on load (counts, dates, a self-check against a stored oracle where one exists); a failure keeps the previous snapshot and logs `REFRESH_FAILED` | a fixture with a corrupted sha256 |
 | Units converted once, at the decoder, from the document's `units`; raw units on the wire | a unit test |
@@ -1443,7 +1477,7 @@ date and market cap have no source (APPENDIX C.8); market cap has its own plan, 
 
 | Rule | Detail |
 |---|---|
-| Do not add columns to `ref/tickers.json.gz` casually | FACT: every column after `type` becomes a Backtest portfolio grouping (`publish_refs`, `publisher.py:2325`; CONTRACT decision PF6) and a catalog grouping of the Screener (`apps/screener-worker/src/snapshot.ts:137` `groupingsOf`); a numeric column would appear as a grouping with every stock unclassified. A categorical attribute the Backtest should also group by may go there by decision; a numeric one goes into its own xsection file |
+| Do not add columns to `ref/tickers.json.gz` casually | FACT: every column after `type` becomes a Backtest portfolio grouping (`publish_refs`, `publisher.py:2328`; CONTRACT decision PF6) and a catalog grouping of the Screener (`apps/screener-worker/src/snapshot.ts:141` `groupingsOf`); a numeric column would appear as a grouping with every stock unclassified. A categorical attribute the Backtest should also group by may go there by decision; a numeric one goes into its own xsection file |
 | Where the value lives | a field of the worker's universe row (`contract.ts` `UniverseRow`, additive), filled at snapshot build (`snapshot.ts:258-262`) and sent in `GET universe`; a condition reads `row[attr]` (`condition.ts:162-176`); a universe metric filter on a numeric row field runs in S0 on the page and in the worker alike (`universe.ts` `rowAttr`); a categorical filter needs a `UniverseDef` field in `contract.ts` and its rule in `universe.ts`, the one function the page and the worker share. The entries `index_constituents`, `listing_board` and `special_notation` exist (`REQUIRES_DATA`) |
 | Category values are real values | no placeholder; a controlled list in a `CHECK`; instrument kind as a type column, never a list of names in code (A1.4, D30) |
 | Point in time | membership, board and notation change: keep effective-dated, bitemporal history (A2.8, migration `20260927_006`); never backdate the first capture; a screen at E uses the value valid and recorded at E |
@@ -1792,6 +1826,7 @@ on only when every leg is available.
 | Screener series path, transforms, evaluation, planner | `apps/edge-bff/screener/src/core/metrics.ts`, `transforms.ts`, `condition.ts`, `evaluate.ts`, `match.ts`, `plan.ts`, `screen.ts`, `xsection.ts`, `universe.ts`, `validate.ts` (FACT) |
 | Screener generator | `apps/edge-bff/screener/scripts/build-screener-registry.mjs` (FACT) |
 | Worker | `apps/screener-worker/src/` (`server.ts`, `refresh.ts`, `snapshot.ts`, `pool.ts`, `thread.ts`, `run.ts`, `preview.ts`, `catalog.ts`, `config.ts`, `version.ts`), `README.md` (variables and their proposed values), `CONTRACT.md`, `Dockerfile` (FACT) |
+| Intraday frames (EXEC-MULTI-TIMEFRAME F3, branch) | `apps/screener-worker/src/intraday.ts` (`buildFrame`, `FrameView`), `frames.ts` (`intradayIndex`, `catalogTimeframes`, `FrameStore`, `BuilderLock`); section 1.7.9 |
 | edge-bff module and tables | `apps/edge-bff/app/screener.py`, `config.py`; `database/migrations/20261028_001_edge_bff_screener.sql` (applied); its jobs in `verification/screener/jobs/` |
 | Cross-sectional files at the publisher and terminal-api | `apps/terminal-publisher/publisher.py` (`XSECTION_REBUILT_BY`, `publish_xsection`, `xsection_entries`, `verify_xsection`); `apps/terminal-api/app/bucket.py` `xsection_index`, `main.py` `xsection`, `xsection_caller` (FACT) |
 | Page and its words | `apps/edge-bff/screener/src/`, `src/texts.ts`, `src/app.ts` (load sequence), `src/api/boot-cache.ts` (FACT) |

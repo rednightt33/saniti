@@ -23,6 +23,7 @@
    the same way, without an answer. */
 import { Worker } from 'node:worker_threads';
 import type { SnapshotDesc } from './snapshot.ts';
+import type { FrameDesc } from './intraday.ts';
 import { fromSerial, refuse } from './errors.ts';
 import type { SerialError } from './errors.ts';
 import { errorFields, log, writeLine } from './log.ts';
@@ -40,6 +41,9 @@ export class ThreadStopped extends Error {
 
 /* ---- one thread ------------------------------------------------------------------------------------------------- */
 interface Pending { resolve(o: unknown): void; reject(e: unknown): void }
+/** What every compute thread must hold, by key: a snapshot (its sid) or, EXEC-MULTI-TIMEFRAME F3, an intraday frame
+    (frames.ts frameKey); a thread started again installs them all before it takes work. */
+export type Install = { kind: 'snapshot'; desc: SnapshotDesc; lruBytes: number } | { kind: 'frame'; desc: FrameDesc; engine: string };
 export class ComputeThread {
   name: string;
   private script: URL; private data: Omit<ThreadData, 'flag' | 'name'>;
@@ -47,7 +51,7 @@ export class ComputeThread {
   private worker: Worker | null = null;
   private seq = 0;
   private pending = new Map<number, Pending>();
-  private installs: Map<string, { desc: SnapshotDesc; lruBytes: number }>;   // the pool's: what every thread must hold
+  private installs: Map<string, Install>;   // the pool's: what every thread must hold
   private installing: Promise<void> | null = null;
   private acks = new Map<string, { resolve(): void; reject(e: unknown): void }>();
   private heapMb: number | null;
@@ -58,7 +62,7 @@ export class ComputeThread {
       16 GB host) before it collects, so a replica's memory followed the garbage of its screens, not what they keep
       (performance review 2026-10-29). A thread that needs more than its limit stops with ERR_WORKER_OUT_OF_MEMORY: its
       request answers 500 OUT_OF_MEMORY and the thread is started again, the others keep serving. */
-  constructor(name: string, script: URL, data: Omit<ThreadData, 'flag' | 'name'>, installs: Map<string, { desc: SnapshotDesc; lruBytes: number }>, heapMb: number | null = null) {
+  constructor(name: string, script: URL, data: Omit<ThreadData, 'flag' | 'name'>, installs: Map<string, Install>, heapMb: number | null = null) {
     this.name = name; this.script = script; this.data = data; this.installs = installs; this.heapMb = heapMb;
   }
   private spawn(): Worker {
@@ -108,9 +112,12 @@ export class ComputeThread {
   private installOne(sid: string): Promise<void> {
     const it = this.installs.get(sid);
     if (!it) return Promise.resolve();
-    return new Promise<void>((resolve, reject) => { this.acks.set(sid, { resolve, reject }); this.hold(); this.post({ type: 'install', sid, desc: it.desc, lruBytes: it.lruBytes }) });
+    return new Promise<void>((resolve, reject) => {
+      this.acks.set(sid, { resolve, reject }); this.hold();
+      this.post(it.kind === 'snapshot' ? { type: 'install', sid, desc: it.desc, lruBytes: it.lruBytes } : { type: 'install_frame', sid, desc: it.desc, engine: it.engine });
+    });
   }
-  /** Installs one snapshot the pool registered (the thread must be running). */
+  /** Installs one snapshot or frame the pool registered (the thread must be running). */
   async install(sid: string): Promise<void> { await this.ready(); await this.installOne(sid) }
   drop(sid: string): void { if (this.worker) this.post({ type: 'drop', sid }) }
   /** One task; done rejects with TaskFailed (the thread's error) or ThreadStopped. */
@@ -201,7 +208,7 @@ const REPLACED = { run: 'SCREEN_REPLACED', counts: 'SCREEN_REPLACED', preview: '
 
 export class Pool {
   threads: ComputeThread[];
-  installs = new Map<string, { desc: SnapshotDesc; lruBytes: number }>();
+  installs = new Map<string, Install>();
   private o: PoolOptions;
   private lanes = new Map<string, Job[]>();
   private ring: string[] = [];
@@ -221,11 +228,14 @@ export class Pool {
   builder(name: string, data: Omit<ThreadData, 'flag' | 'name'>): ComputeThread { return new ComputeThread(name, this.o.script, data, new Map(), this.o.heapMb ?? null) }
 
   /** Registers a snapshot and installs it on every thread; all-or-nothing (a failure removes it everywhere). */
-  async install(sid: string, desc: SnapshotDesc, lruBytes: number): Promise<number> {
+  async install(sid: string, desc: SnapshotDesc, lruBytes: number): Promise<number> { return this.installAll(sid, { kind: 'snapshot', desc, lruBytes }) }
+  /** EXEC-MULTI-TIMEFRAME F3: an intraday frame on every thread, the same way (frames.ts holds and drops it). */
+  async installFrame(key: string, desc: FrameDesc, engine: string): Promise<number> { return this.installAll(key, { kind: 'frame', desc, engine }) }
+  private async installAll(key: string, it: Install): Promise<number> {
     const t0 = performance.now();
-    this.installs.set(sid, { desc, lruBytes });
-    try { await Promise.all(this.threads.map(t => t.install(sid))) }
-    catch (e) { this.drop(sid); throw e }
+    this.installs.set(key, it);
+    try { await Promise.all(this.threads.map(t => t.install(key))) }
+    catch (e) { this.drop(key); throw e }
     return Math.round(performance.now() - t0);
   }
   drop(sid: string): void { this.installs.delete(sid); for (const t of this.threads) t.drop(sid) }

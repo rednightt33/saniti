@@ -31,6 +31,25 @@ CONTRACT (approval-gate report, EXEC-SCREENER).
 | `POST /v1/counts` | `CountsRequest` → `CountsResponse`; an entry whose definition is refused carries `{item_id, error}` | gzip, `ETag` |
 | `POST /v1/validate` | `{schema_version: 1, definition}` → `{valid: true, definition_hash, normalized, versions}` (versions additive: the registries it was checked against) or the first refusal | JSON |
 
+EXEC-MULTI-TIMEFRAME F3 (the user's go 2026-12-07, "A - jalankan"; UD147 B, UD149 A, UD151 A, UD152, UD153 A), additive
+on the routes above, no new route:
+- `GET /v1/catalog` adds `timeframes[]` (`CatalogTimeframe {timeframe, through, bars_per_year, window_bars}`, ascending
+  by bar length) when the publication serves an intraday file: one entry per `intraday-{tf}` file of the state.json
+  xsection index at most `SCREENER_MAX_FILE_BYTES` (a larger one is left out and logged `intraday_over_cap`); `through`
+  is the session of its newest bar cut at the snapshot's evaluation date, `bars_per_year` and `window_bars` as state.json
+  `intraday` names them (null when it does not). It follows the publication only, so every replica lists the same.
+- A definition may name `timeframe` (the base: `daily` or one of `catalog.timeframes`; absent is daily and a daily
+  definition hashes as before) and each condition its own (the base or a higher one, daily included). A timeframe the
+  publication does not serve is refused `422 METRIC_UNAVAILABLE` (`details.allowed`), a condition below the base `422
+  INVALID_CONDITION`; both name the field, a right and a wrong example.
+- `POST /v1/preview` with an intraday base: `timeframe` names it, `bars.d` holds exchange-clock keys
+  (`YYYY-MM-DDTHH:MM`), `ihsg_close` is aligned to those bars and the overlays and markers are those of the conditions on
+  the base; `perf` stays daily.
+- A request reads a frame the replica is still loading, or one not held while the held frames are all in use by running
+  screens (UD153 A): it waits at most 8 s (never past its deadline), then `503
+  SCREENER_NOT_READY` with `Retry-After: 5` and `details.timeframes`; the load goes on and the retry reads it (the user
+  2026-12-09: a delay is fine, the page says the Screener is being prepared).
+
 Every computed answer opens with `versions` and `data` (a run answer with `schema_version` first), so edge-bff reads
 `price_data` and `published_at` from the first inflated bytes of a gzip answer without parsing the rest (6d.5).
 `ETag` is `"<sha256 of the JSON bytes>"`. Catalog and universe bytes depend only on the publication, the versions and
@@ -64,6 +83,10 @@ the publication's outcome: two replicas at one publication answer the same bytes
   measure, a rank or a comparison with a pattern is refused `422 INVALID_CONDITION` naming these tests and a right and a
   wrong example. The signal is the Backtest core's `candles.ts` on the stock's bars; P6 changed `screener_engine` and
   `screener_registry`, no route, field or code.
+- `timeframe_data` (EXEC-MULTI-TIMEFRAME F3, additive): `{timeframe: sha256}` of the `intraday-{tf}` files an answer
+  read (run, preview and counts; a counts answer names the files of every counted entry, cache hits included); absent
+  when the answer read only daily bars, so a daily answer's versions are as before. The frame is read through the
+  snapshot's evaluation date (UD149 A: what is known when it runs), so a pinned `data_version` pins the frames too.
 - `data_version` (optional on run and counts, required on preview) pins a request to a snapshot: the current one, or the
   previous one for `SCREENER_PREVIOUS_GRACE_S` after a swap.
 - A version the replica held and dropped, or one older than both: `409 DATA_VERSION_CHANGED` (the page reads the catalog
@@ -135,12 +158,19 @@ pass it with a right and a wrong example (right: `{"indicator": "*", "flow_indic
 
 - Result cache (gzip answer bytes): keyed by the snapshot identity (`price_data` plus the actions and reference
   contents and `flow_data`), `screener_engine`, `registry`, `screener_registry`, `flow_data` (P4), `definition_hash` and the options that change the
-  bytes (`exhaustive`, `explain`); nothing of the owner, the page or the order is in the key or in the answer. A hit
+  bytes (`exhaustive`, `explain`), and (EXEC-MULTI-TIMEFRAME F3) the identity of every intraday frame the definition reads
+  (the file's sha256 and the session it is read through; absent for a daily definition, whose key is as before);
+  nothing of the owner, the page or the order is in the key or in the answer. A hit
   returns the first computation's bytes, `timings_ms` included. Each available preset's result is kept in it for the
   publication (computed by the refresh, never evicted until the snapshot is dropped).
-- Counts: match and near counts per (snapshot, definition), filled by every run and counts request.
+- Counts: match and near counts per (snapshot, definition, frames read), filled by every run and counts request.
 - Previews: per (snapshot, definition, ticker).
-- Series: each compute thread's SeriesCache holds the snapshot's pinned tails and an LRU of custom-parameter tails.
+- Series: each compute thread's SeriesCache holds the snapshot's pinned tails and an LRU of custom-parameter tails; an
+  intraday series goes into the same LRU under the frame's own data version (the file's sha256), never pinned.
+- Intraday frames (EXEC-MULTI-TIMEFRAME F3): loaded on the first request that reads a timeframe, at most 3 held (UD152),
+  a screen reading more timeframes holds the extra ones only while it runs and a timeframe not held waits while the held
+  ones are in use by running screens (UD153 A; past the wait `503 SCREENER_NOT_READY`), released after 15 minutes unused and when no held snapshot reads
+  its file any more; in shared memory, one copy for every compute thread.
 - Files: by sha256 in `SCREENER_CACHE_DIR` (TerminalClient's DiskCache); a cached file is read without a grant.
 - Every cache is per replica (P34 a) and dropped with its snapshot.
 
@@ -156,7 +186,9 @@ session code, which it relays).
 
 It holds no Postgres or bucket credential; it reads terminal-api only with the gateway key (`/state`, `/xsection` in
 batches of at most 16 names, `/manifest`, `/reference/tickers`) and presigned URLs on `SCREENER_FILE_ORIGIN`; it
-downloads at most `SCREENER_MAX_REFRESH_BYTES` per refresh, broker days included (those beyond wait for a follow-up); it writes nothing anywhere but its own
+downloads at most `SCREENER_MAX_REFRESH_BYTES` per refresh, broker days included (those beyond wait for a follow-up),
+and an intraday file (EXEC-MULTI-TIMEFRAME F3) only when a request reads its timeframe, each at most
+`SCREENER_MAX_FILE_BYTES`, one build at a time behind the refresh's own; it writes nothing anywhere but its own
 disk cache; it logs no key, header, body or presigned URL; it computes no formula of its own (every number is the
 screener core's, over the Terminal's `F` through the backtest core's `Calc`, and a candlestick pattern the backtest
 core's `candles.ts`).

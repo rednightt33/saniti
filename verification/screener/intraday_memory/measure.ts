@@ -87,14 +87,14 @@ async function compute(desc: never): Promise<void> {
   const { FrameView } = await import('../../../apps/screener-worker/src/intraday.ts');
   const { SeriesCache, resolveIndicator, series, tailLength } = await import('../../../apps/edge-bff/screener/src/core/metrics.ts');
   const before = heap();
-  const view = new FrameView(desc, new SeriesCache(89_478_485), 'engine')   // one thread's LRU share at K = 2 (README);
+  const view = new FrameView(desc, 'engine'), cache = new SeriesCache(89_478_485)   // one thread's LRU share at K = 2 (README);
   const refs = [
     { indicator: 'I13', params: { length: 14 }, output: 'rsi' },
     { indicator: 'I01', params: { length: 20 }, output: 'sma' },
     { indicator: 'I02', params: { length: 200 }, output: 'ema' },
     { indicator: 'I06', params: {}, output: 'macd' },
   ].map(r => resolveIndicator({ kind: 'indicator', ...r } as never, 'm', { capBudgetMs: 1e9 }));
-  const ctx = { versions: view.dv, tailLength: tailLength(130), cache: view.cache };
+  const ctx = { versions: view.dv, tailLength: tailLength(130), cache };
   const held = [];
   const t0 = performance.now();
   let peak = 0;
@@ -116,7 +116,7 @@ async function compute(desc: never): Promise<void> {
   const cachedMs = performance.now() - t1;
   parentPort!.postMessage({ step: 'compute', before, after, after_request: afterRequest, heap_peak_mb: MB(peak), ms: Math.round(ms),
     cached_ms: Math.round(cachedMs), views,
-    series_cache: { lru_mb: MB(view.cache.bytes.lru), total_mb: MB(view.cache.bytes.total) } });
+    series_cache: { lru_mb: MB(cache.bytes.lru), total_mb: MB(cache.bytes.total) } });
 }
 
 if (!isMainThread) {

@@ -4,10 +4,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DataError, intradaySeries } from '../../edge-bff/backtest/src/core/datafile.ts';
-import { SeriesCache } from '../../edge-bff/screener/src/core/metrics.ts';
 import { buildFrame, frameFile, FrameView } from '../src/intraday.ts';
 
-const cache = () => new SeriesCache(1 << 20);
 
 const OFFSET = 7 * 3600;   // WIB
 /** The bar open times (seconds, UTC) of `per` bars of `minutes` each from 09:00 WIB on each session. */
@@ -53,7 +51,7 @@ test('a frame holds the known stocks and IHSG with the backtest core\'s bars, ke
   assert.deepEqual([...f.dates], [...f.dates].sort());               // ascending, unique
   assert.equal(new Set(f.dates).size, f.dates.length);
   assert.equal(f.dates[0], '2026-12-01T09:00');
-  const view = new FrameView(f, cache(), 'e');
+  const view = new FrameView(f, 'e');
   for (const t of ['AAAA', 'BBBB']) {
     const from = (doc.t as string[]).indexOf(t), n = (doc.tickers as { t: string; rows: number }[]).find(e => e.t === t)!.rows;
     const cut = (c: string) => (doc[c] as unknown[]).slice(from, from + n);
@@ -77,14 +75,14 @@ test('bars of a session after the daily publication are left out (counted), not 
   assert.deepEqual(f.tickers, ['AAAA', 'IHSG']);                     // CCCC only traded after the cut
   assert.equal(f.stats.after, 4 + 4 + 4);
   assert.ok(f.dates.every(d => d.slice(0, 10) <= '2026-12-03'));
-  const v = new FrameView(f, cache(), 'e').view('AAAA')!;
+  const v = new FrameView(f, 'e').view('AAAA')!;
   assert.equal(v.dates.at(-1), '2026-12-03T09:45'); assert.equal(v.bars.C.length, 12);
 });
 
 test('UD151 A: windowStart is the first key only where the window cut older bars', () => {
   const doc = xsection([{ t: 'AAAA' }, { t: 'BBBB', sessions: SESSIONS.slice(2) }, { t: 'IHSG' }], 16);
   const f = buildFrame(doc as never, 'x', '2026-12-04', KNOWN);
-  const view = new FrameView(f, cache(), 'e');
+  const view = new FrameView(f, 'e');
   assert.equal(view.windowStart('AAAA'), '2026-12-01T09:00');        // 16 rows = window_bars: older bars were cut
   assert.equal(view.windowStart('BBBB'), undefined);                 // 8 rows: its whole history
   assert.equal(view.windowStart('NOPE'), undefined);
@@ -96,7 +94,7 @@ test('a row without four prices is dropped by the core\'s rule; a ticker with no
   const f = buildFrame(doc as never, 'x', '2026-12-04', KNOWN);
   assert.deepEqual(f.tickers, ['AAAA', 'BBBB', 'IHSG']);
   assert.equal(f.stats.dropped, 2 + 16);
-  const view = new FrameView(f, cache(), 'e');
+  const view = new FrameView(f, 'e');
   assert.equal(view.view('AAAA')!.dates.length, 14);
   assert.equal(view.view('BBBB')!.missing(['C', 'V'], 15), 'V');      // no volume at all: the mask, as the daily snapshot's
   assert.equal(view.view('AAAA')!.missing(['C', 'V'], 13), null);

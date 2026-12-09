@@ -93,12 +93,13 @@ def refs_index(raw):
 
 def intraday_index(raw):
     """EXEC-MULTI-TIMEFRAME F1 (user go 2026-12-07, UD150 B): state.json `intraday` = {timeframe: {through,
-    bars_per_year}}, one entry per intraday-{tf} cross-sectional file of the publication (its xsection entry is the file
-    itself): `through` the newest session with bars in it (its `as_of`), `bars_per_year` the annualisation the file
-    carries (public.intraday_bars_per_year, written into the file's header too). Only timeframes matching
-    INTRADAY_TIMEFRAME; `through` a YYYY-MM-DD string, else null; `bars_per_year` a whole number >= 1, else null; any
-    other field is left out. Names no key and grants nothing. None when state.json holds no such field (a publisher
-    before F1)."""
+    bars_per_year, window_bars}}, one entry per intraday-{tf} cross-sectional file of the publication (its xsection entry
+    is the file itself): `through` the newest session with bars in it (its `as_of`), `bars_per_year` the annualisation the
+    file carries (public.intraday_bars_per_year, written into the file's header too), `window_bars` (F3) the bars per
+    ticker the file holds at most (its header's window_bars; the Screener's catalog names it). Only timeframes matching
+    INTRADAY_TIMEFRAME; `through` a YYYY-MM-DD string, else null; `bars_per_year` and `window_bars` whole numbers >= 1,
+    else null; any other field is left out. Names no key and grants nothing. None when state.json holds no such field (a
+    publisher before F1)."""
     if not isinstance(raw, dict):
         return None
     out = {}
@@ -106,8 +107,10 @@ def intraday_index(raw):
         if not (isinstance(tf, str) and INTRADAY_TIMEFRAME.fullmatch(tf) and isinstance(e, dict)):
             continue
         through, per_year = e.get('through'), e.get('bars_per_year')
+        window = e.get('window_bars')
         out[tf] = {'through': through if isinstance(through, str) and ISO_DATE.fullmatch(through) else None,
-                   'bars_per_year': per_year if _count(per_year, 1) else None}
+                   'bars_per_year': per_year if _count(per_year, 1) else None,
+                   'window_bars': window if _count(window, 1) else None}
     return out
 
 
