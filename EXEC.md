@@ -19980,6 +19980,24 @@ deploy ditanyakan terpisah dengan konteks (F6).
   kenaikan batas ditanyakan sebelum fitur ini dibawa ke live, dengan angka nyata F5. UD153 dijawab 2026-12-07: "A":
   screen yang membaca lebih banyak timeframe intraday daripada yang dipegang memegang frame tambahan hanya selama ia
   berjalan; permintaan timeframe yang tidak dipegang menunggu sampai ada frame yang tidak dipakai screen yang berjalan.
+- F3 lanjutan (2026-12-09, branch `eb83b8e8`, sesudah "UD154 C, lanjut F3"): kabel frame di screener-worker.
+  `src/frames.ts`: timeframe yang dilayani diturunkan dari indeks xsection dan `intraday` state.json saja (sama di
+  setiap replika; file di atas `SCREENER_MAX_FILE_BYTES` tidak dilayani, log `intraday_over_cap`), `catalog.timeframes`;
+  `FrameStore`: frame dimuat saat permintaan pertama yang membacanya (refresh tidak mengunduh file intraday), paling
+  banyak 3 dipegang (UD152), screen yang membaca lebih dari 3 timeframe memegang frame tambahannya hanya selama ia
+  berjalan, permintaan timeframe yang tidak dipegang menunggu selama frame yang dipegang dipakai screen yang berjalan
+  (UD153 A; selama menunggu ia tidak memegang apa pun), lepas sesudah 15 menit tidak dipakai dan saat publikasi baru;
+  tunggu paling lama 8 detik lalu 503 `SCREENER_NOT_READY` dengan `Retry-After: 5` (keputusan 2026-12-09: halaman
+  menampilkan "sedang disiapkan", F4); file yang gagal cek tidak dimuat lagi selama 1 menit; `BuilderLock` menjalankan
+  bangun frame dan bangun refresh bergantian (puncaknya tidak bertumpuk). Thread hitung memasang frame di memori
+  bersama; run, preview dan counts membacanya; kunci cache hasil dan counts memuat id frame; jawaban menyebut file yang
+  dibaca di `versions.timeframe_data` (counts: setiap entri yang dihitung, termasuk dari cache); preview menggambar di
+  timeframe dasar dan menyebutnya, perf tetap harian. Publisher dan terminal-api: `intraday` state.json memuat
+  `window_bars`. Dokumen: README dan CONTRACT worker, SCREENER_ONBOARDING §1.7.9. Tes: `tests/frames.test.ts` 16/16,
+  suite worker 173/175 (2 tes `heap.test.ts` gagal juga di commit sebelumnya di kontainer ini), publisher
+  `test_intraday_xsection` 18/18, terminal-api `test_api` 70 lulus. Diuji oleh penulisnya saja (ledger RECHECK
+  `feature/multi-timeframe-screener` dan `feature/multi-timeframe-data`, `to_check`). Berikutnya: UD154 B (batas jumlah
+  timeframe per screen/backtest per paket, sebelum promosi live), lalu F4 (halaman).
 - Keputusan user 2026-12-09 (sesudah penjelasan jeda bangun worker, ±11-14 detik pada screen pertama sesudah worker
   tidur, ±2-3 detik tambahan untuk frame intraday): "Tidak apa-apa jeda ini exist, it's okay. Nanti message-nya bisa
   bahwa screener currently under preparation or along those line. Note dari saya adalah ini untuk admin jadi multi time
