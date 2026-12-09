@@ -51,7 +51,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Fitur: Leaderboard, halaman (Flow, Participants, Nego + Cash; beta saja) | `feature/leaderboard-page` | Leaderboard page: 20 panels over three tabs with expand windows, the sp-net/sp-cons windows as approved, b4/b5 windows, beta only | `c4fcd05b`, `113433d9`, `92d8ac92`, `b752dcac`, `2a0acd73` | beta |
 | Fitur: pemilih broker bersama Broker P&L dan Leaderboard (UD162) | `feature/ud162-broker-picker` | Broker: All \| Chosen on Broker P&L and the Leaderboard with one shared picker (revision 3): Domestic and Foreign per broker, a press on the code or name picks both, class chips with their own switches (Broker P&L), Selection card, Apply; Investor type All \| Domestic \| Foreign (Broker P&L) and Foreign \| Domestic (Leaderboard), greyed while Chosen; the Leaderboard group of brokers each with its own investor types (mix key); the meta broker_profile; MAX_BROKERS 240 | `08ce031a`, `179bfb22`, `95d06b87`, `aeacf11c` | beta |
 | Fitur: pemilih broker, kelas di Leaderboard dan tombol abu-abu (UD165) | `feature/ud165-picker` | The Leaderboard Chosen box has the class row (a class with its investor types; the toolbar Broker class back to All meanwhile); the Broker P&L picker greys a Domestic or Foreign switch without data in the period (the meta period_sides) | `7ea5a64e`, `05c484fc` | beta |
-| Fitur: daftar kode broker bernama, A pudar, kotak pas, label Y, label zoom (UD166-UD171) | `feature/ud166-ud171` | Terminal broker code lists with names, class dots and the chosen first (UD166); the faded A that gives a kept broker back to Auto-pick (UD170); boxes as tall as their rows to the chart area (UD171); Leaderboard Y value chip (UD167), stuck toolbar band (UD168), zoomed scatter labels (UD169); Broker P&L depth labels on faint dots (UD169) | `9d09ce5c` | branch |
+| Fitur: daftar kode broker bernama, A pudar, kotak pas, label Y, label zoom (UD166-UD171) | `feature/ud166-ud171` | Terminal broker code lists with names, class dots and the chosen first (UD166); the faded A that gives a kept broker back to Auto-pick (UD170); boxes as tall as their rows to the chart area (UD171); Leaderboard Y value chip (UD167), stuck toolbar band (UD168), zoomed scatter labels (UD169); Broker P&L depth labels on faint dots (UD169) | `9d09ce5c` | beta |
 
 ## Menunggu uji ulang: 402 item
 
@@ -123,7 +123,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Broker P&L: tabel sesi di jendela saham | EXEC-BROKER-PNL | 1 | 0 | 1 | 0 | 0 | 0 |
 | Image worker: modul yang dimuat ikut tersalin | EXEC-BROKER-PNL | 1 | 0 | 1 | 0 | 0 | 0 |
 | Leaderboard: lebar kolom tabel | EXEC-LEADERBOARD | 1 | 0 | 1 | 0 | 0 | 0 |
-| Terminal: tinggi kotak | EXEC-TERMINAL-INV-UI | 1 | 0 | 0 | 1 | 0 | 0 |
+| Terminal: tinggi kotak | EXEC-TERMINAL-INV-UI | 1 | 0 | 1 | 0 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -850,7 +850,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M628` | Terminal Loaders box opened with its last row cut while the price pane was short | `9d09ce5c` | branch | M628 | 0 |
+| `errors/M628` | Terminal Loaders box opened with its last row cut while the price pane was short | `9d09ce5c` | beta | M628 | 0 |
 
 ## Hitungan per status
 

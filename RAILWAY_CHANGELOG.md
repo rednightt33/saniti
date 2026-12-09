@@ -1,5 +1,16 @@
 # Railway changelog
 
+## 2026-12-09 — The beta on `ddce4204`: UD166-UD171 (Terminal broker lists with names, the faded A, boxes to the chart area, M628; Leaderboard Y value chip, stuck toolbar band, zoomed scatter labels; Broker P&L depth labels); the live site unchanged on `37ef9a05`
+
+- **The user's words (2026-12-09):** "go" (asked: the deploy to the beta, a push of `main`, edge-bff only).
+- **Before:** no deployment waiting; the head's CI red on `records` only (ERRORS M626's heading named the branch while the beta
+  ran its fix): heading fixed in `ddce4204` before the push.
+- **Order:** `main` `3ee3914e` → `ddce4204` (fast-forward, 17:44 UTC): `edge-bff` `d3ad86f1` SUCCESS; screener-worker and
+  every other service SKIPPED. No upload, no publisher run, no Postgres restart (nothing read in bulk).
+- **Checks:** the beta `/version` `ddce4204`, `/ready`, `/terminal`, `/leaderboard`, `/broker_pnl` 200; the live site
+  `/version` `37ef9a05`, `/ready` 200. The pages' interactions are left to the check the user will decide (RECHECK.md).
+- **Rollback:** edge-bff redeploy `e7d5b64d` (`3ee3914e`).
+
 ## 2026-12-08 — The beta on `3ee3914e`: the shared broker picker (UD162, UD165 a and b), UD164, the Broker Inventory alignment, M624-M626; terminal-api, broker-pnl-worker and terminal-publisher uploaded; the live site unchanged on `37ef9a05`
 
 - **The user's words (2026-12-08):** "Ok go" (asked with context: `main` to the beta's edge-bff, terminal-api,

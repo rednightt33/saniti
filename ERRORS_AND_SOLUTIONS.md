@@ -8910,7 +8910,7 @@ in its staleness check.
   line 610. Fourth recurrence: a script that moves the pointers by each file's line diff (the one used here, in the
   session's scratchpad) is proposed to the user (M585).
 
-### M628 — Terminal Loaders box opened with its last row cut while the price pane was short (2026-12-09; fixed in `9d09ce5c`, on the branch; tested by its author only)
+### M628 — Terminal Loaders box opened with its last row cut while the price pane was short (2026-12-09; fixed in `9d09ce5c`, on the beta since 2026-12-09 (`ddce4204`); tested by its author only)
 
 - **Symptom:** the user (2026-12-09, SS): the Loaders box shows 2 of its 3 sellers and a scroll bar on opening ("loaders
   belum auto fit").
@@ -8921,7 +8921,7 @@ in its staleness check.
 - **Solution (UD171):** the cap is the chart area's foot (`H - BOX_M - y`): the box floats over the lower panes when the
   price pane is shorter than its rows and scrolls only when the chart area has no room. `tests/data/box_place.test.ts`
   (the chart-area cap; a box taller than the pane's room takes its whole height); the Terminal look check passes.
-- **Status:** FIXED on the branch (`9d09ce5c`), not deployed; tested by its author only.
+- **Status:** FIXED (`9d09ce5c`), on the beta since 2026-12-09 (`ddce4204`); tested by its author only.
 
 ### M627 — The Broker P&L beta check read a refusal's code from `reason`, which holds the sentence for the person since 2026-12-07 (2026-12-08; fixed in the records commit of the 2026-12-08 deploy)
 

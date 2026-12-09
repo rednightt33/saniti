@@ -19568,7 +19568,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-TERMINAL-INV-UI",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "key": "feature/ud166-ud171",
    "status": "to_check",
    "from": "feature",
@@ -19600,7 +19600,7 @@
     "9d09ce5c"
    ],
    "fix_note": "boxPlace.ts capAt: the chart area foot instead of the price pane",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/data/box_place.test.ts; look_check11 PASS",
    "status": "waiting",
    "open_row": "",
