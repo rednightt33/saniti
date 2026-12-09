@@ -62,6 +62,14 @@ def code_of(user_id, nonce, step=None):
     return mfa.code_at(mfa.secret_of(KEY, user_id, nonce), mfa.step_now() if step is None else step)
 
 
+def wrong_code(user_id, nonce):
+    """A 6-digit code no step near now matches (ERRORS M587): the server accepts now-1 .. now+1 (mfa.WINDOW) and the
+    clock may cross a 30-second step before the server reads the code, so one more step either side is left out."""
+    now = mfa.step_now()
+    near = {code_of(user_id, nonce, s) for s in range(now - mfa.WINDOW - 1, now + mfa.WINDOW + 2)}
+    return next(c for c in ('000000', '111111', '222222', '333333', '444444', '555555') if c not in near)
+
+
 @pytest.fixture
 def beta(settings):
     """The beta as it runs: the switch off, the live site's EDGE_MFA_KEY (config.shared_key_marks)."""
@@ -127,11 +135,14 @@ def test_on_the_beta_the_admin_page_asks_for_the_authenticator_code_and_nothing_
         assert (r.status_code, error_of(r)['code']) == (400, 'MFA_NOT_ENROLLED')
         nonce = enrol(store, uid)
         assert c.get('/api/v1/admin/step-up').json()['enrolled'] is True
-        r = c.post('/api/v1/admin/step-up', headers=h, json={'code': '000000' if code_of(uid, nonce) != '000000' else '111111'})
+        r = c.post('/api/v1/admin/step-up', headers=h, json={'code': wrong_code(uid, nonce)})
         assert (r.status_code, error_of(r)['code']) == (400, 'MFA_CODE_INVALID')
         assert c.post('/api/v1/admin/step-up', headers=ORIGIN, json={'code': code_of(uid, nonce)}).status_code == 403  # CSRF
         old = c.cookies.get('edge_session')
-        r = c.post('/api/v1/admin/step-up', headers=h, json={'code': code_of(uid, nonce)})
+        # one step for the use here and the reuse below: a code read from the clock again could be the next step's,
+        # never used, which the server rightly accepts (ERRORS M587)
+        used = mfa.step_now()
+        r = c.post('/api/v1/admin/step-up', headers=h, json={'code': code_of(uid, nonce, used)})
         assert r.status_code == 200 and r.json()['step_up'] is True, r.text
         assert c.cookies.get('edge_session') != old                                        # a new session token
         assert c.get('/api/v1/admin/overview').status_code == 200
@@ -144,7 +155,7 @@ def test_on_the_beta_the_admin_page_asks_for_the_authenticator_code_and_nothing_
         # a code is used once: the same step again, on a second session of the owner, is refused
         with TestClient(create_app(beta, store, FakeOrc())) as other:
             h2 = login(other)
-            r = other.post('/api/v1/admin/step-up', headers=h2, json={'code': code_of(uid, nonce)})
+            r = other.post('/api/v1/admin/step-up', headers=h2, json={'code': code_of(uid, nonce, used)})
             assert (r.status_code, error_of(r)['code']) == (400, 'MFA_CODE_INVALID')
             # a recovery code is refused unchecked (the user's "1A" names the 6-digit code; one spent here would be
             # gone on the live site): it stays unused
