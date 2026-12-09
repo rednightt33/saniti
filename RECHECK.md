@@ -50,7 +50,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Fitur: Backtest dan Screener intraday (EXEC-MULTI-TIMEFRAME) | `feature/multi-timeframe-backtest` | The Backtest on intraday bars (5m, 15m, 1h, 4h): as-of alignment, 2A, per-bar statistics, trials per timeframe | `6d797ade`, `9172e930` | branch |
 | Fitur: Backtest dan Screener intraday (EXEC-MULTI-TIMEFRAME) | `feature/multi-timeframe-screener` | The Screener on intraday bars (5m, 15m, 1h, 4h): a base timeframe, per-condition timeframes, the worker's intraday frames held on demand | `c2b4deef`, `a6638715`, `eb83b8e8` | branch |
 
-## Menunggu uji ulang: 323 item
+## Menunggu uji ulang: 324 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -101,6 +101,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Broker P&L: grafik mengikuti ganti tema (ERRORS M607) | EXEC-BROKER-PNL | 1 | 0 | 0 | 1 | 0 | 0 |
 | Broker P&L: satu gaya pil terpilih (ERRORS M608) | EXEC-BROKER-PNL | 1 | 0 | 0 | 1 | 0 | 0 |
 | Broker P&L: pemilih broker di jendela (ERRORS M609) | EXEC-BROKER-PNL | 1 | 0 | 0 | 1 | 0 | 0 |
+| Tes edge-bff yang tidak stabil (ERRORS M587) | EXEC-MU-ACCOUNTS | 1 | 0 | 0 | 1 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -650,11 +651,17 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M609` | The Broker picker opened in a window ran past the window's edge and moved the window | `a4f961df` | branch | M609 | 0 |
 
+### Tes edge-bff yang tidak stabil (ERRORS M587) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M587` | The admin step-up test accepted a reused code when a 30-second TOTP step passed between the use and the reuse | `1df06cbb` | branch | M587 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 323 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 324 |
 | `fixed` | diuji ulang agen lain: beres | 196 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 8 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -664,7 +671,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 5 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 24 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 0 |
-| **Total** | | **658** |
+| **Total** | | **659** |
 
 Dari 98 baris `open`, 33 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

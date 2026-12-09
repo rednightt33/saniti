@@ -1546,7 +1546,7 @@ sekaligus untuk semua kombinasi dan entitas diusulkan sebagai langkah pertama (d
 
 ## Unstable edge-bff tests (ERRORS M587, 2026-12-01)
 
-Owner: the agent. Trigger: the next edge-bff test round, or the next red run of either test. Stabilise
-`tests/test_admin.py` (the step-up code test: build the wrong code outside the server's accepted TOTP window, or pin the
-clock) and `tests/test_live_terminal_locked.py` (the locked dialog's close after Escape on a loaded runner), then record the fix
-in ERRORS M587.
+Owner: the agent. Trigger: the next edge-bff test round, or the next red run of the test. `tests/test_admin.py` (the
+step-up code test) is fixed (`1df06cbb`, 2026-12-09, after its red run on `902987d0`; ERRORS M587). Left: stabilise
+`tests/test_live_terminal_locked.py` (the locked dialog's close after Escape on a loaded runner), then record the fix in
+ERRORS M587.

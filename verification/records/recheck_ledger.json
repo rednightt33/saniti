@@ -17529,6 +17529,31 @@
    "author_test": "screener core timeframe.test.ts 16/16 and contract tests, screener-worker intraday.test.ts 6/6 and allow/shown tests, edge-bff test_allow, test_releases, test_plan_catalog, test_backtest, test_screener (119 passed), by its author; F3 wiring: screener-worker frames.test.ts 16/16, worker suite 173/175 (the 2 heap.test.ts tests fail in the build sandbox on the previous commit too), publisher test_intraday_xsection 18/18, terminal-api test_api 70 passed",
    "recheck_action": "",
    "evidence": "verification/screener/intraday_memory/RESULTS.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-MU-ACCOUNTS",
+   "fix_commits": [
+    "1df06cbb"
+   ],
+   "runs_on": "branch",
+   "key": "errors/M587",
+   "status": "waiting",
+   "from": "fix",
+   "area": "Tes edge-bff yang tidak stabil (ERRORS M587)",
+   "finding_id": "M587",
+   "title": "The admin step-up test accepted a reused code when a 30-second TOTP step passed between the use and the reuse",
+   "finding": "ERRORS M587 symptom: the edge-bff job of Backend tests failed at tests/test_admin.py:148 (a step-up code the test expects refused was accepted: KeyError: 'error'; run 46569097950 on d4bb224e, again run 48368910211 on 902987d0), on changes that touched no edge-bff file.",
+   "errors": [
+    "M587"
+   ],
+   "fix_note": "apps/edge-bff/tests/test_admin.py (one step for the use and the reuse; wrong_code outside now-2 .. now+2), tests/test_admin_page.py (wrong_code)",
+   "author_test": "the step moved one forward between the two sessions: the old test fails at :148, the new one passes; test_admin.py 10/10 on a local Postgres 16; test_admin_page.py browser test skipped locally (page not built)",
+   "recheck_action": "Run the step-up test with the clock pinned at each side of a 30-second step (use at the end of a step, reuse in the next) and the wrong code against every step of the server's window; look for another test that reads mfa.step_now() twice and expects one step (test_admin_identity.py, test_admin_page.py, test_beta_live_site.py).",
+   "evidence": "1df06cbb; ERRORS M587"
   }
  ]
 }

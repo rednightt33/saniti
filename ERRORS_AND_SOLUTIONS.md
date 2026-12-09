@@ -9429,7 +9429,7 @@ in its staleness check.
   3 px off a Momentum dot, nine wheel steps) shows no fade and no hint after the zoom; tested by its author only (`RECHECK.md`).
 - **Lesson:** a redraw that replaces the hovered element must also undo what its hover set outside the redrawn part.
 
-### M587 — Backend tests red on `d4bb224e` from two unstable edge-bff tests (2026-12-01; open: green on a rerun, not stabilised yet)
+### M587 — Backend tests red on `d4bb224e` from two unstable edge-bff tests (2026-12-01; the step-up test fixed in `1df06cbb`, on the branch, tested by its author only; the locked-dialog test open)
 
 - **Symptom:** the edge-bff job of Backend tests failed on `d4bb224e` twice with a different test each run:
   `tests/test_live_terminal_locked.py::test_a_visitor_sees_no_closed_data_as_empty_and_reads_the_history_window` (the shell's
@@ -9437,11 +9437,26 @@ in its staleness check.
   step-up code the test expects refused was accepted: `KeyError: 'error'`; run 46569097950). The deploy changed
   `apps/edge-bff/sector` only; both tests passed on `725fa32d` (run 46564372237) and twice locally on `d4bb224e` (13 passed);
   the failed jobs' rerun of run 46573313807 passed (attempt 2).
-- **Suspected causes (not verified):** the MFA test builds a wrong code from the current 30-second TOTP step, so near a step
-  boundary the "wrong" code can be valid in the server's ±1 step window; the locked-dialog test waits on the dialog's close in
-  a loaded CI runner. Checks that would confirm: the MFA test's code against the server's accepted window at the failing
-  second; the dialog test's timing under CPU load (`taskset`/a slow runner).
-- **Status:** OPEN; owner: the agent, next edge-bff test round (PLAN.md "Unstable edge-bff tests").
+- **Recurrence (2026-12-09):** `tests/test_admin.py:148` again on `902987d0` (branch `claude/hopeful-shannon-bqgb1a`, a
+  change that touches no edge-bff file; run 48368910211, job 148535555462): the second session's step-up with the code the
+  test expects refused answered 200.
+- **Verified cause (the step-up test):** not the wrong code. Line 148 is the reuse check: the test reads the clock again
+  (`code_of(uid, nonce)` calls `mfa.step_now()` at that moment) for the code it reuses. When a 30-second step passed between
+  the code's use (line 134) and its reuse, the reused code is the next step's, never used and inside the server's window
+  (`app/mfa.py` lines 5-6: a step after the last one used, now-1 .. now+1), so the server rightly accepts it. Reproduced:
+  the step moved one forward at the second session's login fails the old test at line 148 with the same `KeyError:
+  'error'`. The wrong code of line 130 (and `test_admin_page.py` line 221) had the suspected weakness too (a code valid
+  one step either side), much rarer.
+- **Suspected cause (not verified), the locked-dialog test:** it waits on the dialog's close in a loaded CI runner. Check
+  that would confirm: the dialog test's timing under CPU load (`taskset`/a slow runner).
+- **Solution (the step-up test, `1df06cbb`):** the use and the reuse share one step (`used = mfa.step_now()`, then
+  `code_of(uid, nonce, used)` twice); `wrong_code` picks a code no step of now-2 .. now+2 matches (one more step either
+  side than the server's window, for a clock that crosses a step before the server reads it), used by `test_admin.py` and
+  `test_admin_page.py`. The other code uses expect any current code accepted on a fresh enrolment and do not depend on the
+  step. Tests: the reproduction above passes with the fix; `test_admin.py` 10/10 (local Postgres 16); the browser test of
+  `test_admin_page.py` was skipped locally (the admin page is not built in this container), CI runs it.
+- **Status:** the step-up test FIXED in `1df06cbb`, on the branch, tested by its author only (`RECHECK.md`); the
+  locked-dialog test OPEN; owner: the agent (PLAN.md "Unstable edge-bff tests").
 - **Lesson:** a test built on the clock needs the clock pinned or the boundary avoided; a red run on files a deploy did not
   touch is first rerun and then recorded, not ignored.
 
