@@ -64,7 +64,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Fitur: harga live IDX (EXEC-IDX-REDIS-PILOT) | `feature/terminal-live-candles` | Terminal: live candles from Redis (last candle, volume, price indicators, Statistics, compare lines; lab on the beta) | `d6a6d6b4` | branch |
 | Fitur: harga live IDX (EXEC-IDX-REDIS-PILOT) | `feature/idx-redis-daily-check` | IDX Redis daily check: the session's closed Redis bars against the database, differences to Telegram | `7adda574` | branch |
 
-## Menunggu uji ulang: 444 item
+## Menunggu uji ulang: 445 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -144,7 +144,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Cek CHK1210 A3: FL57 Group Activity Bubbles (lab) | EXEC-INST-RETAIL | 8 | 0 | 0 | 8 | 0 | 0 |
 | Cek CHK1210 A4: garis referensi 28 indikator Flow | EXEC-FLOW-REFLINE | 8 | 0 | 0 | 8 | 0 | 0 |
 | Cek CHK1210 A5: regresi lintas sistem | EXEC-INST-RETAIL | 6 | 0 | 0 | 6 | 0 | 0 |
-| Fitur: harga live IDX (EXEC-IDX-REDIS-PILOT) | EXEC-IDX-REDIS-PILOT | 2 | 0 | 0 | 2 | 0 | 0 |
+| Fitur: harga live IDX (EXEC-IDX-REDIS-PILOT) | EXEC-IDX-REDIS-PILOT | 3 | 0 | 0 | 3 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -958,18 +958,19 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `check/CHK1210/CHK1210-A5-5` | no look-check or performance guard for the new surfaces.** - AGENTS "EDGE page performance" and PAGE_PERFORMANCE §3 ask for timing and node-identity guards | `9b4018f6` | branch | M638 | 0 |
 | `check/CHK1210/CHK1210-A5-6` | the Style tab lists a "Reference" row when Reference line is Off.** - On FL07 and FL14 with `ref` off, the Style tab shows "Reference 1px 2px 3px 4px", although | `f4aba6e7` | branch | M638 | 0 |
 
-### Fitur: harga live IDX (EXEC-IDX-REDIS-PILOT) (2)
+### Fitur: harga live IDX (EXEC-IDX-REDIS-PILOT) (3)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
 | `errors/M641` | IDX Redis worker: memory grew about 1 MB per reconnect | `565395dd` | branch | M641 | 0 |
 | `errors/M642` | IDX Redis pilot: closed state lost after a reconnect, changes without order, a silent pub/sub loss | `565395dd`, `00024232` | branch | M642 | 0 |
+| `errors/M643` | IDX Redis pilot: a 429 without Retry-After, and a guide pointer moved by the new route (CI red on 8a870fdf) | `02d3f87d` | branch | M643 | 0 |
 
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 444 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 445 |
 | `fixed` | diuji ulang agen lain: beres | 196 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 8 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -979,7 +980,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 5 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 38 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 4 |
-| **Total** | | **805** |
+| **Total** | | **806** |
 
 Dari 105 baris `open`, 40 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

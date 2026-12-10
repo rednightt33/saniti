@@ -21160,6 +21160,31 @@
    "fix_note": "apps/idx-redis-worker/idx_redis_worker.py (daily check), apps/telegram-monitor/telegram_monitor.py (IDX_Redis_Check)",
    "author_test": "apps/idx-redis-worker/test_idx_redis_worker.py (53), apps/telegram-monitor/test_telegram_monitor.py (53); the two queries measured with EXPLAIN ANALYZE on dev (414 ms 5m, 0.35 ms D); a run on real market data after the 2026-12-11 session is still to come",
    "evidence": "EXEC.md EXEC-IDX-REDIS-PILOT 1.6; apps/idx-redis-worker/README.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-IDX-REDIS-PILOT",
+   "runs_on": "branch",
+   "key": "errors/M643",
+   "status": "waiting",
+   "from": "fix",
+   "area": "Fitur: harga live IDX (EXEC-IDX-REDIS-PILOT)",
+   "finding_id": "M643",
+   "title": "IDX Redis pilot: a 429 without Retry-After, and a guide pointer moved by the new route (CI red on 8a870fdf)",
+   "finding": "ERRORS M643 symptom: CI of 8a870fdf failed tests/test_contract_requirements.py on live_prices.py:416 (the LIVE_STREAMS_LIMIT 429 without Retry-After and details.retry_after_s) and apps/screener-worker/tests/onboarding_pointers.test.ts on SCREENER_ONBOARDING.md:682 (main.py:944 no longer named screeners.routes).",
+   "errors": [
+    "M643"
+   ],
+   "fix_commits": [
+    "02d3f87d"
+   ],
+   "fix_note": "apps/edge-bff/app/live_prices.py LIMIT_RETRY_SECONDS; apps/edge-bff/terminal/src/data/liveFeed.ts retryAfterMs; SCREENER_ONBOARDING.md:682",
+   "author_test": "tests/test_live_prices.py, test_contract_requirements.py, test_error_contract.py (25, local Postgres); tests/data/live_candles.test.ts (21); onboarding_pointers.test.ts (2)",
+   "recheck_action": "Open more live streams than the limit with one account: the 429 has Retry-After equal to details.retry_after_s and the page waits that long; look for any other 429 of edge-bff or terminal-api without it; CI green on the branch.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M643"
   }
  ]
 }

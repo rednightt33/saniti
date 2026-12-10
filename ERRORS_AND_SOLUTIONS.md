@@ -8923,6 +8923,29 @@ in its staleness check.
   pointer test ran; moved by the line diff (+1) in the next commit. The pointer test is the last step before a commit
   that touches a cited file, after every edit.
 
+### M643 — IDX Redis pilot, CI red on the session branch: a 429 without Retry-After, and a line pointer moved by the new route (2026-12-10; fixed in `02d3f87d`, on the branch; tested by its author only)
+
+- **Symptom:** CI of `8a870fdf` (branch `claude/peaceful-allen-ntlwnr`, nothing deployed): (1) Backend tests, edge-bff:
+  `tests/test_contract_requirements.py::test_every_429_an_answer_is_built_with_says_when_to_try_again` failed on
+  `live_prices.py:416`; (2) Backtest look-ahead gate, screener-worker: `tests/onboarding_pointers.test.ts` failed on
+  `SCREENER_ONBOARDING.md:682`, whose pointer `apps/edge-bff/app/main.py:944` no longer named `screeners.routes`.
+- **Root cause (verified in the job logs, runs 48606185641 and 48606185707):** (1) the live stream's limit of open streams
+  (`LIVE_STREAMS_LIMIT`, `00024232`) answered 429 without the `Retry-After` header and `details.retry_after_s` that
+  CONTRACT.md section 3 asks of every 429, and the page waited a fixed 30 s of its own; (2) the stream's route, added to
+  `apps/edge-bff/app/main.py` in the same commit, moved the lines below it by 10, and the guide cites a line number. Both
+  were caught by the guards that exist for this class; the local run before the push covered the stream's own tests only.
+  **Class:** a new answer or a new block of code in a shared file meets a repository-wide guard (an answer contract, a doc
+  pointer) that a targeted test run does not reach; the same holds for any later route of edge-bff (crypto, macro).
+- **Solution:** (1) the refusal carries `Retry-After` and `details.retry_after_s` (`LIMIT_RETRY_SECONDS` 30), and the page
+  waits what the answer names (`retryAfterMs` in `apps/edge-bff/terminal/src/data/liveFeed.ts`, within 1 s and 10
+  minutes, 30 s when the header is missing), so the server owns the value; tests: `tests/test_live_prices.py` (the
+  header equals the details), `tests/data/live_candles.test.ts` (45 s named, 45 s waited; the bounds); (2) the pointer
+  reads `:954`. CI of every push is read to its end (AGENTS.md "Deploys").
+- **Status:** FIXED on the branch (`02d3f87d`), not deployed. Tested by its author only.
+- **Lesson:** before pushing a new route or answer of edge-bff, run the repository-wide guards that read every route or
+  every pointer (`tests/test_contract_requirements.py`, `apps/screener-worker/tests/onboarding_pointers.test.ts`) along
+  with the targeted tests.
+
 ### M642 — IDX Redis pilot: after a reconnect the worker forgot which bars it had closed, changes had no order, and a reader missed changes without knowing (2026-12-10; fixed in `565395dd` and `00024232`, on the branch; tested by its author only)
 
 - **Symptom:** three gaps of the first worker (`apps/idx-redis-worker`, recorded under "Known limits" of its README and
