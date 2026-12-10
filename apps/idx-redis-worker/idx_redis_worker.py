@@ -559,7 +559,7 @@ async def run(args) -> None:
         return
 
     symbols, total, skipped = await asyncio.to_thread(load_symbols)
-    ttl_s = positive_env("REDIS_CANDLE_TTL_S", 5 * 86400)
+    ttl_s = positive_env("REDIS_CANDLE_TTL_S", 2 * 86400)
     shards = plan_shards(symbols, positive_env("TV_TICKERS_PER_SOCKET", 3), positive_env("TV_MAX_SOCKETS", 1))
 
     async with Redis.from_url(

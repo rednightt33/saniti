@@ -2,7 +2,7 @@
 
 EXEC-IDX-REDIS-PILOT (the user 2026-12-07: "C", the pilot from the package `idx_redis_pilot.zip`). A long-running
 worker that subscribes to TradingView's 15-minute candles over its chart WebSocket and keeps every update in Redis. It
-is a pilot: one timeframe, BBCA first. The user's choices (2026-12-10): **A**, Redis keeps the bars of the last few days
+is a pilot: one timeframe, BBCA first. The user's choices (2026-12-10): **A**, Redis keeps the bars of the last 2 days
 and Postgres stays the archive (`price_stock_idx_intraday`, written by `idx-intraday-cron` at 17:30 WIB); **X**, a bar's
 hash is the last state TradingView sent for it. The worker writes nothing to Postgres.
 
@@ -29,7 +29,7 @@ A row with no ticker is ignored; a row whose TradingView symbol is empty or not 
   close + the delay the feed reports + 120 s (`closed_by=clock`: the lunch break and the end of the session). With the
   delay unknown only `next_bar` closes. A value sent for a closed bar still lands (the closing auction) and stamps
   `revised_after_close_ms`; the official bar is the cron's row in Postgres (`--compare`).
-- TTL `REDIS_CANDLE_TTL_S` (default 432000, 5 days) from the last write. One pipeline per WebSocket frame.
+- TTL `REDIS_CANDLE_TTL_S` (default 172800, 2 days; the user 2026-12-10) from the last write. One pipeline per WebSocket frame.
 
 ## Variables
 
@@ -40,7 +40,7 @@ A row with no ticker is ignored; a row whose TradingView symbol is empty or not 
 | `IDX_PILOT_TICKERS` | `BBCA` (default), a comma list of `Ticker`s, or `ALL` |
 | `TV_TICKERS_PER_SOCKET` | `3` |
 | `TV_MAX_SOCKETS` | `1`; the worker refuses to start when the scope needs more sockets |
-| `REDIS_CANDLE_TTL_S` | `432000` (5 days, choice A) |
+| `REDIS_CANDLE_TTL_S` | `172800` (2 days, the user 2026-12-10) |
 
 ## Checks
 
@@ -62,14 +62,15 @@ separate backfill).
 From the 15m bars of all 843 IDX stocks of the session of 2026-12-09 (TradingView, 15,261 bars, 836 stocks, median 22
 bars a stock) written to a local Redis 7.0 (`listpack` hashes):
 
-| Data | Per bar | Per session | 5 days |
+| Data | Per bar | Per session | 2 days |
 | --- | --- | --- | --- |
-| OHLCV + status (this worker) | about 354 B | 5.4 MB | about 27 MB |
-| Footprint, one volume per price level | about 159 B | 2.4 MB | about 12 MB |
-| Footprint, buy and sell per price level | about 199 B | 3.0 MB | about 15 MB |
+| OHLCV + status (this worker) | about 354 B | 5.4 MB | about 11 MB |
+| Footprint, one volume per price level | about 159 B | 2.4 MB | about 5 MB |
+| Footprint, buy and sell per price level | about 199 B | 3.0 MB | about 6 MB |
 
 A 15m bar spans 2.3 price levels on average (p90 4, p99 9, max 65; IDX tick sizes). The worker process held about
-44 MB of memory with 3 tickers. No anonymous TradingView source of the footprint (volume per price level, buy and sell)
+44 MB of memory with 3 tickers; with BINANCE:BTCUSDT (about 0.8 updates a second) 28.2 MB before
+connecting and 34.9 MB flat over 3 minutes. No anonymous TradingView source of the footprint (volume per price level, buy and sell)
 is known: the estimate sizes the storage only.
 
 ## Known limits
