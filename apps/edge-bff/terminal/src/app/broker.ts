@@ -303,6 +303,7 @@ export function initBroker(ctx: Ctx) {
     });
   }
   rpAside.addEventListener('pointermove', e => {
+    if(e.target.closest('.own-tip')) return;                         // a chart that drives its own tooltip (CHART_INTERACTIONS.md)
     const t = e.target.closest('[data-tip]');
     t ? showStTip(e.clientX, e.clientY, tipHtml(t.dataset.tip)) : hideStTip();
   });
