@@ -376,7 +376,7 @@ export function resolvePinned(ref: MetricRef, field: string, opts: ParamOptions 
 /* ---- reading the bars back -------------------------------------------------------------------------------------- */
 type BarsDesc = Pick<SnapshotDesc, 'offsets' | 'O' | 'H' | 'L' | 'C' | 'V' | 'T' | 'dates' | 'tickers'>;
 /** What a TickerView reads: the bars and the per-ticker mask; the broker rows only on the daily snapshot (EXEC-MULTI-
-    TIMEFRAME F3: an intraday frame, intraday.ts FrameDesc, has none; flow stays daily, validate.ts DAILY_ONLY). */
+    TIMEFRAME F3: an intraday frame, intraday.ts FrameDesc, has none; flow stays daily, core dailyonly.ts DAILY_ONLY). */
 export type ViewDesc = BarsDesc & Pick<SnapshotDesc, 'missing'> & Partial<Pick<SnapshotDesc, 'broker'>>;
 type Field = typeof FIELDS[number];
 /** Ticker j's own dates, oldest first. */

@@ -69,3 +69,8 @@ jobs:
       - name: Screener smoke (a refused plan drops the cached result)
         working-directory: apps/edge-bff/screener
         run: npx vite build --mode smoke && node tests/smoke/c_p1s_plan_refused_cache.mjs
+      # EXEC-MULTI-TIMEFRAME F4b: the timeframe controls, the plan's cap, the "being prepared" state, and a note above
+      # the rows seen (not drawn under the table, ERRORS M629); reads the smoke build of the step above
+      - name: Screener timeframe smoke
+        working-directory: apps/edge-bff/screener
+        run: node tests/smoke/f4_timeframes.mjs

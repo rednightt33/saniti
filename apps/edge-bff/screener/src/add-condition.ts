@@ -19,7 +19,7 @@
 import type { ConditionDef, ParamValue, SavedItem } from './core/contract.ts';
 import { esc } from './format.ts';
 import { IC, ico } from './icons.ts';
-import { canonical, ctx, entryOf, S, ui } from './state.ts';
+import { ctx, entryOf, S, ui } from './state.ts';
 import { defaultParams, depthHint, flowBudget, flowSessions, GHEAD, GORD, isFlowType, matches, optionText, paramError, rangeText, type Entry, type EntryParam, type Opt } from './entries.ts';
 import { cardErrors, displayUnit, fromWire, newCard, newCardId, optOf, syncMetric, toWire, type Card } from './forms.ts';
 import { closeDialog, dialog, toast, toastAction } from './dialogs.ts';
@@ -28,6 +28,7 @@ import { sideOf } from './texts.ts';
 import { checkCard } from './builder.ts';
 import { flowControlHtml, paramFieldValue, paramTitle } from './param-fields.ts';
 import { tap } from '../../shared/touch-words.ts';   // UD81: touch words on a touch screen
+import { capAllowsAdd, capText, cardTf, condSig, dailyOnlyOf, maxTimeframes, ownTf, rowTfHtml, testTf, withinUnit } from './timeframes.ts';
 
 export const MY = 'My metrics', ON_SCREEN = '__on', ALL = 'All';
 export type Sort = 'group' | 'az' | 'za';
@@ -36,7 +37,9 @@ export const NO_INTRADAY = 'No data yet: intraday bars are not in the market dat
 
 /* ---- the rule chosen per indicator before adding (the reference's RULE); defaults from the catalog --------------- */
 type Params = Record<string, ParamValue>;
-export interface Rule { opt: string; value: number | ''; value2: number | ''; within: number | ''; params: Params; second?: Params; op?: OpState; pick?: string }
+/* tf (EXEC-MULTI-TIMEFRAME F4): the row's chosen timeframe (timeframes.ts rowTfHtml); the card keeps it only above the
+   screen's base (ownTf), left out it reads the base */
+export interface Rule { opt: string; value: number | ''; value2: number | ''; within: number | ''; params: Params; second?: Params; op?: OpState; pick?: string; tf?: string }
 /** the condition select's choice that opens the universal operators (operators.ts; P3): the row's test is then the
     operator's, set in the Customize panel */
 export const OP_OPT = '__op';
@@ -72,9 +75,13 @@ const withinOf = (e: Entry) => { const S0 = flowSessions(e); return S0 == null ?
 const withinHint = (e: Entry, params: Params) => e.flow ? depthHint(flowBudget(e, params)) : '';
 /** the card this rule adds (fresh id among the page's cards) */
 export function cardOfRule(e: Entry, r = ruleOf(e)): Card {
-  return newCard(e, S.cards.map(x => x.id), { opt:r.op ? e.def.opt : r.opt, value:r.value, value2:r.value2, within:r.within, params:{ ...r.params } as Card['params'],
+  const c = newCard(e, S.cards.map(x => x.id), { opt:r.op ? e.def.opt : r.opt, value:r.value, value2:r.value2, within:r.within, params:{ ...r.params } as Card['params'],
     ...(r.pick !== undefined && !r.op ? { pick:r.pick } : {}),
     ...(r.second && !r.op ? { second:{ ...r.second } as Card['second'] } : {}), ...(r.op ? { op:r.op } : {}) });
+  // the row's timeframe, only above the base, and never on a daily-only test (it reads daily whatever it holds)
+  const own = ownTf(r.tf);
+  if (own && !dailyOnlyOf(c)) c.tf = own;
+  return c;
 }
 /** the condition reads two lines of the indicator, the second with its own parameters (as the card shows "2nd") */
 const twoLines = (o: Opt | undefined) => !!o && (o.form === 'state_instance' || o.form === 'event_instance');
@@ -119,14 +126,17 @@ function itemsAll(): AddItem[] {
 /** the wire test a row adds, canonical; '' when it cannot be built */
 export function itemSig(it: AddItem): string {
   try {
-    if (it.kind === 'metric') return it.metric ? canonical((it.metric.definition as { test?: unknown }).test) : '';
-    return it.entry ? canonical(toWire(it.entry, cardOfRule(it.entry)).test) : '';
+    // EXEC-MULTI-TIMEFRAME F4: a test on its timeframe (the same test on another timeframe is another condition)
+    if (it.kind === 'metric') { const t = (it.metric?.definition as { test?: unknown } | undefined)?.test; return t ? condSig(t, testTf(t)) : '' }
+    if (!it.entry) return '';
+    const c = cardOfRule(it.entry);
+    return condSig(toWire(it.entry, c).test, cardTf(c));
   } catch { return '' }
 }
 /** the wire tests of the page's cards (switched off ones too: they are on the screen) */
 export function screenSigs(): Set<string> {
   const out = new Set<string>();
-  for (const c of S.cards) { try { out.add(canonical(toWire(entryOf(c), c).test)) } catch { /* a card the page cannot write */ } }
+  for (const c of S.cards) { try { out.add(condSig(toWire(entryOf(c), c).test, cardTf(c))) } catch { /* a card the page cannot write */ } }
   return out;
 }
 /** the catalog's collections (Alpha: the groups an entry is listed in besides its own; EXEC-ALPHA-GROUP), in the order
@@ -164,11 +174,15 @@ export function addItem(it: AddItem): { ok: boolean; message: string } {
   if (it.kind === 'metric') {
     const x = it.metric && metricCard(it.metric); if (!x?.e) return { ok:false, message:`${it.label} cannot be added: its indicator is not in this catalog.` };
     x.c.metric = { item_id:it.metric!.item_id, name:it.label, params:{ ...x.c.params } };
+    if (!capAllowsAdd(cardTf(x.c))) return { ok:false, message:`${it.label}: ${capText(maxTimeframes()!)}` };
     S.cards.push(x.c);
   } else {
     const e = it.entry!, er = Object.values(ruleErrors(e));
     if (er.length) return { ok:false, message:`${e.label}: ${er[0]}` };
-    S.cards.push(cardOfRule(e));
+    const c = cardOfRule(e);
+    // EXEC-MULTI-TIMEFRAME F4: the plan's cap on the screen's timeframes (the worker refuses it all the same)
+    if (!capAllowsAdd(cardTf(c))) return { ok:false, message:`${e.label}: ${capText(maxTimeframes()!)}` };
+    S.cards.push(c);
   }
   S.bOpen = true; ui.markDirty(); ui.refresh('conds');
   return { ok:true, message:`${it.label} added${it.kind === 'ind' ? addedRule(it.entry!) : ''}` };
@@ -183,7 +197,7 @@ function addedRule(e: Entry): string {
 export function removeItem(it: AddItem): { at: number; c: Card }[] {
   const sig = itemSig(it); if (!sig) return [];
   const gone: { at: number; c: Card }[] = [];
-  S.cards.forEach((c, at) => { try { if (canonical(toWire(entryOf(c), c).test) === sig) gone.push({ at, c }) } catch { /* skip */ } });
+  S.cards.forEach((c, at) => { try { if (condSig(toWire(entryOf(c), c).test, cardTf(c)) === sig) gone.push({ at, c }) } catch { /* skip */ } });
   if (!gone.length) return gone;
   S.cards = S.cards.filter(c => !gone.some(x => x.c === c));
   for (const { c } of gone) delete S.errors[c.id];
@@ -216,11 +230,20 @@ const $q = <T extends HTMLElement>(sel: string) => root?.querySelector<T>(sel) ?
    (onClick: a select is the row's own control). */
 const tfHtml = () => `<span class="tf-add"><select class="sel tf-sel" tabindex="-1" aria-label="Timeframe" title="Daily bars. ${esc(NO_INTRADAY)}">${TIMEFRAMES.map(t => t === 'Daily'
   ? '<option selected>Daily</option>' : `<option disabled>${t} · no data yet</option>`).join('')}</select></span>`;
+/** the row's timeframe (EXEC-MULTI-TIMEFRAME F4, timeframes.ts rowTfHtml): a choice when the page serves an intraday
+    timeframe; a saved metric's row adds on the screen's timeframe; the static Daily otherwise */
+function rowTf(it: AddItem, i: number): string {
+  try {
+    if (it.kind === 'metric') { const t = (it.metric?.definition as { test?: unknown } | undefined)?.test; return rowTfHtml(t, undefined, null) ?? tfHtml() }
+    const e = it.entry!, c = cardOfRule(e);
+    return rowTfHtml(toWire(e, c).test, ruleOf(e).tf, `data-ai="${i}" data-af="tf"`) ?? tfHtml();
+  } catch { return tfHtml() }
+}
 interface Field { f: 'value' | 'value2' | 'within'; lead: string; label: string; unit: string }
-function fieldsOf(o: Opt | undefined): Field[] {
+function fieldsOf(o: Opt | undefined, wu = 'sessions'): Field[] {
   const u = displayUnit(o?.unit), L: Field[] = [];
   if (o?.value === 'input') { if (o.between) L.push({ f:'value', lead:'from', label:'From', unit:u }, { f:'value2', lead:'to', label:'To', unit:u }); else L.push({ f:'value', lead:'value', label:'Value', unit:u }) }
-  if (o?.within) L.push({ f:'within', lead:'within', label:'Within', unit:'sessions' });
+  if (o?.within) L.push({ f:'within', lead:'within', label:'Within', unit:wu });
   return L;
 }
 const fdef = (e: Entry, f: Field['f']) => f === 'value2' ? (e.def.value2 === '' ? e.def.value : e.def.value2) : f === 'within' ? e.def.within : e.def.value;
@@ -265,11 +288,13 @@ function boxesOf(e: Entry, i: number): Box[] {
   // a list's checkbox group is a group of its own labels, never inside one label (a label names one control)
   for (const p of e.params) out.push({ name:p.label || p.key, control:paramControl(e, p, i, c.params[p.key], p.default, false, er[`p.${p.key}`]), unit:'', def:optionText(p, p.default), changed:String(c.params[p.key]) !== String(p.default), thr:false, group:p.type === 'multi' });
   if (d2) for (const p of e.params) out.push({ name:`2nd ${p.label || p.key}`, control:paramControl(e, p, i, c.second[p.key], d2[p.key], true, er[`p2.${p.key}`]), unit:'', def:optionText(p, d2[p.key]), changed:String(c.second[p.key]) !== String(d2[p.key]), thr:false });
-  if (r.op && e.ops) { out.push(...opBoxes(e, r.op, i, er, c.params as Params)); return out }
+  // EXEC-MULTI-TIMEFRAME F4: lengths count the bars of the row's timeframe (sessions on daily)
+  const wu = withinUnit(cardTf(c));
+  if (r.op && e.ops) { out.push(...opBoxes(e, r.op, i, er, c.params as Params, wu)); return out }
   // a category form's choice (EXEC-PINE-INDICATORS), a checkbox list as a flow list is
   if (o?.pick) out.push({ name:o.pick.label || o.pick.key, control:flowControlHtml(o.pick, c.pick, `data-af="pick" data-ai="${i}"`, `${o.pick.label || o.pick.key} of ${e.label}`, er.pick || '', !!er.pick)!,
     unit:'', def:optionText(o.pick, o.pick.default), changed:String(c.pick ?? '') !== String(o.pick.default ?? ''), thr:true, group:true });
-  for (const l of fieldsOf(o)) {
+  for (const l of fieldsOf(o, wu)) {
     const v = r[l.f], d = fdef(e, l.f);
     const hint = l.f === 'within' ? withinHint(e, c.params as Params) : '';
     out.push({ name:l.lead, unit:l.unit, def:hint ? `${d} · ${hint}` : String(d), changed:String(v) !== String(d), thr:true,
@@ -280,7 +305,7 @@ function boxesOf(e: Entry, i: number): Box[] {
 /** The operator's boxes (operators.ts; every list from the catalog's operators block): the line of the indicator (when
     it has several), the measure and its arguments, the second series of a relative comparison, the test, how it
     compares, the value or range, and the sessions of a cross or window test. */
-function opBoxes(e: Entry, op: OpState, i: number, er: Record<string, string>, params: Params): Box[] {
+function opBoxes(e: Entry, op: OpState, i: number, er: Record<string, string>, params: Params, wu = 'sessions'): Box[] {
   const ops = e.ops!, out: Box[] = [], m = op.measure === 'none' ? undefined : measureOf(ops, op.measure), t = testOf(ops, op.test);
   const bad = (k: string) => er[k] ? ` aria-invalid="true" title="${esc(er[k])}"` : '';
   const sel = (f: string, label: string, list: { v: string; t: string }[], cur: string, help = '') => `<select class="sel qop" data-ao="${f}" data-ai="${i}" aria-label="${esc(label)} of ${esc(e.label)}"${er['o.' + f] ? bad('o.' + f) : help ? ` title="${esc(help)}"` : ''}>${list.map(x => `<option value="${esc(x.v)}" ${x.v === cur ? 'selected' : ''}>${esc(x.t)}</option>`).join('')}</select>`;
@@ -323,8 +348,8 @@ function opBoxes(e: Entry, op: OpState, i: number, er: Record<string, string>, p
   // the sessions of a cross or a window: a pattern's too (its comparison is always "detected": no Condition, no Value)
   if (t) {
     // "on at least K of the last N sessions": K first, as it reads (QA5 D4)
-    if (t.count) out.push({ name:'On at least', control:numIn('k', 'Sessions passing', op.k, 'min="1" step="1"'), unit:'sessions', def:String(t.default?.k ?? ''), changed:String(op.k) !== String(t.default?.k ?? ''), thr:true });
-    if (t.within || t.length) out.push({ name:t.count ? 'Of the last' : t.within ? 'Within' : t.key === 'streak' ? 'In a row' : 'In the last', control:numIn('n', 'Sessions', op.n, `min="1" max="${nMax}" step="1"`), unit:'sessions', def:`${t.default?.n ?? ''} · 1 to ${nMax}`, changed:String(op.n) !== String(t.default?.n ?? ''), thr:true,
+    if (t.count) out.push({ name:'On at least', control:numIn('k', 'Sessions passing', op.k, 'min="1" step="1"'), unit:wu, def:String(t.default?.k ?? ''), changed:String(op.k) !== String(t.default?.k ?? ''), thr:true });
+    if (t.within || t.length) out.push({ name:t.count ? 'Of the last' : t.within ? 'Within' : t.key === 'streak' ? 'In a row' : 'In the last', control:numIn('n', 'Sessions', op.n, `min="1" max="${nMax}" step="1"`), unit:wu, def:`${t.default?.n ?? ''} · 1 to ${nMax}`, changed:String(op.n) !== String(t.default?.n ?? ''), thr:true,
       ...(nHint ? { hint:`1 to ${nMax} · ${nHint}` } : {}) });
   }
   return out;
@@ -405,7 +430,7 @@ function rowHtml(it: AddItem, i: number, added: boolean): string {
   const code = it.kind === 'ind' && it.entry && /^(I|FL)\d+$/.test(it.entry.key) ? `<small class="qcode">${esc(it.entry.key)}</small>` : '';
   const desc = it.kind === 'ind' && it.ok && it.entry?.desc ? firstSentence(it.entry.desc) : '';
   const sub = side ? `<small class="qside s-${side.side}" title="${esc(side.title)}">${esc(side.line)}</small>` : desc ? `<small class="qdesc" title="${esc(it.entry!.desc)}">${esc(desc)}</small>` : editable ? '' : `<small>${esc(it.sub)}</small>`;
-  return `<div role="option" id="aco${i}" class="qrow${W.kbd && i === W.act ? ' act' : ''}${it.ok ? '' : ' na'}${added ? ' isadd' : ''}" data-ai="${i}" data-rg="${esc(it.group)}" aria-selected="${i === W.act}"${it.ok ? '' : ' aria-disabled="true"'} title="${esc(title)}"><span class="qnm"><span class="qnl"><b>${esc(it.label)}</b>${code}</span>${sub}</span>${it.ok ? tfHtml() + cond + thr : ''}${act}</div>`;
+  return `<div role="option" id="aco${i}" class="qrow${W.kbd && i === W.act ? ' act' : ''}${it.ok ? '' : ' na'}${added ? ' isadd' : ''}" data-ai="${i}" data-rg="${esc(it.group)}" aria-selected="${i === W.act}"${it.ok ? '' : ' aria-disabled="true"'} title="${esc(title)}"><span class="qnm"><span class="qnl"><b>${esc(it.label)}</b>${code}</span>${sub}</span>${it.ok ? rowTf(it, i) + cond + thr : ''}${act}</div>`;
 }
 /** a group's section, from its entries: Fundamental when every entry is a fundamental, Flow when one reads the broker
     flow (a Terminal flow indicator, or a metric of the Flow group), Technical otherwise */
@@ -635,6 +660,7 @@ function onField(e: Event) {
   if (!f || !it?.entry || it.kind !== 'ind') return;
   if (f === 'opt') setOpt(it.entry, el.value);
   else if (f === 'pick') { const o = optOf(it.entry, cardOfRule(it.entry)); if (o?.pick) ruleOf(it.entry).pick = String(paramValue(o.pick, el)) }
+  else if (f === 'tf') { const r = ruleOf(it.entry), own = ownTf(el.value); if (own) r.tf = own; else delete r.tf }
   else { const r = ruleOf(it.entry); (r as unknown as Record<string, number | ''>)[f] = el.value.trim() === '' ? '' : Number(el.value) }
   // an operator is set in the Customize panel: it opens at once (the header's box is that panel already)
   if (f === 'opt' && el.value === OP_OPT && ruleOf(it.entry).op && Number(el.dataset.ai) !== HOST) { setPop(Number(el.dataset.ai)); return }
@@ -643,7 +669,7 @@ function onField(e: Event) {
 function onInput(e: Event) {
   const el = e.target as HTMLInputElement, f = el.dataset.af, it = itemAt(el.dataset.ai);
   if (el.tagName === 'INPUT' && (setParam(el) || setOpField(el))) return;
-  if (!f || f === 'opt' || f === 'pick' || !it?.entry) return;
+  if (!f || f === 'opt' || f === 'pick' || f === 'tf' || !it?.entry) return;
   const r = ruleOf(it.entry); (r as unknown as Record<string, number | ''>)[f] = el.value.trim() === '' ? '' : Number(el.value);
 }
 /** The open Customize panel of row `i` in the middle of the screen (user 2026-11-08: "muncul di center", "bisa dibesarkan,

@@ -145,7 +145,7 @@ export function openSource(id: string, opts: { partial?: boolean } = {}) {
     loading is an edit (the table stays, marked out of date, until Screen now); openSource runs a saved screen at once. */
 export function loadDefinition(def: Definition, name: string, source: typeof S.source, view?: ScreenItemDefinition['view'], repick = false) {
   const st = stateOfDefinition(def);
-  S.universe = st.universe; S.cards = st.cards; S.logic = st.logic; S.atLeast = st.atLeast;
+  S.universe = st.universe; S.cards = st.cards; S.logic = st.logic; S.atLeast = st.atLeast; S.timeframe = st.timeframe;
   S.name = name; S.source = source; S.dirty = false; S.sel.clear(); S.open.clear(); S.errors = {};
   S.sort = view?.sort ? { key:view.sort.key as typeof S.sort.key, dir:view.sort.dir } : { key:'match', dir:'desc' };
   S.nearMiss = !!view?.show_near; S.page = 1;

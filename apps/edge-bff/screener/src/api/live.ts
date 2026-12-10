@@ -48,12 +48,20 @@ export async function failure(res: Response): Promise<ApiFailure> {
 const unquote = (etag: string | null) => etag ? etag.replace(/^W\//, '').replace(/^"|"$/g, '') : null;
 const newId = () => typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID().replace(/-/g, '') : Math.random().toString(36).slice(2) + Date.now().toString(36);
 
+/** The session's access.limits as the page reads them: an object of numbers and string lists, anything else none. */
+function limitsOf(x: unknown): Record<string, number | string[]> {
+  if (!x || typeof x !== 'object' || Array.isArray(x)) return {};
+  const out: Record<string, number | string[]> = {};
+  for (const [k, v] of Object.entries(x)) if (typeof v === 'number' || (Array.isArray(v) && v.every(i => typeof i === 'string'))) out[k] = v as number | string[];
+  return out;
+}
 /** `fetchImpl`: a test passes its own fetch. */
 export function liveApi(opts: { fetchImpl?: typeof fetch } = {}): ScreenerApi {
   const f: typeof fetch = opts.fetchImpl ?? ((...a) => fetch(...a));
   const edge = sessionClient(f);
   const session = (): Promise<Session> => edge.session().then(s => ({ login:s.login, csrf:s.csrf,
-    access:typeof (s.access as { version?: unknown } | null)?.version === 'string' ? (s.access as { version: string }).version : null }), e => {
+    access:typeof (s.access as { version?: unknown } | null)?.version === 'string' ? (s.access as { version: string }).version : null,
+    limits:limitsOf((s.access as { limits?: unknown } | null)?.limits) }), e => {
     const info = e instanceof SessionError ? e.error : null;
     if (!info) throw new ApiFailure(T.unreachable, 'NETWORK');
     if (!isAccessRefusal(info)) throw new ApiFailure(T.signIn, 'UNAUTHENTICATED', info.status);

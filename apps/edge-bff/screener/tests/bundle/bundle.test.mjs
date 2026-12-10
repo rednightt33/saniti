@@ -4,7 +4,9 @@
    the fixture ScreenerApi), one classic IIFE script at the end of <body>, the EDGE icons linked. The markers are
    strings that survive minification; each is checked to be present in the fixture build (dist-fixture/, when built),
    so a marker that stops proving anything fails here. A second check reads the page's sources: the page imports
-   from the screener core only contract.ts and universe.ts, and nothing from the Backtest core or the Terminal's calc.
+   from the screener core only contract.ts, universe.ts and dailyonly.ts, from the Backtest core only types and the two
+   non-formula modules of EXEC-MULTI-TIMEFRAME F4 (timekey.ts: time arithmetic; tflimit.ts: the plan's timeframe count,
+   one rule with the workers), and nothing from the Terminal's calc.
    Run after `npm run build` (and `npm run build:fixture` for the marker self-check). */
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -110,14 +112,19 @@ describe('page sources (EXEC-SCREENER-V21)', () => {
 });
 
 describe('page sources', () => {
-  it('import from the screener core only contract.ts and universe.ts, and no formula module', async () => {
+  /* EXEC-MULTI-TIMEFRAME F4: the page offers the timeframes a card may read and counts them against the plan's cap with
+     the workers' own rules (one source, never a copy in the page): core dailyonly.ts (the daily-only reference kinds,
+     no formula), the Backtest core's timekey.ts (tfMinutes, atLeast: time arithmetic) and tflimit.ts (timeframeCount).
+     Each is free of formula code; the FORMULA markers above still hold for the bundle. */
+  const SHARED_RULES = /\/core\/(contract|universe|dailyonly)\.ts$/, BACKTEST_RULES = /backtest\/src\/core\/(timekey|tflimit)\.ts$/;
+  it('import from the screener core only contract.ts, universe.ts and dailyonly.ts, and no formula module', async () => {
     const src = join(ROOT, 'src'), bad = [];
     const walk = async dir => { for (const e of await readdir(dir, { withFileTypes:true })) { const p = join(dir, e.name); if (e.isDirectory()) { if (e.name !== 'core') await walk(p) } else if (/\.ts$/.test(e.name)) {
       const body = await readFile(p, 'utf8');
       for (const m of body.matchAll(/^\s*import\s+(type\s+)?[^'"]*?from\s+['"]([^'"]+)['"]/gm)) {
         const spec = m[2], typeOnly = !!m[1];
-        if (/\/core\//.test(spec) && !/backtest\/src\/core\//.test(spec) && !/\/core\/(contract|universe)\.ts$/.test(spec)) bad.push(`${p}: ${spec}`);
-        if (/backtest\/src\/core\//.test(spec) && !typeOnly) bad.push(`${p}: ${spec}`);
+        if (/\/core\//.test(spec) && !/backtest\/src\/core\//.test(spec) && !SHARED_RULES.test(spec)) bad.push(`${p}: ${spec}`);
+        if (/backtest\/src\/core\//.test(spec) && !typeOnly && !BACKTEST_RULES.test(spec)) bad.push(`${p}: ${spec}`);
         if (/terminal\/src\/calc\//.test(spec)) bad.push(`${p}: ${spec}`);
         if (/tests\//.test(spec)) bad.push(`${p}: ${spec}`);
       }

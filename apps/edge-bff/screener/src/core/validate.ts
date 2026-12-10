@@ -44,6 +44,7 @@
 import { canonicalJson, sha256Hex } from '../../../backtest/src/core/hash.ts';
 import { DAILY, atLeast, isTimeframe, tfMinutes } from '../../../backtest/src/core/timekey.ts';
 import { timeframesOver } from '../../../backtest/src/core/tflimit.ts';
+import { dailyOnlyRef } from './dailyonly.ts';
 import type {
   Availability, ConditionDef, Definition, Grouping, MetricKind, MetricRef, Side, StockListKind, StockListsBlock, Test, TestForm, TestKind, UniverseDef, ValueTest,
 } from './contract.ts';
@@ -579,25 +580,8 @@ export function validateUniverse(input: unknown, field: string, ctx: ValidateCon
 
 /* ---- timeframes (EXEC-MULTI-TIMEFRAME F3, user go 2026-12-07; UD172 B) -------------------------------------------- */
 
-/** The references whose values exist on the daily bars only, with what they are and why (a condition reading one reads
-    the daily bars whatever the definition's base): a Flow indicator (broker data, published per session), a
-    cross-section (return rank, a rank across stocks: computed over every stock's daily bars), a universe attribute
-    (last, 1D change, ADV20: daily, the plan's assumption). */
-const DAILY_ONLY: Readonly<Record<string, string>> = {
-  flow: 'a Flow indicator, whose broker data is published per session',
-  xsection: 'a comparison across stocks, computed on every stock\'s daily bars',
-  rank: 'a rank across stocks, computed on every stock\'s daily bars',
-  universe: 'a stock attribute (last price, 1-day change, ADV20), which is daily',
-};
-/** The first reference of a (validated) test that is daily only (DAILY_ONLY), with its path, or null. */
-function dailyOnlyRef(x: unknown, field: string, depth = 0): { field: string; why: string } | null {
-  if (depth > MAX_NESTING * 4 || !x || typeof x !== 'object') return null;
-  if (Array.isArray(x)) { for (let i = 0; i < x.length; i++) { const r = dailyOnlyRef(x[i], `${field}[${i}]`, depth + 1); if (r) return r } return null }
-  const o = x as Record<string, unknown>;
-  if (typeof o.kind === 'string' && DAILY_ONLY[o.kind] && REF_KEYS[o.kind]) return { field, why: DAILY_ONLY[o.kind] };
-  for (const [k, v] of Object.entries(o)) { const r = dailyOnlyRef(v, `${field}.${k}`, depth + 1); if (r) return r }
-  return null;
-}
+/* The daily-only references (a Flow indicator, a cross-section, a rank, a universe attribute) and their walk live in
+   dailyonly.ts, shared with the page (F4). */
 const servedTimeframes = (ctx: ValidateContext): string[] => [DAILY, ...[...(ctx.timeframes ?? [])].sort((a, b) => tfMinutes(a) - tfMinutes(b))];
 /** A timeframe value's shape ('daily' or `<number><m|h>`), and, when `served`, that the publication serves it. */
 function checkTimeframe(x: unknown, field: string, ctx: ValidateContext, served: boolean, absent: string): string {
@@ -616,7 +600,7 @@ function checkTimeframe(x: unknown, field: string, ctx: ValidateContext, served:
 function conditionTimeframe(x: unknown, test: Test, base: string, f: string, ctx: ValidateContext, enabled: boolean): string {
   const at = `${f}.timeframe`;
   if (x !== undefined) checkTimeframe(x, at, ctx, false, 'the definition\'s timeframe');
-  const daily = dailyOnlyRef(test, `${f}.test`);
+  const daily = dailyOnlyRef(test, `${f}.test`, MAX_NESTING * 4);
   if (daily) {
     if (x !== undefined && x !== DAILY)
       throw new ScreenerError('INVALID_CONDITION', `${at}: this condition reads ${daily.why} (${daily.field}), so it reads the daily bars; set its timeframe to "daily" or leave it out (right: "timeframe": "daily"; wrong: "timeframe": ${JSON.stringify(x)}).`, at, { allowed: [DAILY] });

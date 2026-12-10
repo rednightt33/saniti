@@ -388,6 +388,9 @@ body.has-pv .page{max-width:1736px;grid-template-columns:minmax(0,1fr) 360px}
 .tsearch button{width:18px;height:18px;border-radius:4px}
 .tbl-meta label{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--text-2);cursor:pointer}
 .tbl-wrap{overflow:auto}
+/* a note above the rows and the table share one box (results.ts resNote): the note keeps its height, the table scrolls */
+.res-body{display:flex;flex-direction:column;min-height:0}
+.res-body>.tbl-wrap{flex:1;min-height:0}
 table.res{border-collapse:separate;border-spacing:0;width:100%;font-size:12.5px}
 .res th{position:sticky;top:0;z-index:2;background:var(--surface);text-align:right;font-weight:500;color:var(--text-3);padding:0;border-bottom:1px solid var(--border);white-space:nowrap}
 .res th button,.res th>span{display:flex;align-items:center;justify-content:flex-end;gap:4px;width:100%;height:36px;padding:0 10px;font-weight:500}
@@ -416,6 +419,9 @@ th .pv{font-weight:400;color:var(--text-3)} th .pv.cus{color:var(--blue);font-we
 .empty{padding:36px 20px;text-align:center;color:var(--text-3)}
 .empty strong{display:block;color:var(--text);font-size:14px;margin-bottom:4px}
 .empty .acts{justify-content:center;margin-top:14px}
+/* EXEC-MULTI-TIMEFRAME F4: the worker is being prepared (503 SCREENER_NOT_READY) and the run is sent again by itself */
+.empty.prep .ml-loading{justify-content:center;color:var(--text);font-size:14px;font-weight:600}
+.empty.prep .prep-note{display:block;margin-top:6px}
 
 /* preview (EDGE side panel, Tengah content) */
 .preview{grid-column:2;grid-row:2;position:sticky;top:16px;height:calc(100vh - 32px);background:var(--surface);border:1px solid var(--border);border-radius:12px;display:flex;flex-direction:column;min-width:0;overflow:hidden}
@@ -721,6 +727,7 @@ img.slg{object-fit:cover;background:var(--surface-2)}
   #resPane{flex:1;min-height:0;display:flex;flex-direction:column}
   #resPane .tbl-wrap{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
   #resPane .empty{overflow:auto}
+  #resPane .res-body{flex:1}
   body .preview{grid-column:3;grid-row:3;position:relative;top:auto;height:auto!important;min-height:0}
   .preview .pv-b{overscroll-behavior:contain}
 
@@ -790,7 +797,7 @@ img.slg{object-fit:cover;background:var(--surface-2)}
     grid-template-rows:minmax(0,1fr) auto;align-items:center;column-gap:var(--s-6)}
   #cardR .tbl-meta,#resPane,#resPane>.tbl-foot{display:contents}
   #resPane>*{grid-column:1/-1;grid-row:1;align-self:stretch;min-height:0}
-  #resPane>.tbl-wrap{border-bottom:1px solid var(--border)}
+  #resPane>.tbl-wrap,#resPane>.res-body{border-bottom:1px solid var(--border)}
   #resPane>.empty{align-self:center}
   #resMeta{grid-row:2;grid-column:1;min-width:0;max-width:300px;flex-wrap:nowrap!important;overflow:hidden;white-space:nowrap;padding:var(--s-4) 0 var(--s-4) var(--s-8);gap:var(--s-4)!important}
   #resMeta strong{font-size:var(--fs-base);flex:0 0 auto}
@@ -1024,7 +1031,7 @@ input[type=number]:hover::-webkit-inner-spin-button{opacity:.8}
 /* ---------- page and table backdrop: short diagonal strokes (the table's empty space shows the same pattern as the page) ---------- */
 :root{--pat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Cg stroke='%23d4d4d4' stroke-width='1.1' stroke-linecap='round'%3E%3Cpath d='M4 11l4-5M18 25l4-5'/%3E%3C/g%3E%3C/svg%3E")}
 :root.dark,:root[data-theme="dark"]{--pat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Cg stroke='%23333333' stroke-width='1.1' stroke-linecap='round'%3E%3Cpath d='M4 11l4-5M18 25l4-5'/%3E%3C/g%3E%3C/svg%3E")}
-#resPane>.tbl-wrap{background-color:var(--bg);background-image:var(--pat);background-attachment:fixed}
+#resPane>.tbl-wrap,#resPane>.res-body>.tbl-wrap{background-color:var(--bg);background-image:var(--pat);background-attachment:fixed}
 .res{background:transparent}
 .res tbody td{background:var(--surface)}
 .res tbody tr:hover td{background:var(--surface-2)}
@@ -1449,6 +1456,16 @@ body.col-dragging,body.col-dragging *{cursor:grabbing!important;user-select:none
 /* the timeframe as a label only: screener data is daily (product decision 2026-11-06) */
 #cardU .qf.qf-static{padding:0 var(--s-5);cursor:default;flex-direction:row;align-items:center;gap:var(--s-3);display:inline-flex;height:var(--h-md)}
 #cardU .qf.qf-static:hover{border-color:var(--border)}
+/* EXEC-MULTI-TIMEFRAME F4: the screen's timeframe as a choice once an intraday timeframe is served (timeframes.ts
+   baseTfHtml); a card's own beside its name (cardTfHtml); a condition column on an intraday timeframe names it */
+#cardU .qf.qf-tf{padding:0 var(--s-3) 0 var(--s-5);cursor:pointer;flex-direction:row;align-items:center;gap:var(--s-3);display:inline-flex;height:var(--h-md)}
+#cardU .qf.qf-tf select{height:100%;border:0;background:transparent;font:inherit;font-size:12.5px;font-weight:var(--fw-semibold);color:var(--text);padding:0 2px;outline:none;cursor:pointer}
+#cardU .qf.qf-tf:focus-within{outline:1.5px solid var(--focus-ring);outline-offset:1px}
+/* the select is as wide as its longest option (a disabled one names the plan's cap): held to a short width so the card's
+   name keeps its room; the open list shows each option in full */
+.mc .mrow .ctf{flex:none;width:auto;max-width:84px;height:22px;padding:0 2px 0 4px;font-size:var(--fs-xs);font-weight:var(--fw-semibold);text-overflow:ellipsis}
+.mc .mrow .pill.ctf-fixed{height:18px;padding:0 6px;font-size:var(--fs-2xs)}
+.res th .tfh{display:inline-block;margin-left:4px;padding:0 4px;border-radius:var(--r-sm);background:var(--sel);font-size:var(--fs-2xs);font-weight:var(--fw-semibold);color:var(--text-2);vertical-align:1px}
 /* Stock vs IHSG hover: the two line colours */
 .perf-tip i.pt-s{background:var(--navy)}
 .perf-tip i.pt-i{background:var(--text-3)}

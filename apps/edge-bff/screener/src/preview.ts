@@ -31,6 +31,8 @@ import { keepField } from './keep-field.ts';
 import { cellNote, cellText, readsFlow } from './cell-text.ts';
 import { sameVersions } from './api/boot-cache.ts';
 import { tap } from '../../shared/touch-words.ts';   // UD81: touch words on a touch screen
+import { cardTf, screenedTf } from './timeframes.ts';
+import { chartTime, chartTimeOrder } from '../../shared/bar-time.ts';
 
 const $ = (id: string) => document.getElementById(id)!;
 let chart: IChartApi | null = null;
@@ -139,7 +141,10 @@ function perfCard(tk: string, a: PreviewResponse): string {
   const ra = f.stock_pct, rb = f.ihsg_pct, line = getComputedStyle(document.documentElement).getPropertyValue('--navy').trim() || '#17348c';
   const seg = `<span class="seg sm">${PERF_PERIODS.map(l => `<button class="${per === l ? 'on' : ''}" data-perf="${l}">${l}</button>`).join('')}</span>`;
   let lines = '';
-  if (from >= 0 && c[from] != null && b[from] != null) {
+  // EXEC-MULTI-TIMEFRAME F4: an intraday preview's bars are not sessions; the totals stay the worker's daily ones (perf)
+  // and no line is drawn from the intraday closes
+  if (a.timeframe && a.timeframe !== 'daily') lines = `<p class="note">The lines are drawn for a daily screen; this screen reads ${esc(a.timeframe)} bars. The totals below are daily.</p>`;
+  else if (from >= 0 && c[from] != null && b[from] != null) {
     const sa: number[] = [], sb: number[] = [];
     for (let i = 0; i <= n; i++) { const x = c[from + i], y = b[from + i]; sa.push(x == null ? sa[sa.length - 1] ?? 100 : x / c[from]! * 100); sb.push(y == null ? sb[sb.length - 1] ?? 100 : y / b[from]! * 100) }
     // EXEC-SCREENER-V21: the same two lines with axes (% change, months) and a hover crosshair (layout/perf.ts)
@@ -187,7 +192,7 @@ export function renderDetails() {
       const mark = x?.status === 'pass' ? '<span class="up">✓</span>' : x?.status === 'na' ? '<span class="muted">–</span>' : '<span class="down">✕</span>';
       // a flow condition names the date of the broker data it read (P10 a), under its rule
       const fd = flow && x?.eval_date ? `<small class="fdate">${esc(flowDateTitle(x.eval_date, lastBar ?? evalDate()))}</small>` : '';
-      return `<div title="${esc(tip)}"><i class="cdot" style="background:${colorOf(c)}"></i><span>${esc(condText(e, c))}${fd}</span><b>${esc(txt)}${x?.remark ? ` ${ico(IC.warn, 's')}` : ''}</b>${mark}</div>`;
+      return `<div title="${esc(tip)}"><i class="cdot" style="background:${colorOf(c)}"></i><span>${esc(condText(e, c, screenedTf(c)))}${fd}</span><b>${esc(txt)}${x?.remark ? ` ${ico(IC.warn, 's')}` : ''}</b>${mark}</div>`;
     }).join('')}</div>` : '';
   // Fundamentals: drawn from the catalog, only the fundamentals it offers as AVAILABLE (user 2026-11-07, "bagian fundamental
   // hapus saja"; EXEC-SCREENER-TIDY). None is available today, so the section is not drawn; it comes back by itself, with
@@ -226,28 +231,33 @@ function drawChart(a: PreviewResponse) {
   chart = createChart(el, { autoSize:true, localization:{ locale:'en-US' }, layout:{ background:{ type:ColorType.Solid, color:css('--surface') }, textColor:css('--text-3'), fontFamily:'Inter, sans-serif', fontSize:11, attributionLogo:false },
     grid:{ vertLines:{ visible:false }, horzLines:{ visible:false } }, rightPriceScale:{ borderColor:css('--border') }, timeScale:{ borderColor:css('--border') }, handleScroll:false, handleScale:false });
   const N = a.bars.d.length, from = Math.max(0, N - CHART_BARS), days = a.bars.d.slice(from);
+  // an intraday preview's axis shows the exchange's hours (shared/bar-time.ts chartTime)
+  if (a.timeframe && a.timeframe !== 'daily') chart.applyOptions({ timeScale:{ timeVisible:true, secondsVisible:false } });
   const cs = chart.addSeries(CandlestickSeries, { upColor:'#089981', downColor:'#f23645', borderVisible:false, wickUpColor:'#089981', wickDownColor:'#f23645', priceLineVisible:false, priceFormat:{ type:'price', precision:0, minMove:1 } });
   cs.setData(days.map((d, k) => {
     const i = from + k, o = a.bars.o[i], h = a.bars.h[i], l = a.bars.l[i], c = a.bars.c[i];
-    return o == null || h == null || l == null || c == null ? { time:d as Time } : { time:d as Time, open:o, high:h, low:l, close:c };
+    const time = chartTime(d) as Time;
+    return o == null || h == null || l == null || c == null ? { time } : { time, open:o, high:h, low:l, close:c };
   }));
   const A = screenedCards(), seen = new Map<string, number>();
   for (const ov of candleOverlays(a.overlays)) {
     const c = A.find(x => x.id === ov.condition_id); if (!c) continue;
     const j = seen.get(c.id) ?? 0; seen.set(c.id, j + 1);
     const s = chart.addSeries(LineSeries, { color:colorOf(c), lineWidth:1, lineStyle:j ? 2 : 0, priceLineVisible:false, lastValueVisible:false, crosshairMarkerVisible:false });
-    s.setData(days.map((d, k) => { const v = ov.values[from + k]; return v != null && Number.isFinite(v) ? { time:d as Time, value:v } : { time:d as Time } }));
+    s.setData(days.map((d, k) => { const v = ov.values[from + k], time = chartTime(d) as Time; return v != null && Number.isFinite(v) ? { time, value:v } : { time } }));
   }
   const first = days[0] || '', mk: SeriesMarker<Time>[] = [];
   for (const m of a.markers) {
     const c = A.find(x => x.id === m.condition_id); if (!c) continue;
-    for (const b of m.bars) if (b.date >= first) mk.push({ time:b.date as Time, position:'belowBar', color:colorOf(c), shape:'arrowUp', size:.8 });
+    for (const b of m.bars) if (b.date >= first) mk.push({ time:chartTime(b.date) as Time, position:'belowBar', color:colorOf(c), shape:'arrowUp', size:.8 });
   }
-  mk.sort((x, y) => (x.time as string) < (y.time as string) ? -1 : 1);
+  mk.sort((x, y) => chartTimeOrder(x.time as string | number, y.time as string | number));
   createSeriesMarkers(cs, mk);
   chart.timeScale().fitContent();
   el.setAttribute('role', 'img');
-  el.setAttribute('aria-label', `${a.ticker}: daily candles of the last ${days.length} sessions to ${days[days.length - 1] || ''}${mk.length ? `, ${mk.length} event marker${mk.length > 1 ? 's' : ''}` : ''}`);
+  // EXEC-MULTI-TIMEFRAME F4: an intraday preview (a.timeframe, the screen's base) names its bars
+  const tfw = a.timeframe && a.timeframe !== 'daily' ? { c:`${a.timeframe} candles`, n:`${a.timeframe} bars` } : { c:'daily candles', n:'sessions' };
+  el.setAttribute('aria-label', `${a.ticker}: ${tfw.c} of the last ${days.length} ${tfw.n} to ${days[days.length - 1] || ''}${mk.length ? `, ${mk.length} event marker${mk.length > 1 ? 's' : ''}` : ''}`);
 }
 
 /** Method & sources (report 9.2): "How conditions work" in the real semantics, the data status, the limits with their
@@ -256,7 +266,7 @@ function renderMethod(): string {
   const p = S.source?.kind === 'preset' ? presetOf(S.source.id) : null, s = S.source?.kind === 'saved' ? savedOf(S.source.item_id) : null;
   const A = activeCards(), cat = ctx.catalog, d = cat?.data;
   const ctxBox = p ? `<div class="side-ctx"><b>${esc(p.name)}</b> · ${esc(p.category)}<br>${esc(p.why)}</div>`
-    : `<div class="side-ctx"><b>${esc(s?.name || S.name)}</b><br>${A.length ? A.map(c => esc(condText(entryOf(c), c))).join(' · ') : 'No conditions yet.'}</div>`;
+    : `<div class="side-ctx"><b>${esc(s?.name || S.name)}</b><br>${A.length ? A.map(c => esc(condText(entryOf(c), c, cardTf(c)))).join(' · ') : 'No conditions yet.'}</div>`;
   const limits = (cat?.limits || []).map(l => `<div class="src"><b>${esc(l.rule)}</b><small>✓ ${esc(l.example_ok)}</small><small>✕ ${esc(l.example_refused)}</small></div>`).join('');
   const refresh = d?.refresh === 'failed_keeping_previous' ? 'The latest publication failed its checks; the previous one is kept.' : '';   // 'refreshing' is reported on /health only (report 8.3, 6d.4 rule 4)
   // the prototype's global bandar thresholds are each bandar condition's own values now (the flow indicators' setup and
@@ -314,7 +324,7 @@ export function bindPreview() {
     const lines = A.map(c => { const x = a?.cells.find(y => y.id === c.id), e = entryOf(c), o = e && optOf(e, c), kind = o?.kind || (c.raw as any)?.kind;
       const v = !x ? '—' : x.status === 'na' ? 'n/a' : kind === 'event' ? eventText(x) : kind === 'state' ? (x.status === 'pass' ? 'yes' : 'no') : fmtValue(x.value, formatOfOpt(e, o));
       const fd = readsFlow(c, e) && x?.eval_date ? ` (broker data of ${x.eval_date})` : '';
-      return `${x?.status === 'pass' ? '✓' : x?.status === 'na' ? '–' : '✕'} ${condText(e, c)} → ${v}${fd}` });
+      return `${x?.status === 'pass' ? '✓' : x?.status === 'na' ? '–' : '✕'} ${condText(e, c, screenedTf(c))} → ${v}${fd}` });
     const text = `${tk} ${row?.name || ''} · ${nf(last)} · evaluated ${a?.data.evaluation_date || ctx.catalog?.data.evaluation_date || ''}\n${lines.join('\n')}`;
     try { await navigator.clipboard.writeText(text); toast('Summary copied') } catch { toast('Copy blocked by the browser') }
   };

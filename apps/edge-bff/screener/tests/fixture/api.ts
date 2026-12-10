@@ -11,7 +11,7 @@
    (tests/bundle). */
 import { BROKERS } from './data.ts';
 import type {
-  Availability, CatalogMetric, CatalogOperators, CatalogPreset, CatalogResponse, Definition, ItemKind, LimitEntry, PutItemRequest, SavedItem, UniverseResponse, Versions,
+  Availability, CatalogMetric, CatalogTimeframe, CatalogOperators, CatalogPreset, CatalogResponse, Definition, ItemKind, LimitEntry, PutItemRequest, SavedItem, UniverseResponse, Versions,
 } from '../../src/core/contract.ts';
 import { ApiFailure, isAbort, type CallOpts, type Conditional, type ScreenerApi } from '../../src/api/types.ts';
 import { errorText } from '../../src/texts.ts';
@@ -161,6 +161,12 @@ export interface FixtureOpts {
       it: the catalog block REQUIRES_DATA with the worker's reason, a list filter refused METRIC_UNAVAILABLE) or a broken
       one (the reason of an unreadable file) */
   stockLists?: 'fixture' | 'none' | 'broken';
+  /** EXEC-MULTI-TIMEFRAME F4: the intraday timeframes the catalog lists (as edge-bff passes them on for the admin on the
+      beta, a lab one with its `release`), for the page's timeframe controls. The fixture has no intraday bars: a screen
+      that reads one is refused METRIC_UNAVAILABLE by the fixture's worker core, as a publication without the file is. */
+  timeframes?: CatalogTimeframe[];
+  /** the session's access.limits (EXEC-MULTI-TIMEFRAME F4: screener.max_timeframes) */
+  limits?: Record<string, number>;
 }
 
 export function fixtureApi(opts: FixtureOpts = {}): ScreenerApi & { market: Market; counters: Record<string, number>; busy: [number, number][] } {
@@ -197,7 +203,7 @@ export function fixtureApi(opts: FixtureOpts = {}): ScreenerApi & { market: Mark
       for (let i = 0; i < presets.length; i++) if (presets[i].id === 'golden') presets[i] = { ...presets[i], name:'<img src=x onerror="window.__xss=4">Golden "Cross"', why:'<u id="xss3">why</u> it matters' };
     }
     return { versions:v, data:{ ...d, refresh:'ready', brokers:BROKERS.map(([code, name, f]: [string, string, number]) => ({ code, name, type:f ? 'Foreign' : 'Domestic' })) }, limits:limitsAt(window.sessions), indicators, metrics, fundamentals, periods:periods as CatalogResponse['periods'],
-      groupings:fx.groupings as CatalogResponse['groupings'], presets, operators:OPERATORS, stock_lists:stockListsBlock(m, fx) };
+      groupings:fx.groupings as CatalogResponse['groupings'], presets, operators:OPERATORS, stock_lists:stockListsBlock(m, fx), ...(opts.timeframes ? { timeframes:opts.timeframes } : {}) };
   };
   const counters: Record<string, number> = {};
   /** the fixture's own main-thread compute ([start, end] in performance.now() ms): the worker's work in production,
@@ -231,7 +237,7 @@ export function fixtureApi(opts: FixtureOpts = {}): ScreenerApi & { market: Mark
   let runs = 0;
   return {
     kind:'fixture', market:m, counters, busy,
-    async session() { count('session'); await wait('session'); return { login:'fixture', csrf:'fixture-csrf' } },
+    async session() { count('session'); await wait('session'); return { login:'fixture', csrf:'fixture-csrf', ...(opts.limits ? { limits:opts.limits } : {}) } },
     async catalog(inm) { count('catalog'); await wait('catalog'); failing('catalog'); const c = timed(catalog); await later(); return conditional('catalog', c, inm) },
     async universe(inm) { count('universe'); await wait('universe'); return conditional<UniverseResponse>('universe', { versions:versions(), data:data(), rows:universeRows(m, fx).rows }, inm) },
     async run(req, o: CallOpts = {}) {

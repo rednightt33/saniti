@@ -23,6 +23,7 @@ import { afterPress } from './press.ts';
 import { keepField } from './keep-field.ts';
 import { pageCardOf, screenedCards } from './run.ts';
 import { tap } from '../../shared/touch-words.ts';   // UD81: touch words on a touch screen
+import { cardTf, cardTfHtml, withinUnit } from './timeframes.ts';
 
 const $ = (id: string) => document.getElementById(id);
 const withinMax = () => ctx.catalog?.limits.find(l => l.name === 'within_max')?.value ?? 130;
@@ -55,7 +56,7 @@ function condRow(c: Card): string {
   const e = entryOf(c), col = colorOf(c), errs = S.errors[c.id] || {};
   // a pattern's side beside its name, and in the name's tooltip (QA of unit C item 2)
   const side = sideOf(e), sideTag = side ? `<span class="pill qside s-${side.side}" data-side="${c.id}" title="${esc(side.title)}">${esc(side.word)}</span>` : '';
-  const head = `<div class="mrow"><i class="cdot" style="background:${col}"></i><b data-nm="${c.id}" title="${esc([side?.title, e?.desc].filter(Boolean).join(' '))}">${esc(cardName(e, c))}</b>${sideTag}<span class="sw" title="Enable / disable"><input type="checkbox" data-c="${c.id}" data-k="on" ${c.on ? 'checked' : ''} aria-label="Enable condition"><span></span></span><button class="iconbtn sm mx" data-del="${c.id}" title="Remove condition" aria-label="Remove condition">${ico(IC.x, 's')}</button></div>`;
+  const head = `<div class="mrow"><i class="cdot" style="background:${col}"></i><b data-nm="${c.id}" title="${esc([side?.title, e?.desc].filter(Boolean).join(' '))}">${esc(cardName(e, c))}</b>${sideTag}${cardTfHtml(c)}<span class="sw" title="Enable / disable"><input type="checkbox" data-c="${c.id}" data-k="on" ${c.on ? 'checked' : ''} aria-label="Enable condition"><span></span></span><button class="iconbtn sm mx" data-del="${c.id}" title="Remove condition" aria-label="Remove condition">${ico(IC.x, 's')}</button></div>`;
   const review = c.review?.length ? `<span class="pill t-warning" title="${esc(c.review.join('\n'))}">Needs review</span>` : '';
   const pt = passText(c), pass = `<div class="note cnt" data-pass="${c.id}" ${pt ? `title="${esc(pt.title)}"` : ''} ${pt?.zero ? 'data-z="1"' : ''}>${pt ? esc(pt.txt) : ''}</div>`
     + (ctx.refused?.id === c.id ? `<span class="ferr" role="alert" data-refused="${c.id}">${esc(ctx.refused.message)}</span>` : '');
@@ -65,7 +66,7 @@ function condRow(c: Card): string {
   const opNote = c.op && e ? `<div class="note" data-opnote="${c.id}">${esc(T.operatorCardNote)}</div>` : '';
   // the close against a flow price level: both read at the broker data date (P10 a)
   const asOf = levelAtFlowDate(c, e) ? `<div class="note" data-asof="${c.id}">${esc(levelAsOfText(ctx.catalog?.data))}</div>` : '';
-  if (!e || c.raw || c.op) return `<div class="mc ${c.on ? '' : 'off'} ${x}" data-card="${c.id}"${tip}>${head}<div class="note msum" data-sum="${c.id}">${esc(condText(e, c))}</div>${asOf}${opNote}${review}${pass}</div>`;
+  if (!e || c.raw || c.op) return `<div class="mc ${c.on ? '' : 'off'} ${x}" data-card="${c.id}"${tip}>${head}<div class="note msum" data-sum="${c.id}">${esc(condText(e, c, cardTf(c)))}</div>${asOf}${opNote}${review}${pass}</div>`;
   const o = optOf(e, c), cus = isCustom(e, c) || S.open.has(c.id);
   const u = displayUnit(o?.unit);
   const err = (k: string) => errs[k] ? `<span class="ferr" role="alert">${esc(errs[k])}</span>` : '';
@@ -74,7 +75,9 @@ function condRow(c: Card): string {
   // a flow indicator's "within": at most the broker sessions held, with about how many the setup leaves as a hint (K1:
   // the worker judges the setup, its refusal shown on this card)
   const S0 = e.flow ? flowSessions(e) : null, wmax = S0 == null ? withinMax() : Math.min(withinMax(), S0), wh = e.flow ? depthHint(flowBudget(e, c.params)) : '';
-  const within = o?.within ? `<div class="vrow"><span class="unit">within</span><input class="inp" type="number" min="1" max="${wmax}" step="1" data-c="${c.id}" data-k="within" value="${c.within}" ${inv('within')} aria-label="Within sessions"${wh ? ` title="${esc(wh)}"` : ''}><span class="unit">sessions${wh ? ` · ${esc(wh)}` : ''}</span></div>${err('within')}` : '';
+  // EXEC-MULTI-TIMEFRAME F4: "within" counts the bars of the card's timeframe (sessions on daily)
+  const wu = withinUnit(cardTf(c));
+  const within = o?.within ? `<div class="vrow"><span class="unit">within</span><input class="inp" type="number" min="1" max="${wmax}" step="1" data-c="${c.id}" data-k="within" value="${c.within}" ${inv('within')} aria-label="Within ${esc(wu)}"${wh ? ` title="${esc(wh)}"` : ''}><span class="unit">${esc(wu)}${wh ? ` · ${esc(wh)}` : ''}</span></div>${err('within')}` : '';
   // a category form's choice (EXEC-PINE-INDICATORS): its categories, or its changes from -> to, as a checkbox list
   const pick = o?.pick ? `<div class="vrow">${flowControlHtml(o.pick, c.pick, `data-c="${c.id}" data-k="pick"`, o.pick.label || o.pick.key, errs.pick || '', !!errs.pick)}</div>${err('pick')}` : '';
   const pf = (p: Entry['params'][number], second = false) => {
@@ -98,7 +101,7 @@ function condRow(c: Card): string {
   const opOpt = offersOperators(e.ops, e) ? `<option value="${OP_OPT}" title="${esc(operatorTitle(e.ops!, e, c.params as any))}">Operator…</option>` : '';
   const ops = `<select class="sel" data-c="${c.id}" data-k="op" aria-label="Condition">${e.opts.map(x => `<option value="${esc(x.key)}" ${x.key === c.opt ? 'selected' : ''} ${x.disabled ? `disabled title="${esc(x.disabled)}"` : ''}>${esc(x.label)}${x.disabled ? ' — not offered' : ''}</option>`).join('')}${opOpt}</select>${err('op')}`;
   return `<div class="mc ${c.on ? '' : 'off'} ${cus ? 'cus' : ''} ${x}" data-card="${c.id}"${tip}>${head}
-    <div class="note msum" data-sum="${c.id}">${esc(condText(e, c))}</div>${asOf}${review}
+    <div class="note msum" data-sum="${c.id}">${esc(condText(e, c, cardTf(c)))}</div>${asOf}${review}
     ${mode}${grid}${ops}${vals}${pick}${within}${pass}</div>`;
 }
 
@@ -107,7 +110,7 @@ function paramUI(c: Card) {
   const e = entryOf(c), card = document.querySelector(`[data-card="${c.id}"]`); if (!e || !card) return;
   const cus = isCustom(e, c) || S.open.has(c.id);
   card.classList.toggle('cus', cus);
-  const sum = card.querySelector('[data-sum]'); if (sum) sum.textContent = condText(e, c);
+  const sum = card.querySelector('[data-sum]'); if (sum) sum.textContent = condText(e, c, cardTf(c));
   card.querySelector('[data-segd]')?.classList.toggle('on', !cus); card.querySelector('[data-segc]')?.classList.toggle('on', cus);
   e.params.forEach(p => card.querySelector(`[data-pf="${c.id}|${p.key}"]`)?.classList.toggle('chg', !isDefP(p, c.params[p.key])));
   const pm = card.querySelector('[data-pm]') as HTMLElement | null; if (pm) { pm.hidden = !c.metric; pm.textContent = '★ ' + (c.metric?.name || '') }

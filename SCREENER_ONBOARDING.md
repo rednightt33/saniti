@@ -607,7 +607,7 @@ window and refused after it ...".
 Header `x-screener-worker-key` (at least 32 characters, compared in constant time, `server.ts:157-161`) on every route
 except `/health` and `/ready`; `x-screener-owner` (16 hex: the first 16 of HMAC-SHA256(`SCREENER_WORKER_KEY`,
 `owner_key`) computed by edge-bff) selects the owner's lane and budget (`server.ts:430-435`). Routes (`server.ts` header
-`:5-16`, `contract.ts:766` `WORKER_ROUTES`): `GET /health` (versions, `published_at`, `snapshot_age_seconds`, refresh
+`:5-16`, `contract.ts:768` `WORKER_ROUTES`): `GET /health` (versions, `published_at`, `snapshot_age_seconds`, refresh
 state), `GET /ready` (200 only with a loaded snapshot, else 503 `SCREENER_NOT_READY` with `Retry-After`: the Railway
 healthcheck), `GET /v1/catalog` and `/v1/universe` (`ETag`, `304`), `POST /v1/run`, `/v1/preview`, `/v1/counts` (gzip
 with `ETag`), `POST /v1/validate` (`{valid, definition_hash, normalized, versions}`; `versions` is additive,
@@ -656,6 +656,26 @@ included), UD174 A (the Screener reads everything known when it runs), UD176 A (
   2.75 GB limit (`verification/screener/intraday_memory/RESULTS.md`).
 - **Tests.** `apps/screener-worker/tests/intraday.test.ts`, `tests/frames.test.ts` (the store's rules and the routes end
   to end on an `intraday-1h` file).
+- **The page (F4b, on the session branch, not deployed, tested by its author only).** The page shows a timeframe choice
+  only when the catalog serves an intraday timeframe (edge-bff lists only the timeframes the principal's worker accepts,
+  F4a: the admin on the beta; every plan and the live site today see the static "Daily" label, as before). The base
+  choice sits after Liquidity (`baseTfHtml`, `apps/edge-bff/screener/src/timeframes.ts:105`), shortest first, Daily
+  last, a lab one named "(lab)"; a card offers the base and every longer timeframe (`cardTfHtml`,
+  `apps/edge-bff/screener/src/timeframes.ts:113`), and a card whose test reads Flow, a cross-section, a rank or a
+  universe reads Daily, fixed, with the reason (`dailyOnlyRef`, `apps/edge-bff/screener/src/core/dailyonly.ts:19`, the
+  one list the worker's validator reads too). A new base keeps a card's own timeframe only above it (`setBase`,
+  `apps/edge-bff/screener/src/timeframes.ts:136`); the definition carries `timeframe` only when it is not daily, and a
+  condition's own only above the base (`definitionOf`, `apps/edge-bff/screener/src/state.ts:136`). The plan's
+  `screener.max_timeframes` (session `access.limits`; the admin's `*` has none) disables a choice that would combine
+  more timeframes than it allows, Daily counting as one (UD180 A; `capOk`, `apps/edge-bff/screener/src/timeframes.ts:80`,
+  counting with the backtest core's `timeframeCount`, `apps/edge-bff/backtest/src/core/tflimit.ts:42`); a state
+  already over the cap is kept and never grows. A `503 SCREENER_NOT_READY` (a frame loading) is a neutral "The Screener
+  is being prepared" state and the run is sent again after `Retry-After` by itself (the user 2026-12-09;
+  `apps/edge-bff/screener/src/run.ts:219`); a note above the rows shares a box with the table (`resNote`,
+  `apps/edge-bff/screener/src/results.ts:170`, ERRORS M629). The preview chart reads an intraday key as a time
+  (`chartTime`, `apps/edge-bff/shared/bar-time.ts:10`); its performance lines stay daily. Tests:
+  `apps/edge-bff/screener/tests/page/timeframes.test.ts`, the Chromium smoke `tests/smoke/f4_timeframes.mjs` (CI
+  `backtest-page-smoke.yml`).
 
 ## 1.8 Stage 5: edge-bff (FACT)
 
@@ -689,10 +709,10 @@ Auth (EXEC-MU-ACCOUNTS Phase 3a, CONTRACT.md 8b): every route needs the session 
   `test_the_catalog_never_goes_back_and_ignores_transient_refresh_states`). edge-bff adds its own limits to the
   catalog's `limits[]` (`own_limits`, `:654-687`: `saved_items` 50 per kind, `watchlist` 500,
   `saved_definition_bytes` 65,536, `request_bytes` 131,072, `inflight_per_page` 1).
-- **Latest wins** per (owner, page) through `client_order {page, seq}` (`latest`, `:999`); an older call answers 409
+- **Latest wins** per (owner, page) through `client_order {page, seq}` (`latest`, `:1006`); an older call answers 409
   `SCREEN_REPLACED` or `PREVIEW_REPLACED`; a caller that left is stopped at the worker.
 - **Saved items** are validated by the worker before they are stored, with the `registry` and `screener_registry` of the
-  same answer (`validated`, `:1078-1102`; `/health` versions when an answer has none), and validated again on load when
+  same answer (`validated`, `:1085-1109`; `/health` versions when an answer has none), and validated again on load when
   they were saved under other versions ("needs review" with the field; nothing adjusted). Every store statement filters
   `owner_key`.
 - **Settings** (`apps/edge-bff/app/config.py:113-122`): `SCREENER_WORKER_URL` and `SCREENER_WORKER_KEY` together or not
@@ -872,7 +892,7 @@ column name (`market_board`, `asOf`). `formula` and `evidence` are not shown and
 `apps/edge-bff/screener/tests/page/plain-words.test.ts` walks every user-visible string of the catalog with the
 pattern of `tests/page/plain-words.ts` and fails naming the field.
 
-**Availability is derived at run time** (`apps/edge-bff/screener/src/core/validate.ts:73-94` `availabilityOf`): `REQUIRES_DECISION` when `decision` is
+**Availability is derived at run time** (`apps/edge-bff/screener/src/core/validate.ts:74-95` `availabilityOf`): `REQUIRES_DECISION` when `decision` is
 set; `REQUIRES_DATA` when `requires.file` is not in the publication's `state.json` xsection index, or is indexed but is
 not a file the worker reads (below); else `AVAILABLE`. Columns are checked only against an index entry that lists them,
 and the entries terminal-api serves carry no column list, so today only the file name is checked. `NOT_APPLICABLE` is
@@ -900,7 +920,7 @@ code (its name in the file list, a decoder, its data version, its binding)** (se
 
 **Presets** (`presets.json`, 26 presets of APPENDIX A.2; `apps/edge-bff/screener/src/core/catalog.ts:173` `PRESETS`):
 each `{id, category, name, why, definition}` and for eight of them the prototype's default sort (`view.sort`). A preset
-is `AVAILABLE` only when every enabled leg and metric filter is (`apps/edge-bff/screener/src/core/validate.ts:691-720` `presetAvailability`; it never
+is `AVAILABLE` only when every enabled leg and metric filter is (`apps/edge-bff/screener/src/core/validate.ts:675-704` `presetAvailability`; it never
 runs with a leg removed); the available ones are computed at each swap and kept pinned in the result cache, so a preset
 click is a cache hit. Phase 1 publications make the technical presets available. Test: `tests/core/catalog.test.ts`
 "holds the 26 presets of APPENDIX A.2; the technical ones are available on a Phase 1 publication, the others name their
@@ -949,7 +969,7 @@ Other parity and oracle checks every change must keep green (FACT):
 | `registry` | `registry_version` of `backtest-registry.json`, passed through | `indRegistry.json` or `indicators.ts` changes (a registry release) | every answer; saved items |
 | `screener_registry` | sha256 of the generated `screener-registry.json` without the field (`apps/edge-bff/screener/src/core/registry.ts:79`) | the overlay, the base, the generator or a probe result changes | every answer; saved items |
 | `screener_engine` | the first 16 hex of the sha256 over `<path> \t <sha256>` of the screener core (`.ts`, `.json`), the worker's `src`, the backtest core, the Terminal's calc module and `apps/backtest-worker/src/terminal.ts`, plus the Node major (`apps/screener-worker/src/version.ts:28-52`) | any of that code changes | every answer; cache keys |
-| `definition_hash` | sha256 of the canonical JSON of the normalized definition, parameters resolved, labels removed (`apps/edge-bff/screener/src/core/validate.ts:682` `definitionHash`) | the screen changes | run and counts; result cache; saved items |
+| `definition_hash` | sha256 of the canonical JSON of the normalized definition, parameters resolved, labels removed (`apps/edge-bff/screener/src/core/validate.ts:666` `definitionHash`) | the screen changes | run and counts; result cache; saved items |
 | `sid` (internal) | price_data + the actions contents + the reference hash + flow_data (P4, FACT; `snapshot.ts:292`) | any of the four changes | every cache key |
 | `snapshot_digest` (log only) | the pinned series keys, tickers and tails (`snapshot.ts:425-431`) | any pinned value changes | the `refresh` line; equal across replicas |
 | Backtest `engine_version` | every file of `backtest/src/core` and `apps/backtest-worker/src` | **must not change during the Screener build** except as `backtest_core_baseline.json` and `backtest_worker_baseline.json` record (tripwire) | Backtest results |
@@ -1473,8 +1493,8 @@ reference file `ref/stock_lists.json.gz`: index and stock-group (KONGLO) members
 filters `indices_in` / `indices_out` and `groups_in` / `groups_out` of the universe (values: the list `code`, such as
 `LQ45` or `SALIM`; `apps/edge-bff/screener/src/core/contract.ts:234`). Within one kind several codes mean any of them; Index and Group combine with
 AND, and with sector and industry as before. The page offers them as the Index and Group (konglomerasi) pickers of
-More filters, beside Sector and Industry (`universe-ui.ts:67` `listSec`). The core refuses an unknown code, a code
-listed twice or both included and excluded, and a list filter while the file is not available (`apps/edge-bff/screener/src/core/validate.ts:490`
+More filters, beside Sector and Industry (`universe-ui.ts:68` `listSec`). The core refuses an unknown code, a code
+listed twice or both included and excluded, and a list filter while the file is not available (`apps/edge-bff/screener/src/core/validate.ts:491`
 `listCodes`: where, how to pass, a right and a wrong example). Listing board, special notation, free float, listing
 date and market cap have no source (APPENDIX C.8); market cap has its own plan, EXEC-MCAP (`EXEC.md`, waiting for its go).
 

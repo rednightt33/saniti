@@ -21,6 +21,11 @@ export const T = {
   loadingResults: 'Loading results',
   loadingData: 'Loading data status',
   running: 'Running screen',
+  /** EXEC-MULTI-TIMEFRAME F4 (the user 2026-12-09: "screener currently under preparation or along those line"): the
+      worker answered 503 SCREENER_NOT_READY and the run is sent again by itself (run.ts, ctx.preparing) */
+  preparing: 'The Screener is being prepared',
+  preparingShort: 'Preparing',   // the footer's busy mark: the note above the rows says the rest
+  preparingNote: 'It is starting or loading the data this screen reads. The screen runs by itself as soon as it is ready; nothing to do.',
   updating: 'Updating…',
   outOfDate: 'Out of date',
   retry: 'Retry',
@@ -345,7 +350,7 @@ export function errorText(code: string, o: ErrorContext = {}): string {
     case 'NOT_FOUND': text = 'This saved item no longer exists (it was deleted elsewhere); reload the list.'; break;
     case 'REQUEST_TOO_LARGE': text = limit('The request is too large') ?? 'The definition is too large: remove conditions or filters.'; break;
     case 'SCREENER_DISABLED': text = 'The screener is switched off on this EDGE environment; an administrator switches it on. The other EDGE tabs work meanwhile.'; break;
-    case 'SCREENER_NOT_READY': return `The screener is starting or loading new data; retry in ${plain(o.retryAfter ?? num(d.retry_after_seconds) ?? 5)} s.`;
+    case 'SCREENER_NOT_READY': return `The Screener is being prepared (it is starting or loading data); try again in ${plain(o.retryAfter ?? num(d.retry_after_seconds) ?? 5)} s.`;
     case 'SCREENER_UNAVAILABLE': text = T.unreachable; break;
     case 'TIMEOUT': text = limit('The screen took too long') ?? 'The screen took longer than the limit: use fewer custom conditions or shorter lengths.'; break;
     case 'ORIGIN_REJECTED': text = 'EDGE refused this change because it did not come from the EDGE page itself. Open EDGE at its own address and try again.'; break;

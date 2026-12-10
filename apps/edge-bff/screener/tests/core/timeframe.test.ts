@@ -21,6 +21,7 @@ import { SeriesCache, series, tailLength, tickerCalc } from '../../src/core/metr
 import type { SeriesContext, TickerBars, TickerCalc } from '../../src/core/metrics.ts';
 import { previewCells, runScreen } from '../../src/core/screen.ts';
 import type { ScreenFrame } from '../../src/core/screen.ts';
+import { DAILY_ONLY, dailyOnlyRef } from '../../src/core/dailyonly.ts';
 import { definitionHash, validateDefinition } from '../../src/core/validate.ts';
 import type { ValidateContext } from '../../src/core/validate.ts';
 import { WITHIN_MAX, memoryEnv, rowOf, synth, vctx } from './helpers.ts';
@@ -133,6 +134,14 @@ describe('a definition\'s timeframes (UD172 B)', () => {
     const e = refusal(() => norm({ ...base, timeframe: '15m', conditions: [{ ...flow, timeframe: '1h' }] }));
     expect([e.code, e.field]).toEqual(['INVALID_CONDITION', 'definition.conditions[0].timeframe']);
     expect(e.message).toMatch(/daily/);
+  });
+  it('every daily-only kind of dailyonly.ts (the page reads the same list, F4) is a metric reference kind of the validator', () => {
+    // a reference of an unknown kind is refused with the kinds the validator knows (validate.ts REF_KEYS)
+    const bad = { id: 'x', enabled: false, test: { kind: 'value', op: 'gt', value: 0, metric: { kind: 'no-such-kind' } } };
+    const allowed = (refusal(() => norm({ ...base, conditions: [bad] })).details as { allowed: string[] }).allowed;
+    expect(Object.keys(DAILY_ONLY).filter(k => !allowed.includes(k))).toEqual([]);
+    expect(dailyOnlyRef({ kind: 'value', op: 'gt', value: 0, metric: { kind: 'indicator', indicator: 'rsi' } }, 't')).toBeNull();
+    expect(dailyOnlyRef({ kind: 'cross', a: { kind: 'price', field: 'close' }, b: { kind: 'rank', of: {} } }, 't')).toEqual({ field: 't.b', why: DAILY_ONLY.rank });
   });
 });
 

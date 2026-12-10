@@ -679,7 +679,9 @@ export interface CatalogResponse {
 /** One intraday timeframe of catalog.timeframes: through = the session of its newest bar, bars_per_year as the publisher
     computed it (it shifts, UD175 B), window_bars = the bars per stock the worker holds (UD176 A: a value that reads
     the whole history starts there, cell remark WINDOW_START_IN_LOOKBACK). */
-export interface CatalogTimeframe { timeframe: string; through: string | null; bars_per_year: number | null; window_bars: number | null }
+/** release (added by edge-bff, never by the worker; EXEC-MULTI-TIMEFRAME F4a, app/catalog.py timeframes_kept): the stage
+    of a timeframe kept for a principal while it is held back ('lab' on the beta, 'preview'); absent when released. */
+export interface CatalogTimeframe { timeframe: string; through: string | null; bars_per_year: number | null; window_bars: number | null; release?: string }
 /** The universal operators of verification/screener/OPERATORS.md as the page offers them: measures (a transform of the
     condition's series, with the transform's arguments and the unit of its result) and tests (how the measured series
     is tested), plus the output types a series made by a transform has (types). */

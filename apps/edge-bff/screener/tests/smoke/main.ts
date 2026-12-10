@@ -8,7 +8,9 @@
      ?noidb=1                                   IndexedDB refuses to open (the page works without its cache)
      ?hostile=1                                 markup in a company name and a sector (rendered as text only)
      ?brokerloading=12                          the broker data still loading, 12 sessions so far (flow refused FLOW_UNAVAILABLE)
-     ?stocklists=none                           a publication without the index and group lists (none | broken) */
+     ?stocklists=none                           a publication without the index and group lists (none | broken)
+     ?timeframes=1h,5m:lab,15m:lab              EXEC-MULTI-TIMEFRAME F4: intraday timeframes in the catalog (a stage after ':')
+     ?maxtf=2                                   the session's screener.max_timeframes */
 import '../../../shared/focus-modality.ts';   // UD75: the focus ring follows the last input (no ring after a mouse or a touch)
 import '../../src/styles/screener.css';
 import '../../../terminal/src/styles/spin.css';
@@ -25,6 +27,8 @@ if (q.get('pub')) opts.publication = Number(q.get('pub'));
 if (q.get('hostile')) opts.hostile = true;
 if (q.get('brokerloading')) opts.brokerLoading = Number(q.get('brokerloading'));
 if (q.get('stocklists') === 'none' || q.get('stocklists') === 'broken') opts.stockLists = q.get('stocklists') as 'none' | 'broken';
+if (q.get('timeframes')) opts.timeframes = q.get('timeframes')!.split(',').filter(Boolean).map(p => { const [timeframe, release] = p.split(':'); return { timeframe, through:null, bars_per_year:null, window_bars:1500, ...(release ? { release } : {}) } });
+if (q.get('maxtf')) opts.limits = { 'screener.max_timeframes':Number(q.get('maxtf')) };
 const api = fixtureApi(opts);
 (window as any).__fixture = api;
 const refusing = { open:() => { const r: any = {}; setTimeout(() => { r.error = new DOMException('blocked', 'UnknownError'); r.onerror?.({ preventDefault() {} }) }, 0); return r } } as unknown as IDBFactory;
