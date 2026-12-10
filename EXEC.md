@@ -19889,6 +19889,15 @@ saja yang price feednya saja yang rolling terus"): 800 pasangan Binance dengan n
 per socket, masing-masing 3 menit, Redis lokal. RAM worker: 500 → 46,4 MB, 600 → 49,1, 700 → 51,6, 800 → 54,0 (±25 KB
 per ticker tambahan); semua ticker mendapat data, tanpa reconnect, tanpa symbol error, ±180-190 tulis per detik.
 
+**Uji ketahanan 1 jam 2026-12-10 12:49-13:49 WIB** (user: "Mari kita mengakses ketahanan untuk 1 jam ke depan"), 800
+pasangan kripto, 16 socket, Redis lokal: RAM worker 56,2 MB (menit 10) → 57,9 (menit 40) → 67,7 (menit 59); CPU
+4,2-5,1 %; 156-200 tulis per detik; 0 data dibuang; 8 kali socket diputus TradingView (`ConnectionClosedError`), semua di
+13:40-13:48 WIB, masing-masing tersambung lagi dalam ±2,5 s; RAM naik ±1-2 MB per sambung-ulang (belum tahu apakah
+mendatar). Uji 1:1: 4.000 candle `closed` di Redis dibandingkan dengan riwayat 15m TradingView yang ditarik sesudahnya:
+4.000 sama persis, 0 berbeda, 0 candle TradingView yang tidak ada di Redis; 5 ticker berlubang = 15 menit tanpa
+transaksi (TradingView juga tidak punya candle itu). Cacat yang ditemukan dan diperbaiki: sambung-ulang menimpa
+`closed_at_ms` (commit `dcfb19ff`).
+
 **Jalur tampilan (permintaan user 2026-12-10: "siapkan jalur bagaimana data harga yang di-ready secara real time ini
 nantinya bisa terdisplay di data baik di live dan di main. Disiapkan dulu saja jalurnya").** Usulan, belum dibangun
 (UD174): worker → Redis (jaringan privat, tanpa domain publik) → terminal-api (pemilik akses data: rute baca candle

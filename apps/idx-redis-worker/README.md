@@ -79,6 +79,11 @@ Scale run 2026-12-10 (the user: "500, 600, 700, 800 stiker cryptocurrency"): the
 reconnect, no symbol error, about 180-190 writes a second in all. Redis for crypto (96 bars a day) at 354 B a bar:
 about 27 MB a day for 800 pairs, 54 MB for 2 days; for 800 IDX stocks (about 22 bars a day) about 11 MB for 2 days.
 
+Endurance run 2026-12-10 (1 hour, the same 800 pairs, 16 sockets): worker 56.2 → 67.7 MB, CPU 4.2-5.1 %, 156-200
+writes a second, no bar dropped; TradingView closed a socket 8 times (all in the last 9 minutes), each back in about
+2.5 s, and memory rose about 1-2 MB per reconnect. The 4,000 closed bars equal TradingView's 15m history read afterwards
+(0 differ, 0 missing); a gap in Redis is a 15 minutes without trades (TradingView has no bar either).
+
 ## Known limits
 
 - Anonymous access (`unauthorized_user_token`, the same as the price crons): IDX data arrives 600 s late
