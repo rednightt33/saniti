@@ -37,6 +37,7 @@ export const W = {
     allBrokers: 'All brokers', allTickers: 'All tickers', brokers: (n: number) => `${n} brokers`, tickers: (n: number) => `${n} tickers`,
     reset: 'Reset filters',
     waitDaily: 'Corr. and the up share of this filter are being computed…',
+    noTrade: (who: string) => `No trade or position in this period: ${who}.`,
     dailyFailed: 'Corr. and the up share of this filter could not be computed; they show “—”.',
   },
   picker: {
@@ -180,7 +181,7 @@ export const W = {
     stockL: 'Stock', brokerL: 'Broker', periodL: 'Calculation period', sessions: (n: number) => `${n} sessions`,
     periodTip: 'Average cost, lots and P&L count the buys and sells in this period. Change it here, or press Alt + B over the chart and drag.',
     bigDays: 'Big buy and sell days on the price', show: 'Show on chart',
-    runs: 'Big-day arrows', runsTip: 'One arrow per run of big group buy or sell days, on the biggest day of the run. Label = total lots of the run · number of days.',
+    runs: 'Big-day arrows', runsTip: 'One arrow per run of big buy or sell days of the lots pane (the brokers clicked in the table, else the group), on the biggest day of the run. Label = total lots of the run · number of days.',
     cum: 'Cumulative net', cost: 'Cost lines', hideT: (l: string) => `Hide ${l.toLowerCase()}`, showT: (l: string) => `Show ${l.toLowerCase()}`,
     pnl: (t: string) => `Broker P&L in ${t}`, pnlS: (h: number, uw: number, p: string) => `${h} holders · ${uw} underwater · ${p}`,
     mx: 'Brokers × last 10 sessions', mxS: (a: string, b: string, h: number) => `Net lots traded per session (bought green, sold red) · ${a} – ${b} · ${h} brokers`,
@@ -195,9 +196,9 @@ export const W = {
     price: 'Price (Rp)', netLots: 'Net lots', date: 'Session date', pane: 'Group net lots per session', cumPane: '— cumulative (own scale)',
     paneSel: (what: string) => `Net lots per session · ${what}`,
     selNet: 'Net',
-    netsOut: 'Every broker-side together nets to 0 lots each session: each lot one bought, another sold. Pick an Investor, a Show or a Broker filter, or a group of brokers, to see one side of the trade.',
+    netsOut: 'Every broker-side together nets to 0 lots each session: each lot one bought, another sold. Click a broker or a group in the table, or pick an Investor, a Show or a Broker filter, to see one side of the trade.',
     // check C1207-H01: the same where the pane is short (a phone)
-    netsOutShort: 'Nets to 0 lots each session. Pick an Investor or a Broker to see one side.',
+    netsOutShort: 'Nets to 0 lots each session. Click a broker or pick an Investor to see one side.',
     groupNet: 'Group net', cumulative: 'Cumulative', outside: 'outside the period', closeOnly: ' · close only (no open/high/low in the data)',
     noLib: 'The chart could not be drawn.',
     day: { buy: 'buy', sell: 'sell', lots: 'lots', close: 'close', buyers: 'Top net buyers', sellers: 'Top net sellers', none: 'none',

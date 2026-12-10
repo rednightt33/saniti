@@ -315,7 +315,10 @@ await step('F6 Broker: Chosen opens the shared picker (UD162): one broker Foreig
   if (SHOTS) await page.screenshot({ path: join(SHOTS, 'F6-picker.png') });
   const before = (await set('')).asks.group;
   await page.click('.bpk [data-apply]'); await settle(1200);
-  must(/Chosen · /.test(await text('.tb [data-f=brk]')), await text('.tb [data-f=brk]'));
+  // UD188 (the user 2026-12-10: "chosen +1"): the first code and how many more; the whole pick on its hover
+  const pill = page.locator('.tb [data-f=brk] [data-v=sel]'), sorted = [...codes].sort();
+  must(await pill.textContent() === `Chosen · ${sorted[0]} +1`, 'the pill: ' + await pill.textContent());
+  must(await pill.getAttribute('title') === sorted.map(c => `${c} · ${c === codes[0] ? 'Foreign' : 'Domestic'}`).join(', '), 'the hover: ' + await pill.getAttribute('title'));
   must(await count('.tb [data-f=inv] button[disabled]') === 2, 'Investor type is not greyed while Broker is Chosen');
   must((await set('')).asks.group === before + 1, 'no worker ask');
   must(!WAIT.test(await text('#card-p4 [data-body]')), 'the group did not draw');

@@ -577,6 +577,49 @@ await step('Z2 the depth window fills the page; a box there zooms the chart and 
   must(await listed() === all, 'Reset zoom did not list every stock again');
 });
 
+/* ---------- UD188 (the user 2026-12-10): Depth vs size's labels, its window's selection, the big-day arrows ---------- */
+await step('DS1 UD188: the card labels its top N only (as before UD169); the window labels the faint dots too; a row picked in the window carries a crosshair with its figures on both axes; a dot pressed there scrolls its row into view', async () => {
+  await open(1440, 'light', { query: 'many=400', wait: 1500 });
+  const lab = s => page.evaluate(s => ({ top: document.querySelectorAll(`${s} > svg text.lbl:not(.faint)`).length, faint: document.querySelectorAll(`${s} > svg text.lbl.faint`).length }), s);
+  const card = await lab('#sc');
+  must(card.top > 0 && card.faint === 0, 'the card labels faint dots: ' + JSON.stringify(card));
+  await page.click('#depth .fwx'); await settle(1200);
+  const win = await lab('#scW');
+  must(win.faint > 0, 'the window labels no faint dot: ' + JSON.stringify(win));
+  // a row of the list: the crosshair and both chips at its dot, with its figures, while the pointer is away
+  const t = await page.evaluate(() => [...document.querySelectorAll('.fw table[data-tb="depth"] tbody tr[data-id]')][5].dataset.id);
+  await page.click(`.fw table[data-tb="depth"] tbody tr[data-id="${t}"] td:nth-child(3)`); await settle(300);
+  await page.mouse.move(5, 5); await settle(150);
+  const cr = await page.evaluate(t => { const sv = document.querySelector('#scW > svg'), d = sv.querySelector(`circle.selm[data-t="${t}"]`), g = sv.querySelector('g.axh');
+    const ls = [...g.querySelectorAll('line')].map(l => [+l.getAttribute('x1'), +l.getAttribute('y1'), +l.getAttribute('x2'), +l.getAttribute('y2')]), ch = [...g.querySelectorAll('text.axc')].map(x => x.textContent);
+    return { cx: d ? +d.getAttribute('cx') : null, cy: d ? +d.getAttribute('cy') : null, ls, ch } }, t);
+  const row = await page.evaluate(t => [...document.querySelectorAll(`.fw table[data-tb="depth"] tbody tr[data-id="${t}"] td`)].map(x => x.textContent.trim()), t);
+  must(cr.cx != null && cr.ls.length === 2 && cr.ls.some(l => Math.abs(l[0] - cr.cx) < 0.6 && Math.abs(l[2] - cr.cx) < 0.6) && cr.ls.some(l => Math.abs(l[1] - cr.cy) < 0.6 && Math.abs(l[3] - cr.cy) < 0.6), 'no crosshair through the row\'s dot: ' + JSON.stringify(cr));
+  must(cr.ch.length === 2 && row.some(c => c.replace(/\s/g, '') && cr.ch[1] && c.includes(cr.ch[1].replace('+', '').replace('−', ''))), 'the X chip is not the row\'s depth: ' + JSON.stringify({ ch: cr.ch, row }));
+  await shot('ds1-row-cross');
+  // a dot pressed: its row in view, marked
+  const far = await page.evaluate(() => { const trs = [...document.querySelectorAll('.fw table[data-tb="depth"] tbody tr[data-id]')]; return trs[trs.length - 3].dataset.id });
+  const at = await page.evaluate(t => { const d = document.querySelector(`#scW > svg circle[data-t="${t}"]`), b = document.querySelector('#scW > svg').getBoundingClientRect(); return d ? [b.left + +d.getAttribute('cx'), b.top + +d.getAttribute('cy')] : null }, far);
+  must(!!at, 'the last row\'s dot is not drawn: ' + far);
+  await page.mouse.click(at[0], at[1]); await settle(700);
+  const vis = await page.evaluate(() => { const tr = document.querySelector('.fw table[data-tb="depth"] tbody tr.on'), sc = tr?.closest('.fw-tw'); if (!tr || !sc) return null;
+    const r = tr.getBoundingClientRect(), q = sc.getBoundingClientRect(), h = sc.querySelector('thead').offsetHeight; return { t: tr.dataset.id, top: sc.scrollTop, r: [r.top, r.bottom], q: [q.top, q.top + sc.clientHeight, h], inView: r.top >= q.top + h - 1 && r.bottom <= q.top + sc.clientHeight + 1 } });
+  must(vis && vis.inView && vis.top > 0, 'the pressed dot\'s row is not in view: ' + JSON.stringify({ far, vis }));
+  must(!errs.length, errs.join(' | '));
+});
+await step('DS2 UD188 (ERRORS M641): the big-day arrows follow the lots pane: none for a group of a board that clears, a broker clicked gets its own', async () => {
+  await open(1440, 'light', { query: 'cleared=AAAA', hash: '#/stock/AAAA', wait: 1500 });
+  await page.click('.fw .lwt[data-k="runs"]'); await settle(500);
+  const runs = () => page.evaluate(() => document.querySelector('.fw .lwh')?.dataset.runs ?? null);
+  must(await runs() === '0', 'arrows on a group that nets out: ' + await runs());
+  const k = await page.evaluate(() => document.querySelector('.fw table[data-tb="stockL"] tr[data-id]')?.dataset.id);
+  await page.click(`.fw table[data-tb="stockL"] tr[data-id="${k}"] td:nth-child(2)`); await settle(500);
+  must(+(await runs()) > 0, `no arrows for ${k} clicked: ` + await runs());
+  await shot('ds2-arrows');
+  await page.keyboard.press('Escape'); await settle(300);
+  must(await runs() === '0', 'the group\'s arrows did not come back: ' + await runs());
+});
+
 /* ---------- LG: the issuer logos (the user 2026-12-06: "tambahkan company logo") ---------- */
 await step('LG1 logos beside the ticker: the table, the cost card, the depth window\'s list, the stock window; a monogram where the image fails; no outside host', async () => {
   logoAsks.length = 0; const hosts = new Set();
@@ -1178,12 +1221,8 @@ await step('BP1 the shared broker picker (UD162): a press on a broker picks both
   await page.click('.tb .seg[data-f="brk"] button[data-v="sel"]'); await settle(200);
   must(await page.locator('.bpk .bpk-c').count() === 5, 'not None plus the four classes: ' + await page.locator('.bpk .bpk-c').count());
   must(/Institutional-heavy 3/.test(await text('.bpk .bpk-cls')), 'the class count is not shown: ' + await text('.bpk .bpk-cls'));
-  // UD165 b: a broker-side without data in the period is greyed (the fixture: XA Foreign, both sides of XJ), said once
-  must(await page.locator('.bpk .bpk-sd[data-code="XA"][data-s="F"][disabled]').count() === 1 && await page.locator('.bpk .bpk-sd[data-code="XA"][data-s="D"]:not([disabled])').count() === 1, 'XA Foreign is not greyed, or XA Domestic is');
-  must(await page.locator('.bpk .bpk-nm[data-both="XJ"][disabled]').count() === 1 && /Greyed: no trade or position in this period/.test(await text('.bpk .bpk-sel')), 'XJ is on offer, or the greyed note is missing');
-  await page.click('.bpk .bpk-nm[data-both="XA"]'); await settle(100);
-  must(await page.locator('.bpk .bpk-sd[data-code="XA"][aria-pressed="true"]').count() === 1, 'a press on XA picked a side without data');
-  await page.click('.bpk .bpk-nm[data-both="XA"]'); await settle(100);
+  // UD188 (UD165 b undone, the user 2026-12-10: "tidak ada logic yang membuat dia di grayed out"): every switch on offer
+  must(!(await page.locator('.bpk .bpk-sd[disabled], .bpk .bpk-nm[disabled]').count()) && !/Greyed/.test(await text('.bpk .bpk-sel')), 'a switch is greyed, or the greyed note is back');
   await page.click('.bpk .bpk-nm[data-both="XB"]'); await page.click('.bpk .bpk-sd[data-code="XC"][data-s="F"]'); await settle(100);
   const pressed = await page.evaluate(() => [...document.querySelectorAll('.bpk .bpk-sd[aria-pressed="true"]')].map(b => b.dataset.code + b.dataset.s).join(','));
   must(pressed === 'XBD,XBF,XCF', 'a press on the broker did not switch both types: ' + pressed);
@@ -1205,6 +1244,21 @@ await step('BP1 the shared broker picker (UD162): a press on a broker picks both
   await shot('bp1-phone');
   await page.keyboard.press('Escape'); await settle(100);
   must(!(await page.locator('.bpk').count()), 'Escape left the picker open');
+});
+await step('BP3 UD188: the Chosen pill short whatever is chosen (the whole list on its hover); a broker chosen without a trade or a position in the period named on the toolbar once read', async () => {
+  await open(1440, 'light', { query: 'quiet=XJ' });
+  await page.click('.tb .seg[data-f="brk"] button[data-v="sel"]'); await settle(200);
+  must(!(await page.locator('.bpk .bpk-nm[data-both="XJ"][disabled]').count()), 'XJ is greyed');
+  for (const b of ['XB', 'XC', 'XJ']) await page.click(`.bpk .bpk-nm[data-both="${b}"]`);
+  await page.click('.bpk .bpk-sd[data-code="XC"][data-s="D"]'); await settle(100);
+  await page.click('.bpk [data-apply]'); await settle(1500);
+  const pill = page.locator('.tb .seg[data-f="brk"] button[data-v="sel"]');
+  must(await pill.textContent() === 'Chosen · XB +2', 'the pill: ' + await pill.textContent());
+  must(await pill.getAttribute('title') === 'XB · Domestic + Foreign, XC · Foreign, XJ · Domestic + Foreign', 'the hover: ' + await pill.getAttribute('title'));
+  must(/No trade or position in this period: XJ · Domestic \+ Foreign\./.test(await text('.tb .nt')), 'no note for XJ: ' + await text('.tb'));
+  await shot('bp3-quiet');
+  await page.click('.tb .seg[data-f="brk"] button[data-v="all"]'); await settle(800);
+  must(!(await page.locator('.tb .nt').count()) || !/No trade or position/.test(await text('.tb .nt')), 'the note stayed after All');
 });
 await step('WF3 the depth window at 1600 px (the user\'s screen): Period, Investor and Top N on the strip; Broker and Universe beside the list\'s title on its row', async () => {
   await open(1600, 'light', { query: 'many=40', wait: 1200 });

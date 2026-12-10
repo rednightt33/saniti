@@ -58,10 +58,10 @@ export function lwChart(host: RsHost, c: LwCtx, w: number, h: number, o: LwOpts 
   const times = Array.from({ length: n }, (_, i) => day(s0 + i)), idx = new Map(times.map((t, i) => [t, i]));
   // the lots pane: the group's net lots (every listed broker-side), or, the user 2026-12-06 ("kalau kita klik ... under
   // group, underwater, atau ... specific broker, seharusnya ini juga mendisplay net lots berdasarkan yang diklik"), the
-  // net lots of the pinned rows (paneTo); the big-day arrows on the price stay the group's
+  // net lots of the pinned rows (paneTo); the big-day arrows on the price follow the same series (UD188, ERRORS M641: they
+  // stayed the group's, which nets to 0 on a board that clears, so a broker clicked never got its arrows)
   const base = M.groupNetLots(prep, new Set(c.positions.map(p => p.key)), s0, n), flat0 = lots && M.netsOut(base, c.positions);
   let gnl = base, flat = flat0, gmx = Math.max(...Array.from(gnl, Math.abs)) || 1;
-  const big = new Set(Array.from({ length: n }, (_, i) => i).filter(i => Math.abs(base[i]) >= gmx * 0.25));
   const C = { up: cssv('--up'), down: cssv('--down'), text: cssv('--text'), t3: cssv('--text-3'), grid: cssv('--border'), surf: cssv('--surface'), navy: cssv('--navy'),
     uw: cssv('--gray-500'), pf: cssv('--up'), d: cssv('--side-d'), f: cssv('--side-f'), hl: hexA(cssv('--amber-300'), 0.6) };
   const G = 20, XB = 20, ph = lots ? Math.max(70, Math.round((h - XB) * 0.24)) : 0, SD = new Set<number>(o.bar ?? []);
@@ -114,18 +114,14 @@ export function lwChart(host: RsHost, c: LwCtx, w: number, h: number, o: LwOpts 
     const sr = ch.addSeries(LineSeries, lineOpts({ visible: true, color: hexA(x.uw ? C.uw : C.pf, 0.85), lineWidth: 2, lineStyle: LineStyle.Dashed }) as any);
     sr.setData(times.slice(a).map(t => ({ time: t, value: x.avg }))); LS.set(sr, { key: x.k, avg: x.avg, st: x.uw ? 'uw' : 'pf', side: 'D', fixed: true, name: x.name, col: x.col });
   });
-  // big group days as arrows on the price, one per run of same-sign big days on its biggest day (2F's markers, option D)
-  if (o.runs) {
-    const MK: any[] = []; let i = 0;
-    while (i < n) {
-      if (!big.has(i)) { i++; continue }
-      const sgn = Math.sign(base[i]); let j = i, sum = 0, pk = i;
-      while (j < n && big.has(j) && Math.sign(base[j]) === sgn) { sum += base[j]; if (Math.abs(base[j]) > Math.abs(base[pk])) pk = j; j++ }
-      MK.push({ time: times[pk], position: sum > 0 ? 'belowBar' : 'aboveBar', color: sum > 0 ? C.up : C.down, shape: sum > 0 ? 'arrowUp' : 'arrowDown', text: M.fK(sum) + (j - i > 1 ? ` · ${j - i} days` : '') });
-      i = j;
-    }
-    if (MK.length) createSeriesMarkers(cs, MK);
-  }
+  // big days of the pane's series as arrows on the price, one per run of same-sign big days on its biggest day (2F's
+  // markers, option D); drawn again by paneTo
+  const mkr = o.runs ? createSeriesMarkers(cs, []) : null;
+  const runsTo = (v: ArrayLike<number>, mx: number, none: boolean) => {
+    if (!mkr) return;
+    const MK = none ? [] : M.bigRuns(v, mx).map(r => ({ time: times[r.at], position: r.sum > 0 ? 'belowBar' : 'aboveBar', color: r.sum > 0 ? C.up : C.down, shape: r.sum > 0 ? 'arrowUp' : 'arrowDown', text: M.fK(r.sum) + (r.days > 1 ? ` · ${r.days} days` : '') })) as any[];
+    mkr.setMarkers(MK); host.dataset.runs = String(MK.length);
+  };
   // the group's net lots, own pane: big days solid, the rest light
   const hsr = lots ? ch.addSeries(HistogramSeries, { priceFormat: { type: 'custom', formatter: (v: number) => M.fK(v) }, priceLineVisible: false, lastValueVisible: false, priceScaleId: 'left' }, 1) : null;
   const barCol = (i: number) => hexA(gnl[i] >= 0 ? C.up : C.down, Math.abs(gnl[i]) >= gmx * 0.25 ? 0.85 : 0.35);
@@ -149,7 +145,7 @@ export function lwChart(host: RsHost, c: LwCtx, w: number, h: number, o: LwOpts 
   /** the pane drawn for the pinned rows `P` (a broker-side 'BK-F', a group 'g:uw'): their net lots and its cumulative line,
       the pane's title naming them; none pinned: the group's (its note when it nets out) */
   const paneTo = (P: ReadonlySet<string>) => {
-    if (!lots) return;
+    if (!lots) { runsTo(base, gmx, false); return }
     const ks = new Set<string>(), names: string[] = [];
     P.forEach(k => { const m = grpSet(k, c.positions); if (!m.size) return; m.forEach(x => ks.add(x)); names.push(k.startsWith('g:') ? `${bgName(k.slice(2))} (${m.size})` : k) });
     gnl = ks.size ? M.groupNetLots(prep, ks, s0, n) : base; flat = !ks.size && flat0;
@@ -157,6 +153,7 @@ export function lwChart(host: RsHost, c: LwCtx, w: number, h: number, o: LwOpts 
     HD = times.map((t, i) => ({ time: t, value: gnl[i], color: barCol(i) }));
     CUM = []; { let s = 0; for (let i = 0; i < n; i++) CUM.push((s += gnl[i])) }
     hsr?.setData(flat ? [] : SD.size ? HD.map((x, j) => (SD.has(j) ? { ...x, color: C.text } : x)) : HD);
+    runsTo(gnl, gmx, flat);
     cl?.setData(flat ? [] : times.map((t, i) => ({ time: t, value: CUM[i] })));
     if (pt) { pt.innerHTML = `${names.length ? esc(W.lw.paneSel(names.join(', '))) : o.paneName ? esc(W.lw.paneSel(o.paneName)) : W.lw.pane}${o.cum && !flat ? ` <span class="lw-cum">${W.lw.cumPane}</span>` : ''}`; pt.classList.toggle('lw-pts', !!names.length) }
     if (fl) { fl.hidden = !flat; fitNote() }

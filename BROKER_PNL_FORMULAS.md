@@ -246,12 +246,14 @@ baris dari isinya.
   dari `IDX_Broker_Profile`, urutannya sama dengan `brokers`). Pemilih broker memakainya untuk menampilkan kode + nama dan
   untuk tombol kelas (Institutional-heavy, Retail-heavy, Mixed, Niche): satu klik kelas memilih semua broker-side kelas itu
   untuk tipe investor yang dinyalakan, tanpa menampilkan daftar kodenya.
-- **Tombol Domestic/Foreign abu-abu (UD165 b, user 2026-12-08).** File meta juga membawa `period_sides`: untuk tiap periode,
-  broker-side yang punya baris di file sides periode itu (ada transaksi atau lot yang dipegang di periode itu), diambil dari
-  baris yang sama dengan file sides. Di kotak Chosen, tombol broker-side yang tidak ada di daftar itu abu-abu dan tidak bisa
-  dipilih (yang sudah terpilih tetap bisa dimatikan). Contoh: AK punya baris Domestic di 3M tetapi tidak Foreign → tombol
-  "Foreign" AK abu-abu di 3M. Periode Custom tidak punya daftar, jadi semua tombol aktif. Angka P&L tidak berubah: yang
-  abu-abu memang tidak punya baris yang bisa dihitung.
+- **Broker tanpa transaksi di periode itu (UD188, user 2026-12-10: "tidak ada logic yang membuat dia di grayed out ...
+  Kalau seandainya user memilih broker yang tidak ada trade atau position, ya nanti di remark aja").** Tombol abu-abu
+  UD165 b (2026-12-08) dicabut: di kotak Chosen semua tombol Domestic/Foreign bisa dipilih. Setelah angka periode itu
+  terbaca, halaman melihat baris yang dipakainya sendiri (file sides periode preset, atau jawaban Custom): broker-side
+  yang dipilih tetapi tidak punya baris dengan beli, jual, atau lot yang dipegang ditulis di bawah toolbar, misalnya
+  "No trade or position in this period: XJ · Domestic + Foreign." Untuk kelas broker, catatan hanya muncul bila tidak
+  satu pun anggotanya punya baris. Angka P&L tidak berubah: broker-side itu memang tidak punya baris yang bisa dihitung.
+  File meta masih membawa `period_sides` (UD165 b), tetapi halaman tidak membacanya lagi.
 - **Grup semua broker (UD152, user 2026-12-07: "tombol Accumulation dinonaktifkan dengan catatan 'pilih tipe investor
   atau broker dulu'").** Pada setelan bawaan (Investor All, tanpa Broker, Behaviour All, Show All) grupnya adalah semua
   broker-side saham itu. Setiap lot dibeli satu sisi dan dijual sisi lain, jadi net grup hampir 0: yang terbaca hanya sisa
