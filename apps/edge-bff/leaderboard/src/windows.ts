@@ -3,25 +3,48 @@
    theirs too, D-15). One window at a time, a dialog: Escape, × and the backdrop close it, Tab stays inside it, the focus
    returns to the button that opened it. The card's own control drives the card and its window together (LB-I73); the
    windows of sp-net and sp-cons keep their own filters (Investor, Brokers, Sector, search) and their own pick, so the
-   page does not change (as the Broker P&L windows, the user's A and A). */
+   page does not change (as the Broker P&L windows, the user's A and A). Check C1207: a redraw of the window keeps the
+   focus on the control that had it (D05's mechanism), and the focus never rests outside the open window (D04, E03, F05:
+   the Tab cycle took its first and last control only while the focus was inside). */
 import { S, type Who } from './state.ts';
+import { chosenLabel } from './dialogs.ts';
 import * as C from './ctx.ts';
 import * as P from './panels.ts';
-import { drawBody, mapBody, p1Data, b1Data, p2Svg, p3Html, p6Html, scatterSpec, spCols, spRows, spBase, b4Cols, b4Rows, b5Cols, b5Rows, b6Rows, b6Html, SEARCH } from './cards.ts';
+import { drawBody, mapBody, p1Data, b1Data, p2Svg, p3Html, p6Html, scatterSpec, spCols, spRows, spBase, b4Cols, b4Rows, B4_BASE, b5Cols, b5Rows, b6Rows, b6Html, SEARCH } from './cards.ts';
 import { drawDist, drawScatter, drawSessions, scatterPeek } from './charts.ts';
 import { drawTable, type Col } from './table.ts';
+import { keepFocus } from './focus.ts';
 import { cls, dDay, dShort, esc, fin, num, pct, price, rp, rpAxis, snum, times } from './fmt.ts';
 import { endIdx, matches, nrPerSession, nrPerStock, nrPrem, nrFNet, sumRange } from './model.ts';
-import type { NRRow, Num, Stock } from './types.ts';
+import type { Cls, NRRow, Num, Stock } from './types.ts';
 import { W } from './words.ts';
 
 const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as T | null;
 const X_ICON = '<svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>';
 let opener: HTMLElement | null = null;
 /** the open window's own state (sp-net, sp-cons, b4, b5: their own pick and filters) */
-export const WS = { id: '', sec: 'all', who: { ...S.who } as Who, sortK: 'b20', sel: null as string | null, range: null as [number, number] | null, wsec: null as string | null };
+export const WS = { id: '', sec: 'all', who: { ...S.who } as Who, sortK: 'b20', sortSet: '', sel: null as string | null, range: null as [number, number] | null, wsec: null as string | null };
 
 export function isOpen() { return !!S.win }
+/** the window's controls in Tab order */
+const tabbables = (fw: HTMLElement) => [...fw.querySelectorAll<HTMLElement>('button,input,select,[tabindex="0"],th[tabindex]')].filter(x => !x.hidden && !(x as HTMLButtonElement).disabled && x.offsetParent !== null);
+/* the focus never rests outside the open window: a focus that lands on the page behind it comes back to the window's
+   first control, and Tab from the page body (where a removed control leaves the focus) enters the window; a picker opened
+   from the window is its own dialog */
+let guarded = false;
+function guard() {
+  if (guarded) return; guarded = true;
+  const inside = (t: EventTarget | null) => !!(t as HTMLElement | null)?.closest?.('.fw, .pk');
+  document.addEventListener('focusin', e => {
+    if (!S.win || inside(e.target)) return;
+    const fw = $('.fw') as HTMLElement | null; if (fw) (tabbables(fw)[0] ?? fw).focus({ preventScroll: true });
+  }, true);
+  document.addEventListener('keydown', e => {
+    if (!S.win || e.key !== 'Tab' || inside(document.activeElement)) return;
+    const fw = $('.fw') as HTMLElement | null, f = fw ? tabbables(fw) : []; if (!f.length) return;
+    e.preventDefault(); (e.shiftKey ? f[f.length - 1] : f[0]).focus();
+  }, true);
+}
 export function closeWin() {
   S.win = null; WS.range = null;
   $('.fw')?.remove(); $('.fw-bd')?.remove();
@@ -33,17 +56,18 @@ export function closeWin() {
 export function openWin(id: string, from?: HTMLElement | null, sec?: string) {
   if (S.win) closeWin();
   opener = from ?? (document.activeElement as HTMLElement | null);
-  S.win = id; Object.assign(WS, { id, sec: 'all', who: { ...S.who, sel: [...S.who.sel] }, sortK: 'b20', sel: S.sel, range: null, wsec: sec ?? null });
+  S.win = id; Object.assign(WS, { id, sec: 'all', who: { ...S.who, sel: [...S.who.sel] }, sortK: 'b20', sortSet: '', sel: S.sel, range: null, wsec: sec ?? null });
   const p = P.PANELS[id];
   document.body.insertAdjacentHTML('beforeend', `<div class="fw-bd" data-close></div><div class="fw" role="dialog" aria-modal="true" aria-labelledby="fw-t" data-p="${id}"><div class="fw-h"><b id="fw-t">${esc(p.title())}</b><span class="fw-s"></span><button type="button" class="iconbtn fw-x" data-close aria-label="${esc(W.close)}" title="${esc(W.close)}">${X_ICON}</button></div><div class="fw-k"></div><div class="fw-c"><div class="fw-l"></div><div class="fw-r"></div></div><div class="fw-f"></div></div>`);
   document.body.classList.add('fw-on');
+  guard();
   const fw = $('.fw') as HTMLElement;
   fw.addEventListener('click', e => { if ((e.target as HTMLElement).closest('[data-close]')) closeWin() });
   ($('.fw-bd') as HTMLElement).onclick = closeWin;
   fw.addEventListener('keydown', e => {
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeWin(); return }
     if (e.key !== 'Tab') return;
-    const f = [...fw.querySelectorAll<HTMLElement>('button,input,select,[tabindex="0"],th[tabindex]')].filter(x => !x.hidden && x.offsetParent !== null);
+    const f = tabbables(fw);
     if (!f.length) return;
     const a = f[0], b = f[f.length - 1];
     if (e.shiftKey && document.activeElement === a) { e.preventDefault(); b.focus() } else if (!e.shiftKey && document.activeElement === b) { e.preventDefault(); a.focus() }
@@ -51,12 +75,17 @@ export function openWin(id: string, from?: HTMLElement | null, sec?: string) {
   drawWin();
   ($('.fw-x', fw) as HTMLElement).focus({ preventScroll: true });
 }
-/** draws the open window again (new data, a control changed) */
+/** draws the open window again (new data, a control changed); the focus stays on the control that had it (C1207-D05) */
 export function drawWin() {
   const id = S.win; if (!id) return;
-  const fw = $('.fw') as HTMLElement, p = P.PANELS[id];
+  const fw = $('.fw') as HTMLElement;
+  keepFocus(fw, () => drawWinBody(id, fw), () => $('.fw-x', fw));
+}
+function drawWinBody(id: string, fw: HTMLElement) {
+  const p = P.PANELS[id];
   ($('#fw-t', fw) as HTMLElement).textContent = p.title();
-  ($('.fw-s', fw) as HTMLElement).textContent = id === 'spnet' ? W.spnet.winSub(C.groupDesc(WS.who), W.bar.gate[S.gate]) : id === 'spcons' ? W.spcons.winSub(C.groupDesc(WS.who)) : p.sub();
+  const to = W.win.to9(C.base().brokerDate);                         // C1207-D12: the date the window's figures end on
+  ($('.fw-s', fw) as HTMLElement).textContent = id === 'spnet' ? `${W.spnet.winSub(C.groupDesc(WS.who), W.bar.gate[S.gate])} · ${to}` : id === 'spcons' ? `${W.spcons.winSub(C.groupDesc(WS.who))} · ${to}` : p.sub();
   ($('.fw-f', fw) as HTMLElement).innerHTML = `<b>${esc(W.howToRead)}</b> · ${esc(p.read)} <b>${esc(W.basis)}</b> · ${esc(p.foot())}`;
   fw.className = `fw ${p.rank ? 'fw-rank' : ''} fw-${id}`;
   const k = $('.fw-k', fw) as HTMLElement, l = $('.fw-l', fw) as HTMLElement, r = $('.fw-r', fw) as HTMLElement;
@@ -72,15 +101,21 @@ export function drawWin() {
     else if (id === 'b4' || id === 'b5') nrWin(id, l, r);
     else if (id === 'b6') b6Win(l, r);
   } catch (e) { l.innerHTML = P.waitHtml(String((e as Error)?.message ?? e), true) }
+  // a range the panel answers only in part says so above its figures, as on its card (C1207-F02 page side, F03)
+  const rn = P.rangeNotes(id); if (rn.length) l.insertAdjacentHTML('afterbegin', `<div class="tnote">${esc(rn.join(' '))}</div>`);
 }
 /** the window's control row: the card's control and Custom dates (the card's own state), or a window's own filters */
 function ctlHtml(id: string): string {
   const p = P.PANELS[id];
   if (id === 'spnet' || id === 'spcons') {
     const sectors = C.base().sectors.slice().sort();
-    const seg = (key: string, opts: [string, string][], on: string, dis: (v: string) => boolean = () => false) => `<div class="seg sm" role="group" data-ws="${key}">${opts.map(([v, t]) => `<button type="button" data-v="${v}"${v === on ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"'}${dis(v) ? ' disabled title="' + esc(W.bar.allOffTip) + '"' : ''}>${esc(t)}</button>`).join('')}</div>`;
-    return `<span class="g"><span class="plab">${esc(W.bar.investor)}</span>${seg('inv', [['all', W.bar.all], ['F', W.bar.foreign], ['D', W.bar.domestic]], WS.who.inv, v => v === 'all' && WS.who.brk === 'all' && WS.who.cls === 'all')}</span>
-      <span class="g"><span class="plab">${esc(W.bar.brokers)}</span>${seg('brk', [['all', W.bar.all], ['sel', WS.who.brk === 'sel' ? W.bar.chosenN(WS.who.sel.length) : W.bar.chosen]], WS.who.brk)}</span>
+    const seg = (key: string, opts: [string, string][], on: string, dis: (v: string) => string = () => '') => `<div class="seg sm" role="group" data-ws="${key}">${opts.map(([v, t]) => { const d = dis(v); return `<button type="button" data-v="${v}"${v === on ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"'}${d ? ` disabled title="${esc(d)}"` : ''}>${esc(t)}</button>` }).join('')}</div>`;
+    // the window's group in full: Investor, Brokers and Broker class (C1207-E08: a window opened on a class showed Brokers
+    // "All" with no way to see or leave the class)
+    const noCls = C.base().brokers ? '' : W.bar.clsWait, clsOpts: [string, string][] = (['all', 'inst', 'ret', 'mixed', 'niche'] as Cls[]).map(c => [c, W.bar.clsNames[c]]);
+    return `<span class="g"><span class="plab">${esc(W.bar.investor)}</span>${seg('inv', [['F', W.bar.foreign], ['D', W.bar.domestic]], WS.who.brk === 'sel' ? '' : WS.who.inv, () => (WS.who.brk === 'sel' ? W.bar.typPerBroker : ''))}</span>
+      <span class="g"><span class="plab">${esc(W.bar.brokers)}</span>${seg('brk', [['all', W.bar.all], ['sel', chosenLabel(WS.who)]], WS.who.brk)}</span>
+      <span class="g"><span class="plab">${esc(W.bar.cls)}</span>${seg('cls', clsOpts, WS.who.cls, v => (v !== 'all' ? noCls : ''))}</span>
       <label class="g dd"><span class="plab">Sector</span><select class="inp" data-ws="sec"><option value="all">All sectors</option>${sectors.map(s => `<option${s === WS.sec ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select></label>
       ${id === 'spcons' ? `<span class="g"><span class="plab">${esc(W.spcons.sort)}</span>${seg('sort', [['b20', W.spcons.sorts.b20], ['d20', W.spcons.sorts.d20]], WS.sortK)}</span>` : ''}
       <label class="q">${SEARCH}<input type="search" data-ws="q" placeholder="${esc(W.search)}" aria-label="${esc(W.search)}" value="${esc(S.q.get('w:' + id) ?? '')}"></label>`;
@@ -111,13 +146,15 @@ function rankWin(p: P.Panel, l: HTMLElement, r: HTMLElement) {
   const pos = all.filter(x => x.v > (p.rank!.split === 'ratio' ? 0 : 0)).length, neg = all.filter(x => x.v < 0).length;
   r.innerHTML = `<div class="fw-dist"><div class="fw-dt"><b>${esc(W.dist.title)}</b><span>${esc(W.dist.sub(all.length, W.bar.gate[S.gate]))}${p.rank!.counts[0] ? ' · ' + esc(W.dist.counts(pos, all.length - pos - neg, neg, p.rank!.counts[0], p.rank!.counts[1])) : ''}</span></div><div class="dist" title="${esc(W.dist.drag)}"></div></div><div class="fw-tt"><div><b class="fw-tn"></b><span class="fw-ts"></span></div>${search('w:' + p.id)}</div><div class="fw-tab"></div>`;
   const byT = new Map(items.map(x => [x.s.t, x]));
-  const rowsFor = () => (WS.range ? all.slice(WS.range[0], WS.range[1] + 1).map(x => byT.get(x.t) as P.Item) : [...a, ...b]);
-  const head = () => { ($('.fw-tn', r) as HTMLElement).textContent = WS.range ? W.dist.range(WS.range[1] - WS.range[0] + 1, all[WS.range[0]].t, all[WS.range[1]].t) : `${p.rank!.sideHead[0]} and ${p.rank!.sideHead[1].toLowerCase()}`; ($('.fw-ts', r) as HTMLElement).innerHTML = WS.range ? `<button type="button" class="lnk" data-clrr>${esc(W.dist.clear)}</button>` : esc(`20 per side · ${C.wLabel(w)}`) };
+  // a search reads every stock of the chart above, not only the 20 + 20 listed (C1207-D11: a plotted stock was not found)
+  const q = () => (S.q.get('w:' + p.id) ?? '').trim();
+  const rowsFor = () => (WS.range ? all.slice(WS.range[0], WS.range[1] + 1).map(x => byT.get(x.t) as P.Item) : q() ? items : [...a, ...b]);
+  const head = () => { ($('.fw-tn', r) as HTMLElement).textContent = WS.range ? W.dist.range(WS.range[1] - WS.range[0] + 1, all[WS.range[0]].t, all[WS.range[1]].t) : q() ? W.dist.found(q()) : `${p.rank!.sideHead[0]} and ${p.rank!.sideHead[1].toLowerCase()}`; ($('.fw-ts', r) as HTMLElement).innerHTML = WS.range ? `<button type="button" class="lnk" data-clrr>${esc(W.dist.clear)}</button>` : esc(q() ? W.dist.foundSub : `20 per side · ${C.wLabel(w)}`) };
   const tv = drawTable($('.fw-tab', r) as HTMLElement, { id: 'w:' + p.id, cols: p.rank!.cols(w), rows: rowsFor(), key: x => x.s.t, name: x => x.s.name, rowH: 40, empty: W.noRows, base: [{ k: 'v', dir: p.rank!.split === 'sign' ? -1 : -1 }] }, pick);
   head();
   drawDist($('.dist', r) as HTMLElement, { rows: all, listed, fmt: p.rank!.distFmt, log: p.rank!.distLog, sel: () => S.sel, pick, range: (x, y) => { WS.range = [x, y]; tv.update(rowsFor()); head() } });
   r.addEventListener('click', e => { if ((e.target as HTMLElement).closest('[data-clrr]')) { WS.range = null; tv.update(rowsFor()); head() } });
-  bindSearch(r, 'w:' + p.id, () => tv.update());
+  bindSearch(r, 'w:' + p.id, () => { tv.update(rowsFor()); head() });
   const ex = items[0] && p.ex ? p.ex(items.slice().sort((x, y) => Math.abs(y.v) - Math.abs(x.v))[0]) : '';
   if (ex) ($('.fw-f') as HTMLElement).innerHTML = `<b>${esc(W.howToRead)}</b> · ${esc(p.read)} <b>${esc(W.example)}</b> · ${esc(ex)}.`;
 }
@@ -135,10 +172,11 @@ function scatterWin(id: string, l: HTMLElement, r: HTMLElement) {
   const rows: P.Item[] = b.stocks.filter(s => dotsT.has(s.t)).map(s => ({ s, v: 0, txt: '', x: {} }));
   let cols: Col<P.Item>[];
   if (id === 'f4') { for (const x of rows) { const z = g.z(x.s); x.v = g.net(x.s, '5') as number; x.txt = rp(x.v, true); Object.assign(x.x, { nv: g.nv(x.s, '5'), r5: x.s.r5, size: x.s.size, z: z.z, p: z.p }) }
-    cols = [P.colT, P.colS, { k: 'close', label: W.table.close, w: 72, get: x => x.s.close, html: x => `<td>${price(x.s.close)}</td>` }, { k: 'v', label: 'Net 5D', w: 100, get: x => x.v, html: x => `<td class="${cls(x.v)}">${esc(x.txt)}</td>` },
+    cols = [P.colT, P.colS, P.colClose(76), { k: 'v', label: 'Net 5D', w: 100, get: x => x.v, html: x => `<td class="${cls(x.v)}">${esc(x.txt)}</td>` },
       num2('nv', 'Net ÷ value', v => pct(v)), num2('r5', 'Return 5D', v => pct(v), true), num2('size', W.table.size, v => rp(v)), num2('z', 'z 5D', v => snum(v, 2)), num2('p', 'Pctl 5D', v => num(v))] }
   else if (id === 'p5') { const n = +S.w.p5, d = g.daily(); for (const x of rows) { const a = typeof d === 'string' ? undefined : d.get(x.s.t), E = typeof d === 'string' ? -1 : endIdx(d.dates, b.brokerDate); x.v = g.nv(x.s, String(n)) as number; x.txt = pct(x.v); Object.assign(x.x, { k: a ? a.slice(E - n + 1, E + 1).filter(v => fin(v) && v > 0).length : null, net: g.net(x.s, String(n)) }) }
-    cols = [P.colT, P.colS, num2('k', `Buy days of ${n}`, v => num(v)), num2('net', `Net ${n}D`, v => rp(v, true), true), { k: 'v', label: `Net ÷ value ${n}D`, w: 108, get: x => x.v, html: x => `<td class="${cls(x.v)}">${esc(x.txt)}</td>` }] }
+    const wl = C.wLabel(String(n));
+    cols = [P.colT, P.colS, num2('k', `Buy days of ${n}`, v => num(v)), num2('net', `Net ${wl}`, v => rp(v, true), true), { k: 'v', label: `Net ÷ value ${wl}`, w: 108, get: x => x.v, html: x => `<td class="${cls(x.v)}">${esc(x.txt)}</td>` }] }
   else { for (const x of rows) { const d = spec.dots.find(y => y.t === x.s.t)!; x.v = Math.pow(10, d.y); x.txt = times(x.v); Object.assign(x.x, { sh: d.x }) }
     cols = [P.colT, P.colS, num2('sh', 'Share of value', v => pct(v, 1, false)), { k: 'v', label: '× own 1Y avg', w: 100, get: x => x.v, html: x => `<td>${esc(x.txt)}</td>` }] }
   r.innerHTML = `<div class="fw-tt"><div><b class="fw-tn">${esc(W.table.t.split(' ·')[0])}s on the chart</b><span class="fw-ts">${rows.length}</span></div>${search('w:' + id)}</div><div class="fw-tab"></div>`;
@@ -165,7 +203,7 @@ function b1Win(l: HTMLElement, r: HTMLElement) {
   const d = b1Data(); if (typeof d === 'string') { l.innerHTML = P.waitHtml(d); return }
   l.innerHTML = `<div class="kpis3">${d.tl.map(([a, b, c, s]) => `<div class="kpi"><span>${esc(a)}</span><b class="${c}">${esc(b)}</b><small>${esc(s)}</small></div>`).join('')}</div><div class="sess big" id="wss-b1"></div>`;
   requestAnimationFrame(() => drawSessions($('#wss-b1', l) as HTMLElement, { id: 'wb1', dates: d.dates, bars: [{ name: 'Nego', v: d.nego, color: 'var(--navy)' }, { name: 'Cash', v: d.cash, color: 'var(--c3)' }], right: { name: 'IHSG', v: d.ih, color: 'var(--text-2)', fmt: v => num(v, 0) }, barFmt: v => rp(v) }));
-  const rows = d.dates.map((dt, i) => { const nr = d.nego[i] + d.cash[i], rg = d.reg[i]; return { d: dt, nego: d.nego[i], cash: d.cash[i], reg: rg, sh: fin(rg) ? (nr / (nr + rg)) * 100 : null } });
+  const rows = d.dates.map((dt, i) => ({ d: dt, nego: d.nego[i], cash: d.cash[i], reg: d.reg[i], sh: d.share[i] }));
   r.innerHTML = '<div class="fw-tab"></div>';
   drawTable($('.fw-tab', r) as HTMLElement, { id: 'w:b1', rows, key: x => x.d, rowH: 36, empty: W.noRows, base: [{ k: 'd', dir: -1 }], pick: () => {}, sel: () => null, cols: [
     { k: 'd', label: W.b1.cols.d, l: true, text: true, w: 110, get: x => x.d, html: x => `<td class="l">${esc(dDay(x.d))}</td>` },
@@ -182,13 +220,13 @@ function sectorWin(id: string, l: HTMLElement, r: HTMLElement) {
   l.innerHTML = id === 'p2' ? `<div class="dblw">${p2Svg(d.rows, lw, WS.wsec)}</div>` : p3Html(id, d.rows, WS.wsec);
   l.querySelectorAll<HTMLElement>('[data-sec]').forEach(g => { const go = () => { WS.wsec = g.dataset.sec as string; drawWin() }; g.onclick = go; g.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go() } } });
   if (!WS.wsec) { r.innerHTML = `<div class="lbe">${esc(W.p2.pick)}</div>`; return }
-  const g = C.group(), dd = g.daily(), n = C.nOf(w), E = typeof dd === 'string' ? -1 : w === 'c' ? endIdx(dd.dates, C.custDates().to) : endIdx(dd.dates, C.base().brokerDate);
+  const g = C.group(), dd = g.daily(), r0 = typeof dd === 'string' ? null : C.winOf(dd.dates, w), E = r0 ? r0[1] : -1, n = r0 ? r0[1] - r0[0] + 1 : 0;
   const rows: P.Item[] = C.liqStocks().filter(s => s.sector === WS.wsec).map(s => {
     const a = typeof dd === 'string' ? undefined : dd.get(s.t), last = sumRange(a, E - n + 1, E), prev = sumRange(a, E - 2 * n + 1, E - n), val = P.regValue(s, w);
     return { s, v: last ?? 0, txt: rp(last, true), x: { prev, ch: fin(last) && fin(prev) ? last - prev : null, nv: fin(last) && fin(val) && val > 0 ? (last / val) * 100 : null } };
   });
   r.innerHTML = `<div class="fw-tt"><div><b class="fw-tn">${esc(W.p2.stocksOf(WS.wsec, C.wLabel(w), rows.length))}</b></div>${search('w:' + id)}</div><div class="fw-tab"></div>`;
-  const cols: Col<P.Item>[] = [P.colT, { k: 'close', label: W.table.close, w: 64, get: x => x.s.close, html: x => `<td>${price(x.s.close)}</td>` }, { k: 'r1', label: '1D', w: 60, get: x => x.s.r1, html: x => `<td class="${cls(x.s.r1)}">${pct(x.s.r1)}</td>` },
+  const cols: Col<P.Item>[] = [P.colT, P.colClose(76), { k: 'r1', label: '1D', w: 60, get: x => x.s.r1, html: x => `<td class="${cls(x.s.r1)}">${pct(x.s.r1)}</td>` },
     { k: 'v', label: `Net ${C.wLabel(w)}`, w: 100, get: x => x.v, html: x => `<td class="${cls(x.v)}">${esc(x.txt)}</td>` }, ...(id === 'p2' ? [num2('prev', `Net prev. ${C.wLabel(w)}`, v => rp(v, true), true), num2('ch', 'Change', v => rp(v, true), true)] : []), num2('nv', 'Net ÷ value', v => pct(v), true)];
   const tv = drawTable($('.fw-tab', r) as HTMLElement, { id: 'w:' + id, cols, rows, key: x => x.s.t, name: x => x.s.name, rowH: 40, empty: W.noRows, base: [{ k: 'v', dir: -1 }] }, pick);
   bindSearch(r, 'w:' + id, () => tv.update());
@@ -214,7 +252,11 @@ function spWin(id: string, l: HTMLElement, r: HTMLElement) {
   if (!WS.sel || !rows.some(x => x.s.t === WS.sel)) { const top = rows.slice().sort((a, b) => (cons ? (WS.sortK === 'd20' ? (b.n20 as number) - (a.n20 as number) : (b.b20 ?? 0) - (a.b20 ?? 0) || (b.n20 as number) - (a.n20 as number)) : (b.n20 ?? -1e18) - (a.n20 ?? -1e18)))[0]; WS.sel = top?.s.t ?? null }
   r.innerHTML = `<div class="fw-tt"><div><b class="fw-tn">${esc(cons ? W.spcons.tableTitle : W.spnet.tableTitle)}</b><span class="fw-ts">${esc(cons ? W.spcons.sortSub(WS.sortK) : W.spnet.tableSub)}</span></div></div><div class="fw-tab"></div>`;
   const tid = 'w:' + id;
-  if (cons) S.sorts.delete(tid);
+  // the order the window shows is marked on its headers (C1207-E08: the Sort toggle marked none): set when the window
+  // opens and when its Sort changes; a header click of the person's own then holds until the next change
+  // the toggle's order is the table's base (table.ts marks it on the headers, C1207-E08); a change of the toggle drops a
+  // header sort chosen before, so the new base orders the rows (not a second key behind an old choice)
+  if (WS.sortSet !== `${id}|${WS.sortK}`) { S.sorts.delete(tid); WS.sortSet = `${id}|${WS.sortK}` }
   const tv = drawTable($('.fw-tab', r) as HTMLElement, { id: tid, cols: spCols(id, false), rows, key: x => x.s.t, name: x => x.s.name, rowH: 40, empty: W.noRows, base: spBase(id, WS.sortK), sel: () => WS.sel, pick: t => { WS.sel = t; tv.select(); stock() } }, () => {});
   const q = document.querySelector('.fw-k input[data-ws="q"]') as HTMLInputElement | null;
   if (q) { S.q.set(tid, q.value); tv.update(); q.oninput = () => { S.q.set('w:' + id, q.value); S.q.set(tid, q.value); tv.update() } }
@@ -224,8 +266,9 @@ function spWin(id: string, l: HTMLElement, r: HTMLElement) {
     const st = cons ? [['Buy days 20', x.b20 === null ? '—' : `${x.b20}/20`], ['Streak', x.streak ? snum(x.streak, 0) : '0'], ['Net buy 20D', rp(x.n20, true)], [W.spcons.rank, W.spcons.rankOf(ranked.findIndex(y => y.s.t === x.s.t) + 1, ranked.length)]]
       : [['Net 1D', rp(x.n1, true)], ['Net 5D', rp(x.n5, true)], ['Net 1M', rp(x.n20, true)], ['Net ÷ value 5D', pct(x.nv5)]];
     l.innerHTML = `<div class="cht"><b>${esc(x.s.t)}</b><span>${esc(x.s.name)} · ${esc(x.s.sector)}</span></div><div class="kpis4">${st.map(([a, b]) => `<div class="kpi"><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join('')}</div><div class="sess big" id="wsp"></div><div class="lgd"><span>${esc(W.stockChart.legend(cons))}</span></div>`;
-    const E = x.E, a = Math.max(0, E - 59), dd = C.group().daily();
-    const dates = typeof dd === 'string' ? [] : dd.dates.slice(a, E + 1), net = (x.a ?? []).slice(a, E + 1);
+    // the bars, their dates and the closes all come from the window's group (x: P.dayFigs(WS.who)), never the page's
+    // group's dates (C1207-E01: 60 nets of a worker group drawn on 41 dates of the page's group)
+    const E = x.E, a = Math.max(0, E - 59), dates = x.dates.slice(a, E + 1), net = (x.a ?? []).slice(a, E + 1);
     let run = 0; const runL = net.map(v => (run += fin(v) ? v : 0)), close = C.closesOn(x.s.t, dates) ?? dates.map(() => null);
     requestAnimationFrame(() => drawSessions($('#wsp', l) as HTMLElement, { id: 'wsp', dates, bars: [{ name: 'Net', v: net }], right: { name: 'Running total', v: runL, color: 'var(--navy)', fmt: v => rpAxis(v) }, extra: { name: 'Close', v: close, color: 'var(--c3)', fmt: v => price(v) }, barFmt: v => rp(v, true), band: cons ? { n: 20, label: W.stockChart.last20 } : undefined }));
   };
@@ -238,16 +281,18 @@ function nrWin(id: string, l: HTMLElement, r: HTMLElement) {
   r.innerHTML = `<div class="fw-tt"><div><b class="fw-tn">${esc(id === 'b4' ? W.b4.count(rows.length) : W.b5.count(rows.length))}</b></div>${search('w:' + id, id === 'b4' ? W.searchBroker : W.search)}</div><div class="fw-tab"></div>`;
   const keyOf = (x: any) => (id === 'b4' ? (x as NRRow).t : (x as { s: Stock }).s.t);
   if (!WS.sel || !(rows as any[]).some(x => keyOf(x) === WS.sel)) WS.sel = rows[0] ? keyOf(rows[0]) : null;
-  const tv = drawTable($('.fw-tab', r) as HTMLElement, { id: 'w:' + id, cols: (id === 'b4' ? b4Cols(false) : b5Cols(false)) as Col<any>[], rows: rows as any[], key: keyOf, name: x => (id === 'b4' ? (x as NRRow).buyers.concat((x as NRRow).sellers).map(y => y.b).join(' ') : (x as { s: Stock }).s.name), rowH: 40, empty: W.noRows, base: id === 'b5' ? [{ k: 'prem', dir: -1 }] : undefined, sel: () => WS.sel, pick: t => { WS.sel = t; tv.select(); stock() } }, () => {});
+  const tv = drawTable($('.fw-tab', r) as HTMLElement, { id: 'w:' + id, cols: (id === 'b4' ? b4Cols(false) : b5Cols(false)) as Col<any>[], rows: rows as any[], key: keyOf, name: x => (id === 'b4' ? (x as NRRow).buyers.concat((x as NRRow).sellers).map(y => y.b).join(' ') : (x as { s: Stock }).s.name), rowH: 40, empty: W.noRows, base: id === 'b5' ? [{ k: 'prem', dir: -1 }] : B4_BASE, sel: () => WS.sel, pick: t => { WS.sel = t; tv.select(); stock() } }, () => {});
   bindSearch(r, 'w:' + id, () => tv.update());
   const stock = () => {
     const t = WS.sel, nr = P.nrRows(); if (!t || typeof nr === 'string') { l.innerHTML = `<div class="lbe">${esc(W.stockChart.none)}</div>`; return }
     const b = C.base(), s = b.stocks[b.byT.get(t) ?? -1], mine = nr.rows.filter(x => x.t === t), E = nr.E, a = Math.max(0, E - 59), dates = nr.sessions.slice(a, E + 1);
     const per = nrPerSession(mine, dates), win = P.nrStocks(S.w[id]), o = typeof win === 'string' ? null : win.m.get(t);
-    const close = dates.map(d => { const x = mine.find(y => y.d === d); return x?.close ?? null }), cl = C.closesOn(t, dates);
+    // the Regular close of the sessions with a row, from the rows themselves: the Nego + Cash tab does not read the 1 MB
+    // overview-stocks for a line (C1207-F06, CONTRACT.md 1); the line joins those sessions
+    const close = dates.map(d => { const x = mine.find(y => y.d === d); return x?.close ?? null });
     const st = [[`Value ${C.wLabel(S.w[id])}`, rp(o?.v ?? null)], ['Rows', num(o?.rows ?? null)], ['Premium', pct(o ? nrPrem(o) : null)], ['Foreign net', rp(o ? nrFNet(o) : null, true)]];
     l.innerHTML = `<div class="cht"><b>${esc(t)}</b><span>${esc(s?.name ?? '')}${s ? ' · ' + esc(s.sector) : ''}</span></div><div class="kpis4">${st.map(([x, y]) => `<div class="kpi"><span>${esc(x)}</span><b>${esc(y)}</b></div>`).join('')}</div><div class="sess big" id="wnr"></div><div class="lgd"><span>${esc(W.stockChart.nrLegend)}</span></div>`;
-    requestAnimationFrame(() => drawSessions($('#wnr', l) as HTMLElement, { id: 'wnr', dates, bars: [{ name: 'Nego', v: per.nego, color: 'var(--navy)' }, { name: 'Cash', v: per.cash, color: 'var(--c3)' }], right: { name: 'Close', v: cl ?? close, color: 'var(--text-2)', fmt: v => price(v) }, barFmt: v => rp(v) }));
+    requestAnimationFrame(() => drawSessions($('#wnr', l) as HTMLElement, { id: 'wnr', dates, bars: [{ name: 'Nego', v: per.nego, color: 'var(--navy)' }, { name: 'Cash', v: per.cash, color: 'var(--c3)' }], right: { name: 'Close', v: close, color: 'var(--text-2)', fmt: v => price(v), join: true }, barFmt: v => rp(v) }));
   };
   stock();
 }
@@ -261,7 +306,7 @@ function b6Win(l: HTMLElement, r: HTMLElement) {
   r.innerHTML = `<div class="fw-tt"><div></div>${search('w:b6')}</div><div class="fw-tab"></div>`;
   const tv = drawTable($('.fw-tab', r) as HTMLElement, { id: 'w:b6', rows: items, key: x => x.s.t, name: x => x.s.name, rowH: 40, empty: W.noRows, base: [{ k: 'abs', dir: -1 }], cols: [P.colT, P.colS,
     { k: 'v', label: W.b6.cols.nr, w: 120, get: x => x.v, html: x => `<td class="${cls(x.v)}">${esc(x.txt)}</td>` }, num2('reg', W.b6.cols.reg, v => rp(v, true), true),
-    { k: 'dir', label: W.b6.cols.dir, w: 84, text: true, get: x => x.x.dir as string, html: x => `<td>${esc(String(x.x.dir))}</td>` }, { k: 'abs', label: '|Net|', w: 1, get: x => Math.abs(x.v), html: () => '<td class="hid"></td>' }] }, pick);
+    { k: 'dir', label: W.b6.cols.dir, w: 84, text: true, get: x => x.x.dir as string, html: x => `<td>${esc(String(x.x.dir))}</td>` }, { k: 'abs', label: W.b6.cols.abs, w: 0, hid: true, get: x => Math.abs(x.v), html: () => '<td class="hid"></td>' }] }, pick);
   bindSearch(r, 'w:b6', () => tv.update());
 }
 export { drawBody, dShort };

@@ -27,15 +27,19 @@ export interface Panel {
 export const wOf = (id: string) => S.w[id];
 const gDesc = () => C.groupDesc();
 const gateTxt = () => W.bar.gate[S.gate] ?? '';
-export const waitHtml = (t: string, retry = false) => `<div class="wait" role="status"><b>${esc(W.wait.prefix)}</b><span>${esc(t)}</span>${retry ? `<button type="button" class="btn sm" data-retry>${esc(W.retry)}</button>` : ''}</div>`;
+/** a panel's wait, or (a final text: a refusal of the request or a range the panel cannot answer, ctx.final) its answer
+    "Not available" with the reason and no "Try again", which would give the same answer (C1207-C02/F02/F04) */
+export const waitHtml = (t: string, retry = false) => { const na = C.isFinal(t); return `<div class="wait${na ? ' na' : ''}" role="status"><b>${esc(na ? W.wait.na : W.wait.prefix)}</b><span>${esc(t)}</span>${retry && !na ? `<button type="button" class="btn sm" data-retry>${esc(W.retry)}</button>` : ''}</div>` };
 const cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 const tipOf = (s: Stock, extra = '') => `<b>${esc(s.t)}</b> · ${esc(s.name)}<br>${esc(W.tip.sector(s.sector, s.industry))}${extra ? `<br>${extra}` : ''}`;
 const WIN: Ctl = { label: W.win.label, opts: [['1', '1D'], ['5', '5D'], ['20', '1M'], ['c', W.win.custom]] };
 
-/* ---------------- the shared columns of a window's table ---------------- */
-export const colT: Col<Item> = { k: 't', label: W.table.t, l: true, text: true, w: 156, get: r => r.s.t, html: r => `<td class="l"><span class="sym">${esc(r.s.t)}</span><span class="sub">${esc(r.s.name)}</span></td>` };
-export const colS: Col<Item> = { k: 'ss', label: W.table.s, l: true, text: true, w: 104, get: r => r.s.sector, html: r => `<td class="l"><span class="secn">${esc(r.s.sector)}</span></td>` };
-const colClose: Col<Item> = { k: 'close', label: W.table.close, w: 64, get: r => r.s.close, html: r => `<td>${price(r.s.close)}</td>` };
+/* ---------------- the shared columns of a window's table (`cut`: a name or a sector may be cut, a figure never: C1207-D01) ---------------- */
+export const colT: Col<Item> = { k: 't', label: W.table.t, l: true, text: true, cut: true, w: 156, get: r => r.s.t, html: r => `<td class="l"><span class="sym">${esc(r.s.t)}</span><span class="sub">${esc(r.s.name)}</span></td>` };
+export const colS: Col<Item> = { k: 'ss', label: W.table.s, l: true, text: true, cut: true, w: 104, get: r => r.s.sector, html: r => `<td class="l"><span class="secn">${esc(r.s.sector)}</span></td>` };
+/** the close at the broker date, named so beside a window's figures (C1207-F07: "Close" next to a premium over several days
+    read as the close of those days) */
+export const colClose = (w = 72): Col<Item> => ({ k: 'close', label: W.table.closeAt(C.base().brokerDate), tip: W.table.closeTip(C.base().brokerDate), w, get: r => r.s.close, html: r => `<td>${price(r.s.close)}</td>` });
 const colR = (w: string): Col<Item> => ({ k: 'r', label: w === '20' ? '1M' : w === '1' ? '1D' : '5D', tip: W.table.r(w === '20' ? '1M' : w === '1' ? '1D' : '5D'), w: 60, get: r => (w === '20' ? r.s.r20 : w === '1' ? r.s.r1 : r.s.r5), html: r => { const v = w === '20' ? r.s.r20 : w === '1' ? r.s.r1 : r.s.r5; return `<td class="${cls(v)}">${pct(v)}</td>` } });
 const colV: Col<Item> = { k: 'v', label: 'Value', w: 96, get: r => r.v, html: r => `<td class="${cls(r.v)}"><b>${esc(r.txt)}</b></td>` };
 const colX = (k: string, label: string, f: (v: any) => string, w = 96, colour = false, tip?: string): Col<Item> => ({ k, label, w, tip, get: r => r.x[k] as any, html: r => `<td class="${colour ? cls(r.x[k] as Num) : ''}">${esc(f(r.x[k]))}</td>` });
@@ -107,11 +111,12 @@ function p4Items(w: string): Items {
   const g = C.group(); if (g.wait) return g.wait;
   if (w === 'c') { const d = g.daily(); if (typeof d === 'string') return d }
   const d = g.daily(), out: Item[] = [];
+  const r = typeof d === 'string' ? null : C.winOf(d.dates, w);       // the window on the series' own dates (C1207-E01)
   for (const s of C.uniStocks()) {
     const v = g.net(s, w); if (!fin(v)) continue;
     const nv = g.nv(s, w);
     let pc: Num = null;
-    if (typeof d !== 'string') { const n = C.nOf(w), E = w === 'c' ? endIdx(d.dates, C.custDates().to) : endIdx(d.dates, C.base().brokerDate); pc = pctlOwn(d.get(s.t), E, n) }
+    if (typeof d !== 'string' && r) pc = pctlOwn(d.get(s.t), r[1], r[1] - r[0] + 1);
     out.push({ s, v, txt: rp(v, true), tag: fin(nv) ? `${pct(nv, 1, false)} of value` : undefined, x: { nv, pc } });
   }
   return out;
@@ -136,7 +141,7 @@ export function nrWin(sessions: string[], E: number, w: string): [number, number
 /** the per-stock aggregates of a window, within the universe and the per-stock floor */
 export function nrStocks(w: string, full = C.custBefore(w)): { m: ReturnType<typeof nrPerStock>; rows: NRRow[]; n: number } | string {
   const r = nrRows(full); if (typeof r === 'string') return r;
-  const [a, b] = nrWin(r.sessions, r.E, w); if (a < 0) return W.wait.history(r.sessions[0]);
+  const [a, b] = nrWin(r.sessions, r.E, w); if (a < 0) return C.final(W.range.rows(r.sessions[0] ?? ''));
   const from = r.sessions[a], to = r.sessions[b], uni = new Set(C.uniStocks().map(s => s.t));
   const rows = r.rows.filter(x => x.d >= from && x.d <= to && uni.has(x.t));
   const m = nrPerStock(rows);
@@ -148,6 +153,22 @@ export function regValue(s: Stock, w: string): Num {
   if (w === '1') return s.v1; if (w === '5') return s.v5; if (w === '10') return s.v10; if (w === '20') return s.v20;
   return C.custFig(false).c?.byT.get(s.t)?.value ?? null;
 }
+/** b2's share of value over a Custom range is the worker's: a range the worker refuses is said on the card with the
+    worker's reason, never dropped silently (C1207-F02 page side; which dates the picker offers is the user's decision) */
+function regNote(id: string): string[] {
+  if (wOf(id) !== 'c') return [];
+  const why = C.custRefusal();
+  return why ? [W.b2.noShare(why)] : [];
+}
+/** b6 over a Custom range: the Regular foreign net comes from overview-stocks, whose dates start later than the
+    non-regular sessions; a range starting before them says so and names the first date it can answer (C1207-F03) */
+export function b6Note(): string[] {
+  if (wOf('b6') !== 'c') return [];
+  const d = C.okOf(S.daily), c = C.custDates(); if (!d || !d.fnet.dates.length || !c.from) return [];
+  return c.from < d.fnet.dates[0] ? [W.b6.regFrom(d.fnet.dates[0])] : [];
+}
+/** the notes of a range a panel answers only in part (the card's header and its window) */
+export const rangeNotes = (id: string): string[] => (id === 'b2' ? regNote('b2') : id === 'b6' ? b6Note() : []);
 function b2Items(w: string): Items {
   const a = nrStocks(w); if (typeof a === 'string') return a;
   const out: Item[] = [], b = C.base();
@@ -160,7 +181,7 @@ function b2Items(w: string): Items {
 }
 
 /* ============================== the registry ============================== */
-const rankCols = (extra: (w: string) => Col<Item>[]) => (w: string) => [colT, colS, colClose, colR(w), colV, ...extra(w)];
+const rankCols = (extra: (w: string) => Col<Item>[]) => (w: string) => [colT, colS, colClose(76), colR(w), colV, ...extra(w)];
 export const PANELS: Record<string, Panel> = {
   f1: {
     id: 'f1', tab: 'flow', title: () => W.f1.title(flowWord()).replace('  ', ' '), sub: () => `${W.f1.short(wOf('f1'), C.custLabel(), cap(flowWord()) || 'Group')}${baseGroup() ? '' : ' · ' + gDesc()}`,
@@ -195,7 +216,7 @@ export const PANELS: Record<string, Panel> = {
   },
   f6: {
     id: 'f6', tab: 'flow', title: () => W.f6.title, sub: () => W.f6.short(wOf('f6'), C.custLabel()), foot: () => W.f6.foot, read: W.f6.read, notes: ncb,
-    ctl: { label: W.win.label, opts: [['20', '20D'], ['5', '5D'], ['c', W.win.custom]] },
+    ctl: { label: W.win.label, opts: [['20', '1M'], ['5', '5D'], ['c', W.win.custom]] },
     ex: it => W.f6.ex(it.s.t, it.txt),
     rank: { items: f6Items, split: 'sign', sideHead: W.f6.sides as [string, string], sideSub: W.f6.sideSub as [string, string], dist: it => it.v, distFmt: v => snum(v), distLog: false, counts: ['inst', 'retail'],
       cols: rankCols(() => [colX('inst', 'Top inst. broker', v => String(v), 100), colX('share', 'Its share', v => pct(v, 1, false), 76), colV5]) },
@@ -210,21 +231,24 @@ export const PANELS: Record<string, Panel> = {
     rank: { items: p4Items, split: 'sign', sideHead: W.p4.sides as [string, string], sideSub: W.p4.sideSub as [string, string], dist: it => it.v, distFmt: v => rp(v, true), distLog: true, counts: ['buy', 'sell'],
       cols: rankCols(() => [colX('nv', 'Net ÷ value', v => pct(v), 92, true), colX('pc', W.table.pctl, v => num(v), 96, false, 'Percentile of this window\'s net among the stock\'s own same-length windows of the previous 252 sessions (at least 60)')]) },
   },
-  p5: { id: 'p5', tab: 'who', title: () => W.p5.title, sub: () => W.p5.short(wOf('p5')), foot: () => W.p5.foot, read: W.p5.read, ctl: { label: W.win.label, opts: [['5', '5D'], ['10', '10D'], ['20', '20D']] } },
+  p5: { id: 'p5', tab: 'who', title: () => W.p5.title, sub: () => W.p5.short(C.wLabel(wOf('p5'))), foot: () => W.p5.foot, read: W.p5.read, ctl: { label: W.win.label, opts: [['5', '5D'], ['10', '10D'], ['20', '1M']] } },
   p6: { id: 'p6', tab: 'who', title: () => W.p6.title, sub: () => W.p6.short, foot: () => W.p6.foot, read: W.p6.read, ctl: { label: W.win.order, opts: [['buy', W.p6.order.buy], ['sell', W.p6.order.sell]] } },
   spnet: { id: 'spnet', tab: 'who', title: () => W.spnet.title, sub: () => '', foot: () => W.spnet.foot, read: W.spnet.read },
   spcons: { id: 'spcons', tab: 'who', title: () => W.spcons.title, sub: () => '', foot: () => W.spcons.foot, read: W.spcons.read },
   b1: { id: 'b1', tab: 'blk', title: () => W.b1.title, sub: () => W.b1.short(boardWord(), +wOf('b1')), foot: () => W.b1.foot(boardWord()), read: W.b1.read, notes: () => [W.b1Note], ctl: { label: W.win.sessions, opts: [['20', '20'], ['60', '60'], ['120', '120']] } },
   b2: {
-    id: 'b2', tab: 'blk', title: () => W.b2.title, sub: () => W.b2.short(boardWord(), wOf('b2'), C.custLabel()), foot: () => W.b2.foot(boardWord()), read: W.b2.read, ctl: WIN,
+    id: 'b2', tab: 'blk', title: () => W.b2.title, sub: () => W.b2.short(boardWord(), wOf('b2'), C.custLabel()), foot: () => W.b2.foot(boardWord()), read: W.b2.read, ctl: WIN, notes: () => regNote('b2'),
     rank: { items: b2Items, split: 'top', sideHead: W.b2.sides as [string, string], sideSub: W.b2.sideSub as [string, string], dist: it => it.v, distFmt: v => rp(v), distLog: true, counts: ['', ''],
       cols: rankCols(() => [colX('rows', 'Rows', v => num(v), 56), colX('sh', 'Share of value', v => pct(v, 1, false), 96), colX('prem', 'Premium', v => pct(v), 84, true), colX('fnr', 'Foreign net (non-reg)', v => rp(v, true), 120, true)]) },
   },
   b4: { id: 'b4', tab: 'blk', title: () => W.b4.title, sub: () => W.b4.short(boardWord(), wOf('b4'), C.custLabel()), foot: () => W.b4.foot, read: W.b4.read, ctl: WIN },
-  b6: { id: 'b6', tab: 'blk', title: () => W.b6.title, sub: () => W.b6.short(boardWord(), wOf('b6'), C.custLabel()), foot: () => W.b6.foot(boardWord()), read: W.b6.read, ctl: WIN },
+  b6: { id: 'b6', tab: 'blk', title: () => W.b6.title, sub: () => W.b6.short(boardWord(), wOf('b6'), C.custLabel()), foot: () => W.b6.foot(boardWord()), read: W.b6.read, ctl: WIN, notes: () => b6Note() },
   b3: { id: 'b3', tab: 'blk', title: () => W.b3.title, sub: () => W.b3.short(boardWord(), wOf('b3'), C.custLabel()), foot: () => W.b3.foot(boardWord()), read: W.b3.read, ctl: { label: W.win.label, opts: [['5', '5D'], ['20', '1M'], ['c', W.win.custom]] } },
   b5: { id: 'b5', tab: 'blk', title: () => W.b5.title, sub: () => W.b5.short(boardWord(), wOf('b5'), C.custLabel()), foot: () => W.b5.foot, read: W.b5.read, ctl: WIN },
 };
+/* C1207-D12: every card's subtitle (and its window's) names the date its window ends on, the broker date; a Custom window
+   names its own range already */
+for (const p of Object.values(PANELS)) { const own = p.sub; p.sub = () => { const t = own(); return t && S.w[p.id] !== 'c' ? `${t} · ${W.win.to9(C.base().brokerDate)}` : t } }
 export const ORDER: Record<Tab, string[]> = { flow: ['f1', 'f2', 'f4', 'f3', 'f5', 'f6'], who: ['p1', 'p2', 'p4', 'p5', 'p3', 'p6'], blk: ['b1', 'b2', 'b4', 'b6', 'b3', 'b5'] };
 export const SIDE_TABLES = ['spnet', 'spcons'];
 
@@ -254,35 +278,37 @@ export function p1Series(): { dates: string[]; net: Num[]; buy: Num[]; share: Nu
   const uniOn = S.uni.sec.length + S.uni.ind.length + S.uni.idx.length > 0;
   if (!uniOn) { const m = g.market(); if (typeof m === 'string') return m; const E = endIdx(m.dates, C.base().brokerDate); return { dates: m.dates.slice(0, E + 1), net: m.net.slice(0, E + 1), buy: m.buy.slice(0, E + 1), share: m.share.slice(0, E + 1), uni: false } }
   const d = g.daily(); if (typeof d === 'string') return d;
-  const E = endIdx(d.dates, C.base().brokerDate), dates = d.dates.slice(0, E + 1), net: Num[] = dates.map(() => 0);
-  for (const s of C.uniStocks()) { const a = d.get(s.t); if (!a) continue; dates.forEach((_, i) => { const v = a[i]; if (fin(v)) net[i] = (net[i] as number) + v }) }
+  // a session where no picked stock has a value has no figure (null, never a made-up 0: C1207-A05)
+  const E = endIdx(d.dates, C.base().brokerDate), dates = d.dates.slice(0, E + 1), net: Num[] = dates.map(() => null);
+  for (const s of C.uniStocks()) { const a = d.get(s.t); if (!a) continue; dates.forEach((_, i) => { const v = a[i]; if (fin(v)) net[i] = (net[i] ?? 0) + v }) }
   return { dates, net, buy: dates.map(() => null), share: dates.map(() => null), uni: true };
 }
 /** the sector sums of the group (p2, p3): every sector of the liquidity universe; the Universe picks highlighted */
 export function sectorSums(w: string): { rows: { sec: string; n: number; last: Num; prev: Num; val: Num; pc: Num; picked: boolean }[] } | string {
   const g = C.group(); if (g.wait) return g.wait;
   const d = g.daily(); if (typeof d === 'string') return d;
-  const n = C.nOf(w), E = w === 'c' ? endIdx(d.dates, C.custDates().to) : endIdx(d.dates, C.base().brokerDate);
+  // the window on the series' own dates (C1207-E01); a range the series does not reach is said, not cut (C1207-F03)
+  const r = C.winOf(d.dates, w); if (!r) return C.final(W.range.series(d.dates[0] ?? ''));
+  const E = r[1], n = E - r[0] + 1;
   const by = new Map<string, Stock[]>();
   for (const s of C.liqStocks()) { if (!by.has(s.sector)) by.set(s.sector, []); by.get(s.sector)!.push(s) }
   const rows = [...by].map(([sec, st]) => {
-    const series: Num[] = d.dates.map(() => 0);
-    for (const s of st) { const a = d.get(s.t); if (!a) continue; for (let i = 0; i <= E; i++) { const v = a[i]; if (fin(v)) series[i] = (series[i] as number) + v } }
+    const series: Num[] = d.dates.map(() => null);                      // no stock with a value: no figure (C1207-A05)
+    for (const s of st) { const a = d.get(s.t); if (!a) continue; for (let i = 0; i <= E; i++) { const v = a[i]; if (fin(v)) series[i] = (series[i] ?? 0) + v } }
     const vals = st.map(s => (w === 'c' ? C.custFig(false).c?.byT.get(s.t)?.value ?? null : regValue(s, w)));
     return { sec, n: st.length, last: sumRange(series, E - n + 1, E), prev: sumRange(series, E - 2 * n + 1, E - n), val: vals.every(fin) ? (vals as number[]).reduce((a, b) => a + b, 0) : null, pc: pctlOwn(series, E, n), picked: S.uni.sec.includes(sec) };
   });
   return { rows };
 }
-/** the per-stock day figures of the group from its daily series (p5, p6, sp-net, sp-cons) */
-export interface DayFig { s: Stock; a: Num[] | undefined; E: number; b5: number | null; b20: number | null; b60: number | null; s20: number | null; streak: number; n1: Num; n5: Num; n20: Num; nv5: Num; nv20: Num }
+/** the per-stock day figures of the group from its daily series (p5, p6, sp-net, sp-cons), with the dates of that series:
+    a chart of a stock reads `a`, `E` and `dates` from one object, so its bars, dates and closes always belong to one group
+    (C1207-E01: the window's group's series was drawn on the page's group's dates) */
+export interface DayFig { s: Stock; a: Num[] | undefined; E: number; dates: string[]; b5: number | null; b20: number | null; b60: number | null; s20: number | null; streak: number; n1: Num; n5: Num; n20: Num; nv5: Num; nv20: Num }
 export function dayFigs(w: Who = S.who): DayFig[] | string {
-  const saved = S.who; S.who = w;
-  try {
-    const g = C.group(); if (g.wait) return g.wait;
-    const d = g.daily(); if (typeof d === 'string') return d;
-    const E = endIdx(d.dates, C.base().brokerDate);
-    return C.uniStocks().map(s => { const a = d.get(s.t); return { s, a, E, b5: buyDays(a, E - 4, E), b20: buyDays(a, E - 19, E), b60: buyDays(a, E - 59, E), s20: sellDays(a, E - 19, E), streak: streak(a, E), n1: g.net(s, '1'), n5: g.net(s, '5'), n20: g.net(s, '20'), nv5: g.nv(s, '5'), nv20: g.nv(s, '20') } });
-  } finally { S.who = saved }
+  const g = C.group(w); if (g.wait) return g.wait;
+  const d = g.daily(); if (typeof d === 'string') return d;
+  const E = endIdx(d.dates, C.base().brokerDate), dates = d.dates;
+  return C.uniStocks().map(s => { const a = d.get(s.t); return { s, a, E, dates, b5: buyDays(a, E - 4, E), b20: buyDays(a, E - 19, E), b60: buyDays(a, E - 59, E), s20: sellDays(a, E - 19, E), streak: streak(a, E), n1: g.net(s, '1'), n5: g.net(s, '5'), n20: g.net(s, '20'), nv5: g.nv(s, '5'), nv20: g.nv(s, '20') } });
 }
 
 /* ============================== the scatters' specs ============================== */
@@ -322,8 +348,20 @@ export function p5Dots(): { dots: Dot[]; F: { x0: number; x1: number; y0: number
   const [y0, y1] = span(dots.map(x => x.y)), py = (y1 - y0 || 1) * 0.06;
   return { dots, F: { x0: -0.5, x1: n + 0.5, y0: y0 - py, y1: y1 + py }, n };
 }
+/** b3 compares a window with the stock's previous 252 same-length windows (D-20, model.ownAvgRatio) */
+export const B3_BACK = 252;
+/** whether b3 can answer window `w`: its start needs 252 sessions before it. The recent file lists every session of the
+    year, so a window that starts too early is said before the year's rows are asked for (C1207-F04: the full 1.66 MB file
+    was loaded, then "No stock in this window"; its old condition compared the file's length, never the window's start) */
+export function b3Range(sessions: string[], E: number, w: string): string | null {
+  const [w0] = nrWin(sessions, E, w);
+  return w0 >= B3_BACK ? null : C.final(W.b3.history(sessions[0] ?? '', sessions[B3_BACK] ?? null));
+}
 export function b3Dots(): { dots: Dot[]; F: { x0: number; x1: number; y0: number; y1: number } } | string {
-  const w = wOf('b3'), full = C.blkBrokers() || C.custBefore(w);
+  const w = wOf('b3');
+  const rec = nrRows(false); if (typeof rec === 'string') return rec;
+  const no = b3Range(rec.sessions, rec.E, w); if (no) return no;
+  const full = C.blkBrokers() || C.custBefore(w);
   const r = nrRows(full); if (typeof r === 'string') return r;
   const a = nrStocks(w, full); if (typeof a === 'string') return a;
   if (w === 'c' && !C.custFig(false).c) return C.custFig(false).wait as string;
@@ -335,12 +373,12 @@ export function b3Dots(): { dots: Dot[]; F: { x0: number; x1: number; y0: number
     return m })() : nrStockSeries(r.nr, a.m.keys(), S.blk.board);
   for (const [t, o] of a.m) {
     const s = b.stocks[b.byT.get(t) ?? -1]; if (!s) continue;
-    const rv = regValue(s, w), sh = fin(rv) ? (o.v / (o.v + rv)) * 100 : null, ratio = ownAvgRatio(per.get(t) ?? [], w1, n, 0);
+    const rv = regValue(s, w), sh = fin(rv) ? (o.v / (o.v + rv)) * 100 : null, ratio = ownAvgRatio(per.get(t) ?? [], w1, n, 0, B3_BACK);
     if (!fin(sh) || !fin(ratio) || ratio <= 0) continue;
     const y = Math.log10(ratio);
     dots.push({ t, x: sh, y, r: 3.4, tone: ratio >= 5 ? 'nv' : 'mute', label: ratio >= 5, tip: `<span class="d">${esc(t)} · ${esc(s.name)}</span><div class="r"><span>${esc(boardWord())}</span><b>${rp(o.v)}</b></div><div class="r"><span>Share of its value</span><b>${pct(sh, 1, false)}</b></div><div class="r"><span>× own 1Y average</span><b>${times(ratio)}</b></div>` });
   }
-  if (!dots.length) return a.m.size && r.sessions.length < n + 253 ? W.wait.history(r.sessions[0]) : W.noRows;
+  if (!dots.length) return W.noRows;
   const ys = dots.map(x => x.y), y0 = Math.min(-0.5, ...ys), y1 = Math.max(1, ...ys);
   return { dots, F: { x0: 0, x1: Math.min(100, Math.max(...dots.map(x => x.x)) * 1.08 || 1), y0: y0 - 0.1, y1: y1 + 0.1 } };
 }

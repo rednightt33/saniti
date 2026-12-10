@@ -35,6 +35,7 @@ import { initReorder } from './ui/reorder';
 import { initFullscreen } from './ui/fullscreen';
 import { initPopout } from './app/popout';
 import { initLayouts } from './app/layouts';
+import { fitToolbar } from './app/toolbarFit';
 import { initPresets } from './app/presets';
 import { initAssets } from './app/assets';
 import { askLocked, lockMark, lockWord, type LockedItem } from './app/locked';
@@ -205,6 +206,7 @@ function start(M: MarketData, rawSeries: Record<string, Point[]>) {
     if (store.get('ml.chart.mode') === 'return') (document.querySelector('#modeGroup [data-mode="return"]') as HTMLElement | null)?.click();
     initLayouts(ctx);
   }
+  fitToolbar(document.querySelector<HTMLElement>('.main-col .tvbar'));   // C1207-J02: every control on the bar's line
   // EXEC-INTRADAY-FEATURES C4 (user 2026-11-01): on an intraday chart Broker activity and the Bandar detector are daily
   if (M.intraday) document.querySelector('#brokerPanel .side-title strong')?.insertAdjacentHTML('afterend',
     '<span class="flow-daily" title="Broker data is daily: each day’s figures, shown on that day’s candles">Daily</span>');

@@ -38,10 +38,17 @@ PostgreSQL read. When the main part moved (and in the manual mode `leaderboard`)
 aggregate of Feature 05, about 420,000 rows) and leaderboard-nonreg reads every one of its NONREG_SESSIONS dates again:
 the publisher keeps no memory of the rows in its own files (EXEC-LEADERBOARD option B, the user 2026-12-07). The read goes
 through the partial index NONREG_INDEX (migration 20261207_001_feature_05_nonregular_index.sql: Feature 05's non-regular
-rows only, keyed by (trade_date, ticker), with every column NONREG_SQL selects), an index-only scan of about 81,000 rows a
-year in one statement. Without that index (or with it invalid) the same statement walks every row of those dates (about
-6.7 M through the trade_date index), so the dates go NONREG_CHUNK_SLOW at a time: slower, still correct. The log line says
-which index the planner chose (EXPLAIN of the first statement, log_fields `nonreg_plan`).
+rows only, keyed by (trade_date, ticker), with every column NONREG_SQL selects), an index-only scan in one statement:
+95,925 common-stock rows in the 312 dates of 2026-11-09 (102,460 of every code in the index range; count on dev,
+2026-12-07). Without that index (or with it invalid) the same statement walks every row of those dates (about 6.7 M
+through the trade_date index), so the dates go NONREG_CHUNK_SLOW at a time: slower, still correct. The log line says which
+index the planner chose (EXPLAIN of the first statement, log_fields `nonreg_plan`).
+
+The universe of each figure (CONTRACT section 0.1; check C1207 A03, A04, B04, C04): a per-stock figure covers the common
+stocks of IDX_Stock_Universe (`universe`); stocks.t holds every one of them with a figure in the files (stock_list), so
+each nonreg row's stock is in it, and the index lists keep their members among it (lists_among). A market figure the
+page divides by overview-series series.flow (b1's non-regular value) is the MARKET entity's, the same securities as that
+denominator (MARKET_NONREG_SQL).
 """
 from __future__ import annotations
 
@@ -66,6 +73,7 @@ NONREG_CHUNK = 312                 # dates per statement of the nonreg read with
 NONREG_CHUNK_SLOW = 20             # dates per statement without it (about 430,000 Feature 05 rows read each)
 NONREG_INDEX = 'Feature_05_Foreign_Domestic_Broker_Detail_nonregular_idx'   # migration 20261207_001
 Z_WINDOW, Z_BASE, Z_MIN = 5, 252, 60   # calculation-spec, decision 8: the 5-session net against the previous 252, >= 60
+PRICE_DIGITS = 4                   # leaderboard-nonreg price and close: the decimals the premium is computed from (B02)
 BOARDS = {'Nego': 'nego', 'Tunai': 'cash'}
 CLASSES = {'Institutional-heavy': 'inst', 'Retail-heavy': 'ret', 'Mixed': 'mixed', 'Niche': 'niche'}
 INST, RETAIL = 'Institutional-heavy', 'Retail-heavy'
@@ -84,7 +92,7 @@ PRICE = 'public."Price_Stock_Indonesia_IDX"'
 PROFILE = 'public."IDX_Broker_Profile"'
 UNIVERSE = 'public."IDX_Stock_Universe"'
 STOCK_SET = f'(SELECT "Ticker" FROM {UNIVERSE} WHERE "Security Type" = \'stock\')'   # the Overview's universe
-MARKET = "(SELECT e.ticker FROM public.\"Feature_Index_Entity\" AS e WHERE e.entity_kind = 'MARKET')"
+MARKET = "(SELECT e.ticker FROM public.\"Feature_Index_Entity\" AS e WHERE e.entity_kind = 'MARKET')"   # IHSG
 
 PROBE_SQL = ("SELECT to_regprocedure('public.overview_stock_size(date)') IS NOT NULL "
              "AND to_regclass('public.\"Feature_05_Foreign_Domestic_Broker_Detail\"') IS NOT NULL")
@@ -153,6 +161,15 @@ NONREG_SQL = ('SELECT f.trade_date::text, f.ticker, f.broker, f.investor_type, f
               'f.sell_value::float8, f.buy_lots::float8, f.sell_lots::float8, f.buy_freq, f.sell_freq '
               f'FROM {F05} AS f WHERE f.trade_date = ANY(%s::date[]) AND f.market_board <> \'Regular\' '
               f'AND f.ticker IN {STOCK_SET}')
+# C1207-B04 (one universe per share): the market's non-regular value per board and broker date is the MARKET entity's
+# (IHSG: every security of the broker summary on that date), from the table and the formula of overview-series
+# series.flow's Regular turnover (overview.py MARKET_FLOW_SQL: foreign plus domestic buy value), so b1's numerator and
+# denominator cover the same securities. The primary key (ticker, trade_date, market_board): 614 rows (Nego on 312 dates,
+# Tunai on 302), 124 buffers, 82 ms cold on dev for the 312 dates (EXPLAIN ANALYZE, read-only, 2026-12-07)
+F06I = 'public."Feature_06_Foreign_Domestic_INDEX"'
+MARKET_NONREG_SQL = ('SELECT f.trade_date::text, f.market_board, (f.foreign_buy_1d + f.domestic_buy_1d)::float8 '
+                     f'FROM {F06I} AS f WHERE f.ticker = {MARKET} AND f.market_board <> \'Regular\' '
+                     'AND f.trade_date BETWEEN %s AND %s ORDER BY 1, 2')
 # whether NONREG_INDEX is there and valid (a failed CREATE INDEX CONCURRENTLY leaves it invalid): True, False or None
 NONREG_INDEX_SQL = ('SELECT i.indisvalid FROM pg_index AS i '
                     f"WHERE i.indexrelid = to_regclass('public.\"{NONREG_INDEX}\"')")
@@ -178,6 +195,9 @@ MEANS = {
         'broker_date': 'the newest Feature 05 trade date: every flow figure is as of it (Regular board)',
         'price_date': 'the newest final price date of the market (a label: no figure of this file reads it)',
         'round': 'the newest finished broker round (Monitoring_Stockbit_Update, APPLY)',
+        'history': 'the broker dates of the family\'s history: leaderboard-nonreg holds the newest `history` broker dates '
+                   'and the broker-pnl-worker holds as many broker day files, so every Custom range the page offers (the '
+                   'Nego + Cash tab picks from leaderboard-nonreg\'s sessions) is answered over its whole range (UD153)',
         'windows': 'the broker dates each window sums over (from, to, sessions)',
         'close, r1d, r5d, r1m': 'Feature 01 at broker_date: the final close and the returns over 1, 5 and 20 price sessions (%)',
         'size': 'the 20-session average value traded at broker_date (overview_stock_size, Rp)',
@@ -200,12 +220,20 @@ MEANS = {
         'concentration': '{window: {k, cr3}} in the order of stocks.t: brokers with a positive net over the window and the '
                          'top 3\'s share of their net (0-1)',
         'brokers': 'type: the broker\'s domicile (a label: a crossing\'s side is the client investor type); cls: '
-                   'inst, ret, mixed or niche (IDX_Broker_Profile.broker_classification, current)'},
+                   'inst, ret, mixed or niche (IDX_Broker_Profile.broker_classification, current)',
+        'stocks.t': 'every common stock with a figure in this family\'s files: a Regular row in the newest 20 broker '
+                    'dates, a Feature 01 row at broker_date, or a row of leaderboard-nonreg',
+        'universe': 'every common stock of IDX_Stock_Universe (Security Type stock) at this run: the universe of every '
+                    'per-stock figure; a broker group\'s market (the broker-pnl-worker) sums the tickers of each broker '
+                    'day file among them',
+        'index': 'each enabled INDEX list with its members among stocks.t'},
     'recent': {
         'from': 'the first broker date of `rows` (the newest NONREG_RECENT_SESSIONS); `sessions` holds every date of '
                 'leaderboard-nonreg',
         'rows': 'leaderboard-nonreg\'s rows of the dates from `from`, the same columns',
-        'market': '{nego, cash}: Rp, the value of every row of that board per session of `sessions` (b1)',
+        'market': '{nego, cash}: Rp, the whole market\'s value of that board per session of `sessions` (b1): the MARKET '
+                  'entity (IHSG, every security of the broker summary) of Feature_06_Foreign_Domestic_INDEX, the '
+                  'securities of overview-series series.flow, whose Regular turnover is b1\'s denominator',
         'daily': '{nego, cash}: {ticker: [[index into sessions, Rp], ...]}: a stock\'s value per board and session, '
                  'sessions without one left out (b3\'s own 1-year average)'},
     'nonreg': {
@@ -381,11 +409,30 @@ def z_figures(doc, broker_date):
     return out, broker_date, None
 
 
+def stock_list(stocks, figures, f01, nonreg=()):
+    """stocks.t (CONTRACT section 2; C1207-A04): every common stock of the universe that has a figure in this family's
+    files: a Regular row in the newest DAY_SESSIONS broker dates (figures), a Feature 01 row at the broker date, or a
+    non-regular row in the NONREG_SESSIONS dates (nonreg: the tickers of leaderboard-nonreg's rows). So every row of
+    leaderboard-nonreg and leaderboard-nonreg-recent has its stock here, and the page's per-stock panels find it."""
+    with_rows = set(figures) | set(f01) | set(nonreg)
+    return sorted(t for t in stocks if t in with_rows)
+
+
+def lists_among(lists, tickers):
+    """index.lists with the members among stocks.t only (CONTRACT section 2; C1207-A03): a list member without any
+    figure in the files is left out, so a Universe pick counts the stocks the page shows."""
+    if not lists:
+        return lists
+    have = set(tickers)
+    return {**lists, 'lists': [{**l, 'tickers': [t for t in l['tickers'] if t in have]} for l in lists['lists']]}
+
+
 def day_doc(broker_date, price_date, rnd, sessions, stocks, f01, sizes, figures, zs, z_through, z_note, profile, lists,
-            industry=None):
-    """leaderboard-day (CONTRACT section 2). industry: {ticker: industry or None}."""
+            industry=None, nonreg=()):
+    """leaderboard-day (CONTRACT section 2). stocks: the universe (every common stock); industry: {ticker: industry or
+    None}; nonreg: the tickers of leaderboard-nonreg's rows."""
     industry = industry or {}
-    tickers = sorted(t for t in stocks if t in figures or t in f01)
+    tickers = stock_list(stocks, figures, f01, nonreg)
     windows = {str(n): {'from': sessions[-n], 'to': sessions[-1], 'sessions': n} for n in WINDOWS if len(sessions) >= n}
     col = {c: [] for c in DAY_COLUMNS}
     conc = {str(n): {'k': [], 'cr3': []} for n in CONC_WINDOWS}
@@ -409,12 +456,14 @@ def day_doc(broker_date, price_date, rnd, sessions, stocks, f01, sizes, figures,
     if z_note:
         notes.append(z_note)
     return {
-        'schema': SCHEMA, 'broker_date': broker_date, 'price_date': price_date, 'round': rnd, 'sessions': sessions[-DAY_SESSIONS:],
+        'schema': SCHEMA, 'broker_date': broker_date, 'price_date': price_date, 'round': rnd, 'history': NONREG_SESSIONS,
+        'sessions': sessions[-DAY_SESSIONS:],
         'windows': windows, 'stocks': col, 'concentration': conc,
+        'universe': sorted(stocks),
         'brokers': {'code': [r[0] for r in profile], 'name': [r[1] for r in profile],
                     'type': [None if r[2] is None else r[2].lower() for r in profile],
                     'cls': [CLASSES.get(r[3]) for r in profile]},
-        'index': lists,
+        'index': lists_among(lists, tickers),
         'z': {'rule': 'calculation-spec: the 5-session net against the non-null 5-session nets of the previous 252 broker '
                       'dates, at least 60; sample SD; percentile = share strictly below x 100',
               'window': Z_WINDOW, 'base': Z_BASE, 'comparators_min': Z_MIN, 'source': 'overview-stocks fnet',
@@ -491,14 +540,15 @@ def priced(raw, closes, basis):
         for ex, f in terms:
             if ex > d:
                 factor *= f
-        price = value / (lots * factor * 100) if value and lots else None
-        close = closes.get((t, d))
+        # C1207-B02: the premium is computed from the price and the close as published (PRICE_DIGITS), so the two columns
+        # give it back; a close on the published prices' basis has decimals after a corporate action (BNBR 34.8936)
+        price = num(value / (lots * factor * 100), PRICE_DIGITS) if value and lots else None
+        close = num(closes.get((t, d)), PRICE_DIGITS)
         prem = None
         if price is not None and close and not any(ex > d for ex in open_):
             prem = num((price / close - 1) * 100, 4)
         single = None if txb is None or txs is None else (txb == 1 and txs == 1)
-        out.append([d, t, board, value, lots, num(price, 4), num(close, 2), prem, fbuy, fsell, txb, txs, single, buyers,
-                    sellers])
+        out.append([d, t, board, value, lots, price, close, prem, fbuy, fsell, txb, txs, single, buyers, sellers])
     out.sort(key=lambda r: (r[0], r[2], r[1]))
     out.sort(key=lambda r: r[0], reverse=True)
     return out
@@ -509,26 +559,38 @@ def nonreg_doc(broker_date, sessions, rows, notes):
             'rows': rows, 'notes': notes, 'means': MEANS['nonreg']}
 
 
-def recent_doc(broker_date, sessions, rows, notes):
+def market_series(sessions, market_rows):
+    """{nego, cash}: the MARKET entity's value per board and session of `sessions` (MARKET_NONREG_SQL rows (date, board,
+    value)); a session without a row had no trade on that board (0)."""
+    at = {d: i for i, d in enumerate(sessions)}
+    market = {b: [0] * len(sessions) for b in BOARDS.values()}
+    for d, board, value in market_rows or ():
+        i = at.get(d)
+        if i is not None and board in BOARDS and value:
+            market[BOARDS[board]][i] += value
+    return {b: [num(v, 0) for v in vs] for b, vs in market.items()}
+
+
+def recent_doc(broker_date, sessions, rows, notes, market_rows=()):
     """leaderboard-nonreg-recent from leaderboard-nonreg's rows (CONTRACT section 3.1): the rows of the newest
-    NONREG_RECENT_SESSIONS dates; `market` {nego, cash}: the value per session over every date of `sessions`; `daily`
-    {nego, cash}: {ticker: [[session index, value], ...]} for every stock with a value (sparse: a stock trades off the
-    Regular board on few days). Sums of whole rupiah: exact, so every figure equals the one the rows give."""
+    NONREG_RECENT_SESSIONS dates; `market` {nego, cash}: the whole market's value per session over every date of
+    `sessions` (market_series: the MARKET entity, the securities of overview-series series.flow, whose Regular turnover
+    is b1's denominator; C1207-B04); `daily` {nego, cash}: {ticker: [[session index, value], ...]} for every stock with a
+    value (sparse: a stock trades off the Regular board on few days). Sums of whole rupiah: exact, so every stock's figure
+    equals the one the rows give."""
     recent = sessions[-NONREG_RECENT_SESSIONS:]
     first = recent[0] if recent else None
     at = {d: i for i, d in enumerate(sessions)}
-    market = {b: [0] * len(sessions) for b in BOARDS.values()}
     daily = {b: {} for b in BOARDS.values()}
     for r in rows:
         i = at.get(r[0])
         if i is None or not r[3]:
             continue
-        market[r[2]][i] += r[3]
         per = daily[r[2]].setdefault(r[1], {})
         per[i] = per.get(i, 0) + r[3]
     return {'schema': SCHEMA, 'broker_date': broker_date, 'sessions': sessions, 'from': first,
             'columns': list(NONREG_COLUMNS), 'rows': [r for r in rows if first is not None and r[0] >= first],
-            'market': {b: [num(v, 0) for v in vs] for b, vs in market.items()},
+            'market': market_series(sessions, market_rows),
             'daily': {b: {t: [[i, num(v, 0)] for i, v in sorted(per.items())] for t, per in sorted(m.items())}
                       for b, m in daily.items()},
             'notes': notes, 'means': MEANS['recent']}
@@ -600,13 +662,24 @@ def lists_block(run):
             'lists': [{k: r[k] for k in ('code', 'name', 'tickers')} for r in rows]}
 
 
-def main_stamp(conn, broker_date, sessions, basis):
-    """The main part (CONTRACT section 1): what the files read from PostgreSQL."""
+def market_rows_of(conn, sessions, broker_date):
+    """MARKET_NONREG_SQL rows over the nonreg window (the market's Nego and Tunai value per date)."""
+    nonreg = sessions[-NONREG_SESSIONS:]
+    first = nonreg[0] if nonreg else broker_date
+    return [tuple(r) for r in conn.execute(MARKET_NONREG_SQL, (first, broker_date)).fetchall()]
+
+
+def main_stamp(conn, broker_date, sessions, basis, market_rows=None):
+    """The main part (CONTRACT section 1): what the files read from PostgreSQL (the market's non-regular rows included:
+    the _INDEX tables are refreshed after Feature 05 in a broker round, so their arrival moves the stamp on its own)."""
     row = conn.execute(STAMP_SQL, (broker_date,)).fetchone()
     first = sessions[-NONREG_SESSIONS] if len(sessions) >= NONREG_SESSIONS else (sessions[0] if sessions else broker_date)
     prices = conn.execute(PRICE_STAMP_SQL, (first, broker_date)).fetchone()
+    if market_rows is None:
+        market_rows = market_rows_of(conn, sessions, broker_date)
     return [broker_date, digest(sessions), *[None if v is None else str(v) for v in row],
-            digest([None if v is None else str(v) for v in prices]), digest([list(r) for r in basis or ()]), CODE]
+            digest([None if v is None else str(v) for v in prices]), digest([list(r) for r in basis or ()]),
+            digest([list(r) for r in market_rows]), CODE]
 
 
 def of_stocks(basis, stocks):
@@ -650,7 +723,8 @@ def files(conn, names, lists, stream=None, carry=None, previous=None, present=No
     stocks = [r[0] for r in stock_rows]
     industry = {r[0]: None if r[1] in (None, UNDEFINED) else r[1] for r in stock_rows}
     basis = of_stocks(basis, stocks)
-    main = main_stamp(conn, broker_date, sessions, basis)
+    market_rows = market_rows_of(conn, sessions, broker_date)
+    main = main_stamp(conn, broker_date, sessions, basis, market_rows)
     price_date = conn.execute(PRICE_DATE_SQL).fetchone()[0]
     stocks_doc = None
     if page_read and page_entry and page_entry(*OVERVIEW_STOCKS):
@@ -671,6 +745,11 @@ def files(conn, names, lists, stream=None, carry=None, previous=None, present=No
             doc = with_z(prev_day, zs, z_through, z_note, price_date)
             _LAST['light'] = True
             return [(DAY, doc, len(doc['stocks']['t']), broker_date)], [NONREG, RECENT], {'code': CODE, 'main': main}
+    # leaderboard-nonreg first: every date read again (EXEC-LEADERBOARD option B: through NONREG_INDEX, no carry); its
+    # stocks enter leaderboard-day's list (stock_list, C1207-A04)
+    nonreg_sessions = sessions[-NONREG_SESSIONS:]
+    raw, plan = nonreg_rows(run, stream, nonreg_sessions)
+    rows = priced(raw, closes_of(stream, raw), basis_by_ticker(basis))
     # leaderboard-day
     day_sessions = sessions[-DAY_SESSIONS:]
     profile = run(PROFILE_SQL, None)
@@ -680,11 +759,7 @@ def files(conn, names, lists, stream=None, carry=None, previous=None, present=No
     f01 = {r[0]: r[1:] for r in stream(DAY_SQL, (broker_date,))}
     sizes = {t: v for t, v, _ in stream(SIZE_SQL, (broker_date,))}
     day = day_doc(broker_date, price_date, main[2], day_sessions, stocks, f01, sizes, figures, zs, z_through, z_note,
-                  profile, lists_block(run), industry)
-    # leaderboard-nonreg: every date read again (EXEC-LEADERBOARD option B: through NONREG_INDEX, no carry)
-    nonreg_sessions = sessions[-NONREG_SESSIONS:]
-    raw, plan = nonreg_rows(run, stream, nonreg_sessions)
-    rows = priced(raw, closes_of(stream, raw), basis_by_ticker(basis))
+                  profile, lists_block(run), industry, nonreg={r[1] for r in rows})
     notes = []
     if len(nonreg_sessions) < NONREG_SESSIONS:
         notes.append(f'{len(nonreg_sessions)} broker dates in the window, fewer than {NONREG_SESSIONS}.')
@@ -693,7 +768,7 @@ def files(conn, names, lists, stream=None, carry=None, previous=None, present=No
         notes.append(f'{len(pending)} stock(s) with a corporate action whose broker basis is pending or unresolved: their '
                      'premiums before its ex date are null.')
     nonreg = nonreg_doc(broker_date, nonreg_sessions, rows, notes)
-    recent = recent_doc(broker_date, nonreg_sessions, rows, notes)            # the same rows: no second read
+    recent = recent_doc(broker_date, nonreg_sessions, rows, notes, market_rows)   # the same rows: no second read
     _LAST.update(dates_read=len(nonreg_sessions), nonreg_rows=len(rows), stocks=len(day['stocks']['t']), plan=plan)
     return ([(DAY, day, len(day['stocks']['t']), broker_date), (NONREG, nonreg, len(rows), broker_date),
              (RECENT, recent, len(recent['rows']), broker_date)], [],

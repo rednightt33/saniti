@@ -44,6 +44,12 @@ describe('the walk of one broker-side (CONTRACT.md 4)', () => {
     expect(Array.from(s.px)).toEqual([0, 500, 550, 1200, 1050, 900, 950]);
     expect(M.factorAt(M.basisOf(hand.basis), '2026-01-07')).toBe(2);
     expect(M.factorAt(M.basisOf(hand.basis), '2026-01-08')).toBe(1);
+    // check C1207 (B01): a broker step row (the lots change basis on 2026-01-07, before the split's ex date 2026-01-09:
+    // a range downloaded again after it) is a terms row keyed on the step, the split's own row same: the factor applies
+    // to the dates before the step only, as the publisher writes it (publisher.py broker_step)
+    const step = { columns: ['ex', 'type', 'factor', 'status', 'step_of'], ex: ['2026-01-07', '2026-01-09'], type: ['STOCK_SPLIT', 'STOCK_SPLIT'],
+      factor: [2, 1], status: ['terms', 'same'], step_of: ['2026-01-09', null] } as any;
+    expect(['2026-01-06', '2026-01-07', '2026-01-08', '2026-01-09'].map(d => M.factorAt(M.basisOf(step), d))).toEqual([2, 1, 1, 1]);
     expect(prep.sides.map(x => x.key)).toEqual(['XA-D']);              // XB-F netted to 0: no side
     expect(prep.tv[6]).toBe(8 * 100 * 950 + 4 * 100 * 900);             // but its buy value is traded value
   });
@@ -193,6 +199,125 @@ describe('filters and periods', () => {
     const ps = [{ inv: 10, avg: 100, unreal: -100, real: 5 }, { inv: 30, avg: 120, unreal: -900, real: 0 }, { inv: 0, avg: 0, unreal: 0, real: 7 }] as M.Pos[];
     const a = M.groupAgg(ps, 110);
     expect(a.inv).toBe(40); expect(a.avg).toBe(115); expect(a.pct).toBeCloseTo(110 / 115 - 1, 12); expect(a.real).toBe(12); expect(a.held).toBe(2);
+  });
+});
+
+/* ---------- check C1207-G02: one stock on the period's sessions, not on its own price days ---------- */
+describe('check C1207-G02: a stock is walked on the page\'s sessions', () => {
+  // eight sessions; the stock has no close on 01-08 and 01-09 (a suspension, one broker row on 01-09 all the same) and a
+  // price date 01-10 that is no session (a market day without broker data): its close still carries into 01-12
+  const ses = ['2026-01-05', '2026-01-06', '2026-01-07', '2026-01-08', '2026-01-09', '2026-01-12', '2026-01-13', '2026-01-14'];
+  const pd = ['2026-01-02', '2026-01-05', '2026-01-06', '2026-01-07', '2026-01-10', '2026-01-12', '2026-01-13', '2026-01-14'];
+  const pc = [95, 100, 98, 99, 97, 97, 101, 100];
+  const sus: StockBundle = { ticker: 'SUSP', site: 'beta', from: '2026-01-05', through: { price: '2026-01-14', broker: '2026-01-14' },
+    price: { columns: ['d', 'o', 'h', 'l', 'c'], d: pd, o: pc, h: pc, l: pc, c: pc },
+    broker: { columns: ['d', 'b', 'i', 'bv', 'sv', 'bl', 'sl'], d: ['2026-01-06', '2026-01-09', '2026-01-13'], b: ['XA', 'XA', 'XA'], i: ['D', 'D', 'D'],
+      bv: [10 * 100 * 98, 4 * 100 * 99, 0], sv: [0, 0, 6 * 100 * 101], bl: [10, 4, 0], sl: [0, 0, 6] }, basis: null };
+  it('takes the sessions as its axis, its last close on the sessions without one, and marks them', () => {
+    const p = M.prepareStock(sus, '2026-01-14', ses);
+    expect(p.dates).toEqual(ses);
+    expect(Array.from(p.close)).toEqual([100, 98, 99, 99, 99, 97, 101, 100]);     // 01-08/09 carry 99, 01-12 its own 97
+    expect(Array.from(p.own)).toEqual([1, 1, 1, 0, 0, 1, 1, 1]);
+    // the broker row on 01-09 (no close that day) is walked, as the SQL walks it, on an up session
+    const s = p.sides[0];
+    expect(Array.from(s.net)).toEqual([0, 10, 0, 0, 4, 0, -6, 0]);
+    const w = M.walk('SUSP', s, p.close, 1, 8) as M.Pos;
+    expect(w.buyL).toBe(14); expect(w.bv.rallyadd).toBe(4 * 100 * 99);
+  });
+  it('counts every session of the period: the up share over 7, not over its 5 closes; Corr. skips the sessions without a close', () => {
+    const p = M.prepareStock(sus, '2026-01-14', ses), rg = M.rangeOf(p.dates, '2026-01-06', '2026-01-14') as { s0: number; E: number };
+    expect(rg.E - rg.s0).toBe(7);
+    const R = M.computeStock(p, { t: 'SUSP', name: 'SUSP', sector: '', industry: null }, rg.s0, rg.E, M.fresh());
+    expect(R.row.upShare).toBe(2 / 7);                                               // the net buys of 01-06 and 01-09
+    expect(R.row.last).toBe(100); expect(R.row.chg).toBe(100 / 100 - 1);             // the close before 01-06 is 01-05's
+  });
+  it('Corr. leaves out a session without the stock\'s own close (the SQL\'s null return), not a return of 0', () => {
+    // 31 sessions, no close on 10 and 11 (carried): Corr. equals the one over the 29 sessions with a close, as before
+    const N = 31, own = Uint8Array.from({ length: N }, (_, i) => (i === 10 || i === 11 ? 0 : 1)), close = new Float64Array(N), tv = new Float64Array(N);
+    for (let i = 0; i < N; i++) { close[i] = own[i] ? 100 + ((i * 7) % 11) - 5 : close[i - 1]; tv[i] = 1e6 + i * 1e4 }
+    const gd = Float64Array.from({ length: N - 1 }, (_, i) => ((i * 13) % 7) * 1e4 - 3e4);
+    const keep = [...Array(N).keys()].filter(i => own[i]), gk = keep.slice(1).map(i => gd[i - 1]);
+    const masked = M.daily(gd, close, tv, 1, N, own), bare = M.daily(gd, close, tv, 1, N);
+    const ref = M.daily(gk, keep.map(i => close[i]), keep.map(i => tv[i]), 1, keep.length);
+    expect(masked.corr).toBeCloseTo(ref.corr, 12);
+    expect(Math.abs(bare.corr - ref.corr)).toBeGreaterThan(1e-6);
+    expect(masked.upShare).toBe(M.upCount(gd, N - 1) / (N - 1));                     // the up share over every session
+  });
+  it('a stock listed inside the period: NaN before its first close, its first day walked as up (the SQL\'s coalesce(..., true))', () => {
+    const late: StockBundle = { ...sus, price: { columns: ['d', 'o', 'h', 'l', 'c'], d: ses.slice(5), o: [97, 101, 100], h: [97, 101, 100], l: [97, 101, 100], c: [97, 101, 100] },
+      broker: { columns: ['d', 'b', 'i', 'bv', 'sv', 'bl', 'sl'], d: ['2026-01-12'], b: ['XA'], i: ['D'], bv: [5 * 100 * 97], sv: [0], bl: [5], sl: [0] } };
+    const p = M.prepareStock(late, '2026-01-14', ses), rg = M.rangeOf(p.dates, '2026-01-06', '2026-01-14') as { s0: number; E: number };
+    expect(Number.isNaN(p.close[4])).toBe(true); expect(p.close[5]).toBe(97);
+    expect(p.ohlc?.o[5]).toBe(97); expect(Number.isNaN(p.ohlc?.o[4] as number)).toBe(true);
+    const w = M.walk('LATE', p.sides[0], p.close, rg.s0, rg.E) as M.Pos;
+    expect(w.bv.rallyadd).toBe(5 * 100 * 97);
+    const R = M.computeStock(p, { t: 'LATE', name: 'LATE', sector: '', industry: null }, rg.s0, rg.E, M.fresh());
+    expect(Number.isNaN(R.row.chg)).toBe(true); expect(R.W).toBe(7);
+    expect(M.costCross(Array.from(p.close.subarray(1)), 200)).toBe(5);        // the closest close, never a session before the listing
+  });
+});
+
+/* ---------- check C1207-G03: the float dust of a full sell holds nothing ---------- */
+describe('check C1207-G03: a broker-side left with float dust lots is flat', () => {
+  const close = [1000, 960, 795, 795];
+  // 35 lots bought at 960, then 34.99999999999999 sold (Feature 05 stores lots such as 74.99999999999999): about 1e-14 left
+  const dust = { code: 'AD', side: 'D' as const, key: 'AD-D', net: Float64Array.from([0, 35, -34.99999999999999, 0]), px: Float64Array.from([0, 960, 900, 0]) };
+  const real = { code: 'BK', side: 'F' as const, key: 'BK-F', net: Float64Array.from([0, 0.5, 0, 0]), px: Float64Array.from([0, 980, 0, 0]) };
+  it('the walk clears a holding below LOT_DUST (inventory and cost 0, flat), and keeps a real fraction of a lot', () => {
+    expect(35 - 34.99999999999999).toBeGreaterThan(0);
+    const p = M.walk('BRPT', dust, close, 1, 4, true) as M.Pos;
+    expect(p.inv).toBe(0); expect(p.avg).toBe(0); expect(p.st).toBe('flat'); expect(p.unreal).toBe(0); expect(Number.isNaN(p.pct)).toBe(true);
+    expect(Array.from(p.invS as Float64Array)).toEqual([35, 0, 0]);
+    const q = M.walk('BRPT', real, close, 1, 4) as M.Pos;
+    expect(q.inv).toBe(0.5); expect(q.st).toBe('uw');
+  });
+  it('every reader of a side counts one below LOT_DUST as flat: the sums, the Nearest cost, the sides file, a Custom answer', () => {
+    const p = M.walk('BRPT', dust, close, 1, 4, true) as M.Pos, q = M.walk('BRPT', real, close, 1, 4, true) as M.Pos;
+    const { sums } = M.sumSides([p, q], M.fresh());
+    expect(sums.nUW).toBe(1); expect(sums.nearest).toBe(980); expect(sums.hInv).toBe(0.5);
+    // a published file the walk wrote before the dust was cleared: status uw, inv_lots 0 at 4 decimals, avg 960
+    const u = M.universe({ schema_version: 1, as_of: '2026-01-08', periods: [], sessions: [], stocks: [{ t: 'BRPT', name: 'B', sector: 'S', industry: null }], brokers: ['AD', 'BK'] } as Meta);
+    const cols = ['period_start', 'ticker', 'broker', 'investor_type', 'inv_lots', 'avg_cost', 'buy_lots', 'buy_value', 'sell_lots', 'sell_value', 'realized_value', 'dip_buy', 'dip_sell', 'rally_buy', 'rally_sell', 'net_value', 'last_close', 'status', 'behaviour', 'unrealized_value'];
+    const rows = [['2026-01-06', 'BRPT', 'AD', 'D', 0, 960, 35, 3360000, 35, 3150000, -210000, 3360000, 3150000, 0, 0, 210000, 795, 'uw', 'dipadd', 0],
+      ['2026-01-06', 'BRPT', 'BK', 'F', 0.5, 980, 0.5, 49000, 0, 0, 0, 49000, 0, 0, 0, 49000, 795, 'uw', 'dipadd', -9250]];
+    const base = new Map([['BRPT', { t: 'BRPT', last: 795, chg: -0.2, tv: 1e9 } as M.Row]]);
+    for (const r of [M.sideRows({ columns: cols, rows }, base, null, u, M.fresh()).get('BRPT'),
+      M.customRows({ from: '2026-01-06', to: '2026-01-08', sessions: ['2026-01-06', '2026-01-07', '2026-01-08'], columns: [...cols, 'daily_net_value'], rows: rows.map(x => [...x, [0, 0, 0]]) }, u, M.fresh()).get('BRPT')]) {
+      expect(r?.nUW).toBe(1); expect(r?.nearest).toBe(980); expect(r?.held).toBe(1);
+    }
+  });
+  it('the SQL clears it with the same number: the newest migration that defines feature_09_walk_step', () => {
+    const dir = fileURLToPath(new URL('../../../../database/migrations/', import.meta.url));
+    const newest = readdirSync(dir).filter(f => f.endsWith('.sql')).sort()
+      .filter(f => /FUNCTION public\.feature_09_walk_step\(/.test(readFileSync(dir + f, 'utf8'))).pop() as string;
+    const src = readFileSync(dir + newest, 'utf8');
+    expect(newest).toBe('20261207_120_feature_09_lot_dust.sql');
+    expect(M.LOT_DUST).toBe(1e-6);
+    expect(src).toContain('IF inv < 1e-6 THEN');
+  });
+});
+
+/* ---------- check C1207-G04: the stocks whose broker basis is open are named ---------- */
+describe('check C1207-G04: the open broker-basis actions of the meta', () => {
+  const block = { columns: ['t', 'ex', 'type', 'factor', 'status', 'decided'], rows: [
+    ['FORU', '2026-09-22', 'RIGHT_ISSUE', 1, 'unresolved', '2026-10-13'], ['VKTR', '2026-10-07', 'STOCK_SPLIT', 1, 'unresolved', null],
+    ['MGLV', '2026-11-03', 'BONUS_SHARE', 1, 'pending', null], ['BBCA', '2026-06-02', 'STOCK_SPLIT', 5, 'terms', '2026-06-20'], ['BBRI', '2026-05-02', 'STOCK_SPLIT', 1, 'same', '2026-05-20'],
+    ['FORU', '2026-03-02', 'BONUS_SHARE', 1, 'pending', null]] };
+  it('keeps the pending and unresolved actions by stock, by ex date, read by the column names (a decided basis is not open)', () => {
+    const o = M.openBasis(block);
+    expect([...o.keys()].sort()).toEqual(['FORU', 'MGLV', 'VKTR']);
+    expect(o.get('FORU')?.map(b => b.ex)).toEqual(['2026-03-02', '2026-09-22']);
+    expect(M.openBasis({ columns: ['status', 'ex', 't'], rows: [['pending', '2026-01-05', 'AAAA']] }).get('AAAA')?.[0].ex).toBe('2026-01-05');
+    expect(M.openBasis(null).size).toBe(0); expect(M.openBasis({ rows: 3 }).size).toBe(0);
+    expect(M.universe({ schema_version: 1, as_of: '2026-11-09', periods: [], sessions: [], stocks: [{ t: 'FORU', name: 'F', sector: 'S', industry: null }], brokers: [], basis: block } as Meta).open.get('VKTR')?.[0].status).toBe('unresolved');
+  });
+  it('an action falls in a period when its ex date is after the period\'s first session and on or before its last', () => {
+    const o = M.openBasis(block);
+    expect(M.openIn(o.get('FORU'), '2026-08-11', '2026-11-09').map(b => b.ex)).toEqual(['2026-09-22']);   // 3M: FORU mixes two bases
+    expect(M.openIn(o.get('FORU'), '2026-10-13', '2026-11-09')).toEqual([]);                              // 20D: after its ex date
+    expect(M.openIn(o.get('VKTR'), '2026-10-07', '2026-11-09')).toEqual([]);                              // from the ex date on: one basis
+    expect(M.openIn(o.get('MGLV'), '2026-10-13', '2026-11-03')).toHaveLength(1);                          // the ex date the last session
+    expect(M.openIn(undefined, '2026-01-01', '2026-12-31')).toEqual([]);
   });
 });
 

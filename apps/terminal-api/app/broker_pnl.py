@@ -30,7 +30,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 PERIODS = ('20D', '1M', '3M', '6M', 'YTD')
 BROKER = r'^[A-Z0-9]{2,6}(-[DF])?$'           # a broker code (both of its sides) or a broker-side (YP-D, YP-F)
-MAX_BROKERS = 20
+MAX_BROKERS = 240   # UD162 (the user 2026-12-08): a broker class picks every side of the class, up to 90 of 224
 FIRST_DATE = dt.date(2025, 1, 2)              # CONTRACT 1B: the beta reads from 2025-01-02
 # UD127 (the user 2026-12-05: "Untuk custom buat 3 bulan saja"): a Custom range holds at most the 3M preset's 63 sessions
 # (refresh_feature_09 v_lens); the page reads the same number from the meta file's 3M period (model.ts mainCustomMax)

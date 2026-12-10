@@ -14,12 +14,27 @@ export function endIdx(dates: string[], d: string): number {
 }
 /** the first index of `dates` at or after `d`, or dates.length */
 export const startIdx = (dates: string[], d: string) => { const e = endIdx(dates, d); return e >= 0 && dates[e] === d ? e : e + 1 };
-/** the sum of a[a0..a1] (a session without a value counts 0: no trade, no net); null when the window leaves the series */
+/** the sum of a[a0..a1] (a session without a value counts 0: no trade, no net); null when the window leaves the series,
+    and null when no session of the window has a value (C1207-A05: a stock with no trade in the window has no figure, as
+    the publisher's value_* and fnet_* of the same windows, never a made-up 0) */
 export function sumRange(a: Num[] | undefined, a0: number, a1: number): Num {
   if (!a || a0 < 0 || a1 >= a.length || a1 < a0) return null;
   let s = 0, any = false;
   for (let i = a0; i <= a1; i++) { const v = a[i]; if (fin(v)) { s += v; any = true } }
-  return any ? s : 0;
+  return any ? s : null;
+}
+/** a window's session range [a, E] on a date list (oldest first): the n sessions ending at the last date at or before
+    `end`, or the Custom range from..to matched by date on this list (C1207-E01: a window is always found on the axis of
+    the series it is applied to, never on another list's indexes); null when the window starts before the list (the
+    series cannot answer it: the caller says why) or holds no session */
+export function winOn(dates: string[], w: { n: number; end: string } | { from: string; to: string }): [number, number] | null {
+  if ('from' in w) {
+    if (!dates.length || w.from < dates[0]) return null;
+    const a = startIdx(dates, w.from), E = endIdx(dates, w.to);
+    return a <= E ? [a, E] : null;
+  }
+  const E = endIdx(dates, w.end), a = E - w.n + 1;
+  return a >= 0 && w.n > 0 ? [a, E] : null;
 }
 /** the sum of the n sessions ending at E */
 export const winSum = (a: Num[] | undefined, E: number, n: number): Num => sumRange(a, E - n + 1, E);

@@ -81,6 +81,9 @@ export interface MarketData {
       (ref/brokers `classification`: Institutional-heavy, Retail-heavy, Mixed, Niche) */
   loadInsider?: () => Promise<InsiderTx[]>;
   brokerClass?: Promise<Record<string, string>>;
+  /** UD166 (the user 2026-12-09, option 1 "Kode + nama"): each broker's name and class (ref/brokers `name`,
+      `classification`), for the broker code lists; absent: the lists show codes only */
+  brokerInfo?: Promise<Record<string, { name: string; cls: string | null }>>;
   combos: Combo[];
   flowSource: 'synthetic' | 'real';
   /** first session index that has broker data (0 in the fixture) */

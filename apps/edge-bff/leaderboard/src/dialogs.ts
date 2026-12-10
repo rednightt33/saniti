@@ -2,12 +2,16 @@
    search, Select all of the rows shown, each code coloured by the broker's domicile with its name and class, the Added
    pane, Apply · n) and Universe (Sector, Industry, Index; picks in one group are any of them, in two groups both; Apply
    is off when nothing would match, R-26). A dialog keeps the focus inside (Tab cycles), Escape and Cancel close it and
-   give the focus back to the control that opened it, and its header drags it. */
+   give the focus back to the control that opened it, and its header drags it. A tick or a removed chip redraws the list;
+   the focus stays on that tick, or moves to the next chip (check C1207-D05's mechanism). */
 import { S } from './state.ts';
 import * as C from './ctx.ts';
 import { esc } from './fmt.ts';
 import { liquid, picked, type Uni } from './model.ts';
 import { W } from './words.ts';
+import { keepFocus } from './focus.ts';
+import { CLASSES, classPick, classWord, openBrokerPicker, pickSummary, type BrokerClass, type PickBroker } from '../../shared/broker-picker.ts';
+import type { Who } from './state.ts';
 
 const MAX = 40;                                 // CONTRACT.md 5.1: at most 40 broker codes
 let back: HTMLElement | null = null;
@@ -48,7 +52,8 @@ export function brokersPicker(start: string[], apply: (codes: string[]) => void)
   const inp = pk.querySelector('input[type=search]') as HTMLInputElement, list = pk.querySelector('.pk-list') as HTMLElement, all = pk.querySelector('.pk-all input') as HTMLInputElement;
   const rows = br.code.map((c, i) => ({ c, n: br.name[i] ?? '', f: br.type[i], k: br.cls[i] }));
   let shown = rows;
-  const draw = () => {
+  const draw = () => keepFocus(pk, drawList, () => (pk.querySelector('[data-rm]') as HTMLElement | null) ?? inp);
+  const drawList = () => {
     const q = inp.value.trim().toUpperCase();
     shown = rows.filter(r => !q || r.c.includes(q) || r.n.toUpperCase().includes(q));
     list.innerHTML = shown.length ? shown.map(r => `<label class="pk-r"><input type="checkbox" value="${esc(r.c)}"${P.has(r.c) ? ' checked' : ''}${!P.has(r.c) && P.size >= MAX ? ' disabled' : ''}><b class="bc ${r.f === 'F' ? 'f' : r.f === 'D' ? 'd' : ''}">${esc(r.c)}</b><span class="pk-nm">${esc(r.n)}</span><span class="mut">${esc(r.f === 'F' ? W.bar.foreign : r.f === 'D' ? W.bar.domestic : '')}${r.k ? ' · ' + esc(W.bar.clsNames[r.k]) : ''}</span></label>`).join('') : `<div class="lbe">${esc(W.pick.none)}</div>`;
@@ -82,7 +87,8 @@ export function universePicker(apply: (u: Uni) => void) {
   const inp = pk.querySelector('input') as HTMLInputElement, g = pk.querySelector('.uni-g') as HTMLElement;
   const count = (u: Uni) => liq.filter(s => picked(s, u, m)).length;
   const grp = (k: keyof Uni, title: string, items: [string, string, number][], none: string) => `<div class="ug"><b>${esc(title)} <span class="mut">${items.length}</span></b>${items.length ? items.map(([v, lb, n]) => `<label class="ur${n ? '' : ' zero'}"><input type="checkbox" data-g="${k}" value="${esc(v)}"${D[k].includes(v) ? ' checked' : ''}><span>${esc(lb)}</span><span class="mut">${n}</span></label>`).join('') : `<p class="mut">${esc(none)}</p>`}</div>`;
-  const draw = () => {
+  const draw = () => keepFocus(pk, drawGroups, () => inp);
+  const drawGroups = () => {
     const q = inp.value.trim().toLowerCase(), f = (x: string) => !q || x.toLowerCase().includes(q);
     const sec = b.sectors.filter(f).map(s => [s, s, liq.filter(x => x.sector === s).length] as [string, string, number]);
     const ind = inds.filter(f).map(s => [s, s, liq.filter(x => x.industry === s).length] as [string, string, number]).sort((x, y) => y[2] - x[2]);
@@ -106,4 +112,37 @@ export function universePicker(apply: (u: Uni) => void) {
 export function uniLabel(u: Uni = S.uni): string {
   const all = [...u.sec, ...u.ind, ...u.idx];
   return !all.length ? W.bar.uniAll : all.length <= 2 ? all.join(', ') : W.bar.uniN(all.length);
+}
+
+/* UD162 (the user 2026-12-08, revision 3: "hanya klik chose yang membuka pop up box"): Broker: Chosen of the Flow and
+   Participants group (the page's and a window's) opens the shared broker picker (shared/broker-picker.ts): each broker
+   with its own investor types, at most MAX brokers, or a whole class with its own investor types (UD165 a, the user
+   2026-12-08: "Both itu dikerjakan juga dong": the class row as on Broker P&L; the toolbar's Broker class stays, set back
+   to All while a class of the box holds). The Nego + Cash filter keeps brokersPicker above (its rows have no investor
+   type to choose). */
+/** the brokers as the shared picker lists them, from leaderboard-day's broker list */
+export function pickBrokers(): PickBroker[] {
+  const br = C.base().brokers;
+  if (!br) return [];
+  return br.code.map((c, i) => ({ code: c, name: br.name[i] ?? c, cls: (CLASSES as readonly string[]).includes(br.cls[i]) ? br.cls[i] as BrokerClass : null }));
+}
+/** Chosen's label: what it holds ("Chosen · BK · Foreign", "Chosen · 5 brokers") */
+export const chosenLabel = (w: Who) => {
+  if (w.brk !== 'sel') return W.bar.chosen;
+  const p = classPick(w.bcl) ?? (w.sel.length ? { cls: null, sides: [], keys: w.sel } : null);
+  return p ? `${W.bar.chosen} · ${pickSummary(p)}` : W.bar.chosen;
+};
+/** opens the picker on a group (Who) and applies its result to it: chosen broker-sides, or every broker when none */
+export function chooseBrokers(w: Who, owner: HTMLElement, done: () => void) {
+  if (!C.base().brokers) return;
+  closePicker();
+  openBrokerPicker({
+    brokers: pickBrokers(), start: (w.brk === 'sel' && classPick(w.bcl)) || { cls: null, sides: ['D', 'F'], keys: w.brk === 'sel' ? w.sel : [] }, classes: true, max: MAX, owner,
+    apply: p => {
+      if (p.cls) { w.brk = 'sel'; w.sel = []; w.bcl = classWord(p); w.cls = 'all' }
+      else if (p.keys.length) { w.brk = 'sel'; w.sel = [...p.keys].sort(); w.bcl = ''; w.cls = 'all' }
+      else { w.brk = 'all'; w.bcl = ''; if (w.inv === 'all') w.inv = 'F' }
+      done();
+    },
+  });
 }

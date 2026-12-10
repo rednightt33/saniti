@@ -66,7 +66,7 @@ export function lwChart(host: RsHost, c: LwCtx, w: number, h: number, o: LwOpts 
     uw: cssv('--gray-500'), pf: cssv('--up'), d: cssv('--side-d'), f: cssv('--side-f'), hl: hexA(cssv('--amber-300'), 0.6) };
   const G = 20, XB = 20, ph = lots ? Math.max(70, Math.round((h - XB) * 0.24)) : 0, SD = new Set<number>(o.bar ?? []);
   host.classList.add('lwh'); host.classList.toggle('sm', small); host.style.width = w + 'px'; host.style.height = h + 'px';
-  host.innerHTML = `<div class="lw-c" style="left:${G}px;width:${w - G}px;height:${h - XB}px"></div><div class="lw-lg"${showLg ? '' : ' hidden'}></div>${lots ? `<div class="lw-pt" style="top:${h - XB - ph + 4}px"></div><div class="lw-flat" role="note"${flat ? '' : ' hidden'}>${W.lw.netsOut}</div>` : ''}
+  host.innerHTML = `<div class="lw-c" style="left:${G}px;width:${w - G}px;height:${h - XB}px"></div><div class="lw-lg"${showLg ? '' : ' hidden'}></div>${lots ? `<div class="lw-pt" style="top:${h - XB - ph + 4}px"></div><div class="lw-flat" role="note"${flat ? '' : ' hidden'}><span>${W.lw.netsOut}</span></div>` : ''}
     <span class="lw-yt" style="top:${(h - XB - ph) / 2}px">${W.lw.price}</span>${lots ? `<span class="lw-yt" style="top:${h - XB - ph / 2}px">${W.lw.netLots}</span>` : ''}<span class="lw-xt">${W.lw.date}</span>
     <button class="btn sm tz-rs lw-rs" type="button" hidden>${W.zoom.reset}</button><div class="bdet" hidden></div>`;
   const box = $('.lw-c', host) as HTMLElement, lg = $('.lw-lg', host) as HTMLElement, det = $('.bdet', host) as HTMLElement, rs = $('.lw-rs', host) as HTMLButtonElement;
@@ -78,7 +78,9 @@ export function lwChart(host: RsHost, c: LwCtx, w: number, h: number, o: LwOpts 
       layout: { background: { color: C.surf }, textColor: C.t3, fontFamily: getComputedStyle(document.body).fontFamily, fontSize: small ? 10.5 : 11, attributionLogo: true,
         panes: { separatorColor: C.grid, separatorHoverColor: 'transparent', enableResize: false } },
       grid: { vertLines: { visible: false }, horzLines: { color: hexA(C.grid, 0.9) } },
-      leftPriceScale: { visible: true, borderVisible: false }, rightPriceScale: { visible: false },
+      // check C1207-H08: a label at the top or bottom edge of a price scale is drawn only when it fits whole (the top "10,000" of
+      // the cost card and "10,400" of the windows were cut in half)
+      leftPriceScale: { visible: true, borderVisible: false, entireTextOnly: true }, rightPriceScale: { visible: false },
       timeScale: { borderVisible: false, rightOffset: small ? 5 : 3, fixLeftEdge: true, fixRightEdge: false },
       crosshair: { mode: CrosshairMode.Normal }, localization: { locale: 'en-US' },
     });
@@ -91,12 +93,14 @@ export function lwChart(host: RsHost, c: LwCtx, w: number, h: number, o: LwOpts 
   const cs = (hasO ? ch.addSeries(CandlestickSeries, { priceScaleId: 'left', upColor: C.up, downColor: C.down, wickUpColor: C.up, wickDownColor: C.down, borderVisible: false, priceFormat: pf, priceLineVisible: false, lastValueVisible: true })
     : ch.addSeries(LineSeries, { priceScaleId: 'left', color: C.text, lineWidth: 2, priceFormat: pf, priceLineVisible: false, lastValueVisible: true, crosshairMarkerVisible: false })) as ISeriesApi<any>;
   const dim = hexA(C.t3, 0.45);
-  const OHA: any[] = Array.from({ length: N }, (_, d) => (hasO ? { time: day(d), open: prep.ohlc!.o[d], high: prep.ohlc!.h[d], low: prep.ohlc!.l[d], close: P[d] } : { time: day(d), value: P[d] }));
+  // a session without the stock's own close (a suspension, before its listing: check C1207-G02) is a gap, not a candle
+  const hasClose = (d: number) => !!prep.own?.[d] && M.fin(P[d]);
+  const OHA: any[] = Array.from({ length: N }, (_, d) => (!hasClose(d) ? { time: day(d) } : hasO ? { time: day(d), open: prep.ohlc!.o[d], high: prep.ohlc!.h[d], low: prep.ohlc!.l[d], close: P[d] } : { time: day(d), value: P[d] }));
   const OH = OHA.slice(s0, s0 + n);
-  cs.setData(hist ? OHA.map((x, d) => (d >= s0 && d < s0 + n ? x : hasO ? { ...x, color: dim, borderColor: dim, wickColor: dim } : { ...x, color: dim })) : OH);
+  cs.setData(hist ? OHA.map((x, d) => (d >= s0 && d < s0 + n || !hasClose(d) ? x : hasO ? { ...x, color: dim, borderColor: dim, wickColor: dim } : { ...x, color: dim })) : OH);
   if (!hasO) host.classList.add('lw-closeonly');
   const L0 = hist ? s0 : 0;                                            // the logical index of the period's first bar
-  cs.priceScale().applyOptions({ scaleMargins: { top: showLg ? 0.12 : 0.06, bottom: 0.06 } });
+  cs.priceScale().applyOptions({ scaleMargins: { top: showLg ? 0.12 : 0.06, bottom: 0.06 }, entireTextOnly: true });
   // the average-cost lines: from where the close last crossed the cost to the last day (never in the autoscale, 2E)
   const LS = new Map<ISeriesApi<'Line'>, LwPos>();
   const lineOpts = (x: Record<string, unknown>) => ({ priceScaleId: 'left', priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, priceFormat: pf, autoscaleInfoProvider: () => null, ...x });
@@ -126,10 +130,22 @@ export function lwChart(host: RsHost, c: LwCtx, w: number, h: number, o: LwOpts 
   const hsr = lots ? ch.addSeries(HistogramSeries, { priceFormat: { type: 'custom', formatter: (v: number) => M.fK(v) }, priceLineVisible: false, lastValueVisible: false, priceScaleId: 'left' }, 1) : null;
   const barCol = (i: number) => hexA(gnl[i] >= 0 ? C.up : C.down, Math.abs(gnl[i]) >= gmx * 0.25 ? 0.85 : 0.35);
   let HD: { time: Time; value: number; color: string }[] = [], CUM: number[] = [];
-  if (hsr) hsr.priceScale().applyOptions({ scaleMargins: { top: 0.22, bottom: 0.04 } });
+  if (hsr) hsr.priceScale().applyOptions({ scaleMargins: { top: 0.22, bottom: 0.04 }, entireTextOnly: true });
   const cl = lots && o.cum ? ch.addSeries(LineSeries, { priceScaleId: 'cum', color: C.navy, lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, priceFormat: { type: 'custom', formatter: (v: number) => M.fK(v) } }, 1) : null;
   cl?.priceScale().applyOptions({ scaleMargins: { top: 0.22, bottom: 0.04 } });
   const pt = $('.lw-pt', host), fl = $('.lw-flat', host);
+  /** check C1207-H01: the note of a group that nets out fits its pane (its height set by placeTitles): the long text, else
+      the short one, else the short one cut to the lines that fit (at 390 px the long one ran over the pane's title and the
+      date axis) */
+  const fitNote = () => {
+    const sp = fl?.firstElementChild as HTMLElement | null, room = fl ? parseFloat(fl.style.height) : NaN;
+    if (!fl || !sp || fl.hidden || !(room >= 0)) return;
+    fl.style.removeProperty('--lines'); sp.textContent = W.lw.netsOut;
+    if (sp.offsetHeight <= room + 0.5) return;
+    sp.textContent = W.lw.netsOutShort;
+    if (sp.offsetHeight <= room + 0.5) return;
+    fl.style.setProperty('--lines', String(Math.max(1, Math.floor(room / (parseFloat(getComputedStyle(sp).lineHeight) || 17)))));
+  };
   /** the pane drawn for the pinned rows `P` (a broker-side 'BK-F', a group 'g:uw'): their net lots and its cumulative line,
       the pane's title naming them; none pinned: the group's (its note when it nets out) */
   const paneTo = (P: ReadonlySet<string>) => {
@@ -143,7 +159,7 @@ export function lwChart(host: RsHost, c: LwCtx, w: number, h: number, o: LwOpts 
     hsr?.setData(flat ? [] : SD.size ? HD.map((x, j) => (SD.has(j) ? { ...x, color: C.text } : x)) : HD);
     cl?.setData(flat ? [] : times.map((t, i) => ({ time: t, value: CUM[i] })));
     if (pt) { pt.innerHTML = `${names.length ? esc(W.lw.paneSel(names.join(', '))) : o.paneName ? esc(W.lw.paneSel(o.paneName)) : W.lw.pane}${o.cum && !flat ? ` <span class="lw-cum">${W.lw.cumPane}</span>` : ''}`; pt.classList.toggle('lw-pts', !!names.length) }
-    if (fl) fl.hidden = !flat;
+    if (fl) { fl.hidden = !flat; fitNote() }
     host.dataset.pane = names.length ? [...P].sort().join(',') : o.paneName ? 'set' : '';
   };
   const panes = ch.panes(); if (panes[1]) panes[1].setHeight(ph);
@@ -156,7 +172,7 @@ export function lwChart(host: RsHost, c: LwCtx, w: number, h: number, o: LwOpts 
     if (pr.length < 2 || !yt[1]) return;
     yt[1].style.top = pr[1].top - hb.top + pr[1].height / 2 + 'px';
     const pt = $('.lw-pt', host); if (pt) { pt.style.top = pr[1].top - hb.top + 4 + 'px'; pt.style.left = axw + 'px' }
-    const fl = $('.lw-flat', host); if (fl) { fl.style.top = pr[1].top - hb.top + 22 + 'px'; fl.style.left = axw + 'px'; fl.style.height = Math.max(0, pr[1].height - 26) + 'px' }
+    if (fl) { fl.style.top = pr[1].top - hb.top + 22 + 'px'; fl.style.left = axw + 'px'; fl.style.height = Math.max(0, pr[1].height - 26) + 'px'; fitNote() }
   };
   requestAnimationFrame(live(placeTitles)); setTimeout(live(placeTitles), 60);
   // the default view: the last 63 sessions of the period (2B); a view the viewer changed is kept per ticker and period
@@ -306,7 +322,7 @@ export function lwChart(host: RsHost, c: LwCtx, w: number, h: number, o: LwOpts 
     yOf: v => cs.priceToCoordinate(v) as number | null, onView: f => { VW.push(f); requestAnimationFrame(live(f)) },
     hi: k => { curK = k; if (inst.alive) show(k) },
     sel: k => { PN = new Set(k); if (inst.alive) { paneTo(PN); legend(null); if (SD.size) showDet(); glow(); show(curK) } },
-    mark: i => { if (!inst.alive) return; if (i == null) { ch.clearCrosshairPosition(); legend(null); return } ch.setCrosshairPosition(PS[i], times[i], cs); legend(i) },
+    mark: i => { if (!inst.alive) return; if (i == null || !M.fin(PS[i])) { ch.clearCrosshairPosition(); legend(i); return } ch.setCrosshairPosition(PS[i], times[i], cs); legend(i) },
     pickBar: (i, mod) => { if (inst.alive) pickBar(i, mod ?? null) }, remove: () => inst.remove(), alive: () => inst.alive,
   };
   return api;

@@ -18,7 +18,7 @@ export function serve(o = {}) {
   const dist = join(app, '..', 'static', 'leaderboard-app'), fonts = join(app, '..', 'static', 'fonts');
   if (!existsSync(join(dist, 'index.html'))) throw new Error('serve: run `npm run build` first');
   const B = build({ real: process.env.LB_FILES || o.real, stocks: o.stocks });
-  const cfg = { fail: false, worker: true, slow: 0, nonreg: true, daily: true, fullslow: 0 };
+  const cfg = { fail: false, worker: true, slow: 0, nonreg: true, daily: true, fullslow: 0, reason: false };
   const asks = { group: 0, custom: 0, files: {} };
   const idx = fam => ({ finished_at: '2026-12-07T01:00:00Z', files: Object.fromEntries(Object.keys(B.files).filter(k => (fam === 'overview' ? k.startsWith('overview-') : k.startsWith('leaderboard-')))
     .filter(k => (cfg.nonreg || !k.startsWith('leaderboard-nonreg')) && (cfg.daily || k !== 'overview-stocks')).map(k => [k, { sha256: fakeSha(k), bytes: 1, rows: 1, as_of: '2026-11-09' }])) });
@@ -47,7 +47,11 @@ export function serve(o = {}) {
         if (!cfg.worker) return json(503, { error: { code: 'LEADERBOARD_NOT_CONFIGURED', message: 'The broker groups and Custom windows of the Leaderboard are not available on this server right now. The other panels are unchanged; try again later.' } });
         if (cfg.slow) await new Promise(r => setTimeout(r, cfg.slow));
         if (p.endsWith('group')) { asks.group++; return json(200, B.group(d.group)) }
-        asks.custom++; return json(200, B.custom(d.from, d.to, d.group));
+        asks.custom++;
+        // the worker holds 300 broker dates; a range before them is refused as edge-bff relays it (reason=1: with the
+        // worker's sentence in details.reason, as FX-C's relay will carry it; C1207-C02)
+        if (d.from < B.wdates[0]) return json(400, { error: { code: 'INVALID_INPUT', message: 'Some fields are not valid. Check them and try again.', details: { reason: cfg.reason ? `on or after ${B.wdates[0]}, the first of the 300 broker dates the worker holds (the newest 300)` : 'invalid_request', fields: ['from'] } } });
+        return json(200, B.custom(d.from, d.to, d.group));
       }
       if (p.startsWith('/leaderboard-app/')) { let f = join(dist, p.slice(17) || 'index.html'); if (!existsSync(f) || f.endsWith('/')) f = join(dist, 'index.html'); return send(200, TYPES[extname(f)] || 'application/octet-stream', readFileSync(f)) }
       send(404, 'text/plain', '');

@@ -11,7 +11,7 @@ import { test } from 'node:test';
 import { TerminalClient } from '../../backtest-worker/src/terminal.ts';
 import { TerminalApi } from '../src/api.ts';
 import { closesOf } from '../src/data.ts';
-import { concentration, instTop, parseGroup, top3, zscore } from '../src/leaderboard.ts';
+import { HISTORY_MAX, HISTORY_MIN, WINDOW, concentration, instTop, parseGroup, parseLbDay, top3, zscore } from '../src/leaderboard.ts';
 import { pyRound } from '../src/round.ts';
 import { createWorker } from '../src/server.ts';
 import { KEY, call, configFor } from './helpers.ts';
@@ -44,6 +44,16 @@ test('top 3, concentration and the top institution broker equal the publisher\'s
 test('a group key is checked and made canonical; the refusals name the field and the form', () => {
   assert.deepEqual(parseGroup('f|sel||KZAKAK|all'), { key: 'f|sel||AKKZ|all', inv: 'f', brk: 'sel', codes: ['AK', 'KZ'], cls: 'all' });
   assert.equal(parseGroup('all|all|||inst').key, 'all|all|||inst');
+  // UD162: chosen brokers each with its own investor types; one type for all of them is the plain key
+  const mix = parseGroup('mix|sel||DXDBKFBKFAKDAKF|all');
+  assert.equal(mix.key, 'mix|sel||AKDAKFBKFDXD|all'); assert.equal(mix.inv, 'mix'); assert.deepEqual(mix.codes, ['AK', 'BK', 'DX']);
+  assert.deepEqual([...(mix.sides as Map<string, string>)], [['AK', 'all'], ['BK', 'f'], ['DX', 'd']]);
+  assert.deepEqual(parseGroup('mix|sel||KZFAKF|all'), { key: 'f|sel||AKKZ|all', inv: 'f', brk: 'sel', codes: ['AK', 'KZ'], cls: 'all' });
+  assert.equal(parseGroup('mix|sel||AKDAKFKZDKZF|all').key, 'all|sel||AKKZ|all');
+  for (const bad of ['mix|sel||AKX|all', 'mix|all|||all', 'mix|sel|||all', 'mix|sel||AKF|inst', 'mix|sel||AK|all'])
+    assert.throws(() => parseGroup(bad), (e: any) => e.r.status === 400, bad);
+  const manyMix = Array.from({ length: 41 }, (_, i) => `${String.fromCharCode(65 + Math.floor(i / 26))}${String.fromCharCode(65 + (i % 26))}${i % 2 ? 'F' : 'D'}`).join('');
+  assert.throws(() => parseGroup(`mix|sel||${manyMix}|all`), (e: any) => /at most 40/.test(e.r.body.fields[0].problem));
   assert.equal(parseGroup('d|all|||niche').cls, 'niche');
   for (const bad of ['all|all|||all', 'f|sel|||all', 'f|sel||AK|inst', 'f|all||AK|all', 'x|all|||all', 'f|top|5gross||all', 'f|sel||A|all', 7]) {
     assert.throws(() => parseGroup(bad), (e: any) => e.r.status === 400 && e.r.body.fields[0].field === 'group', String(bad));
@@ -57,12 +67,12 @@ const M = makeMarket({ stocks: 8, brokers: 8, sessions: 90, seed: 11, from: '202
 const CLS = ['inst', 'ret', 'mixed', 'niche'];
 const brokersOf = (m: Market) => [...new Set(Object.values(m.broker).flat().map(r => r[1]))].sort();
 const classOf = (m: Market) => new Map(brokersOf(m).map((c, k) => [c, CLS[k % 4]]));
-function lbDayDoc(m: Market): Record<string, unknown> {
+function lbDayDoc(m: Market, extra: Record<string, unknown> = {}): Record<string, unknown> {
   const cls = classOf(m);
-  return { schema: 1, broker_date: m.as_of, price_date: m.as_of, stocks: { t: m.stocks }, brokers: { code: [...cls.keys()], name: [...cls.keys()], type: [...cls.keys()].map(() => 'domestic'), cls: [...cls.values()] } };
+  return { schema: 1, broker_date: m.as_of, price_date: m.as_of, stocks: { t: m.stocks }, brokers: { code: [...cls.keys()], name: [...cls.keys()], type: [...cls.keys()].map(() => 'domestic'), cls: [...cls.values()] }, ...extra };
 }
-function lbPublished(m: Market): Record<string, Published> {
-  const body = zlib.gzipSync(Buffer.from(JSON.stringify(lbDayDoc(m))), { level: 9 });
+function lbPublished(m: Market, extra: Record<string, unknown> = {}): Record<string, Published> {
+  const body = zlib.gzipSync(Buffer.from(JSON.stringify(lbDayDoc(m, extra))), { level: 9 });
   return { 'leaderboard-day': { body, sha256: crypto.createHash('sha256').update(body).digest('hex'), bytes: body.byteLength, rows: m.stocks.length, as_of: m.as_of } };
 }
 async function start(m: Market, leaderboard: Record<string, Published> | null = lbPublished(m)) {
@@ -76,6 +86,11 @@ async function start(m: Market, leaderboard: Record<string, Published> | null = 
   return { w, base: `http://127.0.0.1:${(w.server.address() as AddressInfo).port}`, term, state };
 }
 const H = { 'x-broker-pnl-worker-key': KEY };
+/** answers.ts `say`: one sentence in plain words, without an internal name (edge-bff terminal_access.SAID passes it) */
+function sayable(text: string) {
+  assert.match(text, /^[A-Za-z0-9 .,:;()%'+-]{8,300}$/, text);
+  assert.doesNotMatch(text, /\b(worker|railway|internal|https?|api|json|sql|postgres|publisher|terminal|snapshot|sha256|leaderboard-day)\b/i, text);
+}
 
 /** The group's net, buy and sell per stock and date restated from the market's rows (Regular board). */
 function restate(m: Market, inGroup: (broker: string, inv: string) => boolean) {
@@ -100,6 +115,7 @@ test('a group answer holds the group\'s nets, gross, Net / value, z-score and da
     assert.equal(r.status, 200, r.text);
     const a = r.body;
     assert.equal(a.as_of, M.as_of); assert.equal(a.group, 'f|all|||inst'); assert.equal(a.cached, false);
+    assert.equal(r.headers.get('content-encoding'), 'gzip');                    // C1207-C01: written and gzipped once
     assert.deepEqual(a.dates, M.sessions);
     assert.deepEqual(a.brokers, [...cls].filter(([, k]) => k === 'inst').map(([c]) => c).sort());
     const want = restate(M, (b, inv) => inv === 'Foreign' && cls.get(b) === 'inst');
@@ -123,6 +139,60 @@ test('a group answer holds the group\'s nets, gross, Net / value, z-score and da
     assert.equal(a.market.turnover[k], day.reduce((s, x) => s + x!.tv, 0));
     const again = await call(base, 'POST', '/v1/leaderboard/group', { group: 'f|all|||inst' }, H);
     assert.equal(again.body.cached, true); assert.deepEqual({ ...again.body, cached: false }, a);
+    // a caller that takes no gzip gets the same JSON inflated
+    const plain = await call(base, 'POST', '/v1/leaderboard/group', { group: 'f|all|||inst' }, { ...H, 'accept-encoding': 'identity' });
+    assert.equal(plain.headers.get('content-encoding'), null); assert.equal(plain.text, again.text);
+  } finally { await w.close() }
+});
+
+test('a mixed group (UD162) sums each chosen broker with its own investor types: BK Foreign + DX Domestic', async () => {
+  const { w, base } = await start(M);
+  try {
+    await w.leaderboard.tick();
+    const [c1, c2, c3] = [...classOf(M).keys()].sort();
+    const key = `mix|sel||${c2}D${c1}F${c3}D${c3}F|all`;
+    const r = await call(base, 'POST', '/v1/leaderboard/group', { group: key }, H);
+    assert.equal(r.status, 200, r.text);
+    const a = r.body, own: Record<string, string[]> = { [c1]: ['Foreign'], [c2]: ['Domestic'], [c3]: ['Foreign', 'Domestic'] };
+    assert.equal(a.group, `mix|sel||${c1}F${c2}D${c3}D${c3}F|all`);                       // canonical: sorted, once
+    assert.deepEqual(a.brokers, [c1, c2, c3]);
+    const want = restate(M, (b, inv) => !!own[b]?.includes(inv));
+    for (const [j, t] of a.stocks.t.entries()) {
+      const series = M.sessions.map(d => want.get(t)?.get(d)?.net ?? null);
+      assert.deepEqual(a.daily.fnet[t], series, t);
+      const rows = M.sessions.slice(-5).map(d => want.get(t)?.get(d)).filter(x => x);
+      assert.equal(a.stocks.n5[j], rows.length ? rows.reduce((s, x) => s + x!.net, 0) : null, t);
+    }
+    // one investor type for every chosen broker is the plain group, one cached answer
+    const plain = await call(base, 'POST', '/v1/leaderboard/group', { group: `mix|sel||${c2}F${c1}F|all` }, H);
+    assert.equal(plain.body.group, `f|sel||${c1}${c2}|all`);
+  } finally { await w.close() }
+});
+
+test('a group\'s market sums every stock of the universe in each day\'s file, the stocks block only stocks.t (C1207-C04)', async () => {
+  // leaderboard-day's stocks.t is the stocks with figures lately; a stock of the universe that traded on older dates only
+  // (S000 here) still counts in the market of those dates, as the denominator and the numerator of its share; XWAR (in
+  // the files, not in the universe) counts in neither
+  const out = 'S000', doc = { ...lbDayDoc(M), universe: M.stocks };
+  (doc.stocks as { t: string[] }).t = M.stocks.filter(t => t !== out);
+  const body = zlib.gzipSync(Buffer.from(JSON.stringify(doc)));
+  const lb = { 'leaderboard-day': { body, sha256: crypto.createHash('sha256').update(body).digest('hex'), bytes: body.byteLength, rows: M.stocks.length - 1, as_of: M.as_of } };
+  const { w, base } = await start(M, lb);
+  try {
+    await w.leaderboard.tick();
+    const a = (await call(base, 'POST', '/v1/leaderboard/group', { group: 'f|all|||all' }, H)).body;
+    assert.ok(!a.stocks.t.includes(out) && !a.stocks.t.includes('XWAR') && !(out in a.daily.fnet));
+    const want = restate(M, (_b, inv) => inv === 'Foreign');           // every stock of M (XWAR left out)
+    let checked = 0;
+    for (const [k, d] of M.sessions.entries()) {
+      const day = [...want.values()].map(x => x.get(d)).filter(x => x);
+      assert.equal(a.market.turnover[k], day.reduce((s, x) => s + x!.tv, 0), d);
+      assert.equal(a.market.net[k], day.reduce((s, x) => s + x!.net, 0), d);
+      const b = day.reduce((s, x) => s + x!.buy, 0), sl = day.reduce((s, x) => s + x!.sell, 0), t = day.reduce((s, x) => s + x!.tv, 0);
+      assert.equal(a.market.share[k], t ? pyRound((b + sl) / (2 * t) * 100, 4) : null, d);
+      if (want.get(out)?.get(d)) checked++;
+    }
+    assert.ok(checked > 10, 'S000 traded on the dates checked');
   } finally { await w.close() }
 });
 
@@ -152,12 +222,22 @@ test('a custom window sums every broker over the range: f2, f3, f5, f6 and the g
     }
     const out = await call(base, 'POST', '/v1/leaderboard/custom', { from: '2024-01-02', to }, H);
     assert.equal(out.status, 400); assert.match(out.body.fields[0].problem, new RegExp(`on or after ${M.sessions[0]}`));
+    assert.match(out.body.say, new RegExp(`Pick a start on or after ${M.sessions[0]}\\.`)); sayable(out.body.say);
     const late = await call(base, 'POST', '/v1/leaderboard/custom', { from, to: '2099-01-01' }, H);
     assert.equal(late.status, 400); assert.equal(late.body.fields[0].field, 'to');
+    assert.match(late.body.say, new RegExp(`Pick an end on or before ${M.as_of}\\.`)); sayable(late.body.say);
+    const k = M.sessions.findIndex((d, i) => i > 0 && Date.parse(d) - Date.parse(M.sessions[i - 1]) > 86400000);
+    const off = new Date(Date.parse(M.sessions[k - 1]) + 86400000).toISOString().slice(0, 10);   // a day between two sessions
+    const gap = await call(base, 'POST', '/v1/leaderboard/custom', { from: off, to: off }, H);
+    assert.equal(gap.status, 400); assert.equal(gap.body.say, `The range ${off} to ${off} holds no broker date. Pick a range with at least one session.`);
+    sayable(gap.body.say);
     const extra = await call(base, 'POST', '/v1/leaderboard/custom', { from, to, window: 5 }, H);
     assert.equal(extra.status, 400); assert.equal(extra.body.fields[0].field, 'window');
     const unknown = await call(base, 'POST', '/v1/leaderboard/group', { group: 'f|sel||QQ|all' }, H);
     assert.equal(unknown.status, 400); assert.match(unknown.body.fields[0].problem, /unknown broker code\(s\) QQ/);
+    assert.equal(unknown.body.say, 'Unknown broker code QQ. Pick brokers from the broker list.'); sayable(unknown.body.say);
+    const two = await call(base, 'POST', '/v1/leaderboard/group', { group: 'f|sel||QQZZAA|all' }, H);
+    assert.equal(two.body.say, 'Unknown broker codes QQ, ZZ. Pick brokers from the broker list.');
   } finally { await w.close() }
 });
 
@@ -172,6 +252,36 @@ test('without leaderboard-day the routes answer not published; the Broker P&L ro
     const h = await call(base, 'GET', '/health', undefined, {});
     assert.equal(h.body.leaderboard.phase, 'not_published');
   } finally { await w.close() }
+});
+
+test('UD153: the worker holds leaderboard-day\'s history of broker dates, so a Custom range over all of it is answered', async () => {
+  // the Nego + Cash tab picks a Custom range from leaderboard-nonreg's sessions (the publisher's NONREG_SESSIONS); the
+  // worker held a constant 300 of them (C1207-C03, F02): a range in the oldest dates was refused and its b2/b3 share lost
+  const big = makeMarket({ stocks: 4, brokers: 6, sessions: 275, seed: 5, from: '2025-01-02' });
+  for (const history of [260, 270]) {
+    const { w, base } = await start(big, lbPublished(big, { history }));
+    try {
+      await w.leaderboard.tick();
+      const held = w.leaderboard.held!;
+      assert.equal(held.meta.history, history);
+      assert.deepEqual(held.dates, big.sessions.slice(-history));
+      const first = big.sessions[big.sessions.length - history], to = big.sessions[big.sessions.length - 1];
+      const ok = await call(base, 'POST', '/v1/leaderboard/custom', { from: first, to }, H);
+      assert.equal(ok.status, 200, ok.text); assert.equal(ok.body.sessions, history);
+      const before = big.sessions[big.sessions.length - history - 1];
+      const no = await call(base, 'POST', '/v1/leaderboard/custom', { from: before, to }, H);
+      assert.equal(no.status, 400, no.text);
+      assert.match(no.body.fields[0].problem, new RegExp(`the newest ${history}, leaderboard-day's history`));
+    } finally { await w.close() }
+  }
+});
+
+test('UD153: a history outside the z-score\'s need and the memory guard is refused, naming the bounds; absent is WINDOW', () => {
+  const doc = lbDayDoc(M);
+  assert.equal(parseLbDay(doc).history, WINDOW);
+  assert.equal(parseLbDay({ ...doc, history: HISTORY_MIN }).history, HISTORY_MIN);
+  for (const bad of [HISTORY_MIN - 1, HISTORY_MAX + 1, 312.5, '312', null])
+    assert.throws(() => parseLbDay({ ...doc, history: bad }), (e: any) => e.code === 'DATA_INTEGRITY' && new RegExp(`from ${HISTORY_MIN} .* to ${HISTORY_MAX}`).test(e.message), String(bad));
 });
 
 test('a new publication with the same files keeps the snapshot; a new day is read alone', async () => {

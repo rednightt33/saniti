@@ -3,13 +3,18 @@
    published broker day files held in memory, never PostgreSQL. verification/leaderboard/CONTRACT.md section 5 is the API;
    LEADERBOARD_FORMULAS.md explains every figure.
 
-   Inputs: leaderboard-day (apps/terminal-publisher/leaderboard.py: the broker date, the stocks, every broker's class) and
-   the broker day files `broker-YYYY-MM-DD` of the newest WINDOW broker dates up to that broker date, Regular board only,
-   kept as typed arrays (per stock its rows: broker-side, buy value, sell value; about 0.38 MB a day on dev).
+   Inputs: leaderboard-day (apps/terminal-publisher/leaderboard.py: the broker date, the stocks, the universe, every
+   broker's class, its `history`) and the broker day files `broker-YYYY-MM-DD` of the newest `history` broker dates up to
+   that broker date (UD153, the user 2026-12-07: "(a) worker memegang 312 hari": the publisher's one number, so every
+   Custom range the page offers is answered whole), Regular board only, kept as typed arrays (per stock its rows:
+   broker-side, buy value, sell value; measured on the beta 2026-12-07: 135,471,110 bytes for 300 days, about 0.45 MB a
+   day, log leaderboard_refresh).
 
    POST /v1/leaderboard/group   {group: "<inv>|<brk>||<codes>|<cls>"} -> a broker group's net per session (market and per
                                 stock), its 1/5/20-session nets and gross, its Net / value, its 5-session z-score and
-                                percentile, and every stock's daily net (CONTRACT 5.1)
+                                percentile, and every stock's daily net (CONTRACT 5.1). The market of a date is every
+                                ticker of its broker day file among leaderboard-day's `universe` (the common stocks), not
+                                only stocks.t (check C1207-C04: a stock that traded then and not lately still counts)
    POST /v1/leaderboard/custom  {from, to, group?} -> f2, f3, f5 and f6 over a range of broker dates, summed per broker
                                 over the range (CONTRACT 5.2)
 
@@ -31,22 +36,33 @@ import { brokerDays } from './publication.ts';
 export const LB_FAMILY = 'leaderboard';
 export const LB_DAY = 'leaderboard-day';
 export const LB_SCHEMA = 1;
-export const WINDOW = 300;                         // broker dates held: the daily series and every Custom range
 export const Z_WINDOW = 5, Z_BASE = 252, Z_MIN = 60;   // calculation-spec, decision 8
+/** broker dates held (the daily series and every Custom range): leaderboard-day's `history` (UD153: the publisher's
+    NONREG_SESSIONS, the dates leaderboard-nonreg and so the Nego + Cash tab's Custom range hold); WINDOW for a file
+    written before it carried one. At least the z-score's base and window; at most HISTORY_MAX (about 0.45 MB a day held:
+    a guard of the worker's memory, not a choice of the page) */
+export const WINDOW = 312, HISTORY_MIN = Z_BASE + Z_WINDOW, HISTORY_MAX = 600;
 export const MAX_CODES = 40;                       // chosen brokers in one group
 export const TOP_N = 3;
-export const LB_CACHE = 8;                         // answers kept per kind (a group answer is about 3 MB of JSON)
+// answers kept, gzip (C1207-C01: a group answer is 0.6-3 MB of JSON, about 0.3-1.2 MB gzip; at most about 40 MB)
+export const LB_CACHE = 32;
+// the answer's gzip, once per answer, in the thread pool after the slot is free: level 4 takes 50-75 ms for 2.3-3.1 MB of
+// JSON and is 4% larger than level 6 (170-230 ms; measured locally, check C1207-C01)
+export const LB_GZIP_LEVEL = 4;
 const CLASSES = ['inst', 'ret', 'mixed', 'niche'];
 const INST = 'inst', RETAIL = 'ret';
 const REGULAR = 0, FOREIGN = 1;                    // broker.ts BOARDS[0], INVESTOR_TYPES[1]
 const POLL_MS = 60_000;
 export const GROUP = /^(f|d|all)\|(all|sel)\|\|((?:[A-Z0-9]{2})*)\|(all|inst|ret|mixed|niche)$/;
+/** UD162 (the user 2026-12-08: "MISAL BK broker - f investor + DX broker - d investor"): chosen brokers each with its own
+    investor types, every chosen broker-side one code and its type (D, F) joined: "mix|sel||BKFDXD|all" */
+export const GROUP_MIX = /^mix\|sel\|\|((?:[A-Z0-9]{2}[DF])+)\|all$/;
 export const CUSTOM_COLUMNS = ['t', 'value', 'fbuy', 'fsell', 'dbuy', 'dsell', 'fnet', 'top3_score', 'top3_buyers', 'top3_sellers',
   'k', 'cr3', 'inst_retail', 'inst_top_broker', 'inst_top_share'];
 export const GROUP_COLUMNS = ['gbuy', 'gsell', 'gnet'];
 
 /* ---- leaderboard-day ---------------------------------------------------------------------------------------------- */
-export interface LbMeta { broker_date: string; stocks: string[]; codes: string[]; cls: Map<string, string | null> }
+export interface LbMeta { broker_date: string; stocks: string[]; codes: string[]; cls: Map<string, string | null>; universe: string[]; history: number }
 /** The leaderboard-day document checked (what the worker reads of it); DATA_INTEGRITY naming what is wrong. */
 export function parseLbDay(doc: unknown, name = LB_DAY): LbMeta {
   const fail = (why: string) => new DataError('DATA_INTEGRITY', `The ${name} file ${why}.`, name);
@@ -57,12 +73,20 @@ export function parseLbDay(doc: unknown, name = LB_DAY): LbMeta {
   const t = d.stocks?.t;
   if (!Array.isArray(t) || !t.every((x: unknown) => typeof x === 'string' && TICKER.test(x)) || new Set(t).size !== t.length)
     throw fail('has no list of distinct tickers in stocks.t');
+  // the universe of the market sums (C1207-C04); a file written before it carried one: stocks.t
+  const u = d.universe === undefined ? t : d.universe;
+  if (!Array.isArray(u) || !u.every((x: unknown) => typeof x === 'string' && TICKER.test(x)))
+    throw fail('has a universe that is not a list of tickers');
+  const h = d.history === undefined ? WINDOW : d.history;
+  if (!Number.isInteger(h) || h < HISTORY_MIN || h > HISTORY_MAX)
+    throw fail(`has a history of ${JSON.stringify(d.history)} broker dates, not a whole number from ${HISTORY_MIN} (the z-score's base and window) to ${HISTORY_MAX}`);
   const b = d.brokers;
   if (!b || !Array.isArray(b.code) || !Array.isArray(b.cls) || b.code.length !== b.cls.length
       || !b.code.every((c: unknown) => typeof c === 'string' && /^[A-Z0-9]{2}$/.test(c))
       || !b.cls.every((c: unknown) => c === null || CLASSES.includes(c as string)))
     throw fail(`has no brokers {code, cls} of one length with classes ${CLASSES.join(', ')} or null`);
-  return { broker_date: d.broker_date, stocks: [...t], codes: [...b.code], cls: new Map(b.code.map((c: string, k: number) => [c, b.cls[k]])) };
+  return { broker_date: d.broker_date, stocks: [...t], codes: [...b.code], cls: new Map(b.code.map((c: string, k: number) => [c, b.cls[k]])),
+    universe: [...new Set([...u, ...t])], history: h };
 }
 
 /* ---- one broker day, Regular rows ------------------------------------------------------------------------------- */
@@ -86,13 +110,28 @@ export function lbRaw(day: BrokerDay): LbRaw {
   return { name: day.name, date: day.date, sha256: day.sha256, tickers: day.tickers, brokers: day.brokers, off, b, inv, bv, sv };
 }
 export const lbBuffers = (r: LbRaw): ArrayBuffer[] => [r.off, r.b, r.inv, r.bv, r.sv].map(a => a.buffer as ArrayBuffer);
-/** A day kept: side id = broker id x 2 + (1 for a foreign client) on the process's broker table. */
-export interface LbDayRec { name: string; date: string; sha256: string; tickers: string[]; at: Map<string, number>; off: Int32Array; side: Uint16Array; bv: Float64Array; sv: Float64Array; bytes: number }
+/** A day kept: side id = broker id x 2 + (1 for a foreign client) on the process's broker table. Check C1207-C01: the
+    rows are also indexed by side (bySide: the rows of side s are order[start[s] .. start[s + 1]], rowP each row's ticker
+    index), so a group's figures walk only its own sides' rows (a few brokers: about 1% of the day's rows) instead of
+    every row of every stock. */
+export interface LbDayRec {
+  name: string; date: string; sha256: string; tickers: string[]; at: Map<string, number>; off: Int32Array; side: Uint16Array; bv: Float64Array; sv: Float64Array;
+  start: Int32Array; order: Uint16Array | Uint32Array; rowP: Uint16Array | Uint32Array; bytes: number;
+}
 export function lbDayFromRaw(r: LbRaw, reg: BrokerRegistry): LbDayRec {
-  const ids = r.brokers.map(c => reg.id(c)), side = new Uint16Array(r.b.length);
-  for (let w = 0; w < side.length; w++) side[w] = ids[r.b[w]] * 2 + r.inv[w];
+  const ids = r.brokers.map(c => reg.id(c)), n = r.b.length, side = new Uint16Array(n);
+  let top = 0;
+  for (let w = 0; w < n; w++) { side[w] = ids[r.b[w]] * 2 + r.inv[w]; if (side[w] > top) top = side[w] }
+  const start = new Int32Array(top + 2), order = n <= 0xffff ? new Uint16Array(n) : new Uint32Array(n);
+  const rowP = r.tickers.length <= 0xffff ? new Uint16Array(n) : new Uint32Array(n);
+  for (let w = 0; w < n; w++) start[side[w] + 1]++;
+  for (let sd = 0; sd <= top; sd++) start[sd + 1] += start[sd];
+  const fill = start.slice(0, top + 1);
+  for (let w = 0; w < n; w++) order[fill[side[w]]++] = w;
+  for (let k = 0; k < r.tickers.length; k++) for (let w = r.off[k]; w < r.off[k + 1]; w++) rowP[w] = k;
   return { name: r.name, date: r.date, sha256: r.sha256, tickers: r.tickers, at: new Map(r.tickers.map((t, k) => [t, k])), off: r.off, side,
-    bv: r.bv, sv: r.sv, bytes: r.off.byteLength + side.byteLength + r.bv.byteLength + r.sv.byteLength };
+    bv: r.bv, sv: r.sv, start, order, rowP,
+    bytes: r.off.byteLength + side.byteLength + r.bv.byteLength + r.sv.byteLength + start.byteLength + order.byteLength + rowP.byteLength };
 }
 
 /* ---- the snapshot ---------------------------------------------------------------------------------------------- */
@@ -100,17 +139,40 @@ export interface LbSnap {
   sid: string; finished_at: string; meta: LbMeta; metaSha: string;
   dates: string[]; days: LbDayRec[];
   /** per day: the stock j of meta.stocks -> its ticker index in that day's file, or -1 (no Regular row that day) */
-  pos: Int32Array[]; reg: BrokerRegistry;
+  pos: Int32Array[];
+  /** per day: each ticker index of that day's file -> its stock j of meta.stocks, REST for a ticker of meta.universe
+      that is not in meta.stocks (it counts in a group's market, never in its stocks: check C1207-C04), OUT otherwise */
+  jOf: Int32Array[];
+  /** per stock-day (k x S + j): 1 when the stock has a Regular row that day; its turnover (every row's buy value) */
+  has: Uint8Array; tv: Float64Array;
+  /** per day: the turnover of the REST tickers */
+  restTv: Float64Array; reg: BrokerRegistry;
 }
+const REST = -1, OUT = -2;
 export function lbSnapshot(o: { sid: string; finished_at: string; meta: LbMeta; metaSha: string; days: LbDayRec[]; reg: BrokerRegistry }): LbSnap {
   const pos = o.days.map(day => {
     const p = new Int32Array(o.meta.stocks.length).fill(-1);
     o.meta.stocks.forEach((t, j) => { const k = day.at.get(t); if (k !== undefined && day.off[k + 1] > day.off[k]) p[j] = k });
     return p;
   });
-  return { sid: o.sid, finished_at: o.finished_at, meta: o.meta, metaSha: o.metaSha, dates: o.days.map(d => d.date), days: o.days, pos, reg: o.reg };
+  const S = o.meta.stocks.length, N = o.days.length, at = new Map(o.meta.stocks.map((t, j) => [t, j])), universe = new Set(o.meta.universe);
+  const has = new Uint8Array(N * S), tv = new Float64Array(N * S), restTv = new Float64Array(N);
+  const jOf = o.days.map((day, k) => {
+    const out = new Int32Array(day.tickers.length);
+    day.tickers.forEach((t, p) => {
+      let sum = 0;
+      for (let r = day.off[p]; r < day.off[p + 1]; r++) sum += day.bv[r];
+      const j = at.get(t);
+      if (j !== undefined) { out[p] = j; if (day.off[p + 1] > day.off[p]) { has[k * S + j] = 1; tv[k * S + j] = sum } }
+      else if (universe.has(t)) { out[p] = REST; restTv[k] += sum }
+      else out[p] = OUT;
+    });
+    return out;
+  });
+  return { sid: o.sid, finished_at: o.finished_at, meta: o.meta, metaSha: o.metaSha, dates: o.days.map(d => d.date), days: o.days, pos, jOf, has, tv, restTv, reg: o.reg };
 }
-export const lbSnapshotBytes = (s: LbSnap): number => s.days.reduce((n, d) => n + d.bytes, 0) + s.pos.reduce((n, p) => n + p.byteLength, 0);
+export const lbSnapshotBytes = (s: LbSnap): number => s.days.reduce((n, d) => n + d.bytes, 0) + s.pos.reduce((n, p) => n + p.byteLength, 0)
+  + s.jOf.reduce((n, p) => n + p.byteLength, 0) + s.has.byteLength + s.tv.byteLength + s.restTv.byteLength;
 
 /* ---- the rules (leaderboard.py) ------------------------------------------------------------------------------------ */
 const byCode = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
@@ -163,16 +225,36 @@ export function zscore(series: (number | null)[], window = Z_WINDOW, base = Z_BA
 }
 
 /* ---- requests -------------------------------------------------------------------------------------------------------- */
-const invalid = (field: string, problem: string) => refusal(400, 'invalid_request', 'Check the listed fields.', { fields: [{ field, problem }] });
+/** 400 invalid_request naming the field; `say`, for a refusal the person can cause from the page, is its sentence for
+    the person (answers.ts: plain words, no internal name) */
+const invalid = (field: string, problem: string, say?: string) =>
+  refusal(400, 'invalid_request', 'Check the listed fields.', { fields: [{ field, problem }], ...(say ? { say } : {}) });
 function object(raw: unknown): Record<string, unknown> {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw invalid('', 'the body is a JSON object');
   return raw as Record<string, unknown>;
 }
-export interface GroupAsk { key: string; inv: 'f' | 'd' | 'all'; brk: 'all' | 'sel'; codes: string[]; cls: string }
+/** `sides`: a mixed group's investor types per chosen broker (UD162); absent: every broker of the group takes `inv` */
+export interface GroupAsk { key: string; inv: 'f' | 'd' | 'all' | 'mix'; brk: 'all' | 'sel'; codes: string[]; cls: string; sides?: Map<string, 'f' | 'd' | 'all'> }
+const sideOf = (s: Set<string>): 'f' | 'd' | 'all' => (s.size === 2 ? 'all' : s.has('F') ? 'f' : 'd');
+/** A mixed group (UD162) checked and made canonical: the broker-sides sorted and once; when every chosen broker has the
+    same investor types it is the plain key of that type ("mix|sel||AKFKZF|all" is "f|sel||AKKZ|all"), so one group has
+    one key and one cached answer. */
+function mixGroup(joined: string, field: string): GroupAsk {
+  const by = new Map<string, Set<string>>();
+  for (const x of joined.match(/.{3}/g) ?? []) (by.get(x.slice(0, 2)) ?? by.set(x.slice(0, 2), new Set()).get(x.slice(0, 2)) as Set<string>).add(x[2]);
+  const codes = [...by.keys()].sort();
+  if (codes.length > MAX_CODES) throw invalid(field, `at most ${MAX_CODES} chosen brokers`);
+  const kinds = new Set(codes.map(c => sideOf(by.get(c) as Set<string>)));
+  if (kinds.size === 1) { const inv = [...kinds][0]; return { key: `${inv}|sel||${codes.join('')}|all`, inv, brk: 'sel', codes, cls: 'all' } }
+  return { key: `mix|sel||${codes.map(c => [...(by.get(c) as Set<string>)].sort().map(s => c + s).join('')).join('')}|all`, inv: 'mix', brk: 'sel', codes, cls: 'all',
+    sides: new Map(codes.map(c => [c, sideOf(by.get(c) as Set<string>)])) };
+}
 /** A group key (CONTRACT 5.1) checked and made canonical (the codes sorted and once). */
 export function parseGroup(raw: unknown, field = 'group'): GroupAsk {
+  const mx = typeof raw === 'string' ? GROUP_MIX.exec(raw) : null;
+  if (mx) return mixGroup(mx[1], field);
   const m = typeof raw === 'string' ? GROUP.exec(raw) : null;
-  if (!m) throw invalid(field, 'a group key "<inv>|<brk>||<codes>|<cls>": inv f, d or all; brk all or sel; codes the chosen brokers (2 characters each, joined) when brk is sel; cls all, inst, ret, mixed or niche. Example: "f|sel||AKKZ|all"');
+  if (!m) throw invalid(field, 'a group key "<inv>|<brk>||<codes>|<cls>": inv f, d or all; brk all or sel; codes the chosen brokers (2 characters each, joined) when brk is sel; cls all, inst, ret, mixed or niche. Example: "f|sel||AKKZ|all". Chosen brokers each with its own investor types: "mix|sel||BKFDXD|all" (each broker code followed by D or F)');
   const [, inv, brk, joined, cls] = m;
   const codes = [...new Set(joined.match(/.{2}/g) ?? [])].sort();
   if (brk === 'sel' && !codes.length) throw invalid(field, 'brk sel names at least one broker code');
@@ -205,13 +287,15 @@ export function lbCustomAsk(raw: unknown): LbCustomAsk {
 export function sideMask(snap: LbSnap, ask: GroupAsk): Uint8Array {
   const reg = snap.reg, known = new Set([...snap.meta.codes, ...reg.codes]);
   const unknown = ask.codes.filter(c => !known.has(c));
-  if (unknown.length) throw invalid('group', `unknown broker code(s) ${unknown.join(', ')}: leaderboard-day brokers.code lists every broker`);
+  if (unknown.length) throw invalid('group', `unknown broker code(s) ${unknown.join(', ')}: leaderboard-day brokers.code lists every broker`,
+    `Unknown broker code${unknown.length > 1 ? 's' : ''} ${unknown.join(', ')}. Pick brokers from the broker list.`);
   const chosen = new Set(ask.codes), mask = new Uint8Array(reg.codes.length * 2);
   reg.codes.forEach((code, id) => {
     if (ask.brk === 'sel' && !chosen.has(code)) return;
     if (ask.cls !== 'all' && snap.meta.cls.get(code) !== ask.cls) return;
-    if (ask.inv !== 'd') mask[id * 2 + 1] = 1;
-    if (ask.inv !== 'f') mask[id * 2] = 1;
+    const inv = ask.sides?.get(code) ?? ask.inv;        // a mixed group: the broker's own types (UD162)
+    if (inv !== 'd') mask[id * 2 + 1] = 1;
+    if (inv !== 'f') mask[id * 2] = 1;
   });
   return mask;
 }
@@ -222,29 +306,28 @@ const sumLast = (vals: Float64Array, has: Uint8Array, j: number, S: number, N: n
 };
 const int = (v: number | null) => (v === null ? null : pyRound(v, 0));
 
-/** POST /v1/leaderboard/group's answer (CONTRACT 5.1). */
+/** POST /v1/leaderboard/group's answer (CONTRACT 5.1). The group's rows are read by side (LbDayRec bySide): only the
+    sides of the group, each row added to its stock (or to the market alone, for a ticker of the universe the day file
+    holds outside stocks.t). Whole-rupiah sums, so the order of the additions changes no figure. */
 export function groupAnswer(snap: LbSnap, ask: GroupAsk): Record<string, unknown> {
-  const mask = sideMask(snap, ask), N = snap.days.length, S = snap.meta.stocks.length;
-  const net = new Float64Array(N * S), buy = new Float64Array(N * S), sell = new Float64Array(N * S), tv = new Float64Array(N * S), has = new Uint8Array(N * S);
-  for (let k = 0; k < N; k++) {
-    const day = snap.days[k], pos = snap.pos[k];
-    for (let j = 0; j < S; j++) {
-      const p = pos[j];
-      if (p < 0) continue;
-      const at = k * S + j;
-      has[at] = 1;
-      let n = 0, b = 0, s = 0, t = 0;
-      for (let r = day.off[p]; r < day.off[p + 1]; r++) {
-        t += day.bv[r];
-        if (mask[day.side[r]]) { n += day.bv[r] - day.sv[r]; b += day.bv[r]; s += day.sv[r] }
-      }
-      net[at] = n; buy[at] = b; sell[at] = s; tv[at] = t;
-    }
-  }
+  const mask = sideMask(snap, ask), N = snap.days.length, S = snap.meta.stocks.length, has = snap.has, tv = snap.tv;
+  const sides: number[] = [];
+  for (let sd = 0; sd < mask.length; sd++) if (mask[sd]) sides.push(sd);
+  const net = new Float64Array(N * S), buy = new Float64Array(N * S), sell = new Float64Array(N * S);
   const market = { net: [] as (number | null)[], buy: [] as (number | null)[], sell: [] as (number | null)[], turnover: [] as (number | null)[], share: [] as (number | null)[] };
   for (let k = 0; k < N; k++) {
-    let n = 0, b = 0, s = 0, t = 0;
-    for (let j = 0; j < S; j++) { const at = k * S + j; n += net[at]; b += buy[at]; s += sell[at]; t += tv[at] }
+    const day = snap.days[k], jOf = snap.jOf[k], base = k * S;
+    let rn = 0, rb = 0, rs = 0;
+    for (const sd of sides) {
+      if (sd + 1 >= day.start.length) continue;
+      for (let q = day.start[sd]; q < day.start[sd + 1]; q++) {
+        const r = day.order[q], j = jOf[day.rowP[r]], bv = day.bv[r], sv = day.sv[r];
+        if (j >= 0) { net[base + j] += bv - sv; buy[base + j] += bv; sell[base + j] += sv }
+        else if (j === REST) { rn += bv - sv; rb += bv; rs += sv }
+      }
+    }
+    let n = rn, b = rb, s = rs, t = snap.restTv[k];
+    for (let j = 0; j < S; j++) { const at = base + j; n += net[at]; b += buy[at]; s += sell[at]; t += tv[at] }
     market.net.push(int(n)); market.buy.push(int(b)); market.sell.push(int(s)); market.turnover.push(int(t));
     market.share.push(ratio(b + s, 2 * t));
   }
@@ -257,13 +340,19 @@ export function groupAnswer(snap: LbSnap, ask: GroupAsk): Record<string, unknown
     const t = snap.meta.stocks[j];
     const w = (v: Float64Array, n: number) => sumLast(v, has, j, S, N, n);
     const n5 = w(net, 5), n20 = w(net, 20);
-    const series = Array.from({ length: N }, (_, k) => (has[k * S + j] ? net[k * S + j] : null));
+    // the daily series and its published form in one pass (a whole-rupiah sum is its own rounding)
+    const series: (number | null)[] = new Array(N), out: (number | null)[] = new Array(N);
+    for (let k = 0; k < N; k++) {
+      if (!has[k * S + j]) { series[k] = out[k] = null; continue }
+      const v = net[k * S + j];
+      series[k] = v; out[k] = Number.isInteger(v) ? v : int(v);
+    }
     const [z, p, zn] = zscore(series);
     cols.t.push(t); cols.n1.push(int(w(net, 1))); cols.n5.push(int(n5)); cols.n20.push(int(n20));
     cols.b1.push(int(w(buy, 1))); cols.s1.push(int(w(sell, 1))); cols.b5.push(int(w(buy, 5))); cols.s5.push(int(w(sell, 5)));
     cols.nv5.push(ratio(n5, w(tv, 5))); cols.nv20.push(ratio(n20, w(tv, 20)));
     cols.z5.push(z); cols.pctl5.push(p); cols.z5_n.push(zn);
-    daily[t] = series.map(v => int(v));
+    daily[t] = out;
   }
   const brokers = snap.reg.codes.filter((_, id) => mask[id * 2] || mask[id * 2 + 1]).sort();
   return { as_of: snap.meta.broker_date, group: ask.key, dates: snap.dates, brokers, market, stocks: cols, daily: { fnet: daily } };
@@ -273,12 +362,15 @@ export function groupAnswer(snap: LbSnap, ask: GroupAsk): Record<string, unknown
 export function lbRange(snap: LbSnap, from: string, to: string): [number, number] {
   const D = snap.dates;
   if (!D.length) throw refusal(503, 'leaderboard_not_ready', 'The worker holds no broker day yet. Fix: try again in 5 s.', { retry_after_s: 5 }, { 'retry-after': '5' });
-  if (from < D[0]) throw invalid('from', `on or after ${D[0]}, the first of the ${D.length} broker dates the worker holds (the newest ${WINDOW})`);
-  if (to > D[D.length - 1]) throw invalid('to', `on or before ${D[D.length - 1]}, the newest broker date (every Leaderboard figure is as of it)`);
+  if (from < D[0]) throw invalid('from', `on or after ${D[0]}, the first of the ${D.length} broker dates the worker holds (the newest ${snap.meta.history}, leaderboard-day's history)`,
+    `The range starts before ${D[0]}, the oldest broker date the Leaderboard holds. Pick a start on or after ${D[0]}.`);
+  if (to > D[D.length - 1]) throw invalid('to', `on or before ${D[D.length - 1]}, the newest broker date (every Leaderboard figure is as of it)`,
+    `The range ends after ${D[D.length - 1]}, the newest broker date. Pick an end on or before ${D[D.length - 1]}.`);
   const a = D.findIndex(d => d >= from);
   let b = D.length - 1;
   while (b >= 0 && D[b] > to) b--;
-  if (a < 0 || b < a) throw invalid('from', `a range with at least one broker date (${from} to ${to} holds none)`);
+  if (a < 0 || b < a) throw invalid('from', `a range with at least one broker date (${from} to ${to} holds none)`,
+    `The range ${from} to ${to} holds no broker date. Pick a range with at least one session.`);
   return [a, b];
 }
 /** POST /v1/leaderboard/custom's answer (CONTRACT 5.2): every stock with a Regular row in the range. */
@@ -347,7 +439,7 @@ export function lbInThread(options: Record<string, unknown>, heapMb: number): Lb
 export type LbPhase = 'loading' | 'refreshing' | 'ready' | 'failed_keeping_previous' | 'failed' | 'not_published';
 export interface LbRefreshOptions { api: TerminalApi; read: LbReader; reg: BrokerRegistry; maxFileBytes: number; onSnapshot?(s: LbSnap, before: LbSnap | null): void }
 /** One publication -> the Leaderboard snapshot: leaderboard-day (GET/POST /leaderboard) and the broker day files of the
-    newest WINDOW broker dates up to its broker date, a day carried from the held snapshot when its sha256 is the same;
+    newest `history` broker dates up to its broker date, a day carried from the held snapshot when its sha256 is the same;
     all or nothing (a failure keeps the previous snapshot). */
 export class LbRefresher {
   private o: LbRefreshOptions; private running = false; private timer: NodeJS.Timeout | null = null; private failedFor: string | null = null;
@@ -390,7 +482,7 @@ export class LbRefresher {
         meta = parseLbDay(await this.o.api.readJson(g.get(LB_DAY) as Granted, 'The leaderboard-day file'));
       }
       const days = brokerDays(st.xsection);
-      const window = [...days.keys()].filter(d => d <= meta.broker_date).sort().slice(-WINDOW);
+      const window = [...days.keys()].filter(d => d <= meta.broker_date).sort().slice(-meta.history);
       if (window[window.length - 1] !== meta.broker_date)
         throw new DataError('DATA_UNAVAILABLE', `The publication of ${st.finished_at} indexes no broker day file of the broker date ${meta.broker_date}; the publisher writes it with leaderboard-day.`, 'broker_days');
       for (const d of window) this.cap(`broker-${d}`, days.get(d) as IndexEntry);

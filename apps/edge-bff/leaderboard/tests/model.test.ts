@@ -11,7 +11,24 @@ describe('windows on a daily series', () => {
     expect(M.winSum(a, 6, 3)).toBe(7);
     expect(M.winSum(a, 3, 2)).toBe(4);
     expect(M.winSum(a, 1, 3)).toBeNull();
-    expect(M.sumRange([null, null], 0, 1)).toBe(0);
+  });
+  it('a window with no value at all has no figure, as the publisher\'s value_* and fnet_* (C1207-A05)', () => {
+    expect(M.sumRange([null, null], 0, 1)).toBeNull();
+    expect(M.sumRange([5, null, null, null], 1, 3)).toBeNull();           // a 10D window of a stock that did not trade
+    expect(M.sumRange([5, null, 2, null], 1, 3)).toBe(2);                 // one session with a value: its sum
+    expect(M.winSum([null, null, null], 2, 2)).toBeNull();
+  });
+  it('a window is found on the dates of the series it reads, never by another list\'s indexes (C1207-E01)', () => {
+    // the page's group (overview-stocks, 4 dates) and a worker group (6 dates, two earlier): the same window, other indexes
+    const page = ['2026-11-04', '2026-11-05', '2026-11-06', '2026-11-09'], worker = ['2026-10-30', '2026-11-03', ...page];
+    expect(M.winOn(page, { n: 3, end: '2026-11-09' })).toEqual([1, 3]);
+    expect(M.winOn(worker, { n: 3, end: '2026-11-09' })).toEqual([3, 5]);
+    expect(M.winOn(worker, { from: '2026-11-05', to: '2026-11-09' })).toEqual([3, 5]);
+    expect(M.winOn(page, { from: '2026-11-05', to: '2026-11-06' })).toEqual([1, 2]);
+    // a range that starts before the series cannot be answered (never cut to the part the series has: C1207-F03)
+    expect(M.winOn(page, { from: '2026-11-03', to: '2026-11-09' })).toBeNull();
+    expect(M.winOn(page, { n: 5, end: '2026-11-09' })).toBeNull();
+    expect(M.winOn(page, { from: '2026-11-07', to: '2026-11-08' })).toBeNull();     // no session in it
   });
   it('counts buy and sell days and the streak up to the last session', () => {
     expect(M.buyDays(a, 0, 6)).toBe(4);

@@ -392,9 +392,14 @@ dengan faktor yang diukur publisher per aksi (blok `basis` berkas events, ERRORS
 
 Tidak perlu diapa-apakan. Bila tetap diunduh ulang, unduh **seluruh** riwayat broker saham itu (Bagian A), jangan
 sebagian: PBSA (split 2026-10-14) hanya diunduh ulang mulai 2026-09-01, sehingga data brokernya sendiri bercampur dua skala
-(ERRORS M450); Backtest lalu hanya bisa menandai hari-hari itu (penjaga per hari; nilainya dipakai apa adanya dan
-trade-nya ditandai, EXEC-PRICE-DISTORTION), bukan memperbaikinya. Sesudah unduh
-ulang, jalankan publisher mode `broker-range` untuk rentang itu: basis saham itu diukur ulang.
+(ERRORS M450). Sejak cek C1207 (temuan B01, 2026-12-07) publisher menemukan sesi tempat lot broker sebuah split, reverse
+split atau saham bonus berganti basis dari datanya sendiri (VWAP Regular ÷ close melompat sebesar faktor aksi, mulai dari
+tanggal ex aksi sebelumnya, paling jauh 730 hari, `publisher.py broker_step`) dan menulisnya sebagai baris basis
+tersendiri (status `terms`, faktor aksi, tanggal sesi itu); Leaderboard, Broker P&L, Backtest dan Screener memakainya tanpa
+perubahan, jadi lot PBSA sebelum 2026-09-01 ikut diskalakan. Unduhan sebagian tetap sebaiknya dihindari: langkah yang
+lebih dari satu (rentang lama di tengah) atau yang lebih tua dari 730 hari tidak ditemukan. Rights issue tidak pernah
+disesuaikan Stockbit, jadi tidak dicari. Sesudah unduh ulang, jalankan publisher mode `broker-range` untuk rentang itu:
+basis saham itu diukur ulang.
 
 ## C4. Catatan
 

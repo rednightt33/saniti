@@ -20,16 +20,18 @@ export function rpAxis(v: number): string {
   const n = (x: number) => (Number.isInteger(+x.toFixed(2)) ? x.toFixed(0) : x.toFixed(x < 10 ? 1 : 0));
   return a >= 1e12 ? `${s}${n(a / 1e12)}T` : a >= 1e9 ? `${s}${n(a / 1e9)}B` : a >= 1e6 ? `${s}${n(a / 1e6)}M` : a === 0 ? '0' : `${s}${n(a / 1e3)}K`;
 }
-/** a percentage (signed by default) */
+/** a percentage (signed by default); a value that is not zero but rounds to zero at `d` decimals reads "<0.1%" with its
+    sign (C1207-D10: a figure never reads as a zero it is not) */
 export function pct(v: number | null | undefined, d = 1, signed = true): string {
   if (!fin(v)) return '—';
-  return `${signed ? sg(v) : v < 0 ? MINUS : ''}${Math.abs(v).toFixed(d)}%`;
+  const s = signed ? sg(v) : v < 0 ? MINUS : '', t = Math.abs(v).toFixed(d);
+  return v !== 0 && +t === 0 ? `${s}<${(1 / 10 ** d).toFixed(d)}%` : `${s}${t}%`;
 }
 export const num = (v: number | null | undefined, d = 0) => (fin(v) ? (v < 0 ? MINUS : '') + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }) : '—');
 export const snum = (v: number | null | undefined, d = 1) => (fin(v) ? sg(v) + Math.abs(v).toFixed(d) : '—');
 export const price = (v: number | null | undefined) => (fin(v) ? Math.round(v).toLocaleString('en-US') : '—');
-/** a ratio "10.1×" */
-export const times = (v: number | null | undefined) => (fin(v) ? v.toFixed(v >= 100 ? 0 : v >= 10 ? 1 : v >= 0.01 ? 2 : 3) + '×' : '—');
+/** a ratio "10.1×"; above zero but below 0.001 it reads "<0.001×" (C1207-D10: 4.17e-05 read "0.000×", a zero it is not) */
+export const times = (v: number | null | undefined) => (!fin(v) ? '—' : v > 0 && v < 0.0005 ? '<0.001×' : v.toFixed(v >= 100 ? 0 : v >= 10 ? 1 : v >= 0.01 ? 2 : 3) + '×');
 
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];

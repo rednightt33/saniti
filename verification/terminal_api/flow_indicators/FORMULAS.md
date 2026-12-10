@@ -63,15 +63,22 @@ Later the Screener and the Backtest use the same module on the same raw data.
   2026-10-31 (EXEC-PRICE-GAP-0917); the rule stays for any later gap.
 - **Default brokers of FL23 and FL52, and of the right panel's Broker inventory** (`auto_c` and `panel`; EXEC-INV-AUTO and
   EXEC-TERMINAL-INV-UI, user 2026-12-07 "B, B", "Opsi B: FL23 juga diubah"; until then FL23's were the two largest net
-  buyers and the largest net seller, EXEC-BROKER-INV-PANEL option C): the rule "4 + 3" of
+  buyers and the largest net seller, EXEC-BROKER-INV-PANEL option C; "4 + 3" from 2026-12-07 until the user's "1A OK" of
+  the same day, UD150): the rule "3 + 2" of
   `apps/edge-bff/terminal/src/calc/invPick.ts`, one implementation for the Terminal and the Backtest. Over a period of
   sessions, on the indicator's boards and investors: the pool is the 20 brokers with the largest `Σ(bv+sv)`; each pool
   broker's Corr. is the Broker P&L page's (UD142 definition A, BROKER_PNL_FORMULAS.md 6b: the Pearson correlation of the
   session's close return `close_d / close_(d-1) - 1` with the broker's net value that session over the stock's traded
   value that session, `Σ bv` of every row of the chosen boards, all investors; the net value sums over its investor sides
-  net lots x the net side's average price x 100; NaN under 20 sessions); the choice is the 4 pool brokers with the
-  highest positive Corr. that bought on net (`Σ(bv-sv) > 0`), then the 3 largest net sellers, the next largest net
-  buyers filling places left (after the movers); at most 7; ties by broker code. The period: FL23 from the first visible
+  net lots x the net side's average price x 100; NaN under 20 sessions); the choice is the 3 pool brokers with the
+  highest positive Corr. that bought on net (`Σ(bv-sv) > 0`), then the 2 largest net sellers of the pool, the pool's next
+  largest net buyers filling places left (after the movers); at most 5 (`PICK_MAX`); ties by broker code. Every broker
+  comes from the pool (UD150, the user 2026-12-07: "20 broker teraktif saja"). The lists grow to `LIST_MAX` 7 (the
+  panel, FL23) or 10 (FL52) as the view moves ("2B"). **Auto-pick** (the user 2026-12-07, "4 OK"): a switch on the panel
+  and FL52's box (`data/invPick.ts` `autoOn`, `autoOff`): off, the list stays as it is when the view moves (no broker
+  added, none rotated out); on again, the added and dismissed brokers are cleared and the rule's of the view added
+  (`repick`), the user's own brokers first. The user's own edits (×, Keep, a pick) leave it on. A broker the rule added
+  carries a circled A beside its code; a click on the A keeps it (the user's). The period: FL23 from the first visible
   candle to the last candle with data (calc/flow.ts `autoInventoryBrokers`; in the Terminal the sessions in view as the
   view last settled), FL52 the sessions in view or from a date picked on the chart to the last broker session, the
   panel the sessions in view.
@@ -79,7 +86,7 @@ Later the Screener and the Backtest use the same module on the same raw data.
   tersimpan + kalau bergeser ... will auto add", "1. A", "2. B", "A, ketiganya"; `src/data/invPick.ts` `growList`): in
   the right panel (at most 7), FL23 (7) and FL52 (10) the brokers the user put on the list (a pick, the filter, Settings,
   a saved layout or preset) are never removed by the rule; each time the view settles (500 ms after it stops moving,
-  never while a pointer is held) or a period is picked, the rule's brokers of that period not yet on the list are added,
+  or 1 s after the last move while a pointer is still held, `src/app/viewFollow.ts`) or a period is picked, the rule's brokers of that period not yet on the list are added,
   marked "auto", and stay (they accumulate) until the cap; on a full list (user 2026-12-07, "Opsi B: broker 'auto' yang
   paling lama diganti oleh broker baru dari kriteria. Broker tersimpan tidak pernah tersentuh") the oldest added broker
   the rule did not choose again leaves for each new one (an added broker chosen again stays; a saved one never leaves),

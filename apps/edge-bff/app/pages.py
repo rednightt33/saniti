@@ -77,8 +77,10 @@ COUNTED_MAX = 200_000      # the remembered (reader, file) pairs of a process; t
 FAMILIES: set[str] = set()
 
 
-def messages(family, label, names):
-    """The refusal texts of a page family, by code suffix."""
+def messages(family, label, names, base=None):
+    """The refusal texts of a page family, by code suffix. base: the path the routes are served at (another page's,
+    PageFiles.routes `base`), which the texts name; the family's own by default."""
+    base = base or family
     return {
         'UNAVAILABLE': f'The {label} data could not be read from the terminal service. Try again in a minute; nothing '
                        'on this page changed.',
@@ -86,13 +88,13 @@ def messages(family, label, names):
         # that the terminal service's two settings are unset (app/config.py, settings.terminal_url)
         'NOT_CONFIGURED': f'The {label} is not available on this server right now. Nothing on this page changed; try '
                           'again later.',
-        'INVALID_NAME': f'That is not a {label} file name. Names: {names}; GET /api/v1/{family}/index lists the '
+        'INVALID_NAME': f'That is not a {label} file name. Names: {names}; GET /api/v1/{base}/index lists the '
                         'published ones.',
         'INVALID_SHA': 'The sha parameter must be the 64 lowercase hexadecimal characters of the file\'s sha256 as '
-                       f'GET /api/v1/{family}/index lists it; leave it out to get the current file.',
-        'FILE_NOT_PUBLISHED': f'This {label} file is not in the current publication. Read GET /api/v1/{family}/index '
+                       f'GET /api/v1/{base}/index lists it; leave it out to get the current file.',
+        'FILE_NOT_PUBLISHED': f'This {label} file is not in the current publication. Read GET /api/v1/{base}/index '
                               'for the published files and dates.',
-        'FILE_REPLACED': f'A newer {label} publication replaced this file. Read GET /api/v1/{family}/index again and '
+        'FILE_REPLACED': f'A newer {label} publication replaced this file. Read GET /api/v1/{base}/index again and '
                          'ask for the file with its new sha.',
         'FILE_DAMAGED': f'The {label} file read from storage does not match its published checksum. Try again in a '
                         f'minute; if it persists, the publisher must publish the {label} again (mode {family}).',
@@ -122,9 +124,10 @@ class PageFiles:
         page = self.carried(name)
         return page is None or p.can(f'{page}.view')
 
-    def failure(self, suffix, status, details=None):
+    def failure(self, suffix, status, details=None, text=None):
         return JSONResponse(status_code=status, content={'error': {
-            'code': f'{self.prefix}_{suffix}', 'message': self.text[suffix], **({'details': details} if details else {})}})
+            'code': f'{self.prefix}_{suffix}', 'message': (text or self.text)[suffix],
+            **({'details': details} if details else {})}})
 
     async def aclose(self):
         if self.http is not None:
@@ -227,17 +230,18 @@ class PageFiles:
                                        'status': granted.status_code}))
         return None
 
-    async def body_of(self, p, sent, name, current, entry):
+    async def body_of(self, p, sent, name, current, entry, text=None):
         """The checked gzip bytes of the named file of sha256 `current` (its index entry `entry`), kept by sha256, with
-        the principal's terminal headers `sent`: (bytes, None), or (None, the refusal to answer). 3e, the example mode
-        (app/examples.py): the Market Overview's example reads the live files through here too."""
+        the principal's terminal headers `sent`: (bytes, None), or (None, the refusal to answer; its texts `text`, the
+        route's, else the family's). 3e, the example mode (app/examples.py): the Market Overview's example reads the
+        live files through here too."""
         family = self.family
         body = self.bodies.get(current)
         if body is None:
             try:
                 granted = await self.terminal(sent, 'POST', family, body=f'{{"names": ["{name}"]}}'.encode())
                 if granted.status_code == 404 and terminal_access.acknowledged(p, granted.headers):
-                    return None, self.failure('FILE_REPLACED', 409, {'name': name})
+                    return None, self.failure('FILE_REPLACED', 409, {'name': name}, text=text)
                 try:
                     answer = granted.json()
                 except ValueError:
@@ -249,18 +253,18 @@ class PageFiles:
                     # R1-26: the Terminal quota the page files count against (CONTRACT.md section 3)
                     return None, refusal(refused.status, refused.code, refused.details, refused.headers)
                 if refused is not None or granted.status_code != 200:
-                    return None, self.failure('UNAVAILABLE', 503)
+                    return None, self.failure('UNAVAILABLE', 503, text=text)
                 f = answer['files'][0]
                 # QA 2026-11-14: the grant names the file of the publication terminal-api reads now; when that is
                 # not the one this answer is for, the page reads the index again (never new bytes under an old sha)
                 if f.get('sha256') != current:
                     self.cached = None
-                    return None, self.failure('FILE_REPLACED', 409, {'name': name, 'sha256': f.get('sha256')})
+                    return None, self.failure('FILE_REPLACED', 409, {'name': name, 'sha256': f.get('sha256')}, text=text)
                 body = await self.fetch(f['url'], int(f.get('bytes') or entry.get('bytes') or 0))
             except (httpx.HTTPError, httpx.InvalidURL, ValueError, KeyError, IndexError, TypeError):
-                return None, self.failure('UNAVAILABLE', 503)
+                return None, self.failure('UNAVAILABLE', 503, text=text)
             if body is None or hashlib.sha256(body).hexdigest() != current:
-                return None, self.failure('FILE_DAMAGED', 502, {'name': name})
+                return None, self.failure('FILE_DAMAGED', 502, {'name': name}, text=text)
             self.keep(current, body)
             self.note(self.reader_key(p, sent, current))           # this grant counted the read (R1-5)
             return body, None
@@ -269,34 +273,37 @@ class PageFiles:
             return None, failed
         return body, None
 
-    def routes(self, app, auth, base=None, capability=None, only=None):
+    def routes(self, app, auth, base=None, capability=None, only=None, only_names=None):
         """The index and file routes of the family. EXEC-LEADERBOARD: `base`, `capability` and `only` serve the same
         files under another page's path and capability, limited to the names `only` matches (the Overview files the
-        Leaderboard reads, at /api/v1/leaderboard/overview behind leaderboard.view; CONTRACT.md section 1)."""
+        Leaderboard reads, at /api/v1/leaderboard/overview behind leaderboard.view; CONTRACT.md section 1); their
+        refusals name that path and `only_names` (check C1207-C05: they named the family's own route and its every name,
+        one of which this path refuses)."""
         family = self.family
         base = base or family
         names = only or self.name
+        text = messages(family, self.label, only_names or only.pattern, base) if only is not None else None
         # Phase 3a: before the shared caches (docstring); Phase 3c: the page-sent terminal headers refused first
         view = terminal_access.guard(auth.need(capability or f'{family}.view'))
 
         async def page_index(p=Depends(view)):
             if not self.settings.terminal_url:
-                return self.failure('NOT_CONFIGURED', 503)
+                return self.failure('NOT_CONFIGURED', 503, text=text)
             sent = terminal_access.headers(self.settings, p)      # R1-31: the principal's own refusals, caches or not
             data = await self.index(p, sent)
             if data is None:
-                return self.failure('UNAVAILABLE', 503)
+                return self.failure('UNAVAILABLE', 503, text=text)
             files = {n: e for n, e in data['files'].items()
                      if self.readable(p, n) and (only is None or only.fullmatch(n))}   # Phase 3d; EXEC-LEADERBOARD
             return JSONResponse({'finished_at': data.get('finished_at'), 'files': files})
 
         async def page_file(name: str, request: Request, sha: str = "", p=Depends(view)):
             if not self.settings.terminal_url:
-                return self.failure('NOT_CONFIGURED', 503)
+                return self.failure('NOT_CONFIGURED', 503, text=text)
             if not names.fullmatch(name):
-                return self.failure('INVALID_NAME', 400, {'name': name[:64]})
+                return self.failure('INVALID_NAME', 400, {'name': name[:64]}, text=text)
             if sha and not SHA.fullmatch(sha):
-                return self.failure('INVALID_SHA', 400, {'sha': sha[:80]})
+                return self.failure('INVALID_SHA', 400, {'sha': sha[:80]}, text=text)
             if not self.readable(p, name):                        # Phase 3d: another page's content, before the caches
                 refused = p.refusal(f'{self.carried(name)}.view')
                 return refusal(refused.status, refused.code, refused.details, refused.headers)
@@ -311,22 +318,22 @@ class PageFiles:
                 return Response(status_code=304, headers={'ETag': f'"{sha[:32]}"', 'Cache-Control': 'private, no-cache'})
             data = await self.index(p, sent)
             if data is None:
-                return self.failure('UNAVAILABLE', 503)
+                return self.failure('UNAVAILABLE', 503, text=text)
             entry = data['files'].get(name)
             if sha and (entry is None or entry.get('sha256') != sha):
                 data = await self.index(p, sent, fresh=True) or data        # a publication may have come out since
                 entry = data['files'].get(name)
             if entry is None:
-                return self.failure('FILE_NOT_PUBLISHED', 404, {'name': name})
+                return self.failure('FILE_NOT_PUBLISHED', 404, {'name': name}, text=text)
             if sha and entry.get('sha256') != sha:
-                return self.failure('FILE_REPLACED', 409, {'name': name, 'sha256': entry.get('sha256')})
+                return self.failure('FILE_REPLACED', 409, {'name': name, 'sha256': entry.get('sha256')}, text=text)
             current = entry.get('sha256')
             if not sha and request.headers.get('if-none-match') == f'"{str(current)[:32]}"':
                 failed = await self.count(p, sent, name, current)  # R1-5
                 if failed is not None:
                     return failed
                 return Response(status_code=304, headers={'ETag': f'"{str(current)[:32]}"', 'Cache-Control': 'private, no-cache'})
-            body, failed = await self.body_of(p, sent, name, current, entry)
+            body, failed = await self.body_of(p, sent, name, current, entry, text)
             if failed is not None:
                 return failed
             return Response(body, media_type='application/json', headers={

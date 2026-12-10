@@ -906,7 +906,6 @@ html.fit .flow-wrap .flow-legend{align-items:center;padding-top:4px}
 .rp-yax span{position:absolute;right:4px;transform:translateY(-50%);font:10px var(--mono);color:var(--text-3);white-space:nowrap}
 .rp-invdate{position:absolute;bottom:-2px;transform:translate(-50%,100%);padding:1px 5px;border-radius:4px;background:var(--text);color:#fff;font-size:10px;white-space:nowrap;pointer-events:none;z-index:2}
 .rp-invwrap.live + .axis{padding-left:44px}
-.rp-invnote{margin:-4px 0 6px 44px;font-size:var(--fs-2xs);color:var(--text-3);line-height:1.35}   /* EXEC-QA5-FIX H2 */
 /* EXEC-TERMINAL-FRESH: broker data older than the prices */
 .flow-nodata{position:absolute;top:0;z-index:4;pointer-events:none;display:flex;align-items:center;justify-content:center;
   background:repeating-linear-gradient(135deg,rgba(146,64,14,.07) 0 6px,transparent 6px 12px);border-left:1px dashed #f59e0b}
@@ -1634,6 +1633,24 @@ html.fit .chart-legend .ind-row{min-height:24px}
   .symbol-pill{padding:0 8px}
   .lay-btn{max-width:84px;padding:0 6px}
 }
+/* C1207-J02: the same steps taken by measure (app/toolbarFit.ts), as the bar's content needs them: an intraday chart's
+   timeframes and Session lines pill on a bar of any width above 900 px of window */
+.tvbar.tb-fit1 .ind-btn > span:not(.ev-lock){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.tvbar.tb-fit1 .mk-search kbd{display:none}
+.tvbar.tb-fit1 .lay-btn{max-width:120px}
+.tvbar.tb-fit2 .divider{margin:0 1px}
+.tvbar.tb-fit2 .symbol-pill{padding:0 8px}
+.tvbar.tb-fit2 .lay-btn{max-width:84px;padding:0 6px}
+.tvbar.tb-fit2 .seg-pill button{padding:0 7px}
+.ses-pill .pt-ico{display:none;flex:none;color:var(--text-2)}
+.tvbar.tb-fit3 .ses-pill{gap:6px;padding:0 5px 0 8px}
+.tvbar.tb-fit3 .ses-pill .pt-ico{display:block}
+.tvbar.tb-fit3 .ses-pill .pt-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.tvbar.tb-fit4 .timeframes button{padding:0 5px}
+/* C1207-J03: the bar's controls keep their own width; only the search box gives way (to its icon). A button that could
+   shrink lost the width its semibold label keeps (data-text) while the bar was full and took it back when its window
+   opened: Indicators grew 1 px and moved every control after it (the + button was squeezed from 30 to 25.7 px too) */
+.tvbar > :not(.mk-search):not(.series-tabs){flex-shrink:0}
 
 /* EXEC-TERMINAL-LOOK-3 (user 2026-11-06: A "disamakan saja dengan B dari sisi ukuran dan lain-lain"; "kotaknya ini bisa
    disamakan saja dengan posisi flow timeline"): a pane row reaches its y-axis (indicators.ts placeRow sets its right
@@ -1818,7 +1835,6 @@ html.edge-rail .workspace.left-collapsed .side.left{visibility:hidden;overflow:h
 .rp-chip .rp-am,html.fit #invLegend .rp-chip .rp-am{position:absolute;left:5px;right:auto;top:-7px;opacity:1;display:inline-flex;align-items:center;justify-content:center;width:auto;height:12px;padding:0 3px;margin:0;
   border:1px solid var(--c);border-radius:3px;background:var(--surface);color:var(--text);font-family:inherit;font-size:8px;font-weight:600;line-height:1;letter-spacing:.02em;cursor:pointer}
 .rp-chip .rp-am:hover,html.fit #invLegend .rp-chip .rp-am:hover{background:var(--c);color:#fff}
-.rp-legend:has(.is-auto),html.fit #invLegend:has(.is-auto){row-gap:10px;padding-top:6px}
 .rp-chip.is-auto{border-style:dashed}
 /* the legend row's box button: its body filled while the box shows */
 .ind-boxbtn[aria-pressed="false"] .bx-fill{display:none}
@@ -1847,3 +1863,54 @@ html.edge-rail .workspace.left-collapsed .side.left{visibility:hidden;overflow:h
 .idlg-brk .idlg-brk-list{grid-column:2;grid-row:2;width:100%;min-width:176px}
 /* the dialog's lists float over the page (makeFilter float), whole inside the window, never cut by the dialog's body */
 .fl .fl-pop.fl-float{position:fixed;right:auto;bottom:auto;translate:none;z-index:140}
+
+/* the user 2026-12-07 (SS of the Broker Inventory box): a head of two rows (title, start date and × above; Auto-pick and
+   Select on chart below, left), a compact table whose three columns share its width evenly (no column wider than the
+   others), the "auto" tag replaced by a circled A beside the code (a click keeps the broker), and a row that highlights
+   its broker's line when clicked (ctx.invHL) */
+.ldb-head2{display:block;padding:6px 8px 6px 10px}
+.ldb-head2 .ldb-h1{display:flex;align-items:center;gap:8px;min-width:0}
+.ldb-head2 .ldb-h1 .ldb-x{margin-left:auto}
+.ldb-head2 .ldb-h2{display:flex;align-items:center;gap:12px;margin-top:4px;margin-left:-4px}
+/* the user 2026-12-08 ("ideally loaders seperti SS terlampir in terms of antar column gap"; "kotak hitam itu masih ada
+   blank space"): the table as the Loaders table (.ldb-t: each column as wide as its content, 8 px padding, 16 px between
+   columns), filling the box when the box is wider (a width the user dragged): no blank space right of the table. The fixed
+   3 x 84 px width of 08bcf1ef left the rest of a dragged box empty */
+.ldb-inv{table-layout:auto}
+/* the × column holds its 20 px button and its 2 px margin whole */
+.ldb-inv th:last-child,.ldb-inv td:last-child{width:22px;padding:0 4px 0 0}
+.ldb-inv tr[data-hl]{cursor:pointer}
+.ldb-inv tr.ldb-hl td{background:var(--hover)}
+.ldb-inv tr.ldb-hl .ldb-b{font-weight:700}
+.ldb-inv tr.ldb-dim td{opacity:.5}
+/* the user 2026-12-08 ("tulisan A terlalu besar dan tidak exactly di tengah buletan"): the A is drawn (app/autoMark.ts), a
+   smaller letter always in the middle of its circle: 13 px in the box and FL23's legend, 9 px in the panel's chips, right
+   of the code ("tulisan A bisa di taruh di sebelah broker code, dengan font yang lebih kecil") */
+.ldb-am,.ind-row b .ind-am,.rp-chip .rp-am,html.fit #invLegend .rp-chip .rp-am{display:inline-flex;align-items:center;justify-content:center;width:13px;height:13px;padding:0;
+  border:0;border-radius:50%;background:none;color:var(--accent);cursor:pointer;vertical-align:middle;flex:none;line-height:0}
+.ldb-am svg,.ind-am svg,.rp-am svg{display:block;width:100%;height:100%}
+.ldb-am circle,.ind-am circle,.rp-am circle{fill:var(--surface);stroke:currentColor;stroke-width:1.2}
+.ldb-am path,.ind-am path,.rp-am path{fill:none;stroke:currentColor;stroke-width:1.25;stroke-linecap:round;stroke-linejoin:round}
+.ldb-am:hover circle,.ind-am:hover circle,.rp-am:hover circle{fill:var(--accent);stroke:var(--accent)}
+.ldb-am:hover path,.ind-am:hover path,.rp-am:hover path{stroke:#fff}
+.ldb-am{margin-left:5px}
+/* the A in the line of its code: both middles on one line */
+.ldb-inv td .ldb-b,.ldb-inv td .ldb-am{vertical-align:middle}
+.rp-chip .rp-am,html.fit #invLegend .rp-chip .rp-am{position:static;opacity:1;width:9px;height:9px;margin:0 -1px 0 -1px;top:auto;left:auto}
+/* the chips hold the A in their width: a 6 px colour key, a 3 px gap, 4/3 px padding (no value cut for any of the 112
+   broker codes and a 7-character value such as -888.8K, measured on the mockup of 2026-12-08) */
+.rp-chip,html.fit #invLegend .rp-chip{gap:3px;padding:0 3px 0 4px}
+.rp-chip i,html.fit #invLegend .rp-chip i{width:6px;height:6px;flex:none;margin-right:-1px}
+.rp-autosw{justify-self:start}
+
+/* UD166 (the user 2026-12-09, option 1): a broker code list with names, a class dot and the chosen first. Wider than the
+   other lists so a name shows beside its code; kept inside the window */
+.fl-pop.fl-br{width:min(340px,calc(100vw - 24px))}
+.fl-pop.fl-br .fl-opt{min-width:0;gap:6px}
+.fl-opt .fl-nm{font-style:normal;color:var(--text-3);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.fl-dot{width:7px;height:7px;border-radius:50%;flex:none;background:#c8c8c8}
+.fl-dot.k-inst{background:#3861e8}.fl-dot.k-ret{background:#df8a1e}.fl-dot.k-mixed{background:#7c5cd6}.fl-dot.k-niche{background:#3498ba}
+
+/* UD170 (the user 2026-12-09): a broker kept from Auto-pick keeps its A, faded; a click gives it back to Auto-pick */
+.ldb-am.is-kept,.rp-am.is-kept,.ind-am.is-kept,html.fit #invLegend .rp-chip .rp-am.is-kept{opacity:.38}
+.ldb-am.is-kept:hover,.rp-am.is-kept:hover,.ind-am.is-kept:hover,html.fit #invLegend .rp-chip .rp-am.is-kept:hover{opacity:1}

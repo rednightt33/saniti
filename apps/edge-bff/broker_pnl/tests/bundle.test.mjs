@@ -21,7 +21,8 @@ describe.skipIf(!existsSync(dir))('the production bundle', () => {
     const t = js();
     expect(t).toContain('edge-nav');
     expect(t).toContain('edge-auth-monitor-theme');
-    expect(t).not.toMatch(/Institution|Individual|clientType/);                     // UD118
+    // UD118: the Client filter (Institution / Individual) is gone; UD162's broker class "Institutional-heavy" is not it
+    expect(t).not.toMatch(/\bInstitution\b|Individual|clientType/);
     expect(t).not.toMatch(/kpiHtml|Stocks underwater|Foreign share/);               // D-06
     expect(t).not.toMatch(/2026-11-09|2026-12-0[0-9]/);                              // the dates come from the files
     expect(t).toContain('lightweight-charts');

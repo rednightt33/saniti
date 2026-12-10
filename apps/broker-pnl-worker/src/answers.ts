@@ -10,13 +10,18 @@
    The columns and decimals are terminal-api's (tests/shapes.test.ts reads them from its module), the aggregate's
    numbers rounded as Python rounds them (round.ts pyRound), the Custom's as PostgreSQL writes them (pgRound). A refusal
    is terminal-api's error shape {error: code, message, fields?, retry_after_s?} with the same codes and statuses, so
-   edge-bff's relay maps it as before (terminal_access.refused_answer). */
+   edge-bff's relay maps it as before (terminal_access.refused_answer). Check C1207-C02 (AGENTS.md "Gates and evidence"
+   (d)): a refusal the person can cause from the page also carries `say`, one sentence for the person that names the
+   cause (the dates the range may take, the unknown broker code) and the way out, in plain words without an internal
+   name (no route, field, file or service name; letters, digits and . , : ; ( ) % ' + - only): edge-bff passes it to the
+   page as details.reason (its message is for the operator's log). A busy refusal names its `lane`: `account` (the
+   caller's own requests fill its lane) or `all` (the queue of every caller is full). */
 import { jsonNumber, pgRound, pyRound } from './round.ts';
 import { FIRST_DATE, PERIODS, isIso } from './data.ts';
 import type { AggregateAsk, CustomStock, StockFigures } from './figures.ts';
 import type { Pos } from '../../edge-bff/broker_pnl/src/model.ts';
 
-export const MAX_BROKERS = 20;                    // terminal-api MAX_BROKERS
+export const MAX_BROKERS = 240;                   // terminal-api MAX_BROKERS (UD162: a whole broker class)
 // UD127 (the user 2026-12-05: "Untuk custom buat 3 bulan saja"): a Custom range holds at most the 3M preset's 63
 // sessions (terminal-api MAX_CUSTOM_SESSIONS; the page's model.ts mainCustomMax)
 export const MAX_CUSTOM_SESSIONS = 63;
@@ -49,9 +54,9 @@ export const refusal = (status: number, error: string, message: string, extra: R
 /** terminal-api's RequestValidationError answer: 400 invalid_request with the fields and what each takes. */
 const invalid = (fields: { field: string; problem: string }[]) => refusal(400, 'invalid_request', 'Check the listed fields.', { fields });
 /** terminal-api's wait_error: 429 with retry_after_s and Retry-After. */
-export const busy = (route: string, wait: number, why: string): Refused =>
+export const busy = (route: string, wait: number, why: string, lane: 'account' | 'all'): Refused =>
   refusal(429, 'busy', `POST /v1/${route} is answering as many queries as it may at once (${why}). Fix: try again in ${wait} s; the same question is answered from the cache once asked.`,
-    { retry_after_s: wait }, { 'retry-after': String(wait) });
+    { retry_after_s: wait, lane }, { 'retry-after': String(wait) });
 
 /* ---- requests (terminal-api's pydantic models: extra fields forbidden, the same defaults) ------------------------ */
 function object(raw: unknown): Record<string, unknown> {
@@ -89,12 +94,14 @@ export function customAsk(raw: unknown): { from: string; to: string } {
 /** 400 custom_range_too_long (terminal-api's words): the earliest `from` that fits with the same `to`. */
 export const tooLong = (from: string, to: string, sessions: number, first: string): Refused =>
   refusal(400, 'custom_range_too_long', `The Custom range ${from} to ${to} holds ${sessions} sessions; one answer covers at most ${MAX_CUSTOM_SESSIONS} (3 months, the 3M preset). Fix: pick a later \`from\` (the earliest with this \`to\` is ${first}) or an earlier \`to\`. Example: {"from": "${first}", "to": "${to}"}.`,
-    { fields: [{ field: 'from', problem: `at most ${MAX_CUSTOM_SESSIONS} sessions before \`to\`` }] });
+    { fields: [{ field: 'from', problem: `at most ${MAX_CUSTOM_SESSIONS} sessions before \`to\`` }],
+      say: `This period holds ${sessions} sessions; one calculation covers at most ${MAX_CUSTOM_SESSIONS} (3 months). Pick a start on or after ${first}, or an earlier end.` });
 export const tooLarge = (from: string, to: string, sides: number, sessions: number): Refused => {
   // terminal-api's example: max(FIRST_DATE, the first day of `to`'s month)
   const mb = Math.floor(MAX_CUSTOM_BYTES / 1_000_000), month = `${to.slice(0, 8)}01`, first = month < FIRST_DATE ? FIRST_DATE : month;
   return refusal(400, 'custom_range_too_large', `The Custom range ${from} to ${to} holds more broker-sides and sessions than one answer may carry (${mb} MB; stopped after ${sides} broker-sides of ${sessions} sessions). Fix: pick a later \`from\` or an earlier \`to\`. Example: {"from": "${first}", "to": "${to}"}.`,
-    { fields: [{ field: 'from', problem: `the range is too long for one answer (${mb} MB)` }] });
+    { fields: [{ field: 'from', problem: `the range is too long for one answer (${mb} MB)` }],
+      say: `This period holds more data than one calculation can carry. Pick a start on or after ${first}, or an earlier end.` });
 };
 
 /* ---- the aggregate answer --------------------------------------------------------------------------------------- */

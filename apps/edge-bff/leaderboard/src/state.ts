@@ -7,8 +7,14 @@ import type { Source } from './data.ts';
 import type { SortKey, Uni } from './model.ts';
 
 export type Tab = 'flow' | 'who' | 'blk';
-export type Part<T> = { ok: T } | Wait | { err: string } | null;      // null: loading
-export interface Who { inv: Inv; brk: 'all' | 'sel'; sel: string[]; cls: Cls }
+/** null: loading; `err` with `final`: a refusal that asking again cannot change (C1207-C02/F02: no "Try again" for it) */
+export type Part<T> = { ok: T } | Wait | { err: string; final?: boolean } | null;
+/** `inv` Foreign or Domestic (UD162: no All on the toolbar) for every broker or a class; `sel` the chosen broker-sides
+    ("BK-F", "DX-D") while `brk` is sel, each broker with its own investor types (the user 2026-12-08: "OK") */
+export interface Who { inv: Inv; brk: 'all' | 'sel'; sel: string[]; cls: Cls;
+  /** UD165 a (the user 2026-12-08): a whole class picked in the Chosen box with its investor types ("niche:DF"), while
+      `brk` is sel; empty otherwise (the toolbar's Broker class stays All meanwhile) */
+  bcl?: string }
 export interface Blk { board: 'all' | 'nego' | 'cash'; floor: number; brk: 'all' | 'sel'; sel: string[]; cls: Cls }
 
 /** each card's window (the prototype's defaults) */
@@ -28,7 +34,7 @@ export const S = {
   tab: 'flow' as Tab,
   gate: 5e8,
   uni: { sec: [], ind: [], idx: [] } as Uni,
-  who: { inv: 'F', brk: 'all', sel: [], cls: 'all' } as Who,
+  who: { inv: 'F', brk: 'all', sel: [], cls: 'all', bcl: '' } as Who,
   blk: { board: 'all', floor: 1e9, brk: 'all', sel: [], cls: 'all' } as Blk,
   w: { ...W0 },
   view: { f1: 'tm' } as Record<string, string>,

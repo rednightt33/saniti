@@ -10,6 +10,7 @@
    (`hooks.select`: the table row's mark, the scatter's marker, the selected stock's cards, a window that shows it), a
    stock's data arriving (`hooks.stock`), a group opened or closed (`hooks.group`) or made, renamed or removed
    (`hooks.groups`), the inventory chart's pick or hidden layers (`hooks.inv`), the scatter's Top N (`hooks.top`). */
+import { pickSummary } from '../../shared/broker-picker.ts';
 import * as M from './model.ts';
 import { PnlError, readFile } from './api.ts';
 import type { AggregateAnswer, Criterion, CustomAnswer, Figure, Meta, PageIndex, PnlApi, ReturnsFile, SidesFile, StockBundle, StocksFile } from './types.ts';
@@ -31,8 +32,11 @@ export const hooks = {
   select: (_t: string) => {}, stock: (_t: string) => {}, group: (_key: string) => {}, groups: () => {}, inv: () => {}, top: () => {},
   /** a page filter set (the filter bar or a window's strip: filters.ts) and the page's Custom period */
   setF: (_k: keyof M.Filters, _v: unknown) => {}, setCustom: (_r: { from: string; to: string }) => {},
+  /** several page filters set at once, one drawing (UD162: the Broker picker sets the broker-sides, the class and the Investor type) */
+  setFs: (_p: Partial<M.Filters>) => {},
 };
-type Load<T> = { v?: T; err?: PnlError; busy?: boolean };
+/** a read kept for the life of the page; `loud`: its arrival redraws the page (a drawing waits for it) */
+type Load<T> = { v?: T; err?: PnlError; busy?: boolean; loud?: boolean };
 
 export const S = {
   api: null as unknown as PnlApi,
@@ -70,6 +74,23 @@ export const UI = {
   INVADD: [] as string[],
   TOP: readTop(),
 };
+/* UD154 (the user 2026-12-07: "'milik jendela sendiri' berlaku juga untuk pilihan tampilan ini"; check C1207-H06): a
+   window works on the page's view choices (the cards' code is the window's), so it takes a copy of every one of them when
+   it opens and gives the copy back when it closes. Every key of UI is a view choice (the Depth vs size Top N, the
+   inventory's selected and hidden layers, the sorts, the folded cards), so a new one is covered with no list to keep;
+   the page cannot change them while a window is open (the window is modal). */
+export type View = typeof UI;
+const viewSig = (u: View) => JSON.stringify(u, (_k, x) => (x instanceof Set ? [...x].sort() : x));
+/** the page's view choices as they are now */
+export const viewCopy = (): View => structuredClone(UI);
+/** the page's view choices put back as `v` (the Top N kept for the next visit as well); true when one differed, so the
+    page's cards are drawn again */
+export function viewRestore(v: View): boolean {
+  const changed = viewSig(UI) !== viewSig(v);
+  Object.assign(UI, structuredClone(v));
+  if (changed) setTop(UI.TOP);
+  return changed;
+}
 /** a Top choice of the Depth vs size chart, kept for the next visit of this browser */
 export function setTop(v: string) {
   if (!(TOPS as readonly string[]).includes(v)) return;
@@ -143,11 +164,13 @@ export async function boot(api: PnlApi) {
   if (S.status === 'ready' && api.logos && api.logoSrc) { wireLogos(api.logoSrc); void api.logos().then(logosArrived, () => undefined) }
 }
 /** a read kept for the life of the page; its arrival redraws the page (`done`: what shows it alone, for a stock's data,
-    which no figure of the table or the scatter reads: the version stays, the stock's cards and windows are drawn) */
-function load<T>(map: Map<string, Load<T>>, key: string, get: () => Promise<T>, done?: () => void) {
-  const e = map.get(key); if (e && (e.v !== undefined || e.busy || e.err)) return e;
-  const x: Load<T> = { busy: true }; map.set(key, x);
-  const arrived = () => { if (done) done(); else { S.version++; hooks.render(true) } };
+    which no figure of the table or the scatter reads: the version stays, the stock's cards and windows are drawn;
+    `quiet`: a read ahead of a press, check C1207-H04, which redraws nothing unless a drawing asked for it meanwhile) */
+function load<T>(map: Map<string, Load<T>>, key: string, get: () => Promise<T>, done?: () => void, quiet = false) {
+  const e = map.get(key);
+  if (e && (e.v !== undefined || e.busy || e.err)) { if (e.busy && !done && !quiet) e.loud = true; return e }
+  const x: Load<T> = { busy: true, loud: !done && !quiet }; map.set(key, x);
+  const arrived = () => { if (x.loud) { S.version++; hooks.render(true) } else if (done) done(); else S.version++ };
   get().then(v => { x.v = v; x.busy = false; arrived() },
     err => { x.err = err instanceof PnlError ? err : new PnlError('BROKER_PNL_UNAVAILABLE', W.err.unavailable, 0); x.busy = false; arrived() });
   return x;
@@ -158,8 +181,18 @@ export function retry(map: 'files' | 'agg' | 'custom' | 'stocks', key: string) {
   if (map === 'stocks') { hooks.stock(key); return }
   S.version++; hooks.render(true);
 }
-const file = <T>(name: string) => load(S.files as Map<string, Load<T>>, name, () => readFile<T>(S.api, name, S.index ?? undefined).then(r => { S.index = r.index; return r.doc }));
-export const loadStock = (t: string) => load(S.stocks, t, () => S.api.stock(t).then(b => ({ b, prep: M.prepareStock(b, S.meta?.as_of) })), () => hooks.stock(t));
+const file = <T>(name: string, quiet = false) => load(S.files as Map<string, Load<T>>, name, () => readFile<T>(S.api, name, S.index ?? undefined).then(r => { S.index = r.index; return r.doc }), undefined, quiet);
+/** check C1207-H04: a period button pressed (pointerdown, a click's worth before the click; PAGE_PERFORMANCE rule 7: only
+    what the viewer is about to open) reads its files ahead: the stocks file, and the sides file when the filters `F`
+    need it. A preset only (a Custom period is asked on Apply) */
+export function prefetchPeriod(per: string, F: M.Filters = S.F) {
+  if (S.status !== 'ready' || !(M.PRESETS as readonly string[]).includes(per)) return;
+  file<StocksFile>(fileKey('stocks', per), true);
+  if (M.needsSides(F)) file<SidesFile>(fileKey('sides', per), true);
+}
+/** one stock's data on the page's sessions (the meta's: its window counts the period's sessions, not its price days,
+    check C1207-G02) */
+export const loadStock = (t: string) => load(S.stocks, t, () => S.api.stock(t).then(b => ({ b, prep: M.prepareStock(b, S.meta?.as_of, S.meta?.sessions) })), () => hooks.stock(t));
 let aggTimer = 0;
 /** a filter's aggregate (Corr. and up share), asked 400 ms after the filter last changed (debounced); a 429 waits */
 function aggregate(ask: { period: string; investor: string; show: string; brokers: string[]; behaviour: string }) {
@@ -220,13 +253,28 @@ export function result(F: M.Filters = S.F): Res {
     }
   }
   // the Universe filter (sector, industry, index) is a test of the stock: local, no request (the user 2026-12-06)
-  const rows = [...all.values()].filter(r => M.shown(r, F, crit_(F.acc)) && M.uniPass(r, F.uni, u ?? { member: new Map() }));
+  const c = M.accApplied(F, S.criteria, S.figures);   // UD152: none while the group is every broker-side
+  const rows = [...all.values()].filter(r => M.shown(r, F, c) && M.uniPass(r, F.uni, u ?? { member: new Map() }));
   const res: Res = { rows, all, mode, per, waiting, failed, daily: dailyState };
   // a result still waiting is not kept: what it waits for (a pending aggregate) can be dropped by a newer ask, and a kept
   // result would not ask again (look check F3: three quick Behaviour changes asked the aggregate twice)
   if (!waiting && dailyState !== 'wait') { if (memo.size >= 4) memo.delete(memo.keys().next().value as string); memo.set(key, res) }
   return res;
 }
+/** the result a view shows (check C1207-H03, H04): its filters' own once they are read; while they are read (a period's
+    file, a Custom period, a worker's answer), the last result the view showed, its `stale` the words of what is awaited
+    and `label` the period it covers, so the table, the scatter and the cards keep their figures, marked pending,
+    instead of emptying (and the table never says "0 stocks" for a period it is still computing). A failure is shown
+    as itself. `view`: 'page', or a window's id (fwOpen forgets a window's) */
+export type Shown = Res & { stale?: string | null; label?: string };
+const SHOWN = new Map<string, { res: Res; label: string }>();
+export function resultShown(view: string, F: M.Filters = S.F): Shown {
+  const res = result(F);
+  if (!res.waiting) { if (!res.failed) SHOWN.set(view, { res, label: perLabel(F) }); return res }
+  const old = SHOWN.get(view);
+  return old ? { ...old.res, stale: res.waiting, label: old.label } : res;
+}
+export const forgetShown = (view: string) => SHOWN.delete(view);
 /* ---- one stock under the page's filters (the cards, the side panel, the windows) ---- */
 export interface Detail { state: 'ready' | 'loading' | 'failed' | 'short'; r?: M.StockResult; prep?: M.StockPrep; bundle?: StockBundle; err?: PnlError }
 const dmemo = new Map<string, Detail>();
@@ -246,7 +294,7 @@ export function detail(t: string | null, F: M.Filters = S.F, per: PerInfo | null
 }
 /** the filter in words for card subtitles (Investor, Broker) */
 export const filtTxt = (F: M.Filters = S.F) => [F.typ === 'all' ? W.filt.allInv : F.typ === 'D' ? W.filt.dom : W.filt.fgn,
-  !F.brk.length ? W.filt.allBrk : F.brk.length <= 2 ? F.brk.join(', ') : W.filt.brks(F.brk.length)].join(' · ');
+  !F.brk.length ? W.filt.allBrk : F.bcl ? pickSummary(M.brkPick(F)) : F.brk.length <= 2 ? F.brk.join(', ') : W.filt.brks(F.brk.length)].join(' · ');
 export const isDef = (F: M.Filters, k: keyof M.Filters) => (Array.isArray(M.DEF[k]) ? (F[k] as string[]).length === 0 : F[k] === M.DEF[k]);
 /** a new publication or a period change: the views and selections that name dates or rows go */
 export function resetViews() { UI.INVSEL = null; UI.INVT = null }

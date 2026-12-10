@@ -41,7 +41,8 @@ PAGE_FILES = ('model.ts', 'ctx.ts', 'panels.ts', 'cards.ts')     # the page's fi
 PAGE_CONSTANTS = (
     ('PCTL_MIN', 'model.ts', r'export function pctlOwn\([^)]*?min = (\d+)', 'pembanding minimal persentil jendela (p1, p3, p4, b1)'),
     ('PCTL_BASE', 'model.ts', r'export function pctlOwn\([^)]*?back = (\d+)', 'tanggal sebelumnya yang dibandingkan persentil jendela'),
-    ('B3_BASE', 'model.ts', r'export function ownAvgRatio\([^)]*?back = (\d+)', 'jendela sebelumnya untuk "x rata-rata 1 tahun" (b3)'),
+    # b3's history (C1207-F04): panels.ts holds the one value its range check and its ratio both use
+    ('B3_BASE', 'panels.ts', r'export const B3_BACK = (\d+);', 'jendela sebelumnya untuk "x rata-rata 1 tahun" (b3)'),
     ('F5_K_MIN', 'model.ts', r'\(x\.k as number\) >= (\d+)', 'pembeli minimal (k) untuk skor f5'),
     ('F5_GROUPS', 'model.ts', r'const G = (\d+);', 'kelompok k untuk persentil f5'),
     ('FL24_BIG', 'model.ts', r"v >= (\d+) \? 'bigAcc'", 'skor top-3 untuk Big Acc / Big Dist (FL24)'),
@@ -62,11 +63,16 @@ CONSTANTS = (('SCHEMA', 'versi format file'),
              ('NONREG_INDEX', 'indeks parsial baris non-regular Feature 05 (migrasi 20261207_001)'),
              ('Z_WINDOW', 'sesi yang dijumlah z-score'),
              ('Z_BASE', 'pembanding z-score: jumlah 5 sesi pada tanggal sebelumnya'),
-             ('Z_MIN', 'pembanding minimal; kurang dari ini z dan persentil kosong'))
-WORKER_CONSTANTS = (('WINDOW', 'tanggal broker yang dipegang worker (seri harian grup dan rentang Custom)'),
+             ('Z_MIN', 'pembanding minimal; kurang dari ini z dan persentil kosong'),
+             ('PRICE_DIGITS', 'desimal harga dan close leaderboard-nonreg; premi dihitung dari keduanya yang sudah dibulatkan'))
+WORKER_CONSTANTS = (('WINDOW', 'tanggal broker yang dipegang worker bila leaderboard-day tidak membawa `history` (file '
+                               'sejak UD153 membawa NONREG_SESSIONS: seri harian grup dan rentang Custom)'),
+                    ('HISTORY_MAX', 'batas atas `history` yang diterima worker (penjaga memori, sekitar 0,45 MB per tanggal); '
+                                    'batas bawahnya Z_BASE + Z_WINDOW'),
                     ('Z_WINDOW', 'sesi yang dijumlah z-score'), ('Z_BASE', 'pembanding z-score'),
                     ('Z_MIN', 'pembanding minimal'), ('TOP_N', 'broker teratas'),
-                    ('MAX_CODES', 'broker pilihan per grup'), ('LB_CACHE', 'jawaban yang disimpan per jenis'))
+                    ('MAX_CODES', 'broker pilihan per grup'), ('LB_CACHE', 'jawaban yang disimpan (gzip)'),
+                    ('LB_GZIP_LEVEL', 'tingkat gzip jawaban, sekali per jawaban'))
 SHARED = ('Z_WINDOW', 'Z_BASE', 'Z_MIN', 'TOP_N')
 
 

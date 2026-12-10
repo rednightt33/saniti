@@ -8910,7 +8910,7 @@ in its staleness check.
   line 610. Fourth recurrence: a script that moves the pointers by each file's line diff (the one used here, in the
   session's scratchpad) is proposed to the user (M585).
 
-### M616 — IDX Redis pilot: index candles without volume were dropped without a message (2026-12-07; fixed in `96d03663`, before the code was used, not deployed; tested by its author only)
+### M629 — IDX Redis pilot: index candles without volume were dropped without a message (2026-12-07; fixed in `96d03663`, before the code was used, not deployed; tested by its author only)
 
 - **Symptom:** review of the user's package `idx_redis_pilot.zip` (EXEC-IDX-REDIS-PILOT): `candles_from_event` kept a bar
   only with six finite values and a volume of at least 0. A live read of TradingView on 2026-12-07 (BBCA and IHSG, 15m)
@@ -8926,8 +8926,177 @@ in its staleness check.
   (`universe_skipped`); dropped bars are logged (`bar_dropped`). Tests: `apps/idx-redis-worker/test_idx_redis_worker.py`.
 - **Status:** FIXED in `96d03663` on the session branch, not deployed. Tested by its author only (21 tests, a live read
   without Redis).
+- **Number:** written as M616 in the commit messages of `96d03663` and `a73b5841`; renumbered M629 at the merge of `main`
+  (another session took M616 the same day).
 - **Lesson:** a reader of the universe takes per-type shape rules from `Security Type`, as the price crons do, and logs
   every bar it drops.
+### M628 — Terminal Loaders box opened with its last row cut while the price pane was short (2026-12-09; fixed in `9d09ce5c`, on the branch; tested by its author only)
+
+- **Symptom:** the user (2026-12-09, SS): the Loaders box shows 2 of its 3 sellers and a scroll bar on opening ("loaders
+  belum auto fit").
+- **Root cause (verified in code, not reproduced with the user's layout):** a box's default height is its rows' height capped
+  at the room left in the price pane (`apps/edge-bff/terminal/src/app/boxPlace.ts` `capAt`, `paneB - y`, the user's choice of
+  2026-12-07); with Flow panes under the chart the price pane is short and the cap cuts the box to whole rows. **Class:**
+  every Terminal box placed by default (Loaders, Broker Inventory FL52, FL51 and the other boxes of `defaultSpot`).
+- **Solution (UD171):** the cap is the chart area's foot (`H - BOX_M - y`): the box floats over the lower panes when the
+  price pane is shorter than its rows and scrolls only when the chart area has no room. `tests/data/box_place.test.ts`
+  (the chart-area cap; a box taller than the pane's room takes its whole height); the Terminal look check passes.
+- **Status:** FIXED on the branch (`9d09ce5c`), not deployed; tested by its author only.
+
+### M627 — The Broker P&L beta check read a refusal's code from `reason`, which holds the sentence for the person since 2026-12-07 (2026-12-08; fixed in the records commit of the 2026-12-08 deploy)
+
+- **Symptom:** `verification/broker_pnl/beta_check.py` after the beta deploy of `3ee3914e`: "custom of 64 sessions 400 ...:
+  This period holds 64 sessions; one calculation covers at most 63 ..." counted as FAIL (it expects `custom_range_too_long`).
+- **Root cause (verified with a probe):** edge-bff relays a worker refusal with `details.code` (`custom_range_too_long`) and
+  `details.reason` the plain sentence for the person (check C1207 FX-C, on the beta since 2026-12-07); the check still read
+  the code from `reason`. The product is right (the page shows the sentence); the check was not updated with the shape.
+  **Class:** a verification script that reads an answer's shape by hand; the shape's owner changed it and nothing ran the
+  script (it needs the beta and the admin).
+- **Solution:** the check reads `details.code` (else `reason`); rerun: 0 failed.
+- **Status:** FIXED (a verification script; no deploy).
+- **Lesson:** a change of an answer's shape lists the scripts that read it (grep the field) in the same commit.
+
+### M626 — The Broker P&L bundle test refused UD162's class name "Institutional-heavy" as the dropped Client filter (2026-12-08; caught by CI before `main`; fixed in `669eb6e5`, on the beta since 2026-12-08 (`3ee3914e`))
+
+- **Symptom:** CI edge-bff-pages on `cab86e9a`: `apps/edge-bff/broker_pnl/tests/bundle.test.mjs` "no Client filter" failed:
+  the production bundle matched `/Institution|Individual|clientType/`. The records job failed the same run: M624 cited a
+  7-character commit (`scripts/record_status.py` reads 8 to 40).
+- **Root cause (verified):** the UD118 rule looked for the word "Institution" anywhere; the shared picker's class name
+  "Institutional-heavy" contains it. Locally the bundle test is skipped without a production build, and the record test
+  is skipped in a shallow clone, so both ran first in CI.
+- **Solution:** the rule matches the Client filter's word alone (`\bInstitution\b`); the records cite 8-character commits.
+  Both bundle tests (Broker P&L, Leaderboard) run after `npm run build`: 5 and 4 passed.
+- **Status:** FIXED, caught before `main`; on the beta since 2026-12-08 (`3ee3914e`).
+- **Lesson:** after a page change, build the page and run its bundle test before pushing; a word rule matches a word, not a
+  substring.
+
+### M625 — Leaderboard look step L1 fails at 1440, 1280 and 390 px: a figure "−<0.1%" is cut in the tables of windows f1 and f2 (2026-12-08; fixed in `21c48c50`, on the beta since 2026-12-08 (`3ee3914e`); tested by its author only)
+
+- **Symptom:** `node apps/edge-bff/leaderboard/tests/look/check.mjs` (fixture of 860 stocks): L1 "every table ... no figure or
+  header cut" fails with `window f1 f1: cut −<0.1%` (and f2) at the three widths: the cell is 64 px of text in a 61 px column.
+  It fails the same on `179bfb22` with the UD162 Leaderboard change stashed, so UD162 did not cause it.
+- **Root cause (verified by instrumenting `fit`):** `pct()` (`apps/edge-bff/leaderboard/src/fmt.ts:25`) writes a small
+  non-zero change as "−<0.1%" with a raw "<" (C1207-D10), which the browser shows as text ("<" before a digit is not a
+  tag). The table sizes its columns from the cells' html (`src/table.ts` fit): it ranks the candidates by their text, and its
+  text rule `/<[^>]*>/g` read "<0.1%</td" as a tag, so the cell ranked as "−", was not among the 3 cells measured, and the
+  column was sized for "−2.9%". (A first guess, that the 400-row sample missed the row, was wrong: the table holds 40 rows.)
+  **Class:** every table that sizes its columns from its cells' html text: the Leaderboard's `fit` and the Broker P&L sizer
+  rows (`broker_pnl/src/app.ts`, the same rule on the text length); every figure with a "<" (`pct`, `times` "<0.001×").
+- **Solution:** `apps/edge-bff/shared/html-text.ts` `htmlText` follows the HTML parser's rule (a tag starts with a letter,
+  "/" or "!") and reads an entity as its character; both tables use it. Tests: `leaderboard/tests/table.test.ts` (four cells,
+  "−<0.1%", "−&lt;0.1%", "&amp;", a comment); look steps L1 at the three widths and R1 pass.
+- **Where it does not apply:** a table whose columns have fixed widths, and text drawn on a canvas.
+- **Status:** FIXED, on the beta since 2026-12-08 (`3ee3914e`); tested by its author only. The fix was approved by the user 2026-12-08
+  ("Benerin L1 saya setuju") and run on the user's word ("Both itu dikerjakan juga dong. di run sekarang. Sblm deploy ke
+  beta ya.").
+- **Lesson:** text taken from html for measuring follows the browser's parsing rules, not a shortcut regex.
+
+### M624 — The broker-pnl-worker image was not covered by the image import check (M405): a new import of model.ts would have stopped the worker at start (2026-12-08; fixed in `95d06b87`, on the beta since 2026-12-08 (`3ee3914e`); tested by its author only)
+
+- **Symptom (found while building UD162, before any commit or deploy):** `apps/edge-bff/broker_pnl/src/model.ts` started
+  importing `apps/edge-bff/shared/broker-picker.ts` (the broker classes of the shared picker). Every test passed, the
+  worker's own suite included, while `node scripts/check_image_imports.mjs apps/broker-pnl-worker/Dockerfile` printed
+  `MISSING apps/edge-bff/shared/broker-picker.ts: not copied into the image`: the deployed worker would have stopped at
+  start with ERR_MODULE_NOT_FOUND, as the screener-worker did in M405.
+- **Root cause (verified):** M405 wrote a checker derived from each Dockerfile (`scripts/check_image_imports.mjs`), but ran
+  it only from the two services' own suites (`apps/screener-worker/tests/image-imports.test.ts`,
+  `apps/backtest-worker/tests/image-imports.test.ts`). The broker-pnl-worker, built later on the same pattern (a fixed list
+  of COPY lines of `apps/edge-bff` files, `apps/broker-pnl-worker/Dockerfile:17-28`), got no such test: the list of
+  services the check covered was kept by hand, one test file per service. **Class:** every Node service image built from
+  hand-kept COPY lines (today backtest-worker, screener-worker, broker-pnl-worker; any new worker) loses a module when a
+  shared file it loads gains an import; a check run per service misses the service nobody added it to.
+- **Solution:** `scripts/tests/test_image_imports.py` derives the services from the Dockerfiles (every `apps/*/Dockerfile`
+  whose CMD or ENTRYPOINT runs node on a module of the repository) and runs the checker on each; CI runs it
+  (`.github/workflows/backend-tests.yml`, job railway-cli-scope, with Node 22). The worker image copies
+  `shared/broker-picker.ts` (the module is plain TypeScript: its look, `broker-picker.css`, is imported by each page entry,
+  not by the module, so Node never loads a stylesheet).
+- **Where it does not apply:** the Python services and the edge-bff image (whole folders copied: `COPY shared /build/shared`),
+  and an image that loads a module only through a computed path (the checker follows literal imports).
+- **Status:** FIXED (`95d06b87`), on the beta since 2026-12-08 (`3ee3914e`): the worker image starts (`2828d612` SUCCESS); tested by its author only.
+- **Lesson:** a guard that covers "every X" derives the X from the repository; a list of the X kept by hand (one test file per
+  service) misses the next one.
+
+### M623 — Broker P&L stock window: a large sale of lots bought before the period start shows nothing in "Brokers x last 10 sessions" (2026-12-08; fixed in `9e17ccc2`, on the beta since 2026-12-08 (`3ee3914e`); tested by its author only)
+
+- **Symptom:** the user (2026-12-08, SS): BB-F on 30 Oct, the cell's card says "Net traded -461K @ 919", "Change in lots held 0", "Lots held that day 0", and the table's cell is empty.
+- **Root cause (verified in code):** the cell and the card's first line are the change in lots held (`apps/edge-bff/broker_pnl/src/windows.ts:504`, `invS[i] - invS[i-1]`); the walk holds only lots bought from the period start and a sell beyond them moves nothing (`feature_09_walk_step`, `m := least(q, inv)`, migration 20261207_120; the page's walk the same, CONTRACT section 4). BB-F held 0 of the period's lots on 30 Oct, so its 461K sale changed nothing. The figures are as designed; the table hides a large trade. **Class:** every view of a broker-side built on lots held (this table, the lots pane) is silent on trades of lots bought before the period start.
+- **Solution (UD164, the user: "lebih baik ini menampilakn jumlah lot yang di transaksikan"):** a cell shows the net lots traded that session; the rows add every broker-side that traded in those sessions; the subtitle says "Net lots traded per session". Look step CK11 compares each traded cell with its card.
+- **Status:** FIXED (`9e17ccc2`), on the beta since 2026-12-08 (`3ee3914e`); tested by its author only.
+
+### M622 — The shared file downloader does not retry a bucket 408: one timed-out file fails a whole refresh (2026-12-07; open, a proposal to the user)
+
+- **Symptom:** the beta deploy of 2026-12-07 (`44c152be`, broker-pnl-worker at start): `leaderboard_refresh_failed` at 18:18:11 (`broker-2026-03-17`) and 18:20:16 (`broker-2026-06-26`), and the Broker P&L `refresh_failed` at 18:18:12 (`broker-2026-04-01`), each "the bucket refused the presigned URL (408)". Each try read hundreds of broker day files (the Leaderboard 312, Broker P&L 204, two threads at once); one 408 failed the whole try, and the worker loaded only on its next tries (Broker P&L 18:20:22, the Leaderboard 18:23:22, 312 days, 175 MB). No user saw a failure: the beta's pages answer "not ready" until the first load.
+- **Root cause (verified, `apps/backtest-worker/src/terminal.ts:396-415` `TerminalClient.http`):** only network errors and 5xx are retried; every status under 500 is final, a 408 Request Timeout (the bucket's "try again") included. **Class:** a transient 4xx (408, and 429 Too Many Requests) treated as a final answer by the one downloader of backtest-worker, broker-pnl-worker (its day, price and Leaderboard threads) and screener-worker, so a refresh or a run of many files fails on one transient refusal and starts again from the first file. Suspected (not verified): the two start-up threads reading 516 files together make the bucket time out; the previous worker deploy's logs are no longer readable to compare.
+- **Solution (proposed, not built: it changes three services and needs the user's go and a deploy):** retry 408 and 429 as a 5xx is retried (backoff, `Retry-After` honoured), in `TerminalClient.http` alone, with a test that a 408 then 200 succeeds and a 403 or 404 is still final; optionally the worker's two start-up loads one after the other.
+- **Status:** OPEN; asked of the user 2026-12-07 with the deploy report.
+- **Lesson:** a downloader's retry rule names the transient statuses (network, 5xx, 408, 429), not "status >= 500" alone.
+
+### M621 — broker-pnl-worker held about 140 MB of answer caches that never expired (0.49 GB idle) (2026-12-07; fixed in `08bcf1ef`, on the beta since 2026-12-07 (`c1effbf8`); tested by its author only)
+
+- **Symptom:** the user (2026-12-07): "untuk PNL worker, saya cek RAM stuck di 500MB... apakah ini intended meski tidak ada yang pakai?". The beta's broker-pnl-worker stayed about 0.49 GB with no one on the pages.
+- **Root cause (verified, `apps/broker-pnl-worker/src/server.ts` and `src/publication.ts` at `ccbbb479`):** the Broker P&L data (about 270 MB) and the Leaderboard's broker days (about 85 MB) are held by design; on top, four least-recently-used caches (aggregates, Custom answers, Leaderboard groups, older broker days) kept every entry until a newer one pushed it out, so the last answers asked stayed in memory forever, about 140 MB. **Class:** a cache bounded by count only, never by idle time, in a long-running service.
+- **Solution (UD159, the user: "7 Kadaluarsa sendiri", option A):** `Lru.sweep(idle)` and `OldDays.sweep(idle)` drop an entry unused for `CACHE_IDLE_MS` (10 minutes); one timer every minute (`SWEEP_MS`, unref'd, cleared on close) sweeps the four and logs `cache_swept` with the entries dropped and the process RSS. Expected idle about 350 MB (INFERENCE from the parts above; to be read on the beta after the deploy). Test: `apps/broker-pnl-worker/tests/cache_sweep.test.ts` (an entry used within the idle time stays, one idle longer goes; the old broker days the same).
+- **Status:** FIXED (`08bcf1ef`), on the beta since 2026-12-07 (`c1effbf8`), not on the live site; tested by its author only.
+- **Measured after the deploy (2026-12-08; Railway memory of the service and the worker's own logs):** the caches do expire
+  (`cache_swept` 18:48 UTC: 2 entries, process rss 392 MB), but the service stays at **505-511 MB** from 18:40 to 03:20 UTC
+  with no use at all (it was 490-498 MB before the deploy). The "about 140 MB of caches" and the expected "about 350 MB" of
+  the root cause above were an inference that did not hold: the caches held little. What stays is data held by design,
+  loaded at start (`server.ts:358` starts both refreshers) and after each publication, never released while the worker
+  runs (`publication.ts:235` `this.held`, `leaderboard.ts` `LbRefresher.held`): the Leaderboard's 312 broker days 175 MB
+  (log `leaderboard_refresh` bytes 175,112,432), Broker P&L's days 88.5 MB (`memory_bytes`) and snapshot 23.2 MB
+  (`snapshot_bytes`) and the closes (1.49 M price rows); then Node itself and the memory the allocator kept after the
+  loads (process rss 391-455 MB in total), and about 50-110 MB the container counts beyond the process. Flat, not
+  growing: not a leak. Lowering it is a design choice, asked as UD161.
+- **Lesson:** every cache of a long-running service has an idle expiry as well as a size cap; the size cap alone keeps the last answers for ever.
+
+### M620 — Edge-bff re-parsed and re-gzipped every private worker answer on its event loop (Leaderboard groups, Broker P&L Custom) (2026-12-07; fixed in `8db6300b`, on the beta since 2026-12-07 (`c1effbf8`); tested by its author only)
+
+- **Symptom:** check C1207 (C1207-C01, D03; FX-E's measurement): 20 different Leaderboard group asks at once took 2.3-5 s (budget 2 s) and one run refused 9 of 20 with a "plan limit" text; a Broker P&L Custom answer (25-30 MB JSON) took 2.2-3.0 s even from the worker's cache.
+- **Root cause (verified):** `apps/edge-bff/app/client.py`/`pages.py`: every 1-3 MB (and 25-30 MB) answer was parsed, filtered by public_data, written and gzipped again on the event loop (0.2-0.35 s each), so concurrent answers queued behind each other; a full worker queue (429 busy) was relayed as LIMIT_REACHED. **Class:** a relay that rebuilds a large trusted answer instead of passing its bytes.
+- **Solution:** the worker compresses each answer once (`packed.ts`); edge-bff checks the bytes without parsing (`public_bytes`, in a thread, remembered by digest) and forwards them; a full queue is `429 BUSY` with its wait. Local timings: 20 owners 3.2-4.6 s -> 1.47-1.82 s, a cached Custom 1.31-1.54 s -> 79-101 ms.
+- **Status:** FIXED (`8db6300b`), on the beta since 2026-12-07 (`c1effbf8`), not on the live site; tested by its author only.
+- **Lesson:** a relay of a large answer forwards its bytes after a byte-level check; it never re-parses and re-compresses on the event loop.
+
+### M619 — Leaderboard: the expand-window tables drew only the first ~31 rows below about 900 px; scrolling showed an empty panel (2026-12-07; fixed in `57faca31`, on the beta since 2026-12-07 (`c1effbf8`); tested by its author only)
+
+- **Symptom:** check C1207 (C1207-F01, high): at 390 and 800 px the b2-b6 window tables showed ~31 rows, the rest blank on scroll; sorting took 150 ms to 1.1 s.
+- **Root cause (verified):** `leaderboard.css` narrow block: `.fw-r .fw-tab{flex:1}` beat `height:520px`, so the table box grew to its full height and never scrolled, while `table.ts` paint() redrew only on the box's own scroll. **Class:** row windowing that assumes its own box is what scrolls.
+- **Solution:** `flex:none` in the narrow block; `table.ts` viewRows draws the rows of the part on screen and redraws on a scroll anywhere above it; every window of the three tabs and the cards; focus kept on repaint (C1207-D04/E03/F05).
+- **Status:** FIXED (`57faca31`), on the beta since 2026-12-07 (`c1effbf8`), not on the live site; tested by its author only.
+- **Lesson:** a windowed list computes its visible rows from the viewport, not from the scroll of one assumed box.
+
+### M618 — Leaderboard: the sp-net/sp-cons window chart drew the window group's series on the page group's dates (2026-12-07; fixed in `450a4f78`, on the beta since 2026-12-07 (`c1effbf8`); tested by its author only)
+
+- **Symptom:** check C1207 (C1207-E01, high): with the page on Foreign/all and the window on Chosen brokers, the axis started 14 Sep instead of 14 Aug, 60 bars on 41 dates, the price line on the wrong dates.
+- **Root cause (verified):** `windows.ts:227` called `C.group().daily()` (the page group, 281 dates) while the series came from `dayFigs(WS.who)` (the worker group, 300 dates); dayFigs swapped S.who and restored it before the chart ran. **Class:** a window index taken from one date list and used on another.
+- **Solution:** `ctx.group(w)` takes the group as an argument (no swap); every figure carries its own dates and every window is found on its own series' dates (`model.winOn`, `ctx.winOf`); the same mechanism fixed in the 10D/Custom net, p4 percentile, sector sums, the sector window, b6 Custom and the p6 cells.
+- **Status:** FIXED (`450a4f78`), on the beta since 2026-12-07 (`c1effbf8`), not on the live site; tested by its author only.
+- **Lesson:** a series always travels with its own date axis; no index crosses date lists.
+
+### M617 — Broker basis: a split whose broker lots changed basis more than 21 days before its ex date was read as "same" (PBSA Nego price 2x, premium +107%) (2026-12-07; fixed in `9127bb03`, on the beta since 2026-12-07 (`c1effbf8`); tested by its author only)
+
+- **Symptom:** check C1207 (C1207-B01, high): PBSA's 39-40 Nego rows before 2026-09-01 (Rp 254.6-255.4 bn) priced about 2x the close, premium +67% to +167% (median +107.5%).
+- **Root cause (verified):** `apps/terminal-publisher/publisher.py` broker_basis read only the sessions 21 days around the ex date (lines 279, 385-392), so it assumed the broker lots change basis on the ex date; PBSA's lots changed on 2026-09-01, 30 sessions before its ex date 2026-10-14. **Class:** the broker data changes basis on a session that is not the ex date; every reader of the basis (Leaderboard, Broker P&L, Backtest, Screener, the Telegram report) inherits it.
+- **Solution:** `broker_step` finds the session from the data (Regular VWAP / close stepping by the factor, splits, reverse splits, bonus and stock dividends >= 10%, back to the previous action, at most 730 days) and writes a basis row of its own (status terms, step_of the ex date); readers unchanged. Over 235 actions since 2021 only PBSA changes. Migration 20261207_021 (catalog text) not applied yet.
+- **Status:** FIXED (`9127bb03`), on the beta since 2026-12-07 (`c1effbf8`), not on the live site; tested by its author only.
+- **Lesson:** a basis change is located in the data, never assumed at a calendar date.
+
+### M616 — CI red at `3d7b8226` (main): SCREENER_ONBOARDING.md's line pointers moved by the Leaderboard code (2026-12-07; fixed in `9dc2f9f0`, on `main` (a document: no service runs it); tested by its author only)
+
+- **Symptom:** the workflow "Backtest look-ahead gate", job screener-worker, failed at `3d7b8226` (run `47775825297`):
+  `onboarding_pointers.test.ts` "every line pointer of SCREENER_ONBOARDING.md names one file, existing lines, and the symbol
+  written next to it on its first line": 27 pointers into `apps/terminal-publisher/publisher.py`,
+  `apps/terminal-api/app/main.py`, `bucket.py` and `apps/edge-bff/app/main.py` named lines that no longer held their symbol.
+- **Root cause (verified):** the Leaderboard commits added lines to those four files (the `leaderboard` page family, its
+  routes and the publisher hook), so every pointer below the inserted lines shifted. The pointer test runs only in the
+  screener-worker suite on CI; the agents' targeted runs (publisher, terminal-api, edge-bff, page) did not include it.
+  **Class:** a document that cites line numbers of shared files that another feature edits.
+- **Solution:** each pointer remapped through `git diff -U0 11928b78 HEAD` of its file (the old line to the new line), not by
+  searching the symbol; the test passes (2 of 2). The edit is a document only: no service deployed from it.
+- **Status:** FIXED on `main` (`9dc2f9f0`; a document, no service deployed from it); tested by its author only.
+- **Lesson:** a change to a file that SCREENER_ONBOARDING.md cites (publisher.py, terminal-api main.py and bucket.py,
+  edge-bff main.py) runs `onboarding_pointers.test.ts` (screener-worker, with `--import ../backtest-worker/loader/register.mjs`)
+  before the push to `main`.
 
 ### M615 — Terminal: FL23's first and sixth broker lines drew in the same colour (2026-12-07; fixed in `888d53ca`, on the beta since 2026-12-07 (`11928b78`); tested by its author only)
 

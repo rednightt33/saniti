@@ -62,6 +62,9 @@ def broken(change):
     (lambda d: d['criteria'][0].update(logic='some'), ['logic must be "all" or "any"']),
     (lambda d: d['criteria'][0].pop('why'), ['must be an object with exactly']),
     (lambda d: d['figures'][0].update(unit='percent'), ["unknown unit 'percent'"]),
+    # UD152: reads_group_net is optional and true or false; any other key of a figure is a mistake
+    (lambda d: d['figures'][0].update(reads_group_net='yes'), ["(net_share) has reads_group_net 'yes'", 'true or false']),
+    (lambda d: d['figures'][1].update(group=True), ['must be an object with id, unit and means (and reads_group_net, optional)']),
     (lambda d: d['criteria'][2]['when'].append({'figure': 'held_sides', 'op': '>=', 'param': 'min_up'}), ['two units']),
 ])
 def test_a_mistake_in_the_file_stops_the_load_naming_the_criterion_and_the_fix(change, words):
@@ -69,6 +72,13 @@ def test_a_mistake_in_the_file_stops_the_load_naming_the_criterion_and_the_fix(c
     assert message.startswith('test.json: ')
     for w in words:
         assert w in message, (w, message)
+
+
+def test_the_figures_that_read_the_groups_net_are_marked_and_served_as_written():
+    # UD152: the page switches a criterion off at the whole group by this mark alone (broker_pnl/src/model.ts accOff)
+    marked = [f['id'] for f in pnl_criteria.CURRENT.figures if f.get('reads_group_net') is True]
+    assert marked == ['net_share', 'up_share', 'corr', 'cost_distance']
+    assert all('reads_group_net' not in f for f in pnl_criteria.CURRENT.figures if f['id'] not in marked)
 
 
 def test_a_new_criterion_over_listed_figures_and_a_changed_number_need_no_code():

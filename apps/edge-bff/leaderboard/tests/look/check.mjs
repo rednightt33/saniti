@@ -5,7 +5,9 @@
    drawn or waiting with its reason, the tabs (click and arrow keys), the expand windows (open, Escape, ×, the backdrop, the
    focus back), sort, search, selection marked in place, Open in Terminal, the pickers, the worker's group and its
    absence, the approved windows of sp-net and sp-cons, no sideways scroll, no console error, and the PAGE_PERFORMANCE
-   guards (a view change ≤ 100 ms, a filter the page holds ≤ 250 ms, a worker filter ≤ 1 s; node identity on a selection).
+   guards (a view change ≤ 100 ms, a filter the page holds ≤ 250 ms, a worker filter ≤ 1 s; node identity on a selection);
+   check C1207's tables (K1-K3 the keyboard in the windows and the filter bar, L1 every table's widths, marks and fades at
+   1440, 1280 and 390, R1 every window's rows at 390 and 800 px).
 
    Usage: npm run build && node tests/look/check.mjs   (CHECK_ONLY=<regex> runs the matching steps; SHOTS=<dir> saves
    screenshots; LB_FILES=<dir> the real leaderboard files). Uses the preinstalled Playwright (PLAYWRIGHT_MODULE_DIR, else
@@ -31,11 +33,11 @@ let ctx, page, errs = [], expected = [];
 const set = q => fetch(`${ORIGIN}/__set?${q}`).then(r => r.json());
 async function open(w = 1440, theme = 'light', o = {}) {
   await ctx?.close();
-  await set('fail=0&worker=1&slow=0&nonreg=1&daily=1');
+  await set('fail=0&worker=1&slow=0&nonreg=1&daily=1&reason=0');
   if (o.set) await set(o.set);
   ctx = await browser.newContext({ viewport: { width: w >= 1000 ? w - 56 : w, height: w >= 1000 ? 900 : 844 }, deviceScaleFactor: 1 });
   await ctx.addInitScript(t => { try { localStorage.setItem('edge-auth-monitor-theme', t) } catch {} }, theme);
-  page = await ctx.newPage(); errs = []; expected = o.expect503 ? [/status of 503/] : [];
+  page = await ctx.newPage(); errs = []; expected = [...(o.expect503 ? [/status of 503/] : []), ...(o.expect400 ? [/status of 400/] : [])];
   page.on('console', m => { if (m.type() === 'error' && !expected.some(x => x.test(m.text()))) errs.push(m.text()) });
   page.on('pageerror', e => errs.push(e.message));
   await page.goto(BASE, { waitUntil: 'load' });
@@ -60,7 +62,7 @@ const cards = () => page.locator('#tp .lbcard').evaluateAll(cs => cs.map(c => ({
 const WAIT = /Waiting for data/;
 /** b3 compares a window with the stock's own year: with a non-regular file shorter than a year and a window (the data
     agent's sample holds 60 broker dates; production 312) it waits, naming the history (D-20), and that is its right state */
-const shortHistory = (id, t) => id === 'b3' && /history: the non-regular rows start/.test(t);
+const shortHistory = (id, t) => id === 'b3' && /compares a window with the stock's previous 252 windows/.test(t);
 
 /* ---------- P: the panels ---------- */
 for (const [w, theme] of [[1440, 'light'], [1280, 'dark']]) {
@@ -167,7 +169,7 @@ await step('W5 b4 and b5 windows: every column, one row per stock, day and board
   await page.keyboard.press('Escape'); await settle(200);
   await page.click('#card-b5 .fwx'); await settle(800);
   const h5 = await page.locator('.fw-r thead th').evaluateAll(t => t.map(x => x.childNodes[0].textContent.trim()));
-  must(JSON.stringify(h5) === JSON.stringify(['Ticker', 'Premium / discount', 'Avg price', 'Close', 'Value', 'Daily value', 'Value ÷ daily']), JSON.stringify(h5));
+  must(JSON.stringify(h5) === JSON.stringify(['Ticker', 'Premium / discount', 'Avg price', 'Close 9 Nov', 'Value', 'Daily value', 'Value ÷ daily']), JSON.stringify(h5));
 });
 
 /* ---------- S: sort, search, selection ---------- */
@@ -231,9 +233,9 @@ await step('F1 filters the page holds redraw within 250 ms (Liquidity, Investor,
   console.log(`  filter ms: ${ms.map(x => x.toFixed(0)).join(', ')}`);
   must(ms.every(x => x <= 250), `filters ${ms.map(x => x.toFixed(0)).join(', ')} ms`);
 });
-await step('F2 a broker class is a worker group: pending at once, figures within 1 s; Investor All needs a class first', async () => {
+await step('F2 a broker class is a worker group: pending at once, figures within 1 s; Investor type is Foreign | Domestic (UD162: no All)', async () => {
   await open(); await tab('who');
-  must(await page.locator('.tb [data-f=inv] [data-v=all]').isDisabled(), 'All is offered with all brokers and classes');
+  must(!(await count('.tb [data-f=inv] [data-v=all]')) && await count('.tb [data-f=inv] [data-v=F].on') === 1, 'Investor type offers All, or Foreign is not pressed');
   const before = (await set('')).asks.group;
   const ms = await page.evaluate(async () => {
     const t0 = performance.now(); document.querySelector('.tb [data-f=cls] [data-v=inst]').click();
@@ -243,7 +245,7 @@ await step('F2 a broker class is a worker group: pending at once, figures within
   must(ms <= 1000, `group ${ms.toFixed(0)} ms`);
   must((await set('')).asks.group === before + 1, 'the worker was not asked once');
   must(/institutional-heavy brokers only/i.test(await text('#card-p1 .ttl-s')), await text('#card-p1 .ttl-s'));
-  must(!(await page.locator('.tb [data-f=inv] [data-v=all]').isDisabled()), 'All stays off with a class');
+  must(await count('.tb [data-f=inv] [data-v=F].on') === 1 && !(await count('.tb [data-f=inv] button[disabled]')), 'a class changed or greyed the Investor type');
 });
 await step('F3 without the worker, the group and Custom panels wait with the reason; the others keep drawing', async () => {
   await open(1440, 'light', { set: 'worker=0', expect503: true });
@@ -302,17 +304,41 @@ await step('F5 the Universe picker: a sector applies everywhere, Apply is off wh
   must((await text('#unib')).includes(lab.trim()), `the button does not name ${lab}`);
   must(await count('.pk') === 0, 'the dialog stayed');
 });
-await step('F6 the Brokers picker: Chosen +n asks the worker for that group', async () => {
+await step('F6 Broker: Chosen opens the shared picker (UD162): one broker Foreign, another Domestic, asks the worker for that mixed group', async () => {
   await open(); await tab('who');
+  must(/Investor type/.test(await text('.tb')) && await count('.tb [data-f=inv] button') === 2 && !(await count('.tb [data-f=inv] [data-v=all]')), 'Investor type is not Foreign | Domestic');
   await page.click('.tb [data-f=brk] [data-v=sel]'); await settle(300);
-  const codes = await page.locator('.pk .pk-r input').evaluateAll(i => i.slice(0, 2).map(x => x.value));
-  for (const c of codes) await page.check(`.pk .pk-r input[value="${c}"]`);
-  must(/Added brokers · 2/.test(await text('.pk .pk-an')), await text('.pk .pk-an'));
+  must(await count('.bpk') === 1 && await count('.bpk .bpk-c') === 5, 'no shared picker, or not None plus the four class chips (UD165 a)');
+  const codes = await page.locator('.bpk .bpk-r').evaluateAll(r => r.slice(0, 2).map(x => x.dataset.code));
+  await page.click(`.bpk .bpk-sd[data-code="${codes[0]}"][data-s="F"]`); await page.click(`.bpk .bpk-sd[data-code="${codes[1]}"][data-s="D"]`); await settle(100);
+  must(/2 brokers chosen/.test(await text('.bpk .bpk-sel')), await text('.bpk .bpk-sel'));
+  if (SHOTS) await page.screenshot({ path: join(SHOTS, 'F6-picker.png') });
   const before = (await set('')).asks.group;
-  await page.click('.pk [data-apply]'); await settle(1200);
-  must(/Chosen \+2/.test(await text('.tb [data-f=brk]')), await text('.tb [data-f=brk]'));
+  await page.click('.bpk [data-apply]'); await settle(1200);
+  must(/Chosen · /.test(await text('.tb [data-f=brk]')), await text('.tb [data-f=brk]'));
+  must(await count('.tb [data-f=inv] button[disabled]') === 2, 'Investor type is not greyed while Broker is Chosen');
   must((await set('')).asks.group === before + 1, 'no worker ask');
   must(!WAIT.test(await text('#card-p4 [data-body]')), 'the group did not draw');
+  if (SHOTS) await page.screenshot({ path: join(SHOTS, 'F6-chosen.png') });
+  await page.click('.tb [data-f=brk] [data-v=all]'); await settle(800);
+  must(await count('.tb [data-f=inv] button[disabled]') === 0 && await count('.tb [data-f=inv] .on') === 1, 'All did not give Investor type back');
+});
+
+await step('F6b UD165 a: a class from the Chosen box with Domestic + Foreign asks that class for every investor; Broker class stays All; a toolbar class leaves it', async () => {
+  await open(); await tab('who');
+  await page.click('.tb [data-f=brk] [data-v=sel]'); await settle(300);
+  await page.click('.bpk .bpk-c[data-cls="niche"]'); await settle(100);
+  must(/Niche brokers/.test(await text('.bpk .bpk-sel')) && await count('.bpk .bpk-card [data-cs][aria-pressed="true"]') === 2, 'the class card does not hold both investor types');
+  if (SHOTS) await page.screenshot({ path: join(SHOTS, 'F6b-class.png') });
+  const before = (await set('')).asks.group;
+  await page.click('.bpk [data-apply]'); await settle(1200);
+  must(/Chosen · Niche · Domestic \+ Foreign/.test(await text('.tb [data-f=brk]')), await text('.tb [data-f=brk]'));
+  must(await count('.tb [data-f=cls] [data-v=all].on') === 1, 'the toolbar\'s Broker class is not All while the box holds a class');
+  must((await set('')).asks.group === before + 1, 'no worker ask');
+  must(/All investors · niche brokers only/i.test(await text('#card-p1 .ttl-s')), await text('#card-p1 .ttl-s'));
+  if (SHOTS) await page.screenshot({ path: join(SHOTS, 'F6b-chosen.png') });
+  await page.click('.tb [data-f=cls] [data-v=inst]'); await settle(1000);
+  must(await count('.tb [data-f=brk] [data-v=all].on') === 1 && /^Chosen$/.test((await text('.tb [data-f=brk] [data-v=sel]')).trim()), 'a toolbar class did not leave the box\'s class');
 });
 
 await step('F7 a tab switch draws its cards within 250 ms once its data is in (the prototype: 119 ms the first time)', async () => {
@@ -323,6 +349,101 @@ await step('F7 a tab switch draws its cards within 250 ms once its data is in (t
   must(ms.every(x => x <= 250), `tab switch ${ms.map(x => x.toFixed(0)).join(', ')} ms`);
 });
 
+/* ---------- C: check C1207 (the fixes of FX-B, proved in the browser) ---------- */
+const hoverAt = async (sel, fx = 0.5, fy = 0.45) => { const b = await page.locator(sel).boundingBox(); await page.mouse.move(b.x + b.width * fx, b.y + b.height * fy); await settle(150) };
+await step('C1 the per-session charts hover and zoom (E02): p1, b1, the sp-net and b4 windows', async () => {
+  await open(); await tab('who');
+  await hoverAt('#ss-p1 svg');
+  must(!(await page.locator('#ss-p1 .ctip').isHidden()) && /\w{3} \d+ \w{3}/.test(await text('#ss-p1 .ctip')), 'p1: no tooltip on hover');
+  // UD167 (the user 2026-12-09): a horizontal line and the value chips on the Y axes join the date's line and chip
+  must(await count('#ss-p1 svg .axh line') === 2 && await count('#ss-p1 svg .axh .axc') >= 2, 'p1: no crosshair, date chip or Y value chip');
+  must(await page.evaluate(() => [...document.querySelectorAll('#ss-p1 svg .axh .axc')].some(t => t.getAttribute('text-anchor') === 'end' && /Rp|T|B|M|0/.test(t.textContent))), 'p1: no value chip on the left axis');
+  const x0 = await page.locator('#ss-p1 text[data-ax=x]').allTextContents();
+  await page.mouse.wheel(0, -400); await settle(300);
+  must(!(await page.locator('#ss-p1 .zrs').isHidden()), 'p1: the wheel did not zoom (no Reset zoom)');
+  must(JSON.stringify(await page.locator('#ss-p1 text[data-ax=x]').allTextContents()) !== JSON.stringify(x0), 'p1: the dates did not change');
+  await page.click('#ss-p1 .zrs'); await settle(200);
+  must(JSON.stringify(await page.locator('#ss-p1 text[data-ax=x]').allTextContents()) === JSON.stringify(x0), 'p1: Reset zoom did not return');
+  await page.click('#card-spnet .fwx'); await settle(900);
+  await hoverAt('#wsp svg'); must(!(await page.locator('#wsp .ctip').isHidden()), 'sp-net window: no tooltip');
+  await page.keyboard.press('Escape'); await tab('blk');
+  await hoverAt('#ss-b1 svg', 0.7); must(/Nego/.test(await text('#ss-b1 .ctip')), 'b1: no tooltip');
+  await page.click('#card-b4 .fwx'); await settle(900);
+  await hoverAt('#wnr svg'); must(/Close/.test(await text('#wnr .ctip')), 'b4 window: no tooltip');
+});
+await step('C2 a window on another broker group draws that group\'s dates (E01): 60 bars inside the plot', async () => {
+  await open(); await tab('who'); await page.click('#card-spnet .fwx'); await settle(900);
+  const ax0 = await page.locator('#wsp text[data-ax=x]').allTextContents();
+  await page.click('.fw-k [data-ws=brk] [data-v=sel]'); await settle(300);
+  const codes = await page.locator('.bpk .bpk-r').evaluateAll(r => r.slice(0, 2).map(x => x.dataset.code));
+  for (const c of codes) await page.click(`.bpk .bpk-nm[data-both="${c}"]`);
+  await page.click('.bpk [data-apply]'); await settle(1200);
+  must(/Chosen brokers/.test(await text('.fw-s')), 'the window did not take the Chosen group');
+  const ax1 = await page.locator('#wsp text[data-ax=x]').allTextContents();
+  must(JSON.stringify(ax1) === JSON.stringify(ax0), `the dates moved: ${ax0} -> ${ax1}`);
+  const g = await page.evaluate(() => { const [L, R] = document.querySelector('#wsp').dataset.plot.split(',').map(Number); const xs = [...document.querySelectorAll('#wsp svg rect.bup, #wsp svg rect.bdn')].map(r => +r.getAttribute('x') + +r.getAttribute('width')); return { L, R, max: Math.max(...xs), min: Math.min(...xs) } });
+  must(g.max <= g.R + 0.5 && g.max > g.L + (g.R - g.L) * 0.9, `bars do not fill the plot: ${JSON.stringify(g)}`);
+});
+await step('C3 sp-cons: the band label above the bars (E06), the order marked on the headers, a class window (E08)', async () => {
+  await open(); await tab('who'); await page.click('#card-spcons .fwx'); await settle(900);
+  const b = await page.evaluate(() => ({ t: +document.querySelector('#wsp text.bandl')?.getAttribute('y'), r: +document.querySelector('#wsp rect.band')?.getAttribute('y') }));
+  must(b.t > 0 && b.t < b.r, `the band label is not above the plot ${JSON.stringify(b)}`);
+  must((await page.locator('.fw-r th.on').evaluateAll(t => t.map(x => x.dataset.k))).join() === 'b20,n20', 'Most buy days is not marked on the headers');
+  await page.click('.fw-k [data-ws=sort] [data-v=d20]'); await settle(400);
+  must((await page.locator('.fw-r th.on').evaluateAll(t => t.map(x => x.dataset.k))).join() === 'n20', 'Most accumulation is not marked');
+  await page.keyboard.press('Escape'); await settle(200);
+  await page.click('.tb [data-f=cls] [data-v=inst]'); await settle(1200);
+  await page.click('#card-spcons .fwx'); await settle(900);
+  must(await page.getAttribute('.fw-k [data-ws=cls] [data-v=inst]', 'aria-pressed') === 'true', 'the window does not show its class');
+  await page.click('.fw-k [data-ws=cls] [data-v=all]'); await settle(900);
+  must(/all brokers/.test(await text('.fw-s')), 'the window did not leave the class');
+  await page.keyboard.press('Escape'); await settle(200);
+  must(await page.getAttribute('.tb [data-f=cls] [data-v=inst]', 'aria-pressed') === 'true', 'the page\'s class changed');
+});
+await step('C4 a window search finds any stock of its chart, not only the listed (D11)', async () => {
+  await open(); await page.click('#card-f1 .fwx'); await settle(900);
+  const listed = await page.locator('.fw-r tbody tr[data-t]').evaluateAll(t => t.map(x => x.dataset.t));
+  const t = (await page.locator('#card-f2 .lbr[data-t]').evaluateAll(r => r.map(x => x.dataset.t))).find(x => !listed.includes(x));
+  await page.fill('.fw-r input[type=search]', t); await settle(300);
+  must((await page.locator('.fw-r tbody tr[data-t]').evaluateAll(r => r.map(x => x.dataset.t))).includes(t), `${t} not found`);
+  must(/whole universe/.test(await text('.fw-tn')), await text('.fw-tn'));
+});
+await step('C5 Nego ranges the panels cannot answer say why with the range they can (F03, F04) and a worker refusal its reason (C02)', async () => {
+  await open(1440, 'light', { expect400: true }); await tab('blk');
+  const yr = (await set('')).asks.files['leaderboard-nonreg'] ?? 0;
+  await page.click('#card-b3 [data-w] [data-v=c]'); await settle(300);
+  const min = await page.getAttribute('#card-b3 input[data-cust=from]', 'min');
+  await page.fill('#card-b3 input[data-cust=from]', min); await settle(1500);
+  const b3 = await text('#card-b3 [data-body]');
+  must(/^Not available/.test(b3) && /at the earliest/.test(b3) && await count('#card-b3 [data-retry]') === 0, `b3: ${b3}`);
+  must(((await set('')).asks.files['leaderboard-nonreg'] ?? 0) === yr, 'b3 loaded the year for a range it cannot answer');
+  await page.click('#card-b2 [data-w] [data-v=c]'); await settle(2000);
+  must(/^No share of value for this range/.test(await text('#card-b2 .fnf')) && !/Some fields are not valid/.test(await text('#card-b2')), `b2: ${await text('#card-b2 .fnf')}`);
+  await page.click('#card-b6 [data-w] [data-v=c]'); await settle(1500);
+  must(/Regular foreign net starts/.test(await text('#card-b6 .fnf')), `b6: ${await text('#card-b6 .fnf')}`);
+  await open(1440, 'light', { set: 'reason=1', expect400: true }); await tab('blk');
+  await page.click('#card-b2 [data-w] [data-v=c]'); await settle(300);
+  await page.fill('#card-b2 input[data-cust=from]', min); await settle(2000);
+  must(/Start date: on or after/.test(await text('#card-b2 .fnf')), `b2 with the worker's reason: ${await text('#card-b2 .fnf')}`);
+});
+await step('C6 the b4 and b5 windows draw without overview-stocks (F06)', async () => {
+  await open(); const n0 = (await set('')).asks.files['overview-stocks'] ?? 0;
+  await tab('blk');
+  for (const id of ['b4', 'b5']) { await page.click(`#card-${id} .fwx`); await settle(800); must(await count('#wnr svg path.ln') === 1, `${id}: no close line`); await page.keyboard.press('Escape'); await settle(200) }
+  must(((await set('')).asks.files['overview-stocks'] ?? 0) === n0, 'a Nego window read overview-stocks');
+});
+for (const [w, theme] of [[1280, 'dark'], [390, 'light']]) {
+  await step(`C7 Flow at ${w} ${theme}: axis labels apart (D08), treemap labels inside their tiles (D07), muted dots dim in dark (D06)`, async () => {
+    await open(w, theme);
+    const o = await page.evaluate(() => { const t = [...document.querySelectorAll('#card-f4 svg text[data-ax=x]')].map(x => x.getBoundingClientRect()); let k = 0; for (let i = 1; i < t.length; i++) if (t[i].left < t[i - 1].right) k++; return k });
+    must(o === 0, `${o} x labels of f4 overlap`);
+    const c = await page.evaluate(() => { let k = 0; document.querySelectorAll('svg.tm g.tl').forEach(g => { const r = g.querySelector('rect').getBoundingClientRect(); g.querySelectorAll('text').forEach(t => { const b = t.getBoundingClientRect(); if (b.right > r.right + 0.5 || b.bottom > r.bottom + 0.5) k++ }) }); return k });
+    must(c === 0, `${c} treemap labels pass their tile`);
+    const lum = await page.evaluate(() => { const m = getComputedStyle(document.querySelector('#card-f4 circle.dt.mute')).fill.match(/[\d.]+/g).map(Number); const v = m.slice(-3).map(x => (x > 1 ? x / 255 : x)); return (v[0] + v[1] + v[2]) / 3 });
+    must(theme === 'dark' ? lum < 0.3 : lum > 0.7, `muted dot lightness ${lum.toFixed(2)} in ${theme}`);
+  });
+}
+
 /* ---------- M: a phone ---------- */
 await step('M1 390 px: every tab without sideways scroll, a window fits', async () => {
   await open(390);
@@ -330,6 +451,140 @@ await step('M1 390 px: every tab without sideways scroll, a window fits', async 
   await page.click('#card-b4 .fwx'); await settle(600);
   const fw = await page.evaluate(() => { const b = document.querySelector('.fw').getBoundingClientRect(); return { r: b.right, w: innerWidth } });
   must(fw.r <= fw.w, `the window passes the screen ${JSON.stringify(fw)}`);
+});
+
+/* ---------- K, L, R: check C1207 (2026-12-07): the tables, the windows' keyboard, the filter bar ---------- */
+const tabOf = id => Object.keys(IDS).find(t => IDS[t].includes(id));
+const LONG = ['f4', 'p5', 'p6', 'spnet', 'spcons', 'b3', 'b4', 'b5', 'b6'];
+/** where the focus is: inside the window or not, and a table row's index (its place under the spacer of the rows above) */
+const inWin = () => page.evaluate(() => { const e = document.activeElement, tr = e?.matches?.('tbody tr[data-t]') ? e : null; return { inside: !!e?.closest('.fw'), i: tr ? Math.round((tr.getBoundingClientRect().top - tr.parentElement.getBoundingClientRect().top) / tr.offsetHeight) : null, tag: `${e?.tagName}.${e?.className}` } });
+await step('K1 Tab walks the rows of every long window table and never leaves the window; a far scroll keeps the focus inside (C1207-D04, E03, F05)', async () => {
+  for (const w of [1440, 390]) {
+    await open(w); let cur = 'flow';
+    for (const id of LONG) {
+      const t = tabOf(id); if (t !== cur) { await tab(t); cur = t }
+      await page.click(`#card-${id} .fwx`); await settle(700);
+      await page.focus('.fw .fw-r tbody tr[data-t]');
+      const total = await page.evaluate(() => { const tw = document.querySelector('.fw .fw-r .tw'), sp = [...tw.querySelectorAll('tbody tr.sp')].map(x => x.offsetHeight), rows = tw.querySelectorAll('tbody tr[data-t]'); return Math.round((sp[0] + sp[1]) / rows[0].offsetHeight) + rows.length });
+      let last = 0;
+      for (let k = 1; k <= Math.min(60, total); k++) {                          // past the last row the window's Tab cycle wraps
+        await page.keyboard.press('Tab');
+        const a = await inWin();
+        must(a.inside, `${w} ${id}: Tab ${k} left the window for ${a.tag}`);
+        if (last === total - 1) break;
+        must(a.i !== null && +a.i === last + 1, `${w} ${id}: Tab ${k} went to ${a.tag} (row ${a.i}) after row ${last}`);
+        last = +a.i;
+      }
+      await page.evaluate(() => { const tw = document.querySelector('.fw .fw-r .tw'); tw.scrollTop = tw.scrollHeight });
+      await settle(150);
+      must((await inWin()).inside, `${w} ${id}: a far scroll dropped the focus out of the window`);
+      await page.keyboard.press('Escape'); await settle(200);
+    }
+  }
+});
+await step('K2 a press on the filter bar, a card control, a window control or a picker tick keeps the focus on it (C1207-D05)', async () => {
+  await open();
+  const keep = async (sel, key = 'Enter') => {
+    await page.focus(sel); await page.keyboard.press(key); await settle(400);
+    must(await page.evaluate(s => document.activeElement === document.querySelector(s), sel), `${sel} (${key}): the focus went to ${(await inWin()).tag}`);
+  };
+  await keep('.tb [data-f=inv] [data-v=D]'); await keep('.tb [data-f=gate] [data-v="5000000000"]'); await keep('#card-f2 [data-w] [data-v="5"]');
+  await page.click('#card-f1 .fwx'); await settle(700);
+  await keep('.fw-k [data-w] [data-v="5"]', ' ');
+  await page.keyboard.press('Escape'); await settle(200);
+  await tab('who'); await page.click('#card-spnet .fwx'); await settle(800);
+  await keep('.fw-k [data-ws=inv] [data-v=F]');
+  await page.keyboard.press('Escape'); await settle(200);
+  await page.click('.tb [data-f=brk] [data-v=sel]'); await settle(300);
+  const code = await page.locator('.bpk .bpk-r').nth(1).getAttribute('data-code');
+  await keep(`.bpk .bpk-sd[data-code="${code}"][data-s="F"]`, ' ');             // the shared picker (UD162): a switch keeps the focus
+  await page.keyboard.press('Escape'); await settle(200);
+  await tab('blk'); await keep('.tb [data-f=board] [data-v=nego]'); await keep('.tb [data-f=floor] [data-v="0"]');
+});
+await step('K3 with a window open, Tab from the page body enters the window, and a focus on the page behind comes back into it (C1207-D04)', async () => {
+  await open(); await page.click('#card-f4 .fwx'); await settle(700);
+  for (const key of ['Tab', 'Shift+Tab']) {
+    await page.evaluate(() => (document.activeElement)?.blur());
+    await page.keyboard.press(key);
+    must((await inWin()).inside, `${key} from the body went to ${(await inWin()).tag}`);
+  }
+  await page.evaluate(() => (document.querySelector('#tab-who'))?.focus());          // a focus that lands on the page behind
+  must((await inWin()).inside, `a focus on the page behind stayed there: ${(await inWin()).tag}`);
+});
+/** every table drawn now: cells and headers cut (a name or a sector may be), its mark, its fade, its order marked */
+const tablesLook = () => page.evaluate(() => [...document.querySelectorAll('.tw')].map(tw => tw.parentElement).filter(h => h.offsetParent !== null).map(h => {
+  const tw = h.querySelector('.tw'), ths = [...h.querySelectorAll('thead th')], bad = [];
+  h.querySelectorAll('tbody tr[data-t]').forEach(tr => [...tr.children].forEach((td, i) => { if (!['t', 'ss'].includes(ths[i]?.dataset.k) && td.scrollWidth > td.clientWidth + 1) bad.push(td.textContent.trim()) }));
+  for (const th of ths) {
+    const lb = th.querySelector('.lb') ?? th, ar = th.querySelector('.ar'); if (th.classList.contains('hid')) continue;
+    if (lb.scrollWidth > lb.clientWidth + 1) bad.push(`header ${lb.textContent}`);
+    if (ar?.textContent && ar.getBoundingClientRect().right > th.getBoundingClientRect().right - parseFloat(getComputedStyle(th).paddingRight) + 0.5) bad.push(`mark of ${lb.textContent}`);
+  }
+  const over = tw.scrollWidth > tw.clientWidth + 1, faded = h.classList.contains('xr') || h.classList.contains('xl');
+  const marked = ths.some(th => (th.getAttribute('aria-sort') ?? 'none') !== 'none') || !h.querySelector('.tnote').hidden;
+  return { id: h.closest('[data-p]')?.dataset.p ?? h.closest('.fw')?.dataset.p, bad: bad.slice(0, 4), over, faded, marked };
+}));
+const searchCut = () => page.evaluate(() => [...document.querySelectorAll('input[type=search]')].filter(i => i.offsetParent !== null && i.placeholder).filter(i => { const v = i.value; i.value = i.placeholder; const cut = i.scrollWidth > i.clientWidth + 1; i.value = v; return cut }).map(i => i.placeholder));
+for (const w of [1440, 1280, 390]) {
+  await step(`L1 every table at ${w}: no figure or header cut, a wider table fades on its side, its own order marked, a search placeholder whole (C1207-D01, D02, E04, E07, E08, F09)`, async () => {
+    await open(w);
+    const fails = []; let seen = 0;
+    const look = async where => {
+      for (const x of await tablesLook()) {
+        seen++;
+        if (x.bad.length) fails.push(`${where} ${x.id}: cut ${x.bad.join(' | ')}`);
+        if (x.over && !x.faded) fails.push(`${where} ${x.id}: wider than its box without a fade`);
+        if (!x.marked) fails.push(`${where} ${x.id}: its order is not marked`);
+      }
+      const ph = await searchCut(); if (ph.length) fails.push(`${where}: placeholder cut ${ph.join(', ')}`);
+    };
+    for (const t of ['flow', 'who', 'blk']) {
+      if (t !== 'flow') await tab(t);
+      await look(`${t} cards`);
+      for (const id of IDS[t]) {
+        await page.click(`#card-${id} .fwx`); await settle(700);
+        if (id === 'p2' || id === 'p3') { await page.locator('.fw-l [data-sec]').first().click(); await settle(500) }
+        await look(`window ${id}`);
+        // sorted by two keys: both headers carry a numbered mark, neither cut
+        const hs = page.locator('.fw .fw-r th.sort:not(.l)');
+        if (await hs.count() >= 2) { await hs.nth(0).click(); await hs.nth(1).click(); await settle(150); await look(`window ${id} sorted`) }
+        await page.keyboard.press('Escape'); await settle(150);
+      }
+    }
+    must(seen >= 20 && !fails.length, `${seen} tables; ${fails.slice(0, 6).join('; ')}`);
+  });
+}
+await step('R1 at 390 and 800 px every window table scrolls in its own box: the rows in view are drawn at its top, middle and end, and a sort takes <= 100 ms (C1207-F01)', async () => {
+  const fails = [];
+  for (const w of [390, 800]) {
+    await open(w);
+    for (const t of ['flow', 'who', 'blk']) {
+      if (t !== 'flow') await tab(t);
+      for (const id of IDS[t]) {
+        if (await count(`#card-${id} [data-w] [data-v="20"]`)) { await page.click(`#card-${id} [data-w] [data-v="20"]`); await settle(300) }   // the longest window
+        await page.click(`#card-${id} .fwx`); await settle(700);
+        if (id === 'p2' || id === 'p3') { await page.locator('.fw-l [data-sec]').first().click(); await settle(500) }
+        await page.evaluate(() => document.querySelector('.fw .fw-r .tw').scrollIntoView({ block: 'start' })); await settle(200);
+        for (const where of ['top', 'mid', 'end']) {
+          await page.evaluate(wh => { const tw = document.querySelector('.fw .fw-r .tw'); tw.scrollTop = wh === 'top' ? 0 : wh === 'mid' ? (tw.scrollHeight - tw.clientHeight) / 2 : tw.scrollHeight }, where);
+          await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))); await settle(60);
+          const v = await page.evaluate(() => {
+            const tw = document.querySelector('.fw .fw-r .tw'), r = tw.getBoundingClientRect(), top = Math.max(r.top + 40, 0), bot = Math.min(r.bottom, innerHeight);
+            const rows = [...tw.querySelectorAll('tbody tr[data-t]')], sp = [...tw.querySelectorAll('tbody tr.sp')].map(x => x.offsetHeight), rh = rows[0]?.offsetHeight || 40;
+            const total = Math.round((sp[0] + sp[1]) / rh) + rows.length;
+            return { total, own: tw.scrollHeight > tw.clientHeight + 1, vis: rows.filter(x => { const b = x.getBoundingClientRect(); return b.bottom > top && b.top < bot }).length, need: Math.max(0, Math.min(total, Math.floor((bot - top) / rh))), last: Math.max(-1, ...rows.map(x => Math.round((x.getBoundingClientRect().top - x.parentElement.getBoundingClientRect().top) / rh))) };
+          });
+          if (v.vis < v.need) fails.push(`${w} ${id} ${where}: ${v.vis} rows in view of ${v.need}`);
+          if (where === 'end' && v.last !== v.total - 1) fails.push(`${w} ${id}: the last row drawn is ${v.last} of ${v.total}`);
+          if (where === 'top' && v.total * 40 > 600 && !v.own) fails.push(`${w} ${id}: the table's box grows with its rows`);
+        }
+        const ms = await timed(`() => document.querySelector('.fw .fw-r th.sort:not(.l)').click()`);
+        if (ms > 100) fails.push(`${w} ${id}: sort ${ms.toFixed(0)} ms`);
+        await page.keyboard.press('Escape'); await settle(150);
+      }
+    }
+  }
+  must(!fails.length, fails.slice(0, 6).join('; '));
 });
 
 await ctx?.close(); await browser.close(); local.srv.close();

@@ -72,12 +72,25 @@ def nonreg_rows():
 
 
 CLOSES = {('SMMA', SESSIONS[-1]): 21400.0, ('BMRI', SESSIONS[-1]): 3710.0, ('EFGH', SESSIONS[-12]): 1000.0}
+# the MARKET entity's (IHSG: every security of the broker summary) Nego and Tunai value per date (Feature 06 _INDEX): the
+# stocks' rows plus a warrant's Nego (XYZW-W, no stock row) on the newest date and a fund's Tunai two dates before
+WARRANT_NEGO, FUND_CASH = 3e9, 2e8
+
+
+def market_rows():
+    per = {}
+    for d, t, b, inv, board, bv, *_ in nonreg_rows():
+        per[(d, board)] = per.get((d, board), 0) + bv
+    per[(SESSIONS[-1], 'Nego')] += WARRANT_NEGO
+    per[(SESSIONS[-3], 'Tunai')] = per.get((SESSIONS[-3], 'Tunai'), 0) + FUND_CASH
+    return sorted((d, board, v) for (d, board), v in per.items())
 # the factor multiplies the lots traded before the ex date (Broker P&L factorAt): EFGH's 1:5 split has factor 5 (one old
 # lot is five new lots), so its crossing at 5,000 before the split is 1,000 on the published prices' basis
 BASIS = [['EFGH', SESSIONS[-6], 'STOCK_SPLIT', 5.0, 'terms', SESSIONS[-1]],
          ['WXYZ', SESSIONS[-3], 'RIGHT_ISSUE', 1.0, 'pending', None]]
 INDUSTRY = {'BBCA': 'Banks', 'TLKM': 'Telecommunication Service', 'ZERO': None}   # others: Undefined
-LISTS = [('LQ45', 'LQ45', '2026-11-09', ['BBCA', 'TLKM']), ('IDX30', 'IDX30', '2026-11-09', [])]
+# IDLE: a common stock of the universe without any figure in the files (no broker row, no Feature 01 row, no Nego row)
+LISTS = [('LQ45', 'LQ45', '2026-11-09', ['BBCA', 'IDLE', 'TLKM']), ('IDX30', 'IDX30', '2026-11-09', [])]
 
 
 # EXPLAIN (FORMAT JSON) answers: through the partial index of migration 20261207_001, and without it
@@ -98,6 +111,7 @@ class LbConn(FakeConn):
         self.price_to, self.round, self.size_ok = PRICE_TO, '2026-11-09 13:32:28+00', True
         self.closes = dict(CLOSES)
         self.nonreg_index = True                         # migration 20261207_001 applied and its index valid
+        self.market = market_rows()
         self.lb_calls = []
 
     def _window(self, p):
@@ -118,7 +132,7 @@ class LbConn(FakeConn):
 
     def _rows(self, sql, params):
         self.lb_calls.append((sql, params))
-        stocks = ['ABCD', 'BBCA', 'BMRI', 'EFGH', 'SMMA', 'TLKM', 'ZERO']
+        stocks = ['ABCD', 'BBCA', 'BMRI', 'EFGH', 'IDLE', 'SMMA', 'TLKM', 'ZERO']
         answers = {
             LB.PROBE_SQL: lambda: [(self.size_ok,)],
             LB.BROKER_DATE_SQL: lambda: [(self.sessions[-1] if self.sessions else None,)],
@@ -138,6 +152,7 @@ class LbConn(FakeConn):
             LB.CLOSES_SQL: lambda: [(t, d, self.closes[(t, d)]) for t, d in zip(*params) if (t, d) in self.closes],
             pub.BASIS_SINCE_SQL: lambda: [],
             LB.NONREG_INDEX_SQL: lambda: [(self.nonreg_index,)] if self.nonreg_index is not None else [],
+            LB.MARKET_NONREG_SQL: lambda: [r for r in self.market if params[0] <= r[0] <= params[1]],
             LB.NONREG_PLAN_SQL: lambda: [(json.dumps(INDEX_PLAN if self.nonreg_index else DATE_PLAN),)],
         }
         if sql in answers:
@@ -235,7 +250,10 @@ def test_leaderboard_day_holds_the_flow_figures_of_the_broker_date():
     day = by_name(files)['leaderboard-day']
     assert day['broker_date'] == AS_OF and day['price_date'] == PRICE_TO and day['round'].startswith('2026-11-09')
     assert day['sessions'] == SESSIONS[-20:] and day['windows']['5'] == {'from': SESSIONS[-5], 'to': AS_OF, 'sessions': 5}
-    assert day['stocks']['t'] == ['BBCA', 'TLKM', 'ZERO']        # a stock with figures or a Feature 01 row
+    # a stock with Regular figures (BBCA, TLKM), a Feature 01 row (ZERO) or non-regular rows only (ABCD, BMRI, EFGH, SMMA);
+    # IDLE (a universe stock without any of them) is left out
+    assert day['stocks']['t'] == ['ABCD', 'BBCA', 'BMRI', 'EFGH', 'SMMA', 'TLKM', 'ZERO']
+    assert day['universe'] == ['ABCD', 'BBCA', 'BMRI', 'EFGH', 'IDLE', 'SMMA', 'TLKM', 'ZERO']
     f, conc = stock(day, 'BBCA')
     assert (f['close'], f['r1d'], f['size']) == (5325.0, 2.4, 1900000000000)
     for n, name in ((1, '1d'), (5, '5d'), (20, '1m')):
@@ -277,6 +295,7 @@ def test_the_brokers_carry_the_four_classes_and_their_domicile_as_a_label():
     assert b['code'] == ['AK', 'CC', 'KZ', 'YP', 'ZZ'] and b['cls'] == ['inst', 'mixed', 'inst', 'ret', 'niche']
     assert b['type'] == ['foreign', 'domestic', 'foreign', 'foreign', 'domestic'] and b['name'][0] == 'UBS Sekuritas'
     index = by_name(files)['leaderboard-day']['index']
+    # IDLE is a member of LQ45 and a common stock, but has no figure in the files: not among stocks.t, not in the list
     assert index == {'as_of': '2026-11-09', 'lists': [{'code': 'LQ45', 'name': 'LQ45', 'tickers': ['BBCA', 'TLKM']},
                                                       {'code': 'IDX30', 'name': 'IDX30', 'tickers': []}]}
 
@@ -311,6 +330,11 @@ def test_nonreg_has_one_row_per_stock_day_and_board_with_every_buyer_and_seller(
     (files, _, _), _ = build()
     doc = by_name(files)['leaderboard-nonreg']
     assert doc['sessions'] == SESSIONS[-LB.NONREG_SESSIONS:] and doc['columns'] == list(LB.NONREG_COLUMNS)
+    # UD153: leaderboard-day states the history the broker-pnl-worker holds, the same number as the nonreg window, so a
+    # Custom range the Nego + Cash tab offers from these sessions is never outside the worker's dates
+    day = by_name(files)['leaderboard-day']
+    assert day['history'] == LB.NONREG_SESSIONS >= len(doc['sessions']) and 'history' in LB.MEANS['day']
+    assert LB.NONREG_SESSIONS >= LB.Z_BASE + LB.Z_WINDOW   # the worker's z-score needs its base and window (HISTORY_MIN)
     smma = nonreg_row(doc, 'SMMA')
     assert smma['single'] is True and smma['buyers'] == [['DH', 'D', 71000000000]] == smma['sellers']
     assert smma['price'] == round(71e9 / (61652 * 100), 4) and smma['prem_pct'] == round((71e9 / 6165200 / 21400 - 1) * 100, 4)
@@ -332,15 +356,17 @@ def test_the_recent_file_holds_the_newest_rows_and_series_equal_to_the_full_year
     assert recent['rows'] == [r for r in full['rows'] if r[0] >= recent['from']] and recent['columns'] == full['columns']
     assert len(recent['rows']) < len(full['rows'])                      # EFGH's row of 12 dates ago is out of the rows ...
     at = {d: i for i, d in enumerate(full['sessions'])}
-    for board in ('nego', 'cash'):                                       # ... and in the series, equal to the rows' sums
-        want = [0] * len(full['sessions'])
+    for board, name in (('nego', 'Nego'), ('cash', 'Tunai')):           # ... and in the stocks' series, equal to the rows' sums
         per = {}
         for r in full['rows']:
             if r[2] == board:
-                want[at[r[0]]] += r[3]
                 per.setdefault(r[1], {})[at[r[0]]] = per.get(r[1], {}).get(at[r[0]], 0) + r[3]
-        assert recent['market'][board] == want
         assert recent['daily'][board] == {t: [[i, v] for i, v in sorted(x.items())] for t, x in sorted(per.items())}
+        want = [0] * len(full['sessions'])                               # the market's: the MARKET entity's rows (B04)
+        for d, b, v in market_rows():
+            if b == name:
+                want[at[d]] += v
+        assert recent['market'][board] == want
     assert recent['daily']['nego']['EFGH'] == [[at[SESSIONS[-12]], 1000000000]]
     assert len(conn.calls_of(LB.NONREG_SQL)) == 1                       # one read for both files
 
@@ -353,6 +379,60 @@ def test_the_premium_is_on_the_published_prices_basis_and_null_with_an_open_basi
     closes = {('WXYZ', SESSIONS[-5]): 10.0, ('WXYZ', AS_OF): 10.0}
     rows = {r[0]: r for r in LB.priced(raw, closes, LB.basis_by_ticker(BASIS))}
     assert rows[SESSIONS[-5]][7] is None and rows[AS_OF][7] == 0.0   # before the pending action: no premium
+
+
+def test_the_published_price_and_close_give_the_premium_back():
+    """C1207-B02: a close on the published prices' basis has decimals after a corporate action (BNBR 34.8936 on dev); the
+    premium is computed from the price and the close as published, so (price / close - 1) x 100 of the two columns is
+    prem_pct, whatever their decimals."""
+    raw = [[AS_OF, 'BNBR', 'nego', 3574470, 1000.0, 0, 0, 1, 1, [], []],
+           [AS_OF, 'FRAC', 'nego', 1234567, 333.0, 0, 0, 1, 1, [], []]]
+    closes = {('BNBR', AS_OF): 34.893617021276, ('FRAC', AS_OF): 37.123456789}
+    for r in LB.priced(raw, closes, {}):
+        price, close, prem = r[5], r[6], r[7]
+        assert close == round(closes[(r[1], AS_OF)], LB.PRICE_DIGITS) and price == round(r[3] / (r[4] * 100), LB.PRICE_DIGITS)
+        assert prem == round((price / close - 1) * 100, 4), r
+
+
+def test_every_row_and_list_member_is_a_stock_of_the_day_file():
+    """C1207-A03, A04: the universe of the per-stock figures is one list. A stock with non-regular rows only (no Regular
+    row in the 20 dates, no Feature 01 row: suspended on the Regular board, or trading off it only) is in stocks.t, so
+    the page's Nego panels find it; a list member without any figure is left out of the list."""
+    conn = LbConn(PRICES, BROKERS, UNIVERSE)
+    conn.f05.append((SESSIONS[-40 + 15], 'IDLE', 'YP', 'Domestic', 'Tunai', 5e6, 5e6, 10.0, 10.0, 1, 1))   # 25 dates ago
+    (files, _, _), _ = build(conn)
+    docs = by_name(files)
+    day, t = docs['leaderboard-day'], set(docs['leaderboard-day']['stocks']['t'])
+    for name in ('leaderboard-nonreg', 'leaderboard-nonreg-recent'):
+        assert {r[1] for r in docs[name]['rows']} <= t, name
+    assert {s for b in docs['leaderboard-nonreg-recent']['daily'].values() for s in b} <= t
+    assert 'IDLE' in t and all(set(x['tickers']) <= t for x in day['index']['lists'])
+    assert day['index']['lists'][0]['tickers'] == ['BBCA', 'IDLE', 'TLKM']             # a list member once it has a row
+    assert set(day['universe']) >= t
+
+
+def test_the_markets_non_regular_value_covers_the_securities_of_its_denominator():
+    """C1207-B04: b1 divides the market's non-regular value by overview-series series.flow's Regular turnover (the MARKET
+    entity of Feature 06 _INDEX: every security of the broker summary). The numerator comes from the same table, entity
+    and formula, so a warrant's Nego or a fund's Tunai (no stock row) counts in both; the stocks' series stay their
+    rows'."""
+    import overview as OV
+    for sql in (LB.MARKET_NONREG_SQL, OV.MARKET_FLOW_SQL):
+        assert 'Feature_06_Foreign_Domestic_INDEX' in sql
+    # the same entity: overview.py's MARKET_SQL, the subquery of MARKET_NONREG_SQL
+    assert LB.MARKET in LB.MARKET_NONREG_SQL and "entity_kind = 'MARKET'" in OV.MARKET_SQL and "entity_kind = 'MARKET'" in LB.MARKET
+    assert 'foreign_buy_1d + f.domestic_buy_1d' in LB.MARKET_NONREG_SQL          # the turnover's formula (overview.py)
+    (files, _, _), conn = build()
+    recent = by_name(files)['leaderboard-nonreg-recent']
+    at = {d: i for i, d in enumerate(recent['sessions'])}
+    rows_nego = sum(r[3] for r in by_name(files)['leaderboard-nonreg']['rows'] if r[0] == AS_OF and r[2] == 'nego')
+    assert recent['market']['nego'][at[AS_OF]] == rows_nego + WARRANT_NEGO
+    assert recent['market']['cash'][at[SESSIONS[-3]]] == FUND_CASH
+    assert conn.calls_of(LB.MARKET_NONREG_SQL)[0] == (SESSIONS[-LB.NONREG_SESSIONS:][0], AS_OF)
+    # the market's rows move the stamp (the _INDEX tables are refreshed after Feature 05 in a broker round)
+    before = LB.stamp(conn, BASIS)
+    conn.market = [(d, b, v * 2) for d, b, v in conn.market]
+    assert LB.stamp(conn, BASIS) != before
 
 
 # ---- when the files are written -----------------------------------------------------------------------------------------

@@ -1,6 +1,6 @@
 # Rumus Broker P&L (dev)
 
-<!-- explained-for: broker_pnl.py=7a3626944a3b4b58326eedfbe21bf4fb, terminal-api broker_pnl.py=fc9f30a13738f64a5a3bfe9ab13251c2, broker_pnl_criteria.json=08db16191c6633683d4fb0eed4bf22ea, worker figures.ts=8feb39d0bdd22bbe208205747e535e39, worker answers.ts=333fc1a870113b11d7d748c9290d7c9d, worker round.ts=d18627bb0f55ceb69f086a8952151402, feature_09_universe=ce225bc0171edf958da5dbf20ab3d9da, feature_09_sessions=c30849fcdb62dcf7faa6985e55b5ede6, feature_09_walk_step=be7a76555e35c68bda57467b362083af, feature_09_positions=f1a6ea0d3ca719c253665c167a8ae7fd, feature_09_stock_days=3d793e8caadc9d0b8c2f864c4ac8eb3d, feature_09_stock_figures=184a66d9848b393f5fe484b0c7ed2a26, feature_09_aggregate=3919f6f030ff9d5b72754dab5799dd74, refresh_feature_09=080b1e23409975412a772e9e5c5e4320 -->
+<!-- explained-for: broker_pnl.py=88f0a5ae644794c860b0e92369493b33, terminal-api broker_pnl.py=7ebad7860940236a6bdac5584cba3fd5, broker_pnl_criteria.json=b936503a72da34df78bbe610368bc285, worker figures.ts=8feb39d0bdd22bbe208205747e535e39, worker answers.ts=0ccfb383a00bff2b3e3f22ed4413d271, worker round.ts=d18627bb0f55ceb69f086a8952151402, feature_09_universe=ce225bc0171edf958da5dbf20ab3d9da, feature_09_sessions=c30849fcdb62dcf7faa6985e55b5ede6, feature_09_walk_step=7b9009ffe571097ecec6981ef8a9af27, feature_09_positions=f1a6ea0d3ca719c253665c167a8ae7fd, feature_09_stock_days=3d793e8caadc9d0b8c2f864c4ac8eb3d, feature_09_stock_figures=184a66d9848b393f5fe484b0c7ed2a26, feature_09_aggregate=3919f6f030ff9d5b72754dab5799dd74, refresh_feature_09=080b1e23409975412a772e9e5c5e4320 -->
 
 Dokumen ini menjelaskan **setiap angka halaman Broker P&L** (tab "Broker P&L" di EDGE) dengan bahasa sederhana dan
 contoh angka asli dev. Pakai dokumen ini saat ingin mengubah rumus, atau saat bertanya dari mana sebuah angka datang.
@@ -83,6 +83,11 @@ harga harian final saja (tanpa data broker, tanpa refresh)
   keputusan user 2026-12-05 "Untuk custom buat 3 bulan saja"; halaman menolak rentang lebih panjang sebelum bertanya ke
   server, dengan angka sesi 3M dari file meta); di jendela
   saham dihitung halaman sendiri untuk satu saham.
+- **Jendela saham dan kartu memakai sesi yang sama dengan tabel** (cek C1207-G02): halaman berjalan di daftar sesi file
+  meta, bukan di hari harga saham itu. Sesi tanpa penutupan sendiri (suspensi) memakai penutupan terakhir sebelumnya:
+  dihitung naik, tanpa return untuk Corr., lilinnya kosong; sebelum penutupan pertama (saham baru tercatat) tidak ada
+  penutupan. Sama dengan SQL dan broker-pnl-worker. Dulu jendela BRAM 3M menulis "58 sessions" dan up share 17/58 =
+  29,3%, padahal tabel 17/63 = 27,0%; baris broker pada sesi tanpa penutupan juga terlewat.
 
 ## 2. Saham, board dan investor
 
@@ -120,6 +125,20 @@ Untuk setiap baris Feature 05 (saham, tanggal, broker, investor, Regular):
   keputusan waran membuat `refresh_feature_09` menolak seluruh kiriman).
   - Contoh hitung tangan (saham HNDB, rights issue `terms` faktor 2, ex hari ke-3): beli 10 lot @ Rp 200 sebelum ex
     menjadi 20 lot @ Rp 100; jual 4 lot @ Rp 250 menjadi 8 lot @ Rp 125; pada hari ex beli 8 @ Rp 90 tidak diubah.
+  - **Titik ganti basis yang bukan tanggal ex** (cek C1207, temuan B01, 7 Des 2026): Stockbit menyesuaikan split dan
+    saham bonus pada setiap baris yang diambil sesudah aksinya. Bila rentang broker diunduh ulang sesudah aksi, lot
+    sebelum awal rentang itu tetap di basis lama. PBSA (split 1:2, ex 14 Okt 2026): VWAP Regular ÷ close 1,97-2,03 setiap
+    sesi sampai 31 Agu 2026, 0,98-1,01 mulai 1 Sep 2026 (30 sesi sebelum ex). Jendela 21 hari di sekitar tanggal ex
+    hanya melihat satu basis, jadi aksinya `same` dan lot sebelum 1 Sep tidak pernah dikalikan 2. Sekarang publisher
+    mencari sesi tempat rasio itu melompat sebesar faktor aksinya (`broker_step`, hanya split, reverse split, saham bonus
+    dan dividen saham dengan faktor minimal 1,1, mulai dari tanggal ex aksi sebelumnya, paling jauh 730 hari) dan
+    menulisnya sebagai baris basis sendiri: tanggalnya 1 Sep 2026, status `terms`, faktor 2, `decided` sama dengan
+    aksinya (4 Nov 2026); baris aksinya tetap `same`. Rumus di atas tidak berubah: lot sebelum 1 Sep × 2 dan harga ÷ 2.
+    Diukur di dev atas semua split, reverse split dan saham bonus sejak 2021: hanya PBSA yang berubah. Akibatnya untuk
+    PBSA per 9 Nov 2026 (harga terakhir Rp 276): YTD 50 dari 95 broker-side berubah, lot yang dipegang 1.940.166 →
+    3.263.841 lot, rata-rata biaya Rp 802,64 → Rp 547,09, status XA-D berubah; 6M 16 dari 69 berubah, lot 1.121.907 →
+    1.531.503, biaya Rp 464,32 → Rp 365,37; 3M 10 dari 63 berubah, lot 793.025 → 805.537, biaya Rp 334,57 → Rp 333,56,
+    status YB-D berubah; 1M dan 20D tidak berubah (`verification/broker_basis_step/`).
 
 ## 4. Jalan setiap broker-side
 
@@ -130,6 +149,18 @@ sesi demi sesi:
 - **Jual bersih** (`n < 0`): yang terjual dari persediaan `m = min(jumlah dijual, lot dipegang)`; untung/rugi
   terealisasi potensial bertambah `m × (px − rata) × 100`; lot dipegang berkurang `m`. **Jual melebihi yang dipegang**
   tidak menggerakkan apa pun di luar persediaan. Bila lot dipegang habis, rata-rata kembali 0.
+- **Sisa debu lot dianggap habis** (cek C1207-G03, migrasi `20261207_120`; **belum diterapkan di dev** saat ditulis 7 Des
+  2026: halaman dan broker-pnl-worker sudah memakainya, tabel dan file yang ditulis SQL baru mengikutinya setelah migrasi
+  diterapkan dan publisher menghitung ulang). Feature 05 menyimpan sebagian lot dengan sisa pembulatan komputer
+  (74,99999999999999 lot, bukan 75), sehingga jual habis bisa menyisakan sekitar 0,00000000000001 lot. Dulu sisa itu
+  membuat broker-side tetap berstatus underwater atau in profit (lotnya tertulis 0,0), ikut dihitung di "Underwater x of
+  y" dan bisa menjadi Nearest cost. Kini: bila sisa lot sesudah jual kurang dari **0,000001 lot** (`LOT_DUST` di
+  `model.ts` = `IF inv < 1e-6` di `feature_09_walk_step`; sepersejuta lot = 0,0001 lembar, jauh di bawah satu lembar,
+  kepemilikan terkecil yang mungkin), lot dipegang menjadi 0 dan rata-rata 0 (flat). Contoh nyata beta (YTD, 7 Des 2026):
+  BRPT broker AD domestik beli 35 lot @ 960 lalu jual 34,99999999999999 lot: sebelumnya tersisa 7,1 × 10⁻¹⁵ lot dengan
+  rata 960 (underwater, penutupan 795), kini flat; Nearest cost IMPC YTD menjadi 752,14 (dulu 748,88 dari broker-side
+  debu). Pembaca file (`sideRows`, `customRows`) juga membaca broker-side dengan lot di bawah batas itu sebagai flat,
+  jadi file lama tetap terbaca benar untuk filter Behaviour, Broker dan Custom.
 - Broker-side yang tidak punya beli maupun jual bersih di periode itu tidak punya baris.
 
 Contoh hitung tangan (saham HAND, broker XX klien domestik; penutupan 95 sebelum periode lalu 100, 110, 105, 108, 90):
@@ -211,6 +242,26 @@ baris dari isinya.
 - Angka yang berlaku dan tahap rilis setiap kriteria ada di tabel "Kriteria Accumulation" pada bagian "Angka yang
   berlaku" di bawah.
 - Tahap rilis: `lab` = hanya di beta; `released` = di kedua situs untuk yang memegang halaman.
+- **Nama dan kelas broker (UD162, user 2026-12-08).** File meta kini membawa `broker_profile` (nama dan kelas tiap broker
+  dari `IDX_Broker_Profile`, urutannya sama dengan `brokers`). Pemilih broker memakainya untuk menampilkan kode + nama dan
+  untuk tombol kelas (Institutional-heavy, Retail-heavy, Mixed, Niche): satu klik kelas memilih semua broker-side kelas itu
+  untuk tipe investor yang dinyalakan, tanpa menampilkan daftar kodenya.
+- **Tombol Domestic/Foreign abu-abu (UD165 b, user 2026-12-08).** File meta juga membawa `period_sides`: untuk tiap periode,
+  broker-side yang punya baris di file sides periode itu (ada transaksi atau lot yang dipegang di periode itu), diambil dari
+  baris yang sama dengan file sides. Di kotak Chosen, tombol broker-side yang tidak ada di daftar itu abu-abu dan tidak bisa
+  dipilih (yang sudah terpilih tetap bisa dimatikan). Contoh: AK punya baris Domestic di 3M tetapi tidak Foreign → tombol
+  "Foreign" AK abu-abu di 3M. Periode Custom tidak punya daftar, jadi semua tombol aktif. Angka P&L tidak berubah: yang
+  abu-abu memang tidak punya baris yang bisa dihitung.
+- **Grup semua broker (UD152, user 2026-12-07: "tombol Accumulation dinonaktifkan dengan catatan 'pilih tipe investor
+  atau broker dulu'").** Pada setelan bawaan (Investor All, tanpa Broker, Behaviour All, Show All) grupnya adalah semua
+  broker-side saham itu. Setiap lot dibeli satu sisi dan dijual sisi lain, jadi net grup hampir 0: yang terbaca hanya sisa
+  pembulatan. Contoh cek C1207-G01 (3M, setelan bawaan): Net buy ≥ 6% dan Bought on weakness 0 saham, Steady buying 219
+  dari 849 saham hanya karena sisa positif yang sangat kecil (median |Net ÷ value| 0,05%). Dengan Investor Domestic:
+  Net buy 107 saham. Karena itu angka yang membaca net grup sendiri ditandai di file (`reads_group_net`: `net_share`,
+  `up_share`, `corr`, `cost_distance`), dan kriteria yang memakai salah satunya dimatikan (abu-abu) di setelan itu dengan
+  catatan "Pick an Investor type or a broker first". Pilihan kriteria tetap disimpan: begitu tipe investor, broker,
+  Behaviour atau Show dipilih, kriteria itu berlaku lagi. Kriteria baru yang hanya membaca posisi (misalnya `depth`)
+  tetap aktif.
 
 Contoh perubahan:
 - Mengganti 6% menjadi 5% = ubah `min_net` menjadi 0.05. Tombol otomatis menjadi "Net buy ≥ 5%".
@@ -394,11 +445,18 @@ oleh service `apps/broker-pnl-worker`, tanpa PostgreSQL per permintaan:
 - **Kecepatan:** di dev, aggregate 9-93 ms di worker (SQL 0,27-3,5 detik); Custom 3M (54.349 broker-side, 25,9 MB) 0,6
   detik (SQL 13,6 detik). Uji beban lokal 20 permintaan berbeda sekaligus: 20 terjawab, paling lama 0,6 detik
   (terminal-api di beta: 9 dari 20 ditolak 429).
-- **Batasnya:** sama dengan terminal-api (paling banyak 20 broker, Custom paling banyak 63 sesi dan 120 MB, dengan
+- **Batasnya:** sama dengan terminal-api (paling banyak 240 broker-side sejak UD162, supaya satu kelas broker utuh bisa dipilih; Custom paling banyak 63 sesi dan 120 MB, dengan
   penolakan dan kode yang sama: 400 `custom_range_too_long` dengan `from` paling awal yang muat, 429 `busy` dengan waktu
   tunggu, 504 `broker_pnl_too_slow`, 404 `broker_pnl_not_refreshed`). Antrean, jalur per pemilik (setiap akun antre di
   jalurnya sendiri, giliran ke jalur yang paling lama belum dilayani) dan batas waktu diatur variabel
   `BROKER_PNL_*` (README worker).
+- **Pesan penolakan untuk pengguna (cek C1207, 7 Des 2026):** penolakan yang bisa disebabkan pengguna membawa `say`, satu
+  kalimat biasa tanpa nama internal yang menyebut sebab dan jalan keluarnya (rentang Custom terlalu panjang: "This period
+  holds 300 sessions; one calculation covers at most 63 (3 months). Pick a start on or after 2026-08-07, or an earlier
+  end."). edge-bff meneruskannya ke halaman sebagai `details.reason` dan pesan penolakan (kodenya pindah ke
+  `details.code`). 429 `busy` menyebut jalurnya (`lane`: `account` bila permintaan akun itu sendiri yang memenuhi jalurnya,
+  `all` bila antrean semua pengguna penuh) dan sampai ke halaman sebagai 429 `BUSY` dengan waktu tunggunya, bukan lagi
+  "batas paket" (`LIMIT_REACHED`).
 
 ## 9. Yang perlu diingat saat membaca angka
 
@@ -406,7 +464,13 @@ oleh service `apps/broker-pnl-worker`, tanpa PostgreSQL per permintaan:
 - Harga rata-rata adalah harga rata-rata sisi bersih per hari, bukan setiap transaksi; biaya transaksi tidak dihitung.
 - Angka "potensial": bukan laba yang dibukukan broker.
 - Aksi korporasi `pending`/`unresolved` (catatan `basis_open` di meta) belum disesuaikan: rata-rata di sekitar tanggal
-  ex bisa berbeda basis dengan penutupan.
+  ex bisa berbeda basis dengan penutupan. Sejak cek C1207-G04 halaman **menyebut sahamnya**: catatan data di kepala
+  halaman mendaftar setiap aksi terbuka (saham, jenis, tanggal ex, status, dari blok `basis` file meta), dan tanda kecil
+  "Basis" di samping ticker (tabel Stocks dan daftar jendela Depth) muncul bila tanggal ex jatuh **di dalam** periode
+  (sesudah sesi pertamanya, sampai sesi terakhirnya): hanya di periode itu baris sebelum dan sesudah ex tercampur dua
+  basis. Jendela saham menulis "Broker basis open in this period: …" di jalurnya. Contoh beta 7 Des 2026: FORU (rights
+  issue, ex 22 Sep, unresolved) bertanda di 3M, 6M dan YTD, tidak di 20D dan 1M (ex sebelum sesi pertamanya). Deteksi
+  basisnya sendiri dikerjakan terpisah (cek C1207, FX-D).
 - **Up share: hari naik minimal Rp1** (keputusan user UD131, 2026-12-06: "hari baru dihitung naik kalau beli bersihnya
   minimal Rp1"; ERRORS M593). Up share menghitung sesi ketika kelompok broker membeli bersih paling sedikit Rp1. Alasannya:
   bila kelompoknya semua broker-side sebuah saham dan semua transaksi hari itu terjadi di satu harga, jumlahnya tepat
@@ -431,7 +495,7 @@ Ditulis oleh `scripts/broker_pnl_formulas_doc.py --write` dari kode di repo; jan
 | `broker_pnl.py` `SESSIONS_FROM` | 2025-01-02 | sesi pertama di broker_pnl-meta dan aksi korporasi tertua yang basisnya dikirim |
 | `broker_pnl.py` `REFRESH_TIMEOUT` | 900s | batas waktu refresh_feature_09 di transaksi publisher |
 | `broker_pnl.py` `MAINTAINED_BY` | daily, backfill, broker_pnl | mode publisher yang membangun ulang file bila stempelnya berubah |
-| `terminal-api broker_pnl.py` `MAX_BROKERS` | 20 | broker paling banyak per permintaan aggregate |
+| `terminal-api broker_pnl.py` `MAX_BROKERS` | 240 | broker paling banyak per permintaan aggregate |
 | `terminal-api broker_pnl.py` `AGGREGATE_TIMEOUT` | 15s | batas waktu kueri aggregate |
 | `terminal-api broker_pnl.py` `AGGREGATE_GATE` | 4, 16, 5 | aggregate: kueri bersamaan, antrean, detik menunggu |
 | `terminal-api broker_pnl.py` `CUSTOM_TIMEOUT` | 60s | batas waktu kueri Custom |
@@ -441,7 +505,7 @@ Ditulis oleh `scripts/broker_pnl_formulas_doc.py --write` dari kode di repo; jan
 | `terminal-api broker_pnl.py` `CUSTOM_WORK_MEM` | 64MB | work_mem transaksi Custom (satu kueri Custom sekaligus) |
 | `terminal-api broker_pnl.py` `CACHE_SIZE` | 256 | jawaban aggregate yang disimpan di memori terminal-api |
 | `terminal-api broker_pnl.py` `CUSTOM_CACHE` | 2 | jawaban Custom yang disimpan di memori terminal-api |
-| `worker answers.ts` `MAX_BROKERS` | 20 | worker: broker atau broker-side paling banyak per aggregate (sama dengan terminal-api) |
+| `worker answers.ts` `MAX_BROKERS` | 240 | worker: broker atau broker-side paling banyak per aggregate (sama dengan terminal-api) |
 | `worker answers.ts` `MAX_CUSTOM_SESSIONS` | 63 | worker: rentang Custom terpanjang (sesi), ditolak 400 sebelum dihitung |
 | `worker answers.ts` `MAX_CUSTOM_BYTES` | 120000000 | worker: jawaban Custom terbesar (byte JSON), ditolak 400 |
 
@@ -455,15 +519,15 @@ Kriteria Accumulation (`apps/edge-bff/catalog/broker_pnl_criteria.json`; tahap d
 
 | Kode | Sumber | Sidik jari (md5) |
 |---|---|---|
-| `broker_pnl.py` | `apps/terminal-publisher/broker_pnl.py` (= `CODE` publisher) | `7a3626944a3b4b58326eedfbe21bf4fb` |
-| `terminal-api broker_pnl.py` | `apps/terminal-api/app/broker_pnl.py` | `fc9f30a13738f64a5a3bfe9ab13251c2` |
-| `broker_pnl_criteria.json` | `apps/edge-bff/catalog/broker_pnl_criteria.json` (kriteria Accumulation) | `08db16191c6633683d4fb0eed4bf22ea` |
+| `broker_pnl.py` | `apps/terminal-publisher/broker_pnl.py` (= `CODE` publisher) | `88f0a5ae644794c860b0e92369493b33` |
+| `terminal-api broker_pnl.py` | `apps/terminal-api/app/broker_pnl.py` | `7ebad7860940236a6bdac5584cba3fd5` |
+| `broker_pnl_criteria.json` | `apps/edge-bff/catalog/broker_pnl_criteria.json` (kriteria Accumulation) | `b936503a72da34df78bbe610368bc285` |
 | `worker figures.ts` | `apps/broker-pnl-worker/src/figures.ts` (broker-pnl-worker) | `8feb39d0bdd22bbe208205747e535e39` |
-| `worker answers.ts` | `apps/broker-pnl-worker/src/answers.ts` (broker-pnl-worker) | `333fc1a870113b11d7d748c9290d7c9d` |
+| `worker answers.ts` | `apps/broker-pnl-worker/src/answers.ts` (broker-pnl-worker) | `0ccfb383a00bff2b3e3f22ed4413d271` |
 | `worker round.ts` | `apps/broker-pnl-worker/src/round.ts` (broker-pnl-worker) | `d18627bb0f55ceb69f086a8952151402` |
 | `feature_09_universe` | isi fungsi di `database/migrations/20261206_001_feature_09_broker_position.sql` | `ce225bc0171edf958da5dbf20ab3d9da` |
 | `feature_09_sessions` | isi fungsi di `database/migrations/20261206_001_feature_09_broker_position.sql` | `c30849fcdb62dcf7faa6985e55b5ede6` |
-| `feature_09_walk_step` | isi fungsi di `database/migrations/20261206_001_feature_09_broker_position.sql` | `be7a76555e35c68bda57467b362083af` |
+| `feature_09_walk_step` | isi fungsi di `database/migrations/20261207_120_feature_09_lot_dust.sql` | `7b9009ffe571097ecec6981ef8a9af27` |
 | `feature_09_positions` | isi fungsi di `database/migrations/20261206_001_feature_09_broker_position.sql` | `f1a6ea0d3ca719c253665c167a8ae7fd` |
 | `feature_09_stock_days` | isi fungsi di `database/migrations/20261206_001_feature_09_broker_position.sql` | `3d793e8caadc9d0b8c2f864c4ac8eb3d` |
 | `feature_09_stock_figures` | isi fungsi di `database/migrations/20261206_051_feature_09_up_rule.sql` | `184a66d9848b393f5fe484b0c7ed2a26` |

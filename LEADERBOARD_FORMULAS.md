@@ -1,6 +1,6 @@
 # Rumus halaman Leaderboard (Flow, Participants, Nego + Cash)
 
-<!-- explained-for: leaderboard.py=802f798dbf6abf14b2e34331879a3e57, src/leaderboard.ts=eacaa4e7cb773e1efbe15a593e44df39, page/model.ts=2f5dc2ce1899eb7c55e168cb3de7e7c6, page/ctx.ts=5e3f4ac9e4a904c52de9a948f495be60, page/panels.ts=a674bcb38bc7a08e9c495afca39fae8d, page/cards.ts=73508ce2432683df0892ab433804ded0 -->
+<!-- explained-for: leaderboard.py=8b83cd2840b5108735a7307ddcccb2e8, src/leaderboard.ts=dac18f311788616663fe5308d898a5a4, page/model.ts=26fe079973a5842154bca4ef2dc6032a, page/ctx.ts=0c25a5fa617e7c8c99c645c812aceb80, page/panels.ts=294758c55944fa9a3e67ef19d2d6ab59, page/cards.ts=138b92e37eb9b46d5b42f38c62cb1f29 -->
 
 Dokumen ini menjelaskan setiap angka halaman Leaderboard dalam bahasa sehari-hari, dengan contoh asli dari database dev
 (data broker per 9 November 2026). Aturannya sama dengan dokumen rumus halaman lain (AGENTS.md, "Leaderboard formulas"):
@@ -29,8 +29,14 @@ broker (13 Okt-9 Nov).
 
 ## 2. File `leaderboard-day`: angka setiap saham
 
-Semua dari papan **Regular**. Saham = saham biasa (`Security Type` stock, sama dengan Market Overview): 844 saham pada
-9 Nov. Angka yang datanya tidak ada ditulis kosong (`null`), tidak pernah 0 dan tidak pernah dikarang.
+Semua dari papan **Regular**. Saham = saham biasa (`Security Type` stock, sama dengan Market Overview; daftar lengkapnya
+`universe`) yang punya angka di file keluarga ini: baris Regular di 20 tanggal broker terakhir, baris Feature 01 di
+tanggal broker, **atau baris Nego/Tunai di 312 tanggal** `leaderboard-nonreg` (cek C1207-A04). Pada 9 Nov: 861 saham, yaitu
+844 ditambah 17 saham yang belakangan hanya bertransaksi Nego/Tunai (ADHI, PPGL, PTPP, SUPR dan lainnya: tidak ada baris
+Regular di 20 tanggal dan tidak ada baris Feature 01 di tanggal broker, jadi semua angka flow mereka kosong). Dengan begitu
+setiap baris Nego/Tunai punya sahamnya di daftar ini dan panel per saham tab Nego + Cash menemukannya. Daftar indeks untuk
+pemilih Universe hanya memuat anggota yang ada di daftar saham ini (cek C1207-A03: IPAC, anggota tanpa angka apa pun,
+keluar dari daftarnya). Angka yang datanya tidak ada ditulis kosong (`null`), tidak pernah 0 dan tidak pernah dikarang.
 
 ### 2.1 Net asing dan nilai transaksi (f1, sp-net, sp-cons)
 
@@ -98,7 +104,7 @@ Aturan spesifikasi (keputusan 8), sama untuk semua panel dan semua grup:
 4. z = (sekarang − rata-rata pembanding) ÷ simpangan baku sampel. Persentil = porsi pembanding yang **lebih kecil**
    dari sekarang × 100.
 5. Domestik: z dibalik tandanya; persentil domestik dihitung sendiri (tidak sama dengan 100 − p bila ada nilai yang
-   sama persis, misalnya 51 saham dengan net 5 sesi tepat 0 pada 9 Nov).
+   sama persis, misalnya 52 saham dengan net 5 sesi tepat 0 pada 9 Nov, 47 di antaranya punya persentil).
 
 Contoh BBCA 9 Nov dengan 252 pembanding: net 5 sesi Rp 1.155,46 M, **z = 1,10, persentil 94,84** (Feature 06 memberi z
 yang sama 1,105; persentilnya midrank, sama pada BBCA). `z5_n` menuliskan banyak pembanding yang dipakai.
@@ -112,7 +118,8 @@ tanggal broker (1 tahun + 60 sesi, keputusan 8).
 Cara membacanya (opsi B, keputusan user 7 Des 2026): setiap kali data broker berubah, publisher membaca ulang **semua**
 312 tanggal dari database, tidak menyimpan baris lama di filenya sendiri. Bacaan itu lewat indeks parsial
 `Feature_05_Foreign_Domestic_Broker_Detail_nonregular_idx` (migrasi `20261207_001_feature_05_nonregular_index.sql`), yang
-hanya memuat baris Nego dan Tunai Feature 05 (±1,2% baris tabel): sekitar 81.000 baris setahun dalam satu perintah, bukan
+hanya memuat baris Nego dan Tunai Feature 05 (±1,8% baris tabel: 824.390 dari 46,4 juta menurut statistik tabel, 7 Des
+2026): 95.925 baris saham di 312 tanggal sampai 9 Nov (102.460 baris semua kode di rentang itu) dalam satu perintah, bukan
 sekitar 6,7 juta baris yang harus dilewati tanpa indeks itu. Bila indeks belum ada atau tidak valid, publisher tetap
 membaca dengan cara lama (20 tanggal per perintah, lebih lambat, hasil sama) dan baris lognya menyebut indeks mana yang
 dipakai. Bila hanya tanggal harga yang bergeser, file ini tidak ditulis ulang.
@@ -121,7 +128,16 @@ dipakai. Bila hanya tanggal harga yang bergeser, file ini tidak ditulis ulang.
 - **Harga rata-rata** = nilai ÷ (lot × 100 lembar), disamakan dengan basis harga terbit bila ada aksi korporasi
   sesudah hari itu (lot × faktor, seperti Broker P&L).
 - **Premi** = (harga rata-rata ÷ close Regular **hari yang sama** − 1) × 100 (D-08: prototipe memakai close terakhir).
-  Kosong bila tidak ada close hari itu, atau bila basis aksi korporasi sesudahnya masih pending.
+  Kosong bila tidak ada close hari itu, atau bila basis aksi korporasi sesudahnya masih pending. Harga dan close ditulis
+  4 desimal dan premi dihitung dari keduanya yang sudah dibulatkan, jadi kedua kolom itu menghasilkan premi yang sama
+  (cek C1207-B02: close BNBR yang disesuaikan rights issue, 34,8936, dulu ditulis 34,89 sementara premi memakai nilai
+  penuhnya).
+- **Titik ganti basis lot** (cek C1207, temuan B01): bila lot broker sebuah split berganti basis bukan di tanggal ex
+  (rentang broker diunduh ulang sesudah aksi), publisher menemukan sesi gantinya dari data (VWAP Regular ÷ close melompat
+  sebesar faktor) dan memakai faktor itu untuk hari-hari sebelum sesi tersebut saja. PBSA (split 1:2, ex 14 Okt 2026, lot
+  baru disesuaikan mulai 1 Sep 2026): 40 baris Nego sebelum 1 Sep (Rp 255,4 miliar) dulu berharga 2× close dengan premi
+  +34,8 % sampai +210,8 % (median +107,5 %); sekarang harga ÷ 2, lot × 2, premi −32,6 % sampai +55,4 % (median +3,75 %).
+  Contoh 22 Jul 2026: harga 695 → 347,5, close 402,5, premi +72,67 % → −13,66 %.
 - **single** = tepat 1 transaksi beli dan 1 jual: baris itu memang satu crossing, harganya harga crossing itu. Pada 60
   tanggal terakhir 3.517 dari 7.142 baris single.
 - **Asing/domestik di sisi crossing** = jenis investor klien di baris itu (keputusan 11), bukan asal broker.
@@ -137,14 +153,19 @@ Contoh 9 Nov:
 
 **Dua file** (opsi B ukuran file browser, keputusan user 7 Des 2026): saat tab Nego + Cash dibuka, halaman hanya membaca
 `leaderboard-nonreg-recent`: baris 60 tanggal broker terbaru, ditambah total nilai pasar per papan per sesi dan total
-nilai setiap saham per papan per sesi untuk ke-312 tanggal (dari baris yang sama, dalam run yang sama). b1 dan b3 dihitung
-dari total itu; hasilnya sama persis dengan menjumlah baris setahun (diuji pada data asli). File setahun
+nilai setiap saham per papan per sesi untuk ke-312 tanggal. Total per saham (b3) dari baris yang sama, dalam run yang sama:
+hasilnya sama persis dengan menjumlah baris setahun. Total pasar (b1) diambil dari entitas pasar IHSG di Feature 06 _INDEX
+(cek C1207-B04), yaitu efek yang sama dengan penyebut b1 (nilai Regular pasar di `overview-series`): semua efek di broker
+summary, termasuk waran, right, reksa dana dan saham yang sudah delisting. Karena itu total pasar sedikit lebih besar dari
+jumlah baris saham: di 312 tanggal, Nego Rp 945.555,8 M lawan Rp 942.028,0 M baris saham; Cash Rp 1.770,5 M lawan Rp 82,9 M
+(Cash kebanyakan efek selain saham). File setahun
 `leaderboard-nonreg` baru diunduh bila rentang Custom mulai sebelum 60 tanggal itu, atau bila filter broker (Chosen atau
 kelas) dipakai di tab itu; selama diunduh, panel yang membutuhkannya menulis "Loading the year of non-regular rows…".
 Ukuran 9 Nov: 0,53 MB gzip untuk file pembuka, 1,66 MB untuk file setahun (39.042 baris).
 
 Premi tertimbang satu saham di satu jendela (b5) = Σ(premi × nilai) ÷ Σ nilai dari barisnya, masing-masing terhadap
-close harinya sendiri (dihitung halaman).
+close harinya sendiri, dan kosong bila satu baris tanpa premi (dihitung halaman, bagian 5.6; kontrak teknisnya kini
+menulis aturan yang sama, cek C1207-F08).
 
 ## 4. Grup broker dan jendela Custom (broker-pnl-worker)
 
@@ -153,11 +174,30 @@ Leaderboard di broker-pnl-worker dari file broker harian yang sudah terbit, tanp
 
 - **Kunci grup**: jenis investor (asing, domestik, semua) | semua broker atau pilihan | kode broker pilihan | kelas.
   "Semua investor lewat semua broker" ditolak karena net-nya nol di setiap saham.
+- **Broker pilihan dengan jenis investor masing-masing (UD162, user 2026-12-08)**: di kotak Chosen setiap broker punya
+  tombol Domestic dan Foreign sendiri, jadi satu grup bisa berisi "BK asing + DX domestik". Kuncinya `mix|sel||BKFDXD|all`:
+  setiap kode broker diikuti D atau F. Net grup = jumlah (beli − jual) baris broker itu untuk jenis investor yang dipilihnya
+  saja. Contoh: BK asing beli 10 M jual 4 M, DX domestik beli 3 M jual 5 M → net grup = (10 − 4) + (3 − 5) = 4 M. Bila
+  semua broker pilihan memakai jenis investor yang sama, kuncinya kunci biasa (`mix|sel||AKFKZF|all` = `f|sel||AKKZ|all`),
+  jadi satu grup selalu satu kunci dan satu jawaban di cache. Paling banyak 40 broker. Selama Broker = Chosen, tombol
+  Investor type di toolbar abu-abu, karena jenis investornya diatur per broker; toolbar hanya menawarkan Foreign dan
+  Domestic (tanpa All).
+- **Satu kelas dari kotak Chosen (UD165 a, user 2026-12-08)**: kotak Chosen juga punya baris kelas (None dan 4 kelas)
+  dengan tombol Domestic dan Foreign sendiri. Kelas dengan Domestic + Foreign = semua investor yang bertransaksi lewat broker
+  kelas itu, kunci `all|all|||niche`; dengan satu tipe saja = kunci kelas biasa (`d|all|||inst`). Selama kelas dari kotak
+  berlaku, Broker class di toolbar kembali ke All; memilih kelas di toolbar membatalkan kelas dari kotak.
 - **Net grup per hari** = jumlah (beli − jual) baris broker dan jenis investor anggota grup. 0 bila grup tidak bertransaksi
   hari itu tetapi sahamnya ditransaksikan; kosong bila sahamnya tidak ditransaksikan sama sekali.
 - Net 1D/5D/20D, beli/jual kotor 1D/5D (f2 grup), Net ÷ nilai 5D/20D, z-score dan persentil (aturan 2.6), dan seri
-  harian per saham (untuk Buy days 5/20/60, streak, p2, p3, p5, p6). Worker memegang 300 tanggal broker terakhir.
-- **Share grup** (p1) = (beli grup + jual grup) ÷ (2 × nilai transaksi semua saham) × 100.
+  harian per saham (untuk Buy days 5/20/60, streak, p2, p3, p5, p6). Worker memegang 312 tanggal broker terakhir, angka `history`
+  dari file leaderboard-day (sama dengan riwayat Nego/Cash, UD153), jadi rentang Custom apa pun yang ditawarkan tab Nego +
+  Cash dihitung utuh.
+- **Pasar grup** (p1) = jumlah net, beli dan jual grup serta nilai transaksi di **semua saham biasa yang ada di file broker
+  harian tanggal itu** (daftar `universe`), termasuk saham yang dulu bertransaksi tetapi tidak lagi ada di daftar saham
+  terkini (cek C1207-C04: dulu hanya 844 saham terkini, jadi 13 Agu 2025 nilai transaksinya Rp 18.819,0 M, bukan Rp 18.884,6
+  M). Pembilang dan penyebut share-nya memakai saham yang sama.
+- **Share grup** (p1) = (beli grup + jual grup) ÷ (2 × nilai transaksi semua saham itu) × 100. Share asing/domestik p1
+  membaca `series.flow` (IHSG, semua efek): pasarnya sedikit lebih luas (0,06% nilai transaksi pada 9 Nov).
 - **Jendela Custom** (f2, f3, f5, f6; keputusan 7) dihitung **tepat** di rentang yang dipilih: net setiap broker
   dijumlah di seluruh rentang, lalu rumus 2.2-2.5 dipakai sekali. Bukan rata-rata skor harian (rata-rata skor top-3 harian
   memakai broker top-3 yang berbeda tiap hari, jadi tidak sebanding dengan 5D/10D).
@@ -198,13 +238,23 @@ publisher dan worker.
   415,36 ÷ 13.854,83 × 100 = **3,00%**.
 - **Rotasi** (p2) = net sektor N sesi terakhir dibanding N sesi sebelumnya. **Persentil sektor** (p3) = 5.2 pada seri
   net harian sektor.
+- Seri harian sektor pada sesi yang tidak satu pun sahamnya bertransaksi kosong (bukan 0), sama dengan aturan per saham.
+- Jendela dicari pada tanggal seri itu sendiri (cek C1207-E01): seri grup dari worker memegang 312 tanggal broker, seri
+  `overview-stocks` 281. Jendela 5D atau rentang Custom yang sama punya indeks lain di kedua daftar, jadi halaman tidak
+  pernah memakai indeks satu daftar pada daftar lain. Rentang yang mulai sebelum seri tidak dihitung sebagian: panel
+  menulis tanggal pertama seri.
 
 ### 5.4 Net ÷ nilai dan rasio beli ÷ jual di halaman (f1, f2, f4, p4, p5)
 
 - Tag Net ÷ nilai = net ÷ nilai transaksi di **sesi yang sama** × 100, aturan yang sama dengan `fnv_*` (2.1): 5D dan 1M
   dari file, 1D (`value_1d`), 10D (`value_10d`) dan Custom (nilai dari worker) dihitung halaman. BBCA 1D: 523,15 ÷
   1.491,96 × 100 = 35,06%.
-- **Rasio f2** = beli ÷ jual grup, hanya bila beli + jual ≥ Rp 1 M. BBCA 1D asing: 1.154,33 ÷ 631,18 = **1,83×**.
+- **Net 10D dan Custom** dijumlah halaman dari seri harian grup, pada tanggal seri itu sendiri. Sesi tanpa transaksi
+  dihitung 0, tetapi jendela yang tidak punya satu pun sesi bertransaksi **tidak punya angka** (kosong, bukan Rp 0), sama
+  dengan `value_*` dan `fnet_*` publisher untuk 1D, 5D, 1M (cek C1207-A05). Contoh: saham yang tidak bertransaksi 10 sesi
+  terakhir tidak masuk daftar 10D, bukan masuk dengan net 0.
+- **Rasio f2** = beli ÷ jual grup, hanya bila beli + jual ≥ Rp 1 M. BBCA 1D asing: 1.154,33 ÷ 631,18 = **1,83×**. Rasio di
+  atas 0 tetapi di bawah 0,001 ditulis "<0,001×" (bukan "0,000×", cek C1207-D10).
 - **Level f3** (garis FL24): skor ≥ +10 Big Acc, ≥ +6 Acc, ≤ −6 Dist, ≤ −10 Big Dist, selebihnya Neutral.
 
 ### 5.5 Peringkat f5
@@ -223,21 +273,34 @@ Untuk satu saham di satu jendela, dari baris `leaderboard-nonreg` yang lolos fil
   sesi yang sama) × 100.
 - **Premi tertimbang** (b5) = Σ(premi × nilai) ÷ Σ nilai, setiap baris terhadap close harinya sendiri; kosong bila satu
   baris tanpa premi. **Harga rata-rata** = Σ nilai ÷ Σ(nilai ÷ harga). **Nilai ÷ harian** = nilai ÷ rata-rata nilai 20
-  sesi.
-- **Net asing non-regular** (b6) = Σ beli klien asing − Σ jual klien asing.
+  sesi. Kolom close di sebelahnya adalah close **tanggal broker** (judulnya "Close 9 Nov"), jadi untuk jendela beberapa
+  hari harga rata-rata ÷ close itu tidak sama dengan premi tertimbang (cek C1207-F07).
+- **Net asing non-regular** (b6) = Σ beli klien asing − Σ jual klien asing. **Net asing Regular** di sebelahnya: 1D, 5D, 1M
+  dari file; Custom dijumlah dari net asing harian `overview-stocks` pada rentang yang sama. Seri itu mulai lebih lambat
+  dari sesi non-regular (di dev 12 Sep 2025 lawan 28 Jul 2025): rentang yang mulai lebih awal mengosongkan kolom Regular
+  dan Arah, dan kartu menulis tanggal pertama yang bisa dibandingkan (cek C1207-F03).
 - BMRI 5D, 5 baris Nego (3, 4, 5, 6 dan 9 Nov) dengan premi +4,51%, −0,35%, +1,03%, −1,14%, +0,22% →
   nilai Rp 330,62 M, premi tertimbang **−0,11%**, harga rata-rata Rp 3.644,17, net asing non-regular −Rp 48,58 M;
   porsi nilai 330,62 ÷ (330,62 + 2.674,88) = **11,00%**; nilai ÷ harian 330,62 ÷ 915,01 = 0,36×.
 - **× rata-rata 1 tahun sendiri** (b3) = nilai jendela ÷ rata-rata nilai jendela sepanjang sama pada 252 tanggal
-  sebelumnya; kosong bila riwayat kurang dari 252 + N sesi (D-20). BMRI 5D: **0,82×**; 1M: 0,55×.
+  sebelumnya; kosong bila riwayat kurang (D-20). BMRI 5D: **0,82×**; 1M: 0,55×.
+- Syaratnya ada pada **awal jendela**: harus ada 252 sesi sebelum sesi pertama jendela. Dengan 312 sesi non-regular, awal
+  paling cepat adalah sesi ke-253 (di dev 14 Agu 2026, tanggal pertama file recent). Rentang Custom yang mulai lebih awal
+  tidak bisa dijawab: panel menulis "Not available" dengan tanggal awal paling cepat, tanpa mengunduh file setahun (cek
+  C1207-F04; syarat lama membandingkan panjang file, bukan awal jendela, sehingga pesan itu tidak pernah muncul).
 
 ### 5.7 Porsi grup dan total per sesi (p1, b1)
 
 - **Porsi asing** (p1) = (beli asing + jual asing) ÷ (2 × nilai transaksi pasar) × 100, dari `overview-series`
   `series.flow` (IHSG). 9 Nov: (3.258,2 + 3.141,6) ÷ (2 × 8.153,2) × 100 = **39,25%**. Domestik = (2 × nilai − beli − jual
   asing) ÷ (2 × nilai) × 100. Grup lain: `market.share` worker.
-- **% nilai non-regular** (b1) = total Nego + Cash sesi ÷ (total itu + nilai Regular pasar) × 100. 9 Nov: Nego Rp 1.130,00 M
-  + Cash Rp 0,01 M → **12,17%**.
+- **% nilai non-regular** (b1) = total Nego + Cash sesi ÷ (total itu + nilai Regular pasar) × 100, pembilang dan penyebut
+  dari entitas pasar yang sama (IHSG di Feature 06 _INDEX, semua efek; cek C1207-B04). 9 Nov: Nego Rp 1.130,00 M + Cash
+  Rp 0,01 M, Regular Rp 8.153,16 M → 1.130,01 ÷ 9.283,17 × 100 = **12,17%**.
+- Dengan filter broker (Chosen atau kelas), pembilangnya nilai non-regular broker itu, dan penyebutnya tetap **seluruh
+  pasar** (entitas IHSG yang sama): nilai Nego + Cash semua broker + nilai Regular pasar. Jadi angkanya porsi broker itu dari seluruh nilai pasar,
+  selalu ≤ angka tanpa filter (cek C1207-A06; sebelumnya penyebutnya nilai broker itu sendiri + nilai Regular pasar,
+  campuran dua populasi). Ubin 1D, 5D, 1M perlu nilai Regular setiap sesi jendelanya; tanpa itu kosong.
 
 ## 6. Ukuran file (dev, data 9 Nov 2026)
 
@@ -246,8 +309,8 @@ Untuk satu saham di satu jendela, dari baris `leaderboard-nonreg` yang lolos fil
 | `leaderboard-day` | 0,42 MB | 0,15 MB | diukur (844 saham, dengan `industry` dan `value_10d`) |
 | `leaderboard-nonreg-recent` (dibaca saat tab dibuka) | 1,73 MB | 0,53 MB | diukur (7.142 baris dari 60 tanggal, ditambah total per sesi 312 tanggal) |
 | `leaderboard-nonreg`, 312 tanggal (dibaca bila perlu) | 6,37 MB | 1,66 MB | diukur (39.042 baris, 28 Jul 2025 - 9 Nov 2026) |
-| jawaban grup worker (dengan seri harian) | ≈ 2,7 MB | ≈ 1 MB | perkiraan (844 saham × 300 tanggal) |
-| jawaban Custom worker | ≈ 0,15 MB | | perkiraan |
+| jawaban grup worker (dengan seri harian) | 0,6-2,6 MB | 0,7 MB untuk 3 broker | diukur di beta 7 Des 2026 (log worker); worker mengompresnya sekali (gzip tingkat 4) dan edge-bff meneruskan bytenya apa adanya |
+| jawaban Custom worker | 0,13-0,14 MB | | diukur di beta 7 Des 2026 (1 sampai 20 tanggal) |
 
 ## 7. Yang tidak ada di data EDGE
 
@@ -276,22 +339,25 @@ Ditulis oleh `scripts/leaderboard_formulas_doc.py --write` dari kode di repo; ja
 | `Z_WINDOW` | 5 | sesi yang dijumlah z-score |
 | `Z_BASE` | 252 | pembanding z-score: jumlah 5 sesi pada tanggal sebelumnya |
 | `Z_MIN` | 60 | pembanding minimal; kurang dari ini z dan persentil kosong |
+| `PRICE_DIGITS` | 4 | desimal harga dan close leaderboard-nonreg; premi dihitung dari keduanya yang sudah dibulatkan |
 
 | Konstanta (`apps/broker-pnl-worker/src/leaderboard.ts`) | Nilai | Arti |
 |---|---|---|
-| `WINDOW` | 300 | tanggal broker yang dipegang worker (seri harian grup dan rentang Custom) |
+| `WINDOW` | 312 | tanggal broker yang dipegang worker bila leaderboard-day tidak membawa `history` (file sejak UD153 membawa NONREG_SESSIONS: seri harian grup dan rentang Custom) |
+| `HISTORY_MAX` | 600 | batas atas `history` yang diterima worker (penjaga memori, sekitar 0,45 MB per tanggal); batas bawahnya Z_BASE + Z_WINDOW |
 | `Z_WINDOW` | 5 | sesi yang dijumlah z-score |
 | `Z_BASE` | 252 | pembanding z-score |
 | `Z_MIN` | 60 | pembanding minimal |
 | `TOP_N` | 3 | broker teratas |
 | `MAX_CODES` | 40 | broker pilihan per grup |
-| `LB_CACHE` | 8 | jawaban yang disimpan per jenis |
+| `LB_CACHE` | 32 | jawaban yang disimpan (gzip) |
+| `LB_GZIP_LEVEL` | 4 | tingkat gzip jawaban, sekali per jawaban |
 
 | Konstanta halaman (`apps/edge-bff/leaderboard/src`) | Berkas | Nilai | Arti |
 |---|---|---|---|
 | `PCTL_MIN` | `model.ts` | 60 | pembanding minimal persentil jendela (p1, p3, p4, b1) |
 | `PCTL_BASE` | `model.ts` | 252 | tanggal sebelumnya yang dibandingkan persentil jendela |
-| `B3_BASE` | `model.ts` | 252 | jendela sebelumnya untuk "x rata-rata 1 tahun" (b3) |
+| `B3_BASE` | `panels.ts` | 252 | jendela sebelumnya untuk "x rata-rata 1 tahun" (b3) |
 | `F5_K_MIN` | `model.ts` | 10 | pembeli minimal (k) untuk skor f5 |
 | `F5_GROUPS` | `model.ts` | 5 | kelompok k untuk persentil f5 |
 | `FL24_BIG` | `model.ts` | 10 | skor top-3 untuk Big Acc / Big Dist (FL24) |
@@ -306,11 +372,11 @@ Ditulis oleh `scripts/leaderboard_formulas_doc.py --write` dari kode di repo; ja
 
 | Kode | Sidik jari (md5) |
 |---|---|
-| `leaderboard.py` | `802f798dbf6abf14b2e34331879a3e57` |
-| `src/leaderboard.ts` | `eacaa4e7cb773e1efbe15a593e44df39` |
-| `page/model.ts` | `2f5dc2ce1899eb7c55e168cb3de7e7c6` |
-| `page/ctx.ts` | `5e3f4ac9e4a904c52de9a948f495be60` |
-| `page/panels.ts` | `a674bcb38bc7a08e9c495afca39fae8d` |
-| `page/cards.ts` | `73508ce2432683df0892ab433804ded0` |
+| `leaderboard.py` | `8b83cd2840b5108735a7307ddcccb2e8` |
+| `src/leaderboard.ts` | `dac18f311788616663fe5308d898a5a4` |
+| `page/model.ts` | `26fe079973a5842154bca4ef2dc6032a` |
+| `page/ctx.ts` | `0c25a5fa617e7c8c99c645c812aceb80` |
+| `page/panels.ts` | `294758c55944fa9a3e67ef19d2d6ab59` |
+| `page/cards.ts` | `138b92e37eb9b46d5b42f38c62cb1f29` |
 
 <!-- leaderboard-live:end -->

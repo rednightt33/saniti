@@ -205,10 +205,13 @@ Parallel downloads of one ticker: 26 files, 1.55 MB, about 5 s from the sandbox.
   dismissed, who came is the user's; the panel and every window redraw), `ensureDefaults` (live: the rule's brokers of
   the sessions in view added, also when the broker data arrives with the panel closed; the fixture: three largest net
   buyers of the last 20 sessions), `autoPick`, `isAuto` (an added broker: its "auto" mark) and `keep`.
-- EXEC-INV-AUTO (user 2026-12-07, "B, B"): `src/data/invPick.ts` `pickInventory` chooses Broker inventory's default 7 (the
-  pool of the 20 brokers with the largest gross value, its 4 net buyers with the highest positive Corr., Broker P&L's
-  `daily` ported line for line as `corrDaily`, then the 3 largest net sellers; net buyers fill missing places) for the
-  right panel (live, max 7), FL23 and FL52. EXEC-TERMINAL-INV-UI (user 2026-12-07, "Opsi B: FL23 juga diubah", B, "A,
+- EXEC-INV-AUTO (user 2026-12-07, "B, B"; "1A OK" and UD150 the same day): `src/data/invPick.ts` `pickInventory` chooses
+  Broker inventory's default 5 (the pool of the 20 brokers with the largest gross value, its 3 net buyers with the highest
+  positive Corr., Broker P&L's `daily` ported line for line as `corrDaily`, then the pool's 2 largest net sellers; the
+  pool's net buyers fill missing places) for the right panel (its list grows to 7), FL23 (7) and FL52 (10). The
+  Auto-pick switch (`autoOn`, `autoOff`; panel and FL52's box) freezes a list or chooses again; the FL52 box's rows
+  highlight their lines (`ctx.invHL`, `setInvHL`: click, Ctrl+click adds, Esc or the same click clears) and each line's
+  value sits on the price axis in its colour (the end-label primitive's `priceAxisViews`). EXEC-TERMINAL-INV-UI (user 2026-12-07, "Opsi B: FL23 juga diubah", B, "A,
   ketiganya"): the rule itself is `src/calc/invPick.ts` (`InvPick`, session by session; calc/flow.ts
   `autoInventoryBrokers` for FL23's `auto_c` and the Backtest's point-in-time FL23 use it too); the three lists keep the
   user's brokers and add the rule's (`growList`, `drawnList`, `keepBroker`, `dropBroker`, `addBroker`, `setBrokers`,

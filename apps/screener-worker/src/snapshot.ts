@@ -177,13 +177,16 @@ export function tickerEntries(doc: Columnar): TickerEntry[] {
 }
 
 /** The actions file's rows by ticker (universe.ts ActionRow), checked. The optional `basis` column (EXEC-PRICE-DISTORTION
-    D-5) is a status text or null per row; without the column the rows carry no basis (R2). */
+    D-5) is a status text or null per row; without the column the rows carry no basis (R2). The optional `basis_step`
+    column (check C1207 B01) is a date or null per row: the session the action's broker lots change basis on. */
 export function actionsByTicker(doc: Columnar): Map<string, ActionRow[]> {
   for (const c of ['t', 'd', 'type', 'ratio_old', 'ratio_new']) if (!doc.columns.includes(c)) throw integrity(`The actions file has no column ${c}.`, 'actions');
   const [t, d, type, ro, rn] = ['t', 'd', 'type', 'ratio_old', 'ratio_new'].map(c => doc[c] as unknown[]);
   const ap = doc.columns.includes('amount_per_share') ? doc.amount_per_share as unknown[] : null;
   const bs = doc.columns.includes('basis') ? doc.basis as unknown[] : null;
   if (bs && (!Array.isArray(bs) || bs.length !== t.length)) throw integrity(`The actions file's basis column holds ${Array.isArray(bs) ? bs.length : 'no'} values for ${t.length} rows.`, 'actions');
+  const st = doc.columns.includes('basis_step') ? doc.basis_step as unknown[] : null;
+  if (st && (!Array.isArray(st) || st.length !== t.length)) throw integrity(`The actions file's basis_step column holds ${Array.isArray(st) ? st.length : 'no'} values for ${t.length} rows.`, 'actions');
   const out = new Map<string, ActionRow[]>();
   const num = (v: unknown, k: number, c: string) => {
     if (v === null) return null;
@@ -194,9 +197,11 @@ export function actionsByTicker(doc: Columnar): Map<string, ActionRow[]> {
     if (typeof t[k] !== 'string' || !t[k] || !isDate(d[k]) || typeof type[k] !== 'string')
       throw integrity(`The actions file's row ${k + 1} is not a ticker, an ex date and a type.`, 'actions');
     if (bs && bs[k] !== null && typeof bs[k] !== 'string') throw integrity(`The actions file's row ${k + 1} has basis ${JSON.stringify(bs[k])}, not a status or null.`, 'actions');
+    if (st && st[k] !== null && !isDate(st[k])) throw integrity(`The actions file's row ${k + 1} has basis_step ${JSON.stringify(st[k])}, not a date or null.`, 'actions');
     const row: ActionRow = { ticker: t[k] as string, type: type[k] as string, ex_date: d[k] as string, ratio_old: num(ro[k], k, 'ratio_old'), ratio_new: num(rn[k], k, 'ratio_new'),
       ...(ap ? { amount_per_share: num(ap[k], k, 'amount_per_share') } : {}),   // a rights issue's exercise price (EXEC-PRICE-DISTORTION)
-      ...(bs ? { basis: bs[k] as string | null } : {}) };                       // the broker lot basis (D-5)
+      ...(bs ? { basis: bs[k] as string | null } : {}),                         // the broker lot basis (D-5)
+      ...(st && st[k] !== null ? { basis_step: st[k] as string } : {}) };      // its broker step (C1207 B01)
     let list = out.get(row.ticker);
     if (!list) out.set(row.ticker, list = []);
     list.push(row);

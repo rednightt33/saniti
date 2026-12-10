@@ -5,7 +5,7 @@
    aggregate, pgRound for a Custom range): what the page would read from either source. */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { computeStock, fresh, prepareStock } from '../../edge-bff/broker_pnl/src/model.ts';
+import { computeStock, fresh, prepareStock, rangeOf } from '../../edge-bff/broker_pnl/src/model.ts';
 import { STOCK_COLUMNS } from '../src/answers.ts';
 import { Scratch, aggregate, customStock } from '../src/figures.ts';
 import type { AggregateAsk } from '../src/figures.ts';
@@ -96,4 +96,40 @@ test('one walk: a plain stock walked by the worker equals the page\'s own comput
   for (const k of ['nUW', 'nPF', 'uwLoss', 'uwCost', 'pfGain', 'pfCost', 'realized', 'hInv', 'hCost', 'unr', 'netL', 'netV', 'upShare', 'corr', 'tv', 'last', 'chg'] as const)
     assert.equal((mine as unknown as Record<string, number>)[k], (page.row as unknown as Record<string, number>)[k], k);
   assert.equal(j >= 0, true);
+});
+
+/** the page's stock answer of t (edge-bff's stock route shape): its prices, its Regular rows and its broker basis */
+function bundleOf(t: string) {
+  const rows = M.sessions.flatMap(d => M.broker[d].filter(r => r[0] === t && r[3] === 'Regular').map(r => [d, ...r]));
+  const ba = M.basis.filter(b => b[0] === t);
+  return { ticker: t, site: 'beta' as const, from: '2025-01-02', through: { price: M.as_of, broker: M.as_of },
+    price: { columns: ['d', 'o', 'h', 'l', 'c'], d: M.prices[t].map(r => r[0]), o: M.prices[t].map(r => r[1]), h: M.prices[t].map(r => r[2]), l: M.prices[t].map(r => r[3]), c: M.prices[t].map(r => r[4]) },
+    broker: { columns: ['d', 'b', 'i', 'bv', 'sv', 'bl', 'sl'], d: rows.map(r => r[0] as string), b: rows.map(r => r[2] as string), i: rows.map(r => (r[3] === 'Foreign' ? 'F' : 'D') as 'D' | 'F'),
+      bv: rows.map(r => r[5] as number), sv: rows.map(r => r[6] as number), bl: rows.map(r => r[7] as number), sl: rows.map(r => r[8] as number) },
+    basis: ba.length ? { columns: ['ex', 'type', 'factor', 'status'], ex: ba.map(b => b[1]), type: ba.map(b => b[2]), factor: ba.map(b => b[3]), status: ba.map(b => b[4]) } as never : null };
+}
+test('check C1207-G02: the page walks a stock on the period\'s sessions, so every stock equals the worker, the special ones too', async () => {
+  // SUSP has no close on three sessions and broker rows on them (the page counted its price days as the sessions: fewer
+  // sessions, a larger up share, those rows dropped); NEWL lists inside the 6M and YTD periods (its first day is up); BASI
+  // carries a terms factor; ODDL odd lots
+  const snap = await snapshotOf(M), same = (a: number, b: number) => Object.is(a, b) || a === b;
+  for (const t of ['S000', 'SUSP', 'NEWL', 'BASI', 'ODDL']) {
+    const prep = prepareStock(bundleOf(t), M.as_of, M.sessions);
+    assert.deepEqual(prep.dates, M.sessions, `${t}: the axis is the sessions`);
+    // a period from the window's first session has no session before it on the page (the stock answer starts there): the
+    // test market's YTD; on the beta the window starts on 2025-01-02, before every period of 2026
+    for (const p of M.periods.filter(x => x.from > M.sessions[0])) {
+      const rg = rangeOf(prep.dates, p.from, M.as_of)!, page = computeStock(prep, { t, name: t, sector: '', industry: null }, rg.s0, rg.E, fresh());
+      assert.equal(rg.E - rg.s0, p.sessions, `${t} ${p.key}: the period's sessions`);
+      const mine = aggregate(snap, snap.presets.get(p.key)!, { period: p.key, investor: 'all', show: 'all', brokers: [], behaviour: 'all' }).find(x => x.ticker === t);
+      if (!mine) { assert.equal(page.all.length, 0, `${t} ${p.key}: no side on either`); continue }
+      for (const k of ['nUW', 'nPF', 'uwLoss', 'uwCost', 'pfGain', 'pfCost', 'realized', 'hInv', 'hCost', 'unr', 'netL', 'netV', 'upShare', 'corr', 'tv', 'last', 'chg'] as const) {
+        const a = (mine as unknown as Record<string, number>)[k], b = (page.row as unknown as Record<string, number>)[k];
+        assert.ok(same(a, b), `${t} ${p.key} ${k}: worker ${a}, page ${b}`);
+      }
+    }
+  }
+  // the class, not the instance: SUSP's own closes miss sessions, and its rows on them are walked
+  const susp = prepareStock(bundleOf('SUSP'), M.as_of, M.sessions);
+  assert.ok(Array.from(susp.own).some(x => !x) && Array.from(susp.close).every(Number.isFinite));
 });

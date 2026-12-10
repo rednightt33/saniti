@@ -202,10 +202,10 @@ describe('Broker Inventory and the classification lists', () => {
     expect(defaultInventoryBrokers(c.rows)).toEqual(['A', 'B', 'C']);
   });
   /* EXEC-TERMINAL-INV-UI (user 2026-12-07, "Opsi B: FL23 juga diubah"; was option C, two net buyers and one net seller):
-     the 4 + 3 rule (calc/invPick.ts) from the start candle, on the chosen boards and investors; earlier candles and other
+     the 3 + 2 rule (calc/invPick.ts) from the start candle, on the chosen boards and investors; earlier candles and other
      boards/investors do not count. Three sessions: no Corr. (under 20), so the largest net buyers fill the movers' four
      places, then the three largest net sellers (the rule's Corr. side: tests/data/inv_pick.test.ts) */
-  it('FL23 auto_c: the 4 + 3 rule from the start candle, filters applied, at most 7', () => {
+  it('FL23 auto_c: the 3 + 2 rule from the start candle, filters applied, at most 5 (the user 2026-12-07 "1A OK")', () => {
     const c = ctx([
       r(D[0], 'OLD', 999, 0, 1, 0),                                        // before the start: ignored
       r(D[1], 'A', 50, 0, 1, 0), r(D[2], 'A', 10, 30, 1, 1),               // A net +30
@@ -215,7 +215,7 @@ describe('Broker Inventory and the classification lists', () => {
       r(D[1], 'N', 0, 900, 0, 1, 1, 1, 'Domestic', 'Nego'),                // a Nego sale: out with boards Regular
     ], D);
     expect(autoInventoryBrokers(c, { start:D[1], boards:['Regular'], investors:['Domestic'] })).toEqual(['B', 'C', 'A', 'S', 'T']);
-    expect(autoInventoryBrokers(c, { start:D[1] })).toEqual(['F', 'B', 'C', 'A', 'N', 'S', 'T']);
+    expect(autoInventoryBrokers(c, { start:D[1] })).toEqual(['F', 'B', 'C', 'N', 'S']);
     const o = computeFlow('FL23', c, { brokers:'auto_c', unit:'value', view:'cum', start:D[1], boards:['Regular'], investors:['Domestic'] });
     expect(Object.keys(o)).toEqual(['B', 'C', 'A', 'S', 'T']);
   });

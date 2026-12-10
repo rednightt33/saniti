@@ -20,7 +20,8 @@ for t in T:
         if ex <= through:
             d = dt.date.fromisoformat(ex)
             lo, hi = (d - dt.timedelta(days=P.BASIS_WINDOW_DAYS)).isoformat(), (d + dt.timedelta(days=P.BASIS_WINDOW_DAYS)).isoformat()
-            sql = P.BASIS_DAYS_SQL.replace('%s', f"'{t}'", 1).replace('BETWEEN %s AND %s', f"BETWEEN '{lo}' AND '{hi}'")
+            # the three parameters in order (ticker, lo, hi; the statement's form since check C1207 B01)
+            sql = P.BASIS_DAYS_SQL.replace('%s', f"'{t}'", 1).replace('%s', f"'{lo}'", 1).replace('%s', f"'{hi}'", 1)
             for r in rows(sql): days[r[0]] = tuple(r)
     b = P.broker_basis(acts, [days[d] for d in sorted(days)], through)
     recent = [dict(zip(P.BASIS_COLUMNS, r)) for r in b if r[0] >= '2026-09-12']

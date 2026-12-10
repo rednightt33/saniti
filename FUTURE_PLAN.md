@@ -1436,3 +1436,9 @@ menit lalu dibatalkan untuk jadwal itu (pesan Telegram ⚠️ menyebut job-nya);
 selesai (`large_write`). Tidak ada perubahan pada batas memori atau jam restart.
 
 **Perkiraan:** langkah 1 satu sampai dua hari (pasif); langkah 2-5 sekitar setengah hari kerja; langkah 6 sekitar 1 jam.
+
+## BROKER-PICKER-LATER — dikerjakan 2026-12-08 (UD165)
+
+Dua pilihan yang sempat ditunda (baris kelas di kotak Chosen Leaderboard; tombol Domestic/Foreign abu-abu di Broker P&L)
+dikerjakan atas permintaan user 2026-12-08 ("Both itu dikerjakan juga dong. di run sekarang. Sblm deploy ke beta ya."):
+`7ea5a64e` dan `05c484fc`, di branch, belum di-deploy. Register EXEC.md UD165.

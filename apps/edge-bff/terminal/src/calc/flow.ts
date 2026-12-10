@@ -15,7 +15,7 @@
 
 import REG from '../data/flowRegistry.json' with { type: 'json' };
 import { fdQuadrant, fdShown } from './fd';
-import { InvPick, PICK_MAX, closeReturn } from './invPick';
+import { InvPick, LIST_MAX, closeReturn } from './invPick';
 
 export type Num = number | null;
 export type Series = Num[];
@@ -630,7 +630,7 @@ export const FLOW: Record<string, Fn> = {
     }) };
   },
   FL23:(c, p) => {
-    const R = c.rows, g = grid0(p), brokers = resolveBrokers(c, p.brokers, () => p.brokers === 'auto_c' ? autoInventoryBrokers(c, p) : defaultInventoryBrokers(R)).slice(0, PICK_MAX);   // at most 7 lines (EXEC-TERMINAL-INV-UI: was 5)
+    const R = c.rows, g = grid0(p), brokers = resolveBrokers(c, p.brokers, () => p.brokers === 'auto_c' ? autoInventoryBrokers(c, p) : defaultInventoryBrokers(R)).slice(0, LIST_MAX);   // at most 7 lines (EXEC-TERMINAL-INV-UI: was 5)
     const s = anchorAt(c, p.start), value = p.unit === 'value', daily = p.view === 'daily', out: FlowOut = {};
     const lines = brokers.map(code => {
       const b = R.brokers.indexOf(code), o = series(R.N); let acc = 0;

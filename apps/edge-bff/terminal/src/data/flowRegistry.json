@@ -2868,7 +2868,7 @@
     "lines",
     "total"
    ],
-   "tip": "Perkiraan posisi bersih (lot atau Rupiah) sampai 7 broker sejak tanggal awal; bukan kepemilikan sebenarnya. Broker bawaan: 4 pembeli bersih dari 20 broker teraktif periode itu yang pembeliannya paling searah dengan harga (Corr., seperti di halaman Broker P&L), ditambah 3 penjual bersih terbesar; pembeli bersih terbesar berikutnya mengisi tempat yang kosong. Di Terminal broker yang dipilih pengguna tetap, dan broker pilihan aturan ini ditambahkan (bertanda auto) saat chart digeser; di Backtest broker dipilih ulang setiap hari dari tanggal awal sampai hari itu.",
+   "tip": "Perkiraan posisi bersih (lot atau Rupiah) sampai 7 broker sejak tanggal awal; bukan kepemilikan sebenarnya. Broker bawaan: dari 20 broker teraktif periode itu, 3 pembeli bersih yang pembeliannya paling searah dengan harga (Corr., seperti di halaman Broker P&L), ditambah 2 penjual bersih terbesar; pembeli bersih terbesar berikutnya dari 20 broker itu mengisi tempat yang kosong. Di Terminal broker yang dipilih pengguna tetap, dan broker pilihan aturan ini ditambahkan (bertanda A) saat chart digeser selama Auto-pick menyala, sampai 7; di Backtest broker dipilih ulang setiap hari dari tanggal awal sampai hari itu.",
    "params": [
     {
      "key": "brokers",
@@ -5743,7 +5743,7 @@
     "lines"
    ],
    "terminal_only": true,
-   "tip": "Posisi bersih kumulatif sampai 10 broker, digambar di chart harga dengan sumbu kanan sendiri (lot atau Rupiah), sejak candle pertama yang terlihat atau sejak tanggal yang dipilih di chart; bukan kepemilikan sebenarnya. Broker yang dipilih pengguna (atau yang tersimpan di layout) selalu tetap. Setiap chart berhenti digeser atau periode baru dipilih, aturan 4 + 3 berjalan untuk periode itu (4 pembeli bersih dari 20 broker teraktif yang pembeliannya paling searah dengan harga, Corr. seperti di halaman Broker P&L, ditambah 3 penjual bersih terbesar) dan broker pilihannya yang belum ada ditambahkan dengan tanda auto, menumpuk sampai 10 garis; bila penuh, broker auto yang paling lama (dan tidak dipilih lagi) diganti broker baru, broker tersimpan tidak pernah diganti. Klik tanda auto untuk menyimpannya; broker yang dihapus tidak ditambahkan lagi.",
+   "tip": "Posisi bersih kumulatif sampai 10 broker, digambar di chart harga dengan sumbu kanan sendiri (lot atau Rupiah), sejak candle pertama yang terlihat atau sejak tanggal yang dipilih di chart; bukan kepemilikan sebenarnya. Broker yang dipilih pengguna (atau yang tersimpan di layout) selalu tetap. Setiap chart berhenti digeser atau periode baru dipilih, selama Auto-pick menyala, aturan 3 + 2 berjalan untuk periode itu (dari 20 broker teraktif: 3 pembeli bersih yang pembeliannya paling searah dengan harga, Corr. seperti di halaman Broker P&L, ditambah 2 penjual bersih terbesar) dan broker pilihannya yang belum ada ditambahkan dengan tanda A, menumpuk sampai 10 garis; bila penuh, broker A yang paling lama (dan tidak dipilih lagi) diganti broker baru, broker tersimpan tidak pernah diganti. Klik tanda A untuk menyimpannya; broker yang dihapus tidak ditambahkan lagi.",
    "params": [
     {
      "key": "brokers",

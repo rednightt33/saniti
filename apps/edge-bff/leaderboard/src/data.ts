@@ -12,20 +12,37 @@
    A file is asked for with its sha256 (the index names it), so a newer publication is a new URL; a file replaced (409) or
    gone (404) between the index and the file is asked once more with a fresh index, as the Broker P&L page does.
    Nothing here makes up a figure: a field the files do not carry stays null, and a part with no file is a Wait naming it. */
+import { byCode } from '../../shared/broker-picker.ts';
 import { accessText, edge, isAccessRefusal, readError } from '../../shared/edge-session.ts';
 import { companyName } from '../../shared/company-name.ts';
 import type { Base, Brokers, Cls, Custom, CustomFig, Group, GroupStock, Inv, NonReg, NRRow, Num, Series, Side, Stock, Wait } from './types.ts';
 import { W } from './words.ts';
 
 export class DataError extends Error {
-  constructor(public code: string, message: string, public status: number) { super(message) }
+  /** `final`: a refusal of the request itself (400): asking again gives the same answer, so the page offers no "Try again" */
+  constructor(public code: string, message: string, public status: number, public final = false) { super(message) }
+}
+/** the words of a 400 refusal (C1207-C02 page side): the reason edge-bff relays (`details.reason` when it is a sentence,
+    not a code such as invalid_request), else edge-bff's own `details.expected` per field, else a plain sentence that
+    names the field; never "Some fields are not valid" alone, which names neither the problem nor the fix */
+export function refusalText(details: Record<string, unknown>): string {
+  const fields = Array.isArray(details.fields) ? details.fields.filter((x): x is string => typeof x === 'string') : [];
+  const sentence = (v: unknown) => (typeof v === 'string' && /\s/.test(v.trim()) ? v.trim() : '');
+  const said = (f: string | undefined, why: string) => { const own = f && why.toLowerCase().startsWith(f.toLowerCase() + ':') ? why.slice(f.length + 1).trim() : why; return f ? W.err.refusedWhy(f, own) : own };
+  const reason = sentence(details.reason);
+  if (reason) return said(fields[0], reason);
+  const exp = details.expected && typeof details.expected === 'object' ? details.expected as Record<string, unknown> : {};
+  const own = fields.map(f => [f, sentence(exp[f])] as const).filter(([, t]) => t);
+  if (own.length) return own.map(([f, t]) => said(f, t)).join(' ');
+  return W.err.refused(fields);
 }
 interface FileEntry { sha256: string; bytes?: number; rows?: number; as_of?: string | null }
 interface Index { finished_at?: string | null; files: Record<string, FileEntry> }
 /** the transport (tests pass their own): GET a JSON document, POST a JSON body */
 export interface Transport { get<T>(url: string): Promise<T>; post<T>(url: string, body: unknown, signal?: AbortSignal): Promise<T> }
 
-async function answer<T>(r: Response): Promise<T> {
+/** a Response read as the page reads it: its JSON, or the DataError of a refusal (exported for the tests) */
+export async function answer<T>(r: Response): Promise<T> {
   if (r.status === 401) throw new DataError('SIGNED_OUT', W.err.signedOut, 401);
   let body: any = null;
   try { body = await r.json() } catch { body = null }
@@ -33,6 +50,7 @@ async function answer<T>(r: Response): Promise<T> {
     const info = readError(r.status, body, r.headers.get('Retry-After'));
     if (isAccessRefusal(info)) throw new DataError(info.code, accessText(info) as string, r.status);
     const e = body?.error;
+    if (r.status === 400) throw new DataError(e?.code || 'INVALID_INPUT', refusalText(info.details), 400, true);
     throw new DataError(e?.code || 'LEADERBOARD_UNAVAILABLE', e?.message || W.err.unavailable, r.status);
   }
   return body as T;
@@ -203,9 +221,19 @@ export function readCustom(doc: any, from: string, to: string): Custom {
 
 /* ============================== the page's data: what is loaded, when ============================== */
 
+/** `brokers`: the chosen broker-sides ("BK-F", "DX-D"; UD162: each chosen broker with its own investor types), empty for
+    every broker; `inv` the investor type of a group of every broker (or a class) */
 export interface GroupAsk { inv: Inv; brokers: string[]; cls: Cls }
 /** the worker's group key (CONTRACT.md 5.1): <inv>|<brk>||<codes>|<cls> */
-export const groupKey = (g: GroupAsk) => `${g.inv === 'F' ? 'f' : g.inv === 'D' ? 'd' : 'all'}|${g.brokers.length ? 'sel' : 'all'}||${g.brokers.slice().sort().join('')}|${g.brokers.length ? 'all' : g.cls}`;
+export function groupKey(g: GroupAsk): string {
+  if (!g.brokers.length) return `${g.inv === 'F' ? 'f' : g.inv === 'D' ? 'd' : 'all'}|all|||${g.cls}`;
+  // chosen brokers: one investor type for all of them is the plain key ("f|sel||AKYP|all"); their own types the mixed key
+  // ("mix|sel||AKDAKFBKF|all", each code with D or F, sorted), as the worker makes it canonical (CONTRACT.md 5.1)
+  const by = byCode(g.brokers), codes = [...by.keys()], kind = (s: Set<string>) => (s.size === 2 ? 'all' : s.has('F') ? 'f' : 'd');
+  const kinds = new Set(codes.map(c => kind(by.get(c) as Set<string>)));
+  if (kinds.size === 1) return `${[...kinds][0]}|sel||${codes.join('')}|all`;
+  return `mix|sel||${codes.map(c => [...(by.get(c) as Set<string>)].sort().map(s => c + s).join('')).join('')}|all`;
+}
 
 /** the page's data, each part loaded once (DATA_MAPPING.md 5.3: the parts a tab needs load when it opens) */
 export function source(t: Transport = live) {

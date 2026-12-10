@@ -69,3 +69,35 @@ describe('the row test', () => {
     expect(M.usable(e)).toBe(false);
   });
 });
+
+describe('UD152: a criterion over the group\'s own net is off while the group is every broker-side', () => {
+  // check C1207-G01, H10: at Investor All and every broker the group's net is rounding residue (3M: Net buy and Bought on
+  // weakness 0 stocks, Steady buying 219 of 849 on a residue); the user: "tombol Accumulation dinonaktifkan dengan catatan
+  // 'pilih tipe investor atau broker dulu'"
+  const F = (o: Partial<M.Filters> = {}) => ({ ...M.fresh(), ...o }) as M.Filters;
+  it('the whole group is no Investor, Broker or Behaviour filter and Show All; any one of them makes a side', () => {
+    expect(M.wholeGroup(F())).toBe(true);
+    for (const o of [{ typ: 'D' }, { typ: 'F' }, { brk: ['YU-D'] }, { beh: 'acc' }, { st: 'uw' }, { st: 'pf' }] as Partial<M.Filters>[])
+      expect(M.wholeGroup(F(o)), JSON.stringify(o)).toBe(false);
+  });
+  it('which criteria go off is the file\'s: every one naming a figure marked reads_group_net', () => {
+    const marked = new Set(FIG.filter(f => f.reads_group_net).map(f => f.id));
+    expect([...marked].sort()).toEqual(['corr', 'cost_distance', 'net_share', 'up_share']);
+    for (const c of ALL) expect(M.accOff(c, F(), FIG), c.id).toBe(c.when.some(w => marked.has(w.figure)));
+    for (const c of ALL) expect(M.accOff(c, F({ typ: 'D' }), FIG), c.id).toBe(false);
+  });
+  it('a new criterion over the positions only (no group net) stays on at the whole group; one over a newly marked figure goes off', () => {
+    const deep: Criterion = { id: 'deep', label: 'Deep underwater', tip: 'Underwater sides lost at least {d}', params: { d: -0.2 }, logic: 'all', when: [{ figure: 'depth', op: '<=', param: 'd' }], why: 'test' };
+    expect(M.accOff(deep, F(), FIG)).toBe(false);
+    const figs = copy(FIG).map(f => (f.id === 'depth' ? { ...f, reads_group_net: true } : f));
+    expect(M.accOff(deep, F(), figs)).toBe(true);
+  });
+  it('the chosen criterion is kept but not applied at the whole group, and applies again once a side is picked', () => {
+    const net = by('net');
+    expect(M.accApplied(F({ acc: 'net' }), ALL, FIG)).toBe(null);
+    expect(M.accApplied(F({ acc: 'net', typ: 'F' }), ALL, FIG)).toBe(net);
+    expect(M.accApplied(F({ acc: 'all', typ: 'F' }), ALL, FIG)).toBe(null);
+    // the row test with no criterion lists the row whatever its residue
+    expect(M.shown(row({ netF: 0.0001 }), F({ acc: 'net' }), M.accApplied(F({ acc: 'net' }), ALL, FIG))).toBe(true);
+  });
+});
