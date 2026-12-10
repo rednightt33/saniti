@@ -8923,6 +8923,50 @@ in its staleness check.
   pointer test ran; moved by the line diff (+1) in the next commit. The pointer test is the last step before a commit
   that touches a cited file, after every edit.
 
+### M631 — Backtest results: opening the Returns or Overview tab takes more than the 100 ms of a view change (2026-12-10; open: whether to fix it is the user's decision, UD182)
+
+- **Symptom:** found by the agent while measuring EXEC-MULTI-TIMEFRAME F4c against `PAGE_PERFORMANCE.md` (the smoke
+  build, Chromium in the container, from the tab's click to the second painted frame): on a daily single-stock run of
+  about 1,000 bars, Returns 152 ms and Overview 112-117 ms (two runs); on a 5m run of 8,400 bars, Returns 203 ms and
+  Overview 157 ms. Trades, Risk and the Trade list open in 64-83 ms on either. The budget of a view change (fold a panel,
+  which opening a tab is) is 100 ms (`PAGE_PERFORMANCE.md` section 1).
+- **Root cause:** VERIFIED: the time grows with the number of bars (Daily 152 ms, 8,400 bars 203 ms) and the two tabs are
+  the ones that draw per-bar charts when they open (`results/returns.ts`: the daily-returns histogram with its normal
+  curve, the rolling Sharpe, the weekday table; `results/overview.ts`: the equity chart with its out-of-sample band, the
+  drawdown pane and the monthly and annual tables). SUSPECTED: the cost is the per-bar arrays and SVG strings built on
+  every open (`tabReturns` recomputes them each time, nothing is kept per result). Check that would confirm it: a
+  performance profile of one open of each tab, and a second open of the same tab timed against the first. **Class:**
+  every results tab that builds per-bar series when it opens, on any run (daily or intraday); it grows with the bars of
+  the run and with the stocks of a portfolio. Not caused by F4c: the same daily run on the commit before it (`2d66873b`,
+  a worktree of its own) opens Returns in 143-191 ms and Overview in 109-111 ms; an intraday run has more bars, so it
+  crosses by more.
+- **Solution (proposed, not built):** compute a tab's series once per result and keep them with the result (rule 3
+  "charts are drawn once per data"; a tab opened again only shows them), then measure again at 8,400 bars; and a timing
+  guard for the tab opens in the page's checks (`PAGE_PERFORMANCE.md` section 3).
+- **Status:** OPEN; the user's decision UD182 (register, EXEC-MU-ACCOUNTS "Pending decisions").
+- **Lesson:** a page changed for more data is timed at that size against the budget before it is called done, and the
+  same timing on the old data tells a new cost from an old one.
+
+### M630 — Backtest results: the out-of-sample band of the equity chart is drawn as stripes on a run of fewer bars than the chart is wide (2026-12-10; open: whether to fix it is the user's decision, UD181)
+
+- **Symptom:** found by the agent in the EXEC-MULTI-TIMEFRAME F4c screenshots (the smoke build, 1440 px): on a 1h run
+  of 720 bars the out-of-sample shading of "Equity vs benchmark" is a row of thin vertical stripes instead of a solid
+  band. The same on a daily run of one year (252 bars, the plain smoke market); solid on the default daily run of about
+  three and a half years (about 900 bars).
+- **Root cause:** VERIFIED: the band is a histogram series with one column per bar of the result
+  (`apps/edge-bff/backtest/src/results/overview.ts:50`, `HistogramSeries` value 1 from the out-of-sample cut), and the
+  screenshots show it solid only where the bars are about a pixel apart or closer. SUSPECTED: lightweight-charts
+  (5.2.1) leaves a gap between histogram columns once a bar is wider than about a pixel. Check that would confirm it:
+  the same band drawn as a stepped area series (or a pane background) at 252 bars, compared in a screenshot. **Class:**
+  a shaded range drawn as one histogram column per bar on any of the page's charts; today the out-of-sample band is the
+  only one (`HistogramSeries` appears nowhere else in the Backtest or Screener pages). Not caused by F4c: a short daily
+  run on the live site shows it too.
+- **Solution (proposed, not built):** draw the band as a stepped area series on its hidden scale (or the chart's own
+  background range), then compare the screenshots at 252, 720 and 900 bars; the page's visual test reads the daily
+  default run, so its reference may need an update.
+- **Status:** OPEN; the user's decision UD181 (register, EXEC-MU-ACCOUNTS "Pending decisions").
+- **Lesson:** a chart is looked at with fewer bars than its width as well as with the default period.
+
 ### M629 — A note above the Screener's rows was drawn under the table on a wide screen: a failed run's message and Retry were never seen (2026-12-10; fixed in `2eda9171`, on the branch; tested by its author only)
 
 - **Symptom:** found by the agent in the EXEC-MULTI-TIMEFRAME F4b screenshots (Chromium smoke build, 1440 px): after a

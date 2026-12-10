@@ -56,7 +56,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Fitur: Backtest dan Screener intraday (EXEC-MULTI-TIMEFRAME) | `feature/multi-timeframe-backtest` | The Backtest on intraday bars (5m, 15m, 1h, 4h): as-of alignment, 2A, per-bar statistics, trials per timeframe | `6d797ade`, `9172e930` | branch |
 | Fitur: Backtest dan Screener intraday (EXEC-MULTI-TIMEFRAME) | `feature/multi-timeframe-screener` | The Screener on intraday bars (5m, 15m, 1h, 4h): a base timeframe, per-condition timeframes, the worker's intraday frames held on demand | `c2b4deef`, `a6638715`, `eb83b8e8` | branch |
 | Fitur: Backtest dan Screener intraday (EXEC-MULTI-TIMEFRAME) | `feature/multi-timeframe-plan-limit` | A plan's limit on the different timeframes one Screener screen or one Backtest combines (UD179 B, UD180 A: daily counts, one limit per product) | `5b25ab5d` | branch |
-| Fitur: Backtest dan Screener intraday (EXEC-MULTI-TIMEFRAME) | `feature/multi-timeframe-pages` | The Screener and Backtest pages offer only the timeframes the principal's worker accepts, and the Screener page chooses them within the plan's cap (F4) | `2333be61`, `2eda9171` | branch |
+| Fitur: Backtest dan Screener intraday (EXEC-MULTI-TIMEFRAME) | `feature/multi-timeframe-pages` | The Screener and Backtest pages offer only the timeframes the principal's worker accepts and choose them within the plan's cap (F4) | `2333be61`, `2eda9171`, `e8357c52` | branch |
 
 ## Menunggu uji ulang: 404 item
 
