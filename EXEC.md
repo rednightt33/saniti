@@ -19869,3 +19869,6 @@ mesti di tambah label, otherwise user gak tau ini adalah rolling days". Diperbai
 dialog indikator Flow tampil sebagai tautan yang teksnya sejajar label (FL34, FL56, FL57), dan di FL57 hanya muncul saat
 Group = broker institusi/ritel; angka di dialog indikator Flow memakai pemisah ribuan (100,000, format angka Terminal);
 seksi panel diberi label "Rolling days" dan "Display" (pilihan "Rolling | STD band"), look check memeriksa kedua label (`7a85b987`, belum deploy).
+**Masukan user 2026-12-10 (verbatim):** "Back to default classification taruh saja di sebelah tulisan Institutional brokers,
+ada pills bisa di toggle?" Ditanya balik (A: pill penanda + reset; B: toggle dua arah Default ↔ Custom yang mengingat daftar
+buatan user); jawaban: "B.. coba kirim kaya gimana". Mockup HTML dikirim dulu; dibangun setelah user setuju.
