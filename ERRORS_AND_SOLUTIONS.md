@@ -8923,6 +8923,144 @@ in its staleness check.
   pointer test ran; moved by the line diff (+1) in the next commit. The pointer test is the last step before a commit
   that touches a cited file, after every edit.
 
+### M639 — Terminal look check on the lab build fails two phone ink checks (the locked Flow Timeline head, the B7 pill), already on `main` before this round (2026-12-10; open: cause not traced, EXEC-INST-RETAIL Carried open parts)
+
+- **Symptom:** `TERMINAL_BUILD=<lab build> node verification/terminal_api/terminal_look/look_check11.mjs` on the phone
+  (iPhone 13): "locked broker (phone): the head ink centred" {above 11, below 12.7} and "B7 pill text centred (phone)"
+  {above 8, below 10}. The public build passes every check.
+- **Root cause (not verified):** the same two numbers on the lab build of `ddce4204` (`main` before this round, its own look
+  check), so no change of this round causes them; what differs between the lab and the public page at that width is not
+  traced.
+- **Solution:** none yet. The look check has always run on the public build; the lab build was run for the first time in
+  this round (CHK1210 A5-5, the FL57 block).
+- **Status:** OPEN (owner: the agent of the next Terminal look change; trigger: before that change is committed, or the
+  user's choice).
+
+### M638 — Check round CHK1210 A5: the release record not made again after the fixes, the section rebuilt its controls on every view change, stale FL14 references (2026-12-10; found by check CHK1210 A5; fixed in `9b4018f` and the release record in `b93727a`, on the branch; tested by its author only)
+
+- **Symptom (checker A5, CHK1210, on `509d68b` and `f4aba6e`):** A5-1 at `f4aba6e` the Backtest tripwire fails: the engine
+  version hashes `flowRegistry.json`, `lab/index.ts` and `calc/flow.ts`, and the release record was made on the sources
+  before the fixes. A5-2 a saved FL14 with `avg` on loses its 10-day line (the same as M637 A4-5). A5-3 comments in
+  `flowIndicators.ts`, `indicators.ts`, `build-screener-registry.mjs` and `SCREENER_LIBRARY.md` still name FL14's average
+  line. A5-4 the release record names only UD186's words, not UD185's (FL57, the FL34 band). A5-5 the Institutional vs
+  Retail section rebuilds its whole HTML, controls included, on every view settle, and the look check has no timing or
+  node-identity guard for it nor any check of FL57's settings (lab). A5-6 the Style tab lists "Reference" while the
+  reference line is Off.
+- **Root cause (verified in code):** A5-1 and A5-4 are the order of this round's own steps (the record is made after the
+  last code commit; it was not yet made). A5-5 `drawSection` wrote `innerHTML` of the controls and the figures together
+  (PAGE_PERFORMANCE rule 3). A5-6 the Style tab listed hidden outputs (fixed with M635 A2-5).
+- **Solution:** A5-5 the section keeps its controls as the same elements on a view change and rebuilds them only when a
+  choice or the timeframe's unit changes; it records its draw time; the look check zooms the chart and requires the same
+  controls, new figures and at most 100 ms (1.6 ms measured), and a lab-only FL57 block checks its fields by Show when and
+  Group, Minimum net lots "100,000" and the Default switch (passes on the lab build). A5-3 the references name the
+  reference lines. A5-1 and A5-4: the release record made again after the merge of `main` (`b93727a`), its decision naming UD185 and
+  UD186; the tripwire passes against `main` `893dcd9`. A5-2 see M637 A4-5; A5-6 see M635 A2-5 (the look check reads FL34's Style tab without hidden rows).
+- **Status:** FIXED (`9b4018f`, `b93727a`), on the branch; tested by its author only.
+
+### M637 — UD186 reference lines: the contrast did nothing over FL34's STD band, a renamed line kept its old label, and six smaller defects (2026-12-10; found by check CHK1210 A4; fixed in `f4aba6e`, on the branch; tested by its author only)
+
+- **Symptom (checker A4, CHK1210, on `509d68b`):** A4-1 FL34 with Display STD band and "Contrast colour above the line"
+  on: the bars keep the four band colours, the switch does nothing. A4-2 a reference line changed live (Average 20 to 7,
+  or to Percentile) keeps "Average 20" in the legend and the Style tab until a reload. A4-3 a Bar Y indicator without the
+  contrast shows a second swatch "Negative colour" that changes nothing. A4-4 the contrast colour of Bar N bars cannot be
+  changed. A4-5 a layout saved with FL14's old 10-day average on opens without it. A4-6 the contrast is red on an instance
+  whose base colour is amber. A4-7 FL11's and FL34's reference line takes the colour of their Change line (ink). A4-8 the
+  Percentile line sorts its window again at every candle: 2.46 s for 60,000 candles at n = 250. A4-9 only the maths is
+  tested: nothing locks the 18 Bar Y and 10 Bar N, the Sell bar down, the contrast palettes or the rebuild on a new label.
+  A4-10 `FORMULAS.md` and `INDICATORS_HANDOFF.md` still describe FL14's `avg` option.
+- **Root cause (verified in code and in the browser with BBRI):** A4-1 `withRef` added the contrast only to a series
+  without a palette (`!x.paletteFrom`), so FL34's band palette always won. A4-2 the series are rebuilt only when
+  `plotKeyOf` changes, and it did not hold the label. A4-3 the Style tab named two colours for every histogram without its
+  own labels. A4-5 nothing read the removed `avg` parameter. A4-7 the reference line avoided only its own series'
+  colours. A4-8 `percentileOfLast` copied and sorted the window per candle. **Class:** every Flow output whose colour,
+  label or palette a setting changes; every parameter the registry replaces; every rolling statistic over a window.
+- **Solution:** A4-1 a contrast over an existing palette appends its colour to that palette and a state output `<k>_mix`
+  (`refLine.ts` `refOutputs`, `mixPalettes`): above the line orange, the band colours elsewhere. A4-2 `plotKeyOf`
+  (now `data/plotKey.ts`) holds the label and the palette source. A4-3 a bar in its line's colour without the contrast has
+  one swatch. A4-5 a registry setting may name what it `replaces` (`build_flow_registry.py` `REF_REPLACES`, FL14
+  `avg` to the reference line Average): a saved layout opens with it on and the old line's colour moves to the new line
+  (Terminal `dropStale`). A4-7 the reference line avoids every colour of the indicator. A4-8 the window is kept sorted as
+  it moves (binary search): 60,000 candles at n = 250 in 14 ms, the same numbers as a sort per candle (random test). A4-9
+  `tests/data/ref_line.test.ts` locks the user's table (18 Bar Y with `bar_ink` and Plot Histogram, 10 Bar N, the 28 with
+  a reference line off), the Sell bar down with positive figures, the three contrast palettes, the contrast over the band
+  and the rebuild on a new label. A4-10 both documents name the change. A4-4 and A4-6 are kept as built: the user asked
+  for orange above the line, so it is not a setting of Bar N, and an amber bar takes red so the two stay apart ("yang
+  penting bisa membedakan").
+- **Status:** FIXED (`f4aba6e`), on the branch; tested by its author only (unit tests; browser check of A4-1, A4-2, A4-5,
+  A4-7 on BBRI with a recording build; Terminal look check).
+
+### M636 — UD185 FL57 Group Activity Bubbles (lab): its legend read lots as a return, an off-by-one in Relative, a bubble on every intraday candle, and four smaller defects (2026-12-10; found by check CHK1210 A3; fixed in `f4aba6e`, on the branch; tested by its author only; two parts open)
+
+- **Symptom (checker A3, CHK1210, on `509d68b`):** A3-1 in Return mode the legend shows FL57's net lots as a percent
+  return. A3-2 a net-sell day's legend value is green. A3-3 Relative's rank is a float: 147 pairs of X and N pick one
+  bubble more or fewer than the integer rule (X 30, N 90 on BBRI: 105 against 98). A3-4 at the default N 120 a weekly or
+  monthly chart (99 and 23 candles) draws nothing, the label says "Past sessions" while it counts candles, and nothing
+  says why. A3-5 an intraday chart repeats the day's bubble on every candle of the session (1,663 circles on 1H). A3-6 the
+  Style tab offers a width the bubble ignores and one colour (the net-sell colour not editable). A3-7 one candle without
+  broker rows blanks Relative for the next N candles. A3-8 the Screener's FL57 at N 120 needs 121 sessions, more than the
+  60-session broker window: LIMIT_EXCEEDED. A3-9 the "Show when" choice is truncated on a phone.
+- **Root cause (verified in code; A3-3 and A3-7 reproduced by tests that fail before the fix):** A3-1, A3-2 the legend's Return conversion and its
+  sign colour had no branch for a bubble. A3-3 `Math.floor((1 - X/100) * N)` in floating point. A3-5 the daily series is
+  spread over the session's candles for every draw kind. A3-7 the window restarted at every gap (`run = 0`). **Class:**
+  every draw kind added to the legend and Style tab paths; every rank or percentile computed in floating point.
+- **Solution:** A3-1, A3-2 a bubble keeps its own unit and is coloured by its sign; A3-3 the integer rank
+  `floor((100 - X) * N / 100)`; A3-5 on an intraday chart a bubble only on the session's last candle; A3-6 the Style tab
+  pair "Net buy / Net sell", no width; A3-7 the N earlier candles with a value (a gap skipped, not restarting the count);
+  A3-4 (part) the label "Past candles (N)" and the tip saying N counts weeks or months on those charts; A3-9 the option
+  "Relative (top X%)". `tests/calc/group_bubbles.test.ts` (the gap rule and the integer rank at X 30, N 90).
+- **Open parts (EXEC-INST-RETAIL, Carried open parts, trigger: before FL57 leaves the lab):** A3-4 the chart still draws
+  nothing at N 120 on a weekly or monthly chart without saying so on the chart; A3-8 the Screener's FL57 at N 120 is
+  refused for depth.
+- **Status:** FIXED except the two open parts (`f4aba6e`), on the branch; tested by its author only.
+
+### M635 — UD185 FL34 STD band and the Flow number fields: Enter stopped applying, a decimal comma read ten times larger, user colours ignored, and five smaller defects (2026-12-10; found by check CHK1210 A2; fixed in `f4aba6e`, on the branch; tested by its author only; one part open)
+
+- **Symptom (checker A2, CHK1210, on `509d68b`):** A2-1 the faded bars inside FL34's STD band keep fixed pale colours
+  whatever colours the user set. A2-2 Enter in a Flow number field no longer applies and closes the dialog, and the arrow
+  keys no longer step it (regression of the grouped fields, UD185). A2-3 "1,5" reads 15, "100.000" 100, "0x1F" 31,
+  "1,,2" 12. A2-4 "abc" or "1 000 000" becomes the default with a note about the range; an empty field the default with no
+  note. A2-5 the Style tab lists "+1 SD", "−1 SD" and "Reference" where they are hidden, and a "Band" row that draws the
+  raw 0-3 codes. A2-6 the keyboard focus is lost after the Default switch. A2-7 a constant series reads outside its band.
+  A2-8 the legend shows the value in the faded colour; STD with Plot Line has no colour picker; STD and the contrast (see
+  M637 A4-1); the phone list buttons misaligned (230 against 215 px); a phone's number pad has no minus key; the pane's
+  scale differs after STD then Rolling.
+- **Root cause (verified in code; A2-7 reproduced by a test that fails before the fix):** A2-2 the dialog's Enter rule matched only
+  `type === 'number'`, and the grouped fields became text fields. A2-3, A2-4 the field read `Number()` after removing
+  every comma. A2-1 the palette took the user's colours only for indices 0 and 1. A2-5 the Style tab listed every output.
+  A2-7 `pastBand` compared floats without a tolerance. **Class:** every Flow dialog number field (all Flow indicators),
+  every palette with more than two colours, every output a setting hides.
+- **Solution:** one reading of a typed number (`data/numText.ts`, `tests/data/num_text.test.ts`): commas in groups of
+  three are grouping, dots in two or more groups of three Indonesian grouping, a lone comma a decimal comma (said), spaces
+  dropped, anything else keeps the value and says so; Enter applies and closes, the arrow keys step by the field's step; a
+  field that takes a minus gets the full keyboard. The band palette (`bandFade`) draws the user's own two colours, faded
+  inside the band, the legend in the solid colour, a Style pair for a line. The Style tab skips hidden and state outputs
+  (the band output is `state`). Focus returns to the switch. `pastBand` compares with a tolerance
+  (`tests/calc/flow.test.ts`: a constant 0.1, 3.3 and −0.3 series inside, failing before the fix). The list buttons are
+  128 px wide. The look check types "abc", "1.000.000" and "30", steps with the arrow key, presses Enter and reads the
+  Style tab (`look_check11.mjs`, FL34 block).
+- **Open part (EXEC-INST-RETAIL, Carried open parts, trigger: the next change of FL34's display):** A2-8 the pane's scale
+  after STD then Rolling (cosmetic; cause not traced).
+- **Status:** FIXED except the open part (`f4aba6e`), on the branch; tested by its author only.
+
+### M634 — UD185 right panel Institutional vs Retail: a view after the last broker date broke the window, and five smaller defects (2026-12-10; found by check CHK1210 A1; fixed in `f4aba6e`, on the branch; tested by its author only)
+
+- **Symptom (checker A1, CHK1210, on `509d68b`; every figure matched its independent reference):** A1-1 a chart view after
+  the last broker date makes the window's period start after its end, the cards stale and the axes "∞". A1-2 at the
+  window's smallest width (640 px) the chart is squeezed, the cards cut and the table overlaps. A1-3 on weekly and monthly
+  charts the labels say days and sessions while the windows count candles, and a monthly date is the month's first. A1-4
+  the headline is the last value's date while the axis ends at the last candle in view, and nothing names the date. A1-5
+  the keyboard focus is lost after a period button, and the window's broker rows cannot be reached by keyboard. A1-6 with
+  one or two bars the window's date labels repeat, and an exact 0 is worded and coloured as a sign.
+- **Root cause (verified in code):** A1-1 `span()` returned a > b and empty indices when the view held no
+  session with broker data. A1-2 a fixed minimum width without a narrow layout. A1-3 the labels named days. A1-5 a redraw
+  by `innerHTML`. **Class:** every right-panel section that follows the chart view (the period of the view is not always
+  inside the data).
+- **Solution:** `span()` is empty when the view holds no session with data (the section says so); a narrow window stacks
+  its chart above the table; the unit follows the chart (D, W, M) with the period's last session as its date; the headline
+  carries its date; focus is kept after a redraw and the broker rows are buttons (Enter, Space); dates not repeated; 0.0 is
+  "Balanced". `tests/data/inst_retail.test.ts`; look check.
+- **Status:** FIXED (`f4aba6e`), on the branch; tested by its author only.
+
 ### M633 — A masking filter that failed printed part of the value of `BROKER_PNL_WORKER_KEY` to the session's tool output (2026-12-10; open: rotation asked, UD184)
 
 - **Symptom:** found by the agent itself during EXEC-MULTI-TIMEFRAME F6 step 1 (the beta golden checks): it listed

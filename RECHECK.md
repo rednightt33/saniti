@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 37 item
+## Fitur baru menunggu cek pertama: 33 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -58,12 +58,8 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Fitur: Backtest dan Screener intraday (EXEC-MULTI-TIMEFRAME) | `feature/multi-timeframe-plan-limit` | A plan's limit on the different timeframes one Screener screen or one Backtest combines (UD179 B, UD180 A: daily counts, one limit per product) | `5b25ab5d` | branch |
 | Fitur: Backtest dan Screener intraday (EXEC-MULTI-TIMEFRAME) | `feature/multi-timeframe-pages` | The Screener and Backtest pages offer only the timeframes the principal's worker accepts and choose them within the plan's cap (F4) | `2333be61`, `2eda9171`, `e8357c52` | branch |
 | Fitur: Backtest dan Screener intraday (EXEC-MULTI-TIMEFRAME) | `feature/multi-timeframe-verification` | The real-data checks of F5: daily golden tests (Backtest, Screener) and the intraday look-ahead check on real bars | `ff92b2f5` | branch |
-| Fitur: seksi panel kanan Institutional vs Retail dan jendelanya (UD185) | `feature/ud185-panel` | Right panel section Institutional vs Retail (FL34 rolling over the candles in view, 20D/40D/60D, Rolling \| STD) and its window W1 | `9ea9b464`, `7a85b987` | branch |
-| Fitur: pita STD FL34 dan look-back di Settings (UD185) | `feature/ud185-fl34-std` | FL34 Display Rolling \| STD band and its STD look-back (sessions); outputs upper, lower, band (Terminal only) | `9ea9b464`, `893ce4b7` | branch |
-| Fitur: indikator lab FL57 Group Activity Bubbles (UD185) | `feature/ud185-fl57` | FL57 Group Activity Bubbles (lab): net lots of a group, Show when Relative / Minimum lots / No threshold, style Bubble \| Column | `9ea9b464`, `7a85b987` | branch |
-| Fitur: batang bawaan dan garis Average/Percentile untuk 28 indikator Flow (UD186) | `feature/ud186-refline` | Bars by default on 18 Flow indicators (Bar Y), Sell bars down, and an Average / Percentile reference line with a contrast colour on 28 | `44c0e512` | branch |
 
-## Menunggu uji ulang: 406 item
+## Menunggu uji ulang: 442 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -138,6 +134,11 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Screener: catatan di atas tabel hasil | EXEC-MULTI-TIMEFRAME | 1 | 0 | 0 | 1 | 0 | 0 |
 | Backtest: pita out-of-sample di grafik Equity | EXEC-MULTI-TIMEFRAME | 1 | 0 | 0 | 1 | 0 | 0 |
 | Screener dan Backtest: kata 'session' pada kondisi intraday | EXEC-MULTI-TIMEFRAME | 1 | 0 | 0 | 1 | 0 | 0 |
+| Cek CHK1210 A1: panel kanan Institutional vs Retail | EXEC-INST-RETAIL | 6 | 0 | 0 | 6 | 0 | 0 |
+| Cek CHK1210 A2: pita STD FL34 dan kolom angka Flow | EXEC-INST-RETAIL | 8 | 0 | 0 | 8 | 0 | 0 |
+| Cek CHK1210 A3: FL57 Group Activity Bubbles (lab) | EXEC-INST-RETAIL | 8 | 0 | 0 | 8 | 0 | 0 |
+| Cek CHK1210 A4: garis referensi 28 indikator Flow | EXEC-FLOW-REFLINE | 8 | 0 | 0 | 8 | 0 | 0 |
+| Cek CHK1210 A5: regresi lintas sistem | EXEC-INST-RETAIL | 6 | 0 | 0 | 6 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -890,21 +891,82 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M632` | A condition on an intraday timeframe still counted its window and an event's age in sessions on the Screener and Backtest pages | `5013b52c` | branch | M632 | 0 |
 
+### Cek CHK1210 A1: panel kanan Institutional vs Retail (6)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `check/CHK1210/CHK1210-A1-1` | window "Chart" period with the view after the last broker date: span() returns a > b (instRetail.ts:131), sub-title start after end, cards stale, axes "∞" (Math | `f4aba6e` | branch | M634 | 0 |
+| `check/CHK1210/CHK1210-A1-2` | window at min width 640: svg W = max(420, body-360) no viewBox, squeezed by max-width:100%, cards cut, table overlaps (terminal.css .ir-win ~1922, instRetail.ts | `f4aba6e` | branch | M634 | 0 |
+| `check/CHK1210/CHK1210-A1-3` | W/M charts: labels say days/sessions (Rolling days, 1D/5D cards, periods, legend FL34 20D, band "120 sessions") but windows are candles; M dates use the candle' | `f4aba6e` | branch | M634 | 0 |
+| `check/CHK1210/CHK1210-A1-4` | headline = last non-null (09 Nov) while the axis right label = last visible candle (23 Nov); the section never says the headline date; left date before the firs | `f4aba6e` | branch | M634 | 0 |
+| `check/CHK1210/CHK1210-A1-5` | keyboard focus lost after pressing a seg button (innerHTML redraw), window too; window broker rows tr[data-b] not focusable. | `f4aba6e` | branch | M634 | 0 |
+| `check/CHK1210/CHK1210-A1-6` | 1-2 bars: duplicate date labels in window chart (:163); exactly 0 or "0.0%" worded/coloured by sign. | `f4aba6e` | branch | M634 | 0 |
+
+### Cek CHK1210 A2: pita STD FL34 dan kolom angka Flow (8)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `check/CHK1210/CHK1210-A2-1` | faded inside-band bars ignore the user's own colours (BAND_PALETTE fixed for indices 2,3; palColor takes user colours only for 0,1) | `f4aba6e` | branch | M635 | 0 |
+| `check/CHK1210/CHK1210-A2-2` | Enter in a Flow dialog number field no longer applies/closes the dialog (handler matches type 'number'; Flow fields are now text) | `f4aba6e` | branch | M635 | 0 |
+| `check/CHK1210/CHK1210-A2-3` | decimal comma / dotted thousands read silently as 10x-1000x: "1,5" -> 15, "100.000" -> 100; Number() leniency ("0x1F" 31, "1,,2" 12) | `f4aba6e` | branch | M635 | 0 |
+| `check/CHK1210/CHK1210-A2-4` | text that is not a number ("1 000 000", "abc") replaced by the default with a misleading range note; empty -> default with no note; 0.1234567 shown as 0.123457 | `f4aba6e` | branch | M635 | 0 |
+| `check/CHK1210/CHK1210-A2-5` | Style tab lists "+1 SD", "−1 SD", "Reference" in modes where they are hidden (ticking draws nothing) and a "Band" row (internal state, kind histogram) that draw | `f4aba6e` | branch | M635 | 0 |
+| `check/CHK1210/CHK1210-A2-6` | A2-6 low-medium a11y: focus lost after toggling the Default switch with the keyboard (paint() clears the body) | `f4aba6e` | branch | M635 | 0 |
+| `check/CHK1210/CHK1210-A2-7` | constant series reads as "outside the band" (float mean vs sd 0) | `f4aba6e` | branch | M635 | 0 |
+| `check/CHK1210/CHK1210-A2-8` | legend Level text in the faded colour (low contrast); STD + Plot Line: no Level colour picker; with STD on, the reference-line contrast does nothing (band palet | `f4aba6e` | branch | M635 | 0 |
+
+### Cek CHK1210 A3: FL57 Group Activity Bubbles (lab) (8)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `check/CHK1210/CHK1210-A3-1` | Return mode legend shows FL57 net lots as % return (indicators.ts ~1328, overlay non-marker branch; bubble not excluded) | `f4aba6e` | branch | M636 | 0 |
+| `check/CHK1210/CHK1210-A3-2` | legend value of a net-sell day coloured green (indicators.ts ~1320 colour chain lacks bubble branch). | `f4aba6e` | branch | M636 | 0 |
+| `check/CHK1210/CHK1210-A3-3` | Relative percentile index float off-by-one: Math.floor((1 - topPct/100) * h.length) (lab/index.ts ~235); 147 X/N integer pairs differ; X=30/N=90 BBRI: 105 vs 98 | `f4aba6e` | branch | M636 | 0 |
+| `check/CHK1210/CHK1210-A3-4` | default Relative N=120 draws nothing on W/M (99 weekly, 23 monthly candles); label "Past sessions" counts candles; no hint. | `f4aba6e` | branch | M636 | 0 |
+| `check/CHK1210/CHK1210-A3-5` | intraday charts repeat the daily bubble on every candle of the session (1H 1,663 circles). | `f4aba6e` | branch | M636 | 0 |
+| `check/CHK1210/CHK1210-A3-6` | Style tab offers a width the bubble ignores; only one colour (sell colour color2 not editable). | `f4aba6e` | branch | M636 | 0 |
+| `check/CHK1210/CHK1210-A3-7` | one candle without broker rows blanks Relative for the next N sessions (run reset); reproduced with a synthetic one-day gap only. | `f4aba6e` | branch | M636 | 0 |
+| `check/CHK1210/CHK1210-A3-9` | "Show when" select wider, truncated on phone. | `f4aba6e` | branch | M636 | 0 |
+
+### Cek CHK1210 A4: garis referensi 28 indikator Flow (8)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `check/CHK1210/CHK1210-A4-1` | FL34 with Display = STD band: "Contrast colour above the line" is on but does nothing.** - Code: `flowIndicators.ts:505`, `if (contrast && !x.paletteFrom)` | `f4aba6e` | branch | M637 | 0 |
+| `check/CHK1210/CHK1210-A4-2` | the reference line's legend and Style-tab label go stale after a live edit.** - Code: `flowIndicators.ts:509` builds the label (`word`) | `f4aba6e` | branch | M637 | 0 |
+| `check/CHK1210/CHK1210-A4-3` | the Style-tab swatches of Bar Y are mislabelled when the contrast is off.** - Code: `indicators.ts:1689` falls back to "Positive/Negative" unless `paletteLabels | `f4aba6e` | branch | M637 | 0 |
+| `check/CHK1210/CHK1210-A4-5` | a saved FL14 layout with `avg:true` loads without error but loses its 10-day average line.** - Result of `t11.mjs`: no errors, params get `ref=off, ref_avg=10` | `f4aba6e` | branch | M637 | 0 |
+| `check/CHK1210/CHK1210-A4-7` | the reference line can have the same colour as the indicator's own Change line.** - Code: `indicators.ts:162` only avoids the colours of its own series | `f4aba6e` | branch | M637 | 0 |
+| `check/CHK1210/CHK1210-A4-8` | `percentileOfLast` (`refLine.ts:23`) sorts a fresh slice for every candle.** - I measured 196 ms for 6000 candles with n=250, and 2.46 s for 60000 candles | `f4aba6e` | branch | M637 | 0 |
+| `check/CHK1210/CHK1210-A4-9` | only the maths is tested** (`ref_line.test.ts`, 3 tests) | `f4aba6e` | branch | M637 | 0 |
+| `check/CHK1210/CHK1210-A4-10` | `verification/terminal_api/flow_indicators/FORMULAS.md:127` still lists FL14 outputs "asym, avg" and the `avg` option.** `INDICATORS_HANDOFF.md:397` and `:410` | `f4aba6e` | branch | M637 | 0 |
+
+### Cek CHK1210 A5: regresi lintas sistem (6)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `check/CHK1210/CHK1210-A5-1` | the Backtest tripwire fails on the follow-up commit.** - Repro: in a clone at f4aba6e with `refs/remotes/origin/main` set to ddce4204, run `node --experimental- | `b93727a` | branch | M638 | 0 |
+| `check/CHK1210/CHK1210-A5-2` | a saved FL14 with the old `avg:true` switch loses its 10-day line with no migration.** - Repro: layout `[{def:'FL14',params:{avg:true}}]` in the HEAD build with | `f4aba6e` | branch | M638 | 0 |
+| `check/CHK1210/CHK1210-A5-3` | stale references to FL14 `avg`.** - `apps/edge-bff/terminal/src/app/flowIndicators.ts:99`, `indicators.ts:424` and `indicators.ts:782` still cite "FL14 avg" as | `9b4018f` | branch | M638 | 0 |
+| `check/CHK1210/CHK1210-A5-4` | `backtest_release_record.json` is thin on UD172.** - It names FL57 and FL34 under EXEC-FLOW-REFLINE and the user's UD173 words only; the UD172 decisions that cr | `b93727a` | branch | M638 | 0 |
+| `check/CHK1210/CHK1210-A5-5` | no look-check or performance guard for the new surfaces.** - AGENTS "EDGE page performance" and PAGE_PERFORMANCE §3 ask for timing and node-identity guards | `9b4018f` | branch | M638 | 0 |
+| `check/CHK1210/CHK1210-A5-6` | the Style tab lists a "Reference" row when Reference line is Off.** - On FL07 and FL14 with `ref` off, the Style tab shows "Reference 1px 2px 3px 4px", although | `f4aba6e` | branch | M638 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 406 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 442 |
 | `fixed` | diuji ulang agen lain: beres | 196 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 8 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
 | `cannot_tell` | diuji ulang agen lain: tidak bisa dipastikan | 0 |
-| `open` | belum diperbaiki | 99 |
+| `open` | belum diperbaiki | 105 |
 | `accepted` | diterima user apa adanya | 5 |
 | `obsolete` | tidak berlaku lagi | 5 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 37 |
-| `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 0 |
-| **Total** | | **756** |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 33 |
+| `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 4 |
+| **Total** | | **798** |
 
-Dari 99 baris `open`, 34 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
+Dari 105 baris `open`, 40 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).
