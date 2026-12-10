@@ -613,10 +613,10 @@ export const FLOW: Record<string, Fn> = {
   FL13:(c, p) => mirrored(p, (q, side) => hhi(c, q, side)),
   /* to-do 5, K2 (user 2026-11-05 "FL14 warisi parameter"; "tiga broker paling atas dikurang tiga broker sisi lainnya"):
      FL13 Buy of the top buyers minus FL13 Sell of the top sellers */
-  /* EXEC-FLOW-NEW-3 (user 2026-11-08, FL14 "boleh sebagai opsi di settings"): avg = the mean of the last 10 values, only
-     where all 10 exist (a gap restarts it); drawn while the option is on */
-  FL14:(c, p) => { const b = hhi(c, sideParams(p, 'buy'), 'buy'), s = hhi(c, sideParams(p, 'sell'), 'sell'), asym = b.map((x, t) => x === null || s[t] === null ? null : x - s[t]!);
-    return { asym, avg:meanOfLast(asym, 10) } },
+  /* UD173 (the user 2026-12-10, "go with A"): FL14's own 10-day average line (EXEC-FLOW-NEW-3) is replaced by the reference
+     line every listed indicator has in the Terminal (data/refLine.ts; its Average defaults to 10 sessions for FL14) */
+  FL14:(c, p) => { const b = hhi(c, sideParams(p, 'buy'), 'buy'), s = hhi(c, sideParams(p, 'sell'), 'sell');
+    return { asym:b.map((x, t) => x === null || s[t] === null ? null : x - s[t]!) } },
   FL15:(c, p) => {
     const R = c.rows, g = grid0(p), m: Measure = p.unit === 'value' ? 'bv' : 'bl', rank = p.unit === 'value' ? 'gross_buy' : 'gross_buy_lots';
     return { value:each(R, W(p), (a, t) => {

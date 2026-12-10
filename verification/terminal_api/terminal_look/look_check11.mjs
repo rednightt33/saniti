@@ -755,6 +755,24 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['s
   }
   await ctx.close();
 }
+/* UD173 (the user 2026-12-10, the table of 28 Flow indicators; AGENTS.md "EDGE Terminal look": a new switch and control
+   row): a listed indicator's settings show Reference line, its fields for the choice (Average: its sessions; Percentile: its
+   percentile and sessions) and the contrast switch with its knob in the middle of its track, each row one line */
+for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['phone', devices['iPhone 13']]]) {
+  const ctx = await b.newContext(opt), p = await ctx.newPage(); p.on('pageerror', e => errs.push('ref ' + nm + ' ' + e.message));
+  await p.addInitScript(() => { if (!sessionStorage.getItem('s')) { sessionStorage.setItem('s', '1'); localStorage.setItem('ml.broker.collapsed', '1'); localStorage.setItem('ml.ind.v1', JSON.stringify([{ def:'FL01', params:{ ref:'pctl' } }])) } });
+  await p.goto(origin + '/terminal-app/'); await p.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 }); await p.waitForTimeout(2500);
+  await p.evaluate(() => document.querySelector('.ind-row[data-def="FL01"] [data-act="cfg"]').click()); await p.waitForSelector('.idlg', { timeout:5000 }).catch(() => {}); await p.waitForTimeout(300);
+  const F = await p.evaluate(() => { const rows = [...document.querySelectorAll('.idlg .idlg-row')], byName = t => rows.find(r => r.firstElementChild?.textContent === t);
+    const sw = byName('Contrast colour above the line'), t = sw?.querySelector('.track')?.getBoundingClientRect(), k = sw?.querySelector('.thumb')?.getBoundingClientRect();
+    const one = r => !!r && new Set([...r.children].filter(c => c.offsetWidth).map(c => Math.round(c.getBoundingClientRect().top + c.getBoundingClientRect().height / 2))).size === 1;
+    return { names:rows.map(r => r.firstElementChild?.textContent).filter(n => /Reference|Percentile|Average|Contrast/.test(n || '')),
+      knob:t && k ? +((k.top + k.height / 2) - (t.top + t.height / 2)).toFixed(2) : null, oneLine:['Reference line', 'Percentile', 'Percentile over the last (sessions)', 'Contrast colour above the line'].every(n => one(byName(n))) } });
+  R['ref_' + nm] = F;
+  check(`FL01 settings (${nm}): Reference line Percentile shows its two fields and the contrast switch (knob in the middle), one line each`,
+    F.names.join() === 'Reference line,Percentile,Percentile over the last (sessions),Contrast colour above the line' && F.knob !== null && Math.abs(F.knob) <= 0.5 && F.oneLine, F);
+  await ctx.close();
+}
 /* UD172 (the user 2026-12-10, "Opsi 2 bangun di branch"; AGENTS.md "EDGE Terminal look": a new switch and control row):
    FL34's settings: each classification list has the Default switch beside its name (role switch, 30 x 17 track, 13 px
    knob in its middle), the row one line, its list button inside the dialog; no reset button any more */

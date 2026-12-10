@@ -255,8 +255,9 @@ PLOT_OPTIONS = {'FL26': [['hist', 'Histogram'], ['strip', 'Strip'], ['cells', 'C
 # A bool parameter with 'line' adds an output of its own key, drawn only while the parameter is on.
 # 'terminal_only' (user 2026-11-08, "A"): an indicator, parameter or output the Terminal draws but the Screener does not
 # offer (scripts/build-screener-registry.mjs skips it), so the Screener stays as its unit-B QA left it until decided.
-EXTRA_PARAMS = {'FL14': [{'key': 'avg', 'label': '10-day average line', 'status': 'DECIDED', 'kind': 'bool', 'default': False, 'line': True,
-                          'terminal_only': True}],
+# UD173 (the user 2026-12-10, "Ok untuk peryanyaan 4 ya go with A"): FL14's 10-day average switch is replaced by the reference
+# line every listed indicator has (REF_LINE below), its Average default 10 sessions so it reads as before.
+EXTRA_PARAMS = {
                 # UD172 (the user 2026-12-10: "Boleh tambahkan juga R8 di indikator existing FL34?", "B", "di drop down setting ada
                 # opsi saja mau untuk atur rolling STDnya mau berapa hari"): FL34 drawn as its rolling bars or with a band of
                 # its mean ± 1 standard deviation over the sessions before each day (never a later one); the bars outside the
@@ -265,6 +266,40 @@ EXTRA_PARAMS = {'FL14': [{'key': 'avg', 'label': '10-day average line', 'status'
                           'options': [['rolling', 'Rolling'], ['std', 'STD band']], 'default': 'rolling', 'terminal_only': True},
                          {'key': 'sd_len', 'label': 'STD look-back (sessions)', 'status': 'DECIDED', 'kind': 'int', 'default': 120,
                           'min': 20, 'max': 250, 'terminal_only': True}]}
+# UD173 (the user 2026-12-10, a table of 28 Flow indicators, columns Bar and Average; "Kalau kolom barnya N, berarti leave
+# as is"; "kalau batangnya sel, dibuat saja turun ke bawah"; the line's contrast "kalau diatas maka orange, tapi kalau dibawah
+# jadi grey saja"): each listed indicator has a reference line, Off, an Average of the last N sessions or a rolling
+# Percentile (its percentile and its sessions), and a contrast colour for the bars (or the line) above it. BAR_DEFAULT are
+# the indicators the table marks Bar Y: drawn as bars by default, with a Plot choice to draw a line; the others keep the
+# chart type they have. The line and the colour are the Terminal's only (terminal_only: the Screener keeps them as they
+# are). The ids are the user's own table ("Share volume" FL07, "Share transactions" FL04, confirmed 2026-12-10).
+BAR_DEFAULT = {'FL07', 'FL04', 'FL01', 'FL02', 'FL03', 'FL06', 'FL08', 'FL32', 'FL40', 'FL13', 'FL15', 'FL16', 'FL38', 'FL24', 'FL48',
+               'FL37', 'FL47', 'FL46'}
+REF_LINE = BAR_DEFAULT | {'FL33', 'FL10', 'FL14', 'FL25', 'FL11', 'FL21', 'FL41', 'FL22', 'FL28', 'FL34'}
+REF_AVG_DEFAULT = {'FL14': 10}
+
+
+def ref_params(fid, ps):
+    """the Plot choice (Bar Y without one) and the reference line's settings of an indicator of REF_LINE"""
+    out = []
+    if fid in BAR_DEFAULT and not any(q['key'] == 'plot' for q in ps):
+        out.append({'key': 'plot', 'label': 'Plot', 'status': 'DECIDED', 'kind': 'select', 'options': [['hist', 'Histogram'], ['line', 'Line']],
+                    'default': 'hist', 'terminal_only': True})
+    on = {'ref': ['avg', 'pctl']}
+    return out + [
+        {'key': 'ref', 'label': 'Reference line', 'status': 'DECIDED', 'kind': 'select',
+         'options': [['off', 'Off'], ['avg', 'Average'], ['pctl', 'Percentile']], 'default': 'off', 'terminal_only': True},
+        {'key': 'ref_avg', 'label': 'Average of the last (sessions)', 'status': 'DECIDED', 'kind': 'int', 'default': REF_AVG_DEFAULT.get(fid, 20),
+         'min': 2, 'max': 250, 'terminal_only': True, 'when': {'ref': ['avg']}},
+        {'key': 'ref_pct', 'label': 'Percentile', 'status': 'DECIDED', 'kind': 'num', 'default': 90, 'min': 1, 'max': 99,
+         'terminal_only': True, 'when': {'ref': ['pctl']}},
+        {'key': 'ref_window', 'label': 'Percentile over the last (sessions)', 'status': 'DECIDED', 'kind': 'int', 'default': 40,
+         'min': 5, 'max': 250, 'terminal_only': True, 'when': {'ref': ['pctl']}},
+        {'key': 'ref_color', 'label': 'Contrast colour above the line', 'status': 'DECIDED', 'kind': 'bool', 'default': False,
+         'terminal_only': True, 'when': on},
+    ]
+
+
 # UD172: the outputs of a band over the indicator's own earlier values (a parameter `sd_len`): the band's edges and, per
 # day, where the value is (0 outside and >= 0, 1 outside and < 0, 2 inside and >= 0, 3 inside and < 0: the bar's colour)
 BAND_OUTPUTS = ['upper', 'lower', 'band']
@@ -472,9 +507,13 @@ def build():
             if q['key'] == 'plot' and fid in PLOT_OPTIONS:
                 q['options'] = [list(o) for o in PLOT_OPTIONS[fid]]
         ps = ps + [dict(q) for q in EXTRA_PARAMS.get(fid, [])]
+        if fid in REF_LINE:
+            ps = ps + ref_params(fid, ps)
         ind = {'id': fid, 'name': name, 'family': family, 'place': PLACE[place.split(' (')[0]],
                'unit': UNIT[unit], 'needs_frequency': freq == 'Ya', 'outputs': outputs(fid, ps),
                'tip': PLAIN[fid] if fid in PLAIN else tips[fid], 'params': ps}   # a new id needs one of them
+        if fid in BAR_DEFAULT:
+            ind['bar_ink'] = True        # UD173: drawn as bars in its line's colour (Bar Y of the user's table)
         only = [q['key'] for q in ps if q.get('line') and q.get('terminal_only')]
         only += [k for k in BAND_OUTPUTS if any(q['key'] == 'sd_len' for q in ps)]
         if only:

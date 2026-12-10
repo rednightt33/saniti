@@ -141,7 +141,7 @@ export function initIndicators(ctx: Ctx) {
       if(o.color) s.color = o.color;                                    // fixed by the definition (FL23: the inventory colours)
       if(o.lineStyle) s.lineStyle = o.lineStyle;                        // UD172: a line the definition dashes (FL34's band)
       if(o.quad) s.quad = o.quad.slice(0, 4);                           // EXEC-DQ-COLORS: FL49's four quadrant colours, editable
-      else if(o.r === 'histogram' || o.r === 'strip' || o.r === 'cells') { s.color = UP; s.color2 = DOWN; if(/optional_state/.test(o.rule)) s.states = true }
+      else if((o.r === 'histogram' && !o.lineInk) || o.r === 'strip' || o.r === 'cells') { s.color = UP; s.color2 = DOWN; if(/optional_state/.test(o.rule)) s.states = true }
       else if(o.r === 'segmented_line' || o.r === 'dots') { s.color = UP; s.color2 = DOWN }
       else if(o.role === 'signal_line') s.color = base === '#f5a623' ? '#d6409f' : '#f5a623';
       else if(o.role === 'center_line') s.color = base === '#f5a623' ? '#d6409f' : '#f5a623';
@@ -156,6 +156,10 @@ export function initIndicators(ctx: Ctx) {
       /* EXEC-PINE-INDICATORS: colours an indicator brings from its source (Pine), registry `colors` [main, second], set
          last so they win over the renderer's defaults (Alpha Volatile: blue dots, red outside the band) */
       if(Array.isArray(o.colors) && o.colors[0]) { s.color = o.colors[0]; if(o.colors[1]) s.color2 = o.colors[1] }
+      /* UD173: a bar in its line's colour has the contrast colour second (orange, or red beside an orange bar); a reference
+         line takes a colour its series does not use ("yang penting bisa membedakan antara warna bar dan warna line") */
+      if(o.lineInk) s.color2 = s.color === '#f5a623' ? '#e53935' : '#ffa500';
+      if(o.refOf) { const m: any = out[o.refOf] || {}; s.color = ['#171717', '#e53935', '#0070f3', '#7928ca'].find(c => c !== m.color && c !== m.color2) || '#171717'; s.width = 1 }
       out[o.k] = s;
     });
     return { out, guides:{ on:r.guides.length > 0, levels:r.guides.join(', ') }, fill:{ on:!!r.fill || !!(r.fills && r.fills.length), opacity:10 }, opacity:100, offset:0,
@@ -846,10 +850,11 @@ export function initIndicators(ctx: Ctx) {
            `paletteFrom`, as a line's: an orange bar on a spike, grey otherwise; FL53: the line the user picks), the user's
            colours where set */
         const pal = paletteSource(pt.o, inst.params, inst.disp);
-        const palColor = (i: number) => { const k = pal ? pal[i] : null; return isN(k) && pt.o.palette[k] ? alpha((k === 0 ? s.color : k === 1 ? s.color2 : null) || pt.o.palette[k], op) : null };
+        /* UD173: a fixed palette (a bar left as is, Bar N: orange above its reference line) keeps its own colours */
+        const palColor = (i: number) => { const k = pal ? pal[i] : null; return isN(k) && pt.o.palette[k] ? alpha((pt.o.paletteFixed ? null : k === 0 ? s.color : k === 1 ? s.color2 : null) || pt.o.palette[k], op) : null };
         /* EXEC-QA5-FIX (QA 2026-11-07, agent 5 F1): a day without a value is a gap (whitespace), never bridged */
-        pt.series.setData(inRange(a, (v, i) => v === null ? [{ time:T(i) }] : [{ time:T(i), value:v,
-          color: palColor(i) || (states ? (i && a[i - 1] !== null ? alpha(STATE_COLORS[v >= a[i - 1] ? (V[i] >= V[i - 1] ? 0 : 2) : (V[i] >= V[i - 1] ? 3 : 1)], op) : c1)
+        pt.series.setData(inRange(a, (v, i) => v === null ? [{ time:T(i) }] : [{ time:T(i), value:pt.o.mirror ? -v : v,   // UD173: a Sell bar down
+          color: palColor(i) || (pt.o.lineInk ? c1 : states ? (i && a[i - 1] !== null ? alpha(STATE_COLORS[v >= a[i - 1] ? (V[i] >= V[i - 1] ? 0 : 2) : (V[i] >= V[i - 1] ? 3 : 1)], op) : c1)
                : rising ? (i && a[i - 1] !== null && v < a[i - 1] ? c2 : c1) : (v >= 0 ? c1 : c2)) }]));
         pt.series.applyOptions({ visible:vis });
       } else if(pt.kind === 'strip') {
@@ -880,7 +885,8 @@ export function initIndicators(ctx: Ctx) {
            runs on over a bar without a value, as TradingView draws it (Alpha Price Action's levels while no Candle A or
            B is found, Alpha KAMA's first bars); every other line keeps the gap */
         const gap = (i: number) => pt.o.join ? [] : [{ time:T(i) }];
-        pt.series.setData(gapped(inRange(a, (v, i) => v === null ? gap(i) : [breaks.has(i + 1) ? { time:T(i), value:cv(v), color:GAP } : { time:T(i), value:cv(v), ...tint(i) }])))   // a gap, not a bridge (agent 5 F1);
+        const mv = (v: number) => cv(pt.o.mirror ? -v : v);   // UD173: a Sell reference line beside its bars, down
+        pt.series.setData(gapped(inRange(a, (v, i) => v === null ? gap(i) : [breaks.has(i + 1) ? { time:T(i), value:mv(v), color:GAP } : { time:T(i), value:mv(v), ...tint(i) }])))   // a gap, not a bridge (agent 5 F1);
         pt.series.applyOptions({ visible:vis, color:c1, lineWidth:s.width + hw, lineStyle:ls });
       }
       if(r.zone === 'overlay' && !own(pt)) [pt.series, pt.series2].filter(Boolean).forEach(se => se.applyOptions({ priceFormat:ctx.formatMode() }));

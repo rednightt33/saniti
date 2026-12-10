@@ -145,8 +145,108 @@
      "default": 1,
      "min": 1,
      "max": 250
+    },
+    {
+     "key": "plot",
+     "label": "Plot",
+     "status": "DECIDED",
+     "kind": "select",
+     "options": [
+      [
+       "hist",
+       "Histogram"
+      ],
+      [
+       "line",
+       "Line"
+      ]
+     ],
+     "default": "hist",
+     "terminal_only": true
+    },
+    {
+     "key": "ref",
+     "label": "Reference line",
+     "status": "DECIDED",
+     "kind": "select",
+     "options": [
+      [
+       "off",
+       "Off"
+      ],
+      [
+       "avg",
+       "Average"
+      ],
+      [
+       "pctl",
+       "Percentile"
+      ]
+     ],
+     "default": "off",
+     "terminal_only": true
+    },
+    {
+     "key": "ref_avg",
+     "label": "Average of the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 20,
+     "min": 2,
+     "max": 250,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "avg"
+      ]
+     }
+    },
+    {
+     "key": "ref_pct",
+     "label": "Percentile",
+     "status": "DECIDED",
+     "kind": "num",
+     "default": 90,
+     "min": 1,
+     "max": 99,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "pctl"
+      ]
+     }
+    },
+    {
+     "key": "ref_window",
+     "label": "Percentile over the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 40,
+     "min": 5,
+     "max": 250,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "pctl"
+      ]
+     }
+    },
+    {
+     "key": "ref_color",
+     "label": "Contrast colour above the line",
+     "status": "DECIDED",
+     "kind": "bool",
+     "default": false,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "avg",
+       "pctl"
+      ]
+     }
     }
-   ]
+   ],
+   "bar_ink": true
   },
   {
    "id": "FL02",
@@ -276,8 +376,108 @@
      "default": 1,
      "min": 1,
      "max": 250
+    },
+    {
+     "key": "plot",
+     "label": "Plot",
+     "status": "DECIDED",
+     "kind": "select",
+     "options": [
+      [
+       "hist",
+       "Histogram"
+      ],
+      [
+       "line",
+       "Line"
+      ]
+     ],
+     "default": "hist",
+     "terminal_only": true
+    },
+    {
+     "key": "ref",
+     "label": "Reference line",
+     "status": "DECIDED",
+     "kind": "select",
+     "options": [
+      [
+       "off",
+       "Off"
+      ],
+      [
+       "avg",
+       "Average"
+      ],
+      [
+       "pctl",
+       "Percentile"
+      ]
+     ],
+     "default": "off",
+     "terminal_only": true
+    },
+    {
+     "key": "ref_avg",
+     "label": "Average of the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 20,
+     "min": 2,
+     "max": 250,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "avg"
+      ]
+     }
+    },
+    {
+     "key": "ref_pct",
+     "label": "Percentile",
+     "status": "DECIDED",
+     "kind": "num",
+     "default": 90,
+     "min": 1,
+     "max": 99,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "pctl"
+      ]
+     }
+    },
+    {
+     "key": "ref_window",
+     "label": "Percentile over the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 40,
+     "min": 5,
+     "max": 250,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "pctl"
+      ]
+     }
+    },
+    {
+     "key": "ref_color",
+     "label": "Contrast colour above the line",
+     "status": "DECIDED",
+     "kind": "bool",
+     "default": false,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "avg",
+       "pctl"
+      ]
+     }
     }
-   ]
+   ],
+   "bar_ink": true
   },
   {
    "id": "FL03",
@@ -407,8 +607,108 @@
      "default": 1,
      "min": 1,
      "max": 250
+    },
+    {
+     "key": "plot",
+     "label": "Plot",
+     "status": "DECIDED",
+     "kind": "select",
+     "options": [
+      [
+       "hist",
+       "Histogram"
+      ],
+      [
+       "line",
+       "Line"
+      ]
+     ],
+     "default": "hist",
+     "terminal_only": true
+    },
+    {
+     "key": "ref",
+     "label": "Reference line",
+     "status": "DECIDED",
+     "kind": "select",
+     "options": [
+      [
+       "off",
+       "Off"
+      ],
+      [
+       "avg",
+       "Average"
+      ],
+      [
+       "pctl",
+       "Percentile"
+      ]
+     ],
+     "default": "off",
+     "terminal_only": true
+    },
+    {
+     "key": "ref_avg",
+     "label": "Average of the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 20,
+     "min": 2,
+     "max": 250,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "avg"
+      ]
+     }
+    },
+    {
+     "key": "ref_pct",
+     "label": "Percentile",
+     "status": "DECIDED",
+     "kind": "num",
+     "default": 90,
+     "min": 1,
+     "max": 99,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "pctl"
+      ]
+     }
+    },
+    {
+     "key": "ref_window",
+     "label": "Percentile over the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 40,
+     "min": 5,
+     "max": 250,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "pctl"
+      ]
+     }
+    },
+    {
+     "key": "ref_color",
+     "label": "Contrast colour above the line",
+     "status": "DECIDED",
+     "kind": "bool",
+     "default": false,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "avg",
+       "pctl"
+      ]
+     }
     }
-   ]
+   ],
+   "bar_ink": true
   },
   {
    "id": "FL04",
@@ -538,8 +838,108 @@
      "default": 1,
      "min": 1,
      "max": 250
+    },
+    {
+     "key": "plot",
+     "label": "Plot",
+     "status": "DECIDED",
+     "kind": "select",
+     "options": [
+      [
+       "hist",
+       "Histogram"
+      ],
+      [
+       "line",
+       "Line"
+      ]
+     ],
+     "default": "hist",
+     "terminal_only": true
+    },
+    {
+     "key": "ref",
+     "label": "Reference line",
+     "status": "DECIDED",
+     "kind": "select",
+     "options": [
+      [
+       "off",
+       "Off"
+      ],
+      [
+       "avg",
+       "Average"
+      ],
+      [
+       "pctl",
+       "Percentile"
+      ]
+     ],
+     "default": "off",
+     "terminal_only": true
+    },
+    {
+     "key": "ref_avg",
+     "label": "Average of the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 20,
+     "min": 2,
+     "max": 250,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "avg"
+      ]
+     }
+    },
+    {
+     "key": "ref_pct",
+     "label": "Percentile",
+     "status": "DECIDED",
+     "kind": "num",
+     "default": 90,
+     "min": 1,
+     "max": 99,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "pctl"
+      ]
+     }
+    },
+    {
+     "key": "ref_window",
+     "label": "Percentile over the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 40,
+     "min": 5,
+     "max": 250,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "pctl"
+      ]
+     }
+    },
+    {
+     "key": "ref_color",
+     "label": "Contrast colour above the line",
+     "status": "DECIDED",
+     "kind": "bool",
+     "default": false,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "avg",
+       "pctl"
+      ]
+     }
     }
-   ]
+   ],
+   "bar_ink": true
   },
   {
    "id": "FL05",
@@ -796,8 +1196,108 @@
      "status": "PROPOSED",
      "kind": "levels",
      "default": "1.0"
+    },
+    {
+     "key": "plot",
+     "label": "Plot",
+     "status": "DECIDED",
+     "kind": "select",
+     "options": [
+      [
+       "hist",
+       "Histogram"
+      ],
+      [
+       "line",
+       "Line"
+      ]
+     ],
+     "default": "hist",
+     "terminal_only": true
+    },
+    {
+     "key": "ref",
+     "label": "Reference line",
+     "status": "DECIDED",
+     "kind": "select",
+     "options": [
+      [
+       "off",
+       "Off"
+      ],
+      [
+       "avg",
+       "Average"
+      ],
+      [
+       "pctl",
+       "Percentile"
+      ]
+     ],
+     "default": "off",
+     "terminal_only": true
+    },
+    {
+     "key": "ref_avg",
+     "label": "Average of the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 20,
+     "min": 2,
+     "max": 250,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "avg"
+      ]
+     }
+    },
+    {
+     "key": "ref_pct",
+     "label": "Percentile",
+     "status": "DECIDED",
+     "kind": "num",
+     "default": 90,
+     "min": 1,
+     "max": 99,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "pctl"
+      ]
+     }
+    },
+    {
+     "key": "ref_window",
+     "label": "Percentile over the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 40,
+     "min": 5,
+     "max": 250,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "pctl"
+      ]
+     }
+    },
+    {
+     "key": "ref_color",
+     "label": "Contrast colour above the line",
+     "status": "DECIDED",
+     "kind": "bool",
+     "default": false,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "avg",
+       "pctl"
+      ]
+     }
     }
-   ]
+   ],
+   "bar_ink": true
   },
   {
    "id": "FL07",
@@ -926,8 +1426,108 @@
       ]
      ],
      "default": "board"
+    },
+    {
+     "key": "plot",
+     "label": "Plot",
+     "status": "DECIDED",
+     "kind": "select",
+     "options": [
+      [
+       "hist",
+       "Histogram"
+      ],
+      [
+       "line",
+       "Line"
+      ]
+     ],
+     "default": "hist",
+     "terminal_only": true
+    },
+    {
+     "key": "ref",
+     "label": "Reference line",
+     "status": "DECIDED",
+     "kind": "select",
+     "options": [
+      [
+       "off",
+       "Off"
+      ],
+      [
+       "avg",
+       "Average"
+      ],
+      [
+       "pctl",
+       "Percentile"
+      ]
+     ],
+     "default": "off",
+     "terminal_only": true
+    },
+    {
+     "key": "ref_avg",
+     "label": "Average of the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 20,
+     "min": 2,
+     "max": 250,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "avg"
+      ]
+     }
+    },
+    {
+     "key": "ref_pct",
+     "label": "Percentile",
+     "status": "DECIDED",
+     "kind": "num",
+     "default": 90,
+     "min": 1,
+     "max": 99,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "pctl"
+      ]
+     }
+    },
+    {
+     "key": "ref_window",
+     "label": "Percentile over the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 40,
+     "min": 5,
+     "max": 250,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "pctl"
+      ]
+     }
+    },
+    {
+     "key": "ref_color",
+     "label": "Contrast colour above the line",
+     "status": "DECIDED",
+     "kind": "bool",
+     "default": false,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "avg",
+       "pctl"
+      ]
+     }
     }
-   ]
+   ],
+   "bar_ink": true
   },
   {
    "id": "FL08",
@@ -1076,8 +1676,108 @@
      "status": "PROPOSED",
      "kind": "levels",
      "default": ""
+    },
+    {
+     "key": "plot",
+     "label": "Plot",
+     "status": "DECIDED",
+     "kind": "select",
+     "options": [
+      [
+       "hist",
+       "Histogram"
+      ],
+      [
+       "line",
+       "Line"
+      ]
+     ],
+     "default": "hist",
+     "terminal_only": true
+    },
+    {
+     "key": "ref",
+     "label": "Reference line",
+     "status": "DECIDED",
+     "kind": "select",
+     "options": [
+      [
+       "off",
+       "Off"
+      ],
+      [
+       "avg",
+       "Average"
+      ],
+      [
+       "pctl",
+       "Percentile"
+      ]
+     ],
+     "default": "off",
+     "terminal_only": true
+    },
+    {
+     "key": "ref_avg",
+     "label": "Average of the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 20,
+     "min": 2,
+     "max": 250,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "avg"
+      ]
+     }
+    },
+    {
+     "key": "ref_pct",
+     "label": "Percentile",
+     "status": "DECIDED",
+     "kind": "num",
+     "default": 90,
+     "min": 1,
+     "max": 99,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "pctl"
+      ]
+     }
+    },
+    {
+     "key": "ref_window",
+     "label": "Percentile over the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 40,
+     "min": 5,
+     "max": 250,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "pctl"
+      ]
+     }
+    },
+    {
+     "key": "ref_color",
+     "label": "Contrast colour above the line",
+     "status": "DECIDED",
+     "kind": "bool",
+     "default": false,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "avg",
+       "pctl"
+      ]
+     }
     }
-   ]
+   ],
+   "bar_ink": true
   },
   {
    "id": "FL09",
@@ -1383,6 +2083,87 @@
       ]
      ],
      "default": "hist"
+    },
+    {
+     "key": "ref",
+     "label": "Reference line",
+     "status": "DECIDED",
+     "kind": "select",
+     "options": [
+      [
+       "off",
+       "Off"
+      ],
+      [
+       "avg",
+       "Average"
+      ],
+      [
+       "pctl",
+       "Percentile"
+      ]
+     ],
+     "default": "off",
+     "terminal_only": true
+    },
+    {
+     "key": "ref_avg",
+     "label": "Average of the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 20,
+     "min": 2,
+     "max": 250,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "avg"
+      ]
+     }
+    },
+    {
+     "key": "ref_pct",
+     "label": "Percentile",
+     "status": "DECIDED",
+     "kind": "num",
+     "default": 90,
+     "min": 1,
+     "max": 99,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "pctl"
+      ]
+     }
+    },
+    {
+     "key": "ref_window",
+     "label": "Percentile over the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 40,
+     "min": 5,
+     "max": 250,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "pctl"
+      ]
+     }
+    },
+    {
+     "key": "ref_color",
+     "label": "Contrast colour above the line",
+     "status": "DECIDED",
+     "kind": "bool",
+     "default": false,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "avg",
+       "pctl"
+      ]
+     }
     }
    ]
   },
@@ -1543,6 +2324,87 @@
       ]
      ],
      "default": "window"
+    },
+    {
+     "key": "ref",
+     "label": "Reference line",
+     "status": "DECIDED",
+     "kind": "select",
+     "options": [
+      [
+       "off",
+       "Off"
+      ],
+      [
+       "avg",
+       "Average"
+      ],
+      [
+       "pctl",
+       "Percentile"
+      ]
+     ],
+     "default": "off",
+     "terminal_only": true
+    },
+    {
+     "key": "ref_avg",
+     "label": "Average of the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 20,
+     "min": 2,
+     "max": 250,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "avg"
+      ]
+     }
+    },
+    {
+     "key": "ref_pct",
+     "label": "Percentile",
+     "status": "DECIDED",
+     "kind": "num",
+     "default": 90,
+     "min": 1,
+     "max": 99,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "pctl"
+      ]
+     }
+    },
+    {
+     "key": "ref_window",
+     "label": "Percentile over the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 40,
+     "min": 5,
+     "max": 250,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "pctl"
+      ]
+     }
+    },
+    {
+     "key": "ref_color",
+     "label": "Contrast colour above the line",
+     "status": "DECIDED",
+     "kind": "bool",
+     "default": false,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "avg",
+       "pctl"
+      ]
+     }
     }
    ]
   },
@@ -1812,8 +2674,108 @@
       ]
      ],
      "default": "lot"
+    },
+    {
+     "key": "plot",
+     "label": "Plot",
+     "status": "DECIDED",
+     "kind": "select",
+     "options": [
+      [
+       "hist",
+       "Histogram"
+      ],
+      [
+       "line",
+       "Line"
+      ]
+     ],
+     "default": "hist",
+     "terminal_only": true
+    },
+    {
+     "key": "ref",
+     "label": "Reference line",
+     "status": "DECIDED",
+     "kind": "select",
+     "options": [
+      [
+       "off",
+       "Off"
+      ],
+      [
+       "avg",
+       "Average"
+      ],
+      [
+       "pctl",
+       "Percentile"
+      ]
+     ],
+     "default": "off",
+     "terminal_only": true
+    },
+    {
+     "key": "ref_avg",
+     "label": "Average of the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 20,
+     "min": 2,
+     "max": 250,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "avg"
+      ]
+     }
+    },
+    {
+     "key": "ref_pct",
+     "label": "Percentile",
+     "status": "DECIDED",
+     "kind": "num",
+     "default": 90,
+     "min": 1,
+     "max": 99,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "pctl"
+      ]
+     }
+    },
+    {
+     "key": "ref_window",
+     "label": "Percentile over the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 40,
+     "min": 5,
+     "max": 250,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "pctl"
+      ]
+     }
+    },
+    {
+     "key": "ref_color",
+     "label": "Contrast colour above the line",
+     "status": "DECIDED",
+     "kind": "bool",
+     "default": false,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "avg",
+       "pctl"
+      ]
+     }
     }
-   ]
+   ],
+   "bar_ink": true
   },
   {
    "id": "FL14",
@@ -1823,8 +2785,7 @@
    "unit": "diff",
    "needs_frequency": false,
    "outputs": [
-    "asym",
-    "avg"
+    "asym"
    ],
    "tip": "Keterpusatan sisi beli dikurangi keterpusatan sisi jual.",
    "params": [
@@ -1969,17 +2930,86 @@
      "default": "lot"
     },
     {
-     "key": "avg",
-     "label": "10-day average line",
+     "key": "ref",
+     "label": "Reference line",
+     "status": "DECIDED",
+     "kind": "select",
+     "options": [
+      [
+       "off",
+       "Off"
+      ],
+      [
+       "avg",
+       "Average"
+      ],
+      [
+       "pctl",
+       "Percentile"
+      ]
+     ],
+     "default": "off",
+     "terminal_only": true
+    },
+    {
+     "key": "ref_avg",
+     "label": "Average of the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 10,
+     "min": 2,
+     "max": 250,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "avg"
+      ]
+     }
+    },
+    {
+     "key": "ref_pct",
+     "label": "Percentile",
+     "status": "DECIDED",
+     "kind": "num",
+     "default": 90,
+     "min": 1,
+     "max": 99,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "pctl"
+      ]
+     }
+    },
+    {
+     "key": "ref_window",
+     "label": "Percentile over the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 40,
+     "min": 5,
+     "max": 250,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "pctl"
+      ]
+     }
+    },
+    {
+     "key": "ref_color",
+     "label": "Contrast colour above the line",
      "status": "DECIDED",
      "kind": "bool",
      "default": false,
-     "line": true,
-     "terminal_only": true
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "avg",
+       "pctl"
+      ]
+     }
     }
-   ],
-   "terminal_only_outputs": [
-    "avg"
    ]
   },
   {
@@ -2063,8 +3093,108 @@
      "status": "DECIDED",
      "kind": "bool",
      "default": false
+    },
+    {
+     "key": "plot",
+     "label": "Plot",
+     "status": "DECIDED",
+     "kind": "select",
+     "options": [
+      [
+       "hist",
+       "Histogram"
+      ],
+      [
+       "line",
+       "Line"
+      ]
+     ],
+     "default": "hist",
+     "terminal_only": true
+    },
+    {
+     "key": "ref",
+     "label": "Reference line",
+     "status": "DECIDED",
+     "kind": "select",
+     "options": [
+      [
+       "off",
+       "Off"
+      ],
+      [
+       "avg",
+       "Average"
+      ],
+      [
+       "pctl",
+       "Percentile"
+      ]
+     ],
+     "default": "off",
+     "terminal_only": true
+    },
+    {
+     "key": "ref_avg",
+     "label": "Average of the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 20,
+     "min": 2,
+     "max": 250,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "avg"
+      ]
+     }
+    },
+    {
+     "key": "ref_pct",
+     "label": "Percentile",
+     "status": "DECIDED",
+     "kind": "num",
+     "default": 90,
+     "min": 1,
+     "max": 99,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "pctl"
+      ]
+     }
+    },
+    {
+     "key": "ref_window",
+     "label": "Percentile over the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 40,
+     "min": 5,
+     "max": 250,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "pctl"
+      ]
+     }
+    },
+    {
+     "key": "ref_color",
+     "label": "Contrast colour above the line",
+     "status": "DECIDED",
+     "kind": "bool",
+     "default": false,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "avg",
+       "pctl"
+      ]
+     }
     }
-   ]
+   ],
+   "bar_ink": true
   },
   {
    "id": "FL16",
@@ -2147,8 +3277,108 @@
      "status": "DECIDED",
      "kind": "bool",
      "default": false
+    },
+    {
+     "key": "plot",
+     "label": "Plot",
+     "status": "DECIDED",
+     "kind": "select",
+     "options": [
+      [
+       "hist",
+       "Histogram"
+      ],
+      [
+       "line",
+       "Line"
+      ]
+     ],
+     "default": "hist",
+     "terminal_only": true
+    },
+    {
+     "key": "ref",
+     "label": "Reference line",
+     "status": "DECIDED",
+     "kind": "select",
+     "options": [
+      [
+       "off",
+       "Off"
+      ],
+      [
+       "avg",
+       "Average"
+      ],
+      [
+       "pctl",
+       "Percentile"
+      ]
+     ],
+     "default": "off",
+     "terminal_only": true
+    },
+    {
+     "key": "ref_avg",
+     "label": "Average of the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 20,
+     "min": 2,
+     "max": 250,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "avg"
+      ]
+     }
+    },
+    {
+     "key": "ref_pct",
+     "label": "Percentile",
+     "status": "DECIDED",
+     "kind": "num",
+     "default": 90,
+     "min": 1,
+     "max": 99,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "pctl"
+      ]
+     }
+    },
+    {
+     "key": "ref_window",
+     "label": "Percentile over the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 40,
+     "min": 5,
+     "max": 250,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "pctl"
+      ]
+     }
+    },
+    {
+     "key": "ref_color",
+     "label": "Contrast colour above the line",
+     "status": "DECIDED",
+     "kind": "bool",
+     "default": false,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "avg",
+       "pctl"
+      ]
+     }
     }
-   ]
+   ],
+   "bar_ink": true
   },
   {
    "id": "FL17",
@@ -2786,6 +4016,87 @@
       ]
      ],
      "default": "net"
+    },
+    {
+     "key": "ref",
+     "label": "Reference line",
+     "status": "DECIDED",
+     "kind": "select",
+     "options": [
+      [
+       "off",
+       "Off"
+      ],
+      [
+       "avg",
+       "Average"
+      ],
+      [
+       "pctl",
+       "Percentile"
+      ]
+     ],
+     "default": "off",
+     "terminal_only": true
+    },
+    {
+     "key": "ref_avg",
+     "label": "Average of the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 20,
+     "min": 2,
+     "max": 250,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "avg"
+      ]
+     }
+    },
+    {
+     "key": "ref_pct",
+     "label": "Percentile",
+     "status": "DECIDED",
+     "kind": "num",
+     "default": 90,
+     "min": 1,
+     "max": 99,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "pctl"
+      ]
+     }
+    },
+    {
+     "key": "ref_window",
+     "label": "Percentile over the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 40,
+     "min": 5,
+     "max": 250,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "pctl"
+      ]
+     }
+    },
+    {
+     "key": "ref_color",
+     "label": "Contrast colour above the line",
+     "status": "DECIDED",
+     "kind": "bool",
+     "default": false,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "avg",
+       "pctl"
+      ]
+     }
     }
    ]
   },
@@ -2854,6 +4165,87 @@
       ]
      ],
      "default": "pct"
+    },
+    {
+     "key": "ref",
+     "label": "Reference line",
+     "status": "DECIDED",
+     "kind": "select",
+     "options": [
+      [
+       "off",
+       "Off"
+      ],
+      [
+       "avg",
+       "Average"
+      ],
+      [
+       "pctl",
+       "Percentile"
+      ]
+     ],
+     "default": "off",
+     "terminal_only": true
+    },
+    {
+     "key": "ref_avg",
+     "label": "Average of the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 20,
+     "min": 2,
+     "max": 250,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "avg"
+      ]
+     }
+    },
+    {
+     "key": "ref_pct",
+     "label": "Percentile",
+     "status": "DECIDED",
+     "kind": "num",
+     "default": 90,
+     "min": 1,
+     "max": 99,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "pctl"
+      ]
+     }
+    },
+    {
+     "key": "ref_window",
+     "label": "Percentile over the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 40,
+     "min": 5,
+     "max": 250,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "pctl"
+      ]
+     }
+    },
+    {
+     "key": "ref_color",
+     "label": "Contrast colour above the line",
+     "status": "DECIDED",
+     "kind": "bool",
+     "default": false,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "avg",
+       "pctl"
+      ]
+     }
     }
    ]
   },
@@ -3022,8 +4414,108 @@
      "status": "DECIDED",
      "kind": "levels",
      "default": "6, 10, -6, -10"
+    },
+    {
+     "key": "plot",
+     "label": "Plot",
+     "status": "DECIDED",
+     "kind": "select",
+     "options": [
+      [
+       "hist",
+       "Histogram"
+      ],
+      [
+       "line",
+       "Line"
+      ]
+     ],
+     "default": "hist",
+     "terminal_only": true
+    },
+    {
+     "key": "ref",
+     "label": "Reference line",
+     "status": "DECIDED",
+     "kind": "select",
+     "options": [
+      [
+       "off",
+       "Off"
+      ],
+      [
+       "avg",
+       "Average"
+      ],
+      [
+       "pctl",
+       "Percentile"
+      ]
+     ],
+     "default": "off",
+     "terminal_only": true
+    },
+    {
+     "key": "ref_avg",
+     "label": "Average of the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 20,
+     "min": 2,
+     "max": 250,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "avg"
+      ]
+     }
+    },
+    {
+     "key": "ref_pct",
+     "label": "Percentile",
+     "status": "DECIDED",
+     "kind": "num",
+     "default": 90,
+     "min": 1,
+     "max": 99,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "pctl"
+      ]
+     }
+    },
+    {
+     "key": "ref_window",
+     "label": "Percentile over the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 40,
+     "min": 5,
+     "max": 250,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "pctl"
+      ]
+     }
+    },
+    {
+     "key": "ref_color",
+     "label": "Contrast colour above the line",
+     "status": "DECIDED",
+     "kind": "bool",
+     "default": false,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "avg",
+       "pctl"
+      ]
+     }
     }
-   ]
+   ],
+   "bar_ink": true
   },
   {
    "id": "FL25",
@@ -3099,6 +4591,87 @@
       ]
      ],
      "default": "hist"
+    },
+    {
+     "key": "ref",
+     "label": "Reference line",
+     "status": "DECIDED",
+     "kind": "select",
+     "options": [
+      [
+       "off",
+       "Off"
+      ],
+      [
+       "avg",
+       "Average"
+      ],
+      [
+       "pctl",
+       "Percentile"
+      ]
+     ],
+     "default": "off",
+     "terminal_only": true
+    },
+    {
+     "key": "ref_avg",
+     "label": "Average of the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 20,
+     "min": 2,
+     "max": 250,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "avg"
+      ]
+     }
+    },
+    {
+     "key": "ref_pct",
+     "label": "Percentile",
+     "status": "DECIDED",
+     "kind": "num",
+     "default": 90,
+     "min": 1,
+     "max": 99,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "pctl"
+      ]
+     }
+    },
+    {
+     "key": "ref_window",
+     "label": "Percentile over the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 40,
+     "min": 5,
+     "max": 250,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "pctl"
+      ]
+     }
+    },
+    {
+     "key": "ref_color",
+     "label": "Contrast colour above the line",
+     "status": "DECIDED",
+     "kind": "bool",
+     "default": false,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "avg",
+       "pctl"
+      ]
+     }
     }
    ]
   },
@@ -3351,6 +4924,87 @@
      "default": 20,
      "min": 1,
      "max": 250
+    },
+    {
+     "key": "ref",
+     "label": "Reference line",
+     "status": "DECIDED",
+     "kind": "select",
+     "options": [
+      [
+       "off",
+       "Off"
+      ],
+      [
+       "avg",
+       "Average"
+      ],
+      [
+       "pctl",
+       "Percentile"
+      ]
+     ],
+     "default": "off",
+     "terminal_only": true
+    },
+    {
+     "key": "ref_avg",
+     "label": "Average of the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 20,
+     "min": 2,
+     "max": 250,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "avg"
+      ]
+     }
+    },
+    {
+     "key": "ref_pct",
+     "label": "Percentile",
+     "status": "DECIDED",
+     "kind": "num",
+     "default": 90,
+     "min": 1,
+     "max": 99,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "pctl"
+      ]
+     }
+    },
+    {
+     "key": "ref_window",
+     "label": "Percentile over the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 40,
+     "min": 5,
+     "max": 250,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "pctl"
+      ]
+     }
+    },
+    {
+     "key": "ref_color",
+     "label": "Contrast colour above the line",
+     "status": "DECIDED",
+     "kind": "bool",
+     "default": false,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "avg",
+       "pctl"
+      ]
+     }
     }
    ]
   },
@@ -3599,8 +5253,108 @@
       ]
      ],
      "default": "buy"
+    },
+    {
+     "key": "plot",
+     "label": "Plot",
+     "status": "DECIDED",
+     "kind": "select",
+     "options": [
+      [
+       "hist",
+       "Histogram"
+      ],
+      [
+       "line",
+       "Line"
+      ]
+     ],
+     "default": "hist",
+     "terminal_only": true
+    },
+    {
+     "key": "ref",
+     "label": "Reference line",
+     "status": "DECIDED",
+     "kind": "select",
+     "options": [
+      [
+       "off",
+       "Off"
+      ],
+      [
+       "avg",
+       "Average"
+      ],
+      [
+       "pctl",
+       "Percentile"
+      ]
+     ],
+     "default": "off",
+     "terminal_only": true
+    },
+    {
+     "key": "ref_avg",
+     "label": "Average of the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 20,
+     "min": 2,
+     "max": 250,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "avg"
+      ]
+     }
+    },
+    {
+     "key": "ref_pct",
+     "label": "Percentile",
+     "status": "DECIDED",
+     "kind": "num",
+     "default": 90,
+     "min": 1,
+     "max": 99,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "pctl"
+      ]
+     }
+    },
+    {
+     "key": "ref_window",
+     "label": "Percentile over the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 40,
+     "min": 5,
+     "max": 250,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "pctl"
+      ]
+     }
+    },
+    {
+     "key": "ref_color",
+     "label": "Contrast colour above the line",
+     "status": "DECIDED",
+     "kind": "bool",
+     "default": false,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "avg",
+       "pctl"
+      ]
+     }
     }
-   ]
+   ],
+   "bar_ink": true
   },
   {
    "id": "FL33",
@@ -3750,6 +5504,87 @@
       ]
      ],
      "default": "buy"
+    },
+    {
+     "key": "ref",
+     "label": "Reference line",
+     "status": "DECIDED",
+     "kind": "select",
+     "options": [
+      [
+       "off",
+       "Off"
+      ],
+      [
+       "avg",
+       "Average"
+      ],
+      [
+       "pctl",
+       "Percentile"
+      ]
+     ],
+     "default": "off",
+     "terminal_only": true
+    },
+    {
+     "key": "ref_avg",
+     "label": "Average of the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 20,
+     "min": 2,
+     "max": 250,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "avg"
+      ]
+     }
+    },
+    {
+     "key": "ref_pct",
+     "label": "Percentile",
+     "status": "DECIDED",
+     "kind": "num",
+     "default": 90,
+     "min": 1,
+     "max": 99,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "pctl"
+      ]
+     }
+    },
+    {
+     "key": "ref_window",
+     "label": "Percentile over the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 40,
+     "min": 5,
+     "max": 250,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "pctl"
+      ]
+     }
+    },
+    {
+     "key": "ref_color",
+     "label": "Contrast colour above the line",
+     "status": "DECIDED",
+     "kind": "bool",
+     "default": false,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "avg",
+       "pctl"
+      ]
+     }
     }
    ]
   },
@@ -3891,6 +5726,87 @@
      "min": 20,
      "max": 250,
      "terminal_only": true
+    },
+    {
+     "key": "ref",
+     "label": "Reference line",
+     "status": "DECIDED",
+     "kind": "select",
+     "options": [
+      [
+       "off",
+       "Off"
+      ],
+      [
+       "avg",
+       "Average"
+      ],
+      [
+       "pctl",
+       "Percentile"
+      ]
+     ],
+     "default": "off",
+     "terminal_only": true
+    },
+    {
+     "key": "ref_avg",
+     "label": "Average of the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 20,
+     "min": 2,
+     "max": 250,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "avg"
+      ]
+     }
+    },
+    {
+     "key": "ref_pct",
+     "label": "Percentile",
+     "status": "DECIDED",
+     "kind": "num",
+     "default": 90,
+     "min": 1,
+     "max": 99,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "pctl"
+      ]
+     }
+    },
+    {
+     "key": "ref_window",
+     "label": "Percentile over the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 40,
+     "min": 5,
+     "max": 250,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "pctl"
+      ]
+     }
+    },
+    {
+     "key": "ref_color",
+     "label": "Contrast colour above the line",
+     "status": "DECIDED",
+     "kind": "bool",
+     "default": false,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "avg",
+       "pctl"
+      ]
+     }
     }
    ],
    "terminal_only_outputs": [
@@ -4212,8 +6128,108 @@
       ]
      ],
      "default": "pct"
+    },
+    {
+     "key": "plot",
+     "label": "Plot",
+     "status": "DECIDED",
+     "kind": "select",
+     "options": [
+      [
+       "hist",
+       "Histogram"
+      ],
+      [
+       "line",
+       "Line"
+      ]
+     ],
+     "default": "hist",
+     "terminal_only": true
+    },
+    {
+     "key": "ref",
+     "label": "Reference line",
+     "status": "DECIDED",
+     "kind": "select",
+     "options": [
+      [
+       "off",
+       "Off"
+      ],
+      [
+       "avg",
+       "Average"
+      ],
+      [
+       "pctl",
+       "Percentile"
+      ]
+     ],
+     "default": "off",
+     "terminal_only": true
+    },
+    {
+     "key": "ref_avg",
+     "label": "Average of the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 20,
+     "min": 2,
+     "max": 250,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "avg"
+      ]
+     }
+    },
+    {
+     "key": "ref_pct",
+     "label": "Percentile",
+     "status": "DECIDED",
+     "kind": "num",
+     "default": 90,
+     "min": 1,
+     "max": 99,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "pctl"
+      ]
+     }
+    },
+    {
+     "key": "ref_window",
+     "label": "Percentile over the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 40,
+     "min": 5,
+     "max": 250,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "pctl"
+      ]
+     }
+    },
+    {
+     "key": "ref_color",
+     "label": "Contrast colour above the line",
+     "status": "DECIDED",
+     "kind": "bool",
+     "default": false,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "avg",
+       "pctl"
+      ]
+     }
     }
-   ]
+   ],
+   "bar_ink": true
   },
   {
    "id": "FL38",
@@ -4342,8 +6358,108 @@
       ]
      ],
      "default": "value"
+    },
+    {
+     "key": "plot",
+     "label": "Plot",
+     "status": "DECIDED",
+     "kind": "select",
+     "options": [
+      [
+       "hist",
+       "Histogram"
+      ],
+      [
+       "line",
+       "Line"
+      ]
+     ],
+     "default": "hist",
+     "terminal_only": true
+    },
+    {
+     "key": "ref",
+     "label": "Reference line",
+     "status": "DECIDED",
+     "kind": "select",
+     "options": [
+      [
+       "off",
+       "Off"
+      ],
+      [
+       "avg",
+       "Average"
+      ],
+      [
+       "pctl",
+       "Percentile"
+      ]
+     ],
+     "default": "off",
+     "terminal_only": true
+    },
+    {
+     "key": "ref_avg",
+     "label": "Average of the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 20,
+     "min": 2,
+     "max": 250,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "avg"
+      ]
+     }
+    },
+    {
+     "key": "ref_pct",
+     "label": "Percentile",
+     "status": "DECIDED",
+     "kind": "num",
+     "default": 90,
+     "min": 1,
+     "max": 99,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "pctl"
+      ]
+     }
+    },
+    {
+     "key": "ref_window",
+     "label": "Percentile over the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 40,
+     "min": 5,
+     "max": 250,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "pctl"
+      ]
+     }
+    },
+    {
+     "key": "ref_color",
+     "label": "Contrast colour above the line",
+     "status": "DECIDED",
+     "kind": "bool",
+     "default": false,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "avg",
+       "pctl"
+      ]
+     }
     }
-   ]
+   ],
+   "bar_ink": true
   },
   {
    "id": "FL39",
@@ -4540,8 +6656,108 @@
      "status": "DECIDED",
      "kind": "levels",
      "default": "0.5, 1, 2"
+    },
+    {
+     "key": "plot",
+     "label": "Plot",
+     "status": "DECIDED",
+     "kind": "select",
+     "options": [
+      [
+       "hist",
+       "Histogram"
+      ],
+      [
+       "line",
+       "Line"
+      ]
+     ],
+     "default": "hist",
+     "terminal_only": true
+    },
+    {
+     "key": "ref",
+     "label": "Reference line",
+     "status": "DECIDED",
+     "kind": "select",
+     "options": [
+      [
+       "off",
+       "Off"
+      ],
+      [
+       "avg",
+       "Average"
+      ],
+      [
+       "pctl",
+       "Percentile"
+      ]
+     ],
+     "default": "off",
+     "terminal_only": true
+    },
+    {
+     "key": "ref_avg",
+     "label": "Average of the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 20,
+     "min": 2,
+     "max": 250,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "avg"
+      ]
+     }
+    },
+    {
+     "key": "ref_pct",
+     "label": "Percentile",
+     "status": "DECIDED",
+     "kind": "num",
+     "default": 90,
+     "min": 1,
+     "max": 99,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "pctl"
+      ]
+     }
+    },
+    {
+     "key": "ref_window",
+     "label": "Percentile over the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 40,
+     "min": 5,
+     "max": 250,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "pctl"
+      ]
+     }
+    },
+    {
+     "key": "ref_color",
+     "label": "Contrast colour above the line",
+     "status": "DECIDED",
+     "kind": "bool",
+     "default": false,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "avg",
+       "pctl"
+      ]
+     }
     }
-   ]
+   ],
+   "bar_ink": true
   },
   {
    "id": "FL41",
@@ -4679,6 +6895,87 @@
       ]
      ],
      "default": "hist"
+    },
+    {
+     "key": "ref",
+     "label": "Reference line",
+     "status": "DECIDED",
+     "kind": "select",
+     "options": [
+      [
+       "off",
+       "Off"
+      ],
+      [
+       "avg",
+       "Average"
+      ],
+      [
+       "pctl",
+       "Percentile"
+      ]
+     ],
+     "default": "off",
+     "terminal_only": true
+    },
+    {
+     "key": "ref_avg",
+     "label": "Average of the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 20,
+     "min": 2,
+     "max": 250,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "avg"
+      ]
+     }
+    },
+    {
+     "key": "ref_pct",
+     "label": "Percentile",
+     "status": "DECIDED",
+     "kind": "num",
+     "default": 90,
+     "min": 1,
+     "max": 99,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "pctl"
+      ]
+     }
+    },
+    {
+     "key": "ref_window",
+     "label": "Percentile over the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 40,
+     "min": 5,
+     "max": 250,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "pctl"
+      ]
+     }
+    },
+    {
+     "key": "ref_color",
+     "label": "Contrast colour above the line",
+     "status": "DECIDED",
+     "kind": "bool",
+     "default": false,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "avg",
+       "pctl"
+      ]
+     }
     }
    ]
   },
@@ -5370,8 +7667,108 @@
      "default": 1,
      "min": 1,
      "max": 250
+    },
+    {
+     "key": "plot",
+     "label": "Plot",
+     "status": "DECIDED",
+     "kind": "select",
+     "options": [
+      [
+       "hist",
+       "Histogram"
+      ],
+      [
+       "line",
+       "Line"
+      ]
+     ],
+     "default": "hist",
+     "terminal_only": true
+    },
+    {
+     "key": "ref",
+     "label": "Reference line",
+     "status": "DECIDED",
+     "kind": "select",
+     "options": [
+      [
+       "off",
+       "Off"
+      ],
+      [
+       "avg",
+       "Average"
+      ],
+      [
+       "pctl",
+       "Percentile"
+      ]
+     ],
+     "default": "off",
+     "terminal_only": true
+    },
+    {
+     "key": "ref_avg",
+     "label": "Average of the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 20,
+     "min": 2,
+     "max": 250,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "avg"
+      ]
+     }
+    },
+    {
+     "key": "ref_pct",
+     "label": "Percentile",
+     "status": "DECIDED",
+     "kind": "num",
+     "default": 90,
+     "min": 1,
+     "max": 99,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "pctl"
+      ]
+     }
+    },
+    {
+     "key": "ref_window",
+     "label": "Percentile over the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 40,
+     "min": 5,
+     "max": 250,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "pctl"
+      ]
+     }
+    },
+    {
+     "key": "ref_color",
+     "label": "Contrast colour above the line",
+     "status": "DECIDED",
+     "kind": "bool",
+     "default": false,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "avg",
+       "pctl"
+      ]
+     }
     }
-   ]
+   ],
+   "bar_ink": true
   },
   {
    "id": "FL47",
@@ -5447,8 +7844,108 @@
      "default": 252,
      "min": 20,
      "max": 1000
+    },
+    {
+     "key": "plot",
+     "label": "Plot",
+     "status": "DECIDED",
+     "kind": "select",
+     "options": [
+      [
+       "hist",
+       "Histogram"
+      ],
+      [
+       "line",
+       "Line"
+      ]
+     ],
+     "default": "hist",
+     "terminal_only": true
+    },
+    {
+     "key": "ref",
+     "label": "Reference line",
+     "status": "DECIDED",
+     "kind": "select",
+     "options": [
+      [
+       "off",
+       "Off"
+      ],
+      [
+       "avg",
+       "Average"
+      ],
+      [
+       "pctl",
+       "Percentile"
+      ]
+     ],
+     "default": "off",
+     "terminal_only": true
+    },
+    {
+     "key": "ref_avg",
+     "label": "Average of the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 20,
+     "min": 2,
+     "max": 250,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "avg"
+      ]
+     }
+    },
+    {
+     "key": "ref_pct",
+     "label": "Percentile",
+     "status": "DECIDED",
+     "kind": "num",
+     "default": 90,
+     "min": 1,
+     "max": 99,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "pctl"
+      ]
+     }
+    },
+    {
+     "key": "ref_window",
+     "label": "Percentile over the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 40,
+     "min": 5,
+     "max": 250,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "pctl"
+      ]
+     }
+    },
+    {
+     "key": "ref_color",
+     "label": "Contrast colour above the line",
+     "status": "DECIDED",
+     "kind": "bool",
+     "default": false,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "avg",
+       "pctl"
+      ]
+     }
     }
-   ]
+   ],
+   "bar_ink": true
   },
   {
    "id": "FL48",
@@ -5531,8 +8028,108 @@
      "status": "DECIDED",
      "kind": "levels",
      "default": "0"
+    },
+    {
+     "key": "plot",
+     "label": "Plot",
+     "status": "DECIDED",
+     "kind": "select",
+     "options": [
+      [
+       "hist",
+       "Histogram"
+      ],
+      [
+       "line",
+       "Line"
+      ]
+     ],
+     "default": "hist",
+     "terminal_only": true
+    },
+    {
+     "key": "ref",
+     "label": "Reference line",
+     "status": "DECIDED",
+     "kind": "select",
+     "options": [
+      [
+       "off",
+       "Off"
+      ],
+      [
+       "avg",
+       "Average"
+      ],
+      [
+       "pctl",
+       "Percentile"
+      ]
+     ],
+     "default": "off",
+     "terminal_only": true
+    },
+    {
+     "key": "ref_avg",
+     "label": "Average of the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 20,
+     "min": 2,
+     "max": 250,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "avg"
+      ]
+     }
+    },
+    {
+     "key": "ref_pct",
+     "label": "Percentile",
+     "status": "DECIDED",
+     "kind": "num",
+     "default": 90,
+     "min": 1,
+     "max": 99,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "pctl"
+      ]
+     }
+    },
+    {
+     "key": "ref_window",
+     "label": "Percentile over the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 40,
+     "min": 5,
+     "max": 250,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "pctl"
+      ]
+     }
+    },
+    {
+     "key": "ref_color",
+     "label": "Contrast colour above the line",
+     "status": "DECIDED",
+     "kind": "bool",
+     "default": false,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "avg",
+       "pctl"
+      ]
+     }
     }
-   ]
+   ],
+   "bar_ink": true
   },
   {
    "id": "FL49",
