@@ -8923,6 +8923,52 @@ in its staleness check.
   pointer test ran; moved by the line diff (+1) in the next commit. The pointer test is the last step before a commit
   that touches a cited file, after every edit.
 
+### M642 — IDX Redis pilot: after a reconnect the worker forgot which bars it had closed, changes had no order, and a reader missed changes without knowing (2026-12-10; fixed in `565395dd` and `00024232`, on the branch; tested by its author only)
+
+- **Symptom:** three gaps of the first worker (`apps/idx-redis-worker`, recorded under "Known limits" of its README and
+  approved for fixing by the user on 2026-12-10, "perbaiki empat celah"): (1) after a reconnect TradingView's snapshot
+  rewrote the bars this process had already closed without `revised_after_close_ms`, and a restart started from nothing;
+  (2) a bar's changes carried no number, so a reader could not tell an older change from a newer one; (3) a reader of the
+  updates (planned pub/sub) loses what is sent while it is away and cannot know it lost it.
+- **Root cause (verified in the code):** the state of the bars lived only in the memory of one socket's reader and was
+  lost with it; the hash had no sequence field; nothing published after the keys were written, and redis-py's own
+  `PubSub` subscribes again by itself on its next read after a dropped connection
+  (`redis/asyncio/client.py` `PubSub.connect` registers `on_connect`, read 2026-12-10, redis 5.2.1), so a loss is silent.
+  **Class:** a stream that keeps state in one connection and a reader that trusts a channel that can drop messages; the
+  same mechanism applies to any later live source (crypto, macro, another exchange) and any other page that reads it.
+- **Solution:** the worker keeps every series across reconnects and scope reloads, writes a bar only when a value changes,
+  reads the newest 32 bars of each series back from Redis at start, sets the first close once (`hsetnx`), and numbers
+  every change (`seq`, microseconds, strictly increasing in the process); it publishes on `idx:live` after the keys are
+  written. edge-bff's reader (`app/live_prices.py`) makes a new `PubSub` after any error and raises a generation on every
+  subscribe; every stream then sends a snapshot read from the keys, so the keys stay the truth. Tests:
+  `apps/idx-redis-worker/test_idx_redis_worker.py` (resend writes nothing, seq order, restore, write order),
+  `apps/edge-bff/tests/test_live_prices.py::test_after_a_lost_subscription_every_stream_reads_the_keys_again`.
+- **Status:** FIXED on the branch (`565395dd`, `00024232`), not deployed. Tested by its author only.
+- **Lesson:** a live source keeps its state where a restart can read it, numbers its changes, and treats a broadcast as a
+  hint: the reader reloads from the stored state after every reconnect.
+
+### M641 — IDX Redis worker: memory grew about 1 MB per reconnect (2026-12-10; fixed in `565395dd`, on the branch; tested by its author only)
+
+- **Symptom:** in the IDX live run of 2026-12-10 (843 stocks and IHSG, 17 sockets) the worker went 57.7 → 83.9 MB over 28
+  reconnects (about 1 MB each); the 1-hour crypto run rose about 1-2 MB per reconnect.
+- **Root cause (verified with a memory trace, 2026-12-10):** a trace with 400 crypto pairs and 8 sockets cut every 70 s
+  held the closed sockets (56 after 48 cuts, the process 56 → 128 MB); one full `gc.collect()` dropped them to 17 and
+  Python's own memory to 13 MB while the process kept 129 MB. websockets' `ClientConnection` refers to itself (its
+  `LoggerAdapter` carries `{'websocket': self}`, and the keepalive task's `CancelledError` traceback holds a frame with
+  `self`), so a closed socket is freed only by the cyclic collector's oldest generation, which runs seldom; the memory it
+  frees then stays with glibc's allocator. **Class:** a long-running process that opens and drops objects with reference
+  cycles holding large buffers (TLS read buffers, deflate state); the same holds for any other WebSocket or streaming
+  client the project runs for days (a later crypto or macro feed, a Telegram or broker stream).
+- **Solution:** after sockets end (2 s later, one pass for the sockets dropped together) the worker runs `gc.collect()`
+  and `malloc_trim(0)` (`release_memory`, `reaper`), and once after a scope change. The same trace on the new worker (400
+  pairs as D, 15m and 5m: 1,200 series on 24 sockets, every socket cut every 70 s, 13 minutes): 240 cuts, open
+  connections 24-25, Python's memory 21.5 → 21.9 MB, the process 96.4 → 99.2 MB (about 0.01 MB a reconnect), no bar
+  dropped.
+- **Status:** FIXED on the branch (`565395dd`), not deployed. Tested by its author only (the trace with a local Redis); the
+  market-hours run of 2026-12-11 measures it with the full IDX scope.
+- **Lesson:** a process that reconnects for days is measured with forced reconnects before it runs; a growth per
+  reconnect is traced to what holds the closed objects (`gc.get_referrers`), not only watched.
+
 ### M640 — IDX Redis pilot: index candles without volume were dropped without a message (2026-12-07; fixed in `96d03663`, before the code was used, not deployed; tested by its author only)
 
 - **Symptom:** review of the user's package `idx_redis_pilot.zip` (EXEC-IDX-REDIS-PILOT): `candles_from_event` kept a bar

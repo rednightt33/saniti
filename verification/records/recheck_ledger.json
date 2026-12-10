@@ -21017,6 +21017,103 @@
    "author_test": "26 unit tests; live run 2026-12-10 against TradingView with a local Redis (BBCA, BBRI, IHSG): next_bar and clock closes seen",
    "recheck_action": "",
    "evidence": "EXEC.md EXEC-IDX-REDIS-PILOT"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-IDX-REDIS-PILOT",
+   "runs_on": "branch",
+   "key": "errors/M641",
+   "status": "waiting",
+   "from": "fix",
+   "area": "Fitur: harga live IDX (EXEC-IDX-REDIS-PILOT)",
+   "finding_id": "M641",
+   "title": "IDX Redis worker: memory grew about 1 MB per reconnect",
+   "finding": "ERRORS M641 symptom: in the IDX live run of 2026-12-10 the worker went 57.7 -> 83.9 MB over 28 reconnects (about 1 MB each); a trace held the closed sockets until a rare full garbage collection, and the process kept the memory.",
+   "errors": [
+    "M641"
+   ],
+   "fix_commits": [
+    "565395dd"
+   ],
+   "fix_note": "apps/idx-redis-worker/idx_redis_worker.py release_memory, reaper (gc.collect + malloc_trim after sockets end)",
+   "author_test": "trace 2026-12-10: 400 crypto pairs (1,200 series, 24 sockets), every socket cut every 70 s for 13 minutes: 240 cuts, connections 24-25, process 96.4 -> 99.2 MB, no bar dropped",
+   "recheck_action": "Run the worker with many sockets and cut them repeatedly (or watch the market-hours run): open connections stay at the number of sockets and the process memory stays flat across reconnects; check the same mechanism in any other long-running WebSocket client of the project.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M641"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-IDX-REDIS-PILOT",
+   "runs_on": "branch",
+   "key": "errors/M642",
+   "status": "waiting",
+   "from": "fix",
+   "area": "Fitur: harga live IDX (EXEC-IDX-REDIS-PILOT)",
+   "finding_id": "M642",
+   "title": "IDX Redis pilot: closed state lost after a reconnect, changes without order, a silent pub/sub loss",
+   "finding": "ERRORS M642 symptom: after a reconnect TradingView's snapshot rewrote bars already closed and a restart started from nothing; a bar's changes carried no number; a reader of the updates loses what is sent while it is away and cannot know it.",
+   "errors": [
+    "M642"
+   ],
+   "fix_commits": [
+    "565395dd",
+    "00024232"
+   ],
+   "fix_note": "worker: series kept across reconnects, restore from Redis at start, first close kept (hsetnx), seq per change, publish after the keys; edge-bff app/live_prices.py: a new PubSub after any error, generation, snapshot from the keys",
+   "author_test": "apps/idx-redis-worker/test_idx_redis_worker.py (47); apps/edge-bff/tests/test_live_prices.py (11), with fakes of Redis",
+   "recheck_action": "Restart the worker and drop its sockets: a closed bar stays closed with its first closed_at_ms; seq grows per change; drop edge-bff's Redis subscription while a bar changes: the page receives a new snapshot holding the change.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M642"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-IDX-REDIS-PILOT",
+   "runs_on": "branch",
+   "key": "feature/idx-redis-worker-v2",
+   "status": "to_check",
+   "from": "feature",
+   "area": "Fitur: harga live IDX (EXEC-IDX-REDIS-PILOT)",
+   "finding_id": "IDX-REDIS-V2",
+   "title": "IDX Redis worker v2: 5m, 15m, 1h, 4h and D, scope from the data, the sites' read-only Redis user",
+   "finding": "Check that the worker's scope comes from the data: D for every usable row of IDX_Stock_Universe, 5m and 15m by idx-intraday-cron's own rule (non-index rows plus the indexes with bars in price_stock_idx_intraday), the universe read again daily at IDX_RELOAD_AT (a changed scope restarts the sockets, an unchanged one does nothing); that 1h and 4h are the sums of the 15m bars in buckets from the session start TradingView reports (09:00 and 13:00 for 4h) and equal the stored native bars; that D closes at 16:30 + delay + grace; that every key, the sorted set idx:bars, the channel idx:live (after the keys) and the heartbeat follow the README; and that the read-only user can read idx:* and hear idx:live only.",
+   "errors": [],
+   "fix_commits": [
+    "565395dd"
+   ],
+   "fix_note": "apps/idx-redis-worker",
+   "author_test": "47 unit tests; the reconnect trace with a local Redis; the ACL checked on Redis 7.0.15",
+   "recheck_action": "",
+   "evidence": "EXEC.md EXEC-IDX-REDIS-PILOT; apps/idx-redis-worker/README.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-IDX-REDIS-PILOT",
+   "runs_on": "branch",
+   "key": "feature/edge-live-stream",
+   "status": "to_check",
+   "from": "feature",
+   "area": "Fitur: harga live IDX (EXEC-IDX-REDIS-PILOT)",
+   "finding_id": "EDGE-LIVE-STREAM",
+   "title": "edge-bff live price stream GET /api/v1/live/bars (lab on the beta)",
+   "finding": "Check the stream: terminal.dataset:live required, 404 on the live site before any session, 404 without EDGE_LIVE_REDIS_URL, the plan's tickers and data set per timeframe checked, at most 8 tickers and 6 streams per account, 503 while Redis is away; a snapshot first, then only the asked series, the newest change of a bar by seq, nothing older than since; a new snapshot after the subscriber reconnects; the stream ends after 10 minutes, when the session no longer holds the capability and when Redis cannot be read; EDGE_LIVE_REDIS_URL refuses the default user; no write command reaches Redis.",
+   "errors": [],
+   "fix_commits": [
+    "00024232"
+   ],
+   "fix_note": "apps/edge-bff/app/live_prices.py, main.py, config.py, errors.py",
+   "author_test": "apps/edge-bff/tests/test_live_prices.py (11); route walks test_route_table, test_two_users_every_route, test_terminal_access pass",
+   "recheck_action": "",
+   "evidence": "EXEC.md EXEC-IDX-REDIS-PILOT 1.4"
   }
  ]
 }

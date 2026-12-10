@@ -16890,6 +16890,7 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD190 | (answered 2026-12-10: "Setuju, D-1 A, D-2 sesuai saran, lanjut tahap 1": IDX data, the Terminal chart, SSE, lab on the beta; the sites read Redis themselves, not terminal-api; price indicators and compare lines follow, Statistics every few seconds) EXEC-IDX-REDIS-PILOT (2026-12-10): the path of the live prices to the beta and the live site (proposed, not built): worker → Redis (private) → terminal-api (read route and stream, capability terminal.dataset:live) → edge-bff and edge-bff-live relay → the Terminal chart's last bar; decisions: (1) which data the sites show first (IDX 10 min late, or crypto), (2) the Terminal chart first or another page, (3) stream (SSE, as the runs' events) or a poll every few seconds, (4) the release stage (lab on the beta, then preview for the admin on the live site) and the data permission (UD2) before any user sees it | 2026-12-10 with context | building the path | before the path is built |
   | UD191 | EXEC-IDX-REDIS-PILOT D-3 (2026-12-10): visitors without an account (the Terminal's guest plan) on the live site: live prices or not; IDX calls data <= 10 minutes after its release real-time, allowed only behind a login (research from public documents, not checked by a lawyer); proposal: live for signed-in users only | 2026-12-10 with context | the live release (tahap 2) | before tahap 2 |
   | UD192 | EXEC-IDX-REDIS-PILOT D-4 (2026-12-10): a second replica of edge-bff-live as a standby (the README keeps one process because of per-process caches); proposal: measure what the caches do with two replicas first | 2026-12-10 with context | the live release (tahap 2) | before tahap 2 |
+  | UD193 | EXEC-IDX-REDIS-PILOT 1.4 (2026-12-10): the release stage of the live prices. The approved plan named the capability `terminal.dataset:live` and the lab stage in `apps/edge-bff/catalog/releases.json`; that file has no kind for a data set (its kinds are indicators, Flow indicators, patterns, Screener metrics and presets, Broker P&L criteria), so tahap 1 holds the lab stage in code (the live site answers 404 before the session). For tahap 2: (A) a new kind for data sets in releases.json, holding only `live`, so lab, preview and released move as data; (B) keep it in code and move it by a code change at each stage | 2026-12-10 in the report | the live release of the live prices (tahap 2) | before tahap 2 |
   | UD92 | (answered 2026-11-30: "UD92 OK" for (1)-(4) as recommended: sort by one column, a ticker search ignores the Period, stocks only, a "New" mark; the go for C0 and C1-C4 asked again, separately in the chat) EXEC-CORP-ACTION (2026-11-30): page decisions from the audit: (1) a column-head click sorts by that column only (as the Screener) or adds a level (as the HTML); (2) a ticker search shows all its events whatever the Period, or stays within it; (3) stocks only, or ETFs and funds too (R-LQ45X, XCID); (4) a "New" mark on events first seen in the latest Stockbit round (`first_seen_at`); and the go for C0 (a read-only job on orc-test-runner, an upload) and C1-C4 on the branch and dev | 2026-11-30 with context | EXEC-CORP-ACTION | before C0 |
 - **Carried open parts (AGENTS.md "Findings and fixes", rule 1: a part left open has an owner and a trigger).** From
   the test-out of 2026-11-22 (`wf_c72ae04c-a73`) and its fix round:
@@ -20561,6 +20562,21 @@ koneksi pendek 240 s lalu sambung lagi) → halaman Terminal menimpa candle tera
 Nomor: commit `a73b5841` dan `dba4e6f9` menyebut M616, UD150 dan UD151; saat menggabung `main` (2026-12-10) nomor itu
 sudah dipakai sesi lain, jadi menjadi M629, UD172 dan UD173. Saat menggabung `main` lagi (2026-12-10 malam) M629 dan
 UD172-UD187 juga sudah dipakai sesi lain: entri ini menjadi M640, keputusan register UD172-UD176 menjadi UD188-UD192.
+
+**Kemajuan tahap 1 (2026-12-10, di branch, belum di-deploy, diuji oleh pembuatnya saja):**
+- 1.2 Worker v2 (`565395dd`): 5m, 15m, 1h, 4h, D; cakupan dari data (D: setiap baris universe; 5m/15m: aturan
+  `intraday_scope`/`intraday_indexes` cron, diuji dengan menjalankan fungsi cron itu); 1h/4h dijumlah dari 15m; satu sesi
+  chart per (ticker, timeframe) karena sesi anonim hanya memuat satu seri; universe dibaca ulang tiap hari 08:30 WIB.
+  Empat celah ditutup: status tutup dibaca ulang dari Redis dan disimpan lintas sambung-ulang, `seq` per perubahan,
+  pengumuman `idx:live` sesudah kunci ditulis (ERRORS M642), RAM per sambung-ulang (ERRORS M641: koneksi websockets
+  merujuk dirinya sendiri; uji 240 pemutusan paksa, 96,4 → 99,2 MB, sebelumnya sekitar 1 MB per sambung-ulang).
+  Pengguna Redis baca-saja untuk situs dibuat worker (ACL, diperiksa di Redis 7.0.15).
+- 1.4 Penyalur di edge-bff (`00024232`): `GET /api/v1/live/bars`, hak `terminal.dataset:live` (rencana), tahap lab
+  dipegang di kode (situs live menjawab 404 sebelum sesi dibaca), karena `catalog/releases.json` belum punya jenis item
+  untuk dataset; cara tahap rilis di tahap 2 ditanyakan (UD193). Snapshot dari kunci, pembaruan per bar menurut `seq`,
+  langganan yang menyembuhkan diri (M642), batas 8 ticker dan 6 aliran per akun, `EDGE_LIVE_REDIS_URL` menolak pengguna
+  default.
+- Berikutnya: 1.5 Terminal, 1.6 pengecekan harian, 1.3 peran database baca-saja, 1.1 uji jam bursa 2026-12-11, 1.7/1.9.
 
 **Status:** kode di branch, belum di-deploy; menunggu UD188 dan UD189.
 
