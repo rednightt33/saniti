@@ -20169,7 +20169,10 @@ deploy ditanyakan terpisah dengan konteks (F6).
     "F6 step 2"): backtest-worker `a1afd034` (engine `c8f9d0902d80184e`) dan screener-worker `da0156b0` (engine
     `b7322096e9687435`) SUCCESS; golden beta sesudah: Backtest trade dan byte hasil sama (hanya versi engine dan
     `request_hash` yang memuatnya berbeda; `lineage_key` sama), Screener 26 jawaban sama kecuali versi engine.
-  - Langkah 3 (migrasi 20261207_051 dan 20261210_050, lalu `main` ke beta) menunggu go-nya sendiri.
+  - Langkah 3 (go user 2026-12-10: "ok boleh, lanjut langkah 3", ditanyakan dengan konteks: migrasi 20261207_051 dan
+    20261210_050 di Postgres dev (baris tambahan saja, tidak ada paket yang memegangnya), lalu `main` fast-forward
+    `ddce4204` ke ujung branch: edge-bff beta dan screener-worker ter-deploy, `live` tidak dipindah; rollback edge-bff
+    `d3ad86f1`).
 
 ## EXEC-TERMINAL-INV-UI — Broker Inventory yang mewakili pergerakan harga, toggle Price/Return, broker di dialog, kotak Loaders/Inventory (permintaan user 2026-12-06/07)
 

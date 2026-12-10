@@ -1,5 +1,22 @@
 # Database changelog
 
+## 2026-12-10 — EXEC-MULTI-TIMEFRAME F6 step 3: the timeframe capabilities and limits (migrations 20261207_051 and 20261210_050), applied on dev
+
+- **The user's words (2026-12-10):** "ok boleh, lanjut langkah 3" (asked with context: two migrations that only add rows,
+  held by no plan, then `main` to the beta; EXEC.md EXEC-MULTI-TIMEFRAME F6).
+- **`20261207_051_edge_bff_timeframe_capability.sql`** (sha256 `82d34550…`): the items families `backtest.timeframe` and
+  `screener.timeframe` (which intraday timeframes an account may run; release kind `timeframe`).
+  **`20261210_050_edge_bff_timeframe_limits.sql`** (sha256 `15838dd9…`, UD179 B, UD180 A): the limits
+  `screener.max_timeframes` and `backtest.max_timeframes` (unit `timeframes`, at least 1, no maximum).
+- **Jobs (orc-test-runner, `migration_job.py`, both files in order):** DRYRUN `45e44d34` (both bodies OK, the probes inside
+  the transaction, rolled back), APPLY `7852a82b`; `DATABASE_URL` removed after each (`VAR_REMOVED`).
+- **Read back (APPLY probes):** `edge_bff.capabilities` holds the four keys as written (`backtest.timeframe` and
+  `screener.timeframe` items without a data scope, display names "Backtest timeframes" and "Screener timeframes";
+  `screener.max_timeframes` and `backtest.max_timeframes` limits of unit `timeframes`, `value_min` 1, no `value_max`,
+  "Timeframes per screen" and "Timeframes per backtest"); 60 capabilities in all; plans holding any of the four: 0 (the
+  admin's `*` on the beta; every timeframe is lab, so the live site shows none). Expand only: the live site's edge-bff
+  (`37ef9a05`) reads none of it; both sites' `/ready` 200 after the APPLY. Not a large write (no restart).
+
 ## 2026-12-07 — Check C1207 fixes: Feature 09 broker step rows (migration 20261207_021) and the walk's lot dust (migration 20261207_120), applied on dev; Feature 09 refreshed by the publisher
 
 - **The user's words (2026-12-07):** "Oke, jalankan step nomor 1 untuk pengecekan setelah deploy ke beta. Nanti akan saya
