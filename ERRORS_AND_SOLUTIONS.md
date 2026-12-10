@@ -8923,7 +8923,90 @@ in its staleness check.
   pointer test ran; moved by the line diff (+1) in the next commit. The pointer test is the last step before a commit
   that touches a cited file, after every edit.
 
-### M640 — Institutional vs Retail window: made smaller, its broker tables are drawn outside the window over the page (2026-12-10; open: the fix waits for the user's go on the final-version HTML, UD188)
+### M644 — UD188 build: the first view (home) apart from the stretch limits was given to the Terminal's five panels only; on every other page an axis drag still did nothing at the first view, five charts snapped a wider axis back or kept their own labels, and a click on an axis could pick a dot (2026-12-10; found by the chart inventory of its author's sub-agent; fixed on the branch in `21f8a09f`, not deployed; tested by its author only)
+
+- **Symptom:** the approved recap (EXEC-UD188-PANELS C, revision 8: "a double-click on an axis gives the default back, on
+  every chart") against the code of `559ab366`: only the Terminal's Institutional vs Retail, Broker inventory and Foreign ×
+  Domestic charts passed `home`; Broker P&L, the Leaderboard, Sector and the Overview still limited an axis drag to the
+  data, so at the first view a drag down an axis did nothing (the user: "Kemana fitur ini?").
+- **Root cause (verified in code):** (a) `home` was an option each chart had to pass, and the build passed it where it
+  was building; (b) Sector's Breadth vs price, pair ratio, Cumulative return and scatters, the Leaderboard's per-session
+  charts and the Overview's % Above EMA told "the default view" by "at least as wide as the data", so a wider axis drew
+  the default labels (Breadth also snapped its price axis back to the data); (c) Broker P&L's and the Leaderboard's
+  scatter clicks pick the dot nearest the pointer within 14 px with no test of where the pointer is, so a click on the
+  axis next to a dot at the plot's edge picked it (seen in the code; not reproduced in a browser). **Class:** an option of
+  a shared module that every caller must remember (rule 4: the module owns the mechanism).
+- **Solution:** the module gives every chart without `home` its full window as the default and three spans of room on
+  each value axis (`STRETCH`, `widen`, `widenWin`), the narrowest zoom 3 % of the default; `atAxis` tells the default
+  view exactly and the five charts use it; Breadth's price axis may stretch past the prices in view; a click on an axis
+  is stopped before the chart's own click. Checks: Sector `zoom_hover.mjs` A10 (seven charts, light and dark), Broker
+  P&L ZA1 (depth scatter, inventory), Leaderboard ZA1 (f4, p1), unit tests in `sector/tests/chart-zoom.test.ts`. The
+  Overview's chart is not checked in a browser here: its fixture data is made by `tests/fixture/save.py` from a local
+  publisher run, not in this container (open part, EXEC-UD188-PANELS).
+- **Status:** FIXED on the branch (`21f8a09f`); tested by its author only.
+- **Lesson:** a behaviour the user asks for "on every chart" is built in the shared module as its default, and the check
+  runs on a chart of every page.
+
+### M643 — Broker P&L Depth vs size: the small card labelled its faint dots too, which the user had asked for in the expanded window only (2026-12-10; fixed on the branch in `c895321e`, not deployed; tested by its author only)
+
+- **Symptom:** the user (2026-12-10, screenshot on the beta): "sebelumnya saya minta tadi ketika di expandable table, maka
+  plot-plotnya juga dikeluarin aja tickernya. Tapi yang terjadi adalah ... bahkan yang panel lihat ketika tidak di-expand,
+  ticker-tickernya jadi muncul, yang menyebabkan jadi berantakan".
+- **Root cause (verified in code, `9d09ce5` UD169):** the faint-dot labels were added to `drawScatter`, which draws both the
+  card and the window, with no switch telling the two apart; the request named the window only. **Class:** a request for
+  one surface of a chart built in the function shared by every surface (card and window draw through one function on the
+  Broker P&L, the Leaderboard and the Terminal).
+- **Solution:** the scatter's option `faint` (the window passes it; the card does not) and `cross` for the window's
+  selection crosshair; the card is as before UD169. Look check DS1 counts the card's faint labels (0) and the window's (>0).
+- **Status:** FIXED on the branch (`c895321e`); tested by its author only (the re-check waits for the user's approval,
+  AGENTS.md rule 8).
+- **Lesson:** a change asked for one surface (a window, a phone, a card) is gated to that surface in the shared function,
+  and the check measures the other surfaces unchanged.
+
+### M642 — UD188 build, found by its author before the commit: the map window lost its Reset zoom on every repaint and kept its first size on a resize; the refresh icon covered "Both accumulate"; "now" sat on the points (2026-12-10; fixed on the branch in `7770386c` and the resize commit, not deployed; tested by its author only)
+
+- **Symptom (author's browser probe, BBRI):** (a) after a wheel zoom in the Foreign × Domestic window no Reset zoom showed
+  (`.zrs` count 0); (b) a resized map window kept the map and the table at their first size; (c) the panel's refresh icon,
+  zoomed, covered the corner name "Both accumulate"; (d) the window's "now" label sat on the dots around the newest point; (e) the look check's first state found the
+  Broker inventory panel's refresh icon shown before any zoom; (f) its equal-gap check found the map window's typical-row
+  gaps 60.4 / 68.2 / 60.4 px.
+- **Root cause (verified):** (a) the window's `paint` set `box.innerHTML = ''`, removing the shared module's Reset button,
+  which the module creates once per binding; (b) `popout.ts` `onResize` drew again only the inventory window; (c) the module
+  puts Reset inside the plot's top right corner, where the map names a quadrant; (d) the trail labels had fixed offsets
+  that ignored the other points; (e) the panel took Auto-pick's brokers, added after its first drawing, as a stretch of its
+  Y axis (the automatic axis changed, `lastY` kept the old one); (f) half the rows of a column were 6 characters wide and
+  half 7, and the helper took the upper middle value as the typical width, so half the rows sat 7.8 px apart. **Class:** (a) a zoom host's repaint that removes what the zoom module owns (checked on every page: the Overview's
+  `app.ts:443` and Broker P&L's `cards.ts:340` rebuild their host and bind again; Sector's pair ratio, `pm.ts:135`, wipes it
+  only when the chart has no value at all, which stays so for that drawing); (b) a layout computed in code that is not run again on resize (the
+  Institutional vs Retail window does it: `drawWin` on resize); (c, d) a control or a label placed without testing what
+  it covers.
+- **Solution:** (a) the repaint removes only its svg and axis title; (b) the map window draws again on resize, once a
+  frame; (c) `resetAbove` (chart-zoom) puts Reset in the band above a plot whose corner holds a label; (d) each label takes
+  the first of eight places clear of the other points, the labels before it and the quadrant names; (e) following, the
+  drawing's automatic axis is the one a stretch is told from; (f) `median` (the mean of the two middle values) in
+  `equalGaps` and in the check. look_check11 measures all six (UD188 block).
+- **Status:** FIXED on the branch; tested by its author only.
+
+### M641 — Broker P&L stock window: the big-day arrows never showed for a broker clicked, nor for a group that nets out (2026-12-10; fixed on the branch in `c895321e`, not deployed; tested by its author only)
+
+- **Symptom:** the user (2026-12-10): "bagian big day arrows-nya ketika saya centang, meskipun saya sudah mengklik sebuah
+  broker, tapi tidak muncul big day arrows di bagian candle bawahnya sama seperti how it's supposedly designed."
+- **Root cause (verified in code and on the fixture):** `lw.ts` computed the arrows once, from the net lots of every listed
+  broker-side (`base`), while the lots pane follows the rows clicked (`paneTo`). On one board every lot one broker-side
+  bought, another sold, so at the default filters (Investor All, every broker) `base` is 0 each session and no day is big
+  (the lots pane says it nets out, M600). A broker clicked changed the pane but not the arrows. Fixture `?cleared=AAAA`:
+  arrows 0 for the group, still 0 after XC-F was clicked, 18 only once Investor Foreign was picked. **Class:** an overlay of
+  a chart computed once from the starting selection while the rest of the chart follows a later selection (in `lw.ts` the
+  cost lines follow `only` and the bars and cumulative line follow `paneTo`; the arrows were the one left behind).
+- **Solution:** the arrows follow the lots pane's series (the rows clicked, else the group), drawn again by `paneTo`
+  through one marker layer; `M.bigRuns` is the rule (a quarter of the largest session, one arrow per run of one sign, on its
+  biggest day). Fixture after the fix: 0 for the group, 18 for XC-F clicked, 0 again after Escape (look check DS2; unit tests
+  in `lots.test.ts`). The arrows' tooltip and the nets-out note name the click.
+- **Status:** FIXED on the branch (`c895321e`); tested by its author only.
+- **Lesson:** when a chart's selection can change after it is drawn, every layer that depends on the selection is drawn
+  from the same series, and the check changes the selection and counts each layer.
+
+### M640 — Institutional vs Retail window: made smaller, its broker tables are drawn outside the window over the page (2026-12-10; fixed on the branch in `559ab366`, not deployed; tested by its author only)
 
 - **Symptom:** the user (2026-12-10, screenshot on the beta `63dcda52`): after resizing the window, the Institutional-heavy
   and Retail-heavy tables run below the window's frame over the chart ("I thought sudah di QA, kenapa ini masih terjadi ya?").
@@ -8935,7 +9018,10 @@ in its staleness check.
   content can be taller than the window (`ui/floatwin`: Institutional vs Retail, Foreign × Domestic, the other `.fw`).
 - **Solution (proposed, in the final-version HTML):** the window's body scrolls; the look check resizes each floating window
   below its content and fails when an element of its body is drawn outside the window.
-- **Status:** OPEN (UD188).
+- **Solution (built, UD188, `559ab366`):** `.fw-body` scrolls (`overflow:auto`); the side lists fit the chart's height
+  (`UI_TABLES_LAYOUT.md` T2, T3) and fit again after a resize (`drawWin` on resize); look_check11's UD188 block resizes the
+  window and measures that nothing of its body is drawn outside it.
+- **Status:** FIXED on the branch (`559ab366`), not deployed; tested by its author only.
 
 ### M639 — Terminal look check on the lab build fails two phone ink checks (the locked Flow Timeline head, the B7 pill), already on `main` before this round (2026-12-10; open: cause not traced, EXEC-INST-RETAIL Carried open parts)
 
