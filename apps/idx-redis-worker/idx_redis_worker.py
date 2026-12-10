@@ -438,7 +438,11 @@ async def close_redis(client, closes: list[tuple[str, int, str]], ttl_s: int) ->
     async with client.pipeline(transaction=True) as pipeline:
         for ticker, bar, by in closes:
             key = f"{KEY_PREFIX}:{ticker}:{bar}"
-            pipeline.hset(key, mapping={"status": "closed", "closed_at_ms": now_ms, "closed_by": by})
+            # The first close stands: after a reconnect the snapshot's older bar is closed again (by next_bar), and
+            # its closed_at_ms and closed_by must stay those of the first close (endurance run 2026-12-10).
+            pipeline.hset(key, "status", "closed")
+            pipeline.hsetnx(key, "closed_at_ms", now_ms)
+            pipeline.hsetnx(key, "closed_by", by)
             pipeline.expire(key, ttl_s)
         await pipeline.execute()
 

@@ -125,8 +125,11 @@ class FakePipeline:
     async def __aexit__(self, *exc):
         return False
 
-    def hset(self, key, mapping):
-        self.log.append(("hset", key, dict(mapping)))
+    def hset(self, key, field=None, value=None, mapping=None):
+        if mapping is None:
+            self.log.append(("hset_field", key, field, value))
+        else:
+            self.log.append(("hset", key, dict(mapping)))
 
     def hsetnx(self, key, field, value):
         self.log.append(("hsetnx", key, field, value))
@@ -214,3 +217,13 @@ def test_compare_bars_reports_matches_gaps_and_differences():
     assert out["differing"][0]["close"] == ["1.6", "1.5"]
     assert len(out["redis_not_closed"]) == 1 and len(out["missing_in_redis"]) == 1
     assert out["missing_in_postgres"] == []
+
+
+def test_close_keeps_the_first_close():
+    client = FakeRedis()
+    asyncio.run(w.close_redis(client, [("BBCA", 1765000800, "next_bar")], 172800))
+    key = "idx:ohlcv:15m:BBCA:1765000800"
+    assert client.log[0] == ("hset_field", key, "status", "closed")
+    assert client.log[1][:3] == ("hsetnx", key, "closed_at_ms")  # only when not set yet: the first close stands
+    assert client.log[2] == ("hsetnx", key, "closed_by", "next_bar")
+    assert client.log[3:] == [("expire", key, 172800), ("exec",)]
