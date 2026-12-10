@@ -83,7 +83,10 @@ export function initInstRetail(ctx: Ctx) {
   /* ---- the section: FL34 rolling over the candles in view ---- */
   function drawSection() {
     const msg = why();
-    const ctl = `<div class="rp-ctl">${seg('w', String(st.w), WINDOWS.map(n => [String(n), `${n}D`] as [string, string]), 'Rolling window')}${seg('view', st.view, [['rolling', 'Rolling'], ['std', 'STD']], 'Display')}</div>`;
+    /* the user 2026-12-10: "ini filter mesti di tambah label, otherwise user gak tau ini adalah rolling days": each choice
+       named on its row */
+    const ctl = `<div class="rp-ctl ir-ctl"><span class="ir-lab">Rolling days</span>${seg('w', String(st.w), WINDOWS.map(n => [String(n), `${n}D`] as [string, string]), 'Rolling days')}</div>`
+      + `<div class="rp-ctl ir-ctl"><span class="ir-lab">Display</span>${seg('view', st.view, [['rolling', 'Rolling'], ['std', 'STD band']], 'Display')}</div>`;
     ($('irHint') as HTMLElement).textContent = `FL34 · ${st.w}D${st.view === 'std' ? ' · STD' : ''}`;
     if (msg) { body!.innerHTML = ctl + `<div class="rp-empty">${msg}</div>`; wireSection(); return }
     const o = fl34({ window:st.w })!, v = o.value, [a0, b] = view(), a = Math.max(0, a0);

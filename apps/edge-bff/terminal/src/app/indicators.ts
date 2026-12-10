@@ -1488,16 +1488,23 @@ export function initIndicators(ctx: Ctx) {
     const live = needsRecompute => { if(!needsRecompute) return refresh(inst); if(check()) recompute(inst) };
     const row = (label, ctl, hint?, cls = '') => { const l = document.createElement('label'); l.className = 'idlg-row' + cls; const s = document.createElement('span'); s.textContent = label; if(hint) s.title = hint; l.append(s, ctl); return l };
     const numInput = (f, store_, recomputes, isInt) => {
-      const inp: any = document.createElement('input'); inp.type = 'number'; inp.className = 'idlg-in'; inp.min = f.min; inp.max = f.max; inp.step = isInt ? 1 : f.step; inp.value = store_[f.key];
+      /* UD172 (the user 2026-12-10, FL57's "Minimum net lots": "harusnya ada 100.000 decimals right?"): a Flow indicator's
+         number reads with its thousands grouped (100,000, the Terminal's en-US numbers), so a text field that drops the
+         commas when it reads; the fixture's dialogs keep the number field (1:1 check) */
+      const txt = !!def.flow, grouped = (v: any) => Number.isFinite(+v) ? numberFormat('en-US', { maximumFractionDigits:6 }).format(+v) : String(v ?? '');
+      const read = (): number => { if(!txt) return inp.valueAsNumber; const t = String(inp.value).replace(/,/g, '').trim(); return t === '' ? NaN : Number(t) };
+      const inp: any = document.createElement('input'); inp.type = txt ? 'text' : 'number'; inp.className = 'idlg-in'; inp.value = txt ? grouped(store_[f.key]) : store_[f.key];
+      if(txt) { inp.inputMode = isInt ? 'numeric' : 'decimal'; inp.autocomplete = 'off' } else { inp.min = f.min; inp.max = f.max; inp.step = isInt ? 1 : f.step }
       if(def.flow) inp.title = `${f.minExclusive ? 'Above' : 'From'} ${f.min}${f.max < 1e12 ? ` to ${f.max}` : ''}`;              // the range (audit I16), Flow only: the fixture's dialogs stay 1:1
       const okv = v => Number.isFinite(v) && (!isInt || Number.isInteger(v)) && (f.minExclusive ? v > f.min : v >= f.min) && v <= f.max;
-      inp.oninput = () => { const v = inp.valueAsNumber; inp.classList.toggle('bad', !okv(v)); if(okv(v)) { store_[f.key] = v; live(recomputes) } };
+      inp.oninput = () => { const v = read(); inp.classList.toggle('bad', !okv(v)); if(okv(v)) { store_[f.key] = v; live(recomputes) } };
       /* audit U25: a value kept inside the allowed range says so under the field (the rule shown where it acts) */
       const note = (t: string) => { const r = inp.closest('.idlg-row'); if(!r) return; let n = r.querySelector('.idlg-clamp'); if(!t) { n?.remove(); return }
         if(!n) { n = document.createElement('small'); n.className = 'idlg-clamp'; n.setAttribute('role', 'status'); r.appendChild(n) } n.textContent = t };
       inp.addEventListener('input', () => note(''));
-      inp.onchange = () => { const typed = inp.value; let v = inp.valueAsNumber; if(!Number.isFinite(v) || f.minExclusive && v <= f.min) v = f.def; v = Math.min(f.max, Math.max(f.min, isInt ? Math.round(v) : v)); inp.value = v; inp.classList.remove('bad'); store_[f.key] = v; live(recomputes)
-        note(typed !== '' && Number(typed) !== v ? `Set to ${v}: the allowed range is ${f.minExclusive ? 'above ' + f.min : f.min}${f.max < 1e12 ? `–${f.max}` : ' or more'}` : '') };
+      inp.onchange = () => { const typed = inp.value, t0 = read(); let v = t0; if(!Number.isFinite(v) || f.minExclusive && v <= f.min) v = f.def; v = Math.min(f.max, Math.max(f.min, isInt ? Math.round(v) : v)); inp.value = txt ? grouped(v) : v; inp.classList.remove('bad'); store_[f.key] = v; live(recomputes)
+        const show = (x: number) => txt ? grouped(x) : String(x);
+        note(typed !== '' && t0 !== v ? `Set to ${show(v)}: the allowed range is ${f.minExclusive ? 'above ' + show(f.min) : show(f.min)}${f.max < 1e12 ? `–${show(f.max)}` : ' or more'}` : '') };
       return inp;
     };
     /* the colour box (app/colorPicker.ts ColorBoxHost): one open at a time, placed inside the window, focus back on its

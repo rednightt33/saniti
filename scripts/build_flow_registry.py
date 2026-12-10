@@ -428,7 +428,9 @@ def bubble_indicators(take):
                 'terbesar dari N sesi sebelumnya, tanpa melihat hari sesudahnya), minimal lot, atau setiap hari tanpa ambang. '
                 'Gaya Column mewarnai kolom candle itu sebagai ganti gelembung.',
          'params': [take('FL34', 'boards'), {**take('FL34', 'investors'), 'default': ['Foreign']}, group,
-                    take('FL34', 'inst'), take('FL34', 'retail'), chosen, take('FL34', 'reset'), rule,
+                    take('FL34', 'inst'), take('FL34', 'retail'), chosen,
+                    # the reset only beside a classification list (the user 2026-12-10, its screenshot: shown on "Investor type")
+                    {**take('FL34', 'reset'), 'when': {'group': ['inst', 'retail']}}, rule,
                     {'key': 'top_pct', 'label': 'Top X% (largest net)', 'status': 'PROPOSED', 'kind': 'num', 'default': 20, 'min': 1, 'max': 100,
                      'when': {'rule': ['relative']}},
                     {'key': 'lookback', 'label': 'Past sessions (N)', 'status': 'PROPOSED', 'kind': 'int', 'default': 120, 'min': 10, 'max': 250,

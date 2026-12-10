@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "screener_registry_version": "845049f169fed62d",
+  "screener_registry_version": "404fbef4f450581f",
   "registry_version": "59aa2d072cf43d75",
   "generated_by": "apps/edge-bff/screener/scripts/build-screener-registry.mjs",
   "sources": [
@@ -37,7 +37,7 @@
     {
       "role": "flow_registry",
       "file": "apps/edge-bff/terminal/src/data/flowRegistry.json",
-      "sha256": "ac8fca6ed7a13b9d4bf4012f0f8bfcbf0a22a9ec0ea2d83ebee170d19b79bf9a"
+      "sha256": "efc9bedcd87b87c5cf0fec7234bb3eee80006c8409e26481dbb3eef616f2e735"
     },
     {
       "role": "flow_kinds",
@@ -25187,6 +25187,12 @@
           "label": "Back to the default classification",
           "status": "DECIDED",
           "kind": "button",
+          "when": {
+            "group": [
+              "inst",
+              "retail"
+            ]
+          },
           "condition": false
         },
         {

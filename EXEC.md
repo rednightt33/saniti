@@ -19863,3 +19863,9 @@ Bagian terbuka (pemilik: agen; pemicu: keputusan user):
 - Penjaga point-in-time FL57 di Screener berlaku untuk semua kelompok (per indikator), juga Foreign. Ditanyakan ke user
   2026-12-10; jawaban "1": dibiarkan seperti ini (tidak ada mekanisme per parameter).
 - Grafik intraday dan indeks: seksi menulis alasannya (tidak menggambar), karena FL34 dihitung per sesi harian.
+**Masukan user 2026-12-10 atas HTML statis (verbatim):** "kotak merah tidak align left" (tombol "Back to the default
+classification" di dialog FL57), "A minimum let lots harusnya ada 100.000 decimals right?", dan untuk seksi panel "ini filter
+mesti di tambah label, otherwise user gak tau ini adalah rolling days". Diperbaiki di cabang: tombol reset daftar broker di
+dialog indikator Flow tampil sebagai tautan yang teksnya sejajar label (FL34, FL56, FL57), dan di FL57 hanya muncul saat
+Group = broker institusi/ritel; angka di dialog indikator Flow memakai pemisah ribuan (100,000, format angka Terminal);
+seksi panel diberi label "Rolling days" dan "Display" (pilihan "Rolling | STD band"), look check memeriksa kedua label.

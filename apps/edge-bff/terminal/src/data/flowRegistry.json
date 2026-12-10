@@ -6416,7 +6416,13 @@
      "key": "reset",
      "label": "Back to the default classification",
      "status": "DECIDED",
-     "kind": "button"
+     "kind": "button",
+     "when": {
+      "group": [
+       "inst",
+       "retail"
+      ]
+     }
     },
     {
      "key": "rule",

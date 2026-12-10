@@ -153,10 +153,12 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
     // UD172: Institutional vs Retail: the section's control row (window, display) is one line and its heading's text sits in
     // the middle of its band; its window's control row is one line with its Board choice at the right
     const irSec = p.locator('.st[data-sec="ir"]'); await irSec.scrollIntoViewIfNeeded(); await p.waitForTimeout(200);
-    r.ir = await p.evaluate(() => { const row = document.querySelector('#irBody .rp-ctl');
-      return { shown:!document.querySelector('.st[data-sec="ir"]').hidden, oneLine:row ? new Set([...row.children].map(c => Math.round(c.getBoundingClientRect().top))).size === 1 : null } });
+    // each control row named by its label (the user 2026-12-10: "ini filter mesti di tambah label"), each row one line
+    r.ir = await p.evaluate(() => { const rows = [...document.querySelectorAll('#irBody .rp-ctl')];
+      return { shown:!document.querySelector('.st[data-sec="ir"]').hidden, labels:rows.map(r => r.querySelector('.ir-lab')?.textContent || null),
+        oneLine:rows.length ? rows.every(row => new Set([...row.children].map(c => Math.round(c.getBoundingClientRect().top + c.getBoundingClientRect().height / 2))).size === 1) : null } });
     r.ir.head = await ink(p, '.st[data-sec="ir"] .st-head');
-    check('ir section row', r.ir.shown && r.ir.oneLine === true, r.ir);
+    check('ir section row', r.ir.shown && r.ir.oneLine === true && r.ir.labels.join() === 'Rolling days,Display', r.ir);
     if (r.ir.head) check('ir section heading', Math.abs(r.ir.head.above - r.ir.head.below) <= 1, r.ir.head);
     await p.screenshot({ path:`${SP}/look11_ir.png`, clip:await irSec.boundingBox() });
     await irSec.locator('.st-pop').click(); await p.waitForSelector('.fw[data-win="ir"] .pw-ctl'); await p.waitForTimeout(300);

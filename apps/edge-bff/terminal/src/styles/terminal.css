@@ -1936,3 +1936,9 @@ html.edge-rail .workspace.left-collapsed .side.left{visibility:hidden;overflow:h
 .ir-t th:first-child,.ir-t td:first-child{text-align:left}
 .ir-t tr[data-b]{cursor:pointer}
 .ir-t tr[data-b]:hover td{background:var(--hover)}
+.ir-ctl{flex-wrap:nowrap}
+.ir-lab{flex:0 0 78px;font-size:11.5px;color:var(--text-3)}
+/* UD172 (the user 2026-12-10: "kotak merah tidak align left"): a Flow dialog's reset of the broker lists reads as a link,
+   its text on the labels' left edge */
+.idlg-flow .idlg-row.compact > .idlg-btn{height:auto;padding:0;border:0;background:none;color:var(--accent);font-weight:500}
+.idlg-flow .idlg-row.compact > .idlg-btn:hover{background:none;text-decoration:underline;text-underline-offset:3px}
