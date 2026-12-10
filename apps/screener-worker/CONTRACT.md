@@ -144,11 +144,22 @@ pass it with a right and a wrong example (right: `{"indicator": "*", "flow_indic
   CAPABILITY_FAMILY` = edge-bff `app/allow.py FAMILIES`) and a message naming the item, that the plan does not
   include it, and how to pass. `/counts` answers it per entry (`{item_id, error}`), so one locked saved screen does not
   fail the others.
-- `limits`: only `max_cpu_ms`, `owner_cpu_ms`, `owner_inflight`, `max_conditions`, `max_metric_filters`, `max_counts`
-  (whole numbers; at least 1, `max_metric_filters` at least 0); each request uses min(the worker's `SCREENER_*`
-  ceiling, the value). edge-bff sends `{}` today. The catalog's `limits[]` still states the worker's own ceilings.
-- Order on validate, run, preview and each counts entry: normalize (with the request's `max_conditions` and
-  `max_metric_filters`), then `restrict`, then `checkAllow`, then any cache read (`server.ts gate`). The result, counts
+- `limits`: only `max_cpu_ms`, `owner_cpu_ms`, `owner_inflight`, `max_conditions`, `max_metric_filters`, `max_counts`,
+  `max_timeframes` (whole numbers; at least 1, `max_metric_filters` at least 0); each request uses min(the worker's
+  `SCREENER_*` ceiling, the value). The catalog's `limits[]` still states the worker's own ceilings.
+- `max_timeframes` (EXEC-MULTI-TIMEFRAME UD154 B; UD155 A, the user 2026-12-10: "A") has no ceiling of the worker's
+  own (`run.ts PlanOnlyLimit`): the plan's value is the limit, absent none. edge-bff sends it from the plan's
+  `screener.max_timeframes` (`app/allow.py WORKER_LIMITS`; migration `20261210_050`; no plan holds one yet, and the
+  admin's `*` never sends one). It counts the different timeframes a definition combines, daily as one: the
+  definition's own and every condition's, a switched-off condition too (it stays in the screen, as `allow.timeframe`
+  holds it); the universe and its filters are not counted. Above it, validate, run, preview and each counts entry are
+  refused 422 `LIMIT_EXCEEDED` at the condition that brought the first timeframe beyond the limit, `details {limit:
+  "max_timeframes", allowed, needed, timeframes: [{timeframe, base, conditions: [ids]}]}` shortest first, the message
+  naming each timeframe with its conditions and the way out with a right and a wrong example
+  (`edge-bff/backtest/src/core/tflimit.ts`, shared with the Backtest). The page reads the plan's value from the
+  session's `access.limits["screener.max_timeframes"]`.
+- Order on validate, run, preview and each counts entry: normalize (with the request's `max_conditions`,
+  `max_metric_filters` and `max_timeframes`), then `restrict`, then `checkAllow`, then any cache read (`server.ts gate`). The result, counts
   and preview caches keep their keys (section 5: nothing of the owner): an answer an admin filled is never served to a
   principal without one of its items, because the refusal comes first.
 - Internal calls (the presets of a refresh, the tests' own `normalize`) are never gated; only the HTTP layer reads the

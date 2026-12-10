@@ -1025,10 +1025,21 @@ O3b-1).** Every context (validate, signals, jobs) carries, beside `rights`:
   `context.allow.<kind>`. The worker does not require the list sorted.
 - `limits` `{name: whole number}`: the plan's own per-request ceilings, each taken as `min(worker's, plan's)`, never
   more: `max_positions`, `max_portfolio_tickers`, `max_conditions`, `max_flow_series`, `monte_carlo_runs` (at least 1),
-  `max_download_bytes` (at least 1), `max_broker_rows` (at least 0). Any other name (also `timeout_seconds`,
-  `queued_per_owner`, `window_bars`: not per-request limits of the worker) is 422 `INVALID_CONTEXT` at
-  `context.limits.<name>`. edge-bff sends `{}` today (no plan sets one). A check then refuses with the plan's value in
-  `details.allowed` (`LIMIT_EXCEEDED`, `INVALID_PORTFOLIO`, as section 3). The catalog keeps the worker's own limits.
+  `max_download_bytes` (at least 1), `max_broker_rows` (at least 0), `max_timeframes` (at least 1). Any other name
+  (also `timeout_seconds`, `queued_per_owner`, `window_bars`: not per-request limits of the worker) is 422
+  `INVALID_CONTEXT` at `context.limits.<name>`. A check then refuses with the plan's value in `details.allowed`
+  (`LIMIT_EXCEEDED`, `INVALID_PORTFOLIO`, as section 3). The catalog keeps the worker's own limits.
+- `max_timeframes` (EXEC-MULTI-TIMEFRAME UD154 B; UD155 A, the user 2026-12-10: "A") is the one limit edge-bff sends
+  today, from the plan's `backtest.max_timeframes` (`app/allow.py WORKER_LIMITS`, migration `20261210_050`; no plan
+  holds one yet, the admin's `*` never sends one). The worker has no value of its own (core `Limits.max_timeframes`
+  optional; `access.ts applyLimits`): the plan's is the limit. It counts the different timeframes one backtest
+  combines, daily as one: the run's own and every condition's, entry and exit, a switched-off condition too (it stays
+  in the request, as `allow.timeframe` holds it); a condition that reads the broker data reads daily and counts as
+  daily. Above it `checkRequest` and `checkSignalsRequest` (so `/v1/validate`, `/v1/signals`, `/v1/jobs` and the job's
+  own re-check) refuse 422 `LIMIT_EXCEEDED` at the condition that brought the first timeframe beyond the limit,
+  `details {limit: "max_timeframes", allowed, needed, timeframes: [{timeframe, base, conditions: [ids]}]}`, the message
+  naming each timeframe with its conditions and the way out with a right and a wrong example (core `tflimit.ts`,
+  shared with the Screener).
 - Deploy order: step 1, the worker took both as optional; step 2, edge-bff sends them on every call (`"*"` for every
   kind with the switch off); step 3 (the 3b follow-up), the worker requires `allow`: a body without a context, or a
   context without `allow`, is 422 `INVALID_CONTEXT` at `context.allow`, the message naming how to pass it with a right

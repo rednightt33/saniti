@@ -77,8 +77,10 @@ export interface Envelope { client_order: { page: string; seq: number } | null; 
      screener.timeframe, EXEC-MULTI-TIMEFRAME). Required, the first four kinds named; `timeframe` may be left out, which
      is [] (an edge-bff before the kind sends four: daily only, as before; OPTIONAL_KINDS). An item outside it is
      refused 403 CAPABILITY_REQUIRED (checkAllow).
-   - limits: a plan's ceilings, only the keys of CONTEXT_LIMITS (edge-bff sends {} today); each takes min(the worker's
-     own SCREENER_* ceiling, the value) for this request (effectiveLimits). */
+   - limits: a plan's ceilings, only the keys of CONTEXT_LIMITS (edge-bff's allow.py WORKER_LIMITS: max_timeframes,
+     EXEC-MULTI-TIMEFRAME UD154 B, when the plan sets screener.max_timeframes); each takes min(the worker's own SCREENER_*
+     ceiling, the value) for this request (effectiveLimits). A PLAN_ONLY limit has no ceiling of the worker's own: the
+     plan's value is the limit, absent none. */
 export const KNOWN_RIGHTS: readonly string[] = [POINT_IN_TIME_RIGHT];
 export const ALLOW_KINDS = ['indicator', 'flow_indicator', 'candle_pattern', 'screener_metric', 'timeframe'] as const;
 export type AllowKind = typeof ALLOW_KINDS[number];
@@ -97,12 +99,18 @@ export const CAPABILITY_FAMILY: Readonly<Record<AllowKind, string>> = Object.fre
   indicator: 'terminal.indicator', flow_indicator: 'terminal.flow_indicator', candle_pattern: 'screener.candle_pattern', screener_metric: 'screener.metric',
   timeframe: 'screener.timeframe',
 });
-export type ContextLimitName = 'max_cpu_ms' | 'owner_cpu_ms' | 'owner_inflight' | 'max_conditions' | 'max_metric_filters' | 'max_counts';
+export type ContextLimitName = 'max_cpu_ms' | 'owner_cpu_ms' | 'owner_inflight' | 'max_conditions' | 'max_metric_filters' | 'max_counts' | 'max_timeframes';
+/** The limits a plan sets that the worker has no ceiling of its own for: the plan's value is the limit, absent none.
+    max_timeframes (EXEC-MULTI-TIMEFRAME UD154 B, UD155 A): the different timeframes one screen combines, daily counting
+    as one (validate.ts through the backtest core's tflimit.ts); a screen cannot combine more than the publication
+    serves anyway. */
+export type PlanOnlyLimit = 'max_timeframes';
 /** The worker's per-request and per-owner ceilings a plan may lower, with the smallest value each accepts (config.ts:
     SCREENER_MAX_CPU_MS, SCREENER_OWNER_CPU_MS, SCREENER_OWNER_INFLIGHT, SCREENER_MAX_CONDITIONS,
-    SCREENER_MAX_METRIC_FILTERS, SCREENER_MAX_COUNTS). */
+    SCREENER_MAX_METRIC_FILTERS, SCREENER_MAX_COUNTS), and the plan-only max_timeframes (at least 1: the screen's own
+    timeframe; edge-bff's capability value_min, tests/test_allow.py compares them). */
 export const CONTEXT_LIMITS: Readonly<Record<ContextLimitName, number>> = Object.freeze({
-  max_cpu_ms: 1, owner_cpu_ms: 1, owner_inflight: 1, max_conditions: 1, max_metric_filters: 0, max_counts: 1,
+  max_cpu_ms: 1, owner_cpu_ms: 1, owner_inflight: 1, max_conditions: 1, max_metric_filters: 0, max_counts: 1, max_timeframes: 1,
 });
 export type ContextLimits = Partial<Record<ContextLimitName, number>>;
 export interface Context { rights: string[]; allow: Allow; limits: ContextLimits }
@@ -148,10 +156,14 @@ function contextLimits(v: unknown): ContextLimits {
   }
   return out;
 }
-/** The worker's own ceilings, each lowered to the plan's where the plan sets a lower one (min(own, context.limits)). */
-export function effectiveLimits<T extends Record<ContextLimitName, number>>(own: T, limits: ContextLimits): T {
-  const out = { ...own };
-  for (const [k, x] of Object.entries(limits) as [ContextLimitName, number][]) (out as Record<ContextLimitName, number>)[k] = Math.min(own[k], x);
+/** The worker's own ceilings, each lowered to the plan's where the plan sets a lower one (min(own, context.limits)), and
+    a plan-only limit as the plan sets it (absent: none). */
+export function effectiveLimits<T extends Record<Exclude<ContextLimitName, PlanOnlyLimit>, number>>(own: T, limits: ContextLimits): T & Partial<Record<PlanOnlyLimit, number>> {
+  const out: T & Partial<Record<PlanOnlyLimit, number>> = { ...own };
+  for (const [k, x] of Object.entries(limits) as [ContextLimitName, number][]) {
+    const mine = (own as Partial<Record<ContextLimitName, number>>)[k];
+    (out as Record<ContextLimitName, number>)[k] = mine === undefined ? x : Math.min(mine, x);
+  }
   return out;
 }
 

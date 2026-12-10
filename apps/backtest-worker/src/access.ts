@@ -11,7 +11,8 @@
                   or no context, is INVALID_CONTEXT naming context.allow, requiredAllowOf); allowOf's undefined =
                   ALLOW_ALL is for the internal calls only.
    context.limits {name: whole number}: a plan's own ceilings, for the worker's per-request limits (LIMIT_KEYS); the
-                  worker takes min(its own, the plan's), never more. Absent or {}: the worker's own. Any other name is
+                  worker takes min(its own, the plan's), never more; max_timeframes (EXEC-MULTI-TIMEFRAME UD154 B) has no
+                  value of the worker's own, so the plan's is the limit. Absent or {}: the worker's own. Any other name is
                   INVALID_CONTEXT (timeout_seconds, queued_per_owner and window_bars are not per-request limits here).
 
    An item outside allow is refused 403 CAPABILITY_REQUIRED, field the JSON path of its id, details {kind, id,
@@ -80,11 +81,15 @@ export function allowOf(v: unknown, field = 'context.allow'): Allow {
   return Object.freeze(out);
 }
 
-/** The per-request limits a plan may lower, with the least value each takes (the worker's own Limits keys). */
+/** The per-request limits a plan may lower, with the least value each takes (the worker's own Limits keys), and the
+    plan-only max_timeframes (EXEC-MULTI-TIMEFRAME UD154 B, UD155 A: no ceiling of the worker's own, the plan's value is
+    the limit; at least 1, the backtest's own timeframe; edge-bff's allow.py WORKER_LIMITS sends it from the plan's
+    backtest.max_timeframes, whose value_min tests/test_allow.py compares with this table). */
 export const LIMIT_KEYS: Readonly<Record<string, number>> = {
   max_positions: 1, max_portfolio_tickers: 1, max_conditions: 1, max_flow_series: 1, monte_carlo_runs: 1, max_download_bytes: 1, max_broker_rows: 0,
+  max_timeframes: 1,
 };
-export type LimitKey = 'max_positions' | 'max_portfolio_tickers' | 'max_conditions' | 'max_flow_series' | 'monte_carlo_runs' | 'max_download_bytes' | 'max_broker_rows';
+export type LimitKey = 'max_positions' | 'max_portfolio_tickers' | 'max_conditions' | 'max_flow_series' | 'monte_carlo_runs' | 'max_download_bytes' | 'max_broker_rows' | 'max_timeframes';
 export type PlanLimits = Readonly<Partial<Record<LimitKey, number>>>;
 
 /** context.limits checked (undefined: none), or INVALID_CONTEXT naming the key. */
@@ -103,11 +108,12 @@ export function limitsOf(v: unknown, field = 'context.limits'): PlanLimits {
   return Object.freeze(out);
 }
 
-/** The worker's limits with a plan's: each the smaller of the two (a plan never raises a limit). */
+/** The worker's limits with a plan's: each the smaller of the two (a plan never raises a limit); a limit the worker has
+    no value of its own for (max_timeframes) is the plan's. */
 export function applyLimits(own: Limits, plan: PlanLimits | undefined): Limits {
   if (!plan || !Object.keys(plan).length) return own;
   const out: Limits = { ...own };
-  for (const [k, v] of Object.entries(plan) as [LimitKey, number][]) out[k] = Math.min(own[k], v);
+  for (const [k, v] of Object.entries(plan) as [LimitKey, number][]) out[k] = own[k] === undefined ? v : Math.min(own[k], v);
   return out;
 }
 

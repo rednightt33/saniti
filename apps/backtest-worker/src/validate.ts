@@ -31,6 +31,8 @@
 import type { BacktestRequest, SignalsPreviewRequest } from '../../edge-bff/backtest/src/core/contract.ts';
 import { Calc, FLOW as LEGACY_FLOW_TYPES, PRICE_ACTION, conditionSeries, conditionTimeframe, flowConditionShape } from '../../edge-bff/backtest/src/core/conditions.ts';
 import { DAILY, isIntradayTf, isTimeframe } from '../../edge-bff/backtest/src/core/timekey.ts';
+import { timeframesOver } from '../../edge-bff/backtest/src/core/tflimit.ts';
+import type { TfPlace } from '../../edge-bff/backtest/src/core/tflimit.ts';
 import type { Condition as CoreCondition, FlowCondition } from '../../edge-bff/backtest/src/core/conditions.ts';
 import { lineOf, portfolioTickers, validateRun } from '../../edge-bff/backtest/src/core/engine.ts';
 import { ValidationError } from '../../edge-bff/backtest/src/core/registry.ts';
@@ -298,8 +300,10 @@ export interface Frame { timeframe: string; field: string }
 const TIMEFRAME_HOW = 'daily or a timeframe the catalog lists (catalog timeframes), or left out for daily bars';
 /** EXEC-MULTI-TIMEFRAME: the run's timeframe and those its conditions read, every condition enabled or not (it is stored
     with the job and kept by the page). An intraday timeframe is held to the plan (allow `timeframe`, before its shape
-    is checked, so an item outside the plan is refused alike whether it is published or not; daily is no item). */
-function timeframesOf(tf: unknown, list: readonly Listed[], allow: Allow): Pick<CheckedRequest, 'timeframe' | 'frames'> {
+    is checked, so an item outside the plan is refused alike whether it is published or not; daily is no item), and the
+    number of different timeframes, daily counting as one, to the plan's max_timeframes (UD154 B, UD155 A; the core's
+    tflimit.ts: LIMIT_EXCEEDED naming the conditions of each timeframe). */
+function timeframesOf(tf: unknown, list: readonly Listed[], allow: Allow, maxTimeframes?: number): Pick<CheckedRequest, 'timeframe' | 'frames'> {
   if (isIntradayTf(tf)) requireItem(allow, 'timeframe', tf, 'timeframe');
   if (tf !== undefined && !isTimeframe(tf)) fail('INVALID_TIMEFRAME', 'timeframe', `timeframe must be ${TIMEFRAME_HOW} (right: "timeframe": "daily"; wrong: "timeframe": ${JSON.stringify(tf)}).`);
   const base = (tf ?? DAILY) as string, frames = new Map<string, string>();
@@ -307,10 +311,14 @@ function timeframesOf(tf: unknown, list: readonly Listed[], allow: Allow): Pick<
     const own = (cond as { timeframe?: unknown }).timeframe;
     if (isIntradayTf(own)) requireItem(allow, 'timeframe', own, `${path}.timeframe`);
   }
+  const read: TfPlace[] = [];
   for (const { field, cond } of list) {
     const t = conditionTimeframe(cond, base, field);
+    read.push({ timeframe: t, place: field, id: (cond as { id?: string }).id });
     if (t !== base && t !== DAILY && !frames.has(t)) frames.set(t, `${field}.timeframe`);
   }
+  const over = timeframesOver(base, read, maxTimeframes, 'backtest');
+  if (over) throw invalid('LIMIT_EXCEEDED', over.field, over.message, over.details);
   return { timeframe: base, frames: [...frames].map(([timeframe, field]) => ({ timeframe, field })).sort((a, b) => a.timeframe < b.timeframe ? -1 : 1) };
 }
 
@@ -369,7 +377,7 @@ export function checkRequest(input: unknown, refs: References, cfg: Pick<Config,
   withinConditions([[active.entry, 'entry.conditions'], [active.exit, 'exit.signals.conditions']], cfg.limits.max_conditions);
   const conditions = [...listed(q.entry.conditions, 'entry.conditions'), ...listed(q.exit.signals.conditions, 'exit.signals.conditions')];
   const reads = checkConditions(conditions, cfg.flow, refs.brokers, cfg.limits.max_flow_series, rights, allow);
-  return { tickers, broker: broker || reads.broker, columns: reads.columns, ...timeframesOf(q.timeframe, conditions, allow) };
+  return { tickers, broker: broker || reads.broker, columns: reads.columns, ...timeframesOf(q.timeframe, conditions, allow, cfg.limits.max_timeframes) };
 }
 
 /** A signals preview request (SignalsPreviewRequest) checked the same way. */
@@ -397,5 +405,5 @@ export function checkSignalsRequest(input: unknown, refs: References, cfg: Pick<
   withinConditions([[active.entry, 'entry.conditions'], [active.exit, 'exit.signals.conditions']], cfg.limits.max_conditions);
   const conditions = [...listed(q.entry.conditions, 'entry.conditions'), ...(isObject(exit) ? listed(exit.conditions, 'exit.signals.conditions', 'detail.exit_signals.conditions') : [])];
   const reads = checkConditions(conditions, cfg.flow, refs.brokers, cfg.limits.max_flow_series, rights, allow);
-  return { tickers, broker: reads.broker, columns: reads.columns, ...timeframesOf(q.timeframe, conditions, allow) };
+  return { tickers, broker: reads.broker, columns: reads.columns, ...timeframesOf(q.timeframe, conditions, allow, cfg.limits.max_timeframes) };
 }

@@ -434,4 +434,8 @@ export interface Limits {
   /** EXEC-BACKTEST-REVAMP P3: distinct Flow series (indicator, output and parameters, completed) a request's enabled
       conditions may read, each computed on every picked stock; more is FLOW_BUDGET_EXCEEDED */
   max_flow_series: number;
+  /** EXEC-MULTI-TIMEFRAME UD154 B (UD155 A, the user 2026-12-10): the different timeframes one backtest combines, daily
+      counting as one (its own timeframe and every condition's; tflimit.ts); a plan's limit only (edge-bff's
+      backtest.max_timeframes, sent as context.limits.max_timeframes), absent: none. More is LIMIT_EXCEEDED */
+  max_timeframes?: number;
 }

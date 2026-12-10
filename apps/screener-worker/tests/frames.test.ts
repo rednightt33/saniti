@@ -16,7 +16,7 @@ import { createApp } from '../src/server.ts';
 import type { WorkerApp } from '../src/server.ts';
 import type { IndexEntry } from '../src/snapshot.ts';
 import { intradayDoc, startFakeTerminal, universe } from './fake-terminal.mjs';
-import { OWNER_A, PROXY, auth, call, captureLogs, configFor, until } from './helpers.ts';
+import { EDGE_CONTEXT, OWNER_A, PROXY, auth, call, captureLogs, configFor, until } from './helpers.ts';
 
 const logs = captureLogs();
 
@@ -361,6 +361,40 @@ test('counts on 1h conditions read the frame once for every pending definition',
   const daily = await call(w.port, 'POST', '/v1/counts', { schema_version: 1, definitions: [{ item_id: 'd', definition: { universe: U, conditions: [{ id: 'a', enabled: true, test: RSI }], logic: 'all' } }, { item_id: 'z', definition: def1h(RSI, { timeframe: '15m' }) }] }, auth(OWNER_A));
   assert.equal(daily.status, 200);
   assert.equal(daily.body.versions.timeframe_data, undefined, 'a refused entry reads nothing');
+});
+
+test('the plan\'s max_timeframes (UD154 B, UD155 A): daily counts, every condition on or off, on validate, run and counts; a cached answer is no way around it', async () => {
+  const withLimit = (max: number) => ({ allow: EDGE_CONTEXT.allow, limits: { max_timeframes: max } });
+  const mixed = { universe: U, timeframe: '1h', conditions: [{ id: 'a', enabled: true, test: RSI }, { id: 'b', enabled: true, test: RSI, timeframe: 'daily' }], logic: 'all' };
+  // an answer computed for a principal with no limit is in the result cache (keyed by the publication and the definition)
+  const free = await call(w.port, 'POST', '/v1/run', runBody(mixed, 40), auth(OWNER_A));
+  assert.equal(free.status, 200, JSON.stringify(free.body).slice(0, 400));
+  const v = await call(w.port, 'POST', '/v1/validate', { schema_version: 1, definition: mixed, context: withLimit(1) }, auth(OWNER_A));
+  assert.equal(v.status, 422, JSON.stringify(v.body));
+  assert.deepEqual([v.body.error.code, v.body.error.field], ['LIMIT_EXCEEDED', 'definition.conditions[1]']);
+  assert.deepEqual(v.body.error.details, { limit: 'max_timeframes', allowed: 1, needed: 2, timeframes: [
+    { timeframe: '1h', base: true, conditions: ['a'] }, { timeframe: 'daily', base: false, conditions: ['b'] }] });
+  assert.match(v.body.error.message, /This screen combines 2 different timeframes, daily counting as one: 1h \(the screen's own timeframe, definition\.conditions\[0\]\); daily \(definition\.conditions\[1\]\)\. The plan allows at most 1 in one screen/);
+  assert.match(v.body.error.message, /right: 1 timeframe, 1h; wrong: 2, 1h \+ daily/);
+  const run = await call(w.port, 'POST', '/v1/run', { ...runBody(mixed, 41), context: withLimit(1) }, auth(OWNER_A));
+  assert.equal(run.status, 422, 'refused before the cache is read');
+  assert.equal(run.body.error.code, 'LIMIT_EXCEEDED');
+  assert.equal((await call(w.port, 'POST', '/v1/run', { ...runBody(mixed, 42), context: withLimit(2) }, auth(OWNER_A))).status, 200);
+  // a switched-off condition counts: it stays in the screen, as the plan's timeframe items are held
+  const off = { ...mixed, conditions: [mixed.conditions[0], { ...mixed.conditions[1], enabled: false }] };
+  assert.equal((await call(w.port, 'POST', '/v1/validate', { schema_version: 1, definition: off, context: withLimit(1) }, auth(OWNER_A))).body.error?.field, 'definition.conditions[1]');
+  // one timeframe is within any limit: a daily screen of daily conditions, a 1h screen of 1h conditions
+  const daily = { universe: U, conditions: [{ id: 'a', enabled: true, test: RSI }, { id: 'b', enabled: true, test: RSI, timeframe: 'daily' }], logic: 'all' };
+  assert.equal((await call(w.port, 'POST', '/v1/validate', { schema_version: 1, definition: daily, context: withLimit(1) }, auth(OWNER_A))).status, 200);
+  assert.equal((await call(w.port, 'POST', '/v1/validate', { schema_version: 1, definition: def1h(), context: withLimit(1) }, auth(OWNER_A))).status, 200);
+  // counts: the definition over the limit is that entry's error, the others are counted
+  const c = await call(w.port, 'POST', '/v1/counts', { schema_version: 1, definitions: [{ item_id: 'x', definition: def1h() }, { item_id: 'm', definition: mixed }], context: withLimit(1) }, auth(OWNER_A));
+  assert.equal(c.status, 200, JSON.stringify(c.body).slice(0, 400));
+  assert.ok(c.body.counts[0].match_count > 0);
+  assert.equal(c.body.counts[1].error.code, 'LIMIT_EXCEEDED');
+  // the context's value: a whole number of at least 1 (edge-bff's capability value_min)
+  const zero = await call(w.port, 'POST', '/v1/validate', { schema_version: 1, definition: mixed, context: withLimit(0) }, auth(OWNER_A));
+  assert.deepEqual([zero.body.error.code, zero.body.error.field], ['INVALID_CONTEXT', 'context.limits.max_timeframes']);
 });
 
 test('a slow frame download: the request is refused 503 SCREENER_NOT_READY with Retry-After, the load goes on, the retry is answered', async () => {

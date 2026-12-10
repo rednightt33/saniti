@@ -28,7 +28,10 @@
    - LIMIT_EXCEEDED {limit, allowed, needed}: more than max_conditions enabled conditions, more than
      max_metric_filters metric filters (VALUE tests only), a within above within_max (a published limit of 8.9, so its
      rule and examples are in catalog.limits[] before the user meets it); P5a: a flow condition reading more sessions
-     than the loaded broker window holds (broker_depth, condition.ts);
+     than the loaded broker window holds (broker_depth, condition.ts); EXEC-MULTI-TIMEFRAME UD154 B: more different
+     timeframes than the plan's max_timeframes (the base and every condition's, daily counting as one; the backtest
+     core's tflimit.ts, details.timeframes with the conditions of each; a plan limit, not in catalog.limits[]: the page
+     reads the plan's value from the session's access.limits);
    - P5a flow indicators (flowmetrics.ts): their parameters through the registry's rules (PARAM_OUT_OF_RANGE,
      INVALID_CONDITION), availability from the loaded broker window (ValidateContext.flow; METRIC_UNAVAILABLE with
      reason_code FLOW_UNAVAILABLE while it loads), a flow series against a value or a series of the same unit.
@@ -40,6 +43,7 @@
    Worker-side module (imports the registry and the backtest core through condition.ts). */
 import { canonicalJson, sha256Hex } from '../../../backtest/src/core/hash.ts';
 import { DAILY, atLeast, isTimeframe, tfMinutes } from '../../../backtest/src/core/timekey.ts';
+import { timeframesOver } from '../../../backtest/src/core/tflimit.ts';
 import type {
   Availability, ConditionDef, Definition, Grouping, MetricKind, MetricRef, Side, StockListKind, StockListsBlock, Test, TestForm, TestKind, UniverseDef, ValueTest,
 } from './contract.ts';
@@ -97,7 +101,9 @@ export const availabilityMap = (index: Readonly<Record<string, { columns?: strin
     (the allowed sector and industry values); metrics: screener-metrics.json; availability: availabilityMap of it
     against the publication's index (a metric missing from the map counts as AVAILABLE). */
 export interface ValidateContext {
-  limits: { max_conditions: number; max_metric_filters: number; within_max: number };
+  /** max_timeframes (UD154 B, UD155 A): a plan's cap on the different timeframes one screen combines (the backtest
+      core's tflimit.ts); absent: no cap but what the publication serves. */
+  limits: { max_conditions: number; max_metric_filters: number; within_max: number; max_timeframes?: number };
   capBudgetMs: number;
   tickers: ReadonlySet<string>;
   groupings: readonly Grouping[];
@@ -654,6 +660,9 @@ export function validateDefinition(input: unknown, ctx: ValidateContext, field =
     const tf = conditionTimeframe(x.timeframe, test, base, f, ctx, x.enabled);
     return { id: x.id, enabled: x.enabled, ...(x.label !== undefined ? { label: x.label as string } : {}), test, ...(tf !== base ? { timeframe: tf } : {}) };
   });
+  // UD154 B (UD155 A): the plan's cap on the different timeframes, daily included, every condition on or off
+  const over = timeframesOver(base, conditions.map((c, i) => ({ timeframe: c.timeframe ?? base, place: `${field}.conditions[${i}]`, id: c.id })), ctx.limits.max_timeframes, 'screen');
+  if (over) throw new ScreenerError('LIMIT_EXCEEDED', over.message, over.field, over.details);
   if (!LOGICS.includes(d.logic as string)) throw new ScreenerError('INVALID_CONDITION', `${field}.logic must be one of ${LOGICS.join(', ')}.`, `${field}.logic`, { allowed: LOGICS });
   const out: Definition = { universe, conditions, logic: d.logic as Definition['logic'], ...(base !== DAILY ? { timeframe: base } : {}) };
   if (d.logic === 'at_least') {

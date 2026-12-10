@@ -54,6 +54,8 @@ import { catalogDoc, metricAvailability, universeDoc } from './catalog.ts';
 import type { Doc } from './catalog.ts';
 import { cacheShare, describeConfig, loadConfig } from './config.ts';
 import type { Config, Limits } from './config.ts';
+/** The worker's limits for one request: its own lowered to the plan's, with the plan-only max_timeframes (run.ts). */
+type PlanLimits = Limits & { max_timeframes?: number };
 import { HttpError, fromSerial, refuse, toApiError } from './errors.ts';
 import { REPLICA, errorFields, log } from './log.ts';
 import { OwnerBudget, Pool, SYSTEM, TaskFailed, ThreadStopped } from './pool.ts';
@@ -558,9 +560,11 @@ export function createApp(cfg: Config, opts: AppOptions = {}): WorkerApp {
        normalized definition), before any cache read: the result and counts caches are keyed by the publication and the
        definition only (6d.2), so a result an admin filled is never served to a principal without one of its items.
        Every refusal leaves through forAllow with the principal's allow (`asked`, set once the envelope is read). */
-    const limitsOf = (e: Envelope): Limits => effectiveLimits(L, e.limits);
-    const forPlan = (s: Snap, lim: Limits): Snap => lim.max_conditions === L.max_conditions && lim.max_metric_filters === L.max_metric_filters ? s
-      : { ...s, vctx: { ...s.vctx, limits: { ...s.vctx.limits, max_conditions: lim.max_conditions, max_metric_filters: lim.max_metric_filters } } };
+    const limitsOf = (e: Envelope): PlanLimits => effectiveLimits(L, e.limits);
+    // EXEC-MULTI-TIMEFRAME UD154 B: and the plan's max_timeframes (validate.ts, through tflimit.ts), absent when none
+    const forPlan = (s: Snap, lim: PlanLimits): Snap => lim.max_conditions === L.max_conditions && lim.max_metric_filters === L.max_metric_filters && lim.max_timeframes === undefined ? s
+      : { ...s, vctx: { ...s.vctx, limits: { ...s.vctx.limits, max_conditions: lim.max_conditions, max_metric_filters: lim.max_metric_filters,
+          ...(lim.max_timeframes !== undefined ? { max_timeframes: lim.max_timeframes } : {}) } } };
     if (path === '/v1/catalog') { allow('GET'); if (!current) throw notReady(); return sendDoc(req, res, current.catalog) }
     if (path === '/v1/universe') { allow('GET'); if (!current) throw notReady(); return sendDoc(req, res, current.universe) }
     if (path === '/v1/validate') {

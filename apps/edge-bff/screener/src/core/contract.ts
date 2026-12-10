@@ -495,11 +495,15 @@ export interface CountsResponse { versions: Versions; data: DataStatus; counts: 
     compute per sliding minute on a replica; its refusal is LIMIT_EXCEEDED with details.retry_after_seconds. The refresh caps (max_file_bytes, max_inflated_bytes, max_refresh_bytes) never refuse a request:
     they fail a refresh (REFRESH_FAILED in the log), so they are listed for transparency only. broker_depth (K1,
     EXEC-SCREENER-FLOW-CANDLES P5a): the sessions a flow condition reads (the flow indicator's own window plus its
-    operators' N, length or within) are at most the loaded broker window's sessions (data.broker_window.sessions). */
+    operators' N, length or within) are at most the loaded broker window's sessions (data.broker_window.sessions).
+    max_timeframes (EXEC-MULTI-TIMEFRAME UD154 B, UD155 A): a plan's cap on the different timeframes one screen
+    combines, daily counting as one (context.limits from edge-bff's screener.max_timeframes; no worker ceiling of its
+    own, so it is not in catalog limits[]: the page reads the plan's value from the session's access.limits); its
+    refusal's details.timeframes lists each timeframe with the conditions that read it. */
 export type LimitName = 'max_conditions' | 'max_metric_filters' | 'within_max' | 'cap_budget_ms' | 'compute_budget' | 'deadline_ms'
   | 'inflight_per_page' | 'owner_inflight' | 'owner_cpu_budget' | 'previous_grace_s' | 'queue' | 'request_bytes' | 'saved_definition_bytes'
   | 'saved_items' | 'watchlist' | 'max_counts' | 'max_response_bytes' | 'max_file_bytes' | 'max_inflated_bytes'
-  | 'max_refresh_bytes' | 'broker_depth';
+  | 'max_refresh_bytes' | 'broker_depth' | 'max_timeframes';
 /** A limit as the page shows it before the user meets it (AGENTS.md "Gates and evidence": the rule, how to pass it,
     one right and one wrong example), generated from the value, never typed into the page. */
 export interface LimitEntry { name: LimitName | string; value: number; unit: string; rule: string; example_ok: string; example_refused: string }

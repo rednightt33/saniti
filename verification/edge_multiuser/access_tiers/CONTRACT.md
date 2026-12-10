@@ -938,6 +938,11 @@ is built, checked, and deployed on its own.
   after `normalize` (Screener `gate`: `restrict()`, then `checkAllow`) or in `checkConditions`/`checkRequest`/`checkSignalsRequest` (Backtest,
   including the stop and trailing lines, switched-off conditions and `detail.exit_signals`). It takes
   `min(own ceiling, context.limits)`.
+- `context.limits` holds the plan's worker limits (`app/allow.py WORKER_LIMITS`, `limits_of`): since EXEC-MULTI-TIMEFRAME
+  UD154 B (UD155 A, the user 2026-12-10) `max_timeframes`, from `screener.max_timeframes` to the Screener and
+  `backtest.max_timeframes` to the Backtest (kind limit, value at least 1, migration `20261210_050`): the different
+  timeframes one screen or backtest combines, daily counting as one. A plan without the row sends none (no limit); the
+  admin's `*` never sends one, on either site. No plan holds one yet: each plan's value is asked at the live promotion.
 - A queued job re-checks at dispatch and ends FAILED `CAPABILITY_REQUIRED`.
 - edge-bff's catalog and saved-item review caches are keyed by the allow digest.
 - Deploy order:

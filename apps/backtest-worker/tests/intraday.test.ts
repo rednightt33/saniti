@@ -17,7 +17,7 @@ import { DataError } from '../../edge-bff/backtest/src/core/datafile.ts';
 import type { Config } from '../src/config.ts';
 import { buildCatalog } from '../src/catalog.ts';
 import { WorkerError } from '../src/errors.ts';
-import { allowOf } from '../src/access.ts';
+import { allowOf, applyLimits, limitsOf } from '../src/access.ts';
 import { PlannedClient } from '../src/load.ts';
 import { checkPublished, runJob, runSignals } from '../src/run.ts';
 import type { RunEnv } from '../src/run.ts';
@@ -160,6 +160,37 @@ test('the timeframes are held to the plan, to the run\'s and to what is publishe
   assert.deepEqual(await codeOf(() => runJob(two, CTX, refs, env())), ['TIMEFRAME_UNAVAILABLE', 'entry.conditions[1].timeframe']);
   assert.deepEqual(await codeOf(() => checkPublished(request({ period: { from: DAYS[15], to: '2099-01-01', oos_fraction: 0 } }), check(request()), refs, env())), ['PERIOD_AFTER_DATA', 'period.to']);
   assert.equal(await codeOf(() => checkPublished(request(), check(request()), refs, env())), null);
+});
+
+test('the plan\'s max_timeframes (UD154 B, UD155 A): the different timeframes counted, daily as one, every condition on or off, refused at the condition that went over', async () => {
+  const at = (max?: number) => (q: unknown) => { try { checkRequest(q, refs, { limits: applyLimits(LIMITS, max === undefined ? {} : { max_timeframes: max }), flow: OFF }); return null } catch (e) { return e as WorkerError } };
+  // request(): a 1h run with conditions on 1h (r1), 4h (r4) and daily (sd): three timeframes
+  assert.equal(at()(request()), null, 'no plan value: no limit');
+  assert.equal(at(3)(request()), null);
+  const e = at(2)(request());
+  assert.ok(e instanceof WorkerError && e.status === 422, String(e));
+  assert.deepEqual([e.code, e.field], ['LIMIT_EXCEEDED', 'entry.conditions[2]']);
+  assert.deepEqual(e.details, { limit: 'max_timeframes', allowed: 2, needed: 3, timeframes: [
+    { timeframe: '1h', base: true, conditions: ['r1'] }, { timeframe: '4h', base: false, conditions: ['r4'] }, { timeframe: 'daily', base: false, conditions: ['sd'] }] });
+  assert.match(e.message, /combines 3 different timeframes, daily counting as one: 1h \(the backtest's own timeframe, entry\.conditions\[0\]\); 4h \(entry\.conditions\[1\]\); daily \(entry\.conditions\[2\]\)/);
+  assert.match(e.message, /at most 2 in one backtest.*right: 2 timeframes, 1h \+ 4h; wrong: 3, 1h \+ 4h \+ daily/);
+  assert.deepEqual([at(1)(request())?.field, at(1)(request())?.details?.needed], ['entry.conditions[1]', 3]);
+  // a switched-off condition counts (it stays in the backtest, as the plan's timeframe items are held); the exit's too
+  const off = { logic: 'any', at_least: 1, window_bars: 3, conditions: [RSI, { ...RSI4, enabled: false }] } as never;
+  assert.equal(at(1)(request({ entry: off }))?.field, 'entry.conditions[1]');
+  const exit = { ...request().exit, signals: { logic: 'any', conditions: [{ ...RSI4, id: 'x4' }] } };
+  assert.equal(at(1)(request({ entry: { logic: 'any', at_least: 1, window_bars: 3, conditions: [RSI] as never }, exit } as never))?.field, 'exit.signals.conditions[0]');
+  // a condition that reads the broker data reads daily, so it counts as daily
+  const flow = { logic: 'any', at_least: 1, window_bars: 3, conditions: [RSI, { id: 'fn', kind: 'flow', enabled: false, type: 'fnet', op: 'gt', params: { length: 3 }, value: 0 }] } as never;
+  assert.deepEqual(at(1)(request({ entry: flow }))?.details?.timeframes, [{ timeframe: '1h', base: true, conditions: ['r1'] }, { timeframe: 'daily', base: false, conditions: ['fn'] }]);
+  // one timeframe is always within: a daily run, and an intraday run whose conditions read its own bars
+  const daily = request({ entry: { logic: 'any', at_least: 1, window_bars: 3, conditions: [RSI, BRK] as never } });
+  delete (daily as { timeframe?: unknown }).timeframe;
+  assert.equal(at(1)(daily), null);
+  assert.equal(at(1)(request({ entry: { logic: 'any', at_least: 1, window_bars: 3, conditions: [RSI, { ...RSI, id: 'r2', timeframe: '1h' }] as never } })), null);
+  // the job thread holds it too (run.ts withPlan), from the context's limits
+  assert.deepEqual(await codeOf(() => runJob(request(), { ...CTX, limits: limitsOf({ max_timeframes: 2 }) }, refs, env())), ['LIMIT_EXCEEDED', 'entry.conditions[2]']);
+  assert.equal(await codeOf(() => runJob(request(), { ...CTX, limits: limitsOf({ max_timeframes: 3 }) }, refs, env())), null);
 });
 
 test('a daily request is the request it was: "daily" hashes as no timeframe, and an intraday one is another strategy', async () => {

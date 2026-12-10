@@ -210,6 +210,11 @@ test('allow and limits: the shapes refused as INVALID_CONTEXT, with the key and 
 test('limits: the plan lowers a limit (the smaller of the two), never raises one; the checks then name the plan\'s value', () => {
   assert.equal(applyLimits(CFG.limits, {}), CFG.limits);
   assert.deepEqual(applyLimits(CFG.limits, { max_conditions: 2, max_portfolio_tickers: 999 }), { ...CFG.limits, max_conditions: 2 });
+  // EXEC-MULTI-TIMEFRAME UD154 B: max_timeframes has no value of the worker's own, so the plan's is the limit
+  assert.equal(CFG.limits.max_timeframes, undefined);
+  assert.deepEqual(applyLimits(CFG.limits, { max_timeframes: 2 }), { ...CFG.limits, max_timeframes: 2 });
+  assert.deepEqual(limitsOf({ max_timeframes: 1 }), { max_timeframes: 1 });
+  assert.equal(refusal(() => limitsOf({ max_timeframes: 0 }))?.field, 'context.limits.max_timeframes');
   const lowered = { ...CFG, limits: applyLimits(CFG.limits, { max_conditions: 1 }) };
   const q = request([IND('a1'), IND('a2')]);
   assert.equal(refusal(() => checkRequest(q, REFS, CFG)), null);
