@@ -19876,3 +19876,10 @@ buatan user); jawaban: "B.. coba kirim kaya gimana". Mockup HTML dikirim dulu; d
 select broker yang kamu propose ensure harus disamakan dengan ada yang di terminal saat ini design wise agar tidak belang
 sendiri." Sepuluh opsi tampilan toggle Default | Custom dibuat dalam satu HTML dari markup dan CSS dialog Terminal yang asli
 (dropdown dan pemilih broker sama dengan yang ada sekarang).
+**Pilihan user 2026-12-10 (verbatim):** "Opsi 2 bangun di branch": switch "Default" di samping label tiap daftar broker
+(switch yang sama dengan Auto-pick). Nyala = klasifikasi bawaan; mati = daftar sendiri yang diingat (Opsi B).
+Dibangun di cabang: switch "Default" (komponen switch Auto-pick) di samping label tiap daftar broker berklasifikasi bawaan
+(FL34 dua daftar, FL56, FL57); nyala = klasifikasi bawaan, mati = daftar sendiri (disimpan di parameter `<key>_own`, ikut
+layout); mencentang broker saat nyala menjadikan daftar sendiri (switch mati sendiri); mematikan tanpa daftar sendiri membuka
+pemilih broker; tombol "Back to the default classification" dihapus; tombol daftar menulis jumlah broker ("15 brokers") atau
+kodenya bila 3 atau kurang. Look check memeriksa switch di desktop dan ponsel. Belum deploy; diuji oleh pembuatnya saja.

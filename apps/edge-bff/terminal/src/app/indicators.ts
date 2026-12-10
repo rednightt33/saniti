@@ -1531,8 +1531,37 @@ export function initIndicators(ctx: Ctx) {
     }
     const sel = (options, value, onChange, fmt: (v: any) => string = String) => { const s = document.createElement('select'); s.className = 'idlg-in sm'; options.forEach(o => s.add(new Option(fmt(o), String(o), false, String(value) === String(o)))); s.onchange = () => onChange(s.value); return s };
     const checkbox = (on, onChange, label) => { const c = document.createElement('input'); c.type = 'checkbox'; c.className = 'idlg-cb'; c.checked = on; c.setAttribute('aria-label', label); c.onchange = () => onChange(c.checked); return c };
+    /* UD172 (the user 2026-12-10: "Back to default classification taruh saja di sebelah tulisan Institutional brokers, ada
+       pills bisa di toggle?"; "B"; "Opsi 2 bangun di branch"): a broker list whose default is a classification (FL34's
+       institutional and retail lists, FL56's, FL57's) has a Default switch beside its name, the switch of Auto-pick. On:
+       the list is the classification (its token). Off: the user's own list, kept in `<key>_own` while the switch is on, so
+       switching back gives it again; with no own list yet, switching off opens the list to tick one. Ticking a broker while
+       on makes the ticked list the user's own (the switch turns off). */
+    const classDefault = (f: any) => f.kind === 'brokers' && typeof f.def === 'string' && f.def.startsWith('class:');
+    const ownKey = (f: any) => f.key + '_own';
+    function classListRow(f, store_, recomputes) {
+      const w = document.createElement('div'); w.className = 'idlg-row idlg-clsrow';
+      const lab = document.createElement('span'); lab.className = 'idlg-clslab'; lab.textContent = f.label; if(f.hint) lab.title = f.hint;
+      const sw = document.createElement('button'); sw.type = 'button'; sw.className = 'ldb-sw idlg-clssw'; sw.setAttribute('role', 'switch');
+      sw.innerHTML = '<span class="ldb-sw-t" aria-hidden="true"><i></i></span>Default';
+      const isDefault = () => typeof store_[f.key] === 'string' && store_[f.key].startsWith('class:');
+      const own = () => Array.isArray(store_[ownKey(f)]) && store_[ownKey(f)].length ? store_[ownKey(f)] : null;
+      const paintSw = () => { const on = isDefault();
+        sw.setAttribute('aria-checked', String(on)); sw.setAttribute('aria-label', `${f.label}: default classification`);
+        sw.title = on ? (own() ? 'On: the default classification. Switch off for your own list' : 'On: the default classification. Switch off to choose your own brokers')
+          : 'Off: your own list. Switch on for the default classification (your list is kept)' };
+      sw.onclick = e => {
+        /* no own list yet: switching off opens the list to tick one (the classification ticked as a start) */
+        if(isDefault() && !own()) { e.stopPropagation(); (w.querySelector('.fl-btn') as HTMLElement | null)?.click(); return }
+        if(isDefault()) store_[f.key] = own()!.slice(); else { store_[ownKey(f)] = [...store_[f.key]]; store_[f.key] = f.def }
+        live(recomputes); paint();
+      };
+      lab.appendChild(sw); paintSw();
+      w.append(lab, brokersPicker(f, store_, recomputes, () => { if(Array.isArray(store_[f.key])) store_[ownKey(f)] = store_[f.key].slice(); paintSw() }));
+      return w;
+    }
     /* the broker codes' button and its list (floating over the dialog: float) */
-    function brokersPicker(f, store_, recomputes) {
+    function brokersPicker(f, store_, recomputes, picked?: () => void) {
       const host = document.createElement('div'); host.className = 'fl idlg-fl';
       const state = new Set<string>(f.resolve(store_[f.key], store_));
       makeFilter(host, { title:'Broker', searchable:true, placeholder:'Search broker code…', grid:true, mono:true, max:f.max, float:true,
@@ -1540,6 +1569,9 @@ export function initIndicators(ctx: Ctx) {
         summary:s => {
           /* a default given as a rule (a classification, the largest net buyers) is named as such (audit I8) */
           const tok = typeof store_[f.key] === 'string' && f.tokenLabel ? f.tokenLabel(store_[f.key]) : '';
+          /* UD172: beside a Default switch the classification is said by the switch: the count is enough (it fits the row) */
+          if(tok && picked) return s.size ? `${s.size} brokers` : 'Not loaded';
+          if(picked) return s.size === 0 ? 'None' : s.size <= 3 ? [...s].sort().join(', ') : `${s.size} brokers`;
           if(tok) return s.size ? `${tok} (${s.size})` : `${tok} (not loaded)`;
           /* option B7 (user 2026-12-07): the codes picked, the first three and how many more ("YU, HP, NI +2") */
           const c = [...s].sort();
@@ -1548,7 +1580,7 @@ export function initIndicators(ctx: Ctx) {
         /* EXEC-TERMINAL-INV-UI: a growing list (FL23, FL52) keeps its kinds: a broker taken off is dismissed, a new one is
            the user's, the others stay saved or added (data/invPick.ts setBrokers) */
         onChange:() => { if(f.grow) Object.assign(store_, growParams(setBrokers(growOf(store_, SYMBOL), [...state], f.grow.cap), f.grow.token, SYMBOL));
-          else store_[f.key] = [...state].sort(); live(recomputes) } });
+          else store_[f.key] = [...state].sort(); picked?.(); live(recomputes) } });
       return host;
     }
     /* Option B7 (user 2026-12-07: "All / Selected lalu daftar"): a broker scope and its broker list are one row, named as the
@@ -1607,6 +1639,7 @@ export function initIndicators(ctx: Ctx) {
         return row(f.label, host);
       }
       /* EXEC-TERMINAL-FLOW-IND: broker codes (a default may be a token: a classification, the three largest net buyers) */
+      if(f.kind === 'brokers' && def.flow && classDefault(f)) return classListRow(f, store_, recomputes);
       if(f.kind === 'brokers') return row(f.label, brokersPicker(f, store_, recomputes), f.hint);
       /* a date: empty = the first visible candle; "On chart" picks it with the range tool (the dialog steps aside) */
       if(f.kind === 'date') {
@@ -1624,6 +1657,8 @@ export function initIndicators(ctx: Ctx) {
         box.append(inp, pick);
         return row(f.label, box, f.hint);
       }
+      /* UD172 (the user 2026-12-10, "Opsi 2"): every list a reset button served has its own Default switch, so no button */
+      if(f.kind === 'button' && def.flow && f.reset?.length && f.reset.every(k => def.inputs.some(x => x.key === k && classDefault(x)))) return null;
       if(f.kind === 'button') {
         const b = document.createElement('button'); b.type = 'button'; b.className = 'idlg-btn'; b.textContent = f.label;
         b.onclick = () => { const d = defaults(def.inputs); f.reset.forEach(k => { store_[k] = d[k] }); live(recomputes); paint() };
@@ -1684,7 +1719,7 @@ export function initIndicators(ctx: Ctx) {
       closeCpop();
       back.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
       body.innerHTML = '';
-      if(tab === 'Inputs') def.inputs.forEach(f => { if(!scoped.has(f.key) && (!f.when || f.when(inst.params))) body.appendChild(field(f, inst.params, true)) });
+      if(tab === 'Inputs') def.inputs.forEach(f => { if(!scoped.has(f.key) && (!f.when || f.when(inst.params))) { const el = field(f, inst.params, true); if(el) body.appendChild(el) } });
       else if(def.multi) styleMulti();
       else def.style.forEach(f => body.appendChild(field(f, inst.style, false)));
       check();

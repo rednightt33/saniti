@@ -1942,3 +1942,7 @@ html.edge-rail .workspace.left-collapsed .side.left{visibility:hidden;overflow:h
    its text on the labels' left edge */
 .idlg-flow .idlg-row.compact > .idlg-btn{height:auto;padding:0;border:0;background:none;color:var(--accent);font-weight:500}
 .idlg-flow .idlg-row.compact > .idlg-btn:hover{background:none;text-decoration:underline;text-underline-offset:3px}
+/* UD172 (Opsi 2): a classification list's Default switch beside its name (the Auto-pick switch) */
+.idlg-clslab{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.idlg-clsrow .idlg-fl{flex:0 1 150px;min-width:96px}
+.idlg-clsrow .idlg-fl .fl-btn{width:100%}

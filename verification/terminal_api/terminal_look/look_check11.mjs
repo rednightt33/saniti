@@ -755,5 +755,23 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['s
   }
   await ctx.close();
 }
+/* UD172 (the user 2026-12-10, "Opsi 2 bangun di branch"; AGENTS.md "EDGE Terminal look": a new switch and control row):
+   FL34's settings: each classification list has the Default switch beside its name (role switch, 30 x 17 track, 13 px
+   knob in its middle), the row one line, its list button inside the dialog; no reset button any more */
+for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['phone', devices['iPhone 13']]]) {
+  const ctx = await b.newContext(opt), p = await ctx.newPage(); p.on('pageerror', e => errs.push('cls ' + nm + ' ' + e.message));
+  await p.addInitScript(() => { if (!sessionStorage.getItem('s')) { sessionStorage.setItem('s', '1'); localStorage.setItem('ml.broker.collapsed', '1'); localStorage.setItem('ml.ind.v1', JSON.stringify([{ def:'FL34', params:{} }])) } });
+  await p.goto(origin + '/terminal-app/'); await p.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 }); await p.waitForTimeout(2500);
+  await p.evaluate(() => document.querySelector('.ind-row[data-def="FL34"] [data-act="cfg"]').click()); await p.waitForSelector('.idlg .idlg-clssw', { timeout:5000 }).catch(() => {}); await p.waitForTimeout(300);
+  const C = await p.evaluate(() => { const dlg = document.querySelector('.idlg').getBoundingClientRect();
+    return { reset:[...document.querySelectorAll('.idlg .idlg-btn')].some(b => /default classification/i.test(b.textContent)),
+      rows:[...document.querySelectorAll('.idlg .idlg-clsrow')].map(r => { const s = r.querySelector('.idlg-clssw'), t = s.querySelector('.ldb-sw-t').getBoundingClientRect(), k = s.querySelector('.ldb-sw-t i').getBoundingClientRect(), btn = r.querySelector('.fl-btn').getBoundingClientRect();
+        return { name:r.querySelector('.idlg-clslab').firstChild.textContent, on:s.getAttribute('aria-checked'), role:s.getAttribute('role'), track:[+t.width.toFixed(1), +t.height.toFixed(1)], knob:+((k.top + k.height / 2) - (t.top + t.height / 2)).toFixed(2),
+          oneLine:new Set([...r.children].map(c => Math.round(c.getBoundingClientRect().top + c.getBoundingClientRect().height / 2))).size === 1, inside:btn.right <= dlg.right + 0.5 && btn.left >= dlg.left } }) } });
+  R['cls_' + nm] = C;
+  check(`FL34 settings (${nm}): a Default switch beside each classification list, its knob in the middle, the row one line, no reset button`,
+    !C.reset && C.rows.length === 2 && C.rows.every(r => r.role === 'switch' && r.on === 'true' && r.track[0] === 30 && r.track[1] === 17 && Math.abs(r.knob) <= 0.5 && r.oneLine && r.inside), C);
+  await ctx.close();
+}
 console.log(JSON.stringify(R)); console.log('errs', errs); console.log(bad.length ? 'FAIL\n' + bad.join('\n') : 'PASS');
 await b.close(); close(); process.exit(bad.length || errs.length ? 1 : 0);
