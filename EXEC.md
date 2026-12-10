@@ -19914,6 +19914,17 @@ candle 15:45 tutup saat candle 16:00 tiba (611 s sesudah 16:00), candle 16:00 tu
 kali tersambung lagi ±2 s, tidak ada candle hilang); RAM worker 57,7 MB (datar 33 menit pertama) → 83,9 MB, naik ±1 MB
 per sambung-ulang: penyebab belum ditemukan, belum tahu apakah mendatar (terbuka; diselidiki sebelum deploy).
 
+**Usulan 1:1 dan arsitektur beta/live 2026-12-10** (user: "jadi propose kamu apa agar data saham di tradingview dan railway
+1:1 ... propose kira-kira apa yang mesti kita siapkan architectural wise to be able to serve kalau main hanya untuk single
+user, which is untuk saya. Tapi kalau live itu harus bisa multi-user. Mungkin 1.000 user untuk cap saat ini ... benchmark
+terlebih dahulu, atau kamu cek apa yang menjadi best practice"). Kondisi Railway dibaca 2026-12-10: belum ada Redis
+dan belum ada worker harga live; edge-bff dan edge-bff-live 1 replika, 1 proses uvicorn, region sfo; keduanya HTTP/2.
+Uji beban lokal (`verification/idx_redis_pilot/fanout_bench/`): 1 proses melayani 1.000 klien SSE: laju IDX p50 5 ms,
+p99 241 ms (saat 843 saham berubah serentak), CPU rata-rata 21 % satu core; 10x laju p50 11 ms, CPU 52 %; semua nilai akhir
+klien sama dengan sumber. Riset (sub-agen, sumber publik, belum diverifikasi hukum): Ketentuan TradingView melarang
+scraping dan redistribusi (§3, §12); BEI menyebut data ≤ 10 menit sebagai real-time (hanya untuk pengguna login, lewat
+lisensi display dari redistributor resmi). Usulan dan pertanyaan ke user: jawaban chat 2026-12-10; belum disetujui.
+
 **Jalur tampilan (permintaan user 2026-12-10: "siapkan jalur bagaimana data harga yang di-ready secara real time ini
 nantinya bisa terdisplay di data baik di live dan di main. Disiapkan dulu saja jalurnya").** Usulan, belum dibangun
 (UD174): worker → Redis (jaringan privat, tanpa domain publik) → terminal-api (pemilik akses data: rute baca candle
