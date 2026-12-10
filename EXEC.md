@@ -19945,6 +19945,18 @@ cron; isinya per 2026-11-15: 862 saham, 45 fund, 44 indeks (IHSG + 43 dari migra
 menyimpan intraday semua baris bukan indeks dan hanya indeks yang sudah punya bar intraday (`intraday_indexes`: IHSG),
 karena indeks baru mengubah `intraday_bars_per_year`. Cakupan indeks di Redis ditanyakan ke user 2026-12-10.
 
+**Keputusan user 2026-12-10 (lanjutan 3):** "semua candle harian itu live untuk semua. Tapi kan ada yang bisa di zoom in
+sampai 5 menit, 15 menit, dan lain sebagainya" (timeframe harian bergerak 1:1 selama jam bursa untuk semua ticker;
+intraday live hanya untuk ticker yang punya intraday di storage), dan "Gimana caranya agar kamu bisa cek database ...
+Kita akan lanjutkan setelah kamu bisa cek database". Akses baca database dari container sesi: pgweb (role `pgweb`,
+`default_transaction_read_only=on`, batas waktu statement 30 s), login dibaca dari variabel Railway layanan pgweb ke
+`~/.pgweb_auth` (0600, tidak dicetak), kueri lewat `verification/terminal_api/pgq.py`. Dibaca 2026-12-10 ±23:30 WIB:
+`IDX_Stock_Universe` 862 stock, 45 fund, 44 index (semua simbol TradingView `IDX:` sah); `price_stock_idx_intraday`
+punya 5m/15m/1h/4h untuk 862 stock, 45 fund dan 1 index (IHSG), bar terbaru 2026-12-10 16:00 WIB (15m); harian
+`Price_Stock_Indonesia_IDX` untuk 951 ticker sampai 2026-12-10; kualitas intraday 2026-12-10 COMPLETE (853 dari 854).
+Aturan cakupan (diturunkan dari data, bukan daftar): harian live untuk setiap baris universe; intraday live untuk ticker
+yang punya bar intraday di storage (aturan yang sama dengan `intraday_indexes` cron).
+
 **Jalur tampilan (permintaan user 2026-12-10: "siapkan jalur bagaimana data harga yang di-ready secara real time ini
 nantinya bisa terdisplay di data baik di live dan di main. Disiapkan dulu saja jalurnya").** Usulan, belum dibangun
 (UD174): worker → Redis (jaringan privat, tanpa domain publik) → terminal-api (pemilik akses data: rute baca candle
