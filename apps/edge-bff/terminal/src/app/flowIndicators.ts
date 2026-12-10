@@ -96,7 +96,7 @@ export const QUAD_COLORS = ['#089981', '#d98a0b', '#0070f3', '#f23645', '#8f8f8f
 const PART_COLORS: Record<string, string> = { foreign:'#0070f3', domestic:'#d98a0b', verdict:'#171717' };
 /** FL51's cost lines: colours apart from Broker Inventory's (INV_COLORS), so both can be on the price chart */
 export const LOADER_COLORS = ['#8b5a2b', '#65a30d', '#475569', '#a16207', '#0f766e', '#9f1239', '#4338ca', '#78716c', '#c2410c', '#15803d'];
-/** a line output that a bool parameter of the same key turns on (registry 'line': FL14 avg, FL50 verdict) */
+/** a line output that a bool parameter of the same key turns on (registry 'line': FL50 verdict; FL14 avg until UD186, now its reference line) */
 const lineParam = (r: FlowRegIndicator, k: string) => r.params.find(q => q.kind === 'bool' && q.key === k && (q as any).line);
 /** FL51's box: one row in HTML (the broker is a button: it joins Broker Inventory) */
 const esc = (t: string) => t.replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' } as any)[c]);

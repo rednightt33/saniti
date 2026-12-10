@@ -92,18 +92,28 @@ export function initInstRetail(ctx: Ctx) {
     return b.tagName === 'SELECT' ? `select[data-k="${b.dataset.k}"]` : `button[data-k="${b.dataset.k}"][data-v="${b.dataset.v}"]` };
 
   /* ---- the section: FL34 rolling over the candles in view ---- */
-  function drawSection() {
+  /* CHK1210-A5-5 (PAGE_PERFORMANCE rule 3): a view change redraws the figures of the candles in view, never the controls:
+     they are rebuilt only when what they show changes (a choice, the timeframe's unit). The last draw's time is kept on
+     the section for the look check's timing guard. */
+  let ctlKey = '';
+  const paint = (ctl: string, out: string) => {
+    if (!body!.querySelector(':scope > .ir-ctls')) { body!.innerHTML = '<div class="ir-ctls"></div><div class="ir-out"></div>'; ctlKey = '' }
+    if (ctl !== ctlKey) { body!.querySelector('.ir-ctls')!.innerHTML = ctl; ctlKey = ctl; wireSection() }
+    body!.querySelector('.ir-out')!.innerHTML = out;
+  };
+  function drawSection() { const t0 = performance.now(); drawSection0(); body!.dataset.drawMs = (performance.now() - t0).toFixed(1) }
+  function drawSection0() {
     const msg = why();
     /* the user 2026-12-10: "ini filter mesti di tambah label, otherwise user gak tau ini adalah rolling days": each choice
        named on its row */
     const ctl = `<div class="rp-ctl ir-ctl"><span class="ir-lab">${ROLL}</span>${seg('w', String(st.w), WINDOWS.map(n => [String(n), `${n}${U}`] as [string, string]), ROLL)}</div>`
       + `<div class="rp-ctl ir-ctl"><span class="ir-lab">Display</span>${seg('view', st.view, [['rolling', 'Rolling'], ['std', 'STD band']], 'Display')}</div>`;
     ($('irHint') as HTMLElement).textContent = `FL34 · ${st.w}${U}${st.view === 'std' ? ' · STD' : ''}`;
-    if (msg) { body!.innerHTML = ctl + `<div class="rp-empty">${msg}</div>`; wireSection(); return }
+    if (msg) { paint(ctl, `<div class="rp-empty">${msg}</div>`); return }
     const o = fl34({ window:st.w })!, v = o.value, [a0, b] = view(), a = Math.max(0, a0);
     const idx: number[] = []; for (let i = a; i <= b; i++) idx.push(i);
     const vals = idx.map(i => v[i]), have = vals.filter((x): x is number => x !== null);
-    if (!have.length) { body!.innerHTML = ctl + '<div class="rp-empty">No broker data in the chart’s view.</div>'; wireSection(); return }
+    if (!have.length) { paint(ctl, '<div class="rp-empty">No broker data in the chart’s view.</div>'); return }
     const std = st.view === 'std', up = o.upper, lo = o.lower, band = o.band;
     const all = have.concat(std ? idx.flatMap(i => [up[i], lo[i]]).filter((x): x is number => x !== null) : []);
     const m = Math.max(1e-9, ...all.map(Math.abs)), W = 272, H = 112, z = H / 2, y = (x: number) => z - x / m * (z - 4), bw = W / idx.length;
@@ -119,13 +129,12 @@ export function initInstRetail(ctx: Ctx) {
       return `<rect class="hit" x="${(k * bw).toFixed(2)}" y="0" width="${bw.toFixed(2)}" height="${H}" data-tip="${endDay(i)}|FL34 ${st.w}${U} ${pctText(x)}${extra}"></rect>` }).join('');
     const sdNote = std && up[li] !== null ? (() => { const mid = ((up[li] as number) + (lo[li] as number)) / 2, sd = ((up[li] as number) - (lo[li] as number)) / 2; if (!(sd > 0)) return ''; const z = +((lv - mid) / sd).toFixed(1); return ` · ${z < 0 ? '−' : z > 0 ? '+' : ''}${Math.abs(z).toFixed(1)} SD from its mean` })() : '';
     /* CHK1210-A1-4: the headline names its candle (the last in view with broker data, which may be before the axis' end) */
-    body!.innerHTML = ctl + `<div class="ir-now"><b class="${cls1(lv)}">${pctText(lv)}</b><span>${lead(lv)} · ${endDay(li)}${sdNote}</span></div>
+    paint(ctl, `<div class="ir-now"><b class="${cls1(lv)}">${pctText(lv)}</b><span>${lead(lv)} · ${endDay(li)}${sdNote}</span></div>
       <div class="rp-invwrap"><span class="rp-ymax">${pctText(m)}</span><span class="rp-ymin">${pctText(-m)}</span>
         <svg class="rp-inv ir-hist" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="height:${H}px" role="img" aria-label="FL34 ${st.w}${U} rolling, ${idx.length} candles in view">
           <line x1="0" x2="${W}" y1="${z}" y2="${z}" stroke="#d4d4d4" vector-effect="non-scaling-stroke"/>${bars}${bandLines}${hits}</svg></div>
       <div class="axis"><span class="l">${dayText(ctx.dates[a] as any)}</span><span class="r">${endDay(b)}</span></div>
-      <div class="rp-sub"><span>${std ? `Band: mean ± 1 SD of the ${SD_LEN} ${UNITS} before each candle; solid bars are outside it` : '(Institutional net − retail net) ÷ buy value of all brokers'}</span></div>`;
-    wireSection();
+      <div class="rp-sub"><span>${std ? `Band: mean ± 1 SD of the ${SD_LEN} ${UNITS} before each candle; solid bars are outside it` : '(Institutional net − retail net) ÷ buy value of all brokers'}</span></div>`);
   }
   function wireSection() {
     body!.querySelectorAll('button[data-k]').forEach((b: any) => b.onclick = () => {

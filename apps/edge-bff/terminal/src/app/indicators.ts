@@ -424,7 +424,7 @@ export function initIndicators(ctx: Ctx) {
      lines are not drawn then (its row keeps the name, value and filters) and the price chart takes the room */
   const drawn = inst => inst.on && !inst.fold;
   /* an output drawn now: its indicator drawn, the output on, not hidden by its registry entry nor turned off by a
-     parameter (EXEC-FLOW-NEW-3: an output a parameter turns off, FL14 avg, FL50 verdict, FL51 cost lines; bands_mode
+     parameter (EXEC-FLOW-NEW-3: an output a parameter turns off, FL50 verdict, FL51 cost lines, a reference line; bands_mode
      None). refreshMulti draws by it, and the colour boxes offer what it draws (checker S-6) */
   const partShown = (inst, pt) => drawn(inst) && !!inst.style.out[pt.o.k]?.on && !pt.o.hidden
     && !('bands_mode' in inst.params && inst.params.bands_mode === 'None' && /bands_mode/.test(pt.o.cond));
@@ -780,7 +780,7 @@ export function initIndicators(ctx: Ctx) {
       if(!inst.endPrim && host) { inst.endPrim = new EndLabels(inst); host.attachPrimitive(inst.endPrim); inst.endHost = host } }
     const breaks = new Set((inst.raw._breaks || []).map(i => i + off));         // calculation restarts here: never draw a line into this bar
     const dir = inst.disp.direction, T = i => ohlc[i].time;
-    // EXEC-FLOW-NEW-3: an output a parameter turns off (FL14 avg, FL50 verdict, FL51 cost lines) is not drawn (partShown)
+    // EXEC-FLOW-NEW-3: an output a parameter turns off (FL50 verdict, FL51 cost lines, a reference line) is not drawn (partShown)
     const shown = pt => partShown(inst, pt);
     const own = pt => pt.o.scale === 'right' && r.zone === 'overlay';          // a line on the price pane's right axis
     inst.parts.forEach(pt => {

@@ -161,6 +161,18 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
     check('ir section row', r.ir.shown && r.ir.oneLine === true && r.ir.labels.join() === 'Rolling days,Display', r.ir);
     if (r.ir.head) check('ir section heading', Math.abs(r.ir.head.above - r.ir.head.below) <= 1, r.ir.head);
     await p.screenshot({ path:`${SP}/look11_ir.png`, clip:await irSec.boundingBox() });
+    /* CHK1210-A5-5 (PAGE_PERFORMANCE section 3): a view change (zoom on the chart) redraws the section's figures within the
+       view-change budget (100 ms) and keeps its controls as the same elements; a choice still redraws them */
+    await p.evaluate(() => { window.__irBtn = document.querySelector('#irBody .ir-ctls button[data-k="w"]'); window.__irOut = document.querySelector('#irBody .ir-out').innerHTML });
+    { // a point of the chart that no open window covers (the Foreign × Domestic window is open here)
+      const pt = await p.evaluate(() => { const c = document.querySelector('#chart').getBoundingClientRect();
+        for (let fy = .2; fy < .8; fy += .1) for (let fx = .1; fx < .9; fx += .1) { const x = c.left + c.width * fx, y = c.top + c.height * fy;
+          if (document.elementFromPoint(x, y)?.closest('#chart')) return { x, y } } return null });
+      if (pt) { await p.mouse.move(pt.x, pt.y); for (let k = 0; k < 3; k++) { await p.mouse.wheel(0, -300); await p.waitForTimeout(80) } }   // zoomed in: fewer candles
+      await p.mouse.move(1, 1); await p.waitForTimeout(1200) }
+    r.irView = await p.evaluate(() => ({ same:!!window.__irBtn && document.contains(window.__irBtn) && window.__irBtn === document.querySelector('#irBody .ir-ctls button[data-k="w"]'),
+      redrawn:document.querySelector('#irBody .ir-out').innerHTML !== window.__irOut, ms:+document.getElementById('irBody').dataset.drawMs }));
+    check('ir section: a view change redraws the figures within 100 ms and keeps the controls', r.irView.same && r.irView.redrawn && r.irView.ms <= 100, r.irView);
     await irSec.locator('.st-pop').click(); await p.waitForSelector('.fw[data-win="ir"] .pw-ctl'); await p.waitForTimeout(300);
     r.irWin = await p.evaluate(() => { const row = document.querySelector('.fw[data-win="ir"] .pw-ctl'), sels = row.querySelectorAll('select'), sel = sels[sels.length - 1];
       return { oneLine:new Set([...row.children].map(c => Math.round(c.getBoundingClientRect().top))).size === 1, right:+(row.getBoundingClientRect().right - sel.getBoundingClientRect().right).toFixed(1) } });
@@ -804,6 +816,31 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
   check(`FL34 settings (${nm}): typed numbers ("abc" kept, "1.000.000" read and held to 250, "30"), the arrow key steps, Enter closes; the Style tab has no Band or SD rows while the display is Rolling`,
     N.word.value === '20' && /not a number/.test(N.word.note) && N.dotted.value === '250' && /Set to 250/.test(N.dotted.note) && N.plain.value === '30' && !N.plain.note && N.arrow === '31' && N.closed
       && N.style.length > 0 && !N.style.some(t => /^(Band|\+1 SD|−1 SD)$/.test(t)), N);
+  await ctx.close();
+}
+/* CHK1210-A5-5: FL57 Group Activity Bubbles (lab) settings: the fields shown follow Show when and Group, the Minimum net
+   lots reads grouped (100,000), the broker class lists carry their Default switch. Runs on a lab build (TERMINAL_BUILD naming
+   one); the public build has no FL57 and says so in R */
+for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['phone', devices['iPhone 13']]]) {
+  const ctx = await b.newContext(opt), p = await ctx.newPage(); p.on('pageerror', e => errs.push('fl57 ' + nm + ' ' + e.message));
+  await p.addInitScript(() => { if (!sessionStorage.getItem('s')) { sessionStorage.setItem('s', '1'); localStorage.setItem('ml.broker.collapsed', '1'); localStorage.setItem('ml.ind.v1', JSON.stringify([{ def:'FL57', params:{} }])) } });
+  await p.goto(origin + '/terminal-app/'); await p.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 }); await p.waitForTimeout(2500);
+  if (!await p.evaluate(() => !!document.querySelector('.ind-row[data-def="FL57"]'))) { R['fl57_' + nm] = 'not in this build (public)'; await ctx.close(); continue }
+  await p.evaluate(() => document.querySelector('.ind-row[data-def="FL57"] [data-act="cfg"]').click()); await p.waitForSelector('.idlg .idlg-row', { timeout:5000 }).catch(() => {}); await p.waitForTimeout(300);
+  const shown = () => p.evaluate(() => [...document.querySelectorAll('.idlg-body .idlg-row')].filter(r => r.offsetParent)
+    .map(r => (r.querySelector('.idlg-clslab')?.firstChild?.textContent || r.querySelector('span')?.textContent || '').trim()));
+  const pick = (label, v) => p.evaluate(([label, v]) => { const r = [...document.querySelectorAll('.idlg-body .idlg-row')].find(r => r.offsetParent && r.querySelector('span')?.textContent.trim() === label);
+    const s = r.querySelector('select'); s.value = v; s.dispatchEvent(new Event('change', { bubbles:true })) }, [label, v]);
+  const F = { start:await shown() };
+  await pick('Show when', 'min'); await p.waitForTimeout(200);
+  F.min = await shown(); F.lots = await p.evaluate(() => [...document.querySelectorAll('.idlg-body .idlg-row')].find(r => r.offsetParent && r.querySelector('span')?.textContent.trim() === 'Minimum net lots')?.querySelector('input')?.value);
+  await pick('Group', 'inst'); await p.waitForTimeout(200);
+  F.inst = await shown(); F.sw = await p.evaluate(() => [...document.querySelectorAll('.idlg .idlg-clsrow')].filter(r => r.offsetParent).map(r => r.querySelector('.idlg-clssw')?.getAttribute('aria-checked')));
+  R['fl57_' + nm] = F;
+  check(`FL57 settings (${nm}, lab): Relative's fields first, Minimum net lots 100,000 for Minimum lots, the Institutional list with its Default switch for its Group`,
+    F.start.includes('Top X% (largest net)') && F.start.includes('Past candles (N)') && !F.start.includes('Minimum net lots') && !F.start.includes('Institutional brokers')
+      && F.min.includes('Minimum net lots') && !F.min.includes('Past candles (N)') && F.lots === '100,000'
+      && F.inst.includes('Institutional brokers') && !F.inst.includes('Retail brokers') && F.sw.join() === 'true', F);
   await ctx.close();
 }
 console.log(JSON.stringify(R)); console.log('errs', errs); console.log(bad.length ? 'FAIL\n' + bad.join('\n') : 'PASS');
