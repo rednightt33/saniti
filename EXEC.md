@@ -19872,3 +19872,7 @@ seksi panel diberi label "Rolling days" dan "Display" (pilihan "Rolling | STD ba
 **Masukan user 2026-12-10 (verbatim):** "Back to default classification taruh saja di sebelah tulisan Institutional brokers,
 ada pills bisa di toggle?" Ditanya balik (A: pill penanda + reset; B: toggle dua arah Default ↔ Custom yang mengingat daftar
 buatan user); jawaban: "B.. coba kirim kaya gimana". Mockup HTML dikirim dulu; dibangun setelah user setuju.
+**Masukan user 2026-12-10 atas mockup B (verbatim):** "Masih kurang dari segi design.. boleh kasih 10 opsi. Also untuk drop down
+select broker yang kamu propose ensure harus disamakan dengan ada yang di terminal saat ini design wise agar tidak belang
+sendiri." Sepuluh opsi tampilan toggle Default | Custom dibuat dalam satu HTML dari markup dan CSS dialog Terminal yang asli
+(dropdown dan pemilih broker sama dengan yang ada sekarang).
