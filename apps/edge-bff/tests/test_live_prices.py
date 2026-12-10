@@ -1,0 +1,418 @@
+"""EXEC-IDX-REDIS-PILOT tahap 1 (the user 2026-12-10: "Setuju, D-1 A, D-2 sesuai saran, lanjut tahap 1"): the live last
+bar of the Terminal, read from idx-redis-worker's Redis (app/live_prices.py).
+
+- the keys are the truth: a stream starts with a snapshot read from the keys, and every (re)subscribe of the process's
+  subscriber sends a new one, so a bar changed while the subscriber was away is not lost (the silent pub/sub loss);
+- a stream holds per bar only its newest change (seq), only for the series it asked for, and never a bar older than
+  `since`; a change the snapshot already holds is not sent again; an unknown message shape is dropped and counted;
+- the stream ends by itself (renew), when the session no longer holds the feature (signed_out) and when Redis cannot be
+  read (unavailable);
+- D-1 A: the setting names the worker's read-only user, never the default user, and the reads use no MULTI;
+- the route (the approved plan, 1.4): the capability terminal.dataset:live at the lab stage (the beta only: 404 on the
+  live site before any session), 404 without the setting, the plan's tickers and data sets checked as for the
+  Terminal's data, 503 while Redis is away, 429 above the streams limit.
+"""
+import asyncio
+import dataclasses
+import json
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app import live_prices
+from app.config import Settings, live_redis_problem
+from app.live_prices import CHANNEL, HEARTBEAT_KEY, LiveHub, Stream, bar_key, index_key
+from app.main import create_app
+from app.security import password_verifier
+from conftest import FakeOrc
+from test_beta_live_site import live_of
+from test_edge import ORIGIN, login
+from test_principal import db, make_user, on, sign_in, workers  # noqa: F401 - the fixtures
+from test_terminal_access import subscribe
+
+URL = 'redis://edge-reader:reader-password@localhost:6379/0'
+
+
+# ---- a Redis that keeps hashes, sorted sets and one channel -----------------------------------------------------------
+
+class FakePubSub:
+    def __init__(self, redis):
+        self.redis, self.queue, self.closed = redis, asyncio.Queue(), False
+
+    async def subscribe(self, channel):
+        assert channel == CHANNEL
+        if self.redis.down:
+            raise ConnectionError('Redis is away')
+        self.redis.subscribers.append(self)
+
+    async def get_message(self, ignore_subscribe_messages=True, timeout=1.0):
+        try:
+            data = await asyncio.wait_for(self.queue.get(), timeout)
+        except asyncio.TimeoutError:
+            return None
+        if isinstance(data, Exception):
+            raise data
+        return {'type': 'message', 'channel': CHANNEL, 'data': data}
+
+    async def aclose(self):
+        self.closed = True
+        if self in self.redis.subscribers:
+            self.redis.subscribers.remove(self)
+
+
+class FakePipeline:
+    def __init__(self, redis):
+        self.redis, self.calls = redis, []
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *exc):
+        return False
+
+    def zrevrangebyscore(self, key, high, low, start=None, num=None):
+        self.calls.append(('zrevrangebyscore', key, high, low, start, num))
+
+    def hgetall(self, key):
+        self.calls.append(('hgetall', key))
+
+    async def execute(self):
+        if self.redis.reads_fail:
+            raise ConnectionError('Redis is away')
+        out = []
+        for call in self.calls:
+            if call[0] == 'hgetall':
+                out.append(dict(self.redis.hashes.get(call[1], {})))
+            else:
+                _, key, _, low, start, num = call
+                members = sorted(self.redis.zsets.get(key, {}).items(), key=lambda kv: -kv[1])
+                members = [m for m, score in members if score >= float(low)]
+                out.append(members[start:start + num])
+        return out
+
+
+class FakeRedis:
+    def __init__(self):
+        self.hashes, self.zsets, self.subscribers = {}, {}, []
+        self.down = self.reads_fail = False
+        self.pubsubs = 0
+
+    def bar(self, tf, ticker, b, close, seq, status='live', volume='100', delay='600'):
+        self.hashes[bar_key(tf, ticker, b)] = {
+            'open': str(close - 1), 'high': str(close + 1), 'low': str(close - 2), 'close': str(close),
+            'volume': volume, 'seq': str(seq), 'status': status, 'feed_delay_s': delay}
+        self.zsets.setdefault(index_key(tf, ticker), {})[str(b)] = b
+
+    async def hgetall(self, key):
+        if self.reads_fail:
+            raise ConnectionError('Redis is away')
+        return dict(self.hashes.get(key, {}))
+
+    def pipeline(self, transaction=True):
+        assert transaction is False, 'the read-only user has no MULTI: reads go in a plain pipeline'
+        return FakePipeline(self)
+
+    def pubsub(self, ignore_subscribe_messages=False):
+        self.pubsubs += 1
+        return FakePubSub(self)
+
+    def publish(self, bars):
+        for subscriber in list(self.subscribers):
+            subscriber.queue.put_nowait(json.dumps(bars))
+
+    def drop(self):
+        for subscriber in list(self.subscribers):
+            subscriber.queue.put_nowait(ConnectionError('connection lost'))
+
+    async def aclose(self):
+        pass
+
+
+def message(tf, ticker, b, close, seq, st='live', v=100.0):
+    return {'tf': tf, 't': ticker, 'b': b, 'o': close - 1, 'h': close + 1, 'l': close - 2, 'c': close, 'v': v,
+            'st': st, 'seq': seq}
+
+
+def parsed(text):
+    event, data, event_id = None, None, None
+    for line in text.strip().split('\n'):
+        name, _, value = line.partition(': ')
+        if name == 'event':
+            event = value
+        elif name == 'data':
+            data = json.loads(value)
+        elif name == 'id':
+            event_id = value
+    return event, data, event_id
+
+
+async def until(check, seconds=3.0):
+    loop = asyncio.get_running_loop()
+    end = loop.time() + seconds
+    while not check():
+        assert loop.time() < end, 'timed out'
+        await asyncio.sleep(0.005)
+
+
+async def allowed():
+    return True
+
+
+@pytest.fixture
+def quick(monkeypatch):
+    monkeypatch.setattr(live_prices, 'BACKOFF_START_SECONDS', 0.01)
+    monkeypatch.setattr(live_prices, 'WORKER_EVERY_SECONDS', 0)
+
+
+def run(scenario):
+    asyncio.run(asyncio.wait_for(scenario(), 10))
+
+
+# ---- the shapes -------------------------------------------------------------------------------------------------------
+
+def test_a_hash_and_a_message_become_the_same_bar_and_a_broken_one_none():
+    fields = {'open': '6000', 'high': '6050', 'low': '5975', 'close': '6025', 'volume': '93600300', 'seq': '17',
+              'status': 'closed'}
+    assert live_prices.bar_of_hash('D', 'BBCA', 1796868000, fields) == live_prices.bar_of_message(
+        {'tf': 'D', 't': 'BBCA', 'b': 1796868000, 'o': 6000, 'h': 6050, 'l': 5975, 'c': 6025, 'v': 93600300, 'st': 'closed',
+         'seq': 17})
+    index = live_prices.bar_of_hash('15m', 'IHSG', 1, {**fields, 'volume': 'null'})
+    assert index['v'] is None and index['st'] == 'closed'
+    assert live_prices.bar_of_hash('15m', 'BBCA', 1, {**fields, 'close': 'nan'}) is None
+    assert live_prices.bar_of_hash('15m', 'BBCA', 1, {}) is None
+    for broken in ({'tf': '2h'}, {**message('15m', 'BBCA', 1, 10, 1), 'b': '1'}, {**message('15m', 'BBCA', 1, 10, 1), 'seq': True},
+                   {**message('15m', 'BBCA', 1, 10, 1), 'c': None}, ['not', 'a', 'bar']):
+        assert live_prices.bar_of_message(broken) is None, broken
+    assert live_prices.worker_of({}) is None
+    assert live_prices.worker_of({'ts_ms': '5', 'rss_mb': '90', 'sockets_open': '56'}) == {
+        'ts_ms': 5, 'last_frame_ms': None, 'sockets_open': 56, 'sockets_planned': None}       # rss_mb is not passed on
+
+
+def test_a_stream_keeps_only_the_newest_change_of_each_bar_from_since_on():
+    async def scenario():
+        stream = Stream('o', '15m', ['BBCA'], since=100)
+        stream.offer(message('15m', 'BBCA', 100, 10, seq=5))
+        stream.offer(message('15m', 'BBCA', 100, 9, seq=3))                     # older: kept out
+        stream.offer(message('15m', 'BBCA', 85, 8, seq=9))                      # before since
+        stream.offer(message('15m', 'BBCA', 115, 11, seq=7))
+        assert [(b['b'], b['seq']) for b in stream.take()] == [(100, 5), (115, 7)] and stream.take() == []
+        stream.offer(message('15m', 'BBCA', 100, 12, seq=8))
+        stream.offer(message('15m', 'BBCA', 115, 13, seq=12))
+        stream.drop_seen([message('15m', 'BBCA', 100, 12, seq=8), message('15m', 'BBCA', 115, 11, seq=10)])
+        assert [(b['b'], b['seq']) for b in stream.take()] == [(115, 12)]
+    run(scenario)
+
+
+def test_the_tickers_are_terminal_apis_names_without_repeats_and_at_most_eight():
+    assert live_prices.tickers_of('BBCA,IHSG,BBCA') == ['BBCA', 'IHSG']
+    for raw in ('', 'BBCA,', 'bbca', 'BB-CA', ','.join(f'T{i}' for i in range(9))):
+        with pytest.raises(live_prices.Refusal) as refused:
+            live_prices.tickers_of(raw)
+        assert (refused.value.status, refused.value.code) == (422, 'INVALID_INPUT'), raw
+
+
+def test_the_setting_names_the_read_only_user_never_the_default_one():
+    assert live_redis_problem('redis://edge-reader:pw@redis.railway.internal:6379/0', 'dev') is None
+    assert live_redis_problem(URL, 'local') is None
+    assert 'read-only user' in live_redis_problem('redis://default:pw@redis.railway.internal:6379/0', 'dev')
+    assert 'read-only user' in live_redis_problem('redis://:pw@redis.railway.internal:6379/0', 'dev')
+    assert 'read-only user' in live_redis_problem('redis://edge-reader@redis.railway.internal:6379/0', 'dev')
+    assert 'private endpoint' in live_redis_problem('redis://edge-reader:pw@redis.example.com:6379/0', 'dev')
+    assert 'private endpoint' in live_redis_problem('redis://edge-reader:pw@redis.railway.internal/0', 'dev')
+    assert 'redis://' in live_redis_problem('http://edge-reader:pw@redis.railway.internal:6379', 'dev')
+    settings = Settings(database_url='postgresql://localhost/x', orc_url='http://orc.invalid', orc_key='k', owner='o',
+                        login='owner', password_verifier=password_verifier('x'), session_secret='s' * 48, origin='http://testserver',
+                        environment='local', live_redis_url='redis://default:pw@localhost:6379/0')
+    with pytest.raises(ValueError, match='EDGE_LIVE_REDIS_URL must name the read-only user'):
+        settings.validate()
+    assert 'pw' not in repr(dataclasses.replace(settings, live_redis_url=URL))
+
+
+# ---- the hub ----------------------------------------------------------------------------------------------------------
+
+def test_a_stream_opens_with_the_keys_and_then_gets_only_its_own_bars(quick):
+    async def scenario():
+        redis = FakeRedis()
+        redis.bar('15m', 'BBCA', 1000, close=10, seq=5, status='closed')
+        redis.bar('15m', 'BBCA', 1900, close=11, seq=6)
+        redis.bar('15m', 'IHSG', 1900, close=7000, seq=4, volume='null')
+        redis.bar('15m', 'BBRI', 1900, close=4000, seq=3)
+        redis.hashes[HEARTBEAT_KEY] = {'ts_ms': '123', 'last_frame_ms': '120', 'sockets_open': '56',
+                                       'sockets_planned': '56', 'rss_mb': '99'}
+        hub = LiveHub(URL, client_factory=lambda: redis)
+        runner = asyncio.create_task(hub.run())
+        await until(lambda: hub.connected)
+        stream = hub.events('o', '15m', ['BBCA', 'IHSG'], 1500, allowed, seconds=5)
+        assert await anext(stream) == 'retry: 2000\n\n'
+        event, snap, _ = parsed(await anext(stream))
+        assert event == 'snapshot' and snap['generation'] == 1 and snap['live'] is True
+        assert [(b['t'], b['b'], b['c'], b['v']) for b in snap['bars']] == [('BBCA', 1900, 11.0, 100.0),
+                                                                          ('IHSG', 1900, 7000.0, None)]
+        assert snap['delay_s'] == {'BBCA': 600, 'IHSG': 600}
+        assert snap['worker'] == {'ts_ms': 123, 'last_frame_ms': 120, 'sockets_open': 56, 'sockets_planned': 56}
+        redis.publish([message('15m', 'BBCA', 1900, 12, seq=7), message('15m', 'BBRI', 1900, 4100, seq=8),
+                       message('5m', 'BBCA', 1900, 12, seq=9), message('15m', 'BBCA', 1900, 13, seq=10),
+                       message('15m', 'BBCA', 1000, 9, seq=11)])
+        event, bars, event_id = parsed(await anext(stream))
+        assert event == 'bars' and [(b['t'], b['b'], b['c'], b['seq']) for b in bars] == [('BBCA', 1900, 13.0, 10)]
+        assert event_id == '10'
+        redis.publish([{'tf': '15m', 't': 'BBCA'}])                                  # an unknown shape: dropped
+        await until(lambda: hub.dropped == 1)
+        await stream.aclose()
+        assert hub.streams == set() and hub.by_series == {}
+        runner.cancel()
+        await asyncio.gather(runner, return_exceptions=True)
+    run(scenario)
+
+
+def test_after_a_lost_subscription_every_stream_reads_the_keys_again(quick):
+    """The fourth gap (a silent pub/sub loss): the bar written while the subscriber was away reaches the page."""
+    async def scenario():
+        redis = FakeRedis()
+        redis.bar('15m', 'BBCA', 1900, close=11, seq=6)
+        hub = LiveHub(URL, client_factory=lambda: redis)
+        runner = asyncio.create_task(hub.run())
+        await until(lambda: hub.connected)
+        stream = hub.events('o', '15m', ['BBCA'], 0, allowed, seconds=5)
+        await anext(stream)
+        assert parsed(await anext(stream))[1]['generation'] == 1
+        redis.down = True
+        redis.drop()                                                                 # the subscription is lost
+        await until(lambda: not hub.connected)
+        redis.bar('15m', 'BBCA', 1900, close=15, seq=20)                             # written while away: no message
+        redis.down = False
+        event, snap, _ = parsed(await anext(stream))
+        assert event == 'snapshot' and snap['generation'] == 2 and snap['bars'][0]['c'] == 15.0
+        assert redis.pubsubs >= 2                                                    # a new subscriber, never the old one
+        await stream.aclose()
+        runner.cancel()
+        await asyncio.gather(runner, return_exceptions=True)
+    run(scenario)
+
+
+def test_a_stream_ends_to_renew_when_signed_out_and_when_redis_cannot_be_read(quick, monkeypatch):
+    async def scenario(still, seconds, reads_fail=False):
+        redis = FakeRedis()
+        redis.bar('D', 'BBCA', 1796868000, close=6025, seq=1)
+        hub = LiveHub(URL, client_factory=lambda: redis)
+        runner = asyncio.create_task(hub.run())
+        await until(lambda: hub.connected)
+        redis.reads_fail = reads_fail
+        texts = [text async for text in hub.events('o', 'D', ['BBCA'], 0, still, seconds=seconds)]
+        runner.cancel()
+        await asyncio.gather(runner, return_exceptions=True)
+        assert hub.streams == set()
+        return [parsed(text)[0] for text in texts[1:]], parsed(texts[-1])[1]
+
+    async def refused():
+        return False
+
+    monkeypatch.setattr(live_prices, 'PING_SECONDS', 0.02)
+    events, last = asyncio.run(scenario(allowed, 0.1))
+    assert events[0] == 'snapshot' and 'ping' in events and events[-1] == 'end' and last == {'reason': 'renew'}
+    monkeypatch.setattr(live_prices, 'RECHECK_SECONDS', 0)
+    events, last = asyncio.run(scenario(refused, 5))
+    assert events == ['snapshot', 'end'] and last == {'reason': 'signed_out'}
+    events, last = asyncio.run(scenario(allowed, 5, reads_fail=True))
+    assert events == ['end'] and last == {'reason': 'unavailable'}
+
+
+# ---- the route --------------------------------------------------------------------------------------------------------
+
+@pytest.fixture
+def fake_redis(monkeypatch):
+    redis = FakeRedis()
+    redis.bar('15m', 'BBCA', 1900, close=11, seq=6)
+    redis.hashes[HEARTBEAT_KEY] = {'ts_ms': '1', 'last_frame_ms': '1', 'sockets_open': '1', 'sockets_planned': '1'}
+    real = live_prices.LiveHub
+    monkeypatch.setattr(live_prices, 'LiveHub', lambda url: real(url, client_factory=lambda: redis))
+    monkeypatch.setattr(live_prices, 'STREAM_SECONDS', 0.2)
+    monkeypatch.setattr(live_prices, 'BACKOFF_START_SECONDS', 0.01)
+    return redis
+
+
+def get_live(c, query='tf=15m&tickers=BBCA', wait=True):
+    for _ in range(200):
+        r = c.get(f'/api/v1/live/bars?{query}')
+        if not wait or r.status_code != 503:
+            return r
+        asyncio.run(asyncio.sleep(0.01))
+    return r
+
+
+def test_the_beta_owner_gets_the_stream_and_the_input_is_checked(settings, store, fake_redis):
+    with TestClient(create_app(dataclasses.replace(settings, live_redis_url=URL), store, FakeOrc())) as c:
+        assert c.get('/api/v1/live/bars?tf=15m&tickers=BBCA').status_code == 401
+        login(c)
+        r = get_live(c)
+        assert r.status_code == 200, r.text
+        assert r.headers['content-type'].startswith('text/event-stream')
+        assert 'no-store' in r.headers['cache-control'] and r.headers['x-accel-buffering'] == 'no'
+        events = [parsed(part) for part in r.text.split('\n\n')[1:] if part.strip()]
+        assert events[0][0] == 'snapshot' and events[0][1]['bars'][0]['c'] == 11.0
+        assert events[-1][:2] == ('end', {'reason': 'renew'})
+        for query, field in (('tf=2h&tickers=BBCA', 'tf'), ('tf=15m&tickers=', 'tickers'),
+                             ('tf=15m&tickers=bbca', 'tickers'), ('tf=15m&tickers=BBCA&since=-1', 'since')):
+            r = c.get(f'/api/v1/live/bars?{query}')
+            assert r.status_code == 422 and r.json()['error']['details']['fields'] == [field], (query, r.text)
+
+
+def test_without_the_setting_or_redis_the_route_says_so(settings, store, fake_redis, monkeypatch):
+    with TestClient(create_app(settings, store, FakeOrc())) as c:
+        login(c)
+        r = c.get('/api/v1/live/bars?tf=15m&tickers=BBCA')
+        assert (r.status_code, r.json()['error']['code']) == (404, 'NOT_FOUND')
+    fake_redis.down = True
+    with TestClient(create_app(dataclasses.replace(settings, live_redis_url=URL), store, FakeOrc())) as c:
+        login(c)
+        r = get_live(c, wait=False)
+        assert (r.status_code, r.json()['error']['code']) == (503, 'LIVE_UNAVAILABLE')
+    fake_redis.down = False
+    monkeypatch.setattr(live_prices, 'MAX_STREAMS_PER_OWNER', 0)
+    with TestClient(create_app(dataclasses.replace(settings, live_redis_url=URL), store, FakeOrc())) as c:
+        login(c)
+        r = get_live(c)
+        assert (r.status_code, r.json()['error']['code']) == (429, 'LIVE_STREAMS_LIMIT')
+
+
+def test_the_live_site_answers_404_before_any_session(settings, store, fake_redis):
+    with TestClient(create_app(dataclasses.replace(live_of(settings), live_redis_url=URL), store, FakeOrc())) as c:
+        r = c.get('/api/v1/live/bars?tf=15m&tickers=BBCA')
+        assert (r.status_code, r.json()['error']['code']) == (404, 'NOT_FOUND')
+
+
+@pytest.fixture
+def live_plan(store):
+    """A plan of this test only that holds live prices for one ticker and the daily data set alone: removed afterwards."""
+    db(store, "INSERT INTO edge_bff.plans(plan_key, display_name) VALUES ('live_test', 'Live test')")
+    db(store, '''INSERT INTO edge_bff.plan_capabilities(plan_key, capability_key, value) VALUES
+        ('live_test', 'terminal.view', 'true'), ('live_test', 'terminal.dataset', '{"ids": ["price", "live"]}'),
+        ('live_test', 'terminal.tickers', '["BBCA"]')''')
+    try:
+        yield 'live_test'
+    finally:
+        db(store, "DELETE FROM edge_bff.subscriptions WHERE plan_key = 'live_test'")
+        db(store, "DELETE FROM edge_bff.plan_capabilities WHERE plan_key = 'live_test'")
+        db(store, "DELETE FROM edge_bff.plans WHERE plan_key = 'live_test'")
+
+
+def test_with_accounts_the_plan_decides_the_capability_the_tickers_and_the_data_set(on, store, fake_redis, live_plan):
+    """The approved plan (1.4): terminal.dataset:live, then the Terminal's own rules for each ticker and the timeframe's
+    data set (D: price, 5m to 4h: intraday)."""
+    fake_redis.bar('D', 'BBCA', 1796868000, close=6025, seq=1)
+    make_user(store, 'pat', 'pat-password-1', role='user')                   # the default plan: no live data set
+    lia = make_user(store, 'lia', 'lia-password-1', role='user')
+    subscribe(store, lia, live_plan)
+    with TestClient(create_app(dataclasses.replace(on, live_redis_url=URL), store, FakeOrc())) as c:
+        sign_in(c, 'pat', 'pat-password-1')
+        r = c.get('/api/v1/live/bars?tf=D&tickers=BBCA')
+        assert (r.status_code, r.json()['error']['code']) == (403, 'CAPABILITY_REQUIRED'), r.text
+        assert r.json()['error']['details']['capability'] == 'terminal.dataset:live'
+    with TestClient(create_app(dataclasses.replace(on, live_redis_url=URL), store, FakeOrc())) as c:
+        sign_in(c, 'lia', 'lia-password-1')
+        r = get_live(c, 'tf=D&tickers=BBCA')
+        assert r.status_code == 200 and parsed(r.text.split('\n\n')[1])[1]['bars'][0]['c'] == 6025.0, r.text
+        for query, capability in (('tf=15m&tickers=BBCA', 'terminal.dataset:intraday'),
+                                  ('tf=D&tickers=BBCA,BBRI', 'terminal.tickers')):
+            r = c.get(f'/api/v1/live/bars?{query}')
+            assert (r.status_code, r.json()['error']['details']['capability']) == (403, capability), (query, r.text)

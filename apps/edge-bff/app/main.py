@@ -19,7 +19,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from .backtest import Backtests
-from . import catalog, logs, releases, terminal_access
+from . import catalog, live_prices, logs, releases, terminal_access
 from .client import OrcClient, OrcError, public_data
 from .config import LIVE, Settings
 from .errors import Refusal, UnexpectedErrors, http_refusal, refusal, set_registration_open, validation_refusal
@@ -324,6 +324,9 @@ def create_app(settings=None, store=None, orc=None):
     # EXEC-TERMINAL-SPEED step 5: one pooled HTTP client to terminal-api, made on first use and closed at shutdown
     # (a client per request opened a new connection every time)
     terminal_http = {'client': None}
+    # EXEC-IDX-REDIS-PILOT tahap 1 (D-1 A): the live last bar, read from Redis with the worker's read-only user; one
+    # subscriber per process, started with the loops (app/live_prices.py); None while EDGE_LIVE_REDIS_URL is unset
+    live = live_prices.LiveHub(settings.live_redis_url) if settings.live_redis_url else None
 
     def start_loops():
         """The background loops (EXEC-MU-ACCOUNTS beta/live: each with its own switch, config.py; EDGE_WORKER_ENABLED=false
@@ -336,6 +339,8 @@ def create_app(settings=None, store=None, orc=None):
         if settings.multiuser and not (settings.worker_enabled and settings.email_enabled):
             # no registration or reset code leaves this instance; visible, as an intended sender-less one must be
             startup_log.error(json.dumps({'event': 'email_sender_off', 'site': settings.site}))
+        if live is not None:
+            started['tasks'].append(asyncio.create_task(live.run()))
         if not settings.worker_enabled:
             return
         if settings.ai_worker:
@@ -442,6 +447,8 @@ def create_app(settings=None, store=None, orc=None):
         if terminal_http['client'] is not None and hasattr(terminal_http['client'], 'aclose'):
             await terminal_http['client'].aclose()
         await radar.aclose()                          # EXEC-RADAR R6 (QA 2026-11-14): its client too
+        if live is not None:
+            await live.aclose()
         await overview.aclose()
         await sector.aclose()
         await corp_actions.aclose()
@@ -936,6 +943,9 @@ def create_app(settings=None, store=None, orc=None):
     @app.post('/api/terminal/v1/{path:path}')
     async def terminal_write(path: str, request: Request, p: Principal = Depends(terminal_write_gate)):
         return await forward_terminal('POST', path, request, p)
+
+    # EXEC-IDX-REDIS-PILOT tahap 1: /api/v1/live/bars, the chart's live last bar (terminal.dataset:live, lab: the beta only)
+    live_prices.routes(app, auth, live)
 
     # EDGE backtest (CONTRACT.md section 9): /api/v1/backtests... with this session (writes with CSRF, as /api/v1/runs)
     # EXEC-MU-ACCOUNTS Phase 1: every router takes routes(app, auth) (auth.principal, auth.writer, auth.need, auth.admin)
