@@ -1,7 +1,7 @@
 // UD186 (the user 2026-12-10): the reference line of the listed Flow indicators (data/refLine.ts), against values by hand:
 // the Average of the last n values and the rolling Percentile, each reading the candle and the ones before it only.
 import { describe, expect, it } from 'vitest';
-import { CONTRAST, addRefLines, aboveLine, mixPalettes, percentileOfLast, refOf, refOutputs } from '../../src/data/refLine';
+import { CONTRAST, CONTRAST_GREY, addRefLines, aboveLine, percentileOfLast, refOf, refOutputs } from '../../src/data/refLine';
 import { plotKeyOf } from '../../src/data/plotKey';
 import { FLOW_REG } from '../../src/app/flowIndicators';
 
@@ -23,12 +23,12 @@ describe('reference line', () => {
     expect(percentileOfLast(x, 3, 50).slice(4, 8)).toEqual([null, null, null, 6]);
   });
   it('above the line, and the lines added to each drawn series; a later value never moves an earlier line', () => {
-    expect(aboveLine([1, 5, null, 3], [2, 2, 2, null])).toEqual([0, 1, null, null]);
+    expect(aboveLine([1, 5, null, 3], [2, 2, 2, null])).toEqual([0, 1, null, 0]);   // UD188: before its line a value is not above it
     const o: any = { buy:[1, 2, 3, 4, 10], sell:[4, 3, 2, 1, 1] };
     addRefLines(o, { ref:'avg', ref_avg:2 }, ['buy', 'sell']);
     expect(o.buy_ref).toEqual([null, 1.5, 2.5, 3.5, 7]);
-    expect(o.buy_hit).toEqual([null, 1, 1, 1, 1]);
-    expect(o.sell_hit).toEqual([null, 0, 0, 0, 0]);
+    expect(o.buy_hit).toEqual([0, 1, 1, 1, 1]);
+    expect(o.sell_hit).toEqual([0, 0, 0, 0, 0]);
     const p: any = { buy:[1, 2, 3, 4, 1000] }; addRefLines(p, { ref:'pctl', ref_window:3, ref_pct:90 }, ['buy']);
     const q: any = { buy:[1, 2, 3, 4, 10] }; addRefLines(q, { ref:'pctl', ref_window:3, ref_pct:90 }, ['buy']);
     expect(p.buy_ref.slice(0, 4)).toEqual(q.buy_ref.slice(0, 4));
@@ -73,23 +73,20 @@ describe('the 28 indicators of UD186', () => {
     expect(n.some(x => x.mirror || x.lineInk)).toBe(false);
     expect(n.find(x => x.k === 'buy_ref').hidden).toBe(true);
   });
-  it('the contrast: Bar Y line colour then orange, Bar N its colours then orange, a line grey then orange', () => {
+  it('UD188: the contrast is Block Money\'s: grey below the line, orange above, on Bar Y, Bar N and lines alike', () => {
     const p = { ref:'pctl', ref_pct:75, ref_window:10, ref_color:true };
-    const y = refOutputs([{ k:'value', r:'histogram' }], { refKeys:['value'], p, ink:true, fmt })[0];
-    expect([y.paletteFrom, y.palette[1], y.paletteLabels]).toEqual(['value_hit', CONTRAST, ['Bars', 'Above the line']]);
-    const n = refOutputs([{ k:'value', r:'histogram' }], { refKeys:['value'], p, ink:false, fmt })[0];
-    expect([n.palette, n.paletteFixed]).toEqual([['', CONTRAST], true]);
-    const l = refOutputs([{ k:'value', r:'line' }], { refKeys:['value'], p, ink:false, fmt })[0];
-    expect(l.palette).toEqual(['#8f8f8f', CONTRAST]);
+    for (const [o, ink] of [[{ k:'value', r:'histogram' }, true], [{ k:'value', r:'histogram' }, false], [{ k:'value', r:'line' }, false]] as [any, boolean][]) {
+      const x = refOutputs([o], { refKeys:['value'], p, ink, fmt })[0];
+      expect([x.contrast, x.paletteFrom, x.palette, x.paletteLabels, !!x.paletteFixed]).toEqual([true, 'value_hit', [CONTRAST_GREY, CONTRAST], ['Below the line', 'Above the line'], false]);
+    }
     expect(refOutputs([{ k:'value', r:'line' }], { refKeys:['value'], p:{ ...p, ref_color:false }, ink:false, fmt })[0].paletteFrom).toBeUndefined();
   });
-  it('CHK1210-A4-1: a contrast over a palette (FL34 STD band) keeps the band colours and marks the candles above in orange', () => {
+  it('UD188: over FL34\'s STD band the contrast takes the bars too (the band colours give way)', () => {
     const band = ['#089981', '#f23645', '#9fd5cb', '#f8b2b8'];
-    const outs = refOutputs([{ k:'value', r:'histogram', paletteFrom:'band', palette:band }, { k:'band', r:'state' }], { refKeys:['value'], p:{ ref:'avg', ref_avg:2, ref_color:true }, ink:false, fmt });
-    const v = outs.find(x => x.k === 'value');
-    expect([v.paletteFrom, v.palette.length, v.palette[4]]).toEqual(['value_mix', 5, CONTRAST]);
-    const o: any = { value:[1, 1, 5, 1], band:[2, 0, 0, null] }; addRefLines(o, { ref:'avg', ref_avg:2 }, ['value']); mixPalettes(o, outs);
-    expect(o.value_mix).toEqual([2, 0, 4, null]);   // t = 1 at its line (1, not above): its band; t = 2 above (5 > 3): orange; t = 3 no band: no colour
+    const v = refOutputs([{ k:'value', r:'histogram', paletteFrom:'band', palette:band, bandFade:true }, { k:'band', r:'state' }], { refKeys:['value'], p:{ ref:'avg', ref_avg:2, ref_color:true }, ink:false, fmt }).find(x => x.k === 'value');
+    expect([v.paletteFrom, v.palette, v.bandFade]).toEqual(['value_hit', [CONTRAST_GREY, CONTRAST], undefined]);
+    const off = refOutputs([{ k:'value', r:'histogram', paletteFrom:'band', palette:band, bandFade:true }], { refKeys:['value'], p:{ ref:'avg', ref_avg:2 }, ink:false, fmt })[0];
+    expect([off.paletteFrom, off.bandFade]).toEqual(['band', true]);
   });
   it('CHK1210-A4-2: a new label rebuilds the series (Average 20 to Average 7, or to a Percentile)', () => {
     const key = (p: any) => plotKeyOf(refOutputs(bars, { refKeys:['buy', 'sell'], p, ink:true, fmt }));

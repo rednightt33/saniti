@@ -5,7 +5,7 @@
    (ctx.flowRows). Rules of the spreadsheet that need the chart: the default anchor and Broker Inventory's start are the
    first visible candle; "days" are the chart's candles (user 2026-10-30: "2-3 OK"). */
 import { A_MARK } from './autoMark';
-import { REF_SKIP, addRefLines, mixPalettes, refOutputs } from '../data/refLine';
+import { REF_SKIP, addRefLines, refOutputs } from '../data/refLine';
 import { boardIndex, classBrokers, computeFlow, defaultInventoryBrokers, fdParts, investorIndex, loadersTable, type FlowContext, type FlowRows, type InsiderRow, type LoaderRow } from '../calc/flow';
 import { FD_QUADRANTS } from '../data/brokerAgg';
 import { fdPct } from './fdMap';
@@ -649,10 +649,7 @@ export function initFlowIndicators(ctx: Ctx) {
           const pre = filterPrefix(p), w = Math.max(1, Number(p.window) || 1);
           if (pre) for (const k of Object.keys(o)) if (Array.isArray(o[k])) o[k] = o[k].map((v: any, t: number) => v !== null && pre[t + 1] - pre[Math.max(0, t - w + 1)] === 0 ? null : v);
         }
-        if (refKeys.length) {
-          addRefLines(o, p, refKeys);        // UD186: the reference line and the candles above it
-          mixPalettes(o, withRef(outs(plotDefault, p), p));   // CHK1210-A4-1: a contrast laid over a palette (FL34's STD band)
-        }
+        if (refKeys.length) addRefLines(o, p, refKeys);        // UD186: the reference line and the candles above it
         if (r.id !== 'FL23' && !brokerLines) return o;
         const codes = Object.keys(o).filter(k => k !== 'total').slice(0, lineSlots.length), slots: any = { _labels:codes, ...(added.length ? { _auto:added } : {}), ...(keptL.length ? { _kept:keptL } : {}) };
         if (byKey.end) slots._box = loadersTable(context(), q);
