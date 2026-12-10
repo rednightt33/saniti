@@ -21,7 +21,14 @@
    the owner asked a newer one).
    stubApi({ flow: true }) (?flow=1) has flow available, its broker data published through 20 bars before the last
    price bar, and refuses a run that reads the broker files past that day as the worker does (FLOW_DATA_THROUGH, its
-   code, field and message); it runs nothing else that reads them (the stub has no broker data). */
+   code, field and message); it runs nothing else that reads them (the stub has no broker data).
+   stubApi({ intraday: true }) (?intraday=1, EXEC-MULTI-TIMEFRAME F4c) is the plain market with 1h and 4h bars too, as
+   edge-bff lists them to the admin on the beta (catalog.timeframes at the lab stage, F4a), and a plan that combines at
+   most 2 timeframes (limit backtest.max_timeframes). Its intraday bars answer as the live API's (live.ts): a Compute of
+   their own whose condition series are the preview's tracks only, the closes of that timeframe, the preview and the run
+   on that timeframe's bars, the result annualised with its bars per year (core result.ts). A card's own higher
+   timeframe is sent, not read: the stub computes every condition on the run's bars (the as-of reading is the worker's,
+   core frames.ts, tested there). */
 import type { BacktestRequest, BacktestResult, Catalog, JobStatus, SignalsPreviewRequest, Warning } from '../../src/core/contract.ts';
 import type { Ledger, LedgerTrade, ResultInput } from '../../src/core/ledger.ts';
 import { Calc } from '../../src/core/conditions.ts';
@@ -31,6 +38,7 @@ import { sensitivityPlan } from '../../src/core/robustness.ts';
 import { barMap, byTicker, conditionsWithin, leftOut, previewRow, requestConditions, resultCalendar, signalSummary, tickerSignals, track, unlessLeftOut, type Exclusion } from '../../src/core/signals.ts';
 import { MAX_PORTFOLIO_TICKERS, MAX_POSITIONS } from '../../src/core/engine.ts';
 import { Compute, toBars } from '../../src/api/compute.ts';
+import { DAILY, inPeriod } from '../../src/core/timekey.ts';
 import { PUBLISHED_TEXTS } from '../../src/api/texts.ts';
 import { ApiFailure, type BacktestApi, type TickerBars } from '../../src/api/types.ts';
 import { readsFlow } from '../../src/api/request.ts';
@@ -60,9 +68,17 @@ const DATES: string[] = (() => {
   return out;
 })();
 
+/* EXEC-MULTI-TIMEFRAME F4c: the intraday market's bar keys on the exchange's clock (WIB) over the last 120 sessions of
+   DATES: 1h six bars a session, 4h two (the session's halves); the catalog's first and last are UTC times */
+const SESSIONS = DATES.slice(-120);
+const HOURS: Record<string, string[]> = { '1h':['09:00', '10:00', '11:00', '13:30', '14:00', '15:00'], '4h':['09:00', '13:30'] };
+const KEYS: Record<string, string[]> = Object.fromEntries(Object.entries(HOURS).map(([tf, hs]) => [tf, SESSIONS.flatMap(d => hs.map(h => `${d}T${h}`))]));
+const BARS_PER_YEAR: Record<string, number> = Object.fromEntries(Object.entries(HOURS).map(([tf, hs]) => [tf, hs.length * 252]));
+const utcOf = (key: string) => new Date(Date.parse(`${key}:00+07:00`)).toISOString().replace('.000Z', 'Z');
+
 /* smooth waves around a level, a slow drift and a volume burst every 37 bars */
-function bars(ticker: string, k: number): TickerBars {
-  const n = DATES.length, o = new Float64Array(n), h = new Float64Array(n), l = new Float64Array(n), c = new Float64Array(n);
+function bars(ticker: string, k: number, dates: string[] = DATES): TickerBars {
+  const n = dates.length, o = new Float64Array(n), h = new Float64Array(n), l = new Float64Array(n), c = new Float64Array(n);
   const v: (number | null)[] = new Array(n);
   const base = ticker === 'IHSG' ? 6000 : 800 + 350 * k;
   for (let i = 0; i < n; i++) {
@@ -72,7 +88,7 @@ function bars(ticker: string, k: number): TickerBars {
     l[i] = Math.round(Math.min(o[i], c[i]) * (.996 - .004 * (1 + Math.cos(i / 2.9))));
     v[i] = ticker === 'IHSG' ? null : Math.round(1e6 * (1.3 + Math.sin(i / 6 + k)) * (i % 37 === 0 ? 3 : 1));
   }
-  return { ticker, dates:DATES, o, h, l, c, v };
+  return { ticker, dates, o, h, l, c, v };
 }
 /* the catalog's groupings of these stocks, as the worker derives them (catalog.ts groupingsOf): per column, each value
    with its number of stocks in value order (byTicker), and the stocks without a value apart */
@@ -84,10 +100,14 @@ const groupingsOf = (stocks: StockRow[]) => GROUP_KEYS.map((key, k) => {
 });
 /* one market of stocks: its bars, its catalog (flow off unless `flow`; at most 4 enabled conditions per list, so the
    smoke run meets the limit; the portfolio limits are the core's), the stocks it leaves out, and a Calc per ticker;
-   `noBars` are in the catalog without bars */
-function market(stocks: StockRow[], hostile: boolean, flow = false, unserved: StockRow[] = [], noBars: StockRow[] = []) {
+   `noBars` are in the catalog without bars; `intraday`: the 1h and 4h bars of every stock and IHSG too */
+function market(stocks: StockRow[], hostile: boolean, flow = false, unserved: StockRow[] = [], noBars: StockRow[] = [], intraday = false) {
   const withBars = [...stocks, ...unserved], listed = [...withBars, ...noBars];
   const all: Record<string, TickerBars> = Object.fromEntries([...withBars.map(([t], k) => [t, bars(t, k)]), ['IHSG', bars('IHSG', 7)]]);
+  const intra: Record<string, Record<string, TickerBars>> = !intraday ? {} : Object.fromEntries(Object.entries(KEYS).map(([tf, keys]) =>
+    [tf, Object.fromEntries([...withBars.map(([t], k) => [t, bars(t, k, keys)]), ['IHSG', bars('IHSG', 7, keys)]])]));
+  /** the bars of a timeframe, by ticker */
+  const barsOf = (tf: string = DAILY): Record<string, TickerBars> => tf === DAILY ? all : intra[tf] ?? {};
   const catalog: Catalog = {
     schema_version:1, engine_version:'stub', registry_version:REGISTRY_VERSION,
     data_through:DATES[DATES.length - 1], first_date:DATES[0],
@@ -99,6 +119,9 @@ function market(stocks: StockRow[], hostile: boolean, flow = false, unserved: St
     limits:{ max_positions:MAX_POSITIONS, window_bars:{ min:1, max:20 }, monte_carlo_runs:1000, max_portfolio_tickers:MAX_PORTFOLIO_TICKERS,
              max_download_bytes:5e8, max_broker_rows:5e6, timeout_seconds:600, queued_per_owner:2, max_conditions:4, max_flow_series:8 },
     ...grammarCatalog(flow),
+    // as edge-bff lists a lab timeframe to the admin on the beta (app/catalog.py timeframes_kept: its stage beside it)
+    ...(intraday ? { timeframes:Object.entries(KEYS).map(([timeframe, keys]) => ({ timeframe, first:utcOf(keys[0]), last:utcOf(keys[keys.length - 1]),
+      bars_per_year:BARS_PER_YEAR[timeframe], release:'lab' })) as unknown as Catalog['timeframes'] } : {}),
   };
   const calcs = new Map<string, Calc>(), left = new Set(unserved.map(s => s[0]));
   /* a stock the market leaves out: the error the worker gives a stock without price files, or without any value of
@@ -106,11 +129,12 @@ function market(stocks: StockRow[], hostile: boolean, flow = false, unserved: St
   const unservedError = (t: string): Exclusion | null => !all[t]
     ? { ticker:t, code:'DATA_MISSING', field:`${t}.price`, message:`No price file is published for ${t}.` }
     : left.has(t) ? { ticker:t, code:'INDICATOR_OUTPUT_EMPTY', field:'entry.conditions', message:`${t} has no value of the entry conditions on its bars up to the end of the period.` } : null;
-  return { hostile, all, catalog, unservedError,
-           calcOf:(t: string) => { let c = calcs.get(t); if (!c) calcs.set(t, c = new Calc(toBars(all[t]))); return c } };
+  return { hostile, all, barsOf, catalog, unservedError,
+           calcOf:(t: string, tf: string = DAILY) => { const key = `${t}@${tf}`; let c = calcs.get(key); if (!c) calcs.set(key, c = new Calc(toBars(barsOf(tf)[t]))); return c } };
 }
 type Market = ReturnType<typeof market>;
 const PLAIN = market(STOCKS, false), HOSTILE = market(HOSTILE_STOCKS, true), FLOW = market(STOCKS, false, true), WIDE = market(STOCKS, false, false, UNSERVED, NO_BARS);
+const INTRADAY = market(STOCKS, false, false, [], [], true);
 /** the stocks a request runs on: single its ticker; portfolio the picked stocks in ticker order (the worker's order) */
 const requested = (q: BacktestRequest) => q.mode === 'single' ? [q.single!.ticker] : [...q.portfolio!.tickers].sort(byTicker);
 /** the stocks of a request the market runs, and the warning on the ones it leaves out (core/signals.ts leftOut) */
@@ -122,10 +146,20 @@ function runnable(q: BacktestRequest, mk: Market) {
 export const CATALOG = PLAIN.catalog;
 const asOf = (dates: readonly string[], vals: ArrayLike<number>, cal: readonly string[]) => { const m = barMap(dates, cal); return Array.from(m.asof, j => j >= 0 ? vals[j] : null) };
 
+/** the conditions without their own timeframe: the stub reads every condition on the run's bars (a higher timeframe's
+    as-of reading is the worker's, core frames.ts; the core's conditionSeries alone refuses one) */
+const runBars = (list: readonly unknown[] = []) => list.map(c => { const { timeframe: _, ...rest } = c as { timeframe?: string }; return rest }) as never[];
+function onRunBars<Q extends { entry: { conditions: readonly unknown[] } }>(q: Q): Q {
+  const x = q as Q & { exit?: { signals?: { conditions: unknown[] } } };
+  return { ...q, entry:{ ...q.entry, conditions:runBars(q.entry.conditions) },
+    ...(x.exit?.signals ? { exit:{ ...x.exit, signals:{ ...x.exit.signals, conditions:runBars(x.exit.signals.conditions) } } } : {}) };
+}
+
 /* ---- the job: a ledger of one fixed-length trade per entry event, the result by the core ------------------------ */
 const WHY = ['take_profit', 'stop_loss', 'time_exit', 'exit_signal', 'trailing_stop'] as const;
 function ledgerOf(q: BacktestRequest, mk: Market, scale = 1): Ledger {
-  const { all:ALL, calcOf } = mk, { tickers, warning } = runnable(q, mk);
+  // an intraday run (EXEC-MULTI-TIMEFRAME): its timeframe's bars, the ledger with that timeframe's bars per year
+  const tf = q.timeframe ?? DAILY, ALL = mk.barsOf(tf), calcOf = (t: string) => mk.calcOf(t, tf), { tickers, warning } = runnable(q, mk);
   // the calendar: IHSG and every requested stock with bars, run or left out (PF8)
   const dates = resultCalendar(q.period.from, q.period.to, [ALL.IHSG.dates, ...requested(q).filter(t => ALL[t]).map(t => ALL[t].dates)]), n = dates.length;
   const cap0 = q.sizing.capital_idr, slots = q.mode === 'single' ? 1 : q.portfolio!.max_positions;
@@ -133,7 +167,7 @@ function ledgerOf(q: BacktestRequest, mk: Market, scale = 1): Ledger {
   const events: Ledger['events'] = { conditions:[], entries:{}, exits:{}, skipped:[] };
   const trades: LedgerTrade[] = [], per_ticker_signals: Ledger['per_ticker_signals'] = [];
   for (const t of tickers) {
-    const B = ALL[t], m = barMap(B.dates, dates), sig = tickerSignals(calcOf(t), q);
+    const B = ALL[t], m = barMap(B.dates, dates), sig = tickerSignals(calcOf(t), onRunBars(q));
     const entries = track(sig.entry, m);
     events.entries[t] = entries; events.exits[t] = track(sig.exit, m);
     for (const x of [...sig.entryConditions, ...sig.exitConditions]) events.conditions.push({ condition_id:x.id, ticker:t, track:track(x.s, m) });
@@ -165,7 +199,7 @@ function ledgerOf(q: BacktestRequest, mk: Market, scale = 1): Ledger {
   }
   for (let k = 0; k < n; k++) exposure[k] = Math.min(1, exposure[k] / equity[k]);
   const bm = q.mode === 'single' && q.single!.benchmark === 'buy_and_hold' ? q.single!.ticker : 'IHSG';
-  return { dates, equity, exposure, benchmark_close:asOf(ALL[bm].dates, ALL[bm].c, dates) as number[],
+  return { dates, equity, exposure, ...(tf !== DAILY ? { bars_per_year:BARS_PER_YEAR[tf] } : {}), benchmark_close:asOf(ALL[bm].dates, ALL[bm].c, dates) as number[],
     benchmark:{ kind:bm === 'IHSG' ? 'ihsg' : 'buy_and_hold', ticker:bm }, trades, events, per_ticker_signals,
     warnings:[...(warning ? [warning] : []), ...(q.mode === 'portfolio' ? [{ code:'SURVIVORSHIP', message:'Today’s universe; delisted tickers are not included.' }] : []),
       ...(mk.hostile ? [hostileWarning('result')] : [])] };
@@ -189,9 +223,14 @@ export function resultOf(q: BacktestRequest, runs: number, mk: Market = PLAIN): 
   return buildResult(input);
 }
 
-export function stubApi(opts: { hostile?: boolean; flow?: boolean; wide?: boolean; catalogMs?: number; flowMs?: number; barsMs?: number } = {}): BacktestApi {
-  const mk = opts.hostile ? HOSTILE : opts.flow ? FLOW : opts.wide ? WIDE : PLAIN, { all:ALL, catalog:CATALOG, calcOf } = mk;
+export function stubApi(opts: { hostile?: boolean; flow?: boolean; wide?: boolean; intraday?: boolean; catalogMs?: number; flowMs?: number; barsMs?: number } = {}): BacktestApi {
+  const mk = opts.hostile ? HOSTILE : opts.flow ? FLOW : opts.wide ? WIDE : opts.intraday ? INTRADAY : PLAIN, { all:ALL, catalog:CATALOG, calcOf } = mk;
   const compute = new Compute(() => CATALOG);
+  // the intraday market (EXEC-MULTI-TIMEFRAME F4c): a Compute per timeframe as the live API's (live.ts computeOf), the
+  // page's synchronous calls on the one it uses (useTimeframe)
+  const computes = new Map<string, Compute>([[DAILY, compute]]);
+  const computeOf = (tf: string) => { let c = computes.get(tf); if (!c) computes.set(tf, c = new Compute(() => CATALOG, { workerOnly:true })); return c };
+  let active = compute;
   const jobs = new Map<string, { polls: number; request: BacktestRequest; result?: BacktestResult; cancelled?: boolean }>();
   let runs = 0;
   /* an answer after `ms`, as the network's; an aborted call rejects with the AbortError fetch gives. The smoke run reads
@@ -208,24 +247,32 @@ export function stubApi(opts: { hostile?: boolean; flow?: boolean; wide?: boolea
     texts: PUBLISHED_TEXTS,
     catalog: () => later(() => CATALOG, opts.catalogMs ?? 20),   // catalogMs: a catalog that answers late (EXEC-BACKTEST-LOAD)
     // flowMs: the broker data of a flow card arrives that late (EXEC-BACKTEST-LOAD: the chart draws the prices first)
-    bars: (t: string, o: { flow?: boolean } = {}) => later(() => { if (!ALL[t]) throw new ApiFailure(`No price data is published for ${t}.`, 'DATA_MISSING'); if (!compute.has(t)) compute.put(ALL[t]); return compute.get(t)! }, o.flow ? opts.flowMs ?? 20 : opts.barsMs ?? 20),   // barsMs: prices that late (EXEC-BACKTEST-SPIN)
-    ready: c => compute.ready(c),
-    indicatorOutputs: (t, id, p) => compute.indicatorOutputs(t, id, p),
-    conditionSeries: (t, c) => compute.conditionSeries(t, c),
-    tracks: (t, d) => compute.tracks(t, d),
-    tracked: (t, w) => compute.tracked(t, w),
+    bars: (t: string, o: { flow?: boolean; timeframe?: string } = {}) => later(() => {
+      if (o.timeframe && o.timeframe !== DAILY) {
+        const B = mk.barsOf(o.timeframe)[t], c = computeOf(o.timeframe);
+        if (!B) throw new ApiFailure(`No ${o.timeframe} bars are published for ${t}.`, 'DATA_MISSING');
+        if (!c.has(t)) c.put(B); return c.get(t)!;
+      }
+      if (!ALL[t]) throw new ApiFailure(`No price data is published for ${t}.`, 'DATA_MISSING'); if (!compute.has(t)) compute.put(ALL[t]); return compute.get(t)! }, o.flow ? opts.flowMs ?? 20 : opts.barsMs ?? 20),   // barsMs: prices that late (EXEC-BACKTEST-SPIN)
+    useTimeframe: tf => { active = tf === DAILY ? compute : computeOf(tf) },
+    ready: c => active.ready(c),
+    indicatorOutputs: (t, id, p) => active.indicatorOutputs(t, id, p),
+    conditionSeries: (t, c) => active.conditionSeries(t, c),
+    tracks: (t, d) => active.tracks(t, d),
+    tracked: (t, w) => active.tracked(t, w),
     screenerCatalog,
     // the worker's preview (backtest-worker run.ts): the run's exclusions, TICKERS_EXCLUDED, UNIVERSE_EMPTY; Stage D (D6):
     // the detail ticker's tracks, a test card's by the deterministic stand-in (the stub has no grammar: the worker's)
     signalsPreview: (q0: SignalsPreviewRequest, o = {}) => (probe.__previewAsks = (probe.__previewAsks || 0) + 1, later(() => {
       if (probe.__replaceNextPreview) { probe.__replaceNextPreview = false; throw new ApiFailure('A newer signals preview replaced this one.', 'PREVIEW_REPLACED', 409) }
       const isTest = (c: { kind?: string }) => c.kind === 'test';
-      const req = { ...q0, entry:{ ...q0.entry, conditions:q0.entry.conditions.filter(c => !isTest(c as { kind?: string })) } };
+      const tf = q0.timeframe ?? DAILY, B = mk.barsOf(tf);   // an intraday preview reads that timeframe's bars
+      const req = onRunBars({ ...q0, entry:{ ...q0.entry, conditions:q0.entry.conditions.filter(c => !isTest(c as { kind?: string })) } });
       const active = requestConditions(req), excluded: Exclusion[] = [], rows = [];
       for (const t of [...req.tickers].sort(byTicker)) {
         if (mk.hostile && t === XSS('ticker')) { excluded.push({ ticker:t, code:XSS('preview reason code'), message:XSS('preview reason') }); continue }
         const no = mk.unservedError(t); if (no) { excluded.push(no); continue }
-        const row = unlessLeftOut(t, excluded, () => previewRow(calcOf(t), ALL[t].dates, req, req.period.from, req.period.to, active));
+        const row = unlessLeftOut(t, excluded, () => previewRow(calcOf(t, tf), B[t].dates, req, req.period.from, req.period.to, active));
         if (row) rows.push({ ticker:t, ...row });
       }
       // as the worker: with a detail every stock left out is TICKERS_EXCLUDED, not UNIVERSE_EMPTY (run.ts allLeftOut)
@@ -234,7 +281,7 @@ export function stubApi(opts: { hostile?: boolean; flow?: boolean; wide?: boolea
       catch (e) { if (!q0.detail) throw e; left = { code:'TICKERS_EXCLUDED', count:excluded.length, tickers:excluded.map(x => x.ticker), reasons:excluded.map(x => ({ ...x })), message:'Every picked stock was left out of this preview.' } }
       probe.__previewAnswers = (probe.__previewAnswers || 0) + 1;
       return { data_version:'stub', rows, warnings:[...(left ? [left] : []), ...(mk.hostile ? [hostileWarning('preview')] : [])],
-        ...(q0.detail && ALL[q0.detail.ticker] ? { detail:stubDetail(q0, calcOf(q0.detail.ticker), ALL[q0.detail.ticker].dates) } : {}) };
+        ...(q0.detail && B[q0.detail.ticker] ? { detail:stubDetail(q0, calcOf(q0.detail.ticker, tf), B[q0.detail.ticker].dates) } : {}) };
     }, 20, o.signal)),
     submit: req => later(() => {
       const f = CATALOG.flow;
@@ -256,19 +303,23 @@ export function stubApi(opts: { hostile?: boolean; flow?: boolean; wide?: boolea
     }),
     events: (id, t) => later(() => { probe.__events = [...(probe.__events || []), t]; if (mk.hostile && t === 'ACES') throw new ApiFailure(XSS('error message'), 'EVENTS_NOT_FOUND', 404); return servedEvents(jobs.get(id)!.result!, t) }),
     cancel: id => later(() => { const j = jobs.get(id); if (j) j.cancelled = true }),
-    closes: (t, cal) => later(() => asOf(ALL[t].dates, ALL[t].c, cal)),
+    closes: (t, cal, tf) => later(() => { const B = mk.barsOf(tf ?? DAILY)[t]; return asOf(B.dates, B.c, cal) }),
+    // the plan of the intraday market combines at most 2 timeframes (UD179 B); the others have no limit, as the admin
+    ...(opts.intraday ? { limit:(key: string) => key === 'backtest.max_timeframes' ? 2 : undefined } : {}),
   };
 }
 
 /** Stage D (D6): the preview's detail as the worker answers it (run.ts previewDetail), each test card by the stand-in,
     the page's own conditions by the core, the entry and exit combined per bar (window 1, as the worker reads a test) */
 function stubDetail(q: SignalsPreviewRequest, calc: Calc, dates: readonly string[]): PreviewDetail {
-  const t = q.detail!.ticker, first = dates.findIndex(d => d >= q.period.from), lastAt = dates.length - 1 - [...dates].reverse().findIndex(d => d <= q.period.to);
+  // the period's bars: an intraday key of the day `to` is inside (timekey.ts inPeriod, the core's and the worker's rule)
+  const t = q.detail!.ticker, inside = (d: string) => inPeriod(d, q.period.from, q.period.to);
+  const first = dates.findIndex(inside), lastAt = dates.length - 1 - [...dates].reverse().findIndex(inside);
   const none: PreviewDetail = { ticker:t, from:null, to:null, conditions:[], exit_conditions:[], entry:{ on:[], runs:[] }, exit:{ on:[], runs:[] } };
   if (first < 0 || lastAt < first) return none;
   const bar = new Int32Array(dates.length).fill(-1); for (let j = first; j <= lastAt; j++) bar[j] = j - first;
   const m = { bar, first, last:lastAt } as never, C = calc.bars.C as ArrayLike<number>;
-  const series = (list: unknown[], field: string) => (list as { id: string; kind?: string; enabled?: boolean }[]).filter(c => c.enabled !== false)
+  const series = (list: unknown[], field: string) => (runBars(list) as { id: string; kind?: string; enabled?: boolean }[]).filter(c => c.enabled !== false)
     .map((c, k) => ({ id:c.id, s:c.kind === 'test' ? standIn(C) : conditionSeries(calc, c as never, `${field}[${k}]`) }));
   let en: { id: string; s: Uint8Array }[], ex: { id: string; s: Uint8Array }[];
   try { en = series(q.entry.conditions, 'entry.conditions'); ex = series(q.detail!.exit_signals?.conditions ?? [], 'exit.signals.conditions') }

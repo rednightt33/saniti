@@ -1057,14 +1057,20 @@ The rules are in `apps/edge-bff/backtest/CONTRACT.md` section 14; the approvals 
   daily and higher bars (`ihsg_frames`), per stock `prices` (the run's bars), `daily` and `frames`, and `bars_per_year`
   from IHSG's bundle. The download limits count the intraday files as any other (`max_download_bytes`).
 - **Stage 6, edge-bff (section 8).** FACT: `owner_trials` holds the owner's trials of the job's timeframe only
-  (`app/backtest.py timeframe_of`; a trial without a job row is daily). The per-session catalog filter and the
-  `releases.json` stage of the timeframes are stage F4 (OPEN on 2026-12-07).
+  (`app/backtest.py timeframe_of`; a trial without a job row is daily). FACT (F4a, 2026-12-10): the catalog lists only
+  the timeframes the worker accepts from the principal (`app/catalog.py timeframes_kept`), a held-back one with its
+  stage (`release`, lab: the admin on the beta); the plan's `backtest.max_timeframes` goes to the worker as
+  `context.limits.max_timeframes`.
 - **Stage 7, the engine (section 9).** FACT: `engine.ts tickerCalc` builds one Calc over the run's bars and, through
   `frames.ts frameSet`, a Calc per other timeframe a condition reads (the daily one with the broker data), read as of
   (`alignIndex`, `knownKeys`; broker values from the next session's first bar, "2A"). `stats.ts`, `robustness.ts` and
   `result.ts` take the run's bars a year instead of 252.
-- **Stage 8, the page (section 10).** OPEN: the timeframe choice in the builder, the units in the labels and the trade
-  times are stage F4.
+- **Stage 8, the page (section 10).** FACT (F4c, 2026-12-10, `src/timeframes.ts`; CONTRACT.md 14.8): a Timeframe field
+  in step 1 and a timeframe per card (the run's or higher; a broker-reading card Daily, fixed), the plan's cap shown on
+  the choices, the units in the labels ("Max holding (1h bars)", "Bars (1h)") and the bar's time in the trade list. On
+  an intraday run the chart reads the ticker's bars of that timeframe from terminal-api `/bundle` and every lane is the
+  preview's track from the worker, so the as-of reading stays the worker's. Without an intraday timeframe served (every
+  plan today, the live site) the page is the daily page.
 - **Cross-cutting (section 11).** FACT: the look-ahead gate runs the intraday market of
   `tests/lookahead/fixture.ts intradayMarket` (`lookahead.test.ts`, two tests with self-tests); the real-data check for
   one intraday timeframe is stage F5.

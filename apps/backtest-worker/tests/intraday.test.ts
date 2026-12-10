@@ -241,3 +241,20 @@ test('an intraday entry without a bar of the stock at the next time buys at its 
   assert.ok(none.events.skipped.some(x => x.signal_date === own[j] && x.reason === 'no_next_bar'), 'no_next_bar');
   assert.ok(!none.trades.some(x => none.dates[x.entry_bar] > own[j] && day(none.dates[x.entry_bar]) !== day(own[j]) && x.signal_bar === none.dates.indexOf(own[j])), 'not carried to the next session');
 });
+
+test('EXEC-MULTI-TIMEFRAME F4c: a card the pages show on Daily only is one the worker reads on daily or refuses', async () => {
+  // the pages (Screener timeframes.ts, Backtest timeframes.ts) offer no other timeframe for a test with a daily-only
+  // reference (screener core dailyonly.ts); the Backtest worker reads a Flow reference on the daily bars (readsBroker:
+  // flowRefs) and refuses the other daily-only kinds outright (NOT_PER_DAY, the catalog's grammar_refusals)
+  const { DAILY_ONLY, dailyOnlyRef } = await import('../../edge-bff/screener/src/core/dailyonly.ts');
+  const { flowRefs, NOT_PER_DAY } = await import('../src/grammar.ts');
+  for (const kind of Object.keys(DAILY_ONLY)) {
+    const t = { kind: 'value', lhs: { kind, metric: 'X' }, op: 'gt', value: 0 };
+    assert.ok(dailyOnlyRef(t, 'test'), kind);
+    assert.ok(flowRefs(t, 'test').length > 0 || Object.hasOwn(NOT_PER_DAY, kind), `${kind}: the page holds it on Daily, the worker neither reads it on daily nor refuses it`);
+  }
+  for (const kind of Object.keys(NOT_PER_DAY)) assert.ok(Object.hasOwn(DAILY_ONLY, kind), `${kind}: refused by the backtest, so the page keeps it on Daily too`);
+  const plain = { kind: 'value', lhs: { kind: 'indicator', indicator: 'I07', output: 'rsi' }, op: 'gt', value: 70 };
+  assert.equal(dailyOnlyRef(plain, 'test'), null);
+  assert.equal(flowRefs(plain, 'test').length, 0);
+});

@@ -224,7 +224,7 @@ function stat(c: Card): { txt: string; cls: string } {
   if (!s) return { txt: c.type === 'test' ? 'computed on the server' : '—', cls: 'neu' };
   let on = 0, n = 0;
   for (let a = 1; a < t.length; a++) if (inRange(t, a)) { n++; if (s[a]) on++ }
-  return { txt: `${nf(n ? on / n * 100 : 0, 1)}% of days`, cls: 'pos' };
+  return { txt: `${nf(n ? on / n * 100 : 0, 1)}% of ${S.timeframe === 'daily' ? 'days' : 'bars'}`, cls: 'pos' };
 }
 function stratHTML(): string {
   const L = list(), ex = CW.side === 'exit';

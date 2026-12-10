@@ -7,7 +7,7 @@
 import * as L from 'lightweight-charts';
 import type { SignalTrack } from './core/contract.ts';
 import type { Card } from './api/types.ts';
-import { API, DATA, load, loaded } from './env.ts';
+import { API, CAT, DATA, dataTimeframe, load, loaded, useTimeframe } from './env.ts';
 import { $, COLORS, css, esc, nf, OPS, PAL, cls, rp, toast, toastError } from './format.ts';
 import { catOf, condReady, evalCond, needsFlow, opLabel, regName } from './reg.ts';
 import { S } from './state.ts';
@@ -15,6 +15,9 @@ import { renderNav, updateViewbar } from './builder.ts';
 import { TT, ttH } from './results/svg.ts';
 import { needsDetail, previewRequest } from './api/request.ts';
 import { testName } from './grammar.ts';
+import { DAILY, inPeriod } from './core/timekey.ts';
+import { cardTf } from './timeframes.ts';
+import { chartTime, chartTimeOrder } from '../../shared/bar-time.ts';
 import { render as renderCondWin } from './condwin.ts';
 import { spin } from '../../terminal/src/ui/spin.ts';
 import { chartTicker, runTickers } from './picked.ts';
@@ -30,7 +33,9 @@ export interface Sig { series: { c: Card; s: Uint8Array }[]; entry: Uint8Array; 
 /* =====================================================================
    6 · SIGNALS (per ticker): each condition's series + the combined entry
    ===================================================================== */
-export const inRange = (DAYS: string[], i: number) => DAYS[i] >= S.from && DAYS[i] <= S.to;
+/** a bar inside the period: a daily key between the dates, an intraday key on a session between them (timekey.ts
+    inPeriod: every bar of the session `to`; on daily keys the same test as before) */
+export const inRange = (DAYS: string[], i: number) => inPeriod(DAYS[i], S.from, S.to);
 export const signalsFor = (tk: string): Sig => {
   const DAYS = DATA[tk].dates, N = DAYS.length;
   const active = S.conds.filter(c=>c.on && condReady(c));
@@ -66,7 +71,8 @@ export function onBars(track: SignalTrack | undefined, days: string[], dates: st
 }
 /* after a run, while the settings are those of the run: the run's events (entries for every ticker come with the
    result; the condition tracks of a portfolio ticker are read when the chart shows it) */
-const fresh = () => !!S.result && !S.stale && S.result.raw.meta.mode === S.mode;   // the mode switch keeps S.result for one render
+const fresh = () => !!S.result && !S.stale && S.result.raw.meta.mode === S.mode   // the mode switch keeps S.result for one render
+  && (S.result.raw.meta.timeframe ?? DAILY) === S.timeframe;                          // and a run's events are on its own bars
 const fromEvents = (tk: string): Sig | null => {
   const R = S.result, conds = R.ev.cond.get(tk);
   if (!conds) return null;
@@ -83,18 +89,21 @@ const ran = () => fresh() ? runTickers(S.result.raw) : [];
    bars could not be read (a published stock without price files, which a run leaves out with DATA_MISSING, or a
    failed download) is not drawn: its toast is shown once and the chart shows another stock (review PG-1). */
 const failed = new Set<string>();
-const drawable = (tk: string) => !failed.has(tk + '|bars');
+/* the bars and the broker data are of the run's timeframe (env.ts dataTimeframe): a failure on one timeframe (no 5m bar
+   of a stock) leaves the others drawable, and a load asked for the timeframe before never stands for this one */
+const fk = (tk: string, what: string) => `${tk}|${dataTimeframe()}|${what}`;
+const drawable = (tk: string) => !failed.has(fk(tk, 'bars'));
 const eventsNeeded = (tk: string) => ran().includes(tk) && !S.result.ev.cond.has(tk);
 /* EXEC-BACKTEST-LOAD (user 2026-10-27: "Hanya loading chart, kemudian loading indicator yang di bawah"; "Seperti bagian
    terminal"): the chart draws once the ticker's prices (and a run's events) are there; the broker data of a flow card
    follows, and until it is there its lanes and the entry signal say they are loading (flowWait) instead of drawing a
    preview that leaves the flow card out */
 const prepared = (tk: string) => loaded(tk) && (!eventsNeeded(tk) || failed.has(tk + '|events'));
-const flowWait = (tk: string) => needsFlow() && !loaded(tk, true) && !failed.has(tk + '|flow') && !(fresh() && S.result.ev.cond.has(tk));
+const flowWait = (tk: string) => needsFlow() && !loaded(tk, true) && !failed.has(fk(tk, 'flow')) && !(fresh() && S.result.ev.cond.has(tk));
 const preparing = new Set<string>();
 const redrawIf = (tk: string) => { if (S.sigTicker === tk && prepared(tk)) { refreshSignals(); renderCondWin() } };
 function prepare(tk: string) {
-  const key = `${tk}|${eventsNeeded(tk)}`;
+  const key = `${fk(tk, 'bars')}|${eventsNeeded(tk)}`;
   // the bars and events only while they are missing: a redraw that waits for the broker data calls prepare again, and
   // asking (and redrawing on) bars it already has would never stop
   if (!prepared(tk) && !preparing.has(key)) {
@@ -103,12 +112,13 @@ function prepare(tk: string) {
     const ev = eventsNeeded(tk) ? API.events(R.id, tk).then(e => { R.ev.cond.set(tk, new Map(e.conditions.filter(x => x.ticker === tk).map(x => [x.condition_id, x.track]))) },
       e => { failed.add(tk + '|events'); toastError(e.message) }) : Promise.resolve();
     Promise.all([load(tk, false, needsFlow()), ev]).then(() => { preparing.delete(key); redrawIf(tk) },
-      e => { preparing.delete(key); failed.add(tk + '|bars'); toastError(e.message); if (S.sigTicker === tk) refreshSignals() });
+      e => { preparing.delete(key); failed.add(fk(tk, 'bars')); toastError(e.message); if (S.sigTicker === tk) refreshSignals() });
   }
-  if (needsFlow() && !loaded(tk, true) && !preparing.has(tk + '|flow')) {
-    preparing.add(tk + '|flow');
-    load(tk).then(() => load(tk, true)).then(() => { preparing.delete(tk + '|flow'); redrawIf(tk) },
-      e => { preparing.delete(tk + '|flow'); if (loaded(tk)) { failed.add(tk + '|flow'); toastError(e.message); redrawIf(tk) } });
+  const fl = fk(tk, 'flow');
+  if (needsFlow() && !loaded(tk, true) && !preparing.has(fl)) {
+    preparing.add(fl);
+    load(tk).then(() => load(tk, true)).then(() => { preparing.delete(fl); redrawIf(tk) },
+      e => { preparing.delete(fl); if (loaded(tk)) { failed.add(fl); toastError(e.message); redrawIf(tk) } });
   }
 }
 
@@ -165,6 +175,9 @@ export const themeChart = () => {
 let lastSig: Sig | null = null;
 export const getLastSig = () => lastSig;
 export const refreshSignals = () => {
+  // EXEC-MULTI-TIMEFRAME F4c: the chart draws the bars the run trades on (env.ts useTimeframe), with the hours on an
+  // intraday axis
+  if (dataTimeframe() !== S.timeframe) { useTimeframe(S.timeframe); pc.applyOptions({ timeScale:{ timeVisible:S.timeframe !== DAILY } }) }
   // the chart shows one of the stocks the settings run on, on every change of mode, picked stocks and run (review: a
   // ticker left over from single mode was asked from the run's events)
   const U = universe(), shown = U.filter(drawable), tk = S.sigTicker = chartTicker(S.sigTicker, shown, ran());
@@ -179,16 +192,17 @@ export const refreshSignals = () => {
   // Stage D (D6): a test card waits for the worker's tracks (the preview's detail), a flow card for the broker data
   const swait = !detailReady(tk), wait = fwait || swait;
   const D = DATA[tk], DAYS = D.dates, N = DAYS.length, sig = chartSignals(tk); lastSig = wait ? null : sig;   // the signal count waits too
-  const pending = (c: Card) => (fwait && catOf(c).group === 'flow' && c.type !== 'test') || (swait && c.type === 'test');
+  // on an intraday run every card is the worker's (request.ts needsDetail)
+  const pending = (c: Card) => (fwait && catOf(c).group === 'flow' && c.type !== 'test') || (swait && (c.type === 'test' || S.timeframe !== DAILY));
   const idx: number[] = []; for(let i=0;i<N;i++) if(inRange(DAYS, i)) idx.push(i);
-  candle.setData(idx.map(i=>({time:DAYS[i], open:D.o[i], high:D.h[i], low:D.l[i], close:D.c[i]})));
+  candle.setData(idx.map(i=>({time:chartTime(DAYS[i]) as L.Time, open:D.o[i], high:D.h[i], low:D.l[i], close:D.c[i]})));
   laneState = {sig, idx, wait};
   // markers (Tahap D, the design): the trades of the last run numbered (the selected one blue) with their exits and
   // returns; without trades, an arrow on each day the entry rule switches on (the conditions are the lanes below)
   const mk: L.SeriesMarker<L.Time>[] = [], R = S.result, TR = R && !S.hidden.__trades ? R.trades.filter(t=>t.tk===tk) : [];
-  if(!TR.length && !S.hidden.__entry && !wait){ for(const i of idx){ if(sig.entry[i] && !sig.entry[i-1]) mk.push({time:DAYS[i], position:'belowBar', color:css('--text'), shape:'arrowUp', size:1}) } }
-  TR.forEach((t, k) => { mk.push({time:R!.days[t.ei], position:'belowBar', color:k===LANES.sel?css('--blue'):PAL.up, shape:'arrowUp', size:1.1, text:String(k+1)}); mk.push({time:R!.days[t.xi], position:'aboveBar', color:t.ret>=0?PAL.up:PAL.dn, shape:'arrowDown', size:1, text:zoomN&&zoomN<=252?(t.ret>=0?'+':'')+nf(t.ret*100,1)+'%':''}) });
-  mk.sort((a,b)=>a.time<b.time?-1:a.time>b.time?1:0);
+  if(!TR.length && !S.hidden.__entry && !wait){ for(const i of idx){ if(sig.entry[i] && !sig.entry[i-1]) mk.push({time:chartTime(DAYS[i]) as L.Time, position:'belowBar', color:css('--text'), shape:'arrowUp', size:1}) } }
+  TR.forEach((t, k) => { mk.push({time:chartTime(R!.days[t.ei]) as L.Time, position:'belowBar', color:k===LANES.sel?css('--blue'):PAL.up, shape:'arrowUp', size:1.1, text:String(k+1)}); mk.push({time:chartTime(R!.days[t.xi]) as L.Time, position:'aboveBar', color:t.ret>=0?PAL.up:PAL.dn, shape:'arrowDown', size:1, text:zoomN&&zoomN<=252?(t.ret>=0?'+':'')+nf(t.ret*100,1)+'%':''}) });
+  mk.sort((a,b)=>chartTimeOrder(a.time as string | number, b.time as string | number));
   markers.setMarkers(mk);
   // Tahap D (the design): the conditions are the lanes under the chart (lanes.ts) and the formula bar above it
   // (filterbar.ts); each legacy card keeps how often its condition is true inside the period
@@ -197,7 +211,7 @@ export const refreshSignals = () => {
     const ce = $('cf-'+x.c.id); if(!ce) continue;
     if (pending(x.c)) { ce.textContent = x.c.type === 'test' ? 'waiting for the backtest server…' : 'loading broker data…'; continue }
     let n = 0; for(const i of idx) if(x.s[i]) n++;
-    ce.innerHTML = `true on <b>${n}</b> days (${nf(span ? n/span*100 : 0,1)}%)`;
+    ce.innerHTML = `true on <b>${n}</b> ${S.timeframe===DAILY?'days':'bars'} (${nf(span ? n/span*100 : 0,1)}%)`;
   }
   renderFilterBar(); laneSignals({ dates:DAYS, o:D.o, h:D.h, l:D.l, c:D.c }, idx, sig, tk, { card:pending, entry:wait });
   applyZoom(); drawLanes(); renderNav(); updateViewbar();
@@ -227,7 +241,10 @@ const noChart = () => {
   renderFilterBar(); laneSignals(null);
   applyZoom(); drawLanes(); renderNav(); updateViewbar();
 };
-const applyZoom = () => { const n = laneState ? laneState.idx.length : 0; if(!zoomN || zoomN>=n) pc.timeScale().fitContent(); else pc.timeScale().setVisibleLogicalRange({from:n-zoomN, to:n+3}) };
+/* the zoom choices count sessions (3M = 63); on an intraday chart, the bars of that many sessions (the timeframe's bars a
+   year over 252 sessions: catalog.timeframes bars_per_year) */
+const zoomBars = () => { if (!zoomN || S.timeframe === DAILY) return zoomN; const bpy = CAT.timeframes?.find(t => t.timeframe === S.timeframe)?.bars_per_year; return bpy ? Math.round(zoomN * bpy / 252) : zoomN };
+const applyZoom = () => { const n = laneState ? laneState.idx.length : 0, z = zoomBars(); if(!z || z>=n) pc.timeScale().fitContent(); else pc.timeScale().setVisibleLogicalRange({from:n-z, to:n+3}) };
 /** the signal lanes under the chart on its visible range (lanes.ts; the design's xsLanes) */
 export const drawLanes = () => drawSignalLanes();
 /** the chart's own listeners (the reference wires them at start: zoom buttons, ticker select) */
@@ -238,7 +255,9 @@ export const bindSignals = () => {
 };
 export const bindTicker = () => { $('sigTicker').onchange = (e: Event) => { S.sigTicker = (e.target as HTMLSelectElement).value; refreshSignals() } };
 
-export const condName = (c: Card) => { if(c.type==='test') return testName(c); if(c.type==='reg') return regName(c); const C = catOf(c), lc = c as any; const par = C.params.map(([k])=>lc[k]).join(','); return `${C.label}${par?` (${par})`:''} ${C.noVal?opLabel(c,lc.op):`${OPS[lc.op]||lc.op} ${lc.val}${C.unit&&C.unit!=='Rp B'?C.unit:C.unit?' '+C.unit:''}`}` };
+/** a card's rule in words; EXEC-MULTI-TIMEFRAME F4c: a card on an intraday timeframe names it (timeframes.ts cardTf) */
+export const condName = (c: Card) => { const tf = cardTf(c); if(c.type==='test') return testName(c, tf); const n = condNameOf(c); return tf===DAILY ? n : `${n} · on ${tf} bars` };
+const condNameOf = (c: Card) => { if(c.type==='reg') return regName(c); const C = catOf(c), lc = c as any; const par = C.params.map(([k])=>lc[k]).join(','); return `${C.label}${par?` (${par})`:''} ${C.noVal?opLabel(c,lc.op):`${OPS[lc.op]||lc.op} ${lc.val}${C.unit&&C.unit!=='Rp B'?C.unit:C.unit?' '+C.unit:''}`}` };
 
 /* exit signals: same condition model and catalog as entry (the reference's exitSeries, section 8) */
 export const exitSeries = (tk: string) => { const N = DATA[tk] ? DATA[tk].dates.length : 0, r = new Uint8Array(N), act = S.exitConds.filter(c => c.on && condReady(c)); if(!act.length) return r;

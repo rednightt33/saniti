@@ -6,9 +6,11 @@
    scripts runs, in every view and tooltip), the market with stocks every preview and run leaves out (?wide=1, on a
    phone's width: the limit of 12 stocks, the preview's one-line toast, the view bar's title, a left-out row asks no
    events, a stock without price data picked first, every picked stock left out) and the market with flow (?flow=1:
-   the default end and the server's FLOW_DATA_THROUGH in the toast, the run note and a phone's width). Fails on any console error or page error.
+   the default end and the server's FLOW_DATA_THROUGH in the toast, the run note and a phone's width) and the market with
+   1h and 4h bars (?intraday=1, EXEC-MULTI-TIMEFRAME F4c: the Timeframe field, a card's own timeframe and the plan's cap,
+   the units, a run on 1h bars with every results tab, Daily again). Fails on any console error or page error.
    Usage: npm run smoke (builds dist-smoke first); SMOKE_DEBUG=1 prints each failure's whole message (Playwright's call
-   log); SMOKE_ONLY=<prefix> runs the steps whose name starts with it ("wide:", "hostile:", "flow:"). Uses the
+   log); SMOKE_ONLY=<prefix> runs the steps whose name starts with it ("wide:", "hostile:", "flow:", "intraday:"). Uses the
    preinstalled Playwright; installs no browser. */
 import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
@@ -581,6 +583,100 @@ await at('flow: FLOW_DATA_THROUGH on a phone', async () => {
   const box = await page.evaluate(() => { const b = document.getElementById('toast').getBoundingClientRect(); return { left:b.left, right:b.right, w:b.width } });
   expect(box.left >= 0 && box.right <= 390 && box.w > 195, `the toast ${JSON.stringify(box)} (${msg.length} characters)`);
   await noSideScroll('error toast');
+});
+
+/* ---- EXEC-MULTI-TIMEFRAME F4c: the market with 1h and 4h bars (?intraday=1: edge-bff lists them to the admin on the
+   beta at the lab stage; a plan of at most 2 timeframes). The Timeframe field and its published span, the chart and
+   its lanes on 1h bars, a card's own timeframe and the plan's cap on another, the units in the labels, a run on 1h
+   bars with every results tab, and Daily again ---- */
+await page.close(); await openPage();
+const builderText = () => page.evaluate(() => document.getElementById('builder').textContent);
+// the conditions' names as the filter chips give them (lanes.ts condName: a card on an intraday timeframe names its bars)
+const chipNames = () => page.locator('[data-fc]').evaluateAll(bs => bs.map(b => b.getAttribute('title')));
+await at('intraday: the Timeframe field, its span, the chart and its lanes on 1h bars', async () => {
+  await boot('?intraday=1');
+  await page.click('#rail [data-st="1"]');
+  const base = page.locator('#builder [data-tfbase]');
+  const opts = await base.locator('option').allInnerTexts();
+  expect(JSON.stringify(opts) === '["1h (lab)","4h (lab)","Daily"]', `the Timeframe options ${JSON.stringify(opts)}`);
+  expect(await base.inputValue() === 'daily', `the run starts on ${await base.inputValue()}, not Daily`);
+  expect(!(await builderText()).includes('bars are published from'), 'the published span is shown on Daily');
+  await base.selectOption('1h');
+  await page.waitForFunction(() => /1h bars are published from \d\d \w+ \d{4} to \d\d \w+ \d{4}/.test(document.getElementById('builder').textContent), null, { timeout:3000 });
+  await showChart();
+  // the lanes are drawn from the preview's tracks (on an intraday timeframe a card's series is the worker's only)
+  await page.waitForFunction(() => document.querySelectorAll('#xsig [data-xh]').length >= 3 && !document.querySelector('#xsig .xs-wait'), null, { timeout:10000 });
+  const names = await chipNames();
+  expect(names.length >= 3 && names.filter(n => !/Flow|flow|Broker/.test(n)).every(n => /on 1h bars/.test(n)), `the conditions' names on 1h: ${JSON.stringify(names)}`);
+});
+/* the template's flow cards read the broker data, published per session: Daily, fixed (a pill, no choice). With them the
+   run combines 1h and Daily, the plan's 2 (UD180 A: Daily counts, the worker's own count, validate.ts): 4h is held back
+   with the reason until they are removed */
+await at('intraday: a card on 4h, the plan\'s cap on another, the units', async () => {
+  await page.click('#rail [data-st="2"]');
+  const fixed = page.locator('#builder .cond .ctf-fixed');
+  expect(await fixed.count() === 2 && (await fixed.allInnerTexts()).every(t => t === 'Daily'), `the flow cards' timeframe: ${JSON.stringify(await fixed.allInnerTexts())}`);
+  const sels = page.locator('#builder .cond select.ctf');
+  const held = await sels.nth(0).locator('option').allInnerTexts();
+  expect(JSON.stringify(held) === `["1h (lab)","4h (lab) · over your plan's 2 timeframes","Daily"]` && await sels.nth(0).locator('option[value="4h"]').isDisabled(), `a card's choices with the flow cards: ${JSON.stringify(held)}`);
+  for (let k = 0; k < 2; k++) { await page.locator('#builder .cond:has(.ctf-fixed) [data-del]').first().click(); await page.waitForTimeout(100) }
+  expect(await fixed.count() === 0, 'a flow card is left');
+  expect(await sels.count() >= 2, `${await sels.count()} card timeframe choices (the template has at least two price cards)`);
+  const first = sels.nth(0);
+  expect(JSON.stringify(await first.locator('option').allInnerTexts()) === '["1h (lab)","4h (lab)","Daily"]', `a card's choices ${JSON.stringify(await first.locator('option').allInnerTexts())}`);
+  await first.selectOption('4h');
+  // 1h and 4h are the plan's 2: Daily on another card would be a third
+  const daily = page.locator('#builder .cond select.ctf').nth(1).locator('option[value="daily"]');
+  expect(await daily.isDisabled(), 'Daily is not disabled on a second card at the plan\'s cap');
+  expect((await daily.innerText()).includes("over your plan's 2 timeframes"), `the disabled choice says ${await daily.innerText()}`);
+  expect(!(await page.locator('#builder .cond select.ctf').nth(1).locator('option[value="4h"]').isDisabled()), '4h is disabled on a second card (no new timeframe)');
+  const names = await chipNames();
+  expect(names.filter(n => /on 4h bars/.test(n)).length === 1 && names.filter(n => /on 1h bars/.test(n)).length === names.length - 1, `the conditions' names: ${JSON.stringify(names)}`);
+  await showChart();
+  await page.waitForFunction(() => document.querySelectorAll('#xsig [data-xh]').length >= 3 && !document.querySelector('#xsig .xs-wait'), null, { timeout:10000 });
+  await page.click('#rail [data-st="3"]');
+  expect((await builderText()).includes('Max holding (1h bars)'), 'the holding limit is not in 1h bars');
+});
+await at('intraday: a run on 1h bars and every results tab', async () => {
+  await runAndWait();
+  const sub = await text('#resCard .card-h .sub');
+  expect(/1h bars/.test(sub), `the results header: ${sub}`);
+  const kpis = await page.locator('#resCard .kpis').innerText();
+  expect(/Avg hold [\d,.]+ bars/.test(kpis), `the holding period is not in bars: ${kpis.replace(/\n/g, ' | ')}`);
+  for (const tab of ['overview', 'returns', 'trades', 'risk', 'robust', 'list']) {
+    await page.click(`#rtabs [data-tab="${tab}"]`);
+    await page.waitForSelector(`#rtabs [data-tab="${tab}"].on`, { timeout:3000 });
+    const body = await text('#resCard');
+    expect(!/NaN|undefined|Infinity/.test(body), `the ${tab} tab shows NaN, undefined or Infinity`);
+    if (tab === 'overview') { const add = page.locator('#cmpAdd'); if (await add.count()) { await add.selectOption('IHSG'); await page.waitForTimeout(300) } }
+    if (tab === 'risk') expect(/Best bar/.test(body) && /1h series, annualised with 1512 bars a year/.test(body), 'the risk tab does not count 1h bars');
+    if (tab === 'list') {
+      const heads = await page.locator('.trtbl th').allInnerTexts();
+      expect(heads.some(h => /^Bars/.test(h)) && !heads.some(h => /^Days/.test(h)) && heads.some(h => /^Entry time/.test(h)), `the trade list's columns ${JSON.stringify(heads)}`);
+      const cell = await page.locator('.trtbl tbody tr').first().locator('td').nth(1).innerText();
+      expect(/^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(cell), `the entry time of a trade: ${cell}`);
+    }
+  }
+});
+await at('intraday: Daily again drops the card\'s own timeframe and the bars', async () => {
+  await page.click('#rail [data-st="1"]');
+  await page.locator('#builder [data-tfbase]').selectOption('daily');
+  expect(!(await builderText()).includes('bars are published from'), 'the published span stays on Daily');
+  await page.click('#rail [data-st="2"]');
+  const own = await page.locator('#builder .cond select.ctf').evaluateAll(ss => ss.map(s => s.value));
+  expect(own.every(v => v === 'daily'), `the cards' timeframes on Daily: ${JSON.stringify(own)}`);
+  await page.click('#rail [data-st="3"]');
+  expect((await builderText()).includes('Max holding (days)'), 'the holding limit is not in days');
+  expect((await chipNames()).every(n => !/ on \w+ bars/.test(n)), `the conditions' names on Daily: ${JSON.stringify(await chipNames())}`);
+  await showChart();
+  await page.click('#viewSeg [data-v="signals"]');   // the run opened the results view; the lanes are the signals view's
+  await page.waitForFunction(() => document.querySelectorAll('#xsig [data-xh]').length >= 3 && !document.querySelector('#xsig .xs-wait'), null, { timeout:10000 });
+  await runAndWait();
+  expect(!/bars/.test(await text('#resCard .card-h .sub')), `the results header on Daily: ${await text('#resCard .card-h .sub')}`);
+  await page.click('#rtabs [data-tab="list"]');
+  const heads = await page.locator('.trtbl th').allInnerTexts();
+  expect(heads.some(h => /^Days/.test(h)) && heads.some(h => /^Entry date/.test(h)), `the trade list on Daily: ${JSON.stringify(heads)}`);
+  expect(/Avg hold [\d,.]+ d/.test(await page.locator('#resCard .kpis').innerText()), 'the holding period on Daily is not in days');
 });
 
 /* ---- EXEC-BACKTEST-LOAD (user 2026-10-27: "menu-menu itu ... bisa ready langsung ketika user buka"): a catalog that

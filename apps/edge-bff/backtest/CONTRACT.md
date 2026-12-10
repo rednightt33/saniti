@@ -1185,10 +1185,44 @@ not thinned; it is thinned for the charts only when a timeframe's history would 
 carried part).
 
 **14.6 Catalog and access (sections 8, 9).** `GET /v1/catalog` lists `timeframes` `[{timeframe, first, last,
-bars_per_year}]` from IHSG's manifest, shortest first. Leaving out of a session's catalog the timeframes its plan does
-not hold (allow `timeframe`) and those at the lab stage on the live site (`releases.json` kind `timeframe`) is edge-bff's
-part of stage F4, not built on 2026-12-07; until then the worker's `CAPABILITY_REQUIRED` holds the line. terminal-api's `/manifest` names
-the intraday timeframes (`intraday`), or `{locked, capability}` for an account without `terminal.dataset:intraday`.
+bars_per_year}]` from IHSG's manifest, shortest first. edge-bff keeps in a session's catalog only the timeframes the
+worker accepts from that principal (F4a, 2026-12-10, `app/catalog.py timeframes_kept`: the worker's allow `timeframe`,
+`'*'` or a list of ids); an entry it keeps that is not released carries its stage as `release` (the admin's lab
+timeframes on the beta, which the page names "1h (lab)"). A timeframe is not listed in `releases.json`, so it is lab:
+the live site lists none. The worker's `CAPABILITY_REQUIRED` still refuses a request that names one anyway. The plan's
+cap on the timeframes one backtest combines is `access.limits` `backtest.max_timeframes` (UD179 B, UD180 A), sent to the
+worker as `context.limits.max_timeframes` (`LIMIT_EXCEEDED`, core `tflimit.ts`). terminal-api's `/manifest` names the
+intraday timeframes (`intraday`), or `{locked, capability}` for an account without `terminal.dataset:intraday`.
+
+**14.8 The page (F4c, 2026-12-10; `src/timeframes.ts`).** While the catalog lists no intraday timeframe and the
+strategy reads none (every plan today, and the live site), the page is the daily page: no Timeframe field, no choice on a
+card, its labels in days, its requests without `timeframe` (the page's vitest suite and the daily smoke steps are
+unchanged; `tests/timeframes.test.ts`). Otherwise:
+- step 1 has a Timeframe field (the run's bars) with the span its bars are published for (`timeframes[].first`, `last`);
+  each card has its timeframe in its head, the run's or a higher one, sent as the condition's `timeframe` only when
+  higher (`request.ts wire`). A card that reads the broker data or another daily-only reference shows Daily, fixed,
+  with the reason (`screener/src/core/dailyonly.ts`, one source with the worker's refusals: `backtest-worker/tests/
+  intraday.test.ts` holds the two lists equal). A new run timeframe drops a card's own timeframe that is not above it;
+- the plan's cap: a choice that would pass `backtest.max_timeframes` is shown disabled with the reason ("over your plan's
+  N timeframes"), and adding, switching on or applying a template that passes it is refused with the same words
+  (`reg.ts withinLimit`), counted as the worker counts (core `tflimit.ts`: Daily counts, a switched-off card too, a
+  broker-reading card as Daily);
+- the chart of an intraday run shows that ticker's bars of the run's timeframe (`/bundle {ticker, datasets: [], packs:
+  true, timeframe}`, `live.ts intradayOf`; the times on the exchange's clock, `shared/bar-time.ts`), and every lane is
+  the preview's track from the worker (a `Compute` with `workerOnly`): the as-of reading of a card's higher timeframe is
+  the worker's (`frames.ts`), never the page's. The page holds one timeframe's bars at a time (`env.ts useTimeframe`: a
+  switch drops the other's and a late answer of the old one is dropped). No broker data is loaded for an intraday run;
+- labels name their unit: "Max holding (1h bars)", the entry window in 1h bars, a card's length "Bars (1h)" (a Flow
+  card keeps sessions); the results header "· 1h bars"; the trade list's Bars and the bar's time ("2026-12-08 10:00",
+  `format.ts keyText`; the CSV keeps the keys, columns `entry_bar`, `exit_bar`, `bars`); Risk's per-bar rows (Best bar,
+  VaR 95% (1 bar)) and the bars a year that annualise; the comparison lines read the ticker's closes of that timeframe;
+- the default end (`publishedThrough`) is the earliest of the data's last day, the broker data's (a run with Flow cards)
+  and the last session of the run's timeframe.
+Measured 2026-12-10 (`PAGE_PERFORMANCE.md` rule 5; the smoke build, Chromium in the container, 8,400 5m bars per stock,
+above the about five months published): Daily to 5m with the chart and lanes drawn 138 ms the first time, 76 ms again;
+zoom 81-98 ms; a results tab 68-203 ms (Returns 203, Overview 157; on Daily 152 and 112-117 ms already, ERRORS M631).
+Smoke: `tests/smoke/smoke.mjs` steps "intraday:" on `?intraday=1` (1h and 4h bars at the lab stage, a plan of 2
+timeframes; in CI, `backtest-page-smoke.yml`).
 
 **14.7 Look-ahead gate (section 13).** `apps/backtest-worker/tests/lookahead.test.ts` runs a synthetic intraday market
 (1h bars, the 4h and daily bars they aggregate to, a stock that misses sessions, broker rows per session): every bar of
