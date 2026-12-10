@@ -19925,6 +19925,16 @@ klien sama dengan sumber. Riset (sub-agen, sumber publik, belum diverifikasi huk
 scraping dan redistribusi (§3, §12); BEI menyebut data ≤ 10 menit sebagai real-time (hanya untuk pengguna login, lewat
 lisensi display dari redistributor resmi). Usulan dan pertanyaan ke user: jawaban chat 2026-12-10; belum disetujui.
 
+**Keputusan user 2026-12-10 (lanjutan):** "tidak apa-apa untuk kondisi live kita pakai sumber data yang sama, tapi sekarang
+kita deploy dulu di bagian beta untuk pengecekan. Berarti hanya tahap 1 dan tahap 2" (sumber TradingView tetap untuk live,
+risiko ketentuan TradingView dan lisensi BEI disampaikan dan diterima user; tahap 1 = beta, tahap 2 = live). Usulan data
+intraday: "ketika bursa sudah tutup, ya sudah. Datanya di write off aja dengan data yang akan di tarik di cron ... untuk data
+historical kita tetap pakai data yang ada di storage, tapi kalau intraday atau jam bursa, pakai redis. Wdyt?" Konteks
+dibaca: `idx-intraday-cron` 17:30 WIB Sen-Jum (5m, 15m, 1h, 4h ke `price_stock_idx_intraday`), terminal-publisher 19:00 dan
+19:30 WIB (file intraday Terminal). Saran agen (belum disetujui): serah-terima menurut data, bukan jam (Redis hanya mengisi
+candle sesudah candle terbaru yang sudah ada di file Terminal); Redis tidak pernah menulis ke Postgres; perbandingan harian
+Redis vs baris cron. Pertanyaan terbuka di chat 2026-12-10: apakah perbaikan tahap 0 masuk tahap 1; timeframe di beta.
+
 **Jalur tampilan (permintaan user 2026-12-10: "siapkan jalur bagaimana data harga yang di-ready secara real time ini
 nantinya bisa terdisplay di data baik di live dan di main. Disiapkan dulu saja jalurnya").** Usulan, belum dibangun
 (UD174): worker → Redis (jaringan privat, tanpa domain publik) → terminal-api (pemilik akses data: rute baca candle
