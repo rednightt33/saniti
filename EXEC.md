@@ -16885,6 +16885,8 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD185 | The user 2026-12-09: "Saya mau menambahkan panel sebelah kanan [Institutional vs Retail, FL34] ... propose dalam satu HTML, 2 tab ... panel kanan ... expandable" and "tambahkan satu indikator FL ... ketika ada satu investor group atau broker atau broker group membeli atau menjual, maka ada bubble di candle ... filter ... settings ... apa yang harus di display pertama kali ... research dan benchmark". Proposed in one HTML (BBRI data of dev, read-only; the beta's Terminal seen signed in as the admin): (1) a right-panel section Institutional vs Retail (the FL34 score for 1D/5D/20D/Custom, a meter, the two groups' nets, 20 sessions of institutional − retail, the top 3 of each group); (2) its window (cards, daily nets with price and the FL34 line, the groups' brokers); (3) a new Flow indicator Group Activity Bubbles (benchmark: bubbles are common in order-flow tools and TradingView but estimated from volume; driven by real broker identity they are rare), a bubble under the candle for a net buy and over it for a net sell, sized by the day's net, shown when the day is in the top 20% of the group's own 120 sessions; settings Who (investor type, broker class, brokers incl. the 3 + 2 rule), Measure, Show when, History, Side, Board, Size, Label; default on first add: Foreign investors, all brokers, Net, top 20%. Asked: the section and window as drawn, the indicator's default (A Foreign, B a class, C 3 + 2), the threshold. The user 2026-12-10: "coba minta panel kanan 10 opsi, jendela expand 10 ops dan indikator gelembung 10 opsi, masing2 dalam 1 HTML terpisah": three HTML files, same data, ten options each: right panel P1-P10 (full, compact strip, tug of war, four classes, period tiles, score line, quadrant, broker breadth, group average prices, broker list; suggested P1 or P3), window W1-W10 (dashboard, stacked panes, cumulative, 120-day quadrant, broker x day heatmap, daily ledger, class composition, period matrix, regimes, group average prices; suggested W2 or W1), bubbles B1-B10 (classic, at the group's average price, two groups opposite, coloured brokers with codes, composition donut, half buy | half sell, lanes under the chart, column highlight, accumulation runs, broker count; suggested B1 as default, B4 and B7 as presets). Asked: one option (or a combination) per file, and the threshold. The user 2026-12-10 decided (recorded, not built: "Catat jangan execute dulu"): "B8 dan B1 (dengan toggle)": the indicator draws B1 bubbles or the B8 column highlight, switched by a style toggle in its settings; "Kemudian W1": the window is W1 (period cards, combined chart, both groups' broker tables); "Untuk panel yang kanan bisa buat rolling saja spt F6 dan SS terlampir" (read as P6; the screenshot a histogram green above zero, red below): the panel section is a rolling FL34 histogram, ten variants R1-R10 sent in one HTML before the user decides (suggested R2 or R7). The user 2026-12-10 then chose the panel: R1 and R8, "yang di show sama seperti broker inventory jadi semakin zoom out maka akan semakin lebar" (the bars cover the sessions visible on the chart, as Broker Inventory's period follows the visible range); two controls: rolling window 20D | 40D | 60D, and display Rolling (R1) | STD (R8, the ±1 sd band, bars outside it solid); and "Boleh tambahkan juga R8 di indikator existing FL34?" (FL34 is released, catalog/releases.json). Asked back 2026-12-10: the sd of the band over the visible range (moves with the zoom, drawing only) or over a fixed trailing number of sessions (each day's band uses only earlier days, an output the look-ahead gate tests). The user 2026-12-10 answered "B": the ±1 sd band (the panel's STD display and FL34) uses the sessions before each day (trailing, proposed 120), never the visible range. The bubbles: "Indikator gelembung ini mendeteksi ... dari selected filter, seberapa besar mereka net buy dan net sell in LOT. Kalau besar maka makin besar": the measure is net lots (not Rp), the bubble size grows with it. Asked back the same day what the 20% threshold is for (BBRI, Foreign: a net in lots on all 120 of 120 sessions, 5,206 to 4,371,690 lots, median 392,978; the top-20% rule leaves 20 bubbles): keep it, a bubble every day, a minimum in lots, or the N largest of the visible range. The user 2026-12-10: "Untuk indikator FL yang ada STD, di drop down setting ada opsi saja mau untuk atur rolling STDnya mau berapa hari": FL34's settings gain the number of sessions the sd band looks back (default 120, trailing). "Untuk indikator gelembung di set saja ... ambang relatif bisa di adjust top X % dan X prev sessions agar saya cek dulu. Minimal lot. Tanpa ambang.": the bubbles' Show when has three choices, Relative (top X% of the previous N sessions, both adjustable; default 20% and 120), Minimum lots (a number the user enters) and No threshold; default Relative. Confirmed back to the user the same day. The user 2026-12-10: "Ok go, bangun di branch dulu": built on the session branch, `9ea9b464` (EXEC-INST-RETAIL; not deployed). FL57's Screener guard: the user 2026-12-10 chose "1" (kept for every group, as built). Open: the beta deploy (the user's go) | 2026-12-09 and 2026-12-10 with context | the right panel and the new FL indicator | before building them |
   | UD186 | The user 2026-12-10 (a table of 28 Flow indicators, columns Bar and Average): "indikator-indikator yang ketika di display, defaultnya di show as line chart ... kalau kolomnya bar Y, saya mau secara default itu di display as a bar chart. In terms of the color of the bar, you can revert to the existing line chart each of indicator display. Kemudian untuk average ini konsepnya sama seperti Alpha block money ... average ini ada dua, bisa pakai percentile dengan pilihan rolling, dan percentile yang bisa dipilih oleh user ... Dan juga bisa pakai average ... di menu setting kita mesti tambahkan option ... average or percentile beserta dengan input parameter ... Plus, apakah user mau contrast color if the price is above certain line ... Feel free to confirm before you proceed. Untuk average line, atau percentile line, warnanya bisa dibuat sedemikian rupa saja"; then "Kalau kolom barnya N, berarti leave as is, biarkan di display dengan chart type seperti sekarang." Bar Y: Share volume, Share transactions, FL01, FL02, FL03, FL06, FL08, FL32, FL40, FL13, FL15, FL16, FL38, FL24, FL48, FL37, FL47, FL46; Bar N (as is): FL33, FL10, FL14, FL25, FL11, FL21, FL41, FL22, FL28, FL34; Average Y for all 28. Asked back 2026-12-10 with context: which indicators "Share volume" and "Share transactions" are (FL03 is "Share · Volume" and is also listed; FL04 "Share · Transactions", FL07 "Share · Market Volume"); a side of Both (two outputs) as bars; the contrast on line indicators (Bar N); the defaults (line off, contrast off, average 20, percentile 40 sessions at 90); "above" = the value above the line; the lines Terminal-only; FL14's existing 10-day average line. The user 2026-12-10 answered: point 1 right (Share volume = FL07, Share transactions = FL04); "kalau batangnya sel, dibuat saja turun ke bawah ... Kalau by ... naik ke arah jam 12 ... sel ke arah jam 6" (Side Both: buy bars up, sell bars down); the line indicators' contrast A "kalau diatas maka orange, tapi kalau dibawah jadi grey saja"; FL14 "go with A" (its 10-day switch replaced by the new Average line, default 10 days); confirmed the settings: reference line Off / Average (days back) / Percentile (percentile and its rolling days) and a contrast switch. Built on the branch (EXEC-FLOW-REFLINE) | 2026-12-10 with context | the bar default and the average / percentile lines of 28 Flow indicators | built on the branch, not deployed |
   | UD187 | ERRORS M637 (check CHK1210 A4-4 and A4-6, 2026-12-10): the contrast colour above a reference line (UD186, the user: "kalau diatas maka orange"). As built: (a) on a Bar N indicator (green and red bars) the orange cannot be changed in the Style tab, while on a Bar Y indicator it is the bar's second colour and can; (b) an indicator whose own bar colour is amber (#f5a623, the second indicator added to a chart gets it) takes red above the line instead of orange, so the two stay apart. (A, recommended) keep both as built; (B) make the Bar N orange a colour of the Style tab too; (C) always orange, even beside an amber bar | 2026-12-10 with context | a Style-tab change of 28 Flow indicators | at the user's choice (nothing waits on it) |
+  | UD188 | EXEC-WORKSPACE-TABS (go 2026-12-10, built on the session branch, `a7088265`): deploy the tabs to the beta, a push of `main` (edge-bff beta; the shared shell files also reach edge-bff-live's next deploy from `live`, where auth/config keeps the tabs off). The live site stays without tabs until the user asks | 2026-12-10 with context | the tabs on the beta | the user's choice |
+  | UD189 | The first check of EXEC-WORKSPACE-TABS (RECHECK.md: the feature `to_check`, M640, M641, M642 `waiting`): run it, with how many agents and which model and effort (AGENTS.md "Findings and fixes", rule 8: the user chooses) | 2026-12-10 with context | the fixes called done | before the tabs reach the live site |
   | UD92 | (answered 2026-11-30: "UD92 OK" for (1)-(4) as recommended: sort by one column, a ticker search ignores the Period, stocks only, a "New" mark; the go for C0 and C1-C4 asked again, separately in the chat) EXEC-CORP-ACTION (2026-11-30): page decisions from the audit: (1) a column-head click sorts by that column only (as the Screener) or adds a level (as the HTML); (2) a ticker search shows all its events whatever the Period, or stays within it; (3) stocks only, or ETFs and funds too (R-LQ45X, XCID); (4) a "New" mark on events first seen in the latest Stockbit round (`first_seen_at`); and the go for C0 (a read-only job on orc-test-runner, an upload) and C1-C4 on the branch and dev | 2026-11-30 with context | EXEC-CORP-ACTION | before C0 |
 - **Carried open parts (AGENTS.md "Findings and fixes", rule 1: a part left open has an owner and a trigger).** From
   the test-out of 2026-11-22 (`wf_c72ae04c-a73`) and its fix round:
@@ -20466,3 +20468,138 @@ batang Bar Y tanpa kontras, layout lama FL14 dengan garis 10 hari terbuka dengan
 warna garis referensi tidak sama dengan garis lain indikator itu, persentil bergulir tanpa sort per candle (60.000 candle:
 2,46 s menjadi 14 ms), tes yang mengunci tabel 28 indikator. Dua pilihan desain ditanyakan ke user: UD187 (warna kontras pada
 Bar N dan di samping batang amber). ERRORS M637, M638.
+
+## EXEC-WORKSPACE-TABS — beberapa halaman sekaligus di satu tab browser EDGE (go user 2026-12-10, bangun di cabang)
+
+**Asal:** `PLAN.md` WORKSPACE-TABS (dipindah ke sini 2026-12-10 bersama go-nya); rencana yang disetujui di bawah tetap
+seperti ditulis di sana.
+
+**Go user 2026-12-10 (verbatim):** "ok, mulai bangun tab, cache logo ikut dikerjakan - bangun dulu di branch". Dibangun di
+cabang sesi `claude/pensive-allen-0q2cn9`; **belum deploy**. Push ke `main` (beta) menunggu konfirmasi user untuk deploy itu
+(AGENTS.md, Deploys); situs live hanya atas permintaan user (LIVE_PROMOTION.md).
+
+### Rencana yang disetujui (dari PLAN.md, 2026-12-10)
+
+**Persetujuan user** (2026-12-10, jawaban atas tujuh pertanyaan di bawah): "ok semua Dan kamu juga mesti assess dari sisi
+seberapa cepat ... Jangan sampai ketika kita implementasi ini, maka navigasi dan lain proses akan menjadi lebih lama."
+Ini persetujuan rencana, bukan "go" pembangunan ke `main`: deploy ke beta tetap menunggu konfirmasi user (AGENTS.md,
+Deploys).
+
+**Permintaan user** (2026-12-10): "kita akan integrasikan ini dan buat aja maksimal 7 tab lah atau 8 tab untuk bisa
+dibuka", "Nanti versi live-nya hilangkan yang saya screenshot terlampir" (tombol "Open ticker or page / Ctrl K" di
+kanan atas), "untuk search bar, kamu bisa refer di bagian terminal ... how the ticker bar should look like, kamu bisa
+ambil kodenya dari situ. Konfirmasi dulu." Desain yang dipilih: opsi 1 "Chrome tabs" (mockup statis
+`edge-tabs-option1-chrome.html`, dikirim di chat; bukan file repo).
+
+**Kondisi `main` sekarang** (inspeksi 2026-12-10, commit `63dcda52e`):
+- Shell menampilkan satu halaman pada satu waktu: `go(path)` mengganti seluruh halaman dan satu iframe
+  `.terminal-frame` per halaman (`apps/edge-bff/static/edge-app.js:3124`, `TerminalPage` dst. di `:1227`). Pindah tab =
+  halaman lama dibuang, halaman baru dimuat dari nol.
+- Halaman lain membuka halaman lain lewat pesan `edge-nav` (`edge-app.js:380-385`; 9 halaman mengirimnya, misalnya
+  Screener "Open in Terminal"); kotak "locked" dan mode contoh membaca satu frame saja (`edge-app.js:398`).
+- Terminal mengambil ticker dari satu kunci bersama `ml.symbol` (tersinkron ke akun, `shared/edge-session.ts:73`;
+  `terminal/src/main.ts:267`); memilih ticker = simpan `ml.symbol` lalu muat ulang halaman (`terminal/src/app/search.ts`,
+  `choose`). Dua tab Terminal dengan ticker berbeda belum bisa tanpa perubahan kecil di Terminal.
+- Pencarian Terminal (`search.ts`, kelas `gp-*` di `terminal/src/styles/terminal.css:587-612`): logo, ticker,
+  nama perusahaan, sektor, pasar, ↑↓/Enter/Esc, "Group by sector", dari daftar instrumen yang dipublikasikan.
+
+**Usulan** (dibangun 2026-12-10, lihat di bawah): strip tab ala Chrome di atas halaman, tiap tab menyimpan halamannya sendiri (frame tidak
+dibuang saat pindah tab), maksimal 8 tab, klik kanan Duplicate / Pin / Refresh / Close, Ctrl/Shift+klik untuk memilih
+beberapa tab, halaman New tab dengan pencarian bergaya Terminal dan "Recently opened". Beta dulu; live hanya atas
+permintaan user (LIVE_PROMOTION.md).
+
+**Keputusan yang disetujui** (2026-12-10, "ok semua"):
+1. Maksimal 8 tab; saat penuh, tombol + menolak dengan pesan.
+2. Perubahan kecil di Terminal (pengecualian atas "Terminal jangan disentuh"): ticker tiap tab dari alamat tab;
+   mengganti ticker di satu tab tidak mengubah tab Terminal lain; tampilan Terminal tidak berubah.
+3. Ticker yang diklik di halaman lain membuka tab baru; bila sudah 8 tab, mengganti tab yang sedang aktif.
+4. 4 tab tetap termuat; sisanya "istirahat" dan dimuat ulang saat diklik.
+5. Tidak ada Ctrl+K di level tab dan tidak ada tombol "Open ticker or page" (beta maupun live); Terminal tetap punya
+   Ctrl+K sendiri.
+6. Daftar tab dan Recently opened disimpan di browser ini saja (kunci baru masuk `shared/edge-session.ts` STORAGE).
+7. Di HP (≤ 720 px) tidak ada tab: tetap satu halaman.
+
+**Pengukuran kecepatan di beta** (2026-12-10, deployment commit `63dcda52e`, Chromium 1440×900, tulis preferensi
+diblokir; skrip di scratchpad sesi, bukan repo). Waktu = klik sampai isi halaman tampil:
+
+| Langkah | Waktu | Request | Unduhan |
+|---|---|---|---|
+| Buka Terminal pertama kali | 2,9–4,9 s | 35 | 3,5 MB |
+| Rail ke Screener | 0,7–6,3 s (6,3 s saat worker Screener belum siap, 503) | 19–37 | 0,4 MB |
+| Kembali ke Terminal | 0,9–1,7 s | 9 | 0,01 MB |
+| Kembali ke Screener | 0,4–1,2 s | 14–26 | 0,04–0,1 MB |
+| Rail ke Radar | 0,75–2,0 s | 26 | 0,27 MB |
+
+- Penyebab terverifikasi: shell membuang iframe halaman lama setiap pindah halaman (`edge-app.js:3124`), jadi
+  kunjungan ulang = halaman dinyalakan dari nol (frame baru tiap langkah, `frameattached`). Data Terminal sendiri sudah
+  tersimpan di IndexedDB berdasarkan sha256 (`terminal/src/data/rack.ts`, 50 MB), jadi kunjungan ulang hanya mengunduh
+  0,01 MB; sisa waktunya menyalakan ulang aplikasi, 9 panggilan API `no-store` dan menggambar ulang grafik.
+- Penyebab terverifikasi kedua: file referensi `ref/logos` di bucket diambil lewat URL presigned yang tanda tangannya
+  baru setiap kali (`X-Amz-Date` berbeda), jadi cache browser tidak pernah kena; 39 KB, 0,55–0,7 s, diunduh ulang oleh
+  tiap halaman yang membacanya.
+- Frame yang disimpan (uji di beta, 4 halaman dimuat: Terminal, Screener, Radar, Overview): pindah antar frame yang
+  tersimpan 15–32 ms (dua frame gambar); `display:none` lalu tampil lagi 103 ms (grafik menghitung ulang ukuran), jadi
+  frame yang disembunyikan memakai `visibility:hidden` dan ukuran tetap. Memori JS 49 MB (Terminal saja) menjadi 71 MB
+  (4 halaman), simpul DOM 6.307 menjadi 14.310.
+- Hal yang wajib dibangun bersama tab: shell saat ini menganggap satu frame (`termFrame()` `edge-app.js:456`, pesan
+  `edge-nav`, kotak locked `:398`); tiap tab memeriksa pengirim pesan per frame. Terminal memeriksa sumbu tiap 300 ms
+  (`terminal/src/app/axis.ts:43`), murah, tetap berjalan saat tersembunyi.
+
+### Yang dibangun (cabang sesi, 2026-12-10, `a7088265`)
+
+- **Modul tab** `apps/edge-bff/shared/workspace-tabs.ts` (dibangun oleh `shared/build-shell.mjs` menjadi
+  `static/edge-workspace.js`, berkas hasil generator dengan pemeriksaan `--check`): model tab (maksimal 8, 4 halaman tetap
+  termuat menurut pemakaian terakhir, tab yang di-pin di depan, Ctrl/Shift+klik memilih beberapa tab, Recently opened 10
+  disimpan, 8 ditampilkan), strip tab, menu klik kanan Duplicate / Pin / Refresh / Close (dengan jumlah bila beberapa tab
+  dipilih), seret untuk mengurutkan, Alt+T tab baru dan Alt+W tutup, halaman New tab dengan pencarian bergaya Terminal
+  (logo, ticker, nama, sektor, pasar; ↑↓/Enter/Esc; daftar instrumen dari file referensi yang sama dengan Terminal) dan
+  kartu halaman. Kunci browser baru `edge-workspace-tabs` (localStorage, jenis `user`, terdaftar di `shared/edge-session.ts`
+  STORAGE; keputusan 6).
+- **Shell** (`static/edge-app.js`, `index.html`, `edge-labels.js` bagian `workspace`, `edge-client.js`): rail membuka
+  halaman di tab aktif, Ctrl/Cmd+klik di tab baru; pesan `edge-nav` dari halaman lain membuka tab baru atau tab yang sudah
+  menampilkan halaman dan ticker yang sama (keputusan 3); alamat browser mengikuti tab aktif (`/terminal?s=BBCA`), Back dan
+  Forward berjalan; halaman yang terkunci atau contohnya tampil di bawah strip; tombol Statistics mengikuti Terminal di tab
+  aktif. Frame tab dibuat di luar `#root` (render shell memuat ulang frame yang src-nya diawali `/`; frame yang dipindah
+  dimuat ulang).
+- **Terminal** (pengecualian keputusan 2): `terminal/src/app/tab.ts` (baru) dan dua baris di `main.ts` dan `search.ts`:
+  ticker tab dari alamatnya (`?s=`), memilih ticker di satu tab tidak mengubah tab Terminal lain, Terminal memberi tahu
+  shell ticker yang tampil (label tab). Tampilan Terminal tidak berubah.
+- **Cache logo** (permintaan "cache logo ikut dikerjakan"; ERRORS M641): `shared/reference-file.ts` (baru) membaca file
+  referensi lewat cache Terminal berdasarkan isinya (IndexedDB `terminal-files`, kunci sha256); `shared/issuer-logos.ts`
+  memakainya, jadi daftar logo diunduh sekali untuk semua halaman dan Terminal, dan setelah 12 jam tidak diunduh lagi bila
+  isinya sama. **Koreksi atas temuan rencana** ("diunduh ulang oleh tiap halaman yang membacanya"): halaman-halaman selain
+  Terminal sudah berbagi daftar logo 12 jam di localStorage (`edge.watchlist.logos`, `issuer-logos.ts` `LOGO_HOURS`), jadi
+  unduhan ganda yang sebenarnya: sekali oleh Terminal (cache-nya sendiri) dan sekali oleh halaman lain, lalu lagi tiap 12 jam
+  walau isinya sama (URL presigned berubah tiap jawaban, cache browser tidak pernah kena).
+- **Saklar situs** (`app/auth_flows.py` `WORKSPACE_TABS_SITES = {beta}`; `auth/config` menjawab `workspace_tabs`): tab hanya
+  di beta. Memindahkan ke live = menambah `live` ke set itu, satu commit atas permintaan user.
+- **CSP shell** (`app/main.py` `SHELL_CSP`): connect-src menambah `https://*.t3.storageapi.dev` (alamat bucket yang sudah
+  dipakai Terminal), agar pencarian New tab bisa membaca file referensi.
+
+**Pilihan pelaksanaan** (rincian di dalam keputusan yang disetujui, dicatat agar bisa ditinjau user): Monitor dan halaman
+Admin di luar tab (strip disembunyikan; halaman tab tetap termuat); pintasan tab hanya Alt+T dan Alt+W (Ctrl+T/Ctrl+W
+milik browser); workspace yang dipulihkan memuat halaman tab aktif saja; tab di HP (≤ 720 px) tidak ada (keputusan 7).
+
+**Bukti (diuji oleh pembuatnya saja; RECHECK.md):**
+- E2E di data beta dengan shell dan Terminal cabang ini dilayani lokal (Chromium 1440×900, tulis preferensi diblokir,
+  2026-12-10): satu tab Terminal; rail di tab aktif; Ctrl+klik tab baru; New tab "bbca" → BBCA baris pertama dengan logonya,
+  Enter → `/terminal?s=BBCA`; pindah antar tab tersimpan 18-32 ms tanpa memuat ulang; dua tab Terminal (BBCA, TLKM), memilih
+  ASII di tab TLKM hanya mengubah tab itu; `edge-nav` dari Screener membuka tab BBRI dan memakai lagi tab BBCA yang sudah
+  ada; menu dan hitungannya; di 8 tab tombol + menolak dengan pesan; Alt+W; paling banyak 4 frame; Monitor menyembunyikan
+  tab dan kembali ke Screener tanpa muat ulang; reload memulihkan tab dan hanya memuat halaman aktif; tidak ada error konsol.
+- Tes: `screener/tests/page/workspace-tabs.test.ts` (model dan pencarian), `terminal/tests/data/tab.test.ts`,
+  `terminal/tests/data/reference_file.test.ts`, `screener/tests/page/logos.test.ts`, dan `tests/test_workspace_tabs_browser.py`
+  (Chromium, konfigurasi beta: rail, Ctrl+klik, halaman tersimpan sama elemennya dan tidak dimuat ulang, pindah tab ≤ 100 ms
+  (PAGE_PERFORMANCE.md), pencarian ticker, dua tab Terminal, batas 8, Alt+W, ≤ 4 frame, reload, HP). Tes tab terkunci
+  (`tests/test_3e_locked_tabs_browser.py`) kini berjalan dua kali: seperti situs live (tanpa tab) dan dengan tab; yang kedua
+  menemukan ERRORS M640 (diperbaiki). `tests/e2e_people.py` `Live`: tanpa tab bila multiuser (situs live), dengan tab untuk
+  konfigurasi beta. Suite browser yang ada, dijalankan dengan tab menyala di konfigurasi beta, menemukan ERRORS M642 (frame
+  halaman lain tertahan di tab Terminal tanpa ticker, query alamat hilang setelah sign-in, daftar ticker dibaca sebelum
+  diketik); diperbaiki.
+
+**Bagian terbuka (pemilik: agen; pemicu masing-masing):**
+- Deploy ke beta: menunggu konfirmasi user (pemicu: jawaban user atas pertanyaan deploy).
+- Situs live: tab tetap mati sampai user memintanya (pemicu: permintaan user; langkah: `live` masuk `WORKSPACE_TABS_SITES`,
+  LIVE_PROMOTION.md §4).
+- Cek pertama oleh agen lain: fitur dan dua perbaikan masuk `verification/records/recheck_ledger.json` (RECHECK.md), menunggu
+  persetujuan user untuk putaran cek.

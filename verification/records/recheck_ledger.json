@@ -20989,6 +20989,107 @@
    "fix_note": "cause not traced",
    "runs_on": "none",
    "author_test": ""
+  },
+  {
+   "key": "feature/workspace-tabs",
+   "execution": "EXEC-WORKSPACE-TABS",
+   "area": "Fitur: tab workspace EDGE (EXEC-WORKSPACE-TABS)",
+   "run": "",
+   "finding_id": "WORKSPACE-TABS",
+   "title": "Workspace tabs in the EDGE shell (beta only): strip, new tab search, Terminal ticker per tab, kept pages",
+   "finding": "Check (EXEC-WORKSPACE-TABS, the user 2026-12-10: \"ok, mulai bangun tab, cache logo ikut dikerjakan - bangun dulu di branch\"; the seven decisions \"ok semua\") that the tabs do what the decisions say and nothing else changes: (1) at most 8 tabs, + refuses with its message, a duplicate stops at the limit; (2) a Terminal tab keeps its own ticker (?s=), a choice in its own search moves only that tab, ml.symbol still written; (3) a ticker asked by another page (edge-nav) opens a new tab or reuses the tab showing it, the active tab when full; (4) at most 4 pages loaded, a kept page is not loaded again (the same element), a restored workspace loads only the active page; (5) no tab-level Ctrl+K and no \"Open ticker or page\" button, the Terminal keeps its own; (6) tabs and Recently opened stored in this browser only (edge-workspace-tabs, cleared on sign-out, another user gets none); (7) no tabs at 720 px or less. Also: the Monitor and the admin page outside the tabs; Back/Forward; locked and example pages under the strip for an account without the page (and a raise or lower of the plan while tabs are open, M640); the live site answers workspace_tabs false and shows the classic shell; the shell CSP change (bucket host in connect-src) opens nothing else; keyboard (Alt+T, Alt+W, arrows in the strip and the menu) and screen-reader roles; light and dark; a switch to a kept tab under 100 ms at the beta's data size (PAGE_PERFORMANCE.md). Run the tests of the touched files and the pages that use the shell.",
+   "errors": [
+    "M640",
+    "M642"
+   ],
+   "fix_commits": [
+    "a7088265"
+   ],
+   "fix_note": "a7088265: shared/workspace-tabs.ts, static/edge-workspace.js, edge-app.js, index.html, edge-labels.js, edge-client.js, auth_flows.py, main.py (SHELL_CSP), terminal/src/app/tab.ts, main.ts, search.ts, tests",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/test_workspace_tabs_browser.py (beta configuration, 3 of 3 runs), tests/test_3e_locked_tabs_browser.py as the live site and with tabs (14 of 14), the browser files the tabs broke (test_admin_page, test_answer_view, test_ask_branch, test_auth_flows, test_backtest: 156 passed), vitest workspace-tabs and logos (28), Terminal suite 1310, an end-to-end run on the beta data with the branch shell (scratchpad ws/e2e.js)",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "",
+   "evidence": "EXEC.md EXEC-WORKSPACE-TABS",
+   "from": "feature"
+  },
+  {
+   "key": "errors/M640",
+   "execution": "EXEC-WORKSPACE-TABS",
+   "area": "Fitur: tab workspace EDGE (EXEC-WORKSPACE-TABS)",
+   "run": "",
+   "finding_id": "M640",
+   "title": "With the tabs, a page opened by a plan raise stayed empty; a press again on a locked tab read nothing",
+   "finding": "ERRORS M640 symptom: with the tabs on and accounts on, after live.subscribe(..., \"paid\") the Backtest and the Screener tab showed no frame (iframe.terminal-frame[src$=\"/backtest-app/\"] not found in 15 s), and a press on the rail's Screener while its locked page showed did not read the session again.",
+   "errors": [
+    "M640"
+   ],
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "Reproduce with the tabs on and accounts on (tests/test_3e_locked_tabs_browser.py with-workspace-tabs): a raise, a lower, a press again; look for any other answer the tabs take from the access.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M640",
+   "open_row": "",
+   "status": "waiting",
+   "from": "fix",
+   "fix_commits": [
+    "a7088265"
+   ],
+   "fix_note": "a7088265: WorkspaceApi.sync() and the shell effect workspace-access; wsRail calls Edge.refresh on a press on the locked page its tab shows",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/test_workspace_tabs_browser.py (beta configuration, 3 of 3 runs), tests/test_3e_locked_tabs_browser.py as the live site and with tabs (14 of 14), the browser files the tabs broke (test_admin_page, test_answer_view, test_ask_branch, test_auth_flows, test_backtest: 156 passed), vitest workspace-tabs and logos (28), Terminal suite 1310, an end-to-end run on the beta data with the branch shell (scratchpad ws/e2e.js)"
+  },
+  {
+   "key": "errors/M641",
+   "execution": "EXEC-WORKSPACE-TABS",
+   "area": "Fitur: tab workspace EDGE (EXEC-WORKSPACE-TABS)",
+   "run": "",
+   "finding_id": "M641",
+   "title": "The issuer logo list downloaded again although its content did not change",
+   "finding": "ERRORS M641 symptom: on the beta (63dcda52) ref/logos (39 KB, 0.55-0.7 s) was downloaded by the Terminal and again by the other pages, and by those pages again every 12 hours, with the same content each time (the presigned URL differs on every answer).",
+   "errors": [
+    "M641"
+   ],
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "On the beta after the deploy: open the Terminal, then Screener, Watchlist and a new tab search, and count the downloads of ref/logos (one per content); a wrong sha256 is refused; the pages that read logos still show them.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M641",
+   "open_row": "",
+   "status": "waiting",
+   "from": "fix",
+   "fix_commits": [
+    "a7088265"
+   ],
+   "fix_note": "a7088265: shared/reference-file.ts reads reference files through the Terminal content cache (IndexedDB terminal-files, by sha256); issuer-logos.ts reads through it",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/test_workspace_tabs_browser.py (beta configuration, 3 of 3 runs), tests/test_3e_locked_tabs_browser.py as the live site and with tabs (14 of 14), the browser files the tabs broke (test_admin_page, test_answer_view, test_ask_branch, test_auth_flows, test_backtest: 156 passed), vitest workspace-tabs and logos (28), Terminal suite 1310, an end-to-end run on the beta data with the branch shell (scratchpad ws/e2e.js)"
+  },
+  {
+   "key": "errors/M642",
+   "execution": "EXEC-WORKSPACE-TABS",
+   "area": "Fitur: tab workspace EDGE (EXEC-WORKSPACE-TABS)",
+   "run": "",
+   "finding_id": "M642",
+   "title": "With the tabs: a Terminal tab without a ticker kept the Backtest page, a sign-in lost the address query, a new tab read tickers unasked",
+   "finding": "ERRORS M642 symptom: tests/test_backtest.py::test_backtest_tab_in_the_browser (the rail's Terminal from the Backtest left the frame on /backtest-app/), tests/test_admin_page.py::test_a_sign_in_through_the_authenticator_code_keeps_the_page_it_was_shown_at (/backtest?run=bt_1 landed on /backtest), tests/test_answer_view.py and tests/test_ask_branch.py (GET /api/terminal/v1/reference/tickers and fixed_income 503 on the Monitor, where the tabs are hidden).",
+   "errors": [
+    "M642"
+   ],
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "Reproduce the three tests with the tabs on (the beta configuration); look for any other value the tabs keep or write from one part of an address.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M642",
+   "open_row": "",
+   "status": "waiting",
+   "from": "fix",
+   "fix_commits": [
+    "a7088265"
+   ],
+   "fix_note": "a7088265: showsTab (page and ticker), appRoute writes the address only when its page or ticker changed, the new tab drawn only while shown and its ticker list read at the first typed search",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/test_workspace_tabs_browser.py (beta configuration, 3 of 3 runs), tests/test_3e_locked_tabs_browser.py as the live site and with tabs (14 of 14), the browser files the tabs broke (test_admin_page, test_answer_view, test_ask_branch, test_auth_flows, test_backtest: 156 passed), vitest workspace-tabs and logos (28), Terminal suite 1310, an end-to-end run on the beta data with the branch shell (scratchpad ws/e2e.js)"
   }
  ]
 }

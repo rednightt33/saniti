@@ -8923,6 +8923,76 @@ in its staleness check.
   pointer test ran; moved by the line diff (+1) in the next commit. The pointer test is the last step before a commit
   that touches a cited file, after every edit.
 
+### M642 — With the workspace tabs, a Terminal tab without a ticker kept the Backtest page, a sign-in lost the address's query, and a new tab read the ticker list unasked (2026-12-10; found by the existing browser suite run with the tabs on, before any deploy; fixed in `a7088265`, on the branch, not deployed; tested by its author only)
+
+- **Symptom:** on the beta configuration (the switch off, the tabs on) three existing browser tests failed:
+  `tests/test_backtest.py::test_backtest_tab_in_the_browser`: after the rail's Terminal from the Backtest the tab read
+  "Terminal" but its frame was still `/backtest-app/` (no `iframe.terminal-frame[src*="/terminal-app/"]` in 30 s);
+  `tests/test_admin_page.py::test_a_sign_in_through_the_authenticator_code_keeps_the_page_it_was_shown_at`: a sign-in at
+  `/backtest?run=bt_1` landed on `/backtest`; `tests/test_answer_view.py` (16 tests) and `tests/test_ask_branch.py` (4):
+  their request watch saw `GET /api/terminal/v1/reference/tickers` and `fixed_income` answered 503 on the Monitor, where
+  the tabs are hidden.
+- **Root cause (verified):**
+  1. A tab's frame was kept when its address named the tab's ticker (`sameTicker`), to keep a Terminal that moved to
+     another ticker in place; the check read only `s`, so for a Terminal tab without a ticker any frame whose address has
+     no `s` (the Backtest's) matched.
+  2. The shell wrote the address of the active tab from its page and ticker alone (`appRoute`), so the rest of an address
+     typed, pasted or kept by a sign-in (authFlow.from, the user's decision "A") was dropped.
+  3. A new tab's page was drawn, and its ticker list read, whenever the active tab was a new tab, also while the tabs were
+     hidden, and before anything was typed: reads that count against the plan's Terminal quota without the user asking
+     (PAGE_PERFORMANCE.md rule 7).
+- **Generalised:** what the tabs keep or write must be compared with what the frame and the address really show (page and
+  ticker, not one of them), and a read that counts against the quota waits for the user's intent; the same applies to any
+  later page that carries a value in its address as the Terminal does.
+- **Solution (`a7088265`, session branch):** `showsTab` keeps a frame only when its current page and ticker are the tab's;
+  `appRoute` writes the address only when the page or the ticker it names changed; a new tab's page is drawn only while
+  the tabs show, and its ticker list is read at the first typed search. `test_backtest_tab_in_the_browser` waits for the
+  Terminal frame the tabs make after the address changes. The 22 tests pass.
+- **Status:** FIXED on the branch (not deployed); tested by its author only (RECHECK.md).
+
+### M641 — The issuer logo list is downloaded again although its content did not change (2026-12-10; found by the WORKSPACE-TABS speed measurement on the beta; fixed in `a7088265`, on the branch, not deployed; tested by its author only)
+
+- **Symptom:** on the beta (deployment of `63dcda52`, 2026-12-10) the reference file `ref/logos` (39 KB, 0.55-0.7 s) was
+  downloaded by the Terminal and again by the other pages (Screener, Watchlist, Backtest, Broker P&L, Corporate Actions),
+  and by those pages again every 12 hours, with the same content each time.
+- **Root cause (verified):** terminal-api answers each reference read with a newly presigned bucket URL (its `X-Amz-Date`
+  differs on every answer), so the browser's HTTP cache never holds it. The Terminal keeps reference files by sha256 in
+  IndexedDB (`terminal/src/data/rack.ts`, store `terminal-files`), but `apps/edge-bff/shared/issuer-logos.ts`, the other
+  pages' reader, fetched the URL directly and kept only the decoded map for 12 hours (`LOGO_HOURS`, localStorage
+  `edge.watchlist.logos`), so it never used the Terminal's copy and downloaded again after each 12 hours.
+- **Generalised:** any page reading a published reference or file by its presigned URL instead of by its announced sha256
+  pays the download again; the files the Terminal and the pages share are the reference files (tickers, logos,
+  fixed_income) and, later, any cross-asset or macro reference file published the same way.
+- **Solution (`a7088265`, session branch, EXEC-WORKSPACE-TABS):** `apps/edge-bff/shared/reference-file.ts` (new) reads a reference
+  file through the Terminal's content cache: the announced sha256 is looked up in `terminal-files` first, the bytes are
+  downloaded only when absent, checked against the sha256 and stored there; `issuer-logos.ts` reads through it (the 12-hour
+  map stays). The new tab's search reads tickers, fixed_income and logos the same way. Tests:
+  `terminal/tests/data/reference_file.test.ts` (the cache shape is the Terminal's, a wrong sha256 is refused),
+  `screener/tests/page/logos.test.ts`.
+- **Status:** FIXED on the branch (not deployed); tested by its author only (RECHECK.md).
+- **Lesson for new data:** a published file is read by its announced sha256 through the shared content cache, never by its
+  presigned URL alone (PAGE_PERFORMANCE.md rule 6).
+
+### M640 — With the workspace tabs, a page opened by a plan raise stayed empty, and a press again on a locked tab read nothing (2026-12-10; found by `tests/test_3e_locked_tabs_browser.py` run with the tabs on, before any deploy; fixed in `a7088265`, on the branch, not deployed; tested by its author only)
+
+- **Symptom:** with the tabs on and accounts on (the switch-on browser harness, `tests/e2e_people.py` `Live`, site beta),
+  three locked-tab tests failed: after `live.subscribe(..., 'paid')` the Backtest and the Screener tab showed no frame
+  (`iframe.terminal-frame[src$="/backtest-app/"]` not found in 15 s), and a press on the rail's Screener while its locked
+  page showed did not read the session again.
+- **Root cause (verified):** the tabs decide which page loads in a frame (`ShellLink.framed`, the account's
+  `<tab>.view`), the pages offered and whether tickers are searched when they draw; when the access changed
+  (`Edge.refresh` from the locked page or a press), the shell drew again but the tabs were not told, so they kept the
+  answers taken before the raise. The rail with the tabs called `workspace.rail`, which does nothing for the page already
+  shown, so the shell's own re-read on a press (`go`, the 3e checker SHELL-2) was skipped.
+- **Generalised:** every answer the tabs take from the account's access (framed pages, offered pages, ticker search) must
+  be read again when the access changes, on any site where accounts and tabs meet (the live site when the tabs move there).
+- **Solution (`a7088265`, session branch):** `WorkspaceApi.sync()` reads them again (frames created or removed, the new tab's page
+  drawn again, the ticker list forgotten when the plan no longer holds the Terminal); the shell calls it when the
+  account's capabilities change (`edge-app.js`, effect `workspace-access`), and a rail press on the locked page its tab
+  shows calls `Edge.refresh` as `go` does (`wsRail`). `tests/test_3e_locked_tabs_browser.py` now runs as the live site runs
+  it (no tabs) and with the tabs: 14 of 14 pass.
+- **Status:** FIXED on the branch (not deployed); tested by its author only (RECHECK.md).
+
 ### M639 — Terminal look check on the lab build fails two phone ink checks (the locked Flow Timeline head, the B7 pill), already on `main` before this round (2026-12-10; open: cause not traced, EXEC-INST-RETAIL Carried open parts)
 
 - **Symptom:** `TERMINAL_BUILD=<lab build> node verification/terminal_api/terminal_look/look_check11.mjs` on the phone
