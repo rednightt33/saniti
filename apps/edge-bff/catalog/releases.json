@@ -120,6 +120,7 @@
     {"kind": "flow_indicator", "id": "FL54", "stage": "lab"},
     {"kind": "flow_indicator", "id": "FL55", "stage": "lab"},
     {"kind": "flow_indicator", "id": "FL56", "stage": "lab"},
+    {"kind": "flow_indicator", "id": "FL57", "stage": "lab"},
     {"kind": "flow_indicator", "id": "fnet", "stage": "released"},
     {"kind": "flow_indicator", "id": "ksei_net", "stage": "released"},
     {"kind": "flow_indicator", "id": "broker", "stage": "released"},

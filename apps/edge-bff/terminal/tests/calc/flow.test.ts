@@ -1,7 +1,7 @@
 // EXEC-TERMINAL-FLOW-IND (user go 2026-10-30): the Flow indicators against hand-computed values, the spreadsheet's own
 // illustrations (FLOW_INDICATORS_SPEC.xlsx, column "Example Illustration") and the conventions of FORMULAS.md.
 import { describe, expect, it } from 'vitest';
-import { above, atLeast, atMost, autoInventoryBrokers, computeFlow, defaultInventoryBrokers, flowDefaults, flowRows, percentile, transactionSize, zscore, type FlowContext } from '../../src/calc/flow';
+import { above, atLeast, atMost, autoInventoryBrokers, computeFlow, pastBand, defaultInventoryBrokers, flowDefaults, flowRows, percentile, transactionSize, zscore, type FlowContext } from '../../src/calc/flow';
 import REG from '../../src/data/flowRegistry.json';
 import { ratioRefusal } from '../../src/app/flowIndicators';
 
@@ -227,6 +227,37 @@ describe('Broker Inventory and the classification lists', () => {
     // the classification has not arrived (no list at all): no value, not a 0
     const bare = ctx([r(D[0], 'II', 100, 40, 1, 1)], D);
     expect(computeFlow('FL34', bare, { window:1, inst:'class:Institutional-heavy', retail:'class:Retail-heavy' }).value[0]).toBeNull();
+  });
+  /* UD172 (the user 2026-12-10, R8 on FL34, answer "B"): the band is the mean ± 1 standard deviation of the n values before
+     each day, never the day itself or a later one; the bar's colour index says where the value is */
+  it('FL34 band: mean ± 1 sd of the n earlier values, the day itself excluded', () => {
+    const x = [1, 3, 5, -7, 9, null, 2, 4, 6, 8];
+    const b = pastBand(x, 3);
+    // t = 3 reads 1, 3, 5: mean 3, sd sqrt(8/3); -7 is outside and negative
+    near(b.upper[3], 3 + Math.sqrt(8 / 3)); near(b.lower[3], 3 - Math.sqrt(8 / 3)); expect(b.band[3]).toBe(1);
+    // t = 4 reads 3, 5, -7: mean 1/3; 9 is outside and positive
+    near(b.upper[4], 1 / 3 + Math.sqrt((9 + 25 + 49) / 3 - 1 / 9)); expect(b.band[4]).toBe(0);
+    // fewer than 3 values before t (the start, and the days whose 3 earlier ones hold the gap at t = 5) give nothing
+    expect([b.upper[0], b.upper[2], b.upper[6], b.upper[8]]).toEqual([null, null, null, null]);
+    // the gap day itself has a band (its 3 earlier values are there) but no colour (no value)
+    expect(b.upper[5]).not.toBeNull(); expect(b.band[5]).toBeNull();
+    // t = 9 reads 2, 4, 6: mean 4, sd sqrt(8/3) = 1.63; 8 is outside, positive
+    expect(b.band[9]).toBe(0);
+    // a value inside its band: index 2 (positive) or 3 (negative)
+    expect(pastBand([1, 2, 3, 2], 3).band[3]).toBe(2);
+    expect(pastBand([-1, -2, -3, -2], 3).band[3]).toBe(3);
+    // look-ahead: changing a later value never moves an earlier band
+    const y = x.slice(); y[9] = 1000;
+    expect(pastBand(y, 3).upper.slice(0, 10)).toEqual(b.upper.slice(0, 10));
+  });
+  it('FL34 carries its band outputs at its look-back', () => {
+    const days = Array.from({ length:8 }, (_, k) => `2026-02-0${k + 1}`);
+    const rows = days.flatMap((d, k) => [r(d, 'II', 60 + 10 * k, 0, 1, 0), r(d, 'RR', 0, 40, 0, 1), r(d, 'XX', 40, 60, 1, 1)]);
+    const c = ctx(rows, days, { classification:{ II:'Institutional-heavy', RR:'Retail-heavy', XX:'Mixed' } });
+    const o = computeFlow('FL34', c, { window:1, inst:'class:Institutional-heavy', retail:'class:Retail-heavy', sd_len:4 });
+    expect(Object.keys(o)).toEqual(['value', 'change', 'upper', 'lower', 'band']);
+    expect(o.upper.slice(0, 4)).toEqual([null, null, null, null]);
+    expect(o.upper[4]).toEqual(pastBand(o.value, 4).upper[4]);
   });
 });
 

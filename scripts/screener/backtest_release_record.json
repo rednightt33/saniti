@@ -1,27 +1,23 @@
 {
   "schema": 1,
   "about": "The approved indicator release for scripts/screener/check_backtest_untouched.mjs: the tripwire passes apps/edge-bff/terminal/src/calc/indicators.ts and apps/edge-bff/terminal/src/data/indRegistry.json that differ from origin/main only while their content hash is formula_tree and the difference stays within ids (no row of another id added, changed or gone; every other formula computing as the base's), and, while the core and the worker are the base's, only while the versions are these. Recorded with --record-release and changed only by a deliberate commit (EXEC-TRIPWIRE-LAB, ERRORS M553).",
-  "base_commit": "d12e35db91385512bb62c9f26e91fbea6ae9fe10",
-  "recorded_on": "8d1ac75dd818771aea236031d628d53805fd8bb4",
-  "recorded_at": "2026-12-06",
-  "engine_version": "790e2b290cb40513",
-  "base_engine_version": "6a95b8e51bb9d7ce",
-  "registry_version": "04cc60a5c4918a5a",
-  "base_registry_version": "91ef7941e9731f97",
-  "formula_tree": "058bd687c605437cabdbfe119e2af9ee20fb07315475bf3f4d96f8ef6a5cb64c",
+  "base_commit": "ddce420423ec120e4f70503848d87df88ce3fdab",
+  "recorded_on": "7da2a0e698eb2fa60345dcd4ffc22a155753598a",
+  "recorded_at": "2026-12-10",
+  "engine_version": "cf4dce5593110d83",
+  "base_engine_version": "1940c292b5ae884a",
+  "registry_version": "59aa2d072cf43d75",
+  "base_registry_version": "59aa2d072cf43d75",
+  "formula_tree": "f7ea2e79fa5c90f4c17153adc989d781a70c4b1060017d680b0f1077aaf8b4fc",
   "formula_files": 2,
   "ids": [
-    "I61",
-    "I62",
-    "FL53",
-    "FL54",
-    "FL55",
-    "FL56"
+    "FL34",
+    "FL57"
   ],
   "exec": {
-    "section": "EXEC-ALPHA-INDICATORS",
-    "decision": "\"Kita akan mulai dari 3 indikator terlampir yang akan ditambahkan pertama-tama pada terminal, kemudian ditambahkan pada screener, dan ditambahkan pada backtest\"; \"B\", \"A ... dan coba buat versi yang B - namakan Alpha Block Frequency Anomaly\"; \"Hei, tambahkan lagi satu ... foreign strength\"; \"We also add ANOTHER indicator ... broker strength\"; \"abaikan ini, lakukan sesuai code yang valid\" (lab on the beta)",
-    "date": "2026-12-06"
+    "section": "EXEC-INST-RETAIL",
+    "decision": "Ok go, bangun di branch dulu",
+    "date": "2026-12-10"
   },
-  "note": "Six lab indicators: I61 Alpha Bullish Price Structure and I62 Alpha Block Money Anomaly (terminal/src/lab/index.ts, indRegistry.json rows), FL53 Alpha Frequency Analyzer, FL54 Alpha Block Frequency Anomaly, FL55 Foreign Strength and FL56 Broker Strength (flowRegistry.json entries, lab formulas; calc/flow.ts flowKit gains resolveBrokers and classBrokers); the Backtest and Screener registries rebuilt"
+  "note": "FL34 gains its past-only STD band (upper, lower, band: Terminal-only outputs; display and look-back settings); FL57 Group Activity Bubbles at the lab stage"
 }

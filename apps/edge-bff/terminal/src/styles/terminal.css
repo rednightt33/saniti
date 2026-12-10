@@ -1914,3 +1914,25 @@ html.edge-rail .workspace.left-collapsed .side.left{visibility:hidden;overflow:h
 /* UD170 (the user 2026-12-09): a broker kept from Auto-pick keeps its A, faded; a click gives it back to Auto-pick */
 .ldb-am.is-kept,.rp-am.is-kept,.ind-am.is-kept,html.fit #invLegend .rp-chip .rp-am.is-kept{opacity:.38}
 .ldb-am.is-kept:hover,.rp-am.is-kept:hover,.ind-am.is-kept:hover,html.fit #invLegend .rp-chip .rp-am.is-kept:hover{opacity:1}
+
+/* UD172: the panel's Institutional vs Retail (app/instRetail.ts) and its window */
+.ir-now{display:flex;align-items:baseline;gap:8px;margin:2px 0 6px;font-size:11.5px;color:var(--text-2)}
+.ir-now b{font:600 18px var(--sans, inherit);letter-spacing:-.01em}
+.ir-hist{width:100%;display:block}
+.ir-win{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;padding-top:8px}
+.ir-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:8px}
+.ir-card{border:1px solid var(--border);border-radius:8px;padding:6px 9px}
+.ir-card small{display:block;font-size:10.5px;color:var(--text-3)}
+.ir-card b{font-size:15px;font-weight:600}
+.ir-chart{display:block;max-width:100%}
+.ir-chart .ir-ax{font:10px var(--mono);fill:var(--text-3)}
+.ir-legend{display:flex;flex-wrap:wrap;gap:14px;font-size:11px;color:var(--text-2);margin-top:4px}
+.ir-legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.ir-legend i.ln{height:2px;vertical-align:3px}
+.ir-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+.ir-t{width:100%;border-collapse:collapse;font-size:11.5px}
+.ir-t th{font-weight:500;color:var(--text-3);text-align:right;padding:3px 4px;font-size:10.5px}
+.ir-t td{text-align:right;padding:3px 4px;border-top:1px solid var(--border)}
+.ir-t th:first-child,.ir-t td:first-child{text-align:left}
+.ir-t tr[data-b]{cursor:pointer}
+.ir-t tr[data-b]:hover td{background:var(--hover)}

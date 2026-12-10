@@ -216,3 +216,37 @@ registerFlow('FL56', (c, p) => {
   if (!want.size) return { value: K.series(R.N), zero: K.series(R.N) };
   return netOver(c, p, K.grid0(p), R.brokers.map((b, k) => want.has(b) ? k : -1).filter(k => k >= 0));
 });
+
+/* ==== UD172: FL57 Group Activity Bubbles (lab since 2026-12-10) ====
+   The user 2026-12-09/10: "ketika ada satu investor group atau broker atau the broker group, membeli atau menjual, maka ada
+   bubble di candle"; "seberapa besar mereka net buy dan net sell in LOT. Kalau besar maka makin besar"; "ambang relatif bisa
+   di adjust top X % dan X prev sessions ... Minimal lot. Tanpa ambang." `net`: the group's net lots of the candle (bought
+   minus sold, the chosen boards and investor types); `shown`: 1 when the candle passes the rule, 0 when it does not (null
+   while it cannot be told). Relative reads only the N candles before t with a value (all N present), never t's later ones. */
+export function bubbleShown(net: Series, rule: string, topPct: number, n: number, minLots: number): Series {
+  const out: Series = new Array(net.length).fill(null);
+  let run = 0;
+  for (let t = 0; t < net.length; t++) {
+    const v = net[t];
+    if (v !== null) {
+      if (rule === 'none') out[t] = v !== 0 ? 1 : 0;
+      else if (rule === 'min') out[t] = v !== 0 && Math.abs(v) >= minLots ? 1 : 0;
+      else if (run >= n) {
+        const h = (net.slice(t - n, t) as number[]).map(Math.abs).sort((a, b) => a - b), q = Math.min(h.length - 1, Math.floor((1 - topPct / 100) * h.length));
+        out[t] = v !== 0 && Math.abs(v) >= h[q] ? 1 : 0;
+      }
+    }
+    run = v === null ? 0 : run + 1;
+  }
+  return out;
+}
+registerFlow('FL57', (c, p) => {
+  const R = c.rows, g = K.grid0(p), net = K.series(R.N), group = String(p.group ?? 'investor');
+  const list = group === 'inst' ? K.resolveBrokers(c, p.inst, () => K.classBrokers(c, 'Institutional-heavy'))
+    : group === 'retail' ? K.resolveBrokers(c, p.retail, () => K.classBrokers(c, 'Retail-heavy'))
+    : group === 'list' ? K.resolveBrokers(c, p.list, () => []) : null;
+  const C = list ? R.brokers.map((b, k) => list.includes(b) ? k : -1).filter(k => k >= 0) : null;
+  if (!C || C.length) for (let t = 0; t < R.N; t++) if (R.has[t]) net[t] = K.cw(g, C, 'bl', t, t) - K.cw(g, C, 'sl', t, t);
+  const pct = Number(p.top_pct), minLots = Number(p.min_lots);
+  return { net, shown: bubbleShown(net, String(p.rule ?? 'relative'), pct >= 1 && pct <= 100 ? pct : 20, Math.max(2, K.int(p.lookback, 120)), Number.isFinite(minLots) && minLots >= 0 ? minLots : 100000) };
+});

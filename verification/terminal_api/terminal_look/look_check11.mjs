@@ -150,6 +150,20 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
     check('fd window row', r.fdWin.oneLine && Math.abs(r.fdWin.right) <= 1, r.fdWin);
     r.fdWin.head = await ink(p, '.fw .pw-fdt thead tr');
     if (r.fdWin.head) check('fd window table header', Math.abs(r.fdWin.head.above - r.fdWin.head.below) <= 1, r.fdWin.head);
+    // UD172: Institutional vs Retail: the section's control row (window, display) is one line and its heading's text sits in
+    // the middle of its band; its window's control row is one line with its Board choice at the right
+    const irSec = p.locator('.st[data-sec="ir"]'); await irSec.scrollIntoViewIfNeeded(); await p.waitForTimeout(200);
+    r.ir = await p.evaluate(() => { const row = document.querySelector('#irBody .rp-ctl');
+      return { shown:!document.querySelector('.st[data-sec="ir"]').hidden, oneLine:row ? new Set([...row.children].map(c => Math.round(c.getBoundingClientRect().top))).size === 1 : null } });
+    r.ir.head = await ink(p, '.st[data-sec="ir"] .st-head');
+    check('ir section row', r.ir.shown && r.ir.oneLine === true, r.ir);
+    if (r.ir.head) check('ir section heading', Math.abs(r.ir.head.above - r.ir.head.below) <= 1, r.ir.head);
+    await p.screenshot({ path:`${SP}/look11_ir.png`, clip:await irSec.boundingBox() });
+    await irSec.locator('.st-pop').click(); await p.waitForSelector('.fw[data-win="ir"] .pw-ctl'); await p.waitForTimeout(300);
+    r.irWin = await p.evaluate(() => { const row = document.querySelector('.fw[data-win="ir"] .pw-ctl'), sels = row.querySelectorAll('select'), sel = sels[sels.length - 1];
+      return { oneLine:new Set([...row.children].map(c => Math.round(c.getBoundingClientRect().top))).size === 1, right:+(row.getBoundingClientRect().right - sel.getBoundingClientRect().right).toFixed(1) } });
+    check('ir window row', r.irWin.oneLine && Math.abs(r.irWin.right) <= 1, r.irWin);
+    await p.click('.fw[data-win="ir"] [data-act=close]'); await p.waitForTimeout(200);
     await p.screenshot({ path:`${SP}/look11_fd_window.png`, clip:await p.locator('.fw:has(.pw-fdw)').boundingBox() });
   }
   await ctx.close();

@@ -139,6 +139,7 @@ export function initIndicators(ctx: Ctx) {
       if(o.r === 'state') return;
       const s: any = { on:o.vis || /bands_mode/.test(o.cond), width:o.w || 2 };
       if(o.color) s.color = o.color;                                    // fixed by the definition (FL23: the inventory colours)
+      if(o.lineStyle) s.lineStyle = o.lineStyle;                        // UD172: a line the definition dashes (FL34's band)
       if(o.quad) s.quad = o.quad.slice(0, 4);                           // EXEC-DQ-COLORS: FL49's four quadrant colours, editable
       else if(o.r === 'histogram' || o.r === 'strip' || o.r === 'cells') { s.color = UP; s.color2 = DOWN; if(/optional_state/.test(o.rule)) s.states = true }
       else if(o.r === 'segmented_line' || o.r === 'dots') { s.color = UP; s.color2 = DOWN }
@@ -673,7 +674,7 @@ export function initIndicators(ctx: Ctx) {
 
   /* what makes the series: how each output is drawn and, since a choice can change its number format (EXEC-TERMINAL-IND-
      EDIT: count, z-score, points, ratio), the format's name; a change of either rebuilds the series */
-  const plotKeyOf = outs => outs.map(o => `${o.r}:${o.fk || ''}:${o.scale || ''}:${o.hidden ? 'h' : ''}`).join();
+  const plotKeyOf = outs => outs.map(o => `${o.r}:${o.fk || ''}:${o.scale || ''}:${o.hidden ? 'h' : ''}:${o.paletteFrom ? 'p' : ''}`).join();   // UD172: a palette that a setting turns on (FL34's STD band) rebuilds the part
   /* registry indicators: one chart series per plotted output (state outputs only drive colours) */
   function buildParts(inst, intoPane?: number) {
     const r = inst.def.reg, panel = r.zone === 'panel';
@@ -699,6 +700,10 @@ export function initIndicators(ctx: Ctx) {
       if(panel && o.scale === 'left') left = true;
       const mk = (type, extra) => mk0(type, { ...own, ...extra });
       if(o.r === 'marker') inst.parts.push({ o, kind:'marker', series:null, plugin:null });      // marks under the candles
+      /* UD172 (FL57): a bubble under the candle (net buy) or over it (net sell), sized by the value, on the days its `shown`
+         output marks; or, with the Style "column", that candle's column tinted (a full-height bar on a scale of its own) */
+      else if(o.r === 'bubble') inst.parts.push({ o, kind:'bubble', series:mk0(L.HistogramSeries, { priceScaleId:'bubble-col', lastValueVisible:false, priceLineVisible:false,
+        priceFormat:{ type:'custom', formatter:() => '', minMove:1 } }), plugin:null });
       else if(o.r === 'histogram') inst.parts.push({ o, kind:'hist', series:mk(L.HistogramSeries, { base:0 }) });
       /* EXEC-RP-LOOK-2 C (user 2026-11-08: "Strip panas satu baris hanya untuk FL26"): one cell per candle at a fixed height,
          its colour the direction and its strength the value's size; the value itself is read in the legend */
@@ -787,6 +792,18 @@ export function initIndicators(ctx: Ctx) {
       /* a growing broker list (FL23, FL52) labels its lines on the axis itself (EndLabels: each broker's last value, in its
          colour, white text, also when the prices run past the broker data): the series' own label stays off */
       if(pt.series && (r.zone !== 'overlay' || own(pt)) && pt.kind !== 'marker' && pt.kind !== 'strip' && pt.kind !== 'cells') pt.series.applyOptions({ lastValueVisible:inst.def.grow ? false : a ? a[a.length - 1] !== null && a[a.length - 1] !== undefined : false });
+      if(pt.kind === 'bubble') {
+        const on = inst.disp[pt.o.on || 'shown'] || [], column = p.style === 'column', host = ctx.chartStyle === 'line' || ctx.displayMode === 'return' ? ctx.mainLine : ctx.candle;
+        const big = Math.max(1, ...(a || []).map((v, i) => on[i] === 1 && isN(v) ? Math.abs(v) : 0)), share = (v: number) => Math.sqrt(Math.abs(v) / big);
+        if(pt.plugin && pt.host !== host) { pt.plugin.detach(); pt.plugin = null }
+        if(!pt.plugin) { pt.plugin = L.createSeriesMarkers(host, []); pt.host = host }
+        pt.series.priceScale().applyOptions({ scaleMargins:{ top:0, bottom:0 }, visible:false });
+        pt.series.setData(vis && column ? inRange(a, (v, i) => on[i] === 1 && isN(v) ? [{ time:T(i), value:1, color:alpha(v >= 0 ? s.color : (s.color2 || s.color), ao * (.1 + .22 * share(v))) }] : [{ time:T(i) }]) : []);
+        pt.series.applyOptions({ visible:vis && column });
+        pt.plugin.setMarkers(keyedMarkers(vis ? inRange(a, (v, i) => on[i] === 1 && isN(v) && v !== 0 ? [{ time:T(i), position:v >= 0 ? 'belowBar' : 'aboveBar',
+          color:alpha(v >= 0 ? s.color : (s.color2 || s.color), column ? ao : ao * .7), shape:column ? (v >= 0 ? 'arrowUp' : 'arrowDown') : 'circle', size:column ? .6 : .6 + 2.6 * share(v) }] : []) : []));
+        return;
+      }
       if(pt.kind === 'marker') {
         /* EXEC-TERMINAL-FLOW-IND: a mark under each candle where the indicator holds (FL09, FL27), on the series drawn */
         /* EXEC-PINE-INDICATORS: a mark as its source draws it (registry `marker` {shape, position, text, size, on}): on the

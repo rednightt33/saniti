@@ -172,10 +172,11 @@ def outputs(fid, params):
     side = next((p for p in params if p['key'] == 'side'), None)
     if side and any(o[0] == 'both' for o in side['options']):
         return ['buy', 'sell']
+    band = BAND_OUTPUTS if any(p['key'] == 'sd_len' for p in params) else []
     if any(p['key'] == 'lag' for p in params):          # a change line beside the value (EXEC-TERMINAL-IND-EDIT)
-        return ['value', 'change']
+        return ['value', 'change'] + band
     return {'FL06': ['ratio'], 'FL14': ['asym'], 'FL23': ['lines', 'total'], 'FL27': ['value', 'net', 'gross'],
-            'FL29': ['value', 'balance']}.get(fid, ['value']) + [p['key'] for p in params if p.get('line')]
+            'FL29': ['value', 'balance']}.get(fid, ['value']) + [p['key'] for p in params if p.get('line')] + band
 
 
 # The tooltip in plain Indonesian, like the 53 price indicators' tips. FL24-FL39 take the meaning the Screener sheet
@@ -255,7 +256,18 @@ PLOT_OPTIONS = {'FL26': [['hist', 'Histogram'], ['strip', 'Strip'], ['cells', 'C
 # 'terminal_only' (user 2026-11-08, "A"): an indicator, parameter or output the Terminal draws but the Screener does not
 # offer (scripts/build-screener-registry.mjs skips it), so the Screener stays as its unit-B QA left it until decided.
 EXTRA_PARAMS = {'FL14': [{'key': 'avg', 'label': '10-day average line', 'status': 'DECIDED', 'kind': 'bool', 'default': False, 'line': True,
-                          'terminal_only': True}]}
+                          'terminal_only': True}],
+                # UD172 (the user 2026-12-10: "Boleh tambahkan juga R8 di indikator existing FL34?", "B", "di drop down setting ada
+                # opsi saja mau untuk atur rolling STDnya mau berapa hari"): FL34 drawn as its rolling bars or with a band of
+                # its mean ± 1 standard deviation over the sessions before each day (never a later one); the bars outside the
+                # band solid, inside it faded. The band and its look-back are the Terminal's only (the Screener keeps FL34 as is)
+                'FL34': [{'key': 'display', 'label': 'Display', 'status': 'DECIDED', 'kind': 'select',
+                          'options': [['rolling', 'Rolling'], ['std', 'STD band']], 'default': 'rolling', 'terminal_only': True},
+                         {'key': 'sd_len', 'label': 'STD look-back (sessions)', 'status': 'DECIDED', 'kind': 'int', 'default': 120,
+                          'min': 20, 'max': 250, 'terminal_only': True}]}
+# UD172: the outputs of a band over the indicator's own earlier values (a parameter `sd_len`): the band's edges and, per
+# day, where the value is (0 outside and >= 0, 1 outside and < 0, 2 inside and >= 0, 3 inside and < 0: the bar's colour)
+BAND_OUTPUTS = ['upper', 'lower', 'band']
 
 
 def extra_indicators(by_id):
@@ -318,7 +330,7 @@ def extra_indicators(by_id):
          'params': [take('FL23', 'brokers', default='panel', max=10), take('FL23', 'unit'), boards, investors,
                     {'key': 'start', 'label': 'From', 'status': 'DECIDED', 'kind': 'date', 'default': 'view'},
                     {'key': 'box', 'label': 'Show box', 'status': 'DECIDED', 'kind': 'bool', 'default': True}]},
-    ] + alpha_indicators(take)
+    ] + alpha_indicators(take) + bubble_indicators(take)
 
 
 def alpha_indicators(take):
@@ -393,6 +405,42 @@ def alpha_indicators(take):
     ]
 
 
+def bubble_indicators(take):
+    """UD172 (the user 2026-12-09/10: "ketika ada satu investor group atau broker atau the broker group, membeli atau menjual,
+    maka ada bubble di candle"; "B8 dan B1 (dengan toggle)"; "seberapa besar mereka net buy dan net sell in LOT ... Kalau
+    besar maka makin besar"; "ambang relatif bisa di adjust top X % dan X prev sessions ... Minimal lot. Tanpa ambang."):
+    FL57 at the lab stage. Its value is the group's net lots of the day; `shown` says whether the day passes the chosen
+    rule (relative: |net| in the top X% of the N sessions before it, never a later one; a minimum of lots; or every day
+    with a net). The style (a bubble under / over the candle, or the candle's column tinted) is the Terminal's only.
+    `when` shows a field only for one choice of another (the field of the rule chosen)."""
+    group = {'key': 'group', 'label': 'Group', 'status': 'DECIDED', 'kind': 'select',
+             'options': [['investor', 'Investor type'], ['inst', 'Institutional brokers'], ['retail', 'Retail brokers'], ['list', 'Chosen brokers']],
+             'default': 'investor'}
+    chosen = {**take('FL34', 'inst'), 'key': 'list', 'label': 'Chosen brokers', 'default': []}
+    rule = {'key': 'rule', 'label': 'Show when', 'status': 'DECIDED', 'kind': 'select',
+            'options': [['relative', 'Relative: top X% of past sessions'], ['min', 'Minimum lots'], ['none', 'No threshold']], 'default': 'relative'}
+    return [
+        {'id': 'FL57', 'name': 'Group Activity Bubbles', 'family': 'Net Flow', 'place': 'price', 'unit': 'lot', 'needs_frequency': False,
+         'outputs': ['net', 'shown'],
+         'tip': 'Gelembung di candle saat kelompok yang dipilih (jenis investor, broker institusi atau ritel, atau broker pilihan) '
+                'membeli atau menjual bersih dalam lot: beli bersih di bawah candle (hijau), jual bersih di atasnya (merah), makin '
+                'besar net lot makin besar gelembungnya. Muncul menurut aturan yang dipilih: relatif (net lot hari itu termasuk X% '
+                'terbesar dari N sesi sebelumnya, tanpa melihat hari sesudahnya), minimal lot, atau setiap hari tanpa ambang. '
+                'Gaya Column mewarnai kolom candle itu sebagai ganti gelembung.',
+         'params': [take('FL34', 'boards'), {**take('FL34', 'investors'), 'default': ['Foreign']}, group,
+                    take('FL34', 'inst'), take('FL34', 'retail'), chosen, take('FL34', 'reset'), rule,
+                    {'key': 'top_pct', 'label': 'Top X% (largest net)', 'status': 'PROPOSED', 'kind': 'num', 'default': 20, 'min': 1, 'max': 100,
+                     'when': {'rule': ['relative']}},
+                    {'key': 'lookback', 'label': 'Past sessions (N)', 'status': 'PROPOSED', 'kind': 'int', 'default': 120, 'min': 10, 'max': 250,
+                     'when': {'rule': ['relative']}},
+                    {'key': 'min_lots', 'label': 'Minimum net lots', 'status': 'PROPOSED', 'kind': 'num', 'default': 100000, 'min': 0,
+                     'when': {'rule': ['min']}},
+                    {'key': 'style', 'label': 'Style', 'status': 'DECIDED', 'kind': 'select',
+                     'options': [['bubble', 'Bubble'], ['column', 'Column']], 'default': 'bubble', 'terminal_only': True}],
+         'draw': {'net': {'r': 'bubble', 'label': 'Net lots', 'colors': ['#089981', '#f23645']}, 'shown': {'r': 'state', 'label': 'Shown'}}},
+    ]
+
+
 def build():
     wb = openpyxl.load_workbook(SPEC, data_only=True)
     params = {}
@@ -426,6 +474,7 @@ def build():
                'unit': UNIT[unit], 'needs_frequency': freq == 'Ya', 'outputs': outputs(fid, ps),
                'tip': PLAIN[fid] if fid in PLAIN else tips[fid], 'params': ps}   # a new id needs one of them
         only = [q['key'] for q in ps if q.get('line') and q.get('terminal_only')]
+        only += [k for k in BAND_OUTPUTS if any(q['key'] == 'sd_len' for q in ps)]
         if only:
             ind['terminal_only_outputs'] = only
         indicators.append(ind)

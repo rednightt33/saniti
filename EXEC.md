@@ -19836,3 +19836,30 @@ user):
 - Usulan, belum dibangun: FL23/FL52 dihitung dua kali per perubahan tampilan (FX-F); kolom pertama tetap di tabel ponsel
   (FX-A); memori worker sekitar 168 MB setelah indeks sisi broker (FX-C). Deploy menunggu perbaikan Terminal
 (user: "once perbaikan terminal done, bisa kita deploy dulu nanti").
+
+## EXEC-INST-RETAIL — Institutional vs Retail di panel kanan, pita STD FL34, indikator FL57 Group Activity Bubbles (go 2026-12-10)
+
+**Asal dan keputusan:** register EXEC-MU-ACCOUNTS baris UD172 (usulan 2026-12-09, empat HTML opsi, pilihan user
+2026-12-10). **Go user 2026-12-10 (verbatim):** "Ok go, bangun di branch dulu". Ringkasan keputusan yang dibangun:
+- Panel kanan "Institutional vs Retail": FL34 rolling sebagai histogram (hijau di atas 0, merah di bawah), barnya = candle
+  yang terlihat di chart ("semakin zoom out maka akan semakin lebar"), tombol rolling 20D | 40D | 60D dan tampilan
+  Rolling (R1) | STD (R8). Pita STD: rata-rata ± 1 simpangan baku dari sesi-sesi sebelum tiap hari ("B"), 120 sesi
+  (bawaan FL34).
+- Jendela (⤢) = W1: skor 1D/5D/20D/60D, net harian institusi dan ritel dengan harga penutupan dan garis FL34 20D, daftar
+  broker tiap kelompok dengan porsinya; periode 20D/60D/120D/Chart, investor dan papan.
+- FL34: pilihan Display (Rolling | STD band) dan "STD look-back (sessions)" (bawaan 120, 20-250) di Settings; keluaran
+  `upper`, `lower`, `band` hanya untuk Terminal (Screener tidak berubah).
+- FL57 Group Activity Bubbles (lab, beta saja): net lot kelompok (jenis investor, broker institusi, broker ritel, atau broker
+  pilihan; papan dan jenis investor bisa dipilih); "Show when": Relative (top X% dari N sesi sebelumnya, keduanya bisa
+  diatur; bawaan 20% dan 120), Minimum lots, No threshold; gaya Bubble (B1) | Column (B8). Bawaan: Foreign, papan Regular.
+
+**Dibangun di cabang sesi (belum deploy).** Berkas: `scripts/build_flow_registry.py` (FL34 EXTRA_PARAMS, BAND_OUTPUTS,
+FL57), `terminal/src/calc/flow.ts` (`pastBand`, FL34), `src/lab/index.ts` (FL57, `bubbleShown`), `src/app/flowIndicators.ts`
+(garis pita, warna batang, field bersyarat `when`, satuan lot), `src/app/indicators.ts` (gambar `bubble`, gaya garis dari
+definisi), `src/app/instRetail.ts` (seksi dan jendela), `index.html`, `styles/terminal.css`, `screener/src/core/flow-kinds.json`
+(FL57, penjaga point-in-time seperti FL34/FL56), registri hasil generator, `catalog/releases.json` (FL57 lab),
+`verification/terminal_api/terminal_look/serve.mjs` (kelas broker dari `brokers.json` bila ada).
+Bagian terbuka (pemilik: agen; pemicu: keputusan user):
+- Penjaga point-in-time FL57 di Screener berlaku untuk semua kelompok (per indikator), juga Foreign yang tidak memakai
+  klasifikasi; penjaga hanya saat daftar kelas dipilih perlu mekanisme per parameter (ditanyakan ke user saat melapor).
+- Grafik intraday dan indeks: seksi menulis alasannya (tidak menggambar), karena FL34 dihitung per sesi harian.
