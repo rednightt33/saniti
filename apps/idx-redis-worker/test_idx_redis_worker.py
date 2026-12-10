@@ -128,6 +128,9 @@ class FakePipeline:
     def hset(self, key, mapping):
         self.log.append(("hset", key, dict(mapping)))
 
+    def hsetnx(self, key, field, value):
+        self.log.append(("hsetnx", key, field, value))
+
     def expire(self, key, ttl):
         self.log.append(("expire", key, ttl))
 
@@ -149,4 +152,65 @@ def test_write_redis_one_batch_with_ttl():
     candle = w.candle_from_values(session("BBCA"), [1765000800, 1, 2, 0.5, 1.5, 100], 7, "du")
     asyncio.run(w.write_redis(client, [candle], 86400))
     assert client.log[0][0:2] == ("hset", "idx:ohlcv:15m:BBCA:1765000800")
-    assert client.log[1:] == [("expire", "idx:ohlcv:15m:BBCA:1765000800", 86400), ("exec",)]
+    assert client.log[1:] == [("hsetnx", "idx:ohlcv:15m:BBCA:1765000800", "status", "live"),
+                              ("expire", "idx:ohlcv:15m:BBCA:1765000800", 86400), ("exec",)]
+
+
+def bars(session_, *opens):
+    return [w.candle_from_values(session_, [o, 1, 2, 0.5, 1.5, 10], 1, "du") for o in opens]
+
+
+def test_next_bar_closes_the_bar_before_it():
+    s = session("BBCA")
+    T = 1765000800
+    w.note_written(s, bars(s, T))
+    assert w.closable(s, T + 60) == []
+    w.note_written(s, bars(s, T + 900))
+    assert w.closable(s, T + 960) == [(T, "next_bar")]
+
+
+def test_clock_closes_the_last_bar_after_close_plus_feed_delay_plus_grace():
+    s = session("BBCA")  # delay 600 from the feed
+    T = 1765000800
+    w.note_written(s, bars(s, T))
+    edge = T + w.BAR_SECONDS + 600 + w.CLOSE_GRACE_S
+    assert w.closable(s, edge - 1) == []
+    assert w.closable(s, edge) == [(T, "clock")]
+
+
+def test_unknown_delay_never_closes_by_clock():
+    s = session("BBCA")
+    s.delay_s = None
+    w.note_written(s, bars(s, 1765000800))
+    assert w.closable(s, 1765000800 + 10**6) == []
+
+
+def test_a_write_to_a_closed_bar_is_a_revision_and_does_not_reopen_it():
+    s = session("BBCA")
+    T = 1765000800
+    w.note_written(s, bars(s, T, T + 900))
+    w.mark_closed(s, w.closable(s, T + 1000))
+    assert T in s.closed_bars and T not in s.open_bars
+    assert w.note_written(s, bars(s, T)) == [T]
+    assert T not in s.open_bars
+
+
+def test_compare_bars_reports_matches_gaps_and_differences():
+    T = 1765000800
+    redis = {
+        T: {"status": "closed", "open": "1.0", "high": "2.0", "low": "0.5", "close": "1.5", "volume": "10.0"},
+        T + 900: {"status": "closed", "open": "1", "high": "2", "low": "0.5", "close": "1.6", "volume": "10"},
+        T + 1800: {"status": "live", "open": "1", "high": "2", "low": "0.5", "close": "1.5", "volume": "10"},
+        T + 2700: {"status": "closed", "open": "1", "high": "1", "low": "1", "close": "1", "volume": "null"},
+    }
+    pg = {
+        T: dict(open=1, high=2, low=0.5, close=1.5, volume=10),
+        T + 900: dict(open=1, high=2, low=0.5, close=1.5, volume=10),
+        T + 2700: dict(open=1, high=1, low=1, close=1, volume=None),
+        T + 3600: dict(open=1, high=1, low=1, close=1, volume=1),
+    }
+    out = w.compare_bars(redis, pg)
+    assert out["matching"] == 2 and len(out["differing"]) == 1
+    assert out["differing"][0]["close"] == ["1.6", "1.5"]
+    assert len(out["redis_not_closed"]) == 1 and len(out["missing_in_redis"]) == 1
+    assert out["missing_in_postgres"] == []

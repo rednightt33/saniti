@@ -2,8 +2,9 @@
 
 EXEC-IDX-REDIS-PILOT (the user 2026-12-07: "C", the pilot from the package `idx_redis_pilot.zip`). A long-running
 worker that subscribes to TradingView's 15-minute candles over its chart WebSocket and keeps every update in Redis. It
-is a pilot: one timeframe, BBCA first, data kept 24 hours. It writes nothing to Postgres; the daily and intraday
-history stay with `apps/idx-price-cron`.
+is a pilot: one timeframe, BBCA first. The user's choices (2026-12-10): **A**, Redis keeps the bars of the last few days
+and Postgres stays the archive (`price_stock_idx_intraday`, written by `idx-intraday-cron` at 17:30 WIB); **X**, a bar's
+hash is the last state TradingView sent for it. The worker writes nothing to Postgres.
 
 ## Where the tickers come from
 
@@ -23,8 +24,12 @@ A row with no ticker is ignored; a row whose TradingView symbol is empty or not 
 - Key: `idx:ohlcv:15m:{Ticker}:{bar_open_s}` (bar start, Unix seconds).
 - Hash fields: `bar_open_s`, `open`, `high`, `low`, `close`, `volume` (`null` for an index without volume),
   `received_at_ms`, `feed_delay_s` (`unknown` when the feed does not say), `ws_event` (`timescale_update` = snapshot,
-  `du` = push).
-- TTL `REDIS_CANDLE_TTL_S` (default 86400) from the last write. One pipeline per WebSocket frame.
+  `du` = push), `status` (`live` or `closed`), and once closed `closed_at_ms` and `closed_by`.
+- A bar is closed when the feed sends a later bar of the ticker (`closed_by=next_bar`), or when the clock passes its
+  close + the delay the feed reports + 120 s (`closed_by=clock`: the lunch break and the end of the session). With the
+  delay unknown only `next_bar` closes. A value sent for a closed bar still lands (the closing auction) and stamps
+  `revised_after_close_ms`; the official bar is the cron's row in Postgres (`--compare`).
+- TTL `REDIS_CANDLE_TTL_S` (default 432000, 5 days) from the last write. One pipeline per WebSocket frame.
 
 ## Variables
 
@@ -35,18 +40,37 @@ A row with no ticker is ignored; a row whose TradingView symbol is empty or not 
 | `IDX_PILOT_TICKERS` | `BBCA` (default), a comma list of `Ticker`s, or `ALL` |
 | `TV_TICKERS_PER_SOCKET` | `3` |
 | `TV_MAX_SOCKETS` | `1`; the worker refuses to start when the scope needs more sockets |
-| `REDIS_CANDLE_TTL_S` | `86400` |
+| `REDIS_CANDLE_TTL_S` | `432000` (5 days, choice A) |
 
 ## Checks
 
 ```bash
 python idx_redis_worker.py --verify-universe     # counts, skipped rows, the selected tickers and their TradingView symbols
 python idx_redis_worker.py --check-redis BBCA    # the two newest candles of a ticker in Redis
+python idx_redis_worker.py --compare BBCA [--date 2026-12-10]   # closed Redis bars against the cron's 15m rows
 ```
 
+`--compare` (after 17:30 WIB, when `idx-intraday-cron` has written the session) reports the bars missing on either
+side, the Redis bars not closed, and every bar whose open, high, low, close or volume differs (relative 1e-9).
+
 Logs: `ready` (Postgres read and Redis PING passed), `socket_connected`, `bar_written` (a new bar), `bar_dropped`,
-`shard_retry` (reconnect with backoff 2-60 s, then the last two candles are requested again; a longer gap needs a
+`bar_closed` (with `by=next_bar` or `by=clock`), `shard_retry` (reconnect with backoff 2-60 s, then the last two candles are requested again; a longer gap needs a
 separate backfill).
+
+## Memory (measured 2026-12-10)
+
+From the 15m bars of all 843 IDX stocks of the session of 2026-12-09 (TradingView, 15,261 bars, 836 stocks, median 22
+bars a stock) written to a local Redis 7.0 (`listpack` hashes):
+
+| Data | Per bar | Per session | 5 days |
+| --- | --- | --- | --- |
+| OHLCV + status (this worker) | about 354 B | 5.4 MB | about 27 MB |
+| Footprint, one volume per price level | about 159 B | 2.4 MB | about 12 MB |
+| Footprint, buy and sell per price level | about 199 B | 3.0 MB | about 15 MB |
+
+A 15m bar spans 2.3 price levels on average (p90 4, p99 9, max 65; IDX tick sizes). The worker process held about
+44 MB of memory with 3 tickers. No anonymous TradingView source of the footprint (volume per price level, buy and sell)
+is known: the estimate sizes the storage only.
 
 ## Known limits
 
