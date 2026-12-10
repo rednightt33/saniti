@@ -20596,7 +20596,15 @@ UD172-UD187 juga sudah dipakai sesi lain: entri ini menjadi M640, keputusan regi
   (data nyata BBRI/IHSG di scratchpad, bukan di Git; D, W, 15M): perubahan di tempat 1,1-1,3 ms (batas tampilan 100 ms),
   bangun ulang untuk candle baru 41-54 ms (batas ganti periode 250 ms), tanpa long task saat mengikuti; `look_check11.mjs`
   lolos. Batas yang diketahui: indikator khusus harian di grafik intraday tetap memakai sesi yang tersimpan.
-- Berikutnya: 1.3 peran database baca-saja, 1.1 uji jam bursa 2026-12-11 (1:1 dengan TradingView, kapasitas, laporan cek
+- 1.3 Peran database baca-saja (ditulis, belum diterapkan; menunggu go user): migrasi
+  `database/migrations/20261210_100_idx_live_reader.sql` membuat peran tanpa login `idx_live_reader` dengan SELECT hanya
+  pada `IDX_Stock_Universe`, `price_stock_idx_intraday` dan `Price_Stock_Indonesia_IDX` (gagal bila peran itu bisa membaca
+  relasi lain, hak PUBLIC ikut dihitung); `scripts/provision_idx_redis_worker_login.py` membuat login
+  `idx_redis_worker_login` (anggota peran itu saja, baca-saja, 30 s per query, maksimal 3 koneksi; kata sandi tidak pernah
+  dicetak). Uji coba di Postgres lokal sekali pakai 2026-12-10: diterapkan dua kali tanpa masalah; ditolak bila ada hak
+  PUBLIC di tabel lain; login membaca ketiga tabel dan menjalankan `load_scope` worker, ditolak untuk tabel lain, partisi
+  langsung, INSERT dan CREATE.
+- Berikutnya: 1.3 diterapkan di dev dengan go user, 1.1 uji jam bursa 2026-12-11 (1:1 dengan TradingView, kapasitas, laporan cek
   harian pertama dengan data nyata), 1.7 Railway, 1.9 deploy beta dengan konfirmasi user.
 
 **Status:** kode di branch, belum di-deploy; menunggu UD188 dan UD189.

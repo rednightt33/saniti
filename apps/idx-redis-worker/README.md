@@ -65,6 +65,17 @@ Writing rules:
 - At start, and after a scope change, the newest 32 bars of every series are read back from Redis: a restart neither
   reopens a closed bar nor writes what Redis already holds.
 
+## The database login (plan 1.3)
+
+The worker reads three tables and nothing else: `IDX_Stock_Universe` (its scope), `price_stock_idx_intraday` (which
+indexes have intraday bars; the daily check of 5m to 4h) and `Price_Stock_Indonesia_IDX` (the daily check of D).
+Migration `database/migrations/20261210_100_idx_live_reader.sql` makes the NOLOGIN role `idx_live_reader` with SELECT
+on exactly those three (it fails when the role would reach any other relation, PUBLIC grants included), and
+`scripts/provision_idx_redis_worker_login.py` (admin `DATABASE_URL`, `IDX_REDIS_WORKER_DB_PASSWORD` of at least 32
+characters, neither printed) makes `idx_redis_worker_login`: a member of that role only, read-only by default, 30 s
+statements, at most 3 connections. The worker's `DATABASE_URL` is then built from that login; the admin URL is never
+given to it.
+
 ## The sites' read-only user (D-1 A)
 
 With `REDIS_READER_USER` and `REDIS_READER_PASSWORD` set (both or neither), the worker creates or updates that Redis
@@ -78,7 +89,7 @@ prefix and another channel are refused (`NoPermissionError`).
 
 | Variable | Value |
 | --- | --- |
-| `DATABASE_URL` | reference to the market-data Postgres (`${{Postgres.DATABASE_URL}}`); read-only transactions |
+| `DATABASE_URL` | the market-data Postgres as `idx_redis_worker_login` (below), set on Railway only; read-only transactions |
 | `REDIS_URL` | reference to the Redis service (`${{Redis.REDIS_URL}}`) |
 | `IDX_TICKERS` | `ALL` (default) or a comma list of `Ticker`s, for a test |
 | `TV_SERIES_PER_SOCKET` | `50` |
