@@ -19903,6 +19903,17 @@ transaksi Binance: TradingView mengirim 101 update (satu tiap ±0,8 s) untuk 6.6
 (median, p90 1,1 s) sesudah transaksi Binance terbaru di harga itu (batas bawah); diterima → tertulis di Redis 0,74 ms
 (median, p90 1,3 ms, Redis lokal).
 
+**Uji IDX live 2026-12-10 14:37-16:35 WIB** (user: "Coba sekarang uji untuk ticker IDX.. Karena delay 10 menit, I think
+candle juga close 10 menit lebih lambat"): 843 saham IDX (daftar scanner TradingView) + IHSG, 17 socket, Redis lokal di
+container sesi (bukan Railway). Semua simbol `feed_delay_s=600`. Dugaan user benar: candle tutup 10-11 menit sesudah
+akhirnya: `next_bar` median 623-629 s (p90 691-701 s) untuk candle 14:15-15:30, `clock` 723-738 s (jeda 600 + tenggang
+120 + sapuan 30 s) untuk saham tanpa transaksi di candle berikutnya. Candle terakhir sesi adalah 16:00 (penutupan/pre-closing):
+candle 15:45 tutup saat candle 16:00 tiba (611 s sesudah 16:00), candle 16:00 tutup oleh `clock` ±16:27 WIB. Uji 1:1:
+6.253 candle `closed` sama persis dengan riwayat 15m TradingView yang ditarik 16:35 (0 berbeda, 0 candle TradingView
+14:15-16:00 yang tidak ada di Redis). Redis 3,5 MB; CPU ±2 %. TradingView memutus socket 28 kali mulai 15:10 WIB (tiap
+kali tersambung lagi ±2 s, tidak ada candle hilang); RAM worker 57,7 MB (datar 33 menit pertama) → 83,9 MB, naik ±1 MB
+per sambung-ulang: penyebab belum ditemukan, belum tahu apakah mendatar (terbuka; diselidiki sebelum deploy).
+
 **Jalur tampilan (permintaan user 2026-12-10: "siapkan jalur bagaimana data harga yang di-ready secara real time ini
 nantinya bisa terdisplay di data baik di live dan di main. Disiapkan dulu saja jalurnya").** Usulan, belum dibangun
 (UD174): worker → Redis (jaringan privat, tanpa domain publik) → terminal-api (pemilik akses data: rute baca candle

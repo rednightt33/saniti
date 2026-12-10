@@ -90,6 +90,18 @@ Latency 2026-12-10 (2 minutes of BINANCE:BTCUSDT beside Binance's own trade stre
 price); receive to Redis written took 0.74 ms (median, p90 1.3 ms, local Redis). Binance's own stream arrived 78 ms after
 its trade time here, so the clocks agree to well under 0.1 s.
 
+IDX live run 2026-12-10 14:37-16:35 WIB (the user: "Coba sekarang uji untuk ticker IDX.. Karena delay 10 menit, I think
+candle juga close 10 menit lebih lambat"): every IDX stock of TradingView's scanner (843) and IHSG, 17 sockets, local
+Redis. Every symbol reported `feed_delay_s=600`. A bar closed 10-11 minutes after its end: by `next_bar` at a median of
+623-629 s (p90 691-701 s) for the bars 14:15-15:30, by `clock` at 723-738 s (600 s delay + 120 s grace + the 30 s sweep)
+for the stocks without a trade in the next bar. The last bar of the session is 16:00 (the closing auction): the 15:45 bar
+closed when it arrived (611 s after 16:00), and the 16:00 bar closed by `clock` at about 16:27 WIB. All 6,253 closed bars
+equal TradingView's 15m history read at 16:35 (OHLC and volume, IHSG without volume; 0 differ, 0 TradingView bars of
+14:15-16:00 missing in Redis). Redis 3.5 MB at the end; CPU about 2 %. TradingView closed a socket 28 times
+(`ConnectionClosedError`, from 15:10 WIB, each back in about 2 s, no bar lost); the worker's memory went 57.7 MB (flat for
+the first 33 minutes) to 83.9 MB, rising about 1 MB per reconnect (open: not yet known whether it levels off, nor what
+holds it; the test harness also kept a timing table and read its log every minute).
+
 ## Known limits
 
 - Anonymous access (`unauthorized_user_token`, the same as the price crons): IDX data arrives 600 s late
@@ -97,6 +109,10 @@ its trade time here, so the clocks agree to well under 0.1 s.
 - TradingView's chart WebSocket is not an official API and no licence is recorded
   (`verification/edge_multiuser/data_terms_exposure.md`, T1). Not a production feed until that is settled.
 - Socket capacity for the whole universe is not measured; raise `TV_MAX_SOCKETS` only from measurements.
+- After a reconnect the new socket does not know which bars this process closed: TradingView's snapshot rewrites them
+  (status stays `closed`, `closed_at_ms` stays the first) without `revised_after_close_ms`. In the IDX run of
+  2026-12-10 the final values equalled TradingView's history; whether a re-send changed a value was not measured.
+- Memory grows about 1 MB per reconnect (IDX run 2026-12-10: 28 reconnects, 57.7 → 83.9 MB); the cause is not found.
 
 ## Tests
 
