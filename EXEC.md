@@ -20165,9 +20165,11 @@ deploy ditanyakan terpisah dengan konteks (F6).
     `shared/bar-words.ts`; harian tidak berubah); ikut langkah 3. Diuji oleh penulisnya saja (RECHECK `errors/M632`).
   - Langkah 2 (go user 2026-12-10: "ok boleh, lanjut langkah 2", ditanyakan dengan konteks: unggah CLI backtest-worker dan
     screener-worker dari `81990ad6` (CI hijau, gerbang look-ahead 48507331737) sebelum `main`, golden beta sebelum dan
-    sesudah; rollback backtest-worker `3475ff0f`, screener-worker `3e30c373`).
-  - Langkah 2 (backtest-worker dan screener-worker) dan langkah 3 (migrasi 20261207_051 dan 20261210_050, lalu `main`
-    ke beta) menunggu go masing-masing.
+    sesudah; rollback backtest-worker `3475ff0f`, screener-worker `3e30c373`). Selesai 2026-12-10 (RAILWAY_CHANGELOG
+    "F6 step 2"): backtest-worker `a1afd034` (engine `c8f9d0902d80184e`) dan screener-worker `da0156b0` (engine
+    `b7322096e9687435`) SUCCESS; golden beta sesudah: Backtest trade dan byte hasil sama (hanya versi engine dan
+    `request_hash` yang memuatnya berbeda; `lineage_key` sama), Screener 26 jawaban sama kecuali versi engine.
+  - Langkah 3 (migrasi 20261207_051 dan 20261210_050, lalu `main` ke beta) menunggu go-nya sendiri.
 
 ## EXEC-TERMINAL-INV-UI — Broker Inventory yang mewakili pergerakan harga, toggle Price/Return, broker di dialog, kotak Loaders/Inventory (permintaan user 2026-12-06/07)
 

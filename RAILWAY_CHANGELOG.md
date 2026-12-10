@@ -1,5 +1,40 @@
 # Railway changelog
 
+## 2026-12-10 — EXEC-MULTI-TIMEFRAME F6 step 2: backtest-worker and screener-worker uploaded from `81990ad6`; the beta's edge-bff and the live site unchanged
+
+- **The user's words (2026-12-10):** "ok boleh, lanjut langkah 2", to "Boleh saya upload backtest-worker dan
+  screener-worker dari commit 81990ad6, lalu menjalankan cek beta sebelum dan sesudahnya?" (asked with context: the two
+  workers serve the beta and the live site; both sites' edge-bff send no timeframe, so the workers read daily and the
+  figures stay the same; screener-worker by a CLI upload before `main`, as on 2026-11-17; rollback points named). Step 3
+  (the two migrations, then `main` to the beta) waits for its own go.
+- **Before:** no deployment waiting or building; no user run (`edge_jobs` 0, `orc_turns` 0, 09:26 UTC). CI of `81990ad6`
+  green, 18 check runs (Backtest look-ahead gate 48507331737, Backend tests 48507331979, Generated files 48507331739,
+  record statuses 48507331709). The beta golden "before" (read-only, the admin; credentials in memory only): Backtest
+  identical to step 1's "after" (engine `1940c292b5ae884a`, flow 48 trades, point-in-time 3, preview BBRI 184
+  `5c8e45ddd2702c5d`); Screener 27 files byte-identical to step 1's "after" (the first attempt met the worker waking from
+  its sleep, 503 `SCREENER_NOT_READY`; rerun once it was ready).
+- **Order:**
+  1. **backtest-worker `a1afd034`** SUCCESS 09:30 UTC: CLI upload of `git archive 81990ad6` of its Dockerfile's COPY paths
+     with the Dockerfile at its path and at the root (82 files; `railway up --path-as-root`, `RAILWAY_TOKEN` unset, ERRORS
+     M589); start line `engine_version="c8f9d0902d80184e"`, `registry_version="59aa2d072cf43d75"`, the values the commit
+     computes (`apps/backtest-worker/src/version.ts`). Rollback: `3475ff0f`.
+  2. **screener-worker `da0156b0`** SUCCESS 09:31 UTC: CLI upload of `git archive 81990ad6` of its Dockerfile's COPY paths
+     with the Dockerfile at its path (`apps/screener-worker/Dockerfile`, the service's dockerfilePath) and at the root (80
+     files). Start 09:31:42, swap 09:32:07 on the publication of 08:09:14; `screener_registry="c96db9eba6acf245"` as the
+     commit computes (engine `b7322096e9687435`). The new container had no disk cache: its first refresh loaded 37 of the
+     60 broker days (37 granted, 23 missing, the window from 2026-09-18) and the follow-up refresh at 09:32:50 the other
+     23 (60 loaded, 0 missing, 1,464,242 rows, as the old worker held): about 43 s with an incomplete broker window, by
+     design (P4, `complete: false` served meanwhile). Rollback: `3e30c373`; `main` in step 3 rebuilds it from the same
+     code.
+- **Checks (after):** the beta golden again (the beta's edge-bff is still `ddce4204`, older code as on the live site, so
+  this is what the live site sends): Backtest the same trades and the same result bytes (flow 48, point-in-time 3, preview
+  identical `5c8e45ddd2702c5d`); in the results only `meta.engine_version` and `meta.request_hash` differ (the request hash
+  is the canonical request with the engine, registry and data versions, `contract.ts:270`), `lineage_key` and
+  `data_version` unchanged. Screener the 26 answers identical but `versions.screener_engine` (`5b10a05d6c78ae86` →
+  `b7322096e9687435`): the same counts, rows and 422s. Both sites' `/ready` 200; the beta `/version` `ddce4204`, the live
+  site `37ef9a05`.
+- **Not changed:** edge-bff (the beta), edge-bff-live, terminal-api, terminal-publisher; no variable, no migration.
+
 ## 2026-12-10 — EXEC-MULTI-TIMEFRAME F6 step 1: terminal-api and terminal-publisher uploaded from `1e0039da`, the publisher's Run Now (the four intraday files), a Postgres restart; the workers, the beta's edge-bff and the live site unchanged
 
 - **The user's words (2026-12-10):** "ok boleh", to "Boleh saya upload terminal-api dan terminal-publisher dari commit
