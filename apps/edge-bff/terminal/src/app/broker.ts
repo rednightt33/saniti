@@ -835,7 +835,8 @@ export function initBroker(ctx: Ctx) {
     const paint = () => { host.querySelector(':scope > svg')?.remove(); host.querySelector(':scope > .fdm-ytl')?.remove();
       geo = mapPlot(pts, lim, { S, z:FZ.z!, id:'fdm-z' }); host.insertAdjacentHTML('afterbegin', geo.html); ax = axHover(host.querySelector(':scope > svg') as SVGSVGElement, [geo.P.L, geo.P.R]) };
     paint();
-    scatterZoom(host, { z:FZ.z!, F, home, svg:() => host.querySelector(':scope > svg'), plot:() => geo!.P, paint, reset:'',
+    // the icon in the band above the map (its top right corner names a quadrant, UD188)
+    scatterZoom(host, { z:FZ.z!, F, home, svg:() => host.querySelector(':scope > svg'), plot:() => geo!.P, paint, reset:'', resetAbove:true,
       hover:(mx, my) => fdCross(geo!, ax!, pts, mx, my), leave:() => ax?.hide() });
     const rb = host.querySelector(':scope > .zrs') as HTMLButtonElement | null;
     if(rb && !rb.classList.contains('rp-refresh')){ rb.innerHTML = REFRESH_ICON; rb.classList.add('rp-refresh'); rb.title = 'The whole map again'; rb.setAttribute('aria-label', rb.title) }

@@ -147,15 +147,35 @@ export function trailPlot(T: TrailPoint[], lim: number, hover = -1, o: { S?: num
     // a point beyond the range sits on the edge, hollow (as the panel's map)
     g += `${i === hover ? `<circle cx="${sx(p.x).toFixed(1)}" cy="${sy(p.y).toFixed(1)}" r="11" fill="var(--text)" opacity=".12"/>` : ''}<circle class="fdw-pt${i === hover ? ' hl' : ''}" data-i="${i}" cx="${sx(p.x).toFixed(1)}" cy="${sy(p.y).toFixed(1)}" r="${r}" fill="${out(p) ? 'var(--surface)' : 'var(--text)'}" stroke="var(--text)" stroke-width="${out(p) ? 1.2 : 0}" opacity="${op.toFixed(2)}"/>`;
   });
-  const fr = ok[0], l = ok[ok.length - 1], lab = (p: TrailPoint, dx: number, dy: number, t: string, c: string) => {
-    const right = sx(p.x) > L + S - 44;
-    return `<text x="${(sx(p.x) + (right ? -dx : dx)).toFixed(1)}" y="${(sy(p.y) + dy).toFixed(1)}" class="${c}" text-anchor="${right ? 'end' : 'start'}">${t}</text>`;
+  // UD188: a label goes to the first of eight places by its point that covers no other point and no label placed before
+  // it, inside the plot (the newest point's "now" sat on the points around it); none clear: the place covering fewest
+  const P = f.P, dots = ok.map(q => ({ i: q.i, x: sx(q.p.x), y: sy(q.p.y), r: q.i === last ? 7 : 3.5 })), qw = (t: string) => t.length * 5.6 + 2;
+  // the four quadrant names in the corners (frame) count as labels placed
+  const placed: { x: number; y: number; w: number; h: number }[] = [['Both accumulate', 1, 0], ['Domestic absorbs', 0, 0], ['Foreign absorbs', 1, 1], ['Both distribute', 0, 1]]
+    .map(([t, r, b]) => ({ x: r ? P.R - 6 - qw(t as string) : P.L + 6, y: b ? P.B - 15 : P.T + 3, w: qw(t as string), h: 11 }));
+  const SPOTS: [number, number, 'start' | 'end' | 'middle'][] = [[1, 0, 'start'], [-1, 0, 'end'], [0, -1, 'middle'], [0, 1, 'middle'], [1, -1, 'start'], [-1, -1, 'end'], [1, 1, 'start'], [-1, 1, 'end']];
+  const fr = ok[0], l = ok[ok.length - 1], lab = (p: TrailPoint, i: number, t: string, c: string) => {
+    const px = sx(p.x), py = sy(p.y), pr = i === last ? 7 : i === hover ? 6 : 3.5, w = t.length * 6.3 + 2, h = 11;
+    let best: { b: typeof placed[0]; x: number; y: number; a: string; n: number } | null = null;
+    for (const [ux, uy, a] of SPOTS) {
+      const gx = ux * (pr + 4), gy = uy * (pr + 6), x = px + gx, base = py + gy + (uy === 0 ? 3.5 : uy < 0 ? 0 : 8);
+      const bx = a === 'start' ? x : a === 'end' ? x - w : x - w / 2, b = { x: bx, y: base - 9, w, h };
+      if (b.x < P.L + 1 || b.x + b.w > P.R - 1 || b.y < P.T + 1 || b.y + b.h > P.B - 1) continue;
+      const n = dots.filter(d => d.i !== i && d.x + d.r > b.x && d.x - d.r < b.x + b.w && d.y + d.r > b.y && d.y - d.r < b.y + b.h).length
+        + placed.filter(q => q.x < b.x + b.w && q.x + q.w > b.x && q.y < b.y + b.h && q.y + q.h > b.y).length * 4;
+      if (!best || n < best.n) best = { b, x, y: base, a, n };
+      if (!n) break;
+    }
+    if (!best) { const right = px > P.R - 44; best = { b: { x: px, y: py, w, h }, x: px + (right ? -pr - 4 : pr + 4), y: py + 3.5, a: right ? 'end' : 'start', n: 0 } }
+    placed.push(best.b);
+    return `<text x="${best.x.toFixed(1)}" y="${best.y.toFixed(1)}" class="${c}" text-anchor="${best.a}">${t}</text>`;
   };
-  // the first point's date unless it would sit on the newest point's label (QA F4: "now" over "20 Oct" at 0, 0)
+  // the newest point first (it leads), then the first point's date unless it sits on the newest one (QA F4: "now" over
+  // "20 Oct" at 0, 0), then the point under the pointer
   const near = Math.hypot(sx(fr.p.x) - sx(l.p.x), sy(fr.p.y) - sy(l.p.y)) < 16;
-  if (ok.length > 1 && !near) g += lab(fr.p, 7, 3.5, dayOf(fr.p.d), 'fdw-l');
-  g += lab(l.p, 12, 3.5, l.i === last ? 'now' : dayOf(l.p.d), 'fdw-l now');
-  if (hover >= 0 && hover !== l.i && !T[hover]?.empty && (hover !== fr.i || near)) g += lab(T[hover], 9, -6, dayOf(T[hover].d), 'fdw-l hl');
+  g += lab(l.p, l.i, l.i === last ? 'now' : dayOf(l.p.d), 'fdw-l now');
+  if (ok.length > 1 && !near) g += lab(fr.p, fr.i, dayOf(fr.p.d), 'fdw-l');
+  if (hover >= 0 && hover !== l.i && !T[hover]?.empty && (hover !== fr.i || near)) g += lab(T[hover], hover, dayOf(T[hover].d), 'fdw-l hl');
   return { html:`<span class="fdm-ytl">Domestic (% of total buy) ↑</span>` + g + f.tail(), P:f.P, X:sx, Y:sy, z };
 }
 export { dayOf as trailDay };

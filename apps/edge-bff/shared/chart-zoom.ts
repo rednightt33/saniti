@@ -111,12 +111,14 @@ function resetButton(host: Host, label: string): HTMLButtonElement {
   if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
   return b;
 }
-function placeReset(host: Host, svg: SVGSVGElement | null, p: Plot, b: HTMLButtonElement) {
+/** `above` (UD188, CHART_INTERACTIONS.md): a plot whose top right corner holds a label (a quadrant's name) has the button
+    in the band above the plot, its right edge on the plot's, never over the label */
+function placeReset(host: Host, svg: SVGSVGElement | null, p: Plot, b: HTMLButtonElement, above = false) {
   host.dataset.plot = [p.L, p.R, p.T, p.B].map(v => +v.toFixed(1)).join(',');      // the plot box in the svg's px (the browser checks read it)
   if (!svg || b.hidden) return;
   const h = host.getBoundingClientRect(), s = svg.getBoundingClientRect();
-  b.style.top = (s.top - h.top + p.T + 4) + 'px';
-  b.style.right = (h.right - s.left - p.R + 4) + 'px';
+  b.style.top = Math.max(0, s.top - h.top + p.T + (above ? -(b.offsetHeight || 22) - 3 : 4)) + 'px';
+  b.style.right = (h.right - s.left - p.R + (above ? 0 : 4)) + 'px';
 }
 const isMouse = (e: PointerEvent) => e.pointerType !== 'touch';
 let lastWheel = 0;
@@ -157,6 +159,8 @@ export interface ScatterBind {
       in di area tersebut"): Ctrl (⌘ on a Mac) + a left drag draws a box (`.zbox`, styled by the page) and zooms both axes
       to it on release. Off unless a chart asks for it: only the Broker P&L's Depth vs size does so far */
   box?: boolean;
+  /** the Reset button in the band above the plot (its corner holds a label); inside the corner by default */
+  resetAbove?: boolean;
   /** the default view (Reset, a double-click on an axis); F is then the limits an axis may be stretched to (both ways) */
   home?: Win;
 }
@@ -180,7 +184,7 @@ export function scatterZoom(host: Host, o: ScatterBind) {
   const { z, F } = o, H = o.home || F, rs = resetButton(host, o.reset);
   const atHome = () => Math.abs(z.x0 - H.x0) < 1e-9 && Math.abs(z.x1 - H.x1) < 1e-9 && Math.abs(z.y0 - H.y0) < 1e-9 && Math.abs(z.y1 - H.y1) < 1e-9;
   const zone = (mx: number, my: number) => { const p = o.plot(); return mx < p.L && my >= p.T && my <= p.B ? 'y' : my > p.B && mx >= p.L && mx <= p.R ? 'x' : mx >= p.L && mx <= p.R && my >= p.T && my <= p.B ? 'plot' : null };
-  const sync = () => { rs.hidden = atHome(); placeReset(host, o.svg(), o.plot(), rs); host.style.cursor = atHome() ? 'crosshair' : 'grab' };
+  const sync = () => { rs.hidden = atHome(); placeReset(host, o.svg(), o.plot(), rs, o.resetAbove); host.style.cursor = atHome() ? 'crosshair' : 'grab' };
   const setWin = (x0: number, x1: number, y0: number, y1: number) => { [z.x0, z.x1] = clampWin(x0, x1, F.x0, F.x1); [z.y0, z.y1] = clampWin(y0, y1, F.y0, F.y1); o.paint(); sync() };
   let drag: { mode: string; x: number; y: number; V: Win; moved: boolean; id: number; sx?: number; sy?: number } | null = null;
   const move = (e: MouseEvent) => {
@@ -279,6 +283,8 @@ export interface DateBind {
   gestures?: boolean;
   /** the default view of the axes (a double-click on an axis gives it back); F is then the limits an axis may be stretched to */
   home?(): DWin;
+  /** the Reset button in the band above the plot (its corner holds a label); inside the corner by default */
+  resetAbove?: boolean;
 }
 /** binds the gestures of a date chart to its box (once per drawing of the card; the drawing may come later) */
 export function dateZoom(host: Host, o: DateBind) {
@@ -298,7 +304,7 @@ export function dateZoom(host: Host, o: DateBind) {
   };
   const full = () => { const v = V(); return !v || isFullDate(v.z, v.F) };
   const atDefault = () => (o.atDefault ? o.atDefault() : full());
-  const sync = () => { rs.hidden = atDefault(); placeReset(host, o.svg(), o.plot(), rs) };
+  const sync = () => { rs.hidden = atDefault(); placeReset(host, o.svg(), o.plot(), rs, o.resetAbove) };
   const upd = () => { o.paint(); sync(); o.commit?.() };
   let drag: { m: string; x: number; y: number; V: DWin; moved: boolean; id: number } | null = null, inPlot = false;
   const out = () => { if (inPlot) { inPlot = false; o.leave() } };

@@ -353,10 +353,11 @@ export function initPopout(ctx: Ctx) {
     let geo: ReturnType<typeof trailPlot> | null = null, ax: AxLayer | null = null, hov = -1;
     const pts = T.map(p => ({ x:p.x, y:p.y, empty:p.empty }));
     const mark = () => { const i = hov >= 0 ? hov : FW.sel; if (i >= 0 && !T[i].empty) { const px = geo!.X(T[i].x), py = geo!.Y(T[i].y); fdCross(geo!, ax!, pts, px, py) } };
-    const paint = () => { box.innerHTML = ''; geo = trailPlot(T, lim, hov >= 0 ? hov : FW.sel, { S, z:FW.z!, id:'fdw-z' }); box.insertAdjacentHTML('afterbegin', geo.html);
+    // only the drawing goes: the host keeps the module's Reset zoom (a wipe of the whole box took it away for good, UD188)
+    const paint = () => { box.querySelector(':scope > svg')?.remove(); box.querySelector(':scope > .fdm-ytl')?.remove(); geo = trailPlot(T, lim, hov >= 0 ? hov : FW.sel, { S, z:FW.z!, id:'fdw-z' }); box.insertAdjacentHTML('afterbegin', geo.html);
       ax = axHover(box.querySelector(':scope > svg') as SVGSVGElement, [geo.P.L, geo.P.R]); mark() };
     paint();
-    scatterZoom(box, { z:FW.z!, F:Fw, home, svg:() => box.querySelector(':scope > svg'), plot:() => geo!.P, paint, reset:'Reset zoom',
+    scatterZoom(box, { z:FW.z!, F:Fw, home, svg:() => box.querySelector(':scope > svg'), plot:() => geo!.P, paint, reset:'Reset zoom', resetAbove:true,
       hover:(mx, my) => fdCross(geo!, ax!, pts, mx, my), leave:() => { ax?.hide(); mark() } });
     const rows = [...w.body.querySelectorAll('.pw-fdt tbody tr[data-i]')] as HTMLElement[];
     const pickRow = (i: number, scroll: boolean) => { FW.sel = FW.sel === i ? -1 : i; rows.forEach(r => r.classList.toggle('sel', +r.dataset.i! === FW.sel)); paint();
