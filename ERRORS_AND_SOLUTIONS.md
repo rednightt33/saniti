@@ -8912,6 +8912,34 @@ in its staleness check.
   `85ae67a3` (the last green commit); one pointer, `GC_GRACE_SECONDS` (`publisher.py:205`), was stale before and now names
   line 610. Fourth recurrence: a script that moves the pointers by each file's line diff (the one used here, in the
   session's scratchpad) is proposed to the user (M585).
+- **Recurrence 2026-12-10 (EXEC-MULTI-TIMEFRAME F4a, caught on the session branch by CI, before `main`; fixed in
+  `2eda9171`):** F4a (`2333be61`) added 7 lines to `apps/edge-bff/app/screener.py` and its targeted runs did not include
+  the screener-worker pointer test; the screener-worker job was red on `cdacf557` (run 48458386088: `latest` `:999`,
+  `validated` `:1078-1102`). Both moved by the file's line diff (+7: `:1006`, `:1085-1109`; the fixer's nearest
+  definition for `latest`, `:1017`, was not taken because the pointer names the section line); F4b's own moves
+  (`validate.ts`, `contract.ts`, `universe-ui.ts`) with them; the pointer test passes. A change to a file the onboarding
+  cites runs `apps/screener-worker/tests/onboarding_pointers.test.ts` before its push.
+
+### M629 — A note above the Screener's rows was drawn under the table on a wide screen: a failed run's message and Retry were never seen (2026-12-10; fixed in `2eda9171`, on the branch; tested by its author only)
+
+- **Symptom:** found by the agent in the EXEC-MULTI-TIMEFRAME F4b screenshots (Chromium smoke build, 1440 px): after a
+  503 `SCREENER_NOT_READY` the results showed the universe's rows and no "being prepared" note, although the note was in
+  the page (`#resPane .note`, 686 x 542 px at the table's place). The same for a run that failed while older rows stay:
+  its message and Retry (`.note.down[role="alert"]`) were not seen, while the builder said "press Retry above the table".
+- **Root cause (verified in the browser and the CSS):** above 900 px every child of `#resPane` is placed in the same
+  grid cell (`apps/edge-bff/screener/src/styles/screener.css`, `#resPane>*{grid-column:1/-1;grid-row:1}`, the results
+  card's grid of 2026-11 whose footer takes rows 2 to 4), so a note rendered beside `.tbl-wrap` shared the table's cell
+  and the table was painted over it. **Class:** any box `renderResults` puts beside the table in `#resPane` on a wide
+  screen (today the two notes; the footer `.tbl-foot` is laid out by its own rules). Phones (one column, flex) were not
+  affected.
+- **Solution:** a note above the rows and the table share one box, `.res-body` (flex column: the note keeps its height,
+  the table scrolls), drawn only when a note is shown (`results.ts` `resNote`); the table's border and background follow
+  it. The Chromium smoke `apps/edge-bff/screener/tests/smoke/f4_timeframes.mjs` parts 4 and 5 check that the note is
+  seen (the box drawn at its middle is the note), for "being prepared" and for a refused run; both failed without the
+  box and pass with it. The smoke runs in CI (`backtest-page-smoke.yml`, step "Screener timeframe smoke").
+- **Status:** FIXED on the branch (`2eda9171`), not deployed; tested by its author only.
+- **Lesson:** a status or error shown in a laid-out area is checked as seen (what is drawn at its place), not only as
+  present in the DOM: a page test in jsdom and an `innerText` match both passed while nobody could see the note.
 
 ### M628 — Terminal Loaders box opened with its last row cut while the price pane was short (2026-12-09; fixed in `9d09ce5c`, on the branch; tested by its author only)
 

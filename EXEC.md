@@ -20040,7 +20040,8 @@ deploy ditanyakan terpisah dengan konteks (F6).
   frame karena untuk pemakaian pribadi saya. Tapi nanti ketika kita deploy ke live harus ada pintu yang bisa mengatur
   kita mau kasih berapa time frame untuk user bisa select." Artinya:
   - jeda bangun diterima; F4: selama worker memuat (503 `SCREENER_NOT_READY`) halaman Screener menampilkan pesan bahwa
-    Screener sedang disiapkan (teks di `static/edge-labels.js`), bukan galat;
+    Screener sedang disiapkan (teks di `apps/edge-bff/screener/src/texts.ts` `T.preparing`; ditulis ulang 2026-12-10,
+    F4b: kata-kata halaman Screener ada di modul itu, `static/edge-labels.js` memuat kata-kata shell), bukan galat;
   - Screener dan Backtest intraday untuk admin (tahap lab, beta) — sesuai rencana F4;
   - sebelum dibawa ke live: sebuah pintu untuk mengatur timeframe yang boleh dipilih pengguna. UD179 dijawab 2026-12-09:
     "UD154 C, lanjut F3" = keduanya: (A) timeframe mana per paket (jenis allow `timeframe`, sudah dibangun) dan (B) paling
@@ -20085,6 +20086,24 @@ deploy ditanyakan terpisah dengan konteks (F6).
   Tes `test_each_catalog_lists_only_the_timeframes_its_worker_accepts_from_the_principal` (admin beta, akun berbayar
   dengan override, tanpa principal, admin live, akun live); edge-bff 83 tes terkait lulus. Diuji oleh penulisnya saja
   (ledger RECHECK `feature/multi-timeframe-pages`, `to_check`).
+- F4b (2026-12-10, branch `2eda9171`): halaman Screener. Pilihan timeframe dasar di toolbar universe (sesudah
+  Liquidity) dan pilihan per kondisi di kartu (dasar atau lebih panjang), hanya selama katalog menyajikan timeframe
+  intraday (admin di beta); timeframe lab bernama "(lab)"; kartu yang membaca Flow, cross-section, rank atau atribut
+  saham membaca Daily, tetap, dengan alasannya (`core/dailyonly.ts`, satu sumber dengan validator worker). Definisi
+  membawa `timeframe` hanya bila bukan harian, dan timeframe kartu hanya di atas dasar. Batas paket
+  `screener.max_timeframes` (sesi `access.limits`; UD180 A: Daily dihitung satu, dihitung dengan `tflimit.ts` inti
+  Backtest) mematikan pilihan yang melewatinya dengan alasannya; baris Add a condition yang melewatinya ditolak. 503
+  `SCREENER_NOT_READY` menjadi keadaan netral "The Screener is being prepared" dan run dikirim ulang sendiri sesudah
+  `Retry-After` (keputusan user 2026-12-09). Kolom hasil menyebut timeframe-nya; "within" menghitung bar pada kartu
+  intraday; grafik preview membaca kunci intraday sebagai waktu (`shared/bar-time.ts`), garis performa tetap harian.
+  Ditemukan dan diperbaiki: ERRORS M629 (catatan di atas baris tertutup tabel di layar lebar, termasuk pesan run yang
+  gagal; kini satu kotak dengan tabel). CI `cdacf557` merah di job screener-worker (penunjuk SCREENER_ONBOARDING sesudah
+  F4a, kekambuhan M467), diperbaiki di commit ini. Tripwire Backtest: baseline worker dicatat ulang (pohon worker tidak
+  berubah; `engine_version` ikut menghitung inti Screener). Tes: halaman Screener 1586 lulus (1 dilewati), bundle 35/35,
+  `tsc` bersih, inti `timeframe.test.ts` 17/17, suite screener-worker 177/177, smoke Chromium `f4_timeframes.mjs` (5
+  bagian, ditambahkan ke CI `backtest-page-smoke.yml`) dan `c_p1s` lulus; smoke lama `smoke.mjs` (di luar CI) gagal di
+  12 langkah yang sama dengan HEAD tanpa F4b (register UD146). Diuji oleh penulisnya saja (ledger RECHECK
+  `feature/multi-timeframe-pages` dan `errors/M629`). Berikutnya: F4c (halaman Backtest).
 
 ## EXEC-TERMINAL-INV-UI — Broker Inventory yang mewakili pergerakan harga, toggle Price/Return, broker di dialog, kotak Loaders/Inventory (permintaan user 2026-12-06/07)
 

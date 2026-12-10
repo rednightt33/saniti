@@ -19740,7 +19740,8 @@
    "tested_out_by": "none",
    "execution": "EXEC-MULTI-TIMEFRAME",
    "fix_commits": [
-    "2333be61"
+    "2333be61",
+    "2eda9171"
    ],
    "runs_on": "branch",
    "key": "feature/multi-timeframe-pages",
@@ -19748,13 +19749,38 @@
    "from": "feature",
    "area": "Fitur: Backtest dan Screener intraday (EXEC-MULTI-TIMEFRAME)",
    "finding_id": "MULTI-TIMEFRAME-F4",
-   "title": "The Screener and Backtest pages offer only the timeframes the principal's worker accepts (F4)",
-   "finding": "Check (EXEC-MULTI-TIMEFRAME F4; go 2026-12-07 \"A - jalankan\"): (1) F4a, the catalogs: GET the Screener catalog and the Backtest catalog as the admin and as a paid account on the beta and on the live site; catalog.timeframes holds only the timeframes the worker's allow accepts from that principal (allow_of(...)['timeframe']: '*' or a list of ids), a lab timeframe kept for the admin carries release 'lab', the live site never lists a lab timeframe (not even to the admin's '*'), a Backtest catalog read with no principal lists none, and the Screener's shared catalog copy is never served to a principal with a different timeframe list; (2) nothing changes for a principal without an intraday timeframe (every plan today).",
+   "title": "The Screener and Backtest pages offer only the timeframes the principal's worker accepts, and the Screener page chooses them within the plan's cap (F4)",
+   "finding": "Check (EXEC-MULTI-TIMEFRAME F4; go 2026-12-07 \"A - jalankan\"): (1) F4a, the catalogs: GET the Screener catalog and the Backtest catalog as the admin and as a paid account on the beta and on the live site; catalog.timeframes holds only the timeframes the worker's allow accepts from that principal (allow_of(...)['timeframe']: '*' or a list of ids), a lab timeframe kept for the admin carries release 'lab', the live site never lists a lab timeframe (not even to the admin's '*'), a Backtest catalog read with no principal lists none, and the Screener's shared catalog copy is never served to a principal with a different timeframe list; (2) nothing changes for a principal without an intraday timeframe (every plan today). (3) F4b, the Screener page (admin on the beta, a catalog serving intraday timeframes): the toolbar's Timeframe choice lists the served timeframes shortest first and Daily last, a lab one named \"(lab)\"; each card offers its base and longer timeframes only; a card reading Flow, a cross-section, a rank or a universe reads Daily, fixed, with the reason; a new base keeps a card's own timeframe only above it; the definition sent carries timeframe only when not daily and a card's own only above the base, and the worker accepts it; with screener.max_timeframes set on a plan (Daily counting as one) a choice that would pass it is disabled with the reason and an Add a condition row over it is refused, while a saved screen already over it still loads; a 503 SCREENER_NOT_READY shows \"The Screener is being prepared\" (a status, no alert) and the screen runs by itself after Retry-After; result columns name an intraday timeframe, \"within\" counts bars, the preview chart draws intraday times; a page without a served intraday timeframe (every plan, the live site) looks as before. Collateral: the Screener page tests, the smokes f4_timeframes.mjs and c_p1s, the screener-worker suite (core validate.ts now reads core dailyonly.ts).",
    "errors": [],
-   "fix_note": "2333be61: edge-bff app/catalog.py timeframes_kept, app/rights.py catalog_for (Backtest), app/screener.py catalog_for and items_of (Screener, cache key); tests/test_3f_tab_catalogs.py; access_tiers CONTRACT.md",
-   "author_test": "edge-bff test_3f_tab_catalogs, test_releases, test_preview_stage, test_examples 83 passed (no browser), by its author",
+   "fix_note": "2333be61: edge-bff app/catalog.py timeframes_kept, app/rights.py catalog_for (Backtest), app/screener.py catalog_for and items_of (Screener, cache key); tests/test_3f_tab_catalogs.py; access_tiers CONTRACT.md; 2eda9171: Screener page timeframes.ts (base and card choices, cap, markup), state.ts/forms.ts (definition timeframe), run.ts (NOT_READY preparing), results.ts (column tag, resNote box, M629), preview.ts and shared/bar-time.ts (intraday chart time), core dailyonly.ts (one source with the worker's validator), texts.ts; tests timeframes.test.ts, timeframe.test.ts, smoke f4_timeframes.mjs (CI backtest-page-smoke.yml)",
+   "author_test": "edge-bff test_3f_tab_catalogs, test_releases, test_preview_stage, test_examples 83 passed (no browser), by its author; F4b: Screener vitest 1586 passed (1 skipped), bundle 35/35, tsc, core timeframe 17/17, screener-worker 177/177, Chromium smokes f4_timeframes.mjs (5 parts) and c_p1s pass, by its author",
    "recheck_action": "",
-   "evidence": "EXEC.md EXEC-MULTI-TIMEFRAME \"F4a\""
+   "evidence": "EXEC.md EXEC-MULTI-TIMEFRAME \"F4a\" and \"F4b\""
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-MULTI-TIMEFRAME",
+   "fix_commits": [
+    "2eda9171"
+   ],
+   "runs_on": "branch",
+   "key": "errors/M629",
+   "status": "waiting",
+   "from": "fix",
+   "area": "Screener: catatan di atas tabel hasil",
+   "finding_id": "M629",
+   "title": "A note above the Screener's rows was drawn under the table on a wide screen",
+   "finding": "ERRORS M629 symptom: after a 503 SCREENER_NOT_READY at 1440 px the results showed the universe's rows and no \"being prepared\" note although it was in the page; the same for a run that failed while older rows stay: its message and Retry were not seen, while the builder said \"press Retry above the table\".",
+   "errors": [
+    "M629"
+   ],
+   "fix_note": "results.ts resNote: the note and the table share one box (.res-body) when a note is shown; screener.css .res-body",
+   "author_test": "Chromium smoke f4_timeframes.mjs parts 4 and 5 (the note is what is drawn at its middle): fail without the box, pass with it",
+   "recheck_action": "At 1440 and 1100 px (two layouts of the results card) and 390 px: a run answered 503 SCREENER_NOT_READY and a run refused while the universe's rows stay; the note is seen above the rows, the table still scrolls and its header stays; look for any other box renderResults puts beside the table in #resPane.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M629"
   }
  ]
 }
