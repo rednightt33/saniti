@@ -16871,6 +16871,7 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD171 | (the user 2026-12-09 (SS): "loaders belum auto fit, Ketika buka liat masih ada row paling Bawah yang tertutup" (ERRORS M628); built on the branch as UD168: a box is as tall as its rows down to the chart area's foot (it had stopped at the price pane's, the user's choice of 2026-12-07 "5. OK", now changed by this feedback); not deployed) | 2026-12-09 with context | the Terminal boxes | before the next beta deploy |
   | UD172 | EXEC-IDX-REDIS-PILOT (2026-12-07): (1) the go for the pilot's deploy: a new Redis service and the service `IDX-15m-Worker` (source, scope and cost named in the question); (2) the TradingView login question: stay anonymous (IDX 600 s late, as the price crons) or use an account with IDX real-time data, which needs the user's paid subscription, a session token kept as a secret and the data terms (UD2) | 2026-12-07 with context | the pilot's deploy | the pilot |
   | UD173 | EXEC-IDX-REDIS-PILOT (2026-12-10): the source of the volume footprint (volume per price level, buy and sell): TradingView's anonymous feed gives OHLCV per bar only; options: an account with TradingView's footprint data (not verified), another source, or footprint out of the pilot | 2026-12-10 with context | footprint in Redis | before footprint is built |
+  | UD174 | EXEC-IDX-REDIS-PILOT (2026-12-10): the path of the live prices to the beta and the live site (proposed, not built): worker → Redis (private) → terminal-api (read route and stream, capability terminal.dataset:live) → edge-bff and edge-bff-live relay → the Terminal chart's last bar; decisions: (1) which data the sites show first (IDX 10 min late, or crypto), (2) the Terminal chart first or another page, (3) stream (SSE, as the runs' events) or a poll every few seconds, (4) the release stage (lab on the beta, then preview for the admin on the live site) and the data permission (UD2) before any user sees it | 2026-12-10 with context | building the path | before the path is built |
   | UD92 | (answered 2026-11-30: "UD92 OK" for (1)-(4) as recommended: sort by one column, a ticker search ignores the Period, stocks only, a "New" mark; the go for C0 and C1-C4 asked again, separately in the chat) EXEC-CORP-ACTION (2026-11-30): page decisions from the audit: (1) a column-head click sorts by that column only (as the Screener) or adds a level (as the HTML); (2) a ticker search shows all its events whatever the Period, or stays within it; (3) stocks only, or ETFs and funds too (R-LQ45X, XCID); (4) a "New" mark on events first seen in the latest Stockbit round (`first_seen_at`); and the go for C0 (a read-only job on orc-test-runner, an upload) and C1-C4 on the branch and dev | 2026-11-30 with context | EXEC-CORP-ACTION | before C0 |
 - **Carried open parts (AGENTS.md "Findings and fixes", rule 1: a part left open has an owner and a trigger).** From
   the test-out of 2026-11-22 (`wf_c72ae04c-a73`) and its fix round:
@@ -19887,6 +19888,15 @@ simpan 2 hari saja karena ini kan data sifatnya continuous" → `REDIS_CANDLE_TT
 saja yang price feednya saja yang rolling terus"): 800 pasangan Binance dengan nilai 24 jam terbesar di TradingView, 50
 per socket, masing-masing 3 menit, Redis lokal. RAM worker: 500 → 46,4 MB, 600 → 49,1, 700 → 51,6, 800 → 54,0 (±25 KB
 per ticker tambahan); semua ticker mendapat data, tanpa reconnect, tanpa symbol error, ±180-190 tulis per detik.
+
+**Jalur tampilan (permintaan user 2026-12-10: "siapkan jalur bagaimana data harga yang di-ready secara real time ini
+nantinya bisa terdisplay di data baik di live dan di main. Disiapkan dulu saja jalurnya").** Usulan, belum dibangun
+(UD174): worker → Redis (jaringan privat, tanpa domain publik) → terminal-api (pemilik akses data: rute baca candle
+terakhir dan aliran update, hak `terminal.dataset:live`, batas permintaan) → edge-bff (beta) dan edge-bff-live (live)
+meneruskan seperti `/api/terminal` dan aliran SSE `/api/v1/runs/{id}/events` (`apps/edge-bff/app/main.py:1250-1277`,
+koneksi pendek 240 s lalu sambung lagi) → halaman Terminal menimpa candle terakhir pada grafik intraday yang sudah ada
+(kunci candle = jam buka, sama dengan file intraday). Tahap rilis lewat `catalog/releases.json`: lab (beta) → preview
+(admin di live) → released.
 
 Nomor: commit `a73b5841` dan `dba4e6f9` menyebut M616, UD150 dan UD151; saat menggabung `main` (2026-12-10) nomor itu
 sudah dipakai sesi lain, jadi menjadi M629, UD172 dan UD173.
