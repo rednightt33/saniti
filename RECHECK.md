@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 32 item
+## Fitur baru menunggu cek pertama: 33 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -57,6 +57,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Fitur: Backtest dan Screener intraday (EXEC-MULTI-TIMEFRAME) | `feature/multi-timeframe-screener` | The Screener on intraday bars (5m, 15m, 1h, 4h): a base timeframe, per-condition timeframes, the worker's intraday frames held on demand | `c2b4deef`, `a6638715`, `eb83b8e8` | branch |
 | Fitur: Backtest dan Screener intraday (EXEC-MULTI-TIMEFRAME) | `feature/multi-timeframe-plan-limit` | A plan's limit on the different timeframes one Screener screen or one Backtest combines (UD179 B, UD180 A: daily counts, one limit per product) | `5b25ab5d` | branch |
 | Fitur: Backtest dan Screener intraday (EXEC-MULTI-TIMEFRAME) | `feature/multi-timeframe-pages` | The Screener and Backtest pages offer only the timeframes the principal's worker accepts and choose them within the plan's cap (F4) | `2333be61`, `2eda9171`, `e8357c52` | branch |
+| Fitur: Backtest dan Screener intraday (EXEC-MULTI-TIMEFRAME) | `feature/multi-timeframe-verification` | The real-data checks of F5: daily golden tests (Backtest, Screener) and the intraday look-ahead check on real bars | `ff92b2f5` | branch |
 
 ## Menunggu uji ulang: 404 item
 
@@ -883,9 +884,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 99 |
 | `accepted` | diterima user apa adanya | 5 |
 | `obsolete` | tidak berlaku lagi | 5 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 32 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 33 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 0 |
-| **Total** | | **749** |
+| **Total** | | **750** |
 
 Dari 99 baris `open`, 34 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

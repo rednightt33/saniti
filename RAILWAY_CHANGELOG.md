@@ -1,5 +1,19 @@
 # Railway changelog
 
+## 2026-12-10 — Dev Postgres read-only: the EXEC-MULTI-TIMEFRAME F5 real-data checks; no service deployed
+
+- **Read:** through pgweb's read-only role (`pgweb_reader`; host and credentials read from the pgweb service's variables
+  into memory, never printed or written), SELECT only: about 366 thousand rows (215,652 `IDX_Broker_Summary` rows of
+  BBRI, BBCA, GOTO and COCO from 2024; 141,142 `price_stock_idx_intraday` bars of 12 stocks and IHSG, 1h, 4h, 15m and 5m;
+  9,056 daily rows of `Price_Stock_Indonesia_IDX`), month by month or year by year, plus three small queries of
+  `price_stock_idx_intraday_quality` and `public.intraday_bars_per_year`. Not a large update (AGENTS.md "Postgres memory
+  after large updates"), no restart. Used by `verification/backtest/lookahead/real_intraday.ts`, `intraday_cost.ts` and
+  the golden tests `verification/backtest/golden_daily` and `verification/screener/golden_daily`.
+- **Railway variables read (names only, into memory):** pgweb's `RAILWAY_PUBLIC_DOMAIN`, `PGWEB_AUTH_USER`,
+  `PGWEB_AUTH_PASS`; backtest-worker's `BACKTEST_MAX_RESULT_BYTES` (33554432), `BACKTEST_TIMEOUT_SECONDS` (900),
+  `BACKTEST_MAX_DOWNLOAD_BYTES`, `BACKTEST_MAX_FILE_BYTES`. Nothing changed; no deployment; the beta and the live site
+  unchanged.
+
 ## 2026-12-08 — The beta on `3ee3914e`: the shared broker picker (UD162, UD165 a and b), UD164, the Broker Inventory alignment, M624-M626; terminal-api, broker-pnl-worker and terminal-publisher uploaded; the live site unchanged on `37ef9a05`
 
 - **The user's words (2026-12-08):** "Ok go" (asked with context: `main` to the beta's edge-bff, terminal-api,

@@ -19782,6 +19782,29 @@
    "author_test": "Chromium smoke f4_timeframes.mjs parts 4 and 5 (the note is what is drawn at its middle): fail without the box, pass with it",
    "recheck_action": "At 1440 and 1100 px (two layouts of the results card) and 390 px: a run answered 503 SCREENER_NOT_READY and a run refused while the universe's rows stay; the note is seen above the rows, the table still scrolls and its header stays; look for any other box renderResults puts beside the table in #resPane.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M629"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-MULTI-TIMEFRAME",
+   "fix_commits": [
+    "ff92b2f5"
+   ],
+   "runs_on": "branch",
+   "key": "feature/multi-timeframe-verification",
+   "status": "to_check",
+   "from": "feature",
+   "area": "Fitur: Backtest dan Screener intraday (EXEC-MULTI-TIMEFRAME)",
+   "finding_id": "MULTI-TIMEFRAME-F5",
+   "title": "The real-data checks of F5: daily golden tests (Backtest, Screener) and the intraday look-ahead check on real bars",
+   "finding": "Check (EXEC-MULTI-TIMEFRAME F5, user \"lanjut F5\" 2026-12-10) that the checks prove what they claim: (1) verification/backtest/golden_daily/golden.ts runs the daily requests as the worker does (apps/backtest-worker/src/run.ts after loading: canonicalRequest, prepare, run, the sensitivity grid, buildResult, the hashes) and its cases really cover what README.md lists (every stop, target and trail mode, exit signal, OOS, Monte Carlo, sensitivity, Flow, grammar Flow, point in time, each rank) with trades, not refusals; run it from origin/main and from the branch on fresh exports and compare; (2) verification/screener/golden_daily/golden.ts builds the ScreenEnv as the worker does for daily screens (compare with apps/screener-worker/src/snapshot.ts and the core fixture envOf) and the presets it runs give rows and cells, the same on both sides; (3) verification/backtest/lookahead/real_intraday.ts: its timing truth is independent of the engine (frames.ts knownKeys, timekey.ts closeKey), its cut semantics never include a bar not yet complete (a too generous cut would hide a leak), the refusal-on-cut rule cannot hide a leak, every self-test is caught; plant a leak in a copy of frames.ts (for example a 4h bar known at its open, or broker rows of the session read at its end) and see it fail; (4) the lags it reports at the session breaks are as CONTRACT.md 14.7 states (one higher bar, never early); (5) intraday_cost.ts figures are reproducible. Nothing here is deployed; the beta parts of F5 wait for F6.",
+   "errors": [],
+   "fix_note": "ff92b2f5: verification/backtest/golden_daily (golden.ts, README, results_2026-12-10.json), verification/screener/golden_daily (the same), verification/backtest/lookahead real_intraday.ts, export_intraday.py, intraday_cost.ts, README section \"2026-12-10, intraday\", results_2026-12-10_intraday.json, cost_2026-12-10_intraday.json; CONTRACT.md 14.7 (real-data facts, UD183)",
+   "author_test": "By its author only: Backtest golden ddce4204 vs dd6d298a identical (1,860,847 bytes, 10 cases, 489 trades, 2 Monte Carlo, 2 grids of 25 cells); Screener golden identical (481,517 bytes, 14 presets run, 47 rows, 840 cells); real_intraday 1h/15m/5m x BBRI, BBCA, GOTO, COCO: problems 0, 493 cuts, 12 whole-run cases with 1,328 trades, every self-test caught; intraday_cost on 12 stocks; pointer test 2 pass",
+   "recheck_action": "",
+   "evidence": "EXEC.md EXEC-MULTI-TIMEFRAME \"F5, bagian yang bisa tanpa deploy\"; verification/backtest/lookahead/README.md \"2026-12-10, intraday\""
   }
  ]
 }
