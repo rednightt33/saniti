@@ -19790,6 +19790,31 @@
    "tested_out_by": "none",
    "execution": "EXEC-MULTI-TIMEFRAME",
    "fix_commits": [
+    "c7817920"
+   ],
+   "runs_on": "branch",
+   "key": "errors/M630",
+   "status": "waiting",
+   "from": "fix",
+   "area": "Backtest: pita out-of-sample di grafik Equity",
+   "finding_id": "M630",
+   "title": "The out-of-sample band of the equity chart is drawn as stripes on a run of fewer bars than the chart is wide",
+   "finding": "ERRORS M630 symptom: on the Backtest results' \"Equity vs benchmark\" chart the shaded out-of-sample part is drawn as thin vertical stripes instead of a solid band whenever the run has fewer bars than the chart is wide (a one-year daily run of 252 bars, a 1h run of 720 bars); solid on the default daily run of about 900 bars.",
+   "errors": [
+    "M630"
+   ],
+   "fix_note": "overview.ts: the band is an AreaSeries with LineType.WithSteps on the hidden 'shade' scale (0 before the cut, 1 from it) instead of one HistogramSeries column per bar",
+   "author_test": "smoke build at 1440 px, the band's pixel columns along one row right of the cut: old 107 gaps at 252 bars and 48 at 720 (1h), new 0 at 252, ~900 and 720; tsc, vitest 131 passed, smoke passed",
+   "recheck_action": "At 1440, 1024 and 390 px, in both themes: daily runs of one year and of the default period, a 1h run and a 5m run, a portfolio run; the band is solid from the cut to the right edge, the hover legend and its Out-of-sample pill still follow the crosshair, the drawdown pane is unshaded; a run without out-of-sample (oos 0) has no band; look for any other shaded range drawn per bar on the Backtest or Screener charts.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M630"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-MULTI-TIMEFRAME",
+   "fix_commits": [
     "ff92b2f5"
    ],
    "runs_on": "branch",

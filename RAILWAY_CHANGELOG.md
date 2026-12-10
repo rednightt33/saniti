@@ -1,5 +1,36 @@
 # Railway changelog
 
+## 2026-12-10 — EXEC-MULTI-TIMEFRAME F6 step 1: terminal-api and terminal-publisher uploaded from `1e0039da`, the publisher's Run Now (the four intraday files), a Postgres restart; the workers, the beta's edge-bff and the live site unchanged
+
+- **The user's words (2026-12-10):** "ok boleh", to "Boleh saya upload terminal-api dan terminal-publisher dari commit
+  1e0039da, menjalankan publisher sekali (Run Now), lalu me-restart Postgres?" (asked with context: the data side only,
+  the workers and the pages after it, each with its own go). Step 2 (backtest-worker and screener-worker) and step 3 (the
+  two migrations, then `main` to the beta) wait for their own go.
+- **Before:** no deployment waiting or building. The beta golden "before" recorded (read-only, the admin; credentials in
+  memory only): Backtest engine `1940c292b5ae884a`, flow run 48 trades (sha256/16 `0826474d5a6453cf`), point-in-time run
+  3 trades (`9f4e69939b95a707`), signals preview BBRI 184 (`5c8e45ddd2702c5d`); Screener 26 presets, 14 answered 200 and
+  12 `METRIC_UNAVAILABLE` 422.
+- **Order:**
+  1. **terminal-api** `c20f7474` SUCCESS (CLI upload of `git archive 1e0039da apps/terminal-api`): `/state` `intraday`
+     (F1), the intraday timeframe of `/bundle` (F2). Started (uvicorn), the beta's and the live site's `/ready` 200.
+     Rollback: `ce6a8545`.
+  2. **terminal-publisher** `39bf531a` SUCCESS (CLI upload of `git archive 1e0039da apps/terminal-publisher`;
+     `TERMINAL_PUBLISH_MODE=daily` read back, cron `0,30 0,1,12 * * *` kept). Rollback: `7cd6647a`.
+  3. **Run Now** 07:58:47 UTC: the intraday bars unchanged (3,444 series, 0 written); `intraday_xsection` built the four
+     files new: 15m 1,344,605 rows (8.23 MB), 1h 1,332,469 (9.07 MB), 4h 1,288,544 (9.55 MB), 5m 1,348,059 (7.85 MB), each
+     908 stocks from 2020-01-02 through 2026-12-09 (one lagging, PPGL), about 45 s each; `done` after 626.6 s
+     (files_written 4, 34.7 MB). `basis_notify` failed once (URLError) and answered `duplicate` on its second attempt.
+     state.json (finished 08:09:14 UTC) holds `intraday` 15m {through 2026-12-09, bars_per_year 5649, window_bars 1500},
+     1h {1765}, 4h {504}, 5m {15991}; terminal-api's `intraday_index` (the uploaded code) passes all four (read from the
+     bucket with the publisher's credentials in memory; terminal-api's keys count only on the private network).
+  4. **Postgres restart:** `scripts/restart_postgres.py` READY at 08:10 UTC (1.96 GB, no statement running, no user run),
+     `--apply` deployment `387a3c04` 08:11:18 UTC, 11 s; both sites' `/ready` 200.
+- **Checks (after):** the beta golden again: Backtest identical (the same three hashes; only the run timings differ);
+  Screener the 26 answers identical but `published_at` (the first attempt met the worker waking from its sleep, 503
+  `SCREENER_NOT_READY` while it loaded; rerun once it was ready). The workers still run their old code and ignore the new
+  files (additive fields).
+- **Not changed:** backtest-worker, screener-worker, edge-bff (the beta) and edge-bff-live (the live site, `37ef9a05`).
+
 ## 2026-12-10 — Dev Postgres read-only: the EXEC-MULTI-TIMEFRAME F5 real-data checks; no service deployed
 
 - **Read:** through pgweb's read-only role (`pgweb_reader`; host and credentials read from the pgweb service's variables

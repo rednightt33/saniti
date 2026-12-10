@@ -8923,7 +8923,7 @@ in its staleness check.
   pointer test ran; moved by the line diff (+1) in the next commit. The pointer test is the last step before a commit
   that touches a cited file, after every edit.
 
-### M631 — Backtest results: opening the Returns or Overview tab takes more than the 100 ms of a view change (2026-12-10; open: whether to fix it is the user's decision, UD182)
+### M631 — Backtest results: opening the Returns or Overview tab takes more than the 100 ms of a view change (2026-12-10; open: left by the user, UD182 B)
 
 - **Symptom:** found by the agent while measuring EXEC-MULTI-TIMEFRAME F4c against `PAGE_PERFORMANCE.md` (the smoke
   build, Chromium in the container, from the tab's click to the second painted frame): on a daily single-stock run of
@@ -8943,11 +8943,13 @@ in its staleness check.
 - **Solution (proposed, not built):** compute a tab's series once per result and keep them with the result (rule 3
   "charts are drawn once per data"; a tab opened again only shows them), then measure again at 8,400 bars; and a timing
   guard for the tab opens in the page's checks (`PAGE_PERFORMANCE.md` section 3).
-- **Status:** OPEN; the user's decision UD182 (register, EXEC-MU-ACCOUNTS "Pending decisions").
+- **Status:** OPEN, left by the user (2026-12-10, "UD182 dan 183 biarkan": option B). Kept as an open item of
+  `PAGE_PERFORMANCE.md` section 5; measured again and shown to the user when an intraday timeframe of the Backtest is
+  promoted to the paid plans (the trigger of the item).
 - **Lesson:** a page changed for more data is timed at that size against the budget before it is called done, and the
   same timing on the old data tells a new cost from an old one.
 
-### M630 — Backtest results: the out-of-sample band of the equity chart is drawn as stripes on a run of fewer bars than the chart is wide (2026-12-10; open: whether to fix it is the user's decision, UD181)
+### M630 — Backtest results: the out-of-sample band of the equity chart is drawn as stripes on a run of fewer bars than the chart is wide (2026-12-10; fixed in `c7817920`, on the branch; tested by its author only)
 
 - **Symptom:** found by the agent in the EXEC-MULTI-TIMEFRAME F4c screenshots (the smoke build, 1440 px): on a 1h run
   of 720 bars the out-of-sample shading of "Equity vs benchmark" is a row of thin vertical stripes instead of a solid
@@ -8961,10 +8963,16 @@ in its staleness check.
   a shaded range drawn as one histogram column per bar on any of the page's charts; today the out-of-sample band is the
   only one (`HistogramSeries` appears nowhere else in the Backtest or Screener pages). Not caused by F4c: a short daily
   run on the live site shows it too.
-- **Solution (proposed, not built):** draw the band as a stepped area series on its hidden scale (or the chart's own
-  background range), then compare the screenshots at 252, 720 and 900 bars; the page's visual test reads the daily
-  default run, so its reference may need an update.
-- **Status:** OPEN; the user's decision UD181 (register, EXEC-MU-ACCOUNTS "Pending decisions").
+- **Solution:** the user chose to fix it (2026-12-10, "UD181 ok benarkan": option A). `c7817920`: the band is an area
+  series with stepped lines on the same hidden 0-1 scale (0 before the cut, 1 from it), no line, no crosshair marker
+  (`apps/edge-bff/backtest/src/results/overview.ts`). The suspected cause is confirmed by the check named above: on the
+  smoke build (1440 px), counting the band's pixel columns along one row right of the cut, the old histogram left 107
+  gap columns at 252 bars (a one-year daily run) and 48 at 720 bars (a 1h run), 0 at the default daily run of about 900;
+  the stepped area leaves 0 at all three (screenshots and counts in the session's scratchpad `f6/band`). tsc, vitest
+  (131 passed) and the page smoke passed. The page's visual test (`tests/visual`) compares against the user's design
+  file, which is not in the repository, so it was not run; no reference image is stored to update.
+- **Status:** FIXED in `c7817920`, on the branch (the beta with EXEC-MULTI-TIMEFRAME F6 step 3; the live site at a later
+  promotion of the Backtest page); tested by its author only (RECHECK `errors/M630`).
 - **Lesson:** a chart is looked at with fewer bars than its width as well as with the default period.
 
 ### M629 — A note above the Screener's rows was drawn under the table on a wide screen: a failed run's message and Retry were never seen (2026-12-10; fixed in `2eda9171`, on the branch; tested by its author only)
