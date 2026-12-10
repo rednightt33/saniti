@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "screener_registry_version": "d8fc731d16bf1919",
+  "screener_registry_version": "03ddc42145ba72eb",
   "registry_version": "59aa2d072cf43d75",
   "generated_by": "apps/edge-bff/screener/scripts/build-screener-registry.mjs",
   "sources": [
@@ -32,7 +32,7 @@
     {
       "role": "generator",
       "file": "apps/edge-bff/screener/scripts/build-screener-registry.mjs",
-      "sha256": "87d347647642c57815065f2b6d1b056d0d6c7a69945d817324ab63973ee8b62c"
+      "sha256": "cf32cf8e39948bc4cbb0b2eb0f83de17c7e1c6f2f68e7d56424a56bcd3427ffc"
     },
     {
       "role": "flow_registry",
@@ -42,12 +42,12 @@
     {
       "role": "flow_kinds",
       "file": "apps/edge-bff/screener/src/core/flow-kinds.json",
-      "sha256": "b3e5766b1eeabdd9bfdc04bcfc036ed73f65b96ecf2607bc1ac2c594bb6d9787"
+      "sha256": "3b440691cb3f701735d9aa506969d0367213b3c29695a0ad4a07aed48f928c19"
     },
     {
       "role": "flow_calc",
       "file": "apps/edge-bff/terminal/src/calc/flow.ts",
-      "sha256": "ee23f96c761cb611195482d616aadacc1a9c0489737e093cd1c7faa1658f6342"
+      "sha256": "529bea88cbc3013268d545d32c01e7289d31d0f379d11269ac0d9414870a7c4d"
     },
     {
       "role": "flow_probe",
