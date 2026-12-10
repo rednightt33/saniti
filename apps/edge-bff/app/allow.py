@@ -12,7 +12,7 @@ refuse_context), when the call is made (a queued backtest reads its owner's prin
   catalog's `row` entries; CONTRACT.md 8b O3b-2 and re-check R1-35, user 2026-11-19 "1a") is in every principal's list,
   as the worker never gates it by id (screener-worker run.ts definitionItems).
 - `limits` holds the worker limits the plan sets (WORKER_LIMITS: each worker's name for a capability of kind limit),
-  `{}` when it sets none and always for the admin's `*` (no limit). EXEC-MULTI-TIMEFRAME UD154 B (UD155 A, the user
+  `{}` when it sets none and always for the admin's `*` (no limit). EXEC-MULTI-TIMEFRAME UD179 B (UD180 A, the user
   2026-12-10): `max_timeframes`, from screener.max_timeframes and backtest.max_timeframes.
 - `digest(context)` is a short fingerprint of the three, the key of every cache whose answer depends on what the
   principal may use (the Screener's saved-item review), so one plan's answer never serves another.
@@ -50,7 +50,7 @@ FAMILIES = {
 # The plan limits each worker takes in context.limits, {capability key (kind limit): the worker's name}. The worker takes
 # min(its own ceiling, the value), or the value when it has none of its own (screener-worker run.ts CONTEXT_LIMITS,
 # backtest-worker access.ts LIMIT_KEYS; tests/test_allow.py reads both, and the capability's value_min, and fails when
-# they differ). EXEC-MULTI-TIMEFRAME UD154 B (the user 2026-12-09 "UD154 C"; UD155 A 2026-12-10): the different
+# they differ). EXEC-MULTI-TIMEFRAME UD179 B (the user 2026-12-09 "UD154 C"; UD180 A 2026-12-10): the different
 # timeframes one screen or one backtest combines, daily counting as one, each product its own limit.
 WORKER_LIMITS = {
     'backtest': {'backtest.max_timeframes': 'max_timeframes'},

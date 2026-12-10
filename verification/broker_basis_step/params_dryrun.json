@@ -1,0 +1,8 @@
+{"mode": "DRYRUN", "migrations": ["20261207_021_feature_09_broker_basis_step.sql"],
+ "probes": [
+  ["catalog_after", null, "SELECT column_name, left(definition, 120) FROM public.\"Column_Catalog\" WHERE table_name = 'Feature_09_Broker_Basis' AND column_name IN ('ex_date', 'decided') ORDER BY 1"],
+  ["feature_catalog_after", null, "SELECT feature_column, version, is_active, left(calculation, 80) FROM public.\"Feature_Catalog\" WHERE feature_table = 'Feature_09_Broker_Basis' AND feature_column IN ('ex_date', 'decided') ORDER BY 1"],
+  ["table_catalog_after", null, "SELECT grain FROM public.\"Table_Catalog\" WHERE table_name = 'Feature_09_Broker_Basis'"],
+  ["comment_after", null, "SELECT left(obj_description('public.\"Feature_09_Broker_Basis\"'::regclass), 200)"],
+  ["basis_rows_unchanged", null, "SELECT count(*), count(*) FILTER (WHERE ticker = 'PBSA') FROM public.\"Feature_09_Broker_Basis\""]
+ ]}

@@ -36,7 +36,7 @@ export interface Ledger {
   };
   per_ticker_signals: { ticker: string; entry_signals: number; last_signal: string | null }[];
   warnings: BacktestResult['meta']['warnings'];
-  /** EXEC-MULTI-TIMEFRAME (UD148 B, UD150 B): an intraday run's bars a year (MarketData.bars_per_year), which its
+  /** EXEC-MULTI-TIMEFRAME (UD173 B, UD175 B): an intraday run's bars a year (MarketData.bars_per_year), which its
       statistics are annualised with and its result records; absent in a daily run (252). */
   bars_per_year?: number;
 }

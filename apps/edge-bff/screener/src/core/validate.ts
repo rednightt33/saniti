@@ -28,7 +28,7 @@
    - LIMIT_EXCEEDED {limit, allowed, needed}: more than max_conditions enabled conditions, more than
      max_metric_filters metric filters (VALUE tests only), a within above within_max (a published limit of 8.9, so its
      rule and examples are in catalog.limits[] before the user meets it); P5a: a flow condition reading more sessions
-     than the loaded broker window holds (broker_depth, condition.ts); EXEC-MULTI-TIMEFRAME UD154 B: more different
+     than the loaded broker window holds (broker_depth, condition.ts); EXEC-MULTI-TIMEFRAME UD179 B: more different
      timeframes than the plan's max_timeframes (the base and every condition's, daily counting as one; the backtest
      core's tflimit.ts, details.timeframes with the conditions of each; a plan limit, not in catalog.limits[]: the page
      reads the plan's value from the session's access.limits);
@@ -101,7 +101,7 @@ export const availabilityMap = (index: Readonly<Record<string, { columns?: strin
     (the allowed sector and industry values); metrics: screener-metrics.json; availability: availabilityMap of it
     against the publication's index (a metric missing from the map counts as AVAILABLE). */
 export interface ValidateContext {
-  /** max_timeframes (UD154 B, UD155 A): a plan's cap on the different timeframes one screen combines (the backtest
+  /** max_timeframes (UD179 B, UD180 A): a plan's cap on the different timeframes one screen combines (the backtest
       core's tflimit.ts); absent: no cap but what the publication serves. */
   limits: { max_conditions: number; max_metric_filters: number; within_max: number; max_timeframes?: number };
   capBudgetMs: number;
@@ -577,7 +577,7 @@ export function validateUniverse(input: unknown, field: string, ctx: ValidateCon
   return out;
 }
 
-/* ---- timeframes (EXEC-MULTI-TIMEFRAME F3, user go 2026-12-07; UD147 B) -------------------------------------------- */
+/* ---- timeframes (EXEC-MULTI-TIMEFRAME F3, user go 2026-12-07; UD172 B) -------------------------------------------- */
 
 /** The references whose values exist on the daily bars only, with what they are and why (a condition reading one reads
     the daily bars whatever the definition's base): a Flow indicator (broker data, published per session), a
@@ -610,7 +610,7 @@ function checkTimeframe(x: unknown, field: string, ctx: ValidateContext, served:
   }
   return x;
 }
-/** A condition's timeframe (UD147 B): the definition's base when left out; the base or a higher one (backtest core
+/** A condition's timeframe (UD172 B): the definition's base when left out; the base or a higher one (backtest core
     timekey.ts atLeast); daily for a test that reads a daily-only reference (left out or "daily", never another);
     served by the publication when the condition is enabled (a switched-off one is checked for shape only). */
 function conditionTimeframe(x: unknown, test: Test, base: string, f: string, ctx: ValidateContext, enabled: boolean): string {
@@ -660,7 +660,7 @@ export function validateDefinition(input: unknown, ctx: ValidateContext, field =
     const tf = conditionTimeframe(x.timeframe, test, base, f, ctx, x.enabled);
     return { id: x.id, enabled: x.enabled, ...(x.label !== undefined ? { label: x.label as string } : {}), test, ...(tf !== base ? { timeframe: tf } : {}) };
   });
-  // UD154 B (UD155 A): the plan's cap on the different timeframes, daily included, every condition on or off
+  // UD179 B (UD180 A): the plan's cap on the different timeframes, daily included, every condition on or off
   const over = timeframesOver(base, conditions.map((c, i) => ({ timeframe: c.timeframe ?? base, place: `${field}.conditions[${i}]`, id: c.id })), ctx.limits.max_timeframes, 'screen');
   if (over) throw new ScreenerError('LIMIT_EXCEEDED', over.message, over.field, over.details);
   if (!LOGICS.includes(d.logic as string)) throw new ScreenerError('INVALID_CONDITION', `${field}.logic must be one of ${LOGICS.join(', ')}.`, `${field}.logic`, { allowed: LOGICS });

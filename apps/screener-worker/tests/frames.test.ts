@@ -1,7 +1,7 @@
 /* EXEC-MULTI-TIMEFRAME F3: the intraday frames one replica holds (src/frames.ts) and the routes that read them.
-   Part 1, the store on a fake host: one load per frame, at most FRAMES_HELD (UD152, "3 frame ok"), the extra frames of
+   Part 1, the store on a fake host: one load per frame, at most FRAMES_HELD (UD177, "3 frame ok"), the extra frames of
    one screen reading more timeframes held only while it runs and a timeframe not held waiting while the held frames are
-   in use (UD153 A), the idle release, the wait that ends in SCREENER_NOT_READY (the user 2026-12-09: a delay is fine), a file that failed its checks not loaded again at once, a publication change, one
+   in use (UD178 A), the idle release, the wait that ends in SCREENER_NOT_READY (the user 2026-12-09: a delay is fine), a file that failed its checks not loaded again at once, a publication change, one
    builder at a time. Part 2, the routes on the fake terminal-api serving an `intraday-1h` file: run, the result cache,
    preview, counts, the catalog's timeframes and validate. */
 import assert from 'node:assert/strict';
@@ -75,7 +75,7 @@ test('a frame is loaded once and shared: concurrent requests wait for the one lo
   assert.equal((await store.acquire([])).frames.size, 0, 'a daily request holds nothing');
 });
 
-test('UD152: at most 3 frames are held; a fourth timeframe releases the least recently used idle frame first', async () => {
+test('UD177: at most 3 frames are held; a fourth timeframe releases the least recently used idle frame first', async () => {
   const h = fakeHost(), c = clock(), store = new FrameStore(h.host, { now: c.now });
   for (const tf of ['5m', '15m', '1h']) { (await store.acquire([src(tf)])).release(); c.add(1000) }
   (await store.acquire([src('5m')])).release(); c.add(1000);        // 5m used again: 15m is now the oldest
@@ -87,7 +87,7 @@ test('UD152: at most 3 frames are held; a fourth timeframe releases the least re
   assert.equal(store.view().length, 3);
 });
 
-test('UD153 A: one screen reading more timeframes than are held holds the extra frames while it runs, then the replica goes back to 3', async () => {
+test('UD178 A: one screen reading more timeframes than are held holds the extra frames while it runs, then the replica goes back to 3', async () => {
   const h = fakeHost(), store = new FrameStore(h.host);
   const all = await store.acquire(['5m', '15m', '1h', '4h'].map(tf => src(tf)));
   assert.equal(all.frames.size, 4);
@@ -112,7 +112,7 @@ test('UD153 A: one screen reading more timeframes than are held holds the extra 
   assert.equal(store.view().length, 3);
 });
 
-test('UD153 A: a timeframe not held waits while the held frames are all in use, goes on when one is idle, and is refused SCREENER_NOT_READY past the wait', async () => {
+test('UD178 A: a timeframe not held waits while the held frames are all in use, goes on when one is idle, and is refused SCREENER_NOT_READY past the wait', async () => {
   const h = fakeHost(), store = new FrameStore(h.host, { waitMs: 2000 });
   const busy = new Map<string, Lease>();
   for (const tf of ['5m', '15m', '1h']) busy.set(tf, await store.acquire([src(tf)]));
@@ -151,7 +151,7 @@ test('UD153 A: a timeframe not held waits while the held frames are all in use, 
   assert.ok(store.stats.waited_out >= 1);
 });
 
-test('UD152: a frame no request used for 15 minutes is released by the sweep; one in use or used recently is kept', async () => {
+test('UD177: a frame no request used for 15 minutes is released by the sweep; one in use or used recently is kept', async () => {
   const h = fakeHost(), c = clock(), store = new FrameStore(h.host, { now: c.now });
   (await store.acquire([src('1h')])).release();
   const busy = await store.acquire([src('15m')]);
@@ -312,7 +312,7 @@ test('a 1h screen: the frame loads on first use, the answer names the file it re
   const daily = await call(w.port, 'POST', '/v1/run', runBody({ universe: U, conditions: [{ id: 'a', enabled: true, test: RSI }], logic: 'all' }, 3), auth(OWNER_A));
   assert.equal(daily.status, 200);
   assert.equal(daily.body.versions.timeframe_data, undefined);
-  // a condition on the daily bars inside a 1h screen (UD147 B: the same or a higher timeframe)
+  // a condition on the daily bars inside a 1h screen (UD172 B: the same or a higher timeframe)
   const mixed = await call(w.port, 'POST', '/v1/run', runBody({ universe: U, timeframe: '1h', conditions: [{ id: 'a', enabled: true, test: RSI }, { id: 'b', enabled: true, test: RSI, timeframe: 'daily' }], logic: 'all' }, 4), auth(OWNER_A));
   assert.equal(mixed.status, 200, JSON.stringify(mixed.body).slice(0, 400));
   assert.deepEqual(mixed.body.versions.timeframe_data, { '1h': sha });
@@ -363,7 +363,7 @@ test('counts on 1h conditions read the frame once for every pending definition',
   assert.equal(daily.body.versions.timeframe_data, undefined, 'a refused entry reads nothing');
 });
 
-test('the plan\'s max_timeframes (UD154 B, UD155 A): daily counts, every condition on or off, on validate, run and counts; a cached answer is no way around it', async () => {
+test('the plan\'s max_timeframes (UD179 B, UD180 A): daily counts, every condition on or off, on validate, run and counts; a cached answer is no way around it', async () => {
   const withLimit = (max: number) => ({ allow: EDGE_CONTEXT.allow, limits: { max_timeframes: max } });
   const mixed = { universe: U, timeframe: '1h', conditions: [{ id: 'a', enabled: true, test: RSI }, { id: 'b', enabled: true, test: RSI, timeframe: 'daily' }], logic: 'all' };
   // an answer computed for a principal with no limit is in the result cache (keyed by the publication and the definition)

@@ -4,8 +4,9 @@
    through hooks.setF (app.ts setF: the page and an open window drawn again, the light path), its button pressed in the
    next frame. */
 import * as M from './model.ts';
-import { S, hooks, period } from './state.ts';
-import { cusPop, openPicker, pickBtn, segHtml, uniBox, wireUniBox } from './controls.ts';
+import { S, hooks, period, prefetchPeriod } from './state.ts';
+import { closePicker, cusPop, segHtml, uniBox, wireUniBox } from './controls.ts';
+import { openBrokerPicker, pickSummary } from '../../shared/broker-picker.ts';
 import { BEH, W } from './words.ts';
 
 const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as T | null;
@@ -13,18 +14,40 @@ const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document
 const esc = M.esc;
 
 export type FKey = 'per' | 'st' | 'beh' | 'typ' | 'brk' | 'acc' | 'uni';
+/** UD162: Broker All | Chosen (the user 2026-12-08: "Broker: All | Chosen ... hanya klik chose yang membuka pop up box"):
+    Chosen says what it holds and opens the shared picker each time it is pressed; All clears it */
+function brkControl(F: M.Filters): string {
+  const on = F.brk.length > 0, label = on ? `${W.bar.chosen} · ${pickSummary(M.brkPick(F))}` : W.bar.chosen;
+  return `<div class="seg sm${on ? ' chg' : ''}" role="radiogroup" aria-label="${esc(W.bar.broker)}" data-f="brk">`
+    + `<button type="button" role="radio" aria-checked="${!on}" class="${on ? '' : 'on'}" data-v="all">${esc(W.bar.all)}</button>`
+    + `<button type="button" role="radio" aria-checked="${on}" class="${on ? 'on' : ''}" data-v="sel" aria-haspopup="dialog" aria-expanded="false" title="${esc(on ? M.brkPick(F).keys.join(', ') || label : W.bar.chosenTip)}">${esc(label)}</button></div>`;
+}
+/** the Investor type: All | Domestic | Foreign (UD162: All by default); while Broker is Chosen the type is set per broker,
+    so the control shows All with the other two greyed and says where to change it */
+function typControl(F: M.Filters): string {
+  const per = F.brk.length > 0, tip = per ? W.bar.typPerBroker : undefined;
+  return segHtml('typ', [['all', W.bar.all, tip], ['D', W.bar.domestic, tip, per], ['F', W.bar.foreign, tip, per]], per ? 'all' : F.typ, W.bar.investor, 'all');
+}
 /** the filter bar's filters, in its order */
 export const PAGE_FILTERS: readonly FKey[] = ['per', 'st', 'beh', 'typ', 'brk', 'acc', 'uni'];
 
 /** the Accumulation buttons: one per criterion edge-bff serves (catalog/broker_pnl_criteria.json), its label and tooltip
-    with the parameters written in (the page names no criterion) */
-function accOpts(): [string, string, string][] {
+    with the parameters written in (the page names no criterion); a criterion over the group's own net greyed with the
+    note while the group is every broker-side (UD152, model.ts accOff) */
+function accOpts(F: M.Filters): [string, string, string, boolean][] {
   return S.criteria.map(c => {
-    const tip = M.critText(c.tip, c, S.figures), held = c.release ? W.bar.accRelease[c.release] : '';
-    return [c.id, M.critText(c.label, c, S.figures), held ? `${tip}. ${held}` : tip] as [string, string, string];
+    const tip = M.critText(c.tip, c, S.figures), held = c.release ? W.bar.accRelease[c.release] : '', off = M.accOff(c, F, S.figures);
+    return [c.id, M.critText(c.label, c, S.figures), off ? W.bar.accNeedsGroupTip : held ? `${tip}. ${held}` : tip, off] as [string, string, string, boolean];
   });
 }
-const seg = (name: keyof M.Filters, opts: [string, string, string?][], val: string, label: string) => segHtml(name, opts, val, label, (M.DEF as any)[name]);
+const seg = (name: keyof M.Filters, opts: [string, string, string?, boolean?][], val: string, label: string) => segHtml(name, opts, val, label, (M.DEF as any)[name]);
+/** the Accumulation control: Any pressed while the chosen criterion is off (the choice is kept: it applies again once an
+    Investor type or a broker is picked), the note beside it when any criterion is off (UD152) */
+function accControl(F: M.Filters): string {
+  const opts = accOpts(F), applied = M.accApplied(F, S.criteria, S.figures), anyOff = opts.some(o => o[3]);
+  const note = anyOff ? `<span class="acc-note" role="note">${esc(W.bar.accNeedsGroup)}</span>` : '';
+  return g(W.bar.accumulation, seg('acc', [['all', W.bar.any], ...opts], applied ? applied.id : 'all', W.bar.accumulation) + note);
+}
 const g = (label: string, inner: string, tip = '') => `<div class="g"${tip ? ` title="${esc(tip)}"` : ''}><span class="plab">${esc(label)}</span>${inner}</div>`;
 /** each filter's control (its label and its buttons, picker or box) for the filters F */
 const FILTERS: Record<FKey, (F: M.Filters) => string> = {
@@ -35,9 +58,9 @@ const FILTERS: Record<FKey, (F: M.Filters) => string> = {
   },
   st: F => g(W.bar.show, seg('st', [['all', W.bar.all], ['uw', W.bar.uw], ['pf', W.bar.pf]], F.st, W.bar.show)),
   beh: F => g(W.bar.behaviour, seg('beh', [['all', W.bar.all], ...(M.BKEYS.map(k => [k, BEH[k]]) as [string, string][])], F.beh, W.bar.behaviour)),
-  typ: F => g(W.bar.investor, seg('typ', [['all', W.bar.all], ['D', W.bar.domestic], ['F', W.bar.foreign]], F.typ, W.bar.investor)),
-  brk: F => g(W.bar.broker, pickBtn('brk', F.brk)),
-  acc: F => g(W.bar.accumulation, seg('acc', [['all', W.bar.any], ...accOpts()], F.acc, W.bar.accumulation)),
+  typ: F => g(W.bar.investor, typControl(F)),
+  brk: F => g(W.bar.broker, brkControl(F)),
+  acc: F => accControl(F),
   uni: F => g(W.uni.label, uniBox(F.uni), W.uni.tip),
 };
 /** the controls of these filters, in this order */
@@ -46,18 +69,32 @@ export const filterHtml = (keys: readonly FKey[], F: M.Filters = S.F) => keys.ma
 export const afterPaint = (f: () => void) => requestAnimationFrame(() => setTimeout(f, 0));
 /** where a strip's filters go: the page's (the filter bar), or a window's own (the user 2026-12-06: a window does not
     change the page, "as light as possible"; windows.ts SINK) */
-export interface FilterSink { F: () => M.Filters; set: (k: keyof M.Filters, v: unknown) => void; setCustom: (r: { from: string; to: string }) => void }
-const PAGE: FilterSink = { F: () => S.F, set: (k, v) => hooks.setF(k, v), setCustom: r => hooks.setCustom(r) };
+export interface FilterSink { F: () => M.Filters; set: (k: keyof M.Filters, v: unknown) => void; patch: (p: Partial<M.Filters>) => void; setCustom: (r: { from: string; to: string }) => void }
+const PAGE: FilterSink = { F: () => S.F, set: (k, v) => hooks.setF(k, v), patch: p => hooks.setFs(p), setCustom: r => hooks.setCustom(r) };
 /** the filters' controls inside `root` wired: a radio button pressed at once, the filter applied after the next frame
     (the user 2026-12-06: "pas ngefilter disini juga kayaknya rada berat, ada delay"); Custom's dates, the Broker picker
     and the Universe picker */
 export function wireFilters(root: HTMLElement, to: FilterSink = PAGE) {
+  // check C1207-H04: a period pressed reads its files at once (the press is a click's worth before the click)
+  $$('.seg[data-f="per"] button', root).forEach(b => b.addEventListener('pointerdown', e => { if (e.button === 0) prefetchPeriod(b.dataset.v as string, to.F()) }));
   $$('.seg[data-f] button', root).forEach(b => b.addEventListener('click', e => {
     const sg = b.parentNode as HTMLElement, f = sg.dataset.f as keyof M.Filters, v = b.dataset.v as string;
     if (v === 'CUS') { e.stopPropagation(); const per = period(to.F()); cusPop(b, S.meta?.sessions ?? [], per ? { from: per.from, to: per.to } : null, r => to.setCustom(r), M.mainCustomMax(S.meta?.periods)); return }
+    if (f === 'brk') { e.stopPropagation(); brkPress(b, v, to); return }
     $$('button', sg).forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', String(on)) });
     afterPaint(() => { if ((to.F() as any)[f] !== v) to.set(f, v) });
   }));
-  $$('.pkb[data-pk="brk"]', root).forEach(b => b.addEventListener('click', e => { e.stopPropagation(); openPicker(b, (k, v) => to.set(k, v), { float: true, sel: to.F().brk }) }));
   const ub = $('.unq', root); if (ub) wireUniBox(ub, v => to.set('uni', v), to.F().uni);
+}
+
+/** Broker: Chosen opens the shared picker on what the filter holds (UD162); All clears the brokers and their class */
+function brkPress(b: HTMLElement, v: string, to: FilterSink) {
+  const u = S.u as M.Universe | null;
+  if (v !== 'sel') { if (to.F().brk.length) to.patch({ brk: [], bcl: '' }); return }
+  if (!u) return;
+  closePicker();
+  // UD165 b: a switch without a row in the period's sides file is greyed; Custom (no list) offers every switch
+  const known = u.sidesBy.get(to.F().per);
+  openBrokerPicker({ brokers: u.profile, start: M.brkPick(to.F()), classes: u.classes, owner: b, has: known ? (c, s) => known.has(`${c}-${s}`) : undefined,
+    apply: p => to.patch(M.brkFilters(p, u.profile)) });
 }

@@ -6,10 +6,11 @@
    stocks), ?crit=0 (the criteria read refused: Accumulation offers Any only), ?critlab=weak (that criterion served as
    lab, as the beta lists it to the admin), ?many=<n> (n more stocks Z000..: Depth vs size has more than its Top 30;
    Z000 is a new listing whose 3M and YTD returns have no start), ?noret=1 (a publication before UD129: no returns file,
-   the meta names the price date), ?retfail=1 (the returns file read refused until window.__healRet()), ?cleared=<T> (T's broker rows clear as one board: the group of every side nets to 0), window.__bundles (a stock answer the check hands in, by ticker), ?nolists=1 (a meta without its index lists). window.__nav
+   the meta names the price date), ?retfail=1 (the returns file read refused until window.__healRet()), ?cleared=<T> (T's broker rows clear as one board: the group of every side nets to 0), window.__bundles (a stock answer the check hands in, by ticker), ?nolists=1 (a meta without its index lists), ?fileslow=<ms> (the period files and the Custom answer wait: check C1207-H03, H04). window.__nav
    records the shell navigations the page asks for. */
 import '../../../shared/focus-modality.ts';   // UD75: the focus ring follows the last input (no ring after a mouse or a touch)
 import '../../src/styles/broker_pnl.css';
+import '../../../shared/broker-picker.css';
 import { start } from '../../src/app.ts';
 import { LWREG } from '../../src/lw.ts';
 import { PnlError } from '../../src/api.ts';
@@ -38,7 +39,7 @@ for (const t of (p.get('cleared') || '').split(',').filter(x => B.bundles[x])) {
 }
 let fail = p.get('fail') === '1', retFail = p.get('retfail') === '1';
 (window as any).__healRet = () => { retFail = false };
-const stockFail = p.get('stockfail') === '1', slow = +(p.get('slow') || 0);
+const stockFail = p.get('stockfail') === '1', slow = +(p.get('slow') || 0), fileSlow = +(p.get('fileslow') || 0);
 const index = { finished_at: '2026-11-20T11:00:00Z', files: Object.fromEntries(Object.keys(B.files).map(n => [n, { sha256: fakeSha(n), bytes: 1, rows: 1, as_of: B.meta.as_of }])) };
 const refuse = () => Promise.reject(new PnlError('BROKER_PNL_UNAVAILABLE', 'The Broker P&L data could not be read from the terminal service. Try again in a minute; nothing on this page changed.', 503));
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
@@ -47,10 +48,10 @@ const api: PnlApi = {
   index: async () => (fail ? refuse() : index),
   criteria: async () => (fail || p.get('crit') === '0' ? refuse() : JSON.parse(JSON.stringify({ figures: CRIT.figures,
     criteria: CRIT.criteria.map(c => (c.id === p.get('critlab') ? { ...c, release: 'lab' } : c)) }))),
-  file: async <T>(name: string) => { if (fail || (retFail && name === 'broker_pnl-returns')) return refuse(); if (name.includes('sides')) calls.sides++; await wait(10); if (!(name in B.files)) throw new PnlError('BROKER_PNL_FILE_NOT_PUBLISHED', 'not published', 404); return B.files[name] as T },
+  file: async <T>(name: string) => { if (fail || (retFail && name === 'broker_pnl-returns')) return refuse(); if (name.includes('sides')) calls.sides++; await wait(name.includes('-stocks-') || name.includes('-sides-') ? 10 + fileSlow : 10); if (!(name in B.files)) throw new PnlError('BROKER_PNL_FILE_NOT_PUBLISHED', 'not published', 404); return B.files[name] as T },
   aggregate: async ask => { calls.aggregate++; await wait(30); return aggregate(B, ask) as AggregateAnswer },
   stock: async t => { calls.stock++; if (slow) await wait(slow); if (stockFail) return refuse(); const b = (window as any).__bundles?.[t] ?? B.bundles[t]; if (!b) throw new PnlError('BROKER_PNL_NO_PRICE', 'no price', 404); return b },
-  custom: async (from, to) => { calls.custom++; await wait(30); return custom(B, from, to) },
+  custom: async (from, to) => { calls.custom++; await wait(30 + fileSlow); return custom(B, from, to) },
   can: async cap => p.get('lab') !== '0' && cap === 'broker_pnl_lab.custom',
   nav: (route, ticker) => { ((window as any).__nav ??= []).push({ route, ticker }) },
   // the Terminal's logo list: every stock named (the look check's server answers AAAA's image and refuses the others, which

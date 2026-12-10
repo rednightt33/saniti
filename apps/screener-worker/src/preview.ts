@@ -11,7 +11,7 @@
      the full series), with the operator or the pattern type as the kind;
    - perf ("Stock vs IHSG", P14 relabelled): over the session counts of screener-metrics.json `periods` (P23 a), the
      return of the stock and of IHSG aligned to the stock's dates, both through F's roc (the one formula path).
-   EXEC-MULTI-TIMEFRAME F3 (UD147 B): the chart is on the definition's base timeframe. With an intraday base, bars and
+   EXEC-MULTI-TIMEFRAME F3 (UD172 B): the chart is on the definition's base timeframe. With an intraday base, bars and
    ihsg_close are the base frame's (the stock's last PREVIEW_BARS bars there, IHSG's frame bars aligned by asOf; empty
    when the stock has no bar of the timeframe), and the overlays and markers are those of the conditions on the base
    (a condition on a higher timeframe has other bars; its cell, met and status are still shown, computed on its own

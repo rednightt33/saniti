@@ -12,9 +12,13 @@
      FL45 / FL20: 100 x (close / FL18 - 1) and 100 x (close / FL19 - 1);
    - FL19: the Terminal's implied cost of the cohort's position (calc/flow.ts impliedCost), walked from the anchor; the
      walk is redone from the anchor when the cohort changes, else it takes one more step;
-   - FL23 (K2 a): the two largest net buyers and the largest net seller (value) from the start to t, chosen again each
-     day (the Terminal's auto_c), their summed position since the start (or the day's net, view daily); named brokers
-     are kept as named;
+   - FL23 (K2 a; EXEC-TERMINAL-INV-UI, user 2026-12-07 "Opsi B: FL23 juga diubah"): the Terminal's auto_c chosen again
+     each day from the start to t, the rule of calc/invPick.ts "3 penggerak + 2 penjual" (of the 20 brokers with the
+     largest buy + sell value from the start to t, the 3 net buyers with the highest positive Corr. of Broker P&L, then
+     the 2 largest net sellers of those 20, their net buyers filling the places left; at most 5, UD150 and the user
+     2026-12-07 "1A OK"): the Corr. reads the closes up to t and
+     the close of the bar before the start; their summed position since the start (or the day's net, view daily); named
+     brokers (at most 7) are kept as named;
    - FL51: the top N loaders (net lots from the start to t), their cost (average buy price or the implied cost of the
      position each holds, the Terminal's loadersTable), the lots-weighted cost of all of them, the close's distance
      from it and the loaders' share of the lots added; one loader's cost by its rank as an option.
@@ -23,6 +27,7 @@
    brokers differ from the previous candle with a value. */
 import type { FlowRows } from '../../../edge-bff/terminal/src/calc/flow.ts';
 import { boardIndex, investorIndex } from '../../../edge-bff/terminal/src/calc/flow.ts';
+import { InvPick, LIST_MAX, closeReturn } from '../../../edge-bff/terminal/src/calc/invPick.ts';
 
 export type Num = number | null;
 export type Out = Record<string, Num[]>;
@@ -130,17 +135,40 @@ export function anchored(R: FlowRows, dates: readonly string[], close: readonly 
 }
 
 export interface InventoryParams { start: string; brokers: string[] | 'auto_c'; unit: 'lot' | 'value'; view: 'cum' | 'daily'; boards: string[]; investors: string[] }
+/** FL23's auto_c chosen on each candle from the start to it (calc/invPick.ts, the Terminal's autoInventoryBrokers on the
+    data up to that candle): the brokers (indices of R.brokers) per candle with data from the start, null elsewhere.
+    `close` the bars' closes, `close0` the close of the bar before the first (the Corr. of the first session reads it).
+    The sessions are added one by one, so the choice on candle t reads nothing after t. */
+export function autoCohorts(R: FlowRows, dates: readonly string[], close: readonly Num[], close0: Num, p: Pick<InventoryParams, 'start' | 'boards' | 'investors'>): (number[] | null)[] {
+  const N = R.N, s = candleAt(dates, p.start), out: (number[] | null)[] = new Array(N).fill(null);
+  const okB = new Set(p.boards.map(boardIndex)), okI = new Set(p.investors.map(investorIndex));
+  const at: number[][] = Array.from({ length: N }, () => []);
+  for (let k = 0; k < R.n; k++) at[R.t[k]].push(k);
+  const P = new InvPick(R.brokers);
+  for (let t = s; t < N; t++) {
+    P.begin();
+    for (const i of at[t]) {
+      if (!okB.has(R.brd[i])) continue;
+      P.traded(R.bv[i]);
+      if (okI.has(R.inv[i])) P.row(R.b[i], R.inv[i], R.bv[i], R.sv[i], R.bl[i], R.sl[i]);
+    }
+    P.end(closeReturn(close[t], t > 0 ? close[t - 1] : close0));
+    if (R.has[t]) out[t] = P.pick().ids;
+  }
+  return out;
+}
 /** FL23 (K2 a): the summed position of the brokers since the start (or the day's net), and cohort_changed. */
-export function inventory(R: FlowRows, dates: readonly string[], p: InventoryParams): { total: Num[]; cohort_changed: Num[] } {
+export function inventory(R: FlowRows, dates: readonly string[], close: readonly Num[], close0: Num, p: InventoryParams): { total: Num[]; cohort_changed: Num[] } {
   const N = R.N, d = days(R, p.boards, p.investors), s = candleAt(dates, p.start), run = new Running(d.B);
   const total = blank(N), cohort_changed = blank(N);
-  const named = Array.isArray(p.brokers) ? p.brokers.slice(0, 5).map(b => R.brokers.indexOf(b)) : null;
+  const named = Array.isArray(p.brokers) ? p.brokers.slice(0, LIST_MAX).map(b => R.brokers.indexOf(b)) : null;
+  const auto = named ? null : autoCohorts(R, dates, close, close0, p);
   const pos = (b: number) => b < 0 ? 0 : p.unit === 'value' ? run.bv[b] - run.sv[b] : run.bl[b] - run.sl[b];
   let prev: number[] | null = null, seen = 0;
   for (let t = s; t < N; t++) {
     run.add(d, t);
     if (!R.has[t]) continue;
-    const C = named ?? [...topOf(R.brokers, 2, b => run.bv[b] - run.sv[b]), ...topOf(R.brokers, 1, b => run.sv[b] - run.bv[b])];
+    const C = named ?? auto![t]!;
     const changed = prev !== null && !same(prev, C);
     prev = C;
     if (++seen < WARM_UP) continue;

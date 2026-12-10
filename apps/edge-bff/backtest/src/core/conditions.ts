@@ -324,7 +324,7 @@ export function flowCondition(c: Calc, cond: FlowCondition, field = 'condition',
   return compare(s as unknown as Series, q.op, null, q.value, n);     // the page's cmpSeries: bar 0 never, NaN false
 }
 
-/* ---- the timeframe a condition reads (EXEC-MULTI-TIMEFRAME, UD147 B, user 2026-12-07) ---- */
+/* ---- the timeframe a condition reads (EXEC-MULTI-TIMEFRAME, UD172 B, user 2026-12-07) ---- */
 /** Whether a condition reads the broker data, whose values of a session are known after it (decision "2A"): a flow card,
     or a test with a Flow reference. */
 const readsBroker = (cond: Condition): boolean => cond.kind === 'flow' || (cond.kind === 'test' && !!GRAMMAR?.readsBroker?.(cond));

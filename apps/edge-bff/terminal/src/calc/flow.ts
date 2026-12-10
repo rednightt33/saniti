@@ -15,6 +15,7 @@
 
 import REG from '../data/flowRegistry.json' with { type: 'json' };
 import { fdQuadrant, fdShown } from './fd';
+import { InvPick, LIST_MAX, closeReturn } from './invPick';
 
 export type Num = number | null;
 export type Series = Num[];
@@ -432,16 +433,44 @@ export function defaultInventoryBrokers(R: FlowRows): string[] {
   if (!idx.length) return [];
   return topBrokers(g, R, idx[idx.length - 1], idx[0], 3, 'net_buy').map(b => R.brokers[b]);
 }
-/** EXEC-BROKER-INV-PANEL (user 2026-11-06: "Broker bawaan pakai opsi C", "3B"): FL23's default brokers, the two largest
-    net buyers and the largest net seller (value) from the first candle on screen (`p.start`) to the last candle with data,
-    on the chosen boards and investors. The Terminal resolves it once, when the indicator is added. */
+/** FL23's default brokers (the token `auto_c`): EXEC-TERMINAL-INV-UI (user 2026-12-07, "Opsi B: FL23 juga diubah"; was
+    EXEC-BROKER-INV-PANEL's two largest net buyers and the largest net seller, user 2026-11-06 "3B"): the rule of
+    calc/invPick.ts, "4 penggerak + 3 penjual" (the 20 most active brokers' 4 net buyers with the highest positive Corr.
+    of Broker P&L, then the 3 largest net sellers, net buyers filling the places left; at most 7), over the candles from
+    the first candle on or after `p.start` to the last candle with data, on the chosen boards and investors; the Corr.
+    reads the candles' closes (a daily chart: the sessions). The Backtest's point-in-time FL23 chooses the same way each
+    day from its start to that day (apps/backtest-worker/src/pit/compute.ts), so on the last candle both agree. */
 export function autoInventoryBrokers(ctx: FlowContext, p: FlowParams): string[] {
-  const R = ctx.rows, g = grid(R, p.boards ?? null, p.investors ?? null);
+  const R = ctx.rows;
   let t = R.N - 1; while (t >= 0 && !R.has[t]) t--;
   const a = Math.min(anchorAt(ctx, p.start), t);
   if (t < 0 || a < 0) return [];
-  const buyers = topBrokers(g, R, a, t, 2, 'net_buy'), seller = topBrokers(g, R, a, t, 1, 'net_sell');
-  return [...buyers, ...seller].map(b => R.brokers[b]);
+  const okB = new Set((p.boards ?? BOARDS).map(boardIndex)), okI = new Set((p.investors ?? INVESTORS).map(investorIndex));
+  const P = new InvPick(R.brokers), on = candleRows(R);
+  for (let k = a; k <= t; k++) {
+    P.begin();
+    for (let j = on.start[k]; j < on.start[k + 1]; j++) {
+      const i = on.row[j]; if (!okB.has(R.brd[i])) continue;
+      P.traded(R.bv[i]);
+      if (okI.has(R.inv[i])) P.row(R.b[i], R.inv[i], R.bv[i], R.sv[i], R.bl[i], R.sl[i]);
+    }
+    P.end(closeReturn(ctx.close[k], k > 0 ? ctx.close[k - 1] : null));
+  }
+  return P.pick().codes;
+}
+/** the rows of each candle, in their order (start[k] .. start[k + 1] in row) */
+const byCandle = new WeakMap<FlowRows, { start: Int32Array; row: Int32Array }>();
+function candleRows(R: FlowRows): { start: Int32Array; row: Int32Array } {
+  let v = byCandle.get(R);
+  if (!v) {
+    const start = new Int32Array(R.N + 1), row = new Int32Array(R.n);
+    for (let k = 0; k < R.n; k++) start[R.t[k] + 1]++;
+    for (let t = 0; t < R.N; t++) start[t + 1] += start[t];
+    const at = start.slice(0, R.N);
+    for (let k = 0; k < R.n; k++) row[at[R.t[k]]++] = k;
+    byCandle.set(R, v = { start, row });
+  }
+  return v;
 }
 /** FL34 default lists: the brokers of a classification */
 export const classBrokers = (ctx: FlowContext, cls: string) => Object.keys(ctx.classification).filter(b => ctx.classification[b] === cls).sort();
@@ -601,7 +630,7 @@ export const FLOW: Record<string, Fn> = {
     }) };
   },
   FL23:(c, p) => {
-    const R = c.rows, g = grid0(p), brokers = resolveBrokers(c, p.brokers, () => p.brokers === 'auto_c' ? autoInventoryBrokers(c, p) : defaultInventoryBrokers(R)).slice(0, 5);
+    const R = c.rows, g = grid0(p), brokers = resolveBrokers(c, p.brokers, () => p.brokers === 'auto_c' ? autoInventoryBrokers(c, p) : defaultInventoryBrokers(R)).slice(0, LIST_MAX);   // at most 7 lines (EXEC-TERMINAL-INV-UI: was 5)
     const s = anchorAt(c, p.start), value = p.unit === 'value', daily = p.view === 'daily', out: FlowOut = {};
     const lines = brokers.map(code => {
       const b = R.brokers.indexOf(code), o = series(R.N); let acc = 0;

@@ -16,7 +16,8 @@ import { head, market } from './lookahead/fixture.ts';
 import type { Row, Ticker } from './lookahead/fixture.ts';
 import { cutsFor, cutsOf } from '../../edge-bff/screener/tests/core/cuts.ts';
 import { installBacktestGrammar, seriesOfRef } from '../src/grammar.ts';
-import { WARM_UP } from '../src/pit/compute.ts';
+import { WARM_UP, autoCohorts } from '../src/pit/compute.ts';
+import { InvPick, PICK_MAX, closeReturn } from '../../edge-bff/terminal/src/calc/invPick.ts';
 import { checkDRef } from '../src/pit/spec.ts';
 
 installBacktestGrammar();
@@ -109,6 +110,40 @@ test('the Terminal\'s value: with named brokers on every candle after the warm-u
       assert.ok(near(seriesOfRef(c, ref('FL51', { start: START, top, cost, loader: k }), 'f')[LAST], T.rows[k - 1].cost), `FL51 ${cost} top ${top} loader ${k}`);
     assert.ok(near(seriesOfRef(c, ref('FL51', { start: START, top, cost }, 'share'), 'f')[LAST], T.share), `FL51 ${cost} share`);
   }
+});
+
+test('FL23 auto_c, 3 + 2 of the pool (EXEC-TERMINAL-INV-UI, user 2026-12-07 "Opsi B", "1A OK", UD150): on each day the Terminal\'s choice on the data cut at that day, at most 5', () => {
+  const ctx = terminalCtx(A, ROWS), close = A.bars.C as number[], s = A.dates.indexOf(START);
+  let checked = 0, full5 = 0, hindsight = 0;
+  for (const v of [{}, { boards: ['Regular', 'Nego', 'Cash'], investors: ['Foreign'] }]) {
+    const p = { start: START, boards: ['Regular'], investors: ['Foreign', 'Domestic'], ...v };
+    const mine = autoCohorts(ctx.rows, A.dates, close, null, p), full = TF.autoInventoryBrokers(ctx, p);
+    for (let t = s; t <= LAST; t++) {
+      if (!ctx.rows.has[t]) { assert.equal(mine[t], null, `no choice on a candle without data (${t})`); continue }
+      const codes = mine[t]!.map(b => ctx.rows.brokers[b]);
+      assert.ok(codes.length <= PICK_MAX && new Set(codes).size === codes.length, `at most ${PICK_MAX}, no broker twice (${t})`);
+      if (codes.length === PICK_MAX) full5++;
+      if (t % 5 && t !== LAST) continue;
+      // the self-check: the Terminal's rule on the rows, closes and candles up to t only, from the same start
+      const at = new Map(A.dates.slice(0, t + 1).map((d, k) => [d, k]));
+      const cut: TF.FlowContext = { ...ctx, rows: TF.flowRows(ROWS.filter(r => r.d <= A.dates[t]) as never, t + 1, d => at.get(d) ?? -1), dates: A.dates.slice(0, t + 1), close: close.slice(0, t + 1) };
+      assert.deepEqual(codes, TF.autoInventoryBrokers(cut, p), `day ${t} ${JSON.stringify(v)}`);
+      if (JSON.stringify(codes) !== JSON.stringify(full)) hindsight++;
+      checked++;
+    }
+    assert.deepEqual(mine[LAST]!.map(b => ctx.rows.brokers[b]), full, 'on the last candle the Terminal\'s choice');
+  }
+  assert.ok(checked > 40, `${checked} days checked`);
+  assert.ok(full5 > 0, `the rule fills its ${PICK_MAX} places`);
+  // the choice with the whole period (the Terminal's, read on an earlier day) differs on some days: a hindsight choice
+  // would be caught by the comparison above
+  assert.ok(hindsight > 0, 'the full-period choice differs from the day\'s on some days');
+  // the fixture reaches the movers (a positive Corr. over at least 20 sessions), not only the net-buyer fill
+  const P = new InvPick(ctx.rows.brokers), R = ctx.rows;
+  for (let t = s; t <= LAST; t++) { P.begin(); for (let k = 0; k < R.n; k++) if (R.t[k] === t && R.brd[k] === 0) { P.traded(R.bv[k]); P.row(R.b[k], R.inv[k], R.bv[k], R.sv[k], R.bl[k], R.sl[k]) } P.end(closeReturn(close[t], close[t - 1])) }
+  const r = P.pick();
+  assert.ok(r.movers.length > 0 && r.sellers.length === 2 && r.sessions >= 20, JSON.stringify({ movers: r.movers, fill: r.fill, sellers: r.sellers, sessions: r.sessions }));
+  assert.deepEqual(r.codes, TF.autoInventoryBrokers(ctx, { start: START, boards: ['Regular'] }));
 });
 
 test('edge cases: anchor after the data, before it, no positive buyers, a broker without rows, cohort changes, the warm-up', () => {

@@ -1,0 +1,216 @@
+{
+ "last_close": 276,
+ "periods": {
+  "YTD": {
+   "start": "2026-01-02",
+   "replica_equals_stored": true,
+   "sides": 95,
+   "sides_changed": 50,
+   "held_lots_before": 1940166,
+   "held_lots_after": 3263841,
+   "avg_cost_before": 802.64,
+   "avg_cost_after": 547.09,
+   "status_flips": [
+    "XA-D"
+   ],
+   "largest": [
+    [
+     "AI",
+     "F",
+     844033,
+     1337511,
+     768.2,
+     484.8
+    ],
+    [
+     "XL",
+     "D",
+     118123,
+     265000,
+     862.6,
+     620.7
+    ],
+    [
+     "SQ",
+     "D",
+     402994,
+     530199,
+     508.5,
+     443.9
+    ],
+    [
+     "SS",
+     "D",
+     100314,
+     198632,
+     793.6,
+     501.8
+    ],
+    [
+     "ZP",
+     "F",
+     50701,
+     126777,
+     1137.5,
+     595.2
+    ],
+    [
+     "CC",
+     "D",
+     78119,
+     136914,
+     695.3,
+     540.2
+    ]
+   ]
+  },
+  "6M": {
+   "start": "2026-05-06",
+   "replica_equals_stored": true,
+   "sides": 69,
+   "sides_changed": 16,
+   "held_lots_before": 1121907,
+   "held_lots_after": 1531503,
+   "avg_cost_before": 464.32,
+   "avg_cost_after": 365.37,
+   "status_flips": [],
+   "largest": [
+    [
+     "AI",
+     "F",
+     600492,
+     850429,
+     551.4,
+     389.4
+    ],
+    [
+     "SS",
+     "D",
+     68462,
+     134928,
+     541.3,
+     369.9
+    ],
+    [
+     "XL",
+     "D",
+     17585,
+     60938,
+     295.8,
+     345.1
+    ],
+    [
+     "RF",
+     "D",
+     12528,
+     24036,
+     747.2,
+     406.0
+    ],
+    [
+     "SH",
+     "D",
+     10500,
+     21000,
+     903.1,
+     451.6
+    ],
+    [
+     "NI",
+     "D",
+     5593,
+     13871,
+     289.9,
+     324.6
+    ]
+   ]
+  },
+  "3M": {
+   "start": "2026-08-11",
+   "replica_equals_stored": true,
+   "sides": 63,
+   "sides_changed": 10,
+   "held_lots_before": 793025,
+   "held_lots_after": 805537,
+   "avg_cost_before": 334.57,
+   "avg_cost_after": 333.56,
+   "status_flips": [
+    "YB-D"
+   ],
+   "largest": [
+    [
+     "CC",
+     "D",
+     24642,
+     29960,
+     328.5,
+     332.6
+    ],
+    [
+     "AI",
+     "F",
+     353501,
+     356447,
+     366.3,
+     363.2
+    ],
+    [
+     "YB",
+     "D",
+     0,
+     1880,
+     0,
+     402.4
+    ],
+    [
+     "SQ",
+     "D",
+     277337,
+     278885,
+     296.6,
+     296.9
+    ],
+    [
+     "AT",
+     "D",
+     613,
+     991,
+     425.9,
+     397.3
+    ],
+    [
+     "KK",
+     "F",
+     220,
+     440,
+     750,
+     375
+    ]
+   ]
+  },
+  "1M": {
+   "start": "2026-10-12",
+   "replica_equals_stored": true,
+   "sides": 54,
+   "sides_changed": 0,
+   "held_lots_before": 744176,
+   "held_lots_after": 744176,
+   "avg_cost_before": 329.71,
+   "avg_cost_after": 329.71,
+   "status_flips": [],
+   "largest": []
+  },
+  "20D": {
+   "start": "2026-10-13",
+   "replica_equals_stored": true,
+   "sides": 54,
+   "sides_changed": 0,
+   "held_lots_before": 599678,
+   "held_lots_after": 599678,
+   "avg_cost_before": 309.94,
+   "avg_cost_after": 309.94,
+   "status_flips": [],
+   "largest": []
+  }
+ }
+}

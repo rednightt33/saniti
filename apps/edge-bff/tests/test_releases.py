@@ -565,7 +565,7 @@ def test_kind_of_family_covers_every_item_family_of_section_8a():
     seeded = {'terminal.indicator', 'terminal.flow_indicator', 'terminal.dataset', 'backtest.candle_pattern',
               'screener.candle_pattern', 'screener.metric', 'screener.preset', 'monitor.model',
               'broker_pnl.criterion',                     # 20261206_050 (EXEC-BROKER-PNL)
-              'backtest.timeframe', 'screener.timeframe'}  # 20261207_050 (EXEC-MULTI-TIMEFRAME)
+              'backtest.timeframe', 'screener.timeframe'}  # 20261207_051 (EXEC-MULTI-TIMEFRAME)
     assert seeded - set(KIND_OF_FAMILY) == {'terminal.dataset', 'monitor.model'}
     assert set(KIND_OF_FAMILY) - seeded == set()
 

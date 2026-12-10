@@ -1040,7 +1040,7 @@ The rules are in `apps/edge-bff/backtest/CONTRACT.md` section 14; the approvals 
 - **Stage 1, PostgreSQL (section 3).** FACT: the intraday bars are in `price_stock_idx_intraday` (partitions per
   timeframe `5m`, `15m`, `1h`, `4h`; adjusted for splits; written once a day at 17:30 WIB by `idx-intraday-cron`), with
   `price_stock_idx_intraday_quality` per session and `public.intraday_bars_per_year(tf)` (252 × the mean bars of IHSG's
-  complete sessions; it shifts as sessions are added, UD150 B). Depth (2026-12-07): 1h and 4h since April 2024, 15m
+  complete sessions; it shifts as sessions are added, UD175 B). Depth (2026-12-07): 1h and 4h since April 2024, 15m
   since November 2025, 5m since July 2026 for the liquid stocks (ERRORS M315).
 - **Stage 2, the publisher (section 4).** FACT: per stock and timeframe, `intraday/{ticker}/{tf}-archive` and one file
   per period (EXEC-INTRADAY-FEATURES C1, built for the Terminal); the ticker's manifest lists them under `intraday` with

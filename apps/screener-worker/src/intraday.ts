@@ -1,4 +1,4 @@
-/* EXEC-MULTI-TIMEFRAME F3 (the user's go 2026-12-07, "A - jalankan"; UD147 B, UD149 A, UD151 A): one intraday
+/* EXEC-MULTI-TIMEFRAME F3 (the user's go 2026-12-07, "A - jalankan"; UD172 B, UD174 A, UD176 A): one intraday
    timeframe of the Screener, a "frame", built from the publisher's `xsection/intraday-{tf}` file (publisher.py
    intraday_xsection_doc: the newest window_bars bars of every published ticker, IHSG included, ordered by ticker then
    time; `tickers` [{t, first, last, rows, ...}] in file order).
@@ -10,13 +10,13 @@
      last completed bar of session E (screen.ts ScreenFrame), and the frame holds nothing it may not read. The bars are
      written into shared buffers (one copy per replica, read by every compute thread), as the daily snapshot's are
      (snapshot.ts SnapshotDesc): about 44 bytes a bar.
-   - windowStart (UD151 A): a ticker with window_bars rows or more had older bars cut by the window; its first key is
+   - windowStart (UD176 A): a ticker with window_bars rows or more had older bars cut by the window; its first key is
      where a value that reads the whole history starts (condition.ts WINDOW_START_IN_LOOKBACK). Fewer rows: the window
      holds its whole history, no remark.
    - FrameView (a compute thread): a ticker's bars as the core reads them (snapshot.ts TickerView over the frame's
      buffers, each ticker's keys made on its first request and kept for the frame's life on the thread).
    - frames.ts (the main thread) loads a frame on a builder thread when a request reads its timeframe, installs it on
-     every compute thread and releases it (UD152, UD153 A).
+     every compute thread and releases it (UD177, UD178 A).
    Nothing here is pre-warmed: a frame's series are computed for the request and kept in the thread's series LRU. */
 import { DataError, intradaySeries } from '../../edge-bff/backtest/src/core/datafile.ts';
 import type { Columnar } from '../../edge-bff/backtest/src/core/datafile.ts';
@@ -49,7 +49,7 @@ export interface FrameDesc {
   T: Int32Array;                     // index into `dates`
   dates: string[];                   // every key of any ticker, ascending
   missing: Uint8Array;               // per ticker: bit k set = FIELDS[k] has no finite non-zero value (snapshot.ts's rule)
-  windowStart: (string | null)[];    // per ticker: its first key when the window cut older bars (UD151 A)
+  windowStart: (string | null)[];    // per ticker: its first key when the window cut older bars (UD176 A)
   /** the file's `sessions` (the quality table's failed and before-depth sessions inside its span), as published; the
       data status shows them (the Backtest does not drop them either) */
   sessions: { incomplete: string[]; before_depth: string[] };
@@ -192,7 +192,7 @@ export class FrameView {
     if (!dates) { const T = new Array<string>(n); for (let i = 0; i < n; i++) T[i] = d.dates[d.T[a + i]]; this.dates[j] = dates = T }
     return new TickerView(d, j, dates, undefined, undefined, reuse);
   }
-  /** The ticker's first key when the window cut older bars (UD151 A), else undefined. */
+  /** The ticker's first key when the window cut older bars (UD176 A), else undefined. */
   windowStart(ticker: string): string | undefined {
     const j = this.position.get(ticker);
     return j === undefined ? undefined : this.desc.windowStart[j] ?? undefined;

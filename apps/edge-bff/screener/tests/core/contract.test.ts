@@ -102,7 +102,7 @@ describe('contract', () => {
     expect(NA_REASONS).toEqual(['INSUFFICIENT_HISTORY', 'NULL_AT_EVALUATION', 'FLOW_UNAVAILABLE', 'FLOW_LAGGED', 'NOT_APPLICABLE', 'DATA_INTEGRITY', 'MIXED_ADJUSTMENT_BASIS']);
     expect(ROW_REMARK_CODES).toEqual(['STALE', 'PRICE_BREAK']);
     expect(CELL_REMARKS).toEqual(['PRICE_BREAK_IN_LOOKBACK', 'FLOW_BASIS_IN_LOOKBACK', 'WINDOW_START_IN_LOOKBACK']);
-    // EXEC-MULTI-TIMEFRAME UD151 A: the window remark is no distortion (no row badge, no PRICE_BREAKS_IN_RESULT)
+    // EXEC-MULTI-TIMEFRAME UD176 A: the window remark is no distortion (no row badge, no PRICE_BREAKS_IN_RESULT)
     expect(DISTORTION_REMARKS).toEqual(['PRICE_BREAK_IN_LOOKBACK', 'FLOW_BASIS_IN_LOOKBACK']);
   });
 

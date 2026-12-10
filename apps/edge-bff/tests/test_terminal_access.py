@@ -78,7 +78,27 @@ class FakeApi:
                                              'capability': 'terminal.history_days'})
         return httpx.Response(200, json={'ticker': 'BBCA', 'ok': True})
 
-    def stream(self, method, url, params=None, headers=None):
+    def stream(self, method, url, params=None, headers=None, content=None):
+        if content is not None:
+            # a POST read as its bytes (client.post_raw, check C1207-C01): the same answer request() gives, as sent
+            FakeApi.calls.append({'method': method, 'url': url, 'params': dict(params or {}), 'body': content,
+                                  'headers': dict(headers or {})})
+            answer = acknowledge(self.answer(method, url, content), headers)
+
+            class Posted:
+                status_code, headers = answer.status_code, answer.headers
+
+                async def __aenter__(self):
+                    return self
+
+                async def __aexit__(self, *exc):
+                    return False
+
+                async def aiter_raw(self):
+                    body = answer.content
+                    for i in range(0, len(body), 4096):
+                        yield body[i:i + 4096]
+            return Posted()
         FakeApi.calls.append({'method': method, 'url': url, 'params': dict(params or {}), 'body': None,
                               'headers': dict(headers or {})})
         if url.startswith('https://bucket.example/'):
@@ -504,6 +524,9 @@ def test_every_terminal_forwarding_route_passes_the_guard(switched_off, store):
                        for p in ('index', 'file/{name}')},
                      ('POST', '/api/v1/broker_pnl/aggregate'), ('GET', '/api/v1/broker_pnl/stock/{ticker}'),
                      ('POST', '/api/v1/broker_pnl_lab/custom'),
+                     # EXEC-LEADERBOARD: its files and the Overview files it reads under leaderboard.view (its worker
+                     # routes call the broker-pnl-worker, never terminal-api)
+                     *{('GET', f'/api/v1/{f}/{p}') for f in ('leaderboard', 'leaderboard/overview') for p in ('index', 'file/{name}')},
                      *{('GET', f'/api/v1/examples/{t}/{p}') for t in examples.LATEST for p in ('index', 'file/{name}')}}
     assert unguarded(app) == []
     # a route that forgets the guard is found

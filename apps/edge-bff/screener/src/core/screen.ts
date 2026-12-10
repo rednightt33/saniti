@@ -14,7 +14,7 @@
    EXEC-PRICE-DISTORTION D-1 (shownRemarks): a row of the run and the preview shows a PRICE_BREAK remark only when one of
    its cells crossed the remark's date or the date falls on its last bar; STALE always; env.rows (GET /universe) keep
    every remark, so S0 and the chips read them all. The warning PRICE_BREAKS_IN_RESULT counts the rows and cells marked.
-   EXEC-MULTI-TIMEFRAME F3 (user go 2026-12-07; UD147 B, UD149 A, UD151 A): a condition reads its timeframe's bars
+   EXEC-MULTI-TIMEFRAME F3 (user go 2026-12-07; UD172 B, UD174 A, UD176 A): a condition reads its timeframe's bars
    (ConditionDef.timeframe, else the definition's base, else daily): a daily one the snapshot as before; an intraday
    one the worker's frame of that timeframe (ScreenEnv.frame: the newest window_bars bars of each stock, none after
    the session of price_through), bound with the frame's IHSG bars as `index` and evaluated at the stock's last bar of
@@ -72,7 +72,7 @@ export interface ScreenEnv extends BindContext {
       screen meeting one throws METRIC_UNAVAILABLE) */
   frame?(timeframe: string): ScreenFrame | undefined;
 }
-/** EXEC-MULTI-TIMEFRAME F3: one intraday timeframe as a screen reads it (the worker's intraday store, UD151 A). */
+/** EXEC-MULTI-TIMEFRAME F3: one intraday timeframe as a screen reads it (the worker's intraday store, UD176 A). */
 export interface ScreenFrame {
   timeframe: string;
   /** the session the frame is read through (E, price_through): a stock's evaluation bar is its last bar whose session
@@ -84,14 +84,14 @@ export interface ScreenFrame {
   index?: TickerBars;
   /** the one series path over the frame's own cache entries (metrics.ts series; their keys name the frame's data) */
   series(r: ResolvedSeries, t: TickerBars): { tail: Tail; source: SeriesSource };
-  /** the key of a stock's first bar here when the window cut older bars (TickerInput.windowStart; UD151 A) */
+  /** the key of a stock's first bar here when the window cut older bars (TickerInput.windowStart; UD176 A) */
   windowStart?(ticker: string): string | undefined;
   /** the mean bars per stock (the cost of a series computed on the frame) */
   avgBars: number;
   /** predicted ms of computing one series on one stock of the frame */
   predictMs?(r: ResolvedSeries, bars: number): number;
 }
-/** The timeframe a condition reads (UD147 B; validate.ts normalized it: absent = the definition's base). */
+/** The timeframe a condition reads (UD172 B; validate.ts normalized it: absent = the definition's base). */
 export const conditionTf = (def: Pick<Definition, 'timeframe'>, c: Pick<ConditionDef, 'timeframe'>): string => c.timeframe ?? def.timeframe ?? DAILY;
 /** The frame of a timeframe, null for daily; throws METRIC_UNAVAILABLE when the snapshot does not hold it. */
 export function frameOf(env: ScreenEnv, tf: string, field: string): ScreenFrame | null {

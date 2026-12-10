@@ -30,7 +30,7 @@ export function assertFiniteJson(value: unknown, path = 'result'): void {
 function checkLedger(L: Ledger): void {
   const n = L.dates.length;
   if (n < 1) throw new Error('ledger: the result calendar is empty');
-  // EXEC-MULTI-TIMEFRAME (UD150 B): an intraday run records the bars a year its statistics used
+  // EXEC-MULTI-TIMEFRAME (UD175 B): an intraday run records the bars a year its statistics used
   if (isIntradayKey(L.dates[0]) !== (L.bars_per_year !== undefined)) throw new Error(`ledger: ${L.bars_per_year === undefined ? 'an intraday run has no bars_per_year' : 'a daily run has a bars_per_year'}`);
   if (L.bars_per_year !== undefined && !(Number.isFinite(L.bars_per_year) && L.bars_per_year > 0)) throw new Error(`ledger: bars_per_year ${L.bars_per_year} is not a number above 0`);
   for (const [k, a] of [['equity', L.equity], ['exposure', L.exposure], ['benchmark_close', L.benchmark_close]] as const)
@@ -261,7 +261,7 @@ export function buildResult(input: ResultInput): BacktestResult {
   const n = L.dates.length, dates = L.dates, vals = L.equity, cap0 = q.sizing.capital_idr, T = L.trades;
   // backtest(): the benchmark scaled to the capital on the first day; run(): st, bst, the OOS cut and its splits
   const b0 = L.benchmark_close[0], bench = L.benchmark_close.map(v => v / b0 * cap0);
-  // EXEC-MULTI-TIMEFRAME (UD148 B, UD150 B): an intraday run's statistics per bar, annualised with its bars a year
+  // EXEC-MULTI-TIMEFRAME (UD173 B, UD175 B): an intraday run's statistics per bar, annualised with its bars a year
   const bpy = L.bars_per_year;
   const st = seriesStats(vals, bench, bpy), bst = seriesStats(bench, null, bpy);
   const f = q.period.oos_fraction;

@@ -76,7 +76,7 @@ def test_all_true_is_star_and_ids_only_are_those_ids_of_the_file():
 
 def test_a_timeframe_is_held_by_each_workers_own_family_and_an_unlisted_one_only_by_star(monkeypatch):
     """EXEC-MULTI-TIMEFRAME: the intraday timeframes are a kind of each worker's own family (backtest.timeframe,
-    screener.timeframe; migration 20261207_050); the release file decides their stage and an id it does not list is lab
+    screener.timeframe; migration 20261207_051); the release file decides their stage and an id it does not list is lab
     (held by '*' only), so a timeframe new in the data never reaches a plan before the user releases it."""
     monkeypatch.setattr(releases, 'CURRENT', releases.Releases({**TEST_RELEASES, 'items': TEST_RELEASES['items'] + [
         {'kind': 'timeframe', 'id': '1h', 'stage': 'released'}, {'kind': 'timeframe', 'id': '5m', 'stage': 'lab'}]}))
@@ -120,7 +120,7 @@ def test_each_worker_names_the_family_edge_bff_checks_in_its_refusal():
 
 
 def test_a_plan_limit_of_a_worker_is_sent_under_the_workers_name_each_product_its_own():
-    """EXEC-MULTI-TIMEFRAME UD154 B (UD155 A, the user 2026-12-10): screener.max_timeframes goes to the Screener only,
+    """EXEC-MULTI-TIMEFRAME UD179 B (UD180 A, the user 2026-12-10): screener.max_timeframes goes to the Screener only,
     backtest.max_timeframes to the Backtest only, as max_timeframes; a plan without the row sends none (no limit)."""
     screener_only = principal({'screener.max_timeframes': ('limit', 2)})
     assert context_of(screener_only, 'screener')['limits'] == {'max_timeframes': 2}

@@ -66,13 +66,17 @@ the period (the stored closes carry every later action).
 | Column | Type | Meaning |
 |---|---|---|
 | ticker | text | |
-| ex_date | date | the action's ex date (its annotation date without one: unresolved) |
+| ex_date | date | the action's ex date (its annotation date without one: unresolved); on a broker step row (check C1207 B01) the session the stock's broker lots change basis on, before the ex date |
 | event_type | text | STOCK_SPLIT, REVERSE_SPLIT, BONUS_SHARE, RIGHT_ISSUE, STOCK_DIVIDEND |
 | factor | float8 | the lot factor (lots before ex × factor, prices ÷ factor); 1 unless status `terms` |
 | status | text | terms, same, pending, unresolved (an action listed twice keeps its worst) |
-| decided | date | ex + 21 days (null while pending) |
+| decided | date | the action's ex + 21 days (null while pending) |
 | written_at | timestamptz | |
-PK (ticker, ex_date, event_type).
+PK (ticker, ex_date, event_type). Check C1207 (B01): when a split's, reverse split's or bonus share's broker lots change
+basis on a session before its ex date (a broker range downloaded again after the action: PBSA, ex 2026-10-14, lots
+restated only from 2026-09-01), the publisher writes that session as a row of its own (status `terms`, the action's
+factor and `decided`) and the action's row reads `same`; the walk needs no change (a terms row scales the sessions
+before its ex_date). publisher.py broker_step; migration 20261207_021 (catalog text only).
 
 `public."Feature_09_Broker_Position"`: one row per broker-side per preset period, for one broker date only (the refresh
 replaces every row in one transaction).
@@ -163,7 +167,10 @@ show key (the prototype's `inStatus`).
     name, sector ("Other" for Undefined), industry (null for Undefined)}], brokers [codes], basis {columns [t, ex, type,
     factor, status, decided], rows} (the decisions the walk applied; the factor with every digit since BP-SVC: the
     broker-pnl-worker multiplies the lots by it as feature_09_positions does), notes [plain sentences: every side starts at 0,
-    Regular board only, corporate actions whose basis is open]. *Changed by UD129:* no `prices_through` and no "broker data
+    Regular board only, corporate actions whose basis is open], broker_profile {name [..], cls [inst|ret|mixed|niche|null]}
+    in the order of `brokers` (UD162: the broker picker's names and class chips), period_sides {period key: [broker-side
+    keys "AK-D"]} (UD165 b: the broker-sides with a row in that period's sides file; the picker greys a Domestic or Foreign
+    switch without one; a Custom period has none, so every switch is on offer). *Changed by UD129:* no `prices_through` and no "broker data
     behind the prices" note any more (the meta's stamp ignores the prices after the broker date, so they went stale when
     only the prices moved): both are the returns file's.
     *Added 2026-12-06 (the user: "filter ... by sektor, by industry, ataupun by index"):* lists {as_of (the newest list
@@ -281,7 +288,7 @@ edge-bff (`apps/edge-bff`):
   an answer for a principal without '*' carries the applied-capabilities acknowledgement as every owner route does
   (terminal-api's middleware sets `x-terminal-capabilities-applied` on every answer to an owner call; tested).
 - aggregate request: `{period: '20D'|'1M'|'3M'|'6M'|'YTD', investor: 'all'|'D'|'F', show: 'all'|'uw'|'pf', brokers:
-  ['<code>-<D|F>', ...] (broker-side keys, at most 20, sorted, unique; [] = every broker), behaviour: 'all'|'dipadd'|
+  ['<code>-<D|F>', ...] (broker-side keys, at most 240 since UD162 (a whole broker class, up to 90 sides), sorted, unique; [] = every broker), behaviour: 'all'|'dipadd'|
   'dipsell'|'rallyadd'|'rallysell'}`. terminal-api also takes a bare code (`YP` = both of its sides) and the brokers in
   any order (the cache key sorts them). Answer: `{as_of, period, columns, rows}`, one row per stock with the stocks
   file's columns (section 3: investor_key and show_key are the request's, then `sides`); the page reads `ticker`, `corr`
@@ -310,7 +317,12 @@ meng-upgrade parameter pada existing filter". The criteria of the Accumulation f
 Steady buying) are data, not page code:
 
 - **The file:** `apps/edge-bff/catalog/broker_pnl_criteria.json` (hand-kept). It has two lists.
-  - `figures`: the per-stock figures a criterion may test, each with an id, a unit (share, number, count) and its meaning.
+  - `figures`: the per-stock figures a criterion may test, each with an id, a unit (share, number, count) and its meaning,
+    and `reads_group_net` (optional, true or false; UD152, the user 2026-12-07): the figure reads the group's own buying
+    and selling. With every broker-side of the stock in the group (Investor All, every broker, Behaviour All, Show All)
+    that is rounding residue, so the page greys every criterion naming such a figure, with the note "Pick an Investor type
+    or a broker first", and applies none (Any) until a side is picked; the choice is kept (model.ts wholeGroup, accOff,
+    accApplied). Marked now: net_share, up_share, corr, cost_distance.
   - `criteria`: each criterion has `id`, `label`, `tip`, `params`, `logic` (all or any), `when` and `why`.
     - `label` and `tip` are English, with `{param}` slots.
     - `params` maps a name to a number.
@@ -363,7 +375,7 @@ The two page queries above, answered without PostgreSQL per request (`apps/broke
   as terminal-api's (the worker answers terminal-api's codes).
 - **Request and answer:** section 5.1's, to the key order: the columns and decimals of `STOCK_COLUMNS`,
   `SIDE_COLUMNS` and `CUSTOM_STOCK_COLUMNS`; the aggregate's numbers rounded as terminal-api's Python rounds them, the
-  Custom's as PostgreSQL writes them; the same bounds and refusals (at most 20 brokers; a Custom range of at most 63
+  Custom's as PostgreSQL writes them; the same bounds and refusals (at most 240 broker-sides; a Custom range of at most 63
   sessions, 400 `custom_range_too_long` with the earliest `from`; 120 MB, 400 `custom_range_too_large`; 429 `busy` with
   `retry_after_s`; 504 `broker_pnl_too_slow`; 404 `broker_pnl_not_refreshed`). One difference of source: a Custom range's
   sessions are the meta's (the broker dates to `as_of`), where terminal-api reads Feature 05's dates at the time of the

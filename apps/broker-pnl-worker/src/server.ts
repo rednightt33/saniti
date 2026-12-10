@@ -8,6 +8,14 @@
    the owner's lane; absent: one shared lane):
    POST /v1/aggregate  terminal-api's POST /broker_pnl/aggregate, the same request and answer (answers.ts)
    POST /v1/custom     terminal-api's POST /broker_pnl/custom, the same request and answer
+   POST /v1/leaderboard/group, /v1/leaderboard/custom
+                       EXEC-LEADERBOARD: a broker group's figures and a Custom window of the Leaderboard page, from the
+                       broker day files of its own snapshot (leaderboard.ts; verification/leaderboard/CONTRACT.md 5)
+
+   Check C1207-C01: every computed answer (aggregate, Custom, Leaderboard) is written once and compressed once (packed.ts:
+   gzip without its `cached` tail, in the thread pool, after its scheduler slot is free), kept so in its cache, and sent
+   as gzip to a caller that takes gzip (edge-bff), only its few-byte tail compressed per request; neither the worker nor
+   edge-bff writes or compresses it again. A caller that takes no gzip gets the same JSON inflated.
 
    A computing request: the snapshot's cache answers it at once (cached: true); else it joins the same computation if
    one is waiting or running; else it is admitted by the scheduler (scheduler.ts: queue, owner lane, deadline). A caller
@@ -16,6 +24,7 @@
    never a key, a header, a body or a presigned URL. */
 import crypto from 'node:crypto';
 import http from 'node:http';
+import zlib from 'node:zlib';
 import { pathToFileURL } from 'node:url';
 import { TerminalClient } from '../../backtest-worker/src/terminal.ts';
 import { errorFields, log } from '../../screener-worker/src/log.ts';
@@ -34,6 +43,10 @@ import { Scheduler, Stopped } from './scheduler.ts';
 import type { Kind, Signal } from './scheduler.ts';
 import { viewOf } from './book.ts';
 import type { DayView, Snapshot } from './book.ts';
+import { pack, packedBytes, withTail } from './packed.ts';
+import type { Packed } from './packed.ts';
+import { LB_CACHE, LB_GZIP_LEVEL, LbRefresher, customAnswer, groupAnswer, groupAsk, inlineLb, lbCustomAsk, lbInThread, lbRange, lbSnapshotBytes } from './leaderboard.ts';
+import type { GroupAsk, LbCustomAsk, LbSnap } from './leaderboard.ts';
 
 export const KEY_HEADER = 'x-broker-pnl-worker-key';
 export const OWNER_HEADER = 'x-broker-pnl-owner';
@@ -42,15 +55,28 @@ export const NOT_READY_RETRY_S = 5;
 /** the process memory in MB: rss, the V8 heap used and held, the buffers outside it (typed arrays, answers) */
 const memoryOf = () => Object.fromEntries(Object.entries(process.memoryUsage()).map(([k, v]) => [k, Math.round(v / 1e6)]));
 const CHUNK_MS = 15;                                  // a Custom computation yields the event loop this often
+// the gzip level of an answer, compressed once (packed.ts): the aggregate (hundreds of KB) and the Leaderboard's (1-3 MB)
+// at LB_GZIP_LEVEL; a Custom answer (tens of MB) at 1, fast (edge-bff compressed it at 1 before check C1207-C01)
+const CUSTOM_GZIP_LEVEL = 1;
+const tailOf = (cached: boolean) => `,"cached":${cached ? 'true' : 'false'}}`;
+/** whether the caller takes a gzip body (its Accept-Encoding names gzip with a weight above 0) */
+const takesGzip = (h: string | string[] | undefined) => typeof h === 'string' && h.split(',').some(x => /^\s*(gzip|\*)\s*(;\s*q=(0?\.\d*[1-9]\d*|1(\.0*)?)\s*)?$/i.test(x));
 
 /* ---- caches ------------------------------------------------------------------------------------------------------ */
-class Lru<V> {
-  private map = new Map<string, V>(); private max: number;
+/* UD159 (the user 2026-12-07, "7 Kadaluarsa sendiri"): the worker held about 0.49 GB with nobody using it, about 140 MB of
+   it answers kept in these caches since the morning's checks (two Custom answers of 25-30 MB, groups of 1-3 MB) that
+   nothing ever let go. An answer not asked for CACHE_IDLE_MS leaves its cache (sweep, each SWEEP_MS); the data the pages
+   read from memory (the Broker P&L snapshot, the Leaderboard's days) stays, as decided (UD148) */
+export const CACHE_IDLE_MS = 10 * 60_000, SWEEP_MS = 60_000;
+export class Lru<V> {
+  private map = new Map<string, V>(); private used = new Map<string, number>(); private max: number;
   hits = 0; misses = 0;
   constructor(max: number) { this.max = max }
-  get(k: string): V | undefined { const v = this.map.get(k); if (v === undefined) { this.misses++; return undefined } this.hits++; this.map.delete(k); this.map.set(k, v); return v }
-  set(k: string, v: V): void { if (this.max <= 0) return; this.map.delete(k); this.map.set(k, v); while (this.map.size > this.max) this.map.delete(this.map.keys().next().value as string) }
-  dropPrefix(p: string): void { for (const k of [...this.map.keys()]) if (k.startsWith(p)) this.map.delete(k) }
+  get(k: string): V | undefined { const v = this.map.get(k); if (v === undefined) { this.misses++; return undefined } this.hits++; this.map.delete(k); this.map.set(k, v); this.used.set(k, Date.now()); return v }
+  set(k: string, v: V): void { if (this.max <= 0) return; this.map.delete(k); this.map.set(k, v); this.used.set(k, Date.now()); while (this.map.size > this.max) { const o = this.map.keys().next().value as string; this.map.delete(o); this.used.delete(o) } }
+  /** the entries not asked for `idle` ms leave (UD159); how many left */
+  sweep(idle: number, now = Date.now()): number { let n = 0; for (const [k, t] of this.used) if (now - t >= idle) { this.map.delete(k); this.used.delete(k); n++ } return n }
+  dropPrefix(p: string): void { for (const k of [...this.map.keys()]) if (k.startsWith(p)) { this.map.delete(k); this.used.delete(k) } }
   get size(): number { return this.map.size }
   bytes(f: (v: V) => number): number { let n = 0; for (const v of this.map.values()) n += f(v); return n }
 }
@@ -62,7 +88,7 @@ export interface Deps {
   closes?: (file: Granted) => Promise<Closes>;
   refresh?: boolean;                                   // start polling (false in tests that drive tick() themselves)
 }
-export interface Worker { server: http.Server; refresher: Refresher; scheduler: Scheduler; oldDays: OldDays; snapshot(): Snapshot | null; close(): Promise<void> }
+export interface Worker { server: http.Server; refresher: Refresher; leaderboard: LbRefresher; scheduler: Scheduler; oldDays: OldDays; snapshot(): Snapshot | null; close(): Promise<void> }
 
 export function createWorker(d: Deps): Worker {
   const cfg = d.config, L = cfg.limits;
@@ -73,13 +99,23 @@ export function createWorker(d: Deps): Worker {
   // the files are read in threads of their own in production; tests that bring their own client read them inline
   const reg = new BrokerRegistry(), reader = new DayReader(api, d.client ? inlineDays(client) : daysInThread(threadOptions, L.price_heap_mb), reg);
   const oldDays = new OldDays(reader, L.old_days);
-  const aggCache = new Lru<Record<string, unknown>>(L.aggregate_cache), customCache = new Lru<Buffer>(L.custom_cache);
+  const aggCache = new Lru<Packed>(L.aggregate_cache), customCache = new Lru<Packed>(L.custom_cache);
   const inflight = new Map<string, { done: Promise<unknown>; callers: number; leave(): void }>();
   const scheduler = new Scheduler(L);
   const refresher = new Refresher({ api, reader, oldDays, reg, maxFileBytes: L.max_file_bytes,
     closes: d.closes ?? (f => closesInThread(f, threadOptions, L.price_heap_mb)),
     onSnapshot: (s, before) => { if (before) { aggCache.dropPrefix(`${before.sid} `); customCache.dropPrefix(`${before.sid} `) } } });
   const snapshot = () => refresher.held?.snap ?? null;
+  // EXEC-LEADERBOARD: the Leaderboard's snapshot (its own broker table and days), its answers packed (C1207-C01), dropped
+  // with the snapshot they were computed from
+  const lbCache = new Lru<Packed>(LB_CACHE);
+  /* UD159: the caches let go of what nobody asked for in CACHE_IDLE_MS (a timer that never keeps the process alive) */
+  const sweeper = setInterval(() => {
+    const n = aggCache.sweep(CACHE_IDLE_MS) + customCache.sweep(CACHE_IDLE_MS) + lbCache.sweep(CACHE_IDLE_MS) + oldDays.sweep(CACHE_IDLE_MS);
+    if (n) log('info', 'cache_swept', { entries: n, rss: process.memoryUsage().rss });
+  }, SWEEP_MS); sweeper.unref();
+  const leaderboard = new LbRefresher({ api, read: d.client ? inlineLb(client) : lbInThread(threadOptions, L.price_heap_mb), reg: new BrokerRegistry(),
+    maxFileBytes: L.max_file_bytes, onSnapshot: (_s, before) => { if (before) lbCache.dropPrefix(`${before.sid} `) } });
 
   /* ---- the computations ---------------------------------------------------------------------------------------- */
   const yieldTurn = () => new Promise<void>(r => setImmediate(r));
@@ -152,6 +188,54 @@ export function createWorker(d: Deps): Worker {
     res.end(raw);
     return raw.byteLength;
   }
+  function lbNotReady(): Refused {
+    if (leaderboard.phase === 'not_published')
+      return refusal(404, 'leaderboard_not_published', 'The Leaderboard files are not published yet: terminal-publisher writes leaderboard-day (its mode leaderboard, or the daily run once its sources exist). Fix: wait for the next publication.');
+    const why = leaderboard.lastError ? ` The last attempt failed: ${leaderboard.lastError.message}` : '';
+    return refusal(503, 'leaderboard_not_ready', `The worker is still loading the Leaderboard's broker days (${leaderboard.phase}).${why} Fix: try again in ${NOT_READY_RETRY_S} s.`,
+      { retry_after_s: NOT_READY_RETRY_S }, { 'retry-after': String(NOT_READY_RETRY_S) });
+  }
+  /** The answer's JSON without its closing brace (the `cached` tail is added per request), computed and written on the
+      event loop: the scheduled work (its slot is held for this only). */
+  async function computeLb(ls: LbSnap, route: 'lb_group' | 'lb_custom', ask: GroupAsk | LbCustomAsk): Promise<Buffer> {
+    const t0 = performance.now();
+    const answer = route === 'lb_group' ? groupAnswer(ls, ask as GroupAsk) : customAnswer(ls, ask as LbCustomAsk);
+    const text = JSON.stringify(answer);
+    log('info', route === 'lb_group' ? 'leaderboard_group' : 'leaderboard_custom', { key: ask.key, bytes: text.length, ms: Math.round(performance.now() - t0) });
+    return Buffer.from(text.slice(0, -1));
+  }
+  /** An answer's head packed once per answer (callers that joined share it), in the thread pool after its slot is free. */
+  const packing = new Map<string, Promise<Packed>>();
+  function packOnce(key: string, head: Promise<Buffer>, level: number): Promise<Packed> {
+    let packed = packing.get(key);
+    if (!packed) {
+      packed = head.then(async h => {
+        const t0 = performance.now(), p = await pack(h, level);
+        log('info', 'packed', { bytes: h.byteLength, gzip: packedBytes(p), ms: Math.round(performance.now() - t0) });
+        return p;
+      });
+      packing.set(key, packed);
+      packed.finally(() => packing.delete(key)).catch(() => {});
+    }
+    return packed;
+  }
+  /** The packed answer of `key` (its kind first): a computation of it waiting or running is joined (shared: a caller
+      that leaves stops it only when no other caller waits), one being packed is awaited, else `run` (the answer's head)
+      is admitted by the scheduler and packed once after it (packOnce). */
+  async function computed(key: string, kind: Kind, owner: string, run: (s: Signal) => Promise<Buffer>, res: http.ServerResponse,
+    level: number): Promise<{ answer: Packed; joined: boolean; waited_ms: number }> {
+    const pending = inflight.has(key) ? undefined : packing.get(key);
+    if (pending) return { answer: await pending, joined: true, waited_ms: 0 };
+    const job = shared(key, kind, owner, run, res);
+    const answer = await packOnce(key, job.done as Promise<Buffer>, level);
+    return { answer, joined: job.joined, waited_ms: Math.round(job.waited()) };
+  }
+  /** A packed answer with its `cached` tail: gzip to a caller that takes gzip, else inflated (a test, a curl). */
+  function sendPacked(req: http.IncomingMessage, res: http.ServerResponse, p: Packed, tail: string): number {
+    const gz = withTail(p, tail);
+    return takesGzip(req.headers['accept-encoding']) ? send(res, 200, gz, { 'content-encoding': 'gzip', vary: 'accept-encoding' })
+      : send(res, 200, zlib.gunzipSync(gz), { vary: 'accept-encoding' });
+  }
   function notReady(): Refused {
     if (refresher.phase === 'not_published')
       return refusal(404, 'broker_pnl_not_refreshed', 'The Broker P&L files are not published yet: terminal-publisher writes them after a broker round (refresh_feature_09). Fix: wait for the next publication, or run the publisher in its mode broker_pnl.');
@@ -162,7 +246,7 @@ export function createWorker(d: Deps): Worker {
   async function readBody(req: http.IncomingMessage): Promise<unknown> {
     const parts: Buffer[] = []; let n = 0, over = false;
     for await (const c of req) { n += (c as Buffer).byteLength; if (n > L.max_request_bytes) over = true; else parts.push(c as Buffer) }
-    if (over) throw refusal(413, 'request_too_large', `The request body is larger than ${L.max_request_bytes} bytes (BROKER_PNL_MAX_REQUEST_BYTES). Fix: send the request alone, as edge-bff writes it (an aggregate names at most 20 brokers).`);
+    if (over) throw refusal(413, 'request_too_large', `The request body is larger than ${L.max_request_bytes} bytes (BROKER_PNL_MAX_REQUEST_BYTES). Fix: send the request alone, as edge-bff writes it (an aggregate names at most MAX_BROKERS, 240, broker-sides).`);
     try { return JSON.parse(Buffer.concat(parts).toString('utf8') || 'null') }
     catch { throw refusal(400, 'invalid_request', 'Check the listed fields.', { fields: [{ field: '', problem: 'the body is not JSON' }] }) }
   }
@@ -194,7 +278,11 @@ export function createWorker(d: Deps): Worker {
           sessions: s?.S.length ?? 0, memory: s ? { from: s.S[s.memFrom], days: s.S.length - s.memFrom } : null, old_days: oldDays.size,
           presets: s ? Object.fromEntries([...s.presets].map(([k, p]) => [k, { from: s.S[p.a], sessions: p.W, stocks: p.stocks, sides: p.sides, holding: p.holding, ms: p.ms }])) : null,
           anomalies: s?.anomalies ?? null, last_error: refresher.lastError, load: scheduler.load,
-          caches: { aggregate: aggCache.size, custom: customCache.size, custom_bytes: customCache.bytes(b => b.byteLength) }, rss: process.memoryUsage().rss, memory: memoryOf() });
+          caches: { aggregate: aggCache.size, aggregate_bytes: aggCache.bytes(packedBytes), custom: customCache.size, custom_bytes: customCache.bytes(packedBytes) },
+          leaderboard: { phase: leaderboard.phase, published_at: leaderboard.held?.finished_at ?? null, as_of: leaderboard.held?.meta.broker_date ?? null,
+            days: leaderboard.held?.dates.length ?? 0, from: leaderboard.held?.dates[0] ?? null, bytes: leaderboard.held ? lbSnapshotBytes(leaderboard.held) : 0,
+            cache: lbCache.size, cache_bytes: lbCache.bytes(packedBytes), last_error: leaderboard.lastError },
+          rss: process.memoryUsage().rss, memory: memoryOf() });
         return;
       }
       if (path === '/ready' && req.method === 'GET') {
@@ -203,8 +291,9 @@ export function createWorker(d: Deps): Worker {
           status === 200 ? {} : { 'retry-after': String(NOT_READY_RETRY_S) });
         return;
       }
-      const route = path === '/v1/aggregate' ? 'aggregate' : path === '/v1/custom' ? 'custom' : null;
-      if (!route) throw refusal(404, 'not_found', `No route ${path}. Fix: ask POST /v1/aggregate or POST /v1/custom (CONTRACT.md section 2).`);
+      const route = path === '/v1/aggregate' ? 'aggregate' : path === '/v1/custom' ? 'custom'
+        : path === '/v1/leaderboard/group' ? 'lb_group' : path === '/v1/leaderboard/custom' ? 'lb_custom' : null;
+      if (!route) throw refusal(404, 'not_found', `No route ${path}. Fix: ask POST /v1/aggregate, /v1/custom, /v1/leaderboard/group or /v1/leaderboard/custom (CONTRACT.md section 2).`);
       if (!keyOk(req.headers[KEY_HEADER])) { for await (const _ of req) { /* drain */ } throw refusal(401, 'worker_key_rejected', `A valid ${KEY_HEADER} header is required. Fix: send the value of BROKER_PNL_WORKER_KEY (edge-bff reads it by reference).`) }
       if (req.method !== 'POST') throw refusal(405, 'method_not_allowed', `${path} takes POST. Fix: send the question as a POST with a JSON body.`);
       const tag = req.headers[OWNER_HEADER];
@@ -212,18 +301,33 @@ export function createWorker(d: Deps): Worker {
         throw refusal(400, 'invalid_request', 'Check the listed fields.', { fields: [{ field: OWNER_HEADER, problem: 'the owner tag is 16 lowercase hex characters' }] });
       const owner = (tag as string | undefined) ?? '-';
       const body = await readBody(req);
+      if (route === 'lb_group' || route === 'lb_custom') {
+        const ask = route === 'lb_group' ? groupAsk(body) : lbCustomAsk(body);
+        const ls = leaderboard.held;
+        if (!ls) throw lbNotReady();
+        if (route === 'lb_custom') lbRange(ls, (ask as LbCustomAsk).from, (ask as LbCustomAsk).to);   // refused before it waits
+        const key = `${ls.sid} ${route} ${ask.key}`, hit = lbCache.get(key);
+        line.cached = !!hit;
+        if (hit) { status = 200; bytes = sendPacked(req, res, hit, tailOf(true)); return }
+        const { answer, ...how } = await computed(`lb ${key}`, 'aggregate', owner, () => computeLb(ls, route, ask), res, LB_GZIP_LEVEL);
+        if (leaderboard.held?.sid === ls.sid) lbCache.set(key, answer);
+        Object.assign(line, how);
+        status = 200; bytes = sendPacked(req, res, answer, tailOf(false));
+        return;
+      }
       const snap = snapshot();
       if (route === 'aggregate') {
         const ask = aggregateAsk(body);
         if (!snap) throw notReady();
         const key = `${snap.sid} ${ask.key}`, hit = aggCache.get(key);
         line.cached = !!hit;
-        if (hit) { status = 200; bytes = send(res, 200, { ...hit, cached: true }); return }
-        const job = shared(key, 'aggregate', owner, () => computeAggregate(snap, ask), res);
-        const answer = await job.done as Record<string, unknown>;
+        if (hit) { status = 200; bytes = sendPacked(req, res, hit, tailOf(true)); return }
+        // the answer written once without its closing brace (`cached` is its tail), packed once
+        const { answer, ...how } = await computed(`aggregate ${key}`, 'aggregate', owner,
+          async () => Buffer.from(JSON.stringify(await computeAggregate(snap, ask)).slice(0, -1)), res, LB_GZIP_LEVEL);
         if (snapshot()?.sid === snap.sid) aggCache.set(key, answer);           // not an answer of a snapshot swapped meanwhile
-        Object.assign(line, { joined: job.joined, waited_ms: Math.round(job.waited()) });
-        status = 200; bytes = send(res, 200, { ...answer, cached: false });
+        Object.assign(line, how);
+        status = 200; bytes = sendPacked(req, res, answer, tailOf(false));
         return;
       }
       const { from, to } = customAsk(body);
@@ -231,12 +335,15 @@ export function createWorker(d: Deps): Worker {
       rangeOf(snap, from, to);                                     // a range too long is refused before it waits
       const key = `${snap.sid} ${from} ${to}`, hit = customCache.get(key);
       line.cached = !!hit;
-      if (hit) { status = 200; bytes = send(res, 200, Buffer.concat([hit.subarray(0, hit.byteLength - customTail(false).length), Buffer.from(customTail(true))])); return }
-      const job = shared(key, 'custom', owner, s => computeCustom(snap, from, to, s), res);
-      const answer = await job.done as Buffer;
+      if (hit) { status = 200; bytes = sendPacked(req, res, hit, customTail(true)); return }
+      // the body without its `cached` tail, packed once (a Custom answer is tens of MB: never compressed per request)
+      const { answer, ...how } = await computed(`custom ${key}`, 'custom', owner, async sig => {
+        const b = await computeCustom(snap, from, to, sig);
+        return b.subarray(0, b.byteLength - customTail(false).length);
+      }, res, CUSTOM_GZIP_LEVEL);
       if (snapshot()?.sid === snap.sid) customCache.set(key, answer);
-      Object.assign(line, { joined: job.joined, waited_ms: Math.round(job.waited()) });
-      status = 200; bytes = send(res, 200, answer);
+      Object.assign(line, how);
+      status = 200; bytes = sendPacked(req, res, answer, customTail(false));
     } catch (e) {
       if (e instanceof Stopped && e.reason === 'gone') { status = 499; if (!res.headersSent) res.destroy(); return }
       if (e instanceof Refused) { status = e.r.status; if (!res.headersSent && !res.destroyed) bytes = send(res, status, e.r.body, e.r.headers ?? {}); line.error = e.r.body.error; return }
@@ -248,8 +355,8 @@ export function createWorker(d: Deps): Worker {
     }
   });
   server.keepAliveTimeout = 65_000;
-  if (d.refresh !== false) refresher.start();
-  return { server, refresher, scheduler, oldDays, snapshot, close: () => { refresher.stop(); return new Promise(r => server.close(() => r())) } };
+  if (d.refresh !== false) { refresher.start(); leaderboard.start() }
+  return { server, refresher, leaderboard, scheduler, oldDays, snapshot, close: () => { clearInterval(sweeper); refresher.stop(); leaderboard.stop(); return new Promise(r => server.close(() => r())) } };
 }
 
 export function main(): void {

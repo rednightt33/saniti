@@ -31,7 +31,7 @@ CONTRACT (approval-gate report, EXEC-SCREENER).
 | `POST /v1/counts` | `CountsRequest` → `CountsResponse`; an entry whose definition is refused carries `{item_id, error}` | gzip, `ETag` |
 | `POST /v1/validate` | `{schema_version: 1, definition}` → `{valid: true, definition_hash, normalized, versions}` (versions additive: the registries it was checked against) or the first refusal | JSON |
 
-EXEC-MULTI-TIMEFRAME F3 (the user's go 2026-12-07, "A - jalankan"; UD147 B, UD149 A, UD151 A, UD152, UD153 A), additive
+EXEC-MULTI-TIMEFRAME F3 (the user's go 2026-12-07, "A - jalankan"; UD172 B, UD174 A, UD176 A, UD177, UD178 A), additive
 on the routes above, no new route:
 - `GET /v1/catalog` adds `timeframes[]` (`CatalogTimeframe {timeframe, through, bars_per_year, window_bars}`, ascending
   by bar length) when the publication serves an intraday file: one entry per `intraday-{tf}` file of the state.json
@@ -46,7 +46,7 @@ on the routes above, no new route:
   (`YYYY-MM-DDTHH:MM`), `ihsg_close` is aligned to those bars and the overlays and markers are those of the conditions on
   the base; `perf` stays daily.
 - A request reads a frame the replica is still loading, or one not held while the held frames are all in use by running
-  screens (UD153 A): it waits at most 8 s (never past its deadline), then `503
+  screens (UD178 A): it waits at most 8 s (never past its deadline), then `503
   SCREENER_NOT_READY` with `Retry-After: 5` and `details.timeframes`; the load goes on and the retry reads it (the user
   2026-12-09: a delay is fine, the page says the Screener is being prepared).
 
@@ -86,7 +86,7 @@ the publication's outcome: two replicas at one publication answer the same bytes
 - `timeframe_data` (EXEC-MULTI-TIMEFRAME F3, additive): `{timeframe: sha256}` of the `intraday-{tf}` files an answer
   read (run, preview and counts; a counts answer names the files of every counted entry, cache hits included); absent
   when the answer read only daily bars, so a daily answer's versions are as before. The frame is read through the
-  snapshot's evaluation date (UD149 A: what is known when it runs), so a pinned `data_version` pins the frames too.
+  snapshot's evaluation date (UD174 A: what is known when it runs), so a pinned `data_version` pins the frames too.
 - `data_version` (optional on run and counts, required on preview) pins a request to a snapshot: the current one, or the
   previous one for `SCREENER_PREVIOUS_GRACE_S` after a swap.
 - A version the replica held and dropped, or one older than both: `409 DATA_VERSION_CHANGED` (the page reads the catalog
@@ -147,7 +147,7 @@ pass it with a right and a wrong example (right: `{"indicator": "*", "flow_indic
 - `limits`: only `max_cpu_ms`, `owner_cpu_ms`, `owner_inflight`, `max_conditions`, `max_metric_filters`, `max_counts`,
   `max_timeframes` (whole numbers; at least 1, `max_metric_filters` at least 0); each request uses min(the worker's
   `SCREENER_*` ceiling, the value). The catalog's `limits[]` still states the worker's own ceilings.
-- `max_timeframes` (EXEC-MULTI-TIMEFRAME UD154 B; UD155 A, the user 2026-12-10: "A") has no ceiling of the worker's
+- `max_timeframes` (EXEC-MULTI-TIMEFRAME UD179 B; UD180 A, the user 2026-12-10: "A") has no ceiling of the worker's
   own (`run.ts PlanOnlyLimit`): the plan's value is the limit, absent none. edge-bff sends it from the plan's
   `screener.max_timeframes` (`app/allow.py WORKER_LIMITS`; migration `20261210_050`; no plan holds one yet, and the
   admin's `*` never sends one). It counts the different timeframes a definition combines, daily as one: the
@@ -178,9 +178,9 @@ pass it with a right and a wrong example (right: `{"indicator": "*", "flow_indic
 - Previews: per (snapshot, definition, ticker).
 - Series: each compute thread's SeriesCache holds the snapshot's pinned tails and an LRU of custom-parameter tails; an
   intraday series goes into the same LRU under the frame's own data version (the file's sha256), never pinned.
-- Intraday frames (EXEC-MULTI-TIMEFRAME F3): loaded on the first request that reads a timeframe, at most 3 held (UD152),
+- Intraday frames (EXEC-MULTI-TIMEFRAME F3): loaded on the first request that reads a timeframe, at most 3 held (UD177),
   a screen reading more timeframes holds the extra ones only while it runs and a timeframe not held waits while the held
-  ones are in use by running screens (UD153 A; past the wait `503 SCREENER_NOT_READY`), released after 15 minutes unused and when no held snapshot reads
+  ones are in use by running screens (UD178 A; past the wait `503 SCREENER_NOT_READY`), released after 15 minutes unused and when no held snapshot reads
   its file any more; in shared memory, one copy for every compute thread.
 - Files: by sha256 in `SCREENER_CACHE_DIR` (TerminalClient's DiskCache); a cached file is read without a grant.
 - Every cache is per replica (P34 a) and dropped with its snapshot.

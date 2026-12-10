@@ -214,7 +214,7 @@ export type Test = ValueTest | StateTest | EventTest | WindowTest;
 export type TestKind = Test['kind'];
 
 /** One condition card. id ^[0-9a-z]{1,6}$, unique in the definition; at most max_conditions enabled.
-    timeframe (additive, EXEC-MULTI-TIMEFRAME F3, UD147 B): the bars the test reads, the definition's base timeframe or
+    timeframe (additive, EXEC-MULTI-TIMEFRAME F3, UD172 B): the bars the test reads, the definition's base timeframe or
     a higher one ('daily' included; atLeast of the backtest core timekey.ts), read at its last completed bar on or before
     the evaluation date; absent: the base. The normalized definition leaves it out when it equals the base, so a daily
     definition hashes as before (validate.ts). A test that reads a flow indicator, a cross-section (return rank, a rank
@@ -331,7 +331,7 @@ export const ROW_REMARK_CODES: readonly RowRemarkCode[] = ['STALE', 'PRICE_BREAK
       ex date of a price-affecting action whose broker lots before it are not on one basis with the lots after it (the
       actions file's `basis` status terms, pending or unresolved, or no status: an older file, R2), so lots of the old
       share count mix with the new. It wins over PRICE_BREAK_IN_LOOKBACK when both apply; remark_dates then names both.
-    - WINDOW_START_IN_LOOKBACK (EXEC-MULTI-TIMEFRAME F3, UD151 A: "indikator kumulatif tetap ditawarkan dengan
+    - WINDOW_START_IN_LOOKBACK (EXEC-MULTI-TIMEFRAME F3, UD176 A: "indikator kumulatif tetap ditawarkan dengan
       keterangan"): a cell on an intraday timeframe whose history the worker holds as a window (the publisher's newest
       window_bars bars of the ticker, cut before older bars) and whose value reads the whole history (a cumulative or
       calendar output, a recursive one whose effective window does not fit, evaluate.ts seriesLookbackStart null or
@@ -496,7 +496,7 @@ export interface CountsResponse { versions: Versions; data: DataStatus; counts: 
     they fail a refresh (REFRESH_FAILED in the log), so they are listed for transparency only. broker_depth (K1,
     EXEC-SCREENER-FLOW-CANDLES P5a): the sessions a flow condition reads (the flow indicator's own window plus its
     operators' N, length or within) are at most the loaded broker window's sessions (data.broker_window.sessions).
-    max_timeframes (EXEC-MULTI-TIMEFRAME UD154 B, UD155 A): a plan's cap on the different timeframes one screen
+    max_timeframes (EXEC-MULTI-TIMEFRAME UD179 B, UD180 A): a plan's cap on the different timeframes one screen
     combines, daily counting as one (context.limits from edge-bff's screener.max_timeframes; no worker ceiling of its
     own, so it is not in catalog limits[]: the page reads the plan's value from the session's access.limits); its
     refusal's details.timeframes lists each timeframe with the conditions that read it. */
@@ -677,7 +677,7 @@ export interface CatalogResponse {
   timeframes?: CatalogTimeframe[];
 }
 /** One intraday timeframe of catalog.timeframes: through = the session of its newest bar, bars_per_year as the publisher
-    computed it (it shifts, UD150 B), window_bars = the bars per stock the worker holds (UD151 A: a value that reads
+    computed it (it shifts, UD175 B), window_bars = the bars per stock the worker holds (UD176 A: a value that reads
     the whole history starts there, cell remark WINDOW_START_IN_LOOKBACK). */
 export interface CatalogTimeframe { timeframe: string; through: string | null; bars_per_year: number | null; window_bars: number | null }
 /** The universal operators of verification/screener/OPERATORS.md as the page offers them: measures (a transform of the

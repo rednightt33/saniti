@@ -100,7 +100,7 @@ def test_the_aggregate_answers_the_gateway_in_the_stocks_file_columns_then_from_
 
 
 @pytest.mark.parametrize('bad', [{'period': '2W'}, {'investor': 'domestic'}, {'show': 'flat'}, {'behaviour': 'dip'},
-                                 {'brokers': ['yp']}, {'brokers': ['YP-X']}, {'brokers': [f'B{i:02d}' for i in range(21)]},
+                                 {'brokers': ['yp']}, {'brokers': ['YP-X']}, {'brokers': [f'B{i:03d}' for i in range(BP.MAX_BROKERS + 1)]},
                                  {'extra': 1}])
 def test_the_aggregate_refuses_a_request_outside_its_shape(bad):
     client, store = client_with()
@@ -425,7 +425,8 @@ def test_the_service_lists_name_known_families_and_service_accounts():
     from app.config import SERVICE_ACCOUNT_MIGRATIONS
     assert set(PAGE_FILE_SERVICES) <= set(PAGE_FAMILIES)
     assert set().union(*PAGE_FILE_SERVICES.values(), XSECTION_SERVICES) <= set(SERVICE_ACCOUNT_MIGRATIONS)
-    assert PAGE_FILE_SERVICES == {'broker_pnl': frozenset({'broker-pnl-worker'})}
+    assert PAGE_FILE_SERVICES == {'broker_pnl': frozenset({'broker-pnl-worker'}),
+                                  'leaderboard': frozenset({'broker-pnl-worker'})}   # EXEC-LEADERBOARD
     assert 'broker-pnl-worker' in XSECTION_SERVICES and 'backtest-worker' not in XSECTION_SERVICES
 
 

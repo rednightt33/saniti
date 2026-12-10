@@ -847,7 +847,10 @@ lowered) and today's broker classification on every date (FL34, user decision 5)
 from terminal-api's `brokers` reference. P9 (option A; user 2026-11-16 "A dulu", "opsi A"; ERRORS M450, M458 item 2):
 the lots are put on the published prices' basis first (`datafile.ts brokerBasis`, `onPriceBasis`: the events file's
 `basis` block, per price-affecting action its factor and status, written by the publisher, `publisher.py broker_basis`;
-the lots of every date before a `terms` action are multiplied by its factor, rupiah unchanged). A broker-price value
+the lots of every date before a `terms` action are multiplied by its factor, rupiah unchanged; check C1207 B01: a
+broker step row, the session a split's or bonus share's broker lots change basis on before its ex date, found in the
+data by `publisher.py broker_step` and keyed on that session with the action's factor and `decided`, is read the same
+way, so only the lots before it are scaled and a value across it before `decided` takes the traded lots). A broker-price value
 (family "Buy VWAP & Implied Cost" or a price unit) is then empty only where its window reads a bar whose basis the
 data up to that bar leaves unsettled (`apps/backtest-worker/src/basis.ts`): a bar whose Regular-board broker VWAP is
 outside its own low and high (1 %), or an action inside the window whose basis is pending, unresolved, or whose close
@@ -873,7 +876,11 @@ entry crosses (at most the ex bar itself more than the output the condition read
 **13.3 Point-in-time indicators (sections 3, 5).** FL18, FL19, FL20, FL23, FL44, FL45, FL51 (`apps/backtest-worker/src/pit/`,
 worker-only, admins only): the brokers chosen again on each candle from the anchor (FL18-FL20, FL44, FL45: `anchor`) or
 start (FL23, FL51: `start`) to that candle with the Terminal's own choice, the Terminal's formula for them; FL23 is the
-Terminal's `auto_c` chosen each day (K2 a); FL51 the top N loaders (lots-weighted cost, distance, share, one loader by
+Terminal's `auto_c` chosen each day (K2 a): since EXEC-TERMINAL-INV-UI (user 2026-12-07, "Opsi B: FL23 juga diubah"; "1A
+OK" and UD150 the same day) the "3 + 2" rule of `apps/edge-bff/terminal/src/calc/invPick.ts` (of the 20 brokers with the
+largest buy + sell value from the start to that candle, the 3 net buyers with the highest positive Corr. of Broker P&L,
+then the 2 largest net sellers of those 20, the next net buyers of those 20 filling places left; at most 5), its Corr. on
+the closes up to that candle and the close before the start (the brokers named: at most 7, `LIST_MAX`); FL51 the top N loaders (lots-weighted cost, distance, share, one loader by
 rank); every value empty for the first 5 sessions with data from the anchor; output `cohort_changed` (0/1). Equal to the
 Terminal with named brokers on every candle after the warm-up, and with chosen brokers on the last candle. Forms: VALUE,
 STATE, EVENT, window with a point-in-time side, a price, a constant or any other reference, checked by unit.
@@ -1029,7 +1036,7 @@ O3b-1).** Every context (validate, signals, jobs) carries, beside `rights`:
   (also `timeout_seconds`, `queued_per_owner`, `window_bars`: not per-request limits of the worker) is 422
   `INVALID_CONTEXT` at `context.limits.<name>`. A check then refuses with the plan's value in `details.allowed`
   (`LIMIT_EXCEEDED`, `INVALID_PORTFOLIO`, as section 3). The catalog keeps the worker's own limits.
-- `max_timeframes` (EXEC-MULTI-TIMEFRAME UD154 B; UD155 A, the user 2026-12-10: "A") is the one limit edge-bff sends
+- `max_timeframes` (EXEC-MULTI-TIMEFRAME UD179 B; UD180 A, the user 2026-12-10: "A") is the one limit edge-bff sends
   today, from the plan's `backtest.max_timeframes` (`app/allow.py WORKER_LIMITS`, migration `20261210_050`; no plan
   holds one yet, the admin's `*` never sends one). The worker has no value of its own (core `Limits.max_timeframes`
   optional; `access.ts applyLimits`): the plan's is the limit. It counts the different timeframes one backtest
@@ -1101,7 +1108,7 @@ from it, before the broker data is asked for, so a new ranking that reads an ite
 ## 14. EXEC-MULTI-TIMEFRAME (2026-12-07): intraday timeframes
 
 User decisions in `EXEC.md` EXEC-MULTI-TIMEFRAME: the go "A - jalankan" (intraday on the beta now, with the end-of-day
-intraday data, and the door for real-time bars), "2A", UD147 B, UD148 B, UD150 B. A request without `timeframe` (or
+intraday data, and the door for real-time bars), "2A", UD172 B, UD173 B, UD175 B. A request without `timeframe` (or
 with `"daily"`) is the request it was before: the same validation, data, numbers and hashes (the golden hash tests, the
 engine, result and stats suites and the page's own vitest suite are unchanged). Everything below concerns a request
 with an intraday `timeframe`. Code: `core/timekey.ts` (bar keys), `core/frames.ts` (as-of alignment), `core/barsource.ts`
@@ -1111,7 +1118,7 @@ look-ahead gate.
 
 **14.1 Request (sections 3, 9).** `timeframe`: `"daily"` or an intraday timeframe the catalog lists (`timeframes`:
 `5m`, `15m`, `1h`, `4h`, derived from IHSG's manifest, never a list in code); in `BacktestRequest` and the signals
-preview. Each condition may carry its own `timeframe` (UD147 B): the run's (left out) or a higher one, `daily`
+preview. Each condition may carry its own `timeframe` (UD172 B): the run's (left out) or a higher one, `daily`
 included. A condition that reads broker data (a legacy `flow` card, or a test with a Flow reference) is computed on the
 daily bars whatever the run (its `timeframe` left out or `daily`). Refusals, each with its field and the way out:
 - `INVALID_TIMEFRAME`: a value that is no timeframe (`timeframe`, `<conditions>[i].timeframe`), a condition timeframe
@@ -1137,7 +1144,7 @@ IHSG and each stock. A stock without bars of the run's timeframe is `DATA_MISSIN
 run fails, a portfolio leaves it out. A stock without the bars of a higher timeframe a condition reads gets
 `TIMEFRAME_UNAVAILABLE` from that condition: a portfolio leaves it out only when its entry cannot switch on without that
 condition (`signals.ts EXCLUDED_CODES`, as section 4), a single run fails. The bars a year (`bars_per_year`) are read once
-per run from IHSG's bundle of the run's timeframe (UD150 B: the value of that day; it shifts as sessions are added) and
+per run from IHSG's bundle of the run's timeframe (UD175 B: the value of that day; it shifts as sessions are added) and
 recorded in `meta.bars_per_year`.
 
 **14.3 Bar keys, calendar and as-of (sections 4, 5).** A daily bar is `YYYY-MM-DD`; an intraday bar is
@@ -1163,7 +1170,7 @@ bars whose close is at or before the moment asked. The portfolio's ranking `fnet
   is the first continuous trade, not the auction price.
 
 **14.5 Results (section 7).** `dates` are bar keys. The statistics are per bar of the run, annualised with
-`meta.bars_per_year` instead of 252 (UD148 B): CAGR (years = bars / bars a year), volatility, Sharpe, Sortino, alpha;
+`meta.bars_per_year` instead of 252 (UD173 B): CAGR (years = bars / bars a year), volatility, Sharpe, Sortino, alpha;
 the rolling Sharpe's window is half the bars a year (the six months of the daily 126); the monthly and annual tables
 group by the bar's date; the weekday table takes one value per session (its last). `meta.timeframe` and
 `meta.bars_per_year` are present in an intraday result only. Trials: a trial's Sharpe is per bar of its run, so trials

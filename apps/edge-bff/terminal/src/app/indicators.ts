@@ -5,6 +5,7 @@
      2. Flow indicators (Net Buy Flow, Net Buy Flow (Line)): hand-written schema (inputs[], style[], compute, title).
    Backend: window.marketLabIndicators.export() / import() carry the saved list as JSON.
    Ported line for line; closure values the reference reassigns are read from ctx. */
+import { A_MARK } from './autoMark';
 import { DEFAULTS, DRAWINGS, F, isN } from '../calc/indicators';
 import { initFlowIndicators } from './flowIndicators';
 import type { Ctx } from './context';
@@ -17,15 +18,19 @@ import { onCandles, UNIT } from '../data/timeframe';
 import { SETTLE, cutOf, settled, unsettledAt } from '../calc/settle';
 import { sumOverDays } from './flow';
 import { withPicked } from '../data/brokerAgg';
+import { addBroker, autoOff, convertFrozen, dropBroker, growList, growOf, growParams, keepBroker, unkeepBroker, repick, sameList, setBrokers, drawnList, type GrowList } from '../data/invPick';
 import { fits, inputsOf, needsOf, restoreList, withParked, type Input } from '../data/inputs';
 import { newPaneId } from '../data/drawingsApi';
 import { StripSeries, STRIP_PANE_PX } from './stripSeries';
 import { followPointer, viewFollower } from './viewFollow';
+import { BOX_GAP_X, BOX_M, BOX_MIN_H, BOX_MIN_W, NARROW_MIN_H, NARROW_SHARE, defaultSpot, wholeRows, type BoxMetrics, type Rect } from './boxPlace';
 import { numberFormat } from '../data/intlCache';
 import { snapBox, snapTo } from '../data/pixelSnap';
 import { drawnColors } from '../data/drawnColors';
 import { paletteSource } from '../data/palette';
 import { migrateSaved } from '../data/migrateSaved';
+/** an open dialog (a window, the indicator dialog's shown backdrop, any shown dialog): Escape is the dialog's then */
+const OPEN_DIALOG = '.fw, .idlg-back:not([hidden]), [role="dialog"]:not([hidden])';
 
 export function initIndicators(ctx: Ctx) {
   const { L, chart, ohlc, volume, N, closes, BOARDS, INVESTORS, allBrokers, makeFilter, IND_REG, Ind, volCtl, Hist, displayHooks, tipHooks } = ctx;
@@ -143,6 +148,9 @@ export function initIndicators(ctx: Ctx) {
       else if(/(^|_)(plus|up|buy)(_|$)/.test(o.k)) s.color = UP;
       else if(/(^|_)(minus|down|sell)(_|$)/.test(o.k)) s.color = DOWN;
       else if(o.role === 'boundary_line') s.color = base;
+      /* EXEC-TERMINAL-INV-UI: a broker line (FL23, FL51, FL52: b1..b10) keeps its definition's colour, the colour its code
+         carries in the box and the panel; the six-colour cycle gave FL23's 1st and 6th line the same ink once it drew 7 */
+      else if(o.color && /^b\d+$/.test(o.k)) s.color = o.color;
       else s.color = n++ === 0 ? base : PALETTE[(PALETTE.indexOf(base) + n) % 6];
       /* EXEC-PINE-INDICATORS: colours an indicator brings from its source (Pine), registry `colors` [main, second], set
          last so they win over the renderer's defaults (Alpha Volatile: blue dots, red outside the band) */
@@ -168,7 +176,9 @@ export function initIndicators(ctx: Ctx) {
   const labelText = new Map<string, { w: number; asc: number; desc: number }>();
   const measureLabel = (c, font: string, text: string) => {
     const k = font + '\u0000' + text; let m = labelText.get(k);
-    if(!m) { c.font = font; const t = c.measureText(text); m = { w:t.width, asc:t.actualBoundingBoxAscent || 8, desc:t.actualBoundingBoxDescent || 0 }; if(labelText.size > 500) labelText.clear(); labelText.set(k, m) }
+    /* user 2026-12-07 ("Font tidak centered atas bawah"): the ink metrics are measured on the baseline the text is drawn
+       on (alphabetic); read on another baseline left in the canvas (an end tag set 'middle'), they put the text 3 px off */
+    if(!m) { c.font = font; c.textBaseline = 'alphabetic'; const t = c.measureText(text); m = { w:t.width, asc:t.actualBoundingBoxAscent || 8, desc:t.actualBoundingBoxDescent || 0 }; if(labelText.size > 500) labelText.clear(); labelText.set(k, m) }
     return m;
   };
   /** the chart canvas's own pixel ratio (bitmap over media size) */
@@ -390,6 +400,10 @@ export function initIndicators(ctx: Ctx) {
   const LIVE = ctx.M.mode === 'live';
   const ARROW_UP = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 15.5V4.5M5.5 9 10 4.5 14.5 9"/></svg>';
   const ARROW_DOWN = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4.5v11M5.5 11 10 15.5 14.5 11"/></svg>';                 // EXEC-IND-PRESETS: presets live on the EDGE account (the fixture keeps the reference's rows)
+  /* EXEC-INV-AUTO: a box (a frame, its head line, its body filled while the box shows) */
+  const BOXICON = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="13" height="11" rx="1.5"/><path d="M3.5 8h13"/><rect class="bx-fill" x="5" y="9.5" width="10" height="4.5" rx=".5" fill="currentColor" stroke="none"/></svg>';
+  /* EXEC-TERMINAL-INV-UI: Auto of a growing broker list (FL23): two arrows round, choose again */
+  const REPICK = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 8.5A5.5 5.5 0 0 0 5.6 6.2L4.5 7.5"/><path d="M4.5 4.5v3h3"/><path d="M4.5 11.5a5.5 5.5 0 0 0 9.9 2.3l1.1-1.3"/><path d="M15.5 15.5v-3h-3"/></svg>';
   const BOOKMARK = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h8v13l-4-3-4 3z"/></svg>';
   const CHEV = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8l4 4 4-4"/></svg>';
   const GEAR = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2.6l6.4 3.7v7.4L10 17.4l-6.4-3.7V6.3z"/><circle cx="10" cy="10" r="2.3"/></svg>';
@@ -468,7 +482,7 @@ export function initIndicators(ctx: Ctx) {
     const k = chart.panes().findIndex(pn => { const r = pn.getHTMLElement()?.getBoundingClientRect(); return r && e.clientY >= r.top && e.clientY <= r.bottom });
     if(k >= 0) setMax(k);
   });
-  document.addEventListener('keydown', (e: KeyboardEvent) => { if(e.key === 'Escape' && maxPane !== null && !document.querySelector('.fw, .idlg-back:not([hidden]), [role="dialog"]:not([hidden])')) setMax(null) });
+  document.addEventListener('keydown', (e: KeyboardEvent) => { if(e.key === 'Escape' && maxPane !== null && !document.querySelector(OPEN_DIALOG)) setMax(null) });
   let relayoutAt = 0;
   const relayout = () => { if(relayoutAt) return; relayoutAt = requestAnimationFrame(() => { relayoutAt = 0; layoutPanes() }) };
   const setFold = (inst, on: boolean, keep = true) => {
@@ -618,7 +632,7 @@ export function initIndicators(ctx: Ctx) {
        the name keeps its room; they press the row's own buttons */
     const acts = document.createElement('span'); acts.className = 'ind-act';
     /* EXEC-TERMINAL-LAYOUTS: a pane indicator's Collapse joins them there too (on a phone the row keeps one line) */
-    for(const [act, label] of [['eye', 'Hide or show'], ['cfg', 'Settings'], ...(PRESETS ? [['preset', 'Save as preset']] : []), ['del', 'Remove']] as [string, string][]) {
+    for(const [act, label] of [['eye', 'Hide or show'], ['cfg', 'Settings'], ...(PRESETS ? [['preset', 'Save as preset']] : []), ...(inst.def.box ? [['box', 'Show or hide the box']] : []), ...(inst.def.grow && !inst.def.box ? [['repick', 'Auto: choose the brokers again']] : []), ['del', 'Remove']] as [string, string][]) {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'ind-actbtn'; b.textContent = label; b.dataset.act = act;
       b.onclick = e => { e.stopPropagation(); (inst.row.querySelector(`:scope > [data-act="${act}"]`) as HTMLElement | null)?.click(); if(act !== 'eye') fltClose() };
       acts.appendChild(b);
@@ -764,11 +778,15 @@ export function initIndicators(ctx: Ctx) {
          levels at TradingView's transparency) */
       /* UD31: an output's own opacity (the colour box, indicators drawn on the price chart) */
       /* checker S-8: a stored opacity or line style that is not one of the box's values reads as its default */
-      const s = st.out[pt.o.k], a = inst.disp[pt.o.k], vis = shown(pt), ao = op * (pt.o.alpha ?? 1) * (opacityOf(s) / 100), c1 = alpha(s.color, ao), c2 = alpha(s.color2 || s.color, ao);
+      /* the highlighted brokers (ctx.invHL): theirs drawn a pixel wider, every other broker line of a growing list faded */
+      const hb = !!inst.def.grow && pt.o.k !== 'total' && !!ctx.invHL?.size, hon = hb && ctx.invHL!.has(pt.o.label), hw = hon ? 1 : 0;
+      const s = st.out[pt.o.k], a = inst.disp[pt.o.k], vis = shown(pt), ao = op * (pt.o.alpha ?? 1) * (opacityOf(s) / 100) * (hb && !hon ? 0.22 : 1), c1 = alpha(s.color, ao), c2 = alpha(s.color2 || s.color, ao);
       const ls = LINE_STYLES[lineStyleOf(s)];
       /* re-test Q2: the axis shows the last value only when the last candle has one (an empty end showed 1.68× of 30 Oct) */
       const cv = own(pt) ? (v => v) : conv;                   // the right axis is not the price: no return conversion
-      if(pt.series && (r.zone !== 'overlay' || own(pt)) && pt.kind !== 'marker' && pt.kind !== 'strip' && pt.kind !== 'cells') pt.series.applyOptions({ lastValueVisible:a ? a[a.length - 1] !== null && a[a.length - 1] !== undefined : false });
+      /* a growing broker list (FL23, FL52) labels its lines on the axis itself (EndLabels: each broker's last value, in its
+         colour, white text, also when the prices run past the broker data): the series' own label stays off */
+      if(pt.series && (r.zone !== 'overlay' || own(pt)) && pt.kind !== 'marker' && pt.kind !== 'strip' && pt.kind !== 'cells') pt.series.applyOptions({ lastValueVisible:inst.def.grow ? false : a ? a[a.length - 1] !== null && a[a.length - 1] !== undefined : false });
       if(pt.kind === 'marker') {
         /* EXEC-TERMINAL-FLOW-IND: a mark under each candle where the indicator holds (FL09, FL27), on the series drawn */
         /* EXEC-PINE-INDICATORS: a mark as its source draws it (registry `marker` {shape, position, text, size, on}): on the
@@ -846,7 +864,7 @@ export function initIndicators(ctx: Ctx) {
            B is found, Alpha KAMA's first bars); every other line keeps the gap */
         const gap = (i: number) => pt.o.join ? [] : [{ time:T(i) }];
         pt.series.setData(gapped(inRange(a, (v, i) => v === null ? gap(i) : [breaks.has(i + 1) ? { time:T(i), value:cv(v), color:GAP } : { time:T(i), value:cv(v), ...tint(i) }])))   // a gap, not a bridge (agent 5 F1);
-        pt.series.applyOptions({ visible:vis, color:c1, lineWidth:s.width, lineStyle:ls });
+        pt.series.applyOptions({ visible:vis, color:c1, lineWidth:s.width + hw, lineStyle:ls });
       }
       if(r.zone === 'overlay' && !own(pt)) [pt.series, pt.series2].filter(Boolean).forEach(se => se.applyOptions({ priceFormat:ctx.formatMode() }));
     });
@@ -908,7 +926,22 @@ export function initIndicators(ctx: Ctx) {
      moved by its head inside the chart and keeps its place (style.box, saved with the indicator); a broker button adds
      the broker to Broker Inventory; "In view" puts the period back on the candles in view, "Select on chart" picks it
      with the range tool (as Alt+B). Hidden with the indicator. */
-  const BOX_M = 8, BOX_MIN_W = 320, BOX_MIN_H = 140;
+  /* C1207-J04: a box's own height is read from its content, never by taking its height off: the box's table scrolls (its
+     .ldb-scroll), and a box without a height for one layout lost its scroll range, so the browser set the table back to
+     its top on every scroll event (placeBoxes runs on each): the rows a capped box cut could not be reached */
+  function boxMetrics(el: HTMLElement): BoxMetrics {
+    const sc = el.querySelector('.ldb-scroll') as HTMLElement | null, br = el.getBoundingClientRect(), bw = parseFloat(getComputedStyle(el).borderBottomWidth) || 0;
+    if(!sc) { const c = el.querySelector('.ind-box-c')?.lastElementChild as HTMLElement | null;
+      return { chrome:el.offsetHeight, natural:c ? Math.ceil(c.getBoundingClientRect().bottom - br.top + bw) : el.offsetHeight, rows:[] } }
+    const sr = sc.getBoundingClientRect(), y = (r: DOMRect) => r.bottom - sr.top + sc.scrollTop;
+    const last = sc.lastElementChild as HTMLElement | null, mb = last ? parseFloat(getComputedStyle(last).marginBottom) || 0 : 0;
+    const content = last ? Math.ceil(y(last.getBoundingClientRect()) + mb) : 0, chrome = br.height - sr.height;   // the box's lines and the table's, to the fraction
+    return { chrome, natural:Math.ceil(chrome + content), rows:[...sc.querySelectorAll('tr, .ldb-foot, .ldb-empty')].map(r => y(r.getBoundingClientRect())) };
+  }
+  /** C1207-J01: the boxes shown before `inst` in the list (they keep their places), as rectangles in the chart's coordinates */
+  const boxesBefore = inst => { const out: Rect[] = [];
+    for(const o of list) { if(o === inst) break; const b = o.box; if(b && !b.hidden && b.dataset.x !== undefined) out.push({ x:+b.dataset.x, y:+b.dataset.y, w:b.offsetWidth, h:b.offsetHeight }) }
+    return out };
   function placeBox(inst) {
     const el = inst.box, W = stage.clientWidth, H = stage.clientHeight; if(!el || el.hidden || !W) return;
     const at = inst.style.box || {}, axis = chart.priceScale('right').width() || 0;
@@ -918,21 +951,26 @@ export function initIndicators(ctx: Ctx) {
        the page (position fixed), its place kept in the chart's coordinates; a dragged size or place may reach anywhere in
        the window, the default place stays in the price pane */
     const st = stage.getBoundingClientRect(), VW = innerWidth, VH = innerHeight;
-    el.style.width = at.w ? `${Math.round(Math.min(Math.max(BOX_MIN_W, at.w), VW - 2 * BOX_M))}px` : '';
-    el.style.height = at.h ? `${Math.round(Math.min(Math.max(BOX_MIN_H, at.h), VH - 2 * BOX_M))}px` : '';
     /* audit U4: by default under the price chart's legend rows (their buttons stay reachable), by the right axis; on a
-       phone (narrow chart) across the chart's foot, at most 42 % of its height (the box scrolls) */
+       phone (narrow chart) across the chart's foot, at most 42 % of its height (the box scrolls); app/boxPlace.ts */
     const narrow = W < 640 && !at.w;
-    if(narrow) { el.style.width = `${W - 2 * BOX_M}px`; if(!at.h) el.style.height = `${Math.min(el.scrollHeight, Math.round(H * 0.42))}px` }
+    const width = at.w ? `${Math.round(Math.min(Math.max(BOX_MIN_W, at.w), VW - 2 * BOX_M))}px` : narrow ? `${W - 2 * BOX_M}px` : '';
+    if(el.style.width !== width) el.style.width = width;
+    const m = boxMetrics(el), w = el.offsetWidth, free = at.x !== undefined || at.y !== undefined;
     const lg = legend.getBoundingClientRect(), under = Math.round(lg.bottom - st.top) + 8;
-    /* audit U4: by default inside the price pane (the lower panes' rows and buttons stay free); the box scrolls */
-    if(!narrow && !at.h && at.y === undefined) { const pane0 = (chart.panes()[0]?.getHeight?.() ?? H) - 8, y0 = Math.max(44, under);
-      el.style.height = el.scrollHeight > pane0 - y0 ? `${Math.max(BOX_MIN_H, pane0 - y0)}px` : '' }
-    const w = el.offsetWidth, h = el.offsetHeight;
-    let x = at.x ?? (narrow ? BOX_M : W - axis - w - 12), y = at.y ?? (narrow ? H - h - BOX_M : Math.max(44, under));
-    if(at.x === undefined && !narrow) for(const o of list) if(o === inst) break; else if(o.box && !o.box.hidden && Number(o.box.dataset.x) < x + w && Number(o.box.dataset.x) + o.box.offsetWidth > x) x = Number(o.box.dataset.x) - w - 12;
+    const userH = at.h ? Math.round(Math.min(Math.max(BOX_MIN_H, at.h), VH - 2 * BOX_M)) : null;
+    let x: number, y: number, h: number;
+    if(free) {
+      h = userH ?? (narrow ? wholeRows(Math.min(m.natural, Math.round(H * NARROW_SHARE)), m, NARROW_MIN_H) : m.natural);
+      x = at.x ?? (narrow ? BOX_M : W - axis - w - BOX_GAP_X); y = at.y ?? (narrow ? H - h - BOX_M : Math.max(44, under));
+    } else {
+      const placedByUser = b => b && (b.x !== undefined || b.y !== undefined || b.w);
+      const own = list.filter(o => o.box && !o.box.hidden && !placedByUser(o.style.box)), stackW = own.reduce((t, o) => t + o.box.offsetWidth, 0);
+      ({ x, y, h } = defaultSpot({ W, H, axis, top:Math.max(44, under), paneB:(chart.panes()[0]?.getHeight?.() ?? H) - 8, w, m, userH, narrow, others:boxesBefore(inst), stack:own.length, stackW }));
+    }
+    const hs = `${Math.round(h)}px`;
+    if(el.style.height !== hs) el.style.height = hs;
     // a default place stays in the chart; a place the user gave stays in the window
-    const free = at.x !== undefined || at.y !== undefined;
     const [x0, x1, y0, y1] = free ? [BOX_M - st.left, VW - st.left - w - BOX_M, BOX_M - st.top, VH - st.top - h - BOX_M] : [BOX_M, W - w - BOX_M, BOX_M, H - h - BOX_M];
     const bx = Math.round(Math.min(Math.max(x0, x), Math.max(x0, x1))), by = Math.round(Math.min(Math.max(y0, y), Math.max(y0, y1)));
     el.dataset.x = String(bx); el.dataset.y = String(by);
@@ -953,14 +991,30 @@ export function initIndicators(ctx: Ctx) {
       inst.boxBody = document.createElement('div'); inst.boxBody.className = 'ind-box-c'; el.appendChild(inst.boxBody);
       for(const k of ['l', 'r', 'b', 'c']) { const h = document.createElement('span'); h.className = `ind-box-rz rz-${k}`; h.dataset.rz = k; h.setAttribute('aria-hidden', 'true'); el.appendChild(h) }
       el.addEventListener('click', (e: any) => {
-        const b = e.target.closest('button'); if(!b) return;
+        const b = e.target.closest('button');
+        /* the user 2026-12-07: a click on a broker's row highlights its line on the chart, Ctrl+click adds it */
+        if(!b) { const tr = e.target.closest('tr[data-hl]'); if(tr) setHL(tr.dataset.hl, e.ctrlKey || e.metaKey); return }
         if(b.dataset.broker) { ctx.brokerShared?.pick(b.dataset.broker); return }
-        if(b.dataset.rmb) { const now = Array.isArray(inst.params.brokers) ? inst.params.brokers : []; setFromBox(inst, { brokers:now.filter(x => x !== b.dataset.rmb) }); return }
+        /* a list still on its token (FL52 on Auto) is the one drawn (raw._labels): taking a broker off makes it the user's */
+        /* EXEC-TERMINAL-INV-UI: × takes the broker off (not added again by the rule); the "auto" mark keeps an added one;
+           Auto takes the added ones off and adds the rule's brokers of the period again */
+        if(b.dataset.rmb) { if(inst.def.grow) setGrow(inst, l => dropBroker(l, b.dataset.rmb));
+          else { const now = Array.isArray(inst.params.brokers) ? inst.params.brokers : inst.raw?._labels || []; setFromBox(inst, { brokers:now.filter(x => x !== b.dataset.rmb) }) } return }
+        if(b.dataset.keep) { setGrow(inst, l => keepBroker(l, b.dataset.keep)); return }
+        if(b.dataset.unkeep) { setGrow(inst, l => unkeepBroker(l, b.dataset.unkeep)); return }
+        if(b.dataset.act === 'repick') { repickInst(inst); return }
+        if(b.dataset.act === 'autooff') { setGrow(inst, autoOff); return }
         if(b.dataset.param) { const f = inst.def.inputs.find(x => x.key === b.dataset.param); if(f) setFromBox(inst, { [f.key]:f.kind === 'bool' ? b.dataset.v === 'true' : f.kind === 'multi' ? b.dataset.v.split(',').filter(Boolean) : b.dataset.v }); return }
         const ds = inst.def.inputs.filter(f => f.kind === 'date');
+        /* EXEC-INV-AUTO: the period switch shows its new state at once; a pick cancelled (Esc) puts it back */
+        if(b.getAttribute('role') === 'switch') b.setAttribute('aria-checked', String(b.getAttribute('aria-checked') !== 'true'));
         if(b.dataset.act === 'view') setFromBox(inst, Object.fromEntries(ds.map(f => [f.key, 'view'])));
-        if(b.dataset.act === 'pick') ctx.selectRangeOnChart((f, t) => setFromBox(inst, { [ds[0].key]:f, ...(ds[1] ? { [ds[1].key]:t } : {}) }));
+        if(b.dataset.act === 'pick') ctx.selectRangeOnChart((f, t) => setFromBox(inst, { [ds[0].key]:f, ...(ds[1] ? { [ds[1].key]:t } : {}) }), () => paintBox(inst));
       });
+      /* EXEC-INV-AUTO: a checkbox of the box (Loaders' Cost lines) sets its parameter */
+      el.addEventListener('change', (e: any) => { const c = e.target; if(c?.matches?.('input[type="checkbox"][data-param]')) setFromBox(inst, { [c.dataset.param]:!!c.checked });
+        /* the Loaders box's dropdowns (user 2026-12-07, option 4): a select sets its parameter as a button did */
+        if(c?.matches?.('select[data-param]')) { const f = inst.def.inputs.find(x => x.key === c.dataset.param); if(f) setFromBox(inst, { [f.key]:f.kind === 'multi' ? String(c.value).split(',').filter(Boolean) : c.value }) } });
       el.addEventListener('pointerdown', (e: any) => {
         if(e.button !== 0) return;
         const rz = e.target.closest('[data-rz]')?.dataset.rz;
@@ -974,7 +1028,7 @@ export function initIndicators(ctx: Ctx) {
           else inst.style.box = { ...at, x:L0, y:T0, ...(rz !== 'b' ? { w:Math.max(BOX_MIN_W, W0 + dx) } : {}), ...(rz !== 'r' ? { h:Math.max(BOX_MIN_H, H0 + dy) } : {}) };
           placeBox(inst);
         };
-        const up = () => { el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); save() };
+        const up = () => { el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); placeBoxes(); save() };
         el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
       });
       addEventListener('resize', () => placeBox(inst));
@@ -983,12 +1037,12 @@ export function initIndicators(ctx: Ctx) {
     el.hidden = !drawn(inst) || inst.params.box === false;
     if(!el.hidden) {
       /* audit U18: the content is drawn again on every change; the focused control and the table's scroll are kept */
-      const fa = document.activeElement as HTMLElement | null, keyOf = (b: HTMLElement) => ['param', 'v', 'act', 'broker'].map(k => b.dataset[k] ?? '').join('|');
+      const fa = document.activeElement as HTMLElement | null, keyOf = (b: HTMLElement) => [b.tagName, ...['param', 'v', 'act', 'broker'].map(k => b.dataset[k] ?? '')].join('|');
       const fk = fa && el.contains(fa) ? keyOf(fa) : null, sc = inst.boxBody.querySelector('.ldb-scroll')?.scrollTop || 0;
       inst.boxBody.innerHTML = inst.def.box(inst.raw, inst.params);
       const s2 = inst.boxBody.querySelector('.ldb-scroll'); if(s2) s2.scrollTop = sc;
-      if(fk) ([...inst.boxBody.querySelectorAll('button')] as HTMLElement[]).find(b => keyOf(b) === fk)?.focus();
-      placeBox(inst);
+      if(fk) ([...inst.boxBody.querySelectorAll('button, input')] as HTMLElement[]).find(b => keyOf(b) === fk)?.focus();
+      placeBoxes(); if(!list.includes(inst)) placeBox(inst);   // C1207-J01: a box's new size moves the boxes after it, clear of it
     }
   }
 
@@ -996,11 +1050,32 @@ export function initIndicators(ctx: Ctx) {
      Y-axis"): a line named by its broker (FL51 cost lines, FL52 positions) carries the broker's code in a tag of its colour
      at its last point, inside the pane; tags of one indicator are stacked so they never overlap */
   class EndLabels {
-    inst: any; chart: any; req: any; view: any;
+    inst: any; chart: any; req: any; view: any; axis: any[] = [];
     constructor(inst) { this.inst = inst; const self = this; this.view = { zOrder:() => 'top', renderer:() => ({ draw:t => self.draw(t) }) } }
     attached(p) { this.chart = p.chart; this.req = p.requestUpdate }
     detached() { this.chart = null }
-    updateAllViews() {}
+    /* the user 2026-12-07 ("value of broker inventory juga mesti di taruh di Y axis", "badge kuning fill putih dilokasi Harga
+       Y axis"): a growing broker list's lines (FL23, FL52) each carry a badge on their axis at the line's last value, in
+       the line's colour with white text, also when the prices run past the broker data (the value as of the newest broker
+       session); badges closer than 16 px are stacked so none hides another; with brokers highlighted only theirs show */
+    updateAllViews() {
+      const inst = this.inst; this.axis = [];
+      if(!this.chart || !inst.def.grow || !drawn(inst) || !inst.disp) return;
+      const H = ctx.invHL, tags: any[] = [];
+      inst.parts.forEach(pt => {
+        if(!pt.series || pt.o.hidden || !inst.style.out[pt.o.k]?.on || !pt.o.label || /^Broker \d+$/.test(pt.o.label)) return;
+        if(H?.size && pt.o.k !== 'total' && !H.has(pt.o.label)) return;
+        const a = inst.disp[pt.o.k] || []; let i = a.length - 1; while(i >= 0 && (a[i] === null || a[i] === undefined)) i--;
+        if(i < 0) return;
+        const y = pt.series.priceToCoordinate(a[i]); if(y === null) return;
+        const c = inst.style.out[pt.o.k].color, fmt = pt.o.fmt || inst.def.format;
+        tags.push({ y, text:fmt ? fmt(a[i]) : String(a[i]), back:c === '#171717' ? '#171717' : c });
+      });
+      tags.sort((p, q) => p.y - q.y);
+      for(let k = 1; k < tags.length; k++) if(tags[k].y - tags[k - 1].y < 16) tags[k].y = tags[k - 1].y + 16;
+      this.axis = tags.map(g => ({ coordinate:() => g.y, text:() => g.text, textColor:() => '#ffffff', backColor:() => g.back, visible:() => true, tickVisible:() => true }));
+    }
+    priceAxisViews() { return this.axis }
     paneViews() { return [this.view] }
     update() { if(this.req) this.req() }
     draw(target) {
@@ -1012,21 +1087,26 @@ export function initIndicators(ctx: Ctx) {
         if(i < 0) return;
         const x = ts.logicalToCoordinate(i), y = pt.series.priceToCoordinate(a[i]);
         if(x === null || y === null || x < 0) return;
-        tags.push({ x, y, t:pt.o.label, c:inst.style.out[pt.o.k].color });
+        const H = ctx.invHL, dim = !!H?.size && pt.o.k !== 'total' && !H.has(pt.o.label);   // highlighted brokers: the others' tags faded
+        tags.push({ x, y, t:pt.o.label, c:dim ? alpha(inst.style.out[pt.o.k].color, .3) : inst.style.out[pt.o.k].color });
       });
       if(!tags.length) return;
       tags.sort((p, q) => p.y - q.y);
       for(let k = 1; k < tags.length; k++) if(tags[k].y - tags[k - 1].y < 18) tags[k].y = tags[k - 1].y + 18;
       const ratio = labelRatio(target);                     // re-check 3 NEW-1: the tag's every edge on the canvas's pixels
       target.useMediaCoordinateSpace(({ context:c, mediaSize }) => {
-        c.font = `600 11px ${getComputedStyle(document.documentElement).getPropertyValue('--mono').trim() || 'Inter, sans-serif'}`;   // the Terminal's font token (ERRORS M411) c.textBaseline = 'middle';
+        /* the Terminal's font token (ERRORS M411). The code sits in the middle of its box from the font's own ink (textBaseline
+           'middle' sat low in Inter), its metrics read on the alphabetic baseline it is drawn on (measureLabel). User
+           2026-12-07 ("Font tidak centered atas bawah"): each tag after the first was measured while the canvas still held
+           the 'middle' baseline the tag before it left, so every tag but the top one had its code 3 px high (ink 1 px from
+           the top, 7 px from the bottom of 16) */
+        const font = labelFont(11);
+        c.font = font; c.textBaseline = 'alphabetic';
         for(const g of tags) {
-          const tw = c.measureText(g.t).width + 10, y = Math.min(Math.max(g.y, 9), mediaSize.height - 9);
+          const m = measureLabel(c, font, g.t), tw = m.w + 10, y = Math.min(Math.max(g.y, 9), mediaSize.height - 9);
           const { x, y:top, w, h } = snapBox(Math.min(g.x + 6, mediaSize.width - tw - 2), y - 8, tw, 16, ratio);
           c.fillStyle = g.c; c.beginPath(); (c as any).roundRect ? (c as any).roundRect(x, top, w, h, 3) : c.rect(x, top, w, h); c.fill();
-          // the code in the middle of its box, from the font's own ink (textBaseline 'middle' sat low in Inter)
-          const m = c.measureText(g.t), asc = m.actualBoundingBoxAscent || 8, desc = m.actualBoundingBoxDescent || 0;
-          c.textBaseline = 'alphabetic'; c.fillStyle = '#fff'; c.fillText(g.t, x + 5, top + h / 2 + (asc - desc) / 2); c.textBaseline = 'middle';
+          c.fillStyle = '#fff'; c.fillText(g.t, x + 5, top + h / 2 + (m.asc - m.desc) / 2);
         }
       });
     }
@@ -1104,27 +1184,72 @@ export function initIndicators(ctx: Ctx) {
       } else if(Array.isArray(v) && inst.params[tk] !== SYMBOL) {                     // the user's own list on this ticker
         inst.params = { ...inst.params, [tk]:SYMBOL }; changed = true;
       }
-      if(inst.params[f.key] === f.freezeToken && f.resolve) {
+      if(inst.params[f.key] === f.freezeToken && f.resolve && !f.liveToken) {        // EXEC-INV-AUTO: FL52's Auto stays a token
         const codes = f.resolve(f.freezeToken, inst.params);
         if(Array.isArray(codes) && codes.length) { inst.params = { ...inst.params, [f.key]:codes, [tk]:SYMBOL }; changed = true }
       }
     }
     if(changed && list.includes(inst)) save();
   };
+  /* EXEC-TERMINAL-INV-UI (user 2026-12-07, B and "A, ketiganya"): a growing broker list (FL23, FL52: def.grow) takes the
+     rule's brokers of each new period it reads (def.autoKey: the view as it last settled, or the date picked): the ones
+     not on it and not taken off are added, marked auto, until the cap (data/invPick.ts growList). Not a step of the undo
+     timeline: the chart's view moved, the user did nothing. `inst.autoAt` the period last read (set once the broker
+     data could answer) */
+  const growStep = inst => {
+    const g = inst.def.grow; if(!g || !inst.def.autoKey) return;
+    const k = inst.def.autoKey(inst.params); if(k === null || k === inst.autoAt) return;
+    const picks = inst.def.autoPicks(inst.params); if(!picks) return;
+    inst.autoAt = k;
+    const l = growOf(inst.params, SYMBOL), next = growList(l, picks, g.cap);
+    if(sameList(next.auto.add, l.auto.add) && inst.params.brokers_auto?.t === SYMBOL) return;
+    inst.params = { ...inst.params, ...growParams(next, g.token, SYMBOL) };
+    if(list.includes(inst)) save();
+  };
+  /* the user 2026-12-07 ("klik brokernya, maka akan highlight broker yang di overlay. CTRL klik kiri juga menambah broker
+     yang di highlight"; "3. OK": the others faded, a click on the same one or Esc clears, every place the broker is drawn,
+     not saved): ctx.invHL, read by refreshMulti (the line's width and opacity), EndLabels (its tag and axis badge) and
+     the boxes (the row) */
+  ctx.invHL = new Set<string>();
+  const setHL = (code: string | null, add = false) => {
+    const H = ctx.invHL!;
+    if(code === null) { if(!H.size) return; H.clear() }
+    else if(add) { if(H.has(code)) H.delete(code); else H.add(code) }
+    else if(H.size === 1 && H.has(code)) H.clear();
+    else { H.clear(); H.add(code) }
+    list.forEach(i => { if(i.def.grow || i.def.endLabels) { if(i.disp) refreshMulti(i); i.endPrim?.update?.(); if(i.box && !i.box.hidden) paintBox(i) } });
+  };
+  ctx.setInvHL = setHL;
+  /* Esc clears the highlight unless a dialog is open; the dialog's backdrop is always in the page, hidden when closed, so
+     only a shown one counts (the guard of the pane's Escape above; the look check's FL52 steps found Esc did nothing) */
+  addEventListener('keydown', (e: KeyboardEvent) => { if(e.key === 'Escape' && ctx.invHL?.size && !document.querySelector(OPEN_DIALOG)) setHL(null) });
+  /** a change the user made to a growing list (Keep, ×, Auto, a pick, the Settings list): one step of the undo timeline */
+  const setGrow = (inst, f: (l: GrowList) => GrowList) => {
+    const g = inst.def.grow; if(!g) return;
+    setFromBox(inst, growParams(f(growOf(inst.params, SYMBOL)), g.token, SYMBOL));
+  };
+  const repickInst = inst => { const g = inst.def.grow; if(!g) return; const picks = inst.def.autoPicks(inst.params) || [];
+    setGrow(inst, l => repick(l, picks, g.cap)) };
   const recompute = inst => {
     freezeTokens(inst);
+    growStep(inst);
     if(inst.def.outsOf && inst.parts && plotKeyOf(inst.def.outsOf(inst.params)) !== inst.plotKey) rebuildParts(inst);
     inst.raw = inst.def.compute(inst.params); inst.drawingData = inst.def.drawing ? inst.def.drawing(inst.params) : null; refresh(inst);
     (inst.flt || []).forEach(f => f.sync && f.sync());
   };
   // live: the broker files arrive after the first draw; the flow indicators are computed again then (EXEC-TERMINAL-UI-1026 U5)
   ctx.refreshFlowIndicators = () => list.forEach(inst => { if(inst.def === flowDef || inst.def === flowLineDef || inst.def.flow) recompute(inst) });
+  /* EXEC-INV-AUTO (Q2 = B): a broker list that follows the view as it last settled (FL52 on Auto), computed again when the
+     period it was chosen for changed */
+  ctx.refreshAutoBrokers = () => list.forEach(inst => { if(!inst.def.autoKey) return; const k = inst.def.autoKey(inst.params);
+    if(k !== null && k !== inst.autoAt) recompute(inst) });
   /* EXEC-TERMINAL-FLOW-IND: an anchor on the first visible candle (FL18-FL20) and Broker Inventory (FL23) follow the view */
   /* recomputed once the view has stopped moving for 150 ms, and only when the candle it follows changed (2026-11-22, user:
      "sangat laggy kalau di klik kiri kemudian drag"): a recompute (the whole series, setData, the legend) costs 100-200 ms,
      so the earlier "one per 120 ms while the view moves" (front-end audit I12) left no idle frame during a drag (live NTBK:
      80-step pan 19 s, 70 long tasks; after: 2 s, none) */
-  /* U1 (EXEC-TERMINAL-LAG-2): and never while the pointer is still held (src/app/viewFollow.ts) */
+  /* U1 (EXEC-TERMINAL-LAG-2): and never while a held pointer still moves the view; a held pointer that stopped for 1 s
+     counts as settled (src/app/viewFollow.ts) */
   /* re-test R2-01: the same "in view" rule as the anchor itself (visibleBars), so a pan that moves the anchor recomputes */
   const firstVisibleIdx = () => visibleBars(chart.timeScale().getVisibleLogicalRange(), N)[0];
   const followView = () => {
@@ -1153,9 +1278,21 @@ export function initIndicators(ctx: Ctx) {
          first (the one the title names: FL27's Net trigger, FL29's Balance %) */
       const onParts = inst.parts.filter(pt => inst.style.out[pt.o.k]?.on && !pt.o.hidden), many = onParts.length > 1 || (onParts.length === 1 && onParts[0] !== inst.parts[0]);
       const reg = inst.def.reg, dir = inst.disp.direction, overlay = reg.zone === 'overlay';
+      /* C1207-I03: a growing list (FL23, FL52) on a candle after the broker data (the last candles, the legend's default,
+         while the prices run ahead of the brokers) still names its brokers as they read on the newest candle with broker
+         data, each one the rule added with its auto mark (Keep), without a value (that candle has none); the note says why */
+      const late = !!inst.def.grow && ctx.brokerEnd >= 0 && i > ctx.brokerEnd, at = late ? Math.min(i, ctx.brokerEnd + (inst.style.offset | 0)) : i;
       let h = inst.parts.map(pt => {
-        const s = inst.style.out[pt.o.k], v = inst.disp[pt.o.k][i];
+        const s = inst.style.out[pt.o.k], v = inst.disp[pt.o.k][at];
         if(!s.on || pt.o.hidden || v === null || v === undefined) return '';
+        /* EXEC-TERMINAL-INV-UI: a broker the rule added carries its "auto" mark; a click keeps it (FL23, FL52) */
+        const am = many && inst.raw?._auto?.includes(pt.o.label) ? `<button type="button" class="ind-am" data-act="keep" data-b="${pt.o.label}" aria-label="${pt.o.label} was added automatically: keep it" title="Added automatically. Click to keep ${pt.o.label}">${A_MARK}</button>`
+          : many && inst.raw?._kept?.includes(pt.o.label) ? `<button type="button" class="ind-am is-kept" data-act="unkeep" data-b="${pt.o.label}" aria-label="${pt.o.label} was kept: give it back to Auto-pick" title="Kept from Auto-pick (faded A). Click to give it back to Auto-pick">${A_MARK}</button>` : '';
+        /* the user 2026-12-07 ("hilangkan yang saya kotakin, tidak perlu ada value indicatornya karna akan terlalu panjang"):
+           a growing broker list names no broker values in its legend. FL52 lists its brokers in its box, so its legend is
+           the title alone; FL23 (no box) names its brokers with their A mark (Keep), without values; its Total keeps its value */
+        if(inst.def.grow && pt.o.k !== 'total') return inst.def.box || !many ? '' : `<span style="color:${s.color === '#171717' ? 'var(--text)' : s.color}"><i class="ind-ok">${pt.o.label}</i>${am}</span>`;
+        if(late) return many && inst.raw?._labels?.includes(pt.o.label) ? `<span style="color:${s.color === '#171717' ? 'var(--text)' : s.color}"><i class="ind-ok">${pt.o.label}</i>${am}</span>` : '';
         const prev = inst.disp[pt.o.k][i - 1];
         const c = pt.kind === 'marker' ? (v === 1 ? s.color : 'var(--text-3)') : pt.o.quad ? quadColor(s, pt.o, v) : pt.kind === 'strip' || pt.kind === 'cells' ? (v >= 0 ? s.color : s.color2) : pt.kind === 'seg' || pt.kind === 'dots' ? (dir && dir[i] === -1 ? s.color2 : s.color)
                 : pt.kind === 'hist' ? (/rising/.test(pt.o.rule) ? (prev !== null && prev !== undefined && v < prev ? s.color2 : s.color) : /optional_state/.test(pt.o.rule) ? 'var(--text)' : (v >= 0 ? s.color : s.color2)) : s.color;
@@ -1166,12 +1303,12 @@ export function initIndicators(ctx: Ctx) {
         const sz = pt.o.quad ? inst.raw?.[pt.o.size]?.[i - (inst.style.offset | 0)] : null;
         const txt = pt.o.quad ? `${pt.o.qname(v)}${sz != null ? ` · ${pt.o.fmt(sz)}` : ''}`
           : overlay && pt.kind !== 'marker' && pt.o.scale !== 'right' ? (ret ? spec.change((v / closes[0] - 1) * 100) : ctx.priceText ? ctx.priceText(v) : spec.indicator(v)) : (pt.o.fmt || inst.def.format)(v);   // a mark reads Yes/No
-        return `<span style="color:${cc === '#171717' ? 'var(--text)' : cc}">${many && pt.kind !== 'seg' ? `<i class="ind-ok">${pt.o.label}</i> ` : ''}${txt}</span>`;
+        return `<span style="color:${cc === '#171717' ? 'var(--text)' : cc}">${many && pt.kind !== 'seg' ? `<i class="ind-ok">${pt.o.label}</i>${am} ` : ''}${txt}</span>`;
       }).filter(Boolean).join(' &nbsp;');
       /* Flow: why it is empty. UD33 option B: a note about some outputs (noteOuts: those a settle rule empties) shows while
          one of them is switched on, beside the other outputs' values too; the note reads the bar without the Offset */
       const about = inst.def.noteOuts as string[] | undefined;
-      if((!h || about) && inst.def.note && inst.on && inst.parts.some(pt => !pt.o.hidden)
+      if((!h || about || late) && inst.def.note && inst.on && inst.parts.some(pt => !pt.o.hidden)
         && (!about || inst.parts.some(pt => about.includes(pt.o.k) && inst.style.out[pt.o.k]?.on && !pt.o.hidden))) {
         const n = inst.def.note(i, inst.raw, inst.params, inst.style.offset | 0); if(n) h = `${h ? `${h} &nbsp;` : ''}<span class="flow-nodata-tip">${n}</span>` }
       if(inst.def.key && inst.on) { const qp = inst.parts.find(pt => pt.o.quad);
@@ -1192,6 +1329,9 @@ export function initIndicators(ctx: Ctx) {
     r.classList.toggle('off', !inst.on);
     const eye = r.querySelector('[data-act="eye"]');
     put(eye.dataset, 'label', inst.on ? 'Hide' : 'Show'); if(eye.getAttribute('aria-pressed') !== String(inst.on)) eye.setAttribute('aria-pressed', String(inst.on));
+    const bx = r.querySelector(':scope > [data-act="box"]');
+    if(bx) { const shown = inst.params.box !== false, t = shown ? 'Hide the box' : 'Show the box';
+      put(bx.dataset, 'label', t); if(bx.getAttribute('aria-pressed') !== String(shown)) { bx.setAttribute('aria-pressed', String(shown)); bx.setAttribute('aria-label', t) } }
   }
 
   const HOVER_GRACE_MS = 500;
@@ -1204,6 +1344,12 @@ export function initIndicators(ctx: Ctx) {
       + `<button class="ind-eye" type="button" data-act="eye" aria-pressed="true" data-label="Hide" aria-label="Show or hide">${EYE}</button>`
       + `<button class="ind-eye ind-cfg" type="button" data-act="cfg" data-label="Settings" aria-label="Settings">${GEAR}</button>`
       + (PRESETS ? `<button class="ind-eye ind-save" type="button" data-act="preset" data-label="Save as preset" aria-label="Save as preset">${BOOKMARK}</button>` : '')
+      /* EXEC-INV-AUTO (user 2026-12-07: "display box harus di sebelah indikator name agar mudah mau display box atau tidak"):
+         an indicator with a box (FL51, FL52) shows or hides it from its row; the same `box` parameter as the box's × */
+      + (inst.def.box ? `<button class="ind-eye ind-boxbtn" type="button" data-act="box" aria-pressed="true" data-label="Hide the box" aria-label="Hide the box">${BOXICON}</button>` : '')
+      /* EXEC-TERMINAL-INV-UI: a growing list without a box (FL23) has its Auto on the row: the brokers marked auto taken off,
+         the rule's brokers of the view added again (the box of FL52 has its own) */
+      + (inst.def.grow && !inst.def.box ? `<button class="ind-eye ind-repick" type="button" data-act="repick" data-label="Auto: choose the brokers again" aria-label="Auto: take off the brokers marked auto and add the rule's brokers of the view again">${REPICK}</button>` : '')
       + `<button class="ind-eye ind-x" type="button" data-act="del" data-label="Remove" aria-label="Remove">${XICON}</button>`;
     /* EXEC-TERMINAL-LOOK-3 (user 2026-11-06: "collapse panel di bawah, bisa disamakan juga dengan B ... taruh saja di atas
        y-axis"): the pane's chevron sits on its right, above the y-axis, as the Flow Timeline's does */
@@ -1250,6 +1396,10 @@ export function initIndicators(ctx: Ctx) {
       if(a.dataset.act === 'eye') { inst.on = !inst.on; refresh(inst); save() }
       else if(a.dataset.act === 'cfg') openSettings(inst)
       else if(a.dataset.act === 'preset') askPreset(inst)
+      else if(a.dataset.act === 'box') setFromBox(inst, { box:inst.params.box === false })
+      else if(a.dataset.act === 'repick') repickInst(inst)
+      else if(a.dataset.act === 'keep') { if(a.dataset.b) setGrow(inst, l => keepBroker(l, a.dataset.b)) }
+      else if(a.dataset.act === 'unkeep') { if(a.dataset.b) setGrow(inst, l => unkeepBroker(l, a.dataset.b)) }
       else userRemove(inst);
     });
     if(inst.def.pane === 'sub') { r.classList.add('in-pane'); stage.appendChild(r) } else legend.appendChild(r);
@@ -1357,6 +1507,54 @@ export function initIndicators(ctx: Ctx) {
     }
     const sel = (options, value, onChange, fmt: (v: any) => string = String) => { const s = document.createElement('select'); s.className = 'idlg-in sm'; options.forEach(o => s.add(new Option(fmt(o), String(o), false, String(value) === String(o)))); s.onchange = () => onChange(s.value); return s };
     const checkbox = (on, onChange, label) => { const c = document.createElement('input'); c.type = 'checkbox'; c.className = 'idlg-cb'; c.checked = on; c.setAttribute('aria-label', label); c.onchange = () => onChange(c.checked); return c };
+    /* the broker codes' button and its list (floating over the dialog: float) */
+    function brokersPicker(f, store_, recomputes) {
+      const host = document.createElement('div'); host.className = 'fl idlg-fl';
+      const state = new Set<string>(f.resolve(store_[f.key], store_));
+      makeFilter(host, { title:'Broker', searchable:true, placeholder:'Search broker code…', grid:true, mono:true, max:f.max, float:true,
+        getOptions:() => allBrokers().map(b => ({ id:b, label:b })), state,
+        summary:s => {
+          /* a default given as a rule (a classification, the largest net buyers) is named as such (audit I8) */
+          const tok = typeof store_[f.key] === 'string' && f.tokenLabel ? f.tokenLabel(store_[f.key]) : '';
+          if(tok) return s.size ? `${tok} (${s.size})` : `${tok} (not loaded)`;
+          /* option B7 (user 2026-12-07): the codes picked, the first three and how many more ("YU, HP, NI +2") */
+          const c = [...s].sort();
+          return c.length === 0 ? 'None' : c.length <= 3 ? c.join(', ') : `${c.slice(0, 3).join(', ')} +${c.length - 3}`;
+        },
+        /* EXEC-TERMINAL-INV-UI: a growing list (FL23, FL52) keeps its kinds: a broker taken off is dismissed, a new one is
+           the user's, the others stay saved or added (data/invPick.ts setBrokers) */
+        onChange:() => { if(f.grow) Object.assign(store_, growParams(setBrokers(growOf(store_, SYMBOL), [...state], f.grow.cap), f.grow.token, SYMBOL));
+          else store_[f.key] = [...state].sort(); live(recomputes) } });
+      return host;
+    }
+    /* Option B7 (user 2026-12-07: "All / Selected lalu daftar"): a broker scope and its broker list are one row, named as the
+       list ("Brokers"), the scope a segmented choice of its own values (All, Top N, Selected: the registry's options, so
+       what the indicator computes and the saved inputs stay as they were); with Selected, the button of the codes under it.
+       A scope is the select `<prefix>scope` whose options hold 'selected' beside a list `<prefix>brokers` (FL46's numerator
+       and denominator each have theirs). Top N and Rank by stay rows of their own (shown for Top N). */
+    const SCOPE_WORD: Record<string, string> = { all:'All', topn:'Top N', selected:'Selected' };
+    const SCOPE_ORDER = ['all', 'topn', 'selected'];
+    function brokersOfScope(f) {
+      if(!def.flow || f.kind !== 'select' || !/(^|_)scope$/.test(f.key) || !f.options.includes('selected')) return null;
+      return def.inputs.find(x => x.kind === 'brokers' && x.key === f.key.replace(/scope$/, 'brokers')) || null;
+    }
+    const scoped = new Set(def.inputs.filter(x => x.kind === 'select' && brokersOfScope(x)).map(x => brokersOfScope(x).key));
+    function scopeField(f, bf, store_, recomputes) {
+      const wrap = document.createElement('div'); wrap.className = 'idlg-row idlg-brk';
+      const lab = document.createElement('span'); lab.id = `idlg-lab-${f.key}`; lab.textContent = bf.label; if(f.hint || bf.hint) lab.title = [f.hint, bf.hint].filter(Boolean).join(' ');
+      const seg = document.createElement('div'); seg.className = 'seg-pill idlg-seg'; seg.setAttribute('role', 'group'); seg.setAttribute('aria-labelledby', lab.id); seg.dataset.key = f.key;
+      const opts = [...SCOPE_ORDER.filter(o => f.options.includes(o)), ...f.options.filter(o => !SCOPE_ORDER.includes(o))], cur = String(store_[f.key]);
+      seg.innerHTML = opts.map(o => { const w = esc(SCOPE_WORD[o] ?? f.labels?.[o] ?? o), on = String(o) === cur;
+        return `<button type="button" data-v="${esc(o)}" data-text="${w}" title="${esc(f.labels?.[o] ?? o)}" aria-pressed="${on}"${on ? ' class="active"' : ''}>${w}</button>` }).join('');
+      const pick = (v: string) => { if(v === String(store_[f.key])) return; store_[f.key] = v; live(recomputes); paint();
+        (body.querySelector(`.idlg-seg[data-key="${f.key}"] button[data-v="${v}"]`) as HTMLElement | null)?.focus() };
+      seg.onclick = (e: any) => { const b = e.target.closest('button'); if(b) pick(b.dataset.v) };
+      seg.onkeydown = (e: any) => { if(e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return; e.preventDefault();
+        const i = opts.indexOf(cur), j = Math.min(opts.length - 1, Math.max(0, i + (e.key === 'ArrowRight' ? 1 : -1))); pick(String(opts[j])) };
+      wrap.append(lab, seg);
+      if(cur === 'selected' && (!bf.when || bf.when(store_))) { const host = brokersPicker(bf, store_, recomputes); host.classList.add('idlg-brk-list'); wrap.appendChild(host) }
+      return wrap;
+    }
     function field(f, store_, recomputes) {
       if(f.kind === 'fixed') { const s = document.createElement('span'); s.className = 'idlg-fixed'; s.textContent = f.text; return row(f.label, s, f.hint) }
       if(f.kind === 'bool') {
@@ -1365,6 +1563,7 @@ export function initIndicators(ctx: Ctx) {
         t.querySelector('input').onchange = (e: any) => { store_[f.key] = e.target.checked; live(recomputes) };
         return row(f.label, t, f.hint);
       }
+      if(f.kind === 'select' && brokersOfScope(f)) return scopeField(f, brokersOfScope(f), store_, recomputes);
       if(f.kind === 'select') {
         const s = document.createElement('select'); s.className = 'idlg-in';
         f.options.forEach(o => s.add(new Option(f.labels ? f.labels[o] ?? String(o) : String(o), String(o), false, String(store_[f.key]) === String(o))));
@@ -1378,26 +1577,13 @@ export function initIndicators(ctx: Ctx) {
       if(f.kind === 'multi') {
         const host = document.createElement('div'); host.className = 'fl idlg-fl';
         const all = f.all(), state = new Set(store_[f.key] === null ? all : store_[f.key]);
-        makeFilter(host, { title:f.title, searchable:f.searchable, placeholder:'Search…', grid:f.grid, mono:f.mono, max:f.max, getOptions:f.options, state,
+        makeFilter(host, { title:f.title, searchable:f.searchable, placeholder:'Search…', grid:f.grid, mono:f.mono, max:f.max, getOptions:f.options, state, float:true,
           summary:s => s.size === all.length ? `All (${all.length})` : s.size === 0 ? 'None' : s.size <= 2 ? [...s].sort().join(', ') : `${s.size} selected`,
           onChange:() => { store_[f.key] = state.size === all.length && f.def === null ? null : [...state]; live(recomputes) } });
         return row(f.label, host);
       }
       /* EXEC-TERMINAL-FLOW-IND: broker codes (a default may be a token: a classification, the three largest net buyers) */
-      if(f.kind === 'brokers') {
-        const host = document.createElement('div'); host.className = 'fl idlg-fl';
-        const state = new Set<string>(f.resolve(store_[f.key]));
-        makeFilter(host, { title:'Broker', searchable:true, placeholder:'Search broker code…', grid:true, mono:true, max:f.max,
-          getOptions:() => allBrokers().map(b => ({ id:b, label:b })), state,
-          summary:s => {
-            /* a default given as a rule (a classification, the largest net buyers) is named as such (audit I8) */
-            const tok = typeof store_[f.key] === 'string' && f.tokenLabel ? f.tokenLabel(store_[f.key]) : '';
-            if(tok) return s.size ? `${tok} (${s.size})` : `${tok} (not loaded)`;
-            return s.size === 0 ? 'None' : s.size <= 3 ? [...s].sort().join(', ') : `${s.size} selected`;
-          },
-          onChange:() => { store_[f.key] = [...state].sort(); live(recomputes) } });
-        return row(f.label, host, f.hint);
-      }
+      if(f.kind === 'brokers') return row(f.label, brokersPicker(f, store_, recomputes), f.hint);
       /* a date: empty = the first visible candle; "On chart" picks it with the range tool (the dialog steps aside) */
       if(f.kind === 'date') {
         const box = document.createElement('span'); box.className = 'idlg-ctl';
@@ -1474,7 +1660,7 @@ export function initIndicators(ctx: Ctx) {
       closeCpop();
       back.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
       body.innerHTML = '';
-      if(tab === 'Inputs') def.inputs.forEach(f => { if(!f.when || f.when(inst.params)) body.appendChild(field(f, inst.params, true)) });
+      if(tab === 'Inputs') def.inputs.forEach(f => { if(!scoped.has(f.key) && (!f.when || f.when(inst.params))) body.appendChild(field(f, inst.params, true)) });
       else if(def.multi) styleMulti();
       else def.style.forEach(f => body.appendChild(field(f, inst.style, false)));
       check();
@@ -1620,6 +1806,11 @@ export function initIndicators(ctx: Ctx) {
     const steps: { hid: number; before: string; after: string }[] = [];
     list.filter(inst => inst.def.joinsPicks).forEach(inst => {
       const inp = inst.def.inputs.find(f => f.key === 'brokers'); if(!inp) return;
+      /* EXEC-TERMINAL-INV-UI: on a growing list (FL23, FL52) the pick is one of the user's (data/invPick.ts addBroker) */
+      if(inst.def.grow) { const l = growOf(inst.params, SYMBOL); if(drawnList(l, inst.def.grow.cap).includes(code)) return;
+        const before = JSON.stringify(inst.params);
+        inst.params = { ...inst.params, ...growParams(addBroker(l, code, inst.def.grow.cap), inst.def.grow.token, SYMBOL) }; recompute(inst);
+        steps.push({ hid:inst.hid, before, after:JSON.stringify(inst.params) }); return }
       const now = inp.resolve ? inp.resolve(inst.params.brokers, inst.params) : inst.params.brokers;
       const next = withPicked(Array.isArray(now) ? now : [], code, inp.max ?? 5);
       if(next === now) return;
@@ -1654,6 +1845,9 @@ export function initIndicators(ctx: Ctx) {
     const d = defOf(o.def); if(!d) return o;
     const params = { ...(o.params || {}) };
     for (const f of d.inputs || []) { const all = f.allOptions || f.options; if(f.kind === 'select' && Array.isArray(all) && params[f.key] !== undefined && !all.includes(params[f.key])) delete params[f.key] }
+    /* EXEC-TERMINAL-INV-UI (user 2026-12-07, "Opsi B: saat dibuka, ubah sekali menjadi otomatis"): an FL23 list the old
+       rule froze (saved before the lists kept the user's brokers: no brokers_auto) becomes the rule's list, once */
+    for (const f of d.inputs || []) if(f.grow) { const c = convertFrozen(params, f.grow.token, ctx.SYMBOL); if(c !== params) { delete params.brokers_ticker; Object.assign(params, c) } }
     /* EXEC-INV-PER-TICKER (ERRORS M421): a saved broker list made on another ticker, or saved before lists carried their
        ticker, goes back to its token on opening (resolved for this ticker once the broker data is there) */
     for (const f of d.inputs || []) if(f.freezeToken && Array.isArray(params[f.key]) && params[f.key + '_ticker'] !== ctx.SYMBOL) {

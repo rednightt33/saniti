@@ -1,8 +1,8 @@
--- EDGE, EXEC-MULTI-TIMEFRAME UD154 B (the user 2026-12-09: "UD154 C, lanjut F3": both doors, the second to build before
--- the live promotion; its details UD155 A, the user 2026-12-10: "A"): a plan's limit on how many different timeframes
+-- EDGE, EXEC-MULTI-TIMEFRAME UD179 B (the user 2026-12-09: "UD154 C, lanjut F3": both doors, the second to build before
+-- the live promotion; its details UD180 A, the user 2026-12-10: "A"): a plan's limit on how many different timeframes
 -- one Screener screen or one Backtest combines, each product its own.
 --
---   screener.max_timeframes  the most different timeframes one screen combines, daily counting as one (UD155 A): the
+--   screener.max_timeframes  the most different timeframes one screen combines, daily counting as one (UD180 A): the
 --                            screen's own timeframe and every condition's, a switched-off condition too. edge-bff sends
 --                            it to the screener-worker as context.limits.max_timeframes (app/allow.py WORKER_LIMITS);
 --                            the worker refuses a definition above it with 422 LIMIT_EXCEEDED naming the timeframes and
@@ -14,7 +14,7 @@
 -- CONTEXT_LIMITS and backtest-worker access.ts LIMIT_KEYS, compared by tests/test_allow.py); no maximum (the workers
 -- have no ceiling of their own: a definition cannot combine more than the publication serves).
 -- NO plan holds either: a plan without the row has no such limit, and the admin's '*' never has one (allow.limits_of).
--- No plan holds an intraday timeframe today (20261207_050), so nothing changes for anyone; the value of each plan is
+-- No plan holds an intraday timeframe today (20261207_051), so nothing changes for anyone; the value of each plan is
 -- asked at the live promotion, with the real figures of EXEC-MULTI-TIMEFRAME F5.
 -- What it changes where:
 -- - the beta (EDGE_MULTIUSER off): nothing; the configured owner holds '*';

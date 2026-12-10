@@ -3,7 +3,7 @@
    (tests/lookahead/fixture.ts intradayMarket: 1h and 4h bars, the daily bars they aggregate to): the run reads the bars
    of its timeframe with the daily data and the higher timeframes its conditions read, and gives what the shared core
    gives on the same bars; the timeframes are held to the plan (allow `timeframe`), to the run's (a condition reads its
-   run's timeframe or a higher one, UD147 B; broker data the daily bars) and to what is published (TIMEFRAME_UNAVAILABLE);
+   run's timeframe or a higher one, UD172 B; broker data the daily bars) and to what is published (TIMEFRAME_UNAVAILABLE);
    a daily request is unchanged. Synthetic data only; the ticker names are test labels. */
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
@@ -146,7 +146,7 @@ test('the timeframes are held to the plan, to the run\'s and to what is publishe
   assert.equal(await codeOf(() => runJob(request(), { ...CTX, allow: allowOf({ ...four, timeframe: ['1h', '4h'] }) }, refs, env())), null);
   const check = (q: unknown) => checkRequest(q, refs, { limits: LIMITS, flow: OFF });
   const refused = (q: unknown) => { try { check(q); return null } catch (e) { return [(e as ValidationError).code, (e as ValidationError).field] } };
-  // a condition reads its run's timeframe or a higher one (UD147 B)
+  // a condition reads its run's timeframe or a higher one (UD172 B)
   assert.deepEqual(refused(request({ timeframe: '4h', entry: { logic: 'any', at_least: 1, window_bars: 3, conditions: [{ ...RSI, timeframe: '1h' }] as never } })), ['INVALID_TIMEFRAME', 'entry.conditions[0].timeframe']);
   assert.deepEqual(refused(request({ timeframe: undefined, entry: { logic: 'any', at_least: 1, window_bars: 3, conditions: [RSI4] as never } })), ['INVALID_TIMEFRAME', 'entry.conditions[0].timeframe']);
   // broker data is per session: a flow condition reads the daily bars
@@ -162,7 +162,7 @@ test('the timeframes are held to the plan, to the run\'s and to what is publishe
   assert.equal(await codeOf(() => checkPublished(request(), check(request()), refs, env())), null);
 });
 
-test('the plan\'s max_timeframes (UD154 B, UD155 A): the different timeframes counted, daily as one, every condition on or off, refused at the condition that went over', async () => {
+test('the plan\'s max_timeframes (UD179 B, UD180 A): the different timeframes counted, daily as one, every condition on or off, refused at the condition that went over', async () => {
   const at = (max?: number) => (q: unknown) => { try { checkRequest(q, refs, { limits: applyLimits(LIMITS, max === undefined ? {} : { max_timeframes: max }), flow: OFF }); return null } catch (e) { return e as WorkerError } };
   // request(): a 1h run with conditions on 1h (r1), 4h (r4) and daily (sd): three timeframes
   assert.equal(at()(request()), null, 'no plan value: no limit');

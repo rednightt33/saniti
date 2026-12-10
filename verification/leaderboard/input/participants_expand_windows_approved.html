@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Participants Expand Windows</title>
+<style>
+:root{--bg:#fafafa;--surface:#fff;--border:#eaeaea;--border-2:#d9d9d9;--text:#171717;--text-2:#666;--text-3:#8f8f8f;--hover:#f5f5f5;--sel:#f2f2f2;--pick:#eef4ff;--up:#089981;--down:#f23645;--navy:#1e3a8a;--sans:Inter,"Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:13px/1.45 var(--sans)}
+main{max-width:1180px;margin:0 auto;padding:24px 16px 60px}
+h1{font-size:18px;margin:0 0 6px}
+.lead{color:var(--text-2);max-width:860px;margin:0 0 16px}
+.lead li{margin:2px 0}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px 16px;min-width:0;overflow-x:auto}
+.fk{min-width:0}.q input{min-width:0}
+.card h3{margin:0;font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px}
+.card .s{color:var(--text-3);font-size:12px;margin:2px 0 10px}
+.xbtn{border:0;background:none;color:var(--text-2);cursor:pointer;width:24px;height:24px;border-radius:5px;display:inline-flex;align-items:center;justify-content:center}
+.xbtn:hover{background:var(--hover)}.xbtn svg{width:14px;height:14px}
+.open{margin-left:auto;font:500 12px var(--sans);border:1px solid var(--border-2);background:#fff;border-radius:6px;height:26px;padding:0 10px;cursor:pointer}
+table{border-collapse:collapse;width:100%}
+th{font-weight:500;font-size:11px;color:var(--text-3);text-align:right;padding:6px 8px;white-space:nowrap;border-bottom:1px solid var(--border);cursor:pointer;user-select:none;position:sticky;top:0;background:#fff}
+th.l,td.l{text-align:left}
+th.on{color:var(--text)}
+td{padding:6px 8px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;border-bottom:1px solid #f3f3f3}
+tr.sel td{background:var(--pick)}tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--text)}
+tbody tr{cursor:pointer}tbody tr:hover td{background:var(--hover)}
+.tk b{display:block;font-weight:600}.tk span{display:block;color:var(--text-3);font-size:11px;max-width:130px;overflow:hidden;text-overflow:ellipsis}
+.up{color:var(--up)}.down{color:var(--down)}.mut{color:var(--text-3)}
+.new{background:#fff7e6;outline:1px dashed #f59e0b;outline-offset:-1px}
+.dots{display:inline-flex;gap:1px;vertical-align:middle}.dots i{width:4px;height:12px;border-radius:1px;background:var(--border-2)}.dots i.b{background:var(--up)}.dots i.s{background:#f4a7ad}
+/* the window */
+.bd{position:fixed;inset:0;background:rgba(17,17,17,.42);z-index:10;display:none}
+.fw{position:fixed;z-index:11;left:50%;top:50%;transform:translate(-50%,-50%);width:min(1240px,calc(100vw - 32px));height:min(800px,calc(100vh - 32px));background:#fff;border:1px solid var(--border);border-radius:12px;box-shadow:0 24px 60px -20px rgba(0,0,0,.45);display:none;flex-direction:column}
+.fw.on,.bd.on{display:flex}.bd.on{display:block}
+.fh{display:flex;align-items:baseline;gap:10px;padding:14px 18px;border-bottom:1px solid var(--border)}
+.fh b{font-size:15px}.fh span{color:var(--text-3);font-size:12px}
+.fh .x{margin-left:auto;align-self:center}
+.fk{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:10px 18px;border-bottom:1px solid var(--border)}
+.g{display:flex;align-items:center;gap:8px}.plab{font-size:12px;color:var(--text-3)}
+.wp{display:inline-flex;background:var(--sel);border-radius:7px;padding:2px}
+.wp button{border:0;background:none;height:24px;padding:0 10px;border-radius:5px;font:500 12px var(--sans);color:var(--text-2);cursor:pointer}
+.wp button.on{background:#fff;color:var(--text);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.12),0 0 0 1px rgba(0,0,0,.04)}
+.q{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 9px;border:1px solid var(--border);border-radius:7px;color:var(--text-3)}
+.q input{border:0;outline:0;font:12px var(--sans);width:160px}
+.dd{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 9px;border:1px solid var(--border);border-radius:7px;font:500 12px var(--sans);background:#fff}
+.dd select{border:0;font:600 12px var(--sans);background:none;outline:0}
+.fc{flex:1;min-height:0;display:grid;grid-template-columns:minmax(380px,1fr) minmax(0,max-content)}
+.fl{padding:14px 18px;min-width:0;display:flex;flex-direction:column;gap:10px;border-right:1px solid var(--border)}
+.fr{overflow:auto;padding:6px 10px 10px}
+.fr th,.fr td{padding:6px 6px}
+.fr .tt{font-size:13px;font-weight:600;padding:8px 8px 0}.fr .ts{font-size:11.5px;color:var(--text-3);padding:0 8px 6px}
+.ch{flex:1;min-height:0;position:relative}
+.ch svg{width:100%;height:100%}
+.cht{display:flex;align-items:baseline;gap:8px}.cht b{font-size:14px}.cht span{color:var(--text-3);font-size:12px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.st{border:1px solid var(--border);border-radius:8px;padding:8px 10px}.st span{display:block;font-size:11px;color:var(--text-3)}.st b{font-size:14px}
+.ff{padding:8px 18px;border-top:1px solid var(--border);color:var(--text-3);font-size:11.5px}
+.ff b{color:var(--text-2)}
+.note{background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:8px 12px;font-size:12px;color:#7c5a00;margin:0 0 14px}
+@media (max-width:860px){.cards{grid-template-columns:1fr}.fc{display:block;overflow:auto}.ch{flex:none;height:220px}.fr{overflow:visible}.ff{display:none}.fl{border-right:0;border-bottom:1px solid var(--border)}.stats{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<main>
+<h1>Participants: jendela expand untuk dua tabel</h1>
+<p class="lead">Dua tabel di kolom kanan tab Participants, <b>Group net per stock</b> dan <b>Most consistent buying</b>, sekarang tidak punya jendela expand dan menyembunyikan kolom di layar 1440 px. Usulan ini mengikuti jendela Broker P&L yang sudah Anda setujui:</p>
+<ul class="lead">
+  <li>Tabel selebar kolomnya di kanan, dengan semua kolom tampil.</li>
+  <li>Sisa ruang dipakai grafik saham yang dipilih.</li>
+  <li>Filter jendela berlaku untuk jendela itu saja, sesuai keputusan A dan A Broker P&L.</li>
+</ul>
+<p class="note">Angka di halaman ini contoh untuk melihat tampilan, bukan data asli. Kolom baru bergaris putus-putus kuning: <b>Net buy 20D</b> dan <b>Net ÷ value 20D</b>; peringkat akumulasi tampil di kotak angka saham terpilih. Keduanya menggantikan "Acc. days 20D", sesuai jawaban Anda: "saham dengan akumulasi, which pemendaman / net buy terbanyak saja".</p>
+<div class="cards">
+  <div class="card"><h3>Group net per stock <button class="xbtn" data-w="net" title="Expand"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 3h4v4M13 3L8.5 7.5M7 13H3V9M3 13l4.5-4.5"/></svg></button><button class="open" data-w="net">Buka jendela</button></h3>
+    <div class="s">Kartu seperti sekarang (kolom terlihat di 1440 px); ikon expand membuka jendela</div>
+    <table id="cNet"></table></div>
+  <div class="card"><h3>Most consistent buying <button class="xbtn" data-w="cons" title="Expand"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 3h4v4M13 3L8.5 7.5M7 13H3V9M3 13l4.5-4.5"/></svg></button><button class="open" data-w="cons">Buka jendela</button></h3>
+    <div class="s">Kartu: kolom "Acc. days 20D" diganti "Net buy 20D"</div>
+    <table id="cCons"></table></div>
+</div>
+</main>
+<div class="bd" id="bd"></div>
+<div class="fw" id="fw" role="dialog" aria-modal="true">
+  <div class="fh"><b id="ft"></b><span id="fs"></span><button class="xbtn x" id="fx" title="Close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>
+  <div class="fk" id="fk"></div>
+  <div class="fc"><div class="fl" id="fl"></div><div class="fr" id="fr"></div></div>
+  <div class="ff" id="ff"></div>
+</div>
+<script>
+// seeded example data (not market data)
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const NAMES = [['ASII','PT Astra International Tbk','Industrials'],['BBCA','PT Bank Central Asia Tbk','Financials'],['BBRI','PT Bank Rakyat Indonesia','Financials'],['TLKM','PT Telkom Indonesia','Infra'],['BMRI','PT Bank Mandiri','Financials'],['ENRG','PT Energi Mega Persada','Energy'],['MEDC','PT Medco Energi Internasional','Energy'],['INDF','PT Indofood Sukses Makmur','Cons. Non-Cyc'],['DEWA','PT Darma Henwa','Energy'],['PTRO','PT Petrosea','Energy'],['PWON','PT Pakuwon Jati','Property'],['EMAS','PT Merdeka Gold Resources','Basic Mat.'],['GOTO','PT GoTo Gojek Tokopedia','Tech'],['MAPA','PT MAP Aktif Adiperkasa','Cons. Cyc'],['CPIN','PT Charoen Pokphand','Cons. Non-Cyc'],['DMAS','PT Puradelta Lestari','Property'],['EXCL','PT XLSMART Telecom','Infra'],['WIFI','PT Solusi Sinergi Digital','Tech'],['INKP','PT Indah Kiat Pulp & Paper','Basic Mat.'],['ANTM','PT Aneka Tambang','Basic Mat.'],['BRPT','PT Barito Pacific','Basic Mat.'],['ADRO','PT Alamtri Resources','Energy'],['UNVR','PT Unilever Indonesia','Cons. Non-Cyc'],['ICBP','PT Indofood CBP','Cons. Non-Cyc'],['SMGR','PT Semen Indonesia','Basic Mat.']];
+const N = 120;
+const ROWS = NAMES.map(([t, n, s], i) => {
+  const bias = (rnd() - 0.45) * (i < 8 ? 3 : 1.6), daily = Array.from({ length: N }, () => (rnd() - 0.5 + bias * 0.12) * (20 + rnd() * 60) * 1e8);
+  let p = 1000 + rnd() * 5000; const px = daily.map((d, k) => (p *= 1 + (rnd() - 0.5) * 0.03 + d / 4e11));
+  const sum = (a, b) => daily.slice(N - a, N - b || undefined).reduce((x, y) => x + y, 0), days = k => daily.slice(N - k).filter(x => x > 0).length;
+  let streak = 0; const sg = Math.sign(daily[N - 1]); for (let k = N - 1; k >= 0 && Math.sign(daily[k]) === sg; k--) streak += sg;
+  const val20 = (50 + rnd() * 400) * 1e9;
+  return { t, n, s, daily, px, d1: daily[N - 1], d5: sum(5), d20: sum(20), m1: sum(21), b5: days(5), b20: days(20), b60: days(60), streak, nv5: sum(5) / (val20 / 4) * 100, nv20: sum(20) / val20 * 100 };
+});
+const rankAcc = [...ROWS].sort((a, b) => b.d20 - a.d20); rankAcc.forEach((r, i) => r.acc = i + 1);
+const fRp = v => (v < 0 ? '−' : '+') + 'Rp ' + (Math.abs(v) >= 1e12 ? (Math.abs(v) / 1e12).toFixed(2) + 'T' : Math.abs(v) >= 1e9 ? (Math.abs(v) / 1e9).toFixed(1) + 'B' : (Math.abs(v) / 1e6).toFixed(1) + 'M');
+const fPct = v => (v < 0 ? '−' : '+') + Math.abs(v).toFixed(1) + '%';
+const cls = v => v > 0 ? 'up' : v < 0 ? 'down' : '';
+const tk = r => `<div class="tk"><b>${r.t}</b><span>${r.n}</span></div>`;
+const dots = r => `<span class="dots">${r.daily.slice(N - 20).map(x => `<i class="${x > 0 ? 'b' : 's'}"></i>`).join('')}</span>`;
+const COLS = {
+  net: [['t', 'Ticker · name', r => r.t, tk, 'l'], ['s', 'Sector', r => r.s, r => r.s, 'l'], ['d1', 'Net 1D', r => r.d1, r => `<span class="${cls(r.d1)}">${fRp(r.d1)}</span>`], ['d5', 'Net 5D', r => r.d5, r => `<span class="${cls(r.d5)}">${fRp(r.d5)}</span>`], ['m1', 'Net 1M', r => r.m1, r => `<span class="${cls(r.m1)}">${fRp(r.m1)}</span>`], ['nv5', 'Net ÷ value 5D', r => r.nv5, r => `<span class="${cls(r.nv5)}">${fPct(r.nv5)}</span>`], ['b20', 'Buy days 20', r => r.b20, r => `${r.b20}/20`]],
+  cons: [['t', 'Ticker · name', r => r.t, tk, 'l'], ['s', 'Sector', r => r.s, r => r.s, 'l'], ['b20', 'Buy days 20', r => r.b20, r => `${r.b20}/20`], ['b5', 'Buy days 5', r => r.b5, r => `${r.b5}/5`], ['b60', 'Buy days 60', r => r.b60, r => `${r.b60}/60`], ['streak', 'Streak', r => r.streak, r => `<span class="${cls(r.streak)}">${r.streak > 0 ? '+' : ''}${r.streak}</span>`], ['d20', 'Net buy 20D', r => r.d20, r => `<span class="${cls(r.d20)}">${fRp(r.d20)}</span>`, '', 1], ['nv20', 'Net ÷ value 20D', r => r.nv20, r => `<span class="${cls(r.nv20)}">${fPct(r.nv20)}</span>`, '', 1]],
+};
+const CARD = { net: ['t', 'd5', 'm1', 'nv5'], cons: ['t', 'b20', 'streak', 'd20'] };
+let SEL = 'ASII';
+const sortState = { net: { k: 'm1', dir: -1 }, cons: { k: 'b20', dir: -1 } };
+function table(el, kind, keys, q = '', sector = 'all', onlyPos = kind === 'cons') {
+  const cols = COLS[kind].filter(c => !keys || keys.includes(c[0])), st = sortState[kind];
+  const col = COLS[kind].find(c => c[0] === st.k);
+  let rs = ROWS.filter(r => (!onlyPos || r.m1 > 0) && (sector === 'all' || r.s === sector) && (!q || (r.t + ' ' + r.n).toUpperCase().includes(q.toUpperCase())));
+  rs.sort((a, b) => { const x = col[2](a), y = col[2](b); return (x < y ? -1 : x > y ? 1 : 0) * st.dir || b.d20 - a.d20 });
+  el.innerHTML = `<thead><tr>${cols.map(c => `<th class="${c[4] || ''}${st.k === c[0] ? ' on' : ''}${c[5] ? ' new' : ''}" data-k="${c[0]}">${c[1]}${st.k === c[0] ? (st.dir < 0 ? ' ▼' : ' ▲') : ''}</th>`).join('')}</tr></thead><tbody>${rs.map(r => `<tr data-t="${r.t}" class="${r.t === SEL ? 'sel' : ''}">${cols.map(c => `<td class="${c[4] || ''}${c[5] ? ' new' : ''}">${c[3](r)}</td>`).join('')}</tr>`).join('')}</tbody>`;
+  el.querySelectorAll('th').forEach(th => th.onclick = () => { const k = th.dataset.k; if (st.k === k) st.dir = -st.dir; else { st.k = k; st.dir = ['t', 's'].includes(k) ? 1 : -1 } redraw() });
+  el.querySelectorAll('tbody tr').forEach(tr => tr.onclick = () => { SEL = tr.dataset.t; redraw() });
+}
+function chart(el, r, kind) {
+  const W = el.clientWidth || 600, H = el.clientHeight || 300, L = 54, R = W - 54, T = 12, B = H - 26, n = 60;
+  const d = r.daily.slice(N - n), px = r.px.slice(N - n), cum = []; d.reduce((s, x, i) => (cum[i] = s + x), 0);
+  const mx = Math.max(...d.map(Math.abs)), cmn = Math.min(0, ...cum), cmx = Math.max(0, ...cum), pmn = Math.min(...px), pmx = Math.max(...px);
+  const X = i => L + (i + 0.5) * (R - L) / n, Yb = v => (T + B) / 2 - v / mx * (B - T) / 2 * 0.9, Yc = v => B - (v - cmn) / (cmx - cmn || 1) * (B - T), Yp = v => B - (v - pmn) / (pmx - pmn || 1) * (B - T);
+  const bw = Math.max(2, (R - L) / n - 2);
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}"><line x1="${L}" x2="${R}" y1="${Yb(0)}" y2="${Yb(0)}" stroke="#e5e5e5"/>
+  ${d.map((v, i) => `<rect x="${X(i) - bw / 2}" y="${Math.min(Yb(0), Yb(v))}" width="${bw}" height="${Math.abs(Yb(v) - Yb(0))}" fill="${v > 0 ? '#089981' : '#f23645'}" opacity="${kind === 'cons' && i >= n - 20 ? .95 : .45}"/>`).join('')}
+  <polyline fill="none" stroke="#1e3a8a" stroke-width="1.6" points="${cum.map((v, i) => `${X(i)},${Yc(v)}`).join(' ')}"/>
+  <polyline fill="none" stroke="#f59e0b" stroke-width="1.4" points="${px.map((v, i) => `${X(i)},${Yp(v)}`).join(' ')}"/>
+  ${kind === 'cons' ? `<rect x="${X(n - 20) - bw}" y="${T}" width="${R - X(n - 20) + bw}" height="${B - T}" fill="#1e3a8a" opacity=".04"/><text x="${X(n - 20)}" y="${T + 11}" font-size="10.5" fill="#666">last 20 sessions</text>` : ''}
+  <text x="${L - 6}" y="${T + 10}" font-size="10.5" fill="#8f8f8f" text-anchor="end">${fRp(cmx)}</text><text x="${L - 6}" y="${B}" font-size="10.5" fill="#8f8f8f" text-anchor="end">${fRp(cmn)}</text>
+  <text x="${R + 6}" y="${T + 10}" font-size="10.5" fill="#8f8f8f">${Math.round(pmx).toLocaleString('en-US')}</text><text x="${R + 6}" y="${B}" font-size="10.5" fill="#8f8f8f">${Math.round(pmn).toLocaleString('en-US')}</text>
+  <text x="${L}" y="${H - 6}" font-size="10.5" fill="#8f8f8f">60 sessions ago</text><text x="${R}" y="${H - 6}" font-size="10.5" fill="#8f8f8f" text-anchor="end">last session</text></svg>`;
+}
+let WIN = null, Q = '', SECTOR = 'all';
+function openWin(kind) { WIN = kind; Q = ''; SECTOR = 'all'; if (kind === 'cons' && !(ROWS.find(x => x.t === SEL).m1 > 0)) SEL = [...ROWS].filter(x => x.m1 > 0).sort((x, y) => y.b20 - x.b20 || y.d20 - x.d20)[0].t; document.getElementById('bd').classList.add('on'); document.getElementById('fw').classList.add('on'); redraw() }
+function closeWin() { WIN = null; document.getElementById('bd').classList.remove('on'); document.getElementById('fw').classList.remove('on') }
+document.getElementById('bd').onclick = closeWin; document.getElementById('fx').onclick = closeWin;
+addEventListener('keydown', e => { if (e.key === 'Escape') closeWin() });
+document.querySelectorAll('[data-w]').forEach(b => b.onclick = () => openWin(b.dataset.w));
+function redraw() {
+  table(document.getElementById('cNet'), 'net', CARD.net); table(document.getElementById('cCons'), 'cons', CARD.cons);
+  if (!WIN) return;
+  const r = ROWS.find(x => x.t === SEL) || ROWS[0], cons = WIN === 'cons';
+  document.getElementById('ft').textContent = cons ? 'Most consistent buying' : 'Group net per stock';
+  document.getElementById('fs').textContent = cons ? 'Stocks the group bought on most days, with how much it accumulated · Foreign investors · all brokers' : 'Net per stock · Foreign investors · all brokers · Value traded > Rp 500M (20D avg)';
+  const sectors = [...new Set(ROWS.map(x => x.s))].sort();
+  document.getElementById('fk').innerHTML = `<div class="g"><span class="plab">Investor</span><span class="wp"><button>All</button><button class="on">Foreign</button><button>Domestic</button></span></div>
+    <div class="g"><span class="plab">Brokers</span><span class="wp"><button class="on">All</button><button>Chosen</button></span></div>
+    <span class="dd">Sector <select id="sec"><option value="all">All sectors</option>${sectors.map(s => `<option${s === SECTOR ? ' selected' : ''}>${s}</option>`).join('')}</select></span>
+    ${cons ? `<div class="g"><span class="plab">Sort</span><span class="wp" id="srt"><button data-k="b20" class="${sortState.cons.k === 'b20' ? 'on' : ''}">Most buy days</button><button data-k="d20" class="${sortState.cons.k === 'd20' ? 'on' : ''}">Most accumulation (net buy)</button></span></div>` : ''}
+    <label class="q"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5l3 3"/></svg><input id="qq" placeholder="Search ticker or name" value="${Q}"></label>`;
+  document.getElementById('sec').onchange = e => { SECTOR = e.target.value; redraw() };
+  const qq = document.getElementById('qq'); qq.oninput = () => { Q = qq.value; redraw(); const n = document.getElementById('qq'); n.focus(); n.setSelectionRange(Q.length, Q.length) };
+  const srt = document.getElementById('srt'); if (srt) srt.querySelectorAll('button').forEach(b => b.onclick = () => { sortState.cons = { k: b.dataset.k, dir: -1 }; redraw() });
+  document.querySelectorAll('#fk .wp:not(#srt)').forEach(g => g.querySelectorAll('button').forEach(b => b.onclick = () => g.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b))));
+  const st = cons ? [['Buy days 20', r.b20 + '/20'], ['Streak', (r.streak > 0 ? '+' : '') + r.streak], ['Net buy 20D', fRp(r.d20)], ['Accumulation rank', '#' + r.acc + ' of ' + ROWS.length]] : [['Net 1D', fRp(r.d1)], ['Net 5D', fRp(r.d5)], ['Net 1M', fRp(r.m1)], ['Net ÷ value 5D', fPct(r.nv5)]];
+  document.getElementById('fl').innerHTML = `<div class="cht"><b>${r.t}</b><span>${r.n} · ${r.s}</span></div><div class="stats">${st.map(([a, b]) => `<div class="st"><span>${a}</span><b>${b}</b></div>`).join('')}</div><div class="ch" id="ch"></div>
+    <div style="font-size:11.5px;color:#8f8f8f">Bars: the group's net per session (green buy, red sell)${cons ? ', the last 20 sessions darker' : ''} · blue: running total · orange: price</div>`;
+  const tw = document.createElement('table'); const fr = document.getElementById('fr');
+  fr.innerHTML = `<div class="tt">${cons ? 'Stocks with a positive group net over 1M' : 'Every stock of the universe'}</div><div class="ts">${cons ? 'Sort: ' + (sortState.cons.k === 'd20' ? 'most accumulation (net buy 20D)' : 'most buy days, then net buy 20D') : 'Click a column to sort; a row shows its stock on the left'}</div>`; fr.appendChild(tw);
+  table(tw, WIN, null, Q, SECTOR);
+  requestAnimationFrame(() => chart(document.getElementById('ch'), r, WIN));
+  document.getElementById('ff').innerHTML = cons
+    ? '<b>Net buy 20D</b>: the group\'s net buy over the last 20 sessions (Rp). <b>Net ÷ value 20D</b>: that net against the stock\'s value traded over the same sessions. The tile <b>Accumulation rank</b>: the stock\'s place by Net buy 20D among the listed stocks. These replace "Acc. days 20D".'
+    : '<b>Net</b> = group buy − group sell on the Regular board. <b>Net ÷ value 5D</b>: the 5-session net against the stock\'s value traded. The window\'s filters are its own; the page does not change.';
+}
+redraw();
+</script>
+</body>
+</html>

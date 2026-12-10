@@ -151,7 +151,7 @@ const lineShape = (l: LineRef) => ({ indicator: l.indicator, output: l.output })
     same line. The picked stocks are in the variant, not in the line (PF4, lead 2026-10-27): picking stocks is
     selection, so adding or removing one is another trial of the same strategy, never a line whose count restarts at
     1. `universe` stays in the shape as null (the portfolio universes it held are gone, PF1), so a single-mode line
-    keeps the key it had. EXEC-MULTI-TIMEFRAME (UD148 B): an intraday run's timeframe is in the shape, so its trials
+    keeps the key it had. EXEC-MULTI-TIMEFRAME (UD173 B): an intraday run's timeframe is in the shape, so its trials
     (Sharpes per bar of that timeframe) are counted apart from the daily line's and another timeframe's; a daily
     request's shape is unchanged. */
 export function lineageShape(request: BacktestRequest): unknown {

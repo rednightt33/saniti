@@ -25,7 +25,7 @@ export function tfMinutes(tf: Timeframe): number {
   if (!m) throw new RangeError(`timekey: ${JSON.stringify(tf)} is not a timeframe.`);
   return Number(m[1]) * (m[2] === 'h' ? 60 : 1);
 }
-/** a timeframe at least as long as `base` (UD147 B: a condition may read its run's timeframe or a higher one) */
+/** a timeframe at least as long as `base` (UD172 B: a condition may read its run's timeframe or a higher one) */
 export const atLeast = (tf: Timeframe, base: Timeframe): boolean => tfMinutes(tf) >= tfMinutes(base);
 
 /** An intraday bar's key from its open time in epoch seconds (UTC) and the exchange's UTC offset (the manifest's

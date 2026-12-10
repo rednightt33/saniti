@@ -1,0 +1,18 @@
+/* EXEC-LEADERBOARD: the production entry. The page follows EDGE's one theme (the shell's key, as the Broker P&L page;
+   AUDIT D-22: the prototype forced the light theme) and reads its data from edge-bff only (src/data.ts). */
+import '../../shared/focus-modality.ts';   // UD75: the focus ring follows the last input (no ring after a mouse or a touch)
+import './styles/leaderboard.css';
+import '../../shared/broker-picker.css';   // UD162: the shared broker picker's look
+import { start } from './app.ts';
+
+const THEME_KEY = 'edge-auth-monitor-theme';
+function applyTheme() {
+  let dark = false;
+  try { dark = localStorage.getItem(THEME_KEY) === 'dark' } catch { /* storage off: light */ }
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  document.documentElement.classList.toggle('dark', dark);
+}
+applyTheme();
+const page = start(document.getElementById('view') as HTMLElement);
+addEventListener('storage', e => { if (e.key === THEME_KEY || e.key === null) { applyTheme(); page.rerender() } });
+void page.boot();

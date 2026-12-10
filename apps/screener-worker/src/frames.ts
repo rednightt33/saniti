@@ -3,11 +3,11 @@
    publication's `intraday-{tf}` file; nothing is loaded until a request reads the timeframe.
 
    The rules (the user's answers in the EXEC.md register):
-   - UD152 (2026-12-07, "3 frame ok"): at most FRAMES_HELD = 3 frames are kept at once, under the replica's limit of
+   - UD177 (2026-12-07, "3 frame ok"): at most FRAMES_HELD = 3 frames are kept at once, under the replica's limit of
      2.75 GB (verification/screener/intraday_memory/RESULTS.md: about 75 MB kept per frame, up to 120 MB more while a
      whole-market request reads one); a frame no request used for FRAME_IDLE_MS (15 minutes) is released. A frame not
      held takes the place of the least recently used idle one.
-   - UD153 A (2026-12-07): a screen that reads more intraday timeframes than FRAMES_HELD holds the extra frames only
+   - UD178 A (2026-12-07): a screen that reads more intraday timeframes than FRAMES_HELD holds the extra frames only
      while it runs, then the replica goes back to FRAMES_HELD. "Either way a request for a timeframe that is not held
      waits until the held one has no running screen": a request whose frames do not fit beside the frames in use waits
      until enough of them are idle (room), within the same wait as a load (below).
@@ -36,8 +36,8 @@ import { errorFields, log } from './log.ts';
 import { materialize } from './snapshot.ts';
 import type { IndexEntry, PublicationState } from './snapshot.ts';
 
-export const FRAMES_HELD = 3;                   // UD152
-export const FRAME_IDLE_MS = 15 * 60_000;       // UD152
+export const FRAMES_HELD = 3;                   // UD177
+export const FRAME_IDLE_MS = 15 * 60_000;       // UD177
 export const FRAME_WAIT_MS = 8_000;             // within SCREENER_DEADLINE_MS (20 s), leaving the screen its time
 export const FRAME_RETRY_SECONDS = 5;           // Retry-After of a request that waited FRAME_WAIT_MS
 export const FRAME_FAILED_MS = 60_000;          // a file that failed its checks is not loaded again before this
@@ -113,7 +113,7 @@ export class FrameStore {
   stop(): void { if (this.timer) clearInterval(this.timer); this.timer = null }
 
   /** Holds every frame `sources` names until the lease is released: one already held at once; one not held once there
-      is room for it beside the frames in use (UD153 A), then after its load. Waits at most `waitMs` in all, never past
+      is room for it beside the frames in use (UD178 A), then after its load. Waits at most `waitMs` in all, never past
       `deadlineAt` (a now() time). Throws SCREENER_NOT_READY when the room or a load outlasts the wait (a load goes on),
       or the load's own error. */
   async acquire(sources: readonly FrameSource[], deadlineAt = Infinity): Promise<Lease> {
@@ -205,7 +205,7 @@ export class FrameStore {
     this.notify();                                 // a frame became idle: a request waiting for room may go on
   }
   /** Room for `n` frames not held for a request reading `size` timeframes (`want`): at most max(FRAMES_HELD, size)
-      frames (UD152; UD153 A: one screen's extra frames), the least recently used idle frames outside `want` released
+      frames (UD177; UD178 A: one screen's extra frames), the least recently used idle frames outside `want` released
       to make it. False, releasing nothing, when the frames in use leave no room (the request waits). */
   private room(n: number, want: ReadonlySet<string>, size: number): boolean {
     const cap = Math.max(this.held, size);
@@ -215,7 +215,7 @@ export class FrameStore {
     while (this.entries.size + n > cap && this.dropOldestIdle('held', want)) { /* next */ }
     return true;
   }
-  /** After a request: back to FRAMES_HELD frames when an extra one is idle (UD153 A). */
+  /** After a request: back to FRAMES_HELD frames when an extra one is idle (UD178 A). */
   private trim(): void { while (this.entries.size > this.held && this.dropOldestIdle('held')) { /* next */ } }
   private dropOldestIdle(reason: string, keep?: ReadonlySet<string>): boolean {
     let oldest: Entry | null = null;
@@ -232,7 +232,7 @@ export class FrameStore {
     log('info', 'frame_released', { timeframe: e.tf, reason, held: this.entries.size, idle_s: Math.round((this.now() - e.lastUse) / 1000) });
     this.notify();
   }
-  /** Releases the frames no request used for idleMs (UD152). */
+  /** Releases the frames no request used for idleMs (UD177). */
   sweep(): void {
     const t = this.now();
     for (const e of [...this.entries.values()]) if (!e.users && e.frame && t - e.lastUse >= this.idleMs) this.drop(e, 'idle');

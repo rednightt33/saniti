@@ -49,6 +49,11 @@ Modes (TERMINAL_PUBLISH_MODE, or the first argument):
                 backfill do it when the stamp's main part changed (the broker date, a round, the window's prices, the basis;
                 BROKER_PNL_FORMULAS.md), and rebuild broker_pnl-returns alone when only newer closes did (UD129). The
                 refresh reads the newest YTD/6M window of Feature 05: a large read (AGENTS.md, Postgres memory).
+  leaderboard   EXEC-LEADERBOARD: rebuild every Leaderboard file (leaderboard.py) whatever its stamp; daily and backfill
+                rebuild them when the stamp changed. Either reads every non-regular date of its window again (312 broker
+                dates of Feature 05, no carry, option B) through the partial index of migration 20261207_001 (an
+                index-only scan of about 81,000 rows a year); without that index, 20 dates per statement through the
+                trade_date index (about 6.7 M rows; LEADERBOARD_FORMULAS.md).
   verify        compare every published file with SQL (row count, sums, first and last date); prints mismatches.
 The cross-sectional files (below) are rebuilt by the modes in XSECTION_REBUILT_BY: daily, backfill and packs rebuild
 `price` and `actions`, events rebuilds `actions`; every other mode carries the previous index entries forward. The broker
@@ -91,7 +96,8 @@ Objects (all under v1/; <sha> is the sha256 of the object's gzip bytes, ERRORS M
   events/{ticker}/all.<sha>.json.gz      corporate actions and insider transactions of idx_event_annotation, all dates
                                    (one file per ticker, file id "all"); republished when the ticker's rows change.
                                    EXEC-BACKTEST-REVAMP P9: a ticker with price-affecting actions also carries
-                                   `basis` (broker_basis: per action its broker basis factor and status, read by the
+                                   `basis` (broker_basis: per action its broker basis factor and status, and a broker
+                                   step row where the lots change basis before the ex date, check C1207 B01; read by the
                                    Backtest worker; the Terminal reads `columns` only), republished when a decision
                                    changes; the daily run reports the recent actions that need attention to
                                    telegram-monitor (Broker_Basis_Report, notify_basis; UPDATE_TABLE.md part C)
@@ -129,7 +135,7 @@ Objects (all under v1/; <sha> is the sha256 of the object's gzip bytes, ERRORS M
                                    BROKER_DAY_SESSIONS; verification/screener/P4_BROKER_DAYS.md); state.json
                                    `broker_days_checked_at` and `broker_day_stamps` are the publisher's own (terminal-api
                                    does not serve them).
-                                   `intraday-{tf}` (EXEC-MULTI-TIMEFRAME F1, user go 2026-12-07; UD151 A): one per intraday
+                                   `intraday-{tf}` (EXEC-MULTI-TIMEFRAME F1, user go 2026-12-07; UD176 A): one per intraday
                                    timeframe with bars per year, the newest INTRADAY_XSECTION_BARS bars of every published
                                    ticker, columns t,ts,o,h,l,c,v, with `tickers` [{t, first, last, rows, last_session,
                                    daily_last_session, lagging}] and `sessions` {incomplete, before_depth}
@@ -152,6 +158,10 @@ Objects (all under v1/; <sha> is the sha256 of the object's gzip bytes, ERRORS M
   broker_pnl/{name}.<sha16>.json.gz  EXEC-BROKER-PNL (user go 2026-12-05): the Broker P&L files (broker_pnl.py: -meta,
                                    -stocks-<period>, -sides-<period>, -returns), indexed in state.json `broker_pnl`;
                                    `broker_pnl_carry` holds the basis rows read per events file and the stamp's main part
+  leaderboard/{name}.<sha16>.json.gz  EXEC-LEADERBOARD (user go 2026-12-07): the Leaderboard files (leaderboard.py:
+                                   leaderboard-day, leaderboard-nonreg, leaderboard-nonreg-recent), indexed in state.json
+                                   `leaderboard`;
+                                   `leaderboard_carry` holds the basis rows read per events file and the stamp's main part
 EXEC-TERMINAL-SPEED (user 2026-10-26): a ticker is five objects for the page instead of 21 (ERRORS M240: the bucket's
 cost is per object, ~0.8 s each, HTTP/1.1); the packs are listed in manifest `packs` with their sha256.
 Data files are written before the manifest that names them, and the xsection and content-keyed reference files before
@@ -192,6 +202,7 @@ import radar
 import sector
 import corp_actions
 import broker_pnl
+import leaderboard
 
 SCHEMA_VERSION = 1
 PREFIX = 'v1'
@@ -284,7 +295,27 @@ BASIS_WINDOW_DAYS, BASIS_MIN_SESSIONS, BASIS_TOLERANCE, BASIS_PRICE_MIN = 21, 3,
 # reported while it needs attention (unresolved, or a close not reloaded; a pending one waits for its window)
 BASIS_RECENT_DAYS = 60
 BASIS_SOURCE, BASIS_REPORT_MAX = 'Broker_Basis_Report', 30          # telegram-monitor's source; items per message
-BASIS_COLUMNS = ['ex', 'type', 'factor', 'status', 'price', 'terms', 'observed', 'pre', 'post', 'decided']
+# Check C1207 (finding C1207-B01, 2026-12-07; ERRORS M450, the re-downloaded range): the session on which the broker lots
+# change basis is read from the data, not assumed to be the ex date. Stockbit restates splits and bonus shares in every
+# row it serves after the action, so a broker range downloaded again after the action is on the new basis while the rows
+# before it stay on the old one: PBSA (split 1:2, ex 2026-10-14) has its Regular VWAP / close at 1.97-2.03 on every
+# session to 2026-08-31 and 0.98-1.01 from 2026-09-01, 30 sessions before the ex date, so the window of the ex date saw
+# one basis (`same`) and the rows before 2026-09-01 were never put on the price basis (the Leaderboard's Nego premium
+# +107 %, Broker P&L's costs and lots, the Backtest's broker prices). broker_step finds the step for an action whose
+# factor a single session shows (|log factor| at least log(1 + BASIS_PRICE_MIN)) among the types Stockbit restates
+# (BASIS_STEP_TYPES; a rights issue is never restated): the session that best splits the sessions from the previous
+# action's ex date (at most BASIS_STEP_DAYS before the ex date) through `decided` into the old basis before it and the
+# new basis from it, measured as the window rule measures an ex date. A step found before the ex date becomes a row of
+# its own, keyed on that session (`ex` the step, status terms, the action's factor and `decided`, `step_of` the action's
+# ex date), and the action's own row reads `same` (one basis across its ex date): every reader of the basis applies a
+# terms row's factor to the dates before its `ex`, so each puts the lots before the step on the price basis without a
+# change, and a reader that matches the rows with the actions by (ex, type) never meets the step row (its `ex` is no ex
+# date; action_basis_column and verify leave it out by `step_of`). Measured on dev 2026-12-07 over every split, reverse
+# split and bonus share since 2021 (ratios 500 days back): PBSA 2026-10-14 is the only one with a step away from its ex
+# date (verification/broker_basis_step/README.md).
+BASIS_STEP_TYPES = ('STOCK_SPLIT', 'REVERSE_SPLIT', 'BONUS_SHARE', 'STOCK_DIVIDEND')
+BASIS_STEP_DAYS, BASIS_STEP_SHARE = 730, 0.8
+BASIS_COLUMNS = ['ex', 'type', 'factor', 'status', 'price', 'terms', 'observed', 'pre', 'post', 'decided', 'step_of']
 BASIS_TICKERS_SQL = ("SELECT ticker, max(coalesce(ex_date, annotation_date))::text FROM public.idx_event_annotation "
                      "WHERE event_family = 'CORPORATE_ACTION' AND event_type = ANY(%s) GROUP BY ticker")
 BASIS_ACTIONS_SQL = ('SELECT coalesce(ex_date, annotation_date)::text, event_type, ratio_old::float8, ratio_new::float8, '
@@ -300,12 +331,19 @@ BASIS_SIDES_SQL = ('SELECT (SELECT close::float8 FROM public."Price_Stock_Indone
 # EXEC-BROKER-PNL: the tickers with a price action whose ex date (annotation date without one) is in a range
 BASIS_SINCE_SQL = ("SELECT DISTINCT ticker FROM public.idx_event_annotation WHERE event_family = 'CORPORATE_ACTION' "
                    'AND event_type = ANY(%s) AND coalesce(ex_date, annotation_date) BETWEEN %s AND %s')
-BASIS_DAYS_SQL = ('SELECT b.trade_date::text, ((sum(b.buy_value) + sum(b.sell_value)) / '
-                  'nullif(100 * (sum(b.buy_lots) + sum(b.sell_lots)), 0))::float8, p.high::float8, p.low::float8, p.close::float8 '
-                  'FROM public."Feature_05_Foreign_Domestic_Broker_Detail" b JOIN public."Price_Stock_Indonesia_IDX" p '
-                  "ON p.ticker = b.ticker AND p.timeframe = 'Daily' AND p.is_final AND p.date = b.trade_date "
-                  "WHERE b.ticker = %s AND b.market_board = 'Regular' AND b.trade_date BETWEEN %s AND %s "
-                  'GROUP BY b.trade_date, p.high, p.low, p.close ORDER BY 1')
+# The Regular board's broker VWAP and the final daily bar of each broker session of one ticker from lo to hi (parameters
+# ticker, lo, hi). Check C1207 (B01): the range is read through the primary key (ticker, trade_date, ...) by a row
+# comparison; the plain `ticker = %s AND trade_date BETWEEN` form was planned on the trade_date index with the ticker as a
+# filter, which reads every stock's rows of each date (dev 2026-12-07: estimated cost 62,800 for PBSA's 42 days; the row
+# form BBRI over two years: 43,719 rows, 3,338 buffers, 36 ms). Same sums and division as before.
+BASIS_DAYS_SQL = ('SELECT b.d::text, (b.v / nullif(100 * b.l, 0))::float8, p.high::float8, p.low::float8, p.close::float8 '
+                  'FROM (VALUES (%s::text, %s::date, %s::date)) AS k(t, lo, hi) '
+                  'CROSS JOIN LATERAL (SELECT f.trade_date AS d, sum(f.buy_value) + sum(f.sell_value) AS v, '
+                  'sum(f.buy_lots) + sum(f.sell_lots) AS l FROM public."Feature_05_Foreign_Domestic_Broker_Detail" AS f '
+                  "WHERE (f.ticker, f.trade_date) BETWEEN (k.t, k.lo) AND (k.t, k.hi) AND f.ticker = k.t AND f.market_board = 'Regular' "
+                  'GROUP BY f.trade_date) AS b '
+                  'JOIN public."Price_Stock_Indonesia_IDX" AS p '
+                  "ON p.ticker = k.t AND p.timeframe = 'Daily' AND p.is_final AND p.date = b.d ORDER BY 1")
 
 
 def terms_factor(typ, old, new, price, cum_close=None, later=1.0, cum_vwap=None):
@@ -367,24 +405,85 @@ def price_check_side(typ, old, new, exercise, before, on_ex):
     return 'raw' if abs(math.log(jump) - math.log(f)) < abs(math.log(jump)) else 'adjusted'
 
 
+def step_search_from(ex, previous):
+    """The first date broker_step reads for an action dated `ex` whose previous price action of the ticker is dated
+    `previous` (None: none): that date (the sessions from it on are on its new basis), at most BASIS_STEP_DAYS before ex."""
+    floor = (dt.date.fromisoformat(ex) - dt.timedelta(days=BASIS_STEP_DAYS)).isoformat()
+    return max(floor, previous) if previous else floor
+
+
+def broker_step(span, ex, factor):
+    """Check C1207 (B01): the session the broker lots change basis on for an action of `factor` (its lot factor, the terms
+    of a split, reverse split or bonus share) dated `ex`, from its sessions `span` [(date, vwap, close)] in date order
+    (step_search_from through `decided`). Each session's VWAP / close is read against the level of the sessions from the
+    ex date (their median, the basis of every row traded after the action: 1 unless a later action's lots are not
+    restated) on the old basis (level x factor) or the new one (the level); the step is the session that splits them
+    with the least total log distance, the sessions before it read on the old basis and the rest on the new one. A step
+    counts when it is before the ex date's first session, at least BASIS_STEP_SHARE of the sessions on each side of it
+    (to the ex date) are nearer their own side, and the window rule of the ex date holds at it: BASIS_MIN_SESSIONS
+    sessions within BASIS_WINDOW_DAYS on each side and the jump of their medians within BASIS_TOLERANCE of `factor` and
+    nearer to it than to 1. -> (the step's date, the observed jump, sessions before, sessions from) or
+    None (no step before the ex date: the window rule of the ex date decides alone). A factor under BASIS_PRICE_MIN is
+    not read session by session (its jump is within a session's own spread)."""
+    num = lambda x: isinstance(x, (int, float)) and math.isfinite(x) and x > 0
+    if not num(factor) or abs(math.log(factor)) < math.log1p(BASIS_PRICE_MIN):
+        return None
+    span = [(d, v, c) for d, v, c in span if num(v) and num(c)]
+    at = next((i for i, x in enumerate(span) if x[0] >= ex), len(span))
+    after = [v / c for _, v, c in span[at:]]
+    if at < BASIS_MIN_SESSIONS or len(after) < BASIS_MIN_SESSIONS:
+        return None
+    level, lf = math.log(statistics.median(after)), math.log(factor)
+    old = [abs(math.log(v / c) - level - lf) for _, v, c in span]
+    new = [abs(math.log(v / c) - level) for _, v, c in span]
+    # the cost of a step at k (sessions before k old, from k new), k from 0 (none old) to `at` (the ex date): the least
+    cost = sum(new)
+    best, k = cost, 0
+    for i in range(at):
+        cost += old[i] - new[i]
+        if cost < best:
+            best, k = cost, i + 1
+    if not 0 < k < at:
+        return None
+    if (sum(old[i] < new[i] for i in range(k)) < BASIS_STEP_SHARE * k
+            or sum(new[i] <= old[i] for i in range(k, at)) < BASIS_STEP_SHARE * (at - k)):
+        return None
+    step = dt.date.fromisoformat(span[k][0])
+    lo = (step - dt.timedelta(days=BASIS_WINDOW_DAYS)).isoformat()
+    hi = (step + dt.timedelta(days=BASIS_WINDOW_DAYS)).isoformat()
+    pre = [v / c for d, v, c in span[:k] if d >= lo]
+    post = [v / c for d, v, c in span[k:] if d <= hi]
+    if len(pre) < BASIS_MIN_SESSIONS or len(post) < BASIS_MIN_SESSIONS:
+        return None
+    observed = statistics.median(pre) / statistics.median(post)
+    to_terms = abs(math.log(observed / factor))
+    if not (to_terms <= math.log1p(BASIS_TOLERANCE) and to_terms < abs(math.log(observed))):
+        return None
+    return span[k][0], observed, len(pre), len(post)
+
+
 def broker_basis(actions, days, through, sides=None):
     """The basis rows (BASIS_COLUMNS) of a ticker's price actions [(ex, type, old, new, price[, no_ex])] (no_ex: the
     action has no ex date and `ex` is its annotation date: unresolved, not measured) from its sessions
-    [(date, vwap, high, low, close)] around them; `through` is the last broker date. An action after `through` has no
+    [(date, vwap, high, low, close)] around them (for an action of BASIS_STEP_TYPES from step_search_from on);
+    `through` is the last broker date. An action after `through` has no
     broker row it could restate and is left out. The actions are measured newest first, so each rights issue's terms
     factor reads the price factors of the actions after it (terms_factor `later`): an action's price factor is its factor
     when the prices carry it (terms, or same with an adjusted close), 1 when the close was not reloaded (raw), unknown
-    otherwise (the older rights issues then take the VWAP form)."""
+    otherwise (the older rights issues then take the VWAP form). Check C1207 (B01): a decided action of BASIS_STEP_TYPES
+    whose broker lots change basis on a session before its ex date (broker_step) gets a second row keyed on that session
+    (status terms, the action's factor and decided date, `step_of` its ex date) and its own row reads `same`."""
     if not through:
         return []
     end = dt.date.fromisoformat(through)
     num = lambda x: isinstance(x, (int, float)) and math.isfinite(x) and x > 0
     rnd = lambda x: None if x is None else float(f'{x:.10g}')
     out, later = [], 1.0
+    dated = sorted(a[0] for a in actions)
     for ex, typ, old, new, price, *rest in sorted((a for a in actions if a[0] <= through), key=lambda a: a[0], reverse=True):
         decided = (dt.date.fromisoformat(ex) + dt.timedelta(days=BASIS_WINDOW_DAYS)).isoformat()
         if rest and rest[0]:
-            out.append([ex, typ, 1.0, 'unresolved', None, None, None, 0, 0, decided])
+            out.append([ex, typ, 1.0, 'unresolved', None, None, None, 0, 0, decided, None])
             later = None                                    # its price factor is unknown: older ones take the VWAP form
             continue
         lo = (dt.date.fromisoformat(ex) - dt.timedelta(days=BASIS_WINDOW_DAYS)).isoformat()
@@ -411,12 +510,38 @@ def broker_basis(actions, days, through, sides=None):
             side = price_check_side(typ, old, new, price, *sides[ex])
         elif pre and post:
             side = price_check_side(typ, old, new, price, pre[-1][2], post[0][2])
+        # Check C1207 (B01): the broker lots may change basis on a session before the ex date (a range downloaded again
+        # after the action); the sessions from the previous action's ex date on are read, through `decided` only
+        step = None
+        if status != 'pending' and typ in BASIS_STEP_TYPES:
+            first = step_search_from(ex, next((d for d in reversed(dated) if d < ex), None))
+            step = broker_step([(d, v, c) for d, v, h, l, c in days if first <= d <= decided], ex, own)
+        if step:
+            # one basis across the ex date: the sessions before it from the step on against the sessions from it
+            pre = [x for x in pre if x[0] >= step[0]]
+            observed = (statistics.median(v / c for _, v, c in pre) / statistics.median(v / c for _, v, c in post)
+                        if pre and post else None)
+            status = 'same'
+            out.append([step[0], typ, rnd(terms), 'terms', None, rnd(terms), rnd(step[1]), step[2], step[3], decided, ex])
         factor = terms if status == 'terms' else 1.0
         # the price factor of this action, for the older ones' scale
         carried = terms if status == 'terms' or (status == 'same' and side == 'adjusted') else 1.0 if side == 'raw' else None
         later = None if later is None or carried is None else later * carried
-        out.append([ex, typ, rnd(factor), status, side, rnd(terms), rnd(observed), len(pre), len(post), decided])
+        out.append([ex, typ, rnd(factor), status, side, rnd(terms), rnd(observed), len(pre), len(post), decided, None])
     return sorted(out, key=lambda r: r[0])
+
+
+def basis_short(rows):
+    """The [ex, type, factor, status] form of broker basis rows (BASIS_COLUMNS) that run_basis carries and
+    published_basis returns, with `step_of` as a fifth element on a broker step row (check C1207 B01); rows already in
+    that form are kept as they are."""
+    return [list(r[:4]) + ([of] if (of := basis_step_of(r)) else []) for r in rows]
+
+
+def basis_step_of(row):
+    """A basis row's `step_of` in either form (BASIS_COLUMNS, or basis_short's): the ex date of the action whose broker
+    step it is, None on an action's own row (and on every row of a block written before the column)."""
+    return row[10] if len(row) > 10 else row[4] if len(row) == 5 else None
 
 
 def basis_digest(rows):
@@ -436,9 +561,13 @@ def basis_block(rows):
                                  'undecided on every date before it',
                       'price': 'adjusted (the close carries the action) or raw (not reloaded after it); null: too small to tell',
                       'terms': 'the factor of the terms', 'observed': 'median VWAP/close before ex over after',
-                      'pre': 'sessions before ex measured', 'post': 'sessions from ex measured'},
+                      'pre': 'sessions before ex measured', 'post': 'sessions from ex measured',
+                      'step_of': 'null on an action\'s own row. On a broker step row, the ex date of the action whose '
+                                 'broker lots change basis on another session than its ex date (a range downloaded again '
+                                 'after it): `ex` is then that session (the first on the new basis), the row is terms with '
+                                 'the action\'s factor and decided date, and the action\'s own row reads same'},
             'rule': {'window_days': BASIS_WINDOW_DAYS, 'min_sessions': BASIS_MIN_SESSIONS, 'tolerance': BASIS_TOLERANCE,
-                     'price_min': BASIS_PRICE_MIN}}
+                     'price_min': BASIS_PRICE_MIN, 'step_days': BASIS_STEP_DAYS, 'step_share': BASIS_STEP_SHARE}}
 # EXEC-TERMINAL-FRESH (user 2026-10-27): final daily price sessions that have no broker data yet
 BEHIND_SQL = ('SELECT count(DISTINCT date) FROM public."Price_Stock_Indonesia_IDX" '
               "WHERE timeframe = 'Daily' AND is_final AND date > %s")
@@ -550,7 +679,12 @@ ACTION_COLUMNS = ['t', 'd', 'type', 'ratio_old', 'ratio_new', 'amount_per_share'
 # columns they read; R2: the screener-worker marks every such action of a file without it). action_basis_column fills it;
 # verify checks it against its rule, the other columns against SQL as before.
 ACTION_BASIS_COLUMN = 'basis'
-XSECTION_ACTION_COLUMNS = ACTION_COLUMNS + [ACTION_BASIS_COLUMN]
+# Check C1207 (B01): the additive column `basis_step` after it, the session a price action's broker lots change basis on
+# when that is not its ex date (broker_basis's step row, publisher.py broker_step) and it is in the Screener's broker
+# window; action_step_column fills it, the Screener marks a Flow value that reads the lots across it as it does across an
+# ex date (universe.ts flowBasisDates)
+ACTION_STEP_COLUMN = 'basis_step'
+XSECTION_ACTION_COLUMNS = ACTION_COLUMNS + [ACTION_BASIS_COLUMN, ACTION_STEP_COLUMN]
 # broker_basis's statuses, worst first: an action listed twice (two event keys) takes the worst of its rows' statuses
 ACTION_BASIS_STATUSES = ('unresolved', 'pending', 'terms', 'same')
 PRICE_XSECTION_COLUMNS = ['t', 'd', 'o', 'h', 'l', 'c', 'v']
@@ -558,13 +692,13 @@ PRICE_XSECTION_COLUMNS = ['t', 'd', 'o', 'h', 'l', 'c', 'v']
 # have their own rule: BROKER_DAYS_MAINTAINED_BY; the intraday files theirs: INTRADAY_XSECTION_REBUILT_BY)
 XSECTION_REBUILT_BY = {'price': ('daily', 'backfill', 'packs'), 'actions': ('daily', 'backfill', 'packs', 'events')}
 
-# ---- EXEC-MULTI-TIMEFRAME F1 (user go 2026-12-07 "A - jalankan"; UD151 A, UD150 B): intraday cross-sectional files -----
+# ---- EXEC-MULTI-TIMEFRAME F1 (user go 2026-12-07 "A - jalankan"; UD176 A, UD175 B): intraday cross-sectional files -----
 # One file per intraday timeframe the database has (INTRADAY_TIMEFRAMES_SQL with bars per year, as the per-ticker intraday
 # files), `intraday-{tf}`: the newest INTRADAY_XSECTION_BARS bars of every published ticker (the `kind` filter of the
 # `price` file), for the Screener's intraday screens. The name is terminal-api's XSECTION_NAME and its timeframe the
 # /bundle `timeframe` pattern.
 INTRADAY_XSECTION_NAME = re.compile(r'intraday-([0-9]{1,3}[mh])')
-# UD151 A, the window: the Screener's longest default lookback (252 bars) plus its longest `within` (130) plus the
+# UD176 A, the window: the Screener's longest default lookback (252 bars) plus its longest `within` (130) plus the
 # warm-up of an exponential average over that length, with margin (the Screener's intraday screens, a later phase, are
 # to check that their needs fit; the file carries the value as `window_bars`).
 # A window, not the whole history: on dev 2026-12-07 the tables hold 5m 5.1 M, 15m 4.6 M, 1h 4.5 M and 4h 2.2 M rows,
@@ -734,7 +868,8 @@ HEALTH_SOURCE = 'Terminal_Publisher_Health'
 # the step a failed put belongs to, by its key's first part (a failed run's alert names it)
 PUT_STEPS = {'price': 'files', 'yield': 'files', 'broker': 'files', 'events': 'files', 'pack': 'packs', 'intraday': 'intraday', 'xsection': 'xsection',
              'manifest': 'manifests', 'logo': 'refs', 'ref': 'refs', 'radar': 'radar', 'overview': 'overview',
-             'watchlist': 'watchlist', 'sector': 'sector', 'corp_actions': 'corp_actions', 'broker_pnl': 'broker_pnl'}
+             'watchlist': 'watchlist', 'sector': 'sector', 'corp_actions': 'corp_actions', 'broker_pnl': 'broker_pnl',
+             'leaderboard': 'leaderboard'}
 # cleanup_baseline gives up after this long and the run publishes without a cleanup (one hung listing page must not
 # hold the publication; the two listings take about 2 s on dev)
 BASELINE_SECONDS = 60
@@ -1089,9 +1224,9 @@ def intraday_xsection_entry(t, rows, daily, tz):
 
 
 def intraday_xsection_doc(tf, meta, columns, tickers, sessions):
-    """EXEC-MULTI-TIMEFRAME F1 (UD151 A): the `intraday-{tf}` file, the newest INTRADAY_XSECTION_BARS bars of every
+    """EXEC-MULTI-TIMEFRAME F1 (UD176 A): the `intraday-{tf}` file, the newest INTRADAY_XSECTION_BARS bars of every
     published ticker that has bars of the timeframe. `meta`: timezone, utc_offset_seconds (of the newest bar, as the
-    per-ticker manifest computes it) and bars_per_year (intraday_bars_per_year at publish time; UD150 B: it shifts, a
+    per-ticker manifest computes it) and bars_per_year (intraday_bars_per_year at publish time; UD175 B: it shifts, a
     reader records the value it used). Columns t,ts,o,h,l,c,v ordered by ticker (code point order), then ts ascending,
     strictly increasing within a ticker; `tickers` one entry per ticker in file order (intraday_xsection_entry);
     `sessions` the dates inside the file's span whose quality status is a failure (`incomplete`) or BEFORE_DEPTH."""
@@ -1111,7 +1246,7 @@ def intraday_xsection_doc(tf, meta, columns, tickers, sessions):
                       'window_bars': 'the newest window_bars bars of each ticker (fewer when it has fewer): cumulative '
                                      'indicators start at the window',
                       'bars_per_year': 'public.intraday_bars_per_year at publish time (252 x the mean IHSG bars of the '
-                                       'COMPLETE sessions); it shifts as sessions are added (UD150 B)',
+                                       'COMPLETE sessions); it shifts as sessions are added (UD175 B)',
                       'tickers': '[{t, first, last, rows, last_session, daily_last_session, lagging}] in file order: '
                                  'first and last the ts of the ticker\'s first and last bar here, last_session the '
                                  'session of its last bar, daily_last_session the newest session it traded in the daily '
@@ -1165,8 +1300,23 @@ def action_basis_column(rows, first, through, basis_of):
         if typ not in PRICE_ACTION_TYPES or not first or not through or not (first <= d <= through):
             out.append(None)
             continue
-        found = {r[3] for r in basis_of(t) if r[0] == d and r[1] == typ}
+        found = {r[3] for r in basis_of(t) if r[0] == d and r[1] == typ and not basis_step_of(r)}   # an action's own rows
         out.append(next((x for x in ACTION_BASIS_STATUSES if x in found), None))
+    return out
+
+
+def action_step_column(rows, first, through, basis_of):
+    """Check C1207 (B01): the `basis_step` value of each `actions` row: for a price action whose ex date is in the
+    Screener's broker window (first through through, as action_basis_column), the date of its broker step row in
+    `basis_of(ticker)` (the row whose step_of is the action's ex date, of its type: the session its broker lots change basis
+    on, before the ex date) when that date is in the window too; None for every other row."""
+    out = []
+    for t, d, typ, *_ in rows:
+        if typ not in PRICE_ACTION_TYPES or not first or not through or not (first <= d <= through):
+            out.append(None)
+            continue
+        steps = sorted(r[0] for r in basis_of(t) if basis_step_of(r) == d and r[1] == typ and first <= r[0] <= through)
+        out.append(steps[-1] if steps else None)
     return out
 
 
@@ -1188,34 +1338,56 @@ def action_basis_problems(doc, events_basis=None):
         for k, (t, d, typ, x) in enumerate(zip(doc.get('t', []), doc.get('d', []), types, b)):
             if x is None:
                 continue
-            found = {r[3] for r in events_basis(t) if r[0] == d and r[1] == typ}
+            found = {r[3] for r in events_basis(t) if r[0] == d and r[1] == typ and not basis_step_of(r)}
             want = next((s for s in ACTION_BASIS_STATUSES if s in found), None)
             if want != x:
                 out.append(f'basis of row {k + 1} ({t} {d} {typ}) is {x!r}, its events file says {want!r}')
                 if len(out) >= 10:
                     break
+    # check C1207 (B01): `basis_step`, when the file has it: a date or None, None on every row that is not a price action,
+    # and with `events_basis` a step row of that action in its events file
+    if ACTION_STEP_COLUMN in doc.get('columns', []):
+        st = doc.get(ACTION_STEP_COLUMN)
+        if not isinstance(st, list) or len(st) != len(types):
+            return out + ['the basis_step column does not hold one value per row']
+        for k, (t, d, typ, x) in enumerate(zip(doc.get('t', []), doc.get('d', []), types, st)):
+            if x is None:
+                continue
+            if not (isinstance(x, str) and re.fullmatch(r'\d{4}-\d{2}-\d{2}', x) and x < d and typ in PRICE_ACTION_TYPES):
+                out.append(f'basis_step of row {k + 1} is {x!r} for a {typ} dated {d}')
+            elif events_basis is not None and not any(r[0] == x and r[1] == typ and basis_step_of(r) == d for r in events_basis(t)):
+                out.append(f'basis_step of row {k + 1} ({t} {d} {typ}) is {x!r}, its events file has no such step row')
+            if len(out) >= 10:
+                break
     return out
 
 
+def block_basis_rows(b):
+    """The rows of a published events file's basis block in basis_short's form ([ex, type, factor, status], `step_of` a
+    fifth element on a broker step row); None when it is no such block."""
+    if not (isinstance(b, dict) and all(isinstance(b.get(c), list) for c in ('ex', 'type', 'factor', 'status'))):
+        return None
+    of = b.get('step_of') if isinstance(b.get('step_of'), list) and len(b['step_of']) == len(b['ex']) else [None] * len(b['ex'])
+    return [list(r[:4]) + ([r[4]] if r[4] else []) for r in zip(b['ex'], b['type'], b['factor'], b['status'], of)]
+
+
 def events_basis_rows(bucket, ticker):
-    """The basis rows the ticker's published events file holds ([ex, type, factor, status]; [] without a file or a block)."""
+    """The basis rows the ticker's published events file holds (block_basis_rows; [] without a file or a block)."""
     m = bucket.get_json(f'manifest/{ticker}.json') or {}
     key = m.get('datasets', {}).get('events', {}).get('files', {}).get('all', {}).get('key')
-    b = ((key and bucket.get_json(key[len(PREFIX) + 1:])) or {}).get('basis')
-    if not (isinstance(b, dict) and all(isinstance(b.get(c), list) for c in ('ex', 'type', 'factor', 'status'))):
-        return []
-    return [list(r) for r in zip(b['ex'], b['type'], b['factor'], b['status'])]
+    return block_basis_rows(((key and bucket.get_json(key[len(PREFIX) + 1:])) or {}).get('basis')) or []
 
 
-def xsection_actions_doc(rows, basis=None):
+def xsection_actions_doc(rows, basis=None, steps=None):
     """The `actions` xsection file: the corporate actions the screener reads on their ex dates (P4 price breaks; cash
     dividends for Phase 2), from the first published price year on, future ex dates included. Readers apply their own
     rules and windows (the price-break rule's ADJUSTED_HISTORY_BOUNDARY lives in the backtest core, engine.ts).
-    EXEC-PRICE-DISTORTION D-5: `basis` (action_basis_column) is the additive last column; None everywhere when not
-    given."""
+    EXEC-PRICE-DISTORTION D-5: `basis` (action_basis_column) is an additive column after ACTION_COLUMNS, and check C1207
+    (B01) `basis_step` (action_step_column) the last; None everywhere when not given."""
     basis = [None] * len(rows) if basis is None else list(basis)
-    if len(basis) != len(rows):
-        raise ValueError('xsection_actions_doc: one basis value per row')
+    steps = [None] * len(rows) if steps is None else list(steps)
+    if len(basis) != len(rows) or len(steps) != len(rows):
+        raise ValueError('xsection_actions_doc: one basis and one basis_step value per row')
     return {'schema_version': SCHEMA_VERSION, 'dataset': 'xsection', 'name': 'actions',
             'units': {'ratio_old': 'shares', 'ratio_new': 'shares', 'amount_per_share': 'currency per share'},
             'means': {'d': 'ex date (idx_event_annotation annotation_date, role EX_DATE)',
@@ -1232,8 +1404,13 @@ def xsection_actions_doc(rows, basis=None):
                                'before it do not), same (one basis), pending (its window after ex is not complete yet), '
                                'unresolved (neither); null on every other row (cash dividends, actions outside that '
                                'window); a reader marks a Flow value that reads the lots across a status other than same',
+                      'basis_step': 'the session a price action\'s broker lots change basis on when that is not its ex '
+                                    'date (a broker range downloaded again after a split or bonus share: the lots before it '
+                                    'on the old basis), when it is in the same window; null on every other row; a reader '
+                                    'marks a Flow value that reads the lots across it',
                       'null': "not in the source; the source's 0 (Stockbit's unknown) is published as null"},
-            'columns': XSECTION_ACTION_COLUMNS, **columnar(rows, ACTION_COLUMNS), ACTION_BASIS_COLUMN: basis}
+            'columns': XSECTION_ACTION_COLUMNS, **columnar(rows, ACTION_COLUMNS), ACTION_BASIS_COLUMN: basis,
+            ACTION_STEP_COLUMN: steps}
 
 
 def read_actions(conn, kind, first_year):
@@ -1415,18 +1592,23 @@ def broker_pnl_entries(raw):
     return page_entries(raw, 'broker_pnl')
 
 
+def leaderboard_entries(raw):
+    return page_entries(raw, 'leaderboard')
+
+
 # The EDGE pages whose files the publisher builds from the database (one mechanism, publish_page): family -> module.
 # A module gives MAINTAINED_BY, UNAVAILABLE, available(conn), busy(conn), stamp(conn) and files(conn, names, lists,
 # stream, carry, previous, present) -> (files, kept names, carry).
 PAGES = {'radar': radar, 'overview': overview, 'watchlist': watchlist, 'sector': sector, 'corp_actions': corp_actions,
-         'broker_pnl': broker_pnl}
+         'broker_pnl': broker_pnl, 'leaderboard': leaderboard}   # leaderboard after overview: it reads overview-stocks
 OVERVIEW_KEY = indexed_key('overview')
 WATCHLIST_KEY = indexed_key('watchlist')
 SECTOR_KEY = indexed_key('sector')             # EXEC-SECTOR-ANALYSIS (user go 2026-11-26)
 CORP_ACTIONS_KEY = indexed_key('corp_actions')  # EXEC-CORP-ACTION (user go 2026-11-30)
 BROKER_PNL_KEY = indexed_key('broker_pnl')      # EXEC-BROKER-PNL (user go 2026-12-05)
+LEADERBOARD_KEY = indexed_key('leaderboard')    # EXEC-LEADERBOARD (user go 2026-12-07)
 PAGE_KEYS = {'radar': RADAR_KEY, 'overview': OVERVIEW_KEY, 'watchlist': WATCHLIST_KEY, 'sector': SECTOR_KEY,
-             'corp_actions': CORP_ACTIONS_KEY, 'broker_pnl': BROKER_PNL_KEY}
+             'corp_actions': CORP_ACTIONS_KEY, 'broker_pnl': BROKER_PNL_KEY, 'leaderboard': LEADERBOARD_KEY}
 
 
 # The families whose objects a state.json index names instead of a manifest: family -> (state.json field, key pattern,
@@ -1436,7 +1618,8 @@ INDEXED = {'xsection': ('xsection', XSECTION_KEY, xsection_entries), 'ref': ('re
            'watchlist': ('watchlist', WATCHLIST_KEY, watchlist_entries),
            'sector': ('sector', SECTOR_KEY, sector_entries),
            'corp_actions': ('corp_actions', CORP_ACTIONS_KEY, corp_actions_entries),
-           'broker_pnl': ('broker_pnl', BROKER_PNL_KEY, broker_pnl_entries)}
+           'broker_pnl': ('broker_pnl', BROKER_PNL_KEY, broker_pnl_entries),
+           'leaderboard': ('leaderboard', LEADERBOARD_KEY, leaderboard_entries)}
 # the modes that rebuild a page's files are the module's MAINTAINED_BY (radar.py, overview.py); every other mode
 # carries its index forward unchanged
 
@@ -1919,14 +2102,18 @@ class Publisher:
         # BROKER_DAYS_FROM for the Broker P&L; the screener-worker reads only these, broker.ts brokerWindow)
         days = sorted(m.group(1) for n in (previous or {}) if (m := BROKER_DAY_NAME.fullmatch(n)))[-BROKER_DAY_SESSIONS:]
         first = days[0] if days else ((self.broker_days_window()[-BROKER_DAY_SESSIONS:] or [None])[0] if self.basis_through else None)
-        before, read = set(self.basis_cache), []
-        basis = action_basis_column(rows, first, self.basis_through, lambda t: self.published_basis(t, read))
-        return xsection_actions_doc(rows, basis), len(rows), events_through, {
+        before, read, held = set(self.basis_cache), [], {}
+        of = lambda t: held[t] if t in held else held.setdefault(t, self.published_basis(t, read))   # noqa: E731
+        basis = action_basis_column(rows, first, self.basis_through, of)
+        steps = action_step_column(rows, first, self.basis_through, of)
+        return xsection_actions_doc(rows, basis, steps), len(rows), events_through, {
             'outside_universe': outside, 'basis_window': [first, self.basis_through], 'basis_rows': sum(b is not None for b in basis),
+            'basis_steps': sum(x is not None for x in steps),
             'basis_from_events_file': len(read), 'basis_measured_here': len(set(self.basis_cache) - before)}
 
     def published_basis(self, ticker, read=None):
-        """The broker basis rows the ticker's events file holds after this run, as [ex, type, factor, status]: this run's
+        """The broker basis rows the ticker's events file holds after this run, as [ex, type, factor, status] (`step_of` a
+        fifth element on a broker step row, block_basis_rows; the full rows when measured this run): this run's
         measurement when it made one (basis_cache: the events files it published, changed_events), else the basis block
         of the events file the manifest names (Stage C2, user 2026-11-16 "A": an action is decided once and an old one is
         not measured again on its own), else measured now (basis_of: a ticker whose events file has no basis block yet).
@@ -1934,11 +2121,11 @@ class Publisher:
         if ticker in self.basis_cache:
             return self.basis_cache[ticker]
         key = self.manifest(ticker)['datasets'].get('events', {}).get('files', {}).get('all', {}).get('key')
-        b = ((key and self.bucket.get_json(key[len(PREFIX) + 1:])) or {}).get('basis')
-        if isinstance(b, dict) and all(isinstance(b.get(c), list) for c in ('ex', 'type', 'factor', 'status')):
+        rows = block_basis_rows(((key and self.bucket.get_json(key[len(PREFIX) + 1:])) or {}).get('basis'))
+        if rows is not None:
             if read is not None:
                 read.append(ticker)
-            return [list(r) for r in zip(b['ex'], b['type'], b['factor'], b['status'])]
+            return rows
         return self.basis_of(ticker)
 
     def publish_xsection(self, name, kind, through, touched, previous, present, intraday=None):
@@ -2247,6 +2434,14 @@ class Publisher:
             if getattr(mod, 'USES_BASIS', False):
                 basis, basis_carry = self.run_basis(mod.BASIS_SINCE, None if mode == family else (page['carry'] or {}).get('basis'))
                 kw = {'basis': basis}
+            # EXEC-LEADERBOARD: a module that reads another page's file (READS_PAGES: the Leaderboard's z-score reads
+            # overview-stocks) gets that family's index entry as this run left it (built earlier in PAGES order, or
+            # carried) and a reader of its decoded file
+            if getattr(mod, 'READS_PAGES', ()):
+                reads = set(mod.READS_PAGES)
+                kw['page_entry'] = lambda f, n: self.pages[f]['index'].get(n) if f in reads else None
+                kw['page_read'] = lambda f, n: (self.bucket.get_json(self.pages[f]['index'][n]['key'][len(PREFIX) + 1:])
+                                                if f in reads else None)
             now = mod.stamp(self.conn, **kw)
             # QA 2026-11-14: the index is carried only when it is whole: every entry of state.json was usable and every
             # object it names is in the bucket (else it is rebuilt, as an xsection file is put again)
@@ -2310,6 +2505,8 @@ class Publisher:
     corp_actions_failed = property(lambda self: self.pages['corp_actions']['failed'])
     broker_pnl = property(lambda self: self.pages['broker_pnl']['index'])
     broker_pnl_failed = property(lambda self: self.pages['broker_pnl']['failed'])
+    leaderboard = property(lambda self: self.pages['leaderboard']['index'])
+    leaderboard_failed = property(lambda self: self.pages['leaderboard']['failed'])
 
     def present_keys(self, family, previous):
         """The keys under `<family>/` of an indexed family (xsection, ref; one listing of that prefix; no cleanup runs
@@ -2893,11 +3090,14 @@ class Publisher:
         """The ticker's broker basis rows (broker_basis), measured once per run."""
         if ticker not in self.basis_cache:
             actions = self.conn.execute(BASIS_ACTIONS_SQL, (ticker, list(PRICE_ACTION_TYPES))).fetchall()
-            days = {}
-            for ex, *_ in actions:
+            days, dated = {}, sorted(a[0] for a in actions)
+            for ex, typ, *rest in actions:
                 if self.basis_through and ex <= self.basis_through:
                     d = dt.date.fromisoformat(ex)
                     lo, hi = (d - dt.timedelta(days=BASIS_WINDOW_DAYS)).isoformat(), (d + dt.timedelta(days=BASIS_WINDOW_DAYS)).isoformat()
+                    # check C1207 (B01): a decided split or bonus share is read back to its step search's first date
+                    if typ in BASIS_STEP_TYPES and hi <= self.basis_through and not (len(rest) > 3 and rest[3]):
+                        lo = min(lo, step_search_from(ex, next((x for x in reversed(dated) if x < ex), None)))
                     for row in self.conn.execute(BASIS_DAYS_SQL, (ticker, lo, hi)).fetchall():
                         days[row[0]] = row
             sides = {ex: tuple(self.conn.execute(BASIS_SIDES_SQL, (ticker, ex, ticker, ex)).fetchone())
@@ -2909,7 +3109,8 @@ class Publisher:
         """EXEC-BROKER-PNL (verification/broker_pnl/CONTRACT.md section 3): every broker basis decision this run holds for
         the price actions with an ex date from `since` through the broker date, [[ticker, ex, type, factor, status,
         decided], ...] in (ticker, ex, type) order, an action listed twice with its worst status (ACTION_BASIS_STATUSES, as
-        action_basis_column), decided = ex + BASIS_WINDOW_DAYS (None while pending); and the carry {ticker: {key, rows}}
+        action_basis_column), decided = ex + BASIS_WINDOW_DAYS (a broker step row's: its action's ex date, `step_of`, +
+        BASIS_WINDOW_DAYS; None while pending); and the carry {ticker: {key, rows}}
         for the next run. A ticker's rows are this run's measurement (basis_cache), else the carried rows while its
         manifest still names the same events file (no bucket read), else its events file's block (published_basis)."""
         if not self.basis_through:
@@ -2920,19 +3121,20 @@ class Publisher:
             key = self.manifest(t)['datasets'].get('events', {}).get('files', {}).get('all', {}).get('key')
             held = (carried or {}).get(t) or {}
             if t in self.basis_cache:
-                got = [list(r[:4]) for r in self.basis_cache[t]]
+                got = basis_short(self.basis_cache[t])
             elif key and held.get('key') == key and isinstance(held.get('rows'), list):
                 got = held['rows']
             else:
-                got = [list(r[:4]) for r in self.published_basis(t)]
+                got = basis_short(self.published_basis(t))
             carry[t] = {'key': key, 'rows': got}
-            for ex, typ, factor, status in got:
+            for ex, typ, factor, status, *of in got:
                 if not (since <= ex <= self.basis_through) or status not in ACTION_BASIS_STATUSES:
                     continue
                 k = (t, ex, typ)
                 if k in rows and ACTION_BASIS_STATUSES.index(rows[k][4]) <= ACTION_BASIS_STATUSES.index(status):
                     continue
-                decided = (dt.date.fromisoformat(ex) + dt.timedelta(days=BASIS_WINDOW_DAYS)).isoformat()
+                # a broker step row (check C1207 B01) holds from its action's decided date
+                decided = (dt.date.fromisoformat(of[0] if of and of[0] else ex) + dt.timedelta(days=BASIS_WINDOW_DAYS)).isoformat()
                 rows[k] = [t, ex, typ, float(factor) if status == 'terms' else 1.0, status,
                            None if status == 'pending' else decided]
         return [rows[k] for k in sorted(rows)], carry

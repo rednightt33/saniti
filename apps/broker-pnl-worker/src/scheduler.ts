@@ -41,8 +41,8 @@ export class Scheduler {
   /** Queue `run` in the owner's lane; Refused (429 busy) at once when the queue or the lane is full. */
   submit<T>(kind: Kind, owner: string, run: (s: Signal) => Promise<T>): Ticket<T> {
     const lane = this.lanes.get(owner) ?? [];
-    if (this.waiting >= this.l.queue) { this.stats.refused_busy++; throw busy(kind, BUSY_RETRY_S[kind], 'its queue is full') }
-    if (lane.length >= this.l.owner_queue) { this.stats.refused_busy++; throw busy(kind, BUSY_RETRY_S[kind], 'this account already has requests waiting') }
+    if (this.waiting >= this.l.queue) { this.stats.refused_busy++; throw busy(kind, BUSY_RETRY_S[kind], 'its queue is full', 'all') }
+    if (lane.length >= this.l.owner_queue) { this.stats.refused_busy++; throw busy(kind, BUSY_RETRY_S[kind], 'this account already has requests waiting', 'account') }
     const deadline = kind === 'custom' ? this.l.custom_deadline_ms : this.l.aggregate_deadline_ms;
     let job!: Job;
     const done = new Promise<T>((resolve, reject) => {

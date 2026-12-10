@@ -94,6 +94,16 @@ APPLIED_HEADER = 'x-terminal-capabilities-applied'
 # R1-1: terminal-api refusals about the owner headers edge-bff built itself: edge-bff's fault, never the page's
 OWN_HEADER_CODES = ('invalid_owner_headers', 'owner_not_allowed')
 REASON = re.compile(r'[a-z][a-z0-9_]{0,63}')
+# check C1207-C02 (AGENTS.md "Gates and evidence" (d)): a private worker's refusal the person can cause carries `say`, its
+# sentence for the person (apps/broker-pnl-worker/src/answers.ts). It reaches the page (details.reason and the message)
+# only when it is plain words: these characters (no markup, no quote, no path or field syntax), 8 to 300 of them, and no
+# word that names a part of the system. Anything else is dropped and the code stays the reason. terminal-api's prose never
+# reaches the page (its messages name internal routes): only a worker's answer is read for `say` (worker=True).
+SAID = re.compile(r"[A-Za-z0-9 .,:;()%'+-]{8,300}")
+SAID_DENIED = re.compile(r'\b(?:worker|railway|internal|https?|api|json|sql|postgres|publisher|terminal|snapshot|sha256)\b'
+                         r'|leaderboard-day', re.I)
+# check C1207-C01: a 429 of a computing gate (the worker's or terminal-api's queue, error `busy`) is not a plan limit
+BUSY, BUSY_LANES = 'busy', ('account', 'all')
 DATASET_IDS = DATASETS + (INTRADAY, REFERENCE)
 # GET /history/<name> reads the dataset of the same name
 HISTORY_DATASETS = ('price', 'broker')
@@ -370,13 +380,29 @@ def relayed(p, status, data, headers, where):
     return refused, None
 
 
-def refused_answer(status, data, headers, where):
-    """A non-2xx terminal-api answer as the Refusal the page gets (relayed)."""
+def said(data):
+    """The worker's sentence for the person (`say`) when it passes SAID and SAID_DENIED, else None."""
+    text = data.get('say') if isinstance(data, dict) else None
+    return text if isinstance(text, str) and SAID.fullmatch(text) and not SAID_DENIED.search(text) else None
+
+
+def refused_answer(status, data, headers, where, worker=False):
+    """A non-2xx terminal-api answer as the Refusal the page gets (relayed). worker: the answer is a private worker's
+    (the broker-pnl-worker), whose `say` (said) becomes the refusal's reason and message, its code then details.code
+    (check C1207-C02); never terminal-api's."""
     data = data if isinstance(data, dict) else {}
     code = data.get('error') if isinstance(data.get('error'), str) else None
     reason = {'reason': code} if code and REASON.fullmatch(code) else {}
+    sentence = said(data) if worker else None
+    if sentence is not None:
+        reason = {'reason': sentence, **({'code': code} if code and REASON.fullmatch(code) else {})}
     if (capability := answered_capability(status, data)) is not None:
         return capability_required(capability)
+    if status == 429 and code == BUSY:
+        # a full queue: the wait it names, whose requests fill it (details.lane), never "your plan's limit" (C1207-C01)
+        wait = _wait(data, headers)
+        lane = {'lane': data['lane']} if data.get('lane') in BUSY_LANES else {}
+        return Refusal(429, 'BUSY', {'retry_after_s': wait, **lane}, headers={'Retry-After': str(wait)})
     if status == 429:
         wait = _wait(data, headers)
         name = data.get('quota') if isinstance(data.get('quota'), str) and REASON.fullmatch(data['quota']) else None
@@ -385,11 +411,11 @@ def refused_answer(status, data, headers, where):
             details['allowed'] = data['limit']
         return Refusal(429, 'LIMIT_REACHED', details, headers={'Retry-After': str(wait)})
     if status == 404:
-        return Refusal(404, 'NOT_FOUND', reason)
+        return Refusal(404, 'NOT_FOUND', reason, message=sentence)
     if status == 400 and code not in OWN_HEADER_CODES:
         fields = [f['field'] for f in data.get('fields') or ()
                   if isinstance(f, dict) and isinstance(f.get('field'), str)]
-        return Refusal(400, 'INVALID_INPUT', {**reason, **({'fields': fields[:20]} if fields else {})})
+        return Refusal(400, 'INVALID_INPUT', {**reason, **({'fields': fields[:20]} if fields else {})}, message=sentence)
     # a 401 or 403 (terminal-api's own account, key or host rule), a 400 about edge-bff's own headers, a 5xx: nothing
     # the page or the person can fix, so never their sign-in or plan (CONTRACT.md section 3)
     logger.warning(json.dumps({'event': 'terminal_refused', 'status': status, 'code': code, 'where': where[:80]}))

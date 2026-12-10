@@ -3,6 +3,7 @@ import gzip
 import hashlib
 import importlib.util
 import json
+import math
 import re
 import sys
 from pathlib import Path
@@ -228,6 +229,9 @@ class FakeConn:
             return [(False,)]
         # EXEC-BROKER-PNL: its tables are absent here too (tests/test_broker_pnl.py answers its statements)
         if sql == pub.broker_pnl.PROBE_SQL:
+            return [(False,)]
+        # EXEC-LEADERBOARD: its size function is absent here too (tests/test_leaderboard.py answers its statements)
+        if sql == pub.leaderboard.PROBE_SQL:
             return [(False,)]
         if sql == pub.STOCK_LISTS_SQL:
             if self.stock_lists is None:
@@ -888,7 +892,7 @@ def test_xsection_files_are_deterministic_and_never_rewritten():
 def test_the_actions_file_holds_share_count_changes_and_cash_dividends_on_their_ex_dates():
     p, _, bucket = run('backfill')
     entry, doc = xsection(bucket, 'actions')
-    assert doc['columns'] == pub.ACTION_COLUMNS + ['basis'] and entry['rows'] == 3
+    assert doc['columns'] == pub.ACTION_COLUMNS + ['basis', 'basis_step'] and entry['rows'] == 3
     # EXEC-PRICE-DISTORTION D-5: the split is after the broker date (2026-01-02 here), so no basis is measured for it
     assert doc['basis'] == [None, None, None] and 'basis' in doc['means']
     assert doc['t'] == ['BBCA'] * 3 and doc['d'] == ['2026-03-10', '2026-10-14', '2026-11-03']   # future ex date kept
@@ -1218,7 +1222,7 @@ def test_the_cleanup_lists_each_folder_and_the_indexed_files_their_prefix_only()
     assert prefixes[:4] == ['state.json', 'manifest/', 'xsection/', 'ref/'] and asked[0][1] == asked[1][1] == n
     assert prefixes[4:6] == ['manifest/', 'state.json']
     # EXEC-RADAR R5: the Radar's indexed family is swept like the others
-    assert sorted(prefixes[6:]) == ['broker/', 'broker_pnl/', 'corp_actions/', 'events/', 'overview/', 'pack/', 'price/', 'radar/', 'ref/', 'sector/', 'watchlist/', 'xsection/'] and '' not in prefixes
+    assert sorted(prefixes[6:]) == ['broker/', 'broker_pnl/', 'corp_actions/', 'events/', 'leaderboard/', 'overview/', 'pack/', 'price/', 'radar/', 'ref/', 'sector/', 'watchlist/', 'xsection/'] and '' not in prefixes
     assert all(at_put == len(bucket.puts) for _, at_put in asked[4:]) and bucket.puts[-1] == 'state.json'
 
 # ---- bucket retries (ERRORS M263; M253 on PR #41's branch) ----------------------------------------------------------
@@ -1788,7 +1792,7 @@ def test_the_cleanup_comes_after_state_json_so_a_slow_or_failed_listing_never_ho
     assert names.index('done') < names.index('replaced') < names.index('gc_failed')
     assert 'price/IHSG/2019.json.gz' in bucket.objects and bucket.modified['state.json'] == bucket.clock
     done = [e for e in out if e['event'] == 'done'][0]
-    assert set(done['phases']) == {'plan', 'files', 'packs', 'intraday', 'xsection', 'radar', 'overview', 'watchlist', 'sector', 'corp_actions', 'broker_pnl', 'manifests', 'refs', 'state'}
+    assert set(done['phases']) == {'plan', 'files', 'packs', 'intraday', 'xsection', 'radar', 'overview', 'watchlist', 'sector', 'corp_actions', 'broker_pnl', 'leaderboard', 'manifests', 'refs', 'state'}
 
 
 def test_after_the_run_a_ticker_whose_manifest_a_run_that_did_not_finish_wrote_keeps_its_objects(capsys):
@@ -3127,6 +3131,163 @@ def test_stage_c2_a_daily_run_measures_an_old_action_again_only_after_its_histor
     assert 'BBCA' in p3.basis_cache, 'a reloaded older year measures it again'
 
 
+def step_days(first, last, step, ratio_old, close=100.0, jitter=0.0):
+    """Weekday sessions from `first` through `last`: broker VWAP = ratio x close, ratio `ratio_old` before `step` and 1
+    from it (a broker range downloaded again after an action, on the new basis), a 2 % range around the close; `jitter`
+    moves each ratio by up to that share either way (deterministic), as a session's VWAP sits anywhere in its range."""
+    out, d, k = [], dt.date.fromisoformat(first), 0
+    while d.isoformat() <= last:
+        if d.weekday() < 5:
+            r = (ratio_old if d.isoformat() < step else 1.0) * (1 + jitter * math.sin(k * 2.399))
+            out.append((d.isoformat(), r * close, close * 1.01, close * 0.99, close))
+            k += 1
+        d += dt.timedelta(days=1)
+    return out
+
+
+def test_c1207_b01_a_broker_step_before_the_ex_date_is_found_in_the_data_and_written_as_a_row_of_its_own():
+    """Check C1207 (B01): PBSA's broker range was downloaded again after its 1:2 split from 2026-09-01, so the lots step
+    from the old basis to the new one 30 sessions before the ex date (2026-10-14) and the window of the ex date saw one
+    basis. Here the step is 41 days before the ex date: broker_basis finds it in the sessions themselves and writes it
+    as a terms row keyed on the step's session (step_of: the ex date), the action's own row reading same."""
+    split, through = ('2026-10-14', 'STOCK_SPLIT', 1.0, 2.0, None), '2026-11-20'
+    col = lambda row: dict(zip(pub.BASIS_COLUMNS, row))
+    days = step_days('2025-11-03', through, '2026-09-03', 2.0, jitter=0.015)
+    rows = [col(r) for r in pub.broker_basis([split], days, through)]
+    assert [(r['ex'], r['status'], r['factor'], r['step_of'], r['decided']) for r in rows] == [
+        ('2026-09-03', 'terms', 2.0, '2026-10-14', '2026-11-04'), ('2026-10-14', 'same', 1.0, None, '2026-11-04')]
+    step, own = rows
+    assert step['price'] is None and step['terms'] == 2.0 and abs(step['observed'] - 2.0) < 0.05 and step['pre'] >= 3
+    assert own['price'] == 'adjusted' and abs(own['observed'] - 1.0) < 0.03
+    # a reader that applies a terms row's factor to the dates before its ex puts every session on the close's basis
+    terms = [(r['ex'], r['factor']) for r in rows if r['status'] == 'terms']
+    for d, v, h, l, c in days:
+        f = math.prod(x for e, x in terms if e > d)
+        assert abs(v / f / c - 1) < 0.02, (d, v / f / c)
+    # the same split with the whole broker history restated (Stockbit after a full download): one row, same
+    [row] = pub.broker_basis([split], step_days('2025-11-03', through, '2025-11-03', 2.0, jitter=0.015), through)
+    assert (col(row)['status'], col(row)['step_of']) == ('same', None)
+    # no row restated (every broker row before the ex date on the old basis): terms at the ex date, as before
+    [row] = pub.broker_basis([split], step_days('2025-11-03', through, '2026-10-14', 2.0, jitter=0.015), through)
+    assert (col(row)['ex'], col(row)['status'], col(row)['factor'], col(row)['step_of']) == ('2026-10-14', 'terms', 2.0, None)
+    # a step three sessions before the ex date (inside its window, whose median still reads the old basis): its session
+    rows = [col(r) for r in pub.broker_basis([split], step_days('2025-11-03', through, '2026-10-09', 2.0, jitter=0.015), through)]
+    assert [(r['ex'], r['status'], r['step_of']) for r in rows] == [('2026-10-09', 'terms', '2026-10-14'), ('2026-10-14', 'same', None)]
+    # a reverse split and a bonus share of 1:1 are read the same way (factor 0.1 and 2)
+    for action, f in ((('2026-10-14', 'REVERSE_SPLIT', 10.0, 1.0, None), 0.1), (('2026-10-14', 'BONUS_SHARE', 1.0, 1.0, None), 2.0)):
+        rows = [col(r) for r in pub.broker_basis([action], step_days('2025-11-03', through, '2026-09-03', f, jitter=0.015), through)]
+        assert [(r['ex'], r['status'], r['factor']) for r in rows] == [('2026-09-03', 'terms', f), ('2026-10-14', 'same', 1.0)], action
+    # pending (its window after the ex date not complete): no step is looked for yet
+    [row] = pub.broker_basis([split], [x for x in days if x[0] <= '2026-10-20'], '2026-10-20')
+    assert (col(row)['status'], col(row)['step_of']) == ('pending', None)
+    # a bonus share of 5 % is not read session by session (its jump is within a session's spread): the window decides
+    small = ('2026-10-14', 'BONUS_SHARE', 20.0, 1.0, None)
+    [row] = pub.broker_basis([small], step_days('2025-11-03', through, '2026-09-03', 1.05), through)
+    assert (col(row)['status'], col(row)['step_of']) == ('same', None)
+    # a rights issue is never restated by Stockbit: no step is looked for, its window decides (unresolved here)
+    ri = ('2026-10-14', 'RIGHT_ISSUE', 1.0, 1.0, 100.0)
+    assert [col(r)['step_of'] for r in pub.broker_basis([ri], days, through)] == [None]
+    # the search starts at the previous action's ex date: a step before it is not this action's
+    older = ('2026-08-03', 'STOCK_DIVIDEND', 1000.0, 1.0, None)
+    rows = [col(r) for r in pub.broker_basis([older, split], step_days('2025-11-03', through, '2026-07-01', 2.0), through)]
+    assert [(r['ex'], r['step_of']) for r in rows] == [('2026-08-03', None), ('2026-10-14', None)]
+    # a few old sessions at the start of the search are not a step (PDPP 2022-11-11 on dev: 2 of 254)
+    noisy = step_days('2025-11-03', through, '2025-11-05', 1.1875)
+    assert [col(r)['step_of'] for r in pub.broker_basis([('2026-10-14', 'BONUS_SHARE', 16.0, 3.0, None)], noisy, through)] == [None]
+    # the step rows change the decision part of the stamp; the digest of every other ticker stays the same
+    assert pub.basis_digest(pub.broker_basis([split], days, through)) != pub.basis_digest(
+        pub.broker_basis([split], step_days('2025-11-03', through, '2025-11-03', 2.0, jitter=0.015), through))
+
+
+def test_c1207_b01_the_step_search_reads_back_to_the_previous_action_and_the_step_row_stays_out_of_the_action_columns():
+    """basis_of reads a decided split or bonus share back to step_search_from (the previous action's ex date, at most
+    BASIS_STEP_DAYS before), a rights issue only its window; the actions file, verify and run_basis read the action's own
+    row, and the step row reaches the readers of the decisions with its action's decided date."""
+    assert pub.step_search_from('2026-10-14', None) == '2024-10-14'
+    assert pub.step_search_from('2026-10-14', '2026-03-02') == '2026-03-02'
+    conn = FakeConn(PRICES, BROKERS, UNIVERSE, actions=[('BBCA', '2025-06-02', 'BONUS_SHARE', 1.0, 1.0, None, None, 'b1'),
+                                                        ('BBCA', '2026-02-02', 'RIGHT_ISSUE', 1.0, 1.0, 100.0, 'IDR', 'b2'),
+                                                        ('BBCA', '2026-10-14', 'STOCK_SPLIT', 1.0, 2.0, None, None, 'b3'),
+                                                        ('BBCA', '2026-11-20', 'STOCK_SPLIT', 1.0, 2.0, None, None, 'b4')])
+    p = pub.Publisher(conn, FakeBucket(), today=TODAY)
+    p.basis_through = '2026-11-13'
+    p.basis_of('BBCA')
+    asked = [prm[1:] for s, prm in conn.calls if s == pub.BASIS_DAYS_SQL]
+    assert asked == [('2023-06-03', '2025-06-23'), ('2026-01-12', '2026-02-23'), ('2026-02-02', '2026-11-04')], asked
+    # the rows a reader of the actions gets: the step row never stands for an action
+    rows = [['2026-09-03', 'STOCK_SPLIT', 2.0, 'terms', None, 2.0, 2.0, 15, 15, '2026-11-04', '2026-10-14'],
+            ['2026-10-14', 'STOCK_SPLIT', 1.0, 'same', 'adjusted', 2.0, 1.0, 15, 16, '2026-11-04', None]]
+    short = pub.basis_short(rows)
+    assert short == [['2026-09-03', 'STOCK_SPLIT', 2.0, 'terms', '2026-10-14'], ['2026-10-14', 'STOCK_SPLIT', 1.0, 'same']]
+    assert pub.basis_short(short) == short and [pub.basis_step_of(r) for r in rows + short] == ['2026-10-14', None] * 2
+    actions = [('AAAA', '2026-09-03', 'STOCK_SPLIT', 1.0, 2.0, None, None), ('AAAA', '2026-10-14', 'STOCK_SPLIT', 1.0, 2.0, None, None)]
+    for form in (rows, short):
+        assert pub.action_basis_column(actions, '2026-08-14', '2026-11-13', lambda t: form) == [None, 'same']
+    block = pub.basis_block(rows)
+    assert pub.block_basis_rows(block) == short
+    assert pub.block_basis_rows({k: v for k, v in block.items() if k != 'step_of'}) == [r[:4] for r in short]   # an older block
+    doc = pub.xsection_actions_doc(actions, ['terms', 'same'])
+    assert pub.action_basis_problems(doc, lambda t: short) == ["basis of row 1 (AAAA 2026-09-03 STOCK_SPLIT) is 'terms', its events file says None"]
+    assert pub.action_basis_problems(pub.xsection_actions_doc(actions, [None, 'same']), lambda t: short) == []
+    # the Screener's column: the action's step date when the step is in the broker window, else None
+    for form in (rows, short):
+        assert pub.action_step_column(actions, '2026-08-14', '2026-11-13', lambda t: form) == [None, '2026-09-03']
+        assert pub.action_step_column(actions, '2026-09-04', '2026-11-13', lambda t: form) == [None, None]   # before the window
+    ok = pub.xsection_actions_doc(actions, [None, 'same'], [None, '2026-09-03'])
+    assert pub.action_basis_problems(ok, lambda t: short) == [] and ok['basis_step'] == [None, '2026-09-03']
+    assert pub.action_basis_problems(ok, lambda t: [r[:4] for r in short]) == [
+        "basis_step of row 2 (AAAA 2026-10-14 STOCK_SPLIT) is '2026-09-03', its events file has no such step row"]
+    assert pub.action_basis_problems({**ok, 'basis_step': [None, '2026-10-20']}) == ["basis_step of row 2 is '2026-10-20' for a STOCK_SPLIT dated 2026-10-14"]
+    assert pub.action_basis_problems({**ok, 'basis_step': [None]}) == ['the basis_step column does not hold one value per row']
+    # run_basis: the step row with its action's decided date (carried in the short form, an older 4-element carry read too)
+    c2 = FakeConn(PRICES, BROKERS, UNIVERSE)
+    c2.execute = lambda sql, params=(): type('R', (), {'fetchall': lambda self: [('AAAA',), ('BBBB',)]})()
+    q = pub.Publisher(c2, FakeBucket(), today=TODAY)
+    q.basis_through, q.kind_of = '2026-11-13', lambda t: 'stock'
+    q.manifest = lambda t: {'datasets': {'events': {'files': {'all': {'key': f'v1/events/{t}/all.k.json.gz'}}}}}
+    q.basis_cache['AAAA'] = rows
+    got, carry = q.run_basis('2025-01-02', {'BBBB': {'key': 'v1/events/BBBB/all.k.json.gz', 'rows': [['2026-03-02', 'RIGHT_ISSUE', 1.5, 'terms']]}})
+    assert got == [['AAAA', '2026-09-03', 'STOCK_SPLIT', 2.0, 'terms', '2026-11-04'], ['AAAA', '2026-10-14', 'STOCK_SPLIT', 1.0, 'same', '2026-11-04'],
+                   ['BBBB', '2026-03-02', 'RIGHT_ISSUE', 1.5, 'terms', '2026-03-23']]
+    assert carry['AAAA']['rows'] == short
+
+
+def step_conn():
+    """BBCA with a 1:2 split on 2026-02-02 whose broker rows were downloaded again from 2026-01-05 (28 days before the
+    ex date, on the new basis, inside the Screener's broker window) and not before (on the old basis: VWAP twice the published close), and a Nego crossing on
+    2025-11-20 at the traded price 2x the close: the PBSA case of check C1207 (B01)."""
+    days = step_days('2025-09-01', '2026-03-20', '2026-01-05', 2.0, close=200.0, jitter=0.01)
+    prices = [('BBCA', d, c, h, l, c, 1000.0) for d, v, h, l, c in days] + [r for r in PRICES if r[0] == 'IHSG']
+    brokers = [('BBCA', d, 'AK', 'Foreign', 'Regular', v * 100 * 10, v * 100 * 10, 10.0, 10.0, False, 3, 3) for d, v, *_ in days]
+    brokers.append(('BBCA', '2025-11-20', 'CC', 'Domestic', 'Nego', 400.0 * 100 * 50, 400.0 * 100 * 50, 50.0, 50.0, False, 1, 1))
+    actions = [a for a in ACTIONS if a[1] != '2026-10-14'] + [('BBCA', '2026-02-02', 'STOCK_SPLIT', 1.0, 2.0, None, None, 'k9')]
+    return FakeConn(prices, brokers, UNIVERSE, actions=actions)
+
+
+def test_c1207_b01_the_events_file_the_actions_file_and_the_run_decisions_carry_the_step():
+    conn = step_conn()
+    p, _, bucket = run('backfill', conn)
+    b = doc_of(bucket, 'BBCA', 'events', 'all')['basis']
+    assert b['columns'] == pub.BASIS_COLUMNS and b['rule']['step_days'] == pub.BASIS_STEP_DAYS
+    got = [(e, t, f, s, o) for e, t, f, s, o in zip(b['ex'], b['type'], b['factor'], b['status'], b['step_of']) if t == 'STOCK_SPLIT']
+    assert got[-2:] == [('2026-01-05', 'STOCK_SPLIT', 2.0, 'terms', '2026-02-02'), ('2026-02-02', 'STOCK_SPLIT', 1.0, 'same', None)], got
+    assert b['decided'][b['ex'].index('2026-01-05')] == '2026-02-23'
+    _, doc = xsection(bucket, 'actions')
+    at = doc['d'].index('2026-02-02')
+    assert (doc['basis'][at], doc['basis_step'][at]) == ('same', '2026-01-05') and pub.verify(conn, bucket) == 0
+    execute = conn.execute
+    conn.execute = lambda sql, params=(): (type('R', (), {'fetchall': lambda self: [('BBCA',)]})() if sql == pub.BASIS_SINCE_SQL
+                                           else execute(sql, params))
+    rows, _ = p.run_basis('2025-01-02')
+    assert ['BBCA', '2026-01-05', 'STOCK_SPLIT', 2.0, 'terms', '2026-02-23'] in rows
+    assert ['BBCA', '2026-02-02', 'STOCK_SPLIT', 1.0, 'same', '2026-02-23'] in rows
+    # the Leaderboard's Nego price of 2025-11-20 on the published basis: 400 / 2 = the close 200, premium 0 (not +100 %)
+    import leaderboard as LB
+    [row] = LB.priced([['2025-11-20', 'BBCA', 'nego', 400.0 * 100 * 50 * 2, 100.0, 0, 0, 1, 1, [], []]],
+                      {('BBCA', '2025-11-20'): 200.0}, LB.basis_by_ticker(rows))
+    assert (row[5], row[7]) == (200.0, 0.0)
+
+
 def basis_conn(pre_close=200.0, ratio_pre=1.5):
     """BBCA with a rights issue on 2026-02-02 (1:1 at Rp 100), its sessions around it, a broker date after its window
     (Stage C2, user "A": an action is decided once BASIS_WINDOW_DAYS after its ex date have passed)."""
@@ -3178,7 +3339,7 @@ def test_action_basis_column_copies_the_status_of_a_price_action_inside_the_brok
     assert sorted(set(asked)) == ['AAAA', 'BBBB', 'CCCC', 'DDDD']                 # only tickers with a price action inside
     assert pub.action_basis_column(rows, None, '2026-03-10', of) == [None] * 7      # no broker window: nothing measured
     doc = pub.xsection_actions_doc(rows, pub.action_basis_column(rows, '2026-02-01', '2026-03-10', lambda t: basis[t]))
-    assert doc['columns'][-1] == 'basis' and pub.action_basis_problems(doc) == []
+    assert doc['columns'][-2:] == ['basis', 'basis_step'] and pub.action_basis_problems(doc) == []
     assert pub.action_basis_problems({**doc, 'basis': ['terms'] * 7}) == [f"basis of row 2 is 'terms' for a DIVIDEND"]
     assert pub.action_basis_problems({**doc, 'basis': ['bogus'] + [None] * 6}) == ["basis of row 1 is 'bogus' for a STOCK_SPLIT"]
     assert pub.action_basis_problems({k: v for k, v in doc.items() if k != 'basis'} | {'columns': pub.ACTION_COLUMNS}) == []   # an older file

@@ -658,7 +658,7 @@ catalog-only change reaches the browser through `X-Edge-Entitlements`.
 - Families map to kinds: `<tab>.indicator` → `indicator`, `<tab>.flow_indicator` → `flow_indicator`,
   `<tab>.candle_pattern` → `candle_pattern`, `screener.metric` → `screener_metric`, `screener.preset` →
   `screener_preset`, `broker_pnl.criterion` → `broker_pnl_criterion`, `backtest.timeframe` and `screener.timeframe` →
-  `timeframe` (migration 20261207_050; each worker's own family, sent as `context.allow.timeframe`, which the workers
+  `timeframe` (migration 20261207_051; each worker's own family, sent as `context.allow.timeframe`, which the workers
   take as optional: an edge-bff that does not send it keeps them daily only).
 - Initial stage: `released` for every item that exists today (user 2026-11-17, with the proposal). An id missing from
   the file is `lab` at run time. A test fails when a registry id has no entry, or an entry names no registry id.
@@ -939,7 +939,7 @@ is built, checked, and deployed on its own.
   including the stop and trailing lines, switched-off conditions and `detail.exit_signals`). It takes
   `min(own ceiling, context.limits)`.
 - `context.limits` holds the plan's worker limits (`app/allow.py WORKER_LIMITS`, `limits_of`): since EXEC-MULTI-TIMEFRAME
-  UD154 B (UD155 A, the user 2026-12-10) `max_timeframes`, from `screener.max_timeframes` to the Screener and
+  UD179 B (UD180 A, the user 2026-12-10) `max_timeframes`, from `screener.max_timeframes` to the Screener and
   `backtest.max_timeframes` to the Backtest (kind limit, value at least 1, migration `20261210_050`): the different
   timeframes one screen or backtest combines, daily counting as one. A plan without the row sends none (no limit); the
   admin's `*` never sends one, on either site. No plan holds one yet: each plan's value is asked at the live promotion.

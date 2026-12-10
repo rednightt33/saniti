@@ -1,11 +1,11 @@
-/* EXEC-MULTI-TIMEFRAME UD154 B (the user 2026-12-09: "UD154 C, lanjut F3"; the details UD155 A, the user 2026-12-10:
+/* EXEC-MULTI-TIMEFRAME UD179 B (the user 2026-12-09: "UD154 C, lanjut F3"; the details UD180 A, the user 2026-12-10:
    "A"): a plan may cap how many different timeframes one Screener screen or one Backtest combines. Each product has
    its own limit (edge-bff's plan catalog: screener.max_timeframes, backtest.max_timeframes), which edge-bff sends the
    worker as context.limits.max_timeframes; a plan without a value sends none, and the admin's '*' never sends one.
-   What counts (UD155 A: every different timeframe, daily included):
+   What counts (UD180 A: every different timeframe, daily included):
    - the definition's own timeframe (its base: the screen's bars, the backtest's trading bars), always;
    - every condition's timeframe, a switched-off condition too: it stays in the definition and is held to the plan's
-     timeframe items the same way (UD154 A, allow `timeframe`), so switching one off never hides a timeframe the plan
+     timeframe items the same way (UD179 A, allow `timeframe`), so switching one off never hides a timeframe the plan
      does not allow. A condition that reads the broker data, or a daily-only reference, reads daily, and so counts as
      daily.
    The universe and its filters (price, ADV20, sectors, metric filters) choose no timeframe and are not counted.
@@ -38,7 +38,7 @@ function combined(base: string, conds: readonly TfPlace[]): Map<string, { first:
   return by;
 }
 
-/** The number of different timeframes a definition combines (UD155 A: daily counts). */
+/** The number of different timeframes a definition combines (UD180 A: daily counts). */
 export const timeframeCount = (base: string, conds: readonly TfPlace[]): number => combined(base, conds).size;
 
 /** The refusal of a definition that combines more timeframes than `allowed` (LIMIT_EXCEEDED max_timeframes), or null when

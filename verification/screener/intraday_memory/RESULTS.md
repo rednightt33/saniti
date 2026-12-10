@@ -2,7 +2,7 @@
 
 The F3 plan in EXEC.md says "Memori (diukur dulu, angka disetujui sebelum dibangun penuh)": the frame's memory is
 measured first, and the user approves the numbers before the worker is wired in full. This file holds that measurement.
-The user's answer is register entry UD152 (EXEC.md, EXEC-MU-ACCOUNTS "Pending decisions").
+The user's answer is register entry UD177 (EXEC.md, EXEC-MU-ACCOUNTS "Pending decisions").
 
 ## Method
 

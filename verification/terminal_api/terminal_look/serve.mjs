@@ -36,7 +36,8 @@ export async function serve(DATA, TICKER) {
   const NAMES = { BBRI:'Bank Rakyat Indonesia', BBCA:'Bank Central Asia' };   // the served ticker is listed whichever it is
   const TICKERS = gz({ columns:['ticker', 'name', 'type', 'sector'], ticker:[TICKER, 'IHSG'], name:[NAMES[TICKER] || TICKER, 'Composite Index'], type:['stock', 'index'], sector:['Finance', null] });
 
-  const REFS = { tickers:TICKERS, brokers:gz({ columns:['code', 'name', 'type'], code:brokerCodes, name:brokerCodes, type:brokerCodes.map(() => 'Domestic') }),
+  const REFS = { tickers:TICKERS, brokers:gz({ columns:['code', 'name', 'type'], code:brokerCodes, name:brokerCodes.map(c => `${c} Sekuritas`),  // UD166: a name per code (the code lists show it)
+    type:brokerCodes.map(() => 'Domestic') }),
     logos:gz({ columns:['ticker', 'sha256'], ticker:[], sha256:[] }) };
 
   const files = new Map(); let origin = '';

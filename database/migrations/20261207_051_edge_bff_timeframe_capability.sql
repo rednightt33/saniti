@@ -4,7 +4,7 @@
 --   backtest.timeframe    which intraday timeframes (5m, 15m, 1h, 4h: the ones the publisher lists from the database,
 --                         `<number><m|h>`, never a list in code) the account may run a backtest on (an items family:
 --                         release kind `timeframe`, app/releases.py; daily is no item). backtest-worker access.ts FAMILY
---   screener.timeframe    the same for the Screener's definition and condition timeframes (UD147 B).
+--   screener.timeframe    the same for the Screener's definition and condition timeframes (UD172 B).
 --                         screener-worker run.ts CAPABILITY_FAMILY
 --
 -- NO plan holds either: '*' (the admin) holds every timeframe; catalog/releases.json lists no timeframe, so each is lab

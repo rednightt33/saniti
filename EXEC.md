@@ -16844,15 +16844,40 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD144 | (answered 2026-12-06: "Temuan sampingan (M605) perbaiki masukan exec."; EXEC-PG-MEMORY-SCRIPT) ERRORS M605 (2026-12-06, found while fixing M603): `scripts/set_postgres_memory.py`, the documented way to change the Postgres memory limit, refuses every change since 2026-11-21: its pattern looks for `containers: { memoryBytes: N }` and the line now reads `containers: { cpu: 1, memoryBytes: 2000000000 }`. Nothing changed on the live system (it stops before any change). Proposal: read `memoryBytes` whatever other keys the block holds, and a test of the script's patterns against `.railway/railway.ts` | 2026-12-06 with context (the UD143 report) | the next change of the Postgres memory limit by the script | before the next memory change |
   | UD145 | FL53 Alpha Frequency Analyzer (lab, the beta): in the user's screenshot of 2026-12-06 (Jan-Jun 2025) the red Average line is not drawn, while the blue percentile line and FL54's red FA Average (the same FA, its 55-session average) are. Not reproduced: the lab build of the same code on ANTM's real rows (Oct 2024 - Nov 2026) and on BBRI's test rows draws it; the average needs 20 sessions in a row, fewer than the 40 the percentile line needs. The saved Terminal settings are not readable from the agent's read-only access. Asked: which ticker, and whether "Average" is ticked in FL53's settings (gear, Style) | 2026-12-06 with context (the UD143 report) | whether FL53 has a drawing defect (an ERRORS entry and a fix, or nothing) | before FL53 leaves the lab. **Closed 2026-12-06: dropped by the user ("Drop 145.."); no defect recorded, nothing built.** |
   | UD146 | ERRORS M417 and the register row "The five failing Screener smoke steps" (trigger "the next Screener change", which came with EXEC-ALPHA-GROUP on 2026-12-06): the Screener's browser smoke run (`apps/edge-bff/screener/tests/smoke/smoke.mjs`, not in CI) fails 12 of its steps, the same 12 before and after that change: the five of M417 and seven since (the boot data line, the preset gate and preset run, P4 now that stale and price-break stocks are shown by default, two CSV names, a 60 ms long task). A failing step hides the checks after it. Options: (A) diagnose each step now as its own execution, fixing the page or the step (the step where the page changed on purpose), then add the run to CI; (B) the same without CI; (C) hold until step 8 (the deep checker) | 2026-12-06 with context (the EXEC-ALPHA-GROUP report) | the Screener smoke's checks behind the 12 steps | before the next Screener release to the live site |
-  | UD147 | (answered 2026-12-07: "UD147 - B", recorded in EXEC-MULTI-TIMEFRAME; go 2026-12-07 "A - jalankan") PLAN.md MULTI-TIMEFRAME: a timeframe per condition. (A) one timeframe per screen or backtest; (B, recommended) one base timeframe, each condition on the same or a higher one (Daily included), read at its last completed bar; the Screener page already has a greyed timeframe choice on every condition row (`add-condition.ts:214-218`) | 2026-12-07 with context (the plan's questions) | MULTI-TIMEFRAME F0-F4 | before the go |
-  | UD148 | (answered 2026-12-07: "UD148 B", recorded in EXEC-MULTI-TIMEFRAME; go 2026-12-07 "A - jalankan") PLAN.md MULTI-TIMEFRAME: the Backtest's statistics on intraday runs. (A, recommended) trades on intraday bars, the equity sampled at each session close for the statistics, curves and tables (252, trials comparable with daily ones); (B) per-bar statistics annualised with bars per year, curves per bar | 2026-12-07 with context | MULTI-TIMEFRAME F2 | before the go |
-  | UD149 | (answered 2026-12-07: "UD149 A", recorded in EXEC-MULTI-TIMEFRAME; go 2026-12-07 "A - jalankan") PLAN.md MULTI-TIMEFRAME: the Screener and decision "2A". (A, recommended) a screen reads everything known when it runs (day H's broker data with day H's last intraday bar, as the daily Screener does now), the Backtest applies 2A bar by bar; (B) the Screener applies 2A strictly (an intraday screen at day H's last bar reads day H-1's broker data) | 2026-12-07 with context | MULTI-TIMEFRAME F3 | before the go |
-  | UD150 | (answered 2026-12-07: "UD150 B", recorded in EXEC-MULTI-TIMEFRAME; go 2026-12-07 "A - jalankan") PLAN.md MULTI-TIMEFRAME and ERRORS M335 (part of UD17): bars per year per timeframe shift every day (5m 16,017 → 16,022). (A, recommended, M335 option A) one frozen number per timeframe, published by the publisher, changed only with an approved recalculation; (B) keep shifting, the Backtest records the value used | 2026-12-07 with context | MULTI-TIMEFRAME F0 (I33 on intraday; the statistics if UD148 = B) | before the go |
-  | UD151 | (answered 2026-12-07: "UD 151 A", recorded in EXEC-MULTI-TIMEFRAME; go 2026-12-07 "A - jalankan") PLAN.md MULTI-TIMEFRAME: the Screener's intraday history. (A, recommended) the last N bars per stock (N derived from the longest indicator + 130 + warm-up), cumulative indicators (OBV, PVT, ADL, NVI, PVI) offered with a remark that they start at the window; (B) the window, cumulative indicators not offered intraday; (C) full history for 1h and 4h, the window for 5m and 15m. Database rows 2026-12-07: 5m 5.1 M, 15m 4.6 M, 1h 4.5 M, 4h 2.2 M (daily 1.33 M) | 2026-12-07 with context | MULTI-TIMEFRAME F1, F3 | before the go |
-  | UD152 | (answered 2026-12-07: "C: maks 1 frame", then changed the same day: "Buat 3 timeframe saja sekaligus, bisa? atau 4", and after the options "3 frame ok" = three frames held at once, the limit stays 2.75 GB; recorded in EXEC-MULTI-TIMEFRAME F3; its follow-up UD153) EXEC-MULTI-TIMEFRAME F3: the Screener worker's memory for intraday frames, measured before the full build as the F3 plan requires (`verification/screener/intraday_memory/RESULTS.md`): one frame (one timeframe, 845 stocks x 1,500 bars) = 53 MB shared + 11 MB kept per compute thread + up to 60 MB per thread while a whole-market request reads it; build 1-2 s, builder heap peak 250-315 MB (limit 512 MB). Estimated replica peak: 1 frame held about 2.0 GB, 2 about 2.2 GB, 4 about 2.35 GB, against the 2.75 GB limit set as 1.5 x the 1.81 GB measured. (A, recommended) at most 2 frames held at once (the least recently used released when a third is asked), each released after 15 minutes idle, the limit stays 2.75 GB, the real file measured in F5; (B) all 4 held, the limit raised to 3.5 GB (1.5 x 2.35 GB; Railway bills the memory used, not the limit); (C) 1 frame held at once (a change of timeframe waits about 2-3 s) | 2026-12-07 with context | the screener-worker's intraday wiring (FrameStore, threads, catalog), F4's Screener page, F6 | before the worker's wiring |
-  | UD153 | (answered 2026-12-07: "A"; recorded in EXEC-MULTI-TIMEFRAME F3) EXEC-MULTI-TIMEFRAME F3, after UD152 C (one intraday frame held at once): a screen that reads two intraday timeframes (UD147 B, e.g. a 15m base with a 1h condition) needs two frames while it runs. (A, recommended) such a screen holds the second frame only while it runs (peak about 2.2 GB for that time), then the worker goes back to one; (B) a screen may read only one intraday timeframe besides daily, a second one is refused with its field and the way out (daily conditions stay allowed). Either way a request for a timeframe that is not held waits until the held one has no running screen (about 2-3 s to build) | 2026-12-07 with context | the screener-worker's FrameStore, validate.ts, F4's Screener page | before the worker's wiring |
-  | UD154 | (answered 2026-12-09: "UD154 C, lanjut F3" = both doors: which timeframes per plan, built, and at most how many different timeframes one screen or backtest combines per plan, to build in this execution before the promotion to live; recorded in EXEC-MULTI-TIMEFRAME) EXEC-MULTI-TIMEFRAME, the user 2026-12-09: "ketika kita deploy ke live harus ada pintu yang bisa mengatur kita mau kasih berapa time frame untuk user bisa select". Built now: the allow kind `timeframe` with the capabilities `backtest.timeframe` and `screener.timeframe` (migration 20261207_050), so a plan can hold WHICH intraday timeframes its users may pick (e.g. only 1h and 4h), and releases.json holds each timeframe's stage. Not built: a limit on HOW MANY different timeframes one screen or backtest may combine (UD147 B allows up to five with a 5m base). Question: is the door (A) which timeframes per plan (built), (B) how many per screen per plan (a new capability value, e.g. at most 2), or both | 2026-12-09 with context | the live promotion of MULTI-TIMEFRAME (not the beta work) | before the promotion to live |
-  | UD155 | (answered 2026-12-10: "A" = Daily counts as one of the timeframes, and one limit for the Screener and one for the Backtest; built on the branch, recorded in EXEC-MULTI-TIMEFRAME "UD154 B") EXEC-MULTI-TIMEFRAME, UD154 B (the second door, to build before the live promotion): a per-plan limit on how many different timeframes one Screener screen or one Backtest combines (UD147 B allows up to five today: a 5m base with 15m, 1h, 4h and daily conditions). Built as a plan limit like the existing ones (a capability of kind limit, its value per plan in the catalog; the worker refuses a definition above it with LIMIT_EXCEEDED naming the conditions and the way out; the admin's `*` has no limit; a plan without a value: no extra limit, while no plan holds an intraday timeframe today). Two details change what is built: (1) does Daily count as one of the timeframes (A, recommended: yes, every different timeframe counts, so "at most 2" = e.g. 1h + Daily; B: only the intraday ones count) and (2) one limit for the Screener and one for the Backtest (A, recommended: two, as every other limit is per product; B: one shared value). The value each plan gets is asked at the promotion, with the real F5 figures | 2026-12-09 with context | UD154 B (capability migration, edge-bff limits_of, both workers' context limits) | before UD154 B is built; F4 goes on meanwhile |
+  | UD147 | (answered 2026-12-07: "ok jalankan saja sekarang": the first fill runs as the manual mode right after the publisher deploy, then a Postgres restart) EXEC-LEADERBOARD (LB-DATA, 2026-12-07): the first fill of the Nego/Cash history (1 year + 60 sessions, about 6.7 M broker rows read once, a large read) runs as the publisher's manual mode `leaderboard` right after the deploy, then a Postgres restart, rather than inside a daily run | 2026-12-07 with context | the Nego + Cash tab's history | before the Leaderboard deploy |
+  | UD148 | (answered 2026-12-07: "ok ikuti saran": 300 days held in memory, about 114 MB, about US$1 a month) EXEC-LEADERBOARD (LB-DATA, 2026-12-07): broker-pnl-worker holds 300 more broker days for the Leaderboard groups and Custom windows (about 114 MB more memory, limit 1 GB), or fewer days (shorter Custom ranges and daily series) | 2026-12-07 with context | Chosen groups, classes, Custom | before the Leaderboard deploy |
+  | UD149 | (answered 2026-12-07: "Coba pakai alternatif": top N buyers and sellers per row plus an aggregate of the rest; N measured and reported) EXEC-LEADERBOARD (LB-DATA, 2026-12-07): the Nego + Cash file is about 1.5 MB gzip at 312 broker dates (fetched only when the tab opens, cached by content): accept, or keep only the top N buyers and sellers per row | 2026-12-07 with context | the Nego + Cash tab's first open | before the Leaderboard deploy |
+  | UD150 | (answered 2026-12-07: "20 broker teraktif saja (saran saya, konsisten dengan langkah 1)": the sellers and the fill come from the pool of the 20 most active; built on the branch in `08bcf1ef` with the 3 + 2 default, not deployed) Check C1207 (2026-12-07), C1207-I unconfirmed I-Q1: the Terminal Broker Inventory 4+3 rule takes the 3 sellers and the fill from all brokers today; the rule text names a pool of the 20 most active brokers. From the pool, or from all brokers? (10 checked cases identical) | 2026-12-07 with context | FX-F, the rule | before the fix deploy |
+  | UD151 | (answered 2026-12-07: "6UD 151 aturan sekarang": the strictly-below rule stays) Check C1207, C1207-A01: the percentile of a 5-session net of exactly 0 (strictly-below rule: a 0 among many 0s ranks very low, XCID 3.17 against Feature 06's 47.2). Keep strictly below, or count ties as half (mid-rank) in the publisher, worker and page together | 2026-12-07 with context | FX-C | before the fix deploy |
+  | UD152 | (answered 2026-12-07: "tombol Accumulation dinonaktifkan dengan catatan 'pilih tipe investor atau broker dulu'"; built on the branch in `08bcf1ef`, not deployed: the criteria over a figure marked `reads_group_net` greyed with "Pick an Investor type or a broker first") Check C1207, C1207-G01 and H10: Broker P&L Accumulation at the default filters (Investor All, all brokers) is meaningless (the group's net is about 0): disable those criteria at that setting with a note, or keep as is | 2026-12-07 with context | FX-E | before the fix deploy |
+  | UD153 | (answered 2026-12-07: "(a) worker memegang 312 hari": every Nego tab panel answers its whole range; built on the branch in `08bcf1ef`, not deployed: leaderboard-day states `history` 312, the worker holds that many dates) Check C1207, C1207-C03 and F02: the worker holds 300 broker dates, the Nego tab 312; a Custom range in the 12 oldest dates loses b2/b3's share of value. The worker holds 312 (about 5 MB more), or the tab's Custom stops at the worker's first date | 2026-12-07 with context | FX-B, FX-C | before the fix deploy |
+  | UD154 | (answered 2026-12-07: "'milik jendela sendiri' berlaku juga untuk pilihan tampilan ini": closing a window restores the page; built on the branch in `08bcf1ef`, not deployed) Check C1207, C1207-H06: in Broker P&L a view choice made in a window (the depth window's Top N, the inventory window's hidden or selected layer) also changes the page; decision A said a window's filters are its own. Does that hold for these view choices too? | 2026-12-07 with context | FX-E | before the fix deploy |
+  | UD155 | (answered 2026-12-07: "UD155-157 ok sesuai saran": no per-stock route now; the whole answer stays, built only if the user finds it slow) Check C1207, C1207-H03 (FX-E): a Broker P&L Custom answer is 25-30 MB for every stock; a per-stock Custom answer from the worker (about 0.4 MB) is a new route in the worker, edge-bff and the page (PAGE_PERFORMANCE.md section 5). Build it, or keep the whole answer (now relayed in 79-101 ms from the cache after M620) | 2026-12-07 with context | H03's remaining cost | when the user decides |
+  | UD156 | (answered 2026-12-07: "UD155-157 ok sesuai saran": noted as a plan, not built now) Check C1207, C1207-H12 (FX-E): logos are requested one per ticker on Broker P&L, Watchlist, Radar, Screener and the Terminal (52 at load, 65 more per table scroll on Broker P&L); a logo bundle across pages is a shared design change | 2026-12-07 with context | H12's remaining part | when the user decides |
+  | UD157 | (answered 2026-12-07: "UD155-157 ok sesuai saran": the per-account limit stays) Check C1207 (FX-C): one account asking 20 different broker groups at once gets about 10 BUSY answers (the worker's per-account queue holds 8, one in flight); the page asks one group at a time. Keep the per-account limit, or raise it | 2026-12-07 with context | the worker's queue | when the user decides |
+  | UD158 | Check C1207, C1207-J05: the Terminal has no dark theme and stays light in a dark shell (not a defect of today's work). Build a Terminal dark theme later, or leave it light | 2026-12-07 with context | nothing held | when the user decides |
+  | UD159 | (answered 2026-12-07: "7 Kadaluarsa sendiri": option A; built on the branch in `08bcf1ef`, not deployed, ERRORS M621) broker-pnl-worker RAM about 0.49 GB idle (Broker P&L data about 270 MB and Leaderboard about 85 MB by design; about 140 MB of answer caches that never expire and heap Node keeps): A caches expire when unused (about 350 MB idle), B A plus the Leaderboard loaded on demand, C as is | 2026-12-07 with context | the worker's idle memory | answered |
+  | UD160 | ERRORS M622 (the beta deploy of 2026-12-07): at broker-pnl-worker's start the bucket answered 408 for one of hundreds of broker day files three times; the shared downloader (`apps/backtest-worker/src/terminal.ts`, used by backtest-worker, broker-pnl-worker and screener-worker) retries only network errors and 5xx, so each try failed whole and the worker loaded on its third try (5 minutes after start). Proposal: retry 408 and 429 as a 5xx (with a test), optionally the two start-up loads one after the other; three services change, so a deploy with the user's go | 2026-12-07 with context (the deploy report) | a slower worker start after a deploy or a restart | before the next worker deploy or the next `live` move |
+  | UD161 | (checked 2026-12-08 on the user's question "opsi D ... sudah sempat dijalankan?": not run; the broker-pnl-worker's 35 variable names hold no MALLOC_* (railway variables, names only); still held) (answered 2026-12-08: "Mulai dengan D: satu setelan murah di Railway, tanpa ubah kode. Hematnya baru bisa diukur sesudah dicoba. ok catat, tapi jangan di jalankan dulu.": option D first, not run until the user's go; B after D is measured, still the user's to decide) ERRORS M621 measured (the user 2026-12-08: "memory PNL itu stuck di 500MB.. saya tidak ada buka site admin samsek ... Apakah 500MB itu akan stuck forever?"): broker-pnl-worker stays at about 0.5 GB with no use, because it holds both pages' data from its start (Leaderboard 312 days 175 MB; Broker P&L days 88.5 MB, snapshot 23 MB, closes) plus Node and allocator memory; the cache expiry of UD159 freed little. Options: (A) as is, about US$5 a month, every answer fast; (B) the Leaderboard's data loaded when the Leaderboard asks and released after 15 idle minutes (idle about 0.3 GB; the first broker group or Custom window after idle waits about 30 s); (C) B plus Broker P&L's data the same (idle about 0.15-0.2 GB; the first Broker or Behaviour filter or Custom period after idle waits about 25 s more); (D) first a cheap test, MALLOC_ARENA_MAX=2 on the worker (suspected: the loading threads leave freed memory kept by the allocator; saving to be measured). Each but A is a worker change and a deploy with the user's go | 2026-12-08 with context | the worker's idle memory | when the user decides |
+  | UD162 | (on the beta since 2026-12-08, `3ee3914e`, with the user's go "Ok go": RAILWAY_CHANGELOG 2026-12-08) (built 2026-12-08 on the branch, not deployed, after "Ok proceed.": `08ce031a` and `179bfb22` (the meta's broker_profile; MAX_BROKERS 240 in edge-bff, terminal-api and the worker), `95d06b87` (the shared picker apps/edge-bff/shared/broker-picker.ts; Broker P&L Investor type All | Domestic | Foreign greyed while Chosen, Broker All | Chosen, a class expanded to its members' sides), `aeacf11c` (Leaderboard Investor type Foreign | Domestic, Broker All | Chosen, the mixed group key mix|sel||BKFDXD|all in the worker and edge-bff); two choices of the build asked in UD165) (the user 2026-12-08 on the two questions: Broker P&L's default Investor Type: "P&L tidak perlu, karna ini ngomong P&L broker." (asked back: keep All on Broker P&L, or no Investor Type filter there; answered 2026-12-08: "Broker P&L Filter investor type: All | Domestic | Foreign ini aja aman?": Broker P&L keeps All | Domestic | Foreign, default All; the Leaderboard Domestic | Foreign); Investor Type while Chosen is set per broker: "OK") (the user 2026-12-08, revision 3 answered: "sudah alright hanya ketika klik brokernya juga tambah opsi to auto select both domestic and foreign"; toolbar: "Leaderboard filter: Investor Type: Domestic | Foreign dan Broker: All | Chosen dan Broker class: 4 opsi. P&L: Investor Type: Domestic | Foreign dan Broker: All | Chosen. hanya klik chose yang membuka pop up box." Recorded: revision 3 approved; a click on a broker's code or name switches both Domestic and Foreign; only Chosen opens the box; Investor Type has no All on both pages. Asked: Broker P&L's default Investor Type (it opens on All today); Investor Type while Chosen holds per-broker types) (the user 2026-12-08, later: "Filter yang benar utuk kedua page P&L dan leader board INvestor Type : Domestic | Foreign Broker class: All | Chosen"; on removing the Leaderboard toolbar's Broker class control: "no leave as is"; "Kekurangan design saat ini tidak bisa memilih 2 investor type dalam 2 broker berbeda ya? MISAL BK broker - f investor + DX broker - d investor. Boleh propose new pop up?" Revision 3 in HTML: each broker row has its own Domestic and Foreign switches (BK Foreign + DX Domestic in one selection), a whole class with its own two switches; the Leaderboard worker's groups hold one investor type today, so mixed pairs need a worker change. Asked back: the toolbar names (two controls called Broker class on the Leaderboard) and Investor Type while Chosen holds per-broker types) (answered 2026-12-08 on revision 2, verbatim: "OK" to the Broker P&L list holding brokers with the client side set by Investor; "tolong catat bahwa revisi 2 box appear setelah user klik broker "chosen" ya.. thats for leader board. Kemudian tlg liat SS 1 di bagian broker P&L tampilanb Broker berbeda dengan leader board. Bisa samakan saja dengan leader board jadi Brokers: All Chosen". So: on both pages the toolbar holds "Brokers: All | Chosen" (Broker P&L's "Broker" dropdown replaced) and the box opens on Chosen. Asked back: the Leaderboard toolbar's own "Broker class" control with the class inside the box. Not built: the user's go is awaited) (revised 2026-12-08 after the user's answer: "tapi ini utk user facing, maka kamu mau bilang codes? coba kirimkan revisinya lagi."; "Ga boleh beda antara broker P&L dan leaderboard sih.. keduanya harus sama. Foreign = investor type F - berarti broker P&L sudah benar, yang beda adalah leaderboard."; "kita bisa buat menu if investor mau pilih both, ivnestor class foreign, beli di broker niche misalkan. GImana?". Revision 2 in HTML: one picker on both pages with Investor (All, Foreign, Domestic: the client's investor type) and Brokers (All, one class, or brokers picked one by one), so "Foreign investors through Niche brokers" is one choice; no user-facing word "codes"; the list holds brokers (code and name), the Leaderboard rows lose domicile and class; the Leaderboard toolbar's Investor, Brokers and Broker class become one button with a summary; the native drag tooltip goes. Awaiting the user's approval) The user 2026-12-08 (SS of the Broker P&L broker picker): "BOleh tambah kaya semacam chip intinya instead ofklik broker 1-1 user bisa liat broker yang fall under certain criteria, misalkan "Foreign" misalkan "Domestic" atau 4 kriteria mixed insti heavy dll. Khusus 4 kriteria maka jangan di reveal code brokernya dan akan auto sellect. Untuk foreign dan domestic defualtnya unselected shg user bisa klik mau pilih broker apa. Propose dulu dalam HTML." Proposed in HTML (both pickers, real CSS, real brokers of dev: 112, classes 25/19/23/45; Broker P&L 169 YTD broker-sides): Foreign/Domestic chips filter the list (Broker P&L: the client side -F/-D; Leaderboard: the broker's domicile), nothing ticked; a class chip selects the whole class, shown as its name and count without codes, one class at a time, replacing single picks and switched off by a single pick. Technical: Broker P&L requests hold at most 20 broker-sides, a class 38-90, so the class goes to the worker by name (worker, edge-bff, page); the Leaderboard worker already takes class groups. Asked: (1) one class at a time replacing single picks, or combinations; (2) drop the class label on the Leaderboard picker's rows; (3) the Leaderboard toolbar's existing Broker class control kept in step or removed | 2026-12-08 with context | the broker pickers of Broker P&L and the Leaderboard | before building it |
+  | UD163 | (answered 2026-12-08: "ini perbaikan besar, mungkin later habis reset karna weekly sisa 4%": deferred until after the weekly usage reset; trigger: the user's word after the reset) The user 2026-12-08: "data leader board dll ini kenapa bisa sangat heavy ya? ... Apakah jangan2 masalahnya karena kita tidak ada data "pre-dedicated" yang disiapkan misalkan tabel turunan dibackend to serve this?" Verified: the default views are published files; the worker holds every broker's Regular rows per stock and day (Leaderboard 312 days, 175 MB) for any group a user may form. Feature_03_Stock_Broker_Daily already stores per stock and day the net of each broker class (all investors) and of each investor type (all brokers), not their combinations (Foreign investors through Niche brokers) nor their buy and sell. Proposal: derived per-class-and-investor figures (buy, sell, net per stock and day: 4 classes x 2 investor types) prepared in the database and published as files like the default groups, so every class group (and Broker P&L's class choice) is a file read without the worker; the worker stays only for brokers picked one by one and Custom windows, which can then load on demand (UD161 B). A new derived table or columns (migration, catalog, backfill), the publisher and the pages | 2026-12-08 with context | the worker's load and memory; UD162's class choice | before building UD162 |
+  | UD164 | (answered 2026-12-08: "Brokers × last 10 sessions --> lebih baik ini menampilakn jumlah lot yang di transaksikan": the cells show the net lots traded that session; the card keeps the change in lots held and the lots held; built on the branch in `9e17ccc2`, not deployed) ERRORS M623 (the user 2026-12-08, SS of the stock window's "Brokers x last 10 sessions" table: "BB-F di pop up ada jual banyak (-461K) tapidi table tidak ada?"): a cell shows the change in lots held, and lots bought before the period start are not held by the walk, so a large sale of them shows nothing. Options: (A) the cell shows the net traded in grey when the holding did not move (a different look from a change in holding); (B) a switch on the table, Lots held / Net traded; (C) keep the cells, the tooltip says "sold 461K lots bought before the period start: not in lots held" | 2026-12-08 with context | the stock window's table | when the user decides |
+  | UD165 | (on the beta since 2026-12-08, `3ee3914e`, with the user's go "Ok go": RAILWAY_CHANGELOG 2026-12-08) (built 2026-12-08 on the branch, not deployed: (c) M625 in `21c48c50`, (a) the class row on the Leaderboard box in `7ea5a64e`, (b) the greyed switches in `05c484fc` (the publisher's meta period_sides; takes effect after a publisher deploy and its Run Now)) (changed by the user 2026-12-08: "Both itu dikerjakan juga dong. di run sekarang. Sblm deploy ke beta ya.": (a) the class row on the Leaderboard box and (b) the greyed switches are built now with the M625 fix, before the beta deploy; the deploy still waits for its own go) (both later options kept in FUTURE_PLAN.md BROKER-PICKER-LATER, not run) (answered 2026-12-08: (b) "biarkan aktif. Catat jangan jalankan dulu": every Domestic/Foreign switch stays on, as built, nothing to run; (c) "Benerin L1 saya setuju. Jangan jalankan dl": the M625 fix is approved and held until the user's go; (a) asked back by the user ("Ini maksudnya apa?"), explained 2026-12-08 with context and asked again: the Leaderboard box without the class row (as built) or with it as on Broker P&L; answered 2026-12-08: "Opsi A catat": the Leaderboard box stays without the class row, as built; a class there is picked with the toolbar's Broker class and one Investor type) Three points of the UD162 build (2026-12-08). (a) The Leaderboard's Chosen box was built without the class chips: its toolbar keeps the Broker class control (the user: "Broker class: 4 opsi ... leave as is"), and a class there already picks the whole class with the Investor type; the chips would be a second way to the same group. Broker P&L shows them. Options: keep it so, or show the chips on the Leaderboard box too (a class with Domestic + Foreign together, which the toolbar can no longer give since Investor type has no All). (b) Revision 3 greyed a broker's Domestic or Foreign switch when that side holds no position (Broker P&L); the page knows only the broker list of the meta file (every broker, both sides), so every switch is on; greying needs the per-period sides (a field in the publisher's meta, or the sides file read before the box opens). Options: leave every switch on, or add the per-period sides. (c) ERRORS M625: the Leaderboard look step L1 fails (a "−<0.1%" figure cut in the f1/f2 windows' tables) on the code before UD162 too. Options: fix it now (a small look fix and its check), or later | 2026-12-08 with context | (a) and (b) the picker as built; (c) a clean Leaderboard look check | before the UD162 deploy |
+  | UD166 | (answered 2026-12-09: "Opsi 1 Kode + nama (perbaikan minimal)" (HTML of 10 options after the audit: the one makeFilter of terminal/src/app/flow.ts serves the FL settings of 34 of 56 Flow indicators, 36 pickers, the FL pane strip, Loaders, Broker Inventory and its pop-out). Built on the branch: each code with its name and a dot of its class (ref/brokers), the brokers chosen when it opened first, a search by name, a wider list (340 px); not deployed) | 2026-12-09 with context | the broker code lists of the Terminal | before the next beta deploy |
+  | UD167 | (answered 2026-12-09 (asked back on "belum ada X axis hover label"): "(a) label nilai di sumbu Y (kanan atau kiri) saat hover". Built on the branch: the Leaderboard per-session charts draw a horizontal line at the pointer with its value on the left axis and on the right one when the chart has one; not deployed) | 2026-12-09 with context | the Leaderboard per-session charts | before the next beta deploy |
+  | UD168 | (the user 2026-12-09 (SS): "ketika scroll down tidak ada padding abu2 seperti yang exist"; restated and built on the branch (the user answered the open points and not this one: taken as agreed, said in the report): the stuck Leaderboard toolbar keeps the page grey band around it; not deployed) | 2026-12-09 with context | the Leaderboard toolbar | before the next beta deploy |
+  | UD169 | (the user 2026-12-09 (SS): "zoom in seharusnya reveal zoomed in tickers" (Leaderboard scatters) and "banyak ticker yang bisa di show instead of di leave as greyed out" (Broker P&L Depth vs size); built on the branch as UD168: zoomed in, every dot of a Leaderboard scatter in view gets its ticker where it fits; the Depth chart labels its faint dots where a label fits, muted; not deployed) | 2026-12-09 with context | the scatters of both pages | before the next beta deploy |
+  | UD170 | (answered 2026-12-09: "ketika di klik mungkin A jadi blur, di klik lagi jadi terang seperti sekarang" (and asked "Blur artinya inactive?": answered in chat: faded = kept, the rule does not touch it; bright = the rule's). Built on the branch: Keep leaves the A faded (data/invPick.ts kept, saved with the list), a second click gives the broker back to Auto-pick; on the panel, FL23/FL52 boxes, the FL23 legend and the pop-out; not deployed) | 2026-12-09 with context | Broker Inventory | before the next beta deploy |
+  | UD171 | (the user 2026-12-09 (SS): "loaders belum auto fit, Ketika buka liat masih ada row paling Bawah yang tertutup" (ERRORS M628); built on the branch as UD168: a box is as tall as its rows down to the chart area's foot (it had stopped at the price pane's, the user's choice of 2026-12-07 "5. OK", now changed by this feedback); not deployed) | 2026-12-09 with context | the Terminal boxes | before the next beta deploy |
+  | UD172 | (renumbered 2026-12-10 at the merge of `main`, whose register had used UD147-UD171 meanwhile: UD172-UD180 were asked as UD147-UD155, and the user's quoted answers keep the old numbers; EXEC-MULTI-TIMEFRAME "Nomor keputusan diganti") (answered 2026-12-07: "UD147 - B", recorded in EXEC-MULTI-TIMEFRAME; go 2026-12-07 "A - jalankan") PLAN.md MULTI-TIMEFRAME: a timeframe per condition. (A) one timeframe per screen or backtest; (B, recommended) one base timeframe, each condition on the same or a higher one (Daily included), read at its last completed bar; the Screener page already has a greyed timeframe choice on every condition row (`add-condition.ts:214-218`) | 2026-12-07 with context (the plan's questions) | MULTI-TIMEFRAME F0-F4 | before the go |
+  | UD173 | (answered 2026-12-07: "UD148 B", recorded in EXEC-MULTI-TIMEFRAME; go 2026-12-07 "A - jalankan") PLAN.md MULTI-TIMEFRAME: the Backtest's statistics on intraday runs. (A, recommended) trades on intraday bars, the equity sampled at each session close for the statistics, curves and tables (252, trials comparable with daily ones); (B) per-bar statistics annualised with bars per year, curves per bar | 2026-12-07 with context | MULTI-TIMEFRAME F2 | before the go |
+  | UD174 | (answered 2026-12-07: "UD149 A", recorded in EXEC-MULTI-TIMEFRAME; go 2026-12-07 "A - jalankan") PLAN.md MULTI-TIMEFRAME: the Screener and decision "2A". (A, recommended) a screen reads everything known when it runs (day H's broker data with day H's last intraday bar, as the daily Screener does now), the Backtest applies 2A bar by bar; (B) the Screener applies 2A strictly (an intraday screen at day H's last bar reads day H-1's broker data) | 2026-12-07 with context | MULTI-TIMEFRAME F3 | before the go |
+  | UD175 | (answered 2026-12-07: "UD150 B", recorded in EXEC-MULTI-TIMEFRAME; go 2026-12-07 "A - jalankan") PLAN.md MULTI-TIMEFRAME and ERRORS M335 (part of UD17): bars per year per timeframe shift every day (5m 16,017 → 16,022). (A, recommended, M335 option A) one frozen number per timeframe, published by the publisher, changed only with an approved recalculation; (B) keep shifting, the Backtest records the value used | 2026-12-07 with context | MULTI-TIMEFRAME F0 (I33 on intraday; the statistics if UD173 = B) | before the go |
+  | UD176 | (answered 2026-12-07: "UD 151 A", recorded in EXEC-MULTI-TIMEFRAME; go 2026-12-07 "A - jalankan") PLAN.md MULTI-TIMEFRAME: the Screener's intraday history. (A, recommended) the last N bars per stock (N derived from the longest indicator + 130 + warm-up), cumulative indicators (OBV, PVT, ADL, NVI, PVI) offered with a remark that they start at the window; (B) the window, cumulative indicators not offered intraday; (C) full history for 1h and 4h, the window for 5m and 15m. Database rows 2026-12-07: 5m 5.1 M, 15m 4.6 M, 1h 4.5 M, 4h 2.2 M (daily 1.33 M) | 2026-12-07 with context | MULTI-TIMEFRAME F1, F3 | before the go |
+  | UD177 | (answered 2026-12-07: "C: maks 1 frame", then changed the same day: "Buat 3 timeframe saja sekaligus, bisa? atau 4", and after the options "3 frame ok" = three frames held at once, the limit stays 2.75 GB; recorded in EXEC-MULTI-TIMEFRAME F3; its follow-up UD178) EXEC-MULTI-TIMEFRAME F3: the Screener worker's memory for intraday frames, measured before the full build as the F3 plan requires (`verification/screener/intraday_memory/RESULTS.md`): one frame (one timeframe, 845 stocks x 1,500 bars) = 53 MB shared + 11 MB kept per compute thread + up to 60 MB per thread while a whole-market request reads it; build 1-2 s, builder heap peak 250-315 MB (limit 512 MB). Estimated replica peak: 1 frame held about 2.0 GB, 2 about 2.2 GB, 4 about 2.35 GB, against the 2.75 GB limit set as 1.5 x the 1.81 GB measured. (A, recommended) at most 2 frames held at once (the least recently used released when a third is asked), each released after 15 minutes idle, the limit stays 2.75 GB, the real file measured in F5; (B) all 4 held, the limit raised to 3.5 GB (1.5 x 2.35 GB; Railway bills the memory used, not the limit); (C) 1 frame held at once (a change of timeframe waits about 2-3 s) | 2026-12-07 with context | the screener-worker's intraday wiring (FrameStore, threads, catalog), F4's Screener page, F6 | before the worker's wiring |
+  | UD178 | (answered 2026-12-07: "A"; recorded in EXEC-MULTI-TIMEFRAME F3) EXEC-MULTI-TIMEFRAME F3, after UD177 C (one intraday frame held at once): a screen that reads two intraday timeframes (UD172 B, e.g. a 15m base with a 1h condition) needs two frames while it runs. (A, recommended) such a screen holds the second frame only while it runs (peak about 2.2 GB for that time), then the worker goes back to one; (B) a screen may read only one intraday timeframe besides daily, a second one is refused with its field and the way out (daily conditions stay allowed). Either way a request for a timeframe that is not held waits until the held one has no running screen (about 2-3 s to build) | 2026-12-07 with context | the screener-worker's FrameStore, validate.ts, F4's Screener page | before the worker's wiring |
+  | UD179 | (answered 2026-12-09: "UD154 C, lanjut F3" = both doors: which timeframes per plan, built, and at most how many different timeframes one screen or backtest combines per plan, to build in this execution before the promotion to live; recorded in EXEC-MULTI-TIMEFRAME) EXEC-MULTI-TIMEFRAME, the user 2026-12-09: "ketika kita deploy ke live harus ada pintu yang bisa mengatur kita mau kasih berapa time frame untuk user bisa select". Built now: the allow kind `timeframe` with the capabilities `backtest.timeframe` and `screener.timeframe` (migration 20261207_050), so a plan can hold WHICH intraday timeframes its users may pick (e.g. only 1h and 4h), and releases.json holds each timeframe's stage. Not built: a limit on HOW MANY different timeframes one screen or backtest may combine (UD172 B allows up to five with a 5m base). Question: is the door (A) which timeframes per plan (built), (B) how many per screen per plan (a new capability value, e.g. at most 2), or both | 2026-12-09 with context | the live promotion of MULTI-TIMEFRAME (not the beta work) | before the promotion to live |
+  | UD180 | (answered 2026-12-10: "A" = Daily counts as one of the timeframes, and one limit for the Screener and one for the Backtest; built on the branch, recorded in EXEC-MULTI-TIMEFRAME "UD179 B") EXEC-MULTI-TIMEFRAME, UD179 B (the second door, to build before the live promotion): a per-plan limit on how many different timeframes one Screener screen or one Backtest combines (UD172 B allows up to five today: a 5m base with 15m, 1h, 4h and daily conditions). Built as a plan limit like the existing ones (a capability of kind limit, its value per plan in the catalog; the worker refuses a definition above it with LIMIT_EXCEEDED naming the conditions and the way out; the admin's `*` has no limit; a plan without a value: no extra limit, while no plan holds an intraday timeframe today). Two details change what is built: (1) does Daily count as one of the timeframes (A, recommended: yes, every different timeframe counts, so "at most 2" = e.g. 1h + Daily; B: only the intraday ones count) and (2) one limit for the Screener and one for the Backtest (A, recommended: two, as every other limit is per product; B: one shared value). The value each plan gets is asked at the promotion, with the real F5 figures | 2026-12-09 with context | UD179 B (capability migration, edge-bff limits_of, both workers' context limits) | before UD179 B is built; F4 goes on meanwhile |
   | UD92 | (answered 2026-11-30: "UD92 OK" for (1)-(4) as recommended: sort by one column, a ticker search ignores the Period, stocks only, a "New" mark; the go for C0 and C1-C4 asked again, separately in the chat) EXEC-CORP-ACTION (2026-11-30): page decisions from the audit: (1) a column-head click sorts by that column only (as the Screener) or adds a level (as the HTML); (2) a ticker search shows all its events whatever the Period, or stays within it; (3) stocks only, or ETFs and funds too (R-LQ45X, XCID); (4) a "New" mark on events first seen in the latest Stockbit round (`first_seen_at`); and the go for C0 (a read-only job on orc-test-runner, an upload) and C1-C4 on the branch and dev | 2026-11-30 with context | EXEC-CORP-ACTION | before C0 |
 - **Carried open parts (AGENTS.md "Findings and fixes", rule 1: a part left open has an owner and a trigger).** From
   the test-out of 2026-11-22 (`wf_c72ae04c-a73`) and its fix round:
@@ -19386,6 +19411,10 @@ Rp1" "B: buat kunci khusus dulu" "Batas memori Screener (UD133) ... boleh".
   judul daftar dan dilebarkan, subjudul dua tabel Stock detail dihapus, tombol Who holds the inventory satu baris dengan
   judul dan jarak kolom rata. Dibangun di `835bef2f`, `3c5b3221`, `9971aaa6`, `fb8481f2`, `26910c68`; disetujui user
   ("oke, jalankan cek lalu deploy ke beta"). Look check sekali pada build final (ERRORS M610: urutan cek).
+- **Live (user 2026-12-06, verbatim):** "ok, lanjut deploy ke live", lalu setelah daftar semua yang ikut pindah (118 commit;
+  Broker P&L hanya untuk admin karena belum ada paket yang memegang kapabilitasnya; indikator Alpha tetap lab): "Oke,
+  jalankan." `live` `c5ddd6a5` → `37ef9a05`, edge-bff-live `ac4309fa` SUCCESS, smoke HTTP dan browser lolos
+  (RAILWAY_CHANGELOG 2026-12-06).
 - **Persetujuan user 2026-12-06 (verbatim):** "tidak usah tunggu CI hijau, langsung deploy. then pengecekan CI
   afterwards." Deploy berjalan sejak 06:25 UTC (catatan RAILWAY_CHANGELOG saat selesai).
 - **Deploy selesai 2026-12-06 07:05 UTC (RAILWAY_CHANGELOG 2026-12-06):** beta `6237921f`; `broker-pnl-worker` berjalan
@@ -19625,6 +19654,12 @@ database (5m ±5,1 juta bar, 15m ±4,6 juta, 1h ±4,5 juta, 4h ±2,2 juta; sesi 
 `price_stock_idx_intraday_quality` 2026-12-07); yang belum ada adalah data real time. Setiap deploy tetap ditanyakan
 terpisah (AGENTS.md "Deploys").
 
+**Nomor keputusan diganti (2026-12-10, saat `main` digabung ke cabang):** keputusan eksekusi ini diajukan di sesi
+sebagai UD147-UD155, tetapi register di `main` sementara itu sudah memakai UD147-UD171 untuk eksekusi lain (Leaderboard,
+Broker P&L, Terminal). Di dokumen ini nomornya kini UD172-UD180, berurutan: UD147 = UD172, UD148 = UD173, UD149 =
+UD174, UD150 = UD175, UD151 = UD176, UD152 = UD177, UD153 = UD178, UD154 = UD179, UD155 = UD180. Kata-kata user yang
+dikutip tetap memakai nomor lama (mis. "UD154 C, lanjut F3" = UD179 C). Commit lama cabang ini juga memakai nomor lama.
+
 **Konteks (diperiksa 2026-12-07 di `main` 37ef9a05):** bar intraday ada di `price_stock_idx_intraday_{5m,15m,1h,4h}`
 (sudah disesuaikan split, diperbarui sekali sehari 17:30 WIB oleh `idx-intraday-cron`); hampir semua saham tercakup
 sejak Apr 2024 (1h, 4h), Nov 2025 (15m), Jul 2026 (5m). Publisher sudah menerbitkan berkas intraday per saham dan
@@ -19640,20 +19675,20 @@ pengambilan data secara real time. Now, we need to ensure that the system is rea
 
 **User 2026-12-07: "ok lanjut tulis rencananya".** Rencana di bawah ditulis hari itu dan diajukan.
 
-**Jawaban user atas UD147-UD151, 2026-12-07:** "UD147 - B", "UD148 B", "UD149 A", "UD150 B", "UD 151 A"; "Catat
+**Jawaban user atas UD172-UD176 (diajukan sebagai UD147-UD151), 2026-12-07:** "UD147 - B", "UD148 B", "UD149 A", "UD150 B", "UD 151 A"; "Catat
 persetujuan saya di atas tapi jangan execute dulu". Artinya:
 
-- UD147 B: satu timeframe dasar, tiap kondisi boleh timeframe yang sama atau lebih tinggi (Daily termasuk), dibaca pada
+- UD172 B: satu timeframe dasar, tiap kondisi boleh timeframe yang sama atau lebih tinggi (Daily termasuk), dibaca pada
   bar selesai terakhirnya.
-- UD148 B: statistik Backtest intraday per bar, disetahunkan dengan bar per tahun; kurva per bar.
-- UD149 A: Screener membaca semua yang sudah diketahui saat screen dijalankan; "2A" berlaku bar demi bar di Backtest.
-- UD150 B: bar per tahun tetap bergeser; Backtest mencatat nilai yang dipakai.
-- UD151 A: Screener memegang N bar terakhir per saham; indikator kumulatif tetap ditawarkan dengan keterangan.
+- UD173 B: statistik Backtest intraday per bar, disetahunkan dengan bar per tahun; kurva per bar.
+- UD174 A: Screener membaca semua yang sudah diketahui saat screen dijalankan; "2A" berlaku bar demi bar di Backtest.
+- UD175 B: bar per tahun tetap bergeser; Backtest mencatat nilai yang dipakai.
+- UD176 A: Screener memegang N bar terakhir per saham; indikator kumulatif tetap ditawarkan dengan keterangan.
 
-Akibat yang mengikuti jawaban itu (ditulis di tahap masing-masing, bisa diubah user): dengan UD148 B, Sharpe trial
+Akibat yang mengikuti jawaban itu (ditulis di tahap masing-masing, bisa diubah user): dengan UD173 B, Sharpe trial
 harian dan intraday tidak sesatuan, jadi trial DSR dihitung per timeframe (timeframe masuk garis strategi,
 `core/hash.ts:139-153`); kurva per bar dipadatkan untuk grafik bila melewati batas ukuran hasil
-(`BACKTEST_MAX_RESULT_BYTES`), statistik tetap dari semua bar. Dengan UD150 B, bar per tahun dibaca dari manifest saat
+(`BACKTEST_MAX_RESULT_BYTES`), statistik tetap dari semua bar. Dengan UD175 B, bar per tahun dibaca dari manifest saat
 run, tetap selama satu run, dan dicatat di meta hasil; gerbang look-ahead memperlakukannya sebagai parameter tetap
 (seperti 252), dengan catatan bahwa nilainya diturunkan dari seluruh sesi lengkap (M335).
 
@@ -19707,7 +19742,7 @@ bukan menurut tanggal yang sama. Mekanismenya satu: kunci waktu bar, `known_at` 
 - `BarSource` + implementasi storage di kedua worker; kait ekor (kosong sekarang); aturan bar selesai.
 - Decoder berkas intraday (kolom `t,o,h,l,c,v`, `t` detik UTC → kunci jam bursa lewat `utc_offset_seconds`), di samping
   `priceSeries` harian (`core/datafile.ts:131-163`, yang mensyaratkan kolom `d`).
-- UD150 B: `bars_per_year` dibaca dari manifest (`intraday[tf].bars_per_year`) sekali per run, dipakai tetap selama
+- UD175 B: `bars_per_year` dibaca dari manifest (`intraday[tf].bars_per_year`) sekali per run, dipakai tetap selama
   run itu, dan dicatat di meta hasil.
 - Tes: setiap titik perbandingan tanggal yang tercatat dijalankan dengan periode yang berakhir pada hari yang punya bar
   intraday (hari `to` harus ikut). Titiknya: `signals.ts:117-118, 202-206`; `engine.ts:241-242, 404-408, 540, 714`;
@@ -19718,7 +19753,7 @@ bukan menurut tanggal yang sama. Mekanismenya satu: kunci waktu bar, `known_at` 
 **F1 — Data: publisher, terminal-api, status kualitas**
 
 - **Berkas penampang intraday untuk Screener:** `xsection/intraday-{tf}`, satu berkas per timeframe, berisi N bar
-  terakhir tiap saham (UD151 A). Isinya kolom bar, daftar saham (`first`, `last`, `rows`),
+  terakhir tiap saham (UD176 A). Isinya kolom bar, daftar saham (`first`, `last`, `rows`),
   `utc_offset_seconds`, `bars_per_year`. Dibangun ulang oleh run publisher sesudah `idx-intraday-cron` (17:30 WIB,
   sudah memanggil `request_publication`), lewat `XSECTION_REBUILT_BY` (`apps/terminal-publisher/publisher.py:546`).
 - **Ukuran (pg_class, 2026-12-07):** 5m 5,1 juta baris, 15m 4,6 juta, 1h 4,5 juta, 4h 2,2 juta, dibanding harian
@@ -19764,7 +19799,7 @@ bukan menurut tanggal yang sama. Mekanismenya satu: kunci waktu bar, `known_at` 
   - isi di open bar berikutnya (seperti sekarang);
   - tingkat ARA dihitung dari close sesi sebelumnya, bukan close bar sinyal (`core/engine.ts:590`);
   - lainnya menurut asumsi bawaan di bawah.
-- **Statistik (UD148 B):** imbal hasil per bar, disetahunkan dengan bar per tahun run itu (UD150 B) menggantikan 252
+- **Statistik (UD173 B):** imbal hasil per bar, disetahunkan dengan bar per tahun run itu (UD175 B) menggantikan 252
   di `core/stats.ts:58-72`, `robustness.ts:66-67`, `result.ts:85-95`; jendela bergulir 126 dihitung ulang dalam bar
   setara enam bulan; tabel bulanan dan hari dalam minggu dikelompokkan per sesi lewat `dayOf`; trial DSR per timeframe;
   kurva per bar dipadatkan untuk grafik bila melewati batas ukuran hasil.
@@ -19784,14 +19819,14 @@ bukan menurut tanggal yang sama. Mekanismenya satu: kunci waktu bar, `known_at` 
 - **Definisi:**
   - `timeframe` dasar masuk ke dalam Definition (kuncinya sekarang tertutup, `screener/src/core/validate.ts:576`),
     sehingga otomatis ikut `definitionHash` dan semua cache yang memakainya;
-  - timeframe per kondisi (UD147 B): sama atau lebih tinggi dari dasar, dibaca pada bar selesai terakhirnya.
+  - timeframe per kondisi (UD172 B): sama atau lebih tinggi dari dasar, dibaca pada bar selesai terakhirnya.
 - **Worker:**
   - snapshot per timeframe dibangun saat pertama diminta dan dilepas sesudah menganggur (RAM hanya terpakai saat
     dipakai, seperti backtest-worker M463), dari `xsection/intraday-{tf}`;
   - kunci cache deret (`screener/src/core/metrics.ts:337-339`) memuat timeframe;
   - momen evaluasi per timeframe = bar selesai terakhir pada sesi `price_through`;
   - atribut universe (last, chg_1d, adv20) tetap dari snapshot harian;
-  - Flow tetap harian; screen membaca semua yang sudah diketahui saat dijalankan (UD149 A).
+  - Flow tetap harian; screen membaca semua yang sudah diketahui saat dijalankan (UD174 A).
 - **Grafik pratinjau:** timeframe ikut di permintaan pratinjau. Waktu grafik lewat `keyedChart`/`toChart` Terminal
   (`terminal/src/data/chartTime.ts`), karena kunci intraday bukan tanggal.
 - **Memori (diukur dulu, angka disetujui sebelum dibangun penuh):**
@@ -19893,34 +19928,34 @@ bukan menurut tanggal yang sama. Mekanismenya satu: kunci waktu bar, `known_at` 
 
 **Pertanyaan ke user (2026-12-07, dengan konteks; dijawab hari itu: 147 B, 148 B, 149 A, 150 B, 151 A):**
 
-- **UD147 — timeframe per kondisi.** Halaman Screener sudah punya pilihan timeframe di setiap baris kondisi, sekarang
+- **UD172 — timeframe per kondisi.** Halaman Screener sudah punya pilihan timeframe di setiap baris kondisi, sekarang
   abu-abu. Contohnya: "harga di atas MA50 harian DAN RSI 1 jam < 30" dalam satu screen. Mekanisme as-of yang dibutuhkan
   sama dengan "2A".
   - (A) Satu timeframe per screen/backtest.
   - (B, disarankan) Satu timeframe dasar, dan tiap kondisi boleh memakai timeframe yang sama atau lebih tinggi (Daily
     termasuk), dibaca pada bar selesai terakhirnya. Kondisi dengan timeframe lebih rendah dari dasar tidak ditawarkan.
     Pekerjaan F2 dan F3 bertambah sekitar seperlima.
-- **UD148 — dasar statistik Backtest.** Sekarang Sharpe, CAGR dan volatilitas memakai 252 bar per tahun. Di intraday,
+- **UD173 — dasar statistik Backtest.** Sekarang Sharpe, CAGR dan volatilitas memakai 252 bar per tahun. Di intraday,
   imbal hasil per bar dikali √(bar per tahun) (5m: 16.017) bias oleh pola harian (gap semalam, jam pembukaan). Selain
   itu deret hasil 64 kali lebih panjang, dan Sharpe trial (DSR) tidak bisa dibandingkan dengan trial harian.
   - (A, disarankan) Transaksi berjalan di bar intraday, tetapi ekuitas diambil di setiap penutupan sesi untuk statistik,
     kurva, serta tabel bulanan dan harian. Semuanya sama dengan harian (252) dan trial bisa dibandingkan. Detail jam
     tetap ada di daftar transaksi.
   - (B) Statistik per bar memakai bar per tahun, dengan kurva per bar (perlu dipadatkan karena batas ukuran hasil).
-- **UD149 — Screener dan "2A".** Di Backtest, "2A" berlaku bar demi bar. Screener dibuka sesudah data hari H terbit
+- **UD174 — Screener dan "2A".** Di Backtest, "2A" berlaku bar demi bar. Screener dibuka sesudah data hari H terbit
   (intraday 17:30, broker sesudah ronde Stockbit), jadi broker H sudah diketahui saat screen dijalankan.
   - (A, disarankan) Screener membaca semua yang sudah diketahui saat screen dijalankan, yaitu broker H bersama bar 5m
     terakhir H, sama seperti Screener harian sekarang.
   - (B) Screener menerapkan "2A" secara ketat: screen intraday pada bar terakhir H membaca broker H-1. Akibatnya screen
     intraday dan screen harian hari yang sama membaca hari broker yang berbeda.
-- **UD150 — bar per tahun (M335, OPEN sejak 2026-11-02, bagian UD17).** Nilainya 252 × rata-rata bar IHSG per sesi
+- **UD175 — bar per tahun (M335, OPEN sejak 2026-11-02, bagian UD17).** Nilainya 252 × rata-rata bar IHSG per sesi
   lengkap dan berubah setiap hari (5m 16.017 → 16.022). Dipakai volatilitas tahunan (I33) di intraday, dan statistik
-  bila UD148 = B. Nilai yang ikut bergeser dengan sesi sesudah t membaca data sesudah t (gerbang look-ahead).
+  bila UD173 = B. Nilai yang ikut bergeser dengan sesi sesudah t membaca data sesudah t (gerbang look-ahead).
   - (A, disarankan, = M335 opsi A) Satu angka beku per timeframe, diterbitkan publisher, diubah hanya dengan hitung
     ulang yang disetujui. Baris Feature 01 intraday lama yang memakai angka lain (selisih ±0,016 %) tetap item
     terpisah.
   - (B) Tetap bergeser; Backtest mencatat nilai yang dipakai.
-- **UD151 — riwayat intraday di Screener.** Screener harian memegang seluruh riwayat sejak 2018 (1,33 juta bar).
+- **UD176 — riwayat intraday di Screener.** Screener harian memegang seluruh riwayat sejak 2018 (1,33 juta bar).
   Intraday: 5m saja 5,1 juta baris dan bertambah ±13 juta per tahun. Usulnya, tiap timeframe memegang N bar terakhir
   per saham, N diturunkan dari indikator terpanjang + 130 + pemanasan (perkiraan 1.000-1.500 bar). Akibatnya indikator
   kumulatif (OBV, PVT, ADL, NVI, PVI) mulai dari awal jendela, sehingga angkanya beda dari grafik Terminal. Backtest
@@ -19948,12 +19983,12 @@ deploy ditanyakan terpisah dengan konteks (F6).
   per saham, IHSG ikut; daftar saham dengan `lagging` terhadap tabel harian; sesi `incomplete`/`before_depth` dari
   tabel kualitas; `bars_per_year`), state.json dan terminal-api `/state` `intraday`, `terminal_check` mengikutinya.
 - F2 (2026-12-07, branch `9172e930`): Backtest intraday. Kontrak `timeframe` (permintaan, pratinjau, per kondisi:
-  sama atau lebih tinggi, UD147 B; kondisi broker selalu di bar harian), worker memuat bar timeframe uji + data harian
+  sama atau lebih tinggi, UD172 B; kondisi broker selalu di bar harian), worker memuat bar timeframe uji + data harian
   + timeframe lebih tinggi yang dibaca kondisi, allow `timeframe` (`backtest.timeframe`, tertutup bila tidak dikirim;
   harian tidak pernah dikunci), `TIMEFRAME_UNAVAILABLE`/`INVALID_TIMEFRAME`; mesin: penyejajaran as-of (`frames.ts`,
   "2A": broker hari D mulai bar pertama D+1), batas ARA dari close sesi sebelumnya, aksi korporasi per sesi, saham tanpa
   bar di slot berikutnya beli di bar berikutnya miliknya pada sesi yang sama (asumsi bawaan rencana); statistik per bar
-  dengan bar per tahun run itu (UD148 B, UD150 B), jendela bergulir setengah tahun dalam bar, tabel hari per sesi;
+  dengan bar per tahun run itu (UD173 B, UD175 B), jendela bergulir setengah tahun dalam bar, tabel hari per sesi;
   trial per timeframe (hash varian dan garis strategi memuatnya; edge-bff `owner_trials` disaring per timeframe job).
   terminal-api `/manifest` memuat `intraday`. Gerbang look-ahead: pasar intraday sintetis (1h, 4h, harian, broker,
   Flow, PIT FL45) per bar dan per run, dengan tes-diri. Dokumen: `apps/edge-bff/backtest/CONTRACT.md` §14,
@@ -19966,28 +20001,28 @@ deploy ditanyakan terpisah dengan konteks (F6).
   - **Bagian yang dibawa (pemilik: eksekusi ini).** Pemadatan kurva per bar untuk grafik: dikerjakan bila sebuah job
     intraday berakhir `LIMIT_EXCEEDED` `max_result_bytes`, atau bila riwayat 5m mencapai 2 tahun (±Juli 2028), mana
     yang lebih dulu. Ukuran dan memori pada data 5m nyata: di F5 sesudah deploy (dengan konfirmasi user).
-- F3 (2026-12-07, branch, sebagian): inti Screener `c2b4deef` (definisi dengan timeframe dasar dan per kondisi, UD147
+- F3 (2026-12-07, branch, sebagian): inti Screener `c2b4deef` (definisi dengan timeframe dasar dan per kondisi, UD172
   B; Flow, xsection, rank dan atribut universe tetap harian; bar evaluasi = bar selesai terakhir sesi `price_through`;
-  frame per timeframe dengan `METRIC_UNAVAILABLE` bila tidak dimuat; `WINDOW_START_IN_LOOKBACK` UD151 A sebagai catatan
+  frame per timeframe dengan `METRIC_UNAVAILABLE` bila tidak dimuat; `WINDOW_START_IN_LOOKBACK` UD176 A sebagai catatan
   sel yang bukan distorsi; tes `screener/tests/core/timeframe.test.ts` 16/16), jenis allow `timeframe` di edge-bff dan
   screener-worker (`backtest.timeframe`, `screener.timeframe`; migrasi `20261207_050` belum diterapkan di dev: ikut
   deploy F6). Frame worker `apps/screener-worker/src/intraday.ts` (buildFrame lewat aturan inti `intradaySeries`, bar
   sesudah `price_through` dibuang, buffer bersama, `windowStart`; FrameView menulis ke LRU deret milik thread) dengan
   tes `tests/intraday.test.ts` 6/6. Memori diukur (`verification/screener/intraday_memory/RESULTS.md`): satu frame
   53 MB bersama + 11 MB per thread hitung + sampai 60 MB per thread selama permintaan seluruh pasar; perkiraan puncak
-  replika 2,0-2,35 GB terhadap batas 2,75 GB. UD152 dijawab 2026-12-07: "C: maks 1 frame", lalu diubah hari yang sama
+  replika 2,0-2,35 GB terhadap batas 2,75 GB. UD177 dijawab 2026-12-07: "C: maks 1 frame", lalu diubah hari yang sama
   ("Buat 3 timeframe saja sekaligus, bisa? atau 4"; sesudah pilihan: "3 frame ok"): **tiga frame dipegang sekaligus**,
   batas replika tetap 2,75 GB (perkiraan puncak ±2,3 GB, terburuk ±2,4 GB), frame yang 15 menit tidak dipakai dilepas;
-  kenaikan batas ditanyakan sebelum fitur ini dibawa ke live, dengan angka nyata F5. UD153 dijawab 2026-12-07: "A":
+  kenaikan batas ditanyakan sebelum fitur ini dibawa ke live, dengan angka nyata F5. UD178 dijawab 2026-12-07: "A":
   screen yang membaca lebih banyak timeframe intraday daripada yang dipegang memegang frame tambahan hanya selama ia
   berjalan; permintaan timeframe yang tidak dipegang menunggu sampai ada frame yang tidak dipakai screen yang berjalan.
 - F3 lanjutan (2026-12-09, branch `eb83b8e8`, sesudah "UD154 C, lanjut F3"): kabel frame di screener-worker.
   `src/frames.ts`: timeframe yang dilayani diturunkan dari indeks xsection dan `intraday` state.json saja (sama di
   setiap replika; file di atas `SCREENER_MAX_FILE_BYTES` tidak dilayani, log `intraday_over_cap`), `catalog.timeframes`;
   `FrameStore`: frame dimuat saat permintaan pertama yang membacanya (refresh tidak mengunduh file intraday), paling
-  banyak 3 dipegang (UD152), screen yang membaca lebih dari 3 timeframe memegang frame tambahannya hanya selama ia
+  banyak 3 dipegang (UD177), screen yang membaca lebih dari 3 timeframe memegang frame tambahannya hanya selama ia
   berjalan, permintaan timeframe yang tidak dipegang menunggu selama frame yang dipegang dipakai screen yang berjalan
-  (UD153 A; selama menunggu ia tidak memegang apa pun), lepas sesudah 15 menit tidak dipakai dan saat publikasi baru;
+  (UD178 A; selama menunggu ia tidak memegang apa pun), lepas sesudah 15 menit tidak dipakai dan saat publikasi baru;
   tunggu paling lama 8 detik lalu 503 `SCREENER_NOT_READY` dengan `Retry-After: 5` (keputusan 2026-12-09: halaman
   menampilkan "sedang disiapkan", F4); file yang gagal cek tidak dimuat lagi selama 1 menit; `BuilderLock` menjalankan
   bangun frame dan bangun refresh bergantian (puncaknya tidak bertumpuk). Thread hitung memasang frame di memori
@@ -19997,7 +20032,7 @@ deploy ditanyakan terpisah dengan konteks (F6).
   `window_bars`. Dokumen: README dan CONTRACT worker, SCREENER_ONBOARDING §1.7.9. Tes: `tests/frames.test.ts` 16/16,
   suite worker 173/175 (2 tes `heap.test.ts` gagal juga di commit sebelumnya di kontainer ini), publisher
   `test_intraday_xsection` 18/18, terminal-api `test_api` 70 lulus. Diuji oleh penulisnya saja (ledger RECHECK
-  `feature/multi-timeframe-screener` dan `feature/multi-timeframe-data`, `to_check`). Berikutnya: UD154 B (batas jumlah
+  `feature/multi-timeframe-screener` dan `feature/multi-timeframe-data`, `to_check`). Berikutnya: UD179 B (batas jumlah
   timeframe per screen/backtest per paket, sebelum promosi live), lalu F4 (halaman).
 - Keputusan user 2026-12-09 (sesudah penjelasan jeda bangun worker, ±11-14 detik pada screen pertama sesudah worker
   tidur, ±2-3 detik tambahan untuk frame intraday): "Tidak apa-apa jeda ini exist, it's okay. Nanti message-nya bisa
@@ -20007,13 +20042,13 @@ deploy ditanyakan terpisah dengan konteks (F6).
   - jeda bangun diterima; F4: selama worker memuat (503 `SCREENER_NOT_READY`) halaman Screener menampilkan pesan bahwa
     Screener sedang disiapkan (teks di `static/edge-labels.js`), bukan galat;
   - Screener dan Backtest intraday untuk admin (tahap lab, beta) — sesuai rencana F4;
-  - sebelum dibawa ke live: sebuah pintu untuk mengatur timeframe yang boleh dipilih pengguna. UD154 dijawab 2026-12-09:
+  - sebelum dibawa ke live: sebuah pintu untuk mengatur timeframe yang boleh dipilih pengguna. UD179 dijawab 2026-12-09:
     "UD154 C, lanjut F3" = keduanya: (A) timeframe mana per paket (jenis allow `timeframe`, sudah dibangun) dan (B) paling
     banyak berapa timeframe berbeda yang boleh digabung satu screen atau backtest per paket. B dibangun 2026-12-10
     (paragraf berikut). **Bagian yang dibawa (pemilik: eksekusi ini; pemicu: promosi MULTI-TIMEFRAME ke live):** nilai
     `screener.max_timeframes` dan `backtest.max_timeframes` untuk tiap paket ditanyakan ke user saat promosi, dengan angka
     memori nyata F5; tanpa baris paket tidak ada batas tambahan.
-- UD154 B (2026-12-10, branch `5b25ab5d`, sesudah UD155 dijawab "A": Harian ikut dihitung, batas terpisah untuk
+- UD179 B (2026-12-10, branch `5b25ab5d`, sesudah UD180 dijawab "A": Harian ikut dihitung, batas terpisah untuk
   Screener dan Backtest): batas paket jumlah timeframe berbeda dalam satu screen atau satu backtest.
   - Migrasi `20261210_050_edge_bff_timeframe_limits.sql` (expand-only, belum diterapkan di dev: ikut deploy F6 langkah 3
     bersama `20261207_050`): kapabilitas `screener.max_timeframes` dan `backtest.max_timeframes`, jenis limit, satuan
@@ -20023,17 +20058,217 @@ deploy ditanyakan terpisah dengan konteks (F6).
     baris. Nilainya juga ada di `access.limits` sesi, untuk halaman (F4).
   - Aturan hitung di satu tempat, `apps/edge-bff/backtest/src/core/tflimit.ts`, dipakai kedua worker: timeframe dasar
     definisi selalu dihitung, ditambah timeframe tiap kondisi, termasuk kondisi yang dimatikan (ia tetap ada di
-    definisi, sama seperti item `timeframe` paket ditahan, UD154 A). Kondisi data broker membaca harian, jadi dihitung
+    definisi, sama seperti item `timeframe` paket ditahan, UD179 A). Kondisi data broker membaca harian, jadi dihitung
     sebagai harian. Universe dan filternya tidak dihitung.
   - Di atas batas: 422 `LIMIT_EXCEEDED` di kondisi yang membawa timeframe pertama di luar batas. `details.timeframes`
     berisi tiap timeframe dengan kondisinya. Pesannya menyebut jalan keluar, dengan contoh benar dan salah.
   - Screener: `CONTEXT_LIMITS.max_timeframes` (tanpa plafon milik worker), dicek di `validate.ts` sebelum cache dibaca.
   - Backtest: `LIMIT_KEYS.max_timeframes`, `applyLimits`, `validate.ts timeframesOf`, termasuk pengecekan ulang di thread
     job.
-  - Tripwire inti dan worker Backtest dicatat ulang untuk EXEC-MULTI-TIMEFRAME (F0, F2 dan UD154 B).
+  - Tripwire inti dan worker Backtest dicatat ulang untuk EXEC-MULTI-TIMEFRAME (F0, F2 dan UD179 B).
   - Tes: Backtest `intraday.test.ts` dan `access.test.ts` 18/18, suite worker Backtest 314/315 (gerbang look-ahead
     lulus; satu yang gagal tes memori M463, lokal saja seperti di F2); Screener `frames.test.ts` 17/17, tes worker yang
     membaca limit 50/51 (yang gagal penunjuk baris onboarding, lalu diperbaiki: 2/2) dan inti 48/48; tsc halaman
     Screener dan Backtest bersih; edge-bff `test_allow.py` dan `test_plan_catalog.py` (Postgres lokal) 31, ditambah
     221 tes terkait (tanpa 2 tes browser: Chromium tidak ada di `/usr/bin` sandbox).
   - Diuji oleh penulisnya saja (ledger RECHECK `feature/multi-timeframe-plan-limit`, `to_check`).
+
+## EXEC-TERMINAL-INV-UI — Broker Inventory yang mewakili pergerakan harga, toggle Price/Return, broker di dialog, kotak Loaders/Inventory (permintaan user 2026-12-06/07)
+
+**Permintaan user (verbatim, dengan screenshot):** "UI selected state indicators dan events maybe dibuat underline spt X";
+"Price dan return di buat toggle? Coba kasih 10 opsi dalam 1 HTML juga"; "bug cek tampilan selected brokers, kasih saya
+10 opsi dalam 1 HTML untuk display selected brokers drop down di terminal"; "masalah: semua yang button saat ini tidak
+tahu yang mana, maybe dibuat underline seperti X warna hitam ... kalau in view dan selected chart, bisa dibuat pills ...
+display box harus di sebelah indikator name (Y) ... auto fit box kalau isinya 3, 5 dst"; "bug di broker inventory chart
+tulisan blm center". Mockup `terminal_options.html` dikirim (A: 10 opsi Price/Return, B: 10 opsi broker terpilih, C:
+kotak). Jawaban user 2026-12-07: "7. Pil putih bergeser (gaya iOS)", "7. All / Selected lalu daftar", "untuk opsi di
+loaders dll pakai SS terlampir" (saklar hitam untuk In view / Select on chart), "Font tidak centered atas bawah".
+
+**Broker Inventory (user, verbatim):** "Di broker inventory indicator (both overlay dan panel bawah) serta broker
+inventory kanan panel tidak actually represent dalam hal bagaimana harga bergerak ... siapa yang beli untuk naikin harga
+pada selected period dan yang jual pada selected period paling banyak. Saat ini total ada 5 by default, but we can make
+it 7"; pertanyaan perilaku saat chart digeser. Usulan dengan konteks, jawaban user 2026-12-07: "B B":
+- Q1 B: kolam 20 broker teraktif (nilai beli + jual) periode itu; 4 broker dengan Corr. tertinggi (definisi A Broker
+  P&L, UD142) yang membeli bersih, ditambah 3 penjual bersih terbesar; maksimal 7 (panel kanan `INV_MAX` 5 → 7).
+- Q2 B: daftar dipilih ulang otomatis setiap rentang tampilan berhenti bergeser (jeda ~0,5 s) selama user belum
+  mengubah daftar; setelah user mengubah, otomatis berhenti dan tombol "Auto" menyalakannya lagi. Sama untuk panel kanan
+  dan FL52.
+
+**Pelaksanaan:** user 2026-12-07: "Minta sub agents opus 5.5 high kerjakan." Dua agen (Opus, effort high), worktree
+terpisah: (1) toolbar, dialog broker, label sumbu; (2) logika Broker Inventory, kotak Loaders/Inventory, tombol kotak di
+legenda. Di beta sejak 2026-12-07 (`11928b78`; backtest-worker `848b43b6`, RAILWAY_CHANGELOG); situs live tetap di
+`37ef9a05`. Diuji oleh pembuatnya saja (RECHECK.md, `feature/terminal-inv-ui`).
+- **Keputusan lanjutan user 2026-12-07 (verbatim):**
+  - Kotak Loaders: "4. Dropdown ringkas tapi ensure font size sama untuk Investor, Show dan Top". Dibangun di `0af0b2ca`
+    (label dan nilai 12px).
+  - Dialog indikator: "Top N | Selected" tanpa "All" untuk 19 indikator yang registry-nya tidak punya All: "OK".
+  - FL23: "Opsi B: FL23 juga diubah. Ini perlu catatan rilis Backtest" (aturan 4+3, maksimal 7, ikut chart di Terminal;
+    versi Backtest point-in-time). Dikerjakan agen ketiga (Opus, effort high).
+  - Daftar FL52 tersimpan: "TEtap hormati daftar tersimpan + kalau bergeser dan ada broker yg belum ada di daftar
+    tersimpan, maka will auto add", lalu "1. A" (maksimal 10 garis) dan "2. B" (tambahan otomatis menumpuk). Dikerjakan
+    agen ketiga. Lingkup (user 2026-12-07, verbatim): "A, ketiganya": FL52 (maksimal 10), panel kanan dan FL23
+    (maksimal 7); diteruskan ke agen ketiga.
+  - FL23 tersimpan sebelum perubahan: "Opsi B (saran agen dan saya): saat dibuka, ubah sekali menjadi otomatis".
+  - Batas penuh: "Opsi B: broker 'auto' yang paling lama diganti oleh broker baru dari kriteria. Broker tersimpan tidak
+    pernah tersentuh." Keduanya diteruskan ke agen ketiga.
+  - Deploy: "Boleh deploy ke beta, tapi setelah saya confirm", lalu (2026-12-07, konfirmasi untuk deploy ini): "langsung
+    deploy saja, kecuali ada yang perlu saya confirm ya." Yang bergerak: push `main` (edge-bff beta; screener-worker
+    lewat watch path, registry), unggah CLI backtest-worker (FL23 point-in-time); `live` tidak dipindah.
+
+## EXEC-LEADERBOARD — halaman Leaderboard (Flow, Participants, Nego + Cash Transaction) sebagai halaman terpisah (permintaan user 2026-12-07)
+
+**Permintaan user (verbatim):** "while at the same time please kerjakan HTML terlampir ya... Ini akan dibuat separate page
+lagi, tapi once perbaikan terminal done, bisa kita deploy dulu nanti. again, inspect the HTML, read handoff dll, cek setiap
+button, Inspect HTML, cek interaksi, data apa yang di tunjukan pada setiapnya. Cek database whether we can server those
+data as well." Bahan: `EDGE_Leaderboard_flow-participants-nego.html`, `backend-handoff.md`, `data-mapping.md`,
+`calculation-spec.md`, `requirements-register.md`, `leaderboard-flow-data-contract.json`.
+
+**LB-1 inventaris klik** (`verification/leaderboard/AUDIT.md`, agen, Chromium 390-1920 px): 97 interaksi, 20 panel, 16
+jendela, 2 dialog; 31 cacat (3 tinggi: tanggal broker dan harga tercampur; mode backend tetap mengarang gross buy/sell f2;
+angka karangan di tab Flow tanpa tanda), 10 pertanyaan. Catatan privasi D-25: file HTML menyimpan sesi login beta yang
+terekam (nama pengguna, owner key, token CSRF); nilainya tidak disalin; file tidak untuk diedarkan.
+
+**LB-2 peta data** (`verification/leaderboard/DATA_MAPPING.md`, agen, baca-saja di dev): 87 field kontrak: 41 tersedia, 41
+bisa diturunkan (Feature 03/05/06, file broker harian), 4 tidak ada (pembeli/penjual per crossing Nego/Cash), 1 belum jelas
+(kelas broker: DB punya 4 kelas, kontrak 3). Data broker berhenti 2026-11-09, harga sampai 2026-12-04. Usulan: modul
+publisher `leaderboard-day` dan `leaderboard-nonreg`, worker untuk grup Chosen dan jendela Custom; ~2-2,5 MB gzip pada
+pemakaian penuh pertama.
+
+**Keputusan user 2026-12-07 (verbatim):** "1. nantis aja jalankannya / Open in screener jadi open in terminal / Saya tidak
+setuju dengan nomor 4. Maybe bisa rubah ya saham dengan akumulasi, which pemendaman/ net buy terbanyak saja? / Boleh
+tambahkan juga jadi 4 kriteria untuk pertanyaan kamu nomor 5. / Lainnya ada 2 table di participants yang tidak ada
+expandable table, boleh propose dalam HTML? Termasuk berkaitan dengan nomor 4 yang kamu maksud / Jangan jalankan dulu."
+- Ronde broker Stockbit (data broker berhenti 2026-11-09): nanti, bukan sekarang.
+- Tombol "Open in Screener" menjadi "Open in Terminal".
+- Kolom "Acc. days 20D" di "Most consistent buying" diganti ukuran akumulasi (net buy terbanyak / pemendaman); usulan di
+  HTML proposal: "Net buy 20D" dan "Net ÷ value 20D", urutan "Most buy days" atau "Most accumulation (net buy)".
+- Kelas broker: 4 kelas DB (Institutional-heavy, Retail-heavy, Mixed, Niche), bukan 3 kelas kontrak.
+- Rekomendasi lain (2, 3, 6-11, 13, 14) tidak dibantah.
+- Proposal jendela expand untuk sp-net ("Group net per stock") dan sp-cons ("Most consistent buying") dikirim sebagai HTML
+  (2026-12-07; angka contoh, semua kolom tampil, grafik saham terpilih di kiri, filter milik jendela sendiri seperti Broker
+  P&L). User 2026-12-07: "Sudah ok dengan rekomendasi, cuma untuk expandavble Most consisten buying, kolom "last 20
+  sessions" tidak usah ada." Disetujui tanpa kolom "Last 20 sessions". Kolom jendela sp-net: Ticker · name, Sector, Net 1D,
+  Net 5D, Net 1M, Net ÷ value 5D, Buy days 20. Kolom jendela sp-cons: Ticker · name, Sector, Buy days 20, Buy days 5,
+  Buy days 60, Streak, Net buy 20D, Net ÷ value 20D; peringkat akumulasi di kotak angka; urutan "Most buy days" atau
+  "Most accumulation (net buy)". Semua usulan lain disetujui ("Sudah ok dengan rekomendasi").
+
+**Go build:** user 2026-12-07: "ok, sambil nunggu agen, mulai build Leaderboard". Bahan desain (tanpa HTML prototipe,
+yang menyimpan sesi login) di `verification/leaderboard/input/`, termasuk jendela expand yang disetujui.
+Keputusan dari tabel 14 saran (laporan 2026-12-07; user: "Sudah ok dengan rekomendasi"):
+- 1 ronde broker nanti: halaman tayang dengan data broker per tanggal terakhirnya, dan tanggalnya tertulis jelas.
+- 2 semua angka flow memakai tanggal data broker terakhir.
+- 3 b4/b5 satu baris per saham per hari per papan.
+- 4 sesuai jendela expand.
+- 5 empat kelas DB.
+- 6 grup Chosen dan kelas broker dihitung di broker-pnl-worker.
+- 7 jendela Custom dihitung tepat oleh worker.
+- 8 riwayat Nego/Cash 1 tahun + 60 sesi.
+- 9 z-score dan persentil minimal 60 pembanding.
+- 10 gross dari data asli.
+- 11 sisi asing/domestik dari tipe investor klien.
+- 12 tanggal = data terakhir tanpa pemilih, dan "Open in Terminal" dengan saham terpilih.
+- 13 jendela expand untuk sp-net, sp-cons, b4, b5.
+- 14 tanpa mode dummy; panel tanpa data menulis bahwa datanya menunggu.
+
+Pelaksanaan: dua agen (worktree terpisah), LB-DATA (publisher `leaderboard.py`, rute, worker, dokumen rumus, kontrak)
+dan LB-PAGE (aplikasi halaman). Tahap rilis tab: diusulkan seperti Broker P&L, yaitu released di `main` tanpa plan yang
+memegang `leaderboard.view`, sehingga hanya admin di beta yang melihatnya. Jawaban user 2026-12-07: "Untuk leaderboard
+cukup di beta dulu for now". Pelaksanaan: tab `released` di `catalog/releases.json` tanpa plan, dan `leaderboard` masuk
+`principal.BETA_ONLY_PAGES`. Situs live menyembunyikannya (hidden_tabs) dan tidak memegang kunci `leaderboard.*`,
+walaupun `live` nanti dipindah ke commit yang memuat tab ini. Untuk membawanya ke live: hapus dari `BETA_ONLY_PAGES`, atas
+permintaan user.
+
+**Sumber data Nego/Cash (2026-12-07).** Diukur di dev (baca saja): Feature 05 46,5 juta baris (9,9 GB); pada 9 Nov
+Regular 21.351, Nego 255, Tunai 6 baris (sekitar 1,2% non-Regular). Tanpa indeks per papan, 20 tanggal membaca 472.866
+baris untuk 5.557 baris Nego/Cash (68 ms, 15.642 buffer), dan setahun sekitar 6,7 juta baris; publisher menyimpan hasilnya
+hanya di file `leaderboard-nonreg` sebagai "ingatan". Pilihan yang diajukan: A tetap file saja, B indeks parsial non-Regular
+di Feature 05, C tabel baru. User 2026-12-07: "B, jalankan sesuai langkah yang kamu sebutc". Langkah: (1) bangun indeks
+`20261207_001` di dev, ukur dengan EXPLAIN, restart Postgres; (2) publisher membaca lewat indeks, file tidak lagi menjadi
+ingatan; (3) deploy Leaderboard ke beta. Pertanyaan ukuran file di browser (A 1 file 1,5 MB, B dipecah sekitar 0,5 MB saat
+tab dibuka) masih terbuka.
+
+**Pecah file Nego + Cash (pilihan B, user 2026-12-07: "B, lanjut deploy ke beta"):** `leaderboard-nonreg-recent`
+(60 tanggal broker + total pasar dan total per saham untuk b1/b3, 0,53 MB gzip) dibaca saat tab dibuka;
+`leaderboard-nonreg` (1 tahun, 1,66 MB) hanya untuk Custom yang lebih tua atau filter broker/kelas di tab itu.
+
+**Status:** di beta sejak 2026-12-07 (`3d7b8226`, RAILWAY_CHANGELOG); situs live tidak menampilkannya
+(`BETA_ONLY_PAGES`). Diuji oleh pembuatnya saja (RECHECK.md, `feature/leaderboard-data`, `feature/leaderboard-page`).
+Bagian terbuka (pemilik: agen sesi ini; pemicu: cek pertama fitur ini atau permintaan user):
+- broker-pnl-worker memegang 300 tanggal broker, tab Nego memegang 312: Custom yang mulai di 12 tanggal tertua mendapat
+  angka barisnya, tetapi "share of value" b2/b3 dari worker ditolak untuk rentang itu.
+- Halaman dengan sesi admin belum diperiksa oleh agen (tanpa kredensial pemilik); user membuka `/leaderboard` di beta.
+
+**Cek C1207 (perintah user 2026-12-07, verbatim):** "coba saja login dengan admin" dan "assisn 10 sub agents sonnet 5.5
+high cek integrity data dan visual dan source. konsistensi kalkulasi, interaksi, glitch dll / termasuk ke panel broker P&L
+dan perbaikan terminal yang tadi kamu apply." Ini cek awal (aturan 8: agen menemukan, agen utama memperbaiki). Sepuluh
+agen (Sonnet, effort high), masing-masing di worktree sendiri, baca-saja, login admin di beta:
+- A: data `leaderboard-day`;
+- B: data Nego/Cash;
+- C: worker dan rute;
+- D: tab Flow;
+- E: tab Participants;
+- F: tab Nego + Cash;
+- G: data Broker P&L;
+- H: tampilan Broker P&L;
+- I: logika Broker Inventory Terminal;
+- J: perbaikan UI Terminal.
+
+Arahan bersama: `scratchpad/check1207/BRIEF.md`; temuan per agen di `scratchpad/check1207/C1207-<X>.json`, dengan id
+`C1207-<X>NN`.
+
+**Perbaikan C1207 (2026-12-07):** enam agen perbaikan (FX-A sampai FX-F, satu pemilik per temuan), arahan bersama
+`scratchpad/check1207/FIX_BRIEF.md`. Koreksi user (2026-12-07, verbatim): "Seharusnya tugas agent pengecekan adalah
+mengecek, yg mereview dan perbaiki adalah kau. Keep the existing process karna sub agent lg run." Ronde ini diselesaikan
+seperti berjalan; agen utama meninjau setiap perubahan terhadap temuan aslinya sebelum digabung. Mulai ronde berikutnya
+agen utama sendiri yang meninjau dan memperbaiki temuan (AGENTS.md aturan 8: "agents find the bugs, the agent fixes
+them").
+
+**Bagian terbuka dari perbaikan C1207** (pemilik: agen utama; pemicu: perubahan berikutnya pada bagian itu, atau permintaan
+user):
+- C1207-G02: Custom Broker P&L belum membawa sesi mana yang punya close sendiri; sesi tanpa close dihitung return 0 di Corr.
+  (perlu perubahan jawaban terminal-api dan worker).
+- C1207-J02: toolbar Terminal di bawah sekitar 870 px pada grafik intraday masih bergeser beberapa piksel (pilihan desain).
+- Deteksi basis (FX-D): langkah lebih dari 730 hari, dua langkah untuk satu aksi, dan faktor di bawah 10% (PSSI 1,033) belum
+  tercakup; laporan Telegram belum menyebut langkah yang ditemukan.
+- Masukan user 2026-12-07 untuk Broker Inventory Terminal (SS), dikonfirmasi: legenda indikator tanpa daftar broker dan
+  angka; kotak ringkas dengan jarak kolom seragam, badge "auto" dihapus; Auto dan "Select on chart" di baris kedua kepala
+  kotak, × tetap di kanan atas ("tetap di kanan atas baris pertama"); klik broker menyorot garisnya, Ctrl+klik menambah,
+  yang lain pudar, klik lagi atau Esc membatalkan ("3. OK"); badge nilai berwarna garis di sumbu Y ("4. OK"); kotak
+  Loaders dan Broker Inventory muncul pas dengan barisnya dan di tengah area grafik ("5. OK"); penanda broker otomatis "huruf
+  A dalam lingkaran" di kanan kode broker ("1. Gak usah.. cukup disebelah kanan broker di kasih huruf A dalam lingkaran spt
+  arterisk bold"); jumlah bawaan panel dan overlay 5 ("coba kita set defaultnya 5 deh jangan sebanyak sekarnag ya"). Rincian
+  yang ditanyakan dulu: pembagian 5 (pembeli/penjual), batas tumbuhnya daftar, cara Keep, tampilan tombol Auto.
+  Jawaban user 2026-12-07 (verbatim): "1A OK / 2B / 3 ya, tapi bagaimana behaviour panel kanan ketika scroll ke kiri nanti
+  grafik wise? / 4 OK": bawaan 3 pembeli + 2 penjual dari 20 broker teraktif (UD150); batas tumbuh tetap 7 panel, 7 FL23,
+  10 FL52; berlaku di panel kanan, FL52 dan FL23 (FL23 Backtest point-in-time mengikuti, seperti keputusan "Opsi B: FL23
+  juga diubah"); tombol Auto menjadi sakelar "Auto-pick"; Ⓐ diklik = Keep. Dikerjakan oleh agen utama sendiri.
+  **Dibangun di cabang sesi, `08bcf1ef` (belum deploy):** semua butir di atas, plus UD152, UD153, UD154 dan UD159. Look
+  check Terminal (`look_check11.mjs`) PASS dengan cek baru (kepala 2 baris, tabel ringkas tanpa teks terpotong, Ⓐ 14 px
+  sejajar kode, sorot baris dan Esc, badge sumbu Y hanya yang disorot, Auto-pick mati = daftar tidak ikut tampilan, kotak
+  berdampingan di tengah area grafik). Cek itu menemukan empat cacat pada pekerjaan ini sendiri sebelum commit dan sudah
+  diperbaiki di commit yang sama: tabel kotak memakai lebar seluruh grafik, penjaga Esc membaca latar dialog yang
+  tersembunyi, Ⓐ 2,3 px lebih tinggi dari kodenya, kolom × memotong tombolnya. Judul kolom "Net since start" menjadi "Net"
+  (tanggal mulai sudah di kepala kotak). FL23 tetap memakai tombol Auto (pilih ulang) di baris legendanya karena FL23 tidak
+  punya kotak; sakelar Auto-pick ada di panel kanan dan kotak FL52. Diuji oleh pembuatnya saja (RECHECK.md).
+  **Go deploy ke beta (user 2026-12-07, verbatim):** "Oke, jalankan step nomor 1 untuk pengecekan setelah deploy ke beta.
+  Nanti akan saya pikirkan lagi." Step 1 = deploy ke beta (`87b0bca5` dan catatannya): migration 20261207_021 dan
+  20261207_120 di dev, upload backtest-worker, broker-pnl-worker dan terminal-publisher, publisher Run Now, restart Postgres,
+  push `main` (edge-bff beta dan screener-worker, yang dipakai juga oleh situs live). Uji ulang oleh agen (step 2) belum:
+  user akan memutuskan nanti (model dan tingkat berpikir pilihan user); live tidak dipindah.
+  **Deploy selesai 2026-12-07 (beta di `c1effbf8`; RAILWAY_CHANGELOG):** migration di dev, tiga upload, publisher, push
+  `main`, restart Postgres, cek tanpa login dan dengan login admin (UD152 dan UD153 terbaca di beta). Temuan saat deploy:
+  ERRORS M622 (bucket menjawab 408 saat worker start; pengunduh bersama tidak mengulangnya), register UD160.
+  **Masukan user 2026-12-08 (SS kotak, chip panel, kotak Loaders; verbatim, dipotong):** "ideally loaders seperti SS
+  terlampir in terms of antar column gap"; "liat SS kotak hitam itu masih ada blank space. harusnya tidak ada."; "di broker
+  inventory tulisan A terlalu besar dan tidak exactly di tengah buletan. ketika di klik "A" nya akan terhide, fungsinya
+  apa?"; panel: hapus catatan "Net lots bought since ..."; "tulisan A bisa di taruh di sebelah broker code, dengan font
+  yang lebih kecil"; "Saya minta HTML dulu sblm kamu exercise untuk alignment." Penyebab ruang kosong (diperiksa di kode):
+  lebar kotak yang pernah ditarik user (`style.box.w`) disimpan, sedangkan tabel sejak `08bcf1ef` berlebar tetap (3 × 84 px).
+  Usulan dalam HTML (dari Terminal sebenarnya, CSS asli): tabel seperti Loaders (kolom selebar isi, jarak 16 px, mengisi
+  kotak yang lebih lebar), A digambar sebagai ikon di tengah lingkaran 13 px (panel 9 px, di kanan kode broker, diuji tanpa
+  angka terpotong untuk 112 kode broker), catatan panel dihapus. Menunggu persetujuan user sebelum dikerjakan.
+  **Jawaban user 2026-12-08 (verbatim):** "Ok dengan usulan. A tetap berfungsi. Jangan kau jalankan dulu." Usulan HTML
+  disetujui; klik A tetap = Keep. Dibangun di cabang (`e4a7251a`, user 2026-12-08 "Ok proceed."), look check PASS; belum deploy.
+- Usulan, belum dibangun: FL23/FL52 dihitung dua kali per perubahan tampilan (FX-F); kolom pertama tetap di tabel ponsel
+  (FX-A); memori worker sekitar 168 MB setelah indeks sisi broker (FX-C). Deploy menunggu perbaikan Terminal
+(user: "once perbaikan terminal done, bisa kita deploy dulu nanti").

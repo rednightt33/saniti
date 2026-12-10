@@ -28,7 +28,7 @@
    EXEC-MULTI-TIMEFRAME F3 (the user's go 2026-12-07): the publication's intraday files (`intraday-{tf}`, its xsection
    index) are the timeframes a definition may name (catalog.timeframes, ValidateContext.timeframes). A run, preview or
    counts request that reads one holds its frame (frames.ts FrameStore: loaded on its first use, at most three kept,
-   UD152, UD153 A) from after the cache lookup to its thread's answer; the result and counts keys and the answer's
+   UD177, UD178 A) from after the cache lookup to its thread's answer; the result and counts keys and the answer's
    versions.timeframe_data name the files it read. A frame still loading after FRAME_WAIT_MS answers 503
    SCREENER_NOT_READY with Retry-After. A frame is built on a builder thread behind the refresh's own build
    (BuilderLock). */
@@ -561,7 +561,7 @@ export function createApp(cfg: Config, opts: AppOptions = {}): WorkerApp {
        definition only (6d.2), so a result an admin filled is never served to a principal without one of its items.
        Every refusal leaves through forAllow with the principal's allow (`asked`, set once the envelope is read). */
     const limitsOf = (e: Envelope): PlanLimits => effectiveLimits(L, e.limits);
-    // EXEC-MULTI-TIMEFRAME UD154 B: and the plan's max_timeframes (validate.ts, through tflimit.ts), absent when none
+    // EXEC-MULTI-TIMEFRAME UD179 B: and the plan's max_timeframes (validate.ts, through tflimit.ts), absent when none
     const forPlan = (s: Snap, lim: PlanLimits): Snap => lim.max_conditions === L.max_conditions && lim.max_metric_filters === L.max_metric_filters && lim.max_timeframes === undefined ? s
       : { ...s, vctx: { ...s.vctx, limits: { ...s.vctx.limits, max_conditions: lim.max_conditions, max_metric_filters: lim.max_metric_filters,
           ...(lim.max_timeframes !== undefined ? { max_timeframes: lim.max_timeframes } : {}) } } };

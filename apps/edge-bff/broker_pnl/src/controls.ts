@@ -193,8 +193,9 @@ export function openUniPicker(box: HTMLElement, owner: HTMLElement, apply: (v: s
 }
 
 /** a radio group of the filter bar (the page's and the stock window's strip): its buttons, the pressed one marked */
-export function segHtml(name: string, opts: [string, string, string?][], val: string, label: string, def: string) {
-  return `<div class="seg sm${val !== def ? ' chg' : ''}" role="radiogroup" aria-label="${esc(label)}" data-f="${name}">${opts.map(([v, l, tt]) => `<button type="button" role="radio" aria-checked="${v === val}" class="${v === val ? 'on' : ''}" data-v="${v}"${tt ? ` title="${esc(tt)}"` : ''}>${esc(l)}</button>`).join('')}</div>`;
+/** a radio group; an option's 4th element true greys it (disabled: not pressed, not focusable by click; UD152) */
+export function segHtml(name: string, opts: [string, string, string?, boolean?][], val: string, label: string, def: string) {
+  return `<div class="seg sm${val !== def ? ' chg' : ''}" role="radiogroup" aria-label="${esc(label)}" data-f="${name}">${opts.map(([v, l, tt, off]) => `<button type="button" role="radio" aria-checked="${v === val}" class="${v === val ? 'on' : ''}" data-v="${v}"${off ? ' disabled aria-disabled="true"' : ''}${tt ? ` title="${esc(tt)}"` : ''}>${esc(l)}</button>`).join('')}</div>`;
 }
 
 /* ---- the stock window's stock: a search box with the stock it shows (the user 2026-12-06: "beserta fitur untuk search

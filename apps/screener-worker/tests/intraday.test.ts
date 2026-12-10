@@ -1,6 +1,6 @@
 /* EXEC-MULTI-TIMEFRAME F3: the Screener's intraday frame (src/intraday.ts) from a publisher-shaped `intraday-{tf}` file
    (publisher.py intraday_xsection_doc): the bars the backtest core reads (datafile.ts intradaySeries), cut at the
-   daily publication's session, in shared buffers; windowStart where the window cut older bars (UD151 A). */
+   daily publication's session, in shared buffers; windowStart where the window cut older bars (UD176 A). */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DataError, intradaySeries } from '../../edge-bff/backtest/src/core/datafile.ts';
@@ -79,7 +79,7 @@ test('bars of a session after the daily publication are left out (counted), not 
   assert.equal(v.dates.at(-1), '2026-12-03T09:45'); assert.equal(v.bars.C.length, 12);
 });
 
-test('UD151 A: windowStart is the first key only where the window cut older bars', () => {
+test('UD176 A: windowStart is the first key only where the window cut older bars', () => {
   const doc = xsection([{ t: 'AAAA' }, { t: 'BBBB', sessions: SESSIONS.slice(2) }, { t: 'IHSG' }], 16);
   const f = buildFrame(doc as never, 'x', '2026-12-04', KNOWN);
   const view = new FrameView(f, 'e');

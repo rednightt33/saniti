@@ -131,7 +131,7 @@ Measured local figures: `verification/screener/BENCHMARK_LOCAL.md`.
 
 ## Intraday frames (EXEC-MULTI-TIMEFRAME F3)
 
-The user's go 2026-12-07 ("A - jalankan") and answers UD147 B, UD149 A, UD151 A, UD152 ("3 frame ok"), UD153 A; the
+The user's go 2026-12-07 ("A - jalankan") and answers UD172 B, UD174 A, UD176 A, UD177 ("3 frame ok"), UD178 A; the
 intraday Screener is lab (beta, admin only) until the user promotes it. `src/frames.ts`, `src/intraday.ts`.
 
 - **What is served.** The publisher writes one `intraday-{tf}` file per timeframe (5m, 15m, 1h, 4h; the newest
@@ -143,10 +143,10 @@ intraday Screener is lab (beta, admin only) until the user promotes it. `src/fra
   builder thread (grant or disk cache, sha256 and size checked, decoded, `buildFrame`), installs it on every compute
   thread as shared memory (one copy) and keeps it on the main thread for the cost estimate (IHSG's bars, the mean bars
   per stock). The builds take turns with the refresh's own build (`BuilderLock`), so their peaks never add up.
-- **How many.** At most 3 frames held (UD152); a frame not held takes the place of the least recently used idle one. A
-  screen that reads more timeframes than 3 holds the extra frames only while it runs (UD153 A). A request for a
+- **How many.** At most 3 frames held (UD177); a frame not held takes the place of the least recently used idle one. A
+  screen that reads more timeframes than 3 holds the extra frames only while it runs (UD178 A). A request for a
   timeframe not held, when the held frames are in use by running screens, waits until one of them is idle ("either way
-  a request for a timeframe that is not held waits until the held one has no running screen", UD153); it holds nothing
+  a request for a timeframe that is not held waits until the held one has no running screen", UD178); it holds nothing
   while it waits. So the replica never holds more than max(3, the timeframes of one screen) frames. A frame no request
   used for 15 minutes is released. A frame in use is never released: a request holds its frames from before its cost
   estimate until its thread answered.

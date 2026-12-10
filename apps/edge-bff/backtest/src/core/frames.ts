@@ -4,7 +4,7 @@
      bar's price at its session's end, a value that reads broker data or events after its session (decision "2A":
      usable from the first bar of the next session);
    - on a bar of the run, a condition of another timeframe reads the last of its bars whose value is known by that bar's
-     close (as of), never one that is known later. A condition reads its run's timeframe or a higher one (UD147 B).
+     close (as of), never one that is known later. A condition reads its run's timeframe or a higher one (UD172 B).
    One rule for the higher intraday timeframes, the daily data (prices, broker, events) and, later, data known at other
    hours (macro, cross-asset, real-time bars): a new source states when its values are known, no new alignment code.
    Pure module: no DOM and no Node API. */

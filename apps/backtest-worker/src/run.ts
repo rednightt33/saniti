@@ -41,7 +41,7 @@
    values read) and the bars of the higher timeframes its conditions read (load.ts frame groups); TIMEFRAME_UNAVAILABLE
    when IHSG's manifest lists no bars of one of them (checkTimeframes: the publisher writes IHSG with every stock), and
    PERIOD_AFTER_DATA on the last session of the run's bars. The bars a year the statistics are annualised with are
-   IHSG's of that timeframe as the manifest gives them on the day (UD150 B; recorded in meta.bars_per_year). */
+   IHSG's of that timeframe as the manifest gives them on the day (UD175 B; recorded in meta.bars_per_year). */
 import crypto from 'node:crypto';
 import type { BacktestRequest, BacktestResult, JobContext, JobProgress, PreviewDetail, SignalsPreview, SignalsPreviewRequest, Warning } from '../../edge-bff/backtest/src/core/contract.ts';
 import type { Calc } from '../../edge-bff/backtest/src/core/conditions.ts';

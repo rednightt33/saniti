@@ -78,7 +78,7 @@ export interface Envelope { client_order: { page: string; seq: number } | null; 
      is [] (an edge-bff before the kind sends four: daily only, as before; OPTIONAL_KINDS). An item outside it is
      refused 403 CAPABILITY_REQUIRED (checkAllow).
    - limits: a plan's ceilings, only the keys of CONTEXT_LIMITS (edge-bff's allow.py WORKER_LIMITS: max_timeframes,
-     EXEC-MULTI-TIMEFRAME UD154 B, when the plan sets screener.max_timeframes); each takes min(the worker's own SCREENER_*
+     EXEC-MULTI-TIMEFRAME UD179 B, when the plan sets screener.max_timeframes); each takes min(the worker's own SCREENER_*
      ceiling, the value) for this request (effectiveLimits). A PLAN_ONLY limit has no ceiling of the worker's own: the
      plan's value is the limit, absent none. */
 export const KNOWN_RIGHTS: readonly string[] = [POINT_IN_TIME_RIGHT];
@@ -101,7 +101,7 @@ export const CAPABILITY_FAMILY: Readonly<Record<AllowKind, string>> = Object.fre
 });
 export type ContextLimitName = 'max_cpu_ms' | 'owner_cpu_ms' | 'owner_inflight' | 'max_conditions' | 'max_metric_filters' | 'max_counts' | 'max_timeframes';
 /** The limits a plan sets that the worker has no ceiling of its own for: the plan's value is the limit, absent none.
-    max_timeframes (EXEC-MULTI-TIMEFRAME UD154 B, UD155 A): the different timeframes one screen combines, daily counting
+    max_timeframes (EXEC-MULTI-TIMEFRAME UD179 B, UD180 A): the different timeframes one screen combines, daily counting
     as one (validate.ts through the backtest core's tflimit.ts); a screen cannot combine more than the publication
     serves anyway. */
 export type PlanOnlyLimit = 'max_timeframes';
@@ -206,7 +206,7 @@ function itemRefs(definition: unknown, field: string): { ref: string; key: strin
   });
   return out;
 }
-/** The timeframes a definition names (EXEC-MULTI-TIMEFRAME, UD147 B): its own `timeframe` and each condition's, on or
+/** The timeframes a definition names (EXEC-MULTI-TIMEFRAME, UD172 B): its own `timeframe` and each condition's, on or
     switched off. An intraday one (`<number><m|h>`) is a `timeframe` item; "daily" is none (null). A value that is not a
     string is left to the normalizer, which refuses it naming the field with the timeframes it may take (validate.ts
     checkTimeframe), so it is not listed here. */
@@ -417,7 +417,7 @@ export async function normalize(definition: unknown, vctx: ValidateContext, fiel
 export const resultKey = (desc: SnapshotDesc, hash: string, options: RunOptionsN, kind = 'run', frames?: Readonly<Record<string, string>>): string =>
   canonicalJson([kind, desc.sid, desc.versions.screener_engine, desc.versions.registry, desc.versions.screener_registry, desc.versions.flow_data, hash, options.exhaustive, options.explain,
     ...(frames && Object.keys(frames).length ? [frames] : [])]);
-/** EXEC-MULTI-TIMEFRAME F3 (UD147 B): the intraday timeframes a screen reads, each enabled condition's (its own, else
+/** EXEC-MULTI-TIMEFRAME F3 (UD172 B): the intraday timeframes a screen reads, each enabled condition's (its own, else
     the definition's base; screen.ts conditionTf), shortest first; [] for a daily screen. A preview reads the base as
     well (its chart is on the base's bars). */
 export function definitionTimeframes(def: Pick<Definition, 'timeframe' | 'conditions'>, withBase = false): string[] {
@@ -684,7 +684,7 @@ export function screenEnv(snap: ThreadSnapshot, env: ThreadEnv, cancelled: () =>
   /* EXEC-MULTI-TIMEFRAME F3: each intraday frame the task holds as screen.ts reads it (ScreenFrame): a stock's view on
      the frame (kept in the request's LRU of views under timeframe + ticker), its series in the snapshot's series LRU
      under the frame's own data version (the file's sha256: never a daily entry, never pinned), IHSG's bars of the frame,
-     the window start (UD151 A), evaluated at session E (the frame holds no bar after it) */
+     the window start (UD176 A), evaluated at session E (the frame holds no bar after it) */
   const frameCalc = (tf: string, ticker: string): TickerView | undefined => {
     const fv = frames?.get(tf);
     if (!fv) return undefined;

@@ -203,7 +203,7 @@ def mode_of(request):
 
 
 def timeframe_of(request):
-    """EXEC-MULTI-TIMEFRAME F2 (UD148 B): the timeframe a job's prior trials are compared on ('daily' when the request
+    """EXEC-MULTI-TIMEFRAME F2 (UD173 B): the timeframe a job's prior trials are compared on ('daily' when the request
     names none). Per-bar Sharpes of different timeframes are not comparable, so a job's prior trials are the owner's
     trials of its own timeframe only; the worker refuses a timeframe it does not know, so the value is matched against
     the stored requests as written and never logged."""

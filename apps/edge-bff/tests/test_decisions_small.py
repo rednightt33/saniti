@@ -240,12 +240,15 @@ def test_the_mfa_page_takes_a_fresh_code_then_starts_the_set_up_again(fixture_se
 PLANTED = 'planted-private-value-0123456789'
 INTERNAL = 'http://terminal-api.railway.internal:8080/api/terminal/v1/state'
 FAMILY_SAMPLE = {'radar': 'radar-days', 'overview': 'overview-meta', 'watchlist': 'watchlist-stocks', 'sector': 'sector-meta',
-                 'corp_actions': 'corp_actions-events', 'broker_pnl': 'broker_pnl-meta'}
+                 'corp_actions': 'corp_actions-events', 'broker_pnl': 'broker_pnl-meta', 'leaderboard': 'leaderboard-day'}
 # EXEC-BROKER-PNL P4: the Broker P&L data routes beside its page files, each called with a valid sample (a path's
 # {ticker}, a POST's body), so the planted answer reaches the relay (the beta's lab family broker_pnl_lab included)
 ROUTE_SAMPLE = {'/api/v1/broker_pnl/aggregate': ('/api/v1/broker_pnl/aggregate', {'period': '3M', 'brokers': ['YP-D']}),
                 '/api/v1/broker_pnl/stock/{ticker}': ('/api/v1/broker_pnl/stock/BBCA', None),
-                '/api/v1/broker_pnl_lab/custom': ('/api/v1/broker_pnl_lab/custom', {'from': '2026-10-01', 'to': '2026-11-09'})}
+                '/api/v1/broker_pnl_lab/custom': ('/api/v1/broker_pnl_lab/custom', {'from': '2026-10-01', 'to': '2026-11-09'}),
+                # EXEC-LEADERBOARD: the Overview files under leaderboard.view (its worker routes reach no terminal-api)
+                '/api/v1/leaderboard/overview/index': ('/api/v1/leaderboard/overview/index', None),
+                '/api/v1/leaderboard/overview/file/{name}': ('/api/v1/leaderboard/overview/file/overview-meta', None)}
 
 
 class Planted(FakeApi):

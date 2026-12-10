@@ -4,7 +4,7 @@
    own code in tests/stats-oracle.mjs). The raw objects keep the page's field names; toSeriesStats / toTradeStats map
    them to the wire (contract.ts), where a number the page shows as '—' (NaN, ±Infinity) becomes null and an infinite
    profit factor 'inf'. 252 trading days a year, rf = 0; an intraday run passes its bars a year instead (EXEC-MULTI-TIMEFRAME,
-   UD148 B: the statistics per bar of the run, annualised with the bars a year the run records, UD150 B; 252, the default,
+   UD173 B: the statistics per bar of the run, annualised with the bars a year the run records, UD175 B; 252, the default,
    keeps a daily run's numbers bit for bit).
    Pure module: no DOM and no Node API. */
 import type { LedgerTrade } from './ledger.ts';

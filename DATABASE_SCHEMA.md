@@ -2978,6 +2978,7 @@ Broker-level daily buy/sell value, lots and frequency by investor type and board
 | Name | Definition |
 |---|---|
 | `Feature_05_Foreign_Domestic_Broker_Detail_trade_date_idx` | `CREATE INDEX "Feature_05_Foreign_Domestic_Broker_Detail_trade_date_idx" ON public."Feature_05_Foreign_Domestic_Broker_Detail" USING btree (trade_date)` |
+| `Feature_05_Foreign_Domestic_Broker_Detail_nonregular_idx` | `CREATE INDEX "Feature_05_Foreign_Domestic_Broker_Detail_nonregular_idx" ON public."Feature_05_Foreign_Domestic_Broker_Detail" USING btree (trade_date, ticker) INCLUDE (broker, investor_type, market_board, buy_value, sell_value, buy_lots, sell_lots, buy_freq, sell_freq) WHERE (market_board <> 'Regular'::text)` |
 | `feature_05_foreign_domestic_broker_detail_pkey` | `CREATE UNIQUE INDEX feature_05_foreign_domestic_broker_detail_pkey ON public."Feature_05_Foreign_Domestic_Broker_Detail" USING btree (ticker, trade_date, broker, investor_type, market_board)` |
 
 ## Feature_05_Foreign_Domestic_Broker_Detail_INDEX

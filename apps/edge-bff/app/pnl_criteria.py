@@ -3,7 +3,7 @@ tambahkan kriteria atau meng-upgrade parameter pada existing filter"): the Broke
 hand-kept file, apps/edge-bff/catalog/broker_pnl_criteria.json (the image copies catalog/ beside app/, as releases.json).
 
 The file holds the per-stock figures a criterion may test (`figures`, each computed by the page: broker_pnl/src/model.ts
-FIGURES) and the criteria (`criteria`): a label and a tooltip with {param} slots, numeric parameters, and conditions
+FIGURES; `reads_group_net` marks the ones that read the group's own net, off with every broker-side in the group, UD152) and the criteria (`criteria`): a label and a tooltip with {param} slots, numeric parameters, and conditions
 `when` [{figure, op, param | value}] joined by `logic` all or any. It is checked here at start: a mistake raises
 CriteriaFileError naming the criterion and the fix, so a bad file fails the deploy's health check and the running one stays.
 
@@ -58,8 +58,11 @@ class Criteria:
         units = {}
         for n, f in enumerate(figures):
             where = f'figures[{n}]'
-            if not isinstance(f, dict) or set(f) != {'id', 'unit', 'means'}:
-                fail(f'{where} must be an object with exactly id, unit and means, found {f!r}')
+            if not isinstance(f, dict) or not {'id', 'unit', 'means'} <= set(f) <= {'id', 'unit', 'means', 'reads_group_net'}:
+                fail(f'{where} must be an object with id, unit and means (and reads_group_net, optional), found {f!r}')
+            if 'reads_group_net' in f and not isinstance(f['reads_group_net'], bool):
+                fail(f'{where} ({f.get("id")}) has reads_group_net {f["reads_group_net"]!r}; it is true or false (true: the '
+                     'figure reads the group\'s own net, about 0 with every broker-side in the group, UD152)')
             if not isinstance(f['id'], str) or not ID.fullmatch(f['id']):
                 fail(f'{where} needs an id of lowercase letters, digits and _, found {f["id"]!r}')
             if f['id'] in units:

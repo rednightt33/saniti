@@ -1,4 +1,4 @@
-/* EXEC-MULTI-TIMEFRAME F3 (the user's go 2026-12-07, "A - jalankan"; UD147 B, UD149 A, UD151 A): the Screener core on
+/* EXEC-MULTI-TIMEFRAME F3 (the user's go 2026-12-07, "A - jalankan"; UD172 B, UD174 A, UD176 A): the Screener core on
    intraday bars.
    - evaluationBar picks a stock's last bar whose SESSION is on or before E (an intraday key's first ten characters),
      daily keys exactly as before;
@@ -8,7 +8,7 @@
      (Flow, a cross-section, a rank, a universe attribute), which normalizes to daily when left out;
    - runScreen reads each condition on its timeframe's frame: the cell equals F over the frame's bars at the stock's own
      last bar of session E; a stock with no frame bar is NA INSUFFICIENT_HISTORY; a frame the env lacks is refused;
-   - UD151 A: a value that reads past the start of a stock's intraday window (a cumulative output, a lookback longer
+   - UD176 A: a value that reads past the start of a stock's intraday window (a cumulative output, a lookback longer
      than the bars) carries WINDOW_START_IN_LOOKBACK naming the window's first bar, and only where the window was cut;
      the remark is no distortion (no row badge, no PRICE_BREAKS_IN_RESULT). */
 import { describe, expect, it } from 'vitest';
@@ -85,7 +85,7 @@ describe('evaluationBar reads the session of a key', () => {
   });
 });
 
-describe('a definition\'s timeframes (UD147 B)', () => {
+describe('a definition\'s timeframes (UD172 B)', () => {
   const base: Definition = { universe: U, logic: 'all', conditions: [
     { id: 'a', enabled: true, test: { kind: 'value', op: 'lt', value: 45, metric: ind('I13', 'rsi', { length: 7 }) } }] } as Definition;
   it('left out or "daily" normalizes away, so a daily definition and its hash do not move', async () => {
@@ -137,7 +137,7 @@ describe('a definition\'s timeframes (UD147 B)', () => {
 });
 
 describe('runScreen on a frame', () => {
-  // an hourly screen with one daily condition (UD147 B: a condition reads the base or a higher timeframe)
+  // an hourly screen with one daily condition (UD172 B: a condition reads the base or a higher timeframe)
   const def = norm({ universe: U, logic: 'all', timeframe: '1h', conditions: [
     { id: 'd', enabled: true, timeframe: 'daily', test: { kind: 'value', op: 'lt', value: 101, metric: ind('I13', 'rsi', { length: 14 }) } },
     { id: 'h', enabled: true, test: { kind: 'value', op: 'lt', value: 101, metric: ind('I13', 'rsi', { length: 14 }) } }] });
@@ -182,7 +182,7 @@ describe('runScreen on a frame', () => {
   });
 });
 
-describe('the start of the intraday window (UD151 A)', () => {
+describe('the start of the intraday window (UD176 A)', () => {
   const def = norm({ universe: U, logic: 'all', timeframe: '1h', conditions: [
     // OBV above its 20-bar average: a cumulative line, which reads the whole history (report 6.12)
     { id: 'obv', enabled: true, test: { kind: 'state', lhs: ind('I40', 'obv'), op: 'gt', rhs: { kind: 'transform', fn: 'ma', of: ind('I40', 'obv'), args: { ma: 'SMA', length: 20 } } } },

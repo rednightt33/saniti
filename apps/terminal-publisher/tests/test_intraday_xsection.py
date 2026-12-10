@@ -1,4 +1,4 @@
-"""EXEC-MULTI-TIMEFRAME F1 (user go 2026-12-07 "A - jalankan"; UD151 A, UD150 B): the intraday cross-sectional files
+"""EXEC-MULTI-TIMEFRAME F1 (user go 2026-12-07 "A - jalankan"; UD176 A, UD175 B): the intraday cross-sectional files
 `intraday-{tf}` for the Screener: format, window, order, lagging, sessions, which modes rebuild them, verify, and the
 state.json `intraday` field terminal-api serves."""
 import datetime as dt
@@ -212,7 +212,7 @@ def test_a_daily_run_rebuilds_only_the_files_whose_data_changed():
     n = len(conn.calls)
     run('daily', conn, bucket)
     assert built(conn, n) == ['1h']
-    # bars per year shift (UD150 B): the file carries the new value and so does state.json
+    # bars per year shift (UD175 B): the file carries the new value and so does state.json
     conn.timeframes = [('5m', 16022), ('1h', 1766), ('15m', None)]
     n = len(conn.calls)
     run('daily', conn, bucket)

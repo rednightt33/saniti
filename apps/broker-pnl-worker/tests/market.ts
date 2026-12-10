@@ -3,6 +3,7 @@
    the broker day files through the screener-worker's fake encoders, publisher-format bytes); a fake terminal-api and
    bucket as a fetch function; and `Sql`, a line-by-line re-statement of the migration's functions
    (database/migrations/20261206_001_feature_09_broker_position.sql: feature_09_positions, feature_09_stock_days,
+   feature_09_walk_step as 20261207_120 re-creates it,
    feature_09_stock_figures, refresh_feature_09's periods) that never calls the page's model.ts, so the worker is checked
    against the SQL's rules, not against itself.
 
@@ -115,7 +116,7 @@ export function publish(m: Market, o: { days?: string[]; meta?: boolean } = {}):
 }
 
 /** terminal-api and the bucket as a fetch function: /state, /xsection, /broker_pnl (GET, POST) and the files. */
-export function fakeTerminal(state: { finished_at: string; xsection: Record<string, Published>; page: Record<string, Published> }, base = 'http://terminal.test') {
+export function fakeTerminal(state: { finished_at: string; xsection: Record<string, Published>; page: Record<string, Published>; leaderboard?: Record<string, Published> }, base = 'http://terminal.test') {
   const calls: { method: string; path: string; body: any; key: string | null }[] = [];
   const faults: { match: string; status: number; times: number }[] = [];
   const slow: { match: string; ms: number }[] = [];                      // answers whose path starts with match wait ms
@@ -131,13 +132,21 @@ export function fakeTerminal(state: { finished_at: string; xsection: Record<stri
     if (f) { f.times--; return json(f.status, { error: 'fault', message: 'injected' }) }
     if (u.origin === 'https://bucket.test') {
       const [kind, name] = u.pathname.slice(1).split('/');
-      const e = (kind === 'page' ? state.page : state.xsection)[name];
+      const e = (kind === 'page' ? state.page : kind === 'lb' ? state.leaderboard ?? {} : state.xsection)[name];
       return e ? new Response(e.body, { status: 200 }) : new Response('gone', { status: 404 });
     }
     if (u.origin !== base) throw new TypeError('fetch failed');
     const p = u.pathname.replace('/api/terminal/v1', '');
     if (p === '/state') return json(200, { finished_at: state.finished_at, xsection: Object.fromEntries(Object.entries(state.xsection).map(([n, e]) => [n, { key: `v1/xsection/${n}.${e.sha256.slice(0, 16)}.json.gz`, ...entry(e) }])) });
     if (p === '/broker_pnl' && method === 'GET') return json(200, { finished_at: state.finished_at, files: Object.fromEntries(Object.entries(state.page).map(([n, e]) => [n, entry(e)])) });
+    // EXEC-LEADERBOARD: the family's index and files (absent in `state`: terminal-api before the family, 404)
+    if (p === '/leaderboard' && !state.leaderboard) return json(404, { error: 'not_found', message: p });
+    if (p === '/leaderboard' && method === 'GET') return json(200, { finished_at: state.finished_at, files: Object.fromEntries(Object.entries(state.leaderboard ?? {}).map(([n, e]) => [n, entry(e)])) });
+    if (p === '/leaderboard') {
+      const names: string[] = body.names, pool = state.leaderboard ?? {}, missing = names.filter(n => !pool[n]);
+      if (missing.length) return json(404, { error: 'leaderboard_not_published', message: String(missing) });
+      return json(200, { finished_at: state.finished_at, expires_in_seconds: 600, files: names.map(n => ({ name: n, url: `https://bucket.test/lb/${n}`, ...entry(pool[n]) })) });
+    }
     if (p === '/xsection' || p === '/broker_pnl') {
       const pool = p === '/xsection' ? state.xsection : state.page, names: string[] = body.names;
       if (p === '/xsection' && names.length > 16) return json(400, { error: 'invalid_request', message: 'at most 16 names' });
@@ -194,7 +203,7 @@ export class Sql {
         for (const { n, px, up: u } of g.f) {
           let inv = s[0], avg = s[1];
           if (n > 0) { avg = (avg * inv + px * n) / (inv + n); inv = inv + n; s[2] += n; s[3] += n * px * 100 }
-          else if (n < 0) { const q = -n; s[4] += q; s[5] += q * px * 100; const mm = Math.min(q, inv); s[6] += mm * (px - avg) * 100; inv = inv - mm; if (inv === 0) avg = 0 }
+          else if (n < 0) { const q = -n; s[4] += q; s[5] += q * px * 100; const mm = Math.min(q, inv); s[6] += mm * (px - avg) * 100; inv = inv - mm; if (inv < 1e-6) { inv = 0; avg = 0 } }   // 20261207_120: the float dust of a full sell holds nothing
           const v = Math.abs(n) * px * 100;
           if (n > 0) { if (u) s[9] += v; else s[7] += v } else if (n < 0) { if (u) s[10] += v; else s[8] += v }
           s[11] += n * px * 100; s[0] = inv; s[1] = avg;

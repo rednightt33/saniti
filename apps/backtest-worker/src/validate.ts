@@ -22,7 +22,7 @@
      conditions (LIMIT_EXCEEDED): the result repeats the ids per ticker track and per trade.
    - EXEC-MULTI-TIMEFRAME (user go 2026-12-07): the run's timeframe (left out: daily) and each condition's (left out:
      the run's) is daily or an intraday timeframe by its form (timekey.ts), an intraday one held to the plan (allow
-     `timeframe`; daily is no item); a condition reads its run's timeframe or a higher one (UD147 B), one that reads the
+     `timeframe`; daily is no item); a condition reads its run's timeframe or a higher one (UD172 B), one that reads the
      broker data the daily bars (conditions.ts conditionTimeframe). Which timeframes are published is run.ts
      checkTimeframes' (TIMEFRAME_UNAVAILABLE, IHSG's manifest).
    PERIOD_AFTER_DATA (IHSG's last bar) and FLOW_DATA_THROUGH (the broker data's date) need terminal-api's manifests
@@ -301,7 +301,7 @@ const TIMEFRAME_HOW = 'daily or a timeframe the catalog lists (catalog timeframe
 /** EXEC-MULTI-TIMEFRAME: the run's timeframe and those its conditions read, every condition enabled or not (it is stored
     with the job and kept by the page). An intraday timeframe is held to the plan (allow `timeframe`, before its shape
     is checked, so an item outside the plan is refused alike whether it is published or not; daily is no item), and the
-    number of different timeframes, daily counting as one, to the plan's max_timeframes (UD154 B, UD155 A; the core's
+    number of different timeframes, daily counting as one, to the plan's max_timeframes (UD179 B, UD180 A; the core's
     tflimit.ts: LIMIT_EXCEEDED naming the conditions of each timeframe). */
 function timeframesOf(tf: unknown, list: readonly Listed[], allow: Allow, maxTimeframes?: number): Pick<CheckedRequest, 'timeframe' | 'frames'> {
   if (isIntradayTf(tf)) requireItem(allow, 'timeframe', tf, 'timeframe');

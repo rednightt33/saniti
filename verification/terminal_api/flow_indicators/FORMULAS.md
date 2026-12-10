@@ -61,10 +61,43 @@ Later the Screener and the Backtest use the same module on the same raw data.
   on any candle, and windows that span such a date reach one session further back per missing date (Reviewer A, A1).
   The one known gap, 2026-09-17 and 2026-09-18 for almost every stock (ERRORS_AND_SOLUTIONS M238), was filled on
   2026-10-31 (EXEC-PRICE-GAP-0917); the rule stays for any later gap.
-- **Default brokers of FL23** (`auto_c`, EXEC-BROKER-INV-PANEL option C, user 2026-11-06): the two largest net buyers
-  and the largest net seller by `Σ(bv-sv)` from the start candle (the first visible one) to the last candle with data, on
-  the indicator's boards and investors; ties by broker code. The Terminal resolves it once, when the data first answers,
-  and keeps the codes (user "3B"). Charts saved earlier keep `top3_net_buy_20`:
+- **Default brokers of FL23 and FL52, and of the right panel's Broker inventory** (`auto_c` and `panel`; EXEC-INV-AUTO and
+  EXEC-TERMINAL-INV-UI, user 2026-12-07 "B, B", "Opsi B: FL23 juga diubah"; until then FL23's were the two largest net
+  buyers and the largest net seller, EXEC-BROKER-INV-PANEL option C; "4 + 3" from 2026-12-07 until the user's "1A OK" of
+  the same day, UD150): the rule "3 + 2" of
+  `apps/edge-bff/terminal/src/calc/invPick.ts`, one implementation for the Terminal and the Backtest. Over a period of
+  sessions, on the indicator's boards and investors: the pool is the 20 brokers with the largest `Σ(bv+sv)`; each pool
+  broker's Corr. is the Broker P&L page's (UD142 definition A, BROKER_PNL_FORMULAS.md 6b: the Pearson correlation of the
+  session's close return `close_d / close_(d-1) - 1` with the broker's net value that session over the stock's traded
+  value that session, `Σ bv` of every row of the chosen boards, all investors; the net value sums over its investor sides
+  net lots x the net side's average price x 100; NaN under 20 sessions); the choice is the 3 pool brokers with the
+  highest positive Corr. that bought on net (`Σ(bv-sv) > 0`), then the 2 largest net sellers of the pool, the pool's next
+  largest net buyers filling places left (after the movers); at most 5 (`PICK_MAX`); ties by broker code. Every broker
+  comes from the pool (UD150, the user 2026-12-07: "20 broker teraktif saja"). The lists grow to `LIST_MAX` 7 (the
+  panel, FL23) or 10 (FL52) as the view moves ("2B"). **Auto-pick** (the user 2026-12-07, "4 OK"): a switch on the panel
+  and FL52's box (`data/invPick.ts` `autoOn`, `autoOff`): off, the list stays as it is when the view moves (no broker
+  added, none rotated out); on again, the added and dismissed brokers are cleared and the rule's of the view added
+  (`repick`), the user's own brokers first. The user's own edits (×, Keep, a pick) leave it on. A broker the rule added
+  carries a circled A beside its code; a click on the A keeps it (the user's). The period: FL23 from the first visible
+  candle to the last candle with data (calc/flow.ts `autoInventoryBrokers`; in the Terminal the sessions in view as the
+  view last settled), FL52 the sessions in view or from a date picked on the chart to the last broker session, the
+  panel the sessions in view.
+- **The lists keep the user's brokers and add the rule's** (EXEC-TERMINAL-INV-UI, user 2026-12-07: "Tetap hormati daftar
+  tersimpan + kalau bergeser ... will auto add", "1. A", "2. B", "A, ketiganya"; `src/data/invPick.ts` `growList`): in
+  the right panel (at most 7), FL23 (7) and FL52 (10) the brokers the user put on the list (a pick, the filter, Settings,
+  a saved layout or preset) are never removed by the rule; each time the view settles (500 ms after it stops moving,
+  or 1 s after the last move while a pointer is still held, `src/app/viewFollow.ts`) or a period is picked, the rule's brokers of that period not yet on the list are added,
+  marked "auto", and stay (they accumulate) until the cap; on a full list (user 2026-12-07, "Opsi B: broker 'auto' yang
+  paling lama diganti oleh broker baru dari kriteria. Broker tersimpan tidak pernah tersentuh") the oldest added broker
+  the rule did not choose again leaves for each new one (an added broker chosen again stays; a saved one never leaves),
+  so the panel follows the chart; a broker the user takes off (×) is not added again to that list; a click on the "auto" mark keeps the broker (it joins the user's list); Auto takes the added brokers off (and
+  forgets the ones taken off) and adds the rule's brokers of the period again. In an indicator's parameters `brokers` is
+  the saved list (the token while there is none) and `brokers_auto` `{t: ticker, add, off}` the added and dismissed ones
+  of that ticker. An FL23 saved before this rule (its list the old 2 + 1 choice frozen when it was added, recognised by
+  having no `brokers_auto`) becomes the rule's list once on opening (user 2026-12-07, "Opsi B: saat dibuka, ubah sekali
+  menjadi otomatis"; `convertFrozen`). The Backtest's FL23 has no such list: `auto_c` is chosen again each day from its start to that day
+  (point in time); named brokers are used as named.
+  Charts saved earlier keep `top3_net_buy_20`:
   the three largest net buyers by `Σ(bv-sv)` (all boards, all investors) over the last 20 candles with data, as the Broker inventory panel picks them.
 - **Default lists of FL34** (`class:Institutional-heavy`, `class:Retail-heavy`): the brokers of that classification in
   `ref/brokers`.
@@ -100,7 +133,7 @@ draws the Buy and the Sell line in one panel.
 | FL20 | Implied Cost · Distance % | dist | `100 (close / FL19 - 1)` |
 | FL21 | Flow Percentile · vs Turnover | pct | percentile (baseline 250) of `x = 100 m(C) / TBV`, `m` = net `BV-SV` (default), gross buy `BV` or gross sell `SV` (to-do 10); `TBV` = every investor's gross buy on the chosen boards |
 | FL22 | Broker Buy Breadth | breadth | `n_b = BV(b)-SV(b)` over the window with the filter; active = brokers with any `bv` or `sv` > 0 in it; `100 x` (active with `n_b > 0`) / active; "Number of brokers" (U6): the count of active brokers with `n_b > 0` |
-| FL23 | Broker Inventory | one line per broker, total | per chosen broker (and, when "Show cohort total", their sum): from the start candle, Lot: cumulative `Σ(bl-sl)`, Value: cumulative `Σ(bv-sv)`; Daily: the candle's own `bl-sl` or `bv-sv`; null before the start. At most 5 brokers are drawn (more are ignored); a code without rows in the data draws 0 |
+| FL23 | Broker Inventory | one line per broker, total | per chosen broker (and, when "Show cohort total", their sum): from the start candle, Lot: cumulative `Σ(bl-sl)`, Value: cumulative `Σ(bv-sv)`; Daily: the candle's own `bl-sl` or `bv-sv`; null before the start. At most 7 brokers are drawn (more are ignored; 5 until EXEC-TERMINAL-INV-UI, 2026-12-07); a code without rows in the data draws 0. Default `auto_c`: the 4 + 3 rule (above) |
 | FL24 | Bandar Balance · % | balance | `100 (NB + NS) / TBV(filter)`; `NB` = sum of `BV-SV` of the N bandar buyers, `NS` = sum of `BV-SV` (negative) of the N bandar sellers, over the window; `TBV(filter) = BV(A)` with the filter; reference lines 6, 10, -6, -10 |
 | FL25 | Bandar Balance · Rupiah | net | `NB + NS` (IDR) |
 | FL26 | Net Flow Streak | streak | per candle net `n_k = BV_k(C)-SV_k(C)` (`C` ranked over the last `limit` candles); `s_t = s_{t-1}+1` if `n_t > 0` and `s_{t-1} > 0`, `1` if `n_t > 0` otherwise; `s_{t-1}-1` if `n_t < 0` and `s_{t-1} < 0`, `-1` if `n_t < 0` otherwise; 0 on a candle with data where `n_t = 0` (no row of the cohort or the filter); null on a candle without data, after which the count starts again; capped at `±limit` |
@@ -129,4 +162,4 @@ draws the Buy and the Sell line in one panel.
 | FL49 | Foreign × Domestic · Daily Quadrant | value | the F×D map's point over the window (EXEC-FLOW-NEW-3): the N largest net buyers and N largest net sellers by `BV-SV` of all investors; `x = 100 Σ (BV_F-SV_F) / TBV`, `y = 100 Σ (BV_D-SV_D) / TBV` over those 2N brokers, `TBV` = every broker's buy value (board filter); value = the quadrant code of `fdShown(x, y)` (0 both up, 1 domestic absorbing, 2 foreign absorbing, 3 both down, 4-8 a part flat under 0.005); null when `TBV <= 0` |
 | FL50 | Foreign × Domestic · Rotation | foreign, domestic, verdict | `x`, `y` as FL49 (formula locked 2026-11-08), shown with two decimals that add up to `verdict = x + y` (`fdShown`) = Top brokers' verdict; default rolling 5 candles, Top 3, Regular; verdict line an option |
 | FL51 | Loaders | per broker (cost line) + box | over the candles `s..e` (default the first and last candle in view; or a range picked on the chart): `n_b = BL-SL` (boards, investors); loaders = the 3 largest positive `n_b`, sellers = the 2 largest negative; cost A = `BV / (100 BL)` since `s`, B = FL19's implied cost of the broker's own position (`Q`, `K` as FL19, null when `Q <= 0`); distance `100 (close_e' / cost - 1)`, `close_e'` the last close with broker data in the period; buy days = candles with `n_b,k > 0` of the candles with broker data; share = `100 Σ loaders n_b / Σ max(n_b, 0)`; the cost line is the running cost from `s`; option E (2026-11-08): Show `side` (loaders / sellers / both) and Top N `top` (3, 5, 10): N loaders, N sellers (both sides: at most 5), the share over the N loaders shown |
-| FL52 | Broker Inventory · Price Chart | per broker | FL23 cumulative net position (`view` cum, no total) of its own list of up to 10 brokers (starting from the Broker inventory panel's; a broker picked in the panel joins it), from the first candle in view, lots or Rupiah; drawn on the price pane's right axis, each code at its line's end |
+| FL52 | Broker Inventory · Price Chart | per broker | FL23 cumulative net position (`view` cum, no total) of its own list of up to 10 brokers, from the first candle in view (or a date picked on the chart), lots or Rupiah; drawn on the price pane's right axis, each code at its line's end. The list: the user's saved brokers plus the brokers the 4 + 3 rule adds for each period it reads (In view: the sessions in view as the view settles; Select on chart: the picked date to the last broker session), on its boards and investors, at most 10 lines (EXEC-TERMINAL-INV-UI, above); in the box an added broker carries its "auto" mark (click: Keep), × takes a broker off for good, Auto chooses the added ones again. calc/flow.ts FL23 draws at most 7 brokers, so the Terminal computes a longer FL52 list 7 at a time (`inventoryInChunks`). |

@@ -64,7 +64,7 @@ export interface Trial { variant_hash: string; sharpe_daily: number }
 export interface RunVariant extends Trial { kind: 'run' | 'sensitivity' }
 
 /** A trial's daily Sharpe as the page puts it into dsr: the annualised Sharpe ÷ √252 (run(): c.sharpe / √252); an
-    intraday run's per bar: ÷ √ its bars a year (EXEC-MULTI-TIMEFRAME, UD148 B). */
+    intraday run's per bar: ÷ √ its bars a year (EXEC-MULTI-TIMEFRAME, UD173 B). */
 export const trialSharpe = (st: Pick<SeriesStatsRaw, 'sharpe'>, perYear = 252): number => st.sharpe / Math.sqrt(perYear);
 
 /** The run's distinct variants (first occurrence of a hash wins, so the run itself wins over an identical cell). */

@@ -88,7 +88,10 @@ XSECTION_SERVICES = frozenset({'screener-worker', 'broker-pnl-worker'})
 # EXEC-BROKER-PNL UD132: the services that may read a page family's files (GET and POST /<family>) beside the EDGE
 # gateway key, the one place that opens a family to a service (page_caller); a family not named here is the gateway's
 # only. A page's queries (ROUTE_ACCESS 'page-query') stay the gateway's only whatever this says.
-PAGE_FILE_SERVICES = {'broker_pnl': frozenset({'broker-pnl-worker'})}
+PAGE_FILE_SERVICES = {'broker_pnl': frozenset({'broker-pnl-worker'}),
+                      # EXEC-LEADERBOARD: the worker's Leaderboard module reads leaderboard-day (the broker classes,
+                      # the stocks, the broker date its groups are computed for)
+                      'leaderboard': frozenset({'broker-pnl-worker'})}
 # M470: headers Railway's public edge adds to every request it forwards; a call over the private network (edge-bff's
 # httpx client, which sends only content-type and the key) carries none of them. The gateway key is refused with any.
 EDGE_HEADERS = ('x-forwarded-for', 'x-forwarded-host', 'x-real-ip', 'forwarded', 'x-railway-edge')
@@ -211,7 +214,8 @@ class PageRequest(Strict):
 RadarRequest = PageRequest
 # the page's name in the messages, and where the owner opens it (edge-bff)
 PAGE_LABELS = {'radar': 'the Radar', 'overview': 'the Market Overview', 'watchlist': 'the Watchlist',
-               'sector': 'the Sector Analysis', 'corp_actions': 'the Corporate Actions', 'broker_pnl': 'the Broker P&L'}
+               'sector': 'the Sector Analysis', 'corp_actions': 'the Corporate Actions', 'broker_pnl': 'the Broker P&L',
+               'leaderboard': 'the Leaderboard'}
 
 
 class NewSubscriber(Strict):

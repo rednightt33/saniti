@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 25 item
+## Fitur baru menunggu cek pertama: 31 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -29,29 +29,35 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Fitur: state terpilih dan hover grafik (EXEC-SELECT-HOVER) | `feature/select-hover-W2W3` | Sector page: one selected-row ribbon on every panel (UD109) | `40057d91`, `7236e39d` | live |
 | Fitur: state terpilih dan hover grafik (EXEC-SELECT-HOVER) | `feature/select-hover-W4` | Hover, zoom and pan on eight charts (handoff v2, UD113 A, UD114 A) | `40398f1c`, `dd9be840` | live |
 | Fitur: situs live sesudah promosi 2026-12-05 | `feature/live-2026-12-05-paid` | Sector Analysis and Corporate Actions as a paid account on the live site; free and visitor views | `c5ddd6a5` | live |
-| Fitur: halaman Broker P&L (EXEC-BROKER-PNL) | `feature/broker-pnl` | The Broker P&L page end to end: database, publisher files, terminal-api queries, edge-bff routes, the page, the Accumulation criteria | `e6f30302`, `4bf18a9a`, `ccfa9199`, `a37c6ae0`, `b94d31ab`, `6c3c7e9e`, `26e91b82`, `4186ae92`, `73afa2cc` | beta |
-| Fitur: halaman Broker P&L (EXEC-BROKER-PNL) | `feature/broker-pnl-layout` | The Broker P&L page without its side panel: the Stocks table on the whole row, the Ticker picker in its head, Open in Terminal on the cost card | `886c7e33` | beta |
-| Fitur: halaman Broker P&L (EXEC-BROKER-PNL) | `feature/broker-pnl-returns-topn` | The Broker P&L Stocks table's Price 1W/1M/3M/YTD to the newest price, Depth and Nearest cost columns (UD129); Depth vs size Top 30/100/All (UD130) | `d8c43ef4`, `af0493a1` | beta |
-| Fitur: halaman Broker P&L (EXEC-BROKER-PNL) | `feature/broker-pnl-interactions` | Broker P&L: the scatter marker, the Custom popover, the full depth window with Ctrl-drag box zoom, issuer logos, the ticker search box | `b7b1d9bd`, `bfd0b0c9` | beta |
-| Fitur: halaman Broker P&L (EXEC-BROKER-PNL) | `feature/broker-pnl-ticker-box` | Broker P&L: the ticker filter as a search box with a floating, draggable picker; Top N within the zoomed view; the net lots pane note | `751f6984` | beta |
-| Fitur: halaman Broker P&L (EXEC-BROKER-PNL) | `feature/broker-pnl-universe-window` | Broker P&L: the Universe filter (sector, industry, index), the stock window's filters and stock search, type-to-search in windows, net lots by selection, picker placement | `c81edd5d` | beta |
-| Fitur: halaman Broker P&L (EXEC-BROKER-PNL) | `feature/broker-pnl-inventory-strips` | Broker P&L: the inventory panel's 10 layers and per-broker Corr. (definition A), one filter strip for every window, remove all brokers, pickers centred | `b64eba2a` | beta |
-| Fitur: halaman Broker P&L (EXEC-BROKER-PNL) | `feature/broker-pnl-window-revision` | Broker P&L: the windows revised by the user (each window's own filters, ten inventory layers, the Corr. as a number) | `eb36d620`, `a4f961df`, `835bef2f`, `3c5b3221`, `9971aaa6`, `fb8481f2`, `26910c68` | branch |
-| Fitur: service broker-pnl-worker (EXEC-BROKER-PNL BP-SVC) | `feature/broker-pnl-worker` | The broker-pnl-worker (aggregate and Custom from the broker day files in memory), the publisher's broker days from 2025-01-02 and edge-bff's switch | `3271848c`, `1d722720`, `fafdc56b`, `cf0680bf` | beta |
-| Fitur: service broker-pnl-worker (EXEC-BROKER-PNL BP-SVC) | `feature/broker-pnl-worker-key` | The broker-pnl-worker's own terminal-api service account (UD132): /state, /xsection and the Broker P&L files only | `d5712fda` | beta |
-| Fitur: logo perusahaan di Screener dan Backtest | `feature/logos-screener-backtest` | Issuer logos beside the tickers of the Screener and the Backtest (the user 2026-12-06: "tambahkan company logo di screener dan backtest") | `62112bab` | beta |
-| Fitur: indikator lab baru (EXEC-ALPHA-INDICATORS) | `feature/alpha-indicators-I61-I62` | Lab technical indicators I61 Alpha Bullish Price Structure and I62 Alpha Block Money Anomaly | `4238b841` | beta |
-| Fitur: indikator lab baru (EXEC-ALPHA-INDICATORS) | `feature/alpha-indicators-FL53-FL56` | Lab Flow indicators FL53 Alpha Frequency Analyzer, FL54 Alpha Block Frequency Anomaly, FL55 Foreign Strength, FL56 Broker Strength | `4238b841` | beta |
-| Fitur: grup Alpha, FL53 dan Screener (EXEC-ALPHA-GROUP) | `feature/alpha-group-pickers` | An Alpha group in the indicator pickers of the Terminal, the Screener and the Backtest | `1f2b4241` | beta |
-| Fitur: grup Alpha, FL53 dan Screener (EXEC-ALPHA-GROUP) | `feature/fl53-colour-bars-above` | FL53 'Colour bars above': the FA bars above the chosen line in the user's colour | `1f2b4241` | beta |
-| Fitur: grup Alpha, FL53 dan Screener (EXEC-ALPHA-GROUP) | `feature/screener-ticker-plain` | The Screener table's ticker as plain dark text, no filled badge | `1f2b4241` | beta |
-| Fitur: grup Alpha, FL53 dan Screener (EXEC-ALPHA-GROUP) | `feature/screener-filter-icons-more-filters` | The Screener's active-filter icons open More filters at the filter's group | `1f2b4241` | beta |
+| Fitur: halaman Broker P&L (EXEC-BROKER-PNL) | `feature/broker-pnl` | The Broker P&L page end to end: database, publisher files, terminal-api queries, edge-bff routes, the page, the Accumulation criteria | `e6f30302`, `4bf18a9a`, `ccfa9199`, `a37c6ae0`, `b94d31ab`, `6c3c7e9e`, `26e91b82`, `4186ae92`, `73afa2cc` | live |
+| Fitur: halaman Broker P&L (EXEC-BROKER-PNL) | `feature/broker-pnl-layout` | The Broker P&L page without its side panel: the Stocks table on the whole row, the Ticker picker in its head, Open in Terminal on the cost card | `886c7e33` | live |
+| Fitur: halaman Broker P&L (EXEC-BROKER-PNL) | `feature/broker-pnl-returns-topn` | The Broker P&L Stocks table's Price 1W/1M/3M/YTD to the newest price, Depth and Nearest cost columns (UD129); Depth vs size Top 30/100/All (UD130) | `d8c43ef4`, `af0493a1` | live |
+| Fitur: halaman Broker P&L (EXEC-BROKER-PNL) | `feature/broker-pnl-interactions` | Broker P&L: the scatter marker, the Custom popover, the full depth window with Ctrl-drag box zoom, issuer logos, the ticker search box | `b7b1d9bd`, `bfd0b0c9` | live |
+| Fitur: halaman Broker P&L (EXEC-BROKER-PNL) | `feature/broker-pnl-ticker-box` | Broker P&L: the ticker filter as a search box with a floating, draggable picker; Top N within the zoomed view; the net lots pane note | `751f6984` | live |
+| Fitur: halaman Broker P&L (EXEC-BROKER-PNL) | `feature/broker-pnl-universe-window` | Broker P&L: the Universe filter (sector, industry, index), the stock window's filters and stock search, type-to-search in windows, net lots by selection, picker placement | `c81edd5d` | live |
+| Fitur: halaman Broker P&L (EXEC-BROKER-PNL) | `feature/broker-pnl-inventory-strips` | Broker P&L: the inventory panel's 10 layers and per-broker Corr. (definition A), one filter strip for every window, remove all brokers, pickers centred | `b64eba2a` | live |
+| Fitur: halaman Broker P&L (EXEC-BROKER-PNL) | `feature/broker-pnl-window-revision` | Broker P&L: the windows revised by the user (each window's own filters, ten inventory layers, the Corr. as a number) | `eb36d620`, `a4f961df`, `835bef2f`, `3c5b3221`, `9971aaa6`, `fb8481f2`, `26910c68` | live |
+| Fitur: service broker-pnl-worker (EXEC-BROKER-PNL BP-SVC) | `feature/broker-pnl-worker` | The broker-pnl-worker (aggregate and Custom from the broker day files in memory), the publisher's broker days from 2025-01-02 and edge-bff's switch | `3271848c`, `1d722720`, `fafdc56b`, `cf0680bf` | live |
+| Fitur: service broker-pnl-worker (EXEC-BROKER-PNL BP-SVC) | `feature/broker-pnl-worker-key` | The broker-pnl-worker's own terminal-api service account (UD132): /state, /xsection and the Broker P&L files only | `d5712fda` | live |
+| Fitur: logo perusahaan di Screener dan Backtest | `feature/logos-screener-backtest` | Issuer logos beside the tickers of the Screener and the Backtest (the user 2026-12-06: "tambahkan company logo di screener dan backtest") | `62112bab` | live |
+| Fitur: indikator lab baru (EXEC-ALPHA-INDICATORS) | `feature/alpha-indicators-I61-I62` | Lab technical indicators I61 Alpha Bullish Price Structure and I62 Alpha Block Money Anomaly | `4238b841` | live |
+| Fitur: indikator lab baru (EXEC-ALPHA-INDICATORS) | `feature/alpha-indicators-FL53-FL56` | Lab Flow indicators FL53 Alpha Frequency Analyzer, FL54 Alpha Block Frequency Anomaly, FL55 Foreign Strength, FL56 Broker Strength | `4238b841` | live |
+| Fitur: grup Alpha, FL53 dan Screener (EXEC-ALPHA-GROUP) | `feature/alpha-group-pickers` | An Alpha group in the indicator pickers of the Terminal, the Screener and the Backtest | `1f2b4241` | live |
+| Fitur: grup Alpha, FL53 dan Screener (EXEC-ALPHA-GROUP) | `feature/fl53-colour-bars-above` | FL53 'Colour bars above': the FA bars above the chosen line in the user's colour | `1f2b4241` | live |
+| Fitur: grup Alpha, FL53 dan Screener (EXEC-ALPHA-GROUP) | `feature/screener-ticker-plain` | The Screener table's ticker as plain dark text, no filled badge | `1f2b4241` | live |
+| Fitur: grup Alpha, FL53 dan Screener (EXEC-ALPHA-GROUP) | `feature/screener-filter-icons-more-filters` | The Screener's active-filter icons open More filters at the filter's group | `1f2b4241` | live |
+| Fitur: Terminal Broker Inventory dan tampilan (EXEC-TERMINAL-INV-UI) | `feature/terminal-inv-ui` | Terminal: Broker Inventory 3 movers + 2 sellers of the 20 most active that follow the chart (panel, FL52, FL23 and the point-in-time Backtest FL23), saved lists with added brokers marked by a circled A, the Auto-pick switch, the FL52 box redesign (two-row head, compact table, row highlight, axis badges), centred boxes; Indicators/Events underline, Price/Return pill, Brokers row B7, Loaders dropdowns, box switch and legend box button | `e4a7251a`, `08bcf1ef`, `0af0b2ca`, `3876a362`, `6a98a539`, `888d53ca`, `a7e28e48`, `c6bd8ead`, `d44d60ad` | beta |
+| Fitur: Leaderboard, data (publisher, terminal-api, broker-pnl-worker) | `feature/leaderboard-data` | Leaderboard data: leaderboard-day and leaderboard-nonreg (publisher), their terminal-api routes, the worker module for groups and Custom windows | `cb27a8f5`, `37f02224`, `f049bfa7`, `68e178a0`, `e102cdfd`, `b752dcac`, `85caaa23`, `2a0acd73`, `30802007` | beta |
+| Fitur: Leaderboard, halaman (Flow, Participants, Nego + Cash; beta saja) | `feature/leaderboard-page` | Leaderboard page: 20 panels over three tabs with expand windows, the sp-net/sp-cons windows as approved, b4/b5 windows, beta only | `c4fcd05b`, `113433d9`, `92d8ac92`, `b752dcac`, `2a0acd73` | beta |
+| Fitur: pemilih broker bersama Broker P&L dan Leaderboard (UD162) | `feature/ud162-broker-picker` | Broker: All \| Chosen on Broker P&L and the Leaderboard with one shared picker (revision 3): Domestic and Foreign per broker, a press on the code or name picks both, class chips with their own switches (Broker P&L), Selection card, Apply; Investor type All \| Domestic \| Foreign (Broker P&L) and Foreign \| Domestic (Leaderboard), greyed while Chosen; the Leaderboard group of brokers each with its own investor types (mix key); the meta broker_profile; MAX_BROKERS 240 | `08ce031a`, `179bfb22`, `95d06b87`, `aeacf11c` | beta |
+| Fitur: pemilih broker, kelas di Leaderboard dan tombol abu-abu (UD165) | `feature/ud165-picker` | The Leaderboard Chosen box has the class row (a class with its investor types; the toolbar Broker class back to All meanwhile); the Broker P&L picker greys a Domestic or Foreign switch without data in the period (the meta period_sides) | `7ea5a64e`, `05c484fc` | beta |
+| Fitur: daftar kode broker bernama, A pudar, kotak pas, label Y, label zoom (UD166-UD171) | `feature/ud166-ud171` | Terminal broker code lists with names, class dots and the chosen first (UD166); the faded A that gives a kept broker back to Auto-pick (UD170); boxes as tall as their rows to the chart area (UD171); Leaderboard Y value chip (UD167), stuck toolbar band (UD168), zoomed scatter labels (UD169); Broker P&L depth labels on faint dots (UD169) | `9d09ce5c` | branch |
 | Fitur: Backtest dan Screener intraday (EXEC-MULTI-TIMEFRAME) | `feature/multi-timeframe-data` | Intraday data for the Backtest and the Screener: the publisher's intraday-{tf} cross-sectional files and terminal-api /state intraday | `cb827f13`, `f8313907`, `7c2bf5a4`, `eb83b8e8` | branch |
 | Fitur: Backtest dan Screener intraday (EXEC-MULTI-TIMEFRAME) | `feature/multi-timeframe-backtest` | The Backtest on intraday bars (5m, 15m, 1h, 4h): as-of alignment, 2A, per-bar statistics, trials per timeframe | `6d797ade`, `9172e930` | branch |
 | Fitur: Backtest dan Screener intraday (EXEC-MULTI-TIMEFRAME) | `feature/multi-timeframe-screener` | The Screener on intraday bars (5m, 15m, 1h, 4h): a base timeframe, per-condition timeframes, the worker's intraday frames held on demand | `c2b4deef`, `a6638715`, `eb83b8e8` | branch |
-| Fitur: Backtest dan Screener intraday (EXEC-MULTI-TIMEFRAME) | `feature/multi-timeframe-plan-limit` | A plan's limit on the different timeframes one Screener screen or one Backtest combines (UD154 B, UD155 A: daily counts, one limit per product) | `5b25ab5d` | branch |
+| Fitur: Backtest dan Screener intraday (EXEC-MULTI-TIMEFRAME) | `feature/multi-timeframe-plan-limit` | A plan's limit on the different timeframes one Screener screen or one Backtest combines (UD179 B, UD180 A: daily counts, one limit per product) | `5b25ab5d` | branch |
 
-## Menunggu uji ulang: 324 item
+## Menunggu uji ulang: 403 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -87,21 +93,41 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Corporate Actions: integritas data (ca-check1 D) | EXEC-CORP-ACTION | 6 | 6 | 0 | 0 | 0 | 0 |
 | Corporate Actions: backend dan alur (ca-check1 B) | EXEC-CORP-ACTION | 5 | 5 | 0 | 0 | 0 | 0 |
 | Sector Analysis: zoom dan hover grafik (W4) | EXEC-SELECT-HOVER | 1 | 1 | 0 | 0 | 0 | 0 |
-| Alat kerja: job runner Railway | EXEC-BROKER-PNL | 1 | 0 | 1 | 0 | 0 | 0 |
-| Publisher: catatan kegagalan halaman | EXEC-BROKER-PNL | 1 | 0 | 1 | 0 | 0 | 0 |
-| Publisher: Broker P&L basis | EXEC-BROKER-PNL | 2 | 0 | 2 | 0 | 0 | 0 |
-| CI: pembaca railway.ts | EXEC-BROKER-PNL | 1 | 0 | 1 | 0 | 0 | 0 |
-| Broker P&L: aturan hari naik | EXEC-BROKER-PNL | 1 | 0 | 1 | 0 | 0 | 0 |
-| CI: file hasil build shell | EXEC-BROKER-PNL | 1 | 0 | 1 | 0 | 0 | 0 |
-| Broker P&L: kecepatan klik | EXEC-BROKER-PNL | 3 | 0 | 3 | 0 | 0 | 0 |
-| CI: catatan dan penunjuk dokumen | EXEC-BROKER-PNL | 1 | 0 | 1 | 0 | 0 | 0 |
-| Dokumen onboarding indikator | EXEC-INDICATOR-ONBOARDING-DOCS | 1 | 0 | 1 | 0 | 0 | 0 |
-| Terminal: crosshair | EXEC-CROSSHAIR-FLING | 1 | 0 | 1 | 0 | 0 | 0 |
-| Scripts: Railway CLI | EXEC-PG-MEMORY-SCRIPT, EXEC-RAILWAY-CLI-SCOPE | 2 | 0 | 2 | 0 | 0 | 0 |
-| Screener and Backtest: flow output names | EXEC-ALPHA-GROUP | 1 | 0 | 1 | 0 | 0 | 0 |
-| Broker P&L: grafik mengikuti ganti tema (ERRORS M607) | EXEC-BROKER-PNL | 1 | 0 | 0 | 1 | 0 | 0 |
-| Broker P&L: satu gaya pil terpilih (ERRORS M608) | EXEC-BROKER-PNL | 1 | 0 | 0 | 1 | 0 | 0 |
-| Broker P&L: pemilih broker di jendela (ERRORS M609) | EXEC-BROKER-PNL | 1 | 0 | 0 | 1 | 0 | 0 |
+| Alat kerja: job runner Railway | EXEC-BROKER-PNL | 1 | 1 | 0 | 0 | 0 | 0 |
+| Publisher: catatan kegagalan halaman | EXEC-BROKER-PNL | 1 | 1 | 0 | 0 | 0 | 0 |
+| Publisher: Broker P&L basis | EXEC-BROKER-PNL | 2 | 2 | 0 | 0 | 0 | 0 |
+| CI: pembaca railway.ts | EXEC-BROKER-PNL | 1 | 1 | 0 | 0 | 0 | 0 |
+| Broker P&L: aturan hari naik | EXEC-BROKER-PNL | 1 | 1 | 0 | 0 | 0 | 0 |
+| CI: file hasil build shell | EXEC-BROKER-PNL | 1 | 1 | 0 | 0 | 0 | 0 |
+| Broker P&L: kecepatan klik | EXEC-BROKER-PNL | 3 | 3 | 0 | 0 | 0 | 0 |
+| CI: catatan dan penunjuk dokumen | EXEC-BROKER-PNL | 1 | 1 | 0 | 0 | 0 | 0 |
+| Dokumen onboarding indikator | EXEC-INDICATOR-ONBOARDING-DOCS | 1 | 1 | 0 | 0 | 0 | 0 |
+| Terminal: crosshair | EXEC-CROSSHAIR-FLING | 1 | 1 | 0 | 0 | 0 | 0 |
+| Scripts: Railway CLI | EXEC-PG-MEMORY-SCRIPT, EXEC-RAILWAY-CLI-SCOPE | 2 | 2 | 0 | 0 | 0 | 0 |
+| Screener and Backtest: flow output names | EXEC-ALPHA-GROUP | 1 | 1 | 0 | 0 | 0 | 0 |
+| Broker P&L: grafik mengikuti ganti tema (ERRORS M607) | EXEC-BROKER-PNL | 1 | 1 | 0 | 0 | 0 | 0 |
+| Broker P&L: satu gaya pil terpilih (ERRORS M608) | EXEC-BROKER-PNL | 1 | 1 | 0 | 0 | 0 | 0 |
+| Broker P&L: pemilih broker di jendela (ERRORS M609) | EXEC-BROKER-PNL | 1 | 1 | 0 | 0 | 0 | 0 |
+| Terminal (M615) | EXEC-TERMINAL-INV-UI | 1 | 0 | 1 | 0 | 0 | 0 |
+| Terminal (M614) | EXEC-TERMINAL-INV-UI | 1 | 0 | 1 | 0 | 0 | 0 |
+| Terminal (M613) | EXEC-TERMINAL-INV-UI | 1 | 0 | 1 | 0 | 0 | 0 |
+| Terminal (M612) | EXEC-TERMINAL-INV-UI | 1 | 0 | 1 | 0 | 0 | 0 |
+| CI (M616) | EXEC-LEADERBOARD | 1 | 0 | 1 | 0 | 0 | 0 |
+| Cek C1207 A | EXEC-LEADERBOARD | 5 | 0 | 5 | 0 | 0 | 0 |
+| Cek C1207 B | EXEC-LEADERBOARD | 4 | 0 | 4 | 0 | 0 | 0 |
+| Cek C1207 C | EXEC-LEADERBOARD | 5 | 0 | 5 | 0 | 0 | 0 |
+| Cek C1207 D | EXEC-LEADERBOARD | 13 | 0 | 13 | 0 | 0 | 0 |
+| Cek C1207 E | EXEC-LEADERBOARD | 8 | 0 | 8 | 0 | 0 | 0 |
+| Cek C1207 F | EXEC-LEADERBOARD | 10 | 0 | 10 | 0 | 0 | 0 |
+| Cek C1207 G | EXEC-LEADERBOARD | 4 | 0 | 4 | 0 | 0 | 0 |
+| Cek C1207 H | EXEC-LEADERBOARD | 12 | 0 | 12 | 0 | 0 | 0 |
+| Cek C1207 I | EXEC-LEADERBOARD | 4 | 0 | 4 | 0 | 0 | 0 |
+| Cek C1207 J | EXEC-LEADERBOARD | 4 | 0 | 4 | 0 | 0 | 0 |
+| Broker P&L worker | EXEC-BROKER-PNL | 1 | 0 | 1 | 0 | 0 | 0 |
+| Broker P&L: tabel sesi di jendela saham | EXEC-BROKER-PNL | 1 | 0 | 1 | 0 | 0 | 0 |
+| Image worker: modul yang dimuat ikut tersalin | EXEC-BROKER-PNL | 1 | 0 | 1 | 0 | 0 | 0 |
+| Leaderboard: lebar kolom tabel | EXEC-LEADERBOARD | 1 | 0 | 1 | 0 | 0 | 0 |
+| Terminal: tinggi kotak | EXEC-TERMINAL-INV-UI | 1 | 0 | 0 | 1 | 0 | 0 |
 | Tes edge-bff yang tidak stabil (ERRORS M587) | EXEC-MU-ACCOUNTS | 1 | 0 | 0 | 1 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
@@ -562,95 +588,274 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M589` | Every runner job stopped at DEPLOYMENT_LIST_FAILED in a session holding both Railway credentials | `73afa2cc` | beta | M589 | 0 |
+| `errors/M589` | Every runner job stopped at DEPLOYMENT_LIST_FAILED in a session holding both Railway credentials | `73afa2cc` | live | M589 | 0 |
 
 ### Publisher: catatan kegagalan halaman (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M590` | A page family's build failure logged only the exception class, so our own SQL's refusal hid its cause | `b3d325b5` | beta | M590 | 0 |
+| `errors/M590` | A page family's build failure logged only the exception class, so our own SQL's refusal hid its cause | `b3d325b5` | live | M590 | 0 |
 
 ### Publisher: Broker P&L basis (2)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M591` | The Broker P&L refresh refused the publisher's basis decisions: one was a warrant's | `fb999d39` | beta | M591 | 0 |
-| `errors/M592` | The Broker P&L meta file rounded the basis factor to 10 decimals | `1d722720` | beta | M592 | 0 |
+| `errors/M591` | The Broker P&L refresh refused the publisher's basis decisions: one was a warrant's | `fb999d39` | live | M591 | 0 |
+| `errors/M592` | The Broker P&L meta file rounded the basis factor to 10 decimals | `1d722720` | live | M592 | 0 |
 
 ### CI: pembaca railway.ts (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M595` | CI terminal-api red on the branch: a commented service block in railway.ts was read as a service | `b87b19f4` | beta | M595 | 0 |
+| `errors/M595` | CI terminal-api red on the branch: a commented service block in railway.ts was read as a service | `b87b19f4` | live | M595 | 0 |
 
 ### Broker P&L: aturan hari naik (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M593` | The Broker P&L up-share of a group can flip on a session where every trade was at one price (float sum of an exact zero) | `179d2c2d` | beta | M593 | 0 |
+| `errors/M593` | The Broker P&L up-share of a group can flip on a session where every trade was at one price (float sum of an exact zero) | `179d2c2d` | live | M593 | 0 |
 
 ### CI: file hasil build shell (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M596` | CI edge-bff red on the branch: the shell copy was built with an esbuild found outside the Terminal's node_modules | `368ab7d2` | beta | M596 | 0 |
+| `errors/M596` | CI edge-bff red on the branch: the shell copy was built with an esbuild found outside the Terminal's node_modules | `368ab7d2` | live | M596 | 0 |
 
 ### Broker P&L: kecepatan klik (3)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M597` | Broker P&L page: every click redrew the whole page (slow row pick, rail collapse, group open, Top N) | `bfd0b0c9` | beta | M597 | 0 |
-| `errors/M599` | Broker P&L: a sort or a filter rebuilt the whole 849-row table | `751f6984` | beta | M599 | 0 |
-| `errors/M601` | Broker P&L: a stock opened for the first time took about 4 s, its files read one after another | `c81edd5d` | beta | M601 | 0 |
+| `errors/M597` | Broker P&L page: every click redrew the whole page (slow row pick, rail collapse, group open, Top N) | `bfd0b0c9` | live | M597 | 0 |
+| `errors/M599` | Broker P&L: a sort or a filter rebuilt the whole 849-row table | `751f6984` | live | M599 | 0 |
+| `errors/M601` | Broker P&L: a stock opened for the first time took about 4 s, its files read one after another | `c81edd5d` | live | M601 | 0 |
 
 ### CI: catatan dan penunjuk dokumen (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M598` | CI records and screener-worker red on the branch: a ledger row named an agent's pre-cherry-pick hash, and two onboarding pointers moved | `569143fd` | beta | M598 | 0 |
+| `errors/M598` | CI records and screener-worker red on the branch: a ledger row named an agent's pre-cherry-pick hash, and two onboarding pointers moved | `569143fd` | live | M598 | 0 |
 
 ### Dokumen onboarding indikator (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M602` | Onboarding documents still said 53 indicators, the next id I54 and the Screener "BRANCH, not deployed" | `8a262d81` | beta | M602 | 0 |
+| `errors/M602` | Onboarding documents still said 53 indicators, the next id I54 and the Screener "BRANCH, not deployed" | `8a262d81` | live | M602 | 0 |
 
 ### Terminal: crosshair (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M604` | After a throw the chart glides on and its crosshair rides along with the candles, off the pointer | `21b0ae6e` | beta | M604 | 0 |
+| `errors/M604` | After a throw the chart glides on and its crosshair rides along with the candles, off the pointer | `21b0ae6e` | live | M604 | 0 |
 
 ### Scripts: Railway CLI (2)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M605` | scripts/set_postgres_memory.py refused every change: its pattern missed the cpu: 1 on the Postgres line | `d218a235` | beta | M605 | 0 |
-| `errors/M603` | The repository's Railway CLI calls stopped at "No linked project" in a session whose railway link is refused | `6fa1fae4` | beta | M603 | 0 |
+| `errors/M605` | scripts/set_postgres_memory.py refused every change: its pattern missed the cpu: 1 on the Postgres line | `d218a235` | live | M605 | 0 |
+| `errors/M603` | The repository's Railway CLI calls stopped at "No linked project" in a session whose railway link is refused | `6fa1fae4` | live | M603 | 0 |
 
 ### Screener and Backtest: flow output names (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M606` | Screener and Backtest named a flow indicator's outputs by their keys ("Fa greater than", "Vol z") instead of the Terminal's names | `1f2b4241` | beta | M606 | 0 |
+| `errors/M606` | Screener and Backtest named a flow indicator's outputs by their keys ("Fa greater than", "Vol z") instead of the Terminal's names | `1f2b4241` | live | M606 | 0 |
 
 ### Broker P&L: grafik mengikuti ganti tema (ERRORS M607) (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M607` | After light, dark, light the cost card's chart kept the dark colours | `eb36d620` | branch | M607 | 0 |
+| `errors/M607` | After light, dark, light the cost card's chart kept the dark colours | `eb36d620` | live | M607 | 0 |
 
 ### Broker P&L: satu gaya pil terpilih (ERRORS M608) (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M608` | A pressed pill was black on the filter bar and white in the windows | `eb36d620` | branch | M608 | 0 |
+| `errors/M608` | A pressed pill was black on the filter bar and white in the windows | `eb36d620` | live | M608 | 0 |
 
 ### Broker P&L: pemilih broker di jendela (ERRORS M609) (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M609` | The Broker picker opened in a window ran past the window's edge and moved the window | `a4f961df` | branch | M609 | 0 |
+| `errors/M609` | The Broker picker opened in a window ran past the window's edge and moved the window | `a4f961df` | live | M609 | 0 |
+
+### Terminal (M615) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M615` | Terminal: FL23's first and sixth broker lines drew in the same colour | `888d53ca` | beta | M615 | 0 |
+
+### Terminal (M614) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M614` | Terminal: FL52 never drew more than 5 broker lines | `888d53ca` | beta | M614 | 0 |
+
+### Terminal (M613) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M613` | Terminal: the broker labels at the end of the Broker Inventory lines drew their text 3px off centre | `a7e28e48` | beta | M613 | 0 |
+
+### Terminal (M612) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M612` | Terminal: the broker picker in an indicator's settings dialog was cut off, two rows visible | `a7e28e48` | beta | M612 | 0 |
+
+### CI (M616) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M616` | CI red at 3d7b8226: SCREENER_ONBOARDING.md's line pointers moved by the Leaderboard code | `9dc2f9f0` | beta | M616 | 0 |
+
+### Cek C1207 A (5)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `check/C1207/C1207-A02` | Doc says 51 stocks have a 5-session net of exactly 0 on 9 Nov; the file has 52 (47 with a percentile) | `41ad0ff7`, `8db6300b` | beta | - | 0 |
+| `check/C1207/C1207-A03` | CONTRACT says list members are 'among stocks.t', but lists hold 18 universe stocks that are not in stocks.t (ADHI, PTPP in IDXBUMN20, and others) | `41ad0ff7`, `8db6300b` | beta | - | 0 |
+| `check/C1207/C1207-A04` | 178 Nego rows of 17 stocks that are not in leaderboard-day count in the market totals but the page's per-stock Nego panels drop them silently | `41ad0ff7`, `8db6300b` | beta | - | 0 |
+| `check/C1207/C1207-A05` | sumRange returns 0 when a window has no value at all, so a stock with no trade in the 10 sessions shows net 0 instead of no figure | `450a4f78`, `01a6943a` | beta | - | 0 |
+| `check/C1207/C1207-A06` | With a broker filter (Chosen or class) the b1 share divides the filtered non-regular value by (filtered + the whole market's Regular turnover) | `450a4f78`, `01a6943a` | beta | - | 0 |
+
+### Cek C1207 B (4)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `check/C1207/C1207-B01` | PBSA Nego rows before 2026-09-01 are on the raw (unsplit) lot basis, so price is 2x and premium about +107% median (decision says 'same') | `9127bb03` | beta | M617 | 0 |
+| `check/C1207/C1207-B02` | close is rounded to 2 decimals but prem_pct uses the unrounded close, so price/close does not reproduce prem_pct for adjusted stocks | `41ad0ff7`, `8db6300b` | beta | - | 0 |
+| `check/C1207/C1207-B03` | Doc says about 81,000 non-regular rows a year; the index range holds 102,460 (95,925 stock rows) | `41ad0ff7`, `8db6300b` | beta | - | 0 |
+| `check/C1207/C1207-B04` | Non-regular numerator covers current common stocks only; the Regular denominator (overview IHSG) covers the whole market | `41ad0ff7`, `8db6300b` | beta | - | 0 |
+
+### Cek C1207 C (5)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `check/C1207/C1207-C01` | 20 different group asks at once miss the budget (all answered, <= 2 s): 2.3-5 s, and one run refused 9 of 20 with 429 | `41ad0ff7`, `8db6300b` | beta | M620 | 0 |
+| `check/C1207/C1207-C02` | A worker refusal reaches the page without its reason: the oldest-date, newest-date and unknown-broker messages are dropped | `41ad0ff7`, `8db6300b` | beta | - | 0 |
+| `check/C1207/C1207-C03` | The 12 oldest Nego dates are outside the worker window: b3 shows a generic error, b2 silently loses its regular-value share | `08bcf1ef` | beta | - | 0 |
+| `check/C1207/C1207-C04` | A group answer's "market" block sums only the 844 stocks of leaderboard-day, so old dates differ from the whole market by up to 0.35% of turnover | `41ad0ff7`, `8db6300b` | beta | - | 0 |
+| `check/C1207/C1207-C05` | Documented worker memory (114 MB for 300 days, 0.38 MB a day) is 19% below the measured 135 MB; overview-file errors on the leaderboard route name the wrong route and a name that is refused | `41ad0ff7`, `8db6300b` | beta | - | 0 |
+
+### Cek C1207 D (13)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `check/C1207/C1207-D01` | Figures in the expand-window tables are cut with an ellipsis (a +15.8% return reads "+15....") | `892189a0`, `7d00c5b5`, `57faca31`, `01a6943a` | beta | - | 0 |
+| `check/C1207/C1207-D02` | At 1440 the window tables are wider than their pane, so columns sit off-screen with no visible cue (f4 loses z 5D and Pctl 5D, f1/f3 lose Tag) | `892189a0`, `7d00c5b5`, `57faca31`, `01a6943a` | beta | - | 0 |
+| `check/C1207/C1207-D03` | A new broker group (Chosen set, or Domestic/Foreign x a class) takes 1.0-1.6 s to answer, over the 1 s budget; payload 1.1-2.8 MB | `41ad0ff7`, `8db6300b` | beta | M620 | 0 |
+| `check/C1207/C1207-D04` | Tab past the last drawn row of a long (windowed) table leaves the dialog and lands on the page behind it | `892189a0`, `7d00c5b5`, `57faca31`, `01a6943a` | beta | - | 0 |
+| `check/C1207/C1207-D05` | The filter bar loses keyboard focus after each activation (Investor, Brokers, Class, Liquidity); the card controls keep it | `892189a0`, `7d00c5b5`, `57faca31`, `01a6943a` | beta | - | 0 |
+| `check/C1207/C1207-D06` | In dark theme the muted scatter dots stay light grey (#dcdcdc) and dominate the chart | `450a4f78`, `01a6943a` | beta | - | 0 |
+| `check/C1207/C1207-D07` | Tile labels overflow small tiles and are cut off | `450a4f78`, `01a6943a` | beta | - | 0 |
+| `check/C1207/C1207-D08` | x-axis tick labels '-1B', '0', '+1B' overlap at 1280 and 390 wide | `450a4f78`, `01a6943a` | beta | - | 0 |
+| `check/C1207/C1207-D09` | f6 calls its 20-session window '20D' in the card but '1M' in its own table column; f1, f2, f5 call the same window '1M' | `450a4f78`, `01a6943a` | beta | - | 0 |
+| `check/C1207/C1207-D10` | A very small buy ÷ sell ratio shows as '0.000×' (reads as zero) | `450a4f78`, `01a6943a` | beta | - | 0 |
+| `check/C1207/C1207-D11` | The window's 'Search ticker or name' only searches the 20+20 listed stocks, not the universe the chart above shows | `450a4f78`, `01a6943a` | beta | - | 0 |
+| `check/C1207/C1207-D12` | Flow card subtitles never state the date; only the header pill says the figures are as of 9 Nov | `450a4f78`, `01a6943a` | beta | - | 0 |
+| `check/C1207/C1207-D13` | f3 subtitle repeats the title ('Top 3 buyers vs top 3 sellers · 5D' under 'Top 3 buyers vs top 3 sellers') | `450a4f78`, `01a6943a` | beta | - | 0 |
+
+### Cek C1207 E (8)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `check/C1207/C1207-E01` | Window chart uses the PAGE group's dates while the table and series use the WINDOW's group: wrong dates, misaligned price line, bars/lines run outside the plot | `450a4f78`, `01a6943a` | beta | M618 | 0 |
+| `check/C1207/C1207-E02` | Hover tooltip and crosshair never appear on the per-session charts | `450a4f78`, `01a6943a` | beta | - | 0 |
+| `check/C1207/C1207-E03` | Tabbing through the rows of a window table drops the focus to the page body (virtual rows are replaced under the focus) | `892189a0`, `7d00c5b5`, `57faca31`, `01a6943a` | beta | - | 0 |
+| `check/C1207/C1207-E04` | Column headers are cut off: "Net ÷ valu…" in the sp-net card, "Buy days …" in the sp-cons window at 1280 | `892189a0`, `7d00c5b5`, `57faca31`, `01a6943a` | beta | - | 0 |
+| `check/C1207/C1207-E05` | The footer says 'The window's filters are its own; the page does not change.' twice | `450a4f78`, `01a6943a` | beta | - | 0 |
+| `check/C1207/C1207-E06` | 'last 20 sessions' label of the band is drawn over the tallest bar | `450a4f78`, `01a6943a` | beta | - | 0 |
+| `check/C1207/C1207-E07` | Search placeholder is cut ("Search ticker or nam") in the window at 390 px | `892189a0`, `7d00c5b5`, `57faca31`, `01a6943a` | beta | - | 0 |
+| `check/C1207/C1207-E08` | The 'Most buy days' / 'Most accumulation' toggle marks no column header; and a window opened on a class group shows Brokers 'All' selected with no way to leave the class | `450a4f78`, `01a6943a` | beta | - | 0 |
+
+### Cek C1207 F (10)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `check/C1207/C1207-F01` | Expand window tables draw only the first ~31 rows; scrolling shows an empty panel, and sorting is 5-40x slower than the 100 ms budget | `892189a0`, `7d00c5b5`, `57faca31`, `01a6943a` | beta | M619 | 0 |
+| `check/C1207/C1207-F02` | A Custom range starting in the 12 oldest sessions (28 Jul to 12 Aug 2025): b2 silently loses its 'share of value', b3 shows a refusal that cannot be fixed by 'Try again' | `08bcf1ef` | beta | - | 0 |
+| `check/C1207/C1207-F03` | b6 Custom starting before 12 Sep 2025: 'Regular foreign net' and 'Direction' are a dash for every stock, with no message | `450a4f78`, `01a6943a` | beta | - | 0 |
+| `check/C1207/C1207-F04` | b3 with a Custom range starting before 14 Aug 2026 can never show figures: it downloads the full 1.66 MB file and then says 'No stock in this window.' | `450a4f78`, `01a6943a` | beta | - | 0 |
+| `check/C1207/C1207-F05` | Tabbing through the rows of a windowed table drops the focus to the page body (it leaves the dialog's focus trap) | `892189a0`, `7d00c5b5`, `57faca31`, `01a6943a` | beta | - | 0 |
+| `check/C1207/C1207-F06` | Opening the b4 or b5 expand window downloads overview-stocks (1.07 MB gzip), which the loading rule does not list | `450a4f78`, `01a6943a` | beta | - | 0 |
+| `check/C1207/C1207-F07` | b5 'Avg price' against 'Close' does not reproduce the 'Premium / discount' beside it | `450a4f78`, `01a6943a` | beta | - | 0 |
+| `check/C1207/C1207-F08` | CONTRACT.md says the weighted premium is taken over the rows that have one; the page and LEADERBOARD_FORMULAS.md show a dash when any row lacks one | `41ad0ff7`, `8db6300b` | beta | - | 0 |
+| `check/C1207/C1207-F09` | b5 card column headers are cut at 1280 px and below ('Value ÷ da...', 'Premium / discount' clipped) | `892189a0`, `7d00c5b5`, `57faca31`, `01a6943a` | beta | - | 0 |
+| `check/C1207/C1207-F10` | The highest dot of the b3 scatter (DGIK 163x, 90.1%) has no label while lower ones do | `450a4f78`, `01a6943a` | beta | - | 0 |
+
+### Cek C1207 G (4)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `check/C1207/C1207-G01` | At the default filters Accumulation is meaningless: Net buy and Bought on weakness list 0 stocks, Steady buying lists 219 of 849 on rounding noise | `08bcf1ef` | beta | - | 0 |
+| `check/C1207/C1207-G02` | The stock window counts the stock's price days as the period's sessions: session count and Up share differ from the table for stocks with a day without a close | `db003e13`, `630bfc7e`, `7642d39d` | beta | - | 0 |
+| `check/C1207/C1207-G03` | Broker-sides with 0 lots held (float dust) are counted as Underwater or In profit; Nearest cost can come from them | `db003e13`, `630bfc7e`, `7642d39d` | beta | - | 0 |
+| `check/C1207/C1207-G04` | Six stocks whose broker basis is open are computed on a mixed basis and the page does not say which | `db003e13`, `630bfc7e`, `7642d39d` | beta | - | 0 |
+
+### Cek C1207 H (12)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `check/C1207/C1207-H01` | Stock window at 390 px: the empty-state text of the "Group net lots per session" panel is drawn over the panel title and the date axis | `db003e13`, `630bfc7e`, `7642d39d` | beta | - | 0 |
+| `check/C1207/C1207-H02` | The selected stock is lost on every period change and on a filter that returns no rows; the table falls back to its first row | `db003e13`, `630bfc7e`, `7642d39d` | beta | - | 0 |
+| `check/C1207/C1207-H03` | Custom period takes 2.3 to 5.5 s and, while it computes, shows "0 stocks" in the card head and a rail count of 0 | `db003e13`, `630bfc7e`, `7642d39d` | beta | - | 0 |
+| `check/C1207/C1207-H04` | A period change takes 255-498 ms to the new figures (budget 250 ms); the table, scatter and cards are emptied while it waits | `db003e13`, `630bfc7e`, `7642d39d` | beta | - | 0 |
+| `check/C1207/C1207-H05` | Local filters (Show, Investor, Accumulation, Behaviour) block the main thread for 100-320 ms; one run was 261 ms against the 250 ms budget | `db003e13`, `630bfc7e`, `7642d39d` | beta | - | 0 |
+| `check/C1207/C1207-H06` | View choices made in a window leak to the page: the depth window's Top N and the inventory window's hidden or selected layer change the page card | `08bcf1ef` | beta | - | 0 |
+| `check/C1207/C1207-H07` | After choosing a stock or a filter in a window the focus falls to <body> (the window redraws without restoring the focus) | `db003e13`, `630bfc7e`, `7642d39d` | beta | - | 0 |
+| `check/C1207/C1207-H08` | The top price label of the cost chart is half cut off ("10,000" in the card, "10,400" in the cost and stock windows) | `db003e13`, `630bfc7e`, `7642d39d` | beta | - | 0 |
+| `check/C1207/C1207-H09` | Matrix cell tooltip says "Lots held -1.3K" for the day's change in lots held | `db003e13`, `630bfc7e`, `7642d39d` | beta | - | 0 |
+| `check/C1207/C1207-H10` | "Net buy >= 6%" and "Bought on weakness" always give 0 stocks with the default Broker (All brokers) and the empty state does not say why | `08bcf1ef` | beta | - | 0 |
+| `check/C1207/C1207-H11` | The "How to read" footer is fixed at the bottom of every window and takes 110-140 px of a 792 px phone screen | `db003e13`, `630bfc7e`, `7642d39d` | beta | - | 0 |
+| `check/C1207/C1207-H12` | Per-ticker logo requests: 52 at load and 65 more after one scroll of the table, although a logos bundle is also read | `db003e13`, `630bfc7e`, `7642d39d` | beta | - | 0 |
+
+### Cek C1207 I (4)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `check/C1207/C1207-I01` | InvPick feeds Corr. a net value that differs from Broker P&L walk gnet by 1 ulp in ~40% of sessions, so "same to the bit" holds only for corrDaily on identical arrays | `21a4c833`, `1c40720e`, `7be774b4` | beta | - | 0 |
+| `check/C1207/C1207-I02` | The re-pick runs while a pointer is still held after 1 s without movement, contrary to the "never while a pointer is held" wording | `21a4c833`, `1c40720e`, `7be774b4` | beta | - | 0 |
+| `check/C1207/C1207-I03` | FL23 auto brokers can be kept only from the legend on a bar that has broker data; at the default last bar the legend says "No broker data yet" and shows no auto marks | `21a4c833`, `1c40720e`, `7be774b4` | beta | - | 0 |
+| `check/C1207/C1207-I04` | After a pan with chart glide the panel, FL52 and FL23 lists can still be the old ones after 1.6 s | `21a4c833`, `1c40720e`, `7be774b4` | beta | - | 0 |
+
+### Cek C1207 J (4)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `check/C1207/C1207-J01` | At 390 px the Loaders box opens exactly under the Broker Inventory box, so its controls cannot be reached | `21a4c833`, `1c40720e`, `7be774b4` | beta | - | 0 |
+| `check/C1207/C1207-J02` | With the right panel open the toolbar overflows on intraday charts (Session lines pill, Search, full screen pushed under the panel) and on D the search box is squeezed to 57 px | `21a4c833`, `1c40720e`, `7be774b4` | beta | - | 0 |
+| `check/C1207/C1207-J03` | The open underline makes the Indicators button about 1 px wider and moves its neighbours | `21a4c833`, `1c40720e`, `7be774b4` | beta | - | 0 |
+| `check/C1207/C1207-J04` | On a shorter window the Loaders box does not fit its content: its last rows are cut and scroll | `21a4c833`, `1c40720e`, `7be774b4` | beta | - | 0 |
+
+### Broker P&L worker (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M621` | broker-pnl-worker held about 140 MB of answer caches that never expired (0.49 GB idle) | `08bcf1ef` | beta | M621 | 0 |
+
+### Broker P&L: tabel sesi di jendela saham (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M623` | A large sale of lots bought before the period start showed nothing in "Brokers x last 10 sessions" | `9e17ccc2` | beta | M623 | 0 |
+
+### Image worker: modul yang dimuat ikut tersalin (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M624` | The broker-pnl-worker image was not covered by the image import check (M405) | `95d06b87` | beta | M624 | 0 |
+
+### Leaderboard: lebar kolom tabel (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M625` | Leaderboard look step L1: a figure "−<0.1%" cut in the tables of windows f1 and f2 | `21c48c50` | beta | M625 | 0 |
+
+### Terminal: tinggi kotak (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M628` | Terminal Loaders box opened with its last row cut while the price pane was short | `9d09ce5c` | branch | M628 | 0 |
 
 ### Tes edge-bff yang tidak stabil (ERRORS M587) (1)
 
@@ -662,17 +867,17 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 324 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 403 |
 | `fixed` | diuji ulang agen lain: beres | 196 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 8 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
 | `cannot_tell` | diuji ulang agen lain: tidak bisa dipastikan | 0 |
-| `open` | belum diperbaiki | 98 |
-| `accepted` | diterima user apa adanya | 4 |
+| `open` | belum diperbaiki | 99 |
+| `accepted` | diterima user apa adanya | 5 |
 | `obsolete` | tidak berlaku lagi | 5 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 25 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 31 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 0 |
-| **Total** | | **660** |
+| **Total** | | **747** |
 
-Dari 98 baris `open`, 33 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
+Dari 99 baris `open`, 34 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

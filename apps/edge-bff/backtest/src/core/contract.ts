@@ -27,7 +27,7 @@ export type ParamMap = Record<string, ParamValue>;
 /** Registry indicator condition (I01..I53): price/volume or an output against an output of the same indicator or a value. */
 export interface IndicatorCondition {
   id: string; enabled?: boolean; kind: 'indicator';
-  /** EXEC-MULTI-TIMEFRAME (UD147 B, user 2026-12-07): the timeframe this condition reads, the run's (absent) or a
+  /** EXEC-MULTI-TIMEFRAME (UD172 B, user 2026-12-07): the timeframe this condition reads, the run's (absent) or a
       higher one the catalog lists ('15m', '1h', '4h', 'daily'); its value on a bar of the run is that of its last bar
       known by then (core/frames.ts). A flow card reads the daily broker data: absent or 'daily' only. */
   timeframe?: string;
@@ -40,7 +40,7 @@ export interface IndicatorCondition {
 /** The page's price-action and pattern conditions (CATALOG dip, breakout, volspike, macross, macd). */
 export interface PriceActionCondition {
   id: string; enabled?: boolean; kind: 'price_action';
-  /** EXEC-MULTI-TIMEFRAME (UD147 B, user 2026-12-07): the timeframe this condition reads, the run's (absent) or a
+  /** EXEC-MULTI-TIMEFRAME (UD172 B, user 2026-12-07): the timeframe this condition reads, the run's (absent) or a
       higher one the catalog lists ('15m', '1h', '4h', 'daily'); its value on a bar of the run is that of its last bar
       known by then (core/frames.ts). A flow card reads the daily broker data: absent or 'daily' only. */
   timeframe?: string;
@@ -53,7 +53,7 @@ export interface PriceActionCondition {
 /** Flow and broker conditions on the published broker files (enabled only when catalog.flow.available is true). */
 export interface FlowCondition {
   id: string; enabled?: boolean; kind: 'flow';
-  /** EXEC-MULTI-TIMEFRAME (UD147 B, user 2026-12-07): the timeframe this condition reads, the run's (absent) or a
+  /** EXEC-MULTI-TIMEFRAME (UD172 B, user 2026-12-07): the timeframe this condition reads, the run's (absent) or a
       higher one the catalog lists ('15m', '1h', '4h', 'daily'); its value on a bar of the run is that of its last bar
       known by then (core/frames.ts). A flow card reads the daily broker data: absent or 'daily' only. */
   timeframe?: string;
@@ -70,7 +70,7 @@ export interface FlowCondition {
     in the browser). */
 export interface TestCondition {
   id: string; enabled?: boolean; kind: 'test';
-  /** EXEC-MULTI-TIMEFRAME (UD147 B, user 2026-12-07): the timeframe this condition reads, the run's (absent) or a
+  /** EXEC-MULTI-TIMEFRAME (UD172 B, user 2026-12-07): the timeframe this condition reads, the run's (absent) or a
       higher one the catalog lists ('15m', '1h', '4h', 'daily'); its value on a bar of the run is that of its last bar
       known by then (core/frames.ts). A flow card reads the daily broker data: absent or 'daily' only. */
   timeframe?: string;
@@ -85,7 +85,7 @@ export interface BacktestRequest {
   schema_version: 1;
   /** EXEC-MULTI-TIMEFRAME (user go 2026-12-07): the bars the run trades on, 'daily' (absent: the same request and hashes
       as before) or an intraday timeframe the catalog lists (`timeframes`: '5m', '15m', '1h', '4h'). Bars, windows,
-      max_hold_bars and the statistics count bars of this timeframe (UD148 B: annualised with its bars per year). */
+      max_hold_bars and the statistics count bars of this timeframe (UD173 B: annualised with its bars per year). */
   timeframe?: string;
   mode: 'single' | 'portfolio';
   single?: {
@@ -275,7 +275,7 @@ export interface BacktestResult {
     benchmark: { kind: 'buy_and_hold' | 'ihsg'; ticker: string };
     data_through: string;            // the latest published bar the run could see
     /** an intraday run only (EXEC-MULTI-TIMEFRAME): its timeframe and the bars per year its statistics are annualised
-        with (UD150 B: the value the manifest gave when the run read it; it shifts as sessions are added) */
+        with (UD175 B: the value the manifest gave when the run read it; it shifts as sessions are added) */
     timeframe?: string; bars_per_year?: number;
     warnings: Warning[];             // PERIOD_CLIPPED, TICKERS_EXCLUDED, DATA_GAP, PRICES_RESTATED, ADJUSTED_HISTORY_BOUNDARY, ARB_NOT_MODELLED, TICK_NOT_MODELLED, SURVIVORSHIP,
                                      // FLOW_PRE_2021, FLOW_BASIS_CHANGE, FLOW_SOURCE_GAP, FLOW_ROWS_DROPPED, FLOW_CROSSING_BOARDS, FLOW_LOTS_RESTATED (EXEC-BACKTEST-REVAMP)
@@ -415,7 +415,7 @@ export interface Catalog {
   grammar_refusals?: Record<string, string>;
   /** EXEC-MULTI-TIMEFRAME (user go 2026-12-07): the intraday timeframes a run or a condition may read besides daily
       (always offered), from IHSG's manifest (the publisher writes IHSG with every stock), with IHSG's first and last bar
-      (UTC ISO) and the bars a year the statistics are annualised with on the day (UD150 B). edge-bff leaves out the
+      (UTC ISO) and the bars a year the statistics are annualised with on the day (UD175 B). edge-bff leaves out the
       timeframes a session's plan does not hold (allow `timeframe`) and those at the lab stage on the live site. */
   timeframes?: { timeframe: string; first: string | null; last: string | null; bars_per_year: number | null }[];
 }
@@ -434,7 +434,7 @@ export interface Limits {
   /** EXEC-BACKTEST-REVAMP P3: distinct Flow series (indicator, output and parameters, completed) a request's enabled
       conditions may read, each computed on every picked stock; more is FLOW_BUDGET_EXCEEDED */
   max_flow_series: number;
-  /** EXEC-MULTI-TIMEFRAME UD154 B (UD155 A, the user 2026-12-10): the different timeframes one backtest combines, daily
+  /** EXEC-MULTI-TIMEFRAME UD179 B (UD180 A, the user 2026-12-10): the different timeframes one backtest combines, daily
       counting as one (its own timeframe and every condition's; tflimit.ts); a plan's limit only (edge-bff's
       backtest.max_timeframes, sent as context.limits.max_timeframes), absent: none. More is LIMIT_EXCEEDED */
   max_timeframes?: number;

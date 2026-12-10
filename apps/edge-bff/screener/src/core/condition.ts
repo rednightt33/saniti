@@ -100,7 +100,7 @@ export interface TickerInput {
       unresolved, or none: R2; the worker's snapshot, ScreenEnv.flowBasisDates); a flow cell whose output reads the lots
       and whose sessions cross one carries FLOW_BASIS_IN_LOOKBACK. Absent: none */
   flowBasis?: readonly string[];
-  /** EXEC-MULTI-TIMEFRAME F3 (UD151 A): the key of the first bar of an intraday window that was cut before older bars (the
+  /** EXEC-MULTI-TIMEFRAME F3 (UD176 A): the key of the first bar of an intraday window that was cut before older bars (the
       publisher's newest window_bars bars of the ticker); a value that reads past it carries WINDOW_START_IN_LOOKBACK.
       Absent: the ticker's whole history is here (every daily input, an intraday ticker with fewer bars than the window) */
   windowStart?: string;
@@ -588,7 +588,7 @@ function cellOf(id: string, e: Evaluation, input: TickerInput, unit: string | nu
     }
     mark = cellRemarkOf(crossedDates(price, input.dates, at, ex), crossedDates(lot, input.dates, at, lots));
   }
-  // EXEC-MULTI-TIMEFRAME F3 (UD151 A): on an intraday window (input.windowStart), a value that reads the whole history
+  // EXEC-MULTI-TIMEFRAME F3 (UD176 A): on an intraday window (input.windowStart), a value that reads the whole history
   // (a lookback start null: cumulative, calendar, a recursive output without a fitting effective window) or bars before
   // the window's first one (a start below 0: an event's search, a long window) starts at the window: marked, lowest
   if (!mark.remark && input.windowStart !== undefined && sides.some(({ r, tail, extra }) => { if (readsFlow(r)) return false; const s0 = startOf(r, tail, input, extra); return s0 === null || s0 < 0 }))

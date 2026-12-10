@@ -38,6 +38,7 @@ serve page ini specifically"; "C, setuju P7 dulu, periode lama boleh tunggu lebi
 | `src/data.ts` | the meta check, the closes, a broker day kept as typed arrays (Regular rows: side, net lots n0, net-side price p0; traded value per ticker), the process's broker table |
 | `src/book.ts` | a snapshot: the session axis, each stock's closes on it (own close, last close on or before, the close before the first session), the basis factors per session, the days held in memory |
 | `src/figures.ts` | the figures: a stock's sides walked over a range (feature_09_positions), the five presets (refresh_feature_09), the aggregate (feature_09_stock_figures for one investor and show key), a Custom range's sides and series (feature_09_stock_days) |
+| `src/leaderboard.ts`, `src/lb-thread.ts` | EXEC-LEADERBOARD: the Leaderboard's snapshot (leaderboard-day and the newest 300 broker days, Regular rows with buy and sell values), `POST /v1/leaderboard/group` and `/v1/leaderboard/custom` (verification/leaderboard/CONTRACT.md 5; CONTRACT.md 5.1) |
 | `src/answers.ts`, `src/round.ts` | the requests' checks, the answers' columns and refusals (terminal-api's), Python's and PostgreSQL's rounding |
 | `src/api.ts`, `src/config.ts` | the terminal-api client (its service key, retries, caps), the variables |
 | `tests/` | `node:test` suites (below); `tests/bench/bench.ts` the measurement (not run by `npm test`) |
@@ -106,6 +107,8 @@ times dev's broker-sides per period), a 1.33 M-row price file; the files served 
 | 20 different aggregates at once, 20 owners | 20 of 20 answered; 19 ms to 617 ms (terminal-api on the beta: 9 of 20 refused 429) |
 | Custom 63 sessions in memory, 57 MB answer | 2.6-3.3 s; cached 0.2 s |
 | Custom 63 old sessions (read from the bucket) | 3.1-3.8 s; again from the old-day cache 2.2-2.8 s |
+| Leaderboard group (check C1207-C01, 2026-12-07: a snapshot of dev's size, 844 + 20 stocks x 300 days, 89 brokers with dev's spread of rows; through edge-bff's relay) | one new group 125-212 ms (before: 340-419 ms); a cached one 5-12 ms through edge-bff, 30-65 ms the first time its bytes are checked (before: 168-289 ms, all of it on edge-bff's event loop); 20 new groups of 20 owners at once: 20 of 20, the slowest 1.47-1.82 s (before: 3.2-4.6 s); 20 of one owner at once: 9-11 answered, the rest 429 `busy` (`lane` `account`: `BROKER_PNL_OWNER_QUEUE` 8, `BROKER_PNL_OWNER_INFLIGHT` 1; the page asks one group at a time) |
+| Broker P&L Custom, 63 sessions, 34.8 MB of JSON (check C1207-C01: 500 stocks, 75 brokers, 75,000 broker-sides; through edge-bff's relay) | from the worker's cache 79-101 ms, 632 ms the first time its bytes are checked (before: 1.31-1.54 s every time, edge-bff compressing it again); 5 owners at once from the cache 136-284 ms (before: 2.6-5.0 s); the first request 3.5 s (before: 3.1 s; computed 1.6-1.8 s, compressed once at level 1 in 1.0 s, 13.6 MB) |
 
 Proposed Railway memory limit: 1 GB (dev's data holds fewer sides than the bench).
 

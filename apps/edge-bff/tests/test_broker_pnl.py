@@ -3,7 +3,7 @@ sections 3 and 5): the Broker P&L page's data through this gateway (app/broker_p
 
 - /api/v1/broker_pnl/index and /file/<name> relay terminal-api's family `broker_pnl` (app/pages.py PageFiles: the
   gateway key, broker_pnl.view before the caches, the family's names and codes);
-- POST /api/v1/broker_pnl/aggregate checks its body (period, investor, show, at most 20 broker-side keys, behaviour),
+- POST /api/v1/broker_pnl/aggregate checks its body (period, investor, show, at most MAX_BROKERS (240, UD162) broker-side keys, behaviour),
   names every wrong field and what it takes, and relays terminal-api's answer through client.public_data;
 - GET /api/v1/broker_pnl/stock/<ticker> asks terminal-api's /bundle for price, broker and events with the principal's
   headers, reads only the files its window needs, checks them against their sha256, keeps the Regular board, and cuts
@@ -113,9 +113,9 @@ class PnlApi(FakeApi):
             return httpx.Response(200, json={**asked, 'sessions': [], 'columns': ['ticker'], 'rows': [], **PnlApi.custom_extra})
         return super().answer(method, url, content)
 
-    def stream(self, method, url, params=None, headers=None):
+    def stream(self, method, url, params=None, headers=None, content=None):
         if not url.startswith('https://bucket.example/'):
-            return super().stream(method, url, params, headers)
+            return super().stream(method, url, params, headers, content)
         FakeApi.calls.append({'method': method, 'url': url, 'params': {}, 'body': None, 'headers': dict(headers or {})})
         name = url.rsplit('/', 1)[1]
         body = INDEX.get(name) or FILES[name]
@@ -213,7 +213,7 @@ def test_the_returns_file_comes_through_the_file_route(gw):
 def test_the_aggregate_checks_its_body_and_names_what_each_field_takes(gw):
     h = login(gw)
     for body, bad in (({'period': '2Y'}, ['period']), ({'period': '3M', 'investor': 'X', 'show': 'flat'}, ['investor', 'show']),
-                      ({'period': '3M', 'brokers': ['YP']}, ['brokers']), ({'period': '3M', 'brokers': [f'B{i}-D' for i in range(21)]}, ['brokers']),
+                      ({'period': '3M', 'brokers': ['YP']}, ['brokers']), ({'period': '3M', 'brokers': [f'B{i}-D' for i in range(bp.MAX_BROKERS + 1)]}, ['brokers']),
                       ({'period': '3M', 'behaviour': 'hold'}, ['behaviour']), ([], ['body'])):
         r = gw.post('/api/v1/broker_pnl/aggregate', headers=h, json=body)
         assert r.status_code == 400 and r.json()['error']['details']['fields'] == bad, (body, r.text)
@@ -494,16 +494,58 @@ def test_with_the_worker_set_the_custom_answer_is_relayed_as_its_bytes_and_filte
     assert not [x for x in terminal_calls() if '/broker_pnl/custom' in x['url']]
 
 
+def test_the_workers_compressed_answers_go_on_as_their_bytes_and_are_checked_once(worker_gw, monkeypatch):
+    """C1207-C01 (the coordinator's evidence of 2026-12-07: a 25-30 MB Custom answer took 2.2-3.0 s even from the
+    worker's cache, compressed again by edge-bff on every request): the worker sends its answer compressed once; edge-bff
+    reads its bytes as sent and passes them on, in a thread (client.page_json), checking the same bytes only once (their
+    digest is kept); the aggregate takes the same way."""
+    from app import client
+    h = login(worker_gw)
+    client._passed.clear()
+    doc = {'from': '2026-10-01', 'to': '2026-11-09', 'sessions': [], 'columns': ['ticker'], 'rows': [['AAAA']] * 3, 'cached': True}
+    gz = gzip.compress(json.dumps(doc).encode())
+    asked = []
+
+    async def sent_gzip(client_, url, content, headers, cap):
+        asked.append((url, headers.get('x-broker-pnl-worker-key')))
+        return 200, httpx.Headers({'content-encoding': 'gzip'}), gz, True
+    seen, inflated = [], []
+    real_page, real_inflate = client.page_json, client.inflate
+    monkeypatch.setattr(bp, 'post_raw', sent_gzip)
+    monkeypatch.setattr(bp, 'page_json', lambda raw, gzd, *a: seen.append(raw) or real_page(raw, gzd, *a))
+    monkeypatch.setattr(client, 'inflate', lambda raw, cap: inflated.append(1) or real_inflate(raw, cap))
+    for _ in range(3):
+        r = worker_gw.post('/api/v1/broker_pnl_lab/custom', headers=h, json={'from': '2026-10-01', 'to': '2026-11-09'})
+        assert r.status_code == 200 and r.json() == doc and r.headers['content-encoding'] == 'gzip', r.text
+    assert len(seen) == 3 and all(x is gz for x in seen) and len(inflated) == 1          # the same bytes, checked once
+    assert client.page_json(gz, True, 1 << 20, 0) == (gz, True)
+    r = worker_gw.post('/api/v1/broker_pnl/aggregate', headers=h, json={'period': '3M'})
+    assert r.status_code == 200 and r.json() == doc and seen[-1] is gz
+    assert [u for u, _ in asked] == [f'{WORKER_URL}/v1/custom'] * 3 + [f'{WORKER_URL}/v1/aggregate'] and asked[0][1] == WORKER_KEY
+
+
 def test_the_workers_refusals_reach_the_page_as_terminal_apis_would(worker_gw):
     h = login(worker_gw)
-    WorkerApi.worker = {'/v1/aggregate': (429, {'error': 'busy', 'message': 'queue full', 'retry_after_s': 5}, {'retry-after': '5'})}
+    # check C1207-C01: a full queue is BUSY with its wait, never "your plan's limit ... upgrade"; the page still waits it out
+    WorkerApi.worker = {'/v1/aggregate': (429, {'error': 'busy', 'message': 'queue full', 'retry_after_s': 5, 'lane': 'account'},
+                                          {'retry-after': '5'})}
     r = worker_gw.post('/api/v1/broker_pnl/aggregate', headers=h, json={'period': '3M'})
-    assert r.status_code == 429 and r.json()['error']['code'] == 'LIMIT_REACHED' and r.headers['retry-after'] == '5'
-    assert r.json()['error']['details']['retry_after_s'] == 5
+    assert r.status_code == 429 and r.json()['error']['code'] == 'BUSY' and r.headers['retry-after'] == '5'
+    assert r.json()['error']['details'] == {'retry_after_s': 5, 'lane': 'account'}
+    assert r.json()['error']['message'] == 'Several of your requests are still being computed. Try again in 5 seconds.'
     WorkerApi.worker = {'/v1/custom': (400, {'error': 'custom_range_too_long', 'message': 'at most 63',
                                              'fields': [{'field': 'from', 'problem': 'at most 63 sessions before `to`'}]}, {})}
     r = worker_gw.post('/api/v1/broker_pnl_lab/custom', headers=h, json={'from': '2025-01-02', 'to': '2026-11-09'})
     assert r.status_code == 400 and r.json()['error']['details'] == {'reason': 'custom_range_too_long', 'fields': ['from']}
+    # check C1207-C02: the worker's sentence for the person names the earliest start that fits; it is the reason and the
+    # message, the code moves to details.code
+    say = ('This period holds 300 sessions; one calculation covers at most 63 (3 months). Pick a start on or after '
+           '2026-08-07, or an earlier end.')
+    WorkerApi.worker = {'/v1/custom': (400, {'error': 'custom_range_too_long', 'message': 'at most 63', 'say': say,
+                                             'fields': [{'field': 'from', 'problem': 'at most 63 sessions before `to`'}]}, {})}
+    r = worker_gw.post('/api/v1/broker_pnl_lab/custom', headers=h, json={'from': '2025-01-02', 'to': '2026-11-09'})
+    assert r.status_code == 400 and r.json()['error']['details'] == {'reason': say, 'code': 'custom_range_too_long', 'fields': ['from']}
+    assert r.json()['error']['message'] == say
     WorkerApi.worker = {'/v1/aggregate': (404, {'error': 'broker_pnl_not_refreshed', 'message': 'no files'}, {})}
     r = worker_gw.post('/api/v1/broker_pnl/aggregate', headers=h, json={'period': '3M'})
     assert r.status_code == 404 and r.json()['error']['details'] == {'reason': 'broker_pnl_not_refreshed'}

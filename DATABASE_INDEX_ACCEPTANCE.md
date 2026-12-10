@@ -373,3 +373,12 @@ limits). No index added.
 
 Governor check `d10ba8ea` (`scripts/onboarding/governor_check.py`): one entity, every entity and the long window all
 PASS (the long window `APPROVED_WITH_PARTITIONING`).
+
+## Feature 05: a partial index of the non-regular rows (2026-12-07, EXEC-LEADERBOARD option B)
+
+Pattern: the non-regular (Nego, Tunai) rows of a set of broker dates (the publisher's `NONREG_SQL`, Leaderboard's Nego +
+Cash tab; an AI question on Nego or Cash crossings by date). Before: Index Scan on `(trade_date)`, Filter `market_board <>
+'Regular'`, 20 dates 472,866 rows walked for 5,557 kept, 15,642 buffers, 68.1 ms. After `Feature_05_Foreign_Domestic_Broker_Detail_nonregular_idx`
+(`(trade_date, ticker) INCLUDE (...) WHERE market_board <> 'Regular'`, 71 MB): Index Only Scan, 20 dates 2,958 buffers
+18.5 ms; 60 dates 7,349 buffers 24.6 ms; 2025-08-01..2026-11-09 9,572 buffers 21.2 ms (job `6e2d6d56`). A Regular read
+cannot use it (the predicate excludes it), so no existing pattern changes plan. DATABASE_CHANGELOG 2026-12-07.

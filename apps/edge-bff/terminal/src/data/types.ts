@@ -81,6 +81,9 @@ export interface MarketData {
       (ref/brokers `classification`: Institutional-heavy, Retail-heavy, Mixed, Niche) */
   loadInsider?: () => Promise<InsiderTx[]>;
   brokerClass?: Promise<Record<string, string>>;
+  /** UD166 (the user 2026-12-09, option 1 "Kode + nama"): each broker's name and class (ref/brokers `name`,
+      `classification`), for the broker code lists; absent: the lists show codes only */
+  brokerInfo?: Promise<Record<string, { name: string; cls: string | null }>>;
   combos: Combo[];
   flowSource: 'synthetic' | 'real';
   /** first session index that has broker data (0 in the fixture) */
@@ -114,6 +117,9 @@ export interface MarketData {
   note?: string;
   /** live, on an intraday chart (C3-C4): the daily sessions behind the daily figures, their price rows, the session each
       candle shows (timeframe.ts dayOfCandles), the timeframe's bars per year and its first and last bar */
+  /** live (EXEC-INV-AUTO): the daily sessions' closes behind any timeframe (Broker inventory's Corr. reads daily returns;
+      a weekly or monthly chart's candles are not sessions). Absent in the fixture (its candles are the sessions) */
+  dailyClose?: { d: string[]; c: number[] };
   intraday?: { dayOf: Int32Array; days: string[]; daily: { d: string; o: number; h: number; l: number; c: number; v: number | null }[];
     barsPerYear?: number; first?: string; last?: string };
   /** EXEC-FI-TERMINAL (user go 2026-11-01): the chart is a government bond: the metric drawn (yield by default, or its

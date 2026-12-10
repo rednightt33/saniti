@@ -69,7 +69,7 @@ export interface MarketData {
   /** EXEC-MULTI-TIMEFRAME (user go 2026-12-07): the bars' timeframe (absent: daily). In an intraday run `ihsg` holds
       IHSG's bars of that timeframe (the calendar and the benchmark), `ihsg_frames` its daily bars and those of the
       higher intraday timeframes (the market calendar of a condition on them), and `bars_per_year` the bars a year the
-      statistics are annualised with (UD148 B; the catalog's value of the day, recorded in the result, UD150 B). */
+      statistics are annualised with (UD173 B; the catalog's value of the day, recorded in the result, UD175 B). */
   timeframe?: string; bars_per_year?: number; ihsg_frames?: Partial<Record<string, PriceSeries>>;
 }
 

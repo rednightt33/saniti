@@ -51,7 +51,9 @@ export function dSeries(c: Calc, ref: DRef, field: string): Num[] {
     const w = dates.slice(lo, hi + 1), R = brokerFlowRows(columns as never, w), C = c.bars.C as ArrayLike<number | null>;
     const close: Num[] = w.map((_, k) => { const v = C[lo + k]; return typeof v === 'number' && Number.isFinite(v) ? v : null });
     const part: Record<string, Num[]> = spec.family === 'anchored' ? anchored(R, w, close, p as unknown as AnchoredParams)
-      : spec.family === 'inventory' ? inventory(R, w, p as unknown as InventoryParams) : loaders(R, w, close, p as unknown as LoadersParams);
+      // FL23's auto_c reads the closes for its Corr. (calc/invPick.ts), the first session's with the bar before it
+      : spec.family === 'inventory' ? inventory(R, w, close, lo > 0 && typeof C[lo - 1] === 'number' && Number.isFinite(C[lo - 1]) ? C[lo - 1] as number : null, p as unknown as InventoryParams)
+      : loaders(R, w, close, p as unknown as LoadersParams);
     const res: Record<string, Num[]> = {};
     for (const [k, s] of Object.entries(part)) { const full: Num[] = new Array(dates.length).fill(null); for (let j = 0; j < s.length; j++) full[lo + j] = s[j]; res[k] = full }
     return res;

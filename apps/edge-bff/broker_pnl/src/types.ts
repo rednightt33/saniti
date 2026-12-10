@@ -17,11 +17,19 @@ export interface Meta {
   sessions: string[];                    // the trading dates from 2025-01-02 to as_of
   stocks: MetaStock[];
   brokers: string[];                     // broker codes
+  /** UD162: each broker's name and class (IDX_Broker_Profile), in the order of `brokers`; absent in a publication before
+      it (the picker then lists codes only, without the class chips) */
+  broker_profile?: { name: (string | null)[]; cls: (string | null)[] } | null;
+  /** UD165 b: per period key the broker-sides with a row in that period's sides file ("AK-D"); absent before it */
+  period_sides?: Record<string, string[]> | null;
   notes?: string[] | string | null;
   /** the index lists (the user 2026-12-06: "filter ... by index"; publisher broker_pnl.py from the Terminal's stock lists):
       {as_of, columns: [code, name, as_of, tickers], rows}, each list's members among `stocks`; null or absent in a
       publication before it, or when the lists could not be read */
   lists?: ({ as_of: string | null } & Columnar) | null;
+  /** the publisher's broker-basis decisions ({columns: [t, ex, type, factor, status, decided], rows}): the page names the
+      stocks whose basis is pending or unresolved (check C1207-G04; model.ts openBasis) */
+  basis?: Columnar | null;
 }
 /** broker_pnl-stocks-<period>: per stock, for every (investor_key all|D|F, show_key all|uw|pf) */
 export interface StocksFile extends Columnar { schema_version?: number; as_of?: string; period?: string; from?: string }
@@ -57,7 +65,9 @@ export interface StockBundle {
 }
 /** GET /api/v1/broker_pnl/criteria (app/broker_pnl.py, catalog/broker_pnl_criteria.json): the Accumulation criteria the
     principal holds, in file order; a criterion held back carries its stage as `release` */
-export interface Figure { id: string; unit: 'share' | 'number' | 'count'; means: string }
+/** `reads_group_net`: the figure reads the group's own buying and selling, about 0 with every broker-side in the group
+    (UD152: a criterion naming one is off there, model.ts accOff) */
+export interface Figure { id: string; unit: 'share' | 'number' | 'count'; means: string; reads_group_net?: boolean }
 export interface Cond { figure: string; op: '>=' | '>' | '<=' | '<'; param?: string; value?: number }
 export interface Criterion { id: string; label: string; tip: string; params: Record<string, number>; logic: 'all' | 'any'; when: Cond[]; why: string; release?: 'lab' | 'preview' }
 export interface CriteriaAnswer { figures: Figure[]; criteria: Criterion[] }

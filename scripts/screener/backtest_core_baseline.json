@@ -2,17 +2,17 @@
   "schema": 1,
   "about": "The approved state of apps/edge-bff/backtest/src/core for scripts/screener/check_backtest_untouched.mjs: the tripwire passes a core that differs from origin/main only while its content hash is core_tree (and, while the worker is the base's, the versions are these). Recorded with --record-core and changed only by a deliberate commit (EXEC-SCREENER-FLOW-CANDLES, K2 A).",
   "base_commit": "ddce420423ec120e4f70503848d87df88ce3fdab",
-  "recorded_on": "8a47f87c76a4c52a6a1da38702e83583419f95f4",
+  "recorded_on": "8a1ab3452175f2afc552c3f66f8b7d8b00920092",
   "recorded_at": "2026-12-10",
-  "engine_version": "1d24ea4d45fae9ec",
+  "engine_version": "69a4217ab6c36267",
   "base_engine_version": "1940c292b5ae884a",
   "registry_version": "59aa2d072cf43d75",
-  "core_tree": "1c79493cd990a4abdeacede4c046ad476632c107667619356594a51b99e56ad6",
+  "core_tree": "dab3ab7569928ad47d9fed6280d36e6e2eb71fb1e7940f43a8ef02edf872000b",
   "core_files": 22,
   "exec": {
     "section": "EXEC-MULTI-TIMEFRAME",
-    "decision": "\"A - jalankan\" (2026-12-07, the go for F0 to F5: the Backtest on intraday timeframes); \"UD154 C, lanjut F3\" (2026-12-09: both doors, the timeframes per plan and how many per backtest); \"A\" (UD155, 2026-12-10: daily counts, one limit per product)",
+    "decision": "\"A - jalankan\" (2026-12-07, the go for F0 to F5: the Backtest on intraday timeframes); \"UD154 C, lanjut F3\" (2026-12-09: both doors, the timeframes per plan and how many per backtest); \"A\" (UD180, 2026-12-10: daily counts, one limit per product)",
     "date": "2026-12-10"
   },
-  "note": "F0 timekey.ts, barsource.ts, frames.ts (the bar time and as-of foundation); F2 intraday runs (conditions, engine, datafile, signals, stats, result, ledger, robustness, hash, contract); UD154 B tflimit.ts and contract Limits.max_timeframes (a plan cap on the different timeframes one backtest or screen combines)"
+  "note": "F0 timekey.ts, barsource.ts, frames.ts (the bar time and as-of foundation); F2 intraday runs (conditions, engine, datafile, signals, stats, result, ledger, robustness, hash, contract); UD179 B tflimit.ts and contract Limits.max_timeframes (a plan cap on the different timeframes one backtest or screen combines)"
 }

@@ -1633,6 +1633,9 @@ def test_the_image_context_leaves_out_caches_tests_and_build_output_at_any_depth
                  # EXEC-BROKER-PNL P5: the Broker P&L page (its build writes static/broker_pnl-app)
                  'broker_pnl/node_modules/vite/package.json', 'broker_pnl/tests/fixture/make.mjs',
                  'broker_pnl/dist-fixture/index.html', 'static/broker_pnl-app/index.html',
+                 # EXEC-LEADERBOARD: the Leaderboard page (its build writes static/leaderboard-app)
+                 'leaderboard/node_modules/vite/package.json', 'leaderboard/tests/fixture/make.mjs',
+                 'leaderboard/dist-fixture/index.html', 'static/leaderboard-app/index.html',
                  # EXEC-WATCHLIST L5: the Watchlist page, the sixth
                  'watchlist/node_modules/vite/package.json', 'watchlist/tests/fixture/watchlist-stocks.sample.json',
                  'watchlist/dist/index.html', 'watchlist/dist-fixture/index.html', 'static/watchlist-app/index.html',
@@ -1664,7 +1667,8 @@ def test_the_image_context_leaves_out_caches_tests_and_build_output_at_any_depth
                       'overview/', 'sector/package.json', 'sector/package-lock.json', 'shared', 'catalog/releases.json',
                       'sector/', 'corp_actions/package.json', 'corp_actions/package-lock.json', 'shared', 'catalog/releases.json',
                       'corp_actions/', 'broker_pnl/package.json', 'broker_pnl/package-lock.json', 'shared',
-                      'catalog/releases.json', 'broker_pnl/', 'watchlist/package.json', 'watchlist/package-lock.json', 'shared', 'catalog/releases.json', 'watchlist/',
+                      'catalog/releases.json', 'broker_pnl/', 'leaderboard/package.json', 'leaderboard/package-lock.json', 'shared',
+                      'catalog/releases.json', 'leaderboard/', 'watchlist/package.json', 'watchlist/package-lock.json', 'shared', 'catalog/releases.json', 'watchlist/',
                       'admin/package.json', 'admin/package-lock.json', 'shared', 'catalog/releases.json', 'admin/',
                       'requirements.txt', 'app', 'catalog', 'screener/src/core/screener-metrics.json', 'static']
     # the copied sources, the files at the top of each copied folder (configuration, package files, index.html, the app's
@@ -2501,7 +2505,7 @@ def test_owner_trials_cross_every_line_of_the_owner_within_90_days(app, worker):
 
 
 def test_owner_trials_are_of_the_job_timeframe_only(app, worker):
-    """EXEC-MULTI-TIMEFRAME F2 (UD148 B): a job's owner_trials hold only the owner's variants of its own timeframe (a
+    """EXEC-MULTI-TIMEFRAME F2 (UD173 B): a job's owner_trials hold only the owner's variants of its own timeframe (a
     request that names none is daily): a Sharpe per 1h bar is on another scale than a daily one, so mixing them would
     bend the second deflated Sharpe. Each side keeps its first-recorded order."""
     c = app

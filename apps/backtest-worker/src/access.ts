@@ -11,7 +11,7 @@
                   or no context, is INVALID_CONTEXT naming context.allow, requiredAllowOf); allowOf's undefined =
                   ALLOW_ALL is for the internal calls only.
    context.limits {name: whole number}: a plan's own ceilings, for the worker's per-request limits (LIMIT_KEYS); the
-                  worker takes min(its own, the plan's), never more; max_timeframes (EXEC-MULTI-TIMEFRAME UD154 B) has no
+                  worker takes min(its own, the plan's), never more; max_timeframes (EXEC-MULTI-TIMEFRAME UD179 B) has no
                   value of the worker's own, so the plan's is the limit. Absent or {}: the worker's own. Any other name is
                   INVALID_CONTEXT (timeout_seconds, queued_per_owner and window_bars are not per-request limits here).
 
@@ -82,7 +82,7 @@ export function allowOf(v: unknown, field = 'context.allow'): Allow {
 }
 
 /** The per-request limits a plan may lower, with the least value each takes (the worker's own Limits keys), and the
-    plan-only max_timeframes (EXEC-MULTI-TIMEFRAME UD154 B, UD155 A: no ceiling of the worker's own, the plan's value is
+    plan-only max_timeframes (EXEC-MULTI-TIMEFRAME UD179 B, UD180 A: no ceiling of the worker's own, the plan's value is
     the limit; at least 1, the backtest's own timeframe; edge-bff's allow.py WORKER_LIMITS sends it from the plan's
     backtest.max_timeframes, whose value_min tests/test_allow.py compares with this table). */
 export const LIMIT_KEYS: Readonly<Record<string, number>> = {

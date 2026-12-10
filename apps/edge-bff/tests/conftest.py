@@ -122,9 +122,11 @@ def database():
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261205_050_edge_bff_corp_actions_paid.sql').read_text())
             # EXEC-BROKER-PNL P4: broker_pnl.view and the beta's broker_pnl_lab.custom (no plan holds either: the admin only)
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261206_050_edge_bff_broker_pnl_capability.sql').read_text())
+            # EXEC-LEADERBOARD: leaderboard.view (no plan holds it; a beta-only page, principal.BETA_ONLY_PAGES)
+            c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261207_050_edge_bff_leaderboard_capability.sql').read_text())
             # EXEC-MULTI-TIMEFRAME: the items families backtest.timeframe and screener.timeframe (no plan holds either)
-            c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261207_050_edge_bff_timeframe_capability.sql').read_text())
-            # EXEC-MULTI-TIMEFRAME UD154 B: the limits screener.max_timeframes and backtest.max_timeframes (no plan row)
+            c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261207_051_edge_bff_timeframe_capability.sql').read_text())
+            # EXEC-MULTI-TIMEFRAME UD179 B: the limits screener.max_timeframes and backtest.max_timeframes (no plan row)
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261210_050_edge_bff_timeframe_limits.sql').read_text())
             c.execute('CREATE TABLE public.market_private(secret text)')
         yield url

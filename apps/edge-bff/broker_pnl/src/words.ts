@@ -18,7 +18,7 @@ export const W = {
     notes: (n: number) => `${n} data note${n === 1 ? '' : 's'}`,
   },
   bar: {
-    filters: 'Filters', period: 'Period', show: 'Show', behaviour: 'Behaviour', investor: 'Investor', broker: 'Broker', ticker: 'Ticker', accumulation: 'Accumulation',
+    filters: 'Filters', period: 'Period', show: 'Show', behaviour: 'Behaviour', investor: 'Investor type', broker: 'Broker', ticker: 'Ticker', accumulation: 'Accumulation',
     custom: 'Custom',
     customTip: 'Pick dates, or press Alt+B over a price chart and drag',
     customSet: (a: string, b: string) => `${a} – ${b} · click to change, or press Alt+B over a price chart and drag`,
@@ -26,6 +26,14 @@ export const W = {
     // the Accumulation criteria's own labels and tooltips come from edge-bff (catalog/broker_pnl_criteria.json); a criterion
     // held back says so in its tooltip
     accRelease: { lab: 'Beta only: not on the live site yet', preview: 'Admin preview' } as Record<string, string>,
+    // UD152 (the user 2026-12-07: "catatan 'pilih tipe investor atau broker dulu'"): a criterion over the group's own net,
+    // off while the group is every broker-side
+    accNeedsGroup: 'Pick an Investor type or a broker first',
+    accNeedsGroupTip: 'Pick an Investor type or a broker first: with every broker-side in the group, each lot one side bought and another sold, so the group\'s net is about 0 and this test means nothing.',
+    // UD162 (the user 2026-12-08: "Broker: All | Chosen ... hanya klik chose yang membuka pop up box"; Investor type while
+    // Chosen is set per broker: "OK")
+    chosen: 'Chosen', chosenTip: 'Choose brokers, each with its investor types, or a whole broker class',
+    typPerBroker: 'Set per broker while Broker is Chosen: change it in the Chosen box',
     allBrokers: 'All brokers', allTickers: 'All tickers', brokers: (n: number) => `${n} brokers`, tickers: (n: number) => `${n} tickers`,
     reset: 'Reset filters',
     waitDaily: 'Corr. and the up share of this filter are being computed…',
@@ -69,6 +77,8 @@ export const W = {
   table: {
     title: 'Stocks',
     sub: (n: number, per: string) => `${n} stock${n === 1 ? '' : 's'} · lots the group added in ${per}, their average cost against the close · click a row for details`,
+    // check C1207-H03, H04: the figures kept on screen while a new period's (or filter's) are read
+    stale: (n: number, old: string, now: string) => `Showing ${old} (${n} stock${n === 1 ? '' : 's'}) while ${now} is read…`,
     cols: { t: 'Ticker · name', ss: 'Sector', last: (d: string) => `Close ${d}`, chg: (p: string) => `Price ${p}`, netL: 'Group net lots', netF: 'Net ÷ value', corr: 'Corr.', gCost: 'Avg cost', gDist: 'Close vs cost', unr: 'Unrealized P&L', uw: 'Underwater', depth: 'Depth', nearest: 'Nearest cost' },
     corrTip: 'Correlation of the daily return with the group\'s daily net value over the value traded (at least 20 sessions)',
     netFTip: 'The group\'s net value over the value traded in the period',
@@ -173,7 +183,7 @@ export const W = {
     runs: 'Big-day arrows', runsTip: 'One arrow per run of big group buy or sell days, on the biggest day of the run. Label = total lots of the run · number of days.',
     cum: 'Cumulative net', cost: 'Cost lines', hideT: (l: string) => `Hide ${l.toLowerCase()}`, showT: (l: string) => `Show ${l.toLowerCase()}`,
     pnl: (t: string) => `Broker P&L in ${t}`, pnlS: (h: number, uw: number, p: string) => `${h} holders · ${uw} underwater · ${p}`,
-    mx: 'Brokers × last 10 sessions', mxS: (a: string, b: string, h: number) => `Change in estimated lots held per session (added green, cut red; sells beyond the lots held are not counted) · ${a} – ${b} · ${h} holders`,
+    mx: 'Brokers × last 10 sessions', mxS: (a: string, b: string, h: number) => `Net lots traded per session (bought green, sold red) · ${a} – ${b} · ${h} brokers`,
     split: 'Resize tables', splitTip: 'Drag to resize · double-click to reset', vsplit: 'Resize chart and tables',
     collapse: 'Collapse table', expandT: 'Expand table',
     loading: 'Reading this stock\'s prices and brokers…', failed: 'This stock\'s data could not be read.', retry: 'Try again',
@@ -186,12 +196,15 @@ export const W = {
     paneSel: (what: string) => `Net lots per session · ${what}`,
     selNet: 'Net',
     netsOut: 'Every broker-side together nets to 0 lots each session: each lot one bought, another sold. Pick an Investor, a Show or a Broker filter, or a group of brokers, to see one side of the trade.',
+    // check C1207-H01: the same where the pane is short (a phone)
+    netsOutShort: 'Nets to 0 lots each session. Pick an Investor or a Broker to see one side.',
     groupNet: 'Group net', cumulative: 'Cumulative', outside: 'outside the period', closeOnly: ' · close only (no open/high/low in the data)',
     noLib: 'The chart could not be drawn.',
     day: { buy: 'buy', sell: 'sell', lots: 'lots', close: 'close', buyers: 'Top net buyers', sellers: 'Top net sellers', none: 'none',
       days: (n: number) => `${n} days`, many: 'Lots summed over the days; price = lots-weighted average of those days', one: 'Ctrl/⌘-click more bars to add days · Shift-click for a range', closeTip: 'Close the day detail' },
   },
-  mx: { held: 'Lots held', traded: 'Net traded', none: 'none', close: 'Close' },
+  // the matrix cell's card (check C1207-H09: the day's change was labelled "Lots held", read as a negative holding)
+  mx: { change: 'Change in lots held', held: 'Lots held that day', traded: 'Net traded', none: 'none', close: 'Close' },
   groups: {
     uw: 'Underwater', pf: 'In profit', name: (n: number) => `Group ${n}`, selected: (n: number) => `${n} broker${n > 1 ? 's' : ''} selected`,
     group: 'Group', groupN: (n: number) => `Group ${n} brokers`, clear: 'Clear', clearN: (n: number) => `Clear selection (${n})`, atLeast: 'Select at least 2 brokers',
@@ -209,6 +222,14 @@ export const W = {
   status: {
     loading: 'Loading the Broker P&L…', retry: 'Try again',
     failed: 'The Broker P&L could not be loaded.', empty: 'No stock in the data yet.', emptySub: 'The publisher has not written the Broker P&L files yet. Try again after the next broker round.',
+  },
+  // check C1207-G04: the stocks whose broker basis is open (pending or unresolved), named where their figures are shown
+  basis: {
+    tag: 'Basis',
+    action: (type: string, ex: string, status: string) => `${(type || 'corporate action').toLowerCase().replace(/_/g, ' ').replace(/^right issue$/, 'rights issue')} ex ${ex} (${status})`,
+    tip: (acts: string) => `Broker basis open: ${acts}. Its lots and prices before the ex date are read as traded, not scaled to the published prices, so this period's figures mix two bases.`,
+    note: (list: string) => `Broker basis open (lots before the ex date not scaled): ${list}`,
+    win: (acts: string) => `Broker basis open in this period: ${acts}`,
   },
   notes: {
     short: (n: number) => `Only ${n} sessions of history: the period is cut to them`,

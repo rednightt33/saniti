@@ -1,5 +1,6 @@
 /* RIGHT PANEL — Broker activity (reference lines 3685-3985). The fixture is the reference's dummy history built around
    a real BBCA day; live data is the published broker summary of the ticker (the last sessions in its files). */
+import { A_MARK } from './autoMark';
 import type { Ctx } from './context';
 import { askLocked } from './locked';
 import { $, keyOf, minus, nfCompact, pct, row, spin, store, tickCompact, visibleBars } from './context';
@@ -9,6 +10,9 @@ import { atLeast } from '../calc/flow';
 import FLOW_REG from '../data/flowRegistry.json';
 import { fdPct, mapLimit, mapReadout, mapSvg, quadrantTag, type MapPoint } from './fdMap';
 import { dateFormat, numberFormat } from '../data/intlCache';
+import { NO_AUTO, addBroker, autoOff, autoOn, drawnList, dropBroker, growList, isAuto, isKept, keepBroker, unkeepBroker, listFollower, pickDays, pickInventory, repick, sameList, setBrokers, type GrowList, type PriceDays } from '../data/invPick';
+import { followPointer } from './viewFollow';
+import { lifeId } from './life';
 
 /* EXEC-TERMINAL-FLOW-IND (user 2026-10-30: "Kita pakai B dulu ya which B: pakai batas Screener (6/10%), default Top 3"),
    live: the Bandar panel's verdict is the agreed bandar balance, Bandar Balance · % (FL24); its levels and Top N are read
@@ -114,27 +118,88 @@ export function initBroker(ctx: Ctx) {
     $('bdHint').textContent = `Top ${RS.bdN}`;
   }
   const invSel = new Set<string>();                                 // brokers drawn in Broker inventory (max INV_MAX)
-  const INV_MAX = 5;
+  /* EXEC-INV-AUTO (user 2026-12-07: "Saat ini total ada 5 by default, but we can make it 7"; Q1 = B): live, up to 7
+     brokers, the default 4 movers + 3 sellers; the fixture keeps the reference's 5 (1:1 check) */
+  const INV_MAX = live ? 7 : 5;
   /* EXEC-TERMINAL-POPOUT: the panel and its windows share the inventory brokers and the highlighted broker; a change
      redraws the panel (when drawn) and every open window */
   const listeners: (() => void)[] = [];
   let panelRefresh = () => {};
   /* the windows follow every change of the inventory list */
   const notify = () => listeners.forEach(fn => fn());
-  const changed = () => { if(rendered) panelRefresh(); notify() };
+  const redraw = () => { if(rendered) panelRefresh(); notify() };
   const brokerCodes = () => { const B = M.broker, s = new Set<string>(); for(let d = 0; d < B.dates.length; d++) for(const r of B.rows(d)) s.add(r[0]); return [...s].sort() };
-  // no broker chosen: the three biggest net accumulators of the last 20 sessions (the panel's first period)
+  /* EXEC-INV-AUTO (user 2026-12-07, Q1 = B "4 penggerak + 3 penjual"; 3 + 2 since the user 2026-12-07, "1A OK") and EXEC-TERMINAL-INV-UI (B: "Tetap hormati daftar
+     tersimpan + kalau bergeser ... will auto add"; "A, ketiganya"): live, the list is the brokers the user put on it
+     (kept) and the brokers the rule added (marked auto): each time the chart's view settles (500 ms after it stopped
+     moving, or 1 s after the last move while a pointer is still held: data/invPick.ts listFollower) or the investor or
+     board choice changes, the period's 4 movers (net buyers whose buying moved with the price,
+     Broker P&L's Corr.) and 3 largest net sellers (data/invPick.ts) not on the list and not taken off are added, until 7.
+     The auto mark keeps an added broker; × takes a broker off (not added again); Auto takes the added ones off and adds
+     the rule's brokers of the view again. */
+  let closesMemo: { k: unknown; v: PriceDays } | null = null;
+  const priceDays = (): PriceDays => {
+    const k = M.intraday || M.dailyClose || ctx.closes;
+    if(closesMemo?.k !== k) closesMemo = { k, v:M.intraday ? { d:M.intraday.days, c:M.intraday.daily.map(r => r.c) } : M.dailyClose || { d:ctx.dates.map(x => x.slice(0, 10)), c:ctx.closes } };
+    return closesMemo.v;
+  };
+  /** the default brokers of the sessions from..to (dates) on an investor and board choice (null: every one) */
+  const autoPick = (from: string, to: string, investors: string[] | null, boards: string[] | null): string[] => {
+    const B = M.broker; if(!B.dates.length || from > to) return [];
+    return pickInventory(pickDays(B.dates, B.rows, from, to), priceDays(), { investors, boards }).codes;
+  };
+  /** the chart's sessions in view: the first candle's session to the last candle's last session (the panel's period) */
+  const viewSpan = (): [string, string] | null => {
+    if(!ctx.N) return null;
+    const [a, b] = visibleBars(ctx.chart.timeScale().getVisibleLogicalRange(), ctx.N);
+    return [ctx.dates[a].slice(0, 10), ctx.endDates[b] || ctx.dates[b].slice(0, 10)];
+  };
+  /** the rule's brokers of the sessions in view, on the panel's choice (null: no view yet) */
+  const viewPicks = (): string[] | null => {
+    const sp = viewSpan(); if(!sp || !M.broker.dates.length) return null;
+    return autoPick(sp[0], sp[1], RS.invInv === 'All' ? null : [RS.invInv], RS.invBoard === 'All' ? null : [RS.invBoard]);
+  };
+  /* the list (live): saved and added brokers (data/invPick.ts GrowList); invSel is the list drawn, the set the panel, its
+     windows and the broker filter read */
+  let inv: GrowList = { saved:[], auto:NO_AUTO };
+  const setInv = (l: GrowList): boolean => {
+    inv = l; const now = drawnList(l, INV_MAX), was = [...invSel];
+    invSel.clear(); now.forEach(c => invSel.add(c));
+    if(!RS.broker && now.length) RS.broker = now[0];
+    return !sameList(was, now);
+  };
+  /** the rule's brokers of the view added to the list; true when it changed */
+  const growInv = (): boolean => { const picks = viewPicks(); return !!picks && setInv(growList(inv, picks, INV_MAX)) };
+  /* a timer of a page built again in place (a timeframe switch, app/life.ts) does nothing */
+  const life = lifeId(), invAuto = listFollower(() => { if(life === lifeId() && ready && growInv()) redraw() });
+  /** a change the user made, one step of the chart's undo timeline (the list before and after, with its kinds) */
+  const userInv = (l: GrowList) => {
+    const before = inv; setInv(l); redraw();
+    const after = inv; if(before === after) return;
+    ctx.Hist?.push({ undo:() => { setInv(before); redraw() }, redo:() => { setInv(after); redraw() } });
+  };
+  /* invSel changed outside (the Broker filter, a window's list or ×): who left is taken off, who came is the user's */
+  const changed = () => { if(!live) return redraw(); const codes = [...invSel]; invSel.clear(); drawnList(inv, INV_MAX).forEach(c => invSel.add(c)); userInv(setBrokers(inv, codes, INV_MAX)) };
+  /* Auto: the brokers marked auto (and the ones taken off) emptied, the rule's brokers of the view added again */
+  const resumeAuto = () => userInv(repick(inv, viewPicks() || [], INV_MAX));
+  // no broker chosen: live, the rule above; the fixture, the three biggest net accumulators of the last 20 sessions
   const ensureDefaults = () => {
     const n = M.broker.dates.length;
+    if(live && n) growInv();
     if(invSel.size || !n) return;
     // EXEC-QA5-FIX (S-13): on the inventory's own investor and board choice (live: Regular), as its hint says
     const top = aggregate(M.broker.rows, Math.max(0, n - 20), n - 1, live ? RS.invInv : 'All', live ? RS.invBoard : 'All').sort((a,b) => (b.bv-b.sv)-(a.bv-a.sv)).slice(0,3);
     top.forEach(o => invSel.add(o.b)); RS.broker = top.length ? top[0].b : brokerCodes()[0] ?? null;
   };
-  ctx.brokerShared = { invSel, max:INV_MAX, colors:INV_COLORS, changed, ensureDefaults, brokers:brokerCodes,
-    pick(b){ const before = [...invSel]; RS.broker = b; if(!invSel.has(b)){ if(invSel.size >= INV_MAX) invSel.delete(invSel.values().next().value!); invSel.add(b) } changed();
-      /* one undo step with the indicators that follow the picks (user 2026-11-08) */
-      ctx.Ind?.brokerPicked?.(b, { before, after:[...invSel], restore:codes => { invSel.clear(); codes.forEach(c => invSel.add(c)); changed() } }) },
+  ctx.brokerShared = { invSel, max:INV_MAX, colors:INV_COLORS, changed, ensureDefaults, brokers:brokerCodes, autoPick, isAuto:(b: string) => live && isAuto(inv, b), keep:(b: string) => { if(live) userInv(keepBroker(inv, b)) },
+    isKept:(b: string) => live && isKept(inv, b), unkeep:(b: string) => { if(live) userInv(unkeepBroker(inv, b)) },
+    /* a pick that adds the broker: one of the user's (live: on a full list the oldest added broker makes room); one
+       already on it only highlights it */
+    pick(b){ const before = [...invSel], was = inv; RS.broker = b;
+      if(!invSel.has(b)){ if(live) setInv(addBroker(inv, b, INV_MAX)); else { if(invSel.size >= INV_MAX) invSel.delete(invSel.values().next().value!); invSel.add(b) } }
+      redraw(); const now = inv;
+      /* one undo step with the indicators that follow the picks (user 2026-11-08); undo brings back the list's kinds too */
+      ctx.Ind?.brokerPicked?.(b, { before, after:[...invSel], restore:codes => { if(live) setInv(codes === before ? was : now); else { invSel.clear(); codes.forEach(c => invSel.add(c)) } redraw() } }) },
     listen:fn => { listeners.push(fn) }, ready:() => ready, selected:() => RS.broker };
   let applyChartRange = (_f: string, _t: string) => {};
   /* EXEC-TERMINAL-BS-SIDE (user 2026-10-28: "Bisa nggak dibuatkan shortcut seperti alt apa kek? ... tombol select on
@@ -164,7 +229,8 @@ export function initBroker(ctx: Ctx) {
   if(live){
     /* EXEC-TERMINAL-LAG (user 2026-10-29: "slide cross hair di main chart ... sangat laggy"): redrawn once the chart stops
        moving for a moment, not on every frame of a drag (each redraw sums every broker day of the view) */
-    ctx.chart.timeScale().subscribeVisibleLogicalRangeChange(() => { clearTimeout(invTimer); invTimer = setTimeout(() => invFollow?.(), 120) });
+    ctx.chart.timeScale().subscribeVisibleLogicalRangeChange(() => { clearTimeout(invTimer); invTimer = setTimeout(() => invFollow?.(), 120); if(ready) invAuto.moved() });
+    followPointer(invAuto);                                         // EXEC-INV-AUTO: chosen again once the view has settled
     ctx.chart.subscribeCrosshairMove((p: any) => invOnCross?.(p && p.time != null && p.point && p.point.x >= 0 ? keyOf(p.time) : null));
   }
   const RIGHT_MIN = 260, RIGHT_MAX = 520;
@@ -528,8 +594,9 @@ export function initBroker(ctx: Ctx) {
   }
   if(live){
     $('invInv').value = RS.invInv; $('invBoard').value = RS.invBoard;
-    $('invInv').onchange = e => { RS.invInv = e.target.value; renderInv() };
-    $('invBoard').onchange = e => { RS.invBoard = e.target.value; renderInv() };
+    // EXEC-INV-AUTO: an auto list is chosen again on the new choice
+    $('invInv').onchange = e => { RS.invInv = e.target.value; if(growInv()) redraw(); else renderInv() };
+    $('invBoard').onchange = e => { RS.invBoard = e.target.value; if(growInv()) redraw(); else renderInv() };
   }
   const invSeries = b => {
     const out = []; let cum = 0;
@@ -546,7 +613,6 @@ export function initBroker(ctx: Ctx) {
   /* EXEC-QA5-FIX H2 (QA 2026-11-07, S-02): the lines are net buying added up from the first session in view, not the shares
      a broker holds (they change with the zoom); said under the chart, with the date they start from, and when the view
      starts before the broker data, that the data starts there */
-  const invNote = (f: number, viewStart: string) => `Net ${RS.invUnit === 'lot' ? 'lots' : 'value'} bought since ${longDay(bkDates[f])}, the first session in view${viewStart < bkDates[0] ? ', where the broker data starts' : ''}. Not shares held.`;
   /* an axis date as the rest of the page writes it, "02 Jan", with its year when the span crosses one (re-test N-4) */
   const axDay = (f: number, t: number, d: number) => { const x = dateFormat('en-GB', { day:'2-digit', month:'short', timeZone:'UTC' }).format(new Date(bkDates[d] + 'T00:00:00Z')).replace('Sept', 'Sep');
     return bkDates[f].slice(0, 4) === bkDates[t].slice(0, 4) ? x : `${x} ${bkDates[d].slice(2, 4)}` };
@@ -567,10 +633,21 @@ export function initBroker(ctx: Ctx) {
     $('invHint').title = $('invHint').textContent;
     const chips = (i = null) => picks.map((bk, k) => {
       const p = all[k] ? (i === null ? all[k].at(-1) : all[k][i]) : null, v = p ? p.cum : 0;
-      return `<span class="rp-chip" style="--c:${INV_COLORS[k]}"><i></i>${bk}<b class="${v>0?'up':v<0?'down':''}">${sgn(v)}</b><button type="button" data-rm="${bk}" aria-label="Remove ${bk}">×</button></span>`;
+      /* EXEC-TERMINAL-INV-UI: a broker the rule added carries its auto mark; a click keeps it */
+      const am = isAuto(inv, bk) ? `<button type="button" class="rp-am" data-keep="${bk}" aria-label="${bk} was added by the rule: keep it" data-tip="${bk} · A|Added automatically. Click to keep it on your list">${A_MARK}</button>`
+        : isKept(inv, bk) ? `<button type="button" class="rp-am is-kept" data-unkeep="${bk}" aria-label="${bk} was kept: give it back to Auto-pick" data-tip="${bk} · A|Kept from Auto-pick (faded A). Click to give it back to Auto-pick">${A_MARK}</button>` : '';
+      return `<span class="rp-chip${am ? ' is-auto' : ''}" data-b="${bk}" style="--c:${INV_COLORS[k]}"><i></i>${bk}${am}<b class="${v>0?'up':v<0?'down':''}">${sgn(v)}</b><button type="button" data-rm="${bk}" aria-label="Remove ${bk}">×</button></span>`;
     }).join('');
-    const wireChips = () => $('invLegend').querySelectorAll('[data-rm]').forEach(x => x.onclick = () => { invSel.delete(x.dataset.rm); changed() });
-    $('invLegend').innerHTML = chips(); wireChips();
+    /* EXEC-TERMINAL-INV-UI: Auto after the chips: the brokers marked auto taken off, the rule's of the view added again */
+    /* the user 2026-12-07 ("4 OK"): Auto is a switch, Auto-pick, as the boxes' (data/invPick.ts autoOn) */
+    const autoBtn = () => { const on = autoOn(inv); return `<button type="button" class="ldb-sw rp-autosw" role="switch" aria-checked="${on}" data-tip="Auto-pick|${on
+      ? 'On: as the chart moves, the rule adds its brokers of the period in view (3 net buyers whose buying moved with the price, Corr., and 2 net sellers, of the 20 most active), marked A. Switch off to keep this list as it is'
+      : 'Off: the list stays as it is. Switch on to choose the brokers of the period in view again; your own brokers stay'}"><span class="ldb-sw-t" aria-hidden="true"><i></i></span>Auto-pick</button>` };
+    const wireChips = () => { $('invLegend').querySelectorAll('[data-rm]').forEach(x => x.onclick = () => { hideStTip(); userInv(dropBroker(inv, x.dataset.rm)) });
+      $('invLegend').querySelectorAll('[data-keep]').forEach(x => x.onclick = () => { hideStTip(); userInv(keepBroker(inv, x.dataset.keep)) });
+      $('invLegend').querySelectorAll('[data-unkeep]').forEach(x => x.onclick = () => { hideStTip(); userInv(unkeepBroker(inv, x.dataset.unkeep)) });
+      const a = $('invLegend').querySelector('.rp-autosw'); if(a) a.onclick = () => { hideStTip(); if(autoOn(inv)) userInv(autoOff(inv)); else resumeAuto() } };
+    $('invLegend').innerHTML = chips() + autoBtn(); wireChips();
     invOnCross = null;
     if(!picks.length){ $('invBody').innerHTML = `<div class="rp-empty">Choose 1–${INV_MAX} brokers to see their net buying.</div>`; return }
     if(none){ $('invBody').innerHTML = `<div class="rp-empty">The chart shows ${longDay(va)} – ${longDay(vb)}; broker data covers ${longDay(bkDates[0])} – ${longDay(bkDates[BK_DAYS-1])}.</div>`; return }
@@ -587,16 +664,16 @@ export function initBroker(ctx: Ctx) {
           <line class="inv-xh" x1="0" x2="0" y1="0" y2="${H}" stroke="#9ca3af" stroke-dasharray="3 3" vector-effect="non-scaling-stroke" visibility="hidden"/></svg>
         <span class="rp-invdate" hidden></span></div>
       <div class="axis"><span class="l">${axDay(f, t, f)}</span><span class="r">${axDay(f, t, t)}</span></div>
-      <div class="rp-invnote">${invNote(f, va)}</div>`;
+`;
     const svg = $('invBody').querySelector('svg'), xh = svg.querySelector('.inv-xh'), lab = $('invBody').querySelector('.rp-invdate');
     // EXEC-TERMINAL-LAG: the plot's place is measured once per drawing, not on every crosshair move (a forced layout each time)
     let geo = null;
     const place = () => geo || (geo = { left:svg.getBoundingClientRect().left - svg.parentElement.getBoundingClientRect().left, w:svg.clientWidth });
     const show = i => {
-      if(i === null){ xh.setAttribute('visibility', 'hidden'); lab.hidden = true; $('invLegend').innerHTML = chips(); wireChips(); return }
+      if(i === null){ xh.setAttribute('visibility', 'hidden'); lab.hidden = true; $('invLegend').innerHTML = chips() + autoBtn(); wireChips(); return }
       xh.setAttribute('x1', x(i).toFixed(1)); xh.setAttribute('x2', x(i).toFixed(1)); xh.setAttribute('visibility', 'visible');
       const g = place(); lab.hidden = false; lab.textContent = longDay(bkDates[f + i]); lab.style.left = (g.left + i/(n-1)*g.w).toFixed(1) + 'px';
-      $('invLegend').innerHTML = chips(i); wireChips();
+      $('invLegend').innerHTML = chips(i) + autoBtn(); wireChips();
     };
     // the main chart's crosshair (also when it follows the Flow chart or this panel)
     invOnCross = d => { const k = d ? bkDates.indexOf(d.slice(0, 10)) : -1; show(k >= f && k <= t ? k - f : null) };

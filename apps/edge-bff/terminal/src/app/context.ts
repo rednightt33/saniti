@@ -171,6 +171,9 @@ export interface Ctx {
   setFlowData: (combos: Combo[], flowFrom: number, more?: boolean, flowTo?: number) => void;
   setBrokerPanelData: (broker: MarketData['broker']) => void;
   refreshFlowIndicators: () => void;
+  /** EXEC-INV-AUTO: the view settled (500 ms): the indicators whose broker list follows it (FL52 on Auto) are computed
+      again when their `autoKey` changed (indicators.ts) */
+  refreshAutoBrokers?: () => void;
   /* EXEC-TERMINAL-FLOW-IND, live: the raw broker rows on the candles (worker.ts flowRowsOf), for the Flow indicators */
   flowRows?: FlowRows;
   /** QA M6: the broker files could not be loaded */
@@ -202,6 +205,10 @@ export interface Ctx {
   refitFlow?: () => void;
   /* EXEC-TERMINAL-POPOUT (broker.ts): what Broker activity shares with its windows (popout.ts), live */
   brokerShared?: BrokerShared;
+  /** the brokers highlighted on the chart (the user 2026-12-07: a click on a Broker Inventory row, Ctrl+click adds; Esc
+      clears): their lines drawn bold, every other broker line faded, their axis badges alone shown */
+  invHL?: Set<string>;
+  setInvHL?: (code: string | null, add?: boolean) => void;
   /** EXEC-IND-PRESETS: the owner's indicator presets (live only; presets.ts) */
   presets?: import('./presets').PresetsSurface | null;
 }
@@ -214,5 +221,15 @@ export interface BrokerShared {
   ready(): boolean;                                     // the broker data has arrived
   brokers(): string[];                                  // every broker code of the data
   selected(): string | null;
-  ensureDefaults(): void;                               // no broker chosen: the three largest net buyers of the last 20 sessions
+  ensureDefaults(): void;                               // no broker chosen: live, the default list of the view (EXEC-INV-AUTO)
+  /** EXEC-INV-AUTO (Q1 = B): the default brokers of the sessions from..to, 4 movers + 3 sellers, on an investor and board
+      choice (null: every one), from the broker data and the daily closes (data/invPick.ts) */
+  autoPick(from: string, to: string, investors: string[] | null, boards: string[] | null): string[];
+  /** EXEC-TERMINAL-INV-UI: whether broker b is on the panel's list because the rule added it (its auto mark) */
+  isAuto(b: string): boolean;
+  /** UD170: a broker kept from Auto-pick (its A faded), and giving it back */
+  isKept?(b: string): boolean;
+  unkeep?(b: string): void;
+  /** EXEC-TERMINAL-INV-UI: Keep, an added broker becomes one of the user's (one undo step) */
+  keep(b: string): void;
 }
