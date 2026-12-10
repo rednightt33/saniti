@@ -8936,9 +8936,9 @@ in its staleness check.
 - **Status:** OPEN (owner: the agent of the next Terminal look change; trigger: before that change is committed, or the
   user's choice).
 
-### M638 — Check round CHK1210 A5: the release record not made again after the fixes, the section rebuilt its controls on every view change, stale FL14 references (2026-12-10; found by check CHK1210 A5; fixed in `9b4018f` and the release record in `b93727a`, on the branch; tested by its author only)
+### M638 — Check round CHK1210 A5: the release record not made again after the fixes, the section rebuilt its controls on every view change, stale FL14 references (2026-12-10; found by check CHK1210 A5; fixed in `9b4018f6` and the release record in `b93727a9`, on the branch; tested by its author only)
 
-- **Symptom (checker A5, CHK1210, on `509d68b` and `f4aba6e`):** A5-1 at `f4aba6e` the Backtest tripwire fails: the engine
+- **Symptom (checker A5, CHK1210, on `509d68b` and `f4aba6e7`):** A5-1 at `f4aba6e7` the Backtest tripwire fails: the engine
   version hashes `flowRegistry.json`, `lab/index.ts` and `calc/flow.ts`, and the release record was made on the sources
   before the fixes. A5-2 a saved FL14 with `avg` on loses its 10-day line (the same as M637 A4-5). A5-3 comments in
   `flowIndicators.ts`, `indicators.ts`, `build-screener-registry.mjs` and `SCREENER_LIBRARY.md` still name FL14's average
@@ -8953,11 +8953,11 @@ in its staleness check.
   choice or the timeframe's unit changes; it records its draw time; the look check zooms the chart and requires the same
   controls, new figures and at most 100 ms (1.6 ms measured), and a lab-only FL57 block checks its fields by Show when and
   Group, Minimum net lots "100,000" and the Default switch (passes on the lab build). A5-3 the references name the
-  reference lines. A5-1 and A5-4: the release record made again after the merge of `main` (`b93727a`), its decision naming UD185 and
+  reference lines. A5-1 and A5-4: the release record made again after the merge of `main` (`b93727a9`), its decision naming UD185 and
   UD186; the tripwire passes against `main` `893dcd9`. A5-2 see M637 A4-5; A5-6 see M635 A2-5 (the look check reads FL34's Style tab without hidden rows).
-- **Status:** FIXED (`9b4018f`, `b93727a`), on the branch; tested by its author only.
+- **Status:** FIXED (`9b4018f6`, `b93727a9`), on the branch; tested by its author only.
 
-### M637 — UD186 reference lines: the contrast did nothing over FL34's STD band, a renamed line kept its old label, and six smaller defects (2026-12-10; found by check CHK1210 A4; fixed in `f4aba6e`, on the branch; tested by its author only)
+### M637 — UD186 reference lines: the contrast did nothing over FL34's STD band, a renamed line kept its old label, and six smaller defects (2026-12-10; found by check CHK1210 A4; fixed in `f4aba6e7`, on the branch; tested by its author only)
 
 - **Symptom (checker A4, CHK1210, on `509d68b`):** A4-1 FL34 with Display STD band and "Contrast colour above the line"
   on: the bars keep the four band colours, the switch does nothing. A4-2 a reference line changed live (Average 20 to 7,
@@ -8986,10 +8986,10 @@ in its staleness check.
   and the rebuild on a new label. A4-10 both documents name the change. A4-4 and A4-6 are kept as built: the user asked
   for orange above the line, so it is not a setting of Bar N, and an amber bar takes red so the two stay apart ("yang
   penting bisa membedakan").
-- **Status:** FIXED (`f4aba6e`), on the branch; tested by its author only (unit tests; browser check of A4-1, A4-2, A4-5,
+- **Status:** FIXED (`f4aba6e7`), on the branch; tested by its author only (unit tests; browser check of A4-1, A4-2, A4-5,
   A4-7 on BBRI with a recording build; Terminal look check).
 
-### M636 — UD185 FL57 Group Activity Bubbles (lab): its legend read lots as a return, an off-by-one in Relative, a bubble on every intraday candle, and four smaller defects (2026-12-10; found by check CHK1210 A3; fixed in `f4aba6e`, on the branch; tested by its author only; two parts open)
+### M636 — UD185 FL57 Group Activity Bubbles (lab): its legend read lots as a return, an off-by-one in Relative, a bubble on every intraday candle, and four smaller defects (2026-12-10; found by check CHK1210 A3; fixed in `f4aba6e7`, on the branch; tested by its author only; two parts open)
 
 - **Symptom (checker A3, CHK1210, on `509d68b`):** A3-1 in Return mode the legend shows FL57's net lots as a percent
   return. A3-2 a net-sell day's legend value is green. A3-3 Relative's rank is a float: 147 pairs of X and N pick one
@@ -9011,9 +9011,9 @@ in its staleness check.
 - **Open parts (EXEC-INST-RETAIL, Carried open parts, trigger: before FL57 leaves the lab):** A3-4 the chart still draws
   nothing at N 120 on a weekly or monthly chart without saying so on the chart; A3-8 the Screener's FL57 at N 120 is
   refused for depth.
-- **Status:** FIXED except the two open parts (`f4aba6e`), on the branch; tested by its author only.
+- **Status:** FIXED except the two open parts (`f4aba6e7`), on the branch; tested by its author only.
 
-### M635 — UD185 FL34 STD band and the Flow number fields: Enter stopped applying, a decimal comma read ten times larger, user colours ignored, and five smaller defects (2026-12-10; found by check CHK1210 A2; fixed in `f4aba6e`, on the branch; tested by its author only; one part open)
+### M635 — UD185 FL34 STD band and the Flow number fields: Enter stopped applying, a decimal comma read ten times larger, user colours ignored, and five smaller defects (2026-12-10; found by check CHK1210 A2; fixed in `f4aba6e7`, on the branch; tested by its author only; one part open)
 
 - **Symptom (checker A2, CHK1210, on `509d68b`):** A2-1 the faded bars inside FL34's STD band keep fixed pale colours
   whatever colours the user set. A2-2 Enter in a Flow number field no longer applies and closes the dialog, and the arrow
@@ -9040,9 +9040,9 @@ in its staleness check.
   Style tab (`look_check11.mjs`, FL34 block).
 - **Open part (EXEC-INST-RETAIL, Carried open parts, trigger: the next change of FL34's display):** A2-8 the pane's scale
   after STD then Rolling (cosmetic; cause not traced).
-- **Status:** FIXED except the open part (`f4aba6e`), on the branch; tested by its author only.
+- **Status:** FIXED except the open part (`f4aba6e7`), on the branch; tested by its author only.
 
-### M634 — UD185 right panel Institutional vs Retail: a view after the last broker date broke the window, and five smaller defects (2026-12-10; found by check CHK1210 A1; fixed in `f4aba6e`, on the branch; tested by its author only)
+### M634 — UD185 right panel Institutional vs Retail: a view after the last broker date broke the window, and five smaller defects (2026-12-10; found by check CHK1210 A1; fixed in `f4aba6e7`, on the branch; tested by its author only)
 
 - **Symptom (checker A1, CHK1210, on `509d68b`; every figure matched its independent reference):** A1-1 a chart view after
   the last broker date makes the window's period start after its end, the cards stale and the axes "∞". A1-2 at the
@@ -9059,7 +9059,7 @@ in its staleness check.
   its chart above the table; the unit follows the chart (D, W, M) with the period's last session as its date; the headline
   carries its date; focus is kept after a redraw and the broker rows are buttons (Enter, Space); dates not repeated; 0.0 is
   "Balanced". `tests/data/inst_retail.test.ts`; look check.
-- **Status:** FIXED (`f4aba6e`), on the branch; tested by its author only.
+- **Status:** FIXED (`f4aba6e7`), on the branch; tested by its author only.
 
 ### M633 — A masking filter that failed printed part of the value of `BROKER_PNL_WORKER_KEY` to the session's tool output (2026-12-10; open: rotation asked, UD184)
 

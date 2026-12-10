@@ -895,62 +895,62 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `check/CHK1210/CHK1210-A1-1` | window "Chart" period with the view after the last broker date: span() returns a > b (instRetail.ts:131), sub-title start after end, cards stale, axes "∞" (Math | `f4aba6e` | branch | M634 | 0 |
-| `check/CHK1210/CHK1210-A1-2` | window at min width 640: svg W = max(420, body-360) no viewBox, squeezed by max-width:100%, cards cut, table overlaps (terminal.css .ir-win ~1922, instRetail.ts | `f4aba6e` | branch | M634 | 0 |
-| `check/CHK1210/CHK1210-A1-3` | W/M charts: labels say days/sessions (Rolling days, 1D/5D cards, periods, legend FL34 20D, band "120 sessions") but windows are candles; M dates use the candle' | `f4aba6e` | branch | M634 | 0 |
-| `check/CHK1210/CHK1210-A1-4` | headline = last non-null (09 Nov) while the axis right label = last visible candle (23 Nov); the section never says the headline date; left date before the firs | `f4aba6e` | branch | M634 | 0 |
-| `check/CHK1210/CHK1210-A1-5` | keyboard focus lost after pressing a seg button (innerHTML redraw), window too; window broker rows tr[data-b] not focusable. | `f4aba6e` | branch | M634 | 0 |
-| `check/CHK1210/CHK1210-A1-6` | 1-2 bars: duplicate date labels in window chart (:163); exactly 0 or "0.0%" worded/coloured by sign. | `f4aba6e` | branch | M634 | 0 |
+| `check/CHK1210/CHK1210-A1-1` | window "Chart" period with the view after the last broker date: span() returns a > b (instRetail.ts:131), sub-title start after end, cards stale, axes "∞" (Math | `f4aba6e7` | branch | M634 | 0 |
+| `check/CHK1210/CHK1210-A1-2` | window at min width 640: svg W = max(420, body-360) no viewBox, squeezed by max-width:100%, cards cut, table overlaps (terminal.css .ir-win ~1922, instRetail.ts | `f4aba6e7` | branch | M634 | 0 |
+| `check/CHK1210/CHK1210-A1-3` | W/M charts: labels say days/sessions (Rolling days, 1D/5D cards, periods, legend FL34 20D, band "120 sessions") but windows are candles; M dates use the candle' | `f4aba6e7` | branch | M634 | 0 |
+| `check/CHK1210/CHK1210-A1-4` | headline = last non-null (09 Nov) while the axis right label = last visible candle (23 Nov); the section never says the headline date; left date before the firs | `f4aba6e7` | branch | M634 | 0 |
+| `check/CHK1210/CHK1210-A1-5` | keyboard focus lost after pressing a seg button (innerHTML redraw), window too; window broker rows tr[data-b] not focusable. | `f4aba6e7` | branch | M634 | 0 |
+| `check/CHK1210/CHK1210-A1-6` | 1-2 bars: duplicate date labels in window chart (:163); exactly 0 or "0.0%" worded/coloured by sign. | `f4aba6e7` | branch | M634 | 0 |
 
 ### Cek CHK1210 A2: pita STD FL34 dan kolom angka Flow (8)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `check/CHK1210/CHK1210-A2-1` | faded inside-band bars ignore the user's own colours (BAND_PALETTE fixed for indices 2,3; palColor takes user colours only for 0,1) | `f4aba6e` | branch | M635 | 0 |
-| `check/CHK1210/CHK1210-A2-2` | Enter in a Flow dialog number field no longer applies/closes the dialog (handler matches type 'number'; Flow fields are now text) | `f4aba6e` | branch | M635 | 0 |
-| `check/CHK1210/CHK1210-A2-3` | decimal comma / dotted thousands read silently as 10x-1000x: "1,5" -> 15, "100.000" -> 100; Number() leniency ("0x1F" 31, "1,,2" 12) | `f4aba6e` | branch | M635 | 0 |
-| `check/CHK1210/CHK1210-A2-4` | text that is not a number ("1 000 000", "abc") replaced by the default with a misleading range note; empty -> default with no note; 0.1234567 shown as 0.123457 | `f4aba6e` | branch | M635 | 0 |
-| `check/CHK1210/CHK1210-A2-5` | Style tab lists "+1 SD", "−1 SD", "Reference" in modes where they are hidden (ticking draws nothing) and a "Band" row (internal state, kind histogram) that draw | `f4aba6e` | branch | M635 | 0 |
-| `check/CHK1210/CHK1210-A2-6` | A2-6 low-medium a11y: focus lost after toggling the Default switch with the keyboard (paint() clears the body) | `f4aba6e` | branch | M635 | 0 |
-| `check/CHK1210/CHK1210-A2-7` | constant series reads as "outside the band" (float mean vs sd 0) | `f4aba6e` | branch | M635 | 0 |
-| `check/CHK1210/CHK1210-A2-8` | legend Level text in the faded colour (low contrast); STD + Plot Line: no Level colour picker; with STD on, the reference-line contrast does nothing (band palet | `f4aba6e` | branch | M635 | 0 |
+| `check/CHK1210/CHK1210-A2-1` | faded inside-band bars ignore the user's own colours (BAND_PALETTE fixed for indices 2,3; palColor takes user colours only for 0,1) | `f4aba6e7` | branch | M635 | 0 |
+| `check/CHK1210/CHK1210-A2-2` | Enter in a Flow dialog number field no longer applies/closes the dialog (handler matches type 'number'; Flow fields are now text) | `f4aba6e7` | branch | M635 | 0 |
+| `check/CHK1210/CHK1210-A2-3` | decimal comma / dotted thousands read silently as 10x-1000x: "1,5" -> 15, "100.000" -> 100; Number() leniency ("0x1F" 31, "1,,2" 12) | `f4aba6e7` | branch | M635 | 0 |
+| `check/CHK1210/CHK1210-A2-4` | text that is not a number ("1 000 000", "abc") replaced by the default with a misleading range note; empty -> default with no note; 0.1234567 shown as 0.123457 | `f4aba6e7` | branch | M635 | 0 |
+| `check/CHK1210/CHK1210-A2-5` | Style tab lists "+1 SD", "−1 SD", "Reference" in modes where they are hidden (ticking draws nothing) and a "Band" row (internal state, kind histogram) that draw | `f4aba6e7` | branch | M635 | 0 |
+| `check/CHK1210/CHK1210-A2-6` | A2-6 low-medium a11y: focus lost after toggling the Default switch with the keyboard (paint() clears the body) | `f4aba6e7` | branch | M635 | 0 |
+| `check/CHK1210/CHK1210-A2-7` | constant series reads as "outside the band" (float mean vs sd 0) | `f4aba6e7` | branch | M635 | 0 |
+| `check/CHK1210/CHK1210-A2-8` | legend Level text in the faded colour (low contrast); STD + Plot Line: no Level colour picker; with STD on, the reference-line contrast does nothing (band palet | `f4aba6e7` | branch | M635 | 0 |
 
 ### Cek CHK1210 A3: FL57 Group Activity Bubbles (lab) (8)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `check/CHK1210/CHK1210-A3-1` | Return mode legend shows FL57 net lots as % return (indicators.ts ~1328, overlay non-marker branch; bubble not excluded) | `f4aba6e` | branch | M636 | 0 |
-| `check/CHK1210/CHK1210-A3-2` | legend value of a net-sell day coloured green (indicators.ts ~1320 colour chain lacks bubble branch). | `f4aba6e` | branch | M636 | 0 |
-| `check/CHK1210/CHK1210-A3-3` | Relative percentile index float off-by-one: Math.floor((1 - topPct/100) * h.length) (lab/index.ts ~235); 147 X/N integer pairs differ; X=30/N=90 BBRI: 105 vs 98 | `f4aba6e` | branch | M636 | 0 |
-| `check/CHK1210/CHK1210-A3-4` | default Relative N=120 draws nothing on W/M (99 weekly, 23 monthly candles); label "Past sessions" counts candles; no hint. | `f4aba6e` | branch | M636 | 0 |
-| `check/CHK1210/CHK1210-A3-5` | intraday charts repeat the daily bubble on every candle of the session (1H 1,663 circles). | `f4aba6e` | branch | M636 | 0 |
-| `check/CHK1210/CHK1210-A3-6` | Style tab offers a width the bubble ignores; only one colour (sell colour color2 not editable). | `f4aba6e` | branch | M636 | 0 |
-| `check/CHK1210/CHK1210-A3-7` | one candle without broker rows blanks Relative for the next N sessions (run reset); reproduced with a synthetic one-day gap only. | `f4aba6e` | branch | M636 | 0 |
-| `check/CHK1210/CHK1210-A3-9` | "Show when" select wider, truncated on phone. | `f4aba6e` | branch | M636 | 0 |
+| `check/CHK1210/CHK1210-A3-1` | Return mode legend shows FL57 net lots as % return (indicators.ts ~1328, overlay non-marker branch; bubble not excluded) | `f4aba6e7` | branch | M636 | 0 |
+| `check/CHK1210/CHK1210-A3-2` | legend value of a net-sell day coloured green (indicators.ts ~1320 colour chain lacks bubble branch). | `f4aba6e7` | branch | M636 | 0 |
+| `check/CHK1210/CHK1210-A3-3` | Relative percentile index float off-by-one: Math.floor((1 - topPct/100) * h.length) (lab/index.ts ~235); 147 X/N integer pairs differ; X=30/N=90 BBRI: 105 vs 98 | `f4aba6e7` | branch | M636 | 0 |
+| `check/CHK1210/CHK1210-A3-4` | default Relative N=120 draws nothing on W/M (99 weekly, 23 monthly candles); label "Past sessions" counts candles; no hint. | `f4aba6e7` | branch | M636 | 0 |
+| `check/CHK1210/CHK1210-A3-5` | intraday charts repeat the daily bubble on every candle of the session (1H 1,663 circles). | `f4aba6e7` | branch | M636 | 0 |
+| `check/CHK1210/CHK1210-A3-6` | Style tab offers a width the bubble ignores; only one colour (sell colour color2 not editable). | `f4aba6e7` | branch | M636 | 0 |
+| `check/CHK1210/CHK1210-A3-7` | one candle without broker rows blanks Relative for the next N sessions (run reset); reproduced with a synthetic one-day gap only. | `f4aba6e7` | branch | M636 | 0 |
+| `check/CHK1210/CHK1210-A3-9` | "Show when" select wider, truncated on phone. | `f4aba6e7` | branch | M636 | 0 |
 
 ### Cek CHK1210 A4: garis referensi 28 indikator Flow (8)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `check/CHK1210/CHK1210-A4-1` | FL34 with Display = STD band: "Contrast colour above the line" is on but does nothing.** - Code: `flowIndicators.ts:505`, `if (contrast && !x.paletteFrom)` | `f4aba6e` | branch | M637 | 0 |
-| `check/CHK1210/CHK1210-A4-2` | the reference line's legend and Style-tab label go stale after a live edit.** - Code: `flowIndicators.ts:509` builds the label (`word`) | `f4aba6e` | branch | M637 | 0 |
-| `check/CHK1210/CHK1210-A4-3` | the Style-tab swatches of Bar Y are mislabelled when the contrast is off.** - Code: `indicators.ts:1689` falls back to "Positive/Negative" unless `paletteLabels | `f4aba6e` | branch | M637 | 0 |
-| `check/CHK1210/CHK1210-A4-5` | a saved FL14 layout with `avg:true` loads without error but loses its 10-day average line.** - Result of `t11.mjs`: no errors, params get `ref=off, ref_avg=10` | `f4aba6e` | branch | M637 | 0 |
-| `check/CHK1210/CHK1210-A4-7` | the reference line can have the same colour as the indicator's own Change line.** - Code: `indicators.ts:162` only avoids the colours of its own series | `f4aba6e` | branch | M637 | 0 |
-| `check/CHK1210/CHK1210-A4-8` | `percentileOfLast` (`refLine.ts:23`) sorts a fresh slice for every candle.** - I measured 196 ms for 6000 candles with n=250, and 2.46 s for 60000 candles | `f4aba6e` | branch | M637 | 0 |
-| `check/CHK1210/CHK1210-A4-9` | only the maths is tested** (`ref_line.test.ts`, 3 tests) | `f4aba6e` | branch | M637 | 0 |
-| `check/CHK1210/CHK1210-A4-10` | `verification/terminal_api/flow_indicators/FORMULAS.md:127` still lists FL14 outputs "asym, avg" and the `avg` option.** `INDICATORS_HANDOFF.md:397` and `:410` | `f4aba6e` | branch | M637 | 0 |
+| `check/CHK1210/CHK1210-A4-1` | FL34 with Display = STD band: "Contrast colour above the line" is on but does nothing.** - Code: `flowIndicators.ts:505`, `if (contrast && !x.paletteFrom)` | `f4aba6e7` | branch | M637 | 0 |
+| `check/CHK1210/CHK1210-A4-2` | the reference line's legend and Style-tab label go stale after a live edit.** - Code: `flowIndicators.ts:509` builds the label (`word`) | `f4aba6e7` | branch | M637 | 0 |
+| `check/CHK1210/CHK1210-A4-3` | the Style-tab swatches of Bar Y are mislabelled when the contrast is off.** - Code: `indicators.ts:1689` falls back to "Positive/Negative" unless `paletteLabels | `f4aba6e7` | branch | M637 | 0 |
+| `check/CHK1210/CHK1210-A4-5` | a saved FL14 layout with `avg:true` loads without error but loses its 10-day average line.** - Result of `t11.mjs`: no errors, params get `ref=off, ref_avg=10` | `f4aba6e7` | branch | M637 | 0 |
+| `check/CHK1210/CHK1210-A4-7` | the reference line can have the same colour as the indicator's own Change line.** - Code: `indicators.ts:162` only avoids the colours of its own series | `f4aba6e7` | branch | M637 | 0 |
+| `check/CHK1210/CHK1210-A4-8` | `percentileOfLast` (`refLine.ts:23`) sorts a fresh slice for every candle.** - I measured 196 ms for 6000 candles with n=250, and 2.46 s for 60000 candles | `f4aba6e7` | branch | M637 | 0 |
+| `check/CHK1210/CHK1210-A4-9` | only the maths is tested** (`ref_line.test.ts`, 3 tests) | `f4aba6e7` | branch | M637 | 0 |
+| `check/CHK1210/CHK1210-A4-10` | `verification/terminal_api/flow_indicators/FORMULAS.md:127` still lists FL14 outputs "asym, avg" and the `avg` option.** `INDICATORS_HANDOFF.md:397` and `:410` | `f4aba6e7` | branch | M637 | 0 |
 
 ### Cek CHK1210 A5: regresi lintas sistem (6)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `check/CHK1210/CHK1210-A5-1` | the Backtest tripwire fails on the follow-up commit.** - Repro: in a clone at f4aba6e with `refs/remotes/origin/main` set to ddce4204, run `node --experimental- | `b93727a` | branch | M638 | 0 |
-| `check/CHK1210/CHK1210-A5-2` | a saved FL14 with the old `avg:true` switch loses its 10-day line with no migration.** - Repro: layout `[{def:'FL14',params:{avg:true}}]` in the HEAD build with | `f4aba6e` | branch | M638 | 0 |
-| `check/CHK1210/CHK1210-A5-3` | stale references to FL14 `avg`.** - `apps/edge-bff/terminal/src/app/flowIndicators.ts:99`, `indicators.ts:424` and `indicators.ts:782` still cite "FL14 avg" as | `9b4018f` | branch | M638 | 0 |
-| `check/CHK1210/CHK1210-A5-4` | `backtest_release_record.json` is thin on UD172.** - It names FL57 and FL34 under EXEC-FLOW-REFLINE and the user's UD173 words only; the UD172 decisions that cr | `b93727a` | branch | M638 | 0 |
-| `check/CHK1210/CHK1210-A5-5` | no look-check or performance guard for the new surfaces.** - AGENTS "EDGE page performance" and PAGE_PERFORMANCE §3 ask for timing and node-identity guards | `9b4018f` | branch | M638 | 0 |
-| `check/CHK1210/CHK1210-A5-6` | the Style tab lists a "Reference" row when Reference line is Off.** - On FL07 and FL14 with `ref` off, the Style tab shows "Reference 1px 2px 3px 4px", although | `f4aba6e` | branch | M638 | 0 |
+| `check/CHK1210/CHK1210-A5-1` | the Backtest tripwire fails on the follow-up commit.** - Repro: in a clone at f4aba6e with `refs/remotes/origin/main` set to ddce4204, run `node --experimental- | `b93727a9` | branch | M638 | 0 |
+| `check/CHK1210/CHK1210-A5-2` | a saved FL14 with the old `avg:true` switch loses its 10-day line with no migration.** - Repro: layout `[{def:'FL14',params:{avg:true}}]` in the HEAD build with | `f4aba6e7` | branch | M638 | 0 |
+| `check/CHK1210/CHK1210-A5-3` | stale references to FL14 `avg`.** - `apps/edge-bff/terminal/src/app/flowIndicators.ts:99`, `indicators.ts:424` and `indicators.ts:782` still cite "FL14 avg" as | `9b4018f6` | branch | M638 | 0 |
+| `check/CHK1210/CHK1210-A5-4` | `backtest_release_record.json` is thin on UD172.** - It names FL57 and FL34 under EXEC-FLOW-REFLINE and the user's UD173 words only; the UD172 decisions that cr | `b93727a9` | branch | M638 | 0 |
+| `check/CHK1210/CHK1210-A5-5` | no look-check or performance guard for the new surfaces.** - AGENTS "EDGE page performance" and PAGE_PERFORMANCE §3 ask for timing and node-identity guards | `9b4018f6` | branch | M638 | 0 |
+| `check/CHK1210/CHK1210-A5-6` | the Style tab lists a "Reference" row when Reference line is Off.** - On FL07 and FL14 with `ref` off, the Style tab shows "Reference 1px 2px 3px 4px", although | `f4aba6e7` | branch | M638 | 0 |
 
 ## Hitungan per status
 

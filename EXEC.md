@@ -20430,11 +20430,11 @@ kodenya bila 3 atau kurang. Look check memeriksa switch di desktop dan ponsel. B
 
 **Nomor register (2026-12-10):** pengecekan dan perbaikan di cabang ini memakai UD172 (eksekusi ini) dan UD173
 (EXEC-FLOW-REFLINE); `main` memakai UD172-UD184 untuk keputusan lain sementara itu, jadi sebelum penggabungan `main` keduanya
-dinomori ulang UD185 dan UD186 (`5287a49`; pesan commit lama tetap menyebut UD172/UD173).
+dinomori ulang UD185 dan UD186 (`5287a49d`; pesan commit lama tetap menyebut UD172/UD173).
 **Cek CHK1210 (perintah user 2026-12-10, verbatim):** "Jalankan pengecekan dulu dengan 5 agents 5.5 sonnet high. Setiap temuan kamu verifikasi ulang dan cek bener gak tuh and YOU fix it. Setelah fix, SYNC then DEPLOY to BETA. Unless ada yang perlu saya confirm." Lima agen Sonnet 5.5 high pada `509d68b` (A1 panel kanan, A2
 pita STD FL34 dan kolom angka, A3 FL57, A4 garis referensi, A5 regresi lintas sistem); jurnal di scratchpad
 `check/reports/a1.md`-`a5.md`, ledger `check/CHK1210/*`. Setiap temuan diverifikasi ulang di kode (dan di browser dengan data
-BBRI untuk A4) lalu diperbaiki: `f4aba6e` (A1-A4), `9b4018f` (A5), rekaman rilis setelah penggabungan `main`; ERRORS M634
+BBRI untuk A4) lalu diperbaiki: `f4aba6e7` (A1-A4), `9b4018f6` (A5), rekaman rilis setelah penggabungan `main`; ERRORS M634
 (A1), M635 (A2), M636 (A3), M637 (A4), M638 (A5), M639 (cek tampilan build lab, sudah ada di `main`). Bagian terbuka ada di
 tabel "Carried open parts" EXEC-MU-ACCOUNTS (skala pane FL34 setelah STD lalu Rolling; FL57 tanpa keterangan saat N lebih
 panjang dari candle; FL57 ditolak Screener pada N 120; dua cek tinta di ponsel pada build lab). Diuji oleh pembuatnya saja
@@ -20460,7 +20460,7 @@ grey saja"; FL14 "go with A".
   average line" dan keluarannya dihapus, diganti Average bawaan 10 sesi.
 - Bawaan Reference line = Off dan kontras = Off (diusulkan ke user; tidak dikoreksi).
 
-**Cek CHK1210 (perintah user 2026-12-10 di EXEC-INST-RETAIL):** agen A4 dan A5. Diperbaiki di `f4aba6e`: kontras di atas pita
+**Cek CHK1210 (perintah user 2026-12-10 di EXEC-INST-RETAIL):** agen A4 dan A5. Diperbaiki di `f4aba6e7`: kontras di atas pita
 STD FL34 (oranye di atas garis, warna pita di tempat lain), label garis yang berubah langsung ikut berubah, satu warna untuk
 batang Bar Y tanpa kontras, layout lama FL14 dengan garis 10 hari terbuka dengan garis referensi Average 10 (warnanya ikut),
 warna garis referensi tidak sama dengan garis lain indikator itu, persentil bergulir tanpa sort per candle (60.000 candle:
