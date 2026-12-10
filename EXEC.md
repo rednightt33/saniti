@@ -16848,6 +16848,7 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD148 | (answered 2026-12-07: "ok ikuti saran": 300 days held in memory, about 114 MB, about US$1 a month) EXEC-LEADERBOARD (LB-DATA, 2026-12-07): broker-pnl-worker holds 300 more broker days for the Leaderboard groups and Custom windows (about 114 MB more memory, limit 1 GB), or fewer days (shorter Custom ranges and daily series) | 2026-12-07 with context | Chosen groups, classes, Custom | before the Leaderboard deploy |
   | UD149 | (answered 2026-12-07: "Coba pakai alternatif": top N buyers and sellers per row plus an aggregate of the rest; N measured and reported) EXEC-LEADERBOARD (LB-DATA, 2026-12-07): the Nego + Cash file is about 1.5 MB gzip at 312 broker dates (fetched only when the tab opens, cached by content): accept, or keep only the top N buyers and sellers per row | 2026-12-07 with context | the Nego + Cash tab's first open | before the Leaderboard deploy |
   | UD150 | EXEC-IDX-REDIS-PILOT (2026-12-07): (1) the go for the pilot's deploy: a new Redis service and the service `IDX-15m-Worker` (source, scope and cost named in the question); (2) the TradingView login question: stay anonymous (IDX 600 s late, as the price crons) or use an account with IDX real-time data, which needs the user's paid subscription, a session token kept as a secret and the data terms (UD2) | 2026-12-07 with context | the pilot's deploy | the pilot |
+  | UD151 | EXEC-IDX-REDIS-PILOT (2026-12-10): the source of the volume footprint (volume per price level, buy and sell): TradingView's anonymous feed gives OHLCV per bar only; options: an account with TradingView's footprint data (not verified), another source, or footprint out of the pilot | 2026-12-10 with context | footprint in Redis | before footprint is built |
   | UD92 | (answered 2026-11-30: "UD92 OK" for (1)-(4) as recommended: sort by one column, a ticker search ignores the Period, stocks only, a "New" mark; the go for C0 and C1-C4 asked again, separately in the chat) EXEC-CORP-ACTION (2026-11-30): page decisions from the audit: (1) a column-head click sorts by that column only (as the Screener) or adds a level (as the HTML); (2) a ticker search shows all its events whatever the Period, or stays within it; (3) stocks only, or ETFs and funds too (R-LQ45X, XCID); (4) a "New" mark on events first seen in the latest Stockbit round (`first_seen_at`); and the go for C0 (a read-only job on orc-test-runner, an upload) and C1-C4 on the branch and dev | 2026-11-30 with context | EXEC-CORP-ACTION | before C0 |
 - **Carried open parts (AGENTS.md "Findings and fixes", rule 1: a part left open has an owner and a trigger).** From
   the test-out of 2026-11-22 (`wf_c72ae04c-a73`) and its fix round:
@@ -19752,4 +19753,22 @@ Langkah pilot setelah go user: (1) Redis baru di project; (2) service `IDX-15m-W
 1 replica, variabel referensi `DATABASE_URL`, `REDIS_URL`, `IDX_PILOT_TICKERS=BBCA`); (3) `--verify-universe` dan
 `--check-redis BBCA` dari log/shell; (4) catat di RAILWAY_CHANGELOG.md, PROJECT_CONTEXT.md, `.railway/railway.ts`.
 
-**Status:** kode di branch, belum di-deploy; menunggu UD150.
+**Keputusan user 2026-12-10.** Arti "real-time" (user: "Maksud saya real time = data di trading view kurleb reflect
+1:1 dengan di railway"); dua pilihan yang diajukan dengan konteks, jawaban user: "A dan X".
+- A: Redis menyimpan candle beberapa hari (`REDIS_CANDLE_TTL_S`, default 5 hari); arsip tetap Postgres
+  `price_stock_idx_intraday` lewat `idx-intraday-cron` (satu penulis).
+- X: hash tiap candle = kondisi terakhir yang dikirim TradingView (bukan setiap kiriman).
+Dibangun: penanda close (`status`, `closed_by` = `next_bar` atau `clock` = tutup candle + delay feed + 120 s), revisi
+sesudah close dicap `revised_after_close_ms`, dan `--compare TICKER --date` (candle close di Redis lawan baris 15m cron).
+Uji lokal 2026-12-10 dengan Redis lokal dan feed TradingView (BBCA, BBRI, IHSG, 12:02-12:13 WIB): candle 11:30 ditutup
+`next_bar` saat snapshot; candle 11:45 (terakhir sesi 1) ditutup `clock` pukul 12:12:20 (11:45 + 15 menit + delay feed
+600 s + 120 s); TradingView menutup socket sekali (12:12:17), worker tersambung lagi 2,6 s kemudian dan status `closed`
+tidak kembali ke `live`.
+
+**Memori (permintaan user 2026-12-10: "How much would it take jika kita juga query data volume footprint dan juga
+volume in addition to price").** Diukur dari candle 15m seluruh 843 saham sesi 2026-12-09 (15.261 candle) di Redis 7.0
+lokal: OHLCV + status 5,4 MB per sesi (354 B per candle); footprint per level harga 2,4 MB, dengan beli/jual 3,0 MB
+per sesi; rata-rata 2,3 level harga per candle 15m. Lima hari semuanya sekitar 42 MB. Sumber footprint (volume per level
+harga, beli dan jual) belum ada: feed TradingView anonim hanya memberi OHLCV per candle; ditanyakan ke user (UD151).
+
+**Status:** kode di branch, belum di-deploy; menunggu UD150 dan UD151.
