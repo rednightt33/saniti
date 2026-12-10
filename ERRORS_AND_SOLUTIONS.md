@@ -8918,7 +8918,10 @@ in its staleness check.
   `validated` `:1078-1102`). Both moved by the file's line diff (+7: `:1006`, `:1085-1109`; the fixer's nearest
   definition for `latest`, `:1017`, was not taken because the pointer names the section line); F4b's own moves
   (`validate.ts`, `contract.ts`, `universe-ui.ts`) with them; the pointer test passes. A change to a file the onboarding
-  cites runs `apps/screener-worker/tests/onboarding_pointers.test.ts` before its push.
+  cites runs `apps/screener-worker/tests/onboarding_pointers.test.ts` before its push. Again the same day on `61acf8c9`
+  (run of job 148875862042): four F4b pointers into `timeframes.ts` moved by one line, a comment line added after the
+  pointer test ran; moved by the line diff (+1) in the next commit. The pointer test is the last step before a commit
+  that touches a cited file, after every edit.
 
 ### M629 — A note above the Screener's rows was drawn under the table on a wide screen: a failed run's message and Retry were never seen (2026-12-10; fixed in `2eda9171`, on the branch; tested by its author only)
 

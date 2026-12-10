@@ -659,15 +659,15 @@ included), UD174 A (the Screener reads everything known when it runs), UD176 A (
 - **The page (F4b, on the session branch, not deployed, tested by its author only).** The page shows a timeframe choice
   only when the catalog serves an intraday timeframe (edge-bff lists only the timeframes the principal's worker accepts,
   F4a: the admin on the beta; every plan and the live site today see the static "Daily" label, as before). The base
-  choice sits after Liquidity (`baseTfHtml`, `apps/edge-bff/screener/src/timeframes.ts:105`), shortest first, Daily
+  choice sits after Liquidity (`baseTfHtml`, `apps/edge-bff/screener/src/timeframes.ts:106`), shortest first, Daily
   last, a lab one named "(lab)"; a card offers the base and every longer timeframe (`cardTfHtml`,
-  `apps/edge-bff/screener/src/timeframes.ts:113`), and a card whose test reads Flow, a cross-section, a rank or a
+  `apps/edge-bff/screener/src/timeframes.ts:114`), and a card whose test reads Flow, a cross-section, a rank or a
   universe reads Daily, fixed, with the reason (`dailyOnlyRef`, `apps/edge-bff/screener/src/core/dailyonly.ts:19`, the
   one list the worker's validator reads too). A new base keeps a card's own timeframe only above it (`setBase`,
-  `apps/edge-bff/screener/src/timeframes.ts:136`); the definition carries `timeframe` only when it is not daily, and a
+  `apps/edge-bff/screener/src/timeframes.ts:137`); the definition carries `timeframe` only when it is not daily, and a
   condition's own only above the base (`definitionOf`, `apps/edge-bff/screener/src/state.ts:136`). The plan's
   `screener.max_timeframes` (session `access.limits`; the admin's `*` has none) disables a choice that would combine
-  more timeframes than it allows, Daily counting as one (UD180 A; `capOk`, `apps/edge-bff/screener/src/timeframes.ts:80`,
+  more timeframes than it allows, Daily counting as one (UD180 A; `capOk`, `apps/edge-bff/screener/src/timeframes.ts:81`,
   counting with the backtest core's `timeframeCount`, `apps/edge-bff/backtest/src/core/tflimit.ts:42`); a state
   already over the cap is kept and never grows. A `503 SCREENER_NOT_READY` (a frame loading) is a neutral "The Screener
   is being prepared" state and the run is sent again after `Retry-After` by itself (the user 2026-12-09;
