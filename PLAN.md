@@ -24,6 +24,73 @@ Kode masalah (M, P, S, G, W, R, C, D) merujuk ke `ERRORS_AND_SOLUTIONS.md`.
 
 ## SECTOR-ANALYSIS — dipindah ke `EXEC.md` EXEC-SECTOR-ANALYSIS (2026-11-26)
 
+## WORKSPACE-TABS — beberapa halaman sekaligus di satu tab browser EDGE (disetujui 2026-12-10; belum dibangun)
+
+**Persetujuan user** (2026-12-10, jawaban atas tujuh pertanyaan di bawah): "ok semua Dan kamu juga mesti assess dari sisi
+seberapa cepat ... Jangan sampai ketika kita implementasi ini, maka navigasi dan lain proses akan menjadi lebih lama."
+Ini persetujuan rencana, bukan "go" pembangunan ke `main`: deploy ke beta tetap menunggu konfirmasi user (AGENTS.md,
+Deploys).
+
+**Permintaan user** (2026-12-10): "kita akan integrasikan ini dan buat aja maksimal 7 tab lah atau 8 tab untuk bisa
+dibuka", "Nanti versi live-nya hilangkan yang saya screenshot terlampir" (tombol "Open ticker or page / Ctrl K" di
+kanan atas), "untuk search bar, kamu bisa refer di bagian terminal ... how the ticker bar should look like, kamu bisa
+ambil kodenya dari situ. Konfirmasi dulu." Desain yang dipilih: opsi 1 "Chrome tabs" (mockup statis
+`edge-tabs-option1-chrome.html`, dikirim di chat; bukan file repo).
+
+**Kondisi `main` sekarang** (inspeksi 2026-12-10, commit `63dcda52e`):
+- Shell menampilkan satu halaman pada satu waktu: `go(path)` mengganti seluruh halaman dan satu iframe
+  `.terminal-frame` per halaman (`apps/edge-bff/static/edge-app.js:3124`, `TerminalPage` dst. di `:1227`). Pindah tab =
+  halaman lama dibuang, halaman baru dimuat dari nol.
+- Halaman lain membuka halaman lain lewat pesan `edge-nav` (`edge-app.js:380-385`; 9 halaman mengirimnya, misalnya
+  Screener "Open in Terminal"); kotak "locked" dan mode contoh membaca satu frame saja (`edge-app.js:398`).
+- Terminal mengambil ticker dari satu kunci bersama `ml.symbol` (tersinkron ke akun, `shared/edge-session.ts:73`;
+  `terminal/src/main.ts:267`); memilih ticker = simpan `ml.symbol` lalu muat ulang halaman (`terminal/src/app/search.ts`,
+  `choose`). Dua tab Terminal dengan ticker berbeda belum bisa tanpa perubahan kecil di Terminal.
+- Pencarian Terminal (`search.ts`, kelas `gp-*` di `terminal/src/styles/terminal.css:587-612`): logo, ticker,
+  nama perusahaan, sektor, pasar, ↑↓/Enter/Esc, "Group by sector", dari daftar instrumen yang dipublikasikan.
+
+**Usulan** (belum dibangun): strip tab ala Chrome di atas halaman, tiap tab menyimpan halamannya sendiri (frame tidak
+dibuang saat pindah tab), maksimal 8 tab, klik kanan Duplicate / Pin / Refresh / Close, Ctrl/Shift+klik untuk memilih
+beberapa tab, halaman New tab dengan pencarian bergaya Terminal dan "Recently opened". Beta dulu; live hanya atas
+permintaan user (LIVE_PROMOTION.md).
+
+**Keputusan yang disetujui** (2026-12-10, "ok semua"):
+1. Maksimal 8 tab; saat penuh, tombol + menolak dengan pesan.
+2. Perubahan kecil di Terminal (pengecualian atas "Terminal jangan disentuh"): ticker tiap tab dari alamat tab;
+   mengganti ticker di satu tab tidak mengubah tab Terminal lain; tampilan Terminal tidak berubah.
+3. Ticker yang diklik di halaman lain membuka tab baru; bila sudah 8 tab, mengganti tab yang sedang aktif.
+4. 4 tab tetap termuat; sisanya "istirahat" dan dimuat ulang saat diklik.
+5. Tidak ada Ctrl+K di level tab dan tidak ada tombol "Open ticker or page" (beta maupun live); Terminal tetap punya
+   Ctrl+K sendiri.
+6. Daftar tab dan Recently opened disimpan di browser ini saja (kunci baru masuk `shared/edge-session.ts` STORAGE).
+7. Di HP (≤ 720 px) tidak ada tab: tetap satu halaman.
+
+**Pengukuran kecepatan di beta** (2026-12-10, deployment commit `63dcda52e`, Chromium 1440×900, tulis preferensi
+diblokir; skrip di scratchpad sesi, bukan repo). Waktu = klik sampai isi halaman tampil:
+
+| Langkah | Waktu | Request | Unduhan |
+|---|---|---|---|
+| Buka Terminal pertama kali | 2,9–4,9 s | 35 | 3,5 MB |
+| Rail ke Screener | 0,7–6,3 s (6,3 s saat worker Screener belum siap, 503) | 19–37 | 0,4 MB |
+| Kembali ke Terminal | 0,9–1,7 s | 9 | 0,01 MB |
+| Kembali ke Screener | 0,4–1,2 s | 14–26 | 0,04–0,1 MB |
+| Rail ke Radar | 0,75–2,0 s | 26 | 0,27 MB |
+
+- Penyebab terverifikasi: shell membuang iframe halaman lama setiap pindah halaman (`edge-app.js:3124`), jadi
+  kunjungan ulang = halaman dinyalakan dari nol (frame baru tiap langkah, `frameattached`). Data Terminal sendiri sudah
+  tersimpan di IndexedDB berdasarkan sha256 (`terminal/src/data/rack.ts`, 50 MB), jadi kunjungan ulang hanya mengunduh
+  0,01 MB; sisa waktunya menyalakan ulang aplikasi, 9 panggilan API `no-store` dan menggambar ulang grafik.
+- Penyebab terverifikasi kedua: file referensi `ref/logos` di bucket diambil lewat URL presigned yang tanda tangannya
+  baru setiap kali (`X-Amz-Date` berbeda), jadi cache browser tidak pernah kena; 39 KB, 0,55–0,7 s, diunduh ulang oleh
+  tiap halaman yang membacanya.
+- Frame yang disimpan (uji di beta, 4 halaman dimuat: Terminal, Screener, Radar, Overview): pindah antar frame yang
+  tersimpan 15–32 ms (dua frame gambar); `display:none` lalu tampil lagi 103 ms (grafik menghitung ulang ukuran), jadi
+  frame yang disembunyikan memakai `visibility:hidden` dan ukuran tetap. Memori JS 49 MB (Terminal saja) menjadi 71 MB
+  (4 halaman), simpul DOM 6.307 menjadi 14.310.
+- Hal yang wajib dibangun bersama tab: shell saat ini menganggap satu frame (`termFrame()` `edge-app.js:456`, pesan
+  `edge-nav`, kotak locked `:398`); tiap tab memeriksa pengirim pesan per frame. Terminal memeriksa sumbu tiap 300 ms
+  (`terminal/src/app/axis.ts:43`), murah, tetap berjalan saat tersembunyi.
+
 ## RADAR — halaman Radar untuk library screener S1-S8 (desain disetujui 2026-11-12 s.d. 2026-11-14; rancangan, belum "go")
 
 **Kata user:** "saya mau screener ini dijadikan page baru" (2026-11-12); "Sekarang kita akan fokus ke S1 sampai S7 tadi.

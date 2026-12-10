@@ -235,42 +235,7 @@ Untuk 100 pengguna bersamaan tetap perlu bagian 2.
   menganggur) dan pool koneksi database (dipinjam, lalu dikembalikan di akhir permintaan).
 - **Keputusan user yang masih terbuka:** tambahan biaya server dan perubahan arsitektur untuk no. 3–4.
 
-## WORKSPACE-TABS — beberapa halaman sekaligus di satu tab browser EDGE (usulan 2026-12-10, menunggu konfirmasi user)
-
-**Permintaan user** (2026-12-10): "kita akan integrasikan ini dan buat aja maksimal 7 tab lah atau 8 tab untuk bisa
-dibuka", "Nanti versi live-nya hilangkan yang saya screenshot terlampir" (tombol "Open ticker or page / Ctrl K" di
-kanan atas), "untuk search bar, kamu bisa refer di bagian terminal ... how the ticker bar should look like, kamu bisa
-ambil kodenya dari situ. Konfirmasi dulu." Desain yang dipilih: opsi 1 "Chrome tabs" (mockup statis
-`edge-tabs-option1-chrome.html`, dikirim di chat; bukan file repo).
-
-**Kondisi `main` sekarang** (inspeksi 2026-12-10, commit `63dcda52e`):
-- Shell menampilkan satu halaman pada satu waktu: `go(path)` mengganti seluruh halaman dan satu iframe
-  `.terminal-frame` per halaman (`apps/edge-bff/static/edge-app.js:3124`, `TerminalPage` dst. di `:1227`). Pindah tab =
-  halaman lama dibuang, halaman baru dimuat dari nol.
-- Halaman lain membuka halaman lain lewat pesan `edge-nav` (`edge-app.js:380-385`; 9 halaman mengirimnya, misalnya
-  Screener "Open in Terminal"); kotak "locked" dan mode contoh membaca satu frame saja (`edge-app.js:398`).
-- Terminal mengambil ticker dari satu kunci bersama `ml.symbol` (tersinkron ke akun, `shared/edge-session.ts:73`;
-  `terminal/src/main.ts:267`); memilih ticker = simpan `ml.symbol` lalu muat ulang halaman (`terminal/src/app/search.ts`,
-  `choose`). Dua tab Terminal dengan ticker berbeda belum bisa tanpa perubahan kecil di Terminal.
-- Pencarian Terminal (`search.ts`, kelas `gp-*` di `terminal/src/styles/terminal.css:587-612`): logo, ticker,
-  nama perusahaan, sektor, pasar, ↑↓/Enter/Esc, "Group by sector", dari daftar instrumen yang dipublikasikan.
-
-**Usulan** (belum dibangun): strip tab ala Chrome di atas halaman, tiap tab menyimpan halamannya sendiri (frame tidak
-dibuang saat pindah tab), maksimal 8 tab, klik kanan Duplicate / Pin / Refresh / Close, Ctrl/Shift+klik untuk memilih
-beberapa tab, halaman New tab dengan pencarian bergaya Terminal dan "Recently opened". Beta dulu; live hanya atas
-permintaan user (LIVE_PROMOTION.md).
-
-**Pertanyaan terbuka** (ditanyakan di chat 2026-12-10; menahan pembangunan):
-1. Batas tab: 8 (usulan) atau 7; saat penuh, tombol + menolak dengan pesan (usulan) atau tab terlama ditutup.
-2. Perubahan kecil di Terminal (aturan user "Terminal jangan disentuh"): ticker tiap tab dari alamat tab, mengganti
-   ticker di satu tab tidak mengubah tab Terminal lain; tampilan Terminal tidak diubah. Boleh?
-3. Ticker yang diklik di halaman lain (Screener, Radar, Watchlist, "Open in Terminal"): membuka tab baru (usulan) atau
-   mengganti tab yang sedang dibuka.
-4. Jumlah tab yang tetap termuat di memori (usulan: 4; sisanya "istirahat" dan dimuat ulang saat diklik).
-5. Ctrl+K di level tab dihapus (Terminal tetap punya Ctrl+K sendiri); tombol "Open ticker or page" tidak ada di beta
-   maupun live.
-6. Daftar tab dan Recently opened disimpan di browser ini saja (usulan) atau ikut ke akun.
-7. Di HP (≤ 720 px): tetap satu halaman tanpa tab (usulan).
+## WORKSPACE-TABS — dipindah ke `PLAN.md` WORKSPACE-TABS (disetujui user 2026-12-10: "ok semua")
 
 ## PRE-RALLY — Terminal: panel untuk mengenali fase pra-reli (usulan 2026-11-07, menunggu pilihan user)
 
