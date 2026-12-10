@@ -19935,6 +19935,16 @@ dibaca: `idx-intraday-cron` 17:30 WIB Sen-Jum (5m, 15m, 1h, 4h ke `price_stock_i
 candle sesudah candle terbaru yang sudah ada di file Terminal); Redis tidak pernah menulis ke Postgres; perbandingan harian
 Redis vs baris cron. Pertanyaan terbuka di chat 2026-12-10: apakah perbaikan tahap 0 masuk tahap 1; timeframe di beta.
 
+**Keputusan user 2026-12-10 (lanjutan 2):** "Yes, celah tersebut perlu diperbaiki. Kemudian untuk time frame 5 menit juga
+ikut, aturan serah terima saya juga setuju." Jadi: empat celah (lupa candle tutup setelah sambung-ulang, RAM naik per
+sambung-ulang, nomor urut, langganan Redis yang putus diam-diam) diperbaiki sebelum deploy beta; timeframe 5m ikut
+(bersama 15m, dan 1h/4h dihitung dari 15m); serah-terima: storage menang, Redis hanya mengisi candle sesudah candle
+terbaru di storage. Pertanyaan user: ticker mana dan dari mana ("kita tidak hanya ticker saham saja, tapi juga ticker
+indeks"). Fakta: worker membaca `IDX_Stock_Universe` (Ticker, TradingView Symbol, Security Type), sumber yang sama dengan
+cron; isinya per 2026-11-15: 862 saham, 45 fund, 44 indeks (IHSG + 43 dari migrasi 20261115_002); `idx-intraday-cron`
+menyimpan intraday semua baris bukan indeks dan hanya indeks yang sudah punya bar intraday (`intraday_indexes`: IHSG),
+karena indeks baru mengubah `intraday_bars_per_year`. Cakupan indeks di Redis ditanyakan ke user 2026-12-10.
+
 **Jalur tampilan (permintaan user 2026-12-10: "siapkan jalur bagaimana data harga yang di-ready secara real time ini
 nantinya bisa terdisplay di data baik di live dan di main. Disiapkan dulu saja jalurnya").** Usulan, belum dibangun
 (UD174): worker → Redis (jaringan privat, tanpa domain publik) → terminal-api (pemilik akses data: rute baca candle
