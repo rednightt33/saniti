@@ -1,6 +1,11 @@
-"""Unit tests of the pilot worker: universe rules, bar parsing per security type, keys, capacity guard."""
+"""Unit tests of the worker: the universe and its scope, bar parsing per security type, writing only what changed, the 1h
+and 4h sums, closing by next bar and by clock, read-back after a restart, failed writes, and the Redis commands."""
 
+import ast
 import asyncio
+import json
+from datetime import datetime
+from pathlib import Path
 
 import pytest
 
@@ -10,21 +15,40 @@ ROWS = [
     ("BBCA", "IDX:BBCA", "stock"),
     ("BBRI", " idx:bbri ", "stock"),
     ("IHSG", "IDX:COMPOSITE", "index"),
+    ("LQ45", "IDX:LQ45", "index"),
+    ("XIIT", "IDX:XIIT", "fund"),
     ("BBCA", "IDX:OTHER", "stock"),        # duplicate ticker: the first row wins
     ("EMPT", "", "stock"),                 # no TradingView symbol: skipped
     ("NYSE", "NYSE:IBM", "stock"),         # other exchange: skipped, not fatal
     ("", "IDX:NOTICKER", "stock"),         # no ticker: ignored
 ]
+INFO = {"session": "0900-1630", "timezone": "Asia/Bangkok", "delay": 600}   # symbol_resolved of IDX:BBCA, 2026-12-10
+DAY = int(datetime(2026, 12, 10, tzinfo=w.JAKARTA).timestamp())              # 00:00 WIB
+H = 3600
+
+
+def at(hour, minute=0):
+    return DAY + hour * H + minute * 60
 
 
 def universe():
     return w.parse_universe(ROWS)
 
 
+def symbol(ticker):
+    return next(s for s in universe()[0] if s.ticker == ticker)
+
+
+def scope(indexes_with_bars=frozenset({"IHSG"})):
+    symbols, skipped = universe()
+    return w.Scope(tuple(symbols), tuple(w.intraday_scope(symbols, set(indexes_with_bars))), len(symbols), tuple(skipped))
+
+
 def test_parse_universe_keys_by_ticker_and_skips_unusable_rows():
     symbols, skipped = universe()
     assert [(s.ticker, s.tv_symbol, s.asset_type) for s in symbols] == [
-        ("BBCA", "IDX:BBCA", "stock"), ("BBRI", "IDX:BBRI", "stock"), ("IHSG", "IDX:COMPOSITE", "index")]
+        ("BBCA", "IDX:BBCA", "stock"), ("BBRI", "IDX:BBRI", "stock"), ("IHSG", "IDX:COMPOSITE", "index"),
+        ("LQ45", "IDX:LQ45", "index"), ("XIIT", "IDX:XIIT", "fund")]
     assert skipped == ["EMPT", "NYSE"]
 
 
@@ -34,37 +58,83 @@ def test_select_by_ticker_forms(written):
     assert [s.ticker for s in w.select_symbols(symbols, written)] == ["BBCA"]
 
 
-def test_select_index_by_its_ticker_uses_its_tradingview_symbol():
-    symbols, _ = universe()
-    (ihsg,) = w.select_symbols(symbols, "IHSG")
-    assert ihsg.tv_symbol == "IDX:COMPOSITE" and ihsg.is_index
-    assert '"adjustment": "none"' in w.symbol_definition(ihsg)
-    (bbca,) = w.select_symbols(symbols, "BBCA")
-    assert '"adjustment": "splits"' in w.symbol_definition(bbca)
-
-
 def test_select_all_and_missing():
     symbols, _ = universe()
-    assert len(w.select_symbols(symbols, "all")) == 3
+    assert len(w.select_symbols(symbols, "all")) == 5
     with pytest.raises(ValueError, match="EMPT"):
         w.select_symbols(symbols, "BBCA,EMPT")
     with pytest.raises(ValueError):
         w.select_symbols(symbols, " , ")
 
 
-def session(ticker):
+def test_index_asked_without_split_adjustment():
+    assert '"adjustment": "none"' in w.symbol_definition(symbol("IHSG"))
+    assert '"adjustment": "splits"' in w.symbol_definition(symbol("BBCA"))
+
+
+def test_daily_for_every_row_intraday_for_rows_with_stored_bars():
+    """The user 2026-12-10: daily live for all, intraday where storage has intraday bars (indexes: only IHSG)."""
+    s = scope()
+    assert [x.ticker for x in s.daily] == ["BBCA", "BBRI", "IHSG", "LQ45", "XIIT"]
+    assert [x.ticker for x in s.intraday] == ["BBCA", "BBRI", "IHSG", "XIIT"]
+    state = w.State()
+    native = state.plan(s)
+    assert sorted((x.tf, x.ticker) for x in native if x.ticker in ("LQ45", "IHSG")) == [
+        ("15m", "IHSG"), ("5m", "IHSG"), ("D", "IHSG"), ("D", "LQ45")]
+    assert ("1h", "IHSG") in state.series and ("4h", "IHSG") in state.series and ("1h", "LQ45") not in state.series
+    assert len(native) == 5 + 2 * 4
+
+
+def test_a_scope_reload_drops_series_out_of_scope_and_keeps_the_rest():
+    state = w.State()
+    state.plan(scope({"IHSG"}))
+    kept = state.series[("15m", "BBCA")]
+    state.plan(scope(set()))
+    assert ("15m", "IHSG") not in state.series and ("1h", "IHSG") not in state.series
+    assert ("D", "IHSG") in state.series and state.series[("15m", "BBCA")] is kept
+
+
+def _cron_function(name):
+    """A function of idx-intraday-cron (apps/idx-price-cron/intraday_update.py) run on its own: its module imports the
+    cron's TradingView client, which the worker does not install."""
+    path = Path(__file__).resolve().parents[1] / "idx-price-cron" / "intraday_update.py"
+    tree = ast.parse(path.read_text())
+    namespace = {}
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and any(getattr(t, "id", None) == "TABLE" for t in node.targets):
+            exec(compile(ast.Module([node], []), str(path), "exec"), namespace)
+        if isinstance(node, ast.FunctionDef) and node.name == name:
+            exec(compile(ast.Module([node], []), str(path), "exec"), namespace)
+    return namespace[name], namespace
+
+
+@pytest.mark.parametrize("indexes", [set(), {"IHSG"}, {"IHSG", "LQ45"}])
+def test_intraday_scope_is_the_crons_rule(indexes):
+    cron_scope, _ = _cron_function("intraday_scope")
     symbols, _ = universe()
-    return w.Session(next(s for s in symbols if s.ticker == ticker), delay_s=600)
+    expected, _ = cron_scope(symbols, indexes, set())
+    assert [s.ticker for s in w.intraday_scope(symbols, indexes)] == [s.ticker for s in expected]
+
+
+def test_index_lookup_is_the_crons_statement():
+    _, namespace = _cron_function("intraday_indexes")
+    assert w.INDEX_HAS_INTRADAY_SQL == f"SELECT EXISTS (SELECT 1 FROM {namespace['TABLE']} WHERE ticker = %s)"
+
+
+def test_trading_hours_from_the_symbol():
+    hours = w.trading_hours(INFO)
+    assert (hours.start_min, hours.end_min) == (9 * 60, 16 * 60 + 30)
+    assert hours.day_start(at(14)) == at(9) and hours.day_end(at(9, 15)) == at(16, 30)
+    assert w.trading_hours({"session": "0900-1200,1330-1600:23456", "timezone": "Asia/Jakarta"}).end_min == 16 * 60
+    assert w.trading_hours({"session": "", "timezone": "Asia/Bangkok"}) is None
+    assert w.trading_hours({"session": "0900-1630", "timezone": "Mars/Base"}) is None
+    assert w.trading_hours({"session": "1700-0900", "timezone": "Asia/Bangkok"}) is None
 
 
 def test_stock_bar_needs_volume_and_index_bar_may_lack_it():
-    stock, index = session("BBCA"), session("IHSG")
-    assert w.candle_from_values(stock, [1765000800, 1, 2, 0.5, 1.5], 1, "du") is None
-    candle = w.candle_from_values(index, [1765000800, 7000, 7010, 6990, 7005], 1, "du")
-    assert candle is not None and candle.redis_fields()["volume"] == w.NO_VALUE
-    stock_candle = w.candle_from_values(stock, [1765000800, 1, 2, 0.5, 1.5, 100], 1, "du")
-    assert stock_candle.redis_fields()["volume"] == 100
-    assert stock_candle.redis_fields()["feed_delay_s"] == 600
+    assert w.values_of(symbol("BBCA"), [at(9), 1, 2, 0.5, 1.5]) is None
+    assert w.values_of(symbol("IHSG"), [at(9), 7000, 7010, 6990, 7005]) == (at(9), (7000, 7010, 6990, 7005, None))
+    assert w.values_of(symbol("BBCA"), [at(9), 1, 2, 0.5, 1.5, 100]) == (at(9), (1, 2, 0.5, 1.5, 100))
 
 
 @pytest.mark.parametrize("values", [
@@ -72,24 +142,7 @@ def test_stock_bar_needs_volume_and_index_bar_may_lack_it():
     [1, "1", 2, 3, 4, 5], [1, 2, 3],
 ])
 def test_malformed_bars_are_dropped(values):
-    assert w.candle_from_values(session("BBCA"), values, 1, "du") is None
-
-
-def test_key_uses_the_universe_ticker():
-    candle = w.candle_from_values(session("IHSG"), [1765000800, 1, 1, 1, 1], 1, "du")
-    assert candle.key == "idx:ohlcv:15m:IHSG:1765000800"
-
-
-def test_event_parsing_and_delay():
-    sess = w.Session(universe()[0][0])
-    sessions = {"cs_1": sess}
-    list(w.candles_from_event({"m": "symbol_resolved", "p": ["cs_1", "symbol_1", {"delay": 600}]}, sessions, 1))
-    assert sess.delay_s == 600
-    event = {"m": "du", "p": ["cs_1", {"sds_1": {"s": [{"v": [1765000800, 1, 2, 0.5, 1.5, 10]}, {"v": [1]}]}}]}
-    (candle,) = w.candles_from_event(event, sessions, 5)
-    assert (candle.ticker, candle.ws_event, candle.feed_delay_s) == ("BBCA", "du", 600)
-    with pytest.raises(ValueError):
-        list(w.candles_from_event({"m": "critical_error", "p": []}, sessions, 1))
+    assert w.values_of(symbol("BBCA"), values) is None
 
 
 def test_frames_round_trip():
@@ -99,11 +152,176 @@ def test_frames_round_trip():
         list(w.messages("~m~99~m~short"))
 
 
+def planned(ticker="BBCA", indexes=frozenset({"IHSG"})):
+    state = w.State()
+    state.plan(scope(indexes))
+    for tf in ("15m", "5m", "D"):
+        if (tf, ticker) in state.series:
+            state.resolved(state.series[(tf, ticker)], INFO)
+    return state
+
+
+def event(method, session_id, *bars):
+    return {"m": method, "p": [session_id, {"sds_1": {"s": [{"v": list(b)} for b in bars]}}]}
+
+
+def test_events_resolve_the_session_and_its_derived_series():
+    state = w.State()
+    state.plan(scope())
+    s15 = state.series[("15m", "BBCA")]
+    sessions = {"cs_1": s15}
+    assert list(w.bars_of_event(state, {"m": "symbol_resolved", "p": ["cs_1", "symbol_1", INFO]}, sessions)) == []
+    assert s15.delay_s == 600 and s15.hours.end_min == 990
+    assert state.series[("4h", "BBCA")].hours == s15.hours and state.series[("1h", "BBCA")].delay_s == 600
+    got = list(w.bars_of_event(state, event("du", "cs_1", (at(9), 1, 2, 0.5, 1.5, 10), (1,)), sessions))
+    assert got == [(s15, at(9), (1, 2, 0.5, 1.5, 10), "du")]
+    with pytest.raises(ValueError):
+        list(w.bars_of_event(state, {"m": "critical_error", "p": ["cs_1", "exceed limit"]}, sessions))
+
+
+def bar(t, o, h, l, c, v):
+    return t, (o, h, l, c, v)
+
+
+def feed(state, tf, ticker, bars, at_ms=1, now_s=None, method="du"):
+    series = state.series[(tf, ticker)]
+    received = [(series, t, values, method) for t, values in bars]
+    return w.process(state, received, at_ms, now_s if now_s is not None else bars[-1][0] + 60)
+
+
+def test_only_a_changed_value_is_written():
+    state = planned()
+    first = feed(state, "5m", "BBCA", [bar(at(9), 100, 101, 99, 100, 10)])
+    assert [(c.tf, c.event, c.new) for c in first] == [("5m", "du", True)]
+    assert feed(state, "5m", "BBCA", [bar(at(9), 100, 101, 99, 100, 10)], method="timescale_update") == []
+    again = feed(state, "5m", "BBCA", [bar(at(9), 100, 102, 99, 101, 12)])
+    assert [(c.new, c.values) for c in again] == [(False, (100, 102, 99, 101, 12))]
+    assert again[0].seq > first[0].seq
+
+
+def test_sequence_never_repeats():
+    seq = w.Sequence()
+    values = [seq.next() for _ in range(1000)]
+    assert values == sorted(set(values))
+
+
+def test_next_bar_closes_the_bar_before_it_and_its_closed_state_survives_a_resend():
+    state = planned()
+    feed(state, "5m", "BBCA", [bar(at(9), 100, 101, 99, 100, 10)])
+    out = feed(state, "5m", "BBCA", [bar(at(9, 5), 100, 100, 100, 100, 1)])
+    assert [(c.bar_open_s, c.event, c.closed_by) for c in out] == [(at(9, 5), "du", None), (at(9), "close", "next_bar")]
+    # TradingView's snapshot after a reconnect sends both bars again: nothing to write, nothing reopened
+    snapshot = [bar(at(9), 100, 101, 99, 100, 10), bar(at(9, 5), 100, 100, 100, 100, 1)]
+    assert feed(state, "5m", "BBCA", snapshot, method="timescale_update") == []
+    assert state.series[("5m", "BBCA")].bars[at(9)].status == "closed"
+
+
+def test_a_changed_closed_bar_is_a_revision_and_stays_closed():
+    state = planned()
+    feed(state, "5m", "BBCA", [bar(at(15, 55), 100, 101, 99, 100, 10), bar(at(16), 100, 100, 100, 100, 1)])
+    (revision,) = feed(state, "5m", "BBCA", [bar(at(15, 55), 100, 101, 99, 100, 11)])
+    assert revision.revised and revision.status == "closed"
+    assert "revised_after_close_ms" in revision.fields() and "status" not in revision.fields()
+
+
+def test_clock_closes_at_the_bar_end_plus_feed_delay_plus_grace():
+    state = planned()
+    s5 = state.series[("5m", "BBCA")]
+    feed(state, "5m", "BBCA", [bar(at(11, 55), 100, 101, 99, 100, 10)])
+    edge = at(12) + 600 + w.CLOSE_GRACE_S
+    assert w.closable(s5, edge - 1) == [] and w.closable(s5, edge) == [(at(11, 55), "clock")]
+
+
+def test_a_daily_bar_ends_at_the_session_end():
+    state = planned()
+    d = state.series[("D", "BBCA")]
+    feed(state, "D", "BBCA", [bar(at(9), 5875, 6025, 5875, 6025, 93600300)])
+    edge = at(16, 30) + 600 + w.CLOSE_GRACE_S                     # 16:42 WIB, not 09:00 the next day
+    assert w.closable(d, edge - 1) == [] and w.closable(d, edge) == [(at(9), "clock")]
+
+
+def test_unknown_delay_never_closes_by_clock():
+    state = w.State()
+    state.plan(scope())
+    feed(state, "5m", "BBCA", [bar(at(9), 1, 1, 1, 1, 1)])
+    assert w.closable(state.series[("5m", "BBCA")], at(23)) == []
+
+
+def test_1h_and_4h_are_sums_of_15m_bars_from_the_session_start():
+    state = planned()
+    bars15 = [bar(at(9, 0), 10, 12, 9, 11, 100), bar(at(9, 45), 11, 13, 10, 12, 50), bar(at(10), 12, 12, 8, 9, 30),
+              bar(at(13, 30), 9, 10, 9, 10, 5), bar(at(16), 10, 10, 10, 10, 7)]
+    feed(state, "15m", "BBCA", bars15, now_s=at(9))
+    h1, h4 = state.series[("1h", "BBCA")], state.series[("4h", "BBCA")]
+    assert {t: b.values for t, b in h1.bars.items()} == {
+        at(9): (10, 13, 9, 12, 150), at(10): (12, 12, 8, 9, 30), at(13): (9, 10, 9, 10, 5), at(16): (10, 10, 10, 10, 7)}
+    assert {t: b.values for t, b in h4.bars.items()} == {at(9): (10, 13, 8, 9, 180), at(13): (9, 10, 9, 10, 12)}
+    # a push for 16:00 moves the 1h 16:00 and the 4h 13:00 bars, nothing else
+    out = feed(state, "15m", "BBCA", [bar(at(16), 10, 11, 10, 11, 9)], now_s=at(16))
+    assert sorted((c.tf, c.bar_open_s) for c in out if c.event != "close") == [
+        ("15m", at(16)), ("1h", at(16)), ("4h", at(13))]
+    assert h4.bars[at(13)].values == (9, 11, 9, 11, 14)
+
+
+def test_an_index_sum_has_no_volume():
+    state = planned("IHSG")
+    feed(state, "15m", "IHSG", [bar(at(9), 7000, 7010, 6990, 7005, None), bar(at(9, 15), 7005, 7020, 7000, 7015, None)])
+    assert state.series[("1h", "IHSG")].bars[at(9)].values == (7000, 7020, 6990, 7015, None)
+
+
+def test_a_bucket_older_than_the_bars_held_is_not_summed():
+    state = planned()
+    s15 = state.series[("15m", "BBCA")]
+    feed(state, "15m", "BBCA", [bar(at(13, 45), 1, 1, 1, 1, 1)])        # the 13:30 bar of this bucket is not held
+    assert at(13) not in state.series[("4h", "BBCA")].bars
+    assert w.derive(state, s15, [at(13, 45)], 1) == []
+
+
+def test_without_session_hours_nothing_is_summed():
+    state = w.State()
+    state.plan(scope())
+    feed(state, "15m", "BBCA", [bar(at(9), 1, 1, 1, 1, 1)])
+    assert state.series[("1h", "BBCA")].bars == {}
+
+
+def test_memory_keeps_only_the_newest_bars():
+    state = planned()
+    feed(state, "5m", "BBCA", [bar(at(9) + 300 * i, 1, 1, 1, 1, i) for i in range(w.KEEP_BARS + 5)])
+    s5 = state.series[("5m", "BBCA")]
+    assert len(s5.bars) == w.KEEP_BARS and min(s5.bars) == at(9) + 300 * 5
+
+
+def test_a_failed_write_is_forgotten_so_it_is_sent_again():
+    state = planned()
+    changes = feed(state, "5m", "BBCA", [bar(at(9), 1, 1, 1, 1, 1), bar(at(9, 5), 2, 2, 2, 2, 2)])
+    state.forget(changes)
+    s5 = state.series[("5m", "BBCA")]
+    assert s5.bars == {}
+    again = feed(state, "5m", "BBCA", [bar(at(9), 1, 1, 1, 1, 1), bar(at(9, 5), 2, 2, 2, 2, 2)])
+    assert len([c for c in again if c.event != "close"]) == 2
+    closes = w.close_bars(state, s5, at(20), 1)
+    assert [(c.bar_open_s, c.closed_by) for c in closes] == [(at(9, 5), "clock")]
+    state.forget(closes)
+    assert s5.bars[at(9, 5)].status == "live" and w.closable(s5, at(20)) == [(at(9, 5), "clock")]
+
+
+def test_deliver_forgets_on_failure():
+    state = planned()
+    changes = feed(state, "5m", "BBCA", [bar(at(9), 1, 1, 1, 1, 1)])
+
+    async def broken(_):
+        raise OSError("redis down")
+
+    with pytest.raises(OSError):
+        asyncio.run(w.deliver(state, broken, changes))
+    assert state.series[("5m", "BBCA")].bars == {}
+
+
 def test_capacity_guard():
-    symbols, _ = universe()
-    assert [len(s) for s in w.plan_shards(symbols, 2, 2)] == [2, 1]
+    native = w.State().plan(scope())
+    assert [len(s) for s in w.plan_shards(native, 10, 2)] == [10, 3]
     with pytest.raises(ValueError, match="require 2 sockets"):
-        w.plan_shards(symbols, 2, 1)
+        w.plan_shards(native, 10, 1)
 
 
 def test_positive_env(monkeypatch):
@@ -115,9 +333,33 @@ def test_positive_env(monkeypatch):
         w.positive_env("X_N", 1)
 
 
+def test_reload_time_and_next_reload():
+    assert w.reload_time("8:30") == (8, 30)
+    with pytest.raises(ValueError):
+        w.reload_time("25:00")
+    before = datetime(2026, 12, 11, 8, 0, tzinfo=w.JAKARTA)
+    after = datetime(2026, 12, 11, 9, 0, tzinfo=w.JAKARTA)
+    assert w.seconds_to_next(before, (8, 30)) == 1800
+    assert w.seconds_to_next(after, (8, 30)) == 23.5 * 3600
+
+
+def test_reader_account(monkeypatch):
+    monkeypatch.delenv("REDIS_READER_USER", raising=False)
+    monkeypatch.delenv("REDIS_READER_PASSWORD", raising=False)
+    assert w.reader_account() is None
+    monkeypatch.setenv("REDIS_READER_USER", "edge-reader")
+    with pytest.raises(ValueError, match="both"):
+        w.reader_account()
+    monkeypatch.setenv("REDIS_READER_PASSWORD", "x")
+    assert w.reader_account() == ("edge-reader", "x")
+    monkeypatch.setenv("REDIS_READER_USER", "bad user")
+    with pytest.raises(ValueError):
+        w.reader_account()
+
+
 class FakePipeline:
-    def __init__(self, log):
-        self.log = log
+    def __init__(self, client, transaction):
+        self.client, self.transaction, self.calls = client, transaction, []
 
     async def __aenter__(self):
         return self
@@ -125,81 +367,84 @@ class FakePipeline:
     async def __aexit__(self, *exc):
         return False
 
-    def hset(self, key, field=None, value=None, mapping=None):
-        if mapping is None:
-            self.log.append(("hset_field", key, field, value))
-        else:
-            self.log.append(("hset", key, dict(mapping)))
-
-    def hsetnx(self, key, field, value):
-        self.log.append(("hsetnx", key, field, value))
-
-    def expire(self, key, ttl):
-        self.log.append(("expire", key, ttl))
+    def __getattr__(self, name):
+        def call(*args, **kwargs):
+            self.calls.append((name, args, kwargs))
+        return call
 
     async def execute(self):
-        self.log.append(("exec",))
+        self.client.log.append(("exec", self.transaction, self.calls))
+        return [self.client.answer(name, args) for name, args, _ in self.calls]
 
 
 class FakeRedis:
-    def __init__(self):
-        self.log = []
+    def __init__(self, data=None):
+        self.log, self.data = [], data or {}
 
     def pipeline(self, transaction):
-        assert transaction is True
-        return FakePipeline(self.log)
+        return FakePipeline(self, transaction)
+
+    async def publish(self, channel, message):
+        self.log.append(("publish", channel, json.loads(message)))
+
+    def answer(self, name, args):
+        if name == "zrevrange":
+            return self.data.get(args[0], [])
+        if name == "hmget":
+            return self.data.get(args[0], [None] * len(args[1]))
+        return None
 
 
-def test_write_redis_one_batch_with_ttl():
+def test_write_then_publish_new_bar_and_close():
+    state = planned()
     client = FakeRedis()
-    candle = w.candle_from_values(session("BBCA"), [1765000800, 1, 2, 0.5, 1.5, 100], 7, "du")
-    asyncio.run(w.write_redis(client, [candle], 86400))
-    assert client.log[0][0:2] == ("hset", "idx:ohlcv:15m:BBCA:1765000800")
-    assert client.log[1:] == [("hsetnx", "idx:ohlcv:15m:BBCA:1765000800", "status", "live"),
-                              ("expire", "idx:ohlcv:15m:BBCA:1765000800", 86400), ("exec",)]
+    feed(state, "5m", "BBCA", [bar(at(9), 1, 2, 0.5, 1.5, 100)])
+    changes = feed(state, "5m", "BBCA", [bar(at(9, 5), 1, 1, 1, 1, 1)])
+    asyncio.run(w.write_changes(client, changes, 172800, now_s=at(9, 6)))
+    (_, transaction, calls), publish = client.log
+    assert transaction is True and publish[0] == "publish" and publish[1] == w.CHANNEL
+    new_key, old_key = "idx:ohlcv:5m:BBCA:" + str(at(9, 5)), "idx:ohlcv:5m:BBCA:" + str(at(9))
+    names = [(name, args[0]) for name, args, _ in calls]
+    assert names == [("hset", new_key), ("hsetnx", new_key), ("expire", new_key), ("zadd", "idx:bars:5m:BBCA"),
+                     ("zremrangebyscore", "idx:bars:5m:BBCA"), ("expire", "idx:bars:5m:BBCA"),
+                     ("hset", old_key), ("hsetnx", old_key), ("hsetnx", old_key)]
+    assert calls[1][1] == (new_key, "status", "live")
+    assert calls[4][1] == ("idx:bars:5m:BBCA", "-inf", f"({at(9, 6) - 172800}")
+    assert calls[6][2]["mapping"]["status"] == "closed" and calls[7][1][1] == "closed_at_ms"
+    assert [(m["tf"], m["t"], m["b"], m["st"]) for m in publish[2]] == [
+        ("5m", "BBCA", at(9, 5), "live"), ("5m", "BBCA", at(9), "closed")]
+    assert all(m["seq"] for m in publish[2])
 
 
-def bars(session_, *opens):
-    return [w.candle_from_values(session_, [o, 1, 2, 0.5, 1.5, 10], 1, "du") for o in opens]
+def test_restore_reads_the_newest_bars_back():
+    state = planned()
+    key = "idx:ohlcv:5m:BBCA:"
+    client = FakeRedis({
+        "idx:bars:5m:BBCA": [str(at(9, 5)), str(at(9))],
+        key + str(at(9, 5)): ["1.0", "1.0", "1.0", "1.0", "1.0", "live"],
+        key + str(at(9)): ["1.0", "2.0", "0.5", "1.5", "100.0", "closed"],
+        "idx:bars:5m:IHSG": [str(at(9))],
+        "idx:ohlcv:5m:IHSG:" + str(at(9)): ["7000.0", "7010.0", "6990.0", "7005.0", "null", "closed"],
+    })
+    held = asyncio.run(w.restore(client, list(state.series.values())))
+    s5 = state.series[("5m", "BBCA")]
+    assert held == 3 and s5.latest_open_s == at(9, 5) and s5.bars[at(9)].status == "closed"
+    assert state.series[("5m", "IHSG")].bars[at(9)].values == (7000.0, 7010.0, 6990.0, 7005.0, None)
+    assert all(s.restored for s in state.series.values())
+    # the snapshot after the restart sends the same values: nothing is written, the closed bar stays closed
+    snapshot = [bar(at(9), 1.0, 2.0, 0.5, 1.5, 100.0), bar(at(9, 5), 1.0, 1.0, 1.0, 1.0, 1.0)]
+    assert feed(state, "5m", "BBCA", snapshot, method="timescale_update") == []
+    assert asyncio.run(w.restore(client, list(state.series.values()))) == 0
 
 
-def test_next_bar_closes_the_bar_before_it():
-    s = session("BBCA")
-    T = 1765000800
-    w.note_written(s, bars(s, T))
-    assert w.closable(s, T + 60) == []
-    w.note_written(s, bars(s, T + 900))
-    assert w.closable(s, T + 960) == [(T, "next_bar")]
-
-
-def test_clock_closes_the_last_bar_after_close_plus_feed_delay_plus_grace():
-    s = session("BBCA")  # delay 600 from the feed
-    T = 1765000800
-    w.note_written(s, bars(s, T))
-    edge = T + w.BAR_SECONDS + 600 + w.CLOSE_GRACE_S
-    assert w.closable(s, edge - 1) == []
-    assert w.closable(s, edge) == [(T, "clock")]
-
-
-def test_unknown_delay_never_closes_by_clock():
-    s = session("BBCA")
-    s.delay_s = None
-    w.note_written(s, bars(s, 1765000800))
-    assert w.closable(s, 1765000800 + 10**6) == []
-
-
-def test_a_write_to_a_closed_bar_is_a_revision_and_does_not_reopen_it():
-    s = session("BBCA")
-    T = 1765000800
-    w.note_written(s, bars(s, T, T + 900))
-    w.mark_closed(s, w.closable(s, T + 1000))
-    assert T in s.closed_bars and T not in s.open_bars
-    assert w.note_written(s, bars(s, T)) == [T]
-    assert T not in s.open_bars
+def test_bar_from_redis_rejects_partial_rows():
+    assert w.bar_from_redis([None] * 6) is None
+    assert w.bar_from_redis(["1", "1", "x", "1", "1", "live"]) is None
+    assert w.bar_from_redis(["1", "1", "1", "1", "1", None]).status == "live"
 
 
 def test_compare_bars_reports_matches_gaps_and_differences():
-    T = 1765000800
+    T = at(9)
     redis = {
         T: {"status": "closed", "open": "1.0", "high": "2.0", "low": "0.5", "close": "1.5", "volume": "10.0"},
         T + 900: {"status": "closed", "open": "1", "high": "2", "low": "0.5", "close": "1.6", "volume": "10"},
@@ -219,11 +464,8 @@ def test_compare_bars_reports_matches_gaps_and_differences():
     assert out["missing_in_postgres"] == []
 
 
-def test_close_keeps_the_first_close():
-    client = FakeRedis()
-    asyncio.run(w.close_redis(client, [("BBCA", 1765000800, "next_bar")], 172800))
-    key = "idx:ohlcv:15m:BBCA:1765000800"
-    assert client.log[0] == ("hset_field", key, "status", "closed")
-    assert client.log[1][:3] == ("hsetnx", key, "closed_at_ms")  # only when not set yet: the first close stands
-    assert client.log[2] == ("hsetnx", key, "closed_by", "next_bar")
-    assert client.log[3:] == [("expire", key, 172800), ("exec",)]
+def test_reader_rules_read_and_listen_only():
+    rules = " ".join(w.READER_RULES)
+    assert "~idx:*" in rules and f"&{w.CHANNEL}" in rules and "-@all" in rules
+    assert not any(r.lstrip("+").split("|")[0] in {"hset", "set", "del", "publish", "flushall", "config", "keys", "acl"}
+                   for r in w.READER_RULES if r.startswith("+"))

@@ -1,61 +1,108 @@
-# IDX 15m Redis worker (pilot)
+# IDX Redis worker (5m, 15m, 1h, 4h, D)
 
-EXEC-IDX-REDIS-PILOT (the user 2026-12-07: "C", the pilot from the package `idx_redis_pilot.zip`). A long-running
-worker that subscribes to TradingView's 15-minute candles over its chart WebSocket and keeps every update in Redis. It
-is a pilot: one timeframe, BBCA first. The user's choices (2026-12-10): **A**, Redis keeps the bars of the last 2 days
-and Postgres stays the archive (`price_stock_idx_intraday`, written by `idx-intraday-cron` at 17:30 WIB); **X**, a bar's
-hash is the last state TradingView sent for it. The worker writes nothing to Postgres.
+EXEC-IDX-REDIS-PILOT. A long-running worker that subscribes to TradingView's IDX candles over its chart WebSocket and
+keeps every change in Redis, for the Terminal's live last bar (tahap 1, the user 2026-12-10: "Setuju, D-1 A, D-2 sesuai
+saran, lanjut tahap 1"). The user's choices (2026-12-10):
 
-## Where the tickers come from
+- **A**: Redis keeps the bars of the last 2 days; Postgres stays the archive (`Price_Stock_Indonesia_IDX` from
+  `idx-price-cron`, `price_stock_idx_intraday` from `idx-intraday-cron`). The worker writes nothing to Postgres.
+- **X**: a bar's hash is the last state TradingView sent for it.
+- Real time means 1:1 with TradingView, with its 10-minute delay for IDX (`feed_delay_s=600`).
+- Hand-off follows the data: a page takes the stored bars, and Redis only for the bars newer than the newest stored one.
+- **D-1 A**: the sites read Redis directly, with a read-only Redis user this worker keeps (below).
 
-The same table as the price crons: `public."IDX_Stock_Universe"`, read once at start (read-only transaction).
+## Scope (derived from the data, no list in code)
 
-| Column | Use |
-| --- | --- |
-| `Ticker` | the name in the Redis key and in `IDX_PILOT_TICKERS` (IHSG, not COMPOSITE) |
-| `TradingView Symbol` | what is sent to TradingView (IHSG → `IDX:COMPOSITE`) |
-| `Security Type` | `index`: no split adjustment and the bar may come without volume (stored `"null"`), as in the daily cron; a stock bar without volume is dropped and logged |
+| Timeframe | Tickers | Source |
+| --- | --- | --- |
+| D | every usable row of `public."IDX_Stock_Universe"` (stocks, funds, indexes; 951 on 2026-12-10) | TradingView's own daily series |
+| 5m, 15m | the rows `idx-intraday-cron` keeps intraday bars for: every non-index row, plus the indexes that already have bars in `price_stock_idx_intraday` (IHSG); 908 on 2026-12-10 | TradingView's own 5 and 15 |
+| 1h, 4h | the same as 15m | summed from the 15m bars |
 
-A row with no ticker is ignored; a row whose TradingView symbol is empty or not `IDX:...` is skipped and counted in the
-`universe_skipped` log line, never fatal. A new ticker in the table is picked up at the next start, without code.
+The intraday rule is the cron's own (`apps/idx-price-cron/intraday_update.py`, `intraday_scope` and `intraday_indexes`);
+`test_intraday_rule_is_the_crons` executes the cron's function and compares the SQL, so a change there turns CI red.
+
+1h and 4h are summed from 15m (open of the first, highest high, lowest low, close of the last, volume summed) in buckets
+counted from the session start TradingView reports (`0900`, `Asia/Bangkok`, UTC+7 as Jakarta): 1h buckets are the clock
+hours, 4h buckets start at 09:00 and 13:00. The 1h and 4h bars the cron stores from TradingView's own 60 and 240 equal
+these sums: 0 differences on 2026-12-10 (5,352 1h, 1,675 4h) and 2026-12-04 (4,616, 1,674). D stays TradingView's own
+series: a sum of the 15m bars differs from the stored daily bar (2026-12-10, 854 tickers: open 262, volume 602).
+
+An anonymous chart session holds one series (a second `create_series` returns "exceed limit of series in the session",
+probed 2026-12-10), so each (ticker, timeframe) is a chart session and `TV_SERIES_PER_SOCKET` sessions share a socket:
+951 + 908 x 2 = 2,767 series, 56 sockets of 50.
+
+Rows as in the price crons: a row is keyed by its `Ticker`; `TradingView Symbol` is only what is sent (IHSG →
+`IDX:COMPOSITE`); an index is asked without split adjustment and may come without volume (stored `"null"`); a stock bar
+without a nonnegative volume is dropped and logged (`bar_dropped`); an unusable row is skipped and counted
+(`universe_skipped`), never fatal. The universe is read again every day at `IDX_RELOAD_AT` (Jakarta); a changed scope
+restarts the sockets with the bars in memory kept.
 
 ## Redis
 
-- Key: `idx:ohlcv:15m:{Ticker}:{bar_open_s}` (bar start, Unix seconds).
-- Hash fields: `bar_open_s`, `open`, `high`, `low`, `close`, `volume` (`null` for an index without volume),
-  `received_at_ms`, `feed_delay_s` (`unknown` when the feed does not say), `ws_event` (`timescale_update` = snapshot,
-  `du` = push), `status` (`live` or `closed`), and once closed `closed_at_ms` and `closed_by`.
-- A bar is closed when the feed sends a later bar of the ticker (`closed_by=next_bar`), or when the clock passes its
-  close + the delay the feed reports + 120 s (`closed_by=clock`: the lunch break and the end of the session). With the
-  delay unknown only `next_bar` closes. A value sent for a closed bar still lands (the closing auction) and stamps
-  `revised_after_close_ms`; the official bar is the cron's row in Postgres (`--compare`).
-- TTL `REDIS_CANDLE_TTL_S` (default 172800, 2 days; the user 2026-12-10) from the last write. One pipeline per WebSocket frame.
+- `idx:ohlcv:{tf}:{ticker}:{bar_open_s}` (hash): `open`, `high`, `low`, `close`, `volume` (`null` for an index without
+  volume), `seq`, `received_at_ms`, `feed_delay_s` (`unknown` when the feed does not say), `ws_event`
+  (`timescale_update` = snapshot, `du` = push, `derived` = 1h/4h), `status` (`live` or `closed`), and when they apply
+  `closed_at_ms`, `closed_by` (`next_bar` or `clock`), `revised_after_close_ms`.
+- `idx:bars:{tf}:{ticker}` (sorted set): the bars held, member and score `bar_open_s`, so a reader never SCANs.
+- Channel `idx:live`: after the keys are written, one JSON list of the bars that changed,
+  `{tf, t, b, o, h, l, c, v, st, seq}`. Pub/sub drops what a reader misses while away, so a reader loads the keys again
+  after it reconnects (the keys are the truth) and keeps a bar's newest `seq`.
+- `idx:worker:heartbeat` (hash, expires after 30 s): the worker's counters every 10 s (`sockets_planned`,
+  `sockets_open`, `reconnects`, `frames`, `changes`, `last_frame_ms`, `series`, `ts_ms`, `rss_mb`).
+- TTL `REDIS_CANDLE_TTL_S` (default 172800, 2 days) from the bar's first write; the sorted set drops members older than
+  the TTL on every write.
+
+Writing rules:
+- A bar is written only when a value changes, so the snapshot TradingView sends again after a reconnect writes nothing.
+- `seq` is Unix microseconds, strictly increasing within the process: a reader orders the changes of a bar by it.
+- A bar is closed when a later bar of its series arrives (`next_bar`), or when the clock passes its end plus the delay
+  the feed reports plus 120 s (`clock`); its end is its open plus its length, cut at the session's end (a D bar ends at
+  16:30). With the delay unknown only `next_bar` closes. The first close stands (`closed_at_ms`, `closed_by` are set
+  once); a later change (the closing auction) lands and stamps `revised_after_close_ms`.
+- One transaction per batch (at most 1,000 bars), then one message. A failed write drops the bars from memory (and a
+  failed close reopens the bar), so the next frame writes them again.
+- At start, and after a scope change, the newest 32 bars of every series are read back from Redis: a restart neither
+  reopens a closed bar nor writes what Redis already holds.
+
+## The sites' read-only user (D-1 A)
+
+With `REDIS_READER_USER` and `REDIS_READER_PASSWORD` set (both or neither), the worker creates or updates that Redis
+user at start and again every minute (a Redis restart forgets users made with `ACL SETUSER`). Its rules: keys
+`idx:*` only, the channel `idx:live` only, and the commands `GET EXISTS TTL TYPE HGET HMGET HGETALL ZRANGE ZREVRANGE
+ZRANGEBYSCORE ZREVRANGEBYSCORE ZCARD SUBSCRIBE UNSUBSCRIBE` plus the connection commands. Checked on Redis 7.0.15
+(2026-12-10): reads and `SUBSCRIBE idx:live` pass; `HSET`, `DEL`, `PUBLISH`, `KEYS`, `ACL`, `FLUSHALL`, another key
+prefix and another channel are refused (`NoPermissionError`).
 
 ## Variables
 
 | Variable | Value |
 | --- | --- |
-| `DATABASE_URL` | reference to the market-data Postgres (`${{Postgres.DATABASE_URL}}`) |
+| `DATABASE_URL` | reference to the market-data Postgres (`${{Postgres.DATABASE_URL}}`); read-only transactions |
 | `REDIS_URL` | reference to the Redis service (`${{Redis.REDIS_URL}}`) |
-| `IDX_PILOT_TICKERS` | `BBCA` (default), a comma list of `Ticker`s, or `ALL` |
-| `TV_TICKERS_PER_SOCKET` | `3` |
-| `TV_MAX_SOCKETS` | `1`; the worker refuses to start when the scope needs more sockets |
+| `IDX_TICKERS` | `ALL` (default) or a comma list of `Ticker`s, for a test |
+| `TV_SERIES_PER_SOCKET` | `50` |
+| `TV_MAX_SOCKETS` | `60`; the worker refuses to start when the scope needs more sockets |
+| `TV_STAGGER_MS` | `500`, the pause between the sockets' first connections |
 | `REDIS_CANDLE_TTL_S` | `172800` (2 days, the user 2026-12-10) |
+| `IDX_RELOAD_AT` | `08:30` (Jakarta), the daily universe reload |
+| `REDIS_READER_USER`, `REDIS_READER_PASSWORD` | the sites' read-only user (secret; Railway only) |
 
 ## Checks
 
 ```bash
-python idx_redis_worker.py --verify-universe     # counts, skipped rows, the selected tickers and their TradingView symbols
-python idx_redis_worker.py --check-redis BBCA    # the two newest candles of a ticker in Redis
-python idx_redis_worker.py --compare BBCA [--date 2026-12-10]   # closed Redis bars against the cron's 15m rows
+python idx_redis_worker.py --verify-universe                    # scope counts: daily, intraday, series, sockets
+python idx_redis_worker.py --check-redis BBCA --tf 5m           # the two newest bars of a ticker in Redis
+python idx_redis_worker.py --compare BBCA --tf 1h [--date 2026-12-10]   # closed Redis bars against the crons' rows
 ```
 
-`--compare` (after 17:30 WIB, when `idx-intraday-cron` has written the session) reports the bars missing on either
-side, the Redis bars not closed, and every bar whose open, high, low, close or volume differs (relative 1e-9).
+`--compare` (after the crons have written the session: `idx-intraday-cron` 17:30 WIB for 5m/15m/1h/4h, `idx-price-cron`
+for D) reports the bars missing on either side, the Redis bars not closed, and every bar whose open, high, low, close or
+volume differs (relative 1e-9).
 
-Logs: `ready` (Postgres read and Redis PING passed), `socket_connected`, `bar_written` (a new bar), `bar_dropped`,
-`bar_closed` (with `by=next_bar` or `by=clock`), `shard_retry` (reconnect with backoff 2-60 s, then the last two candles are requested again; a longer gap needs a
-separate backfill).
+Logs: `ready` (scope, series, sockets, bars restored, reader on/off), `universe_skipped`, `bar_dropped`, `socket_retry`
+(reconnect with backoff 2-60 s), `sweep_failed`, `heartbeat_failed`, `stats` (once a minute), `scope_unchanged`,
+`scope_changed`, `scope_reload_failed`.
 
 ## Memory (measured 2026-12-10)
 
@@ -102,17 +149,28 @@ equal TradingView's 15m history read at 16:35 (OHLC and volume, IHSG without vol
 the first 33 minutes) to 83.9 MB, rising about 1 MB per reconnect (open: not yet known whether it levels off, nor what
 holds it; the test harness also kept a timing table and read its log every minute).
 
+Memory per reconnect, found and fixed 2026-12-10 (tahap 1, gap 2). A trace of the first worker (400 Binance pairs, 8
+sockets cut every 70 s) held the closed sockets: 56 of them after 48 cuts, the process 56 → 128 MB; one full garbage
+collection dropped them to 17 and Python's own memory to 13 MB, but the process kept 129 MB. Cause: websockets' connection
+refers to itself (its `LoggerAdapter` carries the connection; the keepalive task's `CancelledError` holds its frame), so a
+closed socket is freed only by the collector's oldest generation, which runs seldom, and the freed memory stays with the
+allocator. Fix: after sockets end (2 s later, so the sockets TradingView drops together are one pass) the worker runs
+`gc.collect()` and glibc's `malloc_trim(0)` (`release_memory`, `reaper`). The same trace on this worker (400 pairs as D,
+15m and 5m: 1,200 series, 24 sockets, every socket cut every 70 s, 13 minutes): 240 cuts, open connections 24-25 the
+whole time, Python's memory 21.5 → 21.9 MB, the process 96.4 → 99.2 MB (about 0.01 MB a reconnect, was about 1 MB), no bar
+dropped, no error.
+
 ## Known limits
 
 - Anonymous access (`unauthorized_user_token`, the same as the price crons): IDX data arrives 600 s late
   (`feed_delay_s=600`, measured 2026-12-07).
 - TradingView's chart WebSocket is not an official API and no licence is recorded
-  (`verification/edge_multiuser/data_terms_exposure.md`, T1). Not a production feed until that is settled.
-- Socket capacity for the whole universe is not measured; raise `TV_MAX_SOCKETS` only from measurements.
-- After a reconnect the new socket does not know which bars this process closed: TradingView's snapshot rewrites them
-  (status stays `closed`, `closed_at_ms` stays the first) without `revised_after_close_ms`. In the IDX run of
-  2026-12-10 the final values equalled TradingView's history; whether a re-send changed a value was not measured.
-- Memory grows about 1 MB per reconnect (IDX run 2026-12-10: 28 reconnects, 57.7 → 83.9 MB); the cause is not found.
+  (`verification/edge_multiuser/data_terms_exposure.md`, T1). The user accepted the risk for the beta and the live site
+  (2026-12-10).
+- Socket capacity for the whole scope (2,767 series, 56 sockets) is measured during an IDX session before the beta
+  deploy; raise `TV_MAX_SOCKETS` only from measurements.
+- A reconnect re-requests the last bars of each series (2 D, 24 15m, 2 5m); a gap longer than that is filled only by
+  the crons' archive, which the pages read first.
 
 ## Tests
 

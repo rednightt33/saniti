@@ -1,23 +1,48 @@
-"""Read the IDX universe from Postgres and write TradingView 15m candle updates to Redis (pilot).
+"""Read the IDX universe from Postgres and write TradingView candles (5m, 15m, 1h, 4h, D) to Redis.
 
-Source: the user's package idx_redis_pilot (2026-12-07), adapted to the repository's price crons
-(apps/idx-price-cron/price_update.py): the scope and the per-type rules come from public."IDX_Stock_Universe",
-not from a list in code.
-- A row is keyed by its "Ticker"; "TradingView Symbol" is only what is sent to TradingView (IHSG -> IDX:COMPOSITE).
-- "Security Type" = 'index' rows are requested without split adjustment and may arrive without volume, as in the
-  daily cron; a stock bar still needs a nonnegative volume.
-- A universe row with an empty or unsupported TradingView symbol is skipped and counted in the log, not fatal.
+EXEC-IDX-REDIS-PILOT, tahap 1 (the user 2026-12-10: "Setuju, D-1 A, D-2 sesuai saran, lanjut tahap 1"). Source: the user's
+package idx_redis_pilot (2026-12-07), adapted to the repository's price crons.
 
-The user's choices of 2026-12-07/10 (EXEC-IDX-REDIS-PILOT): A, Redis keeps the bars of the last few days (REDIS_CANDLE_TTL_S)
-and Postgres stays the archive through idx-intraday-cron; X, a bar's hash is the last state TradingView sent for it.
-A bar is marked closed (status, closed_at_ms, closed_by) when the feed sends a later bar of the same ticker
-(next_bar), or when the clock passes its close plus the feed's own reported delay plus CLOSE_GRACE_S (clock: the lunch
-break and the end of the session, when no later bar comes). A value TradingView sends for a closed bar still lands
-(the closing auction) and is stamped revised_after_close_ms; the official bar is the cron's row (--compare).
+Scope, derived from the data (the user 2026-12-10: "semua candle harian itu live untuk semua. Tapi kan ada yang bisa di zoom
+in sampai 5 menit, 15 menit"):
+- D: every usable row of public."IDX_Stock_Universe" (stocks, funds, indexes).
+- 5m and 15m: the rows idx-intraday-cron keeps intraday bars for (apps/idx-price-cron/intraday_update.py, intraday_scope
+  and intraday_indexes): every non-index row and the indexes that already have bars in price_stock_idx_intraday (IHSG).
+- 1h and 4h: summed from the 15m bars of the ticker (open of the first, highest high, lowest low, close of the last, volume
+  summed) in buckets counted from the session start TradingView reports for the symbol (0900 Asia/Bangkok). The 1h and 4h
+  bars idx-intraday-cron stores from TradingView's own 60 and 240 equal these sums: 0 differences on 2026-12-10 (5,352 1h,
+  1,675 4h) and 2026-12-04 (4,616, 1,674). D is TradingView's own daily series: a sum of the 15m bars differs from the
+  stored daily bar (volume of 602 of 854 tickers, open of 262, on 2026-12-10).
+The universe is read again every day at IDX_RELOAD_AT (Jakarta); a changed scope restarts the sockets.
+
+Rows as in the price crons: a row is keyed by its "Ticker"; "TradingView Symbol" is only what is sent to TradingView (IHSG
+-> IDX:COMPOSITE); an index is asked without split adjustment and may lack volume; a stock bar needs a nonnegative volume; an
+unusable row is skipped and counted, not fatal. An anonymous chart session holds one series ("exceed limit of series in the
+session" for a second one, 2026-12-10), so each (ticker, timeframe) is a chart session; TV_SERIES_PER_SOCKET share a socket.
+
+Redis (the user's choices of 2026-12-10: A, Redis keeps the bars of REDIS_CANDLE_TTL_S and Postgres stays the archive
+through idx-intraday-cron and idx-price-cron; X, a bar's hash is the last state TradingView sent). Nothing is written to
+Postgres.
+- idx:ohlcv:{tf}:{ticker}:{bar_open_s}: open, high, low, close, volume ("null" for an index without volume), seq,
+  received_at_ms, feed_delay_s, ws_event, status (live/closed) and, when they apply, closed_at_ms, closed_by,
+  revised_after_close_ms.
+- idx:bars:{tf}:{ticker}: a sorted set of the bars held (member and score = bar_open_s), for readers that must not SCAN.
+- channel idx:live: after the keys are written, one JSON list of the bars that changed, {tf, t, b, o, h, l, c, v, st, seq}.
+  Pub/sub drops messages while a reader is away, so a reader loads the keys again after it reconnects (the keys are the
+  truth) and keeps a bar's newest seq.
+- idx:worker:heartbeat: the worker's counters every HEARTBEAT_S, expiring after three periods.
+A bar is written only when a value changes, so the snapshot TradingView sends again after a reconnect writes nothing; seq
+grows with every change (Unix microseconds, never repeated in this process), so a reader orders the changes of a bar. A bar
+is closed when a later bar of its series arrives (next_bar), or when the clock passes its end plus the delay the feed
+reports plus CLOSE_GRACE_S (clock): its end is its open plus its length, cut at the session's end (a D bar ends at 1630). A
+change to a closed bar (the closing auction) lands and stamps revised_after_close_ms. At start the newest bars of every
+series are read back from Redis, so a restart neither reopens a closed bar nor writes what Redis already holds.
 """
 
 import argparse
 import asyncio
+import ctypes
+import gc
 import json
 import logging
 import math
@@ -27,31 +52,54 @@ import secrets
 import time
 from collections.abc import Awaitable, Callable, Iterable, Iterator
 from dataclasses import dataclass, field
-from datetime import datetime
-from heapq import nlargest
+from datetime import date as Date
+from datetime import datetime, timedelta
 from typing import Any
-from zoneinfo import ZoneInfo
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from websockets.asyncio.client import ClientConnection, connect
 from websockets.exceptions import WebSocketException
 
 SOCKET_URL = "wss://data.tradingview.com/socket.io/websocket?from=chart&type=chart"
 ORIGIN = "https://www.tradingview.com"
-KEY_PREFIX = "idx:ohlcv:15m"
-BAR_SECONDS = 900
+CHANNEL = "idx:live"
+HEARTBEAT_KEY = "idx:worker:heartbeat"
 CLOSE_GRACE_S = 120
 SWEEP_EVERY_S = 30
+HEARTBEAT_S = 10
+KEEP_BARS = 32          # newest bars per series kept in memory: more than a session's 15m bars (23)
+WRITE_CHUNK = 1000      # bars per Redis transaction
 NO_VALUE = "null"
 FRAME_HEADER = re.compile(r"~m~(\d+)~m~")
 TV_SYMBOL_PATTERN = re.compile(r"IDX:[A-Z0-9][A-Z0-9._-]*")
 TICKER_PATTERN = re.compile(r"[A-Z0-9][A-Z0-9._-]*")
+SESSION_RANGE = re.compile(r"(\d{2})(\d{2})-(\d{2})(\d{2})")
+JAKARTA = ZoneInfo("Asia/Jakarta")
 LOG = logging.getLogger("idx-redis-worker")
+
+
+@dataclass(frozen=True)
+class Feed:
+    tf: str
+    resolution: str     # what create_series asks TradingView for
+    seconds: int
+    history: int        # bars TradingView sends at subscribe: the 15m ones cover a session for the 1h and 4h sums
+
+
+FEEDS = {feed.tf: feed for feed in (Feed("D", "1D", 86400, 2), Feed("15m", "15", 900, 24), Feed("5m", "5", 300, 2))}
+INTRADAY_FEEDS = ("15m", "5m")
+DERIVED_FROM = "15m"
+DERIVED = {"1h": 3600, "4h": 14400}
+TIMEFRAMES = ("5m", "15m", "1h", "4h", "D")
 
 UNIVERSE_SQL = """
     SELECT "Ticker", "TradingView Symbol", "Security Type"
     FROM public."IDX_Stock_Universe"
     ORDER BY "Ticker"
 """
+# The same statement as idx-intraday-cron's intraday_indexes: one primary-key lookup per universe index.
+INDEX_HAS_INTRADAY_SQL = "SELECT EXISTS (SELECT 1 FROM public.price_stock_idx_intraday WHERE ticker = %s)"
+READ_ONLY = "-c default_transaction_read_only=on -c statement_timeout=10000"
 
 
 def required_env(name: str) -> str:
@@ -114,81 +162,330 @@ def parse_universe(rows: Iterable[tuple[Any, Any, Any]]) -> tuple[list[Symbol], 
 
 
 def select_symbols(universe: list[Symbol], wanted: str) -> list[Symbol]:
-    """IDX_PILOT_TICKERS: a comma list of universe tickers, or ALL."""
+    """IDX_TICKERS: ALL (the default) or a comma list of universe tickers (a test)."""
     if wanted.strip().upper() == "ALL":
         return list(universe)
     names = sorted({ticker_name(item) for item in wanted.split(",") if item.strip()})
     if not names:
-        raise ValueError("Set IDX_PILOT_TICKERS to an IDX ticker list or ALL.")
+        raise ValueError("Set IDX_TICKERS to ALL or a comma list of IDX tickers.")
     by_ticker = {symbol.ticker: symbol for symbol in universe}
     missing = [name for name in names if name not in by_ticker]
     if missing:
-        raise ValueError(f"Pilot tickers not usable in IDX_Stock_Universe: {', '.join(missing)}")
+        raise ValueError(f"Tickers not usable in IDX_Stock_Universe: {', '.join(missing)}")
     return [by_ticker[name] for name in names]
 
 
-def load_symbols() -> tuple[list[Symbol], int, list[str]]:
+def intraday_scope(universe: Iterable[Symbol], indexes_with_bars: set[str]) -> list[Symbol]:
+    """The rows with intraday bars: every non-index row and the indexes already holding bars, the rule of
+    idx-intraday-cron's intraday_scope (a test holds the two equal), so Redis never offers intraday bars storage lacks."""
+    return [s for s in universe if not s.is_index or s.ticker in indexes_with_bars]
+
+
+@dataclass(frozen=True)
+class Scope:
+    daily: tuple[Symbol, ...]
+    intraday: tuple[Symbol, ...]
+    universe_count: int
+    skipped: tuple[str, ...]
+
+
+def load_scope() -> Scope:
     import psycopg
 
-    url = required_env("DATABASE_URL")
     try:
-        with psycopg.connect(
-            url, connect_timeout=8,
-            options="-c default_transaction_read_only=on -c statement_timeout=10000",
-        ) as connection:
-            rows = connection.execute(UNIVERSE_SQL).fetchall()
+        with psycopg.connect(required_env("DATABASE_URL"), connect_timeout=8, options=READ_ONLY) as connection:
+            universe, skipped = parse_universe(connection.execute(UNIVERSE_SQL).fetchall())
+            selected = select_symbols(universe, os.getenv("IDX_TICKERS", "ALL"))
+            indexes = {s.ticker for s in selected
+                       if s.is_index and connection.execute(INDEX_HAS_INTRADAY_SQL, (s.ticker,)).fetchone()[0]}
     except psycopg.Error as exc:
         raise ValueError(
             f"Postgres read failed ({type(exc).__name__}). Check DATABASE_URL and SELECT access to "
-            'public."IDX_Stock_Universe" ("Ticker", "TradingView Symbol", "Security Type").'
+            'public."IDX_Stock_Universe" ("Ticker", "TradingView Symbol", "Security Type") and '
+            "public.price_stock_idx_intraday (ticker)."
         ) from None
-
-    universe, skipped = parse_universe(rows)
     if not universe:
         raise ValueError("IDX_Stock_Universe returned no usable symbols.")
     if skipped:
         LOG.warning("universe_skipped count=%d tickers=%s", len(skipped), ",".join(skipped[:20]))
-    return select_symbols(universe, os.getenv("IDX_PILOT_TICKERS", "BBCA")), len(universe), skipped
-
-
-@dataclass
-class Session:
-    symbol: Symbol
-    delay_s: int | None = None
-    latest_open_s: int | None = None
-    open_bars: set[int] = field(default_factory=set)   # bars written and not yet marked closed
-    closed_bars: set[int] = field(default_factory=set)  # bars marked closed by this process (recent ones)
+    return Scope(tuple(selected), tuple(intraday_scope(selected, indexes)), len(universe), tuple(skipped))
 
 
 @dataclass(frozen=True)
-class Candle:
+class TradingHours:
+    """The session TradingView reports for a symbol (symbol_resolved: "session" 0900-1630, "timezone" Asia/Bangkok)."""
+    timezone: str
+    start_min: int
+    end_min: int
+
+    def _at(self, t: int, minute: int) -> int:
+        zone = ZoneInfo(self.timezone)
+        day = datetime.fromtimestamp(t, zone).date()
+        return int((datetime(day.year, day.month, day.day, tzinfo=zone) + timedelta(minutes=minute)).timestamp())
+
+    def day_start(self, t: int) -> int:
+        return self._at(t, self.start_min)
+
+    def day_end(self, t: int) -> int:
+        return self._at(t, self.end_min)
+
+
+def trading_hours(info: dict[str, Any]) -> TradingHours | None:
+    """The first range's start and the last range's end of the symbol's session; None when TradingView sends none."""
+    ranges = SESSION_RANGE.findall(str(info.get("session") or ""))
+    zone = info.get("timezone")
+    if not ranges or not isinstance(zone, str):
+        return None
+    try:
+        ZoneInfo(zone)
+    except (ZoneInfoNotFoundError, ValueError):
+        return None
+    start = int(ranges[0][0]) * 60 + int(ranges[0][1])
+    end = int(ranges[-1][2]) * 60 + int(ranges[-1][3])
+    if not 0 <= start < end <= 24 * 60:
+        return None
+    return TradingHours(zone, start, end)
+
+
+Values = tuple[float, float, float, float, float | None]
+
+
+@dataclass
+class Bar:
+    values: Values
+    status: str = "live"
+
+
+@dataclass
+class Series:
+    symbol: Symbol
+    tf: str
+    seconds: int
+    delay_s: int | None = None
+    hours: TradingHours | None = None
+    bars: dict[int, Bar] = field(default_factory=dict)
+    latest_open_s: int | None = None
+    restored: bool = False
+
+    @property
+    def ticker(self) -> str:
+        return self.symbol.ticker
+
+
+@dataclass(frozen=True)
+class Change:
+    """One bar written: its new values, or its close (event "close")."""
+    tf: str
     ticker: str
     bar_open_s: int
-    opening: float
-    high: float
-    low: float
-    close: float
-    volume: float | None
-    received_at_ms: int
+    values: Values
+    status: str
+    seq: int
+    new: bool               # first held by this process (the key may exist in Redis already)
+    revised: bool           # a value of a closed bar changed
+    closed_by: str | None
+    at_ms: int
     feed_delay_s: int | None
-    ws_event: str
+    event: str              # timescale_update (snapshot), du (push), derived (1h/4h), close
 
     @property
     def key(self) -> str:
-        return f"{KEY_PREFIX}:{self.ticker}:{self.bar_open_s}"
+        return bar_key(self.tf, self.ticker, self.bar_open_s)
 
-    def redis_fields(self) -> dict[str, str | int | float]:
-        return {
-            "bar_open_s": self.bar_open_s,
-            "open": self.opening,
-            "high": self.high,
-            "low": self.low,
-            "close": self.close,
-            "volume": self.volume if self.volume is not None else NO_VALUE,
-            "received_at_ms": self.received_at_ms,
-            "feed_delay_s": self.feed_delay_s if self.feed_delay_s is not None else "unknown",
-            "ws_event": self.ws_event,
+    def fields(self) -> dict[str, str | int | float]:
+        opening, high, low, close, volume = self.values
+        out: dict[str, str | int | float] = {
+            "bar_open_s": self.bar_open_s, "open": opening, "high": high, "low": low, "close": close,
+            "volume": volume if volume is not None else NO_VALUE, "seq": self.seq,
         }
+        if self.event == "close":
+            out["status"] = "closed"
+        else:
+            out.update(received_at_ms=self.at_ms, ws_event=self.event,
+                       feed_delay_s=self.feed_delay_s if self.feed_delay_s is not None else "unknown")
+        if self.revised:
+            out["revised_after_close_ms"] = self.at_ms
+        return out
+
+    def message(self) -> dict[str, Any]:
+        opening, high, low, close, volume = self.values
+        return {"tf": self.tf, "t": self.ticker, "b": self.bar_open_s, "o": opening, "h": high, "l": low, "c": close,
+                "v": volume, "st": self.status, "seq": self.seq}
+
+
+def bar_key(tf: str, ticker: str, bar_open_s: int) -> str:
+    return f"idx:ohlcv:{tf}:{ticker}:{bar_open_s}"
+
+
+def index_key(tf: str, ticker: str) -> str:
+    return f"idx:bars:{tf}:{ticker}"
+
+
+class Sequence:
+    """Unix microseconds, one more than the last when two changes share a microsecond."""
+
+    def __init__(self) -> None:
+        self.last = 0
+
+    def next(self) -> int:
+        self.last = max(self.last + 1, time.time_ns() // 1000)
+        return self.last
+
+
+class State:
+    """Every series of the process, kept across reconnects and scope reloads (a socket's end loses nothing)."""
+
+    def __init__(self) -> None:
+        self.series: dict[tuple[str, str], Series] = {}
+        self.seq = Sequence()
+
+    def _ensure(self, tf: str, symbol: Symbol, seconds: int) -> Series:
+        series = self.series.get((tf, symbol.ticker))
+        if series is None or series.symbol != symbol:
+            series = Series(symbol, tf, seconds)
+            self.series[(tf, symbol.ticker)] = series
+        return series
+
+    def plan(self, scope: Scope) -> list[Series]:
+        """The native series to subscribe; the derived ones are created beside them. Series out of scope are dropped."""
+        native = [self._ensure("D", s, FEEDS["D"].seconds) for s in scope.daily]
+        keep = {("D", s.ticker) for s in scope.daily}
+        for symbol in scope.intraday:
+            for tf in INTRADAY_FEEDS:
+                native.append(self._ensure(tf, symbol, FEEDS[tf].seconds))
+                keep.add((tf, symbol.ticker))
+            for tf, seconds in DERIVED.items():
+                self._ensure(tf, symbol, seconds)
+                keep.add((tf, symbol.ticker))
+        for key in [k for k in self.series if k not in keep]:
+            del self.series[key]
+        return native
+
+    def resolved(self, series: Series, info: dict[str, Any]) -> None:
+        delay = info.get("delay")
+        if type(delay) is int and delay >= 0:
+            series.delay_s = delay
+        series.hours = trading_hours(info) or series.hours
+        if series.tf == DERIVED_FROM:
+            for tf in DERIVED:
+                derived = self.series.get((tf, series.ticker))
+                if derived is not None:
+                    derived.delay_s, derived.hours = series.delay_s, series.hours
+
+    def forget(self, changes: list[Change]) -> None:
+        """Changes Redis did not take: drop the bars (a value sent again is new again) and reopen the closes (the next
+        sweep closes them again), so a failed write is retried, never lost."""
+        for change in changes:
+            series = self.series.get((change.tf, change.ticker))
+            bar = series.bars.get(change.bar_open_s) if series is not None else None
+            if bar is None:
+                continue
+            if change.event == "close":
+                bar.status = "live"
+            else:
+                del series.bars[change.bar_open_s]
+
+
+def update(state: State, series: Series, bar_open_s: int, values: Values, at_ms: int, event: str) -> Change | None:
+    """Hold a bar's values; a Change only when a value differs from what the series holds."""
+    bar = series.bars.get(bar_open_s)
+    if bar is not None and bar.values == values:
+        return None
+    new = bar is None
+    status = "live" if new else bar.status
+    series.bars[bar_open_s] = Bar(values, status)
+    if series.latest_open_s is None or bar_open_s > series.latest_open_s:
+        series.latest_open_s = bar_open_s
+    if len(series.bars) > KEEP_BARS:
+        for old in sorted(series.bars)[:-KEEP_BARS]:
+            del series.bars[old]
+    return Change(series.tf, series.ticker, bar_open_s, values, status, state.seq.next(), new,
+                  not new and status == "closed", None, at_ms, series.delay_s, event)
+
+
+def bucket_of(hours: TradingHours, period: int, t: int) -> int:
+    start = hours.day_start(t)
+    return start + (t - start) // period * period
+
+
+def aggregate(parts: list[Values]) -> Values:
+    """Bars in time order -> one bar: the first open, the highest high, the lowest low, the last close, the volume sum
+    (None when a part has none, an index)."""
+    volumes = [p[4] for p in parts]
+    return (parts[0][0], max(p[1] for p in parts), min(p[2] for p in parts), parts[-1][3],
+            None if any(v is None for v in volumes) else sum(volumes))
+
+
+def derive(state: State, source: Series, opens: Iterable[int], at_ms: int) -> list[Change]:
+    """The 1h and 4h buckets holding the changed 15m bars, summed again from the 15m bars held. A bucket that starts
+    before the oldest 15m bar held is not summed (part of it is missing in memory; it was summed when it was whole)."""
+    if source.hours is None or not source.bars:
+        return []
+    oldest = min(source.bars)
+    changes = []
+    for tf, period in DERIVED.items():
+        series = state.series.get((tf, source.ticker))
+        if series is None:
+            continue
+        for bucket in sorted({bucket_of(source.hours, period, t) for t in opens}):
+            if bucket < oldest:
+                continue
+            parts = [source.bars[t].values for t in sorted(source.bars) if bucket <= t < bucket + period]
+            change = update(state, series, bucket, aggregate(parts), at_ms, "derived") if parts else None
+            if change is not None:
+                changes.append(change)
+    return changes
+
+
+def bar_end(series: Series, bar_open_s: int) -> int:
+    end = bar_open_s + series.seconds
+    if series.hours is not None:
+        end = min(end, series.hours.day_end(bar_open_s))
+    return end
+
+
+def closable(series: Series, now_s: float) -> list[tuple[int, str]]:
+    """The live bars that are closed now: (bar_open_s, closed_by). With the delay unknown only next_bar closes."""
+    out = []
+    for t in sorted(series.bars):
+        if series.bars[t].status != "live":
+            continue
+        if series.latest_open_s is not None and t < series.latest_open_s:
+            out.append((t, "next_bar"))
+        elif series.delay_s is not None and now_s >= bar_end(series, t) + series.delay_s + CLOSE_GRACE_S:
+            out.append((t, "clock"))
+    return out
+
+
+def close_bars(state: State, series: Series, now_s: float, at_ms: int) -> list[Change]:
+    changes = []
+    for t, by in closable(series, now_s):
+        bar = series.bars[t]
+        bar.status = "closed"
+        changes.append(Change(series.tf, series.ticker, t, bar.values, "closed", state.seq.next(), False, False, by,
+                              at_ms, series.delay_s, "close"))
+    return changes
+
+
+def process(state: State, received: list[tuple[Series, int, Values, str]], at_ms: int, now_s: float) -> list[Change]:
+    """The bars of one WebSocket frame -> the changes to write: the new values, the 1h and 4h sums they move, and the
+    bars a newer bar closes (next_bar at once, not at the next sweep)."""
+    changes: list[Change] = []
+    touched: dict[tuple[str, str], tuple[Series, set[int]]] = {}
+    for series, t, values, event in received:
+        change = update(state, series, t, values, at_ms, event)
+        if change is not None:
+            changes.append(change)
+            touched.setdefault((series.tf, series.ticker), (series, set()))[1].add(t)
+    closing = []
+    for series, opens in touched.values():
+        closing.append(series)
+        if series.tf == DERIVED_FROM:
+            changes += derive(state, series, opens, at_ms)
+            closing += [state.series[(tf, series.ticker)] for tf in DERIVED if (tf, series.ticker) in state.series]
+    for series in closing:
+        changes += close_bars(state, series, now_s, at_ms)
+    return changes
 
 
 def frame(message: str) -> str:
@@ -216,282 +513,369 @@ async def send(socket: ClientConnection, method: str, params: list[Any]) -> None
 
 
 def symbol_definition(symbol: Symbol) -> str:
-    """Same request shape as the daily cron: indexes without split adjustment."""
+    """Same request shape as the price crons: indexes without split adjustment."""
     return "=" + json.dumps({"symbol": symbol.tv_symbol, "adjustment": "none" if symbol.is_index else "splits"})
 
 
-async def subscribe(socket: ClientConnection, sessions: dict[str, Session]) -> None:
+async def subscribe(socket: ClientConnection, sessions: dict[str, Series]) -> None:
     await send(socket, "set_auth_token", ["unauthorized_user_token"])
-    for session_id, session in sessions.items():
+    for session_id, series in sessions.items():
+        feed = FEEDS[series.tf]
         await send(socket, "chart_create_session", [session_id, ""])
-        await send(socket, "resolve_symbol", [session_id, "symbol_1", symbol_definition(session.symbol)])
-        await send(socket, "create_series", [session_id, "sds_1", "s1", "symbol_1", "15", 2, ""])
+        await send(socket, "resolve_symbol", [session_id, "symbol_1", symbol_definition(series.symbol)])
+        await send(socket, "create_series", [session_id, "sds_1", "s1", "symbol_1", feed.resolution, feed.history, ""])
 
 
 def _number(value: Any) -> bool:
     return type(value) in (int, float) and math.isfinite(value)
 
 
-def candle_from_values(session: Session, values: list[Any], received_at_ms: int, event: str) -> Candle | None:
-    """A bar [time, open, high, low, close, volume]. An index bar may lack volume (stored as NO_VALUE)."""
-    values = list(values)[:6]
-    if len(values) < 5 or not all(_number(value) for value in values[:5]):
+def values_of(symbol: Symbol, raw: list[Any]) -> tuple[int, Values] | None:
+    """A bar [time, open, high, low, close, volume] -> (bar_open_s, values). An index bar may lack volume."""
+    raw = list(raw)[:6]
+    if len(raw) < 5 or not all(_number(value) for value in raw[:5]):
         return None
-    stamp, opening, high, low, close = values[:5]
+    stamp, opening, high, low, close = raw[:5]
     if stamp <= 0 or int(stamp) != stamp:
         return None
-    volume = values[5] if len(values) == 6 else None
+    volume = raw[5] if len(raw) == 6 else None
     if volume is not None and (not _number(volume) or volume < 0):
         return None
-    if volume is None and not session.symbol.is_index:
+    if volume is None and not symbol.is_index:
         return None
-    return Candle(session.symbol.ticker, int(stamp), opening, high, low, close, volume,
-                  received_at_ms, session.delay_s, event)
+    return int(stamp), (opening, high, low, close, volume)
 
 
-def candles_from_event(event: dict[str, Any], sessions: dict[str, Session], received_at_ms: int) -> Iterator[Candle]:
+def bars_of_event(state: State, event: dict[str, Any],
+                  sessions: dict[str, Series]) -> Iterator[tuple[Series, int, Values, str]]:
     method = event.get("m")
     params = event.get("p", [])
     if method in {"critical_error", "protocol_error"}:
-        raise ValueError(f"TradingView returned {method}.")
+        raise ValueError(f"TradingView returned {method}: {str(params)[:200]}")
     if not params:
         return
-
-    session = sessions.get(params[0])
-    if session is None:
+    series = sessions.get(params[0])
+    if series is None:
         return
     if method in {"symbol_error", "series_error"}:
-        LOG.warning("ticker=%s event=%s", session.symbol.ticker, method)
+        LOG.warning("ticker=%s tf=%s event=%s", series.ticker, series.tf, method)
         return
     if method == "symbol_resolved" and len(params) > 2 and isinstance(params[2], dict):
-        delay = params[2].get("delay")
-        if type(delay) is int and delay >= 0:
-            session.delay_s = delay
-        LOG.info("ticker=%s tv_symbol=%s feed_delay_s=%s", session.symbol.ticker, session.symbol.tv_symbol,
-                 session.delay_s)
+        state.resolved(series, params[2])
         return
     if method not in {"du", "timescale_update"} or len(params) < 2 or not isinstance(params[1], dict):
         return
-
-    series = params[1].get("sds_1") or {}
     dropped = 0
-    for bar in series.get("s", []):
-        candle = candle_from_values(session, bar.get("v") or [], received_at_ms, method)
-        if candle is None:
+    for bar in (params[1].get("sds_1") or {}).get("s", []):
+        parsed = values_of(series.symbol, bar.get("v") or [])
+        if parsed is None:
             dropped += 1
             continue
-        yield candle
+        yield series, parsed[0], parsed[1], method
     if dropped:
-        LOG.warning("bar_dropped ticker=%s count=%d event=%s", session.symbol.ticker, dropped, method)
+        LOG.warning("bar_dropped ticker=%s tf=%s count=%d event=%s", series.ticker, series.tf, dropped, method)
 
 
-def closable(session: Session, now_s: float) -> list[tuple[int, str]]:
-    """The open bars of a session that are closed now: (bar_open_s, closed_by). A bar before the newest bar the feed
-    sent is closed by next_bar; the newest is closed by clock once now passes its close plus the feed delay plus
-    CLOSE_GRACE_S. With the delay unknown only next_bar closes (no guess of the delay)."""
-    out = []
-    for bar in sorted(session.open_bars):
-        if session.latest_open_s is not None and bar < session.latest_open_s:
-            out.append((bar, "next_bar"))
-        elif session.delay_s is not None and now_s >= bar + BAR_SECONDS + session.delay_s + CLOSE_GRACE_S:
-            out.append((bar, "clock"))
-    return out
+@dataclass
+class Stats:
+    started_ms: int = field(default_factory=lambda: time.time_ns() // 1_000_000)
+    sockets_planned: int = 0
+    sockets_open: int = 0
+    reconnects: int = 0
+    frames: int = 0
+    changes: int = 0
+    last_frame_ms: int = 0
+    series: int = 0
 
 
-def note_written(session: Session, candles: list[Candle]) -> list[int]:
-    """Record written bars; returns the bars that were already closed (their write is a revision)."""
-    revised = []
-    for candle in candles:
-        if candle.bar_open_s in session.closed_bars:
-            revised.append(candle.bar_open_s)
-        else:
-            session.open_bars.add(candle.bar_open_s)
-        if session.latest_open_s is None or candle.bar_open_s > session.latest_open_s:
-            session.latest_open_s = candle.bar_open_s
-    return revised
+Sink = Callable[[list[Change]], Awaitable[None]]
 
 
-def mark_closed(session: Session, closes: list[tuple[int, str]]) -> None:
-    for bar, _ in closes:
-        session.open_bars.discard(bar)
-        session.closed_bars.add(bar)
-    while len(session.closed_bars) > 8:  # keep only the recent ones
-        session.closed_bars.discard(min(session.closed_bars))
+async def deliver(state: State, sink: Sink, changes: list[Change]) -> None:
+    try:
+        await sink(changes)
+    except BaseException:
+        state.forget(changes)
+        raise
 
 
-async def read_socket(symbols: list[Symbol], write_candles: Callable[[list[Candle]], Awaitable[None]],
-                      close_bars: Callable[[list[tuple[str, int, str]]], Awaitable[None]] | None = None,
-                      revise_bars: Callable[[list[Candle]], Awaitable[None]] | None = None) -> None:
-    sessions = {"cs_" + secrets.token_hex(6): Session(symbol) for symbol in symbols}
-    by_ticker = {session.symbol.ticker: session for session in sessions.values()}
-    async with connect(
-        SOCKET_URL, origin=ORIGIN, open_timeout=10, close_timeout=5,
-        max_queue=8, max_size=512 * 1024,
-    ) as socket:
-        LOG.info("socket_connected tickers=%d", len(symbols))
-        await subscribe(socket, sessions)
-        snapshots = pushes = closed = 0
-        last_log = last_sweep = 0.0
-        last_rx = time.monotonic()
-
-        async def sweep() -> None:
-            nonlocal closed
-            now_s = time.time()
-            batch, marks = [], []
-            for session in sessions.values():
-                closes = closable(session, now_s)
-                if closes:
-                    batch += [(session.symbol.ticker, bar, by) for bar, by in closes]
-                    marks.append((session, closes))
-            if batch and close_bars is not None:
-                await close_bars(batch)
-            for session, closes in marks:
-                mark_closed(session, closes)
-                for bar, by in closes:
-                    LOG.info("bar_closed key=%s:%s:%s by=%s", KEY_PREFIX, session.symbol.ticker, bar, by)
-            closed += len(batch)
-
-        while True:
-            now = time.monotonic()
-            if now - last_sweep >= SWEEP_EVERY_S:
-                await sweep()
-                last_sweep = now
-            try:
-                packet = await asyncio.wait_for(socket.recv(), timeout=SWEEP_EVERY_S)
-            except TimeoutError:
-                # TradingView sends a heartbeat about every 10 s: 60 s of silence means a stale socket (reconnect).
-                if time.monotonic() - last_rx > 2 * SWEEP_EVERY_S:
-                    raise
-                continue
+async def read_socket(state: State, shard: list[Series], sink: Sink, stats: Stats) -> None:
+    sessions = {"cs_" + secrets.token_hex(6): series for series in shard}
+    async with connect(SOCKET_URL, origin=ORIGIN, open_timeout=10, close_timeout=5, max_queue=8,
+                       max_size=512 * 1024) as socket:
+        stats.sockets_open += 1
+        try:
+            await subscribe(socket, sessions)
             last_rx = time.monotonic()
-            received_at_ms = time.time_ns() // 1_000_000
-            pending: dict[str, Candle] = {}
-            for message in messages(packet):
-                if message.startswith("~h~"):
-                    await socket.send(frame(message))
+            while True:
+                try:
+                    packet = await asyncio.wait_for(socket.recv(), timeout=SWEEP_EVERY_S)
+                except TimeoutError:
+                    # TradingView sends a heartbeat about every 10 s: 60 s of silence means a stale socket.
+                    if time.monotonic() - last_rx > 2 * SWEEP_EVERY_S:
+                        raise
                     continue
-                for candle in candles_from_event(json.loads(message), sessions, received_at_ms):
-                    pending[candle.key] = candle
-
-            if not pending:
-                continue
-            await write_candles(list(pending.values()))
-
-            per_session: dict[str, list[Candle]] = {}
-            for candle in pending.values():
-                per_session.setdefault(candle.ticker, []).append(candle)
-                if candle.ws_event == "du":
-                    pushes += 1
-                else:
-                    snapshots += 1
-            revisions: list[Candle] = []
-            for ticker, candles in per_session.items():
-                session = by_ticker[ticker]
-                newest_before = session.latest_open_s
-                revised = set(note_written(session, candles))
-                revisions += [c for c in candles if c.bar_open_s in revised]
-                if newest_before is None or session.latest_open_s > newest_before:
-                    top = max(candles, key=lambda c: c.bar_open_s)
-                    LOG.info("bar_written key=%s close=%s volume=%s event=%s delay_s=%s",
-                             top.key, top.close, top.volume, top.ws_event, top.feed_delay_s)
-            if revisions and revise_bars is not None:
-                await revise_bars(revisions)
-            if any(by_ticker[t].open_bars and by_ticker[t].latest_open_s is not None
-                   and min(by_ticker[t].open_bars) < by_ticker[t].latest_open_s for t in per_session):
-                await sweep()  # a new bar arrived: close the one before it now, not at the next sweep
-
-            now = time.monotonic()
-            if now - last_log >= 30:
-                LOG.info("scope_tickers=%d redis_snapshots=%d redis_pushes=%d bars_closed=%d",
-                         len(symbols), snapshots, pushes, closed)
-                last_log = now
+                last_rx = time.monotonic()
+                at_ms = time.time_ns() // 1_000_000
+                received: list[tuple[Series, int, Values, str]] = []
+                for message in messages(packet):
+                    if message.startswith("~h~"):
+                        await socket.send(frame(message))
+                        continue
+                    received += bars_of_event(state, json.loads(message), sessions)
+                stats.frames += 1
+                stats.last_frame_ms = at_ms
+                changes = process(state, received, at_ms, time.time()) if received else []
+                if changes:
+                    await deliver(state, sink, changes)
+                    stats.changes += len(changes)
+        finally:
+            stats.sockets_open -= 1
 
 
-async def supervise(symbols, write_candles, redis_error, stagger_s, close_bars=None, revise_bars=None):
-    await asyncio.sleep(stagger_s)
+def _malloc_trim() -> Callable[[int], int] | None:
+    try:
+        return ctypes.CDLL("libc.so.6").malloc_trim
+    except (OSError, AttributeError):
+        return None
+
+
+MALLOC_TRIM = _malloc_trim()
+
+
+def release_memory() -> None:
+    """websockets' connection refers to itself (its LoggerAdapter carries the connection), so a closed socket is freed
+    only by the cyclic collector's oldest generation, which runs seldom: in the trace of 2026-12-10 (400 pairs, 8 sockets
+    cut every 70 s) closed sockets piled up to 56 (about 0.5 MB each: the TLS read buffer and the deflate state) before
+    one collection, and the process kept 129 MB because the freed memory stayed with the allocator. So the worker
+    collects once after sockets end and hands the free memory back (glibc malloc_trim)."""
+    gc.collect()
+    if MALLOC_TRIM is not None:
+        MALLOC_TRIM(0)
+
+
+async def reaper(ended: asyncio.Event) -> None:
+    while True:
+        await ended.wait()
+        await asyncio.sleep(2)  # the sockets TradingView drops together end together: one collection for them
+        ended.clear()
+        release_memory()
+
+
+async def supervise(state: State, shard: list[Series], sink: Sink, redis_error: type[Exception], delay_s: float,
+                    stats: Stats, ended: asyncio.Event) -> None:
+    await asyncio.sleep(delay_s)
     backoff = 2
     while True:
         started = time.monotonic()
+        reason = "ended"
         try:
-            await read_socket(symbols, write_candles, close_bars, revise_bars)
+            await read_socket(state, shard, sink, stats)
         except (OSError, TimeoutError, ValueError, WebSocketException, redis_error) as exc:
-            if time.monotonic() - started >= 60:
-                backoff = 2
-            LOG.warning("shard_retry tickers=%d reason=%s retry_in_s=%d", len(symbols), type(exc).__name__, backoff)
-            await asyncio.sleep(backoff)
-            backoff = min(60, backoff * 2)
+            reason = type(exc).__name__
+        stats.reconnects += 1
+        ended.set()
+        if time.monotonic() - started >= 60:
+            backoff = 2
+        LOG.warning("socket_retry series=%d reason=%s retry_in_s=%d", len(shard), reason, backoff)
+        await asyncio.sleep(backoff)
+        backoff = min(60, backoff * 2)
 
 
-async def write_redis(client, candles: list[Candle], ttl_s: int) -> None:
-    # One bounded batch per frame. HSET replaces the values of the same bar (choice X: the last state sent); the
-    # status is set only when the key is new, so a restart never turns a closed bar back to live.
+async def write_changes(client, changes: list[Change], ttl_s: int, now_s: float | None = None) -> None:
+    """One transaction for the bars, then one message naming them (a reader that hears it finds the keys written)."""
+    floor = int(now_s if now_s is not None else time.time()) - ttl_s
     async with client.pipeline(transaction=True) as pipeline:
-        for candle in candles:
-            pipeline.hset(candle.key, mapping=candle.redis_fields())
-            pipeline.hsetnx(candle.key, "status", "live")
-            pipeline.expire(candle.key, ttl_s)
+        for change in changes:
+            key = change.key
+            pipeline.hset(key, mapping=change.fields())
+            if change.event == "close":
+                # The first close stands: closed_at_ms and closed_by are kept when the bar is closed again.
+                pipeline.hsetnx(key, "closed_at_ms", change.at_ms)
+                pipeline.hsetnx(key, "closed_by", change.closed_by)
+            if change.new:
+                # Status only when the key is new, so a restart never turns a closed bar back to live.
+                index = index_key(change.tf, change.ticker)
+                pipeline.hsetnx(key, "status", "live")
+                pipeline.expire(key, ttl_s)
+                pipeline.zadd(index, {str(change.bar_open_s): change.bar_open_s})
+                pipeline.zremrangebyscore(index, "-inf", f"({floor}")
+                pipeline.expire(index, ttl_s)
         await pipeline.execute()
+    await client.publish(CHANNEL, json.dumps([c.message() for c in changes], separators=(",", ":")))
 
 
-async def close_redis(client, closes: list[tuple[str, int, str]], ttl_s: int) -> None:
-    now_ms = time.time_ns() // 1_000_000
-    async with client.pipeline(transaction=True) as pipeline:
-        for ticker, bar, by in closes:
-            key = f"{KEY_PREFIX}:{ticker}:{bar}"
-            # The first close stands: after a reconnect the snapshot's older bar is closed again (by next_bar), and
-            # its closed_at_ms and closed_by must stay those of the first close (endurance run 2026-12-10).
-            pipeline.hset(key, "status", "closed")
-            pipeline.hsetnx(key, "closed_at_ms", now_ms)
-            pipeline.hsetnx(key, "closed_by", by)
-            pipeline.expire(key, ttl_s)
-        await pipeline.execute()
+RESTORE_FIELDS = ("open", "high", "low", "close", "volume", "status")
 
 
-async def revise_redis(client, candles: list[Candle]) -> None:
-    async with client.pipeline(transaction=True) as pipeline:
-        for candle in candles:
-            pipeline.hset(candle.key, "revised_after_close_ms", candle.received_at_ms)
-        await pipeline.execute()
+def bar_from_redis(row: list[str | None] | None) -> Bar | None:
+    if row is None or any(v is None for v in row[:5]):
+        return None
+    try:
+        opening, high, low, close = (float(v) for v in row[:4])
+        volume = None if row[4] == NO_VALUE else float(row[4])
+    except ValueError:
+        return None
+    return Bar((opening, high, low, close, volume), "closed" if row[5] == "closed" else "live")
 
 
-def plan_shards(symbols: list[Symbol], group_size: int, max_sockets: int) -> list[list[Symbol]]:
-    shards = [symbols[i:i + group_size] for i in range(0, len(symbols), group_size)]
+async def restore(client, series_list: list[Series], chunk: int = 400) -> int:
+    """Read the newest bars of each series not yet restored back from Redis (once per process)."""
+    todo = [s for s in series_list if not s.restored]
+    held = 0
+    for start in range(0, len(todo), chunk):
+        part = todo[start:start + chunk]
+        async with client.pipeline(transaction=False) as pipeline:
+            for series in part:
+                pipeline.zrevrange(index_key(series.tf, series.ticker), 0, KEEP_BARS - 1)
+            members = await pipeline.execute()
+        pairs = [(series, int(m)) for series, opens in zip(part, members) for m in opens]
+        rows: list[Any] = []
+        if pairs:
+            async with client.pipeline(transaction=False) as pipeline:
+                for series, t in pairs:
+                    pipeline.hmget(bar_key(series.tf, series.ticker, t), RESTORE_FIELDS)
+                rows = await pipeline.execute()
+        for (series, t), row in zip(pairs, rows):
+            bar = bar_from_redis(row)
+            if bar is not None and t not in series.bars:
+                series.bars[t] = bar
+                series.latest_open_s = max(series.latest_open_s or t, t)
+                held += 1
+        for series in part:
+            series.restored = True
+    return held
+
+
+def plan_shards(series: list[Series], per_socket: int, max_sockets: int) -> list[list[Series]]:
+    shards = [series[i:i + per_socket] for i in range(0, len(series), per_socket)]
     if len(shards) > max_sockets:
         raise ValueError(
-            f"{len(symbols)} symbols at {group_size} per socket require {len(shards)} sockets. "
-            f"TV_MAX_SOCKETS={max_sockets}. Use a smaller pilot or set measured capacities."
+            f"{len(series)} series at {per_socket} per socket require {len(shards)} sockets. "
+            f"TV_MAX_SOCKETS={max_sockets}. Narrow IDX_TICKERS or raise the limits from measurements."
         )
     return shards
 
 
-async def check_redis(client, ticker: str) -> None:
-    name = ticker_name(ticker)
-    prefix = f"{KEY_PREFIX}:{name}:"
-    latest: list[tuple[int, str]] = []
-    async for key in client.scan_iter(match=f"{prefix}*", count=100):
-        suffix = key.removeprefix(prefix)
-        if suffix.isdigit():
-            latest = nlargest(2, {*latest, (int(suffix), key)})
-    if not latest:
-        raise ValueError(f"No Redis candle found for {name}.")
+async def sweeper(state: State, sink: Sink, redis_error: type[Exception]) -> None:
+    """Close by the clock the bars no later bar closes (the lunch break, the session's end, a quiet stock)."""
+    while True:
+        await asyncio.sleep(SWEEP_EVERY_S)
+        at_ms, now_s = time.time_ns() // 1_000_000, time.time()
+        changes = [c for series in list(state.series.values()) for c in close_bars(state, series, now_s, at_ms)]
+        if changes:
+            try:
+                await deliver(state, sink, changes)
+            except redis_error as exc:
+                LOG.warning("sweep_failed reason=%s closes=%d", type(exc).__name__, len(changes))
 
-    for stamp, key in latest:
-        fields = await client.hgetall(key)
-        record = {
-            "key": key,
-            "bar_open_wib": datetime.fromtimestamp(stamp, ZoneInfo("Asia/Jakarta")).isoformat(),
-            "ttl_s": await client.ttl(key),
-            **fields,
-        }
+
+def rss_mb() -> float | None:
+    try:
+        with open("/proc/self/status") as status:
+            match = re.search(r"VmRSS:\s+(\d+)", status.read())
+        return round(int(match[1]) / 1024, 1) if match else None
+    except OSError:
+        return None
+
+
+def reader_account() -> tuple[str, str] | None:
+    user = os.getenv("REDIS_READER_USER", "").strip()
+    password = os.getenv("REDIS_READER_PASSWORD", "")
+    if not user and not password:
+        return None
+    if not user or not password:
+        raise ValueError("Set both REDIS_READER_USER and REDIS_READER_PASSWORD, or neither.")
+    if re.fullmatch(r"[A-Za-z0-9._-]+", user) is None:
+        raise ValueError("REDIS_READER_USER: letters, digits, dot, dash or underscore.")
+    return user, password
+
+
+# The sites' read-only user (D-1 A, the user 2026-12-10): read the idx keys, hear idx:live, nothing else.
+READER_RULES = ("~idx:*", "resetchannels", f"&{CHANNEL}", "-@all", "+@connection", "+get", "+exists", "+ttl",
+                "+type", "+hget", "+hmget", "+hgetall", "+zrange", "+zrevrange", "+zrangebyscore",
+                "+zrevrangebyscore", "+zcard", "+subscribe", "+unsubscribe")
+
+
+async def grant_reader(client, user: str, password: str) -> None:
+    await client.execute_command("ACL", "SETUSER", user, "reset", "on", f">{password}", *READER_RULES)
+
+
+async def heartbeat(client, stats: Stats, redis_error: type[Exception], reader: tuple[str, str] | None) -> None:
+    beats = 0
+    while True:
+        record = {**vars(stats), "ts_ms": time.time_ns() // 1_000_000, "rss_mb": rss_mb() or 0}
+        try:
+            async with client.pipeline(transaction=True) as pipeline:
+                pipeline.hset(HEARTBEAT_KEY, mapping=record)
+                pipeline.expire(HEARTBEAT_KEY, 3 * HEARTBEAT_S)
+                await pipeline.execute()
+            if reader is not None and beats % 6 == 5:
+                await grant_reader(client, *reader)  # again every minute: a Redis restart forgets the user
+        except redis_error as exc:
+            LOG.warning("heartbeat_failed reason=%s", type(exc).__name__)
+        if beats % 6 == 0:
+            LOG.info("stats %s", " ".join(f"{k}={v}" for k, v in record.items()))
+        beats += 1
+        await asyncio.sleep(HEARTBEAT_S)
+
+
+class ScopeChanged(Exception):
+    def __init__(self, scope: Scope) -> None:
+        super().__init__("scope changed")
+        self.scope = scope
+
+
+def reload_time(text: str) -> tuple[int, int]:
+    match = re.fullmatch(r"(\d{1,2}):(\d{2})", text.strip())
+    if match is None or int(match[1]) > 23 or int(match[2]) > 59:
+        raise ValueError(f"IDX_RELOAD_AT must be HH:MM (Jakarta), got {text!r}.")
+    return int(match[1]), int(match[2])
+
+
+def seconds_to_next(now: datetime, at: tuple[int, int]) -> float:
+    target = now.replace(hour=at[0], minute=at[1], second=0, microsecond=0)
+    if target <= now:
+        target += timedelta(days=1)
+    return (target - now).total_seconds()
+
+
+async def reload_scope(current: Scope, at: tuple[int, int]) -> None:
+    """Read the universe again every day at IDX_RELOAD_AT; a changed scope ends the sockets and starts them anew."""
+    while True:
+        await asyncio.sleep(seconds_to_next(datetime.now(JAKARTA), at) + 1)
+        try:
+            fresh = await asyncio.to_thread(load_scope)
+        except ValueError as exc:
+            LOG.warning("scope_reload_failed reason=%s", exc)
+            continue
+        if fresh.daily != current.daily or fresh.intraday != current.intraday:
+            raise ScopeChanged(fresh)
+        LOG.info("scope_unchanged daily=%d intraday=%d", len(fresh.daily), len(fresh.intraday))
+
+
+def chunks(items: list[Change], size: int) -> Iterator[list[Change]]:
+    for start in range(0, len(items), size):
+        yield items[start:start + size]
+
+
+async def check_redis(client, ticker: str, tf: str) -> None:
+    name = ticker_name(ticker)
+    opens = await client.zrevrange(index_key(tf, name), 0, 1)
+    if not opens:
+        raise ValueError(f"No {tf} bar of {name} in Redis.")
+    for member in opens:
+        key = bar_key(tf, name, int(member))
+        record = {"key": key, "bar_open_wib": datetime.fromtimestamp(int(member), JAKARTA).isoformat(),
+                  "ttl_s": await client.ttl(key), **(await client.hgetall(key))}
         print(json.dumps(record, ensure_ascii=False))
 
 
 COMPARE_FIELDS = ("open", "high", "low", "close", "volume")
-JAKARTA = ZoneInfo("Asia/Jakarta")
 
 
 def compare_bars(redis_bars: dict[int, dict[str, str]], pg_bars: dict[int, dict[str, Any]]) -> dict[str, Any]:
-    """Closed Redis bars against the cron's rows, both keyed by bar open (Unix s). Values equal within 1e-9 relative
+    """Closed Redis bars against the crons' rows, both keyed by bar open (Unix s). Values equal within 1e-9 relative
     (Redis keeps floats, Postgres numeric); an index volume is "null" in Redis and NULL in Postgres."""
     def same(a: Any, b: Any) -> bool:
         if a in (None, NO_VALUE) or b in (None, NO_VALUE):
@@ -516,86 +900,118 @@ def compare_bars(redis_bars: dict[int, dict[str, str]], pg_bars: dict[int, dict[
     }
 
 
-async def compare(client, ticker: str, day: str) -> dict[str, Any]:
+def postgres_bars(connection, ticker: str, tf: str, session: Date) -> dict[int, dict[str, Any]]:
+    """The crons' rows of a session keyed like Redis: the daily bar by TradingView's own bar time (source_bar_time)."""
+    if tf == "D":
+        rows = connection.execute(
+            'SELECT extract(epoch FROM source_bar_time)::bigint, open, high, low, close, volume '
+            'FROM public."Price_Stock_Indonesia_IDX" WHERE ticker = %s AND date = %s', (ticker, session)).fetchall()
+    else:
+        rows = connection.execute(
+            "SELECT extract(epoch FROM bar_time)::bigint, open, high, low, close, volume "
+            "FROM public.price_stock_idx_intraday WHERE ticker = %s AND timeframe = %s AND session_date = %s",
+            (ticker, tf, session)).fetchall()
+    return {r[0]: dict(zip(COMPARE_FIELDS, r[1:])) for r in rows}
+
+
+async def compare(client, ticker: str, day: str, tf: str) -> dict[str, Any]:
     import psycopg
-    from datetime import date as Date
 
     name = ticker_name(ticker)
     session = Date.fromisoformat(day)
-    prefix = f"{KEY_PREFIX}:{name}:"
+    start = int(datetime(session.year, session.month, session.day, tzinfo=JAKARTA).timestamp())
     redis_bars: dict[int, dict[str, str]] = {}
-    async for key in client.scan_iter(match=f"{prefix}*", count=200):
-        suffix = key.removeprefix(prefix)
-        if suffix.isdigit() and datetime.fromtimestamp(int(suffix), JAKARTA).date() == session:
-            redis_bars[int(suffix)] = await client.hgetall(key)
-    with psycopg.connect(required_env("DATABASE_URL"), connect_timeout=8,
-                         options="-c default_transaction_read_only=on -c statement_timeout=10000") as conn:
-        rows = conn.execute(
-            "SELECT extract(epoch FROM bar_time)::bigint, open, high, low, close, volume "
-            "FROM public.price_stock_idx_intraday WHERE ticker = %s AND timeframe = '15m' AND session_date = %s",
-            (name, session)).fetchall()
-    pg_bars = {r[0]: dict(zip(COMPARE_FIELDS, r[1:])) for r in rows}
-    return {"ticker": name, "session_date": day, **compare_bars(redis_bars, pg_bars)}
+    for member in await client.zrangebyscore(index_key(tf, name), start, start + 86399):
+        redis_bars[int(member)] = await client.hgetall(bar_key(tf, name, int(member)))
+    with psycopg.connect(required_env("DATABASE_URL"), connect_timeout=8, options=READ_ONLY) as connection:
+        pg = postgres_bars(connection, name, tf, session)
+    return {"ticker": name, "timeframe": tf, "session_date": day, **compare_bars(redis_bars, pg)}
+
+
+async def run_feeds(url: str) -> None:
+    from redis.asyncio import Redis
+    from redis.exceptions import RedisError
+
+    ttl_s = positive_env("REDIS_CANDLE_TTL_S", 2 * 86400)
+    per_socket = positive_env("TV_SERIES_PER_SOCKET", 50)
+    max_sockets = positive_env("TV_MAX_SOCKETS", 60)
+    stagger_s = positive_env("TV_STAGGER_MS", 500) / 1000
+    reload_at = reload_time(os.getenv("IDX_RELOAD_AT", "08:30"))
+    reader = reader_account()
+    scope = await asyncio.to_thread(load_scope)
+    state, stats = State(), Stats()
+    async with Redis.from_url(url, decode_responses=True, socket_timeout=5, socket_connect_timeout=5,
+                              max_connections=max_sockets + 8) as client:
+        await client.ping()
+        if reader is not None:
+            await grant_reader(client, *reader)
+
+        async def sink(changes: list[Change]) -> None:
+            for part in chunks(changes, WRITE_CHUNK):
+                await write_changes(client, part, ttl_s)
+
+        while True:
+            native = state.plan(scope)
+            shards = plan_shards(native, per_socket, max_sockets)
+            held = await restore(client, list(state.series.values()))
+            stats.sockets_planned, stats.series = len(shards), len(state.series)
+            LOG.info("ready universe=%d skipped=%d daily=%d intraday=%d native_series=%d all_series=%d sockets=%d "
+                     "restored_bars=%d ttl_s=%d reader=%s", scope.universe_count, len(scope.skipped), len(scope.daily),
+                     len(scope.intraday), len(native), len(state.series), len(shards), held, ttl_s,
+                     "on" if reader else "off")
+            ended = asyncio.Event()
+            try:
+                async with asyncio.TaskGroup() as group:
+                    for number, shard in enumerate(shards):
+                        group.create_task(supervise(state, shard, sink, RedisError, number * stagger_s, stats, ended))
+                    group.create_task(sweeper(state, sink, RedisError))
+                    group.create_task(heartbeat(client, stats, RedisError, reader))
+                    group.create_task(reaper(ended))
+                    group.create_task(reload_scope(scope, reload_at))
+            except* ScopeChanged as changed:
+                scope = changed.exceptions[0].scope
+                LOG.info("scope_changed daily=%d intraday=%d", len(scope.daily), len(scope.intraday))
+                release_memory()
 
 
 async def run(args) -> None:
     if args.verify_universe:
-        symbols, total, skipped = await asyncio.to_thread(load_symbols)
+        scope = await asyncio.to_thread(load_scope)
+        native = State().plan(scope)
+        per_socket = positive_env("TV_SERIES_PER_SOCKET", 50)
         print(json.dumps({
-            "universe_count": total, "skipped_count": len(skipped), "skipped_preview": skipped[:10],
-            "selected_count": len(symbols),
-            "selected_preview": [f"{s.ticker}={s.tv_symbol}({s.asset_type})" for s in symbols[:10]],
+            "universe_count": scope.universe_count, "skipped_count": len(scope.skipped),
+            "skipped_preview": list(scope.skipped[:10]), "daily": len(scope.daily), "intraday": len(scope.intraday),
+            "intraday_indexes": sorted(s.ticker for s in scope.intraday if s.is_index),
+            "daily_only_preview": sorted(s.ticker for s in set(scope.daily) - set(scope.intraday))[:10],
+            "native_series": len(native), "sockets": math.ceil(len(native) / per_socket),
         }))
         return
 
     from redis.asyncio import Redis
-    from redis.exceptions import RedisError
 
     url = required_env("REDIS_URL")
-    if args.check_redis:
+    if args.check_redis or args.compare:
+        if args.tf not in TIMEFRAMES:
+            raise ValueError(f"--tf must be one of {', '.join(TIMEFRAMES)}.")
         async with Redis.from_url(url, decode_responses=True, socket_timeout=5, socket_connect_timeout=5) as client:
-            await check_redis(client, args.check_redis)
+            if args.check_redis:
+                await check_redis(client, args.check_redis, args.tf)
+            else:
+                day = args.date or datetime.now(JAKARTA).date().isoformat()
+                print(json.dumps(await compare(client, args.compare, day, args.tf), ensure_ascii=False))
         return
-    if args.compare:
-        day = args.date or datetime.now(JAKARTA).date().isoformat()
-        async with Redis.from_url(url, decode_responses=True, socket_timeout=5, socket_connect_timeout=5) as client:
-            print(json.dumps(await compare(client, args.compare, day), ensure_ascii=False))
-        return
-
-    symbols, total, skipped = await asyncio.to_thread(load_symbols)
-    ttl_s = positive_env("REDIS_CANDLE_TTL_S", 2 * 86400)
-    shards = plan_shards(symbols, positive_env("TV_TICKERS_PER_SOCKET", 3), positive_env("TV_MAX_SOCKETS", 1))
-
-    async with Redis.from_url(
-        url, decode_responses=True, socket_timeout=5, socket_connect_timeout=5,
-        max_connections=len(shards) + 1,
-    ) as client:
-        await client.ping()
-        LOG.info("ready universe=%d skipped=%d selected=%d sockets=%d ttl_s=%d",
-                 total, len(skipped), len(symbols), len(shards), ttl_s)
-
-        async def write(candles: list[Candle]) -> None:
-            await write_redis(client, candles, ttl_s)
-
-        async def close(closes: list[tuple[str, int, str]]) -> None:
-            await close_redis(client, closes, ttl_s)
-
-        async def revise(candles: list[Candle]) -> None:
-            await revise_redis(client, candles)
-
-        async with asyncio.TaskGroup() as group:
-            for index, shard in enumerate(shards):
-                group.create_task(supervise(shard, write, RedisError, index, close, revise))
+    await run_feeds(url)
 
 
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--verify-universe", action="store_true", help="Read and validate the Postgres universe only.")
-    mode.add_argument("--check-redis", metavar="TICKER", help="Read back up to two candles for an IDX ticker.")
-    mode.add_argument("--compare", metavar="TICKER",
-                      help="Compare a session's closed Redis bars with idx-intraday-cron's 15m rows in Postgres.")
+    mode.add_argument("--verify-universe", action="store_true", help="Read the scope from Postgres and print its counts.")
+    mode.add_argument("--check-redis", metavar="TICKER", help="Read back the two newest bars of a ticker in Redis.")
+    mode.add_argument("--compare", metavar="TICKER", help="Compare a session's closed Redis bars with the crons' rows.")
+    parser.add_argument("--tf", default="15m", help="Timeframe for --check-redis and --compare (5m, 15m, 1h, 4h, D).")
     parser.add_argument("--date", metavar="YYYY-MM-DD", help="Session for --compare (default: today in Jakarta).")
     args = parser.parse_args()
     try:
