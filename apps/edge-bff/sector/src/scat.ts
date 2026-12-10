@@ -6,7 +6,7 @@
 import * as M from './model.ts';
 import { W } from './words.ts';
 import { tipHide } from './ui.ts';
-import { axHover, isFullWin, scatterView, scatterZoom, stepDecimals, winTicks, type AxLayer, type Plot, type Win } from '../../shared/chart-zoom.ts';
+import { atAxis, axHover, isFullWin, scatterView, scatterZoom, stepDecimals, winTicks, type AxLayer, type Plot, type Win } from '../../shared/chart-zoom.ts';
 
 export type { Win };
 /** the ticks of one axis: at full view the card's own ticks (as before W4), zoomed a nice step for the window */
@@ -43,7 +43,8 @@ export interface ScatCfg {
 export function scatter(box: HTMLElement, cfg: ScatCfg): Win {
   const { F, plot: p } = cfg, z = scatterView(cfg.id, cfg.key, F);
   let ax: AxLayer | null = null, dots: [number, number][] = [];
-  const paint = () => { dots = cfg.draw(z, isFullWin(z, F)); const sv = box.querySelector(':scope > svg') as SVGSVGElement | null; ax = sv ? axHover(sv, [p.L, p.R]) : null };
+  // `full`: the default view exactly (UD188: an axis stretched past the data is not it: the window's ticks, Reset's room)
+  const paint = () => { dots = cfg.draw(z, atAxis(z as never, F as never, 'x') && atAxis(z as never, F as never, 'y')); const sv = box.querySelector(':scope > svg') as SVGSVGElement | null; ax = sv ? axHover(sv, [p.L, p.R]) : null };
   paint();
   scatterZoom(box, {
     z, F, plot: () => p, svg: () => box.querySelector(':scope > svg') as SVGSVGElement | null, paint, reset: W.zoom.reset,

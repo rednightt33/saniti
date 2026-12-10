@@ -354,6 +354,30 @@ await step('F7 a tab switch draws its cards within 250 ms once its data is in (t
 
 /* ---------- C: check C1207 (the fixes of FX-B, proved in the browser) ---------- */
 const hoverAt = async (sel, fx = 0.5, fy = 0.45) => { const b = await page.locator(sel).boundingBox(); await page.mouse.move(b.x + b.width * fx, b.y + b.height * fy); await settle(150) };
+/* UD188 (CHART_INTERACTIONS.md C4, the user 2026-12-10: "kalau seandainya kita klik di y-axis kemudian kita klik hold kiri,
+   kita naik turunin ... Kemana fitur ini?"): from the default view a drag down the y axis widens it past the data (Reset
+   shows), a drag up narrows it, a double-click gives the default back (Reset hides) */
+await step('ZA1 UD188: a scatter (f4) and a per-session chart (p1) widen their y axis from the default view, narrow it, and a double-click gives it back', async () => {
+  await open();
+  for (const [t, sel] of [['flow', '#sc-f4'], ['who', '#ss-p1']]) {
+    await tab(t); await page.locator(sel).scrollIntoViewIfNeeded(); await settle(300);
+    const host = await page.evaluate(sel => { const e = document.querySelector(sel); const h = e?.dataset.plot ? e : e?.querySelector('[data-plot]'); if (!h) return null; h.setAttribute('data-za1', '1'); return true }, sel);
+    must(host, `${sel}: no zoom host`);
+    const H = '[data-za1]', pl = (await page.locator(H).getAttribute('data-plot')).split(',').map(Number), sv = await page.locator(H + ' > svg').boundingBox();
+    const ax = sv.x + pl[0] - 14, ay = sv.y + (pl[2] + pl[3]) / 2;
+    const ys = () => page.evaluate(() => { const sv = document.querySelector('[data-za1] > svg'), o = sv.getBoundingClientRect(); return JSON.stringify([...sv.querySelectorAll('text[data-ax="yl"]')].map(t => [t.textContent, Math.round(t.getBoundingClientRect().top - o.top)])) });
+    const rs = () => page.evaluate(() => { const b = document.querySelector('[data-za1] > .zrs'); return !!b && !b.hidden });
+    const d = await ys(), r0 = await rs();
+    await page.mouse.move(ax, ay); await page.mouse.down(); await page.mouse.move(ax, ay + 70, { steps: 8 }); await page.mouse.up(); await settle(300);
+    const w = await ys(), rw = await rs();
+    await page.mouse.move(ax, ay); await page.mouse.down(); await page.mouse.move(ax, ay - 160, { steps: 8 }); await page.mouse.up(); await settle(300);
+    const n = await ys();
+    await page.mouse.dblclick(ax, ay); await settle(300);
+    const back = (await ys()) === d && !(await rs());
+    await page.evaluate(() => document.querySelector('[data-za1]')?.removeAttribute('data-za1'));
+    must(!r0 && w !== d && rw && n !== w && back, `${sel}: ${JSON.stringify({ first: !r0, widened: w !== d && rw, narrowed: n !== w, back })}`);
+  }
+});
 await step('C1 the per-session charts hover and zoom (E02): p1, b1, the sp-net and b4 windows', async () => {
   await open(); await tab('who');
   await hoverAt('#ss-p1 svg');

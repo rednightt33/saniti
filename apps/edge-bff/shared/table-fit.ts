@@ -43,6 +43,15 @@ export function shareHeights(need: number[], avail: number): number[] {
   return out;
 }
 
+/** the median of `v` (the mean of the two middle values when their count is even; 0 when empty): a column whose rows are
+    half 6 and half 7 characters wide takes the width between them, so no row's gap is off by a whole character (UD188:
+    the upper middle value left half the rows 7.8 px wider apart in the Foreign × Domestic window) */
+export function median(v: number[]): number {
+  if (!v.length) return 0;
+  const s = [...v].sort((a, b) => a - b), m = s.length >> 1;
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+}
+
 /* ---- the DOM side ---- */
 const textW = (c: Element) => { const g = document.createRange(); g.selectNodeContents(c); return g.getBoundingClientRect().width };
 
@@ -53,7 +62,7 @@ export function equalGaps(table: HTMLTableElement): void {
   const head = table.rows[0]; if (!head) return;
   const n = head.cells.length, box = [...head.cells].map(c => c.getBoundingClientRect().width);
   const rows = [...(table.tBodies[0]?.rows || [])].filter(r => r.cells.length === n);
-  const med = [...Array(n)].map((_, c) => { const w = rows.map(r => textW(r.cells[c])).sort((a, b) => a - b); return w.length ? w[w.length >> 1] : 0 });
+  const med = [...Array(n)].map((_, c) => median(rows.map(r => textW(r.cells[c]))));
   const max = [...Array(n)].map((_, c) => Math.max(textW(head.cells[c]), ...rows.map(r => textW(r.cells[c]))));
   const W = (table.parentElement as HTMLElement).clientWidth, free = Math.max(0, W - box.reduce((a, b) => a + b, 0));
   const extra = gapExtras(med, max, free);

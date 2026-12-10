@@ -64,6 +64,7 @@ export function initPopout(ctx: Ctx) {
   const keep = (k: Key) => store.set('ml.winst.' + k, JSON.stringify({ ...state[k], q:'' }));
   const remember = () => store.set(OPEN_KEY, JSON.stringify(KEYS.filter(isWinOpen)));
   const renders: Partial<Record<Key, () => void>> = {};
+  const rzf: Partial<Record<Key, number>> = {};   // a redraw asked by a resize, one per frame
 
   /* ---- the chart's visible sessions as broker session indexes (Broker inventory, and the "Chart" period) ---- */
   /** the date of the first candle in view (before the broker data, the inventory says the data starts later) */
@@ -404,7 +405,9 @@ export function initPopout(ctx: Ctx) {
         setTimeout(() => { btn.title = 'Copy the table as CSV'; btn.classList.remove('ok', 'err') }, 1500);
       },
       onDock:() => dock(k), onClose:() => { delete renders[k]; if (k === 'inv') { invCross = null; invFilter = null } remember() },
-      onResize:() => { if (k === 'inv') renders.inv?.() } });
+      // the windows whose drawing is sized in code draw again at the new size, once a frame (UI_TABLES_LAYOUT.md L3: the
+      // map and its table kept their first size when the window was resized, UD188); the others follow their CSS
+      onResize:() => { if ((k === 'inv' || k === 'fd') && !rzf[k]) rzf[k] = requestAnimationFrame(() => { rzf[k] = 0; renders[k]?.() }) } });
     w.el.addEventListener('pointermove', e => { const t = (e.target as HTMLElement).closest('[data-tip]') as HTMLElement | null; t ? ctx.showStTip(e.clientX, e.clientY, ctx.tipHtml(t.dataset.tip!)) : ctx.hideStTip() });
     w.el.addEventListener('pointerleave', ctx.hideStTip);
     renders[k] = k === 'bs' ? () => renderBS(w) : k === 'acc' ? () => renderAcc(w) : k === 'fd' ? () => renderFD(w) : () => renderInv(w);

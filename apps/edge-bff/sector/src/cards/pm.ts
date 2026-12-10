@@ -4,7 +4,7 @@
 import * as M from '../model.ts';
 import { calc, customSpan, type Card, type Ctx, type Detail } from '../ctx.ts';
 import { $, $$, DOT, H3, SEG, corrHeat, esc, heat, msNote, msTh, msWire, na, onSeg, tipHide, tipShow } from '../ui.ts';
-import { axHover, dateView, dateZoom, stepDecimals, winTicks, zoomSync, type AxLayer, type DWin } from '../../../shared/chart-zoom.ts';
+import { atAxis, axHover, dateView, dateZoom, stepDecimals, winTicks, zoomSync, type AxLayer, type DWin } from '../../../shared/chart-zoom.ts';
 import { putSvg } from '../scat.ts';
 import { customRange, periodOpts, rangeNote } from './ov.ts';
 import { W } from '../words.ts';
@@ -138,7 +138,7 @@ export const pmR: Card = {
       const F: DWin = { x0: 0, x1: n - 1, y0: Math.min(lo - pd, tk[0]), y1: Math.max(hi + pd, tk[tk.length - 1]) };
       const z = dateView('pmR' + (c.win ? ':w' : ''), `${a}|${b}|${MA}|${D.dates[i0]}|${D.dates[i1]}|${F.y0}|${F.y1}`, F);
       view = { z, F };
-      const yFull = z.y1 - z.y0 >= F.y1 - F.y0 - 1e-9;     // the value axis at full keeps its step and its labels
+      const yFull = atAxis(z as never, F as never, 'y');     // the value axis at full keeps its step and its labels
       const L = 36, R = Wd - 4, T = 6, B = H - 18, X = (i: number) => L + ((i - z.x0) / (z.x1 - z.x0)) * (R - L), Y = (x: number) => T + ((z.y1 - x) / (z.y1 - z.y0)) * (B - T);
       const yt = yFull ? { out: tk, st: 0 } : winTicks(z.y0, z.y1, 4), yf = (t: number) => (yFull ? String(t) : t.toFixed(stepDecimals(yt.st)));
       const ia = Math.max(0, Math.floor(z.x0) - 1), ib = Math.min(n - 1, Math.ceil(z.x1) + 1);

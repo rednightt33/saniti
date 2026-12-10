@@ -401,6 +401,29 @@ await step('SC1 the scatter: crosshair, chips, wheel zoom, pan, reset (SC-01..SC
   await page.click('#sc .zrs'); await settle(200);
   must(await page.locator('#sc .zrs[hidden]').count() === 1, 'Reset zoom still shown');
 });
+/* UD188 (CHART_INTERACTIONS.md C4, the user 2026-12-10: "kalau seandainya kita klik di y-axis kemudian kita klik hold kiri,
+   kita naik turunin ... Kemana fitur ini?"): from the default view a drag down the y axis widens it past the data (Reset
+   shows), a drag up narrows it, a double-click gives the default back (Reset hides) */
+const widenY = async sel => {
+  const p = await plotOf(sel), ax = p.b.x + p.L - 14, ay = p.b.y + (p.T + p.B) / 2;
+  const ys = () => page.evaluate(sel => { const sv = document.querySelector(sel + ' > svg'), o = sv.getBoundingClientRect(); return JSON.stringify([...sv.querySelectorAll('text[data-ax="yl"]')].map(t => [t.textContent, Math.round(t.getBoundingClientRect().top - o.top)])) }, sel);
+  const rs = () => page.evaluate(sel => { const b = document.querySelector(sel + ' > .zrs'); return !!b && !b.hidden }, sel);
+  const d = await ys(), r0 = await rs();
+  await page.mouse.move(ax, ay); await page.mouse.down(); await page.mouse.move(ax, ay + 70, { steps: 8 }); await page.mouse.up(); await settle(300);
+  const w = await ys(), rw = await rs();
+  await page.mouse.move(ax, ay); await page.mouse.down(); await page.mouse.move(ax, ay - 160, { steps: 8 }); await page.mouse.up(); await settle(300);
+  const n = await ys();
+  await page.mouse.dblclick(ax, ay); await settle(300);
+  return { first: !r0, widened: w !== d && rw, narrowed: n !== w, back: (await ys()) === d && !(await rs()) };
+};
+await step('ZA1 UD188: the depth scatter and the inventory chart widen their y axis from the default view, narrow it, and a double-click gives it back', async () => {
+  await open();
+  for (const sel of ['#sc', '#invc .icv']) {
+    await page.locator(sel).scrollIntoViewIfNeeded(); await settle(200);
+    const r = await widenY(sel);
+    must(r.first && r.widened && r.narrowed && r.back, `${sel}: ${JSON.stringify(r)}`);
+  }
+});
 await step('SC2 a drag at full view selects nothing (D-04); a click on a dot selects its stock', async () => {
   await open();
   const s = await plotOf('#sc'), dots = await page.evaluate(() => [...document.querySelectorAll('#sc svg circle[r="3.6"]')].map(c => [+c.getAttribute('cx'), +c.getAttribute('cy')]));

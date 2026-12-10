@@ -4,7 +4,7 @@
    read-out stays while the chart is drawn again for a new highlighted line (defect D06). */
 import * as M from './model.ts';
 import { esc, textW, tipHide, tipShow } from './ui.ts';
-import { axHover, dateView, dateZoom, winTicks, stepDecimals, zoomSync, type AxLayer, type DWin } from '../../shared/chart-zoom.ts';
+import { atAxis, axHover, dateView, dateZoom, winTicks, stepDecimals, zoomSync, type AxLayer, type DWin } from '../../shared/chart-zoom.ts';
 import { W } from './words.ts';
 
 export interface Line { n: string; label: string; a: M.N[]; c?: string; on: boolean; dash?: boolean; strong?: boolean; mute?: boolean; dot?: boolean }
@@ -24,7 +24,7 @@ export function cumChart(box: HTMLElement, lines: Line[], dates: string[], id?: 
   if (!vals.length) { box.querySelector(':scope > svg')?.remove(); return null }
   const n = dates.length, lo = Math.min(0, ...vals), hi = Math.max(0, ...vals), pd = (hi - lo) * 0.06 || 1, tk = M.ticks(lo - pd, hi + pd, 5);
   const F: DWin = { x0: 0, x1: n - 1, y0: Math.min(lo - pd, tk[0]), y1: Math.max(hi + pd, tk[tk.length - 1]) };
-  const z = id ? dateView(id, `${dates[0]}|${dates[n - 1]}|${n}|${F.y0}|${F.y1}`, F) : F, full = z.y1 - z.y0 >= F.y1 - F.y0 - 1e-9;     // the value axis at full keeps its step
+  const z = id ? dateView(id, `${dates[0]}|${dates[n - 1]}|${n}|${F.y0}|${F.y1}`, F) : F, full = atAxis(z as never, F as never, 'y');     // the value axis at full keeps its step
   const iL = Math.min(n - 1, Math.floor(z.x1 + 1e-9));
   const last = (x: Line) => { for (let i = iL; i >= 0; i--) if (x.a[i] != null) return x.a[i] as number; return null };
   const lab = on.filter(x => last(x) != null).map(x => ({ x, t: `${x.label} ${M.pct(last(x), 1)}`, y: 0 }));

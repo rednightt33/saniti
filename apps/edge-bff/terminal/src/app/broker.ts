@@ -231,7 +231,10 @@ export function initBroker(ctx: Ctx) {
   let invFollow: (() => void) | null = null, invOnCross: ((t: string | null) => void) | null = null, invTimer: any = 0;
   /* the live chart's own window (EXEC-UD188-PANELS): followed view, zoom, Y stretch */
   let IG: { P: { L: number; R: number; T: number; B: number }; f: number; n: number; z: DWin; show: (i: number | null, my?: number) => void } | null = null;
-  const IZ: { z: DWin | null; F: DWin | null; view: DWin | null; follow: boolean; yAuto: boolean; lastY: number[] | null; autoNow: number[] | null } = { z:null, F:null, view:null, follow:true, yAuto:true, lastY:null, autoNow:null };
+  /* `base`: the dates the panel shows while it follows (the chart's view, or the panel's whole range before the chart has
+     told it its view): the default the refresh icon gives back and the one atView compares with (UD188: compared with the
+     chart's view alone, the first drawing, made before the chart's view came, counted as zoomed and showed the icon) */
+  const IZ: { z: DWin | null; F: DWin | null; view: DWin | null; base: DWin | null; follow: boolean; yAuto: boolean; lastY: number[] | null; autoNow: number[] | null } = { z:null, F:null, view:null, base:null, follow:true, yAuto:true, lastY:null, autoNow:null };
   if(live){
     /* EXEC-TERMINAL-LAG (user 2026-10-29: "slide cross hair di main chart ... sangat laggy"): redrawn once the chart stops
        moving for a moment, not on every frame of a drag (each redraw sums every broker day of the view) */
@@ -676,7 +679,10 @@ export function initBroker(ctx: Ctx) {
     const flat = all.flatMap(s => s.map(p => p.cum)), lo = Math.min(0, ...flat), hi = Math.max(0, ...flat), pad = (hi - lo) * .06 || 1, ay0 = lo - pad, ay1 = hi + pad, span = ay1 - ay0;
     /* the axis may be stretched three of its spans either way (the module's floor, 3 % of that, lets it narrow to a fifth) */
     IZ.F = { x0:-0.5, x1:BK_DAYS - 0.5, y0:ay0 - 3 * span, y1:ay1 + 3 * span };
-    if(!IZ.z || IZ.follow) IZ.z = { ...(IZ.view || { x0:f - 0.5, x1:t + 0.5, y0:0, y1:1 }), y0:ay0, y1:ay1 };
+    IZ.base = IZ.view || { x0:f - 0.5, x1:t + 0.5, y0:0, y1:1 };
+    /* following, the window is the chart's with this drawing's automatic axis, which becomes the one a stretch is told from
+       (UD188: Auto-pick's brokers, added after the first drawing, moved the automatic axis and that counted as a stretch) */
+    if(!IZ.z || IZ.follow){ IZ.z = { ...IZ.base, y0:ay0, y1:ay1 }; if(IZ.yAuto) IZ.lastY = [ay0, ay1] }
     const z = IZ.z;
     if(IZ.yAuto && IZ.lastY && (z.y0 !== IZ.lastY[0] || z.y1 !== IZ.lastY[1])) IZ.yAuto = false;             // the axis was stretched
     if(!IZ.yAuto && IZ.autoNow && Math.abs(z.y0 - IZ.autoNow[0]) < 1e-9 && Math.abs(z.y1 - IZ.autoNow[1]) < 1e-9) IZ.yAuto = true;
@@ -705,7 +711,7 @@ export function initBroker(ctx: Ctx) {
        drops it (a binding made again would start without the drag) */
     IG = { P, f, n, z, show };
     if(!(host as any).__invBound){ (host as any).__invBound = true;
-      const atView = () => !!IZ.view && !!IZ.z && Math.abs(IZ.z.x0 - IZ.view.x0) < 1e-6 && Math.abs(IZ.z.x1 - IZ.view.x1) < 1e-6 && IZ.yAuto;
+      const atView = () => !!IZ.base && !!IZ.z && Math.abs(IZ.z.x0 - IZ.base.x0) < 1e-6 && Math.abs(IZ.z.x1 - IZ.base.x1) < 1e-6 && IZ.yAuto;
       dateZoom(host, { view:() => IZ.z && IZ.F ? { z:IZ.z, F:IZ.F } : null, svg:() => host.querySelector(':scope > svg'), plot:() => IG ? IG.P : { L:0, R:0, T:0, B:0 }, min:{ x:4 }, reset:'',
         home:() => ({ ...IZ.z!, y0:IZ.autoNow ? IZ.autoNow[0] : IZ.z!.y0, y1:IZ.autoNow ? IZ.autoNow[1] : IZ.z!.y1 }),
         atDefault:atView, toDefault:() => { IZ.follow = true; IZ.yAuto = true; IZ.lastY = null; IZ.z = null; renderInvLive(); zoomSync(host) },
