@@ -19957,6 +19957,49 @@ punya 5m/15m/1h/4h untuk 862 stock, 45 fund dan 1 index (IHSG), bar terbaru 2026
 Aturan cakupan (diturunkan dari data, bukan daftar): harian live untuk setiap baris universe; intraday live untuk ticker
 yang punya bar intraday di storage (aturan yang sama dengan `intraday_indexes` cron).
 
+**Rencana implementasi (permintaan user 2026-12-10: "coba boleh bikin implementation plan dulu"; status: RENCANA, menunggu
+persetujuan; bukan perintah eksekusi).** Yang ikut bergerak di Terminal (dibaca dari kode `apps/edge-bff/terminal`): candle dan
+volume (D dari Redis; W dan M dibangun di browser dari D, `src/data/timeframe.ts`, jadi ikut); indikator harga yang dihitung di
+browser (`src/calc/indicators.ts`), panel kiri Statistics (`src/app/stats.ts`, dihitung dari candle yang tampak) dan garis
+pembanding (IHSG/BBCA) hanya bila user memilihnya (D-2). Yang TIDAK bergerak: panel kanan Broker activity dan Bandar
+(`src/app/broker.ts`, ringkasan broker Stockbit harian), indikator Flow, Flow Timeline dan Events: sumbernya data harian yang
+diperbarui seperti sekarang (stockbit-updater, publisher), TradingView tidak punya data broker. Halaman EDGE lain (Overview,
+Watchlist, Screener, Radar) di luar cakupan.
+
+Tahap 1 (beta, untuk user):
+- 1.1 Uji kapasitas TradingView pada jam bursa: harian 951 ticker + 5m dan 15m 908 ticker; bandingkan "ditarik langsung" dengan
+  "dihitung dari timeframe lebih kecil" (1h/4h dari 15m; D dari intraday hanya bila 1:1 terbukti); pilih yang 1:1 dengan
+  koneksi paling sedikit; ukur putus-sambung per jumlah socket.
+- 1.2 Worker: cakupan diturunkan dari data (harian = setiap baris `IDX_Stock_Universe`; intraday = ticker yang punya bar di
+  `price_stock_idx_intraday`, aturan `intraday_indexes`); daftar dibaca ulang tiap hari bursa sebelum 09:00 WIB; empat celah:
+  status tutup dibaca dari Redis setelah sambung-ulang, sumber kenaikan RAM per sambung-ulang dicari dengan pelacak memori dan
+  ditutup, nomor urut per ticker+timeframe, pengumuman perubahan (pub/sub) sesudah kunci ditulis; kunci per timeframe
+  (`5m`, `15m`, `1h`, `4h`, `D`); detak hidup di Redis.
+- 1.3 Peran database baca-saja untuk worker (migrasi baru: SELECT pada universe dan dua tabel harga), dicatat di
+  DATABASE_CHANGELOG dan Table_Catalog bila perlu.
+- 1.4 Penyalur harga di server situs (D-1): satu langganan Redis per proses yang menyembuhkan diri dan memuat ulang isi dari
+  Redis; isi penuh lalu update; nomor urut; perangkuman per klien; ping 15 s; aliran ditutup sebelum 15 menit lalu
+  tersambung lagi; cek login di awal dan berkala; hak `terminal.dataset:live`; tahap rilis lab di `catalog/releases.json`.
+- 1.5 Terminal: buka aliran untuk ticker dan timeframe yang tampil; aturan serah-terima (storage menang, Redis hanya mengisi
+  candle sesudah candle terbaru di file); candle terakhir dan volume diperbarui; tanda "Live · tertunda 10 menit · update
+  terakhir HH:MM:SS"; sambung-ulang dengan isi penuh; sesuai `PAGE_PERFORMANCE.md`, cek tampilan `look_check11.mjs`.
+- 1.6 Pengecekan harian sesudah cron (17:30) dan publisher (19:00): candle tutup di Redis dibandingkan dengan
+  `price_stock_idx_intraday` dan `Price_Stock_Indonesia_IDX`; selisih dilaporkan ke Telegram (telegram-monitor).
+- 1.7 Railway: Redis (template, jaringan privat, tanpa domain publik), worker (unggahan CLI seperti idx-intraday-cron),
+  variabel referensi; `.railway/railway.ts`, RAILWAY_CHANGELOG.
+- 1.8 Uji: unit worker, penyalur, aturan serah-terima di Terminal; uji jam bursa: layar beta vs TradingView 1:1 untuk sampel
+  ticker; laporan pengecekan harian. Ledger recheck (fitur `to_check`).
+- 1.9 Deploy beta hanya dengan konfirmasi user (layanan, situs, dampak disebut), lalu pengamatan 2-3 hari bursa.
+
+Tahap 2 (live, sampai ±1.000 pengguna): uji beban 1.000 koneksi di Railway (batas 15 menit dan ±6.000 koneksi per domain);
+replika kedua edge-bff-live untuk cadangan (D-4); batas aliran per akun; tamu tanpa akun (D-3); peringatan Telegram (worker
+diam > 60 s di jam bursa, selisih pengecekan, RAM); rilis lab → preview (admin di live) → released menurut LIVE_PROMOTION.md;
+`live` dipindah hanya dengan go user.
+
+Keputusan terbuka: D-1 letak penyalur (A: server situs langsung ke Redis baca-saja, saran; B: lewat terminal-api); D-2 yang
+ikut bergerak selain candle dan volume (indikator harga, Statistics, garis pembanding); D-3 tamu di live (BEI: data <= 10 menit
+= real-time, hanya untuk pengguna login); D-4 replika kedua edge-bff-live (README: satu proses karena cache per proses).
+
 **Jalur tampilan (permintaan user 2026-12-10: "siapkan jalur bagaimana data harga yang di-ready secara real time ini
 nantinya bisa terdisplay di data baik di live dan di main. Disiapkan dulu saja jalurnya").** Usulan, belum dibangun
 (UD174): worker → Redis (jaringan privat, tanpa domain publik) → terminal-api (pemilik akses data: rute baca candle
