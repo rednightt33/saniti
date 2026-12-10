@@ -47,7 +47,9 @@ export const tabOverview = (el: HTMLElement) => {
   // equity chart
   if(eqc){ eqc.remove(); eqc = null }
   eqc = L.createChart($('eqChart'), {autoSize:true, localization:{locale:'id-ID'}, layout:{background:{type:L.ColorType.Solid,color:css('--surface')}, textColor:css('--text-3'), fontFamily:'Inter, "Segoe UI", system-ui, sans-serif', attributionLogo:false, panes:{separatorColor:css('--border')}}, grid:{vertLines:{visible:false},horzLines:{color:css('--border')+'80'}}, rightPriceScale:{borderColor:css('--border')}, timeScale:{borderColor:css('--border'), timeVisible:!!R.raw.meta.timeframe}});
-  if(R.oos){ const sh = eqc.addSeries(L.HistogramSeries, {color:'rgba(245,166,35,.07)', priceScaleId:'shade', priceLineVisible:false, lastValueVisible:false}); eqc.priceScale('shade').applyOptions({visible:false, scaleMargins:{top:0,bottom:0}}); sh.setData(R.eq.map(([i],k)=>({time:T(i), value:k>=R.cut?1:0}))) }
+  // the out-of-sample band: one stepped area on a hidden 0-1 scale (0 before the cut, 1 from it), a solid fill at any
+  // bar width; one histogram column per bar left gaps once a bar was wider than about a pixel (ERRORS M630, UD181 A)
+  if(R.oos){ const sh = eqc.addSeries(L.AreaSeries, {lineType:L.LineType.WithSteps, lineVisible:false, lineColor:'rgba(245,166,35,0)', topColor:'rgba(245,166,35,.07)', bottomColor:'rgba(245,166,35,.07)', crosshairMarkerVisible:false, priceScaleId:'shade', priceLineVisible:false, lastValueVisible:false}); eqc.priceScale('shade').applyOptions({visible:false, scaleMargins:{top:0,bottom:0}}); sh.setData(R.eq.map(([i],k)=>({time:T(i), value:k>=R.cut?1:0}))) }
   const bm = eqc.addSeries(L.LineSeries, {color:PAL.bm, lineWidth:1.5 as L.LineWidth, priceLineVisible:false, priceFormat:{type:'custom', formatter:(v: number)=>rp(v)}});
   bm.setData(R.eq.map(([i],k)=>({time:T(i), value:R.bench[k]})));
   cmpSeries.forEach((ser,j) => { const ln = eqc.addSeries(L.LineSeries, {color:CMP_COLORS[j], lineWidth:1.5 as L.LineWidth, lineStyle:2, priceLineVisible:false, priceFormat:{type:'custom', formatter:(v: number)=>rp(v)}}); ln.setData(R.eq.map(([i],k)=>pt(T(i), ser[k]))) });
