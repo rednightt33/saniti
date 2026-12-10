@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 30 item
+## Fitur baru menunggu cek pertama: 31 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -55,6 +55,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Fitur: seksi panel kanan Institutional vs Retail dan jendelanya (UD172) | `feature/ud172-panel` | Right panel section Institutional vs Retail (FL34 rolling over the candles in view, 20D/40D/60D, Rolling \| STD) and its window W1 | `9ea9b464`, `7a85b987` | branch |
 | Fitur: pita STD FL34 dan look-back di Settings (UD172) | `feature/ud172-fl34-std` | FL34 Display Rolling \| STD band and its STD look-back (sessions); outputs upper, lower, band (Terminal only) | `9ea9b464`, `893ce4b7` | branch |
 | Fitur: indikator lab FL57 Group Activity Bubbles (UD172) | `feature/ud172-fl57` | FL57 Group Activity Bubbles (lab): net lots of a group, Show when Relative / Minimum lots / No threshold, style Bubble \| Column | `9ea9b464`, `7a85b987` | branch |
+| Fitur: batang bawaan dan garis Average/Percentile untuk 28 indikator Flow (UD173) | `feature/ud173-refline` | Bars by default on 18 Flow indicators (Bar Y), Sell bars down, and an Average / Percentile reference line with a contrast colour on 28 | `44c0e512` | branch |
 
 ## Menunggu uji ulang: 402 item
 
@@ -867,9 +868,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 99 |
 | `accepted` | diterima user apa adanya | 5 |
 | `obsolete` | tidak berlaku lagi | 5 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 30 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 31 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 0 |
-| **Total** | | **745** |
+| **Total** | | **746** |
 
 Dari 99 baris `open`, 34 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

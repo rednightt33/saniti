@@ -19681,6 +19681,29 @@
    "finding": "Lab build on the beta (admin): FL57 in the indicator menu; default Foreign, Regular, Relative 20% of 120; net buy bubbles under the candle green, net sell over it red, larger for a larger net; Column tints the candle's column with a small arrow; Group switches between investor type, institutional, retail and chosen brokers (the lists shown only for their choice); Top X% and Past sessions only for Relative, Minimum net lots only for Minimum; the legend reads net lots; absent from the public builds, the live site and visitors; the Screener lists it to the admin only, with the point-in-time guard; a Backtest condition with FL57 runs; look-ahead: a day's bubble never changes when later days change.",
    "fix_note": "scripts/build_flow_registry.py, apps/edge-bff/terminal (src/lab/index.ts, src/app/indicators.ts bubble drawing, src/app/flowIndicators.ts when), catalog/releases.json, screener flow-kinds.json and registry, scripts/screener/backtest_release_record.json",
    "author_test": "terminal vitest (tests/calc/group_bubbles.test.ts), backtest-worker lookahead gate (every option), edge-bff test_releases/test_3f_* 190 passed, screenshots Bubble and Column on BBRI"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-FLOW-REFLINE",
+   "runs_on": "branch",
+   "status": "to_check",
+   "from": "feature",
+   "errors": [],
+   "recheck_action": "",
+   "key": "feature/ud173-refline",
+   "area": "Fitur: batang bawaan dan garis Average/Percentile untuk 28 indikator Flow (UD173)",
+   "finding_id": "UD173",
+   "title": "Bars by default on 18 Flow indicators (Bar Y), Sell bars down, and an Average / Percentile reference line with a contrast colour on 28",
+   "finding": "Terminal at 1440 and 390 px: the 18 Bar Y indicators open as bars in their line's colour, Plot can turn them to a line; Side Sell or Both draws the Sell bars down with positive figures on the axis and the legend; the 10 Bar N indicators keep their chart type and colours; Reference line Off / Average / Percentile shows only its own fields; the line reads the candle and the ones before it (a later value never moves it); the contrast colours the bars above the line orange (Bar Y), orange over green/red (Bar N), a line orange above and grey below; the reference line's colour differs from the bars'; FL14's old 10-day switch is gone and a saved FL14 layout still opens; the Screener's entries are unchanged.",
+   "fix_commits": [
+    "44c0e512"
+   ],
+   "fix_note": "scripts/build_flow_registry.py, apps/edge-bff/terminal (src/data/refLine.ts, src/app/flowIndicators.ts, src/app/indicators.ts, src/calc/flow.ts FL14, src/data/flowRegistry.json), screener-registry.json, look_check11.mjs",
+   "author_test": "terminal vitest 1285 (tests/data/ref_line.test.ts), look_check11 PASS with the new rows, screener flow tests 37, look-ahead gate 19/19, tripwire OK; screenshots FL07, FL01 Both, FL03 Percentile, FL28 line, FL14",
+   "evidence": "EXEC.md EXEC-FLOW-REFLINE; register UD173"
   }
  ]
 }

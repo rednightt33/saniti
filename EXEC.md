@@ -19892,7 +19892,7 @@ kodenya bila 3 atau kurang. Look check memeriksa switch di desktop dan ponsel. B
 FL04); "kalau batangnya sel, dibuat saja turun ke bawah"; kontras garis "kalau diatas maka orange, tapi kalau dibawah jadi
 grey saja"; FL14 "go with A".
 
-**Dibangun di cabang sesi (belum deploy; diuji oleh pembuatnya saja):**
+**Dibangun di cabang sesi, `44c0e512` (belum deploy; diuji oleh pembuatnya saja):**
 - 18 indikator Bar Y (FL01, FL02, FL03, FL04, FL06, FL07, FL08, FL13, FL15, FL16, FL24, FL32, FL37, FL38, FL40, FL46, FL47,
   FL48): bawaan batang (pilihan Plot Histogram | Line), batang berwarna garisnya (`bar_ink`); Side = Sell atau Both: batang
   Sell ke bawah, angkanya tetap positif.
