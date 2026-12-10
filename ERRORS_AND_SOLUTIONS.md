@@ -8923,6 +8923,41 @@ in its staleness check.
   pointer test ran; moved by the line diff (+1) in the next commit. The pointer test is the last step before a commit
   that touches a cited file, after every edit.
 
+### M632 — Screener and Backtest pages: a condition on an intraday timeframe still counted its window and an event's age in "sessions" (2026-12-10; fixed in `5013b52c`, on the branch; tested by its author only)
+
+- **Symptom:** found by the agent while building the static intraday copies of the two pages the user asked for before
+  the EXEC-MULTI-TIMEFRAME F6 step 3 deploy: on a 1h screen the Screener showed "within 20 sessions", "19 sessions ago",
+  "today" for an event of the last bar, operator choices such as "crossed above in the last N sessions", the condition
+  help and form errors in sessions, a loaded preset's line ("50-session SMA ...") and, under the preview chart, "over 6
+  months" for a window of 130 1h bars (about a month). The Backtest builder's condition descriptions, its "Within
+  (sessions)" field and option labels counted sessions on a 1h card.
+- **Root cause:** VERIFIED: the catalog's labels, the operators' texts and the page's own texts count a condition's bars
+  as trading sessions (they were written when every condition read daily bars), and F4b (`apps/edge-bff/screener`) and
+  F4c had rewritten only the "within" field and a raw card's unit; the other texts were shown as written
+  (`screener/src/texts.ts` eventText, `cell-text.ts`, `forms.ts` condText, `builder.ts`, `add-condition.ts`,
+  `preview.ts`, `presets-ui.ts`; `backtest/src/builder.ts`, `condwin.ts`). **Class:** any text the two pages show of a
+  condition, a preset or a chart window that counts bars in sessions or calendar time while the condition reads an
+  intraday timeframe; it holds for labels the catalog adds later (new indicators, patterns, operators). The figures
+  were right (a 1h condition counts 1h bars); only the words were wrong. Daily conditions and Flow (always daily) were
+  not affected.
+- **Solution:** `5013b52c`: one rewrite at display time, `apps/edge-bff/shared/bar-words.ts` `onTimeframe(text, tf)`:
+  on daily or without a timeframe every text is returned as it is; on an intraday timeframe "trading session(s)" and
+  "session(s)" become "bar(s)" (the capital kept, a word that only contains "session" untouched). Applied wherever a
+  condition's timeframe is known: the Screener's condition text, operator choices and help, form errors, cell texts and
+  tooltips (an event of the last bar reads "last bar"), the preview's "Why it passed", a loaded preset's line
+  (`timeframes.ts` screenWords: in the bars of the one timeframe all its conditions read, its own words when they read
+  several); the Backtest's condition descriptions, "Within" label and option labels. The preview chart's caption says the
+  window it draws (`preview.ts` chartSpan: "6 months" on daily as before, "the last 130 1h bars" on intraday). Derived,
+  not a word list. Tests: `screener/tests/page/bar-words.test.ts` (11: the rewrite; the cell texts on 1h, 15m and 4h
+  against daily; every condition of the fixture catalog's indicators and patterns, more than 200, and every operator of
+  four indicators, more than 100, name no session on 1h while more than 5 and 20 do on daily; screenWords; chartSpan);
+  tsc on both pages; Screener page tests 1,087 passed, Backtest 131 passed; the two static copies opened from file://
+  with no console error and no "session" word in their text.
+- **Status:** FIXED in `5013b52c`, on the branch (the beta with EXEC-MULTI-TIMEFRAME F6 step 3; intraday is lab, the
+  admin only); tested by its author only (RECHECK `errors/M632`).
+- **Lesson:** when a unit of a value changes (days to bars), every text that names that unit is found from what the page
+  shows (a sweep of the rendered texts over the catalog), not from the fields that were changed.
+
 ### M631 — Backtest results: opening the Returns or Overview tab takes more than the 100 ms of a view change (2026-12-10; open: left by the user, UD182 B)
 
 - **Symptom:** found by the agent while measuring EXEC-MULTI-TIMEFRAME F4c against `PAGE_PERFORMANCE.md` (the smoke

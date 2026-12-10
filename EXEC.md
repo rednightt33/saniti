@@ -20158,6 +20158,10 @@ deploy ditanyakan terpisah dengan konteks (F6).
     kecuali `published_at`. Worker, beta dan live tidak berubah.
   - UD181 A (M630, pita out-of-sample di grafik Equity): diperbaiki di branch `c7817920` (area bertangga, tanpa celah
     pada 252, 900 dan 720 bar); ikut langkah 3.
+  - M632 (ditemukan saat membuat salinan statis kedua halaman untuk user sebelum langkah 3): kondisi intraday masih
+    menghitung jendela dan umur kejadian dalam "sessions" di teks Screener dan Backtest, dan keterangan grafik pratinjau
+    menyebut "6 months" untuk 130 bar 1h. Diperbaiki di branch `5013b52c` (satu penulisan ulang saat tampil,
+    `shared/bar-words.ts`; harian tidak berubah); ikut langkah 3. Diuji oleh penulisnya saja (RECHECK `errors/M632`).
   - Langkah 2 (backtest-worker dan screener-worker) dan langkah 3 (migrasi 20261207_051 dan 20261210_050, lalu `main`
     ke beta) menunggu go masing-masing.
 

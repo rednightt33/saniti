@@ -19815,6 +19815,31 @@
    "tested_out_by": "none",
    "execution": "EXEC-MULTI-TIMEFRAME",
    "fix_commits": [
+    "5013b52c"
+   ],
+   "runs_on": "branch",
+   "key": "errors/M632",
+   "status": "waiting",
+   "from": "fix",
+   "area": "Screener dan Backtest: kata 'session' pada kondisi intraday",
+   "finding_id": "M632",
+   "title": "A condition on an intraday timeframe still counted its window and an event's age in sessions on the Screener and Backtest pages",
+   "finding": "ERRORS M632 symptom: on a 1h screen the Screener showed \"within 20 sessions\", \"19 sessions ago\", \"today\" for an event of the last bar, operator choices, condition help and form errors in sessions, a loaded preset's line (\"50-session SMA\") and \"over 6 months\" under a preview chart of 130 1h bars; the Backtest builder's condition descriptions, its \"Within (sessions)\" field and option labels counted sessions on a 1h card.",
+   "errors": [
+    "M632"
+   ],
+   "fix_note": "shared/bar-words.ts onTimeframe(text, tf): daily or none unchanged, intraday session(s) -> bar(s); applied at every display point where a condition's timeframe is known on both pages; screenWords for a preset's line; preview.ts chartSpan for the chart caption",
+   "author_test": "screener tests/page/bar-words.test.ts 11 passed (catalog and operator sweeps on 1h); tsc both pages; Screener page tests 1087 passed, Backtest 131 passed; static copies of both pages opened from file:// on 1h: no console error, no 'session' in their text",
+   "recheck_action": "On the Screener and the Backtest, with a 5m, 15m, 1h and 4h condition and a daily one, in both themes at 1440 and 390 px: every text of a condition (name, description, operator choices and help, errors, cells and their tooltips, the preview's Why it passed and chart caption, a loaded preset's line, the Backtest builder's within field and options) counts bars on intraday and reads exactly as before on daily; a mixed screen with a Flow condition keeps the preset's own words; look for any other text that counts sessions, days or months of an intraday condition (toasts, the AI's prompt text, exports).",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M632"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-MULTI-TIMEFRAME",
+   "fix_commits": [
     "ff92b2f5"
    ],
    "runs_on": "branch",
