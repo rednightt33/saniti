@@ -17649,13 +17649,14 @@
    "area": "Fitur: worker candle 15m IDX ke Redis (EXEC-IDX-REDIS-PILOT)",
    "finding_id": "IDX-REDIS-PILOT",
    "title": "IDX 15m Redis pilot worker: universe from IDX_Stock_Universe by Ticker, per-type rules from Security Type, index bars without volume kept; closed-bar marking, 5-day retention and --compare (choices A and X, 2026-12-10)",
-   "finding": "Check that the worker reads every usable row of IDX_Stock_Universe (unusable TradingView symbols skipped and counted, never fatal), that IDX_PILOT_TICKERS takes Ticker names (IHSG maps to IDX:COMPOSITE), that index bars without volume reach Redis with volume null and stock bars without volume are dropped and logged, that keys are idx:ohlcv:15m:{Ticker}:{bar_open_s} with the TTL, and that a socket or Redis failure reconnects with backoff and re-requests the last two candles (ERRORS M616). Also (choices A and X, 2026-12-10): a bar is marked closed when a later bar arrives (next_bar) or when the clock passes its close plus the feed delay plus 120 s (clock), never by clock when the delay is unknown; a restart never turns a closed bar back to live; a value sent after close stamps revised_after_close_ms; keys live 5 days; --compare reports missing, not closed and differing bars against price_stock_idx_intraday 15m.",
+   "finding": "Check that the worker reads every usable row of IDX_Stock_Universe (unusable TradingView symbols skipped and counted, never fatal), that IDX_PILOT_TICKERS takes Ticker names (IHSG maps to IDX:COMPOSITE), that index bars without volume reach Redis with volume null and stock bars without volume are dropped and logged, that keys are idx:ohlcv:15m:{Ticker}:{bar_open_s} with the TTL, and that a socket or Redis failure reconnects with backoff and re-requests the last two candles (ERRORS M616). Also (choices A and X, 2026-12-10): a bar is marked closed when a later bar arrives (next_bar) or when the clock passes its close plus the feed delay plus 120 s (clock), never by clock when the delay is unknown; a restart never turns a closed bar back to live; a value sent after close stamps revised_after_close_ms; keys live 2 days (REDIS_CANDLE_TTL_S default 172800, the user 2026-12-10); --compare reports missing, not closed and differing bars against price_stock_idx_intraday 15m.",
    "errors": [
     "M616"
    ],
    "fix_commits": [
     "96d03663",
-    "b211ad0d"
+    "b211ad0d",
+    "2acc1c11"
    ],
    "fix_note": "apps/idx-redis-worker",
    "author_test": "26 unit tests; live run 2026-12-10 against TradingView with a local Redis (BBCA, BBRI, IHSG): next_bar and clock closes seen",

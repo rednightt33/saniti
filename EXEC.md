@@ -19755,7 +19755,7 @@ Langkah pilot setelah go user: (1) Redis baru di project; (2) service `IDX-15m-W
 
 **Keputusan user 2026-12-10.** Arti "real-time" (user: "Maksud saya real time = data di trading view kurleb reflect
 1:1 dengan di railway"); dua pilihan yang diajukan dengan konteks, jawaban user: "A dan X".
-- A: Redis menyimpan candle beberapa hari (`REDIS_CANDLE_TTL_S`, default 5 hari); arsip tetap Postgres
+- A: Redis menyimpan candle beberapa hari (`REDIS_CANDLE_TTL_S`, default 5 hari, kemudian 2 hari atas permintaan user); arsip tetap Postgres
   `price_stock_idx_intraday` lewat `idx-intraday-cron` (satu penulis).
 - X: hash tiap candle = kondisi terakhir yang dikirim TradingView (bukan setiap kiriman).
 Dibangun: penanda close (`status`, `closed_by` = `next_bar` atau `clock` = tutup candle + delay feed + 120 s), revisi
@@ -19770,5 +19770,12 @@ volume in addition to price").** Diukur dari candle 15m seluruh 843 saham sesi 2
 lokal: OHLCV + status 5,4 MB per sesi (354 B per candle); footprint per level harga 2,4 MB, dengan beli/jual 3,0 MB
 per sesi; rata-rata 2,3 level harga per candle 15m. Lima hari semuanya sekitar 42 MB. Sumber footprint (volume per level
 harga, beli dan jual) belum ada: feed TradingView anonim hanya memberi OHLCV per candle; ditanyakan ke user (UD151).
+
+**User 2026-12-10, lanjutan.** "Mungkin untuk pertama-tama kita coba tarik data dan harga dulu menggunakan worker. Script
+ini akan digunakan untuk menarik 800 stiker" (footprint belum); uji memakai kripto, bukan IDX: "coba pakai data
+cryptocurrency yang running hampir setiap detik. Kita coba BTC USDT dulu aja dari Binance". Hasil lokal (TradingView
+`BINANCE:BTCUSDT`, 3 menit): worker 28,2 MB sebelum tersambung, 34,9 MB datar; ±0,8 update per detik; tanpa putus;
+TradingView tidak melaporkan delay untuk simbol ini (hanya `next_bar` yang menutup). Masa simpan: "Untuk worker ready
+simpan 2 hari saja karena ini kan data sifatnya continuous" → `REDIS_CANDLE_TTL_S` default 172800.
 
 **Status:** kode di branch, belum di-deploy; menunggu UD150 dan UD151.
