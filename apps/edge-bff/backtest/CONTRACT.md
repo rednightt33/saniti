@@ -1230,3 +1230,11 @@ a run on 1h bars with conditions on 1h, 4h, daily, a breakout, a broker value, a
 value computed on the data cut at that bar (broker rows of the bar's session left out), with self-tests that a daily
 value read from the session's first bar and a broker value read at the session's end are caught; whole-run ledgers equal
 at session-end cuts.
+On real data (F5, 2026-12-10; `verification/backtest/lookahead/real_intraday.ts`, README "2026-12-10, intraday"): 1h,
+15m and 5m runs of four stocks against the exchange's real hours, 0 problems (no frame bar read before it is complete,
+no value differing on 493 cuts, no whole run differing), every self-test caught. The rule of 14.3 holds a higher bar to
+its nominal close, so it is conservative at the exchange's breaks: a morning 4h bar (complete at the 12:00 pause) is
+read from the first afternoon bar, a Friday morning 1h bar the same, and on a 5m run the 15:45 15m and 1h bars (complete
+at 15:50, the pre-closing auction) from the 16:00 bar: one frame bar later than possible, never earlier (UD183).
+Daily runs give what they gave before to the byte (`verification/backtest/golden_daily`, ten requests and their full
+results, `origin/main` against the branch).

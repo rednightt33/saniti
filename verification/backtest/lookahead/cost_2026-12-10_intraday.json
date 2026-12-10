@@ -1,0 +1,65 @@
+[
+ {
+  "case": "single BBRI, 5m (a 1h and a daily condition)",
+  "bars": 5921,
+  "trades": 60,
+  "bars_per_year": 15991,
+  "ms": {
+   "assemble": 209,
+   "prepare": 1,
+   "run": 85,
+   "result_with_1000_monte_carlo": 51
+  },
+  "memory_mb": {
+   "rss": 195,
+   "heap_used": 62,
+   "heap_growth": 50
+  },
+  "result_bytes": {
+   "json": 664076,
+   "gzip": 71791
+  }
+ },
+ {
+  "case": "portfolio of 12, 5m (a 1h and a daily condition)",
+  "bars": 5926,
+  "trades": 522,
+  "bars_per_year": 15991,
+  "ms": {
+   "assemble": 544,
+   "prepare": 1,
+   "run": 471,
+   "result_with_1000_monte_carlo": 97
+  },
+  "memory_mb": {
+   "rss": 289,
+   "heap_used": 125,
+   "heap_growth": 108
+  },
+  "result_bytes": {
+   "json": 1343682,
+   "gzip": 330438
+  }
+ },
+ {
+  "case": "portfolio of 4, 1h over 18 months (a 4h and a daily condition)",
+  "bars": 2452,
+  "trades": 104,
+  "bars_per_year": 1765,
+  "ms": {
+   "assemble": 464,
+   "prepare": 0,
+   "run": 74,
+   "result_with_1000_monte_carlo": 45
+  },
+  "memory_mb": {
+   "rss": 342,
+   "heap_used": 164,
+   "heap_growth": 123
+  },
+  "result_bytes": {
+   "json": 459118,
+   "gzip": 114204
+  }
+ }
+]

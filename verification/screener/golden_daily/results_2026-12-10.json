@@ -1,0 +1,329 @@
+{
+ "date": "2026-12-10",
+ "main": "ddce4204",
+ "branch_head": "dd6d298a",
+ "data": "the same twelve stocks and IHSG, daily from 2024-01-01 to 2026-12-09; broker window the last 120 sessions (2026-06-22 to 2026-12-08), rows of BBRI BBCA GOTO COCO",
+ "identical": true,
+ "presets": {
+  "brk52": {
+   "as published": {
+    "match": 0,
+    "near": 0,
+    "rows": 0,
+    "cells": 24,
+    "answer_sha256_16": "c9696db0fefa2ecf"
+   },
+   "open universe": {
+    "match": 0,
+    "near": 0,
+    "rows": 0,
+    "cells": 24,
+    "answer_sha256_16": "0006b835c6fe895f"
+   }
+  },
+  "oversold": {
+   "as published": {
+    "match": 0,
+    "near": 2,
+    "rows": 2,
+    "cells": 24,
+    "answer_sha256_16": "53c10fdc65f2bd22"
+   },
+   "open universe": {
+    "match": 0,
+    "near": 2,
+    "rows": 2,
+    "cells": 24,
+    "answer_sha256_16": "a25afc772121fe65"
+   }
+  },
+  "golden": {
+   "as published": {
+    "match": 0,
+    "near": 0,
+    "rows": 0,
+    "cells": 12,
+    "answer_sha256_16": "c4b1e8b9c3675352"
+   },
+   "open universe": {
+    "match": 0,
+    "near": 0,
+    "rows": 0,
+    "cells": 12,
+    "answer_sha256_16": "50aa562568c6e125"
+   }
+  },
+  "macddiv": {
+   "as published": {
+    "match": 0,
+    "near": 0,
+    "rows": 0,
+    "cells": 12,
+    "answer_sha256_16": "d6ae3ad6168eb912"
+   },
+   "open universe": {
+    "match": 1,
+    "near": 0,
+    "rows": 1,
+    "cells": 12,
+    "answer_sha256_16": "16aa0da1b347e8dc"
+   }
+  },
+  "rebound": {
+   "as published": {
+    "match": 0,
+    "near": 0,
+    "rows": 0,
+    "cells": 48,
+    "answer_sha256_16": "001a8d2428f1d234"
+   },
+   "open universe": {
+    "match": 0,
+    "near": 0,
+    "rows": 0,
+    "cells": 48,
+    "answer_sha256_16": "7bcbcfef66505966"
+   }
+  },
+  "squeeze": {
+   "as published": {
+    "match": 0,
+    "near": 1,
+    "rows": 1,
+    "cells": 24,
+    "answer_sha256_16": "74ad910b21ff9a13"
+   },
+   "open universe": {
+    "match": 0,
+    "near": 1,
+    "rows": 1,
+    "cells": 24,
+    "answer_sha256_16": "eb18b960a0dc2ad9"
+   }
+  },
+  "stflip": {
+   "as published": {
+    "match": 0,
+    "near": 5,
+    "rows": 5,
+    "cells": 24,
+    "answer_sha256_16": "8d4c6a5db3c574f8"
+   },
+   "open universe": {
+    "match": 0,
+    "near": 6,
+    "rows": 6,
+    "cells": 24,
+    "answer_sha256_16": "aa3a4aa5fb20d2b3"
+   }
+  },
+  "minervini": {
+   "as published": {
+    "match": 0,
+    "near": 0,
+    "rows": 0,
+    "cells": 108,
+    "answer_sha256_16": "0cedd9dcbc8278fd"
+   },
+   "open universe": {
+    "match": 0,
+    "near": 0,
+    "rows": 0,
+    "cells": 108,
+    "answer_sha256_16": "cb17a2fad6fd6fba"
+   }
+  },
+  "ichi": {
+   "as published": {
+    "refused": "METRIC_UNAVAILABLE"
+   },
+   "open universe": {
+    "refused": "METRIC_UNAVAILABLE"
+   }
+  },
+  "bigacc": {
+   "as published": {
+    "match": 0,
+    "near": 4,
+    "rows": 4,
+    "cells": 24,
+    "answer_sha256_16": "d0ceffd3b690dacd"
+   },
+   "open universe": {
+    "match": 0,
+    "near": 4,
+    "rows": 4,
+    "cells": 24,
+    "answer_sha256_16": "9f63e97b5066ad65"
+   }
+  },
+  "fstreak": {
+   "as published": {
+    "match": 0,
+    "near": 0,
+    "rows": 0,
+    "cells": 24,
+    "answer_sha256_16": "7669f58ab18fd5f4"
+   },
+   "open universe": {
+    "match": 0,
+    "near": 1,
+    "rows": 1,
+    "cells": 24,
+    "answer_sha256_16": "64270242d7d6bb39"
+   }
+  },
+  "silent": {
+   "as published": {
+    "match": 0,
+    "near": 1,
+    "rows": 1,
+    "cells": 24,
+    "answer_sha256_16": "a38bd3a7b9de442f"
+   },
+   "open universe": {
+    "match": 0,
+    "near": 2,
+    "rows": 2,
+    "cells": 24,
+    "answer_sha256_16": "3d53358f4bf0885b"
+   }
+  },
+  "freq": {
+   "as published": {
+    "match": 0,
+    "near": 1,
+    "rows": 1,
+    "cells": 24,
+    "answer_sha256_16": "9e424822369da9a4"
+   },
+   "open universe": {
+    "match": 0,
+    "near": 1,
+    "rows": 1,
+    "cells": 24,
+    "answer_sha256_16": "2ea6de84dbe7b6c3"
+   }
+  },
+  "bavg": {
+   "as published": {
+    "match": 0,
+    "near": 1,
+    "rows": 1,
+    "cells": 24,
+    "answer_sha256_16": "c1630e1f9e5888ee"
+   },
+   "open universe": {
+    "match": 0,
+    "near": 2,
+    "rows": 2,
+    "cells": 24,
+    "answer_sha256_16": "51a794af0072e748"
+   }
+  },
+  "follow": {
+   "as published": {
+    "match": 1,
+    "near": 5,
+    "rows": 6,
+    "cells": 24,
+    "answer_sha256_16": "21dd575582865121"
+   },
+   "open universe": {
+    "match": 1,
+    "near": 5,
+    "rows": 6,
+    "cells": 24,
+    "answer_sha256_16": "aee856fb26567e31"
+   }
+  },
+  "graham": {
+   "as published": {
+    "refused": "METRIC_UNAVAILABLE"
+   },
+   "open universe": {
+    "refused": "METRIC_UNAVAILABLE"
+   }
+  },
+  "piotroski": {
+   "as published": {
+    "refused": "METRIC_UNAVAILABLE"
+   },
+   "open universe": {
+    "refused": "METRIC_UNAVAILABLE"
+   }
+  },
+  "magic": {
+   "as published": {
+    "refused": "METRIC_UNAVAILABLE"
+   },
+   "open universe": {
+    "refused": "METRIC_UNAVAILABLE"
+   }
+  },
+  "quality": {
+   "as published": {
+    "refused": "METRIC_UNAVAILABLE"
+   },
+   "open universe": {
+    "refused": "METRIC_UNAVAILABLE"
+   }
+  },
+  "dividend": {
+   "as published": {
+    "refused": "METRIC_UNAVAILABLE"
+   },
+   "open universe": {
+    "refused": "METRIC_UNAVAILABLE"
+   }
+  },
+  "garp": {
+   "as published": {
+    "refused": "METRIC_UNAVAILABLE"
+   },
+   "open universe": {
+    "refused": "METRIC_UNAVAILABLE"
+   }
+  },
+  "deep": {
+   "as published": {
+    "refused": "METRIC_UNAVAILABLE"
+   },
+   "open universe": {
+    "refused": "METRIC_UNAVAILABLE"
+   }
+  },
+  "bank": {
+   "as published": {
+    "refused": "INVALID_CONDITION"
+   },
+   "open universe": {
+    "refused": "INVALID_CONDITION"
+   }
+  },
+  "canslim": {
+   "as published": {
+    "refused": "METRIC_UNAVAILABLE"
+   },
+   "open universe": {
+    "refused": "METRIC_UNAVAILABLE"
+   }
+  },
+  "qflow": {
+   "as published": {
+    "refused": "METRIC_UNAVAILABLE"
+   },
+   "open universe": {
+    "refused": "METRIC_UNAVAILABLE"
+   }
+  },
+  "vacc": {
+   "as published": {
+    "refused": "METRIC_UNAVAILABLE"
+   },
+   "open universe": {
+    "refused": "METRIC_UNAVAILABLE"
+   }
+  }
+ }
+}
