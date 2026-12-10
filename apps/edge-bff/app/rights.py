@@ -34,10 +34,20 @@ def refuse_context(body):
 def catalog_for(catalog, rights, principal=None):
     """The worker's catalog as a session sees it: an entry marked access 'admin' only with its right, and (3f, ERRORS
     M520) a lab Flow indicator only for a principal that holds it (catalog.tab_list, the rule of /api/v1/catalog: an id
-    the release file does not list is lab; without a principal none is held)."""
-    from .catalog import tab_list                      # catalog.py does not import this module
-    if not isinstance(catalog, dict) or not isinstance(catalog.get('flow_indicators'), list):
+    the release file does not list is lab; without a principal none is held), and (EXEC-MULTI-TIMEFRAME F4) only the
+    intraday timeframes the Backtest worker accepts from the principal (catalog.timeframes_kept)."""
+    from .catalog import tab_list, timeframes_kept     # neither module imports this one
+    from .allow import NOTHING, allow_of
+    if not isinstance(catalog, dict):
         return catalog
-    keep, _ = tab_list(principal, catalog['flow_indicators'], ('flow_indicator',), lambda e: 'flow_indicator',
-                       POINT_IN_TIME in rights)
-    return {**catalog, 'flow_indicators': keep}
+    out = catalog
+    if isinstance(catalog.get('flow_indicators'), list):
+        keep, _ = tab_list(principal, catalog['flow_indicators'], ('flow_indicator',), lambda e: 'flow_indicator',
+                           POINT_IN_TIME in rights)
+        out = {**out, 'flow_indicators': keep}
+    # EXEC-MULTI-TIMEFRAME F4: the intraday timeframes the worker accepts from this principal (its allow for the kind
+    # 'timeframe'; none without a principal), a held-back one marked with its stage
+    if isinstance(catalog.get('timeframes'), list):
+        allowed = (allow_of(principal, 'backtest') if principal is not None else NOTHING['allow'])['timeframe']
+        out = {**out, 'timeframes': timeframes_kept(catalog['timeframes'], allowed)[0]}
+    return out

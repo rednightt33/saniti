@@ -676,6 +676,14 @@ catalog-only change reaches the browser through `X-Edge-Entitlements`.
     The admin rights are beta-only, so on the live site nobody has it.
   - A kept lab entry carries `release: 'lab'`. A preset that reads an entry left out is left out too (an entry with an
     id on the wire; a `ref` metric has none, and so can never be lab, section 8 "Lab code").
+  - EXEC-MULTI-TIMEFRAME F4: their `timeframes` (the intraday timeframes the publication serves; daily is no entry) keep
+    only those the worker's own allow holds for the session (`allow.allow_of(p, worker)['timeframe']`, the list the
+    worker accepts: `catalog.timeframes_kept`), so a page never offers a timeframe its worker refuses; a kept held-back
+    one carries its stage as `release`. No principal holds none (fail closed). The release file lists no timeframe
+    while all are lab: an unlisted one is lab, and the names `5m`, `1h` appear in code every principal loads (the
+    Terminal's own timeframe menu), which `tests/test_releases.py` refuses for a listed lab item; the user's release
+    lists it `released`. Test: `tests/test_3f_tab_catalogs.py`
+    `test_each_catalog_lists_only_the_timeframes_its_worker_accepts_from_the_principal`.
 
 **Front-end (no visible change).**
 - `shared/edge-session.ts`:

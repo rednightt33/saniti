@@ -56,8 +56,9 @@ def lab_one_of_each(monkeypatch):
     assert all(releases.stage_of(k, i) == 'released' for k, i in chosen.values())
     lab = set(chosen.values())
     # every other item released, whatever the repository's file holds today (a preview item there would give the live
-    # admin an allow the account lacks; check of steps 2-3, F5)
-    items = [{'kind': k, 'id': e['id'], 'stage': releases.LAB if (k, e['id']) in lab else 'released'}
+    # admin an allow the account lacks; check of steps 2-3, F5); an intraday timeframe (EXEC-MULTI-TIMEFRAME) stays lab:
+    # no plan here holds one, so a released one would again give the live admin an allow of its own
+    items = [{'kind': k, 'id': e['id'], 'stage': releases.LAB if k == 'timeframe' or (k, e['id']) in lab else 'released'}
              for k in releases.KINDS for e in releases.entries(k)]
     monkeypatch.setattr(releases, 'CURRENT', releases.Releases({
         'schema_version': 1, 'items': items, 'tabs': [{'id': t, 'stage': st} for t, st in releases.CURRENT.tabs().items()]}))
@@ -359,3 +360,59 @@ def test_the_backtest_catalog_route_gives_the_admin_the_lab_flow_indicators_and_
             assert got['admin'] == [{'id': lab_flow, 'access': 'all', 'release': 'lab'}, {'id': plain, 'access': 'all'},
                                     {'id': admin_flow(), 'access': 'admin'}], order
             assert got['paid'] == [{'id': plain, 'access': 'all'}], order
+
+
+# ---- EXEC-MULTI-TIMEFRAME F4: the intraday timeframes each catalog lists -------------------------------------------------
+@pytest.fixture
+def one_released_timeframe(monkeypatch):
+    """The repository's release file (which lists no intraday timeframe: an unlisted one is lab, releases.py) with 1h
+    released and 5m listed at lab: the catalogs then differ per principal."""
+    current = releases.CURRENT
+    items = [{'kind': k, 'id': e['id'], 'stage': e['stage']} for k in releases.KINDS for e in current.entries(k)
+             if k != 'timeframe'] + [{'kind': 'timeframe', 'id': '1h', 'stage': 'released'},
+                                     {'kind': 'timeframe', 'id': '5m', 'stage': 'lab'}]
+    monkeypatch.setattr(releases, 'CURRENT', releases.Releases({
+        'schema_version': 1, 'items': items, 'tabs': [{'id': t, 'stage': st} for t, st in current.tabs().items()]}))
+    assert releases.stage_of('timeframe', '5m') == releases.LAB and releases.stage_of('timeframe', '2h') == releases.LAB
+
+
+def test_each_catalog_lists_only_the_timeframes_its_worker_accepts_from_the_principal(settings, store,
+                                                                                    one_released_timeframe):
+    """The Screener's and the Backtest's catalogs list the intraday timeframes the publication serves (catalog
+    `timeframes`); a session sees only those its worker's allow holds (allow.allow_of, the list the worker accepts), a
+    held-back one marked with its stage: the admin '*' on the beta every one, lab marked (an unlisted one is lab); an account only the ids its
+    product's family grants (screener.timeframe for the Screener, backtest.timeframe for the Backtest); the live site's
+    admin only the released one, an account only the released one its grant names; no principal none. Self-test: the unfiltered list holds every one."""
+    from test_phase3a_gates import override
+    served = [{'timeframe': tf, 'through': '2026-12-04', 'bars_per_year': 1000, 'window_bars': 1500}
+              for tf in ('5m', '15m', '1h', '2h', '4h')] + ['not-an-entry']
+    raw = json.dumps({'timeframes': served, 'presets': []}).encode()
+    doc = Doc(key='catalog', raw=raw, gz=gzip.compress(raw), etag='"tf-etag"', price_data=None)
+    tfs = lambda data: [(e['timeframe'], e.get('release')) for e in data['timeframes']]
+    app = create_app(beta_on(settings), store, FakeOrc())
+    with TestClient(app) as c:
+        sign_in_admin(c, store)
+        admin = app.state.auth.owner_principal(settings.owner)
+        alice = paid_user(store, 'tf_alice')
+        override(store, alice['user_id'], 'screener.timeframe', json.dumps({'ids': ['1h', '5m']}))
+        p = app.state.auth.owner_principal(alice['owner_key'])
+        everything = [('5m', 'lab'), ('15m', 'lab'), ('1h', None), ('2h', 'lab'), ('4h', 'lab')]
+        assert tfs(shown_screener(app, doc, admin)) == everything
+        assert tfs(catalog_for({'timeframes': served}, rights_of(admin), admin)) == everything
+        # an account: its own product's grant only (screener.timeframe here), a lab id held by its id on the beta
+        # (allow_of sends it, marked), an unlisted one (2h) never
+        assert tfs(shown_screener(app, doc, p)) == [('5m', 'lab'), ('1h', None)]
+        assert tfs(catalog_for({'timeframes': served}, rights_of(p), p)) == []
+        assert shown_screener(app, doc, p) == shown_screener(app, doc, p)      # kept per what decides it
+    assert len(json.loads(doc.raw)['timeframes']) == 6                          # the self-test: the worker's list is whole
+    assert tfs(catalog_for({'timeframes': served}, [], None)) == []
+    assert tfs(json.loads(app.state.screeners.catalog_for(doc, [], None, None).raw)) == everything   # allow None = '*'
+    live = create_app(live_of(settings), store, FakeOrc())
+    with TestClient(live) as c:
+        sign_in_admin(c, store)
+        admin = live.state.auth.owner_principal(settings.owner)
+        released = [('1h', None)]
+        assert tfs(shown_screener(live, doc, admin)) == released
+        assert tfs(catalog_for({'timeframes': served}, rights_of(admin), admin)) == released
+        p = live.state.auth.owner_principal(alice['owner_key'])
+        assert tfs(shown_screener(live, doc, p)) == [('1h', None)]

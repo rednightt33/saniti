@@ -130,6 +130,27 @@ def tab_list(p, entries, kinds, fallback, point_in_time):
     return kept, out
 
 
+def timeframes_kept(entries, allowed):
+    """EXEC-MULTI-TIMEFRAME F4: a tab catalog's `timeframes` (the intraday timeframes its worker serves, each an object
+    with its `timeframe`; daily is no entry) as a principal sees them. An entry is kept only when `allowed` holds its
+    timeframe: '*' or a list of ids, the worker's own allow for the kind 'timeframe' (allow.allow_of), so a page never
+    offers a timeframe its worker refuses. A kept entry held back (lab or preview) carries its stage as `release`. An entry
+    without a string `timeframe` is not one and is left out. Returns the kept entries and whether any entry changed."""
+    kept, changed = [], False
+    for e in entries:
+        tf = e.get('timeframe') if isinstance(e, dict) else None
+        if not isinstance(tf, str) or not (allowed == '*' or (isinstance(allowed, list) and tf in allowed)):
+            changed = True
+            continue
+        stage = releases.stage_of('timeframe', tf)
+        if releases.held_back(stage):
+            kept.append({**e, 'release': stage})
+            changed = True
+        else:
+            kept.append(e)
+    return kept, changed
+
+
 def routes(app, auth):
     # track guest: the Terminal reads which indicators the principal holds here, so a visitor (the guest plan's
     # principal, auth.visitor) reaches it too

@@ -36,7 +36,7 @@ from . import wake
 from .principal import Principal
 from .allow import NOTHING, context_of, digest, named
 from . import releases
-from .catalog import holds_entry, holds_every, tab_hidden, tab_kind
+from .catalog import holds_entry, holds_every, tab_hidden, tab_kind, timeframes_kept
 from .rights import ADMIN_RIGHTS, POINT_IN_TIME, refuse_context, rights_of
 from .watchlist import LISTS, PER_LIST, WatchlistStore
 from .backtest import (CONTROL_TIMEOUT, PREVIEW_PAGES, Backtests, BacktestError, CallerGone, PreviewReplaced, accepts_gzip,
@@ -894,7 +894,9 @@ class Screeners:
           older worker) keeps no counts;
         - re-check R1-32: a preset `p` does not hold itself (its screener.preset grant, catalog.holds_entry) is left out;
           without `p`, a held-back (lab or preview) preset is (3f checker CAT-6). A kept held-back preset carries its
-          stage as `release`.
+          stage as `release`;
+        - EXEC-MULTI-TIMEFRAME F4: `timeframes` keeps only the intraday timeframes the session's allow holds (the list the
+          worker accepts; catalog.timeframes_kept), a held-back one marked with its stage.
         Kept per what decides the answer: the document, the entries left out and the lab ones kept, the allow, and the
         presets held (their ids, so two principals share a copy only when they hold the same presets: 3f checker CAT-4,
         on the live site the admin's grants matched those of an account without screener.preset)."""
@@ -918,10 +920,12 @@ class Screeners:
         else:
             held = frozenset(i for i in index['presets'] if holds_entry(p, PRESET_KIND, i))
         lab_presets_kept = frozenset(i for i in lab_presets if held is None or i in held)
-        if not out and not lab_kept and everything and held is None and not lab_presets_kept:
+        tf_allowed = '*' if allow is None else allow.get('timeframe', [])
+        tfs, tfs_changed = timeframes_kept(index['timeframes'], tf_allowed)
+        if not out and not lab_kept and everything and held is None and not lab_presets_kept and not tfs_changed:
             return doc
         key = (doc.etag, frozenset(out), frozenset(lab_kept.items()), None if everything else dumps(allow), held,
-               lab_presets_kept)
+               lab_presets_kept, dumps(tfs) if tfs_changed else None)
         hit = self.restricted.get(key)
         if hit is None:
             data = loads(doc.raw)
@@ -931,6 +935,8 @@ class Screeners:
                         data[name] = [({**e, 'release': lab_kept[item_key(name, e)]} if item_key(name, e) in lab_kept
                                        else e)
                                       for e in data[name] if item_key(name, e) not in out]
+            if tfs_changed and isinstance(data, dict):
+                data['timeframes'] = tfs
             if not everything and isinstance(data, dict) and isinstance(data.get('presets'), list):
                 data = {**data, 'presets': presets_held(data['presets'], allow)}
             if isinstance(data, dict) and isinstance(data.get('presets'), list):
@@ -958,7 +964,8 @@ class Screeners:
             data = loads(doc.raw)
             found = {'items': [(name, kinds, fallback, e) for name, kinds, fallback in ITEM_LISTS
                                for e in listed(data, name) if item_id(e) is not None],
-                     'presets': [item_id(x) for x in listed(data, 'presets') if item_id(x) is not None]}
+                     'presets': [item_id(x) for x in listed(data, 'presets') if item_id(x) is not None],
+                     'timeframes': listed(data, 'timeframes')}
             if len(self.restricted) > 32:
                 self.restricted.clear()
             self.restricted[key] = found
