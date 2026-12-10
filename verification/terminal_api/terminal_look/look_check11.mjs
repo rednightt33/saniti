@@ -789,6 +789,21 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
   R['cls_' + nm] = C;
   check(`FL34 settings (${nm}): a Default switch beside each classification list, its knob in the middle, the row one line, no reset button`,
     !C.reset && C.rows.length === 2 && C.rows.every(r => r.role === 'switch' && r.on === 'true' && r.track[0] === 30 && r.track[1] === 17 && Math.abs(r.knob) <= 0.5 && r.oneLine && r.inside), C);
+  /* CHK1210 (check round of 2026-12-10): a typed Flow number reads one way (A2-3, A2-4), the Style tab lists only what is
+     drawn (A2-5), Enter in a Flow number field closes the dialog as Ok (A2-2) */
+  const fld = p.locator('.idlg .idlg-row').filter({ has:p.locator('span', { hasText:/^Rolling days$/ }) }).locator('input').first();
+  const typed = async v => { await fld.fill(v); await fld.dispatchEvent('change'); return p.evaluate(() => { const r = [...document.querySelectorAll('.idlg .idlg-row')].find(x => x.querySelector('span')?.textContent === 'Rolling days');
+    return { value:r.querySelector('input').value, note:r.querySelector('.idlg-clamp')?.textContent || '' } }) };
+  const N = { word:await typed('abc'), dotted:await typed('1.000.000'), plain:await typed('30') };
+  await p.click('.idlg [data-tab="Style"]'); await p.waitForTimeout(150);
+  N.style = await p.evaluate(() => [...document.querySelectorAll('.idlg-body .idlg-row.compact .idlg-lab')].map(l => l.textContent.trim()));
+  await p.click('.idlg [data-tab="Inputs"]'); await p.waitForTimeout(150);
+  await fld.focus(); await p.keyboard.press('ArrowUp'); N.arrow = await fld.inputValue(); await p.keyboard.press('Enter'); await p.waitForTimeout(200);
+  N.closed = await p.evaluate(() => !document.querySelector('.idlg')?.offsetParent);   // closing hides the dialog
+  R['num_' + nm] = N;
+  check(`FL34 settings (${nm}): typed numbers ("abc" kept, "1.000.000" read and held to 250, "30"), the arrow key steps, Enter closes; the Style tab has no Band or SD rows while the display is Rolling`,
+    N.word.value === '20' && /not a number/.test(N.word.note) && N.dotted.value === '250' && /Set to 250/.test(N.dotted.note) && N.plain.value === '30' && !N.plain.note && N.arrow === '31' && N.closed
+      && N.style.length > 0 && !N.style.some(t => /^(Band|\+1 SD|−1 SD)$/.test(t)), N);
   await ctx.close();
 }
 console.log(JSON.stringify(R)); console.log('errs', errs); console.log(bad.length ? 'FAIL\n' + bad.join('\n') : 'PASS');

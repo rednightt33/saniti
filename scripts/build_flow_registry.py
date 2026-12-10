@@ -277,6 +277,9 @@ BAR_DEFAULT = {'FL07', 'FL04', 'FL01', 'FL02', 'FL03', 'FL06', 'FL08', 'FL32', '
                'FL37', 'FL47', 'FL46'}
 REF_LINE = BAR_DEFAULT | {'FL33', 'FL10', 'FL14', 'FL25', 'FL11', 'FL21', 'FL41', 'FL22', 'FL28', 'FL34'}
 REF_AVG_DEFAULT = {'FL14': 10}
+# CHK1210-A4-5: a reference line that took the place of an indicator's own on/off line (UD173 "A": FL14's 10-day average):
+# a layout saved with that line on opens with the reference line on that choice, its colour kept (Terminal dropStale)
+REF_REPLACES = {'FL14': {'from': 'avg', 'value': 'avg'}}
 
 
 def ref_params(fid, ps):
@@ -288,7 +291,8 @@ def ref_params(fid, ps):
     on = {'ref': ['avg', 'pctl']}
     return out + [
         {'key': 'ref', 'label': 'Reference line', 'status': 'DECIDED', 'kind': 'select',
-         'options': [['off', 'Off'], ['avg', 'Average'], ['pctl', 'Percentile']], 'default': 'off', 'terminal_only': True},
+         'options': [['off', 'Off'], ['avg', 'Average'], ['pctl', 'Percentile']], 'default': 'off', 'terminal_only': True,
+         **({'replaces': REF_REPLACES[fid]} if fid in REF_REPLACES else {})},
         {'key': 'ref_avg', 'label': 'Average of the last (sessions)', 'status': 'DECIDED', 'kind': 'int', 'default': REF_AVG_DEFAULT.get(fid, 20),
          'min': 2, 'max': 250, 'terminal_only': True, 'when': {'ref': ['avg']}},
         {'key': 'ref_pct', 'label': 'Percentile', 'status': 'DECIDED', 'kind': 'num', 'default': 90, 'min': 1, 'max': 99,
@@ -453,14 +457,15 @@ def bubble_indicators(take):
              'default': 'investor'}
     chosen = {**take('FL34', 'inst'), 'key': 'list', 'label': 'Chosen brokers', 'default': []}
     rule = {'key': 'rule', 'label': 'Show when', 'status': 'DECIDED', 'kind': 'select',
-            'options': [['relative', 'Relative: top X% of past sessions'], ['min', 'Minimum lots'], ['none', 'No threshold']], 'default': 'relative'}
+            'options': [['relative', 'Relative (top X%)'], ['min', 'Minimum lots'], ['none', 'No threshold']], 'default': 'relative'}
     return [
         {'id': 'FL57', 'name': 'Group Activity Bubbles', 'family': 'Net Flow', 'place': 'price', 'unit': 'lot', 'needs_frequency': False,
          'outputs': ['net', 'shown'],
          'tip': 'Gelembung di candle saat kelompok yang dipilih (jenis investor, broker institusi atau ritel, atau broker pilihan) '
                 'membeli atau menjual bersih dalam lot: beli bersih di bawah candle (hijau), jual bersih di atasnya (merah), makin '
                 'besar net lot makin besar gelembungnya. Muncul menurut aturan yang dipilih: relatif (net lot hari itu termasuk X% '
-                'terbesar dari N sesi sebelumnya, tanpa melihat hari sesudahnya), minimal lot, atau setiap hari tanpa ambang. '
+                'terbesar dari N candle sebelumnya yang punya data; di chart mingguan atau bulanan N dihitung dalam minggu atau '
+                'bulan, tanpa melihat hari sesudahnya), minimal lot, atau setiap hari tanpa ambang. '
                 'Gaya Column mewarnai kolom candle itu sebagai ganti gelembung.',
          'params': [take('FL34', 'boards'), {**take('FL34', 'investors'), 'default': ['Foreign']}, group,
                     take('FL34', 'inst'), take('FL34', 'retail'), chosen,
@@ -468,7 +473,7 @@ def bubble_indicators(take):
                     {**take('FL34', 'reset'), 'when': {'group': ['inst', 'retail']}}, rule,
                     {'key': 'top_pct', 'label': 'Top X% (largest net)', 'status': 'PROPOSED', 'kind': 'num', 'default': 20, 'min': 1, 'max': 100,
                      'when': {'rule': ['relative']}},
-                    {'key': 'lookback', 'label': 'Past sessions (N)', 'status': 'PROPOSED', 'kind': 'int', 'default': 120, 'min': 10, 'max': 250,
+                    {'key': 'lookback', 'label': 'Past candles (N)', 'status': 'PROPOSED', 'kind': 'int', 'default': 120, 'min': 10, 'max': 250,
                      'when': {'rule': ['relative']}},
                     {'key': 'min_lots', 'label': 'Minimum net lots', 'status': 'PROPOSED', 'kind': 'num', 'default': 100000, 'min': 0,
                      'when': {'rule': ['min']}},

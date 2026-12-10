@@ -2949,7 +2949,11 @@
       ]
      ],
      "default": "off",
-     "terminal_only": true
+     "terminal_only": true,
+     "replaces": {
+      "from": "avg",
+      "value": "avg"
+     }
     },
     {
      "key": "ref_avg",
@@ -8934,7 +8938,7 @@
     "net",
     "shown"
    ],
-   "tip": "Gelembung di candle saat kelompok yang dipilih (jenis investor, broker institusi atau ritel, atau broker pilihan) membeli atau menjual bersih dalam lot: beli bersih di bawah candle (hijau), jual bersih di atasnya (merah), makin besar net lot makin besar gelembungnya. Muncul menurut aturan yang dipilih: relatif (net lot hari itu termasuk X% terbesar dari N sesi sebelumnya, tanpa melihat hari sesudahnya), minimal lot, atau setiap hari tanpa ambang. Gaya Column mewarnai kolom candle itu sebagai ganti gelembung.",
+   "tip": "Gelembung di candle saat kelompok yang dipilih (jenis investor, broker institusi atau ritel, atau broker pilihan) membeli atau menjual bersih dalam lot: beli bersih di bawah candle (hijau), jual bersih di atasnya (merah), makin besar net lot makin besar gelembungnya. Muncul menurut aturan yang dipilih: relatif (net lot hari itu termasuk X% terbesar dari N candle sebelumnya yang punya data; di chart mingguan atau bulanan N dihitung dalam minggu atau bulan, tanpa melihat hari sesudahnya), minimal lot, atau setiap hari tanpa ambang. Gaya Column mewarnai kolom candle itu sebagai ganti gelembung.",
    "params": [
     {
      "key": "boards",
@@ -9029,7 +9033,7 @@
      "options": [
       [
        "relative",
-       "Relative: top X% of past sessions"
+       "Relative (top X%)"
       ],
       [
        "min",
@@ -9058,7 +9062,7 @@
     },
     {
      "key": "lookback",
-     "label": "Past sessions (N)",
+     "label": "Past candles (N)",
      "status": "PROPOSED",
      "kind": "int",
      "default": 120,

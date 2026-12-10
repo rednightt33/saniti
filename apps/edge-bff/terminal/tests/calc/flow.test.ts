@@ -246,6 +246,10 @@ describe('Broker Inventory and the classification lists', () => {
     // a value inside its band: index 2 (positive) or 3 (negative)
     expect(pastBand([1, 2, 3, 2], 3).band[3]).toBe(2);
     expect(pastBand([-1, -2, -3, -2], 3).band[3]).toBe(3);
+    // CHK1210-A2-7: a constant series sits inside its zero-width band (float sums of 0.1 are not exact)
+    expect(pastBand(Array(4).fill(0.1), 3).band[3]).toBe(2);
+    expect(pastBand(Array(121).fill(3.3), 120).band[120]).toBe(2);
+    expect(pastBand(Array(121).fill(-0.3), 120).band[120]).toBe(3);
     // look-ahead: changing a later value never moves an earlier band
     const y = x.slice(); y[9] = 1000;
     expect(pastBand(y, 3).upper.slice(0, 10)).toEqual(b.upper.slice(0, 10));

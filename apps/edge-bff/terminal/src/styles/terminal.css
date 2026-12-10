@@ -1946,3 +1946,8 @@ html.edge-rail .workspace.left-collapsed .side.left{visibility:hidden;overflow:h
 .idlg-clslab{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
 .idlg-clsrow .idlg-fl{flex:0 1 150px;min-width:96px}
 .idlg-clsrow .idlg-fl .fl-btn{width:100%}
+.ir-win.narrow{grid-template-columns:1fr}
+.ir-t tr[data-b]:focus-visible td{background:var(--hover);outline:none}
+.ir-t tr[data-b]:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+/* CHK1210-A2-8: the list buttons as wide as every other control, on one edge */
+.idlg-clsrow .idlg-fl{flex:0 0 128px;width:128px}

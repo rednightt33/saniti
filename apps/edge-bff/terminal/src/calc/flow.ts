@@ -438,7 +438,9 @@ export function pastBand(x: Series, n: number): { upper: Series; lower: Series; 
       for (let k = t - n; k < t; k++) { const v = x[k] as number; s += v; q += v * v }
       const m = s / n, sd = Math.sqrt(Math.max(0, q / n - m * m)), v = x[t];
       upper[t] = m + sd; lower[t] = m - sd;
-      if (v !== null) band[t] = (v > m + sd || v < m - sd ? 0 : 2) + (v >= 0 ? 0 : 1);
+      /* CHK1210-A2-7: a tolerance of the float sums (a constant series is inside its zero-width band, not outside) */
+      const eps = 1e-9 * Math.max(1, Math.abs(m));
+      if (v !== null) band[t] = (v > m + sd + eps || v < m - sd - eps ? 0 : 2) + (v >= 0 ? 0 : 1);
     }
     run = x[t] === null ? 0 : run + 1;
   }

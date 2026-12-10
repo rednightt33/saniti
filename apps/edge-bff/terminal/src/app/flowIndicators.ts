@@ -5,7 +5,7 @@
    (ctx.flowRows). Rules of the spreadsheet that need the chart: the default anchor and Broker Inventory's start are the
    first visible candle; "days" are the chart's candles (user 2026-10-30: "2-3 OK"). */
 import { A_MARK } from './autoMark';
-import { REF_SKIP, addRefLines, refOf } from '../data/refLine';
+import { REF_SKIP, addRefLines, mixPalettes, refOutputs } from '../data/refLine';
 import { boardIndex, classBrokers, computeFlow, defaultInventoryBrokers, fdParts, investorIndex, loadersTable, type FlowContext, type FlowRows, type InsiderRow, type LoaderRow } from '../calc/flow';
 import { FD_QUADRANTS } from '../data/brokerAgg';
 import { fdPct } from './fdMap';
@@ -472,13 +472,13 @@ export function initFlowIndicators(ctx: Ctx) {
         /* UD172 (the user 2026-12-10, R8 on FL34): the band of the value's own earlier days, drawn while Display is "STD band";
            `band` only colours the bars (solid outside the band, faded inside) */
         : k === 'upper' || k === 'lower' ? { k, label:k === 'upper' ? '+1 SD' : '−1 SD', r:'line', role:'numeric_line', vis:true, w:1, rule:'', cond:'', colors:['#8f8f8f'], lineStyle:'Dashed', hidden:(p ? p.display : byKey.display?.default) !== 'std' }
-        : k === 'band' ? { k, label:'Band', r:kind, role:'internal_state_not_plot', vis:false, w:1, rule:'', cond:'' }
+        : k === 'band' ? { k, label:'Band', r:'state', role:'internal_state_not_plot', vis:false, w:1, rule:'', cond:'' }   // CHK1210-A2-5: never drawn
         : k === 'change'
         /* EXEC-TERMINAL-IND-EDIT (FL34 to-do 17, FL11 U2): the change line is a line on its own scale (left), in points */
         ? { k, label:'Change', r:'line', role:'numeric_line', vis:true, w:2, rule:'', cond:'', scale:'left', fmt:spec.points, fk:'pt', minMove:.01 }
         /* re-test F8: beside a change line the level is "Level", not the title again */
         : { k, label:k === 'buy' ? 'Buy' : k === 'sell' ? 'Sell' : r.outputs.includes('change') ? 'Level' : r.name.split(' · ').pop()!, r:kind, role:'numeric_line', vis:true, w:2, rule:'', cond:'',
-            ...(k === 'value' && r.outputs.includes('band') && (p ? p.display : byKey.display?.default) === 'std' ? { palette:BAND_PALETTE, paletteFrom:'band', paletteLabels:['Positive', 'Negative'] } : {}),
+            ...(k === 'value' && r.outputs.includes('band') && (p ? p.display : byKey.display?.default) === 'std' ? { palette:BAND_PALETTE, paletteFrom:'band', paletteLabels:['Positive', 'Negative'], bandFade:true } : {}),
             /* U3: a share minus the even share reads in points; U6: a count of brokers; U1: a z-score */
             ...(p && p.even ? { fmt:spec.points, fk:'pt', minMove:.01 } : p && p.measure === 'count' ? { fmt:(v: number) => spec.num(v, 0), fk:'count', minMove:1 }
               : p && p.stat === 'z' ? { fmt:(v: number) => spec.smart(v, 2), fk:'z', minMove:.01 } : p && p.stat === 'pct' && r.unit === '%' ? { fmt:spec.indicator, fk:'pctile', minMove:.01 }
@@ -486,33 +486,12 @@ export function initFlowIndicators(ctx: Ctx) {
               /* agent 5 F8: a change or a distance in percent carries its sign ("+7.9%"), as the names say */
               : r.unit === '%' && /(Change|Distance) %/.test(r.name) ? { fmt:spec.pctChange, fk:'pctchg' } : {}) });
     };
-    /* UD173 (the user 2026-12-10, a table of 28 indicators, Bar and Average): a listed indicator's own series as bars take
-       the colour their line has (`lineInk`, the second colour the contrast); a Sell bar points down (`mirror`: "kalau
-       batangnya sel, dibuat saja turun ke bawah"), its figures still positive; the reference line chosen (data/refLine.ts)
-       beside each series, and with the contrast on, the bars above it in the contrast colour, or a line orange above it and
-       grey below ("kalau diatas maka orange, tapi kalau dibawah jadi grey saja"). FL34's STD band colours first. */
+    /* UD173 (the user 2026-12-10, a table of 28 indicators, Bar and Average): bars in their line's colour, a Sell bar down,
+       the reference line and its contrast (data/refLine.ts refOutputs) */
     const refKeys = byKey.ref ? r.outputs.filter(k => !REF_SKIP.has(k)) : [];
     const paramDefaults = Object.fromEntries(r.params.map(q => [q.key, q.default]));
-    const withRef = (list: any[], p?: any) => {
-      if (!refKeys.length) return list;
-      const cur = p ?? paramDefaults, c = refOf(cur), contrast = !!c && !!cur.ref_color;
-      const ink = !!(r as any).bar_ink, bars = ink && list.some(o => refKeys.includes(o.k) && o.r === 'histogram'), mirrorSell = bars && refKeys.includes('sell');
-      const out = list.map(o => {
-        if (!refKeys.includes(o.k)) return o;
-        const hist = o.r === 'histogram', x: any = { ...o, ...(hist && ink ? { lineInk:true } : {}), ...(hist && o.k === 'sell' && mirrorSell ? { mirror:true } : {}) };
-        /* the contrast: Bar Y bars in their line's colour, orange above (the Style tab's two colours); a bar indicator left
-           as is (Bar N) keeps its green and red, orange above; a line orange above and grey below */
-        if (contrast && !x.paletteFrom) Object.assign(x, { paletteFrom:o.k + '_hit', ...(hist && ink ? { palette:['#000000', '#ffa500'], paletteLabels:['Bars', 'Above the line'] }
-          : hist ? { palette:['', '#ffa500'], paletteFixed:true } : { palette:['#8f8f8f', '#ffa500'] }) });
-        return x;
-      });
-      const word = !c ? 'Reference' : c.kind === 'avg' ? `Average ${c.n}` : `Percentile ${c.q} (${c.n})`;
-      for (const k of refKeys) out.push({ k:k + '_ref', refOf:k, label:refKeys.length > 1 ? `${word} ${k}` : word, r:'line', role:'numeric_line', vis:true, w:1, rule:'', cond:'', hidden:!c,
-        ...(k === 'sell' && mirrorSell ? { mirror:true } : {}) }, { k:k + '_hit', label:'Above the line', r:'state', role:'internal_state_not_plot', vis:false, w:1, rule:'', cond:'' });
-      /* a pane with a Sell bar down reads its axis without a sign: each figure is a size */
-      if (mirrorSell) out.forEach(o => { if (o.r !== 'state' && !o.fmt && o.scale !== 'left') Object.assign(o, { fmt:(v: number) => F.fmt(Math.abs(v)) }) });
-      return out;
-    };
+    /* the outputs with the reference line, its contrast and the Sell bar down (data/refLine.ts refOutputs) */
+    const withRef = (list: any[], p?: any) => refOutputs(list, { refKeys, p:p ?? paramDefaults, ink:!!(r as any).bar_ink, fmt:F.fmt });
     /* on an index: the indicator's own note, else (a Lot choice offered on a stock) that Lot is not offered here */
     const hasLot = r.params.some(q => q.kind === 'select' && (q.options || []).some(o => o[0] === 'lot'));
     const note0 = ctx.M.index ? INDEX_NOTE[r.id] || (hasLot ? ' Pada indeks (IHSG) tanpa pilihan Lot: lot berbagai saham tidak bisa dijumlahkan.' : '') : '';
@@ -553,7 +532,7 @@ export function initFlowIndicators(ctx: Ctx) {
       const when = (q as any).when as Record<string, string[]> | undefined;
       const base: any = { key:q.key, label:relabel(q.label), hint:[q.status === 'PROPOSED' ? 'Proposed default' : '', rule ?? ''].filter(Boolean).join(' ') || undefined,
         ...(when ? { when:(p: any) => Object.entries(when).every(([k, vs]) => vs.includes(String(p[k] ?? byKey[k]?.default))) } : {}),
-        ...(/(^|_)(top|rank|ranking)$/.test(q.key) ? topnOnly(q.key) : {}) };
+        ...(/(^|_)(top|rank|ranking)$/.test(q.key) ? topnOnly(q.key) : {}), ...((q as any).replaces ? { replaces:(q as any).replaces } : {}) };
       switch (q.kind) {
         case 'select': { const os = optionsOf(q), def = os.some(o => o[0] === q.default) ? q.default : os[0]?.[0];
           return { ...base, kind:'select', options:os.map(o => o[0]), allOptions:(q.options || []).map(o => o[0]), labels:Object.fromEntries(os.map(o => [o[0], o[1]])), def } }
@@ -670,7 +649,10 @@ export function initFlowIndicators(ctx: Ctx) {
           const pre = filterPrefix(p), w = Math.max(1, Number(p.window) || 1);
           if (pre) for (const k of Object.keys(o)) if (Array.isArray(o[k])) o[k] = o[k].map((v: any, t: number) => v !== null && pre[t + 1] - pre[Math.max(0, t - w + 1)] === 0 ? null : v);
         }
-        if (refKeys.length) addRefLines(o, p, refKeys);        // UD173: the reference line and the candles above it
+        if (refKeys.length) {
+          addRefLines(o, p, refKeys);        // UD173: the reference line and the candles above it
+          mixPalettes(o, withRef(outs(plotDefault, p), p));   // CHK1210-A4-1: a contrast laid over a palette (FL34's STD band)
+        }
         if (r.id !== 'FL23' && !brokerLines) return o;
         const codes = Object.keys(o).filter(k => k !== 'total').slice(0, lineSlots.length), slots: any = { _labels:codes, ...(added.length ? { _auto:added } : {}), ...(keptL.length ? { _kept:keptL } : {}) };
         if (byKey.end) slots._box = loadersTable(context(), q);

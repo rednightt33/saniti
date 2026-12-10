@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "screener_registry_version": "29a95e63e3554244",
+  "screener_registry_version": "d8fc731d16bf1919",
   "registry_version": "59aa2d072cf43d75",
   "generated_by": "apps/edge-bff/screener/scripts/build-screener-registry.mjs",
   "sources": [
@@ -37,7 +37,7 @@
     {
       "role": "flow_registry",
       "file": "apps/edge-bff/terminal/src/data/flowRegistry.json",
-      "sha256": "9fa46952d02882a868e0a0ff6472e5b597c296232f868de0a935b839ca1635fa"
+      "sha256": "ffed06b68266e02dc52b44d7ce664bbcea8090f54f3c20366f839da251f99968"
     },
     {
       "role": "flow_kinds",
@@ -47,7 +47,7 @@
     {
       "role": "flow_calc",
       "file": "apps/edge-bff/terminal/src/calc/flow.ts",
-      "sha256": "35dd32bf38da4f4a0eb3607cd042ada96fb1745c8e8cf51c1fbf66995dbdbb12"
+      "sha256": "ee23f96c761cb611195482d616aadacc1a9c0489737e093cd1c7faa1658f6342"
     },
     {
       "role": "flow_probe",
@@ -25077,7 +25077,7 @@
       "family": "Net Flow",
       "unit": "lot",
       "place": "price",
-      "tip": "Gelembung di candle saat kelompok yang dipilih (jenis investor, broker institusi atau ritel, atau broker pilihan) membeli atau menjual bersih dalam lot: beli bersih di bawah candle (hijau), jual bersih di atasnya (merah), makin besar net lot makin besar gelembungnya. Muncul menurut aturan yang dipilih: relatif (net lot hari itu termasuk X% terbesar dari N sesi sebelumnya, tanpa melihat hari sesudahnya), minimal lot, atau setiap hari tanpa ambang. Gaya Column mewarnai kolom candle itu sebagai ganti gelembung.",
+      "tip": "Gelembung di candle saat kelompok yang dipilih (jenis investor, broker institusi atau ritel, atau broker pilihan) membeli atau menjual bersih dalam lot: beli bersih di bawah candle (hijau), jual bersih di atasnya (merah), makin besar net lot makin besar gelembungnya. Muncul menurut aturan yang dipilih: relatif (net lot hari itu termasuk X% terbesar dari N candle sebelumnya yang punya data; di chart mingguan atau bulanan N dihitung dalam minggu atau bulan, tanpa melihat hari sesudahnya), minimal lot, atau setiap hari tanpa ambang. Gaya Column mewarnai kolom candle itu sebagai ganti gelembung.",
       "needs_frequency": false,
       "outputs": [
         {
@@ -25203,7 +25203,7 @@
           "options": [
             [
               "relative",
-              "Relative: top X% of past sessions"
+              "Relative (top X%)"
             ],
             [
               "min",
@@ -25234,7 +25234,7 @@
         },
         {
           "key": "lookback",
-          "label": "Past sessions (N)",
+          "label": "Past candles (N)",
           "status": "PROPOSED",
           "kind": "int",
           "default": 120,

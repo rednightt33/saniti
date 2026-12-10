@@ -33,9 +33,14 @@ describe('FL57 Group Activity Bubbles', () => {
   it('the rules: none, a minimum of lots, relative to the N candles before', () => {
     expect(computeFlow('FL57', ROWS, BASE).shown).toEqual([1, 1, null, 0]);
     expect(computeFlow('FL57', ROWS, { ...BASE, rule:'min', min_lots:30 }).shown).toEqual([1, 0, null, 0]);
-    // relative, N = 2, top 50%: |net| at or above the median rank of the 2 candles before
+    // relative, N = 2, top 50%: |net| at or above the median rank of the 2 earlier candles WITH a value (CHK1210-A3-7: the
+    // candle without broker rows at t = 5 is skipped, not a restart: t = 6 reads 30 and 4)
     const x = [10, -20, 5, 30, -4, null, 1, 2, 9];
-    expect(bubbleShown(x, 'relative', 50, 2, 0)).toEqual([null, null, 0, 1, 0, null, null, null, 1]);
+    expect(bubbleShown(x, 'relative', 50, 2, 0)).toEqual([null, null, 0, 1, 0, null, 0, 0, 1]);
+    // CHK1210-A3-3: the rank in whole numbers: top 30% of 90 earlier values passes the 27 largest, not 28 (the float
+    // product (1 - 0.3) * 90 = 62.99999 fell one rank short)
+    const z = [...Array(90).keys()].map(k => k + 1).concat([63, 64]);
+    expect(bubbleShown(z, 'relative', 30, 90, 0).slice(90)).toEqual([0, 1]);
     // top 100% shows every non-zero candle that has N before it; a 0 is never shown
     expect(bubbleShown([1, 2, 0, 3], 'relative', 100, 2, 0)).toEqual([null, null, 0, 1]);
     // look-ahead: a later value never changes an earlier decision

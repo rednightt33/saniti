@@ -79,15 +79,26 @@ export function initInstRetail(ctx: Ctx) {
     : ctx.brokerFailed ? 'Broker data could not be loaded.' : !ctx.flowRows || !classes ? 'Loading broker data…'
     : !Object.values(classes).some(v => v === INST || v === RETAIL) ? 'The broker classification is not available.' : null;
   const view = (): [number, number] => visibleBars(ctx.chart.timeScale().getVisibleLogicalRange(), ctx.N);
+  /* CHK1210-A1-3: FL34 counts candles: on a weekly or monthly chart its windows are weeks or months, and a candle's date at
+     the right is its last session (ctx.endDates), as the other panels write it */
+  const U = M.tf === 'W' ? 'W' : M.tf === 'M' ? 'M' : 'D', UNITS = U === 'W' ? 'weeks' : U === 'M' ? 'months' : 'sessions', ROLL = U === 'W' ? 'Rolling weeks' : U === 'M' ? 'Rolling months' : 'Rolling days';
+  const endDay = (i: number) => dayText(String(ctx.endDates?.[i] || ctx.dates[i]));
+  /* CHK1210-A1-6: a value shown as 0.0% is neither side */
+  const lead = (v: number, long = true) => +v.toFixed(1) === 0 ? 'Balanced' : v > 0 ? (long ? 'Institutional brokers lead' : 'Institutional lead') : (long ? 'Retail brokers lead' : 'Retail lead');
+  const cls1 = (v: number) => cls(+v.toFixed(1));
+  /* CHK1210-A1-5: a choice redrawn keeps the keyboard focus on the same control */
+  const refocus = (root: HTMLElement, sel: string | null) => { if (sel) (root.querySelector(sel) as HTMLElement | null)?.focus() };
+  const focusSel = (el: Element | null) => { const b = el as HTMLElement | null; if (!b || !b.dataset?.k) return null;
+    return b.tagName === 'SELECT' ? `select[data-k="${b.dataset.k}"]` : `button[data-k="${b.dataset.k}"][data-v="${b.dataset.v}"]` };
 
   /* ---- the section: FL34 rolling over the candles in view ---- */
   function drawSection() {
     const msg = why();
     /* the user 2026-12-10: "ini filter mesti di tambah label, otherwise user gak tau ini adalah rolling days": each choice
        named on its row */
-    const ctl = `<div class="rp-ctl ir-ctl"><span class="ir-lab">Rolling days</span>${seg('w', String(st.w), WINDOWS.map(n => [String(n), `${n}D`] as [string, string]), 'Rolling days')}</div>`
+    const ctl = `<div class="rp-ctl ir-ctl"><span class="ir-lab">${ROLL}</span>${seg('w', String(st.w), WINDOWS.map(n => [String(n), `${n}${U}`] as [string, string]), ROLL)}</div>`
       + `<div class="rp-ctl ir-ctl"><span class="ir-lab">Display</span>${seg('view', st.view, [['rolling', 'Rolling'], ['std', 'STD band']], 'Display')}</div>`;
-    ($('irHint') as HTMLElement).textContent = `FL34 · ${st.w}D${st.view === 'std' ? ' · STD' : ''}`;
+    ($('irHint') as HTMLElement).textContent = `FL34 · ${st.w}${U}${st.view === 'std' ? ' · STD' : ''}`;
     if (msg) { body!.innerHTML = ctl + `<div class="rp-empty">${msg}</div>`; wireSection(); return }
     const o = fl34({ window:st.w })!, v = o.value, [a0, b] = view(), a = Math.max(0, a0);
     const idx: number[] = []; for (let i = a; i <= b; i++) idx.push(i);
@@ -105,30 +116,32 @@ export function initInstRetail(ctx: Ctx) {
     const bandLines = std ? `<path d="${line(up)}" fill="none" stroke="#8f8f8f" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/><path d="${line(lo)}" fill="none" stroke="#8f8f8f" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>` : '';
     const hits = idx.map((i, k) => { const x = vals[k]; if (x === null) return '';
       const extra = std && up[i] !== null ? `<br>Band ${pctText(lo[i] as number)} to ${pctText(up[i] as number)}${band[i] !== null && band[i]! < 2 ? ' · outside' : ''}` : '';
-      return `<rect class="hit" x="${(k * bw).toFixed(2)}" y="0" width="${bw.toFixed(2)}" height="${H}" data-tip="${dayText(ctx.dates[i] as any)}|FL34 ${st.w}D ${pctText(x)}${extra}"></rect>` }).join('');
+      return `<rect class="hit" x="${(k * bw).toFixed(2)}" y="0" width="${bw.toFixed(2)}" height="${H}" data-tip="${endDay(i)}|FL34 ${st.w}${U} ${pctText(x)}${extra}"></rect>` }).join('');
     const sdNote = std && up[li] !== null ? (() => { const mid = ((up[li] as number) + (lo[li] as number)) / 2, sd = ((up[li] as number) - (lo[li] as number)) / 2; if (!(sd > 0)) return ''; const z = +((lv - mid) / sd).toFixed(1); return ` · ${z < 0 ? '−' : z > 0 ? '+' : ''}${Math.abs(z).toFixed(1)} SD from its mean` })() : '';
-    body!.innerHTML = ctl + `<div class="ir-now"><b class="${cls(lv)}">${pctText(lv)}</b><span>${lv >= 0 ? 'Institutional brokers lead' : 'Retail brokers lead'}${sdNote}</span></div>
+    /* CHK1210-A1-4: the headline names its candle (the last in view with broker data, which may be before the axis' end) */
+    body!.innerHTML = ctl + `<div class="ir-now"><b class="${cls1(lv)}">${pctText(lv)}</b><span>${lead(lv)} · ${endDay(li)}${sdNote}</span></div>
       <div class="rp-invwrap"><span class="rp-ymax">${pctText(m)}</span><span class="rp-ymin">${pctText(-m)}</span>
-        <svg class="rp-inv ir-hist" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="height:${H}px" role="img" aria-label="FL34 ${st.w}-day rolling, ${idx.length} candles in view">
+        <svg class="rp-inv ir-hist" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="height:${H}px" role="img" aria-label="FL34 ${st.w}${U} rolling, ${idx.length} candles in view">
           <line x1="0" x2="${W}" y1="${z}" y2="${z}" stroke="#d4d4d4" vector-effect="non-scaling-stroke"/>${bars}${bandLines}${hits}</svg></div>
-      <div class="axis"><span class="l">${dayText(ctx.dates[a] as any)}</span><span class="r">${dayText(ctx.dates[b] as any)}</span></div>
-      <div class="rp-sub"><span>${std ? `Band: mean ± 1 SD of the ${SD_LEN} sessions before each day; solid bars are outside it` : '(Institutional net − retail net) ÷ buy value of all brokers'}</span></div>`;
+      <div class="axis"><span class="l">${dayText(ctx.dates[a] as any)}</span><span class="r">${endDay(b)}</span></div>
+      <div class="rp-sub"><span>${std ? `Band: mean ± 1 SD of the ${SD_LEN} ${UNITS} before each candle; solid bars are outside it` : '(Institutional net − retail net) ÷ buy value of all brokers'}</span></div>`;
     wireSection();
   }
   function wireSection() {
     body!.querySelectorAll('button[data-k]').forEach((b: any) => b.onclick = () => {
       if (b.dataset.k === 'w') { st.w = +b.dataset.v; store.set('ml.ir.w', String(st.w)) } else { st.view = b.dataset.v; store.set('ml.ir.view', st.view) }
-      drawSection();
+      const f = document.activeElement === b ? focusSel(b) : null; drawSection(); refocus(body!, f);
     });
   }
 
   /* ---- the window (W1) ---- */
-  const PERIODS: [string, string][] = [['20', '20D'], ['60', '60D'], ['120', '120D'], ['view', 'Chart']];
+  const PERIODS: [string, string][] = [['20', `20${U}`], ['60', `60${U}`], ['120', `120${U}`], ['view', 'Chart']];
   const span = (): [number, number] | null => {
     const R = ctx.flowRows; if (!R) return null;
     let last = R.N - 1; while (last >= 0 && !R.has[last]) last--;
     if (last < 0) return null;
-    if (ws.p === 'view') { const [a, b] = view(); return [Math.max(0, a), Math.min(b, last)] }
+    /* CHK1210-A1-1: a view that holds no session with broker data (after the last, or before the first) is no period */
+    if (ws.p === 'view') { const [a0, b0] = view(), a = Math.max(0, a0), b = Math.min(b0, last); for (let i = a; i <= b; i++) if (R.has[i]) return [a, b]; return null }
     let a = last, n = 1; while (a > 0 && n < +ws.p) { a--; if (R.has[a]) n++ }
     return [a, last];
   };
@@ -137,17 +150,18 @@ export function initInstRetail(ctx: Ctx) {
     const sel = (k: string, cur: string, opts: [string, string][], label: string) => `<select class="rp-sel" data-k="${k}" aria-label="${label}">${opts.map(([v, t]) => `<option value="${v}"${v === cur ? ' selected' : ''}>${t}</option>`).join('')}</select>`;
     const head = `<div class="pw-ctl">${seg('p', ws.p, PERIODS, 'Period')}${sel('inv', ws.inv, [['All', 'All investors'], ['Foreign', 'Foreign'], ['Domestic', 'Domestic']], 'Investor type')}${sel('board', ws.board, [['All', 'All boards'], ['Regular', 'Regular'], ['Nego', 'Nego'], ['Cash', 'Cash']], 'Board')}</div>`;
     const sp = msg ? null : span();
-    w.setSub(`${esc(ctx.SYMBOL)}${sp ? ` · ${dayText(ctx.dates[sp[0]] as any)} – ${dayText(ctx.dates[sp[1]] as any)}` : ''}`);
+    w.setSub(`${esc(ctx.SYMBOL)}${sp ? ` · ${dayText(ctx.dates[sp[0]] as any)} – ${endDay(sp[1])}` : ''}`);
     if (msg || !sp) { w.body.innerHTML = head + `<div class="rp-empty">${msg || 'No broker session in the period.'}</div>`; wireWin(w); return }
     const R = ctx.flowRows!, [a, b] = sp, c = classes!;
     const instSet = new Set(Object.keys(c).filter(k => c[k] === INST)), retSet = new Set(Object.keys(c).filter(k => c[k] === RETAIL));
     const p = { ...(inv ? { investors:[inv] } : { investors:['Foreign', 'Domestic'] }), boards:board ? [board] : ['Regular', 'Nego', 'Cash'] };
     /* the score of the last 1, 5, 20 and 60 sessions, at the period's end */
     const cards = [1, 5, 20, 60].map(n => { const v = fl34({ ...p, window:n })!.value[b];
-      return `<div class="ir-card"><small>${n}D score</small><b class="${v === null ? '' : cls(v)}">${v === null ? '—' : pctText(v)}</b><small>${v === null ? 'no value' : v >= 0 ? 'Institutional lead' : 'Retail lead'}</small></div>` }).join('');
+      return `<div class="ir-card"><small>${n}${U} score</small><b class="${v === null ? '' : cls1(v)}">${v === null ? '—' : pctText(v)}</b><small>${v === null ? 'no value' : lead(v, false)}</small></div>` }).join('');
     const ni = groupNets(R, instSet, inv, board), nr = groupNets(R, retSet, inv, board), f = fl34({ ...p, window:20 })!.value;
     const idx: number[] = []; for (let i = a; i <= b; i++) if (R.has[i]) idx.push(i);
-    const W = Math.max(420, w.body.clientWidth - 360), H = 300, L = 54, Rt = 54, T = 8, Bt = 22, iw = W - L - Rt, top = (H - T - Bt) * .6, bw = iw / Math.max(1, idx.length);
+    /* CHK1210-A1-2: a narrow window puts the broker tables under the chart, the chart as wide as the window */
+    const narrow = w.body.clientWidth < 780, W = narrow ? Math.max(280, w.body.clientWidth - 28) : Math.max(420, w.body.clientWidth - 360), H = 300, L = 54, Rt = 54, T = 8, Bt = 22, iw = W - L - Rt, top = (H - T - Bt) * .6, bw = iw / Math.max(1, idx.length);
     const mx = Math.max(1, ...idx.flatMap(i => [Math.abs(ni[i]), Math.abs(nr[i])])), ys = (v: number) => T + top / 2 - v / mx * (top / 2 - 3);
     const fv = idx.map(i => f[i]).filter((x): x is number => x !== null), f0 = Math.min(0, ...fv), f1 = Math.max(0, ...fv), fy = (v: number) => T + top + 14 + (1 - (v - f0) / ((f1 - f0) || 1)) * (H - T - Bt - top - 18);
     const cl = idx.map(i => ctx.closes[i]), c0 = Math.min(...cl), c1 = Math.max(...cl), cy = (v: number) => T + 3 + (1 - (v - c0) / ((c1 - c0) || 1)) * (top - 6);
@@ -159,35 +173,38 @@ export function initInstRetail(ctx: Ctx) {
     s += `<text x="${L - 6}" y="${ys(mx) + 4}" class="ir-ax" text-anchor="end">${rp(mx)}</text><text x="${L - 6}" y="${ys(-mx) + 4}" class="ir-ax" text-anchor="end">${rp(-mx)}</text>`
       + `<text x="${L - 6}" y="${fy(f1) + 4}" class="ir-ax" text-anchor="end">${pctText(f1)}</text><text x="${L - 6}" y="${fy(f0) + 4}" class="ir-ax" text-anchor="end">${pctText(f0)}</text>`
       + `<text x="${L + iw + 6}" y="${cy(c1) + 4}" class="ir-ax">${price(c1)}</text><text x="${L + iw + 6}" y="${cy(c0) + 4}" class="ir-ax">${price(c0)}</text>`;
-    s += idx.map((i, k) => `<rect class="hit" x="${(L + k * bw).toFixed(1)}" y="0" width="${bw.toFixed(1)}" height="${H - Bt}" fill="transparent" data-tip="${dayText(ctx.dates[i] as any)}|Institutional ${rp(ni[i])}<br>Retail ${rp(nr[i])}<br>FL34 20D ${f[i] === null ? '—' : pctText(f[i] as number)}<br>Close ${price(ctx.closes[i])}"></rect>`).join('');
-    for (const k of [0, Math.floor(idx.length / 2), idx.length - 1]) if (idx[k] !== undefined) s += `<text x="${L + (k + .5) * bw}" y="${H - 6}" class="ir-ax" text-anchor="${k === 0 ? 'start' : k === idx.length - 1 ? 'end' : 'middle'}">${dayText(ctx.dates[idx[k]] as any)}</text>`;
+    s += idx.map((i, k) => `<rect class="hit" x="${(L + k * bw).toFixed(1)}" y="0" width="${bw.toFixed(1)}" height="${H - Bt}" fill="transparent" data-tip="${endDay(i)}|Institutional ${rp(ni[i])}<br>Retail ${rp(nr[i])}<br>FL34 20${U} ${f[i] === null ? '—' : pctText(f[i] as number)}<br>Close ${price(ctx.closes[i])}"></rect>`).join('');
+    /* CHK1210-A1-6: no date label twice (one or two bars) */
+    for (const k of [...new Set([0, Math.floor(idx.length / 2), idx.length - 1])]) if (idx[k] !== undefined) s += `<text x="${L + (k + .5) * bw}" y="${H - 6}" class="ir-ax" text-anchor="${k === 0 ? 'start' : k === idx.length - 1 ? 'end' : 'middle'}">${endDay(idx[k])}</text>`;
     const nets = brokerNets(R, a, b, inv, board);
     const table = (set: Set<string>, col: string, title: string) => {
       const rows = [...nets].filter(([k]) => set.has(k)).sort((x, y) => Math.abs(y[1]) - Math.abs(x[1])), tot = rows.reduce((t, r) => t + Math.abs(r[1]), 0) || 1, sum = rows.reduce((t, r) => t + r[1], 0);
       return `<div class="rp-sub"><span><i class="ir-dot" style="background:${col}"></i><b>${title}</b> · ${rows.length} brokers</span><b class="${cls(sum)}">${rp(sum)}</b></div>
-        <table class="ir-t"><thead><tr><th>Broker</th><th>Net</th><th>Share</th></tr></thead><tbody>${rows.slice(0, 8).map(([k, v]) => `<tr data-b="${esc(k)}" title="Add ${esc(k)} to Broker inventory"><td><b>${esc(k)}</b></td><td class="${cls(v)}">${rp(v)}</td><td>${(100 * Math.abs(v) / tot).toFixed(0)}%</td></tr>`).join('') || '<tr><td colspan="3" class="rp-empty">No trade</td></tr>'}</tbody></table>`;
+        <table class="ir-t"><thead><tr><th>Broker</th><th>Net</th><th>Share</th></tr></thead><tbody>${rows.slice(0, 8).map(([k, v]) => `<tr data-b="${esc(k)}" tabindex="0" role="button" title="Add ${esc(k)} to Broker inventory"><td><b>${esc(k)}</b></td><td class="${cls(v)}">${rp(v)}</td><td>${(100 * Math.abs(v) / tot).toFixed(0)}%</td></tr>`).join('') || '<tr><td colspan="3" class="rp-empty">No trade</td></tr>'}</tbody></table>`;
     };
-    w.body.innerHTML = head + `<div class="ir-win"><div><div class="ir-cards">${cards}</div>
-        <svg class="ir-chart" width="${W}" height="${H}" role="img" aria-label="Daily institutional and retail nets, the close and FL34 20D">${s}</svg>
-        <div class="ir-legend"><span><i style="background:${INST_C}"></i>Institutional net</span><span><i style="background:${RET_C}"></i>Retail net</span><span><i class="ln" style="background:#171717"></i>Close</span><span><i class="ln" style="background:#7c5cd6"></i>FL34 20D</span></div></div>
+    w.body.innerHTML = head + `<div class="ir-win${narrow ? ' narrow' : ''}"><div><div class="ir-cards">${cards}</div>
+        <svg class="ir-chart" width="${W}" height="${H}" role="img" aria-label="Daily institutional and retail nets, the close and FL34 20${U}">${s}</svg>
+        <div class="ir-legend"><span><i style="background:${INST_C}"></i>Institutional net</span><span><i style="background:${RET_C}"></i>Retail net</span><span><i class="ln" style="background:#171717"></i>Close</span><span><i class="ln" style="background:#7c5cd6"></i>FL34 20${U}</span></div></div>
       <div class="ir-side">${table(instSet, INST_C, 'Institutional-heavy')}${table(retSet, RET_C, 'Retail-heavy')}</div></div>`;
     wireWin(w);
   }
   function wireWin(w: Win) {
-    w.body.querySelectorAll('button[data-k=p]').forEach((b: any) => b.onclick = () => { ws.p = b.dataset.v; store.set('ml.ir.win.p', ws.p); drawWin(w) });
-    w.body.querySelectorAll('select[data-k]').forEach((s: any) => s.onchange = () => { (ws as any)[s.dataset.k] = s.value; store.set('ml.ir.win.' + s.dataset.k, s.value); drawWin(w) });
-    w.body.querySelectorAll('tr[data-b]').forEach((tr: any) => tr.onclick = () => ctx.brokerShared?.pick(tr.dataset.b));
+    const redraw = (el: Element) => { const f = document.activeElement === el ? focusSel(el) : null; drawWin(w); refocus(w.body, f) };
+    w.body.querySelectorAll('button[data-k=p]').forEach((b: any) => b.onclick = () => { ws.p = b.dataset.v; store.set('ml.ir.win.p', ws.p); redraw(b) });
+    w.body.querySelectorAll('select[data-k]').forEach((s: any) => s.onchange = () => { (ws as any)[s.dataset.k] = s.value; store.set('ml.ir.win.' + s.dataset.k, s.value); redraw(s) });
+    w.body.querySelectorAll('tr[data-b]').forEach((tr: any) => { tr.onclick = () => ctx.brokerShared?.pick(tr.dataset.b);
+      tr.onkeydown = (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ctx.brokerShared?.pick(tr.dataset.b) } } });
   }
   const openWindow = () => {
     if (isWinOpen('ir')) { getWin('ir')!.front(); return }
     const rpx = $('brokerPanel').getBoundingClientRect();
     const w = openWin({ id:'ir', title:'Institutional vs Retail', w:960, h:560, x:Math.max(16, (rpx.left > 400 ? rpx.left : innerWidth) - 984), y:72, minW:640, minH:360,
-      onClose:() => { win = null; store.set('ml.ir.win.open', '0') }, onResize:() => win && drawWin(win) });
+      onClose:() => { win = null; store.set('ml.ir.win.open', '0') }, onResize:() => { if (rz) return; rz = requestAnimationFrame(() => { rz = 0; if (win) drawWin(win) }) } });
     w.el.addEventListener('pointermove', e => { const t = (e.target as HTMLElement).closest('[data-tip]') as HTMLElement | null; t ? ctx.showStTip(e.clientX, e.clientY, ctx.tipHtml(t.dataset.tip!)) : ctx.hideStTip() });
     w.el.addEventListener('pointerleave', ctx.hideStTip);
     win = w; store.set('ml.ir.win.open', '1'); drawWin(w);
   };
-  let win: Win | null = null;
+  let win: Win | null = null, rz = 0;
   if (!sec.querySelector('.st-pop')) {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'icon-btn st-pop'; b.innerHTML = POP;

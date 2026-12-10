@@ -222,21 +222,22 @@ registerFlow('FL56', (c, p) => {
    bubble di candle"; "seberapa besar mereka net buy dan net sell in LOT. Kalau besar maka makin besar"; "ambang relatif bisa
    di adjust top X % dan X prev sessions ... Minimal lot. Tanpa ambang." `net`: the group's net lots of the candle (bought
    minus sold, the chosen boards and investor types); `shown`: 1 when the candle passes the rule, 0 when it does not (null
-   while it cannot be told). Relative reads only the N candles before t with a value (all N present), never t's later ones. */
+   while it cannot be told). Relative reads only the N earlier candles that have a value, never t's later ones. */
 export function bubbleShown(net: Series, rule: string, topPct: number, n: number, minLots: number): Series {
   const out: Series = new Array(net.length).fill(null);
-  let run = 0;
+  /* CHK1210-A3-7: the N earlier candles WITH a value (a candle without broker rows is skipped, it does not start the count
+     again); CHK1210-A3-3: the rank in whole numbers ((100 - X) x N / 100), a float product fell one rank short */
+  const past: number[] = [];
   for (let t = 0; t < net.length; t++) {
     const v = net[t];
-    if (v !== null) {
-      if (rule === 'none') out[t] = v !== 0 ? 1 : 0;
-      else if (rule === 'min') out[t] = v !== 0 && Math.abs(v) >= minLots ? 1 : 0;
-      else if (run >= n) {
-        const h = (net.slice(t - n, t) as number[]).map(Math.abs).sort((a, b) => a - b), q = Math.min(h.length - 1, Math.floor((1 - topPct / 100) * h.length));
-        out[t] = v !== 0 && Math.abs(v) >= h[q] ? 1 : 0;
-      }
+    if (v === null) continue;
+    if (rule === 'none') out[t] = v !== 0 ? 1 : 0;
+    else if (rule === 'min') out[t] = v !== 0 && Math.abs(v) >= minLots ? 1 : 0;
+    else if (past.length >= n) {
+      const h = past.slice(past.length - n).sort((a, b) => a - b), q = Math.min(n - 1, Math.floor((100 - topPct) * n / 100 + 1e-9));
+      out[t] = v !== 0 && Math.abs(v) >= h[q] ? 1 : 0;
     }
-    run = v === null ? 0 : run + 1;
+    past.push(Math.abs(v));
   }
   return out;
 }
