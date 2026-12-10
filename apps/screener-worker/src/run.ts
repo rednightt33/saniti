@@ -26,13 +26,14 @@ import { METRICS_CATALOG, POINT_IN_TIME_RIGHT, SHOWN_ATTRIBUTES, flowAdminOnly }
 import { bindCondition, bindTest } from '../../edge-bff/screener/src/core/condition.ts';
 import type { BindContext } from '../../edge-bff/screener/src/core/condition.ts';
 import { series, seriesKey, tickerCalc } from '../../edge-bff/screener/src/core/metrics.ts';
-import type { ResolvedSeries, SeriesSource, Tail, TickerBars, TickerCalc } from '../../edge-bff/screener/src/core/metrics.ts';
+import type { ResolvedSeries, SeriesContext, SeriesSource, Tail, TickerBars, TickerCalc } from '../../edge-bff/screener/src/core/metrics.ts';
 import { costEstimate, costTracker } from '../../edge-bff/screener/src/core/plan.ts';
 import type { CostTracker, PlanCondition } from '../../edge-bff/screener/src/core/plan.ts';
 import { SBY_ID, SCREENER_REGISTRY } from '../../edge-bff/screener/src/core/registry.ts';
 import { CANDLE_IDS } from '../../edge-bff/backtest/src/core/candles.ts';
-import { runScreen } from '../../edge-bff/screener/src/core/screen.ts';
-import type { ScreenEnv } from '../../edge-bff/screener/src/core/screen.ts';
+import { DAILY, isIntradayTf, tfMinutes } from '../../edge-bff/backtest/src/core/timekey.ts';
+import { conditionTf, runScreen } from '../../edge-bff/screener/src/core/screen.ts';
+import type { ScreenEnv, ScreenFrame } from '../../edge-bff/screener/src/core/screen.ts';
 import { applyUniverse } from '../../edge-bff/screener/src/core/universe.ts';
 import { FLOW_BY_ID, FLOW_PRESENCE } from '../../edge-bff/screener/src/core/flowmetrics.ts';
 import { operandReach, resolveSignal } from '../../edge-bff/screener/src/core/transforms.ts';
@@ -42,6 +43,7 @@ import { canonicalJson } from '../../edge-bff/backtest/src/core/hash.ts';
 import { TickerView, barCount, brokerCounts, brokerRowCount, flowContextOf } from './snapshot.ts';
 import { BROKER_DAY_SESSIONS } from './broker.ts';
 import type { SnapshotDesc, ThreadSnapshot } from './snapshot.ts';
+import type { FrameView } from './intraday.ts';
 import { CapabilityError, refuse, toApiError } from './errors.ts';
 import type { ErrorBody } from './errors.ts';
 
@@ -68,32 +70,47 @@ export interface Envelope { client_order: { page: string; seq: number } | null; 
      indicators that choose their brokers with later data in the Terminal (catalog.ts flowAdminOnly) need
      POINT_IN_TIME_RIGHT; read anywhere in a definition without it, CONDITION_RESTRICTED names the field (restrict).
    - allow (EXEC-MU-ACCOUNTS Phase 3b, verification/edge_multiuser/access_tiers/CONTRACT.md section 8b "3b in detail"):
-     {indicator, flow_indicator, candle_pattern, screener_metric}, each "*" (every id) or a list of distinct ids
-     (possibly empty), edge-bff's expansion of the principal's grants against releases.json (the indicator and Flow
+     {indicator, flow_indicator, candle_pattern, screener_metric, timeframe}, each "*" (every id) or a list of distinct
+     ids (possibly empty), edge-bff's expansion of the principal's grants against releases.json (the indicator and Flow
      kinds from the Terminal's terminal.indicator and terminal.flow_indicator, the 3b follow-up; the candlestick
-     patterns from screener.candle_pattern, the metrics from screener.metric). Required, all four kinds named. An item
-     outside it is refused 403 CAPABILITY_REQUIRED (checkAllow).
-   - limits: a plan's ceilings, only the keys of CONTEXT_LIMITS (edge-bff sends {} today); each takes min(the worker's
-     own SCREENER_* ceiling, the value) for this request (effectiveLimits). */
+     patterns from screener.candle_pattern, the metrics from screener.metric; the intraday timeframes from
+     screener.timeframe, EXEC-MULTI-TIMEFRAME). Required, the first four kinds named; `timeframe` may be left out, which
+     is [] (an edge-bff before the kind sends four: daily only, as before; OPTIONAL_KINDS). An item outside it is
+     refused 403 CAPABILITY_REQUIRED (checkAllow).
+   - limits: a plan's ceilings, only the keys of CONTEXT_LIMITS (edge-bff's allow.py WORKER_LIMITS: max_timeframes,
+     EXEC-MULTI-TIMEFRAME UD179 B, when the plan sets screener.max_timeframes); each takes min(the worker's own SCREENER_*
+     ceiling, the value) for this request (effectiveLimits). A PLAN_ONLY limit has no ceiling of the worker's own: the
+     plan's value is the limit, absent none. */
 export const KNOWN_RIGHTS: readonly string[] = [POINT_IN_TIME_RIGHT];
-export const ALLOW_KINDS = ['indicator', 'flow_indicator', 'candle_pattern', 'screener_metric'] as const;
+export const ALLOW_KINDS = ['indicator', 'flow_indicator', 'candle_pattern', 'screener_metric', 'timeframe'] as const;
 export type AllowKind = typeof ALLOW_KINDS[number];
+/** The kinds context.allow may leave out (an empty list then: fail closed). EXEC-MULTI-TIMEFRAME: `timeframe`, so an
+    edge-bff that does not send it yet keeps the Screener daily only (backtest-worker access.ts OPTIONAL_KINDS alike). */
+export const OPTIONAL_KINDS: readonly AllowKind[] = ['timeframe'];
 export type Allow = Readonly<Record<AllowKind, '*' | ReadonlySet<string>>>;
 /** Everything allowed: every internal call (tests of the core, the presets of a refresh); never an HTTP body. */
-export const ALLOW_ALL: Allow = Object.freeze({ indicator: '*', flow_indicator: '*', candle_pattern: '*', screener_metric: '*' });
+export const ALLOW_ALL: Allow = Object.freeze({ indicator: '*', flow_indicator: '*', candle_pattern: '*', screener_metric: '*', timeframe: '*' });
 /** The Screener's capability family of each kind, the one edge-bff expands for this worker (app/allow.py FAMILIES;
     edge-bff tests/test_allow.py reads this table and fails when the two differ): details.capability = family:id, so it
     names the grant the plan lacks and edge-bff's display_name finds it in the catalog. CONTRACT 8b "3b follow-up"
-    (user decision 2026-11-18, "gate-nya adalah terminal"): the indicator and Flow items are the Terminal's grants. */
+    (user decision 2026-11-18, "gate-nya adalah terminal"): the indicator and Flow items are the Terminal's grants.
+    EXEC-MULTI-TIMEFRAME: the intraday timeframes are the Screener's own (screener.timeframe). */
 export const CAPABILITY_FAMILY: Readonly<Record<AllowKind, string>> = Object.freeze({
   indicator: 'terminal.indicator', flow_indicator: 'terminal.flow_indicator', candle_pattern: 'screener.candle_pattern', screener_metric: 'screener.metric',
+  timeframe: 'screener.timeframe',
 });
-export type ContextLimitName = 'max_cpu_ms' | 'owner_cpu_ms' | 'owner_inflight' | 'max_conditions' | 'max_metric_filters' | 'max_counts';
+export type ContextLimitName = 'max_cpu_ms' | 'owner_cpu_ms' | 'owner_inflight' | 'max_conditions' | 'max_metric_filters' | 'max_counts' | 'max_timeframes';
+/** The limits a plan sets that the worker has no ceiling of its own for: the plan's value is the limit, absent none.
+    max_timeframes (EXEC-MULTI-TIMEFRAME UD179 B, UD180 A): the different timeframes one screen combines, daily counting
+    as one (validate.ts through the backtest core's tflimit.ts); a screen cannot combine more than the publication
+    serves anyway. */
+export type PlanOnlyLimit = 'max_timeframes';
 /** The worker's per-request and per-owner ceilings a plan may lower, with the smallest value each accepts (config.ts:
     SCREENER_MAX_CPU_MS, SCREENER_OWNER_CPU_MS, SCREENER_OWNER_INFLIGHT, SCREENER_MAX_CONDITIONS,
-    SCREENER_MAX_METRIC_FILTERS, SCREENER_MAX_COUNTS). */
+    SCREENER_MAX_METRIC_FILTERS, SCREENER_MAX_COUNTS), and the plan-only max_timeframes (at least 1: the screen's own
+    timeframe; edge-bff's capability value_min, tests/test_allow.py compares them). */
 export const CONTEXT_LIMITS: Readonly<Record<ContextLimitName, number>> = Object.freeze({
-  max_cpu_ms: 1, owner_cpu_ms: 1, owner_inflight: 1, max_conditions: 1, max_metric_filters: 0, max_counts: 1,
+  max_cpu_ms: 1, owner_cpu_ms: 1, owner_inflight: 1, max_conditions: 1, max_metric_filters: 0, max_counts: 1, max_timeframes: 1,
 });
 export type ContextLimits = Partial<Record<ContextLimitName, number>>;
 export interface Context { rights: string[]; allow: Allow; limits: ContextLimits }
@@ -110,7 +127,7 @@ function contextRights(v: unknown): string[] {
     throw badContext('context.rights', `context.rights must be a list of distinct rights (${KNOWN_RIGHTS.join(', ')}).`);
   return v as string[];
 }
-const ALLOW_HOW = `context.allow names each of ${ALLOW_KINDS.join(', ')}, each "*" or a list of distinct ids (right: {"indicator": "*", "flow_indicator": ["FL01"], "candle_pattern": [], "screener_metric": "*"}; wrong: no allow, or {"indicator": "I01"})`;
+const ALLOW_HOW = `context.allow names each of ${ALLOW_KINDS.filter(k => !OPTIONAL_KINDS.includes(k)).join(', ')} (${OPTIONAL_KINDS.join(', ')} may be left out), each "*" or a list of distinct ids (right: {"indicator": "*", "flow_indicator": ["FL01"], "candle_pattern": [], "screener_metric": "*", "timeframe": ["1h"]}; wrong: no allow, or {"indicator": "I01"})`;
 function contextAllow(v: unknown): Allow {
   if (v === undefined) throw badContext('context.allow', `context.allow is required: edge-bff sends the plan's items on every call; ${ALLOW_HOW}.`);
   if (!obj(v)) throw badContext('context.allow', `context.allow must be an object: ${ALLOW_HOW}.`);
@@ -118,6 +135,7 @@ function contextAllow(v: unknown): Allow {
   const out = {} as Record<AllowKind, '*' | ReadonlySet<string>>;
   for (const k of ALLOW_KINDS) {
     const x = v[k];
+    if (x === undefined && OPTIONAL_KINDS.includes(k)) { out[k] = new Set<string>(); continue }
     if (x === undefined) throw badContext(`context.allow.${k}`, `context.allow.${k} is missing: ${ALLOW_HOW}.`);
     if (x === '*') { out[k] = '*'; continue }
     if (!Array.isArray(x) || x.some(i => typeof i !== 'string' || !i) || new Set(x).size !== x.length) throw badContext(`context.allow.${k}`, `context.allow.${k} must be "*" or a list of distinct ids: ${ALLOW_HOW}.`);
@@ -138,10 +156,14 @@ function contextLimits(v: unknown): ContextLimits {
   }
   return out;
 }
-/** The worker's own ceilings, each lowered to the plan's where the plan sets a lower one (min(own, context.limits)). */
-export function effectiveLimits<T extends Record<ContextLimitName, number>>(own: T, limits: ContextLimits): T {
-  const out = { ...own };
-  for (const [k, x] of Object.entries(limits) as [ContextLimitName, number][]) (out as Record<ContextLimitName, number>)[k] = Math.min(own[k], x);
+/** The worker's own ceilings, each lowered to the plan's where the plan sets a lower one (min(own, context.limits)), and
+    a plan-only limit as the plan sets it (absent: none). */
+export function effectiveLimits<T extends Record<Exclude<ContextLimitName, PlanOnlyLimit>, number>>(own: T, limits: ContextLimits): T & Partial<Record<PlanOnlyLimit, number>> {
+  const out: T & Partial<Record<PlanOnlyLimit, number>> = { ...own };
+  for (const [k, x] of Object.entries(limits) as [ContextLimitName, number][]) {
+    const mine = (own as Partial<Record<ContextLimitName, number>>)[k];
+    (out as Record<ContextLimitName, number>)[k] = mine === undefined ? x : Math.min(mine, x);
+  }
   return out;
 }
 
@@ -154,7 +176,9 @@ export function effectiveLimits<T extends Record<ContextLimitName, number>>(own:
     own) and a price field are not gated by id (CONTRACT 8b). Nor is a universe attribute every answer shows
     (catalog.ts SHOWN_ATTRIBUTES: last, chg_1d_pct, adv20_idr, bars, index_membership, read from the catalog's `row`;
     CONTRACT 8b O3b-2 and re-check R1-35, user 2026-11-19 "1a"): /universe and every result row carry its value
-    whatever the plan, so the page's extra-column anchor (bars gt 0) needs no grant either. */
+    whatever the plan, so the page's extra-column anchor (bars gt 0) needs no grant either. EXEC-MULTI-TIMEFRAME: an
+    intraday timeframe the definition or one of its conditions names (`timeframe`, backtest core timekey.ts
+    isIntradayTf) is a `timeframe` item; daily is none (timeframeRefs). */
 export function definitionItems(definition: unknown, field = 'definition'): { kind: AllowKind; id: string; field: string }[] {
   const out: { kind: AllowKind; id: string; field: string }[] = [];
   for (const r of itemRefs(definition, field)) if (typeof r.id === 'string' && r.kind) out.push({ kind: r.kind, id: r.id, field: r.field });
@@ -173,12 +197,28 @@ const ITEM_REFS: Readonly<Record<string, { key: string; kind: (id: string) => Al
     kind (null for a string id that is not gated, undefined for an id that is not a string) and the JSON path of the id. */
 function itemRefs(definition: unknown, field: string): { ref: string; key: string; id: unknown; kind: AllowKind | null | undefined; field: string }[] {
   const out: { ref: string; key: string; id: unknown; kind: AllowKind | null | undefined; field: string }[] = [];
+  out.push(...timeframeRefs(definition, field));
   eachObject(definition, field, (x, at) => {
     const spec = typeof x.kind === 'string' && Object.prototype.hasOwnProperty.call(ITEM_REFS, x.kind) ? ITEM_REFS[x.kind] : undefined;
     if (!spec) return;
     const id = x[spec.key];
     out.push({ ref: x.kind as string, key: spec.key, id, kind: typeof id === 'string' ? spec.kind(id) : undefined, field: `${at()}.${spec.key}` });
   });
+  return out;
+}
+/** The timeframes a definition names (EXEC-MULTI-TIMEFRAME, UD172 B): its own `timeframe` and each condition's, on or
+    switched off. An intraday one (`<number><m|h>`) is a `timeframe` item; "daily" is none (null). A value that is not a
+    string is left to the normalizer, which refuses it naming the field with the timeframes it may take (validate.ts
+    checkTimeframe), so it is not listed here. */
+function timeframeRefs(definition: unknown, field: string): { ref: string; key: string; id: unknown; kind: AllowKind | null | undefined; field: string }[] {
+  const out: { ref: string; key: string; id: unknown; kind: AllowKind | null | undefined; field: string }[] = [];
+  if (!obj(definition)) return out;
+  const one = (x: unknown, at: string) => {
+    if (typeof x === 'string') out.push({ ref: 'timeframe', key: 'timeframe', id: x, kind: isIntradayTf(x) ? 'timeframe' : null, field: at });
+  };
+  one(definition.timeframe, `${field}.timeframe`);
+  if (Array.isArray(definition.conditions))
+    definition.conditions.forEach((c, i) => { if (obj(c)) one(c.timeframe, `${field}.conditions[${i}].timeframe`) });
   return out;
 }
 /** Every object of a JSON value in document order (an object before what it holds, list items and keys in their order),
@@ -211,7 +251,7 @@ export function presetItems(definition: unknown): { kind: AllowKind; id: string 
   for (const { kind, id } of definitionItems(definition)) seen.set(`${kind}\u0000${id}`, { kind, id });
   return [...seen.values()].sort((a, b) => a.kind.localeCompare(b.kind) || a.id.localeCompare(b.id));
 }
-const KIND_WORDS: Readonly<Record<AllowKind, string>> = { indicator: 'indicator', flow_indicator: 'flow indicator', candle_pattern: 'candlestick pattern', screener_metric: 'Screener metric' };
+const KIND_WORDS: Readonly<Record<AllowKind, string>> = { indicator: 'indicator', flow_indicator: 'flow indicator', candle_pattern: 'candlestick pattern', screener_metric: 'Screener metric', timeframe: 'timeframe' };
 /** The first item of the definition outside `allow`, refused 403 CAPABILITY_REQUIRED (CONTRACT 8b "Worker refusal"):
     field its JSON path, details {kind, id, capability}, the message naming the item and how to pass. server.ts calls it
     (through gateSent) on the definition as sent and again (through gate) right after normalize and before any cache
@@ -230,7 +270,10 @@ export function checkAllow(definition: unknown, allow: Allow, field = 'definitio
     const capability = `${CAPABILITY_FAMILY[it.kind]}:${it.id}`;
     // 3f checker L2, CAT-3 (the lab gap; the user's go 2026-11-22): an item outside allow is named by the id the request
     // sent, never by a registry name (a lab item's name stays out of every answer); edge-bff adds its display name
-    throw new CapabilityError(`${it.field}: the ${KIND_WORDS[it.kind]} ${it.id} is not included in your plan. To run the screen, remove it (a condition, a switched-off condition, a filter or an extra column), or upgrade the plan.`,
+    const how = it.kind === 'timeframe'
+      ? 'choose "daily" or a timeframe the catalog lists for you (right: "timeframe": "daily"; wrong: a timeframe the catalog does not list)'
+      : 'remove it (a condition, a switched-off condition, a filter or an extra column)';
+    throw new CapabilityError(`${it.field}: the ${KIND_WORDS[it.kind]} ${it.id} is not included in your plan. To run the screen, ${how}, or upgrade the plan.`,
       it.field, { kind: it.kind, id: it.id, capability });
   }
 }
@@ -247,7 +290,8 @@ const ITEM_KIND: ReadonlyMap<string, AllowKind> = (() => {
   return m;
 })();
 const heldBy = (allow: Allow, v: unknown): boolean => {
-  const kind = typeof v === 'string' ? ITEM_KIND.get(v) : undefined;
+  // an intraday timeframe (EXEC-MULTI-TIMEFRAME) is an item by its form (timekey.ts), the names the publisher lists
+  const kind = typeof v === 'string' ? ITEM_KIND.get(v) ?? (isIntradayTf(v) ? 'timeframe' : undefined) : undefined;
   if (!kind) return true;                                              // not an item: an output, an option, an operator
   const a = allow[kind];
   return a === '*' || a.has(v as string);
@@ -367,9 +411,21 @@ export async function normalize(definition: unknown, vctx: ValidateContext, fiel
 
 /** The result cache key (8.10, 6d.2): the snapshot, the engine and registry versions, the definition hash and the two
     options that change the answer's bytes (exhaustive counts, explain's plan), and flow_data (P4: the broker days the
-    answer was computed with; sid names it too). No owner, page or order. */
-export const resultKey = (desc: SnapshotDesc, hash: string, options: RunOptionsN, kind = 'run'): string =>
-  canonicalJson([kind, desc.sid, desc.versions.screener_engine, desc.versions.registry, desc.versions.screener_registry, desc.versions.flow_data, hash, options.exhaustive, options.explain]);
+    answer was computed with; sid names it too). No owner, page or order. EXEC-MULTI-TIMEFRAME F3: the intraday frames
+    the answer reads (timeframe -> frames.ts frameId, the file's sha256 and the session), appended only when there are
+    any, so a daily key is the key it was. */
+export const resultKey = (desc: SnapshotDesc, hash: string, options: RunOptionsN, kind = 'run', frames?: Readonly<Record<string, string>>): string =>
+  canonicalJson([kind, desc.sid, desc.versions.screener_engine, desc.versions.registry, desc.versions.screener_registry, desc.versions.flow_data, hash, options.exhaustive, options.explain,
+    ...(frames && Object.keys(frames).length ? [frames] : [])]);
+/** EXEC-MULTI-TIMEFRAME F3 (UD172 B): the intraday timeframes a screen reads, each enabled condition's (its own, else
+    the definition's base; screen.ts conditionTf), shortest first; [] for a daily screen. A preview reads the base as
+    well (its chart is on the base's bars). */
+export function definitionTimeframes(def: Pick<Definition, 'timeframe' | 'conditions'>, withBase = false): string[] {
+  const s = new Set<string>();
+  for (const c of def.conditions) if (c.enabled) { const tf = conditionTf(def, c); if (tf !== DAILY) s.add(tf) }
+  if (withBase && def.timeframe && def.timeframe !== DAILY) s.add(def.timeframe);
+  return [...s].sort((a, b) => tfMinutes(a) - tfMinutes(b));
+}
 
 /* ---- cost (6.10 "Counts and budget") ------------------------------------------------------------------------- */
 
@@ -500,9 +556,14 @@ export const predictMs = (tracker: CostTracker, r: Pick<ResolvedSeries, 'ref' | 
 
 /** The parts of a held snapshot the estimate reads. */
 export interface CostView { desc: SnapshotDesc; pinned: Set<string>; position: Map<string, number>; index: TickerBars }
+/** EXEC-MULTI-TIMEFRAME F3: an intraday frame as the estimate reads it (frames.ts HeldFrame): its IHSG bars (a
+    condition on it is bound with them, as screen.ts binds it) and its mean bars per stock. */
+export interface FrameCost { index: TickerBars | undefined; avgBars: number }
 export interface Estimate { needed_ms: number; costliest: string | null; perTicker: number; eligible: number; s0_ms: number }
-/** The worst case of a definition on its S0 survivors (header). `only`: one ticker (a preview). */
-export function estimateCost(def: Definition, held: CostView, tracker: CostTracker, env: { capBudgetMs: number; withinMax: number }, only?: string): Estimate {
+/** The worst case of a definition on its S0 survivors (header). `only`: one ticker (a preview). EXEC-MULTI-TIMEFRAME
+    F3: a condition on an intraday timeframe is bound and costed on its frame (`frames`, by timeframe): its series are
+    never pre-warmed (stage S3), each predicted over the frame's mean bars per stock. */
+export function estimateCost(def: Definition, held: CostView, tracker: CostTracker, env: { capBudgetMs: number; withinMax: number }, only?: string, frames?: ReadonlyMap<string, FrameCost>): Estimate {
   const t0 = performance.now();
   const u = only === undefined ? applyUniverse(held.desc.rows, def.universe) : null;
   const survivors = only === undefined ? (u as ReturnType<typeof applyUniverse>).eligible.map(r => r.ticker) : [only];
@@ -519,12 +580,16 @@ export function estimateCost(def: Definition, held: CostView, tracker: CostTrack
   let readsFlow = false;
   const conds: PlanCondition[] = def.conditions.flatMap((c, k) => {
     if (!c.enabled) return [];
-    const b = bindCondition(c, `definition.conditions[${k}]`, ctx);
-    const stage = b.xsection ? 'S1' : b.universeAttr !== null || b.series.every(pinned) ? 'S2' : 'S3';
+    const tf = conditionTf(def, c), fr = tf === DAILY ? null : frames?.get(tf);
+    if (tf !== DAILY && !fr) throw refuse('METRIC_UNAVAILABLE', `definition.conditions[${k}].timeframe: the ${tf} bars are not loaded on this replica; run the screen again, or choose daily.`, `definition.conditions[${k}].timeframe`,
+      { metric: 'timeframe', timeframe: tf, availability: 'REQUIRES_DATA', reason: `The ${tf} bars are not loaded.` });
+    const b = bindCondition(c, `definition.conditions[${k}]`, fr ? { ...ctx, index: fr.index } : ctx);
+    const on = (r: ResolvedSeries) => r.kind === 'price' || (!fr && pinned(r));       // a frame's series are never pre-warmed
+    const stage = b.xsection ? 'S1' : b.universeAttr !== null || b.series.every(on) ? 'S2' : 'S3';
     // a rank across stocks (S1, operator 11) computes its series on every survivor: costed as screen.ts does
     const computes = stage === 'S3' || !!b.xsection?.rankOf;
     if (computes && b.readsFlow) readsFlow = true;
-    const predictedMs = computes ? b.series.filter(r => !pinned(r)).reduce((ms, r) => ms + predictMs(tracker, r, avg, sessions, avgRows), 0) : 0;
+    const predictedMs = computes ? b.series.filter(r => !on(r)).reduce((ms, r) => ms + (fr ? predictMs(tracker, r, fr.avgBars, sessions) : predictMs(tracker, r, avg, sessions, avgRows)), 0) : 0;
     return [{ id: c.id, stage, predictedMs, evaluate: () => { throw new Error('estimate only') } }];
   });
   const est = costEstimate(conds, survivors.length);
@@ -567,7 +632,7 @@ export interface Measured { pinned_hits: number; lru_hits: number; computed: num
     and Calc made on first use, missingInput from the snapshot's mask), so a screen of pre-warmed series is lookups
     only; the LRU of views is touched on every use and releases what falls out of it (CALC_KEEP). Each resolved
     series' cache key is computed once per request. */
-export function screenEnv(snap: ThreadSnapshot, env: ThreadEnv, cancelled: () => boolean, keep = CALC_KEEP): { env: ScreenEnv; measured: Measured; calc(ticker: string): TickerCalc | undefined } {
+export function screenEnv(snap: ThreadSnapshot, env: ThreadEnv, cancelled: () => boolean, keep = CALC_KEEP, frames?: ReadonlyMap<string, FrameView>): { env: ScreenEnv; measured: Measured; calc(ticker: string): TickerCalc | undefined; frameCalc(tf: string, ticker: string): TickerCalc | undefined } {
   const calcs = new Map<string, TickerView>();
   const measured: Measured = { pinned_hits: 0, lru_hits: 0, computed: 0, reused: 0, observe: new Map() };
   const sctx = { versions: snap.dv, tailLength: snap.desc.tailLength, cache: snap.cache };
@@ -594,30 +659,65 @@ export function screenEnv(snap: ThreadSnapshot, env: ThreadEnv, cancelled: () =>
     o.ms += Math.max(0, ms); o.series += n;
     bars.forEach((b, k) => { o.bars[k] += b });
   };
+  /** one series of a ticker through the one series() path, on the snapshot (ctx sctx) or on a frame (its own data
+      version, the same LRU); `lru`: the view's key in the request's LRU of views */
+  const seriesOn = (ctx: SeriesContext, key: string, r: ResolvedSeries, t: TickerBars, lru: string): { tail: Tail; source: SeriesSource } => {
+    const hit = snap.cache.get(key, t.ticker);
+    if (hit) { if (hit.pinned) measured.pinned_hits++; else measured.lru_hits++; return { tail: hit.tail, source: hit.pinned ? 'precomputed' : 'dynamic' } }
+    if (t instanceof TickerView) touch(lru, t);
+    const tc = t instanceof TickerView || (t as TickerCalc).calc ? t as TickerCalc : tickerCalc(t);
+    snap.reuse.begin();
+    const c0 = snap.contexts.ms, r0 = snap.contexts.rows, n0 = snap.contexts.built;
+    const t0 = performance.now(), out = series(ctx, tc, r), ms = performance.now() - t0;
+    measured.computed++;
+    // the window's context this series built (once per view): its own cost, observed on its own
+    if (snap.contexts.built > n0) record([{ ...CONTEXT_UNIT }], snap.contexts.ms - c0, [snap.contexts.rows - r0], snap.contexts.built - n0);
+    // QA unit B, QA4: every series computed cold teaches the cost model, whatever the number of its kernels (one that
+    // read a memo entry of an earlier series did less than its units say: not observed)
+    if (snap.reuse.reused) { measured.reused++; return out }
+    const units = costUnits(r.ref, sessions, r.flowReach);
+    if (!units.length) return out;
+    const f = t instanceof TickerView ? t.flowSize : NO_FLOW;
+    record(units, ms - (snap.contexts.ms - c0), units.map(u => unitBars(u, t.dates.length, f)), 1);
+    return out;
+  };
+  /* EXEC-MULTI-TIMEFRAME F3: each intraday frame the task holds as screen.ts reads it (ScreenFrame): a stock's view on
+     the frame (kept in the request's LRU of views under timeframe + ticker), its series in the snapshot's series LRU
+     under the frame's own data version (the file's sha256: never a daily entry, never pinned), IHSG's bars of the frame,
+     the window start (UD176 A), evaluated at session E (the frame holds no bar after it) */
+  const frameCalc = (tf: string, ticker: string): TickerView | undefined => {
+    const fv = frames?.get(tf);
+    if (!fv) return undefined;
+    const k = `${tf}\u0000${ticker}`, c = calcs.get(k) ?? fv.view(ticker, snap.reuse);
+    if (c) touch(k, c);
+    return c;
+  };
+  const screenFrames = new Map<string, ScreenFrame>();
+  const frame = (tf: string): ScreenFrame | undefined => {
+    const known = screenFrames.get(tf);
+    if (known) return known;
+    const fv = frames?.get(tf);
+    if (!fv) return undefined;
+    const ctx: SeriesContext = { versions: fv.dv, tailLength: snap.desc.tailLength, cache: snap.cache };
+    const fkeys = new WeakMap<ResolvedSeries, string>();
+    const fkeyOf = (r: ResolvedSeries): string => { let k = fkeys.get(r); if (k === undefined) fkeys.set(r, k = seriesKey(fv.dv, r)); return k };
+    const f: ScreenFrame = {
+      timeframe: tf, evaluationDate: snap.desc.data.evaluation_date, avgBars: fv.avgBars,
+      bars: ticker => frameCalc(tf, ticker),
+      series: (r, t) => seriesOn(ctx, fkeyOf(r), r, t, `${tf}\u0000${t.ticker}`),
+      windowStart: ticker => fv.windowStart(ticker),
+      predictMs: (r, bars) => predictMs(threadTracker, r, bars, sessions),
+      ...(fv.index ? { index: fv.index } : {}),
+    };
+    screenFrames.set(tf, f);
+    return f;
+  };
   const screen: ScreenEnv = {
     capBudgetMs: env.capBudgetMs, index: snap.ihsg, withinMax: env.withinMax, catalog: METRICS_CATALOG, flow,
     evaluationDate: snap.desc.data.evaluation_date, rows: snap.desc.rows, ihsgCalendar: snap.ihsgCalendar,
     bars: ticker => calc(ticker),
-    series(r: ResolvedSeries, t: TickerBars): { tail: Tail; source: SeriesSource } {
-      const hit = snap.cache.get(keyOf(r), t.ticker);
-      if (hit) { if (hit.pinned) measured.pinned_hits++; else measured.lru_hits++; return { tail: hit.tail, source: hit.pinned ? 'precomputed' : 'dynamic' } }
-      if (t instanceof TickerView) touch(t.ticker, t);
-      const tc = t instanceof TickerView || (t as TickerCalc).calc ? t as TickerCalc : tickerCalc(t);
-      snap.reuse.begin();
-      const c0 = snap.contexts.ms, r0 = snap.contexts.rows, n0 = snap.contexts.built;
-      const t0 = performance.now(), out = series(sctx, tc, r), ms = performance.now() - t0;
-      measured.computed++;
-      // the window's context this series built (once per view): its own cost, observed on its own
-      if (snap.contexts.built > n0) record([{ ...CONTEXT_UNIT }], snap.contexts.ms - c0, [snap.contexts.rows - r0], snap.contexts.built - n0);
-      // QA unit B, QA4: every series computed cold teaches the cost model, whatever the number of its kernels (one that
-      // read a memo entry of an earlier series did less than its units say: not observed)
-      if (snap.reuse.reused) { measured.reused++; return out }
-      const units = costUnits(r.ref, sessions, r.flowReach);
-      if (!units.length) return out;
-      const f = t instanceof TickerView ? t.flowSize : NO_FLOW;
-      record(units, ms - (snap.contexts.ms - c0), units.map(u => unitBars(u, t.dates.length, f)), 1);
-      return out;
-    },
+    series: (r: ResolvedSeries, t: TickerBars) => seriesOn(sctx, keyOf(r), r, t, t.ticker),
+    frame,
     // EXEC-PRICE-DISTORTION D-5: the ticker's actions in the broker window whose lots are not on one basis (snapshot.ts)
     flowBasisDates: ticker => snap.desc.flowBasis?.[ticker] ?? [],
     isPrewarmed: r => snap.pinned.has(keyOf(r)),
@@ -626,7 +726,7 @@ export function screenEnv(snap: ThreadSnapshot, env: ThreadEnv, cancelled: () =>
     cacheHits: () => measured.pinned_hits + measured.lru_hits,
     cancelled,
   };
-  return { env: screen, measured, calc };
+  return { env: screen, measured, calc, frameCalc };
 }
 /** The thread's own cost model orders S3 only (the budget was checked on the main thread with the measured one). */
 const threadTracker = newCostTracker();
@@ -637,9 +737,12 @@ export interface RunTask {
   queue_ms: number; s0_ms: number;
   /** the answer's blocks, from the main thread (published_at advances without a new snapshot, 6d.2) */
   versions: Omit<Versions, 'definition_hash'>; data: Omit<DataStatus, 'refresh'>;
+  /** EXEC-MULTI-TIMEFRAME F3: the intraday frames the screen reads, timeframe -> frames.ts frameKey (held while it runs) */
+  frames?: Record<string, string>;
 }
-/** POST /v1/counts as one job: each definition's match and near counts (8.6), one after the other on one thread. */
-export interface CountsTask { kind: 'counts_list'; sid: string; items: { item_id: string; definition: Definition; hash: string }[] }
+/** POST /v1/counts as one job: each definition's match and near counts (8.6), one after the other on one thread
+    (frames: every intraday frame any of them reads). */
+export interface CountsTask { kind: 'counts_list'; sid: string; items: { item_id: string; definition: Definition; hash: string }[]; frames?: Record<string, string> }
 export type CountsEntryOut = { item_id: string; match_count: number; near_count: number; busy_ms: number } | { item_id: string; error: { code: string; field?: string; message?: string; details?: Record<string, unknown> } };
 /** The counts answer's entries, one per requested definition in request order (contract.ts CountsEntry[]): its cached
     counts or its refusal (`settled[k]`, null while it waits for the thread), else the thread's answer for its item_id
@@ -667,9 +770,9 @@ export interface RunOutcome {
 /** One screen (or one definition's counts) on a snapshot, through core runScreen; `cancelled` is checked between
     tickers (plan.ts). The plan is always asked for (it names the stages and survivors the log explains) and left out of
     the answer unless options.explain. */
-export function runTask(task: RunTask, snap: ThreadSnapshot, env: ThreadEnv, cancelled: () => boolean): RunOutcome {
+export function runTask(task: RunTask, snap: ThreadSnapshot, env: ThreadEnv, cancelled: () => boolean, frames?: ReadonlyMap<string, FrameView>): RunOutcome {
   const t0 = performance.now();
-  const s = screenEnv(snap, env, cancelled);
+  const s = screenEnv(snap, env, cancelled, CALC_KEEP, frames);
   const r = runScreen(task.definition, s.env, { exhaustive: task.options.exhaustive, explain: true });
   const busy = () => Math.round(performance.now() - t0);
   const log: RunLog = {

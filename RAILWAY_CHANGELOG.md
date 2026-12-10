@@ -1,5 +1,96 @@
 # Railway changelog
 
+## 2026-12-10 — EXEC-MULTI-TIMEFRAME F6 step 2: backtest-worker and screener-worker uploaded from `81990ad6`; the beta's edge-bff and the live site unchanged
+
+- **The user's words (2026-12-10):** "ok boleh, lanjut langkah 2", to "Boleh saya upload backtest-worker dan
+  screener-worker dari commit 81990ad6, lalu menjalankan cek beta sebelum dan sesudahnya?" (asked with context: the two
+  workers serve the beta and the live site; both sites' edge-bff send no timeframe, so the workers read daily and the
+  figures stay the same; screener-worker by a CLI upload before `main`, as on 2026-11-17; rollback points named). Step 3
+  (the two migrations, then `main` to the beta) waits for its own go.
+- **Before:** no deployment waiting or building; no user run (`edge_jobs` 0, `orc_turns` 0, 09:26 UTC). CI of `81990ad6`
+  green, 18 check runs (Backtest look-ahead gate 48507331737, Backend tests 48507331979, Generated files 48507331739,
+  record statuses 48507331709). The beta golden "before" (read-only, the admin; credentials in memory only): Backtest
+  identical to step 1's "after" (engine `1940c292b5ae884a`, flow 48 trades, point-in-time 3, preview BBRI 184
+  `5c8e45ddd2702c5d`); Screener 27 files byte-identical to step 1's "after" (the first attempt met the worker waking from
+  its sleep, 503 `SCREENER_NOT_READY`; rerun once it was ready).
+- **Order:**
+  1. **backtest-worker `a1afd034`** SUCCESS 09:30 UTC: CLI upload of `git archive 81990ad6` of its Dockerfile's COPY paths
+     with the Dockerfile at its path and at the root (82 files; `railway up --path-as-root`, `RAILWAY_TOKEN` unset, ERRORS
+     M589); start line `engine_version="c8f9d0902d80184e"`, `registry_version="59aa2d072cf43d75"`, the values the commit
+     computes (`apps/backtest-worker/src/version.ts`). Rollback: `3475ff0f`.
+  2. **screener-worker `da0156b0`** SUCCESS 09:31 UTC: CLI upload of `git archive 81990ad6` of its Dockerfile's COPY paths
+     with the Dockerfile at its path (`apps/screener-worker/Dockerfile`, the service's dockerfilePath) and at the root (80
+     files). Start 09:31:42, swap 09:32:07 on the publication of 08:09:14; `screener_registry="c96db9eba6acf245"` as the
+     commit computes (engine `b7322096e9687435`). The new container had no disk cache: its first refresh loaded 37 of the
+     60 broker days (37 granted, 23 missing, the window from 2026-09-18) and the follow-up refresh at 09:32:50 the other
+     23 (60 loaded, 0 missing, 1,464,242 rows, as the old worker held): about 43 s with an incomplete broker window, by
+     design (P4, `complete: false` served meanwhile). Rollback: `3e30c373`; `main` in step 3 rebuilds it from the same
+     code.
+- **Checks (after):** the beta golden again (the beta's edge-bff is still `ddce4204`, older code as on the live site, so
+  this is what the live site sends): Backtest the same trades and the same result bytes (flow 48, point-in-time 3, preview
+  identical `5c8e45ddd2702c5d`); in the results only `meta.engine_version` and `meta.request_hash` differ (the request hash
+  is the canonical request with the engine, registry and data versions, `contract.ts:270`), `lineage_key` and
+  `data_version` unchanged. Screener the 26 answers identical but `versions.screener_engine` (`5b10a05d6c78ae86` →
+  `b7322096e9687435`): the same counts, rows and 422s. Both sites' `/ready` 200; the beta `/version` `ddce4204`, the live
+  site `37ef9a05`.
+- **Not changed:** edge-bff (the beta), edge-bff-live, terminal-api, terminal-publisher; no variable, no migration.
+
+## 2026-12-10 — EXEC-MULTI-TIMEFRAME F6 step 1: terminal-api and terminal-publisher uploaded from `1e0039da`, the publisher's Run Now (the four intraday files), a Postgres restart; the workers, the beta's edge-bff and the live site unchanged
+
+- **The user's words (2026-12-10):** "ok boleh", to "Boleh saya upload terminal-api dan terminal-publisher dari commit
+  1e0039da, menjalankan publisher sekali (Run Now), lalu me-restart Postgres?" (asked with context: the data side only,
+  the workers and the pages after it, each with its own go). Step 2 (backtest-worker and screener-worker) and step 3 (the
+  two migrations, then `main` to the beta) wait for their own go.
+- **Before:** no deployment waiting or building. The beta golden "before" recorded (read-only, the admin; credentials in
+  memory only): Backtest engine `1940c292b5ae884a`, flow run 48 trades (sha256/16 `0826474d5a6453cf`), point-in-time run
+  3 trades (`9f4e69939b95a707`), signals preview BBRI 184 (`5c8e45ddd2702c5d`); Screener 26 presets, 14 answered 200 and
+  12 `METRIC_UNAVAILABLE` 422.
+- **Order:**
+  1. **terminal-api** `c20f7474` SUCCESS (CLI upload of `git archive 1e0039da apps/terminal-api`): `/state` `intraday`
+     (F1), the intraday timeframe of `/bundle` (F2). Started (uvicorn), the beta's and the live site's `/ready` 200.
+     Rollback: `ce6a8545`.
+  2. **terminal-publisher** `39bf531a` SUCCESS (CLI upload of `git archive 1e0039da apps/terminal-publisher`;
+     `TERMINAL_PUBLISH_MODE=daily` read back, cron `0,30 0,1,12 * * *` kept). Rollback: `7cd6647a`.
+  3. **Run Now** 07:58:47 UTC: the intraday bars unchanged (3,444 series, 0 written); `intraday_xsection` built the four
+     files new: 15m 1,344,605 rows (8.23 MB), 1h 1,332,469 (9.07 MB), 4h 1,288,544 (9.55 MB), 5m 1,348,059 (7.85 MB), each
+     908 stocks from 2020-01-02 through 2026-12-09 (one lagging, PPGL), about 45 s each; `done` after 626.6 s
+     (files_written 4, 34.7 MB). `basis_notify` failed once (URLError) and answered `duplicate` on its second attempt.
+     state.json (finished 08:09:14 UTC) holds `intraday` 15m {through 2026-12-09, bars_per_year 5649, window_bars 1500},
+     1h {1765}, 4h {504}, 5m {15991}; terminal-api's `intraday_index` (the uploaded code) passes all four (read from the
+     bucket with the publisher's credentials in memory; terminal-api's keys count only on the private network).
+  4. **Postgres restart:** `scripts/restart_postgres.py` READY at 08:10 UTC (1.96 GB, no statement running, no user run),
+     `--apply` deployment `387a3c04` 08:11:18 UTC, 11 s; both sites' `/ready` 200.
+- **Checks (after):** the beta golden again: Backtest identical (the same three hashes; only the run timings differ);
+  Screener the 26 answers identical but `published_at` (the first attempt met the worker waking from its sleep, 503
+  `SCREENER_NOT_READY` while it loaded; rerun once it was ready). The workers still run their old code and ignore the new
+  files (additive fields).
+- **Not changed:** backtest-worker, screener-worker, edge-bff (the beta) and edge-bff-live (the live site, `37ef9a05`).
+
+## 2026-12-10 — Dev Postgres read-only: the EXEC-MULTI-TIMEFRAME F5 real-data checks; no service deployed
+
+- **Read:** through pgweb's read-only role (`pgweb_reader`; host and credentials read from the pgweb service's variables
+  into memory, never printed or written), SELECT only: about 366 thousand rows (215,652 `IDX_Broker_Summary` rows of
+  BBRI, BBCA, GOTO and COCO from 2024; 141,142 `price_stock_idx_intraday` bars of 12 stocks and IHSG, 1h, 4h, 15m and 5m;
+  9,056 daily rows of `Price_Stock_Indonesia_IDX`), month by month or year by year, plus three small queries of
+  `price_stock_idx_intraday_quality` and `public.intraday_bars_per_year`. Not a large update (AGENTS.md "Postgres memory
+  after large updates"), no restart. Used by `verification/backtest/lookahead/real_intraday.ts`, `intraday_cost.ts` and
+  the golden tests `verification/backtest/golden_daily` and `verification/screener/golden_daily`.
+- **Railway variables read (names only, into memory):** pgweb's `RAILWAY_PUBLIC_DOMAIN`, `PGWEB_AUTH_USER`,
+  `PGWEB_AUTH_PASS`; backtest-worker's `BACKTEST_MAX_RESULT_BYTES` (33554432), `BACKTEST_TIMEOUT_SECONDS` (900),
+  `BACKTEST_MAX_DOWNLOAD_BYTES`, `BACKTEST_MAX_FILE_BYTES`. Nothing changed; no deployment; the beta and the live site
+  unchanged.
+
+## 2026-12-09 — The beta on `ddce4204`: UD166-UD171 (Terminal broker lists with names, the faded A, boxes to the chart area, M628; Leaderboard Y value chip, stuck toolbar band, zoomed scatter labels; Broker P&L depth labels); the live site unchanged on `37ef9a05`
+
+- **The user's words (2026-12-09):** "go" (asked: the deploy to the beta, a push of `main`, edge-bff only).
+- **Before:** no deployment waiting; the head's CI red on `records` only (ERRORS M626's heading named the branch while the beta
+  ran its fix): heading fixed in `ddce4204` before the push.
+- **Order:** `main` `3ee3914e` → `ddce4204` (fast-forward, 17:44 UTC): `edge-bff` `d3ad86f1` SUCCESS; screener-worker and
+  every other service SKIPPED. No upload, no publisher run, no Postgres restart (nothing read in bulk).
+- **Checks:** the beta `/version` `ddce4204`, `/ready`, `/terminal`, `/leaderboard`, `/broker_pnl` 200; the live site
+  `/version` `37ef9a05`, `/ready` 200. The pages' interactions are left to the check the user will decide (RECHECK.md).
+- **Rollback:** edge-bff redeploy `e7d5b64d` (`3ee3914e`).
+
 ## 2026-12-08 — The beta on `3ee3914e`: the shared broker picker (UD162, UD165 a and b), UD164, the Broker Inventory alignment, M624-M626; terminal-api, broker-pnl-worker and terminal-publisher uploaded; the live site unchanged on `37ef9a05`
 
 - **The user's words (2026-12-08):** "Ok go" (asked with context: `main` to the beta's edge-bff, terminal-api,

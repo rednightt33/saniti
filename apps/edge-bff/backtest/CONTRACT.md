@@ -24,6 +24,7 @@ not in the path.
 ## 2. Market data
 
 *EXEC-BACKTEST-REVAMP (2026-11-15): see section 13.2.*
+*EXEC-MULTI-TIMEFRAME (2026-12-07): an intraday `timeframe`, see section 14.2.*
 
 - Datasets: `price` (`d,o,h,l,c,v`), `broker` (`d,b,i,m,bv,sv,bl,sl,bf,sf`; `bf`/`sf` buy and sell transactions since 2026-10-30, read by name), `events` (corporate actions), from
   `POST /api/terminal/v1/bundle {ticker, datasets, packs: true}` (header `x-terminal-proxy-key` with the worker's
@@ -109,6 +110,8 @@ not in the path.
   manifests before any download, so none of its bars is read and it adds no day.
 
 ## 3. Request validation (worker `validate.ts`, before any download)
+
+*EXEC-MULTI-TIMEFRAME (2026-12-07): an intraday `timeframe`, see section 14.1.*
 
 *EXEC-BACKTEST-REVAMP (2026-11-15): see section 13.1, 13.4.*
 
@@ -202,6 +205,8 @@ BRPT UNVR) hold 2,494,454 rows and 28.4 MB gzip together, far under `BACKTEST_MA
 
 ## 4. Calendar
 
+*EXEC-MULTI-TIMEFRAME (2026-12-07): an intraday `timeframe`, see section 14.3.*
+
 The result calendar `dates` is the sorted union of the published bar dates of IHSG and of every picked stock whose
 bars were read, left out by the engine or not, inside `[from, to]` **[D-K5c, PF8]**: whether a stock is left out is
 decided on its bars up to `period.to` (section 2), so it changes no calendar day, and no stock's next calendar day
@@ -239,6 +244,7 @@ What the period and the picked stocks become on the data (`engine.ts` run, after
 ## 5. Signals
 
 *EXEC-BACKTEST-REVAMP (2026-11-15): see section 13.1-13.3.*
+*EXEC-MULTI-TIMEFRAME (2026-12-07): an intraday `timeframe`, see section 14.3.*
 
 - Condition series as `conditions.ts` (page semantics, verified formulas). The combined entry state is
   `combineEntry`; the **entry event** is a bar where the combined state switches from false to true on the ticker's
@@ -258,6 +264,8 @@ What the period and the picked stocks become on the data (`engine.ts` run, after
   succeeds. Overlapping previews **[D-P8]**: the latest wins (sections 8, 9 and 10).
 
 ## 6. Event clock (per calendar day t) **[D-E2, E3, E4, E5, E6]**
+
+*EXEC-MULTI-TIMEFRAME (2026-12-07): an intraday `timeframe`, see section 14.4.*
 
 Before the open (data up to the previous close only): update each held position's trailing level (page
 `trailLevel`: pct = peak × (1 − pct), peak starts at the entry fill and then takes each close; chandelier = highest
@@ -308,6 +316,8 @@ price × (1 − slippage); proceeds = fill × shares × (1 − sell_fee) (the pa
 bar's intraday stop/target, so it never takes a price from later in the day **[D-E6]**.
 
 ## 7. Results (numbers only; the page owns layout, labels, colours, charts)
+
+*EXEC-MULTI-TIMEFRAME (2026-12-07): an intraday `timeframe`, see section 14.5.*
 
 *EXEC-BACKTEST-REVAMP (2026-11-15): see section 13.5, 13.6.*
 
@@ -428,6 +438,8 @@ drawdowns, exit reasons, per ticker), so the page shows what `backtest.html` sho
 
 ## 8. Worker private API (shared secret header `x-backtest-worker-key`)
 
+*EXEC-MULTI-TIMEFRAME (2026-12-07): an intraday `timeframe`, see section 14.6.*
+
 *EXEC-BACKTEST-REVAMP (2026-11-15): see section 13.7.*
 
 - `GET /health` (no key) · `GET /v1/catalog` → `Catalog` (`catalog.ts buildCatalog`) **[D-PF6]**:
@@ -472,6 +484,8 @@ drawdowns, exit reasons, per ticker), so the page shows what `backtest.html` sho
   synchronous call answers 504 `TIMEOUT`; a job or preview over it has its thread terminated.
 
 ## 9. edge-bff public API (session cookie; POST needs CSRF like `/api/v1/runs`)
+
+*EXEC-MULTI-TIMEFRAME (2026-12-07): an intraday `timeframe`, see section 14.1, 14.6.*
 
 *EXEC-BACKTEST-REVAMP (2026-11-15): see section 13.8.*
 
@@ -702,6 +716,8 @@ exist only in the test fixture build (`?fixture=reference`), checked absent from
   that no error text reaches the plain `toast()`.
 
 ## 11. Errors
+
+*EXEC-MULTI-TIMEFRAME (2026-12-07): an intraday `timeframe`, see section 14.1.*
 
 *EXEC-BACKTEST-REVAMP (2026-11-15): see section 13.4.*
 
@@ -1016,10 +1032,21 @@ O3b-1).** Every context (validate, signals, jobs) carries, beside `rights`:
   `context.allow.<kind>`. The worker does not require the list sorted.
 - `limits` `{name: whole number}`: the plan's own per-request ceilings, each taken as `min(worker's, plan's)`, never
   more: `max_positions`, `max_portfolio_tickers`, `max_conditions`, `max_flow_series`, `monte_carlo_runs` (at least 1),
-  `max_download_bytes` (at least 1), `max_broker_rows` (at least 0). Any other name (also `timeout_seconds`,
-  `queued_per_owner`, `window_bars`: not per-request limits of the worker) is 422 `INVALID_CONTEXT` at
-  `context.limits.<name>`. edge-bff sends `{}` today (no plan sets one). A check then refuses with the plan's value in
-  `details.allowed` (`LIMIT_EXCEEDED`, `INVALID_PORTFOLIO`, as section 3). The catalog keeps the worker's own limits.
+  `max_download_bytes` (at least 1), `max_broker_rows` (at least 0), `max_timeframes` (at least 1). Any other name
+  (also `timeout_seconds`, `queued_per_owner`, `window_bars`: not per-request limits of the worker) is 422
+  `INVALID_CONTEXT` at `context.limits.<name>`. A check then refuses with the plan's value in `details.allowed`
+  (`LIMIT_EXCEEDED`, `INVALID_PORTFOLIO`, as section 3). The catalog keeps the worker's own limits.
+- `max_timeframes` (EXEC-MULTI-TIMEFRAME UD179 B; UD180 A, the user 2026-12-10: "A") is the one limit edge-bff sends
+  today, from the plan's `backtest.max_timeframes` (`app/allow.py WORKER_LIMITS`, migration `20261210_050`; no plan
+  holds one yet, the admin's `*` never sends one). The worker has no value of its own (core `Limits.max_timeframes`
+  optional; `access.ts applyLimits`): the plan's is the limit. It counts the different timeframes one backtest
+  combines, daily as one: the run's own and every condition's, entry and exit, a switched-off condition too (it stays
+  in the request, as `allow.timeframe` holds it); a condition that reads the broker data reads daily and counts as
+  daily. Above it `checkRequest` and `checkSignalsRequest` (so `/v1/validate`, `/v1/signals`, `/v1/jobs` and the job's
+  own re-check) refuse 422 `LIMIT_EXCEEDED` at the condition that brought the first timeframe beyond the limit,
+  `details {limit: "max_timeframes", allowed, needed, timeframes: [{timeframe, base, conditions: [ids]}]}`, the message
+  naming each timeframe with its conditions and the way out with a right and a wrong example (core `tflimit.ts`,
+  shared with the Screener).
 - Deploy order: step 1, the worker took both as optional; step 2, edge-bff sends them on every call (`"*"` for every
   kind with the switch off); step 3 (the 3b follow-up), the worker requires `allow`: a body without a context, or a
   context without `allow`, is 422 `INVALID_CONTEXT` at `context.allow`, the message naming how to pass it with a right
@@ -1077,3 +1104,138 @@ berbayar" and "menu yang akan ditutup di terminal adalah menu yang sifatnya flow
 from it, before the broker data is asked for, so a new ranking that reads an item is gated by declaring it there
 (`tests/c1-phase3b.test.ts`). A new legacy flow card is a catalog item by its group: edge-bff
 `tests/test_releases.py` derives the flow ids from `LEGACY` and fails until `releases.json` lists it.
+
+## 14. EXEC-MULTI-TIMEFRAME (2026-12-07): intraday timeframes
+
+User decisions in `EXEC.md` EXEC-MULTI-TIMEFRAME: the go "A - jalankan" (intraday on the beta now, with the end-of-day
+intraday data, and the door for real-time bars), "2A", UD172 B, UD173 B, UD175 B. A request without `timeframe` (or
+with `"daily"`) is the request it was before: the same validation, data, numbers and hashes (the golden hash tests, the
+engine, result and stats suites and the page's own vitest suite are unchanged). Everything below concerns a request
+with an intraday `timeframe`. Code: `core/timekey.ts` (bar keys), `core/frames.ts` (as-of alignment), `core/barsource.ts`
+(the real-time door), `core/engine.ts tickerCalc`, `backtest-worker/src/run.ts` (`checkTimeframes`, `groupsOf`,
+`marketOf`), `validate.ts timeframesOf`; tests `apps/backtest-worker/tests/intraday.test.ts`, `timeframe.test.ts` and the
+look-ahead gate.
+
+**14.1 Request (sections 3, 9).** `timeframe`: `"daily"` or an intraday timeframe the catalog lists (`timeframes`:
+`5m`, `15m`, `1h`, `4h`, derived from IHSG's manifest, never a list in code); in `BacktestRequest` and the signals
+preview. Each condition may carry its own `timeframe` (UD172 B): the run's (left out) or a higher one, `daily`
+included. A condition that reads broker data (a legacy `flow` card, or a test with a Flow reference) is computed on the
+daily bars whatever the run (its `timeframe` left out or `daily`). Refusals, each with its field and the way out:
+- `INVALID_TIMEFRAME`: a value that is no timeframe (`timeframe`, `<conditions>[i].timeframe`), a condition timeframe
+  below the run's, or a broker-reading condition on an intraday timeframe;
+- `CAPABILITY_REQUIRED`: an intraday timeframe the plan does not hold (allow kind `timeframe`, family
+  `backtest.timeframe`), at `timeframe` or at the condition's `timeframe`. The kind is optional in `context.allow`: an
+  edge-bff that predates it sends four kinds and is read as no intraday timeframe (fail closed); `daily` is never gated;
+- `TIMEFRAME_UNAVAILABLE`: a timeframe IHSG's manifest does not publish (`run.ts checkTimeframes`, before any
+  download), at `timeframe` or at the condition's `timeframe`;
+- `PERIOD_AFTER_DATA`: `period.to` after the last session of the run's timeframe on IHSG.
+
+`max_hold_bars`, `window_bars` and the conditions' own windows count bars of the run's timeframe; the Flow parameters
+stay in sessions. `period.from`/`period.to` stay dates: every bar of the session `to` is inside the period
+(`timekey.ts periodEnd`, `inPeriod`).
+
+**14.2 Data (section 2).** The worker asks `/bundle {ticker, datasets, timeframe}` and reads `datasets.intraday`
+(`{timeframe, files, first, last, rows, bars_per_year, timezone, utc_offset_seconds}`; files `t,o,h,l,c,v`, `t` UTC
+seconds made into keys on the exchange's clock with `utc_offset_seconds`, `datafile.ts intradaySeries`); a locked
+intraday dataset is `DATA_UNAVAILABLE`. The daily `price`, `broker` and `events` datasets come with it, because the
+broker data, the corporate actions, the 35 % distortion cap and the daily conditions are per session. A higher timeframe
+a condition reads is a bundle of its own (`datasets: []` with that timeframe), asked only when a condition reads it, for
+IHSG and each stock. A stock without bars of the run's timeframe is `DATA_MISSING` (field `<ticker>.intraday`): a single
+run fails, a portfolio leaves it out. A stock without the bars of a higher timeframe a condition reads gets
+`TIMEFRAME_UNAVAILABLE` from that condition: a portfolio leaves it out only when its entry cannot switch on without that
+condition (`signals.ts EXCLUDED_CODES`, as section 4), a single run fails. The bars a year (`bars_per_year`) are read once
+per run from IHSG's bundle of the run's timeframe (UD175 B: the value of that day; it shifts as sessions are added) and
+recorded in `meta.bars_per_year`.
+
+**14.3 Bar keys, calendar and as-of (sections 4, 5).** A daily bar is `YYYY-MM-DD`; an intraday bar is
+`YYYY-MM-DDTHH:MM`, its open on the exchange's clock (WIB). The result calendar is the union of the bars of IHSG and the
+picked stocks of the run's timeframe inside the period, as section 4. A value of another timeframe is read on a bar of
+the run as of its close (`frames.ts alignIndex`, `knownKeys`): an intraday bar is known at its close (`closeKey`: open
+plus the timeframe, held to its session's end), a daily bar's price at its session's end (the latest bar of the market or
+the stock that session: post-close trades end at 16:10-16:15 on some days), and a value that reads broker data or
+corporate actions after its session, so from the first bar of the next session (decision "2A"). A forming bar is never
+read: the published files hold completed bars only, and `barsource.ts` (the door for a real-time tail) hands over only
+bars whose close is at or before the moment asked. The portfolio's ranking `fnet` and the 20-session average value
+(`min_avg_value_20d_idr`) are the daily frame's, read as of; ADX, RSI and the volume ratio are the run's bars'.
+
+**14.4 Event clock (section 6).** The section 6 clock runs per bar of the calendar. Differences:
+- an entry signal on the stock's bar `j` buys at the open of the next calendar bar; when the stock has no bar there (no
+  trade in that span) it buys at the open of its own next bar of the same session; none left in the session is
+  `no_next_bar` (a fill is never carried to another session);
+- the auto-rejection gap test (`skip_ara_open_gap`) compares the fill's open with the close of the session before the
+  bar's session, not with the previous bar's close (the IDX limits are set on the previous session's close);
+- corporate actions and the distortion notes are read on the daily bars and placed on the run's first bar of their
+  session;
+- the pre-opening auction is not in the intraday bars since 2024-12-09 (ERRORS M315): the first bar's open of a session
+  is the first continuous trade, not the auction price.
+
+**14.5 Results (section 7).** `dates` are bar keys. The statistics are per bar of the run, annualised with
+`meta.bars_per_year` instead of 252 (UD173 B): CAGR (years = bars / bars a year), volatility, Sharpe, Sortino, alpha;
+the rolling Sharpe's window is half the bars a year (the six months of the daily 126); the monthly and annual tables
+group by the bar's date; the weekday table takes one value per session (its last). `meta.timeframe` and
+`meta.bars_per_year` are present in an intraday result only. Trials: a trial's Sharpe is per bar of its run, so trials
+of different timeframes are not comparable: the timeframe is in the variant hash and in the strategy line
+(`hash.ts lineageShape`), so `prior_trials` are of one timeframe, and edge-bff's `owner_trials` holds the owner's trials
+of the job's timeframe only (`app/backtest.py owner_trials`, `timeframe_of`); `sr0` is annualised with the run's bars a
+year. Size, measured 2026-12-07 on synthetic 5m data (`node` in the container, sensitivity and 1,000 Monte Carlo runs
+on): one year (17,640 bars) single 0.9 s, peak 244 MB, result 2.2 MB JSON (0.3 MB gzip); a 12-stock portfolio 3.0 s,
+peak 416 MB, 5.0 MB (1.4 MB gzip); three years portfolio 10.5 s, peak 837 MB, 15.9 MB (4.3 MB gzip), against
+`BACKTEST_MAX_RESULT_BYTES` 32 MiB. The published 5m history is about five months (since July 2026), so the series is
+not thinned; it is thinned for the charts only when a timeframe's history would cross the limit (EXEC-MULTI-TIMEFRAME,
+carried part).
+
+**14.6 Catalog and access (sections 8, 9).** `GET /v1/catalog` lists `timeframes` `[{timeframe, first, last,
+bars_per_year}]` from IHSG's manifest, shortest first. edge-bff keeps in a session's catalog only the timeframes the
+worker accepts from that principal (F4a, 2026-12-10, `app/catalog.py timeframes_kept`: the worker's allow `timeframe`,
+`'*'` or a list of ids); an entry it keeps that is not released carries its stage as `release` (the admin's lab
+timeframes on the beta, which the page names "1h (lab)"). A timeframe is not listed in `releases.json`, so it is lab:
+the live site lists none. The worker's `CAPABILITY_REQUIRED` still refuses a request that names one anyway. The plan's
+cap on the timeframes one backtest combines is `access.limits` `backtest.max_timeframes` (UD179 B, UD180 A), sent to the
+worker as `context.limits.max_timeframes` (`LIMIT_EXCEEDED`, core `tflimit.ts`). terminal-api's `/manifest` names the
+intraday timeframes (`intraday`), or `{locked, capability}` for an account without `terminal.dataset:intraday`.
+
+**14.8 The page (F4c, 2026-12-10; `src/timeframes.ts`).** While the catalog lists no intraday timeframe and the
+strategy reads none (every plan today, and the live site), the page is the daily page: no Timeframe field, no choice on a
+card, its labels in days, its requests without `timeframe` (the page's vitest suite and the daily smoke steps are
+unchanged; `tests/timeframes.test.ts`). Otherwise:
+- step 1 has a Timeframe field (the run's bars) with the span its bars are published for (`timeframes[].first`, `last`);
+  each card has its timeframe in its head, the run's or a higher one, sent as the condition's `timeframe` only when
+  higher (`request.ts wire`). A card that reads the broker data or another daily-only reference shows Daily, fixed,
+  with the reason (`screener/src/core/dailyonly.ts`, one source with the worker's refusals: `backtest-worker/tests/
+  intraday.test.ts` holds the two lists equal). A new run timeframe drops a card's own timeframe that is not above it;
+- the plan's cap: a choice that would pass `backtest.max_timeframes` is shown disabled with the reason ("over your plan's
+  N timeframes"), and adding, switching on or applying a template that passes it is refused with the same words
+  (`reg.ts withinLimit`), counted as the worker counts (core `tflimit.ts`: Daily counts, a switched-off card too, a
+  broker-reading card as Daily);
+- the chart of an intraday run shows that ticker's bars of the run's timeframe (`/bundle {ticker, datasets: [], packs:
+  true, timeframe}`, `live.ts intradayOf`; the times on the exchange's clock, `shared/bar-time.ts`), and every lane is
+  the preview's track from the worker (a `Compute` with `workerOnly`): the as-of reading of a card's higher timeframe is
+  the worker's (`frames.ts`), never the page's. The page holds one timeframe's bars at a time (`env.ts useTimeframe`: a
+  switch drops the other's and a late answer of the old one is dropped). No broker data is loaded for an intraday run;
+- labels name their unit: "Max holding (1h bars)", the entry window in 1h bars, a card's length "Bars (1h)" (a Flow
+  card keeps sessions); the results header "· 1h bars"; the trade list's Bars and the bar's time ("2026-12-08 10:00",
+  `format.ts keyText`; the CSV keeps the keys, columns `entry_bar`, `exit_bar`, `bars`); Risk's per-bar rows (Best bar,
+  VaR 95% (1 bar)) and the bars a year that annualise; the comparison lines read the ticker's closes of that timeframe;
+- the default end (`publishedThrough`) is the earliest of the data's last day, the broker data's (a run with Flow cards)
+  and the last session of the run's timeframe.
+Measured 2026-12-10 (`PAGE_PERFORMANCE.md` rule 5; the smoke build, Chromium in the container, 8,400 5m bars per stock,
+above the about five months published): Daily to 5m with the chart and lanes drawn 138 ms the first time, 76 ms again;
+zoom 81-98 ms; a results tab 68-203 ms (Returns 203, Overview 157; on Daily 152 and 112-117 ms already, ERRORS M631).
+Smoke: `tests/smoke/smoke.mjs` steps "intraday:" on `?intraday=1` (1h and 4h bars at the lab stage, a plan of 2
+timeframes; in CI, `backtest-page-smoke.yml`).
+
+**14.7 Look-ahead gate (section 13).** `apps/backtest-worker/tests/lookahead.test.ts` runs a synthetic intraday market
+(1h bars, the 4h and daily bars they aggregate to, a stock that misses sessions, broker rows per session): every bar of
+a run on 1h bars with conditions on 1h, 4h, daily, a breakout, a broker value, a Flow test and a 4h window equals the
+value computed on the data cut at that bar (broker rows of the bar's session left out), with self-tests that a daily
+value read from the session's first bar and a broker value read at the session's end are caught; whole-run ledgers equal
+at session-end cuts.
+On real data (F5, 2026-12-10; `verification/backtest/lookahead/real_intraday.ts`, README "2026-12-10, intraday"): 1h,
+15m and 5m runs of four stocks against the exchange's real hours, 0 problems (no frame bar read before it is complete,
+no value differing on 493 cuts, no whole run differing), every self-test caught. The rule of 14.3 holds a higher bar to
+its nominal close, so it is conservative at the exchange's breaks: a morning 4h bar (complete at the 12:00 pause) is
+read from the first afternoon bar, a Friday morning 1h bar the same, and on a 5m run the 15:45 15m and 1h bars (complete
+at 15:50, the pre-closing auction) from the 16:00 bar: one frame bar later than possible, never earlier (UD183: the user kept the rule on 2026-12-10, "biarkan", option A;
+revisited when the real-time door is opened).
+Daily runs give what they gave before to the byte (`verification/backtest/golden_daily`, ten requests and their full
+results, `origin/main` against the branch).

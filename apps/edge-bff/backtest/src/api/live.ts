@@ -7,7 +7,7 @@
 import type { BacktestRequest, BacktestResultCore, Catalog, JobStatus, SignalsPreview, SignalsPreviewRequest } from '../core/contract.ts';
 import { asOf, DataError, type FileEntry, type PriceSeries } from '../core/datafile.ts';
 import type { FlowData } from '../core/flow.ts';
-import { loadFlow, loadPrice, type LoadAnswer, type LoadJob } from './load.ts';
+import { loadFlow, loadIntraday, loadPrice, type LoadAnswer, type LoadJob } from './load.ts';
 import { ApiFailure, isAbort, type BacktestApi, type Card, type TickerBars, type TickerEvents } from './types.ts';
 import { Compute } from './compute.ts';
 import { fileCache, type FileCache } from './cache.ts';
@@ -108,16 +108,20 @@ function loader(cache: FileCache, offThread: boolean) {
     } catch { worker = null; offThread = false }
     return worker;
   };
-  type Job = { kind: 'price'; ticker: string; files: FileEntry[] } | { kind: 'flow'; ticker: string; files: FileEntry[]; dates: string[] };
+  type Job = { kind: 'price'; ticker: string; files: FileEntry[] } | { kind: 'flow'; ticker: string; files: FileEntry[]; dates: string[] }
+    | { kind: 'intraday'; ticker: string; timeframe: string; files: FileEntry[]; offset: number };
   const ask = <T>(job: Job): Promise<T> => {
     const w = start();
-    if (!w) return (job.kind === 'price' ? loadPrice(job.ticker, job.files, cache) : loadFlow(job.ticker, job.files, job.dates, cache)) as Promise<T>;
+    if (!w) return (job.kind === 'price' ? loadPrice(job.ticker, job.files, cache)
+      : job.kind === 'intraday' ? loadIntraday(job.ticker, job.timeframe, job.files, job.offset, cache)
+      : loadFlow(job.ticker, job.files, job.dates, cache)) as Promise<T>;
     const id = ++n;
     return new Promise<T>((ok, no) => { waiting.set(id, [ok, no]); w.postMessage({ ...job, id } satisfies LoadJob) });
   };
   return {
     price: (ticker: string, files: FileEntry[]) => ask<PriceSeries>({ kind:'price', ticker, files }),
     flow: (ticker: string, files: FileEntry[], dates: string[]) => ask<FlowData>({ kind:'flow', ticker, files, dates }),
+    intraday: (ticker: string, timeframe: string, files: FileEntry[], offset: number) => ask<PriceSeries>({ kind:'intraday', ticker, timeframe, files, offset }),
   };
 }
 
@@ -135,6 +139,27 @@ export function liveApi(opts: { cache?: FileCache } = {}): BacktestApi {
   const load = loader(cache, !opts.cache && typeof Worker !== 'undefined'), bundle = bundles();
   let catalog: Catalog | null = null;
   const compute = new Compute(() => catalog);
+  /* EXEC-MULTI-TIMEFRAME F4c: the bars of an intraday timeframe in a Compute of their own, whose condition series are the
+     worker's tracks only (the as-of reading of a condition's timeframe is the worker's: core frames.ts); the page's
+     synchronous calls read the timeframe it uses (useTimeframe, env.ts: the run's) */
+  const computes = new Map<string, Compute>([['daily', compute]]);
+  const computeOf = (tf: string) => { let c = computes.get(tf); if (!c) computes.set(tf, c = new Compute(() => catalog, { workerOnly:true })); return c };
+  let active = compute;
+  const intradays = new Map<string, Promise<PriceSeries>>();
+  const intradayOf = (ticker: string, tf: string) => {
+    const key = `${ticker}@${tf}`;
+    let p = intradays.get(key);
+    if (!p) {
+      p = call<any>(TERMINAL, '/bundle', { ticker, datasets:[], packs:true, timeframe:tf }, 'market data service').then(a => {
+        const x = a?.datasets?.intraday, list = x?.files;
+        if (!Array.isArray(list) || !list.length) throw new ApiFailure(`No ${tf} bars are published for ${ticker}.`, 'DATA_MISSING');
+        if (typeof x.utc_offset_seconds !== 'number') throw new ApiFailure(`The ${tf} bars of ${ticker} have no time zone offset.`, 'DATA_INTEGRITY');
+        return load.intraday(ticker, tf, list.map((f: any) => ({ url:f.url, sha256:f.sha256, bytes:f.bytes })), x.utc_offset_seconds);
+      }).catch(e => { intradays.delete(key); throw dataFailure(e, ticker) });
+      intradays.set(key, p);
+    }
+    return p;
+  };
   const prices = new Map<string, Promise<PriceSeries>>();
   const flows = new Map<string, Promise<void>>();
   // this page's order of its previews, client_order (CONTRACT.md P8): edge-bff lets a newer one end an older one, and
@@ -168,6 +193,11 @@ export function liveApi(opts: { cache?: FileCache } = {}): BacktestApi {
     async catalog() { catalog = await call<Catalog>(BACKTESTS, '/catalog'); return catalog },
 
     async bars(ticker, opts = {}) {
+      if (opts.timeframe && opts.timeframe !== 'daily') {
+        const tf = opts.timeframe, c = computeOf(tf), series = await intradayOf(ticker, tf);
+        if (!c.has(ticker)) c.put(tickerBars(series), undefined, series.bars);
+        return c.get(ticker)!;
+      }
       const series = await priceOf(ticker, !!(opts.flow || opts.soon));
       if (!compute.has(ticker)) compute.put(tickerBars(series), undefined, series.bars);
       // EXEC-BACKTEST-LOAD: the broker files load before the catalog answers too (flow off is only known from it)
@@ -175,11 +205,12 @@ export function liveApi(opts: { cache?: FileCache } = {}): BacktestApi {
       return compute.get(ticker)!;
     },
 
-    ready: (card: Card) => compute.ready(card),
-    indicatorOutputs: (ticker, id, params) => compute.indicatorOutputs(ticker, id, params),
-    conditionSeries: (ticker, card) => compute.conditionSeries(ticker, card),
-    tracks: (ticker, detail) => compute.tracks(ticker, detail),
-    tracked: (ticker, which) => compute.tracked(ticker, which),
+    useTimeframe: (tf: string) => { active = tf === 'daily' ? compute : computeOf(tf) },
+    ready: (card: Card) => active.ready(card),
+    indicatorOutputs: (ticker, id, params) => active.indicatorOutputs(ticker, id, params),
+    conditionSeries: (ticker, card) => active.conditionSeries(ticker, card),
+    tracks: (ticker, detail) => active.tracks(ticker, detail),
+    tracked: (ticker, which) => active.tracked(ticker, which),
     // Stage D (D5): the Screener's catalog of this session (edge-bff filters it per right, as for the Screener page)
     // the Screener's catalog, by the contract's rule the Screener page follows (screener/src/app.ts withRetry): the
     // worker still loading its data after it woke (503 SCREENER_NOT_READY) is asked again after its Retry-After, BUSY
@@ -206,8 +237,10 @@ export function liveApi(opts: { cache?: FileCache } = {}): BacktestApi {
     events: (id: string, ticker: string) => call<TickerEvents>(BACKTESTS, `/${encodeURIComponent(id)}/events?ticker=${encodeURIComponent(ticker)}`),
     async cancel(id: string) { await call(BACKTESTS, `/${encodeURIComponent(id)}/cancel`, {}) },
 
-    async closes(ticker, calendar) {
-      const p = await priceOf(ticker);
+    // an intraday calendar (EXEC-MULTI-TIMEFRAME F4c) reads the ticker's bars of that timeframe: a daily close is known
+    // at its session's end only, so it is never put on that session's bars
+    async closes(ticker, calendar, timeframe) {
+      const p = timeframe && timeframe !== 'daily' ? await intradayOf(ticker, timeframe) : await priceOf(ticker);
       return asOf(p.dates, p.bars.C as (number | null)[], calendar);
     },
 
@@ -215,6 +248,8 @@ export function liveApi(opts: { cache?: FileCache } = {}): BacktestApi {
     // refused read (a plan without the Terminal) or a failed one is no logo, and every stock keeps its monogram
     logos: () => readIssuerLogos(() => call<{ url: string; sha256: string | null }>(TERMINAL, '/reference/logos', undefined, 'market data service')).catch(() => ({})),
     logoSrc: issuerLogoSrc,
+    // the plan's limits as the session reads them (UD179 B: backtest.max_timeframes); the worker holds them all the same
+    limit: (key: string) => edge.limit(key),
   };
 }
 

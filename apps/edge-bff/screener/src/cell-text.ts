@@ -9,6 +9,7 @@ import { fmtValue } from './format.ts';
 import { optOf, type Card } from './forms.ts';
 import { opCellNote, opValueText } from './operators.ts';
 import { eventText } from './texts.ts';
+import { onTimeframe } from '../../shared/bar-words.ts';   // ERRORS M632: an intraday condition counts bars, not sessions
 
 /** Whether a card's condition reads a flow indicator (EXEC-SCREENER-FLOW-CANDLES P5c): a card on one, or a kept card
     whose test names one; its cells are then of the stock's broker data date (P10 a). */
@@ -33,19 +34,21 @@ export const kindOfCard = (c: Card, e: Entry | undefined): string | undefined =>
   const o = e && optOf(e, c); return o?.kind || (c.raw as { kind?: string } | undefined)?.kind;
 };
 /** The cell's text: n/a, the event's age ("No" when none within reach), Yes / No for a state, an operator's value in its
-    unit ("Yes · 3/5" for a window), else the value in the condition's format. */
-export function cellText(e: Entry | undefined, c: Card, x: Cell | undefined): string {
+    unit ("Yes · 3/5" for a window), else the value in the condition's format. `tf`: the timeframe the condition reads
+    (timeframes.ts screenedTf), whose bars an event's age counts (ERRORS M632). */
+export function cellText(e: Entry | undefined, c: Card, x: Cell | undefined, tf?: string): string {
   if (!x) return '—';
   if (x.status === 'na') return 'n/a';
   if (x.status === 'not_evaluated') return '·';
   const kind = kindOfCard(c, e);
-  if (kind === 'event') return x.status !== 'pass' && x.bars_ago == null ? 'No' : eventText(x);
+  if (kind === 'event') return x.status !== 'pass' && x.bars_ago == null ? 'No' : eventText(x, tf);
   if (kind === 'state') return x.status === 'pass' ? 'Yes' : 'No';
   if (c.op && e?.ops) return opValueText(e.ops, e, c.op, x.value, x.status === 'pass', c.params);
   return fmtValue(x.value, formatOfOpt(e, e ? optOf(e, c) : undefined));
 }
 /** The cell's count in words, the tooltip line the table and the preview both add beside "Yes · 3/10" (QA of unit C
-    item 1): a window operator's passing (a pattern's detected) sessions; '' for any other cell. */
-export function cellNote(e: Entry | undefined, c: Card, x: Cell | undefined): string {
-  return c.op && x && x.status !== 'na' && x.status !== 'not_evaluated' ? opCellNote(e, c.op, x.value) : '';
+    item 1): a window operator's passing (a pattern's detected) sessions, bars of `tf` on an intraday timeframe (ERRORS
+    M632); '' for any other cell. */
+export function cellNote(e: Entry | undefined, c: Card, x: Cell | undefined, tf?: string): string {
+  return c.op && x && x.status !== 'na' && x.status !== 'not_evaluated' ? onTimeframe(opCellNote(e, c.op, x.value), tf) : '';
 }

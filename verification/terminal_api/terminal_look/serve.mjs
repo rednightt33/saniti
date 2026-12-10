@@ -36,8 +36,11 @@ export async function serve(DATA, TICKER) {
   const NAMES = { BBRI:'Bank Rakyat Indonesia', BBCA:'Bank Central Asia' };   // the served ticker is listed whichever it is
   const TICKERS = gz({ columns:['ticker', 'name', 'type', 'sector'], ticker:[TICKER, 'IHSG'], name:[NAMES[TICKER] || TICKER, 'Composite Index'], type:['stock', 'index'], sector:['Finance', null] });
 
-  const REFS = { tickers:TICKERS, brokers:gz({ columns:['code', 'name', 'type'], code:brokerCodes, name:brokerCodes.map(c => `${c} Sekuritas`),  // UD166: a name per code (the code lists show it)
-    type:brokerCodes.map(() => 'Domestic') }),
+  /* UD185: the brokers' class when DATA holds brokers.json ([code, name, class] rows of IDX_Broker_Profile, read-only), so
+     the Institutional vs Retail section and FL34 have their lists offline; without it every broker is unclassified */
+  const PROFILE = existsSync(join(DATA, 'brokers.json')) ? new Map(JSON.parse(readFileSync(join(DATA, 'brokers.json'), 'utf8')).map(r => [r[0], r])) : new Map();
+  const REFS = { tickers:TICKERS, brokers:gz({ columns:['code', 'name', 'type', 'classification'], code:brokerCodes, name:brokerCodes.map(c => PROFILE.get(c)?.[1] || `${c} Sekuritas`),  // UD166: a name per code (the code lists show it)
+    type:brokerCodes.map(() => 'Domestic'), classification:brokerCodes.map(c => PROFILE.get(c)?.[2] ?? null) }),
     logos:gz({ columns:['ticker', 'sha256'], ticker:[], sha256:[] }) };
 
   const files = new Map(); let origin = '';

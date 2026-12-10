@@ -25,7 +25,11 @@ export const pctu = (v: number | null | undefined, d=1) => v==null||!isFinite(v)
 export const num = (v: number | null | undefined, d=2) => v==null||!isFinite(v) ? '—' : nf(v,d);
 export const rp = (v: number) => { const a=Math.abs(v); const s = a>=1e12?nf(a/1e12,2)+' T':a>=1e9?nf(a/1e9,2)+' M':a>=1e6?nf(a/1e6,1)+' jt':nf(Math.round(a),0); return (v<0?'-':'')+'Rp '+s };
 export const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-export const fmtD = (iso: string | null | undefined) => { if(!iso) return '—'; const [y,m,d] = iso.split('-'); return d ? `${d} ${MONTHS[+m-1]} ${y}` : `${MONTHS[+m-1]} ${y}` };
+// EXEC-MULTI-TIMEFRAME F4c: an intraday bar key ('YYYY-MM-DDTHH:MM', the exchange's clock) shows its date and open time
+/** a bar's key as a table shows it (EXEC-MULTI-TIMEFRAME F4c): a daily key as it is, an intraday one with a space
+    before its time on the exchange's clock ('2026-12-08T10:00' -> '2026-12-08 10:00') */
+export const keyText = (k: string): string => k.replace('T', ' ');
+export const fmtD = (iso: string | null | undefined): string => { if(!iso) return '—'; if(iso.length > 10) return `${fmtD(iso.slice(0,10))} ${iso.slice(11,16)}`; const [y,m,d] = iso.split('-'); return d ? `${d} ${MONTHS[+m-1]} ${y}` : `${MONTHS[+m-1]} ${y}` };
 // one place decides number grouping for typed amounts (Indonesian: 100.000.000)
 export const NUM_LOCALE = 'id-ID';
 export const fmtMoney = (v: unknown) => Math.round(+(v as number)||0).toLocaleString(NUM_LOCALE);

@@ -98,7 +98,8 @@ export function adaptResult(id: string, res: BacktestResultCore, request: Backte
     cond: x === 'setting' ? { ...c0, val: settingOf(c0, s.x_field, s.base_x) } : x === 'none' ? { ...c0, val: s.xs_display[0] }
       : c0.type === 'reg' ? { ...c0, val: (c0 as any).rhs.v } : c0,
     x, xLabel: s.x_label ?? null,
-    xs: s.xs_display, ys: s.ys_display, yk: GRID_Y[s.y_key],
+    // EXEC-MULTI-TIMEFRAME F4c: an intraday run's holding limit counts its bars
+    xs: s.xs_display, ys: s.ys_display, yk: s.y_key === 'max_hold_bars' && res.meta.timeframe ? { ...GRID_Y[s.y_key], lbl:`Max hold (${res.meta.timeframe} bars)`, u:' bars' } : GRID_Y[s.y_key],
     // a cell the condition refuses was not run: it stays null (no numbers, no trade count)
     cells: s.cells.map(row => row.map(c => c ? { sharpe:c.sharpe, cagr:c.cagr, pf:pf(c.profit_factor), n:c.trades, mdd:c.max_drawdown } : null)),
   } : null;

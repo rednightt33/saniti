@@ -38,7 +38,7 @@ export interface Answer { status: number; headers: http.IncomingHttpHeaders; bod
     a JSON object body of those routes that names no context, so each test reads as edge-bff's call. A test of the
     context itself sends its own `context` (kept as it is, with or without allow), or the body as a string, sent exactly
     as written (allow.test.ts: the refusal of a body without one). */
-export const EDGE_CONTEXT = Object.freeze({ allow: Object.freeze({ indicator: '*', flow_indicator: '*', candle_pattern: '*', screener_metric: '*' }) });
+export const EDGE_CONTEXT = Object.freeze({ allow: Object.freeze({ indicator: '*', flow_indicator: '*', candle_pattern: '*', screener_metric: '*', timeframe: '*' }) });
 const CONTEXT_ROUTES = new Set(['/v1/run', '/v1/preview', '/v1/validate', '/v1/counts']);
 const asEdgeSends = (method: string, path: string, body: unknown): unknown =>
   method === 'POST' && CONTEXT_ROUTES.has(path.split('?')[0]) && !!body && typeof body === 'object' && !Array.isArray(body) && !('context' in body)

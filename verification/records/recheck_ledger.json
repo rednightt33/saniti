@@ -19568,7 +19568,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-TERMINAL-INV-UI",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "key": "feature/ud166-ud171",
    "status": "to_check",
    "from": "feature",
@@ -19600,7 +19600,7 @@
     "9d09ce5c"
    ],
    "fix_note": "boxPlace.ts capAt: the chart area foot instead of the price pane",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/data/box_place.test.ts; look_check11 PASS",
    "status": "waiting",
    "open_row": "",
@@ -19615,6 +19615,1386 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
+   "execution": "EXEC-MULTI-TIMEFRAME",
+   "fix_commits": [
+    "cb827f13",
+    "f8313907",
+    "7c2bf5a4",
+    "eb83b8e8"
+   ],
+   "runs_on": "branch",
+   "key": "feature/multi-timeframe-data",
+   "status": "to_check",
+   "from": "feature",
+   "area": "Fitur: Backtest dan Screener intraday (EXEC-MULTI-TIMEFRAME)",
+   "finding_id": "MULTI-TIMEFRAME-F1",
+   "title": "Intraday data for the Backtest and the Screener: the publisher's intraday-{tf} cross-sectional files and terminal-api /state intraday",
+   "finding": "Check on dev after the publisher and terminal-api deploy: one xsection file per intraday timeframe (intraday-5m, 15m, 1h, 4h; derived from price_stock_idx_intraday_quality, no list in code) with the newest 1,500 bars of every published ticker, IHSG included, ordered by ticker then time; each ticker's first, last, rows, last_session, daily_last_session and lagging (an intraday series older than the stock's last daily session, e.g. stopped after a split) against the daily table; sessions incomplete and before_depth from the quality table; bars_per_year from public.intraday_bars_per_year; the publisher's verify compares every file with SQL (counts, first, last, close sums). state.json and terminal-api /state carry intraday {tf: {through, bars_per_year, window_bars}} (window_bars added in F3, eb83b8e8; null in a state written before); terminal_check passes; a daily run rebuilds only the files whose data changed; the first build is a large read (Postgres restart after it, AGENTS.md).",
+   "errors": [],
+   "fix_note": "apps/terminal-publisher/publisher.py (intraday_xsection_doc, intraday_xsection_plan, INTRADAY_TIMEFRAMES_SQL), apps/terminal-api/app/main.py (/state intraday), verification terminal_check",
+   "author_test": "publisher and terminal-api unit tests on the branch, by its author",
+   "recheck_action": "",
+   "evidence": ""
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-MULTI-TIMEFRAME",
+   "fix_commits": [
+    "6d797ade",
+    "9172e930"
+   ],
+   "runs_on": "branch",
+   "key": "feature/multi-timeframe-backtest",
+   "status": "to_check",
+   "from": "feature",
+   "area": "Fitur: Backtest dan Screener intraday (EXEC-MULTI-TIMEFRAME)",
+   "finding_id": "MULTI-TIMEFRAME-F2",
+   "title": "The Backtest on intraday bars (5m, 15m, 1h, 4h): as-of alignment, 2A, per-bar statistics, trials per timeframe",
+   "finding": "Check (apps/edge-bff/backtest/CONTRACT.md section 14): (1) a request without timeframe or with \"daily\" gives the same result and hashes as before (a golden run); (2) a run on 1h/5m bars reads each condition of a higher timeframe on its last bar completed by the bar's close, a daily price at the session's end, and broker data and corporate actions of session D only from the first bar of D+1 (decision 2A); try to find a value read before it is known (period ends inside a session, a stock missing sessions, a 4h bar closing at the session end, post-close trades to 16:15); (3) the ARA gap uses the previous session's close; an entry without the stock's bar at the next time buys at its next bar of the same session, never in the next session; (4) statistics per bar annualised with meta.bars_per_year (CAGR, Sharpe, Sortino, alpha, rolling window half a year of bars), weekday table per session; (5) trials: prior_trials and edge-bff owner_trials hold only the job's timeframe; (6) refusals with field and way out: INVALID_TIMEFRAME (a condition below the run, a broker condition on an intraday timeframe), CAPABILITY_REQUIRED (allow timeframe missing or narrower, fail closed for an old edge-bff), TIMEFRAME_UNAVAILABLE, PERIOD_AFTER_DATA, DATA_MISSING <ticker>.intraday; a portfolio leaves out a stock only when its entry needs the missing timeframe; (7) the real-data look-ahead check for one intraday timeframe; memory and result size on real 5m data (author measured synthetic: 1 year portfolio 416 MB peak, 5.0 MB).",
+   "errors": [],
+   "fix_note": "core timekey.ts, frames.ts, barsource.ts, engine.ts tickerCalc, conditions.ts conditionTimeframe/onFrame, stats/robustness/result per-bar annualisation, hash.ts; worker run.ts checkTimeframes/groupsOf/marketOf, load.ts, terminal.ts, validate.ts timeframesOf, access.ts kind timeframe, catalog.ts; edge-bff app/backtest.py timeframe_of/owner_trials",
+   "author_test": "worker suite 313/314 (M463 OOM local only), look-ahead gate with the intraday market (per bar and whole runs, self-tests for an early daily value and a broker value at session end), tests/intraday.test.ts 7, timeframe.test.ts; backtest page vitest 120 and tsc; edge-bff test_backtest 71 with the owner_trials timeframe test; synthetic 5m measurement",
+   "recheck_action": "",
+   "evidence": ""
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-MULTI-TIMEFRAME",
+   "fix_commits": [
+    "c2b4deef",
+    "a6638715",
+    "eb83b8e8"
+   ],
+   "runs_on": "branch",
+   "key": "feature/multi-timeframe-screener",
+   "status": "to_check",
+   "from": "feature",
+   "area": "Fitur: Backtest dan Screener intraday (EXEC-MULTI-TIMEFRAME)",
+   "finding_id": "MULTI-TIMEFRAME-F3",
+   "title": "The Screener on intraday bars (5m, 15m, 1h, 4h): a base timeframe, per-condition timeframes, the worker's intraday frames held on demand",
+   "finding": "Check (EXEC-MULTI-TIMEFRAME F3; the core, the allow kind and the worker's wiring built; the pages are F4): (1) a definition without timeframe or with \"daily\" normalizes, hashes and screens exactly as before (a golden daily screen, counts and saved screens unchanged); (2) a condition below the base timeframe, '1d' or any id the catalog does not list is refused with its field; a Flow, cross-section, rank or universe reference is daily only; an unserved timeframe is METRIC_UNAVAILABLE with a way out; (3) an intraday condition reads each stock at its last completed bar of the price_through session, never a bar after it (try a stock whose intraday series lags, one with no bar of the timeframe: INSUFFICIENT_HISTORY); (4) WINDOW_START_IN_LOOKBACK on a cumulative or whole-history value where the 1,500-bar window cut older bars, never on a window that holds the stock's whole history, and it adds no row badge or PRICE_BREAKS_IN_RESULT; (5) the allow kind timeframe: an edge-bff context without it holds no intraday timeframe (fail closed), screener.timeframe items, an unlisted timeframe only by '*'; (6) the worker's frame (src/intraday.ts) gives the same bars as the Backtest's intradaySeries for the same file, drops what the core drops, and refuses a file the publisher cannot have written; (7) the worker's frames (src/frames.ts, server.ts): catalog.timeframes equal on every replica and derived from the publication only (an intraday file above SCREENER_MAX_FILE_BYTES left out); nothing intraday downloaded before a request reads it; at most 3 frames held (UD177), one screen reading more timeframes holds the extras only while it runs, a timeframe not held waits while the held frames are in use by running screens and is answered 503 SCREENER_NOT_READY with Retry-After past 8 s (UD178 A; try many concurrent requests on four timeframes and count the frames held, a request pinned to the previous publication during the grace); a frame in use never released, an idle one released after 15 minutes and at a publication change; frame builds and the refresh build never at once (BuilderLock); (8) answers: run, preview and counts name the files read in versions.timeframe_data (counts from the cache too), the result and counts caches never answer one file's result for another (a new publication of the intraday file at the same price_data), preview on an intraday base draws its bars, IHSG and overlays on that timeframe and names it, perf daily; (9) memory and build time on the real intraday files after the deploy, against verification/screener/intraday_memory/RESULTS.md.",
+   "errors": [],
+   "fix_note": "screener core contract.ts, validate.ts (checkTimeframe, DAILY_ONLY), evaluate.ts evaluationBar, condition.ts windowStart, screen.ts ScreenFrame/frameOf; screener-worker run.ts allow kind timeframe, src/intraday.ts buildFrame/FrameView, snapshot.ts ViewDesc; edge-bff app/allow.py, app/releases.py; migration 20261207_051; F3 wiring eb83b8e8: screener-worker src/frames.ts (intradayIndex, catalogTimeframes, FrameStore, BuilderLock), server.ts (frameHost, compute, preview and counts routes, pruneFrames, servedOf), thread.ts and pool.ts (install_frame), run.ts (resultKey, definitionTimeframes, estimateCost, screenEnv frame), preview.ts, catalog.ts timeframes, refresh.ts state intraday; publisher and terminal-api state.json intraday window_bars",
+   "author_test": "screener core timeframe.test.ts 16/16 and contract tests, screener-worker intraday.test.ts 6/6 and allow/shown tests, edge-bff test_allow, test_releases, test_plan_catalog, test_backtest, test_screener (119 passed), by its author; F3 wiring: screener-worker frames.test.ts 16/16, worker suite 173/175 (the 2 heap.test.ts tests fail in the build sandbox on the previous commit too), publisher test_intraday_xsection 18/18, terminal-api test_api 70 passed",
+   "recheck_action": "",
+   "evidence": "verification/screener/intraday_memory/RESULTS.md"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-MULTI-TIMEFRAME",
+   "fix_commits": [
+    "5b25ab5d"
+   ],
+   "runs_on": "branch",
+   "key": "feature/multi-timeframe-plan-limit",
+   "status": "to_check",
+   "from": "feature",
+   "area": "Fitur: Backtest dan Screener intraday (EXEC-MULTI-TIMEFRAME)",
+   "finding_id": "MULTI-TIMEFRAME-UD179B",
+   "title": "A plan's limit on the different timeframes one Screener screen or one Backtest combines (UD179 B, UD180 A: daily counts, one limit per product)",
+   "finding": "Check (EXEC-MULTI-TIMEFRAME UD179 B; the user 2026-12-09 \"UD154 C, lanjut F3\", UD180 \"A\" 2026-12-10): (1) the count: the definition's own timeframe always, every condition's (entry and exit for the Backtest), a switched-off condition too, a broker or daily-only condition as daily, the universe and its filters never; try a 1h base with 1h, 4h and daily conditions against limits 1, 2 and 3, a switched-off 4h condition, a flow condition with no timeframe; (2) the refusal: 422 LIMIT_EXCEEDED at the condition that brought the first timeframe beyond the limit, details {limit max_timeframes, allowed, needed, timeframes [{timeframe, base, conditions}]}, a message that names each timeframe with its conditions and the way out with a right and a wrong example; on the Screener's validate, run, preview and each counts entry (an answer an unlimited principal put in the result or counts cache is never served past the limit) and the Backtest's validate, signals preview, job submit and the job's own re-check at dispatch; (3) the context: max_timeframes below 1 or not a whole number is INVALID_CONTEXT; no value means no limit; the worker never raises a value (the Screener has no SCREENER_* ceiling for it, the Backtest no own value); (4) edge-bff: screener.max_timeframes reaches the Screener only and backtest.max_timeframes the Backtest only, the admin's '*' sends none on the beta or the live site even with a limit row beside it, a plan without the row sends none, the session's access.limits shows the value, the catalog refuses a value below 1 (migration 20261210_050, applied with the F6 edge-bff deploy); (5) nothing changes for a daily screen or backtest, nor for any plan today (no plan row).",
+   "errors": [],
+   "fix_note": "5b25ab5d: backtest core tflimit.ts (timeframeCount, timeframesOver), contract Limits.max_timeframes; screener core validate.ts (ValidateContext.limits.max_timeframes, validateDefinition), contract LimitName; screener-worker run.ts CONTEXT_LIMITS/PlanOnlyLimit/effectiveLimits, server.ts forPlan; backtest-worker access.ts LIMIT_KEYS/applyLimits, validate.ts timeframesOf; edge-bff app/allow.py WORKER_LIMITS/limits_of; migration 20261210_050; tripwire baselines recorded",
+   "author_test": "backtest-worker intraday.test.ts and access.test.ts 18/18, full worker suite 314/315 (the look-ahead gate passes; the one failure is the M463 heap test, local only as in F2); screener-worker frames.test.ts 17/17, the limit-reading worker tests 51/51 after the onboarding pointers, screener core vitest 48/48, page tsc clean; edge-bff test_allow 14, test_plan_catalog 17 (local Postgres) and 221 related tests (the 2 browser tests left out: no Chromium at /usr/bin in the sandbox), by its author",
+   "recheck_action": "",
+   "evidence": "EXEC.md EXEC-MULTI-TIMEFRAME \"UD179 B\""
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-MU-ACCOUNTS",
+   "fix_commits": [
+    "1df06cbb"
+   ],
+   "runs_on": "branch",
+   "key": "errors/M587",
+   "status": "waiting",
+   "from": "fix",
+   "area": "Tes edge-bff yang tidak stabil (ERRORS M587)",
+   "finding_id": "M587",
+   "title": "The admin step-up test accepted a reused code when a 30-second TOTP step passed between the use and the reuse",
+   "finding": "ERRORS M587 symptom: the edge-bff job of Backend tests failed at tests/test_admin.py:148 (a step-up code the test expects refused was accepted: KeyError: 'error'; run 46569097950 on d4bb224e, again run 48368910211 on 902987d0), on changes that touched no edge-bff file.",
+   "errors": [
+    "M587"
+   ],
+   "fix_note": "apps/edge-bff/tests/test_admin.py (one step for the use and the reuse; wrong_code outside now-2 .. now+2), tests/test_admin_page.py (wrong_code)",
+   "author_test": "the step moved one forward between the two sessions: the old test fails at :148, the new one passes; test_admin.py 10/10 on a local Postgres 16; test_admin_page.py browser test skipped locally (page not built)",
+   "recheck_action": "Run the step-up test with the clock pinned at each side of a 30-second step (use at the end of a step, reuse in the next) and the wrong code against every step of the server's window; look for another test that reads mfa.step_now() twice and expects one step (test_admin_identity.py, test_admin_page.py, test_beta_live_site.py).",
+   "evidence": "1df06cbb; ERRORS M587"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-MULTI-TIMEFRAME",
+   "fix_commits": [
+    "2333be61",
+    "2eda9171",
+    "e8357c52"
+   ],
+   "runs_on": "branch",
+   "key": "feature/multi-timeframe-pages",
+   "status": "to_check",
+   "from": "feature",
+   "area": "Fitur: Backtest dan Screener intraday (EXEC-MULTI-TIMEFRAME)",
+   "finding_id": "MULTI-TIMEFRAME-F4",
+   "title": "The Screener and Backtest pages offer only the timeframes the principal's worker accepts and choose them within the plan's cap (F4)",
+   "finding": "Check (EXEC-MULTI-TIMEFRAME F4; go 2026-12-07 \"A - jalankan\"): (1) F4a, the catalogs: GET the Screener catalog and the Backtest catalog as the admin and as a paid account on the beta and on the live site; catalog.timeframes holds only the timeframes the worker's allow accepts from that principal (allow_of(...)['timeframe']: '*' or a list of ids), a lab timeframe kept for the admin carries release 'lab', the live site never lists a lab timeframe (not even to the admin's '*'), a Backtest catalog read with no principal lists none, and the Screener's shared catalog copy is never served to a principal with a different timeframe list; (2) nothing changes for a principal without an intraday timeframe (every plan today). (3) F4b, the Screener page (admin on the beta, a catalog serving intraday timeframes): the toolbar's Timeframe choice lists the served timeframes shortest first and Daily last, a lab one named \"(lab)\"; each card offers its base and longer timeframes only; a card reading Flow, a cross-section, a rank or a universe reads Daily, fixed, with the reason; a new base keeps a card's own timeframe only above it; the definition sent carries timeframe only when not daily and a card's own only above the base, and the worker accepts it; with screener.max_timeframes set on a plan (Daily counting as one) a choice that would pass it is disabled with the reason and an Add a condition row over it is refused, while a saved screen already over it still loads; a 503 SCREENER_NOT_READY shows \"The Screener is being prepared\" (a status, no alert) and the screen runs by itself after Retry-After; result columns name an intraday timeframe, \"within\" counts bars, the preview chart draws intraday times; a page without a served intraday timeframe (every plan, the live site) looks as before. Collateral: the Screener page tests, the smokes f4_timeframes.mjs and c_p1s, the screener-worker suite (core validate.ts now reads core dailyonly.ts). (4) F4c, the Backtest page (admin on the beta, a catalog serving intraday timeframes): step 1's Timeframe lists the served timeframes shortest first and Daily last, a lab one named \"(lab)\", with the span its bars are published for; each card offers the run's and longer timeframes only, a card reading the broker data (a Flow card, a test with a Flow reference) shows Daily, fixed, with the reason; a new run timeframe drops a card's own one that is not above it; the request carries timeframe only when intraday and a card's own only when higher, and the worker accepts it; with backtest.max_timeframes set (Daily counting, a switched-off card too) a choice over it is disabled with the reason and an add, a switch-on or a template over it is refused; on an intraday run the chart shows that ticker's bars of the timeframe and every lane is the worker's preview track (compare a lane with the worker's answer for one condition on a higher timeframe), no broker data is loaded; labels name bars (Max holding, Within, a card's length, the results header, Bars, Avg hold, Risk's per-bar rows) and the trade list shows the bar's time; the default end is the last session of the run's timeframe; a page without a served intraday timeframe (every plan, the live site) looks and asks as before. Collateral: the Backtest page tests and smoke (its \"intraday:\" steps), the backtest-worker suite, the tripwire (engine_version unchanged).",
+   "errors": [],
+   "fix_note": "2333be61: edge-bff app/catalog.py timeframes_kept, app/rights.py catalog_for (Backtest), app/screener.py catalog_for and items_of (Screener, cache key); tests/test_3f_tab_catalogs.py; access_tiers CONTRACT.md; 2eda9171: Screener page timeframes.ts (base and card choices, cap, markup), state.ts/forms.ts (definition timeframe), run.ts (NOT_READY preparing), results.ts (column tag, resNote box, M629), preview.ts and shared/bar-time.ts (intraday chart time), core dailyonly.ts (one source with the worker's validator), texts.ts; tests timeframes.test.ts, timeframe.test.ts, smoke f4_timeframes.mjs (CI backtest-page-smoke.yml); e8357c52: Backtest page timeframes.ts (base and card choices, cap, markup), request.ts (wire timeframe, publishedThrough), live.ts/load.ts/compute.ts/env.ts (intraday bars, workerOnly tracks, one timeframe held), signals.ts/lanes.ts (chart times, names, zoom), builder.ts/reg.ts (controls, cap refusal), results/* (per-bar words, times, keyText), smoke stub intraday market; backtest-worker tests/intraday.test.ts (daily-only kinds equal to the worker's refusals)",
+   "author_test": "edge-bff test_3f_tab_catalogs, test_releases, test_preview_stage, test_examples 83 passed (no browser), by its author; F4b: Screener vitest 1586 passed (1 skipped), bundle 35/35, tsc, core timeframe 17/17, screener-worker 177/177, Chromium smokes f4_timeframes.mjs (5 parts) and c_p1s pass, by its author; F4c: page vitest 131 (tests/timeframes.test.ts 11), npm run build, Chromium smoke 61 steps with 4 intraday steps, backtest-worker 318/318, tripwire OK; timings at 8,400 5m bars (CONTRACT.md 14.8)",
+   "recheck_action": "",
+   "evidence": "EXEC.md EXEC-MULTI-TIMEFRAME \"F4a\" and \"F4b\""
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-MULTI-TIMEFRAME",
+   "fix_commits": [
+    "2eda9171"
+   ],
+   "runs_on": "branch",
+   "key": "errors/M629",
+   "status": "waiting",
+   "from": "fix",
+   "area": "Screener: catatan di atas tabel hasil",
+   "finding_id": "M629",
+   "title": "A note above the Screener's rows was drawn under the table on a wide screen",
+   "finding": "ERRORS M629 symptom: after a 503 SCREENER_NOT_READY at 1440 px the results showed the universe's rows and no \"being prepared\" note although it was in the page; the same for a run that failed while older rows stay: its message and Retry were not seen, while the builder said \"press Retry above the table\".",
+   "errors": [
+    "M629"
+   ],
+   "fix_note": "results.ts resNote: the note and the table share one box (.res-body) when a note is shown; screener.css .res-body",
+   "author_test": "Chromium smoke f4_timeframes.mjs parts 4 and 5 (the note is what is drawn at its middle): fail without the box, pass with it",
+   "recheck_action": "At 1440 and 1100 px (two layouts of the results card) and 390 px: a run answered 503 SCREENER_NOT_READY and a run refused while the universe's rows stay; the note is seen above the rows, the table still scrolls and its header stays; look for any other box renderResults puts beside the table in #resPane.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M629"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-MULTI-TIMEFRAME",
+   "fix_commits": [
+    "c7817920"
+   ],
+   "runs_on": "branch",
+   "key": "errors/M630",
+   "status": "waiting",
+   "from": "fix",
+   "area": "Backtest: pita out-of-sample di grafik Equity",
+   "finding_id": "M630",
+   "title": "The out-of-sample band of the equity chart is drawn as stripes on a run of fewer bars than the chart is wide",
+   "finding": "ERRORS M630 symptom: on the Backtest results' \"Equity vs benchmark\" chart the shaded out-of-sample part is drawn as thin vertical stripes instead of a solid band whenever the run has fewer bars than the chart is wide (a one-year daily run of 252 bars, a 1h run of 720 bars); solid on the default daily run of about 900 bars.",
+   "errors": [
+    "M630"
+   ],
+   "fix_note": "overview.ts: the band is an AreaSeries with LineType.WithSteps on the hidden 'shade' scale (0 before the cut, 1 from it) instead of one HistogramSeries column per bar",
+   "author_test": "smoke build at 1440 px, the band's pixel columns along one row right of the cut: old 107 gaps at 252 bars and 48 at 720 (1h), new 0 at 252, ~900 and 720; tsc, vitest 131 passed, smoke passed",
+   "recheck_action": "At 1440, 1024 and 390 px, in both themes: daily runs of one year and of the default period, a 1h run and a 5m run, a portfolio run; the band is solid from the cut to the right edge, the hover legend and its Out-of-sample pill still follow the crosshair, the drawdown pane is unshaded; a run without out-of-sample (oos 0) has no band; look for any other shaded range drawn per bar on the Backtest or Screener charts.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M630"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-MULTI-TIMEFRAME",
+   "fix_commits": [
+    "5013b52c"
+   ],
+   "runs_on": "branch",
+   "key": "errors/M632",
+   "status": "waiting",
+   "from": "fix",
+   "area": "Screener dan Backtest: kata 'session' pada kondisi intraday",
+   "finding_id": "M632",
+   "title": "A condition on an intraday timeframe still counted its window and an event's age in sessions on the Screener and Backtest pages",
+   "finding": "ERRORS M632 symptom: on a 1h screen the Screener showed \"within 20 sessions\", \"19 sessions ago\", \"today\" for an event of the last bar, operator choices, condition help and form errors in sessions, a loaded preset's line (\"50-session SMA\") and \"over 6 months\" under a preview chart of 130 1h bars; the Backtest builder's condition descriptions, its \"Within (sessions)\" field and option labels counted sessions on a 1h card.",
+   "errors": [
+    "M632"
+   ],
+   "fix_note": "shared/bar-words.ts onTimeframe(text, tf): daily or none unchanged, intraday session(s) -> bar(s); applied at every display point where a condition's timeframe is known on both pages; screenWords for a preset's line; preview.ts chartSpan for the chart caption",
+   "author_test": "screener tests/page/bar-words.test.ts 11 passed (catalog and operator sweeps on 1h); tsc both pages; Screener page tests 1087 passed, Backtest 131 passed; static copies of both pages opened from file:// on 1h: no console error, no 'session' in their text",
+   "recheck_action": "On the Screener and the Backtest, with a 5m, 15m, 1h and 4h condition and a daily one, in both themes at 1440 and 390 px: every text of a condition (name, description, operator choices and help, errors, cells and their tooltips, the preview's Why it passed and chart caption, a loaded preset's line, the Backtest builder's within field and options) counts bars on intraday and reads exactly as before on daily; a mixed screen with a Flow condition keeps the preset's own words; look for any other text that counts sessions, days or months of an intraday condition (toasts, the AI's prompt text, exports).",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M632"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-MULTI-TIMEFRAME",
+   "fix_commits": [
+    "ff92b2f5"
+   ],
+   "runs_on": "branch",
+   "key": "feature/multi-timeframe-verification",
+   "status": "to_check",
+   "from": "feature",
+   "area": "Fitur: Backtest dan Screener intraday (EXEC-MULTI-TIMEFRAME)",
+   "finding_id": "MULTI-TIMEFRAME-F5",
+   "title": "The real-data checks of F5: daily golden tests (Backtest, Screener) and the intraday look-ahead check on real bars",
+   "finding": "Check (EXEC-MULTI-TIMEFRAME F5, user \"lanjut F5\" 2026-12-10) that the checks prove what they claim: (1) verification/backtest/golden_daily/golden.ts runs the daily requests as the worker does (apps/backtest-worker/src/run.ts after loading: canonicalRequest, prepare, run, the sensitivity grid, buildResult, the hashes) and its cases really cover what README.md lists (every stop, target and trail mode, exit signal, OOS, Monte Carlo, sensitivity, Flow, grammar Flow, point in time, each rank) with trades, not refusals; run it from origin/main and from the branch on fresh exports and compare; (2) verification/screener/golden_daily/golden.ts builds the ScreenEnv as the worker does for daily screens (compare with apps/screener-worker/src/snapshot.ts and the core fixture envOf) and the presets it runs give rows and cells, the same on both sides; (3) verification/backtest/lookahead/real_intraday.ts: its timing truth is independent of the engine (frames.ts knownKeys, timekey.ts closeKey), its cut semantics never include a bar not yet complete (a too generous cut would hide a leak), the refusal-on-cut rule cannot hide a leak, every self-test is caught; plant a leak in a copy of frames.ts (for example a 4h bar known at its open, or broker rows of the session read at its end) and see it fail; (4) the lags it reports at the session breaks are as CONTRACT.md 14.7 states (one higher bar, never early); (5) intraday_cost.ts figures are reproducible. Nothing here is deployed; the beta parts of F5 wait for F6.",
+   "errors": [],
+   "fix_note": "ff92b2f5: verification/backtest/golden_daily (golden.ts, README, results_2026-12-10.json), verification/screener/golden_daily (the same), verification/backtest/lookahead real_intraday.ts, export_intraday.py, intraday_cost.ts, README section \"2026-12-10, intraday\", results_2026-12-10_intraday.json, cost_2026-12-10_intraday.json; CONTRACT.md 14.7 (real-data facts, UD183)",
+   "author_test": "By its author only: Backtest golden ddce4204 vs dd6d298a identical (1,860,847 bytes, 10 cases, 489 trades, 2 Monte Carlo, 2 grids of 25 cells); Screener golden identical (481,517 bytes, 14 presets run, 47 rows, 840 cells); real_intraday 1h/15m/5m x BBRI, BBCA, GOTO, COCO: problems 0, 493 cuts, 12 whole-run cases with 1,328 trades, every self-test caught; intraday_cost on 12 stocks; pointer test 2 pass",
+   "recheck_action": "",
+   "evidence": "EXEC.md EXEC-MULTI-TIMEFRAME \"F5, bagian yang bisa tanpa deploy\"; verification/backtest/lookahead/README.md \"2026-12-10, intraday\""
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-INST-RETAIL",
+   "runs_on": "branch",
+   "status": "checked",
+   "from": "feature",
+   "errors": [],
+   "recheck_action": "",
+   "fix_commits": [
+    "9ea9b464",
+    "7a85b987"
+   ],
+   "evidence": "EXEC.md EXEC-INST-RETAIL; register UD185; checked in CHK1210 (5 checkers Sonnet 5.5 high, 2026-12-10, on 509d68b; journals scratchpad/check/reports/a1.md-a5.md): findings rows check/CHK1210/*",
+   "key": "feature/ud185-panel",
+   "area": "Fitur: seksi panel kanan Institutional vs Retail dan jendelanya (UD185)",
+   "finding_id": "UD185-panel",
+   "title": "Right panel section Institutional vs Retail (FL34 rolling over the candles in view, 20D/40D/60D, Rolling | STD) and its window W1",
+   "finding": "Terminal at 1440, 1280 and 390 px, live data: the section shows FL34 for the candles in view (zoom out draws more bars, zoom in fewer; recomputed when the view settles, not during a drag); 20D/40D/60D and Rolling | STD stay after a reload; STD draws the band of the 120 sessions before each day, bars outside it solid; the headline value equals FL34's legend value at the same window; an intraday chart, an index and a ticker without broker data say why. The window: 1D/5D/20D/60D scores equal FL34 at those windows; the daily nets and broker tables follow the period, investor and board; a broker row adds the broker to Broker inventory; window place and open state kept. Collateral: Broker activity sections, pop-out windows, layouts (ml.ir. is not a layout setting), look check.",
+   "fix_note": "apps/edge-bff/terminal (src/app/instRetail.ts, main.ts, index.html, styles/terminal.css, app/layouts.ts), apps/edge-bff/shared/edge-session.ts",
+   "author_test": "terminal vitest 1282 (tests/data/inst_retail.test.ts), look_check11 PASS with the ir section and window rows; screenshots of the lab build with BBRI data"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-INST-RETAIL",
+   "runs_on": "branch",
+   "status": "checked",
+   "from": "feature",
+   "errors": [],
+   "recheck_action": "",
+   "fix_commits": [
+    "9ea9b464",
+    "893ce4b7"
+   ],
+   "evidence": "EXEC.md EXEC-INST-RETAIL; register UD185; checked in CHK1210 (5 checkers Sonnet 5.5 high, 2026-12-10, on 509d68b; journals scratchpad/check/reports/a1.md-a5.md): findings rows check/CHK1210/*",
+   "key": "feature/ud185-fl34-std",
+   "area": "Fitur: pita STD FL34 dan look-back di Settings (UD185)",
+   "finding_id": "UD185-FL34",
+   "title": "FL34 Display Rolling | STD band and its STD look-back (sessions); outputs upper, lower, band (Terminal only)",
+   "finding": "FL34 settings show Display and STD look-back (20-250, default 120); with STD band the pane draws the grey dashed ±1 SD lines and the bars outside them solid, inside faded; each day's band reads only the sessions before it (change a later day: earlier bands unchanged); Rolling hides the lines and the colours; a layout saved before keeps working; the Screener's FL34 entry and conditions unchanged; the Backtest and the look-ahead gate compute FL34 with every option. The classification lists (FL34, FL56, FL57): a Default switch beside each list's name; on = the classification, off = the user's own list (kept while on, back when off); ticking a broker while on turns it off; off with no own list opens the picker; no reset button; the switch's knob in its track's middle; a saved layout keeps the own list.",
+   "fix_note": "scripts/build_flow_registry.py, apps/edge-bff/terminal (src/calc/flow.ts pastBand, src/app/flowIndicators.ts, src/app/indicators.ts, src/data/flowRegistry.json), screener-registry.json",
+   "author_test": "terminal vitest (tests/calc/flow.test.ts FL34 band), backtest-worker lookahead + flow-grammar 19/19, screener-worker flow 7/7, tripwire OK"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-INST-RETAIL",
+   "runs_on": "branch",
+   "status": "checked",
+   "from": "feature",
+   "errors": [],
+   "recheck_action": "",
+   "fix_commits": [
+    "9ea9b464",
+    "7a85b987",
+    "893ce4b7"
+   ],
+   "evidence": "EXEC.md EXEC-INST-RETAIL; register UD185; checked in CHK1210 (5 checkers Sonnet 5.5 high, 2026-12-10, on 509d68b; journals scratchpad/check/reports/a1.md-a5.md): findings rows check/CHK1210/*",
+   "key": "feature/ud185-fl57",
+   "area": "Fitur: indikator lab FL57 Group Activity Bubbles (UD185)",
+   "finding_id": "UD185-FL57",
+   "title": "FL57 Group Activity Bubbles (lab): net lots of a group, Show when Relative / Minimum lots / No threshold, style Bubble | Column",
+   "finding": "Lab build on the beta (admin): FL57 in the indicator menu; default Foreign, Regular, Relative 20% of 120; net buy bubbles under the candle green, net sell over it red, larger for a larger net; Column tints the candle's column with a small arrow; Group switches between investor type, institutional, retail and chosen brokers (the lists shown only for their choice); Top X% and Past sessions only for Relative, Minimum net lots only for Minimum; the legend reads net lots; absent from the public builds, the live site and visitors; the Screener lists it to the admin only, with the point-in-time guard; a Backtest condition with FL57 runs; look-ahead: a day's bubble never changes when later days change.",
+   "fix_note": "scripts/build_flow_registry.py, apps/edge-bff/terminal (src/lab/index.ts, src/app/indicators.ts bubble drawing, src/app/flowIndicators.ts when), catalog/releases.json, screener flow-kinds.json and registry, scripts/screener/backtest_release_record.json",
+   "author_test": "terminal vitest (tests/calc/group_bubbles.test.ts), backtest-worker lookahead gate (every option), edge-bff test_releases/test_3f_* 190 passed, screenshots Bubble and Column on BBRI"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-FLOW-REFLINE",
+   "runs_on": "branch",
+   "status": "checked",
+   "from": "feature",
+   "errors": [],
+   "recheck_action": "",
+   "key": "feature/ud186-refline",
+   "area": "Fitur: batang bawaan dan garis Average/Percentile untuk 28 indikator Flow (UD186)",
+   "finding_id": "UD186",
+   "title": "Bars by default on 18 Flow indicators (Bar Y), Sell bars down, and an Average / Percentile reference line with a contrast colour on 28",
+   "finding": "Terminal at 1440 and 390 px: the 18 Bar Y indicators open as bars in their line's colour, Plot can turn them to a line; Side Sell or Both draws the Sell bars down with positive figures on the axis and the legend; the 10 Bar N indicators keep their chart type and colours; Reference line Off / Average / Percentile shows only its own fields; the line reads the candle and the ones before it (a later value never moves it); the contrast colours the bars above the line orange (Bar Y), orange over green/red (Bar N), a line orange above and grey below; the reference line's colour differs from the bars'; FL14's old 10-day switch is gone and a saved FL14 layout still opens; the Screener's entries are unchanged.",
+   "fix_commits": [
+    "44c0e512"
+   ],
+   "fix_note": "scripts/build_flow_registry.py, apps/edge-bff/terminal (src/data/refLine.ts, src/app/flowIndicators.ts, src/app/indicators.ts, src/calc/flow.ts FL14, src/data/flowRegistry.json), screener-registry.json, look_check11.mjs",
+   "author_test": "terminal vitest 1285 (tests/data/ref_line.test.ts), look_check11 PASS with the new rows, screener flow tests 37, look-ahead gate 19/19, tripwire OK; screenshots FL07, FL01 Both, FL03 Percentile, FL28 line, FL14",
+   "evidence": "EXEC.md EXEC-FLOW-REFLINE; register UD186; checked in CHK1210 (5 checkers Sonnet 5.5 high, 2026-12-10, on 509d68b; journals scratchpad/check/reports/a1.md-a5.md): findings rows check/CHK1210/*"
+  },
+  {
+   "key": "check/CHK1210/CHK1210-A1-1",
+   "execution": "EXEC-INST-RETAIL",
+   "area": "Cek CHK1210 A1: panel kanan Institutional vs Retail",
+   "run": "CHK1210 (5 checkers Sonnet 5.5 high, 2026-12-10, on 509d68b; journals scratchpad/check/reports/a1.md-a5.md)",
+   "finding_id": "CHK1210-A1-1",
+   "title": "window \"Chart\" period with the view after the last broker date: span() returns a > b (instRetail.ts:131), sub-title start after end, cards stale, axes \"∞\" (Math",
+   "finding": "check CHK1210, journal a1.md, CHK1210-A1-1: A1-1 medium: window \"Chart\" period with the view after the last broker date: span() returns a > b (instRetail.ts:131), sub-title start after end, cards stale, axes \"∞\" (Math.min of empty idx :152-153), tables empty. Fix: span null when a > b or idx empty. Evidence check/a1/t5_future.png.",
+   "errors": [
+    "M634"
+   ],
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "Reproduce the original finding on the beta after the deploy; look for the same mechanism elsewhere; run the tests of the fix commits' files.",
+   "evidence": "scratchpad/check/reports/a1.md; ERRORS M634",
+   "open_row": "",
+   "status": "waiting",
+   "from": "fix",
+   "fix_commits": [
+    "f4aba6e7"
+   ],
+   "fix_note": "fixed as ERRORS M634 says",
+   "runs_on": "branch",
+   "author_test": "tests/data/inst_retail.test.ts; Terminal vitest 1295; look_check11 PASS (ir section rows, window row)"
+  },
+  {
+   "key": "check/CHK1210/CHK1210-A1-2",
+   "execution": "EXEC-INST-RETAIL",
+   "area": "Cek CHK1210 A1: panel kanan Institutional vs Retail",
+   "run": "CHK1210 (5 checkers Sonnet 5.5 high, 2026-12-10, on 509d68b; journals scratchpad/check/reports/a1.md-a5.md)",
+   "finding_id": "CHK1210-A1-2",
+   "title": "window at min width 640: svg W = max(420, body-360) no viewBox, squeezed by max-width:100%, cards cut, table overlaps (terminal.css .ir-win ~1922, instRetail.ts",
+   "finding": "check CHK1210, journal a1.md, CHK1210-A1-2: A1-2 low-medium: window at min width 640: svg W = max(420, body-360) no viewBox, squeezed by max-width:100%, cards cut, table overlaps (terminal.css .ir-win ~1922, instRetail.ts:150). Evidence t11_min.png.",
+   "errors": [
+    "M634"
+   ],
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "Reproduce the original finding on the beta after the deploy; look for the same mechanism elsewhere; run the tests of the fix commits' files.",
+   "evidence": "scratchpad/check/reports/a1.md; ERRORS M634",
+   "open_row": "",
+   "status": "waiting",
+   "from": "fix",
+   "fix_commits": [
+    "f4aba6e7"
+   ],
+   "fix_note": "fixed as ERRORS M634 says",
+   "runs_on": "branch",
+   "author_test": "tests/data/inst_retail.test.ts; Terminal vitest 1295; look_check11 PASS (ir section rows, window row)"
+  },
+  {
+   "key": "check/CHK1210/CHK1210-A1-3",
+   "execution": "EXEC-INST-RETAIL",
+   "area": "Cek CHK1210 A1: panel kanan Institutional vs Retail",
+   "run": "CHK1210 (5 checkers Sonnet 5.5 high, 2026-12-10, on 509d68b; journals scratchpad/check/reports/a1.md-a5.md)",
+   "finding_id": "CHK1210-A1-3",
+   "title": "W/M charts: labels say days/sessions (Rolling days, 1D/5D cards, periods, legend FL34 20D, band \"120 sessions\") but windows are candles; M dates use the candle'",
+   "finding": "check CHK1210, journal a1.md, CHK1210-A1-3: A1-3 low: W/M charts: labels say days/sessions (Rolling days, 1D/5D cards, periods, legend FL34 20D, band \"120 sessions\") but windows are candles; M dates use the candle's first-session date (broker.ts uses ctx.endDates[b]).",
+   "errors": [
+    "M634"
+   ],
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "Reproduce the original finding on the beta after the deploy; look for the same mechanism elsewhere; run the tests of the fix commits' files.",
+   "evidence": "scratchpad/check/reports/a1.md; ERRORS M634",
+   "open_row": "",
+   "status": "waiting",
+   "from": "fix",
+   "fix_commits": [
+    "f4aba6e7"
+   ],
+   "fix_note": "fixed as ERRORS M634 says",
+   "runs_on": "branch",
+   "author_test": "tests/data/inst_retail.test.ts; Terminal vitest 1295; look_check11 PASS (ir section rows, window row)"
+  },
+  {
+   "key": "check/CHK1210/CHK1210-A1-4",
+   "execution": "EXEC-INST-RETAIL",
+   "area": "Cek CHK1210 A1: panel kanan Institutional vs Retail",
+   "run": "CHK1210 (5 checkers Sonnet 5.5 high, 2026-12-10, on 509d68b; journals scratchpad/check/reports/a1.md-a5.md)",
+   "finding_id": "CHK1210-A1-4",
+   "title": "headline = last non-null (09 Nov) while the axis right label = last visible candle (23 Nov); the section never says the headline date; left date before the firs",
+   "finding": "check CHK1210, journal a1.md, CHK1210-A1-4: A1-4 low: headline = last non-null (09 Nov) while the axis right label = last visible candle (23 Nov); the section never says the headline date; left date before the first broker row.",
+   "errors": [
+    "M634"
+   ],
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "Reproduce the original finding on the beta after the deploy; look for the same mechanism elsewhere; run the tests of the fix commits' files.",
+   "evidence": "scratchpad/check/reports/a1.md; ERRORS M634",
+   "open_row": "",
+   "status": "waiting",
+   "from": "fix",
+   "fix_commits": [
+    "f4aba6e7"
+   ],
+   "fix_note": "fixed as ERRORS M634 says",
+   "runs_on": "branch",
+   "author_test": "tests/data/inst_retail.test.ts; Terminal vitest 1295; look_check11 PASS (ir section rows, window row)"
+  },
+  {
+   "key": "check/CHK1210/CHK1210-A1-5",
+   "execution": "EXEC-INST-RETAIL",
+   "area": "Cek CHK1210 A1: panel kanan Institutional vs Retail",
+   "run": "CHK1210 (5 checkers Sonnet 5.5 high, 2026-12-10, on 509d68b; journals scratchpad/check/reports/a1.md-a5.md)",
+   "finding_id": "CHK1210-A1-5",
+   "title": "keyboard focus lost after pressing a seg button (innerHTML redraw), window too; window broker rows tr[data-b] not focusable.",
+   "finding": "check CHK1210, journal a1.md, CHK1210-A1-5: A1-5 low: keyboard focus lost after pressing a seg button (innerHTML redraw), window too; window broker rows tr[data-b] not focusable.",
+   "errors": [
+    "M634"
+   ],
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "Reproduce the original finding on the beta after the deploy; look for the same mechanism elsewhere; run the tests of the fix commits' files.",
+   "evidence": "scratchpad/check/reports/a1.md; ERRORS M634",
+   "open_row": "",
+   "status": "waiting",
+   "from": "fix",
+   "fix_commits": [
+    "f4aba6e7"
+   ],
+   "fix_note": "fixed as ERRORS M634 says",
+   "runs_on": "branch",
+   "author_test": "tests/data/inst_retail.test.ts; Terminal vitest 1295; look_check11 PASS (ir section rows, window row)"
+  },
+  {
+   "key": "check/CHK1210/CHK1210-A1-6",
+   "execution": "EXEC-INST-RETAIL",
+   "area": "Cek CHK1210 A1: panel kanan Institutional vs Retail",
+   "run": "CHK1210 (5 checkers Sonnet 5.5 high, 2026-12-10, on 509d68b; journals scratchpad/check/reports/a1.md-a5.md)",
+   "finding_id": "CHK1210-A1-6",
+   "title": "1-2 bars: duplicate date labels in window chart (:163); exactly 0 or \"0.0%\" worded/coloured by sign.",
+   "finding": "check CHK1210, journal a1.md, CHK1210-A1-6: A1-6 low: 1-2 bars: duplicate date labels in window chart (:163); exactly 0 or \"0.0%\" worded/coloured by sign.",
+   "errors": [
+    "M634"
+   ],
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "Reproduce the original finding on the beta after the deploy; look for the same mechanism elsewhere; run the tests of the fix commits' files.",
+   "evidence": "scratchpad/check/reports/a1.md; ERRORS M634",
+   "open_row": "",
+   "status": "waiting",
+   "from": "fix",
+   "fix_commits": [
+    "f4aba6e7"
+   ],
+   "fix_note": "fixed as ERRORS M634 says",
+   "runs_on": "branch",
+   "author_test": "tests/data/inst_retail.test.ts; Terminal vitest 1295; look_check11 PASS (ir section rows, window row)"
+  },
+  {
+   "key": "check/CHK1210/CHK1210-A2-1",
+   "execution": "EXEC-INST-RETAIL",
+   "area": "Cek CHK1210 A2: pita STD FL34 dan kolom angka Flow",
+   "run": "CHK1210 (5 checkers Sonnet 5.5 high, 2026-12-10, on 509d68b; journals scratchpad/check/reports/a1.md-a5.md)",
+   "finding_id": "CHK1210-A2-1",
+   "title": "faded inside-band bars ignore the user's own colours (BAND_PALETTE fixed for indices 2,3; palColor takes user colours only for 0,1)",
+   "finding": "check CHK1210, journal a2.md, CHK1210-A2-1: A2-1 medium: faded inside-band bars ignore the user's own colours (BAND_PALETTE fixed for indices 2,3; palColor takes user colours only for 0,1). flowIndicators.ts:93, indicators.ts:857. Evidence t8_uc.png.",
+   "errors": [
+    "M635"
+   ],
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "Reproduce the original finding on the beta after the deploy; look for the same mechanism elsewhere; run the tests of the fix commits' files.",
+   "evidence": "scratchpad/check/reports/a2.md; ERRORS M635",
+   "open_row": "",
+   "status": "waiting",
+   "from": "fix",
+   "fix_commits": [
+    "f4aba6e7"
+   ],
+   "fix_note": "fixed as ERRORS M635 says",
+   "runs_on": "branch",
+   "author_test": "tests/data/num_text.test.ts, tests/calc/flow.test.ts (constant series, fails before the fix); look_check11 PASS (FL34 typed numbers, arrow key, Enter, Style tab)"
+  },
+  {
+   "key": "check/CHK1210/CHK1210-A2-2",
+   "execution": "EXEC-INST-RETAIL",
+   "area": "Cek CHK1210 A2: pita STD FL34 dan kolom angka Flow",
+   "run": "CHK1210 (5 checkers Sonnet 5.5 high, 2026-12-10, on 509d68b; journals scratchpad/check/reports/a1.md-a5.md)",
+   "finding_id": "CHK1210-A2-2",
+   "title": "Enter in a Flow dialog number field no longer applies/closes the dialog (handler matches type 'number'; Flow fields are now text)",
+   "finding": "check CHK1210, journal a2.md, CHK1210-A2-2: A2-2 medium regression: Enter in a Flow dialog number field no longer applies/closes the dialog (handler matches type 'number'; Flow fields are now text). indicators.ts:1762. Arrow-key stepping lost.",
+   "errors": [
+    "M635"
+   ],
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "Reproduce the original finding on the beta after the deploy; look for the same mechanism elsewhere; run the tests of the fix commits' files.",
+   "evidence": "scratchpad/check/reports/a2.md; ERRORS M635",
+   "open_row": "",
+   "status": "waiting",
+   "from": "fix",
+   "fix_commits": [
+    "f4aba6e7"
+   ],
+   "fix_note": "fixed as ERRORS M635 says",
+   "runs_on": "branch",
+   "author_test": "tests/data/num_text.test.ts, tests/calc/flow.test.ts (constant series, fails before the fix); look_check11 PASS (FL34 typed numbers, arrow key, Enter, Style tab)"
+  },
+  {
+   "key": "check/CHK1210/CHK1210-A2-3",
+   "execution": "EXEC-INST-RETAIL",
+   "area": "Cek CHK1210 A2: pita STD FL34 dan kolom angka Flow",
+   "run": "CHK1210 (5 checkers Sonnet 5.5 high, 2026-12-10, on 509d68b; journals scratchpad/check/reports/a1.md-a5.md)",
+   "finding_id": "CHK1210-A2-3",
+   "title": "decimal comma / dotted thousands read silently as 10x-1000x: \"1,5\" -> 15, \"100.000\" -> 100; Number() leniency (\"0x1F\" 31, \"1,,2\" 12)",
+   "finding": "check CHK1210, journal a2.md, CHK1210-A2-3: A2-3 medium: decimal comma / dotted thousands read silently as 10x-1000x: \"1,5\" -> 15, \"100.000\" -> 100; Number() leniency (\"0x1F\" 31, \"1,,2\" 12). indicators.ts:1504.",
+   "errors": [
+    "M635"
+   ],
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "Reproduce the original finding on the beta after the deploy; look for the same mechanism elsewhere; run the tests of the fix commits' files.",
+   "evidence": "scratchpad/check/reports/a2.md; ERRORS M635",
+   "open_row": "",
+   "status": "waiting",
+   "from": "fix",
+   "fix_commits": [
+    "f4aba6e7"
+   ],
+   "fix_note": "fixed as ERRORS M635 says",
+   "runs_on": "branch",
+   "author_test": "tests/data/num_text.test.ts, tests/calc/flow.test.ts (constant series, fails before the fix); look_check11 PASS (FL34 typed numbers, arrow key, Enter, Style tab)"
+  },
+  {
+   "key": "check/CHK1210/CHK1210-A2-4",
+   "execution": "EXEC-INST-RETAIL",
+   "area": "Cek CHK1210 A2: pita STD FL34 dan kolom angka Flow",
+   "run": "CHK1210 (5 checkers Sonnet 5.5 high, 2026-12-10, on 509d68b; journals scratchpad/check/reports/a1.md-a5.md)",
+   "finding_id": "CHK1210-A2-4",
+   "title": "text that is not a number (\"1 000 000\", \"abc\") replaced by the default with a misleading range note; empty -> default with no note; 0.1234567 shown as 0.123457",
+   "finding": "check CHK1210, journal a2.md, CHK1210-A2-4: A2-4 low-medium: text that is not a number (\"1 000 000\", \"abc\") replaced by the default with a misleading range note; empty -> default with no note; 0.1234567 shown as 0.123457. indicators.ts:1514.",
+   "errors": [
+    "M635"
+   ],
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "Reproduce the original finding on the beta after the deploy; look for the same mechanism elsewhere; run the tests of the fix commits' files.",
+   "evidence": "scratchpad/check/reports/a2.md; ERRORS M635",
+   "open_row": "",
+   "status": "waiting",
+   "from": "fix",
+   "fix_commits": [
+    "f4aba6e7"
+   ],
+   "fix_note": "fixed as ERRORS M635 says",
+   "runs_on": "branch",
+   "author_test": "tests/data/num_text.test.ts, tests/calc/flow.test.ts (constant series, fails before the fix); look_check11 PASS (FL34 typed numbers, arrow key, Enter, Style tab)"
+  },
+  {
+   "key": "check/CHK1210/CHK1210-A2-5",
+   "execution": "EXEC-INST-RETAIL",
+   "area": "Cek CHK1210 A2: pita STD FL34 dan kolom angka Flow",
+   "run": "CHK1210 (5 checkers Sonnet 5.5 high, 2026-12-10, on 509d68b; journals scratchpad/check/reports/a1.md-a5.md)",
+   "finding_id": "CHK1210-A2-5",
+   "title": "Style tab lists \"+1 SD\", \"−1 SD\", \"Reference\" in modes where they are hidden (ticking draws nothing) and a \"Band\" row (internal state, kind histogram) that draw",
+   "finding": "check CHK1210, journal a2.md, CHK1210-A2-5: A2-5 low-medium: Style tab lists \"+1 SD\", \"−1 SD\", \"Reference\" in modes where they are hidden (ticking draws nothing) and a \"Band\" row (internal state, kind histogram) that draws raw 0-3 codes. flowIndicators.ts:474-475, indicators.ts:426.",
+   "errors": [
+    "M635"
+   ],
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "Reproduce the original finding on the beta after the deploy; look for the same mechanism elsewhere; run the tests of the fix commits' files.",
+   "evidence": "scratchpad/check/reports/a2.md; ERRORS M635",
+   "open_row": "",
+   "status": "waiting",
+   "from": "fix",
+   "fix_commits": [
+    "f4aba6e7"
+   ],
+   "fix_note": "fixed as ERRORS M635 says",
+   "runs_on": "branch",
+   "author_test": "tests/data/num_text.test.ts, tests/calc/flow.test.ts (constant series, fails before the fix); look_check11 PASS (FL34 typed numbers, arrow key, Enter, Style tab)"
+  },
+  {
+   "key": "check/CHK1210/CHK1210-A2-6",
+   "execution": "EXEC-INST-RETAIL",
+   "area": "Cek CHK1210 A2: pita STD FL34 dan kolom angka Flow",
+   "run": "CHK1210 (5 checkers Sonnet 5.5 high, 2026-12-10, on 509d68b; journals scratchpad/check/reports/a1.md-a5.md)",
+   "finding_id": "CHK1210-A2-6",
+   "title": "A2-6 low-medium a11y: focus lost after toggling the Default switch with the keyboard (paint() clears the body)",
+   "finding": "check CHK1210, journal a2.md, CHK1210-A2-6: A2-6 low-medium a11y: focus lost after toggling the Default switch with the keyboard (paint() clears the body). indicators.ts:1562-1566.",
+   "errors": [
+    "M635"
+   ],
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "Reproduce the original finding on the beta after the deploy; look for the same mechanism elsewhere; run the tests of the fix commits' files.",
+   "evidence": "scratchpad/check/reports/a2.md; ERRORS M635",
+   "open_row": "",
+   "status": "waiting",
+   "from": "fix",
+   "fix_commits": [
+    "f4aba6e7"
+   ],
+   "fix_note": "fixed as ERRORS M635 says",
+   "runs_on": "branch",
+   "author_test": "tests/data/num_text.test.ts, tests/calc/flow.test.ts (constant series, fails before the fix); look_check11 PASS (FL34 typed numbers, arrow key, Enter, Style tab)"
+  },
+  {
+   "key": "check/CHK1210/CHK1210-A2-7",
+   "execution": "EXEC-INST-RETAIL",
+   "area": "Cek CHK1210 A2: pita STD FL34 dan kolom angka Flow",
+   "run": "CHK1210 (5 checkers Sonnet 5.5 high, 2026-12-10, on 509d68b; journals scratchpad/check/reports/a1.md-a5.md)",
+   "finding_id": "CHK1210-A2-7",
+   "title": "constant series reads as \"outside the band\" (float mean vs sd 0)",
+   "finding": "check CHK1210, journal a2.md, CHK1210-A2-7: A2-7 low: constant series reads as \"outside the band\" (float mean vs sd 0). calc/flow.ts pastBand.",
+   "errors": [
+    "M635"
+   ],
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "Reproduce the original finding on the beta after the deploy; look for the same mechanism elsewhere; run the tests of the fix commits' files.",
+   "evidence": "scratchpad/check/reports/a2.md; ERRORS M635",
+   "open_row": "",
+   "status": "waiting",
+   "from": "fix",
+   "fix_commits": [
+    "f4aba6e7"
+   ],
+   "fix_note": "fixed as ERRORS M635 says",
+   "runs_on": "branch",
+   "author_test": "tests/data/num_text.test.ts, tests/calc/flow.test.ts (constant series, fails before the fix); look_check11 PASS (FL34 typed numbers, arrow key, Enter, Style tab)"
+  },
+  {
+   "key": "check/CHK1210/CHK1210-A2-8",
+   "execution": "EXEC-INST-RETAIL",
+   "area": "Cek CHK1210 A2: pita STD FL34 dan kolom angka Flow",
+   "run": "CHK1210 (5 checkers Sonnet 5.5 high, 2026-12-10, on 509d68b; journals scratchpad/check/reports/a1.md-a5.md)",
+   "finding_id": "CHK1210-A2-8",
+   "title": "legend Level text in the faded colour (low contrast); STD + Plot Line: no Level colour picker; with STD on, the reference-line contrast does nothing (band palet",
+   "finding": "check CHK1210, journal a2.md, CHK1210-A2-8: A2-8 low cosmetic: legend Level text in the faded colour (low contrast); STD + Plot Line: no Level colour picker; with STD on, the reference-line contrast does nothing (band palette wins); phone list buttons misaligned (230 vs 215); suspicion: iOS numeric/decimal keyboards lack a minus key; autoscale differs after std->rolling toggle.",
+   "errors": [
+    "M635"
+   ],
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "Reproduce the original finding on the beta after the deploy; look for the same mechanism elsewhere; run the tests of the fix commits' files.",
+   "evidence": "scratchpad/check/reports/a2.md; ERRORS M635",
+   "open_row": "",
+   "status": "waiting",
+   "from": "fix",
+   "fix_commits": [
+    "f4aba6e7"
+   ],
+   "fix_note": "fixed: the legend in the solid colour, a Style pair for a band-faded line, the contrast over the band (A4-1), list buttons 128 px, a minus field with the full keyboard; open: the scale (row CHK1210-A2-8-scale)",
+   "runs_on": "branch",
+   "author_test": "tests/data/num_text.test.ts, tests/calc/flow.test.ts (constant series, fails before the fix); look_check11 PASS (FL34 typed numbers, arrow key, Enter, Style tab)"
+  },
+  {
+   "key": "check/CHK1210/CHK1210-A2-8-scale",
+   "execution": "EXEC-INST-RETAIL",
+   "area": "Cek CHK1210 A2: pita STD FL34 dan kolom angka Flow",
+   "run": "CHK1210 (5 checkers Sonnet 5.5 high, 2026-12-10, on 509d68b; journals scratchpad/check/reports/a1.md-a5.md)",
+   "finding_id": "CHK1210-A2-8-scale",
+   "title": "legend Level text in the faded colour (low contrast); STD + Plot Line: no Level colour picker; with STD on, the reference-line contrast does nothing (band palet",
+   "finding": "check CHK1210, journal a2.md, CHK1210-A2-8: A2-8 low cosmetic: legend Level text in the faded colour (low contrast); STD + Plot Line: no Level colour picker; with STD on, the reference-line contrast does nothing (band palette wins); phone list buttons misaligned (230 vs 215); suspicion: iOS numeric/decimal keyboards lack a minus key; autoscale differs after std->rolling toggle.",
+   "errors": [
+    "M635"
+   ],
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "Reproduce the original finding on the beta after the deploy; look for the same mechanism elsewhere; run the tests of the fix commits' files.",
+   "evidence": "scratchpad/check/reports/a2.md; ERRORS M635",
+   "open_row": "EXEC.md EXEC-MU-ACCOUNTS Carried open parts \"FL34 pane scale after STD then Rolling\"",
+   "status": "open",
+   "from": "fix",
+   "fix_commits": [],
+   "fix_note": "the pane's scale after STD then Rolling",
+   "runs_on": "none",
+   "author_test": ""
+  },
+  {
+   "key": "check/CHK1210/CHK1210-A3-1",
+   "execution": "EXEC-INST-RETAIL",
+   "area": "Cek CHK1210 A3: FL57 Group Activity Bubbles (lab)",
+   "run": "CHK1210 (5 checkers Sonnet 5.5 high, 2026-12-10, on 509d68b; journals scratchpad/check/reports/a1.md-a5.md)",
+   "finding_id": "CHK1210-A3-1",
+   "title": "Return mode legend shows FL57 net lots as % return (indicators.ts ~1328, overlay non-marker branch; bubble not excluded)",
+   "finding": "check CHK1210, journal a3.md, CHK1210-A3-1: A3-1 medium: Return mode legend shows FL57 net lots as % return (indicators.ts ~1328, overlay non-marker branch; bubble not excluded). Evidence check/a3/return_hover.png, t14.mjs.",
+   "errors": [
+    "M636"
+   ],
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "Reproduce the original finding on the beta after the deploy; look for the same mechanism elsewhere; run the tests of the fix commits' files.",
+   "evidence": "scratchpad/check/reports/a3.md; ERRORS M636",
+   "open_row": "",
+   "status": "waiting",
+   "from": "fix",
+   "fix_commits": [
+    "f4aba6e7"
+   ],
+   "fix_note": "fixed as ERRORS M636 says",
+   "runs_on": "branch",
+   "author_test": "tests/calc/group_bubbles.test.ts (gap rule; integer rank at X 30, N 90); look_check11 on the lab build (FL57 settings block)"
+  },
+  {
+   "key": "check/CHK1210/CHK1210-A3-2",
+   "execution": "EXEC-INST-RETAIL",
+   "area": "Cek CHK1210 A3: FL57 Group Activity Bubbles (lab)",
+   "run": "CHK1210 (5 checkers Sonnet 5.5 high, 2026-12-10, on 509d68b; journals scratchpad/check/reports/a1.md-a5.md)",
+   "finding_id": "CHK1210-A3-2",
+   "title": "legend value of a net-sell day coloured green (indicators.ts ~1320 colour chain lacks bubble branch).",
+   "finding": "check CHK1210, journal a3.md, CHK1210-A3-2: A3-2 low: legend value of a net-sell day coloured green (indicators.ts ~1320 colour chain lacks bubble branch).",
+   "errors": [
+    "M636"
+   ],
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "Reproduce the original finding on the beta after the deploy; look for the same mechanism elsewhere; run the tests of the fix commits' files.",
+   "evidence": "scratchpad/check/reports/a3.md; ERRORS M636",
+   "open_row": "",
+   "status": "waiting",
+   "from": "fix",
+   "fix_commits": [
+    "f4aba6e7"
+   ],
+   "fix_note": "fixed as ERRORS M636 says",
+   "runs_on": "branch",
+   "author_test": "tests/calc/group_bubbles.test.ts (gap rule; integer rank at X 30, N 90); look_check11 on the lab build (FL57 settings block)"
+  },
+  {
+   "key": "check/CHK1210/CHK1210-A3-3",
+   "execution": "EXEC-INST-RETAIL",
+   "area": "Cek CHK1210 A3: FL57 Group Activity Bubbles (lab)",
+   "run": "CHK1210 (5 checkers Sonnet 5.5 high, 2026-12-10, on 509d68b; journals scratchpad/check/reports/a1.md-a5.md)",
+   "finding_id": "CHK1210-A3-3",
+   "title": "Relative percentile index float off-by-one: Math.floor((1 - topPct/100) * h.length) (lab/index.ts ~235); 147 X/N integer pairs differ; X=30/N=90 BBRI: 105 vs 98",
+   "finding": "check CHK1210, journal a3.md, CHK1210-A3-3: A3-3 low: Relative percentile index float off-by-one: Math.floor((1 - topPct/100) * h.length) (lab/index.ts ~235); 147 X/N integer pairs differ; X=30/N=90 BBRI: 105 vs 98 bubbles. Fix integer form floor((100-X)*N/100).",
+   "errors": [
+    "M636"
+   ],
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "Reproduce the original finding on the beta after the deploy; look for the same mechanism elsewhere; run the tests of the fix commits' files.",
+   "evidence": "scratchpad/check/reports/a3.md; ERRORS M636",
+   "open_row": "",
+   "status": "waiting",
+   "from": "fix",
+   "fix_commits": [
+    "f4aba6e7"
+   ],
+   "fix_note": "fixed as ERRORS M636 says",
+   "runs_on": "branch",
+   "author_test": "tests/calc/group_bubbles.test.ts (gap rule; integer rank at X 30, N 90); look_check11 on the lab build (FL57 settings block)"
+  },
+  {
+   "key": "check/CHK1210/CHK1210-A3-4",
+   "execution": "EXEC-INST-RETAIL",
+   "area": "Cek CHK1210 A3: FL57 Group Activity Bubbles (lab)",
+   "run": "CHK1210 (5 checkers Sonnet 5.5 high, 2026-12-10, on 509d68b; journals scratchpad/check/reports/a1.md-a5.md)",
+   "finding_id": "CHK1210-A3-4",
+   "title": "default Relative N=120 draws nothing on W/M (99 weekly, 23 monthly candles); label \"Past sessions\" counts candles; no hint.",
+   "finding": "check CHK1210, journal a3.md, CHK1210-A3-4: A3-4 medium design: default Relative N=120 draws nothing on W/M (99 weekly, 23 monthly candles); label \"Past sessions\" counts candles; no hint.",
+   "errors": [
+    "M636"
+   ],
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "Reproduce the original finding on the beta after the deploy; look for the same mechanism elsewhere; run the tests of the fix commits' files.",
+   "evidence": "scratchpad/check/reports/a3.md; ERRORS M636",
+   "open_row": "",
+   "status": "waiting",
+   "from": "fix",
+   "fix_commits": [
+    "f4aba6e7"
+   ],
+   "fix_note": "fixed: the label \"Past candles (N)\" and the tip (N counts weeks or months there); open: the hint on the chart (row CHK1210-A3-4-hint)",
+   "runs_on": "branch",
+   "author_test": "tests/calc/group_bubbles.test.ts (gap rule; integer rank at X 30, N 90); look_check11 on the lab build (FL57 settings block)"
+  },
+  {
+   "key": "check/CHK1210/CHK1210-A3-4-hint",
+   "execution": "EXEC-INST-RETAIL",
+   "area": "Cek CHK1210 A3: FL57 Group Activity Bubbles (lab)",
+   "run": "CHK1210 (5 checkers Sonnet 5.5 high, 2026-12-10, on 509d68b; journals scratchpad/check/reports/a1.md-a5.md)",
+   "finding_id": "CHK1210-A3-4-hint",
+   "title": "default Relative N=120 draws nothing on W/M (99 weekly, 23 monthly candles); label \"Past sessions\" counts candles; no hint.",
+   "finding": "check CHK1210, journal a3.md, CHK1210-A3-4: A3-4 medium design: default Relative N=120 draws nothing on W/M (99 weekly, 23 monthly candles); label \"Past sessions\" counts candles; no hint.",
+   "errors": [
+    "M636"
+   ],
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "Reproduce the original finding on the beta after the deploy; look for the same mechanism elsewhere; run the tests of the fix commits' files.",
+   "evidence": "scratchpad/check/reports/a3.md; ERRORS M636",
+   "open_row": "EXEC.md EXEC-MU-ACCOUNTS Carried open parts \"FL57 draws nothing without saying why\"",
+   "status": "open",
+   "from": "fix",
+   "fix_commits": [],
+   "fix_note": "the chart says nothing when N is longer than the candles",
+   "runs_on": "none",
+   "author_test": ""
+  },
+  {
+   "key": "check/CHK1210/CHK1210-A3-5",
+   "execution": "EXEC-INST-RETAIL",
+   "area": "Cek CHK1210 A3: FL57 Group Activity Bubbles (lab)",
+   "run": "CHK1210 (5 checkers Sonnet 5.5 high, 2026-12-10, on 509d68b; journals scratchpad/check/reports/a1.md-a5.md)",
+   "finding_id": "CHK1210-A3-5",
+   "title": "intraday charts repeat the daily bubble on every candle of the session (1H 1,663 circles).",
+   "finding": "check CHK1210, journal a3.md, CHK1210-A3-5: A3-5 medium design: intraday charts repeat the daily bubble on every candle of the session (1H 1,663 circles).",
+   "errors": [
+    "M636"
+   ],
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "Reproduce the original finding on the beta after the deploy; look for the same mechanism elsewhere; run the tests of the fix commits' files.",
+   "evidence": "scratchpad/check/reports/a3.md; ERRORS M636",
+   "open_row": "",
+   "status": "waiting",
+   "from": "fix",
+   "fix_commits": [
+    "f4aba6e7"
+   ],
+   "fix_note": "fixed as ERRORS M636 says",
+   "runs_on": "branch",
+   "author_test": "tests/calc/group_bubbles.test.ts (gap rule; integer rank at X 30, N 90); look_check11 on the lab build (FL57 settings block)"
+  },
+  {
+   "key": "check/CHK1210/CHK1210-A3-6",
+   "execution": "EXEC-INST-RETAIL",
+   "area": "Cek CHK1210 A3: FL57 Group Activity Bubbles (lab)",
+   "run": "CHK1210 (5 checkers Sonnet 5.5 high, 2026-12-10, on 509d68b; journals scratchpad/check/reports/a1.md-a5.md)",
+   "finding_id": "CHK1210-A3-6",
+   "title": "Style tab offers a width the bubble ignores; only one colour (sell colour color2 not editable).",
+   "finding": "check CHK1210, journal a3.md, CHK1210-A3-6: A3-6 low: Style tab offers a width the bubble ignores; only one colour (sell colour color2 not editable).",
+   "errors": [
+    "M636"
+   ],
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "Reproduce the original finding on the beta after the deploy; look for the same mechanism elsewhere; run the tests of the fix commits' files.",
+   "evidence": "scratchpad/check/reports/a3.md; ERRORS M636",
+   "open_row": "",
+   "status": "waiting",
+   "from": "fix",
+   "fix_commits": [
+    "f4aba6e7"
+   ],
+   "fix_note": "fixed as ERRORS M636 says",
+   "runs_on": "branch",
+   "author_test": "tests/calc/group_bubbles.test.ts (gap rule; integer rank at X 30, N 90); look_check11 on the lab build (FL57 settings block)"
+  },
+  {
+   "key": "check/CHK1210/CHK1210-A3-7",
+   "execution": "EXEC-INST-RETAIL",
+   "area": "Cek CHK1210 A3: FL57 Group Activity Bubbles (lab)",
+   "run": "CHK1210 (5 checkers Sonnet 5.5 high, 2026-12-10, on 509d68b; journals scratchpad/check/reports/a1.md-a5.md)",
+   "finding_id": "CHK1210-A3-7",
+   "title": "one candle without broker rows blanks Relative for the next N sessions (run reset); reproduced with a synthetic one-day gap only.",
+   "finding": "check CHK1210, journal a3.md, CHK1210-A3-7: A3-7 low design: one candle without broker rows blanks Relative for the next N sessions (run reset); reproduced with a synthetic one-day gap only.",
+   "errors": [
+    "M636"
+   ],
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "Reproduce the original finding on the beta after the deploy; look for the same mechanism elsewhere; run the tests of the fix commits' files.",
+   "evidence": "scratchpad/check/reports/a3.md; ERRORS M636",
+   "open_row": "",
+   "status": "waiting",
+   "from": "fix",
+   "fix_commits": [
+    "f4aba6e7"
+   ],
+   "fix_note": "fixed as ERRORS M636 says",
+   "runs_on": "branch",
+   "author_test": "tests/calc/group_bubbles.test.ts (gap rule; integer rank at X 30, N 90); look_check11 on the lab build (FL57 settings block)"
+  },
+  {
+   "key": "check/CHK1210/CHK1210-A3-8",
+   "execution": "EXEC-INST-RETAIL",
+   "area": "Cek CHK1210 A3: FL57 Group Activity Bubbles (lab)",
+   "run": "CHK1210 (5 checkers Sonnet 5.5 high, 2026-12-10, on 509d68b; journals scratchpad/check/reports/a1.md-a5.md)",
+   "finding_id": "CHK1210-A3-8",
+   "title": "Screener default Relative N=120 needs depth 121 > broker window 60 -> LIMIT_EXCEEDED broker_depth.",
+   "finding": "check CHK1210, journal a3.md, CHK1210-A3-8: A3-8 low: Screener default Relative N=120 needs depth 121 > broker window 60 -> LIMIT_EXCEEDED broker_depth.",
+   "errors": [
+    "M636"
+   ],
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "Reproduce the original finding on the beta after the deploy; look for the same mechanism elsewhere; run the tests of the fix commits' files.",
+   "evidence": "scratchpad/check/reports/a3.md; ERRORS M636",
+   "open_row": "EXEC.md EXEC-MU-ACCOUNTS Carried open parts \"FL57 refused by the Screener at N 120\"",
+   "status": "open",
+   "from": "fix",
+   "fix_commits": [],
+   "fix_note": "Screener depth at N 120 (lab only)",
+   "runs_on": "none",
+   "author_test": ""
+  },
+  {
+   "key": "check/CHK1210/CHK1210-A3-9",
+   "execution": "EXEC-INST-RETAIL",
+   "area": "Cek CHK1210 A3: FL57 Group Activity Bubbles (lab)",
+   "run": "CHK1210 (5 checkers Sonnet 5.5 high, 2026-12-10, on 509d68b; journals scratchpad/check/reports/a1.md-a5.md)",
+   "finding_id": "CHK1210-A3-9",
+   "title": "\"Show when\" select wider, truncated on phone.",
+   "finding": "check CHK1210, journal a3.md, CHK1210-A3-9: A3-9 low cosmetic: \"Show when\" select wider, truncated on phone.",
+   "errors": [
+    "M636"
+   ],
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "Reproduce the original finding on the beta after the deploy; look for the same mechanism elsewhere; run the tests of the fix commits' files.",
+   "evidence": "scratchpad/check/reports/a3.md; ERRORS M636",
+   "open_row": "",
+   "status": "waiting",
+   "from": "fix",
+   "fix_commits": [
+    "f4aba6e7"
+   ],
+   "fix_note": "fixed as ERRORS M636 says",
+   "runs_on": "branch",
+   "author_test": "tests/calc/group_bubbles.test.ts (gap rule; integer rank at X 30, N 90); look_check11 on the lab build (FL57 settings block)"
+  },
+  {
+   "key": "check/CHK1210/CHK1210-A4-1",
+   "execution": "EXEC-FLOW-REFLINE",
+   "area": "Cek CHK1210 A4: garis referensi 28 indikator Flow",
+   "run": "CHK1210 (5 checkers Sonnet 5.5 high, 2026-12-10, on 509d68b; journals scratchpad/check/reports/a1.md-a5.md)",
+   "finding_id": "CHK1210-A4-1",
+   "title": "FL34 with Display = STD band: \"Contrast colour above the line\" is on but does nothing.** - Code: `flowIndicators.ts:505`, `if (contrast && !x.paletteFrom)`",
+   "finding": "check CHK1210, journal a4.md, CHK1210-A4-1: **A4-1 (medium): FL34 with Display = STD band: \"Contrast colour above the line\" is on but does nothing.** - Code: `flowIndicators.ts:505`, `if (contrast && !x.paletteFrom)`. The band palette (`BAND_PALETTE`) already sets `paletteFrom`, so the contrast is skipped. The switch stays visible and nothing says it is ignored. - Repro: add FL34 with `{display:'std', ref:'avg', ref_color:true}`. - Expected: bars above the Average line turn orange, or the dialog says the switch is inactive in this mode. - Actual: bar colours are the same with `ref_color` on or off, only the four band colours: `#089981`=113, `#f23645`=129, `#9fd5cb`=32, `#f8b2b8`=147. With STD off and the same params the bars are `#089981`=41, `#f23645`=184, `#ffa500`=196. - Evidence: `/tmp/claude-0/s/964543241187/scratchpad/check/a4/t5.mjs`, screenshots `fl34_display_ref_color.png` and `fl34_ref_color.png` in the same folder.",
+   "errors": [
+    "M637"
+   ],
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "Reproduce the original finding on the beta after the deploy; look for the same mechanism elsewhere; run the tests of the fix commits' files.",
+   "evidence": "scratchpad/check/reports/a4.md; ERRORS M637",
+   "open_row": "",
+   "status": "waiting",
+   "from": "fix",
+   "fix_commits": [
+    "f4aba6e7"
+   ],
+   "fix_note": "fixed as ERRORS M637 says",
+   "runs_on": "branch",
+   "author_test": "tests/data/ref_line.test.ts (10 tests: the 28-indicator table, Sell down, contrast palettes, contrast over the band, rebuild on a new label, moving percentile against a sort); browser check on BBRI with a recording build (A4-1 138 orange bars over the band, A4-2 labels Average 7 and Percentile 90 (40), A4-5 FL14 ref avg 10 with its colour, A4-7 #e53935 against the ink Change line)"
+  },
+  {
+   "key": "check/CHK1210/CHK1210-A4-2",
+   "execution": "EXEC-FLOW-REFLINE",
+   "area": "Cek CHK1210 A4: garis referensi 28 indikator Flow",
+   "run": "CHK1210 (5 checkers Sonnet 5.5 high, 2026-12-10, on 509d68b; journals scratchpad/check/reports/a1.md-a5.md)",
+   "finding_id": "CHK1210-A4-2",
+   "title": "the reference line's legend and Style-tab label go stale after a live edit.** - Code: `flowIndicators.ts:509` builds the label (`word`)",
+   "finding": "check CHK1210, journal a4.md, CHK1210-A4-2: **A4-2 (medium): the reference line's legend and Style-tab label go stale after a live edit.** - Code: `flowIndicators.ts:509` builds the label (`word`). `indicators.ts:681` (`plotKeyOf`) and `indicators.ts:1259` rebuild the parts only when `r/fk/scale/hidden/paletteFrom` change. A new Average length, or Average to Percentile, does not rebuild, so `pt.o.label` keeps its old text. - Repro: add FL01 (Side Both, or FL07), set Reference line to Average (20). Change it to Percentile, or set Average to 7. Hover the pane and read the legend. The legend text is read from the page text. - Expected: \"Percentile 90 (40) buy\" or \"Average 7 buy\". - Actual: - Average 20 to Average 7: legend still \"Average 20 buy\" (value 68.8, which is the 7-session mean). - Average to Percentile: legend \"Average 20 buy 138.4 Average 20 sell 92.0\" while the pane title says \"Percentile\". - FL07 after Average to Percentile: Style tab row \"Average 20\" and legend \"Average 20 57.3%\". - A reload shows the correct label. - Evidence: `t25.mjs` and `t26.mjs` in the same folder.",
+   "errors": [
+    "M637"
+   ],
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "Reproduce the original finding on the beta after the deploy; look for the same mechanism elsewhere; run the tests of the fix commits' files.",
+   "evidence": "scratchpad/check/reports/a4.md; ERRORS M637",
+   "open_row": "",
+   "status": "waiting",
+   "from": "fix",
+   "fix_commits": [
+    "f4aba6e7"
+   ],
+   "fix_note": "fixed as ERRORS M637 says",
+   "runs_on": "branch",
+   "author_test": "tests/data/ref_line.test.ts (10 tests: the 28-indicator table, Sell down, contrast palettes, contrast over the band, rebuild on a new label, moving percentile against a sort); browser check on BBRI with a recording build (A4-1 138 orange bars over the band, A4-2 labels Average 7 and Percentile 90 (40), A4-5 FL14 ref avg 10 with its colour, A4-7 #e53935 against the ink Change line)"
+  },
+  {
+   "key": "check/CHK1210/CHK1210-A4-3",
+   "execution": "EXEC-FLOW-REFLINE",
+   "area": "Cek CHK1210 A4: garis referensi 28 indikator Flow",
+   "run": "CHK1210 (5 checkers Sonnet 5.5 high, 2026-12-10, on 509d68b; journals scratchpad/check/reports/a1.md-a5.md)",
+   "finding_id": "CHK1210-A4-3",
+   "title": "the Style-tab swatches of Bar Y are mislabelled when the contrast is off.** - Code: `indicators.ts:1689` falls back to \"Positive/Negative\" unless `paletteLabels",
+   "finding": "check CHK1210, journal a4.md, CHK1210-A4-3: **A4-3 (low): the Style-tab swatches of Bar Y are mislabelled when the contrast is off.** - Code: `indicators.ts:1689` falls back to \"Positive/Negative\" unless `paletteLabels` is set, and `paletteLabels` is set only when contrast is on (`flowIndicators.ts:505`). `lineInk` bars are always drawn in `c1` (`indicators.ts:857`). - Repro: add FL07 or FL24 with no reference line and open Style. - Expected: no second swatch, or a \"contrast\" label. - Actual: two swatches, \"Positive colour\" and \"Negative colour\". The second one changes nothing, because negative bars of FL24 are the same ink `#171717`.",
+   "errors": [
+    "M637"
+   ],
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "Reproduce the original finding on the beta after the deploy; look for the same mechanism elsewhere; run the tests of the fix commits' files.",
+   "evidence": "scratchpad/check/reports/a4.md; ERRORS M637",
+   "open_row": "",
+   "status": "waiting",
+   "from": "fix",
+   "fix_commits": [
+    "f4aba6e7"
+   ],
+   "fix_note": "fixed as ERRORS M637 says",
+   "runs_on": "branch",
+   "author_test": "tests/data/ref_line.test.ts (10 tests: the 28-indicator table, Sell down, contrast palettes, contrast over the band, rebuild on a new label, moving percentile against a sort); browser check on BBRI with a recording build (A4-1 138 orange bars over the band, A4-2 labels Average 7 and Percentile 90 (40), A4-5 FL14 ref avg 10 with its colour, A4-7 #e53935 against the ink Change line)"
+  },
+  {
+   "key": "check/CHK1210/CHK1210-A4-4",
+   "execution": "EXEC-FLOW-REFLINE",
+   "area": "Cek CHK1210 A4: garis referensi 28 indikator Flow",
+   "run": "CHK1210 (5 checkers Sonnet 5.5 high, 2026-12-10, on 509d68b; journals scratchpad/check/reports/a1.md-a5.md)",
+   "finding_id": "CHK1210-A4-4",
+   "title": "the contrast colour of Bar N bars cannot be changed.** - Code: `paletteFixed` at `indicators.ts:854`",
+   "finding": "check CHK1210, journal a4.md, CHK1210-A4-4: **A4-4 (low): the contrast colour of Bar N bars cannot be changed.** - Code: `paletteFixed` at `indicators.ts:854`. FL10 with `ref_color` shows only the Positive and Negative swatches plus the reference line. Orange is fixed. For Bar Y it is editable (\"Above the line\").",
+   "errors": [
+    "M637"
+   ],
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "Reproduce the original finding on the beta after the deploy; look for the same mechanism elsewhere; run the tests of the fix commits' files.",
+   "evidence": "scratchpad/check/reports/a4.md; ERRORS M637",
+   "open_row": "EXEC.md EXEC-MU-ACCOUNTS pending decisions UD187",
+   "status": "open",
+   "from": "fix",
+   "fix_commits": [],
+   "fix_note": "held for the user (UD187)",
+   "runs_on": "none",
+   "author_test": ""
+  },
+  {
+   "key": "check/CHK1210/CHK1210-A4-5",
+   "execution": "EXEC-FLOW-REFLINE",
+   "area": "Cek CHK1210 A4: garis referensi 28 indikator Flow",
+   "run": "CHK1210 (5 checkers Sonnet 5.5 high, 2026-12-10, on 509d68b; journals scratchpad/check/reports/a1.md-a5.md)",
+   "finding_id": "CHK1210-A4-5",
+   "title": "a saved FL14 layout with `avg:true` loads without error but loses its 10-day average line.** - Result of `t11.mjs`: no errors, params get `ref=off, ref_avg=10`",
+   "finding": "check CHK1210, journal a4.md, CHK1210-A4-5: **A4-5 (low): a saved FL14 layout with `avg:true` loads without error but loses its 10-day average line.** - Result of `t11.mjs`: no errors, params get `ref=off, ref_avg=10`. - Nothing migrates `avg:true` to `ref:'avg'`. This is a consequence of the user's \"go with A\"; I did not check whether a migration was intended. - `style.out.avg` stays in storage unused.",
+   "errors": [
+    "M637"
+   ],
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "Reproduce the original finding on the beta after the deploy; look for the same mechanism elsewhere; run the tests of the fix commits' files.",
+   "evidence": "scratchpad/check/reports/a4.md; ERRORS M637",
+   "open_row": "",
+   "status": "waiting",
+   "from": "fix",
+   "fix_commits": [
+    "f4aba6e7"
+   ],
+   "fix_note": "fixed as ERRORS M637 says",
+   "runs_on": "branch",
+   "author_test": "tests/data/ref_line.test.ts (10 tests: the 28-indicator table, Sell down, contrast palettes, contrast over the band, rebuild on a new label, moving percentile against a sort); browser check on BBRI with a recording build (A4-1 138 orange bars over the band, A4-2 labels Average 7 and Percentile 90 (40), A4-5 FL14 ref avg 10 with its colour, A4-7 #e53935 against the ink Change line)"
+  },
+  {
+   "key": "check/CHK1210/CHK1210-A4-6",
+   "execution": "EXEC-FLOW-REFLINE",
+   "area": "Cek CHK1210 A4: garis referensi 28 indikator Flow",
+   "run": "CHK1210 (5 checkers Sonnet 5.5 high, 2026-12-10, on 509d68b; journals scratchpad/check/reports/a1.md-a5.md)",
+   "finding_id": "CHK1210-A4-6",
+   "title": "the contrast colour is red, not orange, on an instance whose base colour is `#f5a623`.** - Code: `indicators.ts:161`",
+   "finding": "check CHK1210, journal a4.md, CHK1210-A4-6: **A4-6 (low, partly by design): the contrast colour is red, not orange, on an instance whose base colour is `#f5a623`.** - Code: `indicators.ts:161`. It happens with a second indicator on the chart; in my run the FL07, FL24 and FL21 instances had base `#171717`, `#f5a623` and `#171717`. - FL24 as the second indicator had amber bars, red contrast bars and an ink reference line. The user specified orange.",
+   "errors": [
+    "M637"
+   ],
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "Reproduce the original finding on the beta after the deploy; look for the same mechanism elsewhere; run the tests of the fix commits' files.",
+   "evidence": "scratchpad/check/reports/a4.md; ERRORS M637",
+   "open_row": "EXEC.md EXEC-MU-ACCOUNTS pending decisions UD187",
+   "status": "open",
+   "from": "fix",
+   "fix_commits": [],
+   "fix_note": "held for the user (UD187)",
+   "runs_on": "none",
+   "author_test": ""
+  },
+  {
+   "key": "check/CHK1210/CHK1210-A4-7",
+   "execution": "EXEC-FLOW-REFLINE",
+   "area": "Cek CHK1210 A4: garis referensi 28 indikator Flow",
+   "run": "CHK1210 (5 checkers Sonnet 5.5 high, 2026-12-10, on 509d68b; journals scratchpad/check/reports/a1.md-a5.md)",
+   "finding_id": "CHK1210-A4-7",
+   "title": "the reference line can have the same colour as the indicator's own Change line.** - Code: `indicators.ts:162` only avoids the colours of its own series",
+   "finding": "check CHK1210, journal a4.md, CHK1210-A4-7: **A4-7 (low): the reference line can have the same colour as the indicator's own Change line.** - Code: `indicators.ts:162` only avoids the colours of its own series. - FL11 and FL34: the left-axis Change line (width 2) and the reference line (width 1) are both `#171717`.",
+   "errors": [
+    "M637"
+   ],
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "Reproduce the original finding on the beta after the deploy; look for the same mechanism elsewhere; run the tests of the fix commits' files.",
+   "evidence": "scratchpad/check/reports/a4.md; ERRORS M637",
+   "open_row": "",
+   "status": "waiting",
+   "from": "fix",
+   "fix_commits": [
+    "f4aba6e7"
+   ],
+   "fix_note": "fixed as ERRORS M637 says",
+   "runs_on": "branch",
+   "author_test": "tests/data/ref_line.test.ts (10 tests: the 28-indicator table, Sell down, contrast palettes, contrast over the band, rebuild on a new label, moving percentile against a sort); browser check on BBRI with a recording build (A4-1 138 orange bars over the band, A4-2 labels Average 7 and Percentile 90 (40), A4-5 FL14 ref avg 10 with its colour, A4-7 #e53935 against the ink Change line)"
+  },
+  {
+   "key": "check/CHK1210/CHK1210-A4-8",
+   "execution": "EXEC-FLOW-REFLINE",
+   "area": "Cek CHK1210 A4: garis referensi 28 indikator Flow",
+   "run": "CHK1210 (5 checkers Sonnet 5.5 high, 2026-12-10, on 509d68b; journals scratchpad/check/reports/a1.md-a5.md)",
+   "finding_id": "CHK1210-A4-8",
+   "title": "`percentileOfLast` (`refLine.ts:23`) sorts a fresh slice for every candle.** - I measured 196 ms for 6000 candles with n=250, and 2.46 s for 60000 candles",
+   "finding": "check CHK1210, journal a4.md, CHK1210-A4-8: **A4-8 (low, performance): `percentileOfLast` (`refLine.ts:23`) sorts a fresh slice for every candle.** - I measured 196 ms for 6000 candles with n=250, and 2.46 s for 60000 candles. This is per output and per recompute. - Typical n=40 is cheaper. The default Average path is O(N).",
+   "errors": [
+    "M637"
+   ],
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "Reproduce the original finding on the beta after the deploy; look for the same mechanism elsewhere; run the tests of the fix commits' files.",
+   "evidence": "scratchpad/check/reports/a4.md; ERRORS M637",
+   "open_row": "",
+   "status": "waiting",
+   "from": "fix",
+   "fix_commits": [
+    "f4aba6e7"
+   ],
+   "fix_note": "fixed as ERRORS M637 says",
+   "runs_on": "branch",
+   "author_test": "tests/data/ref_line.test.ts (10 tests: the 28-indicator table, Sell down, contrast palettes, contrast over the band, rebuild on a new label, moving percentile against a sort); browser check on BBRI with a recording build (A4-1 138 orange bars over the band, A4-2 labels Average 7 and Percentile 90 (40), A4-5 FL14 ref avg 10 with its colour, A4-7 #e53935 against the ink Change line)"
+  },
+  {
+   "key": "check/CHK1210/CHK1210-A4-9",
+   "execution": "EXEC-FLOW-REFLINE",
+   "area": "Cek CHK1210 A4: garis referensi 28 indikator Flow",
+   "run": "CHK1210 (5 checkers Sonnet 5.5 high, 2026-12-10, on 509d68b; journals scratchpad/check/reports/a1.md-a5.md)",
+   "finding_id": "CHK1210-A4-9",
+   "title": "only the maths is tested** (`ref_line.test.ts`, 3 tests)",
+   "finding": "check CHK1210, journal a4.md, CHK1210-A4-9: **A4-9 (low, test gap): only the maths is tested** (`ref_line.test.ts`, 3 tests). - No test locks the 18 Bar Y and 10 Bar N membership or the Plot default hist. - None covers Sell mirroring, the contrast palettes, or the `plotKeyOf` rebuild that A4-2 involves.",
+   "errors": [
+    "M637"
+   ],
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "Reproduce the original finding on the beta after the deploy; look for the same mechanism elsewhere; run the tests of the fix commits' files.",
+   "evidence": "scratchpad/check/reports/a4.md; ERRORS M637",
+   "open_row": "",
+   "status": "waiting",
+   "from": "fix",
+   "fix_commits": [
+    "f4aba6e7"
+   ],
+   "fix_note": "fixed as ERRORS M637 says",
+   "runs_on": "branch",
+   "author_test": "tests/data/ref_line.test.ts (10 tests: the 28-indicator table, Sell down, contrast palettes, contrast over the band, rebuild on a new label, moving percentile against a sort); browser check on BBRI with a recording build (A4-1 138 orange bars over the band, A4-2 labels Average 7 and Percentile 90 (40), A4-5 FL14 ref avg 10 with its colour, A4-7 #e53935 against the ink Change line)"
+  },
+  {
+   "key": "check/CHK1210/CHK1210-A4-10",
+   "execution": "EXEC-FLOW-REFLINE",
+   "area": "Cek CHK1210 A4: garis referensi 28 indikator Flow",
+   "run": "CHK1210 (5 checkers Sonnet 5.5 high, 2026-12-10, on 509d68b; journals scratchpad/check/reports/a1.md-a5.md)",
+   "finding_id": "CHK1210-A4-10",
+   "title": "`verification/terminal_api/flow_indicators/FORMULAS.md:127` still lists FL14 outputs \"asym, avg\" and the `avg` option.** `INDICATORS_HANDOFF.md:397` and `:410` ",
+   "finding": "check CHK1210, journal a4.md, CHK1210-A4-10: **A4-10 (low, docs): `verification/terminal_api/flow_indicators/FORMULAS.md:127` still lists FL14 outputs \"asym, avg\" and the `avg` option.** `INDICATORS_HANDOFF.md:397` and `:410` use FL14 `avg` as the example of a bool-line parameter. ### Checked and fine 1. **Defaults of all 28** (`t2.mjs`, HEAD registry JSON). - All 18 Bar Y open as one `Histogram` per output, in the line's colour: FL07, FL06, FL08 and FL40 ink; Buy `#089981` and Sell `#f23645` where there is a Side. No errors. - The registry has a `plot` select (hist, line, default hist) and `bar_ink` for all 18. - Bar N, by registry check and series data: - FL10, FL14, FL25, FL11, FL41 and FL34 stay histograms with green/red (`#089981`, `#f23645`). - FL33, FL21, FL22 and FL28 stay lines. - None has `bar_ink`. - The Plot switch works both ways for FL01, FL07, FL10 and FL34 (`t9`, `t22`). 2. **Side Sell and Both** (FL01, FL02, FL03, FL04, FL13, FL32). - With Both, Buy bars are positive and Sell bars negative; with Sell alone the Sell bars go down. - Axis labels and the crosshair label carry no minus (FL01 \"200.0\", FL02 \"Rp 62,757,889\"). - Legend values are positive: \"Buy 26.7 Sell 52.2 Average 20 buy 63.4 Average 20 sell 58.9\". - Sell reference lines are mirrored. Sell contrast means a larger sell than its line, checked per candle. - In Plot = Line mode nothing is mirrored, as intended. 3. **Reference-line maths on real dat",
+   "errors": [
+    "M637"
+   ],
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "Reproduce the original finding on the beta after the deploy; look for the same mechanism elsewhere; run the tests of the fix commits' files.",
+   "evidence": "scratchpad/check/reports/a4.md; ERRORS M637",
+   "open_row": "",
+   "status": "waiting",
+   "from": "fix",
+   "fix_commits": [
+    "f4aba6e7"
+   ],
+   "fix_note": "fixed as ERRORS M637 says",
+   "runs_on": "branch",
+   "author_test": "tests/data/ref_line.test.ts (10 tests: the 28-indicator table, Sell down, contrast palettes, contrast over the band, rebuild on a new label, moving percentile against a sort); browser check on BBRI with a recording build (A4-1 138 orange bars over the band, A4-2 labels Average 7 and Percentile 90 (40), A4-5 FL14 ref avg 10 with its colour, A4-7 #e53935 against the ink Change line)"
+  },
+  {
+   "key": "check/CHK1210/CHK1210-A5-1",
+   "execution": "EXEC-INST-RETAIL",
+   "area": "Cek CHK1210 A5: regresi lintas sistem",
+   "run": "CHK1210 (5 checkers Sonnet 5.5 high, 2026-12-10, on 509d68b; journals scratchpad/check/reports/a1.md-a5.md)",
+   "finding_id": "CHK1210-A5-1",
+   "title": "the Backtest tripwire fails on the follow-up commit.** - Repro: in a clone at f4aba6e with `refs/remotes/origin/main` set to ddce4204, run `node --experimental-",
+   "finding": "check CHK1210, journal a5.md, CHK1210-A5-1: **A5-1 (high, on f4aba6e, not 509d68b): the Backtest tripwire fails on the follow-up commit.** - Repro: in a clone at f4aba6e with `refs/remotes/origin/main` set to ddce4204, run `node --experimental-strip-types --no-warnings=ExperimentalWarning --import ./apps/backtest-worker/loader/register.mjs scripts/screener/check_backtest_untouched.mjs`. - Expected: OK, as at 509d68b. That run printed \"tripwire OK ... engine_version e4ec9b7f724e73fd, registry_version 59aa2d072cf43d75\". - Actual: `FAILED ... engine_version b5999a05718f84d0 differs from origin/main's 1940c292b5ae884a (scripts/screener/backtest_release_record.json was made on other sources: engine_version e4ec9b7f724e73fd ...; record the release again with --record-release)`. - Cause: f4aba6e changes `flowRegistry.json`, `src/lab/index.ts` and `calc/flow.ts`. The engine version hashes those files (`apps/backtest-worker/src/version.ts` SOURCES). The release record was not re-recorded. - Fix: run `npm run tripwire -- --record-release ...` in apps/edge-bff/screener in that commit. INDICATOR_BETA_TO_LIVE step 7 (tripwire) and Part A step 9 apply. Without it the CI tripwire is red. - The same commit's screener-registry.json is current (`build-screener-registry.mjs --check`: \"is current\", about 10 min run).",
+   "errors": [
+    "M638"
+   ],
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "Reproduce the original finding on the beta after the deploy; look for the same mechanism elsewhere; run the tests of the fix commits' files.",
+   "evidence": "scratchpad/check/reports/a5.md; ERRORS M638",
+   "open_row": "",
+   "status": "waiting",
+   "from": "fix",
+   "fix_commits": [
+    "b93727a9"
+   ],
+   "fix_note": "fixed as ERRORS M638 says",
+   "runs_on": "branch",
+   "author_test": "look_check11 PASS public (ir view change 1.6 ms, same controls) and lab (FL57 block); tripwire OK against main 893dcd9; backtest-worker gate 38/38"
+  },
+  {
+   "key": "check/CHK1210/CHK1210-A5-2",
+   "execution": "EXEC-INST-RETAIL",
+   "area": "Cek CHK1210 A5: regresi lintas sistem",
+   "run": "CHK1210 (5 checkers Sonnet 5.5 high, 2026-12-10, on 509d68b; journals scratchpad/check/reports/a1.md-a5.md)",
+   "finding_id": "CHK1210-A5-2",
+   "title": "a saved FL14 with the old `avg:true` switch loses its 10-day line with no migration.** - Repro: layout `[{def:'FL14',params:{avg:true}}]` in the HEAD build with",
+   "finding": "check CHK1210, journal a5.md, CHK1210-A5-2: **A5-2 (medium): a saved FL14 with the old `avg:true` switch loses its 10-day line with no migration.** - Repro: layout `[{def:'FL14',params:{avg:true}}]` in the HEAD build with the right panel open. - Expected: the 10-day average still drawn (EXEC-FLOW-REFLINE says \"diganti Average bawaan 10 sesi\"). - Actual: the legend reads \"Concentration HHI · Buy − Sell (...)\" with no average line. The new default is `ref:'off'`, and `avg` is ignored. - The ledger row feature/ud173-refline says \"a saved FL14 layout still opens\", which is true but hides the lost line. EXEC-FLOW-REFLINE does not list it as an open part (AGENTS \"Findings and fixes\" rule 7). - The working tree briefly showed a `replaces:{from:'avg'}` entry in `flowRegistry.json` (not in HEAD), which looks like a fix in progress. I did not verify it.",
+   "errors": [
+    "M638"
+   ],
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "Reproduce the original finding on the beta after the deploy; look for the same mechanism elsewhere; run the tests of the fix commits' files.",
+   "evidence": "scratchpad/check/reports/a5.md; ERRORS M638",
+   "open_row": "",
+   "status": "waiting",
+   "from": "fix",
+   "fix_commits": [
+    "f4aba6e7"
+   ],
+   "fix_note": "the same as A4-5 (registry `replaces`, Terminal dropStale)",
+   "runs_on": "branch",
+   "author_test": "look_check11 PASS public (ir view change 1.6 ms, same controls) and lab (FL57 block); tripwire OK against main 893dcd9; backtest-worker gate 38/38"
+  },
+  {
+   "key": "check/CHK1210/CHK1210-A5-3",
+   "execution": "EXEC-INST-RETAIL",
+   "area": "Cek CHK1210 A5: regresi lintas sistem",
+   "run": "CHK1210 (5 checkers Sonnet 5.5 high, 2026-12-10, on 509d68b; journals scratchpad/check/reports/a1.md-a5.md)",
+   "finding_id": "CHK1210-A5-3",
+   "title": "stale references to FL14 `avg`.** - `apps/edge-bff/terminal/src/app/flowIndicators.ts:99`, `indicators.ts:424` and `indicators.ts:782` still cite \"FL14 avg\" as ",
+   "finding": "check CHK1210, journal a5.md, CHK1210-A5-3: **A5-3 (low): stale references to FL14 `avg`.** - `apps/edge-bff/terminal/src/app/flowIndicators.ts:99`, `indicators.ts:424` and `indicators.ts:782` still cite \"FL14 avg\" as an example of a switch-controlled line. - `SCREENER_LIBRARY.md:188` says the Screener leaves out \"garis rata-rata FL14 (`terminal_only`)\", but that output no longer exists. - The `build-screener-registry.mjs` comments at lines 1132 and 1165 are the same kind. - Behaviour is unaffected. The Screener's FL14 entry only ever had `asym`.",
+   "errors": [
+    "M638"
+   ],
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "Reproduce the original finding on the beta after the deploy; look for the same mechanism elsewhere; run the tests of the fix commits' files.",
+   "evidence": "scratchpad/check/reports/a5.md; ERRORS M638",
+   "open_row": "",
+   "status": "waiting",
+   "from": "fix",
+   "fix_commits": [
+    "9b4018f6"
+   ],
+   "fix_note": "fixed as ERRORS M638 says",
+   "runs_on": "branch",
+   "author_test": "look_check11 PASS public (ir view change 1.6 ms, same controls) and lab (FL57 block); tripwire OK against main 893dcd9; backtest-worker gate 38/38"
+  },
+  {
+   "key": "check/CHK1210/CHK1210-A5-4",
+   "execution": "EXEC-INST-RETAIL",
+   "area": "Cek CHK1210 A5: regresi lintas sistem",
+   "run": "CHK1210 (5 checkers Sonnet 5.5 high, 2026-12-10, on 509d68b; journals scratchpad/check/reports/a1.md-a5.md)",
+   "finding_id": "CHK1210-A5-4",
+   "title": "`backtest_release_record.json` is thin on UD172.** - It names FL57 and FL34 under EXEC-FLOW-REFLINE and the user's UD173 words only; the UD172 decisions that cr",
+   "finding": "check CHK1210, journal a5.md, CHK1210-A5-4: **A5-4 (low, process): `backtest_release_record.json` is thin on UD172.** - It names FL57 and FL34 under EXEC-FLOW-REFLINE and the user's UD173 words only; the UD172 decisions that created FL57 and the band are not in it. - Its note omits FL57 and the FL34 band outputs. The earlier I61/I62/FL53-FL56 record is replaced, not extended. - `recorded_on` is 08159eb, the EXEC commit before the code commit 44c0e51. - The tripwire passes, so this is informational.",
+   "errors": [
+    "M638"
+   ],
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "Reproduce the original finding on the beta after the deploy; look for the same mechanism elsewhere; run the tests of the fix commits' files.",
+   "evidence": "scratchpad/check/reports/a5.md; ERRORS M638",
+   "open_row": "",
+   "status": "waiting",
+   "from": "fix",
+   "fix_commits": [
+    "b93727a9"
+   ],
+   "fix_note": "fixed as ERRORS M638 says",
+   "runs_on": "branch",
+   "author_test": "look_check11 PASS public (ir view change 1.6 ms, same controls) and lab (FL57 block); tripwire OK against main 893dcd9; backtest-worker gate 38/38"
+  },
+  {
+   "key": "check/CHK1210/CHK1210-A5-5",
+   "execution": "EXEC-INST-RETAIL",
+   "area": "Cek CHK1210 A5: regresi lintas sistem",
+   "run": "CHK1210 (5 checkers Sonnet 5.5 high, 2026-12-10, on 509d68b; journals scratchpad/check/reports/a1.md-a5.md)",
+   "finding_id": "CHK1210-A5-5",
+   "title": "no look-check or performance guard for the new surfaces.** - AGENTS \"EDGE page performance\" and PAGE_PERFORMANCE §3 ask for timing and node-identity guards",
+   "finding": "check CHK1210, journal a5.md, CHK1210-A5-5: **A5-5 (low, process): no look-check or performance guard for the new surfaces.** - AGENTS \"EDGE page performance\" and PAGE_PERFORMANCE §3 ask for timing and node-identity guards. The Institutional vs Retail section rebuilds `#irBody.innerHTML` on every view settle and every control click (`instRetail.ts` `drawSection`/`wireSection`), and `look_check11.mjs` has no timing or identity guard for it. - FL57 is lab and absent from the public build the look check serves, so its settings dialog (Show when fields, thousands-grouped Minimum lots) is not covered. I checked it by hand on a lab build: Minimum net lots shows \"123,456\", and the Inst and Retail lists appear only for their Group choice.",
+   "errors": [
+    "M638"
+   ],
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "Reproduce the original finding on the beta after the deploy; look for the same mechanism elsewhere; run the tests of the fix commits' files.",
+   "evidence": "scratchpad/check/reports/a5.md; ERRORS M638",
+   "open_row": "",
+   "status": "waiting",
+   "from": "fix",
+   "fix_commits": [
+    "9b4018f6"
+   ],
+   "fix_note": "fixed as ERRORS M638 says",
+   "runs_on": "branch",
+   "author_test": "look_check11 PASS public (ir view change 1.6 ms, same controls) and lab (FL57 block); tripwire OK against main 893dcd9; backtest-worker gate 38/38"
+  },
+  {
+   "key": "check/CHK1210/CHK1210-A5-6",
+   "execution": "EXEC-INST-RETAIL",
+   "area": "Cek CHK1210 A5: regresi lintas sistem",
+   "run": "CHK1210 (5 checkers Sonnet 5.5 high, 2026-12-10, on 509d68b; journals scratchpad/check/reports/a1.md-a5.md)",
+   "finding_id": "CHK1210-A5-6",
+   "title": "the Style tab lists a \"Reference\" row when Reference line is Off.** - On FL07 and FL14 with `ref` off, the Style tab shows \"Reference 1px 2px 3px 4px\", although",
+   "finding": "check CHK1210, journal a5.md, CHK1210-A5-6: **A5-6 (low, unconfirmed as a defect): the Style tab lists a \"Reference\" row when Reference line is Off.** - On FL07 and FL14 with `ref` off, the Style tab shows \"Reference 1px 2px 3px 4px\", although `_ref` is `hidden:!c`. - UX only.",
+   "errors": [
+    "M638"
+   ],
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "Reproduce the original finding on the beta after the deploy; look for the same mechanism elsewhere; run the tests of the fix commits' files.",
+   "evidence": "scratchpad/check/reports/a5.md; ERRORS M638",
+   "open_row": "",
+   "status": "waiting",
+   "from": "fix",
+   "fix_commits": [
+    "f4aba6e7"
+   ],
+   "fix_note": "the same as A2-5 (the Style tab skips hidden and state outputs)",
+   "runs_on": "branch",
+   "author_test": "look_check11 PASS public (ir view change 1.6 ms, same controls) and lab (FL57 block); tripwire OK against main 893dcd9; backtest-worker gate 38/38"
+  },
+  {
+   "key": "errors/M639",
+   "execution": "EXEC-INST-RETAIL",
+   "area": "Terminal: cek tampilan build lab",
+   "run": "",
+   "finding_id": "M639",
+   "title": "Terminal look check on the lab build fails two phone ink checks (already on main)",
+   "finding": "ERRORS M639 symptom: TERMINAL_BUILD=<lab build> look_check11: \"locked broker (phone): the head ink centred\" {above 11, below 12.7} and \"B7 pill text centred (phone)\" {above 8, below 10}; the same on the lab build of ddce4204.",
+   "errors": [
+    "M639"
+   ],
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "",
+   "evidence": "ERRORS M639; scratchpad look11lab.log, look11base.log",
+   "open_row": "EXEC.md EXEC-MU-ACCOUNTS Carried open parts \"Lab-build look check, two phone ink checks\"",
+   "status": "open",
+   "from": "fix",
+   "fix_commits": [],
+   "fix_note": "cause not traced",
+   "runs_on": "none",
+   "author_test": ""
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
    "execution": "EXEC-IDX-REDIS-PILOT",
    "runs_on": "branch",
    "key": "feature/idx-redis-pilot",
@@ -19623,9 +21003,9 @@
    "area": "Fitur: worker candle 15m IDX ke Redis (EXEC-IDX-REDIS-PILOT)",
    "finding_id": "IDX-REDIS-PILOT",
    "title": "IDX 15m Redis pilot worker: universe from IDX_Stock_Universe by Ticker, per-type rules from Security Type, index bars without volume kept; closed-bar marking, 5-day retention and --compare (choices A and X, 2026-12-10)",
-   "finding": "Check that the worker reads every usable row of IDX_Stock_Universe (unusable TradingView symbols skipped and counted, never fatal), that IDX_PILOT_TICKERS takes Ticker names (IHSG maps to IDX:COMPOSITE), that index bars without volume reach Redis with volume null and stock bars without volume are dropped and logged, that keys are idx:ohlcv:15m:{Ticker}:{bar_open_s} with the TTL, and that a socket or Redis failure reconnects with backoff and re-requests the last two candles (ERRORS M629). Also (choices A and X, 2026-12-10): a bar is marked closed when a later bar arrives (next_bar) or when the clock passes its close plus the feed delay plus 120 s (clock), never by clock when the delay is unknown; a restart never turns a closed bar back to live; a value sent after close stamps revised_after_close_ms; keys live 2 days (REDIS_CANDLE_TTL_S default 172800, the user 2026-12-10); --compare reports missing, not closed and differing bars against price_stock_idx_intraday 15m. A bar closed again after a reconnect keeps the closed_at_ms and closed_by of its first close.",
+   "finding": "Check that the worker reads every usable row of IDX_Stock_Universe (unusable TradingView symbols skipped and counted, never fatal), that IDX_PILOT_TICKERS takes Ticker names (IHSG maps to IDX:COMPOSITE), that index bars without volume reach Redis with volume null and stock bars without volume are dropped and logged, that keys are idx:ohlcv:15m:{Ticker}:{bar_open_s} with the TTL, and that a socket or Redis failure reconnects with backoff and re-requests the last two candles (ERRORS M640). Also (choices A and X, 2026-12-10): a bar is marked closed when a later bar arrives (next_bar) or when the clock passes its close plus the feed delay plus 120 s (clock), never by clock when the delay is unknown; a restart never turns a closed bar back to live; a value sent after close stamps revised_after_close_ms; keys live 2 days (REDIS_CANDLE_TTL_S default 172800, the user 2026-12-10); --compare reports missing, not closed and differing bars against price_stock_idx_intraday 15m. A bar closed again after a reconnect keeps the closed_at_ms and closed_by of its first close.",
    "errors": [
-    "M629"
+    "M640"
    ],
    "fix_commits": [
     "96d03663",

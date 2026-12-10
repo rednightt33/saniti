@@ -15,6 +15,9 @@ export function mkCond(type: string, over: Record<string, unknown> = {}): Legacy
 }
 
 export interface State {
+  /** EXEC-MULTI-TIMEFRAME F4c: the bars the run trades on ('daily', or an intraday timeframe the catalog lists), and each
+      card's own timeframe by card id, only above the run's (the cards are the core's types: timeframes.ts) */
+  timeframe: string; tfs: Record<string, string>;
   mode: 'single' | 'portfolio'; ticker: string; tickers: string[]; maxPos: number; rankBy: 'adx' | 'fnet' | 'vol' | 'rsi';
   /** the portfolio picker's own state (not sent): the search text and the chosen value of each grouping */
   pick: { q: string; f: Filters };
@@ -33,6 +36,7 @@ export interface State {
 }
 
 export const S: State = {
+  timeframe:'daily', tfs:{},
   mode:'single', ticker:'MAPI', tickers:[], pick:{ q:'', f:{} }, maxPos:5, rankBy:'adx',
   from:'2019-06-03', to:'2026-10-23', oos:30,
   logic:'n', atLeast:3, window:5,

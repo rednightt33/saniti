@@ -185,7 +185,7 @@ S3 (delapan dari 11):
 | Hal | Keadaan | Bukti |
 |---|---|---|
 | Indikator Flow di terminal | 52 (FL01 sampai FL52) | `apps/edge-bff/terminal/src/data/flowRegistry.json` |
-| Metrik Flow di Screener | 48 indikator terminal sebagai metrik; FL49 sampai FL52 dan garis rata-rata FL14 tidak ikut (`terminal_only`); FL31 butuh data insider | commit `cc991d2a` (2026-11-07, P5a), `bbda1f2e`; header `core/flowmetrics.ts` |
+| Metrik Flow di Screener | 48 indikator terminal sebagai metrik; FL49 sampai FL52 dan pilihan khusus Terminal (garis referensi Average/Percentile, pita STD FL34; dulu garis rata-rata FL14) tidak ikut (`terminal_only`); FL31 butuh data insider | commit `cc991d2a` (2026-11-07, P5a), `bbda1f2e`; header `core/flowmetrics.ts` |
 | Cara dihitung | `computeFlow` terminal yang sama, per saham, pada jendela broker 60 sesi (K1) | header `core/flowmetrics.ts` |
 | Kode FL | Screener memakai kode FL yang sama dengan terminal; dua puluh entri lama diganti. **Bentrokan kode FL yang tertulis di versi lama sudah tidak ada.** | commit `cc991d2a`; `core/screener-metrics.json` (grup Flow tinggal `silent` dan `adv20_idr`) |
 | "Intensitas" | FL47 Net Buy Intensity memakai rumus `M-NET-INTENSITY` (100 × Σ max(net, 0) ÷ Σ beli bruto), jadi tidak ada lagi dua arti istilah | `terminal/src/calc/flow.ts` (FL47) |

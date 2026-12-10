@@ -91,7 +91,11 @@ export interface IndexEntry { key: string; sha256: string; bytes: number; rows: 
 export interface PublicationState {
   finished_at: string; price_through: string | null; broker_through: string | null; broker_behind_sessions: number | null;
   xsection: Record<string, IndexEntry> | null;
+  /** EXEC-MULTI-TIMEFRAME F3: state.json `intraday` (terminal-api bucket.py intraday_index), per intraday-{tf} file its
+      newest session, bars a year and window; absent or null before the publisher writes it */
+  intraday?: Record<string, IntradayMeta> | null;
 }
+export interface IntradayMeta { through: string | null; bars_per_year: number | null; window_bars: number | null }
 /** One entry of the price file's `tickers` list. */
 export interface TickerEntry { t: string; pack_sha256: string; first: string; last: string; rows: number }
 
@@ -371,6 +375,9 @@ export function resolvePinned(ref: MetricRef, field: string, opts: ParamOptions 
 
 /* ---- reading the bars back -------------------------------------------------------------------------------------- */
 type BarsDesc = Pick<SnapshotDesc, 'offsets' | 'O' | 'H' | 'L' | 'C' | 'V' | 'T' | 'dates' | 'tickers'>;
+/** What a TickerView reads: the bars and the per-ticker mask; the broker rows only on the daily snapshot (EXEC-MULTI-
+    TIMEFRAME F3: an intraday frame, intraday.ts FrameDesc, has none; flow stays daily, core dailyonly.ts DAILY_ONLY). */
+export type ViewDesc = BarsDesc & Pick<SnapshotDesc, 'missing'> & Partial<Pick<SnapshotDesc, 'broker'>>;
 type Field = typeof FIELDS[number];
 /** Ticker j's own dates, oldest first. */
 function datesOf(d: BarsDesc, j: number): string[] {
@@ -416,7 +423,7 @@ export class TickerView implements TickerCalc {
   readonly ticker: string;
   readonly dates: readonly string[];
   readonly bars: Bars;
-  private desc: SnapshotDesc;
+  private desc: ViewDesc;
   private j: number;
   private made: Calc | null = null;
   /** P5a: the ticker's broker rows of the loaded window, the classification and the thread's computeFlow memo (the core's
@@ -425,7 +432,7 @@ export class TickerView implements TickerCalc {
   /** the thread's meter of reused work (run.ts screenEnv): the Calc's memo of full outputs reports a read of an output
       made before the measurement began */
   private reuse?: Reuse;
-  constructor(desc: SnapshotDesc, j: number, dates: readonly string[], onColumn: () => void = () => {}, flow?: TickerFlow, reuse?: Reuse) {
+  constructor(desc: ViewDesc, j: number, dates: readonly string[], onColumn: () => void = () => {}, flow?: TickerFlow, reuse?: Reuse) {
     this.desc = desc; this.j = j; this.ticker = desc.tickers[j]; this.dates = dates;
     this.bars = lazyBars(dates, k => { onColumn(); return column(desc, j, k) });
     if (flow) this.flow = flow;
@@ -439,7 +446,10 @@ export class TickerView implements TickerCalc {
   }
   /** The ticker's broker rows and distinct brokers in the loaded window (the work a flow series does grows with them;
       run.ts costUnits). */
-  get flowSize(): { rows: number; brokers: number } { return { rows: brokerRowCount(this.desc, this.j), brokers: brokerCounts(this.desc)[this.j] } }
+  get flowSize(): { rows: number; brokers: number } {
+    const d = this.desc;
+    return d.broker ? { rows: brokerRowCount({ broker: d.broker }, this.j), brokers: brokerCounts({ broker: d.broker })[this.j] } : { rows: 0, brokers: 0 };
+  }
   readonly missing = (inputs: readonly BarField[], at: number): BarField | null => {
     if (at !== this.dates.length - 1) return scanMissingInput(this, inputs, at);
     const m = this.desc.missing[this.j];

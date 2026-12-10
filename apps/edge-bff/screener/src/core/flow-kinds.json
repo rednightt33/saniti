@@ -581,6 +581,18 @@
       "screener": {
         "misuse": "The brokers' classification is today's, not the one of the day the trades happened: the value is read only at the latest broker date, and is n/a on any earlier session (also inside an operator over its history)."
       }
+    },
+    "FL57": {
+      "outputs": {
+        "net": "Rp",
+        "shown": "F"
+      },
+      "adv_floor": false,
+      "current_only": true,
+      "note": "Point-in-time guard as FL34 and FL56 (UD185): its Institutional and Retail groups are today's classification (current-state), so a value is read only at the last date of the loaded broker window, for every group (the guard is per indicator; a guard only while a classification list is chosen is an open part of UD185).",
+      "screener": {
+        "misuse": "The Institutional and Retail groups use today's broker classification, so the value is read only at the latest broker date, and is n/a on any earlier session (also inside an operator over its history)."
+      }
     }
   },
   "screener_params": {

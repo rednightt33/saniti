@@ -8,13 +8,18 @@ import time
 PREFIX = 'v1'
 # EXEC-SCREENER (P1 a, user 2026-10-28): `xsection` is the index of the run's cross-sectional files (xsection_index).
 # EXEC-MU-RUNTIME T5 (user 2026-10-28, option A): `refs` is the index of the run's reference files (refs_index).
-STATE_FIELDS = ('finished_at', 'price_through', 'broker_through', 'broker_behind_sessions', 'xsection', 'refs')
+# EXEC-MULTI-TIMEFRAME F1 (user go 2026-12-07): `intraday` is, per published intraday-{tf} file, its newest session with
+# bars and its bars per year (intraday_index); additive, a reader of the older fields is unaffected.
+STATE_FIELDS = ('finished_at', 'price_through', 'broker_through', 'broker_behind_sessions', 'xsection', 'refs',
+                'intraday')
 MAX_CACHED = 4000   # manifests (a few KB each) and the logo index: a few MB at most
 XSECTION_NAME = re.compile(r'^[a-z0-9][a-z0-9_-]{0,31}$')
 XSECTION_FIELDS = ('key', 'sha256', 'bytes', 'rows', 'as_of')
 REF_NAME = XSECTION_NAME
 REF_FIELDS = ('key', 'sha256', 'bytes', 'rows')
 SHA256 = re.compile(r'^[0-9a-f]{64}$')
+INTRADAY_TIMEFRAME = re.compile(r'^[0-9]{1,3}[mh]$')    # main.py BundleRequest.timeframe's pattern
+ISO_DATE = re.compile(r'^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
 
 
 def _count(v, least):
@@ -87,6 +92,29 @@ def refs_index(raw):
     return content_index(raw, 'ref', REF_FIELDS)
 
 
+def intraday_index(raw):
+    """EXEC-MULTI-TIMEFRAME F1 (user go 2026-12-07, UD175 B): state.json `intraday` = {timeframe: {through,
+    bars_per_year, window_bars}}, one entry per intraday-{tf} cross-sectional file of the publication (its xsection entry
+    is the file itself): `through` the newest session with bars in it (its `as_of`), `bars_per_year` the annualisation the
+    file carries (public.intraday_bars_per_year, written into the file's header too), `window_bars` (F3) the bars per
+    ticker the file holds at most (its header's window_bars; the Screener's catalog names it). Only timeframes matching
+    INTRADAY_TIMEFRAME; `through` a YYYY-MM-DD string, else null; `bars_per_year` and `window_bars` whole numbers >= 1,
+    else null; any other field is left out. Names no key and grants nothing. None when state.json holds no such field (a
+    publisher before F1)."""
+    if not isinstance(raw, dict):
+        return None
+    out = {}
+    for tf, e in raw.items():
+        if not (isinstance(tf, str) and INTRADAY_TIMEFRAME.fullmatch(tf) and isinstance(e, dict)):
+            continue
+        through, per_year = e.get('through'), e.get('bars_per_year')
+        window = e.get('window_bars')
+        out[tf] = {'through': through if isinstance(through, str) and ISO_DATE.fullmatch(through) else None,
+                   'bars_per_year': per_year if _count(per_year, 1) else None,
+                   'window_bars': window if _count(window, 1) else None}
+    return out
+
+
 class Bucket:
     def __init__(self, settings):
         import boto3
@@ -125,7 +153,8 @@ class Bucket:
         (at most cache_seconds old): which publication the files belong to and the newest date of each dataset. None
         while state.json was never readable. EXEC-SCREENER: plus `xsection`, the run's cross-sectional file index
         (xsection_index; null when the run wrote none), taken from the same read as `finished_at`. EXEC-MU-RUNTIME T5:
-        plus `refs`, the run's reference file index (refs_index; null when the run wrote none), from the same read."""
+        plus `refs`, the run's reference file index (refs_index; null when the run wrote none), from the same read.
+        EXEC-MULTI-TIMEFRAME F1: plus `intraday` (intraday_index; null before the publisher writes it)."""
         self._fresh()
         s = self._state
         if not isinstance(s, dict):
@@ -133,6 +162,7 @@ class Bucket:
         out = {k: s.get(k) for k in STATE_FIELDS}
         out['xsection'] = xsection_index(out['xsection'])
         out['refs'] = refs_index(out['refs'])
+        out['intraday'] = intraday_index(out['intraday'])
         return out
 
     def page(self, family):

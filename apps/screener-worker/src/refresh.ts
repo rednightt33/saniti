@@ -59,13 +59,14 @@
 import { DataError } from '../../edge-bff/backtest/src/core/datafile.ts';
 import type { FileEntry } from '../../edge-bff/backtest/src/core/datafile.ts';
 import { isIsoDate } from '../../edge-bff/backtest/src/core/signals.ts';
+import { isIntradayTf } from '../../edge-bff/backtest/src/core/timekey.ts';
 import { fileOriginOf } from '../../backtest-worker/src/terminal.ts';
 import type { TerminalClient, TickerReference } from '../../backtest-worker/src/terminal.ts';
 import type { Limits } from './config.ts';
 import { errorFields, log } from './log.ts';
 import { PHASE1_FILES, PRICE_FILE, referenceHash } from './snapshot.ts';
 import type { BrokerRef } from '../../edge-bff/screener/src/core/contract.ts';
-import type { IndexEntry, PublicationState, ReadFile, SnapshotReference, TickerEntry } from './snapshot.ts';
+import type { IndexEntry, IntradayMeta, PublicationState, ReadFile, SnapshotReference, TickerEntry } from './snapshot.ts';
 import { brokerWindow } from './broker.ts';
 import type { WindowDay } from './broker.ts';
 import { STOCK_LISTS_REASONS, StockListsBroken, parseStockLists } from './stocklists.ts';
@@ -149,8 +150,18 @@ export class TerminalApi {
       }
     }
     const behind = j.broker_behind_sessions;
+    // EXEC-MULTI-TIMEFRAME F3: `intraday` {tf: {through, bars_per_year, window_bars}}, each read as terminal-api
+    // checked it (a value that is not one is null); an entry that is not an object, or a timeframe of another form,
+    // is left out (the index entry of its file decides what is served, frames.ts intradayIndex)
+    let intraday: Record<string, IntradayMeta> | null = null;
+    if (j.intraday && typeof j.intraday === 'object' && !Array.isArray(j.intraday)) {
+      intraday = {};
+      const count = (v: unknown) => Number.isSafeInteger(v) && (v as number) >= 1 ? v as number : null;
+      for (const [tf, e] of Object.entries(j.intraday as Record<string, any>))
+        if (isIntradayTf(tf) && e && typeof e === 'object') intraday[tf] = { through: day(e.through), bars_per_year: count(e.bars_per_year), window_bars: count(e.window_bars) };
+    }
     return { finished_at: j.finished_at, price_through: day(j.price_through), broker_through: day(j.broker_through),
-      broker_behind_sessions: Number.isSafeInteger(behind) && behind >= 0 ? behind : null, xsection };
+      broker_behind_sessions: Number.isSafeInteger(behind) && behind >= 0 ? behind : null, xsection, intraday };
   }
   /** POST /xsection {names}: presigned URLs (main.py xsection). */
   async xsection(names: readonly string[]): Promise<Grant> {
@@ -494,8 +505,9 @@ export class Refresher {
     this.host.outcome(this.host.held() ? 'failed_keeping_previous' : 'failed', data ?? new DataError('DATA_UNAVAILABLE', 'The latest publication could not be loaded.', 'xsection'));
   }
 
-  /** Whether the file is in the disk cache by sha256 (TerminalClient.cached over a one-file answer: memory, then disk). */
-  private async isCached(e: IndexEntry): Promise<boolean> {
+  /** Whether the file is in the disk cache by sha256 (TerminalClient.cached over a one-file answer: memory, then disk);
+      server.ts asks it for an intraday frame's file too (EXEC-MULTI-TIMEFRAME F3). */
+  async isCached(e: IndexEntry): Promise<boolean> {
     return this.client.cached({ ticker: 'XSECTION', generated_at: null, granted_at: 0, expires_in_seconds: null,
       datasets: { price: { data_through: null, first_year: null, files: [{ url: '', sha256: e.sha256, bytes: e.bytes }] } } } as never);
   }

@@ -150,6 +150,34 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
     check('fd window row', r.fdWin.oneLine && Math.abs(r.fdWin.right) <= 1, r.fdWin);
     r.fdWin.head = await ink(p, '.fw .pw-fdt thead tr');
     if (r.fdWin.head) check('fd window table header', Math.abs(r.fdWin.head.above - r.fdWin.head.below) <= 1, r.fdWin.head);
+    // UD185: Institutional vs Retail: the section's control row (window, display) is one line and its heading's text sits in
+    // the middle of its band; its window's control row is one line with its Board choice at the right
+    const irSec = p.locator('.st[data-sec="ir"]'); await irSec.scrollIntoViewIfNeeded(); await p.waitForTimeout(200);
+    // each control row named by its label (the user 2026-12-10: "ini filter mesti di tambah label"), each row one line
+    r.ir = await p.evaluate(() => { const rows = [...document.querySelectorAll('#irBody .rp-ctl')];
+      return { shown:!document.querySelector('.st[data-sec="ir"]').hidden, labels:rows.map(r => r.querySelector('.ir-lab')?.textContent || null),
+        oneLine:rows.length ? rows.every(row => new Set([...row.children].map(c => Math.round(c.getBoundingClientRect().top + c.getBoundingClientRect().height / 2))).size === 1) : null } });
+    r.ir.head = await ink(p, '.st[data-sec="ir"] .st-head');
+    check('ir section row', r.ir.shown && r.ir.oneLine === true && r.ir.labels.join() === 'Rolling days,Display', r.ir);
+    if (r.ir.head) check('ir section heading', Math.abs(r.ir.head.above - r.ir.head.below) <= 1, r.ir.head);
+    await p.screenshot({ path:`${SP}/look11_ir.png`, clip:await irSec.boundingBox() });
+    /* CHK1210-A5-5 (PAGE_PERFORMANCE section 3): a view change (zoom on the chart) redraws the section's figures within the
+       view-change budget (100 ms) and keeps its controls as the same elements; a choice still redraws them */
+    await p.evaluate(() => { window.__irBtn = document.querySelector('#irBody .ir-ctls button[data-k="w"]'); window.__irOut = document.querySelector('#irBody .ir-out').innerHTML });
+    { // a point of the chart that no open window covers (the Foreign × Domestic window is open here)
+      const pt = await p.evaluate(() => { const c = document.querySelector('#chart').getBoundingClientRect();
+        for (let fy = .2; fy < .8; fy += .1) for (let fx = .1; fx < .9; fx += .1) { const x = c.left + c.width * fx, y = c.top + c.height * fy;
+          if (document.elementFromPoint(x, y)?.closest('#chart')) return { x, y } } return null });
+      if (pt) { await p.mouse.move(pt.x, pt.y); for (let k = 0; k < 3; k++) { await p.mouse.wheel(0, -300); await p.waitForTimeout(80) } }   // zoomed in: fewer candles
+      await p.mouse.move(1, 1); await p.waitForTimeout(1200) }
+    r.irView = await p.evaluate(() => ({ same:!!window.__irBtn && document.contains(window.__irBtn) && window.__irBtn === document.querySelector('#irBody .ir-ctls button[data-k="w"]'),
+      redrawn:document.querySelector('#irBody .ir-out').innerHTML !== window.__irOut, ms:+document.getElementById('irBody').dataset.drawMs }));
+    check('ir section: a view change redraws the figures within 100 ms and keeps the controls', r.irView.same && r.irView.redrawn && r.irView.ms <= 100, r.irView);
+    await irSec.locator('.st-pop').click(); await p.waitForSelector('.fw[data-win="ir"] .pw-ctl'); await p.waitForTimeout(300);
+    r.irWin = await p.evaluate(() => { const row = document.querySelector('.fw[data-win="ir"] .pw-ctl'), sels = row.querySelectorAll('select'), sel = sels[sels.length - 1];
+      return { oneLine:new Set([...row.children].map(c => Math.round(c.getBoundingClientRect().top))).size === 1, right:+(row.getBoundingClientRect().right - sel.getBoundingClientRect().right).toFixed(1) } });
+    check('ir window row', r.irWin.oneLine && Math.abs(r.irWin.right) <= 1, r.irWin);
+    await p.click('.fw[data-win="ir"] [data-act=close]'); await p.waitForTimeout(200);
     await p.screenshot({ path:`${SP}/look11_fd_window.png`, clip:await p.locator('.fw:has(.pw-fdw)').boundingBox() });
   }
   await ctx.close();
@@ -737,6 +765,82 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['s
       read.some(t => t.s !== 'IB') && read.some(t => t.s === 'IB') && read.every(t => t.above !== undefined && Math.abs(t.above - t.below) <= 1), U.tags);
     if (nm === 'd1440' && tags.length) { const t = tags[0]; await p.screenshot({ path:`${SP}/look11_ud1207_tags.png`, clip:{ x:t.x - 80, y:Math.max(0, t.y - 20), width:t.w + 100, height:120 } }) }
   }
+  await ctx.close();
+}
+/* UD186 (the user 2026-12-10, the table of 28 Flow indicators; AGENTS.md "EDGE Terminal look": a new switch and control
+   row): a listed indicator's settings show Reference line, its fields for the choice (Average: its sessions; Percentile: its
+   percentile and sessions) and the contrast switch with its knob in the middle of its track, each row one line */
+for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['phone', devices['iPhone 13']]]) {
+  const ctx = await b.newContext(opt), p = await ctx.newPage(); p.on('pageerror', e => errs.push('ref ' + nm + ' ' + e.message));
+  await p.addInitScript(() => { if (!sessionStorage.getItem('s')) { sessionStorage.setItem('s', '1'); localStorage.setItem('ml.broker.collapsed', '1'); localStorage.setItem('ml.ind.v1', JSON.stringify([{ def:'FL01', params:{ ref:'pctl' } }])) } });
+  await p.goto(origin + '/terminal-app/'); await p.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 }); await p.waitForTimeout(2500);
+  await p.evaluate(() => document.querySelector('.ind-row[data-def="FL01"] [data-act="cfg"]').click()); await p.waitForSelector('.idlg', { timeout:5000 }).catch(() => {}); await p.waitForTimeout(300);
+  const F = await p.evaluate(() => { const rows = [...document.querySelectorAll('.idlg .idlg-row')], byName = t => rows.find(r => r.firstElementChild?.textContent === t);
+    const sw = byName('Contrast colour above the line'), t = sw?.querySelector('.track')?.getBoundingClientRect(), k = sw?.querySelector('.thumb')?.getBoundingClientRect();
+    const one = r => !!r && new Set([...r.children].filter(c => c.offsetWidth).map(c => Math.round(c.getBoundingClientRect().top + c.getBoundingClientRect().height / 2))).size === 1;
+    return { names:rows.map(r => r.firstElementChild?.textContent).filter(n => /Reference|Percentile|Average|Contrast/.test(n || '')),
+      knob:t && k ? +((k.top + k.height / 2) - (t.top + t.height / 2)).toFixed(2) : null, oneLine:['Reference line', 'Percentile', 'Percentile over the last (sessions)', 'Contrast colour above the line'].every(n => one(byName(n))) } });
+  R['ref_' + nm] = F;
+  check(`FL01 settings (${nm}): Reference line Percentile shows its two fields and the contrast switch (knob in the middle), one line each`,
+    F.names.join() === 'Reference line,Percentile,Percentile over the last (sessions),Contrast colour above the line' && F.knob !== null && Math.abs(F.knob) <= 0.5 && F.oneLine, F);
+  await ctx.close();
+}
+/* UD185 (the user 2026-12-10, "Opsi 2 bangun di branch"; AGENTS.md "EDGE Terminal look": a new switch and control row):
+   FL34's settings: each classification list has the Default switch beside its name (role switch, 30 x 17 track, 13 px
+   knob in its middle), the row one line, its list button inside the dialog; no reset button any more */
+for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['phone', devices['iPhone 13']]]) {
+  const ctx = await b.newContext(opt), p = await ctx.newPage(); p.on('pageerror', e => errs.push('cls ' + nm + ' ' + e.message));
+  await p.addInitScript(() => { if (!sessionStorage.getItem('s')) { sessionStorage.setItem('s', '1'); localStorage.setItem('ml.broker.collapsed', '1'); localStorage.setItem('ml.ind.v1', JSON.stringify([{ def:'FL34', params:{} }])) } });
+  await p.goto(origin + '/terminal-app/'); await p.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 }); await p.waitForTimeout(2500);
+  await p.evaluate(() => document.querySelector('.ind-row[data-def="FL34"] [data-act="cfg"]').click()); await p.waitForSelector('.idlg .idlg-clssw', { timeout:5000 }).catch(() => {}); await p.waitForTimeout(300);
+  const C = await p.evaluate(() => { const dlg = document.querySelector('.idlg').getBoundingClientRect();
+    return { reset:[...document.querySelectorAll('.idlg .idlg-btn')].some(b => /default classification/i.test(b.textContent)),
+      rows:[...document.querySelectorAll('.idlg .idlg-clsrow')].map(r => { const s = r.querySelector('.idlg-clssw'), t = s.querySelector('.ldb-sw-t').getBoundingClientRect(), k = s.querySelector('.ldb-sw-t i').getBoundingClientRect(), btn = r.querySelector('.fl-btn').getBoundingClientRect();
+        return { name:r.querySelector('.idlg-clslab').firstChild.textContent, on:s.getAttribute('aria-checked'), role:s.getAttribute('role'), track:[+t.width.toFixed(1), +t.height.toFixed(1)], knob:+((k.top + k.height / 2) - (t.top + t.height / 2)).toFixed(2),
+          oneLine:new Set([...r.children].map(c => Math.round(c.getBoundingClientRect().top + c.getBoundingClientRect().height / 2))).size === 1, inside:btn.right <= dlg.right + 0.5 && btn.left >= dlg.left } }) } });
+  R['cls_' + nm] = C;
+  check(`FL34 settings (${nm}): a Default switch beside each classification list, its knob in the middle, the row one line, no reset button`,
+    !C.reset && C.rows.length === 2 && C.rows.every(r => r.role === 'switch' && r.on === 'true' && r.track[0] === 30 && r.track[1] === 17 && Math.abs(r.knob) <= 0.5 && r.oneLine && r.inside), C);
+  /* CHK1210 (check round of 2026-12-10): a typed Flow number reads one way (A2-3, A2-4), the Style tab lists only what is
+     drawn (A2-5), Enter in a Flow number field closes the dialog as Ok (A2-2) */
+  const fld = p.locator('.idlg .idlg-row').filter({ has:p.locator('span', { hasText:/^Rolling days$/ }) }).locator('input').first();
+  const typed = async v => { await fld.fill(v); await fld.dispatchEvent('change'); return p.evaluate(() => { const r = [...document.querySelectorAll('.idlg .idlg-row')].find(x => x.querySelector('span')?.textContent === 'Rolling days');
+    return { value:r.querySelector('input').value, note:r.querySelector('.idlg-clamp')?.textContent || '' } }) };
+  const N = { word:await typed('abc'), dotted:await typed('1.000.000'), plain:await typed('30') };
+  await p.click('.idlg [data-tab="Style"]'); await p.waitForTimeout(150);
+  N.style = await p.evaluate(() => [...document.querySelectorAll('.idlg-body .idlg-row.compact .idlg-lab')].map(l => l.textContent.trim()));
+  await p.click('.idlg [data-tab="Inputs"]'); await p.waitForTimeout(150);
+  await fld.focus(); await p.keyboard.press('ArrowUp'); N.arrow = await fld.inputValue(); await p.keyboard.press('Enter'); await p.waitForTimeout(200);
+  N.closed = await p.evaluate(() => !document.querySelector('.idlg')?.offsetParent);   // closing hides the dialog
+  R['num_' + nm] = N;
+  check(`FL34 settings (${nm}): typed numbers ("abc" kept, "1.000.000" read and held to 250, "30"), the arrow key steps, Enter closes; the Style tab has no Band or SD rows while the display is Rolling`,
+    N.word.value === '20' && /not a number/.test(N.word.note) && N.dotted.value === '250' && /Set to 250/.test(N.dotted.note) && N.plain.value === '30' && !N.plain.note && N.arrow === '31' && N.closed
+      && N.style.length > 0 && !N.style.some(t => /^(Band|\+1 SD|−1 SD)$/.test(t)), N);
+  await ctx.close();
+}
+/* CHK1210-A5-5: FL57 Group Activity Bubbles (lab) settings: the fields shown follow Show when and Group, the Minimum net
+   lots reads grouped (100,000), the broker class lists carry their Default switch. Runs on a lab build (TERMINAL_BUILD naming
+   one); the public build has no FL57 and says so in R */
+for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['phone', devices['iPhone 13']]]) {
+  const ctx = await b.newContext(opt), p = await ctx.newPage(); p.on('pageerror', e => errs.push('fl57 ' + nm + ' ' + e.message));
+  await p.addInitScript(() => { if (!sessionStorage.getItem('s')) { sessionStorage.setItem('s', '1'); localStorage.setItem('ml.broker.collapsed', '1'); localStorage.setItem('ml.ind.v1', JSON.stringify([{ def:'FL57', params:{} }])) } });
+  await p.goto(origin + '/terminal-app/'); await p.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 }); await p.waitForTimeout(2500);
+  if (!await p.evaluate(() => !!document.querySelector('.ind-row[data-def="FL57"]'))) { R['fl57_' + nm] = 'not in this build (public)'; await ctx.close(); continue }
+  await p.evaluate(() => document.querySelector('.ind-row[data-def="FL57"] [data-act="cfg"]').click()); await p.waitForSelector('.idlg .idlg-row', { timeout:5000 }).catch(() => {}); await p.waitForTimeout(300);
+  const shown = () => p.evaluate(() => [...document.querySelectorAll('.idlg-body .idlg-row')].filter(r => r.offsetParent)
+    .map(r => (r.querySelector('.idlg-clslab')?.firstChild?.textContent || r.querySelector('span')?.textContent || '').trim()));
+  const pick = (label, v) => p.evaluate(([label, v]) => { const r = [...document.querySelectorAll('.idlg-body .idlg-row')].find(r => r.offsetParent && r.querySelector('span')?.textContent.trim() === label);
+    const s = r.querySelector('select'); s.value = v; s.dispatchEvent(new Event('change', { bubbles:true })) }, [label, v]);
+  const F = { start:await shown() };
+  await pick('Show when', 'min'); await p.waitForTimeout(200);
+  F.min = await shown(); F.lots = await p.evaluate(() => [...document.querySelectorAll('.idlg-body .idlg-row')].find(r => r.offsetParent && r.querySelector('span')?.textContent.trim() === 'Minimum net lots')?.querySelector('input')?.value);
+  await pick('Group', 'inst'); await p.waitForTimeout(200);
+  F.inst = await shown(); F.sw = await p.evaluate(() => [...document.querySelectorAll('.idlg .idlg-clsrow')].filter(r => r.offsetParent).map(r => r.querySelector('.idlg-clssw')?.getAttribute('aria-checked')));
+  R['fl57_' + nm] = F;
+  check(`FL57 settings (${nm}, lab): Relative's fields first, Minimum net lots 100,000 for Minimum lots, the Institutional list with its Default switch for its Group`,
+    F.start.includes('Top X% (largest net)') && F.start.includes('Past candles (N)') && !F.start.includes('Minimum net lots') && !F.start.includes('Institutional brokers')
+      && F.min.includes('Minimum net lots') && !F.min.includes('Past candles (N)') && F.lots === '100,000'
+      && F.inst.includes('Institutional brokers') && !F.inst.includes('Retail brokers') && F.sw.join() === 'true', F);
   await ctx.close();
 }
 console.log(JSON.stringify(R)); console.log('errs', errs); console.log(bad.length ? 'FAIL\n' + bad.join('\n') : 'PASS');

@@ -16,7 +16,8 @@
    Routes: GET /api/terminal/v1/state; POST /api/terminal/v1/xsection {names} (proxy key only); GET
    /api/terminal/v1/manifest/{ticker}; GET /api/terminal/v1/reference/tickers; GET /bucket/v1/<key> (presigned).
    requests: every request seen ({ method, path, headers, body }); fault(match, statuses): the next requests whose path
-   starts with `match` (or for which match(req) is true) answer these statuses ('reset' drops the connection);
+   starts with `match` (or for which match(req) is true) answer these statuses ('reset' drops the connection; a
+   promise holds the request until it settles, then it is answered as usual);
    publish(p): a new publication (new index, objects kept as the publisher keeps the previous index's).
    EXEC-SCREENER-FLOW-CANDLES P4 (verification/screener/P4_BROKER_DAYS.md section 1): publication.broker = {date: rows}
    adds one broker day file per date (index name broker-YYYY-MM-DD, as_of the date) in the publisher's format
@@ -171,6 +172,20 @@ export async function startFakeTerminal({ key, publication, ttl = 120, delayMs =
       objects.set(k, { body, status: o.status });
       files[name] = { key: k, sha256: o.sha256 ?? real.sha256, bytes: o.bytes ?? real.body.length, rows: doc.check?.rows ?? 0, as_of: date };
     }
+    // EXEC-MULTI-TIMEFRAME F3: one `intraday-{tf}` file per timeframe (publisher.py intraday_xsection_doc), its index
+    // entry's as_of the session of its newest bar, and state.json `intraday` (publisher.py: through, bars_per_year,
+    // window_bars); p.intradayMeta replaces that block (a pre-F3 state: null)
+    const intraday = {};
+    for (const [tf, doc] of Object.entries(p.intraday ?? {})) {
+      const name = `intraday-${tf}`, o = p.files?.[name] ?? {}, real = encode(o.doc ?? doc);
+      const body = o.body ? Buffer.from(o.body) : real.body;
+      const k = `v1/xsection/${name}.${real.sha256.slice(0, 16)}.json.gz`;
+      objects.set(k, { body, status: o.status });
+      const last = doc.ts.length ? Math.max(...doc.ts) : null;
+      const through = last === null ? null : new Date((last + doc.utc_offset_seconds) * 1000).toISOString().slice(0, 10);
+      files[name] = { key: k, sha256: o.sha256 ?? real.sha256, bytes: o.bytes ?? real.body.length, rows: doc.t.length, as_of: through };
+      intraday[tf] = { through, bars_per_year: doc.bars_per_year, window_bars: doc.window_bars };
+    }
     for (const [name, o] of Object.entries(p.files ?? {})) if (!files[name] && o.index) files[name] = o.index;
     const manifests = {};
     for (const [t, rows] of Object.entries(p.prices)) {
@@ -200,7 +215,8 @@ export async function startFakeTerminal({ key, publication, ttl = 120, delayMs =
       stockListsRef = { key, sha256: e.sha256, bytes: e.body.length, rows: p.stockLists.length, ...(p.stockListsRef ?? {}) };
     }
     const state = { finished_at: p.finished_at, price_through: p.price_through ?? Object.values(p.prices).reduce((m, r) => r[r.length - 1][0] > m ? r[r.length - 1][0] : m, ''),
-      broker_through: p.broker_through ?? null, broker_behind_sessions: p.broker_behind_sessions ?? 0, xsection: p.noIndex ? null : files };
+      broker_through: p.broker_through ?? null, broker_behind_sessions: p.broker_behind_sessions ?? 0, xsection: p.noIndex ? null : files,
+      ...(p.intradayMeta !== undefined ? { intraday: p.intradayMeta } : Object.keys(intraday).length ? { intraday } : {}) };
     return { state, manifests, refKey, brokersRef, stockListsRef };
   }
   pubs.push(build(publication));
@@ -221,7 +237,9 @@ export async function startFakeTerminal({ key, publication, ttl = 120, delayMs =
       if (fault) {
         const status = fault.queue.shift();
         if (status === 'reset') { req.socket.destroy(); return }
-        return send(res, status, { error: status === 429 ? 'quota_exceeded' : 'fault', message: `fake fault ${status}` });
+        // a promise holds the request until it settles, then answers as usual (a slow download, EXEC-MULTI-TIMEFRAME F3)
+        if (status && typeof status.then === 'function') await status;
+        else return send(res, status, { error: status === 429 ? 'quota_exceeded' : 'fault', message: `fake fault ${status}` });
       }
       if (delayMs) await new Promise(r => setTimeout(r, delayMs));
       if (u.pathname.startsWith('/bucket/')) {
@@ -271,6 +289,30 @@ export async function startFakeTerminal({ key, publication, ttl = 120, delayMs =
     latest,
     close: () => new Promise(ok => { server.closeAllConnections?.(); server.close(() => ok()) }),
   });
+}
+
+/** EXEC-MULTI-TIMEFRAME F3: an `intraday-{tf}` document (publisher.py intraday_xsection_doc) of the daily `prices`' newest
+    `sessions` sessions: `per` bars of `minutes` from 09:00 WIB each, walking from each session's open to its close, so a
+    stock's bars agree with its daily row. Columns t, ts (bar open, seconds UTC), o, h, l, c, v; tickers {t, first, last,
+    rows} in code point order. */
+export function intradayDoc(prices, tf, { sessions = 40, per = 5, minutes = 60, windowBars = 1500, barsPerYear = 1215 } = {}) {
+  const OFFSET = 7 * 3600, cols = { t: [], ts: [], o: [], h: [], l: [], c: [], v: [] }, tickers = [];
+  for (const t of Object.keys(prices).sort()) {
+    const rows = prices[t].slice(-sessions), from = cols.t.length;
+    for (const [d, o, , , c, v] of rows) {
+      const [y, m, day] = d.split('-').map(Number);
+      for (let i = 0; i < per; i++) {
+        const a = o + (c - o) * i / per, b = o + (c - o) * (i + 1) / per;
+        cols.t.push(t); cols.ts.push(Date.UTC(y, m - 1, day, 9, i * minutes) / 1000 - OFFSET);
+        cols.o.push(a); cols.h.push(Math.max(a, b) * 1.002); cols.l.push(Math.min(a, b) * 0.998); cols.c.push(b);
+        cols.v.push(v === null ? null : Math.round(v / per));
+      }
+    }
+    if (cols.t.length > from) tickers.push({ t, first: cols.ts[from], last: cols.ts[cols.ts.length - 1], rows: cols.t.length - from });
+  }
+  return { schema_version: 1, dataset: 'intraday', name: `intraday-${tf}`, timeframe: tf, timezone: 'Asia/Jakarta', utc_offset_seconds: OFFSET,
+    bars_per_year: barsPerYear, window_bars: windowBars, columns: ['t', 'ts', 'o', 'h', 'l', 'c', 'v'], ...cols, tickers,
+    sessions: { incomplete: [], before_depth: [] } };
 }
 
 /** A small universe: `n` stocks plus IHSG, `bars` sessions each, sector and industry, deterministic. */

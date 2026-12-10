@@ -158,7 +158,7 @@ function go(def: Definition, key: string, force: boolean, name: string) {
   if (!force && key === refusedKey) { abortMain(); ctx.running = false; return settle() }   // still refused: its message stays
   if (!force && before === key && ctl) return settle();       // this definition is already on its way
   clearTimeout(timer);
-  refusedKey = ''; attempt = 0; ctx.runError = null; ctx.running = true;
+  refusedKey = ''; attempt = 0; ctx.runError = null; ctx.preparing = false; ctx.running = true;
   extraCancel();                                               // a new main run cancels the auxiliary request
   send(def, key, name);
   settle();
@@ -201,7 +201,7 @@ async function send(def: Definition, key: string, name: string) {
     const { body, bytes } = await ctx.api.run({ schema_version:1, definition:def, options:{ exhaustive:false, explain:false } }, { signal:c.signal });
     if (ctl !== c) return;
     ctl = null; attempt = 0;
-    ctx.R = resultOf(body, key, def, name); ctx.running = false; ctx.runError = null;
+    ctx.R = resultOf(body, key, def, name); ctx.running = false; ctx.runError = null; ctx.preparing = false;
     runHooks.mark('results');
     runHooks.answered(def, bytes, body);
     ui.versionSeen(body.versions);
@@ -211,11 +211,14 @@ async function send(def: Definition, key: string, name: string) {
     ctl = null;
     const f = e instanceof ApiFailure ? e : new ApiFailure(T.unreachable, 'NETWORK');
     if (f.code === 'SCREEN_REPLACED') return;                     // a newer answer follows
-    const again = (ms: number, msg: string) => { attempt++; ctx.runError = msg; mark(); ui.refresh('results'); timer = setTimeout(() => { if (want?.key === key && ctx.running) send(def, key, name) }, ms) };
+    const again = (ms: number, msg: string | null) => { attempt++; ctx.runError = msg; ctx.preparing = msg == null; mark(); ui.refresh('results'); timer = setTimeout(() => { if (want?.key === key && ctx.running) send(def, key, name) }, ms) };
     if (f.code === 'BUSY' && attempt < 2) return again(1000 * (attempt + 1), errorText('BUSY'));
-    if (f.code === 'SCREENER_NOT_READY') return again(Math.max(1, f.retryAfter ?? 5) * 1000, f.message);
+    // EXEC-MULTI-TIMEFRAME F4 (the user 2026-12-09: the wake-up pause is fine, the page says the Screener is being
+    // prepared): the worker is starting or loading a timeframe; the run is sent again by itself, and the results show
+    // a neutral "being prepared" state (ctx.preparing, results.ts), not an error
+    if (f.code === 'SCREENER_NOT_READY') return again(Math.max(1, f.retryAfter ?? 5) * 1000, null);
     if ((f.code === 'SCREENER_UNAVAILABLE' || f.code === 'NETWORK') && attempt < 1) return again(2000, T.unreachable);
-    ctx.running = false; ctx.runError = f.message || T.unreachable;
+    ctx.running = false; ctx.preparing = false; ctx.runError = f.message || T.unreachable;
     // 6c.6: a refusal (4xx), 504 TIMEOUT and 503 SCREENER_DISABLED are not retried: the same definition is sent again
     // only after an edit or Retry (BUSY, NOT_READY and an unreachable service took their retries above)
     if ((f.status >= 400 && f.status < 500) || f.code === 'TIMEOUT' || f.code === 'SCREENER_DISABLED') refusedKey = key;
@@ -245,4 +248,4 @@ export function dataChanged(): boolean {
 /** The old entry point (ui.schedule): without an argument an edit (sync: no request), with `true` Retry. */
 export function schedule(now = false) { if (now) retry(); else sync() }
 /** forget the in-flight run and what was asked (tests; a new page state that must not keep the old one's run) */
-export function cancelRun() { abortMain(); extraCancel(); want = null; refusedKey = ''; dataChangedAt = ''; ctx.running = false; mark() }
+export function cancelRun() { abortMain(); extraCancel(); want = null; refusedKey = ''; dataChangedAt = ''; ctx.running = false; ctx.preparing = false; mark() }

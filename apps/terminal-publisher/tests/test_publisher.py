@@ -57,7 +57,7 @@ class Result(list):
 class FakeConn:
     """Answers the publisher's statements from small in-memory tables."""
     def __init__(self, prices, brokers, universe, events=None, actions=None, intraday=None, timeframes=None,
-                 changes=None, now=None, fixed=None, fixed_universe=None, index_brokers=None):
+                 changes=None, now=None, fixed=None, fixed_universe=None, index_brokers=None, quality=None):
         self.prices, self.brokers, self.universe = prices, brokers, universe
         # EXEC-IHSG-FLOW: rows of Feature_05_..._INDEX (an index's market aggregate), the same shape as `brokers`
         self.index_brokers = list(index_brokers or [])
@@ -70,6 +70,8 @@ class FakeConn:
         self.intraday = list(intraday or [])
         self.timeframes = list(timeframes or [])
         self.changes = list(changes or [])
+        # EXEC-MULTI-TIMEFRAME F1: price_stock_idx_intraday_quality rows (tf, session_date, status, checked_at)
+        self.quality = list(quality or [])
         self.now = now or dt.datetime(2026, 11, 2, 12, 0, tzinfo=dt.timezone.utc)
         self.statements = []
         # EXEC-PUBLISH-FLOW: advisory locks held by others (names), RUNNING broker rounds, loader signal times
@@ -171,6 +173,29 @@ class FakeConn:
                      float(sum(b[6] for b in bars)))]
         if sql == pub.INTRADAY_CHANGES_SQL:
             return [c for c in self.changes if c[3] > params[0]]
+        # EXEC-MULTI-TIMEFRAME F1: the intraday cross-sectional statements
+        if sql in (pub.INTRADAY_XSECTION_SQL, pub.INTRADAY_XSECTION_CHECK_SQL):
+            tickers, tf, n = params
+            newest = {t: sorted(self._bars(t, tf), reverse=True)[:n] for t in tickers}
+            if sql == pub.INTRADAY_XSECTION_CHECK_SQL:
+                return [(t, len(b), int(b[-1][2].timestamp()), int(b[0][2].timestamp()), float(sum(x[6] for x in b)))
+                        for t, b in newest.items() if b]
+            # no outer ORDER BY: the tickers newest last and each one's bars newest first; the publisher orders them
+            return [(t, int(x[2].timestamp()), *x[3:]) for t in reversed(tickers) for x in newest[t]]
+        if sql == pub.DAILY_LAST_TRADED_SQL:
+            out = []
+            for t, idx in zip(*params):
+                traded = [r[1] for r in self.prices if r[0] == t and ((r[6] or 0) > 0 or (idx and r[6] is None))]
+                out.append((t, max(traded, default=None)))
+            return out
+        if sql == pub.INTRADAY_SESSIONS_SQL:
+            tf, lo, hi, passed = params
+            return sorted((d, s) for t, d, s, _ in self.quality if t == tf and lo <= d <= hi and s not in passed)
+        if sql == pub.INTRADAY_QUALITY_STAMP_SQL:
+            out = {}
+            for t, _d, _s, at in self.quality:
+                out.setdefault(t, []).append(at)
+            return [(t, len(v), max(v)) for t, v in sorted(out.items())]
         if sql == pub.XSECTION_PRICE_SQL:
             lo, hi = params
             # date-major, newest first, as no ORDER BY promises nothing: the publisher groups and orders the rows itself

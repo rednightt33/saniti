@@ -252,8 +252,8 @@ describe('the other refusals name where and how to fix', () => {
     expect(errorText('DATA_VERSION_CHANGED')).toMatch(/runs again/);
     expect(errorText('SCREEN_REPLACED')).toMatch(/nothing to do/);
     expect(errorText('SCREENER_DISABLED')).toMatch(/administrator switches it on/);
-    expect(errorText('SCREENER_NOT_READY', { retryAfter:7 })).toBe('The screener is starting or loading new data; retry in 7 s.');
-    expect(errorText('SCREENER_NOT_READY', { details:{ retry_after_seconds:2 } })).toMatch(/retry in 2 s/);
+    expect(errorText('SCREENER_NOT_READY', { retryAfter:7 })).toBe('The Screener is being prepared (it is starting or loading data); try again in 7 s.');
+    expect(errorText('SCREENER_NOT_READY', { details:{ retry_after_seconds:2 } })).toMatch(/being prepared .*try again in 2 s/);
     expect(errorText('SCREENER_UNAVAILABLE')).toMatch(/retry shortly/);
     expect(errorText('ORIGIN_REJECTED')).toMatch(/Open EDGE at its own address and try again/);
     // edge-bff main.py `unexpected`: any server error of a screener route, a code and nothing else
@@ -342,7 +342,7 @@ describe('a request that carried another definition than the page shows', () => 
     expect(failureOn(signIn, saved)).toBe(signIn.message);
     const later = await answering(503, { error:{ code:'SCREENER_NOT_READY', message:'The screener tables are not installed yet; retry after the stated seconds.' } }, { 'Retry-After':'7' })
       .putItem('scr_' + '2'.repeat(32), { kind:'screen', name:'copy', definition:{ definition:saved } }).catch(x => x) as ApiFailure;
-    expect(failureOn(later, saved)).toBe('The screener is starting or loading new data; retry in 7 s.');
+    expect(failureOn(later, saved)).toBe('The Screener is being prepared (it is starting or loading data); try again in 7 s.');
     expect(failureOn(new Error('boom'), saved)).toBe('Error: boom');
   });
   it("a counts entry's unexpected error (the worker thread's INTERNAL_ERROR, relayed inside the 200 answer) is the page's words", () => {

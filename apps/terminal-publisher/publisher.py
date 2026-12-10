@@ -21,7 +21,10 @@ Modes (TERMINAL_PUBLISH_MODE, or the first argument):
   packs         every ticker's packs (EXEC-TERMINAL-SPEED); the other modes keep the packs of the tickers they touch.
   intraday      every ticker's intraday files (EXEC-INTRADAY-FEATURES C1; initial load, TERMINAL_TICKERS to limit it);
                 `daily` and `backfill` publish them too: daily only the series of intraday_publish_change rows written
-                since its last run (C7.4 A), backfill every series.
+                since its last run (C7.4 A), backfill every series. intraday and backfill also rebuild every
+                `intraday-{tf}` xsection file (EXEC-MULTI-TIMEFRAME F1), daily the ones whose data changed
+                (intraday_xsection_plan). Their first build reads about 200,000 pages of the four intraday partitions
+                (1.6 GB, about 5.3 M rows): a large read (AGENTS.md, Postgres memory after large updates).
   fixed_income  every bond's files (EXEC-FI-TERMINAL; initial load): `daily` publishes the bond years whose stamp changed
                 and `backfill` every year, as for the prices.
   broker-days   every broker day file of the window (EXEC-SCREENER-FLOW-CANDLES P4: the first fill, a repair;
@@ -56,7 +59,10 @@ The cross-sectional files (below) are rebuilt by the modes in XSECTION_REBUILT_B
 `price` and `actions`, events rebuilds `actions`; every other mode carries the previous index entries forward. The broker
 day files (`broker-YYYY-MM-DD`, EXEC-SCREENER-FLOW-CANDLES P4) are maintained by BROKER_DAYS_MAINTAINED_BY (daily: the new
 dates, the dates of a finished broker round, and on the sweep run the dates whose stamp changed; backfill and
-broker-days: every window date); every other mode carries their entries forward unchanged.
+broker-days: every window date); every other mode carries their entries forward unchanged. The intraday files
+(`intraday-{tf}`, EXEC-MULTI-TIMEFRAME F1) are rebuilt by INTRADAY_XSECTION_REBUILT_BY (backfill and intraday: every
+timeframe; daily: a timeframe without a file, whose object is missing, whose series this run republishes or whose stamp
+changed); every other mode carries their entries and state.json `intraday` forward.
 
 Start (EXEC-PUBLISH-FLOW, user go 2026-11-05: "kalau cron selesai, dia trigger ke publisher"): a loader that finished
 writing changed data notifies telegram-monitor after its commit; telegram-monitor records public.terminal_publish_signal
@@ -128,7 +134,14 @@ Objects (all under v1/; <sha> is the sha256 of the object's gzip bytes, ERRORS M
                                    BROKER-PNL BP-SVC: the broker-pnl-worker reads them all, the screener-worker the newest
                                    BROKER_DAY_SESSIONS; verification/screener/P4_BROKER_DAYS.md); state.json
                                    `broker_days_checked_at` and `broker_day_stamps` are the publisher's own (terminal-api
-                                   does not serve them)
+                                   does not serve them).
+                                   `intraday-{tf}` (EXEC-MULTI-TIMEFRAME F1, user go 2026-12-07; UD176 A): one per intraday
+                                   timeframe with bars per year, the newest INTRADAY_XSECTION_BARS bars of every published
+                                   ticker, columns t,ts,o,h,l,c,v, with `tickers` [{t, first, last, rows, last_session,
+                                   daily_last_session, lagging}] and `sessions` {incomplete, before_depth}
+                                   (intraday_xsection_doc); state.json `intraday` = {tf: {through, bars_per_year}} names
+                                   the published ones (terminal-api serves it on /state); `intraday_xsection_stamps` is
+                                   the publisher's own
   radar/{name}.<sha16>.json.gz     EXEC-RADAR R5 (user go 2026-11-14): the Radar's files (radar.py: radar-meta,
                                    radar-days, radar-board-YYYY-MM-DD, radar-f-<filter>), indexed in state.json `radar`
                                    (radar_entries; terminal-api serves the index to the EDGE gateway only, never on /state)
@@ -676,8 +689,63 @@ XSECTION_ACTION_COLUMNS = ACTION_COLUMNS + [ACTION_BASIS_COLUMN, ACTION_STEP_COL
 ACTION_BASIS_STATUSES = ('unresolved', 'pending', 'terms', 'same')
 PRICE_XSECTION_COLUMNS = ['t', 'd', 'o', 'h', 'l', 'c', 'v']
 # which modes rebuild which file (report 6.5); every other index entry is carried forward as it is (the broker day files
-# have their own rule: BROKER_DAYS_MAINTAINED_BY)
+# have their own rule: BROKER_DAYS_MAINTAINED_BY; the intraday files theirs: INTRADAY_XSECTION_REBUILT_BY)
 XSECTION_REBUILT_BY = {'price': ('daily', 'backfill', 'packs'), 'actions': ('daily', 'backfill', 'packs', 'events')}
+
+# ---- EXEC-MULTI-TIMEFRAME F1 (user go 2026-12-07 "A - jalankan"; UD176 A, UD175 B): intraday cross-sectional files -----
+# One file per intraday timeframe the database has (INTRADAY_TIMEFRAMES_SQL with bars per year, as the per-ticker intraday
+# files), `intraday-{tf}`: the newest INTRADAY_XSECTION_BARS bars of every published ticker (the `kind` filter of the
+# `price` file), for the Screener's intraday screens. The name is terminal-api's XSECTION_NAME and its timeframe the
+# /bundle `timeframe` pattern.
+INTRADAY_XSECTION_NAME = re.compile(r'intraday-([0-9]{1,3}[mh])')
+# UD176 A, the window: the Screener's longest default lookback (252 bars) plus its longest `within` (130) plus the
+# warm-up of an exponential average over that length, with margin (the Screener's intraday screens, a later phase, are
+# to check that their needs fit; the file carries the value as `window_bars`).
+# A window, not the whole history: on dev 2026-12-07 the tables hold 5m 5.1 M, 15m 4.6 M, 1h 4.5 M and 4h 2.2 M rows,
+# and 5m grows about 13 M rows a year.
+INTRADAY_XSECTION_BARS = 1500
+# the version of the file's form: a change rebuilds every timeframe's file once (it is part of the stamp)
+INTRADAY_XSECTION_FORMAT = 1
+# daily rebuilds a timeframe's file when its stamp or its series changed (intraday_xsection_plan); backfill and intraday
+# (the manual full modes) rebuild every one; every other mode carries the entries, `intraday` and the stamps forward
+INTRADAY_XSECTION_REBUILT_BY = ('daily', 'backfill', 'intraday')
+INTRADAY_XSECTION_COLUMNS = ['t', 'ts', 'o', 'h', 'l', 'c', 'v']
+# the session statuses of price_stock_idx_intraday_quality that are not a failure: the quality function's own baseline
+# counts COMPLETE and UNCHECKED as sessions whose check did not fail (migration 20261031_003, ERRORS M315);
+# BEFORE_DEPTH (before the source's depth for the timeframe, only part of the stocks can have bars) is listed apart
+INTRADAY_PASS_STATUSES = ('COMPLETE', 'UNCHECKED')
+INTRADAY_BEFORE_DEPTH = 'BEFORE_DEPTH'
+# The newest N bars of each ticker: one backward walk of the timeframe partition's primary key (ticker, timeframe,
+# bar_time) per ticker, no other index (Part A 24). The rows are grouped and ordered here, as for the `price` file: an
+# ORDER BY over 1.3 M rows sorts on disk with work_mem 4 MB. EXPLAIN (ANALYZE, BUFFERS) on dev 2026-12-07, the 951
+# tickers of IDX_Stock_Universe (no bar for 43 of its indexes), cold: 5m 1,347,896 rows, 49,294 buffers, 3.0 s; 15m
+# 1,344,429 rows, 54,279 buffers, 14.2 s; 1h 1,332,210 rows, 49,270 buffers, 15.7 s (1.2 s warm); 4h 1,287,910 rows,
+# 48,444 buffers, 5.5 s: Nested Loop over Index Scan Backward using price_stock_idx_intraday_<tf>_pkey, 951 index
+# searches, the partition pruned at plan time.
+INTRADAY_XSECTION_SQL = ('SELECT u.t, extract(epoch FROM b.bar_time)::bigint, b.open::float8, b.high::float8, '
+                         'b.low::float8, b.close::float8, b.volume::float8 FROM unnest(%s::text[]) AS u(t) '
+                         'CROSS JOIN LATERAL (SELECT bar_time, open, high, low, close, volume '
+                         'FROM public.price_stock_idx_intraday WHERE ticker = u.t AND timeframe = %s '
+                         'ORDER BY bar_time DESC LIMIT %s) b')
+# verify: the same window, counted per ticker
+INTRADAY_XSECTION_CHECK_SQL = ('SELECT u.t, count(*), min(extract(epoch FROM b.bar_time))::bigint, '
+                               'max(extract(epoch FROM b.bar_time))::bigint, sum(b.close)::float8 '
+                               'FROM unnest(%s::text[]) AS u(t) CROSS JOIN LATERAL (SELECT bar_time, close '
+                               'FROM public.price_stock_idx_intraday WHERE ticker = u.t AND timeframe = %s '
+                               'ORDER BY bar_time DESC LIMIT %s) b GROUP BY u.t')
+# The newest session each ticker traded in the daily table (final, volume > 0; an index has no volume, so its newest
+# final row), the ground truth a lagging intraday series is measured against (ERRORS M315 lesson): one walk of
+# Price_Stock_Indonesia_IDX_final_idx (ticker, date DESC) per ticker. Dev 2026-12-07: 951 tickers, 3,950 buffers, 0.6 s.
+DAILY_LAST_TRADED_SQL = ('SELECT u.t, (SELECT p.date FROM public."Price_Stock_Indonesia_IDX" p WHERE p.ticker = u.t '
+                         "AND p.timeframe = 'Daily' AND p.is_final AND (p.volume > 0 OR (u.idx AND p.volume IS NULL)) "
+                         'ORDER BY p.date DESC LIMIT 1)::text FROM unnest(%s::text[], %s::boolean[]) AS u(t, idx)')
+# the sessions of a timeframe inside a file's span whose quality status is not a pass status (the table's primary key)
+INTRADAY_SESSIONS_SQL = ('SELECT session_date::text, status FROM public.price_stock_idx_intraday_quality '
+                         'WHERE timeframe = %s AND session_date BETWEEN %s AND %s AND status <> ALL(%s) ORDER BY 1')
+# part of each timeframe's stamp: the loader rewrites a timeframe's quality rows after every write of its bars
+# (remark_intraday_sessions, apps/idx-price-cron/intraday_update.py), so a write moves max(checked_at); 6,680 rows
+INTRADAY_QUALITY_STAMP_SQL = ('SELECT timeframe, count(*), max(checked_at)::text '
+                              'FROM public.price_stock_idx_intraday_quality GROUP BY timeframe')
 
 # ---- EXEC-SCREENER-FLOW-CANDLES P4 (user 2026-11-07, under EXEC-BROKER-DELTA): broker data for the Screener ---------------
 # One xsection file per Feature 05 trade date, `broker-YYYY-MM-DD` (user 2026-11-07: "hari baru = satu file baru, tanggal
@@ -1125,6 +1193,98 @@ def xsection_slices(doc):
         n = entry['rows']
         yield entry['t'], list(zip(*(c[at:at + n] for c in cols)))
         at += n
+
+
+# ---- EXEC-MULTI-TIMEFRAME F1: the intraday cross-sectional files ----------------------------------------------------
+def intraday_xsection_name(tf):
+    """`intraday-5m` for a timeframe whose name fits INTRADAY_XSECTION_NAME (terminal-api's xsection name and its
+    /bundle timeframe pattern), else None (the timeframe gets no file)."""
+    name = f'intraday-{tf}'
+    return name if isinstance(tf, str) and INTRADAY_XSECTION_NAME.fullmatch(name) else None
+
+
+def session_of(ts, tz):
+    """The exchange session date (YYYY-MM-DD) of a bar opened at `ts` (epoch seconds): its date in the exchange's zone,
+    as the loader writes session_date (the bar's Asia/Jakarta trading date; 0 of 10,013 4h bars of BBCA, ASII and IHSG
+    differ on dev 2026-12-07)."""
+    return dt.datetime.fromtimestamp(ts, tz).date().isoformat()
+
+
+def intraday_xsection_entry(t, rows, daily, tz):
+    """The `tickers` entry of a ticker's rows (ts ascending): {t, first, last, rows, last_session, daily_last_session,
+    lagging}. first and last are the epoch seconds of its first and last bar in the file, last_session the session of
+    its last bar, daily_last_session `daily`, the newest session it traded in the daily table (DAILY_LAST_TRADED_SQL;
+    None when it never traded), and lagging is true when its last intraday session is older than that: a series the
+    loader stopped writing (one held after a split, verdict SCALE_CHANGED of apps/idx-price-cron/intraday_update.py),
+    one the source stopped giving, or bars not loaded yet for the newest daily session. Derived from the daily table at
+    publish time, never from a stored list (ERRORS M315 lesson)."""
+    last_session = session_of(rows[-1][0], tz)
+    return {'t': t, 'first': rows[0][0], 'last': rows[-1][0], 'rows': len(rows), 'last_session': last_session,
+            'daily_last_session': daily, 'lagging': bool(daily and last_session < daily)}
+
+
+def intraday_xsection_doc(tf, meta, columns, tickers, sessions):
+    """EXEC-MULTI-TIMEFRAME F1 (UD176 A): the `intraday-{tf}` file, the newest INTRADAY_XSECTION_BARS bars of every
+    published ticker that has bars of the timeframe. `meta`: timezone, utc_offset_seconds (of the newest bar, as the
+    per-ticker manifest computes it) and bars_per_year (intraday_bars_per_year at publish time; UD175 B: it shifts, a
+    reader records the value it used). Columns t,ts,o,h,l,c,v ordered by ticker (code point order), then ts ascending,
+    strictly increasing within a ticker; `tickers` one entry per ticker in file order (intraday_xsection_entry);
+    `sessions` the dates inside the file's span whose quality status is a failure (`incomplete`) or BEFORE_DEPTH."""
+    return {'schema_version': SCHEMA_VERSION, 'dataset': 'intraday', 'name': intraday_xsection_name(tf), 'timeframe': tf,
+            'timezone': meta['timezone'], 'utc_offset_seconds': meta['utc_offset_seconds'],
+            'bars_per_year': meta['bars_per_year'], 'window_bars': INTRADAY_XSECTION_BARS,
+            'units': {'ts': 'bar open time, seconds since 1970-01-01 UTC', 'o': 'IDR per share (index points for an index)',
+                      'v': 'shares'},
+            'means': {'t': 'ticker; rows ordered by ticker (code point order), then ts ascending (strictly increasing '
+                           'within a ticker)',
+                      'ts': 'the bar\'s open time, as the per-ticker intraday files\' t; its session date is its date in '
+                            'timezone (utc_offset_seconds east of UTC)',
+                      'o': 'the bar as price_stock_idx_intraday holds it: split-adjusted as TradingView gave it at load '
+                           'time for a stock, unadjusted for the index; no pre-opening auction since 2024-12-09 (ERRORS '
+                           'M315)',
+                      'v': 'null when the source has no volume',
+                      'window_bars': 'the newest window_bars bars of each ticker (fewer when it has fewer): cumulative '
+                                     'indicators start at the window',
+                      'bars_per_year': 'public.intraday_bars_per_year at publish time (252 x the mean IHSG bars of the '
+                                       'COMPLETE sessions); it shifts as sessions are added (UD175 B)',
+                      'tickers': '[{t, first, last, rows, last_session, daily_last_session, lagging}] in file order: '
+                                 'first and last the ts of the ticker\'s first and last bar here, last_session the '
+                                 'session of its last bar, daily_last_session the newest session it traded in the daily '
+                                 'table (final, volume > 0; an index: its newest final row), lagging = last_session < '
+                                 'daily_last_session (the intraday series stopped or is behind)',
+                      'sessions': 'dates inside the file\'s span (the first bar\'s session to the newest last_session) '
+                                  'in price_stock_idx_intraday_quality for this timeframe: incomplete = a status that is '
+                                  'not ' + ' or '.join(INTRADAY_PASS_STATUSES) + ' (a check failed), before_depth = '
+                                  f'{INTRADAY_BEFORE_DEPTH} (before the source\'s depth: only part of the stocks can '
+                                  'have bars)'},
+            'columns': INTRADAY_XSECTION_COLUMNS, **columns, 'tickers': tickers, 'sessions': sessions}
+
+
+def intraday_xsection_slices(doc):
+    """An `intraday-{tf}` document -> (ticker, rows) per ticker in file order; rows (ts, o, h, l, c, v)."""
+    at, cols = 0, [doc[c] for c in INTRADAY_XSECTION_COLUMNS[1:]]
+    for entry in doc['tickers']:
+        n = entry['rows']
+        yield entry['t'], list(zip(*(c[at:at + n] for c in cols)))
+        at += n
+
+
+def daily_last_traded(conn, kind):
+    """{ticker: newest session it traded in the daily table} of the tickers of `kind` ({ticker: 'stock'|'index'}),
+    tickers without such a row left out (DAILY_LAST_TRADED_SQL)."""
+    tickers = sorted(kind)
+    rows = conn.execute(DAILY_LAST_TRADED_SQL, (tickers, [kind[t] == 'index' for t in tickers])).fetchall()
+    return {t: d for t, d in rows if d}
+
+
+def intraday_sessions(conn, tf, lo, hi):
+    """The `sessions` block of a timeframe's file over its span [lo, hi] (session dates; {} lists when the span is
+    empty)."""
+    out = {'incomplete': [], 'before_depth': []}
+    if lo and hi:
+        for d, status in conn.execute(INTRADAY_SESSIONS_SQL, (tf, lo, hi, list(INTRADAY_PASS_STATUSES))).fetchall():
+            out['before_depth' if status == INTRADAY_BEFORE_DEPTH else 'incomplete'].append(d)
+    return out
 
 
 def action_basis_column(rows, first, through, basis_of):
@@ -1674,6 +1834,9 @@ class Publisher:
         self.finished_at = None                             # this run's state.json finished_at (still_current)
         self.intraday_seen = None                           # the newest change record this run published (state.json)
         self.market_tz = None                               # the exchange's zone (intraday periods and offsets)
+        # EXEC-MULTI-TIMEFRAME F1: state.json `intraday` ({tf: {through, bars_per_year}} of the published intraday-{tf}
+        # files, served on terminal-api /state) and the publisher-private `intraday_xsection_stamps` ({tf: stamp})
+        self.intraday_state, self.intraday_stamps = {}, {}
 
     def step(self, name):
         """Enter step `name`; the time since the previous step is booked on that one (the done line's phases)."""
@@ -1965,11 +2128,14 @@ class Publisher:
             return rows
         return self.basis_of(ticker)
 
-    def publish_xsection(self, name, kind, through, touched, previous, present):
+    def publish_xsection(self, name, kind, through, touched, previous, present, intraday=None):
         """Build one xsection file and store it under its content key (`store`, as every data file and pack: an object
-        is never written with other bytes, ERRORS M250). -> its index entry."""
+        is never written with other bytes, ERRORS M250). `intraday`: (timeframe, its meta, daily_last) for an
+        intraday-{tf} file (EXEC-MULTI-TIMEFRAME F1). -> its index entry."""
         started = time.monotonic()
-        if name == 'price':
+        if intraday is not None:
+            doc, rows, as_of, info = self.xsection_intraday(*intraday, kind)
+        elif name == 'price':
             doc, rows, as_of, info = self.xsection_price(kind, touched)
         else:
             doc, rows, as_of, info = self.xsection_actions(kind, through['events'], previous)
@@ -1979,6 +2145,133 @@ class Publisher:
         log('xsection', name=name, key=key, rows=rows, bytes=len(body), uploaded=uploaded, as_of=as_of,
             seconds=round(time.monotonic() - started, 1), **info)
         return {'key': key, 'sha256': sha, 'bytes': len(body), 'rows': rows, 'as_of': as_of}
+
+    # ---- intraday cross-sectional files (EXEC-MULTI-TIMEFRAME F1, user go 2026-12-07) ----------------------------------
+    def xsection_intraday(self, tf, meta, daily_last, kind):
+        """The `intraday-{tf}` file from one statement (INTRADAY_XSECTION_SQL), streamed and grouped per ticker as the
+        `price` file is: per ticker one list per column, one object per distinct bar time and price (volumes are nearly
+        all distinct). -> (document, rows, as_of = the newest session with bars, log fields). A ticker whose bar times
+        are not strictly increasing is a ValueError (the file fails and keeps its entry)."""
+        tz = self.market_tz
+        by, shared = {}, {}
+        one = lambda x: shared.setdefault(x, x) if x else x
+        for t, ts, o, h, l, c, v in stream_rows(self.conn, INTRADAY_XSECTION_SQL, (sorted(kind), tf, INTRADAY_XSECTION_BARS)):
+            if t not in kind:
+                continue
+            cols = by.get(t)
+            if cols is None:
+                cols = by[t] = ([], [], [], [], [], [])
+            cols[0].append(one(ts)); cols[1].append(one(o)); cols[2].append(one(h))
+            cols[3].append(one(l)); cols[4].append(one(c)); cols[5].append(v)
+        shared.clear()
+        columns = {c: [] for c in INTRADAY_XSECTION_COLUMNS}
+        tickers = []
+        for t in sorted(by):
+            rows = sorted(zip(*by.pop(t)), key=lambda r: r[0])
+            if any(b[0] <= a[0] for a, b in zip(rows, rows[1:])):
+                raise ValueError(f'{t}: bar times not strictly increasing')
+            tickers.append(intraday_xsection_entry(t, rows, daily_last.get(t), tz))
+            columns['t'].extend([t] * len(rows))
+            for i, c in enumerate(INTRADAY_XSECTION_COLUMNS[1:]):
+                columns[c].extend([r[i] for r in rows])
+        lo = min((session_of(e['first'], tz) for e in tickers), default=None)
+        hi = max((e['last_session'] for e in tickers), default=None)
+        newest = max((e['last'] for e in tickers), default=None)
+        at = dt.datetime.fromtimestamp(newest, tz) if newest is not None else dt.datetime.now(tz)
+        sessions = intraday_sessions(self.conn, tf, lo, hi)
+        doc = intraday_xsection_doc(tf, {'timezone': str(tz), 'utc_offset_seconds': int(at.utcoffset().total_seconds()),
+                                         'bars_per_year': meta['bars_per_year']}, columns, tickers, sessions)
+        lagging = [e['t'] for e in tickers if e['lagging']]
+        # the securities that traded in the daily table but have no bar of the timeframe (not in the file); an index
+        # without intraday bars (the loader holds IHSG only) is left out of the count
+        have = {e['t'] for e in tickers}
+        without = [t for t in sorted(kind) if kind[t] != 'index' and t not in have and daily_last.get(t)]
+        return doc, len(columns['t']), hi, {
+            'timeframe': tf, 'tickers': len(tickers), 'span': [lo, hi], 'bars_per_year': meta['bars_per_year'],
+            'lagging': len(lagging), 'lagging_first': lagging[:20], 'without_bars': len(without),
+            'without_bars_first': without[:20], 'incomplete_sessions': len(sessions['incomplete']),
+            'before_depth_sessions': len(sessions['before_depth'])}
+
+    def intraday_xsection_plan(self, mode, kind, timeframes, series, previous, present, stamps_before):
+        """Which intraday-{tf} files this run rebuilds -> ({tf: reason}, {tf: stamp}, daily_last). The stamp of a
+        timeframe (read before its bars, so a change in between rebuilds it on the next run) is a digest of the file's
+        form (INTRADAY_XSECTION_FORMAT, the window, the zone), its bars per year, its quality rows (count and newest
+        checked_at: the loader rewrites them after every write of the timeframe's bars) and every ticker's newest daily
+        session (DAILY_LAST_TRADED_SQL, which the `lagging` flags read). backfill and intraday rebuild every file
+        (`all`); daily a file that has no entry (`new`), whose object the bucket's listing lacks (`missing`), whose
+        timeframe this run's intraday plan republishes series of (`changed`: intraday_publish_change rows since the last
+        run, or every series; the per-ticker files and this file move together) or whose stamp differs from state.json
+        intraday_xsection_stamps (`stamp`). Equal data gives equal bytes, so a rebuild without a change puts nothing."""
+        quality = {tf: [n, at] for tf, n, at in self.conn.execute(INTRADAY_QUALITY_STAMP_SQL).fetchall()}
+        daily_last = daily_last_traded(self.conn, kind)
+        daily = hashlib.sha256(json.dumps([[t, kind[t], daily_last.get(t)] for t in sorted(kind)],
+                                          separators=(',', ':')).encode()).hexdigest()[:16]
+        changed = {tf for _, tf, _ in series}
+        todo, stamps = {}, {}
+        for tf, meta in sorted(timeframes.items()):
+            name = intraday_xsection_name(tf)
+            if name is None:
+                log('intraday_xsection_skipped', timeframe=str(tf)[:16], reason='not a timeframe name terminal-api serves')
+                continue
+            stamps[tf] = hashlib.sha256(json.dumps(
+                [INTRADAY_XSECTION_FORMAT, INTRADAY_XSECTION_BARS, str(self.market_tz), meta['bars_per_year'],
+                 quality.get(tf), daily], separators=(',', ':')).encode()).hexdigest()[:16]
+            e = previous.get(name)
+            reason = ('all' if mode != 'daily' else 'new' if e is None
+                      else 'missing' if present is not None and e['key'][len(PREFIX) + 1:] not in present
+                      else 'changed' if tf in changed else 'stamp' if stamps_before.get(tf) != stamps[tf] else None)
+            if reason:
+                todo[tf] = reason
+        log('planning', step='intraday_xsection', rebuild=todo, timeframes=sorted(timeframes),
+            daily_tickers=len(daily_last))
+        return todo, stamps, daily_last
+
+    def publish_intraday_xsections(self, mode, kind, timeframes, series, state, previous, present, touched):
+        """EXEC-MULTI-TIMEFRAME F1: the intraday-{tf} entries of self.xsection, state.json `intraday` ({tf: {through,
+        bars_per_year}}, one per published file) and `intraday_xsection_stamps`. Every mode starts from what state.json
+        holds (the `intraday` entries of files still indexed); the modes of INTRADAY_XSECTION_REBUILT_BY with
+        timeframes (intraday_plan: those with bars per year, and the exchange's zone) drop the files of a timeframe the
+        database no longer has and rebuild the ones intraday_xsection_plan names, each put at once before state.json. A
+        file that fails keeps its previous entry and `intraday` entry, is listed in xsection_failed (the run exits 3)
+        and loses its stamp, so the next daily run builds it again."""
+        raw = state.get('intraday') if isinstance(state.get('intraday'), dict) else {}
+        stamps = state.get('intraday_xsection_stamps') if isinstance(state.get('intraday_xsection_stamps'), dict) else {}
+        self.intraday_state = {tf: {'through': e.get('through'), 'bars_per_year': e.get('bars_per_year'),
+                                    'window_bars': e.get('window_bars')}
+                               for tf, e in raw.items() if isinstance(e, dict) and intraday_xsection_name(tf) in self.xsection}
+        self.intraday_stamps = {tf: s for tf, s in stamps.items() if tf in self.intraday_state}
+        if mode not in INTRADAY_XSECTION_REBUILT_BY or not timeframes:
+            return
+        for name in [n for n in self.xsection if INTRADAY_XSECTION_NAME.fullmatch(n)]:
+            tf = INTRADAY_XSECTION_NAME.fullmatch(name).group(1)
+            if tf not in timeframes:
+                self.xsection.pop(name)
+                self.intraday_state.pop(tf, None)
+                self.intraday_stamps.pop(tf, None)
+                log('intraday_xsection_dropped', name=name, reason='the timeframe has no bars per year in the database')
+        try:
+            todo, new_stamps, daily_last = self.intraday_xsection_plan(mode, kind, timeframes, series, previous, present,
+                                                                       self.intraday_stamps)
+        except Exception as e:  # noqa: BLE001 - the class only: a driver error may carry connection details
+            self.xsection_failed.append('intraday')
+            log('xsection_failed', name='intraday', step='plan', error=type(e).__name__)
+            return
+        for tf, reason in todo.items():
+            name = intraday_xsection_name(tf)
+            try:
+                entry = self.publish_xsection(name, kind, None, touched, previous, present,
+                                              intraday=(tf, timeframes[tf], daily_last))
+            except Exception as e:  # noqa: BLE001 - the class only: a driver error may carry connection details
+                self.xsection_failed.append(name)
+                self.intraday_stamps[tf] = None
+                log('xsection_failed', name=name, reason=reason, error=type(e).__name__,
+                    kept=self.xsection.get(name, {}).get('key'))
+                continue
+            self.xsection[name] = entry
+            # EXEC-MULTI-TIMEFRAME F3: window_bars too, the bars per ticker the file holds (the Screener's catalog names it)
+            self.intraday_state[tf] = {'through': entry['as_of'], 'bars_per_year': timeframes[tf]['bars_per_year'],
+                                       'window_bars': INTRADAY_XSECTION_BARS}
+            self.intraday_stamps[tf] = new_stamps[tf]
 
     # ---- broker day files (EXEC-SCREENER-FLOW-CANDLES P4, user 2026-11-07; P4_BROKER_DAYS.md section 2) ---------------
     def broker_days_window(self):
@@ -2504,14 +2797,19 @@ class Publisher:
         rebuilt = [name for name, modes in XSECTION_REBUILT_BY.items() if mode in modes]
         # a key the bucket holds is not put again; an indexed object the listing lacks (deleted by hand) is put again,
         # the same bytes. The cleanup runs after state.json, so no object this listing names is deleted during the run.
-        # One listing serves the broker day files too (EXEC-SCREENER-FLOW-CANDLES P4).
-        present = (self.present_keys('xsection', previous) if rebuilt or mode in BROKER_DAYS_MAINTAINED_BY else None)
+        # One listing serves the broker day files and the intraday files too (EXEC-SCREENER-FLOW-CANDLES P4,
+        # EXEC-MULTI-TIMEFRAME F1).
+        intraday_files = mode in INTRADAY_XSECTION_REBUILT_BY and bool(timeframes)
+        present = (self.present_keys('xsection', previous) if rebuilt or intraday_files or mode in BROKER_DAYS_MAINTAINED_BY
+                   else None)
         for name in rebuilt:
             try:
                 self.xsection[name] = self.publish_xsection(name, kind, through, touched, previous, present)
             except Exception as e:  # noqa: BLE001 - the class only: a driver error may carry connection details
                 self.xsection_failed.append(name)
                 log('xsection_failed', name=name, error=type(e).__name__, kept=self.xsection.get(name, {}).get('key'))
+        # EXEC-MULTI-TIMEFRAME F1: the intraday-{tf} files, one timeframe at a time (each about 1.3 M rows), put at once
+        self.publish_intraday_xsections(mode, kind, timeframes, series, state, previous, present, touched)
         # EXEC-SCREENER-FLOW-CANDLES P4: the broker day files, put at once (a failed date keeps its entry), before state.json
         self.publish_broker_days(mode, kind, state, previous, present, sweep)
         # EXEC-RADAR R5, EXEC-OVERVIEW: each page's files, put at once; a failure keeps its previous index (the rest is
@@ -2565,6 +2863,9 @@ class Publisher:
             **{k: v for f, page in self.pages.items()
                for k, v in ((f, page['index']), (f'{f}_stamp', page['stamp']), (f'{f}_carry', page['carry']))},
             'intraday_change_seen': self.intraday_seen.isoformat() if self.intraday_seen else state.get('intraday_change_seen'),
+            # EXEC-MULTI-TIMEFRAME F1: per published intraday-{tf} file its newest session with bars and the bars per
+            # year it carries (terminal-api /state serves it); its stamps are publisher-private
+            'intraday': self.intraday_state, 'intraday_xsection_stamps': self.intraday_stamps,
             # EXEC-SCREENER-FLOW-CANDLES P4: publisher-private (terminal-api STATE_FIELDS does not serve them)
             'broker_days_checked_at': self.broker_days_checked_at, 'broker_day_stamps': self.broker_day_stamps,
             'finished_at': self.finished_at}).encode(), 'application/json')
@@ -3215,10 +3516,61 @@ def verify_xsection(conn, bucket, kind, pack_sha):
             problems += action_basis_problems(doc, lambda t: events_basis_rows(bucket, t))   # EXEC-PRICE-DISTORTION D-5
         elif BROKER_DAY_NAME.fullmatch(name):
             problems += broker_day_problems(conn, name, doc, stocks)
+        elif INTRADAY_XSECTION_NAME.fullmatch(name):
+            problems += intraday_xsection_problems(conn, name, doc, {t: data_kind(typ) for t, typ in kind.items()}, state)
         if problems:
             bad += 1
             log('verify_mismatch', dataset='xsection', name=name, problems=problems[:20], count=len(problems))
     return checked, bad
+
+
+def intraday_xsection_problems(conn, name, doc, kind, state):
+    """EXEC-MULTI-TIMEFRAME F1: one intraday-{tf} file against SQL now: its header (name, timeframe, window, columns,
+    the zone of the exchange, the bars per year state.json `intraday` names for it); per ticker its bar times strictly
+    increasing, its entry equal to its rows, and its rows, first and last bar and sum of closes those of the newest
+    INTRADAY_XSECTION_BARS bars SQL gives (INTRADAY_XSECTION_CHECK_SQL), its daily_last_session and lagging those of
+    the daily table; no ticker of `kind` ({ticker: 'stock'|'index'}) with bars missing; and `sessions` the quality rows of
+    its span. Bars or daily sessions loaded after the publication show as a mismatch until a run publishes them (as for
+    the `price` file). -> the problems found."""
+    tf = INTRADAY_XSECTION_NAME.fullmatch(name).group(1)
+    problems = []
+    zone = conn.execute(MARKET_TZ_SQL, (MARKET_CODE,)).fetchone()
+    header = {'dataset': 'intraday', 'name': name, 'timeframe': tf, 'window_bars': INTRADAY_XSECTION_BARS,
+              'columns': INTRADAY_XSECTION_COLUMNS, 'timezone': zone[0] if zone else None,
+              'bars_per_year': ((state.get('intraday') or {}).get(tf) or {}).get('bars_per_year')}
+    problems += [f'{k} is {doc.get(k)!r}, expected {v!r}' for k, v in header.items() if doc.get(k) != v]
+    try:
+        tz = ZoneInfo(doc['timezone'])
+        slices = list(intraday_xsection_slices(doc))
+    except (KeyError, IndexError, TypeError, ValueError):
+        return problems + ['not an intraday cross-sectional file']
+    if sum(e['rows'] for e in doc['tickers']) != len(doc['t']) or any(len(doc[c]) != len(doc['t']) for c in INTRADAY_XSECTION_COLUMNS):
+        problems.append('the column arrays do not fit the tickers')
+    sql = {t: (n, a, b, s) for t, n, a, b, s in
+           conn.execute(INTRADAY_XSECTION_CHECK_SQL, (sorted(kind), tf, INTRADAY_XSECTION_BARS)).fetchall() if t in kind}
+    daily = daily_last_traded(conn, kind)
+    seen = set()
+    for (t, rows), e in zip(slices, doc['tickers']):
+        seen.add(t)
+        ts = [r[0] for r in rows]
+        if any(b <= a for a, b in zip(ts, ts[1:])):
+            problems.append(f'{t}: bar times not strictly increasing')
+            continue
+        if not rows or e != intraday_xsection_entry(t, rows, daily.get(t), tz):
+            problems.append(f'{t}: entry {e} differs from its rows and the daily table')
+            continue
+        n, a, b, s = sql.get(t, (0, None, None, 0.0))
+        got = (len(rows), ts[0], ts[-1], sum(r[4] for r in rows))
+        if got[:3] != (n, a, b) or abs(got[3] - s) > max(1.0, abs(s) * 1e-9):
+            problems.append(f'{t}: rows {got} but SQL {(n, a, b, s)}')
+    if [e['t'] for e in doc['tickers']] != sorted(seen) or len(seen) != len(doc['tickers']):
+        problems.append('the tickers are not in code point order, once each')
+    problems += [f'{t}: in SQL, not in the file' for t in sorted(set(sql) - seen)]
+    lo = min((session_of(e['first'], tz) for e in doc['tickers']), default=None)
+    hi = max((e['last_session'] for e in doc['tickers']), default=None)
+    if doc.get('sessions') != intraday_sessions(conn, tf, lo, hi):
+        problems.append('sessions differ from price_stock_idx_intraday_quality')
+    return problems
 
 
 def broker_day_problems(conn, name, doc, stocks):

@@ -424,6 +424,28 @@ function impliedCost(ctx: FlowContext, p: FlowParams, noPos?: number[]): Series 
    value now minus the value `lag` candles earlier, in the indicator's own unit (percentage points for a %) */
 export const lagOf = (p: FlowParams) => p.lag === 'window' ? int(p.window, 1) : int(p.lag, 1);
 export const changeOf = (x: Series, lag: number): Series => x.map((v, t) => t - lag < 0 || v === null || x[t - lag] === null ? null : v - (x[t - lag] as number));
+/* UD185 (the user 2026-12-10: R8 on FL34, "B": the sessions before each day; the look-back in the settings): the band of
+   a series' mean ± 1 standard deviation (population) over the `n` values before t (t itself not included, so a day is
+   read against its own past only); missing unless all n are present. `band` says where the value is: 0 outside and
+   >= 0, 1 outside and < 0, 2 inside and >= 0, 3 inside and < 0 (the bar's colour: solid outside, faded inside). */
+export function pastBand(x: Series, n: number): { upper: Series; lower: Series; band: Series } {
+  const upper = series(x.length), lower = series(x.length), band = series(x.length);
+  if (!(n >= 2)) return { upper, lower, band };
+  let run = 0;
+  for (let t = 0; t < x.length; t++) {
+    if (run >= n) {
+      let s = 0, q = 0;
+      for (let k = t - n; k < t; k++) { const v = x[k] as number; s += v; q += v * v }
+      const m = s / n, sd = Math.sqrt(Math.max(0, q / n - m * m)), v = x[t];
+      upper[t] = m + sd; lower[t] = m - sd;
+      /* CHK1210-A2-7: a tolerance of the float sums (a constant series is inside its zero-width band, not outside) */
+      const eps = 1e-9 * Math.max(1, Math.abs(m));
+      if (v !== null) band[t] = (v > m + sd + eps || v < m - sd - eps ? 0 : 2) + (v >= 0 ? 0 : 1);
+    }
+    run = x[t] === null ? 0 : run + 1;
+  }
+  return { upper, lower, band };
+}
 const distance = (close: Series, ref: Series): Series => ref.map((r, t) => { const c = close[t]; return r === null || c === null || !r ? null : 100 * (c / r - 1) });
 
 /** FL23 default brokers: the three largest net buyers (all boards and investors) over the last 20 candles with data */
@@ -593,10 +615,10 @@ export const FLOW: Record<string, Fn> = {
   FL13:(c, p) => mirrored(p, (q, side) => hhi(c, q, side)),
   /* to-do 5, K2 (user 2026-11-05 "FL14 warisi parameter"; "tiga broker paling atas dikurang tiga broker sisi lainnya"):
      FL13 Buy of the top buyers minus FL13 Sell of the top sellers */
-  /* EXEC-FLOW-NEW-3 (user 2026-11-08, FL14 "boleh sebagai opsi di settings"): avg = the mean of the last 10 values, only
-     where all 10 exist (a gap restarts it); drawn while the option is on */
-  FL14:(c, p) => { const b = hhi(c, sideParams(p, 'buy'), 'buy'), s = hhi(c, sideParams(p, 'sell'), 'sell'), asym = b.map((x, t) => x === null || s[t] === null ? null : x - s[t]!);
-    return { asym, avg:meanOfLast(asym, 10) } },
+  /* UD186 (the user 2026-12-10, "go with A"): FL14's own 10-day average line (EXEC-FLOW-NEW-3) is replaced by the reference
+     line every listed indicator has in the Terminal (data/refLine.ts; its Average defaults to 10 sessions for FL14) */
+  FL14:(c, p) => { const b = hhi(c, sideParams(p, 'buy'), 'buy'), s = hhi(c, sideParams(p, 'sell'), 'sell');
+    return { asym:b.map((x, t) => x === null || s[t] === null ? null : x - s[t]!) } },
   FL15:(c, p) => {
     const R = c.rows, g = grid0(p), m: Measure = p.unit === 'value' ? 'bv' : 'bl', rank = p.unit === 'value' ? 'gross_buy' : 'gross_buy_lots';
     return { value:each(R, W(p), (a, t) => {
@@ -751,14 +773,14 @@ export const FLOW: Record<string, Fn> = {
     const R = c.rows, g = grid0(p);
     const inst = new Set(resolveBrokers(c, p.inst, () => classBrokers(c, 'Institutional-heavy'))), retail = new Set(resolveBrokers(c, p.retail, () => classBrokers(c, 'Retail-heavy')));
     /* no list (the classification has not arrived) or a broker in both lists: no value, never a 0 */
-    if (!inst.size && !retail.size || [...inst].some(b => retail.has(b))) return { value:series(R.N), change:series(R.N) };
+    if (!inst.size && !retail.size || [...inst].some(b => retail.has(b))) return { value:series(R.N), change:series(R.N), upper:series(R.N), lower:series(R.N), band:series(R.N) };
     const idx = (s: Set<string>) => R.brokers.map((b, k) => s.has(b) ? k : -1).filter(k => k >= 0), I = idx(inst), Rt = idx(retail);
     const value = each(R, W(p, 20), (a, t) => {
       const net = (C: number[]) => cw(g, C, 'bv', a, t) - cw(g, C, 'sv', a, t), v = div(net(I) - net(Rt), aw(g, 'bv', a, t));
       return v === null ? null : 100 * v;
     });
     /* to-do 17 (user 2026-11-05): the bars stay FL34, a line shows its change (1, 5 or 20 sessions back, points) */
-    return { value, change:changeOf(value, lagOf(p)) };
+    return { value, change:changeOf(value, lagOf(p)), ...pastBand(value, int(p.sd_len, 120)) };
   },
   FL35:(c, p) => {
     const R = c.rows, g = grid0(p), D = W(p, 20);
@@ -906,7 +928,7 @@ export function registerFlow(id: string, fn: FlowFn): void {
     a released output another principal is served). */
 const cohortCopy = (...a: Parameters<typeof cohort>) => { const C = cohort(...a); return C ? C.slice() : C };
 export const flowKit = { grid0, boardOnly, each, sided, mirrored, cohort:cohortCopy, cw, cmiss, cc, bw, aw, div, W, win, series, int,
-  firstData, lastData, topBrokers, topOf, netOf, distance, percentile, zscore, meanSd, changeOf, lagOf,
+  firstData, lastData, topBrokers, topOf, netOf, distance, percentile, zscore, meanSd, changeOf, lagOf, pastBand,
   /* EXEC-ALPHA-INDICATORS (2026-12-06): a broker list as FL34 reads it (a list, or a classification token) */
   resolveBrokers, classBrokers } as const;
 /** lots per transaction of p's cohort on one side, the cohort ranked exactly as p says (no side rule): the series FL08 and

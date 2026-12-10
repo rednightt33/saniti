@@ -16,7 +16,8 @@ MULTI-USER SCALE AND COST (versions, caches, gzip relay, per-owner lanes), `08` 
   core's `compare`. The worker adds no formula: it loads data, schedules work and caches answers.
 - **Data access.** terminal-api only, with the gateway key: `GET /state` (the publication and its xsection index),
   `POST /xsection` (presigned URLs for the publication's cross-sectional files: `price`, `actions` and, P4, the broker
-  days; at most 16 names per call), `GET /manifest/{ticker}` (the cross-check)
+  days; EXEC-MULTI-TIMEFRAME F3, an `intraday-{tf}` file when a request first reads its timeframe; at most 16 names per
+  call), `GET /manifest/{ticker}` (the cross-check)
   and `GET /reference/tickers` (through `TerminalClient`); P5a: `GET /reference/brokers` (the brokers' classification
   for FL34, read with its sha256 and size through `TerminalClient.file`; without them, or on a failure, it is left out
   and logged `broker_classes_unavailable`); EXEC-SCREENER-STOCK-LISTS: `GET /reference/stock_lists` (the indices and
@@ -31,13 +32,15 @@ MULTI-USER SCALE AND COST (versions, caches, gzip relay, per-owner lanes), `08` 
 |---|---|
 | `src/server.ts` | `node:http` API: key and owner tag, routes, version pinning, admission, the result/counts/preview caches, the refresh host (build, install, swap, grace), preset pre-warm, request logs, `main()` |
 | `src/refresh.ts` | `TerminalApi` (`/state`, `/xsection`, `/manifest`) and `Refresher`: poll, skip-unchanged, caps before any grant, the broker-day plan within the download budget (`brokerPlan`) and its follow-up refreshes, grant only uncached files in batches of 16, skew retry and deferral, origin check, manifest cross-check, backoff |
-| `src/snapshot.ts` | `buildSnapshot`: the price file sliced through `priceSeries`, shared-memory bar columns, universe rows and remarks, the broker store (P4), the pinned tails of the 53 defaults (76 outputs), the core's declared derived series (`declaredDerivedSeries`) and the presets' series, `snapshot_digest`; `ThreadSnapshot` (one thread's view; `brokerRows`) |
+| `src/snapshot.ts` | `buildSnapshot`: the price file sliced through `priceSeries`, shared-memory bar columns, universe rows and remarks, the broker store (P4), the pinned tails of every registry indicator at its start configuration (60 indicators, 122 outputs on 2026-12-06), the core's declared derived series (`declaredDerivedSeries`) and the presets' series, `snapshot_digest`; `ThreadSnapshot` (one thread's view; `brokerRows`) |
 | `src/stocklists.ts` | EXEC-SCREENER-STOCK-LISTS: the reference file `stock_lists` checked (`parseStockLists`) and restricted to the snapshot's listed stocks (`stockListsOf`): each universe row's `indices` and `groups` (list codes), the catalog's `stock_lists` block (each list with its listed stocks, or `REQUIRES_DATA` with the reason); no I/O |
 | `src/broker.ts` | EXEC-SCREENER-FLOW-CANDLES P4: the broker day files (`broker-YYYY-MM-DD`): the window (newest 60), the document checks (`decodeBrokerDay`), the shared store per ticker (`buildBrokerStore`, days carried from the held snapshot), `flow_data`, `broker_window`, the date-range accessor (`brokerRowsOf`); no formula |
 | (P5a) | the flow indicators FL01-FL48 are computed by the core (`apps/edge-bff/screener/src/core/flowmetrics.ts`, the Terminal's `calc/flow.ts` `computeFlow`, `verification/screener/P5_FLOW.md`) on a request's `TickerView.flow` (`snapshot.ts`: the ticker's broker rows of the window, `desc.brokerClasses`, the thread's `flowMemo` of computeFlow answers); never pinned; cost units over the ticker's broker rows and its brokers x sessions grid in the window (`run.ts` `costUnits`, `verification/screener/BENCHMARK_FLOW_COST.md`) |
 | (P6) | the 20 candlestick patterns (catalog group Candlestick, `kind` `pattern`, generated from the Backtest core's `candle-registry.json` through `screener-registry.json` `candles`; `verification/screener/P6_CANDLES.md`) are computed by the Backtest core's `candles.ts` `candleSignal` on the ticker's bars (the core's `transforms.ts` `PATTERNS`); tested as Detected (state), Detected within N sessions (event) or a window over Detected, every other use refused (`metrics.ts` `notSeriesRefusal`); cost units: a fixed part per bar plus the window the core reads (`candleLookback`; `run.ts` `costUnits`, `verification/screener/BENCHMARK_FLOW_COST.md` section 6) |
+| `src/intraday.ts` | EXEC-MULTI-TIMEFRAME F3: one timeframe's frame from the publication's `intraday-{tf}` file (`buildFrame`: the backtest core's bars per stock, cut at the snapshot's session, the newest `window_bars` per stock, shared-memory columns, `windowStart` where the window cut older bars); `FrameView`, a compute thread's view of it |
+| `src/frames.ts` | EXEC-MULTI-TIMEFRAME F3: what a publication serves (`intradayIndex`, `catalogTimeframes`), the frames one replica holds (`FrameStore`: load once on first use, at most 3 held, the extra frames of one screen reading more timeframes, a timeframe not held waiting while the held ones are in use, the 15-minute idle release, the wait and `SCREENER_NOT_READY`, a publication change) and one builder at a time (`BuilderLock`) |
 | `src/pool.ts` | the compute threads (`worker_threads`), the builder thread, owner lanes (deficit round robin), the queue, the per-owner budget (P33), deadlines, cancellation and kill |
-| `src/thread.ts` | the code each thread runs: install or drop a snapshot, build, pre-warm, digest, run, counts, preview |
+| `src/thread.ts` | the code each thread runs: install or drop a snapshot or an intraday frame, build (a snapshot or a frame), pre-warm, digest, run, counts, preview |
 | `src/run.ts` | request envelopes and normalization, the cost estimate and its tracker, `runTask` (core `runScreen`), gzip and `ETag`, the result cache key |
 | `src/preview.ts` | one ticker's preview: the core's `previewCells`, overlays, event markers, performance against IHSG |
 | `src/catalog.ts` | `/v1/catalog` and `/v1/universe` documents (gzip bytes and `ETag`), the limits as `{name, value, unit, rule, example_ok, example_refused}` |
@@ -95,7 +98,7 @@ bytes of a gzip answer and relays the rest unparsed.
    failure is the refresh's failure as for a Phase 1 file. A broker ticker the price file does not have is not loaded
    (counted). Each ticker is
    then checked against its `/manifest`: the rows must equal the sum of its yearly files and the last date their newest.
-   The 53 defaults (76 outputs), the declared derived series of the default cards (bar fields, the Donchian prior
+   Every registry indicator at its start configuration (60 indicators, 122 outputs on 2026-12-06), the declared derived series of the default cards (bar fields, the Donchian prior
    bands, the rising lags and vs-MA averages) and the presets' series are pre-warmed into shared tails of
    `SCREENER_WITHIN_MAX` + 1 bars, on the builder thread and, at a cold start, on the compute threads too. Then
    `snapshot_digest` is computed.
@@ -125,6 +128,38 @@ ten-condition ANY screen ran out of a 600 MB heap. `return_rank` (stage S1) is c
 (at most 16 windows). Each thread runs under `SCREENER_THREAD_HEAP_MB` (V8 old generation): without it V8 let each
 thread's heap grow towards its default limit (about 2 GB per thread on a 16 GB host) with the garbage of the screens.
 Measured local figures: `verification/screener/BENCHMARK_LOCAL.md`.
+
+## Intraday frames (EXEC-MULTI-TIMEFRAME F3)
+
+The user's go 2026-12-07 ("A - jalankan") and answers UD172 B, UD174 A, UD176 A, UD177 ("3 frame ok"), UD178 A; the
+intraday Screener is lab (beta, admin only) until the user promotes it. `src/frames.ts`, `src/intraday.ts`.
+
+- **What is served.** The publisher writes one `intraday-{tf}` file per timeframe (5m, 15m, 1h, 4h; the newest
+  `window_bars` = 1500 bars per stock) and state.json `intraday` `{tf: {through, bars_per_year, window_bars}}`. The
+  worker serves a timeframe when the xsection index names its file and the file is at most `SCREENER_MAX_FILE_BYTES`
+  (`intradayIndex`); `catalog.timeframes` lists them, derived from the publication only (`catalogTimeframes`), so every
+  replica answers the same catalog. A larger file is left out and logged `intraday_over_cap`.
+- **Lazy.** The refresh downloads no intraday file. The first request that reads a timeframe loads its frame on a
+  builder thread (grant or disk cache, sha256 and size checked, decoded, `buildFrame`), installs it on every compute
+  thread as shared memory (one copy) and keeps it on the main thread for the cost estimate (IHSG's bars, the mean bars
+  per stock). The builds take turns with the refresh's own build (`BuilderLock`), so their peaks never add up.
+- **How many.** At most 3 frames held (UD177); a frame not held takes the place of the least recently used idle one. A
+  screen that reads more timeframes than 3 holds the extra frames only while it runs (UD178 A). A request for a
+  timeframe not held, when the held frames are in use by running screens, waits until one of them is idle ("either way
+  a request for a timeframe that is not held waits until the held one has no running screen", UD178); it holds nothing
+  while it waits. So the replica never holds more than max(3, the timeframes of one screen) frames. A frame no request
+  used for 15 minutes is released. A frame in use is never released: a request holds its frames from before its cost
+  estimate until its thread answered.
+- **Waiting.** A request waits at most 8 s in all for room and for a frame being loaded (never past its deadline),
+  then is refused `503 SCREENER_NOT_READY` with `Retry-After: 5` and `details.timeframes`; a load goes on and the retry
+  reads it. A file
+  that fails its checks (`DATA_INTEGRITY`) is not loaded again for a minute.
+- **A new publication.** A frame is the file's sha256 read through the snapshot's evaluation date; when no held
+  snapshot reads it any more it is released at once, or when its last request ends. Result, counts and preview keys
+  carry the frames read, so an answer never mixes two files.
+- **Memory.** About 75 MB kept per frame and up to 120 MB more while a whole-market request reads one; three frames fit
+  the replica's 2.75 GB limit (`verification/screener/intraday_memory/RESULTS.md`). The series LRU
+  (`SCREENER_CACHE_BYTES`) is not raised: an intraday series goes into it under the file's sha256 and is never pinned.
 
 ## Admission and fairness (06d.6, P33)
 
@@ -246,6 +281,7 @@ header, body or presigned URL is ever logged.
 | `stock_lists_unavailable` | EXEC-SCREENER-STOCK-LISTS: the reference file `stock_lists` is not indexed, missing, off the bucket origin, of another sha256 or size, or not in the publisher's shape (the reason in the line): the catalog's `stock_lists` is `REQUIRES_DATA` with a plain reason and a list filter is refused `METRIC_UNAVAILABLE`; the refresh goes on |
 | `broker_classes_unavailable` | P5a: the reference file `brokers` could not be read with its sha256 (a publication before the refs index, a failure): the snapshot has no classification and FL34 shows REQUIRES_DATA; the refresh goes on |
 | `run`, `preview`, `counts` | one line per request that explains its cost: owner tag, `definition_hash`, `data_version`, cache hit, predicted ms, stages (tickers in and out, ms), conditions (source, evaluated, pruned), pinned and LRU hits, series computed, queue, busy and total ms, payload bytes, status |
+| `frame_loaded`, `frame_built`, `frame_released`, `frame_failed`, `intraday_over_cap` | EXEC-MULTI-TIMEFRAME F3: a frame held (timeframe, sha256, through, tickers, bars, bytes, frames held, ms) and its builder's figures (download and build ms, cached); released (`reason` `held`, `idle` or `publication`, idle seconds); a load that failed (the error); an intraday file above `SCREENER_MAX_FILE_BYTES`, its timeframe not served. `run`, `preview` add `timeframes` when they read a frame |
 | `http` | one line per request (method, path, status, ms) except `/health` and `/ready` |
 | `thread_killed`, `thread_error`, `task_failed`, `install_failed`, `request_failed`, `preset_failed`, `terminal_retry` | faults, with the error's name, code, message and (unexpected errors) the first stack frames |
 
@@ -267,7 +303,9 @@ The image keeps the repository layout under `/app`, because the worker imports t
 
 `npm test` runs every suite with a fake terminal-api (`tests/fake-terminal.mjs`: `/state`, `/xsection` with the proxy key and
 skew, `/manifest`, `/reference/tickers`, presigned bucket URLs, faults per file; P4 broker day files in the publisher's
-format, and at most 16 names per `/xsection` as terminal-api). Last run: 102 of 103 pass (2026-11-08, QA unit C branch: `onboarding_pointers.test.ts` fails only on the lines this change moved, until `SCREENER_ONBOARDING.md`'s pointers are refreshed).
+format, and at most 16 names per `/xsection` as terminal-api; EXEC-MULTI-TIMEFRAME F3: `intraday-{tf}` files from
+`intradayDoc` and state.json `intraday`). Last run: 173 of 175 pass (2026-12-09, F3 branch:
+the two `heap.test.ts` tests that also fail on the branch's previous commit in the build sandbox; CI runs them).
 
 | Suite | What it locks |
 |---|---|
@@ -286,6 +324,7 @@ format, and at most 16 names per `/xsection` as terminal-api). Last run: 102 of 
 | `pool.test.ts` | owner inflight, round robin and cost-weighted deficit round robin, queue `BUSY`, same-page replacement, deadline, kill and respawn with reinstall, a caller that leaves, the owner budget (P33) |
 | `server.test.ts` | the key; protocol errors (404, 405, 413, 422); the envelope; catalog limits and `ETag` / `304`; the result cache shared byte for byte across owners; universe-only screens; P4 hidden tickers and remarks; compute and owner budgets (a cache hit is never refused); response and counts caps; counts with per-entry errors; preview; request logs without secrets |
 | `pattern_cost.test.ts` | QA unit C: a pattern's cost units for every candlestick pattern (its fixed part and the window `candleLookback` reads; a parameter that is no length, such as `min_range_ticks`, moves nothing; the trend's sessions only where the trend is read) and every older pattern (the core's `PATTERNS` window; `macd_divergence` keeps its unit, M300), the measured priors, and a run observing both units and teaching the model |
+| `intraday.test.ts`, `frames.test.ts` | EXEC-MULTI-TIMEFRAME F3: a frame equals the backtest core's bars (`intradaySeries`) per stock, cut at the session, windowed, in shared memory; the store: one load per frame, at most 3 held (least recently used idle first), one screen's extra frames released when it ends, a timeframe not held waiting while the held ones are in use (refused past the wait, going on when one is idle; two waiting requests never hold each other up), the 15-minute idle release, a slow load refused `SCREENER_NOT_READY` and read on retry, a broken file not loaded again for a minute, a publication change, one builder at a time; end to end on an `intraday-1h` file: `catalog.timeframes`, nothing downloaded before a request, run with `timeframe_data` and the result cache, a daily condition inside a 1h screen, validate's refusals, preview on the 1h bars, counts (from the cache too), a slow download answered `503` with `Retry-After` |
 | `cost.test.ts` | QA unit B, QA4: flow cost units over the rows and the brokers x sessions grid (an anchored one per session it computes over N + 1 sessions), keyed by the indicator and its choices, the registry's flow priors, the broker-data series and the window context once per stock (timed apart), every cold series observed and its time shared among its kernels, a series that reused memo work not observed, counts teach the model too, and the budget refusal naming how to pass |
 
 `tests/bench/flow_cost.bench.ts` (not in `npm test`: minutes, machine-dependent) is the flow cost benchmark on a market

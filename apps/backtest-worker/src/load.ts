@@ -19,13 +19,18 @@
       the place of the ticker's step-1 files in the totals, which are checked before its download, and the totals
       are checked again on the files actually read.
    Cancellation is checked between tickers; progress counts tickers (a left-out ticker counts as done once its
-   manifest is read). data_version is datafile.ts dataVersion over every file read (CONTRACT section 2). */
+   manifest is read). data_version is datafile.ts dataVersion over every file read (CONTRACT section 2).
+   EXEC-MULTI-TIMEFRAME F2: a group with a `timeframe` reads that timeframe's intraday bars with its datasets (a run on
+   intraday bars: a ticker without them is DATA_MISSING, or left out under skipUnpublished, as for a dataset); a group
+   marked `frame` reads only the bars of a higher timeframe a condition reads (Loaded.frames; a ticker without them is
+   no error here: the engine answers TIMEFRAME_UNAVAILABLE for the conditions that read it), and only for the tickers
+   the other groups keep. Their files count in the same limits. */
 import { DataError, dataVersion } from '../../edge-bff/backtest/src/core/datafile.ts';
 import type { Limits } from '../../edge-bff/backtest/src/core/contract.ts';
 import { Cancelled } from '../../edge-bff/backtest/src/core/engine.ts';
 import type { Exclusion } from '../../edge-bff/backtest/src/core/engine.ts';
 import { TerminalClient, unpublished } from './terminal.ts';
-import type { Dataset, LoadedTicker, ReadFile, TerminalOptions } from './terminal.ts';
+import type { Dataset, FileSet, LoadedTicker, ReadFile, TerminalOptions } from './terminal.ts';
 import { WorkerError } from './errors.ts';
 
 export type Bundle = Awaited<ReturnType<TerminalClient['bundle']>>;
@@ -36,22 +41,27 @@ export type Bundle = Awaited<ReturnType<TerminalClient['bundle']>>;
 export class PlannedClient extends TerminalClient {
   private planned = new Map<string, Bundle>();
   constructor(o: TerminalOptions) { super(o) }
-  plan(b: Bundle, datasets: readonly Dataset[]) { this.planned.set(key(b.ticker, datasets), b) }
-  async bundle(ticker: string, datasets: readonly Dataset[]): Promise<Bundle> {
-    const k = key(ticker, datasets), b = this.planned.get(k);
+  plan(b: Bundle, datasets: readonly Dataset[], timeframe?: string) { this.planned.set(key(b.ticker, datasets, timeframe), b) }
+  async bundle(ticker: string, datasets: readonly Dataset[], timeframe?: string): Promise<Bundle> {
+    const k = key(ticker, datasets, timeframe), b = this.planned.get(k);
     if (b) { this.planned.delete(k); return b }
-    return super.bundle(ticker, datasets);
+    return super.bundle(ticker, datasets, timeframe);
   }
 }
-const key = (ticker: string, datasets: readonly Dataset[]) => `${ticker}|${[...datasets].sort().join(',')}`;
+const key = (ticker: string, datasets: readonly Dataset[], timeframe?: string) => `${ticker}|${[...datasets].sort().join(',')}|${timeframe ?? ''}`;
+/** The key of a higher timeframe's bars in Loaded.frames. */
+export const frameKey = (ticker: string, timeframe: string) => `${ticker}|${timeframe}`;
 
 export interface LoadGroup {
   tickers: readonly string[]; datasets: readonly Dataset[];
   skipUnpublished?: boolean;     // a ticker without published files is left out (Loaded.excluded), not an error
   brokerColumns?: boolean;       // keep the broker rows as columns (a Flow indicator in the grammar reads them, P3)
+  timeframe?: string;            // EXEC-MULTI-TIMEFRAME: the intraday bars of this timeframe too
+  frame?: boolean;               // the bars of a higher timeframe alone (datasets []), for the tickers the other groups keep
 }
 export interface Loaded {
   tickers: Map<string, LoadedTicker>;
+  frames: Map<string, LoadedTicker>;   // frameKey(ticker, timeframe): the frame groups' bars
   excluded: Exclusion[];         // the skipUnpublished tickers left out, with their DATA_MISSING, in the order asked
   files: ReadFile[];
   data_version: string;
@@ -66,7 +76,7 @@ export interface LoadHooks {
 }
 
 /** The files a /bundle answer names, as totals() counts them. */
-const filesOf = (b: Bundle) => (Object.entries(b.datasets) as [Dataset, { files: { bytes: number; rows?: number }[] }][])
+const filesOf = (b: Bundle) => (Object.entries(b.datasets) as [FileSet, { files: { bytes: number; rows?: number }[] }][])
   .flatMap(([dataset, ds]) => ds.files.map(f => ({ dataset, bytes: f.bytes, rows: f.rows ?? null })));
 function totals(files: readonly { dataset: string; bytes: number; rows?: number | null }[], what: string) {
   let bytes = 0, rows = 0;
@@ -105,7 +115,10 @@ async function lanes<T>(items: readonly T[], n: number, task: (item: T, k: numbe
 export async function loadMarket(client: PlannedClient, groups: readonly LoadGroup[], limits: Pick<Limits, 'max_download_bytes' | 'max_broker_rows'>,
   field: string, concurrency: number, hooks: LoadHooks = {}): Promise<Loaded> {
   const stop = () => { if (hooks.shouldStop?.()) throw new Cancelled() };
-  const jobs = groups.flatMap(g => [...new Set(g.tickers)].map(ticker => ({ ticker, datasets: g.datasets, skip: !!g.skipUnpublished, columns: !!g.brokerColumns })));
+  const jobs = groups.flatMap(g => [...new Set(g.tickers)].map(ticker => ({ ticker, datasets: g.datasets, skip: !!g.skipUnpublished,
+    columns: !!g.brokerColumns, timeframe: g.timeframe, frame: !!g.frame })));
+  for (const j of jobs) if (j.frame && (j.timeframe === undefined || j.datasets.length))
+    throw new TypeError('loadMarket: a frame group reads one timeframe\'s bars alone (a timeframe, no dataset).');
   const total = jobs.length;
   let done = 0;
   hooks.progress?.(0, total);
@@ -114,36 +127,43 @@ export async function loadMarket(client: PlannedClient, groups: readonly LoadGro
   await lanes(jobs, concurrency, async (j, k) => {
     stop();
     let b: Bundle;
-    try { b = await client.bundle(j.ticker, j.datasets) }
+    try { b = await client.bundle(j.ticker, j.datasets, j.timeframe) }
     catch (e) {
       if (!(j.skip && e instanceof DataError && e.code === 'DATA_MISSING')) throw e;
-      gone[k] = { ticker: j.ticker, code: e.code, field: e.field, message: e.message };
+      if (!j.frame) gone[k] = { ticker: j.ticker, code: e.code, field: e.field, message: e.message };
       return;
     }
-    const none = unpublished(b, j.datasets);
+    // a frame's missing bars are the engine's to answer (TIMEFRAME_UNAVAILABLE), the run's own are a missing dataset
+    const none = j.frame ? null : unpublished(b, j.timeframe !== undefined ? [...j.datasets, 'intraday'] : j.datasets);
     if (none && !j.skip) throw none;
     if (none) gone[k] = { ticker: j.ticker, code: none.code, field: none.field, message: none.message };
     else bundles[k] = b;
   });
-  const excluded = gone.filter((x): x is Exclusion => x !== null);
-  done = excluded.length;
+  const excluded = gone.filter((x): x is Exclusion => x !== null), left = new Set(excluded.map(x => x.ticker));
+  // a frame job of a ticker left out (or without an answer) reads nothing; it counts as done
+  const kept = jobs.map((j, k) => ({ ...j, bundle: j.frame && left.has(j.ticker) ? null : bundles[k] }))
+    .filter((j): j is typeof j & { bundle: Bundle } => j.bundle !== null);
+  done = total - kept.length;
+  const count = new Set(kept.map(j => j.ticker)).size;      // tickers, as the limits' messages count them
   if (done) hooks.progress?.(done, total);
-  const kept = jobs.map((j, k) => ({ ...j, bundle: bundles[k] })).filter((j): j is typeof j & { bundle: Bundle } => j.bundle !== null);
-  await hooks.planned?.(new Map(kept.map(j => [j.ticker, j.bundle])));
+  await hooks.planned?.(new Map(kept.filter(j => !j.frame).map(j => [j.ticker, j.bundle])));
   let reading = totals(kept.flatMap(j => filesOf(j.bundle)), field);
-  within(limits, reading, field, kept.length);
+  within(limits, reading, field, count);
   // 2. the files, decoded, from the step-1 manifest while it is usable, else from a new one
-  const out = new Map<string, LoadedTicker>();
+  const out = new Map<string, LoadedTicker>(), frames = new Map<string, LoadedTicker>();
   await lanes(kept, concurrency, async j => {
     stop();
     let b = j.bundle;
     const again = async () => {                  // a new manifest; its files replace the ticker's in the totals
-      const n = await client.bundle(j.ticker, j.datasets), was = totals(filesOf(b), field), now = totals(filesOf(n), field);
+      const n = await client.bundle(j.ticker, j.datasets, j.timeframe), was = totals(filesOf(b), field), now = totals(filesOf(n), field);
       reading = { bytes: reading.bytes - was.bytes + now.bytes, rows: reading.rows - was.rows + now.rows };
-      within(limits, reading, field, kept.length);
+      within(limits, reading, field, count);
       b = n;
     };
-    const load = () => { client.plan(b, j.datasets); return client.loadTicker(j.ticker, j.datasets, { keepBrokerRows: false, keepBrokerColumns: j.columns }) };
+    const load = () => {
+      client.plan(b, j.datasets, j.timeframe);
+      return client.loadTicker(j.ticker, j.datasets, { keepBrokerRows: false, keepBrokerColumns: j.columns, ...(j.timeframe !== undefined ? { timeframe: j.timeframe } : {}) });
+    };
     // a ticker whose every file is cached needs no URL: its step-1 answer serves it however old (review COST-1)
     if (!client.usable(b) && !(await client.cached(b))) await again();
     let t: LoadedTicker;
@@ -155,13 +175,13 @@ export async function loadMarket(client: PlannedClient, groups: readonly LoadGro
       await again();
       t = await load();
     }
-    out.set(j.ticker, t);
+    if (j.frame) frames.set(frameKey(j.ticker, j.timeframe as string), t); else out.set(j.ticker, t);
     hooks.progress?.(++done, total);
   });
-  const files = [...out.values()].flatMap(t => t.files);
+  const files = [...out.values(), ...frames.values()].flatMap(t => t.files);
   const sum = totals(files, field);
-  within(limits, sum, field, kept.length);
-  return { tickers: out, excluded, files, data_version: await dataVersion(files), bytes: sum.bytes, broker_rows: sum.rows };
+  within(limits, sum, field, count);
+  return { tickers: out, frames, excluded, files, data_version: await dataVersion(files), bytes: sum.bytes, broker_rows: sum.rows };
 }
 
 /** The date the broker data is published through: the newest broker data_through among the stocks' manifests

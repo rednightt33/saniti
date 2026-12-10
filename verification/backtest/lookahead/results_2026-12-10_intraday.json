@@ -1,0 +1,1149 @@
+{
+ "tickers": [
+  "BBRI",
+  "BBCA",
+  "GOTO",
+  "COCO"
+ ],
+ "bars_per_year": {
+  "5m": 15991,
+  "15m": 5649,
+  "1h": 1765,
+  "4h": 504
+ },
+ "runs": {
+  "1h": {
+   "higher": [
+    "4h"
+   ],
+   "period_from": "2025-07-01",
+   "tickers": {
+    "BBRI": {
+     "timing": {
+      "frames": {
+       "4h": {
+        "bars": 2529,
+        "frame_bars": 742,
+        "leaks": 0,
+        "leak_samples": [],
+        "lags": 321,
+        "max_lag_frame_bars": 1,
+        "lags_by_bar_time": {
+         "11:00": 321
+        }
+       },
+       "daily": {
+        "bars": 2529,
+        "frame_bars": 699,
+        "leaks": 0,
+        "leak_samples": [],
+        "lags": 0,
+        "max_lag_frame_bars": 0,
+        "lags_by_bar_time": {}
+       },
+       "broker": {
+        "bars": 2529,
+        "frame_bars": 699,
+        "leaks": 0,
+        "leak_samples": [],
+        "lags": 0,
+        "max_lag_frame_bars": 0,
+        "lags_by_bar_time": {}
+       }
+      },
+      "self_test_leaks_caught": {
+       "daily_from_first_bar": 2158,
+       "broker_at_session_end": 371,
+       "4h_at_open": 1837
+      }
+     },
+     "values": {
+      "bars": 2529,
+      "from": "2025-06-02T09:00",
+      "to": "2026-12-09T16:00",
+      "anchor": "2025-03-19",
+      "cuts": 36,
+      "fixed_cuts": [
+       "2025-12-05T16:00",
+       "2026-04-07T16:00",
+       "2026-07-30T10:00",
+       "2026-10-20T09:00"
+      ],
+      "signal_bars": {
+       "rsi_cross": 128,
+       "breakout": 83,
+       "zscore": 577,
+       "rsi_4h": 1147,
+       "window_4h": 1245,
+       "sma_daily": 1191,
+       "fnet": 861,
+       "fl11_event": 935,
+       "fl45_pit": 416
+      },
+      "unchanged": [],
+      "refused": [],
+      "refused_on_cut": [],
+      "leaks": [],
+      "self_test_leaks_caught": {
+       "self_daily_early": 10,
+       "self_broker_at_end": 3
+      }
+     },
+     "self_tests_missed": []
+    },
+    "BBCA": {
+     "timing": {
+      "frames": {
+       "4h": {
+        "bars": 2529,
+        "frame_bars": 742,
+        "leaks": 0,
+        "leak_samples": [],
+        "lags": 322,
+        "max_lag_frame_bars": 1,
+        "lags_by_bar_time": {
+         "11:00": 322
+        }
+       },
+       "daily": {
+        "bars": 2529,
+        "frame_bars": 699,
+        "leaks": 0,
+        "leak_samples": [],
+        "lags": 0,
+        "max_lag_frame_bars": 0,
+        "lags_by_bar_time": {}
+       },
+       "broker": {
+        "bars": 2529,
+        "frame_bars": 699,
+        "leaks": 0,
+        "leak_samples": [],
+        "lags": 0,
+        "max_lag_frame_bars": 0,
+        "lags_by_bar_time": {}
+       }
+      },
+      "self_test_leaks_caught": {
+       "daily_from_first_bar": 2158,
+       "broker_at_session_end": 371,
+       "4h_at_open": 1836
+      }
+     },
+     "values": {
+      "bars": 2529,
+      "from": "2025-06-02T09:00",
+      "to": "2026-12-09T16:00",
+      "anchor": "2025-03-19",
+      "cuts": 40,
+      "fixed_cuts": [
+       "2025-12-05T15:00",
+       "2026-04-07T14:00",
+       "2026-07-29T16:00",
+       "2026-10-19T16:00"
+      ],
+      "signal_bars": {
+       "rsi_cross": 153,
+       "breakout": 62,
+       "zscore": 428,
+       "rsi_4h": 821,
+       "window_4h": 892,
+       "sma_daily": 892,
+       "fnet": 736,
+       "fl11_event": 1064,
+       "fl45_pit": 361
+      },
+      "unchanged": [],
+      "refused": [],
+      "refused_on_cut": [],
+      "leaks": [],
+      "self_test_leaks_caught": {
+       "self_daily_early": 12,
+       "self_broker_at_end": 4
+      }
+     },
+     "self_tests_missed": []
+    },
+    "GOTO": {
+     "timing": {
+      "frames": {
+       "4h": {
+        "bars": 2514,
+        "frame_bars": 738,
+        "leaks": 0,
+        "leak_samples": [],
+        "lags": 320,
+        "max_lag_frame_bars": 1,
+        "lags_by_bar_time": {
+         "11:00": 320
+        }
+       },
+       "daily": {
+        "bars": 2514,
+        "frame_bars": 699,
+        "leaks": 0,
+        "leak_samples": [],
+        "lags": 0,
+        "max_lag_frame_bars": 0,
+        "lags_by_bar_time": {}
+       },
+       "broker": {
+        "bars": 2514,
+        "frame_bars": 699,
+        "leaks": 0,
+        "leak_samples": [],
+        "lags": 0,
+        "max_lag_frame_bars": 0,
+        "lags_by_bar_time": {}
+       }
+      },
+      "self_test_leaks_caught": {
+       "daily_from_first_bar": 2145,
+       "broker_at_session_end": 369,
+       "4h_at_open": 1825
+      }
+     },
+     "values": {
+      "bars": 2514,
+      "from": "2025-06-02T09:00",
+      "to": "2026-12-09T16:00",
+      "anchor": "2025-03-19",
+      "cuts": 39,
+      "fixed_cuts": [
+       "2025-12-09T09:00",
+       "2026-04-08T14:00",
+       "2026-07-30T13:00",
+       "2026-10-20T09:00"
+      ],
+      "signal_bars": {
+       "rsi_cross": 160,
+       "breakout": 34,
+       "zscore": 335,
+       "rsi_4h": 635,
+       "window_4h": 859,
+       "sma_daily": 694,
+       "fnet": 961,
+       "fl11_event": 1063,
+       "fl45_pit": 234
+      },
+      "unchanged": [],
+      "refused": [],
+      "refused_on_cut": [],
+      "leaks": [],
+      "self_test_leaks_caught": {
+       "self_daily_early": 10,
+       "self_broker_at_end": 1
+      }
+     },
+     "self_tests_missed": []
+    },
+    "COCO": {
+     "timing": {
+      "frames": {
+       "4h": {
+        "bars": 2212,
+        "frame_bars": 686,
+        "leaks": 0,
+        "leak_samples": [],
+        "lags": 295,
+        "max_lag_frame_bars": 1,
+        "lags_by_bar_time": {
+         "11:00": 295
+        }
+       },
+       "daily": {
+        "bars": 2212,
+        "frame_bars": 668,
+        "leaks": 0,
+        "leak_samples": [],
+        "lags": 0,
+        "max_lag_frame_bars": 0,
+        "lags_by_bar_time": {}
+       },
+       "broker": {
+        "bars": 2212,
+        "frame_bars": 668,
+        "leaks": 0,
+        "leak_samples": [],
+        "lags": 0,
+        "max_lag_frame_bars": 0,
+        "lags_by_bar_time": {}
+       }
+      },
+      "self_test_leaks_caught": {
+       "daily_from_first_bar": 1870,
+       "broker_at_session_end": 342,
+       "4h_at_open": 1575
+      }
+     },
+     "values": {
+      "bars": 2212,
+      "from": "2025-06-20T09:00",
+      "to": "2026-12-09T16:00",
+      "anchor": "2025-03-12",
+      "cuts": 34,
+      "fixed_cuts": [
+       "2025-12-29T14:00",
+       "2026-05-07T14:00",
+       "2026-08-14T16:00",
+       "2026-10-26T14:00"
+      ],
+      "signal_bars": {
+       "rsi_cross": 101,
+       "breakout": 75,
+       "zscore": 474,
+       "rsi_4h": 889,
+       "window_4h": 1016,
+       "sma_daily": 929,
+       "fnet": 939,
+       "fl11_event": 790,
+       "fl45_pit": 0
+      },
+      "unchanged": [
+       "fl45_pit"
+      ],
+      "refused": [],
+      "refused_on_cut": [],
+      "leaks": [],
+      "self_test_leaks_caught": {
+       "self_daily_early": 8,
+       "self_broker_at_end": 3
+      }
+     },
+     "self_tests_missed": []
+    }
+   },
+   "whole_run": [
+    {
+     "case": "single, own and higher timeframes",
+     "trades": 56,
+     "bars_per_year": 1765,
+     "sessions_cut": 15,
+     "differences": []
+    },
+    {
+     "case": "single, daily and broker",
+     "trades": 37,
+     "bars_per_year": 1765,
+     "sessions_cut": 15,
+     "differences": []
+    },
+    {
+     "case": "portfolio ranked by foreign net flow",
+     "trades": 144,
+     "bars_per_year": 1765,
+     "sessions_cut": 14,
+     "differences": []
+    },
+    {
+     "case": "portfolio ranked by RSI",
+     "trades": 114,
+     "bars_per_year": 1765,
+     "sessions_cut": 12,
+     "differences": []
+    }
+   ]
+  },
+  "15m": {
+   "higher": [
+    "1h",
+    "4h"
+   ],
+   "period_from": "2025-12-01",
+   "tickers": {
+    "BBRI": {
+     "timing": {
+      "frames": {
+       "1h": {
+        "bars": 5913,
+        "frame_bars": 2529,
+        "leaks": 0,
+        "leak_samples": [],
+        "lags": 50,
+        "max_lag_frame_bars": 1,
+        "lags_by_bar_time": {
+         "11:15": 47,
+         "12:00": 2,
+         "13:30": 1
+        }
+       },
+       "4h": {
+        "bars": 5913,
+        "frame_bars": 742,
+        "leaks": 0,
+        "leak_samples": [],
+        "lags": 222,
+        "max_lag_frame_bars": 1,
+        "lags_by_bar_time": {
+         "11:15": 47,
+         "11:45": 173,
+         "12:00": 2
+        }
+       },
+       "daily": {
+        "bars": 5913,
+        "frame_bars": 699,
+        "leaks": 0,
+        "leak_samples": [],
+        "lags": 0,
+        "max_lag_frame_bars": 0,
+        "lags_by_bar_time": {}
+       },
+       "broker": {
+        "bars": 5913,
+        "frame_bars": 699,
+        "leaks": 0,
+        "leak_samples": [],
+        "lags": 0,
+        "max_lag_frame_bars": 0,
+        "lags_by_bar_time": {}
+       }
+      },
+      "self_test_leaks_caught": {
+       "daily_from_first_bar": 5647,
+       "broker_at_session_end": 266,
+       "4h_at_open": 5425
+      }
+     },
+     "values": {
+      "bars": 5913,
+      "from": "2025-11-03T09:00",
+      "to": "2026-12-09T16:00",
+      "anchor": "2025-09-08",
+      "cuts": 43,
+      "fixed_cuts": [
+       "2026-03-30T10:00",
+       "2026-06-23T10:00",
+       "2026-09-08T11:30",
+       "2026-11-03T11:15"
+      ],
+      "signal_bars": {
+       "rsi_cross": 355,
+       "breakout": 165,
+       "zscore": 1446,
+       "rsi_1h": 2813,
+       "rsi_4h": 2760,
+       "window_4h": 3010,
+       "sma_daily": 2899,
+       "fnet": 1741,
+       "fl11_event": 2140,
+       "fl45_pit": 785
+      },
+      "unchanged": [],
+      "refused": [],
+      "refused_on_cut": [],
+      "leaks": [],
+      "self_test_leaks_caught": {
+       "self_daily_early": 8,
+       "self_broker_at_end": 3
+      }
+     },
+     "self_tests_missed": []
+    },
+    "BBCA": {
+     "timing": {
+      "frames": {
+       "1h": {
+        "bars": 5913,
+        "frame_bars": 2529,
+        "leaks": 0,
+        "leak_samples": [],
+        "lags": 49,
+        "max_lag_frame_bars": 1,
+        "lags_by_bar_time": {
+         "11:15": 47,
+         "12:00": 1,
+         "13:30": 1
+        }
+       },
+       "4h": {
+        "bars": 5913,
+        "frame_bars": 742,
+        "leaks": 0,
+        "leak_samples": [],
+        "lags": 222,
+        "max_lag_frame_bars": 1,
+        "lags_by_bar_time": {
+         "11:15": 47,
+         "11:45": 174,
+         "12:00": 1
+        }
+       },
+       "daily": {
+        "bars": 5913,
+        "frame_bars": 699,
+        "leaks": 0,
+        "leak_samples": [],
+        "lags": 0,
+        "max_lag_frame_bars": 0,
+        "lags_by_bar_time": {}
+       },
+       "broker": {
+        "bars": 5913,
+        "frame_bars": 699,
+        "leaks": 0,
+        "leak_samples": [],
+        "lags": 0,
+        "max_lag_frame_bars": 0,
+        "lags_by_bar_time": {}
+       }
+      },
+      "self_test_leaks_caught": {
+       "daily_from_first_bar": 5647,
+       "broker_at_session_end": 266,
+       "4h_at_open": 5425
+      }
+     },
+     "values": {
+      "bars": 5913,
+      "from": "2025-11-03T09:00",
+      "to": "2026-12-09T16:00",
+      "anchor": "2025-09-08",
+      "cuts": 39,
+      "fixed_cuts": [
+       "2026-03-30T09:45",
+       "2026-06-23T09:30",
+       "2026-09-08T11:15",
+       "2026-11-03T11:15"
+      ],
+      "signal_bars": {
+       "rsi_cross": 391,
+       "breakout": 166,
+       "zscore": 1264,
+       "rsi_1h": 2493,
+       "rsi_4h": 2252,
+       "window_4h": 2425,
+       "sma_daily": 2376,
+       "fnet": 1982,
+       "fl11_event": 2496,
+       "fl45_pit": 712
+      },
+      "unchanged": [
+       "fl45_pit"
+      ],
+      "refused": [],
+      "refused_on_cut": [],
+      "leaks": [],
+      "self_test_leaks_caught": {
+       "self_daily_early": 8,
+       "self_broker_at_end": 6
+      }
+     },
+     "self_tests_missed": []
+    },
+    "GOTO": {
+     "timing": {
+      "frames": {
+       "1h": {
+        "bars": 5912,
+        "frame_bars": 2514,
+        "leaks": 0,
+        "leak_samples": [],
+        "lags": 50,
+        "max_lag_frame_bars": 1,
+        "lags_by_bar_time": {
+         "11:15": 47,
+         "11:30": 1,
+         "12:00": 1,
+         "13:30": 1
+        }
+       },
+       "4h": {
+        "bars": 5912,
+        "frame_bars": 738,
+        "leaks": 0,
+        "leak_samples": [],
+        "lags": 223,
+        "max_lag_frame_bars": 1,
+        "lags_by_bar_time": {
+         "11:15": 47,
+         "11:30": 1,
+         "11:45": 174,
+         "12:00": 1
+        }
+       },
+       "daily": {
+        "bars": 5912,
+        "frame_bars": 699,
+        "leaks": 0,
+        "leak_samples": [],
+        "lags": 0,
+        "max_lag_frame_bars": 0,
+        "lags_by_bar_time": {}
+       },
+       "broker": {
+        "bars": 5912,
+        "frame_bars": 699,
+        "leaks": 0,
+        "leak_samples": [],
+        "lags": 0,
+        "max_lag_frame_bars": 0,
+        "lags_by_bar_time": {}
+       }
+      },
+      "self_test_leaks_caught": {
+       "daily_from_first_bar": 5646,
+       "broker_at_session_end": 266,
+       "4h_at_open": 5423
+      }
+     },
+     "values": {
+      "bars": 5912,
+      "from": "2025-11-03T09:00",
+      "to": "2026-12-09T16:00",
+      "anchor": "2025-09-08",
+      "cuts": 39,
+      "fixed_cuts": [
+       "2026-03-30T09:45",
+       "2026-06-23T09:15",
+       "2026-09-08T11:15",
+       "2026-11-03T11:15"
+      ],
+      "signal_bars": {
+       "rsi_cross": 352,
+       "breakout": 40,
+       "zscore": 698,
+       "rsi_1h": 1588,
+       "rsi_4h": 1391,
+       "window_4h": 1867,
+       "sma_daily": 1468,
+       "fnet": 1892,
+       "fl11_event": 2407,
+       "fl45_pit": 1270
+      },
+      "unchanged": [
+       "fl45_pit"
+      ],
+      "refused": [],
+      "refused_on_cut": [],
+      "leaks": [],
+      "self_test_leaks_caught": {
+       "self_daily_early": 7,
+       "self_broker_at_end": 2
+      }
+     },
+     "self_tests_missed": []
+    },
+    "COCO": {
+     "timing": {
+      "frames": {
+       "1h": {
+        "bars": 5046,
+        "frame_bars": 2212,
+        "leaks": 0,
+        "leak_samples": [],
+        "lags": 48,
+        "max_lag_frame_bars": 1,
+        "lags_by_bar_time": {
+         "11:15": 47,
+         "12:00": 1
+        }
+       },
+       "4h": {
+        "bars": 5046,
+        "frame_bars": 686,
+        "leaks": 0,
+        "leak_samples": [],
+        "lags": 219,
+        "max_lag_frame_bars": 1,
+        "lags_by_bar_time": {
+         "11:15": 47,
+         "11:45": 171,
+         "12:00": 1
+        }
+       },
+       "daily": {
+        "bars": 5046,
+        "frame_bars": 668,
+        "leaks": 0,
+        "leak_samples": [],
+        "lags": 0,
+        "max_lag_frame_bars": 0,
+        "lags_by_bar_time": {}
+       },
+       "broker": {
+        "bars": 5046,
+        "frame_bars": 668,
+        "leaks": 0,
+        "leak_samples": [],
+        "lags": 0,
+        "max_lag_frame_bars": 0,
+        "lags_by_bar_time": {}
+       }
+      },
+      "self_test_leaks_caught": {
+       "daily_from_first_bar": 4783,
+       "broker_at_session_end": 263,
+       "4h_at_open": 4564
+      }
+     },
+     "values": {
+      "bars": 5046,
+      "from": "2025-11-03T09:00",
+      "to": "2026-12-09T16:00",
+      "anchor": "2025-09-08",
+      "cuts": 45,
+      "fixed_cuts": [
+       "2026-05-06T10:00",
+       "2026-07-16T14:00",
+       "2026-09-22T10:15",
+       "2026-11-09T11:00"
+      ],
+      "signal_bars": {
+       "rsi_cross": 297,
+       "breakout": 132,
+       "zscore": 1049,
+       "rsi_1h": 1813,
+       "rsi_4h": 1691,
+       "window_4h": 1990,
+       "sma_daily": 1703,
+       "fnet": 1981,
+       "fl11_event": 1787,
+       "fl45_pit": 0
+      },
+      "unchanged": [
+       "fl45_pit"
+      ],
+      "refused": [],
+      "refused_on_cut": [],
+      "leaks": [],
+      "self_test_leaks_caught": {
+       "self_daily_early": 13,
+       "self_broker_at_end": 3
+      }
+     },
+     "self_tests_missed": []
+    }
+   },
+   "whole_run": [
+    {
+     "case": "single, own and higher timeframes",
+     "trades": 110,
+     "bars_per_year": 5649,
+     "sessions_cut": 10,
+     "differences": []
+    },
+    {
+     "case": "single, daily and broker",
+     "trades": 26,
+     "bars_per_year": 5649,
+     "sessions_cut": 15,
+     "differences": []
+    },
+    {
+     "case": "portfolio ranked by foreign net flow",
+     "trades": 232,
+     "bars_per_year": 5649,
+     "sessions_cut": 11,
+     "differences": []
+    },
+    {
+     "case": "portfolio ranked by RSI",
+     "trades": 168,
+     "bars_per_year": 5649,
+     "sessions_cut": 9,
+     "differences": []
+    }
+   ]
+  },
+  "5m": {
+   "higher": [
+    "15m",
+    "1h"
+   ],
+   "period_from": "2026-08-03",
+   "tickers": {
+    "BBRI": {
+     "timing": {
+      "frames": {
+       "15m": {
+        "bars": 6847,
+        "frame_bars": 5913,
+        "leaks": 0,
+        "leak_samples": [],
+        "lags": 65,
+        "max_lag_frame_bars": 1,
+        "lags_by_bar_time": {
+         "12:00": 2,
+         "15:45": 63
+        }
+       },
+       "1h": {
+        "bars": 6847,
+        "frame_bars": 2529,
+        "leaks": 0,
+        "leak_samples": [],
+        "lags": 85,
+        "max_lag_frame_bars": 1,
+        "lags_by_bar_time": {
+         "11:25": 20,
+         "12:00": 2,
+         "15:45": 63
+        }
+       },
+       "daily": {
+        "bars": 6847,
+        "frame_bars": 699,
+        "leaks": 0,
+        "leak_samples": [],
+        "lags": 0,
+        "max_lag_frame_bars": 0,
+        "lags_by_bar_time": {}
+       },
+       "broker": {
+        "bars": 6847,
+        "frame_bars": 699,
+        "leaks": 0,
+        "leak_samples": [],
+        "lags": 0,
+        "max_lag_frame_bars": 0,
+        "lags_by_bar_time": {}
+       }
+      },
+      "self_test_leaks_caught": {
+       "daily_from_first_bar": 6741,
+       "broker_at_session_end": 106,
+       "1h_at_open": 6573
+      }
+     },
+     "values": {
+      "bars": 6847,
+      "from": "2026-07-13T09:00",
+      "to": "2026-12-09T16:10",
+      "anchor": "2026-05-08",
+      "cuts": 43,
+      "fixed_cuts": [
+       "2026-09-04T09:00",
+       "2026-10-05T10:50",
+       "2026-11-03T13:35",
+       "2026-11-25T11:20"
+      ],
+      "signal_bars": {
+       "rsi_cross": 492,
+       "breakout": 155,
+       "zscore": 1805,
+       "rsi_15m": 3582,
+       "rsi_1h": 4007,
+       "window_1h": 4043,
+       "sma_daily": 4071,
+       "fnet": 2084,
+       "fl11_event": 2525,
+       "fl45_pit": 4061
+      },
+      "unchanged": [],
+      "refused": [],
+      "refused_on_cut": [],
+      "leaks": [],
+      "self_test_leaks_caught": {
+       "self_daily_early": 8,
+       "self_broker_at_end": 1
+      }
+     },
+     "self_tests_missed": []
+    },
+    "BBCA": {
+     "timing": {
+      "frames": {
+       "15m": {
+        "bars": 6847,
+        "frame_bars": 5913,
+        "leaks": 0,
+        "leak_samples": [],
+        "lags": 64,
+        "max_lag_frame_bars": 1,
+        "lags_by_bar_time": {
+         "15:45": 62,
+         "15:50": 2
+        }
+       },
+       "1h": {
+        "bars": 6847,
+        "frame_bars": 2529,
+        "leaks": 0,
+        "leak_samples": [],
+        "lags": 84,
+        "max_lag_frame_bars": 1,
+        "lags_by_bar_time": {
+         "11:25": 20,
+         "15:45": 62,
+         "15:50": 2
+        }
+       },
+       "daily": {
+        "bars": 6847,
+        "frame_bars": 699,
+        "leaks": 0,
+        "leak_samples": [],
+        "lags": 0,
+        "max_lag_frame_bars": 0,
+        "lags_by_bar_time": {}
+       },
+       "broker": {
+        "bars": 6847,
+        "frame_bars": 699,
+        "leaks": 0,
+        "leak_samples": [],
+        "lags": 0,
+        "max_lag_frame_bars": 0,
+        "lags_by_bar_time": {}
+       }
+      },
+      "self_test_leaks_caught": {
+       "daily_from_first_bar": 6741,
+       "broker_at_session_end": 106,
+       "1h_at_open": 6572
+      }
+     },
+     "values": {
+      "bars": 6847,
+      "from": "2026-07-13T09:00",
+      "to": "2026-12-09T16:10",
+      "anchor": "2026-05-08",
+      "cuts": 45,
+      "fixed_cuts": [
+       "2026-09-03T16:10",
+       "2026-10-05T10:45",
+       "2026-11-03T13:35",
+       "2026-11-25T11:20"
+      ],
+      "signal_bars": {
+       "rsi_cross": 505,
+       "breakout": 131,
+       "zscore": 1658,
+       "rsi_15m": 3550,
+       "rsi_1h": 3409,
+       "window_1h": 3720,
+       "sma_daily": 3524,
+       "fnet": 2769,
+       "fl11_event": 2702,
+       "fl45_pit": 3756
+      },
+      "unchanged": [],
+      "refused": [],
+      "refused_on_cut": [],
+      "leaks": [],
+      "self_test_leaks_caught": {
+       "self_daily_early": 17,
+       "self_broker_at_end": 5
+      }
+     },
+     "self_tests_missed": []
+    },
+    "GOTO": {
+     "timing": {
+      "frames": {
+       "15m": {
+        "bars": 6836,
+        "frame_bars": 5912,
+        "leaks": 0,
+        "leak_samples": [],
+        "lags": 63,
+        "max_lag_frame_bars": 1,
+        "lags_by_bar_time": {
+         "15:45": 62,
+         "15:50": 1
+        }
+       },
+       "1h": {
+        "bars": 6836,
+        "frame_bars": 2514,
+        "leaks": 0,
+        "leak_samples": [],
+        "lags": 83,
+        "max_lag_frame_bars": 1,
+        "lags_by_bar_time": {
+         "11:25": 20,
+         "15:45": 62,
+         "15:50": 1
+        }
+       },
+       "daily": {
+        "bars": 6836,
+        "frame_bars": 699,
+        "leaks": 0,
+        "leak_samples": [],
+        "lags": 0,
+        "max_lag_frame_bars": 0,
+        "lags_by_bar_time": {}
+       },
+       "broker": {
+        "bars": 6836,
+        "frame_bars": 699,
+        "leaks": 0,
+        "leak_samples": [],
+        "lags": 0,
+        "max_lag_frame_bars": 0,
+        "lags_by_bar_time": {}
+       }
+      },
+      "self_test_leaks_caught": {
+       "daily_from_first_bar": 6730,
+       "broker_at_session_end": 106,
+       "1h_at_open": 6562
+      }
+     },
+     "values": {
+      "bars": 6836,
+      "from": "2026-07-13T09:00",
+      "to": "2026-12-09T16:10",
+      "anchor": "2026-05-08",
+      "cuts": 44,
+      "fixed_cuts": [
+       "2026-09-03T16:10",
+       "2026-10-05T11:10",
+       "2026-11-03T13:50",
+       "2026-11-25T11:25"
+      ],
+      "signal_bars": {
+       "rsi_cross": 218,
+       "breakout": 12,
+       "zscore": 574,
+       "rsi_15m": 1470,
+       "rsi_1h": 1287,
+       "window_1h": 1934,
+       "sma_daily": 957,
+       "fnet": 1504,
+       "fl11_event": 2447,
+       "fl45_pit": 134
+      },
+      "unchanged": [],
+      "refused": [],
+      "refused_on_cut": [
+       "zscore: cut 2026-09-03T16:10 refused INDICATOR_OUTPUT_EMPTY",
+       "zscore: cut 2026-09-08T09:00 refused INDICATOR_OUTPUT_EMPTY",
+       "zscore: cut 2026-09-10T16:00 refused INDICATOR_OUTPUT_EMPTY",
+       "zscore: cut 2026-09-11T09:00 refused INDICATOR_OUTPUT_EMPTY"
+      ],
+      "leaks": [],
+      "self_test_leaks_caught": {
+       "self_daily_early": 5,
+       "self_broker_at_end": 2
+      }
+     },
+     "self_tests_missed": []
+    },
+    "COCO": {
+     "timing": {
+      "frames": {
+       "15m": {
+        "bars": 6846,
+        "frame_bars": 5046,
+        "leaks": 0,
+        "leak_samples": [],
+        "lags": 65,
+        "max_lag_frame_bars": 1,
+        "lags_by_bar_time": {
+         "12:00": 1,
+         "15:45": 63,
+         "15:50": 1
+        }
+       },
+       "1h": {
+        "bars": 6846,
+        "frame_bars": 2212,
+        "leaks": 0,
+        "leak_samples": [],
+        "lags": 85,
+        "max_lag_frame_bars": 1,
+        "lags_by_bar_time": {
+         "11:25": 20,
+         "12:00": 1,
+         "15:45": 63,
+         "15:50": 1
+        }
+       },
+       "daily": {
+        "bars": 6846,
+        "frame_bars": 668,
+        "leaks": 0,
+        "leak_samples": [],
+        "lags": 0,
+        "max_lag_frame_bars": 0,
+        "lags_by_bar_time": {}
+       },
+       "broker": {
+        "bars": 6846,
+        "frame_bars": 668,
+        "leaks": 0,
+        "leak_samples": [],
+        "lags": 0,
+        "max_lag_frame_bars": 0,
+        "lags_by_bar_time": {}
+       }
+      },
+      "self_test_leaks_caught": {
+       "daily_from_first_bar": 6740,
+       "broker_at_session_end": 106,
+       "1h_at_open": 6571
+      }
+     },
+     "values": {
+      "bars": 6846,
+      "from": "2026-07-13T09:00",
+      "to": "2026-12-09T16:10",
+      "anchor": "2026-05-08",
+      "cuts": 46,
+      "fixed_cuts": [
+       "2026-09-04T09:05",
+       "2026-10-05T10:55",
+       "2026-11-03T13:30",
+       "2026-11-25T11:15"
+      ],
+      "signal_bars": {
+       "rsi_cross": 504,
+       "breakout": 125,
+       "zscore": 1418,
+       "rsi_15m": 2893,
+       "rsi_1h": 2483,
+       "window_1h": 2985,
+       "sma_daily": 2127,
+       "fnet": 2675,
+       "fl11_event": 2755,
+       "fl45_pit": 134
+      },
+      "unchanged": [],
+      "refused": [],
+      "refused_on_cut": [],
+      "leaks": [],
+      "self_test_leaks_caught": {
+       "self_daily_early": 5,
+       "self_broker_at_end": 3
+      }
+     },
+     "self_tests_missed": []
+    }
+   },
+   "whole_run": [
+    {
+     "case": "single, own and higher timeframes",
+     "trades": 98,
+     "bars_per_year": 15991,
+     "sessions_cut": 9,
+     "differences": []
+    },
+    {
+     "case": "single, daily and broker",
+     "trades": 9,
+     "bars_per_year": 15991,
+     "sessions_cut": 13,
+     "differences": []
+    },
+    {
+     "case": "portfolio ranked by foreign net flow",
+     "trades": 215,
+     "bars_per_year": 15991,
+     "sessions_cut": 8,
+     "differences": []
+    },
+    {
+     "case": "portfolio ranked by RSI",
+     "trades": 119,
+     "bars_per_year": 15991,
+     "sessions_cut": 7,
+     "differences": []
+    }
+   ]
+  }
+ },
+ "problems": 0
+}

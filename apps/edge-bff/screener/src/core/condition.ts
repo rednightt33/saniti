@@ -37,7 +37,7 @@
    Worker-side module (imports the backtest core through metrics.ts). */
 import type { Bars } from '../../../terminal/src/calc/indicators.ts';
 import type {
-  Cell, CellRemark, ConditionDef, FlowRef, MetricRef, ParamMap, PatternRef, RankRef, ResolvedParams, Side, Test, TestKind, UniverseRow, ValueTest, WindowTest, XsectionRef,
+  Cell, CellRemark, ConditionDef, FlowRef, MetricRef, NaReason, ParamMap, PatternRef, RankRef, ResolvedParams, Side, Test, TestKind, UniverseRow, ValueTest, WindowTest, XsectionRef,
 } from './contract.ts';
 import { WINDOW_MODES } from './contract.ts';
 import { ScreenerError } from './errors.ts';
@@ -100,6 +100,10 @@ export interface TickerInput {
       unresolved, or none: R2; the worker's snapshot, ScreenEnv.flowBasisDates); a flow cell whose output reads the lots
       and whose sessions cross one carries FLOW_BASIS_IN_LOOKBACK. Absent: none */
   flowBasis?: readonly string[];
+  /** EXEC-MULTI-TIMEFRAME F3 (UD176 A): the key of the first bar of an intraday window that was cut before older bars (the
+      publisher's newest window_bars bars of the ticker); a value that reads past it carries WINDOW_START_IN_LOOKBACK.
+      Absent: the ticker's whole history is here (every daily input, an intraday ticker with fewer bars than the window) */
+  windowStart?: string;
 }
 
 /** A population-level metric a condition reads (report 6.10 stage S1; xsection.ts). rankOf: operator 11 (contract.ts
@@ -199,11 +203,15 @@ export function flowBarOf(tail: Tail, at: number): number {
 }
 const hasBrokerData = (input: TickerInput, i: number): boolean => { const { tail } = input.series(FLOW_PRESENCE); return i >= tail.from && i < tail.n && tail.values[i - tail.from] === 1 };
 /** The cell of a flow condition on a stock without broker data in the window: NA FLOW_UNAVAILABLE, no evaluation date. */
-function noFlowCell(b: RawBound, input: TickerInput): Cell {
-  const k = b.kind, e: Evaluation = { status: 'na', reason: 'FLOW_UNAVAILABLE',
+const noFlowCell = (b: RawBound, input: TickerInput): Cell => naCellOf(b, 'FLOW_UNAVAILABLE', input.ihsgCalendar);
+/** An NA cell of a bound condition evaluated nowhere (no evaluation date; the nulls its kind carries, contract.ts Cell):
+    a flow condition without broker data (FLOW_UNAVAILABLE), and (EXEC-MULTI-TIMEFRAME F3, screen.ts) a condition on an
+    intraday timeframe for a stock with no bar of it (INSUFFICIENT_HISTORY). */
+export function naCellOf(b: Pick<BoundCondition, 'id' | 'kind' | 'test' | 'summary'>, reason: NaReason, ihsgCalendar: readonly string[]): Cell {
+  const k = b.kind, e: Evaluation = { status: 'na', reason,
     ...(k === 'value' || k === 'window' ? { value: null } : {}), ...(k === 'state' || (k === 'event' && 'lhs' in ((b.test as { signal?: object }).signal ?? {})) ? { lhs: null, rhs: null } : {}),
     ...(k === 'event' || k === 'window' ? { eventBar: null, barsAgo: null, lastEventBar: null } : {}) };
-  return toCell(b.id, e, { dates: input.dates, at: -1, ihsgCalendar: input.ihsgCalendar, unit: b.summary.unit, remark: null });
+  return toCell(b.id, e, { dates: [], at: -1, ihsgCalendar, unit: b.summary.unit, remark: null });
 }
 /** A bound test with the flow rules (P5a): without a flow series it is unchanged; with one, the depth check (K1, when the
     window is known: every flow series' sessions plus the test's within or length at most the loaded sessions), the
@@ -506,12 +514,15 @@ function bindWindow(id: string, t: WindowTest, f: string, ctx: BindContext): Raw
       // the tails are read once per ticker, not once per session (the series path keys every read)
       const memo = new Map<ResolvedSeries, ReturnType<TickerInput['series']>>();
       const at = input.at, moved: TickerInput = { ...input, series: r => { let x = memo.get(r); if (!x) { x = input.series(r); memo.set(r, x) } return x } };
-      let dynamic = false, inner1: CellRemark | null = null, lotsHit = false;
+      let dynamic = false, inner1: CellRemark | null = null, lotsHit = false, windowHit = false;
       const crossed = new Set<string>();
       const outcome = (i: number): SessionOutcome => {
         const r = inner.evaluateAt({ ...moved, at: i });
         if (r.source === 'dynamic') dynamic = true;
-        if (r.cell.remark) { inner1 ??= r.cell.remark; if (r.cell.remark === 'FLOW_BASIS_IN_LOOKBACK') lotsHit = true; for (const d of r.cell.remark_dates ?? []) crossed.add(d) }
+        // EXEC-MULTI-TIMEFRAME F3: a session whose value starts at the intraday window is not a distortion; it is kept
+        // apart and named only when nothing else marks the window
+        if (r.cell.remark === 'WINDOW_START_IN_LOOKBACK') windowHit = true;
+        else if (r.cell.remark) { inner1 ??= r.cell.remark; if (r.cell.remark === 'FLOW_BASIS_IN_LOOKBACK') lotsHit = true; for (const d of r.cell.remark_dates ?? []) crossed.add(d) }
         return r.cell.status === 'na' ? { status: 'na', reason: r.cell.reason ?? 'NULL_AT_EVALUATION' } : { status: r.cell.status === 'pass' ? 'pass' : 'fail' };
       };
       const e = evaluateWindow(outcome, t.mode, L, count, at);
@@ -526,6 +537,9 @@ function bindWindow(id: string, t: WindowTest, f: string, ctx: BindContext): Raw
         if (hit.length) { lotsHit = true; for (const d of hit) crossed.add(d) }
       }
       const remark: CellRemark | null = lotsHit ? 'FLOW_BASIS_IN_LOOKBACK' : crossed.size || inner1 ? 'PRICE_BREAK_IN_LOOKBACK' : null;
+      // the window's own sessions reaching before the intraday window's first bar count as reading past it too
+      if (!remark && input.windowStart !== undefined && (windowHit || at - L + 1 < 0))
+        return { cell: toCell(id, e, { dates: input.dates, at, ihsgCalendar: input.ihsgCalendar, unit: 'sessions', remark: 'WINDOW_START_IN_LOOKBACK', remarkDates: [input.windowStart] }), source: dynamic ? 'dynamic' : 'precomputed' };
       return { cell: toCell(id, e, { dates: input.dates, at, ihsgCalendar: input.ihsgCalendar, unit: 'sessions', remark, remarkDates: [...crossed].sort() }), source: dynamic ? 'dynamic' : 'precomputed' };
     },
   };
@@ -574,6 +588,11 @@ function cellOf(id: string, e: Evaluation, input: TickerInput, unit: string | nu
     }
     mark = cellRemarkOf(crossedDates(price, input.dates, at, ex), crossedDates(lot, input.dates, at, lots));
   }
+  // EXEC-MULTI-TIMEFRAME F3 (UD176 A): on an intraday window (input.windowStart), a value that reads the whole history
+  // (a lookback start null: cumulative, calendar, a recursive output without a fitting effective window) or bars before
+  // the window's first one (a start below 0: an event's search, a long window) starts at the window: marked, lowest
+  if (!mark.remark && input.windowStart !== undefined && sides.some(({ r, tail, extra }) => { if (readsFlow(r)) return false; const s0 = startOf(r, tail, input, extra); return s0 === null || s0 < 0 }))
+    mark = { remark: 'WINDOW_START_IN_LOOKBACK', dates: [input.windowStart] };
   return toCell(id, e, { dates: input.dates, at, ihsgCalendar: input.ihsgCalendar, unit: unit as string | null, remark: mark.remark, remarkDates: mark.dates });
 }
 const defaultsOf = (m: MetricDefinition): ParamMap => Object.fromEntries(m.params.map(p => [p.key, p.default]));

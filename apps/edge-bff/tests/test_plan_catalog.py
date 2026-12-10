@@ -334,12 +334,33 @@ def test_every_seed_capability_has_a_plain_meaning(store):
     # the 41 of 20261117_003, the 7 of Phase 3a (20261117_004), less the 4 families of the 3b follow-up (20261118_001),
     # plus the 4 Terminal quotas of Phase 3c (20261118_002), support.send of Phase 4 (20261122_001) and Sector Analysis's
     # sector.view and sector.example (20261126_050)
-    assert len(rows) == 56                      # + corp_actions.view (20261130_050, EXEC-CORP-ACTION F4)
+    assert len(rows) == 60                      # + corp_actions.view (20261130_050, EXEC-CORP-ACTION F4)
     # (+ broker_pnl.view and broker_pnl_lab.custom, 20261206_050, EXEC-BROKER-PNL P4; + its items family
     # broker_pnl.criterion, the Accumulation criteria, the user 2026-12-05; + leaderboard.view, 20261207_050,
-    # EXEC-LEADERBOARD)
+    # EXEC-LEADERBOARD; + the items families backtest.timeframe and screener.timeframe, 20261207_051,
+    # EXEC-MULTI-TIMEFRAME; + the limits screener.max_timeframes and backtest.max_timeframes, 20261210_050, UD179 B)
     for r in rows:
         assert len(r['means']) >= 20 and r['means'].endswith('.') and not re.search(r'[A-Z]{2,}_', r['means']), r
+
+
+def test_a_timeframe_limit_is_at_least_one_and_reaches_the_session_and_its_workers_context(on, store):
+    """EXEC-MULTI-TIMEFRAME UD179 B (20261210_050): screener.max_timeframes and backtest.max_timeframes take a whole
+    number of at least 1 (a definition always has its own timeframe; the workers' least value); an account's value is
+    in its session's access.limits (the page shows it) and is sent to its own worker only (allow.limits_of)."""
+    from app import allow
+    user = make_user(store, 'tess', 'tess-password')
+    assert allow.limits_of(principal_of(on, store, user['owner_key']), 'screener') == {}          # no row: no limit
+    for key in ('screener.max_timeframes', 'backtest.max_timeframes'):
+        with pytest.raises(psycopg.errors.RaiseException, match='is outside the domain of capability'):
+            db(store, '''INSERT INTO edge_bff.user_capability_overrides(user_id, capability_key, value, reason)
+                VALUES (%s, %s, '0'::jsonb, 'typo')''', user['user_id'], key)
+    db(store, '''INSERT INTO edge_bff.user_capability_overrides(user_id, capability_key, value, reason)
+        VALUES (%s, 'screener.max_timeframes', '2'::jsonb, 'test')''', user['user_id'])
+    p = principal_of(on, store, user['owner_key'])
+    assert (allow.limits_of(p, 'screener'), allow.limits_of(p, 'backtest')) == ({'max_timeframes': 2}, {})
+    with TestClient(create_app(on, store, FakeOrc())) as c:
+        sign_in(c, 'tess', 'tess-password')
+        assert access(c)[0]['limits']['screener.max_timeframes'] == 2
 
 
 # ---- no plan key in code ------------------------------------------------------------------------------------------

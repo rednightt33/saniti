@@ -8,6 +8,7 @@ import { S } from '../state.ts';
 import type { PageResult } from '../api/adapt.ts';
 import { bars, DAYS, TT, ttH } from './svg.ts';
 import { bindTips } from './index.ts';
+import { chartTime } from '../../../shared/bar-time.ts';
 
 /* benchmark series: one function for the primary benchmark and the comparison lines */
 export const primaryBench = () => S.mode==='single' ? (S.bench==='ihsg' ? 'IHSG' : S.ticker) : 'IHSG';
@@ -16,13 +17,15 @@ export const primaryBenchLabel = () => S.mode==='single' && S.bench!=='ihsg' ? '
 
 /** the published closes of the comparison tickers on the result's days (loaded once per result) */
 export const ensureCmp = async (R: PageResult, keys: string[]) => {
-  await Promise.all(keys.filter(k => !R.cmp.has(k)).map(async k => { R.cmp.set(k, await API.closes(k, R.days)) }));
+  await Promise.all(keys.filter(k => !R.cmp.has(k)).map(async k => { R.cmp.set(k, await API.closes(k, R.days, R.raw.meta.timeframe)) }));
 };
 
 let eqc: L.IChartApi | null = null;
 export const getEqc = () => eqc;
 /* a line point; a day without a value (before the ticker's first bar) is left empty */
-const pt = (time: string, value: number) => isFinite(value) ? {time, value} : {time};
+const pt = (time: L.Time, value: number) => isFinite(value) ? {time, value} : {time};
+/* a result bar's time on the chart (EXEC-MULTI-TIMEFRAME F4c: an intraday key on the exchange's clock, shared/bar-time.ts) */
+const T = (i: number) => chartTime(DAYS[i]) as L.Time;
 export const tabOverview = (el: HTMLElement) => {
   S.cmp = S.cmp.filter(k => k!==primaryBench());   // a comparison line never duplicates the primary benchmark
   const R = S.result, st = R.st, ts = R.ts;
@@ -43,22 +46,24 @@ export const tabOverview = (el: HTMLElement) => {
   $('cmpBox').querySelectorAll('[data-cdel]').forEach((b: HTMLElement) => b.onclick = () => { S.cmp = S.cmp.filter(k=>k!==b.dataset.cdel); reTab() });
   // equity chart
   if(eqc){ eqc.remove(); eqc = null }
-  eqc = L.createChart($('eqChart'), {autoSize:true, localization:{locale:'id-ID'}, layout:{background:{type:L.ColorType.Solid,color:css('--surface')}, textColor:css('--text-3'), fontFamily:'Inter, "Segoe UI", system-ui, sans-serif', attributionLogo:false, panes:{separatorColor:css('--border')}}, grid:{vertLines:{visible:false},horzLines:{color:css('--border')+'80'}}, rightPriceScale:{borderColor:css('--border')}, timeScale:{borderColor:css('--border')}});
-  if(R.oos){ const sh = eqc.addSeries(L.HistogramSeries, {color:'rgba(245,166,35,.07)', priceScaleId:'shade', priceLineVisible:false, lastValueVisible:false}); eqc.priceScale('shade').applyOptions({visible:false, scaleMargins:{top:0,bottom:0}}); sh.setData(R.eq.map(([i],k)=>({time:DAYS[i], value:k>=R.cut?1:0}))) }
+  eqc = L.createChart($('eqChart'), {autoSize:true, localization:{locale:'id-ID'}, layout:{background:{type:L.ColorType.Solid,color:css('--surface')}, textColor:css('--text-3'), fontFamily:'Inter, "Segoe UI", system-ui, sans-serif', attributionLogo:false, panes:{separatorColor:css('--border')}}, grid:{vertLines:{visible:false},horzLines:{color:css('--border')+'80'}}, rightPriceScale:{borderColor:css('--border')}, timeScale:{borderColor:css('--border'), timeVisible:!!R.raw.meta.timeframe}});
+  // the out-of-sample band: one stepped area on a hidden 0-1 scale (0 before the cut, 1 from it), a solid fill at any
+  // bar width; one histogram column per bar left gaps once a bar was wider than about a pixel (ERRORS M630, UD181 A)
+  if(R.oos){ const sh = eqc.addSeries(L.AreaSeries, {lineType:L.LineType.WithSteps, lineVisible:false, lineColor:'rgba(245,166,35,0)', topColor:'rgba(245,166,35,.07)', bottomColor:'rgba(245,166,35,.07)', crosshairMarkerVisible:false, priceScaleId:'shade', priceLineVisible:false, lastValueVisible:false}); eqc.priceScale('shade').applyOptions({visible:false, scaleMargins:{top:0,bottom:0}}); sh.setData(R.eq.map(([i],k)=>({time:T(i), value:k>=R.cut?1:0}))) }
   const bm = eqc.addSeries(L.LineSeries, {color:PAL.bm, lineWidth:1.5 as L.LineWidth, priceLineVisible:false, priceFormat:{type:'custom', formatter:(v: number)=>rp(v)}});
-  bm.setData(R.eq.map(([i],k)=>({time:DAYS[i], value:R.bench[k]})));
-  cmpSeries.forEach((ser,j) => { const ln = eqc.addSeries(L.LineSeries, {color:CMP_COLORS[j], lineWidth:1.5 as L.LineWidth, lineStyle:2, priceLineVisible:false, priceFormat:{type:'custom', formatter:(v: number)=>rp(v)}}); ln.setData(R.eq.map(([i],k)=>pt(DAYS[i], ser[k]))) });
+  bm.setData(R.eq.map(([i],k)=>({time:T(i), value:R.bench[k]})));
+  cmpSeries.forEach((ser,j) => { const ln = eqc.addSeries(L.LineSeries, {color:CMP_COLORS[j], lineWidth:1.5 as L.LineWidth, lineStyle:2, priceLineVisible:false, priceFormat:{type:'custom', formatter:(v: number)=>rp(v)}}); ln.setData(R.eq.map(([i],k)=>pt(T(i), ser[k]))) });
   const se = eqc.addSeries(L.AreaSeries, {lineColor:PAL.navy, topColor:`rgba(${PAL.navyRgb},.16)`, bottomColor:`rgba(${PAL.navyRgb},0)`, lineWidth:2, priceLineVisible:false, priceFormat:{type:'custom', formatter:(v: number)=>rp(v)}});
-  se.setData(R.eq.map(([i,v])=>({time:DAYS[i], value:v})));
+  se.setData(R.eq.map(([i,v])=>({time:T(i), value:v})));
   const dd = eqc.addSeries(L.AreaSeries, {lineColor:PAL.dn, topColor:`rgba(${PAL.dnRgb},0)`, bottomColor:`rgba(${PAL.dnRgb},.30)`, lineWidth:1, priceLineVisible:false, invertFilledArea:true, priceFormat:{type:'custom', formatter:(v: number)=>nf(v*100,1)+'%'}}, 1);
-  dd.setData(R.eq.map(([i],k)=>({time:DAYS[i], value:R.st.dd[k]})));
+  dd.setData(R.eq.map(([i],k)=>({time:T(i), value:R.st.dd[k]})));
   eqc.panes()[1].setHeight(90); eqc.timeScale().fitContent();
   // hover legend: what the equity curve is for = how the strategy stands vs the benchmark on any date
-  const kOf = new Map(R.eq.map(([i],k) => [DAYS[i], k]));
+  const kOf = new Map<unknown, number>(R.eq.map(([i],k) => [T(i), k]));
   const eqLeg = (k: number) => { const v = R.vals[k], b = R.bench[k], sr = v/R.cap0-1, br = b/R.cap0-1;
     $('eqLeg').innerHTML = `<b>${esc(fmtD(DAYS[R.eq[k][0]]))}</b>${R.oos && k>=R.cut ? '<span class="pill warn">Out-of-sample</span>' : ''}<span>Strategy <b>${rp(v)}</b> <em class="${cls(sr)}">${pct(sr)}</em></span><span>${primaryBenchLabel()} <b>${rp(b)}</b> <em class="${cls(br)}">${pct(br)}</em></span>${cmpSeries.map((ser,j)=>{ const r = ser[k]/R.cap0-1; return `<span><i class="lgd" style="background:${CMP_COLORS[j]}"></i>${esc(S.cmp[j])} <em class="${cls(r)}">${pct(r)}</em></span>` }).join('')}<span>Excess <b class="${cls(sr-br)}">${(sr-br>=0?'+':'')+nf((sr-br)*100,1)} pp</b></span><span>Drawdown <b class="down">${pct(R.st.dd[k],1)}</b></span>` };
   eqLeg(R.eq.length-1);
-  eqc.subscribeCrosshairMove(p => { const k = p.time ? kOf.get(p.time as string) : undefined; eqLeg(k==null ? R.eq.length-1 : k) });
+  eqc.subscribeCrosshairMove(p => { const k = p.time ? kOf.get(p.time) : undefined; eqLeg(k==null ? R.eq.length-1 : k) });
   // monthly heatmap
   const m: Record<string, { s: number; e: number; bs: number; be: number }> = {}; R.eq.forEach(([i,v],k) => { const ym = DAYS[i].slice(0,7); const o = (m[ym] ||= {s:k?R.eq[k-1][1]:v, e:v, bs:k?R.bench[k-1]:R.bench[0], be:R.bench[k]}); o.e = v; o.be = R.bench[k] });
   const years = [...new Set(Object.keys(m).map(k=>k.slice(0,4)))];

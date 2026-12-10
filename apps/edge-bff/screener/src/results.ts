@@ -28,6 +28,7 @@ import { keepField } from './keep-field.ts';
 import { cellNote, cellText, kindOfCard as kindOf, readsFlow } from './cell-text.ts';
 import { tap } from '../../shared/touch-words.ts';   // UD81: touch words on a touch screen
 import { logo } from './logos.ts';   // the issuer logo beside the ticker (the user 2026-12-06)
+import { screenedTf, tfName } from './timeframes.ts';
 
 const $ = (id: string) => document.getElementById(id)!;
 
@@ -89,16 +90,16 @@ function cellHtml(r: Row, c: Card): string {
   if (!x) return `<td class="fail" title="Not in this result"><span>—</span></td>`;
   // the one cell text (cell-text.ts): an event that did not happen within reach fails as "No", like a state (user
   // 2026-11-06: "Dengan tulisan no"); one that happened, but earlier than the window, keeps "N sessions ago"
-  const txt = cellText(e, c, x);
+  const tf = screenedTf(c), txt = cellText(e, c, x, tf);
   const side = formatOfSide(e, o);
   // a flow condition (P5c): of the stock's last session with broker data, the worker's summary says so (flow_date)
   const flow = ctx.R?.run?.conditions.find(s => s.id === c.id)?.eval_date_basis === 'flow_date' || readsFlow(c, e);
   const tip = [
     kind === 'state' && x.lhs != null ? `${fmtValue(x.lhs, side)} vs ${fmtValue(x.rhs, side)}` : '',
     // a window operator's count in words ("Detected on 3 of the last 10 sessions"; QA of unit C item 1)
-    cellNote(e, c, x),
+    cellNote(e, c, x, tf),
     // a flow value's date against the stock's own prices (a stale stock's are of its last session)
-    cellTitle(x, r.remarks, flow ? (r.last_bar_date || evalDate()) : evalDate(), flow),
+    cellTitle(x, r.remarks, flow ? (r.last_bar_date || evalDate()) : evalDate(), flow, tf),
   ].filter(Boolean).join('\n');
   const mark = x.remark ? ` <i class="rmk" aria-label="Distorted value">${ico(IC.warn, 's')}</i>` : '';
   const fd = flow ? flowDateShown(x, r.last_bar_date || evalDate()) : null;
@@ -152,7 +153,7 @@ export function renderResults() {
   // a disabled star or bulk button says why: the watchlist is loading, or it could not be loaded (and how to fix)
   const watchNo = watchOk ? '' : `disabled title="${esc(ctx.watchError ? `Watchlist unavailable: ${ctx.watchError}` : 'Loading your watchlist…')}"`;
   $('bulk').innerHTML = S.sel.size ? `<div class="bulk"><strong>${S.sel.size} selected</strong><span class="sp"></span><button class="btn sm" data-act="watchsel" ${watchNo}>${ico(IC.plus, 's')}Add to Watchlist</button><button class="btn sm" data-act="send" disabled title="${esc(T.sendPhase)}">${ico(IC.send, 's')}Send to Backtest</button><button class="btn sm" data-act="csvsel">${ico(IC.dl, 's')}Export CSV</button><button class="btn sm" data-act="clearsel">Clear selection</button></div>` : '';
-  const busy = ctx.running ? `<span class="sbox">${spin(T.running)}</span>` : '';
+  const busy = ctx.running ? `<span class="sbox">${spin(ctx.preparing ? T.preparingShort : T.running)}</span>` : '';
   const out = ctx.stale && R ? `<span class="pill t-warning" title="The screen changed since this result. Press Screen now to update the table.">${T.outOfDate}</span>` : '';
   const warns = (R?.run?.warnings || []).filter(w => w.code !== 'NO_PRUNING_FOR_ANY').map(w => `<span class="pill t-warning" title="${esc(w.message)}">${esc(w.code === 'PRICE_BREAKS_IN_RESULT' ? 'Price breaks shown' : w.code === 'FLOW_LAGGED' ? 'Flow lags price' : w.code)}</span>`).join('');
   const metaL = !R ? `<strong>…</strong><small class="muted">${ctx.runError ? '' : T.loadingResults}</small>${busy}`
@@ -163,9 +164,15 @@ export function renderResults() {
   const nmInfo = `<button type="button" class="nm-info" aria-label="What are near misses?" aria-describedby="nmTip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">${IC.info}</svg></button>`;
   const metaR = `${colBtn}${screen ? `<label><span class="sw"><input type="checkbox" id="nearT" ${S.nearMiss ? 'checked' : ''}><span></span></span>Near misses</label>${nmInfo}` : ''}${S.preview ? '' : `<button class="btn sm" data-act="pvopen">${ico(IC.eye, 's')}Show preview</button>`}`;
   let body: string;
-  if (ctx.runError && (!R || !rows.length)) body = `<div class="empty" role="alert"><strong>The screen could not run</strong>${esc(ctx.runError)}<div class="acts"><button class="btn sm" data-act="retry">${ico(IC.reset, 's')}${T.retry}</button></div></div>`;
+  /* a note above the rows (the worker being prepared, EXEC-MULTI-TIMEFRAME F4; a run that failed while older rows stay)
+     shares a box with the table (.res-body): on a wide screen every child of #resPane takes the same grid cell, so a note
+     beside the table was drawn under it and never seen */
+  const resNote = !rows.length ? '' : ctx.preparing ? `<div class="note" role="status" style="padding:8px 16px">${T.preparing}. ${T.preparingNote}</div>` : ctx.runError ? `<div class="note down" role="alert" style="padding:8px 16px">${esc(ctx.runError)} <button class="link" data-act="retry">${T.retry}</button></div>` : '';
+  // EXEC-MULTI-TIMEFRAME F4: the worker is being prepared and the run is sent again by itself: a status, not an alert
+  if (ctx.preparing && (!R || !rows.length)) body = `<div class="empty prep">${spin(T.preparing)}<span class="prep-note">${T.preparingNote}</span></div>`;
+  else if (ctx.runError && (!R || !rows.length)) body = `<div class="empty" role="alert"><strong>The screen could not run</strong>${esc(ctx.runError)}<div class="acts"><button class="btn sm" data-act="retry">${ico(IC.reset, 's')}${T.retry}</button></div></div>`;
   else if (!R) body = `<div class="empty">${spin(T.loadingResults)}</div>`;
-  else if (rows.length) body = `${ctx.runError ? `<div class="note down" role="alert" style="padding:8px 16px">${esc(ctx.runError)} <button class="link" data-act="retry">${T.retry}</button></div>` : ''}<div class="tbl-wrap"><table class="res"><thead><tr><th class="l" style="width:34px"><span><input type="checkbox" id="selAll" ${allSel ? 'checked' : ''} aria-label="Select visible rows"></span></th><th class="l" style="width:54px"><span>Watch</span></th>${th('sym', 'Symbol', 'l')}<th class="l"><span>Company</span></th>${showSector ? '<th class="l"><span>Sector</span></th>' : ''}${th('last', 'Last')}${th('d1', '1D')}${th('adv', 'Avg value', '', 'Average daily traded value over 20 sessions, in billions of rupiah (Rp B)')}${conds.length ? th('match', 'Met', '', 'Conditions met') : ''}${conds.map(c => {
+  else if (rows.length) body = `${resNote ? `<div class="res-body">${resNote}` : ''}<div class="tbl-wrap"><table class="res"><thead><tr><th class="l" style="width:34px"><span><input type="checkbox" id="selAll" ${allSel ? 'checked' : ''} aria-label="Select visible rows"></span></th><th class="l" style="width:54px"><span>Watch</span></th>${th('sym', 'Symbol', 'l')}<th class="l"><span>Company</span></th>${showSector ? '<th class="l"><span>Sector</span></th>' : ''}${th('last', 'Last')}${th('d1', '1D')}${th('adv', 'Avg value', '', 'Average daily traded value over 20 sessions, in billions of rupiah (Rp B)')}${conds.length ? th('match', 'Met', '', 'Conditions met') : ''}${conds.map(c => {
       const e = entryOf(c), pv = shortPv(e, c), cus = e && isCustom(e, c) ? 'cus' : '';
       // a card with parameters (not a My metric, whose parameters are its own) gets the editor chip, only when the page
       // has this same condition (pageCardOf: same id, entry and form; a preset reuses ids, QA M1)
@@ -173,15 +180,17 @@ export function renderResults() {
       // 2026-11-08: "Klik 5 maka harusnya yang nongol adalah seperti versi simple moving average")
       const ed = !!(e && e.params.length && pageCardOf(c)), lb = pv || (ed ? e!.params.map(p => String(c.params[p.key])).join('/') : '');
       const chip = ed ? `<button type="button" class="pvchip ${cus}" data-pedit="${esc(c.id)}" aria-haspopup="dialog" aria-expanded="false" aria-label="Change parameters: ${esc(paramSummary(e!, c.params))}"><span class="pv ${cus}">${esc(lb)}</span></button>` : '';
-      const sp = shortParts(e, c);
-      return th('c:' + c.id, `<i class="cdot" style="background:${colorOf(c)}"></i>${esc(sp.base)}\u0001${esc(sp.rule)}${!ed && pv ? ` <span class="pv ${cus}">${esc(pv)}</span>` : ''}`, 'cond2', `${sideOf(e) ? sideOf(e)!.title + '\n' : ''}${condText(e, c)} · ${e?.params.length ? (isCustom(e, c) ? 'custom parameters: ' : 'default parameters: ') + paramSummary(e, c.params) : 'fixed definition'}`, chip);
+      const sp = shortParts(e, c), ctf = screenedTf(c);
+      // EXEC-MULTI-TIMEFRAME F4: a column on an intraday timeframe names it beside the indicator
+      const tfTag = ctf === 'daily' ? '' : ` <span class="tfh" title="Read on ${esc(tfName(ctf))} bars">${esc(tfName(ctf))}</span>`;
+      return th('c:' + c.id, `<i class="cdot" style="background:${colorOf(c)}"></i>${esc(sp.base)}${tfTag}\u0001${esc(sp.rule)}${!ed && pv ? ` <span class="pv ${cus}">${esc(pv)}</span>` : ''}`, 'cond2', `${sideOf(e) ? sideOf(e)!.title + '\n' : ''}${condText(e, c, screenedTf(c))} · ${e?.params.length ? (isCustom(e, c) ? 'custom parameters: ' : 'default parameters: ') + paramSummary(e, c.params) : 'fixed definition'}`, chip);
     }).join('')}${xdefs.map(d => extraTh(d, th)).join('')}</tr></thead>
       <tbody>${pr.map(r => {
         const w = ctx.watch?.has(r.ticker) ?? false, nearRow = r.status === 'near';
         return `<tr data-tk="${esc(r.ticker)}" tabindex="0" class="${nearRow ? 'near' : ''} ${S.pick === r.ticker && S.preview ? 'picked' : ''}${r.stale ? ' stale' : ''}"><td class="l"><input type="checkbox" data-sel="${esc(r.ticker)}" ${S.sel.has(r.ticker) ? 'checked' : ''} aria-label="Select ${esc(r.ticker)}"></td><td class="l"><button class="watch-dot ${w ? 'on' : ''}" data-watch="${esc(r.ticker)}" ${watchOk ? `title="${w ? `In Watchlist — ${tap('click', 'tap')} to remove` : 'Add to Watchlist'}"` : watchNo} aria-label="${w ? 'Remove ' + esc(r.ticker) + ' from' : 'Add ' + esc(r.ticker) + ' to'} Watchlist" aria-pressed="${w}">${ico(w ? IC.check : IC.plus, 's')}</button></td>
           ${symbolTd(r, conds.length)}<td class="l co" title="${esc(r.name || '')}">${esc(r.name || '')}</td>${showSector ? `<td class="l">${sectorTag(r.sector)}</td>` : ''}${lastTd(r)}${d1Td(r)}<td title="Rp ${r.adv20_idr == null ? '—' : nf(r.adv20_idr / 1e9, 1) + ' billion'} a session (20-session average)">${r.adv20_idr == null ? '—' : nf(r.adv20_idr / 1e9, 1) + 'B'}</td>
           ${conds.length ? `<td><span class="dots">${conds.map(c => `<i class="${cellOf(r, c.id)?.status === 'pass' ? 'y' : ''}" style="--c:${colorOf(c)}"></i>`).join('')}</span> <b style="margin-left:4px">${r.met}/${conds.length}</b></td>` : ''}${conds.map(c => cellHtml(r, c)).join('')}${xdefs.map(d => extraTd(r, d)).join('')}</tr>`;
-      }).join('')}</tbody></table></div>
+      }).join('')}</tbody></table></div>${resNote ? '</div>' : ''}
     <div class="tbl-foot"><span>Showing ${nf((S.page - 1) * S.perPage + 1)}–${nf(Math.min(S.page * S.perPage, rows.length))} of ${nf(rows.length)}</span><div class="acts"><label style="display:flex;align-items:center;gap:6px">Rows per page<select class="sel" id="perPage">${[10, 25, 50, 100].map(n => `<option value="${n}" ${n === S.perPage ? 'selected' : ''}>${n}</option>`).join('')}</select></label><button class="iconbtn sm" data-pg="-1" ${S.page === 1 ? 'disabled' : ''} title="Previous page" aria-label="Previous page">${ico(IC.left, 's')}</button><span>${S.page} / ${pages}</span><button class="iconbtn sm" data-pg="1" ${S.page === pages ? 'disabled' : ''} title="Next page" aria-label="Next page">${ico(IC.right, 's')}</button></div></div>`;
   else if (S.q) body = `<div class="empty"><strong>No stock matches “${esc(S.q)}”</strong>The search only looks inside the current results.<div class="acts"><button class="btn sm" data-act="tqclear2">Clear search</button></div></div>`;
   else if (screen) body = `<div class="empty"><strong>No stock meets ${conds.length === 1 ? 'the condition' : lg === 'all' ? `all ${conds.length} conditions` : `${logicTxt} of ${conds.length} conditions`}</strong>Loosen a threshold, switch the match to Any / At least, or show near misses.<div class="acts"><button class="btn sm" data-act="near">Show near misses (${nf(near.length)})</button>${conds.length > 1 ? `<button class="btn sm" data-act="any">Match at least ${Math.max(1, conds.length - 1)}</button>` : ''}</div></div>`;
@@ -253,7 +262,7 @@ export function exportCsv(onlySel = false) {
   const R = ctx.R; if (!R) { toast('Nothing to export yet'); return }
   const all = visibleRows(), rows = onlySel ? sortRows(R.rows.filter(r => S.sel.has(r.ticker)), S.sort) : all;
   if (!rows.length) { toast('Nothing to export yet'); return }
-  const conds = R.run?.mode === 'screen' ? screenedCards().filter(c => R.run!.conditions.some(s => s.id === c.id)).map(c => ({ id:c.id, text:condText(entryOf(c), c) })) : [];
+  const conds = R.run?.mode === 'screen' ? screenedCards().filter(c => R.run!.conditions.some(s => s.id === c.id)).map(c => ({ id:c.id, text:condText(entryOf(c), c, screenedTf(c)) })) : [];
   // the file describes its rows: an out-of-date table is named after the screen it answers (its date and versions are
   // the run's already, csv.ts metaOf); a table that answers the page takes the page's name, renamed or not (QA M2)
   const name = ctx.stale ? R.name ?? S.name : S.name;

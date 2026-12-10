@@ -10,6 +10,7 @@ import { SC, entryOf, testGroup } from './grammar.ts';
 import { API, CAT, DATA } from './env.ts';
 import { nf, OPS, toast } from './format.ts';
 import { S } from './state.ts';
+import { timeframesOver } from './timeframes.ts';
 
 /* ---- INDICATOR REGISTRY (the reference's REG) ---- */
 export interface RegParam { k: string; l: string; cls: string; t: string; ev: string; min?: number; max?: number; step?: number; m?: string; d?: any; opt?: string[]; note?: string }
@@ -80,12 +81,16 @@ export const mkRegWith = (id: string, over: Record<string, any>) => { const c = 
     can calculate (condReady). A change that brings a list above the limit is refused with the page's toast; one that
     does not add an active card (removing, switching off, a card that is not calculated) is always made. */
 export const withinLimit = (before: Card[], after: Card[]) => { const max = CAT.limits.max_conditions, n = (l: Card[]) => l.filter(c=>c.on&&condReady(c)).length, k = n(after);
-  if(k <= max || k <= n(before)) return true; toast(`Limit reached: at most ${max} active conditions per list.`); return false };
+  if(k > max && k > n(before)){ toast(`Limit reached: at most ${max} active conditions per list.`); return false }
+  // EXEC-MULTI-TIMEFRAME F4c (UD179 B, UD180 A): the plan's cap on the timeframes one backtest combines (timeframes.ts)
+  const tf = timeframesOver(before, after); if(tf){ toast(tf); return false }
+  return true };
 /** a list with one card switched on (the change withinLimit checks before the switch) */
 export const switchedOn = (list: Card[], c: Card) => list.map(x => x===c ? {...x, on:true} as Card : x);
 
 /** whether any active card needs the broker data (flow cards; the reference's rank by foreign net is the server's) */
 // a test card's Flow indicator is computed by the worker: the page loads no broker data for it
-export const needsFlow = () => !!CAT?.flow.available && [...S.conds, ...S.exitConds].some(c => c.type!=='reg' && c.type!=='test' && CATALOG[c.type].group==='flow');
+// EXEC-MULTI-TIMEFRAME F4c: on an intraday run the worker computes every card (env.ts load): no broker data here either
+export const needsFlow = () => !!CAT?.flow.available && S.timeframe === 'daily' && [...S.conds, ...S.exitConds].some(c => c.type!=='reg' && c.type!=='test' && CATALOG[c.type].group==='flow');
 /** Stage D (D6): whether a card is computed by the worker (its series come with the preview's detail) */
 export const serverCard = (c: Card) => c.type === 'test';

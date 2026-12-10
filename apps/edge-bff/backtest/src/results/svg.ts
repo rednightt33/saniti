@@ -2,6 +2,7 @@
    line chart, one tooltip for every chart), the trade tooltip, and the small statistics the renderers derive for
    display (mean, sd, skew, kurtosis, quantile: the reference's section 9 helpers). */
 import { $, cls, esc, fmtD, nf, PAL, pct, pctu, rp } from '../format.ts';
+import { S } from '../state.ts';
 
 /** the calendar of the result on screen (the reference's DAYS): the renderers index it with the result's days */
 export let DAYS: string[] = [];
@@ -91,5 +92,5 @@ export const bindHover = () => {
   document.addEventListener('scroll', tipHide, true);
 };
 /* shared trade tooltip (used by every trade-level chart) */
-export const tradeTT = (t: any, extra: [string, string | number, string?][] = []) => ttH(`${esc(t.tk)} · ${esc(fmtD(DAYS[t.ei]))} → ${esc(fmtD(DAYS[t.xi]))}`, [['Return', pct(t.ret,2), cls(t.ret)], ['P&L', rp(t.pnl), cls(t.pnl)], ['Worst move against (MAE)', pct(t.mae,1), 'down'], ['Best move in favour (MFE)', pct(t.mfe,1), 'up'], ...extra, ['Days held', t.bars], ['Exit', esc(t.why)]]);
+export const tradeTT = (t: any, extra: [string, string | number, string?][] = []) => ttH(`${esc(t.tk)} · ${esc(fmtD(DAYS[t.ei]))} → ${esc(fmtD(DAYS[t.xi]))}`, [['Return', pct(t.ret,2), cls(t.ret)], ['P&L', rp(t.pnl), cls(t.pnl)], ['Worst move against (MAE)', pct(t.mae,1), 'down'], ['Best move in favour (MFE)', pct(t.mfe,1), 'up'], ...extra, [S.result?.raw.meta.timeframe ? 'Bars held' : 'Days held', t.bars], ['Exit', esc(t.why)]]);
 export const labelsFor = (eq: [number, number][]) => { const out: [number, string][] = []; let last = ''; eq.forEach(([i],k) => { const y = DAYS[i].slice(0,4); if(y!==last){ last = y; out.push([k, y]) } }); return out };

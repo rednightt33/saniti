@@ -24,7 +24,7 @@ import { OWNER_A, PROXY, auth, call, captureLogs, configFor } from './helpers.ts
 captureLogs();
 const U = { security_types: ['stock'], price_min: null, adv20_min_idr: null };
 const RSI = { kind: 'indicator', indicator: 'I13', params: {}, output: 'rsi' };
-const ALL = { indicator: '*', flow_indicator: '*', candle_pattern: '*', screener_metric: '*' };
+const ALL = { indicator: '*', flow_indicator: '*', candle_pattern: '*', screener_metric: '*', timeframe: '*' };
 /** `allow` with every id of the definition but the one left out (and "*" for the other kinds). */
 const without = (kind: string, id: string, ids: string[]) => ({ ...ALL, [kind]: ids.filter(x => x !== id) });
 
@@ -138,6 +138,31 @@ test('the context: allow required (step 3); malformed allow, limits or context r
   bad({ allow: ALL, limits: { max_conditions: 0 } }, 'context.limits.max_conditions');
   bad({ allow: ALL, limits: { max_counts: 1.5 } }, 'context.limits.max_counts');
   assert.deepEqual(parseContext({ allow: ALL, limits: { max_metric_filters: 0 } }).limits, { max_metric_filters: 0 });
+});
+
+test('EXEC-MULTI-TIMEFRAME: an intraday timeframe is a timeframe item (screener.timeframe), daily none; a four-kind allow (an edge-bff before the kind) holds no intraday one', () => {
+  const four = { indicator: '*', flow_indicator: '*', candle_pattern: '*', screener_metric: '*' };
+  const old = parseContext({ allow: four }).allow;
+  assert.equal((old.timeframe as ReadonlySet<string>).size, 0);
+  const rsi = { kind: 'value', metric: RSI, op: 'lt', value: 101 };
+  const daily = { universe: U, logic: 'all', timeframe: 'daily', conditions: [{ id: 'a', enabled: true, timeframe: 'daily', test: rsi }] };
+  assert.deepEqual(definitionItems(daily).filter(i => i.kind === 'timeframe'), []);
+  checkAllow(daily, old);                                                        // a daily screen runs as before
+  const hourly = { universe: U, logic: 'all', timeframe: '15m', conditions: [{ id: 'a', enabled: false, timeframe: '1h', test: rsi }] };
+  assert.deepEqual(definitionItems(hourly).filter(i => i.kind === 'timeframe').map(i => [i.id, i.field]),
+    [['15m', 'definition.timeframe'], ['1h', 'definition.conditions[0].timeframe']]);   // a switched-off condition counts
+  assert.throws(() => checkAllow(hourly, old), (e: any) => {
+    assert.deepEqual([e.status, e.code, e.field, e.details], [403, 'CAPABILITY_REQUIRED', 'definition.timeframe', { kind: 'timeframe', id: '15m', capability: 'screener.timeframe:15m' }]);
+    assert.ok(/choose "daily"/.test(e.message) && /right: .*wrong: /.test(e.message), e.message);
+    return true;
+  });
+  assert.throws(() => checkAllow(hourly, parseContext({ allow: { ...four, timeframe: ['15m'] } }).allow), (e: any) => e.field === 'definition.conditions[0].timeframe');
+  checkAllow(hourly, parseContext({ allow: { ...four, timeframe: ['15m', '1h'] } }).allow);
+  checkAllow(hourly, parseContext({ allow: ALL }).allow);
+  // a refusal listing timeframes (validate.ts checkTimeframe details.allowed) is cut to the ones held
+  const cut = forAllow({ code: 'INVALID_CONDITION', field: 'definition.timeframe', message: 'use one of daily, 15m, 1h', details: { allowed: ['daily', '15m', '1h'] } }, parseContext({ allow: { ...four, timeframe: ['1h'] } }).allow);
+  assert.deepEqual((cut.details as { allowed: string[] }).allowed, ['daily', '1h']);
+  assert.ok(!/15m/.test(cut.message), cut.message);
 });
 
 test('limits: min(the worker\'s own ceiling, the plan\'s), never above the worker\'s', () => {

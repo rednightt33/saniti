@@ -473,8 +473,8 @@ test('every column of the ticker reference but ticker, name and type is a groupi
 
 test('a manifest grants nothing: data_through per dataset, the newest price row (last_bar); the broker date scan stops once it reaches `until`', async () => {
   const c = new TerminalClient(options()), r0 = fake.requests.length;
-  assert.deepEqual(await c.manifest('BBCA'), { ticker: 'BBCA', data_through: { price: '2026-01-06', broker: '2026-01-05', events: '2026-10-25 17:04:28+00' }, last_bar: '2026-01-06' });
-  assert.deepEqual(await c.manifest('IHSG'), { ticker: 'IHSG', data_through: { price: '2026-01-02' }, last_bar: null });   // a pack without yearly files
+  assert.deepEqual(await c.manifest('BBCA'), { ticker: 'BBCA', data_through: { price: '2026-01-06', broker: '2026-01-05', events: '2026-10-25 17:04:28+00' }, last_bar: '2026-01-06', intraday: {} });
+  assert.deepEqual(await c.manifest('IHSG'), { ticker: 'IHSG', data_through: { price: '2026-01-02' }, last_bar: null, intraday: {} });   // a pack without yearly files
   await assert.rejects(c.manifest('NOPE'), code('DATA_MISSING', 'NOPE'));
   assert.deepEqual(fake.requests.slice(r0).map(x => x.path), ['/api/terminal/v1/manifest/BBCA', '/api/terminal/v1/manifest/IHSG', '/api/terminal/v1/manifest/NOPE']);
   // a price year without the date of its last row is not a manifest the worker can read

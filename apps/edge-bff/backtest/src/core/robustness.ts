@@ -63,8 +63,9 @@ export function monteCarlo(T: readonly Pick<LedgerTrade, 'return'>[], scale: num
 export interface Trial { variant_hash: string; sharpe_daily: number }
 export interface RunVariant extends Trial { kind: 'run' | 'sensitivity' }
 
-/** A trial's daily Sharpe as the page puts it into dsr: the annualised Sharpe ÷ √252 (run(): c.sharpe / √252). */
-export const trialSharpe = (st: Pick<SeriesStatsRaw, 'sharpe'>): number => st.sharpe / Math.sqrt(252);
+/** A trial's daily Sharpe as the page puts it into dsr: the annualised Sharpe ÷ √252 (run(): c.sharpe / √252); an
+    intraday run's per bar: ÷ √ its bars a year (EXEC-MULTI-TIMEFRAME, UD173 B). */
+export const trialSharpe = (st: Pick<SeriesStatsRaw, 'sharpe'>, perYear = 252): number => st.sharpe / Math.sqrt(perYear);
 
 /** The run's distinct variants (first occurrence of a hash wins, so the run itself wins over an identical cell). */
 export function distinctVariants(variants: readonly RunVariant[]): RunVariant[] {
@@ -109,8 +110,8 @@ export function trialSet(prior: readonly Trial[], variants: readonly RunVariant[
 /** The page's dsr with trials = every distinct trial of the line; the variance of their daily Sharpes when there are
     at least 2, else the sample rule 1 / n (CONTRACT.md section 7). Null where the page would show '—' (NaN: a series
     without volatility or without returns). */
-export function deflatedSharpe(st: SeriesStatsRaw, srs: readonly number[]) {
-  const d = dsr(st, srs.length, srs);
+export function deflatedSharpe(st: SeriesStatsRaw, srs: readonly number[], perYear = 252) {
+  const d = dsr(st, srs.length, srs, perYear);
   return { sr0: finiteOrNull(d.sr0), dsr: finiteOrNull(d.dsr), trials: srs.length, sharpe_variance_from: (srs.length > 1 ? 'trials' : 'sample') as 'trials' | 'sample' };
 }
 
@@ -358,8 +359,9 @@ export function sensitivityPlan(q: BacktestRequest, accepts: (c: Condition) => b
     base_x: ax.base_x, base_y, requests };
 }
 
-/** One grid cell from its full run, as the page: seriesStats of the equity (no benchmark) and tradeStats. */
-export function cellStats(ledger: Pick<Ledger, 'equity' | 'trades'>): SensitivityCell {
-  const s = seriesStats(ledger.equity), t = tradeStats(ledger.trades);
+/** One grid cell from its full run, as the page: seriesStats of the equity (no benchmark) and tradeStats; an intraday
+    run's annualised with its bars a year. */
+export function cellStats(ledger: Pick<Ledger, 'equity' | 'trades' | 'bars_per_year'>): SensitivityCell {
+  const s = seriesStats(ledger.equity, null, ledger.bars_per_year ?? 252), t = tradeStats(ledger.trades);
   return { sharpe: s.sharpe, cagr: s.cagr, profit_factor: profitFactor(t.pf), trades: t.n, max_drawdown: s.mdd };
 }

@@ -11,7 +11,7 @@
    (tests/bundle). */
 import { BROKERS } from './data.ts';
 import type {
-  Availability, CatalogMetric, CatalogOperators, CatalogPreset, CatalogResponse, Definition, ItemKind, LimitEntry, PutItemRequest, SavedItem, UniverseResponse, Versions,
+  Availability, CatalogMetric, CatalogTimeframe, CatalogOperators, CatalogPreset, CatalogResponse, Definition, ItemKind, LimitEntry, PutItemRequest, SavedItem, UniverseResponse, Versions,
 } from '../../src/core/contract.ts';
 import { ApiFailure, isAbort, type CallOpts, type Conditional, type ScreenerApi } from '../../src/api/types.ts';
 import { errorText } from '../../src/texts.ts';
@@ -25,7 +25,7 @@ import { availabilityMap, definitionHash, presetAvailability, presetDefinitions 
 import { indicatorDepth, resolveFlowParams } from '../../src/core/flowmetrics.ts';
 import type { FlowBindContext } from '../../src/core/flowmetrics.ts';
 import { DAYS, IHSG, LISTINGS, T as TK } from './data.ts';
-import { CAP_BUDGET_MS, LIMITS as L, groupingsOf, normalize, preview as pv, run as runDef, stockListsBlock, universeRows, type FixtureData, type Market, type Tk } from './engine.ts';
+import { CAP_BUDGET_MS, FIXTURE_WINDOW_BARS, LIMITS as L, fixtureBarsPerYear, groupingsOf, normalize, preview as pv, run as runDef, stockListsBlock, universeRows, type FixtureData, type Market, type Tk } from './engine.ts';
 import { FIXTURE_STOCK_LISTS } from './stock-lists.ts';
 import { BROKER_SESSIONS, BROKER_WINDOW, FLOW_CTX } from './broker.ts';
 import { STOCK_LISTS_REASONS } from '../../../../screener-worker/src/stocklists.ts';
@@ -161,6 +161,15 @@ export interface FixtureOpts {
       it: the catalog block REQUIRES_DATA with the worker's reason, a list filter refused METRIC_UNAVAILABLE) or a broken
       one (the reason of an unreadable file) */
   stockLists?: 'fixture' | 'none' | 'broken';
+  /** EXEC-MULTI-TIMEFRAME F4: the intraday timeframes the catalog lists (as edge-bff passes them on for the admin on the
+      beta, a lab one with its `release`), for the page's timeframe controls. The fixture has no intraday bars: a screen
+      that reads one is refused METRIC_UNAVAILABLE by the fixture's worker core, as a publication without the file is. */
+  timeframes?: CatalogTimeframe[];
+  /** with timeframes: the publication holds synthetic bars of them (engine.ts frames), so a screen and a preview on one
+      run as the worker's do; the catalog states their session, bars per year and window (the page's static preview) */
+  intradayBars?: boolean;
+  /** the session's access.limits (EXEC-MULTI-TIMEFRAME F4: screener.max_timeframes) */
+  limits?: Record<string, number>;
 }
 
 export function fixtureApi(opts: FixtureOpts = {}): ScreenerApi & { market: Market; counters: Record<string, number>; busy: [number, number][] } {
@@ -171,7 +180,11 @@ export function fixtureApi(opts: FixtureOpts = {}): ScreenerApi & { market: Mark
   const window = opts.brokerLoading != null ? { ...BROKER_WINDOW, sessions:opts.brokerLoading, complete:false } : { ...BROKER_WINDOW };
   const flow: FlowBindContext = { ...FLOW_CTX, ...window };
   const lists = opts.stockLists === 'none' ? { reason:STOCK_LISTS_REASONS.not_indexed } : opts.stockLists === 'broken' ? { reason:STOCK_LISTS_REASONS.unreadable } : FIXTURE_STOCK_LISTS;
-  const fx: FixtureData = { flow, groupings:groupingsOf(m), lists };
+  const intraday = opts.intradayBars && opts.timeframes ? opts.timeframes.map(x => x.timeframe) : undefined;
+  const fx: FixtureData = { flow, groupings:groupingsOf(m), lists, ...(intraday ? { intraday } : {}) };
+  const timeframes = opts.timeframes && opts.intradayBars
+    ? opts.timeframes.map(x => ({ ...x, through:m.evalDate, bars_per_year:fixtureBarsPerYear(x.timeframe), window_bars:FIXTURE_WINDOW_BARS }))
+    : opts.timeframes;
   const avail = availabilityMap({}, METRICS_CATALOG, undefined, flow);
   const versions = (): Versions => ({ screener_engine:'0a1b2c3d4e5f6071', registry:R.registry_version, screener_registry:R.screener_registry_version, price_data:'fixture-' + String(pub).padStart(58, '0'), flow_data:'fixture-flow-' + '0'.repeat(51) });
   // the broker data ends a session before the prices (broker.ts): a flow value carries its own date (P10 a)
@@ -197,7 +210,7 @@ export function fixtureApi(opts: FixtureOpts = {}): ScreenerApi & { market: Mark
       for (let i = 0; i < presets.length; i++) if (presets[i].id === 'golden') presets[i] = { ...presets[i], name:'<img src=x onerror="window.__xss=4">Golden "Cross"', why:'<u id="xss3">why</u> it matters' };
     }
     return { versions:v, data:{ ...d, refresh:'ready', brokers:BROKERS.map(([code, name, f]: [string, string, number]) => ({ code, name, type:f ? 'Foreign' : 'Domestic' })) }, limits:limitsAt(window.sessions), indicators, metrics, fundamentals, periods:periods as CatalogResponse['periods'],
-      groupings:fx.groupings as CatalogResponse['groupings'], presets, operators:OPERATORS, stock_lists:stockListsBlock(m, fx) };
+      groupings:fx.groupings as CatalogResponse['groupings'], presets, operators:OPERATORS, stock_lists:stockListsBlock(m, fx), ...(timeframes ? { timeframes } : {}) };
   };
   const counters: Record<string, number> = {};
   /** the fixture's own main-thread compute ([start, end] in performance.now() ms): the worker's work in production,
@@ -231,7 +244,7 @@ export function fixtureApi(opts: FixtureOpts = {}): ScreenerApi & { market: Mark
   let runs = 0;
   return {
     kind:'fixture', market:m, counters, busy,
-    async session() { count('session'); await wait('session'); return { login:'fixture', csrf:'fixture-csrf' } },
+    async session() { count('session'); await wait('session'); return { login:'fixture', csrf:'fixture-csrf', ...(opts.limits ? { limits:opts.limits } : {}) } },
     async catalog(inm) { count('catalog'); await wait('catalog'); failing('catalog'); const c = timed(catalog); await later(); return conditional('catalog', c, inm) },
     async universe(inm) { count('universe'); await wait('universe'); return conditional<UniverseResponse>('universe', { versions:versions(), data:data(), rows:universeRows(m, fx).rows }, inm) },
     async run(req, o: CallOpts = {}) {

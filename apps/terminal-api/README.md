@@ -158,6 +158,9 @@ CONTRACT.md section 8b "3c in detail"; code `app/entitlements.py` (the headers),
 - `/xsection`: the gateway key is refused with an owner header, whatever the plan; only the keys of the services
   `XSECTION_SERVICES` names (screener-worker, broker-pnl-worker) read it.
 - `/state`: no data file, no refusal; `xsection` is null for such an owner, and `refs` is null without `reference`.
+  `intraday` (EXEC-MULTI-TIMEFRAME F1: per published `intraday-{tf}` cross-sectional file `{through, bars_per_year}`,
+  `bucket.py` `intraday_index`) is null wherever `/bundle` locks the owner's intraday bars: without the dataset
+  `intraday`, or with a history limit.
 - `/logo/{t}`: an image, not data, so no filter here (edge-bff refuses another ticker's logo first, and a plan without the
   dataset `reference` is given the logo list of its own tickers only).
 - The page routes (`/radar`, `/overview`, `/watchlist`, `/sector`): the headers are accepted for the per-owner audit and quota, with

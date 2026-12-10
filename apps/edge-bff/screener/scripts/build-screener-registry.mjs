@@ -1129,7 +1129,7 @@ export function displayOnlyParams(r) {
 function entryParams(r, sv, shared, W, problems) {
   const params = [], display = new Set(displayOnlyParams(r));
   for (const p of r.params) {
-    if (p.terminal_only) continue;                              // a Terminal-only option (FL14's average line, user 2026-11-08 "A")
+    if (p.terminal_only) continue;                              // a Terminal-only option (user 2026-11-08 "A": the reference lines, FL34's STD band)
     const rep = sv?.replace?.[p.key];
     if (rep === undefined) { params.push({ ...structuredClone(p), condition: !FLOW_DISPLAY_KINDS.includes(p.kind) && !display.has(p.key), ...(display.has(p.key) ? { display_only: true } : {}) }); continue }
     for (const x of rep) params.push(screenerParam(typeof x === 'string' ? shared[x] ?? { key: x } : x, W, `flow-kinds.json ${r.id}.screener`, problems));
@@ -1162,8 +1162,8 @@ export function flowEntries(reg, kinds) {
     if (!FLOW_COMPUTES.includes(compute)) problems.push(`${where} compute ${compute} is not one of ${FLOW_COMPUTES.join(', ')}`);
     return compute;
   };
-  /* user 2026-11-08 ("A"): an indicator or output the registry marks terminal_only (FL49-FL52, FL14's average line) is
-     drawn by the Terminal and not offered here, until a decision adds it with its kinds */
+  /* user 2026-11-08 ("A"): an indicator or output the registry marks terminal_only (FL49-FL52, the reference lines and
+     FL34's STD band) is drawn by the Terminal and not offered here, until a decision adds it with its kinds */
   const flows = reg.indicators.filter(r => !r.terminal_only).map(r => {
     const row = rows[r.id];
     if (!row) { problems.push(`flow-kinds.json: ${r.id} ${r.name} has no row`); return null }

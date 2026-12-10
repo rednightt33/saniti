@@ -26,8 +26,10 @@ export const toBars = (b: TickerBars): Bars => ({ O:Array.from(b.o), H:Array.fro
 
 export class Compute {
   private tickers = new Map<string, Loaded>();
-  /** `catalog` is read for flow availability (flow cards are ready only while the catalog says the data is verified) */
-  constructor(private catalog: () => Catalog | null) {}
+  /** `catalog` is read for flow availability (flow cards are ready only while the catalog says the data is verified);
+      `workerOnly` (EXEC-MULTI-TIMEFRAME F4c: the bars of an intraday timeframe): every card's series is the worker's
+      track (tracks), none is computed here */
+  constructor(private catalog: () => Catalog | null, private opts: { workerOnly?: boolean } = {}) {}
 
   /** a ticker's bars as loaded (again: the Calc and the memos start over); flow when its broker data came with it */
   put(bars: TickerBars, flow?: FlowData, calcBars: Bars = toBars(bars)) {
@@ -80,7 +82,7 @@ export class Compute {
   conditionSeries(ticker: string, card: Card): Uint8Array | null {
     const t = this.tickers.get(ticker);
     if (!t || !this.ready(card)) return null;
-    if (card.type === 'test') return t.tracks?.get(card.id) ?? null;     // the worker's (tracks), null until they are there
+    if (card.type === 'test' || this.opts.workerOnly) return t.tracks?.get(card.id) ?? null;     // the worker's (tracks), null until they are there
     const spec = card.type === 'reg' ? null : LEGACY[card.type];
     if (spec && spec.group === 'flow' && !t.flow) return null;
     let cond;

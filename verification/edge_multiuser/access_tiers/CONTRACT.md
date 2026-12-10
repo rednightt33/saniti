@@ -465,7 +465,8 @@ Principal(user_id, owner_key, username, role, plan_key, status, expires_at, mfa_
   `released` only).
   - Kinds (`app/releases.py` KINDS): `indicator`, `flow_indicator`, `candle_pattern`, `screener_metric`,
     `screener_preset`, `broker_pnl_criterion` (the Broker P&L page's Accumulation criteria, EXEC-BROKER-PNL,
-    2026-12-05).
+    2026-12-05), `timeframe` (the intraday timeframes of the Backtest and the Screener, EXEC-MULTI-TIMEFRAME,
+    2026-12-07; daily is no item).
   - A test fails when a registry id has no entry; an unlisted id is `lab`.
 - **Capability names:**
   - `<tab>.<item kind>:<id>` for items (for example `terminal.indicator:I01`, `terminal.flow_indicator:FL24`);
@@ -649,10 +650,16 @@ catalog-only change reaches the browser through `X-Edge-Entitlements`.
   - `screener_metric`: `screener-metrics.json` `metrics`;
   - `screener_preset`: `presets.json` `presets`;
   - `broker_pnl_criterion`: `apps/edge-bff/catalog/broker_pnl_criteria.json` `criteria` (served by edge-bff, never in a
-    page bundle; verification/broker_pnl/CONTRACT.md section 5.2).
+    page bundle; verification/broker_pnl/CONTRACT.md section 5.2);
+  - `timeframe`: no file; the timeframes the publisher lists from the database (state.json `intraday`,
+    `<number><m|h>`), so the release file's own ids stand for the registry (each of that form,
+    `tests/test_releases.py` intraday_timeframes). A timeframe the file does not name is lab: one new in the data is
+    held by `*` only until the user gives it a stage.
 - Families map to kinds: `<tab>.indicator` → `indicator`, `<tab>.flow_indicator` → `flow_indicator`,
   `<tab>.candle_pattern` → `candle_pattern`, `screener.metric` → `screener_metric`, `screener.preset` →
-  `screener_preset`, `broker_pnl.criterion` → `broker_pnl_criterion`.
+  `screener_preset`, `broker_pnl.criterion` → `broker_pnl_criterion`, `backtest.timeframe` and `screener.timeframe` →
+  `timeframe` (migration 20261207_051; each worker's own family, sent as `context.allow.timeframe`, which the workers
+  take as optional: an edge-bff that does not send it keeps them daily only).
 - Initial stage: `released` for every item that exists today (user 2026-11-17, with the proposal). An id missing from
   the file is `lab` at run time. A test fails when a registry id has no entry, or an entry names no registry id.
 - The point-in-time Flow versions stay behind the flag `backtest.flow_point_in_time` (admin). The workers and their
@@ -669,6 +676,14 @@ catalog-only change reaches the browser through `X-Edge-Entitlements`.
     The admin rights are beta-only, so on the live site nobody has it.
   - A kept lab entry carries `release: 'lab'`. A preset that reads an entry left out is left out too (an entry with an
     id on the wire; a `ref` metric has none, and so can never be lab, section 8 "Lab code").
+  - EXEC-MULTI-TIMEFRAME F4: their `timeframes` (the intraday timeframes the publication serves; daily is no entry) keep
+    only those the worker's own allow holds for the session (`allow.allow_of(p, worker)['timeframe']`, the list the
+    worker accepts: `catalog.timeframes_kept`), so a page never offers a timeframe its worker refuses; a kept held-back
+    one carries its stage as `release`. No principal holds none (fail closed). The release file lists no timeframe
+    while all are lab: an unlisted one is lab, and the names `5m`, `1h` appear in code every principal loads (the
+    Terminal's own timeframe menu), which `tests/test_releases.py` refuses for a listed lab item; the user's release
+    lists it `released`. Test: `tests/test_3f_tab_catalogs.py`
+    `test_each_catalog_lists_only_the_timeframes_its_worker_accepts_from_the_principal`.
 
 **Front-end (no visible change).**
 - `shared/edge-session.ts`:
@@ -835,9 +850,13 @@ is built, checked, and deployed on its own.
   | `flow_indicator` | `backtest.flow_indicator` | `screener.flow_indicator` |
   | `candle_pattern` | `backtest.candle_pattern` | `screener.candle_pattern` |
   | `screener_metric` | `screener.metric` (a Backtest test condition uses the Screener's metrics) | `screener.metric` |
+  | `timeframe` | `backtest.timeframe` | `screener.timeframe` |
 
   Changed by the 3b follow-up (below): `indicator` and `flow_indicator` are `terminal.indicator` and
-  `terminal.flow_indicator` for both workers.
+  `terminal.flow_indicator` for both workers. `timeframe` (EXEC-MULTI-TIMEFRAME, 2026-12-07): an intraday timeframe a
+  request names (the Backtest's `timeframe`, the Screener's definition and condition `timeframe`); daily is no item. The
+  workers take it as optional (absent: none held, so a daily request runs as before; backtest-worker `access.ts`
+  OPTIONAL_KINDS, screener-worker `run.ts` OPTIONAL_KINDS), so the workers deploy before an edge-bff that sends it.
 
 - **Worker refusal:** HTTP 403 with the worker's error shape, carrying `code` `CAPABILITY_REQUIRED`, `field` (the JSON
   path of the item, e.g. `conditions[2].test.indicator` or `exit.stop.line.indicator`) and
@@ -927,6 +946,11 @@ is built, checked, and deployed on its own.
   after `normalize` (Screener `gate`: `restrict()`, then `checkAllow`) or in `checkConditions`/`checkRequest`/`checkSignalsRequest` (Backtest,
   including the stop and trailing lines, switched-off conditions and `detail.exit_signals`). It takes
   `min(own ceiling, context.limits)`.
+- `context.limits` holds the plan's worker limits (`app/allow.py WORKER_LIMITS`, `limits_of`): since EXEC-MULTI-TIMEFRAME
+  UD179 B (UD180 A, the user 2026-12-10) `max_timeframes`, from `screener.max_timeframes` to the Screener and
+  `backtest.max_timeframes` to the Backtest (kind limit, value at least 1, migration `20261210_050`): the different
+  timeframes one screen or backtest combines, daily counting as one. A plan without the row sends none (no limit); the
+  admin's `*` never sends one, on either site. No plan holds one yet: each plan's value is asked at the live promotion.
 - A queued job re-checks at dispatch and ends FAILED `CAPABILITY_REQUIRED`.
 - edge-bff's catalog and saved-item review caches are keyed by the allow digest.
 - Deploy order:

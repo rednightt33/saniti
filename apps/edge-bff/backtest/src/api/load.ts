@@ -5,7 +5,7 @@
    is not asked again), then the ticker's prices or its broker flow (core flow.ts). It runs in the page's Web Worker
    (load.worker.ts), so a large file (a broker archive) never stops the page, and on the page where there is no Worker
    (the tests). Only bytes that pass inflateVerified are stored. */
-import { brokerGaps, brokerRows, inflateVerified, priceSeries, type FileEntry, type PriceSeries } from '../core/datafile.ts';
+import { brokerGaps, brokerRows, inflateVerified, intradaySeries, priceSeries, type FileEntry, type PriceSeries } from '../core/datafile.ts';
 import { flowData, type FlowData } from '../core/flow.ts';
 import { DownloadError, fetchFile, type FileCache } from '../../../terminal/src/data/rack.ts';
 import { ApiFailure } from './types.ts';
@@ -31,6 +31,12 @@ const readAll = (ticker: string, dataset: string, files: FileEntry[], cache: Fil
 export const loadPrice = async (ticker: string, files: FileEntry[], cache: FileCache): Promise<PriceSeries> =>
   priceSeries(ticker, await readAll(ticker, 'price', files, cache));
 
+/** EXEC-MULTI-TIMEFRAME F4c: a ticker's bars of an intraday timeframe from its intraday files (the /bundle answer's
+    datasets.intraday), keyed on the exchange's clock with its utc_offset_seconds (core datafile.ts intradaySeries, the
+    worker's own reading) */
+export const loadIntraday = async (ticker: string, timeframe: string, files: FileEntry[], offset: number, cache: FileCache): Promise<PriceSeries> =>
+  intradaySeries(ticker, timeframe, await readAll(ticker, timeframe, files, cache), offset);
+
 /** a ticker's broker flow on its price dates, from its broker files */
 export async function loadFlow(ticker: string, files: FileEntry[], dates: string[], cache: FileCache): Promise<FlowData> {
   const docs = await readAll(ticker, 'broker', files, cache);
@@ -39,6 +45,7 @@ export async function loadFlow(ticker: string, files: FileEntry[], dates: string
 
 /** the messages between the page and its loading worker */
 export type LoadJob = { id: number; kind: 'price'; ticker: string; files: FileEntry[] }
-  | { id: number; kind: 'flow'; ticker: string; files: FileEntry[]; dates: string[] };
+  | { id: number; kind: 'flow'; ticker: string; files: FileEntry[]; dates: string[] }
+  | { id: number; kind: 'intraday'; ticker: string; timeframe: string; files: FileEntry[]; offset: number };
 export type LoadAnswer = { id: number; ok: true; out: PriceSeries | FlowData }
   | { id: number; ok: false; error: { message: string; code: string; status: number; field?: string } };

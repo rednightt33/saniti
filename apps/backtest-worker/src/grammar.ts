@@ -397,6 +397,9 @@ export const grammarStats = { computed: 0 };
 
 export function grammarEvaluator(limits: GrammarLimits = GRAMMAR_DEFAULTS): GrammarEvaluator {
   return {
+    // EXEC-MULTI-TIMEFRAME (decision "2A"): a test with a Flow reference (point-in-time ones included) reads the broker
+    // data, published per session, so an intraday run computes it on the daily bars (conditions.ts conditionTimeframe)
+    readsBroker: (cond: TestCondition): boolean => flowRefs((cond as { test?: unknown }).test, 'test').length > 0,
     signal(c: Calc, cond: TestCondition, field: string, last?: number): Signal {
       const n = c.n, test = checkTest(cond, field, limits);
       if (hasD(test)) return pitSignal(c, test as unknown as Record<string, unknown>, `${field}.test`, field, n, last, limits);

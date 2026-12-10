@@ -31,6 +31,7 @@
    tail, and would silently miss that event.
    Pure module (no DOM, no Node API). */
 import { compare } from '../../../backtest/src/core/conditions.ts';
+import { dayOf } from '../../../backtest/src/core/timekey.ts';
 import type { Op } from '../../../backtest/src/core/conditions.ts';
 import type { Bars, Num } from '../../../terminal/src/calc/indicators.ts';
 import type { Cell, CellRemark, HistoryClass, NaReason, ValueTest } from './contract.ts';
@@ -82,10 +83,14 @@ export function naReason(v: BarView, at: number): NaReason | null {
 }
 
 /** The ticker's evaluation bar: its last bar on or before E (dates ascending). -1 when it has none (a ticker listed
-    after E cannot be evaluated; the universe never holds one, since E = price_through covers every published bar). */
+    after E cannot be evaluated; the universe never holds one, since E = price_through covers every published bar).
+    EXEC-MULTI-TIMEFRAME F3: an intraday key (YYYY-MM-DDTHH:MM, the backtest core's timekey.ts) is on or before E when
+    its session (dayOf) is, so the bars of session E count: its last completed bar is the evaluation bar (a plain string
+    comparison would put '2026-12-07T15:45' after '2026-12-07'). A daily date is its own session: unchanged. */
 export function evaluationBar(dates: readonly string[], evaluationDate: string): number {
+  const E = dayOf(evaluationDate);
   let lo = 0, hi = dates.length - 1, j = -1;
-  while (lo <= hi) { const mid = (lo + hi) >> 1; if (dates[mid] <= evaluationDate) { j = mid; lo = mid + 1 } else hi = mid - 1 }
+  while (lo <= hi) { const mid = (lo + hi) >> 1; if (dayOf(dates[mid]) <= E) { j = mid; lo = mid + 1 } else hi = mid - 1 }
   return j;
 }
 
@@ -261,10 +266,11 @@ function firstOnOrAfter(dates: readonly string[], date: string): number {
   while (lo <= hi) { const mid = (lo + hi) >> 1; if (dates[mid] >= date) { j = mid; hi = mid - 1 } else lo = mid + 1 }
   return j;
 }
-/** The number of calendar dates d with from < d <= to (the IHSG calendar, ascending): market_sessions_ago. */
+/** The number of calendar dates d with from < d <= to (the IHSG calendar, ascending): market_sessions_ago. An intraday
+    key counts as its session (EXEC-MULTI-TIMEFRAME F3: an event earlier in the evaluation session is 0 sessions ago). */
 export function sessionsBetween(calendar: readonly string[], from: string, to: string): number {
   const upper = (x: string) => { let lo = 0, hi = calendar.length; while (lo < hi) { const m = (lo + hi) >> 1; if (calendar[m] <= x) lo = m + 1; else hi = m } return lo };
-  return Math.max(0, upper(to) - upper(from));
+  return Math.max(0, upper(dayOf(to)) - upper(dayOf(from)));
 }
 
 /** The wire cell of one evaluation (report 8.5): dates from the ticker's bars (eval_date = dates[at], event_date =
