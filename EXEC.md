@@ -20576,7 +20576,28 @@ UD172-UD187 juga sudah dipakai sesi lain: entri ini menjadi M640, keputusan regi
   untuk dataset; cara tahap rilis di tahap 2 ditanyakan (UD193). Snapshot dari kunci, pembaruan per bar menurut `seq`,
   langganan yang menyembuhkan diri (M642), batas 8 ticker dan 6 aliran per akun, `EDGE_LIVE_REDIS_URL` menolak pengguna
   default.
-- Berikutnya: 1.5 Terminal, 1.6 pengecekan harian, 1.3 peran database baca-saja, 1.1 uji jam bursa 2026-12-11, 1.7/1.9.
+- 1.6 Pengecekan harian (`7adda574`): worker membandingkan candle tutup sesi itu di Redis dengan
+  `price_stock_idx_intraday` (5m, 15m, 1h, 4h) dan `Price_Stock_Indonesia_IDX` (D) tiap hari pukul `IDX_CHECK_AT` (20:30
+  WIB, sesudah cron 17:00/17:30 dan publisher 19:00, sebelum isi Redis 2 hari habis), baca-saja di kedua sisi; per
+  timeframe dihitung ticker, bar database, bar tutup Redis, yang sama, dan empat jenis selisih (nilai beda, tidak ada di
+  Redis, tidak ada di database, belum tutup). Sesi dengan selisih atau cek yang gagal dikirim ke Telegram (sumber
+  `IDX_Redis_Check`); sesi bersih tidak mengirim apa pun. Query diukur dengan EXPLAIN ANALYZE: 414 ms (5m), 0,35 ms (D).
+  Manual: `--daily-check [--date] [--send]`.
+- 1.5 Terminal (`d6a6d6b4`): untuk pemilik beta (`*`; halaman
+  membaca hak lewat sesi bersama, jadi pengguna lain baru ikut di tahap 2, UD193) halaman membuka aliran untuk ticker dan
+  timeframe yang tampil plus aset pembanding yang ditambahkan. Serah-terima: candle di file menang, Redis hanya mengisi
+  candle sesudah candle terbaru di file. Perubahan candle yang sudah ada (harga dan volume; W dan M dihitung ulang dari
+  sesi harian) digambar di tempat; candle baru membangun ulang halaman di tempat dengan zoom dan posisi yang sama, dan
+  ditunda selama pengguna menekan mouse, mengetik, menggambar atau membuka dialog. Indikator harga, Statistics (termasuk
+  Relative performance lawan IHSG) dan garis aset pembanding mengikuti paling cepat tiap 3 detik saat halaman diam.
+  Broker, Bandar, indikator Flow, Flow Timeline dan Events tidak bergerak (sesuai D-2). Tanda di grafik berbahasa Inggris
+  seperti seluruh Terminal: "Live · 10 min delay · updated HH:MM:SS WIB"; saat aliran terputus "Live data paused · last
+  update …", lalu sambung lagi dengan isi penuh. Diukur dengan `verification/terminal_api/terminal_look/live_check.mjs`
+  (data nyata BBRI/IHSG di scratchpad, bukan di Git; D, W, 15M): perubahan di tempat 1,1-1,3 ms (batas tampilan 100 ms),
+  bangun ulang untuk candle baru 41-54 ms (batas ganti periode 250 ms), tanpa long task saat mengikuti; `look_check11.mjs`
+  lolos. Batas yang diketahui: indikator khusus harian di grafik intraday tetap memakai sesi yang tersimpan.
+- Berikutnya: 1.3 peran database baca-saja, 1.1 uji jam bursa 2026-12-11 (1:1 dengan TradingView, kapasitas, laporan cek
+  harian pertama dengan data nyata), 1.7 Railway, 1.9 deploy beta dengan konfirmasi user.
 
 **Status:** kode di branch, belum di-deploy; menunggu UD188 dan UD189.
 

@@ -21114,6 +21114,52 @@
    "author_test": "apps/edge-bff/tests/test_live_prices.py (11); route walks test_route_table, test_two_users_every_route, test_terminal_access pass",
    "recheck_action": "",
    "evidence": "EXEC.md EXEC-IDX-REDIS-PILOT 1.4"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-IDX-REDIS-PILOT",
+   "runs_on": "branch",
+   "status": "to_check",
+   "from": "feature",
+   "area": "Fitur: harga live IDX (EXEC-IDX-REDIS-PILOT)",
+   "errors": [],
+   "recheck_action": "",
+   "key": "feature/terminal-live-candles",
+   "finding_id": "TERMINAL-LIVE-CANDLES",
+   "title": "Terminal: live candles from Redis (last candle, volume, price indicators, Statistics, compare lines; lab on the beta)",
+   "finding": "Check the Terminal's live candles on the beta (owner '*'): the page opens one stream for the shown ticker and timeframe plus the added compare assets and nothing else; storage wins (a live bar at or before the newest stored candle is ignored, only later candles are filled); a change of an existing candle (price and volume) is drawn in place, on D, W and M (W and M re-aggregated from the daily sessions: open of the first, highest high, lowest low, close of the last, summed volume) and on 5M, 15M, 1H and 4H; a new candle rebuilds the page in place with the same zoom and right-edge distance (scrolled back: the same candles stay in view), held while a mouse button is down, a field is edited, a drawing tool is armed or a dialog or menu is open, at most one per 15 s; price indicators, Statistics (Relative performance against IHSG included) and the compare lines follow at most every 3 s when the page is idle; Broker, Bandar, Flow indicators, Flow Timeline and Events do not move; the badge reads 'Live · 10 min delay · updated HH:MM:SS WIB' and 'Live data paused · last update ...' while the stream is away, then a full snapshot again; the budgets of PAGE_PERFORMANCE.md (in place <= 100 ms, rebuild <= 250 ms, no long task while following); the screen equals TradingView 1:1 (10 minutes late) in market hours; a daily-only indicator on an intraday chart stays on the stored sessions (known).",
+   "fix_commits": [
+    "d6a6d6b4"
+   ],
+   "fix_note": "apps/edge-bff/terminal/src/data/liveFeed.ts, liveCandles.ts, live.ts; src/app/liveBar.ts, main.ts (liveRebuild), stats.ts, indicators.ts, assets.ts, flow.ts, chart.ts, drawings.ts",
+   "author_test": "tests/data/live_candles.test.ts (20); Terminal suite 1,315 pass; verification/terminal_api/terminal_look/live_check.mjs on real BBRI/IHSG rows (scratchpad, not in Git): D, W, 15M PASS, in place 1.1-1.3 ms, rebuild 41-54 ms; look_check11.mjs PASS",
+   "evidence": "EXEC.md EXEC-IDX-REDIS-PILOT 1.5"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-IDX-REDIS-PILOT",
+   "runs_on": "branch",
+   "status": "to_check",
+   "from": "feature",
+   "area": "Fitur: harga live IDX (EXEC-IDX-REDIS-PILOT)",
+   "errors": [],
+   "recheck_action": "",
+   "key": "feature/idx-redis-daily-check",
+   "finding_id": "IDX-REDIS-DAILY-CHECK",
+   "title": "IDX Redis daily check: the session's closed Redis bars against the database, differences to Telegram",
+   "finding": "Check the daily check at IDX_CHECK_AT (20:30 WIB): it compares the session's closed Redis bars of the whole scope with price_stock_idx_intraday (5m, 15m, 1h, 4h) and Price_Stock_Indonesia_IDX (D, by source_bar_time), read-only on both sides; per timeframe the counts of tickers, database bars, closed Redis bars, matching bars and the four differences (differing at relative 1e-9, missing_in_redis, missing_in_postgres, not_closed) with the 25 largest items; a day without daily rows is skipped; a session with a difference or a failed check reaches Telegram once (idx-redis-check-YYYY-MM-DD), a clean one sends nothing; --daily-check --send sends every report (idx-redis-check-manual-YYYY-MM-DD-HHMM); telegram-monitor refuses any other shape (parse_redis_check).",
+   "fix_commits": [
+    "7adda574"
+   ],
+   "fix_note": "apps/idx-redis-worker/idx_redis_worker.py (daily check), apps/telegram-monitor/telegram_monitor.py (IDX_Redis_Check)",
+   "author_test": "apps/idx-redis-worker/test_idx_redis_worker.py (53), apps/telegram-monitor/test_telegram_monitor.py (53); the two queries measured with EXPLAIN ANALYZE on dev (414 ms 5m, 0.35 ms D); a run on real market data after the 2026-12-11 session is still to come",
+   "evidence": "EXEC.md EXEC-IDX-REDIS-PILOT 1.6; apps/idx-redis-worker/README.md"
   }
  ]
 }
