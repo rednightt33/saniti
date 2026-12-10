@@ -19568,7 +19568,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-TERMINAL-INV-UI",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "key": "feature/ud166-ud171",
    "status": "to_check",
    "from": "feature",
@@ -19600,7 +19600,7 @@
     "9d09ce5c"
    ],
    "fix_note": "boxPlace.ts capAt: the chart area foot instead of the price pane",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/data/box_place.test.ts; look_check11 PASS",
    "status": "waiting",
    "open_row": "",
@@ -19622,7 +19622,7 @@
     "7c2bf5a4",
     "eb83b8e8"
    ],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "key": "feature/multi-timeframe-data",
    "status": "to_check",
    "from": "feature",
@@ -19646,7 +19646,7 @@
     "6d797ade",
     "9172e930"
    ],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "key": "feature/multi-timeframe-backtest",
    "status": "to_check",
    "from": "feature",
@@ -19671,7 +19671,7 @@
     "a6638715",
     "eb83b8e8"
    ],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "key": "feature/multi-timeframe-screener",
    "status": "to_check",
    "from": "feature",
@@ -19694,7 +19694,7 @@
    "fix_commits": [
     "5b25ab5d"
    ],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "key": "feature/multi-timeframe-plan-limit",
    "status": "to_check",
    "from": "feature",
@@ -19717,7 +19717,7 @@
    "fix_commits": [
     "1df06cbb"
    ],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "key": "errors/M587",
    "status": "waiting",
    "from": "fix",
@@ -19744,7 +19744,7 @@
     "2eda9171",
     "e8357c52"
    ],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "key": "feature/multi-timeframe-pages",
    "status": "to_check",
    "from": "feature",
@@ -19767,7 +19767,7 @@
    "fix_commits": [
     "2eda9171"
    ],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "key": "errors/M629",
    "status": "waiting",
    "from": "fix",
@@ -19792,7 +19792,7 @@
    "fix_commits": [
     "c7817920"
    ],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "key": "errors/M630",
    "status": "waiting",
    "from": "fix",
@@ -19817,7 +19817,7 @@
    "fix_commits": [
     "5013b52c"
    ],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "key": "errors/M632",
    "status": "waiting",
    "from": "fix",
@@ -19842,7 +19842,7 @@
    "fix_commits": [
     "ff92b2f5"
    ],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "key": "feature/multi-timeframe-verification",
    "status": "to_check",
    "from": "feature",

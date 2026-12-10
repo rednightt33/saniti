@@ -20172,7 +20172,13 @@ deploy ditanyakan terpisah dengan konteks (F6).
   - Langkah 3 (go user 2026-12-10: "ok boleh, lanjut langkah 3", ditanyakan dengan konteks: migrasi 20261207_051 dan
     20261210_050 di Postgres dev (baris tambahan saja, tidak ada paket yang memegangnya), lalu `main` fast-forward
     `ddce4204` ke ujung branch: edge-bff beta dan screener-worker ter-deploy, `live` tidak dipindah; rollback edge-bff
-    `d3ad86f1`).
+    `d3ad86f1`). Selesai 2026-12-10 (RAILWAY_CHANGELOG "The beta on `893dcd9e`"; DATABASE_CHANGELOG): migrasi DRYRUN
+    `45e44d34`, APPLY `7852a82b`; `main` → `893dcd9e`, edge-bff `5dc6e52c` dan screener-worker `9c2542c3` SUCCESS. Golden
+    harian beta identik. e2e intraday (`verification/multi_timeframe/beta_check.py`): Backtest empat timeframe, determinisme,
+    Monte Carlo, portofolio 15m dan penolakan kondisi lebih halus lulus; Screener empat timeframe, campuran 1h + harian dan
+    pratinjau 1h lulus. Memori screener-worker dengan file nyata (UD177/UD178): satu frame 57-59 MB, paling banyak tiga
+    disimpan, layanan 1,55 → 1,82 GB (batas 2,75 GB).
+  - Sisa F6: cek halaman oleh admin di beta (milik user); promosi ke live hanya atas permintaan user.
 
 ## EXEC-TERMINAL-INV-UI — Broker Inventory yang mewakili pergerakan harga, toggle Price/Return, broker di dialog, kotak Loaders/Inventory (permintaan user 2026-12-06/07)
 

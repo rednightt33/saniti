@@ -51,13 +51,13 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Fitur: Leaderboard, halaman (Flow, Participants, Nego + Cash; beta saja) | `feature/leaderboard-page` | Leaderboard page: 20 panels over three tabs with expand windows, the sp-net/sp-cons windows as approved, b4/b5 windows, beta only | `c4fcd05b`, `113433d9`, `92d8ac92`, `b752dcac`, `2a0acd73` | beta |
 | Fitur: pemilih broker bersama Broker P&L dan Leaderboard (UD162) | `feature/ud162-broker-picker` | Broker: All \| Chosen on Broker P&L and the Leaderboard with one shared picker (revision 3): Domestic and Foreign per broker, a press on the code or name picks both, class chips with their own switches (Broker P&L), Selection card, Apply; Investor type All \| Domestic \| Foreign (Broker P&L) and Foreign \| Domestic (Leaderboard), greyed while Chosen; the Leaderboard group of brokers each with its own investor types (mix key); the meta broker_profile; MAX_BROKERS 240 | `08ce031a`, `179bfb22`, `95d06b87`, `aeacf11c` | beta |
 | Fitur: pemilih broker, kelas di Leaderboard dan tombol abu-abu (UD165) | `feature/ud165-picker` | The Leaderboard Chosen box has the class row (a class with its investor types; the toolbar Broker class back to All meanwhile); the Broker P&L picker greys a Domestic or Foreign switch without data in the period (the meta period_sides) | `7ea5a64e`, `05c484fc` | beta |
-| Fitur: daftar kode broker bernama, A pudar, kotak pas, label Y, label zoom (UD166-UD171) | `feature/ud166-ud171` | Terminal broker code lists with names, class dots and the chosen first (UD166); the faded A that gives a kept broker back to Auto-pick (UD170); boxes as tall as their rows to the chart area (UD171); Leaderboard Y value chip (UD167), stuck toolbar band (UD168), zoomed scatter labels (UD169); Broker P&L depth labels on faint dots (UD169) | `9d09ce5c` | branch |
-| Fitur: Backtest dan Screener intraday (EXEC-MULTI-TIMEFRAME) | `feature/multi-timeframe-data` | Intraday data for the Backtest and the Screener: the publisher's intraday-{tf} cross-sectional files and terminal-api /state intraday | `cb827f13`, `f8313907`, `7c2bf5a4`, `eb83b8e8` | branch |
-| Fitur: Backtest dan Screener intraday (EXEC-MULTI-TIMEFRAME) | `feature/multi-timeframe-backtest` | The Backtest on intraday bars (5m, 15m, 1h, 4h): as-of alignment, 2A, per-bar statistics, trials per timeframe | `6d797ade`, `9172e930` | branch |
-| Fitur: Backtest dan Screener intraday (EXEC-MULTI-TIMEFRAME) | `feature/multi-timeframe-screener` | The Screener on intraday bars (5m, 15m, 1h, 4h): a base timeframe, per-condition timeframes, the worker's intraday frames held on demand | `c2b4deef`, `a6638715`, `eb83b8e8` | branch |
-| Fitur: Backtest dan Screener intraday (EXEC-MULTI-TIMEFRAME) | `feature/multi-timeframe-plan-limit` | A plan's limit on the different timeframes one Screener screen or one Backtest combines (UD179 B, UD180 A: daily counts, one limit per product) | `5b25ab5d` | branch |
-| Fitur: Backtest dan Screener intraday (EXEC-MULTI-TIMEFRAME) | `feature/multi-timeframe-pages` | The Screener and Backtest pages offer only the timeframes the principal's worker accepts and choose them within the plan's cap (F4) | `2333be61`, `2eda9171`, `e8357c52` | branch |
-| Fitur: Backtest dan Screener intraday (EXEC-MULTI-TIMEFRAME) | `feature/multi-timeframe-verification` | The real-data checks of F5: daily golden tests (Backtest, Screener) and the intraday look-ahead check on real bars | `ff92b2f5` | branch |
+| Fitur: daftar kode broker bernama, A pudar, kotak pas, label Y, label zoom (UD166-UD171) | `feature/ud166-ud171` | Terminal broker code lists with names, class dots and the chosen first (UD166); the faded A that gives a kept broker back to Auto-pick (UD170); boxes as tall as their rows to the chart area (UD171); Leaderboard Y value chip (UD167), stuck toolbar band (UD168), zoomed scatter labels (UD169); Broker P&L depth labels on faint dots (UD169) | `9d09ce5c` | beta |
+| Fitur: Backtest dan Screener intraday (EXEC-MULTI-TIMEFRAME) | `feature/multi-timeframe-data` | Intraday data for the Backtest and the Screener: the publisher's intraday-{tf} cross-sectional files and terminal-api /state intraday | `cb827f13`, `f8313907`, `7c2bf5a4`, `eb83b8e8` | beta |
+| Fitur: Backtest dan Screener intraday (EXEC-MULTI-TIMEFRAME) | `feature/multi-timeframe-backtest` | The Backtest on intraday bars (5m, 15m, 1h, 4h): as-of alignment, 2A, per-bar statistics, trials per timeframe | `6d797ade`, `9172e930` | beta |
+| Fitur: Backtest dan Screener intraday (EXEC-MULTI-TIMEFRAME) | `feature/multi-timeframe-screener` | The Screener on intraday bars (5m, 15m, 1h, 4h): a base timeframe, per-condition timeframes, the worker's intraday frames held on demand | `c2b4deef`, `a6638715`, `eb83b8e8` | beta |
+| Fitur: Backtest dan Screener intraday (EXEC-MULTI-TIMEFRAME) | `feature/multi-timeframe-plan-limit` | A plan's limit on the different timeframes one Screener screen or one Backtest combines (UD179 B, UD180 A: daily counts, one limit per product) | `5b25ab5d` | beta |
+| Fitur: Backtest dan Screener intraday (EXEC-MULTI-TIMEFRAME) | `feature/multi-timeframe-pages` | The Screener and Backtest pages offer only the timeframes the principal's worker accepts and choose them within the plan's cap (F4) | `2333be61`, `2eda9171`, `e8357c52` | beta |
+| Fitur: Backtest dan Screener intraday (EXEC-MULTI-TIMEFRAME) | `feature/multi-timeframe-verification` | The real-data checks of F5: daily golden tests (Backtest, Screener) and the intraday look-ahead check on real bars | `ff92b2f5` | beta |
 
 ## Menunggu uji ulang: 406 item
 
@@ -129,11 +129,11 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Broker P&L: tabel sesi di jendela saham | EXEC-BROKER-PNL | 1 | 0 | 1 | 0 | 0 | 0 |
 | Image worker: modul yang dimuat ikut tersalin | EXEC-BROKER-PNL | 1 | 0 | 1 | 0 | 0 | 0 |
 | Leaderboard: lebar kolom tabel | EXEC-LEADERBOARD | 1 | 0 | 1 | 0 | 0 | 0 |
-| Terminal: tinggi kotak | EXEC-TERMINAL-INV-UI | 1 | 0 | 0 | 1 | 0 | 0 |
-| Tes edge-bff yang tidak stabil (ERRORS M587) | EXEC-MU-ACCOUNTS | 1 | 0 | 0 | 1 | 0 | 0 |
-| Screener: catatan di atas tabel hasil | EXEC-MULTI-TIMEFRAME | 1 | 0 | 0 | 1 | 0 | 0 |
-| Backtest: pita out-of-sample di grafik Equity | EXEC-MULTI-TIMEFRAME | 1 | 0 | 0 | 1 | 0 | 0 |
-| Screener dan Backtest: kata 'session' pada kondisi intraday | EXEC-MULTI-TIMEFRAME | 1 | 0 | 0 | 1 | 0 | 0 |
+| Terminal: tinggi kotak | EXEC-TERMINAL-INV-UI | 1 | 0 | 1 | 0 | 0 | 0 |
+| Tes edge-bff yang tidak stabil (ERRORS M587) | EXEC-MU-ACCOUNTS | 1 | 0 | 1 | 0 | 0 | 0 |
+| Screener: catatan di atas tabel hasil | EXEC-MULTI-TIMEFRAME | 1 | 0 | 1 | 0 | 0 | 0 |
+| Backtest: pita out-of-sample di grafik Equity | EXEC-MULTI-TIMEFRAME | 1 | 0 | 1 | 0 | 0 | 0 |
+| Screener dan Backtest: kata 'session' pada kondisi intraday | EXEC-MULTI-TIMEFRAME | 1 | 0 | 1 | 0 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -860,31 +860,31 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M628` | Terminal Loaders box opened with its last row cut while the price pane was short | `9d09ce5c` | branch | M628 | 0 |
+| `errors/M628` | Terminal Loaders box opened with its last row cut while the price pane was short | `9d09ce5c` | beta | M628 | 0 |
 
 ### Tes edge-bff yang tidak stabil (ERRORS M587) (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M587` | The admin step-up test accepted a reused code when a 30-second TOTP step passed between the use and the reuse | `1df06cbb` | branch | M587 | 0 |
+| `errors/M587` | The admin step-up test accepted a reused code when a 30-second TOTP step passed between the use and the reuse | `1df06cbb` | beta | M587 | 0 |
 
 ### Screener: catatan di atas tabel hasil (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M629` | A note above the Screener's rows was drawn under the table on a wide screen | `2eda9171` | branch | M629 | 0 |
+| `errors/M629` | A note above the Screener's rows was drawn under the table on a wide screen | `2eda9171` | beta | M629 | 0 |
 
 ### Backtest: pita out-of-sample di grafik Equity (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M630` | The out-of-sample band of the equity chart is drawn as stripes on a run of fewer bars than the chart is wide | `c7817920` | branch | M630 | 0 |
+| `errors/M630` | The out-of-sample band of the equity chart is drawn as stripes on a run of fewer bars than the chart is wide | `c7817920` | beta | M630 | 0 |
 
 ### Screener dan Backtest: kata 'session' pada kondisi intraday (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M632` | A condition on an intraday timeframe still counted its window and an event's age in sessions on the Screener and Backtest pages | `5013b52c` | branch | M632 | 0 |
+| `errors/M632` | A condition on an intraday timeframe still counted its window and an event's age in sessions on the Screener and Backtest pages | `5013b52c` | beta | M632 | 0 |
 
 ## Hitungan per status
 

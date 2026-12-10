@@ -8944,7 +8944,7 @@ in its staleness check.
 - **Status:** open, waiting for the user (UD184).
 - **Lesson:** a mask over printed output is not a guard; a secret is never printed in the first place.
 
-### M632 — Screener and Backtest pages: a condition on an intraday timeframe still counted its window and an event's age in "sessions" (2026-12-10; fixed in `5013b52c`, on the branch; tested by its author only)
+### M632 — Screener and Backtest pages: a condition on an intraday timeframe still counted its window and an event's age in "sessions" (2026-12-10; fixed in `5013b52c`, on the beta; tested by its author only)
 
 - **Symptom:** found by the agent while building the static intraday copies of the two pages the user asked for before
   the EXEC-MULTI-TIMEFRAME F6 step 3 deploy: on a 1h screen the Screener showed "within 20 sessions", "19 sessions ago",
@@ -8974,7 +8974,7 @@ in its staleness check.
   four indicators, more than 100, name no session on 1h while more than 5 and 20 do on daily; screenWords; chartSpan);
   tsc on both pages; Screener page tests 1,087 passed, Backtest 131 passed; the two static copies opened from file://
   with no console error and no "session" word in their text.
-- **Status:** FIXED in `5013b52c`, on the branch (the beta with EXEC-MULTI-TIMEFRAME F6 step 3; intraday is lab, the
+- **Status:** FIXED in `5013b52c`, on the beta since 2026-12-10 (EXEC-MULTI-TIMEFRAME F6 step 3, `893dcd9e`; intraday is lab, the
   admin only); tested by its author only (RECHECK `errors/M632`).
 - **Lesson:** when a unit of a value changes (days to bars), every text that names that unit is found from what the page
   shows (a sweep of the rendered texts over the catalog), not from the fields that were changed.
@@ -9005,7 +9005,7 @@ in its staleness check.
 - **Lesson:** a page changed for more data is timed at that size against the budget before it is called done, and the
   same timing on the old data tells a new cost from an old one.
 
-### M630 — Backtest results: the out-of-sample band of the equity chart is drawn as stripes on a run of fewer bars than the chart is wide (2026-12-10; fixed in `c7817920`, on the branch; tested by its author only)
+### M630 — Backtest results: the out-of-sample band of the equity chart is drawn as stripes on a run of fewer bars than the chart is wide (2026-12-10; fixed in `c7817920`, on the beta; tested by its author only)
 
 - **Symptom:** found by the agent in the EXEC-MULTI-TIMEFRAME F4c screenshots (the smoke build, 1440 px): on a 1h run
   of 720 bars the out-of-sample shading of "Equity vs benchmark" is a row of thin vertical stripes instead of a solid
@@ -9027,11 +9027,11 @@ in its staleness check.
   the stepped area leaves 0 at all three (screenshots and counts in the session's scratchpad `f6/band`). tsc, vitest
   (131 passed) and the page smoke passed. The page's visual test (`tests/visual`) compares against the user's design
   file, which is not in the repository, so it was not run; no reference image is stored to update.
-- **Status:** FIXED in `c7817920`, on the branch (the beta with EXEC-MULTI-TIMEFRAME F6 step 3; the live site at a later
+- **Status:** FIXED in `c7817920`, on the beta since 2026-12-10 (EXEC-MULTI-TIMEFRAME F6 step 3, `893dcd9e`; the live site at a later
   promotion of the Backtest page); tested by its author only (RECHECK `errors/M630`).
 - **Lesson:** a chart is looked at with fewer bars than its width as well as with the default period.
 
-### M629 — A note above the Screener's rows was drawn under the table on a wide screen: a failed run's message and Retry were never seen (2026-12-10; fixed in `2eda9171`, on the branch; tested by its author only)
+### M629 — A note above the Screener's rows was drawn under the table on a wide screen: a failed run's message and Retry were never seen (2026-12-10; fixed in `2eda9171`, on the beta; tested by its author only)
 
 - **Symptom:** found by the agent in the EXEC-MULTI-TIMEFRAME F4b screenshots (Chromium smoke build, 1440 px): after a
   503 `SCREENER_NOT_READY` the results showed the universe's rows and no "being prepared" note, although the note was in
@@ -9048,11 +9048,11 @@ in its staleness check.
   it. The Chromium smoke `apps/edge-bff/screener/tests/smoke/f4_timeframes.mjs` parts 4 and 5 check that the note is
   seen (the box drawn at its middle is the note), for "being prepared" and for a refused run; both failed without the
   box and pass with it. The smoke runs in CI (`backtest-page-smoke.yml`, step "Screener timeframe smoke").
-- **Status:** FIXED on the branch (`2eda9171`), not deployed; tested by its author only.
+- **Status:** FIXED (`2eda9171`), on the beta since 2026-12-10 (EXEC-MULTI-TIMEFRAME F6 step 3, `893dcd9e`); tested by its author only.
 - **Lesson:** a status or error shown in a laid-out area is checked as seen (what is drawn at its place), not only as
   present in the DOM: a page test in jsdom and an `innerText` match both passed while nobody could see the note.
 
-### M628 — Terminal Loaders box opened with its last row cut while the price pane was short (2026-12-09; fixed in `9d09ce5c`, on the branch; tested by its author only)
+### M628 — Terminal Loaders box opened with its last row cut while the price pane was short (2026-12-09; fixed in `9d09ce5c`, on the beta; tested by its author only)
 
 - **Symptom:** the user (2026-12-09, SS): the Loaders box shows 2 of its 3 sellers and a scroll bar on opening ("loaders
   belum auto fit").
@@ -9063,7 +9063,7 @@ in its staleness check.
 - **Solution (UD171):** the cap is the chart area's foot (`H - BOX_M - y`): the box floats over the lower panes when the
   price pane is shorter than its rows and scrolls only when the chart area has no room. `tests/data/box_place.test.ts`
   (the chart-area cap; a box taller than the pane's room takes its whole height); the Terminal look check passes.
-- **Status:** FIXED on the branch (`9d09ce5c`), not deployed; tested by its author only.
+- **Status:** FIXED (`9d09ce5c`), on the beta since 2026-12-10 (with EXEC-MULTI-TIMEFRAME F6 step 3, `893dcd9e`); tested by its author only.
 
 ### M627 — The Broker P&L beta check read a refusal's code from `reason`, which holds the sentence for the person since 2026-12-07 (2026-12-08; fixed in the records commit of the 2026-12-08 deploy)
 
@@ -9768,7 +9768,7 @@ in its staleness check.
   3 px off a Momentum dot, nine wheel steps) shows no fade and no hint after the zoom; tested by its author only (`RECHECK.md`).
 - **Lesson:** a redraw that replaces the hovered element must also undo what its hover set outside the redrawn part.
 
-### M587 — Backend tests red on `d4bb224e` from two unstable edge-bff tests (2026-12-01; the step-up test fixed in `1df06cbb`, on the branch, tested by its author only; the locked-dialog test open)
+### M587 — Backend tests red on `d4bb224e` from two unstable edge-bff tests (2026-12-01; the step-up test fixed in `1df06cbb`, on the beta, tested by its author only; the locked-dialog test open)
 
 - **Symptom:** the edge-bff job of Backend tests failed on `d4bb224e` twice with a different test each run:
   `tests/test_live_terminal_locked.py::test_a_visitor_sees_no_closed_data_as_empty_and_reads_the_history_window` (the shell's
@@ -9794,7 +9794,7 @@ in its staleness check.
   `test_admin_page.py`. The other code uses expect any current code accepted on a fresh enrolment and do not depend on the
   step. Tests: the reproduction above passes with the fix; `test_admin.py` 10/10 (local Postgres 16); the browser test of
   `test_admin_page.py` was skipped locally (the admin page is not built in this container), CI runs it.
-- **Status:** the step-up test FIXED in `1df06cbb`, on the branch, tested by its author only (`RECHECK.md`); the
+- **Status:** the step-up test FIXED in `1df06cbb`, on the beta since 2026-12-10 (`893dcd9e`), tested by its author only (`RECHECK.md`); the
   locked-dialog test OPEN; owner: the agent (PLAN.md "Unstable edge-bff tests").
 - **Lesson:** a test built on the clock needs the clock pinned or the boundary avoided; a red run on files a deploy did not
   touch is first rerun and then recorded, not ignored.

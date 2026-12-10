@@ -1,5 +1,45 @@
 # Railway changelog
 
+## 2026-12-10 — The beta on `893dcd9e`: EXEC-MULTI-TIMEFRAME F6 step 3 (the intraday Screener and Backtest, lab, the admin only; M628-M632 fixes); migrations 20261207_051 and 20261210_050; the live site unchanged on `37ef9a05`
+
+- **The user's words (2026-12-10):** "ok boleh, lanjut langkah 3", to "Boleh saya jalankan dua migrasi itu di Postgres dev,
+  lalu fast-forward `main` ke ujung branch ini supaya edge-bff (beta) dan screener-worker ter-deploy?" (asked with
+  context: rows added only, held by no plan; `live` not moved; rollback named).
+- **Before:** no deployment waiting or building; no user run (`edge_jobs` 0, `orc_turns` 0, 0 statements; Postgres 0.14
+  GB, 09:39 UTC); CI of `81990ad6` (the code; the later commits are records) green, 18 check runs.
+- **Order:**
+  1. **Dev Postgres:** migrations `20261207_051` and `20261210_050` (DRYRUN `45e44d34`, APPLY `7852a82b`;
+     DATABASE_CHANGELOG 2026-12-10). Both sites' `/ready` 200 after it.
+  2. **`main` `ddce4204` → `893dcd9e`** 09:40:43 UTC (fast-forward, 43 commits): **`edge-bff` `5dc6e52c`** SUCCESS and
+     **`screener-worker` `9c2542c3`** SUCCESS (the code of step 2's upload; start 09:41:02, `screener_registry`
+     `c96db9eba6acf245`; again the broker days in two refreshes, 37 then 23, the container having no disk cache); every
+     other service SKIPPED (their watch paths untouched). The beta's `/version` names `893dcd9e`, `/ready` 200.
+- **Checks:**
+  - The beta golden (daily, the admin): Backtest byte-identical to step 2's "after" (flow 48 trades, point-in-time 3,
+    preview BBRI 184); Screener the 27 files byte-identical.
+  - The intraday end to end (`verification/multi_timeframe/beta_check.py`, the admin, read-only but for the owner's
+    trials): the Backtest catalog lists 5m, 15m, 1h and 4h (bars a year 15991, 5649, 1765, 504); a single-stock run (BBRI)
+    on each FINISHED in 3.5-4.7 s (61, 72, 69 and 62 trades) with its timeframe and bars a year, every trade time an
+    exchange-clock key; the 1h run twice the same result; with 1,000 Monte Carlo paths FINISHED; a 15m portfolio of BBRI,
+    BBCA and TLKM FINISHED (243 trades, 6.1 s); a 1h condition on a 4h run refused 422. The Screener catalog lists the
+    four (lab, 1,500 bars each, through 2026-12-09); the first preset (52-week breakout) answered 200 on each, the first
+    screen of a timeframe building its frame in 3.1-5.3 s (no 503 met); a 1h screen with a daily condition 200; a preview
+    on 1h 200 with 260 exchange-clock bars. (The first run of the check sent a condition id the grammar refuses,
+    `mtf-daily`; the check's mistake, fixed to `mtfd` and rerun.)
+  - screener-worker memory (UD177/UD178, the real files): a frame holds 56.7-59.3 MB (908 stocks, 1.29-1.35 million bars);
+    at most three are held (the 5m frame released when the 4h one loaded); the service's memory 1.55 GB before the
+    intraday screens and 1.82 GB after them (limit 2.75 GB). A sample of 2.63 GB at 09:41:30 falls in the switch from the
+    old container to the new one (suspected: both counted; Railway's metrics query gives the service, not the
+    deployment).
+  - `verification/edge_multiuser/live_smoke/http_smoke.py` on both sites: the live site as before (15 beta-only routes
+    404, 51 gated 401, the lab builds' worker and probe files 404, registration closed); the beta's lab build files 404
+    and 51 gated 401; its 17 beta-only routes answer 401 where the script expects the live site's 404 (they exist on the
+    beta and need a session).
+- **The live site:** unchanged on `37ef9a05`, `/ready` 200; it shares the two workers (step 2) and the database rows
+  (read by no code of its own).
+- **Rollback:** edge-bff redeploy `d3ad86f1` (`ddce4204`); screener-worker `3e30c373`; backtest-worker `3475ff0f`; the
+  migrations stay (expand only, no plan holds them).
+
 ## 2026-12-10 — EXEC-MULTI-TIMEFRAME F6 step 2: backtest-worker and screener-worker uploaded from `81990ad6`; the beta's edge-bff and the live site unchanged
 
 - **The user's words (2026-12-10):** "ok boleh, lanjut langkah 2", to "Boleh saya upload backtest-worker dan
