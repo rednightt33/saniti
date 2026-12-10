@@ -19898,6 +19898,11 @@ mendatar). Uji 1:1: 4.000 candle `closed` di Redis dibandingkan dengan riwayat 1
 transaksi (TradingView juga tidak punya candle itu). Cacat yang ditemukan dan diperbaiki: sambung-ulang menimpa
 `closed_at_ms` (commit `dcfb19ff`).
 
+**Kecepatan 2026-12-10** (user: "Seberapa cepat dari trading view done written on redis?"): BTCUSDT 2 menit bersama aliran
+transaksi Binance: TradingView mengirim 101 update (satu tiap ±0,8 s) untuk 6.694 transaksi Binance; update tiba ±0,7 s
+(median, p90 1,1 s) sesudah transaksi Binance terbaru di harga itu (batas bawah); diterima → tertulis di Redis 0,74 ms
+(median, p90 1,3 ms, Redis lokal).
+
 **Jalur tampilan (permintaan user 2026-12-10: "siapkan jalur bagaimana data harga yang di-ready secara real time ini
 nantinya bisa terdisplay di data baik di live dan di main. Disiapkan dulu saja jalurnya").** Usulan, belum dibangun
 (UD174): worker → Redis (jaringan privat, tanpa domain publik) → terminal-api (pemilik akses data: rute baca candle

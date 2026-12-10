@@ -84,6 +84,12 @@ writes a second, no bar dropped; TradingView closed a socket 8 times (all in the
 2.5 s, and memory rose about 1-2 MB per reconnect. The 4,000 closed bars equal TradingView's 15m history read afterwards
 (0 differ, 0 missing); a gap in Redis is a 15 minutes without trades (TradingView has no bar either).
 
+Latency 2026-12-10 (2 minutes of BINANCE:BTCUSDT beside Binance's own trade stream): TradingView sent 101 pushes
+(one every 0.8 s at the median, p90 1.6 s) while Binance made 6,694 trades; a push arrived about 0.7 s (median, p90
+1.1 s) after the newest Binance trade at its close price (a lower bound: the push may reflect an older trade at that
+price); receive to Redis written took 0.74 ms (median, p90 1.3 ms, local Redis). Binance's own stream arrived 78 ms after
+its trade time here, so the clocks agree to well under 0.1 s.
+
 ## Known limits
 
 - Anonymous access (`unauthorized_user_token`, the same as the price crons): IDX data arrives 600 s late
