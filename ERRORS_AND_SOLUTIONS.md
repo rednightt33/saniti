@@ -8923,6 +8923,27 @@ in its staleness check.
   pointer test ran; moved by the line diff (+1) in the next commit. The pointer test is the last step before a commit
   that touches a cited file, after every edit.
 
+### M633 — A masking filter that failed printed part of the value of `BROKER_PNL_WORKER_KEY` to the session's tool output (2026-12-10; open: rotation asked, UD184)
+
+- **Symptom:** found by the agent itself during EXEC-MULTI-TIMEFRAME F6 step 1 (the beta golden checks): it listed
+  edge-bff's variables with the Railway CLI and piped them through a `sed` expression meant to hide every value; the
+  expression did not match one line, so part of the value of `BROKER_PNL_WORKER_KEY` was printed. The value went to the
+  session's tool output only (its transcript), not to a file of the repository, Git, a checker journal or a message.
+- **Verified root cause:** the agent read a secret with a command that prints all of a service's variables and relied on
+  a filter to hide them, instead of the helper that reads named variables into memory and prints nothing
+  (`scripts/railway_cli.py` `variables`, used since then for every read of the session). **Class:** the same as M574:
+  reading a secret by a command that prints values, whatever filter follows it (any service, any variable).
+- **Exposure:** `BROKER_PNL_WORKER_KEY` is defined on broker-pnl-worker and referenced only by `edge-bff` (the beta)
+  (`scripts/railway_reference_consumers.py`, 2026-12-10); broker-pnl-worker has no public or custom domain (Railway API
+  `domains`, 2026-12-10) and edge-bff reaches it at a `railway.internal` address (`.railway/railway.ts:259`), so the key
+  cannot be used from outside the project's private network.
+- **Solution (proposed):** rotate the key with the user's approval: a new value on broker-pnl-worker, then redeploys of
+  broker-pnl-worker (CLI upload, README "Deploy") and edge-bff (AGENTS.md "Security"; both are deploys and wait for the
+  user's confirmation). The helper rule of M574 holds: a secret is read only through `railway_cli.variables` (in memory,
+  never printed); a printed listing filtered by a mask is never used.
+- **Status:** open, waiting for the user (UD184).
+- **Lesson:** a mask over printed output is not a guard; a secret is never printed in the first place.
+
 ### M632 — Screener and Backtest pages: a condition on an intraday timeframe still counted its window and an event's age in "sessions" (2026-12-10; fixed in `5013b52c`, on the branch; tested by its author only)
 
 - **Symptom:** found by the agent while building the static intraday copies of the two pages the user asked for before
