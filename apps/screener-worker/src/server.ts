@@ -24,13 +24,20 @@
    Answers are written once the request body is read to its end (the connection stays usable for edge-bff's pool); a
    caller that leaves before its answer cancels its work (8.11). Logs: one `http` line per request and one `run`,
    `preview` or `counts` line that explains it (6.16): stages with tickers in and out and ms, conditions with their
-   source and the tickers evaluated, pruned, cache hits, queue, busy and total ms, payload bytes. */
+   source and the tickers evaluated, pruned, cache hits, queue, busy and total ms, payload bytes.
+   EXEC-MULTI-TIMEFRAME F3 (the user's go 2026-12-07): the publication's intraday files (`intraday-{tf}`, its xsection
+   index) are the timeframes a definition may name (catalog.timeframes, ValidateContext.timeframes). A run, preview or
+   counts request that reads one holds its frame (frames.ts FrameStore: loaded on its first use, at most three kept,
+   UD177, UD178 A) from after the cache lookup to its thread's answer; the result and counts keys and the answer's
+   versions.timeframe_data name the files it read. A frame still loading after FRAME_WAIT_MS answers 503
+   SCREENER_NOT_READY with Retry-After. A frame is built on a builder thread behind the refresh's own build
+   (BuilderLock). */
 import '@edge-lab';                         // the lab formulas' one registration point (loader/resolve.mjs, 3f TR-2)
 import crypto from 'node:crypto';
 import http from 'node:http';
 import zlib from 'node:zlib';
 import { pathToFileURL } from 'node:url';
-import type { Availability, CatalogPreset, Definition, Grouping } from '../../edge-bff/screener/src/core/contract.ts';
+import type { Availability, CatalogPreset, CatalogTimeframe, Definition, Grouping } from '../../edge-bff/screener/src/core/contract.ts';
 import { WORKER_KEY_HEADER, WORKER_OWNER_HEADER, WORKER_OWNER_TAG } from '../../edge-bff/screener/src/core/contract.ts';
 import { METRICS_CATALOG } from '../../edge-bff/screener/src/core/catalog.ts';
 import type { MetricsCatalog, PresetDefinition } from '../../edge-bff/screener/src/core/catalog.ts';
@@ -47,6 +54,8 @@ import { catalogDoc, metricAvailability, universeDoc } from './catalog.ts';
 import type { Doc } from './catalog.ts';
 import { cacheShare, describeConfig, loadConfig } from './config.ts';
 import type { Config, Limits } from './config.ts';
+/** The worker's limits for one request: its own lowered to the plan's, with the plan-only max_timeframes (run.ts). */
+type PlanLimits = Limits & { max_timeframes?: number };
 import { HttpError, fromSerial, refuse, toApiError } from './errors.ts';
 import { REPLICA, errorFields, log } from './log.ts';
 import { OwnerBudget, Pool, SYSTEM, TaskFailed, ThreadStopped } from './pool.ts';
@@ -54,11 +63,16 @@ import type { ComputeThread } from './pool.ts';
 import type { PreviewOutcome, PreviewTask } from './preview.ts';
 import { Refresher, TerminalApi } from './refresh.ts';
 import type { Held, RefreshHost } from './refresh.ts';
-import { countsAnswer, countsEnvelope, effectiveLimits, estimateCost, forAllow, gate, gateSent, newCostTracker, normalize, presetItems, previewEnvelope, resultKey, runEnvelope, validateEnvelope } from './run.ts';
+import { tfMinutes } from '../../edge-bff/backtest/src/core/timekey.ts';
+import { countsAnswer, countsEnvelope, definitionTimeframes, effectiveLimits, estimateCost, forAllow, gate, gateSent, newCostTracker, normalize, presetItems, previewEnvelope, resultKey, runEnvelope, validateEnvelope } from './run.ts';
 import type { Allow } from './run.ts';
-import type { CountsEntryOut, CountsTask, Envelope, Estimate, RunOptionsN, RunOutcome, RunTask } from './run.ts';
+import type { CountsEntryOut, CountsTask, Envelope, Estimate, FrameCost, RunOptionsN, RunOutcome, RunTask } from './run.ts';
+import { BuilderLock, FrameStore, catalogTimeframes, frameId, frameKey, intradayIndex } from './frames.ts';
+import type { FrameHost, FrameSource, Lease, StoreOptions } from './frames.ts';
+import { frameFile } from './intraday.ts';
+import type { FrameDesc } from './intraday.ts';
 import { flowContextOf, groupingsOf, materialize, referenceHash } from './snapshot.ts';
-import type { BuildStats, SnapshotDesc, SnapshotReference, TickerEntry } from './snapshot.ts';
+import type { BuildStats, IndexEntry, SnapshotDesc, SnapshotReference, TickerEntry } from './snapshot.ts';
 import type { BuildTask } from './thread.ts';
 import { ENGINE_VERSION, REGISTRY_VERSION, SCREENER_REGISTRY_VERSION, checkStartup } from './version.ts';
 
@@ -74,28 +88,32 @@ export interface Snap {
   groupings: Grouping[]; availability: Map<string, { availability: Availability; reason: string | null }>;
   presets: CatalogPreset[]; catalog: Doc; universe: Doc; expiresAt: number | null;
   brokerMissing: number;             // P4: days of the publication's broker window this snapshot could not load (yet)
+  /** EXEC-MULTI-TIMEFRAME F3: the intraday files of the publication it serves (timeframe -> index entry; frames.ts
+      intradayIndex) and catalog.timeframes; both follow the publication (an advance updates them) */
+  intraday: Record<string, IndexEntry>; timeframes: CatalogTimeframe[];
 }
 
 /* ---- the main thread's half of the engine (the worker's tests replace it; production uses run.ts and the core) ---- */
 export interface Engine {
   normalize(definition: unknown, snap: Snap, field?: string): Promise<{ normalized: Definition; hash: string }>;
-  estimate(def: Definition, snap: Snap, only?: string): Estimate;
+  estimate(def: Definition, snap: Snap, only?: string, frames?: ReadonlyMap<string, FrameCost>): Estimate;
   observe(list: RunOutcome['observe']): void;
-  validateContext(desc: SnapshotDesc, groupings: Grouping[], metrics: MetricsCatalog, availability: Snap['availability']): ValidateContext;
+  validateContext(desc: SnapshotDesc, groupings: Grouping[], metrics: MetricsCatalog, availability: Snap['availability'], timeframes?: readonly string[]): ValidateContext;
 }
 export function coreEngine(cfg: Config): Engine {
   const tracker: CostTracker = newCostTracker();
   const env = { capBudgetMs: cfg.limits.cap_budget_ms, withinMax: cfg.limits.within_max };
   return {
     normalize: (definition, snap, field) => normalize(definition, snap.vctx, field),
-    estimate: (def, snap, only) => estimateCost(def, snap, tracker, env, only),
+    estimate: (def, snap, only, frames) => estimateCost(def, snap, tracker, env, only, frames),
     // QA unit B, QA4: every observation of a cost signature, its time shared among its kernels by their predicted cost
     observe(list) { for (const o of list) tracker.observeShared(o.units.map((u, k) => ({ ...u, bars: o.bars[k] })), o.ms) },
-    validateContext: (desc, groupings, metrics, availability) => ({
+    validateContext: (desc, groupings, metrics, availability, timeframes = []) => ({
       limits: { max_conditions: cfg.limits.max_conditions, max_metric_filters: cfg.limits.max_metric_filters, within_max: cfg.limits.within_max },
       capBudgetMs: cfg.limits.cap_budget_ms, tickers: new Set(desc.rows.map(r => r.ticker)), groupings, metrics, availability,
       flow: flowContextOf(desc),                 // P5a: the loaded broker window (K1 depth, availability, anchors)
       stockLists: desc.stockLists,               // EXEC-SCREENER-STOCK-LISTS: the codes an index or group filter may name
+      timeframes,                                // EXEC-MULTI-TIMEFRAME F3: the intraday timeframes the publication serves
     }),
   };
 }
@@ -203,9 +221,10 @@ export interface AppOptions {
   pollMs?: number;
   idlePollS?: number;                    // EXEC-U4-WORKERS: overrides SCREENER_IDLE_POLL_S (tests)
   now?: () => number;
+  frames?: StoreOptions;                 // EXEC-MULTI-TIMEFRAME F3: the frame store's held, idle and wait (tests)
 }
 export interface WorkerApp {
-  server: http.Server; pool: Pool; refresher: Refresher; results: ResultCache; budget: OwnerBudget;
+  server: http.Server; pool: Pool; refresher: Refresher; results: ResultCache; budget: OwnerBudget; frames: FrameStore;
   state(): { current: Snap | null; previous: Snap | null; outcome: string };
   listen(port?: number, host?: string): Promise<number>;
   start(): void;
@@ -236,7 +255,69 @@ export function createApp(cfg: Config, opts: AppOptions = {}): WorkerApp {
   let failure: DataError | null = null;
   const retired = new Set<string>();             // price_data of snapshots dropped: older than any held (CHANGED)
   let graceTimer: NodeJS.Timeout | null = null;
-  const countsKey = (s: Snap, hash: string) => resultKey(s.desc, hash, NO_OPTIONS, 'counts');
+  const countsKey = (s: Snap, hash: string, frameIds?: Record<string, string>) => resultKey(s.desc, hash, NO_OPTIONS, 'counts', frameIds);
+
+  /* ---- the intraday frames (EXEC-MULTI-TIMEFRAME F3; frames.ts) ------------------------------------------------- */
+  const builderLock = new BuilderLock();
+  let buildRelease: (() => void) | null = null;
+  const releaseBuild = () => { const r = buildRelease; buildRelease = null; r?.() };
+  /** A frame's file granted by terminal-api for this publication (the same rules as the refresh's rule 4: the file the
+      index names, by sha256 and size, on the bucket origin; a skewed answer is asked again, then the request is told
+      to retry). */
+  async function grantFrame(tf: string, name: string, e: IndexEntry): Promise<string> {
+    for (let attempt = 0; ; attempt++) {
+      const g = await api.xsection([name]);
+      const f = g.files.find(x => x.name === name);
+      if (f && f.sha256 === e.sha256 && f.bytes === e.bytes) {
+        if (!refresher.fileOrigin(f.url)) throw new DataError('DATA_INTEGRITY', `terminal-api /xsection answered a URL for ${name} that is not on the bucket origin (SCREENER_FILE_ORIGIN).`, name);
+        return f.url;
+      }
+      log('warn', 'frame_grant_skew', { name, attempt: attempt + 1, xsection_finished_at: g.finished_at });
+      if (attempt >= api.retries) throw refuse('SCREENER_NOT_READY', `The ${tf} bars of this publication are not served yet; retry in ${LOADING_RETRY_SECONDS} s.`, undefined, { retry_after_seconds: LOADING_RETRY_SECONDS, timeframes: [tf] });
+      await new Promise(r => setTimeout(r, api.retryBaseMs * 2 ** attempt));
+    }
+  }
+  const frameHost: FrameHost = {
+    async load(src) {
+      const name = frameFile(src.tf), e = src.entry;
+      if (e.bytes > L.max_file_bytes)
+        throw new DataError('DATA_INTEGRITY', `The ${name} file has ${e.bytes} bytes; SCREENER_MAX_FILE_BYTES allows ${L.max_file_bytes}.`, name, { limit: 'file_bytes', allowed: L.max_file_bytes, needed: e.bytes });
+      return builderLock.run(async () => {
+        const t0 = performance.now();
+        const url = await refresher.isCached(e) ? '' : await grantFrame(src.tf, name, e);
+        const b = pool.builder(`builder-${src.tf}`, { role: 'builder', env, terminal });
+        try {
+          const { done } = await b.run({ kind: 'frame', name, file: { url, sha256: e.sha256, bytes: e.bytes }, through: src.through, known: [...src.known] });
+          const out = await onBuilder(() => done) as { desc: FrameDesc; cached: boolean; download_ms: number; build_ms: number };
+          log('info', 'frame_built', { timeframe: src.tf, cached: out.cached, granted: !!url, download_ms: out.download_ms, build_ms: out.build_ms, ms: Math.round(performance.now() - t0) });
+          return out.desc;
+        } finally { await b.kill() }
+      });
+    },
+    install: async (key, desc) => { await pool.installFrame(key, desc, ENGINE_VERSION) },
+    drop: key => pool.drop(key),
+  };
+  const frames = new FrameStore(frameHost, opts.frames);
+  /** The frames a request reads on snapshot s: each timeframe of `tfs` the publication serves, read through E (one it
+      does not serve is left to the core, which refuses it METRIC_UNAVAILABLE naming the field). */
+  const sourcesOf = (s: Snap, tfs: readonly string[]): FrameSource[] =>
+    tfs.flatMap(tf => s.intraday[tf] ? [{ tf, entry: s.intraday[tf], through: s.desc.data.evaluation_date, known: s.desc.tickers }] : []);
+  const idsOf = (src: readonly FrameSource[]): Record<string, string> => Object.fromEntries(src.map(x => [x.tf, frameId(x)]));
+  const keysOf = (lease: Lease): Record<string, string> | undefined => lease.frames.size ? Object.fromEntries([...lease.frames].map(([tf, f]) => [tf, f.key])) : undefined;
+  /** versions with timeframe_data (the files read, timeframe -> sha256) when any; a daily answer's are as they were */
+  const versionsOf = (s: Snap, src: readonly FrameSource[]) => src.length ? { ...s.desc.versions, timeframe_data: Object.fromEntries(src.map(x => [x.tf, x.entry.sha256])) } : { ...s.desc.versions };
+  /** A publication change: the frames neither held snapshot reads any more go (frames.ts prune). */
+  function pruneFrames(): void {
+    const wanted = new Set<string>();
+    for (const s of [current, previous]) if (s) for (const [tf, entry] of Object.entries(s.intraday)) wanted.add(frameKey({ tf, entry, through: s.desc.data.evaluation_date }));
+    frames.prune(wanted);
+  }
+  /** The publication's intraday files and catalog.timeframes of a snapshot, from a state (a swap or an advance). */
+  function servedOf(st: { xsection: Record<string, IndexEntry> | null; intraday?: Record<string, { through: string | null; bars_per_year: number | null; window_bars: number | null }> | null }, E: string): { intraday: Record<string, IndexEntry>; timeframes: CatalogTimeframe[] } {
+    const x = intradayIndex(st.xsection, L.max_file_bytes);
+    if (x.over.length) log('warn', 'intraday_over_cap', { timeframes: x.over, max_file_bytes: L.max_file_bytes });
+    return { intraday: x.served, timeframes: catalogTimeframes(x.served, st.intraday ?? null, E) };
+  }
 
   /* ---- the refresh host (refresh.ts drives it) ------------------------------------------------------------------ */
   /** A builder thread's failure as the error it was: a file or snapshot problem is the DataError the refresh classifies
@@ -254,6 +335,8 @@ export function createApp(cfg: Config, opts: AppOptions = {}): WorkerApp {
     held: (): Held | null => current && { finished_at: current.finished_at, files: current.files, refHash: current.refHash, price_data: current.price_data,
       broker: Object.fromEntries(current.desc.broker.days.map(d => [d.name, { sha256: d.sha256, dropped: d.dropped.length }])), brokerMissing: current.brokerMissing },
     async build(input) {
+      releaseBuild();
+      buildRelease = await builderLock.acquire();         // F3: never beside a frame's build (frames.ts BuilderLock)
       builder = pool.builder('builder', { role: 'builder', env, terminal });
       // P4: the days to carry come out of the held snapshot's store (shared columns, nothing copied)
       const broker = { ...input.broker, from: input.broker.carry.length ? current?.desc.broker ?? null : null };
@@ -282,29 +365,31 @@ export function createApp(cfg: Config, opts: AppOptions = {}): WorkerApp {
       desc.digest = ((await done) as { digest: string }).digest;
       fields.snapshot_digest = desc.digest;
       await b.kill(); builder = null;
+      releaseBuild();
       // install everywhere (all-or-nothing), then the HTTP thread's view, the presets and the documents, then the swap
       const ti = performance.now();
       await pool.install(desc.sid, desc, lruBytes);
       fields.install_ms = Math.round(performance.now() - ti);
       try {
         const groupings = groupingsOf(ref), availability = metricAvailability(metrics, input.state.xsection, Object.keys(input.files), flowContextOf(desc));
+        const served = servedOf(input.state, desc.data.evaluation_date);
         const snap: Snap = {
           sid: desc.sid, desc, price_data: desc.versions.price_data, finished_at: input.state.finished_at, files: input.files, refHash: referenceHash(ref),
-          vctx: engine.validateContext(desc, groupings, metrics, availability), pinned: new Set(desc.series.map(s => s.key)),
+          vctx: engine.validateContext(desc, groupings, metrics, availability, Object.keys(served.intraday)), pinned: new Set(desc.series.map(s => s.key)),
           position: new Map(desc.tickers.map((t, j) => [t, j])), index: materialize(desc, desc.index), groupings, availability,
-          presets: [], catalog: null as unknown as Doc, universe: universeDoc(desc), expiresAt: null, brokerMissing: desc.broker.missing,
+          presets: [], catalog: null as unknown as Doc, universe: universeDoc(desc), expiresAt: null, brokerMissing: desc.broker.missing, ...served,
         };
         const tp = performance.now();
         snap.presets = await presets(snap);
         fields.presets_ms = Math.round(performance.now() - tp);
-        snap.catalog = catalogDoc({ desc, refresh: 'ready', limits: L, metrics, availability, groupings, presets: snap.presets });
+        snap.catalog = catalogDoc({ desc, refresh: 'ready', limits: L, metrics, availability, groupings, presets: snap.presets, timeframes: snap.timeframes });
         fields.catalog_bytes = snap.catalog.json.byteLength; fields.universe_bytes = snap.universe.json.byteLength;
         swap(snap);
       } catch (e) { pool.drop(desc.sid); results.dropSnapshot(desc.sid); throw e }
       staged = null;
       return fields;
     },
-    abandon() { if (builder) builder.kill().catch(() => {}); builder = null; staged = null },
+    abandon() { if (builder) builder.kill().catch(() => {}); builder = null; staged = null; releaseBuild() },
     advance(st, broker) {
       if (!current) return;
       const s = current;
@@ -316,7 +401,10 @@ export function createApp(cfg: Config, opts: AppOptions = {}): WorkerApp {
       // availability from this publication's index and the files the snapshot read, by the rule of the swap, so the
       // catalog, validation and the presets below never answer by an index the publication no longer has
       s.availability = metricAvailability(metrics, st.xsection, Object.keys(s.files), flowContextOf(s.desc));
-      s.vctx = engine.validateContext(s.desc, s.groupings, metrics, s.availability);
+      // F3: the publication's intraday files may change without the daily files (their own stamps, publisher.py)
+      Object.assign(s, servedOf(st, s.desc.data.evaluation_date));
+      s.vctx = engine.validateContext(s.desc, s.groupings, metrics, s.availability, Object.keys(s.intraday));
+      pruneFrames();
       // a cached answer carries the data block it was computed with (published_at): drop this snapshot's answers and
       // counts, so every answer names the publication it is served at (the numbers are the same), and compute the
       // presets again in the system lane, pinned as at a swap
@@ -333,7 +421,7 @@ export function createApp(cfg: Config, opts: AppOptions = {}): WorkerApp {
     },
   };
   function rebuildDocs(s: Snap): void {
-    s.catalog = catalogDoc({ desc: s.desc, refresh: outcome === 'failed_keeping_previous' ? 'failed_keeping_previous' : 'ready', limits: L, metrics, availability: s.availability, groupings: s.groupings, presets: s.presets });
+    s.catalog = catalogDoc({ desc: s.desc, refresh: outcome === 'failed_keeping_previous' ? 'failed_keeping_previous' : 'ready', limits: L, metrics, availability: s.availability, groupings: s.groupings, presets: s.presets, timeframes: s.timeframes });
     s.universe = universeDoc(s.desc);
   }
   /** The swap (6.5 rule 5, 6d.4 rule 2): the new snapshot serves; the one it replaces serves requests pinned to it for
@@ -355,12 +443,14 @@ export function createApp(cfg: Config, opts: AppOptions = {}): WorkerApp {
       }
     }
     log('info', 'swap', { data_version: s.price_data, published_at: s.finished_at, sid: s.sid, previous: previous?.price_data ?? null, grace_s: L.previous_grace_s });
+    pruneFrames();
   }
   function retire(s: Snap): void {
     pool.drop(s.sid); results.dropSnapshot(s.sid);
     counts.dropSnapshot(s.sid);
     if (s.price_data !== current?.price_data) retired.add(s.price_data);
     if (previous === s) previous = null;
+    pruneFrames();
   }
   /** Each preset's availability (validate.ts presetAvailability), and for an available one its match and near counts and
       its full result kept pinned in the result cache (6.7, 6c.4), computed on the staged snapshot in the system lane
@@ -409,26 +499,32 @@ export function createApp(cfg: Config, opts: AppOptions = {}): WorkerApp {
   interface Computed { gzip: Uint8Array; etag: string; match_count: number; near_count: number; cache_hit: boolean; outcome: RunOutcome | null; queue_ms: number; predicted_ms: number }
   /** One run (or a preset's) on a snapshot: the result cache, the budgets, the owner's lane (pool.ts). */
   async function compute(s: Snap, def: Definition, hash: string, options: RunOptionsN, owner: string, order: Envelope['client_order'], res: http.ServerResponse | null, deadlineAt: number, system = false, lim: Limits = L): Promise<Computed> {
-    const k = resultKey(s.desc, hash, options);
+    const src = sourcesOf(s, definitionTimeframes(def)), ids = idsOf(src);
+    const k = resultKey(s.desc, hash, options, 'run', ids);
     const hit = results.get(k);
-    const c = counts.get(countsKey(s, hash));
+    const c = counts.get(countsKey(s, hash, ids));
     if (hit && c) return { gzip: hit.gzip, etag: hit.etag, match_count: c.match_count, near_count: c.near_count, cache_hit: true, outcome: null, queue_ms: 0, predicted_ms: 0 };
-    const e = engine.estimate(def, s);
-    if (!system && e.needed_ms > lim.max_cpu_ms) throw budgetRefusal('screen', e, lim.max_cpu_ms, def);
-    if (!system) budget.check(owner, pool.reserved(owner), e.needed_ms, lim.owner_cpu_ms);
-    const task: RunTask = { kind: 'run', sid: s.sid, definition: def, hash, options, queue_ms: 0, s0_ms: e.s0_ms, versions: s.desc.versions, data: s.desc.data };
-    const job = pool.submit({ owner, kind: system ? 'system' : 'run', page: order?.page ?? null, order: order?.seq ?? null, cost: e.needed_ms, deadlineAt, task, inflight: lim.owner_inflight });
-    res?.once('close', () => { if (!res.writableFinished) job.cancel() });
-    const { outcome: o, queue_ms } = await job.promise;
-    const out = o as RunOutcome;
-    budget.record(owner, out.busy_ms);
-    engine.observe(out.observe);
-    // a job submitted before an advance (same files, a newer published_at) answers with the data block it was given:
-    // it is sent to its caller, but never cached, so no later answer names the older publication (advance dropped this
-    // snapshot's answers; caching this one after that would bring the old data block back)
-    if (out.gzip && out.etag && task.data === s.desc.data) results.set(k, s.sid, out.gzip, out.etag, system);
-    counts.set(countsKey(s, hash), { match_count: out.match_count, near_count: out.near_count, sid: s.sid }, system);
-    return { gzip: out.gzip as Uint8Array, etag: out.etag as string, match_count: out.match_count, near_count: out.near_count, cache_hit: false, outcome: out, queue_ms, predicted_ms: e.needed_ms };
+    // F3: the frames it reads, held from here to the thread's answer (loaded on their first use)
+    const lease = await frames.acquire(src, deadlineAt);
+    try {
+      const e = engine.estimate(def, s, undefined, lease.frames);
+      if (!system && e.needed_ms > lim.max_cpu_ms) throw budgetRefusal('screen', e, lim.max_cpu_ms, def);
+      if (!system) budget.check(owner, pool.reserved(owner), e.needed_ms, lim.owner_cpu_ms);
+      const keys = keysOf(lease), data = s.desc.data;
+      const task: RunTask = { kind: 'run', sid: s.sid, definition: def, hash, options, queue_ms: 0, s0_ms: e.s0_ms, versions: versionsOf(s, src), data, ...(keys ? { frames: keys } : {}) };
+      const job = pool.submit({ owner, kind: system ? 'system' : 'run', page: order?.page ?? null, order: order?.seq ?? null, cost: e.needed_ms, deadlineAt, task, inflight: lim.owner_inflight });
+      res?.once('close', () => { if (!res.writableFinished) job.cancel() });
+      const { outcome: o, queue_ms } = await job.promise;
+      const out = o as RunOutcome;
+      budget.record(owner, out.busy_ms);
+      engine.observe(out.observe);
+      // a job submitted before an advance (same files, a newer published_at) answers with the data block it was given:
+      // it is sent to its caller, but never cached, so no later answer names the older publication (advance dropped this
+      // snapshot's answers; caching this one after that would bring the old data block back)
+      if (out.gzip && out.etag && data === s.desc.data) results.set(k, s.sid, out.gzip, out.etag, system);
+      counts.set(countsKey(s, hash, ids), { match_count: out.match_count, near_count: out.near_count, sid: s.sid }, system);
+      return { gzip: out.gzip as Uint8Array, etag: out.etag as string, match_count: out.match_count, near_count: out.near_count, cache_hit: false, outcome: out, queue_ms, predicted_ms: e.needed_ms };
+    } finally { lease.release() }
   }
 
   /* ---- routes ------------------------------------------------------------------------------------------------- */
@@ -464,9 +560,11 @@ export function createApp(cfg: Config, opts: AppOptions = {}): WorkerApp {
        normalized definition), before any cache read: the result and counts caches are keyed by the publication and the
        definition only (6d.2), so a result an admin filled is never served to a principal without one of its items.
        Every refusal leaves through forAllow with the principal's allow (`asked`, set once the envelope is read). */
-    const limitsOf = (e: Envelope): Limits => effectiveLimits(L, e.limits);
-    const forPlan = (s: Snap, lim: Limits): Snap => lim.max_conditions === L.max_conditions && lim.max_metric_filters === L.max_metric_filters ? s
-      : { ...s, vctx: { ...s.vctx, limits: { ...s.vctx.limits, max_conditions: lim.max_conditions, max_metric_filters: lim.max_metric_filters } } };
+    const limitsOf = (e: Envelope): PlanLimits => effectiveLimits(L, e.limits);
+    // EXEC-MULTI-TIMEFRAME UD179 B: and the plan's max_timeframes (validate.ts, through tflimit.ts), absent when none
+    const forPlan = (s: Snap, lim: PlanLimits): Snap => lim.max_conditions === L.max_conditions && lim.max_metric_filters === L.max_metric_filters && lim.max_timeframes === undefined ? s
+      : { ...s, vctx: { ...s.vctx, limits: { ...s.vctx.limits, max_conditions: lim.max_conditions, max_metric_filters: lim.max_metric_filters,
+          ...(lim.max_timeframes !== undefined ? { max_timeframes: lim.max_timeframes } : {}) } } };
     if (path === '/v1/catalog') { allow('GET'); if (!current) throw notReady(); return sendDoc(req, res, current.catalog) }
     if (path === '/v1/universe') { allow('GET'); if (!current) throw notReady(); return sendDoc(req, res, current.universe) }
     if (path === '/v1/validate') {
@@ -508,23 +606,29 @@ export function createApp(cfg: Config, opts: AppOptions = {}): WorkerApp {
       gate(n.normalized, e);                                     // before the preview cache read
       const ticker = e.ticker as string;
       if (!s.position.has(ticker) || !s.desc.rows.some(r => r.ticker === ticker)) throw refuse('INVALID_INPUT', `${ticker} is not a listed stock of this publication; look up a listed ticker instead.`, 'ticker');
-      const k = resultKey(s.desc, n.hash, e.options, `preview:${ticker}`), hit = results.get(k);
-      const line = (o: Record<string, unknown>) => log('info', 'preview', { definition_hash: n.hash, data_version: s.price_data, ticker, owner_tag: owner, replica: REPLICA, ...o, total_ms: Math.round(performance.now() - arrived) });
+      // F3: the frames its conditions and its chart (the base) read
+      const src = sourcesOf(s, definitionTimeframes(n.normalized, true));
+      const k = resultKey(s.desc, n.hash, e.options, `preview:${ticker}`, idsOf(src)), hit = results.get(k);
+      const line = (o: Record<string, unknown>) => log('info', 'preview', { definition_hash: n.hash, data_version: s.price_data, ticker, owner_tag: owner, replica: REPLICA,
+        ...(src.length ? { timeframes: src.map(x => x.tf) } : {}), ...o, total_ms: Math.round(performance.now() - arrived) });
       if (hit) { sendGzip(req, res, hit.gzip, hit.etag); line({ cache_hit: true }); return }
-      const est = engine.estimate(n.normalized, s, ticker);
-      if (est.needed_ms > lim.max_cpu_ms) throw budgetRefusal('preview', est, lim.max_cpu_ms, n.normalized);
-      budget.check(owner, pool.reserved(owner), est.needed_ms, lim.owner_cpu_ms);
-      const data = s.desc.data;                      // replaced by an advance: an answer computed before it is not cached (compute)
-      const task: PreviewTask = { kind: 'preview', sid: s.sid, definition: n.normalized, ticker, periods: metrics.periods ?? null, versions: { ...s.desc.versions }, data: { ...data } };
-      const job = pool.submit({ owner, kind: 'preview', page: e.client_order?.page ?? null, order: e.client_order?.seq ?? null, cost: est.needed_ms, deadlineAt, task, inflight: lim.owner_inflight });
-      res.once('close', () => { if (!res.writableFinished) job.cancel() });
-      const { outcome: o, queue_ms } = await job.promise;
-      const out = o as PreviewOutcome;
-      budget.record(owner, out.busy_ms);
-      if (s.desc.data === data) results.set(k, s.sid, out.gzip, out.etag);
-      if (res.destroyed) return;
-      sendGzip(req, res, out.gzip, out.etag);
-      line({ cache_hit: false, status: out.status, predicted_ms: est.needed_ms, queue_ms: Math.round(queue_ms), busy_ms: out.busy_ms, payload_bytes: out.gzip.byteLength });
+      const lease = await frames.acquire(src, deadlineAt);
+      try {
+        const est = engine.estimate(n.normalized, s, ticker, lease.frames);
+        if (est.needed_ms > lim.max_cpu_ms) throw budgetRefusal('preview', est, lim.max_cpu_ms, n.normalized);
+        budget.check(owner, pool.reserved(owner), est.needed_ms, lim.owner_cpu_ms);
+        const data = s.desc.data, keys = keysOf(lease);   // replaced by an advance: an answer computed before it is not cached (compute)
+        const task: PreviewTask = { kind: 'preview', sid: s.sid, definition: n.normalized, ticker, periods: metrics.periods ?? null, versions: versionsOf(s, src), data: { ...data }, ...(keys ? { frames: keys } : {}) };
+        const job = pool.submit({ owner, kind: 'preview', page: e.client_order?.page ?? null, order: e.client_order?.seq ?? null, cost: est.needed_ms, deadlineAt, task, inflight: lim.owner_inflight });
+        res.once('close', () => { if (!res.writableFinished) job.cancel() });
+        const { outcome: o, queue_ms } = await job.promise;
+        const out = o as PreviewOutcome;
+        budget.record(owner, out.busy_ms);
+        if (s.desc.data === data) results.set(k, s.sid, out.gzip, out.etag);
+        if (res.destroyed) return;
+        sendGzip(req, res, out.gzip, out.etag);
+        line({ cache_hit: false, status: out.status, predicted_ms: est.needed_ms, queue_ms: Math.round(queue_ms), busy_ms: out.busy_ms, payload_bytes: out.gzip.byteLength });
+      } finally { lease.release() }
       return;
     }
     if (path === '/v1/counts') {
@@ -534,18 +638,23 @@ export function createApp(cfg: Config, opts: AppOptions = {}): WorkerApp {
       const s = await pinned(e.data_version), lim = limitsOf(e), sp = forPlan(s, lim);
       const defs = e.definitions ?? [];
       const entries: (CountsEntryOut | null)[] = [], items: CountsTask['items'] = [];
+      // F3: each entry not in the counts cache, with the frames it reads; the frames of all of them are held at once
+      const pending: { k: number; item_id: string; definition: Definition; hash: string; ids: Record<string, string> }[] = [];
+      // read: the frames to hold for the entries computed now; srcOf: each entry's frames, so the answer's
+      // versions.timeframe_data names the files of every counted entry, a cache hit's included
+      const read = new Map<string, FrameSource>(), srcOf = new Map<number, FrameSource[]>();
       let cost = 0, hits = 0;
       for (const [k, d] of defs.entries()) {
         try {
           gateSent(d.definition, e, `definitions[${k}].definition`);    // M521, 3f L2: before normalize
           const n = await engine.normalize(d.definition, sp, `definitions[${k}].definition`);
           gate(n.normalized, e, `definitions[${k}].definition`);   // per entry, before the counts cache read
-          const c = counts.get(countsKey(s, n.hash));
+          const src = sourcesOf(s, definitionTimeframes(n.normalized)), ids = idsOf(src);
+          const c = counts.get(countsKey(s, n.hash, ids));
+          srcOf.set(k, src);
           if (c) { hits++; entries.push({ item_id: d.item_id, match_count: c.match_count, near_count: c.near_count, busy_ms: 0 }); continue }
-          const est = engine.estimate(n.normalized, s);
-          if (est.needed_ms > lim.max_cpu_ms) throw budgetRefusal('screen', est, lim.max_cpu_ms, n.normalized);
-          cost += est.needed_ms;
-          items.push({ item_id: d.item_id, definition: n.normalized, hash: n.hash });
+          for (const x of src) read.set(x.tf, x);
+          pending.push({ k, item_id: d.item_id, definition: n.normalized, hash: n.hash, ids });
           entries.push(null);
         } catch (x) {
           const a = toApiError(x);
@@ -554,28 +663,46 @@ export function createApp(cfg: Config, opts: AppOptions = {}): WorkerApp {
         }
       }
       let queue_ms = 0, busy = 0, computed: CountsEntryOut[] = [];
-      if (items.length) {
-        budget.check(owner, pool.reserved(owner), cost, lim.owner_cpu_ms);
-        const job = pool.submit({ owner, kind: 'counts', page: null, order: null, cost, deadlineAt, task: { kind: 'counts_list', sid: s.sid, items }, inflight: lim.owner_inflight });
-        res.once('close', () => { if (!res.writableFinished) job.cancel() });
-        const r = await job.promise;
-        queue_ms = r.queue_ms;
-        computed = (r.outcome as { counts: CountsEntryOut[] }).counts.filter(g => items.some(i => i.item_id === g.item_id));
-        engine.observe((r.outcome as { observe?: RunOutcome['observe'] }).observe ?? []);      // a count teaches the cost model as a run does
-        for (const g of computed) {
-          if ('match_count' in g) {
-            busy += g.busy_ms;
-            const it = items.find(i => i.item_id === g.item_id)!;
-            counts.set(countsKey(s, it.hash), { match_count: g.match_count, near_count: g.near_count, sid: s.sid });
+      const lease = await frames.acquire([...read.values()], deadlineAt);
+      try {
+        for (const p of pending) {
+          try {
+            const est = engine.estimate(p.definition, s, undefined, lease.frames);
+            if (est.needed_ms > lim.max_cpu_ms) throw budgetRefusal('screen', est, lim.max_cpu_ms, p.definition);
+            cost += est.needed_ms;
+            items.push({ item_id: p.item_id, definition: p.definition, hash: p.hash });
+          } catch (x) {
+            const a = toApiError(x);
+            if (!a.known) throw x;
+            entries[p.k] = { item_id: p.item_id, error: a.error };
           }
         }
-        budget.record(owner, busy);
-      }
+        if (items.length) {
+          budget.check(owner, pool.reserved(owner), cost, lim.owner_cpu_ms);
+          const keys = keysOf(lease);
+          const job = pool.submit({ owner, kind: 'counts', page: null, order: null, cost, deadlineAt, task: { kind: 'counts_list', sid: s.sid, items, ...(keys ? { frames: keys } : {}) }, inflight: lim.owner_inflight });
+          res.once('close', () => { if (!res.writableFinished) job.cancel() });
+          const r = await job.promise;
+          queue_ms = r.queue_ms;
+          computed = (r.outcome as { counts: CountsEntryOut[] }).counts.filter(g => items.some(i => i.item_id === g.item_id));
+          engine.observe((r.outcome as { observe?: RunOutcome['observe'] }).observe ?? []);      // a count teaches the cost model as a run does
+          for (const g of computed) {
+            if ('match_count' in g) {
+              busy += g.busy_ms;
+              const it = pending.find(i => i.item_id === g.item_id)!;
+              counts.set(countsKey(s, it.hash, it.ids), { match_count: g.match_count, near_count: g.near_count, sid: s.sid });
+            }
+          }
+          budget.record(owner, busy);
+        }
+      } finally { lease.release() }
       // every entry is counts or an error (contract.ts CountsEntry), in request order; an item without an answer is its error
       const answer = countsAnswer(defs, entries, computed);
       for (const c of answer.counts) if ('error' in c && c.error) c.error = forAllow(c.error, e.allow);     // every entry's refusal
       if (answer.missing.length) log('error', 'counts_entry_missing', { data_version: s.price_data, owner_tag: owner, item_ids: answer.missing.slice(0, 5), missing: answer.missing.length });
-      const body = { versions: { ...s.desc.versions }, data: { ...s.desc.data }, counts: answer.counts };
+      const named = new Map<string, FrameSource>();
+      answer.counts.forEach((c, k) => { if ('match_count' in c) for (const x of srcOf.get(k) ?? []) named.set(x.tf, x) });
+      const body = { versions: versionsOf(s, sourcesOf(s, [...named.keys()].sort((x, y) => tfMinutes(x) - tfMinutes(y)))), data: { ...s.desc.data }, counts: answer.counts };
       const json = Buffer.from(JSON.stringify(body));
       if (json.byteLength > L.max_response_bytes)
         throw refuse('LIMIT_EXCEEDED', `The answer would have ${json.byteLength} bytes of JSON; the limit is ${L.max_response_bytes}.`, undefined, { limit: 'max_response_bytes', allowed: L.max_response_bytes, needed: json.byteLength });
@@ -590,6 +717,7 @@ export function createApp(cfg: Config, opts: AppOptions = {}): WorkerApp {
     const o = r?.outcome;
     log(status === 'ok' ? 'info' : 'warn', 'run', {
       definition_hash: hash, data_version: s.price_data, owner_tag: owner, replica: REPLICA, n_conditions: def.conditions.filter(c => c.enabled).length,
+      ...(definitionTimeframes(def).length ? { timeframes: definitionTimeframes(def) } : {}),
       cache_hit: r?.cache_hit ?? false, predicted_ms: r?.predicted_ms ?? null, stages: o?.log.stages ?? [], conditions: o?.log.conditions ?? [], pruned: o?.log.pruned ?? 0,
       pinned_hits: o?.log.pinned_hits ?? 0, lru_hits: o?.log.lru_hits ?? 0, series_computed: o?.log.computed ?? 0, series_reused: o?.log.reused ?? 0,
       queue_ms: Math.round(r?.queue_ms ?? 0), busy_ms: o?.busy_ms ?? 0, total_ms: Math.round(total), payload_bytes: r?.gzip.byteLength ?? 0, status,
@@ -624,15 +752,15 @@ export function createApp(cfg: Config, opts: AppOptions = {}): WorkerApp {
   const refresher = new Refresher({ api, client, host, limits: L, fileOrigin: cfg.terminal.fileOrigin, pollMs: opts.pollMs,
                                    idleMs: (opts.idlePollS ?? cfg.idlePollS ?? 0) * 1000 });
   return {
-    server, pool, refresher, results, budget,
+    server, pool, refresher, results, budget, frames,
     state: () => ({ current, previous, outcome }),
-    start: () => refresher.start(),
+    start: () => { refresher.start(); frames.start() },
     listen: (port = cfg.port, hostName = '0.0.0.0') => new Promise((ok, no) => {
       server.once('error', no);
       server.listen(port, hostName, () => { server.off('error', no); ok((server.address() as { port: number }).port) });
     }),
     close: async () => {
-      refresher.stop();
+      refresher.stop(); frames.stop();
       if (graceTimer) clearTimeout(graceTimer);
       await new Promise<void>(ok => { server.close(() => ok()); server.closeAllConnections() });
       if (builder) await builder.kill();

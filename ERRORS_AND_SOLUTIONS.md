@@ -7256,6 +7256,9 @@ saja"). Aksi korporasi berikutnya ditangani manual dengan prosedur yang sama.
   - B — tetap bergeser, tetapi seluruh deret dihitung ulang setiap kali nilainya berubah (±15 juta baris per hari).
   - C — terima campuran, dicatat sebagai sifat data; pemeriksa memakai nilai per baris (sudah).
 - **Status:** OPEN, menunggu keputusan user. Pemeriksa `repro.py` sudah memakai nilai per baris.
+- **2026-12-07 (UD175 B, EXEC-MULTI-TIMEFRAME):** untuk Backtest dan Screener intraday user memilih "tetap
+  bergeser": nilai manifest dibaca sekali per run dan dicatat. Keputusan untuk Feature 01 intraday (A/B/C di atas) tetap
+  terbuka (UD17).
 - **Lesson:** setiap konstanta turunan yang dipakai hitungan bertahap harus punya aturan tertulis: beku atau hitung
   ulang penuh saat berubah.
 
@@ -8909,6 +8912,145 @@ in its staleness check.
   `85ae67a3` (the last green commit); one pointer, `GC_GRACE_SECONDS` (`publisher.py:205`), was stale before and now names
   line 610. Fourth recurrence: a script that moves the pointers by each file's line diff (the one used here, in the
   session's scratchpad) is proposed to the user (M585).
+- **Recurrence 2026-12-10 (EXEC-MULTI-TIMEFRAME F4a, caught on the session branch by CI, before `main`; fixed in
+  `2eda9171`):** F4a (`2333be61`) added 7 lines to `apps/edge-bff/app/screener.py` and its targeted runs did not include
+  the screener-worker pointer test; the screener-worker job was red on `cdacf557` (run 48458386088: `latest` `:999`,
+  `validated` `:1078-1102`). Both moved by the file's line diff (+7: `:1006`, `:1085-1109`; the fixer's nearest
+  definition for `latest`, `:1017`, was not taken because the pointer names the section line); F4b's own moves
+  (`validate.ts`, `contract.ts`, `universe-ui.ts`) with them; the pointer test passes. A change to a file the onboarding
+  cites runs `apps/screener-worker/tests/onboarding_pointers.test.ts` before its push. Again the same day on `61acf8c9`
+  (run of job 148875862042): four F4b pointers into `timeframes.ts` moved by one line, a comment line added after the
+  pointer test ran; moved by the line diff (+1) in the next commit. The pointer test is the last step before a commit
+  that touches a cited file, after every edit.
+
+### M633 — A masking filter that failed printed part of the value of `BROKER_PNL_WORKER_KEY` to the session's tool output (2026-12-10; open: rotation asked, UD184)
+
+- **Symptom:** found by the agent itself during EXEC-MULTI-TIMEFRAME F6 step 1 (the beta golden checks): it listed
+  edge-bff's variables with the Railway CLI and piped them through a `sed` expression meant to hide every value; the
+  expression did not match one line, so part of the value of `BROKER_PNL_WORKER_KEY` was printed. The value went to the
+  session's tool output only (its transcript), not to a file of the repository, Git, a checker journal or a message.
+- **Verified root cause:** the agent read a secret with a command that prints all of a service's variables and relied on
+  a filter to hide them, instead of the helper that reads named variables into memory and prints nothing
+  (`scripts/railway_cli.py` `variables`, used since then for every read of the session). **Class:** the same as M574:
+  reading a secret by a command that prints values, whatever filter follows it (any service, any variable).
+- **Exposure:** `BROKER_PNL_WORKER_KEY` is defined on broker-pnl-worker and referenced only by `edge-bff` (the beta)
+  (`scripts/railway_reference_consumers.py`, 2026-12-10); broker-pnl-worker has no public or custom domain (Railway API
+  `domains`, 2026-12-10) and edge-bff reaches it at a `railway.internal` address (`.railway/railway.ts:259`), so the key
+  cannot be used from outside the project's private network.
+- **Solution (proposed):** rotate the key with the user's approval: a new value on broker-pnl-worker, then redeploys of
+  broker-pnl-worker (CLI upload, README "Deploy") and edge-bff (AGENTS.md "Security"; both are deploys and wait for the
+  user's confirmation). The helper rule of M574 holds: a secret is read only through `railway_cli.variables` (in memory,
+  never printed); a printed listing filtered by a mask is never used.
+- **Status:** open, waiting for the user (UD184).
+- **Lesson:** a mask over printed output is not a guard; a secret is never printed in the first place.
+
+### M632 — Screener and Backtest pages: a condition on an intraday timeframe still counted its window and an event's age in "sessions" (2026-12-10; fixed in `5013b52c`, on the branch; tested by its author only)
+
+- **Symptom:** found by the agent while building the static intraday copies of the two pages the user asked for before
+  the EXEC-MULTI-TIMEFRAME F6 step 3 deploy: on a 1h screen the Screener showed "within 20 sessions", "19 sessions ago",
+  "today" for an event of the last bar, operator choices such as "crossed above in the last N sessions", the condition
+  help and form errors in sessions, a loaded preset's line ("50-session SMA ...") and, under the preview chart, "over 6
+  months" for a window of 130 1h bars (about a month). The Backtest builder's condition descriptions, its "Within
+  (sessions)" field and option labels counted sessions on a 1h card.
+- **Root cause:** VERIFIED: the catalog's labels, the operators' texts and the page's own texts count a condition's bars
+  as trading sessions (they were written when every condition read daily bars), and F4b (`apps/edge-bff/screener`) and
+  F4c had rewritten only the "within" field and a raw card's unit; the other texts were shown as written
+  (`screener/src/texts.ts` eventText, `cell-text.ts`, `forms.ts` condText, `builder.ts`, `add-condition.ts`,
+  `preview.ts`, `presets-ui.ts`; `backtest/src/builder.ts`, `condwin.ts`). **Class:** any text the two pages show of a
+  condition, a preset or a chart window that counts bars in sessions or calendar time while the condition reads an
+  intraday timeframe; it holds for labels the catalog adds later (new indicators, patterns, operators). The figures
+  were right (a 1h condition counts 1h bars); only the words were wrong. Daily conditions and Flow (always daily) were
+  not affected.
+- **Solution:** `5013b52c`: one rewrite at display time, `apps/edge-bff/shared/bar-words.ts` `onTimeframe(text, tf)`:
+  on daily or without a timeframe every text is returned as it is; on an intraday timeframe "trading session(s)" and
+  "session(s)" become "bar(s)" (the capital kept, a word that only contains "session" untouched). Applied wherever a
+  condition's timeframe is known: the Screener's condition text, operator choices and help, form errors, cell texts and
+  tooltips (an event of the last bar reads "last bar"), the preview's "Why it passed", a loaded preset's line
+  (`timeframes.ts` screenWords: in the bars of the one timeframe all its conditions read, its own words when they read
+  several); the Backtest's condition descriptions, "Within" label and option labels. The preview chart's caption says the
+  window it draws (`preview.ts` chartSpan: "6 months" on daily as before, "the last 130 1h bars" on intraday). Derived,
+  not a word list. Tests: `screener/tests/page/bar-words.test.ts` (11: the rewrite; the cell texts on 1h, 15m and 4h
+  against daily; every condition of the fixture catalog's indicators and patterns, more than 200, and every operator of
+  four indicators, more than 100, name no session on 1h while more than 5 and 20 do on daily; screenWords; chartSpan);
+  tsc on both pages; Screener page tests 1,087 passed, Backtest 131 passed; the two static copies opened from file://
+  with no console error and no "session" word in their text.
+- **Status:** FIXED in `5013b52c`, on the branch (the beta with EXEC-MULTI-TIMEFRAME F6 step 3; intraday is lab, the
+  admin only); tested by its author only (RECHECK `errors/M632`).
+- **Lesson:** when a unit of a value changes (days to bars), every text that names that unit is found from what the page
+  shows (a sweep of the rendered texts over the catalog), not from the fields that were changed.
+
+### M631 — Backtest results: opening the Returns or Overview tab takes more than the 100 ms of a view change (2026-12-10; open: left by the user, UD182 B)
+
+- **Symptom:** found by the agent while measuring EXEC-MULTI-TIMEFRAME F4c against `PAGE_PERFORMANCE.md` (the smoke
+  build, Chromium in the container, from the tab's click to the second painted frame): on a daily single-stock run of
+  about 1,000 bars, Returns 152 ms and Overview 112-117 ms (two runs); on a 5m run of 8,400 bars, Returns 203 ms and
+  Overview 157 ms. Trades, Risk and the Trade list open in 64-83 ms on either. The budget of a view change (fold a panel,
+  which opening a tab is) is 100 ms (`PAGE_PERFORMANCE.md` section 1).
+- **Root cause:** VERIFIED: the time grows with the number of bars (Daily 152 ms, 8,400 bars 203 ms) and the two tabs are
+  the ones that draw per-bar charts when they open (`results/returns.ts`: the daily-returns histogram with its normal
+  curve, the rolling Sharpe, the weekday table; `results/overview.ts`: the equity chart with its out-of-sample band, the
+  drawdown pane and the monthly and annual tables). SUSPECTED: the cost is the per-bar arrays and SVG strings built on
+  every open (`tabReturns` recomputes them each time, nothing is kept per result). Check that would confirm it: a
+  performance profile of one open of each tab, and a second open of the same tab timed against the first. **Class:**
+  every results tab that builds per-bar series when it opens, on any run (daily or intraday); it grows with the bars of
+  the run and with the stocks of a portfolio. Not caused by F4c: the same daily run on the commit before it (`2d66873b`,
+  a worktree of its own) opens Returns in 143-191 ms and Overview in 109-111 ms; an intraday run has more bars, so it
+  crosses by more.
+- **Solution (proposed, not built):** compute a tab's series once per result and keep them with the result (rule 3
+  "charts are drawn once per data"; a tab opened again only shows them), then measure again at 8,400 bars; and a timing
+  guard for the tab opens in the page's checks (`PAGE_PERFORMANCE.md` section 3).
+- **Status:** OPEN, left by the user (2026-12-10, "UD182 dan 183 biarkan": option B). Kept as an open item of
+  `PAGE_PERFORMANCE.md` section 5; measured again and shown to the user when an intraday timeframe of the Backtest is
+  promoted to the paid plans (the trigger of the item).
+- **Lesson:** a page changed for more data is timed at that size against the budget before it is called done, and the
+  same timing on the old data tells a new cost from an old one.
+
+### M630 — Backtest results: the out-of-sample band of the equity chart is drawn as stripes on a run of fewer bars than the chart is wide (2026-12-10; fixed in `c7817920`, on the branch; tested by its author only)
+
+- **Symptom:** found by the agent in the EXEC-MULTI-TIMEFRAME F4c screenshots (the smoke build, 1440 px): on a 1h run
+  of 720 bars the out-of-sample shading of "Equity vs benchmark" is a row of thin vertical stripes instead of a solid
+  band. The same on a daily run of one year (252 bars, the plain smoke market); solid on the default daily run of about
+  three and a half years (about 900 bars).
+- **Root cause:** VERIFIED: the band is a histogram series with one column per bar of the result
+  (`apps/edge-bff/backtest/src/results/overview.ts:50`, `HistogramSeries` value 1 from the out-of-sample cut), and the
+  screenshots show it solid only where the bars are about a pixel apart or closer. SUSPECTED: lightweight-charts
+  (5.2.1) leaves a gap between histogram columns once a bar is wider than about a pixel. Check that would confirm it:
+  the same band drawn as a stepped area series (or a pane background) at 252 bars, compared in a screenshot. **Class:**
+  a shaded range drawn as one histogram column per bar on any of the page's charts; today the out-of-sample band is the
+  only one (`HistogramSeries` appears nowhere else in the Backtest or Screener pages). Not caused by F4c: a short daily
+  run on the live site shows it too.
+- **Solution:** the user chose to fix it (2026-12-10, "UD181 ok benarkan": option A). `c7817920`: the band is an area
+  series with stepped lines on the same hidden 0-1 scale (0 before the cut, 1 from it), no line, no crosshair marker
+  (`apps/edge-bff/backtest/src/results/overview.ts`). The suspected cause is confirmed by the check named above: on the
+  smoke build (1440 px), counting the band's pixel columns along one row right of the cut, the old histogram left 107
+  gap columns at 252 bars (a one-year daily run) and 48 at 720 bars (a 1h run), 0 at the default daily run of about 900;
+  the stepped area leaves 0 at all three (screenshots and counts in the session's scratchpad `f6/band`). tsc, vitest
+  (131 passed) and the page smoke passed. The page's visual test (`tests/visual`) compares against the user's design
+  file, which is not in the repository, so it was not run; no reference image is stored to update.
+- **Status:** FIXED in `c7817920`, on the branch (the beta with EXEC-MULTI-TIMEFRAME F6 step 3; the live site at a later
+  promotion of the Backtest page); tested by its author only (RECHECK `errors/M630`).
+- **Lesson:** a chart is looked at with fewer bars than its width as well as with the default period.
+
+### M629 — A note above the Screener's rows was drawn under the table on a wide screen: a failed run's message and Retry were never seen (2026-12-10; fixed in `2eda9171`, on the branch; tested by its author only)
+
+- **Symptom:** found by the agent in the EXEC-MULTI-TIMEFRAME F4b screenshots (Chromium smoke build, 1440 px): after a
+  503 `SCREENER_NOT_READY` the results showed the universe's rows and no "being prepared" note, although the note was in
+  the page (`#resPane .note`, 686 x 542 px at the table's place). The same for a run that failed while older rows stay:
+  its message and Retry (`.note.down[role="alert"]`) were not seen, while the builder said "press Retry above the table".
+- **Root cause (verified in the browser and the CSS):** above 900 px every child of `#resPane` is placed in the same
+  grid cell (`apps/edge-bff/screener/src/styles/screener.css`, `#resPane>*{grid-column:1/-1;grid-row:1}`, the results
+  card's grid of 2026-11 whose footer takes rows 2 to 4), so a note rendered beside `.tbl-wrap` shared the table's cell
+  and the table was painted over it. **Class:** any box `renderResults` puts beside the table in `#resPane` on a wide
+  screen (today the two notes; the footer `.tbl-foot` is laid out by its own rules). Phones (one column, flex) were not
+  affected.
+- **Solution:** a note above the rows and the table share one box, `.res-body` (flex column: the note keeps its height,
+  the table scrolls), drawn only when a note is shown (`results.ts` `resNote`); the table's border and background follow
+  it. The Chromium smoke `apps/edge-bff/screener/tests/smoke/f4_timeframes.mjs` parts 4 and 5 check that the note is
+  seen (the box drawn at its middle is the note), for "being prepared" and for a refused run; both failed without the
+  box and pass with it. The smoke runs in CI (`backtest-page-smoke.yml`, step "Screener timeframe smoke").
+- **Status:** FIXED on the branch (`2eda9171`), not deployed; tested by its author only.
+- **Lesson:** a status or error shown in a laid-out area is checked as seen (what is drawn at its place), not only as
+  present in the DOM: a page test in jsdom and an `innerText` match both passed while nobody could see the note.
 
 ### M628 — Terminal Loaders box opened with its last row cut while the price pane was short (2026-12-09; fixed in `9d09ce5c`, on the beta since 2026-12-09 (`ddce4204`); tested by its author only)
 
@@ -9626,7 +9768,7 @@ in its staleness check.
   3 px off a Momentum dot, nine wheel steps) shows no fade and no hint after the zoom; tested by its author only (`RECHECK.md`).
 - **Lesson:** a redraw that replaces the hovered element must also undo what its hover set outside the redrawn part.
 
-### M587 — Backend tests red on `d4bb224e` from two unstable edge-bff tests (2026-12-01; open: green on a rerun, not stabilised yet)
+### M587 — Backend tests red on `d4bb224e` from two unstable edge-bff tests (2026-12-01; the step-up test fixed in `1df06cbb`, on the branch, tested by its author only; the locked-dialog test open)
 
 - **Symptom:** the edge-bff job of Backend tests failed on `d4bb224e` twice with a different test each run:
   `tests/test_live_terminal_locked.py::test_a_visitor_sees_no_closed_data_as_empty_and_reads_the_history_window` (the shell's
@@ -9634,11 +9776,26 @@ in its staleness check.
   step-up code the test expects refused was accepted: `KeyError: 'error'`; run 46569097950). The deploy changed
   `apps/edge-bff/sector` only; both tests passed on `725fa32d` (run 46564372237) and twice locally on `d4bb224e` (13 passed);
   the failed jobs' rerun of run 46573313807 passed (attempt 2).
-- **Suspected causes (not verified):** the MFA test builds a wrong code from the current 30-second TOTP step, so near a step
-  boundary the "wrong" code can be valid in the server's ±1 step window; the locked-dialog test waits on the dialog's close in
-  a loaded CI runner. Checks that would confirm: the MFA test's code against the server's accepted window at the failing
-  second; the dialog test's timing under CPU load (`taskset`/a slow runner).
-- **Status:** OPEN; owner: the agent, next edge-bff test round (PLAN.md "Unstable edge-bff tests").
+- **Recurrence (2026-12-09):** `tests/test_admin.py:148` again on `902987d0` (branch `claude/hopeful-shannon-bqgb1a`, a
+  change that touches no edge-bff file; run 48368910211, job 148535555462): the second session's step-up with the code the
+  test expects refused answered 200.
+- **Verified cause (the step-up test):** not the wrong code. Line 148 is the reuse check: the test reads the clock again
+  (`code_of(uid, nonce)` calls `mfa.step_now()` at that moment) for the code it reuses. When a 30-second step passed between
+  the code's use (line 134) and its reuse, the reused code is the next step's, never used and inside the server's window
+  (`app/mfa.py` lines 5-6: a step after the last one used, now-1 .. now+1), so the server rightly accepts it. Reproduced:
+  the step moved one forward at the second session's login fails the old test at line 148 with the same `KeyError:
+  'error'`. The wrong code of line 130 (and `test_admin_page.py` line 221) had the suspected weakness too (a code valid
+  one step either side), much rarer.
+- **Suspected cause (not verified), the locked-dialog test:** it waits on the dialog's close in a loaded CI runner. Check
+  that would confirm: the dialog test's timing under CPU load (`taskset`/a slow runner).
+- **Solution (the step-up test, `1df06cbb`):** the use and the reuse share one step (`used = mfa.step_now()`, then
+  `code_of(uid, nonce, used)` twice); `wrong_code` picks a code no step of now-2 .. now+2 matches (one more step either
+  side than the server's window, for a clock that crosses a step before the server reads it), used by `test_admin.py` and
+  `test_admin_page.py`. The other code uses expect any current code accepted on a fresh enrolment and do not depend on the
+  step. Tests: the reproduction above passes with the fix; `test_admin.py` 10/10 (local Postgres 16); the browser test of
+  `test_admin_page.py` was skipped locally (the admin page is not built in this container), CI runs it.
+- **Status:** the step-up test FIXED in `1df06cbb`, on the branch, tested by its author only (`RECHECK.md`); the
+  locked-dialog test OPEN; owner: the agent (PLAN.md "Unstable edge-bff tests").
 - **Lesson:** a test built on the clock needs the clock pinned or the boundary avoided; a red run on files a deploy did not
   touch is first rerun and then recorded, not ignored.
 

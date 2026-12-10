@@ -20,7 +20,9 @@ import { conditionSignal } from '../../src/core/condition.ts';
 import { SeriesCache, series, tailLength, tickerCalc } from '../../src/core/metrics.ts';
 import type { ResolvedIndicator, ResolvedSeries, TickerBars, TickerCalc } from '../../src/core/metrics.ts';
 import { previewCells, runScreen } from '../../src/core/screen.ts';
-import type { ScreenEnv } from '../../src/core/screen.ts';
+import type { ScreenEnv, ScreenFrame } from '../../src/core/screen.ts';
+import { asOf } from '../../../backtest/src/core/datafile.ts';
+import { DAILY } from '../../../backtest/src/core/timekey.ts';
 import { availabilityMap, validateDefinition } from '../../src/core/validate.ts';
 import type { ValidateContext } from '../../src/core/validate.ts';
 import type { FlowBindContext } from '../../src/core/flowmetrics.ts';
@@ -38,7 +40,10 @@ export interface Market { tickers: Tk[]; byTicker: Map<string, Tk>; days: string
 /** What the fixture's publication holds besides the bars: its broker window (complete, or still loading), the
     groupings the validation checks sector and industry names against and (EXEC-SCREENER-STOCK-LISTS) the stock-lists
     file as the worker's refresh reads it (absent: as a publication without it); stockListsBlock gives its catalog block. */
-export interface FixtureData { flow: FlowBindContext; groupings: readonly Grouping[]; lists?: StockListsRef }
+export interface FixtureData { flow: FlowBindContext; groupings: readonly Grouping[]; lists?: StockListsRef;
+  /** EXEC-MULTI-TIMEFRAME (the static preview of the page, 2026-12-10): the intraday timeframes whose synthetic bars
+      the publication holds (frames below); absent: none, and a screen on one is refused as a publication without it */
+  intraday?: readonly string[] }
 /** The universe rows of a market with the indices and groups of `fx.lists` (the worker's stocklists.ts stockListsOf,
     as its snapshot build runs it), and the catalog block it gives. */
 export function universeRows(m: Market, fx: FixtureData): { rows: UniverseRow[]; block: StockListsBlock } {
@@ -71,6 +76,77 @@ const indexOf = (m: Market): TickerBars => {
   const ih = m.ihsg.map(x => x * 7000);
   return { ticker:'IHSG', dates:m.days, bars:{ O:ih, H:ih, L:ih, C:ih, V:ih.map(() => null), T:m.days } as unknown as Bars };
 };
+/* ---- EXEC-MULTI-TIMEFRAME: intraday frames of the synthetic market (FixtureData.intraday) ----------------------------
+   Each day of a stock is cut into the exchange's slots of the timeframe (session 1 09:00-12:00, session 2 13:30-16:00 on
+   the WIB clock; 1h and 4h start on the hour as the data source's bars do), its path from the day's open to its close
+   staying inside the day's high and low, its volume spread over the slots. The frame holds the newest
+   FIXTURE_WINDOW_BARS bars of each stock (the publisher's window, UD176 A) and IHSG's bars from the index level, and is
+   read as the worker reads its frame (run.ts screenEnv frame): its own series cache entries, the window start, session E. */
+const slotsOf = (from: number, to: number, step: number) => { const out: string[] = []; for (let t = from; t < to; t += step) out.push(`${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`); return out };
+export const FIXTURE_SLOTS: Record<string, string[]> = {
+  '5m':[...slotsOf(540, 720, 5), ...slotsOf(810, 960, 5)], '15m':[...slotsOf(540, 720, 15), ...slotsOf(810, 960, 15)],
+  '1h':['09:00', '10:00', '11:00', '13:00', '14:00', '15:00'], '4h':['09:00', '13:00'],
+};
+export const FIXTURE_WINDOW_BARS = 1500;
+/** the bars per year of a fixture timeframe (its slots times 250 sessions), as the publisher states them */
+export const fixtureBarsPerYear = (tf: string): number | null => FIXTURE_SLOTS[tf] ? FIXTURE_SLOTS[tf].length * 250 : null;
+const r2 = (x: number) => Math.round(x * 100) / 100;
+/** one day cut into n slots: a smooth path from o to c inside [l, h] (a seeded phase per stock and day) */
+function daySlots(o: number, h: number, l: number, c: number, v: number, n: number, seed: number) {
+  const hiRoom = Math.max(0, h - Math.max(o, c)), loRoom = Math.max(0, Math.min(o, c) - l), ph = (seed % 628) / 100;
+  const closes: number[] = [];
+  for (let k = 1; k <= n; k++) {
+    const f = k / n, s = Math.sin(2 * Math.PI * f + ph) * Math.sin(Math.PI * f);
+    closes.push(o + (c - o) * f + (s > 0 ? s * hiRoom : s * loRoom));
+  }
+  const O: number[] = [], H: number[] = [], L: number[] = [], C: number[] = [], V: number[] = [];
+  let w = 0; const ws: number[] = []; for (let k = 0; k < n; k++) { const x = 1.6 - Math.sin(Math.PI * (k + .5) / n); ws.push(x); w += x }
+  for (let k = 0; k < n; k++) {
+    const op = k ? closes[k - 1] : o, cl = closes[k], wig = Math.abs(Math.sin(seed + k * 1.7)) * .35;
+    O.push(r2(op)); C.push(r2(cl)); H.push(r2(Math.min(h, Math.max(op, cl) + hiRoom * wig))); L.push(r2(Math.max(l, Math.min(op, cl) - loRoom * wig)));
+    V.push(Math.round(v * ws[k] / w));
+  }
+  return { O, H, L, C, V };
+}
+const hashOf = (s: string) => { let x = 7; for (let i = 0; i < s.length; i++) x = (x * 31 + s.charCodeAt(i)) % 1000003; return x };
+/** a stock's (or IHSG's) bars of a timeframe: its newest days cut into slots, the newest FIXTURE_WINDOW_BARS kept */
+function intradayOf(ticker: string, tf: string, d: string[], o: number[], h: number[], l: number[], c: number[], v: number[]): { bars: TickerBars; cut: boolean } {
+  const slots = FIXTURE_SLOTS[tf], days = Math.min(d.length, Math.ceil(FIXTURE_WINDOW_BARS / slots.length) + 1);
+  const T: string[] = [], O: number[] = [], H: number[] = [], L: number[] = [], C: number[] = [], V: (number | null)[] = [];
+  for (let i = d.length - days; i < d.length; i++) {
+    const x = daySlots(o[i], h[i], l[i], c[i], v[i], slots.length, hashOf(ticker + d[i]));
+    for (let k = 0; k < slots.length; k++) { T.push(`${d[i]}T${slots[k]}`); O.push(x.O[k]); H.push(x.H[k]); L.push(x.L[k]); C.push(x.C[k]); V.push(ticker === 'IHSG' ? null : x.V[k]) }
+  }
+  const from = Math.max(0, T.length - FIXTURE_WINDOW_BARS), cut = from > 0 || days < d.length;
+  const sl = <X>(a: X[]) => a.slice(from);
+  const dates = sl(T);
+  return { bars: { ticker, dates, bars:{ O:sl(O), H:sl(H), L:sl(L), C:sl(C), V:sl(V), T:dates } as unknown as Bars }, cut };
+}
+const FRAMES = new WeakMap<Market, Map<string, ScreenFrame>>();
+const FRAME_CALCS = new Map<string, TickerCalc>();
+function frameOfMarket(m: Market, tf: string): ScreenFrame {
+  let byTf = FRAMES.get(m); if (!byTf) FRAMES.set(m, byTf = new Map());
+  const known = byTf.get(tf); if (known) return known;
+  const held = new Map<string, { bars: TickerBars; cut: boolean }>();
+  const of = (ticker: string) => {
+    let x = held.get(ticker);
+    if (!x) { const t = m.byTicker.get(ticker); if (!t) return undefined; held.set(ticker, x = intradayOf(t.ticker, tf, t.d, t.o, t.h, t.l, t.c, t.v)) }
+    return x;
+  };
+  const ih = m.ihsg.map(x => x * 7000), io = ih.map((x, i) => i ? ih[i - 1] : x);
+  const index = intradayOf('IHSG', tf, m.days, io, ih.map((x, i) => Math.max(x, io[i]) * 1.002), ih.map((x, i) => Math.min(x, io[i]) * .998), ih, ih.map(() => 0)).bars;
+  const ctx = { versions:{ price_data:('i' + tf).padEnd(64, '0'), screener_engine:'e'.repeat(16) }, tailLength:SCTX.tailLength, cache:SCTX.cache };
+  const calc = (b: TickerBars) => { const k = `${tf}\u0000${b.ticker}`; let c = FRAME_CALCS.get(k); if (!c) FRAME_CALCS.set(k, c = tickerCalc(b)); return c };
+  const f: ScreenFrame = {
+    timeframe:tf, evaluationDate:m.evalDate, avgBars:FIXTURE_WINDOW_BARS, index,
+    bars:ticker => { const x = of(ticker); return x ? calc(x.bars) : undefined },
+    series:(r, t) => series(ctx, calc(t), r),
+    windowStart:ticker => { const x = of(ticker); return x && x.cut ? x.bars.dates[0] : undefined },
+  };
+  byTf.set(tf, f);
+  return f;
+}
+
 /** The ScreenEnv of a market (screen.ts): its universe rows, its bars and the worker's series path. */
 const ENVS = new WeakMap<Market, ScreenEnv>();
 function envOf(m: Market, fx: FixtureData): ScreenEnv {
@@ -83,7 +159,9 @@ function envOf(m: Market, fx: FixtureData): ScreenEnv {
       series:(r, t) => series(SCTX, calcOf(t), r), isPrewarmed:() => false };
     ENVS.set(m, env);
   }
-  return env;
+  // the frames the publication holds (none unless fx.intraday lists them: a screen on another is METRIC_UNAVAILABLE)
+  const tfs = fx.intraday;
+  return tfs?.length ? { ...env, frame:tf => tfs.includes(tf) ? frameOfMarket(m, tf) : undefined } : env;
 }
 
 /* ---- the worker's calls ---------------------------------------------------------------------------------------- */
@@ -100,7 +178,8 @@ export function groupingsOf(m: Market): Grouping[] {
 /** The worker's validation context on the fixture's publication (apps/screener-worker/src/server.ts vctx). */
 export function validateContext(m: Market, fx: FixtureData): ValidateContext {
   return { limits:LIMITS, capBudgetMs:CAP_BUDGET_MS, tickers:new Set(m.tickers.map(t => t.ticker)), groupings:fx.groupings,
-    metrics:METRICS_CATALOG, availability:availabilityMap({}, METRICS_CATALOG, undefined, fx.flow), flow:fx.flow, stockLists:stockListsBlock(m, fx) };
+    metrics:METRICS_CATALOG, availability:availabilityMap({}, METRICS_CATALOG, undefined, fx.flow), flow:fx.flow, stockLists:stockListsBlock(m, fx),
+    ...(fx.intraday?.length ? { timeframes:fx.intraday } : {}) };
 }
 /** The catalog's stock_lists block of the fixture's publication (computed once per market and file). */
 const BLOCKS = new WeakMap<Market, { lists: StockListsRef | undefined; block: StockListsBlock }>();
@@ -149,6 +228,9 @@ const cut = (xs: ArrayLike<number | null | undefined>, from: number, to: number)
 export function preview(m: Market, fx: FixtureData, def: Definition, ticker: string, versions: Versions, data: PreviewResponse['data'], periods: Record<string, number>): PreviewResponse {
   const t = m.byTicker.get(ticker), env = envOf(m, fx);
   const p = previewCells(def, env, ticker);
+  // EXEC-MULTI-TIMEFRAME: the chart on the definition's base timeframe (the worker's preview.ts runPreview)
+  const base = def.timeframe && def.timeframe !== DAILY ? def.timeframe : null;
+  if (base) return previewOnFrame(m, def, p, t!, base, envOf(m, fx).frame!(base)!, versions, data, periods);
   const b = barsOf(t!), tc = calcOf(b), n = t!.d.length, from = Math.max(0, n - PREVIEW_BARS);
   const full = (r: ResolvedSeries) => r.full(tc);
   const overlays: PreviewResponse['overlays'] = [], markers: PreviewResponse['markers'] = [];
@@ -167,4 +249,32 @@ export function preview(m: Market, fx: FixtureData, def: Definition, ticker: str
   return { versions, data, ticker, status:p.status, remarks:p.remarks, met:p.met, need:p.need, cells:p.cells,
     bars:{ d:t!.d.slice(from), o:cut(t!.o, from, n), h:cut(t!.h, from, n), l:cut(t!.l, from, n), c:cut(t!.c, from, n), v:cut(t!.v, from, n) },
     ihsg_close:ihsg.slice(from), overlays, markers, perf };
+}
+
+/** The preview on an intraday base (the worker's preview.ts runPreview): the frame's last PREVIEW_BARS bars, IHSG's
+    frame closes as of each bar, the overlays and markers of the conditions on that timeframe only, the returns on the
+    daily bars (their periods are sessions). */
+function previewOnFrame(m: Market, def: Definition, p: ReturnType<typeof previewCells>, t: Tk, base: string, f: ScreenFrame,
+  versions: Versions, data: PreviewResponse['data'], periods: Record<string, number>): PreviewResponse {
+  const tc = f.bars(t.ticker) as TickerCalc | undefined, n = tc ? tc.dates.length : 0, from = Math.max(0, n - PREVIEW_BARS);
+  const dates = tc ? tc.dates.slice(from, n) as string[] : [];
+  const aligned = tc && f.index ? asOf(f.index.dates, f.index.bars.C as unknown as (number | null)[], tc.dates as string[]) : dates.map(() => null);
+  const full = (r: ResolvedSeries) => r.full(tc!);
+  const overlays: PreviewResponse['overlays'] = [], markers: PreviewResponse['markers'] = [];
+  for (const [k, bc] of p.bound.entries()) {
+    if (!tc || (p.frames[k]?.timeframe ?? null) !== base) continue;
+    for (const r of bc.series) if (r.kind !== 'price' && r.kind !== 'pattern') overlays.push({ condition_id:bc.id, output:overlayName(r), unit:r.unit ?? null, values:cut(full(r), from, n) });
+    if (bc.kind !== 'event') continue;
+    const sig = conditionSignal(bc, full, n); if (!sig) continue;
+    const signal = (bc.test as EventTest).signal, kind = 'pattern' in signal ? signal.pattern.type : signal.op, fired: { date: string; kind: string }[] = [];
+    for (let i = Math.max(1, from); i < n; i++) if (sig[i] === 1) fired.push({ date:tc.dates[i], kind });
+    markers.push({ condition_id:bc.id, bars:fired });
+  }
+  const dn = t.d.length, off = m.days.indexOf(t.d[0]), ihsg = m.ihsg.slice(off, off + dn).map(x => x * 7000);
+  const ret = (s: number[], k: number) => dn - 1 - k >= 0 ? (s[dn - 1] / s[dn - 1 - k] - 1) * 100 : null;
+  const perf = Object.fromEntries(PERF_PERIODS.map(k => { const len = periods[k]; return [k, isN(len) ? { stock_pct:ret(t.c, len), ihsg_pct:ret(ihsg, len) } : { stock_pct:null, ihsg_pct:null }] })) as PreviewResponse['perf'];
+  const B = tc?.bars as unknown as Record<'O' | 'H' | 'L' | 'C' | 'V', ArrayLike<number | null>> | undefined;
+  return { versions, data, ticker:t.ticker, status:p.status, remarks:p.remarks, met:p.met, need:p.need, cells:p.cells, timeframe:base,
+    bars:B ? { d:dates, o:cut(B.O, from, n), h:cut(B.H, from, n), l:cut(B.L, from, n), c:cut(B.C, from, n), v:cut(B.V, from, n) } : { d:[], o:[], h:[], l:[], c:[], v:[] },
+    ihsg_close:aligned.slice(from, n).map(x => isN(x) ? x : null), overlays, markers, perf };
 }

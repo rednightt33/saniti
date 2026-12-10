@@ -40,14 +40,32 @@ export const BROKER_CODES = (): string[] => CAT.flow.brokers;
 
 export const loaded = (tk: string, flow = false) => !!DATA[tk] && (!flow || FLOW.has(tk));
 
+/* EXEC-MULTI-TIMEFRAME F4c: DATA holds the bars of one timeframe, the run's (S.timeframe: the chart draws the bars the run
+   trades on). A change starts DATA over and points the API's synchronous calls at that timeframe; an answer asked for
+   the timeframe before is not kept. On an intraday timeframe no broker data is loaded: the worker computes every card
+   there (compute.ts workerOnly). */
+let TF = 'daily', GEN = 0;
+/** the timeframe of the bars in DATA */
+export const dataTimeframe = () => TF;
+export function useTimeframe(tf: string) {
+  if (tf === TF) return;
+  TF = tf; GEN++;
+  for (const k of Object.keys(DATA)) delete DATA[k];
+  FLOW.clear(); PENDING.clear();
+  API.useTimeframe?.(tf);
+}
+
 /** load a ticker's bars (and its broker data when a flow card needs it); one request at a time per ticker */
 export function load(tk: string, flow = false, soon = false): Promise<void> {   // soon: the broker data follows (one /bundle)
+  if (TF !== 'daily') flow = soon = false;
   if (loaded(tk, flow)) return Promise.resolve();
-  const key = tk + (flow ? '|flow' : '');
+  const key = tk + (flow ? '|flow' : ''), gen = GEN;
   let p = PENDING.get(key);
   if (!p) {
-    p = API.bars(tk, { flow, soon }).then(b => { DATA[tk] = b; if (flow) FLOW.add(tk) }).finally(() => PENDING.delete(key));
-    PENDING.set(key, p);
+    const q: Promise<void> = API.bars(tk, { flow, soon, ...(TF !== 'daily' ? { timeframe: TF } : {}) })
+      .then(b => { if (gen !== GEN) return; DATA[tk] = b; if (flow) FLOW.add(tk) })
+      .finally(() => { if (PENDING.get(key) === q) PENDING.delete(key) });
+    PENDING.set(key, p = q);
   }
   return p;
 }

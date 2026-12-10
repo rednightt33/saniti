@@ -8,6 +8,7 @@ import type {
 } from './core/contract.ts';
 import { defaultParams, displayScale, flowSessions, flowSetupErrors, isDefP, LIST_SEP, listOf, OPLABEL, optionText, testTakes, type Entry, type Opt } from './entries.ts';
 import { isSignal, opErrors, opFromTest, opShort, opTest, opText, seriesList, seriesOf, signalInner, testsFor, type OpState } from './operators.ts';
+import { onTimeframe } from '../../shared/bar-words.ts';   // ERRORS M632: an intraday condition counts bars, not sessions
 
 export interface Card {
   id: string;                  // ^[0-9a-z]{1,6}$, unique in the screen
@@ -26,6 +27,10 @@ export interface Card {
   /** a universal operator on the card's indicator (operators.ts, P3): the card's test is then the operator's; opt keeps
       the entry's default condition, so every reader of the card's option still finds one */
   op?: OpState;
+  /** EXEC-MULTI-TIMEFRAME F4 (UD172 B): the card's own timeframe, set only when it is above the screen's base (state.ts
+      S.timeframe); left out, the card reads the base. A card whose test reads a daily-only reference reads daily
+      whatever this holds (core dailyonly.ts; timeframes.ts cardTf). */
+  tf?: string;
 }
 
 /** Display scale of a value field by unit: IDR values are typed in Rp B, as the prototype's money fields. */
@@ -57,6 +62,7 @@ export function newCard(e: Entry, taken: Iterable<string>, over: Partial<Card> =
     second:{ ...defaultParams(e), ...(opt?.defaults ? pick(opt.defaults, e) : {}), ...(over.second || {}) },
     ...(opt?.pick ? { pick:over.pick ?? String(opt.pick.default ?? '') } : {}),
     ...(over.metric ? { metric:over.metric } : {}), ...(over.op ? { op:{ ...over.op, margs:{ ...over.op.margs } } } : {}),
+    ...(over.tf ? { tf:over.tf } : {}),
   };
 }
 /** the defaults of a form that are the second instance's parameters (keys that are entry parameters) */
@@ -176,7 +182,7 @@ export function cardErrors(e: Entry | undefined, c: Card, withinMax = 130): Reco
 
 /** The wire condition of a card (toWire). A raw card returns its kept test. */
 export function toWire(e: Entry | undefined, c: Card): ConditionDef {
-  const base = { id:c.id, enabled:c.on, ...(c.label ? { label:c.label } : {}) };
+  const base = { id:c.id, enabled:c.on, ...(c.label ? { label:c.label } : {}), ...(c.tf ? { timeframe:c.tf } : {}) };
   if (!e || c.raw) return { ...base, test:c.raw! };
   // the operator's series: an indicator's output, a flow indicator's, or a pattern's 0/1 signal (its reference names no output)
   if (c.op && e.ops) return { ...base, test:opTest(e.ops, c.op, c.params, (p, output) => e.flow ? flowRef(e, p, output) : isSignal(e) ? metricRef(e, p) : ind(e, p, output), e) };
@@ -269,8 +275,13 @@ export function refName(t: any, entries: Map<string, Entry>): string | null {
   const id = r.kind === 'indicator' ? r.indicator : keyOfRef(r);
   return typeof id === 'string' && id ? entries.get(id)?.label || id : null;
 }
-/** A wire condition as a card on `entries` (by key); an unmapped one becomes a raw card. */
+/** A wire condition as a card on `entries` (by key); an unmapped one becomes a raw card. Its timeframe, when the wire
+    names one, is kept as the card's (EXEC-MULTI-TIMEFRAME F4; nothing adjusted, report 9.5). */
 export function fromWire(cd: ConditionDef, entries: Map<string, Entry>): Card {
+  const card = fromWireCard(cd, entries);
+  return typeof cd.timeframe === 'string' && cd.timeframe ? { ...card, tf:cd.timeframe } : card;
+}
+function fromWireCard(cd: ConditionDef, entries: Map<string, Entry>): Card {
   const card = fromWireForm(cd, entries);
   if (!card.raw) return card;
   // a test the card's own forms do not hold may be a universal operator's (operators.ts opFromTest); every entry that
@@ -398,9 +409,15 @@ const pv = (e: Entry, c: Card) => e.flow
 /** the card's name (a My metric's name, else the entry's label) */
 export const cardName = (e: Entry | undefined, c: Card) => c.metric?.name || c.label || e?.label || c.rawName || 'Condition';
 const vtxt = (v: number | '' | undefined) => v === '' || v == null ? '…' : String(v);
-/** The card's rule in words (the prototype's condText). */
-export function condText(e: Entry | undefined, c: Card): string {
-  if (!e || c.raw) return `${cardName(e, c)}: ${rawText(c.raw)} (kept as saved; not editable here)`;
+/** The card's rule in words (the prototype's condText). `tf` (EXEC-MULTI-TIMEFRAME F4): the timeframe the card reads
+    (timeframes.ts cardTf); on an intraday one the text names it, and every count is of its bars. */
+export function condText(e: Entry | undefined, c: Card, tf = 'daily'): string {
+  // the catalog's and the operators' words count sessions; on an intraday timeframe its bars (ERRORS M632)
+  const t = onTimeframe(condTextDaily(e, c, tf), tf);
+  return tf === 'daily' ? t : `${t} · on ${tf} bars`;
+}
+function condTextDaily(e: Entry | undefined, c: Card, tf: string): string {
+  if (!e || c.raw) return `${cardName(e, c)}: ${rawText(c.raw, tf === 'daily' ? 'session' : 'bar')} (kept as saved; not editable here)`;
   if (c.op && e.ops) { const p = pv(e, c); return `${cardName(e, c)}${p ? ` (${p})` : ''}: ${opText(e.ops, e, c.op, c.params)}` }
   const o = optOf(e, c); const p = pv(e, c), base = `${cardName(e, c)}${p ? ` (${p})` : ''}`;
   if (!o) return base;
@@ -408,20 +425,21 @@ export function condText(e: Entry | undefined, c: Card): string {
   const line = e.flow && e.flow.outputs.length > 1 ? seriesOf(e, o.output || '', c.params)?.label : undefined;
   const name = line ? `${base} · ${line}` : base;
   const u = displayUnit(o.unit), us = u === '%' || u === '×' ? u : u ? ' ' + u : '';
-  const w = o.within ? ` · within ${vtxt(c.within)}d` : '';
+  const w = o.within ? ` · within ${vtxt(c.within)}${tf === 'daily' ? 'd' : ' bars'}` : '';
   if (o.pick) return `${name}: ${o.label} ${listOf(c.pick).length ? optionText(o.pick, c.pick) : '(none chosen)'}${w}`;
   if (o.value !== 'input') return `${name}: ${o.label}${w}`;
   if (o.between) return `${name} ${vtxt(c.value)}–${vtxt(c.value2)}${us}`;
   if (o.kind === 'event' || o.kind === 'state') return `${name} ${o.label.toLowerCase()} ${vtxt(c.value)}${us}${w}`;
   return `${name} ${o.op === 'gt' ? '>' : o.op === 'lt' ? '<' : OPLABEL[o.op]} ${vtxt(c.value)}${us}`;
 }
-function rawText(t: any): string {
+/** a raw card's test in words; `u` is what its lengths count (a session on daily, a bar on an intraday timeframe) */
+function rawText(t: any, u = 'session'): string {
   if (!t) return '';
   if (t.kind === 'value') return `${OPLABEL[t.op] || t.op} ${t.value}${t.op === 'between' ? `–${t.value2}` : ''}`;
-  if (t.kind === 'event') return `${t.signal?.pattern ? 'detected' : 'event'} within ${t.within} session${t.within === 1 ? '' : 's'}`;
+  if (t.kind === 'event') return `${t.signal?.pattern ? 'detected' : 'event'} within ${t.within} ${u}${t.within === 1 ? '' : 's'}`;
   if (t.kind === 'state' && t.pattern) return 'detected';
   // a window in words (it read "state"): its inner test, counted as the window counts it
-  if (t.kind === 'window') return `${rawText(t.test)} ${t.mode === 'at_least' ? `on ${t.count} of the last ${t.length} sessions` : t.mode === 'streak' ? `for ${t.length} sessions in a row` : `at least once in the last ${t.length} sessions`}`;
+  if (t.kind === 'window') return `${rawText(t.test, u)} ${t.mode === 'at_least' ? `on ${t.count} of the last ${t.length} ${u}s` : t.mode === 'streak' ? `for ${t.length} ${u}s in a row` : `at least once in the last ${t.length} ${u}s`}`;
   return 'state';
 }
 /** "Rule only" (the prototype's condRule): the text after the name. */

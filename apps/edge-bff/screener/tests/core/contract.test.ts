@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import contractSource from '../../src/core/contract.ts?raw';
 import {
-  CELL_REMARKS, CONDITION_ID, ERROR_CODES, ERROR_STATUS, ITEM_ID, NA_REASONS, PREVIEW_BARS, ROW_REMARK_CODES, SCHEMA_VERSION,
+  CELL_REMARKS, CONDITION_ID, DISTORTION_REMARKS, ERROR_CODES, ERROR_STATUS, ITEM_ID, NA_REASONS, PREVIEW_BARS, ROW_REMARK_CODES, SCHEMA_VERSION,
   TICKER, UNIVERSE_DEFAULTS, WORKER_ERROR_STATUS, WORKER_GZIP_ROUTES, WORKER_KEY_HEADER, WORKER_OWNER_HEADER, WORKER_ROUTES,
 } from '../../src/core/contract.ts';
 import type {
@@ -101,7 +101,9 @@ describe('contract', () => {
   it('lists the NA reasons and remarks of report 6.9 and P4', () => {
     expect(NA_REASONS).toEqual(['INSUFFICIENT_HISTORY', 'NULL_AT_EVALUATION', 'FLOW_UNAVAILABLE', 'FLOW_LAGGED', 'NOT_APPLICABLE', 'DATA_INTEGRITY', 'MIXED_ADJUSTMENT_BASIS']);
     expect(ROW_REMARK_CODES).toEqual(['STALE', 'PRICE_BREAK']);
-    expect(CELL_REMARKS).toEqual(['PRICE_BREAK_IN_LOOKBACK', 'FLOW_BASIS_IN_LOOKBACK']);
+    expect(CELL_REMARKS).toEqual(['PRICE_BREAK_IN_LOOKBACK', 'FLOW_BASIS_IN_LOOKBACK', 'WINDOW_START_IN_LOOKBACK']);
+    // EXEC-MULTI-TIMEFRAME UD176 A: the window remark is no distortion (no row badge, no PRICE_BREAKS_IN_RESULT)
+    expect(DISTORTION_REMARKS).toEqual(['PRICE_BREAK_IN_LOOKBACK', 'FLOW_BASIS_IN_LOOKBACK']);
   });
 
   it('keeps the chips off by default (EXEC-PRICE-DISTORTION, user 2026-11-24; P4 had them on) and the prototype liquidity defaults', () => {

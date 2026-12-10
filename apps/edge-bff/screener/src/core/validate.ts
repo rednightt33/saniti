@@ -28,7 +28,10 @@
    - LIMIT_EXCEEDED {limit, allowed, needed}: more than max_conditions enabled conditions, more than
      max_metric_filters metric filters (VALUE tests only), a within above within_max (a published limit of 8.9, so its
      rule and examples are in catalog.limits[] before the user meets it); P5a: a flow condition reading more sessions
-     than the loaded broker window holds (broker_depth, condition.ts);
+     than the loaded broker window holds (broker_depth, condition.ts); EXEC-MULTI-TIMEFRAME UD179 B: more different
+     timeframes than the plan's max_timeframes (the base and every condition's, daily counting as one; the backtest
+     core's tflimit.ts, details.timeframes with the conditions of each; a plan limit, not in catalog.limits[]: the page
+     reads the plan's value from the session's access.limits);
    - P5a flow indicators (flowmetrics.ts): their parameters through the registry's rules (PARAM_OUT_OF_RANGE,
      INVALID_CONDITION), availability from the loaded broker window (ValidateContext.flow; METRIC_UNAVAILABLE with
      reason_code FLOW_UNAVAILABLE while it loads), a flow series against a value or a series of the same unit.
@@ -39,6 +42,9 @@
    the labels removed (report 8.3), so a request that leaves a default out hashes as one that states it.
    Worker-side module (imports the registry and the backtest core through condition.ts). */
 import { canonicalJson, sha256Hex } from '../../../backtest/src/core/hash.ts';
+import { DAILY, atLeast, isTimeframe, tfMinutes } from '../../../backtest/src/core/timekey.ts';
+import { timeframesOver } from '../../../backtest/src/core/tflimit.ts';
+import { dailyOnlyRef } from './dailyonly.ts';
 import type {
   Availability, ConditionDef, Definition, Grouping, MetricKind, MetricRef, Side, StockListKind, StockListsBlock, Test, TestForm, TestKind, UniverseDef, ValueTest,
 } from './contract.ts';
@@ -96,7 +102,9 @@ export const availabilityMap = (index: Readonly<Record<string, { columns?: strin
     (the allowed sector and industry values); metrics: screener-metrics.json; availability: availabilityMap of it
     against the publication's index (a metric missing from the map counts as AVAILABLE). */
 export interface ValidateContext {
-  limits: { max_conditions: number; max_metric_filters: number; within_max: number };
+  /** max_timeframes (UD179 B, UD180 A): a plan's cap on the different timeframes one screen combines (the backtest
+      core's tflimit.ts); absent: no cap but what the publication serves. */
+  limits: { max_conditions: number; max_metric_filters: number; within_max: number; max_timeframes?: number };
   capBudgetMs: number;
   tickers: ReadonlySet<string>;
   groupings: readonly Grouping[];
@@ -108,6 +116,10 @@ export interface ValidateContext {
   /** EXEC-SCREENER-STOCK-LISTS: the lists an index or group filter may name (the catalog's stock_lists block); absent,
       or not AVAILABLE, a non-empty list filter is refused METRIC_UNAVAILABLE */
   stockLists?: StockListsBlock;
+  /** EXEC-MULTI-TIMEFRAME F3: the intraday timeframes the publication serves (catalog.timeframes, the worker's
+      `intraday-{tf}` files); a definition or an enabled condition naming another one is refused METRIC_UNAVAILABLE.
+      Absent: none (daily only) */
+  timeframes?: readonly string[];
 }
 
 /* ---- JSON shape --------------------------------------------------------------------------------------------------- */
@@ -566,6 +578,42 @@ export function validateUniverse(input: unknown, field: string, ctx: ValidateCon
   return out;
 }
 
+/* ---- timeframes (EXEC-MULTI-TIMEFRAME F3, user go 2026-12-07; UD172 B) -------------------------------------------- */
+
+/* The daily-only references (a Flow indicator, a cross-section, a rank, a universe attribute) and their walk live in
+   dailyonly.ts, shared with the page (F4). */
+const servedTimeframes = (ctx: ValidateContext): string[] => [DAILY, ...[...(ctx.timeframes ?? [])].sort((a, b) => tfMinutes(a) - tfMinutes(b))];
+/** A timeframe value's shape ('daily' or `<number><m|h>`), and, when `served`, that the publication serves it. */
+function checkTimeframe(x: unknown, field: string, ctx: ValidateContext, served: boolean, absent: string): string {
+  const allowed = servedTimeframes(ctx);
+  if (!isTimeframe(x))
+    throw new ScreenerError('INVALID_CONDITION', `${field} must be "daily" or one of catalog.timeframes (${allowed.join(', ')}), or left out to read ${absent} (right: "timeframe": "${allowed[allowed.length - 1]}"; wrong: "timeframe": ${JSON.stringify(x)}).`, field, { allowed });
+  if (served && x !== DAILY && !allowed.includes(x)) {
+    const reason = `The ${x} bars are not published on this data, so a screen cannot read them; ${allowed.length > 1 ? `choose one of ${allowed.join(', ')}` : 'only daily bars are published now'}.`;
+    throw new ScreenerError('METRIC_UNAVAILABLE', `${field}: ${reason}`, field, { metric: 'timeframe', timeframe: x, availability: 'REQUIRES_DATA', reason, allowed });
+  }
+  return x;
+}
+/** A condition's timeframe (UD172 B): the definition's base when left out; the base or a higher one (backtest core
+    timekey.ts atLeast); daily for a test that reads a daily-only reference (left out or "daily", never another);
+    served by the publication when the condition is enabled (a switched-off one is checked for shape only). */
+function conditionTimeframe(x: unknown, test: Test, base: string, f: string, ctx: ValidateContext, enabled: boolean): string {
+  const at = `${f}.timeframe`;
+  if (x !== undefined) checkTimeframe(x, at, ctx, false, 'the definition\'s timeframe');
+  const daily = dailyOnlyRef(test, `${f}.test`, MAX_NESTING * 4);
+  if (daily) {
+    if (x !== undefined && x !== DAILY)
+      throw new ScreenerError('INVALID_CONDITION', `${at}: this condition reads ${daily.why} (${daily.field}), so it reads the daily bars; set its timeframe to "daily" or leave it out (right: "timeframe": "daily"; wrong: "timeframe": ${JSON.stringify(x)}).`, at, { allowed: [DAILY] });
+    return DAILY;
+  }
+  const own = (x as string | undefined) ?? base;
+  if (!atLeast(own, base))
+    throw new ScreenerError('INVALID_CONDITION', `${at}: a condition reads the definition's timeframe or a higher one; this definition is ${base}, so ${own} is too short. Leave the timeframe out or choose ${base} or higher (right: "timeframe": "${base}"; wrong: "timeframe": "${own}").`, at,
+      { allowed: servedTimeframes(ctx).filter(t => atLeast(t, base)) });
+  if (enabled) checkTimeframe(own, at, ctx, true, 'the definition\'s timeframe');
+  return own;
+}
+
 /* ---- the definition -------------------------------------------------------------------------------------------------- */
 
 const LOGICS = ['all', 'any', 'at_least'];
@@ -573,7 +621,9 @@ const LABEL_MAX = 120;
 /** The whole definition, normalized (rules above), or the first ScreenerError. `field` is the path of the definition
     in the request body ('definition'). */
 export function validateDefinition(input: unknown, ctx: ValidateContext, field = 'definition'): Definition {
-  const d = object(input, field, ['universe', 'conditions', 'logic', 'at_least'], 'a screen definition');
+  const d = object(input, field, ['universe', 'conditions', 'logic', 'at_least', 'timeframe'], 'a screen definition');
+  // EXEC-MULTI-TIMEFRAME F3: the base timeframe (absent: daily); the normalized definition leaves daily out
+  const base = d.timeframe === undefined ? DAILY : checkTimeframe(d.timeframe, `${field}.timeframe`, ctx, true, 'the daily bars');
   if (d.universe === undefined) throw new ScreenerError('INVALID_INPUT', `${field}.universe is required.`, `${field}.universe`);
   const universe = validateUniverse(d.universe, `${field}.universe`, ctx);
   if (!Array.isArray(d.conditions)) throw new ScreenerError('INVALID_INPUT', `${field}.conditions must be a list (empty lists the universe).`, `${field}.conditions`);
@@ -582,7 +632,7 @@ export function validateDefinition(input: unknown, ctx: ValidateContext, field =
   if (enabled > ctx.limits.max_conditions)
     throw new ScreenerError('LIMIT_EXCEEDED', `${field}.conditions: at most ${ctx.limits.max_conditions} enabled conditions; switch off or remove ${enabled - ctx.limits.max_conditions}.`, `${field}.conditions`, { limit: 'max_conditions', allowed: ctx.limits.max_conditions, needed: enabled });
   const conditions: ConditionDef[] = d.conditions.map((c, i) => {
-    const f = `${field}.conditions[${i}]`, x = object(c, f, ['id', 'enabled', 'label', 'test'], 'a condition');
+    const f = `${field}.conditions[${i}]`, x = object(c, f, ['id', 'enabled', 'label', 'test', 'timeframe'], 'a condition');
     if (typeof x.id !== 'string' || !CONDITION_ID.test(x.id)) throw new ScreenerError('INVALID_CONDITION', `${f}.id must be 1 to 6 characters of 0-9 and a-z.`, `${f}.id`);
     if (ids.has(x.id)) throw new ScreenerError('INVALID_CONDITION', `${f}.id ${x.id} is used twice; give each condition its own id.`, `${f}.id`);
     ids.add(x.id);
@@ -590,10 +640,15 @@ export function validateDefinition(input: unknown, ctx: ValidateContext, field =
     if (x.label !== undefined && (typeof x.label !== 'string' || x.label.length > LABEL_MAX)) throw new ScreenerError('INVALID_INPUT', `${f}.label must be a text of at most ${LABEL_MAX} characters.`, `${f}.label`);
     if (x.test === undefined) throw new ScreenerError('INVALID_INPUT', `${f}.test is required.`, `${f}.test`);
     const test = validateTest(x.test, `${f}.test`, ctx, x.enabled);
-    return { id: x.id, enabled: x.enabled, ...(x.label !== undefined ? { label: x.label as string } : {}), test };
+    // a condition's timeframe is kept only when it is not the base (a daily definition hashes as before)
+    const tf = conditionTimeframe(x.timeframe, test, base, f, ctx, x.enabled);
+    return { id: x.id, enabled: x.enabled, ...(x.label !== undefined ? { label: x.label as string } : {}), test, ...(tf !== base ? { timeframe: tf } : {}) };
   });
+  // UD179 B (UD180 A): the plan's cap on the different timeframes, daily included, every condition on or off
+  const over = timeframesOver(base, conditions.map((c, i) => ({ timeframe: c.timeframe ?? base, place: `${field}.conditions[${i}]`, id: c.id })), ctx.limits.max_timeframes, 'screen');
+  if (over) throw new ScreenerError('LIMIT_EXCEEDED', over.message, over.field, over.details);
   if (!LOGICS.includes(d.logic as string)) throw new ScreenerError('INVALID_CONDITION', `${field}.logic must be one of ${LOGICS.join(', ')}.`, `${field}.logic`, { allowed: LOGICS });
-  const out: Definition = { universe, conditions, logic: d.logic as Definition['logic'] };
+  const out: Definition = { universe, conditions, logic: d.logic as Definition['logic'], ...(base !== DAILY ? { timeframe: base } : {}) };
   if (d.logic === 'at_least') {
     const k = d.at_least;
     if (typeof k !== 'number' || !Number.isInteger(k) || k < 1) throw new ScreenerError('INVALID_CONDITION', `${field}.at_least must be a whole number of at least 1 with logic at_least (above the enabled count it means all).`, `${field}.at_least`);

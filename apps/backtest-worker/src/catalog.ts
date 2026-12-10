@@ -5,13 +5,15 @@
    ticker, name and type, PF6), the broker codes of the brokers reference file, IHSG's first and last published bar
    (its price files, checked against their manifest), the limits of the configuration, the versions, and whether the
    flow conditions are on (BACKTEST_FLOW_ENABLED, with the reason while they are off) with the date the broker data is
-   published through (load.ts brokerDataThrough over every stock's manifest; asked only while flow is on). */
+   published through (load.ts brokerDataThrough over every stock's manifest; asked only while flow is on), and the
+   intraday timeframes IHSG has (EXEC-MULTI-TIMEFRAME: its /bundle answer's `timeframes`, the manifest's list). */
 import FLOW_REGISTRY from '../../edge-bff/terminal/src/data/flowRegistry.json' with { type: 'json' };
 import { FLOW_BY_ID } from '../../edge-bff/screener/src/core/flowmetrics.ts';
 import { D_SPECS } from './pit/spec.ts';
 import type { Catalog, Grouping } from '../../edge-bff/backtest/src/core/contract.ts';
 import { INDEX_TICKER } from '../../edge-bff/backtest/src/core/datafile.ts';
 import { byTicker } from '../../edge-bff/backtest/src/core/signals.ts';
+import { tfMinutes } from '../../edge-bff/backtest/src/core/timekey.ts';
 import type { Config } from './config.ts';
 import { brokerDataThrough } from './load.ts';
 import type { Publication, TerminalClient, TickerReference } from './terminal.ts';
@@ -56,6 +58,8 @@ export async function buildCatalog(client: TerminalClient, cfg: Pick<Config, 'li
     // Stage D (D5): the Screener's reference kinds a backtest refuses, with the refusal's reason (grammar.ts NOT_PER_DAY),
     // so the page marks them in its condition window from the engine, not from a list of its own
     grammar_refusals: { ...NOT_PER_DAY },
+    timeframes: Object.entries(ihsg.timeframes ?? {}).sort(([a], [b]) => tfMinutes(a) - tfMinutes(b))
+      .map(([timeframe, x]) => ({ timeframe, first: x.first, last: x.last, bars_per_year: x.bars_per_year })),
   };
 }
 

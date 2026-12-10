@@ -473,6 +473,18 @@ def test_bundle_adds_the_intraday_files_of_the_asked_timeframe_and_lists_every_t
     assert none['datasets']['intraday']['files'] == [] and none['datasets']['intraday']['rows'] is None
     assert 'intraday' not in client.post(f'{API}/bundle', json={'ticker': 'BBCA', 'datasets': ['price']}).json()['datasets']
     assert client.post(f'{API}/bundle', json={'ticker': 'BBCA', 'timeframe': '5x'}).status_code == 400
+    # EXEC-MULTI-TIMEFRAME F2: no dataset with a timeframe asks the intraday bars alone (counted alone)
+    only = client.post(f'{API}/bundle', json={'ticker': 'BBCA', 'datasets': [], 'timeframe': '5m'})
+    assert only.status_code == 200, only.text
+    assert list(only.json()['datasets']) == ['intraday'] and len(only.json()['datasets']['intraday']['files']) == 2
+    assert store.access[-1]['files'] == 2 and store.access[-1]['bytes'] == 49_000
+    refused = client.post(f'{API}/bundle', json={'ticker': 'BBCA', 'datasets': []})
+    assert refused.status_code == 400 and 'timeframe' in refused.text
+    # the manifest lists the timeframes without granting a file (the Backtest's published-data check)
+    m = client.get(f'{API}/manifest/BBCA').json()['intraday']
+    assert m['5m'] == {'first': '2026-07-13T02:00:00+00:00', 'last': '2026-10-30T09:10:00+00:00', 'rows': 5000,
+                       'bars_per_year': 16017, 'utc_offset_seconds': 25200}
+    assert set(m) == {'5m', '4h'} and m['4h']['utc_offset_seconds'] is None
 
 
 def test_bundle_gives_a_bonds_yield_and_price_packs_and_says_it_is_a_bond(env):
@@ -634,7 +646,8 @@ def test_bucket_state_keeps_the_last_read_publication(monkeypatch):
     assert b.state() == {'finished_at': 'run-1', 'price_through': '2026-10-26', 'broker_through': '2026-10-23',
                          'broker_behind_sessions': 1,                       # only the publication fields
                          'xsection': {'price': XSECTION['price']},          # and the index's well-formed entries
-                         'refs': None}                                      # a run before the reference index
+                         'refs': None,                                      # a run before the reference index
+                         'intraday': None}                                  # and before EXEC-MULTI-TIMEFRAME F1
     state.update(finished_at='run-2', broker_through='2026-10-27', xsection=XSECTION)
     assert b.state()['finished_at'] == 'run-1'                              # within the check interval
     clock[0] += 61
@@ -791,7 +804,7 @@ def test_state_returns_xsection_when_state_json_holds_it_and_still_answers_the_b
              'xsection': {**XSECTION, 'price': {**XSECTION['price'], 'stamp': 'publisher-only'}}}
     client, store = gateway_client(s3_bucket(state))
     s = client.get(f'{API}/state', headers=GATEWAY).json()
-    assert s == {**publication, 'xsection': XSECTION, 'refs': None}         # each entry's five fields only
+    assert s == {**publication, 'xsection': XSECTION, 'refs': None, 'intraday': None}   # each entry's five fields only
     # what apps/backtest-worker/src/terminal.ts publication() reads is unchanged
     assert {k: s[k] for k in ('finished_at', 'price_through', 'broker_through')} == \
         {k: publication[k] for k in ('finished_at', 'price_through', 'broker_through')}
@@ -801,7 +814,62 @@ def test_state_returns_xsection_when_state_json_holds_it_and_still_answers_the_b
     assert len(store.access) == 1 and store.access[0]['dataset'] == 'xsection'
     del state['xsection']                                                  # the same app, a state without an index
     client2, _ = gateway_client(s3_bucket(state))
-    assert client2.get(f'{API}/state', headers=GATEWAY).json() == {**publication, 'xsection': None, 'refs': None}
+    assert client2.get(f'{API}/state', headers=GATEWAY).json() == {**publication, 'xsection': None, 'refs': None,
+                                                                    'intraday': None}
+
+
+# EXEC-MULTI-TIMEFRAME F1 (user go 2026-12-07): the intraday cross-sectional files and state.json `intraday`
+SHA_5M, SHA_1H = 'a' * 64, 'b' * 64
+INTRADAY_XSECTION = {
+    'intraday-5m': {'key': f'v1/xsection/intraday-5m.{SHA_5M[:16]}.json.gz', 'sha256': SHA_5M, 'bytes': 12_000_000,
+                    'rows': 1_347_896, 'as_of': '2026-12-04'},
+    'intraday-1h': {'key': f'v1/xsection/intraday-1h.{SHA_1H[:16]}.json.gz', 'sha256': SHA_1H, 'bytes': 11_000_000,
+                    'rows': 1_332_210, 'as_of': '2026-12-04'}}
+INTRADAY = {'5m': {'through': '2026-12-04', 'bars_per_year': 15976, 'window_bars': 1500},
+            '1h': {'through': '2026-12-04', 'bars_per_year': 1765, 'window_bars': 1500}}
+
+
+def test_state_serves_the_intraday_field_and_xsection_grants_the_intraday_files():
+    publication = {'finished_at': '2026-12-07T10:58:02Z', 'price_through': '2026-12-04', 'broker_through': '2026-12-04',
+                   'broker_behind_sessions': 0}
+    state = {'schema_version': 1, **publication, 'window': [2021, 2026], 'last_mode': 'daily',
+             'xsection': {**XSECTION, **INTRADAY_XSECTION},
+             'intraday': {**INTRADAY, '5m': {**INTRADAY['5m'], 'stamp': 'publisher-only'}},
+             'intraday_xsection_stamps': {'5m': '0123456789abcdef', '1h': None}}
+    client, store = gateway_client(s3_bucket(state))
+    s = client.get(f'{API}/state', headers=GATEWAY).json()
+    assert s == {**publication, 'xsection': {**XSECTION, **INTRADAY_XSECTION}, 'refs': None, 'intraday': INTRADAY}
+    assert 'intraday_xsection_stamps' not in s                              # publisher-private
+    r = client.post(f'{API}/xsection', headers=GATEWAY, json={'names': ['intraday-5m', 'intraday-1h', 'price']})
+    assert r.status_code == 200, r.text
+    files = r.json()['files']
+    assert [f['name'] for f in files] == ['intraday-5m', 'intraday-1h', 'price']
+    assert files[0]['url'] == f'https://bucket.example/{INTRADAY_XSECTION["intraday-5m"]["key"]}?X-Amz-Expires=120&sig=x'
+    assert (files[0]['sha256'], files[0]['bytes'], files[0]['rows'], files[0]['as_of']) == (
+        SHA_5M, 12_000_000, 1_347_896, '2026-12-04')
+    assert len(store.access) == 1 and store.access[0]['dataset'] == 'xsection'
+    # a timeframe the publication has no file for is refused by name, as any unindexed name
+    r = client.post(f'{API}/xsection', headers=GATEWAY, json={'names': ['intraday-4h']})
+    assert r.status_code == 404 and r.json()['error'] == 'xsection_not_published'
+
+
+def test_intraday_index_keeps_only_well_formed_entries():
+    from app.bucket import intraday_index
+    assert intraday_index(None) is None and intraday_index(['5m']) is None and intraday_index({}) == {}
+    assert intraday_index({'5m': {**INTRADAY['5m'], 'extra': 1}}) == {'5m': INTRADAY['5m']}
+    assert intraday_index({'5m': {}}) == {'5m': {'through': None, 'bars_per_year': None, 'window_bars': None}}   # no metadata
+    refused = {'5M': INTRADAY['5m'], '1d': INTRADAY['5m'], '1234m': INTRADAY['5m'], 'intraday-5m': INTRADAY['5m'],
+               '15m': '2026-12-04'}
+    assert intraday_index(refused) == {}
+    bad = {'5m': {'through': '2026-12-04T09:00', 'bars_per_year': 0, 'window_bars': 0},
+           '1h': {'through': 20261204, 'bars_per_year': True, 'window_bars': True},
+           '4h': {'through': None, 'bars_per_year': 504.5, 'window_bars': 1500.5},
+           '15m': {'through': '2026-12-04', 'bars_per_year': '5648', 'window_bars': '1500'}}
+    none = {'through': None, 'bars_per_year': None, 'window_bars': None}
+    assert intraday_index(bad) == {'5m': none, '1h': none, '4h': none, '15m': {**none, 'through': '2026-12-04'}}
+    # a state.json of a publisher before F3 has no window_bars: null, the rest kept
+    assert intraday_index({'5m': {'through': '2026-12-04', 'bars_per_year': 15976}}) == {
+        '5m': {'through': '2026-12-04', 'bars_per_year': 15976, 'window_bars': None}}
 
 
 def test_xsection_index_keeps_only_well_formed_entries():

@@ -56,7 +56,11 @@ export interface BacktestApi {
   /** A ticker's bars; with flow also its broker data, so flow cards can be calculated. Once it resolves, the
       synchronous calls below work for that ticker (the reference computes everything at once, so the page keeps its
       synchronous renderers and only waits here). */
-  bars(ticker: string, opts?: { flow?: boolean; soon?: boolean }): Promise<TickerBars>;   // soon: the broker data will be asked next (one /bundle)
+  bars(ticker: string, opts?: { flow?: boolean; soon?: boolean; timeframe?: string }): Promise<TickerBars>;   // soon: the broker data will be asked next (one /bundle)
+  /** EXEC-MULTI-TIMEFRAME F4c: the timeframe whose bars the synchronous calls below read (`bars` with that timeframe
+      loads them; env.ts useTimeframe: the run's). On an intraday timeframe a card's series is the worker's track only
+      (`tracks`). Absent (the example, the test builds without intraday bars): daily only. */
+  useTimeframe?(timeframe: string): void;
   /** Whether a card can be calculated at all (the reference's condReady / regReady): false shows the page's
       "Not calculated" pill and the card is left out of a run. */
   ready(card: Card): boolean;
@@ -76,8 +80,9 @@ export interface BacktestApi {
   /** The condition and exit tracks of one ticker of a finished run (portfolio: the ticker the chart shows). */
   events(id: string, ticker: string): Promise<TickerEvents>;
   cancel(id: string): Promise<void>;
-  /** A comparison line (S.cmp): the ticker's published close as of each day of `calendar` (null before its first bar). */
-  closes(ticker: string, calendar: string[]): Promise<(number | null)[]>;
+  /** A comparison line (S.cmp): the ticker's published close as of each day of `calendar` (null before its first bar);
+      on an intraday `timeframe` (the result's), its close of that timeframe as of each bar. */
+  closes(ticker: string, calendar: string[], timeframe?: string): Promise<(number | null)[]>;
   /** Stage D (D5): the Screener's catalog the condition window lists (edge-bff /api/v1/screener/catalog, per session). */
   screenerCatalog(): Promise<CatalogResponse>;
   /** Stage D (D6): the worker's tracks of the conditions the page cannot compute, for one ticker (a preview's detail;
@@ -91,4 +96,7 @@ export interface BacktestApi {
   logos?(): Promise<Record<string, string>>;
   /** the image URL of a ticker's logo at a version (shared/issuer-logos.ts issuerLogoSrc) */
   logoSrc?(ticker: string, version: string): string;
+  /** EXEC-MULTI-TIMEFRAME F4c (UD179 B): a limit of the session's plan by its key (shared/edge-session.ts limit, e.g.
+      'backtest.max_timeframes'); undefined: no limit. Absent (the example, the test builds): no limit. */
+  limit?(key: string): number | string[] | undefined;
 }

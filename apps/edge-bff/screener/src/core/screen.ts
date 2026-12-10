@@ -14,13 +14,23 @@
    EXEC-PRICE-DISTORTION D-1 (shownRemarks): a row of the run and the preview shows a PRICE_BREAK remark only when one of
    its cells crossed the remark's date or the date falls on its last bar; STALE always; env.rows (GET /universe) keep
    every remark, so S0 and the chips read them all. The warning PRICE_BREAKS_IN_RESULT counts the rows and cells marked.
+   EXEC-MULTI-TIMEFRAME F3 (user go 2026-12-07; UD172 B, UD174 A, UD176 A): a condition reads its timeframe's bars
+   (ConditionDef.timeframe, else the definition's base, else daily): a daily one the snapshot as before; an intraday
+   one the worker's frame of that timeframe (ScreenEnv.frame: the newest window_bars bars of each stock, none after
+   the session of price_through), bound with the frame's IHSG bars as `index` and evaluated at the stock's last bar of
+   the frame on or before E (evaluate.ts evaluationBar by session: the last completed bar of session E; a stock whose
+   intraday series stopped earlier is read at its own last bar, eval_date showing it, as a stale daily stock is). A
+   stock with no bar of the frame is NA INSUFFICIENT_HISTORY on that condition (it never fails the screen). The
+   universe, its metric filters, cross-sections and Flow stay daily (validate.ts refuses them on another timeframe).
    Worker-side module. */
 import type { Bars } from '../../../terminal/src/calc/indicators.ts';
+import { DAILY } from '../../../backtest/src/core/timekey.ts';
 import type {
-  Cell, ConditionSummary, Definition, PlanExplain, ResultRow, RowRemark, UniverseCounts, UniverseRow, Warning,
+  Cell, ConditionDef, ConditionSummary, Definition, PlanExplain, ResultRow, RowRemark, UniverseCounts, UniverseRow, Warning,
 } from './contract.ts';
+import { DISTORTION_REMARKS } from './contract.ts';
 import { ScreenerError } from './errors.ts';
-import { bindCondition, bindTest, flowBarOf } from './condition.ts';
+import { bindCondition, bindTest, flowBarOf, naCellOf } from './condition.ts';
 import { FLOW_PRESENCE, readsFlow } from './flowmetrics.ts';
 import type { BindContext, BoundCondition, TickerInput, XsectionNeed } from './condition.ts';
 import { evaluationBar } from './evaluate.ts';
@@ -57,6 +67,54 @@ export interface ScreenEnv extends BindContext {
   xsectionValues?(need: XsectionNeed): ReadonlyMap<string, number | null> | undefined;
   cacheHits?(): number;
   cancelled?(): boolean;
+  /** EXEC-MULTI-TIMEFRAME F3: an intraday timeframe the definition reads (the worker loads it before the screen runs);
+      undefined when the snapshot does not hold it (validate.ts refuses a timeframe the publication does not serve, so a
+      screen meeting one throws METRIC_UNAVAILABLE) */
+  frame?(timeframe: string): ScreenFrame | undefined;
+}
+/** EXEC-MULTI-TIMEFRAME F3: one intraday timeframe as a screen reads it (the worker's intraday store, UD176 A). */
+export interface ScreenFrame {
+  timeframe: string;
+  /** the session the frame is read through (E, price_through): a stock's evaluation bar is its last bar whose session
+      is on or before it; the worker holds no bar after it, so every series tail ends there */
+  evaluationDate: string;
+  /** a stock's bars of the timeframe (its newest window_bars), undefined when it has none */
+  bars(ticker: string): TickerBars | undefined;
+  /** IHSG's bars of the timeframe (vs_index reads them); undefined when IHSG has none */
+  index?: TickerBars;
+  /** the one series path over the frame's own cache entries (metrics.ts series; their keys name the frame's data) */
+  series(r: ResolvedSeries, t: TickerBars): { tail: Tail; source: SeriesSource };
+  /** the key of a stock's first bar here when the window cut older bars (TickerInput.windowStart; UD176 A) */
+  windowStart?(ticker: string): string | undefined;
+  /** the mean bars per stock (the cost of a series computed on the frame) */
+  avgBars: number;
+  /** predicted ms of computing one series on one stock of the frame */
+  predictMs?(r: ResolvedSeries, bars: number): number;
+}
+/** The timeframe a condition reads (UD172 B; validate.ts normalized it: absent = the definition's base). */
+export const conditionTf = (def: Pick<Definition, 'timeframe'>, c: Pick<ConditionDef, 'timeframe'>): string => c.timeframe ?? def.timeframe ?? DAILY;
+/** The frame of a timeframe, null for daily; throws METRIC_UNAVAILABLE when the snapshot does not hold it. */
+export function frameOf(env: ScreenEnv, tf: string, field: string): ScreenFrame | null {
+  if (tf === DAILY) return null;
+  const f = env.frame?.(tf);
+  if (!f) throw new ScreenerError('METRIC_UNAVAILABLE', `${field}: the ${tf} bars are not loaded on this replica; run the screen again, or choose daily.`, field,
+    { metric: 'timeframe', timeframe: tf, availability: 'REQUIRES_DATA', reason: `The ${tf} bars are not loaded.` });
+  return f;
+}
+/** A condition bound on its timeframe: a frame's conditions with the frame's IHSG bars as `index` (vs_index). */
+const bindOn = (c: ConditionDef, field: string, ctx: BindContext, f: ScreenFrame | null): BoundCondition =>
+  bindCondition(c, field, f ? { ...ctx, index: f.index } : ctx);
+/** A stock's reader on a frame (TickerInput), null when it has no bar there on or before E. */
+export function frameInputOf(env: Pick<ScreenEnv, 'ihsgCalendar'>, f: ScreenFrame, row: UniverseRow): TickerInput | null {
+  const t = f.bars(row.ticker);
+  if (!t || !t.dates.length) return null;
+  const at = evaluationBar(t.dates, f.evaluationDate);
+  if (at < 0) return null;
+  const input: TickerInput = { ticker: row.ticker, dates: t.dates, bars: t.bars as Bars, at, row, ihsgCalendar: env.ihsgCalendar, series: r => f.series(r, t), xsection: () => null };
+  if (t.missing) input.missing = (inputs, i) => t.missing!(inputs, i);
+  const ws = f.windowStart?.(row.ticker);
+  if (ws !== undefined) input.windowStart = ws;
+  return input;
 }
 export interface ScreenOptions { exhaustive?: boolean; explain?: boolean }
 export interface ScreenResult {
@@ -94,8 +152,10 @@ function inputOf(env: ScreenEnv, row: UniverseRow, t: TickerBars, xs: Map<string
     PRICE_BREAK remark when a marked cell names no date (an evaluation that cannot say which: kept rather than lost). A
     whole-history output (recursive, cumulative) crosses every older break, so it keeps them all. */
 export function shownRemarks(remarks: readonly RowRemark[], cells: readonly Cell[], dates: readonly string[]): RowRemark[] {
-  if (cells.some(c => c.remark && !c.remark_dates?.length)) return [...remarks];
-  const crossed = new Set(cells.flatMap(c => c.remark ? c.remark_dates ?? [] : []));
+  // only a distortion remark keeps a badge (EXEC-MULTI-TIMEFRAME F3: WINDOW_START_IN_LOOKBACK is where a value starts)
+  const marked = cells.filter(c => c.remark && DISTORTION_REMARKS.includes(c.remark));
+  if (marked.some(c => !c.remark_dates?.length)) return [...remarks];
+  const crossed = new Set(marked.flatMap(c => c.remark_dates ?? []));
   const n = dates.length, last = dates[n - 1] ?? '', before = n > 1 ? dates[n - 2] : '';
   return remarks.filter(r => r.code !== 'PRICE_BREAK' || crossed.has(r.ex_date) || (r.ex_date > before && r.ex_date <= last));
 }
@@ -162,22 +222,40 @@ export function runScreen(def: Definition, env: ScreenEnv, options: ScreenOption
   const t0 = now();
   const s0 = stageS0(def, env), ts0 = now();
   const active = def.conditions.filter(c => c.enabled);
-  const bound = active.map(c => bindCondition(c, `definition.conditions[${def.conditions.indexOf(c)}]`, screenBinding(env)));
+  // EXEC-MULTI-TIMEFRAME F3: each condition on its timeframe's frame (null: the daily snapshot)
+  const frames = active.map(c => frameOf(env, conditionTf(def, c), `definition.conditions[${def.conditions.indexOf(c)}].timeframe`));
+  const bound = active.map((c, k) => bindOn(c, `definition.conditions[${def.conditions.indexOf(c)}]`, screenBinding(env), frames[k]));
   const xs = crossSections(env, bound, s0.eligible), ts1 = now();
   const survivors = s0.eligible.flatMap(row => { const t = env.bars(row.ticker); return t ? [{ row, t }] : [] });
   const avgBars = survivors.length ? survivors.reduce((n, s) => n + s.t.dates.length, 0) / survivors.length : 0;
   const sources = new Map<string, { precomputed: number; dynamic: number }>();
   const inputs = new Map(survivors.map(s => [s.row.ticker, inputOf(env, s.row, s.t, xs)]));
-  const planConds: PlanCondition[] = bound.map(b => {
-    const pinned = (r: ResolvedSeries) => r.kind === 'price' || env.isPrewarmed(r);    // a bar field is the snapshot itself
+  // a frame's inputs, made on a stock's first evaluation there (null: no bar of the frame)
+  const frameInputs = new Map<ScreenFrame, Map<string, TickerInput | null>>();
+  const frameInput = (f: ScreenFrame, ticker: string): TickerInput | null => {
+    let m = frameInputs.get(f);
+    if (!m) frameInputs.set(f, m = new Map());
+    let x = m.get(ticker);
+    if (x === undefined) m.set(ticker, x = frameInputOf(env, f, inputs.get(ticker)!.row));
+    return x;
+  };
+  const planConds: PlanCondition[] = bound.map((b, k) => {
+    const f = frames[k];
+    // a bar field is the snapshot itself; a frame's series are never pre-warmed
+    const pinned = (r: ResolvedSeries) => r.kind === 'price' || (!f && env.isPrewarmed(r));
     const stage = b.xsection ? 'S1' : b.universeAttr !== null || b.series.every(pinned) ? 'S2' : 'S3';
     // a rank (S1) computes its series on every survivor, never pruned: costed like an S3 condition on all of them
-    const predictedMs = stage === 'S3' || b.xsection?.rankOf ? b.series.filter(r => !pinned(r)).reduce((ms, r) => ms + (env.predictMs?.(r, avgBars) ?? 0), 0) : 0;
+    const predict = (r: ResolvedSeries) => f ? f.predictMs?.(r, f.avgBars) ?? 0 : env.predictMs?.(r, avgBars) ?? 0;
+    const predictedMs = stage === 'S3' || b.xsection?.rankOf ? b.series.filter(r => !pinned(r)).reduce((ms, r) => ms + predict(r), 0) : 0;
     const tally = { precomputed: 0, dynamic: 0 };
     sources.set(b.id, tally);
     return {
       id: b.id, stage, predictedMs,
-      evaluate: (ticker: string): Cell => { const r = b.evaluate(inputs.get(ticker)!); tally[r.source]++; return r.cell },
+      evaluate: (ticker: string): Cell => {
+        const input = f ? frameInput(f, ticker) : inputs.get(ticker)!;
+        if (!input) return naCellOf(b, 'INSUFFICIENT_HISTORY', env.ihsgCalendar);
+        const r = b.evaluate(input); tally[r.source]++; return r.cell;
+      },
     };
   });
   if (env.maxCpuMs !== undefined) {
@@ -197,21 +275,23 @@ export function runScreen(def: Definition, env: ScreenEnv, options: ScreenOption
     };
   });
   rows.sort((a, b) => (a.status === b.status ? 0 : a.status === 'match' ? -1 : 1) || b.met - a.met || (b.adv20_idr ?? -Infinity) - (a.adv20_idr ?? -Infinity) || byTicker(a.ticker, b.ticker));
-  const conditions: ConditionSummary[] = bound.map(b => {
-    const s = plan.summaries[b.id], pc = planConds.find(c => c.id === b.id)!, tally = sources.get(b.id)!;
+  const conditions: ConditionSummary[] = bound.map((b, k) => {
+    const s = plan.summaries[b.id], pc = planConds.find(c => c.id === b.id)!, tally = sources.get(b.id)!, f = frames[k];
     return {
       id: b.id, source: b.readsFlow ? 'flow' : pc.stage === 'S1' ? 'xsection' : tally.dynamic > 0 ? 'dynamic' : 'precomputed', metric: b.summary.metric,
       params_resolved: b.summary.params_resolved, is_default: b.summary.is_default, kind: b.kind, unit: b.summary.unit,
       evaluated: s.evaluated, passed: s.passed, na: s.na, exhaustive: s.exhaustive, eval_date_basis: b.readsFlow ? 'flow_date' : 'ticker_last_bar',
+      ...(f ? { timeframe: f.timeframe } : {}),
     };
   });
   const warnings: Warning[] = [];
   if (def.logic === 'any' && active.length >= 2 && !options.exhaustive)
     warnings.push({ code: 'NO_PRUNING_FOR_ANY', message: 'With "any" logic no ticker can be ruled out early: every condition is evaluated on every ticker in the universe.' });
   // EXEC-PRICE-DISTORTION: the rows and cells actually marked (a PRICE_BREAK remark D-1 kept, a cell remark of either kind)
-  const markedRows = rows.filter(r => r.remarks.some(x => x.code === 'PRICE_BREAK') || r.cells.some(c => c.remark));
+  const distorted = (c: Cell) => !!c.remark && DISTORTION_REMARKS.includes(c.remark);
+  const markedRows = rows.filter(r => r.remarks.some(x => x.code === 'PRICE_BREAK') || r.cells.some(distorted));
   if (markedRows.length) {
-    const cells = markedRows.reduce((n, r) => n + r.cells.filter(c => c.remark).length, 0);
+    const cells = markedRows.reduce((n, r) => n + r.cells.filter(distorted).length, 0);
     warnings.push({ code: 'PRICE_BREAKS_IN_RESULT', message: 'Some values are distorted: a price break, or broker lots from before a corporate action, falls inside what they read. They are shown as computed and marked.', count: markedRows.length, details: { rows: markedRows.length, cells } });
   }
   const st = (n: string) => plan.explain.stages.find(x => x.name === n)?.ms ?? 0;
@@ -232,16 +312,25 @@ export function runScreen(def: Definition, env: ScreenEnv, options: ScreenOption
 /** One ticker's cells, met, need and status under a definition (report 8.6 preview): every active condition evaluated
     (even outside the universe), the status by the one near rule (match.ts previewStatus), the row remarks. Bars,
     overlays, markers and perf are the worker's (condition.ts conditionSignal gives the markers). */
-export function previewCells(def: Definition, env: ScreenEnv, ticker: string): { status: ReturnType<typeof previewStatus>; remarks: RowRemark[]; met: number; need: number; cells: Cell[]; bound: BoundCondition[] } {
+export function previewCells(def: Definition, env: ScreenEnv, ticker: string): { status: ReturnType<typeof previewStatus>; remarks: RowRemark[]; met: number; need: number; cells: Cell[]; bound: BoundCondition[]; frames: (ScreenFrame | null)[] } {
   const row = env.rows.find(r => r.ticker === ticker), t = env.bars(ticker);
   if (!row || !t) throw new ScreenerError('INVALID_CONDITION', `ticker ${ticker} is not a listed stock of this publication.`, 'ticker');
   const inUniverse = stageS0({ ...def, universe: { ...def.universe, tickers: [ticker] } }, env).eligible.length === 1 && (!def.universe.tickers || def.universe.tickers.includes(ticker));
   const active = def.conditions.filter(c => c.enabled);
-  const bound = active.map(c => bindCondition(c, `definition.conditions[${def.conditions.indexOf(c)}]`, env));
+  // EXEC-MULTI-TIMEFRAME F3: each condition on its timeframe's frame, as runScreen reads it
+  const frames = active.map(c => frameOf(env, conditionTf(def, c), `definition.conditions[${def.conditions.indexOf(c)}].timeframe`));
+  const bound = active.map((c, k) => bindOn(c, `definition.conditions[${def.conditions.indexOf(c)}]`, env, frames[k]));
   // a rank is against the definition's filtered universe (decision C), the previewed ticker ranked against it
   const population = bound.some(b => b.xsection?.rankOf) ? stageS0(def, env).eligible : undefined;
   const input = inputOf(env, row, t, crossSections(env, bound, population, [ticker]));
-  const cells = bound.map(b => b.evaluate(input).cell);
+  const own = new Map<ScreenFrame, TickerInput | null>();
+  const cells = bound.map((b, k) => {
+    const f = frames[k];
+    if (!f) return b.evaluate(input).cell;
+    if (!own.has(f)) own.set(f, frameInputOf(env, f, row));
+    const fi = own.get(f);
+    return fi ? b.evaluate(fi).cell : naCellOf(b, 'INSUFFICIENT_HISTORY', env.ihsgCalendar);
+  });
   const { met } = countCells(cells), need = needOf(def.logic, def.at_least, active.length);
-  return { status: previewStatus(inUniverse, met, need), remarks: shownRemarks(row.remarks, cells, t.dates), met, need, cells, bound };
+  return { status: previewStatus(inUniverse, met, need), remarks: shownRemarks(row.remarks, cells, t.dates), met, need, cells, bound, frames };
 }

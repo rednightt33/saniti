@@ -28,13 +28,16 @@ export type SortKey = 'match' | 'sym' | 'last' | 'd1' | 'adv' | `c:${string}`;
 export interface PageState {
   name: string; source: Source; dirty: boolean;
   universe: UState; cards: Card[]; open: Set<string>; logic: Logic; atLeast: number;
+  /** EXEC-MULTI-TIMEFRAME F4 (UD172 B): the screen's base timeframe, 'daily' or one of catalog.timeframes; a card's own
+      timeframe is the base or a higher one (forms.ts Card.tf; timeframes.ts) */
+  timeframe: string;
   nearMiss: boolean; sort: { key: SortKey; dir: 'asc' | 'desc' }; sel: Set<string>; pick: string | null;
   dtab: 'stock' | 'method'; pcat: string; pexp: boolean; pvView: 'chart' | 'perf'; perf: '1M' | '3M' | '6M' | '1Y';
   q: string; page: number; perPage: number; preview: boolean; bOpen: boolean; pop: string | null; drawer: boolean;
   errors: Record<string, Record<string, string>>;   // per card id: field -> message (refused in place, report 9.2)
 }
 export const S: PageState = {
-  name:'Untitled screen', source:null, dirty:false, universe:freshUniverse(), cards:[], open:new Set(), logic:'all', atLeast:2,
+  name:'Untitled screen', source:null, dirty:false, universe:freshUniverse(), cards:[], open:new Set(), logic:'all', atLeast:2, timeframe:'daily',
   nearMiss:false, sort:{ key:'match', dir:'desc' }, sel:new Set(), pick:null, dtab:'stock', pcat:'All', pexp:false, pvView:'chart', perf:'6M',
   q:'', page:1, perPage:25, preview:false, bOpen:true, pop:null, drawer:false, errors:{},
 };
@@ -79,6 +82,11 @@ export interface Ctx {
   saved: SavedItem[] | null; metrics: SavedItem[] | null; watch: Set<string> | null;
   counts: Map<string, { match: number; near: number } | { error: string }>;
   login: string;
+  /** the session's access.limits (api/types.ts Session.limits): EXEC-MULTI-TIMEFRAME F4 reads screener.max_timeframes */
+  limits: Record<string, number | string[]>;
+  /** EXEC-MULTI-TIMEFRAME F4 (decision 2026-12-09): the worker answered 503 SCREENER_NOT_READY (it is starting or
+      loading a timeframe) and the page retries by itself: the results say the Screener is being prepared, not an error */
+  preparing: boolean;
   bootState: 'skeleton' | 'cached' | 'results';
   /** the watchlist could not be loaded: why its buttons are disabled (null while loading or loaded) */
   watchError: string | null;
@@ -88,7 +96,7 @@ export interface Ctx {
 }
 export const ctx: Ctx = {
   api:null as unknown as ScreenerApi, catalog:null, universe:null, entries:[], byKey:new Map(), R:null,
-  running:false, runError:null, updating:false, stale:false, pending:false, refused:null, saved:null, metrics:null, watch:null, counts:new Map(), login:'', bootState:'skeleton',
+  running:false, runError:null, updating:false, stale:false, pending:false, refused:null, saved:null, metrics:null, watch:null, counts:new Map(), login:'', limits:{}, preparing:false, bootState:'skeleton',
   watchError:null, repick:null,
 };
 
@@ -121,8 +129,11 @@ export function cardOfField(field: string | undefined, cards: Card[] = S.cards):
 }
 export const entryOf = (c: Card) => c.entry ? ctx.byKey.get(c.entry) : undefined;
 
-/** The portable definition of the page state (report 6.15): universe, conditions in card order, logic. */
-export function definitionOf(st: { universe: UState; cards: Card[]; logic: Logic; atLeast: number } = S): Definition {
+/** What a definition holds of the page state (definitionOf, stateOfDefinition). */
+export interface Shape { universe: UState; cards: Card[]; logic: Logic; atLeast: number; timeframe?: string }
+/** The portable definition of the page state (report 6.15): universe, conditions in card order, logic, and the base
+    timeframe when it is not daily (EXEC-MULTI-TIMEFRAME F4: a daily screen's definition does not move). */
+export function definitionOf(st: Shape = S): Definition {
   const { filters, ...u } = st.universe;
   const universe: UniverseDef = {
     ...u,
@@ -133,6 +144,7 @@ export function definitionOf(st: { universe: UState; cards: Card[]; logic: Logic
   if (!universe.metric_filters?.length) delete universe.metric_filters;
   const def: Definition = { universe, conditions:st.cards.map(c => toWire(entryOf(c), c)), logic:st.logic };
   if (st.logic === 'at_least') def.at_least = Math.max(1, Math.round(Number(st.atLeast) || 1));
+  if (st.timeframe && st.timeframe !== 'daily') def.timeframe = st.timeframe;
   return def;
 }
 /** Canonical JSON (sorted keys): the page's own key of a definition (out-of-date mark, CSV metadata when the run has
@@ -144,14 +156,14 @@ export function canonical(v: unknown): string {
 }
 
 /** Page state of a definition (a preset's, a saved screen's): cards from the wire, nothing adjusted (report 9.5). */
-export function stateOfDefinition(def: Definition): { universe: UState; cards: Card[]; logic: Logic; atLeast: number } {
+export function stateOfDefinition(def: Definition): Required<Shape> {
   const base = freshUniverse();
   const { metric_filters, ...u } = def.universe || ({} as UniverseDef);
   const universe: UState = { ...base, ...JSON.parse(JSON.stringify(u)),
     filters:(metric_filters || []).map((t, i) => fromWire({ id:'f' + i, enabled:true, test:t }, ctx.byKey)) };
   for (const k of LIST_KEYS) universe[k] = universe[k] || [];
   const cards = (def.conditions || []).map(cd => fromWire(cd, ctx.byKey));
-  return { universe, cards, logic:def.logic || 'all', atLeast:def.at_least || 2 };
+  return { universe, cards, logic:def.logic || 'all', atLeast:def.at_least || 2, timeframe:def.timeframe || 'daily' };
 }
 
 export const presetOf = (id: string): CatalogPreset | undefined => ctx.catalog?.presets.find(p => p.id === id);

@@ -65,9 +65,10 @@ export function testReady(c: TestCard): boolean {
   return !!e && !refusalOf(e) && Object.keys(cardErrors(e, c.sc)).length === 0;
 }
 /** the card's plain name: the entry and its rule in the Screener's words ("RSI (14) greater than 70") */
-export function testName(c: TestCard): string {
+export function testName(c: TestCard, tf = 'daily'): string {
   const e = entryOf(c);
-  return e ? condText(e, c.sc) : 'Condition';
+  // EXEC-MULTI-TIMEFRAME F4c: on an intraday timeframe (timeframes.ts cardTf) the Screener's words name it
+  return e ? condText(e, c.sc, tf) : 'Condition';
 }
 /** the card's group in the page's terms (the lanes' colour groups and needsFlow) */
 export const testGroup = (c: TestCard): 'tech' | 'flow' | 'price' => {

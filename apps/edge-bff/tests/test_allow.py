@@ -8,8 +8,8 @@ from pathlib import Path
 import pytest
 
 from app import allow, errors, releases
-from app.allow import FAMILIES, KINDS, allow_of, context_of, digest, named
-from app.principal import EVERYTHING, Principal, account_principal, switch_off_principal
+from app.allow import FAMILIES, KINDS, WORKER_LIMITS, allow_of, context_of, digest, limits_of, named
+from app.principal import EVERYTHING, Principal, account_principal, live_view, switch_off_principal
 
 TEST_RELEASES = {'schema_version': 1, 'items': [
     {'kind': 'indicator', 'id': 'I02', 'stage': 'released'}, {'kind': 'indicator', 'id': 'I01', 'stage': 'released'},
@@ -57,7 +57,7 @@ def test_a_paid_plan_of_released_stages_gets_every_released_id_and_no_lab_id():
     paid = principal({**items('backtest', {'stages': ['released']}), **items('screener', {'stages': ['released']})})
     for worker in ('backtest', 'screener'):
         assert allow_of(paid, worker) == {'indicator': ['I01', 'I02'], 'flow_indicator': ['FL11'],
-                                          'candle_pattern': ['CP01'], 'screener_metric': ['rsi']}
+                                          'candle_pattern': ['CP01'], 'screener_metric': ['rsi'], 'timeframe': []}
     assert context_of(paid, 'screener')['rights'] == [] and context_of(paid, 'screener')['limits'] == {}
 
 
@@ -67,11 +67,26 @@ def test_all_true_is_star_and_ids_only_are_those_ids_of_the_file():
                    'backtest.candle_pattern': ('items', {'ids': ['CP01']}),
                    'screener.metric': ('items', {'ids': ['lab_m', 'not_in_the_file']})})
     assert allow_of(p, 'backtest') == {'indicator': '*', 'flow_indicator': ['FL11', 'FL90'], 'candle_pattern': ['CP01'],
-                                       'screener_metric': ['lab_m']}
+                                       'screener_metric': ['lab_m'], 'timeframe': []}
     # the 3b follow-up (user decision 2026-11-18, "gate-nya adalah terminal"): both workers read the Terminal's
     # indicator and Flow grants and share screener.metric; the candlestick patterns keep a family per worker
     assert allow_of(p, 'screener') == {'indicator': '*', 'flow_indicator': ['FL11', 'FL90'], 'candle_pattern': [],
-                                       'screener_metric': ['lab_m']}
+                                       'screener_metric': ['lab_m'], 'timeframe': []}
+
+
+def test_a_timeframe_is_held_by_each_workers_own_family_and_an_unlisted_one_only_by_star(monkeypatch):
+    """EXEC-MULTI-TIMEFRAME: the intraday timeframes are a kind of each worker's own family (backtest.timeframe,
+    screener.timeframe; migration 20261207_051); the release file decides their stage and an id it does not list is lab
+    (held by '*' only), so a timeframe new in the data never reaches a plan before the user releases it."""
+    monkeypatch.setattr(releases, 'CURRENT', releases.Releases({**TEST_RELEASES, 'items': TEST_RELEASES['items'] + [
+        {'kind': 'timeframe', 'id': '1h', 'stage': 'released'}, {'kind': 'timeframe', 'id': '5m', 'stage': 'lab'}]}))
+    paid = principal(items('backtest', {'stages': ['released']}, kinds=('timeframe',)))
+    assert allow_of(paid, 'backtest')['timeframe'] == ['1h']                 # released only; 5m lab, 15m unlisted
+    assert allow_of(paid, 'screener')['timeframe'] == []                     # the Screener's family is its own
+    both = principal({'backtest.timeframe': ('items', {'ids': ['5m', '15m']})})
+    assert allow_of(both, 'backtest')['timeframe'] == ['5m']                 # an unlisted id is never sent
+    owner = switch_off_principal(SETTINGS, 'owner-1')
+    assert allow_of(owner, 'screener')['timeframe'] == '*'                   # '*' holds every one, unlisted included
 
 
 def test_the_indicator_and_flow_families_of_both_workers_are_the_terminals():
@@ -102,6 +117,57 @@ def test_each_worker_names_the_family_edge_bff_checks_in_its_refusal():
     catalog's (errors.display_name of a family that has a capabilities row)."""
     assert worker_families('apps/backtest-worker/src/access.ts', 'export const FAMILY') == FAMILIES['backtest']
     assert worker_families('apps/screener-worker/src/run.ts', 'export const CAPABILITY_FAMILY') == FAMILIES['screener']
+
+
+def test_a_plan_limit_of_a_worker_is_sent_under_the_workers_name_each_product_its_own():
+    """EXEC-MULTI-TIMEFRAME UD179 B (UD180 A, the user 2026-12-10): screener.max_timeframes goes to the Screener only,
+    backtest.max_timeframes to the Backtest only, as max_timeframes; a plan without the row sends none (no limit)."""
+    screener_only = principal({'screener.max_timeframes': ('limit', 2)})
+    assert context_of(screener_only, 'screener')['limits'] == {'max_timeframes': 2}
+    assert context_of(screener_only, 'backtest')['limits'] == {}
+    both = principal({'screener.max_timeframes': ('limit', 2), 'backtest.max_timeframes': ('limit', 3)})
+    assert (limits_of(both, 'screener'), limits_of(both, 'backtest')) == ({'max_timeframes': 2}, {'max_timeframes': 3})
+    assert limits_of(principal({}), 'screener') == {}
+    # the live site's view keeps a plan's limits (they are not beta-only)
+    assert limits_of(live_view(both), 'backtest') == {'max_timeframes': 3}
+    # an unrelated limit of the plan is edge-bff's own, never sent to a worker
+    assert limits_of(principal({'screener.saved_items': ('limit', 5)}), 'screener') == {}
+    # the digest of the context follows the limit, so a cache keyed on it never serves another plan's answer
+    assert digest(context_of(both, 'screener')) != digest(context_of(principal({}), 'screener'))
+
+
+def test_the_admin_star_has_no_worker_limit_on_either_site():
+    """The admin's '*' (a plan that holds it, the switch-off owner) never sends a limit, even with a limit row beside it:
+    on the live site its capabilities lose '*' (live_view), its grants keep it."""
+    star = principal({'*': ('flag', True), 'screener.max_timeframes': ('limit', 1), 'backtest.max_timeframes': ('limit', 1)})
+    for worker in ('screener', 'backtest'):
+        assert limits_of(star, worker) == {}
+        assert limits_of(live_view(star), worker) == {}
+        assert limits_of(switch_off_principal(SETTINGS, 'owner-1'), worker) == {}
+
+
+def worker_minimums(path, name):
+    """A worker's context-limit table ({name: least value}) read from its TypeScript source as data."""
+    src = (ROOT / path).read_text(encoding='utf-8')
+    block = re.search(name + r'[^=]*= (?:Object\.freeze\()?\{(.*?)\}', src, re.S)
+    assert block, f'{path}: {name} not found'
+    return {k: int(v) for k, v in re.findall(r'(\w+): (\d+)', block.group(1))}
+
+
+def test_each_worker_limit_edge_bff_sends_is_one_the_worker_takes_with_the_catalogs_least_value():
+    """A name the worker does not know is refused INVALID_CONTEXT on every call of a plan that sets it, and a value below
+    the worker's least one too: so each WORKER_LIMITS name is in the worker's table, and the capability's value_min (the
+    catalog refuses a smaller value when it is written, 20261119_050) is the worker's least value."""
+    tables = {'backtest': worker_minimums('apps/backtest-worker/src/access.ts', 'export const LIMIT_KEYS'),
+              'screener': worker_minimums('apps/screener-worker/src/run.ts', 'export const CONTEXT_LIMITS')}
+    migrations = '\n'.join(p.read_text() for p in sorted((ROOT / 'database/migrations').glob('*_edge_bff_*.sql')))
+    assert set(WORKER_LIMITS) == set(FAMILIES)
+    for worker, limits in WORKER_LIMITS.items():
+        for key, name in limits.items():
+            assert name in tables[worker], f'{worker} does not take context.limits.{name}'
+            row = re.search(r"\('" + re.escape(key) + r"', 'limit', '[^']*',\s*'[^']*', '[^']*', (\d+)\)", migrations)
+            assert row, f'{key}: no capability row of kind limit with a value_min in the migrations'
+            assert int(row.group(1)) == tables[worker][name], (key, row.group(1), tables[worker][name])
 
 
 def test_the_digest_follows_rights_allow_and_limits():

@@ -26,7 +26,7 @@ from app.main import SCREENER_CSP, create_app
 from app.support import SupportStore
 from conftest import FakeOrc
 from test_3f_lab_pages import admin_access_account, beta_on
-from test_admin import KEY, code_of, db, enrol, seed_id
+from test_admin import KEY, code_of, db, enrol, seed_id, wrong_code
 from test_beta_live_site import live_of, sign_in_admin
 from test_edge import ORIGIN, login
 from test_phase3a_gates import paid_user
@@ -218,7 +218,7 @@ def test_the_telegram_link_opens_its_ticket_after_sign_in_and_the_code(settings,
                 assert src == f'/admin-app/?ticket={ticket}'
                 assert page.locator('.side-nav .side-admin').get_attribute('aria-current') == 'page'
                 # the code step: a wrong code says so under the field, the right one opens the ticket
-                f.locator('#code').fill('000000' if code_of(uid, nonce) != '000000' else '111111')
+                f.locator('#code').fill(wrong_code(uid, nonce))
                 f.get_by_role('button', name='Open the admin page').click()
                 f.locator('#code-error').filter(has_text=re.compile(r'\w')).wait_for()
                 f.locator('#code').fill(code_of(uid, nonce))

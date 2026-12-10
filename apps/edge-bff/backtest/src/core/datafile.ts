@@ -16,6 +16,7 @@
    'index' row of IDX_Stock_Universe, verification/terminal_api/INTEGRITY.md; the publisher codes no ticker).
    Pure module: crypto.subtle, DecompressionStream, TextDecoder/TextEncoder and Blob only (Node 22 and browsers). */
 import type { Bars } from '../../../terminal/src/calc/indicators.ts';
+import { barKey } from './timekey.ts';
 
 export const SCHEMA_VERSION = 1;                       // publisher.py SCHEMA_VERSION
 export const INDEX_TICKER = 'IHSG';
@@ -159,6 +160,42 @@ export function priceSeries(ticker: string, docs: Columnar[]): PriceSeries {
     dates.push(prev); O.push(ohlc[0] as number); H.push(ohlc[1] as number); L.push(ohlc[2] as number); C.push(ohlc[3] as number); V.push(vol as number | null);
   }
   if (!dates.length) throw new DataError('DATA_MISSING', `No price bar is published for ${ticker}.`, ticker);
+  return { ticker, dates, bars: { O, H, L, C, V, T: dates }, dropped };
+}
+
+/* ---- intraday price (EXEC-MULTI-TIMEFRAME F0) ------------------------------------------------------------------ */
+/* publisher.py intraday_doc: dataset 'intraday', columns t,o,h,l,c,v, t = the bar's open time in seconds since
+   1970-01-01 UTC; one archive file and one current-period file per ticker and timeframe (terminal-api /bundle
+   `datasets.intraday`, parts 'archive' and 'current', in that order of time). */
+export const INTRADAY_COLUMNS = ['t', 'o', 'h', 'l', 'c', 'v'] as const;
+
+/** Intraday documents of one timeframe -> the ticker's bars keyed on the exchange's clock (timekey.ts barKey with the
+    manifest's utc_offset_seconds), with priceSeries' rules: a row without four finite prices is dropped (counted), v a
+    number or null, keys strictly increasing across the merged files (a bar twice, or out of order, is DATA_INTEGRITY),
+    no bar at all DATA_MISSING. A document of another timeframe or ticker is DATA_INTEGRITY. */
+export function intradaySeries(ticker: string, timeframe: string, docs: Columnar[], utcOffsetSeconds: number): PriceSeries {
+  if (!Number.isInteger(utcOffsetSeconds) || Math.abs(utcOffsetSeconds) > 14 * 3600) throw integrity(`${ticker}: utc_offset_seconds ${JSON.stringify(utcOffsetSeconds)} is not an offset.`, ticker);
+  const parts = docs.map((doc, k) => {
+    const what = `${ticker} ${timeframe} file ${k + 1}`;
+    kind(doc, ['intraday'], ticker, what);
+    if (doc.timeframe !== undefined && doc.timeframe !== timeframe) throw integrity(`${what} is a ${String(doc.timeframe)} file, not ${timeframe}.`, ticker);
+    const [t, o, h, l, c, v] = cols(doc, INTRADAY_COLUMNS, what);
+    return { what, first: t.length ? String(t[0]).padStart(12, '0') : '', t, o, h, l, c, v };
+  }).filter(p => p.t.length);
+  const dates: string[] = [], O: number[] = [], H: number[] = [], L: number[] = [], C: number[] = [], V: (number | null)[] = [];
+  let dropped = 0, prev = -Infinity;
+  for (const p of byFirstDate(parts)) for (let k = 0; k < p.t.length; k++) {
+    const t = p.t[k];
+    if (typeof t !== 'number' || !Number.isInteger(t) || t <= 0) throw integrity(`${p.what}: ${JSON.stringify(t)} is not a bar time.`, ticker);
+    if (!(t > prev)) throw integrity(`${ticker}: the ${timeframe} bar of ${barKey(t, utcOffsetSeconds)} ${t === prev ? 'appears twice' : 'is out of order'} in the published files.`, ticker);
+    prev = t;
+    const vol = p.v[k];
+    if (vol !== null && !fin(vol)) throw integrity(`${p.what}: the volume of ${barKey(t, utcOffsetSeconds)} is ${JSON.stringify(vol)}, not a number or null.`, ticker);
+    const ohlc = [p.o[k], p.h[k], p.l[k], p.c[k]];
+    if (!ohlc.every(fin)) { dropped++; continue }
+    dates.push(barKey(t, utcOffsetSeconds)); O.push(ohlc[0] as number); H.push(ohlc[1] as number); L.push(ohlc[2] as number); C.push(ohlc[3] as number); V.push(vol as number | null);
+  }
+  if (!dates.length) throw new DataError('DATA_MISSING', `No ${timeframe} bar is published for ${ticker}.`, ticker);
   return { ticker, dates, bars: { O, H, L, C, V, T: dates }, dropped };
 }
 

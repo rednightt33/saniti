@@ -24,6 +24,7 @@ import { filtersFolded, setFiltersFolded, syncRails } from './layout/panes.ts';
 import { layoutHooks, wide } from './layout/prefs.ts';
 import { afterPress } from './press.ts';
 import { keepField } from './keep-field.ts';
+import { baseTfHtml } from './timeframes.ts';
 
 const $ = (id: string) => document.getElementById(id)!;
 const FRESH = freshUniverse();
@@ -235,10 +236,11 @@ export const uCountTxt = () => {
 };
 /** EXEC-SCREENER-V21 product decision 2026-11-06: screener data is daily; the timeframe is shown as "Daily" only,
     as a label (no 5m / 15m / 1h / 4h choice) */
-const TF_STATIC = `<span class="qf qf-static" title="Screener data is daily: every condition is calculated on daily bars."><span>Timeframe</span><b>Daily</b></span>`;
+/* the screen's Timeframe (EXEC-MULTI-TIMEFRAME F4, timeframes.ts baseTfHtml): the static Daily while no intraday
+   timeframe is served, else the base select */
 const qfHtml = () => QF.map(q => [q[0], q[1], q[2], q[3], disOf(q)] as const).map(([k, label, val, on, dis]) => dis
   ? `<button class="qf" disabled title="${esc(dis)}" aria-disabled="true"><span>${label}</span><b>${esc(val(S.universe))}</b>${ico(IC.chev, 's')}</button>`
-  : `<button class="qf ${on(S.universe) ? 'on' : ''} ${S.pop === k ? 'open' : ''}" data-qf="${k}" aria-expanded="${S.pop === k}" aria-haspopup="dialog" ${ctx.catalog ? '' : 'disabled title="Loading…"'}><span>${label}</span><b>${esc(val(S.universe))}</b>${ico(IC.chev, 's')}</button>${k === 'liq' ? TF_STATIC : ''}`).join('');
+  : `<button class="qf ${on(S.universe) ? 'on' : ''} ${S.pop === k ? 'open' : ''}" data-qf="${k}" aria-expanded="${S.pop === k}" aria-haspopup="dialog" ${ctx.catalog ? '' : 'disabled title="Loading…"'}><span>${label}</span><b>${esc(val(S.universe))}</b>${ico(IC.chev, 's')}</button>${k === 'liq' ? baseTfHtml() : ''}`).join('');
 
 export function renderUniverse() {
   if (afterPress('universe', renderUniverse)) return;   // never under a pressed pointer (press.ts, ERRORS M357)

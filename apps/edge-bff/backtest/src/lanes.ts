@@ -21,8 +21,11 @@ export interface Wait { card: (c: Card) => boolean; entry: boolean }
 const NO_WAIT: Wait = { card: () => false, entry: false };
 
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-/** "Mon 2 Jan 2026" */
-export const dayName = (s: string) => { const d = new Date(s + 'T00:00:00Z'); return `${DOW[d.getUTCDay()]} ${d.getUTCDate()} ${MON[d.getUTCMonth()]} ${d.getUTCFullYear()}` };
+/** "Mon 2 Jan 2026"; an intraday bar key (EXEC-MULTI-TIMEFRAME F4c: 'YYYY-MM-DDTHH:MM', the exchange's clock) with its
+    open time, "Mon 2 Jan 2026 09:15" */
+export const dayName = (s: string) => { const d = new Date(s.slice(0, 10) + 'T00:00:00Z'); return `${DOW[d.getUTCDay()]} ${d.getUTCDate()} ${MON[d.getUTCMonth()]} ${d.getUTCFullYear()}${s.length > 10 ? ' ' + s.slice(11, 16) : ''}` };
+/** what a bar is called in the lanes and the trade table: a day on daily, a bar of the run's timeframe otherwise */
+const intraday = () => S.timeframe !== 'daily';
 /** a condition's letter in the formula bar, the lanes and the trade table (A, B, C, ...) */
 export const letterOf = (k: number) => String.fromCharCode(65 + k);
 
@@ -140,7 +143,7 @@ function laneHover(p: L.MouseEventParams) {
   const ago = (r: Row) => { for (let j = 0; j < win; j++) if (r.raw[i - j]) return j; return null };
   const ent = TR.find(t => t.i === i), ext = TR.find(t => t.j === i), inT = TR.find(t => i > t.i && i < t.j);
   const state = ent ? `<span class="pill pos">Entry ${ent.k + 1}</span>` : ext ? `<span class="pill neg">Exit ${ext.k + 1} · ${esc(ext.why)}</span>`
-    : inT ? `<span class="pill info">In trade ${inT.k + 1} · day ${i - inT.i}</span>` : sig.entry[i] ? '<span class="pill pos">Entry rule met</span>'
+    : inT ? `<span class="pill info">In trade ${inT.k + 1} · ${intraday() ? 'bar' : 'day'} ${i - inT.i}</span>` : sig.entry[i] ? '<span class="pill pos">Entry rule met</span>'
     : `<span class="pill">${rows.filter(r => ago(r) != null).length} of ${rows.length} met</span>`;
   const t2 = ent || ext;
   tip.innerHTML = `<div class="th"><b>${dayName(bars.dates[i])}</b><span>O ${nf(bars.o[i], 0)} · H ${nf(bars.h[i], 0)} · L ${nf(bars.l[i], 0)} · C ${nf(bars.c[i], 0)}</span></div><div class="st">${state}</div>`
@@ -168,7 +171,7 @@ function tradeTable(TR?: Tr[], rows?: Row[], bars?: Bars, tk?: string) {
   const ago = (r: Row, i: number) => { for (let j = 0; j < win; j++) if (r.raw[i - j]) return j; return null };
   box.hidden = false;
   box.innerHTML = `<div class="card-h xt-h"><h3>Trades</h3><span class="hint">${esc(tk)} · ${all.length} trade${all.length === 1 ? '' : 's'} · values on the signal bar; each condition may have been met up to ${win} bar${win > 1 ? 's' : ''} earlier${S.stale ? ' · <b class="stale-t">settings changed, run again to update</b>' : ''}</span><span class="sp"></span><button class="btn sm" id="xtCsv">Export CSV</button><button class="btn sm" id="xtTerm">Send to Terminal</button></div>
- <div class="xt-wrap"><table class="xtbl"><thead><tr><th class="l">#</th><th class="l">Signal date</th><th>Close</th>${rows.map(r => `<th title="${esc(condName(r.c))}"><span class="bd">${r.L}</span>${esc(catOf(r.c).label)}</th>`).join('')}<th class="l">Entry</th><th class="l">Exit</th><th class="l">Reason</th><th>Days</th><th>Return</th><th>P&amp;L</th><th>+5D</th><th>+10D</th><th>+20D</th><th>Max drawdown 20D</th></tr></thead><tbody>`
+ <div class="xt-wrap"><table class="xtbl"><thead><tr><th class="l">#</th><th class="l">Signal ${intraday() ? 'time' : 'date'}</th><th>Close</th>${rows.map(r => `<th title="${esc(condName(r.c))}"><span class="bd">${r.L}</span>${esc(catOf(r.c).label)}</th>`).join('')}<th class="l">Entry</th><th class="l">Exit</th><th class="l">Reason</th><th>${intraday() ? 'Bars' : 'Days'}</th><th>Return</th><th>P&amp;L</th>${[5, 10, 20].map(k => `<th>+${k}${intraday() ? ' bars' : 'D'}</th>`).join('')}<th>Max drawdown ${intraday() ? '20 bars' : '20D'}</th></tr></thead><tbody>`
     + all.map((t, k) => {
       const s = ix(t.sig), ei = ix(t.ei), xi = ix(t.xi);
       return `<tr class="${k === LANES.sel ? 'on' : ''}" data-k="${k}"><td class="l"><span class="n">${k + 1}</span></td><td class="l">${s >= 0 ? dayName(bars.dates[s]) : '—'}</td><td>${s >= 0 ? nf(c[s], 0) : '—'}</td>${rows.map(r => {

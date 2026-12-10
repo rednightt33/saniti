@@ -20,7 +20,7 @@ const LISTS = [
   ['INDEX:550', 'INDEX', 'LQ45', 'LQ45', '45 saham likuid.', AS_OF, ['T000', 'T001', 'T002']],
   ['KONGLO:9', 'KONGLO', 'SALIM', 'Salim', 'Grup usaha versi Stockbit.', AS_OF, ['T001']],
 ];
-const ALL = { indicator: '*', flow_indicator: '*', candle_pattern: '*', screener_metric: '*' };
+const ALL = { indicator: '*', flow_indicator: '*', candle_pattern: '*', screener_metric: '*', timeframe: '*' };
 const U = { security_types: ['stock'], price_min: null, adv20_min_idr: null };
 let app: WorkerApp, fake: { close(): Promise<void> }, port: number;
 before(async () => {

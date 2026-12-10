@@ -10,6 +10,7 @@ import { OPLABEL, optionText } from './entries.ts';
 import { cardName, type Card } from './forms.ts';
 import { ctx as page, entryOf, S, stateOfDefinition } from './state.ts';
 import { tap } from '../../shared/touch-words.ts';   // UD81: touch words on a touch screen
+import { onTimeframe } from '../../shared/bar-words.ts';   // ERRORS M632: an intraday condition counts bars, not sessions
 
 export const T = {
   signIn: 'Sign in to EDGE first, then open the Screener tab again.',
@@ -21,6 +22,11 @@ export const T = {
   loadingResults: 'Loading results',
   loadingData: 'Loading data status',
   running: 'Running screen',
+  /** EXEC-MULTI-TIMEFRAME F4 (the user 2026-12-09: "screener currently under preparation or along those line"): the
+      worker answered 503 SCREENER_NOT_READY and the run is sent again by itself (run.ts, ctx.preparing) */
+  preparing: 'The Screener is being prepared',
+  preparingShort: 'Preparing',   // the footer's busy mark: the note above the rows says the rest
+  preparingNote: 'It is starting or loading the data this screen reads. The screen runs by itself as soon as it is ready; nothing to do.',
   updating: 'Updating…',
   outOfDate: 'Out of date',
   retry: 'Retry',
@@ -345,7 +351,7 @@ export function errorText(code: string, o: ErrorContext = {}): string {
     case 'NOT_FOUND': text = 'This saved item no longer exists (it was deleted elsewhere); reload the list.'; break;
     case 'REQUEST_TOO_LARGE': text = limit('The request is too large') ?? 'The definition is too large: remove conditions or filters.'; break;
     case 'SCREENER_DISABLED': text = 'The screener is switched off on this EDGE environment; an administrator switches it on. The other EDGE tabs work meanwhile.'; break;
-    case 'SCREENER_NOT_READY': return `The screener is starting or loading new data; retry in ${plain(o.retryAfter ?? num(d.retry_after_seconds) ?? 5)} s.`;
+    case 'SCREENER_NOT_READY': return `The Screener is being prepared (it is starting or loading data); try again in ${plain(o.retryAfter ?? num(d.retry_after_seconds) ?? 5)} s.`;
     case 'SCREENER_UNAVAILABLE': text = T.unreachable; break;
     case 'TIMEOUT': text = limit('The screen took too long') ?? 'The screen took longer than the limit: use fewer custom conditions or shorter lengths.'; break;
     case 'ORIGIN_REJECTED': text = 'EDGE refused this change because it did not come from the EDGE page itself. Open EDGE at its own address and try again.'; break;
@@ -406,9 +412,10 @@ export const methodText = (evalDate: string) =>
 /** The tooltip lines of a cell (contract Cell): the date it was evaluated on (and that it is the stock's last trade
     when that is before the screen's evaluation date; for a flow condition, `flow`, the date of its broker data and that
     it is older than the stock's prices, `evalDate` being then the stock's price date), the event date and bars ago,
-    the last event, the NA reason, not evaluated, and the distortion remark naming the dates it crossed (cellRemarkText). */
-export function cellTitle(c: Cell, rowRemarks: readonly RowRemark[], evalDate: string | null, flow = false): string {
-  return [
+    the last event, the NA reason, not evaluated, and the distortion remark naming the dates it crossed (cellRemarkText).
+    `tf`: the timeframe the condition reads, whose bars its counts are (ERRORS M632; sessions on daily). */
+export function cellTitle(c: Cell, rowRemarks: readonly RowRemark[], evalDate: string | null, flow = false, tf?: string): string {
+  return onTimeframe([
     // a flow condition is read at the stock's last session with broker data (P10 a): its date is the broker data's
     flow && c.eval_date ? flowDateTitle(c.eval_date, evalDate)
       : c.eval_date ? `Evaluated ${c.eval_date}${evalDate && c.eval_date !== evalDate ? ` (the stock's last trade; the screen's date is ${evalDate})` : ''}` : '',
@@ -417,7 +424,7 @@ export function cellTitle(c: Cell, rowRemarks: readonly RowRemark[], evalDate: s
     c.status === 'na' ? naText(c.reason) : '',
     c.status === 'not_evaluated' ? 'Not evaluated: the row could no longer match' : '',
     c.remark ? cellRemarkText(c.remark, rowRemarks, c.remark_dates) : '',
-  ].filter(Boolean).join('\n');
+  ].filter(Boolean).join('\n'), tf);
 }
 
 /* ---- EXEC-SCREENER-FLOW-CANDLES P5c: the broker data date of a flow value (P10 a, OPERATORS.md section 6) ---------
@@ -506,6 +513,8 @@ export const dayWord = (lastBarDate: string | null | undefined, evalDate: string
   !lastBarDate || lastBarDate === evalDate ? 'today' : `on ${lastBarDate}`;
 
 /** An EVENT cell's text (table and preview): the sessions are the stock's own trading sessions, never calendar days
-    (data audit: "Nd ago" read as days). */
-export const eventText = (x: Cell) => x.bars_ago == null ? (x.status === 'pass' ? 'yes' : '—') : x.bars_ago === 0 ? 'today'
-  : `${x.bars_ago} session${x.bars_ago === 1 ? '' : 's'} ago`;
+    (data audit: "Nd ago" read as days). On an intraday timeframe `tf` the age counts its bars, the newest being "last
+    bar", not "today" (ERRORS M632). */
+export const eventText = (x: Cell, tf?: string) => x.bars_ago == null ? (x.status === 'pass' ? 'yes' : '—')
+  : x.bars_ago === 0 ? (onTimeframe('session', tf) === 'session' ? 'today' : 'last bar')
+  : onTimeframe(`${x.bars_ago} session${x.bars_ago === 1 ? '' : 's'} ago`, tf);

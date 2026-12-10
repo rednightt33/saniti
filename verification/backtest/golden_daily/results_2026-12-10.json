@@ -1,0 +1,79 @@
+{
+ "date": "2026-12-10",
+ "main": "ddce4204",
+ "branch_head": "dd6d298a",
+ "data": "BBRI BBCA GOTO COCO ASII TLKM BMRI ANTM ADRO UNVR ICBP AMMN and IHSG, daily from 2024-01-01 to 2026-12-09; broker rows of the first four from 2024-01-02",
+ "identical": true,
+ "cases": {
+  "single, RSI cross, pct stop and target, sensitivity grid": {
+   "trades": 18,
+   "request_hash": "34d81f87a4921ca305935cfec7a8084e581c26a2a69549c1eef2e4f4e2f8379e",
+   "monte_carlo_runs": 0,
+   "sensitivity_cells": 25,
+   "result_sha256_16": "d6d94947ffb7df25"
+  },
+  "single, MACD and SMA, ATR stop, R target, chandelier trail, Monte Carlo and sensitivity": {
+   "trades": 9,
+   "request_hash": "e36e41d7da7871cb470f9b03d40b68ceb5ae4cc5e2b0c82998751b7a703b7ac6",
+   "monte_carlo_runs": 200,
+   "sensitivity_cells": 0,
+   "result_sha256_16": "d70854507ab3296f"
+  },
+  "single, breakout, line stop and trail, exit signal": {
+   "trades": 12,
+   "request_hash": "aab40510325f32c95297d77ce5a5ada5c563b2e983f49c9dbf03389b13820286",
+   "monte_carlo_runs": 0,
+   "sensitivity_cells": 0,
+   "result_sha256_16": "2246188fdbe76721"
+  },
+  "single, Flow and grammar Flow, pct trail": {
+   "trades": 32,
+   "request_hash": "2495f3a00cbcb5cbad485637efcf566de3793e5d6a822847de07630bfcc88d79",
+   "monte_carlo_runs": 0,
+   "sensitivity_cells": 0,
+   "result_sha256_16": "73d917ba9727faa7"
+  },
+  "single, point-in-time Flow (FL18)": {
+   "trades": 5,
+   "request_hash": "bcd23b9b7adc1aa5cd5904d162e339885eb87e415d2e8a1df4c290cd80804c61",
+   "monte_carlo_runs": 0,
+   "sensitivity_cells": 0,
+   "result_sha256_16": "055095686acc706c"
+  },
+  "single, window test, no OOS": {
+   "trades": 10,
+   "request_hash": "081a5711b39134b70d12fc6cdadf2a850c0f003e3394bdbdd455964db818bd16",
+   "monte_carlo_runs": 0,
+   "sensitivity_cells": 0,
+   "result_sha256_16": "31b8f4c2cdbc8b19"
+  },
+  "portfolio, ranked by RSI": {
+   "trades": 139,
+   "request_hash": "26ab67b79a2afd4786f40ab43213f9faaa044a201a4b6375b55d39dc4388346c",
+   "monte_carlo_runs": 0,
+   "sensitivity_cells": 0,
+   "result_sha256_16": "ce62cb65d9446d7e"
+  },
+  "portfolio, ranked by foreign net flow": {
+   "trades": 63,
+   "request_hash": "070a6aab24e3f1afae8949428fa3a8f3d08bf328e57285bdf044293b8e4e8bcf",
+   "monte_carlo_runs": 100,
+   "sensitivity_cells": 25,
+   "result_sha256_16": "af4364a740fd8d24"
+  },
+  "portfolio, ranked by ADX, ATR exits": {
+   "trades": 111,
+   "request_hash": "5198d193babad56e3ed1e7b809c6cdbec4d78934c05f432b580f34b8d725931a",
+   "monte_carlo_runs": 0,
+   "sensitivity_cells": 0,
+   "result_sha256_16": "9b0f13ec2ca425e2"
+  },
+  "portfolio, ranked by volume ratio, half allocation": {
+   "trades": 90,
+   "request_hash": "b9441c37f4d071f2d134222e15a743f1b6e7b0da4fbed7dba376d94c8a18855b",
+   "monte_carlo_runs": 0,
+   "sensitivity_cells": 0,
+   "result_sha256_16": "d1b00623d598131f"
+  }
+ }
+}

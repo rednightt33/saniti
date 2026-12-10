@@ -6,7 +6,10 @@
    TERMINAL_PROXY_KEY (the gateway key, D-U1: terminal-api counts the requests against its TERMINAL_PROXY_SUBSCRIBER
    account) answers, per dataset, data_through, first_year and every published file (oldest first; packs: the price
    pack, the broker archive plus the yearly broker files after it) as {year, url, sha256, bytes, rows, pack?}, and
-   expires_in_seconds, the URLs' lifetime (main.py grant: the subscriber's url_ttl_seconds). The files are downloaded
+   expires_in_seconds, the URLs' lifetime (main.py grant: the subscriber's url_ttl_seconds). EXEC-MULTI-TIMEFRAME: with
+   `timeframe` it answers that timeframe's intraday files too (datasets.intraday: its archive and current period, the
+   bars per year and the exchange's UTC offset; datasets may then be empty, the intraday bars alone) and every
+   timeframe of the ticker (`timeframes`). The files are downloaded
    from their presigned URLs without any credential, checked against that sha256 and size, inflated and decoded by the
    shared core (datafile.ts), so the worker reads the bars the Terminal draws.
    terminal-api answers errors as {error: code, message} (400 invalid_request also lists fields): 404 unknown_ticker,
@@ -48,18 +51,23 @@ import { mkdir, readFile, readdir, rename, stat, unlink, utimes, writeFile } fro
 import path from 'node:path';
 import {
   DataError, brokerBasis, brokerColumns, brokerGaps, brokerRows, corporateActions, dataVersion, decodeColumnar, inflateVerified, onPriceBasis,
-  priceSeries,
+  intradaySeries, priceSeries,
 } from '../../edge-bff/backtest/src/core/datafile.ts';
 import type { BasisAction, BrokerColumns, BrokerGap, BrokerRow, Columnar, CorporateAction, FileEntry, PriceSeries } from '../../edge-bff/backtest/src/core/datafile.ts';
 import { flowData } from '../../edge-bff/backtest/src/core/flow.ts';
 import type { FlowData } from '../../edge-bff/backtest/src/core/flow.ts';
 import { isIsoDate } from '../../edge-bff/backtest/src/core/signals.ts';
+import { barKey, inPeriod, isIntradayTf } from '../../edge-bff/backtest/src/core/timekey.ts';
 
 export const API = '/api/terminal/v1';
 export const PROXY_HEADER = 'x-terminal-proxy-key';
 export const TICKER = /^[A-Z0-9]{1,12}$/;                  // terminal-api TICKER
 export type Dataset = 'price' | 'broker' | 'events';
 export const DATASETS: readonly Dataset[] = ['price', 'broker', 'events'];
+/** The file sets a /bundle answer can name: the datasets asked, and the intraday files of the timeframe asked. */
+export type FileSet = Dataset | 'intraday';
+/** A timeframe of a ticker as /bundle lists it (`timeframes`; `first`/`last` the bars' open times in UTC ISO). */
+export interface TimeframeInfo { first: string | null; last: string | null; rows: number | null; bars_per_year: number | null }
 
 export interface TerminalOptions {
   url: string;                       // terminal-api base URL (TERMINAL_URL), without the API path
@@ -127,7 +135,7 @@ export function fileOriginOf(pattern: string): ((url: string) => boolean) | null
 
 /* ---- results -------------------------------------------------------------------------------------------------- */
 /** A file a load read: what data_version is computed over, plus what it was. */
-export interface ReadFile { ticker: string; dataset: Dataset; sha256: string; bytes: number; rows: number | null; year: number | null; pack: string | null; cached: boolean }
+export interface ReadFile { ticker: string; dataset: FileSet; sha256: string; bytes: number; rows: number | null; year: number | null; pack: string | null; cached: boolean }
 export interface LoadedTicker {
   ticker: string;
   prices: PriceSeries | null;                    // 'price' read
@@ -137,8 +145,13 @@ export interface LoadedTicker {
   flow: FlowData | null;                         // 'price' and 'broker' read: flow.ts on the ticker's price bars
   corporate_actions: CorporateAction[] | null;   // 'events' read; a ticker without events has an empty list
   broker_basis?: BasisAction[] | null;           // 'events' read: the price actions' broker basis (P9, datafile brokerBasis)
-  data_through: Partial<Record<Dataset, string | null>>;   // per dataset, as the manifest has it
-  first_year: Partial<Record<Dataset, number | null>>;
+  /** EXEC-MULTI-TIMEFRAME: the bars of the timeframe asked (null: none asked, or none published), keyed on the exchange's
+      clock (datafile intradaySeries), with the bars a year the manifest gives that timeframe */
+  intraday?: { timeframe: string; series: PriceSeries | null; bars_per_year: number | null } | null;
+  /** every intraday timeframe of the ticker (/bundle `timeframes`) */
+  timeframes?: Record<string, TimeframeInfo>;
+  data_through: Partial<Record<FileSet, string | null>>;   // per dataset, as the manifest has it
+  first_year: Partial<Record<FileSet, number | null>>;
   generated_at: string | null;                   // the manifest's generated_at
   files: ReadFile[];
 }
@@ -147,7 +160,7 @@ export interface Loaded {
   files: ReadFile[];                             // every file read, sorted by ticker, dataset, sha256
   data_version: string;                          // datafile.ts dataVersion over `files`
 }
-export interface LoadOptions { keepBrokerRows?: boolean; keepBrokerColumns?: boolean }   // false: only the flow is kept (portfolio memory); columns: P3
+export interface LoadOptions { keepBrokerRows?: boolean; keepBrokerColumns?: boolean; timeframe?: string }   // false: only the flow is kept (portfolio memory); columns: P3; timeframe: its intraday bars too
 /** A row of terminal-api's ticker reference file. groups: the ticker's value of every other column (the file's
     classifications, today sector and industry; PF6), null when it has none: a value that is not a string, '', or
     'Undefined' (DATABASE_SCHEMA.md IDX_Stock_Universe."Sector"/"Industry": the source gives no classification; the
@@ -174,14 +187,17 @@ export function checkDataThrough(t: LoadedTicker, dataset: Dataset, to: string):
 /** What a /bundle answer says is not published for the datasets asked: the first dataset other than events without any
     file (the publisher writes an events file only for a ticker with events, so no events file = no corporate action),
     as the DataError loadTicker raises for it; null when every dataset has its files. */
-export function unpublished(b: { ticker: string; datasets: Partial<Record<Dataset, { files: readonly unknown[] }>> }, datasets: readonly Dataset[]): DataError | null {
-  for (const name of datasets) if (name !== 'events' && !b.datasets[name]?.files.length) return new DataError('DATA_MISSING', `No ${name} file is published for ${b.ticker}.`, `${b.ticker}.${name}`);
+export function unpublished(b: { ticker: string; datasets: Partial<Record<FileSet, { files: readonly unknown[] }>>; intraday?: { timeframe: string } | null }, datasets: readonly FileSet[]): DataError | null {
+  for (const name of datasets) if (name !== 'events' && !b.datasets[name]?.files.length)
+    return name === 'intraday'
+      ? new DataError('DATA_MISSING', `No ${b.intraday?.timeframe ?? 'intraday'} bars are published for ${b.ticker}.`, `${b.ticker}.intraday`)
+      : new DataError('DATA_MISSING', `No ${name} file is published for ${b.ticker}.`, `${b.ticker}.${name}`);
   return null;
 }
-/** The caller's range check: the ticker has a price bar inside [from, to]. */
-export function checkPriceRange(t: LoadedTicker, from: string, to: string): void {
-  const d = t.prices?.dates;
-  if (!d || !d.some(x => x >= from && x <= to))
+/** The caller's range check: the ticker has a price bar inside [from, to] (an intraday bar of the day `to` too, timekey.ts). */
+export function checkPriceRange(t: LoadedTicker, from: string, to: string, series: PriceSeries | null | undefined = t.prices): void {
+  const d = series?.dates;   // EXEC-MULTI-TIMEFRAME: an intraday run's own bars (LoadedTicker.intraday)
+  if (!d || !d.some(x => inPeriod(x, from, to)))
     throw new DataError('DATA_MISSING', `${t.ticker} has no published price bar from ${from} to ${to}.`, t.ticker, { from, to, first: d?.[0] ?? null, last: d?.[d.length - 1] ?? null });
 }
 
@@ -338,12 +354,17 @@ class DiskCache {
 }
 
 interface Answer { status: number; bytes: Uint8Array }
-interface BundleFile extends FileEntry { rows?: number; year?: number; pack?: string }
+interface BundleFile extends FileEntry { rows?: number; year?: number; pack?: string; part?: string }
 interface BundleDataset { data_through: string | null; first_year: number | null; files: BundleFile[] }
 /** granted_at: the client's monotonic clock (performance.now(), ms) when the /bundle request was sent; terminal-api
     presigns the URLs after it, so an age counted from it is never less than theirs. expires_in_seconds: the URLs'
     lifetime as answered, null when the answer has none (usable is then false). */
-interface Bundle { ticker: string; generated_at: string | null; granted_at: number; expires_in_seconds: number | null; datasets: Partial<Record<Dataset, BundleDataset>> }
+interface Bundle {
+  ticker: string; generated_at: string | null; granted_at: number; expires_in_seconds: number | null; datasets: Partial<Record<FileSet, BundleDataset>>;
+  /** EXEC-MULTI-TIMEFRAME: the timeframe asked (its files are datasets.intraday), how its bars are read */
+  intraday: { timeframe: string; bars_per_year: number | null; utc_offset_seconds: number | null } | null;
+  timeframes: Record<string, TimeframeInfo>;
+}
 
 const json = (b: Uint8Array): any => { try { return JSON.parse(new TextDecoder().decode(b)) } catch { return null } };
 /** The most bytes a body may have by its status, and the error when it has more (http reads no further). */
@@ -431,32 +452,50 @@ export class TerminalClient {
   }
 
   /** terminal-api /bundle of one ticker (packs: true), checked for the shape the decoders rely on. */
-  async bundle(ticker: string, datasets: readonly Dataset[]): Promise<Bundle> {
+  async bundle(ticker: string, datasets: readonly Dataset[], timeframe?: string): Promise<Bundle> {
     if (typeof ticker !== 'string' || !TICKER.test(ticker)) throw new DataError('DATA_MISSING', `${JSON.stringify(ticker)} is not a ticker terminal-api publishes.`, 'ticker');
     const asked = [...new Set(datasets)];
-    if (!asked.length || asked.some(d => !DATASETS.includes(d))) throw new TypeError(`bundle: datasets must be some of ${DATASETS.join(', ')}.`);
+    if (timeframe !== undefined && !isIntradayTf(timeframe)) throw new TypeError(`bundle: ${JSON.stringify(timeframe)} is not an intraday timeframe.`);
+    if ((!asked.length && timeframe === undefined) || asked.some(d => !DATASETS.includes(d))) throw new TypeError(`bundle: datasets must be some of ${DATASETS.join(', ')} (none only with a timeframe).`);
     const t0 = Date.now(), granted_at = performance.now();
     this.stats.bundles++;
-    const b = await this.api('POST', '/bundle', { ticker, datasets: asked, packs: true }, `The data of ${ticker}`, ticker);
+    const b = await this.api('POST', '/bundle', { ticker, datasets: asked, packs: true, ...(timeframe !== undefined ? { timeframe } : {}) }, `The data of ${ticker}`, ticker);
     const bad = (why: string) => new DataError('DATA_INTEGRITY', `terminal-api /bundle for ${ticker}: ${why}.`, ticker);
     if (b.ticker !== ticker) throw bad(`answered for ${JSON.stringify(b.ticker)}`);
     if (!b.datasets || typeof b.datasets !== 'object') throw bad('no datasets');
     const ttl = b.expires_in_seconds;
     const out: Bundle = { ticker, generated_at: typeof b.generated_at === 'string' ? b.generated_at : null, granted_at,
-      expires_in_seconds: typeof ttl === 'number' && Number.isFinite(ttl) && ttl >= 0 ? ttl : null, datasets: {} };
+      expires_in_seconds: typeof ttl === 'number' && Number.isFinite(ttl) && ttl >= 0 ? ttl : null, datasets: {}, intraday: null, timeframes: {} };
+    const fileOf = (name: string) => (f: any, k: number): BundleFile => {
+      if (!f || typeof f.url !== 'string' || !/^https?:\/\//.test(f.url) || typeof f.sha256 !== 'string' || !/^[0-9a-f]{64}$/.test(f.sha256)
+        || !Number.isSafeInteger(f.bytes) || f.bytes < 0) throw bad(`${name} file ${k + 1} has no valid url, sha256 or bytes`);
+      if (!this.onBucket(f.url)) throw bad(`${name} file ${k + 1} is not on the bucket origin ${this.o.fileOrigin} (BACKTEST_FILE_ORIGIN)`);
+      return { url: f.url, sha256: f.sha256, bytes: f.bytes, ...(Number.isSafeInteger(f.rows) ? { rows: f.rows } : {}),
+               ...(Number.isSafeInteger(f.year) ? { year: f.year } : {}), ...(typeof f.pack === 'string' ? { pack: f.pack } : {}),
+               ...(typeof f.part === 'string' ? { part: f.part } : {}) };
+    };
     for (const name of asked) {
       const ds = b.datasets[name];
       if (!ds || !Array.isArray(ds.files)) throw bad(`no ${name} entry`);
-      const files = ds.files.map((f: any, k: number): BundleFile => {
-        if (!f || typeof f.url !== 'string' || !/^https?:\/\//.test(f.url) || typeof f.sha256 !== 'string' || !/^[0-9a-f]{64}$/.test(f.sha256)
-          || !Number.isSafeInteger(f.bytes) || f.bytes < 0) throw bad(`${name} file ${k + 1} has no valid url, sha256 or bytes`);
-        if (!this.onBucket(f.url)) throw bad(`${name} file ${k + 1} is not on the bucket origin ${this.o.fileOrigin} (BACKTEST_FILE_ORIGIN)`);
-        return { url: f.url, sha256: f.sha256, bytes: f.bytes, ...(Number.isSafeInteger(f.rows) ? { rows: f.rows } : {}),
-                 ...(Number.isSafeInteger(f.year) ? { year: f.year } : {}), ...(typeof f.pack === 'string' ? { pack: f.pack } : {}) };
-      });
-      out.datasets[name] = { data_through: typeof ds.data_through === 'string' ? ds.data_through : null, first_year: Number.isSafeInteger(ds.first_year) ? ds.first_year : null, files };
+      out.datasets[name] = { data_through: typeof ds.data_through === 'string' ? ds.data_through : null, first_year: Number.isSafeInteger(ds.first_year) ? ds.first_year : null, files: ds.files.map(fileOf(name)) };
     }
-    this.log('terminal_bundle', { ticker, datasets: asked, files: asked.reduce((n, d) => n + (out.datasets[d]?.files.length ?? 0), 0), ms: Date.now() - t0 });
+    const whole = (v: unknown, least: number) => Number.isSafeInteger(v) && (v as number) >= least ? v as number : null;
+    if (timeframe !== undefined) {
+      // EXEC-MULTI-TIMEFRAME: the timeframe's files (archive first, then the current period); none when the ticker has
+      // no bar of it; a plan's lock is never read as "none"
+      const x = b.datasets.intraday;
+      if (!x || x.timeframe !== timeframe) throw bad(`no intraday entry of ${timeframe}`);
+      if (x.locked) throw new DataError('DATA_UNAVAILABLE', `terminal-api did not grant the ${timeframe} bars of ${ticker} (${String(x.capability ?? 'locked')}).`, `${ticker}.intraday`);
+      if (!Array.isArray(x.files)) throw bad('no intraday files');
+      out.datasets.intraday = { data_through: typeof x.last === 'string' ? x.last : null, first_year: null, files: x.files.map(fileOf('intraday')) };
+      out.intraday = { timeframe, bars_per_year: whole(x.bars_per_year, 1), utc_offset_seconds: Number.isSafeInteger(x.utc_offset_seconds) ? x.utc_offset_seconds : null };
+    }
+    if (b.timeframes && typeof b.timeframes === 'object') for (const [tf, v] of Object.entries(b.timeframes as Record<string, any>)) {
+      if (!isIntradayTf(tf) || !v || typeof v !== 'object') continue;
+      out.timeframes[tf] = { first: typeof v.first === 'string' ? v.first : null, last: typeof v.last === 'string' ? v.last : null, rows: whole(v.rows, 0), bars_per_year: whole(v.bars_per_year, 1) };
+    }
+    const sets = Object.keys(out.datasets) as FileSet[];
+    this.log('terminal_bundle', { ticker, datasets: asked, ...(timeframe !== undefined ? { timeframe } : {}), files: sets.reduce((n, d) => n + (out.datasets[d]?.files.length ?? 0), 0), ms: Date.now() - t0 });
     return out;
   }
 
@@ -528,22 +567,29 @@ export class TerminalClient {
   /** One ticker's datasets, decoded. Every dataset asked must have a file (DATA_MISSING otherwise), except events: the
       publisher writes an events file only for a ticker with events (no file = no corporate action). */
   async loadTicker(ticker: string, datasets: readonly Dataset[], opts: LoadOptions = {}): Promise<LoadedTicker> {
-    const b = await this.bundle(ticker, datasets), files: ReadFile[] = [], docs: Partial<Record<Dataset, Columnar[]>> = {};
+    const b = await this.bundle(ticker, datasets, opts.timeframe), files: ReadFile[] = [], docs: Partial<Record<FileSet, Columnar[]>> = {};
     const t: LoadedTicker = { ticker, prices: null, broker_rows: null, broker_gaps: null, flow: null, corporate_actions: null,
-      data_through: {}, first_year: {}, generated_at: b.generated_at, files };
-    const none = unpublished(b, Object.keys(b.datasets) as Dataset[]);
+      data_through: {}, first_year: {}, generated_at: b.generated_at, files, timeframes: b.timeframes };
+    // a timeframe without bars of this ticker is no error here: the caller decides (load.ts: the run's own timeframe is
+    // DATA_MISSING, a higher one a condition reads is TIMEFRAME_UNAVAILABLE in the engine)
+    const none = unpublished(b, (Object.keys(b.datasets) as FileSet[]).filter(n => n !== 'intraday'));
     if (none) throw none;
-    await Promise.all((Object.keys(b.datasets) as Dataset[]).map(async name => {
+    await Promise.all((Object.keys(b.datasets) as FileSet[]).map(async name => {
       const ds = b.datasets[name] as BundleDataset;
       t.data_through[name] = ds.data_through; t.first_year[name] = ds.first_year;
       docs[name] = await Promise.all(ds.files.map(async f => {
-        const label = `${ticker} ${name} ${f.pack ?? f.year ?? 'all'}`;
+        const label = `${ticker} ${name} ${name === 'intraday' ? `${b.intraday?.timeframe} ${f.part ?? 'all'}` : f.pack ?? f.year ?? 'all'}`;
         const { doc, cached } = await this.file(f, label, `${ticker}.${name}`);
         files.push({ ticker, dataset: name, sha256: f.sha256, bytes: f.bytes, rows: f.rows ?? null, year: f.year ?? null, pack: f.pack ?? null, cached });
         return doc;
       }));
     }));
     if (docs.price) t.prices = priceSeries(ticker, docs.price);
+    if (b.intraday) {
+      const x = b.intraday, d = docs.intraday ?? [];
+      if (d.length && x.utc_offset_seconds === null) throw new DataError('DATA_INTEGRITY', `terminal-api /bundle for ${ticker}: the ${x.timeframe} bars have no utc_offset_seconds.`, `${ticker}.intraday`);
+      t.intraday = { timeframe: x.timeframe, series: d.length ? intradaySeries(ticker, x.timeframe, d, x.utc_offset_seconds as number) : null, bars_per_year: x.bars_per_year };
+    }
     if (docs.events) { t.corporate_actions = corporateActions(docs.events); t.broker_basis = brokerBasis(docs.events, t.corporate_actions) }
     if (docs.broker) {
       const rows = brokerRows(docs.broker), gaps = brokerGaps(docs.broker);
@@ -579,7 +625,7 @@ export class TerminalClient {
       price years: publisher.py publish writes each file's last row date; the price pack /bundle hands out holds the
       same rows, publish_packs), null without a price file. A ticker terminal-api does not publish is DATA_MISSING
       (its 404). */
-  async manifest(ticker: string): Promise<{ ticker: string; data_through: Partial<Record<Dataset, string | null>>; last_bar: string | null }> {
+  async manifest(ticker: string): Promise<{ ticker: string; data_through: Partial<Record<Dataset, string | null>>; last_bar: string | null; intraday: Record<string, { last_session: string | null; bars_per_year: number | null }> }> {
     if (typeof ticker !== 'string' || !TICKER.test(ticker)) throw new DataError('DATA_MISSING', `${JSON.stringify(ticker)} is not a ticker terminal-api publishes.`, 'ticker');
     const m = await this.api('GET', `/manifest/${ticker}`, undefined, `The manifest of ${ticker}`, ticker);
     const bad = (why: string) => new DataError('DATA_INTEGRITY', `terminal-api /manifest for ${ticker}: ${why}.`, ticker);
@@ -593,7 +639,15 @@ export class TerminalClient {
       if (!f || typeof f.last !== 'string' || !isIsoDate(f.last)) throw bad(`the price file of ${y} has no last date`);
       if (last_bar === null || f.last > last_bar) last_bar = f.last;
     }
-    return { ticker, data_through, last_bar };
+    // EXEC-MULTI-TIMEFRAME: each intraday timeframe's newest session (its last bar on the exchange's clock)
+    const intraday: Record<string, { last_session: string | null; bars_per_year: number | null }> = {};
+    if (m.intraday && typeof m.intraday === 'object') for (const [tf, v] of Object.entries(m.intraday as Record<string, any>)) {
+      if (!isIntradayTf(tf) || !v || typeof v !== 'object') continue;
+      const at = typeof v.last === 'string' ? Date.parse(v.last) : NaN, off = v.utc_offset_seconds;
+      intraday[tf] = { last_session: Number.isFinite(at) && Number.isSafeInteger(off) ? barKey(at / 1000, off).slice(0, 10) : null,
+        bars_per_year: Number.isSafeInteger(v.bars_per_year) && v.bars_per_year >= 1 ? v.bars_per_year : null };
+    }
+    return { ticker, data_through, last_bar, intraday };
   }
 
   /** The publication the files belong to (terminal-api GET /state; no file granted, no quota). null when terminal-api

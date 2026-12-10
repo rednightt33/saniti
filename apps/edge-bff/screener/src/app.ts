@@ -41,6 +41,7 @@ import { initLayout } from './layout/index.ts';   // V21 layout (subagent 1)
 import { afterPress, bindPress } from './press.ts';
 import { bindKeepField, keepField } from './keep-field.ts';
 import { loadLogos } from './logos.ts';
+import { onTimeframeField } from './timeframes.ts';
 
 const $ = (id: string) => document.getElementById(id)!;
 let boot!: BootCache;
@@ -206,7 +207,7 @@ function restoreLast(cachedResult: RunResponse | null) {
   if (!last) { batch(() => { screenNow(); refresh('all') }); return }
   const src = last.item_id ? { kind:'saved' as const, item_id:last.item_id, revision:0 } : last.preset ? { kind:'preset' as const, id:last.preset } : null;
   const st = stateOfDefinition(last.definition);
-  S.universe = st.universe; S.cards = st.cards; S.logic = st.logic; S.atLeast = st.atLeast; S.name = last.name || 'Untitled screen';
+  S.universe = st.universe; S.cards = st.cards; S.logic = st.logic; S.atLeast = st.atLeast; S.timeframe = st.timeframe; S.name = last.name || 'Untitled screen';
   S.source = src; S.dirty = false;
   if (last.sort) S.sort = { key:last.sort.key as typeof S.sort.key, dir:last.sort.dir };
   S.nearMiss = !!last.near;
@@ -268,7 +269,7 @@ export async function bootPage(api: ScreenerApi, opts: { cache?: FileCache } = {
   renderHeader(); renderUniverse(); renderConds(); renderResults();
 
   // S2: everything at once
-  const sessionP = api.session().then(s => { ctx.login = cacheId(s); mark('session'); return s });
+  const sessionP = api.session().then(s => { ctx.login = cacheId(s); ctx.limits = s.limits ?? {}; mark('session'); return s });
   const catP = withRetry(() => api.catalog(et.catalog), m => { const dl = document.getElementById('dataLine'); if (dl) { dl.innerHTML = `<span class="sbox">${spin(esc(m))}</span>`; headDrawn.head = '' } });
   const uniP = withRetry(() => api.universe(et.universe), () => {});
   const itemsP = api.items('screen'), metricsP = api.items('metric'), watchP = api.watchlist();
@@ -337,7 +338,7 @@ function bind() {
   for (const id of ['cardU', 'cardC', 'pop', 'drawerHost']) {
     const el = $(id);
     el.addEventListener('click', onClick);
-    el.addEventListener('change', e => { const t = e.target as HTMLInputElement; if (t.id === 'tq' || t.id === 'pvq') return; clearTimeout(typingT); typingT = undefined; typingEl = null; onUniverseField(t) || onBuilderField(t) });
+    el.addEventListener('change', e => { const t = e.target as HTMLInputElement; if (t.id === 'tq' || t.id === 'pvq') return; clearTimeout(typingT); typingT = undefined; typingEl = null; onTimeframeField(t) || onUniverseField(t) || onBuilderField(t) });
     el.addEventListener('input', e => {
       const t = e.target as HTMLInputElement; if (t.type !== 'number') return;
       clearTimeout(typingT); typingEl = t; typingT = setTimeout(() => { typingT = undefined; typingEl = null; onUniverseField(t) || onBuilderField(t) }, 350);

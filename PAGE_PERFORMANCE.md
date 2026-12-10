@@ -93,6 +93,12 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
   rows went from up to 34 rows to 2 and its body is no longer drawn twice: the drawing's steps went from about 106 to 81
   ms, Show (look check V4) from 179 to 164 ms. The patch of the table (its HTML parsed, about 45 ms) is the largest step
   left.
+- **Backtest results, opening Returns or Overview (ERRORS M631, measured 2026-12-10):** 109-191 ms on a daily run of
+  about 1,000 bars (before EXEC-MULTI-TIMEFRAME F4c as well) and 157-203 ms on a 5m run of 8,400 bars, over the 100 ms of
+  a view change; the two tabs build their per-bar series on every open. Left by the user (2026-12-10, "UD182 dan 183
+  biarkan": UD182 B). Trigger: measured again and shown to the user when an intraday timeframe of the Backtest is
+  promoted to the paid plans; the proposed fix (each tab's series computed once per result, a timing guard for the tab
+  opens) stays in M631.
 - **The design system's new-page guide** (`.claude/skills/edge-design-system/reference/new-page.md`) does not point here
   yet; that change rebuilds its claude.ai copy (its README) and is done with the next design-system change.
 
