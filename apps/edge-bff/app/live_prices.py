@@ -47,6 +47,7 @@ MAX_TICKERS = 8              # the chart's ticker and its compare lines
 MAX_SINCE = 10 ** 10
 MAX_STREAMS_PER_OWNER = 6    # a few browser tabs; each stream is one held connection
 STREAM_SECONDS = 600         # a held connection ends and is made again (a snapshot each time)
+LIMIT_RETRY_SECONDS = 30     # LIVE_STREAMS_LIMIT's Retry-After: a closed tab frees its stream at once (CONTRACT.md section 3)
 PING_SECONDS = 15
 RECHECK_SECONDS = 60         # the session is read again this often, never on every bar
 WORKER_EVERY_SECONDS = 10    # the worker's heartbeat is read once for every stream
@@ -413,7 +414,8 @@ def routes(app, auth, hub):
             for name in names:
                 terminal_access._ticker(p, caps, name)
         if hub.open_for(p.owner_key) >= MAX_STREAMS_PER_OWNER:
-            raise Refusal(429, 'LIVE_STREAMS_LIMIT', {'limit': MAX_STREAMS_PER_OWNER})
+            raise Refusal(429, 'LIVE_STREAMS_LIMIT', {'limit': MAX_STREAMS_PER_OWNER, 'retry_after_s': LIMIT_RETRY_SECONDS},
+                          {'Retry-After': str(LIMIT_RETRY_SECONDS)})
         if not hub.connected:
             raise Refusal(503, 'LIVE_UNAVAILABLE')
         return StreamingResponse(hub.events(p.owner_key, tf, names, since, lambda: still_allowed(p)),

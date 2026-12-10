@@ -24,6 +24,11 @@ export const LIVE_TIMEFRAMES = ['5m', '15m', '1h', '4h', 'D'] as const;
 export const LIVE_WAIT_MS = 1500;          // a load waits at most this long for the first snapshot
 export const HIDDEN_PAUSE_MS = 60_000;
 const BACKOFF_FIRST_MS = 2000, BACKOFF_MAX_MS = 30_000, LIMITED_MS = 30_000;
+/** the wait a 429 names (Retry-After, in seconds: the gateway owns its limits), else LIMITED_MS; kept within 1 s and 10 minutes */
+export function retryAfterMs(res: { headers: { get(name: string): string | null } }): number {
+  const s = Number(res.headers.get('Retry-After'));
+  return Number.isFinite(s) && s > 0 ? Math.min(600_000, Math.max(1000, s * 1000)) : LIMITED_MS;
+}
 const SINCE_SECONDS = 3 * 86400;           // Redis keeps two days (REDIS_CANDLE_TTL_S): the snapshot holds them all
 const MAX_TICKERS = 8;                     // live_prices.MAX_TICKERS: the chart's ticker, IHSG and the added assets
 
@@ -203,7 +208,7 @@ export class LiveFeed {
         if (res.status === 401 || res.status === 403 || res.status === 404) {   // not this account's or this site's
           this.refused = true; this.wanted = null; this.settleFirst(); this.setState({ status:'off' }); return;
         }
-        if (!res.ok || !res.body) { wait = res.status === 429 ? LIMITED_MS : backoff; throw new Error(`live ${res.status}`) }
+        if (!res.ok || !res.body) { wait = res.status === 429 ? retryAfterMs(res) : backoff; throw new Error(`live ${res.status}`) }
         const ended = await this.read(gen, res.body);
         if (gen !== this.gen) return;
         if (ended === 'signed_out') { this.wanted = null; this.setState({ status:'off' }); return }

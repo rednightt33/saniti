@@ -373,6 +373,7 @@ def test_without_the_setting_or_redis_the_route_says_so(settings, store, fake_re
         login(c)
         r = get_live(c)
         assert (r.status_code, r.json()['error']['code']) == (429, 'LIVE_STREAMS_LIMIT')
+        assert int(r.headers['Retry-After']) == r.json()['error']['details']['retry_after_s'] == live_prices.LIMIT_RETRY_SECONDS
 
 
 def test_the_live_site_answers_404_before_any_session(settings, store, fake_redis):

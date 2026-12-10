@@ -3,7 +3,7 @@
 // stream's events, what a live change does to the candles (in place, or a build for a new candle; a week or month built
 // again from its sessions), the badge, and the feed's connection rules (snapshot, renewal, refusal, rate limit, back-off).
 import { describe, expect, it, vi } from 'vitest';
-import { asBar, feedTimeframe, handOff, liveKey, LiveFeed, LiveStore, sseEvents, type LiveBar } from '../../src/data/liveFeed';
+import { asBar, feedTimeframe, handOff, liveKey, LiveFeed, LiveStore, retryAfterMs, sseEvents, type LiveBar } from '../../src/data/liveFeed';
 import { badgeText, planCandles, volumePoint, wibTime } from '../../src/data/liveCandles';
 import type { PriceRowLike } from '../../src/data/types';
 
@@ -119,14 +119,14 @@ describe('the badge', () => {
 });
 
 /* ---- the feed against a fake gateway ---- */
-type Answer = { status: number; events?: string[]; hold?: boolean };
+type Answer = { status: number; events?: string[]; hold?: boolean; headers?: Record<string, string> };
 function gateway(answers: Answer[]) {
   const calls: string[] = [], sleeps: number[] = [];
   const enc = new TextEncoder();
   const fetch = vi.fn(async (url: string, init: RequestInit) => {
     calls.push(url);
     const a = answers.shift() || { status:200, events:[], hold:true };
-    if (a.status !== 200) return new Response('{}', { status:a.status });
+    if (a.status !== 200) return new Response('{}', { status:a.status, headers:a.headers });
     const body = new ReadableStream<Uint8Array>({
       start(c) {
         for (const e of a.events || []) c.enqueue(enc.encode(e));
@@ -178,16 +178,20 @@ describe('the feed', () => {
   });
   it('connects again at once on the gateway\'s renewal, and waits after a refusal for too many streams', async () => {
     const g = gateway([{ status:200, events:[ev('snapshot', { bars:[], delay_s:{}, worker:true }), ev('end', { reason:'renew' })] },
-      { status:429 }, { status:200, hold:true, events:[ev('snapshot', { bars:[], delay_s:{}, worker:false })] }]);
+      { status:429, headers:{ 'Retry-After':'45' } }, { status:200, hold:true, events:[ev('snapshot', { bars:[], delay_s:{}, worker:false })] }]);
     const f = new LiveFeed({ fetch:g.fetch as any, sleep:g.sleep });
     f.chart('D', 'BBRI');
     for (let k = 0; k < 20 && g.fetch.mock.calls.length < 3; k++) await settle();
     expect(g.fetch).toHaveBeenCalledTimes(3);
     expect(g.sleeps.length).toBe(1);
-    expect(g.sleeps[0]).toBeGreaterThanOrEqual(30_000);               // the 429: LIMITED_MS
+    expect(Math.floor(g.sleeps[0] / 1000)).toBe(45);                 // the 429's Retry-After (and up to 0.5 s of jitter)
     await settle();
     expect(f.state.status).toBe('paused');                            // the worker is not writing
     f.stop();
+  });
+  it('waits what a 429 names, within 1 s and 10 minutes, else 30 s', () => {
+    const r = (v?: string) => ({ headers:new Headers(v == null ? {} : { 'Retry-After':v }) });
+    expect([r('45'), r('0.2'), r('99999'), r(), r('soon')].map(retryAfterMs)).toEqual([45_000, 1000, 600_000, 30_000, 30_000]);
   });
   it('backs off, doubling, while the stream keeps breaking; a signed-out end stops it', async () => {
     const g = gateway([{ status:502 }, { status:502 }, { status:200, events:[ev('end', { reason:'signed_out' })] }]);
