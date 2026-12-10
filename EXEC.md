@@ -20163,6 +20163,9 @@ deploy ditanyakan terpisah dengan konteks (F6).
     menghitung jendela dan umur kejadian dalam "sessions" di teks Screener dan Backtest, dan keterangan grafik pratinjau
     menyebut "6 months" untuk 130 bar 1h. Diperbaiki di branch `5013b52c` (satu penulisan ulang saat tampil,
     `shared/bar-words.ts`; harian tidak berubah); ikut langkah 3. Diuji oleh penulisnya saja (RECHECK `errors/M632`).
+  - Langkah 2 (go user 2026-12-10: "ok boleh, lanjut langkah 2", ditanyakan dengan konteks: unggah CLI backtest-worker dan
+    screener-worker dari `81990ad6` (CI hijau, gerbang look-ahead 48507331737) sebelum `main`, golden beta sebelum dan
+    sesudah; rollback backtest-worker `3475ff0f`, screener-worker `3e30c373`).
   - Langkah 2 (backtest-worker dan screener-worker) dan langkah 3 (migrasi 20261207_051 dan 20261210_050, lalu `main`
     ke beta) menunggu go masing-masing.
 
