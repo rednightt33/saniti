@@ -1,0 +1,295 @@
+/* EXEC-IDX-REDIS-PILOT tahap 1, 1.5 (the user 2026-12-10: "Setuju, D-1 A, D-2 sesuai saran, lanjut tahap 1"): the
+   Terminal's live candles, read from edge-bff's stream GET /api/v1/live/bars (apps/edge-bff/app/live_prices.py), which
+   reads the Redis idx-redis-worker writes from TradingView (10 minutes behind the exchange, as TradingView shows IDX).
+
+   - The hand-off rule (the user 2026-12-10: "aturan serah terima saya juga setuju"): storage wins. The published files
+     stay the chart's history; a live bar is taken only when its candle is newer than the newest stored candle of the
+     ticker (handOff). Redis never writes to Postgres, and the page never mixes a live value into a stored candle.
+   - A live bar is {tf, t, b, o, h, l, c, v, st, seq}: b its open (Unix seconds), st live or closed, seq growing with
+     every change of the bar; the store keeps each bar's highest seq, so a late or repeated change never undoes a newer
+     one (ERRORS M642).
+   - Its candle key is the chart's: an intraday bar's open on the exchange's clock (timeframe.ts barKey, the offset
+     /bundle gives), a daily bar's session date in Asia/Jakarta.
+   - The stream sends a snapshot of the bars Redis holds (on every connection), then each change; `end` closes it
+     (renew: connect again at once; signed_out: stop; unavailable: wait). A refused request (401, 403, 404) stops the
+     feed: the account or this site does not have the live prices. A page hidden for HIDDEN_PAUSE_MS closes it, and it
+     opens again with a fresh snapshot when the page is shown. */
+import { barKey, isIntraday, type Timeframe } from './timeframe';
+import type { PriceRow } from './worker';
+
+export const LIVE_CAPABILITY = 'terminal.dataset:live';
+export const LIVE_URL = '/api/v1/live/bars';
+/** the stream's timeframes (live_prices.TIMEFRAMES); a weekly or monthly chart is built from the daily bars */
+export const LIVE_TIMEFRAMES = ['5m', '15m', '1h', '4h', 'D'] as const;
+export const LIVE_WAIT_MS = 1500;          // a load waits at most this long for the first snapshot
+export const HIDDEN_PAUSE_MS = 60_000;
+const BACKOFF_FIRST_MS = 2000, BACKOFF_MAX_MS = 30_000, LIMITED_MS = 30_000;
+const SINCE_SECONDS = 3 * 86400;           // Redis keeps two days (REDIS_CANDLE_TTL_S): the snapshot holds them all
+const MAX_TICKERS = 8;                     // live_prices.MAX_TICKERS: the chart's ticker, IHSG and the added assets
+
+export interface LiveBar { tf: string; t: string; b: number; o: number; h: number; l: number; c: number; v: number | null; st: string; seq: number }
+export type LiveStatus = 'off' | 'connecting' | 'live' | 'paused' | 'retrying';
+export interface LiveState {
+  status: LiveStatus;
+  /** the feed delay of each ticker's newest bar (seconds; 600 for IDX), null when the snapshot had none */
+  delay: Record<string, number | null>;
+  /** the page's clock (ms) of the last change of each ticker's bars */
+  changedAt: Record<string, number>;
+}
+
+/** the stream's timeframe for a chart's: its own for an intraday chart the stream carries, the daily bars for D, W, M */
+export function feedTimeframe(tf: Timeframe): string | null {
+  if (tf === 'D' || tf === 'W' || tf === 'M') return 'D';
+  return isIntraday(tf) && (LIVE_TIMEFRAMES as readonly string[]).includes(tf) ? tf : null;
+}
+
+const WIB_DAY = new Intl.DateTimeFormat('en-CA', { timeZone:'Asia/Jakarta', year:'numeric', month:'2-digit', day:'2-digit' });
+/** a live bar's candle key: the session date of a daily bar, the exchange-clock open of an intraday bar */
+export function liveKey(bar: Pick<LiveBar, 'tf' | 'b'>, offsetSeconds: number): string {
+  return bar.tf === 'D' ? WIB_DAY.format(new Date(bar.b * 1000)) : barKey(bar.b, offsetSeconds);
+}
+
+/** the hand-off rule: the live bars whose candle is newer than the newest stored one, as price rows, oldest first */
+export function handOff(stored: readonly { d: string }[], live: readonly LiveBar[], keyOf: (b: LiveBar) => string): PriceRow[] {
+  const last = stored.length ? stored[stored.length - 1].d : '';
+  return live.map(b => ({ d:keyOf(b), o:b.o, h:b.h, l:b.l, c:b.c, v:b.v }))
+    .filter(r => r.d > last && [r.o, r.h, r.l, r.c].every(Number.isFinite))
+    .sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
+}
+
+const num = (v: unknown) => typeof v === 'number' && Number.isFinite(v);
+/** a bar of the stream, or null when its shape is not the gateway's */
+export function asBar(raw: any): LiveBar | null {
+  if (!raw || typeof raw !== 'object' || typeof raw.tf !== 'string' || typeof raw.t !== 'string') return null;
+  if (!num(raw.b) || !num(raw.seq) || ![raw.o, raw.h, raw.l, raw.c].every(num)) return null;
+  if (raw.v !== null && !num(raw.v)) return null;
+  return { tf:raw.tf, t:raw.t, b:raw.b, o:raw.o, h:raw.h, l:raw.l, c:raw.c, v:raw.v, st:raw.st === 'closed' ? 'closed' : 'live', seq:raw.seq };
+}
+
+/** the bars the page holds, per (timeframe, ticker) and bar open; a bar's highest seq wins */
+export class LiveStore {
+  private series = new Map<string, Map<number, LiveBar>>();
+  /** true when the bar is new or changes a value the chart draws */
+  offer(bar: LiveBar): boolean {
+    const id = `${bar.tf}|${bar.t}`;
+    const held = this.series.get(id) || this.series.set(id, new Map()).get(id)!;
+    const old = held.get(bar.b);
+    if (old && old.seq >= bar.seq) return false;
+    held.set(bar.b, bar);
+    return !old || old.o !== bar.o || old.h !== bar.h || old.l !== bar.l || old.c !== bar.c || old.v !== bar.v || old.st !== bar.st;
+  }
+  bars(tf: string, ticker: string): LiveBar[] {
+    return [...(this.series.get(`${tf}|${ticker}`)?.values() || [])].sort((a, b) => a.b - b.b);
+  }
+  clear() { this.series.clear() }
+}
+
+export interface SseEvent { event: string; data: string; id?: string }
+/** the complete events of a text/event-stream buffer and the unfinished rest (the HTML standard's parsing, trimmed to
+    what the gateway sends: event, data, id, retry, comments) */
+export function sseEvents(buffer: string): { events: SseEvent[]; rest: string } {
+  const events: SseEvent[] = [];
+  const text = buffer.replace(/\r\n?/g, '\n');
+  let start = 0, end: number;
+  while ((end = text.indexOf('\n\n', start)) >= 0) {
+    let event = 'message', id: string | undefined;
+    const data: string[] = [];
+    for (const line of text.slice(start, end).split('\n')) {
+      if (!line || line.startsWith(':')) continue;
+      const at = line.indexOf(':'), name = at < 0 ? line : line.slice(0, at);
+      const value = at < 0 ? '' : line.slice(at + 1).replace(/^ /, '');
+      if (name === 'event') event = value; else if (name === 'data') data.push(value); else if (name === 'id') id = value;
+    }
+    if (data.length) events.push({ event, data:data.join('\n'), ...(id !== undefined ? { id } : {}) });
+    start = end + 2;
+  }
+  return { events, rest:text.slice(start) };
+}
+
+type Fetch = (url: string, init: RequestInit) => Promise<Response>;
+interface FeedOptions { fetch?: Fetch; now?: () => number; sleep?: (ms: number, signal: AbortSignal) => Promise<void> }
+const pause = (ms: number, signal: AbortSignal) => new Promise<void>(done => {
+  const t = setTimeout(done, ms); signal.addEventListener('abort', () => { clearTimeout(t); done() }, { once:true });
+});
+
+/** one stream for the chart's timeframe and tickers; the page's builds come and go, the feed stays */
+export class LiveFeed {
+  readonly store = new LiveStore();
+  state: LiveState = { status:'off', delay:{}, changedAt:{} };
+  private wanted: { tf: string; tickers: string[] } | null = null;
+  private base: { tf: string; symbol: string } | null = null;
+  private extra: string[] = [];
+  private refused = false;
+  private ctl: AbortController | null = null;
+  private gen = 0;
+  private hidden = false;
+  private firstSnapshot: Promise<void> = Promise.resolve();
+  private settleFirst: () => void = () => {};
+  private barListeners = new Set<(bars: LiveBar[]) => void>();
+  private stateListeners = new Set<(s: LiveState) => void>();
+  private fetchFn: Fetch; private now: () => number; private sleep: (ms: number, signal: AbortSignal) => Promise<void>;
+
+  constructor(opts: FeedOptions = {}) {
+    this.fetchFn = opts.fetch || ((url, init) => fetch(url, init));
+    this.now = opts.now || (() => Date.now());
+    this.sleep = opts.sleep || pause;
+  }
+
+  /** the chart's stream: its ticker and IHSG (Statistics), and the added assets while the ticker and timeframe stay */
+  chart(tf: string, symbol: string) {
+    if (!this.base || this.base.tf !== tf || this.base.symbol !== symbol) { this.base = { tf, symbol }; this.extra = [] }
+    this.want(tf, [symbol, 'IHSG', ...this.extra]);
+  }
+  /** the added assets of the chart (assets.ts), streamed beside it */
+  assets(tickers: string[]) {
+    if (!this.base) return;
+    this.extra = tickers.filter(t => t !== this.base!.symbol && t !== 'IHSG');
+    this.want(this.base.tf, [this.base.symbol, 'IHSG', ...this.extra]);
+  }
+  /** the stream for these tickers of the timeframe; the same request keeps the open stream */
+  want(tf: string, tickers: string[]) {
+    if (this.refused) return;
+    const names = [...new Set(tickers.filter(Boolean))].slice(0, MAX_TICKERS);
+    if (this.wanted && this.wanted.tf === tf && this.wanted.tickers.join(',') === names.join(',')) return;
+    const sameTf = this.wanted?.tf === tf;
+    this.wanted = { tf, tickers:names };
+    if (!sameTf) { this.store.clear(); this.state = { status:'off', delay:{}, changedAt:{} } }
+    this.open();
+  }
+  /** no stream (a bond, a chart the feed does not carry, an account without the live prices) */
+  stop() { this.wanted = null; this.base = null; this.extra = []; this.close(); if (this.state.status !== 'off') this.setState({ status:'off' }) }
+  /** the tickers streamed now */
+  tickers(): string[] { return this.wanted?.tickers.slice() || [] }
+  /** resolves at the first snapshot of the current stream, or after `ms` */
+  ready(ms = LIVE_WAIT_MS): Promise<void> {
+    if (!this.wanted || this.state.status === 'off' && !this.ctl) return Promise.resolve();
+    return Promise.race([this.firstSnapshot, new Promise<void>(done => setTimeout(done, ms))]);
+  }
+  onBars(fn: (bars: LiveBar[]) => void) { this.barListeners.add(fn); return () => { this.barListeners.delete(fn) } }
+  onState(fn: (s: LiveState) => void) { this.stateListeners.add(fn); return () => { this.stateListeners.delete(fn) } }
+  /** the page was hidden (a later stream would only queue up bars nobody sees) or shown again */
+  setHidden(hidden: boolean) {
+    if (hidden === this.hidden) return;
+    this.hidden = hidden;
+    if (hidden) this.close(); else if (this.wanted) this.open();
+    if (hidden && this.wanted && this.state.status !== 'off') this.setState({ status:'paused' });
+  }
+
+  private setState(part: Partial<LiveState>) {
+    this.state = { ...this.state, ...part };
+    this.stateListeners.forEach(fn => fn(this.state));
+  }
+  private close() { this.gen++; this.ctl?.abort(); this.ctl = null }
+  private open() {
+    this.close();
+    if (!this.wanted || this.hidden) return;
+    let settle!: () => void;
+    this.firstSnapshot = new Promise<void>(done => { settle = done });
+    this.settleFirst = settle;
+    this.setState({ status:this.state.status === 'live' ? 'live' : 'connecting' });
+    void this.run(this.gen, this.wanted);
+  }
+
+  private async run(gen: number, wanted: { tf: string; tickers: string[] }) {
+    let backoff = BACKOFF_FIRST_MS;
+    while (gen === this.gen) {
+      const ctl = this.ctl = new AbortController();
+      let wait = backoff;
+      try {
+        const since = Math.floor(this.now() / 1000) - SINCE_SECONDS;
+        const url = `${LIVE_URL}?tf=${encodeURIComponent(wanted.tf)}&tickers=${encodeURIComponent(wanted.tickers.join(','))}&since=${since}`;
+        const res = await this.fetchFn(url, { signal:ctl.signal, credentials:'same-origin', cache:'no-store', headers:{ Accept:'text/event-stream' } });
+        if (gen !== this.gen) return;
+        if (res.status === 401 || res.status === 403 || res.status === 404) {   // not this account's or this site's
+          this.refused = true; this.wanted = null; this.settleFirst(); this.setState({ status:'off' }); return;
+        }
+        if (!res.ok || !res.body) { wait = res.status === 429 ? LIMITED_MS : backoff; throw new Error(`live ${res.status}`) }
+        const ended = await this.read(gen, res.body);
+        if (gen !== this.gen) return;
+        if (ended === 'signed_out') { this.wanted = null; this.setState({ status:'off' }); return }
+        if (ended === 'renew') { backoff = BACKOFF_FIRST_MS; continue }       // the gateway's own renewal: at once
+      } catch (_) {
+        if (gen !== this.gen) return;
+      }
+      this.settleFirst();
+      if (this.state.status !== 'off') this.setState({ status:'retrying' });
+      await this.sleep(wait + Math.random() * 500, ctl.signal);
+      backoff = Math.min(BACKOFF_MAX_MS, backoff * 2);
+    }
+  }
+
+  /** reads one stream to its end: the reason of its `end`, or '' when the connection broke */
+  private async read(gen: number, body: ReadableStream<Uint8Array>): Promise<string> {
+    const reader = body.getReader(), text = new TextDecoder();
+    let buffer = '';
+    try {
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done || gen !== this.gen) return '';
+        buffer += text.decode(value, { stream:true });
+        const { events, rest } = sseEvents(buffer);
+        buffer = rest;
+        for (const e of events) {
+          const reason = this.take(e);
+          if (reason) return reason;
+        }
+      }
+    } finally {
+      reader.cancel().catch(() => {});
+    }
+  }
+
+  private take(e: SseEvent): string {
+    let data: any;
+    try { data = JSON.parse(e.data) } catch (_) { return '' }
+    if (e.event === 'snapshot') {
+      const changed = this.accept(Array.isArray(data?.bars) ? data.bars : []);
+      const delay: Record<string, number | null> = {};
+      for (const [t, s] of Object.entries(data?.delay_s || {})) delay[t] = num(s) ? s as number : null;
+      this.setState({ status:data?.worker && data?.live !== false ? 'live' : 'paused', delay:{ ...this.state.delay, ...delay } });
+      this.settleFirst();
+      this.emit(changed);
+    } else if (e.event === 'bars') {
+      const changed = this.accept(Array.isArray(data) ? data : []);
+      if (this.state.status !== 'live') this.setState({ status:'live' });
+      this.emit(changed);
+    } else if (e.event === 'ping') {
+      const status: LiveStatus = data?.worker && data?.live !== false ? 'live' : 'paused';
+      if (status !== this.state.status) this.setState({ status });
+    } else if (e.event === 'end') {
+      return typeof data?.reason === 'string' ? data.reason : 'renew';
+    }
+    return '';
+  }
+  private accept(raw: unknown[]): LiveBar[] {
+    const wanted = this.wanted, changed: LiveBar[] = [];
+    if (!wanted) return changed;
+    const at = this.now(), touched = new Set<string>();
+    for (const item of raw) {
+      const bar = asBar(item);
+      if (!bar || bar.tf !== wanted.tf || !wanted.tickers.includes(bar.t)) continue;
+      if (this.store.offer(bar)) { changed.push(bar); touched.add(bar.t) }
+    }
+    if (touched.size) {
+      const changedAt = { ...this.state.changedAt };
+      touched.forEach(t => { changedAt[t] = at });
+      this.state = { ...this.state, changedAt };
+    }
+    return changed;
+  }
+  private emit(bars: LiveBar[]) {
+    if (!bars.length) return;
+    this.barListeners.forEach(fn => { try { fn(bars) } catch (err) { console.error('Terminal: a live update could not be drawn', err) } });
+  }
+}
+
+/** the page's one feed */
+export const liveFeed = new LiveFeed();
+if (typeof document !== 'undefined') {
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  document.addEventListener('visibilitychange', () => {
+    if (timer) { clearTimeout(timer); timer = null }
+    if (document.visibilityState === 'hidden') timer = setTimeout(() => liveFeed.setHidden(true), HIDDEN_PAUSE_MS);
+    else liveFeed.setHidden(false);
+  });
+}

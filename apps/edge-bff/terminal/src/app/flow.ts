@@ -294,6 +294,8 @@ export function initFlow(ctx: Ctx) {
   };
   ctx.tipHooks = [];                                       // crosshair listeners (indicator legend values)
   const noFlow = !inputsOf(ctx.M).has('flow');
+  // EXEC-IDX-REDIS-PILOT tahap 1: a live change of the candle under the legend paints it again (app/liveBar.ts)
+  ctx.repaintTip = () => showTip(ctx.lastTipIdx);
   const showTip = (i: number) => {
     ctx.lastTipIdx = i;
     ctx.tipHooks.forEach(fn => fn(i));

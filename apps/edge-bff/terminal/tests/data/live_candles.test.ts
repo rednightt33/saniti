@@ -1,0 +1,212 @@
+// EXEC-IDX-REDIS-PILOT tahap 1, 1.5 (the user 2026-12-10: "Setuju, D-1 A, D-2 sesuai saran, lanjut tahap 1"): the
+// Terminal's live candles. The hand-off rule (storage wins), a bar's candle key, the newest state of a bar (seq), the
+// stream's events, what a live change does to the candles (in place, or a build for a new candle; a week or month built
+// again from its sessions), the badge, and the feed's connection rules (snapshot, renewal, refusal, rate limit, back-off).
+import { describe, expect, it, vi } from 'vitest';
+import { asBar, feedTimeframe, handOff, liveKey, LiveFeed, LiveStore, sseEvents, type LiveBar } from '../../src/data/liveFeed';
+import { badgeText, planCandles, volumePoint, wibTime } from '../../src/data/liveCandles';
+import type { PriceRowLike } from '../../src/data/types';
+
+const WIB = 25200;
+/** a live bar; `iso` its open in UTC */
+const bar = (tf: string, t: string, iso: string, c: number, seq = 1, extra: Partial<LiveBar> = {}): LiveBar =>
+  ({ tf, t, b:Date.parse(iso) / 1000, o:c - 5, h:c + 5, l:c - 10, c, v:1000, st:'live', seq, ...extra });
+const row = (d: string, o: number, h: number, l: number, c: number, v: number | null = 100): PriceRowLike => ({ d, o, h, l, c, v });
+
+describe('candle keys and the hand-off rule', () => {
+  it('keys a daily bar by its session date on the exchange clock and an intraday bar by its open (WIB)', () => {
+    expect(liveKey(bar('D', 'BBRI', '2026-12-10T02:00:00Z', 1), WIB)).toBe('2026-12-10');
+    expect(liveKey(bar('D', 'BBRI', '2026-12-10T17:30:00Z', 1), WIB)).toBe('2026-12-11');   // 00:30 WIB is the next day
+    expect(liveKey(bar('15m', 'BBRI', '2026-12-10T02:15:00Z', 1), WIB)).toBe('2026-12-10T09:15');
+  });
+  it('takes only the bars after the newest stored candle, oldest first (storage wins)', () => {
+    const stored = [{ d:'2026-12-08' }, { d:'2026-12-09' }];
+    const live = [bar('D', 'BBRI', '2026-12-10T02:00:00Z', 4110), bar('D', 'BBRI', '2026-12-09T02:00:00Z', 9999)];
+    const rows = handOff(stored, live, b => liveKey(b, WIB));
+    expect(rows.map(r => r.d)).toEqual(['2026-12-10']);
+    expect(rows[0]).toEqual({ d:'2026-12-10', o:4105, h:4115, l:4100, c:4110, v:1000 });
+    expect(handOff([], live, b => liveKey(b, WIB)).map(r => r.d)).toEqual(['2026-12-09', '2026-12-10']);
+  });
+  it('streams the daily bars for a daily, weekly or monthly chart, its own timeframe for an intraday one it carries', () => {
+    expect(['D', 'W', 'M'].map(t => feedTimeframe(t as any))).toEqual(['D', 'D', 'D']);
+    expect(feedTimeframe('15m')).toBe('15m');
+    expect(feedTimeframe('30m')).toBeNull();                           // not one of the stream's timeframes
+  });
+});
+
+describe('the bars the page holds', () => {
+  it('keeps each bar\'s highest seq: a late or repeated change never undoes a newer one', () => {
+    const s = new LiveStore();
+    expect(s.offer(bar('D', 'BBRI', '2026-12-10T02:00:00Z', 4110, 5))).toBe(true);
+    expect(s.offer(bar('D', 'BBRI', '2026-12-10T02:00:00Z', 4000, 4))).toBe(false);          // older
+    expect(s.offer(bar('D', 'BBRI', '2026-12-10T02:00:00Z', 4110, 6))).toBe(false);          // newer, nothing drawn changed
+    expect(s.offer(bar('D', 'BBRI', '2026-12-10T02:00:00Z', 4120, 7))).toBe(true);
+    expect(s.bars('D', 'BBRI').map(b => [b.c, b.seq])).toEqual([[4120, 7]]);
+  });
+  it('accepts only the gateway\'s shape', () => {
+    expect(asBar({ tf:'D', t:'BBRI', b:1, o:1, h:1, l:1, c:1, v:null, st:'closed', seq:1 })?.st).toBe('closed');
+    expect(asBar({ tf:'D', t:'BBRI', b:1, o:1, h:1, l:1, c:'1', v:null, seq:1 })).toBeNull();
+    expect(asBar({ tf:'D', t:'BBRI', b:1, o:1, h:1, l:1, c:NaN, v:null, seq:1 })).toBeNull();
+  });
+  it('reads complete server-sent events and keeps the unfinished rest', () => {
+    const { events, rest } = sseEvents('retry: 2000\r\n\r\n: comment\nevent: bars\nid: 7\ndata: [1,\ndata: 2]\n\nevent: ping\ndata: {"wor');
+    expect(events).toEqual([{ event:'bars', data:'[1,\n2]', id:'7' }]);
+    expect(rest).toBe('event: ping\ndata: {"wor');
+  });
+});
+
+describe('what a live change does to the candles', () => {
+  const D = ['2026-12-08', '2026-12-09', '2026-12-10'];
+  const at = (keys: string[]) => new Map(keys.map((k, i) => [k, i]));
+  it('changes the candle the chart has, in place, from the bar\'s newest state', () => {
+    const daily = [row('2026-12-08', 1, 1, 1, 1), row('2026-12-09', 1, 1, 1, 1), row('2026-12-10', 4100, 4110, 4090, 4100)];
+    const plan = planCandles([bar('D', 'BBRI', '2026-12-10T02:00:00Z', 4120, 3), bar('D', 'BBRI', '2026-12-10T02:00:00Z', 4130, 4)],
+      { keys:D, at:at(D), tf:'D', storedLast:'2026-12-09', offset:WIB, daily });
+    expect(plan).toEqual({ changes:[{ i:2, o:4125, h:4135, l:4120, c:4130, v:1000 }], rebuild:false });
+    expect(daily[2].c).toBe(4130);                                     // the row a later build or IHSG reads
+  });
+  it('never draws a bar of the newest stored candle or an older one', () => {
+    const plan = planCandles([bar('D', 'BBRI', '2026-12-09T02:00:00Z', 1)], { keys:D, at:at(D), tf:'D', storedLast:'2026-12-09', offset:WIB });
+    expect(plan).toEqual({ changes:[], rebuild:false });
+  });
+  it('asks for a build when a bar opens a candle the chart does not have', () => {
+    const K = ['2026-12-10T09:00', '2026-12-10T09:15'];
+    const plan = planCandles([bar('15m', 'BBRI', '2026-12-10T02:15:00Z', 10), bar('15m', 'BBRI', '2026-12-10T02:30:00Z', 11)],
+      { keys:K, at:at(K), tf:'15m', storedLast:'2026-12-09T16:00', offset:WIB });
+    expect(plan.changes.map(c => c.i)).toEqual([1]);
+    expect(plan.rebuild).toBe(true);
+  });
+  it('changes an earlier intraday candle too (a late change of the candle before the newest)', () => {
+    const K = ['2026-12-10T09:00', '2026-12-10T09:15'];
+    const plan = planCandles([bar('15m', 'BBRI', '2026-12-10T02:00:00Z', 9)], { keys:K, at:at(K), tf:'15m', storedLast:'', offset:WIB });
+    expect(plan.changes).toEqual([{ i:0, o:4, h:14, l:-1, c:9, v:1000 }]);
+  });
+  it('builds a week again from its sessions, the live one changed in place', () => {
+    // weekly candles keyed by their first session: the week of Mon 30 Nov and the week of Mon 7 Dec (Mon 7 … Thu 10)
+    const W = ['2026-11-30', '2026-12-07'];
+    const daily = [row('2026-12-04', 1, 1, 1, 1), row('2026-12-07', 100, 120, 95, 110, 10), row('2026-12-08', 110, 130, 105, 125, 20),
+      row('2026-12-09', 125, 126, 90, 100, null), row('2026-12-10', 100, 101, 99, 100, 5)];
+    const plan = planCandles([{ ...bar('D', 'BBRI', '2026-12-10T02:00:00Z', 140), o:100, h:150, l:99, v:7 }],
+      { keys:W, at:at(W), tf:'W', storedLast:'2026-12-09', offset:WIB, daily });
+    expect(plan).toEqual({ changes:[{ i:1, o:100, h:150, l:90, c:140, v:37 }], rebuild:false });
+  });
+  it('asks for a build for a new session of a week or month (its row is not among the candles\' sessions)', () => {
+    const W = ['2026-12-07'], daily = [row('2026-12-07', 1, 1, 1, 1)];
+    expect(planCandles([bar('D', 'BBRI', '2026-12-08T02:00:00Z', 1)], { keys:W, at:at(W), tf:'W', storedLast:'2026-12-07', offset:WIB, daily }).rebuild).toBe(true);
+    const M = ['2026-12-01'], mdaily = [row('2026-12-01', 1, 1, 1, 1), row('2026-12-10', 5, 9, 4, 8, null)];
+    expect(planCandles([{ ...bar('D', 'BBRI', '2026-12-10T02:00:00Z', 6), v:null }], { keys:M, at:at(M), tf:'M', storedLast:'2026-12-09', offset:WIB, daily:mdaily }))
+      .toEqual({ changes:[{ i:0, o:1, h:11, l:-4, c:6, v:100 }], rebuild:false });   // a session without volume adds none
+  });
+  it('colours a volume bar by its own candle and marks a candle without volume', () => {
+    expect(volumePoint({ d:'x', o:1, c:2, v:5 })).toEqual({ time:'x', value:5, color:'rgba(0,150,109,.48)' });
+    expect(volumePoint({ d:'x', o:2, c:1, v:null })).toEqual({ time:'x', value:0, color:'rgba(235,57,69,.48)', none:true });
+  });
+});
+
+describe('the badge', () => {
+  const at = Date.parse('2026-12-10T03:42:13Z');                     // 10:42:13 WIB
+  it('says live, the delay and the time of the last change', () => {
+    expect(wibTime(at)).toBe('10:42:13');
+    expect(badgeText({ status:'live', delay:{ BBRI:600 }, changedAt:{ BBRI:at } }, 'BBRI')).toBe('Live · 10 min delay · updated 10:42:13 WIB');
+    expect(badgeText({ status:'live', delay:{ BBRI:600 }, changedAt:{} }, 'BBRI')).toBe('Live · 10 min delay');
+  });
+  it('says paused when the worker or the stream stopped, and nothing for a ticker the stream does not carry', () => {
+    expect(badgeText({ status:'retrying', delay:{ BBRI:600 }, changedAt:{ BBRI:at } }, 'BBRI')).toBe('Live data paused · last update 10:42:13 WIB');
+    expect(badgeText({ status:'paused', delay:{ BBRI:null }, changedAt:{} }, 'BBRI')).toBeNull();
+    expect(badgeText({ status:'off', delay:{ BBRI:600 }, changedAt:{ BBRI:at } }, 'BBRI')).toBeNull();
+    expect(badgeText({ status:'connecting', delay:{}, changedAt:{} }, 'BBRI')).toBeNull();
+  });
+});
+
+/* ---- the feed against a fake gateway ---- */
+type Answer = { status: number; events?: string[]; hold?: boolean };
+function gateway(answers: Answer[]) {
+  const calls: string[] = [], sleeps: number[] = [];
+  const enc = new TextEncoder();
+  const fetch = vi.fn(async (url: string, init: RequestInit) => {
+    calls.push(url);
+    const a = answers.shift() || { status:200, events:[], hold:true };
+    if (a.status !== 200) return new Response('{}', { status:a.status });
+    const body = new ReadableStream<Uint8Array>({
+      start(c) {
+        for (const e of a.events || []) c.enqueue(enc.encode(e));
+        if (!a.hold) c.close();
+        init.signal?.addEventListener('abort', () => { try { c.close() } catch { /* closed */ } });
+      }
+    });
+    return new Response(body, { status:200, headers:{ 'Content-Type':'text/event-stream' } });
+  });
+  const sleep = vi.fn(async (ms: number) => { sleeps.push(ms) });
+  return { fetch, sleep, calls, sleeps };
+}
+const ev = (event: string, data: unknown) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
+const wire = (tf: string, t: string, iso: string, c: number, seq: number) => ({ ...bar(tf, t, iso, c, seq) });
+const settle = () => new Promise(r => setTimeout(r, 5));
+
+describe('the feed', () => {
+  it('opens one stream for the chart, takes its snapshot and its changes, and keeps the stream for the same request', async () => {
+    const g = gateway([{ status:200, hold:true, events:[
+      ev('snapshot', { tf:'D', bars:[wire('D', 'BBRI', '2026-12-10T02:00:00Z', 4110, 1)], delay_s:{ BBRI:600, IHSG:600 }, worker:true, live:true }),
+      ev('bars', [wire('D', 'BBRI', '2026-12-10T02:00:00Z', 4120, 2), wire('D', 'GOTO', '2026-12-10T02:00:00Z', 1, 1)]) ] }]);
+    const f = new LiveFeed({ fetch:g.fetch as any, sleep:g.sleep });
+    const seen: number[] = [];
+    f.onBars(b => seen.push(...b.map(x => x.c)));
+    f.chart('D', 'BBRI');
+    await f.ready(1000);
+    await settle();
+    expect(g.calls[0]).toMatch(/^\/api\/v1\/live\/bars\?tf=D&tickers=BBRI%2CIHSG&since=\d+$/);
+    expect(seen).toEqual([4110, 4120]);                               // GOTO is not asked for: dropped
+    expect(f.state.status).toBe('live');
+    expect(f.state.delay).toEqual({ BBRI:600, IHSG:600 });
+    f.chart('D', 'BBRI');                                             // the same request: the open stream stays
+    expect(g.fetch).toHaveBeenCalledTimes(1);
+    f.assets(['GOTO']);                                               // an added asset: one stream with it
+    await settle();
+    expect(g.calls[1]).toContain('tickers=BBRI%2CIHSG%2CGOTO');
+    f.stop();
+  });
+  it('stops for good on a refusal: the account or the site has no live prices', async () => {
+    const g = gateway([{ status:403 }]);
+    const f = new LiveFeed({ fetch:g.fetch as any, sleep:g.sleep });
+    f.chart('D', 'BBRI');
+    await f.ready(1000); await settle();
+    expect(f.state.status).toBe('off');
+    f.chart('15m', 'BBRI');
+    await settle();
+    expect(g.fetch).toHaveBeenCalledTimes(1);
+    expect(g.sleeps).toEqual([]);
+  });
+  it('connects again at once on the gateway\'s renewal, and waits after a refusal for too many streams', async () => {
+    const g = gateway([{ status:200, events:[ev('snapshot', { bars:[], delay_s:{}, worker:true }), ev('end', { reason:'renew' })] },
+      { status:429 }, { status:200, hold:true, events:[ev('snapshot', { bars:[], delay_s:{}, worker:false })] }]);
+    const f = new LiveFeed({ fetch:g.fetch as any, sleep:g.sleep });
+    f.chart('D', 'BBRI');
+    for (let k = 0; k < 20 && g.fetch.mock.calls.length < 3; k++) await settle();
+    expect(g.fetch).toHaveBeenCalledTimes(3);
+    expect(g.sleeps.length).toBe(1);
+    expect(g.sleeps[0]).toBeGreaterThanOrEqual(30_000);               // the 429: LIMITED_MS
+    await settle();
+    expect(f.state.status).toBe('paused');                            // the worker is not writing
+    f.stop();
+  });
+  it('backs off, doubling, while the stream keeps breaking; a signed-out end stops it', async () => {
+    const g = gateway([{ status:502 }, { status:502 }, { status:200, events:[ev('end', { reason:'signed_out' })] }]);
+    const f = new LiveFeed({ fetch:g.fetch as any, sleep:g.sleep });
+    f.chart('D', 'BBRI');
+    for (let k = 0; k < 20 && g.fetch.mock.calls.length < 3; k++) await settle();
+    await settle();
+    expect(g.sleeps.map(s => Math.floor(s / 1000))).toEqual([2, 4]);  // 2 s, then 4 s (and up to 0.5 s of jitter)
+    expect(f.state.status).toBe('off');
+    expect(g.fetch).toHaveBeenCalledTimes(3);
+  });
+  it('starts again from an empty store on another timeframe', async () => {
+    const g = gateway([{ status:200, hold:true, events:[ev('snapshot', { bars:[wire('D', 'BBRI', '2026-12-10T02:00:00Z', 1, 1)], delay_s:{}, worker:true })] }]);
+    const f = new LiveFeed({ fetch:g.fetch as any, sleep:g.sleep });
+    f.chart('D', 'BBRI');
+    await f.ready(1000); await settle();
+    expect(f.store.bars('D', 'BBRI').length).toBe(1);
+    f.chart('15m', 'BBRI');
+    expect(f.store.bars('D', 'BBRI').length).toBe(0);
+    f.stop();
+  });
+});

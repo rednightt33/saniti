@@ -23,6 +23,7 @@ import { UNIT } from '../data/timeframe';
 import { anchorTimeScale } from '../data/chartTime';
 import { askLocked, LockedData, lockMark, lockWord, type LockedItem } from './locked';
 import { dateFormat } from '../data/intlCache';
+import { liveFeed } from '../data/liveFeed';
 
 export const MAX_ASSETS = 2;
 export const ASSET_COLORS = ['#2962ff', '#f57c00'];
@@ -75,6 +76,7 @@ const fmtBp = (v: number | null) => v === null || !Number.isFinite(v) ? '' : (Ma
 const shortDay = (d: string) => dateFormat('en-GB', { day:'numeric', month:'short', year:'numeric', timeZone:'UTC' }).format(new Date(d + 'T00:00:00Z')).replace('Sept', 'Sep');
 const CARRIED = 'rgba(100,116,139,.55)';                 // a bond value carried onto a session it did not trade (faded)
 const esc = (t: string) => String(t).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]!));
+const sameBar = (x: AssetBar, y: AssetBar) => x.time === y.time && x.open === y.open && x.high === y.high && x.low === y.low && x.close === y.close && !!x.gap === !!y.gap;
 const rgba = (hex: string, a: number) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})` };
 
 interface FlowPane {
@@ -97,7 +99,10 @@ export function initAssets(ctx: Ctx) {
   const assets: Asset[] = [];
   const nameOf = (t: string) => (INSTRUMENTS.find(r => r[0] === t) || [t, t])[1] as string;
   const known = new Set(INSTRUMENTS.map(r => r[0]));
-  const save = () => store.set(KEY, JSON.stringify(assets.map(a => ({ ticker:a.ticker, opts:a.opts }))));
+  /* EXEC-IDX-REDIS-PILOT tahap 1: the added assets are streamed beside the chart's ticker (data/liveFeed.ts; a request with
+     the same tickers keeps the open stream) */
+  const save = () => { store.set(KEY, JSON.stringify(assets.map(a => ({ ticker:a.ticker, opts:a.opts }))));
+    if (ctx.M.live) liveFeed.assets(assets.map(a => a.ticker)) };
   const savedDefaults = (): Partial<AssetOpts> => { try { return JSON.parse(store.get(DEF_KEY) || '{}') } catch { return {} } };
   const ret = () => ctx.displayMode === 'return';
   const barAt = (a: Asset, i: number) => { const k = a.at.get(dates[i]); return k === undefined ? -1 : k };
@@ -200,6 +205,28 @@ export function initAssets(ctx: Ctx) {
     setPane(a, a.opts.flow);
   }
   ctx.displayHooks.push(() => assets.forEach(a => { if (a.series) { a.series.setData(dataOf(a)); a.series.applyOptions({ priceFormat:priceFormat(a) }) } paintRow(a) }));
+  /* EXEC-IDX-REDIS-PILOT tahap 1 (D-2, the user 2026-12-10: "sesuai saran"): an asset's live change (app/liveBar.ts) takes
+     its candles again on the chart's candles with its live bars (data/live.ts loadAsset, its files read once a load), and
+     only the points that changed are drawn again (a different count: the whole line) */
+  const liveAsks = new Map<string, number>();                // an older answer of the same asset is dropped
+  ctx.liveAsset = (ticker: string) => {
+    const a = assets.find(x => x.ticker === ticker && x.state === 'ready' && !x.bond); if (!a || !ctx.M.live) return;
+    const ask = (liveAsks.get(ticker) || 0) + 1; liveAsks.set(ticker, ask);
+    ctx.M.live.asset(ticker).then(bars => {
+      if (liveAsks.get(ticker) !== ask || !assets.includes(a) || a.state !== 'ready' || !bars.length) return;
+      const was = a.bars;
+      a.bars = bars; a.at = new Map(bars.map((b, k) => [b.time, k]));
+      if (!a.series) { paintRow(a); return }
+      let first = 0;
+      while (first < bars.length && first < was.length && sameBar(was[first], bars[first])) first++;
+      if (first === bars.length && bars.length === was.length) return;
+      const data = dataOf(a);
+      // the first point (a Return mode's base) or a different count: the whole line; else the changed points, the last ones
+      if (first === 0 || bars.length !== was.length || bars.length - first > 3) a.series.setData(data);
+      else for (let k = first; k < data.length; k++) a.series.update(data[k], k < data.length - 1);
+      paintRow(a);
+    }, () => {});
+  };
   ctx.tipHooks.push(i => assets.forEach(a => { paintRow(a, i); if (a.pane) paneTip(a, i) }));
 
   function add(ticker: string, saved?: Partial<AssetOpts>, slot = assets.length) {

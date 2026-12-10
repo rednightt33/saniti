@@ -9,6 +9,7 @@
 import * as Lib from 'lightweight-charts-drawing';
 import type { Ctx } from './context';
 import { store } from './context';
+import { onDispose } from './life';
 import { fromChart, toChart } from '../data/chartTime';
 import { accountDrawings } from '../data/drawingsApi';
 import { say } from '../ui/dialogs';
@@ -217,6 +218,8 @@ export function initDrawings(ctx: Ctx) {
   interface FlowHost { m: any; chart: any; el: HTMLElement; wrap: HTMLElement; input: HTMLInputElement; kind?: 'flow' | 'pane' }
   const hosts = new Set<FlowHost>();
   const flowArmed = () => [...hosts].find(h => h.m.tool()) || null;
+  // EXEC-IDX-REDIS-PILOT tahap 1: an armed drawing tool holds back the page's build for a new live candle (app/liveBar.ts)
+  (ctx.busyHooks ||= []).push(() => !!dm.tool() || !!flowArmed());
 
   /* ---- history: one snapshot per finished gesture / command ---- */
   let base = dm.exportJSON(), pressed = false, timer: any = 0;
@@ -652,9 +655,10 @@ export function initDrawings(ctx: Ctx) {
 
   /* ---- right-click menu: Reset chart view / Remove drawings / Remove indicators ---- */
   /* "home" = the view the chart settles into after it opens (bars shown, latest bar at the right edge) */
-  let home: { span: number; end: number } | null = null;
-  setTimeout(() => { const r = chart.timeScale().getVisibleLogicalRange(); if(r) home = { span:r.to - r.from, end:r.to - dates.length } }, 1200);
+  const homeTimer = setTimeout(() => { if(ctx.homeView) return; const r = chart.timeScale().getVisibleLogicalRange(); if(r) ctx.homeView = { span:r.to - r.from, end:r.to - dates.length } }, 1200);
+  onDispose(() => clearTimeout(homeTimer));
   function resetView() {
+    const home = ctx.homeView;
     if(home) chart.timeScale().setVisibleLogicalRange({ from:dates.length + home.end - home.span, to:dates.length + home.end });
     else chart.timeScale().resetTimeScale();
     ['left','right'].forEach(id => chart.priceScale(id).applyOptions({ autoScale:true }));

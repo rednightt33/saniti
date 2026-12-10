@@ -48,9 +48,35 @@ export async function serve(DATA, TICKER) {
   /* 3e (the Terminal's lock prompts): LOCK.on answers the session with a principal that holds only the served ticker
      (terminal.tickers), and /bundle with broker and events locked, as the guest plan's are on the live site */
   const LOCK = { on:false };
+  /* EXEC-IDX-REDIS-PILOT tahap 1 (1.5, live_check.mjs): LIVE.on answers the session as the beta's owner (`*`: the live
+     prices are a lab item, UD193) and serves a stand-in of edge-bff's live stream GET /api/v1/live/bars
+     (apps/edge-bff/app/live_prices.py): a snapshot of LIVE.bars of the asked timeframe and tickers from `since`, then what
+     LIVE.push sends. LIVE.drop() ends every stream (the page connects again and takes a new snapshot); LIVE.worker false
+     says the worker is not writing. Off, the stream answers 404 as the live site does. */
+  const LIVE = { on:false, bars:[], delay:600, worker:true, streams:new Set(), requests:[],
+    keep(b) { const k = LIVE.bars.findIndex(x => x.tf === b.tf && x.t === b.t && x.b === b.b); if (k >= 0) LIVE.bars[k] = b; else LIVE.bars.push(b) },
+    push(list) {
+      list.forEach(LIVE.keep);
+      for (const st of LIVE.streams) { const mine = list.filter(b => b.tf === st.tf && st.tickers.includes(b.t));
+        if (mine.length) st.res.write(`event: bars\nid: ${Math.max(...mine.map(b => b.seq))}\ndata: ${JSON.stringify(mine)}\n\n`) }
+    },
+    drop() { for (const st of LIVE.streams) st.res.end(); LIVE.streams.clear() } };
   const server = createServer(async (req, res) => {
     const url = new URL(req.url, 'http://x'), path = decodeURIComponent(url.pathname);
     const json = (o, status = 200) => { res.writeHead(status, { 'Content-Type':'application/json' }); res.end(JSON.stringify(o)) };
+    if (path === '/api/v1/auth/session' && LIVE.on) return json({ csrf_token:'t', login:'look', access:{ capabilities:['*'], version:'look-live' } });
+    if (path === '/api/v1/live/bars') {
+      if (!LIVE.on) return json({ error:{ code:'NOT_FOUND', message:'Not found' } }, 404);
+      const tf = url.searchParams.get('tf'), tickers = (url.searchParams.get('tickers') || '').split(',').filter(Boolean);
+      const since = +url.searchParams.get('since') || 0;
+      LIVE.requests.push({ tf, tickers, since });
+      res.writeHead(200, { 'Content-Type':'text/event-stream', 'Cache-Control':'no-store' });
+      const st = { res, tf, tickers }; LIVE.streams.add(st); req.on('close', () => LIVE.streams.delete(st));
+      const bars = LIVE.bars.filter(b => b.tf === tf && tickers.includes(b.t) && b.b >= since);
+      const delay = Object.fromEntries(tickers.map(t => [t, bars.some(b => b.t === t) ? LIVE.delay : null]));
+      res.write(`retry: 2000\n\nevent: snapshot\ndata: ${JSON.stringify({ tf, since, bars, delay_s:delay, worker:LIVE.worker, live:LIVE.worker, generation:1 })}\n\n`);
+      return;
+    }
     if (path === '/api/v1/auth/session') return json(LOCK.on ? { csrf_token:'t', login:'look', access:{ capabilities:['terminal.view', 'terminal.tickers', 'terminal.dataset'],
       limits:{ 'terminal.tickers':[TICKER] }, version:'look-locked' } } : { csrf_token:'t', login:'look' });
     /* EXEC-TERMINAL-LAYOUTS: an in-memory stand-in of edge-bff's /api/v1/terminal/layouts (apps/edge-bff/app/layouts.py):
@@ -172,5 +198,5 @@ export async function serve(DATA, TICKER) {
   await new Promise(ok => server.listen(0, '127.0.0.1', ok));
   origin = `http://127.0.0.1:${server.address().port}`;
 
-  return { origin, close:() => server.close(), layouts:LAYOUTS, presets:PRESETS, drawings:DRAWINGS, lock:LOCK };
+  return { origin, close:() => { LIVE.drop(); server.close() }, layouts:LAYOUTS, presets:PRESETS, drawings:DRAWINGS, lock:LOCK, live:LIVE };
 }

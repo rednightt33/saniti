@@ -211,6 +211,22 @@ export interface Ctx {
   setInvHL?: (code: string | null, add?: boolean) => void;
   /** EXEC-IND-PRESETS: the owner's indicator presets (live only; presets.ts) */
   presets?: import('./presets').PresetsSurface | null;
+  /* EXEC-IDX-REDIS-PILOT tahap 1 (1.5, app/liveBar.ts): the live prices change candles in place, and the parts that read
+     them follow. `repaintTip`: the legend again on its candle (flow.ts). `liveStats`: Statistics' series again from candle
+     `from`, and IHSG when `ihsg` (stats.ts). `liveIndicators`: the price indicators again from candle `from`
+     (indicators.ts). `liveAsset`: an added asset's line again with its live bars (assets.ts). `tfNote`: the intraday
+     chart's note and its first part (chart.ts), beside which the live badge is written. `busyHooks`: what a build in place
+     would lose now (an armed drawing tool, drawings.ts): the page waits for it to end before it is built again for a new
+     candle. */
+  repaintTip?: () => void;
+  liveStats?: (from: number, ihsg: boolean) => void;
+  liveIndicators?: (from: number) => void;
+  liveAsset?: (ticker: string) => void;
+  tfNote?: { el: HTMLElement; head: string };
+  busyHooks?: (() => boolean)[];
+  /** the view the chart settled into after it opened (bars shown, distance of the right edge from the last candle), for
+      Reset chart view (drawings.ts); a build in place for live candles carries it to the new chart (main.ts) */
+  homeView?: { span: number; end: number } | null;
 }
 
 export interface BrokerShared {

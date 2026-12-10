@@ -39,6 +39,7 @@ import { initLayouts } from './app/layouts';
 import { fitToolbar } from './app/toolbarFit';
 import { initPresets } from './app/presets';
 import { initAssets } from './app/assets';
+import { initLive } from './app/liveBar';
 import { askLocked, lockMark, lockWord, type LockedItem } from './app/locked';
 import { asTimeframe, isIntraday, periodsPerYear, tfLabel, tfTitle, type Timeframe } from './data/timeframe';
 import { keyedCharts, safeCharts } from './data/chartTime';
@@ -208,6 +209,8 @@ function start(M: MarketData, rawSeries: Record<string, Point[]>) {
     if (store.get('ml.chart.mode') === 'return') (document.querySelector('#modeGroup [data-mode="return"]') as HTMLElement | null)?.click();
     initLayouts(ctx);
   }
+  // EXEC-IDX-REDIS-PILOT tahap 1 (1.5): the live prices, once every part that draws the candles is there (app/liveBar.ts)
+  if (M.mode === 'live' && M.live) initLive(ctx, liveRebuild);
   fitToolbar(document.querySelector<HTMLElement>('.main-col .tvbar'));   // C1207-J02: every control on the bar's line
   // EXEC-INTRADAY-FEATURES C4 (user 2026-11-01): on an intraday chart Broker activity and the Bandar detector are daily
   if (M.intraday) document.querySelector('#brokerPanel .side-title strong')?.insertAdjacentHTML('afterend',
@@ -352,6 +355,51 @@ async function switchTimeframe(tf: string) {
   } catch (e) {
     console.error('Terminal: the timeframe could not be built in place, reloading', e);
     location.reload();
+  }
+}
+
+/* EXEC-IDX-REDIS-PILOT tahap 1 (1.5, the user 2026-12-10: "Setuju, D-1 A, D-2 sesuai saran, lanjut tahap 1"): a live bar
+   opened a candle the chart does not have (app/liveBar.ts asks once the user is not in the middle of something). The
+   page is built again in place as a timeframe switch builds it, on the files and worker answers of its last load
+   (liveData `reuse`: no download, no parsing again) with the live candles. The view is kept (at the newest candles it
+   moves on by the new ones, elsewhere it stays), and so is where the panels were scrolled. A timeframe click meanwhile
+   wins. False when it could not be built: the page stays as it is and the next new bar asks again. */
+async function liveRebuild(): Promise<boolean> {
+  const ctx = liveCtx;
+  if (!ctx || pendingTf) return false;
+  const ticket = ++switching, stored = store.get('ml.symbol');
+  let M: MarketData;
+  try { M = await liveData(stored, asTimeframe(store.get('ml.tf')), store.get('ml.fi.metric') === 'price' ? 'price' : 'yield', true, true) }
+  catch (e) { console.error('Terminal: the live candles could not be loaded', e); return false }
+  if (ticket !== switching || !pageShipped() || pendingTf || liveCtx !== ctx) return false;
+  /* the view goes to the new chart as its zoom (bar spacing) and the distance of its right edge from the last candle: the
+     chart keeps both when its box settles after the build, where a range set now would be squeezed (live_check) */
+  const ts0 = ctx.chart.timeScale(), range = ts0.getVisibleLogicalRange(), spacing = ts0.options().barSpacing, pos = ts0.scrollPosition();
+  const n0 = ctx.N, home = ctx.homeView;
+  const scrolled = [...document.querySelectorAll<HTMLElement>('[id]')].filter(el => el.scrollTop > 0 || el.scrollLeft > 0)
+    .map(el => [el.id, el.scrollTop, el.scrollLeft] as const);
+  try {
+    mark('live build');
+    disposeLife(); liveCtx = null;
+    restorePage(EMBEDDING);
+    prepare(stored).remove();
+    timeframeButtons();
+    finish(M);
+    const next = liveCtx as Ctx | null;
+    if (next && range) {
+      // at the end the view moves on with the new candles; scrolled back, it keeps the same candles
+      const add = next.N - n0, atEnd = range.to >= n0 - 1, ts = next.chart.timeScale();
+      ts.applyOptions({ barSpacing:spacing });
+      ts.scrollToPosition(atEnd ? pos : pos - add, false);
+    }
+    if (next && home) next.homeView = home;
+    for (const [id, top, left] of scrolled) { const el = document.getElementById(id); if (el) { el.scrollTop = top; el.scrollLeft = left } }
+    mark('live candles drawn');
+    return true;
+  } catch (e) {
+    console.error('Terminal: the live candles could not be built in place, reloading', e);
+    location.reload();
+    return false;
   }
 }
 

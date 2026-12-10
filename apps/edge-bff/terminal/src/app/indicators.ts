@@ -31,6 +31,7 @@ import { snapBox, snapTo } from '../data/pixelSnap';
 import { drawnColors } from '../data/drawnColors';
 import { paletteSource } from '../data/palette';
 import { migrateSaved } from '../data/migrateSaved';
+import { lifeId } from './life';
 /** an open dialog (a window, the indicator dialog's shown backdrop, any shown dialog): Escape is the dialog's then */
 const OPEN_DIALOG = '.fw, .idlg-back:not([hidden]), [role="dialog"]:not([hidden])';
 
@@ -1268,8 +1269,29 @@ export function initIndicators(ctx: Ctx) {
     inst.raw = inst.def.compute(inst.params); inst.drawingData = inst.def.drawing ? inst.def.drawing(inst.params) : null; refresh(inst);
     (inst.flt || []).forEach(f => f.sync && f.sync());
   };
+  /* EXEC-IDX-REDIS-PILOT tahap 1 (D-2, the user 2026-12-10: "sesuai saran"): a live change of the candles from `from` on
+     (app/liveBar.ts, ohlc and volume changed in place) reaches the price indicators: their bars take the new values and
+     each registry indicator on the chart's candles is computed again, one per task (a recompute is the whole series and
+     its setData), so a frame is never held by all of them. The Flow indicators read the published broker data and stay;
+     an indicator of the daily sessions on an intraday chart (DAILY_BARS) stays on the stored sessions (the intraday
+     stream carries no daily bar). */
+  let liveRun = 0;
+  ctx.liveIndicators = (from: number) => {
+    for(let i = Math.max(0, from); i < ohlc.length; i++){
+      BARS.O[i] = ohlc[i].open; BARS.H[i] = ohlc[i].high; BARS.L[i] = ohlc[i].low; BARS.C[i] = ohlc[i].close; BARS.V[i] = volume[i].value;
+    }
+    const run = ++liveRun, todo = list.filter(inst => inst.def.reg && !(DAY && dailyOnly(inst.def.reg)));
+    const life = lifeId();
+    const next = () => {
+      if(run !== liveRun || life !== lifeId()) return;           // a newer change, or the page was built again
+      const inst = todo.shift(); if(!inst) return;
+      if(list.includes(inst)) { try { recompute(inst) } catch(e) { console.error('Terminal: a live indicator could not be computed', e) } }
+      if(todo.length) setTimeout(next, 0);
+    };
+    next();
+  };
   // live: the broker files arrive after the first draw; the flow indicators are computed again then (EXEC-TERMINAL-UI-1026 U5)
-  ctx.refreshFlowIndicators = () => list.forEach(inst => { if(inst.def === flowDef || inst.def === flowLineDef || inst.def.flow) recompute(inst) });
+  ctx.refreshFlowIndicators =() => list.forEach(inst => { if(inst.def === flowDef || inst.def === flowLineDef || inst.def.flow) recompute(inst) });
   /* EXEC-INV-AUTO (Q2 = B): a broker list that follows the view as it last settled (FL52 on Auto), computed again when the
      period it was chosen for changed */
   ctx.refreshAutoBrokers = () => list.forEach(inst => { if(!inst.def.autoKey) return; const k = inst.def.autoKey(inst.params);

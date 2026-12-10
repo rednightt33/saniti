@@ -363,4 +363,5 @@ function intradayMarks(ctx: Ctx, chart: any, series: any[], keys: string[], cont
   note.textContent = `${tf} history from ${day(keys[0])} · Data through ${day(last)} ${last.slice(11, 16)} WIB`;
   note.title = 'Intraday bars are updated once a day, after the market closes';
   container.parentElement?.appendChild(note);
+  ctx.tfNote = { el:note, head:`${tf} history from ${day(keys[0])}` };   // EXEC-IDX-REDIS-PILOT: the live badge follows the head
 }

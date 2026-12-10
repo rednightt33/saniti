@@ -131,4 +131,12 @@ export interface MarketData {
   index?: true;
   /** what the live page cannot show yet (approved formulas pending); the fixture shows everything */
   hide: { brokerGauge: boolean; bandar: boolean };
+  /** EXEC-IDX-REDIS-PILOT tahap 1 (1.5): the live candles of this chart (data/liveFeed.ts). `tf` the stream's timeframe
+      (D for a daily, weekly or monthly chart), `offset` the exchange's offset from UTC (intraday keys), `storedLast` the
+      newest stored candle key of the ticker (the hand-off rule: a live bar counts only after it), `daily` the daily rows the
+      chart's candles are built from (stored, then live) on a daily, weekly or monthly chart, `ihsg` and `asset` IHSG
+      (Statistics) and an added asset on the candles again with their live bars. Absent without the live feed. */
+  live?: { tf: string; offset: number; storedLast: string; daily?: PriceRowLike[];
+           ihsg: () => Promise<Point[]>; asset: (ticker: string) => Promise<AssetBar[]> };
 }
+export interface PriceRowLike { d: string; o: number; h: number; l: number; c: number; v: number | null }

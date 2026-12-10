@@ -9,6 +9,8 @@ import { fileStats, mark } from '../app/perf';
 import { LockedData } from '../app/locked';
 import { accessText, edge, isAccessRefusal, readError, SessionError } from '../../../shared/edge-session';
 import { numberFormat } from './intlCache';
+import { feedTimeframe, handOff, liveFeed, liveKey, LIVE_CAPABILITY, type LiveBar } from './liveFeed';
+import { volumePoint } from './liveCandles';
 
 const API = '/api/terminal/v1';
 /* track guest (decision 1 of 2026-11-19, "1a"): the Terminal is the page a visitor without an account opens; its session
@@ -319,7 +321,24 @@ function alignBars(keys: string[], rows: PriceRow[]): Bar[] {
    buka/expand the panel"): the page draws as soon as the price is read; the broker data (Flow, Broker activity) and
    the events follow through `later`, IHSG (Statistics, Relative performance) only when that panel asks for it. */
 const REFERENCES = new Map<string, Promise<any[]>>();      // the reference lists this page read (liveData)
-export async function liveData(stored: string | null, tf: Timeframe = 'D', bondMetric: 'yield' | 'price' = 'yield', again = false): Promise<MarketData> {
+/* EXEC-IDX-REDIS-PILOT tahap 1 (1.5): a chart built again for a new live candle (main.ts liveRebuild, `reuse`) takes the
+   files and the worker's answers of the last load of the same ticker, timeframe and metric, for REUSE_MS after they were
+   read: only the page is built again, with the live candles, never the downloads and the broker parsing. Later, a new
+   /bundle (a publication of the evening takes the place of the live candles: the hand-off rule). */
+const REUSE_MS = 30 * 60_000;
+let LAST: { stored: string | null; tf: Timeframe; metric: string; first: any; ready: any; at: number } | null = null;
+/* the broker structures a worker answered on the stored sessions, on every candle of a chart that also holds live ones (a
+   daily, weekly or monthly chart: the worker did not see the live sessions). A live candle has no broker rows (its
+   session is after the broker data: the Flow shows it as such, flowTo stays) */
+function onAllCandles<T extends { combos: any[]; flow?: any }>(b: T, n: number): T {
+  const short = b.combos.some(c => c.net.length < n) || (b.flow && b.flow.N < n);
+  if (!short) return b;
+  const grow = <A extends Float64Array | Uint8Array>(a: A, make: (n: number) => A): A => { if (a.length >= n) return a; const out = make(n); out.set(a); return out };
+  return { ...b, combos:b.combos.map(c => c.net.length < n ? { ...c, net:grow(c.net, k => new Float64Array(k)) } : c),
+    ...(b.flow && b.flow.N < n ? { flow:{ ...b.flow, N:n, has:grow(b.flow.has, k => new Uint8Array(k)) } } : {}) };
+}
+export async function liveData(stored: string | null, tf: Timeframe = 'D', bondMetric: 'yield' | 'price' = 'yield', again = false, reuse = false): Promise<MarketData> {
+  const asked = tf;
   const csrf = await session();
   mark('session');
   const locksP = lockRules();
@@ -349,11 +368,18 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
   const firstHeld = Array.isArray(planTickers) ? planTickers[0] : undefined;
   const guess = [stored, 'MAPI', firstHeld].find(t => t && !locks.ticker(t)) || stored || 'MAPI';
   const want = isIntraday(tf) ? tf : undefined;                // EXEC-INTRADAY-FEATURES C3
+  /* EXEC-IDX-REDIS-PILOT tahap 1: the live stream opens beside the files (its first snapshot is waited for below, at most
+     LIVE_WAIT_MS), for an account that holds the live prices (the beta's owner: lab stage, UD193) */
+  const live = edge.can(LIVE_CAPABILITY) ? liveFeed : null;
+  const askLive = (t: Timeframe, sym: string, isBond: boolean) => { const ftf = live && !isBond ? feedTimeframe(t) : null;
+    if (ftf) live!.chart(ftf, sym); else liveFeed.stop(); return ftf };
+  askLive(tf, guess, false);
+  const reusing = reuse && LAST && LAST.stored === stored && LAST.tf === asked && LAST.metric === bondMetric && Date.now() - LAST.at < REUSE_MS ? LAST : null;
   /* EXEC-FI-TERMINAL: the government bonds (ref/fixed_income), a group of their own in the search; the remembered
      ticker's first answer also asks for a bond's yield files, so a bond needs no second /bundle (a stock has none) */
   const bondsP = reference('fixed_income').catch(() => []) as Promise<any[]>;
   // a terminal-api from before the bonds refuses `yield` (400): the stock datasets alone, as before
-  const guessP = bundle(guess, ['price', 'broker', 'events', 'yield'], csrf, want)
+  const guessP = reusing ? Promise.resolve(reusing.first) : bundle(guess, ['price', 'broker', 'events', 'yield'], csrf, want)
     .catch((e: any) => e?.status === 400 ? bundle(guess, ['price', 'broker', 'events'], csrf, want) : Promise.reject(e));
   guessP.catch(() => {});
   const metric = bondMetric;                                  // a bond's metric (main.ts: remembered as ml.fi.metric)
@@ -377,7 +403,7 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
      (a 200 answer means the ticker is published, and it says whether it is a bond); before, the download
      waited for the ticker list's own download (up to ~2 s on a first visit) */
   const isBondAnswer = (f: Answer) => f.kind === 'fixed_income' || f.yieldFiles.length > 0;   // only a bond has yield files
-  const early = guessP.then(f => prepare(guess, f, isBondAnswer(f)));
+  const early = reusing ? Promise.resolve(reusing.ready as Awaited<ReturnType<typeof prepare>>) : guessP.then(f => prepare(guess, f, isBondAnswer(f)));
   early.catch(() => {});
   const tickers = await tickersP as { ticker: string; name: string; type: string; sector: string | null; instrument?: string | null }[];
   const bonds = await bondsP;
@@ -405,11 +431,24 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
     : await prepare(SYMBOL, await bundle(SYMBOL, bond ? ['yield', 'price'] : ['price', 'broker', 'events'], csrf, want), !!bond);
   const { files, intraday, job } = ready;
   tf = ready.tf;
+  if (SYMBOL === guess) LAST = { stored, tf:asked, metric:bondMetric, first:await guessP, ready, at:reusing ? reusing.at : Date.now() };
+  const feedTf = askLive(tf, SYMBOL, !!bond);
 
   mark('ticker list and bundle');
-  const rows = await job.price;                            // daily sessions
-  const bars = intraday ? (await job.bars) || [] : null;   // the intraday candles, keyed by their open time (WIB)
+  const storedRows = await job.price;                      // daily sessions
+  const storedBars = intraday ? (await job.bars) || [] : null;   // the intraday candles, keyed by their open time (WIB)
   mark('price read');
+  /* EXEC-IDX-REDIS-PILOT tahap 1: the hand-off rule (storage wins): a ticker's live bars after its newest stored candle */
+  if (feedTf) { await live!.ready(); mark('live snapshot') }
+  const offset = files.offset || 0;
+  const keyOf = (b: LiveBar) => liveKey(b, offset);
+  const withLive = <T extends { d: string }>(ticker: string, base: T[]): (T | PriceRow)[] => {
+    const add = feedTf ? handOff(base, live!.store.bars(feedTf, ticker), keyOf) : [];
+    return add.length ? [...base, ...add] : base;
+  };
+  const rows = (intraday ? storedRows : withLive(SYMBOL, storedRows)) as PriceRow[];
+  const bars = storedBars ? withLive(SYMBOL, storedBars) as PriceRow[] : null;
+  const storedLast = (storedBars || storedRows).at(-1)?.d ?? '';
   if (!rows.length && !bars?.length) throw new TerminalError(`No price data is published for ${SYMBOL}.`);
   /* EXEC-TERMINAL-WM: the chart's candles (daily, or built from the daily sessions); `ends` = each candle's last session.
      EXEC-INTRADAY-FEATURES C3: an intraday candle's session is its key's date; `dayOf` = the daily session each candle
@@ -418,19 +457,24 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
   const candles = bars || aggregateRows(rows, tf), ends = bars ? bars.map(b => dayOfKey(b.d)) : groups.ends;
   const dayOf = bars ? dayOfCandles(bars.map(b => b.d), sessions) : undefined;
   const ohlc: Bar[] = candles.map(r => ({ time:r.d, open:r.o, high:r.h, low:r.l, close:r.c }));
-  const volume: VolumePoint[] = candles.map(r => ({ time:r.d, value:r.v ?? 0, color:r.c >= r.o ? 'rgba(0,150,109,.48)' : 'rgba(235,57,69,.48)', ...(r.v == null ? { none:true } : {}) }));
+  const volume: VolumePoint[] = candles.map(volumePoint);
   const lineData: Point[] = ohlc.map(b => ({ time:b.time, value:b.close }));
   const dates = ohlc.map(b => b.time), N = dates.length;
-  /* intraday: another ticker's bars of the same timeframe (IHSG, a compare series, an added asset) */
+  /* intraday: another ticker's bars of the same timeframe (IHSG, a compare series, an added asset); read once a load (a
+     live change aligns them again: M.live) */
+  const read = new Map<string, Promise<PriceRow[]>>();
+  const readOnce = (key: string, f: () => Promise<PriceRow[]>) => { let p = read.get(key);
+    if (!p) { p = f(); read.set(key, p); p.catch(() => read.delete(key)) } return p };
   const barsOf = async (ticker: string) => ticker === SYMBOL && bars ? bars
-    : (await (await load(ticker, ['price'], csrf, 'D', undefined, undefined, want)).bars) || [];
+    : readOnce(`bars|${ticker}`, async () => (await (await load(ticker, ['price'], csrf, 'D', undefined, undefined, want)).bars) || []);
+  const dailyOf = (ticker: string) => readOnce(`daily|${ticker}`, () => prices(ticker, csrf));
   /* the candle a date falls on: intraday, the first candle of the first session on or after it */
   const firstCandleOn = (d: string) => { let lo = 0, hi = N; while (lo < hi) { const m = (lo + hi) >> 1; if (ends[m] < d) lo = m + 1; else hi = m } return lo };
   const barOf = (d: string) => intraday ? (N ? dates[Math.min(firstCandleOn(d), N - 1)] : null) : candleOf(d, groups, sessions);
   /* the daily figures on the candles: a session's values on the candles that show it (dayOf), its broker rows' first and
      last session as candle indices */
-  const onTheCandles = <T extends { combos: any[]; flowFrom: number; flowTo: number }>(b: T): T => {
-    if (!dayOf) return b;
+  const onTheCandles = <T extends { combos: any[]; flowFrom: number; flowTo: number; flow?: any }>(b: T): T => {
+    if (!dayOf) return onAllCandles(b, N);
     let from = N, to = -1;
     dayOf.forEach((d, i) => { if (d >= 0 && d >= b.flowFrom && d <= b.flowTo) { if (i < from) from = i; to = i } });
     return { ...b, flowFrom:from, flowTo:to, combos:b.combos.map(c => ({ ...c, net:Float64Array.from(dayOf, d => d >= 0 ? c.net[d] || 0 : 0) })) };
@@ -438,11 +482,11 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
 
   /* IHSG for Statistics → Relative performance; sessions before its first close take its first close */
   let ihsgP: Promise<{ d: string; c: number }[]> | null = null;
-  const ihsgRows = () => ihsgP ||= intraday ? barsOf('IHSG') : SYMBOL === 'IHSG' ? Promise.resolve(rows) : prices('IHSG', csrf);
+  const ihsgRows = () => ihsgP ||= intraday ? barsOf('IHSG') : SYMBOL === 'IHSG' ? Promise.resolve(rows) : dailyOf('IHSG');
   const loadIhsg = async (): Promise<Point[]> => {
     // 3e: a principal that does not hold IHSG (a visitor, the free plan: decision D3) is never sent to ask for it
     if (SYMBOL !== 'IHSG' && locks.ticker('IHSG')) throw new LockedData({ kind:'ticker', id:'IHSG', name:'Composite Index' });
-    return ihsgOnCandles(dates, alignTo(dates, await ihsgRows(), intraday ? dates : ends));
+    return ihsgOnCandles(dates, alignTo(dates, withLive('IHSG', await ihsgRows()), intraday ? dates : ends));
   };
 
   /* broker files: Flow Timeline (net per broker × investor type × board) and Broker activity (every broker date, EXEC-BROKER-FULL) */
@@ -485,9 +529,9 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
         return { ...f, price:f.yieldFiles, broker:[], events:[], intraday:undefined, through:{ price:undefined, broker:undefined } } };
       return alignCandlesCarry(sessions, groups, await checked(await ask(), ask, 'D').price);
     }
-    if (intraday) return alignBars(dates, await barsOf(ticker));
-    const daily = ticker === SYMBOL ? rows : await prices(ticker, csrf);
-    return alignCandles(sessions, groups, daily);
+    if (intraday) return alignBars(dates, withLive(ticker, await barsOf(ticker)) as PriceRow[]);
+    const daily = ticker === SYMBOL ? rows : await dailyOf(ticker);
+    return alignCandles(sessions, groups, withLive(ticker, daily) as PriceRow[]);
   };
   const loadAssetFlow = async (ticker: string) => {
     if (locks.ticker(ticker)) throw tickerLock(ticker);
@@ -549,6 +593,7 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
     ...(intraday && dayOf ? { intraday:{ dayOf, days:sessions, daily:rows, barsPerYear:files.meta?.barsPerYear, first:files.meta?.first, last:files.meta?.last } } : {}),
     loadEvents,
     ...(isIndex ? { index:true as const } : {}),
+    ...(feedTf ? { live:{ tf:feedTf, offset, storedLast, ...(intraday ? {} : { daily:rows }), ihsg:loadIhsg, asset:loadAsset } } : {}),
     ...(bond ? { fixedIncome:{ metric, name:bond.name || SYMBOL, country:bond.country || '',
                                units:{ yield:bond.yield_unit ?? undefined, price:bond.price_unit ?? undefined } }, later:undefined } : {}),
     // the broker-action gauge has no approved formula yet; the Bandar detector's sums and verdict live in Top brokers
