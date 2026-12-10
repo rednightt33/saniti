@@ -1,0 +1,203 @@
+"""WORKSPACE-TABS (EXEC.md EXEC-WORKSPACE-TABS; the user's decisions of 2026-12-10 and the go "ok, mulai bangun tab, cache
+logo ikut dikerjakan - bangun dulu di branch"): the shell's tabs in Chromium on the beta's configuration (the switch off,
+the admin alone; auth/config answers workspace_tabs on the beta only, app/auth_flows.py WORKSPACE_TABS_SITES).
+
+edge-bff runs on a real local server with the fakes of tests/e2e_people.py (terminal-api's routes, the bucket over TLS,
+the Screener and Backtest workers) and the built pages. What the user decided is checked through the page, not the
+model alone (that is screener/tests/page/workspace-tabs.test.ts):
+- a rail click shows its page in the active tab, Ctrl+click opens a new tab, and a kept page is not loaded again;
+- the new tab's search finds a ticker in the published ticker list and opens the Terminal on it (the address names it);
+- two Terminal tabs keep their own tickers: a choice in one tab's own search moves that tab only (decision 2);
+- at MAX_TABS the + button refuses with its message (decision 1); Alt+W closes; at most KEPT_LOADED pages stay loaded
+  (decision 4);
+- a reload restores the tabs and loads only the active page;
+- on a phone there are no tabs (decision 7).
+Needs EDGE_TEST_POSTGRES_URL, Playwright with EDGE_TEST_CHROMIUM and the built Terminal, Screener and Radar pages."""
+import json
+import re
+
+import pytest
+
+from e2e_people import Live, ROOT, browser_context
+
+MAX_TABS, KEPT_LOADED = 8, 4       # shared/workspace-tabs.ts; read from the module below so a change is seen here
+WS = (ROOT / 'shared' / 'workspace-tabs.ts').read_text()
+LABELS = (ROOT / 'static' / 'edge-labels.js').read_text()
+
+
+def constant(name):
+    return int(re.search(rf'export const {name} = (\d+);', WS).group(1))
+
+
+def needs_builds():
+    """the folders the server serves the frames from (conftest built_pages points them at the local builds first)"""
+    from app import main
+    for page in ('TERMINAL', 'SCREENER', 'RADAR'):
+        if not (getattr(main, f'{page}_APP') / 'index.html').is_file():
+            pytest.skip(f'the {page.lower()} page is not built (npm run build in {page.lower()}/)')
+
+
+@pytest.fixture
+def beta(settings, store, monkeypatch):
+    needs_builds()
+    live = Live(settings, store, monkeypatch, multiuser=False)
+    yield live
+    live.close()
+
+
+def test_the_module_constants_are_the_ones_this_test_reads():
+    assert (constant('MAX_TABS'), constant('KEPT_LOADED')) == (MAX_TABS, KEPT_LOADED)
+    assert '"{n} tabs are open. Close one to open another."' in LABELS
+
+
+def test_workspace_tabs_on_the_beta_in_the_browser(beta):
+    playwright = pytest.importorskip('playwright.sync_api')
+    with playwright.sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=beta_chromium(), headless=True, args=beta.terminal.browser_args())
+        try:
+            ctx = browser_context(browser)
+            page = ctx.new_page()
+            errors, loads = [], []
+            page.on('pageerror', lambda e: errors.append(str(e) + ' ' + (e.stack or '')[:600]))
+            page.on('framenavigated', lambda f: loads.append(f.url) if f != page.main_frame else None)
+
+            def tabs():
+                return page.eval_on_selector_all('.ws-tab', 'ns => ns.map(n => (n.classList.contains("on") ? ">" : "") + n.title)')
+
+            def frames():
+                return page.eval_on_selector_all('.ws-frame', 'ns => ns.map(n => (n.classList.contains("on") ? ">" : "") + new URL(n.src).pathname + new URL(n.src).search)')
+
+            def where():
+                return page.evaluate('location.pathname + location.search')
+
+            def frame(pattern, seconds=30):
+                page.wait_for_function('rx => [...document.querySelectorAll(".ws-frame")].some(f => new RegExp(rx).test(f.src))',
+                                       arg=pattern, timeout=seconds * 1000)
+                for _ in range(seconds * 10):
+                    f = next((f for f in page.frames if re.search(pattern, f.url)), None)
+                    if f:
+                        return f
+                    page.wait_for_timeout(100)
+                raise AssertionError(f'no frame {pattern}')
+
+            def strip_on():
+                page.wait_for_selector('.edge-ws[data-ws="on"] .ws-tab', timeout=20000)
+
+            def new_tab(query):
+                page.keyboard.press('Alt+t')
+                page.wait_for_selector('.ws-ntp input')
+                assert page.evaluate('document.activeElement && document.activeElement.matches(".ws-ntp input")')
+                page.keyboard.type(query)
+                page.wait_for_function('q => (document.querySelector(".ws-row") || {}).innerText?.includes(q)', arg=query.upper(),
+                                       timeout=15000)
+                page.keyboard.press('Enter')
+
+            page.goto(beta.origin + '/monitor')
+            page.locator('#auth-login').fill('owner')
+            page.locator('#auth-password').fill('local-test-password')
+            page.get_by_role('button', name='Sign In', exact=True).click()
+            page.wait_for_function("() => window.Edge && Edge.auth !== null")
+            assert page.locator('.edge-ws[data-ws="on"]').count() == 0                          # the Monitor is outside
+
+            # the rail opens the Terminal in the one tab; the Terminal names its ticker to the tab (app/tab.ts tellTab)
+            page.locator('.side-nav .nav-terminal').click()
+            strip_on()
+            frame(r'/terminal-app/\?in=edge')
+            page.wait_for_function('() => /·/.test(document.querySelector(".ws-tab.on").title)', timeout=30000)
+            assert len(tabs()) == 1
+
+            # a rail click shows its page in the active tab; Ctrl+click opens a new tab
+            page.locator('.side-nav .nav-screener').click()
+            page.wait_for_function("() => location.pathname === '/screener'")
+            assert tabs() == ['>Screener']
+            frame(r'/screener-app/')
+            page.locator('.side-nav .nav-radar').click(modifiers=['Control'])
+            page.wait_for_function("() => location.pathname === '/radar'")
+            assert tabs() == ['Screener', '>Radar']
+            frame(r'/radar-app/')
+            screener_loads = sum('/screener-app/' in u for u in loads)
+            page.evaluate('() => { document.querySelector(\'.ws-frame[src*="/screener-app/"]\').dataset.kept = "1" }')
+            # PAGE_PERFORMANCE.md: a switch to a kept tab is a view change (≤ 100 ms to the next painted frame; 18-32 ms
+            # measured on the beta's data, 2026-12-10), and the page is the same element, not loaded again
+            ms = page.evaluate('''() => new Promise(done => { const t0 = performance.now(); document.querySelectorAll('.ws-tab')[0].click();
+                requestAnimationFrame(() => requestAnimationFrame(() => done(performance.now() - t0))) })''')
+            page.wait_for_function("() => location.pathname === '/screener'")
+            page.wait_for_timeout(300)
+            assert ms <= 100, f'a switch to a kept tab took {ms:.0f} ms (budget 100 ms)'
+            assert page.locator('.ws-frame.on[data-kept="1"]').count() == 1
+            assert sum('/screener-app/' in u for u in loads) == screener_loads, 'the kept Screener page was loaded again'
+
+            # the new tab's search: a ticker of the published list opens the Terminal on it, the address names it
+            new_tab('tlkm')
+            page.wait_for_function("() => location.pathname + location.search === '/terminal?s=TLKM'")
+            assert tabs()[-1] == '>TLKM · Terminal'
+            tlkm = frame(r'/terminal-app/\?in=edge&s=TLKM')
+
+            # a second Terminal tab; its own search moves that tab only (decision 2)
+            new_tab('bbri')
+            page.wait_for_function("() => location.search === '?s=BBRI'")
+            bbri = frame(r'/terminal-app/\?in=edge&s=BBRI')
+            for _ in range(60):                     # the search answers once the Terminal's data is drawn (main.ts start)
+                if bbri.locator('#symSearch').count():
+                    bbri.click('#symSearch')
+                    if bbri.locator('.gp-searchbar input').count():
+                        break
+                page.wait_for_timeout(500)
+            bbri.wait_for_selector('.gp-searchbar input', timeout=1000)
+            bbri.type('.gp-searchbar input', 'BBCA')
+            bbri.wait_for_function("() => (document.querySelector('#gp-results') || {}).innerText?.includes('BBCA')", timeout=10000)
+            bbri.press('.gp-searchbar input', 'Enter')
+            page.wait_for_function("() => [...document.querySelectorAll('.ws-tab')].some(t => t.title === 'BBCA · Terminal')", timeout=30000)
+            assert 'TLKM · Terminal' in tabs() and not any('BBRI' in t for t in tabs())
+            assert re.search(r'[?&]s=TLKM\b', tlkm.url)
+
+            # decision 1: at MAX_TABS the + button refuses with its message
+            while len(tabs()) < MAX_TABS:
+                page.locator('.ws-add').click()
+            assert page.get_attribute('.ws-add', 'aria-disabled') == 'true'
+            page.locator('.ws-add').click(force=True)
+            page.wait_for_selector('.ws-toast')
+            assert page.inner_text('.ws-toast') == f'{MAX_TABS} tabs are open. Close one to open another.'
+            assert len(tabs()) == MAX_TABS
+
+            # Alt+W closes the active tab; decision 4: at most KEPT_LOADED pages stay loaded
+            page.keyboard.press('Alt+w')
+            page.wait_for_function('n => document.querySelectorAll(".ws-tab").length === n', arg=MAX_TABS - 1)
+            assert len(frames()) <= KEPT_LOADED
+
+            # a reload restores the tabs and loads only the active page
+            page.locator('.ws-tab', has_text='TLKM').click()
+            page.wait_for_function("() => location.search === '?s=TLKM'")
+            before = tabs()
+            loads.clear()
+            page.reload()
+            strip_on()
+            frame(r'/terminal-app/\?in=edge&s=TLKM')
+            page.wait_for_timeout(1500)
+            assert tabs() == before
+            assert frames() == ['>/terminal-app/?in=edge&s=TLKM']
+            assert not [u for u in loads if '-app/' in u and 's=TLKM' not in u], loads
+            saved = json.loads(page.evaluate("localStorage.getItem('edge-workspace-tabs')"))
+            assert len(saved['tabs']) == MAX_TABS - 1
+            # errors of the code this change touched: the shell's scripts and the Terminal (a page's own errors on the
+            # fakes' rows are its own suite's; the Screener's preview on FakeScreenerWorker throws with the tabs off too)
+            assert [e for e in errors if re.search(r'/edge-[a-z-]+\.js|/terminal-app/', e)] == []
+
+            # decision 7: a phone has no tabs (the same browser's tabs stay stored, the page is the shell's own)
+            phone = browser.new_context(viewport={'width': 390, 'height': 844}, ignore_https_errors=True,
+                                        storage_state=ctx.storage_state())
+            phone.route('https://fonts.*/*', lambda route: route.abort())
+            p2 = phone.new_page()
+            p2.goto(beta.origin + '/screener')
+            p2.wait_for_function("() => window.Edge && Edge.auth !== null")
+            p2.wait_for_timeout(800)
+            assert p2.locator('.ws-tab').count() == 0 or not p2.locator('.edge-ws').is_visible()
+            assert p2.locator('iframe.terminal-frame').count() == 1
+            phone.close()
+        finally:
+            browser.close()
+
+
+def beta_chromium():
+    from e2e_people import CHROMIUM
+    return CHROMIUM

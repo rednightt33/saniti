@@ -161,6 +161,13 @@ SCREENER_CSP = ("default-src 'self'; script-src 'self'; worker-src 'self'; "
 # logo ya disini"): the same logos through shared/issuer-logos.ts. The Screener page too, since 2026-12-06 (the user:
 # "tambahkan company logo di screener dan backtest"; the Backtest page already had the Terminal page's policy).
 WATCHLIST_CSP = TERMINAL_CSP
+# The shell's own pages (index.html: the rail, the Monitor, the account pages). WORKSPACE-TABS (PLAN.md, the user
+# 2026-12-10: "untuk search bar, kamu bisa refer di bagian terminal"): a new tab's search lists the Terminal's tickers
+# and logos from its reference files (shared/reference-file.ts), whose presigned URLs are on the bucket, so the shell
+# connects to the bucket host the pages it frames already use (TERMINAL_CSP; no new host). Everything else is unchanged.
+SHELL_CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; "
+             "img-src 'self' data: blob:; connect-src 'self' https://*.t3.storageapi.dev; object-src 'none'; "
+             "base-uri 'self'; form-action 'self'; frame-ancestors 'self'")
 CONV = r'^conv_[0-9a-f]{32}$'
 CHOICES = r'^(QUICK_SUMMARY|ANALYSIS|RESEARCH|EXPLORE|FACT|CLARIFY|INSIGHT|CONTINUE|APPROVE|NEW_TOPIC)$'
 # EXEC-MODELS: the shape of a model id and the reasoning levels; Orc checks the choice against its offered models
@@ -585,7 +592,7 @@ def create_app(settings=None, store=None, orc=None):
         # EXEC-ASK-BRANCH: the side chat frames EDGE inside EDGE, so only EDGE's own pages may frame it (another site
         # still cannot; frame-ancestors 'self' keeps the clickjacking guard). Re-check R2-19: the shell has no inline
         # script (static/edge-boot.js, static/edge-app.js), so script-src is 'self' alone, and form-action is 'self'
-        response.headers['Content-Security-Policy'] = TERMINAL_CSP if request.url.path.startswith('/terminal-app/') else BACKTEST_CSP if request.url.path.startswith('/backtest-app/') else WATCHLIST_CSP if request.url.path.startswith(('/watchlist-app/', '/radar-app/', '/corp_actions-app/', '/broker_pnl-app/', '/screener-app/')) else SCREENER_CSP if request.url.path.startswith(('/overview-app/', '/sector-app/', '/admin-app/', '/leaderboard-app/')) else "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+        response.headers['Content-Security-Policy'] = TERMINAL_CSP if request.url.path.startswith('/terminal-app/') else BACKTEST_CSP if request.url.path.startswith('/backtest-app/') else WATCHLIST_CSP if request.url.path.startswith(('/watchlist-app/', '/radar-app/', '/corp_actions-app/', '/broker_pnl-app/', '/screener-app/')) else SCREENER_CSP if request.url.path.startswith(('/overview-app/', '/sector-app/', '/admin-app/', '/leaderboard-app/')) else SHELL_CSP
         return response
 
     # ERRORS R2-25: added last, so it is the outermost middleware: an exception no handler expected is answered 503

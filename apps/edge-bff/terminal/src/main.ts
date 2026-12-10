@@ -37,6 +37,7 @@ import { initPopout } from './app/popout';
 import { initInstRetail } from './app/instRetail';
 import { initLayouts } from './app/layouts';
 import { fitToolbar } from './app/toolbarFit';
+import { symbolNow, tellTab } from './app/tab';
 import { initPresets } from './app/presets';
 import { initAssets } from './app/assets';
 import { askLocked, lockMark, lockWord, type LockedItem } from './app/locked';
@@ -264,7 +265,7 @@ const fail = (message: string) => notice(message, 'alert');
 const FIXTURE_BUILD = import.meta.env.MODE === 'fixture';
 
 function boot() {
-  const stored = store.get('ml.symbol');
+  const stored = symbolNow(() => store.get('ml.symbol'));   // WORKSPACE-TABS: an EDGE tab's own ticker first (app/tab.ts)
   const params = new URLSearchParams(location.search);
   trackLives();
   shipPage();                                               // <body> and <html> as shipped, before the page changes them
@@ -319,6 +320,7 @@ function finish(M: MarketData) {
       paintTimeframes(M.tf || 'D', offered, M.timeframes);
     }
     const ctx = start(M, {}); mark('chart drawn');
+    tellTab(M.symbol);                                        // WORKSPACE-TABS: the EDGE tab's label (app/tab.ts)
     if (M.note) { const n = notice(M.note); setTimeout(() => n.remove(), 6000) }
     if (ctx) later(ctx, M);
 }
@@ -327,7 +329,7 @@ function finish(M: MarketData) {
    stays while the new candles load (a ring over it); then the build ends and the page is built again on them. A newer
    click wins; a failure (data or build) reloads the page as before. */
 async function switchTimeframe(tf: string) {
-  const ticket = ++switching, stored = store.get('ml.symbol');
+  const ticket = ++switching, stored = symbolNow(() => store.get('ml.symbol'));
   pendingTf = tf;
   const group = $('timeframeGroup') as HTMLElement;
   group.querySelectorAll('button').forEach((x: any) => { const on = x.dataset.timeframe === tf; x.classList.toggle('active', on); x.setAttribute('aria-pressed', String(on)) });

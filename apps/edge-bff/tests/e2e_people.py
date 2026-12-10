@@ -34,7 +34,7 @@ from pathlib import Path
 
 import uvicorn
 
-from app import main, mfa
+from app import auth_flows, main, mfa
 from app.main import create_app
 from conftest import FakeOrc
 
@@ -322,7 +322,13 @@ def last_code(store, email):
 class Live:
     """edge-bff with the switch on, on a real local server, with its fakes (module docstring)."""
 
-    def __init__(self, settings, store, monkeypatch, **change):
+    def __init__(self, settings, store, monkeypatch, multiuser=True, workspace_tabs=None, **change):
+        """multiuser=False: the beta's configuration (the admin alone), for a test of what the beta shows first
+        (tests/test_workspace_tabs_browser.py). workspace_tabs (WORKSPACE-TABS): whether auth/config offers the shell's
+        tabs. None = as the site the configuration stands for: accounts sign in on the live site only, where the tabs
+        stay off until the user moves them there (app/auth_flows.py WORKSPACE_TABS_SITES), so the switch-on harness runs
+        the shell the live site runs; the beta's configuration (multiuser=False) has them. True runs a switch-on test with
+        the tabs too (tests/test_3e_locked_tabs_browser.py)."""
         from test_screener import FakeScreenerWorker
         from test_backtest import FakeWorker
         self.store = store
@@ -335,12 +341,14 @@ class Live:
                 monkeypatch.setattr(main, name, ROOT / folder / 'dist')
         self.sock = socket.socket(); self.sock.bind(('127.0.0.1', 0)); port = self.sock.getsockname()[1]
         self.settings = dataclasses.replace(
-            settings, origin=f'http://127.0.0.1:{port}', multiuser=True, code_secret='c' * 40, mfa_key='m' * 40,
+            settings, origin=f'http://127.0.0.1:{port}', multiuser=multiuser, code_secret='c' * 40, mfa_key='m' * 40,
             worker_enabled=True, poll_seconds=0.02,
             terminal_url=self.terminal.url, terminal_proxy_key=TERMINAL_KEY,
             screener_worker_url=self.screener.url, screener_worker_key=SCREENER_KEY, screener_timeout_seconds=20,
             backtest_worker_url=self.backtest.url, backtest_worker_key=BACKTEST_KEY, backtest_timeout_seconds=30,
             backtest_max_result_bytes=2 ** 20, **change)
+        tabs = (not multiuser) if workspace_tabs is None else workspace_tabs
+        monkeypatch.setattr(auth_flows, 'WORKSPACE_TABS_SITES', frozenset({self.settings.site}) if tabs else frozenset())
         self.orc = FakeOrc()
         self.app = create_app(self.settings, store, self.orc)
         self.app.state.auth_flows.pwned_fetch = lambda prefix: ''          # never the real range API in a test

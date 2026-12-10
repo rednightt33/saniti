@@ -39,6 +39,7 @@ DYNAMIC = {
     ('terminal/src/app/drawings.ts', '`${repo.key(symbol'): ['ml.drawings.'],
     ('terminal/src/data/drawingsApi.ts', 'local'): ['ml.drawings.'],
     ('terminal/src/data/rack.ts', 'sha'): [],          # the IndexedDB object store of 'terminal-files', not a storage key
+    ('shared/reference-file.ts', 'sha'): [],           # the same store, written by the pages and the shell (WORKSPACE-TABS)
     ('terminal/src/data/drawingsApi.ts', "s === 'chart' ?"): ['ml.drawings.'],
     # the legacy keys the shell removes on load
     ('static/edge-client.js', 'k'): ['edge-auth-monitor-conversations', 'edge-session', 'edge-active-run', 'edge-research-context'],
