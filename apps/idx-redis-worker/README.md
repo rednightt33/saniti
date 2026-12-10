@@ -73,6 +73,12 @@ A 15m bar spans 2.3 price levels on average (p90 4, p99 9, max 65; IDX tick size
 connecting and 34.9 MB flat over 3 minutes. No anonymous TradingView source of the footprint (volume per price level, buy and sell)
 is known: the estimate sizes the storage only.
 
+Scale run 2026-12-10 (the user: "500, 600, 700, 800 stiker cryptocurrency"): the 800 Binance pairs with the largest
+24 h value on TradingView, 50 per socket, 3 minutes each, local Redis. Worker memory at the end: 500 → 46.4 MB, 600 →
+49.1, 700 → 51.6, 800 → 54.0 (about 25 KB more per ticker, about 1.3 MB per socket of 50); every ticker got data, no
+reconnect, no symbol error, about 180-190 writes a second in all. Redis for crypto (96 bars a day) at 354 B a bar:
+about 27 MB a day for 800 pairs, 54 MB for 2 days; for 800 IDX stocks (about 22 bars a day) about 11 MB for 2 days.
+
 ## Known limits
 
 - Anonymous access (`unauthorized_user_token`, the same as the price crons): IDX data arrives 600 s late

@@ -19883,6 +19883,11 @@ cryptocurrency yang running hampir setiap detik. Kita coba BTC USDT dulu aja dar
 TradingView tidak melaporkan delay untuk simbol ini (hanya `next_bar` yang menutup). Masa simpan: "Untuk worker ready
 simpan 2 hari saja karena ini kan data sifatnya continuous" → `REDIS_CANDLE_TTL_S` default 172800.
 
+**Uji skala kripto 2026-12-10** (user: "Oke, mari kita coba secara bertahap 500, 600, 700, 800 stiker cryptocurrency
+saja yang price feednya saja yang rolling terus"): 800 pasangan Binance dengan nilai 24 jam terbesar di TradingView, 50
+per socket, masing-masing 3 menit, Redis lokal. RAM worker: 500 → 46,4 MB, 600 → 49,1, 700 → 51,6, 800 → 54,0 (±25 KB
+per ticker tambahan); semua ticker mendapat data, tanpa reconnect, tanpa symbol error, ±180-190 tulis per detik.
+
 Nomor: commit `a73b5841` dan `dba4e6f9` menyebut M616, UD150 dan UD151; saat menggabung `main` (2026-12-10) nomor itu
 sudah dipakai sesi lain, jadi menjadi M629, UD172 dan UD173.
 
