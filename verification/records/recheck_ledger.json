@@ -17535,6 +17535,29 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
+   "execution": "EXEC-MULTI-TIMEFRAME",
+   "fix_commits": [
+    "5b25ab5d"
+   ],
+   "runs_on": "branch",
+   "key": "feature/multi-timeframe-plan-limit",
+   "status": "to_check",
+   "from": "feature",
+   "area": "Fitur: Backtest dan Screener intraday (EXEC-MULTI-TIMEFRAME)",
+   "finding_id": "MULTI-TIMEFRAME-UD154B",
+   "title": "A plan's limit on the different timeframes one Screener screen or one Backtest combines (UD154 B, UD155 A: daily counts, one limit per product)",
+   "finding": "Check (EXEC-MULTI-TIMEFRAME UD154 B; the user 2026-12-09 \"UD154 C, lanjut F3\", UD155 \"A\" 2026-12-10): (1) the count: the definition's own timeframe always, every condition's (entry and exit for the Backtest), a switched-off condition too, a broker or daily-only condition as daily, the universe and its filters never; try a 1h base with 1h, 4h and daily conditions against limits 1, 2 and 3, a switched-off 4h condition, a flow condition with no timeframe; (2) the refusal: 422 LIMIT_EXCEEDED at the condition that brought the first timeframe beyond the limit, details {limit max_timeframes, allowed, needed, timeframes [{timeframe, base, conditions}]}, a message that names each timeframe with its conditions and the way out with a right and a wrong example; on the Screener's validate, run, preview and each counts entry (an answer an unlimited principal put in the result or counts cache is never served past the limit) and the Backtest's validate, signals preview, job submit and the job's own re-check at dispatch; (3) the context: max_timeframes below 1 or not a whole number is INVALID_CONTEXT; no value means no limit; the worker never raises a value (the Screener has no SCREENER_* ceiling for it, the Backtest no own value); (4) edge-bff: screener.max_timeframes reaches the Screener only and backtest.max_timeframes the Backtest only, the admin's '*' sends none on the beta or the live site even with a limit row beside it, a plan without the row sends none, the session's access.limits shows the value, the catalog refuses a value below 1 (migration 20261210_050, applied with the F6 edge-bff deploy); (5) nothing changes for a daily screen or backtest, nor for any plan today (no plan row).",
+   "errors": [],
+   "fix_note": "5b25ab5d: backtest core tflimit.ts (timeframeCount, timeframesOver), contract Limits.max_timeframes; screener core validate.ts (ValidateContext.limits.max_timeframes, validateDefinition), contract LimitName; screener-worker run.ts CONTEXT_LIMITS/PlanOnlyLimit/effectiveLimits, server.ts forPlan; backtest-worker access.ts LIMIT_KEYS/applyLimits, validate.ts timeframesOf; edge-bff app/allow.py WORKER_LIMITS/limits_of; migration 20261210_050; tripwire baselines recorded",
+   "author_test": "backtest-worker intraday.test.ts and access.test.ts 18/18, full worker suite 314/315 (the look-ahead gate passes; the one failure is the M463 heap test, local only as in F2); screener-worker frames.test.ts 17/17, the limit-reading worker tests 51/51 after the onboarding pointers, screener core vitest 48/48, page tsc clean; edge-bff test_allow 14, test_plan_catalog 17 (local Postgres) and 221 related tests (the 2 browser tests left out: no Chromium at /usr/bin in the sandbox), by its author",
+   "recheck_action": "",
+   "evidence": "EXEC.md EXEC-MULTI-TIMEFRAME \"UD154 B\""
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
    "execution": "EXEC-MU-ACCOUNTS",
    "fix_commits": [
     "1df06cbb"
