@@ -19646,14 +19646,15 @@
    "errors": [],
    "recheck_action": "",
    "fix_commits": [
-    "9ea9b464"
+    "9ea9b464",
+    "893ce4b7"
    ],
    "evidence": "EXEC.md EXEC-INST-RETAIL; register UD172",
    "key": "feature/ud172-fl34-std",
    "area": "Fitur: pita STD FL34 dan look-back di Settings (UD172)",
    "finding_id": "UD172-FL34",
    "title": "FL34 Display Rolling | STD band and its STD look-back (sessions); outputs upper, lower, band (Terminal only)",
-   "finding": "FL34 settings show Display and STD look-back (20-250, default 120); with STD band the pane draws the grey dashed ±1 SD lines and the bars outside them solid, inside faded; each day's band reads only the sessions before it (change a later day: earlier bands unchanged); Rolling hides the lines and the colours; a layout saved before keeps working; the Screener's FL34 entry and conditions unchanged; the Backtest and the look-ahead gate compute FL34 with every option.",
+   "finding": "FL34 settings show Display and STD look-back (20-250, default 120); with STD band the pane draws the grey dashed ±1 SD lines and the bars outside them solid, inside faded; each day's band reads only the sessions before it (change a later day: earlier bands unchanged); Rolling hides the lines and the colours; a layout saved before keeps working; the Screener's FL34 entry and conditions unchanged; the Backtest and the look-ahead gate compute FL34 with every option. The classification lists (FL34, FL56, FL57): a Default switch beside each list's name; on = the classification, off = the user's own list (kept while on, back when off); ticking a broker while on turns it off; off with no own list opens the picker; no reset button; the switch's knob in its track's middle; a saved layout keeps the own list.",
    "fix_note": "scripts/build_flow_registry.py, apps/edge-bff/terminal (src/calc/flow.ts pastBand, src/app/flowIndicators.ts, src/app/indicators.ts, src/data/flowRegistry.json), screener-registry.json",
    "author_test": "terminal vitest (tests/calc/flow.test.ts FL34 band), backtest-worker lookahead + flow-grammar 19/19, screener-worker flow 7/7, tripwire OK"
   },
