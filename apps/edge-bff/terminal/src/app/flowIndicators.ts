@@ -89,7 +89,7 @@ const EMPTY = (N: number): FlowRows => ({ n:0, N, t:new Int32Array(0), b:new Uin
 const SLOTS = ['b1', 'b2', 'b3', 'b4', 'b5', 'b6', 'b7', 'b8', 'b9', 'b10'];
 /** EXEC-FLOW-NEW-3: the Foreign × Domestic quadrants' colours, as the map's dots (terminal.css .fdm-t0 ...): both
     accumulating green, domestic absorbing orange, foreign absorbing blue, both distributing red, a flat part grey */
-/* UD172: a bar against its band (calc/flow.ts pastBand): outside it the user's two colours, inside them faded */
+/* UD185: a bar against its band (calc/flow.ts pastBand): outside it the user's two colours, inside them faded */
 export const BAND_PALETTE = ['#089981', '#f23645', '#9fd5cb', '#f8b2b8'];
 export const QUAD_COLORS = ['#089981', '#d98a0b', '#0070f3', '#f23645', '#8f8f8f', '#8f8f8f', '#8f8f8f', '#8f8f8f', '#8f8f8f'];
 /** FL50's parts in the F×D window's colours (Foreign blue, Domestic orange), the verdict in ink */
@@ -178,7 +178,7 @@ export function flowFormat(unit: string): { fmt: (v: number) => string; minMove:
   /* EDGE Design Spec v1.2 section 6 (user 2026-11-01): data/specFormat.ts; a flag still reads Yes/No */
   switch (unit) {
     case 'IDR/tx': case 'IDR': return { fmt:spec.idr, minMove:1 };
-    case 'lot|IDR': case 'lot': return { fmt:spec.compact, minMove:1 };   // lot: FL57's net lots (UD172)
+    case 'lot|IDR': case 'lot': return { fmt:spec.compact, minMove:1 };   // lot: FL57's net lots (UD185)
     case '%': return { fmt:spec.pctLevel, minMove:.01 };
     case 'x': return { fmt:spec.ratio, minMove:.001 };
     case '0-1': case '-1..1': case 'diff': return { fmt:v => spec.smart(v, 2), minMove:.0001 };   // diff: HHI buy - sell (Reviewer B, B5)
@@ -469,7 +469,7 @@ export function initFlowIndicators(ctx: Ctx) {
           color:PART_COLORS[k] ?? '#7928ca', hidden:p ? !p[k] : !lineParam(r, k)!.default, ...(PART_COLORS[k] ? { fmt:fdPct, fk:'fd', minMove:.01 } : {}) }
         : PART_COLORS[k] ? { k, label:k[0].toUpperCase() + k.slice(1), r:kind, role:'numeric_line', vis:true, w:2, rule:'', cond:'', color:PART_COLORS[k], fmt:fdPct, fk:'fd', minMove:.01 }
         : extra[k] ? { k, r:kind, role:'numeric_line', vis:true, w:2, rule:'', cond:'', ...extra[k] }
-        /* UD172 (the user 2026-12-10, R8 on FL34): the band of the value's own earlier days, drawn while Display is "STD band";
+        /* UD185 (the user 2026-12-10, R8 on FL34): the band of the value's own earlier days, drawn while Display is "STD band";
            `band` only colours the bars (solid outside the band, faded inside) */
         : k === 'upper' || k === 'lower' ? { k, label:k === 'upper' ? '+1 SD' : '−1 SD', r:'line', role:'numeric_line', vis:true, w:1, rule:'', cond:'', colors:['#8f8f8f'], lineStyle:'Dashed', hidden:(p ? p.display : byKey.display?.default) !== 'std' }
         : k === 'band' ? { k, label:'Band', r:'state', role:'internal_state_not_plot', vis:false, w:1, rule:'', cond:'' }   // CHK1210-A2-5: never drawn
@@ -486,7 +486,7 @@ export function initFlowIndicators(ctx: Ctx) {
               /* agent 5 F8: a change or a distance in percent carries its sign ("+7.9%"), as the names say */
               : r.unit === '%' && /(Change|Distance) %/.test(r.name) ? { fmt:spec.pctChange, fk:'pctchg' } : {}) });
     };
-    /* UD173 (the user 2026-12-10, a table of 28 indicators, Bar and Average): bars in their line's colour, a Sell bar down,
+    /* UD186 (the user 2026-12-10, a table of 28 indicators, Bar and Average): bars in their line's colour, a Sell bar down,
        the reference line and its contrast (data/refLine.ts refOutputs) */
     const refKeys = byKey.ref ? r.outputs.filter(k => !REF_SKIP.has(k)) : [];
     const paramDefaults = Object.fromEntries(r.params.map(q => [q.key, q.default]));
@@ -528,7 +528,7 @@ export function initFlowIndicators(ctx: Ctx) {
       /* the rules a choice meets, shown before the user picks (AGENTS.md "Gates and evidence"): K4's counts, FL46's gates */
       const rule = q.key.endsWith('_measure') ? 'A net measure of all brokers over both investor types is always 0 and is refused, as is a ratio that is always 100%; a day whose denominator is 0 or below has no value. Right: Net buy of a Top-3 cohort ÷ Gross buy of all brokers. Wrong: Net buy of all brokers (both investor types).'
         : q.kind === 'select' && (q.options || []).some(o => o[0] === 'tx') ? 'Transactions needs the transaction counts in the broker files; Value and Lot do not.' : undefined;
-      /* UD172: a field the registry shows only for some choices of another (`when`: FL57's rule fields) */
+      /* UD185: a field the registry shows only for some choices of another (`when`: FL57's rule fields) */
       const when = (q as any).when as Record<string, string[]> | undefined;
       const base: any = { key:q.key, label:relabel(q.label), hint:[q.status === 'PROPOSED' ? 'Proposed default' : '', rule ?? ''].filter(Boolean).join(' ') || undefined,
         ...(when ? { when:(p: any) => Object.entries(when).every(([k, vs]) => vs.includes(String(p[k] ?? byKey[k]?.default))) } : {}),
@@ -650,7 +650,7 @@ export function initFlowIndicators(ctx: Ctx) {
           if (pre) for (const k of Object.keys(o)) if (Array.isArray(o[k])) o[k] = o[k].map((v: any, t: number) => v !== null && pre[t + 1] - pre[Math.max(0, t - w + 1)] === 0 ? null : v);
         }
         if (refKeys.length) {
-          addRefLines(o, p, refKeys);        // UD173: the reference line and the candles above it
+          addRefLines(o, p, refKeys);        // UD186: the reference line and the candles above it
           mixPalettes(o, withRef(outs(plotDefault, p), p));   // CHK1210-A4-1: a contrast laid over a palette (FL34's STD band)
         }
         if (r.id !== 'FL23' && !brokerLines) return o;

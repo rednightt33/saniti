@@ -217,7 +217,7 @@ registerFlow('FL56', (c, p) => {
   return netOver(c, p, K.grid0(p), R.brokers.map((b, k) => want.has(b) ? k : -1).filter(k => k >= 0));
 });
 
-/* ==== UD172: FL57 Group Activity Bubbles (lab since 2026-12-10) ====
+/* ==== UD185: FL57 Group Activity Bubbles (lab since 2026-12-10) ====
    The user 2026-12-09/10: "ketika ada satu investor group atau broker atau the broker group, membeli atau menjual, maka ada
    bubble di candle"; "seberapa besar mereka net buy dan net sell in LOT. Kalau besar maka makin besar"; "ambang relatif bisa
    di adjust top X % dan X prev sessions ... Minimal lot. Tanpa ambang." `net`: the group's net lots of the candle (bought

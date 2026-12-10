@@ -1,4 +1,4 @@
-// UD172 (the user 2026-12-09/10): the lab Flow indicator FL57 Group Activity Bubbles, registered from src/lab/index.ts with
+// UD185 (the user 2026-12-09/10): the lab Flow indicator FL57 Group Activity Bubbles, registered from src/lab/index.ts with
 // the kit, against values computed by hand (INDICATOR_BETA_TO_LIVE.md "A lab Flow indicator", step 3). `net` is the group's
 // net lots of the candle; `shown` the chosen rule: relative (|net| in the top X% of the N candles before it), a minimum of
 // lots, or every candle with a net. The page tests run the public build, so every call names the parameters it reads.

@@ -19625,10 +19625,10 @@
     "9ea9b464",
     "7a85b987"
    ],
-   "evidence": "EXEC.md EXEC-INST-RETAIL; register UD172",
-   "key": "feature/ud172-panel",
-   "area": "Fitur: seksi panel kanan Institutional vs Retail dan jendelanya (UD172)",
-   "finding_id": "UD172-panel",
+   "evidence": "EXEC.md EXEC-INST-RETAIL; register UD185",
+   "key": "feature/ud185-panel",
+   "area": "Fitur: seksi panel kanan Institutional vs Retail dan jendelanya (UD185)",
+   "finding_id": "UD185-panel",
    "title": "Right panel section Institutional vs Retail (FL34 rolling over the candles in view, 20D/40D/60D, Rolling | STD) and its window W1",
    "finding": "Terminal at 1440, 1280 and 390 px, live data: the section shows FL34 for the candles in view (zoom out draws more bars, zoom in fewer; recomputed when the view settles, not during a drag); 20D/40D/60D and Rolling | STD stay after a reload; STD draws the band of the 120 sessions before each day, bars outside it solid; the headline value equals FL34's legend value at the same window; an intraday chart, an index and a ticker without broker data say why. The window: 1D/5D/20D/60D scores equal FL34 at those windows; the daily nets and broker tables follow the period, investor and board; a broker row adds the broker to Broker inventory; window place and open state kept. Collateral: Broker activity sections, pop-out windows, layouts (ml.ir. is not a layout setting), look check.",
    "fix_note": "apps/edge-bff/terminal (src/app/instRetail.ts, main.ts, index.html, styles/terminal.css, app/layouts.ts), apps/edge-bff/shared/edge-session.ts",
@@ -19649,10 +19649,10 @@
     "9ea9b464",
     "893ce4b7"
    ],
-   "evidence": "EXEC.md EXEC-INST-RETAIL; register UD172",
-   "key": "feature/ud172-fl34-std",
-   "area": "Fitur: pita STD FL34 dan look-back di Settings (UD172)",
-   "finding_id": "UD172-FL34",
+   "evidence": "EXEC.md EXEC-INST-RETAIL; register UD185",
+   "key": "feature/ud185-fl34-std",
+   "area": "Fitur: pita STD FL34 dan look-back di Settings (UD185)",
+   "finding_id": "UD185-FL34",
    "title": "FL34 Display Rolling | STD band and its STD look-back (sessions); outputs upper, lower, band (Terminal only)",
    "finding": "FL34 settings show Display and STD look-back (20-250, default 120); with STD band the pane draws the grey dashed ±1 SD lines and the bars outside them solid, inside faded; each day's band reads only the sessions before it (change a later day: earlier bands unchanged); Rolling hides the lines and the colours; a layout saved before keeps working; the Screener's FL34 entry and conditions unchanged; the Backtest and the look-ahead gate compute FL34 with every option. The classification lists (FL34, FL56, FL57): a Default switch beside each list's name; on = the classification, off = the user's own list (kept while on, back when off); ticking a broker while on turns it off; off with no own list opens the picker; no reset button; the switch's knob in its track's middle; a saved layout keeps the own list.",
    "fix_note": "scripts/build_flow_registry.py, apps/edge-bff/terminal (src/calc/flow.ts pastBand, src/app/flowIndicators.ts, src/app/indicators.ts, src/data/flowRegistry.json), screener-registry.json",
@@ -19673,10 +19673,10 @@
     "9ea9b464",
     "7a85b987"
    ],
-   "evidence": "EXEC.md EXEC-INST-RETAIL; register UD172",
-   "key": "feature/ud172-fl57",
-   "area": "Fitur: indikator lab FL57 Group Activity Bubbles (UD172)",
-   "finding_id": "UD172-FL57",
+   "evidence": "EXEC.md EXEC-INST-RETAIL; register UD185",
+   "key": "feature/ud185-fl57",
+   "area": "Fitur: indikator lab FL57 Group Activity Bubbles (UD185)",
+   "finding_id": "UD185-FL57",
    "title": "FL57 Group Activity Bubbles (lab): net lots of a group, Show when Relative / Minimum lots / No threshold, style Bubble | Column",
    "finding": "Lab build on the beta (admin): FL57 in the indicator menu; default Foreign, Regular, Relative 20% of 120; net buy bubbles under the candle green, net sell over it red, larger for a larger net; Column tints the candle's column with a small arrow; Group switches between investor type, institutional, retail and chosen brokers (the lists shown only for their choice); Top X% and Past sessions only for Relative, Minimum net lots only for Minimum; the legend reads net lots; absent from the public builds, the live site and visitors; the Screener lists it to the admin only, with the point-in-time guard; a Backtest condition with FL57 runs; look-ahead: a day's bubble never changes when later days change.",
    "fix_note": "scripts/build_flow_registry.py, apps/edge-bff/terminal (src/lab/index.ts, src/app/indicators.ts bubble drawing, src/app/flowIndicators.ts when), catalog/releases.json, screener flow-kinds.json and registry, scripts/screener/backtest_release_record.json",
@@ -19693,9 +19693,9 @@
    "from": "feature",
    "errors": [],
    "recheck_action": "",
-   "key": "feature/ud173-refline",
-   "area": "Fitur: batang bawaan dan garis Average/Percentile untuk 28 indikator Flow (UD173)",
-   "finding_id": "UD173",
+   "key": "feature/ud186-refline",
+   "area": "Fitur: batang bawaan dan garis Average/Percentile untuk 28 indikator Flow (UD186)",
+   "finding_id": "UD186",
    "title": "Bars by default on 18 Flow indicators (Bar Y), Sell bars down, and an Average / Percentile reference line with a contrast colour on 28",
    "finding": "Terminal at 1440 and 390 px: the 18 Bar Y indicators open as bars in their line's colour, Plot can turn them to a line; Side Sell or Both draws the Sell bars down with positive figures on the axis and the legend; the 10 Bar N indicators keep their chart type and colours; Reference line Off / Average / Percentile shows only its own fields; the line reads the candle and the ones before it (a later value never moves it); the contrast colours the bars above the line orange (Bar Y), orange over green/red (Bar N), a line orange above and grey below; the reference line's colour differs from the bars'; FL14's old 10-day switch is gone and a saved FL14 layout still opens; the Screener's entries are unchanged.",
    "fix_commits": [
@@ -19703,7 +19703,7 @@
    ],
    "fix_note": "scripts/build_flow_registry.py, apps/edge-bff/terminal (src/data/refLine.ts, src/app/flowIndicators.ts, src/app/indicators.ts, src/calc/flow.ts FL14, src/data/flowRegistry.json), screener-registry.json, look_check11.mjs",
    "author_test": "terminal vitest 1285 (tests/data/ref_line.test.ts), look_check11 PASS with the new rows, screener flow tests 37, look-ahead gate 19/19, tripwire OK; screenshots FL07, FL01 Both, FL03 Percentile, FL28 line, FL14",
-   "evidence": "EXEC.md EXEC-FLOW-REFLINE; register UD173"
+   "evidence": "EXEC.md EXEC-FLOW-REFLINE; register UD186"
   }
  ]
 }

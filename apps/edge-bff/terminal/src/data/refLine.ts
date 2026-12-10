@@ -1,4 +1,4 @@
-/* UD173 (the user 2026-12-10, a table of 28 Flow indicators): a reference line beside an indicator's own values, as Alpha
+/* UD186 (the user 2026-12-10, a table of 28 Flow indicators): a reference line beside an indicator's own values, as Alpha
    Block Money's average, and which candles are above it.
    - Average: the mean of the last n values up to the candle, the candle included, only where all n exist (a gap starts
      it again): calc/flow.ts meanOfLast, the rule FL14's 10-day line had.
@@ -56,7 +56,7 @@ export function addRefLines(o: Record<string, any>, p: any, keys: readonly strin
   return o;
 }
 
-/* UD173 (the user 2026-12-10): how a listed indicator's outputs are drawn with its reference line. A Bar Y series as bars
+/* UD186 (the user 2026-12-10): how a listed indicator's outputs are drawn with its reference line. A Bar Y series as bars
    takes the colour its line has (`lineInk`, the second colour the contrast); a Sell bar points down (`mirror`: "kalau
    batangnya sel, dibuat saja turun ke bawah"), its figures still positive; the reference line chosen beside each series,
    and with the contrast on, the bars above it in the contrast colour, or a line orange above it and grey below ("kalau

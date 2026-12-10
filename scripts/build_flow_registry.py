@@ -255,10 +255,10 @@ PLOT_OPTIONS = {'FL26': [['hist', 'Histogram'], ['strip', 'Strip'], ['cells', 'C
 # A bool parameter with 'line' adds an output of its own key, drawn only while the parameter is on.
 # 'terminal_only' (user 2026-11-08, "A"): an indicator, parameter or output the Terminal draws but the Screener does not
 # offer (scripts/build-screener-registry.mjs skips it), so the Screener stays as its unit-B QA left it until decided.
-# UD173 (the user 2026-12-10, "Ok untuk peryanyaan 4 ya go with A"): FL14's 10-day average switch is replaced by the reference
+# UD186 (the user 2026-12-10, "Ok untuk peryanyaan 4 ya go with A"): FL14's 10-day average switch is replaced by the reference
 # line every listed indicator has (REF_LINE below), its Average default 10 sessions so it reads as before.
 EXTRA_PARAMS = {
-                # UD172 (the user 2026-12-10: "Boleh tambahkan juga R8 di indikator existing FL34?", "B", "di drop down setting ada
+                # UD185 (the user 2026-12-10: "Boleh tambahkan juga R8 di indikator existing FL34?", "B", "di drop down setting ada
                 # opsi saja mau untuk atur rolling STDnya mau berapa hari"): FL34 drawn as its rolling bars or with a band of
                 # its mean ± 1 standard deviation over the sessions before each day (never a later one); the bars outside the
                 # band solid, inside it faded. The band and its look-back are the Terminal's only (the Screener keeps FL34 as is)
@@ -266,7 +266,7 @@ EXTRA_PARAMS = {
                           'options': [['rolling', 'Rolling'], ['std', 'STD band']], 'default': 'rolling', 'terminal_only': True},
                          {'key': 'sd_len', 'label': 'STD look-back (sessions)', 'status': 'DECIDED', 'kind': 'int', 'default': 120,
                           'min': 20, 'max': 250, 'terminal_only': True}]}
-# UD173 (the user 2026-12-10, a table of 28 Flow indicators, columns Bar and Average; "Kalau kolom barnya N, berarti leave
+# UD186 (the user 2026-12-10, a table of 28 Flow indicators, columns Bar and Average; "Kalau kolom barnya N, berarti leave
 # as is"; "kalau batangnya sel, dibuat saja turun ke bawah"; the line's contrast "kalau diatas maka orange, tapi kalau dibawah
 # jadi grey saja"): each listed indicator has a reference line, Off, an Average of the last N sessions or a rolling
 # Percentile (its percentile and its sessions), and a contrast colour for the bars (or the line) above it. BAR_DEFAULT are
@@ -277,7 +277,7 @@ BAR_DEFAULT = {'FL07', 'FL04', 'FL01', 'FL02', 'FL03', 'FL06', 'FL08', 'FL32', '
                'FL37', 'FL47', 'FL46'}
 REF_LINE = BAR_DEFAULT | {'FL33', 'FL10', 'FL14', 'FL25', 'FL11', 'FL21', 'FL41', 'FL22', 'FL28', 'FL34'}
 REF_AVG_DEFAULT = {'FL14': 10}
-# CHK1210-A4-5: a reference line that took the place of an indicator's own on/off line (UD173 "A": FL14's 10-day average):
+# CHK1210-A4-5: a reference line that took the place of an indicator's own on/off line (UD186 "A": FL14's 10-day average):
 # a layout saved with that line on opens with the reference line on that choice, its colour kept (Terminal dropStale)
 REF_REPLACES = {'FL14': {'from': 'avg', 'value': 'avg'}}
 
@@ -304,7 +304,7 @@ def ref_params(fid, ps):
     ]
 
 
-# UD172: the outputs of a band over the indicator's own earlier values (a parameter `sd_len`): the band's edges and, per
+# UD185: the outputs of a band over the indicator's own earlier values (a parameter `sd_len`): the band's edges and, per
 # day, where the value is (0 outside and >= 0, 1 outside and < 0, 2 inside and >= 0, 3 inside and < 0: the bar's colour)
 BAND_OUTPUTS = ['upper', 'lower', 'band']
 
@@ -445,7 +445,7 @@ def alpha_indicators(take):
 
 
 def bubble_indicators(take):
-    """UD172 (the user 2026-12-09/10: "ketika ada satu investor group atau broker atau the broker group, membeli atau menjual,
+    """UD185 (the user 2026-12-09/10: "ketika ada satu investor group atau broker atau the broker group, membeli atau menjual,
     maka ada bubble di candle"; "B8 dan B1 (dengan toggle)"; "seberapa besar mereka net buy dan net sell in LOT ... Kalau
     besar maka makin besar"; "ambang relatif bisa di adjust top X % dan X prev sessions ... Minimal lot. Tanpa ambang."):
     FL57 at the lab stage. Its value is the group's net lots of the day; `shown` says whether the day passes the chosen
@@ -518,7 +518,7 @@ def build():
                'unit': UNIT[unit], 'needs_frequency': freq == 'Ya', 'outputs': outputs(fid, ps),
                'tip': PLAIN[fid] if fid in PLAIN else tips[fid], 'params': ps}   # a new id needs one of them
         if fid in BAR_DEFAULT:
-            ind['bar_ink'] = True        # UD173: drawn as bars in its line's colour (Bar Y of the user's table)
+            ind['bar_ink'] = True        # UD186: drawn as bars in its line's colour (Bar Y of the user's table)
         only = [q['key'] for q in ps if q.get('line') and q.get('terminal_only')]
         only += [k for k in BAND_OUTPUTS if any(q['key'] == 'sd_len' for q in ps)]
         if only:

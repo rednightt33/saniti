@@ -424,7 +424,7 @@ function impliedCost(ctx: FlowContext, p: FlowParams, noPos?: number[]): Series 
    value now minus the value `lag` candles earlier, in the indicator's own unit (percentage points for a %) */
 export const lagOf = (p: FlowParams) => p.lag === 'window' ? int(p.window, 1) : int(p.lag, 1);
 export const changeOf = (x: Series, lag: number): Series => x.map((v, t) => t - lag < 0 || v === null || x[t - lag] === null ? null : v - (x[t - lag] as number));
-/* UD172 (the user 2026-12-10: R8 on FL34, "B": the sessions before each day; the look-back in the settings): the band of
+/* UD185 (the user 2026-12-10: R8 on FL34, "B": the sessions before each day; the look-back in the settings): the band of
    a series' mean ± 1 standard deviation (population) over the `n` values before t (t itself not included, so a day is
    read against its own past only); missing unless all n are present. `band` says where the value is: 0 outside and
    >= 0, 1 outside and < 0, 2 inside and >= 0, 3 inside and < 0 (the bar's colour: solid outside, faded inside). */
@@ -615,7 +615,7 @@ export const FLOW: Record<string, Fn> = {
   FL13:(c, p) => mirrored(p, (q, side) => hhi(c, q, side)),
   /* to-do 5, K2 (user 2026-11-05 "FL14 warisi parameter"; "tiga broker paling atas dikurang tiga broker sisi lainnya"):
      FL13 Buy of the top buyers minus FL13 Sell of the top sellers */
-  /* UD173 (the user 2026-12-10, "go with A"): FL14's own 10-day average line (EXEC-FLOW-NEW-3) is replaced by the reference
+  /* UD186 (the user 2026-12-10, "go with A"): FL14's own 10-day average line (EXEC-FLOW-NEW-3) is replaced by the reference
      line every listed indicator has in the Terminal (data/refLine.ts; its Average defaults to 10 sessions for FL14) */
   FL14:(c, p) => { const b = hhi(c, sideParams(p, 'buy'), 'buy'), s = hhi(c, sideParams(p, 'sell'), 'sell');
     return { asym:b.map((x, t) => x === null || s[t] === null ? null : x - s[t]!) } },

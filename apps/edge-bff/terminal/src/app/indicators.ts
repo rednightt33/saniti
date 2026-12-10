@@ -141,7 +141,7 @@ export function initIndicators(ctx: Ctx) {
       if(o.r === 'state') return;
       const s: any = { on:o.vis || /bands_mode/.test(o.cond), width:o.w || 2 };
       if(o.color) s.color = o.color;                                    // fixed by the definition (FL23: the inventory colours)
-      if(o.lineStyle) s.lineStyle = o.lineStyle;                        // UD172: a line the definition dashes (FL34's band)
+      if(o.lineStyle) s.lineStyle = o.lineStyle;                        // UD185: a line the definition dashes (FL34's band)
       if(o.quad) s.quad = o.quad.slice(0, 4);                           // EXEC-DQ-COLORS: FL49's four quadrant colours, editable
       else if((o.r === 'histogram' && !o.lineInk) || o.r === 'strip' || o.r === 'cells') { s.color = UP; s.color2 = DOWN; if(/optional_state/.test(o.rule)) s.states = true }
       else if(o.r === 'segmented_line' || o.r === 'dots') { s.color = UP; s.color2 = DOWN }
@@ -158,7 +158,7 @@ export function initIndicators(ctx: Ctx) {
       /* EXEC-PINE-INDICATORS: colours an indicator brings from its source (Pine), registry `colors` [main, second], set
          last so they win over the renderer's defaults (Alpha Volatile: blue dots, red outside the band) */
       if(Array.isArray(o.colors) && o.colors[0]) { s.color = o.colors[0]; if(o.colors[1]) s.color2 = o.colors[1] }
-      /* UD173: a bar in its line's colour has the contrast colour second (orange, or red beside an orange bar); a reference
+      /* UD186: a bar in its line's colour has the contrast colour second (orange, or red beside an orange bar); a reference
          line takes a colour its series does not use ("yang penting bisa membedakan antara warna bar dan warna line") */
       if(o.lineInk) s.color2 = s.color === '#f5a623' ? '#e53935' : '#ffa500';
       /* CHK1210-A4-7: nor any other line of the indicator (FL11's Change line is ink too) */
@@ -705,7 +705,7 @@ export function initIndicators(ctx: Ctx) {
       if(panel && o.scale === 'left') left = true;
       const mk = (type, extra) => mk0(type, { ...own, ...extra });
       if(o.r === 'marker') inst.parts.push({ o, kind:'marker', series:null, plugin:null });      // marks under the candles
-      /* UD172 (FL57): a bubble under the candle (net buy) or over it (net sell), sized by the value, on the days its `shown`
+      /* UD185 (FL57): a bubble under the candle (net buy) or over it (net sell), sized by the value, on the days its `shown`
          output marks; or, with the Style "column", that candle's column tinted (a full-height bar on a scale of its own) */
       else if(o.r === 'bubble') inst.parts.push({ o, kind:'bubble', series:mk0(L.HistogramSeries, { priceScaleId:'bubble-col', lastValueVisible:false, priceLineVisible:false,
         priceFormat:{ type:'custom', formatter:() => '', minMove:1 } }), plugin:null });
@@ -854,12 +854,12 @@ export function initIndicators(ctx: Ctx) {
            `paletteFrom`, as a line's: an orange bar on a spike, grey otherwise; FL53: the line the user picks), the user's
            colours where set */
         const pal = paletteSource(pt.o, inst.params, inst.disp);
-        /* UD173: a fixed palette (a bar left as is, Bar N: orange above its reference line) keeps its own colours */
+        /* UD186: a fixed palette (a bar left as is, Bar N: orange above its reference line) keeps its own colours */
         /* CHK1210-A2-1: a bar inside FL34's STD band is the user's own colour faded, not a fixed pale one */
         const palColor = (i: number) => { const k = pal ? pal[i] : null; if(pt.o.bandFade && isN(k) && k >= 0 && k <= 3) return alpha(k % 2 ? (s.color2 || s.color) : s.color, op * (k >= 2 ? .4 : 1));
           return isN(k) && pt.o.palette[k] ? alpha((pt.o.paletteFixed ? null : k === 0 ? s.color : k === 1 ? s.color2 : null) || pt.o.palette[k], op) : null };
         /* EXEC-QA5-FIX (QA 2026-11-07, agent 5 F1): a day without a value is a gap (whitespace), never bridged */
-        pt.series.setData(inRange(a, (v, i) => v === null ? [{ time:T(i) }] : [{ time:T(i), value:pt.o.mirror ? -v : v,   // UD173: a Sell bar down
+        pt.series.setData(inRange(a, (v, i) => v === null ? [{ time:T(i) }] : [{ time:T(i), value:pt.o.mirror ? -v : v,   // UD186: a Sell bar down
           color: palColor(i) || (pt.o.lineInk ? c1 : states ? (i && a[i - 1] !== null ? alpha(STATE_COLORS[v >= a[i - 1] ? (V[i] >= V[i - 1] ? 0 : 2) : (V[i] >= V[i - 1] ? 3 : 1)], op) : c1)
                : rising ? (i && a[i - 1] !== null && v < a[i - 1] ? c2 : c1) : (v >= 0 ? c1 : c2)) }]));
         pt.series.applyOptions({ visible:vis });
@@ -893,7 +893,7 @@ export function initIndicators(ctx: Ctx) {
            runs on over a bar without a value, as TradingView draws it (Alpha Price Action's levels while no Candle A or
            B is found, Alpha KAMA's first bars); every other line keeps the gap */
         const gap = (i: number) => pt.o.join ? [] : [{ time:T(i) }];
-        const mv = (v: number) => cv(pt.o.mirror ? -v : v);   // UD173: a Sell reference line beside its bars, down
+        const mv = (v: number) => cv(pt.o.mirror ? -v : v);   // UD186: a Sell reference line beside its bars, down
         pt.series.setData(gapped(inRange(a, (v, i) => v === null ? gap(i) : [breaks.has(i + 1) ? { time:T(i), value:mv(v), color:GAP } : { time:T(i), value:mv(v), ...tint(i) }])))   // a gap, not a bridge (agent 5 F1);
         pt.series.applyOptions({ visible:vis, color:c1, lineWidth:s.width + hw, lineStyle:ls });
       }
@@ -1502,7 +1502,7 @@ export function initIndicators(ctx: Ctx) {
     const live = needsRecompute => { if(!needsRecompute) return refresh(inst); if(check()) recompute(inst) };
     const row = (label, ctl, hint?, cls = '') => { const l = document.createElement('label'); l.className = 'idlg-row' + cls; const s = document.createElement('span'); s.textContent = label; if(hint) s.title = hint; l.append(s, ctl); return l };
     const numInput = (f, store_, recomputes, isInt) => {
-      /* UD172 (the user 2026-12-10, FL57's "Minimum net lots": "harusnya ada 100.000 decimals right?"): a Flow indicator's
+      /* UD185 (the user 2026-12-10, FL57's "Minimum net lots": "harusnya ada 100.000 decimals right?"): a Flow indicator's
          number reads with its thousands grouped (100,000, the Terminal's en-US numbers), so a text field that drops the
          commas when it reads; the fixture's dialogs keep the number field (1:1 check) */
       const txt = !!def.flow, grouped = (v: any) => Number.isFinite(+v) ? numberFormat('en-US', { maximumFractionDigits:6 }).format(+v) : String(v ?? '');
@@ -1558,7 +1558,7 @@ export function initIndicators(ctx: Ctx) {
     }
     const sel = (options, value, onChange, fmt: (v: any) => string = String) => { const s = document.createElement('select'); s.className = 'idlg-in sm'; options.forEach(o => s.add(new Option(fmt(o), String(o), false, String(value) === String(o)))); s.onchange = () => onChange(s.value); return s };
     const checkbox = (on, onChange, label) => { const c = document.createElement('input'); c.type = 'checkbox'; c.className = 'idlg-cb'; c.checked = on; c.setAttribute('aria-label', label); c.onchange = () => onChange(c.checked); return c };
-    /* UD172 (the user 2026-12-10: "Back to default classification taruh saja di sebelah tulisan Institutional brokers, ada
+    /* UD185 (the user 2026-12-10: "Back to default classification taruh saja di sebelah tulisan Institutional brokers, ada
        pills bisa di toggle?"; "B"; "Opsi 2 bangun di branch"): a broker list whose default is a classification (FL34's
        institutional and retail lists, FL56's, FL57's) has a Default switch beside its name, the switch of Auto-pick. On:
        the list is the classification (its token). Off: the user's own list, kept in `<key>_own` while the switch is on, so
@@ -1597,7 +1597,7 @@ export function initIndicators(ctx: Ctx) {
         summary:s => {
           /* a default given as a rule (a classification, the largest net buyers) is named as such (audit I8) */
           const tok = typeof store_[f.key] === 'string' && f.tokenLabel ? f.tokenLabel(store_[f.key]) : '';
-          /* UD172: beside a Default switch the classification is said by the switch: the count is enough (it fits the row) */
+          /* UD185: beside a Default switch the classification is said by the switch: the count is enough (it fits the row) */
           if(tok && picked) return s.size ? `${s.size} brokers` : 'Not loaded';
           if(picked) return s.size === 0 ? 'None' : s.size <= 3 ? [...s].sort().join(', ') : `${s.size} brokers`;
           if(tok) return s.size ? `${tok} (${s.size})` : `${tok} (not loaded)`;
@@ -1685,7 +1685,7 @@ export function initIndicators(ctx: Ctx) {
         box.append(inp, pick);
         return row(f.label, box, f.hint);
       }
-      /* UD172 (the user 2026-12-10, "Opsi 2"): every list a reset button served has its own Default switch, so no button */
+      /* UD185 (the user 2026-12-10, "Opsi 2"): every list a reset button served has its own Default switch, so no button */
       if(f.kind === 'button' && def.flow && f.reset?.length && f.reset.every(k => def.inputs.some(x => x.key === k && classDefault(x)))) return null;
       if(f.kind === 'button') {
         const b = document.createElement('button'); b.type = 'button'; b.className = 'idlg-btn'; b.textContent = f.label;

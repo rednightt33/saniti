@@ -1,4 +1,4 @@
-/* UD172 (the user 2026-12-09/10, EXEC.md register): the right panel's section "Institutional vs Retail" and its window.
+/* UD185 (the user 2026-12-09/10, EXEC.md register): the right panel's section "Institutional vs Retail" and its window.
    - "Untuk panel yang kanan bisa buat rolling saja spt F6 dan SS terlampir": FL34 (institutional-heavy net minus
      retail-heavy net over the buy value of every broker, rolling) as a histogram, green above 0 and red below.
    - "yang di show sama seperti broker inventory jadi semakin zoom out maka akan semakin lebar": the bars are the candles in

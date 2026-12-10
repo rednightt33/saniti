@@ -228,7 +228,7 @@ describe('Broker Inventory and the classification lists', () => {
     const bare = ctx([r(D[0], 'II', 100, 40, 1, 1)], D);
     expect(computeFlow('FL34', bare, { window:1, inst:'class:Institutional-heavy', retail:'class:Retail-heavy' }).value[0]).toBeNull();
   });
-  /* UD172 (the user 2026-12-10, R8 on FL34, answer "B"): the band is the mean ± 1 standard deviation of the n values before
+  /* UD185 (the user 2026-12-10, R8 on FL34, answer "B"): the band is the mean ± 1 standard deviation of the n values before
      each day, never the day itself or a later one; the bar's colour index says where the value is */
   it('FL34 band: mean ± 1 sd of the n earlier values, the day itself excluded', () => {
     const x = [1, 3, 5, -7, 9, null, 2, 4, 6, 8];

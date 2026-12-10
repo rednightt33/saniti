@@ -1,4 +1,4 @@
-// UD173 (the user 2026-12-10): the reference line of the listed Flow indicators (data/refLine.ts), against values by hand:
+// UD186 (the user 2026-12-10): the reference line of the listed Flow indicators (data/refLine.ts), against values by hand:
 // the Average of the last n values and the rolling Percentile, each reading the candle and the ones before it only.
 import { describe, expect, it } from 'vitest';
 import { CONTRAST, addRefLines, aboveLine, mixPalettes, percentileOfLast, refOf, refOutputs } from '../../src/data/refLine';
@@ -48,8 +48,8 @@ describe('reference line', () => {
   });
 });
 
-/* CHK1210-A4-9 (check round 2026-12-10): the user's table of 2026-12-10 (UD173) and how its outputs are drawn */
-describe('the 28 indicators of UD173', () => {
+/* CHK1210-A4-9 (check round 2026-12-10): the user's table of 2026-12-10 (UD186) and how its outputs are drawn */
+describe('the 28 indicators of UD186', () => {
   const BAR_Y = ['FL07', 'FL04', 'FL01', 'FL02', 'FL03', 'FL06', 'FL08', 'FL32', 'FL40', 'FL13', 'FL15', 'FL16', 'FL38', 'FL24', 'FL48', 'FL37', 'FL47', 'FL46'];
   const BAR_N = ['FL33', 'FL10', 'FL14', 'FL25', 'FL11', 'FL21', 'FL41', 'FL22', 'FL28', 'FL34'];
   const by = Object.fromEntries(FLOW_REG.indicators.map(r => [r.id, r as any]));

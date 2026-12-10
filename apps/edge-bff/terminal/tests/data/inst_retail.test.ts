@@ -1,4 +1,4 @@
-// UD172 (the user 2026-12-10): the sums the Institutional vs Retail window draws beside FL34 (app/instRetail.ts): a group's
+// UD185 (the user 2026-12-10): the sums the Institutional vs Retail window draws beside FL34 (app/instRetail.ts): a group's
 // net per candle and each broker's net over a period, on an investor and a board choice, from the same broker rows FL34 reads.
 import { describe, expect, it } from 'vitest';
 import { flowRows } from '../../src/calc/flow';

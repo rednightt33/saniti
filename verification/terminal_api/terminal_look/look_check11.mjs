@@ -150,7 +150,7 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
     check('fd window row', r.fdWin.oneLine && Math.abs(r.fdWin.right) <= 1, r.fdWin);
     r.fdWin.head = await ink(p, '.fw .pw-fdt thead tr');
     if (r.fdWin.head) check('fd window table header', Math.abs(r.fdWin.head.above - r.fdWin.head.below) <= 1, r.fdWin.head);
-    // UD172: Institutional vs Retail: the section's control row (window, display) is one line and its heading's text sits in
+    // UD185: Institutional vs Retail: the section's control row (window, display) is one line and its heading's text sits in
     // the middle of its band; its window's control row is one line with its Board choice at the right
     const irSec = p.locator('.st[data-sec="ir"]'); await irSec.scrollIntoViewIfNeeded(); await p.waitForTimeout(200);
     // each control row named by its label (the user 2026-12-10: "ini filter mesti di tambah label"), each row one line
@@ -767,7 +767,7 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['s
   }
   await ctx.close();
 }
-/* UD173 (the user 2026-12-10, the table of 28 Flow indicators; AGENTS.md "EDGE Terminal look": a new switch and control
+/* UD186 (the user 2026-12-10, the table of 28 Flow indicators; AGENTS.md "EDGE Terminal look": a new switch and control
    row): a listed indicator's settings show Reference line, its fields for the choice (Average: its sessions; Percentile: its
    percentile and sessions) and the contrast switch with its knob in the middle of its track, each row one line */
 for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['phone', devices['iPhone 13']]]) {
@@ -785,7 +785,7 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
     F.names.join() === 'Reference line,Percentile,Percentile over the last (sessions),Contrast colour above the line' && F.knob !== null && Math.abs(F.knob) <= 0.5 && F.oneLine, F);
   await ctx.close();
 }
-/* UD172 (the user 2026-12-10, "Opsi 2 bangun di branch"; AGENTS.md "EDGE Terminal look": a new switch and control row):
+/* UD185 (the user 2026-12-10, "Opsi 2 bangun di branch"; AGENTS.md "EDGE Terminal look": a new switch and control row):
    FL34's settings: each classification list has the Default switch beside its name (role switch, 30 x 17 track, 13 px
    knob in its middle), the row one line, its list button inside the dialog; no reset button any more */
 for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['phone', devices['iPhone 13']]]) {

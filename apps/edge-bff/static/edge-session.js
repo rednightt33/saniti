@@ -1,4 +1,4 @@
-/* generated from apps/edge-bff/shared/edge-session.ts sha256=7a78b2c47d29314388466eab762240e3e71936f3b9fde34d0f0b6b5f84c0604f by shared/build-shell.mjs; do not edit */
+/* generated from apps/edge-bff/shared/edge-session.ts sha256=45482cdfb73172b5562dd0b79611297aaae0439c9358c6ab2cdad99375c7b593 by shared/build-shell.mjs; do not edit */
 var EdgeSession = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -115,7 +115,7 @@ var EdgeSession = (() => {
     { key: "ml.broker.", match: "prefix", area: "local", kind: "browser", where: "Terminal", what: "right panel width, fold, sections and order" },
     { key: "ml.acc.top", match: "exact", area: "local", kind: "browser", where: "Terminal", what: "top brokers shown" },
     { key: "ml.fd.", match: "prefix", area: "local", kind: "browser", where: "Terminal", what: "Foreign x Domestic top count and readout" },
-    { key: "ml.ir.", match: "prefix", area: "local", kind: "browser", where: "Terminal", what: "Institutional vs Retail window, display and its window period, investor, board and open state (UD172)" },
+    { key: "ml.ir.", match: "prefix", area: "local", kind: "browser", where: "Terminal", what: "Institutional vs Retail window, display and its window period, investor, board and open state (UD185)" },
     { key: "ml.win.", match: "prefix", area: "local", kind: "browser", where: "Terminal", what: "floating window places and which are open" },
     { key: "ml.winst.", match: "prefix", area: "local", kind: "browser", where: "Terminal", what: "floating broker window sort and view" },
     { key: "terminal-files", match: "exact", area: "idb", kind: "user", cache: true, where: "Terminal, Backtest, Screener", what: "downloaded data files and the Screener's last result" },
