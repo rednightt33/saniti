@@ -826,10 +826,10 @@ class ScopeChanged(Exception):
         self.scope = scope
 
 
-def reload_time(text: str) -> tuple[int, int]:
+def reload_time(text: str, name: str = "IDX_RELOAD_AT") -> tuple[int, int]:
     match = re.fullmatch(r"(\d{1,2}):(\d{2})", text.strip())
     if match is None or int(match[1]) > 23 or int(match[2]) > 59:
-        raise ValueError(f"IDX_RELOAD_AT must be HH:MM (Jakarta), got {text!r}.")
+        raise ValueError(f"{name} must be HH:MM (Jakarta), got {text!r}.")
     return int(match[1]), int(match[2])
 
 
@@ -928,6 +928,183 @@ async def compare(client, ticker: str, day: str, tf: str) -> dict[str, Any]:
     return {"ticker": name, "timeframe": tf, "session_date": day, **compare_bars(redis_bars, pg)}
 
 
+# The daily check (tahap 1, 1.6: "candle tutup di Redis dibandingkan dengan price_stock_idx_intraday dan
+# Price_Stock_Indonesia_IDX; selisih dilaporkan ke Telegram"). One read per timeframe for the whole scope: the intraday
+# rows through the primary key (ticker, timeframe, bar_time) with the scope's tickers (5m of 2026-12-10: 906 index
+# searches, 4,184 buffers, 414 ms), the daily rows through the date index (898 rows, 0.4 ms).
+CHECK_SOURCE = "IDX_Redis_Check"
+CHECK_KINDS = ("differing", "missing_in_redis", "missing_in_postgres", "not_closed")
+CHECK_ITEMS = 25
+CHECK_TOTALS = ("tickers", "postgres_bars", "redis_closed", "matching", *CHECK_KINDS)
+SESSION_INTRADAY_SQL = (
+    "SELECT ticker, extract(epoch FROM bar_time)::bigint, open, high, low, close, volume "
+    "FROM public.price_stock_idx_intraday "
+    "WHERE timeframe = %s AND ticker = ANY(%s) AND bar_time >= %s AND bar_time < %s")
+SESSION_DAILY_SQL = (
+    'SELECT ticker, extract(epoch FROM source_bar_time)::bigint, open, high, low, close, volume '
+    'FROM public."Price_Stock_Indonesia_IDX" WHERE date = %s AND ticker = ANY(%s)')
+
+
+def session_window(session: Date) -> tuple[int, int]:
+    start = int(datetime(session.year, session.month, session.day, tzinfo=JAKARTA).timestamp())
+    return start, start + 86399
+
+
+def scope_tickers(scope: Scope, tf: str) -> list[str]:
+    return sorted(s.ticker for s in (scope.daily if tf == "D" else scope.intraday))
+
+
+async def redis_session_bars(client, tf: str, tickers: list[str], session: Date,
+                             chunk: int = 200) -> dict[str, dict[int, dict[str, str]]]:
+    """Every bar of a session in Redis for the tickers, read through the bar index (never SCAN), in pipelines."""
+    start, end = session_window(session)
+    found: dict[str, dict[int, dict[str, str]]] = {}
+    for first in range(0, len(tickers), chunk):
+        names = tickers[first:first + chunk]
+        pipe = client.pipeline(transaction=False)
+        for name in names:
+            pipe.zrangebyscore(index_key(tf, name), start, end)
+        wanted = [(name, int(member)) for name, members in zip(names, await pipe.execute()) for member in members]
+        if not wanted:
+            continue
+        pipe = client.pipeline(transaction=False)
+        for name, bar in wanted:
+            pipe.hgetall(bar_key(tf, name, bar))
+        for (name, bar), row in zip(wanted, await pipe.execute()):
+            if row:
+                found.setdefault(name, {})[bar] = row
+    return found
+
+
+def postgres_session_bars(connection, tf: str, tickers: list[str],
+                          session: Date) -> dict[str, dict[int, dict[str, Any]]]:
+    if tf == "D":
+        rows = connection.execute(SESSION_DAILY_SQL, (session, tickers)).fetchall()
+    else:
+        start, end = session_window(session)
+        rows = connection.execute(SESSION_INTRADAY_SQL, (
+            tf, tickers, datetime.fromtimestamp(start, JAKARTA), datetime.fromtimestamp(end + 1, JAKARTA))).fetchall()
+    found: dict[str, dict[int, dict[str, Any]]] = {}
+    for ticker, bar, *values in rows:
+        if bar is not None:
+            found.setdefault(str(ticker), {})[int(bar)] = dict(zip(COMPARE_FIELDS, values))
+    return found
+
+
+def check_report(session: Date, tickers_of: dict[str, list[str]],
+                 redis_by_tf: dict[str, dict[str, dict[int, dict[str, str]]]],
+                 pg_by_tf: dict[str, dict[str, dict[int, dict[str, Any]]]]) -> dict[str, Any]:
+    """The check's report: totals per timeframe and the (ticker, timeframe, kind) items with a count and the first bar
+    (HH:MM WIB), at most CHECK_ITEMS of them, largest counts first. Only closed Redis bars are compared (compare_bars)."""
+    timeframes: dict[str, dict[str, int]] = {}
+    items: list[dict[str, Any]] = []
+    for tf in TIMEFRAMES:
+        totals = dict.fromkeys(CHECK_TOTALS, 0)
+        totals["tickers"] = len(tickers_of[tf])
+        for name in tickers_of[tf]:
+            result = compare_bars(redis_by_tf[tf].get(name, {}), pg_by_tf[tf].get(name, {}))
+            totals["postgres_bars"] += result["postgres_bars"]
+            totals["redis_closed"] += result["redis_closed"]
+            totals["matching"] += result["matching"]
+            found = {"differing": [d["bar_open_wib"] for d in result["differing"]],
+                     "missing_in_redis": result["missing_in_redis"],
+                     "missing_in_postgres": result["missing_in_postgres"], "not_closed": result["redis_not_closed"]}
+            for kind in CHECK_KINDS:
+                totals[kind] += len(found[kind])
+                if found[kind]:
+                    items.append({"ticker": name, "tf": tf, "kind": kind, "count": len(found[kind]),
+                                  "first": min(found[kind])})
+        timeframes[tf] = totals
+    items.sort(key=lambda item: (-item["count"], TIMEFRAMES.index(item["tf"]), item["ticker"], item["kind"]))
+    return {"session_date": session.isoformat(), "run_time": datetime.now(JAKARTA).strftime("%Y-%m-%d %H:%M"),
+            "error": None, "timeframes": timeframes, "items": items[:CHECK_ITEMS],
+            "more_items": max(0, len(items) - CHECK_ITEMS)}
+
+
+def check_problems(report: dict[str, Any]) -> int:
+    if report["error"] is not None:
+        return 1
+    return sum(totals[kind] for totals in report["timeframes"].values() for kind in CHECK_KINDS)
+
+
+async def daily_check(client, scope: Scope, session: Date) -> dict[str, Any] | None:
+    """The session's report, or None when Postgres holds no daily candle of that date (a weekend or a holiday)."""
+    import psycopg
+
+    tickers_of = {tf: scope_tickers(scope, tf) for tf in TIMEFRAMES}
+
+    def read_postgres() -> dict[str, dict[str, dict[int, dict[str, Any]]]] | None:
+        with psycopg.connect(required_env("DATABASE_URL"), connect_timeout=8, options=READ_ONLY) as connection:
+            daily = postgres_session_bars(connection, "D", tickers_of["D"], session)
+            if not daily:
+                return None
+            return {"D": daily, **{tf: postgres_session_bars(connection, tf, tickers_of[tf], session)
+                                   for tf in TIMEFRAMES if tf != "D"}}
+
+    pg_by_tf = await asyncio.to_thread(read_postgres)
+    if pg_by_tf is None:
+        return None
+    redis_by_tf = {tf: await redis_session_bars(client, tf, tickers_of[tf], session) for tf in TIMEFRAMES}
+    return check_report(session, tickers_of, redis_by_tf, pg_by_tf)
+
+
+def check_execution_id(session: Date, manual_at: datetime | None = None) -> str:
+    if manual_at is None:
+        return f"idx-redis-check-{session.isoformat()}"
+    return f"idx-redis-check-manual-{session.isoformat()}-{manual_at.strftime('%H%M')}"
+
+
+def send_check(execution_id: str, report: dict[str, Any]) -> bool:
+    """The report to telegram-monitor (source IDX_Redis_Check). Three tries; the URL and the secret are never printed."""
+    import urllib.request
+
+    url = os.environ.get("TELEGRAM_NOTIFY_URL", "").strip()
+    secret = os.environ.get("TELEGRAM_NOTIFY_SECRET", "").strip()
+    if not url or not secret:
+        LOG.warning("check_report_not_sent reason=not_configured")
+        return False
+    body = json.dumps({"source_table": CHECK_SOURCE, "execution_id": execution_id, "details": report}).encode()
+    for attempt in range(1, 4):
+        try:
+            request = urllib.request.Request(url, data=body, method="POST",
+                                             headers={"Content-Type": "application/json", "X-Notify-Secret": secret})
+            with urllib.request.urlopen(request, timeout=20) as response:
+                LOG.info("check_report_sent status=%s attempt=%d",
+                         json.loads(response.read() or b"{}").get("status"), attempt)
+                return True
+        except Exception as exc:  # noqa: BLE001 - the URL and the secret are never printed
+            LOG.warning("check_report_failed attempt=%d error=%s", attempt, type(exc).__name__)
+            time.sleep(2 ** attempt)
+    return False
+
+
+def check_summary(report: dict[str, Any]) -> str:
+    return " ".join(f"{tf}={t['matching']}/{t['postgres_bars']}" + "".join(
+        f",{kind}={t[kind]}" for kind in CHECK_KINDS if t[kind]) for tf, t in report["timeframes"].items())
+
+
+async def check_loop(client, scope: Scope, at: tuple[int, int]) -> None:
+    """Every day at IDX_CHECK_AT (Jakarta), after the crons (17:00, 17:30) and the publisher (19:00, 19:30): the session's
+    check, logged; Telegram only when something differs or the check itself failed."""
+    while True:
+        await asyncio.sleep(seconds_to_next(datetime.now(JAKARTA), at) + 1)
+        session = datetime.now(JAKARTA).date()
+        try:
+            report = await daily_check(client, scope, session)
+        except Exception as exc:  # noqa: BLE001 - a failed check is reported, the feeds go on
+            LOG.warning("check_failed session=%s error=%s", session, type(exc).__name__)
+            report = {"session_date": session.isoformat(), "run_time": datetime.now(JAKARTA).strftime("%Y-%m-%d %H:%M"),
+                      "error": type(exc).__name__, "timeframes": {}, "items": [], "more_items": 0}
+        if report is None:
+            LOG.info("check_skipped session=%s reason=no_daily_candles", session)
+            continue
+        problems = check_problems(report)
+        LOG.info("check_done session=%s problems=%d %s", session, problems,
+                 check_summary(report) if report["error"] is None else f"error={report['error']}")
+        if problems:
+            await asyncio.to_thread(send_check, check_execution_id(session), report)
+
+
 async def run_feeds(url: str) -> None:
     from redis.asyncio import Redis
     from redis.exceptions import RedisError
@@ -937,6 +1114,7 @@ async def run_feeds(url: str) -> None:
     max_sockets = positive_env("TV_MAX_SOCKETS", 60)
     stagger_s = positive_env("TV_STAGGER_MS", 500) / 1000
     reload_at = reload_time(os.getenv("IDX_RELOAD_AT", "08:30"))
+    check_at = reload_time(os.getenv("IDX_CHECK_AT", "20:30"), "IDX_CHECK_AT")
     reader = reader_account()
     scope = await asyncio.to_thread(load_scope)
     state, stats = State(), Stats()
@@ -968,6 +1146,7 @@ async def run_feeds(url: str) -> None:
                     group.create_task(heartbeat(client, stats, RedisError, reader))
                     group.create_task(reaper(ended))
                     group.create_task(reload_scope(scope, reload_at))
+                    group.create_task(check_loop(client, scope, check_at))
             except* ScopeChanged as changed:
                 scope = changed.exceptions[0].scope
                 LOG.info("scope_changed daily=%d intraday=%d", len(scope.daily), len(scope.intraday))
@@ -991,6 +1170,18 @@ async def run(args) -> None:
     from redis.asyncio import Redis
 
     url = required_env("REDIS_URL")
+    if args.daily_check:
+        session = Date.fromisoformat(args.date) if args.date else datetime.now(JAKARTA).date()
+        scope = await asyncio.to_thread(load_scope)
+        async with Redis.from_url(url, decode_responses=True, socket_timeout=5, socket_connect_timeout=5) as client:
+            report = await daily_check(client, scope, session)
+        if report is None:
+            raise ValueError(f"No daily candle of {session} in Price_Stock_Indonesia_IDX: nothing to check.")
+        print(json.dumps(report, ensure_ascii=False))
+        if args.send and not await asyncio.to_thread(
+                send_check, check_execution_id(session, datetime.now(JAKARTA)), report):
+            raise ValueError("The report was not sent to telegram-monitor (see the log line above).")
+        return
     if args.check_redis or args.compare:
         if args.tf not in TIMEFRAMES:
             raise ValueError(f"--tf must be one of {', '.join(TIMEFRAMES)}.")
@@ -1011,8 +1202,13 @@ def main() -> None:
     mode.add_argument("--verify-universe", action="store_true", help="Read the scope from Postgres and print its counts.")
     mode.add_argument("--check-redis", metavar="TICKER", help="Read back the two newest bars of a ticker in Redis.")
     mode.add_argument("--compare", metavar="TICKER", help="Compare a session's closed Redis bars with the crons' rows.")
+    mode.add_argument("--daily-check", action="store_true",
+                      help="The daily check of a session for the whole scope (every timeframe); prints the report.")
+    parser.add_argument("--send", action="store_true",
+                        help="With --daily-check: also send the report to telegram-monitor, clean or not.")
     parser.add_argument("--tf", default="15m", help="Timeframe for --check-redis and --compare (5m, 15m, 1h, 4h, D).")
-    parser.add_argument("--date", metavar="YYYY-MM-DD", help="Session for --compare (default: today in Jakarta).")
+    parser.add_argument("--date", metavar="YYYY-MM-DD",
+                        help="Session for --compare and --daily-check (default: today in Jakarta).")
     args = parser.parse_args()
     try:
         asyncio.run(run(args))

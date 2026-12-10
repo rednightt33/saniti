@@ -86,6 +86,8 @@ prefix and another channel are refused (`NoPermissionError`).
 | `TV_STAGGER_MS` | `500`, the pause between the sockets' first connections |
 | `REDIS_CANDLE_TTL_S` | `172800` (2 days, the user 2026-12-10) |
 | `IDX_RELOAD_AT` | `08:30` (Jakarta), the daily universe reload |
+| `IDX_CHECK_AT` | `20:30` (Jakarta), the daily check of Redis against the database (below) |
+| `TELEGRAM_NOTIFY_URL`, `TELEGRAM_NOTIFY_SECRET` | references to telegram-monitor's `/notify` URL and its secret (secret; Railway only) |
 | `REDIS_READER_USER`, `REDIS_READER_PASSWORD` | the sites' read-only user (secret; Railway only) |
 
 ## Checks
@@ -99,6 +101,31 @@ python idx_redis_worker.py --compare BBCA --tf 1h [--date 2026-12-10]   # closed
 `--compare` (after the crons have written the session: `idx-intraday-cron` 17:30 WIB for 5m/15m/1h/4h, `idx-price-cron`
 for D) reports the bars missing on either side, the Redis bars not closed, and every bar whose open, high, low, close or
 volume differs (relative 1e-9).
+
+## The daily check (plan 1.6, the user 2026-12-10)
+
+Every day at `IDX_CHECK_AT` (20:30 WIB: after `idx-intraday-cron` 17:30, `idx-price-cron` 17:00 and the publisher's
+19:00 run, before Redis's two days run out) the worker compares the session's closed Redis bars of the whole scope with
+the database: `price_stock_idx_intraday` for 5m, 15m, 1h and 4h (one indexed read per timeframe, 414 ms for 5m on
+2026-12-10 by EXPLAIN ANALYZE) and `Price_Stock_Indonesia_IDX` for D (keyed by `source_bar_time`, 0.35 ms). Per
+timeframe it counts the tickers, the database's bars, the closed Redis bars, those that match, and four kinds of
+difference: `differing` (open, high, low, close or volume, relative 1e-9), `missing_in_redis`, `missing_in_postgres`,
+`not_closed`; the 25 largest items (ticker and timeframe) go with it. A day without daily rows (a weekend, a holiday) is
+skipped (`check_skipped`).
+
+- A session with a difference, or a check that failed, goes to Telegram through telegram-monitor (source
+  `IDX_Redis_Check`, execution id `idx-redis-check-YYYY-MM-DD`, a manual run `idx-redis-check-manual-YYYY-MM-DD-HHMM`;
+  telegram-monitor's README). A clean session sends
+  nothing; the log has `check_done` with the totals.
+- Redis is only read and the database only read (read-only transactions); nothing is repaired. A difference is looked
+  at with `--compare` and recorded in ERRORS_AND_SOLUTIONS.md.
+
+```bash
+python idx_redis_worker.py --daily-check [--date 2026-12-10]          # the report as JSON (nothing sent)
+python idx_redis_worker.py --daily-check --date 2026-12-10 --send     # and to Telegram, clean or not (manual id)
+```
+
+Logs: `check_done` (totals per timeframe, problems), `check_skipped`, `check_failed`.
 
 Logs: `ready` (scope, series, sockets, bars restored, reader on/off), `universe_skipped`, `bar_dropped`, `socket_retry`
 (reconnect with backoff 2-60 s), `sweep_failed`, `heartbeat_failed`, `stats` (once a minute), `scope_unchanged`,

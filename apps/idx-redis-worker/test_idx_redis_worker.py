@@ -4,6 +4,7 @@ and 4h sums, closing by next bar and by clock, read-back after a restart, failed
 import ast
 import asyncio
 import json
+import sys
 from datetime import datetime
 from pathlib import Path
 
@@ -392,6 +393,10 @@ class FakeRedis:
             return self.data.get(args[0], [])
         if name == "hmget":
             return self.data.get(args[0], [None] * len(args[1]))
+        if name == "zrangebyscore":
+            return [m for m in self.data.get(args[0], []) if args[1] <= int(m) <= args[2]]
+        if name == "hgetall":
+            return self.data.get(args[0], {})
         return None
 
 
@@ -462,6 +467,120 @@ def test_compare_bars_reports_matches_gaps_and_differences():
     assert out["differing"][0]["close"] == ["1.6", "1.5"]
     assert len(out["redis_not_closed"]) == 1 and len(out["missing_in_redis"]) == 1
     assert out["missing_in_postgres"] == []
+
+
+def redis_bar(o, h, l, c, v, status="closed"):
+    return {"open": str(o), "high": str(h), "low": str(l), "close": str(c), "volume": str(v), "status": status}
+
+
+def test_the_daily_check_reads_redis_through_the_bar_index_in_pipelines():
+    day = datetime(2026, 12, 10).date()
+    client = FakeRedis({
+        "idx:bars:15m:BBCA": [str(at(9)), str(at(9, 15)), str(at(9) - 86400)],   # the day before is not read
+        "idx:ohlcv:15m:BBCA:" + str(at(9)): redis_bar(1, 2, 0.5, 1.5, 10),
+        "idx:ohlcv:15m:BBCA:" + str(at(9, 15)): redis_bar(1, 2, 0.5, 1.5, 10, "live"),
+    })
+    found = asyncio.run(w.redis_session_bars(client, "15m", ["BBCA", "BBRI"], day, chunk=1))
+    assert set(found) == {"BBCA"} and sorted(found["BBCA"]) == [at(9), at(9, 15)]
+    assert all(transaction is False for _, transaction, _ in client.log)      # the reader account has no MULTI
+
+
+class FakeConnection:
+    def __init__(self, rows):
+        self.rows, self.calls = rows, []
+
+    def execute(self, sql, params):
+        self.calls.append((sql, params))
+        return self
+
+    def fetchall(self):
+        return self.rows
+
+
+def test_the_daily_check_reads_postgres_once_per_timeframe_for_the_scope():
+    day = datetime(2026, 12, 10).date()
+    connection = FakeConnection([("BBCA", at(9), 1, 2, 0.5, 1.5, 10), ("BBCA", None, 1, 1, 1, 1, 1)])
+    found = w.postgres_session_bars(connection, "15m", ["BBCA", "BBRI"], day)
+    (sql, params), = connection.calls
+    assert "ticker = ANY(%s)" in sql and "timeframe = %s" in sql and params[:2] == ("15m", ["BBCA", "BBRI"])
+    assert params[2].timestamp() == DAY and params[3].timestamp() == DAY + 86400
+    assert found == {"BBCA": {at(9): dict(open=1, high=2, low=0.5, close=1.5, volume=10)}}   # a row without a bar time
+    connection = FakeConnection([])
+    w.postgres_session_bars(connection, "D", ["BBCA"], day)
+    assert '"Price_Stock_Indonesia_IDX" WHERE date = %s' in connection.calls[0][0]
+    assert connection.calls[0][1] == (day, ["BBCA"])
+
+
+def test_the_daily_check_report_counts_every_kind_per_timeframe():
+    day = datetime(2026, 12, 10).date()
+    tickers = {tf: ["BBCA", "BBRI"] for tf in w.TIMEFRAMES}
+    tickers["D"] = ["BBCA", "BBRI", "LQ45"]
+    redis = {tf: {} for tf in w.TIMEFRAMES}
+    pg = {tf: {} for tf in w.TIMEFRAMES}
+    same = dict(open=1, high=2, low=0.5, close=1.5, volume=10)
+    redis["D"] = {"BBCA": {at(9): redis_bar(1, 2, 0.5, 1.5, 10)}, "BBRI": {at(9): redis_bar(1, 2, 0.5, 1.6, 10)}}
+    pg["D"] = {"BBCA": {at(9): same}, "BBRI": {at(9): same}, "LQ45": {at(9): same}}
+    redis["15m"] = {"BBCA": {at(9): redis_bar(1, 2, 0.5, 1.5, 10), at(9, 15): redis_bar(1, 2, 0.5, 1.5, 10, "live"),
+                             at(9, 30): redis_bar(1, 2, 0.5, 1.5, 10)}}
+    pg["15m"] = {"BBCA": {at(9): same, at(9, 15): same}}
+    report = w.check_report(day, tickers, redis, pg)
+    assert report["session_date"] == "2026-12-10" and report["error"] is None and report["more_items"] == 0
+    d, m15 = report["timeframes"]["D"], report["timeframes"]["15m"]
+    assert (d["tickers"], d["postgres_bars"], d["matching"], d["differing"], d["missing_in_redis"]) == (3, 3, 1, 1, 1)
+    assert (m15["matching"], m15["not_closed"], m15["missing_in_postgres"]) == (1, 1, 1)
+    kinds = {(i["ticker"], i["tf"], i["kind"]): (i["count"], i["first"]) for i in report["items"]}
+    assert kinds == {("BBRI", "D", "differing"): (1, "09:00"), ("LQ45", "D", "missing_in_redis"): (1, "09:00"),
+                     ("BBCA", "15m", "not_closed"): (1, "09:15"), ("BBCA", "15m", "missing_in_postgres"): (1, "09:30")}
+    assert w.check_problems(report) == 4
+    clean = w.check_report(day, {tf: ["BBCA"] for tf in w.TIMEFRAMES},
+                           {tf: {"BBCA": {at(9): redis_bar(1, 2, 0.5, 1.5, 10)}} for tf in w.TIMEFRAMES},
+                           {tf: {"BBCA": {at(9): same}} for tf in w.TIMEFRAMES})
+    assert w.check_problems(clean) == 0 and "D=1/1" in w.check_summary(clean)
+    assert w.check_problems({**clean, "error": "OperationalError"}) == 1
+
+
+def test_the_daily_check_report_keeps_the_largest_items():
+    day = datetime(2026, 12, 10).date()
+    names = [f"T{n:03d}" for n in range(40)]
+    tickers = {tf: names for tf in w.TIMEFRAMES}
+    pg = {tf: {name: {at(9) + i * 300: dict(open=1, high=1, low=1, close=1, volume=1) for i in range(n % 7 + 1)}
+               for n, name in enumerate(names)} if tf == "5m" else {} for tf in w.TIMEFRAMES}
+    report = w.check_report(day, tickers, {tf: {} for tf in w.TIMEFRAMES}, pg)
+    assert len(report["items"]) == w.CHECK_ITEMS and report["more_items"] == 40 - w.CHECK_ITEMS
+    assert [i["count"] for i in report["items"]] == sorted((i["count"] for i in report["items"]), reverse=True)
+    assert report["timeframes"]["5m"]["missing_in_redis"] == sum(n % 7 + 1 for n in range(40))
+
+
+def test_the_report_is_the_shape_telegram_monitor_accepts():
+    """The worker's report against telegram-monitor's parser (source IDX_Redis_Check), so the two never drift apart."""
+    import importlib.util
+    pytest.importorskip("psycopg")
+    path = Path(__file__).resolve().parent.parent / "telegram-monitor" / "telegram_monitor.py"
+    spec = importlib.util.spec_from_file_location("telegram_monitor_contract", path)
+    monitor = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = monitor                         # dataclasses look their module up by name
+    spec.loader.exec_module(monitor)
+    assert monitor.REDIS_CHECK_SOURCE == w.CHECK_SOURCE
+    assert monitor.REDIS_CHECK_TIMEFRAMES == w.TIMEFRAMES and tuple(monitor.REDIS_CHECK_KINDS) == w.CHECK_KINDS
+    day = datetime(2026, 12, 10).date()
+    names = [f"T{n:03d}" for n in range(40)]
+    pg = {tf: {name: {at(9): dict(open=1, high=1, low=1, close=1, volume=1)} for name in names} for tf in w.TIMEFRAMES}
+    report = json.loads(json.dumps(w.check_report(day, {tf: names for tf in w.TIMEFRAMES},
+                                                  {tf: {} for tf in w.TIMEFRAMES}, pg)))
+    parsed = monitor.parse_redis_check(w.check_execution_id(day), report)
+    assert len(parsed.items) == w.CHECK_ITEMS and parsed.more_items == 5 * 40 - w.CHECK_ITEMS
+    manual = w.check_execution_id(day, datetime(2026, 12, 10, 21, 5, tzinfo=w.JAKARTA))
+    failed = {**report, "error": "OperationalError", "timeframes": {}, "items": [], "more_items": 0}
+    assert monitor.parse_redis_check(manual, failed).error == "OperationalError"
+
+
+def test_the_check_ids():
+    day = datetime(2026, 12, 10).date()
+    assert w.check_execution_id(day) == "idx-redis-check-2026-12-10"
+    assert w.check_execution_id(day, datetime(2026, 12, 10, 21, 5, tzinfo=w.JAKARTA)) == \
+        "idx-redis-check-manual-2026-12-10-2105"
+    with pytest.raises(ValueError, match="IDX_CHECK_AT"):
+        w.reload_time("7", "IDX_CHECK_AT")
 
 
 def test_reader_rules_read_and_listen_only():

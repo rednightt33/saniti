@@ -65,6 +65,14 @@ run. `parse_postgres_restart` accepts only fixed shapes (kind, event, mode, swit
 reason codes; never free text). The `execution_id` `pg-restart-<kind>-YYYYMMDDTHHMM-<event>` keeps it to one message per
 run and event; every report is sent, a success included.
 
+`IDX_Redis_Check` (EXEC-IDX-REDIS-PILOT plan 1.6, the user 2026-12-10) is asked by `idx-redis-worker` after its daily
+check at `IDX_CHECK_AT` (20:30 WIB): the session's closed live bars in Redis compared with the database, per timeframe
+(5m, 15m, 1h, 4h, D). Only the worker sees Redis, so the counts come in the request's `details`, and `parse_redis_check`
+accepts them only in fixed shapes (session date, run time, error class, the totals per timeframe, at most 25 items of
+ticker, timeframe, kind, count and first time; never free text). The `execution_id` `idx-redis-check-YYYY-MM-DD` keeps the
+scheduled check to one message per session, sent only for a session with a difference or a failed check; a manual run
+(`--send`) is `idx-redis-check-manual-YYYY-MM-DD-HHMM` and sends every report.
+
 `EDGE_Support` (EXEC-MU-ACCOUNTS Phase 4, the contact-support panel; the user, 2026-11-22: "Ada yang submit maka
 langsung ke admin dan telegram") is asked by edge-bff after it keeps a support message (`apps/edge-bff/app/support.py`).
 It is the one source with words a person typed, so it has its own secret: `TELEGRAM_SUPPORT_SECRET` opens this source

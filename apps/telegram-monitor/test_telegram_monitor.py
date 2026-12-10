@@ -24,6 +24,10 @@ from telegram_monitor import (
     parse_consensus_report,
     build_audit_queue_message,
     parse_audit_queue,
+    build_redis_check_message,
+    parse_redis_check,
+    REDIS_CHECK_SOURCE,
+    SUPPORTED_SOURCES,
 )
 
 
@@ -472,6 +476,72 @@ class ConsensusReportTests(unittest.TestCase):
             with self.assertRaises(ValueError, msg=(execution_id, details)):
                 parse_consensus_report(execution_id, details)
 
+
+
+class RedisCheckTests(unittest.TestCase):
+    """EXEC-IDX-REDIS-PILOT tahap 1, 1.6: idx-redis-worker's daily check of the closed Redis candles, fixed shapes only."""
+
+    RUN = "idx-redis-check-2026-12-10"
+
+    @staticmethod
+    def totals(**over):
+        return {"tickers": 908, "postgres_bars": 15000, "redis_closed": 15000, "matching": 15000, "differing": 0,
+                "missing_in_redis": 0, "missing_in_postgres": 0, "not_closed": 0, **over}
+
+    def details(self, **over):
+        frames = {tf: self.totals() for tf in ("5m", "15m", "1h", "4h", "D")}
+        frames["15m"] = self.totals(matching=14998, differing=2)
+        return {"session_date": "2026-12-10", "run_time": "2026-12-10 20:30", "error": None, "timeframes": frames,
+                "items": [{"ticker": "BBCA", "tf": "15m", "kind": "differing", "count": 2, "first": "10:15"}],
+                "more_items": 0, **over}
+
+    def test_the_source_is_open(self):
+        self.assertIn(REDIS_CHECK_SOURCE, SUPPORTED_SOURCES)
+
+    def test_report_reads_in_plain_words(self):
+        text = build_redis_check_message(parse_redis_check(self.RUN, self.details()))
+        self.assertIn("⚠️ Cek harga live (Redis) lawan database — sesi Thu 10 Dec 2026, dicek 20:30 WIB", text)
+        self.assertIn("15m: 14998 dari 15000 candle tersimpan cocok, 908 ticker; 2 beda nilai", text)
+        self.assertIn("• BBCA 15m: 2 candle beda nilai, mulai 10:15 WIB", text)
+        self.assertIn("--compare TICKER --tf 15m --date 2026-12-10", text)
+        frames = {tf: self.totals() for tf in ("5m", "15m", "1h", "4h", "D")}
+        clean = build_redis_check_message(parse_redis_check(
+            "idx-redis-check-manual-2026-12-10-2105", self.details(timeframes=frames, items=[])))
+        self.assertIn("✅ Cek harga live (Redis) lawan database (manual)", clean)
+        self.assertIn("Semua candle tutup sama dengan database.", clean)
+        failed = build_redis_check_message(parse_redis_check(
+            self.RUN, self.details(error="OperationalError", timeframes={}, items=[])))
+        self.assertIn("❌", failed)
+        self.assertIn("Pengecekan gagal: OperationalError.", failed)
+
+    def test_anything_but_the_fixed_shapes_is_refused(self):
+        item = lambda **o: [{"ticker": "BBCA", "tf": "15m", "kind": "differing", "count": 2, "first": "10:15", **o}]
+        frames = lambda **o: {**self.details()["timeframes"], **o}
+        bad = [
+            ("idx-redis-check-2026-12-11", self.details()),                 # session differs from the id
+            ("idx-redis-check-manual-2026-12-10", self.details()),          # a manual id carries its time
+            ("idx-redis-check-2026-12-10-2105", self.details()),
+            ("redis-check-2026-12-10", self.details()),
+            (self.RUN, self.details(error="OSError: password=x")),
+            (self.RUN, self.details(error="OperationalError")),               # a failed check carries no counts
+            (self.RUN, self.details(note="x")),
+            (self.RUN, self.details(run_time="tonight")),
+            (self.RUN, self.details(more_items=True)),
+            (self.RUN, self.details(timeframes=frames(**{"1d": self.totals()}))),
+            (self.RUN, self.details(timeframes={"D": self.totals()})),
+            (self.RUN, self.details(timeframes=frames(D=self.totals(matching=-1)))),
+            (self.RUN, self.details(timeframes=frames(D={**self.totals(), "note": 1}))),
+            (self.RUN, self.details(items=item(ticker="../etc"))),
+            (self.RUN, self.details(items=item(kind="deleted"))),
+            (self.RUN, self.details(items=item(tf="1d"))),
+            (self.RUN, self.details(items=item(first="24:00"))),
+            (self.RUN, self.details(items=item(note="x"))),
+            (self.RUN, self.details(items=item() * 26)),
+            (self.RUN, "report"),
+        ]
+        for execution_id, details in bad:
+            with self.assertRaises(ValueError, msg=(execution_id, details)):
+                parse_redis_check(execution_id, details)
 
 
 class AuditQueueHealthTests(unittest.TestCase):
