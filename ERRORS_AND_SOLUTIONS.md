@@ -8923,6 +8923,13 @@ in its staleness check.
   pointer test ran; moved by the line diff (+1) in the next commit. The pointer test is the last step before a commit
   that touches a cited file, after every edit.
 
+- **Recurrence 2026-12-10 (EXEC-WORKSPACE-TABS, caught on the session branch by CI, before `main`):** `a7088265` added 7
+  lines to `apps/edge-bff/app/main.py` (`SHELL_CSP`, line 164) and its targeted runs did not include the screener-worker
+  pointer test; the screener-worker job was red on `dbd276b6` (job 149404305688: `screeners.routes` cited at `:944`).
+  Moved by the file's line diff (+7: `:951`) in the next commit; the pointer test passes. The same lesson: the pointer
+  test runs before a push whenever a file SCREENER_ONBOARDING.md cites changed (`apps/screener-worker`, `node
+  --experimental-strip-types --import ../backtest-worker/loader/register.mjs --test tests/onboarding_pointers.test.ts`).
+
 ### M642 — With the workspace tabs, a Terminal tab without a ticker kept the Backtest page, a sign-in lost the address's query, and a new tab read the ticker list unasked (2026-12-10; found by the existing browser suite run with the tabs on, before any deploy; fixed in `a7088265`, on the branch, not deployed; tested by its author only)
 
 - **Symptom:** on the beta configuration (the switch off, the tabs on) three existing browser tests failed:
