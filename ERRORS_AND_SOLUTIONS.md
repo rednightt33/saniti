@@ -8923,6 +8923,20 @@ in its staleness check.
   pointer test ran; moved by the line diff (+1) in the next commit. The pointer test is the last step before a commit
   that touches a cited file, after every edit.
 
+### M640 — Institutional vs Retail window: made smaller, its broker tables are drawn outside the window over the page (2026-12-10; open: the fix waits for the user's go on the final-version HTML, UD188)
+
+- **Symptom:** the user (2026-12-10, screenshot on the beta `63dcda52`): after resizing the window, the Institutional-heavy
+  and Retail-heavy tables run below the window's frame over the chart ("I thought sudah di QA, kenapa ini masih terjadi ya?").
+- **Root cause (verified in code and in a browser):** `.fw-body` is `flex:1; min-height:0` without `overflow`, and the
+  window's content has no scrolling box of its own; CHK1210 A1-2 (the window at 640 px) was fixed by stacking the tables
+  under the chart (`f4aba6e7`), which made the content taller, so a shorter window spills it. The author's checks measured
+  the width (stacking) and the control row only, never a window shorter than its content, and the fix was not re-checked by
+  another agent (the re-check waits for the user's approval, AGENTS.md rule 8). **Class:** every floating window whose
+  content can be taller than the window (`ui/floatwin`: Institutional vs Retail, Foreign × Domestic, the other `.fw`).
+- **Solution (proposed, in the final-version HTML):** the window's body scrolls; the look check resizes each floating window
+  below its content and fails when an element of its body is drawn outside the window.
+- **Status:** OPEN (UD188).
+
 ### M639 — Terminal look check on the lab build fails two phone ink checks (the locked Flow Timeline head, the B7 pill), already on `main` before this round (2026-12-10; open: cause not traced, EXEC-INST-RETAIL Carried open parts)
 
 - **Symptom:** `TERMINAL_BUILD=<lab build> node verification/terminal_api/terminal_look/look_check11.mjs` on the phone

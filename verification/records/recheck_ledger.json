@@ -19998,7 +19998,7 @@
    "fix_commits": [
     "f4aba6e7"
    ],
-   "fix_note": "fixed as ERRORS M634 says",
+   "fix_note": "fixed as ERRORS M634 says; incomplete: a shorter window spills the stacked tables (ERRORS M640, the user 2026-12-10)",
    "runs_on": "beta",
    "author_test": "tests/data/inst_retail.test.ts; Terminal vitest 1295; look_check11 PASS (ir section rows, window row)"
   },
@@ -20987,6 +20987,29 @@
    "from": "fix",
    "fix_commits": [],
    "fix_note": "cause not traced",
+   "runs_on": "none",
+   "author_test": ""
+  },
+  {
+   "key": "errors/M640",
+   "execution": "EXEC-INST-RETAIL",
+   "area": "Terminal: jendela Institutional vs Retail",
+   "run": "",
+   "finding_id": "M640",
+   "title": "Institutional vs Retail window: resized smaller, its tables are drawn outside the window",
+   "finding": "ERRORS M640 symptom: the user (2026-12-10, screenshot on the beta 63dcda52): after resizing the window, its broker tables run below the window frame over the chart.",
+   "errors": [
+    "M640"
+   ],
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "",
+   "evidence": "ERRORS M640; the user's screenshot",
+   "open_row": "EXEC.md EXEC-MU-ACCOUNTS pending decisions UD188",
+   "status": "open",
+   "from": "fix",
+   "fix_commits": [],
+   "fix_note": "waits for the user's go on the final-version HTML (UD188)",
    "runs_on": "none",
    "author_test": ""
   }
