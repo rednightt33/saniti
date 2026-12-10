@@ -19732,6 +19732,29 @@
    "author_test": "the step moved one forward between the two sessions: the old test fails at :148, the new one passes; test_admin.py 10/10 on a local Postgres 16; test_admin_page.py browser test skipped locally (page not built)",
    "recheck_action": "Run the step-up test with the clock pinned at each side of a 30-second step (use at the end of a step, reuse in the next) and the wrong code against every step of the server's window; look for another test that reads mfa.step_now() twice and expects one step (test_admin_identity.py, test_admin_page.py, test_beta_live_site.py).",
    "evidence": "1df06cbb; ERRORS M587"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-MULTI-TIMEFRAME",
+   "fix_commits": [
+    "2333be61"
+   ],
+   "runs_on": "branch",
+   "key": "feature/multi-timeframe-pages",
+   "status": "to_check",
+   "from": "feature",
+   "area": "Fitur: Backtest dan Screener intraday (EXEC-MULTI-TIMEFRAME)",
+   "finding_id": "MULTI-TIMEFRAME-F4",
+   "title": "The Screener and Backtest pages offer only the timeframes the principal's worker accepts (F4)",
+   "finding": "Check (EXEC-MULTI-TIMEFRAME F4; go 2026-12-07 \"A - jalankan\"): (1) F4a, the catalogs: GET the Screener catalog and the Backtest catalog as the admin and as a paid account on the beta and on the live site; catalog.timeframes holds only the timeframes the worker's allow accepts from that principal (allow_of(...)['timeframe']: '*' or a list of ids), a lab timeframe kept for the admin carries release 'lab', the live site never lists a lab timeframe (not even to the admin's '*'), a Backtest catalog read with no principal lists none, and the Screener's shared catalog copy is never served to a principal with a different timeframe list; (2) nothing changes for a principal without an intraday timeframe (every plan today).",
+   "errors": [],
+   "fix_note": "2333be61: edge-bff app/catalog.py timeframes_kept, app/rights.py catalog_for (Backtest), app/screener.py catalog_for and items_of (Screener, cache key); tests/test_3f_tab_catalogs.py; access_tiers CONTRACT.md",
+   "author_test": "edge-bff test_3f_tab_catalogs, test_releases, test_preview_stage, test_examples 83 passed (no browser), by its author",
+   "recheck_action": "",
+   "evidence": "EXEC.md EXEC-MULTI-TIMEFRAME \"F4a\""
   }
  ]
 }

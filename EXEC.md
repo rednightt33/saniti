@@ -20072,6 +20072,19 @@ deploy ditanyakan terpisah dengan konteks (F6).
     Screener dan Backtest bersih; edge-bff `test_allow.py` dan `test_plan_catalog.py` (Postgres lokal) 31, ditambah
     221 tes terkait (tanpa 2 tes browser: Chromium tidak ada di `/usr/bin` sandbox).
   - Diuji oleh penulisnya saja (ledger RECHECK `feature/multi-timeframe-plan-limit`, `to_check`).
+- `main` digabung ke cabang 2026-12-10 (`4367737a`): migrasi kapabilitas timeframe menjadi `20261207_051`, keputusan
+  UD147-UD155 menjadi UD172-UD180 (catatan "Nomor keputusan diganti"); tripwire inti dan worker Backtest dicatat ulang
+  (hanya komentar yang berubah).
+- F4a (2026-12-10, branch `2333be61`): katalog Screener dan Backtest hanya mendaftar timeframe yang diterima worker dari
+  akun itu. `app/catalog.py timeframes_kept`: entri `catalog.timeframes` disimpan hanya bila allow worker-nya memuat
+  timeframe itu (`'*'` atau daftar id, `allow_of`); entri yang ditahan membawa tahapnya sebagai `release`.
+  `rights.catalog_for` (Backtest) dan `screener.catalog_for` memakainya; salinan katalog bersama Screener memakai daftar
+  tersaring di kuncinya. `releases.json` tidak mendaftar timeframe: yang tidak terdaftar adalah lab, dan entri eksplisit
+  akan menggagalkan `test_an_item_the_shipped_code_names_is_never_lab` (Terminal, Screener dan Overview menyebut '5m',
+  '1h'), jadi rencana F4 "jenis item baru `timeframe` di releases.json" dipenuhi oleh aturan "tidak terdaftar = lab".
+  Tes `test_each_catalog_lists_only_the_timeframes_its_worker_accepts_from_the_principal` (admin beta, akun berbayar
+  dengan override, tanpa principal, admin live, akun live); edge-bff 83 tes terkait lulus. Diuji oleh penulisnya saja
+  (ledger RECHECK `feature/multi-timeframe-pages`, `to_check`).
 
 ## EXEC-TERMINAL-INV-UI — Broker Inventory yang mewakili pergerakan harga, toggle Price/Return, broker di dialog, kotak Loaders/Inventory (permintaan user 2026-12-06/07)
 
