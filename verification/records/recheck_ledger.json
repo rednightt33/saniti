@@ -19622,7 +19622,7 @@
     "7c2bf5a4",
     "eb83b8e8"
    ],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "key": "feature/multi-timeframe-data",
    "status": "to_check",
    "from": "feature",
@@ -19646,7 +19646,7 @@
     "6d797ade",
     "9172e930"
    ],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "key": "feature/multi-timeframe-backtest",
    "status": "to_check",
    "from": "feature",
@@ -19671,7 +19671,7 @@
     "a6638715",
     "eb83b8e8"
    ],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "key": "feature/multi-timeframe-screener",
    "status": "to_check",
    "from": "feature",
@@ -19694,7 +19694,7 @@
    "fix_commits": [
     "5b25ab5d"
    ],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "key": "feature/multi-timeframe-plan-limit",
    "status": "to_check",
    "from": "feature",
@@ -19717,7 +19717,7 @@
    "fix_commits": [
     "1df06cbb"
    ],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "key": "errors/M587",
    "status": "waiting",
    "from": "fix",
@@ -19744,7 +19744,7 @@
     "2eda9171",
     "e8357c52"
    ],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "key": "feature/multi-timeframe-pages",
    "status": "to_check",
    "from": "feature",
@@ -19767,7 +19767,7 @@
    "fix_commits": [
     "2eda9171"
    ],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "key": "errors/M629",
    "status": "waiting",
    "from": "fix",
@@ -19792,7 +19792,7 @@
    "fix_commits": [
     "c7817920"
    ],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "key": "errors/M630",
    "status": "waiting",
    "from": "fix",
@@ -19817,7 +19817,7 @@
    "fix_commits": [
     "5013b52c"
    ],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "key": "errors/M632",
    "status": "waiting",
    "from": "fix",
@@ -19842,7 +19842,7 @@
    "fix_commits": [
     "ff92b2f5"
    ],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "key": "feature/multi-timeframe-verification",
    "status": "to_check",
    "from": "feature",
@@ -19862,7 +19862,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-INST-RETAIL",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "status": "checked",
    "from": "feature",
    "errors": [],
@@ -19886,7 +19886,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-INST-RETAIL",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "status": "checked",
    "from": "feature",
    "errors": [],
@@ -19910,7 +19910,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-INST-RETAIL",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "status": "checked",
    "from": "feature",
    "errors": [],
@@ -19935,7 +19935,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-FLOW-REFLINE",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "status": "checked",
    "from": "feature",
    "errors": [],
@@ -19974,7 +19974,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M634 says",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/data/inst_retail.test.ts; Terminal vitest 1295; look_check11 PASS (ir section rows, window row)"
   },
   {
@@ -19999,7 +19999,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M634 says",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/data/inst_retail.test.ts; Terminal vitest 1295; look_check11 PASS (ir section rows, window row)"
   },
   {
@@ -20024,7 +20024,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M634 says",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/data/inst_retail.test.ts; Terminal vitest 1295; look_check11 PASS (ir section rows, window row)"
   },
   {
@@ -20049,7 +20049,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M634 says",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/data/inst_retail.test.ts; Terminal vitest 1295; look_check11 PASS (ir section rows, window row)"
   },
   {
@@ -20074,7 +20074,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M634 says",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/data/inst_retail.test.ts; Terminal vitest 1295; look_check11 PASS (ir section rows, window row)"
   },
   {
@@ -20099,7 +20099,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M634 says",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/data/inst_retail.test.ts; Terminal vitest 1295; look_check11 PASS (ir section rows, window row)"
   },
   {
@@ -20124,7 +20124,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M635 says",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/data/num_text.test.ts, tests/calc/flow.test.ts (constant series, fails before the fix); look_check11 PASS (FL34 typed numbers, arrow key, Enter, Style tab)"
   },
   {
@@ -20149,7 +20149,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M635 says",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/data/num_text.test.ts, tests/calc/flow.test.ts (constant series, fails before the fix); look_check11 PASS (FL34 typed numbers, arrow key, Enter, Style tab)"
   },
   {
@@ -20174,7 +20174,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M635 says",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/data/num_text.test.ts, tests/calc/flow.test.ts (constant series, fails before the fix); look_check11 PASS (FL34 typed numbers, arrow key, Enter, Style tab)"
   },
   {
@@ -20199,7 +20199,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M635 says",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/data/num_text.test.ts, tests/calc/flow.test.ts (constant series, fails before the fix); look_check11 PASS (FL34 typed numbers, arrow key, Enter, Style tab)"
   },
   {
@@ -20224,7 +20224,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M635 says",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/data/num_text.test.ts, tests/calc/flow.test.ts (constant series, fails before the fix); look_check11 PASS (FL34 typed numbers, arrow key, Enter, Style tab)"
   },
   {
@@ -20249,7 +20249,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M635 says",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/data/num_text.test.ts, tests/calc/flow.test.ts (constant series, fails before the fix); look_check11 PASS (FL34 typed numbers, arrow key, Enter, Style tab)"
   },
   {
@@ -20274,7 +20274,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M635 says",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/data/num_text.test.ts, tests/calc/flow.test.ts (constant series, fails before the fix); look_check11 PASS (FL34 typed numbers, arrow key, Enter, Style tab)"
   },
   {
@@ -20299,7 +20299,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed: the legend in the solid colour, a Style pair for a band-faded line, the contrast over the band (A4-1), list buttons 128 px, a minus field with the full keyboard; open: the scale (row CHK1210-A2-8-scale)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/data/num_text.test.ts, tests/calc/flow.test.ts (constant series, fails before the fix); look_check11 PASS (FL34 typed numbers, arrow key, Enter, Style tab)"
   },
   {
@@ -20347,7 +20347,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M636 says",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/calc/group_bubbles.test.ts (gap rule; integer rank at X 30, N 90); look_check11 on the lab build (FL57 settings block)"
   },
   {
@@ -20372,7 +20372,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M636 says",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/calc/group_bubbles.test.ts (gap rule; integer rank at X 30, N 90); look_check11 on the lab build (FL57 settings block)"
   },
   {
@@ -20397,7 +20397,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M636 says",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/calc/group_bubbles.test.ts (gap rule; integer rank at X 30, N 90); look_check11 on the lab build (FL57 settings block)"
   },
   {
@@ -20422,7 +20422,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed: the label \"Past candles (N)\" and the tip (N counts weeks or months there); open: the hint on the chart (row CHK1210-A3-4-hint)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/calc/group_bubbles.test.ts (gap rule; integer rank at X 30, N 90); look_check11 on the lab build (FL57 settings block)"
   },
   {
@@ -20470,7 +20470,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M636 says",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/calc/group_bubbles.test.ts (gap rule; integer rank at X 30, N 90); look_check11 on the lab build (FL57 settings block)"
   },
   {
@@ -20495,7 +20495,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M636 says",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/calc/group_bubbles.test.ts (gap rule; integer rank at X 30, N 90); look_check11 on the lab build (FL57 settings block)"
   },
   {
@@ -20520,7 +20520,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M636 says",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/calc/group_bubbles.test.ts (gap rule; integer rank at X 30, N 90); look_check11 on the lab build (FL57 settings block)"
   },
   {
@@ -20568,7 +20568,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M636 says",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/calc/group_bubbles.test.ts (gap rule; integer rank at X 30, N 90); look_check11 on the lab build (FL57 settings block)"
   },
   {
@@ -20593,7 +20593,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M637 says",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/data/ref_line.test.ts (10 tests: the 28-indicator table, Sell down, contrast palettes, contrast over the band, rebuild on a new label, moving percentile against a sort); browser check on BBRI with a recording build (A4-1 138 orange bars over the band, A4-2 labels Average 7 and Percentile 90 (40), A4-5 FL14 ref avg 10 with its colour, A4-7 #e53935 against the ink Change line)"
   },
   {
@@ -20618,7 +20618,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M637 says",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/data/ref_line.test.ts (10 tests: the 28-indicator table, Sell down, contrast palettes, contrast over the band, rebuild on a new label, moving percentile against a sort); browser check on BBRI with a recording build (A4-1 138 orange bars over the band, A4-2 labels Average 7 and Percentile 90 (40), A4-5 FL14 ref avg 10 with its colour, A4-7 #e53935 against the ink Change line)"
   },
   {
@@ -20643,7 +20643,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M637 says",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/data/ref_line.test.ts (10 tests: the 28-indicator table, Sell down, contrast palettes, contrast over the band, rebuild on a new label, moving percentile against a sort); browser check on BBRI with a recording build (A4-1 138 orange bars over the band, A4-2 labels Average 7 and Percentile 90 (40), A4-5 FL14 ref avg 10 with its colour, A4-7 #e53935 against the ink Change line)"
   },
   {
@@ -20691,7 +20691,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M637 says",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/data/ref_line.test.ts (10 tests: the 28-indicator table, Sell down, contrast palettes, contrast over the band, rebuild on a new label, moving percentile against a sort); browser check on BBRI with a recording build (A4-1 138 orange bars over the band, A4-2 labels Average 7 and Percentile 90 (40), A4-5 FL14 ref avg 10 with its colour, A4-7 #e53935 against the ink Change line)"
   },
   {
@@ -20739,7 +20739,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M637 says",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/data/ref_line.test.ts (10 tests: the 28-indicator table, Sell down, contrast palettes, contrast over the band, rebuild on a new label, moving percentile against a sort); browser check on BBRI with a recording build (A4-1 138 orange bars over the band, A4-2 labels Average 7 and Percentile 90 (40), A4-5 FL14 ref avg 10 with its colour, A4-7 #e53935 against the ink Change line)"
   },
   {
@@ -20764,7 +20764,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M637 says",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/data/ref_line.test.ts (10 tests: the 28-indicator table, Sell down, contrast palettes, contrast over the band, rebuild on a new label, moving percentile against a sort); browser check on BBRI with a recording build (A4-1 138 orange bars over the band, A4-2 labels Average 7 and Percentile 90 (40), A4-5 FL14 ref avg 10 with its colour, A4-7 #e53935 against the ink Change line)"
   },
   {
@@ -20789,7 +20789,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M637 says",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/data/ref_line.test.ts (10 tests: the 28-indicator table, Sell down, contrast palettes, contrast over the band, rebuild on a new label, moving percentile against a sort); browser check on BBRI with a recording build (A4-1 138 orange bars over the band, A4-2 labels Average 7 and Percentile 90 (40), A4-5 FL14 ref avg 10 with its colour, A4-7 #e53935 against the ink Change line)"
   },
   {
@@ -20814,7 +20814,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M637 says",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/data/ref_line.test.ts (10 tests: the 28-indicator table, Sell down, contrast palettes, contrast over the band, rebuild on a new label, moving percentile against a sort); browser check on BBRI with a recording build (A4-1 138 orange bars over the band, A4-2 labels Average 7 and Percentile 90 (40), A4-5 FL14 ref avg 10 with its colour, A4-7 #e53935 against the ink Change line)"
   },
   {
@@ -20839,7 +20839,7 @@
     "b93727a9"
    ],
    "fix_note": "fixed as ERRORS M638 says",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "look_check11 PASS public (ir view change 1.6 ms, same controls) and lab (FL57 block); tripwire OK against main 893dcd9; backtest-worker gate 38/38"
   },
   {
@@ -20864,7 +20864,7 @@
     "f4aba6e7"
    ],
    "fix_note": "the same as A4-5 (registry `replaces`, Terminal dropStale)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "look_check11 PASS public (ir view change 1.6 ms, same controls) and lab (FL57 block); tripwire OK against main 893dcd9; backtest-worker gate 38/38"
   },
   {
@@ -20889,7 +20889,7 @@
     "9b4018f6"
    ],
    "fix_note": "fixed as ERRORS M638 says",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "look_check11 PASS public (ir view change 1.6 ms, same controls) and lab (FL57 block); tripwire OK against main 893dcd9; backtest-worker gate 38/38"
   },
   {
@@ -20914,7 +20914,7 @@
     "b93727a9"
    ],
    "fix_note": "fixed as ERRORS M638 says",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "look_check11 PASS public (ir view change 1.6 ms, same controls) and lab (FL57 block); tripwire OK against main 893dcd9; backtest-worker gate 38/38"
   },
   {
@@ -20939,7 +20939,7 @@
     "9b4018f6"
    ],
    "fix_note": "fixed as ERRORS M638 says",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "look_check11 PASS public (ir view change 1.6 ms, same controls) and lab (FL57 block); tripwire OK against main 893dcd9; backtest-worker gate 38/38"
   },
   {
@@ -20964,7 +20964,7 @@
     "f4aba6e7"
    ],
    "fix_note": "the same as A2-5 (the Style tab skips hidden and state outputs)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "look_check11 PASS public (ir view change 1.6 ms, same controls) and lab (FL57 block); tripwire OK against main 893dcd9; backtest-worker gate 38/38"
   },
   {
