@@ -19868,4 +19868,4 @@ classification" di dialog FL57), "A minimum let lots harusnya ada 100.000 decima
 mesti di tambah label, otherwise user gak tau ini adalah rolling days". Diperbaiki di cabang: tombol reset daftar broker di
 dialog indikator Flow tampil sebagai tautan yang teksnya sejajar label (FL34, FL56, FL57), dan di FL57 hanya muncul saat
 Group = broker institusi/ritel; angka di dialog indikator Flow memakai pemisah ribuan (100,000, format angka Terminal);
-seksi panel diberi label "Rolling days" dan "Display" (pilihan "Rolling | STD band"), look check memeriksa kedua label.
+seksi panel diberi label "Rolling days" dan "Display" (pilihan "Rolling | STD band"), look check memeriksa kedua label (`7a85b987`, belum deploy).

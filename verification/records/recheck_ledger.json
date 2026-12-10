@@ -19622,7 +19622,8 @@
    "errors": [],
    "recheck_action": "",
    "fix_commits": [
-    "9ea9b464"
+    "9ea9b464",
+    "7a85b987"
    ],
    "evidence": "EXEC.md EXEC-INST-RETAIL; register UD172",
    "key": "feature/ud172-panel",
@@ -19668,7 +19669,8 @@
    "errors": [],
    "recheck_action": "",
    "fix_commits": [
-    "9ea9b464"
+    "9ea9b464",
+    "7a85b987"
    ],
    "evidence": "EXEC.md EXEC-INST-RETAIL; register UD172",
    "key": "feature/ud172-fl57",
