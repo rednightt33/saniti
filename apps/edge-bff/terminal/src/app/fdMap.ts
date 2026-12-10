@@ -5,6 +5,7 @@
    verdict tag above the map carries them. Values are percent. */
 import { FD_DP, FD_QUADRANTS, fdQuadrant, fdShown } from '../data/brokerAgg';
 import { dateFormat } from '../data/intlCache';
+import { winTicks, type AxLayer } from '../../../shared/chart-zoom';
 
 export interface MapPoint { label: string; x: number; y: number; r: number; cur: boolean; tip: string; empty?: boolean }
 
@@ -23,47 +24,62 @@ export const fdCls = (v: number) => { const r = +v.toFixed(FD_DP); return r > 0 
 
 /** the map as SVG: quadrant shading and names, a light grid at half range, tick labels (−lim, −lim/2, 0, +lim/2, +lim),
     the points (current one larger) and a trail through them; axis titles say what the % is of */
-export function mapSvg(pts: MapPoint[], lim: number): string {
-  const S = 236, L = 46, T = 8, B = 16,   // QA H3: room for "−17.5%" left of the plot
-  P = (v: number) => (Math.max(-lim, Math.min(lim, v)) + lim) / (2 * lim) * S, X = P, Y = (v: number) => S - P(v);
-  const out = (v: number) => Math.abs(v) > lim, ticks = [-lim, -lim / 2, 0, lim / 2, lim];
-  const tick = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v)}%`;
-  let g = `<svg class="fdm-svg" viewBox="0 0 ${L + S + 6} ${T + S + B}" role="img" aria-label="Foreign against domestic contribution to the verdict">`;
-  for (const v of ticks) {
-    g += `<text x="${L - 4}" y="${(T + Y(v) + 3).toFixed(1)}" class="fdm-tk" text-anchor="end">${tick(v)}</text>`;
-    g += `<text x="${(L + X(v)).toFixed(1)}" y="${T + S + 12}" class="fdm-tk" text-anchor="${v === -lim ? 'start' : v === lim ? 'end' : 'middle'}">${tick(v)}</text>`;
-  }
-  g += `<g transform="translate(${L} ${T})"><defs><clipPath id="fdm-clip"><rect x="0" y="0" width="${S}" height="${S}" rx="6"/></clipPath></defs><g clip-path="url(#fdm-clip)">`;
-  g += `<rect x="0" y="0" width="${S}" height="${S}" fill="var(--surface)"/>`;
-  g += `<rect x="${S / 2}" y="0" width="${S / 2}" height="${S / 2}" fill="rgba(8,153,129,.08)"/><rect x="0" y="${S / 2}" width="${S / 2}" height="${S / 2}" fill="rgba(242,54,69,.07)"/>`;
-  for (const v of [-lim / 2, lim / 2]) g += `<line x1="${X(v)}" y1="0" x2="${X(v)}" y2="${S}" stroke="var(--border)" stroke-dasharray="2 3"/><line x1="0" y1="${Y(v)}" x2="${S}" y2="${Y(v)}" stroke="var(--border)" stroke-dasharray="2 3"/>`;
-  // EXEC-TERMINAL-LOOK-2 (5, user 2026-11-06: "hanya 4 garis miring yang dihapus"): no verdict diagonals
-  g += `<line x1="${S / 2}" y1="0" x2="${S / 2}" y2="${S}" stroke="var(--text-3)" stroke-width="1"/><line x1="0" y1="${S / 2}" x2="${S}" y2="${S / 2}" stroke="var(--text-3)" stroke-width="1"/>`;
+export function mapSvg(pts: MapPoint[], lim: number): string { return mapPlot(pts, lim).html }
+
+/* EXEC-UD188-PANELS (CHART_INTERACTIONS.md, the user 2026-12-10: the map zooms in the panel and in its window): the map drawn
+   at its pixel size (S the plot's side) for a window z of the values (the default view is ±lim). At the default view a
+   point beyond the range sits on the edge, hollow, as before; zoomed in, the plot clips what lies outside. The tick labels
+   carry data-ax for the hover chips (shared/chart-zoom.ts axHover). Returns the svg and the plot's geometry. */
+export interface MapWin { x0: number; x1: number; y0: number; y1: number }
+export interface MapGeo { html: string; P: { L: number; R: number; T: number; B: number }; X: (v: number) => number; Y: (v: number) => number; z: MapWin }
+const tickOf = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${+Math.abs(v).toFixed(2)}%`;
+const isHome = (z: MapWin, lim: number) => Math.abs(z.x0 + lim) < 1e-9 && Math.abs(z.x1 - lim) < 1e-9 && Math.abs(z.y0 + lim) < 1e-9 && Math.abs(z.y1 - lim) < 1e-9;
+function frame(S: number, L: number, T: number, z: MapWin, lim: number, id: string, cls: string, label: string) {
+  const home = isHome(z, lim), X = (v: number) => L + (v - z.x0) / (z.x1 - z.x0) * S, Y = (v: number) => T + (1 - (v - z.y0) / (z.y1 - z.y0)) * S;
+  const tx = home ? [-lim, -lim / 2, 0, lim / 2, lim] : winTicks(z.x0, z.x1, 4).out, ty = home ? [-lim, -lim / 2, 0, lim / 2, lim] : winTicks(z.y0, z.y1, 4).out;
+  const W = L + S + 10, H = T + S + 30, cx = Math.max(L, Math.min(L + S, X(0))), cy = Math.max(T, Math.min(T + S, Y(0)));
+  let g = `<svg class="${cls}" width="${W}" height="${H}" role="img" aria-label="${label}"><defs><clipPath id="${id}"><rect x="${L}" y="${T}" width="${S}" height="${S}" rx="6"/></clipPath></defs>`;
+  g += `<g clip-path="url(#${id})"><rect x="${L}" y="${T}" width="${S}" height="${S}" fill="var(--surface)"/>`
+    + `<rect x="${cx}" y="${T}" width="${L + S - cx}" height="${cy - T}" fill="rgba(8,153,129,.08)"/><rect x="${L}" y="${cy}" width="${cx - L}" height="${T + S - cy}" fill="rgba(242,54,69,.07)"/>`;
+  for (const v of tx) if (v !== 0) g += `<line x1="${X(v).toFixed(1)}" y1="${T}" x2="${X(v).toFixed(1)}" y2="${T + S}" stroke="var(--border)" stroke-dasharray="2 3"/>`;
+  for (const v of ty) if (v !== 0) g += `<line x1="${L}" y1="${Y(v).toFixed(1)}" x2="${L + S}" y2="${Y(v).toFixed(1)}" stroke="var(--border)" stroke-dasharray="2 3"/>`;
+  g += `<line x1="${X(0).toFixed(1)}" y1="${T}" x2="${X(0).toFixed(1)}" y2="${T + S}" stroke="var(--text-3)"/><line x1="${L}" y1="${Y(0).toFixed(1)}" x2="${L + S}" y2="${Y(0).toFixed(1)}" stroke="var(--text-3)"/>`;
   // the corner names fit inside their quadrant (half the map); the full name is the tag above the map
-  g += `<text x="${S - 6}" y="12" class="fdm-q" text-anchor="end">Both accumulate</text><text x="6" y="12" class="fdm-q">Domestic absorbs</text>`;
-  g += `<text x="${S - 6}" y="${S - 6}" class="fdm-q" text-anchor="end">Foreign absorbs</text><text x="6" y="${S - 6}" class="fdm-q">Both distribute</text>`;
+  g += `<text x="${L + S - 6}" y="${T + 12}" class="fdm-q" text-anchor="end">Both accumulate</text><text x="${L + 6}" y="${T + 12}" class="fdm-q">Domestic absorbs</text>`
+    + `<text x="${L + S - 6}" y="${T + S - 6}" class="fdm-q" text-anchor="end">Foreign absorbs</text><text x="${L + 6}" y="${T + S - 6}" class="fdm-q">Both distribute</text>`;
+  const tail = () => {
+    let t = `</g><rect x="${L}" y="${T}" width="${S}" height="${S}" rx="6" fill="none" stroke="var(--border)"/>`;
+    for (const v of ty) t += `<text x="${L - 4}" y="${(Y(v) + 3).toFixed(1)}" class="fdm-tk" text-anchor="end" data-ax="yl">${tickOf(v)}</text>`;
+    for (const v of tx) t += `<text x="${X(v).toFixed(1)}" y="${T + S + 12}" class="fdm-tk" text-anchor="${home && v === -lim ? 'start' : home && v === lim ? 'end' : 'middle'}" data-ax="x">${tickOf(v)}</text>`;
+    return t + `<text x="${L + S / 2}" y="${T + S + 26}" class="fdm-tk" text-anchor="middle">Foreign (% of total buy)</text></svg>`;
+  };
+  return { g, tail, X, Y, home, P:{ L, R:L + S, T, B:T + S } };
+}
+/** the panel's map: the periods' points (the current one larger) and the line through them */
+export function mapPlot(pts: MapPoint[], lim: number, o: { S?: number; z?: MapWin; id?: string } = {}): MapGeo {
+  const S = o.S ?? 236, z = o.z ?? { x0:-lim, x1:lim, y0:-lim, y1:lim }, L = 46, T = 20;
+  const f = frame(S, L, T, z, lim, o.id || 'fdm-clip', o.S ? 'fdm-px' : 'fdm-svg', 'Foreign against domestic contribution to the verdict');
+  const cl = (v: number, a: number, b: number) => f.home ? Math.max(a, Math.min(b, v)) : v, X = (v: number) => f.X(cl(v, z.x0, z.x1)), Y = (v: number) => f.Y(cl(v, z.y0, z.y1));
+  const out = (v: number) => Math.abs(v) > lim;
+  let g = f.g;
   const ok = pts.filter(p => !p.empty && Number.isFinite(p.x) && Number.isFinite(p.y));
   if (ok.length > 1) g += `<polyline points="${ok.map(p => `${X(p.x).toFixed(1)},${Y(p.y).toFixed(1)}`).join(' ')}" fill="none" stroke="var(--text-3)" stroke-width="1" opacity=".8"/>`;
-  /* QA M4 (2026-11-06): the current (larger) dot is drawn first so a smaller dot near it stays on top and can be pointed
-     at; the hit area is a little larger than the dot, and every dot takes keyboard focus with its tooltip as its name */
-  /* QA round 4 (L3): points at the same place ("5D" and "1D" both at 0, 0) put their labels one under the other */
+  /* QA M4 (2026-11-06): the current (larger) dot is drawn first so a smaller dot near it stays on top; QA round 4 (L3): points
+     at the same place put their labels one under the other; EXEC-RP-LOOK R7 (user 2026-11-07): no tooltip on a point, a
+     screen reader still reads its period and figures */
   const placed: [number, number][] = [];
   for (const p of [...ok].sort((a, b) => Number(b.cur) - Number(a.cur))) {
-    const cx = X(p.x), cy0 = Y(p.y), r = p.cur ? 6 : 4, hollow = out(p.x) || out(p.y), right = cx > S - 40;
-    let ly = cy0; while (placed.some(([x, y]) => Math.abs(x - cx) < 18 && Math.abs(y - ly) < 10)) ly += 11;
-    placed.push([cx, ly]); const cy = cy0;
-    /* EXEC-TERMINAL-LOOK-2 (5): a dot grows under the pointer and the panel's tooltip names its period and figures */
-    /* EXEC-RP-LOOK R7 (user 2026-11-07: "kalau hover ke dot tidak usah muncul tool tip, hapus"): no tooltip on a point; a
-       screen reader still reads its period and figures */
+    const cx = X(p.x), cy = Y(p.y), r = p.cur ? 6 : 4, hollow = f.home && (out(p.x) || out(p.y)), right = cx > L + S - 40;
+    let ly = cy; while (placed.some(([x, y]) => Math.abs(x - cx) < 18 && Math.abs(y - ly) < 10)) ly += 11;
+    placed.push([cx, ly]);
     g += `<g class="fdm-pt" role="img" aria-label="${esc(p.tip.replace('|', ': '))}">${p.cur ? `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="11" fill="var(--text)" opacity=".12"/>` : ''}`
       + `<circle class="dot" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r}" fill="${hollow ? 'var(--surface)' : 'var(--text)'}" stroke="var(--text)" stroke-width="${hollow ? 1.2 : 0}"/>`
       + `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r + 3}" fill="transparent"/></g>`
       + `<text x="${(cx + (right ? -9 : 9)).toFixed(1)}" y="${(ly + 3.5).toFixed(1)}" class="fdm-p${p.cur ? ' cur' : ''}" text-anchor="${right ? 'end' : 'start'}">${esc(p.label)}</text>`;
   }
-  g += `</g><rect x="0" y="0" width="${S}" height="${S}" rx="6" fill="none" stroke="var(--border)"/></g></svg>`;
+  const html = g + f.tail();
   // QA M3: the axes are the investor types of the trades of the Top N brokers, as a share of the period's total buy value
-  // EXEC-QA5-FIX (QA F8): the axis titles as the window's (R1 dropped "X ·", "Y ·" and "Top N" from the panel's words)
-  return `<div class="fdm-wrap"><span class="fdm-ax fdm-y">Domestic (% of total buy)</span>${g}<span class="fdm-ax fdm-x">Foreign (% of total buy)</span></div>`;
+  return { html:o.S ? `<span class="fdm-ytl">Domestic (% of total buy) ↑</span>${html}` : `<div class="fdm-wrap"><span class="fdm-ax fdm-y">Domestic (% of total buy)</span>${html}<span class="fdm-ax fdm-x">Foreign (% of total buy)</span></div>`, P:f.P, X, Y, z };
 }
 
 /** the quadrant's name and its tag colour */
@@ -109,41 +125,48 @@ export const trailDeltas = (T: TrailPoint[]): TrailDelta[] => {
 };
 
 /** the trail map as SVG; `hover` is the index of a point to mark (a table row under the pointer), −1 for none */
-export function trailSvg(T: TrailPoint[], lim: number, hover = -1): string {
-  const S = 270, P = 38, W = S + P * 2, cl = (v: number) => Math.max(-lim, Math.min(lim, v));
-  const sx = (v: number) => P + (cl(v) + lim) / (2 * lim) * S, sy = (v: number) => P + (lim - cl(v)) / (2 * lim) * S;
-  const tick = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v)}%`, h = S / 2;
-  let g = `<svg class="fdw-svg" viewBox="0 0 ${W} ${W}" role="img" aria-label="Foreign against domestic, one point per session">`
-    + `<rect x="${P + h}" y="${P}" width="${h}" height="${h}" fill="rgba(8,153,129,.08)"/><rect x="${P}" y="${P + h}" width="${h}" height="${h}" fill="rgba(242,54,69,.07)"/>`
-    + `<rect x="${P}" y="${P}" width="${S}" height="${S}" rx="6" fill="none" stroke="var(--border)"/>`
-    + `<line x1="${P + h}" y1="${P}" x2="${P + h}" y2="${P + S}" stroke="var(--text-3)" stroke-width=".8"/><line x1="${P}" y1="${P + h}" x2="${P + S}" y2="${P + h}" stroke="var(--text-3)" stroke-width=".8"/>`;
-  for (const [t, x, y, a] of [['Domestic absorbs', P + 6, P + 14, 'start'], ['Both accumulate', P + S - 6, P + 14, 'end'], ['Both distribute', P + 6, P + S - 6, 'start'], ['Foreign absorbs', P + S - 6, P + S - 6, 'end']] as const)
-    g += `<text x="${x}" y="${y}" class="fdm-q" text-anchor="${a}">${t}</text>`;
-  for (const v of [-lim, 0, lim]) g += `<text x="${sx(v)}" y="${P + S + 14}" class="fdm-tk" text-anchor="middle">${tick(v)}</text><text x="${P - 4}" y="${sy(v) + 3}" class="fdm-tk" text-anchor="end">${tick(v)}</text>`;
-  g += `<text x="${P + h}" y="${P + S + 30}" class="fdw-ax" text-anchor="middle">Foreign (% of total buy)</text><text x="10" y="${P + h}" class="fdw-ax" text-anchor="middle" transform="rotate(-90 10 ${P + h})">Domestic (% of total buy)</text>`;
+export function trailSvg(T: TrailPoint[], lim: number, hover = -1): string { return trailPlot(T, lim, hover).html }
+/** the trail map at its pixel size for a window z (EXEC-UD188-PANELS): one point per session, older ones fainter, the
+    newest larger and named "now"; `hover` a point to mark (a table row under the pointer or the row clicked) */
+export function trailPlot(T: TrailPoint[], lim: number, hover = -1, o: { S?: number; z?: MapWin; id?: string } = {}): MapGeo {
+  const S = o.S ?? 270, z = o.z ?? { x0:-lim, x1:lim, y0:-lim, y1:lim }, L = 46, Tp = 20;
+  const f = frame(S, L, Tp, z, lim, o.id || 'fdw-clip', o.S ? 'fdw-px' : 'fdw-svg', 'Foreign against domestic, one point per session');
+  const cl = (v: number, a: number, b: number) => f.home ? Math.max(a, Math.min(b, v)) : v, sx = (v: number) => f.X(cl(v, z.x0, z.x1)), sy = (v: number) => f.Y(cl(v, z.y0, z.y1));
+  let g = f.g;
   /* EXEC-QA5-FIX (QA F4): a session without buy value has no point and breaks the line; "now" names the last session only
      when it has a point, else the newest point carries its date */
-  const ok = T.map((p, i) => ({ p, i })).filter(o => !o.p.empty);
-  if (!ok.length) return g + '</svg>';
+  const ok = T.map((p, i) => ({ p, i })).filter(q => !q.p.empty);
+  if (!ok.length) return { html:`<span class="fdm-ytl">Domestic (% of total buy) ↑</span>` + g + f.tail(), P:f.P, X:sx, Y:sy, z };
   let run: string[] = [];
   const flush = () => { if (run.length > 1) g += `<polyline fill="none" stroke="var(--text-3)" stroke-width="1" points="${run.join(' ')}"/>`; run = [] };
   T.forEach(p => { if (p.empty) flush(); else run.push(sx(p.x).toFixed(1) + ',' + sy(p.y).toFixed(1)) }); flush();
-  const last = T.length - 1, out = (p: TrailPoint) => Math.abs(p.x) > lim || Math.abs(p.y) > lim;
+  const last = T.length - 1, out = (p: TrailPoint) => f.home && (Math.abs(p.x) > lim || Math.abs(p.y) > lim);
   T.forEach((p, i) => {
     if (p.empty) return;
-    const o = i === hover ? 1 : .25 + .75 * i / Math.max(last, 1), r = i === last ? 7 : i === hover ? 6 : 3.5;
+    const op = i === hover ? 1 : .25 + .75 * i / Math.max(last, 1), r = i === last ? 7 : i === hover ? 6 : 3.5;
     // a point beyond the range sits on the edge, hollow (as the panel's map)
-    g += `<circle class="fdw-pt${i === hover ? ' hl' : ''}" cx="${sx(p.x).toFixed(1)}" cy="${sy(p.y).toFixed(1)}" r="${r}" fill="${out(p) ? 'var(--surface)' : 'var(--text)'}" stroke="var(--text)" stroke-width="${out(p) ? 1.2 : 0}" opacity="${o.toFixed(2)}"/>`;
+    g += `${i === hover ? `<circle cx="${sx(p.x).toFixed(1)}" cy="${sy(p.y).toFixed(1)}" r="11" fill="var(--text)" opacity=".12"/>` : ''}<circle class="fdw-pt${i === hover ? ' hl' : ''}" data-i="${i}" cx="${sx(p.x).toFixed(1)}" cy="${sy(p.y).toFixed(1)}" r="${r}" fill="${out(p) ? 'var(--surface)' : 'var(--text)'}" stroke="var(--text)" stroke-width="${out(p) ? 1.2 : 0}" opacity="${op.toFixed(2)}"/>`;
   });
-  const f = ok[0], l = ok[ok.length - 1], lab = (p: TrailPoint, dx: number, dy: number, t: string, c: string) => {
-    const right = sx(p.x) > P + S - 44;
+  const fr = ok[0], l = ok[ok.length - 1], lab = (p: TrailPoint, dx: number, dy: number, t: string, c: string) => {
+    const right = sx(p.x) > L + S - 44;
     return `<text x="${(sx(p.x) + (right ? -dx : dx)).toFixed(1)}" y="${(sy(p.y) + dy).toFixed(1)}" class="${c}" text-anchor="${right ? 'end' : 'start'}">${t}</text>`;
   };
   // the first point's date unless it would sit on the newest point's label (QA F4: "now" over "20 Oct" at 0, 0)
-  const near = Math.hypot(sx(f.p.x) - sx(l.p.x), sy(f.p.y) - sy(l.p.y)) < 16;
-  if (ok.length > 1 && !near) g += lab(f.p, 7, 3.5, dayOf(f.p.d), 'fdw-l');
-  g += lab(l.p, 10, 3.5, l.i === last ? 'now' : dayOf(l.p.d), 'fdw-l now');
-  if (hover >= 0 && hover !== l.i && !T[hover]?.empty && (hover !== f.i || near)) g += lab(T[hover], 9, -6, dayOf(T[hover].d), 'fdw-l hl');
-  return g + '</svg>';
+  const near = Math.hypot(sx(fr.p.x) - sx(l.p.x), sy(fr.p.y) - sy(l.p.y)) < 16;
+  if (ok.length > 1 && !near) g += lab(fr.p, 7, 3.5, dayOf(fr.p.d), 'fdw-l');
+  g += lab(l.p, 12, 3.5, l.i === last ? 'now' : dayOf(l.p.d), 'fdw-l now');
+  if (hover >= 0 && hover !== l.i && !T[hover]?.empty && (hover !== fr.i || near)) g += lab(T[hover], 9, -6, dayOf(T[hover].d), 'fdw-l hl');
+  return { html:`<span class="fdm-ytl">Domestic (% of total buy) ↑</span>` + g + f.tail(), P:f.P, X:sx, Y:sy, z };
 }
 export { dayOf as trailDay };
+
+/** the map's crosshair (CHART_INTERACTIONS.md): on a point (within 12 px) the lines and the axis chips read that point, else
+    the values under the pointer; no tooltip (EXEC-RP-LOOK R7) */
+export function fdCross(g: MapGeo, ax: AxLayer, pts: { x: number; y: number; empty?: boolean }[], mx: number, my: number): boolean {
+  let best: { x: number; y: number } | null = null, bd = 12;
+  for (const p of pts) { if (p.empty || !Number.isFinite(p.x) || !Number.isFinite(p.y)) continue; const d = Math.hypot(g.X(p.x) - mx, g.Y(p.y) - my); if (d < bd) { bd = d; best = p } }
+  const z = g.z, P = g.P, x = best ? best.x : z.x0 + (mx - P.L) / (P.R - P.L) * (z.x1 - z.x0), y = best ? best.y : z.y1 - (my - P.T) / (P.B - P.T) * (z.y1 - z.y0);
+  const px = best ? g.X(best.x) : mx, py = best ? g.Y(best.y) : my;
+  ax.show({ lines:[[px, P.T, px, P.B], [P.L, py, P.R, py]], chips:[{ ax:'yl', x:P.L - 4, y:py + 3, a:'end', t:fdPct(y) }, { ax:'x', x:px, y:P.B + 12, a:'middle', t:fdPct(x) }] });
+  return !!best;
+}
