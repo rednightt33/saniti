@@ -22,6 +22,8 @@ import { markStale, renderBuilder } from './builder.ts';
 import { condName, inRange, refreshSignals, signalsFor } from './signals.ts';
 import { letterOf } from './lanes.ts';
 import { collectionsOf as collectionsIn, inView } from './cwviews.ts';
+import { cardTf } from './timeframes.ts';
+import { onTimeframe } from '../../shared/bar-words.ts';   // ERRORS M632: an intraday condition counts bars, not sessions
 
 type Side = 'entry' | 'exit';
 type Opt = [value: string, label: string, ok: boolean];
@@ -118,7 +120,8 @@ function fields(c: Card): Field[] {
     }
     // a category form's choice (EXEC-PINE-INDICATORS): the keys, or the from>to changes, written as the flow lists are
     if (o?.pick) out.push({ k: 'pick', l: `${o.pick.label || o.pick.key} (${(o.pick.options || []).join(`${LIST_SEP} `)}; separated by ${LIST_SEP})`, t: 'text', v: c.sc.pick ?? '', def: o.pick.default, th: true });
-    if (o?.within) out.push({ k: 'within', l: 'Within (sessions)', t: 'num', v: c.sc.within, def: e.def.within, min: 1, step: 1, th: true });
+    // "within" counts the bars of the card's timeframe: sessions on daily (ERRORS M632)
+    if (o?.within) out.push({ k: 'within', l: onTimeframe('Within (sessions)', cardTf(c)), t: 'num', v: c.sc.within, def: e.def.within, min: 1, step: 1, th: true });
     if (c.sc.op && !o) out.push({ k: 'op.value', l: 'Value', t: 'num', v: c.sc.op.value, def: null, th: true });
     return out;
   }
@@ -192,14 +195,16 @@ function rowHTML(i: number, k: number): string {
   const name = `<span class="qnl"><b>${esc(r.n)}</b>${r.c ? `<small class="qcode">${esc(r.c)}</small>` : ''}`;
   if (r.kind === 'na') return `<div class="qrow na ${act}" data-ai="${i}" role="option" aria-disabled="true" aria-selected="${k === CW.act}"><span class="qnm">${name}</span><small class="qdesc">${esc(r.na)}</small></span><span class="qna"><span class="pill warn">Not in backtest</span></span></div>`;
   const d = draft(i), n = added(i).length, fs = fields(d), cs = csOf(d), ready = condReady(d);
+  // the row's words count the bars of the timeframe its card reads (ERRORS M632)
+  const tw = (t: string) => onTimeframe(t, cardTf(d));
   const prm = fs.length > 2 ? `<button type="button" class="qcus ${fs.some(f => f.def != null && String(f.v) !== String(f.def)) ? 'chg' : ''}" data-cwcus="${i}" aria-haspopup="dialog" title="${fs.length} fields you can change">${ico('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>')}<span class="t">Customize</span><span class="n">${fs.length}</span></button>`
     : fs.map(f => fieldHTML(f, 'qbox', 'd' + i)).join('');
   // why a row's card would be left out of a run (compute.ts ready): a test card's fields not valid yet, any other card's
   // indicator not calculated on this page (the builder card's and the design's "Not calculated"; Agent 10, M460 item 7)
   const why = ready ? '' : d.type === 'test' ? '<span class="pill warn" title="Its fields are not valid yet: it is kept but left out of a run">Check fields</span>'
     : `<span class="pill warn" title="${esc((CATALOG as Record<string, { group?: string }>)[d.type]?.group === 'flow' && CAT.flow.reason ? CAT.flow.reason : 'Not calculated on this page: it is kept but left out of a run')}">Not calculated</span>`;
-  return `<div class="qrow ${n ? 'isadd' : ''} ${act}" data-ai="${i}" role="option" aria-selected="${k === CW.act}"><span class="qnm">${name}${why}</span><small class="qdesc" title="${esc(r.ds)}">${esc(r.ds)}</small></span>
-  <span class="qs"><select class="sel" data-cwcs="${i}" aria-label="Condition for ${esc(r.n)}">${r.opts.map(([v, l, ok]) => `<option value="${esc(v)}" ${v === cs ? 'selected' : ''} ${ok ? '' : 'disabled'}>${esc(l)}${ok ? '' : ' · not offered'}</option>`).join('')}</select></span>
+  return `<div class="qrow ${n ? 'isadd' : ''} ${act}" data-ai="${i}" role="option" aria-selected="${k === CW.act}"><span class="qnm">${name}${why}</span><small class="qdesc" title="${esc(tw(r.ds))}">${esc(tw(r.ds))}</small></span>
+  <span class="qs"><select class="sel" data-cwcs="${i}" aria-label="Condition for ${esc(r.n)}">${r.opts.map(([v, l, ok]) => `<option value="${esc(v)}" ${v === cs ? 'selected' : ''} ${ok ? '' : 'disabled'}>${esc(tw(l))}${ok ? '' : ' · not offered'}</option>`).join('')}</select></span>
   <span class="qt">${prm}</span><button type="button" class="qact ${n ? 'on' : ''}" data-cwadd="${i}" tabindex="-1" title="${n ? 'Remove from ' + CW.side : 'Add to ' + CW.side}">${n ? `<span class="q-on">${ico('<path d="M5 12.5l4.5 4.5L19 7.5"/>')}Added</span><span class="q-rm">Remove</span>` : 'Add'}</button></div>`;
 }
 function railHTML(): string {
@@ -315,7 +320,7 @@ function pop(c0: Card, anchor: HTMLElement, title: string, rowI: number | null, 
   let c = c0;
   const P = $('cwPop') as HTMLElement, fs = fields(c), ps = fs.filter(f => !f.th), ts = fs.filter(f => f.th), cs = csOf(c), opts = optsOf(c);
   P.innerHTML = `<strong>${esc(title)}<span class="muted">${live ? 'On the ' + CW.side + ' side' : 'Not added yet'}</span><button type="button" class="ib" data-cwpx aria-label="Close" title="Close (Esc)">${ico('<path d="M6 6l12 12M18 6 6 18"/>')}</button></strong>
-  <label class="qpl"><span class="lab">Condition</span><select class="sel" data-cwpcs aria-label="Condition">${opts.map(([v, l, ok]) => `<option value="${esc(v)}" ${v === cs ? 'selected' : ''} ${ok ? '' : 'disabled'}>${esc(l)}${ok ? '' : ' · not offered'}</option>`).join('')}</select><span class="def"></span></label>
+  <label class="qpl"><span class="lab">Condition</span><select class="sel" data-cwpcs aria-label="Condition">${opts.map(([v, l, ok]) => `<option value="${esc(v)}" ${v === cs ? 'selected' : ''} ${ok ? '' : 'disabled'}>${esc(onTimeframe(l, cardTf(c)))}${ok ? '' : ' · not offered'}</option>`).join('')}</select><span class="def"></span></label>
   ${ps.map(f => fieldHTML(f, 'qpl', 'p')).join('')}${ts.length ? '<span class="qsep"></span>' : ''}${ts.map(f => fieldHTML(f, 'qpl thr', 'p')).join('')}
   <span class="qpf"><button type="button" class="link" data-cwpr>Reset to default</button>${rowI != null ? '<button type="button" class="link" data-cwpm>Save as My metric</button>' : ''}<span class="sp"></span><button type="button" class="btn sm dark" data-cwpd>Done</button></span>`;
   P.hidden = false;

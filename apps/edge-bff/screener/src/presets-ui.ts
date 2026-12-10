@@ -13,6 +13,7 @@ import { spin } from '../../terminal/src/ui/spin.ts';
 import { errorText, failureOn, placeText, savedErrorText, T } from './texts.ts';
 import { afterPress } from './press.ts';
 import { keepField } from './keep-field.ts';
+import { screenWords } from './timeframes.ts';   // the loaded preset's words in the screen's timeframe's (ERRORS M632)
 
 const $ = (id: string) => document.getElementById(id);
 const CAT_ORDER = ['Bandarmology', 'Technical', 'Fundamental', 'Combined'];
@@ -61,7 +62,7 @@ function presetsHtml(): string {
   const p = S.source?.kind === 'preset' ? presetOf(S.source.id) : null;
   const n = saved?.length || 0;
   return `<span>Presets</span><span class="seg sm" role="tablist" aria-label="Preset category">${cats.map(c => `<button class="${S.pcat === c ? 'on' : ''}" data-pcat="${esc(c)}" role="tab" aria-selected="${S.pcat === c}" tabindex="${S.pcat === c ? 0 : -1}">${esc(tabLabel(c))}${c === 'My screens' && n ? ` <span class="count">${n}</span>` : ''}</button>`).join('')}</span>
-    <div class="prow"><div class="chips-row ${S.pexp ? '' : 'clamp'}" id="pRow">${list}</div><button class="pmore ${S.pexp ? 'open' : ''}" data-act="pexp" id="pMore" hidden title="${S.pexp ? 'Show fewer presets' : 'Show all presets'}" aria-label="${S.pexp ? 'Show fewer presets' : 'Show all presets'}" aria-expanded="${!!S.pexp}">${ico(IC.chev, 's')}</button></div>${p ? `<div class="pwhy cat-${esc(p.category)}"><b>${esc(p.name)}</b> · ${esc(p.why)}</div>` : ''}`;
+    <div class="prow"><div class="chips-row ${S.pexp ? '' : 'clamp'}" id="pRow">${list}</div><button class="pmore ${S.pexp ? 'open' : ''}" data-act="pexp" id="pMore" hidden title="${S.pexp ? 'Show fewer presets' : 'Show all presets'}" aria-label="${S.pexp ? 'Show fewer presets' : 'Show all presets'}" aria-expanded="${!!S.pexp}">${ico(IC.chev, 's')}</button></div>${p ? `<div class="pwhy cat-${esc(p.category)}"><b>${esc(p.name)}</b> · ${esc(screenWords(p.why))}</div>` : ''}`;
 }
 const srcKey = () => S.source?.kind === 'preset' ? 'p:' + S.source.id : S.source?.kind === 'saved' ? 's:' + S.source.item_id : '';
 

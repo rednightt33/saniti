@@ -28,6 +28,7 @@ import { sideOf } from './texts.ts';
 import { checkCard } from './builder.ts';
 import { flowControlHtml, paramFieldValue, paramTitle } from './param-fields.ts';
 import { tap } from '../../shared/touch-words.ts';   // UD81: touch words on a touch screen
+import { onTimeframe } from '../../shared/bar-words.ts';   // ERRORS M632: an intraday condition counts bars, not sessions
 import { capAllowsAdd, capText, cardTf, condSig, dailyOnlyOf, maxTimeframes, ownTf, rowTfHtml, testTf, withinUnit } from './timeframes.ts';
 
 export const MY = 'My metrics', ON_SCREEN = '__on', ALL = 'All';
@@ -96,8 +97,13 @@ export function ruleErrors(e: Entry): Record<string, string> {
     const msg = paramError(p, vals[p.key]);
     if (msg) out[`${k}.${p.key}`] = `${k === 'p2' ? '2nd ' : ''}${p.label || p.key}: ${msg}`;
   }
+  // the counts of a row on an intraday timeframe are of its bars (ERRORS M632)
+  const tf = cardTf(c);
+  for (const k of Object.keys(out)) out[k] = onTimeframe(out[k], tf);
   return out;
 }
+/** a row's words in its timeframe's: sessions on daily, bars on an intraday one (ERRORS M632) */
+const rowWords = (e: Entry) => { const tf = cardTf(cardOfRule(e)); return (t: string) => onTimeframe(t, tf) };
 
 /* ---- rows ------------------------------------------------------------------------------------------------------ */
 export interface AddItem {
@@ -191,7 +197,7 @@ export function addItem(it: AddItem): { ok: boolean; message: string } {
     condition select reads "Operator…", which names nothing: the 20-question test, item E); '' when there is none */
 function addedRule(e: Entry): string {
   const r = ruleOf(e), what = r.op && e.ops ? opText(e.ops, e, r.op, r.params as Params) : e.opts.find(o => o.key === r.opt)?.label || '';
-  return what ? ` · ${what}` : '';
+  return what ? ` · ${rowWords(e)(what)}` : '';
 }
 /** remove every card that adds this row's test; returns them with their places (for Undo) */
 export function removeItem(it: AddItem): { at: number; c: Card }[] {
@@ -257,9 +263,9 @@ function ruleHtml(it: AddItem, i: number): [string, string] {
 }
 /** the row's condition select: the indicator's conditions, and "Operator…" where it takes one */
 function condSelect(e: Entry, i: number): string {
-  const r = ruleOf(e), er = ruleErrors(e);
-  const opOpt = offersOperators(e.ops, e) ? `<option value="${OP_OPT}" ${r.op ? 'selected' : ''} title="${esc(operatorTitle(e.ops!, e, r.params))}">Operator…</option>` : '';
-  return `<select class="sel" data-af="opt" data-ai="${i}" aria-label="Condition for ${esc(e.label)}"${er.op ? ` aria-invalid="true" title="${esc(er.op)}"` : ''}>${e.opts.map(x => `<option value="${esc(x.key)}" ${!r.op && x.key === r.opt ? 'selected' : ''} ${x.disabled ? `disabled title="${esc(x.disabled)}"` : ''}>${esc(x.label)}${x.disabled ? ' — not offered' : ''}</option>`).join('')}${opOpt}</select>`;
+  const r = ruleOf(e), er = ruleErrors(e), tw = rowWords(e);
+  const opOpt = offersOperators(e.ops, e) ? `<option value="${OP_OPT}" ${r.op ? 'selected' : ''} title="${esc(tw(operatorTitle(e.ops!, e, r.params)))}">Operator…</option>` : '';
+  return `<select class="sel" data-af="opt" data-ai="${i}" aria-label="Condition for ${esc(e.label)}"${er.op ? ` aria-invalid="true" title="${esc(er.op)}"` : ''}>${e.opts.map(x => `<option value="${esc(x.key)}" ${!r.op && x.key === r.opt ? 'selected' : ''} ${x.disabled ? `disabled title="${esc(tw(x.disabled))}"` : ''}>${esc(tw(x.label))}${x.disabled ? ' — not offered' : ''}</option>`).join('')}${opOpt}</select>`;
 }
 
 /* ---- the settings column: every blue box of the row (user 2026-11-06, the HTML of ten options, then "Pokoknya kalau
@@ -283,14 +289,16 @@ function paramControl(e: Entry, p: EntryParam, i: number, v: ParamValue | undefi
 }
 /** the blue boxes of a row, in order: its parameters, the second line's, then the threshold fields */
 function boxesOf(e: Entry, i: number): Box[] {
-  const r = ruleOf(e), c = cardOfRule(e), o = optOf(e, c), er = ruleErrors(e), out: Box[] = [];
+  const r = ruleOf(e), c = cardOfRule(e), o = optOf(e, c), er = ruleErrors(e), out: Box[] = [], tw = rowWords(e);
+  // a box's words in the row's timeframe's (ERRORS M632)
+  const words = (B: Box[]) => B.map(b => ({ ...b, name:tw(b.name), def:tw(b.def), unit:tw(b.unit), ...(b.hint !== undefined ? { hint:tw(b.hint) } : {}) }));
   const d2 = !r.op && twoLines(o) ? newCard(e, [], { opt:r.opt }).second : null;
   // a list's checkbox group is a group of its own labels, never inside one label (a label names one control)
   for (const p of e.params) out.push({ name:p.label || p.key, control:paramControl(e, p, i, c.params[p.key], p.default, false, er[`p.${p.key}`]), unit:'', def:optionText(p, p.default), changed:String(c.params[p.key]) !== String(p.default), thr:false, group:p.type === 'multi' });
   if (d2) for (const p of e.params) out.push({ name:`2nd ${p.label || p.key}`, control:paramControl(e, p, i, c.second[p.key], d2[p.key], true, er[`p2.${p.key}`]), unit:'', def:optionText(p, d2[p.key]), changed:String(c.second[p.key]) !== String(d2[p.key]), thr:false });
   // EXEC-MULTI-TIMEFRAME F4: lengths count the bars of the row's timeframe (sessions on daily)
   const wu = withinUnit(cardTf(c));
-  if (r.op && e.ops) { out.push(...opBoxes(e, r.op, i, er, c.params as Params, wu)); return out }
+  if (r.op && e.ops) { out.push(...opBoxes(e, r.op, i, er, c.params as Params, wu, tw)); return words(out) }
   // a category form's choice (EXEC-PINE-INDICATORS), a checkbox list as a flow list is
   if (o?.pick) out.push({ name:o.pick.label || o.pick.key, control:flowControlHtml(o.pick, c.pick, `data-af="pick" data-ai="${i}"`, `${o.pick.label || o.pick.key} of ${e.label}`, er.pick || '', !!er.pick)!,
     unit:'', def:optionText(o.pick, o.pick.default), changed:String(c.pick ?? '') !== String(o.pick.default ?? ''), thr:true, group:true });
@@ -300,16 +308,16 @@ function boxesOf(e: Entry, i: number): Box[] {
     out.push({ name:l.lead, unit:l.unit, def:hint ? `${d} · ${hint}` : String(d), changed:String(v) !== String(d), thr:true,
       control:`<input class="inp" type="number" step="${l.f === 'within' ? 1 : 'any'}"${l.f === 'within' ? ` min="1" max="${withinOf(e)}"` : ''} data-af="${l.f}" data-ai="${i}" value="${esc(v)}" style="--n:${String(v).length}" aria-label="${esc(l.label)}${l.unit ? ` (${esc(l.unit)})` : ''} for ${esc(e.label)}"${er[l.f] ? ` aria-invalid="true" title="${esc(er[l.f])}"` : ` title="default ${esc(d)}"`}>` });
   }
-  return out;
+  return words(out);
 }
 /** The operator's boxes (operators.ts; every list from the catalog's operators block): the line of the indicator (when
     it has several), the measure and its arguments, the second series of a relative comparison, the test, how it
     compares, the value or range, and the sessions of a cross or window test. */
-function opBoxes(e: Entry, op: OpState, i: number, er: Record<string, string>, params: Params, wu = 'sessions'): Box[] {
+function opBoxes(e: Entry, op: OpState, i: number, er: Record<string, string>, params: Params, wu = 'sessions', tw = (t: string) => t): Box[] {
   const ops = e.ops!, out: Box[] = [], m = op.measure === 'none' ? undefined : measureOf(ops, op.measure), t = testOf(ops, op.test);
   const bad = (k: string) => er[k] ? ` aria-invalid="true" title="${esc(er[k])}"` : '';
-  const sel = (f: string, label: string, list: { v: string; t: string }[], cur: string, help = '') => `<select class="sel qop" data-ao="${f}" data-ai="${i}" aria-label="${esc(label)} of ${esc(e.label)}"${er['o.' + f] ? bad('o.' + f) : help ? ` title="${esc(help)}"` : ''}>${list.map(x => `<option value="${esc(x.v)}" ${x.v === cur ? 'selected' : ''}>${esc(x.t)}</option>`).join('')}</select>`;
-  const numIn = (f: string, label: string, v: number | '', attrs = '') => `<input class="inp" type="number" step="any" ${attrs} data-ao="${f}" data-ai="${i}" value="${esc(v)}" style="--n:${String(v).length}" aria-label="${esc(label)} for ${esc(e.label)}"${bad('o.' + f)}>`;
+  const sel = (f: string, label: string, list: { v: string; t: string }[], cur: string, help = '') => `<select class="sel qop" data-ao="${f}" data-ai="${i}" aria-label="${esc(tw(label))} of ${esc(e.label)}"${er['o.' + f] ? bad('o.' + f) : help ? ` title="${esc(tw(help))}"` : ''}>${list.map(x => `<option value="${esc(x.v)}" ${x.v === cur ? 'selected' : ''}>${esc(tw(x.t))}</option>`).join('')}</select>`;
+  const numIn = (f: string, label: string, v: number | '', attrs = '') => `<input class="inp" type="number" step="any" ${attrs} data-ao="${f}" data-ai="${i}" value="${esc(v)}" style="--n:${String(v).length}" aria-label="${esc(tw(label))} for ${esc(e.label)}"${bad('o.' + f)}>`;
   // the lines the setup draws (a flow indicator's Buy and Sell follow its Side), and the one chosen
   const outs = seriesList(e, params).filter(x => x.drawn || x.key === op.output);
   if (seriesList(e, params).length > 1) out.push({ name:'Line', control:sel('output', 'Line', outs.map(x => ({ v:x.key, t:x.label })), op.output), unit:'', def:'', changed:false, thr:true, hint:'' });
@@ -428,8 +436,10 @@ function rowHtml(it: AddItem, i: number, added: boolean): string {
   /* user 2026-11-08 (the Terminal's Indicators window): the indicator's code beside its name and one sentence of what it
      is under it; a pattern keeps its side, a row without data its reason, a saved metric its note */
   const code = it.kind === 'ind' && it.entry && /^(I|FL)\d+$/.test(it.entry.key) ? `<small class="qcode">${esc(it.entry.key)}</small>` : '';
-  const desc = it.kind === 'ind' && it.ok && it.entry?.desc ? firstSentence(it.entry.desc) : '';
-  const sub = side ? `<small class="qside s-${side.side}" title="${esc(side.title)}">${esc(side.line)}</small>` : desc ? `<small class="qdesc" title="${esc(it.entry!.desc)}">${esc(desc)}</small>` : editable ? '' : `<small>${esc(it.sub)}</small>`;
+  // the indicator's definition counts the bars of the row's timeframe (ERRORS M632)
+  const dw = it.kind === 'ind' && it.entry ? rowWords(it.entry) : (t: string) => t;
+  const desc = it.kind === 'ind' && it.ok && it.entry?.desc ? dw(firstSentence(it.entry.desc)) : '';
+  const sub = side ? `<small class="qside s-${side.side}" title="${esc(side.title)}">${esc(side.line)}</small>` : desc ? `<small class="qdesc" title="${esc(dw(it.entry!.desc))}">${esc(desc)}</small>` : editable ? '' : `<small>${esc(it.sub)}</small>`;
   return `<div role="option" id="aco${i}" class="qrow${W.kbd && i === W.act ? ' act' : ''}${it.ok ? '' : ' na'}${added ? ' isadd' : ''}" data-ai="${i}" data-rg="${esc(it.group)}" aria-selected="${i === W.act}"${it.ok ? '' : ' aria-disabled="true"'} title="${esc(title)}"><span class="qnm"><span class="qnl"><b>${esc(it.label)}</b>${code}</span>${sub}</span>${it.ok ? rowTf(it, i) + cond + thr : ''}${act}</div>`;
 }
 /** a group's section, from its entries: Fundamental when every entry is a fundamental, Flow when one reads the broker

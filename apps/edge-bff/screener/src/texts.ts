@@ -10,6 +10,7 @@ import { OPLABEL, optionText } from './entries.ts';
 import { cardName, type Card } from './forms.ts';
 import { ctx as page, entryOf, S, stateOfDefinition } from './state.ts';
 import { tap } from '../../shared/touch-words.ts';   // UD81: touch words on a touch screen
+import { onTimeframe } from '../../shared/bar-words.ts';   // ERRORS M632: an intraday condition counts bars, not sessions
 
 export const T = {
   signIn: 'Sign in to EDGE first, then open the Screener tab again.',
@@ -411,9 +412,10 @@ export const methodText = (evalDate: string) =>
 /** The tooltip lines of a cell (contract Cell): the date it was evaluated on (and that it is the stock's last trade
     when that is before the screen's evaluation date; for a flow condition, `flow`, the date of its broker data and that
     it is older than the stock's prices, `evalDate` being then the stock's price date), the event date and bars ago,
-    the last event, the NA reason, not evaluated, and the distortion remark naming the dates it crossed (cellRemarkText). */
-export function cellTitle(c: Cell, rowRemarks: readonly RowRemark[], evalDate: string | null, flow = false): string {
-  return [
+    the last event, the NA reason, not evaluated, and the distortion remark naming the dates it crossed (cellRemarkText).
+    `tf`: the timeframe the condition reads, whose bars its counts are (ERRORS M632; sessions on daily). */
+export function cellTitle(c: Cell, rowRemarks: readonly RowRemark[], evalDate: string | null, flow = false, tf?: string): string {
+  return onTimeframe([
     // a flow condition is read at the stock's last session with broker data (P10 a): its date is the broker data's
     flow && c.eval_date ? flowDateTitle(c.eval_date, evalDate)
       : c.eval_date ? `Evaluated ${c.eval_date}${evalDate && c.eval_date !== evalDate ? ` (the stock's last trade; the screen's date is ${evalDate})` : ''}` : '',
@@ -422,7 +424,7 @@ export function cellTitle(c: Cell, rowRemarks: readonly RowRemark[], evalDate: s
     c.status === 'na' ? naText(c.reason) : '',
     c.status === 'not_evaluated' ? 'Not evaluated: the row could no longer match' : '',
     c.remark ? cellRemarkText(c.remark, rowRemarks, c.remark_dates) : '',
-  ].filter(Boolean).join('\n');
+  ].filter(Boolean).join('\n'), tf);
 }
 
 /* ---- EXEC-SCREENER-FLOW-CANDLES P5c: the broker data date of a flow value (P10 a, OPERATORS.md section 6) ---------
@@ -511,6 +513,8 @@ export const dayWord = (lastBarDate: string | null | undefined, evalDate: string
   !lastBarDate || lastBarDate === evalDate ? 'today' : `on ${lastBarDate}`;
 
 /** An EVENT cell's text (table and preview): the sessions are the stock's own trading sessions, never calendar days
-    (data audit: "Nd ago" read as days). */
-export const eventText = (x: Cell) => x.bars_ago == null ? (x.status === 'pass' ? 'yes' : '—') : x.bars_ago === 0 ? 'today'
-  : `${x.bars_ago} session${x.bars_ago === 1 ? '' : 's'} ago`;
+    (data audit: "Nd ago" read as days). On an intraday timeframe `tf` the age counts its bars, the newest being "last
+    bar", not "today" (ERRORS M632). */
+export const eventText = (x: Cell, tf?: string) => x.bars_ago == null ? (x.status === 'pass' ? 'yes' : '—')
+  : x.bars_ago === 0 ? (onTimeframe('session', tf) === 'session' ? 'today' : 'last bar')
+  : onTimeframe(`${x.bars_ago} session${x.bars_ago === 1 ? '' : 's'} ago`, tf);

@@ -31,7 +31,7 @@ import { keepField } from './keep-field.ts';
 import { cellNote, cellText, readsFlow } from './cell-text.ts';
 import { sameVersions } from './api/boot-cache.ts';
 import { tap } from '../../shared/touch-words.ts';   // UD81: touch words on a touch screen
-import { cardTf, screenedTf } from './timeframes.ts';
+import { cardTf, screenedTf, screenWords } from './timeframes.ts';
 import { chartTime, chartTimeOrder } from '../../shared/bar-time.ts';
 
 const $ = (id: string) => document.getElementById(id)!;
@@ -187,8 +187,8 @@ export function renderDetails() {
   const rmk = remarks.length ? `<div class="chips">${remarks.map(r => `<span class="pill t-warning rbadge" title="${esc(remarkTitle(r))}">${ico(IC.warn, 's')}${esc(remarkText(r))}</span>`).join('')}</div>` : '';
   const why = A.length && a ? `<div class="sec-title">Why it ${a.status === 'match' ? 'passed' : 'did not pass'}</div><div class="chk-list">${A.map(c => {
       // the table's own cell text (cell-text.ts): an operator card in its unit, never by the card's default condition
-      const x = a.cells.find(y => y.id === c.id), e = entryOf(c), txt = cellText(e, c, x), flow = readsFlow(c, e);
-      const tip = x ? [cellNote(e, c, x), cellTitle(x, remarks, flow ? (lastBar ?? evalDate()) : evalDate(), flow)].filter(Boolean).join('\n') : '';
+      const x = a.cells.find(y => y.id === c.id), e = entryOf(c), tf = screenedTf(c), txt = cellText(e, c, x, tf), flow = readsFlow(c, e);
+      const tip = x ? [cellNote(e, c, x, tf), cellTitle(x, remarks, flow ? (lastBar ?? evalDate()) : evalDate(), flow, tf)].filter(Boolean).join('\n') : '';
       const mark = x?.status === 'pass' ? '<span class="up">✓</span>' : x?.status === 'na' ? '<span class="muted">–</span>' : '<span class="down">✕</span>';
       // a flow condition names the date of the broker data it read (P10 a), under its rule
       const fd = flow && x?.eval_date ? `<small class="fdate">${esc(flowDateTitle(x.eval_date, lastBar ?? evalDate()))}</small>` : '';
@@ -217,8 +217,12 @@ export function renderDetails() {
 }
 const legend = (a: PreviewResponse) => {
   const A = screenedCards(), withEv = A.filter(c => a.markers.some(m => m.condition_id === c.id && m.bars.length));
-  return withEv.map(c => `<span><i style="background:${colorOf(c)}"></i>${esc(shortName(entryOf(c), c))}</span>`).join('') || '<span class="muted">Arrows mark event conditions (crosses, breakouts, divergences) over 6 months.</span>';
+  return withEv.map(c => `<span><i style="background:${colorOf(c)}"></i>${esc(shortName(entryOf(c), c))}</span>`).join('') || `<span class="muted">Arrows mark event conditions (crosses, breakouts, divergences) over ${esc(chartSpan(a))}.</span>`;
 };
+/** What the chart's window covers, said from what it draws (ERRORS M632): the last CHART_BARS daily bars are about
+    6 months; an intraday preview's are bars of its timeframe (130 1h bars are about a month, 130 5m bars two days). */
+export const chartSpan = (a: Pick<PreviewResponse, 'timeframe' | 'bars'>): string =>
+  a.timeframe && a.timeframe !== 'daily' ? `the last ${Math.min(CHART_BARS, a.bars.d.length)} ${a.timeframe} bars` : '6 months';
 
 export const CHART_BARS = 130;
 /** The overlays drawn on the candles' axis: the price series only (the answer's `unit`, the registry's scaling class).
@@ -265,7 +269,8 @@ function drawChart(a: PreviewResponse) {
 function renderMethod(): string {
   const p = S.source?.kind === 'preset' ? presetOf(S.source.id) : null, s = S.source?.kind === 'saved' ? savedOf(S.source.item_id) : null;
   const A = activeCards(), cat = ctx.catalog, d = cat?.data;
-  const ctxBox = p ? `<div class="side-ctx"><b>${esc(p.name)}</b> · ${esc(p.category)}<br>${esc(p.why)}</div>`
+  // a preset's words in the screen's timeframe's (timeframes.ts screenWords, ERRORS M632)
+  const ctxBox = p ? `<div class="side-ctx"><b>${esc(p.name)}</b> · ${esc(p.category)}<br>${esc(screenWords(p.why))}</div>`
     : `<div class="side-ctx"><b>${esc(s?.name || S.name)}</b><br>${A.length ? A.map(c => esc(condText(entryOf(c), c, cardTf(c)))).join(' · ') : 'No conditions yet.'}</div>`;
   const limits = (cat?.limits || []).map(l => `<div class="src"><b>${esc(l.rule)}</b><small>✓ ${esc(l.example_ok)}</small><small>✕ ${esc(l.example_refused)}</small></div>`).join('');
   const refresh = d?.refresh === 'failed_keeping_previous' ? 'The latest publication failed its checks; the previous one is kept.' : '';   // 'refreshing' is reported on /health only (report 8.3, 6d.4 rule 4)
@@ -322,7 +327,7 @@ export function bindPreview() {
     const tk = S.pick; if (!tk) return;
     const a = previewAnswer(), A = screenedCards(), row = ctx.R?.rows.find(r => r.ticker === tk), last = a ? a.bars.c[a.bars.c.length - 1] : row?.last;
     const lines = A.map(c => { const x = a?.cells.find(y => y.id === c.id), e = entryOf(c), o = e && optOf(e, c), kind = o?.kind || (c.raw as any)?.kind;
-      const v = !x ? '—' : x.status === 'na' ? 'n/a' : kind === 'event' ? eventText(x) : kind === 'state' ? (x.status === 'pass' ? 'yes' : 'no') : fmtValue(x.value, formatOfOpt(e, o));
+      const v = !x ? '—' : x.status === 'na' ? 'n/a' : kind === 'event' ? eventText(x, screenedTf(c)) : kind === 'state' ? (x.status === 'pass' ? 'yes' : 'no') : fmtValue(x.value, formatOfOpt(e, o));
       const fd = readsFlow(c, e) && x?.eval_date ? ` (broker data of ${x.eval_date})` : '';
       return `${x?.status === 'pass' ? '✓' : x?.status === 'na' ? '–' : '✕'} ${condText(e, c, screenedTf(c))} → ${v}${fd}` });
     const text = `${tk} ${row?.name || ''} · ${nf(last)} · evaluated ${a?.data.evaluation_date || ctx.catalog?.data.evaluation_date || ''}\n${lines.join('\n')}`;

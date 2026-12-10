@@ -24,6 +24,7 @@ import { keepField } from './keep-field.ts';
 import { pageCardOf, screenedCards } from './run.ts';
 import { tap } from '../../shared/touch-words.ts';   // UD81: touch words on a touch screen
 import { cardTf, cardTfHtml, withinUnit } from './timeframes.ts';
+import { onTimeframe } from '../../shared/bar-words.ts';   // ERRORS M632: an intraday condition counts bars, not sessions
 
 const $ = (id: string) => document.getElementById(id);
 const withinMax = () => ctx.catalog?.limits.find(l => l.name === 'within_max')?.value ?? 130;
@@ -54,9 +55,11 @@ function passText(c: Card): { txt: string; title: string; zero: boolean } | null
 
 function condRow(c: Card): string {
   const e = entryOf(c), col = colorOf(c), errs = S.errors[c.id] || {};
+  // the card's words count the bars of the timeframe it reads: sessions on daily, bars on an intraday one (ERRORS M632)
+  const tw = (t: string) => onTimeframe(t, cardTf(c));
   // a pattern's side beside its name, and in the name's tooltip (QA of unit C item 2)
   const side = sideOf(e), sideTag = side ? `<span class="pill qside s-${side.side}" data-side="${c.id}" title="${esc(side.title)}">${esc(side.word)}</span>` : '';
-  const head = `<div class="mrow"><i class="cdot" style="background:${col}"></i><b data-nm="${c.id}" title="${esc([side?.title, e?.desc].filter(Boolean).join(' '))}">${esc(cardName(e, c))}</b>${sideTag}${cardTfHtml(c)}<span class="sw" title="Enable / disable"><input type="checkbox" data-c="${c.id}" data-k="on" ${c.on ? 'checked' : ''} aria-label="Enable condition"><span></span></span><button class="iconbtn sm mx" data-del="${c.id}" title="Remove condition" aria-label="Remove condition">${ico(IC.x, 's')}</button></div>`;
+  const head = `<div class="mrow"><i class="cdot" style="background:${col}"></i><b data-nm="${c.id}" title="${esc(tw([side?.title, e?.desc].filter(Boolean).join(' ')))}">${esc(cardName(e, c))}</b>${sideTag}${cardTfHtml(c)}<span class="sw" title="Enable / disable"><input type="checkbox" data-c="${c.id}" data-k="on" ${c.on ? 'checked' : ''} aria-label="Enable condition"><span></span></span><button class="iconbtn sm mx" data-del="${c.id}" title="Remove condition" aria-label="Remove condition">${ico(IC.x, 's')}</button></div>`;
   const review = c.review?.length ? `<span class="pill t-warning" title="${esc(c.review.join('\n'))}">Needs review</span>` : '';
   const pt = passText(c), pass = `<div class="note cnt" data-pass="${c.id}" ${pt ? `title="${esc(pt.title)}"` : ''} ${pt?.zero ? 'data-z="1"' : ''}>${pt ? esc(pt.txt) : ''}</div>`
     + (ctx.refused?.id === c.id ? `<span class="ferr" role="alert" data-refused="${c.id}">${esc(ctx.refused.message)}</span>` : '');
@@ -69,7 +72,7 @@ function condRow(c: Card): string {
   if (!e || c.raw || c.op) return `<div class="mc ${c.on ? '' : 'off'} ${x}" data-card="${c.id}"${tip}>${head}<div class="note msum" data-sum="${c.id}">${esc(condText(e, c, cardTf(c)))}</div>${asOf}${opNote}${review}${pass}</div>`;
   const o = optOf(e, c), cus = isCustom(e, c) || S.open.has(c.id);
   const u = displayUnit(o?.unit);
-  const err = (k: string) => errs[k] ? `<span class="ferr" role="alert">${esc(errs[k])}</span>` : '';
+  const err = (k: string) => errs[k] ? `<span class="ferr" role="alert">${esc(tw(errs[k]))}</span>` : '';
   const inv = (k: string) => errs[k] ? 'aria-invalid="true"' : '';
   const vals = o && o.value === 'input' ? `<div class="vrow"><input class="inp" type="number" step="any" data-c="${c.id}" data-k="value" value="${c.value}" ${inv('value')} aria-label="${o.between ? 'From' : 'Value'}">${o.between ? `<span class="unit">–</span><input class="inp" type="number" step="any" data-c="${c.id}" data-k="value2" value="${c.value2}" ${inv('value2')} aria-label="To">` : ''}${u ? `<span class="unit">${esc(u)}</span>` : ''}</div>${err('value')}${err('value2')}` : '';
   // a flow indicator's "within": at most the broker sessions held, with about how many the setup leaves as a hint (K1:
@@ -88,7 +91,7 @@ function condRow(c: Card): string {
       : p.type === 'boolean' ? `<select class="sel" data-c="${c.id}" ${attr}="${p.key}"><option value="true" ${v === true ? 'selected' : ''}>true</option><option value="false" ${v === false ? 'selected' : ''}>false</option></select>`
       : `<input class="inp" type="number" ${p.min != null ? `min="${p.min}"` : ''} ${p.max != null ? `max="${p.max}"` : ''} step="${p.step ?? (p.integer ? 1 : 'any')}" data-c="${c.id}" ${attr}="${p.key}" value="${esc(v)}" ${inv(k)} title="${esc(rangeText(p))}">`;
     const tag = p.type === 'multi' ? 'div' : 'label';            // a checkbox group is not one labelled control
-    return `<${tag} class="pf ${isDefP(p, v) ? '' : 'chg'}" data-pf="${c.id}|${k}"><span>${esc((second ? '2nd ' : '') + (p.label || p.key))}</span>${field}<small>${errs[k] ? `<b class="down">${esc(errs[k])}</b>` : `${defaultOffered(e) ? 'default' : 'opens at'} ${esc(optionText(p, p.default))}`}</small></${tag}>`;
+    return `<${tag} class="pf ${isDefP(p, v) ? '' : 'chg'}" data-pf="${c.id}|${k}"><span>${esc(tw((second ? '2nd ' : '') + (p.label || p.key)))}</span>${field}<small>${errs[k] ? `<b class="down">${esc(tw(errs[k]))}</b>` : `${defaultOffered(e) ? 'default' : 'opens at'} ${esc(optionText(p, p.default))}`}</small></${tag}>`;
   };
   const twoLines = o && (o.form === 'state_instance' || o.form === 'event_instance');
   // P17 consequence (catalog default_offered false, I43): no Default chip, the card is Custom with its reason
@@ -98,8 +101,8 @@ function condRow(c: Card): string {
   const grid = e.params.length && (cus || twoLines) ? `<div class="pgrid">${e.params.map(p => pf(p)).join('')}${twoLines ? e.params.map(p => pf(p, true)).join('') : ''}</div><div class="mrow"><span class="pbadge my" data-pm="${c.id}" ${c.metric ? '' : 'hidden'}>★ ${esc(c.metric?.name || '')}</span><button class="link" data-savem="${c.id}">${ico(IC.star, 's')}Save as My metric</button></div>` : '';
   // the same choices as Add a condition (user 2026-11-08: "A ada operator tapi B tidak"): "Operator…" where the
   // indicator takes one; choosing it opens Add a condition on this indicator with the operator panel open
-  const opOpt = offersOperators(e.ops, e) ? `<option value="${OP_OPT}" title="${esc(operatorTitle(e.ops!, e, c.params as any))}">Operator…</option>` : '';
-  const ops = `<select class="sel" data-c="${c.id}" data-k="op" aria-label="Condition">${e.opts.map(x => `<option value="${esc(x.key)}" ${x.key === c.opt ? 'selected' : ''} ${x.disabled ? `disabled title="${esc(x.disabled)}"` : ''}>${esc(x.label)}${x.disabled ? ' — not offered' : ''}</option>`).join('')}${opOpt}</select>${err('op')}`;
+  const opOpt = offersOperators(e.ops, e) ? `<option value="${OP_OPT}" title="${esc(tw(operatorTitle(e.ops!, e, c.params as any)))}">Operator…</option>` : '';
+  const ops = `<select class="sel" data-c="${c.id}" data-k="op" aria-label="Condition">${e.opts.map(x => `<option value="${esc(x.key)}" ${x.key === c.opt ? 'selected' : ''} ${x.disabled ? `disabled title="${esc(tw(x.disabled))}"` : ''}>${esc(tw(x.label))}${x.disabled ? ' — not offered' : ''}</option>`).join('')}${opOpt}</select>${err('op')}`;
   return `<div class="mc ${c.on ? '' : 'off'} ${cus ? 'cus' : ''} ${x}" data-card="${c.id}"${tip}>${head}
     <div class="note msum" data-sum="${c.id}">${esc(condText(e, c, cardTf(c)))}</div>${asOf}${review}
     ${mode}${grid}${ops}${vals}${pick}${within}${pass}</div>`;

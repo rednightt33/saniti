@@ -8,6 +8,7 @@ import type {
 } from './core/contract.ts';
 import { defaultParams, displayScale, flowSessions, flowSetupErrors, isDefP, LIST_SEP, listOf, OPLABEL, optionText, testTakes, type Entry, type Opt } from './entries.ts';
 import { isSignal, opErrors, opFromTest, opShort, opTest, opText, seriesList, seriesOf, signalInner, testsFor, type OpState } from './operators.ts';
+import { onTimeframe } from '../../shared/bar-words.ts';   // ERRORS M632: an intraday condition counts bars, not sessions
 
 export interface Card {
   id: string;                  // ^[0-9a-z]{1,6}$, unique in the screen
@@ -409,9 +410,10 @@ const pv = (e: Entry, c: Card) => e.flow
 export const cardName = (e: Entry | undefined, c: Card) => c.metric?.name || c.label || e?.label || c.rawName || 'Condition';
 const vtxt = (v: number | '' | undefined) => v === '' || v == null ? '…' : String(v);
 /** The card's rule in words (the prototype's condText). `tf` (EXEC-MULTI-TIMEFRAME F4): the timeframe the card reads
-    (timeframes.ts cardTf); on an intraday one the text names it, and "within" counts its bars. */
+    (timeframes.ts cardTf); on an intraday one the text names it, and every count is of its bars. */
 export function condText(e: Entry | undefined, c: Card, tf = 'daily'): string {
-  const t = condTextDaily(e, c, tf);
+  // the catalog's and the operators' words count sessions; on an intraday timeframe its bars (ERRORS M632)
+  const t = onTimeframe(condTextDaily(e, c, tf), tf);
   return tf === 'daily' ? t : `${t} · on ${tf} bars`;
 }
 function condTextDaily(e: Entry | undefined, c: Card, tf: string): string {

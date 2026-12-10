@@ -19,7 +19,8 @@ import { DAILY_ONLY, dailyOnlyRef } from './core/dailyonly.ts';
 import type { CatalogTimeframe } from './core/contract.ts';
 import { esc } from './format.ts';
 import { toWire, type Card } from './forms.ts';
-import { canonical, ctx, entryOf, S, ui } from './state.ts';
+import { activeCards, canonical, ctx, entryOf, S, ui } from './state.ts';
+import { onTimeframe } from '../../shared/bar-words.ts';   // ERRORS M632
 import { screenedDefinition } from './run.ts';
 
 /** a timeframe's name on the page */
@@ -61,6 +62,13 @@ export const ownTf = (tf: string | undefined, base = S.timeframe): string | unde
 /** a condition's signature: its test on its timeframe (the same test on another timeframe is another condition; the Add a
     condition window's "Added" mark and Remove) */
 export const condSig = (test: unknown, tf: string) => `${canonical(test)}@${tf}`;
+/** a text about the whole screen (a preset's description) in its timeframe's words (ERRORS M632): its counts are of the
+    bars of the one timeframe every switched-on condition reads; a screen whose conditions read several (a Flow one stays
+    daily) keeps the text's own words */
+export function screenWords(t: string): string {
+  const tfs = new Set(activeCards().map(c => cardTf(c)));
+  return tfs.size === 1 ? onTimeframe(t, [...tfs][0]) : t;
+}
 /** the "within" unit of a condition on `tf`: sessions on daily, bars of the timeframe otherwise */
 export const withinUnit = (tf: string) => tf === DAILY ? 'sessions' : `${tf} bars`;
 

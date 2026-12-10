@@ -10,7 +10,8 @@
      ?brokerloading=12                          the broker data still loading, 12 sessions so far (flow refused FLOW_UNAVAILABLE)
      ?stocklists=none                           a publication without the index and group lists (none | broken)
      ?timeframes=1h,5m:lab,15m:lab              EXEC-MULTI-TIMEFRAME F4: intraday timeframes in the catalog (a stage after ':')
-     ?maxtf=2                                   the session's screener.max_timeframes */
+     ?maxtf=2                                   the session's screener.max_timeframes
+     ?intrabars=1                               with ?timeframes: synthetic bars of them, so intraday screens run (the static preview) */
 import '../../../shared/focus-modality.ts';   // UD75: the focus ring follows the last input (no ring after a mouse or a touch)
 import '../../src/styles/screener.css';
 import '../../../terminal/src/styles/spin.css';
@@ -18,7 +19,9 @@ import { bootPage } from '../../src/app.ts';
 import { fileCache } from '../../../terminal/src/data/rack.ts';
 import { fixtureApi, type FixtureOpts } from '../fixture/api.ts';
 
-const q = new URLSearchParams(location.search);
+// a one-file static copy opened from disk has no query: it names its own on <html data-smoke-query> (EXEC-MULTI-TIMEFRAME
+// F6, the user's static previews before a deploy)
+const q = new URLSearchParams(location.search || document.documentElement.dataset.smokeQuery || '');
 const opts: FixtureOpts = { delay:{}, fail:{} };
 for (const part of (q.get('slow') || '').split(',').filter(Boolean)) { const [k, ms] = part.split(':'); (opts.delay as any)[k] = Number(ms) }
 for (const part of (q.get('fail') || '').split(',').filter(Boolean)) { const [k, code, status, times, ra, field] = part.split(':'); (opts.fail as any)[k] = { code, status:Number(status), times:Number(times), retryAfter:ra ? Number(ra) : undefined, field:field || undefined } }
@@ -28,6 +31,7 @@ if (q.get('hostile')) opts.hostile = true;
 if (q.get('brokerloading')) opts.brokerLoading = Number(q.get('brokerloading'));
 if (q.get('stocklists') === 'none' || q.get('stocklists') === 'broken') opts.stockLists = q.get('stocklists') as 'none' | 'broken';
 if (q.get('timeframes')) opts.timeframes = q.get('timeframes')!.split(',').filter(Boolean).map(p => { const [timeframe, release] = p.split(':'); return { timeframe, through:null, bars_per_year:null, window_bars:1500, ...(release ? { release } : {}) } });
+if (q.get('intrabars')) opts.intradayBars = true;
 if (q.get('maxtf')) opts.limits = { 'screener.max_timeframes':Number(q.get('maxtf')) };
 const api = fixtureApi(opts);
 (window as any).__fixture = api;

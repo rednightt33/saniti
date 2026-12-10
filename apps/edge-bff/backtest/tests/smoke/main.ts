@@ -10,7 +10,9 @@ import '../../src/styles/design.css';
 import { boot } from '../../src/app.ts';
 import { stubApi } from './stub.ts';
 
-const q = new URLSearchParams(location.search);
+// a one-file static copy opened from disk has no query: it names its own on <html data-smoke-query> (EXEC-MULTI-TIMEFRAME
+// F6, the user's static previews before a deploy)
+const q = new URLSearchParams(location.search || document.documentElement.dataset.smokeQuery || '');
 boot(stubApi({ hostile: q.get('hostile') === '1', flow: q.get('flow') === '1', wide: q.get('wide') === '1', intraday: q.get('intraday') === '1',
   ...(q.get('slowcat') ? { catalogMs: +q.get('slowcat')! } : {}), ...(q.get('flowms') ? { flowMs: +q.get('flowms')! } : {}),
   ...(q.get('barsms') ? { barsMs: +q.get('barsms')! } : {}) }));   // ?barsms=ms: prices that late   // ?flowms=ms: broker data that late   // ?slowcat=ms: the catalog answers that late

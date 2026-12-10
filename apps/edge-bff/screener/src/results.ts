@@ -90,16 +90,16 @@ function cellHtml(r: Row, c: Card): string {
   if (!x) return `<td class="fail" title="Not in this result"><span>—</span></td>`;
   // the one cell text (cell-text.ts): an event that did not happen within reach fails as "No", like a state (user
   // 2026-11-06: "Dengan tulisan no"); one that happened, but earlier than the window, keeps "N sessions ago"
-  const txt = cellText(e, c, x);
+  const tf = screenedTf(c), txt = cellText(e, c, x, tf);
   const side = formatOfSide(e, o);
   // a flow condition (P5c): of the stock's last session with broker data, the worker's summary says so (flow_date)
   const flow = ctx.R?.run?.conditions.find(s => s.id === c.id)?.eval_date_basis === 'flow_date' || readsFlow(c, e);
   const tip = [
     kind === 'state' && x.lhs != null ? `${fmtValue(x.lhs, side)} vs ${fmtValue(x.rhs, side)}` : '',
     // a window operator's count in words ("Detected on 3 of the last 10 sessions"; QA of unit C item 1)
-    cellNote(e, c, x),
+    cellNote(e, c, x, tf),
     // a flow value's date against the stock's own prices (a stale stock's are of its last session)
-    cellTitle(x, r.remarks, flow ? (r.last_bar_date || evalDate()) : evalDate(), flow),
+    cellTitle(x, r.remarks, flow ? (r.last_bar_date || evalDate()) : evalDate(), flow, tf),
   ].filter(Boolean).join('\n');
   const mark = x.remark ? ` <i class="rmk" aria-label="Distorted value">${ico(IC.warn, 's')}</i>` : '';
   const fd = flow ? flowDateShown(x, r.last_bar_date || evalDate()) : null;
