@@ -8930,7 +8930,7 @@ in its staleness check.
   test runs before a push whenever a file SCREENER_ONBOARDING.md cites changed (`apps/screener-worker`, `node
   --experimental-strip-types --import ../backtest-worker/loader/register.mjs --test tests/onboarding_pointers.test.ts`).
 
-### M651 — Broker P&L, the Leaderboard and Sector Analysis take 1-2.7 s to show their figures, with or without many workspace tabs (2026-12-11; asked by the user; measured on the beta `7ac22bcd`; open: the options are the user's decision, register UD196; A and B fixed in `f7d8777b`, on the session branch only, tested by their author only; C open, register UD197)
+### M651 — Broker P&L, the Leaderboard and Sector Analysis take 1-2.7 s to show their figures, with or without many workspace tabs (2026-12-11; asked by the user; measured on the beta `7ac22bcd`; open: the options are the user's decision, register UD196; A and B fixed in `f7d8777b`, on the beta since 2026-12-11 (`ae33353c`), tested by their author only; C open, register UD197)
 
 - **Symptom (the user, 2026-12-11):** "coba cek broker P&L dan leader board takes a while to load, dengan tab banyak dan
   tanpa tab banyak. apa alasannya?"
@@ -8989,8 +8989,9 @@ in its staleness check.
     (`test_c2web_browser.py`, `test_auth_pages.py`, `test_c2_e2e_people.py`, 18 passed).
   - C (cause 3) is not built: it needs an identity to ask terminal-api at start (register UD197).
   - Cause 4 (pages past the four kept loaded) is unchanged (option D not chosen).
-- **Status:** A and B FIXED on the session branch (`f7d8777b`), not deployed, tested by their author only; to be measured
-  again on the beta after its deploy. C not built: the user 2026-12-11 chose option 3 ("C opsi 3 ok"), weighed again after A and B are measured on the beta (UD197).
+- **Status:** A and B FIXED, on the beta since 2026-12-11 (`ae33353c`, edge-bff `7f778cd5`), tested by their author only;
+  measured again there: warm Leaderboard 0.85-0.96 s, Sector 0.86-0.95 s, Broker P&L 1.08-1.10 s (before and after in
+  PAGE_PERFORMANCE.md section 5). C not built: the user 2026-12-11 chose option 3 ("C opsi 3 ok"), weighed again after A and B are measured on the beta (UD197).
 - **Lesson:** a page's load time is the number of requests in series times the round trip; count them before adding a
   read, and start every read whose address is known.
 

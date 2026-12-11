@@ -34,7 +34,10 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
    (EXEC-BROKER-PNL BP-SVC: 9 of 20 refused through PostgreSQL, 20 of 20 answered by the worker).
 2. **Independent reads start together; CPU work leaves the request's event loop.** A server route that needs several
    files reads them at once and inflates, builds and compresses in a thread; a finished answer is kept and sent again as
-   it is (M601).
+   it is (M601). A page starts at once every file read whose name it can already tell (from the index), not after
+   another file answers; a guess not taken is dropped (`apps/edge-bff/shared/early-read.ts`; ERRORS M651 A, the user
+   2026-12-11: "ok bangun A B C"). The shell does not wait, before it starts a page, for what that page does not read
+   (M651 B: the preferences come in the session answer, the model list is not waited for).
 3. **Two kinds of drawing.** New data (a filter, a period, a file) may redraw what shows it. A view change (selection,
    sort, fold, open, Top N, zoom, hover) updates only the nodes that show it; it never rebuilds the page, the table or a
    chart it did not change (M597). Charts are drawn once per data; a folded panel draws when it opens.
@@ -94,6 +97,15 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
   rows went from up to 34 rows to 2 and its body is no longer drawn twice: the drawing's steps went from about 106 to 81
   ms, Show (look check V4) from 179 to 164 ms. The patch of the table (its HTML parsed, about 45 ms) is the largest step
   left.
+- **Page load, from the address to the figures (ERRORS M651, measured on the beta from this sandbox, scratchpad
+  `perf/run1.log`, `run_sector.log` before, `run2.log`, `run2_sector.log` after `ae33353c`, 2026-12-11):** warm
+  Leaderboard 1.04-1.25 s → 0.85-0.96 s, Sector 1.02-1.04 s → 0.86-0.95 s, Broker P&L 1.01-1.29 s → 1.08-1.10 s (its
+  files now start 0.19 s earlier, 975 ms against 1,169 ms); with six or seven workspace tabs Broker P&L 1.54 → 1.27 s,
+  Leaderboard 1.43 → 1.16 s. A page's first read after an edge-bff deploy still waits 0.6-1.1 s per file (the server's
+  file cache is empty): option C, filling it at start, needs an identity terminal-api counts and was left by the user
+  (2026-12-11, "C opsi 3 ok": register UD197). Trigger: weighed again with these numbers (UD197); no budget for a page
+  load is set (a proposal for the user). Suspected, not measured: from Indonesia each of the remaining serial steps
+  costs about twice this sandbox's 70-90 ms.
 - **Backtest results, opening Returns or Overview (ERRORS M631, measured 2026-12-10):** 109-191 ms on a daily run of
   about 1,000 bars (before EXEC-MULTI-TIMEFRAME F4c as well) and 157-203 ms on a 5m run of 8,400 bars, over the 100 ms of
   a view change; the two tabs build their per-bar series on every open. Left by the user (2026-12-10, "UD182 dan 183

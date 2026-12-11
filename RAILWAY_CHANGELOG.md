@@ -1,5 +1,24 @@
 # Railway changelog
 
+## 2026-12-11 — The beta on `ae33353c`: EDGE pages read their known files at once and the session answer carries the preferences (ERRORS M651, UD196 A and B); the live site unchanged
+
+- **The user's words (2026-12-11):** "C opsi 3 ok, push main" (the deploy confirmation, asked with context after "ok
+  bangun A B C"; C left, register UD197).
+- **Before:** the beta on `7ac22bcd` (edge-bff `d4197d17`); no deployment waiting, building or deploying; `main` behind
+  the session branch (fast-forward). What moved (5 commits): the M651 records (`cbc32adc`, `03673a07`); the pages and the
+  shell (`f7d8777b`: the Leaderboard, Sector, Market Overview, Radar and Watchlist start every file they can name,
+  `shared/early-read.ts`; `GET /api/v1/auth/session` carries the preferences, the shell no longer waits for the model
+  list); records (`a4efe731`, `ae33353c`). Tests before the push: vitest leaderboard, sector, overview, radar, watchlist,
+  the session files; pytest the auth, preferences and storage files (86 passed) and the shell's browser tests (18).
+- **Order:** **`main` `7ac22bcd` → `ae33353c`** (fast-forward): **`edge-bff` (the beta) `7f778cd5`** SUCCESS 07:57:25 UTC
+  (rollback `d4197d17`, `7ac22bcd`). edge-bff-live not deployed.
+- **Checks:** the beta `/version` `ae33353c`; the request waterfall on the beta: no `GET /api/v1/preferences` at start
+  (the session answer 2.2 KB), the page frame starts right after the session, the Leaderboard's day file with the
+  Overview files, Sector's day file with its meta (scratchpad `perf/run2.log`, `run2_sector.log`; the numbers in
+  PAGE_PERFORMANCE.md section 5); the live site `/version` `37ef9a05`.
+- **What the live site sees:** nothing (edge-bff-live still `37ef9a05`).
+- **Not changed:** no variable, no migration, no worker, no publisher run, no Postgres restart.
+
 ## 2026-12-11 — The beta on `7ac22bcd`: every right-panel chart of the Terminal follows the crosshair from any source (ERRORS M649, M650); the live site unchanged
 
 - **The user's words (2026-12-11):** "ok push main" (the deploy confirmation, asked with context after the fix of the

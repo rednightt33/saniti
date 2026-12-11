@@ -21509,7 +21509,7 @@
    "fix_commits": [
     "f7d8777b"
    ],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "status": "waiting",
    "open_row": "",
    "recheck": [],
