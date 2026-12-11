@@ -10,7 +10,7 @@ import { esc } from './fmt.ts';
 import { liquid, picked, type Uni } from './model.ts';
 import { W } from './words.ts';
 import { keepFocus } from './focus.ts';
-import { CLASSES, classPick, classWord, openBrokerPicker, pickSummary, type BrokerClass, type PickBroker } from '../../shared/broker-picker.ts';
+import { CLASSES, classPick, classWord, openBrokerPicker, pickList, pickSummary, type BrokerClass, type PickBroker } from '../../shared/broker-picker.ts';
 import type { Who } from './state.ts';
 
 const MAX = 40;                                 // CONTRACT.md 5.1: at most 40 broker codes
@@ -126,12 +126,11 @@ export function pickBrokers(): PickBroker[] {
   if (!br) return [];
   return br.code.map((c, i) => ({ code: c, name: br.name[i] ?? c, cls: (CLASSES as readonly string[]).includes(br.cls[i]) ? br.cls[i] as BrokerClass : null }));
 }
-/** Chosen's label: what it holds ("Chosen · BK · Foreign", "Chosen · 5 brokers") */
-export const chosenLabel = (w: Who) => {
-  if (w.brk !== 'sel') return W.bar.chosen;
-  const p = classPick(w.bcl) ?? (w.sel.length ? { cls: null, sides: [], keys: w.sel } : null);
-  return p ? `${W.bar.chosen} · ${pickSummary(p)}` : W.bar.chosen;
-};
+const whoPick = (w: Who) => (w.brk !== 'sel' ? null : classPick(w.bcl) ?? (w.sel.length ? { cls: null, sides: [] as never[], keys: w.sel } : null));
+/** Chosen's label: what it holds ("Chosen · BK · Foreign", "Chosen · XA +1", UD188) */
+export const chosenLabel = (w: Who) => { const p = whoPick(w); return p ? `${W.bar.chosen} · ${pickSummary(p)}` : W.bar.chosen };
+/** Chosen's hover: the whole pick (UD188), '' when nothing is chosen */
+export const chosenTitle = (w: Who) => { const p = whoPick(w); return p ? pickList(p) : '' };
 /** opens the picker on a group (Who) and applies its result to it: chosen broker-sides, or every broker when none */
 export function chooseBrokers(w: Who, owner: HTMLElement, done: () => void) {
   if (!C.base().brokers) return;

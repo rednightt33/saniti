@@ -68,6 +68,15 @@ this folder is the source, the artifact follows it.
     `--hit-x`/`--hit-y` to half its gaps; a page's own small control takes the class `.hit`. And one display rule for names:
     a company name the source writes "Pt …" shows as "PT …" (`apps/edge-bff/shared/company-name.ts`, UD71).
 
+15. **Chart interactions, tables and layout** (the user 2026-12-10, EXEC-UD188-PANELS): read `CHART_INTERACTIONS.md`
+    and `UI_TABLES_LAYOUT.md` at the repository root before designing or changing a chart, a table, a list, a panel, a
+    window or a mockup. Every chart that can zoom does it the one way (wheel at the pointer, drag to move, drag an axis to
+    stretch it both ways, double-click an axis or the reset control to get the default view back); hover shows a crosshair
+    with the values on the axes; a selection is marked in place and linked to its table row both ways; panes of one chart
+    touch and share one hover line. Every table has equal gaps between its columns, shows whole rows, leaves no blank
+    space beside a chart, and fits again after a resize. Their rules are measured in the page's look check, not judged
+    by eye.
+
 Also, from the pages and the spec (not up for choice):
 - Language of the UI: **English** labels (wording in `static/edge-labels.js` for the shell). Plain words; a refusal or
   an empty state says what happened and what to do.

@@ -19,8 +19,7 @@ export function makeMeta(bundles: Record<string, StockBundle>, stocks: string[][
   const periods = M.PRESETS.map(key => { const s0 = key === 'YTD' ? ytd : n - LEN[key]; return { key, from: sessions[s0], sessions: n - s0 } });
   return { schema_version: 1, as_of: AS_OF, periods, sessions, stocks: stocks.map(([t, name, sector, industry]) => ({ t, name, sector, industry })), brokers: [...BROKERS], notes: null,
     // UD162: names and classes by position (the last broker without a profile: its code, no class)
-    // UD165 b: every broker-side has data in every period but XA Foreign and both sides of XJ
-    period_sides: Object.fromEntries(periods.map(p => [p.key, BROKERS.flatMap(b => [`${b}-D`, `${b}-F`]).filter(k => k !== 'XA-F' && !k.startsWith('XJ-'))])),
+    // UD188: period_sides (UD165 b) left out: the page reads it no more (the rows themselves tell a quiet broker, ?quiet=)
     broker_profile: { name: BROKERS.map((b, i) => (i === BROKERS.length - 1 ? null : `${b} Sekuritas`)), cls: BROKERS.map((_, i) => (i === BROKERS.length - 1 ? null : ['inst', 'ret', 'mixed', 'niche'][i % 4])) },
     lists: makeLists(stocks.map(x => x[0])), basis: makeBasis(bundles, sessions) } as Meta;
 }

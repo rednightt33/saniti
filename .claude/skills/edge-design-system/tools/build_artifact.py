@@ -117,6 +117,10 @@ The repository `rednightt33/saniti`, folder `.claude/skills/edge-design-system/`
 first, then update this artifact), built from EDGE's pages (`apps/edge-bff`) and the user's design proposals.
 '''
 w('README.md', readme)
+# the chart-interaction and table/layout standards (the user 2026-12-10, EXEC-UD188-PANELS: read when designing), from the
+# repository root, as they stand
+for doc in ('CHART_INTERACTIONS.md', 'UI_TABLES_LAYOUT.md'):
+    w(f'standards/{doc}', (SK.parents[2] / doc).read_text())
 
 # ---------------- components ----------------
 SPRITE = (SK / 'assets/icons.svg').read_text().split('\n', 1)[1].strip()

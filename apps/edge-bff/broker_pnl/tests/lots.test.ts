@@ -62,4 +62,22 @@ describe('the lots pane: the group net lots per session', () => {
     for (const f of [{ typ: 'F' }, { typ: 'D' }, { st: 'uw' }] as Partial<M.Filters>[]) { const x = at(f); expect(M.netsOut(x.g, x.R.positions)).toBe(false) }
     expect(M.netsOut(new Float64Array(5), [])).toBe(false);   // no side traded: an empty group, not one that nets out
   });
+  // UD188, ERRORS M641 (the user 2026-12-10: "meskipun saya sudah mengklik sebuah broker, tapi tidak muncul big day
+  // arrows"): the arrows were the group's alone; on a board that clears the group has none, while one broker-side has its own
+  it('finds no big-day runs in a group that nets out, and a broker-side of that board has its own', () => {
+    const prep = M.prepareStock(cleared(B.bundles.AAAA), B.meta.as_of), p = B.meta.periods.find(x => x.key === '3M') as { from: string };
+    const rg = M.rangeOf(prep.dates, p.from, B.meta.as_of) as { s0: number; E: number }, n = rg.E - rg.s0;
+    const R = M.computeStock(prep, B.u.info.get('AAAA') as M.StockInfo, rg.s0, rg.E, M.fresh());
+    const mx = (g: Float64Array) => Math.max(...Array.from(g, Math.abs)) || 1;
+    const all = M.groupNetLots(prep, new Set(R.positions.map(q => q.key)), rg.s0, n);
+    expect(M.bigRuns(all, mx(all))).toEqual([]);
+    const side = R.positions.find(q => q.buyL || q.sellL) as M.Pos, one = M.groupNetLots(prep, new Set([side.key]), rg.s0, n);
+    expect(M.bigRuns(one, mx(one)).length).toBeGreaterThan(0);
+  });
+  it('puts one arrow per run of same-sign big days, on its biggest day, with the run\'s total and length', () => {
+    // max 100: big from 25; days 1-2 a buy run (30 + 100), day 3 small, day 4 a sell, day 5 a buy again, day 6 zero
+    expect(M.bigRuns([5, 30, 100, 10, -40, 25, 0], 100)).toEqual([{ at: 2, sum: 130, days: 2 }, { at: 4, sum: -40, days: 1 }, { at: 5, sum: 25, days: 1 }]);
+    expect(M.bigRuns([0, 0, 0], 1)).toEqual([]);              // a flat series: no arrow, whatever its scale
+    expect(M.bigRuns([-30, -50, 40], 50)).toEqual([{ at: 1, sum: -80, days: 2 }, { at: 2, sum: 40, days: 1 }]);
+  });
 });

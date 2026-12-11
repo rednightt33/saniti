@@ -1,5 +1,34 @@
 # Railway changelog
 
+## 2026-12-10 — The beta on `63dcda52`: UD185 (Institutional vs Retail panel, FL34 STD band, FL57 lab), UD186 (bars and reference lines on 28 Flow indicators) and the fixes of check round CHK1210 (M634-M639); backtest-worker uploaded; the live site unchanged
+
+- **The user's words (2026-12-10):** "Jalankan pengecekan dulu dengan 5 agents 5.5 sonnet high. Setiap temuan kamu
+  verifikasi ulang dan cek bener gak tuh and YOU fix it. Setelah fix, SYNC then DEPLOY to BETA. Unless ada yang perlu saya
+  confirm." (the deploy confirmation for this beta deploy, after the fixes).
+- **Before:** `main` `893dcd9e` (EXEC-MULTI-TIMEFRAME F6 of another session) merged into the session branch (`f2e7922`;
+  this branch's UD172/UD173 renumbered UD185/UD186, `5287a49d`); no deployment waiting or building; no user run
+  (`edge_jobs` 0, `orc_turns` 0, 14:43 UTC). CI of `63dcda52` green, 18 check runs (Backtest look-ahead gate 48565208821,
+  Backend tests 48565208955, Generated files 48565208667, record statuses 48565208881). The tripwire passes against
+  `893dcd9e` with the release record made again (`b93727a9`, EXEC-INST-RETAIL).
+- **Order:**
+  1. **backtest-worker `f3fb06e5`** SUCCESS 14:43 UTC: CLI upload of `git archive 63dcda52` of its Dockerfile's COPY paths
+     with the Dockerfile at its path and at the root (82 files; `RAILWAY_TOKEN` unset, M589); start line
+     `engine_version="c64d07733754a454"`, `registry_version="59aa2d072cf43d75"`, the release record's values. Rollback:
+     `a1afd034`.
+  2. **`main` `893dcd9e` → `63dcda52`** (fast-forward, 14:44 UTC): **`edge-bff` (the beta) `869fcc24`** SUCCESS (rollback `5dc6e52c`,
+     `893dcd9e`); **screener-worker `a6f75c8c`** SUCCESS, `screener_registry="03ddc42145ba72eb"` as committed,
+     `screener_engine="37dc081ed3322524"`, swap 14:45:29 on the publication of 12:13:11 with all 60 broker days (rollback
+     `9c2542c3`). market-ai-orc SKIPPED; terminal-api, terminal-publisher and edge-bff-live not deployed.
+- **Checks:** the beta `/version` `63dcda52`, `/ready`, `/terminal`, `/screener`, `/backtest` 200; the live site
+  `/version` `37ef9a05`, `/ready` 200. Before the push: the Terminal look check PASS on the public build (with the new
+  guards: the Institutional vs Retail section redraws in 1.6 ms after a zoom, its controls the same elements; FL34's typed
+  numbers, arrow key, Enter and Style tab) and on the lab build every new check (FL57 settings) passes, two older phone ink
+  checks fail as on `main` (ERRORS M639, open); Terminal vitest 1295, backtest-worker gate 38/38.
+- **What the live site sees:** its pages unchanged (edge-bff-live still `37ef9a05`); the shared backtest-worker and
+  screener-worker carry the new FL57 formula (lab: no one's allow holds it there) and new versions, so a saved screen or
+  backtest is reviewed once against the new versions.
+- **Not changed:** no variable, no migration, no publisher run; no Postgres restart (memory 0.29 GB, nothing read in bulk).
+
 ## 2026-12-10 — EXEC-MULTI-TIMEFRAME F6 step 2: backtest-worker and screener-worker uploaded from `81990ad6`; the beta's edge-bff and the live site unchanged
 
 - **The user's words (2026-12-10):** "ok boleh, lanjut langkah 2", to "Boleh saya upload backtest-worker dan

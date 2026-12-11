@@ -83,7 +83,11 @@ export const scattersRedraw = () => live().forEach(s => s.redraw());
     (the depth window's list follows it) */
 /** `sel`: the stock this scatter marks (a window's own pick, the user 2026-12-06: a window does not change the page; the
     page's selection otherwise), `pick`: a dot pressed (the page's selection otherwise) */
-export interface ScatterOpt { quads?: 'out'; onSel?: () => void; onView?: (inView: Set<string> | null) => void; sel?: () => string | null; pick?: (t: string) => void }
+/** `faint`: the faint dots labelled where a label fits (UD169; the window only since UD188, the user 2026-12-10: "Revert
+    kondisi hanya untuk non expandable ke kondisi sebelumnya"); `cross`: the marked stock carries the hover's crosshair and
+    axis chips while the pointer is away (UD188, the window: "ada garis Y-axis dan X-axis ... beserta dengan Y-label dan
+    X-label") */
+export interface ScatterOpt { quads?: 'out'; onSel?: () => void; onView?: (inView: Set<string> | null) => void; sel?: () => string | null; pick?: (t: string) => void; faint?: boolean; cross?: boolean }
 export function drawScatter(cv: HTMLElement, rows: M.Row[], mode: 'uw' | 'pf', noteEl: HTMLElement, opt: ScatterOpt = {}) {
   const pts = rows.filter(r => r.n > 0 && M.fin(r.dpt) && r.val !== 0);
   // UD130 (the user 2026-12-06: "Hanya yang terbesar"): the top N by the size the chart shows are drawn in full and
@@ -109,6 +113,7 @@ export function drawScatter(cv: HTMLElement, rows: M.Row[], mode: 'uw' | 'pf', n
   const sx = xs.slice().sort((a, b) => a - b), sy = ys.slice().sort((a, b) => a - b), medX = sx[Math.floor(sx.length / 2)], medY = sy[Math.floor(sy.length / 2)];
   const qa = mode === 'uw' ? W.scatter.quadUw : W.scatter.quadPf, dmin = Math.min(...pts.map(p => p.dpt));
   const fAb = (v: number) => 'Rp ' + M.fyv(Math.abs(v));
+  const xChip = (vx: number) => (Math.abs(vx) < 0.05 ? '0.0%' : (vx < 0 ? M.MINUS : '+') + Math.abs(vx).toFixed(1) + '%');
   type Box = { x: number; y: number; w: number; h: number };
   let P2: { p: M.Row; x: number; y: number }[] = [], ax: AxLayer | null = null, boxes: Box[] = [], dots: (Box & { o: typeof P2[0] })[] = [];
   let tip = cv.querySelector(':scope > .tip') as HTMLElement | null;
@@ -161,8 +166,9 @@ export function drawScatter(cv: HTMLElement, rows: M.Row[], mode: 'uw' | 'pf', n
       if (at) { boxes.push(at.b); s += label(o.p.t, at.x, at.y, at.a) } else hidden++;
     }
     // UD169 (the user 2026-12-09: "banyak ticker yang bisa di show instead of di leave as greyed out"): then the faint dots
-    // in view, the largest first, wherever a label fits clear of the others (muted, so the top N still lead)
-    for (const o of P2.filter(o => !top.has(o.p.t)).sort((a, b) => Math.abs(b.p.val) - Math.abs(a.p.val)).slice(0, FAINT_LABEL_MAX)) {
+    // in view, the largest first, wherever a label fits clear of the others (muted, so the top N still lead); the window
+    // only (UD188: the card as before UD169)
+    if (opt.faint) for (const o of P2.filter(o => !top.has(o.p.t)).sort((a, b) => Math.abs(b.p.val) - Math.abs(a.p.val)).slice(0, FAINT_LABEL_MAX)) {
       const at = place(o, false);
       if (at) { boxes.push(at.b); s += label(o.p.t, at.x, at.y, at.a, 'lbl faint') }
     }
@@ -190,6 +196,15 @@ export function drawScatter(cv: HTMLElement, rows: M.Row[], mode: 'uw' | 'pf', n
       }
     }
     g.innerHTML = s;
+    markSel();
+  }
+  /** the hover's crosshair and chips at a dot (its exact figures) */
+  const crossAt = (o: typeof P2[0]) => ax?.show({ lines: [[o.x, T, o.x, T + ih], [L, o.y, w - Rr, o.y]], chips: [{ ax: 'yl', x: L - 6, y: o.y + 3.5, a: 'end', t: fAb(o.p.val) }, { ax: 'x', x: o.x, y: T + ih + 15, a: 'middle', t: xChip(o.p.dpt * 100) }] });
+  /** `cross`: the marked stock's crosshair while the pointer is away (none when it is out of view) */
+  function markSel() {
+    if (!opt.cross || !ax) return;
+    const st = selT(), o = st ? P2.find(x => x.p.t === st) : null;
+    if (o) crossAt(o); else ax.hide();
   }
   /** the ticker search's mark (UD142): the view centred on the stock (its zoom kept, or a third of the chart at the full
       view), the marker drawn; the page's selection unchanged */
@@ -218,7 +233,7 @@ export function drawScatter(cv: HTMLElement, rows: M.Row[], mode: 'uw' | 'pf', n
     box: true,
     hover: (mx, my) => {
       const vx = z.x0 + ((mx - L) / iw) * (z.x1 - z.x0), vy = z.y0 + ((T + ih - my) / ih) * (z.y1 - z.y0);
-      ax?.show({ lines: [[mx, T, mx, T + ih], [L, my, w - Rr, my]], chips: [{ ax: 'yl', x: L - 6, y: my + 3.5, a: 'end', t: fAb(Math.pow(10, vy)) }, { ax: 'x', x: mx, y: T + ih + 15, a: 'middle', t: Math.abs(vx) < 0.05 ? '0.0%' : (vx < 0 ? M.MINUS : '+') + Math.abs(vx).toFixed(1) + '%' }] });
+      ax?.show({ lines: [[mx, T, mx, T + ih], [L, my, w - Rr, my]], chips: [{ ax: 'yl', x: L - 6, y: my + 3.5, a: 'end', t: fAb(Math.pow(10, vy)) }, { ax: 'x', x: mx, y: T + ih + 15, a: 'middle', t: xChip(vx) }] });
       const o = near(mx, my); if (!o || !tip) { hideTip(); return false }
       tip.innerHTML = `<span class="d">${esc(o.p.name)}</span><div class="r"><span><b style="margin:0">${esc(o.p.t)}</b></span></div><div class="r"><span>${mode === 'uw' ? W.scatter.loss : W.scatter.gain}</span><b>${M.fRp(o.p.val)}</b></div><div class="r"><span>${mode === 'uw' ? W.scatter.depth : W.scatter.gainPct}</span><b>${M.fPct(o.p.dpt, 1)}</b></div><div class="r"><span>${W.scatter.sides}</span><b>${o.p.n}</b></div>`;
       tip.style.left = '0px'; tip.style.top = '0px'; tip.style.display = 'block';
@@ -226,7 +241,7 @@ export function drawScatter(cv: HTMLElement, rows: M.Row[], mode: 'uw' | 'pf', n
       tip.style.left = Math.max(L, Math.min(w - Rr - tw, o.x > w / 2 ? o.x - tw - 12 : o.x + 12)) + 'px'; tip.style.top = Math.max(T, Math.min(T + ih - th, o.y - 30)) + 'px';
       return true;
     },
-    leave: () => { ax?.hide(); hideTip() },
+    leave: () => { ax?.hide(); hideTip(); markSel() },
   });
   // a click on a dot selects its stock: the light selection (the chart keeps its drawing, its marker moves)
   cv.onclick = e => { const sv = cv.querySelector(':scope > svg') as SVGSVGElement | null; if (!sv) return; const b = sv.getBoundingClientRect(), o = near(e.clientX - b.left, e.clientY - b.top); if (o) { if (opt.pick) opt.pick(o.p.t); else hooks.select(o.p.t); opt.onSel?.() } };

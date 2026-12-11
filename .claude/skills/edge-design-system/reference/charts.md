@@ -27,6 +27,13 @@ in the EDGE Reference Pack (`charts.md` there; not in Git because it ships marke
   40 px). Charts never cause sideways scroll; very wide tables/charts scroll inside their card.
 - **Every chart says its data date and window** in the card header or a note under it.
 
+## Interactions (zoom, pan, axis stretch, hover chips, selection, panes)
+`CHART_INTERACTIONS.md` at the repository root is the standard (the user 2026-12-10, EXEC-UD188-PANELS), with the shared
+module `apps/edge-bff/shared/chart-zoom.ts` (`dateZoom`, `scatterZoom`, `axHover`, the `home` default view, `resetAbove`)
+and the list of which EDGE charts meet it. The hover rule above (a line and a `.ctip` card) still holds for a chart
+without axes chips; a chart with axes takes the crosshair and the axis chips of the standard. Tables beside a chart follow
+`UI_TABLES_LAYOUT.md`.
+
 ## lightweight-charts setup (new pages: theme tokens, as Backtest/Screener)
 ```ts
 const css = (n: string) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();

@@ -856,7 +856,8 @@ export function initIndicators(ctx: Ctx) {
         const pal = paletteSource(pt.o, inst.params, inst.disp);
         /* UD186: a fixed palette (a bar left as is, Bar N: orange above its reference line) keeps its own colours */
         /* CHK1210-A2-1: a bar inside FL34's STD band is the user's own colour faded, not a fixed pale one */
-        const palColor = (i: number) => { const k = pal ? pal[i] : null; if(pt.o.bandFade && isN(k) && k >= 0 && k <= 3) return alpha(k % 2 ? (s.color2 || s.color) : s.color, op * (k >= 2 ? .4 : 1));
+        /* UD188: a contrast as Block Money's: grey below its line, orange above, both the Style tab's colours */
+        const palColor = (i: number) => { const k = pal ? pal[i] : null; if(pt.o.contrast && (k === 0 || k === 1)) return alpha(k ? (s.cAbove || pt.o.palette[1]) : (s.cBelow || pt.o.palette[0]), op); if(pt.o.bandFade && isN(k) && k >= 0 && k <= 3) return alpha(k % 2 ? (s.color2 || s.color) : s.color, op * (k >= 2 ? .4 : 1));
           return isN(k) && pt.o.palette[k] ? alpha((pt.o.paletteFixed ? null : k === 0 ? s.color : k === 1 ? s.color2 : null) || pt.o.palette[k], op) : null };
         /* EXEC-QA5-FIX (QA 2026-11-07, agent 5 F1): a day without a value is a gap (whitespace), never bridged */
         pt.series.setData(inRange(a, (v, i) => v === null ? [{ time:T(i) }] : [{ time:T(i), value:pt.o.mirror ? -v : v,   // UD186: a Sell bar down
@@ -887,6 +888,7 @@ export function initIndicators(ctx: Ctx) {
            `paletteFrom`: Alpha KAMA's 20 colours) */
         const pal = paletteSource(pt.o, inst.params, inst.disp);
         const tint = (i: number) => { const k = pal ? pal[i] : null;
+          if(pt.o.contrast && (k === 0 || k === 1)) return { color:alpha(k ? (s.cAbove || pt.o.palette[1]) : (s.cBelow || pt.o.palette[0]), ao) };   // UD188
           if(pt.o.bandFade && isN(k) && k >= 0 && k <= 3) return { color:alpha(k % 2 ? (s.color2 || s.color) : s.color, ao * (k >= 2 ? .4 : 1)) };   // CHK1210-A2-1, A2-8: the line too
           return isN(k) && pt.o.palette[k] ? { color:alpha(pt.o.palette[k], ao) } : {} };   // checker S-2: the output's own opacity too
         /* EXEC-PINE-INDICATORS: an output its source draws with Pine's plot.style_line / style_stepline (registry `join`)
@@ -1328,7 +1330,7 @@ export function initIndicators(ctx: Ctx) {
         const c = pt.kind === 'marker' ? (v === 1 ? s.color : 'var(--text-3)') : pt.o.quad ? quadColor(s, pt.o, v) : pt.kind === 'strip' || pt.kind === 'cells' || pt.kind === 'bubble' ? (v >= 0 ? s.color : s.color2) : pt.kind === 'seg' || pt.kind === 'dots' ? (dir && dir[i] === -1 ? s.color2 : s.color)
                 : pt.kind === 'hist' ? (/rising/.test(pt.o.rule) ? (prev !== null && prev !== undefined && v < prev ? s.color2 : s.color) : /optional_state/.test(pt.o.rule) ? 'var(--text)' : (v >= 0 ? s.color : s.color2)) : s.color;
         /* checker V2-2: a line coloured per bar by its palette (Alpha KAMA, Alpha Extract's BDO) reads in that bar's colour */
-        const pk = paletteSource(pt.o, inst.params, inst.disp)?.[i] ?? null, cc = pt.o.bandFade ? (isN(pk) && pk > 3 ? pt.o.palette[pk] : isN(pk) && pk % 2 ? (s.color2 || s.color) : s.color) : isN(pk) && pt.o.palette[pk] ? pt.o.palette[pk] : c;   // CHK1210-A2-8: never the faded colour
+        const pk = paletteSource(pt.o, inst.params, inst.disp)?.[i] ?? null, cc = pt.o.contrast && isN(pk) && pk <= 1 ? (pk ? (s.cAbove || pt.o.palette[1]) : (s.cBelow || pt.o.palette[0])) : pt.o.bandFade ? (isN(pk) && pk > 3 ? pt.o.palette[pk] : isN(pk) && pk % 2 ? (s.color2 || s.color) : s.color) : isN(pk) && pt.o.palette[pk] ? pt.o.palette[pk] : c;   // CHK1210-A2-8: never the faded colour
         /* EXEC-QA5-FIX (agent 5 F8): a line on the price reads in the price's own decimals, as the price axis (2,903 · 3,316) */
         /* EXEC-DQ-SIZE (FL49): the quadrant's name and the bar's size */
         const sz = pt.o.quad ? inst.raw?.[pt.o.size]?.[i - (inst.style.offset | 0)] : null;
@@ -1715,6 +1717,8 @@ export function initIndicators(ctx: Ctx) {
         if(pt.o.quad) { if(!s.quad) s.quad = pt.o.quad.slice(0, 4);
           ([[0, 'Both accumulate'], [2, 'Foreign absorbs'], [1, 'Domestic absorbs'], [3, 'Both leave']] as [number, string][])
             .forEach(([k, t]) => right.append(colorBtn(() => s.quad[k], c => { s.quad = s.quad.map((x: string, j: number) => j === k ? c : x) }, t))) }
+        /* UD188: the contrast's two colours (grey below the line, orange above), whatever the series' own colours */
+        else if(pt.o.contrast) right.append(colorBtn(() => s.cBelow || pt.o.palette[0], c => { s.cBelow = c }, 'Below the line', lines), colorBtn(() => s.cAbove || pt.o.palette[1], c => { s.cAbove = c }, 'Above the line', lines));
         else if(pair) right.append(colorBtn(() => s.color, c => { s.color = c }, pair[0], lines), colorBtn(() => s.color2, c => { s.color2 = c }, pair[1], lines));
         else if(/optional_state/.test(pt.o.rule)) {
           const lab = document.createElement('label'); lab.className = 'idlg-mini';

@@ -380,6 +380,22 @@ export function groupNetLots(prep: Pick<StockPrep, 'sides'>, keys: ReadonlySet<s
 export const netsOut = (g: ArrayLike<number>, positions: readonly Pick<Pos, 'buyL' | 'sellL'>[]) =>
   positions.some(p => p.buyL || p.sellL) && Array.prototype.every.call(g, (v: number) => Math.abs(v) < 0.5);
 
+/** the big-day arrows of a net-lots series (the stock window's price, 2F option D): a big day is one whose net lots are at
+    least a quarter of `mx` (the series' largest, the lots pane's solid bars); one arrow per run of consecutive big days of
+    one sign, on the run's biggest day (`at`), with the run's total and its length. The series is the lots pane's (UD188,
+    ERRORS M641: the rows clicked, else the group), so a broker clicked gets its own arrows */
+export function bigRuns(v: ArrayLike<number>, mx: number): { at: number; sum: number; days: number }[] {
+  const out: { at: number; sum: number; days: number }[] = [], big = (i: number) => Math.abs(v[i]) >= mx * 0.25 && v[i] !== 0;
+  let i = 0;
+  while (i < v.length) {
+    if (!big(i)) { i++; continue }
+    const sg = Math.sign(v[i]); let j = i, sum = 0, pk = i;
+    while (j < v.length && big(j) && Math.sign(v[j]) === sg) { sum += v[j]; if (Math.abs(v[j]) > Math.abs(v[pk])) pk = j; j++ }
+    out.push({ at: pk, sum, days: j - i }); i = j;
+  }
+  return out;
+}
+
 /* ================= who holds the inventory: a broker-side's Corr., the layers (the user 2026-12-06, UD142) ============== */
 /** a broker-side's Corr. over the period (UD142 definition A): the page's Corr. (daily, F-14) of a group of this one side:
     the Pearson correlation of its net value per session over the session's traded value with the session's price
@@ -426,9 +442,7 @@ const at = (row: unknown[], k: number | undefined) => (k === undefined || k < 0 
     member: per ticker the codes of the lists it is in */
 export interface Universe { info: Map<string, StockInfo>; brokers: string[]; keys: string[]; lists: StockLists | null; member: Map<string, Set<string>>; open: Map<string, OpenBasis[]>;
   /** UD162: the brokers as the shared picker lists them (code, name, class); `classes` whether the meta named any class */
-  profile: PickBroker[]; classes: boolean;
-  /** UD165 b: per period key its broker-sides with data (the meta's period_sides); a period without one: none known */
-  sidesBy: Map<string, Set<string>> }
+  profile: PickBroker[]; classes: boolean }
 /** one index list of broker_pnl-meta `lists` (the publisher's, from the Terminal's stock lists): its code, its name, the
     date its members are as of, and its members among the page's stocks */
 export interface StockList { code: string; name: string; as_of: string | null; tickers: string[] }
@@ -477,14 +491,7 @@ export function universe(meta: Meta): Universe {
   const lists = stockLists((meta as { lists?: unknown }).lists), member = new Map<string, Set<string>>();
   for (const l of lists?.lists ?? []) for (const t of l.tickers) (member.get(t) ?? member.set(t, new Set()).get(t) as Set<string>).add(l.code);
   const profile = brokerProfile(meta, brokers);
-  return { info, brokers, keys: brokers.flatMap(b => [`${b}-D`, `${b}-F`]), lists, member, open: openBasis((meta as { basis?: unknown }).basis), profile, classes: profile.some(p => p.cls), sidesBy: periodSides(meta.period_sides) };
-}
-/** UD165 b: the meta's period_sides, each period's broker-side keys as a set; another shape is left out */
-export function periodSides(v: unknown): Map<string, Set<string>> {
-  const out = new Map<string, Set<string>>();
-  if (!v || typeof v !== 'object' || Array.isArray(v)) return out;
-  for (const [k, list] of Object.entries(v as Record<string, unknown>)) if (Array.isArray(list)) out.set(k, new Set(list.filter((x): x is string => typeof x === 'string' && /-[DF]$/.test(x))));
-  return out;
+  return { info, brokers, keys: brokers.flatMap(b => [`${b}-D`, `${b}-F`]), lists, member, open: openBasis((meta as { basis?: unknown }).basis), profile, classes: profile.some(p => p.cls) };
 }
 /** UD162: the meta's broker_profile read by position against its `brokers` (name and class each); a broker without one,
     or a publication before it: its code as its name, no class */
@@ -560,6 +567,24 @@ function sideOf(r: unknown[], c: Record<string, number>): SideLike {
   const side = at(r, c.investor_type) === 'F' ? 'F' : 'D', g = (k: string) => num(at(r, c[k])), inv = g('inv_lots') || 0, held = inv >= LOT_DUST;
   return { key: `${at(r, c.broker)}-${side}`, side, inv: held ? inv : 0, avg: held ? g('avg_cost') || 0 : 0, buyL: g('buy_lots') || 0, sellL: g('sell_lots') || 0,
     real: g('realized_value') || 0, unreal: held ? g('unrealized_value') || 0 : 0, st: held ? String(at(r, c.status) ?? 'flat') : 'flat', beh: String(at(r, c.behaviour) ?? 'dipadd'), net: g('net_value') || 0 };
+}
+/** UD188 (the user 2026-12-10: "Kalau seandainya user memilih broker yang tidak ada trade atau position, ya nanti di
+    remark aja ... pada saat dia load"; UD165 b's greyed switches undone): the broker-sides of a period's rows (its sides
+    file, a Custom answer) that bought, sold or held lots in it, read once per answer. Derived from the rows the page
+    shows, so a preset and a Custom period are told the same way */
+const ACTIVE = new WeakMap<object, Set<string>>();
+export function activeSides(a: Columnar | null | undefined): Set<string> {
+  if (!a) return new Set();
+  const hit = ACTIVE.get(a); if (hit) return hit;
+  const c = cols(a), out = new Set<string>();
+  for (const r of a.rows ?? []) { const s = sideOf(r, c); if (s.buyL || s.sellL || s.inv > 0) out.add(s.key) }
+  ACTIVE.set(a, out); return out;
+}
+/** the broker-sides chosen (the Broker filter) without a trade or a position in the period: each one chosen by hand; a
+    class only when none of its members has one (a class's quiet members are not a choice of the viewer's) */
+export function absentSides(F: Pick<Filters, 'brk' | 'bcl'>, active: ReadonlySet<string>): string[] {
+  const out = F.brk.filter(k => !active.has(k));
+  return F.bcl && out.length < F.brk.length ? [] : out;
 }
 /** the rows of a Behaviour or Broker filter from the per-side file (prototype compute over the stored sides): the stock's
     close, price change and traded value from the stocks file, Corr. and up share from the aggregate (`daily`) when known */

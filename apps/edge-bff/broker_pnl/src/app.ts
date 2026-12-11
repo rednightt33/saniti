@@ -5,6 +5,7 @@
    and rows are reached and used with the keyboard; D-12 one kind of empty state; D-15 the chevron selects its stock;
    D-16 the charts of a drawing are removed before it is replaced; D-17 the layout holds at 1000 px and on a phone. */
 import { htmlText } from '../../shared/html-text.ts';
+import { pickList, pickSummary } from '../../shared/broker-picker.ts';
 import * as M from './model.ts';
 import { S, UI, boot, detail, filtTxt, hooks, isDef, loadStock, perLabel, pricesThrough, result, resultShown, retry, retryReturns, resetViews, type Res, type Shown } from './state.ts';
 import { bgClose, menuOpen } from './groups.ts';
@@ -39,10 +40,12 @@ function pills() {
 function toolbar() {
   const F = S.F, changed = (Object.keys(M.DEF) as (keyof M.Filters)[]).some(k => k !== 'per' && k !== 'cus' && !isDef(F, k));
   const res = shown(), note = res.stale ? W.table.stale(res.rows.length, res.label ?? '', perLabel(F)) : res.daily === 'wait' ? W.bar.waitDaily : res.daily === 'failed' ? W.bar.dailyFailed : '';
+  // UD188: the brokers chosen that neither traded nor held lots in the period, said once their figures are read
+  const gone = !res.stale && res.absent.length ? W.bar.noTrade(F.bcl && res.absent.length === F.brk.length ? pickSummary(M.brkPick(F)) : pickList({ cls: null, sides: [], keys: res.absent })) : '';
   return `<div class="card tb" role="toolbar" aria-label="${W.bar.filters}">
     ${filterHtml(PAGE_FILTERS, F)}
     <span class="sp"></span>${changed ? `<button type="button" class="rst" id="rst">${W.bar.reset}</button>` : ''}
-    ${note ? `<div class="nt" role="status">${esc(note)}</div>` : ''}
+    ${note || gone ? `<div class="nt" role="status">${[note, gone].filter(Boolean).map(x => esc(x)).join(' ')}</div>` : ''}
   </div>`;
 }
 function setF(k: keyof M.Filters, v: unknown) { (S.F as any)[k] = v; if (k === 'per') { for (const z in LWZ) delete LWZ[z]; resetViews() } render() }

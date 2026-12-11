@@ -13,7 +13,9 @@ import { longDay, openRangeCalendar } from '../ui/calendar';
 import { getWin, isWinOpen, openWin, type Win } from '../ui/floatwin';
 import { aggregate, avgPrice, FD_DP, fdNomShown, fdNomText, fdNomUnit, fdShown, inventory, invStats, sessionSpan, sidesTable, SPLIT_LEGEND, splitFill, toCsv, type SumKey, type SumRow, type SumSide } from '../data/brokerAgg';
 import { fdTrail, niceTicks } from './broker';
-import { fdCls, fdPct, mapLimit, trailDay, trailDeltas, trailSvg, type TrailPoint } from './fdMap';
+import { fdCls, fdCross, fdPct, mapLimit, trailDay, trailDeltas, trailPlot, type MapWin, type TrailPoint } from './fdMap';
+import { axHover, scatterZoom, type AxLayer } from '../../../shared/chart-zoom';
+import { capList, equalGaps, fillList, scrollToRow } from '../../../shared/table-fit';
 import { dateFormat, numberFormat } from '../data/intlCache';
 
 type Key = 'bs' | 'acc' | 'inv' | 'fd';
@@ -62,6 +64,7 @@ export function initPopout(ctx: Ctx) {
   const keep = (k: Key) => store.set('ml.winst.' + k, JSON.stringify({ ...state[k], q:'' }));
   const remember = () => store.set(OPEN_KEY, JSON.stringify(KEYS.filter(isWinOpen)));
   const renders: Partial<Record<Key, () => void>> = {};
+  const rzf: Partial<Record<Key, number>> = {};   // a redraw asked by a resize, one per frame
 
   /* ---- the chart's visible sessions as broker session indexes (Broker inventory, and the "Chart" period) ---- */
   /** the date of the first candle in view (before the broker data, the inventory says the data starts later) */
@@ -293,6 +296,7 @@ export function initPopout(ctx: Ctx) {
      beside a table of those points (Level) or of each session's change and the side that drove it (Change (Δ)). The
      Top N, the board and every figure are the panel's formula (fdAt). ---- */
   const pt = (v: number) => { const r = +v.toFixed(FD_DP); return `${r > 0 ? '+' : r < 0 ? '−' : ''}${Math.abs(r).toFixed(FD_DP)} pt` };
+  const FW: { key: string; z: MapWin | null; sel: number } = { key:'', z:null, sel:-1 };
   function renderFD(w: Win) {
     const st = state.fd, msg = blocked(), N = +st.top || 3, span = +st.span || 20;
     const head = `<div class="pw-ctl">${seg('p', st.p.n, [['1', '1D'], ['5', '5D'], ['20', '20D'], ['custom', 'Custom']], 'Period')}
@@ -333,14 +337,47 @@ export function initPopout(ctx: Ctx) {
     const cap = nom ? `${T.length} session${T.length > 1 ? 's' : ''}. The net of the Top ${N} buyers and sellers in Rupiah, split by investor type; Verdict (net) = Foreign + Domestic, in ${({ B:'billions', M:'millions' } as Record<string, string>)[unit[1]] ?? 'Rupiah'} with ${FD_DP} decimals. Total buy: every broker's buy value. The map stays in %.`
       : lv ? `${T.length} session${T.length > 1 ? 's' : ''}${nEmpty ? `, ${nEmpty} without buy value (—)` : ''}. The list scrolls, newest first.`
       : T.length > 1 ? `${nChg} change${nChg === 1 ? '' : 's'}${noChg ? ` (${noChg} row${noChg === 1 ? '' : 's'} without one: no buy value that session or the one before)` : ''}. The list scrolls. Δ = change from the session before, in percentage points. Δ Verdict = Δ Foreign + Δ Domestic.` : 'One session: no change to show yet.';
-    w.body.innerHTML = head + `<div class="pw-fdw"><div class="pw-fd"><div class="pw-fd-map">${trailSvg(T, lim)}</div>
+    w.body.innerHTML = head + `<div class="pw-fdw"><div class="pw-fd"><div class="pw-fd-map own-tip"></div>
       <div class="pw-fd-side"><div class="pw-scroll"><table class="pw-t pw-fdt">${table}</table></div><p class="pw-foot">${cap}</p></div></div></div>`;
     wireCtl('fd', w, () => renderFD(w));
-    const box = w.body.querySelector('.pw-fd-map') as HTMLElement;
-    w.body.querySelectorAll('.pw-fdt tbody tr[data-i]').forEach((tr: any) => {
-      tr.onpointerenter = () => { box.innerHTML = trailSvg(T, lim, +tr.dataset.i); tr.classList.add('hl') };
-      tr.onpointerleave = () => { box.innerHTML = trailSvg(T, lim); tr.classList.remove('hl') };
+    /* EXEC-UD188-PANELS (CHART_INTERACTIONS.md, UI_TABLES_LAYOUT.md): the map fills the window's height (a square), the table
+       beside it is as tall as the map (whole rows, equal gaps); the map zooms at the pointer, moves, stretches an axis and
+       gives it back (Reset zoom); a click on a point selects its row (scrolled into view), a click on a row marks its point
+       with the crosshair and the axis chips; a row under the pointer marks its point as before */
+    const box = w.body.querySelector('.pw-fd-map') as HTMLElement, side = w.body.querySelector('.pw-fd-side') as HTMLElement, sc = side.querySelector('.pw-scroll') as HTMLElement;
+    const key = `${B().label}|${pr[0]}|${pr[1]}|${span}|${N}|${board}|${lim}`;
+    if (FW.key !== key) { FW.key = key; FW.z = { x0:-lim, x1:lim, y0:-lim, y1:lim }; FW.sel = -1 }
+    const home = { x0:-lim, x1:lim, y0:-lim, y1:lim }, Fw = { x0:-3 * lim, x1:3 * lim, y0:-3 * lim, y1:3 * lim };
+    const ctl = w.body.querySelector('.pw-ctl') as HTMLElement, cs = getComputedStyle(w.body), stacked = w.body.clientWidth < 620;
+    const availH = w.body.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - ctl.offsetHeight - 18;
+    const S = Math.max(200, Math.min(stacked ? 320 : availH - 60, stacked ? w.body.clientWidth - 80 : w.body.clientWidth * .55 - 70));
+    let geo: ReturnType<typeof trailPlot> | null = null, ax: AxLayer | null = null, hov = -1;
+    const pts = T.map(p => ({ x:p.x, y:p.y, empty:p.empty }));
+    const mark = () => { const i = hov >= 0 ? hov : FW.sel; if (i >= 0 && !T[i].empty) { const px = geo!.X(T[i].x), py = geo!.Y(T[i].y); fdCross(geo!, ax!, pts, px, py) } };
+    // only the drawing goes: the host keeps the module's Reset zoom (a wipe of the whole box took it away for good, UD188)
+    const paint = () => { box.querySelector(':scope > svg')?.remove(); box.querySelector(':scope > .fdm-ytl')?.remove(); geo = trailPlot(T, lim, hov >= 0 ? hov : FW.sel, { S, z:FW.z!, id:'fdw-z' }); box.insertAdjacentHTML('afterbegin', geo.html);
+      ax = axHover(box.querySelector(':scope > svg') as SVGSVGElement, [geo.P.L, geo.P.R]); mark() };
+    paint();
+    scatterZoom(box, { z:FW.z!, F:Fw, home, svg:() => box.querySelector(':scope > svg'), plot:() => geo!.P, paint, reset:'Reset zoom', resetAbove:true,
+      hover:(mx, my) => fdCross(geo!, ax!, pts, mx, my), leave:() => { ax?.hide(); mark() } });
+    const rows = [...w.body.querySelectorAll('.pw-fdt tbody tr[data-i]')] as HTMLElement[];
+    const pickRow = (i: number, scroll: boolean) => { FW.sel = FW.sel === i ? -1 : i; rows.forEach(r => r.classList.toggle('sel', +r.dataset.i! === FW.sel)); paint();
+      if (scroll && FW.sel >= 0) { const k = rows.findIndex(r => +r.dataset.i! === FW.sel); if (k >= 0) scrollToRow(sc, k) } };
+    box.onclick = (e: MouseEvent) => { if ((box as any).__noClick) return; const t = (e.target as Element).closest('.fdw-pt[data-i]') as HTMLElement | null;
+      if (t) { pickRow(+t.dataset.i!, true); return }
+      const r = (box.querySelector(':scope > svg') as SVGSVGElement).getBoundingClientRect(); let best = -1, bd = 12;
+      T.forEach((p, i) => { if (p.empty) return; const d = Math.hypot(geo!.X(p.x) - (e.clientX - r.left), geo!.Y(p.y) - (e.clientY - r.top)); if (d < bd) { bd = d; best = i } });
+      if (best >= 0) pickRow(best, true) };
+    rows.forEach(tr => {
+      tr.onpointerenter = () => { hov = +tr.dataset.i!; paint(); tr.classList.add('hl') };
+      tr.onpointerleave = () => { hov = -1; paint(); tr.classList.remove('hl') };
+      tr.onclick = () => pickRow(+tr.dataset.i!, false);
     });
+    rows.forEach(r => r.classList.toggle('sel', +r.dataset.i! === FW.sel));
+    /* the table as tall as the map, whole rows; equal gaps between its columns */
+    equalGaps(w.body.querySelector('.pw-fdt') as HTMLTableElement);
+    if (!stacked) { const h = box.offsetHeight; side.style.height = h + 'px'; sc.style.flex = 'none'; const foot = side.querySelector('.pw-foot') as HTMLElement | null; fillList(sc, h - (foot ? foot.offsetHeight + 6 : 0)) }
+    else { side.style.height = ''; sc.style.flex = 'none'; capList(sc, 8) }
   }
 
   /* ---- opening, closing, docking ---- */
@@ -368,7 +405,9 @@ export function initPopout(ctx: Ctx) {
         setTimeout(() => { btn.title = 'Copy the table as CSV'; btn.classList.remove('ok', 'err') }, 1500);
       },
       onDock:() => dock(k), onClose:() => { delete renders[k]; if (k === 'inv') { invCross = null; invFilter = null } remember() },
-      onResize:() => { if (k === 'inv') renders.inv?.() } });
+      // the windows whose drawing is sized in code draw again at the new size, once a frame (UI_TABLES_LAYOUT.md L3: the
+      // map and its table kept their first size when the window was resized, UD188); the others follow their CSS
+      onResize:() => { if ((k === 'inv' || k === 'fd') && !rzf[k]) rzf[k] = requestAnimationFrame(() => { rzf[k] = 0; renders[k]?.() }) } });
     w.el.addEventListener('pointermove', e => { const t = (e.target as HTMLElement).closest('[data-tip]') as HTMLElement | null; t ? ctx.showStTip(e.clientX, e.clientY, ctx.tipHtml(t.dataset.tip!)) : ctx.hideStTip() });
     w.el.addEventListener('pointerleave', ctx.hideStTip);
     renders[k] = k === 'bs' ? () => renderBS(w) : k === 'acc' ? () => renderAcc(w) : k === 'fd' ? () => renderFD(w) : () => renderInv(w);

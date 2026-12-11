@@ -843,5 +843,103 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
       && F.inst.includes('Institutional brokers') && !F.inst.includes('Retail brokers') && F.sw.join() === 'true', F);
   await ctx.close();
 }
+/* UD188 (EXEC-UD188-PANELS, the user 2026-12-10; CHART_INTERACTIONS.md and UI_TABLES_LAYOUT.md): the right panel's
+   Institutional vs Retail, Broker inventory and Foreign × Domestic map, small and in their windows. Measured, not looked at:
+   the first state follows the chart (no refresh icon, the broker-date note); an axis stretches both ways and a double-click
+   gives it back; a zoom shows the refresh icon (above the map, never over its corner name) and the icon gives the view back;
+   the window's two panes share one hover line with no gap and one clicked-day mark; the side lists end where the chart
+   ends, show whole rows and equal gaps, before and after a resize; the map window's point and row select each other; the
+   window body holds its content (M640). */
+// a table's typical row (UI_TABLES_LAYOUT.md T1): per column the median of where its text starts and ends over the rows (the
+// mean of the two middle values for an even count), the gaps between those; and the last row in view's cut (T2)
+const UDT = (p, sel) => p.evaluate(sel => { const mid = v => { const s = [...v].sort((a, b) => a - b), m = s.length >> 1; return s.length ? (s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2) : 0 }, out = [];
+  for (const t of document.querySelectorAll(sel)) { const n = t.rows[0].cells.length, r = [...t.tBodies[0]?.rows || []].filter(x => x.offsetParent && x.cells.length === n);
+    const box = r.map(row => [...row.cells].map(x => { const q = document.createRange(); q.selectNodeContents(x); const b = q.getBoundingClientRect(); return [b.left, b.right] }));
+    const L = [...Array(n)].map((_, c) => mid(box.map(x => x[c][0]))), R = [...Array(n)].map((_, c) => mid(box.map(x => x[c][1])));
+    const med = L.slice(1).map((x, k) => +(x - R[k]).toFixed(1));
+    const sc = t.closest('.ir-tscroll, .pw-scroll'), sr = sc.getBoundingClientRect(), last = [...t.tBodies[0].rows].map(x => x.getBoundingClientRect()).filter(x => x.top < sr.bottom - 1).at(-1);
+    out.push({ med, spread:med.length > 1 ? +(Math.max(...med) - Math.min(...med)).toFixed(1) : 0, cut:last ? +(last.bottom - sr.bottom).toFixed(1) : 0 }) } return out }, sel);
+const yDrag = async (p, host) => { const sb = await p.locator(host + ' > svg').first().boundingBox(), pl = (await p.evaluate(h => document.querySelector(h).dataset.plot, host)).split(',').map(Number);
+  const ticks = () => p.evaluate(h => [...document.querySelectorAll(h + ' > svg text[data-ax=yl]')].map(t => t.textContent).join(' '), host);
+  const ax = sb.x + pl[0] - 12, ay = sb.y + (pl[2] + pl[3]) / 2, t0 = await ticks();
+  await p.mouse.move(ax, ay); await p.mouse.down(); await p.mouse.move(ax, ay + 60, { steps:8 }); await p.mouse.up(); const t1 = await ticks();
+  await p.mouse.move(ax, ay); await p.mouse.down(); await p.mouse.move(ax, ay - 140, { steps:8 }); await p.mouse.up(); const t2 = await ticks();
+  await p.mouse.dblclick(ax, ay); await p.waitForTimeout(150); return [t0, t1, t2, await ticks()] };
+const zoomIn = async (p, host) => { const sb = await p.locator(host + ' > svg').first().boundingBox(); await p.mouse.move(sb.x + sb.width * .55, sb.y + sb.height * .45);
+  for (let k = 0; k < 3; k++) { await p.mouse.wheel(0, -200); await p.waitForTimeout(60) } await p.waitForTimeout(250) };
+for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d1152', { viewport:{ width:1152, height:800 } }]]) {
+  const ctx = await b.newContext(opt), p = await ctx.newPage(); p.on('pageerror', e => errs.push('ud188 ' + nm + ' ' + e.message));
+  await p.addInitScript(() => { if (!sessionStorage.getItem('s')) { sessionStorage.setItem('s', '1'); localStorage.setItem('ml.broker.collapsed', '0') } });
+  await p.goto(origin + '/terminal-app/'); await p.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 });
+  await p.waitForFunction(() => document.querySelector('#irBody .ir-plot svg') && document.querySelector('#invBody .inv-plot svg') && document.querySelector('#fdBody .fdm-zoom svg'), null, { timeout:60000 }).catch(() => {}); await p.waitForTimeout(1500);
+  const U = {};
+  // the first state: every panel follows the chart
+  U.first = await p.evaluate(() => ({ ir:document.querySelector('#irBody .zrs')?.hidden ?? true, inv:document.querySelector('#invBody .zrs')?.hidden ?? true, fd:document.querySelector('#fdBody .zrs')?.hidden ?? true,
+    note:document.querySelector('#irBody .ir-note')?.textContent || '', znote:document.querySelector('#invBody .inv-znote')?.textContent || '' }));
+  check(`UD188 first state (${nm}): no refresh icon on Institutional vs Retail, Broker inventory or the map; the broker-date note; no zoom note`,
+    U.first.ir && U.first.inv && U.first.fd && /^Broker data to /.test(U.first.note) && !U.first.znote, U.first);
+  for (const [k, host] of [['ir', '#irBody .ir-plot'], ['inv', '#invBody .inv-plot'], ['fd', '#fdBody .fdm-zoom']]) {
+    await p.locator(host + ' > svg').first().scrollIntoViewIfNeeded(); await p.waitForTimeout(150);
+    const t = await yDrag(p, host);
+    U['y_' + k] = t;
+    check(`UD188 ${k} Y axis (${nm}): a drag down and up both change the scale, a double-click gives it back`, t[1] !== t[0] && t[2] !== t[1] && t[3] === t[0], t);
+    await zoomIn(p, host);
+    const z = await p.evaluate(h => { const host = document.querySelector(h), b = host.querySelector(':scope > .zrs'), svg = host.querySelector(':scope > svg'), pl = host.dataset.plot.split(',').map(Number);
+      const br = b?.getBoundingClientRect(), sr = svg.getBoundingClientRect(), q = [...svg.querySelectorAll('.fdm-q')].map(x => x.getBoundingClientRect());
+      return { shown:!!b && !b.hidden, icon:!!b?.querySelector('svg'), overName:!!br && q.some(r => r.left < br.right && r.right > br.left && r.top < br.bottom && r.bottom > br.top), abovePlot:br ? +(sr.top + pl[2] - br.bottom).toFixed(1) : null } }, host);
+    U['z_' + k] = z;
+    check(`UD188 ${k} zoom (${nm}): the refresh icon shows${k === 'fd' ? ', above the map, over no quadrant name' : ''}`, z.shown && z.icon && !z.overName && (k !== 'fd' || z.abovePlot >= 0), z);
+    await p.evaluate(h => document.querySelector(h + ' > .zrs').click(), host); await p.waitForTimeout(200);
+    U['back_' + k] = await p.evaluate(h => document.querySelector(h + ' > .zrs').hidden, host);
+    check(`UD188 ${k} refresh (${nm}): the icon gives the chart's view back and hides`, U['back_' + k], U['back_' + k]);
+  }
+  // the Institutional vs Retail window: two panes, one hover line, a clicked day across both, the side lists fitted
+  await p.evaluate(() => document.querySelector('.st[data-sec="ir"] .st-pop').click()); await p.waitForTimeout(700);
+  const W = '.fw[data-win="ir"]', fit = async () => p.evaluate(W => { const w = document.querySelector(W), body = w.querySelector('.fw-body'), wr = w.getBoundingClientRect();
+    return { cards:!!w.querySelector('.ir-card'), chartB:Math.round(w.querySelector('.ir-wl').getBoundingClientRect().bottom), sideB:Math.round(w.querySelector('.ir-side').getBoundingClientRect().bottom),
+      // what can be drawn: the charts and the lists' scrolling boxes (a table runs on inside its list, clipped by it)
+      inside:[...body.querySelectorAll('.ir-pane > svg, .ir-tscroll')].every(e => { const r = e.getBoundingClientRect(); return r.bottom <= body.getBoundingClientRect().bottom + body.scrollHeight - body.clientHeight + 1 && r.right <= wr.right + 1 }) } }, W);
+  U.irw = { ...(await fit()), t:await UDT(p, W + ' .ir-tscroll table') };
+  const p2 = await p.locator(W + ' .ir-pane[data-p="2"] > svg').boundingBox();
+  await p.mouse.move(p2.x + p2.width * .3, p2.y + 60); await p.waitForTimeout(200);
+  U.irw.hover = await p.evaluate(W => { const ls = ['1', '2'].map(k => { const s = document.querySelector(`${W} .ir-pane[data-p="${k}"] > svg`), r = s.getBoundingClientRect(), l = [...s.querySelectorAll('.axh line')].find(x => x.getAttribute('x1') === x.getAttribute('x2')); return l ? [r.top + +l.getAttribute('y1'), r.top + +l.getAttribute('y2'), r.left + +l.getAttribute('x1')] : null });
+    return ls[0] && ls[1] ? { gap:+(ls[1][0] - ls[0][1]).toFixed(1), dx:+(ls[1][2] - ls[0][2]).toFixed(1) } : null }, W);
+  await p.mouse.click(p2.x + p2.width * .45, p2.y + 60); await p.waitForTimeout(300);
+  U.irw.pick = await p.evaluate(W => ({ when:document.querySelector(W + ' .ir-when')?.textContent || '', back:!!document.querySelector(W + ' .ir-link'), marks:['1', '2'].map(k => document.querySelectorAll(`${W} .ir-pane[data-p="${k}"] > svg rect[fill^="rgba(250,204,21"]`).length) }), W);
+  check(`UD188 Institutional vs Retail window (${nm}): no score cards; the side lists end at the chart's foot, whole rows, equal gaps; nothing outside the window`,
+    !U.irw.cards && Math.abs(U.irw.chartB - U.irw.sideB) <= 1 && U.irw.inside && U.irw.t.length === 2 && U.irw.t.every(t => Math.abs(t.cut) <= 0.6 && t.spread <= 2), U.irw);
+  check(`UD188 Institutional vs Retail window (${nm}): one hover line through both panes, no gap; a clicked day marked in both panes, its brokers and the way back shown`,
+    U.irw.hover && Math.abs(U.irw.hover.gap) <= 0.6 && Math.abs(U.irw.hover.dx) <= 0.6 && /\d/.test(U.irw.pick.when) && U.irw.pick.back && U.irw.pick.marks.every(n => n === 1), U.irw);
+  await p.screenshot({ path:`${SP}/look11_ud188_ir_${nm}.png`, clip:await p.locator(W).boundingBox() });
+  // a resize: the fit again
+  const wb = await p.locator(W).boundingBox(), rz = W + ' .fw-grip';
+  const handle = await p.locator(rz).first().boundingBox().catch(() => null);
+  if (handle) { await p.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2); await p.mouse.down(); await p.mouse.move(handle.x - 120, handle.y - 90, { steps:6 }); await p.mouse.up(); await p.waitForTimeout(500) }
+  U.irr = { resized:!!handle && Math.round((await p.locator(W).boundingBox()).width) !== Math.round(wb.width), ...(await fit()), t:await UDT(p, W + ' .ir-tscroll table') };
+  check(`UD188 Institutional vs Retail window after a resize (${nm}): the side lists end at the chart's foot again, whole rows, equal gaps`,
+    U.irr.resized && Math.abs(U.irr.chartB - U.irr.sideB) <= 1 && U.irr.t.every(t => Math.abs(t.cut) <= 0.6 && t.spread <= 2), U.irr);
+  await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+  // the map window
+  await p.evaluate(() => document.querySelector('.st[data-sec="fdmap"] .st-pop').click()); await p.waitForTimeout(700);
+  const M = '.fw[data-win="fd"]', mfit = async () => p.evaluate(M => { const w = document.querySelector(M); return { mapB:Math.round(w.querySelector('.pw-fd-map').getBoundingClientRect().bottom), sideB:Math.round(w.querySelector('.pw-fd-side').getBoundingClientRect().bottom), stacked:w.querySelector('.pw-fd').getBoundingClientRect().width < 620 } }, M);
+  U.fdw = { ...(await mfit()), t:await UDT(p, M + ' .pw-fdt') };
+  check(`UD188 map window (${nm}): the table ends at the map's foot (side by side), whole rows, equal gaps`, (U.fdw.stacked || Math.abs(U.fdw.mapB - U.fdw.sideB) <= 1) && U.fdw.t.every(t => Math.abs(t.cut) <= 0.6 && t.spread <= 2), U.fdw);
+  const pt = await p.evaluate(M => { const c = [...document.querySelectorAll(M + ' .fdw-pt[data-i]')][3], r = c.getBoundingClientRect(); return { x:r.x + r.width / 2, y:r.y + r.height / 2, i:c.dataset.i } }, M);
+  await p.mouse.click(pt.x, pt.y); await p.waitForTimeout(500);
+  U.fdw.point = await p.evaluate(M => { const r = document.querySelector(M + ' .pw-fdt tr.sel'), sc = r?.closest('.pw-scroll'); if (!r) return null; const a = r.getBoundingClientRect(), s = sc.getBoundingClientRect(); return { i:r.dataset.i, inView:a.top >= s.top - 1 && a.bottom <= s.bottom + 1 } }, M);
+  const row = p.locator(M + ' .pw-fdt tbody tr[data-i]').nth(1); await row.click(); await p.mouse.move(5, 5); await p.waitForTimeout(250);
+  U.fdw.row = await p.evaluate(M => ({ chips:[...document.querySelectorAll(M + ' .pw-fd-map .axc')].map(t => t.textContent), sel:document.querySelector(M + ' .pw-fdt tr.sel td')?.textContent }), M);
+  await zoomIn(p, M + ' .pw-fd-map');
+  U.fdw.reset = await p.evaluate(M => { const b = document.querySelector(M + ' .pw-fd-map > .zrs'), s = document.querySelector(M + ' .pw-fd-map > svg'), pl = document.querySelector(M + ' .pw-fd-map').dataset.plot.split(',').map(Number); return b && !b.hidden ? +(s.getBoundingClientRect().top + pl[2] - b.getBoundingClientRect().bottom).toFixed(1) : null }, M);
+  check(`UD188 map window (${nm}): a point clicked selects its row in view; a row clicked marks its point with both axis chips; Reset zoom shows above the map after a zoom`,
+    U.fdw.point && U.fdw.point.i === pt.i && U.fdw.point.inView && U.fdw.row.chips.length === 2 && !!U.fdw.row.sel && U.fdw.reset !== null && U.fdw.reset >= 0, U.fdw);
+  const mb = await p.locator(M).boundingBox(), mh = await p.locator(M + ' .fw-grip').first().boundingBox().catch(() => null);
+  if (mh) { await p.mouse.move(mh.x + mh.width / 2, mh.y + mh.height / 2); await p.mouse.down(); await p.mouse.move(mh.x - 100, mh.y - 80, { steps:6 }); await p.mouse.up(); await p.waitForTimeout(500) }
+  U.fdr = { resized:!!mh && Math.round((await p.locator(M).boundingBox()).height) !== Math.round(mb.height), ...(await mfit()), t:await UDT(p, M + ' .pw-fdt') };
+  check(`UD188 map window after a resize (${nm}): the table ends at the map's foot again, whole rows`, U.fdr.resized && (U.fdr.stacked || Math.abs(U.fdr.mapB - U.fdr.sideB) <= 1) && U.fdr.t.every(t => Math.abs(t.cut) <= 0.6), U.fdr);
+  await p.screenshot({ path:`${SP}/look11_ud188_fd_${nm}.png`, clip:await p.locator(M).boundingBox() });
+  R['ud188_' + nm] = U;
+  await ctx.close();
+}
 console.log(JSON.stringify(R)); console.log('errs', errs); console.log(bad.length ? 'FAIL\n' + bad.join('\n') : 'PASS');
 await b.close(); close(); process.exit(bad.length || errs.length ? 1 : 0);

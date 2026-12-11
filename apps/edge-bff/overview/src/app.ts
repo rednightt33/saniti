@@ -5,7 +5,7 @@
 import { OverviewError, cached } from './api.ts';
 import { lockOnly } from '../../shared/example-view.ts';
 import { tap } from '../../shared/touch-words.ts';
-import { axHover, dateView, dateZoom, stepDecimals, winTicks, type DWin } from '../../shared/chart-zoom.ts';   // check 3 EW3-3: touch words on a touch screen
+import { atAxis, axHover, dateView, dateZoom, stepDecimals, winTicks, type DWin } from '../../shared/chart-zoom.ts';   // check 3 EW3-3: touch words on a touch screen
 import * as M from './model.ts';
 import type { Day, Meta, OverviewApi, OverviewIndex, Series, StocksFile } from './types.ts';
 
@@ -416,7 +416,7 @@ export function start(api: OverviewApi, view: HTMLElement, opts: { example?: boo
     let ax: ReturnType<typeof axHover> | null = null, X = (i: number) => i, Y = (v: number) => v, L = 0, R = 0;
     const T = 6, B = 18;
     const draw = () => {
-      const full = z.y1 - z.y0 >= F.y1 - F.y0 - 1e-9, yt = full ? { out: cfg.ticks || ticksOf(lo, hi, 4), st: 0 } : winTicks(z.y0, z.y1, 4), dp = full ? 0 : stepDecimals(yt.st);     // the value axis at full keeps its ticks
+      const full = atAxis(z as never, F as never, 'y'), yt = full ? { out: cfg.ticks || ticksOf(lo, hi, 4), st: 0 } : winTicks(z.y0, z.y1, 4), dp = full ? 0 : stepDecimals(yt.st);     // the value axis at full keeps its ticks
       const ticks = yt.out.filter(t => t >= z.y0 - 1e-9 && t <= z.y1 + 1e-9), fyt = (t: number) => (full ? fy(t) : fy(+t.toFixed(dp)));
       L = Math.max(...ticks.map(t => tw(fyt(t), '400 10.5px Inter, sans-serif')), tw(fy(hi), '400 10.5px Inter, sans-serif')) + 11; R = W - 4;
       if (!cfg.axis) L = Math.max(...ticks.map(t => tw(fyt(t), '400 10.5px Inter, sans-serif'))) + 11;     // as before W4
