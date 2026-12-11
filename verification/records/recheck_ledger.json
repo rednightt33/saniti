@@ -21526,6 +21526,31 @@
    "fix_note": "A: shared/early-read.ts and the pages start every file they can name at once; B: the session answer carries the preferences, the shell does not wait for the model list",
    "author_test": "By its author only: vitest leaderboard, sector, overview, radar, watchlist, edge_session_phase1; pytest test_c_p1s_preferences_plan, test_auth_flows, the shell browser tests (18 passed)",
    "evidence": "ERRORS_AND_SOLUTIONS.md M651"
+  },
+  {
+   "execution": "EXEC-MU-ACCOUNTS",
+   "area": "CI: tes halaman dan penunjuk baris",
+   "run": "",
+   "fix_commits": [
+    "6ad19510"
+   ],
+   "runs_on": "branch",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "",
+   "from": "fix",
+   "key": "errors/M652",
+   "finding_id": "M652",
+   "errors": [
+    "M652"
+   ],
+   "title": "CI red on main ae33353c: a page test did not typecheck in CI, a SCREENER_ONBOARDING.md line pointer moved",
+   "finding": "ERRORS M652 symptom: on main ae33353c the jobs edge-bff and edge-bff-pages fail with tests/early-read.test.ts(25,58): error TS2591: Cannot find name 'process', and screener-worker fails onboarding_pointers.test.ts (SCREENER_ONBOARDING.md:682 cites apps/edge-bff/app/main.py:951 for screeners.routes, now on line 952).",
+   "fix_note": "the test reads the process through globalThis; the pointer is main.py:952",
+   "author_test": "By its author only: tsc --noEmit on sector, overview, radar, watchlist, leaderboard, terminal (clean); sector early-read test 4 passed; screener-worker onboarding_pointers 2 passed",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M652"
   }
  ]
 }
