@@ -11241,6 +11241,103 @@ html .app .monitor-layout .research-scroll{-webkit-mask-image:linear-gradient(to
 html.dark{--focus-ring:#8a8a8a}
 .app{--focus-ring:var(--text-3)}
 html[data-modality="pointer"],html[data-modality="pointer"] .app{--focus-ring:transparent}
+/* =====================================================================================================================
+   WORKSPACE-TABS (PLAN.md; the user 2026-12-10: "ok semua", "ok, mulai bangun tab"): the Chrome tabs of mockup option 1
+   over the page area, right of the rail (shared/workspace-tabs.ts, built to static/edge-workspace.js). The host sits
+   outside #root, so a render never moves a tab's frame (a moved frame reloads); it carries the class app for the
+   design tokens. Below the rail (29), the dialogs (100) and the toast (120). Hidden by visibility, never display:none: a
+   frame shown again after display:none recomputed its chart (103 ms, measured on the beta 2026-12-10).
+   ===================================================================================================================== */
+.edge-ws{position:fixed;z-index:28;left:56px;top:0;right:0;bottom:0;min-height:0;display:flex;flex-direction:column;background:none;pointer-events:none;--ws-strip:40px}
+.edge-ws[data-ws="off"]{visibility:hidden}
+.edge-ws>*{pointer-events:auto}
+@media(max-width:720px){.edge-ws{display:none}}
+.ws-strip{flex:none;height:var(--ws-strip);display:flex;align-items:flex-end;padding:0 8px;background:var(--surface-2);border-bottom:1px solid var(--border);position:relative;z-index:3;user-select:none;box-sizing:border-box}
+.ws-tabs{display:flex;align-items:flex-end;min-width:0;flex:0 1 auto;overflow-x:auto;scrollbar-width:none;height:100%}
+.ws-tabs::-webkit-scrollbar{display:none}
+.ws-tab{position:relative;display:flex;align-items:center;gap:6px;width:196px;flex:0 1 auto;min-width:96px;height:32px;padding:0 6px 0 10px;margin-right:2px;border:1px solid transparent;border-bottom:0;border-radius:10px 10px 0 0;box-sizing:border-box;cursor:pointer;color:var(--text-2);font:500 12.5px/normal var(--sans)}
+.ws-tab:hover{background:var(--hover);color:var(--text)}
+.ws-tab.sel{background:var(--sel);border-color:var(--border-2);color:var(--text)}
+.ws-tab.on{background:var(--surface);color:var(--text);border-color:var(--border);z-index:2}
+.ws-tab.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--surface)}
+.ws-tab+.ws-tab:not(.on):not(.sel)::before{content:"";position:absolute;left:-2px;top:9px;bottom:9px;width:1px;background:var(--border-2)}
+.ws-tab.on+.ws-tab::before,.ws-tab.sel+.ws-tab::before,.ws-tab:hover+.ws-tab::before,.ws-tab:hover::before{display:none}
+.ws-tab:focus-visible{outline:2px solid var(--focus-ring);outline-offset:-2px}
+.ws-tab.pin{flex:none;min-width:0;width:auto;padding:0 10px}
+.ws-tab.pin .ws-x,.ws-tab.pin .ws-pg{display:none}
+.ws-tab.drag{opacity:.4}
+.ws-tab.dropL{box-shadow:inset 2px 0 0 var(--text)}
+.ws-tab.dropR{box-shadow:inset -2px 0 0 var(--text)}
+.ws-ic{width:16px;height:16px;flex:none;display:inline-grid;place-items:center}
+.ws-ic svg{width:16px;height:16px}
+.ws-t{min-width:0;flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.ws-t b{font-weight:600;color:var(--text)}
+.ws-pg{color:var(--text-3);font-weight:400}
+.ws-x-ic{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.ws-plus-ic{width:15px;height:15px}
+.ws-x{flex:none;width:20px;height:20px;border:0;border-radius:6px;display:grid;place-items:center;padding:0;background:none;color:var(--text-3);cursor:pointer;box-shadow:none}
+.ws-x:hover{background:var(--sel);color:var(--text)}
+.ws-tab:not(.on):not(:hover) .ws-x{opacity:0}
+.ws-add{flex:none;width:30px;height:30px;margin:0 0 3px 4px;border:0;border-radius:8px;background:none;color:var(--text-2);display:grid;place-items:center;padding:0;cursor:pointer;box-shadow:none}
+.ws-add:hover{background:var(--hover);color:var(--text)}
+.ws-add[aria-disabled="true"]{color:var(--text-3)}
+.ws-add:focus-visible,.ws-x:focus-visible{outline:2px solid var(--focus-ring);outline-offset:1px}
+.ws-pin-sep{flex:none;width:1px;height:18px;background:var(--border-2);margin:0 6px;align-self:center}
+.ws-stage{flex:1;min-height:0;position:relative;background:var(--bg)}
+/* the shell's own page of the active tab (the Monitor's neighbours: a tab the account cannot open) shows under the strip */
+.edge-ws.ws-under .ws-stage{visibility:hidden;pointer-events:none}
+.ws-frame{position:absolute;inset:0;width:100%;height:100%;visibility:hidden;pointer-events:none}
+.ws-frame.on{visibility:visible;pointer-events:auto}
+.app.ws-on>main{margin-top:var(--ws-strip,40px)}
+.app.slim-top.ws-on{--topbar:40px}
+.app.slim-top.ws-on .terminal-page{height:calc(100vh - 40px)}
+/* a new tab: search (the Terminal's search rows), the pages, Recently opened */
+.ws-ntp{position:absolute;inset:0;overflow:auto;background:var(--bg);font-family:var(--sans)}
+.ws-ntp-in{max-width:760px;margin:0 auto;padding:56px 24px 24px;display:grid;gap:20px}
+.ws-ntp h2{margin:0;font-size:22px;font-weight:600;line-height:1.3;text-align:center;color:var(--text)}
+.ws-q{display:flex;align-items:center;gap:8px;height:44px;padding:0 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text-3);box-sizing:border-box}
+.ws-q:focus-within{border-color:transparent;box-shadow:var(--shadow)}
+html .app .ws-q input,html .app .ws-q input:focus,html .app .ws-q input:focus-visible{all:unset;box-sizing:border-box;flex:1;min-width:0;height:40px;padding:0;border:0;background:transparent;box-shadow:none;outline:none;font:400 14px/normal var(--sans);color:var(--text)}
+.ws-res{display:grid;gap:2px;margin-top:-12px;padding:4px;border:1px solid var(--border);border-radius:10px;background:var(--surface);max-height:392px;overflow:auto}
+.ws-res[hidden]{display:none}
+.ws-row{width:100%;display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;gap:11px;padding:9px 10px;border:0;border-radius:8px;background:none;color:var(--text);text-align:left;cursor:pointer;box-shadow:none;font-family:var(--sans)}
+.ws-row.is-active{background:var(--sel)}
+.ws-av{width:32px;height:32px;display:grid;place-items:center;border-radius:8px;background:#171717;color:#fff;font-size:11px;font-weight:700;letter-spacing:-.02em}
+.ws-av.has-logo{background:transparent;padding:0}
+.ws-av.has-logo .ws-logo,.ws-av.has-logo .ws-mono{width:32px;height:32px;border-radius:50%;box-sizing:border-box}
+.ws-logo{object-fit:contain;background:#fff;border:1px solid var(--border)}
+.ws-mono{display:inline-grid;place-items:center;background:#171717;color:#fff;font-size:11px;font-weight:700;letter-spacing:-.02em}
+.ws-av-page{background:var(--sel);color:var(--text)}
+.ws-av-page svg{width:16px;height:16px}
+.ws-meta{min-width:0;display:flex;flex-direction:column;gap:3px}
+.ws-ticker{font-size:13px;font-weight:600;letter-spacing:-.01em}
+.ws-company{overflow:hidden;color:var(--text-3);font-size:12px;text-overflow:ellipsis;white-space:nowrap}
+.ws-right{min-width:88px;display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:2px}
+.ws-sector{color:var(--text-3);font-size:10px;font-weight:500;line-height:1.2;white-space:nowrap}
+.ws-market{color:var(--text-3);font-size:12px;font-weight:500;white-space:nowrap}
+.ws-empty{margin:0;padding:20px 16px;color:var(--text-3);font-size:12px;text-align:center}
+.ws-sec{display:grid;gap:8px}
+.ws-h{font-size:12px;font-weight:600;color:var(--text-3)}
+.ws-pages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.ws-pgc{display:flex;align-items:center;gap:10px;padding:14px;border:1px solid var(--border);border-radius:12px;background:var(--surface);text-align:left;font:500 13px/1.3 var(--sans);color:var(--text);cursor:pointer;box-shadow:none}
+.ws-pgc:hover{box-shadow:var(--shadow);border-color:transparent}
+.ws-pgc-ic{width:32px;height:32px;border-radius:8px;background:var(--sel);display:grid;place-items:center;flex:none}
+.ws-pgc-ic svg{width:16px;height:16px}
+.ws-chips{display:flex;flex-wrap:wrap;gap:6px}
+.ws-rc{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--text);font:500 12.5px/normal var(--sans);cursor:pointer;box-shadow:none}
+.ws-rc:hover{box-shadow:var(--shadow);border-color:transparent}
+.ws-rc .ws-ic,.ws-rc .ws-ic svg{width:14px;height:14px}
+.ws-rc b{font-weight:600}
+.ws-ago{color:var(--text-3);font-weight:400;font-size:11.5px}
+.ws-none{font-size:12.5px;color:var(--text-3)}
+.ws-row:focus-visible,.ws-pgc:focus-visible,.ws-rc:focus-visible{outline:2px solid var(--focus-ring);outline-offset:1px}
+/* the right-click menu and the message */
+.ws-menu{position:fixed;z-index:60;min-width:230px;background:var(--surface);border:1px solid var(--border);border-radius:10px;box-shadow:var(--shadow-lg);padding:4px;font-family:var(--sans)}
+.ws-menu button{width:100%;display:flex;align-items:center;gap:8px;height:30px;padding:0 8px;border:0;border-radius:6px;background:none;text-align:left;font:400 12.5px/normal var(--sans);color:var(--text);cursor:pointer;box-shadow:none}
+.ws-menu button:hover,.ws-menu button:focus-visible{background:var(--hover);outline:none}
+.ws-k{margin-left:auto;color:var(--text-3);font-size:11.5px}
+.ws-sep{height:1px;background:var(--border);margin:4px 0}
+.ws-toast{position:fixed;left:calc(50% + 28px);bottom:20px;transform:translateX(-50%);z-index:75;padding:8px 14px;border-radius:8px;background:var(--text);color:var(--surface);font:400 12.5px/normal var(--sans);box-shadow:var(--shadow-lg)}
 </style>
 </head>
 <body><div id="root"></div>
@@ -11248,6 +11345,7 @@ html[data-modality="pointer"],html[data-modality="pointer"] .app{--focus-ring:tr
 <script src="/edge-client.js"></script>
 <script src="/edge-labels.js"></script>
 <script src="/edge-view.js"></script>
+<script src="/edge-workspace.js"></script>
 <script src="/edge-app.js"></script>
 </body>
 </html>

@@ -172,7 +172,7 @@ def test_guests_are_refused_with_the_switch_off_and_off_on_the_beta_by_default(s
                                FakeOrc())) as c:
         r = c.get('/api/terminal/v1/manifest/BBCA', headers=VISITOR)
         assert r.status_code == 401 and c.get('/api/v1/auth/guest', headers=VISITOR).status_code == 401
-        assert c.get('/api/v1/auth/config').json() == {'multiuser': False}
+        assert c.get('/api/v1/auth/config').json() == {'multiuser': False, 'workspace_tabs': True}
     with TestClient(create_app(dataclasses.replace(on, terminal_url=URL, terminal_proxy_key=KEY), store,
                                FakeOrc())) as c:
         assert c.get('/api/terminal/v1/manifest/BBCA', headers=VISITOR).status_code == 401
@@ -231,7 +231,7 @@ def test_prelaunch_closes_registration_with_a_plain_sentence(prelaunch, store):
                           'upgrade_contact': 'sales@example.com',
                           # live checker S1 (stated reason): the tabs this site does not offer; none here (the beta's
                           # tabs: this harness is not the live site), ['admin', 'monitor'] on it (tests/test_live_rail.py)
-                          'hidden_tabs': [], 'legal': {'privacy': None, 'terms': None}}
+                          'hidden_tabs': [], 'workspace_tabs': True, 'legal': {'privacy': None, 'terms': None}}
         for path, body in (('/api/v1/auth/register', {'username': 'newbie', 'first_name': 'New', 'last_name': 'Bie',
                                                       'email': 'newbie@example.com', 'phone': '+6281234567890',
                                                       'password': 'long enough pw', 'password_repeat': 'long enough pw'}),

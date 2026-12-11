@@ -377,10 +377,49 @@ const frameTab = frame => { try { return (new URL(frame.getAttribute("src") || "
 // {type:"edge-nav", route}; only this origin, only from a frame of this document, only to a page of the rail. One
 // listener for the page's life; shellGo is the current page switch (set by the app on every render).
 let shellGo = null;
+/* WORKSPACE-TABS (PLAN.md; the user 2026-12-10: "ok semua", "ok, mulai bangun tab ... bangun dulu di branch"): several
+   pages at once in Chrome-like tabs over the page area (shared/workspace-tabs.ts, built to static/edge-workspace.js),
+   where the site offers them (auth/config workspace_tabs: the beta; the live site on the user's request), for a signed-in
+   account on a screen wider than a phone (decision 7). The tabs own the frames of the rail's pages; this shell keeps the
+   rail, its own pages (the Monitor, the admin page, a tab the account cannot open, drawn under the strip) and its dialogs.
+   `workspace` is the mounted tabs or null; `wsCause` says how the address last changed (the tabs themselves, the
+   browser's Back or Forward, a button of the shell), read once by the App's follow step. */
+let workspace = null, wsCause = "load", appView = null, appRoute = null;
+const wideScreen = () => !(typeof matchMedia === "function" && matchMedia("(max-width:720px)").matches);
+const wsInUse = () => !!workspace && wideScreen();
+const TICKER_RE = /^[A-Z0-9]{1,12}$/;
+// the ticker a new Terminal tab opens on: the account's last (ml.symbol, set by the page that asks for the Terminal)
+const storedSymbol = () => { try { const s = localStorage.getItem("ml.symbol"); return s && TICKER_RE.test(s) ? s : null; } catch { return null; } };
+// whether this account opens a tab's page (else the shell shows its example or lock page under the strip; App below)
+const tabOpens = tab => !(Array.isArray(Edge.auth?.access?.capabilities) && !Edge.can(`${tab}.view`));
+// a press on the rail with the tabs; as go() does (the 3e checker SHELL-2), a press on the locked page its tab already
+// shows reads the session again, so a plan raised meanwhile opens it now (ERRORS M645)
+const wsRail = (page, newTab) => {
+    if (!newTab && workspace.activeTab()?.page === page && Edge.auth && !tabOpens(page)) Edge.refresh();
+    workspace.rail(page, newTab);
+};
+const wsIcons = new Map();
+const wsLink = {
+    pages: () => nav.filter(navShown).filter(([, r]) => r !== "monitor").map(([name, key]) => {
+        if (!wsIcons.has(key)) wsIcons.set(key, Icon({ name: `nav${key[0].toUpperCase()}${key.slice(1)}`, size: 16 }).outerHTML);
+        return { key, name, icon: wsIcons.get(key) }; }),
+    get words() { return EdgeLabels.workspace; },
+    frameSrc: (page, sym) => page === "terminal" ? `/terminal-app/?in=edge${sym && TICKER_RE.test(sym) ? `&s=${sym}` : ""}` : `/${page}-app/`,
+    frameTitle: page => EdgeLabels[page]?.frameTitle || tabName(page),
+    framed: tabOpens,
+    tickerPage: "terminal",
+    defaultSymbol: storedSymbol,
+    tickersAllowed: () => tabOpens("terminal"),
+    route: (page, sym, how) => appRoute?.(page, sym, how),
+    changed: () => { if (appView) updateValue(appView, "wsTick", n => n + 1); },
+};
 addEventListener("message", e => {
     if (e.origin !== location.origin || e.data?.type !== "edge-nav" || !shellGo) return;
     const frames = [...document.querySelectorAll("iframe.terminal-frame")].map(f => f.contentWindow);
     if (!frames.includes(e.source) || !["terminal", "backtest", "screener", "radar", "overview", "sector", "corp_actions", "broker_pnl", "leaderboard", "watchlist"].includes(e.data.route)) return;
+    // WORKSPACE-TABS decision 3: a page asked from another page opens in a tab of its own (the tab already showing it,
+    // else a new one, else the active tab when 8 are open); the Terminal on the ticker the page has just stored
+    if (wsInUse()) { workspace.link(e.data.route, e.data.route === "terminal" ? storedSymbol() : null); return; }
     shellGo(e.data.route);
 });
 function Shell({ route, go, children, chart = false, mobilePanelOpen = false, guest = false }) {
@@ -392,8 +431,9 @@ function Shell({ route, go, children, chart = false, mobilePanelOpen = false, gu
     onLifecycle(viewRecord, "locked-box", () => {
         // 3e, the example mode (ERRORS M527): from the frame of whichever page is shown, its message naming that page's
         // own tab (the frame's /<tab>-app/ path), so a page in example mode asks for the same box
-        const onMsg = e => { const frame = document.querySelector(".terminal-page iframe.terminal-frame");
-            if (e.origin !== location.origin || !frame || e.source !== frame.contentWindow || e.data?.type !== "locked" || !e.data.source || e.data.source !== frameTab(frame)) return;
+        // WORKSPACE-TABS: from the frame of any tab's page (each tab keeps its own frame), the sender found by its window
+        const onMsg = e => { const frame = e.origin === location.origin && [...document.querySelectorAll("iframe.terminal-frame")].find(f => f.contentWindow === e.source);
+            if (!frame || e.data?.type !== "locked" || !e.data.source || e.data.source !== frameTab(frame)) return;
             const name = typeof e.data.name === "string" ? e.data.name.slice(0, 120) : "", id = typeof e.data.id === "string" ? e.data.id.slice(0, 64) : "";
             setLocked({kind: String(e.data.kind || ""), id, name: name || id}); };
         addEventListener("message", onMsg);
@@ -453,7 +493,11 @@ function Shell({ route, go, children, chart = false, mobilePanelOpen = false, gu
        Statistics button in this menu; the Terminal (same origin, its frame) says whether its panel is open */
     const statsOpen = initialValue(viewRecord, "statsOpen", () => false), setStatsOpen = next => updateValue(viewRecord, "statsOpen", next);
     const statsReady = initialValue(viewRecord, "statsReady", () => false), setStatsReady = next => updateValue(viewRecord, "statsReady", next);
-    const termFrame = () => document.querySelector(".terminal-page iframe.terminal-frame");
+    // WORKSPACE-TABS: the shell is in tabs on a page of the rail (not the Monitor or the admin page); the Statistics
+    // button talks to the active tab's Terminal, and is set up again when another tab becomes active
+    const wsOn = wsInUse() && slim && !guest && route !== "monitor" && route !== "admin";
+    const wsTabId = wsOn ? workspace.activeTab()?.id || "" : "";
+    const termFrame = () => wsOn ? workspace.activeFrame() : document.querySelector(".terminal-page iframe.terminal-frame");
     onLifecycle(viewRecord, "terminal-stats", () => {
         if (!slim || route !== "terminal") return;
         /* the Terminal answers once its chart is up (ERRORS M412: it may load longer than any fixed wait): EDGE says hello
@@ -465,8 +509,8 @@ function Shell({ route, go, children, chart = false, mobilePanelOpen = false, gu
         const f = termFrame(); f?.addEventListener("load", hello); hello();
         again = setInterval(hello, 1000);
         return () => { removeEventListener("message", onMsg); f?.removeEventListener("load", hello); clearInterval(again); };
-    }, [slim, route]);
-    return element("div", { className: `app ${theme === "dark" ? "dark" : ""} ${chart ? "chart-app" : ""} ${slim ? "slim-top" : ""}` },
+    }, [slim, route, wsTabId]);
+    return element("div", { className: `app ${theme === "dark" ? "dark" : ""} ${chart ? "chart-app" : ""} ${slim ? "slim-top" : ""} ${wsOn ? "ws-on" : ""}` },
         !slim && element("header", { className: "topbar", inert: mobilePanelOpen },
             element("button", { type: "button", ref: pagesRef, className: `pages-btn ${pagesOpen ? "open" : ""}`, onClick: () => setPagesOpen(!pagesOpen),
                 "aria-label": pagesOpen ? EdgeLabels.shell.closePages : EdgeLabels.shell.openPages, "aria-haspopup": "menu", "aria-expanded": pagesOpen },
@@ -498,7 +542,8 @@ Edge.offers("monitor") && element(Button, { kind: "ghost", icon: "spark", onClic
                 element("span", { className: "side-stats-chev" }, statsOpen ? "«" : "»"), element("span", { className: "side-stats-label" }, "Statistics")),
             slim && route === "terminal" && element("span", { className: "side-sep", "aria-hidden": true }),
             nav.filter(navShown).map(([label, r]) => { const active = route === "monitor" ? label === "Monitor" : route === r;
-            return element("button", { key: label, type: "button", "aria-current": active ? "page" : undefined, "aria-label": label, "data-tip": label, className: `nav-${r} ${active ? "active" : ""}`, onClick: () => go(r) },
+            return element("button", { key: label, type: "button", "aria-current": active ? "page" : undefined, "aria-label": label, "data-tip": label, className: `nav-${r} ${active ? "active" : ""}`,
+                onClick: e => wsInUse() && slim && !guest && r !== "monitor" ? wsRail(r, e.ctrlKey || e.metaKey) : go(r) },
                 element(Icon, { name: `nav${r[0].toUpperCase()}${r.slice(1)}`, size: 22 })); }),
             slim && element("div", { className: "side-actions" },
                 Edge.offers("monitor") && element("button", { type: "button", "data-tip": "Research", "aria-label": "Research", onClick: () => { sessionStorage.removeItem("edge-research-context"); go("monitor"); } }, element(Icon, { name: "spark", size: 20 })),
@@ -1221,6 +1266,12 @@ const relativeTime = (iso) => { if (!iso)
     return `Updated ${Math.floor(seconds / 60)}m ago`; if (seconds < 86400)
     return `Updated ${Math.floor(seconds / 3600)}h ago`; return `Updated ${Math.floor(seconds / 86400)}d ago`; };
 const conversationGroup = (iso) => { const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86400000); return days < 1 ? "Today" : days < 2 ? "Yesterday" : days < 7 ? "Previous 7 Days" : "Older"; };
+// WORKSPACE-TABS: a page of the rail shown in a tab (shared/workspace-tabs.ts draws the strip and the page's frame over
+// the page area, outside #root, so no render reloads it); the rail marks the active tab's page ("" for a new tab)
+function WorkspacePage({ go, route }) {
+    return element(Shell, { route: route, go: go, chart: true },
+        element("main", { className: "ws-page", "aria-hidden": true }));
+}
 // EXEC-TERMINAL-API T3/T5: the terminal is its own page (/terminal-app/, built from apps/edge-bff/terminal) shown in a
 // same-origin frame under the EDGE top bar, so its stylesheet and EDGE's never mix; its data comes through
 // /api/terminal/... with this EDGE session.
@@ -3050,7 +3101,9 @@ function App() {
     // track guest: the pre-launch mode closes the register and verify pages (they say registration opens soon), and a
     // visitor without an account opens the Terminal where the site has guests (GET /api/v1/auth/config)
     const prelaunch=initialValue(viewRecord,"prelaunch",()=>false),guests=initialValue(viewRecord,"guests",()=>false);
-    onLifecycle(viewRecord,"config",()=>{let live=true;Edge.config().then(c=>{if(live){updateValue(viewRecord,"open",c.multiuser);updateValue(viewRecord,"prelaunch",c.prelaunch===true);updateValue(viewRecord,"guests",c.guests===true);}});return()=>{live=false;};},[]);
+    // WORKSPACE-TABS: whether this site shows the tabs (auth/config workspace_tabs)
+    const workspaceTabs=initialValue(viewRecord,"workspaceTabs",()=>false);
+    onLifecycle(viewRecord,"config",()=>{let live=true;Edge.config().then(c=>{if(live){updateValue(viewRecord,"open",c.multiuser);updateValue(viewRecord,"prelaunch",c.prelaunch===true);updateValue(viewRecord,"guests",c.guests===true);updateValue(viewRecord,"workspaceTabs",c.workspaceTabs===true);}});return()=>{live=false;};},[]);
     onLifecycle(viewRecord,"auth",()=>{const sync=()=>{updateValue(viewRecord,"authenticated",Boolean(Edge.auth));updateValue(viewRecord,"accessVersion",Edge.auth?.access?.version ?? null);};addEventListener("edge-auth",sync);Promise.all([Edge.session(),Edge.config()]).then(()=>{sync();updateValue(viewRecord,"checked",true);});return()=>removeEventListener("edge-auth",sync);},[]);
     const path = initialValue(viewRecord, "path", currentPath), setPath = next => updateValue(viewRecord, "path", next);
     // which account page shows, or null for a workspace page: a session that waits for the authenticator (access.next
@@ -3067,8 +3120,10 @@ function App() {
         if (prelaunch && (r.mode === "register" || r.mode === "verify")) return "closed";
         return r.mode; };
     const theme = initialValue(viewRecord, "theme", () => localStorage.getItem("edge-auth-monitor-theme") || "light"), setTheme = next => updateValue(viewRecord, "theme", next);
+    // the address with its query: a tab's Terminal ticker (?s=) changes it without changing the page
+    const loc = initialValue(viewRecord, "loc", () => routeLocation().pathname + routeLocation().search), setLoc = next => updateValue(viewRecord, "loc", next);
     onLifecycle(viewRecord, "navigation", () => {
-        const sync = () => setPath(currentPath());
+        const sync = () => { wsCause = "pop"; setPath(currentPath()); setLoc(routeLocation().pathname + routeLocation().search); };
         addEventListener("popstate", sync);
         return () => removeEventListener("popstate", sync);
     }, []);
@@ -3097,7 +3152,8 @@ function App() {
         }
         // EXEC-CHAT-URL: signing in at /c/<id> stays on that conversation
         if (!(nextPath === "/monitor" && routeLocation().pathname.startsWith("/c/"))) routeHistory.pushState({}, "", nextPath + search);
-        setPath(nextPath);
+        wsCause = "go";
+        setPath(nextPath); setLoc(routeLocation().pathname + routeLocation().search);
         window.scrollTo(0, 0);
     };
     const toggle = () => setTheme(current => {
@@ -3107,6 +3163,41 @@ function App() {
     });
     themeState = { theme, toggle };
     shellGo = go;                                     // the edge-nav listener (below nav) switches pages with it
+    /* WORKSPACE-TABS: mounted for a signed-in account where the site offers the tabs, on a screen wider than a phone;
+       removed on sign-out or another user (their pages and, on a sign-out, the saved tabs). The tabs tell the address of
+       their active page here (appRoute): a new history entry for a page opened, in place for a tab chosen. */
+    appView = viewRecord;
+    initialValue(viewRecord, "wsTick", () => 0);       // bumped by the tabs (wsLink.changed): the rail follows the active tab
+    const wsWanted = checked && authenticated && authMode() === null && workspaceTabs && wideScreen() && typeof EdgeWorkspace !== "undefined";
+    const who = Edge.auth?.owner_key || Edge.auth?.login || "";
+    appRoute = (page, sym, how) => {
+        const tick = page === "terminal" && sym && TICKER_RE.test(sym) ? sym : null, target = `/${page}${tick ? `?s=${tick}` : ""}`;
+        if (!routeOf(`/${page}`)) return;
+        // the address is written again only when the page or the ticker it names changed: the rest of an address typed,
+        // pasted or kept by a sign-in (authFlow.from, the user's "A") stays as it is (ERRORS M647)
+        const here = routeLocation(), hereTick = page === "terminal" ? new URLSearchParams(here.search).get("s") : null;
+        if (here.pathname !== `/${page}` || hereTick !== tick) { wsCause = "ws"; routeHistory[how === "push" ? "pushState" : "replaceState"]({}, "", target); }
+        setPath(`/${page}`); setLoc(routeLocation().pathname + routeLocation().search);
+    };
+    onLifecycle(viewRecord, "workspace", () => {
+        if (!wsWanted) return;
+        workspace = EdgeWorkspace.mount(wsLink); wsCause = "load";
+        updateValue(viewRecord, "wsTick", n => n + 1);
+        // a sign-out or another user: the saved tabs go too (the registry cleared them; nothing may write them again)
+        return () => { const now = Edge.auth?.owner_key || Edge.auth?.login || ""; workspace?.destroy(!Edge.auth || now !== who); workspace = null; };
+    }, [wsWanted, who]);
+    // the address chose a page: the tabs show it (a page of the rail), or hide while the shell shows its own page
+    onLifecycle(viewRecord, "workspace-follow", () => {
+        if (!workspace) return;
+        const tab = TAB_PATHS[path], how = wsCause; wsCause = "go";
+        if (!wideScreen() || !tab || tab === "monitor" || routeOf(path)?.auth === false) { workspace.show(false); return; }
+        if (how !== "ws") workspace.follow(tab, tab === "terminal" ? new URLSearchParams(routeLocation().search).get("s") : null, how);
+        workspace.show(true);
+    }, [loc, path, workspace, wsWanted]);
+    // the account's access changed (a plan raised or lowered; the locked page and a press on its tab read it again with
+    // Edge.refresh): the tabs read again what they took from it (ERRORS M645: a page opened by a raise stayed empty)
+    const wsAccess = JSON.stringify(Edge.auth?.access?.capabilities ?? null);
+    onLifecycle(viewRecord, "workspace-access", () => { workspace?.sync(); }, [wsAccess, workspace]);
     if (!checked) return element("div",{className:"auth-page"},"Checking session…");
     // track guest: a visitor without an account on the Terminal page, where the site has guests; 3e: every other tab of
     // the rail shows the sign-in page in its place (LockedTabPage), the rail kept; an account page asks to sign in
@@ -3119,8 +3210,14 @@ function App() {
     // 3e: a tab the account cannot open (<tab>.view; '*' opens every tab) shows LockedTabPage in its place
     const tab = TAB_PATHS[shown];
     // 3e, the example mode (ERRORS M527): its example where the server serves one (ExampleTabPage), else LockedTabPage
+    // WORKSPACE-TABS: on a page of the rail the tabs show the page; a new tab shows its own page (no page of the rail);
+    // a tab the account cannot open shows its example or lock page under the strip (as without the tabs). Also on the
+    // render before the tabs are mounted (their effect runs after it): a page frame drawn here would load the page twice
+    const wsMode = wsWanted && tab && tab !== "monitor", wsTab = wsMode && workspace ? workspace.activeTab() : null;
+    if (wsTab && wsTab.page === "new") return element(WorkspacePage,{go,route:""});
     if (tab && Edge.offers(tab) && Array.isArray(Edge.auth?.access?.capabilities) && !Edge.can(`${tab}.view`))
         return element(ExampleTabPage,{go,route:tab});
+    if (wsMode) return element(WorkspacePage,{go,route:tab});
     return shown === "/terminal" ? element(TerminalPage,{go}) : shown === "/backtest" ? element(BacktestPage,{go}) : shown === "/screener" ? element(ScreenerPage,{go}) : shown === "/radar" ? element(RadarPage,{go}) : shown === "/overview" ? element(OverviewPage,{go}) : shown === "/sector" ? element(SectorPage,{go}) : shown === "/corp_actions" ? element(CorpActionsPage,{go}) : shown === "/broker_pnl" ? element(BrokerPnlPage,{go}) : shown === "/leaderboard" ? element(LeaderboardPage,{go}) : shown === "/watchlist" ? element(WatchlistPage,{go}) : shown === "/admin" ? element(AdminPage,{go}) : Edge.offers("monitor") ? element(Monitor,{go}) : element(TerminalPage,{go});
 }
 

@@ -24,6 +24,7 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
 | A worker answer under load (20 different asks at once) | all answered, ≤ 2 s | 20 of 20 in 1.41 s | 9 of 20 refused |
 | One stock opened for the first time (its files read from storage) | ≤ 2.5 s (open: UD141) | 1.5-2.5 s | 4.0 s |
 | The same stock opened again | ≤ 400 ms | 230-310 ms | 212-346 ms |
+| The shell: a switch to a page kept in a workspace tab (EXEC-WORKSPACE-TABS, beta data, 2026-12-10; guard in `tests/test_workspace_tabs_browser.py`) | ≤ 100 ms (a view change) | 18-32 ms | 0.4-1.7 s (the page started again on every visit) |
 
 ## 2. Rules
 

@@ -8923,6 +8923,13 @@ in its staleness check.
   pointer test ran; moved by the line diff (+1) in the next commit. The pointer test is the last step before a commit
   that touches a cited file, after every edit.
 
+- **Recurrence 2026-12-10 (EXEC-WORKSPACE-TABS, caught on the session branch by CI, before `main`):** `a7088265` added 7
+  lines to `apps/edge-bff/app/main.py` (`SHELL_CSP`, line 164) and its targeted runs did not include the screener-worker
+  pointer test; the screener-worker job was red on `dbd276b6` (job 149404305688: `screeners.routes` cited at `:944`).
+  Moved by the file's line diff (+7: `:951`) in the next commit; the pointer test passes. The same lesson: the pointer
+  test runs before a push whenever a file SCREENER_ONBOARDING.md cites changed (`apps/screener-worker`, `node
+  --experimental-strip-types --import ../backtest-worker/loader/register.mjs --test tests/onboarding_pointers.test.ts`).
+
 ### M652 — IDX Redis pilot: the live candles join a stored history that is behind, so the missing sessions vanish from the chart (2026-12-11; found in the market test; not fixed, nothing deployed; numbered M644 in its branch commits, renumbered at the merge of `main` on 2026-12-11)
 
 - **Symptom:** market test of 2026-12-11 (the worker and Redis in the session's container, nothing deployed). The
@@ -9048,6 +9055,182 @@ in its staleness check.
 - **Lesson:** a reader of the universe takes per-type shape rules from `Security Type`, as the price crons do, and logs
   every bar it drops.
 
+### M647 — With the workspace tabs, a Terminal tab without a ticker kept the Backtest page, a sign-in lost the address's query, and a new tab read the ticker list unasked (2026-12-10; found by the existing browser suite run with the tabs on, before any deploy; fixed in `a7088265`, on the beta since 2026-12-11, `87ed9128`; tested by its author only)
+
+- **Number:** recorded as M642 in `dbd276b6`; renumbered 2026-12-11 at the merge of `main`, which had used M640-M644 meanwhile for the UD188 panels.
+
+- **Symptom:** on the beta configuration (the switch off, the tabs on) three existing browser tests failed:
+  `tests/test_backtest.py::test_backtest_tab_in_the_browser`: after the rail's Terminal from the Backtest the tab read
+  "Terminal" but its frame was still `/backtest-app/` (no `iframe.terminal-frame[src*="/terminal-app/"]` in 30 s);
+  `tests/test_admin_page.py::test_a_sign_in_through_the_authenticator_code_keeps_the_page_it_was_shown_at`: a sign-in at
+  `/backtest?run=bt_1` landed on `/backtest`; `tests/test_answer_view.py` (16 tests) and `tests/test_ask_branch.py` (4):
+  their request watch saw `GET /api/terminal/v1/reference/tickers` and `fixed_income` answered 503 on the Monitor, where
+  the tabs are hidden.
+- **Root cause (verified):**
+  1. A tab's frame was kept when its address named the tab's ticker (`sameTicker`), to keep a Terminal that moved to
+     another ticker in place; the check read only `s`, so for a Terminal tab without a ticker any frame whose address has
+     no `s` (the Backtest's) matched.
+  2. The shell wrote the address of the active tab from its page and ticker alone (`appRoute`), so the rest of an address
+     typed, pasted or kept by a sign-in (authFlow.from, the user's decision "A") was dropped.
+  3. A new tab's page was drawn, and its ticker list read, whenever the active tab was a new tab, also while the tabs were
+     hidden, and before anything was typed: reads that count against the plan's Terminal quota without the user asking
+     (PAGE_PERFORMANCE.md rule 7).
+- **Generalised:** what the tabs keep or write must be compared with what the frame and the address really show (page and
+  ticker, not one of them), and a read that counts against the quota waits for the user's intent; the same applies to any
+  later page that carries a value in its address as the Terminal does.
+- **Solution (`a7088265`, session branch):** `showsTab` keeps a frame only when its current page and ticker are the tab's;
+  `appRoute` writes the address only when the page or the ticker it names changed; a new tab's page is drawn only while
+  the tabs show, and its ticker list is read at the first typed search. `test_backtest_tab_in_the_browser` waits for the
+  Terminal frame the tabs make after the address changes. The 22 tests pass.
+- **Status:** FIXED, on the beta since 2026-12-11 (`87ed9128`); tested by its author only (RECHECK.md).
+
+### M646 — The issuer logo list is downloaded again although its content did not change (2026-12-10; found by the WORKSPACE-TABS speed measurement on the beta; fixed in `a7088265`, on the beta since 2026-12-11, `87ed9128`; tested by its author only)
+
+- **Number:** recorded as M641 in `dbd276b6`; renumbered 2026-12-11 at the merge of `main`, which had used M640-M644 meanwhile for the UD188 panels.
+
+- **Symptom:** on the beta (deployment of `63dcda52`, 2026-12-10) the reference file `ref/logos` (39 KB, 0.55-0.7 s) was
+  downloaded by the Terminal and again by the other pages (Screener, Watchlist, Backtest, Broker P&L, Corporate Actions),
+  and by those pages again every 12 hours, with the same content each time.
+- **Root cause (verified):** terminal-api answers each reference read with a newly presigned bucket URL (its `X-Amz-Date`
+  differs on every answer), so the browser's HTTP cache never holds it. The Terminal keeps reference files by sha256 in
+  IndexedDB (`terminal/src/data/rack.ts`, store `terminal-files`), but `apps/edge-bff/shared/issuer-logos.ts`, the other
+  pages' reader, fetched the URL directly and kept only the decoded map for 12 hours (`LOGO_HOURS`, localStorage
+  `edge.watchlist.logos`), so it never used the Terminal's copy and downloaded again after each 12 hours.
+- **Generalised:** any page reading a published reference or file by its presigned URL instead of by its announced sha256
+  pays the download again; the files the Terminal and the pages share are the reference files (tickers, logos,
+  fixed_income) and, later, any cross-asset or macro reference file published the same way.
+- **Solution (`a7088265`, session branch, EXEC-WORKSPACE-TABS):** `apps/edge-bff/shared/reference-file.ts` (new) reads a reference
+  file through the Terminal's content cache: the announced sha256 is looked up in `terminal-files` first, the bytes are
+  downloaded only when absent, checked against the sha256 and stored there; `issuer-logos.ts` reads through it (the 12-hour
+  map stays). The new tab's search reads tickers, fixed_income and logos the same way. Tests:
+  `terminal/tests/data/reference_file.test.ts` (the cache shape is the Terminal's, a wrong sha256 is refused),
+  `screener/tests/page/logos.test.ts`.
+- **Status:** FIXED, on the beta since 2026-12-11 (`87ed9128`); tested by its author only (RECHECK.md).
+- **Lesson for new data:** a published file is read by its announced sha256 through the shared content cache, never by its
+  presigned URL alone (PAGE_PERFORMANCE.md rule 6).
+
+### M645 — With the workspace tabs, a page opened by a plan raise stayed empty, and a press again on a locked tab read nothing (2026-12-10; found by `tests/test_3e_locked_tabs_browser.py` run with the tabs on, before any deploy; fixed in `a7088265`, on the beta since 2026-12-11, `87ed9128`; tested by its author only)
+
+- **Number:** recorded as M640 in `dbd276b6`; renumbered 2026-12-11 at the merge of `main`, which had used M640-M644 meanwhile for the UD188 panels.
+
+- **Symptom:** with the tabs on and accounts on (the switch-on browser harness, `tests/e2e_people.py` `Live`, site beta),
+  three locked-tab tests failed: after `live.subscribe(..., 'paid')` the Backtest and the Screener tab showed no frame
+  (`iframe.terminal-frame[src$="/backtest-app/"]` not found in 15 s), and a press on the rail's Screener while its locked
+  page showed did not read the session again.
+- **Root cause (verified):** the tabs decide which page loads in a frame (`ShellLink.framed`, the account's
+  `<tab>.view`), the pages offered and whether tickers are searched when they draw; when the access changed
+  (`Edge.refresh` from the locked page or a press), the shell drew again but the tabs were not told, so they kept the
+  answers taken before the raise. The rail with the tabs called `workspace.rail`, which does nothing for the page already
+  shown, so the shell's own re-read on a press (`go`, the 3e checker SHELL-2) was skipped.
+- **Generalised:** every answer the tabs take from the account's access (framed pages, offered pages, ticker search) must
+  be read again when the access changes, on any site where accounts and tabs meet (the live site when the tabs move there).
+- **Solution (`a7088265`, session branch):** `WorkspaceApi.sync()` reads them again (frames created or removed, the new tab's page
+  drawn again, the ticker list forgotten when the plan no longer holds the Terminal); the shell calls it when the
+  account's capabilities change (`edge-app.js`, effect `workspace-access`), and a rail press on the locked page its tab
+  shows calls `Edge.refresh` as `go` does (`wsRail`). `tests/test_3e_locked_tabs_browser.py` now runs as the live site runs
+  it (no tabs) and with the tabs: 14 of 14 pass.
+- **Status:** FIXED, on the beta since 2026-12-11 (`87ed9128`); tested by its author only (RECHECK.md).
+
+### M644 — UD188 build: the first view (home) apart from the stretch limits was given to the Terminal's five panels only; on every other page an axis drag still did nothing at the first view, five charts snapped a wider axis back or kept their own labels, and a click on an axis could pick a dot (2026-12-10; found by the chart inventory of its author's sub-agent; fixed in `21f8a09f`, on the beta since 2026-12-11, `6cae1343`; tested by its author only)
+
+- **Symptom:** the approved recap (EXEC-UD188-PANELS C, revision 8: "a double-click on an axis gives the default back, on
+  every chart") against the code of `559ab366`: only the Terminal's Institutional vs Retail, Broker inventory and Foreign ×
+  Domestic charts passed `home`; Broker P&L, the Leaderboard, Sector and the Overview still limited an axis drag to the
+  data, so at the first view a drag down an axis did nothing (the user: "Kemana fitur ini?").
+- **Root cause (verified in code):** (a) `home` was an option each chart had to pass, and the build passed it where it
+  was building; (b) Sector's Breadth vs price, pair ratio, Cumulative return and scatters, the Leaderboard's per-session
+  charts and the Overview's % Above EMA told "the default view" by "at least as wide as the data", so a wider axis drew
+  the default labels (Breadth also snapped its price axis back to the data); (c) Broker P&L's and the Leaderboard's
+  scatter clicks pick the dot nearest the pointer within 14 px with no test of where the pointer is, so a click on the
+  axis next to a dot at the plot's edge picked it (seen in the code; not reproduced in a browser). **Class:** an option of
+  a shared module that every caller must remember (rule 4: the module owns the mechanism).
+- **Solution:** the module gives every chart without `home` its full window as the default and three spans of room on
+  each value axis (`STRETCH`, `widen`, `widenWin`), the narrowest zoom 3 % of the default; `atAxis` tells the default
+  view exactly and the five charts use it; Breadth's price axis may stretch past the prices in view; a click on an axis
+  is stopped before the chart's own click. Checks: Sector `zoom_hover.mjs` A10 (seven charts, light and dark), Broker
+  P&L ZA1 (depth scatter, inventory), Leaderboard ZA1 (f4, p1), unit tests in `sector/tests/chart-zoom.test.ts`. The
+  Overview's chart is not checked in a browser here: its fixture data is made by `tests/fixture/save.py` from a local
+  publisher run, not in this container (open part, EXEC-UD188-PANELS).
+- **Status:** FIXED (`21f8a09f`), on the beta since 2026-12-11 (`6cae1343`, still in `87ed9128`); tested by its author only.
+- **Lesson:** a behaviour the user asks for "on every chart" is built in the shared module as its default, and the check
+  runs on a chart of every page.
+
+### M643 — Broker P&L Depth vs size: the small card labelled its faint dots too, which the user had asked for in the expanded window only (2026-12-10; fixed in `c895321e`, on the beta since 2026-12-11, `6cae1343`; tested by its author only)
+
+- **Symptom:** the user (2026-12-10, screenshot on the beta): "sebelumnya saya minta tadi ketika di expandable table, maka
+  plot-plotnya juga dikeluarin aja tickernya. Tapi yang terjadi adalah ... bahkan yang panel lihat ketika tidak di-expand,
+  ticker-tickernya jadi muncul, yang menyebabkan jadi berantakan".
+- **Root cause (verified in code, `9d09ce5` UD169):** the faint-dot labels were added to `drawScatter`, which draws both the
+  card and the window, with no switch telling the two apart; the request named the window only. **Class:** a request for
+  one surface of a chart built in the function shared by every surface (card and window draw through one function on the
+  Broker P&L, the Leaderboard and the Terminal).
+- **Solution:** the scatter's option `faint` (the window passes it; the card does not) and `cross` for the window's
+  selection crosshair; the card is as before UD169. Look check DS1 counts the card's faint labels (0) and the window's (>0).
+- **Status:** FIXED (`c895321e`), on the beta since 2026-12-11 (`6cae1343`, still in `87ed9128`); tested by its author only (the re-check waits for the user's approval,
+  AGENTS.md rule 8).
+- **Lesson:** a change asked for one surface (a window, a phone, a card) is gated to that surface in the shared function,
+  and the check measures the other surfaces unchanged.
+
+### M642 — UD188 build, found by its author before the commit: the map window lost its Reset zoom on every repaint and kept its first size on a resize; the refresh icon covered "Both accumulate"; "now" sat on the points (2026-12-10; fixed in `7770386c` and the resize commit, on the beta since 2026-12-11, `6cae1343`; tested by its author only)
+
+- **Symptom (author's browser probe, BBRI):** (a) after a wheel zoom in the Foreign × Domestic window no Reset zoom showed
+  (`.zrs` count 0); (b) a resized map window kept the map and the table at their first size; (c) the panel's refresh icon,
+  zoomed, covered the corner name "Both accumulate"; (d) the window's "now" label sat on the dots around the newest point; (e) the look check's first state found the
+  Broker inventory panel's refresh icon shown before any zoom; (f) its equal-gap check found the map window's typical-row
+  gaps 60.4 / 68.2 / 60.4 px.
+- **Root cause (verified):** (a) the window's `paint` set `box.innerHTML = ''`, removing the shared module's Reset button,
+  which the module creates once per binding; (b) `popout.ts` `onResize` drew again only the inventory window; (c) the module
+  puts Reset inside the plot's top right corner, where the map names a quadrant; (d) the trail labels had fixed offsets
+  that ignored the other points; (e) the panel took Auto-pick's brokers, added after its first drawing, as a stretch of its
+  Y axis (the automatic axis changed, `lastY` kept the old one); (f) half the rows of a column were 6 characters wide and
+  half 7, and the helper took the upper middle value as the typical width, so half the rows sat 7.8 px apart. **Class:** (a) a zoom host's repaint that removes what the zoom module owns (checked on every page: the Overview's
+  `app.ts:443` and Broker P&L's `cards.ts:340` rebuild their host and bind again; Sector's pair ratio, `pm.ts:135`, wipes it
+  only when the chart has no value at all, which stays so for that drawing); (b) a layout computed in code that is not run again on resize (the
+  Institutional vs Retail window does it: `drawWin` on resize); (c, d) a control or a label placed without testing what
+  it covers.
+- **Solution:** (a) the repaint removes only its svg and axis title; (b) the map window draws again on resize, once a
+  frame; (c) `resetAbove` (chart-zoom) puts Reset in the band above a plot whose corner holds a label; (d) each label takes
+  the first of eight places clear of the other points, the labels before it and the quadrant names; (e) following, the
+  drawing's automatic axis is the one a stretch is told from; (f) `median` (the mean of the two middle values) in
+  `equalGaps` and in the check. look_check11 measures all six (UD188 block).
+- **Status:** FIXED, on the beta since 2026-12-11 (`6cae1343`, still in `87ed9128`); tested by its author only.
+
+### M641 — Broker P&L stock window: the big-day arrows never showed for a broker clicked, nor for a group that nets out (2026-12-10; fixed in `c895321e`, on the beta since 2026-12-11, `6cae1343`; tested by its author only)
+
+- **Symptom:** the user (2026-12-10): "bagian big day arrows-nya ketika saya centang, meskipun saya sudah mengklik sebuah
+  broker, tapi tidak muncul big day arrows di bagian candle bawahnya sama seperti how it's supposedly designed."
+- **Root cause (verified in code and on the fixture):** `lw.ts` computed the arrows once, from the net lots of every listed
+  broker-side (`base`), while the lots pane follows the rows clicked (`paneTo`). On one board every lot one broker-side
+  bought, another sold, so at the default filters (Investor All, every broker) `base` is 0 each session and no day is big
+  (the lots pane says it nets out, M600). A broker clicked changed the pane but not the arrows. Fixture `?cleared=AAAA`:
+  arrows 0 for the group, still 0 after XC-F was clicked, 18 only once Investor Foreign was picked. **Class:** an overlay of
+  a chart computed once from the starting selection while the rest of the chart follows a later selection (in `lw.ts` the
+  cost lines follow `only` and the bars and cumulative line follow `paneTo`; the arrows were the one left behind).
+- **Solution:** the arrows follow the lots pane's series (the rows clicked, else the group), drawn again by `paneTo`
+  through one marker layer; `M.bigRuns` is the rule (a quarter of the largest session, one arrow per run of one sign, on its
+  biggest day). Fixture after the fix: 0 for the group, 18 for XC-F clicked, 0 again after Escape (look check DS2; unit tests
+  in `lots.test.ts`). The arrows' tooltip and the nets-out note name the click.
+- **Status:** FIXED (`c895321e`), on the beta since 2026-12-11 (`6cae1343`, still in `87ed9128`); tested by its author only.
+- **Lesson:** when a chart's selection can change after it is drawn, every layer that depends on the selection is drawn
+  from the same series, and the check changes the selection and counts each layer.
+
+### M640 — Institutional vs Retail window: made smaller, its broker tables are drawn outside the window over the page (2026-12-10; fixed in `559ab366`, on the beta since 2026-12-11, `6cae1343`; tested by its author only)
+
+- **Symptom:** the user (2026-12-10, screenshot on the beta `63dcda52`): after resizing the window, the Institutional-heavy
+  and Retail-heavy tables run below the window's frame over the chart ("I thought sudah di QA, kenapa ini masih terjadi ya?").
+- **Root cause (verified in code and in a browser):** `.fw-body` is `flex:1; min-height:0` without `overflow`, and the
+  window's content has no scrolling box of its own; CHK1210 A1-2 (the window at 640 px) was fixed by stacking the tables
+  under the chart (`f4aba6e7`), which made the content taller, so a shorter window spills it. The author's checks measured
+  the width (stacking) and the control row only, never a window shorter than its content, and the fix was not re-checked by
+  another agent (the re-check waits for the user's approval, AGENTS.md rule 8). **Class:** every floating window whose
+  content can be taller than the window (`ui/floatwin`: Institutional vs Retail, Foreign × Domestic, the other `.fw`).
+- **Solution (proposed, in the final-version HTML):** the window's body scrolls; the look check resizes each floating window
+  below its content and fails when an element of its body is drawn outside the window.
+- **Solution (built, UD188, `559ab366`):** `.fw-body` scrolls (`overflow:auto`); the side lists fit the chart's height
+  (`UI_TABLES_LAYOUT.md` T2, T3) and fit again after a resize (`drawWin` on resize); look_check11's UD188 block resizes the
+  window and measures that nothing of its body is drawn outside it.
+- **Status:** FIXED (`559ab366`), on the beta since 2026-12-11 (`6cae1343`, still in `87ed9128`); tested by its author only.
+
 ### M639 — Terminal look check on the lab build fails two phone ink checks (the locked Flow Timeline head, the B7 pill), already on `main` before this round (2026-12-10; open: cause not traced, EXEC-INST-RETAIL Carried open parts)
 
 - **Symptom:** `TERMINAL_BUILD=<lab build> node verification/terminal_api/terminal_look/look_check11.mjs` on the phone
@@ -9061,7 +9244,7 @@ in its staleness check.
 - **Status:** OPEN (owner: the agent of the next Terminal look change; trigger: before that change is committed, or the
   user's choice).
 
-### M638 — Check round CHK1210 A5: the release record not made again after the fixes, the section rebuilt its controls on every view change, stale FL14 references (2026-12-10; found by check CHK1210 A5; fixed in `9b4018f6` and the release record in `b93727a9`, on the branch; tested by its author only)
+### M638 — Check round CHK1210 A5: the release record not made again after the fixes, the section rebuilt its controls on every view change, stale FL14 references (2026-12-10; found by check CHK1210 A5; fixed in `9b4018f6` and the release record in `b93727a9`, on the beta since 2026-12-10 (`63dcda52`); tested by its author only)
 
 - **Symptom (checker A5, CHK1210, on `509d68b` and `f4aba6e7`):** A5-1 at `f4aba6e7` the Backtest tripwire fails: the engine
   version hashes `flowRegistry.json`, `lab/index.ts` and `calc/flow.ts`, and the release record was made on the sources
@@ -9080,9 +9263,9 @@ in its staleness check.
   Group, Minimum net lots "100,000" and the Default switch (passes on the lab build). A5-3 the references name the
   reference lines. A5-1 and A5-4: the release record made again after the merge of `main` (`b93727a9`), its decision naming UD185 and
   UD186; the tripwire passes against `main` `893dcd9`. A5-2 see M637 A4-5; A5-6 see M635 A2-5 (the look check reads FL34's Style tab without hidden rows).
-- **Status:** FIXED (`9b4018f6`, `b93727a9`), on the branch; tested by its author only.
+- **Status:** FIXED (`9b4018f6`, `b93727a9`), on the beta since 2026-12-10 (`63dcda52`); tested by its author only.
 
-### M637 — UD186 reference lines: the contrast did nothing over FL34's STD band, a renamed line kept its old label, and six smaller defects (2026-12-10; found by check CHK1210 A4; fixed in `f4aba6e7`, on the branch; tested by its author only)
+### M637 — UD186 reference lines: the contrast did nothing over FL34's STD band, a renamed line kept its old label, and six smaller defects (2026-12-10; found by check CHK1210 A4; fixed in `f4aba6e7`, on the beta since 2026-12-10 (`63dcda52`); tested by its author only)
 
 - **Symptom (checker A4, CHK1210, on `509d68b`):** A4-1 FL34 with Display STD band and "Contrast colour above the line"
   on: the bars keep the four band colours, the switch does nothing. A4-2 a reference line changed live (Average 20 to 7,
@@ -9111,10 +9294,10 @@ in its staleness check.
   and the rebuild on a new label. A4-10 both documents name the change. A4-4 and A4-6 are kept as built: the user asked
   for orange above the line, so it is not a setting of Bar N, and an amber bar takes red so the two stay apart ("yang
   penting bisa membedakan").
-- **Status:** FIXED (`f4aba6e7`), on the branch; tested by its author only (unit tests; browser check of A4-1, A4-2, A4-5,
+- **Status:** FIXED (`f4aba6e7`), on the beta since 2026-12-10 (`63dcda52`); tested by its author only (unit tests; browser check of A4-1, A4-2, A4-5,
   A4-7 on BBRI with a recording build; Terminal look check).
 
-### M636 — UD185 FL57 Group Activity Bubbles (lab): its legend read lots as a return, an off-by-one in Relative, a bubble on every intraday candle, and four smaller defects (2026-12-10; found by check CHK1210 A3; fixed in `f4aba6e7`, on the branch; tested by its author only; two parts open)
+### M636 — UD185 FL57 Group Activity Bubbles (lab): its legend read lots as a return, an off-by-one in Relative, a bubble on every intraday candle, and four smaller defects (2026-12-10; found by check CHK1210 A3; fixed in `f4aba6e7`, on the beta since 2026-12-10 (`63dcda52`); tested by its author only; two parts open)
 
 - **Symptom (checker A3, CHK1210, on `509d68b`):** A3-1 in Return mode the legend shows FL57's net lots as a percent
   return. A3-2 a net-sell day's legend value is green. A3-3 Relative's rank is a float: 147 pairs of X and N pick one
@@ -9136,9 +9319,9 @@ in its staleness check.
 - **Open parts (EXEC-INST-RETAIL, Carried open parts, trigger: before FL57 leaves the lab):** A3-4 the chart still draws
   nothing at N 120 on a weekly or monthly chart without saying so on the chart; A3-8 the Screener's FL57 at N 120 is
   refused for depth.
-- **Status:** FIXED except the two open parts (`f4aba6e7`), on the branch; tested by its author only.
+- **Status:** FIXED except the two open parts (`f4aba6e7`), on the beta since 2026-12-10 (`63dcda52`); tested by its author only.
 
-### M635 — UD185 FL34 STD band and the Flow number fields: Enter stopped applying, a decimal comma read ten times larger, user colours ignored, and five smaller defects (2026-12-10; found by check CHK1210 A2; fixed in `f4aba6e7`, on the branch; tested by its author only; one part open)
+### M635 — UD185 FL34 STD band and the Flow number fields: Enter stopped applying, a decimal comma read ten times larger, user colours ignored, and five smaller defects (2026-12-10; found by check CHK1210 A2; fixed in `f4aba6e7`, on the beta since 2026-12-10 (`63dcda52`); tested by its author only; one part open)
 
 - **Symptom (checker A2, CHK1210, on `509d68b`):** A2-1 the faded bars inside FL34's STD band keep fixed pale colours
   whatever colours the user set. A2-2 Enter in a Flow number field no longer applies and closes the dialog, and the arrow
@@ -9165,9 +9348,9 @@ in its staleness check.
   Style tab (`look_check11.mjs`, FL34 block).
 - **Open part (EXEC-INST-RETAIL, Carried open parts, trigger: the next change of FL34's display):** A2-8 the pane's scale
   after STD then Rolling (cosmetic; cause not traced).
-- **Status:** FIXED except the open part (`f4aba6e7`), on the branch; tested by its author only.
+- **Status:** FIXED except the open part (`f4aba6e7`), on the beta since 2026-12-10 (`63dcda52`); tested by its author only.
 
-### M634 — UD185 right panel Institutional vs Retail: a view after the last broker date broke the window, and five smaller defects (2026-12-10; found by check CHK1210 A1; fixed in `f4aba6e7`, on the branch; tested by its author only)
+### M634 — UD185 right panel Institutional vs Retail: a view after the last broker date broke the window, and five smaller defects (2026-12-10; found by check CHK1210 A1; fixed in `f4aba6e7`, on the beta since 2026-12-10 (`63dcda52`); tested by its author only)
 
 - **Symptom (checker A1, CHK1210, on `509d68b`; every figure matched its independent reference):** A1-1 a chart view after
   the last broker date makes the window's period start after its end, the cards stale and the axes "∞". A1-2 at the
@@ -9184,7 +9367,7 @@ in its staleness check.
   its chart above the table; the unit follows the chart (D, W, M) with the period's last session as its date; the headline
   carries its date; focus is kept after a redraw and the broker rows are buttons (Enter, Space); dates not repeated; 0.0 is
   "Balanced". `tests/data/inst_retail.test.ts`; look check.
-- **Status:** FIXED (`f4aba6e7`), on the branch; tested by its author only.
+- **Status:** FIXED (`f4aba6e7`), on the beta since 2026-12-10 (`63dcda52`); tested by its author only.
 
 ### M633 — A masking filter that failed printed part of the value of `BROKER_PNL_WORKER_KEY` to the session's tool output (2026-12-10; open: rotation asked, UD184)
 
@@ -9207,7 +9390,7 @@ in its staleness check.
 - **Status:** open, waiting for the user (UD184).
 - **Lesson:** a mask over printed output is not a guard; a secret is never printed in the first place.
 
-### M632 — Screener and Backtest pages: a condition on an intraday timeframe still counted its window and an event's age in "sessions" (2026-12-10; fixed in `5013b52c`, on the branch; tested by its author only)
+### M632 — Screener and Backtest pages: a condition on an intraday timeframe still counted its window and an event's age in "sessions" (2026-12-10; fixed in `5013b52c`, on the beta since 2026-12-10 (`893dcd9e`, deployed 09:40 UTC; recorded with the 2026-12-10 beta deploy of `63dcda52`); tested by its author only)
 
 - **Symptom:** found by the agent while building the static intraday copies of the two pages the user asked for before
   the EXEC-MULTI-TIMEFRAME F6 step 3 deploy: on a 1h screen the Screener showed "within 20 sessions", "19 sessions ago",
@@ -9237,7 +9420,7 @@ in its staleness check.
   four indicators, more than 100, name no session on 1h while more than 5 and 20 do on daily; screenWords; chartSpan);
   tsc on both pages; Screener page tests 1,087 passed, Backtest 131 passed; the two static copies opened from file://
   with no console error and no "session" word in their text.
-- **Status:** FIXED in `5013b52c`, on the branch (the beta with EXEC-MULTI-TIMEFRAME F6 step 3; intraday is lab, the
+- **Status:** FIXED in `5013b52c`, on the beta since 2026-12-10 (`893dcd9e`) (the beta with EXEC-MULTI-TIMEFRAME F6 step 3; intraday is lab, the
   admin only); tested by its author only (RECHECK `errors/M632`).
 - **Lesson:** when a unit of a value changes (days to bars), every text that names that unit is found from what the page
   shows (a sweep of the rendered texts over the catalog), not from the fields that were changed.
@@ -9268,7 +9451,7 @@ in its staleness check.
 - **Lesson:** a page changed for more data is timed at that size against the budget before it is called done, and the
   same timing on the old data tells a new cost from an old one.
 
-### M630 — Backtest results: the out-of-sample band of the equity chart is drawn as stripes on a run of fewer bars than the chart is wide (2026-12-10; fixed in `c7817920`, on the branch; tested by its author only)
+### M630 — Backtest results: the out-of-sample band of the equity chart is drawn as stripes on a run of fewer bars than the chart is wide (2026-12-10; fixed in `c7817920`, on the beta since 2026-12-10 (`893dcd9e`, deployed 09:40 UTC; recorded with the 2026-12-10 beta deploy of `63dcda52`); tested by its author only)
 
 - **Symptom:** found by the agent in the EXEC-MULTI-TIMEFRAME F4c screenshots (the smoke build, 1440 px): on a 1h run
   of 720 bars the out-of-sample shading of "Equity vs benchmark" is a row of thin vertical stripes instead of a solid
@@ -9290,11 +9473,11 @@ in its staleness check.
   the stepped area leaves 0 at all three (screenshots and counts in the session's scratchpad `f6/band`). tsc, vitest
   (131 passed) and the page smoke passed. The page's visual test (`tests/visual`) compares against the user's design
   file, which is not in the repository, so it was not run; no reference image is stored to update.
-- **Status:** FIXED in `c7817920`, on the branch (the beta with EXEC-MULTI-TIMEFRAME F6 step 3; the live site at a later
+- **Status:** FIXED in `c7817920`, on the beta since 2026-12-10 (`893dcd9e`) (the beta with EXEC-MULTI-TIMEFRAME F6 step 3; the live site at a later
   promotion of the Backtest page); tested by its author only (RECHECK `errors/M630`).
 - **Lesson:** a chart is looked at with fewer bars than its width as well as with the default period.
 
-### M629 — A note above the Screener's rows was drawn under the table on a wide screen: a failed run's message and Retry were never seen (2026-12-10; fixed in `2eda9171`, on the branch; tested by its author only)
+### M629 — A note above the Screener's rows was drawn under the table on a wide screen: a failed run's message and Retry were never seen (2026-12-10; fixed in `2eda9171`, on the beta since 2026-12-10 (`893dcd9e`, deployed 09:40 UTC; recorded with the 2026-12-10 beta deploy of `63dcda52`); tested by its author only)
 
 - **Symptom:** found by the agent in the EXEC-MULTI-TIMEFRAME F4b screenshots (Chromium smoke build, 1440 px): after a
   503 `SCREENER_NOT_READY` the results showed the universe's rows and no "being prepared" note, although the note was in
@@ -9311,7 +9494,7 @@ in its staleness check.
   it. The Chromium smoke `apps/edge-bff/screener/tests/smoke/f4_timeframes.mjs` parts 4 and 5 check that the note is
   seen (the box drawn at its middle is the note), for "being prepared" and for a refused run; both failed without the
   box and pass with it. The smoke runs in CI (`backtest-page-smoke.yml`, step "Screener timeframe smoke").
-- **Status:** FIXED on the branch (`2eda9171`), not deployed; tested by its author only.
+- **Status:** FIXED (`2eda9171`), on the beta since 2026-12-10 (`893dcd9e`); tested by its author only.
 - **Lesson:** a status or error shown in a laid-out area is checked as seen (what is drawn at its place), not only as
   present in the DOM: a page test in jsdom and an `innerText` match both passed while nobody could see the note.
 
@@ -10031,7 +10214,7 @@ in its staleness check.
   3 px off a Momentum dot, nine wheel steps) shows no fade and no hint after the zoom; tested by its author only (`RECHECK.md`).
 - **Lesson:** a redraw that replaces the hovered element must also undo what its hover set outside the redrawn part.
 
-### M587 — Backend tests red on `d4bb224e` from two unstable edge-bff tests (2026-12-01; the step-up test fixed in `1df06cbb`, on the branch, tested by its author only; the locked-dialog test open)
+### M587 — Backend tests red on `d4bb224e` from two unstable edge-bff tests (2026-12-01; the step-up test fixed in `1df06cbb`, on the beta since 2026-12-10 (`893dcd9e`, deployed 09:40 UTC; recorded with the 2026-12-10 beta deploy of `63dcda52`), tested by its author only; the locked-dialog test open)
 
 - **Symptom:** the edge-bff job of Backend tests failed on `d4bb224e` twice with a different test each run:
   `tests/test_live_terminal_locked.py::test_a_visitor_sees_no_closed_data_as_empty_and_reads_the_history_window` (the shell's
@@ -10057,7 +10240,7 @@ in its staleness check.
   `test_admin_page.py`. The other code uses expect any current code accepted on a fresh enrolment and do not depend on the
   step. Tests: the reproduction above passes with the fix; `test_admin.py` 10/10 (local Postgres 16); the browser test of
   `test_admin_page.py` was skipped locally (the admin page is not built in this container), CI runs it.
-- **Status:** the step-up test FIXED in `1df06cbb`, on the branch, tested by its author only (`RECHECK.md`); the
+- **Status:** the step-up test FIXED in `1df06cbb`, on the beta since 2026-12-10 (`893dcd9e`), tested by its author only (`RECHECK.md`); the
   locked-dialog test OPEN; owner: the agent (PLAN.md "Unstable edge-bff tests").
 - **Lesson:** a test built on the clock needs the clock pinned or the boundary avoided; a red run on files a deploy did not
   touch is first rerun and then recorded, not ignored.

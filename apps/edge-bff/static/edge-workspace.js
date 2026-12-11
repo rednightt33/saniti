@@ -1,0 +1,919 @@
+/* generated from apps/edge-bff/shared/workspace-tabs.ts (shared/issuer-logos.ts, shared/reference-file.ts, shared/workspace-tabs.ts) sha256=91dae93cc8c3982107de6e9e909185e16c2a0acd39e6a6e63999bb5091e1d508 by shared/build-shell.mjs; do not edit */
+var EdgeWorkspace = (() => {
+  var __defProp = Object.defineProperty;
+  var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+  var __getOwnPropNames = Object.getOwnPropertyNames;
+  var __hasOwnProp = Object.prototype.hasOwnProperty;
+  var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
+  var __export = (target, all) => {
+    for (var name in all)
+      __defProp(target, name, { get: all[name], enumerable: true });
+  };
+  var __copyProps = (to, from, except, desc) => {
+    if (from && typeof from === "object" || typeof from === "function") {
+      for (let key of __getOwnPropNames(from))
+        if (!__hasOwnProp.call(to, key) && key !== except)
+          __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+    }
+    return to;
+  };
+  var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
+  var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "symbol" ? key + "" : key, value);
+
+  // shared/workspace-tabs.ts
+  var workspace_tabs_exports = {};
+  __export(workspace_tabs_exports, {
+    KEPT_LOADED: () => KEPT_LOADED,
+    MAX_TABS: () => MAX_TABS,
+    NEW: () => NEW,
+    RECENT_MAX: () => RECENT_MAX,
+    RECENT_SHOWN: () => RECENT_SHOWN,
+    RESULTS_SHOWN: () => RESULTS_SHOWN,
+    WS_KEY: () => WS_KEY,
+    Workspace: () => Workspace,
+    instrumentsOf: () => instrumentsOf,
+    mount: () => mount,
+    search: () => search
+  });
+
+  // shared/reference-file.ts
+  var REF_DB = "terminal-files";
+  var REF_DB_VERSION = 1;
+  var REF_STORE = "files";
+  var REF_CACHE_LIMIT = 5e7;
+  var idbReq = (req) => new Promise((ok, no) => {
+    req.onsuccess = () => ok(req.result);
+    req.onerror = () => no(req.error);
+  });
+  function refCache(factory = globalThis.indexedDB, limit = REF_CACHE_LIMIT) {
+    let db = null;
+    const open = () => db || (db = new Promise((ok) => {
+      let settled = false;
+      const done = (d) => {
+        if (!settled) {
+          settled = true;
+          ok(d);
+        } else d?.close();
+      };
+      try {
+        if (!factory) return done(null);
+        const req = factory.open(REF_DB, REF_DB_VERSION);
+        req.onupgradeneeded = () => req.result.createObjectStore(REF_STORE, { keyPath: "sha" }).createIndex("used", "used");
+        req.onsuccess = () => {
+          const d = req.result;
+          d.onversionchange = () => {
+            d.close();
+            db = Promise.resolve(null);
+          };
+          done(d);
+        };
+        req.onerror = (e) => {
+          e.preventDefault();
+          done(null);
+        };
+        req.onblocked = () => done(null);
+      } catch {
+        done(null);
+      }
+    }));
+    return {
+      async get(sha) {
+        const d = await open();
+        if (!d) return null;
+        try {
+          const store = d.transaction(REF_STORE, "readwrite").objectStore(REF_STORE);
+          const hit = await idbReq(store.get(sha));
+          if (!hit || !(hit.bytes instanceof ArrayBuffer)) return null;
+          store.put({ ...hit, used: Date.now() });
+          return new Uint8Array(hit.bytes);
+        } catch {
+          return null;
+        }
+      },
+      async put(sha, bytes) {
+        const d = await open();
+        if (!d) return;
+        try {
+          const store = d.transaction(REF_STORE, "readwrite").objectStore(REF_STORE);
+          await idbReq(store.put({ sha, bytes: bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), size: bytes.byteLength, used: Date.now() }));
+          const all = await idbReq(store.index("used").getAll());
+          let total = all.reduce((t, r) => t + r.size, 0);
+          for (const r of all) {
+            if (total <= limit) break;
+            if (r.sha === sha) continue;
+            store.delete(r.sha);
+            total -= r.size;
+          }
+        } catch {
+        }
+      }
+    };
+  }
+  async function sha256Hex(bytes) {
+    const d = await crypto.subtle.digest("SHA-256", bytes);
+    return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  }
+  var announcedSha = (a) => typeof a.sha256 === "string" && /^[0-9a-f]{64}$/i.test(a.sha256) && Number.isSafeInteger(a.bytes) && a.bytes >= 0 ? a.sha256.toLowerCase() : null;
+  var canHash = () => typeof crypto !== "undefined" && !!crypto.subtle;
+  var sameFile = async (bytes, a, sha) => bytes.byteLength === a.bytes && await sha256Hex(bytes) === sha;
+  var credentialsFor = (url) => url.startsWith("/") && !url.startsWith("//") ? "same-origin" : "omit";
+  async function readReferenceBytes(a, cache = refCache()) {
+    const sha = canHash() ? announcedSha(a) : null;
+    if (sha && cache) {
+      const hit = await cache.get(sha);
+      if (hit && await sameFile(hit, a, sha)) return hit;
+    }
+    const r = await fetch(a.url, { credentials: credentialsFor(a.url) });
+    if (!r.ok) throw new Error(`reference file: HTTP ${r.status}`);
+    const bytes = new Uint8Array(await r.arrayBuffer());
+    if (sha) {
+      if (!await sameFile(bytes, a, sha)) throw new Error("reference file: not the announced bytes");
+      if (cache) cache.put(sha, bytes);
+    } else if (canHash() && typeof a.sha256 === "string" && /^[0-9a-f]{64}$/i.test(a.sha256) && await sha256Hex(bytes) !== a.sha256.toLowerCase()) throw new Error("reference file: not the announced bytes");
+    return bytes;
+  }
+  async function referenceJson(bytes) {
+    const text = bytes[0] === 31 && bytes[1] === 139 ? await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).text() : new TextDecoder().decode(bytes);
+    return JSON.parse(text);
+  }
+  function referenceRows(doc) {
+    const cols = Array.isArray(doc?.columns) ? doc.columns.filter((c) => typeof c === "string" && Array.isArray(doc[c])) : [];
+    if (!cols.length) return [];
+    const n = doc[cols[0]].length;
+    return Array.from({ length: n }, (_, i) => Object.fromEntries(cols.map((c) => [c, doc[c][i]])));
+  }
+
+  // shared/issuer-logos.ts
+  var LOGO_KEY = "edge.watchlist.logos";
+  var LOGO_HOURS = 12;
+  var enc = encodeURIComponent;
+  async function readIssuerLogos(reference) {
+    try {
+      const c = JSON.parse(localStorage.getItem(LOGO_KEY) || "null");
+      if (c && typeof c.at === "number" && Date.now() - c.at < LOGO_HOURS * 36e5 && c.map && typeof c.map === "object") return c.map;
+    } catch {
+    }
+    const doc = await referenceJson(await readReferenceBytes(await reference()));
+    const map = {};
+    (doc.ticker || []).forEach((t, i) => {
+      if (doc.sha256?.[i]) map[t] = String(doc.sha256[i]).slice(0, 12);
+    });
+    try {
+      localStorage.setItem(LOGO_KEY, JSON.stringify({ at: Date.now(), map }));
+    } catch {
+    }
+    return map;
+  }
+  var issuerLogoSrc = (ticker, version) => `/api/terminal/v1/logo/${enc(ticker)}?v=${enc(version)}`;
+
+  // shared/workspace-tabs.ts
+  var WS_KEY = "edge-workspace-tabs";
+  var MAX_TABS = 8;
+  var KEPT_LOADED = 4;
+  var RECENT_MAX = 10;
+  var RECENT_SHOWN = 8;
+  var RESULTS_SHOWN = 8;
+  var NEW = "new";
+  var TICKER = /^[A-Z0-9]{1,12}$/;
+  var Workspace = class {
+    constructor(known, symbolic, now = () => Date.now()) {
+      this.known = known;
+      this.symbolic = symbolic;
+      this.now = now;
+      __publicField(this, "tabs", []);
+      __publicField(this, "active", null);
+      __publicField(this, "sel", /* @__PURE__ */ new Set());
+      __publicField(this, "anchor", null);
+      __publicField(this, "recent", []);
+      __publicField(this, "used", /* @__PURE__ */ new Map());
+      __publicField(this, "seq", 0);
+      __publicField(this, "clock", 0);
+    }
+    id() {
+      let id;
+      do
+        id = "t" + (++this.seq).toString(36);
+      while (this.get(id));
+      return id;
+    }
+    get(id) {
+      return this.tabs.find((t) => t.id === id) || null;
+    }
+    get current() {
+      return this.get(this.active);
+    }
+    get full() {
+      return this.tabs.length >= MAX_TABS;
+    }
+    index(id) {
+      return this.tabs.findIndex((t) => t.id === id);
+    }
+    symOf(page, sym) {
+      return this.symbolic(page) && sym && TICKER.test(sym) ? sym : null;
+    }
+    order() {
+      this.tabs.sort((a, b) => Number(b.pinned) - Number(a.pinned));
+    }
+    // stable: pinned first, own order kept
+    /** a tab already showing this page (and this ticker, when one is given; any ticker of the page when `sym` is null) */
+    find(page, sym) {
+      const same = (t) => t.page === page && (sym === null || t.sym === this.symOf(page, sym));
+      const cur = this.current;
+      return cur && same(cur) ? cur : this.tabs.find(same) || null;
+    }
+    remember(page, sym) {
+      if (page === NEW || !this.known(page)) return;
+      sym = this.symOf(page, sym);
+      this.recent = [{ page, sym, at: this.now() }, ...this.recent.filter((r) => !(r.page === page && r.sym === sym))].slice(0, RECENT_MAX);
+    }
+    /** a new tab after `after` (the active tab by default; the end when null), never among the pinned; null when full */
+    open(page, sym = null, after = this.active, focus = true) {
+      if (this.full || page !== NEW && !this.known(page)) return null;
+      const t = { id: this.id(), page, sym: this.symOf(page, sym), pinned: false };
+      const at = after ? this.index(after) + 1 : this.tabs.length;
+      this.tabs.splice(Math.max(at <= 0 ? this.tabs.length : at, this.tabs.filter((x) => x.pinned).length), 0, t);
+      this.remember(t.page, t.sym);
+      if (focus) this.activate(t.id);
+      return t;
+    }
+    /** the tab shows another page (the rail, a new tab's choice) */
+    navigate(id, page, sym = null) {
+      const t = this.get(id);
+      if (!t || page !== NEW && !this.known(page)) return false;
+      t.page = page;
+      t.sym = this.symOf(page, sym);
+      this.remember(t.page, t.sym);
+      return true;
+    }
+    /** the Terminal of the tab moved to another ticker (it says so after a choice) */
+    follow(id, sym) {
+      const t = this.get(id);
+      if (!t || !this.symbolic(t.page) || !TICKER.test(sym) || t.sym === sym) return false;
+      t.sym = sym;
+      this.remember(t.page, sym);
+      return true;
+    }
+    /** a click: `only` selects the tab alone; `toggle` (Ctrl/Cmd) adds or removes it; `range` (Shift) selects from the anchor */
+    activate(id, how = "only") {
+      if (!this.get(id)) return;
+      if (how === "toggle" && this.sel.has(id) && this.sel.size > 1) {
+        this.sel.delete(id);
+        if (this.active === id) {
+          const next = [...this.sel].pop();
+          this.active = next;
+          this.touch(next);
+        }
+        return;
+      }
+      if (how === "toggle") {
+        this.sel.add(id);
+        this.anchor = id;
+      } else if (how === "range" && this.anchor && this.get(this.anchor)) {
+        const a = this.index(this.anchor), b = this.index(id);
+        this.sel = new Set(this.tabs.slice(Math.min(a, b), Math.max(a, b) + 1).map((t) => t.id));
+      } else {
+        this.sel = /* @__PURE__ */ new Set([id]);
+        this.anchor = id;
+      }
+      this.active = id;
+      this.touch(id);
+    }
+    touch(id) {
+      this.used.set(id, ++this.clock);
+    }
+    /** the tabs a command acts on: the selection when the tab is in it, else the tab alone; in the strip's order */
+    targets(id) {
+      const ids = this.sel.has(id) && this.sel.size > 1 ? [...this.sel] : [id];
+      return ids.filter((i) => this.get(i)).sort((a, b) => this.index(a) - this.index(b));
+    }
+    /** closes tabs; the tab beside the active one takes its place; closing the last leaves one new tab */
+    close(ids) {
+      const was = this.active ? this.index(this.active) : 0;
+      for (const id of ids) {
+        const i = this.index(id);
+        if (i < 0) continue;
+        this.remember(this.tabs[i].page, this.tabs[i].sym);
+        this.tabs.splice(i, 1);
+        this.used.delete(id);
+        this.sel.delete(id);
+      }
+      if (!this.tabs.length) {
+        this.active = null;
+        this.open(NEW, null, null);
+        return;
+      }
+      if (!this.get(this.active)) this.activate(this.tabs[Math.min(was, this.tabs.length - 1)].id);
+      else this.sel = /* @__PURE__ */ new Set([this.active]);
+    }
+    /** a copy of each tab right after it, as many as there is room for; the last copy becomes active. Returns the count. */
+    duplicate(ids) {
+      let last = null, n = 0;
+      for (const id of ids) {
+        const t = this.get(id);
+        if (!t || this.full) continue;
+        const c = { id: this.id(), page: t.page, sym: t.sym, pinned: t.pinned };
+        this.tabs.splice(this.index(id) + 1, 0, c);
+        last = c;
+        n++;
+      }
+      if (last) this.activate(last.id);
+      return n;
+    }
+    pin(ids, on) {
+      for (const id of ids) {
+        const t = this.get(id);
+        if (t) t.pinned = on;
+      }
+      if (on) {
+        const moved = ids.map((i) => this.get(i)).filter(Boolean);
+        this.tabs = [...moved, ...this.tabs.filter((t) => !moved.includes(t))];
+      }
+      this.order();
+    }
+    /** drags tabs before or after another of the same kind (pinned or not); false when the move is not allowed */
+    move(ids, target, before) {
+      const to = this.get(target), moving = ids.map((i) => this.get(i)).filter((t) => t && t.pinned === to?.pinned);
+      if (!to || !moving.length || moving.includes(to)) return false;
+      this.tabs = this.tabs.filter((t) => !moving.includes(t));
+      const at = this.index(target) + (before ? 0 : 1);
+      this.tabs.splice(at, 0, ...moving);
+      this.order();
+      return true;
+    }
+    /** the tabs whose page stays loaded: the active one and the ones used last, KEPT_LOADED at most (a new tab has no page) */
+    loaded() {
+      const pages = this.tabs.filter((t) => t.page !== NEW);
+      const by = (t) => t.id === this.active ? Infinity : this.used.get(t.id) || 0;
+      return new Set(pages.sort((a, b) => by(b) - by(a)).slice(0, KEPT_LOADED).map((t) => t.id));
+    }
+    save() {
+      return { v: 1, tabs: this.tabs.map((t) => ({ ...t })), active: this.active, recent: this.recent.slice() };
+    }
+    /** restores a saved workspace, dropping what is not valid now (an unknown page, a bad ticker, extra tabs) */
+    restore(saved) {
+      const s = saved;
+      if (!s || s.v !== 1 || !Array.isArray(s.tabs)) return false;
+      const seen = /* @__PURE__ */ new Set();
+      this.tabs = s.tabs.filter((t) => t && typeof t.id === "string" && /^t[0-9a-z]{1,8}$/.test(t.id) && !seen.has(t.id) && seen.add(t.id) && typeof t.page === "string" && (t.page === NEW || this.known(t.page))).slice(0, MAX_TABS).map((t) => ({ id: t.id, page: t.page, sym: this.symOf(t.page, typeof t.sym === "string" ? t.sym : null), pinned: t.pinned === true }));
+      this.order();
+      this.seq = Math.max(0, ...this.tabs.map((t) => parseInt(t.id.slice(1), 36) || 0));
+      this.recent = (Array.isArray(s.recent) ? s.recent : []).filter((r) => r && typeof r.page === "string" && this.known(r.page) && Number.isFinite(r.at)).slice(0, RECENT_MAX).map((r) => ({ page: r.page, sym: this.symOf(r.page, typeof r.sym === "string" ? r.sym : null), at: r.at }));
+      const active = this.get(typeof s.active === "string" ? s.active : null) || this.tabs[0];
+      if (active) this.activate(active.id);
+      return this.tabs.length > 0;
+    }
+  };
+  function instrumentsOf(tickers, bonds) {
+    const typeWord = (t) => t === "stock" ? "Equity" : t ? t[0].toUpperCase() + t.slice(1) : "Equity";
+    const detail = (i) => i && i !== "common" && i !== "Undefined" ? String(i).toUpperCase() : "";
+    const sectorOf = (t) => t.sector && t.sector !== "Undefined" ? t.sector : detail(t.instrument) || t.sector || (t.type === "index" ? "Index" : "Other");
+    return [
+      ...tickers.filter((t) => typeof t?.ticker === "string").map((t) => ({ ticker: t.ticker, name: t.name || t.ticker, sector: sectorOf(t), market: `IDX · ${detail(t.instrument) || typeWord(t.type)}` })),
+      ...bonds.filter((b) => typeof b?.ticker === "string").map((b) => ({ ticker: b.ticker, name: b.name || b.ticker, sector: "Fixed income", market: "Fixed income", ...b.country ? { place: String(b.country) } : {} }))
+    ];
+  }
+  function search(q, pages, insts, tickerPage, limit = RESULTS_SHOWN) {
+    const n = q.trim().toLowerCase();
+    if (!n) return [];
+    const words = n.split(/\s+/);
+    const pageHit = (p) => words.some((w) => w.length >= 3 && (p.key.toLowerCase().startsWith(w) || p.name.toLowerCase().split(/\s+/).some((x) => x.startsWith(w))));
+    const found = insts.filter((r) => `${r.ticker} ${r.name} ${r.sector} ${r.market} ${r.place || ""}`.toLowerCase().includes(n));
+    const rank = (r) => r.ticker.toLowerCase() === n ? 0 : r.ticker.toLowerCase().startsWith(n) ? 1 : 2;
+    const tickers = found.map((r, i) => [r, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(([inst]) => ({ kind: "ticker", page: tickerPage, inst }));
+    const named = pages.filter(pageHit).filter((p) => !(p.key === tickerPage && tickers.length)).map((p) => ({ kind: "page", page: p.key }));
+    return [...named, ...tickers].slice(0, limit);
+  }
+  var esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  var X_ICON = '<svg class="ws-x-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
+  var PLUS_ICON = '<svg class="ws-x-ic ws-plus-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>';
+  var SEARCH_ICON = '<svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/><path d="M13.2 13.2L17 17"/></svg>';
+  var fill = (s, n) => s.replace("{n}", String(n));
+  function mount(link, doc = document) {
+    const W = link.words;
+    const pageInfo = (key) => link.pages().find((p) => p.key === key);
+    const model = new Workspace((page) => !!pageInfo(page), (page) => page === link.tickerPage);
+    const frames = /* @__PURE__ */ new Map();
+    const frameUrl = /* @__PURE__ */ new Map();
+    let shown = false, destroyed = false;
+    const host = doc.createElement("div");
+    host.className = "app edge-ws";
+    host.setAttribute("data-ws", "off");
+    host.innerHTML = `<div class="ws-strip"><div class="ws-tabs" role="tablist" aria-label="${esc(W.strip)}"></div>
+    <button type="button" class="ws-add" aria-label="${esc(W.add)}" title="${esc(W.add)}">${PLUS_ICON}</button></div>
+    <div class="ws-stage"></div>`;
+    doc.body.appendChild(host);
+    const strip = host.querySelector(".ws-tabs"), stage = host.querySelector(".ws-stage");
+    const addBtn = host.querySelector(".ws-add");
+    try {
+      model.restore(JSON.parse(localStorage.getItem(WS_KEY) || "null"));
+    } catch {
+    }
+    const persist = () => {
+      try {
+        localStorage.setItem(WS_KEY, JSON.stringify(model.save()));
+      } catch {
+      }
+    };
+    const iconOf = (page) => page === NEW ? PLUS_ICON : pageInfo(page)?.icon || "";
+    const nameOf = (t) => t.page === NEW ? W.newTab : t.sym ? `${t.sym} · ${pageInfo(t.page)?.name || t.page}` : pageInfo(t.page)?.name || t.page;
+    const labelOf = (t) => t.pinned ? t.sym ? `<span class="ws-t"><b>${esc(t.sym)}</b></span>` : "" : `<span class="ws-t">${t.page === NEW ? esc(W.newTab) : t.sym ? `<b>${esc(t.sym)}</b><span class="ws-pg"> · ${esc(pageInfo(t.page)?.name || t.page)}</span>` : esc(pageInfo(t.page)?.name || t.page)}</span>`;
+    function drawStrip() {
+      let html = "";
+      model.tabs.forEach((t, i) => {
+        if (i && model.tabs[i - 1].pinned && !t.pinned) html += '<span class="ws-pin-sep" aria-hidden="true"></span>';
+        const on = t.id === model.active, sel = model.sel.has(t.id) && !on;
+        html += `<div class="ws-tab${on ? " on" : ""}${sel ? " sel" : ""}${t.pinned ? " pin" : ""}" role="tab" tabindex="${on ? 0 : -1}" aria-selected="${on}" draggable="true"
+        data-id="${t.id}" title="${esc(nameOf(t))}${t.pinned ? ` (${esc(W.pinned)})` : ""}"><span class="ws-ic" aria-hidden="true">${iconOf(t.page)}</span>${labelOf(t)}
+        <button type="button" class="ws-x" data-x="${t.id}" aria-label="${esc(fill(W.close, 1).replace("{name}", nameOf(t)))}" tabindex="-1">${X_ICON}</button></div>`;
+      });
+      strip.innerHTML = html;
+      addBtn.setAttribute("aria-disabled", String(model.full));
+      addBtn.title = model.full ? fill(W.full, MAX_TABS) : W.add;
+      strip.querySelector(".ws-tab.on")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
+    let ntp = null;
+    const srcOf = (t) => new URL(link.frameSrc(t.page, t.sym), location.href).href;
+    function syncFrames() {
+      const keep = model.loaded();
+      for (const [id, f] of frames) {
+        const t = model.get(id);
+        if (!t || !keep.has(id) || !link.framed(t.page) || frameUrl.get(id) !== srcOf(t) && !(t.page === link.tickerPage && showsTab(f, t))) {
+          f.remove();
+          frames.delete(id);
+          frameUrl.delete(id);
+        }
+      }
+      const cur = model.current;
+      if (shown && cur && cur.page !== NEW && link.framed(cur.page) && !frames.has(cur.id)) {
+        const f = doc.createElement("iframe"), src = srcOf(cur);
+        f.className = "terminal-frame ws-frame";
+        f.src = src;
+        f.title = link.frameTitle(cur.page);
+        f.dataset.tab = cur.id;
+        f.addEventListener("load", () => watchFrame(f));
+        stage.appendChild(f);
+        frames.set(cur.id, f);
+        frameUrl.set(cur.id, src);
+      }
+      for (const [id, f] of frames) {
+        const on = shown && id === model.active;
+        f.classList.toggle("on", on);
+        if (on) {
+          f.removeAttribute("inert");
+          f.removeAttribute("aria-hidden");
+        } else {
+          f.setAttribute("inert", "");
+          f.setAttribute("aria-hidden", "true");
+        }
+      }
+      host.classList.toggle("ws-under", !!cur && cur.page !== NEW && !link.framed(cur.page));
+      if (cur?.page !== NEW) {
+        ntp?.remove();
+        ntp = null;
+      } else if (shown) drawNew();
+    }
+    const showsTab = (f, t) => {
+      try {
+        const now = new URL(f.contentWindow.location.href), want = new URL(srcOf(t));
+        return now.pathname === want.pathname && now.searchParams.get("s") === want.searchParams.get("s");
+      } catch {
+        return false;
+      }
+    };
+    function render(how = "replace") {
+      if (destroyed) return;
+      persist();
+      drawStrip();
+      syncFrames();
+      const cur = model.current;
+      if (how && cur && cur.page !== NEW) link.route(cur.page, cur.sym, how);
+      link.changed();
+    }
+    let insts = null, instsP = null, logos = {};
+    const getJson = async (path) => {
+      const r = await fetch(path, { credentials: "same-origin", headers: { Accept: "application/json" } });
+      if (!r.ok) throw new Error(String(r.status));
+      return r.json();
+    };
+    const refRows = async (name) => referenceRows(await referenceJson(await readReferenceBytes(await getJson(`/api/terminal/v1/reference/${name}`))));
+    function loadInstruments() {
+      if (instsP || !link.tickersAllowed()) return instsP;
+      instsP = (async () => {
+        const [t, b] = await Promise.all([refRows("tickers"), refRows("fixed_income").catch(() => [])]);
+        insts = instrumentsOf(t, b);
+        logos = await readIssuerLogos(() => getJson("/api/terminal/v1/reference/logos")).catch(() => ({}));
+      })().catch(() => {
+        insts = [];
+        instsP = null;
+      });
+      return instsP;
+    }
+    const ago = (at) => {
+      const m = Math.round((Date.now() - at) / 6e4);
+      return m < 1 ? W.ago.now : m < 60 ? fill(W.ago.min, m) : m < 1440 ? fill(W.ago.hour, Math.round(m / 60)) : fill(W.ago.day, Math.round(m / 1440));
+    };
+    const avatar = (t) => !Object.keys(logos).length ? `<span class="ws-av">${esc(t.slice(0, 2))}</span>` : `<span class="ws-av has-logo">${logos[t] ? `<img class="ws-logo" src="${esc(issuerLogoSrc(t, logos[t]))}" alt="" data-t="${esc(t)}" loading="lazy" decoding="async">` : `<span class="ws-mono">${esc(t.slice(0, 2))}</span>`}</span>`;
+    const hitHtml = (h, i, at) => {
+      const a = i === at ? " is-active" : "";
+      if (h.kind === "page") return `<button type="button" class="ws-row ws-row-page${a}" role="option" aria-selected="${i === at}" data-i="${i}"><span class="ws-av ws-av-page">${iconOf(h.page)}</span><span class="ws-meta"><span class="ws-ticker">${esc(pageInfo(h.page)?.name || h.page)}</span></span><span class="ws-right"></span></button>`;
+      const r = h.inst;
+      return `<button type="button" class="ws-row${a}" role="option" aria-selected="${i === at}" data-i="${i}">${avatar(r.ticker)}<span class="ws-meta"><span class="ws-ticker">${esc(r.ticker)}</span><span class="ws-company">${esc(r.name)}</span></span><span class="ws-right"><span class="ws-sector">${esc(r.place || r.sector)}</span><span class="ws-market">${esc(r.market)}</span></span></button>`;
+    };
+    function drawNew() {
+      const tab = model.current;
+      if (ntp?.dataset.tab === tab.id) {
+        drawRecent();
+        return;
+      }
+      ntp?.remove();
+      ntp = doc.createElement("div");
+      ntp.className = "ws-ntp";
+      ntp.dataset.tab = tab.id;
+      ntp.innerHTML = `<div class="ws-ntp-in"><h2>${esc(W.heading)}</h2>
+      <div class="ws-q">${SEARCH_ICON}<input type="text" placeholder="${esc(W.placeholder)}" aria-label="${esc(W.searchLabel)}" role="combobox" aria-expanded="false" aria-controls="ws-res-${tab.id}" autocomplete="off" spellcheck="false"></div>
+      <div class="ws-res" id="ws-res-${tab.id}" role="listbox" hidden></div>
+      <div class="ws-pages" role="group" aria-label="${esc(W.pagesHeading)}">${link.pages().map((p) => `<button type="button" class="ws-pgc" data-pick="${esc(p.key)}"><span class="ws-pgc-ic">${p.icon}</span>${esc(p.name)}</button>`).join("")}</div>
+      <div class="ws-sec ws-recent"></div></div>`;
+      stage.appendChild(ntp);
+      const input = ntp.querySelector("input"), box = ntp.querySelector(".ws-res");
+      let hits = [], at = 0;
+      const draw = () => {
+        const q = input.value.trim();
+        box.hidden = !q;
+        input.setAttribute("aria-expanded", String(!!q));
+        if (!q) {
+          box.innerHTML = "";
+          return;
+        }
+        hits = search(q, link.pages(), insts || [], link.tickerPage);
+        at = Math.min(at, Math.max(hits.length - 1, 0));
+        box.innerHTML = hits.length ? hits.map((h, i) => hitHtml(h, i, at)).join("") : `<p class="ws-empty">${esc(insts === null && link.tickersAllowed() ? "…" : !link.tickersAllowed() ? W.noTickers : W.noResults)}</p>`;
+        box.querySelector(".is-active")?.scrollIntoView({ block: "nearest" });
+      };
+      const take = (h) => {
+        if (!h) return;
+        choose(tab.id, h.page, h.kind === "ticker" ? h.inst.ticker : null);
+      };
+      input.addEventListener("input", () => {
+        at = 0;
+        draw();
+        loadInstruments()?.then(() => {
+          if (input.isConnected) draw();
+        });
+      });
+      input.addEventListener("keydown", (e) => {
+        if ((e.key === "ArrowDown" || e.key === "ArrowUp") && hits.length) {
+          e.preventDefault();
+          at = (at + (e.key === "ArrowDown" ? 1 : -1) + hits.length) % hits.length;
+          draw();
+        } else if (e.key === "Enter" && hits[at]) {
+          e.preventDefault();
+          take(hits[at]);
+        } else if (e.key === "Escape" && input.value) {
+          e.preventDefault();
+          input.value = "";
+          draw();
+        }
+      });
+      box.addEventListener("error", (e) => {
+        const img = e.target;
+        if (img instanceof HTMLImageElement && img.classList.contains("ws-logo")) img.replaceWith(Object.assign(doc.createElement("span"), { className: "ws-mono", textContent: (img.dataset.t || "").slice(0, 2) }));
+      }, true);
+      box.addEventListener("mousemove", (e) => {
+        const b = e.target.closest("[data-i]");
+        if (b && +b.dataset.i !== at) {
+          at = +b.dataset.i;
+          draw();
+        }
+      });
+      box.addEventListener("click", (e) => {
+        const b = e.target.closest("[data-i]");
+        if (b) take(hits[+b.dataset.i]);
+      });
+      ntp.addEventListener("click", (e) => {
+        const p = e.target.closest("[data-pick]");
+        if (p) {
+          choose(tab.id, p.dataset.pick, null);
+          return;
+        }
+        const r = e.target.closest("[data-rec]");
+        if (r) {
+          const x = model.recent[+r.dataset.rec];
+          if (x) choose(tab.id, x.page, x.sym);
+        }
+      });
+      drawRecent();
+      requestAnimationFrame(() => {
+        if (shown && input.isConnected) input.focus({ preventScroll: true });
+      });
+    }
+    function drawRecent() {
+      const box = ntp?.querySelector(".ws-recent");
+      if (!box) return;
+      const rec = model.recent.filter((r) => pageInfo(r.page)).slice(0, RECENT_SHOWN);
+      box.innerHTML = `<span class="ws-h">${esc(W.recentHeading)}</span>` + (rec.length ? `<div class="ws-chips">${rec.map((r, i) => `<button type="button" class="ws-rc" data-rec="${model.recent.indexOf(r)}" title="${esc(fill(W.recentOpen, 0).replace("{name}", nameOf(r)))}"><span class="ws-ic" aria-hidden="true">${iconOf(r.page)}</span><span>${r.sym ? `<b>${esc(r.sym)}</b><span class="ws-pg"> · ${esc(pageInfo(r.page).name)}</span>` : esc(pageInfo(r.page).name)}</span><span class="ws-ago">${esc(ago(r.at))}</span></button>`).join("")}</div>` : `<span class="ws-none">${esc(W.recentNone)}</span>`);
+    }
+    function choose(id, page, sym) {
+      if (page === link.tickerPage && !sym) sym = link.defaultSymbol();
+      if (model.navigate(id, page, sym)) {
+        model.activate(id);
+        render("push");
+      }
+    }
+    let toastT = 0;
+    function toast(text) {
+      doc.querySelector(".ws-toast")?.remove();
+      clearTimeout(toastT);
+      const d = doc.createElement("div");
+      d.className = "ws-toast";
+      d.setAttribute("role", "status");
+      d.textContent = text;
+      host.appendChild(d);
+      toastT = window.setTimeout(() => d.remove(), 2200);
+    }
+    const plural = (n) => n > 1 ? ` ${fill(W.tabsCount, n)}` : "";
+    function newTab() {
+      if (model.full) {
+        toast(fill(W.full, MAX_TABS));
+        return;
+      }
+      model.open(NEW, null, model.tabs[model.tabs.length - 1]?.id ?? null);
+      render(null);
+    }
+    function closeTabs(ids) {
+      model.close(ids);
+      render();
+    }
+    function refresh(ids) {
+      for (const id of ids) {
+        const f = frames.get(id);
+        try {
+          f?.contentWindow?.location.reload();
+        } catch {
+          if (f) f.src = f.src;
+        }
+      }
+      toast(`${W.refreshed}${plural(ids.length)}`);
+    }
+    strip.addEventListener("click", (e) => {
+      const x = e.target.closest("[data-x]");
+      if (x) {
+        e.stopPropagation();
+        closeTabs(model.targets(x.dataset.x));
+        return;
+      }
+      const w = e.target.closest(".ws-tab");
+      if (!w) return;
+      model.activate(w.dataset.id, e.ctrlKey || e.metaKey ? "toggle" : e.shiftKey ? "range" : "only");
+      render();
+    });
+    strip.addEventListener("mousedown", (e) => {
+      const w = e.target.closest(".ws-tab");
+      if (w && e.button === 1) {
+        e.preventDefault();
+        closeTabs([w.dataset.id]);
+      }
+    });
+    strip.addEventListener("keydown", (e) => {
+      const i = model.active ? model.index(model.active) : -1;
+      if ((e.key === "ArrowRight" || e.key === "ArrowLeft") && i >= 0) {
+        e.preventDefault();
+        const t = model.tabs[(i + (e.key === "ArrowRight" ? 1 : -1) + model.tabs.length) % model.tabs.length];
+        model.activate(t.id);
+        render();
+        strip.querySelector(".ws-tab.on")?.focus();
+      } else if (e.key === "Delete" && model.active) {
+        e.preventDefault();
+        closeTabs(model.targets(model.active));
+      } else if ((e.key === "ContextMenu" || e.shiftKey && e.key === "F10") && model.active) {
+        e.preventDefault();
+        const r = strip.querySelector(".ws-tab.on").getBoundingClientRect();
+        menu(model.active, r.left, r.bottom);
+      }
+    });
+    strip.addEventListener("contextmenu", (e) => {
+      const w = e.target.closest(".ws-tab");
+      if (!w) return;
+      e.preventDefault();
+      if (!model.sel.has(w.dataset.id)) {
+        model.activate(w.dataset.id);
+        render();
+      }
+      menu(w.dataset.id, e.clientX, e.clientY);
+    });
+    addBtn.addEventListener("click", newTab);
+    let dragId = null;
+    strip.addEventListener("dragstart", (e) => {
+      const w = e.target.closest(".ws-tab");
+      dragId = w?.dataset.id || null;
+      w?.classList.add("drag");
+    });
+    strip.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      strip.querySelectorAll(".dropL,.dropR").forEach((n) => n.classList.remove("dropL", "dropR"));
+      const w = e.target.closest(".ws-tab"), from = model.get(dragId), to = model.get(w?.dataset.id || null);
+      if (!w || !from || !to || to.id === from.id || to.pinned !== from.pinned) return;
+      const r = w.getBoundingClientRect();
+      w.classList.add(e.clientX < r.left + r.width / 2 ? "dropL" : "dropR");
+    });
+    strip.addEventListener("drop", (e) => {
+      e.preventDefault();
+      const w = e.target.closest(".ws-tab");
+      if (!w || !dragId) return;
+      const r = w.getBoundingClientRect();
+      if (model.move(model.targets(dragId), w.dataset.id, e.clientX < r.left + r.width / 2)) render(null);
+      dragId = null;
+    });
+    strip.addEventListener("dragend", () => {
+      dragId = null;
+      drawStrip();
+    });
+    let pop = null;
+    const closeMenu = (focusTab = false) => {
+      pop?.remove();
+      pop = null;
+      if (focusTab) strip.querySelector(".ws-tab.on")?.focus();
+    };
+    function menu(id, x, y) {
+      const ids = model.targets(id), n = ids.length, allPinned = ids.every((i) => model.get(i).pinned);
+      const items = [
+        [W.menuDuplicate + plural(n), () => {
+          const k = model.duplicate(ids);
+          render();
+          toast(k < n ? fill(W.full, MAX_TABS) : `${W.duplicated}${plural(k)}`);
+        }],
+        [(allPinned ? W.menuUnpin : W.menuPin) + plural(n), () => {
+          model.pin(ids, !allPinned);
+          render(null);
+        }],
+        [W.menuRefresh + plural(n), () => refresh(ids)],
+        ["-", () => {
+        }],
+        [W.menuClose + plural(n), () => closeTabs(ids)]
+      ];
+      closeMenu();
+      pop = doc.createElement("div");
+      pop.className = "ws-menu";
+      pop.setAttribute("role", "menu");
+      pop.innerHTML = items.map(([label], i) => label === "-" ? '<div class="ws-sep" role="separator"></div>' : `<button type="button" role="menuitem" data-i="${i}">${esc(label)}${i === 4 ? '<span class="ws-k">Alt+W</span>' : ""}</button>`).join("");
+      host.appendChild(pop);
+      const r = pop.getBoundingClientRect();
+      pop.style.left = `${Math.max(8, Math.min(x, innerWidth - r.width - 8))}px`;
+      pop.style.top = `${Math.max(8, Math.min(y, innerHeight - r.height - 8))}px`;
+      pop.addEventListener("click", (e) => {
+        const b = e.target.closest("[data-i]");
+        if (b) {
+          const run = items[+b.dataset.i][1];
+          closeMenu();
+          run();
+        }
+      });
+      pop.addEventListener("keydown", (e) => {
+        const bs = [...pop.querySelectorAll("button")], i = bs.indexOf(doc.activeElement);
+        if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+          e.preventDefault();
+          bs[(i + (e.key === "ArrowDown" ? 1 : -1) + bs.length) % bs.length].focus();
+        } else if (e.key === "Escape" || e.key === "Tab") {
+          e.preventDefault();
+          closeMenu(true);
+        }
+      });
+      pop.querySelector("button").focus({ preventScroll: true });
+    }
+    doc.addEventListener("mousedown", (e) => {
+      if (pop && !pop.contains(e.target)) closeMenu();
+    }, true);
+    const typing = (t) => {
+      const el = t;
+      return !!el && !el.closest?.(".ws-ntp") && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
+    };
+    const onKey = (e) => {
+      if (!shown || !e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || typing(e.target)) return;
+      if (e.code === "KeyT") {
+        e.preventDefault();
+        newTab();
+      } else if (e.code === "KeyW" && model.active) {
+        e.preventDefault();
+        closeTabs(model.targets(model.active));
+      }
+    };
+    doc.addEventListener("keydown", onKey);
+    function watchFrame(f) {
+      try {
+        const d = f.contentWindow.document;
+        d.addEventListener("keydown", onKey);
+        d.addEventListener("mousedown", () => closeMenu(), true);
+      } catch {
+      }
+    }
+    addEventListener("message", (e) => {
+      if (e.origin !== location.origin || e.data?.source !== "terminal" || e.data?.type !== "symbol") return;
+      const t = api.tabOfWindow(e.source);
+      if (t && model.follow(t.id, String(e.data.symbol))) {
+        frameUrl.set(t.id, srcOf(t));
+        render(t.id === model.active ? "replace" : null);
+      }
+    });
+    const api = {
+      sync() {
+        if (destroyed) return;
+        if (!link.tickersAllowed()) {
+          insts = null;
+          instsP = null;
+          logos = {};
+        }
+        ntp?.remove();
+        ntp = null;
+        render(null);
+      },
+      show(on) {
+        if (destroyed || on === shown) return;
+        shown = on;
+        host.setAttribute("data-ws", on ? "on" : "off");
+        if (!on) closeMenu();
+        syncFrames();
+      },
+      follow(page, sym, how) {
+        if (destroyed || !pageInfo(page)) return;
+        sym = page === link.tickerPage && sym && TICKER.test(sym) ? sym : null;
+        const cur = model.current;
+        if (cur && cur.page === page && (sym === null || cur.sym === sym)) {
+          syncFrames();
+          return;
+        }
+        if (how !== "go") {
+          const hit = model.find(page, sym);
+          if (hit) {
+            model.activate(hit.id);
+            render("replace");
+            return;
+          }
+        }
+        const s = page === link.tickerPage ? sym || link.defaultSymbol() : null;
+        if (!cur) model.open(page, s);
+        else if (how === "load" && cur.page !== NEW) {
+          if (!model.open(page, s)) model.navigate(cur.id, page, s);
+        } else model.navigate(cur.id, page, s);
+        render("replace");
+      },
+      rail(page, newTabToo) {
+        if (destroyed) return;
+        const sym = page === link.tickerPage ? link.defaultSymbol() : null;
+        if (newTabToo) {
+          if (!model.open(page, sym)) {
+            toast(fill(W.full, MAX_TABS));
+            return;
+          }
+          render("push");
+          return;
+        }
+        const cur = model.current;
+        if (cur && cur.page === page) {
+          render("push");
+          return;
+        }
+        if (!cur) model.open(page, sym);
+        else model.navigate(cur.id, page, sym);
+        render("push");
+      },
+      link(page, sym) {
+        if (destroyed || !pageInfo(page)) return;
+        const hit = model.find(page, page === link.tickerPage ? sym || link.defaultSymbol() : null);
+        if (hit) {
+          model.activate(hit.id);
+          render("push");
+          return;
+        }
+        const s = page === link.tickerPage ? sym || link.defaultSymbol() : null;
+        if (!model.open(page, s)) model.navigate(model.active, page, s);
+        render("push");
+      },
+      activeFrame() {
+        return model.active ? frames.get(model.active) || null : null;
+      },
+      activeTab() {
+        return model.current;
+      },
+      tabOfWindow(w) {
+        for (const [id, f] of frames) if (f.contentWindow === w) return model.get(id);
+        return null;
+      },
+      destroy(forget = false) {
+        destroyed = true;
+        closeMenu();
+        host.remove();
+        frames.clear();
+        frameUrl.clear();
+        doc.removeEventListener("keydown", onKey);
+        if (forget) try {
+          localStorage.removeItem(WS_KEY);
+        } catch {
+        }
+      }
+    };
+    if (!model.tabs.length) model.open(NEW, null, null);
+    drawStrip();
+    return api;
+  }
+  return __toCommonJS(workspace_tabs_exports);
+})();

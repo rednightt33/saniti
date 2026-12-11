@@ -1,0 +1,132 @@
+# EDGE tables and layout: the standard
+
+The user, 2026-12-10 (EXEC-UD188-PANELS): "Untuk dokumen, kamu buat aja standar interaksi chart dan standar UI table dan
+tata letak. Ensure dokumen ini ketika nanti kita deploy, di-push ke main, hal ini harus juga dibaca oleh agent ketika dia
+melakukan desain." It answers what the user had to point out by hand on the Institutional vs Retail and Foreign × Domestic
+windows: "kenapa gap kolom di kotak ini tidak sama?", "you always leave a blank space seperti yang saya kotakin?",
+"Institutional 5, retail 5. Tapi bisa di scroll down each", "Ini ada kotak hitam. Saya minta dibuang saja", "jangan ada
+gap", and a window that broke when it was resized ("I thought sudah di QA, kenapa ini masih terjadi ya?").
+
+Every agent reads this file, with `CHART_INTERACTIONS.md`, before it designs or changes a table, a list, a panel, a
+window or an HTML mockup of EDGE (`AGENTS.md`, Mandatory workflow; `.claude/skills/edge-design-system/SKILL.md`). The
+design system (`.claude/skills/edge-design-system/`) gives the look (tokens, `.tbl`, 36 px rows); this file gives the
+measured rules that the look alone does not guarantee. A rule here is checked by measuring the rendered page, never by
+eye: a screenshot that "looks fine" is not a check.
+
+## 1. What the viewer must see
+
+- The columns of a table read as evenly spaced: the space between the end of one column's text and the start of the
+  next is the same across the row.
+- A list shows whole rows. No row is cut at its foot, at any window size.
+- No empty space is left beside or under a list that sits next to a chart: the list ends where the chart ends.
+- Long lists scroll inside themselves; the scrollbar shows when the pointer is over the list. The page never scrolls
+  sideways.
+- What is selected is marked in place (row and chart together) and brought into view.
+- Nothing is drawn outside its card or window, and nothing decorative (a black box, a divider, a gap between two panes
+  of one chart) stands where the content does not need it.
+
+## 2. The rules
+
+Each rule says how to meet it and how it is checked. "Helper" names the shared code in
+`apps/edge-bff/shared/table-fit.ts` (pure arithmetic tested in `apps/edge-bff/terminal/tests/data/table_fit.test.ts`).
+
+**T1. Equal gaps between columns.** The first column (a name or a date) reads from the left, the other columns
+(figures) from the right. Every column is at least as wide as its widest cell; the width left over goes into the gaps so
+that a typical row (each column's median text width) shows the same gap between every two neighbouring columns.
+- Helper: `equalGaps(table)` after the table is in the page and at its final width (again on resize).
+- Right: the gaps of the median row differ by at most 1 px. Wrong: free width given to the last column only, or
+  `width:100%` with automatic layout (the browser spreads the slack by content, so short columns get wide gaps).
+- Check: measure the text (a Range over each cell's contents), not the cells; compare the gaps of the median row.
+
+**T2. Whole rows.** A list that scrolls shows only whole rows: its height is its header plus a whole number of rows.
+Rows may grow a little (at most 1.5 times their natural height) to fill the space exactly.
+- Helpers: `fillList(list, height)`, `capList(list, k)` (a stacked, narrow layout: at most k rows), `rowFit` (the
+  arithmetic).
+- Wrong: a fixed `max-height` in px (174 px cut the fifth row of the Institutional vs Retail list), or a list that
+  takes `flex:1` of whatever is left (its height is not a multiple of the row height).
+- Check: the bottom of the last row in view minus the bottom of the list is at most 0.5 px and at least −0.5 px.
+
+**T3. No blank space beside a chart.** A column of lists beside a chart is as tall as the chart column. Several lists
+share that height: each gets what its rows need, the short ones first, the rest evenly (Institutional 5 rows and
+Retail 5 rows, each scrolling its own).
+- Helpers: `shareLists(lists, availableHeight)`, `shareHeights` (the arithmetic).
+- Layout: the grid row does not stretch an empty cell (`align-items:start` on the two-column grid), and the chart's
+  height is the one both columns follow.
+- Check: the side column's bottom equals the chart column's bottom within 1 px; nothing overflows the window body.
+
+**T4. Scroll inside, scrollbar on hover.** A list with more rows than fit scrolls inside itself (`overflow:auto` on
+the list, never on the page). Its scrollbar is thin and shows while the pointer is over the list (the `.ir-tscroll`
+pattern in `apps/edge-bff/terminal/src/styles/terminal.css`); on touch the list scrolls as usual.
+
+**T5. Selected row.** A selected row is marked (`tr.on` in the design system, `.sel` in the Terminal's windows) and,
+when it was chosen from somewhere else (a chart, a search), scrolled into view: two rows under the header, gliding over a
+short way and jumping over a long one (more than two list heights).
+- Helpers: `scrollToRow(list, index)` (uniform rows); the Broker P&L window's `fwReveal` (rows of any height).
+
+**T6. Row and chart linked both ways.** Where a table lists what a chart draws: a click on a row marks its item on the
+chart with the crosshair and the axis chips (`CHART_INTERACTIONS.md` C6); a click on the item in the chart selects its row
+and brings it into view (T5); a row under the pointer marks its item lightly.
+
+**T7. Columns and numbers.** Text columns left, figures right, tabular digits (`font-variant-numeric: tabular-nums`), a
+sticky header (36 px in the design system), the up and down colours only on signed figures. A column's header aligns as
+its figures do.
+
+**T8. Nothing decorative where it is not needed.** No black or shaded box around a list unless it groups something; no
+divider between two panes of one chart (the panes touch, `CHART_INTERACTIONS.md` C7); a section title is text, not a
+filled bar.
+
+**L1. A window's columns.** A window with a chart and a table puts them side by side at desktop widths: the chart takes
+the room it needs (a map is a square as tall as the body allows), the table column follows its height (T3). Below about
+620 px the two stack, the chart first, the lists capped to a few whole rows (T2, `capList`).
+
+**L2. Inside the window.** A window's body scrolls when its content is taller than the window (`overflow:auto`), and
+nothing is painted outside the window (ERRORS M640: the Institutional vs Retail window drew past its foot).
+
+**L3. Resize.** Every fit above (gaps, whole rows, shared heights, the chart's size) runs again when the window or the
+panel changes size (a `ResizeObserver` or the window's own resize hook), not only when it opens. Check at the first size
+and after a resize.
+
+**L4. Spacing.** Gaps on the 4/8 px rhythm of the design system; equal gaps between equal things (the columns of a grid,
+the cards of a row); a section's title, its chart and its note on one left edge.
+
+**L5. Widths.** 1440, 1152, 390 and 360 px (design system), and the window sizes a user drags to: no sideways scroll, no
+control cut, no text over another.
+
+## 3. How a page uses the helpers
+
+```ts
+import { capList, equalGaps, fillList, scrollToRow, shareLists } from '../../shared/table-fit.ts';
+// after the window's body is drawn at its size, and again on resize:
+lists.forEach(l => equalGaps(l.querySelector('table') as HTMLTableElement));   // T1
+if (narrow) lists.forEach(l => capList(l, 5));                                  // T2, stacked
+else shareLists(lists, chartColumn.getBoundingClientRect().height - headsAbove); // T2 + T3
+```
+Examples in the code: the Institutional vs Retail window (`apps/edge-bff/terminal/src/app/instRetail.ts`, `fitSide`) and
+the Foreign × Domestic window (`apps/edge-bff/terminal/src/app/popout.ts`, the map and its table).
+
+## 4. Checks
+
+A new or changed table or window adds browser steps to its page's look check that measure, at two sizes and after a
+resize: the median row's gaps (T1), the last row's cut (T2), the side column's bottom against the chart's (T3), the
+window body's overflow (L2) and no sideways scroll (L5). The pure arithmetic has unit tests
+(`apps/edge-bff/terminal/tests/data/table_fit.test.ts`). A failure is fixed or reported to the user, never skipped.
+
+## 5. Where it holds (2026-12-10)
+
+| Table or list | T1 gaps | T2 whole rows | T3 no blank | Measured by |
+|---|---|---|---|---|
+| Terminal · Institutional vs Retail window, broker lists | yes | yes | yes | look_check11 IR steps (UD188) |
+| Terminal · Foreign × Domestic window, session table | yes | yes | yes | look_check11 FD steps (UD188) |
+| Terminal · right panel, Broker summary and the other panel tables | not measured | not measured | n/a | — |
+| Broker P&L · page table and window tables | not measured | not measured | not measured | — |
+| Leaderboard · panel and window tables | not measured | not measured | not measured | — |
+| Overview, Sector, Watchlist, Corporate Actions, Screener, Backtest tables | not measured | not measured | n/a | — |
+
+"Not measured" is not a failure found, only a check not yet run. A table enters this list as measured the first time its
+page is changed after 2026-12-10, or when the user asks for a page-wide audit (the open item in `EXEC.md`,
+EXEC-UD188-PANELS).
+
+## 6. Changing this standard
+
+A rule changes with the user's approval, recorded in `EXEC.md` with the user's words; the helpers and the checks change
+in the same commit, and the table of section 5 says which pages the change reaches.

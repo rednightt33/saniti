@@ -20,7 +20,8 @@ export interface Meta {
   /** UD162: each broker's name and class (IDX_Broker_Profile), in the order of `brokers`; absent in a publication before
       it (the picker then lists codes only, without the class chips) */
   broker_profile?: { name: (string | null)[]; cls: (string | null)[] } | null;
-  /** UD165 b: per period key the broker-sides with a row in that period's sides file ("AK-D"); absent before it */
+  /** UD165 b: per period key the broker-sides with a row in that period's sides file ("AK-D"); absent before it. The page
+      reads it no more since UD188 (the greyed switches undone; M.activeSides reads the rows themselves) */
   period_sides?: Record<string, string[]> | null;
   notes?: string[] | string | null;
   /** the index lists (the user 2026-12-06: "filter ... by index"; publisher broker_pnl.py from the Terminal's stock lists):

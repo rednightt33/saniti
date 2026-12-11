@@ -2169,7 +2169,12 @@ def test_backtest_tab_in_the_browser(configured, store, worker, monkeypatch, tmp
                 page.frame_locator('iframe.terminal-frame').get_by_text('data through 2026-10-23', exact=True).wait_for()
                 page.locator('.side-nav button.nav-terminal').click()
                 page.wait_for_url(local.origin + '/terminal')
-                assert page.locator('iframe.terminal-frame').get_attribute('src').endswith('/terminal-app/?in=edge')   # EXEC-NAV-LEFT: the Terminal knows it is in EDGE from its address
+                # EXEC-NAV-LEFT: the Terminal knows it is in EDGE from its address. WORKSPACE-TABS (the beta): the tab's
+                # frame is made when the shell follows the address, so it is waited for, and the kept Backtest frame may
+                # stay beside it
+                terminal = page.locator('iframe.terminal-frame[src*="/terminal-app/"]')
+                terminal.wait_for()
+                assert terminal.get_attribute('src').endswith('/terminal-app/?in=edge')
                 assert not [e for e in errors if 'Content Security Policy' in e]
             finally:
                 browser.close()

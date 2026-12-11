@@ -8,11 +8,14 @@ import { closeRangeCalendar, longDay, openRangeCalendar } from '../ui/calendar';
 import { aggregate, avgPrice, fdQuadrant, fdShown, fdSplit, FD_QUADRANTS, SPLIT_LEGEND, splitFill } from '../data/brokerAgg';
 import { atLeast } from '../calc/flow';
 import FLOW_REG from '../data/flowRegistry.json';
-import { fdPct, mapLimit, mapReadout, mapSvg, quadrantTag, type MapPoint } from './fdMap';
+import { fdCross, fdPct, mapLimit, mapPlot, mapReadout, quadrantTag, type MapGeo, type MapPoint, type MapWin } from './fdMap';
 import { dateFormat, numberFormat } from '../data/intlCache';
 import { NO_AUTO, addBroker, autoOff, autoOn, drawnList, dropBroker, growList, isAuto, isKept, keepBroker, unkeepBroker, listFollower, pickDays, pickInventory, repick, sameList, setBrokers, type GrowList, type PriceDays } from '../data/invPick';
 import { followPointer } from './viewFollow';
 import { lifeId } from './life';
+import { axHover, dateZoom, scatterZoom, winTicks, zoomSync, type DWin } from '../../../shared/chart-zoom';
+/* the refresh icon of a right-panel chart that zoomed: back to the main chart's view (CHART_INTERACTIONS.md) */
+const REFRESH_ICON = '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9"/><path d="M13.5 2.5v3.2h-3.2"/></svg>';
 
 /* EXEC-TERMINAL-FLOW-IND (user 2026-10-30: "Kita pakai B dulu ya which B: pakai batas Screener (6/10%), default Top 3"),
    live: the Bandar panel's verdict is the agreed bandar balance, Bandar Balance · % (FL24); its levels and Top N are read
@@ -226,6 +229,12 @@ export function initBroker(ctx: Ctx) {
   });
   /* EXEC-TERMINAL-PANELS-2 C: Broker inventory follows the chart (its visible range and its crosshair), live */
   let invFollow: (() => void) | null = null, invOnCross: ((t: string | null) => void) | null = null, invTimer: any = 0;
+  /* the live chart's own window (EXEC-UD188-PANELS): followed view, zoom, Y stretch */
+  let IG: { P: { L: number; R: number; T: number; B: number }; f: number; n: number; z: DWin; show: (i: number | null, my?: number) => void } | null = null;
+  /* `base`: the dates the panel shows while it follows (the chart's view, or the panel's whole range before the chart has
+     told it its view): the default the refresh icon gives back and the one atView compares with (UD188: compared with the
+     chart's view alone, the first drawing, made before the chart's view came, counted as zoomed and showed the icon) */
+  const IZ: { z: DWin | null; F: DWin | null; view: DWin | null; base: DWin | null; follow: boolean; yAuto: boolean; lastY: number[] | null; autoNow: number[] | null } = { z:null, F:null, view:null, base:null, follow:true, yAuto:true, lastY:null, autoNow:null };
   if(live){
     /* EXEC-TERMINAL-LAG (user 2026-10-29: "slide cross hair di main chart ... sangat laggy"): redrawn once the chart stops
        moving for a moment, not on every frame of a drag (each redraw sums every broker day of the view) */
@@ -303,6 +312,7 @@ export function initBroker(ctx: Ctx) {
     });
   }
   rpAside.addEventListener('pointermove', e => {
+    if(e.target.closest('.own-tip')) return;                         // a chart that drives its own tooltip (CHART_INTERACTIONS.md)
     const t = e.target.closest('[data-tip]');
     t ? showStTip(e.clientX, e.clientY, tipHtml(t.dataset.tip)) : hideStTip();
   });
@@ -620,9 +630,13 @@ export function initBroker(ctx: Ctx) {
     const picks = [...invSel], r = ctx.chart.timeScale().getVisibleLogicalRange();
     const [a, b] = visibleBars(r, ctx.N);
     const va = ctx.dates[a].slice(0, 10), vb = ctx.endDates[b];   // EXEC-TERMINAL-WM: to the last session of the last candle (an intraday key's session: its date)
-    const f = bkDates.findIndex(x => x >= va);
+    let f = bkDates.findIndex(x => x >= va);
     let t = -1; for(let i = 0; i < BK_DAYS && bkDates[i] <= vb; i++) t = i;
-    const none = f < 0 || t < 0 || f > t;
+    let none = f < 0 || t < 0 || f > t;
+    /* EXEC-UD188-PANELS (CHART_INTERACTIONS.md): not zoomed, the panel follows the chart's view; zoomed, it shows its own
+       window of broker days until the refresh icon brings it back */
+    IZ.view = none ? null : { x0:f - 0.5, x1:t + 0.5, y0:0, y1:1 };
+    if(!IZ.follow && IZ.z){ f = Math.max(0, Math.ceil(IZ.z.x0 - 1e-9)); t = Math.min(BK_DAYS - 1, Math.floor(IZ.z.x1 + 1e-9)); none = f > t }
     if(!none){ invRange.bf = f; invRange.bt = t }                    // invSeries reads the period from invRange
     const n = none ? 0 : t - f + 1, all = none ? [] : picks.map(invSeries);
     const scope = [RS.invInv, RS.invBoard].filter(v => v !== 'All').join(' · ');      // F1: the filters in force
@@ -652,41 +666,67 @@ export function initBroker(ctx: Ctx) {
     if(!picks.length){ $('invBody').innerHTML = `<div class="rp-empty">Choose 1–${INV_MAX} brokers to see their net buying.</div>`; return }
     if(none){ $('invBody').innerHTML = `<div class="rp-empty">The chart shows ${longDay(va)} – ${longDay(vb)}; broker data covers ${longDay(bkDates[0])} – ${longDay(bkDates[BK_DAYS-1])}.</div>`; return }
     if(n < 2){ $('invBody').innerHTML = `<div class="rp-empty">Zoom the chart out to at least 2 sessions with broker data.</div>`; return }
-    const W = 272, H = 120;
-    const flat = all.flatMap(s => s.map(p => p.cum)), lo = Math.min(0, ...flat), hi = Math.max(0, ...flat), sp = (hi-lo) || 1;
-    const x = i => i/(n-1)*W, y = v => H-6-(v-lo)/sp*(H-12);
-    const ticks = niceTicks(lo, hi);
-    const lines = all.map((s, k) => `<path d="${s.map((p,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(p.cum).toFixed(1)).join('')}" fill="none" stroke="${INV_COLORS[k]}" stroke-width="1.6" vector-effect="non-scaling-stroke"/>`).join('');
-    const grid = ticks.map(v => `<line x1="0" x2="${W}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="${v === 0 ? '#d4d4d4' : '#f0f0f0'}"${v === 0 ? ' stroke-dasharray="3 3"' : ''} vector-effect="non-scaling-stroke"/>`).join('');
-    $('invBody').innerHTML = `
-      <div class="rp-invwrap live"><div class="rp-yax">${ticks.map(v => `<span style="top:${(y(v)/H*100).toFixed(2)}%">${v === 0 ? '0' : tickCompact(v)}</span>`).join('')}</div>
-        <svg class="rp-inv" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="height:${H}px">${grid}${lines}
-          <line class="inv-xh" x1="0" x2="0" y1="0" y2="${H}" stroke="#9ca3af" stroke-dasharray="3 3" vector-effect="non-scaling-stroke" visibility="hidden"/></svg>
-        <span class="rp-invdate" hidden></span></div>
-      <div class="axis"><span class="l">${axDay(f, t, f)}</span><span class="r">${axDay(f, t, t)}</span></div>
-`;
-    const svg = $('invBody').querySelector('svg'), xh = svg.querySelector('.inv-xh'), lab = $('invBody').querySelector('.rp-invdate');
-    // EXEC-TERMINAL-LAG: the plot's place is measured once per drawing, not on every crosshair move (a forced layout each time)
-    let geo = null;
-    const place = () => geo || (geo = { left:svg.getBoundingClientRect().left - svg.parentElement.getBoundingClientRect().left, w:svg.clientWidth });
-    const show = i => {
-      if(i === null){ xh.setAttribute('visibility', 'hidden'); lab.hidden = true; $('invLegend').innerHTML = chips() + autoBtn(); wireChips(); return }
-      xh.setAttribute('x1', x(i).toFixed(1)); xh.setAttribute('x2', x(i).toFixed(1)); xh.setAttribute('visibility', 'visible');
-      const g = place(); lab.hidden = false; lab.textContent = longDay(bkDates[f + i]); lab.style.left = (g.left + i/(n-1)*g.w).toFixed(1) + 'px';
-      $('invLegend').innerHTML = chips(i) + autoBtn(); wireChips();
+    drawInvChart(picks, all, f, t, chips, autoBtn, wireChips);
+  }
+  /* EXEC-UD188-PANELS (CHART_INTERACTIONS.md): the live chart drawn at the panel's width, its Y axis inside it; the wheel zooms
+     the dates, a drag (or Shift + wheel) moves them, a drag on the Y axis stretches it both ways, a double-click gives it
+     back; zoomed, the refresh icon brings the panel back to the chart's view. The crosshair still moves the main chart's
+     and follows it (EXEC-TERMINAL-PANELS-2 C3). */
+  function drawInvChart(picks: string[], all: any[], f: number, t: number, chips: (i?: number | null) => string, autoBtn: () => string, wireChips: () => void){
+    const n = t - f + 1;
+    if(!$('invBody').querySelector(':scope > .inv-plot')) $('invBody').innerHTML = '<div class="inv-plot own-tip"></div><div class="ir-note inv-znote"></div>';
+    const host = $('invBody').querySelector('.inv-plot') as HTMLElement;
+    const flat = all.flatMap(s => s.map(p => p.cum)), lo = Math.min(0, ...flat), hi = Math.max(0, ...flat), pad = (hi - lo) * .06 || 1, ay0 = lo - pad, ay1 = hi + pad, span = ay1 - ay0;
+    /* the axis may be stretched three of its spans either way (the module's floor, 3 % of that, lets it narrow to a fifth) */
+    IZ.F = { x0:-0.5, x1:BK_DAYS - 0.5, y0:ay0 - 3 * span, y1:ay1 + 3 * span };
+    IZ.base = IZ.view || { x0:f - 0.5, x1:t + 0.5, y0:0, y1:1 };
+    /* following, the window is the chart's with this drawing's automatic axis, which becomes the one a stretch is told from
+       (UD188: Auto-pick's brokers, added after the first drawing, moved the automatic axis and that counted as a stretch) */
+    if(!IZ.z || IZ.follow){ IZ.z = { ...IZ.base, y0:ay0, y1:ay1 }; if(IZ.yAuto) IZ.lastY = [ay0, ay1] }
+    const z = IZ.z;
+    if(IZ.yAuto && IZ.lastY && (z.y0 !== IZ.lastY[0] || z.y1 !== IZ.lastY[1])) IZ.yAuto = false;             // the axis was stretched
+    if(!IZ.yAuto && IZ.autoNow && Math.abs(z.y0 - IZ.autoNow[0]) < 1e-9 && Math.abs(z.y1 - IZ.autoNow[1]) < 1e-9) IZ.yAuto = true;
+    if(IZ.yAuto){ z.y0 = ay0; z.y1 = ay1; IZ.lastY = [ay0, ay1] }
+    IZ.autoNow = [ay0, ay1];
+    const W = Math.max(200, host.clientWidth), H = 150, L = 48, R = W - 4, T = 8, B = H - 20, X = (d: number) => L + (d - z.x0) / (z.x1 - z.x0) * (R - L), Y = (v: number) => T + (1 - (v - z.y0) / (z.y1 - z.y0)) * (B - T);
+    const tk = winTicks(z.y0, z.y1, 4);
+    let g = `<defs><clipPath id="invc"><rect x="${L}" y="${T}" width="${R - L}" height="${B - T}"/></clipPath></defs>`;
+    for(const v of tk.out) g += `<line x1="${L}" x2="${R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="${v === 0 ? '#d4d4d4' : '#f0f0f0'}"${v === 0 ? ' stroke-dasharray="3 3"' : ''}/><text x="${L - 5}" y="${(Y(v) + 3.5).toFixed(1)}" text-anchor="end" class="inv-ax" data-ax="yl">${v === 0 ? '0' : tickCompact(v)}</text>`;
+    g += `<line x1="${L}" x2="${L}" y1="${T}" y2="${B}" stroke="#d4d4d4"/><g clip-path="url(#invc)">`;
+    all.forEach((s, k) => { g += `<path d="${s.map((p, i) => (i ? 'L' : 'M') + X(f + i).toFixed(1) + ' ' + Y(p.cum).toFixed(1)).join('')}" fill="none" stroke="${INV_COLORS[k]}" stroke-width="1.6"/>` });
+    g += `</g><text x="${L}" y="${H - 5}" class="inv-ax" data-ax="x">${axDay(f, t, f)}</text><text x="${R}" y="${H - 5}" text-anchor="end" class="inv-ax" data-ax="x">${axDay(f, t, t)}</text>`;
+    host.querySelector(':scope > svg')?.remove();
+    host.insertAdjacentHTML('afterbegin', `<svg width="${W}" height="${H}" role="img" aria-label="Net buying of the chosen brokers from the first session shown">${g}</svg>`);
+    const svg = host.querySelector(':scope > svg') as SVGSVGElement, ax = axHover(svg, [L, R]), P = { L, R, T, B };
+    ($('invBody').querySelector('.inv-znote') as HTMLElement).textContent = IZ.follow ? '' : 'Zoomed: this panel keeps its own view while the chart moves · ↻ follows the chart again';
+    const show = (i: number | null, my?: number) => {
+      if(i === null){ ax.hide(); $('invLegend').innerHTML = chips() + autoBtn(); wireChips(); return }
+      const x = X(f + i), chipsAx: any[] = [{ ax:'x', x, y:H - 5, a:'middle', t:longDay(bkDates[f + i]) }], lines: any[] = [[x, T, x, B]];
+      if(my !== undefined){ lines.push([L, my, R, my]); chipsAx.push({ ax:'yl', x:L - 5, y:my + 3.5, a:'end', t:tickCompact(z.y0 + (1 - (my - T) / (B - T)) * (z.y1 - z.y0)) }) }
+      ax.show({ lines, chips:chipsAx }); $('invLegend').innerHTML = chips(i) + autoBtn(); wireChips();
     };
     // the main chart's crosshair (also when it follows the Flow chart or this panel)
     invOnCross = d => { const k = d ? bkDates.indexOf(d.slice(0, 10)) : -1; show(k >= f && k <= t ? k - f : null) };
-    svg.addEventListener('pointermove', e => {
-      const rc = svg.getBoundingClientRect(), i = Math.max(0, Math.min(n-1, Math.round((e.clientX - rc.left) / rc.width * (n-1))));
-      const d = bkDates[f + i], ci = ctx.idxByTime.get(ctx.M.barOf ? ctx.M.barOf(d) ?? d : d);   // W/M: the candle holding the day
-      /* EXEC-TERMINAL-LAG (user 2026-10-29: "Cross hair di broker inventory tidak ada kalau kita hover langsung ke broker
-         inventory"): a crosshair put on the chart from code fires no crosshair event, so this panel draws its own line */
-      if(ci !== undefined) ctx.crosshairAt(ci);
-      show(i);
-    });
-    svg.addEventListener('pointerleave', () => { ctx.crosshairAt(null); show(null) });
-    new ResizeObserver(() => { geo = null }).observe(svg);
+    /* the drawing the gestures read: kept in IG, so the gestures are bound once per chart and a redraw during a drag never
+       drops it (a binding made again would start without the drag) */
+    IG = { P, f, n, z, show };
+    if(!(host as any).__invBound){ (host as any).__invBound = true;
+      const atView = () => !!IZ.base && !!IZ.z && Math.abs(IZ.z.x0 - IZ.base.x0) < 1e-6 && Math.abs(IZ.z.x1 - IZ.base.x1) < 1e-6 && IZ.yAuto;
+      dateZoom(host, { view:() => IZ.z && IZ.F ? { z:IZ.z, F:IZ.F } : null, svg:() => host.querySelector(':scope > svg'), plot:() => IG ? IG.P : { L:0, R:0, T:0, B:0 }, min:{ x:4 }, reset:'',
+        home:() => ({ ...IZ.z!, y0:IZ.autoNow ? IZ.autoNow[0] : IZ.z!.y0, y1:IZ.autoNow ? IZ.autoNow[1] : IZ.z!.y1 }),
+        atDefault:atView, toDefault:() => { IZ.follow = true; IZ.yAuto = true; IZ.lastY = null; IZ.z = null; renderInvLive(); zoomSync(host) },
+        commit:() => { IZ.follow = atView() },
+        /* a stretched axis is no longer the automatic one: known before deciding whether the panel still follows the chart */
+        paint:() => { if(IZ.z && IZ.lastY && (IZ.z.y0 !== IZ.lastY[0] || IZ.z.y1 !== IZ.lastY[1])) IZ.yAuto = false; IZ.follow = atView(); renderInvLive() },
+        hover:(mx, my) => { const g = IG; if(!g) return; const zz = g.z, i = Math.max(0, Math.min(g.n - 1, Math.round(zz.x0 + (mx - g.P.L) / (g.P.R - g.P.L) * (zz.x1 - zz.x0)) - g.f)), d = bkDates[g.f + i], ci = ctx.idxByTime.get(ctx.M.barOf ? ctx.M.barOf(d) ?? d : d);
+          /* EXEC-TERMINAL-LAG: a crosshair put on the chart from code fires no crosshair event, so this panel draws its own line */
+          if(ci !== undefined) ctx.crosshairAt(ci);
+          g.show(i, my) },
+        leave:() => { ctx.crosshairAt(null); IG?.show(null) } });
+      const rb = host.querySelector(':scope > .zrs') as HTMLButtonElement | null;
+      if(rb){ rb.innerHTML = REFRESH_ICON; rb.classList.add('rp-refresh'); rb.title = 'Back to the chart’s view'; rb.setAttribute('aria-label', rb.title) }
+    }
+    zoomSync(host);
   }
   invFollow = live ? () => { if(rendered) renderInvLive() } : null;
   function renderInv(){
@@ -778,12 +818,34 @@ export function initBroker(ctx: Ctx) {
     $('fdBoard').onchange = (e: any) => { RS.fdBoard = e.target.value; renderFD() };
     $('fdTop').querySelectorAll('button').forEach((b: any) => b.onclick = () => { RS.fdN = +b.dataset.n; store.set('ml.fd.top', String(RS.fdN)); renderFD() });
     $('fdBody').innerHTML = `<div class="rp-ctl fdm-now">${quadrantTag(fdShown(cur.x, cur.y, cur.r).x, fdShown(cur.x, cur.y, cur.r).y, cur.empty, RS.fdN)}${cur.empty ? '' : `<span class="tag ${vc}${big}">${vt}</span>`}</div>`
-      + mapSvg(pts, lim) + mapReadout(cur, pts.slice().reverse(), store.get('ml.fd.readout') !== '0');
+      + '<div class="fdm-zoom own-tip"></div>' + mapReadout(cur, pts.slice().reverse(), store.get('ml.fd.readout') !== '0');
     const fold = $('fdBody').querySelector('.fdm-fold') as HTMLButtonElement;
     fold.onclick = () => { const open = fold.getAttribute('aria-expanded') !== 'true'; store.set('ml.fd.readout', open ? '1' : '0');
       fold.setAttribute('aria-expanded', String(open)); fold.parentElement!.classList.toggle('folded', !open); ($('fdmDetail') as HTMLElement).hidden = !open };
     $('fdHint').textContent = fdRange.text(); $('fdHint').title = fdRange.text();   // QA F13: the full text in a narrow panel
+    drawFdMap(pts, lim);
     $('fdBody').querySelectorAll('.fdm-now .tag').forEach((t: any) => { t.title = t.textContent });
+  }
+
+  /* EXEC-UD188-PANELS (CHART_INTERACTIONS.md): the panel's map zooms at the pointer (wheel), moves (drag), stretches an axis
+     (drag on it, both ways) and gives it back (double-click on it); the refresh icon gives the whole map back. A window kept
+     while the map's range stays the same (a new period or Top N redraws inside it). No tooltip on a point (EXEC-RP-LOOK R7):
+     the crosshair's axis chips read the values. */
+  const FZ: { z: MapWin | null; lim: number } = { z:null, lim:0 };
+  function drawFdMap(pts: MapPoint[], lim: number){
+    const host = $('fdBody').querySelector('.fdm-zoom') as HTMLElement | null; if(!host) return;
+    const home = { x0:-lim, x1:lim, y0:-lim, y1:lim }, F = { x0:-3 * lim, x1:3 * lim, y0:-3 * lim, y1:3 * lim };
+    if(!FZ.z || FZ.lim !== lim){ FZ.z = { ...home }; FZ.lim = lim }
+    const S = Math.max(160, Math.min(300, host.clientWidth - 58));
+    let geo: MapGeo | null = null, ax: ReturnType<typeof axHover> | null = null;
+    const paint = () => { host.querySelector(':scope > svg')?.remove(); host.querySelector(':scope > .fdm-ytl')?.remove();
+      geo = mapPlot(pts, lim, { S, z:FZ.z!, id:'fdm-z' }); host.insertAdjacentHTML('afterbegin', geo.html); ax = axHover(host.querySelector(':scope > svg') as SVGSVGElement, [geo.P.L, geo.P.R]) };
+    paint();
+    // the icon in the band above the map (its top right corner names a quadrant, UD188)
+    scatterZoom(host, { z:FZ.z!, F, home, svg:() => host.querySelector(':scope > svg'), plot:() => geo!.P, paint, reset:'', resetAbove:true,
+      hover:(mx, my) => fdCross(geo!, ax!, pts, mx, my), leave:() => ax?.hide() });
+    const rb = host.querySelector(':scope > .zrs') as HTMLButtonElement | null;
+    if(rb && !rb.classList.contains('rp-refresh')){ rb.innerHTML = REFRESH_ICON; rb.classList.add('rp-refresh'); rb.title = 'The whole map again'; rb.setAttribute('aria-label', rb.title) }
   }
 
   /* ---- wiring ---- */

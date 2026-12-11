@@ -37,6 +37,7 @@ import { initPopout } from './app/popout';
 import { initInstRetail } from './app/instRetail';
 import { initLayouts } from './app/layouts';
 import { fitToolbar } from './app/toolbarFit';
+import { symbolNow, tellTab } from './app/tab';
 import { initPresets } from './app/presets';
 import { initAssets } from './app/assets';
 import { initLive } from './app/liveBar';
@@ -267,7 +268,7 @@ const fail = (message: string) => notice(message, 'alert');
 const FIXTURE_BUILD = import.meta.env.MODE === 'fixture';
 
 function boot() {
-  const stored = store.get('ml.symbol');
+  const stored = symbolNow(() => store.get('ml.symbol'));   // WORKSPACE-TABS: an EDGE tab's own ticker first (app/tab.ts)
   const params = new URLSearchParams(location.search);
   trackLives();
   shipPage();                                               // <body> and <html> as shipped, before the page changes them
@@ -322,6 +323,7 @@ function finish(M: MarketData) {
       paintTimeframes(M.tf || 'D', offered, M.timeframes);
     }
     const ctx = start(M, {}); mark('chart drawn');
+    tellTab(M.symbol);                                        // WORKSPACE-TABS: the EDGE tab's label (app/tab.ts)
     if (M.note) { const n = notice(M.note); setTimeout(() => n.remove(), 6000) }
     if (ctx) later(ctx, M);
 }
@@ -330,7 +332,7 @@ function finish(M: MarketData) {
    stays while the new candles load (a ring over it); then the build ends and the page is built again on them. A newer
    click wins; a failure (data or build) reloads the page as before. */
 async function switchTimeframe(tf: string) {
-  const ticket = ++switching, stored = store.get('ml.symbol');
+  const ticket = ++switching, stored = symbolNow(() => store.get('ml.symbol'));
   pendingTf = tf;
   const group = $('timeframeGroup') as HTMLElement;
   group.querySelectorAll('button').forEach((x: any) => { const on = x.dataset.timeframe === tf; x.classList.toggle('active', on); x.setAttribute('aria-pressed', String(on)) });
@@ -367,9 +369,10 @@ async function switchTimeframe(tf: string) {
 async function liveRebuild(): Promise<boolean> {
   const ctx = liveCtx;
   if (!ctx || pendingTf) return false;
-  const ticket = ++switching, stored = store.get('ml.symbol');
+  /* the ticker and the timeframe the page shows (ml.symbol and ml.tf are shared by every tab: WORKSPACE-TABS) */
+  const ticket = ++switching, shown = ctx.M.symbol, tf = ctx.M.tf || 'D';
   let M: MarketData;
-  try { M = await liveData(stored, asTimeframe(store.get('ml.tf')), store.get('ml.fi.metric') === 'price' ? 'price' : 'yield', true, true) }
+  try { M = await liveData(shown, tf, store.get('ml.fi.metric') === 'price' ? 'price' : 'yield', true, true) }
   catch (e) { console.error('Terminal: the live candles could not be loaded', e); return false }
   if (ticket !== switching || !pageShipped() || pendingTf || liveCtx !== ctx) return false;
   /* the view goes to the new chart as its zoom (bar spacing) and the distance of its right edge from the last candle: the
@@ -382,7 +385,7 @@ async function liveRebuild(): Promise<boolean> {
     mark('live build');
     disposeLife(); liveCtx = null;
     restorePage(EMBEDDING);
-    prepare(stored).remove();
+    prepare(shown).remove();
     timeframeButtons();
     finish(M);
     const next = liveCtx as Ctx | null;

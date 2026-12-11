@@ -235,6 +235,8 @@ Untuk 100 pengguna bersamaan tetap perlu bagian 2.
   menganggur) dan pool koneksi database (dipinjam, lalu dikembalikan di akhir permintaan).
 - **Keputusan user yang masih terbuka:** tambahan biaya server dan perubahan arsitektur untuk no. 3–4.
 
+## WORKSPACE-TABS — dipindah ke `PLAN.md` WORKSPACE-TABS (disetujui user 2026-12-10: "ok semua"), lalu ke `EXEC.md` EXEC-WORKSPACE-TABS (go 2026-12-10)
+
 ## PRE-RALLY — Terminal: panel untuk mengenali fase pra-reli (usulan 2026-11-07, menunggu pilihan user)
 
 - Kata user, 2026-11-07: "bisa siapkan lagi kira-kira, just using a dummy data, mungkin 20 opsi dalam satu HTML, yang

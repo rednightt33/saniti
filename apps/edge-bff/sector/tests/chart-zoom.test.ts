@@ -1,7 +1,7 @@
 /* EXEC-SELECT-HOVER W4 (handoff v2 1B/1C): the pure maths of shared/chart-zoom.ts, the module every chart of the Sector and
    Market Overview pages zooms with (the gestures themselves are checked in a browser: tests/look/select_hover.mjs). */
 import { describe, expect, it } from 'vitest';
-import { clampWin, dateView, isFullDate, isFullWin, niceStep, scatterView, scatterWheel, stepDecimals, wheelFactor, winTicks, zoomAxis } from '../../shared/chart-zoom.ts';
+import { clampWin, dateView, isFullDate, isFullWin, niceStep, scatterBox, scatterView, scatterWheel, stepDecimals, STRETCH, wheelFactor, widen, widenWin, winTicks, zoomAxis } from '../../shared/chart-zoom.ts';
 
 describe('niceStep and the tick labels a step needs', () => {
   it('steps of 1, 2, 2.5, 5 × 10^k', () => {
@@ -60,5 +60,41 @@ describe('a stored window lives per chart until the data behind it changes', () 
     z.r0 = 7000;
     expect(isFullDate(dateView('d1', 'a', F), F)).toBe(false);
     expect(isFullDate(dateView('d1', 'b', F), F)).toBe(true);
+  });
+});
+
+/* UD188 (the user 2026-12-10: "kalau seandainya kita klik di y-axis kemudian kita klik hold kiri, kita naik turunin ... Kemana
+   fitur ini?"; EXEC-UD188-PANELS C: "on every chart"; CHART_INTERACTIONS.md C4): the full window is a chart's default view,
+   not the end of an axis drag; the limits are three spans beyond it either way, and the narrowest zoom stays 3 % of the
+   default's span */
+describe('the default view apart from the limits', () => {
+  const F = { x0: -10, x1: 0, y0: 6, y1: 10 };
+  it('widens each value axis three spans either way', () => {
+    expect(STRETCH).toBe(3);
+    expect(widen(6, 10)).toEqual([-6, 22]);
+    expect(widenWin(F)).toEqual({ x0: -40, x1: 30, y0: -6, y1: 22 });
+  });
+  it('the wheel narrows to 3 % of the default, never of the wider limits, and widens back to the default only', () => {
+    const L = widenWin(F);
+    let z = { ...F };
+    for (let i = 0; i < 60; i++) z = scatterWheel(z, L, 0.84, 0.5, 0.5, F);
+    expect(z.x1 - z.x0).toBeCloseTo(0.3, 9); expect(z.y1 - z.y0).toBeCloseTo(0.12, 9);
+    for (let i = 0; i < 60; i++) z = scatterWheel(z, L, 1.18, 0.5, 0.5, F);
+    expect(z.x1 - z.x0).toBeCloseTo(10, 9); expect(z.y1 - z.y0).toBeCloseTo(4, 9);
+    // an axis stretched wider than the default (an axis drag) is not narrowed by a wheel step out
+    const wide = { x0: -10, x1: 0, y0: 0, y1: 16 };
+    expect(scatterWheel(wide, L, 1.18, 0.5, 0.5, F).y1 - scatterWheel(wide, L, 1.18, 0.5, 0.5, F).y0).toBeCloseTo(16, 9);
+  });
+  it('a Ctrl box narrows to 3 % of the default too', () => {
+    // zoomed to a 1-wide window, a 6 px box (0.06 wide) widens to the floor: 3 % of the default's 10, not of the limits' 70
+    const P = { L: 0, R: 100, T: 0, B: 100 }, z = { x0: -1, x1: 0, y0: 7, y1: 8 }, w = scatterBox(z, widenWin(F), P, 50, 50, 56, 56, F) as { x0: number; x1: number; y0: number; y1: number };
+    expect(w.x1 - w.x0).toBeCloseTo(0.3, 9); expect(w.y1 - w.y0).toBeCloseTo(0.12, 9);
+  });
+  it('without a default view (an older call) the full window is both, as before', () => {
+    let z = { ...F };
+    for (let i = 0; i < 60; i++) z = scatterWheel(z, F, 0.84, 0.5, 0.5);
+    expect(z.x1 - z.x0).toBeCloseTo(0.3, 9);
+    for (let i = 0; i < 60; i++) z = scatterWheel(z, F, 1.18, 0.5, 0.5);
+    expect(z).toEqual(F);
   });
 });

@@ -16,8 +16,22 @@ playwright = pytest.importorskip('playwright.sync_api')
 
 from e2e_people import (CHROMIUM, PASSWORD, ROOT, Live, browser_context, register, shell_navigate, sign_in,  # noqa: E402
                         terminal_drawn)
-from test_guest_browser import CONTACT, chromium, live  # noqa: E402,F401
+from test_guest_browser import CONTACT, chromium  # noqa: E402,F401
 from test_principal import make_user  # noqa: E402
+
+
+@pytest.fixture(params=[None, True], ids=['as-the-live-site', 'with-workspace-tabs'])
+def live(request, settings, store, monkeypatch):
+    """test_guest_browser's switch-on server, once as the live site runs it (no tabs) and once with the shell's tabs
+    (WORKSPACE-TABS, EXEC-WORKSPACE-TABS: a locked tab, a raise and a press again behave the same in a tab; ERRORS
+    M645). The tabs reach the live site only on the user's request; this keeps that move tested before it."""
+    on = Live(dataclasses.replace(settings, guests_enabled=True, upgrade_contact=CONTACT), store, monkeypatch,
+              workspace_tabs=request.param)
+    on.terminal.apply_header = True
+    try:
+        yield on
+    finally:
+        on.close()
 
 TABS = ('Overview', 'Sector Analysis', 'Watchlist', 'Terminal', 'Backtest', 'Screener', 'Radar')
 

@@ -4,6 +4,7 @@
 import type { Ctx } from './context';
 import { $, hasLogos, logoHtml, onLogos, store } from './context';
 import { askLocked, lockMark } from './locked';
+import { followTab } from './tab';
 
 export function initSearch(ctx: Ctx) {
   const { SYMBOL, INSTRUMENTS } = ctx;
@@ -55,7 +56,7 @@ export function initSearch(ctx: Ctx) {
     /* track guest (decision 1 of 2026-11-19): a ticker the plan does not hold is listed and searched like any other; choosing
        it opens the box (sign in, or upgrade) instead of the chart (locked.ts) */
     const choose = r => { close(); if(r && r[4]?.locked){ askLocked({ kind:'ticker', id:r[0], name:r[1] }); return }
-      if(use.pick){ if(r) use.pick(r); return } if(r && r[0] !== SYMBOL){ store.set('ml.symbol', r[0]); location.reload() } };
+      if(use.pick){ if(r) use.pick(r); return } if(r && r[0] !== SYMBOL){ store.set('ml.symbol', r[0]); followTab(r[0]); location.reload() } };
     function close() { if(!layer) return; layer.remove(); layer = null; document.removeEventListener('keydown', onKey, true); if(opener && opener.focus) opener.focus() }
     const onKey = (e: any) => { if(e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); close() } else if(e.key === 'Tab'){ e.preventDefault(); input.focus() } };
     document.addEventListener('keydown', onKey, true);

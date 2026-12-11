@@ -941,7 +941,7 @@ body.fw-dragging,body.fw-dragging *{cursor:grabbing!important;user-select:none}
 .fw-btn:hover{background:var(--hover);color:var(--text)}
 .fw-btn[aria-pressed="true"]{background:var(--sel);color:var(--text)}
 .fw-btn.ok{color:var(--green)}.fw-btn.err{color:var(--red)}
-.fw-body{flex:1;min-height:0;display:flex;flex-direction:column;padding:10px 14px 8px}
+.fw-body{flex:1;min-height:0;display:flex;flex-direction:column;padding:10px 14px 8px;overflow:auto}   /* ERRORS M640: a window made smaller scrolls its body; nothing is drawn outside it */
 .fw-grip{position:absolute;right:0;bottom:0;width:16px;height:16px;cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,transparent 55%,var(--border-2) 55%,var(--border-2) 62%,transparent 62%,transparent 75%,var(--border-2) 75%,var(--border-2) 82%,transparent 82%);border-bottom-right-radius:10px}
 .fw.pinned .fw-grip{display:none}
 .pw-ctl{display:flex;flex-wrap:wrap;align-items:center;gap:6px;flex:0 0 auto;margin-bottom:8px}
@@ -986,7 +986,7 @@ body.fw-dragging,body.fw-dragging *{cursor:grabbing!important;user-select:none}
 /* EXEC-FD-WINDOW (user 2026-11-07, "pake seperti HTML terlampir"): the map beside the table; one column in a narrow window */
 .fw-body .pw-ctl > select:last-child{margin-left:auto}
 .pw-fdw{flex:1;min-height:0;display:flex;flex-direction:column;container-type:inline-size}
-.pw-fd{flex:1;min-height:0;display:grid;grid-template-columns:330px minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:16px}
+.pw-fd{flex:1;min-height:0;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:16px}   /* EXEC-UD188-PANELS: the map's column as wide as the map the window's height allows */
 .pw-fd-map{align-self:start}
 .fdw-svg{width:100%;height:auto;display:block}
 .fdw-ax{font-size:10px;fill:var(--text-2)}
@@ -1920,10 +1920,6 @@ html.edge-rail .workspace.left-collapsed .side.left{visibility:hidden;overflow:h
 .ir-now b{font:600 18px var(--sans, inherit);letter-spacing:-.01em}
 .ir-hist{width:100%;display:block}
 .ir-win{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;padding-top:8px}
-.ir-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:8px}
-.ir-card{border:1px solid var(--border);border-radius:8px;padding:6px 9px}
-.ir-card small{display:block;font-size:10.5px;color:var(--text-3)}
-.ir-card b{font-size:15px;font-weight:600}
 .ir-chart{display:block;max-width:100%}
 .ir-chart .ir-ax{font:10px var(--mono);fill:var(--text-3)}
 .ir-legend{display:flex;flex-wrap:wrap;gap:14px;font-size:11px;color:var(--text-2);margin-top:4px}
@@ -1951,3 +1947,41 @@ html.edge-rail .workspace.left-collapsed .side.left{visibility:hidden;overflow:h
 .ir-t tr[data-b]:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 /* CHK1210-A2-8: the list buttons as wide as every other control, on one edge */
 .idlg-clsrow .idlg-fl{flex:0 0 128px;width:128px}
+/* EXEC-UD188-PANELS (CHART_INTERACTIONS.md, UI_TABLES_LAYOUT.md): the Institutional vs Retail charts that zoom, their Reset
+   and refresh buttons (shared/chart-zoom.ts), the clicked day's tables and their lists */
+.ir-plot,.ir-pane{position:relative}
+.ir-plot>svg,.ir-pane>svg{display:block}
+.ir-plot .ir-ax,.ir-pane .ir-ax{font:10px var(--mono);fill:var(--text-3)}
+.ir-pane .ir-ivr{fill:#7c5cd6}
+.ir-note{font-size:10.5px;color:var(--text-3);margin:2px 0 4px}
+.ir-note:empty{display:none}
+.zrs{position:absolute;z-index:4;height:22px;padding:0 10px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text);font:500 11.5px/20px var(--sans, inherit);cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.zrs:hover{background:var(--hover)}.zrs:focus-visible{outline:2px solid var(--accent);outline-offset:1px}.zrs[hidden]{display:none}
+.zrs.rp-refresh{width:24px;padding:0;display:grid;place-items:center;color:var(--text-2)}
+.zrs.rp-refresh[hidden]{display:none}
+.ir-wl{min-width:0}
+.ir-win{align-items:start}   /* the chart column keeps its own height: the broker column is fitted to it, never the other way */
+.ir-when{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;font-size:11.5px;color:var(--text-2);margin:2px 0 8px}
+.ir-link{border:0;background:none;padding:0;color:var(--accent);font:inherit;cursor:pointer}
+.ir-link:hover{text-decoration:underline}
+.ir-none{color:var(--text-3);text-align:left!important}
+.ir-hint{color:var(--text-3)}
+.ir-tscroll{overflow-y:auto;scrollbar-width:none;margin-bottom:6px;outline:none}
+.ir-tscroll:hover,.ir-tscroll:focus-visible{scrollbar-width:thin}
+.ir-tscroll::-webkit-scrollbar{width:0}
+.ir-tscroll:hover::-webkit-scrollbar,.ir-tscroll:focus-visible::-webkit-scrollbar{width:6px}
+.ir-tscroll::-webkit-scrollbar-thumb{background:var(--border-2);border-radius:3px}
+.ir-tscroll thead th{position:sticky;top:0;background:var(--surface);z-index:1}
+.ir-tscroll:focus-visible{box-shadow:0 0 0 2px var(--accent)}
+.ir-side.ir-fit{display:flex;flex-direction:column;overflow:hidden}
+.ir-fit>.ir-when,.ir-fit .ir-grp{flex:none}
+.st-tip b.up{color:var(--green)}.st-tip b.down{color:var(--red)}   /* a tooltip's figure green above 0, red below */
+/* EXEC-UD188-PANELS: the inventory chart and the Foreign × Domestic maps drawn at their pixel size, with the zoom's buttons */
+.inv-plot,.fdm-zoom,.pw-fd-map{position:relative}
+.inv-plot>svg,.fdm-px,.fdw-px{display:block}
+.inv-plot .inv-ax{font:10px var(--mono);fill:var(--text-3)}
+.fdm-zoom{margin:6px 0 8px}
+.fdm-ytl{display:block;font-size:var(--fs-2xs);color:var(--text-3);margin:0 0 2px}
+.fdm-px .fdm-tk,.fdw-px .fdm-tk{font-size:10px;fill:var(--text-3)}
+.pw-fdt tbody tr[data-i]{cursor:pointer}
+.pw-fdt tbody tr.sel td{background:#fff7d1}

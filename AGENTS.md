@@ -250,6 +250,13 @@ A question that only makes sense to someone who has read the earlier turns or EX
      windowed, measured at the real data size, with timing and node-identity guards in the page's look check. A change
      that crosses a budget is a defect (ERRORS); a budget is tightened when a page beats it and loosened only with the
      user's approval.
+   - EDGE charts, tables and layout (user decision 2026-12-10, EXEC-UD188-PANELS: "kamu buat aja standar interaksi chart
+     dan standar UI table dan tata letak. Ensure dokumen ini ... harus juga dibaca oleh agent ketika dia melakukan
+     desain"): before an agent designs or changes a chart, a table, a list, a panel, a window or an HTML mockup of EDGE, it
+     reads `CHART_INTERACTIONS.md` (hover, axis chips, zoom, pan, axis stretch, the default view and its reset, selection,
+     panes) and `UI_TABLES_LAYOUT.md` (equal column gaps, whole rows, no blank space, scrolling lists, windows, resize). A
+     new or changed one meets their rules, adds the measured browser checks they name, and updates their compliance tables
+     in the same commit; a rule changes only with the user's approval.
    - EDGE design system (user decision 2026-11-18, EXEC-DESIGN-SYSTEM): a new EDGE page, panel, chart or HTML mockup
      follows `.claude/skills/edge-design-system/` (spec v1.2, its canonical layer and components); a change to the
      system itself rebuilds its claude.ai copy as that folder's `README.md` says.

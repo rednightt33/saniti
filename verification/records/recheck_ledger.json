@@ -19622,7 +19622,7 @@
     "7c2bf5a4",
     "eb83b8e8"
    ],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "key": "feature/multi-timeframe-data",
    "status": "to_check",
    "from": "feature",
@@ -19646,7 +19646,7 @@
     "6d797ade",
     "9172e930"
    ],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "key": "feature/multi-timeframe-backtest",
    "status": "to_check",
    "from": "feature",
@@ -19671,7 +19671,7 @@
     "a6638715",
     "eb83b8e8"
    ],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "key": "feature/multi-timeframe-screener",
    "status": "to_check",
    "from": "feature",
@@ -19694,7 +19694,7 @@
    "fix_commits": [
     "5b25ab5d"
    ],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "key": "feature/multi-timeframe-plan-limit",
    "status": "to_check",
    "from": "feature",
@@ -19717,7 +19717,7 @@
    "fix_commits": [
     "1df06cbb"
    ],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "key": "errors/M587",
    "status": "waiting",
    "from": "fix",
@@ -19744,7 +19744,7 @@
     "2eda9171",
     "e8357c52"
    ],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "key": "feature/multi-timeframe-pages",
    "status": "to_check",
    "from": "feature",
@@ -19767,7 +19767,7 @@
    "fix_commits": [
     "2eda9171"
    ],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "key": "errors/M629",
    "status": "waiting",
    "from": "fix",
@@ -19792,7 +19792,7 @@
    "fix_commits": [
     "c7817920"
    ],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "key": "errors/M630",
    "status": "waiting",
    "from": "fix",
@@ -19817,7 +19817,7 @@
    "fix_commits": [
     "5013b52c"
    ],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "key": "errors/M632",
    "status": "waiting",
    "from": "fix",
@@ -19842,7 +19842,7 @@
    "fix_commits": [
     "ff92b2f5"
    ],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "key": "feature/multi-timeframe-verification",
    "status": "to_check",
    "from": "feature",
@@ -19862,7 +19862,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-INST-RETAIL",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "status": "checked",
    "from": "feature",
    "errors": [],
@@ -19886,7 +19886,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-INST-RETAIL",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "status": "checked",
    "from": "feature",
    "errors": [],
@@ -19910,7 +19910,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-INST-RETAIL",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "status": "checked",
    "from": "feature",
    "errors": [],
@@ -19935,7 +19935,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-FLOW-REFLINE",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "status": "checked",
    "from": "feature",
    "errors": [],
@@ -19974,7 +19974,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M634 says",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/data/inst_retail.test.ts; Terminal vitest 1295; look_check11 PASS (ir section rows, window row)"
   },
   {
@@ -19998,8 +19998,8 @@
    "fix_commits": [
     "f4aba6e7"
    ],
-   "fix_note": "fixed as ERRORS M634 says",
-   "runs_on": "branch",
+   "fix_note": "fixed as ERRORS M634 says; incomplete: a shorter window spills the stacked tables (ERRORS M640, the user 2026-12-10)",
+   "runs_on": "beta",
    "author_test": "tests/data/inst_retail.test.ts; Terminal vitest 1295; look_check11 PASS (ir section rows, window row)"
   },
   {
@@ -20024,7 +20024,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M634 says",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/data/inst_retail.test.ts; Terminal vitest 1295; look_check11 PASS (ir section rows, window row)"
   },
   {
@@ -20049,7 +20049,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M634 says",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/data/inst_retail.test.ts; Terminal vitest 1295; look_check11 PASS (ir section rows, window row)"
   },
   {
@@ -20074,7 +20074,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M634 says",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/data/inst_retail.test.ts; Terminal vitest 1295; look_check11 PASS (ir section rows, window row)"
   },
   {
@@ -20099,7 +20099,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M634 says",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/data/inst_retail.test.ts; Terminal vitest 1295; look_check11 PASS (ir section rows, window row)"
   },
   {
@@ -20124,7 +20124,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M635 says",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/data/num_text.test.ts, tests/calc/flow.test.ts (constant series, fails before the fix); look_check11 PASS (FL34 typed numbers, arrow key, Enter, Style tab)"
   },
   {
@@ -20149,7 +20149,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M635 says",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/data/num_text.test.ts, tests/calc/flow.test.ts (constant series, fails before the fix); look_check11 PASS (FL34 typed numbers, arrow key, Enter, Style tab)"
   },
   {
@@ -20174,7 +20174,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M635 says",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/data/num_text.test.ts, tests/calc/flow.test.ts (constant series, fails before the fix); look_check11 PASS (FL34 typed numbers, arrow key, Enter, Style tab)"
   },
   {
@@ -20199,7 +20199,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M635 says",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/data/num_text.test.ts, tests/calc/flow.test.ts (constant series, fails before the fix); look_check11 PASS (FL34 typed numbers, arrow key, Enter, Style tab)"
   },
   {
@@ -20224,7 +20224,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M635 says",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/data/num_text.test.ts, tests/calc/flow.test.ts (constant series, fails before the fix); look_check11 PASS (FL34 typed numbers, arrow key, Enter, Style tab)"
   },
   {
@@ -20249,7 +20249,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M635 says",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/data/num_text.test.ts, tests/calc/flow.test.ts (constant series, fails before the fix); look_check11 PASS (FL34 typed numbers, arrow key, Enter, Style tab)"
   },
   {
@@ -20274,7 +20274,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M635 says",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/data/num_text.test.ts, tests/calc/flow.test.ts (constant series, fails before the fix); look_check11 PASS (FL34 typed numbers, arrow key, Enter, Style tab)"
   },
   {
@@ -20299,7 +20299,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed: the legend in the solid colour, a Style pair for a band-faded line, the contrast over the band (A4-1), list buttons 128 px, a minus field with the full keyboard; open: the scale (row CHK1210-A2-8-scale)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/data/num_text.test.ts, tests/calc/flow.test.ts (constant series, fails before the fix); look_check11 PASS (FL34 typed numbers, arrow key, Enter, Style tab)"
   },
   {
@@ -20347,7 +20347,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M636 says",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/calc/group_bubbles.test.ts (gap rule; integer rank at X 30, N 90); look_check11 on the lab build (FL57 settings block)"
   },
   {
@@ -20372,7 +20372,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M636 says",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/calc/group_bubbles.test.ts (gap rule; integer rank at X 30, N 90); look_check11 on the lab build (FL57 settings block)"
   },
   {
@@ -20397,7 +20397,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M636 says",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/calc/group_bubbles.test.ts (gap rule; integer rank at X 30, N 90); look_check11 on the lab build (FL57 settings block)"
   },
   {
@@ -20422,7 +20422,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed: the label \"Past candles (N)\" and the tip (N counts weeks or months there); open: the hint on the chart (row CHK1210-A3-4-hint)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/calc/group_bubbles.test.ts (gap rule; integer rank at X 30, N 90); look_check11 on the lab build (FL57 settings block)"
   },
   {
@@ -20470,7 +20470,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M636 says",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/calc/group_bubbles.test.ts (gap rule; integer rank at X 30, N 90); look_check11 on the lab build (FL57 settings block)"
   },
   {
@@ -20495,7 +20495,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M636 says",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/calc/group_bubbles.test.ts (gap rule; integer rank at X 30, N 90); look_check11 on the lab build (FL57 settings block)"
   },
   {
@@ -20520,7 +20520,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M636 says",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/calc/group_bubbles.test.ts (gap rule; integer rank at X 30, N 90); look_check11 on the lab build (FL57 settings block)"
   },
   {
@@ -20568,7 +20568,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M636 says",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/calc/group_bubbles.test.ts (gap rule; integer rank at X 30, N 90); look_check11 on the lab build (FL57 settings block)"
   },
   {
@@ -20593,7 +20593,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M637 says",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/data/ref_line.test.ts (10 tests: the 28-indicator table, Sell down, contrast palettes, contrast over the band, rebuild on a new label, moving percentile against a sort); browser check on BBRI with a recording build (A4-1 138 orange bars over the band, A4-2 labels Average 7 and Percentile 90 (40), A4-5 FL14 ref avg 10 with its colour, A4-7 #e53935 against the ink Change line)"
   },
   {
@@ -20618,7 +20618,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M637 says",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/data/ref_line.test.ts (10 tests: the 28-indicator table, Sell down, contrast palettes, contrast over the band, rebuild on a new label, moving percentile against a sort); browser check on BBRI with a recording build (A4-1 138 orange bars over the band, A4-2 labels Average 7 and Percentile 90 (40), A4-5 FL14 ref avg 10 with its colour, A4-7 #e53935 against the ink Change line)"
   },
   {
@@ -20643,7 +20643,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M637 says",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/data/ref_line.test.ts (10 tests: the 28-indicator table, Sell down, contrast palettes, contrast over the band, rebuild on a new label, moving percentile against a sort); browser check on BBRI with a recording build (A4-1 138 orange bars over the band, A4-2 labels Average 7 and Percentile 90 (40), A4-5 FL14 ref avg 10 with its colour, A4-7 #e53935 against the ink Change line)"
   },
   {
@@ -20691,7 +20691,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M637 says",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/data/ref_line.test.ts (10 tests: the 28-indicator table, Sell down, contrast palettes, contrast over the band, rebuild on a new label, moving percentile against a sort); browser check on BBRI with a recording build (A4-1 138 orange bars over the band, A4-2 labels Average 7 and Percentile 90 (40), A4-5 FL14 ref avg 10 with its colour, A4-7 #e53935 against the ink Change line)"
   },
   {
@@ -20739,7 +20739,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M637 says",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/data/ref_line.test.ts (10 tests: the 28-indicator table, Sell down, contrast palettes, contrast over the band, rebuild on a new label, moving percentile against a sort); browser check on BBRI with a recording build (A4-1 138 orange bars over the band, A4-2 labels Average 7 and Percentile 90 (40), A4-5 FL14 ref avg 10 with its colour, A4-7 #e53935 against the ink Change line)"
   },
   {
@@ -20764,7 +20764,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M637 says",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/data/ref_line.test.ts (10 tests: the 28-indicator table, Sell down, contrast palettes, contrast over the band, rebuild on a new label, moving percentile against a sort); browser check on BBRI with a recording build (A4-1 138 orange bars over the band, A4-2 labels Average 7 and Percentile 90 (40), A4-5 FL14 ref avg 10 with its colour, A4-7 #e53935 against the ink Change line)"
   },
   {
@@ -20789,7 +20789,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M637 says",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/data/ref_line.test.ts (10 tests: the 28-indicator table, Sell down, contrast palettes, contrast over the band, rebuild on a new label, moving percentile against a sort); browser check on BBRI with a recording build (A4-1 138 orange bars over the band, A4-2 labels Average 7 and Percentile 90 (40), A4-5 FL14 ref avg 10 with its colour, A4-7 #e53935 against the ink Change line)"
   },
   {
@@ -20814,7 +20814,7 @@
     "f4aba6e7"
    ],
    "fix_note": "fixed as ERRORS M637 says",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "tests/data/ref_line.test.ts (10 tests: the 28-indicator table, Sell down, contrast palettes, contrast over the band, rebuild on a new label, moving percentile against a sort); browser check on BBRI with a recording build (A4-1 138 orange bars over the band, A4-2 labels Average 7 and Percentile 90 (40), A4-5 FL14 ref avg 10 with its colour, A4-7 #e53935 against the ink Change line)"
   },
   {
@@ -20839,7 +20839,7 @@
     "b93727a9"
    ],
    "fix_note": "fixed as ERRORS M638 says",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "look_check11 PASS public (ir view change 1.6 ms, same controls) and lab (FL57 block); tripwire OK against main 893dcd9; backtest-worker gate 38/38"
   },
   {
@@ -20864,7 +20864,7 @@
     "f4aba6e7"
    ],
    "fix_note": "the same as A4-5 (registry `replaces`, Terminal dropStale)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "look_check11 PASS public (ir view change 1.6 ms, same controls) and lab (FL57 block); tripwire OK against main 893dcd9; backtest-worker gate 38/38"
   },
   {
@@ -20889,7 +20889,7 @@
     "9b4018f6"
    ],
    "fix_note": "fixed as ERRORS M638 says",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "look_check11 PASS public (ir view change 1.6 ms, same controls) and lab (FL57 block); tripwire OK against main 893dcd9; backtest-worker gate 38/38"
   },
   {
@@ -20914,7 +20914,7 @@
     "b93727a9"
    ],
    "fix_note": "fixed as ERRORS M638 says",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "look_check11 PASS public (ir view change 1.6 ms, same controls) and lab (FL57 block); tripwire OK against main 893dcd9; backtest-worker gate 38/38"
   },
   {
@@ -20939,7 +20939,7 @@
     "9b4018f6"
    ],
    "fix_note": "fixed as ERRORS M638 says",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "look_check11 PASS public (ir view change 1.6 ms, same controls) and lab (FL57 block); tripwire OK against main 893dcd9; backtest-worker gate 38/38"
   },
   {
@@ -20964,7 +20964,7 @@
     "f4aba6e7"
    ],
    "fix_note": "the same as A2-5 (the Style tab skips hidden and state outputs)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "look_check11 PASS public (ir view change 1.6 ms, same controls) and lab (FL57 block); tripwire OK against main 893dcd9; backtest-worker gate 38/38"
   },
   {
@@ -20989,6 +20989,351 @@
    "fix_note": "cause not traced",
    "runs_on": "none",
    "author_test": ""
+  },
+  {
+   "key": "errors/M640",
+   "execution": "EXEC-INST-RETAIL",
+   "area": "Terminal: jendela Institutional vs Retail",
+   "run": "",
+   "finding_id": "M640",
+   "title": "Institutional vs Retail window: resized smaller, its tables are drawn outside the window",
+   "finding": "ERRORS M640 symptom: the user (2026-12-10, screenshot on the beta 63dcda52): after resizing the window, its broker tables run below the window frame over the chart.",
+   "errors": [
+    "M640"
+   ],
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "Resize the Institutional vs Retail window below its content on the beta after the deploy; nothing drawn outside the window; look for the same in every floating window (Foreign x Domestic, Broker summary, Loaders, inventory)",
+   "evidence": "ERRORS M640; the user's screenshot",
+   "open_row": "",
+   "status": "waiting",
+   "from": "fix",
+   "fix_commits": [
+    "559ab366"
+   ],
+   "fix_note": ".fw-body scrolls; the side lists fit the chart's height and again after a resize (drawWin on resize)",
+   "runs_on": "beta",
+   "author_test": "look_check11 UD188 block: the IR window at 1440 and 1152 px, before and after a resize by its grip: nothing of the body outside the window, the side lists end at the chart's foot, whole rows"
+  },
+  {
+   "key": "errors/M641",
+   "execution": "EXEC-UD188-PANELS",
+   "area": "Broker P&L: panah hari besar",
+   "run": "",
+   "finding_id": "M641",
+   "title": "Big-day arrows never showed for a broker clicked, nor for a group that nets out",
+   "finding": "ERRORS M641 symptom: the user (2026-12-10): \"bagian big day arrows-nya ketika saya centang, meskipun saya sudah mengklik sebuah broker, tapi tidak muncul big day arrows di bagian candle bawahnya\".",
+   "errors": [
+    "M641"
+   ],
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "On the beta: a stock window, Big-day arrows on, Investor All and every broker: click a broker row, arrows show for it; look for another layer of lw.ts that stays the group's after a click",
+   "evidence": "ERRORS M641",
+   "open_row": "",
+   "status": "waiting",
+   "from": "fix",
+   "fix_commits": [
+    "c895321e"
+   ],
+   "fix_note": "the arrows follow the lots pane's series (the rows clicked, else the group), M.bigRuns",
+   "runs_on": "beta",
+   "author_test": "broker_pnl vitest (lots.test.ts bigRuns, a cleared board), look check DS2 (?cleared=AAAA: 0 for the group, >0 for a broker clicked, 0 after Escape), fixture probe 0/0/18 before, 0/18/18 after"
+  },
+  {
+   "key": "errors/M642",
+   "execution": "EXEC-UD188-PANELS",
+   "area": "Terminal: peta Foreign x Domestic dan inventory",
+   "run": "",
+   "finding_id": "M642",
+   "title": "UD188 build defects: map window lost Reset zoom on repaint and kept its first size on resize; refresh icon over a quadrant name; \"now\" on the points; inventory icon at first; unequal gaps",
+   "finding": "ERRORS M642 symptom: author's probe and look check: (a) no Reset zoom after a wheel zoom in the map window; (b) the resized map window kept its first size; (c) the panel's refresh icon over \"Both accumulate\"; (d) \"now\" over the points; (e) the inventory's refresh icon before any zoom; (f) the map table's typical gaps 60.4/68.2/60.4 px.",
+   "errors": [
+    "M642"
+   ],
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "On the beta: the map window: zoom, Reset zoom shows above the map; resize the window: map and table fit again; the panel: first view shows no refresh icon; look for other zoom hosts that wipe their box",
+   "evidence": "ERRORS M642",
+   "open_row": "",
+   "status": "waiting",
+   "from": "fix",
+   "fix_commits": [
+    "7770386c",
+    "21f8a09f"
+   ],
+   "fix_note": "repaint removes only the drawing; draw again on resize; resetAbove; label places clear of points; the automatic axis kept while following; the true median in equalGaps",
+   "runs_on": "beta",
+   "author_test": "look_check11 UD188 block on the public build (first state, zoom and refresh, the map window's Reset above the plot, before and after a resize, gaps and whole rows); probes fd_nominal.mjs, gap_dbg.mjs"
+  },
+  {
+   "key": "errors/M643",
+   "execution": "EXEC-UD188-PANELS",
+   "area": "Broker P&L: Depth vs size",
+   "run": "",
+   "finding_id": "M643",
+   "title": "The small Depth vs size card labelled its faint dots (asked for the window only)",
+   "finding": "ERRORS M643 symptom: the user (2026-12-10): \"bahkan yang panel lihat ketika tidak di-expand, ticker-tickernya jadi muncul, yang menyebabkan jadi berantakan\".",
+   "errors": [
+    "M643"
+   ],
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "On the beta: the card shows only the top N's labels; the window labels faint dots; a row picked shows the crosshair and chips; a dot pressed scrolls its row; look for another one-surface request built in a shared drawing function",
+   "evidence": "ERRORS M643",
+   "open_row": "",
+   "status": "waiting",
+   "from": "fix",
+   "fix_commits": [
+    "c895321e"
+   ],
+   "fix_note": "drawScatter option faint (the window only) and cross for the window's selection",
+   "runs_on": "beta",
+   "author_test": "look check DS1 (card: 0 faint labels; window: >0; a row picked: crosshair and chips at its dot; a dot pressed: its row in view)"
+  },
+  {
+   "key": "errors/M644",
+   "execution": "EXEC-UD188-PANELS",
+   "area": "Modul zoom bersama: semua halaman",
+   "run": "",
+   "finding_id": "M644",
+   "title": "The first view apart from the stretch limits was on the Terminal's panels only; other pages' axes could not widen from the first view; wider axes snapped back or kept fixed labels; an axis click could pick a dot",
+   "finding": "ERRORS M644 symptom: the approved recap (EXEC-UD188-PANELS C, \"on every chart\") against 559ab366: Broker P&L, Leaderboard, Sector and Overview charts still limited an axis drag to the data (the user: \"Kemana fitur ini?\").",
+   "errors": [
+    "M644"
+   ],
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "On the beta: on a chart of every page (Sector, Broker P&L, Leaderboard, Overview % Above EMA) drag the y axis down at the first view: it widens, Reset shows; up narrows; double-click gives it back; a double-click on a scatter's axis next to an edge dot selects nothing",
+   "evidence": "ERRORS M644",
+   "open_row": "",
+   "status": "waiting",
+   "from": "fix",
+   "fix_commits": [
+    "21f8a09f"
+   ],
+   "fix_note": "chart-zoom default view and limits for every chart (STRETCH, widen, atAxis), the axis-click guard; five charts tell the default exactly",
+   "runs_on": "beta",
+   "author_test": "Sector zoom_hover A10 (seven charts, light and dark), Broker P&L ZA1, Leaderboard ZA1, sector/tests/chart-zoom.test.ts; the Overview not checked in a browser (no fixture data here)"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-UD188-PANELS",
+   "runs_on": "beta",
+   "status": "to_check",
+   "errors": [],
+   "recheck_action": "",
+   "fix_note": "",
+   "author_test": "terminal vitest 1303; look_check11 UD188 block (public and lab builds; 1440 and 1152 px): first state, Y drag both ways, zoom and refresh, the window's two panes (hover gap 0, one mark per pane), side lists at the chart's foot, whole rows, equal gaps, before and after a resize; probes ir_probe.mjs, ir_probe2.mjs",
+   "evidence": "EXEC-UD188-PANELS Status of the build",
+   "key": "feature/ud188-ir",
+   "area": "Fitur: panel dan jendela Institutional vs Retail (UD188)",
+   "finding_id": "UD188-A",
+   "title": "Institutional vs Retail small panel and window per the approved HTML (revision 10)",
+   "finding": "Terminal at 1440, 1152 and 390 px: the panel ends at the last broker date with its note, Y axis line, ticks and grid; hover crosshair, chips and green/red tooltip; wheel zoom, pan, Y drag both ways, double-click back; the refresh icon returns to the main chart's candles, hidden while following; the window: no score cards, price pane (left axis) over the nets pane (Rp left, \"Institutional vs Retail net, 20D\" % right), shared dates, one hover line through both panes with no gap, a clicked day as a dotted line on a yellow band through both, its brokers and \"Back to the period\"; the broker lists as tall as the chart, each scrolling with its bar on hover, equal gaps, whole rows, again after a resize; nothing outside the window.",
+   "fix_commits": [
+    "559ab366"
+   ],
+   "from": "feature"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-UD188-PANELS",
+   "runs_on": "beta",
+   "status": "to_check",
+   "errors": [],
+   "recheck_action": "",
+   "fix_note": "",
+   "author_test": "look_check11 UD188 block: inventory and map Y drag, zoom, refresh above the map; the map window's point and row, Reset zoom above the map, table fit before and after a resize; probes invfd_probe.mjs, fd_nominal.mjs (Level, Change, Nominal)",
+   "evidence": "EXEC-UD188-PANELS Status of the build",
+   "key": "feature/ud188-invfd",
+   "area": "Fitur: zoom Broker inventory dan peta Foreign x Domestic (UD188)",
+   "finding_id": "UD188-B",
+   "title": "Broker inventory and Foreign x Domestic map: zoom, stretch, refresh; the map window fills its height; point and row linked",
+   "finding": "Terminal: the inventory panel and the map panel zoom at the pointer, pan, stretch an axis both ways, double-click back, the refresh icon (above the map, over no quadrant name) gives the view back; the map window fills the window's height, its table as tall with whole rows and equal gaps, a point clicked selects and scrolls its row, a row clicked marks its point with the crosshair and chips, no tooltip on points; Level, Change and Nominal (Rp) views; labels clear of the points; Reset zoom above the map; again after a resize.",
+   "fix_commits": [
+    "18e2c109",
+    "7770386c",
+    "21f8a09f"
+   ],
+   "from": "feature"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-UD188-PANELS",
+   "runs_on": "beta",
+   "status": "to_check",
+   "errors": [],
+   "recheck_action": "",
+   "fix_note": "",
+   "author_test": "terminal vitest ref_line.test.ts (palette, aboveLine 0 before the line); recording-build probe check/fix4/v2.mjs: FL07, FL10, FL34 STD, FL21 orange above and grey otherwise; the candles before the line has data turned grey after that probe: unit test only",
+   "evidence": "EXEC-UD188-PANELS Status of the build",
+   "key": "feature/ud188-contrast",
+   "area": "Fitur: kontras garis referensi seperti Block Money (UD188)",
+   "finding_id": "UD188-D",
+   "title": "Reference-line contrast as Alpha Block Money on the 28 Flow indicators",
+   "finding": "Terminal: with the contrast on, the bars or candles above the reference line are orange (#ffa500) and every other one grey (#b0b8b4), including the candles before the line has data, on Bar Y, Bar N, lines and FL34's STD band; both colours editable in the Style tab; the legend names them.",
+   "fix_commits": [
+    "722554c5"
+   ],
+   "from": "feature"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-UD188-PANELS",
+   "runs_on": "beta",
+   "status": "to_check",
+   "errors": [],
+   "recheck_action": "",
+   "fix_note": "",
+   "author_test": "sector/tests/chart-zoom.test.ts (default view, limits, floor, median); Sector zoom_hover A10 on seven charts in light and dark; Broker P&L ZA1; Leaderboard ZA1; the Overview not in a browser (no fixture data here)",
+   "evidence": "EXEC-UD188-PANELS Status of the build",
+   "key": "feature/ud188-zoom-all",
+   "area": "Fitur: tarik sumbu dari tampilan awal di semua chart (UD188)",
+   "finding_id": "UD188-C",
+   "title": "Every chart's axis stretches from its first view (the module's default view on every page)",
+   "finding": "Every chart bound to the shared zoom module (Sector, Broker P&L, Leaderboard, Overview % Above EMA, the Terminal's panels): at the first view a drag down the y axis widens it past the data and Reset shows, a drag up narrows, a double-click gives it back; the wheel narrows to 3 % of the first view and widens a scatter back to it; dates never go past the data; a click on an axis selects nothing.",
+   "fix_commits": [
+    "559ab366",
+    "21f8a09f"
+   ],
+   "from": "feature"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-UD188-PANELS",
+   "runs_on": "beta",
+   "status": "to_check",
+   "errors": [],
+   "recheck_action": "",
+   "fix_note": "",
+   "author_test": "broker_pnl vitest (pickList, activeSides, absentSides); Broker P&L look check BP1, BP3 (?quiet=XJ: the note, the pill and its hover); Leaderboard look F6 (the pill and its hover), F6b",
+   "evidence": "EXEC-UD188-PANELS Status of the build",
+   "key": "feature/ud188-bp-lb",
+   "area": "Fitur: Broker P&L dan Leaderboard, pil Chosen dan catatan broker tanpa transaksi (UD188)",
+   "finding_id": "UD188-E",
+   "title": "Chosen pill \"XA +1\" with the full list on hover; the picker without grey; a chosen broker without a trade or position named on the toolbar",
+   "finding": "Broker P&L and Leaderboard: the Chosen pill reads \"Chosen · <first code> +<n>\" for two or more brokers, its hover lists each broker with its types; Broker P&L's picker greys no switch; a broker-side chosen without a trade or a position in the period (a preset or a Custom period) is named under the toolbar once the figures are read (a class only when none of its members has one).",
+   "fix_commits": [
+    "c895321e"
+   ],
+   "from": "feature"
+  },
+  {
+   "key": "feature/workspace-tabs",
+   "execution": "EXEC-WORKSPACE-TABS",
+   "area": "Fitur: tab workspace EDGE (EXEC-WORKSPACE-TABS)",
+   "run": "",
+   "finding_id": "WORKSPACE-TABS",
+   "title": "Workspace tabs in the EDGE shell (beta only): strip, new tab search, Terminal ticker per tab, kept pages",
+   "finding": "Check (EXEC-WORKSPACE-TABS, the user 2026-12-10: \"ok, mulai bangun tab, cache logo ikut dikerjakan - bangun dulu di branch\"; the seven decisions \"ok semua\") that the tabs do what the decisions say and nothing else changes: (1) at most 8 tabs, + refuses with its message, a duplicate stops at the limit; (2) a Terminal tab keeps its own ticker (?s=), a choice in its own search moves only that tab, ml.symbol still written; (3) a ticker asked by another page (edge-nav) opens a new tab or reuses the tab showing it, the active tab when full; (4) at most 4 pages loaded, a kept page is not loaded again (the same element), a restored workspace loads only the active page; (5) no tab-level Ctrl+K and no \"Open ticker or page\" button, the Terminal keeps its own; (6) tabs and Recently opened stored in this browser only (edge-workspace-tabs, cleared on sign-out, another user gets none); (7) no tabs at 720 px or less. Also: the Monitor and the admin page outside the tabs; Back/Forward; locked and example pages under the strip for an account without the page (and a raise or lower of the plan while tabs are open, M645); the live site answers workspace_tabs false and shows the classic shell; the shell CSP change (bucket host in connect-src) opens nothing else; keyboard (Alt+T, Alt+W, arrows in the strip and the menu) and screen-reader roles; light and dark; a switch to a kept tab under 100 ms at the beta's data size (PAGE_PERFORMANCE.md). Run the tests of the touched files and the pages that use the shell.",
+   "errors": [
+    "M645",
+    "M647"
+   ],
+   "fix_commits": [
+    "a7088265"
+   ],
+   "fix_note": "a7088265: shared/workspace-tabs.ts, static/edge-workspace.js, edge-app.js, index.html, edge-labels.js, edge-client.js, auth_flows.py, main.py (SHELL_CSP), terminal/src/app/tab.ts, main.ts, search.ts, tests",
+   "runs_on": "beta",
+   "author_test": "By its author only: tests/test_workspace_tabs_browser.py (beta configuration, 3 of 3 runs), tests/test_3e_locked_tabs_browser.py as the live site and with tabs (14 of 14), the browser files the tabs broke (test_admin_page, test_answer_view, test_ask_branch, test_auth_flows, test_backtest: 156 passed), vitest workspace-tabs and logos (28), Terminal suite 1310, an end-to-end run on the beta data with the branch shell (scratchpad ws/e2e.js)",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "",
+   "evidence": "EXEC.md EXEC-WORKSPACE-TABS",
+   "from": "feature"
+  },
+  {
+   "key": "errors/M645",
+   "execution": "EXEC-WORKSPACE-TABS",
+   "area": "Fitur: tab workspace EDGE (EXEC-WORKSPACE-TABS)",
+   "run": "",
+   "finding_id": "M645",
+   "title": "With the tabs, a page opened by a plan raise stayed empty; a press again on a locked tab read nothing",
+   "finding": "ERRORS M645 symptom: with the tabs on and accounts on, after live.subscribe(..., \"paid\") the Backtest and the Screener tab showed no frame (iframe.terminal-frame[src$=\"/backtest-app/\"] not found in 15 s), and a press on the rail's Screener while its locked page showed did not read the session again.",
+   "errors": [
+    "M645"
+   ],
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "Reproduce with the tabs on and accounts on (tests/test_3e_locked_tabs_browser.py with-workspace-tabs): a raise, a lower, a press again; look for any other answer the tabs take from the access.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M645",
+   "open_row": "",
+   "status": "waiting",
+   "from": "fix",
+   "fix_commits": [
+    "a7088265"
+   ],
+   "fix_note": "a7088265: WorkspaceApi.sync() and the shell effect workspace-access; wsRail calls Edge.refresh on a press on the locked page its tab shows",
+   "runs_on": "beta",
+   "author_test": "By its author only: tests/test_workspace_tabs_browser.py (beta configuration, 3 of 3 runs), tests/test_3e_locked_tabs_browser.py as the live site and with tabs (14 of 14), the browser files the tabs broke (test_admin_page, test_answer_view, test_ask_branch, test_auth_flows, test_backtest: 156 passed), vitest workspace-tabs and logos (28), Terminal suite 1310, an end-to-end run on the beta data with the branch shell (scratchpad ws/e2e.js)"
+  },
+  {
+   "key": "errors/M646",
+   "execution": "EXEC-WORKSPACE-TABS",
+   "area": "Fitur: tab workspace EDGE (EXEC-WORKSPACE-TABS)",
+   "run": "",
+   "finding_id": "M646",
+   "title": "The issuer logo list downloaded again although its content did not change",
+   "finding": "ERRORS M646 symptom: on the beta (63dcda52) ref/logos (39 KB, 0.55-0.7 s) was downloaded by the Terminal and again by the other pages, and by those pages again every 12 hours, with the same content each time (the presigned URL differs on every answer).",
+   "errors": [
+    "M646"
+   ],
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "On the beta after the deploy: open the Terminal, then Screener, Watchlist and a new tab search, and count the downloads of ref/logos (one per content); a wrong sha256 is refused; the pages that read logos still show them.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M646",
+   "open_row": "",
+   "status": "waiting",
+   "from": "fix",
+   "fix_commits": [
+    "a7088265"
+   ],
+   "fix_note": "a7088265: shared/reference-file.ts reads reference files through the Terminal content cache (IndexedDB terminal-files, by sha256); issuer-logos.ts reads through it",
+   "runs_on": "beta",
+   "author_test": "By its author only: tests/test_workspace_tabs_browser.py (beta configuration, 3 of 3 runs), tests/test_3e_locked_tabs_browser.py as the live site and with tabs (14 of 14), the browser files the tabs broke (test_admin_page, test_answer_view, test_ask_branch, test_auth_flows, test_backtest: 156 passed), vitest workspace-tabs and logos (28), Terminal suite 1310, an end-to-end run on the beta data with the branch shell (scratchpad ws/e2e.js)"
+  },
+  {
+   "key": "errors/M647",
+   "execution": "EXEC-WORKSPACE-TABS",
+   "area": "Fitur: tab workspace EDGE (EXEC-WORKSPACE-TABS)",
+   "run": "",
+   "finding_id": "M647",
+   "title": "With the tabs: a Terminal tab without a ticker kept the Backtest page, a sign-in lost the address query, a new tab read tickers unasked",
+   "finding": "ERRORS M647 symptom: tests/test_backtest.py::test_backtest_tab_in_the_browser (the rail's Terminal from the Backtest left the frame on /backtest-app/), tests/test_admin_page.py::test_a_sign_in_through_the_authenticator_code_keeps_the_page_it_was_shown_at (/backtest?run=bt_1 landed on /backtest), tests/test_answer_view.py and tests/test_ask_branch.py (GET /api/terminal/v1/reference/tickers and fixed_income 503 on the Monitor, where the tabs are hidden).",
+   "errors": [
+    "M647"
+   ],
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "Reproduce the three tests with the tabs on (the beta configuration); look for any other value the tabs keep or write from one part of an address.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M647",
+   "open_row": "",
+   "status": "waiting",
+   "from": "fix",
+   "fix_commits": [
+    "a7088265"
+   ],
+   "fix_note": "a7088265: showsTab (page and ticker), appRoute writes the address only when its page or ticker changed, the new tab drawn only while shown and its ticker list read at the first typed search",
+   "runs_on": "beta",
+   "author_test": "By its author only: tests/test_workspace_tabs_browser.py (beta configuration, 3 of 3 runs), tests/test_3e_locked_tabs_browser.py as the live site and with tabs (14 of 14), the browser files the tabs broke (test_admin_page, test_answer_view, test_ask_branch, test_auth_flows, test_backtest: 156 passed), vitest workspace-tabs and logos (28), Terminal suite 1310, an end-to-end run on the beta data with the branch shell (scratchpad ws/e2e.js)"
   },
   {
    "run": "",

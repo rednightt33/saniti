@@ -6,7 +6,7 @@
 import * as M from './model.ts';
 import { S, hooks, period, prefetchPeriod } from './state.ts';
 import { closePicker, cusPop, segHtml, uniBox, wireUniBox } from './controls.ts';
-import { openBrokerPicker, pickSummary } from '../../shared/broker-picker.ts';
+import { openBrokerPicker, pickList, pickSummary } from '../../shared/broker-picker.ts';
 import { BEH, W } from './words.ts';
 
 const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as T | null;
@@ -20,7 +20,7 @@ function brkControl(F: M.Filters): string {
   const on = F.brk.length > 0, label = on ? `${W.bar.chosen} · ${pickSummary(M.brkPick(F))}` : W.bar.chosen;
   return `<div class="seg sm${on ? ' chg' : ''}" role="radiogroup" aria-label="${esc(W.bar.broker)}" data-f="brk">`
     + `<button type="button" role="radio" aria-checked="${!on}" class="${on ? '' : 'on'}" data-v="all">${esc(W.bar.all)}</button>`
-    + `<button type="button" role="radio" aria-checked="${on}" class="${on ? 'on' : ''}" data-v="sel" aria-haspopup="dialog" aria-expanded="false" title="${esc(on ? M.brkPick(F).keys.join(', ') || label : W.bar.chosenTip)}">${esc(label)}</button></div>`;
+    + `<button type="button" role="radio" aria-checked="${on}" class="${on ? 'on' : ''}" data-v="sel" aria-haspopup="dialog" aria-expanded="false" title="${esc(on ? pickList(M.brkPick(F)) || label : W.bar.chosenTip)}">${esc(label)}</button></div>`;
 }
 /** the Investor type: All | Domestic | Foreign (UD162: All by default); while Broker is Chosen the type is set per broker,
     so the control shows All with the other two greyed and says where to change it */
@@ -93,8 +93,7 @@ function brkPress(b: HTMLElement, v: string, to: FilterSink) {
   if (v !== 'sel') { if (to.F().brk.length) to.patch({ brk: [], bcl: '' }); return }
   if (!u) return;
   closePicker();
-  // UD165 b: a switch without a row in the period's sides file is greyed; Custom (no list) offers every switch
-  const known = u.sidesBy.get(to.F().per);
-  openBrokerPicker({ brokers: u.profile, start: M.brkPick(to.F()), classes: u.classes, owner: b, has: known ? (c, s) => known.has(`${c}-${s}`) : undefined,
-    apply: p => to.patch(M.brkFilters(p, u.profile)) });
+  // UD188 (the user 2026-12-10: "tidak ada logic yang membuat dia di grayed out"): every switch on offer (UD165 b undone);
+  // a broker-side chosen without a trade or a position in the period is named on the toolbar once its figures are read
+  openBrokerPicker({ brokers: u.profile, start: M.brkPick(to.F()), classes: u.classes, owner: b, apply: p => to.patch(M.brkFilters(p, u.profile)) });
 }

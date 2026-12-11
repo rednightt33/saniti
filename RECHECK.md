@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 38 item
+## Fitur baru menunggu cek pertama: 44 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -52,19 +52,25 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Fitur: pemilih broker bersama Broker P&L dan Leaderboard (UD162) | `feature/ud162-broker-picker` | Broker: All \| Chosen on Broker P&L and the Leaderboard with one shared picker (revision 3): Domestic and Foreign per broker, a press on the code or name picks both, class chips with their own switches (Broker P&L), Selection card, Apply; Investor type All \| Domestic \| Foreign (Broker P&L) and Foreign \| Domestic (Leaderboard), greyed while Chosen; the Leaderboard group of brokers each with its own investor types (mix key); the meta broker_profile; MAX_BROKERS 240 | `08ce031a`, `179bfb22`, `95d06b87`, `aeacf11c` | beta |
 | Fitur: pemilih broker, kelas di Leaderboard dan tombol abu-abu (UD165) | `feature/ud165-picker` | The Leaderboard Chosen box has the class row (a class with its investor types; the toolbar Broker class back to All meanwhile); the Broker P&L picker greys a Domestic or Foreign switch without data in the period (the meta period_sides) | `7ea5a64e`, `05c484fc` | beta |
 | Fitur: daftar kode broker bernama, A pudar, kotak pas, label Y, label zoom (UD166-UD171) | `feature/ud166-ud171` | Terminal broker code lists with names, class dots and the chosen first (UD166); the faded A that gives a kept broker back to Auto-pick (UD170); boxes as tall as their rows to the chart area (UD171); Leaderboard Y value chip (UD167), stuck toolbar band (UD168), zoomed scatter labels (UD169); Broker P&L depth labels on faint dots (UD169) | `9d09ce5c` | beta |
-| Fitur: Backtest dan Screener intraday (EXEC-MULTI-TIMEFRAME) | `feature/multi-timeframe-data` | Intraday data for the Backtest and the Screener: the publisher's intraday-{tf} cross-sectional files and terminal-api /state intraday | `cb827f13`, `f8313907`, `7c2bf5a4`, `eb83b8e8` | branch |
-| Fitur: Backtest dan Screener intraday (EXEC-MULTI-TIMEFRAME) | `feature/multi-timeframe-backtest` | The Backtest on intraday bars (5m, 15m, 1h, 4h): as-of alignment, 2A, per-bar statistics, trials per timeframe | `6d797ade`, `9172e930` | branch |
-| Fitur: Backtest dan Screener intraday (EXEC-MULTI-TIMEFRAME) | `feature/multi-timeframe-screener` | The Screener on intraday bars (5m, 15m, 1h, 4h): a base timeframe, per-condition timeframes, the worker's intraday frames held on demand | `c2b4deef`, `a6638715`, `eb83b8e8` | branch |
-| Fitur: Backtest dan Screener intraday (EXEC-MULTI-TIMEFRAME) | `feature/multi-timeframe-plan-limit` | A plan's limit on the different timeframes one Screener screen or one Backtest combines (UD179 B, UD180 A: daily counts, one limit per product) | `5b25ab5d` | branch |
-| Fitur: Backtest dan Screener intraday (EXEC-MULTI-TIMEFRAME) | `feature/multi-timeframe-pages` | The Screener and Backtest pages offer only the timeframes the principal's worker accepts and choose them within the plan's cap (F4) | `2333be61`, `2eda9171`, `e8357c52` | branch |
-| Fitur: Backtest dan Screener intraday (EXEC-MULTI-TIMEFRAME) | `feature/multi-timeframe-verification` | The real-data checks of F5: daily golden tests (Backtest, Screener) and the intraday look-ahead check on real bars | `ff92b2f5` | branch |
+| Fitur: Backtest dan Screener intraday (EXEC-MULTI-TIMEFRAME) | `feature/multi-timeframe-data` | Intraday data for the Backtest and the Screener: the publisher's intraday-{tf} cross-sectional files and terminal-api /state intraday | `cb827f13`, `f8313907`, `7c2bf5a4`, `eb83b8e8` | beta |
+| Fitur: Backtest dan Screener intraday (EXEC-MULTI-TIMEFRAME) | `feature/multi-timeframe-backtest` | The Backtest on intraday bars (5m, 15m, 1h, 4h): as-of alignment, 2A, per-bar statistics, trials per timeframe | `6d797ade`, `9172e930` | beta |
+| Fitur: Backtest dan Screener intraday (EXEC-MULTI-TIMEFRAME) | `feature/multi-timeframe-screener` | The Screener on intraday bars (5m, 15m, 1h, 4h): a base timeframe, per-condition timeframes, the worker's intraday frames held on demand | `c2b4deef`, `a6638715`, `eb83b8e8` | beta |
+| Fitur: Backtest dan Screener intraday (EXEC-MULTI-TIMEFRAME) | `feature/multi-timeframe-plan-limit` | A plan's limit on the different timeframes one Screener screen or one Backtest combines (UD179 B, UD180 A: daily counts, one limit per product) | `5b25ab5d` | beta |
+| Fitur: Backtest dan Screener intraday (EXEC-MULTI-TIMEFRAME) | `feature/multi-timeframe-pages` | The Screener and Backtest pages offer only the timeframes the principal's worker accepts and choose them within the plan's cap (F4) | `2333be61`, `2eda9171`, `e8357c52` | beta |
+| Fitur: Backtest dan Screener intraday (EXEC-MULTI-TIMEFRAME) | `feature/multi-timeframe-verification` | The real-data checks of F5: daily golden tests (Backtest, Screener) and the intraday look-ahead check on real bars | `ff92b2f5` | beta |
+| Fitur: panel dan jendela Institutional vs Retail (UD188) | `feature/ud188-ir` | Institutional vs Retail small panel and window per the approved HTML (revision 10) | `559ab366` | beta |
+| Fitur: zoom Broker inventory dan peta Foreign x Domestic (UD188) | `feature/ud188-invfd` | Broker inventory and Foreign x Domestic map: zoom, stretch, refresh; the map window fills its height; point and row linked | `18e2c109`, `7770386c`, `21f8a09f` | beta |
+| Fitur: kontras garis referensi seperti Block Money (UD188) | `feature/ud188-contrast` | Reference-line contrast as Alpha Block Money on the 28 Flow indicators | `722554c5` | beta |
+| Fitur: tarik sumbu dari tampilan awal di semua chart (UD188) | `feature/ud188-zoom-all` | Every chart's axis stretches from its first view (the module's default view on every page) | `559ab366`, `21f8a09f` | beta |
+| Fitur: Broker P&L dan Leaderboard, pil Chosen dan catatan broker tanpa transaksi (UD188) | `feature/ud188-bp-lb` | Chosen pill "XA +1" with the full list on hover; the picker without grey; a chosen broker without a trade or position named on the toolbar | `c895321e` | beta |
+| Fitur: tab workspace EDGE (EXEC-WORKSPACE-TABS) | `feature/workspace-tabs` | Workspace tabs in the EDGE shell (beta only): strip, new tab search, Terminal ticker per tab, kept pages | `a7088265` | beta |
 | Fitur: worker candle 15m IDX ke Redis (EXEC-IDX-REDIS-PILOT) | `feature/idx-redis-pilot` | IDX 15m Redis pilot worker: universe from IDX_Stock_Universe by Ticker, per-type rules from Security Type, index bars without volume kept; closed-bar marking, 5-day retention and --compare (choices A and X, 2026-12-10) | `96d03663`, `b211ad0d`, `2acc1c11`, `dcfb19ff` | branch |
 | Fitur: harga live IDX (EXEC-IDX-REDIS-PILOT) | `feature/idx-redis-worker-v2` | IDX Redis worker v2: 5m, 15m, 1h, 4h and D, scope from the data, the sites' read-only Redis user | `565395dd` | branch |
 | Fitur: harga live IDX (EXEC-IDX-REDIS-PILOT) | `feature/edge-live-stream` | edge-bff live price stream GET /api/v1/live/bars (lab on the beta) | `00024232` | branch |
 | Fitur: harga live IDX (EXEC-IDX-REDIS-PILOT) | `feature/terminal-live-candles` | Terminal: live candles from Redis (last candle, volume, price indicators, Statistics, compare lines; lab on the beta) | `d6a6d6b4` | branch |
 | Fitur: harga live IDX (EXEC-IDX-REDIS-PILOT) | `feature/idx-redis-daily-check` | IDX Redis daily check: the session's closed Redis bars against the database, differences to Telegram | `7adda574` | branch |
 
-## Menunggu uji ulang: 445 item
+## Menunggu uji ulang: 453 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -135,15 +141,21 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Image worker: modul yang dimuat ikut tersalin | EXEC-BROKER-PNL | 1 | 0 | 1 | 0 | 0 | 0 |
 | Leaderboard: lebar kolom tabel | EXEC-LEADERBOARD | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal: tinggi kotak | EXEC-TERMINAL-INV-UI | 1 | 0 | 1 | 0 | 0 | 0 |
-| Tes edge-bff yang tidak stabil (ERRORS M587) | EXEC-MU-ACCOUNTS | 1 | 0 | 0 | 1 | 0 | 0 |
-| Screener: catatan di atas tabel hasil | EXEC-MULTI-TIMEFRAME | 1 | 0 | 0 | 1 | 0 | 0 |
-| Backtest: pita out-of-sample di grafik Equity | EXEC-MULTI-TIMEFRAME | 1 | 0 | 0 | 1 | 0 | 0 |
-| Screener dan Backtest: kata 'session' pada kondisi intraday | EXEC-MULTI-TIMEFRAME | 1 | 0 | 0 | 1 | 0 | 0 |
-| Cek CHK1210 A1: panel kanan Institutional vs Retail | EXEC-INST-RETAIL | 6 | 0 | 0 | 6 | 0 | 0 |
-| Cek CHK1210 A2: pita STD FL34 dan kolom angka Flow | EXEC-INST-RETAIL | 8 | 0 | 0 | 8 | 0 | 0 |
-| Cek CHK1210 A3: FL57 Group Activity Bubbles (lab) | EXEC-INST-RETAIL | 8 | 0 | 0 | 8 | 0 | 0 |
-| Cek CHK1210 A4: garis referensi 28 indikator Flow | EXEC-FLOW-REFLINE | 8 | 0 | 0 | 8 | 0 | 0 |
-| Cek CHK1210 A5: regresi lintas sistem | EXEC-INST-RETAIL | 6 | 0 | 0 | 6 | 0 | 0 |
+| Tes edge-bff yang tidak stabil (ERRORS M587) | EXEC-MU-ACCOUNTS | 1 | 0 | 1 | 0 | 0 | 0 |
+| Screener: catatan di atas tabel hasil | EXEC-MULTI-TIMEFRAME | 1 | 0 | 1 | 0 | 0 | 0 |
+| Backtest: pita out-of-sample di grafik Equity | EXEC-MULTI-TIMEFRAME | 1 | 0 | 1 | 0 | 0 | 0 |
+| Screener dan Backtest: kata 'session' pada kondisi intraday | EXEC-MULTI-TIMEFRAME | 1 | 0 | 1 | 0 | 0 | 0 |
+| Cek CHK1210 A1: panel kanan Institutional vs Retail | EXEC-INST-RETAIL | 6 | 0 | 6 | 0 | 0 | 0 |
+| Cek CHK1210 A2: pita STD FL34 dan kolom angka Flow | EXEC-INST-RETAIL | 8 | 0 | 8 | 0 | 0 | 0 |
+| Cek CHK1210 A3: FL57 Group Activity Bubbles (lab) | EXEC-INST-RETAIL | 8 | 0 | 8 | 0 | 0 | 0 |
+| Cek CHK1210 A4: garis referensi 28 indikator Flow | EXEC-FLOW-REFLINE | 8 | 0 | 8 | 0 | 0 | 0 |
+| Cek CHK1210 A5: regresi lintas sistem | EXEC-INST-RETAIL | 6 | 0 | 6 | 0 | 0 | 0 |
+| Terminal: jendela Institutional vs Retail | EXEC-INST-RETAIL | 1 | 0 | 1 | 0 | 0 | 0 |
+| Broker P&L: panah hari besar | EXEC-UD188-PANELS | 1 | 0 | 1 | 0 | 0 | 0 |
+| Terminal: peta Foreign x Domestic dan inventory | EXEC-UD188-PANELS | 1 | 0 | 1 | 0 | 0 | 0 |
+| Broker P&L: Depth vs size | EXEC-UD188-PANELS | 1 | 0 | 1 | 0 | 0 | 0 |
+| Modul zoom bersama: semua halaman | EXEC-UD188-PANELS | 1 | 0 | 1 | 0 | 0 | 0 |
+| Fitur: tab workspace EDGE (EXEC-WORKSPACE-TABS) | EXEC-WORKSPACE-TABS | 3 | 0 | 3 | 0 | 0 | 0 |
 | Fitur: harga live IDX (EXEC-IDX-REDIS-PILOT) | EXEC-IDX-REDIS-PILOT | 3 | 0 | 0 | 3 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
@@ -877,86 +889,124 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M587` | The admin step-up test accepted a reused code when a 30-second TOTP step passed between the use and the reuse | `1df06cbb` | branch | M587 | 0 |
+| `errors/M587` | The admin step-up test accepted a reused code when a 30-second TOTP step passed between the use and the reuse | `1df06cbb` | beta | M587 | 0 |
 
 ### Screener: catatan di atas tabel hasil (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M629` | A note above the Screener's rows was drawn under the table on a wide screen | `2eda9171` | branch | M629 | 0 |
+| `errors/M629` | A note above the Screener's rows was drawn under the table on a wide screen | `2eda9171` | beta | M629 | 0 |
 
 ### Backtest: pita out-of-sample di grafik Equity (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M630` | The out-of-sample band of the equity chart is drawn as stripes on a run of fewer bars than the chart is wide | `c7817920` | branch | M630 | 0 |
+| `errors/M630` | The out-of-sample band of the equity chart is drawn as stripes on a run of fewer bars than the chart is wide | `c7817920` | beta | M630 | 0 |
 
 ### Screener dan Backtest: kata 'session' pada kondisi intraday (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M632` | A condition on an intraday timeframe still counted its window and an event's age in sessions on the Screener and Backtest pages | `5013b52c` | branch | M632 | 0 |
+| `errors/M632` | A condition on an intraday timeframe still counted its window and an event's age in sessions on the Screener and Backtest pages | `5013b52c` | beta | M632 | 0 |
 
 ### Cek CHK1210 A1: panel kanan Institutional vs Retail (6)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `check/CHK1210/CHK1210-A1-1` | window "Chart" period with the view after the last broker date: span() returns a > b (instRetail.ts:131), sub-title start after end, cards stale, axes "∞" (Math | `f4aba6e7` | branch | M634 | 0 |
-| `check/CHK1210/CHK1210-A1-2` | window at min width 640: svg W = max(420, body-360) no viewBox, squeezed by max-width:100%, cards cut, table overlaps (terminal.css .ir-win ~1922, instRetail.ts | `f4aba6e7` | branch | M634 | 0 |
-| `check/CHK1210/CHK1210-A1-3` | W/M charts: labels say days/sessions (Rolling days, 1D/5D cards, periods, legend FL34 20D, band "120 sessions") but windows are candles; M dates use the candle' | `f4aba6e7` | branch | M634 | 0 |
-| `check/CHK1210/CHK1210-A1-4` | headline = last non-null (09 Nov) while the axis right label = last visible candle (23 Nov); the section never says the headline date; left date before the firs | `f4aba6e7` | branch | M634 | 0 |
-| `check/CHK1210/CHK1210-A1-5` | keyboard focus lost after pressing a seg button (innerHTML redraw), window too; window broker rows tr[data-b] not focusable. | `f4aba6e7` | branch | M634 | 0 |
-| `check/CHK1210/CHK1210-A1-6` | 1-2 bars: duplicate date labels in window chart (:163); exactly 0 or "0.0%" worded/coloured by sign. | `f4aba6e7` | branch | M634 | 0 |
+| `check/CHK1210/CHK1210-A1-1` | window "Chart" period with the view after the last broker date: span() returns a > b (instRetail.ts:131), sub-title start after end, cards stale, axes "∞" (Math | `f4aba6e7` | beta | M634 | 0 |
+| `check/CHK1210/CHK1210-A1-2` | window at min width 640: svg W = max(420, body-360) no viewBox, squeezed by max-width:100%, cards cut, table overlaps (terminal.css .ir-win ~1922, instRetail.ts | `f4aba6e7` | beta | M634 | 0 |
+| `check/CHK1210/CHK1210-A1-3` | W/M charts: labels say days/sessions (Rolling days, 1D/5D cards, periods, legend FL34 20D, band "120 sessions") but windows are candles; M dates use the candle' | `f4aba6e7` | beta | M634 | 0 |
+| `check/CHK1210/CHK1210-A1-4` | headline = last non-null (09 Nov) while the axis right label = last visible candle (23 Nov); the section never says the headline date; left date before the firs | `f4aba6e7` | beta | M634 | 0 |
+| `check/CHK1210/CHK1210-A1-5` | keyboard focus lost after pressing a seg button (innerHTML redraw), window too; window broker rows tr[data-b] not focusable. | `f4aba6e7` | beta | M634 | 0 |
+| `check/CHK1210/CHK1210-A1-6` | 1-2 bars: duplicate date labels in window chart (:163); exactly 0 or "0.0%" worded/coloured by sign. | `f4aba6e7` | beta | M634 | 0 |
 
 ### Cek CHK1210 A2: pita STD FL34 dan kolom angka Flow (8)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `check/CHK1210/CHK1210-A2-1` | faded inside-band bars ignore the user's own colours (BAND_PALETTE fixed for indices 2,3; palColor takes user colours only for 0,1) | `f4aba6e7` | branch | M635 | 0 |
-| `check/CHK1210/CHK1210-A2-2` | Enter in a Flow dialog number field no longer applies/closes the dialog (handler matches type 'number'; Flow fields are now text) | `f4aba6e7` | branch | M635 | 0 |
-| `check/CHK1210/CHK1210-A2-3` | decimal comma / dotted thousands read silently as 10x-1000x: "1,5" -> 15, "100.000" -> 100; Number() leniency ("0x1F" 31, "1,,2" 12) | `f4aba6e7` | branch | M635 | 0 |
-| `check/CHK1210/CHK1210-A2-4` | text that is not a number ("1 000 000", "abc") replaced by the default with a misleading range note; empty -> default with no note; 0.1234567 shown as 0.123457 | `f4aba6e7` | branch | M635 | 0 |
-| `check/CHK1210/CHK1210-A2-5` | Style tab lists "+1 SD", "−1 SD", "Reference" in modes where they are hidden (ticking draws nothing) and a "Band" row (internal state, kind histogram) that draw | `f4aba6e7` | branch | M635 | 0 |
-| `check/CHK1210/CHK1210-A2-6` | A2-6 low-medium a11y: focus lost after toggling the Default switch with the keyboard (paint() clears the body) | `f4aba6e7` | branch | M635 | 0 |
-| `check/CHK1210/CHK1210-A2-7` | constant series reads as "outside the band" (float mean vs sd 0) | `f4aba6e7` | branch | M635 | 0 |
-| `check/CHK1210/CHK1210-A2-8` | legend Level text in the faded colour (low contrast); STD + Plot Line: no Level colour picker; with STD on, the reference-line contrast does nothing (band palet | `f4aba6e7` | branch | M635 | 0 |
+| `check/CHK1210/CHK1210-A2-1` | faded inside-band bars ignore the user's own colours (BAND_PALETTE fixed for indices 2,3; palColor takes user colours only for 0,1) | `f4aba6e7` | beta | M635 | 0 |
+| `check/CHK1210/CHK1210-A2-2` | Enter in a Flow dialog number field no longer applies/closes the dialog (handler matches type 'number'; Flow fields are now text) | `f4aba6e7` | beta | M635 | 0 |
+| `check/CHK1210/CHK1210-A2-3` | decimal comma / dotted thousands read silently as 10x-1000x: "1,5" -> 15, "100.000" -> 100; Number() leniency ("0x1F" 31, "1,,2" 12) | `f4aba6e7` | beta | M635 | 0 |
+| `check/CHK1210/CHK1210-A2-4` | text that is not a number ("1 000 000", "abc") replaced by the default with a misleading range note; empty -> default with no note; 0.1234567 shown as 0.123457 | `f4aba6e7` | beta | M635 | 0 |
+| `check/CHK1210/CHK1210-A2-5` | Style tab lists "+1 SD", "−1 SD", "Reference" in modes where they are hidden (ticking draws nothing) and a "Band" row (internal state, kind histogram) that draw | `f4aba6e7` | beta | M635 | 0 |
+| `check/CHK1210/CHK1210-A2-6` | A2-6 low-medium a11y: focus lost after toggling the Default switch with the keyboard (paint() clears the body) | `f4aba6e7` | beta | M635 | 0 |
+| `check/CHK1210/CHK1210-A2-7` | constant series reads as "outside the band" (float mean vs sd 0) | `f4aba6e7` | beta | M635 | 0 |
+| `check/CHK1210/CHK1210-A2-8` | legend Level text in the faded colour (low contrast); STD + Plot Line: no Level colour picker; with STD on, the reference-line contrast does nothing (band palet | `f4aba6e7` | beta | M635 | 0 |
 
 ### Cek CHK1210 A3: FL57 Group Activity Bubbles (lab) (8)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `check/CHK1210/CHK1210-A3-1` | Return mode legend shows FL57 net lots as % return (indicators.ts ~1328, overlay non-marker branch; bubble not excluded) | `f4aba6e7` | branch | M636 | 0 |
-| `check/CHK1210/CHK1210-A3-2` | legend value of a net-sell day coloured green (indicators.ts ~1320 colour chain lacks bubble branch). | `f4aba6e7` | branch | M636 | 0 |
-| `check/CHK1210/CHK1210-A3-3` | Relative percentile index float off-by-one: Math.floor((1 - topPct/100) * h.length) (lab/index.ts ~235); 147 X/N integer pairs differ; X=30/N=90 BBRI: 105 vs 98 | `f4aba6e7` | branch | M636 | 0 |
-| `check/CHK1210/CHK1210-A3-4` | default Relative N=120 draws nothing on W/M (99 weekly, 23 monthly candles); label "Past sessions" counts candles; no hint. | `f4aba6e7` | branch | M636 | 0 |
-| `check/CHK1210/CHK1210-A3-5` | intraday charts repeat the daily bubble on every candle of the session (1H 1,663 circles). | `f4aba6e7` | branch | M636 | 0 |
-| `check/CHK1210/CHK1210-A3-6` | Style tab offers a width the bubble ignores; only one colour (sell colour color2 not editable). | `f4aba6e7` | branch | M636 | 0 |
-| `check/CHK1210/CHK1210-A3-7` | one candle without broker rows blanks Relative for the next N sessions (run reset); reproduced with a synthetic one-day gap only. | `f4aba6e7` | branch | M636 | 0 |
-| `check/CHK1210/CHK1210-A3-9` | "Show when" select wider, truncated on phone. | `f4aba6e7` | branch | M636 | 0 |
+| `check/CHK1210/CHK1210-A3-1` | Return mode legend shows FL57 net lots as % return (indicators.ts ~1328, overlay non-marker branch; bubble not excluded) | `f4aba6e7` | beta | M636 | 0 |
+| `check/CHK1210/CHK1210-A3-2` | legend value of a net-sell day coloured green (indicators.ts ~1320 colour chain lacks bubble branch). | `f4aba6e7` | beta | M636 | 0 |
+| `check/CHK1210/CHK1210-A3-3` | Relative percentile index float off-by-one: Math.floor((1 - topPct/100) * h.length) (lab/index.ts ~235); 147 X/N integer pairs differ; X=30/N=90 BBRI: 105 vs 98 | `f4aba6e7` | beta | M636 | 0 |
+| `check/CHK1210/CHK1210-A3-4` | default Relative N=120 draws nothing on W/M (99 weekly, 23 monthly candles); label "Past sessions" counts candles; no hint. | `f4aba6e7` | beta | M636 | 0 |
+| `check/CHK1210/CHK1210-A3-5` | intraday charts repeat the daily bubble on every candle of the session (1H 1,663 circles). | `f4aba6e7` | beta | M636 | 0 |
+| `check/CHK1210/CHK1210-A3-6` | Style tab offers a width the bubble ignores; only one colour (sell colour color2 not editable). | `f4aba6e7` | beta | M636 | 0 |
+| `check/CHK1210/CHK1210-A3-7` | one candle without broker rows blanks Relative for the next N sessions (run reset); reproduced with a synthetic one-day gap only. | `f4aba6e7` | beta | M636 | 0 |
+| `check/CHK1210/CHK1210-A3-9` | "Show when" select wider, truncated on phone. | `f4aba6e7` | beta | M636 | 0 |
 
 ### Cek CHK1210 A4: garis referensi 28 indikator Flow (8)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `check/CHK1210/CHK1210-A4-1` | FL34 with Display = STD band: "Contrast colour above the line" is on but does nothing.** - Code: `flowIndicators.ts:505`, `if (contrast && !x.paletteFrom)` | `f4aba6e7` | branch | M637 | 0 |
-| `check/CHK1210/CHK1210-A4-2` | the reference line's legend and Style-tab label go stale after a live edit.** - Code: `flowIndicators.ts:509` builds the label (`word`) | `f4aba6e7` | branch | M637 | 0 |
-| `check/CHK1210/CHK1210-A4-3` | the Style-tab swatches of Bar Y are mislabelled when the contrast is off.** - Code: `indicators.ts:1689` falls back to "Positive/Negative" unless `paletteLabels | `f4aba6e7` | branch | M637 | 0 |
-| `check/CHK1210/CHK1210-A4-5` | a saved FL14 layout with `avg:true` loads without error but loses its 10-day average line.** - Result of `t11.mjs`: no errors, params get `ref=off, ref_avg=10` | `f4aba6e7` | branch | M637 | 0 |
-| `check/CHK1210/CHK1210-A4-7` | the reference line can have the same colour as the indicator's own Change line.** - Code: `indicators.ts:162` only avoids the colours of its own series | `f4aba6e7` | branch | M637 | 0 |
-| `check/CHK1210/CHK1210-A4-8` | `percentileOfLast` (`refLine.ts:23`) sorts a fresh slice for every candle.** - I measured 196 ms for 6000 candles with n=250, and 2.46 s for 60000 candles | `f4aba6e7` | branch | M637 | 0 |
-| `check/CHK1210/CHK1210-A4-9` | only the maths is tested** (`ref_line.test.ts`, 3 tests) | `f4aba6e7` | branch | M637 | 0 |
-| `check/CHK1210/CHK1210-A4-10` | `verification/terminal_api/flow_indicators/FORMULAS.md:127` still lists FL14 outputs "asym, avg" and the `avg` option.** `INDICATORS_HANDOFF.md:397` and `:410` | `f4aba6e7` | branch | M637 | 0 |
+| `check/CHK1210/CHK1210-A4-1` | FL34 with Display = STD band: "Contrast colour above the line" is on but does nothing.** - Code: `flowIndicators.ts:505`, `if (contrast && !x.paletteFrom)` | `f4aba6e7` | beta | M637 | 0 |
+| `check/CHK1210/CHK1210-A4-2` | the reference line's legend and Style-tab label go stale after a live edit.** - Code: `flowIndicators.ts:509` builds the label (`word`) | `f4aba6e7` | beta | M637 | 0 |
+| `check/CHK1210/CHK1210-A4-3` | the Style-tab swatches of Bar Y are mislabelled when the contrast is off.** - Code: `indicators.ts:1689` falls back to "Positive/Negative" unless `paletteLabels | `f4aba6e7` | beta | M637 | 0 |
+| `check/CHK1210/CHK1210-A4-5` | a saved FL14 layout with `avg:true` loads without error but loses its 10-day average line.** - Result of `t11.mjs`: no errors, params get `ref=off, ref_avg=10` | `f4aba6e7` | beta | M637 | 0 |
+| `check/CHK1210/CHK1210-A4-7` | the reference line can have the same colour as the indicator's own Change line.** - Code: `indicators.ts:162` only avoids the colours of its own series | `f4aba6e7` | beta | M637 | 0 |
+| `check/CHK1210/CHK1210-A4-8` | `percentileOfLast` (`refLine.ts:23`) sorts a fresh slice for every candle.** - I measured 196 ms for 6000 candles with n=250, and 2.46 s for 60000 candles | `f4aba6e7` | beta | M637 | 0 |
+| `check/CHK1210/CHK1210-A4-9` | only the maths is tested** (`ref_line.test.ts`, 3 tests) | `f4aba6e7` | beta | M637 | 0 |
+| `check/CHK1210/CHK1210-A4-10` | `verification/terminal_api/flow_indicators/FORMULAS.md:127` still lists FL14 outputs "asym, avg" and the `avg` option.** `INDICATORS_HANDOFF.md:397` and `:410` | `f4aba6e7` | beta | M637 | 0 |
 
 ### Cek CHK1210 A5: regresi lintas sistem (6)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `check/CHK1210/CHK1210-A5-1` | the Backtest tripwire fails on the follow-up commit.** - Repro: in a clone at f4aba6e with `refs/remotes/origin/main` set to ddce4204, run `node --experimental- | `b93727a9` | branch | M638 | 0 |
-| `check/CHK1210/CHK1210-A5-2` | a saved FL14 with the old `avg:true` switch loses its 10-day line with no migration.** - Repro: layout `[{def:'FL14',params:{avg:true}}]` in the HEAD build with | `f4aba6e7` | branch | M638 | 0 |
-| `check/CHK1210/CHK1210-A5-3` | stale references to FL14 `avg`.** - `apps/edge-bff/terminal/src/app/flowIndicators.ts:99`, `indicators.ts:424` and `indicators.ts:782` still cite "FL14 avg" as | `9b4018f6` | branch | M638 | 0 |
-| `check/CHK1210/CHK1210-A5-4` | `backtest_release_record.json` is thin on UD172.** - It names FL57 and FL34 under EXEC-FLOW-REFLINE and the user's UD173 words only; the UD172 decisions that cr | `b93727a9` | branch | M638 | 0 |
-| `check/CHK1210/CHK1210-A5-5` | no look-check or performance guard for the new surfaces.** - AGENTS "EDGE page performance" and PAGE_PERFORMANCE §3 ask for timing and node-identity guards | `9b4018f6` | branch | M638 | 0 |
-| `check/CHK1210/CHK1210-A5-6` | the Style tab lists a "Reference" row when Reference line is Off.** - On FL07 and FL14 with `ref` off, the Style tab shows "Reference 1px 2px 3px 4px", although | `f4aba6e7` | branch | M638 | 0 |
+| `check/CHK1210/CHK1210-A5-1` | the Backtest tripwire fails on the follow-up commit.** - Repro: in a clone at f4aba6e with `refs/remotes/origin/main` set to ddce4204, run `node --experimental- | `b93727a9` | beta | M638 | 0 |
+| `check/CHK1210/CHK1210-A5-2` | a saved FL14 with the old `avg:true` switch loses its 10-day line with no migration.** - Repro: layout `[{def:'FL14',params:{avg:true}}]` in the HEAD build with | `f4aba6e7` | beta | M638 | 0 |
+| `check/CHK1210/CHK1210-A5-3` | stale references to FL14 `avg`.** - `apps/edge-bff/terminal/src/app/flowIndicators.ts:99`, `indicators.ts:424` and `indicators.ts:782` still cite "FL14 avg" as | `9b4018f6` | beta | M638 | 0 |
+| `check/CHK1210/CHK1210-A5-4` | `backtest_release_record.json` is thin on UD172.** - It names FL57 and FL34 under EXEC-FLOW-REFLINE and the user's UD173 words only; the UD172 decisions that cr | `b93727a9` | beta | M638 | 0 |
+| `check/CHK1210/CHK1210-A5-5` | no look-check or performance guard for the new surfaces.** - AGENTS "EDGE page performance" and PAGE_PERFORMANCE §3 ask for timing and node-identity guards | `9b4018f6` | beta | M638 | 0 |
+| `check/CHK1210/CHK1210-A5-6` | the Style tab lists a "Reference" row when Reference line is Off.** - On FL07 and FL14 with `ref` off, the Style tab shows "Reference 1px 2px 3px 4px", although | `f4aba6e7` | beta | M638 | 0 |
+
+### Terminal: jendela Institutional vs Retail (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M640` | Institutional vs Retail window: resized smaller, its tables are drawn outside the window | `559ab366` | beta | M640 | 0 |
+
+### Broker P&L: panah hari besar (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M641` | Big-day arrows never showed for a broker clicked, nor for a group that nets out | `c895321e` | beta | M641 | 0 |
+
+### Terminal: peta Foreign x Domestic dan inventory (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M642` | UD188 build defects: map window lost Reset zoom on repaint and kept its first size on resize; refresh icon over a quadrant name; "now" on the points; inventory icon at first; unequal gaps | `7770386c`, `21f8a09f` | beta | M642 | 0 |
+
+### Broker P&L: Depth vs size (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M643` | The small Depth vs size card labelled its faint dots (asked for the window only) | `c895321e` | beta | M643 | 0 |
+
+### Modul zoom bersama: semua halaman (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M644` | The first view apart from the stretch limits was on the Terminal's panels only; other pages' axes could not widen from the first view; wider axes snapped back or kept fixed labels; an axis click could pick a dot | `21f8a09f` | beta | M644 | 0 |
+
+### Fitur: tab workspace EDGE (EXEC-WORKSPACE-TABS) (3)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M645` | With the tabs, a page opened by a plan raise stayed empty; a press again on a locked tab read nothing | `a7088265` | beta | M645 | 0 |
+| `errors/M646` | The issuer logo list downloaded again although its content did not change | `a7088265` | beta | M646 | 0 |
+| `errors/M647` | With the tabs: a Terminal tab without a ticker kept the Backtest page, a sign-in lost the address query, a new tab read tickers unasked | `a7088265` | beta | M647 | 0 |
 
 ### Fitur: harga live IDX (EXEC-IDX-REDIS-PILOT) (3)
 
@@ -970,7 +1020,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 445 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 453 |
 | `fixed` | diuji ulang agen lain: beres | 196 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 8 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -978,9 +1028,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 105 |
 | `accepted` | diterima user apa adanya | 5 |
 | `obsolete` | tidak berlaku lagi | 5 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 38 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 44 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 4 |
-| **Total** | | **806** |
+| **Total** | | **820** |
 
 Dari 105 baris `open`, 40 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

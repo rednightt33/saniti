@@ -1,0 +1,171 @@
+# EDGE chart interactions: the standard
+
+The user, 2026-12-10 (EXEC-UD188-PANELS): "1A 2A 3A -> buat dokumen standard I think bahwa setiap chart yang applicable harus
+ada feature ini, nanti dibuat sekaligus eksekusi perbaikan ini", then "Oke, bangun di branch. Untuk dokumen, kamu buat aja
+standar interaksi chart dan standar UI table dan tata letak. Ensure dokumen ini ketika nanti kita deploy, di-push ke main,
+hal ini harus juga dibaca oleh agent ketika dia melakukan desain." It collects what the user asked for chart by chart
+(the Institutional vs Retail panel and window, the Broker inventory, the Foreign × Domestic map, Broker P&L's Depth vs
+size) into one rule set, so a new chart is built with it and an old one is measured against it.
+
+Every agent reads this file, with `UI_TABLES_LAYOUT.md`, before it designs or changes a chart, a panel, a window or an
+HTML mockup of EDGE (`AGENTS.md`, Mandatory workflow; `.claude/skills/edge-design-system/SKILL.md` rule 15). The design
+system's `reference/charts.md` gives the look of a chart (colours, lines, ticks, formats); this file gives how it
+answers the pointer. A rule is checked by a browser step that measures the page, never by eye.
+
+## 1. What the viewer can do on a chart
+
+- Point at it: two dashed lines cross at the pointer and the axes show the values there in dark chips.
+- Scroll on it: it zooms where the pointer is. Drag it: it moves. Drag an axis: that axis stretches or narrows, in
+  both directions, from the first view too. Double-click an axis: that axis goes back. The reset control: everything
+  goes back.
+- Click a point or a day: it stays marked, with its values on the axes, and the table that lists it shows it.
+- A chart of two panes reads as one: one line through both, one mark on the clicked day, no gap between them.
+
+## 2. The rules
+
+The shared module is `apps/edge-bff/shared/chart-zoom.ts`: `dateZoom` (a chart over dates, its value axes on the left
+and optionally the right), `scatterZoom` (two value axes), `axHover` (the crosshair and its chips), `dateView` and
+`scatterView` (the view kept per chart while its data stays the same), `zoomSync` (the reset control follows a drawing made
+outside a gesture). A chart that can zoom uses it; it does not write its own gestures.
+
+**C1. Hover: crosshair and axis chips.** Inside the plot, two dashed 1 px lines (`3 3`, `--text-3`) cross at the pointer.
+Each axis shows the value under the pointer in a 16 px dark chip (`axHover`): the Y chip's text ends on the y labels'
+right edge, the X chip sits on the x labels' row, held inside the plot at its ends; a tick label under a chip hides while
+the chip is there. On a point (within 12 px), the lines and chips read that point's values. When the pointer leaves the
+plot nothing stays drawn. A tooltip (`.ctip` or the page's own) is optional; where it shows signed figures they are
+green (up) or red (down). The Terminal's right-panel map has no tooltip on its points (EXEC-RP-LOOK R7): the chips read
+them.
+
+**C2. Zoom.** The wheel inside the plot zooms at the pointer: a date chart its dates only, a scatter both axes; the page
+does not scroll under it, and the wheel outside the plot (over the card's title) scrolls the page. Shift + wheel moves
+along the dates of a date chart and keeps the span. The narrowest view is 3 % of the default view's span (a date chart
+also its `min`, the Terminal 4 sessions). Zooming out, a date chart's wheel stops at the dates of its data (a Terminal
+panel may so show more dates than the main chart; the refresh icon brings it back); a scatter's wheel stops at its default
+view, or at what is shown when an axis was stretched wider by a drag.
+
+**C3. Pan.** A drag inside a zoomed or stretched plot moves it; a drag never counts as a click (the release selects
+nothing). At the default view a drag in the plot does nothing (no selection either).
+
+**C4. Axis stretch, from the first view.** A drag down a value axis widens it, a drag up narrows it (a drag left on a
+scatter's x axis widens it), from the default view as from any other: the default view is not the end of an axis. A
+value axis may stretch three of the default's spans beyond it in either direction (`STRETCH = 3`, `widen`); the dates of a
+date chart never go past the data. A chart passes `home` when its default view is not its full window (the Terminal's
+panels: the main chart's dates); without one the full window is the default and the module adds the room (UD188, the
+user: "Kemana fitur ini?" when a drag did nothing at the first view).
+
+**C5. Getting back.** A double-click on an axis gives that axis its default back. The reset control gives every axis its
+default back and hides at the default view. It is the module's: the text button "Reset zoom" on the pages' cards and
+windows, the refresh icon (↻) in the Terminal's right panel (there "back to the main chart's view"). It sits at the plot's
+top right corner, 4 px in, or, where that corner holds a label (a quadrant's name), in the band above the plot with its
+right edge on the plot's (`resetAbove`); it never covers a label or a figure. A repaint redraws only the chart's drawing:
+the host keeps the module's control (ERRORS M642: a box wiped on every repaint lost "Reset zoom" for good). A click on
+an axis belongs to the axis: it never reaches the chart's own click (the module stops it).
+
+**C6. Selection, marked and linked.** A click on a point (or a day) selects it; the selection stays marked while the
+pointer is away: a point with the crosshair and both axis chips at its values (Broker P&L's depth window, the Foreign ×
+Domestic window), a day with a dotted line on a light yellow band (`rgba(250,204,21,.3)`) through every pane. Where a
+table lists what the chart draws, the two are linked both ways (`UI_TABLES_LAYOUT.md` T6): a row clicked marks its item;
+an item clicked selects its row and brings it into view; a row under the pointer marks its item lightly. A clicked day
+drives what the chart's side shows (its brokers, with "Back to the period").
+
+**C7. Panes.** The panes of one chart share their dates (a zoom or a move of one moves all), touch with no gap or divider
+between them, and share one hover line drawn the full height of every pane with no break; the clicked day's mark runs
+through all of them. Each pane has its own value axis and chips; the X chip sits on the date axis (the bottom pane).
+
+**C8. A panel that follows another chart.** A small panel beside the main chart (the Terminal's right panel) shows the
+main chart's dates while it is not zoomed, and follows when the main chart moves. Zoomed or stretched, it keeps its own
+view with a one-line note, until the refresh icon (or a double-click on its axes) gives it back. A panel's chart ends at
+its data's last date and says so ("Broker data to 09 Nov 2026 · the chart shows prices to 23 Nov 2026"). The first
+drawing is the following state: no refresh icon, no zoom note.
+
+**C9. Axes.** A value axis is drawn as a line with tick labels and light grid lines at nice steps (1, 2, 2.5, 5 × 10ⁿ);
+at the default view a chart keeps its own step and labels, zoomed or stretched it takes the window's (`winTicks`;
+`atAxis` tells the default view exactly). Axis titles say the unit. A tick label never sits under another label.
+
+**C10. Labels on the plot.** A label of a point (a ticker, a date, "now") takes the first of several places around its
+point that covers no other point, no label placed before it and no fixed name (a quadrant's), inside the plot; one that
+fits nowhere is left out and counted in the chart's note. A request for labels on one surface (a window) is gated to that
+surface (ERRORS M643).
+
+**C11. Controls are not drawn again by a view change.** A zoom, a move, a hover or a selection redraws the chart's
+drawing only; the panel's controls, its table and the page stay (`PAGE_PERFORMANCE.md` rule 3). A layer that depends
+on the selection is drawn from the same series as the rest of the chart (ERRORS M641: the big-day arrows stayed the whole
+group's while the lots pane followed the broker clicked).
+
+**C12. Touch and keyboard.** A tap in the plot shows the crosshair there (and keeps it); the page keeps its scroll. A chart
+that offers arrow keys (Sector's Breadth) moves and zooms by them as by the gestures.
+
+**C13. Size.** A chart draws at its box's size and draws again when the box changes (a window resized, a panel
+opened); a chart drawn before its box took its size is drawn again (`UI_TABLES_LAYOUT.md` L3).
+
+## 3. How a chart uses the module
+
+```ts
+import { axHover, dateView, dateZoom, zoomSync, type DWin } from '../../shared/chart-zoom.ts';
+const F: DWin = { x0: 0, x1: n - 1, y0, y1 };                 // the full window (the default view unless `home` says)
+const z = dateView('my-chart', dataKey, F);                    // kept while dataKey stays
+const paint = () => { host.querySelector(':scope > svg')?.remove(); /* draw for z, then */ ax = axHover(svg, [L, R]) };
+dateZoom(host, { view: () => ({ z, F }), svg: () => svg, plot: () => ({ L, R, T, B }), paint, hover, leave, reset: 'Reset zoom' });
+zoomSync(host);                                                // after a drawing outside a gesture
+```
+- Tick labels carry `data-ax="yl"`, `"yr"` or `"x"` (the chips hide the ones they cover).
+- The default view other than the full window: `home` (date charts: a function; scatters: a window), with `F` then the
+  limits (three spans beyond the default, as the Terminal's panels).
+- A corner label: `resetAbove: true`.
+- A chart's own "default" rule (`atDefault`/`toDefault`, Sector's Breadth) tells the default view exactly, not "at least as
+  wide as the data" (an axis stretched wider is not the default).
+
+## 4. Checks
+
+A new or changed chart adds browser steps to its page's look check for C1-C5 at least (the model: Sector's
+`apps/edge-bff/sector/tests/look/zoom_hover.mjs` A1-A10, run on seven charts in light and dark), and C6-C8 where they apply
+(`verification/terminal_api/terminal_look/look_check11.mjs`, the UD188 block; Broker P&L `tests/look/check.mjs` DS1,
+DS2, ZA1; Leaderboard ZA1). The module's arithmetic has unit tests (`apps/edge-bff/sector/tests/chart-zoom.test.ts`).
+A failure is fixed or reported to the user, never skipped.
+
+## 5. Where it holds (2026-12-10)
+
+"Module" = the chart binds `dateZoom` or `scatterZoom`, so C2-C5 hold by the module (C4 for every one of them since
+UD188, `home` or not). LW = lightweight-charts, whose own gestures and axis labels serve (C2-C5 partly; no `axHover`
+chips). "—" = the chart has no such interaction.
+
+| Page · chart | Zoom, pan, stretch, reset (C2-C5) | Hover chips (C1) | Selection marked and linked (C6) | Panes (C7) |
+|---|---|---|---|---|
+| Terminal · main price chart, Flow Timeline, asset Flow Timelines | LW; no reset control (the timeframe pressed again) | LW labels | — | separate charts with a synced crosshair; the Flow header breaks the line |
+| Terminal · Institutional vs Retail panel | module, `home` (follows the main chart), ↻ | yes, tooltip | — | — |
+| Terminal · Institutional vs Retail window | module, `home`, per pane | yes; X chip on the bottom pane | clicked day: band + dotted line through both panes, brokers of the day; a broker row does not mark the chart | yes |
+| Terminal · Broker inventory panel | module, `home`, ↻ | yes | — | — |
+| Terminal · Broker inventory window | — | line only, no chips | — | — |
+| Terminal · Foreign × Domestic map panel | module, `home`, ↻ above the map | yes, no tooltip (R7) | — | — |
+| Terminal · Foreign × Domestic window | module, `home`, Reset above the map | yes | point ↔ row both ways | — |
+| Terminal · Stats (drawdown, volatility, relative performance, distributions) | — | line and tooltip, no chips | — | — |
+| Broker P&L · Depth vs size card | module, Ctrl box | yes, tooltip | dot ↔ row marked; no scroll to the row | — |
+| Broker P&L · Depth vs size window | module, Ctrl box | yes | row → crosshair and chips kept; dot → row scrolled into view | — |
+| Broker P&L · Who holds the inventory (card, window) | module | yes | layer ↔ list row | — |
+| Broker P&L · Close and avg cost, stock window | LW, own Reset | LW labels | cost line ↔ row; a picked bar marked in the lots pane only | LW panes; the picked day not marked on the price pane |
+| Leaderboard · scatters (card, window) | module, Ctrl box | yes | dot ↔ row marked; no scroll | — |
+| Leaderboard · per-session charts (card, windows) | module | yes | — (p1/b1 tables not linked) | — |
+| Leaderboard · rank chart, treemap, sector bars | — | line / tooltip | click picks | — |
+| Sector · Cumulative return, · stocks, pair ratio, Breadth vs price | module | yes | row → line or marker; no chart click | — |
+| Sector · Momentum, Rotation map, stock momentum quadrant | module | yes | dot ↔ row marked; no scroll | — |
+| Sector · Rotation timeline, IHSG strip, Rank change | — | tooltip | click picks | — |
+| Overview · % Above EMA | module | yes | — | — |
+| Overview · IHSG, Sector Performance | — | line and tooltip, no chips | — | — |
+| Radar · stocks found per day | — | native title | bar picks a day (keys too) | — |
+| Screener · preview candles | LW with scroll and scale off | LW | — | — |
+| Backtest · price and signal lanes, equity and drawdown | LW, zoom buttons | LW | trade row → marker | LW panes |
+| Backtest · result SVG charts | — | tooltip | — | — |
+
+The inventory of 2026-12-10 (the code read chart by chart) found these gaps against the rules; each is open until its
+page is changed next or the user asks for it (EXEC.md EXEC-UD188-PANELS, carried open parts): no zoom or chips on the
+Terminal's Stats charts, the Broker inventory window, Overview's IHSG and Sector Performance, the Leaderboard's rank chart;
+the lightweight-charts charts use their own axis labels, not the chips; a chart click that marks its row without
+scrolling it into view (Broker P&L card, Leaderboard, Sector scatters); no selection mark on Sector's date charts and the
+Terminal's inventory panel; the Institutional vs Retail window's broker rows do not mark the chart; the Broker P&L stock
+window marks a picked day in its lots pane only; the Terminal main chart and its Flow Timeline are two charts, so their
+shared line breaks at the Flow header.
+
+## 6. Changing this standard
+
+A rule changes with the user's approval, recorded in `EXEC.md` with the user's words; the module, the checks and the
+table of section 5 change in the same commit.

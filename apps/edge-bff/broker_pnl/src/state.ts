@@ -221,7 +221,8 @@ const crit_ = (id: string) => (id === 'all' ? null : S.criteria.find(c => c.id =
 export const criterion = crit_;
 
 /* ---- the result of the filters ---- */
-export interface Res { rows: M.Row[]; all: Map<string, M.Row>; mode: 'uw' | 'pf'; per: PerInfo | null; waiting: string | null; failed: PnlError | null; daily: 'ok' | 'wait' | 'failed' }
+/** `absent`: the broker-sides chosen without a trade or a position in the period (UD188, M.absentSides) */
+export interface Res { rows: M.Row[]; all: Map<string, M.Row>; mode: 'uw' | 'pf'; per: PerInfo | null; waiting: string | null; failed: PnlError | null; daily: 'ok' | 'wait' | 'failed'; absent: string[] }
 /** the results kept: the page's and an open window's own filters (the user 2026-12-06: a window does not change the page)
     are both drawn on a data arrival, so one kept result would be computed again each time */
 const memo = new Map<string, Res>();
@@ -229,11 +230,11 @@ export function result(F: M.Filters = S.F): Res {
   const key = `${S.version}|${JSON.stringify(F)}`;
   const hit = memo.get(key); if (hit) return hit;
   const per = period(F), mode = M.modeOf(F), u = S.u as M.Universe;
-  let all = new Map<string, M.Row>(), waiting: string | null = null, failed: PnlError | null = null, dailyState: Res['daily'] = 'ok';
+  let all = new Map<string, M.Row>(), waiting: string | null = null, failed: PnlError | null = null, dailyState: Res['daily'] = 'ok', absent: string[] = [];
   if (per && u) {
     if (!per.preset) {
       const ck = `${per.from}|${per.to}`, c = S.canCustom ? load(S.custom, ck, () => S.api.custom(per.from, per.to)) : null;
-      if (c?.v) all = M.customRows(c.v, u, F); else if (c?.err) failed = c.err; else waiting = W.cus.loading;
+      if (c?.v) { all = M.customRows(c.v, u, F); if (F.brk.length) absent = M.absentSides(F, M.activeSides(c.v)) } else if (c?.err) failed = c.err; else waiting = W.cus.loading;
     } else {
       const st = file<StocksFile>(fileKey('stocks', per.key));
       if (st.err) failed = st.err;
@@ -248,6 +249,7 @@ export function result(F: M.Filters = S.F): Res {
           const ag = aggregate({ period: per.key, investor: F.typ, show: F.st, brokers: [...F.brk].sort(), behaviour: F.beh });
           dailyState = ag.v ? 'ok' : ag.err ? 'failed' : 'wait';
           all = M.sideRows(sd.v, base, ag.v ?? null, u, F);
+          if (F.brk.length) absent = M.absentSides(F, M.activeSides(sd.v));
         }
       }
     }
@@ -255,7 +257,7 @@ export function result(F: M.Filters = S.F): Res {
   // the Universe filter (sector, industry, index) is a test of the stock: local, no request (the user 2026-12-06)
   const c = M.accApplied(F, S.criteria, S.figures);   // UD152: none while the group is every broker-side
   const rows = [...all.values()].filter(r => M.shown(r, F, c) && M.uniPass(r, F.uni, u ?? { member: new Map() }));
-  const res: Res = { rows, all, mode, per, waiting, failed, daily: dailyState };
+  const res: Res = { rows, all, mode, per, waiting, failed, daily: dailyState, absent };
   // a result still waiting is not kept: what it waits for (a pending aggregate) can be dropped by a newer ask, and a kept
   // result would not ask again (look check F3: three quick Behaviour changes asked the aggregate twice)
   if (!waiting && dailyState !== 'wait') { if (memo.size >= 4) memo.delete(memo.keys().next().value as string); memo.set(key, res) }

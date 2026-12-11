@@ -72,3 +72,18 @@ describe('the live API\'s logo list (api/live.ts)', () => {
     expect(JSON.parse(kept[LOGO_KEY]).map).toEqual({ BBCA:'b'.repeat(12) });
   });
 });
+
+describe('the shared logo list read by its content (shared/reference-file.ts, WORKSPACE-TABS 2026-12-10)', () => {
+  it('reads the announced bytes, checks them, and refuses other bytes (monograms)', async () => {
+    const { readIssuerLogos } = await import('../../../shared/issuer-logos.ts');
+    const { sha256Hex } = await import('../../../shared/reference-file.ts');
+    const doc = { ticker:['BBCA', 'GOTO'], sha256:['a'.repeat(64), ''] };
+    const bytes = new Uint8Array(await new Response(new Blob([JSON.stringify(doc)]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
+    const sha = await sha256Hex(bytes), urls: string[] = [];
+    vi.stubGlobal('localStorage', { getItem:() => null, setItem:() => undefined });
+    vi.stubGlobal('fetch', async (u: string) => { urls.push(u); return new Response(bytes) });
+    expect(await readIssuerLogos(async () => ({ url:'https://b.example/ref/logos?sig=1', sha256:sha, bytes:bytes.byteLength }))).toEqual({ BBCA:'a'.repeat(12) });
+    expect(urls).toEqual(['https://b.example/ref/logos?sig=1']);           // vitest has no IndexedDB: no cache, one download
+    await expect(readIssuerLogos(async () => ({ url:'u', sha256:'b'.repeat(64), bytes:bytes.byteLength }))).rejects.toThrow(/not the announced/);
+  });
+});

@@ -176,6 +176,15 @@ window.EdgeLabels = {
   // EXEC-OVERVIEW QA (user 2026-11-15: "1B"): on a phone (the left menu is hidden at 720 px or less) a menu button in the
   // EDGE bar lists the same pages
   shell: { pagesMenu:"Pages", openPages:"Open the pages menu", closePages:"Close the pages menu" },
+  // WORKSPACE-TABS (PLAN.md; the user 2026-12-10, mockup option 1): the tabs over the pages (shared/workspace-tabs.ts);
+  // {n} a count, {name} a tab's page (and ticker)
+  workspace: { strip:"Open pages", add:"New tab (Alt+T)", newTab:"New tab", close:"Close {name}", pinned:"pinned",
+    menuDuplicate:"Duplicate", menuPin:"Pin", menuUnpin:"Unpin", menuRefresh:"Refresh", menuClose:"Close",
+    tabsCount:"{n} tabs", duplicated:"Duplicated", refreshed:"Refreshed", full:"{n} tabs are open. Close one to open another.",
+    heading:"Open in this tab", placeholder:"Type a ticker or a page: BBCA, radar, backtest", searchLabel:"Ticker or page",
+    pagesHeading:"Pages", recentHeading:"Recently opened", recentNone:"Pages you open show here.",
+    recentOpen:"Open {name} in this tab", noResults:"No ticker or page matches.", noTickers:"No page matches.",
+    ago:{ now:"just now", min:"{n} min ago", hour:"{n} h ago", day:"{n} d ago" } },
   // EXEC-TERMINAL-IND-EDIT (user 2026-11-05: "apapun tabnya selalu tulisannya Edge, Sign In, and Monitor. Boleh diganti
   // misalkan Edge, - terminal, backtest, screener"): the browser tab's title on each page
   pages: { loading:"EDGE", signIn:"EDGE — Sign In", monitor:"EDGE — Monitor", terminal:"EDGE — Terminal",

@@ -98,7 +98,7 @@ def error_code(r):
 
 def test_switch_off_every_new_route_answers_404_and_config_says_so(settings, store):
     with TestClient(create_app(settings, store, FakeOrc())) as c:
-        assert c.get('/api/v1/auth/config').json() == {'multiuser': False}
+        assert c.get('/api/v1/auth/config').json() == {'multiuser': False, 'workspace_tabs': True}
         for method, path in NEW_ROUTES:
             assert c.request(method, path, headers=ORIGIN, json={}).status_code == 404, path
         h = login(c)
@@ -120,6 +120,8 @@ def test_config_with_the_switch_on(app):
     # and the footer's Privacy and Terms addresses, none until their texts exist (EXEC option A, 2026-11-20)
     assert app.get('/api/v1/auth/config').json() == {'multiuser': True, 'registration': True, 'prelaunch': False,
                                                      'guests': False, 'upgrade_contact': None, 'hidden_tabs': [],
+                                                     # WORKSPACE-TABS: the tabs show on the beta (its site here)
+                                                     'workspace_tabs': True,
                                                      'legal': {'privacy': None, 'terms': None}}
 
 

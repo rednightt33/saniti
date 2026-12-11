@@ -47,8 +47,14 @@ from . import email_texts, hooks, mfa, passwords, releases
 from .accounts import ACCOUNT_SESSIONS, EMAIL, EMAIL_MAX, RESERVED_USERNAMES, USERNAME, AccountStore, new_owner_key
 from .errors import Refusal
 from .mailer import OutboxStore, enqueue
-from .config import LIVE
+from .config import BETA, LIVE
 from .principal import BETA_ONLY_PAGES, Principal
+
+# WORKSPACE-TABS (PLAN.md; the user 2026-12-10: "bangun dulu di branch", the plan's "Beta dulu; live hanya atas
+# permintaan user"): the sites whose shell shows the workspace tabs (auth/config workspace_tabs, read by
+# static/edge-app.js). The live site moves whole commits (LIVE_PROMOTION.md), so the tabs stay off there until the user
+# asks for them: then LIVE joins this set in its own commit.
+WORKSPACE_TABS_SITES = frozenset({BETA})
 from .security import (DEVICE_COOKIE, DEVICE_SECONDS, REGISTRATION_COOKIE as REGISTRATION, RESET_COOKIE,
                        SESSION_COOKIE, cookie_name, device_of, device_token, normal_password, password_verifier,
                        registration_path, token_hash, verify_password)
@@ -787,7 +793,7 @@ class AuthFlows:
             `prelaunch`, `guests` (a visitor opens the Terminal) and `upgrade_contact` (the upgrade box's contact, null
             when not set: the box says the contact comes soon). With the switch off the answer is as before."""
             if not settings.multiuser:
-                return {'multiuser': False}
+                return {'multiuser': False, 'workspace_tabs': settings.site in WORKSPACE_TABS_SITES}
             # live checker S1 (2026-11-20): the tabs this site never offers (principal.BETA_ONLY_TABS on the live site:
             # the Monitor and the admin pages), so the shell shows neither their rail entries nor their buttons.
             # 3f checker SERVE-3 (the lab gap; the user's go 2026-11-22): this answer is public, so it names no lab tab
@@ -799,6 +805,7 @@ class AuthFlows:
             hidden = sorted(BETA_ONLY_PAGES) if settings.site == LIVE else []
             return {'multiuser': True, 'registration': not settings.prelaunch, 'prelaunch': settings.prelaunch,
                     'guests': settings.guests, 'upgrade_contact': settings.upgrade_contact or None, 'hidden_tabs': hidden,
+                    'workspace_tabs': settings.site in WORKSPACE_TABS_SITES,
                     # the footer's Privacy and Terms links, null until their texts exist (EXEC option A, 2026-11-20)
                     'legal': {'privacy': settings.privacy_url or None, 'terms': settings.terms_url or None}}
 

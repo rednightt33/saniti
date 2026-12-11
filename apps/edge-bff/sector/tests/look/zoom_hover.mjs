@@ -16,6 +16,8 @@
    A7 (SC-08, TZ-06) Reset zoom brings the first labels back and hides itself.
    A8 (TZ-07) a date chart: the wheel over the card's title scrolls the page.
    A9 (TZ-03) a date chart: Shift + wheel moves along the dates and keeps the span.
+   A10 (UD188, CHART_INTERACTIONS.md C4) from the default view a drag on the y axis widens it past the data and back, a
+      double-click gives the default back; a scatter's x axis alike.
    Widths 1440 (the shell's frame: 56 px narrower) light and dark, 390 (hover, no sideways scroll); a tap on a phone shows
    the crosshair where it taps; no console error; screenshots to SHOTS.
 
@@ -101,6 +103,9 @@ const texts = async (box, ax) => (await layer(box))[ax]?.map(t => t.t) || [];
 /** the labels of an axis with where they stand (a pan moves them even when their texts stay) */
 const marks = async (box, ax) => JSON.stringify((await layer(box))[ax]?.map(t => [t.t, Math.round(t.r.left), Math.round(t.r.top)]) || []);
 /** what is selected in the card: a pinned or pressed element (a hover's own highlight is not one) */
+/** an axis's labels with where they stand in the chart's own px (a scroll of the page does not move them) */
+const rel = (box, ax) => page.evaluate(([box, ax]) => { const s = document.querySelector(box)?.querySelector(':scope > svg'); if (!s) return '[]'; const o = s.getBoundingClientRect();
+  return JSON.stringify([...s.querySelectorAll(`text[data-ax="${ax}"]`)].map(t => { const r = t.getBoundingClientRect(); return [t.textContent, Math.round(r.left - o.left), Math.round(r.top - o.top)] })) }, [box, ax]);
 const picked = box => page.evaluate(box => document.querySelector(box).closest('[data-card]').querySelectorAll('.pk,[aria-pressed="true"]').length, box);
 const cursor = box => page.evaluate(box => document.querySelector(box).style.cursor, box);
 const resetShown = box => page.evaluate(box => { const b = document.querySelector(box)?.querySelector(':scope > .zrs'); return !!b && !b.hidden }, box);
@@ -206,6 +211,27 @@ for (const theme of ['light', 'dark']) await step(`W4 hover, zoom, pan and reset
     if (await resetShown(box)) bad.push(`${name}: Reset zoom stays after a reset`);
     if (JSON.stringify(await texts(box, 'x')) !== JSON.stringify(x0)) bad.push(`${name}: x labels after the reset ${await texts(box, 'x')} vs ${x0}`);
     if (JSON.stringify(await texts(box, 'yl')) !== JSON.stringify(y0)) bad.push(`${name}: y labels after the reset differ`);
+    // A10 (UD188, CHART_INTERACTIONS.md C4: "kalau seandainya kita klik di y-axis kemudian kita klik hold kiri, kita naik
+    // turunin ... Kemana fitur ini?"): from the default view a drag down the y axis widens it past the data (Reset shows), a
+    // drag up narrows it, a double-click gives the default back (Reset hides); a scatter's x axis widens the same way
+    {
+      const p3 = await plotOf(box), ax = p3.L - 14, ay = (p3.T + p3.B) / 2, dflt = await rel(box, 'yl');
+      await page.mouse.move(ax, ay); await page.mouse.down(); await page.mouse.move(ax, ay + 70, { steps: 8 }); await page.mouse.up(); await settle(450);
+      const wide = await rel(box, 'yl'), wideReset = await resetShown(box);
+      await page.mouse.move(ax, ay); await page.mouse.down(); await page.mouse.move(ax, ay - 160, { steps: 8 }); await page.mouse.up(); await settle(450);
+      const narrow = await rel(box, 'yl');
+      await page.mouse.dblclick(ax, ay); await settle(450);
+      if (wide === dflt || !wideReset) bad.push(`${name}: a drag down the y axis did not widen it from the default view (${dflt} -> ${wide}, Reset ${wideReset})`);
+      if (narrow === wide) bad.push(`${name}: a drag up the y axis did not narrow it`);
+      if ((await rel(box, 'yl')) !== dflt || await resetShown(box)) bad.push(`${name}: a double-click on the y axis did not give the default view back`);
+      if (kind === 'scatter') {
+        const xd = await rel(box, 'x'), bx = (p3.L + p3.R) / 2, by = p3.B + 8;
+        await page.mouse.move(bx, by); await page.mouse.down(); await page.mouse.move(bx - 90, by, { steps: 8 }); await page.mouse.up(); await settle(450);
+        if ((await rel(box, 'x')) === xd) bad.push(`${name}: a drag left on the x axis did not widen it from the default view`);
+        await page.mouse.dblclick(bx, by); await settle(450);          // the card may draw again at its new height (its legend's lines)
+        if ((await rel(box, 'x')) !== xd) bad.push(`${name}: a double-click on the x axis did not give it back (${xd} -> ${await rel(box, 'x')}, Reset ${await resetShown(box)})`);
+      }
+    }
     // A8 (date charts): outside the chart's zones the wheel scrolls the page
     if (kind === 'date') {
       const h = await loc.locator('xpath=ancestor::*[@data-card][1]').locator('h3').first().boundingBox();

@@ -6,7 +6,7 @@
    stocks), ?crit=0 (the criteria read refused: Accumulation offers Any only), ?critlab=weak (that criterion served as
    lab, as the beta lists it to the admin), ?many=<n> (n more stocks Z000..: Depth vs size has more than its Top 30;
    Z000 is a new listing whose 3M and YTD returns have no start), ?noret=1 (a publication before UD129: no returns file,
-   the meta names the price date), ?retfail=1 (the returns file read refused until window.__healRet()), ?cleared=<T> (T's broker rows clear as one board: the group of every side nets to 0), window.__bundles (a stock answer the check hands in, by ticker), ?nolists=1 (a meta without its index lists), ?fileslow=<ms> (the period files and the Custom answer wait: check C1207-H03, H04). window.__nav
+   the meta names the price date), ?retfail=1 (the returns file read refused until window.__healRet()), ?cleared=<T> (T's broker rows clear as one board: the group of every side nets to 0), ?quiet=<B> (broker B without a row in any period), window.__bundles (a stock answer the check hands in, by ticker), ?nolists=1 (a meta without its index lists), ?fileslow=<ms> (the period files and the Custom answer wait: check C1207-H03, H04). window.__nav
    records the shell navigations the page asks for. */
 import '../../../shared/focus-modality.ts';   // UD75: the focus ring follows the last input (no ring after a mouse or a touch)
 import '../../src/styles/broker_pnl.css';
@@ -36,6 +36,13 @@ for (const t of (p.get('cleared') || '').split(',').filter(x => B.bundles[x])) {
   b.d.forEach((d: string, k: number) => rest.set(d, (rest.get(d) ?? 0) + b.bl[k] - b.sl[k]));
   rest.forEach((v, d) => { if (!v) return; const px = (B.bundles[t].price.c[B.bundles[t].price.d.indexOf(d)] as number) || 1;
     b.d.push(d); b.b.push('XJ'); b.i.push('F'); b.bl.push(Math.max(0, -v)); b.sl.push(Math.max(0, v)); b.bv.push(Math.max(0, -v) * 100 * px); b.sv.push(Math.max(0, v) * 100 * px) });
+}
+// ?quiet=<B>: broker B neither traded nor held lots in any period (UD188: the toolbar's "No trade or position in this
+// period"): its rows left out of the sides files and of the stock answers (the stocks files keep their figures)
+for (const q of (p.get('quiet') || '').split(',').filter(Boolean)) {
+  for (const [n, f] of Object.entries(B.files)) if (n.includes('-sides-')) { const c = (f as any).columns.indexOf('broker'); (f as any).rows = (f as any).rows.filter((r: unknown[]) => r[c] !== q) }
+  for (const t in B.bundles) { const b = B.bundles[t].broker as any, keep = b.b.map((x: string, k: number) => (x === q ? -1 : k)).filter((k: number) => k >= 0);
+    for (const c of ['d', 'b', 'i', 'bv', 'sv', 'bl', 'sl']) b[c] = keep.map((k: number) => b[c][k]) }
 }
 let fail = p.get('fail') === '1', retFail = p.get('retfail') === '1';
 (window as any).__healRet = () => { retFail = false };

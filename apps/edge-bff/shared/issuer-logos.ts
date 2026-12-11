@@ -6,29 +6,23 @@
 
    The list is read at most every LOGO_HOURS per browser (each read of a reference file counts against the terminal
    account's quota, as the Terminal's); a per-viewer convenience, so a blocked storage only costs one more read. Its key is
-   the Watchlist's (registered in shared/edge-session.ts STORAGE), shared by the pages so one read serves all of them. */
+   the Watchlist's (registered in shared/edge-session.ts STORAGE), shared by the pages so one read serves all of them.
+   WORKSPACE-TABS (the user 2026-12-10: "cache logo ikut dikerjakan"): when the list is read, its bytes come from the
+   Terminal's file cache by their sha256 where any page (the Terminal included) already read them, else they are
+   downloaded once and kept there (shared/reference-file.ts); the presigned URL changes on every answer, so the browser's
+   own cache never held them. */
+import { readReferenceBytes, referenceJson, type RefAnswer } from './reference-file.ts';
 export const LOGO_KEY = 'edge.watchlist.logos';
 const LOGO_HOURS = 12;
 const enc = encodeURIComponent;
 
 /** ticker → a short version of its logo (the image URL carries it, so a new logo is a new URL); {} when unreadable */
-export async function readIssuerLogos(reference: () => Promise<{ url: string; sha256: string | null }>): Promise<Record<string, string>> {
+export async function readIssuerLogos(reference: () => Promise<RefAnswer>): Promise<Record<string, string>> {
   try {
     const c = JSON.parse(localStorage.getItem(LOGO_KEY) || 'null');
     if (c && typeof c.at === 'number' && Date.now() - c.at < LOGO_HOURS * 3600e3 && c.map && typeof c.map === 'object') return c.map;
   } catch { /* storage off or unreadable: read the list */ }
-  const ref = await reference();
-  const r = await fetch(ref.url);
-  if (!r.ok) throw new Error('logos');
-  const bytes = new Uint8Array(await r.arrayBuffer());
-  if (ref.sha256 && crypto?.subtle) {
-    const got = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map(b => b.toString(16).padStart(2, '0')).join('');
-    if (got !== ref.sha256) throw new Error('logos');                // not the announced file: monograms
-  }
-  const text = bytes[0] === 0x1f && bytes[1] === 0x8b
-    ? await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text()
-    : new TextDecoder().decode(bytes);
-  const doc = JSON.parse(text);
+  const doc = await referenceJson(await readReferenceBytes(await reference()));   // not the announced file: throws (monograms)
   const map: Record<string, string> = {};
   (doc.ticker || []).forEach((t: string, i: number) => { if (doc.sha256?.[i]) map[t] = String(doc.sha256[i]).slice(0, 12) });
   try { localStorage.setItem(LOGO_KEY, JSON.stringify({ at: Date.now(), map })) } catch { /* storage off */ }

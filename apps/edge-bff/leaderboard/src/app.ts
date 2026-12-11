@@ -9,7 +9,7 @@ import * as C from './ctx.ts';
 import * as P from './panels.ts';
 import { drawBody } from './cards.ts';
 import { closeWin, ctlSeg, custHtml, drawWin, openWin, WS } from './windows.ts';
-import { brokersPicker, chooseBrokers, chosenLabel, closePicker, uniLabel, universePicker } from './dialogs.ts';
+import { brokersPicker, chooseBrokers, chosenLabel, chosenTitle, closePicker, uniLabel, universePicker } from './dialogs.ts';
 import { scattersSelect } from './charts.ts';
 import { tablesSelect } from './table.ts';
 import { keepFocus } from './focus.ts';
@@ -51,8 +51,8 @@ export function start(view: HTMLElement, src: Source = source(), nav: Nav = navL
   }
   function markOpen() { const b = $('#openT', view) as HTMLButtonElement | null; if (!b) return; b.disabled = !S.sel; b.title = W.openTerminalTip(S.sel) }
   /* ---------------- the filter bar ---------------- */
-  const seg = (key: string, label: string, opts: [string, string][], on: string, dis: (v: string) => string = () => '') =>
-    `<span class="g"><span class="plab">${esc(label)}</span><div class="seg sm" role="group" aria-label="${esc(label)}" data-f="${key}">${opts.map(([v, t]) => { const d = dis(v); return `<button type="button" data-v="${v}" class="${v === on ? 'on' : ''}" aria-pressed="${v === on}"${d ? ` disabled title="${esc(d)}"` : ''}>${esc(t)}</button>` }).join('')}</div></span>`;
+  const seg = (key: string, label: string, opts: [string, string, string?][], on: string, dis: (v: string) => string = () => '') =>
+    `<span class="g"><span class="plab">${esc(label)}</span><div class="seg sm" role="group" aria-label="${esc(label)}" data-f="${key}">${opts.map(([v, t, tt]) => { const d = dis(v); return `<button type="button" data-v="${v}" class="${v === on ? 'on' : ''}" aria-pressed="${v === on}"${d ? ` disabled title="${esc(d)}"` : tt ? ` title="${esc(tt)}"` : ''}>${esc(t)}</button>` }).join('')}</div></span>`;
   function bar() {
     const tb = $('.tb', view) as HTMLElement;
     // C1207-D05: a press redraws the bar; the focus stays on the pressed button (or its group's pressed one)
@@ -75,7 +75,7 @@ export function start(view: HTMLElement, src: Source = source(), nav: Nav = navL
       // UD162: Investor type Foreign | Domestic (no All), greyed while Broker is Chosen (each chosen broker has its own types);
       // Broker All | Chosen, Chosen naming what it holds and opening the shared picker; Broker class as it was
       tb.innerHTML = seg('inv', W.bar.investor, [['F', W.bar.foreign], ['D', W.bar.domestic]], w.brk === 'sel' ? '' : w.inv, () => (w.brk === 'sel' ? W.bar.typPerBroker : ''))
-        + seg('brk', W.bar.brokers, [['all', W.bar.all], ['sel', chosenLabel(w)]], w.brk, () => noCls) + seg('cls', W.bar.cls, clsOpts, w.cls, v => (v !== 'all' ? noCls : '')) + gate + uni;
+        + seg('brk', W.bar.brokers, [['all', W.bar.all], ['sel', chosenLabel(w), chosenTitle(w)]], w.brk, () => noCls) + seg('cls', W.bar.cls, clsOpts, w.cls, v => (v !== 'all' ? noCls : '')) + gate + uni;
     }
   }
   /* ---------------- the cards ---------------- */

@@ -243,6 +243,18 @@ export function fwMark(id: string, t: string) {
   if (!FW) return;
   $$(`table[data-tb="${id}"] tbody tr[data-id]`, FW.el).forEach(tr => tr.classList.toggle('on', tr.dataset.id === t));
 }
+/** UD188 (the user 2026-12-10: "kita klik plot di scatter plot ... di table dia akan langsung meng-highlight atau
+    men-scroll langsung"): the row of `t` brought into its list's view, two rows under the header, when it is outside it */
+function fwReveal(id: string, t: string) {
+  if (!FW) return;
+  const tr = $(`table[data-tb="${id}"] tbody tr[data-id="${CSS.escape(t)}"]`, FW.el) as HTMLElement | null; if (!tr || tr.hidden) return;
+  const sc = tr.closest('.fw-tw') as HTMLElement | null; if (!sc) return;
+  const head = ($('thead', sc) as HTMLElement | null)?.offsetHeight ?? 0, rr = tr.getBoundingClientRect(), sr = sc.getBoundingClientRect();
+  if (rr.top >= sr.top + head - 0.5 && rr.bottom <= sr.top + sc.clientHeight + 0.5) return;
+  // a long way jumps (a smooth scroll over thousands of pixels outlasts the glance at the chart), a short one glides
+  const dy = rr.top - sr.top - head - 2 * rr.height;
+  sc.scrollBy({ top: dy, behavior: Math.abs(dy) > 2 * sc.clientHeight ? 'auto' : 'smooth' });
+}
 /** a group of a window table opened or closed in place (GCOL holds it): its rows shown or hidden, its head's mark */
 export function fwGroup(scope: string, id: string) {
   if (!FW) return;
@@ -415,7 +427,7 @@ const DRAW: Record<string, (el: WinEl, arg: string) => void> = {
       $$('tbody tr[data-id]', tbl).forEach(tr => tr.classList.toggle('zo', !!inView && !inView.has(tr.dataset.id as string)));
       if (sub) sub.textContent = inView ? W.win.depthTableIn(inView.size, rows.length, uw, pl) : res.stale ? W.table.stale(rows.length, pl, perLabel(F)) : W.win.depthTableS(rows.length, uw, pl);
     };
-    drawScatter($('#scW', el) as HTMLElement, res.rows, res.mode, $('#scWn', el) as HTMLElement, { quads: 'out', onView, sel: () => FW?.t ?? null, pick: t => winStock(t) });
+    drawScatter($('#scW', el) as HTMLElement, res.rows, res.mode, $('#scWn', el) as HTMLElement, { quads: 'out', onView, sel: () => FW?.t ?? null, pick: t => { winStock(t); fwReveal('depth', t) }, faint: true, cross: true });
     readFoot(el, false, W.win.depthRead);
   },
 

@@ -42,8 +42,10 @@ def test_the_config_names_the_tabs_the_live_site_does_not_offer(settings, store)
     with TestClient(create_app(live, store, FakeOrc())) as c:
         # EXEC-LEADERBOARD (the user 2026-12-07: "Untuk leaderboard cukup di beta dulu for now"): the Leaderboard too
         assert c.get('/api/v1/auth/config').json()['hidden_tabs'] == ['admin', 'leaderboard', 'monitor']
-    with TestClient(create_app(settings, store, FakeOrc())) as c:          # the beta, switch off: as before
-        assert c.get('/api/v1/auth/config').json() == {'multiuser': False}
+        # WORKSPACE-TABS (PLAN.md, "Beta dulu"): the live site shows one page at a time until the user asks for the tabs
+        assert c.get('/api/v1/auth/config').json()['workspace_tabs'] is False
+    with TestClient(create_app(settings, store, FakeOrc())) as c:          # the beta, switch off: as before, with the tabs
+        assert c.get('/api/v1/auth/config').json() == {'multiuser': False, 'workspace_tabs': True}
 
 
 def test_the_live_rail_offers_no_monitor_to_a_visitor_or_an_account(live_site):

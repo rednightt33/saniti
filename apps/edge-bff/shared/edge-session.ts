@@ -60,6 +60,9 @@ export const STORAGE: readonly StorageEntry[] = Object.freeze([
   { key:'edge-sources-open:', match:'prefix', area:'local', kind:'browser', where:'shell', what:'a Sources part opened (by its title)' },
   { key:'edge-last-login', match:'exact', area:'local', kind:'browser', where:'shared/edge-session.ts', what:'the identity signed in last (owner:<owner key>, else the login), to see a change of user; removed on sign-out' },
   { key:'edge-side-attach:', match:'prefix', area:'session', kind:'user', cache:true, where:'shell', what:'a passage quoted into a side chat (by conversation id)' },
+  // WORKSPACE-TABS (PLAN.md, decision 6 of 2026-12-10: this browser only, never the account): the open tabs and Recently
+  // opened, which name the tickers looked at, so a sign-out or another user clears them
+  { key:'edge-workspace-tabs', match:'exact', area:'local', kind:'user', cache:true, where:'shell (shared/workspace-tabs.ts)', what:'the open tabs, the active one and Recently opened' },
   { key:'edge-model-choice', match:'exact', area:'local', kind:'user', sync:true, cap:'monitor.view', where:'shell', what:'the chosen AI model and level' },
   { key:'edge-research-context', match:'exact', area:'session', kind:'user', cache:true, where:'shell (legacy)', what:'an older research context; removed on load' },
   { key:'edge-research-context', match:'exact', area:'local', kind:'user', cache:true, where:'shell (legacy)', what:'an older research context; removed on load' },
@@ -104,7 +107,7 @@ export const STORAGE: readonly StorageEntry[] = Object.freeze([
   { key:'ml.ir.', match:'prefix', area:'local', kind:'browser', where:'Terminal', what:'Institutional vs Retail window, display and its window period, investor, board and open state (UD185)' },
   { key:'ml.win.', match:'prefix', area:'local', kind:'browser', where:'Terminal', what:'floating window places and which are open' },
   { key:'ml.winst.', match:'prefix', area:'local', kind:'browser', where:'Terminal', what:'floating broker window sort and view' },
-  { key:'terminal-files', match:'exact', area:'idb', kind:'user', cache:true, where:'Terminal, Backtest, Screener', what:'downloaded data files and the Screener\'s last result' },
+  { key:'terminal-files', match:'exact', area:'idb', kind:'user', cache:true, where:'Terminal, Backtest, Screener, the pages and the shell (reference files, shared/reference-file.ts)', what:'downloaded data files and the Screener\'s last result' },
   // the Backtest (backtest/src)
   { key:'ml.my', match:'exact', area:'local', kind:'user', sync:true, cap:'backtest.view', where:'Backtest', what:'my conditions' },
   { key:'ml.bw', match:'exact', area:'local', kind:'browser', where:'Backtest', what:'panel width' },
@@ -119,7 +122,7 @@ export const STORAGE: readonly StorageEntry[] = Object.freeze([
   { key:'scr.colorder', match:'exact', area:'local', kind:'browser', where:'Screener', what:'column order' },
   // the Watchlist (watchlist/src)
   { key:'edge.watchlist.view', match:'exact', area:'local', kind:'user', sync:true, cap:'watchlist.view', where:'Watchlist', what:'the open list id and Table or Cards' },
-  { key:'edge.watchlist.logos', match:'exact', area:'local', kind:'user', cache:true, where:'Watchlist, Radar, Corporate Actions, Broker P&L, Screener, Backtest', what:'issuer logo list (12 hours; a reference file the plan reads, so it leaves with the account: re-check R1-17; shared/issuer-logos.ts)' },
+  { key:'edge.watchlist.logos', match:'exact', area:'local', kind:'user', cache:true, where:'Watchlist, Radar, Corporate Actions, Broker P&L, Screener, Backtest, the shell (a new tab\'s search)', what:'issuer logo list (12 hours; a reference file the plan reads, so it leaves with the account: re-check R1-17; shared/issuer-logos.ts)' },
   // the Radar (radar/src)
   { key:'edge.radar.view', match:'exact', area:'local', kind:'browser', where:'Radar', what:'Candidates shown as Table or Cards (EXEC-RADAR-VIEW)' },
   // the Broker P&L (broker_pnl/src)

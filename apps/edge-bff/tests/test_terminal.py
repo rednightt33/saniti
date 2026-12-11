@@ -69,7 +69,10 @@ def test_terminal_tab_route_and_page_with_its_own_csp(gateway):
     csp = page.headers['content-security-policy']
     assert "script-src 'self';" in csp and 'unsafe-eval' not in csp and 'https://*.t3.storageapi.dev' in csp
     assert "frame-ancestors 'self'" in csp
-    assert "connect-src 'self';" in c.get('/terminal').headers['content-security-policy']   # EDGE itself unchanged
+    # EDGE itself: its own scripts only; since WORKSPACE-TABS (2026-12-10) it reads the reference files of a new tab's
+    # search from the bucket host its frames already use, and connects nowhere else
+    shell = c.get('/terminal').headers['content-security-policy']
+    assert "script-src 'self';" in shell and "connect-src 'self' https://*.t3.storageapi.dev;" in shell and 'unsafe-eval' not in shell
     asset = c.get('/terminal-app/assets/index-abc123.js')
     assert asset.status_code == 200 and 'immutable' in asset.headers['cache-control']
     assert c.get('/terminal-app/assets/..%2F..%2Fapp%2Fmain.py').status_code == 404

@@ -109,10 +109,12 @@
       upgradeContact: typeof d?.upgrade_contact === 'string' && d.upgrade_contact ? d.upgrade_contact : null,
       // live checker S1: the tabs this site never offers (the live site: the Monitor and the admin pages)
       hiddenTabs: Array.isArray(d?.hidden_tabs) ? d.hidden_tabs.filter(t => typeof t === 'string') : [],
+      // WORKSPACE-TABS: whether this site shows several pages in tabs (the beta; the live site on the user's request)
+      workspaceTabs: d?.workspace_tabs === true,
       // the footer's Privacy and Terms links (EXEC option A, 2026-11-20): an address only when set, else none shown
       legal: {privacy: legalUrl(d?.legal?.privacy), terms: legalUrl(d?.legal?.terms)}}))
     .catch(() => ({multiuser:false, registration:false, prelaunch:false, guests:false, upgradeContact:null, hiddenTabs:[],
-      legal:{privacy:null, terms:null}}))
+      workspaceTabs:false, legal:{privacy:null, terms:null}}))
     .then(c => { hiddenTabs = c.hiddenTabs; legal = c.legal; return c; }));
   let hiddenTabs = [], legal = {privacy:null, terms:null};
   const legalUrl = u => typeof u === 'string' && (/^https:\/\//.test(u) || /^\/(?!\/)/.test(u)) ? u : null;

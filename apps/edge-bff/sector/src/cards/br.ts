@@ -5,7 +5,7 @@
 import * as M from '../model.ts';
 import { allStocks, customSpan, stockReturns, type Card, type Ctx, type Detail } from '../ctx.ts';
 import { $, $$, DOT, H3, SEG, esc, escPush, heat, msNote, msTh, msWire, na, onSeg, scrollCues, tipHide, tipShow } from '../ui.ts';
-import { axHover, clampWin, dateView, dateZoom, stepDecimals, winTicks, zoomSync, type AxLayer, type Chip, type DWin } from '../../../shared/chart-zoom.ts';
+import { axHover, clampWin, dateView, dateZoom, stepDecimals, widen, winTicks, zoomSync, type AxLayer, type Chip, type DWin } from '../../../shared/chart-zoom.ts';
 import { putSvg } from '../scat.ts';
 import { customRange, periodOpts, rangeNote, SEL_SECTOR } from './ov.ts';
 import { W } from '../words.ts';
@@ -132,6 +132,7 @@ export const brH: Card = {
     const z = dateView('brH' + (c.win ? ':w' : ''), `${SEL}|${MS}|${XS.join(',')}`, F);
     z.x0 = v0; z.x1 = v1;
     let g: { L: number; R: number; T: number; B: number; H: number; X(i: number): number; Y(v: number): number; YP(v: number): number; ax: AxLayer } | null = null, rFull = true;
+    const yDef = () => Math.abs(z.y0) < 1e-9 && Math.abs(z.y1 - 100) < 1e-9;
     const draw = () => {
       const Wd = box.clientWidth - 32, H = box.clientHeight; if (Wd <= 0 || H <= 0) return;
       const a0 = Math.max(FIRST, Math.floor(z.x0)), a1 = Math.min(E, Math.ceil(z.x1)), L = 40, R = Wd - 52, T = 4, B = H - 18;
@@ -140,9 +141,10 @@ export const brH: Card = {
       for (let i = Math.max(FIRST, Math.round(z.x0)); i <= Math.min(E, Math.round(z.x1)); i++) if (IH[i] != null) { plo = Math.min(plo, IH[i] as number); phi = Math.max(phi, IH[i] as number) }
       const ppd = (phi - plo) * 0.06 || 1, ptk = M.ticks(plo - ppd, phi + ppd, 4);
       if (Number.isFinite(plo)) { F.r0 = Math.min(plo - ppd, ptk[0]); F.r1 = Math.max(phi + ppd, ptk[ptk.length - 1]) }
-      if (rFull || z.r0 == null || z.r1 == null) { z.r0 = F.r0; z.r1 = F.r1 } else[z.r0, z.r1] = clampWin(z.r0, z.r1, F.r0 as number, F.r1 as number);
+      // UD188 (CHART_INTERACTIONS.md C4): a stretched price axis may go three spans past the prices in view either way
+      if (rFull || z.r0 == null || z.r1 == null) { z.r0 = F.r0; z.r1 = F.r1 } else[z.r0, z.r1] = clampWin(z.r0, z.r1, ...widen(F.r0 as number, F.r1 as number));
       const q0 = z.r0 as number, q1 = z.r1 as number, YP = (v: number) => T + ((q1 - v) / (q1 - q0)) * (B - T);
-      const yFull = z.y1 - z.y0 >= 100 - 1e-9, yt = yFull ? { out: [0, 25, 50, 75, 100], st: 25 } : winTicks(z.y0, z.y1, 4), ydp = yFull ? 0 : stepDecimals(yt.st);
+      const yFull = yDef(), yt = yFull ? { out: [0, 25, 50, 75, 100], st: 25 } : winTicks(z.y0, z.y1, 4), ydp = yFull ? 0 : stepDecimals(yt.st);
       const rt = rFull ? { out: ptk.filter(t => t >= q0 && t <= q1), st: 0 } : winTicks(q0, q1, 4);
       const pth = (a: M.N[], y: (v: number) => number) => { let s2 = '', pen = false; for (let i = a0; i <= a1; i++) { const v = a[i]; if (v == null) { pen = false; continue } s2 += (pen ? 'L' : 'M') + X(i).toFixed(1) + ' ' + y(v).toFixed(1); pen = true } return s2 };
       const pa = Math.ceil(z.x0 - 1e-9), pb = Math.floor(z.x1 + 1e-9), picks = [0, 1, 2, 3].map(k => Math.round(pa + (k / 3) * (pb - pa))), labs = M.axisDates(D.dates.slice(pa, pb + 1), picks.map(i => i - pa));
@@ -189,12 +191,13 @@ export const brH: Card = {
       const px = SEL === D.market ? IH : D.sec(SEL), chg = M.retAt(px, v0, i), s2 = (box.querySelector(':scope > svg') as SVGSVGElement).getBoundingClientRect(), ev = { clientX: s2.left + mx, clientY: s2.top + my }, gg = g;
       tipShow(`<span class="d">${esc(M.dateLabel(D.dates[i], true, true))}</span><div class="r"><i style="background:var(--text)"></i><span>${esc(who(c, SEL))}</span><b>${M.pct(bs[i], 1).replace('+', '')}</b></div>${XS.map((x, k) => `<div class="r"><i style="background:${BHC[k]}"></i><span>${esc(who(c, x))}</span><b>${M.pct(xs[k][i], 1).replace('+', '')}</b></div>`).join('')}<div class="r"><span>${esc(SEL === D.market ? D.market : W.rsL.index(D.short(SEL)))}</span><b>${M.level(px[i])} <span class="${M.cls(chg, 1)}">${M.pct(chg, 1)}</span></b></div>${SEL !== D.market ? `<div class="r"><span>${esc(D.market)}</span><b>${M.level(IH[i])}</b></div>` : ''}<div class="r"><span class="muted">${esc(W.brH.zone(bs[i], hi, lo))}</span></div>`, ev, { left: s2.left + gg.L, top: s2.top + gg.T, right: s2.left + gg.R, bottom: s2.top + gg.B });
     };
-    const yrFull = () => z.y1 - z.y0 >= 100 - 1e-9;
+    // the default view is 0-100 % on the left and the prices in view on the right, exactly: an axis stretched wider is not it
+    const yrFull = () => yDef();
     dateZoom(box, {
       view: () => ({ z, F }), svg: () => box.querySelector(':scope > svg') as SVGSVGElement | null,
       plot: () => (g ? { L: g.L, R: g.R, T: g.T, B: g.B } : { L: 0, R: 0, T: 0, B: 0 }), min: { x: MIN, r: 4 }, reset: W.zoom.reset, gestures: !c.example,
       paint: () => {
-        rFull = z.r0 == null || F.r0 == null || (z.r1 as number) - (z.r0 as number) >= (F.r1 as number) - (F.r0 as number) - 1e-9;
+        rFull = z.r0 == null || F.r0 == null || (Math.abs((z.r0 as number) - (F.r0 as number)) < 1e-9 && Math.abs((z.r1 as number) - (F.r1 as number)) < 1e-9);
         draw(); if (lastP) hover(...lastP);
       },
       hover: (mx, my) => { hover(mx, my) }, leave: hide,

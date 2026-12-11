@@ -1,5 +1,62 @@
 # Railway changelog
 
+## 2026-12-11 — The beta on `87ed9128`: EXEC-WORKSPACE-TABS (workspace tabs in the EDGE shell, beta only; the logo list read by content; ERRORS M645-M647); it also records that the beta had run `6cae1343` (the UD188 panels) since 01:02 UTC; the live site unchanged
+
+- **The user's words (2026-12-11):** "sync and deploy" (the deploy confirmation for this beta deploy, asked with context
+  at the end of the build: register UD190, asked as UD188).
+- **Before:** `main` had moved to `6cae1343` (20 commits of the UD188 panels session) and the beta already ran it:
+  **`edge-bff` `1979aa5c`** SUCCESS 01:02 UTC from the push of `6cae1343` to `main` (Wait for CI off), while that commit's
+  own records still said the beta waited for the user's go (EXEC register UD188); recorded here because no entry named it.
+  `main` merged into the session branch (`87ed9128`): ERRORS M640-M642 and register UD188-UD189 of this branch renumbered
+  M645-M647 and UD190-UD191 (`1fabf548`), records of both kept. No deployment waiting, building or deploying (01:44 UTC).
+  Targeted runs on the merged code: Terminal vitest 1318, Broker P&L 160, Screener tabs and logos 28, the browser files
+  of the tabs, locked tabs, Terminal, rail, storage, releases, auth (122 passed), records tests 23, the onboarding pointer
+  test, the built shell checked. The local full edge-bff suite on the branch before the merge: 1380 passed.
+- **Order:** **`main` `6cae1343` → `87ed9128`** (fast-forward, 01:45 UTC): **`edge-bff` (the beta) `950e8cdf`** SUCCESS
+  01:45:58 UTC (rollback `1979aa5c`, `6cae1343`). Every other service on `main` SKIPPED (screener-worker included: no
+  file under its watch paths); edge-bff-live not deployed (branch `live`).
+- **Checks:** the beta `/version` `87ed9128`, `/ready`, `/terminal`, `/screener`, `/backtest`, `/edge-workspace.js` 200,
+  `/api/v1/auth/config` `workspace_tabs: true`; the live site `/version` `37ef9a05`, `/ready` 200, no `workspace_tabs` and
+  no `/edge-workspace.js` (404). A browser run on the deployed beta (the admin's session, preference writes blocked so
+  the account's `ml.symbol` stays): one tab per page, Ctrl+click a new tab, the New tab search (BBCA first, its logo),
+  switches between kept tabs 26-33 ms with no page reloaded, two Terminal tabs with their own tickers, a Terminal's own
+  search moving only its tab, a page asking for the Terminal, the menu (Duplicate, Pin, Refresh, Close, counted for two
+  selected), the 8-tab limit and its message, Alt+W, at most 4 pages loaded, Monitor hiding the strip, a reload restoring
+  the tabs with one page loaded, no page error. A first run of that script typed into the New tab within the frame
+  before its search took focus (measured 20-31 ms after Alt+T, also from inside the Screener frame); the script now waits
+  for the focus, as the repository's browser test does.
+- **What the live site sees:** nothing (edge-bff-live still `37ef9a05`; `WORKSPACE_TABS_SITES` holds the beta only).
+- **Not changed:** no variable, no migration, no worker, no publisher run, no Postgres restart.
+
+## 2026-12-10 — The beta on `63dcda52`: UD185 (Institutional vs Retail panel, FL34 STD band, FL57 lab), UD186 (bars and reference lines on 28 Flow indicators) and the fixes of check round CHK1210 (M634-M639); backtest-worker uploaded; the live site unchanged
+
+- **The user's words (2026-12-10):** "Jalankan pengecekan dulu dengan 5 agents 5.5 sonnet high. Setiap temuan kamu
+  verifikasi ulang dan cek bener gak tuh and YOU fix it. Setelah fix, SYNC then DEPLOY to BETA. Unless ada yang perlu saya
+  confirm." (the deploy confirmation for this beta deploy, after the fixes).
+- **Before:** `main` `893dcd9e` (EXEC-MULTI-TIMEFRAME F6 of another session) merged into the session branch (`f2e7922`;
+  this branch's UD172/UD173 renumbered UD185/UD186, `5287a49d`); no deployment waiting or building; no user run
+  (`edge_jobs` 0, `orc_turns` 0, 14:43 UTC). CI of `63dcda52` green, 18 check runs (Backtest look-ahead gate 48565208821,
+  Backend tests 48565208955, Generated files 48565208667, record statuses 48565208881). The tripwire passes against
+  `893dcd9e` with the release record made again (`b93727a9`, EXEC-INST-RETAIL).
+- **Order:**
+  1. **backtest-worker `f3fb06e5`** SUCCESS 14:43 UTC: CLI upload of `git archive 63dcda52` of its Dockerfile's COPY paths
+     with the Dockerfile at its path and at the root (82 files; `RAILWAY_TOKEN` unset, M589); start line
+     `engine_version="c64d07733754a454"`, `registry_version="59aa2d072cf43d75"`, the release record's values. Rollback:
+     `a1afd034`.
+  2. **`main` `893dcd9e` → `63dcda52`** (fast-forward, 14:44 UTC): **`edge-bff` (the beta) `869fcc24`** SUCCESS (rollback `5dc6e52c`,
+     `893dcd9e`); **screener-worker `a6f75c8c`** SUCCESS, `screener_registry="03ddc42145ba72eb"` as committed,
+     `screener_engine="37dc081ed3322524"`, swap 14:45:29 on the publication of 12:13:11 with all 60 broker days (rollback
+     `9c2542c3`). market-ai-orc SKIPPED; terminal-api, terminal-publisher and edge-bff-live not deployed.
+- **Checks:** the beta `/version` `63dcda52`, `/ready`, `/terminal`, `/screener`, `/backtest` 200; the live site
+  `/version` `37ef9a05`, `/ready` 200. Before the push: the Terminal look check PASS on the public build (with the new
+  guards: the Institutional vs Retail section redraws in 1.6 ms after a zoom, its controls the same elements; FL34's typed
+  numbers, arrow key, Enter and Style tab) and on the lab build every new check (FL57 settings) passes, two older phone ink
+  checks fail as on `main` (ERRORS M639, open); Terminal vitest 1295, backtest-worker gate 38/38.
+- **What the live site sees:** its pages unchanged (edge-bff-live still `37ef9a05`); the shared backtest-worker and
+  screener-worker carry the new FL57 formula (lab: no one's allow holds it there) and new versions, so a saved screen or
+  backtest is reviewed once against the new versions.
+- **Not changed:** no variable, no migration, no publisher run; no Postgres restart (memory 0.29 GB, nothing read in bulk).
+
 ## 2026-12-10 — EXEC-MULTI-TIMEFRAME F6 step 2: backtest-worker and screener-worker uploaded from `81990ad6`; the beta's edge-bff and the live site unchanged
 
 - **The user's words (2026-12-10):** "ok boleh, lanjut langkah 2", to "Boleh saya upload backtest-worker dan
