@@ -1,5 +1,28 @@
 # Railway changelog
 
+## 2026-12-11 — Dev jobs of the re-pull after a corporate action (PPGL, PSSI, BMAS, RDTX); the publisher's mode variable set and set back without a deployment; no Postgres restart needed
+
+- **The user's words (2026-12-11):** "PSSI, BMAS dan PPGL di tarik ulang sesuai prosedur apabila harga break. -->
+  execute setelah ini" (UD210), "UD205 OK" (RDTX, UD214), "UD212 ya jalankan" (the Overview republish, now UD221).
+- **Jobs on orc-test-runner** (`scripts/onboarding/run_job.sh`, `DATABASE_URL` set for the run and removed, `VAR_REMOVED`
+  each; params and logs in the scratchpad, real market data not in Git; `DATABASE_CHANGELOG.md` 2026-12-11): daily dry
+  run `079f1b22`, intraday dry run `ecf0f193`, daily apply `b4299f6a` (17:41 WIB), Feature 04 dry run `2785df3a`,
+  Feature 04 apply `8dd1d454` (`claim_repair`, feature-04-worker kept running), intraday apply `37878481` (17:55 WIB,
+  after the 17:30 intraday cron, with the intraday features in the same run). No service deployed.
+- **terminal-publisher:** the scheduled run of 18:01 WIB (11:01 UTC) published the four stocks (36 files planned, 16
+  intraday series changed, 66 written); the Market Overview `unchanged` (it rechecks only the newest 3 dates, ERRORS
+  M442). The 19:00 WIB run: every part `unchanged`.
+- **UD221, tried and not done:** `TERMINAL_PUBLISH_MODE=overview` set with `--skip-deploys` (read back), Run Now
+  20:14 WIB: the run read the variables of the latest deployment `39bf531a` and ran `mode daily`, 0 files, `done`
+  after 594.1 s (13:24:24 UTC). The variable set back to `daily` (read back); no deployment made, the latest still
+  `39bf531a`. ERRORS M663; the route that works needs two CLI uploads, each a deploy waiting for the user's
+  confirmation.
+- **Postgres:** 1.95 GB at 20:29 WIB (newest 5-minute sample, while the publisher run's reads were still cached); the
+  scheduled restart of 20:45 WIB (postgres-memory-cron, 13:49 UTC) `skipped`, `memory_low` 0.752 GB; the check at
+  20:52 WIB 0.755 GB, below the 0.8 GB threshold: nothing to free, no restart. A republish of the Overview (about
+  1.2 GB of Feature 04) is followed by `scripts/restart_postgres.py`.
+- **Not changed:** no deployment, no migration, no variable left changed.
+
 ## 2026-12-11 — The beta on `ae33353c`: EDGE pages read their known files at once and the session answer carries the preferences (ERRORS M651, UD196 A and B); the live site unchanged
 
 - **The user's words (2026-12-11):** "C opsi 3 ok, push main" (the deploy confirmation, asked with context after "ok
