@@ -8930,7 +8930,7 @@ in its staleness check.
   test runs before a push whenever a file SCREENER_ONBOARDING.md cites changed (`apps/screener-worker`, `node
   --experimental-strip-types --import ../backtest-worker/loader/register.mjs --test tests/onboarding_pointers.test.ts`).
 
-### M648 — Workspace tabs: after a browser reload, a Terminal tab other than the active one stays blank for 0.7-2.6 s when it is opened (2026-12-11; reported by the user, the beta running `87ed9128`; fixed in `690e6ba4` (option A, the user: "A ya"), on the branch; tested by its author only)
+### M648 — Workspace tabs: after a browser reload, a Terminal tab other than the active one stays blank for 0.7-2.6 s when it is opened (2026-12-11; reported by the user, the beta running `87ed9128`; fixed in `690e6ba4` (option A, the user: "A ya"), on the beta since 2026-12-11, `764cadf3`; tested by its author only)
 
 - **Symptom (the user, 2026-12-11):** "misalkan kita buka 3 terminal tab sekaligus. Kemudian saya reload tab browser ya,
   bukan tab yang ada di Edge. Browser akan terbuka, tapi 3 tab yang saya buka tersebut blank a while instead of langsung
@@ -8973,7 +8973,7 @@ in its staleness check.
   until it has loaded and painted two frames, for every framed page; again on Refresh and on a reload of the page itself
   (its `pagehide`). No read added. `tests/test_workspace_tabs_browser.py` reads the ring in the same task as the click on a
   tab after a reload and after a reload of the page.
-- **Status:** FIXED on the branch (`690e6ba4`); tested by its author only (ledger `errors/M648`).
+- **Status:** FIXED, on the beta since 2026-12-11 (`764cadf3`, edge-bff `21078dc4`); tested by its author only (ledger `errors/M648`).
 - **Lesson:** a lazy-loaded frame needs a visible loading state from the first frame on; deferring a load to save quota
   moves its wait to the click, and the user sees the wait as a fault unless it is shown.
 

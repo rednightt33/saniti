@@ -1,5 +1,26 @@
 # Railway changelog
 
+## 2026-12-11 — The beta on `764cadf3`: the Terminal tab logo, price and loading ring (EXEC-WORKSPACE-TABS, UD193, UD194, ERRORS M648) and the Institutional vs Retail window of revision 9 (EXEC-IR-TIDY); the live site unchanged
+
+- **The user's words (2026-12-11):** "A ya nanti push main saja bareng yg lain" (after the M648 fix: push `main` with the
+  other changes waiting), then the push approved in the session's permission prompt.
+- **Before:** the beta on `87ed9128` (edge-bff `950e8cdf`); no deployment waiting, building or deploying (06:1x UTC);
+  `main` not ahead of the session branch (fast-forward). What moved (22 commits, 18 files under `apps/edge-bff`, the rest
+  records): the issuer logo on a Terminal tab (`a6db5cc2`); the Institutional vs Retail choices on one line when they fit
+  (`d30449f1`); the Institutional vs Retail window rebuilt from the approved revision 9 (`27b59a8b`, `cd781cbd`: three
+  panes, range pick by a held drag, Shift+drag and the thin scrollbar, sortable broker tables; shared `chart-zoom.ts`,
+  `table-sort.ts`, `table-fit.ts`); a Terminal tab's last close and daily change, grey when remembered (`bf3252e0`, UD194
+  C6); a loading ring while a tab's page starts (`690e6ba4`, M648). Tests run before the push: Terminal vitest 1323, the
+  tabs' model 24, the browser files of the tabs, locked tabs and storage (24 passed twice), look_check11 (its 6 remaining
+  failures the same as on the commit before this work), records tests.
+- **Order:** **`main` `87ed9128`... → `764cadf3`** (fast-forward, 06:20 UTC): **`edge-bff` (the beta) `21078dc4`** SUCCESS
+  06:21:24 UTC (rollback `950e8cdf`, `87ed9128`). Every other service on `main` SKIPPED (screener-worker included: no
+  file under its watch paths); edge-bff-live not deployed (branch `live`).
+- **Checks:** the beta `/version` `764cadf3`, `/ready`, `/terminal`, `/terminal-app/`, `/edge-workspace.js` 200, the served
+  `edge-workspace.js` carries the new code (`fitQuotes`, `ws-load`); the live site `/version` `37ef9a05`.
+- **What the live site sees:** nothing (edge-bff-live still `37ef9a05`; the tabs stay off there).
+- **Not changed:** no variable, no migration, no worker, no publisher run, no Postgres restart.
+
 ## 2026-12-11 — The beta on `87ed9128`: EXEC-WORKSPACE-TABS (workspace tabs in the EDGE shell, beta only; the logo list read by content; ERRORS M645-M647); it also records that the beta had run `6cae1343` (the UD188 panels) since 01:02 UTC; the live site unchanged
 
 - **The user's words (2026-12-11):** "sync and deploy" (the deploy confirmation for this beta deploy, asked with context

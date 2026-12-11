@@ -21273,7 +21273,7 @@
     "a6db5cc2"
    ],
    "fix_note": "a6db5cc2: shared/issuer-logos.ts (cachedIssuerLogos, issuerLogoIcon), shared/workspace-tabs.ts, static/edge-workspace.js, static/index.html (.ws-tab-logo), screener/tests/page/logos.test.ts, tests/test_workspace_tabs_browser.py",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: screener/tests/page/logos.test.ts (2 new), tests/test_workspace_tabs_browser.py (the logo asked once, the icon kept on 404, Screener and Radar tabs without a logo), a screenshot of the branch shell on beta data (BBRI, BBCA, TLKM, ASII)",
    "status": "to_check",
    "open_row": "",
@@ -21371,7 +21371,7 @@
     "d30449f1"
    ],
    "fix_note": "instRetail.ts stackCtls + ResizeObserver, the .ir-subt line only for the STD band; terminal.css .ir-ctls/.stacked; look_check11.mjs three new checks",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: look_check11.mjs on synthetic data (the three new checks pass; the 6 data-dependent failures of the synthetic baseline unchanged before and after), Terminal vitest 1318 passed, screenshots at 480 and 316 px",
    "status": "to_check",
    "open_row": "",
@@ -21394,7 +21394,7 @@
     "27b59a8b"
    ],
    "fix_note": "instRetail.ts window rewritten; terminal.css .ir-fw block; shared/chart-zoom.ts pick + dateScrollbar; shared/table-sort.ts new; shared/table-fit.ts border room; look_check11.mjs EXEC-IR-TIDY block; CHART_INTERACTIONS.md C14, UI_TABLES_LAYOUT.md T9",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: look_check11.mjs on synthetic data (the new EXEC-IR-TIDY and UD188 window checks pass; the 6 remaining failures are the same as a run on 27b59a8b^), Terminal vitest table_fit/table_sort/inst_retail 13 passed, leaderboard table_sort_shared, sector chart-zoom 14, tsc clean; a browser probe of hover, range drag, Reset, day pick, sort, axis drag and scrollbar",
    "status": "to_check",
    "open_row": "",
@@ -21417,7 +21417,7 @@
     "bf3252e0"
    ],
    "fix_note": "terminal/src/app/tab.ts quoteOf + main.ts tellTab; shared/workspace-tabs.ts Quote, validQuote, changeOf, fitQuotes, the two-line label, fresh/stale; static/index.html --ws-strip 48 px; static/edge-labels.js workspace.quote",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: screener/tests/page/workspace-tabs.test.ts 24 passed (5 new), terminal tab.test.ts 8 passed (2 new), Terminal vitest 1323 passed, tests/test_workspace_tabs_browser.py and test_3e_locked_tabs_browser.py passed (one of seven browser runs failed once, not reproduced), screenshots light, dark and 1152 px",
    "status": "to_check",
    "open_row": "",
@@ -21442,7 +21442,7 @@
     "690e6ba4"
    ],
    "fix_note": "shared/workspace-tabs.ts loadBox/starting/drawLoad/painted and pagehide in watchFrame; static/index.html .ws-load and .ws-spin (spin.css's ring); static/edge-labels.js workspace.loading",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/test_workspace_tabs_browser.py (the ring shown in the same task as the click on a tab after a reload, text \"Loading BBCA\", 22 px, gone after the page painted; again on a reload of the page), with test_3e_locked_tabs_browser.py and test_storage_registry.py 24 passed twice; a screenshot of the handover to the Terminal's own ring",
    "status": "waiting",
    "open_row": "",
