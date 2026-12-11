@@ -50,6 +50,20 @@ Steps with the same number start together. What is left in a row is 1 → 2 → 
 frame's document, the index, the files. Before M651 and M653 it was eight in a row (document, scripts, session,
 preferences and models, frame document, page script, index, files).
 
+**A page that also asks a worker** (Broker P&L, Leaderboard; UD203, ERRORS M656). The broker-pnl-worker sleeps when
+nobody uses it and loads each page's data only when that page is used (`apps/broker-pnl-worker/CONTRACT.md` 5.2). Its
+answers are not needed for the page's first view (the default period and group are page files), so:
+- at step 4, edge-bff's answer to the page's index also sends the worker `POST /v1/warm` with the page's part, in the
+  background and at most once a minute per part (`app/pages.py` `PageFiles(opened=...)`, `app/wake.py` `Warmer`); a
+  sleeping worker is started by the wake transport; the index does not wait for it, and a failed warm is only logged
+  (`downstream_warm`);
+- a worker answer asked while the worker still loads is a 503 `WARMING` with `Retry-After` (at most 60 s,
+  `app/terminal_access.py` `WARMING_MAX_S`); the page keeps that read as loading, says the figures are being prepared,
+  and asks again after the wait, at most eight times (`shared/warming.ts`, used by both pages); any other refusal is
+  shown at once.
+Measured locally (the worker's bench, 2026-12-11): the Broker P&L part loads in 5.9 s, the Leaderboard part in 4.7 s, a
+sleeping service starts in a few seconds more (Railway).
+
 **Why step 3 still waits for step 2.** The shell decides which page to start, and whether the reader may see it, from
 the session. Starting the frame before the session is known is a decision of its own (register UD199).
 
@@ -146,7 +160,8 @@ Market Overview 718 to 543-614 ms). The Corporate Actions parts are measured on 
 2. A page-file page uses `PageFiles` and registers its routes: the index hint, the server's memory, the ETag and the
    409 follow without more code.
 3. Its script starts every read whose name it can tell at once (`shared/early-read.ts`); nothing waits for a read it
-   does not need. A read it asks at every start at a fixed address is registered beside its route
+   does not need. A page that asks a worker which sleeps when idle wakes it when the page opens (`PageFiles(opened=...)`)
+   and reads its answers through `shared/warming.ts` (section 2, "A page that also asks a worker"). A read it asks at every start at a fixed address is registered beside its route
    (`shell_files.first_read`), asked as a plain GET (section 3), and added to `tests/test_first_reads.py`.
 4. Its bundle has a hashed name; anything else served from `static/` is named by content through `ShellFiles`.
 5. A session's own JSON answer stays `no-store` (section 4); what the browser may keep is a page file, a file named by
@@ -174,4 +189,4 @@ Market Overview 718 to 543-614 ms). The Corporate Actions parts are measured on 
 ## 9. Updating this document
 
 A change of a step, a hint, a cache or a file's parts updates this document in the same commit, with the measurement
-that shows it. The records behind it: ERRORS M651, M652 and M653; `EXEC.md` UD196 to UD200.
+that shows it. The records behind it: ERRORS M651, M652, M653 and M656; `EXEC.md` UD196 to UD200 and UD203.

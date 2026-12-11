@@ -104,8 +104,11 @@ def messages(family, label, names, base=None):
 class PageFiles:
     """One page family's index and files for the owner's session (routes)."""
 
-    def __init__(self, settings, family, name, label, names, clock=time.monotonic):
+    def __init__(self, settings, family, name, label, names, clock=time.monotonic, opened=None):
         self.settings, self.family, self.name, self.label, self.clock = settings, family, name, label, clock
+        # UD203: called with the principal when the page's index is served (the page opened): the Broker P&L and the
+        # Leaderboard wake their worker (wake.Warmer); it never raises and the index never waits for it
+        self.opened = opened
         self.prefix = family.upper()
         self.text = messages(family, label, names)
         self.http = None
@@ -287,6 +290,8 @@ class PageFiles:
         view = terminal_access.guard(auth.need(capability or f'{family}.view'))
 
         async def page_index(p=Depends(view)):
+            if self.opened is not None and only is None:
+                self.opened(p)
             if not self.settings.terminal_url:
                 return self.failure('NOT_CONFIGURED', 503, text=text)
             sent = terminal_access.headers(self.settings, p)      # R1-31: the principal's own refusals, caches or not

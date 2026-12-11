@@ -7,6 +7,11 @@
 
    node --experimental-strip-types --max-old-space-size=6144 tests/bench/bench.ts            (from apps/broker-pnl-worker)
 
+   UD203: the files include leaderboard-day (history 312, the Leaderboard's days); BENCH_IDLE_POLL_S (default 0) is the
+   worker's BROKER_PNL_IDLE_POLL_S: 0 loads both parts at start (the memory with both held, step memory_both), above 0
+   each part loads on its own warm call (steps memory_lazy_idle, memory_broker_pnl_only, memory_both). BENCH_MEMORY_ONLY=1
+   stops after the memory steps.
+
    Prints one JSON line per step and a summary. Not part of npm test. */
 import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
@@ -74,6 +79,9 @@ const periods = periodsOf(sessions);
 put('broker_pnl-meta', { schema_version: 1, as_of: sessions.at(-1), calculated_at: '2026-12-05 10:00:00+00', prices_through: sessions.at(-1),
   periods: periods.map(p => ({ ...p, stocks: 0, sides: 0, holding: 0 })), sessions, stocks: tickers.map(t => ({ t, name: t, sector: 'Other', industry: null })),
   brokers, basis: { columns: ['t', 'ex', 'type', 'factor', 'status', 'decided'], rows: [['T005', '2026-06-01', 'RIGHT_ISSUE', 1.3, 'terms', '2026-06-22']] }, notes: [] }, STOCKS, sessions.at(-1) as string);
+// the Leaderboard's day file (leaderboard.ts parseLbDay): its stocks, every broker's class, its history of 312 dates
+put('leaderboard-day', { schema: 1, broker_date: sessions.at(-1), price_date: sessions.at(-1), stocks: { t: tickers }, history: 312,
+  brokers: { code: brokers, name: brokers, type: brokers.map(() => 'domestic'), cls: brokers.map((_, k) => ['inst', 'ret', 'mixed', 'niche'][k % 4]) } }, STOCKS, sessions.at(-1) as string);
 say('market', { sessions: sessions.length, rows_per_day: Math.round(dayRows / sessions.length), day_gzip_bytes: Math.round(sessions.reduce((s, d) => s + files[`broker-${d}`].bytes, 0) / sessions.length),
   periods, ms: Math.round(performance.now() - t0) });
 
@@ -87,7 +95,9 @@ const server = http.createServer((req, res) => {
     if (u.pathname.startsWith('/bucket/')) { const f = files[u.pathname.slice(8)]; res.writeHead(200, { 'content-length': f.bytes }); fs.createReadStream(f.file).pipe(res); return }
     const p = u.pathname.replace('/api/terminal/v1', ''), origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     const grant = (names: string[]) => json({ finished_at: 'bench', expires_in_seconds: 600, files: names.map(n => ({ name: n, url: `${origin}/bucket/${n}`, sha256: files[n].sha256, bytes: files[n].bytes, rows: files[n].rows })) });
-    if (p === '/state') return json({ finished_at: 'bench', xsection: Object.fromEntries(Object.keys(files).filter(n => n !== 'broker_pnl-meta').map(n => [n, entry(n)])) });
+    if (p === '/state') return json({ finished_at: 'bench', xsection: Object.fromEntries(Object.keys(files).filter(n => n !== 'broker_pnl-meta' && n !== 'leaderboard-day').map(n => [n, entry(n)])) });
+    if (p === '/leaderboard' && req.method === 'GET') return json({ finished_at: 'bench', files: { 'leaderboard-day': entry('leaderboard-day') } });
+    if (p === '/leaderboard') return grant(JSON.parse(Buffer.concat(body).toString()).names);
     if (p === '/broker_pnl' && req.method === 'GET') return json({ finished_at: 'bench', files: { 'broker_pnl-meta': entry('broker_pnl-meta') } });
     if (p === '/xsection' || p === '/broker_pnl') return grant(JSON.parse(Buffer.concat(body).toString()).names);
     res.writeHead(404); res.end();
@@ -102,7 +112,7 @@ const env = { ...process.env, PORT: '18731', BROKER_PNL_WORKER_KEY: KEY, TERMINA
   BROKER_PNL_MAX_FILE_BYTES: '48000000', BROKER_PNL_MAX_INFLATED_BYTES: '200000000', BROKER_PNL_PRICE_HEAP_MB: '1024', BROKER_PNL_OLD_DAYS: '63',
   BROKER_PNL_QUEUE: '32', BROKER_PNL_OWNER_QUEUE: '8', BROKER_PNL_OWNER_INFLIGHT: '1', BROKER_PNL_RUNNING: '2', BROKER_PNL_CUSTOM_RUNNING: '1',
   BROKER_PNL_AGGREGATE_DEADLINE_MS: '20000', BROKER_PNL_CUSTOM_DEADLINE_MS: '60000', BROKER_PNL_AGGREGATE_CACHE: '256', BROKER_PNL_CUSTOM_CACHE: '2',
-  BROKER_PNL_MAX_REQUEST_BYTES: '16384' };
+  BROKER_PNL_MAX_REQUEST_BYTES: '16384', BROKER_PNL_IDLE_POLL_S: process.env.BENCH_IDLE_POLL_S ?? '0' };
 const started = performance.now();
 const child = spawn(process.execPath, [...(process.env.BENCH_NODE_FLAGS ?? '').split(' ').filter(Boolean), '--experimental-strip-types', '--no-warnings=ExperimentalWarning', 'src/server.ts'], { env, stdio: ['ignore', 'pipe', 'inherit'] });
 const lines: string[] = [];
@@ -118,6 +128,27 @@ for (;;) {
 }
 const health = (await get('/health')).body;
 const refreshLine = lines.map(l => JSON.parse(l)).find(l => l.event === 'refresh') ?? {};
+// UD203: the memory with nothing, one part and both parts held
+const memoryStep = async (step: string, extra: Record<string, unknown> = {}) => {
+  (globalThis as { gc?: () => void }).gc?.();
+  await new Promise(r => setTimeout(r, 1500));
+  const h = (await get('/health')).body;
+  say(step, { rss_mb: Math.round(h.rss / 1e6), memory_mb: h.memory, broker_pnl: h.phase,
+    leaderboard: h.leaderboard?.phase, leaderboard_mb: Math.round((h.leaderboard?.bytes ?? 0) / 1e6), leaderboard_days: h.leaderboard?.days, ...extra });
+};
+const warm = (part: string) => fetch(`${base}/v1/warm`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-broker-pnl-worker-key': KEY }, body: JSON.stringify({ part }) });
+const until = async (f: (h: any) => boolean) => { for (;;) { const h = (await get('/health')).body; if (h && f(h)) return h; await new Promise(r => setTimeout(r, 250)) } };
+if ((env.BROKER_PNL_IDLE_POLL_S ?? '0') !== '0') {
+  await memoryStep('memory_lazy_idle');
+  let t = performance.now(); await warm('broker_pnl'); await until(h => h.phase === 'ready');
+  await memoryStep('memory_broker_pnl_only', { load_s: +((performance.now() - t) / 1000).toFixed(1) });
+  t = performance.now(); await warm('leaderboard'); await until(h => h.leaderboard?.phase === 'ready');
+  await memoryStep('memory_both', { leaderboard_load_s: +((performance.now() - t) / 1000).toFixed(1) });
+} else {
+  await until(h => h.leaderboard?.phase === 'ready' || h.leaderboard?.phase === 'failed');
+  await memoryStep('memory_both');
+}
+if (process.env.BENCH_MEMORY_ONLY === '1') { child.kill('SIGTERM'); server.close(); fs.rmSync(dir, { recursive: true, force: true }); process.exit(0) }
 say('ready', { seconds: +((performance.now() - started) / 1000).toFixed(1), rss_mb: Math.round(health.rss / 1e6), memory_mb: health.memory, rss_peak_while_loading_mb: Math.round(peak / 1e6), presets: health.presets,
   load: { days_read: refreshLine.days_read, days_ms: refreshLine.days_ms, price_ms: refreshLine.price_ms, build_ms: refreshLine.build_ms, memory_bytes: refreshLine.memory_bytes, snapshot_bytes: refreshLine.snapshot_bytes } });
 

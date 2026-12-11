@@ -8,6 +8,7 @@ import { byCode } from '../../shared/broker-picker.ts';
 import { S, baseGroup, hooks, type Part, type Who } from './state.ts';
 import type { Base, Custom, Group, NonReg, Num, Series, Stock, Wait } from './types.ts';
 import { groupKey, DataError, type GroupAsk } from './data.ts';
+import { warmDelay } from '../../shared/warming.ts';
 import { liquid, netPerValue, picked, snapRange, sumRange, aligned, winOn } from './model.ts';
 import { dShort, fin } from './fmt.ts';
 import { W, WLAB } from './words.ts';
@@ -43,12 +44,24 @@ export function askOf(w: Who): GroupAsk {
   if (k?.cls) return { inv: k.sides.length === 2 ? 'all' : k.sides[0], brokers: [], cls: k.cls };
   return { inv: w.inv, brokers: w.brk === 'sel' ? w.sel : [], cls: w.cls };
 }
+/** a worker's answer kept under `k` in `map` (UD203, ERRORS M656): while the worker answers "warming" (it slept when idle,
+    or loads the page's data on its first ask; shared/warming.ts) the part waits with words that say so and is asked again
+    after the wait, unless a Retry or a newer ask replaced it */
+function askWorker<T>(map: Map<string, Part<T>>, k: string, send: () => Promise<T>, tries = 0) {
+  send().then(v => { map.set(k, { ok: v }) }, e => {
+    const wait = e instanceof DataError ? warmDelay(e.code, e.retryAfter, tries) : null;
+    if (wait === null) { map.set(k, errPart(e)); return }
+    const part: Part<T> = { wait: W.err.warming };
+    map.set(k, part);
+    setTimeout(() => { if (map.get(k) === part) askWorker(map, k, send, tries + 1) }, wait);
+  }).finally(() => hooks.redraw());
+}
 export function needGroup(w: Who): Part<Group> {
   const k = groupKey(askOf(w));
   if (!S.groups.has(k)) {
     S.groups.set(k, null);
-    S.src.group(askOf(w))
-      .then(g => S.groups.set(k, { ok: g })).catch(e => S.groups.set(k, errPart(e))).finally(() => hooks.redraw());
+    const g = askOf(w);
+    askWorker(S.groups, k, () => S.src.group(g));
   }
   return S.groups.get(k) ?? null;
 }
@@ -59,7 +72,7 @@ export function needCustom(withGroup: boolean, w: Who = S.who): Part<Custom> {
   const k = `${from}:${to}:${g ? groupKey(g) : ''}`;
   if (!S.customs.has(k)) {
     S.customs.set(k, null);
-    S.src.custom(from, to, g).then(c => S.customs.set(k, { ok: c })).catch(e => S.customs.set(k, errPart(e))).finally(() => hooks.redraw());
+    askWorker(S.customs, k, () => S.src.custom(from, to, g));
   }
   return S.customs.get(k) ?? null;
 }

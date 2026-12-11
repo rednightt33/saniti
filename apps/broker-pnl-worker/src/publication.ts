@@ -18,7 +18,11 @@
       then the swap, all-or-nothing: any failure keeps the previous snapshot serving and logs refresh_failed.
    Old days (a Custom range before the presets' window) are read on demand by OldDays from the same publication's index
    and kept in a least-recently-used cache of BROKER_PNL_OLD_DAYS days (a day leaving the presets' window, as YTD
-   restarts in January, moves there). */
+   restarts in January, moves there).
+   UD203 (demand.ts): with BROKER_PNL_IDLE_POLL_S above 0 the first load waits for the first request that names the
+   Broker P&L (touch), rule 1's poll runs only while requests come, and the snapshot is let go after
+   BROKER_PNL_IDLE_DROP_S without one (phase idle; logs broker_pnl_poll_paused, broker_pnl_poll_resumed,
+   broker_pnl_released). */
 import crypto from 'node:crypto';
 import { Worker } from 'node:worker_threads';
 import { DataError } from '../../edge-bff/backtest/src/core/datafile.ts';
@@ -31,6 +35,7 @@ import type { BrokerRegistry, Closes, DayRecord, Meta, RawDay } from './data.ts'
 import { Scratch, buildPreset } from './figures.ts';
 import { baseSnapshot, snapshotBytes } from './book.ts';
 import type { Snapshot } from './book.ts';
+import { Demand } from './demand.ts';
 
 export const POLL_MS = 60_000;
 export const BACKOFF_MAX_STEPS = 4;              // 60 s, 120 s, 240 s, 480 s, 960 s at most
@@ -136,21 +141,47 @@ export interface RefreshOptions {
   /** the price file's closes (production: closesInThread) */
   closes(file: Granted): Promise<Closes>;
   onSnapshot(s: Snapshot, held: Snapshot | null): void;
+  /** UD203: when the Broker P&L is asked for (absent: loaded at start, polled all day, never let go) */
+  demand?: Demand;
 }
-export type Phase = 'loading' | 'refreshing' | 'ready' | 'failed_keeping_previous' | 'failed' | 'not_published';
+/** idle (UD203): nothing held, no request asked for it lately; the next request loads it */
+export type Phase = 'idle' | 'loading' | 'refreshing' | 'ready' | 'failed_keeping_previous' | 'failed' | 'not_published';
 
 export class Refresher {
   private o: RefreshOptions; private running = false; private timer: NodeJS.Timeout | null = null;
-  private failedFor: string | null = null; private failures = 0; private retryAt = 0;
-  held: Held | null = null; phase: Phase = 'loading'; lastError: { code: string | null; message: string } | null = null;
-  constructor(o: RefreshOptions) { this.o = o }
+  private failedFor: string | null = null; private failures = 0; private retryAt = 0; private paused = false;
+  held: Held | null = null; phase: Phase; lastError: { code: string | null; message: string } | null = null;
+  readonly demand: Demand;
+  constructor(o: RefreshOptions) { this.o = o; this.demand = o.demand ?? new Demand(0, 0); this.phase = this.demand.lazy ? 'idle' : 'loading' }
 
-  start(): void { void this.tick(); this.timer = setInterval(() => void this.tick(), POLL_MS); this.timer.unref?.() }
+  /** Polls every POLL_MS (UD203: only while the Broker P&L is asked for; a lazy part loads on its first request). */
+  start(): void { if (!this.demand.lazy) void this.tick(); this.timer = setInterval(() => this.poll(), POLL_MS); this.timer.unref?.() }
   stop(): void { if (this.timer) clearInterval(this.timer); this.timer = null }
+  /** UD203: a request names the Broker P&L: a part idle or never loaded polls (and so loads) at once */
+  touch(): void {
+    const was = this.demand.touch();
+    if (was && this.paused) { this.paused = false; log('info', 'broker_pnl_poll_resumed', {}) }
+    if (was || !this.held) void this.tick();
+  }
+  /** The timer's turn: let the snapshot go when it expired (UD203), poll while asked for, else pause (logged once). */
+  poll(): void {
+    if (this.demand.expired() && this.held && !this.running) { this.release(); return }
+    if (this.demand.active()) { void this.tick(); return }
+    if (!this.paused && this.demand.lastUsed) { this.paused = true; log('info', 'broker_pnl_poll_paused', { idle_s: this.demand.idleFor() }) }
+  }
+  /** UD203: the snapshot let go (its days, closes and presets); the next request loads the publication again. */
+  release(): void {
+    const h = this.held;
+    if (!h || this.running) return;
+    this.held = null; this.phase = 'idle';
+    const memoryBytes = h.snap.memory.reduce((n, v) => n + (v?.rec.bytes ?? 0), 0);
+    log('info', 'broker_pnl_released', { sid: h.snap.sid, idle_s: this.demand.idleFor(), memory_bytes: memoryBytes, snapshot_bytes: snapshotBytes(h.snap), rss: process.memoryUsage().rss });
+  }
   /** One poll (never two at once). */
   async tick(): Promise<void> {
     if (this.running) return;
     this.running = true;
+    if (!this.held && this.phase === 'idle') this.phase = 'loading';
     try { await this.refresh() } catch (e) { log('error', 'refresh_crashed', errorFields(e, true)) } finally { this.running = false }
   }
 

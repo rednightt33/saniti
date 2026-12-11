@@ -27,7 +27,7 @@ import psycopg
 import pytest
 from fastapi.testclient import TestClient
 
-from app import broker_pnl as bp, main, releases
+from app import broker_pnl as bp, errors, main, releases
 from app.config import LIVE
 from app.main import create_app
 from app.principal import BETA_ONLY_PAGES, BETA_ONLY_TABS, beta_only
@@ -149,6 +149,7 @@ def pnl_api(api, monkeypatch):
     monkeypatch.setattr(httpx, 'AsyncClient', PnlApi)
     PnlApi.bundle_locked, PnlApi.damaged, PnlApi.custom_extra = set(), False, {}
     PnlApi.delay, PnlApi.inflight, PnlApi.peak = 0.0, 0, 0
+    bp.WARMER.last.clear()                       # UD203: each test opens the page afresh (one warm a minute per part)
     return PnlApi
 
 
@@ -553,6 +554,54 @@ def test_the_workers_refusals_reach_the_page_as_terminal_apis_would(worker_gw):
         WorkerApi.worker = {'/v1/aggregate': (status, {'error': code, 'message': 'x'}, {})}
         r = worker_gw.post('/api/v1/broker_pnl/aggregate', headers=h, json={'period': '3M'})
         assert r.status_code == 503 and r.json()['error']['code'] == 'TERMINAL_UNAVAILABLE', (status, r.text)
+    # UD203: the worker woke or is loading the page's data (503 with a wait of seconds): WARMING, the page asks again after
+    # the wait; a long wait (a file not published yet, 600 s) stays unavailable
+    for route, path, body in (('/v1/aggregate', '/api/v1/broker_pnl/aggregate', {'period': '3M'}),
+                              ('/v1/custom', '/api/v1/broker_pnl_lab/custom', {'from': '2026-10-01', 'to': '2026-11-09'})):
+        WorkerApi.worker = {route: (503, {'error': 'broker_pnl_not_ready', 'message': 'loading (loading)', 'retry_after_s': 5},
+                                    {'retry-after': '5'})}
+        r = worker_gw.post(path, headers=h, json=body)
+        assert r.status_code == 503 and r.headers['retry-after'] == '5', r.text
+        assert r.json()['error']['code'] == 'WARMING' and r.json()['error']['details'] == {'reason': 'broker_pnl_not_ready', 'retry_after_s': 5}
+        assert r.json()['error']['message'] == errors.MESSAGES['WARMING']
+    WorkerApi.worker = {'/v1/custom': (503, {'error': 'broker_days_missing', 'message': 'x', 'retry_after_s': 600}, {'retry-after': '600'})}
+    r = worker_gw.post('/api/v1/broker_pnl_lab/custom', headers=h, json={'from': '2025-01-02', 'to': '2025-02-03'})
+    assert r.status_code == 503 and r.json()['error']['code'] == 'TERMINAL_UNAVAILABLE', r.text
+
+
+def warm_calls(within=2.0):
+    """The worker's POST /v1/warm calls, waited for up to `within` seconds (the warm runs in the background)."""
+    end = time.monotonic() + within
+    while True:
+        got = [x for x in FakeApi.calls if x['url'] == f'{WORKER_URL}/v1/warm']
+        if got or time.monotonic() > end:
+            return got
+        time.sleep(0.02)
+
+
+def test_opening_the_page_wakes_the_workers_broker_pnl_part_once_a_minute(worker_gw):
+    """UD203 (the user 2026-12-11: "dibangunkan begitu halaman Broker P&L atau Leaderboard dibuka"): the page's index is
+    the page opening; the worker's Broker P&L part is asked to load in the background, with the worker's key only."""
+    h = login(worker_gw)
+    assert worker_gw.get('/api/v1/broker_pnl/index', headers=h).status_code == 200
+    (sent,) = warm_calls()
+    assert json.loads(sent['body']) == {'part': 'broker_pnl'} and sent['method'] == 'POST'
+    assert sent['headers']['x-broker-pnl-worker-key'] == WORKER_KEY
+    assert not {'x-terminal-proxy-key', 'x-terminal-owner', 'x-broker-pnl-owner'} & set(sent['headers'])
+    assert worker_gw.get('/api/v1/broker_pnl/index', headers=h).status_code == 200
+    time.sleep(0.1)
+    assert len(warm_calls(0)) == 1                                   # once a minute per part (wake.WARM_EVERY_S)
+    # a refused or failed warm never reaches the page
+    bp.WARMER.last.clear()
+    WorkerApi.worker = {'/v1/warm': (503, {'error': 'x', 'message': 'x'}, {})}
+    assert worker_gw.get('/api/v1/broker_pnl/index', headers=h).status_code == 200
+
+
+def test_without_the_worker_opening_the_page_wakes_nothing(gw):
+    h = login(gw)
+    assert gw.get('/api/v1/broker_pnl/index', headers=h).status_code == 200
+    time.sleep(0.1)
+    assert not [x for x in FakeApi.calls if x['url'].endswith('/v1/warm')]
 
 
 def test_the_worker_setting_is_set_with_its_key_on_the_private_host(settings):

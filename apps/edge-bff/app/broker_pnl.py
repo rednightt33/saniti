@@ -111,6 +111,24 @@ RAW_GZIP_LEVEL = 1                     # the Custom answer's gzip: fast over ten
 # EXEC-BROKER-PNL BP-SVC: the broker-pnl-worker's routes for terminal-api's two page queries, and its headers
 WORKER_ROUTES = {'broker_pnl/aggregate': '/v1/aggregate', 'broker_pnl/custom': '/v1/custom'}
 WORKER_KEY_HEADER, WORKER_OWNER_HEADER = 'x-broker-pnl-worker-key', 'x-broker-pnl-owner'
+# UD203 (ERRORS M656): the worker sleeps when nobody uses it; a page that opens wakes the part it will ask for (the
+# worker's POST /v1/warm, in the background, at most once a minute per part: wake.Warmer). The Leaderboard uses it too.
+WARMER = wake.Warmer('broker-pnl-worker')
+
+
+def warm_worker(settings, client, part):
+    """Wake the broker-pnl-worker's `part` ('broker_pnl' or 'leaderboard') when it is configured (on the live site it is
+    not: nothing happens); `client()` gives the worker's client (its wake transport starts a sleeping worker)."""
+    url, key = settings.broker_pnl_worker_url, settings.broker_pnl_worker_key
+    if not url:
+        return False
+
+    async def send():
+        answer = await client().request('POST', f'{url}/v1/warm', content=json.dumps({'part': part}).encode(),
+                                        headers={'content-type': 'application/json', WORKER_KEY_HEADER: key})
+        return answer.status_code
+
+    return WARMER.fire(part, send)
 
 TEXT = {
     'NOT_CONFIGURED': 'The Broker P&L is not available on this server right now. Nothing on this page changed; try '
@@ -304,7 +322,9 @@ class BrokerPnl:
 
     def __init__(self, settings):
         self.settings = settings
-        self.files = PageFiles(settings, FAMILY, NAME, 'Broker P&L', NAMES)
+        # UD203: the page's index served = the page opened: its worker part wakes (warm_worker)
+        self.files = PageFiles(settings, FAMILY, NAME, 'Broker P&L', NAMES,
+                               opened=lambda p: warm_worker(settings, self.worker_client, 'broker_pnl'))
         self.http, self.slow, self.worker = None, None, None
         self.bodies: OrderedDict[str, bytes] = OrderedDict()       # sha256 -> checked gzip bytes
         self.answers: OrderedDict[tuple, bytes] = OrderedDict()    # (ticker, from, shas) -> the answer, gzip
@@ -321,16 +341,19 @@ class BrokerPnl:
         BROKER_PNL_WORKER_URL is set (its key and the owner's tag; terminal False: it applies no plan, so no
         acknowledgement is asked of it), else terminal-api with the principal's headers."""
         if self.settings.broker_pnl_worker_url:
-            if self.worker is None:
-                # EXEC-U4-WORKERS: a worker woken from sleep is reached again once it answers (app/wake.py)
-                self.worker = httpx.AsyncClient(timeout=CUSTOM_TIMEOUT, follow_redirects=False, trust_env=False,
-                                                transport=wake.async_transport('broker-pnl-worker'))
             key = self.settings.broker_pnl_worker_key
             sent = {'content-type': 'application/json', WORKER_KEY_HEADER: key,
                     **({WORKER_OWNER_HEADER: owner_tag(key, p.owner_key)} if p.owner_key else {})}
-            return self.worker, f'{self.settings.broker_pnl_worker_url}{WORKER_ROUTES[path]}', sent, False
+            return self.worker_client(), f'{self.settings.broker_pnl_worker_url}{WORKER_ROUTES[path]}', sent, False
         return (self.client(slow), f'{self.settings.terminal_url}/api/terminal/v1/{path}',
                 terminal_access.headers(self.settings, p), True)
+
+    def worker_client(self):
+        if self.worker is None:
+            # EXEC-U4-WORKERS: a worker woken from sleep is reached again once it answers (app/wake.py)
+            self.worker = httpx.AsyncClient(timeout=CUSTOM_TIMEOUT, follow_redirects=False, trust_env=False,
+                                            transport=wake.async_transport('broker-pnl-worker'))
+        return self.worker
 
     @staticmethod
     def answered(p, status, data, headers, where, terminal):

@@ -87,6 +87,8 @@ export const W = {
     signedOut: 'Your EDGE session ended. Sign in again, then open the Leaderboard.',
     offline: 'The Leaderboard could not reach EDGE. Check the connection and reload the page.',
     unavailable: 'The Leaderboard data could not be read. Try again in a minute.',
+    // UD203: the worker sleeps when nobody uses it and loads its data on the first ask; the page asks again by itself
+    warming: 'it is preparing them. After a quiet spell this takes up to a minute; the page asks again by itself.',
     notPublished: (name: string) => `The file ${name} is not in the current publication.`,
     /** a 400 refusal (C1207-C02 page side): the field in words, then the reason edge-bff relays */
     refusedWhy: (f: string, why: string) => `${FIELD[f] ?? f}: ${why}${/[.!?]$/.test(why) ? '' : '.'}`,

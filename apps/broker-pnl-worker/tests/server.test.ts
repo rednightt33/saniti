@@ -38,7 +38,9 @@ const stop = (w: Worker) => w.close();
 const H = (owner?: string) => ({ 'x-broker-pnl-worker-key': KEY, ...(owner ? { 'x-broker-pnl-owner': owner } : {}) });
 
 test('before its first snapshot the worker is not ready; the key and the owner tag are checked', async () => {
-  const { w, base } = await start(M);
+  // BROKER_PNL_IDLE_POLL_S 0: the behaviour before UD203 (loaded at start; /ready waits for the snapshot); tests/demand.test.ts
+  // checks the parts loaded on demand
+  const { w, base } = await start(M, { BROKER_PNL_IDLE_POLL_S: '0' });
   try {
     assert.equal((await call(base, 'GET', '/ready', undefined, {})).status, 503);
     assert.equal((await call(base, 'GET', '/health', undefined, {})).body.phase, 'loading');

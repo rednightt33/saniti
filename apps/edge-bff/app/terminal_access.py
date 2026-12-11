@@ -338,9 +338,8 @@ def acknowledged(p, headers):
     return admin(p) or (headers.get(APPLIED_HEADER) or '') == f'1 {p.version}'
 
 
-def _wait(data, headers):
-    """The seconds a 429 of terminal-api names (its retry_after_s, else its Retry-After), else QUOTA_RETRY_SECONDS;
-    1 to one day."""
+def _named_wait(data, headers):
+    """The seconds an answer names (its retry_after_s, else its Retry-After), 1 to one day, else None."""
     for value in (data.get('retry_after_s'), headers.get('retry-after')):
         try:
             seconds = int(value)
@@ -348,7 +347,20 @@ def _wait(data, headers):
             continue
         if 1 <= seconds <= 86400:
             return seconds
-    return QUOTA_RETRY_SECONDS
+    return None
+
+
+def _wait(data, headers):
+    """The seconds a 429 of terminal-api names (its retry_after_s, else its Retry-After), else QUOTA_RETRY_SECONDS;
+    1 to one day."""
+    seconds = _named_wait(data, headers)
+    return QUOTA_RETRY_SECONDS if seconds is None else seconds
+
+
+# UD203 (ERRORS M656): a private worker that is starting or loading its data answers 503 with a wait of seconds (the
+# broker-pnl-worker's *_not_ready: retry_after_s 5, NOT_READY_RETRY_S); a 503 naming a wait up to this many seconds is
+# WARMING, which the page asks again after; a longer wait (a file not published yet: 600 s) stays unavailable
+WARMING_MAX_S = 60
 
 
 def relayed(p, status, data, headers, where):
@@ -416,6 +428,9 @@ def refused_answer(status, data, headers, where, worker=False):
         fields = [f['field'] for f in data.get('fields') or ()
                   if isinstance(f, dict) and isinstance(f.get('field'), str)]
         return Refusal(400, 'INVALID_INPUT', {**reason, **({'fields': fields[:20]} if fields else {})}, message=sentence)
+    if worker and status == 503 and (wait := _named_wait(data, headers)) is not None and wait <= WARMING_MAX_S:
+        # UD203: the worker woke or is loading the page's data: the page waits the named seconds and asks again
+        return Refusal(503, 'WARMING', {**reason, 'retry_after_s': wait}, headers={'Retry-After': str(wait)})
     # a 401 or 403 (terminal-api's own account, key or host rule), a 400 about edge-bff's own headers, a 5xx: nothing
     # the page or the person can fix, so never their sign-in or plan (CONTRACT.md section 3)
     logger.warning(json.dumps({'event': 'terminal_refused', 'status': status, 'code': code, 'where': where[:80]}))

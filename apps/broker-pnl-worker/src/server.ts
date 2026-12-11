@@ -3,7 +3,9 @@
 
    GET  /health        no key: {ok, phase, published_at, as_of, calculated_at, sessions, memory, old_days, presets,
                        anomalies, load, rss}
-   GET  /ready         no key (a Railway healthcheck sends no header): 200 {ready: true} with a snapshot, else 503
+   GET  /ready         no key (a Railway healthcheck sends no header): 200 {ready: true, broker_pnl, leaderboard} once
+                       the server listens when the parts load on demand (UD203, BROKER_PNL_IDLE_POLL_S above 0: their
+                       phases), else (BROKER_PNL_IDLE_POLL_S 0) 200 with a Broker P&L snapshot and 503 without
    every other route needs x-broker-pnl-worker-key (else 401 worker_key_rejected) and reads x-broker-pnl-owner (16 hex,
    the owner's lane; absent: one shared lane):
    POST /v1/aggregate  terminal-api's POST /broker_pnl/aggregate, the same request and answer (answers.ts)
@@ -11,6 +13,11 @@
    POST /v1/leaderboard/group, /v1/leaderboard/custom
                        EXEC-LEADERBOARD: a broker group's figures and a Custom window of the Leaderboard page, from the
                        broker day files of its own snapshot (leaderboard.ts; verification/leaderboard/CONTRACT.md 5)
+   POST /v1/warm       UD203 {part: "broker_pnl" | "leaderboard"}: edge-bff's call when it serves that page's index (the
+                       page opened): the part loads now if it holds nothing and polls again (demand.ts); answers at once
+                       200 {part, phase, ready}, never waiting for the load. Every keyed route names its part the same
+                       way, so a request that comes while its part loads is refused 503 *_not_ready with retry_after_s
+                       (edge-bff: WARMING, the page asks again after the wait)
 
    Check C1207-C01: every computed answer (aggregate, Custom, Leaderboard) is written once and compressed once (packed.ts:
    gzip without its `cached` tail, in the thread pool, after its scheduler slot is free), kept so in its cache, and sent
@@ -45,6 +52,7 @@ import { viewOf } from './book.ts';
 import type { DayView, Snapshot } from './book.ts';
 import { pack, packedBytes, withTail } from './packed.ts';
 import type { Packed } from './packed.ts';
+import { Demand } from './demand.ts';
 import { LB_CACHE, LB_GZIP_LEVEL, LbRefresher, customAnswer, groupAnswer, groupAsk, inlineLb, lbCustomAsk, lbInThread, lbRange, lbSnapshotBytes } from './leaderboard.ts';
 import type { GroupAsk, LbCustomAsk, LbSnap } from './leaderboard.ts';
 
@@ -66,7 +74,8 @@ const takesGzip = (h: string | string[] | undefined) => typeof h === 'string' &&
 /* UD159 (the user 2026-12-07, "7 Kadaluarsa sendiri"): the worker held about 0.49 GB with nobody using it, about 140 MB of
    it answers kept in these caches since the morning's checks (two Custom answers of 25-30 MB, groups of 1-3 MB) that
    nothing ever let go. An answer not asked for CACHE_IDLE_MS leaves its cache (sweep, each SWEEP_MS); the data the pages
-   read from memory (the Broker P&L snapshot, the Leaderboard's days) stays, as decided (UD148) */
+   read from memory (the Broker P&L snapshot, the Leaderboard's days) stayed, as decided (UD148), until UD203 (the user
+   2026-12-11): a part now lets its days go after BROKER_PNL_IDLE_DROP_S without a request (demand.ts) */
 export const CACHE_IDLE_MS = 10 * 60_000, SWEEP_MS = 60_000;
 export class Lru<V> {
   private map = new Map<string, V>(); private used = new Map<string, number>(); private max: number;
@@ -87,6 +96,7 @@ export interface Deps {
   /** the price file's closes (production: a thread of its own) */
   closes?: (file: Granted) => Promise<Closes>;
   refresh?: boolean;                                   // start polling (false in tests that drive tick() themselves)
+  now?: () => number;                                  // UD203: the demand's clock (tests move it)
 }
 export interface Worker { server: http.Server; refresher: Refresher; leaderboard: LbRefresher; scheduler: Scheduler; oldDays: OldDays; snapshot(): Snapshot | null; close(): Promise<void> }
 
@@ -102,7 +112,9 @@ export function createWorker(d: Deps): Worker {
   const aggCache = new Lru<Packed>(L.aggregate_cache), customCache = new Lru<Packed>(L.custom_cache);
   const inflight = new Map<string, { done: Promise<unknown>; callers: number; leave(): void }>();
   const scheduler = new Scheduler(L);
-  const refresher = new Refresher({ api, reader, oldDays, reg, maxFileBytes: L.max_file_bytes,
+  // UD203: each part loads, polls and lets go on its own requests (demand.ts; BROKER_PNL_IDLE_POLL_S 0: as before)
+  const demandOf = () => new Demand(L.idle_poll_s * 1000, L.idle_drop_s * 1000, d.now);
+  const refresher = new Refresher({ api, reader, oldDays, reg, maxFileBytes: L.max_file_bytes, demand: demandOf(),
     closes: d.closes ?? (f => closesInThread(f, threadOptions, L.price_heap_mb)),
     onSnapshot: (s, before) => { if (before) { aggCache.dropPrefix(`${before.sid} `); customCache.dropPrefix(`${before.sid} `) } } });
   const snapshot = () => refresher.held?.snap ?? null;
@@ -115,7 +127,14 @@ export function createWorker(d: Deps): Worker {
     if (n) log('info', 'cache_swept', { entries: n, rss: process.memoryUsage().rss });
   }, SWEEP_MS); sweeper.unref();
   const leaderboard = new LbRefresher({ api, read: d.client ? inlineLb(client) : lbInThread(threadOptions, L.price_heap_mb), reg: new BrokerRegistry(),
-    maxFileBytes: L.max_file_bytes, onSnapshot: (_s, before) => { if (before) lbCache.dropPrefix(`${before.sid} `) } });
+    maxFileBytes: L.max_file_bytes, demand: demandOf(), onSnapshot: (_s, before) => { if (before) lbCache.dropPrefix(`${before.sid} `) } });
+  const lazy = refresher.demand.lazy;
+  const partOf = (raw: unknown): 'broker_pnl' | 'leaderboard' => {
+    const o = raw as Record<string, unknown> | null, part = o && typeof o === 'object' && !Array.isArray(o) ? o.part : undefined;
+    if (part !== 'broker_pnl' && part !== 'leaderboard' || Object.keys(o as object).length !== 1)
+      throw refusal(400, 'invalid_request', 'Check the listed fields.', { fields: [{ field: 'part', problem: 'the body is {"part": "broker_pnl"} or {"part": "leaderboard"}' }] });
+    return part;
+  };
 
   /* ---- the computations ---------------------------------------------------------------------------------------- */
   const yieldTurn = () => new Promise<void>(r => setImmediate(r));
@@ -278,6 +297,7 @@ export function createWorker(d: Deps): Worker {
           sessions: s?.S.length ?? 0, memory: s ? { from: s.S[s.memFrom], days: s.S.length - s.memFrom } : null, old_days: oldDays.size,
           presets: s ? Object.fromEntries([...s.presets].map(([k, p]) => [k, { from: s.S[p.a], sessions: p.W, stocks: p.stocks, sides: p.sides, holding: p.holding, ms: p.ms }])) : null,
           anomalies: s?.anomalies ?? null, last_error: refresher.lastError, load: scheduler.load,
+          demand: { lazy, broker_pnl: { idle_s: refresher.demand.idleFor(), polling: refresher.demand.active() }, leaderboard: { idle_s: leaderboard.demand.idleFor(), polling: leaderboard.demand.active() } },
           caches: { aggregate: aggCache.size, aggregate_bytes: aggCache.bytes(packedBytes), custom: customCache.size, custom_bytes: customCache.bytes(packedBytes) },
           leaderboard: { phase: leaderboard.phase, published_at: leaderboard.held?.finished_at ?? null, as_of: leaderboard.held?.meta.broker_date ?? null,
             days: leaderboard.held?.dates.length ?? 0, from: leaderboard.held?.dates[0] ?? null, bytes: leaderboard.held ? lbSnapshotBytes(leaderboard.held) : 0,
@@ -286,14 +306,15 @@ export function createWorker(d: Deps): Worker {
         return;
       }
       if (path === '/ready' && req.method === 'GET') {
-        status = snapshot() ? 200 : 503;
-        bytes = send(res, status, status === 200 ? { ready: true } : { ready: false, retry_after_seconds: NOT_READY_RETRY_S, phase: refresher.phase },
+        // UD203: a part that loads on demand holds nothing at start, so the healthcheck waits only for the server
+        status = lazy || snapshot() ? 200 : 503;
+        bytes = send(res, status, status === 200 ? { ready: true, broker_pnl: refresher.phase, leaderboard: leaderboard.phase } : { ready: false, retry_after_seconds: NOT_READY_RETRY_S, phase: refresher.phase },
           status === 200 ? {} : { 'retry-after': String(NOT_READY_RETRY_S) });
         return;
       }
       const route = path === '/v1/aggregate' ? 'aggregate' : path === '/v1/custom' ? 'custom'
-        : path === '/v1/leaderboard/group' ? 'lb_group' : path === '/v1/leaderboard/custom' ? 'lb_custom' : null;
-      if (!route) throw refusal(404, 'not_found', `No route ${path}. Fix: ask POST /v1/aggregate, /v1/custom, /v1/leaderboard/group or /v1/leaderboard/custom (CONTRACT.md section 2).`);
+        : path === '/v1/leaderboard/group' ? 'lb_group' : path === '/v1/leaderboard/custom' ? 'lb_custom' : path === '/v1/warm' ? 'warm' : null;
+      if (!route) throw refusal(404, 'not_found', `No route ${path}. Fix: ask POST /v1/aggregate, /v1/custom, /v1/leaderboard/group, /v1/leaderboard/custom or /v1/warm (CONTRACT.md section 2).`);
       if (!keyOk(req.headers[KEY_HEADER])) { for await (const _ of req) { /* drain */ } throw refusal(401, 'worker_key_rejected', `A valid ${KEY_HEADER} header is required. Fix: send the value of BROKER_PNL_WORKER_KEY (edge-bff reads it by reference).`) }
       if (req.method !== 'POST') throw refusal(405, 'method_not_allowed', `${path} takes POST. Fix: send the question as a POST with a JSON body.`);
       const tag = req.headers[OWNER_HEADER];
@@ -301,8 +322,16 @@ export function createWorker(d: Deps): Worker {
         throw refusal(400, 'invalid_request', 'Check the listed fields.', { fields: [{ field: OWNER_HEADER, problem: 'the owner tag is 16 lowercase hex characters' }] });
       const owner = (tag as string | undefined) ?? '-';
       const body = await readBody(req);
+      if (route === 'warm') {
+        const part = partOf(body), r = part === 'broker_pnl' ? refresher : leaderboard;
+        r.touch();
+        line.part = part;
+        status = 200; bytes = send(res, 200, { part, phase: r.phase, ready: !!r.held });
+        return;
+      }
       if (route === 'lb_group' || route === 'lb_custom') {
         const ask = route === 'lb_group' ? groupAsk(body) : lbCustomAsk(body);
+        leaderboard.touch();
         const ls = leaderboard.held;
         if (!ls) throw lbNotReady();
         if (route === 'lb_custom') lbRange(ls, (ask as LbCustomAsk).from, (ask as LbCustomAsk).to);   // refused before it waits
@@ -315,9 +344,10 @@ export function createWorker(d: Deps): Worker {
         status = 200; bytes = sendPacked(req, res, answer, tailOf(false));
         return;
       }
-      const snap = snapshot();
       if (route === 'aggregate') {
         const ask = aggregateAsk(body);
+        refresher.touch();
+        const snap = snapshot();
         if (!snap) throw notReady();
         const key = `${snap.sid} ${ask.key}`, hit = aggCache.get(key);
         line.cached = !!hit;
@@ -331,6 +361,8 @@ export function createWorker(d: Deps): Worker {
         return;
       }
       const { from, to } = customAsk(body);
+      refresher.touch();
+      const snap = snapshot();
       if (!snap) throw notReady();
       rangeOf(snap, from, to);                                     // a range too long is refused before it waits
       const key = `${snap.sid} ${from} ${to}`, hit = customCache.get(key);

@@ -1,8 +1,8 @@
 /* The broker-pnl-worker's configuration, read once from the environment and checked (the screener-worker's convention,
    apps/screener-worker/src/config.ts): every limit is a variable with NO default, so the service does not start without
    it, and a missing or invalid variable is an error naming the variable, never its value (the keys are secrets). PORT
-   has the repository's default (8080); BROKER_PNL_CACHE_DIR is optional. README.md "Configuration" lists the measured
-   values.
+   has the repository's default (8080); BROKER_PNL_CACHE_DIR, BROKER_PNL_IDLE_POLL_S and BROKER_PNL_IDLE_DROP_S are
+   optional. README.md "Configuration" lists the measured values.
 
    PORT                            HTTP port
    BROKER_PNL_WORKER_KEY           shared secret edge-bff sends as x-broker-pnl-worker-key (>= 32 characters)
@@ -33,7 +33,15 @@
    BROKER_PNL_CUSTOM_DEADLINE_MS   longest a Custom request may take from arrival (old days read from storage included)
    BROKER_PNL_AGGREGATE_CACHE      aggregate answers kept per snapshot (least recently used out)
    BROKER_PNL_CUSTOM_CACHE         Custom answers kept (each up to MAX_CUSTOM_BYTES)
-   BROKER_PNL_MAX_REQUEST_BYTES    bytes of one request body */
+   BROKER_PNL_MAX_REQUEST_BYTES    bytes of one request body
+   BROKER_PNL_IDLE_POLL_S          optional (default 300; 0 = the behaviour before UD203: both parts load at start and
+                                   poll all day): UD203, the user 2026-12-11. A part (the Broker P&L, the Leaderboard)
+                                   loads on the first request that names it and polls /state only while a request named
+                                   it in this many seconds, so the service sends nothing when nobody uses it and Railway
+                                   can put it to sleep (demand.ts)
+   BROKER_PNL_IDLE_DROP_S          optional (default 900; 0 = never): a part not asked for this many seconds lets its
+                                   days go (at least BROKER_PNL_IDLE_POLL_S: a part that still polls would load them
+                                   again at once) */
 import { fileOriginOf } from '../../backtest-worker/src/terminal.ts';
 import type { TerminalOptions } from '../../backtest-worker/src/terminal.ts';
 
@@ -45,6 +53,7 @@ export interface Limits {
   queue: number; owner_queue: number; owner_inflight: number; running: number; custom_running: number;
   aggregate_deadline_ms: number; custom_deadline_ms: number; aggregate_cache: number; custom_cache: number;
   max_request_bytes: number;
+  idle_poll_s: number; idle_drop_s: number;
 }
 export interface Config { port: number; workerKey: string; terminal: TerminalOptions; limits: Limits }
 
@@ -89,7 +98,10 @@ export function loadConfig(env: Env = process.env): Config {
     aggregate_cache: whole('BROKER_PNL_AGGREGATE_CACHE', 0),
     custom_cache: whole('BROKER_PNL_CUSTOM_CACHE', 0),
     max_request_bytes: whole('BROKER_PNL_MAX_REQUEST_BYTES', 64),
+    idle_poll_s: whole('BROKER_PNL_IDLE_POLL_S', 0, 300),
+    idle_drop_s: whole('BROKER_PNL_IDLE_DROP_S', 0, 900),
   };
+  if (limits.idle_drop_s && limits.idle_drop_s < limits.idle_poll_s) throw new Error('BROKER_PNL_IDLE_DROP_S must be 0 or at least BROKER_PNL_IDLE_POLL_S (a part that still polls would load its days again at once).');
   if (limits.custom_running > limits.running) throw new Error('BROKER_PNL_CUSTOM_RUNNING must be at most BROKER_PNL_RUNNING (a Custom request computes in one of the replica\'s slots).');
   if (limits.owner_queue > limits.queue) throw new Error('BROKER_PNL_OWNER_QUEUE must be at most BROKER_PNL_QUEUE.');
   const cacheDir = raw('BROKER_PNL_CACHE_DIR') || undefined;

@@ -243,6 +243,13 @@ F02). A file without `history` holds WINDOW (312); a history below the z-score's
 memory guard) is refused as DATA_INTEGRITY. Regular rows only, indexed by broker-side as well (a group walks only its own sides' rows; check C1207-C01). No
 PostgreSQL. Transport, key, owner tag and refusals as the worker's CONTRACT.md.
 
+Since UD203 (the user 2026-12-11: "Worker tidur saat sepi, dan dibangunkan begitu halaman Broker P&L atau Leaderboard
+dibuka"; ERRORS M656) the worker loads this snapshot only when the Leaderboard is used: edge-bff sends `POST /v1/warm
+{part: leaderboard}` when the page's index is asked, and until the snapshot is built a group or Custom answer is 503
+`leaderboard_not_ready` with a wait, which edge-bff gives the page as 503 `WARMING`; the page shows the group or the range
+as being prepared and asks again after the wait (`shared/warming.ts`). The values of a day are kept as whole-rupiah
+48-bit integers when every value of that day is one (the worker's CONTRACT.md 5.1); the answers are the same.
+
 ### 5.1 `POST /v1/leaderboard/group`
 
 Request `{"group": "<inv>|<brk>||<codes>|<cls>"}` (the prototype's key): `inv` `f`|`d`|`all` (client investor type);
