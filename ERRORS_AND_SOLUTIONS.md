@@ -8930,7 +8930,7 @@ in its staleness check.
   test runs before a push whenever a file SCREENER_ONBOARDING.md cites changed (`apps/screener-worker`, `node
   --experimental-strip-types --import ../backtest-worker/loader/register.mjs --test tests/onboarding_pointers.test.ts`).
 
-### M653 — Load audit of the EDGE pages on the beta `ae33353c`: what is still read inefficiently (2026-12-11; asked by the user; measured; items 1, 2, 4, 5 and 7 fixed in `077747c4` on the session branch, not deployed, tested by their author only; items 3, 6 and 8 not chosen, register UD198)
+### M653 — Load audit of the EDGE pages on the beta `ae33353c`: what is still read inefficiently (2026-12-11; asked by the user; measured; items 1, 2, 4 and 5 fixed in `077747c4` on the session branch, not deployed, tested by their author only; item 7 built and taken out again after CI, register UD200; items 3, 6 and 8 not chosen, register UD198)
 
 - **Asked (the user, 2026-12-11):** "Coba cek lagi, kira2 proses apa yang saat ini masih tidak efisien dan bukan best
   practice dari sisi load data."
@@ -9004,8 +9004,9 @@ in its staleness check.
      from the publisher's constant, and a view they cannot answer shows "Loading earlier events" with no count and no
      list short. `corp_actions-events` stays published whole for a page before the split (the live site's) and as the
      fallback. Real file, 2026-12-11: 543 of 19,304 rows and 39 KB read first, 524 KB after (560 KB whole).
-  7. *The catalogs (edge-bff).* `/api/v1/backtests/catalog` and `/api/v1/screener/catalog` answer `private, no-cache`
-     with an ETag and a 304 (`shell_files.not_modified`); the Backtest page's plain fetch now revalidates.
+  7. *The catalogs (edge-bff): built in `077747c4`, taken out again (below, "Found by CI").* `/api/v1/backtests/catalog`
+     and `/api/v1/screener/catalog` answered `private, no-cache` with an ETag and a 304, so the Backtest page's plain
+     fetch revalidated. The routes are as before (`no-store`); the item waits for the user's decision (register UD200).
 - **Found while building, fixed in the same commit:** `corp_actions.files()` took the family interface's `read`
   argument, which hid the module's own `read`: called without `stamp()` first it raised `TypeError` (latent: the
   publisher always calls `stamp()` first; now `_read`). 36 line pointers of `SCREENER_ONBOARDING.md` to
@@ -9036,6 +9037,29 @@ in its staleness check.
   145-162 → 51-74 ms. The Backtest's catalog on a second read: 20.1 → 0.3 KB. Bucket reads for the Radar's 102 logos by
   three visitors: 306 → 102. Not in it: the time between edge-bff, terminal-api and the bucket, and a real line; the
   beta is measured after the push.
+- **Found by CI on the session branch (`3fc7f5aa`, the full edge-bff suite: 2 failed, 1,387 passed), before any push of
+  `main`:**
+  1. *Item 7 broke a contract rule.* VERIFIED: `tests/test_two_users_every_route.py:304-309` (CONTRACT 13.8, re-check
+     R2-40 item 6; access_tiers CONTRACT.md: "every answer is `no-store` (or `private` for a page file)") failed on
+     `GET /api/v1/backtests/catalog`, `/api/v1/screener/catalog` and `/api/v1/screener/universe`: a session's own JSON
+     answer was `private, no-cache`, which lets the browser keep it on the device. General class: a change of a response's
+     cache header on any `/api` route meets the two-user walk, whichever page asked for it; the same would hold for a
+     later worker answer, a watchlist or a macro file relayed outside the page-file routes. The rule is a guarantee
+     (it protects one user's data on a shared device), so it is not changed by the agent: the routes are back to
+     `no-store` (`app/backtest.py` and `app/screener.py` equal `bf0ae69d`), and whether the catalogs join the page files
+     as an exception is asked (register UD200). Cost of leaving it: the Backtest page keeps downloading 19,972 and
+     48,187 bytes at every open (the beta, 2026-12-11).
+  2. *A browser test read a state one request too early.* VERIFIED: `tests/test_ask_branch.py:48` waited for the
+     branch's row and read `aria-selected` at once; the shell draws the list when it arrives and selects the address's
+     conversation after its next request (`static/edge-app.js:1572-1574`: the list, `/runs`, then `selectConversation`).
+     Timed on both codes after a reload: the row at 218 ms and selected at 266 ms before, at 97 ms and 138 ms after. The
+     gap is the same (48 and 42 ms) and the shell's order did not change; the check held before only because the page
+     was still busy starting when the row appeared. The test now waits for the selected row. Not changed: the list shows
+     for one request with no row selected, as before this work.
+  3. *Why the author's run missed both.* The targeted run of 46 files (606 passed) held the files of the changed code,
+     not the suites that walk every route or open the shell for another feature. Lesson applied from now: a change of a
+     response header runs `test_two_users_every_route.py` and `test_contract_requirements.py`; a change of how the shell
+     starts waits for the full edge-bff suite in CI before a push of `main` is asked.
 - **Status:** FIXED on the session branch (`077747c4`), not deployed (`main` waits for the user's confirmation; the
   push reaches the beta's edge-bff and, through terminal-api and terminal-publisher, the live site's logos and the
   published Corporate Actions files); tested by its author only (ledger `errors/M653`).

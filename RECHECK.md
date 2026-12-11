@@ -158,7 +158,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Terminal: panel kanan (crosshair) | EXEC-UD188-PANELS | 2 | 0 | 2 | 0 | 0 | 0 |
 | EDGE: waktu muat halaman (shell dan halaman berbingkai) | EXEC-MU-ACCOUNTS | 1 | 0 | 1 | 0 | 0 | 0 |
 | CI: tes halaman dan penunjuk baris | EXEC-MU-ACCOUNTS | 1 | 0 | 0 | 1 | 0 | 0 |
-| Muat halaman: file shell, petunjuk baca, logo, Corporate Actions, katalog | EXEC-MU-ACCOUNTS | 1 | 0 | 0 | 1 | 0 | 0 |
+| Muat halaman: file shell, petunjuk baca, logo, Corporate Actions | EXEC-MU-ACCOUNTS | 1 | 0 | 0 | 1 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -1030,7 +1030,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M652` | CI red on main ae33353c: a page test did not typecheck in CI, a SCREENER_ONBOARDING.md line pointer moved | `6ad19510` | branch | M652 | 0 |
 
-### Muat halaman: file shell, petunjuk baca, logo, Corporate Actions, katalog (1)
+### Muat halaman: file shell, petunjuk baca, logo, Corporate Actions (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|

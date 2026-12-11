@@ -1,7 +1,9 @@
 # Page load, before and after (ERRORS M653)
 
 The user, 2026-12-11: "Bandingkan before after before push to main." A measurement of the load changes of ERRORS M653
-(items 1, 2, 4, 5 and 7) made before they are deployed: the code before (`bf0ae69d`, what the beta runs plus a CI fix)
+(items 1, 2, 4, 5 and 7) made before they are deployed. Item 7 (the catalogs) was taken out after this measurement:
+it broke the rule that a session's own JSON answer is `no-store` (ERRORS M653 "Found by CI", register UD200), so its
+row below is what the change would give, not what the code now does: the code before (`bf0ae69d`, what the beta runs plus a CI fix)
 and after (`077747c4`) on one machine, under the same conditions.
 
 ## What it measures and how

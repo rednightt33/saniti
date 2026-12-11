@@ -311,14 +311,13 @@ def error(code, field=None, message=None, details=None):
 def test_catalog_and_universe_are_kept_per_worker_state_with_an_etag(app, worker):
     """Report 8.4 and PAGE LOAD SEQUENCE 6c.5: the catalog and the universe are fetched once per worker state (its
     /health versions and refresh, read at most every 60 s), answered with ETag = sha256 of the JSON bytes and 304 for
-    If-None-Match, gzip when the client takes it, kept by this browser only and asked again every time (`private,
-    no-cache`, ERRORS M653: the Backtest page's plain fetch gets the 304 too). edge-bff adds its own limits to the
+    If-None-Match, gzip when the client takes it, under the house no-store. edge-bff adds its own limits to the
     catalog's limits[] (rule and examples generated from the values); a limit the worker lists is kept as it is."""
     c = app
     first = c.get('/api/v1/screener/catalog')
     assert first.status_code == 200 and first.headers['content-encoding'] == 'gzip'
     assert first.headers['etag'] == '"' + hashlib.sha256(first.content).hexdigest() + '"'
-    assert first.headers['cache-control'] == 'private, no-cache' and first.headers['x-content-type-options'] == 'nosniff'
+    assert first.headers['cache-control'] == 'no-store' and first.headers['x-content-type-options'] == 'nosniff'
     body = first.json()
     assert body['versions'] == worker.versions and body['data']['refresh'] == 'ready'
     names = [x['name'] for x in body['limits']]
@@ -335,7 +334,7 @@ def test_catalog_and_universe_are_kept_per_worker_state_with_an_etag(app, worker
     assert 'content-encoding' not in plain.headers and plain.content == first.content and plain.headers['etag'] == first.headers['etag']
     same = c.get('/api/v1/screener/catalog', headers={'If-None-Match': first.headers['etag']})
     assert same.status_code == 304 and same.content == b'' and same.headers['etag'] == first.headers['etag']
-    assert same.headers['cache-control'] == 'private, no-cache'
+    assert same.headers['cache-control'] == 'no-store'
     assert c.get('/api/v1/screener/catalog', headers={'If-None-Match': 'W/' + first.headers['etag'] + ', "x"'}).status_code == 304
     assert c.get('/api/v1/screener/catalog', headers={'If-None-Match': '"other"'}).status_code == 200
     universe = c.get('/api/v1/screener/universe')

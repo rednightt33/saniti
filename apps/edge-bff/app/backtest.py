@@ -31,7 +31,6 @@ from .errors import Refusal, words
 from .principal import Principal, owner_principal
 from .allow import NOTHING, context_of, named
 from .rights import catalog_for, refuse_context, rights_of
-from .shell_files import not_modified
 
 OWNER_TRIAL_DAYS = 90        # contract.ts OWNER_TRIAL_DAYS (K6 a)
 from .store import StoreError
@@ -1486,13 +1485,7 @@ class Backtests:
             if p is not None and isinstance(limits, dict) and isinstance(limits.get('queued_per_owner'), int):
                 own = p.capped(QUEUED_KEY, settings.backtest_queued_per_owner)
                 shown = {**shown, 'limits': {**limits, 'queued_per_owner': min(limits['queued_per_owner'], own)}}
-            # ERRORS M653 (the user 2026-12-11: "A dan B bangun"): the answer carries the ETag of its bytes and may be
-            # kept by this browser only, asked again every time (as a page file, app/pages.py): the page's plain fetch
-            # gets a 304 without a body while this session's catalog is the same, instead of its 20 KB on every open
-            body = JSONResponse(shown).body
-            etag, cache = '"' + hashlib.sha256(body).hexdigest()[:32] + '"', 'private, no-cache'
-            return not_modified(request, etag, cache) or Response(
-                body, media_type='application/json', headers={'ETag': etag, 'Cache-Control': cache})
+            return JSONResponse(shown)
 
         @app.post('/api/v1/backtests/signals')
         async def signals(request: Request, owner: str = Depends(writer)):

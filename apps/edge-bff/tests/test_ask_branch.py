@@ -40,7 +40,10 @@ def test_branch_opens_a_new_tab_that_continues_the_answer(fixture_server, browse
     inherited = tab.locator('.research-exchange.inherited').bounding_box()
     assert divider['y'] + divider['height'] + 14 <= inherited['y'] and abs(divider['x'] - own['x']) <= 1 and abs(divider['width'] - own['width']) <= 1, (divider, own)
     tab.reload()
-    tab.locator('.conversation.child').wait_for(timeout=10000)
+    # the list is drawn when it arrives and the address's conversation is selected one request later (edge-app.js: the
+    # list, the running runs, then selectConversation), so the selected row is what is waited for (ERRORS M653: the
+    # check used to read the row the moment it appeared, which held only while the shell started slowly)
+    tab.locator('.conversation.child[aria-selected="true"]').wait_for(timeout=10000)
     rows = tab.locator('.conversation-group .conversation')
     titles = rows.evaluate_all('rows => rows.map(r => [r.classList.contains("child"), Boolean(r.querySelector("strong > svg"))])')
     at = [i for i, (child, _) in enumerate(titles) if child]

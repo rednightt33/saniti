@@ -21554,7 +21554,7 @@
   },
   {
    "execution": "EXEC-MU-ACCOUNTS",
-   "area": "Muat halaman: file shell, petunjuk baca, logo, Corporate Actions, katalog",
+   "area": "Muat halaman: file shell, petunjuk baca, logo, Corporate Actions",
    "run": "",
    "fix_commits": [
     "077747c4"
@@ -21573,8 +21573,8 @@
    ],
    "title": "Load audit of the EDGE pages: the shell downloaded whole on every load, serial first reads, logos read from the bucket per request, Corporate Actions read as one 4.9 MB file, the Backtest catalogs downloaded on every open",
    "finding": "ERRORS M653 as measured on the beta ae33353c (2026-12-11): (1) index.html (68 KB gzip) and the shell's scripts (139 KB gzip) are served no-store, about 207 KB downloaded on every page load; (2) the page frame's document and the page's index are asked only after the step before them answered (six serial steps of about 100 ms); (4) terminal-api bucket.logo reads the image from the bucket on every request (the Radar's first visit: 102 logo requests of 0.65-4.9 s); (5) corp_actions-events is 532 KB gzip, 4.88 MB of JSON, the page ready 1.3-1.5 s on a reload with one main-thread task of 162-193 ms; (7) the Backtest page downloads /api/v1/backtests/catalog (19.8 KB) and /api/v1/screener/catalog (47.4 KB) on every open, no conditional request. Check each on the deployed site with the browser's own HTTP cache (a reload), and that no page, no count and no logo is wrong or short: the Corporate Actions default view, searches, 1Y/All and the history against the whole file; a session without a page's capability gets no hint of its index; a logo replaced in the bucket is not served stale.",
-   "fix_note": "app/shell_files.py: scripts named by content hash (immutable), the page revalidated, fetch hints for the session, the configuration and each page-file index (only to a holder), prefetch of the frame's files; terminal-api keeps logo bytes by sha256; the publisher writes corp_actions-recent and corp_actions-older and the page joins the older rows after its first paint; the two catalogs answer ETag and 304",
-   "author_test": "By its author only: edge-bff test_shell_files (6, one in Chromium), test_corp_actions_files (2), the catalog tests of test_backtest and test_screener; terminal-api test_logo_kept (3; with test_api 73 passed, the whole suite 216); publisher test_corp_actions (14 passed); the Corporate Actions page vitest (67) and look check (48 of 48 steps, M653-5); screener-worker onboarding_pointers (2); not measured on a deployed site",
+   "fix_note": "app/shell_files.py: scripts named by content hash (immutable), the page revalidated, fetch hints for the session, the configuration and each page-file index (only to a holder), prefetch of the frame's files; terminal-api keeps logo bytes by sha256; the publisher writes corp_actions-recent and corp_actions-older and the page joins the older rows after its first paint; item 7 (the two catalogs answering ETag and 304) was built and taken out again: it broke CONTRACT 13.8 (register UD200), so it is not part of this fix",
+   "author_test": "By its author only: edge-bff test_shell_files (6, one in Chromium), test_corp_actions_files (2), test_two_users_every_route, test_contract_requirements and test_ask_branch after CI found them red; terminal-api test_logo_kept (3; with test_api 73 passed, the whole suite 216); publisher test_corp_actions (14 passed); the Corporate Actions page vitest (67) and look check (48 of 48 steps, M653-5); screener-worker onboarding_pointers (2); not measured on a deployed site",
    "evidence": "ERRORS_AND_SOLUTIONS.md M653"
   }
  ]

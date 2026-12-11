@@ -66,8 +66,10 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
    deploy is asked for under a name that carries its content hash and kept for good (the shell's scripts,
    `/edge-app.js?v=<hash>`, as the pages' bundles are); the document that names it is revalidated (ETag, a 304 when
    unchanged), never `no-store` (M653 item 1). An answer that is the same for many requests and costs a read elsewhere is
-   kept by its content (terminal-api's logo bytes by sha256, M653 item 4) or answered 304 by its ETag (the Backtest's and
-   the Screener's catalogs, M653 item 7).
+   kept by its content (terminal-api's logo bytes by sha256, M653 item 4). The limit of this rule: a session's own JSON
+   answer on an `/api` route is `no-store`, the page files being the one exception (`private, no-cache`, access_tiers
+   CONTRACT.md; `tests/test_two_users_every_route.py`); an answer joins that exception only by the user's decision
+   (the catalogs: register UD200).
 7. **Prefetch within the quota.** A read that counts against a plan's Terminal quota (tickers and files per hour) is
    not prefetched speculatively; prefetch only what the user is about to open (a pressed row) or what a service account
    reads.
@@ -127,8 +129,9 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
   (2026-12-11, "C opsi 3 ok": register UD197). Trigger: weighed again with these numbers (UD197); no budget for a page
   load is set (a proposal for the user). Suspected, not measured: from Indonesia each of the remaining serial steps
   costs about twice this sandbox's 70-90 ms.
-- **Load audit (ERRORS M653, the user 2026-12-11: "A dan B bangun, push main digabung nanti"):** items 1, 2, 4, 5 and
-  7 are built on the session branch and not deployed. Measured before (the beta `ae33353c`, scratchpad `perf/audit1.log`):
+- **Load audit (ERRORS M653, the user 2026-12-11: "A dan B bangun, push main digabung nanti"):** items 1, 2, 4 and 5
+  are built on the session branch and not deployed (item 7, the catalogs, was built and taken out: it broke the rule that
+  a session's own JSON answer is `no-store`; register UD200). Measured before (the beta `ae33353c`, scratchpad `perf/audit1.log`):
   a reload puts 215-226 KB on the network, about 207 KB of it the shell's unchanged files; Corporate Actions is ready
   1.3-1.5 s on a reload with one main-thread task of 162-193 ms; the Radar's first visit makes 102 logo requests of
   0.65-4.9 s. Measured after, in this sandbox only (no network): the Corporate Actions fixture at 19,035 rows shows its
