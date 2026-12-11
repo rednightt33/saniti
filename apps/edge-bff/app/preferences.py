@@ -131,13 +131,17 @@ class Preferences:
     def __init__(self, store):
         self.store = PreferenceStore(store)
 
+    async def answer(self, p):
+        """GET /api/v1/preferences's answer for the principal: the keys it may read, and the limits. ERRORS M651 (UD196 B):
+        the session answer carries the same object, so the shell reads the preferences in the same round trip."""
+        rows = await asyncio.to_thread(self.store.all, p.owner_key)
+        return jsonable_encoder({'preferences': {r['pref_key']: item_of(r) for r in rows if readable(p, r['pref_key'])},
+                                 'limits': LIMITS})
+
     def routes(self, app, auth):
         @app.get('/api/v1/preferences')
         async def preferences(p: Principal = Depends(auth.principal)):
-            rows = await asyncio.to_thread(self.store.all, p.owner_key)
-            return JSONResponse(jsonable_encoder({'preferences': {r['pref_key']: item_of(r) for r in rows
-                                                                  if readable(p, r['pref_key'])},
-                                                  'limits': LIMITS}))
+            return JSONResponse(await self.answer(p))
 
         @app.put('/api/v1/preferences/{key}')
         async def put_preference(key: str, request: Request, p: Principal = Depends(auth.writer)):

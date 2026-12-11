@@ -1,5 +1,62 @@
 # Railway changelog
 
+## 2026-12-11 — The beta on `ae33353c`: EDGE pages read their known files at once and the session answer carries the preferences (ERRORS M651, UD196 A and B); the live site unchanged
+
+- **The user's words (2026-12-11):** "C opsi 3 ok, push main" (the deploy confirmation, asked with context after "ok
+  bangun A B C"; C left, register UD197).
+- **Before:** the beta on `7ac22bcd` (edge-bff `d4197d17`); no deployment waiting, building or deploying; `main` behind
+  the session branch (fast-forward). What moved (5 commits): the M651 records (`cbc32adc`, `03673a07`); the pages and the
+  shell (`f7d8777b`: the Leaderboard, Sector, Market Overview, Radar and Watchlist start every file they can name,
+  `shared/early-read.ts`; `GET /api/v1/auth/session` carries the preferences, the shell no longer waits for the model
+  list); records (`a4efe731`, `ae33353c`). Tests before the push: vitest leaderboard, sector, overview, radar, watchlist,
+  the session files; pytest the auth, preferences and storage files (86 passed) and the shell's browser tests (18).
+- **Order:** **`main` `7ac22bcd` → `ae33353c`** (fast-forward): **`edge-bff` (the beta) `7f778cd5`** SUCCESS 07:57:25 UTC
+  (rollback `d4197d17`, `7ac22bcd`). edge-bff-live not deployed.
+- **Checks:** the beta `/version` `ae33353c`; the request waterfall on the beta: no `GET /api/v1/preferences` at start
+  (the session answer 2.2 KB), the page frame starts right after the session, the Leaderboard's day file with the
+  Overview files, Sector's day file with its meta (scratchpad `perf/run2.log`, `run2_sector.log`; the numbers in
+  PAGE_PERFORMANCE.md section 5); the live site `/version` `37ef9a05`.
+- **What the live site sees:** nothing (edge-bff-live still `37ef9a05`).
+- **Not changed:** no variable, no migration, no worker, no publisher run, no Postgres restart.
+
+## 2026-12-11 — The beta on `7ac22bcd`: every right-panel chart of the Terminal follows the crosshair from any source (ERRORS M649, M650); the live site unchanged
+
+- **The user's words (2026-12-11):** "ok push main" (the deploy confirmation, asked with context after the fix of the
+  user's report "hover state ke main chart, tidak ada X dan Y axis dan horizonal di inventory vs institutional").
+- **Before:** the beta on `764cadf3` (edge-bff `21078dc4`); no deployment waiting, building or deploying; `main` behind
+  the session branch (fast-forward). What moved (3 commits): the records of the previous deploy (`8a776a08`); the
+  crosshair channel `ctx.onCross` and Institutional vs Retail following it, Broker inventory's hover reading its own
+  drawing's dates (`0035ad58`, 6 Terminal files, its test, look_check11, CHART_INTERACTIONS.md C8); records (`7ac22bcd`).
+  Tests before the push: Terminal vitest 1324, look_check11 (the new C8 check passes at d1440 and d1152; its 6 other
+  failures the same as before this work), records tests.
+- **Order:** **`main` `764cadf3` → `7ac22bcd`** (fast-forward, 07:27 UTC): **`edge-bff` (the beta) `d4197d17`** SUCCESS
+  07:27:46 UTC (rollback `21078dc4`, `764cadf3`). Every other service on `main` SKIPPED; edge-bff-live not deployed.
+- **Checks:** the beta `/version` `7ac22bcd`, `/ready`, `/terminal`, `/terminal-app/` 200; the served Terminal bundle
+  carries `onCross`; the live site `/version` `37ef9a05`.
+- **What the live site sees:** nothing (edge-bff-live still `37ef9a05`).
+- **Not changed:** no variable, no migration, no worker, no publisher run, no Postgres restart.
+
+## 2026-12-11 — The beta on `764cadf3`: the Terminal tab logo, price and loading ring (EXEC-WORKSPACE-TABS, UD193, UD194, ERRORS M648) and the Institutional vs Retail window of revision 9 (EXEC-IR-TIDY); the live site unchanged
+
+- **The user's words (2026-12-11):** "A ya nanti push main saja bareng yg lain" (after the M648 fix: push `main` with the
+  other changes waiting), then the push approved in the session's permission prompt.
+- **Before:** the beta on `87ed9128` (edge-bff `950e8cdf`); no deployment waiting, building or deploying (06:1x UTC);
+  `main` not ahead of the session branch (fast-forward). What moved (22 commits, 18 files under `apps/edge-bff`, the rest
+  records): the issuer logo on a Terminal tab (`a6db5cc2`); the Institutional vs Retail choices on one line when they fit
+  (`d30449f1`); the Institutional vs Retail window rebuilt from the approved revision 9 (`27b59a8b`, `cd781cbd`: three
+  panes, range pick by a held drag, Shift+drag and the thin scrollbar, sortable broker tables; shared `chart-zoom.ts`,
+  `table-sort.ts`, `table-fit.ts`); a Terminal tab's last close and daily change, grey when remembered (`bf3252e0`, UD194
+  C6); a loading ring while a tab's page starts (`690e6ba4`, M648). Tests run before the push: Terminal vitest 1323, the
+  tabs' model 24, the browser files of the tabs, locked tabs and storage (24 passed twice), look_check11 (its 6 remaining
+  failures the same as on the commit before this work), records tests.
+- **Order:** **`main` `87ed9128`... → `764cadf3`** (fast-forward, 06:20 UTC): **`edge-bff` (the beta) `21078dc4`** SUCCESS
+  06:21:24 UTC (rollback `950e8cdf`, `87ed9128`). Every other service on `main` SKIPPED (screener-worker included: no
+  file under its watch paths); edge-bff-live not deployed (branch `live`).
+- **Checks:** the beta `/version` `764cadf3`, `/ready`, `/terminal`, `/terminal-app/`, `/edge-workspace.js` 200, the served
+  `edge-workspace.js` carries the new code (`fitQuotes`, `ws-load`); the live site `/version` `37ef9a05`.
+- **What the live site sees:** nothing (edge-bff-live still `37ef9a05`; the tabs stay off there).
+- **Not changed:** no variable, no migration, no worker, no publisher run, no Postgres restart.
+
 ## 2026-12-11 — The beta on `87ed9128`: EXEC-WORKSPACE-TABS (workspace tabs in the EDGE shell, beta only; the logo list read by content; ERRORS M645-M647); it also records that the beta had run `6cae1343` (the UD188 panels) since 01:02 UTC; the live site unchanged
 
 - **The user's words (2026-12-11):** "sync and deploy" (the deploy confirmation for this beta deploy, asked with context

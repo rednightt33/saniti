@@ -833,6 +833,8 @@ is built, checked, and deployed on its own.
     WIB midnight. The worker re-checks at dispatch.
   - Models and providers do not change (AGENTS.md).
 - **Page files:** `Cache-Control: private, no-cache` with the ETag; `?sha=` requests revalidate (304 after the check).
+  Since 2026-12-11 (UD200) the Backtest's catalog and the Screener's catalog and universe are answered the same way
+  (section 13 item 3).
 - **A migration** adds the new capability rows and their seed values (decisions D1, D6).
 
 **3b in detail** (user go 2026-11-17 "Aman, lanjutkan"; the wire both workers and edge-bff build to):
@@ -1582,7 +1584,10 @@ hand.
    rows and what Orc holds for A are unchanged, and B's answer carries none of A's content; on an owned id B gets
    exactly what an id nobody made gets (a create-or-replace PUT: the conflict an own second create gets, nothing
    learned), never a success; B's queued backtest is given B's trials only; every answer is `no-store` (or `private`
-   for a page file). The Orc stand-in (`conftest.FakeOrc`) is owner-aware as Orc is, and the export download runs
+   for a page file). The JSON answers a browser may keep are the test's `KEPT_BY_BROWSER`, each by a decision of the
+   user (2026-12-11, UD200 "Ok 1": the Backtest's catalog, the Screener's catalog and universe): `private, no-cache`
+   with an ETag, so the browser asks again every time; a 304 is answered only after the session is checked and only when
+   this session's own bytes are the ones the ETag names, and a signed-out request gets no 304. The Orc stand-in (`conftest.FakeOrc`) is owner-aware as Orc is, and the export download runs
    against an owner-aware stand-in of Orc's route. The hand-listed `test_principal.py` two-user test stays.
 4. **Auth** (switch on):
    - identical answers for existing and new emails and usernames;

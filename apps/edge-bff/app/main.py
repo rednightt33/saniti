@@ -30,6 +30,7 @@ from .monitor import ModelCatalog, run_refusal, visible as visible_models
 from .auth_flows import AuthFlows, ended_here
 from .mailer import EmailSender
 from .preferences import Preferences
+from .shell_files import ShellFiles
 from .presets import Presets
 from .accounts import EMAIL_MAX, PENDING_CHECKED
 from .passwords import PasswordWork
@@ -321,6 +322,7 @@ def create_app(settings=None, store=None, orc=None):
     # Phase 3a: the worker re-checks the owner's principal when it dispatches a queued run (monitor.chat, the model)
     worker.access = auth.owner_principal
     preferences = Preferences(store)
+    account_preferences = preferences     # the name `preferences` is taken again below by a conversation route
     # the email outbox's sender loop and the auth flows (registration, codes, MFA; CONTRACT.md sections 4 and 5)
     sender = EmailSender(settings, store)
     # ERRORS R2-37: every password derivation and Pwned Passwords call runs on this pool, apart from the database's
@@ -651,6 +653,22 @@ def create_app(settings=None, store=None, orc=None):
         null when unset, as on a developer machine), read before and after a push to live."""
         return {'site': settings.site, 'commit': settings.commit_sha or None}
 
+    # ERRORS M653 (the user 2026-12-11: "A dan B bangun"; app/shell_files.py): the shell's page names its scripts by
+    # content (kept by the browser for good) and carries the hints of its first reads; at the address of a page frame
+    # (/sector -> sector-app) and with a session cookie, the hashed files of the build that request would get
+    # (frame_docs: filled by page_app below, read when a request comes)
+    shell = ShellFiles(lambda: STATIC)
+    frame_docs = {}
+
+    async def shell_page(request):
+        frame, found = None, frame_docs.get(request.url.path.strip('/') + '-app')
+        if found is not None and auth.session_token(request):
+            try:
+                frame = await found(request)
+            except Exception:  # noqa: BLE001 - a hint only: the page is served without it
+                frame = None
+        return shell.page(request, frame)
+
     # The page builds its links as <page>#/<route> (index.html staticUrl); opened at "/" that page is index.html, so
     # /index.html is served too (user 2026-10-24: a Branch tab and the side chat showed {"detail":"Not Found"})
     @app.get('/')
@@ -670,50 +688,49 @@ def create_app(settings=None, store=None, orc=None):
     @app.get('/forgot')
     @app.get('/reset')
     @app.get('/mfa')
-    async def index():
-        return FileResponse(STATIC / 'index.html', media_type='text/html')
+    async def index(request: Request):
+        return await shell_page(request)
 
     def on_this_site(tab):
         """Whether this site serves a tab's pages: the live site has none of the beta-only tabs (principal.py)."""
         return not (settings.site == LIVE and tab in BETA_ONLY_TABS)
 
     @app.get('/monitor')
-    async def monitor_page():
+    async def monitor_page(request: Request):
         if not on_this_site('monitor'):
             return error('NOT_FOUND', 404)
-        return FileResponse(STATIC / 'index.html', media_type='text/html')
+        return await shell_page(request)
 
     # EXEC-LEADERBOARD (the user 2026-12-07: "Untuk leaderboard cukup di beta dulu for now"): a page of the shell on the
     # beta only (principal.BETA_ONLY_PAGES), as the Monitor
     @app.get('/leaderboard')
-    async def leaderboard_page():
+    async def leaderboard_page(request: Request):
         if not on_this_site('leaderboard'):
             return error('NOT_FOUND', 404)
-        return FileResponse(STATIC / 'index.html', media_type='text/html')
+        return await shell_page(request)
 
     # Phase 4: the admin page, a page of the shell on the beta only (the Telegram summary links /admin?ticket=<id>)
     @app.get('/admin')
-    async def admin_page():
+    async def admin_page(request: Request):
         if not on_this_site('admin'):
             return error('NOT_FOUND', 404)
-        return FileResponse(STATIC / 'index.html', media_type='text/html')
+        return await shell_page(request)
 
     # EXEC-CHAT-URL (user 2026-10-24: "B saja ya"): every conversation has its own address, /c/<conversation_id>, like
     # ChatGPT and Claude; the page reads the id from it. Any other id is not a page. A conversation is the Monitor's.
     @app.get('/c/{conversation_id}')
-    async def conversation_page(conversation_id: str):
+    async def conversation_page(conversation_id: str, request: Request):
         if not re.fullmatch(CONV, conversation_id) or not on_this_site('monitor'):
             return error('NOT_FOUND', 404)
-        return FileResponse(STATIC / 'index.html', media_type='text/html')
+        return await shell_page(request)
 
     # EXEC-X: every page script in static/ (edge-client.js, edge-view.js, edge-labels.js, ...) by its name; a new
     # front-end file needs no route. The name pattern keeps the request inside static/.
     @app.get('/{name}.js')
-    async def frontend_script(name: str):
-        target = STATIC / f'{name}.js'
-        if not SCRIPT_NAME.fullmatch(name) or not target.is_file():
-            return error('NOT_FOUND', 404)
-        return FileResponse(target, media_type='text/javascript')
+    async def frontend_script(name: str, request: Request):
+        # ERRORS M653: asked with the hash of its bytes (the shell's page does), a script is kept by the browser for good
+        answer = shell.script(request, name) if SCRIPT_NAME.fullmatch(name) else None
+        return answer if answer is not None else error('NOT_FOUND', 404)
 
     # EXEC-LOGOS (user 2026-10-13, "kasih logo untuk setiap model ya di HP"): the model brand logos (LobeHub icons,
     # MIT, static/model-logos/LICENSE) served from this origin, as the page CSP allows images from 'self' only.
@@ -783,18 +800,33 @@ def create_app(settings=None, store=None, orc=None):
             p = await auth.lab_admin(request)
             return p is not None and catalog.holds_every_item(p)
 
-        async def page(request: Request):
+        async def document(request):
+            """The built document this request gets for the page, or None (not shown to it, or not built)."""
             if not await shown(request):
-                return error('NOT_FOUND', 404)
+                return None
             target = globals()[folder_name] / 'index.html'
             lab = globals()[lab_name] if lab_name else None
             # a lab build that is whole (its index and its assets: 3f checker SERVE-8) is the admin's on the beta
             if (lab is not None and (lab / 'index.html').is_file() and (lab / 'assets').is_dir()
                     and await lab_build(request)):
                 target = lab / 'index.html'
-            if not target.is_file():
+            return target if target.is_file() else None
+
+        async def page(request: Request):
+            target = await document(request)
+            if target is None:
                 return error('NOT_FOUND', 404)
-            return FileResponse(target, media_type='text/html')
+            # ERRORS M653: the page's first reads start with its document: the index of each page-file family the page
+            # reads (app/pages.py registers them: /api/v1/<tab>/index, /api/v1/<tab>/<other>/index), named only to a
+            # session that holds the route's capability (an account without it opens the page's example, another read)
+            reads = [(base, need) for base, need in getattr(request.app.state, 'page_indexes', {}).items()
+                     if base == tab or base.startswith(tab + '/')]
+            holder = await auth.holder(request) if reads else None
+            answer = shell.frame_page(request, target, [f'/api/v1/{base}/index' for base, need in reads
+                                                        if holder is not None and holder.can(need)])
+            return answer if answer is not None else error('NOT_FOUND', 404)
+
+        frame_docs[prefix] = document
 
         async def asset(request: Request, name: str):
             target = globals()[folder_name] / 'assets' / name
@@ -1159,7 +1191,17 @@ def create_app(settings=None, store=None, orc=None):
 
     @app.get('/api/v1/auth/session')
     async def get_session(p: Principal = Depends(auth.principal)):
-        return session_answer(p)
+        answer = session_answer(p)
+        # ERRORS M651 (the user 2026-12-11, UD196 B): the account preferences ride with the session answer, so the shell
+        # starts the page one round trip earlier (it read them with GET /api/v1/preferences after this answer). Only a
+        # session that may read them: one still waiting for the authenticator (access.next) gets none, as that route
+        # refuses it (403 MFA_REQUIRED); a failed read leaves the key out and the shell asks the route as before.
+        if p.owner_key and not (answer.get('access') or {}).get('next'):
+            try:
+                answer['preferences'] = await account_preferences.answer(p)
+            except Exception:                             # noqa: BLE001 - the route stays the way to read them
+                logging.getLogger('edge_bff.accounts').warning(json.dumps({'event': 'session_preferences_failed'}))
+        return answer
 
     # track guest (decision 1 of 2026-11-19, "1a"; principal.py): what the Terminal holds for this request when it has no
     # session: the guest plan's access, in the session answer's shape with `visitor` true (no login, no owner key, no

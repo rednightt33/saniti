@@ -111,7 +111,7 @@ same publication of the same data.
 | Market tables | `database/migrations/`, `DATABASE_SCHEMA.md` | FACT | Railway `Postgres` (sfo) | the source rows | — |
 | terminal-publisher | `apps/terminal-publisher/publisher.py` | FACT, the xsection writer included (`publish_xsection`, `apps/terminal-publisher/publisher.py:2135`) | Railway cron, CLI upload, sfo | read-only DB login, bucket write credentials | serves readers |
 | Bucket `terminal-display` | written by the publisher | FACT | Railway bucket, sin | every published file | — |
-| terminal-api | `apps/terminal-api/app/` | FACT, `xsection` on `/state` and `POST /xsection` included (`bucket.py:56` `xsection_index`, `apps/terminal-api/app/main.py:1180` `xsection`) | FastAPI, CLI upload, sfo | bucket credentials, quotas, audit and service accounts (schema `terminal`) | streams a data file |
+| terminal-api | `apps/terminal-api/app/` | FACT, `xsection` on `/state` and `POST /xsection` included (`bucket.py:85` `xsection_index`, `apps/terminal-api/app/main.py:1180` `xsection`) | FastAPI, CLI upload, sfo | bucket credentials, quotas, audit and service accounts (schema `terminal`) | streams a data file |
 | Shared formulas | `apps/edge-bff/terminal/src/calc/indicators.ts`, `terminal/src/data/indRegistry.json` | FACT, unchanged by the Screener | TypeScript, imported | the indicator formulas and their registry (60 on 2026-12-06) | — |
 | Backtest shared core | `apps/edge-bff/backtest/src/core/` | FACT, unchanged by the Screener | TypeScript, imported | parameter contract (`registry.ts`), `Calc`, `compare`, patterns, file decoding (`datafile.ts`) | — |
 | Screener core | `apps/edge-bff/screener/src/core/` and its generator `apps/edge-bff/screener/scripts/build-screener-registry.mjs` | FACT | TypeScript imported by the worker; the page imports only `contract.ts` and `universe.ts` | contract, registry and metric catalog, validation, series path, transforms and patterns, evaluation, planner, universe and cross-section rules | defines an indicator formula |
@@ -344,10 +344,10 @@ cache and quotas.
 
 | Route | Status | Answer | Quota, audit |
 |---|---|---|---|
-| `GET /api/terminal/v1/state` | FACT on `main` (EXEC-BACKTEST-LOAD); the `xsection` and `refs` fields too (`bucket.py:13` `STATE_FIELDS`; `xsection_index` `bucket.py:56`, `refs_index` `bucket.py:86`); the `intraday` field on the branch of EXEC-MULTI-TIMEFRAME F1, not deployed (`intraday_index` `bucket.py:95`) | `finished_at`, `price_through`, `broker_through`, `broker_behind_sessions`, the `xsection` index (well-formed entries only, else null), `refs` and `intraday` (`{tf: {through, bars_per_year, window_bars}}`, null before the publisher writes it; `window_bars` null in a state written before F3; for an owner null wherever `/bundle` locks its intraday bars) | none |
+| `GET /api/terminal/v1/state` | FACT on `main` (EXEC-BACKTEST-LOAD); the `xsection` and `refs` fields too (`bucket.py:15` `STATE_FIELDS`; `xsection_index` `bucket.py:85`, `refs_index` `bucket.py:115`); the `intraday` field on the branch of EXEC-MULTI-TIMEFRAME F1, not deployed (`intraday_index` `bucket.py:124`) | `finished_at`, `price_through`, `broker_through`, `broker_behind_sessions`, the `xsection` index (well-formed entries only, else null), `refs` and `intraday` (`{tf: {through, bars_per_year, window_bars}}`, null before the publisher writes it; `window_bars` null in a state written before F3; for an owner null wherever `/bundle` locks its intraday bars) | none |
 | `POST /api/terminal/v1/xsection {names}` | FACT (`apps/terminal-api/app/main.py:1155`; caller check `xsection_caller`, `main.py:553`) | per name a presigned URL, `sha256`, `bytes`, `rows`, `as_of`; a name not in the index answers 404 `xsection_not_published` with the indexed names | only the service keys of `XSECTION_SERVICES` (`main.py:87`): the screener-worker's (`TERMINAL_SERVICE_KEY_SCREENER_WORKER`, EXEC-MU-RUNTIME T1) and the broker-pnl-worker's (`TERMINAL_SERVICE_KEY_BROKER_PNL_WORKER`, EXEC-BROKER-PNL UD132), or, until a later step removes it, the gateway key; anything else 403 `gateway_only`. One audit row under the `REF` pseudo-ticker (`apps/terminal-api/app/quota.py:11`), dataset `xsection`; file quota = number of names; bytes counted |
 
-Rules a new file must meet at terminal-api (`bucket.py:16` `XSECTION_NAME` and `xsection_index`): the name matches
+Rules a new file must meet at terminal-api (`bucket.py:18` `XSECTION_NAME` and `xsection_index`): the name matches
 `^[a-z0-9][a-z0-9_-]{0,31}$`; the index entry has exactly `key`, `sha256` (64 hex), `bytes` (≥ 1), `rows` (≥ 0) and
 `as_of` (a string of at most 64 characters, else null); the key is `v1/xsection/<name>.<first 16 hex of the
 sha256>.json.gz`. An entry that breaks a rule is dropped from `/state` and never presigned. A call asks at most 16
@@ -355,7 +355,7 @@ names (`MAX_XSECTION_NAMES`, `main.py:117`). Tests: `apps/terminal-api/tests/tes
 `test_xsection_index_keeps_only_well_formed_entries`, `test_xsection_presigns_only_keys_of_the_xsection_family`,
 `test_xsection_grants_the_indexed_files_to_the_gateway_in_one_audit_row_under_ref` and the other `test_xsection_*`.
 
-Neither route is in edge-bff's browser allow-list (`TERMINAL_ROUTES`, `apps/edge-bff/app/main.py:88`), so the browser
+Neither route is in edge-bff's browser allow-list (`TERMINAL_ROUTES`, `apps/edge-bff/app/main.py:89`), so the browser
 can never pull a whole-universe file. **A new xsection name needs no terminal-api code change**: names are validated
 against the index, not against a list in code; only the size matters for the quota (section 1.15).
 
@@ -679,7 +679,7 @@ included), UD174 A (the Screener reads everything known when it runs), UD176 A (
 
 ## 1.8 Stage 5: edge-bff (FACT)
 
-`apps/edge-bff/app/screener.py` (`Screeners`, `:723`), mounted like the Backtest module (`apps/edge-bff/app/main.py:961`
+`apps/edge-bff/app/screener.py` (`Screeners`, `:723`), mounted like the Backtest module (`apps/edge-bff/app/main.py:993`
 `screeners.routes`):
 
 Auth (EXEC-MU-ACCOUNTS Phase 3a, CONTRACT.md 8b): every route needs the session and the capability named; with
@@ -709,10 +709,10 @@ Auth (EXEC-MU-ACCOUNTS Phase 3a, CONTRACT.md 8b): every route needs the session 
   `test_the_catalog_never_goes_back_and_ignores_transient_refresh_states`). edge-bff adds its own limits to the
   catalog's `limits[]` (`own_limits`, `:654-687`: `saved_items` 50 per kind, `watchlist` 500,
   `saved_definition_bytes` 65,536, `request_bytes` 131,072, `inflight_per_page` 1).
-- **Latest wins** per (owner, page) through `client_order {page, seq}` (`latest`, `:1006`); an older call answers 409
+- **Latest wins** per (owner, page) through `client_order {page, seq}` (`latest`, `:1009`); an older call answers 409
   `SCREEN_REPLACED` or `PREVIEW_REPLACED`; a caller that left is stopped at the worker.
 - **Saved items** are validated by the worker before they are stored, with the `registry` and `screener_registry` of the
-  same answer (`validated`, `:1085-1109`; `/health` versions when an answer has none), and validated again on load when
+  same answer (`validated`, `:1088-1112`; `/health` versions when an answer has none), and validated again on load when
   they were saved under other versions ("needs review" with the field; nothing adjusted). Every store statement filters
   `owner_key`.
 - **Settings** (`apps/edge-bff/app/config.py:113-122`): `SCREENER_WORKER_URL` and `SCREENER_WORKER_KEY` together or not
@@ -722,7 +722,7 @@ Auth (EXEC-MU-ACCOUNTS Phase 3a, CONTRACT.md 8b): every route needs the session 
   50, `screener.py:81-82`; since EXEC-WATCHLIST 2A the star fills the first watchlist, so the limit is that list's
   `PER_LIST`, `apps/edge-bff/app/watchlist.py`).
 - **Page and frame**: `/screener` (`main.py:612`) and `/screener-app/` with its assets (`main.py:705-729`) under
-  `SCREENER_CSP` (`main.py:153-156`: `connect-src 'self'`) until 2026-12-06; since then under `WATCHLIST_CSP` (the
+  `SCREENER_CSP` (`main.py:154-157`: `connect-src 'self'`) until 2026-12-06; since then under `WATCHLIST_CSP` (the
   Terminal page's policy: connect-src adds the bucket), because the page shows the Terminal's issuer logos beside its
   tickers (the user: "tambahkan company logo di screener dan backtest"; `src/logos.ts`, `shared/issuer-logos.ts`), whose
   list is a presigned bucket file; the images come from `/api/terminal/v1/logo/<T>` on this origin.
@@ -1272,7 +1272,7 @@ Tick every line or record why it does not apply. "Evidence" is what you cite in 
 
 | Check | Evidence |
 |---|---|
-| No code change needed: `/xsection` validates names against the index (FACT, `bucket.py:56` `xsection_index`). Check the entry passes its rules (name, five fields, key pattern) or it is silently dropped from `/state`; and that the total names per publication stay within `MAX_XSECTION_NAMES` (16, `apps/terminal-api/app/main.py:114`) per call. If a change is needed, follow M248 for the CLI deploy and keep `/state`'s existing tests | `apps/terminal-api/tests/test_api.py` `test_xsection_*` |
+| No code change needed: `/xsection` validates names against the index (FACT, `bucket.py:85` `xsection_index`). Check the entry passes its rules (name, five fields, key pattern) or it is silently dropped from `/state`; and that the total names per publication stay within `MAX_XSECTION_NAMES` (16, `apps/terminal-api/app/main.py:114`) per call. If a change is needed, follow M248 for the CLI deploy and keep `/state`'s existing tests | `apps/terminal-api/tests/test_api.py` `test_xsection_*` |
 | Quota: grants per day × bytes fit the screener-worker service account's hourly ceilings (EXEC-MU-RUNTIME T1, `BACKTEST_END_TO_END.md` 6.1) and, while the gateway key is still used, `files_per_hour` and `megabytes_per_day` of the shared subscriber without the TEMPORARY override (6d.7) | arithmetic in the change record |
 
 **L4 — Contract, registry and metric catalog**

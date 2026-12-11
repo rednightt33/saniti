@@ -301,6 +301,10 @@ export interface DateBind {
   home?(): DWin;
   /** the Reset button in the band above the plot (its corner holds a label); inside the corner by default */
   resetAbove?: boolean;
+  /** CHART_INTERACTIONS.md C14 method B (EXEC-IR-TIDY, the user 2026-12-11: "klik kiri tahan"): a held left drag in the plot
+      picks a range of dates (svg px of the press, then of the pointer); a press and release that did not move stays the
+      chart's own click; Esc while dragging cancels. The plot then moves with Shift + drag (C3). */
+  pick?: { start(mx: number): void; move(mx: number, my: number): void; end(mx: number): void; cancel(): void };
 }
 /** binds the gestures of a date chart to its box (once per drawing of the card; the drawing may come later) */
 export function dateZoom(host: Host, o: DateBind) {
@@ -329,9 +333,9 @@ export function dateZoom(host: Host, o: DateBind) {
   const atDefault = () => (o.atDefault ? o.atDefault() : full());
   const sync = () => { rs.hidden = atDefault(); placeReset(host, o.svg(), o.plot(), rs, o.resetAbove) };
   const upd = () => { o.paint(); sync(); o.commit?.() };
-  let drag: { m: string; x: number; y: number; V: DWin; moved: boolean; id: number } | null = null, inPlot = false;
+  let drag: { m: string; x: number; y: number; V: DWin; moved: boolean; id: number; mx?: number; esc?: (e: KeyboardEvent) => void } | null = null, inPlot = false;
   const out = () => { if (inPlot) { inPlot = false; o.leave() } };
-  const cur = (mx: number, my: number) => { const c = o.hover(mx, my); host.style.cursor = c || (o.gestures === false || full() ? 'crosshair' : 'grab') };
+  const cur = (mx: number, my: number) => { const c = o.hover(mx, my); host.style.cursor = c || (o.gestures === false || o.pick || full() ? 'crosshair' : 'grab') };
   host.onmousemove = e => {
     const sv = o.svg(); if (drag || !sv) return; const [mx, my] = at(sv, e), zn = zone(mx, my);
     if (zn !== 'plot') { out(); host.style.cursor = o.gestures === false ? '' : zn === 'y' || zn === 'r' ? 'ns-resize' : zn === 'x' ? 'ew-resize' : ''; return }
@@ -355,13 +359,25 @@ export function dateZoom(host: Host, o: DateBind) {
     host.__noClick = false; const sv = o.svg(), v = V(); if (!sv || !v) return;
     if (!isMouse(e)) { tap(e); return }        // a finger: the crosshair where it taps (the page keeps its scroll)
     if (e.button !== 0) return;
-    const zn = zone(...at(sv, e)); if (!zn || (zn === 'plot' && full())) return;
+    const [px] = at(sv, e), zn = zone(...at(sv, e)); if (!zn) return;
+    if (zn === 'plot' && o.pick && !e.shiftKey) {
+      e.preventDefault();
+      const esc = (k: KeyboardEvent) => { if (k.key !== 'Escape' || !drag || drag.m !== 'pick') return; k.preventDefault(); const d = drag; drag = null; document.removeEventListener('keydown', esc, true);
+        try { host.releasePointerCapture(d.id) } catch { /* released */ } if (d.moved) host.__noClick = true; o.pick!.cancel() };
+      document.addEventListener('keydown', esc, true);
+      drag = { m: 'pick', x: e.clientX, y: e.clientY, V: { ...v.z }, moved: false, id: e.pointerId, mx: px, esc }; o.pick.start(px); return;
+    }
+    if (zn === 'plot' && full()) return;
     drag = { m: zn === 'plot' ? 'pan' : zn, x: e.clientX, y: e.clientY, V: { ...v.z }, moved: false, id: e.pointerId };
   };
   host.onpointermove = e => {
     if (!isMouse(e)) { tap(e); return }
     const v = V(); if (!drag || !v) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
     if (!drag.moved && Math.abs(dx) < 3 && Math.abs(dy) < 3) return;
+    if (drag.m === 'pick') {
+      if (!drag.moved) { drag.moved = true; try { host.setPointerCapture(drag.id) } catch { /* gone */ } }
+      const sv = o.svg(); if (!sv) return; const [mx, my] = at(sv, e), p = o.plot(); drag.mx = Math.max(p.L, Math.min(p.R, mx)); inPlot = true; o.pick!.move(drag.mx, Math.max(p.T, Math.min(p.B, my))); return;
+    }
     if (!drag.moved) { drag.moved = true; try { host.setPointerCapture(drag.id) } catch { /* gone */ } out() }
     const W0 = drag.V, p = o.plot(), iw = p.R - p.L, ih = p.B - p.T; Object.assign(v.z, W0);
     if (drag.m === 'y' || drag.m === 'r') { const a = drag.m as Ax; zoomAx(a, Math.exp(dy / 120), ((g0(W0, a) as number) + (g1(W0, a) as number)) / 2, 0.5); host.style.cursor = 'ns-resize' }
@@ -373,7 +389,8 @@ export function dateZoom(host: Host, o: DateBind) {
     }
     upd();
   };
-  const end = () => { if (!drag) return; const mv = drag.moved; try { host.releasePointerCapture(drag.id) } catch { /* released */ } drag = null; host.style.cursor = ''; if (mv) host.__noClick = true };
+  const end = () => { if (!drag) return; const d = drag, mv = d.moved; drag = null; try { host.releasePointerCapture(d.id) } catch { /* released */ } host.style.cursor = ''; if (mv) host.__noClick = true;
+    if (d.m === 'pick') { if (d.esc) document.removeEventListener('keydown', d.esc, true); if (mv) o.pick!.end(d.mx as number) } };
   host.onpointerup = end; host.onpointercancel = end; host.onlostpointercapture = end;
   host.ondblclick = e => { const sv = o.svg(), v = V(); if (!sv || !v) return; const zn = zone(...at(sv, e)); const Hm = o.home ? o.home() : v.F; if (zn && zn !== 'plot') { set(zn as Ax, g0(Hm, zn as Ax) as number, g1(Hm, zn as Ax) as number); upd() } };
   rs.onclick = e => { e.stopPropagation(); const v = V(); if (!v) return; if (o.toDefault) { o.toDefault(); return } AXES.forEach(a => { if (g0(v.F, a) !== undefined) set(a, g0(v.F, a) as number, g1(v.F, a) as number) }); upd() };
@@ -381,3 +398,30 @@ export function dateZoom(host: Host, o: DateBind) {
 }
 /** after a chart drew itself outside a gesture (its first drawing, a highlight), the Reset button follows the window */
 export const zoomSync = (host: HTMLElement) => (host as any).__zoomSync?.();
+
+/* ===================== C3: the thin scrollbar under a date axis ===================== */
+/** CHART_INTERACTIONS.md C3 (EXEC-IR-TIDY, the user 2026-12-11: "kasih scroll barnya tipis saja"): where the view sits in
+    the data's dates. `view` gives the window and the full dates, `set` moves the window to x0..x1 (the chart redraws); the
+    thumb is dragged, a click on the track centres the view there. Bind once per element; `sync` after each drawing. */
+export interface ScrollBind { view(): { z: DWin; F: DWin } | null; set(x0: number, x1: number): void }
+export function dateScrollbar(el: HTMLElement & { __sb?: ScrollBind }, o: ScrollBind): { sync(): void } {
+  const fresh = !el.__sb; el.__sb = o;
+  let th = el.querySelector(':scope > .zsb-th') as HTMLElement | null;
+  if (!th) { el.classList.add('zsb'); el.setAttribute('role', 'scrollbar'); el.setAttribute('aria-orientation', 'horizontal'); th = document.createElement('div'); th.className = 'zsb-th'; el.appendChild(th) }
+  const thumb = th;
+  const sync = () => { const v = el.__sb!.view(), tw = el.clientWidth; if (!v || !tw) { el.hidden = !v; return } el.hidden = false;
+    const f0 = v.F.x0, fs = v.F.x1 - f0 || 1, a = Math.max(0, (v.z.x0 - f0) / fs), w = Math.min(1, (v.z.x1 - v.z.x0) / fs);
+    thumb.style.left = (a * tw).toFixed(1) + 'px'; thumb.style.width = Math.max(16, w * tw).toFixed(1) + 'px';
+    el.setAttribute('aria-valuemin', '0'); el.setAttribute('aria-valuemax', '100'); el.setAttribute('aria-valuenow', String(Math.round(100 * a / Math.max(1e-9, 1 - w)))) };
+  if (fresh) {
+    thumb.addEventListener('pointerdown', e => { const v = el.__sb!.view(); if (!v || e.button !== 0) return; e.preventDefault(); e.stopPropagation(); thumb.setPointerCapture(e.pointerId); thumb.classList.add('drag');
+      const x0 = e.clientX, z0 = { ...v.z }, per = (v.F.x1 - v.F.x0) / el.clientWidth;
+      const mv = (ev: PointerEvent) => { const d = (ev.clientX - x0) * per; el.__sb!.set(z0.x0 + d, z0.x1 + d); sync() };
+      const up = () => { thumb.classList.remove('drag'); thumb.removeEventListener('pointermove', mv); thumb.removeEventListener('pointerup', up); thumb.removeEventListener('pointercancel', up) };
+      thumb.addEventListener('pointermove', mv); thumb.addEventListener('pointerup', up); thumb.addEventListener('pointercancel', up) });
+    el.addEventListener('pointerdown', e => { if (e.target !== el || e.button !== 0) return; const v = el.__sb!.view(); if (!v) return; e.preventDefault();
+      const at = v.F.x0 + (e.clientX - el.getBoundingClientRect().left) / el.clientWidth * (v.F.x1 - v.F.x0), n = v.z.x1 - v.z.x0; el.__sb!.set(at - n / 2, at + n / 2); sync() });
+  }
+  sync();
+  return { sync };
+}

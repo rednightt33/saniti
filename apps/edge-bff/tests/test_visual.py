@@ -28,6 +28,11 @@ def open_conversation_bookmarked(page):
     return page.locator('.conversation.active').get_by_role('button', name='Remove bookmark', exact=True).count() == 1
 
 
+# the tests whose send is refused on purpose (a 503 of POST /api/v1/runs is expected there)
+REFUSED_SEND = {'test_submit_error_keyboard_disabled_controls_and_resizing',
+                'test_what_is_typed_before_the_server_accepts_a_question_stays_in_the_box'}
+
+
 @pytest.fixture
 def browser_page(request):
     playwright = pytest.importorskip('playwright.sync_api')
@@ -54,13 +59,13 @@ def browser_page(request):
             busy = request.node.name == 'test_a_table_being_prepared_says_so_and_a_typed_table_has_no_download'
             # EXEC-MU-ACCOUNTS Phase 1: the sign-in page asks GET /api/v1/auth/config (public) whether registration is
             # open; a server without that route (before B1b) answers 404, which the page reads as "off"
-            allowed = lambda item: (item['status'] == 401 and item['path'] == '/api/v1/auth/session') or (item['status'] == 404 and item['path'] == '/api/v1/auth/config') or (item['status'] == 503 and item['path'] == '/api/v1/runs' and request.node.name == 'test_submit_error_keyboard_disabled_controls_and_resizing') \
+            allowed = lambda item: (item['status'] == 401 and item['path'] == '/api/v1/auth/session') or (item['status'] == 404 and item['path'] == '/api/v1/auth/config') or (item['status'] == 503 and item['path'] == '/api/v1/runs' and request.node.name in REFUSED_SEND) \
                 or (busy and item['status'] == 409 and item['path'].endswith('/export'))
             assert not [item for item in http_errors if not allowed(item)], http_errors
             unexpected_console = [item for item in console_errors if not (
                 'fonts.' in item['url'] or (item['url'].endswith('/api/v1/auth/session') and '401' in item['text'])
                 or (item['url'].endswith('/api/v1/auth/config') and '404' in item['text'])
-                or (item['url'].endswith('/api/v1/runs') and '503' in item['text'] and request.node.name == 'test_submit_error_keyboard_disabled_controls_and_resizing')
+                or (item['url'].endswith('/api/v1/runs') and '503' in item['text'] and request.node.name in REFUSED_SEND)
                 or (busy and item['url'].endswith('/export') and '409' in item['text']))]
             assert not unexpected_console, unexpected_console
             if artifacts:
@@ -555,6 +560,49 @@ def test_typing_does_not_redraw_the_page(dummy_orc, browser_page):
     assert orc.calls[-1][2]['message'] == 'halo dunia'
     assert box.input_value() == ''
     assert page.get_by_role('button', name='Send', exact=True).is_disabled()
+
+
+def test_what_is_typed_before_the_server_accepts_a_question_stays_in_the_box(dummy_orc, browser_page):
+    """ERRORS M654 (found by CI 2026-12-11: test_typing_while_an_answer_arrives_keeps_focus lost its first letter, or
+    kept it behind the question sent, one run in five to ten, on the code before and after M653): the box was emptied
+    when the server accepted the question, so letters typed between Send and that answer were erased, or, typed after
+    the question still shown, were sent along. What is sent leaves the box at Send; a refused send puts it back. The
+    server's answer is held here, so each case is reproduced every run, not by chance."""
+    origin, _ = dummy_orc
+    page = browser_page
+    sign_in(page, origin)
+    held = []
+    page.route('**/api/v1/runs', lambda route: held.append(route) if route.request.method == 'POST' else route.continue_())
+
+    def wait_held(n):
+        for _ in range(200):
+            if len(held) >= n:
+                return
+            page.wait_for_timeout(20)
+        raise AssertionError('the question was not sent')
+    box = page.get_by_placeholder('Ask a research question…')
+    # refused: the question comes back, ahead of what was typed while it was on its way
+    submit(page, 'Dummy running')
+    wait_held(1)
+    assert box.input_value() == ''                     # it left the box at Send
+    box.click()
+    page.keyboard.type('draft')
+    held[0].fulfill(status=503, content_type='application/json',
+                    body='{"error": "UNAVAILABLE", "message": "The service is busy. Try again in a moment."}')
+    page.wait_for_function('() => document.querySelector("textarea, input[placeholder]") && '
+                           '!!document.querySelector(\'[placeholder="Ask a research question…"]\').value.startsWith("Dummy running")')
+    assert box.input_value() == 'Dummy running\ndraft'
+    # accepted: what is typed while it is on its way stays, the question sent does not come back
+    box.fill('Dummy running')
+    page.get_by_role('button', name='Send', exact=True).click()
+    wait_held(2)
+    assert box.input_value() == ''
+    box.click()
+    page.keyboard.type('pertanyaan berikutnya')
+    held[1].continue_()                               # the server's acceptance arrives after the user typed
+    saved(page)
+    page.unroute('**/api/v1/runs')
+    assert box.input_value() == 'pertanyaan berikutnya'
 
 
 def test_typing_while_an_answer_arrives_keeps_focus(dummy_orc, browser_page):

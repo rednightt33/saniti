@@ -21261,6 +21261,29 @@
    "from": "feature"
   },
   {
+   "key": "feature/workspace-tab-logo",
+   "execution": "EXEC-WORKSPACE-TABS",
+   "area": "Fitur: tab workspace EDGE (EXEC-WORKSPACE-TABS)",
+   "run": "",
+   "finding_id": "WORKSPACE-TAB-LOGO",
+   "title": "A Terminal workspace tab shows its issuer's logo in place of the page icon (beta tabs only)",
+   "finding": "Check that a workspace tab showing the Terminal with a ticker shows that issuer's logo (round, 16 px) and every other tab keeps its page icon; that the logo is asked from /api/terminal/v1/logo/{T} at most once per ticker, with the version from the cached logo list when there is one, and never from a quota-counted route (PAGE_PERFORMANCE.md rule 7); that a ticker the list leaves out, or a logo that fails to load (404), falls back to the Terminal icon without asking again; that the strip redraws with the logos once the logo list arrives; that a ticker change inside a Terminal tab changes its logo; and that the tab strip's switch time and the shell's look are unchanged. User request 2026-12-11: \"di tab yang kita buka, misalkan kita buka terminal BBCA, boleh tambahkan logo BBCA khusus untuk terminal saja\".",
+   "errors": [],
+   "fix_commits": [
+    "a6db5cc2"
+   ],
+   "fix_note": "a6db5cc2: shared/issuer-logos.ts (cachedIssuerLogos, issuerLogoIcon), shared/workspace-tabs.ts, static/edge-workspace.js, static/index.html (.ws-tab-logo), screener/tests/page/logos.test.ts, tests/test_workspace_tabs_browser.py",
+   "runs_on": "beta",
+   "author_test": "By its author only: screener/tests/page/logos.test.ts (2 new), tests/test_workspace_tabs_browser.py (the logo asked once, the icon kept on 404, Screener and Radar tabs without a logo), a screenshot of the branch shell on beta data (BBRI, BBCA, TLKM, ASII)",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "",
+   "evidence": "EXEC.md EXEC-WORKSPACE-TABS \"Logo emiten di tab Terminal\"",
+   "from": "feature"
+  },
+  {
    "key": "errors/M645",
    "execution": "EXEC-WORKSPACE-TABS",
    "area": "Fitur: tab workspace EDGE (EXEC-WORKSPACE-TABS)",
@@ -21652,6 +21675,253 @@
    "fix_note": "apps/idx-redis-worker/idx_redis_worker.py (known_end, Change.end, end_s, e), apps/edge-bff/app/live_prices.py (e), apps/edge-bff/terminal/src/data/liveFeed.ts (LiveBar.e), src/data/liveMotion.ts (closesIn, countdownText), src/app/liveBar.ts (CloseLabel, countdown)",
    "author_test": "apps/idx-redis-worker/test_idx_redis_worker.py (61), apps/edge-bff/tests/test_live_prices.py (7 pass, 4 skipped), Terminal suite 1,346 pass, tsc clean; verification/terminal_api/terminal_look/live_check.mjs on real BBRI/IHSG rows (scratchpad, not in Git) PASS: text 53:32 from 3,215 s, one box of 38 px read from the pixels, 0.3 ms a second, no candle drawn again, none for a closed bar; look_check11.mjs PASS. Not run on the live TradingView feed yet.",
    "evidence": "EXEC.md EXEC-IDX-REDIS-PILOT 1.5 (UD220); CHART_INTERACTIONS.md C15"
+  },
+  {
+   "key": "feature/ir-section-controls",
+   "execution": "EXEC-IR-TIDY",
+   "area": "Fitur: Terminal Institutional vs Retail (EXEC-IR-TIDY)",
+   "run": "",
+   "finding_id": "IR-SECTION-CONTROLS",
+   "title": "Institutional vs Retail section: Rolling days and Display on one line when they fit, the formula line removed",
+   "finding": "Check that in the Terminal right panel's Institutional vs Retail section the choices \"Rolling days\" and \"Display\" stand on one line when the panel is wide enough (480 px) and stack into two rows, their segments starting on one edge, when it is not (316 px default, 260 px), also after the panel is resized by dragging and after a ticker or period change; that the line \"(Institutional net − retail net) ÷ buy value of all brokers\" no longer shows under the Rolling chart while the STD band note still shows with Display STD; and that the section's other rows and the look check's other assertions are unchanged. User request 2026-12-11: \"SS 1kotak hitam aware bahwa kalau dibuat tight akan 2 row spt itu, tapi kalau normal buat saja jadi 1 row SS1 kotak merah hapus\".",
+   "errors": [],
+   "fix_commits": [
+    "d30449f1"
+   ],
+   "fix_note": "instRetail.ts stackCtls + ResizeObserver, the .ir-subt line only for the STD band; terminal.css .ir-ctls/.stacked; look_check11.mjs three new checks",
+   "runs_on": "beta",
+   "author_test": "By its author only: look_check11.mjs on synthetic data (the three new checks pass; the 6 data-dependent failures of the synthetic baseline unchanged before and after), Terminal vitest 1318 passed, screenshots at 480 and 316 px",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "",
+   "evidence": "EXEC.md EXEC-IR-TIDY",
+   "from": "feature"
+  },
+  {
+   "key": "feature/ir-window-rev9",
+   "execution": "EXEC-IR-TIDY",
+   "area": "Fitur: Terminal Institutional vs Retail (EXEC-IR-TIDY)",
+   "run": "",
+   "finding_id": "IR-WINDOW-REV9",
+   "title": "Institutional vs Retail window rebuilt from the approved revision 9 mockup",
+   "finding": "Check the Terminal's Institutional vs Retail pop-out window against the approved revision 9 mockup and CHART_INTERACTIONS.md / UI_TABLES_LAYOUT.md: three touching panes (close, daily nets, FL34 20D histogram) over every session with broker data, the chosen period (20D/60D/120D) as the default view and \"Chart view\" following the zoom; one dashed crosshair across the three panes with value and date chips, pane titles and the readout line above the panes, no hover card; a click picks a day, a held left drag picks a range (C14 B) with the blue band and \"dd – dd Mon yyyy · N sessions\", Esc cancels; the wheel zooms, Shift+drag, a sideways scroll and the thin scrollbar move (C3), dragging a value or date axis stretches it both ways and a double-click restores it (C4, C5), Reset clears day, range and zoom and hides itself at the default; Investors and Board selects; the two broker tables with names (cut with …), equal column gaps, whole rows, the + button and the filled green tick for brokers in Broker inventory; header sort (T9, multiple: ▼/▲ with rank, the note and Clear sort, Enter/Space, aria-sort); Inter 11/12 px; resize refits; light and dark. Also check the shared changes on their other users: chart-zoom pick and dateScrollbar (other dateZoom charts unchanged), table-fit counting a list's borders (the other Terminal pop-out windows' lists show whole rows, no blank space). User go 2026-12-11: \"Sudah OK ... Eksekusi.\"",
+   "errors": [],
+   "fix_commits": [
+    "27b59a8b"
+   ],
+   "fix_note": "instRetail.ts window rewritten; terminal.css .ir-fw block; shared/chart-zoom.ts pick + dateScrollbar; shared/table-sort.ts new; shared/table-fit.ts border room; look_check11.mjs EXEC-IR-TIDY block; CHART_INTERACTIONS.md C14, UI_TABLES_LAYOUT.md T9",
+   "runs_on": "beta",
+   "author_test": "By its author only: look_check11.mjs on synthetic data (the new EXEC-IR-TIDY and UD188 window checks pass; the 6 remaining failures are the same as a run on 27b59a8b^), Terminal vitest table_fit/table_sort/inst_retail 13 passed, leaderboard table_sort_shared, sector chart-zoom 14, tsc clean; a browser probe of hover, range drag, Reset, day pick, sort, axis drag and scrollbar",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "",
+   "evidence": "EXEC.md EXEC-IR-TIDY \"Dibangun (2026-12-11)\"",
+   "from": "feature"
+  },
+  {
+   "key": "feature/workspace-tab-price",
+   "execution": "EXEC-WORKSPACE-TABS",
+   "area": "Fitur: tab workspace EDGE (EXEC-WORKSPACE-TABS)",
+   "run": "",
+   "finding_id": "WS-TAB-PRICE",
+   "title": "A Terminal tab shows its last close and daily change (UD194, shape C6)",
+   "finding": "Check the EDGE workspace tabs: a Terminal tab with a ticker shows two lines, the ticker above, the price on the left and \"▲ 2.54%\" coloured by direction (green up, red down, grey flat) on the right, the figures being the Terminal's own last two daily closes (no extra read, no quota; none for a bond; right after a ticker change, an intraday or weekly timeframe); a narrow tab (8 tabs, 1152 px) hides the price first, then the change, never a cut figure, also after a resize; after a browser reload a tab not opened since shows its remembered figures in grey with a small refresh mark in the close button's slot, which goes when the tab opens and its Terminal sends new figures; the hover gives the close, the change and both dates; a tab moved to another ticker or page drops its figures; a duplicate keeps them; the strip is 48 px and the pages under it (Terminal, Screener, Radar, the shell's own pages) start right under it with no gap or overlap, light and dark. User request 2026-12-11: \"selain logo, di tab atas apabila terminal tambahkan disebelah kanan tan latest price dan daily change\"; \"C6 catat\"; \"dengan icon refresh kali ya\"; go \"194 bangun\".",
+   "errors": [],
+   "fix_commits": [
+    "bf3252e0"
+   ],
+   "fix_note": "terminal/src/app/tab.ts quoteOf + main.ts tellTab; shared/workspace-tabs.ts Quote, validQuote, changeOf, fitQuotes, the two-line label, fresh/stale; static/index.html --ws-strip 48 px; static/edge-labels.js workspace.quote",
+   "runs_on": "beta",
+   "author_test": "By its author only: screener/tests/page/workspace-tabs.test.ts 24 passed (5 new), terminal tab.test.ts 8 passed (2 new), Terminal vitest 1323 passed, tests/test_workspace_tabs_browser.py and test_3e_locked_tabs_browser.py passed (one of seven browser runs failed once, not reproduced), screenshots light, dark and 1152 px",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "",
+   "evidence": "EXEC.md EXEC-WORKSPACE-TABS \"Go dan pembangunan\" (UD194)",
+   "from": "feature"
+  },
+  {
+   "key": "errors/M648",
+   "execution": "EXEC-WORKSPACE-TABS",
+   "area": "Fitur: tab workspace EDGE (EXEC-WORKSPACE-TABS)",
+   "run": "",
+   "finding_id": "M648",
+   "title": "After a browser reload, a Terminal tab other than the active one stays blank for 0.7-2.6 s when it is opened",
+   "finding": "ERRORS M648 symptom (the user, 2026-12-11): \"misalkan kita buka 3 terminal tab sekaligus. Kemudian saya reload tab browser ya, bukan tab yang ada di Edge. Browser akan terbuka, tapi 3 tab yang saya buka tersebut blank a while instead of langsung kebuka.\" Measured: a click on another Terminal tab after the reload shows its chart 0.68-0.85 s later (2.6 s on the first cold reload), the frame white until then. Generalised: every framed page in a resting tab (Terminal, Screener, Radar, Backtest, Broker P&L, ...) after a reload, after leaving the 4 kept pages, or on Refresh.",
+   "errors": [
+    "M648"
+   ],
+   "fix_commits": [
+    "690e6ba4"
+   ],
+   "fix_note": "shared/workspace-tabs.ts loadBox/starting/drawLoad/painted and pagehide in watchFrame; static/index.html .ws-load and .ws-spin (spin.css's ring); static/edge-labels.js workspace.loading",
+   "runs_on": "beta",
+   "author_test": "By its author only: tests/test_workspace_tabs_browser.py (the ring shown in the same task as the click on a tab after a reload, text \"Loading BBCA\", 22 px, gone after the page painted; again on a reload of the page), with test_3e_locked_tabs_browser.py and test_storage_registry.py 24 passed twice; a screenshot of the handover to the Terminal's own ring",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M648",
+   "from": "fix"
+  },
+  {
+   "execution": "EXEC-UD188-PANELS",
+   "area": "Terminal: panel kanan (crosshair)",
+   "run": "",
+   "fix_commits": [
+    "0035ad58"
+   ],
+   "runs_on": "beta",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "",
+   "from": "fix",
+   "key": "errors/M649",
+   "finding_id": "M649",
+   "errors": [
+    "M649"
+   ],
+   "title": "Institutional vs Retail panel: a hover on the main chart drew nothing on it; the right panels followed only a hover on the main chart itself",
+   "finding": "ERRORS M649 symptom (the user, 2026-12-11): \"hover state ke main chart, tidak ada X dan Y axis dan horizonal di inventory vs institutional. Harusnya seperti broker inventory.\" Measured: a hover on the main chart drew nothing on Institutional vs Retail; a hover on the Flow chart drew nothing on either panel; a hover on Institutional vs Retail did not move the main chart; a hover on Broker inventory did not reach the other panel. Generalised: every panel, pop-out window or overlay following the Terminal crosshair through one chart's own event.",
+   "fix_note": "flow.ts ctx.onCross/announce (both chart hovers, crosshairAt); broker.ts, popout.ts, events.ts, instRetail.ts listen to it; instRetail.ts showSec and crosshairAt in its hover; CHART_INTERACTIONS.md C8",
+   "author_test": "By its author only: tests/data/crosshair_lead.test.ts (no panel listens to the price chart event; every source announces), the Terminal suite 1324 passed; look_check11 \"C8 crosshair across the panels\" at d1440 and d1152 (the four sources, both panels on the same day, cleared on leaving)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M649"
+  },
+  {
+   "execution": "EXEC-UD188-PANELS",
+   "area": "Terminal: panel kanan (crosshair)",
+   "run": "",
+   "fix_commits": [
+    "0035ad58"
+   ],
+   "runs_on": "beta",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "",
+   "from": "fix",
+   "key": "errors/M650",
+   "finding_id": "M650",
+   "errors": [
+    "M650"
+   ],
+   "title": "Broker inventory: after the whole broker history arrived, a hover put the main chart crosshair on another day",
+   "finding": "ERRORS M650 symptom: with the right panel open, a hover on Broker inventory on 02 Jun 2026 put the main chart crosshair on 31 Jul 2026 (look fixture BBRI): its once-bound hover read the dates of the first broker answer (484 sessions) while the drawing was of the second. Generalised: a handler bound once that closes over one render's data.",
+   "fix_note": "broker.ts IG.day(k) from the drawing's own answer; the hover reads g.day",
+   "author_test": "By its author only: look_check11 \"C8 crosshair across the panels\" (a hover on Broker inventory and Institutional vs Retail show the same day as the panel itself)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M650"
+  },
+  {
+   "execution": "EXEC-MU-ACCOUNTS",
+   "area": "EDGE: waktu muat halaman (shell dan halaman berbingkai)",
+   "run": "",
+   "fix_commits": [
+    "f7d8777b"
+   ],
+   "runs_on": "beta",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "",
+   "from": "fix",
+   "key": "errors/M651",
+   "finding_id": "M651",
+   "errors": [
+    "M651"
+   ],
+   "title": "Broker P&L, the Leaderboard and Sector Analysis take 1-2.7 s to show their figures",
+   "finding": "ERRORS M651 symptom (the user 2026-12-11): \"coba cek broker P&L dan leader board takes a while to load, dengan tab banyak dan tanpa tab banyak\"; measured on the beta 1.0-1.3 s warm, 2.4-2.7 s with an empty server cache: about eight requests in series (shell, session, preferences and models, frame, script, index, files), and pages that read a file only after another (Leaderboard day file after the Overview files; Sector, Overview, Radar day file after meta; Watchlist Radar file after the stocks file).",
+   "fix_note": "A: shared/early-read.ts and the pages start every file they can name at once; B: the session answer carries the preferences, the shell does not wait for the model list",
+   "author_test": "By its author only: vitest leaderboard, sector, overview, radar, watchlist, edge_session_phase1; pytest test_c_p1s_preferences_plan, test_auth_flows, the shell browser tests (18 passed)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M651"
+  },
+  {
+   "execution": "EXEC-MU-ACCOUNTS",
+   "area": "CI: tes halaman dan penunjuk baris",
+   "run": "",
+   "fix_commits": [
+    "6ad19510"
+   ],
+   "runs_on": "branch",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "",
+   "from": "fix",
+   "key": "errors/M652",
+   "finding_id": "M652",
+   "errors": [
+    "M652"
+   ],
+   "title": "CI red on main ae33353c: a page test did not typecheck in CI, a SCREENER_ONBOARDING.md line pointer moved",
+   "finding": "ERRORS M652 symptom: on main ae33353c the jobs edge-bff and edge-bff-pages fail with tests/early-read.test.ts(25,58): error TS2591: Cannot find name 'process', and screener-worker fails onboarding_pointers.test.ts (SCREENER_ONBOARDING.md:682 cites apps/edge-bff/app/main.py:951 for screeners.routes, now on line 952).",
+   "fix_note": "the test reads the process through globalThis; the pointer is main.py:952",
+   "author_test": "By its author only: tsc --noEmit on sector, overview, radar, watchlist, leaderboard, terminal (clean); sector early-read test 4 passed; screener-worker onboarding_pointers 2 passed",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M652"
+  },
+  {
+   "execution": "EXEC-MU-ACCOUNTS",
+   "area": "Muat halaman: file shell, petunjuk baca, logo, Corporate Actions, katalog",
+   "run": "",
+   "fix_commits": [
+    "077747c4",
+    "ac0e1baa",
+    "2be40f19"
+   ],
+   "runs_on": "branch",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "",
+   "from": "fix",
+   "key": "errors/M653",
+   "finding_id": "M653",
+   "errors": [
+    "M653"
+   ],
+   "title": "Load audit of the EDGE pages: the shell downloaded whole on every load, serial first reads, logos read from the bucket per request, Corporate Actions read as one 4.9 MB file, the Backtest catalogs downloaded on every open",
+   "finding": "ERRORS M653 as measured on the beta ae33353c (2026-12-11): (1) index.html (68 KB gzip) and the shell's scripts (139 KB gzip) are served no-store, about 207 KB downloaded on every page load; (2) the page frame's document and the page's index are asked only after the step before them answered (six serial steps of about 100 ms); (4) terminal-api bucket.logo reads the image from the bucket on every request (the Radar's first visit: 102 logo requests of 0.65-4.9 s); (5) corp_actions-events is 532 KB gzip, 4.88 MB of JSON, the page ready 1.3-1.5 s on a reload with one main-thread task of 162-193 ms; (7) the Backtest page downloads /api/v1/backtests/catalog (19.8 KB) and /api/v1/screener/catalog (47.4 KB) on every open, no conditional request. Check each on the deployed site with the browser's own HTTP cache (a reload), and that no page, no count and no logo is wrong or short: the Corporate Actions default view, searches, 1Y/All and the history against the whole file; a session without a page's capability gets no hint of its index; a logo replaced in the bucket is not served stale. Item 7 keeps three JSON answers in the browser by the user's decision (UD200): check that a browser holding one user's copy never shows it to another session or to a signed-out visitor, and that an admin's and a paid user's catalogs carry different ETags.",
+   "fix_note": "app/shell_files.py: scripts named by content hash (immutable), the page revalidated, fetch hints for the session, the configuration and each page-file index (only to a holder), prefetch of the frame's files; terminal-api keeps logo bytes by sha256; the publisher writes corp_actions-recent and corp_actions-older and the page joins the older rows after its first paint; the two catalogs and the Screener's universe answer `private, no-cache` with an ETag and a 304, an exception to the no-store rule the user chose (UD200), named in test_two_users_every_route KEPT_BY_BROWSER",
+   "author_test": "By its author only: edge-bff test_shell_files (6, one in Chromium), test_corp_actions_files (2), test_two_users_every_route, test_contract_requirements and test_ask_branch after CI found them red; terminal-api test_logo_kept (3; with test_api 73 passed, the whole suite 216); publisher test_corp_actions (14 passed); the Corporate Actions page vitest (67) and look check (48 of 48 steps, M653-5); screener-worker onboarding_pointers (2); not measured on a deployed site",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M653"
+  },
+  {
+   "key": "errors/M654",
+   "execution": "EXEC-MU-ACCOUNTS",
+   "area": "Kotak pesan: teks yang diketik sebelum server menerima pertanyaan",
+   "run": "",
+   "finding_id": "M654",
+   "title": "The message box erased, or sent along, what the user typed between pressing Send and the server's acceptance",
+   "finding": "ERRORS M654 (CI on ce11faea, 2026-12-11): test_typing_while_an_answer_arrives_keeps_focus lost the first typed letter ('alo dunia apa kabar!'); static/edge-app.js submit emptied the box and the attachment list after awaiting Edge.createRun, so text typed or files picked between Send and the 202 were erased. Check on the deployed site with a slow acceptance (throttled network) that the box is empty at Send, that a draft typed while it is on its way stays and is not appended to the question sent, that a refused send gives the question back, that a normal send still empties the box, that a quick choice does not erase a draft, and that files picked during the wait stay while the sent ones leave.",
+   "errors": [
+    "M654"
+   ],
+   "fix_commits": [
+    "31c6e4c1",
+    "01861faa"
+   ],
+   "fix_note": "edge-app.js submit: the box (when the question came from it) and the sent files are emptied at Send; a refused send puts the question back ahead of anything typed since, and the files back (same submission key on retry); the acceptance no longer touches the box",
+   "runs_on": "branch",
+   "author_test": "By its author only: test_visual test_what_is_typed_before_the_server_accepts_a_question_stays_in_the_box (fails on the code before and on the first fix 31c6e4c1, passes on this one) and test_submit_error_keyboard_disabled_controls_and_resizing; the typing test (15 runs) and the shell's browser files rerun before the push of main",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M654",
+   "from": "fix"
   }
  ]
 }

@@ -1,12 +1,19 @@
 /* EXEC-CORP-ACTION F5: the corp_actions-events file as the publisher writes it (apps/terminal-publisher/corp_actions.py,
    CORP_ACTION_FORMULAS.md). One array per column, row i of every array is one corporate action (newest annotation date
-   first); dates are ISO strings, numbers or null. */
+   first); dates are ISO strings, numbers or null. Its two parts (corp_actions-recent, corp_actions-older) have the same
+   shape; the older one carries only `schema`, `part` and the columns. */
 export type N = number | null;
 export type S = string | null;
 export interface FileEntry { sha256: string; bytes: number; rows: number; as_of: string | null }
 export interface CorpIndex { finished_at: string | null; files: Record<string, FileEntry> }
+/** ERRORS M653 item 5: what a part of the file holds. `from` the first annotation date of the recent part (the older part
+    holds the rows before it), `set` the whole document's digest (the two parts of one publication name the same),
+    `rows` the part's rows, `older_rows` (recent part) the rows the older part holds */
+export interface CorpPart { of: 'recent' | 'older'; from: string; set: string; rows: number; older_rows?: number }
 export interface CorpDoc {
   schema: number;
+  /** absent in the whole file (corp_actions-events) */
+  part?: CorpPart;
   events_loaded: S;                      // the newest source_fetched_at of the events (a date)
   prices_through: S;                     // the newest final daily close of the market
   round: { started: S; finished: S } | null;   // the latest Stockbit round that added corporate actions
@@ -32,7 +39,8 @@ export interface CorpDoc {
 }
 export interface CorpApi {
   index(): Promise<CorpIndex>;
-  file<T>(name: string, sha: string): Promise<T>;
+  /** the file by its sha256, or the current one when none is given */
+  file<T>(name: string, sha?: string): Promise<T>;
   /** the Terminal's issuer logos (ticker -> version), {} when they cannot be read */
   logos?(): Promise<Record<string, string>>;
   logoSrc?(ticker: string, version: string): string;

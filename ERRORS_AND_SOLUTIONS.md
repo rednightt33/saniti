@@ -309,7 +309,7 @@ A new table (any asset class, any frequency) is ready for the AI only when every
 | M16 | 2026-09-27 | (Found in review, before release.) The catalog metadata guard would refuse a RESEARCH `submit_data_need_spec` with `CATALOG_DETAILS_REQUIRED` before the Research Plan guard, sending the model to read the catalog for a spec that first needs an approved plan | Two guards on one tool call, and the new one ran first | The orchestrator skips the catalog guard when the Research Plan guard will refuse the submission, so the plan refusal comes first (`df76c77`, test `test_the_research_plan_refusal_comes_before_the_catalog_guard`) | FIXED |
 | M17 | 2026-09-27 | (Found in the local A/B, before release.) With the catalog protocol on, `discover_catalog` was still called two or three times per run: the first call returned no table | `query` was matched as one substring, so a phrase such as "stock daily price" matched nothing; `formula_query` behaved the same. The model also sent `data_domain: "null"` as text | Keyword matching: any keyword of 3+ letters or digits, generic words dropped, against table name, description and visible column names/descriptions, ranked by matched keywords; formulas the same. `"null"` text means no filter. A zero result lists `available_subjects` | FIXED |
 | M18 | 2026-09-27 | Conversation reuse PoC on dev, turn 1 (YTD return of 48 banks): after one provenance rejection the model ran more code in its completed session and completed again; the answer was then forced to LIMITATION with the YTD figures of the first completion listed as having no source | With reuse on, a passed session stays WARM_IDLE, so the same request can run code again (a new epoch) and complete a second time. market-ai-orc kept the released values under one key per session (`completion:<session_id>`), so the second completion replaced the first one's values | The released values are kept per completion (`completion:<completion_id>`), and the research retention check reads every completion of the session (market-ai-orc `app/orchestrator.py`, regression test `test_every_completion_of_a_session_stays_a_source`) | FIXED | A source registry must be keyed by the evidence item, not by the container that produced it |
-| M19 | 2026-09-27 | Same test (C05): the approval turn answered "no statistics yet" after reading the catalog only, and the approval was used up (plan `EXECUTED`) | The gates accept an ANSWER or LIMITATION without numbers in an `EXECUTE_APPROVED` turn that submitted no RESEARCH data need; H2 marks a plan executed whatever the outcome | In an `EXECUTE_APPROVED` turn a final response without any RESEARCH `submit_data_need_spec` call is rejected once (`PLAN_NOT_EXECUTED`); if still none, the answer carries a limitation, `execution.research_plan.research_submitted=false`, the same continuation is returned and `conversation_plans.advance` keeps the plan `PENDING`. A submission, whatever its outcome, still marks it `EXECUTED` (`app/orchestrator.py`, `app/conversation_plans.py`; tests `tests/test_plan_feasibility.py`) | FIXED | An approval should be consumed by an attempt, not by a turn |
+| M19 | 2026-09-27 | Same test (C05): the approval turn answered "no statistics yet" after reading the catalog only, and the approval was used up (plan `EXECUTED`) | The gates accept an ANSWER or LIMITATION without numbers in an `EXECUTE_APPROVED` turn that submitted no RESEARCH data need; H2 marks a plan executed whatever the outcome | In an `EXECUTE_APPROVED` turn a final response without any RESEARCH `submit_data_need_spec` call is rejected once (`PLAN_NOT_EXECUTED`); if still none, the answer carries a limitation, `execution.research_plan.research_submitted=false`, the same continuation is returned and `conversation_plans.advance` keeps the plan `6ad19510`. A submission, whatever its outcome, still marks it `EXECUTED` (`app/orchestrator.py`, `app/conversation_plans.py`; tests `tests/test_plan_feasibility.py`) | FIXED | An approval should be consumed by an attempt, not by a turn |
 | M20 | 2026-09-27 | Same test (C05): a Research Plan was presented and approved although its data could not be joined as planned (no relationship from broker flows to the sector universe) and was likely too large for one run | The plan turn only had to check that the data exists ("You may read the catalog"); the plan is conceptual (no tables), and the only join and size checks (DataNeedValidator, SQL Governor) ran after approval, inside `submit_data_need_spec` / `prepare_data_bundle` | `AI_ENABLE_PLAN_FEASIBILITY`: tool `check_data_feasibility` validates the plan's DataNeedSpec into a sandbox draft (`POST /v1/data-needs/check`) and has the Governor estimate every envelope (`estimate_only`, no rows read); a plan is issued only after a FEASIBLE check (one reminder, then a LIMITATION naming the failed check); the draft id is signed into the plan token and the approved turn starts from the draft's spec | FIXED | Check joins and size before asking the user to approve; a plan must be executable as approved |
 | M21 | 2026-09-28 | suite8 on dev (r02): the user approved a Research Plan with `minimum_sample_value` 10; the Research Governor then refused it (policy floor 30 events) and the user had to approve a revised plan | The plan turn's feasibility check validates data and extraction size, not the Research Governor's policy limits, and the prompt does not state the floor | Resolved differently (user decision 2026-09-28): research findings v1 remove the fixed minimum sample; the sample is categorised by the backend after the run (INSUFFICIENT, ANECDOTAL, UNDERPOWERED, ADEQUATE) and never refuses an approved plan | FIXED behind `PY_SANDBOX_RESEARCH_FINDINGS_ENABLED` (on in dev since 2026-09-28; suite9: no approved plan refused, 11/11 research runs completed) |
 | M22 | 2026-09-28 | Review of the Research Governor with the user: a declared minimum sample was recorded ("declared design constraints; the backend does not verify") but never checked after the run, and a research answer could state any verdict | The DataNeed research path had no backend statistics; the old Analysis Spec validator's event-count check does not run in it | Research findings v1: the harness recomputes both angles, the effective sample, the category and the verdict from the released aggregates with the approved values; the orchestrator gate requires `research_findings` to repeat the verdict with a complete, governed interpretation | FIXED behind `AI_ENABLE_RESEARCH_FINDINGS` / `PY_SANDBOX_RESEARCH_FINDINGS_ENABLED` (on in dev since 2026-09-28; suite9: 12/12 model verdicts equal the backend's) |
@@ -9209,6 +9209,365 @@ in its staleness check.
   (another session took M616 the same day). Renumbered M655 at the next merge of `main` (2026-12-10 evening: `main` had used M629-M639).
 - **Lesson:** a reader of the universe takes per-type shape rules from `Security Type`, as the price crons do, and logs
   every bar it drops.
+
+### M654 — The message box erased, or sent along, what the user typed between pressing Send and the server's acceptance (2026-12-11; found by CI on the session branch `ce11faea`; fixed on the session branch, not deployed, tested by its author only)
+
+- **Symptom:** the full edge-bff suite on `ce11faea` (job 149905621632: 1 failed, 1,388 passed) failed
+  `tests/test_visual.py::test_typing_while_an_answer_arrives_keeps_focus` three times in a row (with its two reruns):
+  `assert 'alo dunia apa kabar!' == 'halo dunia apa kabar!'`, the first letter gone. The same test passed on `ef040b99`.
+  Locally it failed 1 of 10 runs on the code before M653 (`bf0ae69d`), 0 of 10 and 1 of 4 on the code after: not caused
+  by M653, an older race that a slower machine hits more often.
+- **Root cause (VERIFIED, `static/edge-app.js:1599` before the fix):** `submit` awaits `Edge.createRun` and only then
+  empties the box (`setPrompt("")`) and the attachment list (`setAttached([])`). Until then the box still shows the
+  question sent: letters typed in that window are added after it, and the acceptance then erases them all. Reproduced
+  every run by a test that holds the POST of `/api/v1/runs` while typing.
+- **A first fix that only moved the symptom (`31c6e4c1`):** emptying the box on acceptance only when it still held the
+  question sent kept the letters, but behind the question (`'Dummy running…halo dunia apa kabar!'`, 2 of 12 runs of the
+  typing test): the user's next message would have carried the old question. Replaced by the fix below.
+- **Generalised:** a state cleared after an awaited acknowledgement, rather than at the moment of sending, also clears
+  what the user entered in the meantime; it is a latent loss on every slow answer (a cold start, a far reader, a busy
+  queue), not only in tests. Same mechanism checked in the shell: the attachment list of the same send (fixed with it).
+  Not the same mechanism: the quick replies (`:1617`, `:1619`) and a new conversation (`:1541`) empty the box at the
+  click itself, and the file pickers (`edge-app.js:831`, `edge-workspace.js:704`) at the user's own action.
+- **Fix:** what is sent leaves the box at Send: the box (when the question came from it) and the files that went with
+  it are emptied as the request leaves, so anything typed or attached while it is on its way starts the next message.
+  A refused send puts the question back ahead of anything typed since, and its files back, so a retry is the same
+  request with the same submission key. A quick choice that sends its own words leaves a draft in the box alone.
+  `tests/test_visual.py::test_what_is_typed_before_the_server_accepts_a_question_stays_in_the_box` holds the server's
+  answer each time: the box is empty right after Send; a refused send gives back `question + "\n" + draft`; an accepted
+  one keeps what was typed while it was held (fails on the code before and on the first fix, passes on this one).
+  `test_submit_error_keyboard_disabled_controls_and_resizing` (a refused send keeps its question) still passes.
+- **Status:** FIXED on the session branch, not deployed (the push of `main` the user confirmed carries it), tested by
+  its author only (ledger `errors/M654`).
+- **Lesson:** an input is cleared at the send by what was sent, and given back on a refusal, never cleared by the
+  arrival of an answer; a fix judged by the end state of one race must also be checked for what the user sees during
+  it. A test that fails one run in ten is a race in the product until shown otherwise; reproduce it by holding
+  the answer, not by rerunning.
+
+### M653 — Load audit of the EDGE pages on the beta `ae33353c`: what is still read inefficiently (2026-12-11; asked by the user; measured; items 1, 2, 4, 5 and 7 fixed in `077747c4` and `2be40f19` on the session branch, not deployed, tested by their author only; item 7 by the contract exception the user chose, register UD200; items 3, 6 and 8 not chosen, register UD198)
+
+- **Asked (the user, 2026-12-11):** "Coba cek lagi, kira2 proses apa yang saat ini masih tidak efisien dan bukan best
+  practice dari sisi load data."
+- **Measured (the beta, the admin's session, Chromium from this sandbox with the browser's own HTTP cache, scratchpad
+  `perf/audit.js`, `audit1.log`, `lt.js`; headers read with curl):**
+  1. **The shell is downloaded whole on every page load.** `index.html` (397 KB, 68 KB gzip) and its six scripts
+     (`edge-app.js` 299 KB, the others 25-47 KB; 139 KB gzip together) are served `Cache-Control: no-store`
+     (`app/main.py:584`, the default of every answer). A reload of any page puts 215-226 KB on the network, of which
+     about 207 KB are these unchanged files, and the scripts are one serial step of 90-175 ms. The pages' own bundles are
+     `immutable` and come from the cache (0 ms).
+  2. **Six serial steps remain before the figures:** shell page → shell scripts → session → the page's frame document →
+     the page's script (cached on a revisit) → the index → the files; about 100 ms each from here, 0.72-0.93 s on a reload.
+     The frame document and the index are asked only after the step before them has answered, although the address
+     already tells which page it is.
+  3. **Every file read crosses the Pacific twice on the server side.** Every service runs in Railway region `sfo`; the
+     bucket of the published files (`terminal-display`) is in `sin` (`.railway/railway.ts:30`). A file edge-bff does not
+     hold costs sfo → sin → sfo (0.6-1.1 s, M651 cause 3); a user in Indonesia asks sfo for bytes stored in Singapore.
+  4. **Issuer logos: one request per stock, none kept by the server.** `terminal-api` `bucket.logo` reads the image from
+     the bucket on every request (`apps/terminal-api/app/bucket.py:207`), relayed by edge-bff. The Radar's first visit
+     makes 102 logo requests of 3-7 KB that take 0.65-4.9 s each as they queue (terminal-api: 2 workers); the browser
+     keeps them a week afterwards (110 from the cache on the reload).
+  5. **Corporate Actions reads its whole history as one file:** `corp_actions-events` is 532 KB gzip, 4.88 MB of JSON; the
+     page is ready 1.3-1.5 s on a reload (Sector 0.72-0.74 s) with one main-thread task of 162-193 ms.
+  6. **The Terminal's script is one piece of 369 KB gzip (1.19 MB)**; the Backtest's 201 KB, the Screener's 171 KB, Broker
+     P&L's 135 KB, the other pages 24-27 KB. A first visit downloads and compiles all of it before the first request for
+     data.
+  7. **The Backtest page downloads both catalogs on every open** (`/api/v1/backtests/catalog` 19.8 KB and
+     `/api/v1/screener/catalog` 47.4 KB gzip, `no-store`, no conditional request), while the Screener page gets a 304 for
+     the same catalog. `backtests/catalog` took 2.1 s on its first call after the deploy.
+  8. **Each page frame reads the session again** (`/api/v1/auth/session`, one more request per page; in parallel with the
+     page's data, so no added step). Text is compressed with gzip only (no Brotli); fonts are kept one day, not for good.
+- **Not a defect, by design:** a published file the browser holds is still asked for (`private, no-cache`, a 304 of
+  0.3 KB): the server checks the account's access and counts the quota on every read (`app/pages.py:15-17`); the files
+  are asked in parallel, so it is one step.
+- **Suspected, not verified:** from Indonesia each serial step to `sfo` costs about 180-250 ms (here 70-100 ms), so the
+  six steps would be 1.1-1.5 s on a reload. Check: the Network panel of the user's browser, or `audit.js` run from a
+  machine in Indonesia.
+- **Generalised:** (a) a file that changes only at a deploy and is served without a cache lifetime is downloaded on every
+  load (the shell; any later static file served through the default header); (b) a request whose address is known when
+  the page is asked but starts only after a script ran adds a step (every framed page, later cross-asset and macro pages
+  too); (c) a server that reads storage in another region pays the distance on every miss (page files, logos, reference
+  files, the Terminal's bundles); (d) a list of many small files read one by one (logos; any later per-stock asset);
+  (e) a file that grows with history and is read whole (Corporate Actions; any later event or macro history).
+- **Options:** register UD198.
+- **Decision (the user, 2026-12-11):** "A dan B bangun, push main digabung nanti": A = items 1 and 2, B = items 4, 5 and
+  7; built on the session branch, `main` pushed later with the user's confirmation. Items 3, 6 and 8 were not chosen.
+- **Fix (`077747c4`, the session branch; the layer that owns each mechanism):**
+  1. *The shell's files (edge-bff, the server that serves them).* `app/shell_files.py`: the shell's page names each of
+     its scripts with the hash of its bytes (`/edge-app.js?v=<16 hex>`, read from `index.html`, no list of names); a
+     script asked with its current hash is answered `immutable`, with another or no hash `no-cache` with its ETag (never
+     the wrong bytes kept under a version's name); the page itself is `private, no-cache` with an ETag (a 304 instead of
+     68 KB). `static/edge-app.js` told "served by the BFF" from the exact script address, which the hash broke (18
+     example-mode browser tests): it now reads the address's start.
+  2. *The first reads (edge-bff, the document that will use the answer).* Measured first in Chromium (scratchpad
+     `hint/`): a `prefetch` in the shell's page is not used by the frame (the frame's document is asked again, its index
+     fetched again), while a `preload as="fetch"` in the same document is used by its first matching fetch, also for a
+     `no-store` answer. So the shell's page hints its own scripts, its session and configuration reads and the hashed
+     files of the frame its address opens (only for a request with a session cookie); a frame's document hints the index
+     of each page-file family it reads, registered by `app/pages.py` `routes` and named only to a session that holds the
+     route's capability (`principal.holder`, which never refuses). A new page family is covered by registering its
+     index route.
+  4. *Logos (terminal-api, the server that reads the bucket).* `bucket.logo` keeps a logo's bytes by the sha256 the
+     index names (16 MB, least recently used out first), and only when the bytes read match that sha256: a logo
+     replaced in the bucket before its index is never kept under the old content's name.
+  5. *Corporate Actions (the publisher, which owns the file).* `corp_actions.py` also writes the document as two parts:
+     `corp_actions-recent`, the rows on or after the first day of the month three months before the month of the newest
+     close (taken from the data, so the same data gives the same parts), with the whole document's header, and
+     `corp_actions-older`, the other rows. Each part says what it holds (`part.from`, `part.set`, `rows`). The page
+     reads the recent part together with the index, draws, then reads the older part and builds its rows in slices after
+     the first paint; whether the rows held answer the current filters is derived from `part.from` (`coveredBy`), not
+     from the publisher's constant, and a view they cannot answer shows "Loading earlier events" with no count and no
+     list short. `corp_actions-events` stays published whole for a page before the split (the live site's) and as the
+     fallback. Real file, 2026-12-11: 543 of 19,304 rows and 39 KB read first, 524 KB after (560 KB whole).
+  7. *The catalogs (edge-bff).* `/api/v1/backtests/catalog`, `/api/v1/screener/catalog` and `/api/v1/screener/universe`
+     answer `private, no-cache` with an ETag and a 304 (`shell_files.not_modified`, `screener.doc_answer`); the Backtest
+     page's plain fetch now revalidates. Built in `077747c4`, taken out when CI showed it broke the contract's `no-store`
+     rule, and put back with the exception the user chose (below, "Found by CI"; UD200: "Ok 1").
+- **Found while building, fixed in the same commit:** `corp_actions.files()` took the family interface's `read`
+  argument, which hid the module's own `read`: called without `stamp()` first it raised `TypeError` (latent: the
+  publisher always calls `stamp()` first; now `_read`). 36 line pointers of `SCREENER_ONBOARDING.md` to
+  `publisher.py`, `bucket.py`, `main.py` and `screener.py` moved (M652's lesson: the pointer test was run before the
+  commit; 24 by keeping the publisher's comment to its line count, the other 12 updated).
+- **What it covers and what it does not:** every page of the shell (items 1 and 2), every page-file family (the index
+  hint: Overview, Sector, Radar, Watchlist, Corporate Actions, Broker P&L, the Leaderboard's two), every logo reader.
+  Not covered: the frame's document is still asked after the session answered (removing that step means starting the
+  frame before the session is known, a decision of its own); the first reads of the Screener, the Backtest and the
+  Terminal are not page-file indexes and carry no hint; a first visit still downloads everything once; items 3, 6, 8.
+- **Open parts (register UD198, each with its trigger):** the measurement on the beta (after the push of `main` the user
+  confirms; the numbers go into PAGE_PERFORMANCE.md); the whole `corp_actions-events` file leaves the publication once
+  the live site runs the split page (trigger: the promotion of `live` that carries this commit); the frame's document
+  step and the three unhinted pages (register UD199, asked with the measurement).
+- **Tests:** edge-bff `tests/test_shell_files.py` (6, one in Chromium: the hinted session, configuration and index are
+  asked once, by the hint; a reload reads the scripts from the browser's copy), `tests/test_corp_actions_files.py` (the
+  publisher, the relay and the page name the same files), `test_backtest.py`, `test_screener.py` (ETag, 304);
+  terminal-api `tests/test_logo_kept.py` (3); publisher `tests/test_corp_actions.py` (every row once, the window from
+  the data, no older file when empty); the page's vitest (67) and its look check (48 steps; `M653-5`: the default view of
+  the recent part equals the whole file's, the table's rows are the same nodes after the join, a waiting view shows no
+  count, a failed read offers Try again, a part of another publication is read again); `onboarding_pointers`.
+- **Before and after, not deployed (the user 2026-12-11: "Bandingkan before after before push to main"):**
+  `verification/page_load/README.md`, `bf0ae69d` against `077747c4` on one machine, Chromium with its own cache, the
+  real file, 100 ms added per request, medians of five. Corporate Actions rows shown: 1,217 → 700 ms on a first visit,
+  1,034 → 596 ms on a reload (at 220 ms per request 2,650 → 1,434 and 1,946 → 1,038 ms); of that, items 1 and 2 alone
+  (the page after on the publication of today) give 1,021 and 796 ms. A reload: 215.2 → 6.4 KB on the network, 15 → 9
+  requests. Read before the first rows: 545.3 → 39.0 KB. Every row there: 1,217 → 1,048 ms. Longest task of the page:
+  145-162 → 51-74 ms. The Backtest's catalog on a second read: 20.1 → 0.3 KB. Bucket reads for the Radar's 102 logos by
+  three visitors: 306 → 102. Not in it: the time between edge-bff, terminal-api and the bucket, and a real line; the
+  beta is measured after the push.
+- **Found by CI on the session branch (`3fc7f5aa`, the full edge-bff suite: 2 failed, 1,387 passed), before any push of
+  `main`:**
+  1. *Item 7 broke a contract rule.* VERIFIED: `tests/test_two_users_every_route.py:304-309` (CONTRACT 13.8, re-check
+     R2-40 item 6; access_tiers CONTRACT.md: "every answer is `no-store` (or `private` for a page file)") failed on
+     `GET /api/v1/backtests/catalog`, `/api/v1/screener/catalog` and `/api/v1/screener/universe`: a session's own JSON
+     answer was `private, no-cache`, which lets the browser keep it on the device. General class: a change of a response's
+     cache header on any `/api` route meets the two-user walk, whichever page asked for it; the same would hold for a
+     later worker answer, a watchlist or a macro file relayed outside the page-file routes. The rule is a guarantee
+     (it protects one user's data on a shared device), so it was not changed by the agent: the routes went back to
+     `no-store` and the user was asked (register UD200). The user, 2026-12-11: "Ok 1" (the catalogs join the page files
+     as an exception, the contract and its test changed with it). Built: the three routes answer `private, no-cache`
+     with an ETag again; the test names them in `KEPT_BY_BROWSER` (an answer joins it only by the user's decision, and
+     its refusal says so) and holds what makes the exception safe: a browser that holds A's copy and asks as B gets a
+     304 only when B's own bytes are those very bytes, a stale ETag gets B's answer whole, a signed-out request gets 401
+     and never a 304. access_tiers CONTRACT.md (section 13 item 3, the page-files line) and `apps/edge-bff/README.md`
+     say it. What stays: the kept copy is on the device's disk after sign-out (the catalog is a session's view of
+     indicators and limits, not personal data).
+  2. *A browser test read a state one request too early.* VERIFIED: `tests/test_ask_branch.py:48` waited for the
+     branch's row and read `aria-selected` at once; the shell draws the list when it arrives and selects the address's
+     conversation after its next request (`static/edge-app.js:1572-1574`: the list, `/runs`, then `selectConversation`).
+     Timed on both codes after a reload: the row at 218 ms and selected at 266 ms before, at 97 ms and 138 ms after. The
+     gap is the same (48 and 42 ms) and the shell's order did not change; the check held before only because the page
+     was still busy starting when the row appeared. The test now waits for the selected row. Not changed: the list shows
+     for one request with no row selected, as before this work.
+  3. *Why the author's run missed both.* The targeted run of 46 files (606 passed) held the files of the changed code,
+     not the suites that walk every route or open the shell for another feature. Lesson applied from now: a change of a
+     response header runs `test_two_users_every_route.py` and `test_contract_requirements.py`; a change of how the shell
+     starts waits for the full edge-bff suite in CI before a push of `main` is asked.
+- **Status:** FIXED on the session branch (`077747c4`), not deployed (`main` waits for the user's confirmation; the
+  push reaches the beta's edge-bff and, through terminal-api and terminal-publisher, the live site's logos and the
+  published Corporate Actions files); tested by its author only (ledger `errors/M653`).
+- **Lesson for new data (Part D):** a file that grows with history (a later event or macro history) is published with
+  the part the first view needs and the rest, each part saying what it holds, and the page derives from that what it
+  can already answer. A new page family registers its index route and gets its hint; a new static file of the shell is
+  named by its content.
+
+### M652 — CI red on `main` `ae33353c` after the M651 deploy: a new page test did not typecheck in CI, and a line pointer of SCREENER_ONBOARDING.md moved (2026-12-11; found by reading the commit's CI; fixed in `6ad19510` on the session branch, not on `main`; tested by its author only)
+
+- **Symptom:** six failed jobs on `ae33353c` (runs 48740499106, 48740496098, 48740499174, 48740496116): `edge-bff` and
+  `edge-bff-pages` twice each (`tests/early-read.test.ts(25,58): error TS2591: Cannot find name 'process'`), and
+  `screener-worker` twice (`onboarding_pointers.test.ts`: `SCREENER_ONBOARDING.md:682` cites `apps/edge-bff/app/main.py:951`
+  for `screeners.routes`, which is on line 952). The beta deployed all the same (Wait for CI is off) and its behaviour was
+  measured; no served code is wrong.
+- **Root cause (verified from the job logs):** (1) the new `sector/tests/early-read.test.ts` used Node's `process`; the
+  Sector page's `tsconfig` has no Node types and CI runs `npm run build` (`tsc --noEmit`, the tests included) before
+  vitest, while its author ran vitest only after writing the test (vitest does not typecheck). (2) M651 B added one line
+  above `screeners.routes` in `app/main.py`; the document's pointer is checked by the screener-worker's suite, which its
+  author did not run for an edge-bff change.
+- **Generalised:** a targeted test run that is not the command CI runs misses what only that command checks (a
+  typecheck, a pointer check owned by another service's suite). The same holds for every page built with
+  `tsc --noEmit && vite build` and every document whose line pointers a test reads.
+- **Fix:** the test reads the process through `globalThis` (no Node types needed); the pointer is `main.py:952`. Run
+  before the commit: `tsc --noEmit` on the six touched pages (clean), the Sector test (4 passed), the pointer test
+  (2 passed).
+- **Status:** FIXED on the session branch (`6ad19510`), not on `main`: `main` stays red on these two tests until the next
+  push the user confirms.
+- **Lesson:** for a changed page run its CI command (`npm run build`), not only vitest; after adding or removing lines in
+  a file a document cites by line (`grep -rn "<file>:[0-9]" *.md`), run the test that reads those pointers.
+
+### M651 — Broker P&L, the Leaderboard and Sector Analysis take 1-2.7 s to show their figures, with or without many workspace tabs (2026-12-11; asked by the user; measured on the beta `7ac22bcd`; open: the options are the user's decision, register UD196; A and B fixed in `f7d8777b`, on the beta since 2026-12-11 (`ae33353c`), tested by their author only; C open, register UD197)
+
+- **Symptom (the user, 2026-12-11):** "coba cek broker P&L dan leader board takes a while to load, dengan tab banyak dan
+  tanpa tab banyak. apa alasannya?"
+- **Measured (the beta, the admin's session, Chromium from this sandbox, scratchpad `perf/measure.js`, `run1.log`; from
+  the address to the page's `data-ready`):** Broker P&L alone 2.39 s with an empty cache, 1.01-1.29 s warm; the
+  Leaderboard alone 2.69 s empty, 1.04-1.25 s warm; with six or seven workspace tabs (four Terminals) opened by the
+  address 1.54 s and 1.43 s; a click on the Leaderboard tab kept loaded 10 ms, on the Broker P&L tab no longer kept
+  (more than KEPT_LOADED 4 pages) 464 ms. No long main-thread task over 51 ms: the time is waiting, not drawing.
+- **Root cause (verified from the request waterfall and the code):**
+  1. A chain of about eight requests, each waiting for the one before: the shell page → its scripts → the session
+     (`auth/config`, `auth/session`) → `preferences` and `models` → the page's frame → the page's script → its index
+     (`criteria`, `index`) → its files. Each step is one round trip to the server (65-150 ms from this sandbox); the warm
+     load is that chain.
+  2. The Leaderboard adds a ninth step: `leaderboard/src/data.ts:249-251` reads `overview-meta` and `overview-series`
+     with `Promise.all` and only then `leaderboard-day` (146.6 KB, the largest), although its index entry is already known.
+  3. Right after an edge-bff deploy or restart the server's file cache (`app/pages.py` PageFiles, in memory, 32 MB for
+     every page) is empty: each file is first granted by terminal-api and downloaded from storage, 0.61-1.09 s per file
+     (the run followed the deploy of `7ac22bcd` by minutes); the Leaderboard's two steps of files pay it twice in series.
+  4. Many tabs: only four pages stay loaded (decision of EXEC-WORKSPACE-TABS, PAGE_PERFORMANCE.md rule 7); a fifth or
+     later page, and every page but the active one after a browser reload (M648), starts the whole chain on its click.
+- **Sector Analysis (the user 2026-12-11: "Sector analysis juga lambat. Cek juga sekalian"; `perf/run_sector.log`):**
+  1.60 s with an empty cache, 1.02-1.04 s warm; the same shell chain, then the index, then `sector-meta` and
+  `sector-series` together, then the day file (`sector/src/loader.ts:21-25`: the newest date is taken from `meta.dates`,
+  so the day file waits for meta), one step more like the Leaderboard. The same serial read is in the code of the Market
+  Overview (`overview/src/app.ts:770-774`, the day file after meta), the Radar (`radar/src/app.ts:531-539`, the board
+  after `radar-days`) and the Watchlist (`watchlist/src/app.ts:650`, the Radar file after the stocks file); not measured
+  there.
+- **Why the shell waits (verified, option B):** `static/edge-client.js:239` `Edge.session()` resolves only after
+  `loadModels()` (`/api/v1/models`, the AI models for the chat page) and `loadPrefs()` (`/api/v1/preferences`, the
+  account's saved settings written into this browser) are both answered; `static/edge-app.js:3107` sets `checked` on that,
+  and `:3171` mounts the workspace (the page's frame) only when `checked`. The preferences are needed before a page starts
+  (a page reads its settings from this browser's storage); the models are needed by the chat page only.
+- **Suspected, not verified:** from Indonesia each round trip to Railway's `sfo` region is longer (about 180-250 ms, not
+  measured), so the same eight steps would take 2-3 s warm. Check: the Network panel of the user's browser, or the same
+  script run from a machine in Indonesia.
+- **Generalised:** every framed EDGE page (Overview, Sector, Corporate Actions, Watchlist, Radar, Screener, Backtest,
+  Terminal, Broker P&L, Leaderboard, and later cross-asset or macro pages) pays the same shell chain before its own reads;
+  every page that reads a file only after another file pays one more round trip; every PageFiles family pays the empty
+  server cache after a deploy.
+- **Options (asked 2026-12-11, register UD196):** see the register.
+- **Fix (the user 2026-12-11: "ok bangun A B C"; `f7d8777b`, the session branch):**
+  - A (cause 2 and its kin): every page starts the read of each file whose name it can already tell. The Leaderboard
+    asks `leaderboard-day` with the Overview files (`leaderboard/src/data.ts` base()); Sector, the Market Overview and the
+    Radar start the newest dated file the index lists while meta is on its way, and use it when meta names the same
+    date, else read the named one (`shared/early-read.ts` `newestListed`, `earlyRead`; a guess not taken drops its
+    failure); the Watchlist reads the Radar file with the stocks file and reads it again only when the index changed.
+  - B (cause 1, two steps fewer): `GET /api/v1/auth/session` carries the answer of `GET /api/v1/preferences`
+    (`app/main.py` get_session, `Preferences.answer`; not while the authenticator is pending, as that route refuses);
+    the shell writes it into this browser without a second request (`shared/edge-session.ts` `load({answer})`, the GET
+    still asked by an older server's answer) and no longer waits for the model list (`static/edge-client.js` `ready`:
+    the chat page draws again once when the list arrives, `loadEdgeModels`).
+  - Tests: `leaderboard/tests/data.test.ts` (the day file asked while the Overview files are on their way),
+    `sector/tests/api.test.ts` and `sector/tests/early-read.test.ts`, `terminal/tests/data/edge_session_phase1.test.ts`
+    (a carried answer, no GET), `tests/test_c_p1s_preferences_plan.py` (the session's preferences equal the route's on
+    the paid plan and after it ends), `tests/test_auth_flows.py` (none while MFA is pending); the shell's browser tests
+    (`test_c2web_browser.py`, `test_auth_pages.py`, `test_c2_e2e_people.py`, 18 passed).
+  - C (cause 3) is not built: it needs an identity to ask terminal-api at start (register UD197).
+  - Cause 4 (pages past the four kept loaded) is unchanged (option D not chosen).
+- **Status:** A and B FIXED, on the beta since 2026-12-11 (`ae33353c`, edge-bff `7f778cd5`), tested by their author only;
+  measured again there: warm Leaderboard 0.85-0.96 s, Sector 0.86-0.95 s, Broker P&L 1.08-1.10 s (before and after in
+  PAGE_PERFORMANCE.md section 5). C not built: the user 2026-12-11 chose option 3 ("C opsi 3 ok"), weighed again after A and B are measured on the beta (UD197).
+- **Lesson:** a page's load time is the number of requests in series times the round trip; count them before adding a
+  read, and start every read whose address is known.
+
+### M650 — Broker inventory: after the whole broker history arrived, a hover on the panel put the main chart's crosshair on another day (2026-12-11; found by its author while testing M649, the look fixture BBRI: a hover on 02 Jun 2026 put the chart on 31 Jul 2026; fixed in `0035ad58`, on the beta since 2026-12-11, `7ac22bcd`; tested by its author only)
+
+- **Symptom:** with the right panel open, a hover on Broker inventory drew its own line on the day under the pointer while
+  the main chart's crosshair (and, after M649, Institutional vs Retail's line) went to a later day; at the panel's right
+  end the chart went to the last session of the first answer.
+- **Root cause (verified, a console probe in the hover):** the panel gets the recent broker years first and the whole
+  history after them (EXEC-BROKER-FULL), and `renderData()` runs again with the second answer, its own `bkDates`
+  (484 sessions in the first answer, more in the second). The gestures are bound once per chart (`__invBound`,
+  `broker.ts` drawInvChart) and their hover read `bkDates` of the first answer, while the drawing (`IG`) is the second's:
+  index 412 was 02 Jun in the drawing and 31 Jul in the first answer.
+- **Generalised:** a handler bound once per element that closes over data of one render goes stale when the render runs
+  again with new data. In the Terminal the only once-bound gesture is Broker inventory's (searched: `__*Bound`); the
+  pop-out inventory binds on every drawing; dateZoom's other users read state kept at their section's level.
+- **Fix:** the drawing (`IG`) carries `day(k)`, the date of a broker index from its own answer; the hover reads it.
+- **Status:** FIXED in `0035ad58`, on the beta since 2026-12-11 (`7ac22bcd`, edge-bff `d4197d17`); tested by its author only (look_check11 C8 check, the hover on
+  Broker inventory and Institutional vs Retail on the same day).
+- **Lesson:** a gesture bound once reads everything it needs through the object the latest drawing writes, never from the
+  closure of the drawing that bound it.
+
+### M649 — Institutional vs Retail panel: a hover on the main chart drew nothing on it, and the right panels followed only a hover on the main chart itself (2026-12-11; reported by the user, the beta running `764cadf3`; fixed in `0035ad58`, on the beta since 2026-12-11, `7ac22bcd`; tested by its author only)
+
+- **Symptom (the user, 2026-12-11, a screenshot of Broker inventory with its dashed lines and chips):** "hover state ke main
+  chart, tidak ada X dan Y axis dan horizonal di inventory vs institutional. Harusnya seperti broker inventory."
+- **Measured (look fixture BBRI, a probe hovering each source):** a hover on the main chart drew Broker inventory's line
+  and date chip and nothing on Institutional vs Retail; a hover on the Flow chart drew nothing on either panel; a hover on
+  Institutional vs Retail did not move the main chart; a hover on Broker inventory moved the main chart but not the other
+  panel.
+- **Root cause (verified):**
+  1. `instRetail.ts` had no crosshair listener and its hover did not call `ctx.crosshairAt`.
+  2. The panels that follow (Broker inventory, its pop-out window, the event rail's markers) listened to the price chart's
+     own `subscribeCrosshairMove`, which lightweight-charts 5.2.1 fires only for the pointer over that chart: a crosshair
+     set from code (the Flow chart's hover, `ctx.crosshairAt` from a panel or an asset pane) fires nothing, so they missed
+     every other source.
+- **Generalised:** any panel or overlay that follows the Terminal's crosshair (the right panel's charts, the pop-out
+  windows, the event markers; later cross-asset or macro panels) misses every crosshair not led by the price chart while
+  it listens to one chart's event.
+- **Fix:** one channel, `ctx.onCross(fn)` (`flow.ts`): the price chart's and the Flow chart's hovers and `ctx.crosshairAt`
+  (every panel's and asset pane's hover) announce the session; Broker inventory, its pop-out, the event rail and
+  Institutional vs Retail listen to it. Institutional vs Retail draws as Broker inventory: the line and date chip when it
+  follows; on its own hover also the horizontal line and value chip, and it moves the main chart (`ctx.crosshairAt`).
+  CHART_INTERACTIONS.md C8 states the rule; `tests/data/crosshair_lead.test.ts` fails when a file other than the chart
+  owners listens to the price chart's event or a source stops announcing; look_check11 "C8 crosshair across the panels"
+  hovers the four sources and reads both panels' lines and chips.
+- **Status:** FIXED in `0035ad58`, on the beta since 2026-12-11 (`7ac22bcd`, edge-bff `d4197d17`); tested by its author only.
+- **Lesson:** a follower listens to a channel every leader announces on, not to one leader's own event.
+
+### M648 — Workspace tabs: after a browser reload, a Terminal tab other than the active one stays blank for 0.7-2.6 s when it is opened (2026-12-11; reported by the user, the beta running `87ed9128`; fixed in `690e6ba4` (option A, the user: "A ya"), on the beta since 2026-12-11, `764cadf3`; tested by its author only)
+
+- **Symptom (the user, 2026-12-11):** "misalkan kita buka 3 terminal tab sekaligus. Kemudian saya reload tab browser ya,
+  bukan tab yang ada di Edge. Browser akan terbuka, tapi 3 tab yang saya buka tersebut blank a while instead of langsung
+  kebuka." The user asked whether it is an API overload from the backend because more than one Terminal is open.
+- **Measured (the deployed beta, the admin's session, preference writes blocked; scratchpad `runbeta/measure_reload.js`
+  and `measure_phases.js`; three Terminal tabs BBCA, TLKM, ASII, BBCA active, three reloads):** the active tab's chart
+  shows 1.37-1.67 s after the reload; a click on another Terminal tab shows its chart 0.68-0.85 s later, the frame white
+  until then; the first reload after the tabs were opened (data not yet in the browser's cache) 2.6 s for TLKM, its
+  bundle and reference requests answered in 0.9-1.7 s, ASII's broker archive from the bucket 1.25 s. A click's requests,
+  in order: the page (server 80-84 ms), the session (79-81 ms), five reference and bundle requests together (110-181 ms),
+  the chart worker script, the drawings (92-97 ms), the logo; the browser's own queue 11-15 ms.
+- **Root cause (verified):**
+  1. A restored workspace loads only its active tab (`shared/workspace-tabs.ts` syncFrames, decision 4 and
+     PAGE_PERFORMANCE.md rule 7: a Terminal's reads count against the plan's quota, so a tab the user may not open is not
+     loaded); every other tab starts its page from nothing when it is opened.
+  2. A Terminal's start is a chain of about four server round trips plus its script and first drawing (0.7 s with the
+     browser's cache, more without it), and the tab's frame shows nothing (white) until the page draws: the shell has no
+     loading state for a starting frame.
+  3. Not an overload: after a reload the Terminals never start together (one on the reload, the next only on its click);
+     each request's server time is that of a single Terminal (80-181 ms) and the browser queue 11-15 ms.
+- **Suspected, not verified:** Railway's p90 for `/api/terminal/v1/bundle` on edge-bff shows minutes at 0.6-1.6 s while the
+  p50 stays 70-140 ms (2026-12-11 01:46-02:02 UTC), with or without the tabs; the first reload's slow batch may be one of
+  them (terminal-api's first answer after a pause). Check: terminal-api's own response time for `/bundle` per minute and
+  its logs at those minutes.
+- **Generalised:** every page in a resting tab (Terminal, Screener, Radar, Backtest, Broker P&L and the other framed pages)
+  starts from nothing when it is opened after a reload, or after it left the KEPT_LOADED (4) pages kept, or on the menu's
+  Refresh, and shows a blank frame for its whole start; the Terminal is the slowest of them.
+- **Solution:** options asked to the user 2026-12-11 (register UD192): (A) the shell shows a loading state in the tab's
+  frame (the tab's name, and the logo for a Terminal) until its page draws, for every framed page, no extra read; (B) after
+  the active tab is drawn, the resting tabs among the kept four start one by one in the background, so a click is a switch
+  (about 30 ms), at the cost of quota reads and server calls for tabs the user may not open (a change of
+  PAGE_PERFORMANCE.md rule 7, the user's decision); (C) a shorter Terminal start (fewer round trips in a row), a change of
+  the Terminal itself.
+- **Chosen (the user 2026-12-11):** first "1 user buka beberapa 3 tab sekaligus refresh page browser browser akan terbuka
+  dengan 3 tab tab browser yg terakhir dibuka, itulah yg terload automatically, yg lain tidak usah diload, hanya price dan
+  change di tandai abu2 to remark that its not updating" (decision 4 stays, B out; the grey remembered figures of UD194,
+  `bf3252e0`), then "A ya".
+- **Fix (`690e6ba4`, `shared/workspace-tabs.ts`, `static/index.html`):** the stage shows the Terminal's own ring ("Loading
+  BBCA", or the page's name; spin.css size, place and speed) over the active tab's frame from the moment the frame starts
+  until it has loaded and painted two frames, for every framed page; again on Refresh and on a reload of the page itself
+  (its `pagehide`). No read added. `tests/test_workspace_tabs_browser.py` reads the ring in the same task as the click on a
+  tab after a reload and after a reload of the page.
+- **Status:** FIXED, on the beta since 2026-12-11 (`764cadf3`, edge-bff `21078dc4`); tested by its author only (ledger `errors/M648`).
+- **Lesson:** a lazy-loaded frame needs a visible loading state from the first frame on; deferring a load to save quota
+  moves its wait to the click, and the user sees the wait as a fault unless it is shown.
 
 ### M647 — With the workspace tabs, a Terminal tab without a ticker kept the Backtest page, a sign-in lost the address's query, and a new tab read the ticker list unasked (2026-12-10; found by the existing browser suite run with the tabs on, before any deploy; fixed in `a7088265`, on the beta since 2026-12-11, `87ed9128`; tested by its author only)
 

@@ -246,9 +246,12 @@ export function source(t: Transport = live) {
   const wait = (what: string): Wait => ({ wait: W.wait.notPublished(what) });
   return {
     base: () => once('base', async (): Promise<Base | Wait> => {
-      const [meta, series, has] = await Promise.all([ov.file<any>(FILES.meta), ov.file<any>(FILES.series), lb.has(FILES.day)]);
-      if (!has) return wait(W.what.figs);
-      return readBase(meta, series, await lb.file<any>(FILES.day));
+      /* ERRORS M651 (UD196 A): the day file is read with the Overview files, not after them (its index entry is known as
+         soon as the index is): one round trip less before the figures */
+      const [meta, series, day] = await Promise.all([ov.file<any>(FILES.meta), ov.file<any>(FILES.series),
+        lb.has(FILES.day).then(has => (has ? lb.file<any>(FILES.day) : null))]);
+      if (day === null) return wait(W.what.figs);
+      return readBase(meta, series, day);
     }),
     daily: () => once('daily', async (): Promise<{ fnet: Series; close: Series } | Wait> => (await ov.has(FILES.stocks)) ? readDaily(await ov.file<any>(FILES.stocks)) : wait(W.what.daily)),
     /** what the Nego + Cash tab reads when it opens: the recent file (the full one while a publication has no recent) */

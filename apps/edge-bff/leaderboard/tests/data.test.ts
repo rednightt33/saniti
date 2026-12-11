@@ -79,6 +79,15 @@ describe('the source', () => {
     await s.custom('2026-10-27', '2026-11-09', { inv: 'all', brokers: [], cls: 'inst' });
     expect(f.posted).toEqual([['/api/v1/leaderboard/group', { group: 'f|sel||YP|all' }], ['/api/v1/leaderboard/custom', { from: '2026-10-27', to: '2026-11-09', group: 'all|all|||inst' }]]);
   });
+  it('ERRORS M651 (UD196 A): the day file is asked while the Overview files are still on their way, not after them', async () => {
+    const f = fake(), get = f.t.get, held: (() => void)[] = [];
+    // the Overview files answer only when released: the day file must already have been asked by then
+    f.t.get = <T>(url: string) => (/overview\/file\//.test(url) ? new Promise<T>(r => held.push(() => r(get<T>(url)))) : get<T>(url));
+    const b = source(f.t).base();
+    for (let k = 0; k < 20 && !f.asked.some(u => u.includes('/file/leaderboard-day')); k++) await Promise.resolve();
+    expect(f.asked.some(u => u.includes('/file/leaderboard-day'))).toBe(true);
+    held.forEach(r => r()); await b;
+  });
   it('a file that is not published is a wait that names it, never made-up data', async () => {
     const f = fake(), get = f.t.get;
     f.t.get = async <T>(url: string) => (url.endsWith('/leaderboard/index') ? ({ files: {} } as T) : get<T>(url));

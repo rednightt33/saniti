@@ -249,7 +249,10 @@ A question that only makes sense to someone who has read the earlier turns or EX
      checklist): data prepared by the publisher or a worker, view changes that redraw only what changed, long lists
      windowed, measured at the real data size, with timing and node-identity guards in the page's look check. A change
      that crosses a budget is a defect (ERRORS); a budget is tightened when a page beats it and loosened only with the
-     user's approval.
+     user's approval. Its architecture reference is `PAGE_LOAD_ARCHITECTURE.md` (user 2026-12-11: "Buat juga dokumen ya
+     dan update page_performance MD sebagai dokumen reference arsitektur"): how a page loads from the address to its
+     figures (the steps, the hints, what is kept where, a growing file in parts). Read it before adding a page or
+     changing how one loads; a change of a load step, a hint, a cache or a file's parts updates it in the same commit.
    - EDGE charts, tables and layout (user decision 2026-12-10, EXEC-UD188-PANELS: "kamu buat aja standar interaksi chart
      dan standar UI table dan tata letak. Ensure dokumen ini ... harus juga dibaca oleh agent ketika dia melakukan
      desain"): before an agent designs or changes a chart, a table, a list, a panel, a window or an HTML mockup of EDGE, it

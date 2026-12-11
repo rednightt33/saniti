@@ -20,6 +20,8 @@ answers the pointer. A rule is checked by a browser step that measures the page,
   goes back.
 - Click a point or a day: it stays marked, with its values on the axes, and the table that lists it shows it.
 - A chart of two panes reads as one: one line through both, one mark on the clicked day, no gap between them.
+- Pick a range of days (where the chart offers it): Alt+B and a drag, or a held left button dragged across the days (the
+  user chooses which, chart by chart, C14); the range stays marked and what the chart's side shows adds up over it.
 
 ## 2. The rules
 
@@ -44,7 +46,10 @@ panel may so show more dates than the main chart; the refresh icon brings it bac
 view, or at what is shown when an axis was stretched wider by a drag.
 
 **C3. Pan.** A drag inside a zoomed or stretched plot moves it; a drag never counts as a click (the release selects
-nothing). At the default view a drag in the plot does nothing (no selection either).
+nothing). At the default view a drag in the plot does nothing (no selection either). A chart whose plain drag picks a range
+(C14, method B) moves instead with Shift + drag, a sideways scroll (a trackpad, or Shift + wheel) and a thin scrollbar under
+its date axis (`dateScrollbar`: a 2 px track, a 4 px thumb, 6 px under the pointer; drag the thumb, or click the track to
+centre the view there); there Shift + drag moves the plot at the default view too, when the data reaches beyond it.
 
 **C4. Axis stretch, from the first view.** A drag down a value axis widens it, a drag up narrows it (a drag left on a
 scatter's x axis widens it), from the default view as from any other: the default view is not the end of an axis. A
@@ -76,7 +81,12 @@ through all of them. Each pane has its own value axis and chips; the X chip sits
 main chart's dates while it is not zoomed, and follows when the main chart moves. Zoomed or stretched, it keeps its own
 view with a one-line note, until the refresh icon (or a double-click on its axes) gives it back. A panel's chart ends at
 its data's last date and says so ("Broker data to 09 Nov 2026 · the chart shows prices to 23 Nov 2026"). The first
-drawing is the following state: no refresh icon, no zoom note.
+drawing is the following state: no refresh icon, no zoom note. It follows the crosshair too (the user 2026-12-11: "hover
+state ke main chart, tidak ada X dan Y axis dan horizonal di inventory vs institutional. Harusnya seperti broker
+inventory"): wherever the crosshair is led from (the main chart, another chart synced with it, another panel), the panel
+draws the dashed vertical line and the date chip of that day; the panel under the pointer adds the horizontal line and its
+value chip and moves the main chart's crosshair. Panels listen to one channel that every source announces on (the
+Terminal: `ctx.onCross`, `flow.ts`), never to one chart's own event: a crosshair set from code fires none.
 
 **C9. Axes.** A value axis is drawn as a line with tick labels and light grid lines at nice steps (1, 2, 2.5, 5 × 10ⁿ);
 at the default view a chart keeps its own step and labels, zoomed or stretched it takes the window's (`winTicks`;
@@ -94,6 +104,24 @@ group's while the lots pane followed the broker clicked).
 
 **C12. Touch and keyboard.** A tap in the plot shows the crosshair there (and keeps it); the page keeps its scroll. A chart
 that offers arrow keys (Sector's Breadth) moves and zooms by them as by the gestures.
+
+**C14. Picking a range of dates.** The user, 2026-12-11 (EXEC-IR-TIDY): "Juga fungsi ALT + B dan Hold kiri dan drag (ini
+suruh saya pilih saja nanti ketika saya mau ini di applied)". Two methods:
+- **A. Alt + B.** The key (or a "Select on chart" control) starts a picking mode: a layer takes the pointer, a drag or a
+  click on the first and the last day picks them; Esc or the hint's Cancel stops (the Terminal's main chart,
+  `terminal/src/app/rangeSelect.ts`; the right panel's Custom → Select on chart). The chart neither pans nor zooms while
+  picking. Where a window has the method, Alt + B picks on the window's chart while the window is in front.
+- **B. Hold and drag.** Holding the left button in the plot and dragging across days picks them; a press and release on
+  one day stays the day's click (C6); Esc while dragging cancels. The plot then moves as C3 says (Shift + drag, a sideways
+  scroll, the thin scrollbar). The module does it: `dateZoom` with `pick` (start, move, end, cancel), so a press on an axis
+  stays the axis's (C4) and the release never reaches the chart's click.
+
+Which method a chart takes is the user's choice: when a chart is given a range pick, the agent asks the user, with the two
+methods, before building it, and records the answer. Either way, while dragging a blue band (`rgba(0,112,243,.1)`, its
+edges `rgba(0,112,243,.6)`) and a line with the range's dates and sessions ("06 – 25 Aug 2026 · 14 sessions") show; after
+the release the range stays marked through every pane, what the chart's side shows (its table) is summed over the range,
+and the reset control (C5) or "Back to …" clears it together with the zoom. Chosen so far: the Terminal's main chart, A;
+the Institutional vs Retail window, B (the user 2026-12-11: "bukan alt b, tapi klik kiri tahan").
 
 **C13. Size.** A chart draws at its box's size and draws again when the box changes (a window resized, a panel
 opened); a chart drawn before its box took its size is drawn again (`UI_TABLES_LAYOUT.md` L3).
@@ -128,6 +156,8 @@ zoomSync(host);                                                // after a drawin
 - The default view other than the full window: `home` (date charts: a function; scatters: a window), with `F` then the
   limits (three spans beyond the default, as the Terminal's panels).
 - A corner label: `resetAbove: true`.
+- A range picked by a held drag (C14, method B): `pick: { start(mx), move(mx), end(mx), cancel() }`; the plot then moves
+  with Shift + drag; `dateScrollbar(el, { view, set })` (`set` keeps the window inside the dates with `clampWin`) draws the thin scrollbar under the date axis.
 - A chart's own "default" rule (`atDefault`/`toDefault`, Sector's Breadth) tells the default view exactly, not "at least as
   wide as the data" (an axis stretched wider is not the default).
 
@@ -154,9 +184,9 @@ chips). "—" = the chart has no such interaction.
 | Page · chart | Zoom, pan, stretch, reset (C2-C5) | Hover chips (C1) | Selection marked and linked (C6) | Panes (C7) |
 |---|---|---|---|---|
 | Terminal · main price chart, Flow Timeline, asset Flow Timelines | LW; no reset control (the timeframe pressed again) | LW labels | — | separate charts with a synced crosshair; the Flow header breaks the line |
-| Terminal · Institutional vs Retail panel | module, `home` (follows the main chart), ↻ | yes, tooltip | — | — |
-| Terminal · Institutional vs Retail window | module, `home`, per pane | yes; X chip on the bottom pane | clicked day: band + dotted line through both panes, brokers of the day; a broker row does not mark the chart | yes |
-| Terminal · Broker inventory panel | module, `home`, ↻ | yes | — | — |
+| Terminal · Institutional vs Retail panel | module, `home` (follows the main chart), ↻ | yes, tooltip; follows the crosshair (C8) | — | — |
+| Terminal · Institutional vs Retail window | module, `home` (the period), per pane; C14 B: a drag picks a range, Shift + drag, a sideways scroll and the scrollbar move; Reset in the readout line | yes, no tooltip (the pane titles and the readout line read the day); X chip on the bottom pane | clicked day: band + dotted line through the three panes; picked range: blue band; the tables follow both; a broker row does not mark the chart | yes, three |
+| Terminal · Broker inventory panel | module, `home`, ↻ | yes; follows the crosshair (C8) | — | — |
 | Terminal · Broker inventory window | — | line only, no chips | — | — |
 | Terminal · Foreign × Domestic map panel | module, `home`, ↻ above the map | yes, no tooltip (R7) | — | — |
 | Terminal · Foreign × Domestic window | module, `home`, Reset above the map | yes | point ↔ row both ways | — |

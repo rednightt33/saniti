@@ -3,7 +3,7 @@
    here, beside the other shared module the pages read (logos.test.ts); the tabs in the shell are tested in Chromium
    (tests/test_workspace_tabs_browser.py). Pages are named by the shell's rail at run time; the names below are fixtures. */
 import { describe, expect, it } from 'vitest';
-import { KEPT_LOADED, MAX_TABS, NEW, RECENT_MAX, Workspace, instrumentsOf, search } from '../../../shared/workspace-tabs.ts';
+import { KEPT_LOADED, MAX_TABS, NEW, RECENT_MAX, Workspace, changeOf, dayText, instrumentsOf, priceText, search, validQuote } from '../../../shared/workspace-tabs.ts';
 
 const PAGES = ['terminal', 'screener', 'radar', 'overview', 'backtest', 'watchlist'];
 const make = (pages = PAGES) => { let t = 1000; return new Workspace(p => pages.includes(p), p => p === 'terminal', () => ++t) };
@@ -198,5 +198,44 @@ describe("a new tab's search: the Terminal's rows and matching", () => {
   it('shows at most the limit', () => {
     const many = instrumentsOf(Array.from({ length: 30 }, (_, i) => ({ ticker:`AA${i}`, name:'x', type:'stock' })), []);
     expect(search('aa', pages, many, 'terminal')).toHaveLength(8);
+  });
+});
+
+describe("a Terminal tab's price (UD194, shape C6)", () => {
+  const Q = { d:'2026-12-10', c:9875, pd:'2026-12-09', pc:9630 };
+  it('keeps the figures the Terminal of the tab sent for its own ticker only', () => {
+    const w = make(); const t = w.open('terminal', 'BBCA')!, s = w.open('screener')!;
+    expect(w.quote(t.id, 'BBRI', Q)).toBe(false);             // another ticker: a late message of the ticker before
+    expect(w.quote(s.id, 'BBCA', Q)).toBe(false);             // a page that carries no ticker
+    expect(w.quote(t.id, 'BBCA', Q)).toBe(true);
+    expect(w.quote(t.id, 'BBCA', { ...Q })).toBe(false);      // the same figures change nothing
+    expect(w.get(t.id)!.q).toEqual(Q);
+  });
+  it('drops figures that are no quote: a bad date, a date order, a zero or missing close', () => {
+    for (const bad of [null, {}, { ...Q, d:'10 Dec' }, { ...Q, pd:Q.d }, { ...Q, c:0 }, { ...Q, pc:NaN }, { ...Q, c:'9875' }]) expect(validQuote(bad)).toBeNull();
+    expect(validQuote({ ...Q, extra:1 })).toEqual(Q);
+  });
+  it('forgets them when the tab moves to another ticker or page; a duplicate copies them', () => {
+    const w = make(); const t = w.open('terminal', 'BBCA')!;
+    w.quote(t.id, 'BBCA', Q); w.duplicate([t.id]);
+    expect(w.tabs[1].q).toEqual(Q); expect(w.tabs[1].q).not.toBe(Q);
+    w.follow(t.id, 'BBRI'); expect(w.get(t.id)!.q).toBeUndefined();
+    w.quote(t.id, 'BBRI', Q); w.navigate(t.id, 'terminal', 'BBRI'); expect(w.get(t.id)!.q).toEqual(Q);   // the same page and ticker
+    w.navigate(t.id, 'screener'); expect(w.get(t.id)!.q).toBeUndefined();
+  });
+  it('are saved with the tab and restored only when valid and on a tab with a ticker', () => {
+    const w = make(); const t = w.open('terminal', 'BBCA')!; w.quote(t.id, 'BBCA', Q);
+    const saved = JSON.parse(JSON.stringify(w.save()));
+    const back = make(); back.restore(saved); expect(back.tabs[0].q).toEqual(Q);
+    saved.tabs[0].q = { ...Q, c:-1 }; const bad = make(); bad.restore(saved); expect('q' in bad.tabs[0]).toBe(false);
+    saved.tabs[0] = { ...saved.tabs[0], page:'screener', sym:null, q:Q }; const noSym = make(); noSym.restore(saved); expect('q' in noSym.tabs[0]).toBe(false);
+  });
+  it('shows the price with commas, the change as an arrow and two decimals, and signed words in the hover', () => {
+    expect(priceText(9875)).toBe('9,875'); expect(priceText(7234.5)).toBe('7,234.50'); expect(priceText(58)).toBe('58');
+    expect(changeOf(Q)).toEqual({ dir:'up', arrow:'\u25B2 2.54%', abs:'+245', pct:'+2.54%' });
+    expect(changeOf({ ...Q, c:9500 })).toEqual({ dir:'down', arrow:'\u25BC 1.35%', abs:'\u2212130', pct:'\u22121.35%' });
+    expect(changeOf({ ...Q, c:9630 })).toEqual({ dir:'flat', arrow:'\u2013 0.00%', abs:'0', pct:'0.00%' });
+    expect(changeOf({ ...Q, c:9630.2 }).dir).toBe('flat');     // a change that rounds to 0.00% is flat
+    expect(dayText('2026-12-10')).toBe('Thu 10 Dec 2026'); expect(dayText('2026-01-05')).toBe('Mon 5 Jan 2026');
   });
 });

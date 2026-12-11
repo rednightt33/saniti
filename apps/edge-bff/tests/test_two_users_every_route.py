@@ -41,6 +41,12 @@ from test_screener import item_id, screen_item
 OWNED_IDS = {'request_id', 'conversation_id', 'output_id', 'export_id', 'item_id', 'layout_id', 'preset_id', 'list_id',
              'step_id', 'user_id', 'ticket_id'}
 # routes that change only the caller's own sign-in state: B would end its own session; they carry no owned id
+# The JSON answers a browser may keep, each by a decision of the user; every other answer of a session is no-store. A
+# kept answer is `private, no-cache` with an ETag: the browser asks again every time and the server checks the session
+# and compares this session's own bytes before it answers 304. The page files (`private, no-cache`, Phase 3a) are held
+# by test_terminal_access and the pages' own tests. The catalogs: the user 2026-12-11, register UD200 ("Ok 1"),
+# ERRORS M653 item 7: the Backtest page downloaded both at every open.
+KEPT_BY_BROWSER = {'/api/v1/backtests/catalog', '/api/v1/screener/catalog', '/api/v1/screener/universe'}
 OWN_SESSION = {path for _, path in PRINCIPAL_ONLY if path.startswith('/api/v1/auth/')} - {'/api/v1/auth/session'}
 LAYOUT, PRESET, ITEM = 'lay_' + 'a' * 32, 'ipr_' + 'a' * 32, item_id(1)
 LINE = {'id': 'd1', 'kind': 'trend-line', 'points': [{'time': '2026-10-01', 'price': 58.6},
@@ -302,11 +308,16 @@ def test_b_reaches_nothing_of_a_on_any_route(on, store, workers, monkeypatch):
                 r = b.request(method, path, headers=headers, json=body, params=params)
                 walked += 1
                 # CONTRACT 13.8 (re-check R2-40 item 6): a per-user answer never enters a shared browser's HTTP cache;
-                # an answer without its own Cache-Control is no-store, one with its own keeps it private
+                # an answer without its own Cache-Control is no-store, one with its own keeps it private. A JSON answer
+                # the browser may keep is one of KEPT_BY_BROWSER, asked again every time (no-cache) with its ETag
                 cache = r.headers.get('cache-control', '')
-                if 'no-store' not in cache and not ('private' in cache and 'application/json' not in
-                                                    r.headers.get('content-type', '')):
-                    problems.append(f'{method} {path}: Cache-Control {cache!r} on a {r.status_code} answer')
+                kept = (route.path in KEPT_BY_BROWSER and method == 'GET' and cache == 'private, no-cache'
+                        and (r.headers.get('etag') or r.status_code != 200))
+                if 'no-store' not in cache and not kept and not ('private' in cache and 'application/json' not in
+                                                                 r.headers.get('content-type', '')):
+                    problems.append(f'{method} {path}: Cache-Control {cache!r} on a {r.status_code} answer. A session\'s '
+                                    'JSON answer is no-store; the browser may keep one only by the user\'s decision: then '
+                                    'it answers `private, no-cache` with an ETag and its path is in KEPT_BY_BROWSER')
                 sent = set(re.findall(r'[A-Za-z0-9_]+', path))
                 leaked = [m for m in content if m in r.text and m not in sent]
                 if leaked:
@@ -348,6 +359,19 @@ def test_b_reaches_nothing_of_a_on_any_route(on, store, workers, monkeypatch):
         run_next(b)
         context = workers[0].posted('/v1/jobs')[-1]['body']['context']
         assert (context['prior_trials'], context['owner_trials']) == ([], []), context
+        # ---- what the browser may keep (KEPT_BY_BROWSER) is never answered from another session's copy ---------------
+        for path in sorted(KEPT_BY_BROWSER):
+            mine, theirs = b.get(path), a.get(path)
+            assert mine.status_code == theirs.status_code == 200 and mine.headers['cache-control'] == 'private, no-cache', path
+            # a browser that holds A's copy and is now B's asks with A's ETag: a 304 only when B's own answer is those
+            # very bytes, else B's answer whole
+            again = b.get(path, headers={'If-None-Match': theirs.headers['etag']})
+            same = theirs.headers['etag'] == mine.headers['etag'] and theirs.content == mine.content
+            assert (again.status_code, again.content) == ((304, b'') if same else (200, mine.content)), path
+            assert b.get(path, headers={'If-None-Match': '"' + 'f' * 32 + '"'}).content == mine.content, path
+            # signed out, the copy's ETag opens nothing: the session is checked before the 304
+            nobody = Person(client).get(path, headers={'If-None-Match': mine.headers['etag']})
+            assert nobody.status_code in (401, 403) and 'no-store' in nobody.headers['cache-control'], (path, nobody.status_code)
         # A still reads everything it made
         assert a.get(f'/api/v1/terminal/layouts/{LAYOUT}').status_code == 200
         assert a.get(f'/api/v1/exports/{export}').content == b'alice-only'

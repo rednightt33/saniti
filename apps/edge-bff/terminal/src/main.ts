@@ -37,7 +37,7 @@ import { initPopout } from './app/popout';
 import { initInstRetail } from './app/instRetail';
 import { initLayouts } from './app/layouts';
 import { fitToolbar } from './app/toolbarFit';
-import { symbolNow, tellTab } from './app/tab';
+import { quoteOf, symbolNow, tellTab } from './app/tab';
 import { initPresets } from './app/presets';
 import { initAssets } from './app/assets';
 import { initLive } from './app/liveBar';
@@ -323,7 +323,7 @@ function finish(M: MarketData) {
       paintTimeframes(M.tf || 'D', offered, M.timeframes);
     }
     const ctx = start(M, {}); mark('chart drawn');
-    tellTab(M.symbol);                                        // WORKSPACE-TABS: the EDGE tab's label (app/tab.ts)
+    tellTab(M.symbol, quoteOf(M));                            // WORKSPACE-TABS: the EDGE tab's label and price (app/tab.ts)
     if (M.note) { const n = notice(M.note); setTimeout(() => n.remove(), 6000) }
     if (ctx) later(ctx, M);
 }

@@ -27,7 +27,7 @@
   const adopt = async fresh => {
     if (fresh && identity(fresh) === identity(auth)) {
       auth = fresh; models = {data:null, failed:false, pending:null};
-      await settle(Promise.all([loadModels(), loadPrefs(null)]));
+      await ready(null);
       dispatchEvent(new Event('edge-auth'));
     }
   };
@@ -43,8 +43,8 @@
   // re-check R2-17 (CONTRACT.md 3): a frame's own session ended (401): the shell reads its session, and a 401 there takes
   // it to the sign-in page (api() resets on its own 401)
   try { ES()?.onSignedOut(() => { if (auth) api('/auth/session').catch(() => { /* reset by the 401, or kept */ }); }); } catch { /* not offered */ }
-  // EXEC-MODELS: the offered models are read once per session, before the work page shows (sign-in or a restored
-  // session waits up to 3 s for them), so their arrival never redraws the page while the user types
+  // EXEC-MODELS: the offered models are read once per session, started with the session read; since ERRORS M651
+  // (UD196 B) the shell no longer waits for them: the chat page draws again once on their arrival (loadEdgeModels)
   let models = {data:null, failed:false, pending:null};
   // a sign-in that waits for the admin's authenticator code (403 MFA_REQUIRED, a pending session): its CSRF token, when
   // the refusal carries one (details.csrf_token), for the /mfa page's enrol and verify writes
@@ -90,8 +90,12 @@
   const noteLogin = session => { try { if (session?.login) return ES()?.noteIdentity(session.login, ownerOf(session), {seed:session?.access?.seed === true}) || null; } catch { /* storage off */ } return null; };
   // the preferences routes ship with the Phase 1 session answer (its `access` object): an older server is never asked
   // (a session still waiting for the authenticator, access.next "mfa", reads none: they answer 403 MFA_REQUIRED)
+  // ERRORS M651 (UD196 B): the session answer carries them (`preferences`, the GET's answer), so no second round trip
   const loadPrefs = noted => { if (!auth?.access || auth.access.next) return Promise.resolve(false);
-    try { return ES()?.prefs.load({uploadLocal:Boolean(noted?.same)}) || Promise.resolve(false); } catch { return Promise.resolve(false); } };
+    try { return ES()?.prefs.load({uploadLocal:Boolean(noted?.same), answer:auth.preferences}) || Promise.resolve(false); } catch { return Promise.resolve(false); } };
+  // ERRORS M651 (UD196 B): the model list (the Monitor's chat only) is started, not waited for: the chat page draws
+  // again once when it arrives (loadEdgeModels, edge-app.js); the preferences are still waited for (the pages read them)
+  const ready = noted => { loadModels(); return settle(loadPrefs(noted)); };
   const stopPrefs = () => { try { ES()?.prefs.stop(); ES()?.edge.forget(); } catch { /* not offered */ } };
   // the auth routes that answer without a session (a 401 there is the form's answer, not a sign-out)
   const PUBLIC_AUTH = /^\/auth\/(sign-in|register|code\/|password\/(forgot|reset)|config|mfa\/)/;
@@ -236,7 +240,7 @@
   window.Edge = {
     api,follow,terminal,conversations,messages,adaptRun,stateRun,statusLabel,statusTone,shortTitle,
     get auth() { return auth; },
-    async session() { try { auth = await api('/auth/session'); } catch { auth = null; } if (auth) { const noted = noteLogin(auth); await settle(Promise.all([loadModels(), loadPrefs(noted)])); } return auth; },
+    async session() { try { auth = await api('/auth/session'); } catch { auth = null; } if (auth) { const noted = noteLogin(auth); await ready(noted); } return auth; },
     async signin(login,password) { stopPrefs(); pending.csrf = '';
       try { auth = await api('/auth/sign-in',{login,password}); }
       catch (error) { if (error.info?.code === 'MFA_REQUIRED') pending.csrf = String(error.info.details?.csrf_token || ''); throw error; }
@@ -244,7 +248,7 @@
     // after a sign-in, or an email code that signs in directly: the session answer is read (identity, access), the
     // previous account's state cleared when it was another, preferences loaded
     async adopt(answer) { auth = answer && answer.csrf_token ? answer : null; try { const s = await api('/auth/session'); auth = s; } catch { /* the sign-in answer stands */ }
-      if (auth) { const noted = noteLogin(auth); await settle(Promise.all([loadModels(), loadPrefs(noted)])); }
+      if (auth) { const noted = noteLogin(auth); await ready(noted); }
       dispatchEvent(new Event('edge-auth')); return auth; },
     config: () => readConfig(),
     // live checker S1: whether this site offers a tab (false only for a tab the config lists as hidden; known once

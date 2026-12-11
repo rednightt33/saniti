@@ -541,14 +541,26 @@ class Auth:
         refused there, '*' included). Never raises: a visitor, a pending or an ended session gets None."""
         if self.settings.site == LIVE:
             return None
+        p = await self.holder(request)
+        return p if p is not None and p.can(ADMIN_ACCESS) else None
+
+    def session_token(self, request):
+        """The request's session token as signed_in reads it ('' when it carries none)."""
         token = request.cookies.get(self.session_cookie, '')
         if not token and self.session_cookie != SESSION_COOKIE and not self.settings.multiuser:
             token = request.cookies.get(SESSION_COOKIE, '')       # the old cookie name, as signed_in reads it (R2-22)
+        return token
+
+    async def holder(self, request):
+        """The principal of the request's session past its second factor, or None. For what a page's document may name
+        (lab code: lab_admin; the hints of app/shell_files.py, ERRORS M653), never for an answer's data, which the
+        routes' own dependencies guard. Never raises: a visitor, a pending or an ended session gets None (fail closed:
+        the public build, no hint)."""
         try:
-            p = await self.resolve(token)
-        except Exception:                                         # noqa: BLE001 - fail closed: the public build
+            p = await self.resolve(self.session_token(request))
+        except Exception:                                         # noqa: BLE001
             return None
-        return p if p is not None and p.mfa_ok and p.can(ADMIN_ACCESS) else None
+        return p if p is not None and p.mfa_ok else None
 
     async def resolve(self, token):
         """The Principal of a session token, or None (no, revoked, expired or idle session; a disabled account)."""

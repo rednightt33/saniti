@@ -184,6 +184,10 @@ export interface Ctx {
   /* EXEC-TERMINAL-PANELS: drag a period on the main chart (rangeSelect.ts) */
   selectRangeOnChart: (done: (from: string, to: string) => void, cancelled?: () => void) => void;
   crosshairAt: (i: number | null) => void;           // flow.ts: both charts' crosshair on session i
+  /* flow.ts: the session under the crosshair, whichever chart or panel leads it (null: none). A crosshair put on a chart
+     from code fires no crosshair event (lightweight-charts 5.2.1), so a panel that follows the crosshair listens here, not
+     to the chart's own event: it then follows a hover on the chart, the Flow chart, an asset pane and every panel alike */
+  onCross: (fn: (i: number | null) => void) => void;
   chartLeads: () => boolean;                         // flow.ts: the pointer is over the price chart (it leads the crosshair, ERRORS M604)
   flowLeads: () => boolean;                          // flow.ts: the pointer is over the Flow chart
   /* EXEC-TERMINAL-FRESH: the last session with broker data (N - 1 when none is missing); later sessions are no data */

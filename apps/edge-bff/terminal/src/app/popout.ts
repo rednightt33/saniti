@@ -434,7 +434,7 @@ export function initPopout(ctx: Ctx) {
     if (raf) return;
     raf = requestAnimationFrame(() => { raf = 0; renders.inv?.(); if (state.bs.p.n === 'view') renders.bs?.(); if (state.acc.p.n === 'view') renders.acc?.() });
   });
-  ctx.chart.subscribeCrosshairMove((p: any) => invCross?.(p && p.time != null && p.point && p.point.x >= 0 ? keyOf(p.time) : null));
+  ctx.onCross(i => invCross?.(i === null ? null : String(ctx.dates[i])));
   let reopen: Key[] = [];
   try { reopen = JSON.parse(store.get(OPEN_KEY) || '[]') || [] } catch { /* none */ }
   reopen.filter(k => k in TITLE).forEach(openKey);

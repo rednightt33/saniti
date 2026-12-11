@@ -52,4 +52,22 @@ describe('the chart under the pointer leads the crosshair', () => {
     }
     expect(found.length).toBeGreaterThanOrEqual(4);   // flow.ts (price and Flow chart), assets.ts (the asset panes, follow x2)
   });
+
+  /* the user 2026-12-11 ("hover state ke main chart, tidak ada X dan Y axis ... di inventory vs institutional. Harusnya
+     seperti broker inventory"): a crosshair put on a chart from code fires no crosshair event, so a panel that listened to
+     the price chart's own event followed only a hover on the price chart. Every panel listens on ctx.onCross, which
+     flow.ts announces from both charts' hovers and from ctx.crosshairAt (the panels' and the asset panes' hovers). */
+  it('a panel follows the crosshair through ctx.onCross, announced from every source', () => {
+    const owners = new Set(['../../src/app/flow.ts', '../../src/app/assets.ts', '../../src/app/axis.ts']);
+    for (const [file, text] of Object.entries(SRC)) {
+      if (owners.has(file)) continue;
+      expect(/(?:ctx\.)?chart\.subscribeCrosshairMove\(/.test(text), `${file} listens to the price chart's crosshair; use ctx.onCross`).toBe(false);
+    }
+    const flow = SRC['../../src/app/flow.ts'];
+    const at = flow.slice(flow.indexOf('ctx.crosshairAt = '), flow.indexOf('flowChart.subscribeCrosshairMove('));
+    expect(at, 'ctx.crosshairAt announces the session').toMatch(/announce\(i\)/);
+    for (const h of handlers(flow)) expect(h, 'each chart hover announces the session').toMatch(/announce\(null\)[\s\S]*announce\(i\)/);
+    const listeners = Object.entries(SRC).filter(([, t]) => /ctx\.onCross\(/.test(t)).map(([f]) => f.split('/').pop());
+    expect(listeners).toEqual(expect.arrayContaining(['broker.ts', 'instRetail.ts', 'popout.ts', 'events.ts']));
+  });
 });

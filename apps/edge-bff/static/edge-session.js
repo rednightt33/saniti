@@ -1,4 +1,4 @@
-/* generated from apps/edge-bff/shared/edge-session.ts sha256=7da01ad058e4adaff09503fe06c47df7046b2aaeff64c835ac222d6dea9c0b49 by shared/build-shell.mjs; do not edit */
+/* generated from apps/edge-bff/shared/edge-session.ts sha256=f68b9cfc52d83b78a29a8014e5b051727503f30e1ee1df13485b607816c92ea1 by shared/build-shell.mjs; do not edit */
 var EdgeSession = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -857,24 +857,26 @@ ${identity}`;
       }, delay));
     }
     async function load(o = {}) {
-      let res;
-      try {
-        res = await client.send(PREFERENCES_URL);
-      } catch {
-        return false;
-      }
-      if (!res.ok) {
+      let body = o.answer && typeof o.answer === "object" ? o.answer : null;
+      if (!body) {
+        let res;
         try {
-          await res.text();
+          res = await client.send(PREFERENCES_URL);
         } catch {
+          return false;
         }
-        return false;
-      }
-      let body = null;
-      try {
-        body = await res.json();
-      } catch {
-        return false;
+        if (!res.ok) {
+          try {
+            await res.text();
+          } catch {
+          }
+          return false;
+        }
+        try {
+          body = await res.json();
+        } catch {
+          return false;
+        }
       }
       const items = body?.preferences;
       if (!items || typeof items !== "object" || Array.isArray(items)) return false;

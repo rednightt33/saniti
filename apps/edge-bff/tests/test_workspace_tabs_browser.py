@@ -60,9 +60,11 @@ def test_workspace_tabs_on_the_beta_in_the_browser(beta):
             errors, loads = [], []
             page.on('pageerror', lambda e: errors.append(str(e) + ' ' + (e.stack or '')[:600]))
             page.on('framenavigated', lambda f: loads.append(f.url) if f != page.main_frame else None)
+            logo_asks = []                                  # the shell's own requests of a logo image (not the pages')
+            page.on('request', lambda r: logo_asks.append(r.url) if '/api/terminal/v1/logo/' in r.url and r.frame == page.main_frame else None)
 
             def tabs():
-                return page.eval_on_selector_all('.ws-tab', 'ns => ns.map(n => (n.classList.contains("on") ? ">" : "") + n.title)')
+                return page.eval_on_selector_all('.ws-tab', 'ns => ns.map(n => (n.classList.contains("on") ? ">" : "") + n.title.split("\\n")[0])')
 
             def frames():
                 return page.eval_on_selector_all('.ws-frame', 'ns => ns.map(n => (n.classList.contains("on") ? ">" : "") + new URL(n.src).pathname + new URL(n.src).search)')
@@ -86,7 +88,9 @@ def test_workspace_tabs_on_the_beta_in_the_browser(beta):
             def new_tab(query):
                 page.keyboard.press('Alt+t')
                 page.wait_for_selector('.ws-ntp input')
-                assert page.evaluate('document.activeElement && document.activeElement.matches(".ws-ntp input")')
+                # the shell focuses the search in the next animation frame (workspace-tabs.ts drawNew): wait for it, a frame
+                # or two, rather than read the focus in the same task as the field's creation (a race under load)
+                page.wait_for_function('() => document.activeElement && document.activeElement.matches(".ws-ntp input")', timeout=2000)
                 page.keyboard.type(query)
                 page.wait_for_function('q => (document.querySelector(".ws-row") || {}).innerText?.includes(q)', arg=query.upper(),
                                        timeout=15000)
@@ -105,6 +109,13 @@ def test_workspace_tabs_on_the_beta_in_the_browser(beta):
             frame(r'/terminal-app/\?in=edge')
             page.wait_for_function('() => /·/.test(document.querySelector(".ws-tab.on").title)', timeout=30000)
             assert len(tabs()) == 1
+            # the user 2026-12-11: a Terminal tab with a ticker shows the issuer's logo in place of the page icon. The test
+            # API publishes no logo (404) and no list: the image is asked once, by its route alone, and the tab keeps the
+            # Terminal icon; no logo list is read for it (PAGE_PERFORMANCE.md rule 7)
+            sym = page.evaluate('document.querySelector(".ws-tab.on").title.split(" ")[0]')
+            page.wait_for_function('() => !document.querySelector(".ws-tab.on .ws-tab-logo") && !!document.querySelector(".ws-tab.on .ws-ic svg")',
+                                   timeout=10000)
+            assert [u.split('/api/terminal/v1/logo/')[1] for u in logo_asks] == [sym], logo_asks
 
             # a rail click shows its page in the active tab; Ctrl+click opens a new tab
             page.locator('.side-nav .nav-screener').click()
@@ -114,6 +125,8 @@ def test_workspace_tabs_on_the_beta_in_the_browser(beta):
             page.locator('.side-nav .nav-radar').click(modifiers=['Control'])
             page.wait_for_function("() => location.pathname === '/radar'")
             assert tabs() == ['Screener', '>Radar']
+            assert page.locator('.ws-tab .ws-tab-logo').count() == 0                         # other pages keep their icon
+            assert page.locator('.ws-tab .ws-ic svg').count() == 2
             frame(r'/radar-app/')
             screener_loads = sum('/screener-app/' in u for u in loads)
             page.evaluate('() => { document.querySelector(\'.ws-frame[src*="/screener-app/"]\').dataset.kept = "1" }')
@@ -132,6 +145,21 @@ def test_workspace_tabs_on_the_beta_in_the_browser(beta):
             page.wait_for_function("() => location.pathname + location.search === '/terminal?s=TLKM'")
             assert tabs()[-1] == '>TLKM · Terminal'
             tlkm = frame(r'/terminal-app/\?in=edge&s=TLKM')
+            # UD194 (shape C6): the Terminal sends its last two daily closes with the ticker; the tab shows the ticker above,
+            # the price on the left and the arrow with the % on the right, and its hover the figures with their dates
+            page.wait_for_selector('.ws-tab.on .ws-l2 .ws-px', timeout=30000)
+            quote = page.evaluate('''() => { const t = document.querySelector('.ws-tab.on'), l2 = t.querySelector('.ws-l2'), r = l2.getBoundingClientRect();
+                return { l1:t.querySelector('.ws-l1').innerText, px:t.querySelector('.ws-px').innerText, ch:t.querySelector('.ws-ch').innerText,
+                  dir:t.querySelector('.ws-ch').className, title:t.title, dim:t.classList.contains('dim'), stale:!!t.querySelector('.ws-stale'),
+                  pxLeft:t.querySelector('.ws-px').getBoundingClientRect().left - r.left, chRight:r.right - t.querySelector('.ws-ch').getBoundingClientRect().right,
+                  cut:l2.scrollWidth > l2.clientWidth + 0.5, strip:document.querySelector('.ws-strip').getBoundingClientRect().height } }''')
+            assert quote['l1'] == 'TLKM' and re.fullmatch(r'[\d,]+(\.\d\d)?', quote['px']), quote
+            assert re.fullmatch(r'[▲▼–] \d+\.\d\d%', quote['ch']) and re.search(r'\b(up|down|flat)\b', quote['dir']), quote
+            assert abs(quote['pxLeft']) <= 1 and abs(quote['chRight']) <= 1 and not quote['cut'], quote
+            assert re.search(r'\nClose [\d,.]+ · \w{3} \d{1,2} \w{3} \d{4}\n.+ vs [\d,.]+ · ', quote['title']), quote
+            assert not quote['dim'] and not quote['stale'] and quote['strip'] == 48, quote
+            saved_q = json.loads(page.evaluate("localStorage.getItem('edge-workspace-tabs')"))
+            assert any(t.get('sym') == 'TLKM' and t.get('q', {}).get('c') for t in saved_q['tabs']), saved_q
 
             # a second Terminal tab; its own search moves that tab only (decision 2)
             new_tab('bbri')
@@ -147,7 +175,7 @@ def test_workspace_tabs_on_the_beta_in_the_browser(beta):
             bbri.type('.gp-searchbar input', 'BBCA')
             bbri.wait_for_function("() => (document.querySelector('#gp-results') || {}).innerText?.includes('BBCA')", timeout=10000)
             bbri.press('.gp-searchbar input', 'Enter')
-            page.wait_for_function("() => [...document.querySelectorAll('.ws-tab')].some(t => t.title === 'BBCA · Terminal')", timeout=30000)
+            page.wait_for_function("() => [...document.querySelectorAll('.ws-tab')].some(t => t.title.split('\\n')[0] === 'BBCA · Terminal')", timeout=30000)
             assert 'TLKM · Terminal' in tabs() and not any('BBRI' in t for t in tabs())
             assert re.search(r'[?&]s=TLKM\b', tlkm.url)
 
@@ -165,6 +193,9 @@ def test_workspace_tabs_on_the_beta_in_the_browser(beta):
             page.wait_for_function('n => document.querySelectorAll(".ws-tab").length === n', arg=MAX_TABS - 1)
             assert len(frames()) <= KEPT_LOADED
 
+            # a logo image that failed is not asked again by the strip's redraws on this page
+            assert len(logo_asks) == len(set(logo_asks)), logo_asks
+
             # a reload restores the tabs and loads only the active page
             page.locator('.ws-tab', has_text='TLKM').click()
             page.wait_for_function("() => location.search === '?s=TLKM'")
@@ -176,12 +207,32 @@ def test_workspace_tabs_on_the_beta_in_the_browser(beta):
             page.wait_for_timeout(1500)
             assert tabs() == before
             assert frames() == ['>/terminal-app/?in=edge&s=TLKM']
+            # UD194: a Terminal tab not opened since the reload shows its remembered figures in grey with a refresh mark;
+            # the open one is fresh again once its Terminal has sent its figures
+            page.wait_for_function("() => !document.querySelector('.ws-tab.on').classList.contains('dim')", timeout=30000)
+            rest = page.evaluate('''() => [...document.querySelectorAll('.ws-tab:not(.on)')].filter(t => t.querySelector('.ws-px'))
+                .map(t => ({ dim:t.classList.contains('dim'), stale:!!t.querySelector('.ws-stale'), grey:getComputedStyle(t.querySelector('.ws-ch')).color,
+                  ink:getComputedStyle(document.querySelector('.ws-tab.on .ws-px')).color, note:/Remembered from your last visit/.test(t.title) }))''')
+            assert rest and all(r['dim'] and r['stale'] and r['note'] and r['grey'] != r['ink'] for r in rest), rest
+            assert not page.evaluate("!!document.querySelector('.ws-tab.on .ws-stale')")
             assert not [u for u in loads if '-app/' in u and 's=TLKM' not in u], loads
             saved = json.loads(page.evaluate("localStorage.getItem('edge-workspace-tabs')"))
             assert len(saved['tabs']) == MAX_TABS - 1
             # errors of the code this change touched: the shell's scripts and the Terminal (a page's own errors on the
             # fakes' rows are its own suite's; the Screener's preview on FakeScreenerWorker throws with the tabs off too)
             assert [e for e in errors if re.search(r'/edge-[a-z-]+\.js|/terminal-app/', e)] == []
+            # ERRORS M648, UD192 A (the user 2026-12-11: "A ya"): a tab opened after the reload shows the loading ring at once,
+            # in the same task as the click (never a blank page), until its page has painted; then the tab is fresh again
+            ring = page.evaluate('''() => { [...document.querySelectorAll('.ws-tab')].find(t => /^BBCA /.test(t.title)).click();
+                const b = document.querySelector('.ws-load'); return { shown:!b.hidden, text:b.innerText, size:getComputedStyle(b.querySelector('.ws-spin')).width } }''')
+            assert ring == {'shown': True, 'text': 'Loading BBCA', 'size': '22px'}, ring
+            frame(r'/terminal-app/\?in=edge&s=BBCA')
+            page.wait_for_selector('.ws-load', state='hidden', timeout=30000)
+            page.wait_for_function("() => { const t = document.querySelector('.ws-tab.on'); return /^BBCA /.test(t.title) && !t.classList.contains('dim') }", timeout=30000)
+            # a Refresh of the tab shows the ring again until the page is back
+            page.evaluate("() => document.querySelector('.ws-frame.on').contentWindow.location.reload()")
+            page.wait_for_selector('.ws-load:not([hidden])', timeout=5000)
+            page.wait_for_selector('.ws-load', state='hidden', timeout=30000)
 
             # decision 7: a phone has no tabs (the same browser's tabs stay stored, the page is the shell's own)
             phone = browser.new_context(viewport={'width': 390, 'height': 844}, ignore_https_errors=True,

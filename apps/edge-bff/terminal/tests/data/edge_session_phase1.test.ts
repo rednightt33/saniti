@@ -91,6 +91,18 @@ describe('account preferences (contract 4b)', () => {
     await p.load({ uploadLocal:true });
     expect(s.calls.filter(c => c.method === 'PUT')).toHaveLength(1);           // once: the server holds it now
   });
+  it('ERRORS M651 (UD196 B): an answer the session carried is used without the GET; without it the GET is asked', async () => {
+    const s = server({ 'edge-model-choice':{ value:'"server"', version:3 } });
+    const carried = { preferences:{ 'edge-model-choice':{ value:'"carried"', version:4, updated_at:'t' } }, limits:{ keys:64, value_bytes:65536, total_bytes:1048576 } };
+    const p = preferences(s, { delayMs:0 });
+    expect(await p.load({ answer:carried })).toBe(true);
+    expect(s.calls).toEqual([]);                                             // no second round trip
+    expect(local.getItem('edge-model-choice')).toBe('"carried"');
+    expect(p.state.get('edge-model-choice')).toEqual({ value:'"carried"', version:4 });
+    expect(await p.load({ answer:undefined })).toBe(true);                   // an older server: the GET as before
+    expect(s.calls.map(c => c.method)).toEqual(['GET']);
+    expect(local.getItem('edge-model-choice')).toBe('"server"');
+  });
   it('never uploads a local value of another or unknown identity', async () => {
     local.setItem('ml.my', '[1]');
     const s = server();

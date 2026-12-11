@@ -23,7 +23,7 @@ const entryDocument = document.currentScript.src ? 'index.html' : entryUrl.pathn
 // EXEC-CHAT-URL (user 2026-10-24: "B saja ya"): served by the BFF the page uses plain paths (/monitor, /c/<id>), so
 // every conversation has its own address; the preview (one file whose scripts are inlined, no server) keeps hash
 // routes. Served means its scripts come from the server. A hash route opened on the server (an older link) is still read.
-const pathRoutes = location.protocol !== 'file:' && Boolean(document.querySelector('script[src="/edge-client.js"]'));
+const pathRoutes = location.protocol !== 'file:' && Boolean(document.querySelector('script[src^="/edge-client.js"]'));   // ERRORS M653: served with ?v=<content hash>
 function routeLocation() {
   if (location.hash.startsWith('#/')) { const url = new URL(location.hash.slice(1), 'https://edge.local'); return {pathname:url.pathname, search:url.search}; }
   // served by the BFF the page path is "/" or "/index.html"; without it (a static copy) the page is the entry file
@@ -1585,6 +1585,10 @@ function Monitor({ go }) {
     const submit=async (extra={},messageOverride=null,{plain=false,afterStop=false}={})=>{
       const question=(messageOverride || viewRecord.state.prompt || "").trim();if(!question || submitting || (active && !afterStop))return;
       setSubmitting(true);setApiError("");
+      // ERRORS M654: what is sent leaves the box at the send, not when the server accepts it, so what the user types or
+      // attaches while it is on its way starts a new message; a refused send puts its question and files back
+      const fromBox=!messageOverride,sentText=fromBox?viewRecord.state.prompt:null,sentFiles=!plain?attached:[];
+      if(fromBox)setPrompt("");if(sentFiles.length)setAttached(current=>current.filter(a=>!sentFiles.includes(a)));
       const holder=afterStop && executionRun ? items.find(c=>c.runs.some(r=>r.id===executionRun.id)) : null;
       const target=holder ? holder.id : selectedId;
       const existing=target?.startsWith("conv_")?target:null;
@@ -1596,10 +1600,14 @@ function Monitor({ go }) {
         sentRef.current[accepted.request_id]={question,attachments:attached.length&&!plain?attached:[]};
         const r={id:accepted.request_id,question,status:"submitted",mode:"Standard",createdAt:now,attachments:[],sources:[],steps:[{id:"queued",label:"Queued",status:"running",detail:"Accepted by server"}]};
         setItems(current=>{const found=current.find(c=>c.id===id);if(found)return current.map(c=>c.id===id && !c.runs.some(x=>x.id===r.id)?{...c,messages:[...c.messages,{id:r.id+"-user",role:"user",content:question,createdAt:now,runId:r.id}],runs:[...c.runs,r]}:c);return [{id,title:Edge.shortTitle(question),bookmarked:false,createdAt:now,updatedAt:now,messages:[{id:r.id+"-user",role:"user",content:question,createdAt:now,runId:r.id}],runs:[r]},...current];});
-        setSelectedId(id);setSelectedRunId(r.id);setAutoOpenRunId(r.id);setPrompt("");setPendingReply(null);setInputHint(null);if(!plain)setAttached([]);submissionRef.current=null;followRun(id,r.id);
+        setSelectedId(id);setSelectedRunId(r.id);setAutoOpenRunId(r.id);setPendingReply(null);setInputHint(null);submissionRef.current=null;followRun(id,r.id);
         // V5 (user 2026-10-14: "ketika saya click enter, chat tidak otomatis ke scroll ke bawah"): the new question is shown
         setAutoFollow(true);requestAnimationFrame(()=>requestAnimationFrame(()=>scrollRef.current?.scrollTo({top:scrollRef.current.scrollHeight,behavior:"auto"})));
-      }catch(e){setApiError(e.message);}finally{setSubmitting(false);}
+      }catch(e){setApiError(e.message);
+        // the same question back in the box (a retry keeps its submission key), before anything typed since
+        if(fromBox)setPrompt(current=>current&&current.trim()?sentText+"\n"+current:sentText);
+        if(sentFiles.length)setAttached(current=>[...sentFiles,...current.filter(a=>!sentFiles.includes(a))]);
+      }finally{setSubmitting(false);}
     };
     const stopRun=async ()=>{
       const id=executionRun?.id;if(!id || stoppingId===id)return;

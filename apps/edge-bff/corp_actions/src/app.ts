@@ -35,6 +35,21 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
     sort: { ...M.DEFAULT_SORT } as M.Sort, limit: PAGE_DESKTOP, sel: null as string | null, selI: null as number | null, histAll: false, rail: RAIL_DEFAULT,
   };
   let shown: M.Ev[] = [];
+  /* ERRORS M653 item 5 (the user 2026-12-11, UD198): the page draws from the recent part of the file and reads the older
+     part after its first paint. `heldFrom` is the first date the rows held reach back to (null once every row is held, and
+     for a whole file); `rest` reads the older part. A view the rows held cannot answer (a search, a longer period, the
+     history) says so until they arrive: no count and no list is shown short. */
+  let heldFrom: string | null = null, rest: (() => Promise<CorpDoc>) | null = null, restFailed = false, readAgain = true;
+  /* the older rows are built in slices with a pause between them, and only after the first rows were painted: the page
+     answers the pointer meanwhile (about 19,000 rows took one 120 ms task when built at once) */
+  const SLICE = 2000;
+  const pause = () => new Promise<void>(go => window.setTimeout(go, 0));
+  const nextPaint = () => new Promise<void>(go => { const late = window.setTimeout(go, 200); requestAnimationFrame(() => window.setTimeout(() => { clearTimeout(late); go() }, 0)) });
+  let painted: Promise<void> = Promise.resolve();
+  const waiting = () => !M.coveredBy(heldFrom, S.f, today);
+  const restHtml = (cls: string) => (restFailed
+    ? `<div class="${cls}"><strong>${esc(W.older.failed[0])}</strong>${esc(W.older.failed[1])}<br><button type="button" class="btn sm" data-act="older">${esc(W.err.retry)}</button></div>`
+    : `<div class="${cls}"><span class="ml-loading" role="status"><span class="ml-spin" aria-hidden="true"></span>${esc(W.older.loading)}</span></div>`);
 
   /* ---------- logos: EDGE's issuer logo reference (D7), a monogram where there is none; none asked for a ticker outside
      EDGE's list ---------- */
@@ -59,25 +74,25 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
     if (pr) pills.push(`<span class="pill pos" title="${esc(W.pills.pricesTip)}"><span class="dot"></span>${esc(W.pills.prices(M.fdw(pr)))}</span>`);
     pills.push(`<span class="pill" title="${esc(W.pills.todayTip)}">${esc(W.pills.today(M.fdw(today)))}</span>`);
     $('#meta').innerHTML = pills.join('');
-    const stocks = new Set(rows.filter(e => !e.outside).map(e => e.t)).size, out = new Set(rows.filter(e => e.outside).map(e => e.t)).size;
-    $('#foot').textContent = W.foot(M.num(rows.length, 0), M.num(stocks, 0), M.num(out, 0));
+    const n = M.totals(doc, rows, heldFrom === null);
+    $('#foot').textContent = W.foot(M.num(n.events, 0), M.num(n.stocks, 0), M.num(n.outside, 0));
   }
 
   /* ---------- the controls ---------- */
   function renderFacet() {
-    const counts = new Map<string, number>(), m = M.matcher(S.f, today, M.tickersOf(rows));
+    const counts = new Map<string, number>(), m = M.matcher(S.f, today, M.tickersOf(rows)), wait = waiting();
     for (const e of rows) if (m(e, { anyKind: true })) counts.set(e.kind, (counts.get(e.kind) || 0) + 1);
     const box = $('#types');
     box.classList.toggle('paused', !M.scopeOf(S.f).kinds);
     box.innerHTML = `<p class="pz">${esc(W.types.paused)}</p>` + groups.map(([cat, ks], gi) => `<div class="fg"><div class="fh"><span>${esc(W.types.group[cat])}</span>${gi === 0
       ? `<span class="lks"><button type="button" class="lk hit" data-act="types-all">${esc(W.types.all)}</button><span class="mut">·</span><button type="button" class="lk hit" data-act="types-none">${esc(W.types.none)}</button></span>` : ''}</div>`
-      + ks.map(k => { const info = M.kindInfo(k); return `<button type="button" class="frow hit" role="checkbox" aria-checked="${S.f.kinds.has(k)}" data-kind="${esc(k)}" title="${esc(KNOWN_TITLE(k))}">${CK}${tico(k)}<span class="nm">${esc(info.short || info.label)}</span><span class="n">${M.num(counts.get(k) || 0, 0)}</span></button>` }).join('')
+      + ks.map(k => { const info = M.kindInfo(k); return `<button type="button" class="frow hit" role="checkbox" aria-checked="${S.f.kinds.has(k)}" data-kind="${esc(k)}" title="${esc(KNOWN_TITLE(k))}">${CK}${tico(k)}<span class="nm">${esc(info.short || info.label)}</span><span class="n">${wait ? '' : M.num(counts.get(k) || 0, 0)}</span></button>` }).join('')
       + '</div>').join('');
   }
   const KNOWN_TITLE = (k: string) => (M.KNOWN[k] ? M.kindInfo(k).label : `${M.kindInfo(k).label} (${k})`);
   function renderStatus() {
-    const c = M.statusCounts(rows, S.f, today);
-    $('#stseg').innerHTML = M.STATUSES.map(k => `<button type="button" class="hit" role="checkbox" aria-checked="${S.f.status.has(k)}" data-status="${k}" title="${esc(W.status[k][1])}">${CK}${esc(W.status[k][0])}<span class="n">${M.num(c[k], 0)}</span></button>`).join('');
+    const c = M.statusCounts(rows, S.f, today), wait = waiting();
+    $('#stseg').innerHTML = M.STATUSES.map(k => `<button type="button" class="hit" role="checkbox" aria-checked="${S.f.status.has(k)}" data-status="${k}" title="${esc(W.status[k][1])}">${CK}${esc(W.status[k][0])}<span class="n">${wait ? '' : M.num(c[k], 0)}</span></button>`).join('');
   }
   function renderPeriod() {
     const sc = M.scopeOf(S.f), w = M.periodWindow(S.f, today);
@@ -95,7 +110,7 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
   function renderScope() {
     const sc = M.scopeOf(S.f), el = $('#scope'), q = S.f.q.trim(), kw = S.f.kw.trim();
     if (sc.period) { el.hidden = true; el.innerHTML = ''; return }
-    const more = M.hiddenByKind(rows, S.f, today);
+    const more = waiting() ? 0 : M.hiddenByKind(rows, S.f, today);
     el.hidden = false;
     el.innerHTML = `${ic('info')}<span>${esc(q && kw ? W.scope.both : kw ? W.scope.kw(kw) : W.scope.q(q))}</span>`
       + (more ? `<span>${esc(W.scope.more(M.num(more, 0)))}</span><button type="button" class="lk hit" data-act="types-all">${esc(W.scope.showAll)}</button>` : '');
@@ -142,7 +157,8 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
   }
   function renderTable() {
     const body = $('#tbody');
-    if (!shown.length) {
+    if (waiting()) body.innerHTML = `<tr class="empty-row"><td colspan="${COLS.length}">${restHtml('empty')}</td></tr>`;
+    else if (!shown.length) {
       const sc = M.scopeOf(S.f), none = !rows.length;
       const [t, b] = none ? W.empty.noData : !S.f.kinds.size && sc.kinds ? W.empty.noType : !sc.period ? W.empty.noneSearch : W.empty.none;
       body.innerHTML = `<tr class="empty-row"><td colspan="${COLS.length}"><div class="empty"><strong>${esc(t)}</strong>${esc(b)}${none ? '' : `<br><button type="button" class="btn sm" data-act="reset">${esc(W.empty.reset)}</button>`}</div></td></tr>`;
@@ -158,6 +174,7 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
     trs.forEach(r => (r.tabIndex = r === t ? 0 : -1));
   }
   function renderFooter() {
+    if (waiting()) { $('#cnt').textContent = restFailed ? W.older.failed[0] : W.older.loading; $('#more').innerHTML = ''; return }
     const sum = M.summary(shown);
     $('#cnt').textContent = sum;
     $('#more').innerHTML = shown.length > S.limit
@@ -177,6 +194,11 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
   /* ---------- the History panel ---------- */
   function renderPanel() {
     const pv = $('#pv'), tk = S.sel;
+    const part = heldFrom !== null;                 // the history lists every date: short until the older part is held
+    if (!tk && waiting()) {
+      pv.innerHTML = `<div class="cbar h1"><div class="ttl"><h3>${esc(W.hist.title)}</h3></div></div><div class="cbar h2"><span class="ttlx">${esc(W.older.histCount)}</span></div><div class="tl-list">${restHtml('tl-rest')}</div>`;
+      return;
+    }
     if (!tk) {
       const [t, b] = W.hist.noneBody;
       pv.innerHTML = `<div class="cbar h1"><div class="ttl"><h3>${esc(W.hist.title)}</h3></div></div><div class="cbar h2"><span class="ttlx">${esc(W.hist.none)}</span></div><div class="tl-list"><div class="empty"><strong>${esc(t)}</strong>${esc(b)}</div></div>`;
@@ -211,20 +233,22 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
       + `<div class="cbar h1">${logo(tk, 36, out)}<div class="nm"><b>${esc(tk)}</b><small title="${esc(out ? W.outside : name || W.noName)}">${esc(out ? W.outsideShort : name || W.noName)}</small></div>`
       + (lc ? `<div class="px"><b>${esc(M.num(lc.c, 2))}</b><small>${esc(W.hist.close(M.fd(lc.d)))}</small></div>` : '') + '</div>'
       + (out ? `<div class="out" role="note">${esc(W.outside)}.</div>` : '')
-      + `<div class="cbar h2"><span class="ttlx">${esc(W.hist.count(n))}</span><span class="grow"></span>`
+      + `<div class="cbar h2"><span class="ttlx">${esc(part ? W.older.histCount : W.hist.count(n))}</span><span class="grow"></span>`
       + `<div class="seg sm" role="radiogroup" aria-label="${esc(W.hist.aria)}"><button type="button" role="radio" data-hist="sel" class="${S.histAll ? '' : 'on'}" aria-checked="${!S.histAll}">${esc(W.hist.sel)}</button><button type="button" role="radio" data-hist="all" class="${S.histAll ? 'on' : ''}" aria-checked="${S.histAll}">${esc(W.hist.all)}</button></div></div>`
       + `<div class="pscope">${esc(W.hist.scope)}</div>`
-      + `<div class="tl-list">${h || `<div class="empty"><strong>${esc(et)}</strong>${esc(eb)}</div>`}</div>`
+      + `<div class="tl-list">${part ? h + restHtml('tl-rest') : h || `<div class="empty"><strong>${esc(et)}</strong>${esc(eb)}</div>`}</div>`
       + (out ? '' : `<div class="acts"><button type="button" class="btn sm primary" data-act="terminal" data-tk="${esc(tk)}">${ic('terminal')}${esc(W.hist.terminal(tk))}</button></div>`);
   }
 
   /* ---------- state -> rows -> page ---------- */
   function update(o: { scrollTop?: boolean } = {}) {
-    shown = M.sortRows(M.filterRows(rows, S.f, today), S.sort);
+    const wait = waiting();
+    shown = wait ? [] : M.sortRows(M.filterRows(rows, S.f, today), S.sort);
     // D6: the history follows the selected stock while it is in the results, else the first row's stock; none when empty.
     // EXEC-SELECT-HOVER UD108 A: one event is selected (its row alone takes the selected look); while it is in the results
     // it stays, else the stock's first shown event, else the first row's
-    if (!shown.length) { S.sel = null; S.selI = null }
+    if (wait) { /* the selection stays until the rows that answer the filters are held */ }
+    else if (!shown.length) { S.sel = null; S.selI = null }
     else if (!shown.some(e => e.i === S.selI)) {
       const e = shown.find(x => x.t === S.sel) || shown[0];
       S.sel = e.t; S.selI = e.i;
@@ -353,6 +377,7 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
     tbody.addEventListener('click', e => {
       const t = e.target as HTMLElement;
       if (t.closest('[data-act="reset"]')) { reset(); return }
+      if (t.closest('[data-act="older"]')) { void readRest(); return }
       const tr = t.closest('tr[data-tk]') as HTMLElement | null; if (tr) select(tr.dataset.tk as string, tr);
     });
     tbody.addEventListener('keydown', e => {
@@ -378,6 +403,7 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
       const t = e.target as HTMLElement, h = t.closest('[data-hist]') as HTMLElement | null;
       if (h) { S.histAll = h.dataset.hist === 'all'; renderPanel(); $(`#pv [data-hist="${h.dataset.hist}"]`)?.focus(); return }
       if (t.closest('[data-act="back"]')) { back(); return }
+      if (t.closest('[data-act="older"]')) { void readRest(); return }
       const b = t.closest('[data-act="terminal"]') as HTMLElement | null; if (b) terminal(b.dataset.tk as string);
     });
     // the type panel's width: a pointer drag (captured, so a release outside ends it) or the keyboard
@@ -427,28 +453,83 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
     ($('[data-act=retry]', boot) as HTMLElement).onclick = () => void boot_();
     document.body.dataset.ready = 'error';
   }
+  /** the types of the rows held, by group; a type first seen takes its default (ticked unless DEFAULT_OFF) */
+  function regroup() {
+    groups = M.kindsOf(doc, rows);
+    const seen = new Set(groups.flatMap(([, ks]) => ks));
+    defaults = M.defaultKinds(groups);
+    for (const k of seen) if (!present.has(k) && defaults.has(k)) S.f.kinds.add(k);
+    present = seen;
+  }
+  /** the document read and its rows built, for a first paint or a second read */
+  function take(got: { doc: CorpDoc; rest: (() => Promise<CorpDoc>) | null }) {
+    if (!M.shapeOk(got.doc)) throw new CorpError('CORP_ACTIONS_BAD_FILE', W.err.bad, 0);
+    doc = got.doc; rest = got.rest; restFailed = false;
+    heldFrom = rest && doc.part ? doc.part.from : null;
+    today = M.todayWIB(now());
+    rows = M.buildRows(doc, today);
+    document.body.dataset.rows = heldFrom === null ? 'all' : 'recent';
+  }
+  /** ERRORS M653 item 5: the older part, read after the first paint, joins the rows held. A view the recent rows answered
+      keeps its table as it is (only the history and the footnote change); a view that was waiting is drawn. A newer
+      publication found between the two parts (409) reads both again, once; any other failure is said where the earlier
+      events would show, with Try again. */
+  async function readRest() {
+    const read = rest, base = doc;
+    if (!read) return;
+    if (restFailed) { restFailed = false; update() }
+    try {
+      const older = await read();
+      if (doc !== base) return;                               // read again meanwhile
+      if (!M.olderOk(older, doc)) throw new CorpError('CORP_ACTIONS_BAD_FILE', W.err.bad, 0);
+      await painted;
+      const joined = M.withOlder(base, older), built: M.Ev[] = [], day = today;
+      for (let i = base.t.length; i < joined.t.length; i += SLICE) {
+        for (const e of M.buildRows(joined, day, i, i + SLICE)) built.push(e);
+        await pause();
+        if (doc !== base) return;
+      }
+      const was = waiting(), kinds = present.size;
+      // the statuses are today's: a day that turned while the slices were built builds every row again
+      rows = today === day ? rows.concat(built) : M.buildRows(joined, today);
+      doc = joined; rest = null; heldFrom = null;
+      regroup();
+      renderMeta();
+      if (was) update();
+      else {
+        const list = $('#pv .tl-list') as HTMLElement | null, top = list?.scrollTop ?? 0;
+        if (present.size !== kinds) renderFacet();
+        renderPanel();
+        const now_ = $('#pv .tl-list') as HTMLElement | null; if (now_) now_.scrollTop = top;
+      }
+      document.body.dataset.rows = 'all';
+    } catch (e) {
+      if (doc !== base) return;
+      if (e instanceof CorpError && e.status === 409 && readAgain) {
+        readAgain = false;
+        try { take(await readEvents<CorpDoc>(api)); regroup(); renderMeta(); update(); painted = nextPaint(); void readRest(); return } catch { /* said below */ }
+      }
+      restFailed = true; update();
+    }
+  }
   async function boot_() {
     words();
     const boot = $('#boot');
     boot.hidden = false; $('#grid').hidden = true;
     boot.innerHTML = `<span class="ml-loading" role="status"><span class="ml-spin" aria-hidden="true"></span>${esc(W.boot)}</span>`;
     try {
-      const got = await readEvents<CorpDoc>(api);
-      if (!M.shapeOk(got.doc)) throw new CorpError('CORP_ACTIONS_BAD_FILE', W.err.bad, 0);
-      doc = got.doc;
+      take(await readEvents<CorpDoc>(api));
     } catch (e) { renderError(e); return }
-    today = M.todayWIB(now());
-    rows = M.buildRows(doc, today);
-    groups = M.kindsOf(doc, rows);
-    present = new Set(groups.flatMap(([, ks]) => ks));
-    defaults = M.defaultKinds(groups);
-    S.f.kinds = new Set(defaults);
+    present = new Set(); S.f.kinds = new Set(); readAgain = true;
+    regroup();
     S.limit = pageSize();
     boot.hidden = true; $('#grid').hidden = false;
     wire();
     renderMeta();
     update();
     document.body.dataset.ready = '1';
+    painted = nextPaint();
+    void readRest();
     // the logo list arrives after the first paint: the monograms take their logos in place (a search being typed or a
     // scrolled table is left as it is)
     if (api.logos) void api.logos().then(m => {

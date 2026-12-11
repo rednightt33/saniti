@@ -144,6 +144,12 @@ export const W = {
   custom: { aria: 'Custom period', from: 'Key date from', to: 'to', cancel: 'Cancel', apply: 'Apply', order: 'The start date is after the end date.', full: 'Enter a full date.', empty: 'Enter a start date, an end date or both.' },
   foot: (n: string, s: string, o: string) => `Source: Stockbit corporate actions loaded into EDGE; ${n} events of ${s} stocks and ${o} tickers outside EDGE's stock list. The source gives no announcement date: "Key date" is the event's own date. Yield and premium use the price traded that day for a past event and the last close for an upcoming or running one, and show only where that price is certain. Not a buy or sell signal.`,
   boot: 'Loading corporate actions',
+  /* ERRORS M653 item 5: the events before the recent part arrive after the first paint */
+  older: {
+    loading: 'Loading earlier events',
+    failed: ['The earlier events could not be read', 'The recent events above are complete. Try again in a minute.'] as [string, string],
+    histCount: 'History · loading earlier events',
+  },
   err: {
     offline: 'The Corporate Actions page could not reach EDGE. Check the connection, then try again.',
     signedOut: 'Your EDGE session ended. Sign in again, then open Corporate Actions.',
