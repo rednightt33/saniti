@@ -8930,6 +8930,43 @@ in its staleness check.
   test runs before a push whenever a file SCREENER_ONBOARDING.md cites changed (`apps/screener-worker`, `node
   --experimental-strip-types --import ../backtest-worker/loader/register.mjs --test tests/onboarding_pointers.test.ts`).
 
+### M656 — The broker-pnl-worker holds about 0.5 GB of memory around the clock while it answers almost no requests (2026-12-11; asked by the user; measured on Railway; open: the options are the user's decision, register UD203)
+
+- **Symptom:** the user 2026-12-11: "Worker ini 500 MB terus, padahal tidak dipakai". Railway (railql, dev): hourly peak
+  0.27-0.33 GB from the service's start on 2026-12-06 to 2026-12-07 07:00 UTC, 0.49-0.65 GB since; 7-day average 0.35 GB.
+  Its `http` log events per UTC day, 2026-12-06 to 12-11: 103, 327, 72, 0, 2, 0 (the last a Leaderboard group on
+  2026-12-10 15:58 UTC). The sums of 0.99-1.02 GB are two containers counted together during a deploy.
+- **Root cause (VERIFIED):**
+  1. By design the worker loads its whole data at start and at every publication, not per request
+     (`apps/broker-pnl-worker/README.md` "Refresh and memory"): its log of 2026-12-11 10:59 UTC: Broker P&L days 88.5 MB
+     (204 days), snapshot 23.2 MB, 1.49 M price rows, rss 500 MB; `leaderboard_refresh` 312 days, 175.1 MB.
+  2. The jump of about 0.2 GB on 2026-12-07 07:00-08:00 UTC is the Leaderboard module added to this worker
+     (RAILWAY_CHANGELOG 2026-12-07, `400f0a41`: `leaderboard_refresh` 300 days, 135.5 MB): the worker now serves two pages.
+  3. It never sleeps: `.railway/railway.ts` declares it without `sleepApplication` ("no sleep (it polls /state every 60
+     s)"), and its poll (`src/publication.ts:148`, `setInterval` every 60 s, never paused) is outbound traffic, which keeps
+     a Railway service awake. The screener-worker and the backtest-worker sleep when idle (EXEC-U4-WORKERS, 2026-11-02:
+     `sleepApplication: true`, `SCREENER_IDLE_POLL_S` 300 pauses the poll): the screener-worker's memory series has no
+     value in most hours of 2026-12-08 to 12-11 (asleep) and 1.0-1.8 GB when woken.
+- **Generalised:** any service that holds a dataset in memory and polls on a timer is billed for its whole memory every
+  hour, whatever its traffic. Same mechanism: the broker-pnl-worker (open), the screener-worker and the backtest-worker
+  (closed by EXEC-U4-WORKERS), and any future in-memory worker (cross-asset or macro data). Not the same: terminal-api,
+  edge-bff and Postgres, which serve every page and the AI and must stay up.
+- **Why the worker exists (EXEC-BROKER-PNL BP-SVC, the user 2026-12-05: "Jalankan servis opsi C"):** the presets (20D,
+  1M, 3M, 6M, YTD without a filter) come from files the publisher writes from the `Feature_09_*` tables and need no
+  worker. A Custom range (any start and end, up to 63 sessions) and a broker or behaviour filter cannot be prepared in
+  advance; computed in PostgreSQL by terminal-api they took 0.27-3.5 s an aggregate and 13.6 s a 3-month Custom range,
+  and a load test of 20 filters at once had 9 of 20 refused (429). The worker answers from memory in 9-93 ms and 0.6 s
+  (README "Measured").
+- **Solution:** options asked to the user 2026-12-11 (register UD203): (A) the idle sleep of EXEC-U4-WORKERS for this
+  worker; (B) each page's data loaded on its first request and let go after idle; (C) keep as is. To check before (A) is
+  built: that a sleeping worker is woken by edge-bff's request on the private network (shown for the screener-worker,
+  RAILWAY_CHANGELOG 2026-11-02) and that the Broker P&L and Leaderboard pages wait and retry while it starts (edge-bff
+  answers 503 `UNAVAILABLE` when the worker does not answer, `apps/edge-bff/app/broker_pnl.py:387`).
+- **Status:** OPEN, the user's decision (UD203).
+- **Lesson:** a module added to an always-on in-memory worker adds its memory to every hour of the month; a new worker,
+  or a new module in one, states its idle cost and follows the idle sleep of EXEC-U4-WORKERS unless its start is too slow
+  for its page.
+
 ### M655 — A workspace tab opened earlier loaded its page again when clicked in the strip, once more than four tabs were open (2026-12-11; reported by the user; measured on the beta `0dffd22f`; fixed in `933c7edd`, on the beta since 2026-12-11 (`82b891bf`); tested by its author only)
 
 - **Symptom:** the user 2026-12-11 (register UD202): with "3 tab terminal, 1 sektor analisis, 1 broker P&L, leaderboard,
