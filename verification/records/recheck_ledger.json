@@ -21426,6 +21426,31 @@
    "recheck_action": "",
    "evidence": "EXEC.md EXEC-WORKSPACE-TABS \"Go dan pembangunan\" (UD194)",
    "from": "feature"
+  },
+  {
+   "key": "errors/M648",
+   "execution": "EXEC-WORKSPACE-TABS",
+   "area": "Fitur: tab workspace EDGE (EXEC-WORKSPACE-TABS)",
+   "run": "",
+   "finding_id": "M648",
+   "title": "After a browser reload, a Terminal tab other than the active one stays blank for 0.7-2.6 s when it is opened",
+   "finding": "ERRORS M648 symptom (the user, 2026-12-11): \"misalkan kita buka 3 terminal tab sekaligus. Kemudian saya reload tab browser ya, bukan tab yang ada di Edge. Browser akan terbuka, tapi 3 tab yang saya buka tersebut blank a while instead of langsung kebuka.\" Measured: a click on another Terminal tab after the reload shows its chart 0.68-0.85 s later (2.6 s on the first cold reload), the frame white until then. Generalised: every framed page in a resting tab (Terminal, Screener, Radar, Backtest, Broker P&L, ...) after a reload, after leaving the 4 kept pages, or on Refresh.",
+   "errors": [
+    "M648"
+   ],
+   "fix_commits": [
+    "690e6ba4"
+   ],
+   "fix_note": "shared/workspace-tabs.ts loadBox/starting/drawLoad/painted and pagehide in watchFrame; static/index.html .ws-load and .ws-spin (spin.css's ring); static/edge-labels.js workspace.loading",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/test_workspace_tabs_browser.py (the ring shown in the same task as the click on a tab after a reload, text \"Loading BBCA\", 22 px, gone after the page painted; again on a reload of the page), with test_3e_locked_tabs_browser.py and test_storage_registry.py 24 passed twice; a screenshot of the handover to the Terminal's own ring",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M648",
+   "from": "fix"
   }
  ]
 }

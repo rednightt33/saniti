@@ -8930,7 +8930,7 @@ in its staleness check.
   test runs before a push whenever a file SCREENER_ONBOARDING.md cites changed (`apps/screener-worker`, `node
   --experimental-strip-types --import ../backtest-worker/loader/register.mjs --test tests/onboarding_pointers.test.ts`).
 
-### M648 — Workspace tabs: after a browser reload, a Terminal tab other than the active one stays blank for 0.7-2.6 s when it is opened (2026-12-11; reported by the user, the beta running `87ed9128`; open: the fix waits for the user's choice, register UD192)
+### M648 — Workspace tabs: after a browser reload, a Terminal tab other than the active one stays blank for 0.7-2.6 s when it is opened (2026-12-11; reported by the user, the beta running `87ed9128`; fixed in `690e6ba4` (option A, the user: "A ya"), on the branch; tested by its author only)
 
 - **Symptom (the user, 2026-12-11):** "misalkan kita buka 3 terminal tab sekaligus. Kemudian saya reload tab browser ya,
   bukan tab yang ada di Edge. Browser akan terbuka, tapi 3 tab yang saya buka tersebut blank a while instead of langsung
@@ -8964,7 +8964,16 @@ in its staleness check.
   (about 30 ms), at the cost of quota reads and server calls for tabs the user may not open (a change of
   PAGE_PERFORMANCE.md rule 7, the user's decision); (C) a shorter Terminal start (fewer round trips in a row), a change of
   the Terminal itself.
-- **Status:** OPEN, waiting for the user's choice (UD192).
+- **Chosen (the user 2026-12-11):** first "1 user buka beberapa 3 tab sekaligus refresh page browser browser akan terbuka
+  dengan 3 tab tab browser yg terakhir dibuka, itulah yg terload automatically, yg lain tidak usah diload, hanya price dan
+  change di tandai abu2 to remark that its not updating" (decision 4 stays, B out; the grey remembered figures of UD194,
+  `bf3252e0`), then "A ya".
+- **Fix (`690e6ba4`, `shared/workspace-tabs.ts`, `static/index.html`):** the stage shows the Terminal's own ring ("Loading
+  BBCA", or the page's name; spin.css size, place and speed) over the active tab's frame from the moment the frame starts
+  until it has loaded and painted two frames, for every framed page; again on Refresh and on a reload of the page itself
+  (its `pagehide`). No read added. `tests/test_workspace_tabs_browser.py` reads the ring in the same task as the click on a
+  tab after a reload and after a reload of the page.
+- **Status:** FIXED on the branch (`690e6ba4`); tested by its author only (ledger `errors/M648`).
 - **Lesson:** a lazy-loaded frame needs a visible loading state from the first frame on; deferring a load to save quota
   moves its wait to the click, and the user sees the wait as a fault unless it is shown.
 
