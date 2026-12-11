@@ -18,7 +18,12 @@ Scope is derived, not listed: the job takes the stocks of params.json but decide
 The session quality marks (`remark_intraday_sessions`) count bars per session, which this job does not change for a
 session already loaded; the loader's next run marks the sessions it adds.
 
-params.json: {"tickers": [...], "timeframes": ["5m", "15m", "1h", "4h"], "dry_run": true|false}
+After the bars, with "features": true, the job works the intraday feature queue with the loader's own step
+(`intraday_features.run_queue`, the step `intraday_update.py` runs after its bars), under the same lock, so the
+intraday Feature 01 and 04 of the rewritten series follow in the same run and do not wait for the next cron. It needs
+the intraday image's packages (a requirements.txt among the extras), `intraday_features.py` and `features/feature04`.
+
+params.json: {"tickers": [...], "timeframes": ["5m", "15m", "1h", "4h"], "dry_run": true|false, "features": true|false}
 Prints OUT/ERR/VERDICT lines and ends with JOB_DONE. No secret is printed.
 """
 from __future__ import annotations
@@ -176,9 +181,21 @@ def run(P):
                 written += 1
                 out('OUT', 'series_written', ticker=ticker, timeframe=tf, rows_changed=n, rows=len(rows),
                     multiplied=len(moved), factor=plan['factor'])
+        features = None
         if not dry:
-            pu.release_publish_write_lock(conn)
-    out('VERDICT', 'intraday_repull', written=written, skipped=skipped, dry_run=dry)
+            pu.release_publish_write_lock(conn)       # the bars are committed; the publisher does not read the features
+            if P.get('features') and written:
+                import intraday_features              # noqa: PLC0415 - TA-Lib, only when asked for
+                done = intraday_features.run_queue(conn, P['timeframes'])
+                features = {k: done[k] for k in ('items', 'done', 'full', 'f01_rows', 'f04_rows', 'seconds')}
+                features['failed'] = done['failed'][:20]
+        elif P.get('features'):
+            import intraday_features                  # noqa: PLC0415 - a dry run proves the step can start
+            engine, _ = intraday_features.load_engine()
+            intraday_features.check_columns(engine, intraday_features.stored_columns(conn))
+            open_items = conn.execute(f"SELECT count(*) FROM {intraday_features.QUEUE} WHERE status <> 'DONE'").fetchone()[0]
+            features = {'engine': engine.VERSION, 'open_queue_items': open_items}
+    out('VERDICT', 'intraday_repull', written=written, skipped=skipped, dry_run=dry, features=features)
 
 
 if __name__ == '__main__':
