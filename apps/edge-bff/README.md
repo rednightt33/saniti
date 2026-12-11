@@ -251,8 +251,9 @@ the last refresh outcome; the transient `refreshing` and `loading` change no cat
 fetches a document again only when that state changed; a worker answer at another `price_data` and not at an older
 publication (the previous snapshot in its grace window) has them fetched again at their next request (PAGE LOAD
 SEQUENCE 6c.5). A document is never replaced by one of an older `published_at` (a replica that has not swapped yet,
-report 6d.5). While the worker cannot answer, the last ones are kept. Answers keep the house `Cache-Control: no-store`;
-the page keeps the bytes itself and sends `If-None-Match`.
+report 6d.5). While the worker cannot answer, the last ones are kept. Answers are `Cache-Control: private, no-cache`
+with the ETag (the user 2026-12-11, UD200; `tests/test_two_users_every_route.py` `KEPT_BY_BROWSER`): the Screener page keeps
+the bytes itself and sends `If-None-Match`, and a plain fetch (the Backtest page) gets the 304 from the browser's copy.
 
 Saved items (P12 a, user 2026-10-28): a saved screen (`kind` `screen`, `definition` `{definition, view?}`) or a My
 metric (`kind` `metric`, `definition` `{test}`, validated as the one condition of a screen of the required universe

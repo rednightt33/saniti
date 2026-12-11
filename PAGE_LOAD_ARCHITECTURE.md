@@ -5,7 +5,7 @@ document says **how** an EDGE page gets from an address to its figures: every st
 and why. `PAGE_PERFORMANCE.md` holds the rules, the budgets and the checks; this document is the map those rules are
 applied on. Read both before adding a page or changing how one loads.
 
-Where it runs: the design below is the code of `077747c4` (ERRORS M651 A and B, M653 items 1, 2, 4 and 5). The beta
+Where it runs: the design below is the code of `077747c4` (ERRORS M651 A and B, M653 items 1, 2, 4, 5 and 7). The beta
 runs it after the push of `main` the user confirmed on 2026-12-11; the live site runs the older page code until `live`
 moves (section 8 says what the live site already gets).
 
@@ -76,13 +76,15 @@ answer instead of asking again (`apps/edge-bff/app/shell_files.py`: `fetch_hint`
 | A published file | the browser (ETag = its sha256) | until a publication replaces it | a publication |
 | A published file | edge-bff's memory, by sha256 (32 MB, `pages.py` `CACHE_BYTES`) | until pushed out by newer files or a restart | a publication (a new sha256 is a new entry) |
 | An index | nowhere in the browser; edge-bff keeps terminal-api's answer (`pages.py` `INDEX_SECONDS`) | 30 seconds | a publication |
-| The Backtest's and the Screener's catalogs | edge-bff per worker state; not the browser (`no-store`). The Screener page keeps the bytes itself and sends the ETag | until the catalog's bytes change | a publication or a worker deploy |
+| The Backtest's and the Screener's catalogs, the Screener's universe | the browser (ETag, asked again every time), edge-bff per worker state | until the bytes change | a publication or a worker deploy |
 | A logo's bytes | terminal-api's memory by sha256 (16 MB, `bucket.py` `Bodies`), then the browser | until pushed out or a restart | a new image (a new sha256) |
 
 **What the browser may not keep.** A session's own JSON answer on an `/api` route is `no-store`: it must not stay on a
-device another person may use. The page files are the one exception (`private, no-cache`: the browser asks again every
-time and the server checks the session before it answers 304). `tests/test_two_users_every_route.py` walks every route
-for it. Another answer joins the exception only by the user's decision (the catalogs: register UD200).
+device another person may use. The exceptions are the page files and the answers the test names in `KEPT_BY_BROWSER`
+(the Backtest's catalog, the Screener's catalog and universe: the user 2026-12-11, UD200 "Ok 1"). They are
+`private, no-cache` with an ETag: the browser asks again every time, the server checks the session first and answers
+304 only when this session's own bytes are the ones the ETag names. `tests/test_two_users_every_route.py` walks every
+route for it; another answer joins the exceptions only by the user's decision.
 
 One rule under all of it (`PAGE_PERFORMANCE.md` rule 6): a thing is kept by its content, never by its name alone, so a
 new publication or a deploy is never hidden by a copy. A file read with a sha256 that is no longer the published one is
@@ -131,8 +133,9 @@ numbers go to `PAGE_PERFORMANCE.md` section 5.
 3. Its script starts every read whose name it can tell at once (`shared/early-read.ts`); nothing waits for a read it
    does not need.
 4. Its bundle has a hashed name; anything else served from `static/` is named by content through `ShellFiles`.
-5. A session's own JSON answer stays `no-store` (section 4); what may be kept by the browser is a page file, a file
-   named by its content, or a document. A change of a cache header runs `tests/test_two_users_every_route.py`.
+5. A session's own JSON answer stays `no-store` (section 4); what the browser may keep is a page file, a file named by
+   its content, a document, or an answer the user decided on (`KEPT_BY_BROWSER`). A change of a cache header runs
+   `tests/test_two_users_every_route.py`.
 6. A file that grows with history is published in parts (section 5) from its first version.
 7. It is measured at the real size with `verification/page_load/measure_ab.py` (a first visit and a reload) and its
    numbers are entered in `PAGE_PERFORMANCE.md`.
@@ -141,8 +144,6 @@ numbers go to `PAGE_PERFORMANCE.md` section 5.
 
 - **The frame's document waits for the session** (step 3), and the first reads of the Screener, the Backtest and the
   Terminal are not page-file indexes, so they carry no hint: register UD199, asked with the beta's numbers.
-- **The Backtest page downloads both catalogs at every open** (19,972 and 48,187 bytes on the beta): keeping them in the
-  browser needs the exception of section 4 (M653 item 7, register UD200).
 - **edge-bff's memory is empty after a restart** (M651 C, UD197: left).
 - **Regions:** the services are in `sfo`, the bucket in `sin`, the readers in Indonesia (M653 item 3, not chosen).
 - **The Terminal's script** (M653 item 6) and item 8 were not chosen.

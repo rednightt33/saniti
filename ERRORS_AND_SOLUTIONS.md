@@ -8930,7 +8930,7 @@ in its staleness check.
   test runs before a push whenever a file SCREENER_ONBOARDING.md cites changed (`apps/screener-worker`, `node
   --experimental-strip-types --import ../backtest-worker/loader/register.mjs --test tests/onboarding_pointers.test.ts`).
 
-### M653 — Load audit of the EDGE pages on the beta `ae33353c`: what is still read inefficiently (2026-12-11; asked by the user; measured; items 1, 2, 4 and 5 fixed in `077747c4` on the session branch, not deployed, tested by their author only; item 7 built and taken out again after CI, register UD200; items 3, 6 and 8 not chosen, register UD198)
+### M653 — Load audit of the EDGE pages on the beta `ae33353c`: what is still read inefficiently (2026-12-11; asked by the user; measured; items 1, 2, 4, 5 and 7 fixed on the session branch (`077747c4`; item 7 with the contract's exception the user chose, UD200), not deployed, tested by their author only; items 3, 6 and 8 not chosen, register UD198)
 
 - **Asked (the user, 2026-12-11):** "Coba cek lagi, kira2 proses apa yang saat ini masih tidak efisien dan bukan best
   practice dari sisi load data."
@@ -9004,9 +9004,10 @@ in its staleness check.
      from the publisher's constant, and a view they cannot answer shows "Loading earlier events" with no count and no
      list short. `corp_actions-events` stays published whole for a page before the split (the live site's) and as the
      fallback. Real file, 2026-12-11: 543 of 19,304 rows and 39 KB read first, 524 KB after (560 KB whole).
-  7. *The catalogs (edge-bff): built in `077747c4`, taken out again (below, "Found by CI").* `/api/v1/backtests/catalog`
-     and `/api/v1/screener/catalog` answered `private, no-cache` with an ETag and a 304, so the Backtest page's plain
-     fetch revalidated. The routes are as before (`no-store`); the item waits for the user's decision (register UD200).
+  7. *The catalogs (edge-bff).* `/api/v1/backtests/catalog`, `/api/v1/screener/catalog` and `/api/v1/screener/universe`
+     answer `private, no-cache` with an ETag and a 304 (`shell_files.not_modified`, `screener.doc_answer`); the Backtest
+     page's plain fetch now revalidates. Built in `077747c4`, taken out when CI showed it broke the contract's `no-store`
+     rule, and put back with the exception the user chose (below, "Found by CI"; UD200: "Ok 1").
 - **Found while building, fixed in the same commit:** `corp_actions.files()` took the family interface's `read`
   argument, which hid the module's own `read`: called without `stamp()` first it raised `TypeError` (latent: the
   publisher always calls `stamp()` first; now `_read`). 36 line pointers of `SCREENER_ONBOARDING.md` to
@@ -9045,10 +9046,15 @@ in its staleness check.
      answer was `private, no-cache`, which lets the browser keep it on the device. General class: a change of a response's
      cache header on any `/api` route meets the two-user walk, whichever page asked for it; the same would hold for a
      later worker answer, a watchlist or a macro file relayed outside the page-file routes. The rule is a guarantee
-     (it protects one user's data on a shared device), so it is not changed by the agent: the routes are back to
-     `no-store` (`app/backtest.py` and `app/screener.py` equal `bf0ae69d`), and whether the catalogs join the page files
-     as an exception is asked (register UD200). Cost of leaving it: the Backtest page keeps downloading 19,972 and
-     48,187 bytes at every open (the beta, 2026-12-11).
+     (it protects one user's data on a shared device), so it was not changed by the agent: the routes went back to
+     `no-store` and the user was asked (register UD200). The user, 2026-12-11: "Ok 1" (the catalogs join the page files
+     as an exception, the contract and its test changed with it). Built: the three routes answer `private, no-cache`
+     with an ETag again; the test names them in `KEPT_BY_BROWSER` (an answer joins it only by the user's decision, and
+     its refusal says so) and holds what makes the exception safe: a browser that holds A's copy and asks as B gets a
+     304 only when B's own bytes are those very bytes, a stale ETag gets B's answer whole, a signed-out request gets 401
+     and never a 304. access_tiers CONTRACT.md (section 13 item 3, the page-files line) and `apps/edge-bff/README.md`
+     say it. What stays: the kept copy is on the device's disk after sign-out (the catalog is a session's view of
+     indicators and limits, not personal data).
   2. *A browser test read a state one request too early.* VERIFIED: `tests/test_ask_branch.py:48` waited for the
      branch's row and read `aria-selected` at once; the shell draws the list when it arrives and selects the address's
      conversation after its next request (`static/edge-app.js:1572-1574`: the list, `/runs`, then `selectConversation`).
