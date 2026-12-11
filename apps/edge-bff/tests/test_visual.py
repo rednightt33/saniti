@@ -557,6 +557,39 @@ def test_typing_does_not_redraw_the_page(dummy_orc, browser_page):
     assert page.get_by_role('button', name='Send', exact=True).is_disabled()
 
 
+def test_what_is_typed_before_the_server_accepts_a_question_stays_in_the_box(dummy_orc, browser_page):
+    """ERRORS M654 (found by CI 2026-12-11: test_typing_while_an_answer_arrives_keeps_focus lost its first letter one
+    run in ten, on the code before and after M653): the box was emptied when the server accepted the question, so the
+    letters the user typed between Send and that answer were erased. Only the question sent leaves the box. The answer
+    is held here, so the case is reproduced every run, not by chance."""
+    origin, _ = dummy_orc
+    page = browser_page
+    sign_in(page, origin)
+    held = []
+
+    def hold(route):
+        held.append(route)
+    page.route('**/api/v1/runs', lambda route: hold(route) if route.request.method == 'POST' else route.continue_())
+    submit(page, 'Dummy running')
+    for _ in range(100):
+        if held:
+            break
+        page.wait_for_timeout(20)
+    assert held, 'the question was not sent'
+    box = page.get_by_placeholder('Ask a research question…')
+    box.click()
+    box.press('Control+a')
+    page.keyboard.type('pertanyaan berikutnya')
+    held[0].continue_()                       # the server's acceptance arrives after the user typed
+    saved(page)
+    page.unroute('**/api/v1/runs')
+    assert box.input_value() == 'pertanyaan berikutnya'
+    # the question sent, still in the box when the acceptance arrives, leaves it as before
+    submit(page, 'Dummy running')
+    saved(page, 2)
+    assert box.input_value() == ''
+
+
 def test_typing_while_an_answer_arrives_keeps_focus(dummy_orc, browser_page):
     """EXEC-TYPING (user 2026-10-12: "tidak bisa typing, atau hanya bisa typing 1 huruf per 1 huruf"): a redraw while
     an answer ran or arrived moved the message box, a moved element loses focus, and the next letters went nowhere.
