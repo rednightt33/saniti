@@ -8923,7 +8923,7 @@ in its staleness check.
   pointer test ran; moved by the line diff (+1) in the next commit. The pointer test is the last step before a commit
   that touches a cited file, after every edit.
 
-### M644 — IDX Redis pilot: the live candles join a stored history that is behind, so the missing sessions vanish from the chart (2026-12-11; found in the market test; not fixed, nothing deployed)
+### M652 — IDX Redis pilot: the live candles join a stored history that is behind, so the missing sessions vanish from the chart (2026-12-11; found in the market test; not fixed, nothing deployed; numbered M644 in its branch commits, renumbered at the merge of `main` on 2026-12-11)
 
 - **Symptom:** market test of 2026-12-11 (the worker and Redis in the session's container, nothing deployed). The
   worker's daily check of session 2026-12-10 counted PPGL bars in Redis that storage lacks (15m 23, 1h 7, 4h 2). PPGL's
@@ -8949,7 +8949,7 @@ in its staleness check.
     suspected, not observed: a 5m chart would join the bars before and after the outage.
   The same function joins IHSG and every compare series (`withLive`, `apps/edge-bff/terminal/src/data/live.ts:445-448`).
   A later live feed (cross-asset, macro) joined to its stored history meets the same mechanism.
-- **Solution:** none yet. The options are asked in the EXEC.md register (UD195):
+- **Solution:** none yet. The options are asked in the EXEC.md register (UD199):
   - (A) a guard at the hand-off, derived from the daily table;
   - (B) A, plus a continuity mark the worker keeps per series;
   - (C) B, plus a deeper 5m history at reconnect.
@@ -8958,7 +8958,7 @@ in its staleness check.
 - **Lesson:** a join of two sources checks continuity at the join, from a source that knows the sessions (the daily
   table, the worker's own reconnect), not only their order.
 
-### M643 — IDX Redis pilot, CI red on the session branch: a 429 without Retry-After, and a line pointer moved by the new route (2026-12-10; fixed in `02d3f87d`, on the branch; tested by its author only)
+### M651 — IDX Redis pilot, CI red on the session branch: a 429 without Retry-After, and a line pointer moved by the new route (2026-12-10; fixed in `02d3f87d`, on the branch; tested by its author only; numbered M643 in its branch commits, renumbered at the merge of `main` on 2026-12-11)
 
 - **Symptom:** CI of `8a870fdf` (branch `claude/peaceful-allen-ntlwnr`, nothing deployed): (1) Backend tests, edge-bff:
   `tests/test_contract_requirements.py::test_every_429_an_answer_is_built_with_says_when_to_try_again` failed on
@@ -8981,7 +8981,7 @@ in its staleness check.
   every pointer (`tests/test_contract_requirements.py`, `apps/screener-worker/tests/onboarding_pointers.test.ts`) along
   with the targeted tests.
 
-### M642 — IDX Redis pilot: after a reconnect the worker forgot which bars it had closed, changes had no order, and a reader missed changes without knowing (2026-12-10; fixed in `565395dd` and `00024232`, on the branch; tested by its author only)
+### M650 — IDX Redis pilot: after a reconnect the worker forgot which bars it had closed, changes had no order, and a reader missed changes without knowing (2026-12-10; fixed in `565395dd` and `00024232`, on the branch; tested by its author only; numbered M642 in its branch commits, renumbered at the merge of `main` on 2026-12-11)
 
 - **Symptom:** three gaps of the first worker (`apps/idx-redis-worker`, recorded under "Known limits" of its README and
   approved for fixing by the user on 2026-12-10, "perbaiki empat celah"): (1) after a reconnect TradingView's snapshot
@@ -9005,7 +9005,7 @@ in its staleness check.
 - **Lesson:** a live source keeps its state where a restart can read it, numbers its changes, and treats a broadcast as a
   hint: the reader reloads from the stored state after every reconnect.
 
-### M641 — IDX Redis worker: memory grew about 1 MB per reconnect (2026-12-10; fixed in `565395dd`, on the branch; tested by its author only)
+### M649 — IDX Redis worker: memory grew about 1 MB per reconnect (2026-12-10; fixed in `565395dd`, on the branch; tested by its author only; numbered M641 in its branch commits, renumbered at the merge of `main` on 2026-12-11)
 
 - **Symptom:** in the IDX live run of 2026-12-10 (843 stocks and IHSG, 17 sockets) the worker went 57.7 → 83.9 MB over 28
   reconnects (about 1 MB each); the 1-hour crypto run rose about 1-2 MB per reconnect.
@@ -9027,7 +9027,7 @@ in its staleness check.
 - **Lesson:** a process that reconnects for days is measured with forced reconnects before it runs; a growth per
   reconnect is traced to what holds the closed objects (`gc.get_referrers`), not only watched.
 
-### M640 — IDX Redis pilot: index candles without volume were dropped without a message (2026-12-07; fixed in `96d03663`, before the code was used, not deployed; tested by its author only)
+### M648 — IDX Redis pilot: index candles without volume were dropped without a message (2026-12-07; fixed in `96d03663`, before the code was used, not deployed; tested by its author only; numbered M640 in its branch commits, renumbered at the merge of `main` on 2026-12-11)
 
 - **Symptom:** review of the user's package `idx_redis_pilot.zip` (EXEC-IDX-REDIS-PILOT): `candles_from_event` kept a bar
   only with six finite values and a volume of at least 0. A live read of TradingView on 2026-12-07 (BBCA and IHSG, 15m)
@@ -9044,7 +9044,7 @@ in its staleness check.
 - **Status:** FIXED in `96d03663` on the session branch, not deployed. Tested by its author only (21 tests, a live read
   without Redis).
 - **Number:** written as M616 in the commit messages of `96d03663` and `a73b5841`; renumbered M629 at the merge of `main`
-  (another session took M616 the same day). Renumbered M640 at the next merge of `main` (2026-12-10 evening: `main` had used M629-M639).
+  (another session took M616 the same day). Renumbered M648 at the next merge of `main` (2026-12-10 evening: `main` had used M629-M639).
 - **Lesson:** a reader of the universe takes per-type shape rules from `Security Type`, as the price crons do, and logs
   every bar it drops.
 

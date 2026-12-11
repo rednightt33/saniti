@@ -962,9 +962,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M641` | IDX Redis worker: memory grew about 1 MB per reconnect | `565395dd` | branch | M641 | 0 |
-| `errors/M642` | IDX Redis pilot: closed state lost after a reconnect, changes without order, a silent pub/sub loss | `565395dd`, `00024232` | branch | M642 | 0 |
-| `errors/M643` | IDX Redis pilot: a 429 without Retry-After, and a guide pointer moved by the new route (CI red on 8a870fdf) | `02d3f87d` | branch | M643 | 0 |
+| `errors/M649` | IDX Redis worker: memory grew about 1 MB per reconnect | `565395dd` | branch | M649 | 0 |
+| `errors/M650` | IDX Redis pilot: closed state lost after a reconnect, changes without order, a silent pub/sub loss | `565395dd`, `00024232` | branch | M650 | 0 |
+| `errors/M651` | IDX Redis pilot: a 429 without Retry-After, and a guide pointer moved by the new route (CI red on 8a870fdf) | `02d3f87d` | branch | M651 | 0 |
 
 ## Hitungan per status
 

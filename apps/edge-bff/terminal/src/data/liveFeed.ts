@@ -7,7 +7,7 @@
      ticker (handOff). Redis never writes to Postgres, and the page never mixes a live value into a stored candle.
    - A live bar is {tf, t, b, o, h, l, c, v, st, seq}: b its open (Unix seconds), st live or closed, seq growing with
      every change of the bar; the store keeps each bar's highest seq, so a late or repeated change never undoes a newer
-     one (ERRORS M642).
+     one (ERRORS M650).
    - Its candle key is the chart's: an intraday bar's open on the exchange's clock (timeframe.ts barKey, the offset
      /bundle gives), a daily bar's session date in Asia/Jakarta.
    - The stream sends a snapshot of the bars Redis holds (on every connection), then each change; `end` closes it

@@ -369,7 +369,7 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
   const guess = [stored, 'MAPI', firstHeld].find(t => t && !locks.ticker(t)) || stored || 'MAPI';
   const want = isIntraday(tf) ? tf : undefined;                // EXEC-INTRADAY-FEATURES C3
   /* EXEC-IDX-REDIS-PILOT tahap 1: the live stream opens beside the files (its first snapshot is waited for below, at most
-     LIVE_WAIT_MS), for an account that holds the live prices (the beta's owner: lab stage, UD193) */
+     LIVE_WAIT_MS), for an account that holds the live prices (the beta's owner: lab stage, UD197) */
   const live = edge.can(LIVE_CAPABILITY) ? liveFeed : null;
   const askLive = (t: Timeframe, sym: string, isBond: boolean) => { const ftf = live && !isBond ? feedTimeframe(t) : null;
     if (ftf) live!.chart(ftf, sym); else liveFeed.stop(); return ftf };

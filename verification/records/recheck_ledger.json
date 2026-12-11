@@ -21003,9 +21003,9 @@
    "area": "Fitur: worker candle 15m IDX ke Redis (EXEC-IDX-REDIS-PILOT)",
    "finding_id": "IDX-REDIS-PILOT",
    "title": "IDX 15m Redis pilot worker: universe from IDX_Stock_Universe by Ticker, per-type rules from Security Type, index bars without volume kept; closed-bar marking, 5-day retention and --compare (choices A and X, 2026-12-10)",
-   "finding": "Check that the worker reads every usable row of IDX_Stock_Universe (unusable TradingView symbols skipped and counted, never fatal), that IDX_PILOT_TICKERS takes Ticker names (IHSG maps to IDX:COMPOSITE), that index bars without volume reach Redis with volume null and stock bars without volume are dropped and logged, that keys are idx:ohlcv:15m:{Ticker}:{bar_open_s} with the TTL, and that a socket or Redis failure reconnects with backoff and re-requests the last two candles (ERRORS M640). Also (choices A and X, 2026-12-10): a bar is marked closed when a later bar arrives (next_bar) or when the clock passes its close plus the feed delay plus 120 s (clock), never by clock when the delay is unknown; a restart never turns a closed bar back to live; a value sent after close stamps revised_after_close_ms; keys live 2 days (REDIS_CANDLE_TTL_S default 172800, the user 2026-12-10); --compare reports missing, not closed and differing bars against price_stock_idx_intraday 15m. A bar closed again after a reconnect keeps the closed_at_ms and closed_by of its first close.",
+   "finding": "Check that the worker reads every usable row of IDX_Stock_Universe (unusable TradingView symbols skipped and counted, never fatal), that IDX_PILOT_TICKERS takes Ticker names (IHSG maps to IDX:COMPOSITE), that index bars without volume reach Redis with volume null and stock bars without volume are dropped and logged, that keys are idx:ohlcv:15m:{Ticker}:{bar_open_s} with the TTL, and that a socket or Redis failure reconnects with backoff and re-requests the last two candles (ERRORS M648). Also (choices A and X, 2026-12-10): a bar is marked closed when a later bar arrives (next_bar) or when the clock passes its close plus the feed delay plus 120 s (clock), never by clock when the delay is unknown; a restart never turns a closed bar back to live; a value sent after close stamps revised_after_close_ms; keys live 2 days (REDIS_CANDLE_TTL_S default 172800, the user 2026-12-10); --compare reports missing, not closed and differing bars against price_stock_idx_intraday 15m. A bar closed again after a reconnect keeps the closed_at_ms and closed_by of its first close.",
    "errors": [
-    "M640"
+    "M648"
    ],
    "fix_commits": [
     "96d03663",
@@ -21025,15 +21025,15 @@
    "tested_out_by": "none",
    "execution": "EXEC-IDX-REDIS-PILOT",
    "runs_on": "branch",
-   "key": "errors/M641",
+   "key": "errors/M649",
    "status": "waiting",
    "from": "fix",
    "area": "Fitur: harga live IDX (EXEC-IDX-REDIS-PILOT)",
-   "finding_id": "M641",
+   "finding_id": "M649",
    "title": "IDX Redis worker: memory grew about 1 MB per reconnect",
-   "finding": "ERRORS M641 symptom: in the IDX live run of 2026-12-10 the worker went 57.7 -> 83.9 MB over 28 reconnects (about 1 MB each); a trace held the closed sockets until a rare full garbage collection, and the process kept the memory.",
+   "finding": "ERRORS M649 symptom: in the IDX live run of 2026-12-10 the worker went 57.7 -> 83.9 MB over 28 reconnects (about 1 MB each); a trace held the closed sockets until a rare full garbage collection, and the process kept the memory.",
    "errors": [
-    "M641"
+    "M649"
    ],
    "fix_commits": [
     "565395dd"
@@ -21041,7 +21041,7 @@
    "fix_note": "apps/idx-redis-worker/idx_redis_worker.py release_memory, reaper (gc.collect + malloc_trim after sockets end)",
    "author_test": "trace 2026-12-10: 400 crypto pairs (1,200 series, 24 sockets), every socket cut every 70 s for 13 minutes: 240 cuts, connections 24-25, process 96.4 -> 99.2 MB, no bar dropped",
    "recheck_action": "Run the worker with many sockets and cut them repeatedly (or watch the market-hours run): open connections stay at the number of sockets and the process memory stays flat across reconnects; check the same mechanism in any other long-running WebSocket client of the project.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M641"
+   "evidence": "ERRORS_AND_SOLUTIONS.md M649"
   },
   {
    "run": "",
@@ -21050,15 +21050,15 @@
    "tested_out_by": "none",
    "execution": "EXEC-IDX-REDIS-PILOT",
    "runs_on": "branch",
-   "key": "errors/M642",
+   "key": "errors/M650",
    "status": "waiting",
    "from": "fix",
    "area": "Fitur: harga live IDX (EXEC-IDX-REDIS-PILOT)",
-   "finding_id": "M642",
+   "finding_id": "M650",
    "title": "IDX Redis pilot: closed state lost after a reconnect, changes without order, a silent pub/sub loss",
-   "finding": "ERRORS M642 symptom: after a reconnect TradingView's snapshot rewrote bars already closed and a restart started from nothing; a bar's changes carried no number; a reader of the updates loses what is sent while it is away and cannot know it.",
+   "finding": "ERRORS M650 symptom: after a reconnect TradingView's snapshot rewrote bars already closed and a restart started from nothing; a bar's changes carried no number; a reader of the updates loses what is sent while it is away and cannot know it.",
    "errors": [
-    "M642"
+    "M650"
    ],
    "fix_commits": [
     "565395dd",
@@ -21067,7 +21067,7 @@
    "fix_note": "worker: series kept across reconnects, restore from Redis at start, first close kept (hsetnx), seq per change, publish after the keys; edge-bff app/live_prices.py: a new PubSub after any error, generation, snapshot from the keys",
    "author_test": "apps/idx-redis-worker/test_idx_redis_worker.py (47); apps/edge-bff/tests/test_live_prices.py (11), with fakes of Redis",
    "recheck_action": "Restart the worker and drop its sockets: a closed bar stays closed with its first closed_at_ms; seq grows per change; drop edge-bff's Redis subscription while a bar changes: the page receives a new snapshot holding the change.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M642"
+   "evidence": "ERRORS_AND_SOLUTIONS.md M650"
   },
   {
    "run": "",
@@ -21168,15 +21168,15 @@
    "tested_out_by": "none",
    "execution": "EXEC-IDX-REDIS-PILOT",
    "runs_on": "branch",
-   "key": "errors/M643",
+   "key": "errors/M651",
    "status": "waiting",
    "from": "fix",
    "area": "Fitur: harga live IDX (EXEC-IDX-REDIS-PILOT)",
-   "finding_id": "M643",
+   "finding_id": "M651",
    "title": "IDX Redis pilot: a 429 without Retry-After, and a guide pointer moved by the new route (CI red on 8a870fdf)",
-   "finding": "ERRORS M643 symptom: CI of 8a870fdf failed tests/test_contract_requirements.py on live_prices.py:416 (the LIVE_STREAMS_LIMIT 429 without Retry-After and details.retry_after_s) and apps/screener-worker/tests/onboarding_pointers.test.ts on SCREENER_ONBOARDING.md:682 (main.py:944 no longer named screeners.routes).",
+   "finding": "ERRORS M651 symptom: CI of 8a870fdf failed tests/test_contract_requirements.py on live_prices.py:416 (the LIVE_STREAMS_LIMIT 429 without Retry-After and details.retry_after_s) and apps/screener-worker/tests/onboarding_pointers.test.ts on SCREENER_ONBOARDING.md:682 (main.py:944 no longer named screeners.routes).",
    "errors": [
-    "M643"
+    "M651"
    ],
    "fix_commits": [
     "02d3f87d"
@@ -21184,7 +21184,7 @@
    "fix_note": "apps/edge-bff/app/live_prices.py LIMIT_RETRY_SECONDS; apps/edge-bff/terminal/src/data/liveFeed.ts retryAfterMs; SCREENER_ONBOARDING.md:682",
    "author_test": "tests/test_live_prices.py, test_contract_requirements.py, test_error_contract.py (25, local Postgres); tests/data/live_candles.test.ts (21); onboarding_pointers.test.ts (2)",
    "recheck_action": "Open more live streams than the limit with one account: the 429 has Retry-After equal to details.retry_after_s and the page waits that long; look for any other 429 of edge-bff or terminal-api without it; CI green on the branch.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M643"
+   "evidence": "ERRORS_AND_SOLUTIONS.md M651"
   }
  ]
 }

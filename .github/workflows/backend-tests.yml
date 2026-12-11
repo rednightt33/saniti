@@ -39,10 +39,10 @@ concurrency:
 
 jobs:
   edge-bff:
-    # TEMPORARY (UD194, the user 2026-12-11 "1a"): ubuntu-latest became Ubuntu 26.04, where Playwright 1.63's
+    # TEMPORARY (UD198, the user 2026-12-11 "1a"): ubuntu-latest became Ubuntu 26.04, where Playwright 1.63's
     # `install --with-deps` finds no font packages (CI smoke red at eeeb7840). Only the jobs that install OS packages by
     # name are pinned; every other job stays on ubuntu-latest. Remove the pin when the Playwright version held equal to
-    # the sandbox's supports Ubuntu 26.04 (EXEC.md register UD194).
+    # the sandbox's supports Ubuntu 26.04 (EXEC.md register UD198).
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     services:
