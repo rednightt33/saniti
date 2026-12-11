@@ -1919,19 +1919,7 @@ html.edge-rail .workspace.left-collapsed .side.left{visibility:hidden;overflow:h
 .ir-now{display:flex;align-items:baseline;gap:8px;margin:2px 0 6px;font-size:11.5px;color:var(--text-2)}
 .ir-now b{font:600 18px var(--sans, inherit);letter-spacing:-.01em}
 .ir-hist{width:100%;display:block}
-.ir-win{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;padding-top:8px}
-.ir-chart{display:block;max-width:100%}
-.ir-chart .ir-ax{font:10px var(--mono);fill:var(--text-3)}
-.ir-legend{display:flex;flex-wrap:wrap;gap:14px;font-size:11px;color:var(--text-2);margin-top:4px}
-.ir-legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
-.ir-legend i.ln{height:2px;vertical-align:3px}
 .ir-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
-.ir-t{width:100%;border-collapse:collapse;font-size:11.5px}
-.ir-t th{font-weight:500;color:var(--text-3);text-align:right;padding:3px 4px;font-size:10.5px}
-.ir-t td{text-align:right;padding:3px 4px;border-top:1px solid var(--border)}
-.ir-t th:first-child,.ir-t td:first-child{text-align:left}
-.ir-t tr[data-b]{cursor:pointer}
-.ir-t tr[data-b]:hover td{background:var(--hover)}
 .ir-ctl{flex-wrap:nowrap}
 .ir-lab{flex:0 0 auto;font-size:11.5px;color:var(--text-3)}
 /* the user 2026-12-11 (SS1): the two choices on one line; wrapped (app/instRetail.ts stackCtls), the labels one width */
@@ -1948,39 +1936,102 @@ html.edge-rail .workspace.left-collapsed .side.left{visibility:hidden;overflow:h
 .idlg-clslab{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
 .idlg-clsrow .idlg-fl{flex:0 1 150px;min-width:96px}
 .idlg-clsrow .idlg-fl .fl-btn{width:100%}
-.ir-win.narrow{grid-template-columns:1fr}
-.ir-t tr[data-b]:focus-visible td{background:var(--hover);outline:none}
-.ir-t tr[data-b]:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 /* CHK1210-A2-8: the list buttons as wide as every other control, on one edge */
 .idlg-clsrow .idlg-fl{flex:0 0 128px;width:128px}
 /* EXEC-UD188-PANELS (CHART_INTERACTIONS.md, UI_TABLES_LAYOUT.md): the Institutional vs Retail charts that zoom, their Reset
    and refresh buttons (shared/chart-zoom.ts), the clicked day's tables and their lists */
-.ir-plot,.ir-pane{position:relative}
-.ir-plot>svg,.ir-pane>svg{display:block}
-.ir-plot .ir-ax,.ir-pane .ir-ax{font:10px var(--mono);fill:var(--text-3)}
-.ir-pane .ir-ivr{fill:#7c5cd6}
 .ir-note{font-size:10.5px;color:var(--text-3);margin:2px 0 4px}
 .ir-note:empty{display:none}
 .zrs{position:absolute;z-index:4;height:22px;padding:0 10px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text);font:500 11.5px/20px var(--sans, inherit);cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.06)}
 .zrs:hover{background:var(--hover)}.zrs:focus-visible{outline:2px solid var(--accent);outline-offset:1px}.zrs[hidden]{display:none}
 .zrs.rp-refresh{width:24px;padding:0;display:grid;place-items:center;color:var(--text-2)}
 .zrs.rp-refresh[hidden]{display:none}
-.ir-wl{min-width:0}
-.ir-win{align-items:start}   /* the chart column keeps its own height: the broker column is fitted to it, never the other way */
-.ir-when{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;font-size:11.5px;color:var(--text-2);margin:2px 0 8px}
-.ir-link{border:0;background:none;padding:0;color:var(--accent);font:inherit;cursor:pointer}
-.ir-link:hover{text-decoration:underline}
-.ir-none{color:var(--text-3);text-align:left!important}
-.ir-hint{color:var(--text-3)}
-.ir-tscroll{overflow-y:auto;scrollbar-width:none;margin-bottom:6px;outline:none}
-.ir-tscroll:hover,.ir-tscroll:focus-visible{scrollbar-width:thin}
-.ir-tscroll::-webkit-scrollbar{width:0}
-.ir-tscroll:hover::-webkit-scrollbar,.ir-tscroll:focus-visible::-webkit-scrollbar{width:6px}
+.ir-plot{position:relative}
+.ir-plot>svg{display:block}
+.ir-plot .ir-ax{font:10px var(--mono);fill:var(--text-3)}
+/* EXEC-IR-TIDY (the user's HTML revision 9, 2026-12-11: "Sudah OK ... Eksekusi."): the Institutional vs Retail window. Inter
+   with tabular digits at three sizes (the user: "Ensure font inter, ensure font size juga rapih"): 12 px content (figures,
+   tables, choices, the readout line), 11 px labels (axes, headers, buttons, hints); weights 400, 500, 600 */
+.ir-fw .fw-body{font-family:var(--sans);font-variant-numeric:tabular-nums;font-size:12px}
+.ir-wctl{display:flex;align-items:center;gap:16px;flex:none;margin-bottom:10px;flex-wrap:wrap}
+.ir-g{display:flex;align-items:center;gap:6px}
+.ir-g .seg{margin:0}
+.ir-push{margin-left:auto}
+.ir-wlab{font-size:11px;color:var(--text-3)}
+.ir-wctl .rp-sel{height:26px;font-size:12px}
+.ir-tog{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 9px;border:1px solid var(--border);border-radius:6px;background:var(--surface);font:500 11px var(--sans);color:var(--text-2);cursor:pointer}
+.ir-tog:hover{background:var(--hover);color:var(--text)}
+.ir-tog[aria-pressed="true"]{background:var(--sel);color:var(--text)}
+.ir-win{display:grid;grid-template-columns:minmax(0,1fr) var(--ir-side,300px);gap:18px;align-items:start}   /* the broker column is fitted to the chart column, never the other way */
+.ir-win.narrow{grid-template-columns:1fr}
+.ir-wl{min-width:0;display:flex;flex-direction:column}
+.ir-pane{position:relative}
+.ir-pane>svg{display:block}
+.ir-pane>.zrs{display:none}   /* the window's Reset is in its readout line (it clears the day and the range too) */
+.ir-pane .ir-ax{font:400 11px var(--sans);font-variant-numeric:tabular-nums;fill:var(--text-3)}
+.ir-pt{font:500 11px var(--sans);fill:var(--text-2)}
+.ir-pt .ir-pv{font-weight:600;fill:var(--text)}
+.ir-pt .ir-pv.up{fill:var(--green)}.ir-pt .ir-pv.down{fill:var(--red)}
+/* the line above the panes (in place of a hover card that covered the bars) */
+.ir-ro{display:flex;align-items:center;gap:8px;height:24px;padding:0 8px 0 56px;font-size:12px;color:var(--text-3);white-space:nowrap;overflow:hidden;flex:none}
+.ir-ro b{color:var(--text);font-weight:600;flex:none}
+.ir-ro .ir-rg{color:var(--accent);font-weight:600;flex:none}
+.ir-ro .ir-sep{color:var(--border-2);flex:none}
+.ir-ro .ir-hint{font-size:11px;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.ir-rst{flex:none;margin-left:auto;display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 6px;border:1px solid var(--border);border-radius:5px;background:var(--surface);color:var(--text-2);font:500 11px var(--sans);cursor:pointer}
+.ir-rst:hover{color:var(--text);background:var(--hover)}
+/* the thin scrollbar under the date axis (shared/chart-zoom.ts dateScrollbar; the user: "kasih scroll barnya tipis saja") */
+.ir-hs{position:relative;height:10px;margin:0 8px 0 56px;flex:none;cursor:pointer}
+.zsb::before{content:"";position:absolute;left:0;right:0;top:4px;height:2px;border-radius:2px;background:var(--border)}
+.zsb-th{position:absolute;top:3px;height:4px;border-radius:4px;background:#c4c4c4;cursor:grab;transition:background .12s,top .12s,height .12s}
+.zsb:hover .zsb-th,.zsb-th.drag{background:#9a9a9a;top:2px;height:6px}
+.zsb-th.drag{cursor:grabbing}
+.zsb[hidden]{display:none}
+/* the brokers */
+.ir-side{min-width:0;display:flex;flex-direction:column}
+.ir-side.ir-fit{overflow:hidden}
+.ir-sh{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex:none;white-space:nowrap}
+.ir-st{font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis}
+.ir-back,.ir-clr{border:0;background:none;padding:0;color:var(--accent);font:500 11px var(--sans);cursor:pointer}
+.ir-back:hover,.ir-clr:hover{text-decoration:underline}
+.ir-help,.ir-snote{font-size:11px;color:var(--text-3);margin:2px 0 6px;flex:none}
+.ir-snote{margin-top:0}
+.ir-grp{display:flex;flex-direction:column;min-height:0;flex:none}
+.ir-grp+.ir-grp{margin-top:10px}
+.ir-gh{display:flex;align-items:center;justify-content:space-between;gap:12px;height:24px;font-size:12px;white-space:nowrap;flex:none}
+.ir-gh b{font-weight:600}.ir-gh b.up{color:var(--green)}.ir-gh b.down{color:var(--red)}
+.ir-gn{font-weight:600}.ir-gc{color:var(--text-3)}
+.ir-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+.ir-tscroll{min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-gutter:stable;scrollbar-width:thin;border:1px solid var(--border);border-radius:8px;outline:none}
+.ir-tscroll::-webkit-scrollbar{width:6px}
 .ir-tscroll::-webkit-scrollbar-thumb{background:var(--border-2);border-radius:3px}
-.ir-tscroll thead th{position:sticky;top:0;background:var(--surface);z-index:1}
-.ir-tscroll:focus-visible{box-shadow:0 0 0 2px var(--accent)}
-.ir-side.ir-fit{display:flex;flex-direction:column;overflow:hidden}
-.ir-fit>.ir-when,.ir-fit .ir-grp{flex:none}
+.ir-tscroll:focus-visible{box-shadow:0 0 0 2px var(--focus-ring, var(--text-3))}
+.ir-t{table-layout:fixed;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+.ir-t th{white-space:nowrap;position:sticky;top:0;z-index:2;background:var(--soft);font-weight:500;font-size:11px;color:var(--text-3);text-align:right;padding:0;height:28px;border-bottom:1px solid var(--border)}
+.ir-t th.ir-sort{cursor:pointer;user-select:none}
+.ir-t th.ir-sort:hover,.ir-t th.ir-sort.on{color:var(--text)}
+.ir-t .ir-ar{white-space:pre}
+.ir-t th:first-child,.ir-t td:first-child{text-align:left;padding-left:10px}
+.ir-t td{white-space:nowrap;text-align:right;padding:0;height:28px;border-top:1px solid var(--border)}
+.ir-t tbody tr:first-child td{border-top:0}
+.ir-t td.up{color:var(--green)}.ir-t td.down{color:var(--red)}
+.ir-t td.ir-bc{overflow:hidden;text-overflow:ellipsis}
+.ir-t td.ir-bc b{font-weight:600;display:inline-block;width:26px}
+.ir-t .ir-bn{color:var(--text-2);display:inline-block;vertical-align:top;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ir-t tr[data-b]{cursor:pointer}
+.ir-t tr[data-b]:hover td{background:var(--hover)}
+.ir-t tr[data-b]:focus-visible td{background:var(--hover)}
+.ir-t tr[data-b]:focus-visible{outline:2px solid var(--focus-ring, var(--text-3));outline-offset:-2px}
+.ir-t td.ir-add{padding:0 6px 0 0;text-align:right}
+.ir-addb{width:22px;height:22px;display:inline-grid;place-items:center;border:0;border-radius:5px;background:none;color:var(--text-3);cursor:pointer;opacity:.6;vertical-align:middle}
+.ir-t tr[data-b]:hover .ir-addb{opacity:1}
+.ir-addb:hover{background:var(--sel);color:var(--text)}
+.ir-addb.in{opacity:1;cursor:default}.ir-addb.in:hover{background:none}
+.ir-ok{width:16px;height:16px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center}
+.ir-none{color:var(--text-3);text-align:left!important;padding-left:10px!important}
+.ir-toast{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:var(--text);color:var(--surface);border-radius:8px;padding:8px 12px;font-size:12px;z-index:6;pointer-events:none}
+.ir-toast[hidden]{display:none}
+.ir-fw .fw-body{position:relative}
 .st-tip b.up{color:var(--green)}.st-tip b.down{color:var(--red)}   /* a tooltip's figure green above 0, red below */
 /* EXEC-UD188-PANELS: the inventory chart and the Foreign × Domestic maps drawn at their pixel size, with the zoom's buttons */
 .inv-plot,.fdm-zoom,.pw-fd-map{position:relative}

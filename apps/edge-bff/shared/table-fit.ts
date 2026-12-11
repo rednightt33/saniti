@@ -71,29 +71,31 @@ export function equalGaps(table: HTMLTableElement): void {
   table.prepend(cg); table.style.tableLayout = 'fixed'; table.style.width = '100%';
 }
 
-/** the natural heights of a scrolling list (`sc` holds one table): a body row, the header, the number of rows */
-export function listMetrics(sc: HTMLElement): { row: number; head: number; n: number } {
+/** the natural heights of a scrolling list (`sc` holds one table): a body row, the header, the number of rows, and the
+    list box's own frame (its borders: EXEC-IR-TIDY, a bordered list cut its last row by 1 px when they were left out) */
+export function listMetrics(sc: HTMLElement): { row: number; head: number; n: number; fr: number } {
   const trs = [...sc.querySelectorAll('tbody tr')] as HTMLElement[];
   trs.forEach(r => (r.style.height = ''));
-  return { row: trs[0] ? trs[0].offsetHeight : 24, head: (sc.querySelector('thead') as HTMLElement | null)?.offsetHeight || 0, n: trs.length };
+  const cs = getComputedStyle(sc), fr = (parseFloat(cs.borderTopWidth) || 0) + (parseFloat(cs.borderBottomWidth) || 0);
+  return { row: trs[0] ? trs[0].offsetHeight : 24, head: (sc.querySelector('thead') as HTMLElement | null)?.offsetHeight || 0, n: trs.length, fr };
 }
 
 /** a scrolling list `sc` of height h: whole rows, each stretched to fill h */
 export function fillList(sc: HTMLElement, h: number): void {
-  const m = listMetrics(sc), f = rowFit(h, m.head, m.row, m.n);
+  const m = listMetrics(sc), f = rowFit(h - m.fr, m.head, m.row, m.n);
   sc.querySelectorAll('tbody tr').forEach(r => ((r as HTMLElement).style.height = f.rh.toFixed(2) + 'px'));
-  sc.style.maxHeight = 'none'; sc.style.height = f.height.toFixed(2) + 'px';
+  sc.style.maxHeight = 'none'; sc.style.height = (f.height + m.fr).toFixed(2) + 'px';
 }
 
 /** lists that share `avail` pixels beside a chart */
 export function shareLists(lists: HTMLElement[], avail: number): void {
-  const ms = lists.map(listMetrics), hs = shareHeights(ms.map(m => m.head + m.n * m.row), avail);
+  const ms = lists.map(listMetrics), hs = shareHeights(ms.map(m => m.head + m.n * m.row + m.fr), avail);
   lists.forEach((sc, i) => fillList(sc, hs[i]));
 }
 
 /** a list of at most `k` whole rows (a narrow layout, the lists stacked) */
 export function capList(sc: HTMLElement, k: number): void {
-  const m = listMetrics(sc); fillList(sc, m.head + Math.min(k, Math.max(1, m.n)) * m.row);
+  const m = listMetrics(sc); fillList(sc, m.head + Math.min(k, Math.max(1, m.n)) * m.row + m.fr);
 }
 
 /** scrolls list `sc` by whole rows so that row `i` sits `above` rows under the header (smooth) */

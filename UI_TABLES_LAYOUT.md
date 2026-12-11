@@ -36,7 +36,10 @@ that a typical row (each column's median text width) shows the same gap between 
 - Helper: `equalGaps(table)` after the table is in the page and at its final width (again on resize).
 - Right: the gaps of the median row differ by at most 1 px. Wrong: free width given to the last column only, or
   `width:100%` with automatic layout (the browser spreads the slack by content, so short columns get wide gaps).
-- Check: measure the text (a Range over each cell's contents), not the cells; compare the gaps of the median row.
+- Check: measure the text (a Range over each cell's contents), not the cells; compare the gaps of the median row. A
+  column of buttons (a "+" or ✓, its header marked `data-action`) holds no text and is left out; tables drawn on one column
+  grid (the Institutional vs Retail window's two broker lists) are measured as one; a cut name ("…") is measured as shown
+  (its box, not its whole text).
 
 **T2. Whole rows.** A list that scrolls shows only whole rows: its height is its header plus a whole number of rows.
 Rows may grow a little (at most 1.5 times their natural height) to fill the space exactly.
@@ -44,6 +47,8 @@ Rows may grow a little (at most 1.5 times their natural height) to fill the spac
   arithmetic).
 - Wrong: a fixed `max-height` in px (174 px cut the fifth row of the Institutional vs Retail list), or a list that
   takes `flex:1` of whatever is left (its height is not a multiple of the row height).
+- The list box's own borders are not a row's room: the helpers add them (`listMetrics` `fr`; EXEC-IR-TIDY, a bordered list
+  cut its last row by 1 px).
 - Check: the bottom of the last row in view minus the bottom of the list is at most 0.5 px and at least −0.5 px.
 
 **T3. No blank space beside a chart.** A column of lists beside a chart is as tall as the chart column. Several lists
@@ -74,6 +79,24 @@ its figures do.
 **T8. Nothing decorative where it is not needed.** No black or shaded box around a list unless it groups something; no
 divider between two panes of one chart (the panes touch, `CHART_INTERACTIONS.md` C7); a section title is text, not a
 filled bar.
+
+**T9. Sortable headers.** The user, 2026-12-11 (EXEC-IR-TIDY): "update chart interaction to include sortable icon, sortable
+feature (Both only 1 and multiple, multiple is the default)". A table whose rows the viewer compares sorts by a click on
+its headers. The rule of the Leaderboard's tables is the reference (`leaderboard/src/model.ts` `sortClick`); the shared
+helper is `apps/edge-bff/shared/table-sort.ts` (`sortClick`, `sortRows`, `sortNote`).
+- **The icon.** A sorted column shows ▼ (highest first, or Z to A) or ▲ after its label, in the header's ink; with two keys
+  or more each mark carries its rank (▼1, ▲2). An unsorted sortable header shows no mark; it takes the pointer cursor and
+  the darker ink under the pointer. The column keeps room for the widest mark (" ▼3"), so a click never moves the columns
+  (T1). `aria-sort` says ascending, descending or none; Enter or Space on a focused header sorts as a click.
+- **Multiple, the default.** A click adds the column to the order (at most three; figures highest first, names A to Z), a
+  second click turns it round, a third takes it out. With two keys or more a line under the table's title names the
+  order: "Sorted by Net ↓, then Share ↓ · Clear sort".
+- **Single.** A click on another column replaces the order (one key), a second click turns it round, a third gives the
+  table's default order back. A table takes single only when the user asks for it for that table.
+- The table's default order shows its mark from the start; tables shown together for one thing (the two broker groups of
+  the Institutional vs Retail window) follow one order.
+- Check: a click on each header gives the order its mark says (the first rows compared), the columns' left edges do not
+  move, and the third click gives the default back.
 
 **L1. A window's columns.** A window with a chart and a table puts them side by side at desktop widths: the chart takes
 the room it needs (a map is a square as tall as the body allows), the table column follows its height (T3). Below about
@@ -113,13 +136,13 @@ window body's overflow (L2) and no sideways scroll (L5). The pure arithmetic has
 
 ## 5. Where it holds (2026-12-10)
 
-| Table or list | T1 gaps | T2 whole rows | T3 no blank | Measured by |
+| Table or list | T1 gaps | T2 whole rows | T3 no blank | Measured by (T9: sortable, which mode) |
 |---|---|---|---|---|
-| Terminal · Institutional vs Retail window, broker lists | yes | yes | yes | look_check11 IR steps (UD188) |
+| Terminal · Institutional vs Retail window, broker lists | yes | yes | yes | look_check11 IR steps (UD188, EXEC-IR-TIDY); T9 multiple |
 | Terminal · Foreign × Domestic window, session table | yes | yes | yes | look_check11 FD steps (UD188) |
 | Terminal · right panel, Broker summary and the other panel tables | not measured | not measured | n/a | — |
 | Broker P&L · page table and window tables | not measured | not measured | not measured | — |
-| Leaderboard · panel and window tables | not measured | not measured | not measured | — |
+| Leaderboard · panel and window tables | not measured | not measured | not measured | —; T9 multiple |
 | Overview, Sector, Watchlist, Corporate Actions, Screener, Backtest tables | not measured | not measured | n/a | — |
 
 "Not measured" is not a failure found, only a check not yet run. A table enters this list as measured the first time its
