@@ -181,7 +181,7 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
     await irSec.locator('.st-pop').click(); await p.waitForSelector('.fw[data-win="ir"] .ir-wctl'); await p.waitForTimeout(300);
     // EXEC-IR-TIDY: the row is the labelled groups (Period with Chart view, Investors, Board), the Board choice at the right
     r.irWin = await p.evaluate(() => { const row = document.querySelector('.fw[data-win="ir"] .ir-wctl'), sels = row.querySelectorAll('select'), sel = sels[sels.length - 1];
-      return { oneLine:new Set([...row.children].map(c => Math.round(c.getBoundingClientRect().top))).size === 1, right:+(row.getBoundingClientRect().right - sel.getBoundingClientRect().right).toFixed(1) } });
+      return { oneLine:new Set([...row.children].map(c => { const b = c.getBoundingClientRect(); return Math.round(b.top + b.height / 2) })).size === 1, right:+(row.getBoundingClientRect().right - sel.getBoundingClientRect().right).toFixed(1) } });
     check('ir window row', r.irWin.oneLine && Math.abs(r.irWin.right) <= 1, r.irWin);
     await p.click('.fw[data-win="ir"] [data-act=close]'); await p.waitForTimeout(200);
     await p.screenshot({ path:`${SP}/look11_fd_window.png`, clip:await p.locator('.fw:has(.pw-fdw)').boundingBox() });
@@ -887,9 +887,9 @@ const UDT = (p, sel, joint = false) => p.evaluate(([sel, joint]) => { const mid 
     const box = (pool || r.map(x => meas(t, x))).map(cells => cells.map(x => { const q = document.createRange(); q.selectNodeContents(x); const b = q.getBoundingClientRect(); return [b.left, b.right] }));
     const m = box[0]?.length || 0, L = [...Array(m)].map((_, c) => mid(box.map(x => x[c][0]))), R = [...Array(m)].map((_, c) => mid(box.map(x => x[c][1])));
     const med = L.slice(1).map((x, k) => +(x - R[k]).toFixed(1));
-    const sc = t.closest('.ir-tscroll, .pw-scroll'), sr = sc.getBoundingClientRect(), last = [...t.tBodies[0].rows].map(x => x.getBoundingClientRect()).filter(x => x.top < sr.bottom - 1).at(-1);
-    // the list box's bottom border is not a row's room
-    out.push({ med, spread:med.length > 1 ? +(Math.max(...med) - Math.min(...med)).toFixed(1) : 0, cut:last ? +(last.bottom - (sr.bottom - (parseFloat(getComputedStyle(sc).borderBottomWidth) || 0))).toFixed(1) : 0 }) } return out }, [sel, joint]);
+    // the list box's bottom border is not a row's room: rows are read against its inner bottom
+    const sc = t.closest('.ir-tscroll, .pw-scroll'), sr = sc.getBoundingClientRect(), ib = sr.bottom - (parseFloat(getComputedStyle(sc).borderBottomWidth) || 0), last = [...t.tBodies[0].rows].map(x => x.getBoundingClientRect()).filter(x => x.top < ib - 1).at(-1);
+    out.push({ med, spread:med.length > 1 ? +(Math.max(...med) - Math.min(...med)).toFixed(1) : 0, cut:last ? +(last.bottom - ib).toFixed(1) : 0 }) } return out }, [sel, joint]);
 const yDrag = async (p, host) => { const sb = await p.locator(host + ' > svg').first().boundingBox(), pl = (await p.evaluate(h => document.querySelector(h).dataset.plot, host)).split(',').map(Number);
   const ticks = () => p.evaluate(h => [...document.querySelectorAll(h + ' > svg text[data-ax=yl]')].map(t => t.textContent).join(' '), host);
   const ax = sb.x + pl[0] - 12, ay = sb.y + (pl[2] + pl[3]) / 2, t0 = await ticks();

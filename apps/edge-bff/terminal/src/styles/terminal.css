@@ -1954,7 +1954,7 @@ html.edge-rail .workspace.left-collapsed .side.left{visibility:hidden;overflow:h
    tables, choices, the readout line), 11 px labels (axes, headers, buttons, hints); weights 400, 500, 600 */
 .ir-fw .fw-body{font-family:var(--sans);font-variant-numeric:tabular-nums;font-size:12px}
 .ir-wctl{display:flex;align-items:center;gap:16px;flex:none;margin-bottom:10px;flex-wrap:wrap}
-.ir-g{display:flex;align-items:center;gap:6px}
+.ir-g{display:flex;align-items:center;gap:6px;height:28px}
 .ir-g .seg{margin:0}
 .ir-push{margin-left:auto}
 .ir-wlab{font-size:11px;color:var(--text-3)}

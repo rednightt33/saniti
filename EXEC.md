@@ -20789,3 +20789,14 @@ Dibaca sebagai (register UD195 terjawab):
   rentang, agent menanyakan ke user cara mana yang dipakai. Untuk jendela ini user sudah memilih tahan klik kiri dan seret
   (revisi 5).
 - Deploy tidak termasuk; menunggu konfirmasi tersendiri.
+
+**Dibangun (2026-12-11):** commit `27b59a8b` dan perbaikan baris kontrol jendela sesudahnya, di cabang sesi saja (belum di
+`main`, belum di beta). Jendela Institutional vs Retail kini tiga pane (harga penutupan, net harian, histogram FL34 20D)
+atas semua sesi yang punya data broker, periode sebagai tampilan awal; baris keterangan di atas pane menggantikan kartu
+tooltip; tahan klik kiri dan seret memilih rentang (C14 cara B), Shift + seret, scroll ke samping dan scrollbar tipis
+menggeser (C3), sumbu bisa direntang dan diklik dua kali untuk kembali (C4, C5), Reset menghapus hari, rentang dan zoom;
+tabel broker dengan nama, tombol + atau centang hijau penuh, urutan per kolom (T9, banyak kolom). Modul bersama:
+`chart-zoom.ts` (mode pilih dan `dateScrollbar`), `table-sort.ts` (baru), `table-fit.ts` (bingkai daftar ikut dihitung,
+juga di jendela pop-out lain). Diuji oleh pembuatnya saja: look_check11 di data sintetis (cek baru lulus; 6 kegagalan sisa
+sama persis dengan run pada commit sebelum `27b59a8b`), vitest Terminal dan tes urutan bersama, probe di browser. Menunggu
+cek pertama: ledger `feature/ir-window-rev9` (RECHECK.md).

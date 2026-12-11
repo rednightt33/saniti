@@ -21380,6 +21380,29 @@
    "recheck_action": "",
    "evidence": "EXEC.md EXEC-IR-TIDY",
    "from": "feature"
+  },
+  {
+   "key": "feature/ir-window-rev9",
+   "execution": "EXEC-IR-TIDY",
+   "area": "Fitur: Terminal Institutional vs Retail (EXEC-IR-TIDY)",
+   "run": "",
+   "finding_id": "IR-WINDOW-REV9",
+   "title": "Institutional vs Retail window rebuilt from the approved revision 9 mockup",
+   "finding": "Check the Terminal's Institutional vs Retail pop-out window against the approved revision 9 mockup and CHART_INTERACTIONS.md / UI_TABLES_LAYOUT.md: three touching panes (close, daily nets, FL34 20D histogram) over every session with broker data, the chosen period (20D/60D/120D) as the default view and \"Chart view\" following the zoom; one dashed crosshair across the three panes with value and date chips, pane titles and the readout line above the panes, no hover card; a click picks a day, a held left drag picks a range (C14 B) with the blue band and \"dd – dd Mon yyyy · N sessions\", Esc cancels; the wheel zooms, Shift+drag, a sideways scroll and the thin scrollbar move (C3), dragging a value or date axis stretches it both ways and a double-click restores it (C4, C5), Reset clears day, range and zoom and hides itself at the default; Investors and Board selects; the two broker tables with names (cut with …), equal column gaps, whole rows, the + button and the filled green tick for brokers in Broker inventory; header sort (T9, multiple: ▼/▲ with rank, the note and Clear sort, Enter/Space, aria-sort); Inter 11/12 px; resize refits; light and dark. Also check the shared changes on their other users: chart-zoom pick and dateScrollbar (other dateZoom charts unchanged), table-fit counting a list's borders (the other Terminal pop-out windows' lists show whole rows, no blank space). User go 2026-12-11: \"Sudah OK ... Eksekusi.\"",
+   "errors": [],
+   "fix_commits": [
+    "27b59a8b"
+   ],
+   "fix_note": "instRetail.ts window rewritten; terminal.css .ir-fw block; shared/chart-zoom.ts pick + dateScrollbar; shared/table-sort.ts new; shared/table-fit.ts border room; look_check11.mjs EXEC-IR-TIDY block; CHART_INTERACTIONS.md C14, UI_TABLES_LAYOUT.md T9",
+   "runs_on": "branch",
+   "author_test": "By its author only: look_check11.mjs on synthetic data (the new EXEC-IR-TIDY and UD188 window checks pass; the 6 remaining failures are the same as a run on 27b59a8b^), Terminal vitest table_fit/table_sort/inst_retail 13 passed, leaderboard table_sort_shared, sector chart-zoom 14, tsc clean; a browser probe of hover, range drag, Reset, day pick, sort, axis drag and scrollbar",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "",
+   "evidence": "EXEC.md EXEC-IR-TIDY \"Dibangun (2026-12-11)\"",
+   "from": "feature"
   }
  ]
 }
