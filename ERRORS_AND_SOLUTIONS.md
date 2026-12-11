@@ -195,7 +195,7 @@ A new table (any asset class, any frequency) is ready for the AI only when every
 | D19 | 2026-09-12 | First Feature 01 migration failed | A renamed CTE alias; PostgreSQL rolled the whole transaction back | Alias corrected, absence of partial objects verified, re-applied | FIXED | Migrations run in one transaction and are rehearsed on a scratch database |
 | D20 | 2026-10-11 | Fixed-income prices had separate daily/recovery crons and monitoring rows, but no Feature04 enqueue or Telegram tracking path | Feature04 and telegram-monitor recognized only the IDX price source; the fixed-income updater source was deployed separately and is not present in this repository | Universe-classified database triggers enqueue only fixed-income `price/1D` tickers and translate each committed `Monitoring_Fixed_Income` row into a source-specific price event plus gated Feature04 run. Existing worker/monitor/trigger services were extended; cron services and schedules stay independent. Rollback trigger tests, 24-ticker backfill, and live Telegram completion passed | FIXED | A new source with its own scheduler needs a committed monitoring-to-feature bridge and source-specific notification acknowledgement; do not couple it through a hardcoded ticker list |
 | D21 | 2026-10-25 | Stockbit insider (`/insider/company/majorholder`, pulled 2026-10-25, not loaded): 38 percentage values are `±922337203685477.62`; 475 rows show previous % `0.00` although previous shares > 0 (e.g. ABBA 2020-02-25, 1,592,831,618 shares); 2.8% of previous/current % do not match shares ÷ shares outstanding; change % differs from current % − previous % in 22% of rows; the API `id` repeats across rows | Verified by recomputation (shares outstanding derived per ticker and date from holders ≥5%): 93.1% of 209,438 values match exactly and 3.3% within one last digit. The sentinel is an int64 overflow (division by a missing share base). Previous % uses the share base of the previous report: after a rights issue or placement it differs (546 of 1,278 previous-only mismatches match an earlier base, e.g. ACST 2020-09-07 86.13% → 73.11% with no change in shares). Change % is change shares ÷ current base (97% match), not the difference of the rounded percentages (78%), except when the base changed. `id` is the holder id, not a transaction id (153 rows stay identical on every transaction field). Shares: current − previous = change in 104,738 of 104,738 rows | Planned for `idx_event_annotation` (PLAN.md, EVENT-ANNOTATION): sentinel and placeholder 0 stored as NULL with a reason; a percentage-quality flag per row; key = transaction fields + sequence number | OPEN | A percentage needs its denominator: declare which base (previous or current report) each percentage uses and validate it by recomputation on the full history, not a sample; a source `id` is not a row key until its uniqueness is measured (A1.1, A1.4, A3.15a) |
-| D22 | 2026-10-27 | Split history is mixed in `Price_Stock_Indonesia_IDX`: PBSA closes 845 on 2026-10-13 and 384 on 2026-10-14 (its split ex-date) with every older row on the pre-split scale, while RAJA is adjusted across its 2026-07-16 split. Every indicator over such a boundary is distorted (Feature 04 PBSA 2026-10-27: `rsi_14` 22.8, `sma_50` 706.4 against a close near 300); the Backtest warns with `ADJUSTED_HISTORY_BOUNDARY` 2026-09-12 (CONTRACT.md K4). Second observed instance, FORU (rights issue, ex-date 2026-09-22): close 2,560 → 176, Feature 04 `bb_lower_20` negative on 16 sessions 2026-09-25..10-16 (lowest −2,114.1) and `sma_50` 1,484.04 against a close of 94 on 2026-10-27. Derived count (live 2026-10-28: `idx_event_annotation` family `CORPORATE_ACTION`, type in `PRICE_ACTION_TYPES` (`apps/edge-bff/backtest/src/core/datafile.ts:236`), ex-date from `ADJUSTED_HISTORY_BOUNDARY` to the last bar 2026-10-27): 8 price-affecting actions on 8 tickers: rights issues FORU 09-22, BAJA 09-28, ENRG 10-05 (1,440 → 1,030), VKTR 10-07 (835 → 670), AHAP 10-09, BRNA 10-09, BUVA 10-14 and the PBSA split 10-14; 5 more are dated later (MGLV, CBRE, PPGL, BMAS, PRDA, 2026-11-02..12-18). Found by the Screener audit (`verification/screener/AUDIT.md`) | Verified from code: `apps/idx-price-cron/price_update.py` asks TradingView for split-adjusted candles (`request_symbol`, `"adjustment": "splits"`) but only the last `--request-bars` (default 5) per run, and upserts them; rows loaded earlier are never rewritten, so a split after a row was loaded leaves that row on the old scale. Suspected, not verified: the history before 2026-09-12 was adjusted once at the bulk load. Verified 2026-10-31 (PRICE-GAP-0917, `verification/price_gap_0917/full_scan.py`, read-only): all 1,331,073 stored rows of 844 stocks against TradingView now: 829 stocks equal on every day since 2018 (the bulk-load history is adjusted, e.g. AGRO 2020-12-02 close 591.928975); AHAP, BUVA, ENRG, FORU, PBSA and VKTR on the raw scale from their first row to the day before the ex-date (constant ratio); 9 stocks differ by at most 0.0004 % on 2020-12-02 only. User decision 2026-10-31: the current TradingView version is correct for the six; plan PRICE-GAP-0917 (full re-pull of the six, Feature 01/04 full recalculation; S8 proposes detection in the daily price run). Done 2026-10-31 (EXEC-PRICE-GAP-0917): the six stocks' 10,229 stored rows replaced with TradingView's candles (PBSA 2026-10-08 from the stored candle ÷ 2, M313), Feature 01 and Feature 04 recalculated in full for them; every other stock already equals TradingView. Still OPEN as a class: the next price-affecting actions (MGLV 2026-11-02, PPGL and CBRE 2026-11-03, BMAS 2026-11-24, PRDA 2026-12-18) leave the same scale break until handled by hand with the same procedure (user: "S7 saja", S8 not approved). **Class:** any incrementally loaded series whose source revises history retroactively (splits, bonus shares, rights; later index rebasing, macro revisions); every consumer computed from it (Feature 01/04, Terminal, Backtest, Screener, AI answers) inherits it | None yet. The fix belongs to the data layer: on a split/bonus/rights event (`idx_event_annotation`), re-pull or rescale the ticker's full history, then let Feature 04 recalculate the affected suffix (needs the user's go). Until then the Backtest warns (`ADJUSTED_HISTORY_BOUNDARY`), and the Screener applies a TEMPORARY rule (user decision P4, 2026-10-28, `EXEC.md` EXEC-SCREENER): a ticker with such an action between the boundary and its last bar is hidden by default; when the user shows it through the filter, its row and its values are shown with a remark naming the action and the ex-date. Proposal: `FUTURE_PLAN.md` E2. 2026-11-16 (EXEC-BACKTEST-REVAMP P9.4, user "opsi A"): the daily terminal-publisher run reports on Telegram the corporate actions of the last 60 days whose published close was not pulled again after them (`Broker_Basis_Report`), and `UPDATE_TABLE.md` part C lists the steps; the pull itself stays manual (S7). 2026-12-11 (user go UD201/UD205): PPGL, PSSI, BMAS and RDTX pulled again, daily and intraday, with Feature 01/04 recomputed (`UPDATE_TABLE.md` C2, `DATABASE_CHANGELOG.md` 2026-12-11); these four instances are done, the class stays OPEN | OPEN | A3.14: a source that adjusts history retroactively needs a history refresh triggered by the corporate-action event, not only a daily tail |
+| D22 | 2026-10-27 | Split history is mixed in `Price_Stock_Indonesia_IDX`: PBSA closes 845 on 2026-10-13 and 384 on 2026-10-14 (its split ex-date) with every older row on the pre-split scale, while RAJA is adjusted across its 2026-07-16 split. Every indicator over such a boundary is distorted (Feature 04 PBSA 2026-10-27: `rsi_14` 22.8, `sma_50` 706.4 against a close near 300); the Backtest warns with `ADJUSTED_HISTORY_BOUNDARY` 2026-09-12 (CONTRACT.md K4). Second observed instance, FORU (rights issue, ex-date 2026-09-22): close 2,560 → 176, Feature 04 `bb_lower_20` negative on 16 sessions 2026-09-25..10-16 (lowest −2,114.1) and `sma_50` 1,484.04 against a close of 94 on 2026-10-27. Derived count (live 2026-10-28: `idx_event_annotation` family `CORPORATE_ACTION`, type in `PRICE_ACTION_TYPES` (`apps/edge-bff/backtest/src/core/datafile.ts:236`), ex-date from `ADJUSTED_HISTORY_BOUNDARY` to the last bar 2026-10-27): 8 price-affecting actions on 8 tickers: rights issues FORU 09-22, BAJA 09-28, ENRG 10-05 (1,440 → 1,030), VKTR 10-07 (835 → 670), AHAP 10-09, BRNA 10-09, BUVA 10-14 and the PBSA split 10-14; 5 more are dated later (MGLV, CBRE, PPGL, BMAS, PRDA, 2026-11-02..12-18). Found by the Screener audit (`verification/screener/AUDIT.md`) | Verified from code: `apps/idx-price-cron/price_update.py` asks TradingView for split-adjusted candles (`request_symbol`, `"adjustment": "splits"`) but only the last `--request-bars` (default 5) per run, and upserts them; rows loaded earlier are never rewritten, so a split after a row was loaded leaves that row on the old scale. Suspected, not verified: the history before 2026-09-12 was adjusted once at the bulk load. Verified 2026-10-31 (PRICE-GAP-0917, `verification/price_gap_0917/full_scan.py`, read-only): all 1,331,073 stored rows of 844 stocks against TradingView now: 829 stocks equal on every day since 2018 (the bulk-load history is adjusted, e.g. AGRO 2020-12-02 close 591.928975); AHAP, BUVA, ENRG, FORU, PBSA and VKTR on the raw scale from their first row to the day before the ex-date (constant ratio); 9 stocks differ by at most 0.0004 % on 2020-12-02 only. User decision 2026-10-31: the current TradingView version is correct for the six; plan PRICE-GAP-0917 (full re-pull of the six, Feature 01/04 full recalculation; S8 proposes detection in the daily price run). Done 2026-10-31 (EXEC-PRICE-GAP-0917): the six stocks' 10,229 stored rows replaced with TradingView's candles (PBSA 2026-10-08 from the stored candle ÷ 2, M313), Feature 01 and Feature 04 recalculated in full for them; every other stock already equals TradingView. Still OPEN as a class: the next price-affecting actions (MGLV 2026-11-02, PPGL and CBRE 2026-11-03, BMAS 2026-11-24, PRDA 2026-12-18) leave the same scale break until handled by hand with the same procedure (user: "S7 saja", S8 not approved). **Class:** any incrementally loaded series whose source revises history retroactively (splits, bonus shares, rights; later index rebasing, macro revisions); every consumer computed from it (Feature 01/04, Terminal, Backtest, Screener, AI answers) inherits it | None yet. The fix belongs to the data layer: on a split/bonus/rights event (`idx_event_annotation`), re-pull or rescale the ticker's full history, then let Feature 04 recalculate the affected suffix (needs the user's go). Until then the Backtest warns (`ADJUSTED_HISTORY_BOUNDARY`), and the Screener applies a TEMPORARY rule (user decision P4, 2026-10-28, `EXEC.md` EXEC-SCREENER): a ticker with such an action between the boundary and its last bar is hidden by default; when the user shows it through the filter, its row and its values are shown with a remark naming the action and the ex-date. Proposal: `FUTURE_PLAN.md` E2. 2026-11-16 (EXEC-BACKTEST-REVAMP P9.4, user "opsi A"): the daily terminal-publisher run reports on Telegram the corporate actions of the last 60 days whose published close was not pulled again after them (`Broker_Basis_Report`), and `UPDATE_TABLE.md` part C lists the steps; the pull itself stays manual (S7). 2026-12-11 (user go UD210/UD214): PPGL, PSSI, BMAS and RDTX pulled again, daily and intraday, with Feature 01/04 recomputed (`UPDATE_TABLE.md` C2, `DATABASE_CHANGELOG.md` 2026-12-11); these four instances are done, the class stays OPEN | OPEN | A3.14: a source that adjusts history retroactively needs a history refresh triggered by the corporate-action event, not only a daily tail |
 | D23 | 2026-10-27 | `Universe_Equity_Description` has `Sector` and `Industry` swapped relative to `IDX_Stock_Universe`: 844 of 844 rows are consistent with a swap; 841 differ, the other 3 are `Undefined` in both columns (XCID, XCIS, XSPI) (ADRO: Sector `Coal`, Industry `Energy`; BBCA: Sector `Banks`, Industry `Financials`; pgweb query 2026-10-27, re-checked 2026-10-28). The table is in the AI backend's table list (`apps/market-ai-backend/app/tools.py`) | Verified: `IDX_Stock_Universe` took its classification from this table on 2026-09-07 (migration `20260907_001`), and D01's swap (2026-09-12) corrected `IDX_Stock_Universe` only. **Class:** a column-meaning fix applied to one table while copies of the same columns live in other tables | None yet: a one-transaction swap of the two columns, verified against `IDX_Stock_Universe`, needs the user's go. The Screener reads classification from `IDX_Stock_Universe` only. Proposal: `FUTURE_PLAN.md` E3 | OPEN | A1.4: after fixing a column's meaning, search every table and catalog row that carries the same column and fix or document each |
 | D24 | 2026-10-27 | stockbit-updater round `3323340d` (`Monitoring_Stockbit_Update`, APPLY, deployment `255ca937`, 2026-10-27 14:18:02–14:24:52 UTC) ended `FAILED` with `TypeError: Object of type date is not JSON serializable`, after its broker step (no pending date, 0 rows) and its Feature step were recorded and before `index_result` (pgweb read 2026-10-28). The next round, `51a399f1` of a new deployment `168cfa9e` (14:28–14:53 UTC), succeeded; its `index_result` carries `"mode": "incremental"` and a `tickers.IHSG.price` block with first and last dates. None of these IDs is in `RAILWAY_CHANGELOG.md` or this file. Found by the Screener audit (`verification/screener/AUDIT.md`; `verification/screener/audit/verify_flow.json`, additional findings) | Suspected: the deployed index step returned `date` objects inside `index_result`, and `record()` wraps a dict in psycopg `Jsonb` (`apps/stockbit-updater/updater.py:59-62`), which serialises with plain `json.dumps` (no `default=str`, unlike `emit()` at :44). Verified: the code of both deployments is not in Git: `refresh_index` at HEAD and at `origin/main` `010af1e` returns only `newest` and `seconds` (`apps/stockbit-updater/refresh.py:157-180`), no branch holds `incremental` or `p_from` there, and `deploy.sh` uploads the local working tree. Check: the `round_failed` trace in the log of deployment `255ca937`, and the uploaded source of `168cfa9e` compared with Git. **Class:** every JSON column written from Python values through `Jsonb` without a serialiser (dates, `Decimal`); every CLI-uploaded service deployed from a tree that is not committed (M217) | None yet: commit the deployed stockbit-updater code (from whoever deployed it), then give `record()` an explicit serialiser (`Jsonb(v, dumps=...)` with `default=str`) and a test that records each step's real payload; needs the user's go | OPEN | A load log writes its payloads with an explicit serialiser and is tested with the types the steps really return; the code a service runs is in Git before it is deployed |
 | D25 | 2026-10-27 | `Monitoring_Stockbit_Update` row `e3331473` (APPLY, deployment `255ca937`, started 2026-10-27 14:25:02 UTC, 10 s after round `3323340d` of the same deployment failed, D24) is still `RUNNING`: no `finished_at`, `updated_at` 14:25:08, broker step recorded, Feature step not (pgweb read 2026-10-28). Round `51a399f1` (deployment `168cfa9e`) started 14:28:31 and succeeded. A reader that waits for "no RUNNING row" would wait forever. Found by the Screener audit (`verification/screener/AUDIT.md`; `verification/screener/audit/verify_flow.json`, additional findings) | Suspected: the process was stopped during the Feature step, most likely when deployment `168cfa9e` replaced `255ca937` at 14:28:31. `updater.py` writes the final status only on a normal return or a caught `Exception` (`apps/stockbit-updater/updater.py:129-169`); it has no signal handler, and no start closes an earlier `RUNNING` row. Unknown: why a second round ran in the same deployment while the documented restart policy is `NEVER` (`apps/stockbit-updater/railway.json`, `PROJECT_CONTEXT.md:35`; `.railway/railway.ts:170-174` sets none). Check: the events and log of deployment `255ca937` (a restart; a SIGTERM at 14:28) and the live restart policy (`railway config plan`). **Class:** every run-log row whose writer can be killed by a deploy, a restart or the OOM killer (the `Monitoring_*` tables; per-date control rows such as `stockbit_full_broker_import_status` `fetching`) | None yet: at start, close older `RUNNING` rows of the service as `FAILED` with a `last_error` that names the abandoned round (the table's CHECK allows only `RUNNING`, `SUCCESS`, `FAILED`), and record `FAILED` on SIGTERM; readers take the newest row by `started_at` (as `UPDATE_TABLE.md` §0 reads it) or the publisher's `broker_through` (M243). Needs the user's go. The Screener gates on the newest row, never on the absence of a `RUNNING` row | OPEN | A run-log row reaches a final state even when its process is killed; a `RUNNING` row is never read as "a load is in progress" without a staleness rule |
@@ -8936,18 +8936,18 @@ in its staleness check.
   `apps/terminal-publisher/publisher.py`, which moved the cited lines below them. Every one of the 36 pointers into that
   file was mapped through the file's diff against `origin/main` (not only the 28 that failed: a pointer without a symbol
   moves silently) and spelled with its full path, so a later file of the same name cannot make it ambiguous; the pointer
-  test passes. In the same runs the records job was red from `978ade3a` (job 149821713271): the M652 heading said "not
+  test passes. In the same runs the records job was red from `978ade3a` (job 149821713271): the M659 heading said "not
   deployed" without citing its fix commit (rule 9); it now cites `9e4edac4`. Neither was seen before the push: the
   pointer test was not run because the change was in the publisher, and `scripts/tests/test_record_status.py` skips on a
   shallow clone, which a cloud session starts with (`git fetch --unshallow origin` lets it run). This is the third
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
-  guards whose files a diff touches) is asked of the user as UD209 (EXEC-IDX-REDIS-PILOT register).
+  guards whose files a diff touches) is asked of the user as UD218 (EXEC-IDX-REDIS-PILOT register).
 
-### M655 — IDX Redis pilot: a new bar that TradingView sends as a one-bar snapshot gets no link, so solution B would refuse almost every new intraday bar (2026-12-11; found in the market test; fixed on the branch in `9bfddace`, not deployed, tested by its author only)
+### M662 — IDX Redis pilot: a new bar that TradingView sends as a one-bar snapshot gets no link, so solution B would refuse almost every new intraday bar (2026-12-11; found in the market test; fixed on the branch in `9bfddace`, not deployed, tested by its author only; numbered M655 until the merge of `main` `2b6c51a4` on 2026-12-11)
 
 - **Symptom:** in the 15-minute recording of the worker's live messages (2026-12-11 14:36-14:51 WIB, 69,599 messages),
   1,324 of 1,341 new 5m bars carried no link (`p` null), also where the bar before them was held and closed in the same
-  frame. In Redis, of the 14:40 WIB 5m bars 353 had no link and 25 had one. With solution B (M652) the Terminal would
+  frame. In Redis, of the 14:40 WIB 5m bars 353 had no link and 25 had one. With solution B (M659) the Terminal would
   have read every such bar as a hole and stopped the live at nearly every new 5m and 15m candle.
 - **Root cause (verified with a read-only probe on one anonymous TradingView socket, 07:51-07:58 UTC):** TradingView
   sends a new bar of a running socket as a `timescale_update` that holds that one bar (DOID, BBRI and BMRI at the
@@ -8968,7 +8968,7 @@ in its staleness check.
 - **Lesson:** a test of a feed's protocol feeds each message type in every role the live feed gives it; read a
   recording of the live feed before calling a rule on it done.
 
-### M653 — Intraday loader: a split, bonus or rights adjustment that TradingView makes a session late is written over the last few sessions only, so the intraday history keeps two scales without a warning (PSSI, BMAS; 2026-12-11, found in the IDX Redis market test; OPEN)
+### M660 — Intraday loader: a split, bonus or rights adjustment that TradingView makes a session late is written over the last few sessions only, so the intraday history keeps two scales without a warning (PSSI, BMAS; 2026-12-11, found in the IDX Redis market test; OPEN; numbered M653 until the merge of `main` `2b6c51a4` on 2026-12-11)
 
 - **Symptom:** a read-only comparison on 2026-12-11 (stored closes against TradingView now, the price cron's own client,
   run from the session's scratchpad; real data is not kept in Git):
@@ -8978,7 +8978,7 @@ in its staleness check.
   - BMAS (rights, ex-date 2026-11-24): 1,969 of 1,982 daily rows differ by 1.02561. The intraday breaks are at
     2026-11-13 10:30 (15m), 11-18 (1h), 11-19 (4h) and 10-27 (5m).
   - Inside each daily history one day differs by the ratio squared (BMAS 2026-11-18, PSSI 2026-11-02); not traced.
-  - Neither stock was ever named by idx-intraday-cron's "skala berubah" notice, unlike PPGL (M652). VKTR and FORU (rights
+  - Neither stock was ever named by idx-intraday-cron's "skala berubah" notice, unlike PPGL (M659). VKTR and FORU (rights
     of 2026-09-22 and 10-07, pulled again on 2026-10-31) and MGLV (rights 2026-11-05, which TradingView did not adjust)
     equal TradingView on every daily and intraday bar compared.
 - **Root cause:** the scale check of `apps/idx-price-cron/intraday_update.py` (`scale_check`, lines 82-92) holds a series
@@ -9000,7 +9000,7 @@ in its staleness check.
   moved past it is never seen. The same holds for the daily price cron (no check), for the next split (PRDA 1:5,
   ex-date 2026-12-18: a fake step of about −80% inside the intraday history), and for any later source that revises
   its past (macro series, index rebasing, foreign stocks' splits).
-- **Solution:** user 2026-12-11 (UD200): "60 bar, gabung saja dengan pesan telegram Basis harga lawan data broker -->
+- **Solution:** user 2026-12-11 (UD209): "60 bar, gabung saja dengan pesan telegram Basis harga lawan data broker -->
   execute setelah ini".
   - idx-price-cron asks 60 bars per ticker in its one daily request. It compares the bars older than the target date
     with the stored closes (`price_update.scale_break`): a break is at least 3 bars that differ by one ratio, older
@@ -9009,26 +9009,26 @@ in its staleness check.
     in the daily "Basis harga lawan data broker" Telegram.
   - Read-only replay 2026-12-11: PSSI (1.033334 through 2026-11-05), BMAS (1.025611 through 2026-11-23) and PPGL
     (1.666667 through 2026-09-04) flagged; VKTR, FORU, MGLV and BBCA clean.
-  - The same replay over the universe (904 stocks answered; EDGE, PANS and TOTO refused, M654): 899 SAME, 1 REVISED
+  - The same replay over the universe (904 stocks answered; EDGE, PANS and TOTO refused, M661): 899 SAME, 1 REVISED
     (PBSA, one bar), 4 BREAK. The fourth is **RDTX**: ratio 20.0 through 2026-11-23. Its stored closes drop from 12,800
     on 2026-11-23 to 615 on 2026-11-24 (a split 1:20, inferred), and `idx_event_annotation` has no action for it, so
-    no other check could name it. Its re-pull is asked (EXEC.md register UD205).
-  - The intraday part (the mixed-window guard and holding a stock's intraday bars) waits for the user's answer (UD203).
-  - The intraday part: by the user's answer the guard is not built (UD203 = A, notify only); the daily check names the
+    no other check could name it. Its re-pull is asked (EXEC.md register UD214).
+  - The intraday part (the mixed-window guard and holding a stock's intraday bars) waits for the user's answer (UD212).
+  - The intraday part: by the user's answer the guard is not built (UD212 = A, notify only); the daily check names the
     stock and the re-pull of `UPDATE_TABLE.md` C2 repairs its intraday bars.
-  - **Repaired 2026-12-11** (UD201, UD204, UD205): PPGL, PSSI, BMAS and RDTX pulled again by `UPDATE_TABLE.md` C2:
+  - **Repaired 2026-12-11** (UD210, UD213, UD214): PPGL, PSSI, BMAS and RDTX pulled again by `UPDATE_TABLE.md` C2:
     daily 7,169 rows, intraday 16 series (72,402 bars changed; 3,670 bars beyond TradingView's reach times the factor,
     `verification/price_gap_0917/jobs/intraday_job.py`), Feature 01 and 04 daily and intraday recomputed. Read back
     against TradingView the same evening: every stored daily row equals TradingView's except the two days written by
     the M313 rule (PSSI 2026-11-02, BMAS 2026-11-18); every intraday bar TradingView gives equals the stored one; the
     last multiplied bar of each of 495 sessions closes at that day's daily close (`DATABASE_CHANGELOG.md` 2026-12-11).
 - **Status:** daily part built on the session branch (`1a5f98b7`), not deployed, migration not applied; tested by its
-  author only (`verification/records/recheck_ledger.json` `errors/M653`). Intraday guard not built by decision (UD203 = A).
+  author only (`verification/records/recheck_ledger.json` `errors/M660`). Intraday guard not built by decision (UD212 = A).
   Repair of the four stocks DONE on dev 2026-12-11.
 - **Lesson:** a check for a retroactive revision compares bars the revision would change and the loader would not
   rewrite (older than its window), not only the window it writes.
 
-### M654 — The universe holds a delisted stock, and TradingView refuses two listed ones (EDGE, PANS, TOTO; 2026-12-11, found in the IDX Redis market test; OPEN)
+### M661 — The universe holds a delisted stock, and TradingView refuses two listed ones (EDGE, PANS, TOTO; 2026-12-11, found in the IDX Redis market test; OPEN; numbered M654 until the merge of `main` `2b6c51a4` on 2026-12-11)
 
 - **Symptom:** the market test's worker logged `symbol_error` for EDGE, PANS and TOTO on every timeframe from its first
   minute (2026-12-11 08:51 WIB).
@@ -9042,13 +9042,13 @@ in its staleness check.
   stock from the universe. PANS and TOTO are not known: no delisting news was found, and the exchange's list of 18
   delistings of 2026-11-10 does not name them. **Class:** a universe kept by hand while the exchange and the data source
   change their lists; each loader and the worker read it as it is.
-- **Solution:** none yet. The question is in the EXEC.md register (UD202). Tonight's price runs (17:00 and 17:30 WIB)
+- **Solution:** none yet. The question is in the EXEC.md register (UD211). Tonight's price runs (17:00 and 17:30 WIB)
   show whether PANS and TOTO fail there too.
 - **Status:** OPEN.
 - **Lesson:** a stock the source no longer knows is reported once, with the reason when it is known, and asked; it is not
   kept silently in the universe.
 
-### M652 — IDX Redis pilot: the live candles join a stored history that is behind, so the missing sessions vanish from the chart (2026-12-11; found in the market test; fixed on the branch in `9e4edac4`, not deployed, tested by its author only; numbered M644 in its branch commits, renumbered at the merge of `main` on 2026-12-11)
+### M659 — IDX Redis pilot: the live candles join a stored history that is behind, so the missing sessions vanish from the chart (2026-12-11; found in the market test; fixed on the branch in `9e4edac4`, not deployed, tested by its author only; numbered M644 in its branch commits, renumbered at the merge of `main` on 2026-12-11; numbered M652 until the merge of `main` `2b6c51a4` on 2026-12-11)
 
 - **Symptom:** market test of 2026-12-11 (the worker and Redis in the session's container, nothing deployed). The
   worker's daily check of session 2026-12-10 counted PPGL bars in Redis that storage lacks (15m 23, 1h 7, 4h 2). PPGL's
@@ -9074,7 +9074,7 @@ in its staleness check.
     suspected, not observed: a 5m chart would join the bars before and after the outage.
   The same function joins IHSG and every compare series (`withLive`, `apps/edge-bff/terminal/src/data/live.ts:445-448`).
   A later live feed (cross-asset, macro) joined to its stored history meets the same mechanism.
-- **Solution:** option B (UD199; the user 2026-12-11: "untuk solusi kita lakai B which A ditambah kesinambungan worker",
+- **Solution:** option B (UD208; the user 2026-12-11: "untuk solusi kita lakai B which A ditambah kesinambungan worker",
   "Bangun solusi B --> execute setelah ini"), built as a chain of links:
   - The worker writes on every bar its link `prev_s` (message field `p`): the open of the bar before it in TradingView's
     sequence, only when it received both (`apps/idx-redis-worker/idx_redis_worker.py` `process`, `update`, `derive`;
@@ -9107,7 +9107,7 @@ in its staleness check.
     `verification/terminal_api/terminal_look/live_check.mjs` (every bar linked from the data's own sequence; a 15M bar
     after a missed one is not drawn, no build, the badge says why: PASS on the built page with real rows) and
     `look_check11.mjs` PASS.
-  - UD208 (a) (the user 2026-12-11: "UD208 b"; built in the commit that adds this line): a hole in the feed no longer
+  - UD217 (a) (the user 2026-12-11: "UD208 b"; built in the commit that adds this line): a hole in the feed no longer
     drops the live candles before it. `joinPart` (`liveFeed.ts`) returns the chain of live bars that joins the stored
     candles up to the first missing link and why the rest does not; `handOff` (also on a reload or a change of
     timeframe) takes that chain, and `draw` (`liveBar.ts`) draws only bars of it. The badge says "Live stopped at Fri 11
@@ -9115,12 +9115,12 @@ in its staleness check.
     "Live off · ...". Nothing joins when the stored prices are behind or the first bar has no link (it cannot be told).
     Tests: `live_candles.test.ts` (the chain before a hole, a later chain after it, a reload, the badge; 22 pass),
     `live_check.mjs` (the bar before the hole stays drawn, the one after it does not, also after a reload: PASS).
-    (b), the worker filling the hole itself, is measured against TradingView before it is built (register UD208).
-- **Status:** fixed on the branch, not deployed (the beta deploy 1.9 waits for UD192); tested by its author only.
+    (b), the worker filling the hole itself, is measured against TradingView before it is built (register UD217).
+- **Status:** fixed on the branch, not deployed (the beta deploy 1.9 waits for UD201); tested by its author only.
 - **Lesson:** a join of two sources checks continuity at the join, from a source that knows the sessions (the daily
   table, the worker's own reconnect), not only their order.
 
-### M651 — IDX Redis pilot, CI red on the session branch: a 429 without Retry-After, and a line pointer moved by the new route (2026-12-10; fixed in `02d3f87d`, on the branch; tested by its author only; numbered M643 in its branch commits, renumbered at the merge of `main` on 2026-12-11)
+### M658 — IDX Redis pilot, CI red on the session branch: a 429 without Retry-After, and a line pointer moved by the new route (2026-12-10; fixed in `02d3f87d`, on the branch; tested by its author only; numbered M643 in its branch commits, renumbered at the merge of `main` on 2026-12-11; numbered M651 until the merge of `main` `2b6c51a4` on 2026-12-11)
 
 - **Symptom:** CI of `8a870fdf` (branch `claude/peaceful-allen-ntlwnr`, nothing deployed): (1) Backend tests, edge-bff:
   `tests/test_contract_requirements.py::test_every_429_an_answer_is_built_with_says_when_to_try_again` failed on
@@ -9143,7 +9143,7 @@ in its staleness check.
   every pointer (`tests/test_contract_requirements.py`, `apps/screener-worker/tests/onboarding_pointers.test.ts`) along
   with the targeted tests.
 
-### M650 — IDX Redis pilot: after a reconnect the worker forgot which bars it had closed, changes had no order, and a reader missed changes without knowing (2026-12-10; fixed in `565395dd` and `00024232`, on the branch; tested by its author only; numbered M642 in its branch commits, renumbered at the merge of `main` on 2026-12-11)
+### M657 — IDX Redis pilot: after a reconnect the worker forgot which bars it had closed, changes had no order, and a reader missed changes without knowing (2026-12-10; fixed in `565395dd` and `00024232`, on the branch; tested by its author only; numbered M642 in its branch commits, renumbered at the merge of `main` on 2026-12-11; numbered M650 until the merge of `main` `2b6c51a4` on 2026-12-11)
 
 - **Symptom:** three gaps of the first worker (`apps/idx-redis-worker`, recorded under "Known limits" of its README and
   approved for fixing by the user on 2026-12-10, "perbaiki empat celah"): (1) after a reconnect TradingView's snapshot
@@ -9167,7 +9167,7 @@ in its staleness check.
 - **Lesson:** a live source keeps its state where a restart can read it, numbers its changes, and treats a broadcast as a
   hint: the reader reloads from the stored state after every reconnect.
 
-### M649 — IDX Redis worker: memory grew about 1 MB per reconnect (2026-12-10; fixed in `565395dd`, on the branch; tested by its author only; numbered M641 in its branch commits, renumbered at the merge of `main` on 2026-12-11)
+### M656 — IDX Redis worker: memory grew about 1 MB per reconnect (2026-12-10; fixed in `565395dd`, on the branch; tested by its author only; numbered M641 in its branch commits, renumbered at the merge of `main` on 2026-12-11; numbered M649 until the merge of `main` `2b6c51a4` on 2026-12-11)
 
 - **Symptom:** in the IDX live run of 2026-12-10 (843 stocks and IHSG, 17 sockets) the worker went 57.7 → 83.9 MB over 28
   reconnects (about 1 MB each); the 1-hour crypto run rose about 1-2 MB per reconnect.
@@ -9189,7 +9189,7 @@ in its staleness check.
 - **Lesson:** a process that reconnects for days is measured with forced reconnects before it runs; a growth per
   reconnect is traced to what holds the closed objects (`gc.get_referrers`), not only watched.
 
-### M648 — IDX Redis pilot: index candles without volume were dropped without a message (2026-12-07; fixed in `96d03663`, before the code was used, not deployed; tested by its author only; numbered M640 in its branch commits, renumbered at the merge of `main` on 2026-12-11)
+### M655 — IDX Redis pilot: index candles without volume were dropped without a message (2026-12-07; fixed in `96d03663`, before the code was used, not deployed; tested by its author only; numbered M640 in its branch commits, renumbered at the merge of `main` on 2026-12-11; numbered M648 until the merge of `main` `2b6c51a4` on 2026-12-11)
 
 - **Symptom:** review of the user's package `idx_redis_pilot.zip` (EXEC-IDX-REDIS-PILOT): `candles_from_event` kept a bar
   only with six finite values and a volume of at least 0. A live read of TradingView on 2026-12-07 (BBCA and IHSG, 15m)
@@ -9206,7 +9206,7 @@ in its staleness check.
 - **Status:** FIXED in `96d03663` on the session branch, not deployed. Tested by its author only (21 tests, a live read
   without Redis).
 - **Number:** written as M616 in the commit messages of `96d03663` and `a73b5841`; renumbered M629 at the merge of `main`
-  (another session took M616 the same day). Renumbered M648 at the next merge of `main` (2026-12-10 evening: `main` had used M629-M639).
+  (another session took M616 the same day). Renumbered M655 at the next merge of `main` (2026-12-10 evening: `main` had used M629-M639).
 - **Lesson:** a reader of the universe takes per-type shape rules from `Security Type`, as the price crons do, and logs
   every bar it drops.
 

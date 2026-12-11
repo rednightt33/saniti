@@ -49,7 +49,7 @@ export async function serve(DATA, TICKER) {
      (terminal.tickers), and /bundle with broker and events locked, as the guest plan's are on the live site */
   const LOCK = { on:false };
   /* EXEC-IDX-REDIS-PILOT tahap 1 (1.5, live_check.mjs): LIVE.on answers the session as the beta's owner (`*`: the live
-     prices are a lab item, UD197) and serves a stand-in of edge-bff's live stream GET /api/v1/live/bars
+     prices are a lab item, UD206) and serves a stand-in of edge-bff's live stream GET /api/v1/live/bars
      (apps/edge-bff/app/live_prices.py): a snapshot of LIVE.bars of the asked timeframe and tickers from `since`, then what
      LIVE.push sends. LIVE.drop() ends every stream (the page connects again and takes a new snapshot); LIVE.worker false
      says the worker is not writing. Off, the stream answers 404 as the live site does. */

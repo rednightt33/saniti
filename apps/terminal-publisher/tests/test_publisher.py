@@ -81,7 +81,7 @@ class FakeConn:
         self.broker_rounds, self.calls = [], []
         # EXEC-SCREENER-STOCK-LISTS: Stock_List rows as STOCK_LISTS_SQL answers them (None: the tables are missing)
         self.stock_lists = list(STOCK_LISTS)
-        # ERRORS M653: open price_scale_break rows (ticker, ratio, old_through, first_seen); None: the table is missing
+        # ERRORS M660: open price_scale_break rows (ticker, ratio, old_through, first_seen); None: the table is missing
         self.scale_breaks = []
 
     def execute(self, sql, params=()):
@@ -3116,7 +3116,7 @@ def test_stage_c2_an_action_is_decided_once_its_window_is_complete_and_a_later_a
 
 
 def test_the_daily_report_lists_the_open_price_breaks_with_the_action_after_them(monkeypatch):
-    """ERRORS M653 (user 2026-12-11: "gabung saja dengan pesan telegram Basis harga lawan data broker"): the breaks
+    """ERRORS M660 (user 2026-12-11: "gabung saja dengan pesan telegram Basis harga lawan data broker"): the breaks
     idx-price-cron keeps open are sent in the same report, even on a day no action needs attention; without breaks the
     report is the one it was."""
     conn = basis_conn(pre_close=300.0, ratio_pre=1.0)

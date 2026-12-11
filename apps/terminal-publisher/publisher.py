@@ -294,7 +294,7 @@ BASIS_WINDOW_DAYS, BASIS_MIN_SESSIONS, BASIS_TOLERANCE, BASIS_PRICE_MIN = 21, 3,
 # an action this recent is measured again on every daily run (its sessions after the ex date are still arriving) and
 # reported while it needs attention (unresolved, or a close not reloaded; a pending one waits for its window)
 BASIS_RECENT_DAYS = 60
-# ERRORS M653 (user 2026-12-11: "60 bar, gabung saja dengan pesan telegram Basis harga lawan data broker"): the open price
+# ERRORS M660 (user 2026-12-11: "60 bar, gabung saja dengan pesan telegram Basis harga lawan data broker"): the open price
 # breaks idx-price-cron finds (its stored daily closes against TradingView's last 60 bars), listed in the same report
 SCALE_BREAK_SQL = ("SELECT ticker, ratio, old_through, first_seen FROM public.price_scale_break "
                    "WHERE timeframe = 'D' AND resolved_on IS NULL ORDER BY ticker")
@@ -3187,7 +3187,7 @@ class Publisher:
         return sorted(items, key=lambda x: (x['ex'], x['ticker']))
 
     def scale_breaks(self):
-        """ERRORS M653: the open price breaks idx-price-cron found (price_scale_break), oldest ticker first, each with the
+        """ERRORS M660: the open price breaks idx-price-cron found (price_scale_break), oldest ticker first, each with the
         price action dated after its old part when basis_cache knows one (its earliest), for the daily report. [] when the
         table cannot be read (a database before migration 20261211_100)."""
         try:
@@ -3702,7 +3702,7 @@ def notify_basis(run_day, items, breaks=()):
     listed = {'items': items, 'breaks': list(breaks)} if breaks else items
     digest = hashlib.sha256(json.dumps(listed, separators=(',', ':'), sort_keys=True).encode()).hexdigest()[:8]
     details = {'date': run_day, 'total': len(items), 'items': items[:BASIS_REPORT_MAX]}
-    if breaks:                       # ERRORS M653: the open price breaks (price_scale_break), in the same message
+    if breaks:                       # ERRORS M660: the open price breaks (price_scale_break), in the same message
         details.update(breaks=list(breaks)[:BASIS_REPORT_MAX], breaks_total=len(breaks))
     post_notify({'source_table': BASIS_SOURCE, 'execution_id': f'broker-basis-{run_day}-{digest}', 'details': details},
                 'basis_notify')

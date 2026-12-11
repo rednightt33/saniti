@@ -513,7 +513,7 @@ def process(state: State, received: list[tuple[Series, int, Values, str]], at_ms
         # A timescale_update lists TradingView's newest bars in sequence: each bar's predecessor is the bar before it in
         # the same message. Its first bar, and a du push, follow one rule: a bar held keeps its link; a new bar after
         # this socket's first snapshot follows the newest bar (TradingView sends every bar of a running socket, and it
-        # sends a new bar as a one-bar timescale_update as often as a du: ERRORS M655); otherwise it has none (after a
+        # sends a new bar as a one-bar timescale_update as often as a du: ERRORS M662); otherwise it has none (after a
         # gap or a restart bars may have come between).
         if event == "timescale_update" and key in snapshot:
             prev = snapshot[key]

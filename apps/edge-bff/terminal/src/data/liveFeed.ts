@@ -7,9 +7,9 @@
      ticker (handOff). Redis never writes to Postgres, and the page never mixes a live value into a stored candle.
    - A live bar is {tf, t, b, o, h, l, c, v, st, seq, p, e} (e: when the bar ends on the exchange's clock, Unix seconds): b its open (Unix seconds), st live or closed, seq growing with
      every change of the bar; the store keeps each bar's highest seq, so a late or repeated change never undoes a newer
-     one (ERRORS M650). p is the bar's link: the open of the bar before it in TradingView's sequence, null when the
+     one (ERRORS M657). p is the bar's link: the open of the bar before it in TradingView's sequence, null when the
      worker cannot prove it received both (a reconnect after a gap, a restart).
-   - The join (solution B, ERRORS M652; the user 2026-12-11: "Bangun solusi B"): the live bars after the newest stored
+   - The join (solution B, ERRORS M659; the user 2026-12-11: "Bangun solusi B"): the live bars after the newest stored
      candle are taken only when they are a chain from it (joinCheck): the first one's link is the newest stored candle or
      an older one, and each next one links to the one before. Otherwise the chart stays on the stored prices and the badge
      says why; a bar missed during a reconnect never makes a hole the chart hides.
@@ -65,7 +65,7 @@ export function liveKey(bar: Pick<LiveBar, 'tf' | 'b'>, offsetSeconds: number): 
     it (the feed missed bars) */
 export type JoinRefusal = 'behind' | 'gap';
 /** the live bars after the newest stored candle `storedLast` that join it, oldest first, and why the bars after them do
-    not (null: all join). UD208 (a), the user 2026-12-11: "UD208 b": a hole in the feed stops the live at the hole; the
+    not (null: all join). UD217 (a), the user 2026-12-11: "UD208 b": a hole in the feed stops the live at the hole; the
     bars before it stay drawn, also after a reload (handOff reads the same chain). `behind` and a first bar without a link
     join nothing: whether it follows the stored candles cannot be told. */
 export function joinPart(storedLast: string, live: readonly LiveBar[], keyOf: (b: LiveBar) => string): { joined: LiveBar[]; refusal: JoinRefusal | null } {

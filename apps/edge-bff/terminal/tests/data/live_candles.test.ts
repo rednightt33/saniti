@@ -28,7 +28,7 @@ describe('candle keys and the hand-off rule', () => {
     expect(rows[0]).toEqual({ d:'2026-12-10', o:4105, h:4115, l:4100, c:4110, v:1000 });
     expect(handOff([], live, b => liveKey(b, WIB)).map(r => r.d)).toEqual(['2026-12-09', '2026-12-10']);
   });
-  it('joins the live bars only when they are a chain from the newest stored candle (solution B, ERRORS M652)', () => {
+  it('joins the live bars only when they are a chain from the newest stored candle (solution B, ERRORS M659)', () => {
     const key = (b: LiveBar) => liveKey(b, WIB), stored = '2026-12-10T15:45';
     const b15 = (hhmm: string, p: string | null) =>
       bar('15m', 'BBRI', `2026-12-11T${hhmm}:00Z`, 4100, 1, { p:p === null ? null : open(p) });
@@ -43,7 +43,7 @@ describe('candle keys and the hand-off rule', () => {
     const gap = [...next, b15('02:45', null)];
     expect(joinCheck(stored, gap, key)).toBe('gap');
     expect(joinCheck(stored, [...next, b15('02:45', '2026-12-11T02:30:00Z')], key)).toBe('gap');
-    // UD208 (a): the bars before the hole stay, also on a reload (handOff); the bars after it are not drawn
+    // UD217 (a): the bars before the hole stay, also on a reload (handOff); the bars after it are not drawn
     expect(handOff([{ d:stored }], gap, key).map(r => r.d)).toEqual(['2026-12-11T09:00', '2026-12-11T09:15']);
     expect(joinPart(stored, gap, key).joined.map(b => key(b))).toEqual(['2026-12-11T09:00', '2026-12-11T09:15']);
     const later = [...next, b15('02:45', '2026-12-11T02:30:00Z'), b15('03:00', '2026-12-11T02:45:00Z')];

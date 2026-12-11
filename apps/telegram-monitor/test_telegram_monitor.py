@@ -885,7 +885,7 @@ class BrokerBasisReportTests(unittest.TestCase):
                     tm.parse_broker_basis(execution_id, details)
 
     def test_the_price_breaks_are_listed_in_the_same_message(self):
-        # ERRORS M653 (user 2026-12-11: "gabung saja dengan pesan telegram Basis harga lawan data broker")
+        # ERRORS M660 (user 2026-12-11: "gabung saja dengan pesan telegram Basis harga lawan data broker")
         import telegram_monitor as tm
         breaks = [{"ticker": "PSSI", "ratio": 1.033333, "through": "2026-11-05", "since": "2026-12-11",
                    "ex": "2026-11-06", "type": "BONUS_SHARE"},

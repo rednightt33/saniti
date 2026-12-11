@@ -165,7 +165,7 @@ class FetchOutcome:
     latest_date: date | None
     error: str | None
     answered: bool = False   # TradingView answered without a bar on the target date (P2: no trade, not a failure)
-    closes: tuple = ()       # (date, close) of every bar TradingView answered, for the scale check (ERRORS M653)
+    closes: tuple = ()       # (date, close) of every bar TradingView answered, for the scale check (ERRORS M660)
 
 
 @dataclass(frozen=True)
@@ -298,7 +298,7 @@ def candle_for_target(rows: list[dict], target_date: date) -> dict | None:
     return validate_price_row(matching[-1])
 
 
-# ERRORS M653 (user 2026-12-11: "60 bar, gabung saja dengan pesan telegram Basis harga lawan data broker"): every daily
+# ERRORS M660 (user 2026-12-11: "60 bar, gabung saja dengan pesan telegram Basis harga lawan data broker"): every daily
 # request asks SCALE_CHECK_BARS bars. Only the target date's candle is written, as before; the other bars are compared
 # with the stored closes. A split, bonus share or rights issue that TradingView applies to its history, on the ex date or
 # sessions later, is then found on the day it does, whatever its size (ERRORS D22). It is still one request per ticker;
@@ -307,7 +307,7 @@ SCALE_CHECK_BARS = 60
 SCALE_CHECK_MAX_BARS = 4000       # an open break older than the window: bars asked to reach it again (TradingView ~5,000)
 SCALE_BREAK_MIN_OLD = 3           # bars at one ratio before a break is named (one odd bar is a revision, not a scale)
 SCALE_SAME = 1e-9                 # a ratio this close to 1 is the same close
-SCALE_SPREAD = 1e-6               # relative spread of one ratio (intraday_update.scale_check's tolerance before M653)
+SCALE_SPREAD = 1e-6               # relative spread of one ratio (intraday_update.scale_check's tolerance before M660)
 SCALE_BREAK_TABLE = "public.price_scale_break"
 
 
@@ -327,7 +327,7 @@ def scale_break(stored: dict, fetched: dict) -> ScaleVerdict:
     """Compare stored closes with the source's on the bars both have (keys in time order: dates or bar times).
     BREAK when at least SCALE_BREAK_MIN_OLD bars differ by one ratio (the median of the differing ratios), they are at
     least half the differing bars, and no bar before the newest of them equals the source. The bars after it may equal
-    the source (a window that holds the action, M653) or not exist (a window wholly before it, M652). REVISED: other
+    the source (a window that holds the action, M660) or not exist (a window wholly before it, M659). REVISED: other
     differences (a corrected bar). SAME: none."""
     keys = sorted(k for k in stored if k in fetched and _positive(fetched[k]) and _positive(stored[k]))
     ratios = {k: float(stored[k]) / float(fetched[k]) for k in keys}
@@ -387,7 +387,7 @@ def scale_break_changes(verdicts: dict, open_breaks: dict, first_fetched: dict, 
 
 def check_scale_breaks(connection: psycopg.Connection, outcomes: list[FetchOutcome], run_date: date,
                        write: bool = True) -> dict:
-    """ERRORS M653: the stored daily closes of every answered ticker (indexes have no split adjustment) against the bars
+    """ERRORS M660: the stored daily closes of every answered ticker (indexes have no split adjustment) against the bars
     TradingView sent; the open breaks are kept in price_scale_break, which terminal-publisher reports in the daily
     "Basis harga lawan data broker" Telegram. Never fails the price run: an error is reported in the result."""
     fetched = {o.symbol.ticker: dict(o.closes) for o in outcomes if o.closes and o.symbol.asset_type != "index"}
@@ -1418,7 +1418,7 @@ def main() -> int:
             raise
 
         if scale_checked:
-            # ERRORS M653: after the prices are committed, while the publisher's write lock is still held
+            # ERRORS M660: after the prices are committed, while the publisher's write lock is still held
             print(json.dumps({"event": "scale_check", **check_scale_breaks(connection, outcomes, target_date)},
                              default=str), flush=True)
 

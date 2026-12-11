@@ -29,7 +29,7 @@ Railway evaluates cron schedules in UTC.
 - `python recovery_window.py` (manual) re-queries the full universe for every session of the
   window; `--plan-only` prints the plan and the audit without running or reporting anything.
 
-## Price break check (ERRORS M653)
+## Price break check (ERRORS M660)
 
 User 2026-12-11: "60 bar, gabung saja dengan pesan telegram Basis harga lawan data broker".
 - Each daily or manual run asks TradingView for the last 60 bars of every ticker (`--request-bars`, default

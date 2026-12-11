@@ -11,7 +11,7 @@
      - a weekly chart's newest candle is its week of stored and live sessions, and a change rebuilds it in place;
      - the countdown to the newest candle's close (the bar's end plus the feed's delay) stands under its price on the
        axis as one box, counts down each second without drawing a candle again, and is gone for a closed bar;
-     - solution B (ERRORS M652): every bar carries its link p (the open of the bar before it, as the worker writes it);
+     - solution B (ERRORS M659): every bar carries its link p (the open of the bar before it, as the worker writes it);
        a 15M bar that follows a bar the page never got is not drawn, no build follows, and the badge says why.
    Fails (exit 1) on any of those, or a page error.
    Usage (build the Terminal first: cd apps/edge-bff/terminal && npm run build):
@@ -320,7 +320,7 @@ if (ixCut.BBRI?.length) {
   check('15M: the new candle grows from its open and ends on its real values (C14)', grown && g2.glide.started >= 1
     && same(g2.end.open, nb.o) && same(g2.end.high, nb.h) && same(g2.end.low, nb.l) && same(g2.end.close, nb.c), g2);
   // solution B: the bar after nb never comes; the one after that links to it. Not drawn, no build, the badge says why;
-  // nb, before the hole, stays (UD208 a)
+  // nb, before the hole, stays (UD217 a)
   const skip = { ...M15('BBRI', [nb.b + 1800, nb.c, nb.c + 5, nb.c - 5, nb.c, 1000], 'live'), p:nb.b + 900 };
   LIVE.push([skip]);
   const STOPPED = /Live stopped at \w{3} \d\d \w{3} \d\d:\d\d · live feed missed bars; back after the next price update/;
@@ -329,16 +329,16 @@ if (ixCut.BBRI?.length) {
   await p.waitForTimeout(3000);
   const s3 = await probe(p);
   R.m15Gap = { off, n:[s2.n, s3.n], last:s3.candles.at(-1), badge:await p.evaluate(noteText) };
-  check('15M: a bar after a missed one is not drawn, no build, the bars before the hole stay, and the badge says why (solution B, UD208 a)',
+  check('15M: a bar after a missed one is not drawn, no build, the bars before the hole stay, and the badge says why (solution B, UD217 a)',
     off && s3.n === s2.n && s3.candles.at(-1).time === key([nb.b]), R.m15Gap);
   await p.screenshot({ path:join(SP, 'live_15m_gap.png') });
-  // UD208 a: a reload keeps the bars before the hole (the snapshot holds nb and the bar after the hole)
+  // UD217 a: a reload keeps the bars before the hole (the snapshot holds nb and the bar after the hole)
   await p.reload();
   await p.waitForFunction(() => window.__terminalLive && window.__flowAll, null, { timeout:60000 });
   const back = await until(p, `${STOPPED}.test((${noteText})())`, null, 10000);
   const s4 = await probe(p);
   R.m15GapReload = { back, n:[s2.n, s4.n], last:s4.candles.at(-1), badge:await p.evaluate(noteText) };
-  check('15M: after a reload the bars before the hole are drawn again and the one after it is not (UD208 a)',
+  check('15M: after a reload the bars before the hole are drawn again and the one after it is not (UD217 a)',
     back && s4.n === s2.n && s4.candles.at(-1).time === key([nb.b]), R.m15GapReload);
   await ctx.close();
 }

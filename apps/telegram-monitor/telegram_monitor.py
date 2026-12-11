@@ -758,7 +758,7 @@ class BrokerBasisReport:
     date: str
     total: int
     items: tuple[tuple[str, str, str, str, str | None], ...]   # ticker, ex date, type, status, price
-    # ERRORS M653: the open price breaks (price_scale_break): ticker, ratio, old through, first seen, ex date, type
+    # ERRORS M660: the open price breaks (price_scale_break): ticker, ratio, old through, first seen, ex date, type
     breaks: tuple[tuple[str, float, str, str, str | None, str | None], ...] = ()
     breaks_total: int = 0
 
@@ -771,7 +771,7 @@ def parse_broker_basis(execution_id: str, details: object) -> BrokerBasisReport:
         raise ValueError("invalid broker basis report")
     day, total, items = details["date"], details["total"], details["items"]
     breaks = parse_price_breaks(details) if "breaks" in details else ((), 0)
-    least = 0 if breaks[1] else 1                     # a report of price breaks only lists no action (ERRORS M653)
+    least = 0 if breaks[1] else 1                     # a report of price breaks only lists no action (ERRORS M660)
     if day != match.group(1) or isinstance(total, bool) or not isinstance(total, int) or not least <= total <= 100_000:
         raise ValueError("invalid broker basis report")
     if not isinstance(items, list) or not min(total, 1) <= len(items) <= min(total, BASIS_MAX_ITEMS):
@@ -806,7 +806,7 @@ def _iso_day(value: object) -> bool:
 
 
 def parse_price_breaks(details: dict) -> tuple[tuple, int]:
-    """ERRORS M653: the report's open price breaks, checked field by field: ticker, ratio (a number > 0 and != 1), the
+    """ERRORS M660: the report's open price breaks, checked field by field: ticker, ratio (a number > 0 and != 1), the
     newest date on the old scale, the date first seen, and the action after them (ex date and type, both or neither)."""
     breaks, count = details["breaks"], details["breaks_total"]
     if isinstance(count, bool) or not isinstance(count, int) or not 1 <= count <= 100_000:
@@ -862,7 +862,7 @@ def build_broker_basis_message(report: BrokerBasisReport) -> str:
         lines.append(f"• {ticker} {BASIS_TYPES[typ]}, ex {when(ex)}: {'; '.join(why)}")
     if report.total > len(report.items):
         lines.append(f"… dan {report.total - len(report.items)} lainnya (log terminal-publisher, event broker_basis).")
-    if report.breaks:                                      # ERRORS M653: idx-price-cron's check against TradingView
+    if report.breaks:                                      # ERRORS M660: idx-price-cron's check against TradingView
         lines.append("Patahan harga: riwayat harga harian tersimpan beda skala dengan TradingView (perlu tarik ulang):")
         ratio = lambda r: f"{r:.4f}".rstrip("0").rstrip(".").replace(".", ",")
         for ticker, r, through, since, ex, typ in report.breaks:

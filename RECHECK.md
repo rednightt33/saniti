@@ -69,8 +69,8 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Fitur: harga live IDX (EXEC-IDX-REDIS-PILOT) | `feature/edge-live-stream` | edge-bff live price stream GET /api/v1/live/bars (lab on the beta) | `00024232` | branch |
 | Fitur: harga live IDX (EXEC-IDX-REDIS-PILOT) | `feature/terminal-live-candles` | Terminal: live candles from Redis (last candle, volume, price indicators, Statistics, compare lines; lab on the beta) | `d6a6d6b4` | branch |
 | Fitur: harga live IDX (EXEC-IDX-REDIS-PILOT) | `feature/idx-redis-daily-check` | IDX Redis daily check: the session's closed Redis bars against the database, differences to Telegram | `7adda574` | branch |
-| Fitur: harga live IDX (EXEC-IDX-REDIS-PILOT) | `feature/terminal-live-glide` | Terminal: the newest live candle glides to its new values in 250 ms (UD210, CHART_INTERACTIONS.md C14) | `9b751e96066d16063907550e305c4a7b6ffc3115` | branch |
-| Fitur: harga live IDX (EXEC-IDX-REDIS-PILOT) | `feature/terminal-live-countdown` | Terminal: the countdown to the newest live candle's close under its price on the axis (UD211, CHART_INTERACTIONS.md C15) | `e7bb0f3cdfc5fd6f115791e2cd33ec849d69fc19` | branch |
+| Fitur: harga live IDX (EXEC-IDX-REDIS-PILOT) | `feature/terminal-live-glide` | Terminal: the newest live candle glides to its new values in 250 ms (UD219, CHART_INTERACTIONS.md C14) | `9b751e96066d16063907550e305c4a7b6ffc3115` | branch |
+| Fitur: harga live IDX (EXEC-IDX-REDIS-PILOT) | `feature/terminal-live-countdown` | Terminal: the countdown to the newest live candle's close under its price on the axis (UD220, CHART_INTERACTIONS.md C15) | `e7bb0f3cdfc5fd6f115791e2cd33ec849d69fc19` | branch |
 
 ## Menunggu uji ulang: 456 item
 
@@ -1014,12 +1014,12 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M649` | IDX Redis worker: memory grew about 1 MB per reconnect | `565395dd` | branch | M649 | 0 |
-| `errors/M650` | IDX Redis pilot: closed state lost after a reconnect, changes without order, a silent pub/sub loss | `565395dd`, `00024232` | branch | M650 | 0 |
-| `errors/M651` | IDX Redis pilot: a 429 without Retry-After, and a guide pointer moved by the new route (CI red on 8a870fdf) | `02d3f87d` | branch | M651 | 0 |
-| `errors/M653` | A split, bonus or rights adjustment TradingView makes late leaves two scales in the stored history without a warning (PSSI, BMAS) | `1a5f98b7` | branch | M653 | 0 |
-| `errors/M652` | The Terminal's live candles join a stored history that is behind, so the missing sessions vanish from the chart (PPGL) | `9e4edac4`, `e603a06c` | branch | M652 | 0 |
-| `errors/M655` | A new bar that TradingView sends as a one-bar snapshot gets no link, so solution B would refuse almost every new intraday bar | `9bfddace` | branch | M655 | 0 |
+| `errors/M656` | IDX Redis worker: memory grew about 1 MB per reconnect | `565395dd` | branch | M656 | 0 |
+| `errors/M657` | IDX Redis pilot: closed state lost after a reconnect, changes without order, a silent pub/sub loss | `565395dd`, `00024232` | branch | M657 | 0 |
+| `errors/M658` | IDX Redis pilot: a 429 without Retry-After, and a guide pointer moved by the new route (CI red on 8a870fdf) | `02d3f87d` | branch | M658 | 0 |
+| `errors/M660` | A split, bonus or rights adjustment TradingView makes late leaves two scales in the stored history without a warning (PSSI, BMAS) | `1a5f98b7` | branch | M660 | 0 |
+| `errors/M659` | The Terminal's live candles join a stored history that is behind, so the missing sessions vanish from the chart (PPGL) | `9e4edac4`, `e603a06c` | branch | M659 | 0 |
+| `errors/M662` | A new bar that TradingView sends as a one-bar snapshot gets no link, so solution B would refuse almost every new intraday bar | `9bfddace` | branch | M662 | 0 |
 
 ## Hitungan per status
 

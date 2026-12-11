@@ -68,7 +68,7 @@ Writing rules:
 - At start, and after a scope change, the newest 32 bars of every series are read back from Redis (their links too): a
   restart neither reopens a closed bar nor writes what Redis already holds.
 
-Links (solution B, ERRORS M652; the user 2026-12-11: "Bangun solusi B"):
+Links (solution B, ERRORS M659; the user 2026-12-11: "Bangun solusi B"):
 - A bar's link `prev_s` is the open of the bar before it in TradingView's sequence, written only when the worker received
   both: a reader proves that the bars after a point are all there by following the links back to it, also when Redis has
   already dropped the older bars (the two-day TTL over a weekend). The Terminal joins its live bars to the stored history

@@ -1,4 +1,4 @@
--- EXEC-IDX-REDIS-PILOT, ERRORS M653 (user 2026-12-11: "60 bar, gabung saja dengan pesan telegram Basis harga lawan
+-- EXEC-IDX-REDIS-PILOT, ERRORS M660 (user 2026-12-11: "60 bar, gabung saja dengan pesan telegram Basis harga lawan
 -- data broker"). The price breaks idx-price-cron finds: per ticker its stored daily closes against the 60 bars
 -- TradingView answers each day (price_update.check_scale_breaks). A split, bonus share or rights issue that TradingView
 -- applies to its history leaves the stored bars before it on another scale (ERRORS D22); the check names the ratio and
@@ -28,7 +28,7 @@ CREATE TABLE IF NOT EXISTS public.price_scale_break (
 CREATE UNIQUE INDEX IF NOT EXISTS price_scale_break_open ON public.price_scale_break (ticker, timeframe)
     WHERE resolved_on IS NULL;
 COMMENT ON TABLE public.price_scale_break IS
- 'Price breaks found by idx-price-cron (ERRORS M653): stored daily closes on another scale than TradingView''s (stored = TradingView x ratio) up to old_through. Open while resolved_on is NULL; reported by terminal-publisher in the daily broker basis Telegram.';
+ 'Price breaks found by idx-price-cron (ERRORS M660): stored daily closes on another scale than TradingView''s (stored = TradingView x ratio) up to old_through. Open while resolved_on is NULL; reported by terminal-publisher in the daily broker basis Telegram.';
 
 DO $grant$ BEGIN
     IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'terminal_market_reader') THEN

@@ -477,7 +477,7 @@ class NoTradeTests(unittest.TestCase):
 
 
 class ScaleBreakTests(unittest.TestCase):
-    """ERRORS M653: the daily request's older bars against the stored closes."""
+    """ERRORS M660: the daily request's older bars against the stored closes."""
 
     def days(self, n, start=1):
         return [date(2026, 10, 1) + timedelta(days=i) for i in range(start - 1, start - 1 + n)]

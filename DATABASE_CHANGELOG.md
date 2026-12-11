@@ -3,8 +3,8 @@
 ## 2026-12-11 — Re-pull after a corporate action: PPGL, PSSI, BMAS, RDTX (daily and intraday prices, Feature 01/04), dev
 
 User go 2026-12-11: "PSSI, BMAS dan PPGL di tarik ulang sesuai prosedur apabila harga break. --> execute setelah ini"
-(UD201), "UD205 OK" (RDTX), "UD204: bar 5m/15m di luar jangkauan TradingView --> kali faktor. Catat"; the plan with its
-window (17:30-19:00 WIB) answered "Ok". Procedure: `UPDATE_TABLE.md` C2. ERRORS D22, M653. Jobs on orc-test-runner
+(UD210), "UD205 OK" (RDTX), "UD204: bar 5m/15m di luar jangkauan TradingView --> kali faktor. Catat"; the plan with its
+window (17:30-19:00 WIB) answered "Ok". Procedure: `UPDATE_TABLE.md` C2. ERRORS D22, M660. Jobs on orc-test-runner
 (`RAILWAY_CHANGELOG.md` 2026-12-11), each after a dry run.
 
 - **Daily prices** (`Price_Stock_Indonesia_IDX`; source TradingView, `verification/price_gap_0917/jobs/price_job.py`
@@ -41,7 +41,7 @@ window (17:30-19:00 WIB) answered "Ok". Procedure: `UPDATE_TABLE.md` C2. ERRORS 
   - the multiplied bars: the last 5m/15m bar of each of their 495 sessions closes exactly at that day's daily close
     (8 series, ratio 1.000000 on all).
 - **Publication:** the scheduled terminal-publisher run republishes the changed price years and the intraday series
-  (`intraday_publish_change`); the Market Overview is republished by hand (UD212, `RAILWAY_CHANGELOG.md`).
+  (`intraday_publish_change`); the Market Overview is republished by hand (UD221, `RAILWAY_CHANGELOG.md`).
 - Evidence stays outside Git (real market data): the job logs of the runner deployments named in
   `RAILWAY_CHANGELOG.md`.
 

@@ -183,7 +183,7 @@ def test_a_hash_and_a_message_become_the_same_bar_and_a_broken_one_none():
     for broken in ({'tf': '2h'}, {**message('15m', 'BBCA', 1, 10, 1), 'b': '1'}, {**message('15m', 'BBCA', 1, 10, 1), 'seq': True},
                    {**message('15m', 'BBCA', 1, 10, 1), 'c': None}, ['not', 'a', 'bar']):
         assert live_prices.bar_of_message(broken) is None, broken
-    # the link (solution B, ERRORS M652): the open of the bar before, the same from a hash and a message; None when unknown
+    # the link (solution B, ERRORS M659): the open of the bar before, the same from a hash and a message; None when unknown
     linked = live_prices.bar_of_hash('15m', 'BBCA', 1796868900, {**fields, 'prev_s': '1796868000'})
     assert linked['p'] == 1796868000 and linked == live_prices.bar_of_message(
         {**message('15m', 'BBCA', 1796868900, 6025, 17), 'o': 6000, 'h': 6050, 'l': 5975, 'v': 93600300, 'st': 'closed',

@@ -110,7 +110,7 @@ export function badgeText(s: LiveState, ticker: string, refusal: JoinRefusal | n
   const when = at != null ? wibTime(at) : '';
   if (s.status === 'live' && refusal) return refusal === 'behind'           // solution B: the live bars do not join (joinPart)
     ? `Live off · stored prices end ${storedDay(storedLast)}; back after the next price update`
-    : joinedLast                                                             // UD208 (a): drawn up to the hole
+    : joinedLast                                                             // UD217 (a): drawn up to the hole
       ? `Live stopped at ${storedDay(joinedLast)} · live feed missed bars; back after the next price update`
       : 'Live off · live feed missed bars; back after the next price update';
   if (s.status === 'live') {

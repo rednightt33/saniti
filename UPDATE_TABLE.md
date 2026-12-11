@@ -370,7 +370,7 @@ dengan faktor yang diukur publisher per aksi (blok `basis` berkas events, ERRORS
   sendiri. Badge "Price anomaly" (gerak sehari lebih dari 35 % tanpa aksi tercatat, misalnya WGSH 2026-03-31) tidak
   hilang dengan tarik ulang bila TradingView menyimpan bar yang sama (UD45: badge tetap, data apa adanya). Tidak ada
   saham yang disembunyikan: kedua chip penyembunyi mati kecuali user menyalakannya.
-- Pesan Telegram yang sama juga memuat bagian "Patahan harga" (ERRORS M653, user 2026-12-11: "60 bar, gabung saja
+- Pesan Telegram yang sama juga memuat bagian "Patahan harga" (ERRORS M660, user 2026-12-11: "60 bar, gabung saja
   dengan pesan telegram Basis harga lawan data broker"). Setiap hari `idx-price-cron` mencocokkan 60 bar terakhir
   TradingView dengan harga tersimpan semua saham. Saham yang harga lamanya beda skala dengan TradingView dicatat di
   `public.price_scale_break` dengan rasio dan tanggal terakhir skala lama, lalu muncul di pesan ini sampai ditarik
@@ -400,10 +400,10 @@ yang sedang jalan di cron (`origin/main`), bukan dari branch kerja.
 2. **Bar intraday** (5m, 15m, 1h, 4h; `verification/price_gap_0917/jobs/intraday_job.py`, params `{"tickers": [kode],
    "timeframes": ["5m","15m","1h","4h"], "dry_run": ..., "features": true}`; extras `price_update.py`,
    `intraday_update.py`, `intraday_features.py`, folder `features/feature04` dan sebuah `requirements.txt` berisi paket
-   image intraday). Hanya untuk saham yang harga hariannya patah (UD201, user 2026-12-11); loader intraday sendiri
+   image intraday). Hanya untuk saham yang harga hariannya patah (UD210, user 2026-12-11); loader intraday sendiri
    melewati saham seperti itu (`SCALE_CHANGED`), jadi tanpa job ini bar barunya tidak pernah masuk.
    - Bar yang masih diberikan TradingView ditulis apa adanya. Bar 5m/15m yang sudah di luar jangkauan TradingView
-     dikali faktor: harga × faktor, volume ÷ faktor (UD204, user 2026-12-11). Faktor diukur dari bar lama deret itu
+     dikali faktor: harga × faktor, volume ÷ faktor (UD213, user 2026-12-11). Faktor diukur dari bar lama deret itu
      sendiri, dan semua bar lama harus cocok dengan faktor itu (open, high, low, close, volume) sebelum ada yang dikali.
    - Deret yang polanya tidak jelas tidak ditulis; `series_check` menyebut alasannya (`verdict`). Yang ditulis hanya
      `rescale` atau `same`.

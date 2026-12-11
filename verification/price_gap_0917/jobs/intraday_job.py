@@ -1,8 +1,8 @@
 """UPDATE_TABLE.md part C, the intraday bars (runs on orc-test-runner through scripts/onboarding/run_job.sh).
 
 After a split, bonus share or rights issue TradingView rewrites a stock's history; the stored intraday bars of before the
-action stay on the old scale (ERRORS D22, M653). The user's decisions of 2026-12-11: the intraday bars are pulled again
-only for a stock whose daily history broke (UD201), and the 5m and 15m bars older than TradingView still gives are
+action stay on the old scale (ERRORS D22, M660). The user's decisions of 2026-12-11: the intraday bars are pulled again
+only for a stock whose daily history broke (UD210), and the 5m and 15m bars older than TradingView still gives are
 multiplied by the factor ("UD204: bar 5m/15m di luar jangkauan TradingView --> kali faktor").
 
 Per stock and timeframe, one transaction:

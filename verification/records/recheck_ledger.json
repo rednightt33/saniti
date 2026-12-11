@@ -21348,9 +21348,9 @@
    "area": "Fitur: worker candle 15m IDX ke Redis (EXEC-IDX-REDIS-PILOT)",
    "finding_id": "IDX-REDIS-PILOT",
    "title": "IDX 15m Redis pilot worker: universe from IDX_Stock_Universe by Ticker, per-type rules from Security Type, index bars without volume kept; closed-bar marking, 5-day retention and --compare (choices A and X, 2026-12-10)",
-   "finding": "Check that the worker reads every usable row of IDX_Stock_Universe (unusable TradingView symbols skipped and counted, never fatal), that IDX_PILOT_TICKERS takes Ticker names (IHSG maps to IDX:COMPOSITE), that index bars without volume reach Redis with volume null and stock bars without volume are dropped and logged, that keys are idx:ohlcv:15m:{Ticker}:{bar_open_s} with the TTL, and that a socket or Redis failure reconnects with backoff and re-requests the last two candles (ERRORS M648). Also (choices A and X, 2026-12-10): a bar is marked closed when a later bar arrives (next_bar) or when the clock passes its close plus the feed delay plus 120 s (clock), never by clock when the delay is unknown; a restart never turns a closed bar back to live; a value sent after close stamps revised_after_close_ms; keys live 2 days (REDIS_CANDLE_TTL_S default 172800, the user 2026-12-10); --compare reports missing, not closed and differing bars against price_stock_idx_intraday 15m. A bar closed again after a reconnect keeps the closed_at_ms and closed_by of its first close.",
+   "finding": "Check that the worker reads every usable row of IDX_Stock_Universe (unusable TradingView symbols skipped and counted, never fatal), that IDX_PILOT_TICKERS takes Ticker names (IHSG maps to IDX:COMPOSITE), that index bars without volume reach Redis with volume null and stock bars without volume are dropped and logged, that keys are idx:ohlcv:15m:{Ticker}:{bar_open_s} with the TTL, and that a socket or Redis failure reconnects with backoff and re-requests the last two candles (ERRORS M655). Also (choices A and X, 2026-12-10): a bar is marked closed when a later bar arrives (next_bar) or when the clock passes its close plus the feed delay plus 120 s (clock), never by clock when the delay is unknown; a restart never turns a closed bar back to live; a value sent after close stamps revised_after_close_ms; keys live 2 days (REDIS_CANDLE_TTL_S default 172800, the user 2026-12-10); --compare reports missing, not closed and differing bars against price_stock_idx_intraday 15m. A bar closed again after a reconnect keeps the closed_at_ms and closed_by of its first close.",
    "errors": [
-    "M648"
+    "M655"
    ],
    "fix_commits": [
     "96d03663",
@@ -21370,15 +21370,15 @@
    "tested_out_by": "none",
    "execution": "EXEC-IDX-REDIS-PILOT",
    "runs_on": "branch",
-   "key": "errors/M649",
+   "key": "errors/M656",
    "status": "waiting",
    "from": "fix",
    "area": "Fitur: harga live IDX (EXEC-IDX-REDIS-PILOT)",
-   "finding_id": "M649",
+   "finding_id": "M656",
    "title": "IDX Redis worker: memory grew about 1 MB per reconnect",
-   "finding": "ERRORS M649 symptom: in the IDX live run of 2026-12-10 the worker went 57.7 -> 83.9 MB over 28 reconnects (about 1 MB each); a trace held the closed sockets until a rare full garbage collection, and the process kept the memory.",
+   "finding": "ERRORS M656 symptom: in the IDX live run of 2026-12-10 the worker went 57.7 -> 83.9 MB over 28 reconnects (about 1 MB each); a trace held the closed sockets until a rare full garbage collection, and the process kept the memory.",
    "errors": [
-    "M649"
+    "M656"
    ],
    "fix_commits": [
     "565395dd"
@@ -21386,7 +21386,7 @@
    "fix_note": "apps/idx-redis-worker/idx_redis_worker.py release_memory, reaper (gc.collect + malloc_trim after sockets end)",
    "author_test": "trace 2026-12-10: 400 crypto pairs (1,200 series, 24 sockets), every socket cut every 70 s for 13 minutes: 240 cuts, connections 24-25, process 96.4 -> 99.2 MB, no bar dropped",
    "recheck_action": "Run the worker with many sockets and cut them repeatedly (or watch the market-hours run): open connections stay at the number of sockets and the process memory stays flat across reconnects; check the same mechanism in any other long-running WebSocket client of the project.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M649"
+   "evidence": "ERRORS_AND_SOLUTIONS.md M656"
   },
   {
    "run": "",
@@ -21395,15 +21395,15 @@
    "tested_out_by": "none",
    "execution": "EXEC-IDX-REDIS-PILOT",
    "runs_on": "branch",
-   "key": "errors/M650",
+   "key": "errors/M657",
    "status": "waiting",
    "from": "fix",
    "area": "Fitur: harga live IDX (EXEC-IDX-REDIS-PILOT)",
-   "finding_id": "M650",
+   "finding_id": "M657",
    "title": "IDX Redis pilot: closed state lost after a reconnect, changes without order, a silent pub/sub loss",
-   "finding": "ERRORS M650 symptom: after a reconnect TradingView's snapshot rewrote bars already closed and a restart started from nothing; a bar's changes carried no number; a reader of the updates loses what is sent while it is away and cannot know it.",
+   "finding": "ERRORS M657 symptom: after a reconnect TradingView's snapshot rewrote bars already closed and a restart started from nothing; a bar's changes carried no number; a reader of the updates loses what is sent while it is away and cannot know it.",
    "errors": [
-    "M650"
+    "M657"
    ],
    "fix_commits": [
     "565395dd",
@@ -21412,7 +21412,7 @@
    "fix_note": "worker: series kept across reconnects, restore from Redis at start, first close kept (hsetnx), seq per change, publish after the keys; edge-bff app/live_prices.py: a new PubSub after any error, generation, snapshot from the keys",
    "author_test": "apps/idx-redis-worker/test_idx_redis_worker.py (47); apps/edge-bff/tests/test_live_prices.py (11), with fakes of Redis",
    "recheck_action": "Restart the worker and drop its sockets: a closed bar stays closed with its first closed_at_ms; seq grows per change; drop edge-bff's Redis subscription while a bar changes: the page receives a new snapshot holding the change.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M650"
+   "evidence": "ERRORS_AND_SOLUTIONS.md M657"
   },
   {
    "run": "",
@@ -21513,15 +21513,15 @@
    "tested_out_by": "none",
    "execution": "EXEC-IDX-REDIS-PILOT",
    "runs_on": "branch",
-   "key": "errors/M651",
+   "key": "errors/M658",
    "status": "waiting",
    "from": "fix",
    "area": "Fitur: harga live IDX (EXEC-IDX-REDIS-PILOT)",
-   "finding_id": "M651",
+   "finding_id": "M658",
    "title": "IDX Redis pilot: a 429 without Retry-After, and a guide pointer moved by the new route (CI red on 8a870fdf)",
-   "finding": "ERRORS M651 symptom: CI of 8a870fdf failed tests/test_contract_requirements.py on live_prices.py:416 (the LIVE_STREAMS_LIMIT 429 without Retry-After and details.retry_after_s) and apps/screener-worker/tests/onboarding_pointers.test.ts on SCREENER_ONBOARDING.md:682 (main.py:944 no longer named screeners.routes).",
+   "finding": "ERRORS M658 symptom: CI of 8a870fdf failed tests/test_contract_requirements.py on live_prices.py:416 (the LIVE_STREAMS_LIMIT 429 without Retry-After and details.retry_after_s) and apps/screener-worker/tests/onboarding_pointers.test.ts on SCREENER_ONBOARDING.md:682 (main.py:944 no longer named screeners.routes).",
    "errors": [
-    "M651"
+    "M658"
    ],
    "fix_commits": [
     "02d3f87d"
@@ -21529,7 +21529,7 @@
    "fix_note": "apps/edge-bff/app/live_prices.py LIMIT_RETRY_SECONDS; apps/edge-bff/terminal/src/data/liveFeed.ts retryAfterMs; SCREENER_ONBOARDING.md:682",
    "author_test": "tests/test_live_prices.py, test_contract_requirements.py, test_error_contract.py (25, local Postgres); tests/data/live_candles.test.ts (21); onboarding_pointers.test.ts (2)",
    "recheck_action": "Open more live streams than the limit with one account: the 429 has Retry-After equal to details.retry_after_s and the page waits that long; look for any other 429 of edge-bff or terminal-api without it; CI green on the branch.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M651"
+   "evidence": "ERRORS_AND_SOLUTIONS.md M658"
   },
   {
    "run": "",
@@ -21538,23 +21538,23 @@
    "tested_out_by": "none",
    "execution": "EXEC-IDX-REDIS-PILOT",
    "runs_on": "branch",
-   "key": "errors/M653",
+   "key": "errors/M660",
    "status": "waiting",
    "from": "fix",
    "area": "Fitur: harga live IDX (EXEC-IDX-REDIS-PILOT)",
-   "finding_id": "M653",
+   "finding_id": "M660",
    "title": "A split, bonus or rights adjustment TradingView makes late leaves two scales in the stored history without a warning (PSSI, BMAS)",
-   "finding": "ERRORS M653 symptom: PSSI (bonus 30:1, ex 2026-11-06) and BMAS (rights, ex 2026-11-24) have their stored daily history before the ex date on the old scale (ratios 1.03333 and 1.02561 against TradingView) and their intraday history on two scales, and neither was ever named by an alert: the broker basis report skips actions under 10% (BASIS_PRICE_MIN), the intraday scale check passed a mixed window as REVISED, and the daily price job had no check.",
+   "finding": "ERRORS M660 symptom: PSSI (bonus 30:1, ex 2026-11-06) and BMAS (rights, ex 2026-11-24) have their stored daily history before the ex date on the old scale (ratios 1.03333 and 1.02561 against TradingView) and their intraday history on two scales, and neither was ever named by an alert: the broker basis report skips actions under 10% (BASIS_PRICE_MIN), the intraday scale check passed a mixed window as REVISED, and the daily price job had no check.",
    "errors": [
-    "M653"
+    "M660"
    ],
    "fix_commits": [
     "1a5f98b7"
    ],
-   "fix_note": "apps/idx-price-cron/price_update.py scale_break, check_scale_breaks, open_break_reach (60 bars per request); database/migrations/20261211_100_price_scale_break.sql (not applied); apps/terminal-publisher/publisher.py scale_breaks, notify_basis; apps/telegram-monitor/telegram_monitor.py parse_price_breaks; the intraday part waits for UD203",
+   "fix_note": "apps/idx-price-cron/price_update.py scale_break, check_scale_breaks, open_break_reach (60 bars per request); database/migrations/20261211_100_price_scale_break.sql (not applied); apps/terminal-publisher/publisher.py scale_breaks, notify_basis; apps/telegram-monitor/telegram_monitor.py parse_price_breaks; the intraday part waits for UD212",
    "author_test": "test_price_update.py ScaleBreakTests (4); test_publisher.py test_the_daily_report_lists_the_open_price_breaks_with_the_action_after_them; test_telegram_monitor.py test_the_price_breaks_are_listed_in_the_same_message; read-only replay on real data 2026-12-11: PSSI, BMAS, PPGL BREAK, VKTR, FORU, MGLV, BBCA SAME",
    "recheck_action": "Replay the check read-only over the universe against TradingView: every stock whose stored history differs from TradingView by one ratio before an action is named, with the right ratio and last old date, and a stock that equals TradingView is not; look for another loader that checks only its recent window (intraday, future macro or cross-asset loaders); the publisher and the monitor accept a report with and without breaks; CI green on the branch.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M653"
+   "evidence": "ERRORS_AND_SOLUTIONS.md M660"
   },
   {
    "run": "",
@@ -21563,24 +21563,24 @@
    "tested_out_by": "none",
    "execution": "EXEC-IDX-REDIS-PILOT",
    "runs_on": "branch",
-   "key": "errors/M652",
+   "key": "errors/M659",
    "status": "waiting",
    "from": "fix",
    "area": "Fitur: harga live IDX (EXEC-IDX-REDIS-PILOT)",
-   "finding_id": "M652",
+   "finding_id": "M659",
    "title": "The Terminal's live candles join a stored history that is behind, so the missing sessions vanish from the chart (PPGL)",
-   "finding": "ERRORS M652 symptom: PPGL's stored 15m bars end on 2026-09-04 (close 468) while Redis holds its 15m bars of 2026-12-09 and 12-10 at 107; the Terminal's hand-off (handOff) appended every live bar newer than the newest stored candle, so the 15m chart would draw 468 -> 107 between two neighbouring candles with 13 traded sessions missing. The same join serves IHSG and every compare series; a worker outage longer than its reconnect history (5m: 10 minutes) would leave a hole the same way.",
+   "finding": "ERRORS M659 symptom: PPGL's stored 15m bars end on 2026-09-04 (close 468) while Redis holds its 15m bars of 2026-12-09 and 12-10 at 107; the Terminal's hand-off (handOff) appended every live bar newer than the newest stored candle, so the 15m chart would draw 468 -> 107 between two neighbouring candles with 13 traded sessions missing. The same join serves IHSG and every compare series; a worker outage longer than its reconnect history (5m: 10 minutes) would leave a hole the same way.",
    "errors": [
-    "M652"
+    "M659"
    ],
    "fix_commits": [
     "9e4edac4",
     "e603a06c"
    ],
-   "fix_note": "apps/idx-redis-worker/idx_redis_worker.py (prev_s links: process, update, derive, restore, forget); apps/edge-bff/app/live_prices.py link; apps/edge-bff/terminal/src/data/liveFeed.ts joinCheck, handOff; src/data/liveCandles.ts badgeText, storedDay; src/app/liveBar.ts draw guard and badge; UD208 (a): liveFeed.ts joinPart (the chain up to a hole), handOff and draw take it, badgeText \"Live stopped at\"",
-   "author_test": "test_idx_redis_worker.py (5 new, 59 pass); edge-bff tests/test_live_prices.py (7 pass, 4 need Postgres); terminal tests/data/live_candles.test.ts (suite 1,340 pass); live_check.mjs PASS with a 15M gap scenario; look_check11.mjs PASS; UD208 (a): live_candles.test.ts 22 pass, live_check.mjs PASS with the bar before a hole kept, also after a reload",
+   "fix_note": "apps/idx-redis-worker/idx_redis_worker.py (prev_s links: process, update, derive, restore, forget); apps/edge-bff/app/live_prices.py link; apps/edge-bff/terminal/src/data/liveFeed.ts joinCheck, handOff; src/data/liveCandles.ts badgeText, storedDay; src/app/liveBar.ts draw guard and badge; UD217 (a): liveFeed.ts joinPart (the chain up to a hole), handOff and draw take it, badgeText \"Live stopped at\"",
+   "author_test": "test_idx_redis_worker.py (5 new, 59 pass); edge-bff tests/test_live_prices.py (7 pass, 4 need Postgres); terminal tests/data/live_candles.test.ts (suite 1,340 pass); live_check.mjs PASS with a 15M gap scenario; look_check11.mjs PASS; UD217 (a): live_candles.test.ts 22 pass, live_check.mjs PASS with the bar before a hole kept, also after a reload",
    "recheck_action": "Replay the check read-only over the universe against TradingView: every stock whose stored history differs from TradingView by one ratio before an action is named, with the right ratio and last old date, and a stock that equals TradingView is not; look for another loader that checks only its recent window (intraday, future macro or cross-asset loaders); the publisher and the monitor accept a report with and without breaks; CI green on the branch.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M653"
+   "evidence": "ERRORS_AND_SOLUTIONS.md M660"
   },
   {
    "run": "",
@@ -21589,15 +21589,15 @@
    "tested_out_by": "none",
    "execution": "EXEC-IDX-REDIS-PILOT",
    "runs_on": "branch",
-   "key": "errors/M655",
+   "key": "errors/M662",
    "status": "waiting",
    "from": "fix",
    "area": "Fitur: harga live IDX (EXEC-IDX-REDIS-PILOT)",
-   "finding_id": "M655",
+   "finding_id": "M662",
    "title": "A new bar that TradingView sends as a one-bar snapshot gets no link, so solution B would refuse almost every new intraday bar",
-   "finding": "ERRORS M655 symptom: in the worker's live recording of 2026-12-11 14:36-14:51 WIB, 1,324 of 1,341 new 5m bars carried no link (p null), also where the bar before them was held and closed in the same frame; in Redis 353 of the 14:40 WIB 5m bars had no link. A read-only probe showed TradingView sends a new bar of a running socket as a one-bar timescale_update, which the worker treated as a socket's first snapshot.",
+   "finding": "ERRORS M662 symptom: in the worker's live recording of 2026-12-11 14:36-14:51 WIB, 1,324 of 1,341 new 5m bars carried no link (p null), also where the bar before them was held and closed in the same frame; in Redis 353 of the 14:40 WIB 5m bars had no link. A read-only probe showed TradingView sends a new bar of a running socket as a one-bar timescale_update, which the worker treated as a socket's first snapshot.",
    "errors": [
-    "M655"
+    "M662"
    ],
    "fix_commits": [
     "9bfddace"
@@ -21605,7 +21605,7 @@
    "fix_note": "apps/idx-redis-worker/idx_redis_worker.py process: one link rule for the first bar of a timescale_update and a du",
    "author_test": "test_idx_redis_worker.py test_a_new_bar_sent_as_a_one_bar_snapshot_links_to_the_bar_before_it (60 pass); the local market-test worker restarted on the fix at 14:57 WIB: its 5m bars of 14:45 (458) and 14:50 WIB (359) all carry a link (before: 14:40 WIB 171 with, 306 without)",
    "recheck_action": "Replay the check read-only over the universe against TradingView: every stock whose stored history differs from TradingView by one ratio before an action is named, with the right ratio and last old date, and a stock that equals TradingView is not; look for another loader that checks only its recent window (intraday, future macro or cross-asset loaders); the publisher and the monitor accept a report with and without breaks; CI green on the branch.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M653"
+   "evidence": "ERRORS_AND_SOLUTIONS.md M660"
   },
   {
    "run": "",
@@ -21621,14 +21621,14 @@
    "errors": [],
    "recheck_action": "",
    "finding_id": "TERMINAL-LIVE-GLIDE",
-   "title": "Terminal: the newest live candle glides to its new values in 250 ms (UD210, CHART_INTERACTIONS.md C14)",
+   "title": "Terminal: the newest live candle glides to its new values in 250 ms (UD219, CHART_INTERACTIONS.md C14)",
    "finding": "Check the movement of the Terminal's live candle (the user 2026-12-11: 'Opsi 2 ya'): on a live change the newest candle, its volume bar and the main line reach the new values in 250 ms, slowing at the end, with no jump, no bounce past the value and no flash; every drawn value on the way lies between the old and the new one and a wick never ends inside its body; the axis label, the legend, the indicators and Statistics show the real price at once, on every frame (also when the gliding value passes a round price); a change that arrives during a glide continues from where the drawing is; a new candle grows from its open after the in-place rebuild; an earlier candle, a hidden tab, prefers-reduced-motion and Return mode with one candle are drawn at once; a frame of the glide takes at most 8 ms and the budgets of PAGE_PERFORMANCE.md still hold (in place <= 100 ms, rebuild <= 250 ms); leaving the page or changing the ticker or timeframe mid-glide leaves no frame running and no wrong value on the next chart; D, W, M and the intraday timeframes, light and dark.",
    "fix_commits": [
     "9b751e96066d16063907550e305c4a7b6ffc3115"
    ],
    "fix_note": "apps/edge-bff/terminal/src/data/liveMotion.ts (new), src/app/liveBar.ts (setCandle, paint, step, the growing candle), src/app/chart.ts (the axis formatter reads ctx.liveReal), src/app/context.ts",
    "author_test": "tests/data/live_motion.test.ts (5); Terminal suite 1,345 pass; tsc clean; verification/terminal_api/terminal_look/live_check.mjs on real BBRI/IHSG rows (scratchpad, not in Git) PASS: daily glide 16 frames, 250 ms, slowest frame 0.8-1.9 ms, 0 values outside, axis label real; reduced motion 0 glides; 15M new candle grows from its open; look_check11.mjs PASS",
-   "evidence": "EXEC.md EXEC-IDX-REDIS-PILOT 1.5 (UD210); CHART_INTERACTIONS.md C14"
+   "evidence": "EXEC.md EXEC-IDX-REDIS-PILOT 1.5 (UD219); CHART_INTERACTIONS.md C14"
   },
   {
    "run": "",
@@ -21644,14 +21644,14 @@
    "errors": [],
    "recheck_action": "",
    "finding_id": "TERMINAL-LIVE-COUNTDOWN",
-   "title": "Terminal: the countdown to the newest live candle's close under its price on the axis (UD211, CHART_INTERACTIONS.md C15)",
+   "title": "Terminal: the countdown to the newest live candle's close under its price on the axis (UD220, CHART_INTERACTIONS.md C15)",
    "finding": "Check the countdown (the user 2026-12-11: 'detik to candle close'): the worker writes end_s on every bar (its open plus its length, at most the session's end of TradingView's trading hours; null for a daily bar without hours), also on a close event and on derived 1h and 4h bars, and a restart or a reconnect keeps it; the gateway passes it as e from a hash and from a message and gives null for any other shape; the Terminal shows the time to end_s plus the feed's delay under the price on the axis, in one box with the price label and in its colour, MM:SS below an hour and HH:MM:SS from an hour on, one step a second, following the label while the price glides, in candle, line and Return mode; none for a closed candle, a bar without an end or with an unknown delay, a weekly or monthly chart, and after the moment has passed (the lunch break, the day's last bar until its close arrives); it draws no candle again, costs at most 8 ms a second and leaves no timer or paint after a build in place or a change of ticker or timeframe; the label near the pane's top or bottom and beside indicator labels; a device clock that is off shifts the countdown (known: the page has no server clock).",
    "fix_commits": [
     "e7bb0f3cdfc5fd6f115791e2cd33ec849d69fc19"
    ],
    "fix_note": "apps/idx-redis-worker/idx_redis_worker.py (known_end, Change.end, end_s, e), apps/edge-bff/app/live_prices.py (e), apps/edge-bff/terminal/src/data/liveFeed.ts (LiveBar.e), src/data/liveMotion.ts (closesIn, countdownText), src/app/liveBar.ts (CloseLabel, countdown)",
    "author_test": "apps/idx-redis-worker/test_idx_redis_worker.py (61), apps/edge-bff/tests/test_live_prices.py (7 pass, 4 skipped), Terminal suite 1,346 pass, tsc clean; verification/terminal_api/terminal_look/live_check.mjs on real BBRI/IHSG rows (scratchpad, not in Git) PASS: text 53:32 from 3,215 s, one box of 38 px read from the pixels, 0.3 ms a second, no candle drawn again, none for a closed bar; look_check11.mjs PASS. Not run on the live TradingView feed yet.",
-   "evidence": "EXEC.md EXEC-IDX-REDIS-PILOT 1.5 (UD211); CHART_INTERACTIONS.md C15"
+   "evidence": "EXEC.md EXEC-IDX-REDIS-PILOT 1.5 (UD220); CHART_INTERACTIONS.md C15"
   }
  ]
 }

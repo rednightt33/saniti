@@ -463,7 +463,7 @@ def test_restore_reads_the_newest_bars_back():
 
 
 def test_each_bar_carries_the_open_of_the_bar_before_it():
-    """Solution B (ERRORS M652): a bar's link (prev_s, message field p) lets a reader prove no bar is missing."""
+    """Solution B (ERRORS M659): a bar's link (prev_s, message field p) lets a reader prove no bar is missing."""
     state = planned()
     snap = feed(state, "5m", "BBCA", [bar(at(9), 1, 1, 1, 1, 1), bar(at(9, 5), 1, 1, 1, 1, 1)], method="timescale_update")
     assert [(c.bar_open_s, c.prev) for c in snap if c.event != "close"] == [(at(9), None), (at(9, 5), at(9))]
@@ -476,7 +476,7 @@ def test_each_bar_carries_the_open_of_the_bar_before_it():
 
 
 def test_a_new_bar_sent_as_a_one_bar_snapshot_links_to_the_bar_before_it():
-    """ERRORS M655 (the market test 2026-12-11): TradingView sends a new bar of a running socket as a one-bar
+    """ERRORS M662 (the market test 2026-12-11): TradingView sends a new bar of a running socket as a one-bar
     timescale_update as often as a du; it follows the newest bar like a push, and the next push keeps that link."""
     state = planned()
     s5 = state.series[("5m", "BBCA")]
