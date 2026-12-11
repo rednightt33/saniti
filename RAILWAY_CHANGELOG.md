@@ -1,5 +1,35 @@
 # Railway changelog
 
+## 2026-12-11 — The beta on `2b6c51a4`: the EDGE load audit (ERRORS M653 items 1, 2, 7 and the page's half of item 5, UD198, UD200), the message box fix (M654) and the CI fixes (M652); terminal-api, terminal-publisher and the live site unchanged
+
+- **The user's words (2026-12-11):** "Ok push main" (the deploy confirmation, asked with context after the before and
+  after measurement), then "Ok 1" (UD200: the catalogs kept by the browser) and "lanjutkan." The push waited until CI on
+  the session branch's head was green.
+- **Before:** the beta on `ae33353c` (edge-bff `7f778cd5`); no deployment waiting, building or deploying; `main` behind
+  the session branch (fast-forward, 17 commits). What moved under `apps/edge-bff`: the shell's scripts named by their
+  content and kept for good, the shell's page revalidated (`077747c4`, item 1); the first reads of a page hinted (item 2);
+  the Corporate Actions page reading a recent part first and falling back to the whole file (item 5, page side); the
+  Backtest catalog with an ETag and the catalogs and the Screener universe `private, no-cache` (`2be40f19`, item 7,
+  UD200); the message box emptied at Send and given back on a refusal (`31c6e4c1`, `01861faa`, M654); the early-read
+  test and a pointer (`6ad19510`, M652); a branch test waiting for its selected row (`ac0e1baa`). The rest records and
+  documents (PAGE_LOAD_ARCHITECTURE.md, PAGE_PERFORMANCE.md, `verification/page_load/`). CI on `2b6c51a4` (session
+  branch): 19 runs, all green.
+- **Order:** **`main` `ae33353c` → `2b6c51a4`** (fast-forward, 11:42 UTC): **`edge-bff` (the beta) `635dc5ff`** SUCCESS
+  11:42:50 UTC (rollback `7f778cd5`, `ae33353c`). Every other GitHub-connected service on `main` SKIPPED (no file under
+  their watch paths); edge-bff-live not deployed (branch `live`). terminal-api and terminal-publisher are CLI uploads and
+  were not deployed by the push: item 4 (logos kept in terminal-api) and the publisher's half of item 5 (the files
+  `corp_actions-recent` and `-older`) wait for their own go (register UD201); they run `c20f7474` and `39bf531a`.
+- **Checks:** the beta `/version` `2b6c51a4`, `/ready` 200; the shell's page `private, no-cache` with an ETag, its scripts
+  `?v=<content>` `public, max-age=31536000, immutable`; a reload of Corporate Actions put 11 KB on the network (its scripts
+  and the 4.9 MB file from the browser's cache, the file revalidated with a 304 of 0.3 KB), ready in 840 ms (first visit
+  2,871 ms); the page asks `corp_actions-recent`, gets 404 (the publisher not uploaded yet) and draws its 73 events from the
+  whole file; the Backtest and Screener catalogs and the universe answered 304 of 0.3 KB on a second read; the Backtest,
+  Screener and Corporate Actions pages open with no page error (scratchpad `perf/audit_after.log`, `perf/look_after.js`).
+  The live site `/version` `37ef9a05`, `/ready` 200.
+- **What the live site sees:** nothing (edge-bff-live still `37ef9a05`).
+- **Not changed:** terminal-api, terminal-publisher, no variable, no migration, no worker, no publisher run, no Postgres
+  restart.
+
 ## 2026-12-11 — The beta on `ae33353c`: EDGE pages read their known files at once and the session answer carries the preferences (ERRORS M651, UD196 A and B); the live site unchanged
 
 - **The user's words (2026-12-11):** "C opsi 3 ok, push main" (the deploy confirmation, asked with context after "ok

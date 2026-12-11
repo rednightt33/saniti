@@ -157,9 +157,9 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Fitur: tab workspace EDGE (EXEC-WORKSPACE-TABS) | EXEC-WORKSPACE-TABS | 4 | 0 | 4 | 0 | 0 | 0 |
 | Terminal: panel kanan (crosshair) | EXEC-UD188-PANELS | 2 | 0 | 2 | 0 | 0 | 0 |
 | EDGE: waktu muat halaman (shell dan halaman berbingkai) | EXEC-MU-ACCOUNTS | 1 | 0 | 1 | 0 | 0 | 0 |
-| CI: tes halaman dan penunjuk baris | EXEC-MU-ACCOUNTS | 1 | 0 | 0 | 1 | 0 | 0 |
-| Muat halaman: file shell, petunjuk baca, logo, Corporate Actions, katalog | EXEC-MU-ACCOUNTS | 1 | 0 | 0 | 1 | 0 | 0 |
-| Kotak pesan: teks yang diketik sebelum server menerima pertanyaan | EXEC-MU-ACCOUNTS | 1 | 0 | 0 | 1 | 0 | 0 |
+| CI: tes halaman dan penunjuk baris | EXEC-MU-ACCOUNTS | 1 | 0 | 1 | 0 | 0 | 0 |
+| Muat halaman: file shell, petunjuk baca, logo, Corporate Actions, katalog | EXEC-MU-ACCOUNTS | 1 | 0 | 1 | 0 | 0 | 0 |
+| Kotak pesan: teks yang diketik sebelum server menerima pertanyaan | EXEC-MU-ACCOUNTS | 1 | 0 | 1 | 0 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -1029,19 +1029,19 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M652` | CI red on main ae33353c: a page test did not typecheck in CI, a SCREENER_ONBOARDING.md line pointer moved | `6ad19510` | branch | M652 | 0 |
+| `errors/M652` | CI red on main ae33353c: a page test did not typecheck in CI, a SCREENER_ONBOARDING.md line pointer moved | `6ad19510` | beta | M652 | 0 |
 
 ### Muat halaman: file shell, petunjuk baca, logo, Corporate Actions, katalog (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M653` | Load audit of the EDGE pages: the shell downloaded whole on every load, serial first reads, logos read from the bucket per request, Corporate Actions read as one 4.9 MB file, the Backtest catalogs downloaded on every open | `077747c4`, `ac0e1baa`, `2be40f19` | branch | M653 | 0 |
+| `errors/M653` | Load audit of the EDGE pages: the shell downloaded whole on every load, serial first reads, logos read from the bucket per request, Corporate Actions read as one 4.9 MB file, the Backtest catalogs downloaded on every open | `077747c4`, `ac0e1baa`, `2be40f19` | beta | M653 | 0 |
 
 ### Kotak pesan: teks yang diketik sebelum server menerima pertanyaan (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M654` | The message box erased, or sent along, what the user typed between pressing Send and the server's acceptance | `31c6e4c1`, `01861faa` | branch | M654 | 0 |
+| `errors/M654` | The message box erased, or sent along, what the user typed between pressing Send and the server's acceptance | `31c6e4c1`, `01861faa` | beta | M654 | 0 |
 
 ## Hitungan per status
 

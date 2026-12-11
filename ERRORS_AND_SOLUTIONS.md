@@ -8930,7 +8930,7 @@ in its staleness check.
   test runs before a push whenever a file SCREENER_ONBOARDING.md cites changed (`apps/screener-worker`, `node
   --experimental-strip-types --import ../backtest-worker/loader/register.mjs --test tests/onboarding_pointers.test.ts`).
 
-### M654 — The message box erased, or sent along, what the user typed between pressing Send and the server's acceptance (2026-12-11; found by CI on the session branch `ce11faea`; fixed on the session branch, not deployed, tested by its author only)
+### M654 — The message box erased, or sent along, what the user typed between pressing Send and the server's acceptance (2026-12-11; found by CI on `ce11faea`, before the push of `main`; fixed in `31c6e4c1` and `01861faa`, on the beta since 2026-12-11 (`2b6c51a4`); tested by its author only)
 
 - **Symptom:** the full edge-bff suite on `ce11faea` (job 149905621632: 1 failed, 1,388 passed) failed
   `tests/test_visual.py::test_typing_while_an_answer_arrives_keeps_focus` three times in a row (with its two reruns):
@@ -8957,14 +8957,14 @@ in its staleness check.
   answer each time: the box is empty right after Send; a refused send gives back `question + "\n" + draft`; an accepted
   one keeps what was typed while it was held (fails on the code before and on the first fix, passes on this one).
   `test_submit_error_keyboard_disabled_controls_and_resizing` (a refused send keeps its question) still passes.
-- **Status:** FIXED on the session branch, not deployed (the push of `main` the user confirmed carries it), tested by
-  its author only (ledger `errors/M654`).
+- **Status:** FIXED (`31c6e4c1`, `01861faa`), on the beta since 2026-12-11 (`main` `2b6c51a4`, edge-bff deployment
+  `635dc5ff`); the live site still runs `37ef9a05`. Tested by its author only (ledger `errors/M654`).
 - **Lesson:** an input is cleared at the send by what was sent, and given back on a refusal, never cleared by the
   arrival of an answer; a fix judged by the end state of one race must also be checked for what the user sees during
   it. A test that fails one run in ten is a race in the product until shown otherwise; reproduce it by holding
   the answer, not by rerunning.
 
-### M653 — Load audit of the EDGE pages on the beta `ae33353c`: what is still read inefficiently (2026-12-11; asked by the user; measured; items 1, 2, 4, 5 and 7 fixed in `077747c4` and `2be40f19` on the session branch, not deployed, tested by their author only; item 7 by the contract exception the user chose, register UD200; items 3, 6 and 8 not chosen, register UD198)
+### M653 — Load audit of the EDGE pages on the beta `ae33353c`: what is still read inefficiently (2026-12-11; asked by the user; measured; items 1, 2, 7 and the page's half of item 5 fixed in `077747c4` and `2be40f19`, on the beta since 2026-12-11 (`2b6c51a4`); item 4 (terminal-api) and the publisher's half of item 5 wait for their CLI upload, register UD201; tested by their author only; item 7 by the contract exception the user chose, register UD200; items 3, 6 and 8 not chosen, register UD198)
 
 - **Asked (the user, 2026-12-11):** "Coba cek lagi, kira2 proses apa yang saat ini masih tidak efisien dan bukan best
   practice dari sisi load data."
@@ -9100,15 +9100,20 @@ in its staleness check.
      not the suites that walk every route or open the shell for another feature. Lesson applied from now: a change of a
      response header runs `test_two_users_every_route.py` and `test_contract_requirements.py`; a change of how the shell
      starts waits for the full edge-bff suite in CI before a push of `main` is asked.
-- **Status:** FIXED on the session branch (`077747c4`), not deployed (`main` waits for the user's confirmation; the
-  push reaches the beta's edge-bff and, through terminal-api and terminal-publisher, the live site's logos and the
-  published Corporate Actions files); tested by its author only (ledger `errors/M653`).
+- **Status:** FIXED (`077747c4`, `2be40f19`). Items 1, 2, 7 and the page's half of item 5 on the beta since 2026-12-11
+  (`main` `2b6c51a4`, edge-bff deployment `635dc5ff`). The record before the push said `main` would also carry
+  terminal-api and terminal-publisher; it does not: both are CLI uploads (RAILWAY_CHANGELOG 2026-12-10, F6 step 1), not
+  GitHub-connected, so item 4 (logos kept in terminal-api) and the publisher's half of item 5 (the files
+  `corp_actions-recent` and `-older`) wait for their upload with the user's go (register UD201). Until then the beta's
+  page asks for the recent part, gets 404 and draws from the whole file as before (checked on the beta: the page shows
+  its 73 events, one 404 in the console). The live site still runs `37ef9a05`. Tested by its author only (ledger
+  `errors/M653`).
 - **Lesson for new data (Part D):** a file that grows with history (a later event or macro history) is published with
   the part the first view needs and the rest, each part saying what it holds, and the page derives from that what it
   can already answer. A new page family registers its index route and gets its hint; a new static file of the shell is
   named by its content.
 
-### M652 — CI red on `main` `ae33353c` after the M651 deploy: a new page test did not typecheck in CI, and a line pointer of SCREENER_ONBOARDING.md moved (2026-12-11; found by reading the commit's CI; fixed in `6ad19510` on the session branch, not on `main`; tested by its author only)
+### M652 — CI red on `main` `ae33353c` after the M651 deploy: a new page test did not typecheck in CI, and a line pointer of SCREENER_ONBOARDING.md moved (2026-12-11; found by reading the commit's CI; fixed in `6ad19510`, on the beta since 2026-12-11 (`2b6c51a4`); tested by its author only)
 
 - **Symptom:** six failed jobs on `ae33353c` (runs 48740499106, 48740496098, 48740499174, 48740496116): `edge-bff` and
   `edge-bff-pages` twice each (`tests/early-read.test.ts(25,58): error TS2591: Cannot find name 'process'`), and
@@ -9126,8 +9131,8 @@ in its staleness check.
 - **Fix:** the test reads the process through `globalThis` (no Node types needed); the pointer is `main.py:952`. Run
   before the commit: `tsc --noEmit` on the six touched pages (clean), the Sector test (4 passed), the pointer test
   (2 passed).
-- **Status:** FIXED on the session branch (`6ad19510`), not on `main`: `main` stays red on these two tests until the next
-  push the user confirms.
+- **Status:** FIXED (`6ad19510`), on `main` and the beta since 2026-12-11 (`2b6c51a4`); CI on `main` `2b6c51a4` green
+  on both tests. Tested by its author only (ledger `errors/M652`).
 - **Lesson:** for a changed page run its CI command (`npm run build`), not only vitest; after adding or removing lines in
   a file a document cites by line (`grep -rn "<file>:[0-9]" *.md`), run the test that reads those pointers.
 
