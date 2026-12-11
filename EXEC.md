@@ -20647,6 +20647,9 @@ UD172-UD187 juga sudah dipakai sesi lain: entri ini menjadi M648, keputusan regi
     sambungan) diturunkan dari tautan worker, bukan dari tabel harian: tabel harian akan menolak setiap Senin karena Redis
     membuang bar lebih tua dari dua hari, sedangkan bar pertama Senin tetap bertaut ke bar terakhir Jumat (ERRORS M652).
     Belum: C (riwayat 5m lebih dalam saat reconnect). Diuji penulisnya saja; belum di-deploy.
+    UD208 (a) dibangun 2026-12-11 (user: "UD208 b"): bolong di feed tidak lagi menghapus candle live sebelum bolong itu,
+    juga sesudah reload (`joinPart`); badge "Live stopped at ...". (b), worker mengisi bolong sendiri, diukur dulu lawan
+    TradingView. Diuji penulisnya saja; belum di-deploy.
   - Tarik ulang PPGL, PSSI dan BMAS (UD201) menunggu UD204 (bar intraday di luar jangkauan TradingView).
   - Arah tarik ulang (user 2026-12-11: "Tarik ulang artinya fitur2 relevant jg di recalculate right... JIka tarik ulang,
     goal saya adalah kita mau deteksi patahan dari data daily, baru tarik timeframe intraday start dari data yang patah

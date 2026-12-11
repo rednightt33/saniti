@@ -219,16 +219,27 @@ if (ixCut.BBRI?.length) {
   const marks = await p.evaluate(() => { const at = n => performance.getEntriesByName('terminal:' + n).at(-1)?.startTime; return { build:at('live build'), drawn:at('live candles drawn') } });
   R.m15New = { built, n:[s0.n, s2.n], last:s2.candles.at(-1), buildMs:marks.drawn && marks.build ? Math.round(marks.drawn - marks.build) : null };
   check('15M: a new bar builds the page again with it', built && s2.n === s0.n + 1 && s2.candles.at(-1).time === key([nb.b]), R.m15New);
-  // solution B: the bar after nb never comes; the one after that links to it. Not drawn, no build, the badge says why.
+  // solution B: the bar after nb never comes; the one after that links to it. Not drawn, no build, the badge says why;
+  // nb, before the hole, stays (UD208 a)
   const skip = { ...M15('BBRI', [nb.b + 1800, nb.c, nb.c + 5, nb.c - 5, nb.c, 1000], 'live'), p:nb.b + 900 };
   LIVE.push([skip]);
-  const off = await until(p, () => /Live off · live feed missed bars/.test(document.querySelector('.tf-note.live-note')?.textContent || document.querySelector('.tf-note')?.textContent || ''), null, 10000);
+  const STOPPED = /Live stopped at \w{3} \d\d \w{3} \d\d:\d\d · live feed missed bars; back after the next price update/;
+  const noteText = () => document.querySelector('.tf-note.live-note')?.textContent || document.querySelector('.tf-note')?.textContent || '';
+  const off = await until(p, `${STOPPED}.test((${noteText})())`, null, 10000);
   await p.waitForTimeout(3000);
   const s3 = await probe(p);
-  R.m15Gap = { off, n:[s2.n, s3.n], last:s3.candles.at(-1), badge:await p.evaluate(() => document.querySelector('.tf-note')?.textContent || null) };
-  check('15M: a bar after a missed one is not drawn, no build, and the badge says why (solution B)',
+  R.m15Gap = { off, n:[s2.n, s3.n], last:s3.candles.at(-1), badge:await p.evaluate(noteText) };
+  check('15M: a bar after a missed one is not drawn, no build, the bars before the hole stay, and the badge says why (solution B, UD208 a)',
     off && s3.n === s2.n && s3.candles.at(-1).time === key([nb.b]), R.m15Gap);
   await p.screenshot({ path:join(SP, 'live_15m_gap.png') });
+  // UD208 a: a reload keeps the bars before the hole (the snapshot holds nb and the bar after the hole)
+  await p.reload();
+  await p.waitForFunction(() => window.__terminalLive && window.__flowAll, null, { timeout:60000 });
+  const back = await until(p, `${STOPPED}.test((${noteText})())`, null, 10000);
+  const s4 = await probe(p);
+  R.m15GapReload = { back, n:[s2.n, s4.n], last:s4.candles.at(-1), badge:await p.evaluate(noteText) };
+  check('15M: after a reload the bars before the hole are drawn again and the one after it is not (UD208 a)',
+    back && s4.n === s2.n && s4.candles.at(-1).time === key([nb.b]), R.m15GapReload);
   await ctx.close();
 }
 

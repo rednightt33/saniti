@@ -64,26 +64,33 @@ export function liveKey(bar: Pick<LiveBar, 'tf' | 'b'>, offsetSeconds: number): 
     feed: the stored prices are behind), `gap` a bar of them has no link or links to a bar that is not the one before
     it (the feed missed bars) */
 export type JoinRefusal = 'behind' | 'gap';
-export function joinCheck(storedLast: string, live: readonly LiveBar[], keyOf: (b: LiveBar) => string): JoinRefusal | null {
+/** the live bars after the newest stored candle `storedLast` that join it, oldest first, and why the bars after them do
+    not (null: all join). UD208 (a), the user 2026-12-11: "UD208 b": a hole in the feed stops the live at the hole; the
+    bars before it stay drawn, also after a reload (handOff reads the same chain). `behind` and a first bar without a link
+    join nothing: whether it follows the stored candles cannot be told. */
+export function joinPart(storedLast: string, live: readonly LiveBar[], keyOf: (b: LiveBar) => string): { joined: LiveBar[]; refusal: JoinRefusal | null } {
   const after = live.filter(b => keyOf(b) > storedLast).sort((a, b) => a.b - b.b);
-  if (!after.length) return null;
+  if (!after.length) return { joined:[], refusal:null };
   const first = after[0];
   if (storedLast) {
-    if (first.p == null) return 'gap';
-    if (keyOf({ ...first, b:first.p }) > storedLast) return 'behind';
+    if (first.p == null) return { joined:[], refusal:'gap' };
+    if (keyOf({ ...first, b:first.p }) > storedLast) return { joined:[], refusal:'behind' };
   }
-  for (let i = 1; i < after.length; i++) if (after[i].p !== after[i - 1].b) return 'gap';
-  return null;
+  for (let i = 1; i < after.length; i++) if (after[i].p !== after[i - 1].b) return { joined:after.slice(0, i), refusal:'gap' };
+  return { joined:after, refusal:null };
 }
 
-/** the hand-off rule: the live bars whose candle is newer than the newest stored one, as price rows, oldest first; none
-    when they do not join the stored candles (joinCheck) */
+/** why the live bars after `storedLast` do not all join it (joinPart), or null when they do (or there are none) */
+export function joinCheck(storedLast: string, live: readonly LiveBar[], keyOf: (b: LiveBar) => string): JoinRefusal | null {
+  return joinPart(storedLast, live, keyOf).refusal;
+}
+
+/** the hand-off rule: the live bars whose candle is newer than the newest stored one and that join it (joinPart), as
+    price rows, oldest first */
 export function handOff(stored: readonly { d: string }[], live: readonly LiveBar[], keyOf: (b: LiveBar) => string): PriceRow[] {
   const last = stored.length ? stored[stored.length - 1].d : '';
-  if (joinCheck(last, live, keyOf)) return [];
-  return live.map(b => ({ d:keyOf(b), o:b.o, h:b.h, l:b.l, c:b.c, v:b.v }))
-    .filter(r => r.d > last && [r.o, r.h, r.l, r.c].every(Number.isFinite))
-    .sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
+  return joinPart(last, live, keyOf).joined.map(b => ({ d:keyOf(b), o:b.o, h:b.h, l:b.l, c:b.c, v:b.v }))
+    .filter(r => [r.o, r.h, r.l, r.c].every(Number.isFinite));
 }
 
 const num = (v: unknown) => typeof v === 'number' && Number.isFinite(v);

@@ -104,13 +104,15 @@ export function storedDay(key: string): string {
 
 /** the live badge of the chart's ticker (the user 2026-12-10, plan 1.5: "Live · tertunda 10 menit · update terakhir
     HH:MM:SS", in the Terminal's English): null when the feed does not carry the ticker or has not answered yet */
-export function badgeText(s: LiveState, ticker: string, refusal: JoinRefusal | null = null, storedLast = ''): string | null {
+export function badgeText(s: LiveState, ticker: string, refusal: JoinRefusal | null = null, storedLast = '', joinedLast = ''): string | null {
   const delay = s.delay[ticker], at = s.changedAt[ticker];
   if (delay == null && at == null) return null;                              // the stream has nothing of this ticker
   const when = at != null ? wibTime(at) : '';
-  if (s.status === 'live' && refusal) return refusal === 'behind'           // solution B: the live bars do not join (joinCheck)
+  if (s.status === 'live' && refusal) return refusal === 'behind'           // solution B: the live bars do not join (joinPart)
     ? `Live off · stored prices end ${storedDay(storedLast)}; back after the next price update`
-    : 'Live off · live feed missed bars; back after the next price update';
+    : joinedLast                                                             // UD208 (a): drawn up to the hole
+      ? `Live stopped at ${storedDay(joinedLast)} · live feed missed bars; back after the next price update`
+      : 'Live off · live feed missed bars; back after the next price update';
   if (s.status === 'live') {
     const parts = ['Live'];
     if (delay != null && delay > 0) parts.push(`${Math.round(delay / 60)} min delay`);

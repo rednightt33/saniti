@@ -14,12 +14,13 @@
      stay on the published broker data.
    - Storage wins: a live bar of the newest stored candle or an older one is never drawn (planCandles).
    - Solution B (ERRORS M652): the live bars are drawn only while they join the stored candles (data/liveFeed.ts
-     joinCheck); otherwise nothing is drawn or built and the badge says "Live off · ...".
+     joinPart); a bar after a hole in the feed is not drawn or built and the badge says "Live off · ..." (nothing joins)
+     or "Live stopped at ..." (UD208 a: the bars before the hole stay).
    - The badge: "Live · 10 min delay · updated HH:MM:SS WIB" (paused: "Live data paused · last update ..."), top right of
      the chart (an intraday chart's note keeps its first part, "15M history from ...", before it). */
 import type { Ctx } from './context';
 import { lifeId, onDispose } from './life';
-import { joinCheck, liveFeed, liveKey, type LiveBar } from '../data/liveFeed';
+import { joinPart, liveFeed, liveKey, type LiveBar } from '../data/liveFeed';
 import { badgeText, planCandles, volumePoint, type CandleChange } from '../data/liveCandles';
 import type { Timeframe } from '../data/timeframe';
 
@@ -65,11 +66,15 @@ export function initLive(ctx: Ctx, rebuild: () => Promise<boolean>) {
     candles:(k = 3) => ohlc.slice(-k).map((b, j) => ({ ...b, v:volume[ohlc.length - Math.min(k, ohlc.length) + j].value })) };
   /** the candles of these bars of the chart's ticker, drawn; the first candle drawn again (Infinity: none) */
   const keyOf = (b: LiveBar) => liveKey(b, live.offset);
-  /** solution B: why the ticker's live bars do not join the stored candles now (the whole chain, not only these bars) */
-  const refusal = () => joinCheck(live.storedLast, liveFeed.store.bars(live.tf, SYMBOL), keyOf);
+  /** solution B: the ticker's live bars that join the stored candles now and why the rest do not (the whole chain) */
+  const join = () => joinPart(live.storedLast, liveFeed.store.bars(live.tf, SYMBOL), keyOf);
   function draw(bars: LiveBar[]): number {
-    const t0 = performance.now();
-    if (refusal()) return Infinity;                                        // the chart stays on the stored prices, no build
+    const t0 = performance.now(), j = join();
+    if (j.refusal) {                                                       // only the bars up to the hole (UD208 a)
+      const ok = new Set(j.joined.map(b => b.b));
+      bars = bars.filter(b => keyOf(b) <= live.storedLast || ok.has(b.b));
+      if (!bars.length) return Infinity;                                   // the chart stays as it is, no build
+    }
     const plan = planCandles(bars, frame);
     let from = Infinity;
     for (const k of plan.changes) if (setCandle(k)) from = Math.min(from, k.i);
@@ -126,7 +131,8 @@ export function initLive(ctx: Ctx, rebuild: () => Promise<boolean>) {
   const baseText = note?.el.textContent || '';
   function paintBadge() {
     if (gone()) return;
-    const text = badgeText(liveFeed.state, SYMBOL, refusal(), live.storedLast);
+    const j = join(), lastJoined = j.joined[j.joined.length - 1];
+    const text = badgeText(liveFeed.state, SYMBOL, j.refusal, live.storedLast, lastJoined ? keyOf(lastJoined) : '');
     if (note) {                                                            // an intraday chart: its note's head, then the badge
       const t = text ? `${note.head} · ${text}` : baseText;
       if (note.el.textContent !== t) note.el.textContent = t;

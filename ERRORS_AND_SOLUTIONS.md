@@ -9075,6 +9075,15 @@ in its staleness check.
     `verification/terminal_api/terminal_look/live_check.mjs` (every bar linked from the data's own sequence; a 15M bar
     after a missed one is not drawn, no build, the badge says why: PASS on the built page with real rows) and
     `look_check11.mjs` PASS.
+  - UD208 (a) (the user 2026-12-11: "UD208 b"; built in the commit that adds this line): a hole in the feed no longer
+    drops the live candles before it. `joinPart` (`liveFeed.ts`) returns the chain of live bars that joins the stored
+    candles up to the first missing link and why the rest does not; `handOff` (also on a reload or a change of
+    timeframe) takes that chain, and `draw` (`liveBar.ts`) draws only bars of it. The badge says "Live stopped at Fri 11
+    Dec 09:15 · live feed missed bars; back after the next price update"; with no bar before the hole it still says
+    "Live off · ...". Nothing joins when the stored prices are behind or the first bar has no link (it cannot be told).
+    Tests: `live_candles.test.ts` (the chain before a hole, a later chain after it, a reload, the badge; 22 pass),
+    `live_check.mjs` (the bar before the hole stays drawn, the one after it does not, also after a reload: PASS).
+    (b), the worker filling the hole itself, is measured against TradingView before it is built (register UD208).
 - **Status:** fixed on the branch, not deployed (the beta deploy 1.9 waits for UD192); tested by its author only.
 - **Lesson:** a join of two sources checks continuity at the join, from a source that knows the sessions (the daily
   table, the worker's own reconnect), not only their order.

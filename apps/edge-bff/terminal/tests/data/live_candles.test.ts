@@ -3,7 +3,7 @@
 // stream's events, what a live change does to the candles (in place, or a build for a new candle; a week or month built
 // again from its sessions), the badge, and the feed's connection rules (snapshot, renewal, refusal, rate limit, back-off).
 import { describe, expect, it, vi } from 'vitest';
-import { asBar, feedTimeframe, handOff, joinCheck, liveKey, LiveFeed, LiveStore, retryAfterMs, sseEvents, type LiveBar } from '../../src/data/liveFeed';
+import { asBar, feedTimeframe, handOff, joinCheck, joinPart, liveKey, LiveFeed, LiveStore, retryAfterMs, sseEvents, type LiveBar } from '../../src/data/liveFeed';
 import { badgeText, planCandles, storedDay, volumePoint, wibTime } from '../../src/data/liveCandles';
 import type { PriceRowLike } from '../../src/data/types';
 
@@ -43,8 +43,15 @@ describe('candle keys and the hand-off rule', () => {
     const gap = [...next, b15('02:45', null)];
     expect(joinCheck(stored, gap, key)).toBe('gap');
     expect(joinCheck(stored, [...next, b15('02:45', '2026-12-11T02:30:00Z')], key)).toBe('gap');
-    expect(handOff([{ d:stored }], gap, key)).toEqual([]);
+    // UD208 (a): the bars before the hole stay, also on a reload (handOff); the bars after it are not drawn
+    expect(handOff([{ d:stored }], gap, key).map(r => r.d)).toEqual(['2026-12-11T09:00', '2026-12-11T09:15']);
+    expect(joinPart(stored, gap, key).joined.map(b => key(b))).toEqual(['2026-12-11T09:00', '2026-12-11T09:15']);
+    const later = [...next, b15('02:45', '2026-12-11T02:30:00Z'), b15('03:00', '2026-12-11T02:45:00Z')];
+    expect(joinPart(stored, later, key)).toEqual({ joined:next, refusal:'gap' });
+    // nothing joins when the first bar has no link or the stored prices are behind
     expect(joinCheck(stored, [b15('02:00', null)], key)).toBe('gap');
+    expect(handOff([{ d:stored }], [b15('02:00', null), ...next.slice(1)], key)).toEqual([]);
+    expect(handOff([{ d:'2026-12-10T15:30' }], next, key)).toEqual([]);
     // nothing after the stored candles: nothing to refuse
     expect(joinCheck('2026-12-11T09:15', next, key)).toBeNull();
     expect(storedDay('2026-12-10')).toBe('Thu 10 Dec');
@@ -145,6 +152,8 @@ describe('the badge', () => {
     const live = { status:'live' as const, delay:{ BBRI:600 }, changedAt:{ BBRI:at } };
     expect(badgeText(live, 'BBRI', 'behind', '2026-12-09')).toBe('Live off · stored prices end Wed 09 Dec; back after the next price update');
     expect(badgeText(live, 'BBRI', 'gap', '2026-12-10T15:45')).toBe('Live off · live feed missed bars; back after the next price update');
+    expect(badgeText(live, 'BBRI', 'gap', '2026-12-10T15:45', '2026-12-11T09:15'))
+      .toBe('Live stopped at Fri 11 Dec 09:15 · live feed missed bars; back after the next price update');
     expect(badgeText({ ...live, status:'retrying' }, 'BBRI', 'gap')).toBe('Live data paused · last update 10:42:13 WIB');
   });
 });
