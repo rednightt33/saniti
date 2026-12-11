@@ -500,18 +500,22 @@ def process(state: State, received: list[tuple[Series, int, Values, str]], at_ms
     snapshot: dict[tuple[str, str], int] = {}   # the last bar of each series' snapshot in this frame
     for series, t, values, event in received:
         key = (series.tf, series.ticker)
-        if event == "timescale_update":
-            # A snapshot is TradingView's newest bars in sequence: each bar's predecessor is the bar before it in the
-            # snapshot; its first bar keeps the link it holds (a bar not held, after a gap or a restart, has none).
-            prev = snapshot.get(key, KEEP)
-            snapshot[key] = t
-            series.linked = True
+        # A timescale_update lists TradingView's newest bars in sequence: each bar's predecessor is the bar before it in
+        # the same message. Its first bar, and a du push, follow one rule: a bar held keeps its link; a new bar after
+        # this socket's first snapshot follows the newest bar (TradingView sends every bar of a running socket, and it
+        # sends a new bar as a one-bar timescale_update as often as a du: ERRORS M655); otherwise it has none (after a
+        # gap or a restart bars may have come between).
+        if event == "timescale_update" and key in snapshot:
+            prev = snapshot[key]
         elif t in series.bars or t in series.lost:
             prev = KEEP
         elif series.linked and series.latest_open_s is not None and t > series.latest_open_s:
-            prev = series.latest_open_s   # the socket has run since its snapshot: no bar came between
+            prev = series.latest_open_s
         else:
             prev = None
+        if event == "timescale_update":
+            snapshot[key] = t
+            series.linked = True
         change = update(state, series, t, values, at_ms, event, prev)
         if change is not None:
             changes.append(change)

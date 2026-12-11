@@ -458,6 +458,22 @@ def test_each_bar_carries_the_open_of_the_bar_before_it():
     assert tick.prev == at(9, 5) and tick.event == "du"
 
 
+def test_a_new_bar_sent_as_a_one_bar_snapshot_links_to_the_bar_before_it():
+    """ERRORS M655 (the market test 2026-12-11): TradingView sends a new bar of a running socket as a one-bar
+    timescale_update as often as a du; it follows the newest bar like a push, and the next push keeps that link."""
+    state = planned()
+    s5 = state.series[("5m", "BBCA")]
+    feed(state, "5m", "BBCA", [bar(at(9), 1, 1, 1, 1, 1), bar(at(9, 5), 1, 1, 1, 1, 1)], method="timescale_update")
+    out = feed(state, "5m", "BBCA", [bar(at(9, 10), 1, 1, 1, 1, 1)], method="timescale_update")
+    assert {c.bar_open_s: c.prev for c in out if c.event != "close"} == {at(9, 10): at(9, 5)}
+    (tick,) = feed(state, "5m", "BBCA", [bar(at(9, 10), 1, 2, 1, 2, 3)])
+    assert tick.prev == at(9, 5)
+    # the first snapshot of a new socket still links nothing it cannot prove
+    s5.linked = False
+    out = feed(state, "5m", "BBCA", [bar(at(9, 30), 1, 1, 1, 1, 1)], method="timescale_update")
+    assert {c.bar_open_s: c.prev for c in out if c.event != "close"} == {at(9, 30): None}
+
+
 def test_a_reconnect_after_a_gap_leaves_the_first_new_bar_unlinked():
     state = planned()
     s5 = state.series[("5m", "BBCA")]
