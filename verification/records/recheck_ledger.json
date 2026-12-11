@@ -21357,6 +21357,29 @@
    "fix_note": "a7088265: showsTab (page and ticker), appRoute writes the address only when its page or ticker changed, the new tab drawn only while shown and its ticker list read at the first typed search",
    "runs_on": "beta",
    "author_test": "By its author only: tests/test_workspace_tabs_browser.py (beta configuration, 3 of 3 runs), tests/test_3e_locked_tabs_browser.py as the live site and with tabs (14 of 14), the browser files the tabs broke (test_admin_page, test_answer_view, test_ask_branch, test_auth_flows, test_backtest: 156 passed), vitest workspace-tabs and logos (28), Terminal suite 1310, an end-to-end run on the beta data with the branch shell (scratchpad ws/e2e.js)"
+  },
+  {
+   "key": "feature/ir-section-controls",
+   "execution": "EXEC-IR-TIDY",
+   "area": "Fitur: Terminal Institutional vs Retail (EXEC-IR-TIDY)",
+   "run": "",
+   "finding_id": "IR-SECTION-CONTROLS",
+   "title": "Institutional vs Retail section: Rolling days and Display on one line when they fit, the formula line removed",
+   "finding": "Check that in the Terminal right panel's Institutional vs Retail section the choices \"Rolling days\" and \"Display\" stand on one line when the panel is wide enough (480 px) and stack into two rows, their segments starting on one edge, when it is not (316 px default, 260 px), also after the panel is resized by dragging and after a ticker or period change; that the line \"(Institutional net − retail net) ÷ buy value of all brokers\" no longer shows under the Rolling chart while the STD band note still shows with Display STD; and that the section's other rows and the look check's other assertions are unchanged. User request 2026-12-11: \"SS 1kotak hitam aware bahwa kalau dibuat tight akan 2 row spt itu, tapi kalau normal buat saja jadi 1 row SS1 kotak merah hapus\".",
+   "errors": [],
+   "fix_commits": [
+    "d30449f1"
+   ],
+   "fix_note": "instRetail.ts stackCtls + ResizeObserver, the .ir-subt line only for the STD band; terminal.css .ir-ctls/.stacked; look_check11.mjs three new checks",
+   "runs_on": "branch",
+   "author_test": "By its author only: look_check11.mjs on synthetic data (the three new checks pass; the 6 data-dependent failures of the synthetic baseline unchanged before and after), Terminal vitest 1318 passed, screenshots at 480 and 316 px",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "",
+   "evidence": "EXEC.md EXEC-IR-TIDY",
+   "from": "feature"
   }
  ]
 }
