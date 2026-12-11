@@ -34,6 +34,8 @@ const DATA = process.argv[3] || process.env.LOOK_DATA || join(SP, 'look');
 const CUT = join(SP, 'live-data');
 mkdirSync(CUT, { recursive:true });
 const FOLLOW_MS = 3000, BUDGET_MS = 100;
+// CHART_INTERACTIONS.md C14: a live change glides GLIDE_MS; a frame of it costs at most FRAME_MS; it is over within GLIDE_END_MS
+const GLIDE_MS = 250, FRAME_MS = 8, GLIDE_END_MS = 600;
 const bad = [], R = {};
 const check = (name, ok, got) => { if (!ok) bad.push(`${name}: ${JSON.stringify(got)}`) };
 const rows = n => JSON.parse(readFileSync(join(DATA, n), 'utf8')).rows;
@@ -76,8 +78,8 @@ console.log(`live_check: ${SP}; session ${X} arrives live (${LIVE.bars.length} b
 
 const b = await playwright.chromium.launch();
 const errs = [];
-async function open(tf, extra = {}) {
-  const ctx = await b.newContext({ viewport:{ width:1440, height:900 } }), p = await ctx.newPage();
+async function open(tf, extra = {}, more = {}) {
+  const ctx = await b.newContext({ viewport:{ width:1440, height:900 }, ...more }), p = await ctx.newPage();
   p.on('pageerror', e => errs.push(`${tf} ${e.message}`));
   // a failed load is named by its address (the console's own line does not say which); other console errors count as they are
   p.on('console', m => { if (m.type() === 'error' && !/^Failed to load resource/.test(m.text())) errs.push(`${tf} console ${m.text()}`) });
@@ -97,6 +99,24 @@ const probe = (p, k = 3) => p.evaluate(k => ({ n:__terminalLive.n(), draws:__ter
 /** waits until the page has drawn `draws` changes in place (or a new build: `n` changed), at most `ms` */
 const until = (p, fn, arg, ms = 8000) => p.waitForFunction(fn, arg, { timeout:ms, polling:'raf' }).then(() => true, () => false);
 const same = (a, b) => Math.abs(a - b) < 1e-9;
+/** C14: records the newest candle as the chart holds it, and the axis text of its close, on every frame of a glide */
+const watchGlide = p => p.evaluate(() => { window.__glide = []; const tick = t => { const g = __terminalLive.glide;
+  if (g.started > g.ended) { const s = __terminalLive.shown(); window.__glide.push({ t, close:s.close, high:s.high, low:s.low, open:s.open, label:__terminalLive.label(s.close) }) }
+  requestAnimationFrame(tick) }; requestAnimationFrame(tick) });
+/** what the glide to `real` ({ o, h, l, c }) did: it was on its way, the axis read the real price, it ended on the real candle */
+async function glideOf(p, from, real) {
+  const ended = await until(p, () => __terminalLive.glide.started > 0 && __terminalLive.glide.ended >= __terminalLive.glide.started, null, 3000);
+  return p.evaluate(([from, real, ended]) => { const f = window.__glide, s = __terminalLive.shown(), g = __terminalLive.glide, lo = Math.min(from, real.c), hi = Math.max(from, real.c);
+    return { ended, frames:f.length, ms:f.length ? Math.round(f.at(-1).t - f[0].t) : null, maxFrameMs:+g.maxMs.toFixed(2),
+      onItsWay:f.filter(x => x.close > lo && x.close < hi).length, outside:f.filter(x => x.close < lo || x.close > hi).length,
+      wickInBody:f.filter(x => x.high < Math.max(x.open, x.close) || x.low > Math.min(x.open, x.close)).length,
+      labels:[...new Set(f.map(x => x.label))], realLabel:__terminalLive.label(real.c),
+      // a frame before the first step still holds the candle it set out from: its own real price
+      wrongLabels:f.filter(x => x.close !== from && x.label !== __terminalLive.label(real.c)).length,
+      end:{ open:s.open, high:s.high, low:s.low, close:s.close }, real } }, [from, real, ended]);
+}
+const glideOk = g => g.ended && g.onItsWay >= 2 && g.outside === 0 && g.wickInBody === 0 && g.wrongLabels === 0
+  && same(g.end.open, g.real.o) && same(g.end.high, g.real.h) && same(g.end.low, g.real.l) && same(g.end.close, g.real.c);
 const BADGE = /^Live · 10 min delay · updated \d\d:\d\d:\d\d WIB$/;
 
 /* ---- 1. daily ---- */
@@ -120,10 +140,16 @@ const BADGE = /^Live · 10 min delay · updated \d\d:\d\d:\d\d WIB$/;
   const up = { ...fromRow('BBRI', lastStored), h:lastStored[2] + 200, c:lastStored[2] + 190, v:(lastStored[5] || 0) + 5e6, seq:seq++ };
   const ihsgUp = { ...fromRow('IHSG', px.IHSG.at(-1)), h:px.IHSG.at(-1)[2] + 80, c:px.IHSG.at(-1)[2] + 75, seq:seq++ };
   await p.evaluate(() => { window.__lt = []; new PerformanceObserver(l => l.getEntries().forEach(e => window.__lt.push(Math.round(e.duration)))).observe({ type:'longtask', buffered:false }) });
+  await watchGlide(p);
   LIVE.push([up, ihsgUp]);
   const drawn = await until(p, d => __terminalLive.draws > d, s0.draws);
   const s1 = await probe(p);
   R.dailyChange = { drawn, ms:+s1.ms.toFixed(2), n:[s0.n, s1.n], last:s1.candles.at(-1) };
+  // C14: the candle glides to the change; the page's own values (above) are the real ones at once
+  const g1 = R.dailyGlide = await glideOf(p, lastStored[4], up);
+  check('daily: the change glides to its real values, the axis reads the real price, no wick inside its body (C14)', glideOk(g1), g1);
+  check(`daily: the glide ends within ${GLIDE_END_MS} ms`, g1.ms != null && g1.ms <= GLIDE_END_MS, g1.ms);
+  check(`daily: a frame of the glide within ${FRAME_MS} ms`, g1.maxFrameMs <= FRAME_MS, g1.maxFrameMs);
   check('daily: a change of the newest candle is drawn in place (no build)', drawn && s1.n === s0.n && same(s1.candles.at(-1).close, up.c) && same(s1.candles.at(-1).high, up.h), R.dailyChange);
   check(`daily: the change in place within ${BUDGET_MS} ms`, s1.ms <= BUDGET_MS, s1.ms);
   await p.waitForTimeout(FOLLOW_MS + 1500);
@@ -174,6 +200,21 @@ const BADGE = /^Live · 10 min delay · updated \d\d:\d\d:\d\d WIB$/;
   await ctx.close();
 }
 
+/* ---- 1b. reduced motion (C14): a viewer who asked for less motion gets the jump ---- */
+{
+  LIVE.bars = LIVE.bars.filter(x => x.tf !== 'D' || x.b <= dayB(X));
+  LIVE.bars = LIVE.bars.map(x => x.tf === 'D' && x.t === 'BBRI' && x.b === dayB(X) ? fromRow('BBRI', px.BBRI.at(-1)) : x);
+  const { ctx, p } = await open('D', {}, { reducedMotion:'reduce' });
+  const s0 = await probe(p), row = px.BBRI.at(-1);
+  const up = { ...fromRow('BBRI', row), h:row[2] + 300, c:row[2] + 250, seq:seq++ };
+  LIVE.push([up]);
+  const drawn = await until(p, d => __terminalLive.draws > d, s0.draws);
+  const now = await p.evaluate(() => ({ glide:{ ...__terminalLive.glide }, shown:__terminalLive.shown() }));
+  R.reducedMotion = { drawn, ...now };
+  check('reduced motion: the change is drawn at once, without a glide (C14)', drawn && now.glide.started === 0 && same(now.shown.close, up.c) && same(now.shown.high, up.h), R.reducedMotion);
+  await ctx.close();
+}
+
 /* ---- 2. weekly: the running week from stored and live sessions ---- */
 {
   LIVE.bars = LIVE.bars.filter(x => x.tf !== 'D' || x.b <= dayB(X));
@@ -219,6 +260,11 @@ if (ixCut.BBRI?.length) {
   const marks = await p.evaluate(() => { const at = n => performance.getEntriesByName('terminal:' + n).at(-1)?.startTime; return { build:at('live build'), drawn:at('live candles drawn') } });
   R.m15New = { built, n:[s0.n, s2.n], last:s2.candles.at(-1), buildMs:marks.drawn && marks.build ? Math.round(marks.drawn - marks.build) : null };
   check('15M: a new bar builds the page again with it', built && s2.n === s0.n + 1 && s2.candles.at(-1).time === key([nb.b]), R.m15New);
+  // C14: the new candle grows from its open and ends on its real values
+  const grown = await until(p, () => __terminalLive.glide.started > 0 && __terminalLive.glide.ended >= __terminalLive.glide.started, null, 3000);
+  const g2 = R.m15Grow = { grown, ...(await p.evaluate(() => ({ glide:{ ...__terminalLive.glide }, end:__terminalLive.shown() }))) };
+  check('15M: the new candle grows from its open and ends on its real values (C14)', grown && g2.glide.started >= 1
+    && same(g2.end.open, nb.o) && same(g2.end.high, nb.h) && same(g2.end.low, nb.l) && same(g2.end.close, nb.c), g2);
   // solution B: the bar after nb never comes; the one after that links to it. Not drawn, no build, the badge says why;
   // nb, before the hole, stays (UD208 a)
   const skip = { ...M15('BBRI', [nb.b + 1800, nb.c, nb.c + 5, nb.c - 5, nb.c, 1000], 'live'), p:nb.b + 900 };

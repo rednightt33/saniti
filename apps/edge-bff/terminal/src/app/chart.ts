@@ -23,7 +23,8 @@ export function initChart(ctx: Ctx) {
   const PD = ctx.priceDecimals = fi ? 3 : barDecimals(ohlc as any[], 2);
   ctx.priceText = v => priceText(v, PD);
   ctx.axisLabel = v => ctx.displayMode === 'return' ? (v < -0.05 ? '−' : '') + Math.abs(v).toFixed(1) + '%' : ctx.priceText(v);   // agent 5 F8: the minus as the legend's
-  ctx.formatMode = () => ({ type:'custom', formatter:(v: number) => ctx.axisLabel(v), minMove:ctx.displayMode === 'return' ? .01 : 10 ** -PD });
+  // a live candle on its way reads its real price on the axis (app/liveBar.ts liveReal, CHART_INTERACTIONS.md C14)
+  ctx.formatMode = () => ({ type:'custom', formatter:(v: number) => ctx.axisLabel(ctx.liveReal ? ctx.liveReal(v) : v), minMove:ctx.displayMode === 'return' ? .01 : 10 ** -PD });
 
   const chart = ctx.chart = L.createChart(container, {
     autoSize: true,

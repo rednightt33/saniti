@@ -5,6 +5,10 @@
    - A candle the chart has: a live change is written in place (data/liveCandles.ts planCandles): its candle, its line
      point (Price or Return) and its volume bar, with lightweight-charts' update() (historical for an earlier candle),
      and the legend when it shows that candle. No rebuild, no download.
+   - How it moves (the user 2026-12-11: "Opsi 2 ya"; CHART_INTERACTIONS.md C14, data/liveMotion.ts): the newest candle
+     glides to its new values in GLIDE_MS and a new candle grows from its open; the page's own values are the real ones
+     at once and the axis label reads the real price (ctx.liveReal). An earlier candle, a hidden tab and a viewer who
+     asked for reduced motion get the jump.
    - A candle the chart does not have (a new bar of an intraday timeframe, a new session): the page is built again in place
      on the files it read (main.ts liveRebuild, data/live.ts `reuse`), with the view kept. It waits while the user is in the
      middle of something a build would lose: a press, a dialog or menu, a field with the focus, an armed drawing tool
@@ -22,6 +26,7 @@ import type { Ctx } from './context';
 import { lifeId, onDispose } from './life';
 import { joinPart, liveFeed, liveKey, type LiveBar } from '../data/liveFeed';
 import { badgeText, planCandles, volumePoint, type CandleChange } from '../data/liveCandles';
+import { between, flatAt, GLIDE_MS, offGrid, realOf, type Shape } from '../data/liveMotion';
 import type { Timeframe } from '../data/timeframe';
 
 export const FOLLOW_MS = 3000;            // the indicators, Statistics and the added assets: at most once per FOLLOW_MS
@@ -29,6 +34,7 @@ export const QUIET_MS = 1500;             // a build for a new candle waits unti
 export const REBUILD_GAP_MS = 15_000;     // at most one build for new candles per REBUILD_GAP_MS (never a loop of builds)
 const BUSY_RETRY_MS = 1000;
 let lastRebuild = 0;                      // the page's clock at the last build for new candles (kept across the builds)
+let newestSeen: { id: string; key: string } | null = null;   // the newest candle of the last build (a newer one grows in)
 /** what a build in place would close or drop now: a dialog, a menu, a list, the ticker search */
 const OPEN_LAYER = '.idlg-back:not([hidden]), .gp-backdrop, .cs-pop:not([hidden]), [role="dialog"]:not([hidden]):not(.fw), [role="menu"]:not([hidden]), [role="listbox"]:not([hidden])';
 
@@ -44,25 +50,58 @@ export function initLive(ctx: Ctx, rebuild: () => Promise<boolean>) {
   /* ---- a candle in place ---- */
   const same = (i: number, k: CandleChange) => { const b = ohlc[i], v = volume[i];
     return b.open === k.o && b.high === k.h && b.low === k.l && b.close === k.c && v.value === (k.v ?? 0) && !!v.none === (k.v == null) };
+  /* ---- how it moves (C14): the newest candle glides to its real values; `glide` is the one on its way ---- */
+  let glide: { i: number; from: Shape; to: Shape; at: number } | null = null, raf = 0;
+  let onWay: [number, number][] = [];                                       // [value drawn now, its real value] (ctx.liveReal)
+  ctx.liveReal = v => realOf(v, onWay);
+  const still = () => document.visibilityState === 'hidden' || !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const realShape = (i: number): Shape => ({ o:ohlc[i].open, h:ohlc[i].high, l:ohlc[i].low, c:ohlc[i].close, v:volume[i].value });
+  const returnOf = (c: number) => (c / (lineData[0].value || 1) - 1) * 100;
+  /** the candle `i` on the chart as `s`: the real candle (`s` null), or the newest one on its way */
+  function paint(i: number, s: Shape | null) {
+    const b = ohlc[i], vol = volume[i], old = i < ctx.N - 1, r = s || realShape(i);
+    ctx.candle.update({ time:b.time, open:r.o, high:r.h, low:r.l, close:r.c }, old);
+    ctx.volumeSeries.update({ time:b.time, value:r.v, color:vol.color }, old);
+    if (ctx.displayMode !== 'return') { ctx.mainLine.update({ time:b.time, value:r.c }, old); onWay = s ? [[s.c, b.close]] : []; return }
+    if (i === 0) { ctx.updateMainDisplay(); onWay = []; return }             // the Return line's base changed: the whole line
+    const real = +returnOf(b.close).toFixed(2), drawn = s ? offGrid(returnOf(s.c), real) : real;
+    ctx.mainLine.update({ time:b.time, value:drawn }, old);
+    onWay = s ? [[s.c, b.close], [drawn, real]] : [];
+  }
+  function step(now: number) {
+    raf = 0;
+    if (gone() || !glide) return;
+    const t0 = performance.now(), k = (now - glide.at) / GLIDE_MS, done = k >= 1 || still();
+    paint(glide.i, done ? null : between(glide.from, glide.to, k));
+    probe.glide.frames++; probe.glide.maxMs = Math.max(probe.glide.maxMs, performance.now() - t0);
+    if (done) { glide = null; probe.glide.ended++ } else raf = requestAnimationFrame(step);
+  }
+  /** the newest candle sets out from `from` to its real values (the arrays hold them already) */
+  function setOut(i: number, from: Shape) {
+    glide = { i, from, to:realShape(i), at:performance.now() };
+    probe.glide.started++;
+    if (!raf) raf = requestAnimationFrame(step);
+  }
+  onDispose(() => { if (raf) cancelAnimationFrame(raf); raf = 0; glide = null; onWay = [] });
   function setCandle(k: CandleChange): boolean {
     const i = k.i, b = ohlc[i];
     if (!b || same(i, k)) return false;
+    // where the candle is drawn now: on its way (a change during a glide sets out from there), else its values
+    const from = glide && glide.i === i ? between(glide.from, glide.to, (performance.now() - glide.at) / GLIDE_MS) : realShape(i);
     b.open = k.o; b.high = k.h; b.low = k.l; b.close = k.c;
     closes[i] = k.c; lineData[i].value = k.c;
     const vp = volumePoint({ d:b.time, o:k.o, c:k.c, v:k.v }), vol = volume[i];
     vol.value = vp.value; vol.color = vp.color;
     if (vp.none) vol.none = true; else delete vol.none;
-    const old = i < ctx.N - 1;
-    ctx.candle.update({ time:b.time, open:k.o, high:k.h, low:k.l, close:k.c }, old);
-    ctx.volumeSeries.update({ time:b.time, value:vol.value, color:vol.color }, old);
-    if (ctx.displayMode !== 'return') ctx.mainLine.update({ time:b.time, value:k.c }, old);
-    else if (i === 0) ctx.updateMainDisplay();                              // the Return line's base changed: the whole line
-    else { const base = lineData[0].value || 1; ctx.mainLine.update({ time:b.time, value:+((k.c / base - 1) * 100).toFixed(2) }, old) }
+    const glides = i === ctx.N - 1 && !still() && !(ctx.displayMode === 'return' && i === 0);
+    if (glides) setOut(i, from);
+    else { if (glide && glide.i === i) glide = null; paint(i, null) }
     return true;
   }
   /* the live check (verification/terminal_api/terminal_look/live_check.mjs) reads the newest candles, the view and the
      cost of each change in place from here; nothing on the page reads it */
   const probe = (window as any).__terminalLive = { draws:0, ms:0, n:() => ctx.N, range:() => ctx.chart.timeScale().getVisibleLogicalRange(),
+    glide:{ started:0, ended:0, frames:0, maxMs:0 }, shown:() => ctx.candle.dataByIndex(ctx.N - 1), label:(v: number) => ctx.candle.priceFormatter().format(v),
     candles:(k = 3) => ohlc.slice(-k).map((b, j) => ({ ...b, v:volume[ohlc.length - Math.min(k, ohlc.length) + j].value })) };
   /** the candles of these bars of the chart's ticker, drawn; the first candle drawn again (Infinity: none) */
   const keyOf = (b: LiveBar) => liveKey(b, live.offset);
@@ -162,6 +201,12 @@ export function initLive(ctx: Ctx, rebuild: () => Promise<boolean>) {
   });
   const offState = liveFeed.onState(() => paintBadge());
   onDispose(() => { offBars(); offState(); own?.remove() });
+
+  /* a candle that this build added grows from its open (C14): drawn flat before the chart's first paint */
+  const id = `${SYMBOL}|${tf}`, newestKey = ctx.dates[ctx.N - 1] || '', grows = !!newestSeen && newestSeen.id === id && newestKey > newestSeen.key
+    && newestKey > live.storedLast && !still() && !(ctx.displayMode === 'return' && ctx.N === 1);
+  newestSeen = { id, key:newestKey };
+  if (grows) { const i = ctx.N - 1, flat = flatAt(ohlc[i].open); paint(i, flat); setOut(i, flat) }
 
   /* bars that came between the page's read of the stream and this build (the page waited for its data) */
   const missed = liveFeed.store.bars(live.tf, SYMBOL);

@@ -1,0 +1,57 @@
+/* How a live candle moves (CHART_INTERACTIONS.md C14, the user 2026-12-11: "Opsi 2 ya"): the pure part of the glide. */
+import { describe, expect, it } from 'vitest';
+import { between, easeOut, flatAt, GLIDE_MS, offGrid, realOf, type Shape } from '../../src/data/liveMotion';
+
+const from: Shape = { o:4100, h:4125, l:4075, c:4100, v:1000 };
+const to: Shape = { o:4100, h:4175, l:4075, c:4150, v:3000 };
+
+describe('the glide of a live candle', () => {
+  it('takes a quarter of a second, starts fast, ends slow and never passes its target', () => {
+    expect(GLIDE_MS).toBe(250);
+    expect(easeOut(0)).toBe(0);
+    expect(easeOut(1)).toBe(1);
+    expect(easeOut(.5)).toBeGreaterThan(.5);
+    expect(easeOut(2)).toBe(1);
+    expect(easeOut(-1)).toBe(0);
+    let last = -1;
+    for (let k = 0; k <= 1; k += .05) { const e = easeOut(k); expect(e).toBeGreaterThanOrEqual(last); expect(e).toBeLessThanOrEqual(1); last = e }
+  });
+  it('is the candle as drawn at the start and the real candle at the end, and between them on the way', () => {
+    expect(between(from, to, 1)).toBe(to);
+    expect(between(from, to, 3)).toBe(to);
+    const mid = between(from, to, .4);
+    expect(mid.c).toBeGreaterThan(from.c); expect(mid.c).toBeLessThan(to.c);
+    expect(mid.h).toBeGreaterThan(from.h); expect(mid.h).toBeLessThan(to.h);
+    expect(mid.v).toBeGreaterThan(from.v); expect(mid.v).toBeLessThan(to.v);
+    expect(mid.o).toBe(to.o);
+    expect(between(from, to, 0).c).toBeCloseTo(from.c, 3);
+  });
+  it('never draws a wick inside its body, going up or down, and never past the real high and low', () => {
+    const down: Shape = { o:4100, h:4125, l:4000, c:4010, v:5000 };
+    for (const target of [to, down]) for (let k = 0; k < 1; k += .03) {
+      const s = between(from, target, k);
+      expect(s.h).toBeGreaterThanOrEqual(Math.max(s.o, s.c));
+      expect(s.l).toBeLessThanOrEqual(Math.min(s.o, s.c));
+      expect(s.h).toBeLessThanOrEqual(Math.max(from.h, target.h));
+      expect(s.l).toBeGreaterThanOrEqual(Math.min(from.l, target.l));
+      expect(s.v).toBeGreaterThanOrEqual(0);
+    }
+  });
+  it('grows a new candle from its open', () => {
+    const born = flatAt(4100);
+    expect(born).toEqual({ o:4100, h:4100, l:4100, c:4100, v:0 });
+    const s = between(born, to, .5);
+    expect(s.o).toBe(4100); expect(s.c).toBeGreaterThan(4100); expect(s.l).toBeLessThanOrEqual(4100);
+  });
+  it('keeps a value on its way off the round numbers an axis tick can have, so only it names its real price', () => {
+    expect(offGrid(4125, 4150)).not.toBe(4125);
+    expect(offGrid(4125, 4150)).toBeCloseTo(4125, 4);
+    expect(offGrid(4150, 4150)).toBe(4150);                       // arrived: the real price itself
+    expect(offGrid(4123.4567891, 4150)).toBe(4123.4567891);
+    for (let k = 0; k < 1; k += .01) { const c = between(from, to, k).c; expect(+c.toFixed(6)).not.toBe(c) }
+    const drawn = between(from, to, .3).c;
+    expect(realOf(drawn, [[drawn, 4150]])).toBe(4150);            // the last-price label reads the real price
+    expect(realOf(4125, [[drawn, 4150]])).toBe(4125);             // a tick label stays what it is
+    expect(realOf(4125, [])).toBe(4125);
+  });
+});

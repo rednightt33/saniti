@@ -219,6 +219,8 @@ export interface Ctx {
      would lose now (an armed drawing tool, drawings.ts): the page waits for it to end before it is built again for a new
      candle. */
   repaintTip?: () => void;
+  /** the real value behind a live value on its way to it (liveBar.ts, C14); the value itself otherwise */
+  liveReal?: (v: number) => number;
   liveStats?: (from: number, ihsg: boolean) => void;
   liveIndicators?: (from: number) => void;
   liveAsset?: (ticker: string) => void;
