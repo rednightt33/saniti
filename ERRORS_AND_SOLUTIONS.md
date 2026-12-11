@@ -8923,6 +8923,41 @@ in its staleness check.
   pointer test ran; moved by the line diff (+1) in the next commit. The pointer test is the last step before a commit
   that touches a cited file, after every edit.
 
+### M644 — IDX Redis pilot: the live candles join a stored history that is behind, so the missing sessions vanish from the chart (2026-12-11; found in the market test; not fixed, nothing deployed)
+
+- **Symptom:** market test of 2026-12-11 (the worker and Redis in the session's container, nothing deployed). The
+  worker's daily check of session 2026-12-10 counted PPGL bars in Redis that storage lacks (15m 23, 1h 7, 4h 2). PPGL's
+  stored intraday bars end on 2026-09-04 (15m, last close 468), its daily rows go on to 2026-12-10 (13 traded sessions
+  since its suspension ended on 2026-11-24), and Redis holds its 15m bars of 2026-12-09 and 12-10 at 107. The Terminal's
+  hand-off (`handOff`, `apps/edge-bff/terminal/src/data/liveFeed.ts:58-63`) appends every live bar newer than the newest
+  stored candle, so PPGL's 15m chart on the beta would draw 468 → 107 between two neighbouring candles, with no mark for
+  the 13 sessions between them.
+- **Root cause (verified):** (1) storage is behind on purpose: `apps/idx-price-cron/intraday_update.py` holds a series
+  whose stored bars all differ from TradingView by one ratio (`scale_check`, `SCALE_CHANGED`, lines 82-92 and 268-269).
+  PPGL's bonus shares (ex-date 2026-11-03) are an instance of D22 (OPEN, handled by hand, S7). `Monitoring_Price_ALL`
+  has a NEEDS_REVIEW row "INTRADAY: 5m/15m/1h/4h: skala berubah (perlu tarik ulang riwayat): PPGL" on 24 dates, from
+  2026-11-09 to 2026-12-10 (read-only, 2026-12-11). (2) The chart hides it: the hand-off checks only that a live bar
+  comes after the newest stored one, never that the live bars continue from it. A read-only count on 2026-12-11 (each
+  stock's last 15m session against its newest traded session in the daily table, the publisher's `lagging` rule,
+  `apps/terminal-publisher/publisher.py:1213-1223`): PPGL is the only stock behind today.
+  **Class:** a stored history joined to a live tail with nothing that checks the tail starts where the history ends.
+  Other ways into the same hole:
+  - a loader that missed one or more sessions (idx-intraday-cron or idx-price-cron failed);
+  - the next price-affecting action held by the same guard (PRDA, 2026-12-18);
+  - a worker outage longer than the history it asks for at reconnect (`FEEDS`,
+    `apps/idx-redis-worker/idx_redis_worker.py:89`: 5m 2 bars, that is 10 minutes; 15m 24 bars; D 2 bars). This one is
+    suspected, not observed: a 5m chart would join the bars before and after the outage.
+  The same function joins IHSG and every compare series (`withLive`, `apps/edge-bff/terminal/src/data/live.ts:445-448`).
+  A later live feed (cross-asset, macro) joined to its stored history meets the same mechanism.
+- **Solution:** none yet. The options are asked in the EXEC.md register (UD195):
+  - (A) a guard at the hand-off, derived from the daily table;
+  - (B) A, plus a continuity mark the worker keeps per series;
+  - (C) B, plus a deeper 5m history at reconnect.
+  The feature stays on the branch until then.
+- **Status:** OPEN.
+- **Lesson:** a join of two sources checks continuity at the join, from a source that knows the sessions (the daily
+  table, the worker's own reconnect), not only their order.
+
 ### M643 — IDX Redis pilot, CI red on the session branch: a 429 without Retry-After, and a line pointer moved by the new route (2026-12-10; fixed in `02d3f87d`, on the branch; tested by its author only)
 
 - **Symptom:** CI of `8a870fdf` (branch `claude/peaceful-allen-ntlwnr`, nothing deployed): (1) Backend tests, edge-bff:
