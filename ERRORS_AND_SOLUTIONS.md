@@ -8930,6 +8930,39 @@ in its staleness check.
   test runs before a push whenever a file SCREENER_ONBOARDING.md cites changed (`apps/screener-worker`, `node
   --experimental-strip-types --import ../backtest-worker/loader/register.mjs --test tests/onboarding_pointers.test.ts`).
 
+### M651 — Broker P&L and the Leaderboard take 1-2.7 s to show their figures, with or without many workspace tabs (2026-12-11; asked by the user; measured on the beta `7ac22bcd`; open: the options are the user's decision, register UD196)
+
+- **Symptom (the user, 2026-12-11):** "coba cek broker P&L dan leader board takes a while to load, dengan tab banyak dan
+  tanpa tab banyak. apa alasannya?"
+- **Measured (the beta, the admin's session, Chromium from this sandbox, scratchpad `perf/measure.js`, `run1.log`; from
+  the address to the page's `data-ready`):** Broker P&L alone 2.39 s with an empty cache, 1.01-1.29 s warm; the
+  Leaderboard alone 2.69 s empty, 1.04-1.25 s warm; with six or seven workspace tabs (four Terminals) opened by the
+  address 1.54 s and 1.43 s; a click on the Leaderboard tab kept loaded 10 ms, on the Broker P&L tab no longer kept
+  (more than KEPT_LOADED 4 pages) 464 ms. No long main-thread task over 51 ms: the time is waiting, not drawing.
+- **Root cause (verified from the request waterfall and the code):**
+  1. A chain of about eight requests, each waiting for the one before: the shell page → its scripts → the session
+     (`auth/config`, `auth/session`) → `preferences` and `models` → the page's frame → the page's script → its index
+     (`criteria`, `index`) → its files. Each step is one round trip to the server (65-150 ms from this sandbox); the warm
+     load is that chain.
+  2. The Leaderboard adds a ninth step: `leaderboard/src/data.ts:249-251` reads `overview-meta` and `overview-series`
+     with `Promise.all` and only then `leaderboard-day` (146.6 KB, the largest), although its index entry is already known.
+  3. Right after an edge-bff deploy or restart the server's file cache (`app/pages.py` PageFiles, in memory, 32 MB for
+     every page) is empty: each file is first granted by terminal-api and downloaded from storage, 0.61-1.09 s per file
+     (the run followed the deploy of `7ac22bcd` by minutes); the Leaderboard's two steps of files pay it twice in series.
+  4. Many tabs: only four pages stay loaded (decision of EXEC-WORKSPACE-TABS, PAGE_PERFORMANCE.md rule 7); a fifth or
+     later page, and every page but the active one after a browser reload (M648), starts the whole chain on its click.
+- **Suspected, not verified:** from Indonesia each round trip to Railway's `sfo` region is longer (about 180-250 ms, not
+  measured), so the same eight steps would take 2-3 s warm. Check: the Network panel of the user's browser, or the same
+  script run from a machine in Indonesia.
+- **Generalised:** every framed EDGE page (Overview, Sector, Corporate Actions, Watchlist, Radar, Screener, Backtest,
+  Terminal, Broker P&L, Leaderboard, and later cross-asset or macro pages) pays the same shell chain before its own reads;
+  every page that reads a file only after another file pays one more round trip; every PageFiles family pays the empty
+  server cache after a deploy.
+- **Options (asked 2026-12-11, register UD196):** see the register.
+- **Status:** OPEN (measured; nothing changed).
+- **Lesson:** a page's load time is the number of requests in series times the round trip; count them before adding a
+  read, and start every read whose address is known.
+
 ### M650 — Broker inventory: after the whole broker history arrived, a hover on the panel put the main chart's crosshair on another day (2026-12-11; found by its author while testing M649, the look fixture BBRI: a hover on 02 Jun 2026 put the chart on 31 Jul 2026; fixed in `0035ad58`, on the beta since 2026-12-11, `7ac22bcd`; tested by its author only)
 
 - **Symptom:** with the right panel open, a hover on Broker inventory drew its own line on the day under the pointer while
