@@ -21574,10 +21574,11 @@
     "M652"
    ],
    "fix_commits": [
-    "9e4edac4"
+    "9e4edac4",
+    "e603a06c"
    ],
-   "fix_note": "apps/idx-redis-worker/idx_redis_worker.py (prev_s links: process, update, derive, restore, forget); apps/edge-bff/app/live_prices.py link; apps/edge-bff/terminal/src/data/liveFeed.ts joinCheck, handOff; src/data/liveCandles.ts badgeText, storedDay; src/app/liveBar.ts draw guard and badge",
-   "author_test": "test_idx_redis_worker.py (5 new, 59 pass); edge-bff tests/test_live_prices.py (7 pass, 4 need Postgres); terminal tests/data/live_candles.test.ts (suite 1,340 pass); live_check.mjs PASS with a 15M gap scenario; look_check11.mjs PASS",
+   "fix_note": "apps/idx-redis-worker/idx_redis_worker.py (prev_s links: process, update, derive, restore, forget); apps/edge-bff/app/live_prices.py link; apps/edge-bff/terminal/src/data/liveFeed.ts joinCheck, handOff; src/data/liveCandles.ts badgeText, storedDay; src/app/liveBar.ts draw guard and badge; UD208 (a): liveFeed.ts joinPart (the chain up to a hole), handOff and draw take it, badgeText \"Live stopped at\"",
+   "author_test": "test_idx_redis_worker.py (5 new, 59 pass); edge-bff tests/test_live_prices.py (7 pass, 4 need Postgres); terminal tests/data/live_candles.test.ts (suite 1,340 pass); live_check.mjs PASS with a 15M gap scenario; look_check11.mjs PASS; UD208 (a): live_candles.test.ts 22 pass, live_check.mjs PASS with the bar before a hole kept, also after a reload",
    "recheck_action": "Replay the check read-only over the universe against TradingView: every stock whose stored history differs from TradingView by one ratio before an action is named, with the right ratio and last old date, and a stock that equals TradingView is not; look for another loader that checks only its recent window (intraday, future macro or cross-asset loaders); the publisher and the monitor accept a report with and without breaks; CI green on the branch.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M653"
   }

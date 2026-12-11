@@ -1016,7 +1016,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M650` | IDX Redis pilot: closed state lost after a reconnect, changes without order, a silent pub/sub loss | `565395dd`, `00024232` | branch | M650 | 0 |
 | `errors/M651` | IDX Redis pilot: a 429 without Retry-After, and a guide pointer moved by the new route (CI red on 8a870fdf) | `02d3f87d` | branch | M651 | 0 |
 | `errors/M653` | A split, bonus or rights adjustment TradingView makes late leaves two scales in the stored history without a warning (PSSI, BMAS) | `1a5f98b7` | branch | M653 | 0 |
-| `errors/M652` | The Terminal's live candles join a stored history that is behind, so the missing sessions vanish from the chart (PPGL) | `9e4edac4` | branch | M652 | 0 |
+| `errors/M652` | The Terminal's live candles join a stored history that is behind, so the missing sessions vanish from the chart (PPGL) | `9e4edac4`, `e603a06c` | branch | M652 | 0 |
 
 ## Hitungan per status
 
