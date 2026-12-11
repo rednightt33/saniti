@@ -8930,7 +8930,7 @@ in its staleness check.
   test runs before a push whenever a file SCREENER_ONBOARDING.md cites changed (`apps/screener-worker`, `node
   --experimental-strip-types --import ../backtest-worker/loader/register.mjs --test tests/onboarding_pointers.test.ts`).
 
-### M651 — Broker P&L and the Leaderboard take 1-2.7 s to show their figures, with or without many workspace tabs (2026-12-11; asked by the user; measured on the beta `7ac22bcd`; open: the options are the user's decision, register UD196)
+### M651 — Broker P&L, the Leaderboard and Sector Analysis take 1-2.7 s to show their figures, with or without many workspace tabs (2026-12-11; asked by the user; measured on the beta `7ac22bcd`; open: the options are the user's decision, register UD196)
 
 - **Symptom (the user, 2026-12-11):** "coba cek broker P&L dan leader board takes a while to load, dengan tab banyak dan
   tanpa tab banyak. apa alasannya?"
@@ -8951,6 +8951,18 @@ in its staleness check.
      (the run followed the deploy of `7ac22bcd` by minutes); the Leaderboard's two steps of files pay it twice in series.
   4. Many tabs: only four pages stay loaded (decision of EXEC-WORKSPACE-TABS, PAGE_PERFORMANCE.md rule 7); a fifth or
      later page, and every page but the active one after a browser reload (M648), starts the whole chain on its click.
+- **Sector Analysis (the user 2026-12-11: "Sector analysis juga lambat. Cek juga sekalian"; `perf/run_sector.log`):**
+  1.60 s with an empty cache, 1.02-1.04 s warm; the same shell chain, then the index, then `sector-meta` and
+  `sector-series` together, then the day file (`sector/src/loader.ts:21-25`: the newest date is taken from `meta.dates`,
+  so the day file waits for meta), one step more like the Leaderboard. The same serial read is in the code of the Market
+  Overview (`overview/src/app.ts:770-774`, the day file after meta), the Radar (`radar/src/app.ts:531-539`, the board
+  after `radar-days`) and the Watchlist (`watchlist/src/app.ts:650`, the Radar file after the stocks file); not measured
+  there.
+- **Why the shell waits (verified, option B):** `static/edge-client.js:239` `Edge.session()` resolves only after
+  `loadModels()` (`/api/v1/models`, the AI models for the chat page) and `loadPrefs()` (`/api/v1/preferences`, the
+  account's saved settings written into this browser) are both answered; `static/edge-app.js:3107` sets `checked` on that,
+  and `:3171` mounts the workspace (the page's frame) only when `checked`. The preferences are needed before a page starts
+  (a page reads its settings from this browser's storage); the models are needed by the chat page only.
 - **Suspected, not verified:** from Indonesia each round trip to Railway's `sfo` region is longer (about 180-250 ms, not
   measured), so the same eight steps would take 2-3 s warm. Check: the Network panel of the user's browser, or the same
   script run from a machine in Indonesia.
