@@ -426,7 +426,8 @@ yang sedang jalan di cron (`origin/main`), bukan dari branch kerja.
    deploy dan perlu konfirmasi user.
 5. Run harian terminal-publisher berikutnya menerbitkan ulang tahun harga yang berubah dan mengukur ulang basis broker
    saham itu (otomatis, P9); Market Overview diterbitkan ulang bila tanggal lama berubah (`AGENTS.md`, Postgres memory
-   butir 4; perubahan variabel publisher = deploy, tanya user).
+   butir 4: variabel mode, upload CLI, Run Now, lalu kembali ke `daily` dan upload lagi; kedua upload = deploy, tanya
+   user; tanpa upload Run Now menjalankan mode `daily`, ERRORS M663).
 6. Ini update besar: langkah restart Postgres di `AGENTS.md` ("Postgres memory after large updates").
 7. Besoknya: aksi itu tidak lagi muncul di Telegram (status `terms` atau `same` dengan harga `adjusted`; aksi yang
    21 harinya belum lewat tetap `pending` sampai lewat), dan saham itu hilang dari bagian "Patahan harga".

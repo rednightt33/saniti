@@ -465,8 +465,11 @@ After a large update and its reader checks:
 3. Record the restart in `RAILWAY_CHANGELOG.md`.
 4. Market Overview (ERRORS M442): the publisher rechecks by content only the newest 3 market dates
    (`RECHECK_SESSIONS`). When the update rewrote older dates of the price table, the IHSG bars, Feature 01, 04 or 06,
-   republish the Overview with the manual mode: `TERMINAL_PUBLISH_MODE=overview` on terminal-publisher, Run Now, then
-   back to `daily` (with the user's approval; it reads about 1.2 GB of Feature 04, so step 1 follows it).
+   republish the Overview with the manual mode: `TERMINAL_PUBLISH_MODE=overview` on terminal-publisher
+   (`--skip-deploys`), a CLI upload of the commit the publisher already runs (`git archive`, so no undeployed change
+   ships), Run Now, then `daily` again and a second upload (no run). Run Now starts the latest deployment with its own
+   variables: without the upload it runs `daily` (ERRORS M663). Both uploads are deploys: the user's confirmation for
+   each (section "Deploys"). It reads about 1.2 GB of Feature 04, so step 1 follows it.
 
 Before a deploy of `market-ai-orc` or a Postgres restart, check that no user run is active (`edge_bff.jobs` QUEUED,
 RUNNING or RECOVERING; `AI_conversation_turn` RUNNING); wait until none is (ERRORS M340).

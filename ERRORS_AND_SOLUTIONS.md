@@ -8943,6 +8943,34 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD218 (EXEC-IDX-REDIS-PILOT register).
 
+### M663 — The documented Overview republish (mode variable, then Run Now) ran the daily mode (2026-12-11; records corrected, no code; the republish waits for the user's deploy confirmation, UD221)
+
+- **Symptom:** after the re-pull of PPGL, PSSI, BMAS and RDTX (UD210) the Market Overview was to be republished (UD221,
+  the user: "UD212 ya jalankan"). `TERMINAL_PUBLISH_MODE=overview` was set on terminal-publisher with `--skip-deploys`
+  (read back) and Run Now pressed at 20:14 WIB. The run logged `mode daily`, `files_planned 0`, `done` after 594.1 s
+  (13:24:24 UTC); the Overview was not rebuilt and the run reported success.
+- **Verified cause:** Run Now starts the service's latest deployment with the variables of that deployment; a variable
+  set with `--skip-deploys` is read only by the next deployment. The latest deployment was `39bf531a` (2026-12-10, mode
+  `daily`). The route written in AGENTS.md (Postgres memory, item 4), OVERVIEW_FORMULAS.md and UPDATE_TABLE.md C2 step 5
+  was "variable, Run Now" and left out the upload. Every earlier manual mode run that worked had a CLI upload between
+  the variable and Run Now (RAILWAY_CHANGELOG: `leaderboard` upload `7c3326e3`, `broker-days` `98e34fb1`, `watchlist`
+  `885892ec`), and the publisher's own docstring asks for a new deployment (`apps/terminal-publisher/publisher.py:77-79`,
+  ERRORS M229).
+- **Class:** every manual mode of a cron job service that reads its mode from a variable (terminal-publisher's
+  `overview`, `radar`, `watchlist`, `broker-range`, `broker-days`, `intraday`, `backfill`, and any later service run the
+  same way): a route written as "variable, Run Now" runs the previous mode and still ends in success. Not this class:
+  a service whose run takes its input from the database or an argument at run time (the runner's jobs read
+  `params.json` from the upload itself).
+- **Solution:** the three documents corrected to the route that worked: the mode variable (`--skip-deploys`), a CLI
+  upload of the commit the publisher already runs (`git archive`, so no undeployed change ships with it), Run Now, then
+  `daily` again and a second upload (no run). Both uploads are deploys and wait for the user's confirmation (AGENTS.md
+  "Deploys"). The variable was set back to `daily` the same night (read back); no deployment was made. The general fix
+  (one script that runs a manual mode end to end and reads every step back) is proposed to the user as UD222.
+- **Status:** records corrected; the Overview republish waits for the user's deploy confirmation (UD221); the script
+  waits for UD222.
+- **Lesson:** a manual procedure is written from the run that worked (its RAILWAY_CHANGELOG entry), and after Run Now
+  the mode in the run's first log line is read before the run is awaited.
+
 ### M662 — IDX Redis pilot: a new bar that TradingView sends as a one-bar snapshot gets no link, so solution B would refuse almost every new intraday bar (2026-12-11; found in the market test; fixed on the branch in `9bfddace`, not deployed, tested by its author only; numbered M655 until the merge of `main` `2b6c51a4` on 2026-12-11)
 
 - **Symptom:** in the 15-minute recording of the worker's live messages (2026-12-11 14:36-14:51 WIB, 69,599 messages),
