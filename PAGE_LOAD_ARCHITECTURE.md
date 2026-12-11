@@ -147,9 +147,12 @@ numbers go to `PAGE_PERFORMANCE.md` section 5.
 - **edge-bff's memory is empty after a restart** (M651 C, UD197: left).
 - **Regions:** the services are in `sfo`, the bucket in `sin`, the readers in Indonesia (M653 item 3, not chosen).
 - **The Terminal's script** (M653 item 6) and item 8 were not chosen.
-- **The live site** gets, with the push of `main`, only what the shared services carry: logos kept in terminal-api's
-  memory and the two extra Corporate Actions files in the bucket. Its page keeps reading the whole file (measured: as
-  before) until `live` moves to a commit with the new page; then the whole file leaves the publication.
+- **terminal-api and the publisher are CLI uploads**, not deployed by a push of `main` (RAILWAY_CHANGELOG 2026-12-10,
+  F6 step 1). The push of `2b6c51a4` moved edge-bff only, so logos kept in terminal-api's memory and the two Corporate
+  Actions parts wait for their upload (register UD201); until then the beta's page gets a 404 for the recent part and
+  draws from the whole file. After the upload the live site gets only what the shared services carry (logos kept in
+  memory, the two extra files in the bucket); its page keeps reading the whole file (measured: as before) until `live`
+  moves to a commit with the new page; then the whole file leaves the publication.
 
 ## 9. Updating this document
 
