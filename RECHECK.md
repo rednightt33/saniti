@@ -68,7 +68,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Fitur: tab workspace EDGE (EXEC-WORKSPACE-TABS) | `feature/workspace-tab-price` | A Terminal tab shows its last close and daily change (UD194, shape C6) | `bf3252e0` | beta |
 | Fitur: Terminal Institutional vs Retail (EXEC-IR-TIDY) | `feature/ir-section-controls` | Institutional vs Retail section: Rolling days and Display on one line when they fit, the formula line removed | `d30449f1` | beta |
 | Fitur: Terminal Institutional vs Retail (EXEC-IR-TIDY) | `feature/ir-window-rev9` | Institutional vs Retail window rebuilt from the approved revision 9 mockup | `27b59a8b` | beta |
-| Muat halaman: file shell, petunjuk baca, logo, Corporate Actions, katalog | `feature/first-read-hints` | The Screener, the Backtest and the Terminal start their first reads with their frame's document (UD199 option 2) | `0be09280` | branch |
+| Muat halaman: file shell, petunjuk baca, logo, Corporate Actions, katalog | `feature/first-read-hints` | The Screener, the Backtest and the Terminal start their first reads with their frame's document (UD199 option 2) | `0be09280` | beta |
 
 ## Menunggu uji ulang: 457 item
 

@@ -1,5 +1,27 @@
 # Railway changelog
 
+## 2026-12-11 — The beta on `0dffd22f`: the first reads of the Screener, the Backtest and the Terminal start with their frame's document (ERRORS M653 "UD199 (b)", register UD199); the live site unchanged
+
+- **The user's words (2026-12-11):** "Go with option B, Setelah itu, upload terminal API dan terminal publisher. Then
+  push to main and sync." (the deploy confirmation for the build of UD199 (b), the upload, then `main`).
+- **Before:** the beta on `2b6c51a4` (edge-bff `635dc5ff`); terminal-api and terminal-publisher uploaded first (the entry
+  below); no deployment waiting or building. What moved under `apps/edge-bff` (`0be09280`): one registry of first reads
+  (`app/shell_files.py`), the frame's document naming them only to a session that holds every capability their routes
+  require, the Screener's catalog and universe asked as a plain GET (`screener/src/api/live.ts`), and their tests; the rest
+  records. CI on `0dffd22f` (session branch): 18 runs, all green (the runs on `08ace738` were cancelled by the newer push).
+- **Order:** **`main` `2b6c51a4` → `0dffd22f`** (fast-forward, 8 commits, 14:24 UTC): **`edge-bff` (the beta) `46c2a195`**
+  SUCCESS 14:25:16 UTC (rollback `635dc5ff`, `2b6c51a4`). Every other GitHub-connected service on `main` SKIPPED (no file
+  under their watch paths); edge-bff-live not deployed (branch `live`).
+- **Checks:** the beta `/version` `0dffd22f`, `/ready` 200; with the admin's session the frame's document of
+  `/screener-app/` names its five reads, `/backtest-app/` its two catalogs, `/terminal-app/` its four reference lists,
+  `/sector-app/` and `/leaderboard-app/` their indexes as before; without a session none. In Chromium (scratchpad
+  `perf/audit_hints.log`, `hint3/dbg.js`) each read is asked once, by the hint, 3-6 ms after the frame's document (before
+  32-203 ms); the frame's document takes about 10 ms longer. Right after the start the Screener's catalog answered 503
+  for 25 seconds (edge-bff starting, the known SCREENER_NOT_READY wait; the page's retry took it). The live site
+  `/version` `37ef9a05`, `/ready` 200.
+- **What the live site sees:** nothing (edge-bff-live still `37ef9a05`).
+- **Not changed:** no variable, no migration, no worker, no publisher run, no Postgres restart.
+
 ## 2026-12-11 — terminal-api and terminal-publisher uploaded from `2b6c51a4`: logos kept in terminal-api's memory and the Corporate Actions file in parts (ERRORS M653 item 4 and the publisher's half of item 5, UD201)
 
 - **The user's words (2026-12-11):** "Gas" (to the upload, asked with context), then "Go with option B, Setelah itu,

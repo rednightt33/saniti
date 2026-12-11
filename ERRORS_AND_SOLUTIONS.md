@@ -9101,7 +9101,7 @@ in its staleness check.
      response header runs `test_two_users_every_route.py` and `test_contract_requirements.py`; a change of how the shell
      starts waits for the full edge-bff suite in CI before a push of `main` is asked.
 - **UD199 (b), the first reads of the Screener, the Backtest and the Terminal (the user 2026-12-11: "Go with option
-  B"; built in `0be09280`):**
+  B"; built in `0be09280`, on the beta since 2026-12-11 (`0dffd22f`)):**
   - *Verified before the build (the beta, `perf/audit_after_all_2.log`):* the Backtest asked its catalog 32 ms after its
     document arrived and the Screener's catalog only after that answer (a chain of two); the Terminal asked its four
     reference lists 130-170 ms after its document; the Screener its five start reads about 40 ms after.
@@ -9124,6 +9124,16 @@ in its staleness check.
     only what it may read; each list is what the page's source asks at its start; in Chromium each of the Screener's
     reads is asked once, by the hint, and the test fails with the hints off). Tested by its author only (ledger
     `feature/first-read-hints`, to check).
+  - *Measured on the beta `0dffd22f` (the admin's session, `perf/audit.js`, `perf/audit_hints.log` against
+    `audit_after_all_2.log`):* the frame's document of the Screener, the Backtest and the Terminal names its reads only
+    for a session that may read them (none for a visitor). The first read now starts 3-6 ms after the frame's document
+    ends (before: the Screener 41-49 ms, the Backtest 32-43 ms and its second catalog after the first, the Terminal
+    169-203 ms); the read is done, counted from the end of the document, Screener 141 and 100 ms (first visit, reload;
+    before 195 and 139), Backtest 225 and 107 (272 and 132), Terminal 216 and 187 (361 and 2,827). The frame's document
+    takes about 10 ms longer (84-105 ms against 73-98: the session is read before it is written). Each read is asked
+    once, by the hint (scratchpad `hint3/dbg.js`, 50 seconds on the Screener). Right after the deploy the Screener's
+    catalog answered 503 five times in 25 seconds (edge-bff starting, the known SCREENER_NOT_READY wait) and the page's
+    own retry took it to 200: not a result of the hints.
 - **Status:** FIXED (`077747c4`, `2be40f19`). Items 1, 2, 7 and the page's half of item 5 on the beta since 2026-12-11
   (`main` `2b6c51a4`, edge-bff deployment `635dc5ff`). The record before the push said `main` would also carry
   terminal-api and terminal-publisher; it does not: both are CLI uploads (RAILWAY_CHANGELOG 2026-12-10, F6 step 1), not

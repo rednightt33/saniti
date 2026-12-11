@@ -21618,7 +21618,7 @@
     "0be09280"
    ],
    "fix_note": "app/shell_files.py first_read, needs_of, hints; app/principal.py auth.need tags edge_need; app/pages.py (indexes through the same registry); app/main.py page_app and the Terminal's reference lists; app/backtest.py, app/screener.py registrations; screener/src/api/live.ts conditional as a plain GET reading the ETag",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/test_first_reads.py (5, one in Chromium: each of the Screener's five reads asked once by the hint; fails with the hints off), test_shell_files (6), test_3f_lab_pages, test_screener, test_backtest, test_terminal, test_terminal_access, test_route_table, test_two_users_every_route, test_contract_requirements and the shell browser files (306 and 118 passed); the Screener page vitest (1,624 passed) and tsc; screener-worker onboarding_pointers (2)",
    "status": "to_check",
    "open_row": "",

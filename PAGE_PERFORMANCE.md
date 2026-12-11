@@ -155,8 +155,9 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
   user 2026-12-11: "Go with option B"): the first reads of the Screener, the Backtest and the Terminal now start with their
   frame's document too (`0be09280`, PAGE_LOAD_ARCHITECTURE.md section 3; on the beta, the Backtest asked its catalog 32 ms
   after its document arrived and the Screener's catalog only after that answer, and the Terminal its four reference lists
-  130-170 ms after; measured again on the beta after the push); the frame's document still waits for the session (not
-  chosen). Items 3 (region), 6 (the Terminal's script) and 8 were not chosen.
+  130-170 ms after). On the beta since `0dffd22f`: the first read starts 3-6 ms after the frame's document (before 32-203
+  ms) and is done 100-225 ms after it (before 132-361 ms), for about 10 ms more on the document (ERRORS M653, "UD199 (b)").
+  The frame's document still waits for the session (not chosen). Items 3 (region), 6 (the Terminal's script) and 8 were not chosen.
 - **Backtest results, opening Returns or Overview (ERRORS M631, measured 2026-12-10):** 109-191 ms on a daily run of
   about 1,000 bars (before EXEC-MULTI-TIMEFRAME F4c as well) and 157-203 ms on a 5m run of 8,400 bars, over the 100 ms of
   a view change; the two tabs build their per-bar series on every open. Left by the user (2026-12-10, "UD182 dan 183
