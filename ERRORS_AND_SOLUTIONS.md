@@ -8930,7 +8930,7 @@ in its staleness check.
   test runs before a push whenever a file SCREENER_ONBOARDING.md cites changed (`apps/screener-worker`, `node
   --experimental-strip-types --import ../backtest-worker/loader/register.mjs --test tests/onboarding_pointers.test.ts`).
 
-### M653 — Load audit of the EDGE pages on the beta `ae33353c`: what is still read inefficiently (2026-12-11; asked by the user; measured; items 1, 2, 4, 5 and 7 fixed on the session branch (`077747c4`; item 7 with the contract's exception the user chose, UD200), not deployed, tested by their author only; items 3, 6 and 8 not chosen, register UD198)
+### M653 — Load audit of the EDGE pages on the beta `ae33353c`: what is still read inefficiently (2026-12-11; asked by the user; measured; items 1, 2, 4, 5 and 7 fixed in `077747c4` and `2be40f19` on the session branch, not deployed, tested by their author only; item 7 by the contract exception the user chose, register UD200; items 3, 6 and 8 not chosen, register UD198)
 
 - **Asked (the user, 2026-12-11):** "Coba cek lagi, kira2 proses apa yang saat ini masih tidak efisien dan bukan best
   practice dari sisi load data."
