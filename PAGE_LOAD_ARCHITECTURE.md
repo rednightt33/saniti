@@ -1,0 +1,149 @@
+# EDGE page load architecture
+
+The user, 2026-12-11: "Buat juga dokumen ya dan update page_performance MD sebagai dokumen reference arsitektur." This
+document says **how** an EDGE page gets from an address to its figures: every step, who answers it, what is kept where,
+and why. `PAGE_PERFORMANCE.md` holds the rules, the budgets and the checks; this document is the map those rules are
+applied on. Read both before adding a page or changing how one loads.
+
+Where it runs: the design below is the code of `077747c4` (ERRORS M651 A and B, M653 items 1, 2, 4, 5 and 7). The beta
+runs it after the push of `main` the user confirmed on 2026-12-11; the live site runs the older page code until `live`
+moves (section 8 says what the live site already gets).
+
+## 1. The parts
+
+| Part | What it is | Where |
+|---|---|---|
+| Browser | the shell and, inside it, one frame per page | the reader's device |
+| edge-bff | the website's server: sign-in, the shell, the pages' built files, and the relay of every data read | Railway, region `sfo`; the beta `edge-bff`, the live site `edge-bff-live` |
+| terminal-api | the only service that reads the bucket for the pages; grants a read per file and counts quotas | Railway, `sfo`, shared by both sites |
+| The bucket | the files the publisher wrote, each with its sha256 | region `sin` |
+| terminal-publisher | a scheduled job that reads PostgreSQL and writes the files; no page asks PostgreSQL for a figure | Railway cron |
+| Workers | screener-worker, backtest-worker, broker-pnl-worker: answers computed from memory | Railway, shared |
+
+Three kinds of page reach their data differently:
+
+- **Page-file pages** (Overview, Sector Analysis, Radar, Watchlist, Corporate Actions, Broker P&L, Leaderboard): an
+  index, then files by name and sha256, through `apps/edge-bff/app/pages.py` (`PageFiles`).
+- **Worker pages** (Screener, Backtest): a catalog and answers from a worker, through `app/screener.py` and
+  `app/backtest.py`.
+- **The Terminal**: per-ticker bundles and cuts from terminal-api (`apps/edge-bff/terminal`; the user: "Terminal jangan
+  disentuh").
+
+## 2. The steps of one load
+
+A reader opens `/corp_actions` (any page-file page takes the same path). Times are the local measurement with 100 ms
+added to every request (`verification/page_load/README.md`).
+
+| # | Step | Asked by | Answered by | Kept by the browser |
+|---|---|---|---|---|
+| 1 | The shell's document (`static/index.html`, 388 KB, 68 KB sent) | the address | edge-bff | yes, checked every time (ETag, a 304 when unchanged) |
+| 2 | The shell's seven scripts, `/edge-*.js?v=<hash>` | the document | edge-bff | for good: the name carries the content |
+| 2 | The session and the configuration (`/api/v1/auth/session`, `/api/v1/auth/config`) | a hint in the document, so with step 2, not after the scripts ran | edge-bff | no |
+| 2 | The page's script and style (`/<page>-app/assets/*`) | a hint in the document | edge-bff | for good (a hashed name) |
+| 3 | The frame's document (`/<page>-app/`) | the shell, once the session answered | edge-bff | checked every time |
+| 4 | The page's index (`/api/v1/<page>/index`) | a hint in the frame's document, so with it | edge-bff, from terminal-api | no: it says what is published now |
+| 4 | Every file whose name the page can tell before the index answers | the page's script (`shared/early-read.ts`) | edge-bff | checked every time (ETag is the sha256) |
+| 5 | The files the index names, by sha256 | the page | edge-bff: from its memory, else a grant from terminal-api and the bytes from the bucket | checked every time; a 304 costs no body |
+| 6 | The rest of a file published in parts | the page, after the first paint | as step 5 | as step 5 |
+
+Steps with the same number start together. What is left in a row is 1 → 2 → 3 → 4 → 5: the document, the session, the
+frame's document, the index, the files. Before M651 and M653 it was eight in a row (document, scripts, session,
+preferences and models, frame document, page script, index, files).
+
+**Why step 3 still waits for step 2.** The shell decides which page to start, and whether the reader may see it, from
+the session. Starting the frame before the session is known is a decision of its own (register UD199).
+
+## 3. Hints: how a read starts with its document
+
+A read whose address the server knows while it writes a document is named in that document as
+`<link rel="preload" as="fetch" crossorigin>`; the browser starts it at once and the script's own `fetch` takes that
+answer instead of asking again (`apps/edge-bff/app/shell_files.py`: `fetch_hint`, `with_hints`, `frame_hints`).
+
+- The shell's document names its session and configuration reads and the script and style of the page's frame.
+- A frame's document names the index it reads first, only for a session that holds the page's capability
+  (`main.py` `page_app`; `principal.holder`).
+- Which index belongs to which page is not a list: `PageFiles.routes` registers its index route and capability in
+  `app.state.page_indexes`. A new page-file page gets its hint by registering its routes, nothing else.
+- A hint is consumed only inside the document that carries it. A `prefetch` in the shell is not reused by the frame
+  (measured in Chromium), which is why the frame's document carries its own.
+
+## 4. What is kept, and where
+
+| What | Kept where | For how long | What makes it new |
+|---|---|---|---|
+| The shell's scripts, the pages' scripts and styles | the browser | for good (`immutable`) | a deploy: the name changes with the content |
+| The shell's document, a frame's document | the browser | until it changes (ETag) | a deploy |
+| A published file | the browser (ETag = its sha256) | until a publication replaces it | a publication |
+| A published file | edge-bff's memory, by sha256 (32 MB, `pages.py` `CACHE_BYTES`) | until pushed out by newer files or a restart | a publication (a new sha256 is a new entry) |
+| An index | nowhere in the browser; edge-bff keeps terminal-api's answer (`pages.py` `INDEX_SECONDS`) | 30 seconds | a publication |
+| The Backtest's and the Screener's catalogs | the browser (ETag), edge-bff per worker state | until the catalog's bytes change | a publication or a worker deploy |
+| A logo's bytes | terminal-api's memory by sha256 (16 MB, `bucket.py` `Bodies`), then the browser | until pushed out or a restart | a new image (a new sha256) |
+
+One rule under all of it (`PAGE_PERFORMANCE.md` rule 6): a thing is kept by its content, never by its name alone, so a
+new publication or a deploy is never hidden by a copy. A file read with a sha256 that is no longer the published one is
+answered 409 `FILE_REPLACED` and the page reads the index again.
+
+Not kept on purpose: after an edge-bff restart its memory is empty, so the first reader of each file pays the path to the
+bucket in another region (0.6-1.1 s). Filling it at start needs an identity to ask terminal-api with (ERRORS M651 C,
+register UD197: left).
+
+## 5. A file that grows with history
+
+A file that grows without end is published as the part the first view needs and the rest
+(`apps/terminal-publisher/corp_actions.py` `parts`; Corporate Actions: `corp_actions-recent`, 543 rows and 39 KB, and
+`corp_actions-older`, 18,761 rows and 510 KB, on 2026-12-11).
+
+- The first part carries the whole document's header and `part: {from, set, of, rows, older_rows}`. `from` is derived
+  from the data's own date (the first day of the month three months before `prices_through`), `set` is the digest of the
+  whole document.
+- The page reads the first part with the index, paints, then reads the rest and builds its rows in slices so the screen
+  never stalls (`corp_actions/src/api.ts` `readEvents`, `readOlder`; `app.ts` `readRest`).
+- The page derives what the rows it holds can answer from `part.from` (`model.ts` `coveredBy`). A view they cannot answer
+  says it is loading and shows no count and no short list. Parts of two publications are never joined (`part.set`).
+- The whole file stays published while a site runs a page that reads it (the live site, section 8).
+
+## 6. Measured (2026-12-11, before the deploy)
+
+`verification/page_load/README.md` has the method and every number. Corporate Actions, rows shown:
+
+| Case | Before | After |
+|---|---|---|
+| First visit, 100 ms per request | 1,217 ms | 700 ms |
+| Reload, 100 ms per request | 1,034 ms | 596 ms |
+| First visit, 220 ms per request and 10 Mbit/s | 2,650 ms | 1,434 ms |
+| Reload, 220 ms per request and 10 Mbit/s | 1,946 ms | 1,038 ms |
+| Reload, bytes on the network | 215.2 KB | 6.4 KB |
+| Read before the first rows | 545.3 KB | 39.0 KB |
+
+Not in these numbers: the path from edge-bff to the bucket and a real line. The beta is measured after the push and its
+numbers go to `PAGE_PERFORMANCE.md` section 5.
+
+## 7. Adding a page, or a read to a page
+
+1. Its figures are prepared by the publisher or a worker (`PAGE_PERFORMANCE.md` rule 1).
+2. A page-file page uses `PageFiles` and registers its routes: the index hint, the server's memory, the ETag and the
+   409 follow without more code.
+3. Its script starts every read whose name it can tell at once (`shared/early-read.ts`); nothing waits for a read it
+   does not need.
+4. Its bundle has a hashed name; anything else served from `static/` is named by content through `ShellFiles`.
+5. An answer that many requests share carries an ETag and `private, no-cache`, never `no-store`, unless it must not be
+   kept (a session, an index).
+6. A file that grows with history is published in parts (section 5) from its first version.
+7. It is measured at the real size with `verification/page_load/measure_ab.py` (a first visit and a reload) and its
+   numbers are entered in `PAGE_PERFORMANCE.md`.
+
+## 8. What is still open
+
+- **The frame's document waits for the session** (step 3), and the first reads of the Screener, the Backtest and the
+  Terminal are not page-file indexes, so they carry no hint: register UD199, asked with the beta's numbers.
+- **edge-bff's memory is empty after a restart** (M651 C, UD197: left).
+- **Regions:** the services are in `sfo`, the bucket in `sin`, the readers in Indonesia (M653 item 3, not chosen).
+- **The Terminal's script** (M653 item 6) and item 8 were not chosen.
+- **The live site** gets, with the push of `main`, only what the shared services carry: logos kept in terminal-api's
+  memory and the two extra Corporate Actions files in the bucket. Its page keeps reading the whole file (measured: as
+  before) until `live` moves to a commit with the new page; then the whole file leaves the publication.
+
+## 9. Updating this document
+
+A change of a step, a hint, a cache or a file's parts updates this document in the same commit, with the measurement
+that shows it. The records behind it: ERRORS M651, M652 and M653; `EXEC.md` UD196 to UD199.

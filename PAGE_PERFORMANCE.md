@@ -4,6 +4,12 @@ A living document. The user, 2026-12-06: "page performance ini bukan suatu yang 
 seiring dengan pengkinian atau reperform atau reperformance dalam hal load data di front end. Ini adalah initial starting
 point. Untuk kedepannya nanti akan bisa diupdate performance MD supaya ketika load page less than 1 millisecond."
 
+**Architecture reference** (the user 2026-12-11: "update page_performance MD sebagai dokumen reference arsitektur"):
+`PAGE_LOAD_ARCHITECTURE.md` is the map these rules are applied on: the steps of a load from the address to the figures,
+who answers each, what the browser and the servers keep and for how long, how a read starts with its document, how a
+growing file is published in parts, and the checklist of a new page's load. This document says what must hold (rules,
+budgets, checks); that one says how the system is built to hold it. A change of how a page loads updates both.
+
 It applies to every EDGE page (`apps/edge-bff/<page>`, the shell and its windows), new or changed. The budgets below are
 the **current ceilings** (the slowest each action may be, not a target: a page stays as fast as it is, and a change that
 crosses a ceiling fails its guard), measured on the pages that exist; each later round tightens them toward the user's direction
@@ -85,6 +91,8 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
 4. Its server routes: parallel reads, CPU in a thread, cached answers (rule 2).
 5. Its look check: the timing and node-identity guards at the real size (section 3).
 6. The measured numbers entered in section 1 when the page sets a new best or a new kind of action.
+7. Its load: the steps of `PAGE_LOAD_ARCHITECTURE.md` section 7 (the index hint by registering its routes, early reads,
+   answers kept by content, a growing file in parts), measured as a first visit and a reload.
 
 ## 5. Open items
 
@@ -147,5 +155,6 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
 
 ## 6. Updating this document
 
+A change of a load step, a hint, a cache or a file's parts also updates `PAGE_LOAD_ARCHITECTURE.md` in the same commit.
 Measure on the real size, enter the new number with its date and evidence (a run, a file, an ERRORS entry), and tighten
 the budget when a page beats it. A budget is loosened only with the user's approval.
