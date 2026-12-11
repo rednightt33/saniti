@@ -20686,6 +20686,21 @@ UD172-UD187 juga sudah dipakai sesi lain: entri ini menjadi M648, keputusan regi
     `old_through`). Bukti baca-saja 2026-12-11: PSSI 15m dan 1h tersimpan lawan TradingView 0,967741 (= 1/1,0333, rasio
     harian yang sama) sebelum 6 Nov dan 1,0 sesudahnya; PBSA (split 2026-10-14, harian sudah ditarik ulang) 15m dan 1h 1,0
     di kedua sisi. Apakah ini berarti UD203 = A ditanyakan ke user (belum dicatat sebagai jawaban).
+- **1.1 uji jam bursa 2026-12-11, hasil sore (worker lokal di sesi kerja, Redis lokal, tidak di-deploy):**
+  - 08:51-14:57 WIB kode lama: 63 sambung ulang, gangguan 10:57-14:36 WIB (ERRORS M655, diperbaiki siang itu).
+  - 14:57-15:53 WIB dengan perbaikan M655 (`worker.log`): 56 dari 56 koneksi terbuka terus, 0 sambung ulang selama 56
+    menit, 188.976 frame, 569.989 perubahan bar, 4.583 deret, memori worker 126,8 MB (naik 0,3 MB dalam 5 menit
+    terakhir), Redis 18,4 MB untuk 46.490 kunci (14:56 WIB).
+  - 15:53:55 WIB semua 56 koneksi putus pada detik yang sama dan log berhenti; proses worker, pencatat kapasitas dan
+    Redis lokal sudah tidak ada saat dicek 18:01 WIB. Penyebab belum terverifikasi; dugaan: proses sesi kerja
+    dihentikan (sesi melaporkan worker-nya dimulai ulang sore itu). Bukan putus dari TradingView satu per satu.
+  - **Akibatnya cek malam (Redis lawan data tersimpan) untuk 2026-12-11 tidak bisa dijalankan:** Redis lokal tanpa
+    penyimpanan ke disk, isinya hilang bersama prosesnya. 6 menit terakhir sesi bursa (15:54-16:00 WIB) dan lelang
+    penutupan juga tidak teramati. Cek harian satu-satunya dengan data nyata tetap yang 2026-12-10.
+  - Cron harga malam itu (`Monitoring_Price_ALL` 2026-12-11): saham PARTIAL, 834 dari 862 diperbarui, 25 tanpa
+    transaksi, 3 gagal: EDGE (sudah delisting, UD202), PANS dan TOTO ("resolve error" dari TradingView, di cron harian
+    17:00 dan intraday 17:30 WIB; pencarian simbol TradingView 18:05 WIB tidak lagi memuat `IDX:PANS` dan `IDX:TOTO`).
+    Data PANS dan TOTO berhenti di 2026-12-10. Keputusan untuk keduanya ditanyakan ke user (UD202 bagian kedua).
 - Berikutnya: 1.3 diterapkan di dev dengan go user, 1.1 uji jam bursa 2026-12-11 (1:1 dengan TradingView, kapasitas, laporan cek
   harian pertama dengan data nyata), 1.7 Railway, 1.9 deploy beta dengan konfirmasi user.
 
