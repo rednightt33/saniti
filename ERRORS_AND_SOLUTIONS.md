@@ -8962,10 +8962,20 @@ in its staleness check.
   moved past it is never seen. The same holds for the daily price cron (no check), for the next split (PRDA 1:5,
   ex-date 2026-12-18: a fake step of about −80% inside the intraday history), and for any later source that revises
   its past (macro series, index rebasing, foreign stocks' splits).
-- **Solution:** none yet. The proposal is in the report of 2026-12-11 (EXEC.md register UD200). Repairing the three
-  stocks follows `UPDATE_TABLE.md` part C, which now has its intraday steps; running it waits for the user's go
-  (UD201, the user: "Jangan jalankan dulu").
-- **Status:** OPEN.
+- **Solution:** user 2026-12-11 (UD200): "60 bar, gabung saja dengan pesan telegram Basis harga lawan data broker -->
+  execute setelah ini".
+  - idx-price-cron asks 60 bars per ticker in its one daily request. It compares the bars older than the target date
+    with the stored closes (`price_update.scale_break`): a break is at least 3 bars that differ by one ratio, older
+    than every bar that equals TradingView. The check finds an action of any size, on the day TradingView applies it.
+  - The open breaks are kept in `public.price_scale_break` (migration `20261211_100`) and listed by terminal-publisher
+    in the daily "Basis harga lawan data broker" Telegram.
+  - Read-only replay 2026-12-11: PSSI (1.033334 through 2026-11-05), BMAS (1.025611 through 2026-11-23) and PPGL
+    (1.666667 through 2026-09-04) flagged; VKTR, FORU, MGLV and BBCA clean.
+  - The intraday part (the mixed-window guard and holding a stock's intraday bars) waits for the user's answer (UD203).
+  - Repairing the three stocks follows `UPDATE_TABLE.md` part C (go given, UD201); it waits for the treatment of the
+    intraday bars older than TradingView's reach (UD204).
+- **Status:** daily part built on the session branch (`1a5f98b7`), not deployed, migration not applied; tested by its
+  author only (`verification/records/recheck_ledger.json` `errors/M653`). Intraday part and repair OPEN (UD203, UD204).
 - **Lesson:** a check for a retroactive revision compares bars the revision would change and the loader would not
   rewrite (older than its window), not only the window it writes.
 

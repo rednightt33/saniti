@@ -21530,6 +21530,31 @@
    "author_test": "tests/test_live_prices.py, test_contract_requirements.py, test_error_contract.py (25, local Postgres); tests/data/live_candles.test.ts (21); onboarding_pointers.test.ts (2)",
    "recheck_action": "Open more live streams than the limit with one account: the 429 has Retry-After equal to details.retry_after_s and the page waits that long; look for any other 429 of edge-bff or terminal-api without it; CI green on the branch.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M651"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-IDX-REDIS-PILOT",
+   "runs_on": "branch",
+   "key": "errors/M653",
+   "status": "waiting",
+   "from": "fix",
+   "area": "Fitur: harga live IDX (EXEC-IDX-REDIS-PILOT)",
+   "finding_id": "M653",
+   "title": "A split, bonus or rights adjustment TradingView makes late leaves two scales in the stored history without a warning (PSSI, BMAS)",
+   "finding": "ERRORS M653 symptom: PSSI (bonus 30:1, ex 2026-11-06) and BMAS (rights, ex 2026-11-24) have their stored daily history before the ex date on the old scale (ratios 1.03333 and 1.02561 against TradingView) and their intraday history on two scales, and neither was ever named by an alert: the broker basis report skips actions under 10% (BASIS_PRICE_MIN), the intraday scale check passed a mixed window as REVISED, and the daily price job had no check.",
+   "errors": [
+    "M653"
+   ],
+   "fix_commits": [
+    "1a5f98b7"
+   ],
+   "fix_note": "apps/idx-price-cron/price_update.py scale_break, check_scale_breaks, open_break_reach (60 bars per request); database/migrations/20261211_100_price_scale_break.sql (not applied); apps/terminal-publisher/publisher.py scale_breaks, notify_basis; apps/telegram-monitor/telegram_monitor.py parse_price_breaks; the intraday part waits for UD203",
+   "author_test": "test_price_update.py ScaleBreakTests (4); test_publisher.py test_the_daily_report_lists_the_open_price_breaks_with_the_action_after_them; test_telegram_monitor.py test_the_price_breaks_are_listed_in_the_same_message; read-only replay on real data 2026-12-11: PSSI, BMAS, PPGL BREAK, VKTR, FORU, MGLV, BBCA SAME",
+   "recheck_action": "Replay the check read-only over the universe against TradingView: every stock whose stored history differs from TradingView by one ratio before an action is named, with the right ratio and last old date, and a stock that equals TradingView is not; look for another loader that checks only its recent window (intraday, future macro or cross-asset loaders); the publisher and the monitor accept a report with and without breaks; CI green on the branch.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M653"
   }
  ]
 }
