@@ -14,14 +14,16 @@
   M442). The 19:00 WIB run: every part `unchanged`.
 - **UD221, tried and not done:** `TERMINAL_PUBLISH_MODE=overview` set with `--skip-deploys` (read back), Run Now
   20:14 WIB: the run read the variables of the latest deployment `39bf531a` and ran `mode daily`, 0 files, `done`
-  after 594.1 s (13:24:24 UTC). The variable set back to `daily` (read back); no deployment made, the latest still
-  `39bf531a`. ERRORS M663; the route that works needs two CLI uploads, each a deploy waiting for the user's
+  after 594.1 s (13:24:24 UTC). The variable set back to `daily` (read back); no deployment made by this session. At 13:48 UTC
+  another session uploaded the publisher from `2b6c51a4` (`f61ee753` SUCCESS, the user's go there; its record on branch
+  `claude/pensive-allen-0q2cn9`, UD201 of that branch); that deployment carries `TERMINAL_PUBLISH_MODE=daily` (read back
+  20:55 WIB) and the cron `0,30 0,1,12 * * *`. ERRORS M663; the route that works needs two CLI uploads, each a deploy waiting for the user's
   confirmation.
 - **Postgres:** 1.95 GB at 20:29 WIB (newest 5-minute sample, while the publisher run's reads were still cached); the
   scheduled restart of 20:45 WIB (postgres-memory-cron, 13:49 UTC) `skipped`, `memory_low` 0.752 GB; the check at
   20:52 WIB 0.755 GB, below the 0.8 GB threshold: nothing to free, no restart. A republish of the Overview (about
   1.2 GB of Feature 04) is followed by `scripts/restart_postgres.py`.
-- **Not changed:** no deployment, no migration, no variable left changed.
+- **Not changed:** no deployment by this session, no migration, no variable left changed.
 
 ## 2026-12-11 — The beta on `ae33353c`: EDGE pages read their known files at once and the session answer carries the preferences (ERRORS M651, UD196 A and B); the live site unchanged
 
