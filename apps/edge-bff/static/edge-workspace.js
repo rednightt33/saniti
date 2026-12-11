@@ -1,4 +1,4 @@
-/* generated from apps/edge-bff/shared/workspace-tabs.ts (shared/issuer-logos.ts, shared/reference-file.ts, shared/workspace-tabs.ts) sha256=b3f89830a933d29bdbcfac5f953efee358df824a8e91dd6d715cc40f7cd0b903 by shared/build-shell.mjs; do not edit */
+/* generated from apps/edge-bff/shared/workspace-tabs.ts (shared/issuer-logos.ts, shared/reference-file.ts, shared/workspace-tabs.ts) sha256=2884db390f80f04778eff33e9d681bda9c2b4692fd5ed2096e7c180732f52d28 by shared/build-shell.mjs; do not edit */
 var EdgeWorkspace = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -471,6 +471,12 @@ var EdgeWorkspace = (() => {
     <div class="ws-stage"></div>`;
     doc.body.appendChild(host);
     const strip = host.querySelector(".ws-tabs"), stage = host.querySelector(".ws-stage");
+    const loadBox = doc.createElement("div");
+    loadBox.className = "ws-load";
+    loadBox.setAttribute("role", "status");
+    loadBox.hidden = true;
+    stage.appendChild(loadBox);
+    const starting = /* @__PURE__ */ new Set();
     const addBtn = host.querySelector(".ws-add");
     try {
       model.restore(JSON.parse(localStorage.getItem(WS_KEY) || "null"));
@@ -531,6 +537,7 @@ var EdgeWorkspace = (() => {
           f.remove();
           frames.delete(id);
           frameUrl.delete(id);
+          starting.delete(id);
         }
       }
       const cur = model.current;
@@ -540,7 +547,12 @@ var EdgeWorkspace = (() => {
         f.src = src;
         f.title = link.frameTitle(cur.page);
         f.dataset.tab = cur.id;
-        f.addEventListener("load", () => watchFrame(f));
+        const id = cur.id;
+        starting.add(id);
+        f.addEventListener("load", () => {
+          watchFrame(f, id);
+          painted(f, id);
+        });
         stage.appendChild(f);
         frames.set(cur.id, f);
         frameUrl.set(cur.id, src);
@@ -557,10 +569,34 @@ var EdgeWorkspace = (() => {
         }
       }
       host.classList.toggle("ws-under", !!cur && cur.page !== NEW && !link.framed(cur.page));
+      drawLoad();
       if (cur?.page !== NEW) {
         ntp?.remove();
         ntp = null;
       } else if (shown) drawNew();
+    }
+    function drawLoad() {
+      const cur = model.current, on = shown && !!cur && starting.has(cur.id) && frames.has(cur.id);
+      loadBox.hidden = !on;
+      if (!on) return;
+      const text = W.loading.replace("{name}", cur.page === link.tickerPage && cur.sym ? cur.sym : pageInfo(cur.page)?.name || cur.page);
+      if (loadBox.dataset.text !== text) {
+        loadBox.dataset.text = text;
+        loadBox.innerHTML = `<span class="ws-load-in"><span class="ws-spin" aria-hidden="true"></span>${esc(text)}</span>`;
+      }
+    }
+    function painted(f, id) {
+      const w = f.contentWindow, done = () => {
+        if (frames.get(id) === f) {
+          starting.delete(id);
+          drawLoad();
+        }
+      };
+      try {
+        w.requestAnimationFrame(() => w.requestAnimationFrame(done));
+      } catch {
+        done();
+      }
     }
     const showsTab = (f, t) => {
       try {
@@ -741,12 +777,14 @@ var EdgeWorkspace = (() => {
     function refresh(ids) {
       for (const id of ids) {
         const f = frames.get(id);
+        if (f) starting.add(id);
         try {
           f?.contentWindow?.location.reload();
         } catch {
           if (f) f.src = f.src;
         }
       }
+      drawLoad();
       toast(`${W.refreshed}${plural(ids.length)}`);
     }
     strip.addEventListener("click", (e) => {
@@ -898,11 +936,17 @@ var EdgeWorkspace = (() => {
       }
     };
     doc.addEventListener("keydown", onKey);
-    function watchFrame(f) {
+    function watchFrame(f, id) {
       try {
         const d = f.contentWindow.document;
         d.addEventListener("keydown", onKey);
         d.addEventListener("mousedown", () => closeMenu(), true);
+        f.contentWindow.addEventListener("pagehide", () => {
+          if (frames.get(id) === f) {
+            starting.add(id);
+            drawLoad();
+          }
+        });
       } catch {
       }
     }

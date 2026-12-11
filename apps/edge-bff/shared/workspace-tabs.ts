@@ -239,6 +239,8 @@ export interface Words {
   ago: { now: string; min: string; hour: string; day: string };
   /** a Terminal tab's price (UD194): its hover lines; {price} {date} {abs} {pct} */
   quote: { close: string; change: string; remembered: string };
+  /** a tab's page while it starts (ERRORS M648, UD192 A): {name} the ticker of a Terminal tab, else the page's name */
+  loading: string;
 }
 export interface ShellLink {
   /** the rail's pages this account is offered, in its order, with their names and icons (SVG markup of the rail) */
@@ -334,6 +336,14 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
     <div class="ws-stage"></div>`;
   doc.body.appendChild(host);
   const strip = host.querySelector('.ws-tabs') as HTMLElement, stage = host.querySelector('.ws-stage') as HTMLElement;
+  /* ERRORS M648, UD192 option A (the user 2026-12-11: "A ya"): a tab's page shows a loading ring from the moment its frame
+     starts until the page has painted, on a first open, after a reload of the browser, a Refresh or a reload of the page
+     itself (a Terminal's choice of ticker). The ring is the Terminal's own (spin.css: size, place, one turn in 0.15 s), so
+     the Terminal's ring takes over without a jump. Every framed page, none named: the ring follows the frame's load. */
+  const loadBox = doc.createElement('div');
+  loadBox.className = 'ws-load'; loadBox.setAttribute('role', 'status'); loadBox.hidden = true;
+  stage.appendChild(loadBox);
+  const starting = new Set<string>();
   const addBtn = host.querySelector('.ws-add') as HTMLButtonElement;
 
   /* ---------------- storage (this browser only, decision 6) ---------------- */
@@ -403,7 +413,7 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
     for (const [id, f] of frames) {
       const t = model.get(id);
       if (!t || !keep.has(id) || !link.framed(t.page) || (frameUrl.get(id) !== srcOf(t) && !(t.page === link.tickerPage && showsTab(f, t)))) {
-        f.remove(); frames.delete(id); frameUrl.delete(id);
+        f.remove(); frames.delete(id); frameUrl.delete(id); starting.delete(id);
       }
     }
     const cur = model.current;
@@ -411,7 +421,8 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
       const f = doc.createElement('iframe'), src = srcOf(cur);
       f.className = 'terminal-frame ws-frame'; f.src = src; f.title = link.frameTitle(cur.page);
       f.dataset.tab = cur.id;
-      f.addEventListener('load', () => watchFrame(f));
+      const id = cur.id; starting.add(id);
+      f.addEventListener('load', () => { watchFrame(f, id); painted(f, id) });
       stage.appendChild(f); frames.set(cur.id, f); frameUrl.set(cur.id, src);
     }
     for (const [id, f] of frames) {
@@ -420,8 +431,22 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
       if (on) { f.removeAttribute('inert'); f.removeAttribute('aria-hidden') } else { f.setAttribute('inert', ''); f.setAttribute('aria-hidden', 'true') }
     }
     host.classList.toggle('ws-under', !!cur && cur.page !== NEW && !link.framed(cur.page));   // the shell's own page shows
+    drawLoad();
     // a new tab's page is drawn only while the tabs show (not under the Monitor or the admin page)
     if (cur?.page !== NEW) { ntp?.remove(); ntp = null } else if (shown) drawNew();
+  }
+  /** the ring over the active tab's page while that page starts */
+  function drawLoad() {
+    const cur = model.current, on = shown && !!cur && starting.has(cur.id) && frames.has(cur.id);
+    loadBox.hidden = !on;
+    if (!on) return;
+    const text = W.loading.replace('{name}', cur!.page === link.tickerPage && cur!.sym ? cur!.sym : pageInfo(cur!.page)?.name || cur!.page);
+    if (loadBox.dataset.text !== text) { loadBox.dataset.text = text; loadBox.innerHTML = `<span class="ws-load-in"><span class="ws-spin" aria-hidden="true"></span>${esc(text)}</span>` }
+  }
+  /** the page loaded: the ring goes once the frame has painted (two of its frames later) */
+  function painted(f: HTMLIFrameElement, id: string) {
+    const w = f.contentWindow, done = () => { if (frames.get(id) === f) { starting.delete(id); drawLoad() } };
+    try { w!.requestAnimationFrame(() => w!.requestAnimationFrame(done)) } catch { done() }
   }
   /* a Terminal that moved to another ticker in place keeps its frame: the frame shows the tab's page and its address
      already names the tab's ticker (ERRORS M647: a frame of another page, whose address names no ticker, is no match) */
@@ -534,7 +559,8 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
   }
   function closeTabs(ids: string[]) { model.close(ids); render() }
   function refresh(ids: string[]) {
-    for (const id of ids) { const f = frames.get(id); try { f?.contentWindow?.location.reload() } catch { if (f) f.src = f.src } }
+    for (const id of ids) { const f = frames.get(id); if (f) starting.add(id); try { f?.contentWindow?.location.reload() } catch { if (f) f.src = f.src } }
+    drawLoad();
     toast(`${W.refreshed}${plural(ids.length)}`);
   }
 
@@ -621,8 +647,10 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
     else if (e.code === 'KeyW' && model.active) { e.preventDefault(); closeTabs(model.targets(model.active)) }
   };
   doc.addEventListener('keydown', onKey);
-  function watchFrame(f: HTMLIFrameElement) {
-    try { const d = f.contentWindow!.document; d.addEventListener('keydown', onKey); d.addEventListener('mousedown', () => closeMenu(), true) }
+  function watchFrame(f: HTMLIFrameElement, id: string) {
+    try { const d = f.contentWindow!.document; d.addEventListener('keydown', onKey); d.addEventListener('mousedown', () => closeMenu(), true);
+      // the page leaves (a Refresh, a reload of its own): the ring shows until the next page has painted
+      f.contentWindow!.addEventListener('pagehide', () => { if (frames.get(id) === f) { starting.add(id); drawLoad() } }) }
     catch { /* another origin: never the case (every page is this site's) */ }
   }
 

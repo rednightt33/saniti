@@ -88,7 +88,9 @@ def test_workspace_tabs_on_the_beta_in_the_browser(beta):
             def new_tab(query):
                 page.keyboard.press('Alt+t')
                 page.wait_for_selector('.ws-ntp input')
-                assert page.evaluate('document.activeElement && document.activeElement.matches(".ws-ntp input")')
+                # the shell focuses the search in the next animation frame (workspace-tabs.ts drawNew): wait for it, a frame
+                # or two, rather than read the focus in the same task as the field's creation (a race under load)
+                page.wait_for_function('() => document.activeElement && document.activeElement.matches(".ws-ntp input")', timeout=2000)
                 page.keyboard.type(query)
                 page.wait_for_function('q => (document.querySelector(".ws-row") || {}).innerText?.includes(q)', arg=query.upper(),
                                        timeout=15000)
@@ -219,6 +221,18 @@ def test_workspace_tabs_on_the_beta_in_the_browser(beta):
             # errors of the code this change touched: the shell's scripts and the Terminal (a page's own errors on the
             # fakes' rows are its own suite's; the Screener's preview on FakeScreenerWorker throws with the tabs off too)
             assert [e for e in errors if re.search(r'/edge-[a-z-]+\.js|/terminal-app/', e)] == []
+            # ERRORS M648, UD192 A (the user 2026-12-11: "A ya"): a tab opened after the reload shows the loading ring at once,
+            # in the same task as the click (never a blank page), until its page has painted; then the tab is fresh again
+            ring = page.evaluate('''() => { [...document.querySelectorAll('.ws-tab')].find(t => /^BBCA /.test(t.title)).click();
+                const b = document.querySelector('.ws-load'); return { shown:!b.hidden, text:b.innerText, size:getComputedStyle(b.querySelector('.ws-spin')).width } }''')
+            assert ring == {'shown': True, 'text': 'Loading BBCA', 'size': '22px'}, ring
+            frame(r'/terminal-app/\?in=edge&s=BBCA')
+            page.wait_for_selector('.ws-load', state='hidden', timeout=30000)
+            page.wait_for_function("() => { const t = document.querySelector('.ws-tab.on'); return /^BBCA /.test(t.title) && !t.classList.contains('dim') }", timeout=30000)
+            # a Refresh of the tab shows the ring again until the page is back
+            page.evaluate("() => document.querySelector('.ws-frame.on').contentWindow.location.reload()")
+            page.wait_for_selector('.ws-load:not([hidden])', timeout=5000)
+            page.wait_for_selector('.ws-load', state='hidden', timeout=30000)
 
             # decision 7: a phone has no tabs (the same browser's tabs stay stored, the page is the shell's own)
             phone = browser.new_context(viewport={'width': 390, 'height': 844}, ignore_https_errors=True,

@@ -11306,6 +11306,13 @@ html[data-modality="pointer"],html[data-modality="pointer"] .app{--focus-ring:tr
 .edge-ws.ws-under .ws-stage{visibility:hidden;pointer-events:none}
 .ws-frame{position:absolute;inset:0;width:100%;height:100%;visibility:hidden;pointer-events:none}
 .ws-frame.on{visibility:visible;pointer-events:auto}
+/* ERRORS M648, UD192 A: a tab's page while it starts; the Terminal's own ring (terminal/src/styles/spin.css .ml-boot:
+   22 px, 2.5 px border, at 40 % of the page, one turn in 0.15 s on every device), so its ring takes over in place */
+.ws-load{position:absolute;inset:0;z-index:1;background:var(--bg);pointer-events:none}
+.ws-load[hidden]{display:none}
+.ws-load-in{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);display:inline-flex;align-items:center;gap:10px;font:400 13px/normal var(--sans);color:var(--text-2);white-space:nowrap}
+.ws-spin{width:22px;height:22px;box-sizing:border-box;border:2.5px solid var(--border);border-top-color:var(--text);border-radius:50%;animation:ws-spin .15s linear infinite;flex-shrink:0}
+@keyframes ws-spin{to{transform:rotate(360deg)}}
 .app.ws-on>main{margin-top:var(--ws-strip)}
 .app.slim-top.ws-on{--topbar:var(--ws-strip)}
 .app.slim-top.ws-on .terminal-page{height:calc(100vh - var(--ws-strip))}

@@ -187,7 +187,9 @@ window.EdgeLabels = {
     ago:{ now:"just now", min:"{n} min ago", hour:"{n} h ago", day:"{n} d ago" },
     // UD194 (the user 2026-12-11, shape C6): a Terminal tab's hover; {price} {date} {abs} {pct}
     quote:{ close:"Close {price} · {date}", change:"{abs} ({pct}) vs {price} · {date}",
-      remembered:"Remembered from your last visit; updates when the tab opens." } },
+      remembered:"Remembered from your last visit; updates when the tab opens." },
+    // ERRORS M648 (UD192 A): a tab's page while it starts; {name} a Terminal tab's ticker, else the page's name
+    loading:"Loading {name}" },
   // EXEC-TERMINAL-IND-EDIT (user 2026-11-05: "apapun tabnya selalu tulisannya Edge, Sign In, and Monitor. Boleh diganti
   // misalkan Edge, - terminal, backtest, screener"): the browser tab's title on each page
   pages: { loading:"EDGE", signIn:"EDGE — Sign In", monitor:"EDGE — Monitor", terminal:"EDGE — Terminal",
