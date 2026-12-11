@@ -21591,7 +21591,8 @@
     "M654"
    ],
    "fix_commits": [
-    "31c6e4c1"
+    "31c6e4c1",
+    "01861faa"
    ],
    "fix_note": "edge-app.js submit: the box (when the question came from it) and the sent files are emptied at Send; a refused send puts the question back ahead of anything typed since, and the files back (same submission key on retry); the acceptance no longer touches the box",
    "runs_on": "branch",

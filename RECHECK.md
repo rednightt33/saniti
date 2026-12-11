@@ -1041,7 +1041,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M654` | The message box erased what the user typed between pressing Send and the server's acceptance | `31c6e4c1` | branch | M654 | 0 |
+| `errors/M654` | The message box erased, or sent along, what the user typed between pressing Send and the server's acceptance | `31c6e4c1`, `01861faa` | branch | M654 | 0 |
 
 ## Hitungan per status
 
