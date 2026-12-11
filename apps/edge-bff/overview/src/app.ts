@@ -5,6 +5,7 @@
 import { OverviewError, cached } from './api.ts';
 import { lockOnly } from '../../shared/example-view.ts';
 import { tap } from '../../shared/touch-words.ts';
+import { earlyRead, newestListed } from '../../shared/early-read.ts';
 import { atAxis, axHover, dateView, dateZoom, stepDecimals, winTicks, type DWin } from '../../shared/chart-zoom.ts';   // check 3 EW3-3: touch words on a touch screen
 import * as M from './model.ts';
 import type { Day, Meta, OverviewApi, OverviewIndex, Series, StocksFile } from './types.ts';
@@ -767,11 +768,13 @@ export function start(api: OverviewApi, view: HTMLElement, opts: { example?: boo
     boot.innerHTML = '<span class="ml-loading" role="status"><span class="ml-spin" aria-hidden="true"></span>Loading the market overview</span>';
     try {
       index = await files.index();
+      // ERRORS M651 (UD196 A): the newest day file the index lists is read with meta and series, not after them
+      const early = earlyRead(newestListed(index.files, 'overview-day-'), d => get<Day>(`overview-day-${d}`));
       [meta, series] = await Promise.all([get<Meta>('overview-meta'), get<Series>('overview-series')]);
       const ds = dayDates();
       if (!ds.length) { boot.innerHTML = '<span>The market overview has no published date yet. It appears after the next price update.</span>'; return }
       ST.date = ds[ds.length - 1];
-      day = await get<Day>(`overview-day-${ST.date}`);
+      day = await early.take(ST.date);
     } catch (e) { renderError(e); return }
     U = M.universes(meta);
     if (!U.some(u => u.key === ST.u)) ST.u = M.defaultUniverse(meta);

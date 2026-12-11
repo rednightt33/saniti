@@ -557,6 +557,7 @@ def test_admin_mfa_enrol_verify_replay_and_recovery(app, store, on):
     s = app.get('/api/v1/auth/session').json()
     assert s['access']['next'] == 'mfa' and s['access']['mfa_enrolled'] is False and s['csrf_token'] == h['X-CSRF-Token']
     assert s['access']['seed'] is True                     # the seed row (owner key EDGE_OWNER) is user #1, switch on too
+    assert 'preferences' not in s                          # M651 UD196 B: no preferences before MFA, as their own route refuses
     for method, path in (('GET', '/api/v1/terminal/layouts'), ('GET', '/api/v1/preferences'), ('GET', '/api/v1/dev/manual/steps')):
         r = app.request(method, path)
         assert (r.status_code, error_code(r)) == (403, 'MFA_REQUIRED'), path

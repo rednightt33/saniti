@@ -646,8 +646,13 @@ export function start(api0: WatchlistApi, PAGE: HTMLElement, opts: { example?: b
   /** the figures; when they cannot be read the lists are still shown, with "—" and the reason (M466 (a)) */
   async function loadFile() {
     try {
-      index = await api.index(); const base = await readFile();
-      const merged = M.withRadar(base, await readRadar()); F = merged.file; HAS_RADAR = merged.radar; FILE_ERR = null;
+      index = await api.index();
+      /* ERRORS M651 (UD196 A): the Radar file is read with the figures, not after them; when reading the figures read the
+         index again (a newer publication), the Radar file of that index is read instead */
+      const radarSha = index.files[RADAR_FILE]?.sha256, radarP = readRadar();
+      const base = await readFile();
+      const radar = index.files[RADAR_FILE]?.sha256 === radarSha ? await radarP : await readRadar();
+      const merged = M.withRadar(base, radar); F = merged.file; HAS_RADAR = merged.radar; FILE_ERR = null;
     }
     catch (e) { F = M.emptyFile(); HAS_RADAR = false; FILE_ERR = msg(e, 'The figures could not be read. Try again in a minute.') }
     CAT = M.catalog(F); BY = M.stocks(F); UL = [...BY.values()]; RN = M.radarNames(F);

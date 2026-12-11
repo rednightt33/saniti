@@ -718,7 +718,7 @@ const jsonBytes = (v: string) => { try { return new TextEncoder().encode(JSON.st
     - PUT /api/v1/preferences/{key} {value, version|null} -> 201 created / 200 replaced {key, value, version, updated_at};
       a stale or missing version -> 409 PREFERENCE_CONFLICT, details.current {value, version} (null: no row any more);
       a limit -> 422 PREFERENCE_LIMIT, details.limit keys | value_bytes | total_bytes.
-    load(): the server copy into this browser's storage; with `uploadLocal` (the local state is this identity's) a local
+    load(): the server copy into this browser's storage (`answer`: the GET's answer the session answer carried, M651); with `uploadLocal` (the local state is this identity's) a local
     value with no server copy goes up once. note(key): a change, written a moment later (`delayMs`) with the version it
     was read with (null for a key the server does not hold); a 409 takes the server's value; a 422 PREFERENCE_LIMIT, or
     a 403 for a key of a tab the plan does not hold (the GET leaves those out; re-check R1-18), stops that key for this
@@ -781,12 +781,16 @@ export function preferences(client: { send: SessionClient['send'] }, opts: { del
     const t = timers.get(key); if (t) clearTimeout(t);
     timers.set(key, setTimeout(() => { void put(key) }, delay));
   }
-  async function load(o: { uploadLocal?: boolean } = {}): Promise<boolean> {
-    let res: Response;
-    try { res = await client.send(PREFERENCES_URL) } catch { return false }
-    if (!res.ok) { try { await res.text() } catch { /* gone */ } return false }   // 404: the route is not there (older server)
-    let body: any = null;
-    try { body = await res.json() } catch { return false }
+  async function load(o: { uploadLocal?: boolean, answer?: unknown } = {}): Promise<boolean> {
+    // ERRORS M651 (UD196 B): the session answer carries the GET's answer (`answer`, same shape), so the shell reads it
+    // without a second round trip; without it (an older server, a failed read there) the GET is asked as before
+    let body: any = o.answer && typeof o.answer === 'object' ? o.answer : null;
+    if (!body) {
+      let res: Response;
+      try { res = await client.send(PREFERENCES_URL) } catch { return false }
+      if (!res.ok) { try { await res.text() } catch { /* gone */ } return false }   // 404: the route is not there (older server)
+      try { body = await res.json() } catch { return false }
+    }
     const items = body?.preferences;
     if (!items || typeof items !== 'object' || Array.isArray(items)) return false;
     if (typeof body.limits?.value_bytes === 'number') valueBytes = body.limits.value_bytes;

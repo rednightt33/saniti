@@ -37,13 +37,28 @@ describe('the files in the contract\'s shapes (CONTRACT section 3; made-up fixtu
 });
 
 describe('the loader (CONTRACT 5 "Downloads")', () => {
-  it('reads the index, then meta and series, then the newest day; never a stock file', async () => {
+  it('reads the index, then meta, series and the newest day together (ERRORS M651); never a stock file', async () => {
     const { api, calls } = fakeApi(), o = await open(api), meta = F.files['sector-meta'];
     expect(calls[0]).toBe('index');
-    expect(calls.slice(1, 3).sort()).toEqual(['sector-meta', 'sector-series']);
-    expect(calls[3]).toBe(`sector-day-${meta.dates.at(-1)}`);
+    expect(calls.slice(1, 4).sort()).toEqual([`sector-day-${meta.dates.at(-1)}`, 'sector-meta', 'sector-series']);
     expect(calls.length).toBe(4); expect(calls.some(c => c.startsWith('sector-stocks'))).toBe(false);
     expect(o.day!.date).toBe(meta.dates.at(-1));
+  });
+  it('the day file is asked before meta answers; a guess meta does not confirm is replaced by meta\'s date', async () => {
+    const meta = F.files['sector-meta'], last = meta.dates.at(-1), later = '2099-01-01';
+    // the index lists a day file meta does not name: the early read takes it, meta's newest date is still the one shown
+    const files = { ...F.files, [`sector-day-${later}`]: { ...F.files[`sector-day-${last}`], date: later } };
+    const idx = { ...F.index, files: { ...F.index.files, [`sector-day-${later}`]: { sha256: 'f'.repeat(64) } } };
+    const calls: string[] = []; let metaAnswered = false, dayAskedBeforeMeta = false;
+    const api: SectorApi = {
+      index: async () => idx as any,
+      file: async <T>(name: string) => { calls.push(name); if (name.startsWith('sector-day') && !metaAnswered) dayAskedBeforeMeta = true;
+        if (name === 'sector-meta') { await new Promise(r => setTimeout(r, 5)); metaAnswered = true } return (files as any)[name] as T },
+    };
+    const o = await open(api);
+    expect(dayAskedBeforeMeta).toBe(true);
+    expect(calls).toContain(`sector-day-${later}`);
+    expect(o.day!.date).toBe(last);
   });
   it('opens a chosen date; the picker lists the dates the index has a day file for', async () => {
     const meta = F.files['sector-meta'], idx = { ...F.index, files: { ...F.index.files } };

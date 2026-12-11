@@ -321,6 +321,7 @@ def create_app(settings=None, store=None, orc=None):
     # Phase 3a: the worker re-checks the owner's principal when it dispatches a queued run (monitor.chat, the model)
     worker.access = auth.owner_principal
     preferences = Preferences(store)
+    account_preferences = preferences     # the name `preferences` is taken again below by a conversation route
     # the email outbox's sender loop and the auth flows (registration, codes, MFA; CONTRACT.md sections 4 and 5)
     sender = EmailSender(settings, store)
     # ERRORS R2-37: every password derivation and Pwned Passwords call runs on this pool, apart from the database's
@@ -1149,7 +1150,17 @@ def create_app(settings=None, store=None, orc=None):
 
     @app.get('/api/v1/auth/session')
     async def get_session(p: Principal = Depends(auth.principal)):
-        return session_answer(p)
+        answer = session_answer(p)
+        # ERRORS M651 (the user 2026-12-11, UD196 B): the account preferences ride with the session answer, so the shell
+        # starts the page one round trip earlier (it read them with GET /api/v1/preferences after this answer). Only a
+        # session that may read them: one still waiting for the authenticator (access.next) gets none, as that route
+        # refuses it (403 MFA_REQUIRED); a failed read leaves the key out and the shell asks the route as before.
+        if p.owner_key and not (answer.get('access') or {}).get('next'):
+            try:
+                answer['preferences'] = await account_preferences.answer(p)
+            except Exception:                             # noqa: BLE001 - the route stays the way to read them
+                logging.getLogger('edge_bff.accounts').warning(json.dumps({'event': 'session_preferences_failed'}))
+        return answer
 
     # track guest (decision 1 of 2026-11-19, "1a"; principal.py): what the Terminal holds for this request when it has no
     # session: the guest plan's access, in the session answer's shape with `visitor` true (no login, no owner key, no

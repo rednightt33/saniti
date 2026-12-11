@@ -48,3 +48,18 @@ def test_a_plan_without_the_backtest_and_the_screener_neither_reads_nor_writes_t
         wrote = c.put(f'{PREFS}/ml.my', headers=h, json={'value': MY_CONDITIONS + MY_CONDITIONS, 'version': 1})
         assert wrote.status_code == 403 and wrote.json()['error']['code'] in ('CAPABILITY_REQUIRED', 'PLAN_EXPIRED'), (
             'a plan without the Backtest saves Backtest conditions through /api/v1/preferences', wrote.status_code, wrote.text)
+
+
+def test_the_session_answer_carries_the_same_preferences_as_their_route(on, store):
+    """ERRORS M651 (UD196 B): GET /api/v1/auth/session brings the preferences the principal may read, the very object
+    GET /api/v1/preferences answers (D5's filter included), so the shell starts the page one round trip earlier."""
+    with TestClient(create_app(on, store, FakeOrc())) as c:
+        alice = paid_user(store, 'alice')
+        h = sign_in(c, 'alice', 'alice-password')
+        assert c.put(f'{PREFS}/ml.my', headers=h, json={'value': MY_CONDITIONS, 'version': None}).status_code == 201
+        session = c.get('/api/v1/auth/session').json()
+        assert session['preferences'] == c.get(PREFS).json() and 'ml.my' in session['preferences']['preferences']
+        db(store, "UPDATE edge_bff.subscriptions SET status = 'cancelled' WHERE user_id = %s", alice['user_id'])
+        sign_in(c, 'alice', 'alice-password')
+        session = c.get('/api/v1/auth/session').json()
+        assert session['preferences'] == c.get(PREFS).json() and 'ml.my' not in session['preferences']['preferences']

@@ -5,6 +5,7 @@
 import { cached, RadarError } from './api.ts';
 import { keepFocusClear } from '../../shared/focus-in-view.ts';
 import { tap } from '../../shared/touch-words.ts';   // check 3 EW3-2: touch words on a touch screen
+import { earlyRead, newestListed } from '../../shared/early-read.ts';
 import {
   closesOf, columns, conditions, COND_KEYS, counts, dayLabel, inUniverse, LEVEL_LABEL, levelOf, lists, membersOn,
   metBits, monthOf, runs, stockFacts, type Column, type Row,
@@ -528,6 +529,8 @@ export function start(api: RadarApi, view: HTMLElement, opts: { example?: boolea
     view.innerHTML = `<div class="boot"><span class="ml-loading" role="status"><span class="ml-spin" aria-hidden="true"></span>Loading the Radar</span></div>`;
     try {
       index = await files.index();
+      // ERRORS M651 (UD196 A): the newest board the index lists is read with meta and the days, not after them
+      const early = earlyRead(newestListed(index.files, 'radar-board-'), d => get<Board>(`radar-board-${d}`));
       [meta, days] = await Promise.all([get<Meta>('radar-meta'), get<Days>('radar-days')]);
       cols = columns(meta);
       ST.variant = cols.find(c => c.variants.length > 1)?.variants[0].id || '';
@@ -536,7 +539,7 @@ export function start(api: RadarApi, view: HTMLElement, opts: { example?: boolea
         return;
       }
       ST.date = days.boards[days.boards.length - 1];
-      board = await get<Board>(`radar-board-${ST.date}`);
+      board = await early.take(ST.date);
       F = stockFacts(meta, board);
     } catch (e) { renderError(e); return }
     route();
