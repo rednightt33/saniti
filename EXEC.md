@@ -20637,6 +20637,13 @@ UD172-UD187 juga sudah dipakai sesi lain: entri ini menjadi M648, keputusan regi
     UD203. Uji baca-saja 2026-12-11: PSSI 1,0333 sampai 5 Nov, BMAS 1,0256 sampai 23 Nov, PPGL 1,6667 sampai 4 Sep
     terdeteksi; VKTR, FORU, MGLV dan BBCA bersih.
   - Tarik ulang PPGL, PSSI dan BMAS (UD201) menunggu UD204 (bar intraday di luar jangkauan TradingView).
+  - Arah tarik ulang (user 2026-12-11: "Tarik ulang artinya fitur2 relevant jg di recalculate right... JIka tarik ulang,
+    goal saya adalah kita mau deteksi patahan dari data daily, baru tarik timeframe intraday start dari data yang patah
+    saja. Jadi pendeteksinya hanya timeframe daily. Timeframe daily patah --> intraday pasti juga rusak right"): pendeteksi
+    hanya harian; intraday ditarik ulang hanya untuk saham yang hariannya patah, dan hanya bagian skala lama (sampai
+    `old_through`). Bukti baca-saja 2026-12-11: PSSI 15m dan 1h tersimpan lawan TradingView 0,967741 (= 1/1,0333, rasio
+    harian yang sama) sebelum 6 Nov dan 1,0 sesudahnya; PBSA (split 2026-10-14, harian sudah ditarik ulang) 15m dan 1h 1,0
+    di kedua sisi. Apakah ini berarti UD203 = A ditanyakan ke user (belum dicatat sebagai jawaban).
 - Berikutnya: 1.3 diterapkan di dev dengan go user, 1.1 uji jam bursa 2026-12-11 (1:1 dengan TradingView, kapasitas, laporan cek
   harian pertama dengan data nyata), 1.7 Railway, 1.9 deploy beta dengan konfirmasi user.
 
