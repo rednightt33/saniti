@@ -22,10 +22,12 @@ describe('a read started early', () => {
   });
   it('a guess not taken drops its failure; a guess taken reports it', async () => {
     const fail = () => earlyRead('2026-12-10', async () => { throw new Error('gone') });
-    let unhandled = 0; const on = () => { unhandled++ }; process.on('unhandledRejection', on);
+    // the Node process of the test run, read through globalThis (the page's tsconfig has no Node types: ERRORS M652)
+    const proc = (globalThis as any).process;
+    let unhandled = 0; const on = () => { unhandled++ }; proc.on('unhandledRejection', on);
     const a = fail(); await new Promise(r => setTimeout(r, 0));
     await expect(fail().take('2026-12-10')).rejects.toThrow('gone');
-    process.off('unhandledRejection', on); expect(unhandled).toBe(0); void a;
+    proc.off('unhandledRejection', on); expect(unhandled).toBe(0); void a;
   });
   it('no guess: every take reads', async () => {
     const asked: string[] = [], e = earlyRead<string>(null, async d => { asked.push(d); return d });
