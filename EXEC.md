@@ -20665,7 +20665,13 @@ UD172-UD187 juga sudah dipakai sesi lain: entri ini menjadi M648, keputusan regi
     meneruskannya, Terminal menghitung ke `end_s` + delay feed. Tidak ada untuk candle tertutup, bar tanpa `end_s`, dan
     chart W/M. Terukur (`live_check.mjs`): teks sesuai (53:3x dari 3.215 detik), satu kotak 38 px, 0,3 ms per detik, tidak
     ada candle yang digambar ulang. Diuji penulisnya saja; belum di-deploy. Dua tafsiran menunggu konfirmasi (UD211).
-  - Tarik ulang PPGL, PSSI dan BMAS (UD201) menunggu UD204 (bar intraday di luar jangkauan TradingView).
+  - Tarik ulang PPGL, PSSI, BMAS dan RDTX (UD201, UD204, UD205; rencana dijawab user "Ok" 2026-12-11): langkahnya
+    ditulis di `UPDATE_TABLE.md` C2 (harian, intraday, Feature 01/04, publikasi, restart). Job intraday baru
+    `verification/price_gap_0917/jobs/intraday_job.py` (11 tes). Dry run di runner 2026-12-11 15:44-15:46 WIB, tidak
+    menulis: harian 4 dari 4 `pattern: true` (rasio lama 1,666667 / 1,033334 / 1,025611 / 20; dua hari berasio lain,
+    PSSI 2026-11-02 dan BMAS 2026-11-18, ditulis dari candle tersimpan ÷ rasio utama, aturan M313); intraday 16 dari
+    16 deret `rescale`, 72.321 bar akan berubah, 3.659 di antaranya dikali faktor (di luar jangkauan TradingView).
+    APPLY sesudah cron harga 17:00 dan 17:30 WIB.
   - Arah tarik ulang (user 2026-12-11: "Tarik ulang artinya fitur2 relevant jg di recalculate right... JIka tarik ulang,
     goal saya adalah kita mau deteksi patahan dari data daily, baru tarik timeframe intraday start dari data yang patah
     saja. Jadi pendeteksinya hanya timeframe daily. Timeframe daily patah --> intraday pasti juga rusak right"): pendeteksi

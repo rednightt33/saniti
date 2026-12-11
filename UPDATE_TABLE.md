@@ -383,16 +383,53 @@ dengan faktor yang diukur publisher per aksi (blok `basis` berkas events, ERRORS
 
 ## C2. Langkah (tiap tarik ulang dengan go user; menulis ke database)
 
-1. Tarik ulang seluruh riwayat harga saham itu dari TradingView, seperti EXEC-PRICE-GAP-0917
-   (`verification/price_gap_0917/jobs/price_job.py`). Jangan hanya sebagian rentang: patahan skala pindah ke awal rentang.
-2. Hitung ulang Feature 01 dan Feature 04 saham itu secara penuh (`verification/price_gap_0917/jobs/f04_job.py`; jalur
-   harian tidak bisa, ERRORS D26).
-3. Run harian terminal-publisher berikutnya menerbitkan ulang tahun harga yang berubah dan mengukur ulang basis broker
+Semua job di bawah jalan di `orc-test-runner` lewat `scripts/onboarding/run_job.sh`, satu per satu, selalu dry run dulu
+(`"dry_run": true`, tidak menulis). Pakai `price_update.py`, `intraday_update.py` dan `intraday_features.py` dari kode
+yang sedang jalan di cron (`origin/main`), bukan dari branch kerja.
+
+1. **Harga harian.** Tarik ulang seluruh riwayat harga saham itu dari TradingView, seperti EXEC-PRICE-GAP-0917
+   (`verification/price_gap_0917/jobs/price_job.py`, params `{"dates": [], "six": [kode], "request_bars": 40,
+   "skip_part_a": true, "dry_run": ...}`; extras `price_update.py` dan `requirements.txt` idx-price-cron). Jangan hanya
+   sebagian rentang: patahan skala pindah ke awal rentang.
+   - Waktu: sesudah cron harga harian selesai (17:00 WIB), sebelum publisher 19:00 WIB.
+   - Job hanya menulis saham yang polanya jelas (`six_check` `pattern: true`: satu rasio tetap sampai tanggal ex, 1
+     sesudahnya, tidak ada tanggal tersimpan yang hilang di TradingView).
+   - Satu hari boleh berasio lain (`six_odd_day`): candle harian TradingView hari itu disesuaikan dua kali, sedangkan
+     bar intraday-nya tidak. Hari itu ditulis dari candle tersimpan ÷ rasio utama (aturan M313, user 2026-10-31).
+     Contoh 2026-12-11: PSSI 2026-11-02 dan BMAS 2026-11-18. Laporkan hari seperti ini ke user.
+2. **Bar intraday** (5m, 15m, 1h, 4h; `verification/price_gap_0917/jobs/intraday_job.py`, params `{"tickers": [kode],
+   "timeframes": ["5m","15m","1h","4h"], "dry_run": ..., "features": true}`; extras `price_update.py`,
+   `intraday_update.py`, `intraday_features.py`, folder `features/feature04` dan sebuah `requirements.txt` berisi paket
+   image intraday). Hanya untuk saham yang harga hariannya patah (UD201, user 2026-12-11); loader intraday sendiri
+   melewati saham seperti itu (`SCALE_CHANGED`), jadi tanpa job ini bar barunya tidak pernah masuk.
+   - Bar yang masih diberikan TradingView ditulis apa adanya. Bar 5m/15m yang sudah di luar jangkauan TradingView
+     dikali faktor: harga × faktor, volume ÷ faktor (UD204, user 2026-12-11). Faktor diukur dari bar lama deret itu
+     sendiri, dan semua bar lama harus cocok dengan faktor itu (open, high, low, close, volume) sebelum ada yang dikali.
+   - Deret yang polanya tidak jelas tidak ditulis; `series_check` menyebut alasannya (`verdict`). Yang ditulis hanya
+     `rescale` atau `same`.
+   - Job memegang kunci loader intraday, jadi tidak bisa jalan bersamaan dengan cron intraday (17:30 WIB hari kerja):
+     jalankan sesudah cron itu selesai.
+   - Dengan `"features": true` job mengerjakan antrean fitur intraday (Feature 01/04 intraday) dengan langkah loader
+     yang sama (`intraday_features.run_queue`) di run itu juga, jadi tidak menunggu cron berikutnya.
+   - Publikasi: perubahan tercatat di `intraday_publish_change`; run harian terminal-publisher berikutnya menerbitkan
+     ulang deret itu.
+3. **Feature 01 harian:** dihitung ulang sendiri oleh `feature-01-worker` dari antreannya. Tunggu sampai jumlah baris
+   Feature 01 = jumlah baris harga saham itu.
+4. **Feature 04 harian:** jalur harian tidak bisa (ERRORS D26): sesudah harga ditulis ulang, baris antrean saham itu
+   berakhir `FAILED` / `REPAIR_REQUIRED` di worker. Hitung ulang penuh dengan
+   `verification/universe_63/f04_job.py`, params `{"write_from": tanggal hari ini, "full_tickers": [kode], "processes":
+   4, "dry_run": false, "reopen_repair": false, "claim_repair": true}` (extras `apps/feature-04-worker/worker.py`,
+   `bootstrap_states.py`, `requirements.txt`, folder `features`). Dengan `claim_repair` job mengambil langsung baris
+   `REPAIR_REQUIRED` kode-kode itu, yang tidak pernah diambil worker, jadi `feature-04-worker` tetap jalan. Sebelum
+   menjalankan, pastikan baris antrean keempat-empatnya sudah `REPAIR_REQUIRED` (bukan `PENDING`/`PROCESSING`).
+   Cara lama (`verification/price_gap_0917/jobs/f04_job.py` dengan worker dihentikan lalu di-deploy ulang) adalah
+   deploy dan perlu konfirmasi user.
+5. Run harian terminal-publisher berikutnya menerbitkan ulang tahun harga yang berubah dan mengukur ulang basis broker
    saham itu (otomatis, P9); Market Overview diterbitkan ulang bila tanggal lama berubah (`AGENTS.md`, Postgres memory
-   butir 4).
-4. Ini update besar: langkah restart Postgres di `AGENTS.md` ("Postgres memory after large updates").
-5. Besoknya: aksi itu tidak lagi muncul di Telegram (status `terms` atau `same` dengan harga `adjusted`; aksi yang
-   21 harinya belum lewat tetap `pending` sampai lewat).
+   butir 4; perubahan variabel publisher = deploy, tanya user).
+6. Ini update besar: langkah restart Postgres di `AGENTS.md` ("Postgres memory after large updates").
+7. Besoknya: aksi itu tidak lagi muncul di Telegram (status `terms` atau `same` dengan harga `adjusted`; aksi yang
+   21 harinya belum lewat tetap `pending` sampai lewat), dan saham itu hilang dari bagian "Patahan harga".
 
 ## C3. Data broker
 
