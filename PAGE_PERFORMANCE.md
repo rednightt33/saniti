@@ -131,7 +131,9 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
   load is set (a proposal for the user). Suspected, not measured: from Indonesia each of the remaining serial steps
   costs about twice this sandbox's 70-90 ms.
 - **Load audit (ERRORS M653, the user 2026-12-11: "A dan B bangun, push main digabung nanti"):** items 1, 2, 4, 5 and
-  7 are built on the session branch and not deployed (item 7, the catalogs, by the exception the user chose: UD200). Measured before (the beta `ae33353c`, scratchpad `perf/audit1.log`):
+  7 built (item 7, the catalogs, by the exception the user chose: UD200); items 1, 2, 7 and the page's half of item 5 on
+  the beta since 2026-12-11 (`2b6c51a4`); item 4 and the publisher's half of item 5 wait for the CLI upload of
+  terminal-api and the publisher (UD201). Measured before (the beta `ae33353c`, scratchpad `perf/audit1.log`):
   a reload puts 215-226 KB on the network, about 207 KB of it the shell's unchanged files; Corporate Actions is ready
   1.3-1.5 s on a reload with one main-thread task of 162-193 ms; the Radar's first visit makes 102 logo requests of
   0.65-4.9 s. Measured after, in this sandbox only (no network): the Corporate Actions fixture at 19,035 rows shows its
@@ -142,8 +144,14 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
   request, medians of five): Corporate Actions shows its rows at 1,217 ms before and 700 ms after on a first visit, 1,034
   and 596 ms on a reload (2,650 and 1,434, 1,946 and 1,038 ms at 220 ms per request); a reload puts 215.2 KB on the
   network before and 6.4 KB after; the page's longest task falls from 145-162 ms to 51-74 ms (none over 50 ms on a
-  reload); every row is there at the same time as before (1,048 against 1,217 ms). Trigger: measured again on the beta
-  with `perf/audit.js` after the push of `main` the user confirms, and the numbers entered here. Left open by that build: the frame's document is still asked
+  reload); every row is there at the same time as before (1,048 against 1,217 ms). Measured on the beta after the push
+  (`2b6c51a4`, the same `perf/audit.js`, two rounds, `perf/audit_after_all_1.log` and `_2.log`; before: `audit1.log` on
+  `ae33353c`, one round): a reload puts 9-20 KB on the network on eight of the ten pages (215-288 KB before), the
+  Terminal 87-88 KB (227 KB), Broker P&L 199-362 KB (406 KB, its own data answers); ready on a reload: Market Overview
+  543-614 ms (718), Sector 559-790 (804), Corporate Actions 754-1,011 (1,119), Broker P&L 540-542 (933), Leaderboard
+  558-563 (728). First visits vary more than the change between rounds (Market Overview 1,233-2,283 ms, Broker P&L
+  1,783-2,283 ms against 1,500 before) and are not a result. Corporate Actions still draws from the whole file on the beta
+  (its recent part 404) until the publisher is uploaded (UD201); its first-visit gain is measured after that. Left open by that build: the frame's document is still asked
   after the session answered (one step; removing it means starting the frame before the session is known, a decision of
   its own), and the first reads of the Screener, the Backtest and the Terminal are not page-file indexes, so they carry no
   hint (register UD198). Items 3 (region), 6 (the Terminal's script) and 8 were not chosen.

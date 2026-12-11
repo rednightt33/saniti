@@ -109,7 +109,7 @@ A file that grows without end is published as the part the first view needs and 
   says it is loading and shows no count and no short list. Parts of two publications are never joined (`part.set`).
 - The whole file stays published while a site runs a page that reads it (the live site, section 8).
 
-## 6. Measured (2026-12-11, before the deploy)
+## 6. Measured (2026-12-11, before the deploy and on the beta after it)
 
 `verification/page_load/README.md` has the method and every number. Corporate Actions, rows shown:
 
@@ -122,8 +122,11 @@ A file that grows without end is published as the part the first view needs and 
 | Reload, bytes on the network | 215.2 KB | 6.4 KB |
 | Read before the first rows | 545.3 KB | 39.0 KB |
 
-Not in these numbers: the path from edge-bff to the bucket and a real line. The beta is measured after the push and its
-numbers go to `PAGE_PERFORMANCE.md` section 5.
+Not in these numbers: the path from edge-bff to the bucket and a real line. On the beta after the push (`2b6c51a4`,
+edge-bff only; `PAGE_PERFORMANCE.md` section 5 has every page): a reload puts 9-20 KB on the network on eight of ten
+pages, against 215-288 KB before; ready on a reload falls by about 100-400 ms (for example Broker P&L 933 to 540 ms,
+Market Overview 718 to 543-614 ms). The Corporate Actions parts are measured on the beta after the publisher's upload
+(UD201).
 
 ## 7. Adding a page, or a read to a page
 
