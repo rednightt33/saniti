@@ -20636,6 +20636,13 @@ UD172-UD187 juga sudah dipakai sesi lain: entri ini menjadi M648, keputusan regi
     harga lawan data broker" dan telegram-monitor menampilkannya. Bagian intraday (penahan dan jendela campuran) menunggu
     UD203. Uji baca-saja 2026-12-11: PSSI 1,0333 sampai 5 Nov, BMAS 1,0256 sampai 23 Nov, PPGL 1,6667 sampai 4 Sep
     terdeteksi; VKTR, FORU, MGLV dan BBCA bersih.
+  - **1.10 kesinambungan candle live (UD199 B), dibangun 2026-12-11:** worker menulis di setiap bar tautannya `prev_s`
+    (open bar sebelumnya di urutan TradingView, hanya bila worker menerima keduanya); gateway meneruskannya (`p`);
+    Terminal menyambung bar live ke riwayat tersimpan hanya bila tautannya membentuk rantai dari candle tersimpan terakhir
+    (`joinCheck`), selain itu chart tetap di harga tersimpan dan badge menyebut alasannya. Bagian A (penjaga di
+    sambungan) diturunkan dari tautan worker, bukan dari tabel harian: tabel harian akan menolak setiap Senin karena Redis
+    membuang bar lebih tua dari dua hari, sedangkan bar pertama Senin tetap bertaut ke bar terakhir Jumat (ERRORS M652).
+    Belum: C (riwayat 5m lebih dalam saat reconnect). Diuji penulisnya saja; belum di-deploy.
   - Tarik ulang PPGL, PSSI dan BMAS (UD201) menunggu UD204 (bar intraday di luar jangkauan TradingView).
   - Arah tarik ulang (user 2026-12-11: "Tarik ulang artinya fitur2 relevant jg di recalculate right... JIka tarik ulang,
     goal saya adalah kita mau deteksi patahan dari data daily, baru tarik timeframe intraday start dari data yang patah

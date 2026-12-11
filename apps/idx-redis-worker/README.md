@@ -41,12 +41,13 @@ restarts the sockets with the bars in memory kept.
 ## Redis
 
 - `idx:ohlcv:{tf}:{ticker}:{bar_open_s}` (hash): `open`, `high`, `low`, `close`, `volume` (`null` for an index without
-  volume), `seq`, `received_at_ms`, `feed_delay_s` (`unknown` when the feed does not say), `ws_event`
-  (`timescale_update` = snapshot, `du` = push, `derived` = 1h/4h), `status` (`live` or `closed`), and when they apply
+  volume), `seq`, `prev_s` (the bar's link, below; `null` when not known), `received_at_ms`, `feed_delay_s` (`unknown`
+  when the feed does not say), `ws_event` (`timescale_update` = snapshot, `du` = push, `derived` = 1h/4h), `status`
+  (`live` or `closed`), and when they apply
   `closed_at_ms`, `closed_by` (`next_bar` or `clock`), `revised_after_close_ms`.
 - `idx:bars:{tf}:{ticker}` (sorted set): the bars held, member and score `bar_open_s`, so a reader never SCANs.
 - Channel `idx:live`: after the keys are written, one JSON list of the bars that changed,
-  `{tf, t, b, o, h, l, c, v, st, seq}`. Pub/sub drops what a reader misses while away, so a reader loads the keys again
+  `{tf, t, b, o, h, l, c, v, st, seq, p}` (`p` = `prev_s`, null when not known). Pub/sub drops what a reader misses while away, so a reader loads the keys again
   after it reconnects (the keys are the truth) and keeps a bar's newest `seq`.
 - `idx:worker:heartbeat` (hash, expires after 30 s): the worker's counters every 10 s (`sockets_planned`,
   `sockets_open`, `reconnects`, `frames`, `changes`, `last_frame_ms`, `series`, `ts_ms`, `rss_mb`).
@@ -62,8 +63,21 @@ Writing rules:
   once); a later change (the closing auction) lands and stamps `revised_after_close_ms`.
 - One transaction per batch (at most 1,000 bars), then one message. A failed write drops the bars from memory (and a
   failed close reopens the bar), so the next frame writes them again.
-- At start, and after a scope change, the newest 32 bars of every series are read back from Redis: a restart neither
-  reopens a closed bar nor writes what Redis already holds.
+- At start, and after a scope change, the newest 32 bars of every series are read back from Redis (their links too): a
+  restart neither reopens a closed bar nor writes what Redis already holds.
+
+Links (solution B, ERRORS M652; the user 2026-12-11: "Bangun solusi B"):
+- A bar's link `prev_s` is the open of the bar before it in TradingView's sequence, written only when the worker received
+  both: a reader proves that the bars after a point are all there by following the links back to it, also when Redis has
+  already dropped the older bars (the two-day TTL over a weekend). The Terminal joins its live bars to the stored history
+  only that way (`apps/edge-bff/terminal/src/data/liveFeed.ts` `joinCheck`).
+- In a snapshot each bar links to the bar before it in the snapshot; the snapshot's first bar keeps the link it holds
+  (none when the worker did not hold it: after a gap longer than the snapshot, or at a first start without Redis).
+- A pushed bar (`du`) newer than every bar received links to the newest one, once the socket's snapshot came; a bar
+  pushed before it, after a reconnect, has none.
+- A 1h or 4h bar links to the bucket of its first 15m bar's link, when every 15m bar in it links to the one before.
+- A change of the link alone is written as `ws_event` unchanged with only the values, `seq` and `prev_s` (event `link`);
+  a bar dropped by a failed write keeps its link for when it comes again.
 
 ## The database login (plan 1.3)
 

@@ -9003,7 +9003,7 @@ in its staleness check.
 - **Lesson:** a stock the source no longer knows is reported once, with the reason when it is known, and asked; it is not
   kept silently in the universe.
 
-### M652 — IDX Redis pilot: the live candles join a stored history that is behind, so the missing sessions vanish from the chart (2026-12-11; found in the market test; not fixed, nothing deployed; numbered M644 in its branch commits, renumbered at the merge of `main` on 2026-12-11)
+### M652 — IDX Redis pilot: the live candles join a stored history that is behind, so the missing sessions vanish from the chart (2026-12-11; found in the market test; fixed on the branch, not deployed, tested by its author only; numbered M644 in its branch commits, renumbered at the merge of `main` on 2026-12-11)
 
 - **Symptom:** market test of 2026-12-11 (the worker and Redis in the session's container, nothing deployed). The
   worker's daily check of session 2026-12-10 counted PPGL bars in Redis that storage lacks (15m 23, 1h 7, 4h 2). PPGL's
@@ -9029,12 +9029,40 @@ in its staleness check.
     suspected, not observed: a 5m chart would join the bars before and after the outage.
   The same function joins IHSG and every compare series (`withLive`, `apps/edge-bff/terminal/src/data/live.ts:445-448`).
   A later live feed (cross-asset, macro) joined to its stored history meets the same mechanism.
-- **Solution:** none yet. The options are asked in the EXEC.md register (UD199):
-  - (A) a guard at the hand-off, derived from the daily table;
-  - (B) A, plus a continuity mark the worker keeps per series;
-  - (C) B, plus a deeper 5m history at reconnect.
-  The feature stays on the branch until then.
-- **Status:** OPEN.
+- **Solution:** option B (UD199; the user 2026-12-11: "untuk solusi kita lakai B which A ditambah kesinambungan worker",
+  "Bangun solusi B --> execute setelah ini"), built as a chain of links:
+  - The worker writes on every bar its link `prev_s` (message field `p`): the open of the bar before it in TradingView's
+    sequence, only when it received both (`apps/idx-redis-worker/idx_redis_worker.py` `process`, `update`, `derive`;
+    README "Links"). A snapshot links each bar to the one before it in the snapshot; its first bar keeps the link it
+    holds; a push after the socket's snapshot links to the newest bar received; a bar pushed before the snapshot, or the
+    first bar after a gap longer than the snapshot, has none. A 1h or 4h bar links to the bucket of its first 15m bar's
+    link when every 15m bar in it is linked. A restart reads the links back; a bar a failed write dropped keeps its link.
+  - The gateway passes it (`apps/edge-bff/app/live_prices.py` `link`, `bar_of_hash`, `bar_of_message`).
+  - The guard at the hand-off (A's place): `joinCheck` (`apps/edge-bff/terminal/src/data/liveFeed.ts`) takes the live
+    bars after the newest stored candle only when the first one links to the newest stored candle or an older one and
+    each next one links to the one before; `handOff` returns none otherwise, for the chart's ticker, IHSG and every
+    compare series alike (`withLive`). The chart draws and builds nothing while the chain is refused
+    (`apps/edge-bff/terminal/src/app/liveBar.ts` `draw`), and the badge says why: "Live off · stored prices end Wed 09
+    Dec; back after the next price update" (`behind`), "Live off · live feed missed bars; back after the next price
+    update" (`gap`) (`liveCandles.ts` `badgeText`).
+  - A is derived from the worker's links, not from the daily table: the link of the first live bar names the bar before it
+    in TradingView's own sequence, so a stored history that is behind (PPGL) is refused without reading the daily table,
+    and a session Redis still holds fills the hole instead of being refused. The daily table would have refused every
+    Monday too: Redis drops the bars older than two days (`REDIS_CANDLE_TTL_S`), so on a Monday no live bar of the
+    stored Friday is left to compare with, while Monday's first bar still links to Friday's last.
+  - Covers: a stored history held behind (PPGL, the next action such as PRDA), a loader that missed sessions, a worker
+    outage longer than its snapshot, a restart, and IHSG and the compare series. Does not cover: a hole in TradingView's
+    own data (the stored history has the same hole); 5m after an outage longer than 10 minutes stays off until the next
+    price update (option C, a deeper 5m snapshot, measured later); a refused IHSG or compare series is only left without
+    its live tail, the badge speaks of the chart's ticker.
+  - Tests: `apps/idx-redis-worker/test_idx_redis_worker.py` (5 new: the links of a snapshot and a push, a reconnect
+    after a gap, a failed write, 1h and 4h, the restore; 59 pass); `apps/edge-bff/tests/test_live_prices.py` (the link
+    from a hash and a message; 7 pass, 4 need Postgres); `apps/edge-bff/terminal/tests/data/live_candles.test.ts` (the
+    join over a weekend, `behind`, `gap`, the badge; the Terminal suite 1,340 pass);
+    `verification/terminal_api/terminal_look/live_check.mjs` (every bar linked from the data's own sequence; a 15M bar
+    after a missed one is not drawn, no build, the badge says why: PASS on the built page with real rows) and
+    `look_check11.mjs` PASS.
+- **Status:** fixed on the branch, not deployed (the beta deploy 1.9 waits for UD192); tested by its author only.
 - **Lesson:** a join of two sources checks continuity at the join, from a source that knows the sessions (the daily
   table, the worker's own reconnect), not only their order.
 

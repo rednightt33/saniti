@@ -254,6 +254,10 @@ Values = tuple[float, float, float, float, float | None]
 class Bar:
     values: Values
     status: str = "live"
+    prev: int | None = None  # the open of the bar before it in TradingView's sequence, when the worker received both
+
+
+KEEP = object()  # update(): keep the link the bar holds (None for a bar not held)
 
 
 @dataclass
@@ -266,6 +270,8 @@ class Series:
     bars: dict[int, Bar] = field(default_factory=dict)
     latest_open_s: int | None = None
     restored: bool = False
+    linked: bool = False    # the socket's first snapshot came: a new bar's predecessor is the newest bar received
+    lost: dict[int, int | None] = field(default_factory=dict)   # links of bars a failed write dropped (State.forget)
 
     @property
     def ticker(self) -> str:
@@ -286,7 +292,8 @@ class Change:
     closed_by: str | None
     at_ms: int
     feed_delay_s: int | None
-    event: str              # timescale_update (snapshot), du (push), derived (1h/4h), close
+    event: str              # timescale_update (snapshot), du (push), derived (1h/4h), close, link (only prev_s changed)
+    prev: int | None = None  # the bar's link (Bar.prev): its predecessor's open, None when not known
 
     @property
     def key(self) -> str:
@@ -297,10 +304,11 @@ class Change:
         out: dict[str, str | int | float] = {
             "bar_open_s": self.bar_open_s, "open": opening, "high": high, "low": low, "close": close,
             "volume": volume if volume is not None else NO_VALUE, "seq": self.seq,
+            "prev_s": self.prev if self.prev is not None else NO_VALUE,
         }
         if self.event == "close":
             out["status"] = "closed"
-        else:
+        elif self.event != "link":
             out.update(received_at_ms=self.at_ms, ws_event=self.event,
                        feed_delay_s=self.feed_delay_s if self.feed_delay_s is not None else "unknown")
         if self.revised:
@@ -310,7 +318,7 @@ class Change:
     def message(self) -> dict[str, Any]:
         opening, high, low, close, volume = self.values
         return {"tf": self.tf, "t": self.ticker, "b": self.bar_open_s, "o": opening, "h": high, "l": low, "c": close,
-                "v": volume, "st": self.status, "seq": self.seq}
+                "v": volume, "st": self.status, "seq": self.seq, "p": self.prev}
 
 
 def bar_key(tf: str, ticker: str, bar_open_s: int) -> str:
@@ -383,24 +391,34 @@ class State:
             if change.event == "close":
                 bar.status = "live"
             else:
+                series.lost[change.bar_open_s] = bar.prev
                 del series.bars[change.bar_open_s]
 
 
-def update(state: State, series: Series, bar_open_s: int, values: Values, at_ms: int, event: str) -> Change | None:
-    """Hold a bar's values; a Change only when a value differs from what the series holds."""
+def update(state: State, series: Series, bar_open_s: int, values: Values, at_ms: int, event: str,
+           prev: Any = KEEP) -> Change | None:
+    """Hold a bar's values and its link (`prev`: its predecessor's open, None for not known, KEEP for the link held); a
+    Change only when a value or the link differs from what the series holds (event "link" when only the link does)."""
     bar = series.bars.get(bar_open_s)
-    if bar is not None and bar.values == values:
+    held = bar.prev if bar is not None else series.lost.pop(bar_open_s, None)
+    link = held if prev is KEEP else prev
+    same = bar is not None and bar.values == values
+    if same and link == bar.prev:
         return None
     new = bar is None
     status = "live" if new else bar.status
-    series.bars[bar_open_s] = Bar(values, status)
+    series.bars[bar_open_s] = Bar(values, status, link)
     if series.latest_open_s is None or bar_open_s > series.latest_open_s:
         series.latest_open_s = bar_open_s
     if len(series.bars) > KEEP_BARS:
         for old in sorted(series.bars)[:-KEEP_BARS]:
             del series.bars[old]
+        oldest = min(series.bars)
+        for old in [t for t in series.lost if t < oldest]:
+            del series.lost[old]
     return Change(series.tf, series.ticker, bar_open_s, values, status, state.seq.next(), new,
-                  not new and status == "closed", None, at_ms, series.delay_s, event)
+                  not same and not new and status == "closed", None, at_ms, series.delay_s,
+                  "link" if same else event, link)
 
 
 def bucket_of(hours: TradingHours, period: int, t: int) -> int:
@@ -430,8 +448,15 @@ def derive(state: State, source: Series, opens: Iterable[int], at_ms: int) -> li
         for bucket in sorted({bucket_of(source.hours, period, t) for t in opens}):
             if bucket < oldest:
                 continue
-            parts = [source.bars[t].values for t in sorted(source.bars) if bucket <= t < bucket + period]
-            change = update(state, series, bucket, aggregate(parts), at_ms, "derived") if parts else None
+            keys = [t for t in sorted(source.bars) if bucket <= t < bucket + period]
+            parts = [source.bars[t] for t in keys]
+            # The bucket's link: the bucket of its first 15m bar's predecessor, when every 15m bar of it is linked to
+            # the one before (a 15m gap inside or before the bucket leaves it unknown).
+            first = parts[0].prev if parts else None
+            whole = first is not None and all(parts[i].prev == keys[i - 1] for i in range(1, len(parts)))
+            link = bucket_of(source.hours, period, first) if whole else None
+            change = update(state, series, bucket, aggregate([p.values for p in parts]), at_ms, "derived",
+                            link) if parts else None
             if change is not None:
                 changes.append(change)
     return changes
@@ -463,7 +488,7 @@ def close_bars(state: State, series: Series, now_s: float, at_ms: int) -> list[C
         bar = series.bars[t]
         bar.status = "closed"
         changes.append(Change(series.tf, series.ticker, t, bar.values, "closed", state.seq.next(), False, False, by,
-                              at_ms, series.delay_s, "close"))
+                              at_ms, series.delay_s, "close", bar.prev))
     return changes
 
 
@@ -472,8 +497,22 @@ def process(state: State, received: list[tuple[Series, int, Values, str]], at_ms
     bars a newer bar closes (next_bar at once, not at the next sweep)."""
     changes: list[Change] = []
     touched: dict[tuple[str, str], tuple[Series, set[int]]] = {}
+    snapshot: dict[tuple[str, str], int] = {}   # the last bar of each series' snapshot in this frame
     for series, t, values, event in received:
-        change = update(state, series, t, values, at_ms, event)
+        key = (series.tf, series.ticker)
+        if event == "timescale_update":
+            # A snapshot is TradingView's newest bars in sequence: each bar's predecessor is the bar before it in the
+            # snapshot; its first bar keeps the link it holds (a bar not held, after a gap or a restart, has none).
+            prev = snapshot.get(key, KEEP)
+            snapshot[key] = t
+            series.linked = True
+        elif t in series.bars or t in series.lost:
+            prev = KEEP
+        elif series.linked and series.latest_open_s is not None and t > series.latest_open_s:
+            prev = series.latest_open_s   # the socket has run since its snapshot: no bar came between
+        else:
+            prev = None
+        change = update(state, series, t, values, at_ms, event, prev)
         if change is not None:
             changes.append(change)
             touched.setdefault((series.tf, series.ticker), (series, set()))[1].add(t)
@@ -605,6 +644,8 @@ async def read_socket(state: State, shard: list[Series], sink: Sink, stats: Stat
                        max_size=512 * 1024) as socket:
         stats.sockets_open += 1
         try:
+            for series in shard:
+                series.linked = False   # until this socket's snapshot: a bar pushed before it may follow a gap
             await subscribe(socket, sessions)
             last_rx = time.monotonic()
             while True:
@@ -717,7 +758,7 @@ async def write_changes(client, changes: list[Change], ttl_s: int, now_s: float 
     await client.publish(CHANNEL, json.dumps([c.message() for c in changes], separators=(",", ":")))
 
 
-RESTORE_FIELDS = ("open", "high", "low", "close", "volume", "status")
+RESTORE_FIELDS = ("open", "high", "low", "close", "volume", "status", "prev_s")
 
 
 def bar_from_redis(row: list[str | None] | None) -> Bar | None:
@@ -728,7 +769,12 @@ def bar_from_redis(row: list[str | None] | None) -> Bar | None:
         volume = None if row[4] == NO_VALUE else float(row[4])
     except ValueError:
         return None
-    return Bar((opening, high, low, close, volume), "closed" if row[5] == "closed" else "live")
+    prev = row[6] if len(row) > 6 else None
+    try:
+        link = None if prev in (None, NO_VALUE) else int(prev)
+    except ValueError:
+        link = None
+    return Bar((opening, high, low, close, volume), "closed" if row[5] == "closed" else "live", link)
 
 
 async def restore(client, series_list: list[Series], chunk: int = 400) -> int:

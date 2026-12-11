@@ -8,7 +8,9 @@
      - a new session (or a new 15M bar) builds the page again, keeping the view at the newest candles, timed;
      - while the user holds the mouse down no build happens; after it, one does;
      - the badge says Live, 10 min delay and the time; a stream that ends with the worker stopped says paused;
-     - a weekly chart's newest candle is its week of stored and live sessions, and a change rebuilds it in place.
+     - a weekly chart's newest candle is its week of stored and live sessions, and a change rebuilds it in place;
+     - solution B (ERRORS M652): every bar carries its link p (the open of the bar before it, as the worker writes it);
+       a 15M bar that follows a bar the page never got is not drawn, no build follows, and the badge says why.
    Fails (exit 1) on any of those, or a page error.
    Usage (build the Terminal first: cd apps/edge-bff/terminal && npm run build):
      node verification/terminal_api/terminal_look/live_check.mjs [OUT] [DATA]
@@ -51,8 +53,19 @@ for (const t of ['BBRI', 'IHSG']) if (existsSync(join(DATA, `ix_${t}_15m.json`))
 const dayB = d => Date.parse(d + 'T02:00:00Z') / 1000;                   // a daily bar's open (09:00 WIB)
 const nextDay = (d, k = 1) => new Date(Date.parse(d + 'T00:00:00Z') + k * 86400000).toISOString().slice(0, 10);
 let seq = 1;
-const D = (t, d, o, h, l, c, v, st = 'live') => ({ tf:'D', t, b:dayB(d), o, h, l, c, v, st, seq:seq++ });
-const M15 = (t, r, st = 'closed') => ({ tf:'15m', t, b:r[0], o:r[1], h:r[2], l:r[3], c:r[4], v:r[5], st, seq:seq++ });
+/* solution B: a bar's link p is the open of the bar before it in the data's own sequence (every stored session and 15m
+   bar of DATA, the cut ones included, and the bars made here) */
+const opens = new Map();
+const linked = bar => {
+  const k = `${bar.tf}|${bar.t}`, set = opens.get(k) || opens.set(k, new Set()).get(k);
+  set.add(bar.b);
+  let p = null;
+  for (const o of set) if (o < bar.b && (p === null || o > p)) p = o;
+  return { ...bar, p };
+};
+for (const t of ['BBRI', 'IHSG']) { px[t].forEach(r => linked({ tf:'D', t, b:dayB(r[0]) })); (ix[t] || []).forEach(r => linked({ tf:'15m', t, b:r[0] })) }
+const D = (t, d, o, h, l, c, v, st = 'live') => linked({ tf:'D', t, b:dayB(d), o, h, l, c, v, st, seq:seq++ });
+const M15 = (t, r, st = 'closed') => linked({ tf:'15m', t, b:r[0], o:r[1], h:r[2], l:r[3], c:r[4], v:r[5], st, seq:seq++ });
 const fromRow = (t, r) => D(t, r[0], r[1], r[2], r[3], r[4], r[5]);
 
 const { origin, close, live:LIVE } = await serve(CUT, 'BBRI');
@@ -206,6 +219,16 @@ if (ixCut.BBRI?.length) {
   const marks = await p.evaluate(() => { const at = n => performance.getEntriesByName('terminal:' + n).at(-1)?.startTime; return { build:at('live build'), drawn:at('live candles drawn') } });
   R.m15New = { built, n:[s0.n, s2.n], last:s2.candles.at(-1), buildMs:marks.drawn && marks.build ? Math.round(marks.drawn - marks.build) : null };
   check('15M: a new bar builds the page again with it', built && s2.n === s0.n + 1 && s2.candles.at(-1).time === key([nb.b]), R.m15New);
+  // solution B: the bar after nb never comes; the one after that links to it. Not drawn, no build, the badge says why.
+  const skip = { ...M15('BBRI', [nb.b + 1800, nb.c, nb.c + 5, nb.c - 5, nb.c, 1000], 'live'), p:nb.b + 900 };
+  LIVE.push([skip]);
+  const off = await until(p, () => /Live off · live feed missed bars/.test(document.querySelector('.tf-note.live-note')?.textContent || document.querySelector('.tf-note')?.textContent || ''), null, 10000);
+  await p.waitForTimeout(3000);
+  const s3 = await probe(p);
+  R.m15Gap = { off, n:[s2.n, s3.n], last:s3.candles.at(-1), badge:await p.evaluate(() => document.querySelector('.tf-note')?.textContent || null) };
+  check('15M: a bar after a missed one is not drawn, no build, and the badge says why (solution B)',
+    off && s3.n === s2.n && s3.candles.at(-1).time === key([nb.b]), R.m15Gap);
+  await p.screenshot({ path:join(SP, 'live_15m_gap.png') });
   await ctx.close();
 }
 

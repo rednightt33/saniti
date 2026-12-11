@@ -3,14 +3,15 @@
 // stream's events, what a live change does to the candles (in place, or a build for a new candle; a week or month built
 // again from its sessions), the badge, and the feed's connection rules (snapshot, renewal, refusal, rate limit, back-off).
 import { describe, expect, it, vi } from 'vitest';
-import { asBar, feedTimeframe, handOff, liveKey, LiveFeed, LiveStore, retryAfterMs, sseEvents, type LiveBar } from '../../src/data/liveFeed';
-import { badgeText, planCandles, volumePoint, wibTime } from '../../src/data/liveCandles';
+import { asBar, feedTimeframe, handOff, joinCheck, liveKey, LiveFeed, LiveStore, retryAfterMs, sseEvents, type LiveBar } from '../../src/data/liveFeed';
+import { badgeText, planCandles, storedDay, volumePoint, wibTime } from '../../src/data/liveCandles';
 import type { PriceRowLike } from '../../src/data/types';
 
 const WIB = 25200;
 /** a live bar; `iso` its open in UTC */
 const bar = (tf: string, t: string, iso: string, c: number, seq = 1, extra: Partial<LiveBar> = {}): LiveBar =>
-  ({ tf, t, b:Date.parse(iso) / 1000, o:c - 5, h:c + 5, l:c - 10, c, v:1000, st:'live', seq, ...extra });
+  ({ tf, t, b:Date.parse(iso) / 1000, o:c - 5, h:c + 5, l:c - 10, c, v:1000, st:'live', seq, p:null, ...extra });
+const open = (iso: string) => Date.parse(iso) / 1000;
 const row = (d: string, o: number, h: number, l: number, c: number, v: number | null = 100): PriceRowLike => ({ d, o, h, l, c, v });
 
 describe('candle keys and the hand-off rule', () => {
@@ -21,11 +22,33 @@ describe('candle keys and the hand-off rule', () => {
   });
   it('takes only the bars after the newest stored candle, oldest first (storage wins)', () => {
     const stored = [{ d:'2026-12-08' }, { d:'2026-12-09' }];
-    const live = [bar('D', 'BBRI', '2026-12-10T02:00:00Z', 4110), bar('D', 'BBRI', '2026-12-09T02:00:00Z', 9999)];
+    const live = [bar('D', 'BBRI', '2026-12-10T02:00:00Z', 4110, 1, { p:open('2026-12-09T02:00:00Z') }), bar('D', 'BBRI', '2026-12-09T02:00:00Z', 9999)];
     const rows = handOff(stored, live, b => liveKey(b, WIB));
     expect(rows.map(r => r.d)).toEqual(['2026-12-10']);
     expect(rows[0]).toEqual({ d:'2026-12-10', o:4105, h:4115, l:4100, c:4110, v:1000 });
     expect(handOff([], live, b => liveKey(b, WIB)).map(r => r.d)).toEqual(['2026-12-09', '2026-12-10']);
+  });
+  it('joins the live bars only when they are a chain from the newest stored candle (solution B, ERRORS M652)', () => {
+    const key = (b: LiveBar) => liveKey(b, WIB), stored = '2026-12-10T15:45';
+    const b15 = (hhmm: string, p: string | null) =>
+      bar('15m', 'BBRI', `2026-12-11T${hhmm}:00Z`, 4100, 1, { p:p === null ? null : open(p) });
+    // 15:45 WIB (08:45Z) of the stored day is the newest stored bar; the next session's first bar links to it, also when
+    // Redis no longer holds the stored day's bars (two-day TTL over a weekend)
+    const next = [b15('02:00', '2026-12-10T08:45:00Z'), b15('02:15', '2026-12-11T02:00:00Z')];
+    expect(joinCheck(stored, next, key)).toBeNull();
+    expect(handOff([{ d:stored }], next, key).map(r => r.d)).toEqual(['2026-12-11T09:00', '2026-12-11T09:15']);
+    // the first bar links to a bar newer than the stored ones: bars between are not in the feed (the stored prices lag)
+    expect(joinCheck('2026-12-10T15:30', next, key)).toBe('behind');
+    // a reconnect after a gap: 09:45 has no link, or links to a bar the page does not hold (09:30 missed)
+    const gap = [...next, b15('02:45', null)];
+    expect(joinCheck(stored, gap, key)).toBe('gap');
+    expect(joinCheck(stored, [...next, b15('02:45', '2026-12-11T02:30:00Z')], key)).toBe('gap');
+    expect(handOff([{ d:stored }], gap, key)).toEqual([]);
+    expect(joinCheck(stored, [b15('02:00', null)], key)).toBe('gap');
+    // nothing after the stored candles: nothing to refuse
+    expect(joinCheck('2026-12-11T09:15', next, key)).toBeNull();
+    expect(storedDay('2026-12-10')).toBe('Thu 10 Dec');
+    expect(storedDay('2026-12-10T15:45')).toBe('Thu 10 Dec 15:45');
   });
   it('streams the daily bars for a daily, weekly or monthly chart, its own timeframe for an intraday one it carries', () => {
     expect(['D', 'W', 'M'].map(t => feedTimeframe(t as any))).toEqual(['D', 'D', 'D']);
@@ -42,9 +65,12 @@ describe('the bars the page holds', () => {
     expect(s.offer(bar('D', 'BBRI', '2026-12-10T02:00:00Z', 4110, 6))).toBe(false);          // newer, nothing drawn changed
     expect(s.offer(bar('D', 'BBRI', '2026-12-10T02:00:00Z', 4120, 7))).toBe(true);
     expect(s.bars('D', 'BBRI').map(b => [b.c, b.seq])).toEqual([[4120, 7]]);
+    expect(s.offer(bar('D', 'BBRI', '2026-12-10T02:00:00Z', 4120, 8, { p:5 }))).toBe(true);   // only its link changed
   });
   it('accepts only the gateway\'s shape', () => {
     expect(asBar({ tf:'D', t:'BBRI', b:1, o:1, h:1, l:1, c:1, v:null, st:'closed', seq:1 })?.st).toBe('closed');
+    expect(asBar({ tf:'D', t:'BBRI', b:2, o:1, h:1, l:1, c:1, v:null, seq:1, p:1 })?.p).toBe(1);
+    expect(asBar({ tf:'D', t:'BBRI', b:2, o:1, h:1, l:1, c:1, v:null, seq:1, p:'1' })?.p).toBeNull();
     expect(asBar({ tf:'D', t:'BBRI', b:1, o:1, h:1, l:1, c:'1', v:null, seq:1 })).toBeNull();
     expect(asBar({ tf:'D', t:'BBRI', b:1, o:1, h:1, l:1, c:NaN, v:null, seq:1 })).toBeNull();
   });
@@ -115,6 +141,11 @@ describe('the badge', () => {
     expect(badgeText({ status:'paused', delay:{ BBRI:null }, changedAt:{} }, 'BBRI')).toBeNull();
     expect(badgeText({ status:'off', delay:{ BBRI:600 }, changedAt:{ BBRI:at } }, 'BBRI')).toBeNull();
     expect(badgeText({ status:'connecting', delay:{}, changedAt:{} }, 'BBRI')).toBeNull();
+    // solution B: the live bars do not join the stored candles
+    const live = { status:'live' as const, delay:{ BBRI:600 }, changedAt:{ BBRI:at } };
+    expect(badgeText(live, 'BBRI', 'behind', '2026-12-09')).toBe('Live off · stored prices end Wed 09 Dec; back after the next price update');
+    expect(badgeText(live, 'BBRI', 'gap', '2026-12-10T15:45')).toBe('Live off · live feed missed bars; back after the next price update');
+    expect(badgeText({ ...live, status:'retrying' }, 'BBRI', 'gap')).toBe('Live data paused · last update 10:42:13 WIB');
   });
 });
 

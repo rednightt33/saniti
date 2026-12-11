@@ -183,6 +183,14 @@ def test_a_hash_and_a_message_become_the_same_bar_and_a_broken_one_none():
     for broken in ({'tf': '2h'}, {**message('15m', 'BBCA', 1, 10, 1), 'b': '1'}, {**message('15m', 'BBCA', 1, 10, 1), 'seq': True},
                    {**message('15m', 'BBCA', 1, 10, 1), 'c': None}, ['not', 'a', 'bar']):
         assert live_prices.bar_of_message(broken) is None, broken
+    # the link (solution B, ERRORS M652): the open of the bar before, the same from a hash and a message; None when unknown
+    linked = live_prices.bar_of_hash('15m', 'BBCA', 1796868900, {**fields, 'prev_s': '1796868000'})
+    assert linked['p'] == 1796868000 and linked == live_prices.bar_of_message(
+        {**message('15m', 'BBCA', 1796868900, 6025, 17), 'o': 6000, 'h': 6050, 'l': 5975, 'v': 93600300, 'st': 'closed',
+         'p': 1796868000})
+    assert live_prices.bar_of_hash('15m', 'BBCA', 1, {**fields, 'prev_s': 'null'})['p'] is None
+    assert all(live_prices.bar_of_message({**message('15m', 'BBCA', 1, 10, 1), 'p': bad})['p'] is None
+               for bad in (None, True, 1.5, '-3', 'x'))
     assert live_prices.worker_of({}) is None
     assert live_prices.worker_of({'ts_ms': '5', 'rss_mb': '90', 'sockets_open': '56'}) == {
         'ts_ms': 5, 'last_frame_ms': None, 'sockets_open': 56, 'sockets_planned': None}       # rss_mb is not passed on

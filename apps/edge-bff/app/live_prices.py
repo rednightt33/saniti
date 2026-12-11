@@ -88,7 +88,19 @@ def bar_of_hash(tf, ticker, bar_open_s, fields):
     except (KeyError, TypeError, ValueError):
         return None
     return {'tf': tf, 't': ticker, 'b': bar_open_s, 'o': o, 'h': h, 'l': l, 'c': c, 'v': v,
-            'st': 'closed' if fields.get('status') == 'closed' else 'live', 'seq': seq}
+            'st': 'closed' if fields.get('status') == 'closed' else 'live', 'seq': seq, 'p': link(fields.get('prev_s'))}
+
+
+def link(value):
+    """A bar's link (the worker's prev_s, message field p): the open of the bar before it, None when not known."""
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value
+    try:
+        return int(value) if isinstance(value, str) and value.isdigit() else None
+    except ValueError:
+        return None
 
 
 def bar_of_message(item):
@@ -105,7 +117,7 @@ def bar_of_message(item):
     except (KeyError, TypeError, ValueError):
         return None
     return {'tf': tf, 't': ticker, 'b': b, 'o': o, 'h': h, 'l': l, 'c': c, 'v': v,
-            'st': 'closed' if item.get('st') == 'closed' else 'live', 'seq': seq}
+            'st': 'closed' if item.get('st') == 'closed' else 'live', 'seq': seq, 'p': link(item.get('p'))}
 
 
 def worker_of(fields):

@@ -211,8 +211,11 @@ def test_next_bar_closes_the_bar_before_it_and_its_closed_state_survives_a_resen
     feed(state, "5m", "BBCA", [bar(at(9), 100, 101, 99, 100, 10)])
     out = feed(state, "5m", "BBCA", [bar(at(9, 5), 100, 100, 100, 100, 1)])
     assert [(c.bar_open_s, c.event, c.closed_by) for c in out] == [(at(9, 5), "du", None), (at(9), "close", "next_bar")]
-    # TradingView's snapshot after a reconnect sends both bars again: nothing to write, nothing reopened
+    # TradingView's snapshot after a reconnect sends both bars again: no value written, nothing reopened; the bars were
+    # pushed before any snapshot (not linked), so the snapshot only links 09:05 to 09:00, once
     snapshot = [bar(at(9), 100, 101, 99, 100, 10), bar(at(9, 5), 100, 100, 100, 100, 1)]
+    links = feed(state, "5m", "BBCA", snapshot, method="timescale_update")
+    assert [(c.bar_open_s, c.event, c.prev, c.revised) for c in links] == [(at(9, 5), "link", at(9), False)]
     assert feed(state, "5m", "BBCA", snapshot, method="timescale_update") == []
     assert state.series[("5m", "BBCA")].bars[at(9)].status == "closed"
 
@@ -426,7 +429,7 @@ def test_restore_reads_the_newest_bars_back():
     key = "idx:ohlcv:5m:BBCA:"
     client = FakeRedis({
         "idx:bars:5m:BBCA": [str(at(9, 5)), str(at(9))],
-        key + str(at(9, 5)): ["1.0", "1.0", "1.0", "1.0", "1.0", "live"],
+        key + str(at(9, 5)): ["1.0", "1.0", "1.0", "1.0", "1.0", "live", str(at(9))],
         key + str(at(9)): ["1.0", "2.0", "0.5", "1.5", "100.0", "closed"],
         "idx:bars:5m:IHSG": [str(at(9))],
         "idx:ohlcv:5m:IHSG:" + str(at(9)): ["7000.0", "7010.0", "6990.0", "7005.0", "null", "closed"],
@@ -440,6 +443,67 @@ def test_restore_reads_the_newest_bars_back():
     snapshot = [bar(at(9), 1.0, 2.0, 0.5, 1.5, 100.0), bar(at(9, 5), 1.0, 1.0, 1.0, 1.0, 1.0)]
     assert feed(state, "5m", "BBCA", snapshot, method="timescale_update") == []
     assert asyncio.run(w.restore(client, list(state.series.values()))) == 0
+
+
+def test_each_bar_carries_the_open_of_the_bar_before_it():
+    """Solution B (ERRORS M652): a bar's link (prev_s, message field p) lets a reader prove no bar is missing."""
+    state = planned()
+    snap = feed(state, "5m", "BBCA", [bar(at(9), 1, 1, 1, 1, 1), bar(at(9, 5), 1, 1, 1, 1, 1)], method="timescale_update")
+    assert [(c.bar_open_s, c.prev) for c in snap if c.event != "close"] == [(at(9), None), (at(9, 5), at(9))]
+    (push, _) = feed(state, "5m", "BBCA", [bar(at(9, 10), 1, 1, 1, 1, 1)])
+    assert push.prev == at(9, 5) and push.fields()["prev_s"] == at(9, 5) and push.message()["p"] == at(9, 5)
+    assert snap[0].fields()["prev_s"] == w.NO_VALUE and snap[0].message()["p"] is None
+    # a change of the live bar keeps its link
+    (tick,) = feed(state, "5m", "BBCA", [bar(at(9, 10), 1, 2, 1, 2, 3)])
+    assert tick.prev == at(9, 5) and tick.event == "du"
+
+
+def test_a_reconnect_after_a_gap_leaves_the_first_new_bar_unlinked():
+    state = planned()
+    s5 = state.series[("5m", "BBCA")]
+    feed(state, "5m", "BBCA", [bar(at(9), 1, 1, 1, 1, 1), bar(at(9, 5), 1, 1, 1, 1, 1)], method="timescale_update")
+    feed(state, "5m", "BBCA", [bar(at(9, 10), 1, 1, 1, 1, 1)])
+    s5.linked = False                                        # the socket ended; a new one is subscribing
+    (early, *_) = feed(state, "5m", "BBCA", [bar(at(9, 30), 1, 1, 1, 1, 1)])
+    assert early.prev is None                                # pushed before the snapshot: bars may have come between
+    out = feed(state, "5m", "BBCA", [bar(at(9, 25), 1, 1, 1, 1, 1), bar(at(9, 30), 1, 1, 1, 1, 1)],
+               method="timescale_update")
+    links = {c.bar_open_s: c.prev for c in out if c.event != "close"}
+    assert links == {at(9, 25): None, at(9, 30): at(9, 25)}  # 09:15 and 09:20 may be missing: 09:25 has no link
+    # a reconnect whose snapshot reaches back to bars held keeps every link and writes nothing
+    s5.linked = False
+    assert feed(state, "5m", "BBCA", [bar(at(9, 25), 1, 1, 1, 1, 1), bar(at(9, 30), 1, 1, 1, 1, 1)],
+                method="timescale_update") == []
+    assert s5.bars[at(9, 25)].prev is None and s5.bars[at(9, 30)].prev == at(9, 25)
+
+
+def test_a_bar_dropped_by_a_failed_write_comes_back_with_its_link():
+    state = planned()
+    feed(state, "5m", "BBCA", [bar(at(9), 1, 1, 1, 1, 1)], method="timescale_update")
+    (new, *_) = feed(state, "5m", "BBCA", [bar(at(9, 5), 1, 1, 1, 1, 1)])
+    state.forget([new])
+    (again, *_) = feed(state, "5m", "BBCA", [bar(at(9, 5), 1, 1, 1, 1, 1)])
+    assert again.new and again.prev == at(9)
+
+
+def test_1h_and_4h_links_follow_their_15m_bars():
+    state = planned()
+    day = [bar(at(9, 0), 10, 12, 9, 11, 100), bar(at(9, 45), 11, 13, 10, 12, 50), bar(at(10), 12, 12, 8, 9, 30),
+           bar(at(13, 30), 9, 10, 9, 10, 5)]
+    feed(state, "15m", "BBCA", day, now_s=at(9), method="timescale_update")
+    h1 = state.series[("1h", "BBCA")]
+    assert {t: b.prev for t, b in h1.bars.items()} == {at(9): None, at(10): at(9), at(13): at(10)}
+    # a 15m bar after a gap has no link: its 1h bucket has none either, the next bucket links to it
+    state.series[("15m", "BBCA")].linked = False
+    feed(state, "15m", "BBCA", [bar(at(14, 15), 9, 9, 9, 9, 1), bar(at(15), 9, 9, 9, 9, 1)], now_s=at(15),
+         method="timescale_update")
+    assert h1.bars[at(14)].prev is None and h1.bars[at(15)].prev == at(14)
+
+
+def test_bar_from_redis_reads_the_link():
+    assert w.bar_from_redis(["1", "1", "1", "1", "1", "live", "1796868000"]).prev == 1796868000
+    assert w.bar_from_redis(["1", "1", "1", "1", "1", "live", "null"]).prev is None
+    assert w.bar_from_redis(["1", "1", "1", "1", "1", "live", None]).prev is None
 
 
 def test_bar_from_redis_rejects_partial_rows():

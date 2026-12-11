@@ -10,7 +10,7 @@
      open of the first session, highest high, lowest low, close of the last session, summed volume).
    - A bar whose candle (or, on a weekly or monthly chart, whose session) the chart does not have asks for the page to be
      built again (a new 5-minute candle, a new session): the candles' arrays are sized when the page is built. */
-import { liveKey, type LiveBar, type LiveState } from './liveFeed';
+import { liveKey, type JoinRefusal, type LiveBar, type LiveState } from './liveFeed';
 import { bucketKey, type Timeframe } from './timeframe';
 import type { PriceRowLike, VolumePoint } from './types';
 
@@ -93,12 +93,24 @@ const WIB_TIME = new Intl.DateTimeFormat('en-GB', { timeZone:'Asia/Jakarta', hou
 /** a page-clock time (ms) as the exchange's clock, HH:MM:SS */
 export const wibTime = (ms: number) => WIB_TIME.format(new Date(ms));
 
+const DAY = new Intl.DateTimeFormat('en-GB', { timeZone:'UTC', weekday:'short', day:'2-digit', month:'short' });
+/** a stored candle key as words: "Wed 10 Dec" (a date), "Wed 10 Dec 15:45" (an intraday open on the exchange clock) */
+export function storedDay(key: string): string {
+  const day = /^\d{4}-\d{2}-\d{2}/.exec(key)?.[0];
+  if (!day) return key;
+  const words = DAY.format(new Date(`${day}T00:00:00Z`)).replace(',', '');
+  return key.length > 10 ? `${words} ${key.slice(11, 16)}` : words;
+}
+
 /** the live badge of the chart's ticker (the user 2026-12-10, plan 1.5: "Live · tertunda 10 menit · update terakhir
     HH:MM:SS", in the Terminal's English): null when the feed does not carry the ticker or has not answered yet */
-export function badgeText(s: LiveState, ticker: string): string | null {
+export function badgeText(s: LiveState, ticker: string, refusal: JoinRefusal | null = null, storedLast = ''): string | null {
   const delay = s.delay[ticker], at = s.changedAt[ticker];
   if (delay == null && at == null) return null;                              // the stream has nothing of this ticker
   const when = at != null ? wibTime(at) : '';
+  if (s.status === 'live' && refusal) return refusal === 'behind'           // solution B: the live bars do not join (joinCheck)
+    ? `Live off · stored prices end ${storedDay(storedLast)}; back after the next price update`
+    : 'Live off · live feed missed bars; back after the next price update';
   if (s.status === 'live') {
     const parts = ['Live'];
     if (delay != null && delay > 0) parts.push(`${Math.round(delay / 60)} min delay`);

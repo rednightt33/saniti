@@ -5,9 +5,14 @@
    - The hand-off rule (the user 2026-12-10: "aturan serah terima saya juga setuju"): storage wins. The published files
      stay the chart's history; a live bar is taken only when its candle is newer than the newest stored candle of the
      ticker (handOff). Redis never writes to Postgres, and the page never mixes a live value into a stored candle.
-   - A live bar is {tf, t, b, o, h, l, c, v, st, seq}: b its open (Unix seconds), st live or closed, seq growing with
+   - A live bar is {tf, t, b, o, h, l, c, v, st, seq, p}: b its open (Unix seconds), st live or closed, seq growing with
      every change of the bar; the store keeps each bar's highest seq, so a late or repeated change never undoes a newer
-     one (ERRORS M650).
+     one (ERRORS M650). p is the bar's link: the open of the bar before it in TradingView's sequence, null when the
+     worker cannot prove it received both (a reconnect after a gap, a restart).
+   - The join (solution B, ERRORS M652; the user 2026-12-11: "Bangun solusi B"): the live bars after the newest stored
+     candle are taken only when they are a chain from it (joinCheck): the first one's link is the newest stored candle or
+     an older one, and each next one links to the one before. Otherwise the chart stays on the stored prices and the badge
+     says why; a bar missed during a reconnect never makes a hole the chart hides.
    - Its candle key is the chart's: an intraday bar's open on the exchange's clock (timeframe.ts barKey, the offset
      /bundle gives), a daily bar's session date in Asia/Jakarta.
    - The stream sends a snapshot of the bars Redis holds (on every connection), then each change; `end` closes it
@@ -32,7 +37,7 @@ export function retryAfterMs(res: { headers: { get(name: string): string | null 
 const SINCE_SECONDS = 3 * 86400;           // Redis keeps two days (REDIS_CANDLE_TTL_S): the snapshot holds them all
 const MAX_TICKERS = 8;                     // live_prices.MAX_TICKERS: the chart's ticker, IHSG and the added assets
 
-export interface LiveBar { tf: string; t: string; b: number; o: number; h: number; l: number; c: number; v: number | null; st: string; seq: number }
+export interface LiveBar { tf: string; t: string; b: number; o: number; h: number; l: number; c: number; v: number | null; st: string; seq: number; p: number | null }
 export type LiveStatus = 'off' | 'connecting' | 'live' | 'paused' | 'retrying';
 export interface LiveState {
   status: LiveStatus;
@@ -54,9 +59,28 @@ export function liveKey(bar: Pick<LiveBar, 'tf' | 'b'>, offsetSeconds: number): 
   return bar.tf === 'D' ? WIB_DAY.format(new Date(bar.b * 1000)) : barKey(bar.b, offsetSeconds);
 }
 
-/** the hand-off rule: the live bars whose candle is newer than the newest stored one, as price rows, oldest first */
+/** why the live bars after the newest stored candle `storedLast` may not join it, or null when they may (or there are
+    none): `behind` the bar before the first of them is newer than the stored candles (bars between are not in the
+    feed: the stored prices are behind), `gap` a bar of them has no link or links to a bar that is not the one before
+    it (the feed missed bars) */
+export type JoinRefusal = 'behind' | 'gap';
+export function joinCheck(storedLast: string, live: readonly LiveBar[], keyOf: (b: LiveBar) => string): JoinRefusal | null {
+  const after = live.filter(b => keyOf(b) > storedLast).sort((a, b) => a.b - b.b);
+  if (!after.length) return null;
+  const first = after[0];
+  if (storedLast) {
+    if (first.p == null) return 'gap';
+    if (keyOf({ ...first, b:first.p }) > storedLast) return 'behind';
+  }
+  for (let i = 1; i < after.length; i++) if (after[i].p !== after[i - 1].b) return 'gap';
+  return null;
+}
+
+/** the hand-off rule: the live bars whose candle is newer than the newest stored one, as price rows, oldest first; none
+    when they do not join the stored candles (joinCheck) */
 export function handOff(stored: readonly { d: string }[], live: readonly LiveBar[], keyOf: (b: LiveBar) => string): PriceRow[] {
   const last = stored.length ? stored[stored.length - 1].d : '';
+  if (joinCheck(last, live, keyOf)) return [];
   return live.map(b => ({ d:keyOf(b), o:b.o, h:b.h, l:b.l, c:b.c, v:b.v }))
     .filter(r => r.d > last && [r.o, r.h, r.l, r.c].every(Number.isFinite))
     .sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
@@ -68,20 +92,21 @@ export function asBar(raw: any): LiveBar | null {
   if (!raw || typeof raw !== 'object' || typeof raw.tf !== 'string' || typeof raw.t !== 'string') return null;
   if (!num(raw.b) || !num(raw.seq) || ![raw.o, raw.h, raw.l, raw.c].every(num)) return null;
   if (raw.v !== null && !num(raw.v)) return null;
-  return { tf:raw.tf, t:raw.t, b:raw.b, o:raw.o, h:raw.h, l:raw.l, c:raw.c, v:raw.v, st:raw.st === 'closed' ? 'closed' : 'live', seq:raw.seq };
+  return { tf:raw.tf, t:raw.t, b:raw.b, o:raw.o, h:raw.h, l:raw.l, c:raw.c, v:raw.v, st:raw.st === 'closed' ? 'closed' : 'live', seq:raw.seq,
+    p:Number.isInteger(raw.p) ? raw.p : null };
 }
 
 /** the bars the page holds, per (timeframe, ticker) and bar open; a bar's highest seq wins */
 export class LiveStore {
   private series = new Map<string, Map<number, LiveBar>>();
-  /** true when the bar is new or changes a value the chart draws */
+  /** true when the bar is new, changes a value the chart draws, or changes its link (whether the bars join: joinCheck) */
   offer(bar: LiveBar): boolean {
     const id = `${bar.tf}|${bar.t}`;
     const held = this.series.get(id) || this.series.set(id, new Map()).get(id)!;
     const old = held.get(bar.b);
     if (old && old.seq >= bar.seq) return false;
     held.set(bar.b, bar);
-    return !old || old.o !== bar.o || old.h !== bar.h || old.l !== bar.l || old.c !== bar.c || old.v !== bar.v || old.st !== bar.st;
+    return !old || old.o !== bar.o || old.h !== bar.h || old.l !== bar.l || old.c !== bar.c || old.v !== bar.v || old.st !== bar.st || old.p !== bar.p;
   }
   bars(tf: string, ticker: string): LiveBar[] {
     return [...(this.series.get(`${tf}|${ticker}`)?.values() || [])].sort((a, b) => a.b - b.b);

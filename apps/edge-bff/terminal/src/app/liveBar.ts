@@ -13,11 +13,13 @@
      per FOLLOW_MS, in idle time. The Flow Timeline, Broker activity, the Bandar detector, the Flow indicators and Events
      stay on the published broker data.
    - Storage wins: a live bar of the newest stored candle or an older one is never drawn (planCandles).
+   - Solution B (ERRORS M652): the live bars are drawn only while they join the stored candles (data/liveFeed.ts
+     joinCheck); otherwise nothing is drawn or built and the badge says "Live off · ...".
    - The badge: "Live · 10 min delay · updated HH:MM:SS WIB" (paused: "Live data paused · last update ..."), top right of
      the chart (an intraday chart's note keeps its first part, "15M history from ...", before it). */
 import type { Ctx } from './context';
 import { lifeId, onDispose } from './life';
-import { liveFeed, type LiveBar } from '../data/liveFeed';
+import { joinCheck, liveFeed, liveKey, type LiveBar } from '../data/liveFeed';
 import { badgeText, planCandles, volumePoint, type CandleChange } from '../data/liveCandles';
 import type { Timeframe } from '../data/timeframe';
 
@@ -62,8 +64,12 @@ export function initLive(ctx: Ctx, rebuild: () => Promise<boolean>) {
   const probe = (window as any).__terminalLive = { draws:0, ms:0, n:() => ctx.N, range:() => ctx.chart.timeScale().getVisibleLogicalRange(),
     candles:(k = 3) => ohlc.slice(-k).map((b, j) => ({ ...b, v:volume[ohlc.length - Math.min(k, ohlc.length) + j].value })) };
   /** the candles of these bars of the chart's ticker, drawn; the first candle drawn again (Infinity: none) */
+  const keyOf = (b: LiveBar) => liveKey(b, live.offset);
+  /** solution B: why the ticker's live bars do not join the stored candles now (the whole chain, not only these bars) */
+  const refusal = () => joinCheck(live.storedLast, liveFeed.store.bars(live.tf, SYMBOL), keyOf);
   function draw(bars: LiveBar[]): number {
     const t0 = performance.now();
+    if (refusal()) return Infinity;                                        // the chart stays on the stored prices, no build
     const plan = planCandles(bars, frame);
     let from = Infinity;
     for (const k of plan.changes) if (setCandle(k)) from = Math.min(from, k.i);
@@ -120,7 +126,7 @@ export function initLive(ctx: Ctx, rebuild: () => Promise<boolean>) {
   const baseText = note?.el.textContent || '';
   function paintBadge() {
     if (gone()) return;
-    const text = badgeText(liveFeed.state, SYMBOL);
+    const text = badgeText(liveFeed.state, SYMBOL, refusal(), live.storedLast);
     if (note) {                                                            // an intraday chart: its note's head, then the badge
       const t = text ? `${note.head} · ${text}` : baseText;
       if (note.el.textContent !== t) note.el.textContent = t;
