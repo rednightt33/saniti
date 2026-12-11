@@ -151,10 +151,12 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
   543-614 ms (718), Sector 559-790 (804), Corporate Actions 754-1,011 (1,119), Broker P&L 540-542 (933), Leaderboard
   558-563 (728). First visits vary more than the change between rounds (Market Overview 1,233-2,283 ms, Broker P&L
   1,783-2,283 ms against 1,500 before) and are not a result. Corporate Actions still draws from the whole file on the beta
-  (its recent part 404) until the publisher is uploaded (UD201); its first-visit gain is measured after that. Left open by that build: the frame's document is still asked
-  after the session answered (one step; removing it means starting the frame before the session is known, a decision of
-  its own), and the first reads of the Screener, the Backtest and the Terminal are not page-file indexes, so they carry no
-  hint (register UD198). Items 3 (region), 6 (the Terminal's script) and 8 were not chosen.
+  (its recent part 404) until the publisher is uploaded (UD201); its first-visit gain is measured after that. What that build left (register UD199, the
+  user 2026-12-11: "Go with option B"): the first reads of the Screener, the Backtest and the Terminal now start with their
+  frame's document too (`0be09280`, PAGE_LOAD_ARCHITECTURE.md section 3; on the beta, the Backtest asked its catalog 32 ms
+  after its document arrived and the Screener's catalog only after that answer, and the Terminal its four reference lists
+  130-170 ms after; measured again on the beta after the push); the frame's document still waits for the session (not
+  chosen). Items 3 (region), 6 (the Terminal's script) and 8 were not chosen.
 - **Backtest results, opening Returns or Overview (ERRORS M631, measured 2026-12-10):** 109-191 ms on a daily run of
   about 1,000 bars (before EXEC-MULTI-TIMEFRAME F4c as well) and 157-203 ms on a 5m run of 8,400 bars, over the 100 ms of
   a view change; the two tabs build their per-bar series on every open. Left by the user (2026-12-10, "UD182 dan 183

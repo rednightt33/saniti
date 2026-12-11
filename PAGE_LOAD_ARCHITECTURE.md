@@ -60,12 +60,24 @@ A read whose address the server knows while it writes a document is named in tha
 answer instead of asking again (`apps/edge-bff/app/shell_files.py`: `fetch_hint`, `with_hints`, `frame_hints`).
 
 - The shell's document names its session and configuration reads and the script and style of the page's frame.
-- A frame's document names the index it reads first, only for a session that holds the page's capability
-  (`main.py` `page_app`; `principal.holder`).
-- Which index belongs to which page is not a list: `PageFiles.routes` registers its index route and capability in
-  `app.state.page_indexes`. A new page-file page gets its hint by registering its routes, nothing else.
+- A frame's document names its page's **first reads**: what its script asks as soon as it runs, at an address it knows
+  without any state (`main.py` `page_app`; `shell_files.hints`). Each is named only to a session that holds every
+  capability its route requires (`principal.holder`): the capabilities are read from the route's own `auth.need`
+  dependencies (`shell_files.needs_of`), never written beside the hint; an address no route answers is never named.
+- Which first reads belong to which page is registered beside the routes (`shell_files.first_read`, in
+  `app.state.first_reads`): `PageFiles.routes` registers every page-file family's index; the Backtest registers its
+  catalog and the Screener's (`app/backtest.py`), the Screener its catalog, universe, saved screens, own metrics and
+  watchlist (`app/screener.py`), the Terminal its four reference lists (`main.py`, beside the relay). The user
+  2026-12-11, UD199: "Go with option B". `tests/test_first_reads.py` holds each list to what the page's source asks at
+  its start, and opens a page in Chromium to see each read asked once, by the hint.
+- A hint is consumed only by a request the same in address, method and credentials, and **not by a conditional one**: a
+  page that sends its own `If-None-Match` makes a second request (measured in Chromium, scratchpad `hint2/`). So a first
+  read is a plain GET; a page that keeps its own copy reads the answer's ETag to know whether that copy is current (the
+  Screener's catalog and universe, `screener/src/api/live.ts` `conditional`), and the browser does the revalidation.
 - A hint is consumed only inside the document that carries it. A `prefetch` in the shell is not reused by the frame
   (measured in Chromium), which is why the frame's document carries its own.
+- Not hinted: a read whose address depends on the page's state (the Backtest's and the Terminal's `/bundle`, a POST for
+  the shown ticker; the Terminal's drawings of the shown ticker).
 
 ## 4. What is kept, and where
 
@@ -76,7 +88,7 @@ answer instead of asking again (`apps/edge-bff/app/shell_files.py`: `fetch_hint`
 | A published file | the browser (ETag = its sha256) | until a publication replaces it | a publication |
 | A published file | edge-bff's memory, by sha256 (32 MB, `pages.py` `CACHE_BYTES`) | until pushed out by newer files or a restart | a publication (a new sha256 is a new entry) |
 | An index | nowhere in the browser; edge-bff keeps terminal-api's answer (`pages.py` `INDEX_SECONDS`) | 30 seconds | a publication |
-| The Backtest's and the Screener's catalogs, the Screener's universe | the browser (ETag, asked again every time), edge-bff per worker state | until the bytes change | a publication or a worker deploy |
+| The Backtest's and the Screener's catalogs, the Screener's universe | the browser (ETag, asked again every time), edge-bff per worker state; the Screener also keeps its own copy (IndexedDB), current when the answer's ETag is the one it keeps | until the bytes change | a publication or a worker deploy |
 | A logo's bytes | terminal-api's memory by sha256 (16 MB, `bucket.py` `Bodies`), then the browser | until pushed out or a restart | a new image (a new sha256) |
 
 **What the browser may not keep.** A session's own JSON answer on an `/api` route is `no-store`: it must not stay on a
@@ -134,7 +146,8 @@ Market Overview 718 to 543-614 ms). The Corporate Actions parts are measured on 
 2. A page-file page uses `PageFiles` and registers its routes: the index hint, the server's memory, the ETag and the
    409 follow without more code.
 3. Its script starts every read whose name it can tell at once (`shared/early-read.ts`); nothing waits for a read it
-   does not need.
+   does not need. A read it asks at every start at a fixed address is registered beside its route
+   (`shell_files.first_read`), asked as a plain GET (section 3), and added to `tests/test_first_reads.py`.
 4. Its bundle has a hashed name; anything else served from `static/` is named by content through `ShellFiles`.
 5. A session's own JSON answer stays `no-store` (section 4); what the browser may keep is a page file, a file named by
    its content, a document, or an answer the user decided on (`KEPT_BY_BROWSER`). A change of a cache header runs
@@ -145,8 +158,9 @@ Market Overview 718 to 543-614 ms). The Corporate Actions parts are measured on 
 
 ## 8. What is still open
 
-- **The frame's document waits for the session** (step 3), and the first reads of the Screener, the Backtest and the
-  Terminal are not page-file indexes, so they carry no hint: register UD199, asked with the beta's numbers.
+- **The frame's document waits for the session** (step 3): starting it before the session answers was not chosen (the
+  user 2026-12-11, UD199 "Go with option B": the first-read hints only; a signed-out visitor would see a page start to
+  load before the sign-in page).
 - **edge-bff's memory is empty after a restart** (M651 C, UD197: left).
 - **Regions:** the services are in `sfo`, the bucket in `sin`, the readers in Indonesia (M653 item 3, not chosen).
 - **The Terminal's script** (M653 item 6) and item 8 were not chosen.

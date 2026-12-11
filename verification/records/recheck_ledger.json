@@ -21604,6 +21604,29 @@
    "tested_out_by": "none",
    "evidence": "ERRORS_AND_SOLUTIONS.md M654",
    "from": "fix"
+  },
+  {
+   "key": "feature/first-read-hints",
+   "execution": "EXEC-MU-ACCOUNTS",
+   "area": "Muat halaman: file shell, petunjuk baca, logo, Corporate Actions, katalog",
+   "run": "",
+   "finding_id": "UD199-B",
+   "title": "The Screener, the Backtest and the Terminal start their first reads with their frame's document (UD199 option 2)",
+   "finding": "Check the first-read hints of the page frames: the frame document of the Screener (/screener-app/) names /api/v1/screener/catalog, /universe, /items?kind=screen, /items?kind=metric and /watchlist; the Backtest's (/backtest-app/, the lab build too) /api/v1/backtests/catalog and /api/v1/screener/catalog; the Terminal's (/terminal-app/) /api/terminal/v1/reference/tickers, brokers, logos and fixed_income, each as <link rel=\"preload\" as=\"fetch\" crossorigin>, right after the charset. Each is named only to a signed-in session that holds every capability its route requires (a visitor, a guest of the Terminal, a plan without the watchlist or without the Screener gets none of the ones it cannot read; never an address no route answers). In Chromium on the beta each hinted read is asked once (initiator link), not twice, on a first visit and on a reload, the Screener's catalog and universe revalidated by the browser (a 304 of about 0.3 KB) and the page still drawing from its own kept copy (IndexedDB) when the ETag is the one it keeps, and reading the new one when it changed (after a worker or data change). No console warning that a preload was not used. The pages behave as before (catalog, saved screens, watchlist stars, the Backtest's condition window with the Screener rows, the Terminal's ticker list, brokers, logos and bonds). User 2026-12-11: \"Go with option B\".",
+   "errors": [],
+   "fix_commits": [
+    "0be09280"
+   ],
+   "fix_note": "app/shell_files.py first_read, needs_of, hints; app/principal.py auth.need tags edge_need; app/pages.py (indexes through the same registry); app/main.py page_app and the Terminal's reference lists; app/backtest.py, app/screener.py registrations; screener/src/api/live.ts conditional as a plain GET reading the ETag",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/test_first_reads.py (5, one in Chromium: each of the Screener's five reads asked once by the hint; fails with the hints off), test_shell_files (6), test_3f_lab_pages, test_screener, test_backtest, test_terminal, test_terminal_access, test_route_table, test_two_users_every_route, test_contract_requirements and the shell browser files (306 and 118 passed); the Screener page vitest (1,624 passed) and tsc; screener-worker onboarding_pointers (2)",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "",
+   "evidence": "EXEC.md register UD199 (answered 2026-12-11); ERRORS M653 \"UD199 (b)\"",
+   "from": "feature"
   }
  ]
 }

@@ -9100,6 +9100,30 @@ in its staleness check.
      not the suites that walk every route or open the shell for another feature. Lesson applied from now: a change of a
      response header runs `test_two_users_every_route.py` and `test_contract_requirements.py`; a change of how the shell
      starts waits for the full edge-bff suite in CI before a push of `main` is asked.
+- **UD199 (b), the first reads of the Screener, the Backtest and the Terminal (the user 2026-12-11: "Go with option
+  B"; built in `0be09280`):**
+  - *Verified before the build (the beta, `perf/audit_after_all_2.log`):* the Backtest asked its catalog 32 ms after its
+    document arrived and the Screener's catalog only after that answer (a chain of two); the Terminal asked its four
+    reference lists 130-170 ms after its document; the Screener its five start reads about 40 ms after.
+  - *General class:* any page frame whose script asks, at every start, an answer at an address it knows without any state;
+    the page-file indexes were the first case (items 1-2), these three pages the next; a later page (macro, cross-asset)
+    is the same.
+  - *Fix (edge-bff, the layer that writes the document):* one registry of first reads
+    (`app/shell_files.py` `first_read`), filled beside the routes (`PageFiles.routes` for every index, `app/backtest.py`,
+    `app/screener.py`, `main.py` beside the Terminal relay); the frame's document names each one only to a session that
+    holds every capability its route requires, read from the route's own `auth.need` dependencies (`needs_of`;
+    `principal.py` tags them), never written a second time.
+  - *A trap measured first (Chromium, scratchpad `hint2/`):* a hint is not used by a request that carries its own
+    `If-None-Match`: two requests. The Screener sent one for its catalog and universe; it now asks a plain GET (the
+    browser revalidates its copy, UD200) and reads the answer's ETag to know whether its own kept copy is current
+    (`screener/src/api/live.ts` `conditional`). Cost: when the browser's copy is gone but the page's is not, the
+    catalog is downloaded again once.
+  - *Not covered:* reads whose address depends on the page's state (`/bundle` of the shown ticker, a POST; the drawings
+    of the shown ticker); the frame's document still waits for the session (UD199 (a), not chosen).
+  - *Tests:* `tests/test_first_reads.py` (every registered read has a route that requires a capability; a holder gets
+    only what it may read; each list is what the page's source asks at its start; in Chromium each of the Screener's
+    reads is asked once, by the hint, and the test fails with the hints off). Tested by its author only (ledger
+    `feature/first-read-hints`, to check).
 - **Status:** FIXED (`077747c4`, `2be40f19`). Items 1, 2, 7 and the page's half of item 5 on the beta since 2026-12-11
   (`main` `2b6c51a4`, edge-bff deployment `635dc5ff`). The record before the push said `main` would also carry
   terminal-api and terminal-publisher; it does not: both are CLI uploads (RAILWAY_CHANGELOG 2026-12-10, F6 step 1), not
