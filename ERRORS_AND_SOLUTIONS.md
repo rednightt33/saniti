@@ -8930,7 +8930,7 @@ in its staleness check.
   test runs before a push whenever a file SCREENER_ONBOARDING.md cites changed (`apps/screener-worker`, `node
   --experimental-strip-types --import ../backtest-worker/loader/register.mjs --test tests/onboarding_pointers.test.ts`).
 
-### M653 — Load audit of the EDGE pages on the beta `ae33353c`: what is still read inefficiently (2026-12-11; asked by the user; measured, nothing changed; open: the options are the user's decision, register UD198)
+### M653 — Load audit of the EDGE pages on the beta `ae33353c`: what is still read inefficiently (2026-12-11; asked by the user; measured; items 1, 2, 4, 5 and 7 fixed in `077747c4` on the session branch, not deployed, tested by their author only; items 3, 6 and 8 not chosen, register UD198)
 
 - **Asked (the user, 2026-12-11):** "Coba cek lagi, kira2 proses apa yang saat ini masih tidak efisien dan bukan best
   practice dari sisi load data."
@@ -8975,7 +8975,65 @@ in its staleness check.
   files, the Terminal's bundles); (d) a list of many small files read one by one (logos; any later per-stock asset);
   (e) a file that grows with history and is read whole (Corporate Actions; any later event or macro history).
 - **Options:** register UD198.
-- **Status:** OPEN (measured; nothing changed).
+- **Decision (the user, 2026-12-11):** "A dan B bangun, push main digabung nanti": A = items 1 and 2, B = items 4, 5 and
+  7; built on the session branch, `main` pushed later with the user's confirmation. Items 3, 6 and 8 were not chosen.
+- **Fix (`077747c4`, the session branch; the layer that owns each mechanism):**
+  1. *The shell's files (edge-bff, the server that serves them).* `app/shell_files.py`: the shell's page names each of
+     its scripts with the hash of its bytes (`/edge-app.js?v=<16 hex>`, read from `index.html`, no list of names); a
+     script asked with its current hash is answered `immutable`, with another or no hash `no-cache` with its ETag (never
+     the wrong bytes kept under a version's name); the page itself is `private, no-cache` with an ETag (a 304 instead of
+     68 KB). `static/edge-app.js` told "served by the BFF" from the exact script address, which the hash broke (18
+     example-mode browser tests): it now reads the address's start.
+  2. *The first reads (edge-bff, the document that will use the answer).* Measured first in Chromium (scratchpad
+     `hint/`): a `prefetch` in the shell's page is not used by the frame (the frame's document is asked again, its index
+     fetched again), while a `preload as="fetch"` in the same document is used by its first matching fetch, also for a
+     `no-store` answer. So the shell's page hints its own scripts, its session and configuration reads and the hashed
+     files of the frame its address opens (only for a request with a session cookie); a frame's document hints the index
+     of each page-file family it reads, registered by `app/pages.py` `routes` and named only to a session that holds the
+     route's capability (`principal.holder`, which never refuses). A new page family is covered by registering its
+     index route.
+  4. *Logos (terminal-api, the server that reads the bucket).* `bucket.logo` keeps a logo's bytes by the sha256 the
+     index names (16 MB, least recently used out first), and only when the bytes read match that sha256: a logo
+     replaced in the bucket before its index is never kept under the old content's name.
+  5. *Corporate Actions (the publisher, which owns the file).* `corp_actions.py` also writes the document as two parts:
+     `corp_actions-recent`, the rows on or after the first day of the month three months before the month of the newest
+     close (taken from the data, so the same data gives the same parts), with the whole document's header, and
+     `corp_actions-older`, the other rows. Each part says what it holds (`part.from`, `part.set`, `rows`). The page
+     reads the recent part together with the index, draws, then reads the older part and builds its rows in slices after
+     the first paint; whether the rows held answer the current filters is derived from `part.from` (`coveredBy`), not
+     from the publisher's constant, and a view they cannot answer shows "Loading earlier events" with no count and no
+     list short. `corp_actions-events` stays published whole for a page before the split (the live site's) and as the
+     fallback. Real file, 2026-12-11: 543 of 19,304 rows and 39 KB read first, 524 KB after (560 KB whole).
+  7. *The catalogs (edge-bff).* `/api/v1/backtests/catalog` and `/api/v1/screener/catalog` answer `private, no-cache`
+     with an ETag and a 304 (`shell_files.not_modified`); the Backtest page's plain fetch now revalidates.
+- **Found while building, fixed in the same commit:** `corp_actions.files()` took the family interface's `read`
+  argument, which hid the module's own `read`: called without `stamp()` first it raised `TypeError` (latent: the
+  publisher always calls `stamp()` first; now `_read`). 36 line pointers of `SCREENER_ONBOARDING.md` to
+  `publisher.py`, `bucket.py`, `main.py` and `screener.py` moved (M652's lesson: the pointer test was run before the
+  commit; 24 by keeping the publisher's comment to its line count, the other 12 updated).
+- **What it covers and what it does not:** every page of the shell (items 1 and 2), every page-file family (the index
+  hint: Overview, Sector, Radar, Watchlist, Corporate Actions, Broker P&L, the Leaderboard's two), every logo reader.
+  Not covered: the frame's document is still asked after the session answered (removing that step means starting the
+  frame before the session is known, a decision of its own); the first reads of the Screener, the Backtest and the
+  Terminal are not page-file indexes and carry no hint; a first visit still downloads everything once; items 3, 6, 8.
+- **Open parts (register UD198, each with its trigger):** the measurement on the beta (after the push of `main` the user
+  confirms; the numbers go into PAGE_PERFORMANCE.md); the whole `corp_actions-events` file leaves the publication once
+  the live site runs the split page (trigger: the promotion of `live` that carries this commit); the frame's document
+  step and the three unhinted pages (register UD199, asked with the measurement).
+- **Tests:** edge-bff `tests/test_shell_files.py` (6, one in Chromium: the hinted session, configuration and index are
+  asked once, by the hint; a reload reads the scripts from the browser's copy), `tests/test_corp_actions_files.py` (the
+  publisher, the relay and the page name the same files), `test_backtest.py`, `test_screener.py` (ETag, 304);
+  terminal-api `tests/test_logo_kept.py` (3); publisher `tests/test_corp_actions.py` (every row once, the window from
+  the data, no older file when empty); the page's vitest (67) and its look check (48 steps; `M653-5`: the default view of
+  the recent part equals the whole file's, the table's rows are the same nodes after the join, a waiting view shows no
+  count, a failed read offers Try again, a part of another publication is read again); `onboarding_pointers`.
+- **Status:** FIXED on the session branch (`077747c4`), not deployed (`main` waits for the user's confirmation; the
+  push reaches the beta's edge-bff and, through terminal-api and terminal-publisher, the live site's logos and the
+  published Corporate Actions files); tested by its author only (ledger `errors/M653`).
+- **Lesson for new data (Part D):** a file that grows with history (a later event or macro history) is published with
+  the part the first view needs and the rest, each part saying what it holds, and the page derives from that what it
+  can already answer. A new page family registers its index route and gets its hint; a new static file of the shell is
+  named by its content.
 
 ### M652 — CI red on `main` `ae33353c` after the M651 deploy: a new page test did not typecheck in CI, and a line pointer of SCREENER_ONBOARDING.md moved (2026-12-11; found by reading the commit's CI; fixed in `6ad19510` on the session branch, not on `main`; tested by its author only)
 
