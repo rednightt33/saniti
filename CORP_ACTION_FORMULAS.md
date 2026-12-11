@@ -1,6 +1,6 @@
 # Rumus halaman Corporate Actions
 
-<!-- explained-for: corp_actions.py=3b3369b5513068e6646d63fec73ed08f, corporate_action_on_price_grid=2b0e96999666f21e6f3e5b2a0d1f7160, corporate_action_price_basis=d83f9ebbe155f7faf5bdbbcff8bbe46b, corporate_action_payout=723390dacf384f6a460ab92f85a41b69 -->
+<!-- explained-for: corp_actions.py=5148158a15fe4404d0481ddd7f120b26, corporate_action_on_price_grid=2b0e96999666f21e6f3e5b2a0d1f7160, corporate_action_price_basis=d83f9ebbe155f7faf5bdbbcff8bbe46b, corporate_action_payout=723390dacf384f6a460ab92f85a41b69 -->
 
 Dokumen ini menjelaskan setiap angka di halaman **Corporate Actions** EDGE dalam bahasa sederhana, dengan contoh nyata.
 Keputusan user: EXEC.md EXEC-CORP-ACTION (UD88-UD98, 2026-11-30). Cacat yang diperbaiki: ERRORS M583.
@@ -25,6 +25,25 @@ Keputusan user: EXEC.md EXEC-CORP-ACTION (UD88-UD98, 2026-11-30). Cacat yang dip
 - **Berkas halaman:** publisher (`corp_actions.py`) membangun satu berkas `corp_actions-events` dari tabel di atas dan
   dari fungsi database `corporate_action_payout()`. Berkas dibangun ulang setiap kali isinya berubah, jadi ikut setiap
   putaran Stockbit dan setiap hari harga baru.
+- **Berkas dibagi dua supaya halaman cepat terbuka (ERRORS M653 butir 5, keputusan pengguna 11 Desember 2026):**
+  isi berkas itu juga ditulis sebagai dua bagian. Angkanya sama persis dengan berkas utuh; yang berbeda hanya baris mana
+  yang ada di bagian mana.
+  - `corp_actions-recent` (bagian terbaru): semua aksi yang tanggal kuncinya pada atau sesudah **tanggal 1 pada bulan
+    yang 3 bulan sebelum bulan harga terakhir**, termasuk semua aksi yang akan datang. Bagian ini juga membawa daftar
+    saham, harga penutupan terakhir, jenis aksi dan jumlah per status dari seluruh berkas.
+  - `corp_actions-older` (bagian riwayat): semua baris sebelum tanggal itu.
+  - Contoh nyata (11 Desember 2026, harga terakhir 10 Desember 2026): batasnya 1 September 2026. Bagian terbaru berisi
+    543 dari 19.304 aksi (39 KB terkompresi), bagian riwayat 18.761 aksi (524 KB). Berkas utuh 560 KB.
+  - Halaman membaca bagian terbaru dulu dan langsung menggambar tampilan awalnya (periode 3M, selalu di dalam bagian
+    terbaru karena jendela "3 bulan dari hari ini" tidak pernah mulai sebelum batas itu). Bagian riwayat dibaca sesudah
+    tampilan pertama muncul. Selama riwayat belum datang, tampilan yang membutuhkannya (pencarian, periode 1Y atau All,
+    rentang yang mulai sebelum batas, panel History) menulis "Loading earlier events" dan tidak menampilkan jumlah atau
+    daftar yang belum lengkap.
+  - Batas diambil dari data (tanggal harga terakhir), bukan dari jam server, jadi data yang sama selalu menghasilkan
+    bagian yang sama. Kedua bagian membawa tanda publikasi yang sama (`part.set`); bila halaman mendapat dua bagian dari
+    publikasi berbeda, ia membaca ulang keduanya.
+  - `corp_actions-events` (berkas utuh) tetap diterbitkan: situs live yang masih memakai halaman lama membacanya, dan
+    halaman baru memakainya bila sebuah publikasi belum punya bagian.
 
 ## 2. Masalah yang diselesaikan: harga tersimpan sudah disesuaikan
 
@@ -144,13 +163,16 @@ Ditulis oleh `scripts/corp_action_formulas_doc.py --write` dari kode di repo; ja
 | Konstanta publisher (`corp_actions.py`) | Nilai | Arti |
 |---|---|---|
 | `SCHEMA` | 1 | versi format file |
-| `FILE` | corp_actions-events | nama file halaman |
+| `FILE` | corp_actions-events | nama file halaman (utuh, seluruh riwayat) |
+| `RECENT` | corp_actions-recent | nama bagian terbaru file (yang dibaca halaman lebih dulu) |
+| `OLDER` | corp_actions-older | nama bagian riwayat file (baris sebelum bagian terbaru) |
+| `RECENT_MONTHS` | 3 | bagian terbaru mulai dari tanggal 1 pada bulan sekian bulan sebelum bulan harga terakhir |
 | `STOCK` | stock | "Security Type" saham di IDX_Stock_Universe (reksa dana dan indeks tidak dimuat) |
 | `MAINTAINED_BY` | daily, backfill, events, corp_actions | mode publisher yang membangun ulang file bila isinya berubah |
 
 | Kode | Sumber | Sidik jari (md5) |
 |---|---|---|
-| `corp_actions.py` | `apps/terminal-publisher/corp_actions.py` (= `CODE` publisher) | `3b3369b5513068e6646d63fec73ed08f` |
+| `corp_actions.py` | `apps/terminal-publisher/corp_actions.py` (= `CODE` publisher) | `5148158a15fe4404d0481ddd7f120b26` |
 | `corporate_action_on_price_grid` | isi fungsi di `database/migrations/20261130_002_corporate_action_payout.sql` | `2b0e96999666f21e6f3e5b2a0d1f7160` |
 | `corporate_action_price_basis` | isi fungsi di `database/migrations/20261130_002_corporate_action_payout.sql` | `d83f9ebbe155f7faf5bdbbcff8bbe46b` |
 | `corporate_action_payout` | isi fungsi di `database/migrations/20261130_003_corporate_action_dates_and_statuses.sql` | `723390dacf384f6a460ab92f85a41b69` |

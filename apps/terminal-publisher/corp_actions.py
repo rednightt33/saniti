@@ -15,6 +15,17 @@ terminal-api presigns it only for the EDGE gateway key. CORP_ACTION_FORMULAS.md 
                         "Remarks" decisions of 2026-11-30). Built on dev 2026-11-30 (read-only job): 19,325 rows, 4.97 MB,
                         535 KB gzip, 18.6 s (corporate_action_payout() most of it).
 
+  corp_actions-recent   ERRORS M653 item 5 (the user 2026-12-11, UD198 "A dan B bangun"): the same document with only the
+                        rows whose annotation date is on or after `part.from`, the first day of the month RECENT_MONTHS
+                        before the month of `prices_through`: what the page's first view needs (measured on the beta
+                        2026-12-11: 543 of 19,304 rows, 39 KB gzip against 560 KB). Its header (stocks, closes, types,
+                        statuses, outside, left_out) is the whole document's, so the page's lists are complete at once.
+  corp_actions-older    the other rows (columns only), read by the page after its first paint. Both parts name the same
+                        `part.set` (the whole document's digest) and `part.from`: a page that got parts of two
+                        publications reads again.
+                        `corp_actions-events` stays published whole: a page before the split reads it (the live site's
+                        until it is promoted) and the split page falls back to it when a publication has no parts.
+
 The file follows every Stockbit round: the round rebuilds idx_event_annotation, the daily run (and the round's own run,
 UD91 B) finds the stamp changed and rebuilds the file; nothing is carried between runs. The figures are recomputed from the
 data on every build, so a hidden figure stays hidden while its data is the same and shows once the data is mended (the
@@ -31,8 +42,11 @@ from collections import Counter
 from pathlib import Path
 
 SCHEMA = 1
-NAME = re.compile(r'corp_actions-events')
+NAME = re.compile(r'corp_actions-(events|recent|older)')
 FILE = 'corp_actions-events'
+RECENT = 'corp_actions-recent'     # the two parts of FILE (parts(); ERRORS M653 item 5)
+OLDER = 'corp_actions-older'
+RECENT_MONTHS = 3                # the recent part reaches back to the first day of the month this many months before
 ACTION = 'public.idx_event_annotation'
 UNIVERSE = 'public."IDX_Stock_Universe"'
 PRICE = 'public."Price_Stock_Indonesia_IDX"'
@@ -184,6 +198,36 @@ def digest(doc):
     return hashlib.md5(json.dumps(doc, sort_keys=True, separators=(',', ':'), default=str).encode()).hexdigest()
 
 
+def recent_from(doc, months=RECENT_MONTHS):
+    """The first annotation date of the recent part: the first day of the month `months` before the month of the newest
+    final close (prices_through; the events' load date when the market has no close). It is taken from the data, not from
+    the clock, so the same data gives the same parts; a reader's own "today" is never before it, so a window of `months`
+    months back from today always lies inside the recent part. None when the document names neither date."""
+    anchor = doc.get('prices_through') or doc.get('events_loaded')
+    if not isinstance(anchor, str) or not re.fullmatch(r'\d{4}-\d{2}-\d{2}.*', anchor):
+        return None
+    month = int(anchor[:4]) * 12 + int(anchor[5:7]) - 1 - months
+    return f'{month // 12:04d}-{month % 12 + 1:02d}-01'
+
+
+def parts(doc):
+    """(recent, older) of the document, or None when it names no date to split at (recent_from). Each row is in exactly
+    one part, in the document's order; the recent part keeps the document's header, the older part only the columns."""
+    cut = recent_from(doc)
+    if cut is None:
+        return None
+    columns = doc['columns']
+    recent = [i for i, d in enumerate(doc['d']) if isinstance(d, str) and d >= cut]
+    taken = set(recent)
+    older = [i for i in range(len(doc['d'])) if i not in taken]
+    part = {'from': cut, 'set': digest(doc)}
+    head = {k: v for k, v in doc.items() if k not in columns}
+    return ({**head, 'part': {**part, 'of': 'recent', 'rows': len(recent), 'older_rows': len(older)},
+             **{c: [doc[c][i] for i in recent] for c in columns}},
+            {'schema': doc['schema'], 'part': {**part, 'of': 'older', 'rows': len(older)}, 'columns': list(columns),
+             **{c: [doc[c][i] for i in older] for c in columns}})
+
+
 def read(conn):
     """build() on one snapshot (ca-check1 B-4): a Stockbit round committing between two of its statements would pair
     the old events with the new payout rows. The publisher's connection is in autocommit, so a REPEATABLE READ READ ONLY
@@ -194,6 +238,9 @@ def read(conn):
     with conn.transaction():
         conn.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY')
         return build(run)
+
+
+_read = read       # files() takes the family interface's own `read` argument, which hides this module's (ERRORS M653)
 
 
 def stamp(conn):
@@ -207,11 +254,17 @@ def stamp(conn):
 
 def files(conn, names, lists, stream=None, carry=None, previous=None, present=None, read=None):
     """(files [(name, document, rows, as_of)], kept names, carry). The family interface's other arguments are not needed
-    (one file, nothing carried)."""
-    doc = _BUILT.pop(id(conn), None) if id(conn) in _BUILT else (build(stream) if stream else read(conn))
+    (nothing carried): the whole document, then its two parts (parts(); the older one only when it has rows)."""
+    doc = _BUILT.pop(id(conn), None) if id(conn) in _BUILT else (build(stream) if stream else _read(conn))
     if doc is None:
         return [], [], {'code': CODE}
-    return [(FILE, doc, len(doc['t']), doc['events_loaded'] or doc['prices_through'])], [], {'code': CODE}
+    as_of = doc['events_loaded'] or doc['prices_through']
+    out = [(FILE, doc, len(doc['t']), as_of)]
+    split = parts(doc)
+    if split is not None:
+        out += [(name, part, len(part['t']), as_of) for name, part in zip((RECENT, OLDER), split)
+                if name == RECENT or part['t']]
+    return out, [], {'code': CODE}
 
 
 def log_fields(files_):

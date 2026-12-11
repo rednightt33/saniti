@@ -340,5 +340,11 @@ class PageFiles:
                 'Content-Encoding': 'gzip', 'ETag': f'"{current[:32]}"', 'Cache-Control': 'private, no-cache'})
 
         route = base.replace('/', '_')
+        # ERRORS M653: the index routes of this app and the capability each needs, for the hint a page frame's document
+        # carries (main.py page_app, app/shell_files.py): a page's first read starts with its document
+        indexes = getattr(app.state, 'page_indexes', None)
+        if indexes is None:
+            indexes = app.state.page_indexes = {}
+        indexes[base] = capability or f'{family}.view'
         app.get(f'/api/v1/{base}/index', name=f'{route}_index')(page_index)
         app.get(f'/api/v1/{base}/file/{{name}}', name=f'{route}_file')(page_file)

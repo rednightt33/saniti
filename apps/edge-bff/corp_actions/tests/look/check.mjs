@@ -56,6 +56,9 @@ async function open(w, theme = 'light', o = {}) {
   const q = [`today=${T}`, theme === 'dark' ? 'theme=dark' : '', o.query || ''].filter(Boolean).join('&');
   await page.goto(BASE + '?' + q, { waitUntil: 'load' });
   await page.waitForFunction(() => document.body.dataset.ready, null, { timeout: 15000 });
+  // ERRORS M653 item 5: the older part of the file joins after the first paint; the steps read the page once it has (a
+  // step that holds it back or refuses it says so in its query)
+  if (!/older=(hold|fail)/.test(q)) await page.waitForFunction(() => document.body.dataset.ready !== '1' || document.body.dataset.rows === 'all', null, { timeout: 15000 });
   await page.evaluate(() => document.fonts.ready);
   await settle(150);
 }
@@ -526,6 +529,58 @@ await step('E1 the file cannot be read: a plain message and Try again; a replace
   must(await count() > 0, 'Try again did not load');
   await open(1440, 'light', { query: 'replaced=1' });
   must(await page.evaluate(() => document.body.dataset.ready) === '1' && await count() > 0, 'a replaced file was not read again');
+});
+
+await step('M653-5 the page draws from the recent part of the file and joins the older part after: nothing is shown short, the table is not redrawn', async () => {
+  const snap = () => page.evaluate(() => ({ cnt: document.querySelector('#cnt').textContent, st: [...document.querySelectorAll('#stseg .n')].map(x => x.textContent),
+    ty: [...document.querySelectorAll('#types .n')].map(x => x.textContent), kinds: [...document.querySelectorAll('#types [data-kind]')].map(x => x.dataset.kind + x.getAttribute('aria-checked')),
+    foot: document.querySelector('#foot').textContent, rows: [...document.querySelectorAll('#tbody tr[data-tk]')].map(r => r.textContent) }));
+  const hist = () => page.evaluate(() => ({ title: document.querySelector('#pv .cbar.h2 .ttlx').textContent, items: [...document.querySelectorAll('#pv .tl-i')].map(x => x.textContent) }));
+  // what the whole file shows (a publication without parts): the default view, the history of its first stock, every date
+  await open(1440, 'light', { query: 'whole=1' });
+  const whole = await snap(), wholeHist = await hist();
+  must(await page.evaluate(() => document.body.dataset.rows) === 'all' && whole.rows.length > 0, 'the whole file did not load');
+  await page.click('#range [data-period="all"]'); const wholeAll = await snap();
+  // the recent part alone, the older part held back
+  await open(1440, 'light', { query: 'older=hold' });
+  must(await page.evaluate(() => document.body.dataset.rows) === 'recent', 'the older part was not held back');
+  const first = await snap();
+  must(JSON.stringify(first) === JSON.stringify(whole), `the default view differs from the whole file's: ${JSON.stringify(first).slice(0, 300)}`);
+  const h0 = await hist();
+  must(/loading earlier events/i.test(h0.title) && await page.locator('#pv .tl-list .tl-rest .ml-spin').count() === 1, `the history does not say it is still loading: ${h0.title}`);
+  must(h0.items.length <= wholeHist.items.length && h0.items.every((x, i) => x === wholeHist.items[i]), 'the history\'s recent events are not the whole file\'s first ones');
+  // a view the recent rows cannot answer waits: no row and no count shown short
+  await page.click('#range [data-period="all"]');
+  const wait = await snap();
+  must(wait.rows.length === 0 && await page.locator('#tbody .empty .ml-spin').count() === 1, 'All shows rows before the older part is held');
+  must(wait.st.every(x => x === '') && wait.ty.every(x => x === '') && /Loading earlier events/.test(wait.cnt), `counts shown short: ${JSON.stringify(wait).slice(0, 300)}`);
+  must(wait.foot === whole.foot, 'the footnote changed');
+  await page.fill('#q', 'AAAA'); await settle(250);
+  must((await snap()).rows.length === 0, 'a search shows rows before the older part is held');
+  await page.fill('#q', ''); await settle(250);
+  // it arrives while the waiting view is open: the view is drawn, as the whole file's
+  await page.evaluate(() => window.__older()); await page.waitForFunction(() => document.body.dataset.rows === 'all');
+  must(JSON.stringify(await snap()) === JSON.stringify(wholeAll), 'every date differs from the whole file\'s after the older part joined');
+  // it arrives while the default view is open: the table's rows are the same nodes, its scroll stays, the history fills
+  await open(1440, 'light', { query: 'older=hold' });
+  const top = await page.evaluate(() => { window.__row = document.querySelector('#tbody tr[data-tk]'); const w = document.querySelector('#wrap'); w.scrollTop = 40; return w.scrollTop });
+  await page.evaluate(() => window.__older()); await page.waitForFunction(() => document.body.dataset.rows === 'all');
+  must(await page.evaluate(t => window.__row === document.querySelector('#tbody tr[data-tk]') && document.querySelector('#wrap').scrollTop === t, top), 'the table was redrawn or scrolled when the older part joined');
+  must(JSON.stringify(await snap()) === JSON.stringify(whole), 'the default view changed when the older part joined');
+  const h1 = await hist();
+  must(JSON.stringify(h1) === JSON.stringify(wholeHist) && await page.locator('#pv .tl-rest').count() === 0, `the history is not the whole file's: ${h1.title} / ${wholeHist.title}`);
+  // the older part cannot be read: the recent view stays, the rest says so with Try again
+  await open(1440, 'light', { query: 'older=fail' });
+  await page.waitForFunction(() => /could not be read/.test(document.querySelector('#pv .tl-rest')?.textContent || ''));
+  must(JSON.stringify(await snap()) === JSON.stringify(whole), 'the default view is not complete without the older part');
+  await page.click('#range [data-period="all"]');
+  must(/earlier events could not be read/i.test(await page.locator('#tbody .empty').textContent()) && await count() === 0, 'no message in the table');
+  await page.evaluate(() => window.__heal()); await page.click('#tbody [data-act="older"]');
+  await page.waitForFunction(() => document.body.dataset.rows === 'all');
+  must(JSON.stringify(await snap()) === JSON.stringify(wholeAll), 'Try again did not load the earlier events');
+  // a part of another publication: both parts are read again
+  await open(1440, 'light', { query: 'older=other' });
+  must(JSON.stringify(await snap()) === JSON.stringify(whole) && JSON.stringify(await hist()) === JSON.stringify(wholeHist), 'a part of another publication was joined, or the page did not read again');
 });
 
 for (const w of [390, 360]) await step(`PH1 a phone (${w} px): cards with their labels, a Sort control, the history under the list`, async () => {

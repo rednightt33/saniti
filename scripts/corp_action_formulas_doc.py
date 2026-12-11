@@ -42,7 +42,10 @@ MIGRATIONS = ROOT / 'database/migrations'
 FUNCTIONS = ('corporate_action_on_price_grid', 'corporate_action_price_basis', 'corporate_action_payout')
 START, END = '<!-- corp-action-live:start -->', '<!-- corp-action-live:end -->'
 CONSTANTS = (('SCHEMA', 'versi format file'),
-             ('FILE', 'nama file halaman'),
+             ('FILE', 'nama file halaman (utuh, seluruh riwayat)'),
+             ('RECENT', 'nama bagian terbaru file (yang dibaca halaman lebih dulu)'),
+             ('OLDER', 'nama bagian riwayat file (baris sebelum bagian terbaru)'),
+             ('RECENT_MONTHS', 'bagian terbaru mulai dari tanggal 1 pada bulan sekian bulan sebelum bulan harga terakhir'),
              ('STOCK', '"Security Type" saham di IDX_Stock_Universe (reksa dana dan indeks tidak dimuat)'),
              ('MAINTAINED_BY', 'mode publisher yang membangun ulang file bila isinya berubah'))
 

@@ -37,7 +37,15 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
    it is (M601). A page starts at once every file read whose name it can already tell (from the index), not after
    another file answers; a guess not taken is dropped (`apps/edge-bff/shared/early-read.ts`; ERRORS M651 A, the user
    2026-12-11: "ok bangun A B C"). The shell does not wait, before it starts a page, for what that page does not read
-   (M651 B: the preferences come in the session answer, the model list is not waited for).
+   (M651 B: the preferences come in the session answer, the model list is not waited for). A read whose address the
+   server can tell when it answers a document is named in that document, so the browser starts it with the document
+   instead of after a script ran: the shell's page names its session and configuration reads and the files of the page's
+   frame, a frame's document names the index it reads first (only to a session that may read it;
+   `apps/edge-bff/app/shell_files.py`, `main.py` `page_app`; ERRORS M653 items 1 and 2, the user 2026-12-11: "A dan B
+   bangun"). A new page family gets its hint by registering its index route (`app/pages.py` `routes`), nothing else.
+   A file that grows with history is published in parts: the part the first view needs, read with the index, and the
+   rest read after the first paint and built in slices; a view the rows held cannot answer says it is loading and shows
+   no count or list short (Corporate Actions, `corp_actions-recent` and `corp_actions-older`: M653 item 5).
 3. **Two kinds of drawing.** New data (a filter, a period, a file) may redraw what shows it. A view change (selection,
    sort, fold, open, Top N, zoom, hover) updates only the nodes that show it; it never rebuilds the page, the table or a
    chart it did not change (M597). Charts are drawn once per data; a folded panel draws when it opens.
@@ -48,7 +56,12 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
    a 312-stock fixture; the user, 2026-12-06: "take this account di page performance"). A fixture that is smaller than
    production does not prove a budget.
 6. **Cache by content.** Published files are addressed by sha256 and cached for good; indexes are `no-store`; a server
-   cache is keyed by the content it was built from, so a new publication is never hidden.
+   cache is keyed by the content it was built from, so a new publication is never hidden. A file that changes only at a
+   deploy is asked for under a name that carries its content hash and kept for good (the shell's scripts,
+   `/edge-app.js?v=<hash>`, as the pages' bundles are); the document that names it is revalidated (ETag, a 304 when
+   unchanged), never `no-store` (M653 item 1). An answer that is the same for many requests and costs a read elsewhere is
+   kept by its content (terminal-api's logo bytes by sha256, M653 item 4) or answered 304 by its ETag (the Backtest's and
+   the Screener's catalogs, M653 item 7).
 7. **Prefetch within the quota.** A read that counts against a plan's Terminal quota (tickers and files per hour) is
    not prefetched speculatively; prefetch only what the user is about to open (a pressed row) or what a service account
    reads.
@@ -106,6 +119,18 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
   (2026-12-11, "C opsi 3 ok": register UD197). Trigger: weighed again with these numbers (UD197); no budget for a page
   load is set (a proposal for the user). Suspected, not measured: from Indonesia each of the remaining serial steps
   costs about twice this sandbox's 70-90 ms.
+- **Load audit (ERRORS M653, the user 2026-12-11: "A dan B bangun, push main digabung nanti"):** items 1, 2, 4, 5 and
+  7 are built on the session branch and not deployed. Measured before (the beta `ae33353c`, scratchpad `perf/audit1.log`):
+  a reload puts 215-226 KB on the network, about 207 KB of it the shell's unchanged files; Corporate Actions is ready
+  1.3-1.5 s on a reload with one main-thread task of 162-193 ms; the Radar's first visit makes 102 logo requests of
+  0.65-4.9 s. Measured after, in this sandbox only (no network): the Corporate Actions fixture at 19,035 rows shows its
+  first rows at 327-338 ms against 372-403 ms for the whole file, and joining the older rows adds no main-thread task over
+  50 ms (one task of about 120 ms before the rows were built in slices); the real file splits into 39 KB (543 rows) read
+  first and 524 KB read after (560 KB whole). Trigger: measured again on the beta with `perf/audit.js` after the push of
+  `main` the user confirms, and the numbers entered here. Left open by that build: the frame's document is still asked
+  after the session answered (one step; removing it means starting the frame before the session is known, a decision of
+  its own), and the first reads of the Screener, the Backtest and the Terminal are not page-file indexes, so they carry no
+  hint (register UD198). Items 3 (region), 6 (the Terminal's script) and 8 were not chosen.
 - **Backtest results, opening Returns or Overview (ERRORS M631, measured 2026-12-10):** 109-191 ms on a daily run of
   about 1,000 bars (before EXEC-MULTI-TIMEFRAME F4c as well) and 157-203 ms on a 5m run of 8,400 bars, over the 100 ms of
   a view change; the two tabs build their per-bar series on every open. Left by the user (2026-12-10, "UD182 dan 183

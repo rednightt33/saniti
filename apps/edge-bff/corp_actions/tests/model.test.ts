@@ -7,7 +7,7 @@ import * as M from '../src/model.ts';
 import type { CorpDoc } from '../src/types.ts';
 import { W } from '../src/words.ts';
 // @ts-ignore: a plain module of the tests
-import { makeDoc, rel } from './fixture/make.mjs';
+import { makeDoc, makeParts, rel } from './fixture/make.mjs';
 
 const T = '2026-11-30';
 const doc = makeDoc({ today: T }) as CorpDoc;
@@ -360,5 +360,64 @@ describe('the file\'s shape', () => {
     expect(M.shapeOk(doc)).toBe(true);
     expect(M.shapeOk({ t: ['A'], type: [], d: ['2026-01-01'], stocks: {} })).toBe(false);
     expect(M.shapeOk(null)).toBe(false);
+  });
+});
+
+/* ERRORS M653 item 5: the page draws from the recent part of the file and joins the older part after */
+describe('the two parts of the file', () => {
+  const { recent, older } = makeParts(doc) as { recent: CorpDoc; older: CorpDoc }, from = recent.part!.from;
+  const strip = (e: M.Ev) => ({ ...e, i: -1 });
+  it('the recent part alone answers the default view and every window that starts inside it', () => {
+    expect(from).toBe('2026-08-01');                                        // three months before the month of the last close
+    expect(M.coveredBy(from, filters(), T)).toBe(true);                     // 3M, the page's default
+    expect(M.coveredBy(from, filters({ period: '1m' }), T)).toBe(true);
+    expect(M.coveredBy(from, filters({ period: 'custom', from, to: '' }), T)).toBe(true);
+    // the same rows either way: the default view of the recent part is the default view of the whole file
+    const part = M.buildRows(recent, T), key = (e: M.Ev) => `${e.t}|${e.kind}|${e.d}|${e.value[0]}`;
+    for (const f of [filters(), filters({ period: '1m' })])
+      expect(M.filterRows(part, f, T).map(key).sort()).toEqual(M.filterRows(rows, f, T).map(key).sort());
+    expect(M.statusCounts(part, filters(), T)).toEqual(M.statusCounts(rows, filters(), T));
+    // any later day too: the window only moves forward
+    expect(M.coveredBy(from, filters(), rel(T, 400))).toBe(true);
+  });
+  it('a search, a longer period, every date or a window that starts before the part wait for the older part', () => {
+    for (const f of [filters({ period: '1y' }), filters({ period: 'all' }), filters({ q: 'AAAA' }), filters({ kw: 'meeting' }),
+      filters({ period: 'custom', from: rel(from, -1), to: '' }), filters({ period: 'custom', from: '', to: T })])
+      expect(M.coveredBy(from, f, T), JSON.stringify([f.period, f.from, f.q, f.kw])).toBe(false);
+    // with every row held (the whole file, or both parts joined) nothing waits
+    expect(M.coveredBy(null, filters({ period: 'all', q: 'AAAA' }), T)).toBe(true);
+  });
+  it('joined, the two parts give the whole file\'s rows: the recent rows keep their place, the older ones follow', () => {
+    expect(M.olderOk(older, recent)).toBe(true);
+    const part = M.buildRows(recent, T), joined = M.withOlder(recent, older);
+    const both = part.concat(M.buildRows(joined, T, recent.t.length));
+    expect(joined.part).toBeUndefined();
+    expect(both).toHaveLength(rows.length);
+    expect(both.slice(0, part.length)).toEqual(M.buildRows(joined, T).slice(0, part.length));      // row i stays row i
+    expect(both.map(strip).map(e => JSON.stringify(e)).sort()).toEqual(rows.map(strip).map(e => JSON.stringify(e)).sort());
+    expect(both.map(e => e.i)).toEqual(both.map((_, i) => i));
+    // built in slices, the older rows are the same
+    const sliced: M.Ev[] = [];
+    for (let i = recent.t.length; i < joined.t.length; i += 7) sliced.push(...M.buildRows(joined, T, i, i + 7));
+    expect(part.concat(sliced)).toEqual(both);
+    // the figures read by row number (the Remarks, the last close) are the whole file's
+    const whole = new Map(rows.map(e => [`${e.t}|${e.kind}|${e.d}|${e.ins}|${e.amt}`, e.remark]));
+    for (const e of both) expect(e.remark, `${e.t} ${e.d}`).toEqual(whole.get(`${e.t}|${e.kind}|${e.d}|${e.ins}|${e.amt}`));
+    expect(M.kindsOf(joined, both)).toEqual(groups);
+    for (const t of ['AAAA', 'BBBB']) expect(M.historyOf(both, t, null).map(g => [g.label, g.items.length])).toEqual(M.historyOf(rows, t, null).map(g => [g.label, g.items.length]));
+  });
+  it('the footnote\'s totals are the publication\'s before the older part arrives and the same after', () => {
+    const part = M.buildRows(recent, T), after = M.totals(doc, rows, true);
+    expect(M.totals(recent, part, false)).toEqual(after);
+    expect(M.totals(recent, part, true).events).toBe(part.length);           // counted from the rows once they are all held
+    expect(after.events).toBe(rows.length);
+  });
+  it('an older part of another publication, of another window or with short columns is refused', () => {
+    expect(M.olderOk({ ...older, part: { ...older.part, set: 'another' } }, recent)).toBe(false);
+    expect(M.olderOk({ ...older, part: { ...older.part, from: '2020-01-01' } }, recent)).toBe(false);
+    expect(M.olderOk({ ...older, part: { ...older.part, of: 'recent' } }, recent)).toBe(false);
+    expect(M.olderOk({ ...older, d: older.d.slice(1) }, recent)).toBe(false);
+    expect(M.olderOk(null, recent)).toBe(false);
+    expect(M.olderOk(older, doc)).toBe(false);                               // the whole file has no older part
   });
 });

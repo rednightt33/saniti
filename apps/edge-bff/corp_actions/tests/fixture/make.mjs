@@ -105,8 +105,30 @@ export function makeDoc(opts = {}) {
   };
 }
 
-/** the index edge-bff answers for the document */
-export function makeIndex(doc) {
-  const text = JSON.stringify(doc);
-  return { finished_at: doc.round?.finished ?? null, files: { [FILE]: { sha256: fakeSha(text), bytes: text.length, rows: doc.t.length, as_of: doc.events_loaded } } };
+/** ERRORS M653 item 5: the document's two parts as the publisher's parts() writes them (corp_actions.py): the recent part
+    holds the rows on or after the first day of the month `months` before the month of prices_through, with the document's
+    header; the older part the other rows, columns only. `set` stands for the document's digest. */
+export const RECENT = 'corp_actions-recent', OLDER = 'corp_actions-older';
+export function recentFrom(doc, months = 3) {
+  const a = doc.prices_through || doc.events_loaded, m = +a.slice(0, 4) * 12 + +a.slice(5, 7) - 1 - months;
+  return `${String(Math.floor(m / 12)).padStart(4, '0')}-${String(m % 12 + 1).padStart(2, '0')}-01`;
+}
+export function makeParts(doc, months = 3) {
+  const from = recentFrom(doc, months), set = fakeSha(JSON.stringify(doc)).slice(0, 32);
+  const rec = [], old = [];
+  doc.d.forEach((d, i) => (typeof d === 'string' && d >= from ? rec : old).push(i));
+  const head = Object.fromEntries(Object.entries(doc).filter(([k]) => !doc.columns.includes(k)));
+  const pick = (ix) => Object.fromEntries(doc.columns.map(c => [c, ix.map(i => doc[c][i])]));
+  return {
+    recent: { ...head, part: { from, set, of: 'recent', rows: rec.length, older_rows: old.length }, ...pick(rec) },
+    older: { schema: doc.schema, part: { from, set, of: 'older', rows: old.length }, columns: [...doc.columns], ...pick(old) },
+  };
+}
+
+/** the index edge-bff answers for the document; with `parts` (makeParts) the two parts are listed too, the older one only
+    when it has rows, as the publisher does */
+export function makeIndex(doc, parts = null) {
+  const entry = (d) => { const text = JSON.stringify(d); return { sha256: fakeSha(text), bytes: text.length, rows: d.t.length, as_of: doc.events_loaded } };
+  return { finished_at: doc.round?.finished ?? null, files: { [FILE]: entry(doc),
+    ...(parts ? { [RECENT]: entry(parts.recent), ...(parts.older.t.length ? { [OLDER]: entry(parts.older) } : {}) } : {}) } };
 }

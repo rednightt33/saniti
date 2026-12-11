@@ -198,10 +198,11 @@ const col = <T>(doc: CorpDoc, k: string, i: number): T => ((doc as any)[k]?.[i] 
 /** a company name for the search: upper case, without the legal words every name carries ("PT", "Tbk"; ca-check1 I-1:
     "PT" or "Tbk" alone matched every company) */
 export const nameKey = (name: S) => ` ${(name || '').toUpperCase()} `.replace(/[^A-Z0-9&]+/g, ' ').replace(/ (PT|TBK|PERSERO|PERSERODA)(?= )/g, ' ').replace(/\s+/g, ' ').trim();
-/** every row of the file as the page's events, for today's date */
-export function buildRows(doc: CorpDoc, today: string): Ev[] {
-  const out: Ev[] = [], n = doc.t?.length ?? 0;
-  for (let i = 0; i < n; i++) {
+/** the file's rows `from` to `to` (every row by default) as the page's events, for today's date; a range is how the rows the
+    older part added are built, in slices (ERRORS M653 item 5) */
+export function buildRows(doc: CorpDoc, today: string, from = 0, to = Infinity): Ev[] {
+  const out: Ev[] = [], n = Math.min(doc.t?.length ?? 0, to);
+  for (let i = from; i < n; i++) {
     const t = doc.t[i], type = doc.type[i], d = doc.d[i];
     if (!t || !type || !isDate(d)) continue;
     const ins = col<S>(doc, 'ins', i), kind = type === 'WARRANT' && ins ? STRUCTURED : type;
@@ -250,6 +251,15 @@ export function periodWindow(f: Pick<Filters, 'period' | 'from' | 'to'>, today: 
   if (f.period === 'custom') return { from: f.from, to: f.to };
   const p = PERIODS.find(x => x[0] === f.period);
   return p && p[2] ? { from: addMonths(today, -p[2]), to: '' } : { from: '', to: '' };
+}
+/** ERRORS M653 item 5: whether rows that reach back to `from` (the recent part's first date; null = every row is held)
+    answer these filters completely: the Period is in force (no search, which shows every date) and its window starts on or
+    after that date. The page shows no count and no list it cannot answer yet. */
+export function coveredBy(from: string | null, f: Pick<Filters, 'period' | 'from' | 'to' | 'q' | 'kw'>, today: string) {
+  if (from === null) return true;
+  if (!scopeOf(f).period) return false;
+  const w = periodWindow(f, today);
+  return isDate(w.from) && w.from >= from;
 }
 type Opt = { anyKind?: boolean; anyStatus?: boolean };
 const TICKERS = new WeakMap<Ev[], Set<string>>();
@@ -378,6 +388,26 @@ export const eventsTo = (doc: CorpDoc): { d: S; src: 'loaded' | 'round' | 'file'
 };
 /** milliseconds to the next midnight in Jakarta (WIB, UTC+7): the statuses move then (ca-check1 I-19) */
 export const msToMidnightWIB = (now: Date) => { const t = now.getTime() + 7 * 3600e3, day = 86400e3; return day - (t % day) };
+/** the events, stocks and outside tickers the publication holds (the footnote): counted from the rows once every row is
+    held, and from the recent part's header before (its `part` and its lists are the whole document's, ERRORS M653 item 5) */
+export function totals(doc: CorpDoc, rows: Ev[], complete: boolean): { events: number; stocks: number; outside: number } {
+  if (!complete && doc.part) return { events: doc.part.rows + (doc.part.older_rows ?? 0), stocks: Object.keys(doc.stocks || {}).length, outside: (doc.outside || []).length };
+  return { events: rows.length, stocks: new Set(rows.filter(e => !e.outside).map(e => e.t)).size, outside: new Set(rows.filter(e => e.outside).map(e => e.t)).size };
+}
+/** whether `older` is the older part of the publication `recent` is of, with aligned columns */
+export function olderOk(older: any, recent: CorpDoc): older is CorpDoc {
+  if (!older || typeof older !== 'object' || !Array.isArray(older.t) || !recent.part) return false;
+  const n = older.t.length, p = older.part;
+  return !!p && p.of === 'older' && p.set === recent.part.set && p.from === recent.part.from
+    && (recent.columns || []).every(c => Array.isArray(older[c]) && older[c].length === n);
+}
+/** the recent part with the older part's rows after its own: the header stays, row i of the recent part stays row i */
+export function withOlder(recent: CorpDoc, older: CorpDoc): CorpDoc {
+  const out: any = { ...recent };
+  for (const c of recent.columns || []) out[c] = ((recent as any)[c] as unknown[]).concat((older as any)[c]);
+  delete out.part;
+  return out as CorpDoc;
+}
 /** checks the document's shape before the page reads it (a file of another schema shows a plain error, not a broken page) */
 export function shapeOk(doc: any): doc is CorpDoc {
   if (!doc || typeof doc !== 'object' || !Array.isArray(doc.t)) return false;

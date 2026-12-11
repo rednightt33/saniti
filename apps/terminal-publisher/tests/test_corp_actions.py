@@ -126,9 +126,67 @@ def test_stamp_builds_once_and_files_reuses_it():
     assert stamp[-1] == C.CODE and len(conn.f.seen) == 8
     files, kept, carry = C.files(conn, {}, [])
     assert len(conn.f.seen) == 8 and kept == [] and carry == {'code': C.CODE}          # no second build
-    (name, doc, n, as_of), = files
+    (name, doc, n, as_of), recent, older = files
     assert name == 'corp_actions-events' and C.NAME.fullmatch(name) and n == 7 and as_of == '2026-11-09'
     assert C.digest(doc) == stamp[0]
+    # ERRORS M653 item 5: the two parts follow the whole file, under names the family admits
+    assert [(f[0], f[2], f[3]) for f in (recent, older)] == [('corp_actions-recent', 5, '2026-11-09'),
+                                                             ('corp_actions-older', 2, '2026-11-09')]
+    assert all(C.NAME.fullmatch(f[0]) for f in files) and not C.NAME.fullmatch('corp_actions-other')
+
+
+def test_the_parts_hold_every_row_once_and_name_their_window():
+    """ERRORS M653 item 5: the recent part is the rows on or after the first day of the month RECENT_MONTHS before the
+    newest close's month, with the whole document's header; the older part the other rows; together they are the
+    document, row for row."""
+    doc = C.build(Fake().run)
+    assert doc['prices_through'] == '2026-11-27' and C.recent_from(doc) == '2026-08-01'
+    recent, older = C.parts(doc)
+    assert recent['part'] == {'from': '2026-08-01', 'set': C.digest(doc), 'of': 'recent', 'rows': 5, 'older_rows': 2}
+    assert older['part'] == {'from': '2026-08-01', 'set': C.digest(doc), 'of': 'older', 'rows': 2}
+    assert all(d >= '2026-08-01' for d in recent['d']) and all(d < '2026-08-01' for d in older['d'])
+    for c in doc['columns']:
+        assert sorted(map(repr, recent[c] + older[c])) == sorted(map(repr, doc[c])), c
+        assert len(recent[c]) == 5 and len(older[c]) == 2
+    rows = lambda d: sorted(zip(*(map(repr, d[c]) for c in doc['columns'])))    # noqa: E731
+    assert sorted(rows(recent) + rows(older)) == rows(doc)
+    # the header is the whole document's, so the page's lists are complete from the recent part alone
+    head = [k for k in doc if k not in doc['columns']]
+    assert {k: recent[k] for k in head} == {k: doc[k] for k in head}
+    assert set(older) == {'schema', 'part', 'columns', *doc['columns']}
+    json.dumps(recent, allow_nan=False), json.dumps(older, allow_nan=False)
+    # the same data gives the same parts (nothing read from the clock)
+    assert C.parts(C.build(Fake().run)) == (recent, older)
+
+
+def test_the_recent_window_is_taken_from_the_data():
+    f = C.recent_from
+    assert f({'prices_through': '2026-12-10'}) == '2026-09-01'
+    assert f({'prices_through': '2026-01-02'}) == '2025-10-01'             # across a year
+    assert f({'prices_through': '2026-03-31'}) == '2025-12-01'
+    assert f({'prices_through': None, 'events_loaded': '2026-11-09'}) == '2026-08-01'
+    assert f({'prices_through': None, 'events_loaded': None}) is None
+    assert f({'prices_through': '2026-12-10'}, months=12) == '2025-12-01'
+    # a reader's window of RECENT_MONTHS months back from any day on or after the newest close lies inside the part
+    for close, today in (('2026-12-10', '2026-12-10'), ('2026-12-31', '2026-12-31'), ('2026-03-01', '2026-05-31')):
+        y, m, d = map(int, today.split('-'))
+        back = (y * 12 + m - 1) - C.RECENT_MONTHS
+        assert f({'prices_through': close}) <= f'{back // 12:04d}-{back % 12 + 1:02d}-{min(d, 28):02d}'
+
+
+def test_a_document_without_a_date_is_published_whole_only():
+    doc = {**C.build(Fake().run), 'prices_through': None, 'events_loaded': None}
+    assert C.parts(doc) is None
+
+
+def test_no_older_file_when_every_row_is_recent():
+    class Conn:
+        def execute(self, sql, params):
+            rows_ = Fake(events=[e for e in EVENTS if e[4] >= '2026-08-01']).run(sql, params)
+            return type('R', (), {'fetchall': lambda _self: rows_, 'fetchone': lambda _self: rows_[0]})()
+    files, _, _ = C.files(Conn(), {}, [])
+    assert [f[0] for f in files] == ['corp_actions-events', 'corp_actions-recent']
+    assert files[1][1]['part']['older_rows'] == 0
 
 
 def test_an_empty_table_gives_no_file():

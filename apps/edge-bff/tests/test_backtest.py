@@ -1388,6 +1388,13 @@ def test_catalog_is_cached_and_signals_are_proxied_without_a_trial(app, worker):
     assert first.status_code == 200 and first.json() == worker.catalog
     assert c.get('/api/v1/backtests/catalog').json() == worker.catalog
     assert len([x for x in worker.calls if x['path'] == '/v1/catalog']) == 1
+    # ERRORS M653: this browser may keep it and asks again every time; the same catalog is a 304 without a body (the
+    # page's plain fetch then reads its own copy), another one is sent whole
+    etag = first.headers['etag']
+    assert first.headers['cache-control'] == 'private, no-cache' and etag == '"' + hashlib.sha256(first.content).hexdigest()[:32] + '"'
+    same = c.get('/api/v1/backtests/catalog', headers={'If-None-Match': 'W/' + etag})
+    assert same.status_code == 304 and same.content == b'' and same.headers['etag'] == etag and same.headers['cache-control'] == 'private, no-cache'
+    assert c.get('/api/v1/backtests/catalog', headers={'If-None-Match': '"other"'}).status_code == 200
     worker.down = True
     c.app.state.backtests.catalog['at'] -= 3600          # stale, and the worker does not answer: the last one is kept
     assert c.get('/api/v1/backtests/catalog').json() == worker.catalog
@@ -1473,7 +1480,7 @@ def test_backtest_tab_page_and_its_frame_csp(app, monkeypatch, tmp_path):
     monkeypatch.setattr(main, 'BACKTEST_APP', tmp_path)
     page = c.get('/backtest')
     shell = page.text + c.get('/edge-app.js').text           # the shell's app is a file of its own (re-check R2-19)
-    assert page.status_code == 200 and 'EDGE' in page.text and '<script src="/edge-app.js"></script>' in page.text
+    assert page.status_code == 200 and 'EDGE' in page.text and re.search(r'<script src="/edge-app\.js\?v=[0-9a-f]{16}"></script>', page.text)   # ERRORS M653: named by content
     assert 'function BacktestPage' in shell and '"/backtest-app/"' in shell
     # the tab's wording is in edge-labels.js (AGENTS.md), used like the Terminal tab's
     assert 'backtest: { nav:"Backtest", frameTitle:"Backtest" }' in c.get('/edge-labels.js').text

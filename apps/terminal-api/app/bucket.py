@@ -1,8 +1,10 @@
 """Private bucket terminal-display: manifests are read server-side (cached briefly); data files are only ever handed
 out as short-lived presigned GET URLs for one exact key."""
 import gzip
+import hashlib
 import json
 import re
+import threading
 import time
 
 PREFIX = 'v1'
@@ -20,6 +22,33 @@ REF_FIELDS = ('key', 'sha256', 'bytes', 'rows')
 SHA256 = re.compile(r'^[0-9a-f]{64}$')
 INTRADAY_TIMEFRAME = re.compile(r'^[0-9]{1,3}[mh]$')    # main.py BundleRequest.timeframe's pattern
 ISO_DATE = re.compile(r'^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+
+
+BODY_CACHE_BYTES = 16 * 1024 * 1024   # the small files kept by content per process (about 950 logos of 3-7 KB today)
+
+
+class Bodies:
+    """Bytes kept by their sha256, the least recently used dropped past `limit` bytes. A sha256 names one content for
+    good, so nothing here goes stale; the routes run in threads, hence the lock."""
+
+    def __init__(self, limit):
+        self.limit, self.size, self.kept, self.lock = limit, 0, {}, threading.Lock()
+
+    def get(self, sha):
+        with self.lock:
+            body = self.kept.pop(sha, None)
+            if body is not None:
+                self.kept[sha] = body                       # newest last
+            return body
+
+    def put(self, sha, body):
+        if len(body) > self.limit:
+            return
+        with self.lock:
+            self.size += len(body) - len(self.kept.pop(sha, b''))
+            self.kept[sha] = body
+            while self.size > self.limit:
+                self.size -= len(self.kept.pop(next(iter(self.kept))))
 
 
 def _count(v, least):
@@ -127,6 +156,7 @@ class Bucket:
             config=Config(s3={'addressing_style': 'virtual'}, signature_version='s3v4', retries={'max_attempts': 3}))
         self.cache_seconds = settings.manifest_cache_seconds
         self._cache = {}
+        self._bodies = Bodies(BODY_CACHE_BYTES)             # small files by their sha256 (logo)
         self._version, self._checked = None, None
         self._state = None                                  # the last state.json read (state())
 
@@ -204,8 +234,18 @@ class Bucket:
         if not entry:
             return None
         name, sha = entry
+        ctype = 'image/svg+xml' if name.endswith('.svg') else 'image/png'
+        # ERRORS M653 (the user 2026-12-11: "A dan B bangun"): the image is kept by its sha256, so a logo is read from
+        # the bucket (another region) once per process and content, not on every request (a list of 100 logos queued
+        # for seconds behind 100 reads). Only bytes that are the index's sha256 are kept: an image uploaded after the
+        # index was read is served as before and read again.
+        kept = self._bodies.get(sha)
+        if kept is not None:
+            return kept, ctype, sha
         body = self.s3.get_object(Bucket=self.name, Key=f'{PREFIX}/logo/{name}')['Body'].read()
-        return body, 'image/svg+xml' if name.endswith('.svg') else 'image/png', sha
+        if hashlib.sha256(body).hexdigest() == sha:
+            self._bodies.put(sha, body)
+        return body, ctype, sha
 
     def read(self, key):
         """EXEC-MU-ACCOUNTS Phase 3c: the bytes of one published file, read server-side for a cut (cut.py), or None

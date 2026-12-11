@@ -994,9 +994,12 @@ class Screeners:
 
     @staticmethod
     def doc_answer(request, doc):
-        """200 with the document (gzip when taken), or 304 with no body when If-None-Match names its ETag. The house
-        Cache-Control: no-store stays: the page keeps the bytes itself and sends If-None-Match (6c.5 item 5)."""
-        headers = {'ETag': doc.etag, 'Vary': 'Accept-Encoding'}
+        """200 with the document (gzip when taken), or 304 with no body when If-None-Match names its ETag. The
+        Screener page keeps the bytes itself and sends If-None-Match (6c.5 item 5). Since ERRORS M653 (the user
+        2026-12-11: "A dan B bangun") the answer may also be kept by this browser only and is asked again every time
+        (`private, no-cache`, as a page file: app/pages.py), so a reader with a plain fetch (the Backtest page reads
+        this catalog) gets the 304 too instead of the 47 KB on every open."""
+        headers = {'ETag': doc.etag, 'Vary': 'Accept-Encoding', 'Cache-Control': 'private, no-cache'}
         if etag_matches(request, doc.etag):
             return Response(status_code=304, headers=headers)
         if accepts_gzip(request):

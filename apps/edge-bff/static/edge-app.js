@@ -23,7 +23,7 @@ const entryDocument = document.currentScript.src ? 'index.html' : entryUrl.pathn
 // EXEC-CHAT-URL (user 2026-10-24: "B saja ya"): served by the BFF the page uses plain paths (/monitor, /c/<id>), so
 // every conversation has its own address; the preview (one file whose scripts are inlined, no server) keeps hash
 // routes. Served means its scripts come from the server. A hash route opened on the server (an older link) is still read.
-const pathRoutes = location.protocol !== 'file:' && Boolean(document.querySelector('script[src="/edge-client.js"]'));
+const pathRoutes = location.protocol !== 'file:' && Boolean(document.querySelector('script[src^="/edge-client.js"]'));   // ERRORS M653: served with ?v=<content hash>
 function routeLocation() {
   if (location.hash.startsWith('#/')) { const url = new URL(location.hash.slice(1), 'https://edge.local'); return {pathname:url.pathname, search:url.search}; }
   // served by the BFF the page path is "/" or "/index.html"; without it (a static copy) the page is the entry file

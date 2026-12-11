@@ -150,8 +150,8 @@ Objects (all under v1/; <sha> is the sha256 of the object's gzip bytes, ERRORS M
                                    `overview`; `overview_carry` (publisher-private) holds what the next run reuses
   watchlist/{name}.<sha16>.json.gz EXEC-WATCHLIST (user go 2026-11-16): the Watchlist's daily file (watchlist.py:
                                    watchlist-stocks), indexed in state.json `watchlist`
-  corp_actions/{name}.<sha16>.json.gz  EXEC-CORP-ACTION (user go 2026-11-30): the Corporate Actions file (corp_actions.py:
-                                   corp_actions-events), indexed in state.json `corp_actions`
+  corp_actions/{name}.<sha16>.json.gz  EXEC-CORP-ACTION (user go 2026-11-30): the Corporate Actions files (corp_actions.py:
+                                   corp_actions-events, its parts -recent and -older), indexed in state.json `corp_actions`
   sector/{name}.<sha16>.json.gz    EXEC-SECTOR-ANALYSIS (user go 2026-11-26): the Sector Analysis files (sector.py:
                                    sector-meta, sector-series, sector-day-YYYY-MM-DD, sector-stocks-<index>), indexed in
                                    state.json `sector`; `sector_carry` (publisher-private) holds what the next run reuses
