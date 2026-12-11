@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 39 item
+## Fitur baru menunggu cek pertama: 40 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -64,6 +64,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Fitur: tarik sumbu dari tampilan awal di semua chart (UD188) | `feature/ud188-zoom-all` | Every chart's axis stretches from its first view (the module's default view on every page) | `559ab366`, `21f8a09f` | beta |
 | Fitur: Broker P&L dan Leaderboard, pil Chosen dan catatan broker tanpa transaksi (UD188) | `feature/ud188-bp-lb` | Chosen pill "XA +1" with the full list on hover; the picker without grey; a chosen broker without a trade or position named on the toolbar | `c895321e` | beta |
 | Fitur: tab workspace EDGE (EXEC-WORKSPACE-TABS) | `feature/workspace-tabs` | Workspace tabs in the EDGE shell (beta only): strip, new tab search, Terminal ticker per tab, kept pages | `a7088265` | beta |
+| Fitur: tab workspace EDGE (EXEC-WORKSPACE-TABS) | `feature/workspace-tab-logo` | A Terminal workspace tab shows its issuer's logo in place of the page icon (beta tabs only) | `a6db5cc2` | branch |
 
 ## Menunggu uji ulang: 450 item
 
@@ -1014,9 +1015,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 105 |
 | `accepted` | diterima user apa adanya | 5 |
 | `obsolete` | tidak berlaku lagi | 5 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 39 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 40 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 4 |
-| **Total** | | **812** |
+| **Total** | | **813** |
 
 Dari 105 baris `open`, 40 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

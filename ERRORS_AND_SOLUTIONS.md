@@ -8930,6 +8930,44 @@ in its staleness check.
   test runs before a push whenever a file SCREENER_ONBOARDING.md cites changed (`apps/screener-worker`, `node
   --experimental-strip-types --import ../backtest-worker/loader/register.mjs --test tests/onboarding_pointers.test.ts`).
 
+### M648 — Workspace tabs: after a browser reload, a Terminal tab other than the active one stays blank for 0.7-2.6 s when it is opened (2026-12-11; reported by the user, the beta running `87ed9128`; open: the fix waits for the user's choice, register UD192)
+
+- **Symptom (the user, 2026-12-11):** "misalkan kita buka 3 terminal tab sekaligus. Kemudian saya reload tab browser ya,
+  bukan tab yang ada di Edge. Browser akan terbuka, tapi 3 tab yang saya buka tersebut blank a while instead of langsung
+  kebuka." The user asked whether it is an API overload from the backend because more than one Terminal is open.
+- **Measured (the deployed beta, the admin's session, preference writes blocked; scratchpad `runbeta/measure_reload.js`
+  and `measure_phases.js`; three Terminal tabs BBCA, TLKM, ASII, BBCA active, three reloads):** the active tab's chart
+  shows 1.37-1.67 s after the reload; a click on another Terminal tab shows its chart 0.68-0.85 s later, the frame white
+  until then; the first reload after the tabs were opened (data not yet in the browser's cache) 2.6 s for TLKM, its
+  bundle and reference requests answered in 0.9-1.7 s, ASII's broker archive from the bucket 1.25 s. A click's requests,
+  in order: the page (server 80-84 ms), the session (79-81 ms), five reference and bundle requests together (110-181 ms),
+  the chart worker script, the drawings (92-97 ms), the logo; the browser's own queue 11-15 ms.
+- **Root cause (verified):**
+  1. A restored workspace loads only its active tab (`shared/workspace-tabs.ts` syncFrames, decision 4 and
+     PAGE_PERFORMANCE.md rule 7: a Terminal's reads count against the plan's quota, so a tab the user may not open is not
+     loaded); every other tab starts its page from nothing when it is opened.
+  2. A Terminal's start is a chain of about four server round trips plus its script and first drawing (0.7 s with the
+     browser's cache, more without it), and the tab's frame shows nothing (white) until the page draws: the shell has no
+     loading state for a starting frame.
+  3. Not an overload: after a reload the Terminals never start together (one on the reload, the next only on its click);
+     each request's server time is that of a single Terminal (80-181 ms) and the browser queue 11-15 ms.
+- **Suspected, not verified:** Railway's p90 for `/api/terminal/v1/bundle` on edge-bff shows minutes at 0.6-1.6 s while the
+  p50 stays 70-140 ms (2026-12-11 01:46-02:02 UTC), with or without the tabs; the first reload's slow batch may be one of
+  them (terminal-api's first answer after a pause). Check: terminal-api's own response time for `/bundle` per minute and
+  its logs at those minutes.
+- **Generalised:** every page in a resting tab (Terminal, Screener, Radar, Backtest, Broker P&L and the other framed pages)
+  starts from nothing when it is opened after a reload, or after it left the KEPT_LOADED (4) pages kept, or on the menu's
+  Refresh, and shows a blank frame for its whole start; the Terminal is the slowest of them.
+- **Solution:** options asked to the user 2026-12-11 (register UD192): (A) the shell shows a loading state in the tab's
+  frame (the tab's name, and the logo for a Terminal) until its page draws, for every framed page, no extra read; (B) after
+  the active tab is drawn, the resting tabs among the kept four start one by one in the background, so a click is a switch
+  (about 30 ms), at the cost of quota reads and server calls for tabs the user may not open (a change of
+  PAGE_PERFORMANCE.md rule 7, the user's decision); (C) a shorter Terminal start (fewer round trips in a row), a change of
+  the Terminal itself.
+- **Status:** OPEN, waiting for the user's choice (UD192).
+- **Lesson:** a lazy-loaded frame needs a visible loading state from the first frame on; deferring a load to save quota
+  moves its wait to the click, and the user sees the wait as a fault unless it is shown.
+
 ### M647 — With the workspace tabs, a Terminal tab without a ticker kept the Backtest page, a sign-in lost the address's query, and a new tab read the ticker list unasked (2026-12-10; found by the existing browser suite run with the tabs on, before any deploy; fixed in `a7088265`, on the beta since 2026-12-11, `87ed9128`; tested by its author only)
 
 - **Number:** recorded as M642 in `dbd276b6`; renumbered 2026-12-11 at the merge of `main`, which had used M640-M644 meanwhile for the UD188 panels.

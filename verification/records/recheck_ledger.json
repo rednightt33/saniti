@@ -21261,6 +21261,29 @@
    "from": "feature"
   },
   {
+   "key": "feature/workspace-tab-logo",
+   "execution": "EXEC-WORKSPACE-TABS",
+   "area": "Fitur: tab workspace EDGE (EXEC-WORKSPACE-TABS)",
+   "run": "",
+   "finding_id": "WORKSPACE-TAB-LOGO",
+   "title": "A Terminal workspace tab shows its issuer's logo in place of the page icon (beta tabs only)",
+   "finding": "Check that a workspace tab showing the Terminal with a ticker shows that issuer's logo (round, 16 px) and every other tab keeps its page icon; that the logo is asked from /api/terminal/v1/logo/{T} at most once per ticker, with the version from the cached logo list when there is one, and never from a quota-counted route (PAGE_PERFORMANCE.md rule 7); that a ticker the list leaves out, or a logo that fails to load (404), falls back to the Terminal icon without asking again; that the strip redraws with the logos once the logo list arrives; that a ticker change inside a Terminal tab changes its logo; and that the tab strip's switch time and the shell's look are unchanged. User request 2026-12-11: \"di tab yang kita buka, misalkan kita buka terminal BBCA, boleh tambahkan logo BBCA khusus untuk terminal saja\".",
+   "errors": [],
+   "fix_commits": [
+    "a6db5cc2"
+   ],
+   "fix_note": "a6db5cc2: shared/issuer-logos.ts (cachedIssuerLogos, issuerLogoIcon), shared/workspace-tabs.ts, static/edge-workspace.js, static/index.html (.ws-tab-logo), screener/tests/page/logos.test.ts, tests/test_workspace_tabs_browser.py",
+   "runs_on": "branch",
+   "author_test": "By its author only: screener/tests/page/logos.test.ts (2 new), tests/test_workspace_tabs_browser.py (the logo asked once, the icon kept on 404, Screener and Radar tabs without a logo), a screenshot of the branch shell on beta data (BBRI, BBCA, TLKM, ASII)",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "",
+   "evidence": "EXEC.md EXEC-WORKSPACE-TABS \"Logo emiten di tab Terminal\"",
+   "from": "feature"
+  },
+  {
    "key": "errors/M645",
    "execution": "EXEC-WORKSPACE-TABS",
    "area": "Fitur: tab workspace EDGE (EXEC-WORKSPACE-TABS)",

@@ -16889,6 +16889,8 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD189 | The audit prompt given to the user on 2026-12-10 ("Boleh siapkan prompt nggak supaya saya bisa instruksi kamu untuk audit benar-benar memang UI atau UX standard"): a prompt the user can paste to have an agent audit a page against the UI/UX basics (equal gaps, whole rows, no blank space, alignment, resize). Since then `CHART_INTERACTIONS.md` and `UI_TABLES_LAYOUT.md` hold those rules and every agent reads them before a design. Asked: whether the audit becomes a work rule (A: an audit of the changed pages against the two standards is a step of every UI change, its measured checks in the look check; B: the prompt stays a tool the user runs when wanted; C: as B, and a one-time audit of every EDGE page now, its findings recorded). | 2026-12-10 with context (the end of the UD188 build) | whether the audit is a step of every UI change | the next UI change |
   | UD190 | (answered 2026-12-11: "sync and deploy"; on the beta since 2026-12-11, `87ed9128`, RAILWAY_CHANGELOG 2026-12-11) (renumbered 2026-12-11 at the merge of `main`, whose register had used UD188-UD189 meanwhile: asked as UD188) EXEC-WORKSPACE-TABS (go 2026-12-10, built on the session branch, `a7088265`): deploy the tabs to the beta, a push of `main` (edge-bff beta; the shared shell files also reach edge-bff-live's next deploy from `live`, where auth/config keeps the tabs off). The live site stays without tabs until the user asks | 2026-12-10 with context | the tabs on the beta | the user's choice |
   | UD191 | (renumbered 2026-12-11 at the merge of `main`: asked as UD189) The first check of EXEC-WORKSPACE-TABS (RECHECK.md: the feature `to_check`, M645, M646, M647 `waiting`): run it, with how many agents and which model and effort (AGENTS.md "Findings and fixes", rule 8: the user chooses) | 2026-12-10 with context | the fixes called done | before the tabs reach the live site |
+  | UD192 | ERRORS M648 (2026-12-11, reported by the user: "misalkan kita buka 3 terminal tab sekaligus. Kemudian saya reload tab browser ... 3 tab yang saya buka tersebut blank a while instead of langsung kebuka"): after a reload only the active tab loads (decision 4), so another Terminal tab starts from nothing when it is clicked and shows an empty frame for 0.7-0.9 s (2.6 s on the first cold reload). Not backend overload: the tabs load one at a time and each request answered in 80-180 ms. Choice of fix: A, a loading state in the shell for any framed page until it has drawn (no extra reads; recommended); B, warm the kept tabs in the background after a reload (counts against the Terminal quota, needs a change of PAGE_PERFORMANCE.md rule 7); C, a faster Terminal start (touches the Terminal) | 2026-12-11 with context | the fix of M648 | the user's choice |
+  | UD193 | EXEC-WORKSPACE-TABS "Logo emiten di tab Terminal" (built on the session branch 2026-12-11, `a6db5cc2`; the user's request "di tab yang kita buka, misalkan kita buka terminal BBCA, boleh tambahkan logo BBCA khusus untuk terminal saja"): deploy it to the beta, a push of `main` (edge-bff beta only; edge-bff-live keeps the tabs off and is not moved), with the M648 fix if one is chosen (UD192) | 2026-12-11 with context | the logo on the beta | the user's choice |
   | UD92 | (answered 2026-11-30: "UD92 OK" for (1)-(4) as recommended: sort by one column, a ticker search ignores the Period, stocks only, a "New" mark; the go for C0 and C1-C4 asked again, separately in the chat) EXEC-CORP-ACTION (2026-11-30): page decisions from the audit: (1) a column-head click sorts by that column only (as the Screener) or adds a level (as the HTML); (2) a ticker search shows all its events whatever the Period, or stays within it; (3) stocks only, or ETFs and funds too (R-LQ45X, XCID); (4) a "New" mark on events first seen in the latest Stockbit round (`first_seen_at`); and the go for C0 (a read-only job on orc-test-runner, an upload) and C1-C4 on the branch and dev | 2026-11-30 with context | EXEC-CORP-ACTION | before C0 |
 - **Carried open parts (AGENTS.md "Findings and fixes", rule 1: a part left open has an owner and a trigger).** From
   the test-out of 2026-11-22 (`wf_c72ae04c-a73`) and its fix round:
@@ -20673,3 +20675,24 @@ milik browser); workspace yang dipulihkan memuat halaman tab aktif saja; tab di 
   LIVE_PROMOTION.md §4).
 - Cek pertama oleh agen lain: fitur dan dua perbaikan masuk `verification/records/recheck_ledger.json` (RECHECK.md), menunggu
   persetujuan user untuk putaran cek.
+
+### Logo emiten di tab Terminal dan tab kosong setelah reload (2026-12-11)
+
+**Permintaan user** (2026-12-11, verbatim): "Ada satu bug di mana misalkan kita buka 3 terminal tab sekaligus. Kemudian
+saya reload tab browser ya, bukan tab yang ada di Edge. Browser akan terbuka, tapi 3 tab yang saya buka tersebut blank a
+while instead of langsung kebuka. Boleh cek delay ini karena apa? Apakah karena API overload dari sisi backend ke
+frontend, melihat jumlah tab yang dibuka lebih dari 1 untuk terminal. Kemudian di tab yang kita buka, misalkan kita buka
+terminal BBCA, boleh tambahkan logo BBCA khusus untuk terminal saja."
+
+**Logo (dibangun di cabang sesi, `a6db5cc2`):** tab Terminal yang punya ticker menampilkan logo emitennya (bulat 16 px,
+latar putih) di tempat ikon halaman; tab lain tetap ikon halamannya. Logo diambil dari `/api/terminal/v1/logo/{T}` dengan
+versi dari daftar logo yang sudah di-cache shell (`shared/issuer-logos.ts` `cachedIssuerLogos`, `issuerLogoIcon`); jalur itu
+tidak memakai kuota Terminal dan tidak menulis audit (`apps/terminal-api/app/main.py:886-897`). Ticker yang tidak ada di
+daftar, atau gambarnya gagal dimuat, kembali ke ikon Terminal tanpa meminta lagi. Bukti (diuji oleh pembuatnya saja):
+`screener/tests/page/logos.test.ts` (2 tes baru), `tests/test_workspace_tabs_browser.py` (logo diminta sekali, kembali ke
+ikon saat 404, tab Screener dan Radar tanpa logo), tangkapan layar di data beta (BBRI, BBCA, TLKM, ASII). Menunggu deploy
+ke beta (register UD193) dan cek pertama (ledger `feature/workspace-tab-logo`).
+
+**Tab kosong setelah reload (ERRORS M648, diukur di beta `87ed9128`):** bukan overload API. Setelah reload hanya tab aktif
+yang dimuat (keputusan 4); tab Terminal lain dinyalakan dari nol saat diklik dan frame-nya kosong selama itu (0,7-0,9 s;
+2,6 s pada reload dingin pertama), tanpa tanda sedang memuat. Pilihan perbaikan menunggu user (register UD192).
