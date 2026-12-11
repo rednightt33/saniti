@@ -1,5 +1,33 @@
 # Railway changelog
 
+## 2026-12-11 — The beta on `87ed9128`: EXEC-WORKSPACE-TABS (workspace tabs in the EDGE shell, beta only; the logo list read by content; ERRORS M645-M647); it also records that the beta had run `6cae1343` (the UD188 panels) since 01:02 UTC; the live site unchanged
+
+- **The user's words (2026-12-11):** "sync and deploy" (the deploy confirmation for this beta deploy, asked with context
+  at the end of the build: register UD190, asked as UD188).
+- **Before:** `main` had moved to `6cae1343` (20 commits of the UD188 panels session) and the beta already ran it:
+  **`edge-bff` `1979aa5c`** SUCCESS 01:02 UTC from the push of `6cae1343` to `main` (Wait for CI off), while that commit's
+  own records still said the beta waited for the user's go (EXEC register UD188); recorded here because no entry named it.
+  `main` merged into the session branch (`87ed9128`): ERRORS M640-M642 and register UD188-UD189 of this branch renumbered
+  M645-M647 and UD190-UD191 (`1fabf548`), records of both kept. No deployment waiting, building or deploying (01:44 UTC).
+  Targeted runs on the merged code: Terminal vitest 1318, Broker P&L 160, Screener tabs and logos 28, the browser files
+  of the tabs, locked tabs, Terminal, rail, storage, releases, auth (122 passed), records tests 23, the onboarding pointer
+  test, the built shell checked. The local full edge-bff suite on the branch before the merge: 1380 passed.
+- **Order:** **`main` `6cae1343` → `87ed9128`** (fast-forward, 01:45 UTC): **`edge-bff` (the beta) `950e8cdf`** SUCCESS
+  01:45:58 UTC (rollback `1979aa5c`, `6cae1343`). Every other service on `main` SKIPPED (screener-worker included: no
+  file under its watch paths); edge-bff-live not deployed (branch `live`).
+- **Checks:** the beta `/version` `87ed9128`, `/ready`, `/terminal`, `/screener`, `/backtest`, `/edge-workspace.js` 200,
+  `/api/v1/auth/config` `workspace_tabs: true`; the live site `/version` `37ef9a05`, `/ready` 200, no `workspace_tabs` and
+  no `/edge-workspace.js` (404). A browser run on the deployed beta (the admin's session, preference writes blocked so
+  the account's `ml.symbol` stays): one tab per page, Ctrl+click a new tab, the New tab search (BBCA first, its logo),
+  switches between kept tabs 26-33 ms with no page reloaded, two Terminal tabs with their own tickers, a Terminal's own
+  search moving only its tab, a page asking for the Terminal, the menu (Duplicate, Pin, Refresh, Close, counted for two
+  selected), the 8-tab limit and its message, Alt+W, at most 4 pages loaded, Monitor hiding the strip, a reload restoring
+  the tabs with one page loaded, no page error. A first run of that script typed into the New tab within the frame
+  before its search took focus (measured 20-31 ms after Alt+T, also from inside the Screener frame); the script now waits
+  for the focus, as the repository's browser test does.
+- **What the live site sees:** nothing (edge-bff-live still `37ef9a05`; `WORKSPACE_TABS_SITES` holds the beta only).
+- **Not changed:** no variable, no migration, no worker, no publisher run, no Postgres restart.
+
 ## 2026-12-10 — The beta on `63dcda52`: UD185 (Institutional vs Retail panel, FL34 STD band, FL57 lab), UD186 (bars and reference lines on 28 Flow indicators) and the fixes of check round CHK1210 (M634-M639); backtest-worker uploaded; the live site unchanged
 
 - **The user's words (2026-12-10):** "Jalankan pengecekan dulu dengan 5 agents 5.5 sonnet high. Setiap temuan kamu
