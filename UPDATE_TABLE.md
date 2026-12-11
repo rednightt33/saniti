@@ -370,7 +370,13 @@ dengan faktor yang diukur publisher per aksi (blok `basis` berkas events, ERRORS
   sendiri. Badge "Price anomaly" (gerak sehari lebih dari 35 % tanpa aksi tercatat, misalnya WGSH 2026-03-31) tidak
   hilang dengan tarik ulang bila TradingView menyimpan bar yang sama (UD45: badge tetap, data apa adanya). Tidak ada
   saham yang disembunyikan: kedua chip penyembunyi mati kecuali user menyalakannya.
-- Log terminal-publisher, event `broker_basis` (jumlah per status) pada setiap run harian.
+- Pesan Telegram yang sama juga memuat bagian "Patahan harga" (ERRORS M653, user 2026-12-11: "60 bar, gabung saja
+  dengan pesan telegram Basis harga lawan data broker"). Setiap hari `idx-price-cron` mencocokkan 60 bar terakhir
+  TradingView dengan harga tersimpan semua saham. Saham yang harga lamanya beda skala dengan TradingView dicatat di
+  `public.price_scale_break` dengan rasio dan tanggal terakhir skala lama, lalu muncul di pesan ini sampai ditarik
+  ulang. Cara ini juga menangkap aksi yang efeknya di bawah 10 % (PSSI, BMAS), yang tidak ditandai oleh baris "belum
+  ditarik ulang" di atas.
+- Log terminal-publisher, event `broker_basis` (jumlah per status, `price_breaks`) pada setiap run harian.
 - Daftar aksi saja tidak cukup: TradingView tidak menyesuaikan setiap aksi (BAJA dan BRNA 2026 tidak disesuaikan,
   `verification/price_gap_0917/README.md`). Bandingkan dulu harga tersimpan dengan TradingView:
   `verification/price_gap_0917/scale_scan.py` (read-only).

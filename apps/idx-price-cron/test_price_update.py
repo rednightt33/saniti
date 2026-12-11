@@ -2,10 +2,15 @@ import io
 import os
 import unittest
 from contextlib import redirect_stderr
-from datetime import date, datetime, time, timezone
+from datetime import date, datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 from price_update import (
+    SCALE_CHECK_BARS,
+    ScaleVerdict,
+    fetch_worker,
+    scale_break,
+    scale_break_changes,
     FetchOutcome,
     validate_price_row,
     request_symbol,
@@ -467,6 +472,69 @@ class NoTradeTests(unittest.TestCase):
         self.assertEqual(out["stock"]["no_trade_contradicted"], gaps)
         self.assertIn("PRICE_GAP", out["stock"]["last_error"])
         self.assertEqual(out["etf"]["status"], "SUCCESS")
+
+
+
+
+class ScaleBreakTests(unittest.TestCase):
+    """ERRORS M653: the daily request's older bars against the stored closes."""
+
+    def days(self, n, start=1):
+        return [date(2026, 10, 1) + timedelta(days=i) for i in range(start - 1, start - 1 + n)]
+
+    def test_an_old_scale_before_equal_bars_is_a_break_whatever_its_size(self):
+        d = self.days(10)
+        for ratio in (31 / 30, 1.0256, 1 / 0.6, 0.2):          # a bonus 30:1, a rights issue, PPGL's bonus, a split 1:5
+            source = {k: 100.0 + i for i, k in enumerate(d)}
+            stored = {k: v * ratio if i < 6 else v for i, (k, v) in enumerate(source.items())}
+            v = scale_break(stored, source)
+            self.assertEqual((v.verdict, v.old_through, v.old_bars, v.new_bars), ("BREAK", d[5], 6, 4))
+            self.assertAlmostEqual(v.ratio, round(ratio, 6), places=6)
+
+    def test_a_window_wholly_on_the_old_scale_one_odd_bar_and_noise(self):
+        d = self.days(8)
+        source = {k: 50.0 for k in d}
+        whole = scale_break({k: 30.0 for k in d}, source)           # PPGL: suspended, no new bar stored yet
+        self.assertEqual((whole.verdict, whole.ratio, whole.old_through, whole.new_bars), ("BREAK", 0.6, d[7], 0))
+        odd = {k: 50.0 * 1.0256 for k in d[:5]} | {d[2]: 50.0 * 1.0256 ** 2} | {k: 50.0 for k in d[5:]}
+        self.assertEqual(scale_break(odd, source).verdict, "BREAK")    # BMAS 2026-11-18: one day at the ratio squared
+        self.assertEqual(scale_break({d[7]: 51.0} | {k: 50.0 for k in d[:7]}, source).verdict, "REVISED")
+        self.assertEqual(scale_break({k: 52.0 for k in d[:2]} | {k: 50.0 for k in d[2:]}, source).verdict, "REVISED")
+        self.assertEqual(scale_break({k: 50.0 for k in d}, source).verdict, "SAME")
+        # an equal bar before the old part: not one scale (a corrected stretch, not an action)
+        mixed = {k: 55.0 for k in d[:3]} | {d[3]: 50.0} | {k: 55.0 for k in d[4:6]} | {k: 50.0 for k in d[6:]}
+        self.assertEqual(scale_break(mixed, source).verdict, "REVISED")
+
+    def test_the_writes_open_update_and_resolve_only_what_the_bars_reached(self):
+        brk = ScaleVerdict("BREAK", 1.0256, date(2026, 11, 21), 40, 13, 40)
+        same = ScaleVerdict("SAME", 1.0, new_bars=60)
+        verdicts = {"BMAS": brk, "PSSI": brk, "PPGL": same, "VKTR": same}
+        opened = {"PSSI": date(2026, 11, 5), "PPGL": date(2026, 9, 3), "VKTR": date(2026, 9, 1)}
+        first = {"BMAS": date(2026, 9, 15), "PSSI": date(2026, 9, 15), "PPGL": date(2026, 9, 1), "VKTR": date(2026, 9, 15)}
+        out = scale_break_changes(verdicts, opened, first, date(2026, 12, 11))
+        self.assertEqual([t for t, _ in out["insert"]], ["BMAS"])
+        self.assertEqual([t for t, _ in out["update"]], ["PSSI"])
+        # PPGL's bars reached its old part and now equal TradingView: resolved; VKTR's did not reach it: left open
+        self.assertEqual(out["resolve"], ["PPGL"])
+
+    def test_every_request_asks_the_window_and_keeps_the_closes(self):
+        asked = []
+
+        def fake(ws, chart, symbol, bars, timeout, query_date, **_):
+            asked.append((symbol.ticker, bars))
+            return [{"date": date(2026, 12, 10), "close": 100.0, "open": 100.0, "high": 100.0, "low": 100.0,
+                     "volume": 1.0}, {"date": date(2026, 12, 11), "close": 101.0, "open": 100.0, "high": 102.0,
+                     "low": 99.0, "volume": 5.0}]
+
+        symbols = [Symbol(1, "A", "AAAA", "IDX:AAAA", "IDX", "stock"), Symbol(2, "B", "PPGL", "IDX:PPGL", "IDX", "stock")]
+        with patch("price_update.open_socket"), patch("price_update.start_chart_session"), \
+                patch("price_update.request_symbol", side_effect=fake), patch("price_update.validate_price_row",
+                                                                              side_effect=lambda r: r):
+            out = fetch_worker(1, symbols, date(2026, 12, 11), date(2026, 12, 11), SCALE_CHECK_BARS, 5, 0, True,
+                               {"PPGL": 75})
+        self.assertEqual(asked, [("AAAA", 60), ("PPGL", 75)])
+        self.assertEqual(out[0].closes, ((date(2026, 12, 10), 100.0), (date(2026, 12, 11), 101.0)))
+        self.assertEqual(out[0].row["date"], date(2026, 12, 11))
 
 
 if __name__ == "__main__":

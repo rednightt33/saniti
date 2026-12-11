@@ -29,6 +29,23 @@ Railway evaluates cron schedules in UTC.
 - `python recovery_window.py` (manual) re-queries the full universe for every session of the
   window; `--plan-only` prints the plan and the audit without running or reporting anything.
 
+## Price break check (ERRORS M653)
+
+User 2026-12-11: "60 bar, gabung saja dengan pesan telegram Basis harga lawan data broker".
+- Each daily or manual run asks TradingView for the last 60 bars of every ticker (`--request-bars`, default
+  `SCALE_CHECK_BARS`): one request per ticker, as before. Only the target date's candle is written.
+- After the prices are committed, `check_scale_breaks` compares the other bars with the stored closes (`scale_break`).
+  A break is at least 3 stored bars that differ from TradingView by one ratio, older than every bar that equals it.
+  A split, bonus share or rights issue that TradingView applied to its history, on the ex date or sessions later, shows
+  this way, whatever its size.
+- Open breaks are kept in `public.price_scale_break` (migration `20261211_100`). A row is updated while the break
+  stays, and resolved when the bars compared reach its old part and equal TradingView again (after the history is
+  pulled again). For an open break older than 60 bars, the request asks enough bars to reach it.
+- terminal-publisher lists the open breaks in the daily Telegram "Basis harga lawan data broker". Nothing is changed in
+  the stored prices: the repair is `UPDATE_TABLE.md` part C, with the user's go.
+- Indexes are not checked (TradingView sends them unadjusted). An error in the check is logged (`scale_check` event)
+  and never fails the price run.
+
 ## Candle-date and duplicate safety
 
 Universe entries classified as `index` may publish OHLC without volume. Those

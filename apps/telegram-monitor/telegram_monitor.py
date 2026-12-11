@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import hmac
 import json
+import math
 import os
 import re
 import socket
@@ -757,17 +758,23 @@ class BrokerBasisReport:
     date: str
     total: int
     items: tuple[tuple[str, str, str, str, str | None], ...]   # ticker, ex date, type, status, price
+    # ERRORS M653: the open price breaks (price_scale_break): ticker, ratio, old through, first seen, ex date, type
+    breaks: tuple[tuple[str, float, str, str, str | None, str | None], ...] = ()
+    breaks_total: int = 0
 
 
 def parse_broker_basis(execution_id: str, details: object) -> BrokerBasisReport:
     """terminal-publisher's daily broker basis report, checked field by field; anything else is a ValueError (400)."""
     match = BASIS_ID.fullmatch(execution_id)
-    if not match or not isinstance(details, dict) or set(details) != {"date", "total", "items"}:
+    base = {"date", "total", "items"}
+    if not match or not isinstance(details, dict) or set(details) not in (base, base | {"breaks", "breaks_total"}):
         raise ValueError("invalid broker basis report")
     day, total, items = details["date"], details["total"], details["items"]
-    if day != match.group(1) or isinstance(total, bool) or not isinstance(total, int) or not 1 <= total <= 100_000:
+    breaks = parse_price_breaks(details) if "breaks" in details else ((), 0)
+    least = 0 if breaks[1] else 1                     # a report of price breaks only lists no action (ERRORS M653)
+    if day != match.group(1) or isinstance(total, bool) or not isinstance(total, int) or not least <= total <= 100_000:
         raise ValueError("invalid broker basis report")
-    if not isinstance(items, list) or not 1 <= len(items) <= min(total, BASIS_MAX_ITEMS):
+    if not isinstance(items, list) or not min(total, 1) <= len(items) <= min(total, BASIS_MAX_ITEMS):
         raise ValueError("invalid broker basis items")
     out = []
     for item in items:
@@ -785,7 +792,39 @@ def parse_broker_basis(execution_id: str, details: object) -> BrokerBasisReport:
                 or not (status in ("pending", "unresolved") or price == "raw")):
             raise ValueError("invalid broker basis item")
         out.append((ticker, ex, typ, status, price))
-    return BrokerBasisReport(execution_id, day, total, tuple(out))
+    return BrokerBasisReport(execution_id, day, total, tuple(out), *breaks)
+
+
+def _iso_day(value: object) -> bool:
+    if not (isinstance(value, str) and len(value) == 10):
+        return False
+    try:
+        date.fromisoformat(value)
+    except ValueError:
+        return False
+    return True
+
+
+def parse_price_breaks(details: dict) -> tuple[tuple, int]:
+    """ERRORS M653: the report's open price breaks, checked field by field: ticker, ratio (a number > 0 and != 1), the
+    newest date on the old scale, the date first seen, and the action after them (ex date and type, both or neither)."""
+    breaks, count = details["breaks"], details["breaks_total"]
+    if isinstance(count, bool) or not isinstance(count, int) or not 1 <= count <= 100_000:
+        raise ValueError("invalid price breaks")
+    if not isinstance(breaks, list) or not 1 <= len(breaks) <= min(count, BASIS_MAX_ITEMS):
+        raise ValueError("invalid price breaks")
+    out = []
+    for item in breaks:
+        if not isinstance(item, dict) or set(item) != {"ticker", "ratio", "through", "since", "ex", "type"}:
+            raise ValueError("invalid price break")
+        ticker, ratio, through, since, ex, typ = (item[k] for k in ("ticker", "ratio", "through", "since", "ex", "type"))
+        if (not (isinstance(ticker, str) and BASIS_TICKER.fullmatch(ticker)) or isinstance(ratio, bool)
+                or not isinstance(ratio, (int, float)) or not math.isfinite(ratio) or ratio <= 0 or ratio == 1
+                or not _iso_day(through) or not _iso_day(since) or (ex is None) != (typ is None)
+                or not (ex is None or (_iso_day(ex) and typ in BASIS_TYPES))):
+            raise ValueError("invalid price break")
+        out.append((ticker, float(ratio), through, since, ex, typ))
+    return tuple(out), count
 
 
 def pack_lines(lines: list[str], max_length: int = MAX_TELEGRAM_TEXT) -> list[str]:
@@ -809,7 +848,9 @@ def build_broker_basis_messages(report: BrokerBasisReport, max_length: int = MAX
 
 def build_broker_basis_message(report: BrokerBasisReport) -> str:
     when = lambda d: datetime.strptime(d, "%Y-%m-%d").strftime("%d %b %Y")
-    lines = [f"⚠️ Basis harga lawan data broker ({when(report.date)}): {report.total} aksi korporasi perlu perhatian"]
+    heads = ([f"{report.total} aksi korporasi perlu perhatian"] if report.total else []) + (
+        [f"{report.breaks_total} patahan harga"] if report.breaks_total else [])
+    lines = [f"⚠️ Basis harga lawan data broker ({when(report.date)}): {'; '.join(heads)}"]
     for ticker, ex, typ, status, price in report.items:
         why = []
         if price == "raw":
@@ -821,6 +862,15 @@ def build_broker_basis_message(report: BrokerBasisReport) -> str:
         lines.append(f"• {ticker} {BASIS_TYPES[typ]}, ex {when(ex)}: {'; '.join(why)}")
     if report.total > len(report.items):
         lines.append(f"… dan {report.total - len(report.items)} lainnya (log terminal-publisher, event broker_basis).")
+    if report.breaks:                                      # ERRORS M653: idx-price-cron's check against TradingView
+        lines.append("Patahan harga: riwayat harga harian tersimpan beda skala dengan TradingView (perlu tarik ulang):")
+        ratio = lambda r: f"{r:.4f}".rstrip("0").rstrip(".").replace(".", ",")
+        for ticker, r, through, since, ex, typ in report.breaks:
+            after = f"; sesudah {BASIS_TYPES[typ]} ex {when(ex)}" if ex else ""
+            lines.append(f"• {ticker}: harga sampai {when(through)} = TradingView × {ratio(r)}{after}; "
+                         f"terlihat sejak {when(since)}")
+        if report.breaks_total > len(report.breaks):
+            lines.append(f"… dan {report.breaks_total - len(report.breaks)} patahan lainnya (tabel price_scale_break).")
     lines.append("Langkah sesudah aksi korporasi: UPDATE_TABLE.md bagian C. Backtest mengosongkan nilai yang belum cocok.")
     return "\n".join(lines)
 

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import random
 import socket
@@ -164,6 +165,7 @@ class FetchOutcome:
     latest_date: date | None
     error: str | None
     answered: bool = False   # TradingView answered without a bar on the target date (P2: no trade, not a failure)
+    closes: tuple = ()       # (date, close) of every bar TradingView answered, for the scale check (ERRORS M653)
 
 
 @dataclass(frozen=True)
@@ -294,6 +296,146 @@ def candle_for_target(rows: list[dict], target_date: date) -> dict | None:
     if not matching:
         return None
     return validate_price_row(matching[-1])
+
+
+# ERRORS M653 (user 2026-12-11: "60 bar, gabung saja dengan pesan telegram Basis harga lawan data broker"): every daily
+# request asks SCALE_CHECK_BARS bars. Only the target date's candle is written, as before; the other bars are compared
+# with the stored closes. A split, bonus share or rights issue that TradingView applies to its history, on the ex date or
+# sessions later, is then found on the day it does, whatever its size (ERRORS D22). It is still one request per ticker;
+# only the answer is longer.
+SCALE_CHECK_BARS = 60
+SCALE_CHECK_MAX_BARS = 4000       # an open break older than the window: bars asked to reach it again (TradingView ~5,000)
+SCALE_BREAK_MIN_OLD = 3           # bars at one ratio before a break is named (one odd bar is a revision, not a scale)
+SCALE_SAME = 1e-9                 # a ratio this close to 1 is the same close
+SCALE_SPREAD = 1e-6               # relative spread of one ratio (intraday_update.scale_check's tolerance before M653)
+SCALE_BREAK_TABLE = "public.price_scale_break"
+
+
+@dataclass(frozen=True)
+class ScaleVerdict:
+    """scale_break's answer. BREAK: the stored bars up to `old_through` are on another scale (stored = source x ratio)
+    and the stored bars after it equal the source: `old_bars` at the ratio, `new_bars` equal after it."""
+    verdict: str                  # SAME, BREAK or REVISED
+    ratio: float | None = None
+    old_through: object = None
+    old_bars: int = 0
+    new_bars: int = 0
+    differing: int = 0
+
+
+def scale_break(stored: dict, fetched: dict) -> ScaleVerdict:
+    """Compare stored closes with the source's on the bars both have (keys in time order: dates or bar times).
+    BREAK when at least SCALE_BREAK_MIN_OLD bars differ by one ratio (the median of the differing ratios), they are at
+    least half the differing bars, and no bar before the newest of them equals the source. The bars after it may equal
+    the source (a window that holds the action, M653) or not exist (a window wholly before it, M652). REVISED: other
+    differences (a corrected bar). SAME: none."""
+    keys = sorted(k for k in stored if k in fetched and _positive(fetched[k]) and _positive(stored[k]))
+    ratios = {k: float(stored[k]) / float(fetched[k]) for k in keys}
+    differing = [k for k in keys if abs(ratios[k] - 1) > SCALE_SAME]
+    if not differing:
+        return ScaleVerdict("SAME", 1.0, new_bars=len(keys))
+    ordered = sorted(ratios[k] for k in differing)
+    middle = len(ordered) // 2
+    ratio = ordered[middle] if len(ordered) % 2 else (ordered[middle - 1] + ordered[middle]) / 2
+    old = [k for k in differing if abs(ratios[k] - ratio) <= SCALE_SPREAD * ratio]
+    through = old[-1] if old else None
+    differ = set(differing)
+    equal_before = sum(1 for k in keys if through is not None and k < through and k not in differ)
+    if len(old) >= SCALE_BREAK_MIN_OLD and 2 * len(old) >= len(differing) and not equal_before:
+        new = sum(1 for k in keys if k > through and k not in differ)
+        return ScaleVerdict("BREAK", round(ratio, 6), through, len(old), new, len(differing))
+    return ScaleVerdict("REVISED", differing=len(differing))
+
+
+def _positive(value) -> bool:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return False
+    return math.isfinite(number) and number > 0
+
+
+def open_break_reach(connection: psycopg.Connection) -> dict[str, int]:
+    """Bars to ask, per ticker whose open daily break is older than the window, so that the check reaches it again (an
+    unrepaired break stays visible, and a repaired one is seen as repaired). {} when none, or when the table is missing."""
+    try:
+        with connection.transaction():
+            rows = connection.execute(
+                f"""SELECT b.ticker, count(p.date)::int FROM {SCALE_BREAK_TABLE} b
+                      JOIN {PRICE_TABLE} p ON p.ticker = b.ticker AND p.date >= b.old_through
+                     WHERE b.timeframe = 'D' AND b.resolved_on IS NULL GROUP BY b.ticker"""
+            ).fetchall()
+    except psycopg.Error as exc:
+        print(json.dumps({"event": "scale_check_reach_skipped", "error": type(exc).__name__}), flush=True)
+        return {}
+    reach = {ticker: n + SCALE_BREAK_MIN_OLD + 2 for ticker, n in rows}
+    return {t: min(SCALE_CHECK_MAX_BARS, n) for t, n in reach.items() if n > SCALE_CHECK_BARS}
+
+
+def scale_break_changes(verdicts: dict, open_breaks: dict, first_fetched: dict, run_date: date) -> dict:
+    """The writes of one check: per ticker its verdict against the open break it may have ({ticker: old_through}).
+    -> {"insert": [(ticker, verdict)], "update": [(ticker, verdict)], "resolve": [ticker]}. A SAME verdict resolves an open
+    break only when the bars compared reach its old_through (else the check could not see it)."""
+    out = {"insert": [], "update": [], "resolve": []}
+    for ticker, verdict in sorted(verdicts.items()):
+        if verdict.verdict == "BREAK":
+            out["update" if ticker in open_breaks else "insert"].append((ticker, verdict))
+        elif verdict.verdict == "SAME" and ticker in open_breaks and first_fetched[ticker] <= open_breaks[ticker]:
+            out["resolve"].append(ticker)
+    return out
+
+
+def check_scale_breaks(connection: psycopg.Connection, outcomes: list[FetchOutcome], run_date: date,
+                       write: bool = True) -> dict:
+    """ERRORS M653: the stored daily closes of every answered ticker (indexes have no split adjustment) against the bars
+    TradingView sent; the open breaks are kept in price_scale_break, which terminal-publisher reports in the daily
+    "Basis harga lawan data broker" Telegram. Never fails the price run: an error is reported in the result."""
+    fetched = {o.symbol.ticker: dict(o.closes) for o in outcomes if o.closes and o.symbol.asset_type != "index"}
+    if not fetched:
+        return {"checked": 0}
+    try:
+        first = min(min(closes) for closes in fetched.values())
+        stored: dict[str, dict] = {}
+        with connection.transaction():
+            for ticker, day, close in connection.execute(
+                f"SELECT ticker, date, close FROM {PRICE_TABLE} WHERE ticker = ANY(%s) AND date >= %s",
+                (sorted(fetched), first),
+            ).fetchall():
+                stored.setdefault(ticker, {})[day] = close
+            open_breaks = dict(connection.execute(
+                f"SELECT ticker, old_through FROM {SCALE_BREAK_TABLE} WHERE timeframe = 'D' AND resolved_on IS NULL"
+            ).fetchall())
+            verdicts = {t: scale_break(stored.get(t, {}), closes) for t, closes in fetched.items()}
+            changes = scale_break_changes(verdicts, open_breaks, {t: min(c) for t, c in fetched.items()}, run_date)
+            if write:
+                for ticker, v in changes["insert"]:
+                    connection.execute(
+                        f"""INSERT INTO {SCALE_BREAK_TABLE} (ticker, timeframe, ratio, old_through, old_bars, new_bars,
+                                   first_seen, last_seen, source)
+                            VALUES (%s, 'D', %s, %s, %s, %s, %s, %s, 'idx-price-cron')""",
+                        (ticker, v.ratio, v.old_through, v.old_bars, v.new_bars, run_date, run_date),
+                    )
+                for ticker, v in changes["update"]:
+                    connection.execute(
+                        f"""UPDATE {SCALE_BREAK_TABLE} SET ratio = %s, old_through = %s, old_bars = %s, new_bars = %s,
+                                   last_seen = %s, updated_at = now()
+                             WHERE ticker = %s AND timeframe = 'D' AND resolved_on IS NULL""",
+                        (v.ratio, v.old_through, v.old_bars, v.new_bars, run_date, ticker),
+                    )
+                for ticker in changes["resolve"]:
+                    connection.execute(
+                        f"""UPDATE {SCALE_BREAK_TABLE} SET resolved_on = %s, last_seen = %s, updated_at = now()
+                             WHERE ticker = %s AND timeframe = 'D' AND resolved_on IS NULL""",
+                        (run_date, run_date, ticker),
+                    )
+        if write:
+            connection.commit()
+    except psycopg.Error as exc:
+        return {"checked": len(fetched), "error": type(exc).__name__}
+    breaks = sorted((t, v.ratio, v.old_through.isoformat()) for t, v in verdicts.items() if v.verdict == "BREAK")
+    return {"checked": len(fetched), "breaks": breaks[:50], "breaks_total": len(breaks),
+            "new": [t for t, _ in changes["insert"]], "resolved": changes["resolve"],
+            "revised": sum(1 for v in verdicts.values() if v.verdict == "REVISED"), "written": write}
 
 
 def request_symbol(
@@ -472,6 +614,7 @@ def fetch_worker(
     timeout: float,
     delay: float,
     disable_proxy: bool,
+    bars_for: dict[str, int] | None = None,
 ) -> list[FetchOutcome]:
     outcomes: list[FetchOutcome] = []
     ws = None
@@ -485,14 +628,15 @@ def fetch_worker(
                 ws,
                 chart_session,
                 symbol,
-                bars_requested,
+                (bars_for or {}).get(symbol.ticker, bars_requested),
                 timeout,
                 query_date,
             )
             latest_date = max((row["date"] for row in result), default=None)
+            closes = tuple((row["date"], row["close"]) for row in result if _positive(row.get("close")))
             row = candle_for_target(result, target_date)
             if row is not None:
-                outcomes.append(FetchOutcome(symbol, row, latest_date, None))
+                outcomes.append(FetchOutcome(symbol, row, latest_date, None, closes=closes))
             else:
                 outcomes.append(
                     FetchOutcome(
@@ -501,6 +645,7 @@ def fetch_worker(
                         latest_date,
                         f"No 1D candle for {target_date.isoformat()}",
                         answered=True,
+                        closes=closes,
                     )
                 )
         except Exception as exc:
@@ -544,6 +689,7 @@ def fetch_all(
     target_date: date,
     query_date: date,
     args: argparse.Namespace,
+    bars_for: dict[str, int] | None = None,
 ) -> list[FetchOutcome]:
     chunks = partition(symbols, args.workers)
     outcomes: list[FetchOutcome] = []
@@ -559,6 +705,7 @@ def fetch_all(
                 args.timeout,
                 args.delay,
                 args.no_proxy,
+                bars_for,
             )
             for worker_id, chunk in enumerate(chunks, start=1)
         ]
@@ -1030,7 +1177,8 @@ def parse_args() -> argparse.Namespace:
         help="Recovery mode: re-query the full eligible universe for the target session.",
     )
     parser.add_argument("--workers", type=int, default=4)
-    parser.add_argument("--request-bars", type=int, default=5)
+    parser.add_argument("--request-bars", type=int, default=SCALE_CHECK_BARS,
+                        help="bars asked per ticker: the target date's is written, the rest feed the scale check")
     parser.add_argument("--timeout", type=float, default=45)
     parser.add_argument("--delay", type=float, default=0.10)
     parser.add_argument("--no-proxy", action="store_true")
@@ -1171,7 +1319,9 @@ def main() -> int:
             return 0
 
         query_time = datetime.now(timezone.utc)
-        outcomes = fetch_all(queried, target_date, query_date, args)
+        scale_checked = mode in {"daily", "manual"}
+        reach = open_break_reach(connection) if scale_checked else {}
+        outcomes = fetch_all(queried, target_date, query_date, args, reach)
         rows = [outcome.row for outcome in outcomes if outcome.row is not None]
         finalized_at = datetime.now(timezone.utc)
         for row in rows:
@@ -1235,6 +1385,8 @@ def main() -> int:
                     {
                         "event": "dry_run_completed",
                         "records": records,
+                        "scale_check": check_scale_breaks(connection, outcomes, target_date, write=False)
+                        if scale_checked else None,
                     },
                     default=str,
                 )
@@ -1264,6 +1416,11 @@ def main() -> int:
             )
             commit_monitoring_and_notify(connection, failure_records, execution_id)
             raise
+
+        if scale_checked:
+            # ERRORS M653: after the prices are committed, while the publisher's write lock is still held
+            print(json.dumps({"event": "scale_check", **check_scale_breaks(connection, outcomes, target_date)},
+                             default=str), flush=True)
 
         statuses = sorted({record["status"] for record in records})
         summary = {

@@ -884,6 +884,37 @@ class BrokerBasisReportTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     tm.parse_broker_basis(execution_id, details)
 
+    def test_the_price_breaks_are_listed_in_the_same_message(self):
+        # ERRORS M653 (user 2026-12-11: "gabung saja dengan pesan telegram Basis harga lawan data broker")
+        import telegram_monitor as tm
+        breaks = [{"ticker": "PSSI", "ratio": 1.033333, "through": "2026-11-05", "since": "2026-12-11",
+                   "ex": "2026-11-06", "type": "BONUS_SHARE"},
+                  {"ticker": "PPGL", "ratio": 1.666667, "through": "2026-09-03", "since": "2026-12-11", "ex": None,
+                   "type": None}]
+        text = tm.build_broker_basis_message(tm.parse_broker_basis(
+            self.ID, self.details(breaks=breaks, breaks_total=3)))
+        self.assertIn("3 aksi korporasi perlu perhatian; 3 patahan harga", text)
+        self.assertIn("• PSSI: harga sampai 05 Nov 2026 = TradingView × 1,0333; sesudah saham bonus ex 06 Nov 2026; "
+                      "terlihat sejak 11 Dec 2026", text)
+        self.assertIn("• PPGL: harga sampai 03 Sep 2026 = TradingView × 1,6667; terlihat sejak 11 Dec 2026", text)
+        self.assertIn("dan 1 patahan lainnya", text)
+        only = tm.build_broker_basis_message(tm.parse_broker_basis(
+            self.ID, self.details(total=0, items=[], breaks=breaks[:1], breaks_total=1)))
+        self.assertTrue(only.startswith("⚠️ Basis harga lawan data broker (16 Nov 2026): 1 patahan harga\n"))
+        self.assertNotIn("aksi korporasi perlu perhatian", only)
+        self.assertIn("3 aksi korporasi perlu perhatian\n", tm.build_broker_basis_message(       # no breaks: as before
+            tm.parse_broker_basis(self.ID, self.details())))
+        brk = breaks[0]
+        for bad in ({**brk, "ratio": 1}, {**brk, "ratio": True}, {**brk, "ratio": -2.0}, {**brk, "ticker": "pssi x"},
+                    {**brk, "ex": None}, {**brk, "type": "DIVIDEND"}, {**brk, "through": "2026-02-30"},
+                    {**brk, "note": "x"}):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                tm.parse_broker_basis(self.ID, self.details(breaks=[bad], breaks_total=1))
+        for details in (self.details(breaks=[], breaks_total=0), self.details(breaks=breaks, breaks_total=1),
+                        self.details(breaks=breaks), self.details(total=0, items=[])):
+            with self.subTest(details=details), self.assertRaises((ValueError, KeyError)):
+                tm.parse_broker_basis(self.ID, details)
+
     def test_the_monitor_sends_it_once_per_day(self):
         import telegram_monitor as tm
         sent, claims = [], {}

@@ -294,6 +294,10 @@ BASIS_WINDOW_DAYS, BASIS_MIN_SESSIONS, BASIS_TOLERANCE, BASIS_PRICE_MIN = 21, 3,
 # an action this recent is measured again on every daily run (its sessions after the ex date are still arriving) and
 # reported while it needs attention (unresolved, or a close not reloaded; a pending one waits for its window)
 BASIS_RECENT_DAYS = 60
+# ERRORS M653 (user 2026-12-11: "60 bar, gabung saja dengan pesan telegram Basis harga lawan data broker"): the open price
+# breaks idx-price-cron finds (its stored daily closes against TradingView's last 60 bars), listed in the same report
+SCALE_BREAK_SQL = ("SELECT ticker, ratio, old_through, first_seen FROM public.price_scale_break "
+                   "WHERE timeframe = 'D' AND resolved_on IS NULL ORDER BY ticker")
 BASIS_SOURCE, BASIS_REPORT_MAX = 'Broker_Basis_Report', 30          # telegram-monitor's source; items per message
 # Check C1207 (finding C1207-B01, 2026-12-07; ERRORS M450, the re-downloaded range): the session on which the broker lots
 # change basis is read from the data, not assumed to be the ex date. Stockbit restates splits and bonus shares in every
@@ -1808,7 +1812,7 @@ class Publisher:
         self.broker_behind = None                          # final price sessions after the broker data (run())
         # EXEC-BACKTEST-REVAMP P9: the broker basis of the tickers measured this run, the broker date it is measured
         # through (run()), and the daily report's actions that need attention
-        self.basis_cache, self.basis_through, self.basis_report = {}, None, []
+        self.basis_cache, self.basis_through, self.basis_report, self.basis_breaks = {}, None, [], []
         self.bytes = 0
         self.xsection = {}                                  # the index written into state.json (run())
         self.xsection_failed = []                           # xsection files whose rebuild failed (their entry kept)
@@ -2750,7 +2754,9 @@ class Publisher:
         fi_todo = self.changed_fixed_income(fi, fi_stamps, force=mode in ('backfill', 'fixed_income')) if fi else []
         if mode == 'daily':                                  # P9.4: the actions whose broker basis needs attention
             self.basis_report = self.basis_attention()
+            self.basis_breaks = self.scale_breaks()
             log('broker_basis', measured=len(self.basis_cache), attention=len(self.basis_report),
+                price_breaks=len(self.basis_breaks),
                 **{k: sum(1 for x in self.basis_report if x['status'] == k) for k in ('pending', 'unresolved')},
                 raw_price=sum(1 for x in self.basis_report if x['price'] == 'raw'))
         log('plan', mode=mode, files=len(todo), fi_files=len(fi_todo), window=[self.first_year, self.last_year],
@@ -3179,6 +3185,25 @@ class Publisher:
                  for t, rows in self.basis_cache.items() for r in rows
                  if r[0] >= recent and (r[3] == 'unresolved' or r[4] == 'raw')]
         return sorted(items, key=lambda x: (x['ex'], x['ticker']))
+
+    def scale_breaks(self):
+        """ERRORS M653: the open price breaks idx-price-cron found (price_scale_break), oldest ticker first, each with the
+        price action dated after its old part when basis_cache knows one (its earliest), for the daily report. [] when the
+        table cannot be read (a database before migration 20261211_100)."""
+        try:
+            rows = self.conn.execute(SCALE_BREAK_SQL).fetchall()
+        except psycopg.Error as e:
+            log('scale_breaks_skipped', error=type(e).__name__)
+            return []
+        iso = lambda d: d if isinstance(d, str) else d.isoformat()
+        out = []
+        for ticker, ratio, through, since in rows:
+            through = iso(through)
+            action = min((r for r in self.basis_cache.get(ticker, []) if r[0] > through and r[10] is None),
+                         key=lambda r: r[0], default=None)
+            out.append({'ticker': ticker, 'ratio': round(float(ratio), 6), 'through': through, 'since': iso(since),
+                        'ex': action[0] if action else None, 'type': action[1] if action else None})
+        return out
 
     def changed_prices(self, kind):
         """Price ticker-years whose source stamp (rows, last date, last ingestion, sum of closes) differs from the
@@ -3667,16 +3692,20 @@ def notify_broker_behind(run_day):
     post_notify({'source_table': 'Terminal_Broker_Freshness', 'execution_id': f'terminal-{run_day}'}, 'broker_behind_notify')
 
 
-def notify_basis(run_day, items):
+def notify_basis(run_day, items, breaks=()):
     """EXEC-BACKTEST-REVAMP P9.4 (user 2026-11-16, option A: "laporan harian (log dan Telegram)"): ask telegram-monitor
     (source Broker_Basis_Report) once per day to list the recent corporate actions whose broker basis needs attention:
     pending (too few sessions after the ex date yet), unresolved, or a published close not reloaded after the action
     (ERRORS D22: the price history needs its pull again). Facts only: tickers, dates and enumerations, at most
     BASIS_REPORT_MAX items with the total. Stage C2 (lens 2 F7): the id carries a digest of the list, so a later run the
     same day sends a changed list and the same list once."""
-    digest = hashlib.sha256(json.dumps(items, separators=(',', ':'), sort_keys=True).encode()).hexdigest()[:8]
-    post_notify({'source_table': BASIS_SOURCE, 'execution_id': f'broker-basis-{run_day}-{digest}',
-                 'details': {'date': run_day, 'total': len(items), 'items': items[:BASIS_REPORT_MAX]}}, 'basis_notify')
+    listed = {'items': items, 'breaks': list(breaks)} if breaks else items
+    digest = hashlib.sha256(json.dumps(listed, separators=(',', ':'), sort_keys=True).encode()).hexdigest()[:8]
+    details = {'date': run_day, 'total': len(items), 'items': items[:BASIS_REPORT_MAX]}
+    if breaks:                       # ERRORS M653: the open price breaks (price_scale_break), in the same message
+        details.update(breaks=list(breaks)[:BASIS_REPORT_MAX], breaks_total=len(breaks))
+    post_notify({'source_table': BASIS_SOURCE, 'execution_id': f'broker-basis-{run_day}-{digest}', 'details': details},
+                'basis_notify')
 
 
 def notify_publication(status, run_time, manual=False, **details):
@@ -3886,8 +3915,8 @@ def main(argv):
     if mode == 'daily' and (pub.broker_behind or 0) >= 1 and stale_alert_due(started):
         notify_broker_behind(started.astimezone(WIB).date().isoformat())
     # P9.4: the recent actions whose broker basis needs attention, once a day (telegram-monitor keeps one per date)
-    if mode == 'daily' and pub.basis_report:
-        notify_basis(started.astimezone(WIB).date().isoformat(), pub.basis_report)
+    if mode == 'daily' and (pub.basis_report or pub.basis_breaks):
+        notify_basis(started.astimezone(WIB).date().isoformat(), pub.basis_report, pub.basis_breaks)
     # EXEC-SCREENER: a failed xsection file fails the run visibly once everything else is published (exit 3); so does a
     # reference file whose content-keyed copy failed (EXEC-MU-RUNTIME T5; its fixed-key copy was written)
     # EXEC-RADAR R5 (QA 2026-11-14), EXEC-OVERVIEW: a page build or put that failed is a partial publication too (file

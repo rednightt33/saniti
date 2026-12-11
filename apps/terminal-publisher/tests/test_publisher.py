@@ -81,6 +81,8 @@ class FakeConn:
         self.broker_rounds, self.calls = [], []
         # EXEC-SCREENER-STOCK-LISTS: Stock_List rows as STOCK_LISTS_SQL answers them (None: the tables are missing)
         self.stock_lists = list(STOCK_LISTS)
+        # ERRORS M653: open price_scale_break rows (ticker, ratio, old_through, first_seen); None: the table is missing
+        self.scale_breaks = []
 
     def execute(self, sql, params=()):
         self.statements.append(sql)
@@ -108,6 +110,10 @@ class FakeConn:
         return sorted(r for r in self.fixed if r[0] == ticker and r[1] == metric and lo <= r[2] <= hi)
 
     def _rows(self, sql, params):
+        if sql == pub.SCALE_BREAK_SQL:
+            if self.scale_breaks is None:
+                raise pub.psycopg.errors.UndefinedTable('relation "public.price_scale_break" does not exist')
+            return list(self.scale_breaks)
         # EXEC-SCREENER-FLOW-CANDLES P4: the broker day statements (before the broader matches below)
         if sql == pub.BROKER_DAYS_WINDOW_SQL:              # the skip scan: every distinct date from params[0], oldest first
             return [(d,) for d in sorted({r[1] for r in self.brokers}) if d >= params[0]]
@@ -3107,6 +3113,27 @@ def test_stage_c2_an_action_is_decided_once_its_window_is_complete_and_a_later_a
     p = pub.Publisher.__new__(pub.Publisher)
     p.basis_through, p.basis_cache = '2026-03-20', {'BBCA': pub.broker_basis([ri], days, '2026-03-20')}
     assert p.basis_attention() == []
+
+
+def test_the_daily_report_lists_the_open_price_breaks_with_the_action_after_them(monkeypatch):
+    """ERRORS M653 (user 2026-12-11: "gabung saja dengan pesan telegram Basis harga lawan data broker"): the breaks
+    idx-price-cron keeps open are sent in the same report, even on a day no action needs attention; without breaks the
+    report is the one it was."""
+    conn = basis_conn(pre_close=300.0, ratio_pre=1.0)
+    conn.scale_breaks = [('BBCA', 1.5, dt.date(2026, 1, 30), dt.date(2026, 2, 20)), ('ZZZZ', 0.6, '2025-09-03', '2026-02-20')]
+    p, _, _ = run('daily', conn)
+    assert p.basis_breaks == [
+        {'ticker': 'BBCA', 'ratio': 1.5, 'through': '2026-01-30', 'since': '2026-02-20', 'ex': '2026-02-02',
+         'type': 'RIGHT_ISSUE'},
+        {'ticker': 'ZZZZ', 'ratio': 0.6, 'through': '2025-09-03', 'since': '2026-02-20', 'ex': None, 'type': None}]
+    sent = []
+    monkeypatch.setattr(pub, 'post_notify', lambda payload, event: sent.append(payload['details']))
+    pub.notify_basis('2026-02-20', [], p.basis_breaks)
+    assert sent == [{'date': '2026-02-20', 'total': 0, 'items': [], 'breaks': p.basis_breaks, 'breaks_total': 2}]
+    # a database before the migration: no breaks, the run goes on
+    conn.scale_breaks = None
+    p2, _, _ = run('daily', conn)
+    assert p2.basis_breaks == [] and p2.basis_report == p.basis_report
 
 
 def test_stage_c2_a_daily_run_measures_an_old_action_again_only_after_its_history_is_reloaded():
