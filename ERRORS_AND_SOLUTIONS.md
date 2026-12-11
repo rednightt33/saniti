@@ -8930,7 +8930,7 @@ in its staleness check.
   test runs before a push whenever a file SCREENER_ONBOARDING.md cites changed (`apps/screener-worker`, `node
   --experimental-strip-types --import ../backtest-worker/loader/register.mjs --test tests/onboarding_pointers.test.ts`).
 
-### M654 — The message box erased what the user typed between pressing Send and the server's acceptance (2026-12-11; found by CI on the session branch `ce11faea`; fixed on the session branch, not deployed, tested by its author only)
+### M654 — The message box erased, or sent along, what the user typed between pressing Send and the server's acceptance (2026-12-11; found by CI on the session branch `ce11faea`; fixed on the session branch, not deployed, tested by its author only)
 
 - **Symptom:** the full edge-bff suite on `ce11faea` (job 149905621632: 1 failed, 1,388 passed) failed
   `tests/test_visual.py::test_typing_while_an_answer_arrives_keeps_focus` three times in a row (with its two reruns):
@@ -8938,23 +8938,30 @@ in its staleness check.
   Locally it failed 1 of 10 runs on the code before M653 (`bf0ae69d`), 0 of 10 and 1 of 4 on the code after: not caused
   by M653, an older race that a slower machine hits more often.
 - **Root cause (VERIFIED, `static/edge-app.js:1599` before the fix):** `submit` awaits `Edge.createRun` and only then
-  empties the box (`setPrompt("")`) and the attachment list (`setAttached([])`). Anything the user typed or attached
-  between Send and the server's 202 was erased with it. Reproduced every run by a test that holds the POST of
-  `/api/v1/runs` while typing: the box ended empty on the old code.
+  empties the box (`setPrompt("")`) and the attachment list (`setAttached([])`). Until then the box still shows the
+  question sent: letters typed in that window are added after it, and the acceptance then erases them all. Reproduced
+  every run by a test that holds the POST of `/api/v1/runs` while typing.
+- **A first fix that only moved the symptom (`31c6e4c1`):** emptying the box on acceptance only when it still held the
+  question sent kept the letters, but behind the question (`'Dummy running…halo dunia apa kabar!'`, 2 of 12 runs of the
+  typing test): the user's next message would have carried the old question. Replaced by the fix below.
 - **Generalised:** a state cleared after an awaited acknowledgement, rather than at the moment of sending, also clears
   what the user entered in the meantime; it is a latent loss on every slow answer (a cold start, a far reader, a busy
   queue), not only in tests. Same mechanism checked in the shell: the attachment list of the same send (fixed with it).
   Not the same mechanism: the quick replies (`:1617`, `:1619`) and a new conversation (`:1541`) empty the box at the
   click itself, and the file pickers (`edge-app.js:831`, `edge-workspace.js:704`) at the user's own action.
-- **Fix:** on acceptance the box is emptied only when it still holds the question sent, and only the files that were
-  sent leave the list. A quick choice that sends its own words therefore no longer erases a draft in the box.
+- **Fix:** what is sent leaves the box at Send: the box (when the question came from it) and the files that went with
+  it are emptied as the request leaves, so anything typed or attached while it is on its way starts the next message.
+  A refused send puts the question back ahead of anything typed since, and its files back, so a retry is the same
+  request with the same submission key. A quick choice that sends its own words leaves a draft in the box alone.
   `tests/test_visual.py::test_what_is_typed_before_the_server_accepts_a_question_stays_in_the_box` holds the server's
-  answer, types, releases it, and checks the text stays; then a normal send empties the box as before (fails on the old
-  shell, passes on the new).
+  answer each time: the box is empty right after Send; a refused send gives back `question + "\n" + draft`; an accepted
+  one keeps what was typed while it was held (fails on the code before and on the first fix, passes on this one).
+  `test_submit_error_keyboard_disabled_controls_and_resizing` (a refused send keeps its question) still passes.
 - **Status:** FIXED on the session branch, not deployed (the push of `main` the user confirmed carries it), tested by
   its author only (ledger `errors/M654`).
-- **Lesson:** an input is cleared by what was sent, never by the arrival of an answer: compare with what left, or clear
-  at the send. A test that fails one run in ten is a race in the product until shown otherwise; reproduce it by holding
+- **Lesson:** an input is cleared at the send by what was sent, and given back on a refusal, never cleared by the
+  arrival of an answer; a fix judged by the end state of one race must also be checked for what the user sees during
+  it. A test that fails one run in ten is a race in the product until shown otherwise; reproduce it by holding
   the answer, not by rerunning.
 
 ### M653 — Load audit of the EDGE pages on the beta `ae33353c`: what is still read inefficiently (2026-12-11; asked by the user; measured; items 1, 2, 4, 5 and 7 fixed in `077747c4` and `2be40f19` on the session branch, not deployed, tested by their author only; item 7 by the contract exception the user chose, register UD200; items 3, 6 and 8 not chosen, register UD198)

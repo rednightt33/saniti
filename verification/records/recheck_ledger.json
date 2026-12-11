@@ -21585,17 +21585,17 @@
    "area": "Kotak pesan: teks yang diketik sebelum server menerima pertanyaan",
    "run": "",
    "finding_id": "M654",
-   "title": "The message box erased what the user typed between pressing Send and the server's acceptance",
-   "finding": "ERRORS M654 (CI on ce11faea, 2026-12-11): test_typing_while_an_answer_arrives_keeps_focus lost the first typed letter ('alo dunia apa kabar!'); static/edge-app.js submit emptied the box and the attachment list after awaiting Edge.createRun, so text typed or files picked between Send and the 202 were erased. Check on the deployed site with a slow acceptance (throttled network) that a draft typed after Send stays, that a normal send still empties the box, that a quick choice does not erase a draft, and that files picked during the wait stay while the sent ones leave.",
+   "title": "The message box erased, or sent along, what the user typed between pressing Send and the server's acceptance",
+   "finding": "ERRORS M654 (CI on ce11faea, 2026-12-11): test_typing_while_an_answer_arrives_keeps_focus lost the first typed letter ('alo dunia apa kabar!'); static/edge-app.js submit emptied the box and the attachment list after awaiting Edge.createRun, so text typed or files picked between Send and the 202 were erased. Check on the deployed site with a slow acceptance (throttled network) that the box is empty at Send, that a draft typed while it is on its way stays and is not appended to the question sent, that a refused send gives the question back, that a normal send still empties the box, that a quick choice does not erase a draft, and that files picked during the wait stay while the sent ones leave.",
    "errors": [
     "M654"
    ],
    "fix_commits": [
     "31c6e4c1"
    ],
-   "fix_note": "edge-app.js submit: on acceptance setPrompt keeps the box unless it still holds the question sent; setAttached removes only the files sent",
+   "fix_note": "edge-app.js submit: the box (when the question came from it) and the sent files are emptied at Send; a refused send puts the question back ahead of anything typed since, and the files back (same submission key on retry); the acceptance no longer touches the box",
    "runs_on": "branch",
-   "author_test": "By its author only: test_visual test_what_is_typed_before_the_server_accepts_a_question_stays_in_the_box fails on the old shell and passes on the new; the typing test and the shell's browser files rerun before the push of main",
+   "author_test": "By its author only: test_visual test_what_is_typed_before_the_server_accepts_a_question_stays_in_the_box (fails on the code before and on the first fix 31c6e4c1, passes on this one) and test_submit_error_keyboard_disabled_controls_and_resizing; the typing test (15 runs) and the shell's browser files rerun before the push of main",
    "status": "waiting",
    "open_row": "",
    "recheck": [],
