@@ -21578,6 +21578,31 @@
    "fix_note": "app/shell_files.py: scripts named by content hash (immutable), the page revalidated, fetch hints for the session, the configuration and each page-file index (only to a holder), prefetch of the frame's files; terminal-api keeps logo bytes by sha256; the publisher writes corp_actions-recent and corp_actions-older and the page joins the older rows after its first paint; the two catalogs and the Screener's universe answer `private, no-cache` with an ETag and a 304, an exception to the no-store rule the user chose (UD200), named in test_two_users_every_route KEPT_BY_BROWSER",
    "author_test": "By its author only: edge-bff test_shell_files (6, one in Chromium), test_corp_actions_files (2), test_two_users_every_route, test_contract_requirements and test_ask_branch after CI found them red; terminal-api test_logo_kept (3; with test_api 73 passed, the whole suite 216); publisher test_corp_actions (14 passed); the Corporate Actions page vitest (67) and look check (48 of 48 steps, M653-5); screener-worker onboarding_pointers (2); not measured on a deployed site",
    "evidence": "ERRORS_AND_SOLUTIONS.md M653"
+  },
+  {
+   "key": "errors/M654",
+   "execution": "EXEC-MU-ACCOUNTS",
+   "area": "Kotak pesan: teks yang diketik sebelum server menerima pertanyaan",
+   "run": "",
+   "finding_id": "M654",
+   "title": "The message box erased what the user typed between pressing Send and the server's acceptance",
+   "finding": "ERRORS M654 (CI on ce11faea, 2026-12-11): test_typing_while_an_answer_arrives_keeps_focus lost the first typed letter ('alo dunia apa kabar!'); static/edge-app.js submit emptied the box and the attachment list after awaiting Edge.createRun, so text typed or files picked between Send and the 202 were erased. Check on the deployed site with a slow acceptance (throttled network) that a draft typed after Send stays, that a normal send still empties the box, that a quick choice does not erase a draft, and that files picked during the wait stay while the sent ones leave.",
+   "errors": [
+    "M654"
+   ],
+   "fix_commits": [
+    "31c6e4c1"
+   ],
+   "fix_note": "edge-app.js submit: on acceptance setPrompt keeps the box unless it still holds the question sent; setAttached removes only the files sent",
+   "runs_on": "branch",
+   "author_test": "By its author only: test_visual test_what_is_typed_before_the_server_accepts_a_question_stays_in_the_box fails on the old shell and passes on the new; the typing test and the shell's browser files rerun before the push of main",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M654",
+   "from": "fix"
   }
  ]
 }
