@@ -21555,6 +21555,31 @@
    "author_test": "test_price_update.py ScaleBreakTests (4); test_publisher.py test_the_daily_report_lists_the_open_price_breaks_with_the_action_after_them; test_telegram_monitor.py test_the_price_breaks_are_listed_in_the_same_message; read-only replay on real data 2026-12-11: PSSI, BMAS, PPGL BREAK, VKTR, FORU, MGLV, BBCA SAME",
    "recheck_action": "Replay the check read-only over the universe against TradingView: every stock whose stored history differs from TradingView by one ratio before an action is named, with the right ratio and last old date, and a stock that equals TradingView is not; look for another loader that checks only its recent window (intraday, future macro or cross-asset loaders); the publisher and the monitor accept a report with and without breaks; CI green on the branch.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M653"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-IDX-REDIS-PILOT",
+   "runs_on": "branch",
+   "key": "errors/M652",
+   "status": "waiting",
+   "from": "fix",
+   "area": "Fitur: harga live IDX (EXEC-IDX-REDIS-PILOT)",
+   "finding_id": "M652",
+   "title": "The Terminal's live candles join a stored history that is behind, so the missing sessions vanish from the chart (PPGL)",
+   "finding": "ERRORS M652 symptom: PPGL's stored 15m bars end on 2026-09-04 (close 468) while Redis holds its 15m bars of 2026-12-09 and 12-10 at 107; the Terminal's hand-off (handOff) appended every live bar newer than the newest stored candle, so the 15m chart would draw 468 -> 107 between two neighbouring candles with 13 traded sessions missing. The same join serves IHSG and every compare series; a worker outage longer than its reconnect history (5m: 10 minutes) would leave a hole the same way.",
+   "errors": [
+    "M652"
+   ],
+   "fix_commits": [
+    "9e4edac4"
+   ],
+   "fix_note": "apps/idx-redis-worker/idx_redis_worker.py (prev_s links: process, update, derive, restore, forget); apps/edge-bff/app/live_prices.py link; apps/edge-bff/terminal/src/data/liveFeed.ts joinCheck, handOff; src/data/liveCandles.ts badgeText, storedDay; src/app/liveBar.ts draw guard and badge",
+   "author_test": "test_idx_redis_worker.py (5 new, 59 pass); edge-bff tests/test_live_prices.py (7 pass, 4 need Postgres); terminal tests/data/live_candles.test.ts (suite 1,340 pass); live_check.mjs PASS with a 15M gap scenario; look_check11.mjs PASS",
+   "recheck_action": "Replay the check read-only over the universe against TradingView: every stock whose stored history differs from TradingView by one ratio before an action is named, with the right ratio and last old date, and a stock that equals TradingView is not; look for another loader that checks only its recent window (intraday, future macro or cross-asset loaders); the publisher and the monitor accept a report with and without breaks; CI green on the branch.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M653"
   }
  ]
 }
