@@ -8930,7 +8930,7 @@ in its staleness check.
   test runs before a push whenever a file SCREENER_ONBOARDING.md cites changed (`apps/screener-worker`, `node
   --experimental-strip-types --import ../backtest-worker/loader/register.mjs --test tests/onboarding_pointers.test.ts`).
 
-### M650 — Broker inventory: after the whole broker history arrived, a hover on the panel put the main chart's crosshair on another day (2026-12-11; found by its author while testing M649, the look fixture BBRI: a hover on 02 Jun 2026 put the chart on 31 Jul 2026; fixed in `0035ad58`, on the session branch, not deployed; tested by its author only)
+### M650 — Broker inventory: after the whole broker history arrived, a hover on the panel put the main chart's crosshair on another day (2026-12-11; found by its author while testing M649, the look fixture BBRI: a hover on 02 Jun 2026 put the chart on 31 Jul 2026; fixed in `0035ad58`, on the beta since 2026-12-11, `7ac22bcd`; tested by its author only)
 
 - **Symptom:** with the right panel open, a hover on Broker inventory drew its own line on the day under the pointer while
   the main chart's crosshair (and, after M649, Institutional vs Retail's line) went to a later day; at the panel's right
@@ -8944,12 +8944,12 @@ in its staleness check.
   again with new data. In the Terminal the only once-bound gesture is Broker inventory's (searched: `__*Bound`); the
   pop-out inventory binds on every drawing; dateZoom's other users read state kept at their section's level.
 - **Fix:** the drawing (`IG`) carries `day(k)`, the date of a broker index from its own answer; the hover reads it.
-- **Status:** FIXED in `0035ad58` on the session branch, not deployed; tested by its author only (look_check11 C8 check, the hover on
+- **Status:** FIXED in `0035ad58`, on the beta since 2026-12-11 (`7ac22bcd`, edge-bff `d4197d17`); tested by its author only (look_check11 C8 check, the hover on
   Broker inventory and Institutional vs Retail on the same day).
 - **Lesson:** a gesture bound once reads everything it needs through the object the latest drawing writes, never from the
   closure of the drawing that bound it.
 
-### M649 — Institutional vs Retail panel: a hover on the main chart drew nothing on it, and the right panels followed only a hover on the main chart itself (2026-12-11; reported by the user, the beta running `764cadf3`; fixed in `0035ad58`, on the session branch, not deployed; tested by its author only)
+### M649 — Institutional vs Retail panel: a hover on the main chart drew nothing on it, and the right panels followed only a hover on the main chart itself (2026-12-11; reported by the user, the beta running `764cadf3`; fixed in `0035ad58`, on the beta since 2026-12-11, `7ac22bcd`; tested by its author only)
 
 - **Symptom (the user, 2026-12-11, a screenshot of Broker inventory with its dashed lines and chips):** "hover state ke main
   chart, tidak ada X dan Y axis dan horizonal di inventory vs institutional. Harusnya seperti broker inventory."
@@ -8973,7 +8973,7 @@ in its staleness check.
   CHART_INTERACTIONS.md C8 states the rule; `tests/data/crosshair_lead.test.ts` fails when a file other than the chart
   owners listens to the price chart's event or a source stops announcing; look_check11 "C8 crosshair across the panels"
   hovers the four sources and reads both panels' lines and chips.
-- **Status:** FIXED in `0035ad58` on the session branch, not deployed; tested by its author only.
+- **Status:** FIXED in `0035ad58`, on the beta since 2026-12-11 (`7ac22bcd`, edge-bff `d4197d17`); tested by its author only.
 - **Lesson:** a follower listens to a channel every leader announces on, not to one leader's own event.
 
 ### M648 — Workspace tabs: after a browser reload, a Terminal tab other than the active one stays blank for 0.7-2.6 s when it is opened (2026-12-11; reported by the user, the beta running `87ed9128`; fixed in `690e6ba4` (option A, the user: "A ya"), on the beta since 2026-12-11, `764cadf3`; tested by its author only)

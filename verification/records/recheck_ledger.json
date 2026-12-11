@@ -21459,7 +21459,7 @@
    "fix_commits": [
     "0035ad58"
    ],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "status": "waiting",
    "open_row": "",
    "recheck": [],
@@ -21484,7 +21484,7 @@
    "fix_commits": [
     "0035ad58"
    ],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "status": "waiting",
    "open_row": "",
    "recheck": [],

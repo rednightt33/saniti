@@ -1,5 +1,22 @@
 # Railway changelog
 
+## 2026-12-11 — The beta on `7ac22bcd`: every right-panel chart of the Terminal follows the crosshair from any source (ERRORS M649, M650); the live site unchanged
+
+- **The user's words (2026-12-11):** "ok push main" (the deploy confirmation, asked with context after the fix of the
+  user's report "hover state ke main chart, tidak ada X dan Y axis dan horizonal di inventory vs institutional").
+- **Before:** the beta on `764cadf3` (edge-bff `21078dc4`); no deployment waiting, building or deploying; `main` behind
+  the session branch (fast-forward). What moved (3 commits): the records of the previous deploy (`8a776a08`); the
+  crosshair channel `ctx.onCross` and Institutional vs Retail following it, Broker inventory's hover reading its own
+  drawing's dates (`0035ad58`, 6 Terminal files, its test, look_check11, CHART_INTERACTIONS.md C8); records (`7ac22bcd`).
+  Tests before the push: Terminal vitest 1324, look_check11 (the new C8 check passes at d1440 and d1152; its 6 other
+  failures the same as before this work), records tests.
+- **Order:** **`main` `764cadf3` → `7ac22bcd`** (fast-forward, 07:27 UTC): **`edge-bff` (the beta) `d4197d17`** SUCCESS
+  07:27:46 UTC (rollback `21078dc4`, `764cadf3`). Every other service on `main` SKIPPED; edge-bff-live not deployed.
+- **Checks:** the beta `/version` `7ac22bcd`, `/ready`, `/terminal`, `/terminal-app/` 200; the served Terminal bundle
+  carries `onCross`; the live site `/version` `37ef9a05`.
+- **What the live site sees:** nothing (edge-bff-live still `37ef9a05`).
+- **Not changed:** no variable, no migration, no worker, no publisher run, no Postgres restart.
+
 ## 2026-12-11 — The beta on `764cadf3`: the Terminal tab logo, price and loading ring (EXEC-WORKSPACE-TABS, UD193, UD194, ERRORS M648) and the Institutional vs Retail window of revision 9 (EXEC-IR-TIDY); the live site unchanged
 
 - **The user's words (2026-12-11):** "A ya nanti push main saja bareng yg lain" (after the M648 fix: push `main` with the

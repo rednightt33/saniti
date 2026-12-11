@@ -155,7 +155,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Broker P&L: Depth vs size | EXEC-UD188-PANELS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Modul zoom bersama: semua halaman | EXEC-UD188-PANELS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Fitur: tab workspace EDGE (EXEC-WORKSPACE-TABS) | EXEC-WORKSPACE-TABS | 4 | 0 | 4 | 0 | 0 | 0 |
-| Terminal: panel kanan (crosshair) | EXEC-UD188-PANELS | 2 | 0 | 0 | 2 | 0 | 0 |
+| Terminal: panel kanan (crosshair) | EXEC-UD188-PANELS | 2 | 0 | 2 | 0 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -1012,8 +1012,8 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M649` | Institutional vs Retail panel: a hover on the main chart drew nothing on it; the right panels followed only a hover on the main chart itself | `0035ad58` | branch | M649 | 0 |
-| `errors/M650` | Broker inventory: after the whole broker history arrived, a hover put the main chart crosshair on another day | `0035ad58` | branch | M650 | 0 |
+| `errors/M649` | Institutional vs Retail panel: a hover on the main chart drew nothing on it; the right panels followed only a hover on the main chart itself | `0035ad58` | beta | M649 | 0 |
+| `errors/M650` | Broker inventory: after the whole broker history arrived, a hover put the main chart crosshair on another day | `0035ad58` | beta | M650 | 0 |
 
 ## Hitungan per status
 
