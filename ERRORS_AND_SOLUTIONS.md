@@ -8964,7 +8964,7 @@ in its staleness check.
   it. A test that fails one run in ten is a race in the product until shown otherwise; reproduce it by holding
   the answer, not by rerunning.
 
-### M653 — Load audit of the EDGE pages on the beta `ae33353c`: what is still read inefficiently (2026-12-11; asked by the user; measured; items 1, 2, 7 and the page's half of item 5 fixed in `077747c4` and `2be40f19`, on the beta since 2026-12-11 (`2b6c51a4`); item 4 (terminal-api) and the publisher's half of item 5 wait for their CLI upload, register UD201; tested by their author only; item 7 by the contract exception the user chose, register UD200; items 3, 6 and 8 not chosen, register UD198)
+### M653 — Load audit of the EDGE pages on the beta `ae33353c`: what is still read inefficiently (2026-12-11; asked by the user; measured; items 1, 2, 7 and the page's half of item 5 fixed in `077747c4` and `2be40f19`, on the beta since 2026-12-11 (`2b6c51a4`); item 4 (terminal-api `1577ce14`) and the publisher's half of item 5 (terminal-publisher `f61ee753`) uploaded from `2b6c51a4` on 2026-12-11, register UD201, the publisher's files written by its first run after it; tested by their author only; item 7 by the contract exception the user chose, register UD200; items 3, 6 and 8 not chosen, register UD198)
 
 - **Asked (the user, 2026-12-11):** "Coba cek lagi, kira2 proses apa yang saat ini masih tidak efisien dan bukan best
   practice dari sisi load data."
@@ -9128,10 +9128,14 @@ in its staleness check.
   (`main` `2b6c51a4`, edge-bff deployment `635dc5ff`). The record before the push said `main` would also carry
   terminal-api and terminal-publisher; it does not: both are CLI uploads (RAILWAY_CHANGELOG 2026-12-10, F6 step 1), not
   GitHub-connected, so item 4 (logos kept in terminal-api) and the publisher's half of item 5 (the files
-  `corp_actions-recent` and `-older`) wait for their upload with the user's go (register UD201). Until then the beta's
-  page asks for the recent part, gets 404 and draws from the whole file as before (checked on the beta: the page shows
-  its 73 events, one 404 in the console). The live site still runs `37ef9a05`. Tested by its author only (ledger
-  `errors/M653`).
+  `corp_actions-recent` and `-older`) waited for their upload with the user's go (register UD201). Until then the beta's
+  page asked for the recent part, got 404 and drew from the whole file as before (checked on the beta: the page shows
+  its 73 events, one 404 in the console). **Uploaded 2026-12-11** (the user: "Gas", then "Go with option B, Setelah itu,
+  upload terminal API dan terminal publisher"): terminal-api `1577ce14` and terminal-publisher `f61ee753`, both from
+  `2b6c51a4`, SUCCESS (RAILWAY_CHANGELOG 2026-12-11). Item 4 runs on both sites (terminal-api serves both; the logos read
+  through the beta answered 200). The publisher's half of item 5 takes effect at its next scheduled run, 00:00 UTC
+  2026-12-12; the check that the beta's page then reads its recent part without the 404 is the open part (register
+  UD201). The live site still runs `37ef9a05`. Tested by its author only (ledger `errors/M653`).
 - **Lesson for new data (Part D):** a file that grows with history (a later event or macro history) is published with
   the part the first view needs and the rest, each part saying what it holds, and the page derives from that what it
   can already answer. A new page family registers its index route and gets its hint; a new static file of the shell is

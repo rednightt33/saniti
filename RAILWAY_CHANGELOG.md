@@ -1,5 +1,30 @@
 # Railway changelog
 
+## 2026-12-11 — terminal-api and terminal-publisher uploaded from `2b6c51a4`: logos kept in terminal-api's memory and the Corporate Actions file in parts (ERRORS M653 item 4 and the publisher's half of item 5, UD201)
+
+- **The user's words (2026-12-11):** "Gas" (to the upload, asked with context), then "Go with option B, Setelah itu,
+  upload terminal API dan terminal publisher. Then push to main and sync." (the deploy confirmation for the upload).
+- **Before:** terminal-api `c20f7474` and terminal-publisher `39bf531a` (uploads of 2026-12-10). No deployment waiting or
+  building in the project (13:46 UTC). The publisher's last run (the 12:30 UTC schedule) ended at 13:24:29 UTC
+  (`done`, mode `daily`); none running. `apps/terminal-api` and `apps/terminal-publisher` hold the same trees at `2b6c51a4`
+  (the beta) and at the session branch's head `08ace738` (`git rev-parse <commit>:apps/<service>`).
+- **How:** a clean `git archive 2b6c51a4 apps/terminal-api apps/terminal-publisher` in the scratchpad, then
+  `railway up apps/<service> --path-as-root -p <project> -e <dev> -s <service id> --detach`, one at a time (the CLI with
+  `RAILWAY_TOKEN` unset, ERRORS M589).
+- **Order:** **terminal-api `1577ce14`** SUCCESS 13:48:34 UTC (its healthcheck passed; rollback `c20f7474`), then
+  **terminal-publisher `f61ee753`** SUCCESS 13:49:12 UTC (rollback `39bf531a`). The publisher is a cron service: the upload
+  started no run; its schedule `0,30 0,1,12 * * *` and its variables are unchanged (read back).
+- **Checks:** the beta `/ready` 200 and the live site `/ready` 200 after terminal-api restarted; through the beta with the
+  admin's session the Terminal's `reference/logos` (892 logos, 40 KB gzip, served from the new terminal-api) and
+  `reference/tickers` answered 200. The publisher's half of item 5 takes effect at its next scheduled run, 00:00 UTC on
+  2026-12-12 (07:00 WIB): its module stamp changed, so that run writes `corp_actions-recent` and `corp_actions-older` beside
+  the whole `corp_actions-events` (kept for the live site); until then the beta's Corporate Actions page keeps drawing from
+  the whole file. The check after that run is the trigger of the register's open part (EXEC.md UD201).
+- **What the live site sees:** terminal-api serves both sites; the change only keeps the logo bytes in memory by their
+  content (the same bytes, fewer bucket reads). The live page (`37ef9a05`) still reads the whole Corporate Actions file,
+  which stays published.
+- **Not changed:** edge-bff, edge-bff-live, no variable, no migration, no worker, no publisher run, no Postgres restart.
+
 ## 2026-12-11 — The beta on `2b6c51a4`: the EDGE load audit (ERRORS M653 items 1, 2, 7 and the page's half of item 5, UD198, UD200), the message box fix (M654) and the CI fixes (M652); terminal-api, terminal-publisher and the live site unchanged
 
 - **The user's words (2026-12-11):** "Ok push main" (the deploy confirmation, asked with context after the before and
