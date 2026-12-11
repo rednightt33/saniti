@@ -8929,6 +8929,19 @@ in its staleness check.
   Moved by the file's line diff (+7: `:951`) in the next commit; the pointer test passes. The same lesson: the pointer
   test runs before a push whenever a file SCREENER_ONBOARDING.md cites changed (`apps/screener-worker`, `node
   --experimental-strip-types --import ../backtest-worker/loader/register.mjs --test tests/onboarding_pointers.test.ts`).
+- **Recurrence 2026-12-11 (EXEC-IDX-REDIS-PILOT, caught on the session branch by CI, before `main`; fixed in the commit
+  that adds this line):** the screener-worker job was red from `1258f3ee` to `0c2a2103` (job 149821714132: 28 pointers),
+  for two causes of the same class. (1) `abf3b26a` added `verification/idx_redis_pilot/fanout_bench/publisher.py`, so
+  every bare `publisher.py:` pointer of the guide named two files; (2) `1a5f98b7` added 4, 1, 1, 19 and 4 lines to
+  `apps/terminal-publisher/publisher.py`, which moved the cited lines below them. Every one of the 36 pointers into that
+  file was mapped through the file's diff against `origin/main` (not only the 28 that failed: a pointer without a symbol
+  moves silently) and spelled with its full path, so a later file of the same name cannot make it ambiguous; the pointer
+  test passes. In the same runs the records job was red from `978ade3a` (job 149821713271): the M652 heading said "not
+  deployed" without citing its fix commit (rule 9); it now cites `9e4edac4`. Neither was seen before the push: the
+  pointer test was not run because the change was in the publisher, and `scripts/tests/test_record_status.py` skips on a
+  shallow clone, which a cloud session starts with (`git fetch --unshallow origin` lets it run). This is the third
+  recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
+  guards whose files a diff touches) is asked of the user as UD209 (EXEC-IDX-REDIS-PILOT register).
 
 ### M653 — Intraday loader: a split, bonus or rights adjustment that TradingView makes a session late is written over the last few sessions only, so the intraday history keeps two scales without a warning (PSSI, BMAS; 2026-12-11, found in the IDX Redis market test; OPEN)
 
@@ -9003,7 +9016,7 @@ in its staleness check.
 - **Lesson:** a stock the source no longer knows is reported once, with the reason when it is known, and asked; it is not
   kept silently in the universe.
 
-### M652 — IDX Redis pilot: the live candles join a stored history that is behind, so the missing sessions vanish from the chart (2026-12-11; found in the market test; fixed on the branch, not deployed, tested by its author only; numbered M644 in its branch commits, renumbered at the merge of `main` on 2026-12-11)
+### M652 — IDX Redis pilot: the live candles join a stored history that is behind, so the missing sessions vanish from the chart (2026-12-11; found in the market test; fixed on the branch in `9e4edac4`, not deployed, tested by its author only; numbered M644 in its branch commits, renumbered at the merge of `main` on 2026-12-11)
 
 - **Symptom:** market test of 2026-12-11 (the worker and Redis in the session's container, nothing deployed). The
   worker's daily check of session 2026-12-10 counted PPGL bars in Redis that storage lacks (15m 23, 1h 7, 4h 2). PPGL's
