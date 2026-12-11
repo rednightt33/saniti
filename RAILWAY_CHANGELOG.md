@@ -1,5 +1,25 @@
 # Railway changelog
 
+## 2026-12-11 — The beta on `6cae1343`: UD188 (Institutional vs Retail panel and window, Broker inventory and Foreign × Domestic map zoom, the first view on every chart, the contrast as Block Money, Broker P&L and Leaderboard: Depth vs size, big-day arrows, Chosen pill, picker without grey), ERRORS M640-M644, the standards CHART_INTERACTIONS.md and UI_TABLES_LAYOUT.md; only the beta's `edge-bff` deployed; the live site unchanged
+
+- **The user's words (2026-12-11):** "sync and deploy to beta" (the deploy confirmation, after the report of the UD188
+  build and its checks).
+- **Before:** `main` at `63dcda52`, the branch 19 commits ahead with nothing on `main` it lacked (no merge needed); no
+  deployment waiting or building; every changed file under `apps/edge-bff`, the records and the standards (no worker,
+  terminal-api, publisher or market-ai-orc path; screener-worker's watch paths untouched). CI of `6cae1343` on the branch:
+  20 of 20 check runs green. Look checks on the build before the push: the Terminal (look_check11) PASS on the public
+  build, the lab build only the two older phone ink checks (ERRORS M639, open); Broker P&L 113 steps, Leaderboard 39,
+  Sector zoom_hover 4 (seven charts each) PASS.
+- **Order:** `main` `63dcda52` → `6cae1343` (fast-forward, 01:01 UTC): **`edge-bff` (the beta) `1979aa5c`** SUCCESS 01:02
+  UTC (rollback `869fcc24`, `63dcda52`). Every other service of the push SKIPPED (screener-worker, market-ai-orc and the
+  rest); backtest-worker not uploaded (no Backtest change); edge-bff-live not deployed.
+- **Checks:** the beta `/version` `6cae1343`, `/ready`, `/terminal`, `/broker_pnl`, `/leaderboard`, `/sector`,
+  `/overview` and the five sub-apps 200; the served bundles carry the new code (Broker P&L "No trade or position in this
+  period", the Terminal's "The whole map again" and "Back to the chart’s candles"). The live site `/version` `37ef9a05`,
+  `/ready` 200.
+- **What the live site sees:** nothing; its pages stay on `37ef9a05`.
+- **Not changed:** no variable, no migration, no publisher run, no worker; no Postgres restart (nothing read in bulk).
+
 ## 2026-12-10 — The beta on `63dcda52`: UD185 (Institutional vs Retail panel, FL34 STD band, FL57 lab), UD186 (bars and reference lines on 28 Flow indicators) and the fixes of check round CHK1210 (M634-M639); backtest-worker uploaded; the live site unchanged
 
 - **The user's words (2026-12-10):** "Jalankan pengecekan dulu dengan 5 agents 5.5 sonnet high. Setiap temuan kamu

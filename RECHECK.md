@@ -58,11 +58,11 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Fitur: Backtest dan Screener intraday (EXEC-MULTI-TIMEFRAME) | `feature/multi-timeframe-plan-limit` | A plan's limit on the different timeframes one Screener screen or one Backtest combines (UD179 B, UD180 A: daily counts, one limit per product) | `5b25ab5d` | beta |
 | Fitur: Backtest dan Screener intraday (EXEC-MULTI-TIMEFRAME) | `feature/multi-timeframe-pages` | The Screener and Backtest pages offer only the timeframes the principal's worker accepts and choose them within the plan's cap (F4) | `2333be61`, `2eda9171`, `e8357c52` | beta |
 | Fitur: Backtest dan Screener intraday (EXEC-MULTI-TIMEFRAME) | `feature/multi-timeframe-verification` | The real-data checks of F5: daily golden tests (Backtest, Screener) and the intraday look-ahead check on real bars | `ff92b2f5` | beta |
-| Fitur: panel dan jendela Institutional vs Retail (UD188) | `feature/ud188-ir` | Institutional vs Retail small panel and window per the approved HTML (revision 10) | `559ab366` | branch |
-| Fitur: zoom Broker inventory dan peta Foreign x Domestic (UD188) | `feature/ud188-invfd` | Broker inventory and Foreign x Domestic map: zoom, stretch, refresh; the map window fills its height; point and row linked | `18e2c109`, `7770386c`, `21f8a09f` | branch |
-| Fitur: kontras garis referensi seperti Block Money (UD188) | `feature/ud188-contrast` | Reference-line contrast as Alpha Block Money on the 28 Flow indicators | `722554c5` | branch |
-| Fitur: tarik sumbu dari tampilan awal di semua chart (UD188) | `feature/ud188-zoom-all` | Every chart's axis stretches from its first view (the module's default view on every page) | `559ab366`, `21f8a09f` | branch |
-| Fitur: Broker P&L dan Leaderboard, pil Chosen dan catatan broker tanpa transaksi (UD188) | `feature/ud188-bp-lb` | Chosen pill "XA +1" with the full list on hover; the picker without grey; a chosen broker without a trade or position named on the toolbar | `c895321e` | branch |
+| Fitur: panel dan jendela Institutional vs Retail (UD188) | `feature/ud188-ir` | Institutional vs Retail small panel and window per the approved HTML (revision 10) | `559ab366` | beta |
+| Fitur: zoom Broker inventory dan peta Foreign x Domestic (UD188) | `feature/ud188-invfd` | Broker inventory and Foreign x Domestic map: zoom, stretch, refresh; the map window fills its height; point and row linked | `18e2c109`, `7770386c`, `21f8a09f` | beta |
+| Fitur: kontras garis referensi seperti Block Money (UD188) | `feature/ud188-contrast` | Reference-line contrast as Alpha Block Money on the 28 Flow indicators | `722554c5` | beta |
+| Fitur: tarik sumbu dari tampilan awal di semua chart (UD188) | `feature/ud188-zoom-all` | Every chart's axis stretches from its first view (the module's default view on every page) | `559ab366`, `21f8a09f` | beta |
+| Fitur: Broker P&L dan Leaderboard, pil Chosen dan catatan broker tanpa transaksi (UD188) | `feature/ud188-bp-lb` | Chosen pill "XA +1" with the full list on hover; the picker without grey; a chosen broker without a trade or position named on the toolbar | `c895321e` | beta |
 
 ## Menunggu uji ulang: 447 item
 
@@ -144,11 +144,11 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Cek CHK1210 A3: FL57 Group Activity Bubbles (lab) | EXEC-INST-RETAIL | 8 | 0 | 8 | 0 | 0 | 0 |
 | Cek CHK1210 A4: garis referensi 28 indikator Flow | EXEC-FLOW-REFLINE | 8 | 0 | 8 | 0 | 0 | 0 |
 | Cek CHK1210 A5: regresi lintas sistem | EXEC-INST-RETAIL | 6 | 0 | 6 | 0 | 0 | 0 |
-| Terminal: jendela Institutional vs Retail | EXEC-INST-RETAIL | 1 | 0 | 0 | 1 | 0 | 0 |
-| Broker P&L: panah hari besar | EXEC-UD188-PANELS | 1 | 0 | 0 | 1 | 0 | 0 |
-| Terminal: peta Foreign x Domestic dan inventory | EXEC-UD188-PANELS | 1 | 0 | 0 | 1 | 0 | 0 |
-| Broker P&L: Depth vs size | EXEC-UD188-PANELS | 1 | 0 | 0 | 1 | 0 | 0 |
-| Modul zoom bersama: semua halaman | EXEC-UD188-PANELS | 1 | 0 | 0 | 1 | 0 | 0 |
+| Terminal: jendela Institutional vs Retail | EXEC-INST-RETAIL | 1 | 0 | 1 | 0 | 0 | 0 |
+| Broker P&L: panah hari besar | EXEC-UD188-PANELS | 1 | 0 | 1 | 0 | 0 | 0 |
+| Terminal: peta Foreign x Domestic dan inventory | EXEC-UD188-PANELS | 1 | 0 | 1 | 0 | 0 | 0 |
+| Broker P&L: Depth vs size | EXEC-UD188-PANELS | 1 | 0 | 1 | 0 | 0 | 0 |
+| Modul zoom bersama: semua halaman | EXEC-UD188-PANELS | 1 | 0 | 1 | 0 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -966,31 +966,31 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M640` | Institutional vs Retail window: resized smaller, its tables are drawn outside the window | `559ab366` | branch | M640 | 0 |
+| `errors/M640` | Institutional vs Retail window: resized smaller, its tables are drawn outside the window | `559ab366` | beta | M640 | 0 |
 
 ### Broker P&L: panah hari besar (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M641` | Big-day arrows never showed for a broker clicked, nor for a group that nets out | `c895321e` | branch | M641 | 0 |
+| `errors/M641` | Big-day arrows never showed for a broker clicked, nor for a group that nets out | `c895321e` | beta | M641 | 0 |
 
 ### Terminal: peta Foreign x Domestic dan inventory (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M642` | UD188 build defects: map window lost Reset zoom on repaint and kept its first size on resize; refresh icon over a quadrant name; "now" on the points; inventory icon at first; unequal gaps | `7770386c`, `21f8a09f` | branch | M642 | 0 |
+| `errors/M642` | UD188 build defects: map window lost Reset zoom on repaint and kept its first size on resize; refresh icon over a quadrant name; "now" on the points; inventory icon at first; unequal gaps | `7770386c`, `21f8a09f` | beta | M642 | 0 |
 
 ### Broker P&L: Depth vs size (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M643` | The small Depth vs size card labelled its faint dots (asked for the window only) | `c895321e` | branch | M643 | 0 |
+| `errors/M643` | The small Depth vs size card labelled its faint dots (asked for the window only) | `c895321e` | beta | M643 | 0 |
 
 ### Modul zoom bersama: semua halaman (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M644` | The first view apart from the stretch limits was on the Terminal's panels only; other pages' axes could not widen from the first view; wider axes snapped back or kept fixed labels; an axis click could pick a dot | `21f8a09f` | branch | M644 | 0 |
+| `errors/M644` | The first view apart from the stretch limits was on the Terminal's panels only; other pages' axes could not widen from the first view; wider axes snapped back or kept fixed labels; an axis click could pick a dot | `21f8a09f` | beta | M644 | 0 |
 
 ## Hitungan per status
 

@@ -21012,7 +21012,7 @@
     "559ab366"
    ],
    "fix_note": ".fw-body scrolls; the side lists fit the chart's height and again after a resize (drawWin on resize)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "look_check11 UD188 block: the IR window at 1440 and 1152 px, before and after a resize by its grip: nothing of the body outside the window, the side lists end at the chart's foot, whole rows"
   },
   {
@@ -21037,7 +21037,7 @@
     "c895321e"
    ],
    "fix_note": "the arrows follow the lots pane's series (the rows clicked, else the group), M.bigRuns",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "broker_pnl vitest (lots.test.ts bigRuns, a cleared board), look check DS2 (?cleared=AAAA: 0 for the group, >0 for a broker clicked, 0 after Escape), fixture probe 0/0/18 before, 0/18/18 after"
   },
   {
@@ -21063,7 +21063,7 @@
     "21f8a09f"
    ],
    "fix_note": "repaint removes only the drawing; draw again on resize; resetAbove; label places clear of points; the automatic axis kept while following; the true median in equalGaps",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "look_check11 UD188 block on the public build (first state, zoom and refresh, the map window's Reset above the plot, before and after a resize, gaps and whole rows); probes fd_nominal.mjs, gap_dbg.mjs"
   },
   {
@@ -21088,7 +21088,7 @@
     "c895321e"
    ],
    "fix_note": "drawScatter option faint (the window only) and cross for the window's selection",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "look check DS1 (card: 0 faint labels; window: >0; a row picked: crosshair and chips at its dot; a dot pressed: its row in view)"
   },
   {
@@ -21113,7 +21113,7 @@
     "21f8a09f"
    ],
    "fix_note": "chart-zoom default view and limits for every chart (STRETCH, widen, atAxis), the axis-click guard; five charts tell the default exactly",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "Sector zoom_hover A10 (seven charts, light and dark), Broker P&L ZA1, Leaderboard ZA1, sector/tests/chart-zoom.test.ts; the Overview not checked in a browser (no fixture data here)"
   },
   {
@@ -21122,7 +21122,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-UD188-PANELS",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "status": "to_check",
    "errors": [],
    "recheck_action": "",
@@ -21145,7 +21145,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-UD188-PANELS",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "status": "to_check",
    "errors": [],
    "recheck_action": "",
@@ -21170,7 +21170,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-UD188-PANELS",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "status": "to_check",
    "errors": [],
    "recheck_action": "",
@@ -21193,7 +21193,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-UD188-PANELS",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "status": "to_check",
    "errors": [],
    "recheck_action": "",
@@ -21217,7 +21217,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-UD188-PANELS",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "status": "to_check",
    "errors": [],
    "recheck_action": "",
