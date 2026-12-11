@@ -8930,7 +8930,7 @@ in its staleness check.
   test runs before a push whenever a file SCREENER_ONBOARDING.md cites changed (`apps/screener-worker`, `node
   --experimental-strip-types --import ../backtest-worker/loader/register.mjs --test tests/onboarding_pointers.test.ts`).
 
-### M651 — Broker P&L, the Leaderboard and Sector Analysis take 1-2.7 s to show their figures, with or without many workspace tabs (2026-12-11; asked by the user; measured on the beta `7ac22bcd`; open: the options are the user's decision, register UD196)
+### M651 — Broker P&L, the Leaderboard and Sector Analysis take 1-2.7 s to show their figures, with or without many workspace tabs (2026-12-11; asked by the user; measured on the beta `7ac22bcd`; open: the options are the user's decision, register UD196; A and B fixed in `f7d8777b`, on the session branch only, tested by their author only; C open, register UD197)
 
 - **Symptom (the user, 2026-12-11):** "coba cek broker P&L dan leader board takes a while to load, dengan tab banyak dan
   tanpa tab banyak. apa alasannya?"
@@ -8971,7 +8971,26 @@ in its staleness check.
   every page that reads a file only after another file pays one more round trip; every PageFiles family pays the empty
   server cache after a deploy.
 - **Options (asked 2026-12-11, register UD196):** see the register.
-- **Status:** OPEN (measured; nothing changed).
+- **Fix (the user 2026-12-11: "ok bangun A B C"; `f7d8777b`, the session branch):**
+  - A (cause 2 and its kin): every page starts the read of each file whose name it can already tell. The Leaderboard
+    asks `leaderboard-day` with the Overview files (`leaderboard/src/data.ts` base()); Sector, the Market Overview and the
+    Radar start the newest dated file the index lists while meta is on its way, and use it when meta names the same
+    date, else read the named one (`shared/early-read.ts` `newestListed`, `earlyRead`; a guess not taken drops its
+    failure); the Watchlist reads the Radar file with the stocks file and reads it again only when the index changed.
+  - B (cause 1, two steps fewer): `GET /api/v1/auth/session` carries the answer of `GET /api/v1/preferences`
+    (`app/main.py` get_session, `Preferences.answer`; not while the authenticator is pending, as that route refuses);
+    the shell writes it into this browser without a second request (`shared/edge-session.ts` `load({answer})`, the GET
+    still asked by an older server's answer) and no longer waits for the model list (`static/edge-client.js` `ready`:
+    the chat page draws again once when the list arrives, `loadEdgeModels`).
+  - Tests: `leaderboard/tests/data.test.ts` (the day file asked while the Overview files are on their way),
+    `sector/tests/api.test.ts` and `sector/tests/early-read.test.ts`, `terminal/tests/data/edge_session_phase1.test.ts`
+    (a carried answer, no GET), `tests/test_c_p1s_preferences_plan.py` (the session's preferences equal the route's on
+    the paid plan and after it ends), `tests/test_auth_flows.py` (none while MFA is pending); the shell's browser tests
+    (`test_c2web_browser.py`, `test_auth_pages.py`, `test_c2_e2e_people.py`, 18 passed).
+  - C (cause 3) is not built: it needs an identity to ask terminal-api at start (register UD197).
+  - Cause 4 (pages past the four kept loaded) is unchanged (option D not chosen).
+- **Status:** A and B FIXED on the session branch (`f7d8777b`), not deployed, tested by their author only; to be measured
+  again on the beta after its deploy. C OPEN (UD197).
 - **Lesson:** a page's load time is the number of requests in series times the round trip; count them before adding a
   read, and start every read whose address is known.
 

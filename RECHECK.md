@@ -69,7 +69,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Fitur: Terminal Institutional vs Retail (EXEC-IR-TIDY) | `feature/ir-section-controls` | Institutional vs Retail section: Rolling days and Display on one line when they fit, the formula line removed | `d30449f1` | beta |
 | Fitur: Terminal Institutional vs Retail (EXEC-IR-TIDY) | `feature/ir-window-rev9` | Institutional vs Retail window rebuilt from the approved revision 9 mockup | `27b59a8b` | beta |
 
-## Menunggu uji ulang: 453 item
+## Menunggu uji ulang: 454 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -156,6 +156,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Modul zoom bersama: semua halaman | EXEC-UD188-PANELS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Fitur: tab workspace EDGE (EXEC-WORKSPACE-TABS) | EXEC-WORKSPACE-TABS | 4 | 0 | 4 | 0 | 0 | 0 |
 | Terminal: panel kanan (crosshair) | EXEC-UD188-PANELS | 2 | 0 | 2 | 0 | 0 | 0 |
+| EDGE: waktu muat halaman (shell dan halaman berbingkai) | EXEC-MU-ACCOUNTS | 1 | 0 | 0 | 1 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -1015,11 +1016,17 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M649` | Institutional vs Retail panel: a hover on the main chart drew nothing on it; the right panels followed only a hover on the main chart itself | `0035ad58` | beta | M649 | 0 |
 | `errors/M650` | Broker inventory: after the whole broker history arrived, a hover put the main chart crosshair on another day | `0035ad58` | beta | M650 | 0 |
 
+### EDGE: waktu muat halaman (shell dan halaman berbingkai) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M651` | Broker P&L, the Leaderboard and Sector Analysis take 1-2.7 s to show their figures | `f7d8777b` | branch | M651 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 453 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 454 |
 | `fixed` | diuji ulang agen lain: beres | 196 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 8 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -1029,7 +1036,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 5 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 43 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 4 |
-| **Total** | | **819** |
+| **Total** | | **820** |
 
 Dari 105 baris `open`, 40 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

@@ -21501,6 +21501,31 @@
    "fix_note": "broker.ts IG.day(k) from the drawing's own answer; the hover reads g.day",
    "author_test": "By its author only: look_check11 \"C8 crosshair across the panels\" (a hover on Broker inventory and Institutional vs Retail show the same day as the panel itself)",
    "evidence": "ERRORS_AND_SOLUTIONS.md M650"
+  },
+  {
+   "execution": "EXEC-MU-ACCOUNTS",
+   "area": "EDGE: waktu muat halaman (shell dan halaman berbingkai)",
+   "run": "",
+   "fix_commits": [
+    "f7d8777b"
+   ],
+   "runs_on": "branch",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "",
+   "from": "fix",
+   "key": "errors/M651",
+   "finding_id": "M651",
+   "errors": [
+    "M651"
+   ],
+   "title": "Broker P&L, the Leaderboard and Sector Analysis take 1-2.7 s to show their figures",
+   "finding": "ERRORS M651 symptom (the user 2026-12-11): \"coba cek broker P&L dan leader board takes a while to load, dengan tab banyak dan tanpa tab banyak\"; measured on the beta 1.0-1.3 s warm, 2.4-2.7 s with an empty server cache: about eight requests in series (shell, session, preferences and models, frame, script, index, files), and pages that read a file only after another (Leaderboard day file after the Overview files; Sector, Overview, Radar day file after meta; Watchlist Radar file after the stocks file).",
+   "fix_note": "A: shared/early-read.ts and the pages start every file they can name at once; B: the session answer carries the preferences, the shell does not wait for the model list",
+   "author_test": "By its author only: vitest leaderboard, sector, overview, radar, watchlist, edge_session_phase1; pytest test_c_p1s_preferences_plan, test_auth_flows, the shell browser tests (18 passed)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M651"
   }
  ]
 }
