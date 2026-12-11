@@ -21606,6 +21606,29 @@
    "author_test": "test_idx_redis_worker.py test_a_new_bar_sent_as_a_one_bar_snapshot_links_to_the_bar_before_it (60 pass); the local market-test worker restarted on the fix at 14:57 WIB: its 5m bars of 14:45 (458) and 14:50 WIB (359) all carry a link (before: 14:40 WIB 171 with, 306 without)",
    "recheck_action": "Replay the check read-only over the universe against TradingView: every stock whose stored history differs from TradingView by one ratio before an action is named, with the right ratio and last old date, and a stock that equals TradingView is not; look for another loader that checks only its recent window (intraday, future macro or cross-asset loaders); the publisher and the monitor accept a report with and without breaks; CI green on the branch.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M653"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-IDX-REDIS-PILOT",
+   "runs_on": "branch",
+   "key": "feature/terminal-live-glide",
+   "status": "to_check",
+   "from": "feature",
+   "area": "Fitur: harga live IDX (EXEC-IDX-REDIS-PILOT)",
+   "errors": [],
+   "recheck_action": "",
+   "finding_id": "TERMINAL-LIVE-GLIDE",
+   "title": "Terminal: the newest live candle glides to its new values in 250 ms (UD210, CHART_INTERACTIONS.md C14)",
+   "finding": "Check the movement of the Terminal's live candle (the user 2026-12-11: 'Opsi 2 ya'): on a live change the newest candle, its volume bar and the main line reach the new values in 250 ms, slowing at the end, with no jump, no bounce past the value and no flash; every drawn value on the way lies between the old and the new one and a wick never ends inside its body; the axis label, the legend, the indicators and Statistics show the real price at once, on every frame (also when the gliding value passes a round price); a change that arrives during a glide continues from where the drawing is; a new candle grows from its open after the in-place rebuild; an earlier candle, a hidden tab, prefers-reduced-motion and Return mode with one candle are drawn at once; a frame of the glide takes at most 8 ms and the budgets of PAGE_PERFORMANCE.md still hold (in place <= 100 ms, rebuild <= 250 ms); leaving the page or changing the ticker or timeframe mid-glide leaves no frame running and no wrong value on the next chart; D, W, M and the intraday timeframes, light and dark.",
+   "fix_commits": [
+    "9b751e96066d16063907550e305c4a7b6ffc3115"
+   ],
+   "fix_note": "apps/edge-bff/terminal/src/data/liveMotion.ts (new), src/app/liveBar.ts (setCandle, paint, step, the growing candle), src/app/chart.ts (the axis formatter reads ctx.liveReal), src/app/context.ts",
+   "author_test": "tests/data/live_motion.test.ts (5); Terminal suite 1,345 pass; tsc clean; verification/terminal_api/terminal_look/live_check.mjs on real BBRI/IHSG rows (scratchpad, not in Git) PASS: daily glide 16 frames, 250 ms, slowest frame 0.8-1.9 ms, 0 values outside, axis label real; reduced motion 0 glides; 15M new candle grows from its open; look_check11.mjs PASS",
+   "evidence": "EXEC.md EXEC-IDX-REDIS-PILOT 1.5 (UD210); CHART_INTERACTIONS.md C14"
   }
  ]
 }
