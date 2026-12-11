@@ -8930,6 +8930,65 @@ in its staleness check.
   test runs before a push whenever a file SCREENER_ONBOARDING.md cites changed (`apps/screener-worker`, `node
   --experimental-strip-types --import ../backtest-worker/loader/register.mjs --test tests/onboarding_pointers.test.ts`).
 
+### M653 — Intraday loader: a split, bonus or rights adjustment that TradingView makes a session late is written over the last few sessions only, so the intraday history keeps two scales without a warning (PSSI, BMAS; 2026-12-11, found in the IDX Redis market test; OPEN)
+
+- **Symptom:** a read-only comparison on 2026-12-11 (stored closes against TradingView now, the price cron's own client,
+  run from the session's scratchpad; real data is not kept in Git):
+  - PSSI (bonus 30:1, ex-date 2026-11-06): 2,134 of 2,159 stored daily rows differ, all of them before the ex-date, by
+    one ratio, 1.03333. In the intraday table the 15m bars are on the old scale up to 2026-10-29 14:15 WIB and on the
+    new scale after it. The 1h break is at 2026-11-02, the 4h break at 11-03 and the 5m break at 10-21.
+  - BMAS (rights, ex-date 2026-11-24): 1,969 of 1,982 daily rows differ by 1.02561. The intraday breaks are at
+    2026-11-13 10:30 (15m), 11-18 (1h), 11-19 (4h) and 10-27 (5m).
+  - Inside each daily history one day differs by the ratio squared (BMAS 2026-11-18, PSSI 2026-11-02); not traced.
+  - Neither stock was ever named by idx-intraday-cron's "skala berubah" notice, unlike PPGL (M652). VKTR and FORU (rights
+    of 2026-09-22 and 10-07, pulled again on 2026-10-31) and MGLV (rights 2026-11-05, which TradingView did not adjust)
+    equal TradingView on every daily and intraday bar compared.
+- **Root cause:** the scale check of `apps/idx-price-cron/intraday_update.py` (`scale_check`, lines 82-92) holds a series
+  only when every bar it compares differs by one ratio. It compares only the bars of the window it asks for (the
+  sessions since the newest stored bar plus `DAILY_OVERLAP_SESSIONS` 3, times `BARS_PER_SESSION`, lines 37-41 and
+  75-79). Verified:
+  - the first new-scale bar of BMAS 15m (2026-11-13 10:45 WIB) was written by the run of 2026-11-25, the day after the
+    ex-date;
+  - PSSI's (2026-10-29 14:30 WIB) was written by the run of 2026-11-09, the first session after its ex-date.
+  Inferred from those write times, not yet read in the run's log: on the ex-date run TradingView had not adjusted its
+  history yet, so the ex-date session was written as it traded. On the next run the window held old-scale bars (ratio
+  1.026) and the ex-date bars (ratio 1). That verdict is `REVISED`, and the window's bars were written over the stored
+  ones on the new scale. The break therefore moved to the start of the window, a different bar per timeframe, and no
+  notice was sent. PPGL was suspended, so its window held old-scale bars only and it was held, as designed.
+  The daily price table has no such check at all (ERRORS D22, OPEN class): its rows before the ex-date stay on the old
+  scale.
+  **Class:** an incremental loader that detects a retroactive revision of its source only within the recent window it
+  reads again. Any revision whose window also holds unrevised bars escapes. A revision that lands after the window has
+  moved past it is never seen. The same holds for the daily price cron (no check), for the next split (PRDA 1:5,
+  ex-date 2026-12-18: a fake step of about −80% inside the intraday history), and for any later source that revises
+  its past (macro series, index rebasing, foreign stocks' splits).
+- **Solution:** none yet. The proposal is in the report of 2026-12-11 (EXEC.md register UD200). Repairing the three
+  stocks follows `UPDATE_TABLE.md` part C, which now has its intraday steps; running it waits for the user's go
+  (UD201, the user: "Jangan jalankan dulu").
+- **Status:** OPEN.
+- **Lesson:** a check for a retroactive revision compares bars the revision would change and the loader would not
+  rewrite (older than its window), not only the window it writes.
+
+### M654 — The universe holds a delisted stock, and TradingView refuses two listed ones (EDGE, PANS, TOTO; 2026-12-11, found in the IDX Redis market test; OPEN)
+
+- **Symptom:** the market test's worker logged `symbol_error` for EDGE, PANS and TOTO on every timeframe from its first
+  minute (2026-12-11 08:51 WIB).
+  - Probed again at 09:24 WIB in three ways: the anonymous socket answered "invalid symbol", the TradingView quote
+    "Quote data not found", and the symbol search lists no IDX code for them. BBCA and BBRI resolved in the same probe.
+  - `IDX_Stock_Universe` still lists all three as stocks.
+  - EDGE's stored prices stop on 2026-02-09.
+  - PANS and TOTO have daily and intraday rows through 2026-12-10.
+- **Root cause:** EDGE was verified from the press: the exchange removed Indointernet (EDGE) from its listing from
+  2026-12-01, after a voluntary tender offer to go private (Bisnis.com, 2026-11-30), and nothing removes a delisted
+  stock from the universe. PANS and TOTO are not known: no delisting news was found, and the exchange's list of 18
+  delistings of 2026-11-10 does not name them. **Class:** a universe kept by hand while the exchange and the data source
+  change their lists; each loader and the worker read it as it is.
+- **Solution:** none yet. The question is in the EXEC.md register (UD202). Tonight's price runs (17:00 and 17:30 WIB)
+  show whether PANS and TOTO fail there too.
+- **Status:** OPEN.
+- **Lesson:** a stock the source no longer knows is reported once, with the reason when it is known, and asked; it is not
+  kept silently in the universe.
+
 ### M652 — IDX Redis pilot: the live candles join a stored history that is behind, so the missing sessions vanish from the chart (2026-12-11; found in the market test; not fixed, nothing deployed; numbered M644 in its branch commits, renumbered at the merge of `main` on 2026-12-11)
 
 - **Symptom:** market test of 2026-12-11 (the worker and Redis in the session's container, nothing deployed). The
