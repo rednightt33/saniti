@@ -81,7 +81,12 @@ through all of them. Each pane has its own value axis and chips; the X chip sits
 main chart's dates while it is not zoomed, and follows when the main chart moves. Zoomed or stretched, it keeps its own
 view with a one-line note, until the refresh icon (or a double-click on its axes) gives it back. A panel's chart ends at
 its data's last date and says so ("Broker data to 09 Nov 2026 · the chart shows prices to 23 Nov 2026"). The first
-drawing is the following state: no refresh icon, no zoom note.
+drawing is the following state: no refresh icon, no zoom note. It follows the crosshair too (the user 2026-12-11: "hover
+state ke main chart, tidak ada X dan Y axis dan horizonal di inventory vs institutional. Harusnya seperti broker
+inventory"): wherever the crosshair is led from (the main chart, another chart synced with it, another panel), the panel
+draws the dashed vertical line and the date chip of that day; the panel under the pointer adds the horizontal line and its
+value chip and moves the main chart's crosshair. Panels listen to one channel that every source announces on (the
+Terminal: `ctx.onCross`, `flow.ts`), never to one chart's own event: a crosshair set from code fires none.
 
 **C9. Axes.** A value axis is drawn as a line with tick labels and light grid lines at nice steps (1, 2, 2.5, 5 × 10ⁿ);
 at the default view a chart keeps its own step and labels, zoomed or stretched it takes the window's (`winTicks`;
@@ -157,9 +162,9 @@ chips). "—" = the chart has no such interaction.
 | Page · chart | Zoom, pan, stretch, reset (C2-C5) | Hover chips (C1) | Selection marked and linked (C6) | Panes (C7) |
 |---|---|---|---|---|
 | Terminal · main price chart, Flow Timeline, asset Flow Timelines | LW; no reset control (the timeframe pressed again) | LW labels | — | separate charts with a synced crosshair; the Flow header breaks the line |
-| Terminal · Institutional vs Retail panel | module, `home` (follows the main chart), ↻ | yes, tooltip | — | — |
+| Terminal · Institutional vs Retail panel | module, `home` (follows the main chart), ↻ | yes, tooltip; follows the crosshair (C8) | — | — |
 | Terminal · Institutional vs Retail window | module, `home` (the period), per pane; C14 B: a drag picks a range, Shift + drag, a sideways scroll and the scrollbar move; Reset in the readout line | yes, no tooltip (the pane titles and the readout line read the day); X chip on the bottom pane | clicked day: band + dotted line through the three panes; picked range: blue band; the tables follow both; a broker row does not mark the chart | yes, three |
-| Terminal · Broker inventory panel | module, `home`, ↻ | yes | — | — |
+| Terminal · Broker inventory panel | module, `home`, ↻ | yes; follows the crosshair (C8) | — | — |
 | Terminal · Broker inventory window | — | line only, no chips | — | — |
 | Terminal · Foreign × Domestic map panel | module, `home`, ↻ above the map | yes, no tooltip (R7) | — | — |
 | Terminal · Foreign × Domestic window | module, `home`, Reset above the map | yes | point ↔ row both ways | — |

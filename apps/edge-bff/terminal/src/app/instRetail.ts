@@ -149,7 +149,7 @@ export function initInstRetail(ctx: Ctx) {
       min:{ x:10 }, reset:'', home:() => ({ ...S.z!, y0:S.autoNow ? S.autoNow[0] : S.z!.y0, y1:S.autoNow ? S.autoNow[1] : S.z!.y1 }),
       atDefault:atDef, toDefault:() => { S.follow = true; S.yAuto = true; S.lastY = null; S.z = { ...viewWin(), y0:0, y1:1 }; paintSec(); zoomSync(host) },
       commit:() => { S.follow = atDef() },
-      paint:() => { paintSec(); if (S.hv) hoverSec(S.hv[0], S.hv[1]) }, hover:(mx, my) => { hoverSec(mx, my) }, leave:() => { S.hv = null; S.geo?.ax.hide(); ctx.hideStTip() } });
+      paint:() => { paintSec(); if (S.hv) hoverSec(S.hv[0], S.hv[1]) }, hover:(mx, my) => { hoverSec(mx, my) }, leave:() => { S.hv = null; ctx.crosshairAt(null); S.geo?.ax.hide(); ctx.hideStTip() } });
     const rb = host.querySelector(':scope > .zrs') as HTMLButtonElement | null;
     if (rb && !rb.classList.contains('rp-refresh')) { rb.innerHTML = REFRESH; rb.classList.add('rp-refresh'); rb.title = 'Back to the chart’s candles'; rb.setAttribute('aria-label', rb.title) }
     zoomSync(host);
@@ -195,10 +195,22 @@ export function initInstRetail(ctx: Ctx) {
     subt.textContent = std ? `Band: mean ± 1 SD of the ${SD_LEN} ${UNITS} before each candle; solid bars are outside it` : '';
     (subt.parentElement as HTMLElement).hidden = !std;
   }
+  /* the crosshair on session i (null hides it), as Broker inventory draws it (the user 2026-12-11: "hover state ke main
+     chart ... Harusnya seperti broker inventory"): the vertical line and the date chip; the horizontal line and its value chip
+     only where the pointer is on this panel (my) */
+  function showSec(i: number | null, my?: number) {
+    const g = S.geo; if (!g) return;
+    if (i === null || i < g.k0 || i > g.k1) { g.ax.hide(); return }
+    const z = g.z, P = g.P, cx = g.X(i), lines: [number, number, number, number][] = [[cx, P.T, cx, P.B]], chips: Chip[] = [{ ax:'x', x:cx, y:g.H - 5, a:'middle', t:endDay(i) }];
+    if (my !== undefined) { lines.push([P.L, my, P.R, my]); chips.unshift({ ax:'yl', x:P.L - 5, y:my + 3.5, a:'end', t:pctT(z.y0 + (1 - (my - P.T) / (P.B - P.T)) * (z.y1 - z.y0), 1) }) }
+    g.ax.show({ lines, chips });
+  }
   function hoverSec(mx: number, my: number) {
     const g = S.geo; if (!g) return; S.hv = [mx, my];
     const z = g.z, P = g.P, i = Math.max(g.k0, Math.min(g.k1, Math.round(z.x0 + (mx - P.L) / (P.R - P.L) * (z.x1 - z.x0)))), v = g.o.value[i], cx = g.X(i);
-    g.ax.show({ lines:[[cx, P.T, cx, P.B], [P.L, my, P.R, my]], chips:[{ ax:'yl', x:P.L - 5, y:my + 3.5, a:'end', t:pctT(z.y0 + (1 - (my - P.T) / (P.B - P.T)) * (z.y1 - z.y0), 1) }, { ax:'x', x:cx, y:g.H - 5, a:'middle', t:endDay(i) }] });
+    /* the main chart (and the panels that follow it) moves to the same candle, then this panel draws its own crosshair */
+    ctx.crosshairAt(i);
+    showSec(i, my);
     const band = g.std && g.o.upper[i] !== null ? `<br>Band ${pctText(g.o.lower[i] as number)} to ${pctText(g.o.upper[i] as number)}${g.o.band[i] !== null && (g.o.band[i] as number) < 2 ? ' · <b>outside</b>' : ''}` : '';
     const r = (body!.querySelector('.ir-plot > svg') as SVGSVGElement).getBoundingClientRect();
     ctx.showStTip(r.left + cx, r.top + my, `<b>${endDay(i)}</b><br>FL34 ${st.w}${U} ${v === null ? '—' : sgn(v, pctText(v))}${band}`);
@@ -516,6 +528,9 @@ export function initInstRetail(ctx: Ctx) {
   const follow = viewFollower(() => { if (life !== lifeId()) return; drawSection(); if (win && ws.p === 'view') drawWin(win) }, { quiet:150 });
   followPointer(follow);
   ctx.chart.timeScale().subscribeVisibleLogicalRangeChange(() => follow.moved());
+  /* the crosshair's session, whoever leads it (the chart, the Flow chart, Broker inventory, an asset pane): this panel's line
+     and date chip on the same candle, as Broker inventory does; not while the pointer is on this panel (its own hover leads) */
+  ctx.onCross(i => { if (life === lifeId() && !S.hv) showSec(i) });
   ctx.brokerShared?.listen(() => { if (life === lifeId()) drawAll() });
   drawSection();
   if (store.get('ml.ir.win.open') === '1') openWindow();

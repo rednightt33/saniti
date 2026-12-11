@@ -230,7 +230,10 @@ export function initBroker(ctx: Ctx) {
   /* EXEC-TERMINAL-PANELS-2 C: Broker inventory follows the chart (its visible range and its crosshair), live */
   let invFollow: (() => void) | null = null, invOnCross: ((t: string | null) => void) | null = null, invTimer: any = 0;
   /* the live chart's own window (EXEC-UD188-PANELS): followed view, zoom, Y stretch */
-  let IG: { P: { L: number; R: number; T: number; B: number }; f: number; n: number; z: DWin; show: (i: number | null, my?: number) => void } | null = null;
+  /* day: the session date of a broker index, from the drawing's own broker answer. The gestures are bound once per chart and
+     the panel is drawn again when the whole history comes after the recent years (EXEC-BROKER-FULL), so they read the dates
+     here, never from the first answer they were bound with (it put the main chart's crosshair on the wrong day) */
+  let IG: { P: { L: number; R: number; T: number; B: number }; f: number; n: number; z: DWin; show: (i: number | null, my?: number) => void; day: (k: number) => string } | null = null;
   /* `base`: the dates the panel shows while it follows (the chart's view, or the panel's whole range before the chart has
      told it its view): the default the refresh icon gives back and the one atView compares with (UD188: compared with the
      chart's view alone, the first drawing, made before the chart's view came, counted as zoomed and showed the icon) */
@@ -240,7 +243,7 @@ export function initBroker(ctx: Ctx) {
        moving for a moment, not on every frame of a drag (each redraw sums every broker day of the view) */
     ctx.chart.timeScale().subscribeVisibleLogicalRangeChange(() => { clearTimeout(invTimer); invTimer = setTimeout(() => invFollow?.(), 120); if(ready) invAuto.moved() });
     followPointer(invAuto);                                         // EXEC-INV-AUTO: chosen again once the view has settled
-    ctx.chart.subscribeCrosshairMove((p: any) => invOnCross?.(p && p.time != null && p.point && p.point.x >= 0 ? keyOf(p.time) : null));
+    ctx.onCross(i => invOnCross?.(i === null ? null : String(ctx.dates[i])));
   }
   const RIGHT_MIN = 260, RIGHT_MAX = 520;
   let rightW = parseInt(store.get('ml.broker.w'),10) || 0;
@@ -705,11 +708,11 @@ export function initBroker(ctx: Ctx) {
       if(my !== undefined){ lines.push([L, my, R, my]); chipsAx.push({ ax:'yl', x:L - 5, y:my + 3.5, a:'end', t:tickCompact(z.y0 + (1 - (my - T) / (B - T)) * (z.y1 - z.y0)) }) }
       ax.show({ lines, chips:chipsAx }); $('invLegend').innerHTML = chips(i) + autoBtn(); wireChips();
     };
-    // the main chart's crosshair (also when it follows the Flow chart or this panel)
+    // the crosshair's session, whoever leads it (the chart, the Flow chart, this panel, Institutional vs Retail, an asset pane)
     invOnCross = d => { const k = d ? bkDates.indexOf(d.slice(0, 10)) : -1; show(k >= f && k <= t ? k - f : null) };
     /* the drawing the gestures read: kept in IG, so the gestures are bound once per chart and a redraw during a drag never
        drops it (a binding made again would start without the drag) */
-    IG = { P, f, n, z, show };
+    IG = { P, f, n, z, show, day:k => bkDates[k] };
     if(!(host as any).__invBound){ (host as any).__invBound = true;
       const atView = () => !!IZ.base && !!IZ.z && Math.abs(IZ.z.x0 - IZ.base.x0) < 1e-6 && Math.abs(IZ.z.x1 - IZ.base.x1) < 1e-6 && IZ.yAuto;
       dateZoom(host, { view:() => IZ.z && IZ.F ? { z:IZ.z, F:IZ.F } : null, svg:() => host.querySelector(':scope > svg'), plot:() => IG ? IG.P : { L:0, R:0, T:0, B:0 }, min:{ x:4 }, reset:'',
@@ -718,7 +721,7 @@ export function initBroker(ctx: Ctx) {
         commit:() => { IZ.follow = atView() },
         /* a stretched axis is no longer the automatic one: known before deciding whether the panel still follows the chart */
         paint:() => { if(IZ.z && IZ.lastY && (IZ.z.y0 !== IZ.lastY[0] || IZ.z.y1 !== IZ.lastY[1])) IZ.yAuto = false; IZ.follow = atView(); renderInvLive() },
-        hover:(mx, my) => { const g = IG; if(!g) return; const zz = g.z, i = Math.max(0, Math.min(g.n - 1, Math.round(zz.x0 + (mx - g.P.L) / (g.P.R - g.P.L) * (zz.x1 - zz.x0)) - g.f)), d = bkDates[g.f + i], ci = ctx.idxByTime.get(ctx.M.barOf ? ctx.M.barOf(d) ?? d : d);
+        hover:(mx, my) => { const g = IG; if(!g) return; const zz = g.z, i = Math.max(0, Math.min(g.n - 1, Math.round(zz.x0 + (mx - g.P.L) / (g.P.R - g.P.L) * (zz.x1 - zz.x0)) - g.f)), d = g.day(g.f + i), ci = ctx.idxByTime.get(ctx.M.barOf ? ctx.M.barOf(d) ?? d : d);
           /* EXEC-TERMINAL-LAG: a crosshair put on the chart from code fires no crosshair event, so this panel draws its own line */
           if(ci !== undefined) ctx.crosshairAt(ci);
           g.show(i, my) },

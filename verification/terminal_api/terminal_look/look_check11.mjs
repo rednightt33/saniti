@@ -909,6 +909,26 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
     note:document.querySelector('#irBody .ir-note')?.textContent || '', znote:document.querySelector('#invBody .inv-znote')?.textContent || '' }));
   check(`UD188 first state (${nm}): no refresh icon on Institutional vs Retail, Broker inventory or the map; the broker-date note; no zoom note`,
     U.first.ir && U.first.inv && U.first.fd && /^Broker data to /.test(U.first.note) && !U.first.znote, U.first);
+  /* CHART_INTERACTIONS.md C8 (the user 2026-12-11: "hover state ke main chart, tidak ada X dan Y axis ... di inventory vs
+     institutional. Harusnya seperti broker inventory"): wherever the crosshair is led from (the chart, the Flow chart,
+     Institutional vs Retail, Broker inventory), both panels draw the line and the date chip of the same day; the panel under
+     the pointer adds the horizontal line and its value chip; nothing stays drawn once the pointer leaves */
+  {
+    const xs = () => p.evaluate(() => Object.fromEntries([['ir', '#irBody .ir-plot > svg'], ['inv', '#invBody .inv-plot > svg']].map(([k, sel]) => { const s = document.querySelector(sel);
+      return [k, s ? { lines:s.querySelectorAll('g.axh line').length, chips:[...s.querySelectorAll('g.axh text.axc')].map(t => t.textContent) } : null] })));
+    const X = {};
+    for (const [k, sel] of [['main', '#chart'], ['flow', '#flowChart'], ['ir', '#irBody .ir-plot > svg'], ['inv', '#invBody .inv-plot > svg']]) {
+      await p.mouse.move(2, 2); await p.evaluate(s => document.querySelector(s).scrollIntoView({ block:'center' }), sel); await p.waitForTimeout(200);
+      const bb = await p.locator(sel).first().boundingBox(); await p.mouse.move(bb.x + bb.width * .6, bb.y + bb.height * .4); await p.waitForTimeout(250);
+      X[k] = await xs();
+    }
+    await p.mouse.move(2, 2); await p.waitForTimeout(250); X.away = await xs();
+    const day = c => c.chips.find(t => /^\d\d \w{3} \d{4}$/.test(t)), follows = (o, own) => o.ir && o.inv && ['ir', 'inv'].every(q => o[q].lines === (q === own ? 2 : 1) && o[q].chips.length === (q === own ? 2 : 1)) && !!day(o.ir) && day(o.ir) === day(o.inv);
+    U.cross = X;
+    check(`C8 crosshair across the panels (${nm}): a hover on the chart, the Flow chart, Institutional vs Retail or Broker inventory draws the same day's line and date chip in both panels (the hovered one adds its horizontal line and value chip); none after leaving`,
+      follows(X.main) && follows(X.flow) && follows(X.ir, 'ir') && follows(X.inv, 'inv') && X.away.ir.lines === 0 && X.away.inv.lines === 0, X);
+    await p.evaluate(() => scrollTo(0, 0));
+  }
   for (const [k, host] of [['ir', '#irBody .ir-plot'], ['inv', '#invBody .inv-plot'], ['fd', '#fdBody .fdm-zoom']]) {
     await p.locator(host + ' > svg').first().scrollIntoViewIfNeeded(); await p.waitForTimeout(150);
     const t = await yDrag(p, host);

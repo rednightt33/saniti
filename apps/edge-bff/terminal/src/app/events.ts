@@ -106,7 +106,7 @@ export function initEvents(ctx: Ctx) {
      boleh dikasih efek untuk buletannya"), live: the marker of the session under the crosshair grows and gets a ring */
   let marks: { el: HTMLElement; times: Set<string> }[] = [], hotTime: string | null = null;
   function hot(t: string | null) { hotTime = t; marks.forEach(m => m.el.classList.toggle('hot', !!t && m.times.has(t))) }
-  if(railed) chart.subscribeCrosshairMove((p: any) => { const t = p && p.time != null ? keyOf(p.time) : null; if(t !== hotTime) hot(t) });
+  if(railed) ctx.onCross(i => { const t = i === null ? null : keyOf(ctx.dates[i]); if(t !== hotTime) hot(t) });
   let raf = 0;
   function schedule() { if(!raf) raf = requestAnimationFrame(layout) }
   chart.timeScale().subscribeVisibleLogicalRangeChange(schedule);

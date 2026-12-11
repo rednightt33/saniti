@@ -360,13 +360,16 @@ export function initFlow(ctx: Ctx) {
   /* EXEC-CROSSHAIR-FLING (ERRORS M604): the chart under the pointer leads; a following chart's event for the crosshair
      put there from code (fired again after each of its scrolls) is not sent back (crosshairLead.ts) */
   const chartLeads = ctx.chartLeads = pointerLead($('chart')), flowLeads = ctx.flowLeads = pointerLead($('flowChart'));
+  const crossFns = new Set<(i: number | null) => void>();
+  const announce = (i: number | null | undefined) => { const k = i === undefined || i === null || i < 0 || i >= N ? null : i; crossFns.forEach(f => f(k)) };
+  ctx.onCross = fn => { crossFns.add(fn) };
   chart.subscribeCrosshairMove(p => {
     if(xhLock || followerEcho(p, chartLeads)) return;
     xhLock = true;
     try{
       const k = keyOf(p.time), i = k ? idxByTime.get(k) : undefined;
-      if(i === undefined || !p.point || p.point.x < 0){ flowChart.clearCrosshairPosition(); showTip(N-1) }
-      else { flowChart.setCrosshairPosition(flowNet[i], p.time as any, flowBars); showTip(i) }
+      if(i === undefined || !p.point || p.point.x < 0){ flowChart.clearCrosshairPosition(); showTip(N-1); announce(null) }
+      else { flowChart.setCrosshairPosition(flowNet[i], p.time as any, flowBars); showTip(i); announce(i) }
     } finally { xhLock = false }
   });
   /* EXEC-TERMINAL-PANELS-2 C3 (user 2026-10-27: "kalau kita hover di broker inventory, crosshair di main chart kalau bisa
@@ -376,6 +379,7 @@ export function initFlow(ctx: Ctx) {
     try{
       if(i === null || i < 0 || i >= N){ chart.clearCrosshairPosition(); flowChart.clearCrosshairPosition(); showTip(N-1) }
       else { const [s,v] = mainRef(i); chart.setCrosshairPosition(v, dates[i] as any, s); flowChart.setCrosshairPosition(flowNet[i], dates[i] as any, flowBars); showTip(i) }
+      announce(i);
     } finally { xhLock = false }
   };
   flowChart.subscribeCrosshairMove(p => {
@@ -383,8 +387,8 @@ export function initFlow(ctx: Ctx) {
     xhLock = true;
     try{
       const k = keyOf(p.time), i = k ? idxByTime.get(k) : undefined;
-      if(i === undefined || !p.point || p.point.x < 0){ chart.clearCrosshairPosition(); showTip(N-1) }
-      else { const [s,v] = mainRef(i); chart.setCrosshairPosition(v, p.time as any, s); showTip(i) }
+      if(i === undefined || !p.point || p.point.x < 0){ chart.clearCrosshairPosition(); showTip(N-1); announce(null) }
+      else { const [s,v] = mainRef(i); chart.setCrosshairPosition(v, p.time as any, s); showTip(i); announce(i) }
     } finally { xhLock = false }
   });
 
