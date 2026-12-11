@@ -21620,7 +21620,7 @@
     "933c7edd"
    ],
    "fix_note": "shared/workspace-tabs.ts: KEPT_LOADED = MAX_TABS (every open tab keeps its page; UD202 option A); static/edge-workspace.js rebuilt",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: screener/tests/page/workspace-tabs.test.ts decision 4 (UD202), 24 passed; tests/test_workspace_tabs_browser.py (5 frames kept, the tab used longest ago not loaded again), 2 passed; both fail with KEPT_LOADED set back to 4; idle cost measured on the beta (7 hidden pages, 0 requests in 180 s)",
    "status": "waiting",
    "open_row": "",

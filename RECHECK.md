@@ -161,7 +161,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | CI: tes halaman dan penunjuk baris | EXEC-MU-ACCOUNTS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Muat halaman: file shell, petunjuk baca, logo, Corporate Actions, katalog | EXEC-MU-ACCOUNTS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Kotak pesan: teks yang diketik sebelum server menerima pertanyaan | EXEC-MU-ACCOUNTS | 1 | 0 | 1 | 0 | 0 | 0 |
-| Tab workspace: tab yang sudah dibuka tidak dimuat ulang saat diklik di strip | EXEC-WORKSPACE-TABS | 1 | 0 | 0 | 1 | 0 | 0 |
+| Tab workspace: tab yang sudah dibuka tidak dimuat ulang saat diklik di strip | EXEC-WORKSPACE-TABS | 1 | 0 | 1 | 0 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -1049,7 +1049,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M655` | A workspace tab opened earlier loaded its page again when clicked in the strip, once more than four tabs were open | `933c7edd` | branch | M655 | 0 |
+| `errors/M655` | A workspace tab opened earlier loaded its page again when clicked in the strip, once more than four tabs were open | `933c7edd` | beta | M655 | 0 |
 
 ## Hitungan per status
 

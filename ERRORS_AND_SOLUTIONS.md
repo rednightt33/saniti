@@ -8930,7 +8930,7 @@ in its staleness check.
   test runs before a push whenever a file SCREENER_ONBOARDING.md cites changed (`apps/screener-worker`, `node
   --experimental-strip-types --import ../backtest-worker/loader/register.mjs --test tests/onboarding_pointers.test.ts`).
 
-### M655 — A workspace tab opened earlier loaded its page again when clicked in the strip, once more than four tabs were open (2026-12-11; reported by the user; measured on the beta `0dffd22f`; fixed in `933c7edd`, not deployed; tested by its author only)
+### M655 — A workspace tab opened earlier loaded its page again when clicked in the strip, once more than four tabs were open (2026-12-11; reported by the user; measured on the beta `0dffd22f`; fixed in `933c7edd`, on the beta since 2026-12-11 (`82b891bf`); tested by its author only)
 
 - **Symptom:** the user 2026-12-11 (register UD202): with "3 tab terminal, 1 sektor analisis, 1 broker P&L, leaderboard,
   overview", a tab already loaded showed the loading ring again when clicked in the tab strip, "Instead of page langsung
@@ -8958,8 +8958,9 @@ in its staleness check.
   `MAX_TABS`, a New tab never), 24 passed; `tests/test_workspace_tabs_browser.py` (5 frames kept, the Screener tab used
   longest ago keeps its frame and is not loaded again when clicked), 2 passed. With `KEPT_LOADED` set back to 4 both
   fail (the browser test at the wait for 5 frames, the constants test).
-- **Status:** FIXED in `933c7edd`, not deployed (the beta runs `0dffd22f`; the deploy waits for the user's
-  confirmation). Tested by its author only (ledger `errors/M655`). The left-menu part of UD202: the user 2026-12-11 "menu
+- **Status:** FIXED in `933c7edd`, on the beta since 2026-12-11 (`main` `82b891bf`, edge-bff deployment `17609f02`;
+  the user's case of 7 tabs walked there: 0 of 7 reloaded, 22-45 ms a switch, 7 frames kept); the live site still runs
+  `37ef9a05` (no tabs there). Tested by its author only (ledger `errors/M655`). The left-menu part of UD202: the user 2026-12-11 "menu
   kiri pilih (B)", kept as is (a press on the menu opens its page in the active tab).
 - **Lesson:** a limit chosen for memory is checked against the way the user works (here, 7 tabs) before it is built,
   and measured for what it saves: a count of kept pages that saves no server cost only trades the browser's memory for
@@ -9268,7 +9269,7 @@ in its staleness check.
     (`test_c2web_browser.py`, `test_auth_pages.py`, `test_c2_e2e_people.py`, 18 passed).
   - C (cause 3) is not built: it needs an identity to ask terminal-api at start (register UD197).
   - Cause 4 (pages past the four kept loaded) is unchanged (option D not chosen). Addressed later by M655 (UD202 option
-    A, `933c7edd`, not deployed): every open tab keeps its page.
+    A, `933c7edd`, on the beta since 2026-12-11): every open tab keeps its page.
 - **Status:** A and B FIXED, on the beta since 2026-12-11 (`ae33353c`, edge-bff `7f778cd5`), tested by their author only;
   measured again there: warm Leaderboard 0.85-0.96 s, Sector 0.86-0.95 s, Broker P&L 1.08-1.10 s (before and after in
   PAGE_PERFORMANCE.md section 5). C not built: the user 2026-12-11 chose option 3 ("C opsi 3 ok"), weighed again after A and B are measured on the beta (UD197).
