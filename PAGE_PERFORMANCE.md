@@ -126,8 +126,13 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
   0.65-4.9 s. Measured after, in this sandbox only (no network): the Corporate Actions fixture at 19,035 rows shows its
   first rows at 327-338 ms against 372-403 ms for the whole file, and joining the older rows adds no main-thread task over
   50 ms (one task of about 120 ms before the rows were built in slices); the real file splits into 39 KB (543 rows) read
-  first and 524 KB read after (560 KB whole). Trigger: measured again on the beta with `perf/audit.js` after the push of
-  `main` the user confirms, and the numbers entered here. Left open by that build: the frame's document is still asked
+  first and 524 KB read after (560 KB whole). Before and after on one machine (the user 2026-12-11: "Bandingkan before after
+  before push to main"; `verification/page_load/README.md`: Chromium with its own cache, the real file, 100 ms added per
+  request, medians of five): Corporate Actions shows its rows at 1,217 ms before and 700 ms after on a first visit, 1,034
+  and 596 ms on a reload (2,650 and 1,434, 1,946 and 1,038 ms at 220 ms per request); a reload puts 215.2 KB on the
+  network before and 6.4 KB after; the page's longest task falls from 145-162 ms to 51-74 ms (none over 50 ms on a
+  reload); every row is there at the same time as before (1,048 against 1,217 ms). Trigger: measured again on the beta
+  with `perf/audit.js` after the push of `main` the user confirms, and the numbers entered here. Left open by that build: the frame's document is still asked
   after the session answered (one step; removing it means starting the frame before the session is known, a decision of
   its own), and the first reads of the Screener, the Backtest and the Terminal are not page-file indexes, so they carry no
   hint (register UD198). Items 3 (region), 6 (the Terminal's script) and 8 were not chosen.

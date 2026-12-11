@@ -9027,6 +9027,15 @@ in its staleness check.
   the data, no older file when empty); the page's vitest (67) and its look check (48 steps; `M653-5`: the default view of
   the recent part equals the whole file's, the table's rows are the same nodes after the join, a waiting view shows no
   count, a failed read offers Try again, a part of another publication is read again); `onboarding_pointers`.
+- **Before and after, not deployed (the user 2026-12-11: "Bandingkan before after before push to main"):**
+  `verification/page_load/README.md`, `bf0ae69d` against `077747c4` on one machine, Chromium with its own cache, the
+  real file, 100 ms added per request, medians of five. Corporate Actions rows shown: 1,217 → 700 ms on a first visit,
+  1,034 → 596 ms on a reload (at 220 ms per request 2,650 → 1,434 and 1,946 → 1,038 ms); of that, items 1 and 2 alone
+  (the page after on the publication of today) give 1,021 and 796 ms. A reload: 215.2 → 6.4 KB on the network, 15 → 9
+  requests. Read before the first rows: 545.3 → 39.0 KB. Every row there: 1,217 → 1,048 ms. Longest task of the page:
+  145-162 → 51-74 ms. The Backtest's catalog on a second read: 20.1 → 0.3 KB. Bucket reads for the Radar's 102 logos by
+  three visitors: 306 → 102. Not in it: the time between edge-bff, terminal-api and the bucket, and a real line; the
+  beta is measured after the push.
 - **Status:** FIXED on the session branch (`077747c4`), not deployed (`main` waits for the user's confirmation; the
   push reaches the beta's edge-bff and, through terminal-api and terminal-publisher, the live site's logos and the
   published Corporate Actions files); tested by its author only (ledger `errors/M653`).

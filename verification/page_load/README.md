@@ -1,0 +1,74 @@
+# Page load, before and after (ERRORS M653)
+
+The user, 2026-12-11: "Bandingkan before after before push to main." A measurement of the load changes of ERRORS M653
+(items 1, 2, 4, 5 and 7) made before they are deployed: the code before (`bf0ae69d`, what the beta runs plus a CI fix)
+and after (`077747c4`) on one machine, under the same conditions.
+
+## What it measures and how
+
+- `measure_ab.py`: the real shell and the built Corporate Actions page on a local edge-bff (the suite's own server and
+  database fixtures, a stand-in for terminal-api and the bucket that serves the files of a folder), opened in Chromium
+  with its own HTTP cache. Chrome adds a delay to every request and caps the download speed (`near`: 100 ms, 50 Mbit/s;
+  `far`: 220 ms, 10 Mbit/s, an estimate for a reader in Indonesia, not a measured line). Responses are compressed as
+  Railway's edge does in front of the deployed app (the shell's 388 KB travel as 68 KB on both). Each case is the median
+  of five rounds after one warm-up round; a round is a first visit with an empty browser cache, then a reload. Times
+  count from the start of the shell's navigation. "Rows shown" is the paint after the page marks itself ready.
+- `make_files.py`: the whole Corporate Actions file (read from the beta, 19,304 rows, prices to 2026-12-10) and its two
+  parts as the publisher writes them. Real market data: the folder is outside Git.
+- `logos_count.py`: how often terminal-api reads the bucket when three visitors with an empty browser cache ask the
+  Radar's 102 logos one after another.
+- The same file also asks the two catalogs the Backtest page reads at every open three times by a plain `fetch`
+  (the Backtest's catalog is the beta's own, read 2026-12-11; the Screener's is the test worker's small one).
+
+## How to run it
+
+```bash
+git worktree add --detach "$DIR/before" <commit before>          # and build its page: npm run build in corp_actions
+python3 verification/page_load/make_files.py "$DIR/events.json" "$DIR"
+cp verification/page_load/measure_ab.py <checkout>/apps/edge-bff/tests/test_zz_measure.py
+cd <checkout>/apps/edge-bff && MEASURE_DIR="$DIR" MEASURE_LABEL=before MEASURE_SET=whole MEASURE_RUNS=5 \
+  python -m pytest tests/test_zz_measure.py -q -p no:cacheprovider    # then remove the copied file
+cd <checkout>/apps/terminal-api && python ../../verification/page_load/logos_count.py
+```
+
+`MEASURE_SET` is `whole` (the publication of today: one file) or `parts` (the publication after the new publisher ran).
+One checkout at a time: the suite's database fixture holds one cluster-wide role.
+
+## Result, 2026-12-11 (medians of five)
+
+Corporate Actions tab, in ms from the start of the navigation; KB as sent on the network.
+
+| case | before | after, publication of today | after, split publication |
+|---|---|---|---|
+| `near`, first visit: rows shown | 1,217 | 1,021 | 700 |
+| `near`, reload: rows shown | 1,034 | 796 | 596 |
+| `far`, first visit: rows shown | 2,650 | 2,240 | 1,434 |
+| `far`, reload: rows shown | 1,946 | 1,428 | 1,038 |
+| `near` / `far`, first visit: every row there | 1,217 / 2,650 | 1,021 / 2,240 | 1,048 / 2,256 |
+| reload: KB on the network (of it the shell) | 215.2 (209.6) | 6.5 (0.3) | 6.4 (0.3) |
+| reload: requests that reach the network | 15 | 9 | 9 |
+| first visit: KB on the network | 846.7 | 848.8 | 852.9 |
+| first visit: KB read before the first rows | 545.3 | 545.3 | 39.0 |
+| `near` first visit: session asked at / index asked at | 355 / 699 | 113 / 490 | 113 / 491 |
+| `far` first visit: session asked at / index asked at | 785 / 1,518 | 233 / 1,088 | 232 / 1,082 |
+| longest main-thread task of the page, first visit | 145-162 | 154-175 | 51-74 |
+| longest main-thread task of the page, reload | 147 | 147-151 | none over 50 |
+
+- The page before on the split publication (the live site until `live` moves): 1,282 / 1,060 / 2,634 / 1,930 ms, one
+  file of 545.3 KB, as before within the spread of the rounds.
+- The page after on the publication of today (the beta between the push and the publisher's next run): one extra
+  request of 0.5 KB (the recent part, not published yet), asked beside the index, then the whole file.
+- Catalogs, three reads in one browser: the Backtest's 20.1 / 20.1 / 20.1 KB before (`no-store`, no ETag), 20.1 / 0.3 /
+  0.3 KB after (304). The Screener's catalog before carries an ETag but `no-store`, so a plain fetch gets all of it each
+  time; after, 0.3 KB from the second read. On the beta today they are 19,972 and 48,187 bytes at every open.
+- Logos: bucket reads per visitor 102 / 102 / 102 before, 102 / 0 / 0 after.
+
+## What this does not show
+
+- The time between edge-bff, terminal-api and the bucket (another region) is not in it: the stand-in answers at once. The
+  seconds saved on logos (0.65-7.5 s each on the beta's first visit) can only be read on the deployed service.
+- One page was opened. Items 1 and 2 are the shell's and every page-file page's (the Chromium test of
+  `tests/test_shell_files.py` reads the Sector page); the Screener, the Backtest and the Terminal get item 1 only
+  (register UD199).
+- A local server and an added delay are not a real line. The beta is measured again after the push of `main`
+  (PAGE_PERFORMANCE.md section 5).
