@@ -21403,6 +21403,29 @@
    "recheck_action": "",
    "evidence": "EXEC.md EXEC-IR-TIDY \"Dibangun (2026-12-11)\"",
    "from": "feature"
+  },
+  {
+   "key": "feature/workspace-tab-price",
+   "execution": "EXEC-WORKSPACE-TABS",
+   "area": "Fitur: tab workspace EDGE (EXEC-WORKSPACE-TABS)",
+   "run": "",
+   "finding_id": "WS-TAB-PRICE",
+   "title": "A Terminal tab shows its last close and daily change (UD194, shape C6)",
+   "finding": "Check the EDGE workspace tabs: a Terminal tab with a ticker shows two lines, the ticker above, the price on the left and \"▲ 2.54%\" coloured by direction (green up, red down, grey flat) on the right, the figures being the Terminal's own last two daily closes (no extra read, no quota; none for a bond; right after a ticker change, an intraday or weekly timeframe); a narrow tab (8 tabs, 1152 px) hides the price first, then the change, never a cut figure, also after a resize; after a browser reload a tab not opened since shows its remembered figures in grey with a small refresh mark in the close button's slot, which goes when the tab opens and its Terminal sends new figures; the hover gives the close, the change and both dates; a tab moved to another ticker or page drops its figures; a duplicate keeps them; the strip is 48 px and the pages under it (Terminal, Screener, Radar, the shell's own pages) start right under it with no gap or overlap, light and dark. User request 2026-12-11: \"selain logo, di tab atas apabila terminal tambahkan disebelah kanan tan latest price dan daily change\"; \"C6 catat\"; \"dengan icon refresh kali ya\"; go \"194 bangun\".",
+   "errors": [],
+   "fix_commits": [
+    "bf3252e0"
+   ],
+   "fix_note": "terminal/src/app/tab.ts quoteOf + main.ts tellTab; shared/workspace-tabs.ts Quote, validQuote, changeOf, fitQuotes, the two-line label, fresh/stale; static/index.html --ws-strip 48 px; static/edge-labels.js workspace.quote",
+   "runs_on": "branch",
+   "author_test": "By its author only: screener/tests/page/workspace-tabs.test.ts 24 passed (5 new), terminal tab.test.ts 8 passed (2 new), Terminal vitest 1323 passed, tests/test_workspace_tabs_browser.py and test_3e_locked_tabs_browser.py passed (one of seven browser runs failed once, not reproduced), screenshots light, dark and 1152 px",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "",
+   "evidence": "EXEC.md EXEC-WORKSPACE-TABS \"Go dan pembangunan\" (UD194)",
+   "from": "feature"
   }
  ]
 }
