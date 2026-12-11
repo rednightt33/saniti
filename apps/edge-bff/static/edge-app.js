@@ -393,7 +393,7 @@ const storedSymbol = () => { try { const s = localStorage.getItem("ml.symbol"); 
 // whether this account opens a tab's page (else the shell shows its example or lock page under the strip; App below)
 const tabOpens = tab => !(Array.isArray(Edge.auth?.access?.capabilities) && !Edge.can(`${tab}.view`));
 // a press on the rail with the tabs; as go() does (the 3e checker SHELL-2), a press on the locked page its tab already
-// shows reads the session again, so a plan raised meanwhile opens it now (ERRORS M640)
+// shows reads the session again, so a plan raised meanwhile opens it now (ERRORS M645)
 const wsRail = (page, newTab) => {
     if (!newTab && workspace.activeTab()?.page === page && Edge.auth && !tabOpens(page)) Edge.refresh();
     workspace.rail(page, newTab);
@@ -3174,7 +3174,7 @@ function App() {
         const tick = page === "terminal" && sym && TICKER_RE.test(sym) ? sym : null, target = `/${page}${tick ? `?s=${tick}` : ""}`;
         if (!routeOf(`/${page}`)) return;
         // the address is written again only when the page or the ticker it names changed: the rest of an address typed,
-        // pasted or kept by a sign-in (authFlow.from, the user's "A") stays as it is (ERRORS M642)
+        // pasted or kept by a sign-in (authFlow.from, the user's "A") stays as it is (ERRORS M647)
         const here = routeLocation(), hereTick = page === "terminal" ? new URLSearchParams(here.search).get("s") : null;
         if (here.pathname !== `/${page}` || hereTick !== tick) { wsCause = "ws"; routeHistory[how === "push" ? "pushState" : "replaceState"]({}, "", target); }
         setPath(`/${page}`); setLoc(routeLocation().pathname + routeLocation().search);
@@ -3195,7 +3195,7 @@ function App() {
         workspace.show(true);
     }, [loc, path, workspace, wsWanted]);
     // the account's access changed (a plan raised or lowered; the locked page and a press on its tab read it again with
-    // Edge.refresh): the tabs read again what they took from it (ERRORS M640: a page opened by a raise stayed empty)
+    // Edge.refresh): the tabs read again what they took from it (ERRORS M645: a page opened by a raise stayed empty)
     const wsAccess = JSON.stringify(Edge.auth?.access?.capabilities ?? null);
     onLifecycle(viewRecord, "workspace-access", () => { workspace?.sync(); }, [wsAccess, workspace]);
     if (!checked) return element("div",{className:"auth-page"},"Checking session…");

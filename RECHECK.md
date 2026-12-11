@@ -958,9 +958,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M640` | With the tabs, a page opened by a plan raise stayed empty; a press again on a locked tab read nothing | `a7088265` | branch | M640 | 0 |
-| `errors/M641` | The issuer logo list downloaded again although its content did not change | `a7088265` | branch | M641 | 0 |
-| `errors/M642` | With the tabs: a Terminal tab without a ticker kept the Backtest page, a sign-in lost the address query, a new tab read tickers unasked | `a7088265` | branch | M642 | 0 |
+| `errors/M645` | With the tabs, a page opened by a plan raise stayed empty; a press again on a locked tab read nothing | `a7088265` | branch | M645 | 0 |
+| `errors/M646` | The issuer logo list downloaded again although its content did not change | `a7088265` | branch | M646 | 0 |
+| `errors/M647` | With the tabs: a Terminal tab without a ticker kept the Backtest page, a sign-in lost the address query, a new tab read tickers unasked | `a7088265` | branch | M647 | 0 |
 
 ## Hitungan per status
 

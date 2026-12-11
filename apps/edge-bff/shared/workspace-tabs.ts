@@ -344,7 +344,7 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
     if (cur?.page !== NEW) { ntp?.remove(); ntp = null } else if (shown) drawNew();
   }
   /* a Terminal that moved to another ticker in place keeps its frame: the frame shows the tab's page and its address
-     already names the tab's ticker (ERRORS M642: a frame of another page, whose address names no ticker, is no match) */
+     already names the tab's ticker (ERRORS M647: a frame of another page, whose address names no ticker, is no match) */
   const showsTab = (f: HTMLIFrameElement, t: Tab) => { try {
     const now = new URL(f.contentWindow!.location.href), want = new URL(srcOf(t));
     return now.pathname === want.pathname && now.searchParams.get('s') === want.searchParams.get('s');

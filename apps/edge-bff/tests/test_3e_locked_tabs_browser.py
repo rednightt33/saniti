@@ -24,7 +24,7 @@ from test_principal import make_user  # noqa: E402
 def live(request, settings, store, monkeypatch):
     """test_guest_browser's switch-on server, once as the live site runs it (no tabs) and once with the shell's tabs
     (WORKSPACE-TABS, EXEC-WORKSPACE-TABS: a locked tab, a raise and a press again behave the same in a tab; ERRORS
-    M640). The tabs reach the live site only on the user's request; this keeps that move tested before it."""
+    M645). The tabs reach the live site only on the user's request; this keeps that move tested before it."""
     on = Live(dataclasses.replace(settings, guests_enabled=True, upgrade_contact=CONTACT), store, monkeypatch,
               workspace_tabs=request.param)
     on.terminal.apply_header = True

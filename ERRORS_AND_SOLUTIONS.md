@@ -8930,7 +8930,9 @@ in its staleness check.
   test runs before a push whenever a file SCREENER_ONBOARDING.md cites changed (`apps/screener-worker`, `node
   --experimental-strip-types --import ../backtest-worker/loader/register.mjs --test tests/onboarding_pointers.test.ts`).
 
-### M642 — With the workspace tabs, a Terminal tab without a ticker kept the Backtest page, a sign-in lost the address's query, and a new tab read the ticker list unasked (2026-12-10; found by the existing browser suite run with the tabs on, before any deploy; fixed in `a7088265`, on the branch, not deployed; tested by its author only)
+### M647 — With the workspace tabs, a Terminal tab without a ticker kept the Backtest page, a sign-in lost the address's query, and a new tab read the ticker list unasked (2026-12-10; found by the existing browser suite run with the tabs on, before any deploy; fixed in `a7088265`, on the branch, not deployed; tested by its author only)
+
+- **Number:** recorded as M642 in `dbd276b6`; renumbered 2026-12-11 at the merge of `main`, which had used M640-M644 meanwhile for the UD188 panels.
 
 - **Symptom:** on the beta configuration (the switch off, the tabs on) three existing browser tests failed:
   `tests/test_backtest.py::test_backtest_tab_in_the_browser`: after the rail's Terminal from the Backtest the tab read
@@ -8957,7 +8959,9 @@ in its staleness check.
   Terminal frame the tabs make after the address changes. The 22 tests pass.
 - **Status:** FIXED on the branch (not deployed); tested by its author only (RECHECK.md).
 
-### M641 — The issuer logo list is downloaded again although its content did not change (2026-12-10; found by the WORKSPACE-TABS speed measurement on the beta; fixed in `a7088265`, on the branch, not deployed; tested by its author only)
+### M646 — The issuer logo list is downloaded again although its content did not change (2026-12-10; found by the WORKSPACE-TABS speed measurement on the beta; fixed in `a7088265`, on the branch, not deployed; tested by its author only)
+
+- **Number:** recorded as M641 in `dbd276b6`; renumbered 2026-12-11 at the merge of `main`, which had used M640-M644 meanwhile for the UD188 panels.
 
 - **Symptom:** on the beta (deployment of `63dcda52`, 2026-12-10) the reference file `ref/logos` (39 KB, 0.55-0.7 s) was
   downloaded by the Terminal and again by the other pages (Screener, Watchlist, Backtest, Broker P&L, Corporate Actions),
@@ -8980,7 +8984,9 @@ in its staleness check.
 - **Lesson for new data:** a published file is read by its announced sha256 through the shared content cache, never by its
   presigned URL alone (PAGE_PERFORMANCE.md rule 6).
 
-### M640 — With the workspace tabs, a page opened by a plan raise stayed empty, and a press again on a locked tab read nothing (2026-12-10; found by `tests/test_3e_locked_tabs_browser.py` run with the tabs on, before any deploy; fixed in `a7088265`, on the branch, not deployed; tested by its author only)
+### M645 — With the workspace tabs, a page opened by a plan raise stayed empty, and a press again on a locked tab read nothing (2026-12-10; found by `tests/test_3e_locked_tabs_browser.py` run with the tabs on, before any deploy; fixed in `a7088265`, on the branch, not deployed; tested by its author only)
+
+- **Number:** recorded as M640 in `dbd276b6`; renumbered 2026-12-11 at the merge of `main`, which had used M640-M644 meanwhile for the UD188 panels.
 
 - **Symptom:** with the tabs on and accounts on (the switch-on browser harness, `tests/e2e_people.py` `Live`, site beta),
   three locked-tab tests failed: after `live.subscribe(..., 'paid')` the Backtest and the Screener tab showed no frame
