@@ -8930,7 +8930,7 @@ in its staleness check.
   test runs before a push whenever a file SCREENER_ONBOARDING.md cites changed (`apps/screener-worker`, `node
   --experimental-strip-types --import ../backtest-worker/loader/register.mjs --test tests/onboarding_pointers.test.ts`).
 
-### M656 — The broker-pnl-worker holds about 0.5 GB of memory around the clock while it answers almost no requests (2026-12-11; asked by the user; measured on Railway; open: the options are the user's decision, register UD203)
+### M656 — The broker-pnl-worker holds about 0.5 GB of memory around the clock while it answers almost no requests (2026-12-11; asked by the user; measured on Railway; fixed on the branch in `f49dae76`, not deployed; tested by its author only)
 
 - **Symptom:** the user 2026-12-11: "Worker ini 500 MB terus, padahal tidak dipakai". Railway (railql, dev): hourly peak
   0.27-0.33 GB from the service's start on 2026-12-06 to 2026-12-07 07:00 UTC, 0.49-0.65 GB since; 7-day average 0.35 GB.
@@ -8957,12 +8957,45 @@ in its staleness check.
   advance; computed in PostgreSQL by terminal-api they took 0.27-3.5 s an aggregate and 13.6 s a 3-month Custom range,
   and a load test of 20 filters at once had 9 of 20 refused (429). The worker answers from memory in 9-93 ms and 0.6 s
   (README "Measured").
-- **Solution:** options asked to the user 2026-12-11 (register UD203): (A) the idle sleep of EXEC-U4-WORKERS for this
-  worker; (B) each page's data loaded on its first request and let go after idle; (C) keep as is. To check before (A) is
-  built: that a sleeping worker is woken by edge-bff's request on the private network (shown for the screener-worker,
-  RAILWAY_CHANGELOG 2026-11-02) and that the Broker P&L and Leaderboard pages wait and retry while it starts (edge-bff
-  answers 503 `UNAVAILABLE` when the worker does not answer, `apps/edge-bff/app/broker_pnl.py:387`).
-- **Status:** OPEN, the user's decision (UD203).
+- **Correction (2026-12-11, verified):** the live site does not use this worker. edge-bff-live has no
+  `BROKER_PNL_WORKER_URL` or `BROKER_PNL_WORKER_KEY` (variable names read), Railway shows no network flow from it to the
+  worker, its Broker P&L reads terminal-api (`app/broker_pnl.py` upstream without a worker URL) and its Leaderboard tab is
+  beta-only (`app/principal.py BETA_ONLY_PAGES`; the user 2026-12-07: "cukup di beta dulu"). RAILWAY_CHANGELOG 2026-12-08
+  ("It shares ... broker-pnl-worker") said otherwise; corrected in its entry of 2026-12-11. A worker of its own for the
+  live site is register UD204.
+- **Solution (`f49dae76`; the user 2026-12-11 "jalankan ini" for the three steps of UD203):**
+  1. *Sleep when idle, woken when a page opens.* `apps/broker-pnl-worker/src/demand.ts`: a part (Broker P&L,
+     Leaderboard) not asked for `BROKER_PNL_IDLE_POLL_S` (default 300) stops polling `/state`, so the service sends
+     nothing and Railway can sleep it (`.railway/railway.ts` `sleepApplication: true`, declared, applied with the
+     deploy); not asked for `BROKER_PNL_IDLE_DROP_S` (default 900) it drops its data. edge-bff's page index sends
+     `POST /v1/warm {part}` in the background, once a minute per part (`app/wake.py Warmer`, `app/pages.py opened`), so the
+     worker wakes and loads while the person reads the page's default view, which needs no worker. A worker answer asked
+     while it loads is 503 `WARMING` with `Retry-After` (`app/terminal_access.py`, a wait of at most 60 s); both pages keep
+     the read as loading, say the figures are being prepared and ask again after the wait, at most 8 times
+     (`shared/warming.ts`).
+  2. *Data per page (cara 1) and one ticker table (cara 2).* Neither part loads at start; each loads on its first ask.
+     A broker day keeps `Uint16Array` ticker ids into one process table instead of a name list and a map per day. Cara 3
+     (merge the parts both pages hold) reduced to cara 2: the two parts hold different rows (Broker P&L: net lots and
+     prices per side; Leaderboard: buy and sell values per broker) and different spans (204 and 312 days), so the only
+     common part was the ticker list.
+  3. *Whole-rupiah values (cara 4).* The agent checked rather than assumed: the Leaderboard's buy and sell values are
+     kept as two 48-bit integer arrays (16 + 32 bits) only when every value of that day is a whole rupiah from 0 to below
+     2^48, checked per day at load; a day with any other value keeps Float64 (`days_float` in the log). The answers
+     read the values through `bvAt`/`svAt` and are equal either way (`tests/leaderboard.test.ts`: a day with 0.5 or
+     2^48 + 2 kept as floats, the answers equal the restatement).
+- **Measured (local bench, `tests/bench/bench.ts`, the synthetic market, production glibc settings):** both parts held
+  709 MB before, 628 MB after (Leaderboard values 175 → 145 MB); no page asked yet 91 MB; the Broker P&L page only 410 MB
+  (loaded in 5.9 s); both 653 MB (the Leaderboard part in 4.7 s); asleep 0. On Railway the saving is the sleep: the
+  worker's 0.5 GB is held only while one of the two pages is in use.
+- **Tests:** worker `npm test` 43 passed (`tests/demand.test.ts` 5: ready before any data, each part on its own ask,
+  the poll paused when idle with no outbound call, resumed, the data dropped and loaded again, `IDLE_POLL_S=0` as before;
+  `leaderboard.test.ts` 3 new); edge-bff `test_wake.py`, `test_broker_pnl.py`, `test_leaderboard.py`,
+  `test_terminal_access.py` 73 passed (the warm call per part and its minute, no warm without a worker, `WARMING` for a
+  wait of 5 s, not for 600 s or none) and 272 more in the files that use the changed modules; the pages' vitest
+  `warming.test.ts` (Broker P&L 4, Leaderboard 4: loading kept, asked again after the wait, a Retry stops the old timer,
+  a failure after 8 tries or another refusal shown at once), suites 164 and 94 passed.
+- **Status:** FIXED on the branch in `f49dae76`, not deployed: the worker's upload, `sleepApplication` and edge-bff's
+  `main` wait for the user's go. Tested by its author only (ledger `errors/M656`).
 - **Lesson:** a module added to an always-on in-memory worker adds its memory to every hour of the month; a new worker,
   or a new module in one, states its idle cost and follows the idle sleep of EXEC-U4-WORKERS unless its start is too slow
   for its page.

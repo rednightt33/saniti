@@ -1,5 +1,18 @@
 # Railway changelog
 
+## 2026-12-11 — No deploy: the broker-pnl-worker is used by the beta alone (a correction of 2026-12-08); its idle sleep declared for UD203, not applied
+
+- **Correction (verified 2026-12-11, ERRORS M656):** the entry of 2026-12-08 says the live site "shares ...
+  broker-pnl-worker". It does not use it: edge-bff-live has no `BROKER_PNL_WORKER_URL` or `BROKER_PNL_WORKER_KEY`
+  (variable names read with the CLI), Railway shows no network flow from edge-bff-live to the worker (2026-12-05 to
+  12-11), its Broker P&L filters are answered by terminal-api, and its Leaderboard tab is beta-only
+  (`app/principal.py BETA_ONLY_PAGES`). The old entry stays as written; this line corrects it. A worker of its own for
+  the live site: register UD204.
+- **Declared, not applied:** `.railway/railway.ts` gives the broker-pnl-worker `sleepApplication: true` (UD203,
+  `f49dae76` on the session branch). Railway still runs it without sleep until the deploy the user confirms (the worker's
+  CLI upload with the setting, and edge-bff's `main` for the page side); `railway config plan` shows that one difference.
+- **Not changed:** no deployment, no variable, no restart.
+
 ## 2026-12-11 — The beta on `82b891bf`: every open workspace tab keeps its page loaded (ERRORS M655, register UD202 option A); the live site unchanged
 
 - **The user's words (2026-12-11):** "Kita go with option A" (every open tab keeps its page), then "Ok push main, menu
