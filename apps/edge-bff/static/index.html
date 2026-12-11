@@ -11248,19 +11248,21 @@ html[data-modality="pointer"],html[data-modality="pointer"] .app{--focus-ring:tr
    design tokens. Below the rail (29), the dialogs (100) and the toast (120). Hidden by visibility, never display:none: a
    frame shown again after display:none recomputed its chart (103 ms, measured on the beta 2026-12-10).
    ===================================================================================================================== */
-.edge-ws{position:fixed;z-index:28;left:56px;top:0;right:0;bottom:0;min-height:0;display:flex;flex-direction:column;background:none;pointer-events:none;--ws-strip:40px}
+.edge-ws{position:fixed;z-index:28;left:56px;top:0;right:0;bottom:0;min-height:0;display:flex;flex-direction:column;background:none;pointer-events:none}
+/* the strip's height (UD194: 48 px for the two lines of a Terminal tab, 40 px tabs), read by the shell's page offsets too */
+:root{--ws-strip:48px}
 .edge-ws[data-ws="off"]{visibility:hidden}
 .edge-ws>*{pointer-events:auto}
 @media(max-width:720px){.edge-ws{display:none}}
 .ws-strip{flex:none;height:var(--ws-strip);display:flex;align-items:flex-end;padding:0 8px;background:var(--surface-2);border-bottom:1px solid var(--border);position:relative;z-index:3;user-select:none;box-sizing:border-box}
 .ws-tabs{display:flex;align-items:flex-end;min-width:0;flex:0 1 auto;overflow-x:auto;scrollbar-width:none;height:100%}
 .ws-tabs::-webkit-scrollbar{display:none}
-.ws-tab{position:relative;display:flex;align-items:center;gap:6px;width:196px;flex:0 1 auto;min-width:96px;height:32px;padding:0 6px 0 10px;margin-right:2px;border:1px solid transparent;border-bottom:0;border-radius:10px 10px 0 0;box-sizing:border-box;cursor:pointer;color:var(--text-2);font:500 12.5px/normal var(--sans)}
+.ws-tab{position:relative;display:flex;align-items:center;gap:6px;width:196px;flex:0 1 auto;min-width:96px;height:40px;padding:0 6px 0 10px;margin-right:2px;border:1px solid transparent;border-bottom:0;border-radius:10px 10px 0 0;box-sizing:border-box;cursor:pointer;color:var(--text-2);font:500 12.5px/normal var(--sans)}
 .ws-tab:hover{background:var(--hover);color:var(--text)}
 .ws-tab.sel{background:var(--sel);border-color:var(--border-2);color:var(--text)}
 .ws-tab.on{background:var(--surface);color:var(--text);border-color:var(--border);z-index:2}
 .ws-tab.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--surface)}
-.ws-tab+.ws-tab:not(.on):not(.sel)::before{content:"";position:absolute;left:-2px;top:9px;bottom:9px;width:1px;background:var(--border-2)}
+.ws-tab+.ws-tab:not(.on):not(.sel)::before{content:"";position:absolute;left:-2px;top:11px;bottom:11px;width:1px;background:var(--border-2)}
 .ws-tab.on+.ws-tab::before,.ws-tab.sel+.ws-tab::before,.ws-tab:hover+.ws-tab::before,.ws-tab:hover::before{display:none}
 .ws-tab:focus-visible{outline:2px solid var(--focus-ring);outline-offset:-2px}
 .ws-tab.pin{flex:none;min-width:0;width:auto;padding:0 10px}
@@ -11274,6 +11276,21 @@ html[data-modality="pointer"],html[data-modality="pointer"] .app{--focus-ring:tr
 .ws-t{min-width:0;flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .ws-t b{font-weight:600;color:var(--text)}
 .ws-pg{color:var(--text-3);font-weight:400}
+/* a Terminal tab (UD194, the user 2026-12-11 "C6"): the ticker above; the price on the left and "▲ 2.55%" coloured by
+   direction on the right; a narrow tab hides the price first, then the change (fitQuotes), a figure is never cut */
+.ws-t.ws-two{display:flex;flex-direction:column;justify-content:center;gap:1px;line-height:1.25;text-overflow:clip}
+.ws-l1,.ws-l2{display:flex;align-items:baseline;justify-content:space-between;gap:6px;min-width:0;overflow:hidden;white-space:nowrap}
+.ws-l1>*,.ws-l2>*{flex:none}
+.ws-l2{font-size:11.5px}
+.ws-px{font-weight:500;color:var(--text);font-variant-numeric:tabular-nums}
+.ws-ch{font-weight:500;font-variant-numeric:tabular-nums}
+.ws-ch.up{color:var(--green)}.ws-ch.down{color:var(--red)}.ws-ch.flat{color:var(--text-3)}
+.ws-l2 [hidden]{display:none}
+/* remembered figures of a tab not opened since the reload: grey, with a small refresh mark ("dengan icon refresh") */
+.ws-tab.dim .ws-px,.ws-tab.dim .ws-ch{color:var(--text-3)}
+.ws-stale{position:absolute;right:10px;top:calc(50% - 6px);width:12px;height:12px;fill:none;stroke:var(--text-3);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+/* the mark stands in the slot of the close button, which shows only on the active or hovered tab: it takes no room from the figures */
+.ws-tab:hover .ws-stale,.ws-tab.on .ws-stale,.ws-tab.sel .ws-stale{display:none}
 .ws-x-ic{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .ws-plus-ic{width:15px;height:15px}
 .ws-x{flex:none;width:20px;height:20px;border:0;border-radius:6px;display:grid;place-items:center;padding:0;background:none;color:var(--text-3);cursor:pointer;box-shadow:none}
@@ -11289,9 +11306,9 @@ html[data-modality="pointer"],html[data-modality="pointer"] .app{--focus-ring:tr
 .edge-ws.ws-under .ws-stage{visibility:hidden;pointer-events:none}
 .ws-frame{position:absolute;inset:0;width:100%;height:100%;visibility:hidden;pointer-events:none}
 .ws-frame.on{visibility:visible;pointer-events:auto}
-.app.ws-on>main{margin-top:var(--ws-strip,40px)}
-.app.slim-top.ws-on{--topbar:40px}
-.app.slim-top.ws-on .terminal-page{height:calc(100vh - 40px)}
+.app.ws-on>main{margin-top:var(--ws-strip)}
+.app.slim-top.ws-on{--topbar:var(--ws-strip)}
+.app.slim-top.ws-on .terminal-page{height:calc(100vh - var(--ws-strip))}
 /* a new tab: search (the Terminal's search rows), the pages, Recently opened */
 .ws-ntp{position:absolute;inset:0;overflow:auto;background:var(--bg);font-family:var(--sans)}
 .ws-ntp-in{max-width:760px;margin:0 auto;padding:56px 24px 24px;display:grid;gap:20px}

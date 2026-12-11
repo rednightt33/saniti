@@ -14,9 +14,33 @@ export function tabSymbol(search: string = location.search): string | null {
 /** the ticker the page opens on: the tab's own, else the stored one (ml.symbol) */
 export const symbolNow = (stored: () => string | null): string | null => tabSymbol() ?? stored();
 
-/** tells the EDGE shell which ticker this tab shows (the tab's label); only inside EDGE's frame, only to this origin */
-export function tellTab(symbol: string) {
-  try { if (parent !== window && TICKER.test(symbol)) parent.postMessage({ source:'terminal', type:'symbol', symbol }, location.origin) }
+/** the last close and the one before it, with their session dates (EXEC-WORKSPACE-TABS UD194, the user 2026-12-11: "selain
+    logo, di tab atas apabila terminal tambahkan disebelah kanan tan latest price dan daily change"; shape C6). There is no
+    live price: the latest price is the last daily close the Terminal already holds, so this reads nothing more. */
+export interface TabQuote { d: string; c: number; pd: string; pc: number }
+export interface DailySource {
+  intraday?: { days: string[]; daily: { c: number }[] };
+  dailyClose?: { d: string[]; c: number[] };
+  ohlc?: { time: string; close: number }[];
+  tf?: string;
+  fixedIncome?: unknown;
+}
+export function quoteOf(M: DailySource): TabQuote | null {
+  if (M.fixedIncome) return null;                                  // a bond's chart is its yield or price: no daily change shown
+  const src = M.intraday ? { d:M.intraday.days, c:M.intraday.daily.map(r => r.c) }
+    : M.dailyClose ? M.dailyClose
+    : !M.tf || M.tf === 'D' ? { d:(M.ohlc || []).map(b => b.time.slice(0, 10)), c:(M.ohlc || []).map(b => b.close) } : null;
+  if (!src) return null;
+  const n = Math.min(src.d.length, src.c.length);
+  let i = n - 1; while (i >= 0 && !(src.c[i] > 0)) i--;
+  let j = i - 1; while (j >= 0 && !(src.c[j] > 0)) j--;
+  return j >= 0 ? { d:src.d[i], c:src.c[i], pd:src.d[j], pc:src.c[j] } : null;
+}
+
+/** tells the EDGE shell which ticker this tab shows (the tab's label) and its last close (`quote`); only inside EDGE's
+    frame, only to this origin */
+export function tellTab(symbol: string, quote: TabQuote | null = null) {
+  try { if (parent !== window && TICKER.test(symbol)) parent.postMessage({ source:'terminal', type:'symbol', symbol, ...(quote ? { quote } : {}) }, location.origin) }
   catch { /* not framed by this origin */ }
 }
 

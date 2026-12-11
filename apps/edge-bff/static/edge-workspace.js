@@ -1,4 +1,4 @@
-/* generated from apps/edge-bff/shared/workspace-tabs.ts (shared/issuer-logos.ts, shared/reference-file.ts, shared/workspace-tabs.ts) sha256=bf5405d44cf744a4727e4c72f600f4e1db5ec00c0d1cfa5615f4b1679b5ddc1e by shared/build-shell.mjs; do not edit */
+/* generated from apps/edge-bff/shared/workspace-tabs.ts (shared/issuer-logos.ts, shared/reference-file.ts, shared/workspace-tabs.ts) sha256=b3f89830a933d29bdbcfac5f953efee358df824a8e91dd6d715cc40f7cd0b903 by shared/build-shell.mjs; do not edit */
 var EdgeWorkspace = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -31,9 +31,14 @@ var EdgeWorkspace = (() => {
     RESULTS_SHOWN: () => RESULTS_SHOWN,
     WS_KEY: () => WS_KEY,
     Workspace: () => Workspace,
+    changeOf: () => changeOf,
+    dayText: () => dayText,
+    fitQuotes: () => fitQuotes,
     instrumentsOf: () => instrumentsOf,
     mount: () => mount,
-    search: () => search
+    priceText: () => priceText,
+    search: () => search,
+    validQuote: () => validQuote
   });
 
   // shared/reference-file.ts
@@ -188,6 +193,11 @@ var EdgeWorkspace = (() => {
   var RESULTS_SHOWN = 8;
   var NEW = "new";
   var TICKER = /^[A-Z0-9]{1,12}$/;
+  var DAY = /^\d{4}-\d{2}-\d{2}$/;
+  function validQuote(q) {
+    const x = q;
+    return x && typeof x.d === "string" && DAY.test(x.d) && typeof x.pd === "string" && DAY.test(x.pd) && x.pd < x.d && Number.isFinite(x.c) && x.c > 0 && Number.isFinite(x.pc) && x.pc > 0 ? { d: x.d, c: x.c, pd: x.pd, pc: x.pc } : null;
+  }
   var Workspace = class {
     constructor(known, symbolic, now = () => Date.now()) {
       this.known = known;
@@ -253,6 +263,7 @@ var EdgeWorkspace = (() => {
     navigate(id, page, sym = null) {
       const t = this.get(id);
       if (!t || page !== NEW && !this.known(page)) return false;
+      if (t.page !== page || t.sym !== this.symOf(page, sym)) delete t.q;
       t.page = page;
       t.sym = this.symOf(page, sym);
       this.remember(t.page, t.sym);
@@ -263,7 +274,16 @@ var EdgeWorkspace = (() => {
       const t = this.get(id);
       if (!t || !this.symbolic(t.page) || !TICKER.test(sym) || t.sym === sym) return false;
       t.sym = sym;
+      delete t.q;
       this.remember(t.page, sym);
+      return true;
+    }
+    /** the Terminal of the tab sent its last close for `sym`; false when nothing changed (another ticker, the same figures) */
+    quote(id, sym, q) {
+      const t = this.get(id), v = validQuote(q);
+      if (!t || !v || t.sym !== sym || !this.symbolic(t.page)) return false;
+      if (t.q && t.q.d === v.d && t.q.c === v.c && t.q.pd === v.pd && t.q.pc === v.pc) return false;
+      t.q = v;
       return true;
     }
     /** a click: `only` selects the tab alone; `toggle` (Ctrl/Cmd) adds or removes it; `range` (Shift) selects from the anchor */
@@ -324,7 +344,7 @@ var EdgeWorkspace = (() => {
       for (const id of ids) {
         const t = this.get(id);
         if (!t || this.full) continue;
-        const c = { id: this.id(), page: t.page, sym: t.sym, pinned: t.pinned };
+        const c = { id: this.id(), page: t.page, sym: t.sym, pinned: t.pinned, ...t.q ? { q: { ...t.q } } : {} };
         this.tabs.splice(this.index(id) + 1, 0, c);
         last = c;
         n++;
@@ -360,14 +380,18 @@ var EdgeWorkspace = (() => {
       return new Set(pages.sort((a, b) => by(b) - by(a)).slice(0, KEPT_LOADED).map((t) => t.id));
     }
     save() {
-      return { v: 1, tabs: this.tabs.map((t) => ({ ...t })), active: this.active, recent: this.recent.slice() };
+      return { v: 1, tabs: this.tabs.map((t) => ({ ...t, ...t.q ? { q: { ...t.q } } : {} })), active: this.active, recent: this.recent.slice() };
     }
     /** restores a saved workspace, dropping what is not valid now (an unknown page, a bad ticker, extra tabs) */
     restore(saved) {
       const s = saved;
       if (!s || s.v !== 1 || !Array.isArray(s.tabs)) return false;
       const seen = /* @__PURE__ */ new Set();
-      this.tabs = s.tabs.filter((t) => t && typeof t.id === "string" && /^t[0-9a-z]{1,8}$/.test(t.id) && !seen.has(t.id) && seen.add(t.id) && typeof t.page === "string" && (t.page === NEW || this.known(t.page))).slice(0, MAX_TABS).map((t) => ({ id: t.id, page: t.page, sym: this.symOf(t.page, typeof t.sym === "string" ? t.sym : null), pinned: t.pinned === true }));
+      this.tabs = s.tabs.filter((t) => t && typeof t.id === "string" && /^t[0-9a-z]{1,8}$/.test(t.id) && !seen.has(t.id) && seen.add(t.id) && typeof t.page === "string" && (t.page === NEW || this.known(t.page))).slice(0, MAX_TABS).map((t) => {
+        const tab = { id: t.id, page: t.page, sym: this.symOf(t.page, typeof t.sym === "string" ? t.sym : null), pinned: t.pinned === true };
+        const q = tab.sym ? validQuote(t.q) : null;
+        return q ? { ...tab, q } : tab;
+      });
       this.order();
       this.seq = Math.max(0, ...this.tabs.map((t) => parseInt(t.id.slice(1), 36) || 0));
       this.recent = (Array.isArray(s.recent) ? s.recent : []).filter((r) => r && typeof r.page === "string" && this.known(r.page) && Number.isFinite(r.at)).slice(0, RECENT_MAX).map((r) => ({ page: r.page, sym: this.symOf(r.page, typeof r.sym === "string" ? r.sym : null), at: r.at }));
@@ -401,6 +425,37 @@ var EdgeWorkspace = (() => {
   var PLUS_ICON = '<svg class="ws-x-ic ws-plus-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>';
   var SEARCH_ICON = '<svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/><path d="M13.2 13.2L17 17"/></svg>';
   var fill = (s, n) => s.replace("{n}", String(n));
+  var STALE_ICON = '<svg class="ws-stale" viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.46-3.54M13 3v3h-3"/></svg>';
+  var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  var WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  var priceText = (v) => v.toLocaleString("en-US", Number.isInteger(v) ? { maximumFractionDigits: 0 } : { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  var dayText = (d) => {
+    const [y, m, x] = d.split("-").map(Number);
+    return `${WD[new Date(Date.UTC(y, m - 1, x)).getUTCDay()]} ${x} ${MON[m - 1]} ${y}`;
+  };
+  function changeOf(q) {
+    const abs = q.c - q.pc, pct = abs / q.pc * 100, r = Math.round(pct * 100) / 100;
+    const dir = r > 0 ? "up" : r < 0 ? "down" : "flat";
+    const sign = (v) => v > 0 ? "+" : v < 0 ? "−" : "";
+    return {
+      dir,
+      arrow: `${dir === "up" ? "▲" : dir === "down" ? "▼" : "–"} ${Math.abs(r).toFixed(2)}%`,
+      abs: `${sign(abs)}${priceText(Math.abs(abs))}`,
+      pct: `${sign(r)}${Math.abs(r).toFixed(2)}%`
+    };
+  }
+  function fitQuotes(root) {
+    root.querySelectorAll(".ws-l2").forEach((row) => {
+      const parts = [...row.querySelectorAll("[data-hide]")].sort((a, b) => +a.dataset.hide - +b.dataset.hide);
+      parts.forEach((p) => {
+        p.hidden = false;
+      });
+      for (const p of parts) {
+        if (row.scrollWidth <= row.clientWidth + 0.5) break;
+        p.hidden = true;
+      }
+    });
+  }
   function mount(link, doc = document) {
     const W = link.words;
     const pageInfo = (key) => link.pages().find((p) => p.key === key);
@@ -435,21 +490,37 @@ var EdgeWorkspace = (() => {
       return src ? `<img class="ws-tab-logo" src="${esc(src)}" alt="" data-t="${esc(t.sym)}" decoding="async">` : iconOf(t.page);
     };
     const nameOf = (t) => t.page === NEW ? W.newTab : t.sym ? `${t.sym} · ${pageInfo(t.page)?.name || t.page}` : pageInfo(t.page)?.name || t.page;
-    const labelOf = (t) => t.pinned ? t.sym ? `<span class="ws-t"><b>${esc(t.sym)}</b></span>` : "" : `<span class="ws-t">${t.page === NEW ? esc(W.newTab) : t.sym ? `<b>${esc(t.sym)}</b><span class="ws-pg"> · ${esc(pageInfo(t.page)?.name || t.page)}</span>` : esc(pageInfo(t.page)?.name || t.page)}</span>`;
+    const fresh = /* @__PURE__ */ new Set();
+    const stale = (t) => !!t.q && !fresh.has(t.id);
+    const quoteLine = (t) => {
+      const q = t.q, c = changeOf(q);
+      return `<span class="ws-px" data-hide="1">${esc(priceText(q.c))}</span><span class="ws-ch ${c.dir}" data-hide="2">${esc(c.arrow)}</span>`;
+    };
+    const labelOf = (t) => t.pinned ? t.sym ? `<span class="ws-t"><b>${esc(t.sym)}</b></span>` : "" : t.page === link.tickerPage && t.sym ? `<span class="ws-t ws-two"><span class="ws-l1"><b>${esc(t.sym)}</b></span><span class="ws-l2">${t.q ? quoteLine(t) : `<span class="ws-pg">${esc(pageInfo(t.page)?.name || t.page)}</span>`}</span></span>${stale(t) ? STALE_ICON : ""}` : `<span class="ws-t">${t.page === NEW ? esc(W.newTab) : t.sym ? `<b>${esc(t.sym)}</b><span class="ws-pg"> · ${esc(pageInfo(t.page)?.name || t.page)}</span>` : esc(pageInfo(t.page)?.name || t.page)}</span>`;
+    const titleOf = (t) => {
+      let s = nameOf(t) + (t.pinned ? ` (${W.pinned})` : "");
+      if (t.q && t.page === link.tickerPage) {
+        const c = changeOf(t.q);
+        s += "\n" + W.quote.close.replace("{price}", priceText(t.q.c)).replace("{date}", dayText(t.q.d)) + "\n" + W.quote.change.replace("{abs}", c.abs).replace("{pct}", c.pct).replace("{price}", priceText(t.q.pc)).replace("{date}", dayText(t.q.pd)) + (stale(t) ? "\n" + W.quote.remembered : "");
+      }
+      return s;
+    };
     function drawStrip() {
       let html = "";
       model.tabs.forEach((t, i) => {
         if (i && model.tabs[i - 1].pinned && !t.pinned) html += '<span class="ws-pin-sep" aria-hidden="true"></span>';
         const on = t.id === model.active, sel = model.sel.has(t.id) && !on;
-        html += `<div class="ws-tab${on ? " on" : ""}${sel ? " sel" : ""}${t.pinned ? " pin" : ""}" role="tab" tabindex="${on ? 0 : -1}" aria-selected="${on}" draggable="true"
-        data-id="${t.id}" title="${esc(nameOf(t))}${t.pinned ? ` (${esc(W.pinned)})` : ""}"><span class="ws-ic" aria-hidden="true">${iconHtml(t)}</span>${labelOf(t)}
+        html += `<div class="ws-tab${on ? " on" : ""}${sel ? " sel" : ""}${t.pinned ? " pin" : ""}${stale(t) && !t.pinned ? " dim" : ""}" role="tab" tabindex="${on ? 0 : -1}" aria-selected="${on}" draggable="true"
+        data-id="${t.id}" title="${esc(titleOf(t))}"><span class="ws-ic" aria-hidden="true">${iconHtml(t)}</span>${labelOf(t)}
         <button type="button" class="ws-x" data-x="${t.id}" aria-label="${esc(fill(W.close, 1).replace("{name}", nameOf(t)))}" tabindex="-1">${X_ICON}</button></div>`;
       });
       strip.innerHTML = html;
       addBtn.setAttribute("aria-disabled", String(model.full));
       addBtn.title = model.full ? fill(W.full, MAX_TABS) : W.add;
+      fitQuotes(strip);
       strip.querySelector(".ws-tab.on")?.scrollIntoView({ block: "nearest", inline: "nearest" });
     }
+    if (typeof ResizeObserver === "function") new ResizeObserver(() => fitQuotes(strip)).observe(strip);
     let ntp = null;
     const srcOf = (t) => new URL(link.frameSrc(t.page, t.sym), location.href).href;
     function syncFrames() {
@@ -838,9 +909,15 @@ var EdgeWorkspace = (() => {
     addEventListener("message", (e) => {
       if (e.origin !== location.origin || e.data?.source !== "terminal" || e.data?.type !== "symbol") return;
       const t = api.tabOfWindow(e.source);
-      if (t && model.follow(t.id, String(e.data.symbol))) {
-        frameUrl.set(t.id, srcOf(t));
-        render(t.id === model.active ? "replace" : null);
+      if (!t) return;
+      const sym = String(e.data.symbol), moved = model.follow(t.id, sym);
+      if (moved) frameUrl.set(t.id, srcOf(t));
+      const quoted = model.quote(t.id, sym, e.data.quote), wasStale = !fresh.has(t.id) && !!t.q;
+      if (t.q) fresh.add(t.id);
+      if (moved) render(t.id === model.active ? "replace" : null);
+      else if (quoted || wasStale) {
+        persist();
+        drawStrip();
       }
     });
     const api = {

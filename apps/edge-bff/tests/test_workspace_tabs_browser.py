@@ -64,7 +64,7 @@ def test_workspace_tabs_on_the_beta_in_the_browser(beta):
             page.on('request', lambda r: logo_asks.append(r.url) if '/api/terminal/v1/logo/' in r.url and r.frame == page.main_frame else None)
 
             def tabs():
-                return page.eval_on_selector_all('.ws-tab', 'ns => ns.map(n => (n.classList.contains("on") ? ">" : "") + n.title)')
+                return page.eval_on_selector_all('.ws-tab', 'ns => ns.map(n => (n.classList.contains("on") ? ">" : "") + n.title.split("\\n")[0])')
 
             def frames():
                 return page.eval_on_selector_all('.ws-frame', 'ns => ns.map(n => (n.classList.contains("on") ? ">" : "") + new URL(n.src).pathname + new URL(n.src).search)')
@@ -143,6 +143,21 @@ def test_workspace_tabs_on_the_beta_in_the_browser(beta):
             page.wait_for_function("() => location.pathname + location.search === '/terminal?s=TLKM'")
             assert tabs()[-1] == '>TLKM · Terminal'
             tlkm = frame(r'/terminal-app/\?in=edge&s=TLKM')
+            # UD194 (shape C6): the Terminal sends its last two daily closes with the ticker; the tab shows the ticker above,
+            # the price on the left and the arrow with the % on the right, and its hover the figures with their dates
+            page.wait_for_selector('.ws-tab.on .ws-l2 .ws-px', timeout=30000)
+            quote = page.evaluate('''() => { const t = document.querySelector('.ws-tab.on'), l2 = t.querySelector('.ws-l2'), r = l2.getBoundingClientRect();
+                return { l1:t.querySelector('.ws-l1').innerText, px:t.querySelector('.ws-px').innerText, ch:t.querySelector('.ws-ch').innerText,
+                  dir:t.querySelector('.ws-ch').className, title:t.title, dim:t.classList.contains('dim'), stale:!!t.querySelector('.ws-stale'),
+                  pxLeft:t.querySelector('.ws-px').getBoundingClientRect().left - r.left, chRight:r.right - t.querySelector('.ws-ch').getBoundingClientRect().right,
+                  cut:l2.scrollWidth > l2.clientWidth + 0.5, strip:document.querySelector('.ws-strip').getBoundingClientRect().height } }''')
+            assert quote['l1'] == 'TLKM' and re.fullmatch(r'[\d,]+(\.\d\d)?', quote['px']), quote
+            assert re.fullmatch(r'[▲▼–] \d+\.\d\d%', quote['ch']) and re.search(r'\b(up|down|flat)\b', quote['dir']), quote
+            assert abs(quote['pxLeft']) <= 1 and abs(quote['chRight']) <= 1 and not quote['cut'], quote
+            assert re.search(r'\nClose [\d,.]+ · \w{3} \d{1,2} \w{3} \d{4}\n.+ vs [\d,.]+ · ', quote['title']), quote
+            assert not quote['dim'] and not quote['stale'] and quote['strip'] == 48, quote
+            saved_q = json.loads(page.evaluate("localStorage.getItem('edge-workspace-tabs')"))
+            assert any(t.get('sym') == 'TLKM' and t.get('q', {}).get('c') for t in saved_q['tabs']), saved_q
 
             # a second Terminal tab; its own search moves that tab only (decision 2)
             new_tab('bbri')
@@ -158,7 +173,7 @@ def test_workspace_tabs_on_the_beta_in_the_browser(beta):
             bbri.type('.gp-searchbar input', 'BBCA')
             bbri.wait_for_function("() => (document.querySelector('#gp-results') || {}).innerText?.includes('BBCA')", timeout=10000)
             bbri.press('.gp-searchbar input', 'Enter')
-            page.wait_for_function("() => [...document.querySelectorAll('.ws-tab')].some(t => t.title === 'BBCA · Terminal')", timeout=30000)
+            page.wait_for_function("() => [...document.querySelectorAll('.ws-tab')].some(t => t.title.split('\\n')[0] === 'BBCA · Terminal')", timeout=30000)
             assert 'TLKM · Terminal' in tabs() and not any('BBRI' in t for t in tabs())
             assert re.search(r'[?&]s=TLKM\b', tlkm.url)
 
@@ -190,6 +205,14 @@ def test_workspace_tabs_on_the_beta_in_the_browser(beta):
             page.wait_for_timeout(1500)
             assert tabs() == before
             assert frames() == ['>/terminal-app/?in=edge&s=TLKM']
+            # UD194: a Terminal tab not opened since the reload shows its remembered figures in grey with a refresh mark;
+            # the open one is fresh again once its Terminal has sent its figures
+            page.wait_for_function("() => !document.querySelector('.ws-tab.on').classList.contains('dim')", timeout=30000)
+            rest = page.evaluate('''() => [...document.querySelectorAll('.ws-tab:not(.on)')].filter(t => t.querySelector('.ws-px'))
+                .map(t => ({ dim:t.classList.contains('dim'), stale:!!t.querySelector('.ws-stale'), grey:getComputedStyle(t.querySelector('.ws-ch')).color,
+                  ink:getComputedStyle(document.querySelector('.ws-tab.on .ws-px')).color, note:/Remembered from your last visit/.test(t.title) }))''')
+            assert rest and all(r['dim'] and r['stale'] and r['note'] and r['grey'] != r['ink'] for r in rest), rest
+            assert not page.evaluate("!!document.querySelector('.ws-tab.on .ws-stale')")
             assert not [u for u in loads if '-app/' in u and 's=TLKM' not in u], loads
             saved = json.loads(page.evaluate("localStorage.getItem('edge-workspace-tabs')"))
             assert len(saved['tabs']) == MAX_TABS - 1

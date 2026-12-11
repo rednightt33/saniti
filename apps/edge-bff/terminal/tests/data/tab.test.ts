@@ -54,6 +54,25 @@ describe('a choice in a tab', () => {
     expect(searchSource).toMatch(/store\.set\('ml\.symbol', r\[0\]\); followTab\(r\[0\]\); location\.reload\(\)/);
     expect(mainSource.match(/symbolNow\(\(\) => store\.get\('ml\.symbol'\)\)/g)).toHaveLength(2);
     expect(mainSource).not.toMatch(/=\s*store\.get\('ml\.symbol'\)/);
-    expect(mainSource).toMatch(/tellTab\(M\.symbol\)/);
+    expect(mainSource).toMatch(/tellTab\(M\.symbol, quoteOf\(M\)\)/);
+  });
+});
+
+/* UD194 (shape C6): the last close and the one before it, sent with the ticker; no read of its own */
+import { quoteOf } from '../../src/app/tab';
+describe("the tab's price: the last two daily closes the Terminal holds", () => {
+  it('reads the daily sessions behind an intraday chart first, then the daily closes, then a daily chart\'s candles', () => {
+    expect(quoteOf({ intraday:{ days:['2026-12-09', '2026-12-10'], daily:[{ c:100 }, { c:105 }] }, dailyClose:{ d:['x'], c:[1] } }))
+      .toEqual({ d:'2026-12-10', c:105, pd:'2026-12-09', pc:100 });
+    expect(quoteOf({ dailyClose:{ d:['2026-12-08', '2026-12-09', '2026-12-10'], c:[90, 95, 93] }, tf:'W' }))
+      .toEqual({ d:'2026-12-10', c:93, pd:'2026-12-09', pc:95 });
+    expect(quoteOf({ ohlc:[{ time:'2026-12-09', close:10 }, { time:'2026-12-10T00:00', close:11 }] }))
+      .toEqual({ d:'2026-12-10', c:11, pd:'2026-12-09', pc:10 });
+  });
+  it('skips a session without a close, and sends nothing for a bond, a weekly candle list or one session', () => {
+    expect(quoteOf({ dailyClose:{ d:['2026-12-08', '2026-12-09', '2026-12-10'], c:[90, NaN, 93] } })).toEqual({ d:'2026-12-10', c:93, pd:'2026-12-08', pc:90 });
+    expect(quoteOf({ fixedIncome:{}, dailyClose:{ d:['2026-12-09', '2026-12-10'], c:[1, 2] } })).toBeNull();
+    expect(quoteOf({ ohlc:[{ time:'2026-12-04', close:10 }, { time:'2026-12-11', close:11 }], tf:'W' })).toBeNull();
+    expect(quoteOf({ dailyClose:{ d:['2026-12-10'], c:[93] } })).toBeNull();
   });
 });
