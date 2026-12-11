@@ -1,5 +1,50 @@
 # Database changelog
 
+## 2026-12-11 — Re-pull after a corporate action: PPGL, PSSI, BMAS, RDTX (daily and intraday prices, Feature 01/04), dev
+
+User go 2026-12-11: "PSSI, BMAS dan PPGL di tarik ulang sesuai prosedur apabila harga break. --> execute setelah ini"
+(UD201), "UD205 OK" (RDTX), "UD204: bar 5m/15m di luar jangkauan TradingView --> kali faktor. Catat"; the plan with its
+window (17:30-19:00 WIB) answered "Ok". Procedure: `UPDATE_TABLE.md` C2. ERRORS D22, M653. Jobs on orc-test-runner
+(`RAILWAY_CHANGELOG.md` 2026-12-11), each after a dry run.
+
+- **Daily prices** (`Price_Stock_Indonesia_IDX`; source TradingView, `verification/price_gap_0917/jobs/price_job.py`
+  part B, 17:41 WIB): every stored row replaced with TradingView's candle of the same date after the per-stock pattern
+  check (one constant ratio up to the action, 1 after; no stored date absent in TradingView; no new date).
+
+  | Stock | Rows | Old ratio (stored ÷ TradingView) | Old scale until |
+  |---|---|---|---|
+  | PPGL | 1,466 | 1.666667 | 2026-09-04 |
+  | PSSI | 2,160 | 1.033334 | 2026-11-05 |
+  | BMAS | 1,983 | 1.025611 | 2026-11-23 |
+  | RDTX | 1,560 | 20 | 2026-11-23 |
+
+  Two days were written by the M313 rule (the stored candle ÷ the stock's main ratio; user 2026-10-31 for PBSA), because
+  TradingView's daily candle of that day is adjusted twice while its intraday bars of the day are not: PSSI 2026-11-02
+  (stored ratio 1.06778) and BMAS 2026-11-18 (1.051877).
+- **Feature 01 daily:** recomputed by `feature-01-worker` from its queue; queue DONE for all 7,169 rows by 17:58 WIB;
+  rows = price rows per stock, `close` equal on every row.
+- **Feature 04 daily:** the four queue rows ended `REPAIR_REQUIRED` in the worker (ERRORS D26), then
+  `verification/universe_63/f04_job.py` with `claim_repair` (the worker stayed up): 1,466 + 2,160 + 1,983 + 1,560 rows
+  written from the reference calculation, 7 checkpoints each, the chain equal to the reference on every row; queue 907
+  DONE. Rows = price rows per stock, `close` equal on every row.
+- **Intraday bars** (`price_stock_idx_intraday`; `verification/price_gap_0917/jobs/intraday_job.py`, 17:55 WIB): 16 of
+  16 series (4 stocks × 5m, 15m, 1h, 4h) on verdict `rescale`, none refused, 0 invalid bars. 72,402 bars changed:
+  68,732 written as TradingView gives them and 3,670 5m/15m bars older than TradingView's reach multiplied (prices ×
+  factor, volume ÷ factor; factors 0.6, 0.967741, 0.975029, 0.05, each measured from the series' own old bars, every one
+  of which agreed on open, high, low, close and volume). PPGL's bars since 2026-09-04, which the loader had refused
+  (`SCALE_CHANGED`), are stored again. Each series one transaction, read back in it.
+- **Intraday Feature 01/04:** the loader's own step (`intraday_features.run_queue`) in the same run: 16 series full,
+  75,852 rows of each Feature, 0 failed; `intraday_feature_queue` all DONE.
+- **Read back the same evening (read-only, pgweb and TradingView):**
+  - daily: stored ÷ TradingView = 1 on every date of the four stocks except the two M313 days;
+  - intraday: every bar TradingView gives equals the stored one (16 series, 0 differences); 1h and 4h whole;
+  - the multiplied bars: the last 5m/15m bar of each of their 495 sessions closes exactly at that day's daily close
+    (8 series, ratio 1.000000 on all).
+- **Publication:** the scheduled terminal-publisher run republishes the changed price years and the intraday series
+  (`intraday_publish_change`); the Market Overview is republished by hand (UD212, `RAILWAY_CHANGELOG.md`).
+- Evidence stays outside Git (real market data): the job logs of the runner deployments named in
+  `RAILWAY_CHANGELOG.md`.
+
 ## 2026-12-10 — EXEC-MULTI-TIMEFRAME F6 step 3: the timeframe capabilities and limits (migrations 20261207_051 and 20261210_050), applied on dev
 
 - **The user's words (2026-12-10):** "ok boleh, lanjut langkah 3" (asked with context: two migrations that only add rows,
