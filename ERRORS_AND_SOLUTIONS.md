@@ -8930,6 +8930,53 @@ in its staleness check.
   test runs before a push whenever a file SCREENER_ONBOARDING.md cites changed (`apps/screener-worker`, `node
   --experimental-strip-types --import ../backtest-worker/loader/register.mjs --test tests/onboarding_pointers.test.ts`).
 
+### M653 — Load audit of the EDGE pages on the beta `ae33353c`: what is still read inefficiently (2026-12-11; asked by the user; measured, nothing changed; open: the options are the user's decision, register UD198)
+
+- **Asked (the user, 2026-12-11):** "Coba cek lagi, kira2 proses apa yang saat ini masih tidak efisien dan bukan best
+  practice dari sisi load data."
+- **Measured (the beta, the admin's session, Chromium from this sandbox with the browser's own HTTP cache, scratchpad
+  `perf/audit.js`, `audit1.log`, `lt.js`; headers read with curl):**
+  1. **The shell is downloaded whole on every page load.** `index.html` (397 KB, 68 KB gzip) and its six scripts
+     (`edge-app.js` 299 KB, the others 25-47 KB; 139 KB gzip together) are served `Cache-Control: no-store`
+     (`app/main.py:584`, the default of every answer). A reload of any page puts 215-226 KB on the network, of which
+     about 207 KB are these unchanged files, and the scripts are one serial step of 90-175 ms. The pages' own bundles are
+     `immutable` and come from the cache (0 ms).
+  2. **Six serial steps remain before the figures:** shell page → shell scripts → session → the page's frame document →
+     the page's script (cached on a revisit) → the index → the files; about 100 ms each from here, 0.72-0.93 s on a reload.
+     The frame document and the index are asked only after the step before them has answered, although the address
+     already tells which page it is.
+  3. **Every file read crosses the Pacific twice on the server side.** Every service runs in Railway region `sfo`; the
+     bucket of the published files (`terminal-display`) is in `sin` (`.railway/railway.ts:30`). A file edge-bff does not
+     hold costs sfo → sin → sfo (0.6-1.1 s, M651 cause 3); a user in Indonesia asks sfo for bytes stored in Singapore.
+  4. **Issuer logos: one request per stock, none kept by the server.** `terminal-api` `bucket.logo` reads the image from
+     the bucket on every request (`apps/terminal-api/app/bucket.py:207`), relayed by edge-bff. The Radar's first visit
+     makes 102 logo requests of 3-7 KB that take 0.65-4.9 s each as they queue (terminal-api: 2 workers); the browser
+     keeps them a week afterwards (110 from the cache on the reload).
+  5. **Corporate Actions reads its whole history as one file:** `corp_actions-events` is 532 KB gzip, 4.88 MB of JSON; the
+     page is ready 1.3-1.5 s on a reload (Sector 0.72-0.74 s) with one main-thread task of 162-193 ms.
+  6. **The Terminal's script is one piece of 369 KB gzip (1.19 MB)**; the Backtest's 201 KB, the Screener's 171 KB, Broker
+     P&L's 135 KB, the other pages 24-27 KB. A first visit downloads and compiles all of it before the first request for
+     data.
+  7. **The Backtest page downloads both catalogs on every open** (`/api/v1/backtests/catalog` 19.8 KB and
+     `/api/v1/screener/catalog` 47.4 KB gzip, `no-store`, no conditional request), while the Screener page gets a 304 for
+     the same catalog. `backtests/catalog` took 2.1 s on its first call after the deploy.
+  8. **Each page frame reads the session again** (`/api/v1/auth/session`, one more request per page; in parallel with the
+     page's data, so no added step). Text is compressed with gzip only (no Brotli); fonts are kept one day, not for good.
+- **Not a defect, by design:** a published file the browser holds is still asked for (`private, no-cache`, a 304 of
+  0.3 KB): the server checks the account's access and counts the quota on every read (`app/pages.py:15-17`); the files
+  are asked in parallel, so it is one step.
+- **Suspected, not verified:** from Indonesia each serial step to `sfo` costs about 180-250 ms (here 70-100 ms), so the
+  six steps would be 1.1-1.5 s on a reload. Check: the Network panel of the user's browser, or `audit.js` run from a
+  machine in Indonesia.
+- **Generalised:** (a) a file that changes only at a deploy and is served without a cache lifetime is downloaded on every
+  load (the shell; any later static file served through the default header); (b) a request whose address is known when
+  the page is asked but starts only after a script ran adds a step (every framed page, later cross-asset and macro pages
+  too); (c) a server that reads storage in another region pays the distance on every miss (page files, logos, reference
+  files, the Terminal's bundles); (d) a list of many small files read one by one (logos; any later per-stock asset);
+  (e) a file that grows with history and is read whole (Corporate Actions; any later event or macro history).
+- **Options:** register UD198.
+- **Status:** OPEN (measured; nothing changed).
+
 ### M652 — CI red on `main` `ae33353c` after the M651 deploy: a new page test did not typecheck in CI, and a line pointer of SCREENER_ONBOARDING.md moved (2026-12-11; found by reading the commit's CI; fixed in `6ad19510` on the session branch, not on `main`; tested by its author only)
 
 - **Symptom:** six failed jobs on `ae33353c` (runs 48740499106, 48740496098, 48740499174, 48740496116): `edge-bff` and
