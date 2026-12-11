@@ -70,7 +70,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Fitur: harga live IDX (EXEC-IDX-REDIS-PILOT) | `feature/terminal-live-candles` | Terminal: live candles from Redis (last candle, volume, price indicators, Statistics, compare lines; lab on the beta) | `d6a6d6b4` | branch |
 | Fitur: harga live IDX (EXEC-IDX-REDIS-PILOT) | `feature/idx-redis-daily-check` | IDX Redis daily check: the session's closed Redis bars against the database, differences to Telegram | `7adda574` | branch |
 
-## Menunggu uji ulang: 455 item
+## Menunggu uji ulang: 456 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -156,7 +156,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Broker P&L: Depth vs size | EXEC-UD188-PANELS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Modul zoom bersama: semua halaman | EXEC-UD188-PANELS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Fitur: tab workspace EDGE (EXEC-WORKSPACE-TABS) | EXEC-WORKSPACE-TABS | 3 | 0 | 3 | 0 | 0 | 0 |
-| Fitur: harga live IDX (EXEC-IDX-REDIS-PILOT) | EXEC-IDX-REDIS-PILOT | 5 | 0 | 0 | 5 | 0 | 0 |
+| Fitur: harga live IDX (EXEC-IDX-REDIS-PILOT) | EXEC-IDX-REDIS-PILOT | 6 | 0 | 0 | 6 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -1008,7 +1008,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M646` | The issuer logo list downloaded again although its content did not change | `a7088265` | beta | M646 | 0 |
 | `errors/M647` | With the tabs: a Terminal tab without a ticker kept the Backtest page, a sign-in lost the address query, a new tab read tickers unasked | `a7088265` | beta | M647 | 0 |
 
-### Fitur: harga live IDX (EXEC-IDX-REDIS-PILOT) (5)
+### Fitur: harga live IDX (EXEC-IDX-REDIS-PILOT) (6)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
@@ -1017,12 +1017,13 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M651` | IDX Redis pilot: a 429 without Retry-After, and a guide pointer moved by the new route (CI red on 8a870fdf) | `02d3f87d` | branch | M651 | 0 |
 | `errors/M653` | A split, bonus or rights adjustment TradingView makes late leaves two scales in the stored history without a warning (PSSI, BMAS) | `1a5f98b7` | branch | M653 | 0 |
 | `errors/M652` | The Terminal's live candles join a stored history that is behind, so the missing sessions vanish from the chart (PPGL) | `9e4edac4`, `e603a06c` | branch | M652 | 0 |
+| `errors/M655` | A new bar that TradingView sends as a one-bar snapshot gets no link, so solution B would refuse almost every new intraday bar | `9bfddace` | branch | M655 | 0 |
 
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 455 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 456 |
 | `fixed` | diuji ulang agen lain: beres | 196 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 8 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -1032,7 +1033,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 5 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 44 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 4 |
-| **Total** | | **822** |
+| **Total** | | **823** |
 
 Dari 105 baris `open`, 40 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

@@ -21581,6 +21581,31 @@
    "author_test": "test_idx_redis_worker.py (5 new, 59 pass); edge-bff tests/test_live_prices.py (7 pass, 4 need Postgres); terminal tests/data/live_candles.test.ts (suite 1,340 pass); live_check.mjs PASS with a 15M gap scenario; look_check11.mjs PASS; UD208 (a): live_candles.test.ts 22 pass, live_check.mjs PASS with the bar before a hole kept, also after a reload",
    "recheck_action": "Replay the check read-only over the universe against TradingView: every stock whose stored history differs from TradingView by one ratio before an action is named, with the right ratio and last old date, and a stock that equals TradingView is not; look for another loader that checks only its recent window (intraday, future macro or cross-asset loaders); the publisher and the monitor accept a report with and without breaks; CI green on the branch.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M653"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-IDX-REDIS-PILOT",
+   "runs_on": "branch",
+   "key": "errors/M655",
+   "status": "waiting",
+   "from": "fix",
+   "area": "Fitur: harga live IDX (EXEC-IDX-REDIS-PILOT)",
+   "finding_id": "M655",
+   "title": "A new bar that TradingView sends as a one-bar snapshot gets no link, so solution B would refuse almost every new intraday bar",
+   "finding": "ERRORS M655 symptom: in the worker's live recording of 2026-12-11 14:36-14:51 WIB, 1,324 of 1,341 new 5m bars carried no link (p null), also where the bar before them was held and closed in the same frame; in Redis 353 of the 14:40 WIB 5m bars had no link. A read-only probe showed TradingView sends a new bar of a running socket as a one-bar timescale_update, which the worker treated as a socket's first snapshot.",
+   "errors": [
+    "M655"
+   ],
+   "fix_commits": [
+    "9bfddace"
+   ],
+   "fix_note": "apps/idx-redis-worker/idx_redis_worker.py process: one link rule for the first bar of a timescale_update and a du",
+   "author_test": "test_idx_redis_worker.py test_a_new_bar_sent_as_a_one_bar_snapshot_links_to_the_bar_before_it (60 pass); the local market-test worker restarted on the fix at 14:57 WIB: its 5m bars of 14:45 (458) and 14:50 WIB (359) all carry a link (before: 14:40 WIB 171 with, 306 without)",
+   "recheck_action": "Replay the check read-only over the universe against TradingView: every stock whose stored history differs from TradingView by one ratio before an action is named, with the right ratio and last old date, and a stock that equals TradingView is not; look for another loader that checks only its recent window (intraday, future macro or cross-asset loaders); the publisher and the monitor accept a report with and without breaks; CI green on the branch.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M653"
   }
  ]
 }

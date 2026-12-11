@@ -8943,6 +8943,31 @@ in its staleness check.
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD209 (EXEC-IDX-REDIS-PILOT register).
 
+### M655 — IDX Redis pilot: a new bar that TradingView sends as a one-bar snapshot gets no link, so solution B would refuse almost every new intraday bar (2026-12-11; found in the market test; fixed on the branch in `9bfddace`, not deployed, tested by its author only)
+
+- **Symptom:** in the 15-minute recording of the worker's live messages (2026-12-11 14:36-14:51 WIB, 69,599 messages),
+  1,324 of 1,341 new 5m bars carried no link (`p` null), also where the bar before them was held and closed in the same
+  frame. In Redis, of the 14:40 WIB 5m bars 353 had no link and 25 had one. With solution B (M652) the Terminal would
+  have read every such bar as a hole and stopped the live at nearly every new 5m and 15m candle.
+- **Root cause (verified with a read-only probe on one anonymous TradingView socket, 07:51-07:58 UTC):** TradingView
+  sends a new bar of a running socket as a `timescale_update` that holds that one bar (DOID, BBRI and BMRI at the
+  14:45 WIB bar: `timescale_update [1796975100]`, then `du`), not only as a `du`. The worker treated every
+  `timescale_update` as a socket's snapshot, whose first bar keeps only the link it already holds; a new bar holds none,
+  so it got none, and the pushes after it kept that none. The unit tests fed new bars only as `du`.
+  **Class:** a rule keyed on the message type where the meaning is the socket's state (first snapshot since connect or
+  not); the same holds for 15m, D and the 1h/4h links derived from 15m, and for any other TradingView feed the worker
+  may read (crypto, macro).
+- **Solution:** one rule for the first bar of a `timescale_update` and for a `du`: a bar held keeps its link; a new bar
+  after this socket's first snapshot follows the newest bar; otherwise none (`process`, `idx_redis_worker.py`). The bars
+  after the first in one `timescale_update` still follow the bar before them. Test:
+  `test_a_new_bar_sent_as_a_one_bar_snapshot_links_to_the_bar_before_it` (and the first snapshot of a new socket still
+  links nothing it cannot prove); 60 pass. The local market-test worker was restarted on the fix at 14:57 WIB; read
+  from its Redis at 15:02 WIB, the 5m bars of 14:45 (458) and 14:50 (359) all carry a link, none without (before the
+  fix: 14:40 WIB 171 with, 306 without; 14:35 WIB 261 with, 210 without).
+- **Status:** fixed on the branch, not deployed; tested by its author only.
+- **Lesson:** a test of a feed's protocol feeds each message type in every role the live feed gives it; read a
+  recording of the live feed before calling a rule on it done.
+
 ### M653 — Intraday loader: a split, bonus or rights adjustment that TradingView makes a session late is written over the last few sessions only, so the intraday history keeps two scales without a warning (PSSI, BMAS; 2026-12-11, found in the IDX Redis market test; OPEN)
 
 - **Symptom:** a read-only comparison on 2026-12-11 (stored closes against TradingView now, the price cron's own client,
