@@ -19,8 +19,8 @@ The stream (GET /api/v1/live/bars, main.py), text/event-stream:
 - `event: ping`, data {worker, live}, after PING_SECONDS without bars;
 - `event: end`, data {reason}: `renew` after STREAM_SECONDS (the page connects again and gets a snapshot), `signed_out`
   when the session no longer holds the feature, `unavailable` when Redis cannot be read.
-A bar is {tf, t, b, o, h, l, c, v, st, seq} as the worker publishes it (v null for an index without volume; st live or
-closed). The page keeps each bar's highest seq and takes from Redis only the bars newer than the newest stored bar of the
+A bar is {tf, t, b, o, h, l, c, v, st, seq, p, e} as the worker publishes it (v null for an index without volume; st live
+or closed; p the bar's link and e its end on the exchange's clock, each null when not known). The page keeps each bar's highest seq and takes from Redis only the bars newer than the newest stored bar of the
 ticker (the hand-off rule: storage wins).
 """
 import asyncio
@@ -88,11 +88,13 @@ def bar_of_hash(tf, ticker, bar_open_s, fields):
     except (KeyError, TypeError, ValueError):
         return None
     return {'tf': tf, 't': ticker, 'b': bar_open_s, 'o': o, 'h': h, 'l': l, 'c': c, 'v': v,
-            'st': 'closed' if fields.get('status') == 'closed' else 'live', 'seq': seq, 'p': link(fields.get('prev_s'))}
+            'st': 'closed' if fields.get('status') == 'closed' else 'live', 'seq': seq, 'p': link(fields.get('prev_s')),
+            'e': link(fields.get('end_s'))}
 
 
 def link(value):
-    """A bar's link (the worker's prev_s, message field p): the open of the bar before it, None when not known."""
+    """A whole number of seconds or None: a bar's link (the worker's prev_s, message field p: the open of the bar before
+    it) and its end (end_s, field e: when the bar ends on the exchange's clock); None when not known."""
     if isinstance(value, bool):
         return None
     if isinstance(value, int):
@@ -117,7 +119,8 @@ def bar_of_message(item):
     except (KeyError, TypeError, ValueError):
         return None
     return {'tf': tf, 't': ticker, 'b': b, 'o': o, 'h': h, 'l': l, 'c': c, 'v': v,
-            'st': 'closed' if item.get('st') == 'closed' else 'live', 'seq': seq, 'p': link(item.get('p'))}
+            'st': 'closed' if item.get('st') == 'closed' else 'live', 'seq': seq, 'p': link(item.get('p')),
+            'e': link(item.get('e'))}
 
 
 def worker_of(fields):

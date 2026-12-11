@@ -41,13 +41,15 @@ restarts the sockets with the bars in memory kept.
 ## Redis
 
 - `idx:ohlcv:{tf}:{ticker}:{bar_open_s}` (hash): `open`, `high`, `low`, `close`, `volume` (`null` for an index without
-  volume), `seq`, `prev_s` (the bar's link, below; `null` when not known), `received_at_ms`, `feed_delay_s` (`unknown`
+  volume), `seq`, `prev_s` (the bar's link, below; `null` when not known), `end_s` (when the bar ends on the exchange's clock, Unix
+  seconds: its open plus its length, at most the session's end of TradingView's trading hours; `null` for a daily bar
+  whose hours TradingView did not send; a reader's countdown to the candle's close), `received_at_ms`, `feed_delay_s` (`unknown`
   when the feed does not say), `ws_event` (`timescale_update` = snapshot, `du` = push, `derived` = 1h/4h), `status`
   (`live` or `closed`), and when they apply
   `closed_at_ms`, `closed_by` (`next_bar` or `clock`), `revised_after_close_ms`.
 - `idx:bars:{tf}:{ticker}` (sorted set): the bars held, member and score `bar_open_s`, so a reader never SCANs.
 - Channel `idx:live`: after the keys are written, one JSON list of the bars that changed,
-  `{tf, t, b, o, h, l, c, v, st, seq, p}` (`p` = `prev_s`, null when not known). Pub/sub drops what a reader misses while away, so a reader loads the keys again
+  `{tf, t, b, o, h, l, c, v, st, seq, p, e}` (`p` = `prev_s`, `e` = `end_s`, each null when not known). Pub/sub drops what a reader misses while away, so a reader loads the keys again
   after it reconnects (the keys are the truth) and keeps a bar's newest `seq`.
 - `idx:worker:heartbeat` (hash, expires after 30 s): the worker's counters every 10 s (`sockets_planned`,
   `sockets_open`, `reconnects`, `frames`, `changes`, `last_frame_ms`, `series`, `ts_ms`, `rss_mb`).

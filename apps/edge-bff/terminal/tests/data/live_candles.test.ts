@@ -10,7 +10,7 @@ import type { PriceRowLike } from '../../src/data/types';
 const WIB = 25200;
 /** a live bar; `iso` its open in UTC */
 const bar = (tf: string, t: string, iso: string, c: number, seq = 1, extra: Partial<LiveBar> = {}): LiveBar =>
-  ({ tf, t, b:Date.parse(iso) / 1000, o:c - 5, h:c + 5, l:c - 10, c, v:1000, st:'live', seq, p:null, ...extra });
+  ({ tf, t, b:Date.parse(iso) / 1000, o:c - 5, h:c + 5, l:c - 10, c, v:1000, st:'live', seq, p:null, e:null, ...extra });
 const open = (iso: string) => Date.parse(iso) / 1000;
 const row = (d: string, o: number, h: number, l: number, c: number, v: number | null = 100): PriceRowLike => ({ d, o, h, l, c, v });
 

@@ -294,6 +294,7 @@ class Change:
     feed_delay_s: int | None
     event: str              # timescale_update (snapshot), du (push), derived (1h/4h), close, link (only prev_s changed)
     prev: int | None = None  # the bar's link (Bar.prev): its predecessor's open, None when not known
+    end: int | None = None   # when the bar ends on the exchange's clock (known_end), None when not known
 
     @property
     def key(self) -> str:
@@ -305,6 +306,7 @@ class Change:
             "bar_open_s": self.bar_open_s, "open": opening, "high": high, "low": low, "close": close,
             "volume": volume if volume is not None else NO_VALUE, "seq": self.seq,
             "prev_s": self.prev if self.prev is not None else NO_VALUE,
+            "end_s": self.end if self.end is not None else NO_VALUE,
         }
         if self.event == "close":
             out["status"] = "closed"
@@ -318,7 +320,7 @@ class Change:
     def message(self) -> dict[str, Any]:
         opening, high, low, close, volume = self.values
         return {"tf": self.tf, "t": self.ticker, "b": self.bar_open_s, "o": opening, "h": high, "l": low, "c": close,
-                "v": volume, "st": self.status, "seq": self.seq, "p": self.prev}
+                "v": volume, "st": self.status, "seq": self.seq, "p": self.prev, "e": self.end}
 
 
 def bar_key(tf: str, ticker: str, bar_open_s: int) -> str:
@@ -418,7 +420,7 @@ def update(state: State, series: Series, bar_open_s: int, values: Values, at_ms:
             del series.lost[old]
     return Change(series.tf, series.ticker, bar_open_s, values, status, state.seq.next(), new,
                   not same and not new and status == "closed", None, at_ms, series.delay_s,
-                  "link" if same else event, link)
+                  "link" if same else event, link, known_end(series, bar_open_s))
 
 
 def bucket_of(hours: TradingHours, period: int, t: int) -> int:
@@ -469,6 +471,14 @@ def bar_end(series: Series, bar_open_s: int) -> int:
     return end
 
 
+def known_end(series: Series, bar_open_s: int) -> int | None:
+    """When a bar ends on the exchange's clock, for a reader's countdown: bar_end, or None for a bar of a day or longer
+    whose trading hours TradingView did not send (its end is the session's, not the next midnight)."""
+    if series.hours is None and series.seconds >= 86400:
+        return None
+    return bar_end(series, bar_open_s)
+
+
 def closable(series: Series, now_s: float) -> list[tuple[int, str]]:
     """The live bars that are closed now: (bar_open_s, closed_by). With the delay unknown only next_bar closes."""
     out = []
@@ -488,7 +498,7 @@ def close_bars(state: State, series: Series, now_s: float, at_ms: int) -> list[C
         bar = series.bars[t]
         bar.status = "closed"
         changes.append(Change(series.tf, series.ticker, t, bar.values, "closed", state.seq.next(), False, False, by,
-                              at_ms, series.delay_s, "close", bar.prev))
+                              at_ms, series.delay_s, "close", bar.prev, known_end(series, t)))
     return changes
 
 

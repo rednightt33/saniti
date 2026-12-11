@@ -244,6 +244,23 @@ def test_a_daily_bar_ends_at_the_session_end():
     assert w.closable(d, edge - 1) == [] and w.closable(d, edge) == [(at(9), "clock")]
 
 
+def test_a_bar_carries_when_it_ends_for_a_reader_countdown():
+    state = planned()
+    (five,) = feed(state, "5m", "BBCA", [bar(at(11, 55), 100, 101, 99, 100, 10)])
+    assert five.end == at(12) and five.fields()["end_s"] == at(12) and five.message()["e"] == at(12)
+    (daily,) = feed(state, "D", "BBCA", [bar(at(9), 5875, 6025, 5875, 6025, 93600300)])
+    assert daily.end == at(16, 30)                                 # the session's end, not the next midnight
+    (closed,) = w.close_bars(state, state.series[("5m", "BBCA")], at(12) + 600 + w.CLOSE_GRACE_S, 1)
+    assert closed.end == at(12) and closed.message()["e"] == at(12)
+    # trading hours not sent: a bar shorter than a day keeps its own length, a daily bar's end is not known
+    bare = w.State()
+    bare.plan(scope())
+    (short,) = feed(bare, "5m", "BBCA", [bar(at(9), 1, 1, 1, 1, 1)])
+    (day,) = feed(bare, "D", "BBCA", [bar(at(9), 1, 1, 1, 1, 1)])
+    assert short.end == at(9, 5) and day.end is None
+    assert day.fields()["end_s"] == w.NO_VALUE and day.message()["e"] is None
+
+
 def test_unknown_delay_never_closes_by_clock():
     state = w.State()
     state.plan(scope())

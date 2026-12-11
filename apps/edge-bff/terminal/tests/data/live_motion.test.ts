@@ -55,3 +55,19 @@ describe('the glide of a live candle', () => {
     expect(realOf(4125, [])).toBe(4125);
   });
 });
+
+describe('the countdown to the candle close', () => {
+  it('counts to the bar end plus the feed delay, in whole seconds', async () => {
+    const { closesIn, countdownText } = await import('../../src/data/liveMotion');
+    const end = 1_800_000_000, delay = 600;
+    expect(closesIn(end, delay, (end + delay - 3215) * 1000)).toBe(3215);
+    expect(closesIn(end, delay, (end + delay - 3215) * 1000 + 400)).toBe(3215);      // 3214.6 s left still reads 53:35
+    expect(closesIn(end, delay, (end + delay) * 1000)).toBeNull();                  // the moment has passed
+    expect(closesIn(end, delay, (end + delay + 30) * 1000)).toBeNull();
+    expect(closesIn(null, delay, 0)).toBeNull();                                     // the end is not known
+    expect(closesIn(end, null, 0)).toBeNull();                                       // the delay is not known
+    expect(countdownText(3215)).toBe('53:35');
+    expect(countdownText(7)).toBe('00:07');
+    expect(countdownText(5 * 3600 + 53 * 60 + 35)).toBe('05:53:35');
+  });
+});

@@ -36,3 +36,18 @@ export function realOf(v: number, pairs: readonly (readonly [number, number])[])
   for (const [drawn, real] of pairs) if (v === drawn) return real;
   return v;
 }
+
+/* ---- the countdown to the newest candle's close (the user 2026-12-11: "detik to candle close") ---- */
+/** the whole seconds until a live candle stops changing on the page: its end on the exchange's clock (`end`, Unix
+    seconds, the worker's end_s) plus the feed's delay; null when either is not known or the moment has passed */
+export function closesIn(end: number | null, delay: number | null, nowMs: number): number | null {
+  if (end == null || delay == null) return null;
+  const s = Math.ceil(end + delay - nowMs / 1000);
+  return s > 0 ? s : null;
+}
+const two = (n: number) => String(n).padStart(2, '0');
+/** 53:35 below an hour, 05:53:35 from an hour on */
+export function countdownText(s: number): string {
+  const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), sec = s % 60;
+  return h ? `${two(h)}:${two(m)}:${two(sec)}` : `${two(m)}:${two(sec)}`;
+}

@@ -26,7 +26,7 @@ import type { Ctx } from './context';
 import { lifeId, onDispose } from './life';
 import { joinPart, liveFeed, liveKey, type LiveBar } from '../data/liveFeed';
 import { badgeText, planCandles, volumePoint, type CandleChange } from '../data/liveCandles';
-import { between, flatAt, GLIDE_MS, offGrid, realOf, type Shape } from '../data/liveMotion';
+import { between, closesIn, countdownText, flatAt, GLIDE_MS, offGrid, realOf, type Shape } from '../data/liveMotion';
 import type { Timeframe } from '../data/timeframe';
 
 export const FOLLOW_MS = 3000;            // the indicators, Statistics and the added assets: at most once per FOLLOW_MS
@@ -101,7 +101,7 @@ export function initLive(ctx: Ctx, rebuild: () => Promise<boolean>) {
   /* the live check (verification/terminal_api/terminal_look/live_check.mjs) reads the newest candles, the view and the
      cost of each change in place from here; nothing on the page reads it */
   const probe = (window as any).__terminalLive = { draws:0, ms:0, n:() => ctx.N, range:() => ctx.chart.timeScale().getVisibleLogicalRange(),
-    glide:{ started:0, ended:0, frames:0, maxMs:0 }, shown:() => ctx.candle.dataByIndex(ctx.N - 1), label:(v: number) => ctx.candle.priceFormatter().format(v),
+    glide:{ started:0, ended:0, frames:0, maxMs:0 }, close:{ ticks:0, maxMs:0, text:() => closeText, y:() => closeLabels.map(l => l.view.visible() ? l.y() : null) }, shown:() => ctx.candle.dataByIndex(ctx.N - 1), label:(v: number) => ctx.candle.priceFormatter().format(v),
     candles:(k = 3) => ohlc.slice(-k).map((b, j) => ({ ...b, v:volume[ohlc.length - Math.min(k, ohlc.length) + j].value })) };
   /** the candles of these bars of the chart's ticker, drawn; the first candle drawn again (Infinity: none) */
   const keyOf = (b: LiveBar) => liveKey(b, live.offset);
@@ -183,6 +183,53 @@ export function initLive(ctx: Ctx, rebuild: () => Promise<boolean>) {
     if (own.textContent !== text) own.textContent = text;
   }
 
+  /* ---- the countdown to the newest candle's close, a second label under its price on the axis ---- */
+  const LABEL_K = 1.5;                                                     // an axis label's height in font sizes (lightweight-charts)
+  class CloseLabel {
+    text = ''; req: (() => void) | null = null;
+    constructor(private series: any, private last: () => { value: number; color: string } | null) {}
+    y() { const s = this.last(), y = s ? this.series.priceToCoordinate(s.value) : null;
+      return y == null ? null : y + LABEL_K * (ctx.chart.options().layout.fontSize || 12) }
+    view = { coordinate:() => this.y() ?? 0, text:() => this.text, textColor:() => '#ffffff', backColor:() => this.last()?.color || '#089981',
+      visible:() => !!this.text && this.series.options().visible !== false && this.y() != null, tickVisible:() => false };
+    /* one block: the price label and the countdown are two labels of their own widths; the axis is filled in the label's
+       colour behind both, across its width, so they read as one box */
+    back = { zOrder:() => 'bottom' as const, renderer:() => ({ draw:(t: any) => { const y = this.y(); if (!this.view.visible() || y == null) return;
+      const fs = ctx.chart.options().layout.fontSize || 12, h = LABEL_K * fs, top = y - 1.5 * h, bottom = y + h / 2 + fs / 6;
+      t.useBitmapCoordinateSpace(({ context:c, bitmapSize, verticalPixelRatio:vy, horizontalPixelRatio:hx }: any) => {
+        c.fillStyle = this.view.backColor(); c.beginPath();
+        c.roundRect(0, Math.round(top * vy), bitmapSize.width, Math.round((bottom - top) * vy), 2 * hx); c.fill() }) } }) };
+    attached(p: any) { this.req = p.requestUpdate }
+    detached() { this.req = null }
+    updateAllViews() {}
+    priceAxisViews() { return [this.view] }
+    priceAxisPaneViews() { return [this.back] }
+  }
+  const newest = (s: any) => ctx.N ? s.dataByIndex(ctx.N - 1) : null;
+  const closeLabels = [
+    new CloseLabel(ctx.candle, () => { const d = newest(ctx.candle), o = ctx.candle.options();
+      return d ? { value:d.close, color:d.close >= d.open ? o.upColor : o.downColor } : null }),
+    new CloseLabel(ctx.mainLine, () => { const d = newest(ctx.mainLine); return d ? { value:d.value, color:ctx.mainLine.options().color } : null }),
+  ];
+  ctx.candle.attachPrimitive(closeLabels[0]); ctx.mainLine.attachPrimitive(closeLabels[1]);
+  let closeText = '', closeTimer: ReturnType<typeof setTimeout> | null = null;
+  /** the countdown's text now: only for the chart's own newest candle while it is live (a weekly or monthly candle ends
+      with its last session, which the feed's daily bar does not tell) */
+  function countdown() {
+    if (gone()) return;
+    const j = join().joined, b = j[j.length - 1];
+    const on = tf === live.tf && !!b && b.st === 'live' && keyOf(b) === ctx.dates[ctx.N - 1];
+    const s = on ? closesIn(b.e, liveFeed.state.delay[SYMBOL] ?? null, Date.now()) : null, text = s == null ? '' : countdownText(s);
+    if (text === closeText) return;
+    closeText = text;
+    for (const l of closeLabels) { l.text = text; l.req?.() }
+  }
+  const everySecond = () => { closeTimer = null; if (gone()) return; const t0 = performance.now(); countdown();
+    probe.close.ticks++; probe.close.maxMs = Math.max(probe.close.maxMs, performance.now() - t0);
+    closeTimer = setTimeout(everySecond, 1000 - Date.now() % 1000 + 5) };
+  // the labels go with the chart (life.ts removes it); detaching them here would ask the removed chart for one more paint
+  onDispose(() => { if (closeTimer) clearTimeout(closeTimer); closeTimer = null; for (const l of closeLabels) l.req = null });
+
   /* ---- the feed ---- */
   const offBars = liveFeed.onBars(bars => {
     if (gone()) return;
@@ -197,9 +244,9 @@ export function initLive(ctx: Ctx, rebuild: () => Promise<boolean>) {
       pend.assets.add(b.t);
       follow();
     }
-    paintBadge();
+    paintBadge(); countdown();
   });
-  const offState = liveFeed.onState(() => paintBadge());
+  const offState = liveFeed.onState(() => { paintBadge(); countdown() });
   onDispose(() => { offBars(); offState(); own?.remove() });
 
   /* a candle that this build added grows from its open (C14): drawn flat before the chart's first paint */
@@ -213,4 +260,5 @@ export function initLive(ctx: Ctx, rebuild: () => Promise<boolean>) {
   if (missed.length) { const from = draw(missed); if (Number.isFinite(from)) { pend.from = from; follow() } }
   for (const t of liveFeed.tickers()) if (t !== SYMBOL && liveFeed.store.bars(live.tf, t).length) { pend.assets.add(t); if (t === 'IHSG') pend.ihsg = true; follow() }
   paintBadge();
+  everySecond();
 }

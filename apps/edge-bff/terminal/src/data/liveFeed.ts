@@ -5,7 +5,7 @@
    - The hand-off rule (the user 2026-12-10: "aturan serah terima saya juga setuju"): storage wins. The published files
      stay the chart's history; a live bar is taken only when its candle is newer than the newest stored candle of the
      ticker (handOff). Redis never writes to Postgres, and the page never mixes a live value into a stored candle.
-   - A live bar is {tf, t, b, o, h, l, c, v, st, seq, p}: b its open (Unix seconds), st live or closed, seq growing with
+   - A live bar is {tf, t, b, o, h, l, c, v, st, seq, p, e} (e: when the bar ends on the exchange's clock, Unix seconds): b its open (Unix seconds), st live or closed, seq growing with
      every change of the bar; the store keeps each bar's highest seq, so a late or repeated change never undoes a newer
      one (ERRORS M650). p is the bar's link: the open of the bar before it in TradingView's sequence, null when the
      worker cannot prove it received both (a reconnect after a gap, a restart).
@@ -37,7 +37,7 @@ export function retryAfterMs(res: { headers: { get(name: string): string | null 
 const SINCE_SECONDS = 3 * 86400;           // Redis keeps two days (REDIS_CANDLE_TTL_S): the snapshot holds them all
 const MAX_TICKERS = 8;                     // live_prices.MAX_TICKERS: the chart's ticker, IHSG and the added assets
 
-export interface LiveBar { tf: string; t: string; b: number; o: number; h: number; l: number; c: number; v: number | null; st: string; seq: number; p: number | null }
+export interface LiveBar { tf: string; t: string; b: number; o: number; h: number; l: number; c: number; v: number | null; st: string; seq: number; p: number | null; e: number | null }
 export type LiveStatus = 'off' | 'connecting' | 'live' | 'paused' | 'retrying';
 export interface LiveState {
   status: LiveStatus;
@@ -100,7 +100,7 @@ export function asBar(raw: any): LiveBar | null {
   if (!num(raw.b) || !num(raw.seq) || ![raw.o, raw.h, raw.l, raw.c].every(num)) return null;
   if (raw.v !== null && !num(raw.v)) return null;
   return { tf:raw.tf, t:raw.t, b:raw.b, o:raw.o, h:raw.h, l:raw.l, c:raw.c, v:raw.v, st:raw.st === 'closed' ? 'closed' : 'live', seq:raw.seq,
-    p:Number.isInteger(raw.p) ? raw.p : null };
+    p:Number.isInteger(raw.p) ? raw.p : null, e:Number.isInteger(raw.e) ? raw.e : null };
 }
 
 /** the bars the page holds, per (timeframe, ticker) and bar open; a bar's highest seq wins */

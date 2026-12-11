@@ -106,6 +106,14 @@ never ends inside its body). A new bar grows from its open. The mark jumps inste
 motion (`prefers-reduced-motion: reduce`), when the tab is hidden, and for a bar that is not the newest. The duration is
 one constant (`GLIDE_MS`, `apps/edge-bff/terminal/src/data/liveMotion.ts`); a frame of the glide takes at most 8 ms.
 
+**C15. Countdown to the candle's close.** While the newest candle is live, the time until it stops changing stands under
+its price on the axis, in one box with it and in its colour (the user 2026-12-11, with a picture: "boleh tambahkan juga
+detik ... ini detik to candle close"): `53:35` below an hour, `05:53:35` from an hour on, one step a second. It counts to
+the bar's end on the exchange's clock, which the data source gives (the worker's `end_s`, from the exchange's trading
+hours), plus the feed's delay, so it reaches zero when the candle on the screen is final. It follows the label as the
+price glides (C14). There is none for a closed candle, for a candle whose end or delay is not known, and for a candle the
+feed's bar does not end (a weekly or monthly candle). A second of it draws no candle again and takes at most 8 ms.
+
 ## 3. How a chart uses the module
 
 ```ts
@@ -133,7 +141,9 @@ DS2, ZA1; Leaderboard ZA1). The module's arithmetic has unit tests (`apps/edge-b
 C14 is measured frame by frame by `verification/terminal_api/terminal_look/live_check.mjs` (the glide's frames, its
 length, the slowest frame, every drawn value between the old and the new one, the axis label on the real price, no
 glide under reduced motion, a new candle growing from its open); its arithmetic has unit tests
-(`apps/edge-bff/terminal/tests/data/live_motion.test.ts`). A failure is fixed or reported to the user, never skipped.
+(`apps/edge-bff/terminal/tests/data/live_motion.test.ts`). C15 is measured there too (the text against the bar's end and
+the delay, one box with the price label read from the pixels, none for a closed bar or a bar without an end, the cost
+of a second). A failure is fixed or reported to the user, never skipped.
 
 ## 5. Where it holds (2026-12-10)
 
@@ -177,7 +187,7 @@ Terminal's inventory panel; the Institutional vs Retail window's broker rows do 
 window marks a picked day in its lots pane only; the Terminal main chart and its Flow Timeline are two charts, so their
 shared line breaks at the Flow header.
 
-C14 (live movement) holds on the Terminal's main price chart: the newest candle, its volume bar and the main line
+C14 (live movement) and C15 (the countdown) hold on the Terminal's main price chart: the newest candle, its volume bar and the main line
 (2026-12-11, on the session branch with the IDX Redis pilot, not deployed). No other chart of EDGE follows a live price
 yet; one that does takes the rule and the constant from the same file.
 

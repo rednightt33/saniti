@@ -9,6 +9,8 @@
      - while the user holds the mouse down no build happens; after it, one does;
      - the badge says Live, 10 min delay and the time; a stream that ends with the worker stopped says paused;
      - a weekly chart's newest candle is its week of stored and live sessions, and a change rebuilds it in place;
+     - the countdown to the newest candle's close (the bar's end plus the feed's delay) stands under its price on the
+       axis as one box, counts down each second without drawing a candle again, and is gone for a closed bar;
      - solution B (ERRORS M652): every bar carries its link p (the open of the bar before it, as the worker writes it);
        a 15M bar that follows a bar the page never got is not drawn, no build follows, and the badge says why.
    Fails (exit 1) on any of those, or a page error.
@@ -80,7 +82,7 @@ const b = await playwright.chromium.launch();
 const errs = [];
 async function open(tf, extra = {}, more = {}) {
   const ctx = await b.newContext({ viewport:{ width:1440, height:900 }, ...more }), p = await ctx.newPage();
-  p.on('pageerror', e => errs.push(`${tf} ${e.message}`));
+  p.on('pageerror', e => errs.push(`${tf} ${e.message} ${(e.stack || '').split('\n').slice(1, 4).join(' < ')}`));
   // a failed load is named by its address (the console's own line does not say which); other console errors count as they are
   p.on('console', m => { if (m.type() === 'error' && !/^Failed to load resource/.test(m.text())) errs.push(`${tf} console ${m.text()}`) });
   // the stand-in serves no bond list (serve.mjs REFS); the page reads none then (live.ts, reference('fixed_income').catch)
@@ -117,6 +119,35 @@ async function glideOf(p, from, real) {
 }
 const glideOk = g => g.ended && g.onItsWay >= 2 && g.outside === 0 && g.wickInBody === 0 && g.wrongLabels === 0
   && same(g.end.open, g.real.o) && same(g.end.high, g.real.h) && same(g.end.low, g.real.l) && same(g.end.close, g.real.c);
+/** the coloured block of the newest candle's labels on the left price axis around `y` (the countdown label's middle, in
+    the chart's own pixels): how many separate runs of label colour a column crosses, the block's height, a label's height */
+async function axisBlock(p, y) {
+  if (y == null) return null;
+  const box = await p.evaluate(() => { const c = document.querySelector('.tv-lightweight-charts'), r = c.getBoundingClientRect();
+    const td = c.querySelector('tr td'), a = td.getBoundingClientRect(); return { x:a.left, y:r.top, w:a.width, font:12 } });
+  const label = 1.5 * box.font, clip = { x:Math.round(box.x), y:Math.round(box.y + y - 4 * label), width:Math.max(8, Math.round(box.w)), height:Math.round(8 * label) };
+  const png = await p.screenshot({ clip });
+  return p.evaluate(async ([data, label]) => {
+    const img = new Image(); img.src = 'data:image/png;base64,' + data; await img.decode();
+    const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+    const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+    const d = g.getImageData(0, 0, c.width, c.height).data;
+    const tone = (x, y) => { const k = (y * c.width + x) * 4, r = d[k], gr = d[k + 1], bl = d[k + 2];
+      return (Math.abs(r - 8) < 40 && Math.abs(gr - 153) < 40 && Math.abs(bl - 129) < 40) || (Math.abs(r - 242) < 40 && Math.abs(gr - 54) < 40 && Math.abs(bl - 69) < 40) };
+    // a row is the labels' when most of the axis width right of its middle is label colour (the text's ink is not)
+    const rows = []; for (let y = 0; y < c.height; y++) { let n = 0; for (let x = c.width >> 1; x < c.width; x++) if (tone(x, y)) n++; rows.push(n >= (c.width >> 1) * 0.3) }
+    let runs = 0, first = -1, last = -1; rows.forEach((on, y) => { if (on) { if (!rows[y - 1]) runs++; if (first < 0) first = y; last = y } });
+    // one box: every row of the block starts at the same place (the two labels have their own widths; a tool rail may
+    // cover the axis's left part); both lines of text are drawn in it
+    const left = y => { for (let x = 0; x < c.width; x++) if (tone(x, y)) return x; return c.width };
+    let edge = c.width; for (let y = first; first >= 0 && y <= last; y++) edge = Math.min(edge, left(y));
+    let filled = 0, ink = 0;
+    for (let y = first; first >= 0 && y <= last; y++) { if (left(y) - edge <= 3) filled++;
+      for (let x = c.width >> 1; x < c.width; x++) { const k = (y * c.width + x) * 4; if (d[k] > 215 && d[k + 1] > 215 && d[k + 2] > 215) { ink++; break } } }
+    const height = first < 0 ? 0 : last - first + 1;
+    return { runs, height, label, width:c.width, filled:height ? +(filled / height).toFixed(2) : 0, inkRows:ink };
+  }, [png.toString('base64'), label]);
+}
 const BADGE = /^Live · 10 min delay · updated \d\d:\d\d:\d\d WIB$/;
 
 /* ---- 1. daily ---- */
@@ -148,6 +179,29 @@ const BADGE = /^Live · 10 min delay · updated \d\d:\d\d:\d\d WIB$/;
   // C14: the candle glides to the change; the page's own values (above) are the real ones at once
   const g1 = R.dailyGlide = await glideOf(p, lastStored[4], up);
   check('daily: the change glides to its real values, the axis reads the real price, no wick inside its body (C14)', glideOk(g1), g1);
+
+  // the countdown to the candle's close (the user 2026-12-11: "detik to candle close"): the bar's end plus the feed's
+  // delay, a second label under the price on the axis, one block with it; gone when the bar is closed or has no end
+  const endIn = s => Math.floor(Date.now() / 1000) + s - 600;
+  const noCd = await p.evaluate(() => __terminalLive.close.text());
+  LIVE.push([{ ...up, e:endIn(3215), seq:seq++ }]);
+  const cdShown = await until(p, () => /^53:3[0-5]$/.test(__terminalLive.close.text()), null, 3000);
+  await p.waitForTimeout(2200);
+  const cd = await p.evaluate(() => { const c = __terminalLive.close, box = document.querySelector('#chart, .chart')?.getBoundingClientRect();
+    return { text:c.text(), y:c.y(), ticks:c.ticks, maxMs:+c.maxMs.toFixed(2), draws:__terminalLive.draws } });
+  await p.screenshot({ path:join(SP, 'live_countdown.png') });
+  const block = await axisBlock(p, cd.y[0]);
+  R.countdown = { noCd, cdShown, ...cd, block };
+  check('daily: no countdown for a bar without an end', noCd === '', noCd);
+  check('daily: the countdown reads the time to the bar end plus the delay and counts down', cdShown && /^53:3[0-3]$/.test(cd.text), cd);
+  check('daily: the countdown is one block with the price label, right under it', block && block.runs === 1 && block.height >= 1.8 * block.label && block.height <= 2.4 * block.label
+    && block.filled >= 0.9 && block.inkRows >= 12, block);
+  check(`daily: a countdown second costs at most ${FRAME_MS} ms and draws no candle again`, cd.maxMs <= FRAME_MS && cd.draws === s1.draws, cd);
+  LIVE.push([{ ...up, e:endIn(3215), st:'closed', seq:seq++ }]);
+  const cdGone = await until(p, () => __terminalLive.close.text() === '', null, 3000);
+  check('daily: a closed candle has no countdown', cdGone, await p.evaluate(() => __terminalLive.close.text()));
+  LIVE.push([{ ...up, seq:seq++ }]);
+  await p.waitForTimeout(300);
   check(`daily: the glide ends within ${GLIDE_END_MS} ms`, g1.ms != null && g1.ms <= GLIDE_END_MS, g1.ms);
   check(`daily: a frame of the glide within ${FRAME_MS} ms`, g1.maxFrameMs <= FRAME_MS, g1.maxFrameMs);
   check('daily: a change of the newest candle is drawn in place (no build)', drawn && s1.n === s0.n && same(s1.candles.at(-1).close, up.c) && same(s1.candles.at(-1).high, up.h), R.dailyChange);
