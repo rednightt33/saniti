@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 45 item
+## Fitur baru menunggu cek pertama: 46 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -70,6 +70,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Fitur: harga live IDX (EXEC-IDX-REDIS-PILOT) | `feature/terminal-live-candles` | Terminal: live candles from Redis (last candle, volume, price indicators, Statistics, compare lines; lab on the beta) | `d6a6d6b4` | branch |
 | Fitur: harga live IDX (EXEC-IDX-REDIS-PILOT) | `feature/idx-redis-daily-check` | IDX Redis daily check: the session's closed Redis bars against the database, differences to Telegram | `7adda574` | branch |
 | Fitur: harga live IDX (EXEC-IDX-REDIS-PILOT) | `feature/terminal-live-glide` | Terminal: the newest live candle glides to its new values in 250 ms (UD210, CHART_INTERACTIONS.md C14) | `9b751e96066d16063907550e305c4a7b6ffc3115` | branch |
+| Fitur: harga live IDX (EXEC-IDX-REDIS-PILOT) | `feature/terminal-live-countdown` | Terminal: the countdown to the newest live candle's close under its price on the axis (UD211, CHART_INTERACTIONS.md C15) | `e7bb0f3cdfc5fd6f115791e2cd33ec849d69fc19` | branch |
 
 ## Menunggu uji ulang: 456 item
 
@@ -1032,9 +1033,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 105 |
 | `accepted` | diterima user apa adanya | 5 |
 | `obsolete` | tidak berlaku lagi | 5 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 45 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 46 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 4 |
-| **Total** | | **824** |
+| **Total** | | **825** |
 
 Dari 105 baris `open`, 40 punya baris pemilik di PLAN.md atau EXEC.md dan 65 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

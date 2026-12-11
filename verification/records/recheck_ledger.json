@@ -21629,6 +21629,29 @@
    "fix_note": "apps/edge-bff/terminal/src/data/liveMotion.ts (new), src/app/liveBar.ts (setCandle, paint, step, the growing candle), src/app/chart.ts (the axis formatter reads ctx.liveReal), src/app/context.ts",
    "author_test": "tests/data/live_motion.test.ts (5); Terminal suite 1,345 pass; tsc clean; verification/terminal_api/terminal_look/live_check.mjs on real BBRI/IHSG rows (scratchpad, not in Git) PASS: daily glide 16 frames, 250 ms, slowest frame 0.8-1.9 ms, 0 values outside, axis label real; reduced motion 0 glides; 15M new candle grows from its open; look_check11.mjs PASS",
    "evidence": "EXEC.md EXEC-IDX-REDIS-PILOT 1.5 (UD210); CHART_INTERACTIONS.md C14"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-IDX-REDIS-PILOT",
+   "runs_on": "branch",
+   "key": "feature/terminal-live-countdown",
+   "status": "to_check",
+   "from": "feature",
+   "area": "Fitur: harga live IDX (EXEC-IDX-REDIS-PILOT)",
+   "errors": [],
+   "recheck_action": "",
+   "finding_id": "TERMINAL-LIVE-COUNTDOWN",
+   "title": "Terminal: the countdown to the newest live candle's close under its price on the axis (UD211, CHART_INTERACTIONS.md C15)",
+   "finding": "Check the countdown (the user 2026-12-11: 'detik to candle close'): the worker writes end_s on every bar (its open plus its length, at most the session's end of TradingView's trading hours; null for a daily bar without hours), also on a close event and on derived 1h and 4h bars, and a restart or a reconnect keeps it; the gateway passes it as e from a hash and from a message and gives null for any other shape; the Terminal shows the time to end_s plus the feed's delay under the price on the axis, in one box with the price label and in its colour, MM:SS below an hour and HH:MM:SS from an hour on, one step a second, following the label while the price glides, in candle, line and Return mode; none for a closed candle, a bar without an end or with an unknown delay, a weekly or monthly chart, and after the moment has passed (the lunch break, the day's last bar until its close arrives); it draws no candle again, costs at most 8 ms a second and leaves no timer or paint after a build in place or a change of ticker or timeframe; the label near the pane's top or bottom and beside indicator labels; a device clock that is off shifts the countdown (known: the page has no server clock).",
+   "fix_commits": [
+    "e7bb0f3cdfc5fd6f115791e2cd33ec849d69fc19"
+   ],
+   "fix_note": "apps/idx-redis-worker/idx_redis_worker.py (known_end, Change.end, end_s, e), apps/edge-bff/app/live_prices.py (e), apps/edge-bff/terminal/src/data/liveFeed.ts (LiveBar.e), src/data/liveMotion.ts (closesIn, countdownText), src/app/liveBar.ts (CloseLabel, countdown)",
+   "author_test": "apps/idx-redis-worker/test_idx_redis_worker.py (61), apps/edge-bff/tests/test_live_prices.py (7 pass, 4 skipped), Terminal suite 1,346 pass, tsc clean; verification/terminal_api/terminal_look/live_check.mjs on real BBRI/IHSG rows (scratchpad, not in Git) PASS: text 53:32 from 3,215 s, one box of 38 px read from the pixels, 0.3 ms a second, no candle drawn again, none for a closed bar; look_check11.mjs PASS. Not run on the live TradingView feed yet.",
+   "evidence": "EXEC.md EXEC-IDX-REDIS-PILOT 1.5 (UD211); CHART_INTERACTIONS.md C15"
   }
  ]
 }
