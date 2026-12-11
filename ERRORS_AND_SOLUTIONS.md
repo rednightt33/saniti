@@ -8930,6 +8930,40 @@ in its staleness check.
   test runs before a push whenever a file SCREENER_ONBOARDING.md cites changed (`apps/screener-worker`, `node
   --experimental-strip-types --import ../backtest-worker/loader/register.mjs --test tests/onboarding_pointers.test.ts`).
 
+### M655 — A workspace tab opened earlier loaded its page again when clicked in the strip, once more than four tabs were open (2026-12-11; reported by the user; measured on the beta `0dffd22f`; fixed in `933c7edd`, not deployed; tested by its author only)
+
+- **Symptom:** the user 2026-12-11 (register UD202): with "3 tab terminal, 1 sektor analisis, 1 broker P&L, leaderboard,
+  overview", a tab already loaded showed the loading ring again when clicked in the tab strip, "Instead of page langsung
+  terbuka". On the beta `0dffd22f` (scratchpad `hint3/many.js`): 7 tabs walked in the strip from the first to the last,
+  7 of 7 clicks reloaded their page (170-292 ms with the ring); 4 frames were kept. With 2 or 3 tabs nothing reloaded
+  (26-71 ms), also after 4 minutes on one tab with another browser tab in front (`stay.js`).
+- **Root cause (VERIFIED, `apps/edge-bff/shared/workspace-tabs.ts` before the fix):** decision 4 of
+  EXEC-WORKSPACE-TABS (the user 2026-12-10, "4 tab tetap termuat; sisanya istirahat dan dimuat ulang saat diklik") as
+  built: `KEPT_LOADED` 4, `loaded()` keeps the active tab and the 3 used last, and `syncFrames` removes every other
+  frame. A walk through more than 4 tabs always reaches the one used longest ago, which had lost its page. Not a
+  defect of the code against the decision: the decision's count did not fit the user's way of working.
+- **Generalised:** any cap on kept pages that is smaller than the number of tabs makes a round of the strip reload every
+  tab once the round is longer than the cap; the count treated a Terminal (about 39-41 MB of JS heap) and a light page
+  (Sector 2 MB, Broker P&L 6, Leaderboard 3, Overview 1) alike. Same mechanism: every framed page (Terminal, Screener,
+  Radar, Backtest, Broker P&L, Sector, Leaderboard, Overview, Watchlist, Corporate Actions). Not the same mechanism: a
+  press on the left menu reloads the page in the active tab (`static/edge-app.js:546` → `model.navigate`, a new
+  address), still the user's question in UD202; a tab not opened since a browser reload loads at its first click (a
+  restored workspace loads only its active tab, by design).
+- **Fix (`933c7edd`, the user's choice "Kita go with option A"):** `KEPT_LOADED = MAX_TABS` (8): every open tab keeps
+  its page; the rule follows `MAX_TABS` if that ever changes. The cost was measured first: 7 pages loaded and hidden for
+  180 s sent 0 requests and opened no websocket (`idle.js`), so the kept pages add no server load; each reload avoided
+  saves 10-13 requests (mostly 304). The memory is the user's browser's: 7 pages together 131 MB of JS heap; the worst
+  case, 8 Terminals, about 320 MB.
+- **Tests:** `screener/tests/page/workspace-tabs.test.ts` "decision 4 (UD202)" (every tab with a page kept at
+  `MAX_TABS`, a New tab never), 24 passed; `tests/test_workspace_tabs_browser.py` (5 frames kept, the Screener tab used
+  longest ago keeps its frame and is not loaded again when clicked), 2 passed. With `KEPT_LOADED` set back to 4 both
+  fail (the browser test at the wait for 5 frames, the constants test).
+- **Status:** FIXED in `933c7edd`, not deployed (the beta runs `0dffd22f`; the deploy waits for the user's
+  confirmation). Tested by its author only (ledger `errors/M655`). The left-menu part of UD202 is still asked.
+- **Lesson:** a limit chosen for memory is checked against the way the user works (here, 7 tabs) before it is built,
+  and measured for what it saves: a count of kept pages that saves no server cost only trades the browser's memory for
+  the user's wait.
+
 ### M654 — The message box erased, or sent along, what the user typed between pressing Send and the server's acceptance (2026-12-11; found by CI on `ce11faea`, before the push of `main`; fixed in `31c6e4c1` and `01861faa`, on the beta since 2026-12-11 (`2b6c51a4`); tested by its author only)
 
 - **Symptom:** the full edge-bff suite on `ce11faea` (job 149905621632: 1 failed, 1,388 passed) failed
@@ -9232,7 +9266,8 @@ in its staleness check.
     the paid plan and after it ends), `tests/test_auth_flows.py` (none while MFA is pending); the shell's browser tests
     (`test_c2web_browser.py`, `test_auth_pages.py`, `test_c2_e2e_people.py`, 18 passed).
   - C (cause 3) is not built: it needs an identity to ask terminal-api at start (register UD197).
-  - Cause 4 (pages past the four kept loaded) is unchanged (option D not chosen).
+  - Cause 4 (pages past the four kept loaded) is unchanged (option D not chosen). Addressed later by M655 (UD202 option
+    A, `933c7edd`, not deployed): every open tab keeps its page.
 - **Status:** A and B FIXED, on the beta since 2026-12-11 (`ae33353c`, edge-bff `7f778cd5`), tested by their author only;
   measured again there: warm Leaderboard 0.85-0.96 s, Sector 0.86-0.95 s, Broker P&L 1.08-1.10 s (before and after in
   PAGE_PERFORMANCE.md section 5). C not built: the user 2026-12-11 chose option 3 ("C opsi 3 ok"), weighed again after A and B are measured on the beta (UD197).
