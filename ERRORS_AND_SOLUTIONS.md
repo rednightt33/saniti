@@ -8990,7 +8990,7 @@ in its staleness check.
   - C (cause 3) is not built: it needs an identity to ask terminal-api at start (register UD197).
   - Cause 4 (pages past the four kept loaded) is unchanged (option D not chosen).
 - **Status:** A and B FIXED on the session branch (`f7d8777b`), not deployed, tested by their author only; to be measured
-  again on the beta after its deploy. C OPEN (UD197).
+  again on the beta after its deploy. C not built: the user 2026-12-11 chose option 3 ("C opsi 3 ok"), weighed again after A and B are measured on the beta (UD197).
 - **Lesson:** a page's load time is the number of requests in series times the round trip; count them before adding a
   read, and start every read whose address is known.
 
