@@ -21451,6 +21451,56 @@
    "recheck_action": "",
    "evidence": "ERRORS_AND_SOLUTIONS.md M648",
    "from": "fix"
+  },
+  {
+   "execution": "EXEC-UD188-PANELS",
+   "area": "Terminal: panel kanan (crosshair)",
+   "run": "",
+   "fix_commits": [
+    "0035ad58"
+   ],
+   "runs_on": "branch",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "",
+   "from": "fix",
+   "key": "errors/M649",
+   "finding_id": "M649",
+   "errors": [
+    "M649"
+   ],
+   "title": "Institutional vs Retail panel: a hover on the main chart drew nothing on it; the right panels followed only a hover on the main chart itself",
+   "finding": "ERRORS M649 symptom (the user, 2026-12-11): \"hover state ke main chart, tidak ada X dan Y axis dan horizonal di inventory vs institutional. Harusnya seperti broker inventory.\" Measured: a hover on the main chart drew nothing on Institutional vs Retail; a hover on the Flow chart drew nothing on either panel; a hover on Institutional vs Retail did not move the main chart; a hover on Broker inventory did not reach the other panel. Generalised: every panel, pop-out window or overlay following the Terminal crosshair through one chart's own event.",
+   "fix_note": "flow.ts ctx.onCross/announce (both chart hovers, crosshairAt); broker.ts, popout.ts, events.ts, instRetail.ts listen to it; instRetail.ts showSec and crosshairAt in its hover; CHART_INTERACTIONS.md C8",
+   "author_test": "By its author only: tests/data/crosshair_lead.test.ts (no panel listens to the price chart event; every source announces), the Terminal suite 1324 passed; look_check11 \"C8 crosshair across the panels\" at d1440 and d1152 (the four sources, both panels on the same day, cleared on leaving)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M649"
+  },
+  {
+   "execution": "EXEC-UD188-PANELS",
+   "area": "Terminal: panel kanan (crosshair)",
+   "run": "",
+   "fix_commits": [
+    "0035ad58"
+   ],
+   "runs_on": "branch",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "",
+   "from": "fix",
+   "key": "errors/M650",
+   "finding_id": "M650",
+   "errors": [
+    "M650"
+   ],
+   "title": "Broker inventory: after the whole broker history arrived, a hover put the main chart crosshair on another day",
+   "finding": "ERRORS M650 symptom: with the right panel open, a hover on Broker inventory on 02 Jun 2026 put the main chart crosshair on 31 Jul 2026 (look fixture BBRI): its once-bound hover read the dates of the first broker answer (484 sessions) while the drawing was of the second. Generalised: a handler bound once that closes over one render's data.",
+   "fix_note": "broker.ts IG.day(k) from the drawing's own answer; the hover reads g.day",
+   "author_test": "By its author only: look_check11 \"C8 crosshair across the panels\" (a hover on Broker inventory and Institutional vs Retail show the same day as the panel itself)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M650"
   }
  ]
 }

@@ -8930,6 +8930,52 @@ in its staleness check.
   test runs before a push whenever a file SCREENER_ONBOARDING.md cites changed (`apps/screener-worker`, `node
   --experimental-strip-types --import ../backtest-worker/loader/register.mjs --test tests/onboarding_pointers.test.ts`).
 
+### M650 — Broker inventory: after the whole broker history arrived, a hover on the panel put the main chart's crosshair on another day (2026-12-11; found by its author while testing M649, the look fixture BBRI: a hover on 02 Jun 2026 put the chart on 31 Jul 2026; fixed in `0035ad58`, on the session branch, not deployed; tested by its author only)
+
+- **Symptom:** with the right panel open, a hover on Broker inventory drew its own line on the day under the pointer while
+  the main chart's crosshair (and, after M649, Institutional vs Retail's line) went to a later day; at the panel's right
+  end the chart went to the last session of the first answer.
+- **Root cause (verified, a console probe in the hover):** the panel gets the recent broker years first and the whole
+  history after them (EXEC-BROKER-FULL), and `renderData()` runs again with the second answer, its own `bkDates`
+  (484 sessions in the first answer, more in the second). The gestures are bound once per chart (`__invBound`,
+  `broker.ts` drawInvChart) and their hover read `bkDates` of the first answer, while the drawing (`IG`) is the second's:
+  index 412 was 02 Jun in the drawing and 31 Jul in the first answer.
+- **Generalised:** a handler bound once per element that closes over data of one render goes stale when the render runs
+  again with new data. In the Terminal the only once-bound gesture is Broker inventory's (searched: `__*Bound`); the
+  pop-out inventory binds on every drawing; dateZoom's other users read state kept at their section's level.
+- **Fix:** the drawing (`IG`) carries `day(k)`, the date of a broker index from its own answer; the hover reads it.
+- **Status:** FIXED in `0035ad58` on the session branch, not deployed; tested by its author only (look_check11 C8 check, the hover on
+  Broker inventory and Institutional vs Retail on the same day).
+- **Lesson:** a gesture bound once reads everything it needs through the object the latest drawing writes, never from the
+  closure of the drawing that bound it.
+
+### M649 — Institutional vs Retail panel: a hover on the main chart drew nothing on it, and the right panels followed only a hover on the main chart itself (2026-12-11; reported by the user, the beta running `764cadf3`; fixed in `0035ad58`, on the session branch, not deployed; tested by its author only)
+
+- **Symptom (the user, 2026-12-11, a screenshot of Broker inventory with its dashed lines and chips):** "hover state ke main
+  chart, tidak ada X dan Y axis dan horizonal di inventory vs institutional. Harusnya seperti broker inventory."
+- **Measured (look fixture BBRI, a probe hovering each source):** a hover on the main chart drew Broker inventory's line
+  and date chip and nothing on Institutional vs Retail; a hover on the Flow chart drew nothing on either panel; a hover on
+  Institutional vs Retail did not move the main chart; a hover on Broker inventory moved the main chart but not the other
+  panel.
+- **Root cause (verified):**
+  1. `instRetail.ts` had no crosshair listener and its hover did not call `ctx.crosshairAt`.
+  2. The panels that follow (Broker inventory, its pop-out window, the event rail's markers) listened to the price chart's
+     own `subscribeCrosshairMove`, which lightweight-charts 5.2.1 fires only for the pointer over that chart: a crosshair
+     set from code (the Flow chart's hover, `ctx.crosshairAt` from a panel or an asset pane) fires nothing, so they missed
+     every other source.
+- **Generalised:** any panel or overlay that follows the Terminal's crosshair (the right panel's charts, the pop-out
+  windows, the event markers; later cross-asset or macro panels) misses every crosshair not led by the price chart while
+  it listens to one chart's event.
+- **Fix:** one channel, `ctx.onCross(fn)` (`flow.ts`): the price chart's and the Flow chart's hovers and `ctx.crosshairAt`
+  (every panel's and asset pane's hover) announce the session; Broker inventory, its pop-out, the event rail and
+  Institutional vs Retail listen to it. Institutional vs Retail draws as Broker inventory: the line and date chip when it
+  follows; on its own hover also the horizontal line and value chip, and it moves the main chart (`ctx.crosshairAt`).
+  CHART_INTERACTIONS.md C8 states the rule; `tests/data/crosshair_lead.test.ts` fails when a file other than the chart
+  owners listens to the price chart's event or a source stops announcing; look_check11 "C8 crosshair across the panels"
+  hovers the four sources and reads both panels' lines and chips.
+- **Status:** FIXED in `0035ad58` on the session branch, not deployed; tested by its author only.
+- **Lesson:** a follower listens to a channel every leader announces on, not to one leader's own event.
+
 ### M648 — Workspace tabs: after a browser reload, a Terminal tab other than the active one stays blank for 0.7-2.6 s when it is opened (2026-12-11; reported by the user, the beta running `87ed9128`; fixed in `690e6ba4` (option A, the user: "A ya"), on the beta since 2026-12-11, `764cadf3`; tested by its author only)
 
 - **Symptom (the user, 2026-12-11):** "misalkan kita buka 3 terminal tab sekaligus. Kemudian saya reload tab browser ya,
