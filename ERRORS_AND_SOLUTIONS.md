@@ -8947,7 +8947,7 @@ in its staleness check.
   (Sector 2 MB, Broker P&L 6, Leaderboard 3, Overview 1) alike. Same mechanism: every framed page (Terminal, Screener,
   Radar, Backtest, Broker P&L, Sector, Leaderboard, Overview, Watchlist, Corporate Actions). Not the same mechanism: a
   press on the left menu reloads the page in the active tab (`static/edge-app.js:546` → `model.navigate`, a new
-  address), still the user's question in UD202; a tab not opened since a browser reload loads at its first click (a
+  address), kept as is by the user's choice (UD202, "menu kiri pilih (B)"); a tab not opened since a browser reload loads at its first click (a
   restored workspace loads only its active tab, by design).
 - **Fix (`933c7edd`, the user's choice "Kita go with option A"):** `KEPT_LOADED = MAX_TABS` (8): every open tab keeps
   its page; the rule follows `MAX_TABS` if that ever changes. The cost was measured first: 7 pages loaded and hidden for
@@ -8959,7 +8959,8 @@ in its staleness check.
   longest ago keeps its frame and is not loaded again when clicked), 2 passed. With `KEPT_LOADED` set back to 4 both
   fail (the browser test at the wait for 5 frames, the constants test).
 - **Status:** FIXED in `933c7edd`, not deployed (the beta runs `0dffd22f`; the deploy waits for the user's
-  confirmation). Tested by its author only (ledger `errors/M655`). The left-menu part of UD202 is still asked.
+  confirmation). Tested by its author only (ledger `errors/M655`). The left-menu part of UD202: the user 2026-12-11 "menu
+  kiri pilih (B)", kept as is (a press on the menu opens its page in the active tab).
 - **Lesson:** a limit chosen for memory is checked against the way the user works (here, 7 tabs) before it is built,
   and measured for what it saves: a count of kept pages that saves no server cost only trades the browser's memory for
   the user's wait.
