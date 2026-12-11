@@ -8,8 +8,10 @@
      2. the Terminal's ticker is the tab's own (/terminal-app/?in=edge&s=<TICKER>, terminal/src/app/tab.ts);
      3. a page opened from another page (edge-nav) opens a new tab, or the active tab when 8 are open; a tab already
         showing that page and ticker is shown instead;
-     4. KEPT_LOADED (4) tabs keep their page loaded (the active one and the ones used last); the others rest and load when
-        opened again (as a page switch loads today);
+     4. every open tab keeps its page loaded (KEPT_LOADED = MAX_TABS; changed by the user 2026-12-11, UD202, "Kita go
+        with option A": with 4 kept, a walk through 7 tabs reloaded every one of them, while the pages kept send nothing
+        while hidden and a Terminal costs about 40 MB, a light page 1-6 MB); a tab not opened since a reload loads when
+        opened (a restored workspace loads only its active tab);
      5. no Ctrl+K and no "Open ticker or page" button at the tab level (the Terminal keeps its own Ctrl+K);
      6. the tab list and Recently opened are kept in this browser only (WS_KEY, a `user` cache key of the registry, so a
         sign-out or another user clears it);
@@ -24,7 +26,8 @@ import { readReferenceBytes, referenceJson, referenceRows, type RefAnswer } from
 
 export const WS_KEY = 'edge-workspace-tabs';
 export const MAX_TABS = 8;
-export const KEPT_LOADED = 4;
+/** the tabs that keep their page loaded: all of them (decision 4 as changed by UD202), so it follows MAX_TABS */
+export const KEPT_LOADED = MAX_TABS;
 export const RECENT_MAX = 10;
 export const RECENT_SHOWN = 8;
 export const RESULTS_SHOWN = 8;
@@ -165,7 +168,8 @@ export class Workspace {
     this.order();
     return true;
   }
-  /** the tabs whose page stays loaded: the active one and the ones used last, KEPT_LOADED at most (a new tab has no page) */
+  /** the tabs whose page stays loaded: the active one and the ones used last, KEPT_LOADED at most (every tab since UD202;
+      a new tab has no page) */
   loaded(): Set<string> {
     const pages = this.tabs.filter(t => t.page !== NEW);
     const by = (t: Tab) => t.id === this.active ? Infinity : this.used.get(t.id) || 0;
@@ -406,7 +410,8 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
      '/' (edge-app.js refresh, the preview's static copies), and setting it reloads the page */
   const srcOf = (t: Tab) => new URL(link.frameSrc(t.page, t.sym), location.href).href;
   /* One frame per loaded tab (decision 4): the active tab's page loads when it is shown; a tab used earlier keeps its
-     page while it is among the KEPT_LOADED used last, and rests otherwise (its frame removed, loaded again when opened).
+     page while it is among the KEPT_LOADED used last (every tab since UD202), and rests otherwise (its frame removed,
+     loaded again when opened).
      A restored workspace loads only its active tab, so a page load costs what it costs today. */
   function syncFrames() {
     const keep = model.loaded();

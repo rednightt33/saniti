@@ -1,4 +1,4 @@
-/* generated from apps/edge-bff/shared/workspace-tabs.ts (shared/issuer-logos.ts, shared/reference-file.ts, shared/workspace-tabs.ts) sha256=2884db390f80f04778eff33e9d681bda9c2b4692fd5ed2096e7c180732f52d28 by shared/build-shell.mjs; do not edit */
+/* generated from apps/edge-bff/shared/workspace-tabs.ts (shared/issuer-logos.ts, shared/reference-file.ts, shared/workspace-tabs.ts) sha256=f81461973f6d434cd6363ad0c345dae6538c24e74f0d604a55d9985dddadd2f5 by shared/build-shell.mjs; do not edit */
 var EdgeWorkspace = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -187,7 +187,7 @@ var EdgeWorkspace = (() => {
   // shared/workspace-tabs.ts
   var WS_KEY = "edge-workspace-tabs";
   var MAX_TABS = 8;
-  var KEPT_LOADED = 4;
+  var KEPT_LOADED = MAX_TABS;
   var RECENT_MAX = 10;
   var RECENT_SHOWN = 8;
   var RESULTS_SHOWN = 8;
@@ -373,7 +373,8 @@ var EdgeWorkspace = (() => {
       this.order();
       return true;
     }
-    /** the tabs whose page stays loaded: the active one and the ones used last, KEPT_LOADED at most (a new tab has no page) */
+    /** the tabs whose page stays loaded: the active one and the ones used last, KEPT_LOADED at most (every tab since UD202;
+        a new tab has no page) */
     loaded() {
       const pages = this.tabs.filter((t) => t.page !== NEW);
       const by = (t) => t.id === this.active ? Infinity : this.used.get(t.id) || 0;

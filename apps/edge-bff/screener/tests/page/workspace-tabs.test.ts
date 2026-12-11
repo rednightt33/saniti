@@ -75,19 +75,19 @@ describe('decision 3: finding the tab of a page asked from another page', () => 
   });
 });
 
-describe('decision 4: KEPT_LOADED tabs keep their page', () => {
-  it('keeps the active tab and the ones used last, never a new tab', () => {
+describe('decision 4 (UD202): every open tab keeps its page', () => {
+  it('keeps every tab with a page at MAX_TABS, never a new tab', () => {
+    expect(KEPT_LOADED).toBe(MAX_TABS);
     const w = make();
-    const opened = PAGES.map(p => w.open(p)!);
+    const opened = [...PAGES, ...PAGES].slice(0, MAX_TABS - 1).map(p => w.open(p)!);
     w.open(NEW);
+    expect(w.tabs.length).toBe(MAX_TABS);
     w.activate(opened[0].id);
     const kept = w.loaded();
-    expect(kept.size).toBe(KEPT_LOADED);
-    expect(kept.has(opened[0].id)).toBe(true);
+    // the user's case (2026-12-11): a walk through the tabs reaches no resting page, the one used longest ago included
+    expect(kept.size).toBe(opened.length);
+    expect(opened.every(t => kept.has(t.id))).toBe(true);
     expect([...kept].every(id => w.get(id)!.page !== NEW)).toBe(true);
-    // the ones used longest ago rest first
-    expect(kept.has(opened[1].id)).toBe(false);
-    expect(kept.has(opened[PAGES.length - 1].id)).toBe(true);
   });
 });
 
