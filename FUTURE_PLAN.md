@@ -1444,3 +1444,40 @@ selesai (`large_write`). Tidak ada perubahan pada batas memori atau jam restart.
 Dua pilihan yang sempat ditunda (baris kelas di kotak Chosen Leaderboard; tombol Domestic/Foreign abu-abu di Broker P&L)
 dikerjakan atas permintaan user 2026-12-08 ("Both itu dikerjakan juga dong. di run sekarang. Sblm deploy ke beta ya."):
 `7ea5a64e` dan `05c484fc`, di branch, belum di-deploy. Register EXEC.md UD165.
+
+## UI-CONSISTENCY — satu acuan tampilan dan interaksi untuk semua modul EDGE (usulan 2026-12-11, menunggu pilihan user, UD203)
+
+Permintaan user 2026-12-11: "banyak di antara modul-modul yang in terms of how we display the interaction, itu tidak
+konsisten antara satu dengan yang lain ... boleh propose bagaimana caranya kita merubah atau memastikan semua desain
+konsisten. Mungkin kamu boleh mapping terlebih dahulu, and then I'll decide mana yang bisa dijadikan patokan sebelum kita
+exercise it ke seluruh sub-panel, panel, tab yang ada di setiap modul." Dan: "Cuma mengambil screenshot ... you miss
+something ... Ada interaksi". Peta dibuat dari kode 10 modul dan dari beta admin (`edge-bff` dev, Playwright, hanya aksi
+baca: sort diklik 3 kali, expand dibuka, chart di-hover dan diklik, dropdown dibuka; 10 modul, 13 tab). Halaman peta
+dengan screenshot dikirim di chat (scratchpad, berisi data nyata, tidak masuk Git).
+
+**Akar masalah (terverifikasi di kode):** komponen bersama ada (`apps/edge-bff/shared/table-sort.ts`, `chart-zoom.ts`,
+`issuer-logos.ts`, `company-name.ts`), tetapi tiap modul menulis versinya sendiri dan tidak ada tes yang menolaknya:
+`table-sort.ts` hanya diimpor `terminal/src/app/instRetail.ts`; Leaderboard menyalin aturannya (`leaderboard/src/model.ts`);
+Sector, Radar, Watchlist, Corporate Actions, Broker P&L, Screener dan Backtest punya kode sort sendiri; Terminal tidak
+memakai `issuer-logos.ts`; setiap modul punya fungsi format angka sendiri.
+
+**Varian yang ditemukan (beta, 2026-12-11):**
+1. Sort: 6 gaya ikon (▼/▲ + angka urutan: Leaderboard, Terminal IR, standar T9; ▼/▲ tanpa angka: Broker P&L; ↓/↑ setelah
+   label: Sector; ↓ sebelum label: Corporate Actions, Watchlist; ⇅ samar + panah SVG: Screener; ↓/↑ + superscript:
+   Radar), 3 perilaku (multi; single kembali ke default; single tanpa kembali).
+2. Ticker: logo + ticker + nama di bawah (Broker P&L, Corporate Actions, Radar); ticker + nama tanpa logo (Leaderboard);
+   sebaris (Watchlist Table); kolom Company terpisah (Screener); ticker saja (Sector, Overview, Terminal); logo 16-36 px.
+3. Klik titik chart: pilih + baris tertaut (C6: Broker P&L depth, Terminal F×D window); pin sektor (Sector); popover
+   "Open in Terminal" (Sector quadrant, Overview treemap); pilihan tanpa tanda terlihat (Leaderboard scatter); langsung ke
+   Terminal (Overview Top Movers); tidak ada (Terminal panel F×D, Stats, Backtest SVG).
+4. Jendela expand: modal geser + resize (Sector 1280 px); modal tetap 1400×860 (Leaderboard); modal geser 1240×780 dan
+   layar penuh (Broker P&L); mengambang dengan pin (Terminal, Esc tidak menutup); mode fokus (Backtest).
+5. Tooltip 8 gaya; 6. tombol segmen terpilih 3 gaya; 7. format: Backtest id-ID, Radar minus ASCII sebagian, "<0.1%" vs
+   "0.00%", Top Movers naik = biru tua; 8. tinggi baris 20-48 px, 7+ class baris terpilih; 9. kosong/memuat 4 gaya;
+   10. legend statis vs bisa diklik.
+
+**Usulan (setelah user memilih acuan per dimensi):** keputusan ditulis ke `UI_TABLES_LAYOUT.md`, `CHART_INTERACTIONS.md`
+dan design system; satu komponen bersama per dimensi di `apps/edge-bff/shared/` (header sort, sel ticker Lengkap/Ringkas,
+jendela, tooltip, format angka, state kosong/memuat); tes penjaga yang gagal bila sebuah modul menulis versinya sendiri
+(seperti `tests/test_storage_registry.py`); migrasi per modul dengan cek tampilan terukur dan batas PAGE_PERFORMANCE.md.
+Usulan acuan per dimensi dan pertanyaannya: register EXEC.md UD203.
