@@ -60,6 +60,8 @@ def test_workspace_tabs_on_the_beta_in_the_browser(beta):
             errors, loads = [], []
             page.on('pageerror', lambda e: errors.append(str(e) + ' ' + (e.stack or '')[:600]))
             page.on('framenavigated', lambda f: loads.append(f.url) if f != page.main_frame else None)
+            logo_asks = []                                  # the shell's own requests of a logo image (not the pages')
+            page.on('request', lambda r: logo_asks.append(r.url) if '/api/terminal/v1/logo/' in r.url and r.frame == page.main_frame else None)
 
             def tabs():
                 return page.eval_on_selector_all('.ws-tab', 'ns => ns.map(n => (n.classList.contains("on") ? ">" : "") + n.title)')
@@ -105,6 +107,13 @@ def test_workspace_tabs_on_the_beta_in_the_browser(beta):
             frame(r'/terminal-app/\?in=edge')
             page.wait_for_function('() => /·/.test(document.querySelector(".ws-tab.on").title)', timeout=30000)
             assert len(tabs()) == 1
+            # the user 2026-12-11: a Terminal tab with a ticker shows the issuer's logo in place of the page icon. The test
+            # API publishes no logo (404) and no list: the image is asked once, by its route alone, and the tab keeps the
+            # Terminal icon; no logo list is read for it (PAGE_PERFORMANCE.md rule 7)
+            sym = page.evaluate('document.querySelector(".ws-tab.on").title.split(" ")[0]')
+            page.wait_for_function('() => !document.querySelector(".ws-tab.on .ws-tab-logo") && !!document.querySelector(".ws-tab.on .ws-ic svg")',
+                                   timeout=10000)
+            assert [u.split('/api/terminal/v1/logo/')[1] for u in logo_asks] == [sym], logo_asks
 
             # a rail click shows its page in the active tab; Ctrl+click opens a new tab
             page.locator('.side-nav .nav-screener').click()
@@ -114,6 +123,8 @@ def test_workspace_tabs_on_the_beta_in_the_browser(beta):
             page.locator('.side-nav .nav-radar').click(modifiers=['Control'])
             page.wait_for_function("() => location.pathname === '/radar'")
             assert tabs() == ['Screener', '>Radar']
+            assert page.locator('.ws-tab .ws-tab-logo').count() == 0                         # other pages keep their icon
+            assert page.locator('.ws-tab .ws-ic svg').count() == 2
             frame(r'/radar-app/')
             screener_loads = sum('/screener-app/' in u for u in loads)
             page.evaluate('() => { document.querySelector(\'.ws-frame[src*="/screener-app/"]\').dataset.kept = "1" }')
@@ -164,6 +175,9 @@ def test_workspace_tabs_on_the_beta_in_the_browser(beta):
             page.keyboard.press('Alt+w')
             page.wait_for_function('n => document.querySelectorAll(".ws-tab").length === n', arg=MAX_TABS - 1)
             assert len(frames()) <= KEPT_LOADED
+
+            # a logo image that failed is not asked again by the strip's redraws on this page
+            assert len(logo_asks) == len(set(logo_asks)), logo_asks
 
             # a reload restores the tabs and loads only the active page
             page.locator('.ws-tab', has_text='TLKM').click()

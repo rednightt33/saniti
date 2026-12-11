@@ -31,3 +31,22 @@ export async function readIssuerLogos(reference: () => Promise<RefAnswer>): Prom
 
 /** the image URL of a ticker's logo at a version */
 export const issuerLogoSrc = (ticker: string, version: string) => `/api/terminal/v1/logo/${enc(ticker)}?v=${enc(version)}`;
+
+/** the list this browser already holds, whatever its age, without reading anything ({} when it holds none). For an icon
+    only: the image comes from the logo route, which counts against no quota (terminal-api main.py logo), while reading
+    the list again would (PAGE_PERFORMANCE.md rule 7) */
+export function cachedIssuerLogos(): Record<string, string> {
+  try {
+    const c = JSON.parse(localStorage.getItem(LOGO_KEY) || 'null');
+    if (c && c.map && typeof c.map === 'object') return c.map;
+  } catch { /* storage off or unreadable */ }
+  return {};
+}
+
+/** a ticker's logo image URL for an icon: at its version when the list is known (null when the list names no logo for
+    it), else the route alone, which answers 404 for a ticker without one (the caller then keeps its own icon) */
+export function issuerLogoIcon(ticker: string, versions: Record<string, string>, failed: ReadonlySet<string>): string | null {
+  if (failed.has(ticker)) return null;
+  if (Object.keys(versions).length) return versions[ticker] ? issuerLogoSrc(ticker, versions[ticker]) : null;
+  return `/api/terminal/v1/logo/${enc(ticker)}`;
+}

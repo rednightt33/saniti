@@ -87,3 +87,27 @@ describe('the shared logo list read by its content (shared/reference-file.ts, WO
     await expect(readIssuerLogos(async () => ({ url:'u', sha256:'b'.repeat(64), bytes:bytes.byteLength }))).rejects.toThrow(/not the announced/);
   });
 });
+
+describe("a workspace tab's logo (shared/issuer-logos.ts issuerLogoIcon, the user 2026-12-11: Terminal tabs only)", () => {
+  it('reads only the list this browser holds, whatever its age, and never the network', async () => {
+    const { cachedIssuerLogos } = await import('../../../shared/issuer-logos.ts');
+    const reads: string[] = [];
+    vi.stubGlobal('fetch', async (u: string) => { reads.push(u); return new Response('{}') });
+    vi.stubGlobal('localStorage', { getItem:() => JSON.stringify({ at:0, map:{ BBCA:'abc' } }), setItem:() => undefined });
+    expect(cachedIssuerLogos()).toEqual({ BBCA:'abc' });                     // a list older than LOGO_HOURS still serves an icon
+    vi.stubGlobal('localStorage', { getItem:() => 'not json', setItem:() => undefined });
+    expect(cachedIssuerLogos()).toEqual({});
+    vi.stubGlobal('localStorage', { getItem:() => { throw new Error('blocked') }, setItem:() => undefined });
+    expect(cachedIssuerLogos()).toEqual({});
+    expect(reads).toEqual([]);
+  });
+  it('takes the version from a known list, asks nothing for a ticker the list leaves out, and the route alone without a list', async () => {
+    const { issuerLogoIcon } = await import('../../../shared/issuer-logos.ts');
+    const none = new Set<string>();
+    expect(issuerLogoIcon('BBCA', { BBCA:'c07b5fe6b6b6' }, none)).toBe('/api/terminal/v1/logo/BBCA?v=c07b5fe6b6b6');
+    expect(issuerLogoIcon('FR0098', { BBCA:'c07b5fe6b6b6' }, none)).toBeNull();      // a known list without it: no request
+    expect(issuerLogoIcon('TLKM', {}, none)).toBe('/api/terminal/v1/logo/TLKM');        // no list held yet
+    expect(issuerLogoIcon('TLKM', {}, new Set(['TLKM']))).toBeNull();                    // its image failed once on this page
+    expect(issuerLogoIcon('A&B', {}, none)).toBe('/api/terminal/v1/logo/A%26B');
+  });
+});

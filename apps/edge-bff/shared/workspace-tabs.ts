@@ -19,7 +19,7 @@
 
    Nothing here names a page: the pages, their names and icons come from the shell's rail (mount's `pages`), so a new page
    of the rail is a tab without a change here. Every word comes from EdgeLabels.workspace (static/edge-labels.js). */
-import { issuerLogoSrc, readIssuerLogos } from './issuer-logos.ts';
+import { cachedIssuerLogos, issuerLogoIcon, issuerLogoSrc, readIssuerLogos } from './issuer-logos.ts';
 import { readReferenceBytes, referenceJson, referenceRows, type RefAnswer } from './reference-file.ts';
 
 export const WS_KEY = 'edge-workspace-tabs';
@@ -292,6 +292,17 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
 
   /* ---------------- the strip ---------------- */
   const iconOf = (page: string) => page === NEW ? PLUS_ICON : pageInfo(page)?.icon || '';
+  /* a Terminal tab with a ticker shows the issuer's logo in place of the page icon (the user 2026-12-11: "boleh tambahkan
+     logo BBCA khusus untuk terminal saja"); every other tab keeps its page icon. The versions are the logo list this
+     browser already holds (read again only by a typed search, below): an icon never reads the list, whose read counts
+     against the quota; the image route counts against none. A ticker without a logo, or whose image fails, keeps the
+     Terminal icon, and its image is not asked again in this page. */
+  let logoVersions: Record<string, string> = cachedIssuerLogos();
+  const noLogo = new Set<string>();
+  const iconHtml = (t: Tab) => {
+    const src = t.page === link.tickerPage && t.sym ? issuerLogoIcon(t.sym, logoVersions, noLogo) : null;
+    return src ? `<img class="ws-tab-logo" src="${esc(src)}" alt="" data-t="${esc(t.sym!)}" decoding="async">` : iconOf(t.page);
+  };
   const nameOf = (t: { page: string; sym: string | null }) => t.page === NEW ? W.newTab : t.sym ? `${t.sym} · ${pageInfo(t.page)?.name || t.page}` : pageInfo(t.page)?.name || t.page;
   const labelOf = (t: Tab) => t.pinned ? (t.sym ? `<span class="ws-t"><b>${esc(t.sym)}</b></span>` : '')
     : `<span class="ws-t">${t.page === NEW ? esc(W.newTab) : t.sym ? `<b>${esc(t.sym)}</b><span class="ws-pg"> · ${esc(pageInfo(t.page)?.name || t.page)}</span>` : esc(pageInfo(t.page)?.name || t.page)}</span>`;
@@ -301,7 +312,7 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
       if (i && model.tabs[i - 1].pinned && !t.pinned) html += '<span class="ws-pin-sep" aria-hidden="true"></span>';
       const on = t.id === model.active, sel = model.sel.has(t.id) && !on;
       html += `<div class="ws-tab${on ? ' on' : ''}${sel ? ' sel' : ''}${t.pinned ? ' pin' : ''}" role="tab" tabindex="${on ? 0 : -1}" aria-selected="${on}" draggable="true"
-        data-id="${t.id}" title="${esc(nameOf(t))}${t.pinned ? ` (${esc(W.pinned)})` : ''}"><span class="ws-ic" aria-hidden="true">${iconOf(t.page)}</span>${labelOf(t)}
+        data-id="${t.id}" title="${esc(nameOf(t))}${t.pinned ? ` (${esc(W.pinned)})` : ''}"><span class="ws-ic" aria-hidden="true">${iconHtml(t)}</span>${labelOf(t)}
         <button type="button" class="ws-x" data-x="${t.id}" aria-label="${esc(fill(W.close, 1).replace('{name}', nameOf(t)))}" tabindex="-1">${X_ICON}</button></div>`;
     });
     strip.innerHTML = html;
@@ -368,6 +379,7 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
       const [t, b] = await Promise.all([refRows('tickers'), refRows('fixed_income').catch(() => [])]);
       insts = instrumentsOf(t, b);
       logos = await readIssuerLogos(() => getJson('/api/terminal/v1/reference/logos')).catch(() => ({}));
+      if (Object.keys(logos).length) { logoVersions = logos; drawStrip() }
     })().catch(() => { insts = []; instsP = null });
     return instsP;
   }
@@ -464,6 +476,11 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
     const w = (e.target as HTMLElement).closest('.ws-tab') as HTMLElement | null; if (!w) return;
     model.activate(w.dataset.id!, e.ctrlKey || e.metaKey ? 'toggle' : e.shiftKey ? 'range' : 'only'); render();
   });
+  strip.addEventListener('error', e => {
+    const img = e.target as HTMLElement;
+    if (!(img instanceof HTMLImageElement) || !img.classList.contains('ws-tab-logo')) return;
+    noLogo.add(img.dataset.t || ''); img.outerHTML = iconOf(link.tickerPage);
+  }, true);
   strip.addEventListener('mousedown', e => { const w = (e.target as HTMLElement).closest('.ws-tab') as HTMLElement | null; if (w && e.button === 1) { e.preventDefault(); closeTabs([w.dataset.id!]) } });
   strip.addEventListener('keydown', e => {
     const i = model.active ? model.index(model.active) : -1;

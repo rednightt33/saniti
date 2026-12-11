@@ -1,4 +1,4 @@
-/* generated from apps/edge-bff/shared/workspace-tabs.ts (shared/issuer-logos.ts, shared/reference-file.ts, shared/workspace-tabs.ts) sha256=91dae93cc8c3982107de6e9e909185e16c2a0acd39e6a6e63999bb5091e1d508 by shared/build-shell.mjs; do not edit */
+/* generated from apps/edge-bff/shared/workspace-tabs.ts (shared/issuer-logos.ts, shared/reference-file.ts, shared/workspace-tabs.ts) sha256=bf5405d44cf744a4727e4c72f600f4e1db5ec00c0d1cfa5615f4b1679b5ddc1e by shared/build-shell.mjs; do not edit */
 var EdgeWorkspace = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -165,6 +165,19 @@ var EdgeWorkspace = (() => {
     return map;
   }
   var issuerLogoSrc = (ticker, version) => `/api/terminal/v1/logo/${enc(ticker)}?v=${enc(version)}`;
+  function cachedIssuerLogos() {
+    try {
+      const c = JSON.parse(localStorage.getItem(LOGO_KEY) || "null");
+      if (c && c.map && typeof c.map === "object") return c.map;
+    } catch {
+    }
+    return {};
+  }
+  function issuerLogoIcon(ticker, versions, failed) {
+    if (failed.has(ticker)) return null;
+    if (Object.keys(versions).length) return versions[ticker] ? issuerLogoSrc(ticker, versions[ticker]) : null;
+    return `/api/terminal/v1/logo/${enc(ticker)}`;
+  }
 
   // shared/workspace-tabs.ts
   var WS_KEY = "edge-workspace-tabs";
@@ -415,6 +428,12 @@ var EdgeWorkspace = (() => {
       }
     };
     const iconOf = (page) => page === NEW ? PLUS_ICON : pageInfo(page)?.icon || "";
+    let logoVersions = cachedIssuerLogos();
+    const noLogo = /* @__PURE__ */ new Set();
+    const iconHtml = (t) => {
+      const src = t.page === link.tickerPage && t.sym ? issuerLogoIcon(t.sym, logoVersions, noLogo) : null;
+      return src ? `<img class="ws-tab-logo" src="${esc(src)}" alt="" data-t="${esc(t.sym)}" decoding="async">` : iconOf(t.page);
+    };
     const nameOf = (t) => t.page === NEW ? W.newTab : t.sym ? `${t.sym} · ${pageInfo(t.page)?.name || t.page}` : pageInfo(t.page)?.name || t.page;
     const labelOf = (t) => t.pinned ? t.sym ? `<span class="ws-t"><b>${esc(t.sym)}</b></span>` : "" : `<span class="ws-t">${t.page === NEW ? esc(W.newTab) : t.sym ? `<b>${esc(t.sym)}</b><span class="ws-pg"> · ${esc(pageInfo(t.page)?.name || t.page)}</span>` : esc(pageInfo(t.page)?.name || t.page)}</span>`;
     function drawStrip() {
@@ -423,7 +442,7 @@ var EdgeWorkspace = (() => {
         if (i && model.tabs[i - 1].pinned && !t.pinned) html += '<span class="ws-pin-sep" aria-hidden="true"></span>';
         const on = t.id === model.active, sel = model.sel.has(t.id) && !on;
         html += `<div class="ws-tab${on ? " on" : ""}${sel ? " sel" : ""}${t.pinned ? " pin" : ""}" role="tab" tabindex="${on ? 0 : -1}" aria-selected="${on}" draggable="true"
-        data-id="${t.id}" title="${esc(nameOf(t))}${t.pinned ? ` (${esc(W.pinned)})` : ""}"><span class="ws-ic" aria-hidden="true">${iconOf(t.page)}</span>${labelOf(t)}
+        data-id="${t.id}" title="${esc(nameOf(t))}${t.pinned ? ` (${esc(W.pinned)})` : ""}"><span class="ws-ic" aria-hidden="true">${iconHtml(t)}</span>${labelOf(t)}
         <button type="button" class="ws-x" data-x="${t.id}" aria-label="${esc(fill(W.close, 1).replace("{name}", nameOf(t)))}" tabindex="-1">${X_ICON}</button></div>`;
       });
       strip.innerHTML = html;
@@ -502,6 +521,10 @@ var EdgeWorkspace = (() => {
         const [t, b] = await Promise.all([refRows("tickers"), refRows("fixed_income").catch(() => [])]);
         insts = instrumentsOf(t, b);
         logos = await readIssuerLogos(() => getJson("/api/terminal/v1/reference/logos")).catch(() => ({}));
+        if (Object.keys(logos).length) {
+          logoVersions = logos;
+          drawStrip();
+        }
       })().catch(() => {
         insts = [];
         instsP = null;
@@ -667,6 +690,12 @@ var EdgeWorkspace = (() => {
       model.activate(w.dataset.id, e.ctrlKey || e.metaKey ? "toggle" : e.shiftKey ? "range" : "only");
       render();
     });
+    strip.addEventListener("error", (e) => {
+      const img = e.target;
+      if (!(img instanceof HTMLImageElement) || !img.classList.contains("ws-tab-logo")) return;
+      noLogo.add(img.dataset.t || "");
+      img.outerHTML = iconOf(link.tickerPage);
+    }, true);
     strip.addEventListener("mousedown", (e) => {
       const w = e.target.closest(".ws-tab");
       if (w && e.button === 1) {
