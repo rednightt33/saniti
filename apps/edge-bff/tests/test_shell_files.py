@@ -16,7 +16,7 @@ import re
 import pytest
 
 from app import main
-from app.shell_files import SCRIPT_TAG
+from app.shell_files import SCRIPT_TAG, needs_of
 from test_edge import login
 from test_sector import KEY, URL, gw, launch, page_dir, sector_api   # noqa: F401 - fixtures
 from test_terminal_access import api                                                   # noqa: F401 - fixture
@@ -85,9 +85,11 @@ def test_a_page_frames_document_hints_its_index_only_to_a_session_that_holds_it(
     page = gw.get('/sector-app/')
     assert page.status_code == 200 and page.text.count(hint) == 1 and page.headers['cache-control'] == 'no-store'
     assert page.text.index('<meta charset') < page.text.index(hint) < page.text.index('<title>')
-    assert gw.app.state.page_indexes['sector'] == 'sector.view'            # derived from the routes app/pages.py registered
+    # registered by app/pages.py, the capability read from the route itself (shell_files.needs_of)
+    assert '/api/v1/sector/index' in gw.app.state.first_reads['sector']
+    assert needs_of(gw.app, '/api/v1/sector/index') == ('sector.view',)
     # a page with two families (the Leaderboard reads the Overview's files under its own path) gets both
-    assert {'leaderboard', 'leaderboard/overview'} <= set(gw.app.state.page_indexes)
+    assert {'/api/v1/leaderboard/index', '/api/v1/leaderboard/overview/index'} <= set(gw.app.state.first_reads['leaderboard'])
     # a document without a head still carries it (a probe build)
     (page_dir / 'index.html').write_text('<!doctype html><title>sector</title>')
     assert gw.get('/sector-app/').text.startswith('<!doctype html>' + hint)

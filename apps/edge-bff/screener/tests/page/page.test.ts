@@ -112,15 +112,21 @@ function fakeFetch(answers: ((c: Call) => Response)[]) {
 const json = (status: number, body: unknown, headers: Record<string, string> = {}) => () => new Response(status === 304 ? null : JSON.stringify(body), { status, headers:{ 'Content-Type':'application/json', ...headers } });
 
 describe('live client (8.1, 8.8)', () => {
-  it('sends If-None-Match from the pointer and reads 304 and the ETag', async () => {
-    const { f, calls } = fakeFetch([json(304, null, { ETag:'"abc"' }), json(200, { versions:V() }, { ETag:'"def"' })]);
+  it('asks a plain GET (the hint of the frame is its read, UD199) and reads its kept copy by the ETag', async () => {
+    const { f, calls } = fakeFetch([json(200, { versions:V() }, { ETag:'"abc"' }), json(200, { versions:V() }, { ETag:'W/"def"' }),
+      json(304, null, { ETag:'"ghi"' })]);
     const api = liveApi({ fetchImpl:f });
+    // the browser's copy revalidated: a 200 whose ETag is the page's pointer is the page's kept copy
     expect(await api.catalog('abc')).toEqual({ status:304, etag:'abc' });
-    expect((calls[0].init.headers as Record<string, string>)['If-None-Match']).toBe('"abc"');
-    const r = await api.universe(null);
+    expect((calls[0].init.headers as Record<string, string>)['If-None-Match']).toBeUndefined();
+    expect(calls[0].init.method).toBe('GET');
+    // another ETag (a proxy's weak one read as the same tag) is a new document
+    const r = await api.universe('abc');
     expect(r.status).toBe(200);
     expect(r.etag).toBe('def');
     expect(calls[1].url).toBe('/api/v1/screener/universe');
+    // a server 304 is taken as it comes
+    expect(await api.catalog(null)).toEqual({ status:304, etag:'ghi' });
   });
   it('puts the CSRF token on writes and orders runs and previews per page (client_order)', async () => {
     const { f, calls } = fakeFetch([json(200, { login:'daniel', csrf_token:'tok' }), json(200, { rows:[] }), json(200, { rows:[] })]);

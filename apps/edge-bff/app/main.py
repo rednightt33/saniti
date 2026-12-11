@@ -19,7 +19,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from .backtest import Backtests
-from . import catalog, logs, releases, terminal_access
+from . import catalog, logs, releases, shell_files, terminal_access
 from .client import OrcClient, OrcError, public_data
 from .config import LIVE, Settings
 from .errors import Refusal, UnexpectedErrors, http_refusal, refusal, set_registration_open, validation_refusal
@@ -809,14 +809,13 @@ def create_app(settings=None, store=None, orc=None):
             target = await document(request)
             if target is None:
                 return error('NOT_FOUND', 404)
-            # ERRORS M653: the page's first reads start with its document: the index of each page-file family the page
-            # reads (app/pages.py registers them: /api/v1/<tab>/index, /api/v1/<tab>/<other>/index), named only to a
-            # session that holds the route's capability (an account without it opens the page's example, another read)
-            reads = [(base, need) for base, need in getattr(request.app.state, 'page_indexes', {}).items()
-                     if base == tab or base.startswith(tab + '/')]
-            holder = await auth.holder(request) if reads else None
-            answer = shell.frame_page(request, target, [f'/api/v1/{base}/index' for base, need in reads
-                                                        if holder is not None and holder.can(need)])
+            # ERRORS M653, UD199: the page's first reads start with its document: the indexes of its page-file families
+            # (app/pages.py) and the fixed-address answers its script asks at once (registered beside their routes,
+            # shell_files.first_read), named only to a session that holds what each route requires (an account without
+            # it opens the page's example, another read)
+            first = getattr(request.app.state, 'first_reads', {}).get(tab)
+            holder = await auth.holder(request) if first else None
+            answer = shell.frame_page(request, target, shell_files.hints(request.app, tab, holder))
             return answer if answer is not None else error('NOT_FOUND', 404)
 
         frame_docs[prefix] = document
@@ -971,6 +970,11 @@ def create_app(settings=None, store=None, orc=None):
     @app.get('/api/terminal/v1/{path:path}')
     async def terminal_read(path: str, request: Request, p: Principal = Depends(terminal_read_gate)):
         return await forward_terminal('GET', path, request, p)
+
+    # UD199 (the user 2026-12-11: "Go with option B"): the reference lists the Terminal page reads at every load
+    # (terminal/src/data/live.ts liveData `reference(...)`, tests/test_first_reads.py) start with its frame's document
+    for name in ('tickers', 'brokers', 'logos', 'fixed_income'):
+        shell_files.first_read(app, 'terminal', f'/api/terminal/v1/reference/{name}')
 
     @app.post('/api/terminal/v1/{path:path}')
     async def terminal_write(path: str, request: Request, p: Principal = Depends(terminal_write_gate)):

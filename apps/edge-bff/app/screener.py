@@ -35,7 +35,7 @@ from .errors import plan_cap
 from . import wake
 from .principal import Principal
 from .allow import NOTHING, context_of, digest, named
-from . import releases
+from . import releases, shell_files
 from .catalog import holds_entry, holds_every, tab_hidden, tab_kind, timeframes_kept
 from .rights import ADMIN_RIGHTS, POINT_IN_TIME, refuse_context, rights_of
 from .watchlist import LISTS, PER_LIST, WatchlistStore
@@ -1186,6 +1186,14 @@ class Screeners:
         @app.exception_handler(ScreenerError)
         async def screener_error(_, exc):
             return JSONResponse(status_code=exc.status, content={'error': exc.error}, headers=exc.headers)
+
+        # UD199 (the user 2026-12-11: "Go with option B"): what the page asks at its start whatever its state
+        # (screener/src/app.ts, "S2: everything at once"), hinted by its frame's document (app/shell_files.py) to a session
+        # holding what each route requires; the catalog and the universe are plain GETs the browser revalidates
+        # (screener/src/api/live.ts conditional: a page's own If-None-Match would not use the hint)
+        for url in ('/api/v1/screener/catalog', '/api/v1/screener/universe', '/api/v1/screener/items?kind=screen',
+                    '/api/v1/screener/items?kind=metric', '/api/v1/screener/watchlist'):
+            shell_files.first_read(app, 'screener', url)
 
         @app.get('/api/v1/screener/catalog')
         async def catalog(request: Request, p: Principal = Depends(viewer)):
