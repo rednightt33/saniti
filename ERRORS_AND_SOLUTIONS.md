@@ -8971,6 +8971,10 @@ in its staleness check.
     in the daily "Basis harga lawan data broker" Telegram.
   - Read-only replay 2026-12-11: PSSI (1.033334 through 2026-11-05), BMAS (1.025611 through 2026-11-23) and PPGL
     (1.666667 through 2026-09-04) flagged; VKTR, FORU, MGLV and BBCA clean.
+  - The same replay over the universe (904 stocks answered; EDGE, PANS and TOTO refused, M654): 899 SAME, 1 REVISED
+    (PBSA, one bar), 4 BREAK. The fourth is **RDTX**: ratio 20.0 through 2026-11-23. Its stored closes drop from 12,800
+    on 2026-11-23 to 615 on 2026-11-24 (a split 1:20, inferred), and `idx_event_annotation` has no action for it, so
+    no other check could name it. Its re-pull is asked (EXEC.md register UD205).
   - The intraday part (the mixed-window guard and holding a stock's intraday bars) waits for the user's answer (UD203).
   - Repairing the three stocks follows `UPDATE_TABLE.md` part C (go given, UD201); it waits for the treatment of the
     intraday bars older than TradingView's reach (UD204).
