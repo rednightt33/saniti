@@ -139,7 +139,7 @@ python idx_redis_worker.py --daily-check --date 2026-12-10 --send     # and to T
 Logs: `check_done` (totals per timeframe, problems), `check_skipped`, `check_failed`.
 
 Logs: `ready` (scope, series, sockets, bars restored, reader on/off), `universe_skipped`, `bar_dropped`, `socket_retry`
-(reconnect with backoff 2-60 s), `sweep_failed`, `heartbeat_failed`, `stats` (once a minute), `scope_unchanged`,
+(reconnect with backoff 2-60 s; the socket's first series, the error, who closed it: `by=server` with the close code TradingView or a proxy sent, `by=none` when the connection dropped without a close frame; and `lived_s`), `sweep_failed`, `heartbeat_failed`, `stats` (once a minute), `scope_unchanged`,
 `scope_changed`, `scope_reload_failed`.
 
 ## Memory (measured 2026-12-10)

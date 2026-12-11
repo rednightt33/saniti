@@ -662,22 +662,34 @@ async def reaper(ended: asyncio.Event) -> None:
         release_memory()
 
 
+def close_detail(exc: BaseException | None) -> str:
+    """Who closed a socket and how, for the socket_retry line: the close frame received (TradingView's, or a proxy's) and
+    the one sent; `code=none` when the connection dropped without one (code 1006 in the browser's terms)."""
+    rcvd, sent = getattr(exc, "rcvd", None), getattr(exc, "sent", None)
+    frame = rcvd or sent
+    if frame is None:
+        return "by=none code=none"
+    return f"by={'server' if rcvd else 'worker'} code={frame.code} close_reason={(frame.reason or '-')[:80]!r}"
+
+
 async def supervise(state: State, shard: list[Series], sink: Sink, redis_error: type[Exception], delay_s: float,
                     stats: Stats, ended: asyncio.Event) -> None:
     await asyncio.sleep(delay_s)
     backoff = 2
     while True:
         started = time.monotonic()
-        reason = "ended"
+        reason, detail = "ended", close_detail(None)
         try:
             await read_socket(state, shard, sink, stats)
         except (OSError, TimeoutError, ValueError, WebSocketException, redis_error) as exc:
-            reason = type(exc).__name__
+            reason, detail = type(exc).__name__, close_detail(exc)
         stats.reconnects += 1
         ended.set()
-        if time.monotonic() - started >= 60:
+        lived_s = time.monotonic() - started
+        if lived_s >= 60:
             backoff = 2
-        LOG.warning("socket_retry series=%d reason=%s retry_in_s=%d", len(shard), reason, backoff)
+        LOG.warning("socket_retry series=%d first=%s reason=%s %s lived_s=%d retry_in_s=%d", len(shard),
+                    f"{shard[0].symbol.ticker}:{shard[0].tf}" if shard else "-", reason, detail, lived_s, backoff)
         await asyncio.sleep(backoff)
         backoff = min(60, backoff * 2)
 

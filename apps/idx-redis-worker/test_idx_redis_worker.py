@@ -588,3 +588,14 @@ def test_reader_rules_read_and_listen_only():
     assert "~idx:*" in rules and f"&{w.CHANNEL}" in rules and "-@all" in rules
     assert not any(r.lstrip("+").split("|")[0] in {"hset", "set", "del", "publish", "flushall", "config", "keys", "acl"}
                    for r in w.READER_RULES if r.startswith("+"))
+
+
+def test_close_detail_names_who_closed_the_socket_and_its_code():
+    from websockets.exceptions import ConnectionClosedError, ConnectionClosedOK
+    from websockets.frames import Close
+    assert w.close_detail(None) == "by=none code=none"
+    assert w.close_detail(ConnectionClosedError(None, None)) == "by=none code=none"
+    assert w.close_detail(ConnectionClosedError(Close(1011, "overloaded"), None)) == \
+        "by=server code=1011 close_reason='overloaded'"
+    assert w.close_detail(ConnectionClosedOK(None, Close(1000, ""))) == "by=worker code=1000 close_reason='-'"
+    assert w.close_detail(TimeoutError()) == "by=none code=none"
