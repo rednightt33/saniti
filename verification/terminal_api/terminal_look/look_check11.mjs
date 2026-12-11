@@ -159,6 +159,11 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
         oneLine:rows.length ? rows.every(row => new Set([...row.children].map(c => Math.round(c.getBoundingClientRect().top + c.getBoundingClientRect().height / 2))).size === 1) : null } });
     r.ir.head = await ink(p, '.st[data-sec="ir"] .st-head');
     check('ir section row', r.ir.shown && r.ir.oneLine === true && r.ir.labels.join() === 'Rolling days,Display', r.ir);
+    /* the user 2026-12-11 (SS1, red box): no formula line under the Rolling chart (its STD band keeps its line) */
+    r.irRow = await p.evaluate(() => { const c = document.querySelector('#irBody .ir-ctls'), k = [...c.children], sub = document.querySelector('#irBody .rp-sub');
+      return { panel:Math.round(document.getElementById('brokerPanel').getBoundingClientRect().width), stacked:c.classList.contains('stacked'),
+        oneRow:new Set(k.map(e => Math.round(e.getBoundingClientRect().top))).size === 1, formula:!!sub && !sub.hidden && sub.getBoundingClientRect().height > 0 } });
+    check('ir section: no formula line under the Rolling chart', !r.irRow.formula, r.irRow);
     if (r.ir.head) check('ir section heading', Math.abs(r.ir.head.above - r.ir.head.below) <= 1, r.ir.head);
     await p.screenshot({ path:`${SP}/look11_ir.png`, clip:await irSec.boundingBox() });
     /* CHK1210-A5-5 (PAGE_PERFORMANCE section 3): a view change (zoom on the chart) redraws the section's figures within the
@@ -190,6 +195,26 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
   R.narrow = await p.evaluate(() => ({ panel:Math.round(document.getElementById('brokerPanel').getBoundingClientRect().width),
     over:[...document.querySelectorAll('.fdm-row span, .rp-t td, .rp-t th')].filter(e => e.offsetWidth && e.scrollWidth > e.clientWidth + 1).map(e => e.textContent).slice(0, 8) }));
   check('narrow panel cells fit', R.narrow.panel <= 270 && !R.narrow.over.length, R.narrow);
+  /* the user 2026-12-11 (SS1, black box): in a tight panel the two choices take a row each, their segments starting on one
+     edge; in a panel as wide as the user's (480 px) they share one line */
+  for (const w of [480, 400]) { const c2 = await b.newContext({ viewport:{ width:1440, height:900 } }), q = await c2.newPage(); q.on('pageerror', e => errs.push('ir ' + w + ' ' + e.message));
+    await q.addInitScript(w => { localStorage.setItem('ml.broker.collapsed', '0'); localStorage.setItem('ml.broker.w', String(w)) }, w);
+    await q.goto(origin + '/terminal-app/'); await q.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 }); await q.waitForTimeout(2500);
+    const irS = q.locator('.st[data-sec="ir"]'); await irS.scrollIntoViewIfNeeded(); await q.waitForTimeout(300);
+    R['irWide' + w] = await q.evaluate(() => { const c = document.querySelector('#irBody .ir-ctls'), k = [...c.children], h = document.querySelector('#irBody .ir-ctl:last-child');
+      return { panel:Math.round(document.getElementById('brokerPanel').getBoundingClientRect().width), stacked:c.classList.contains('stacked'),
+        tops:k.map(e => Math.round(e.getBoundingClientRect().top)), room:Math.round(c.getBoundingClientRect().right - h.getBoundingClientRect().right) } });
+    if (w === 480) { check('ir section: Rolling days and Display on one line in a 480 px panel', !R.irWide480.stacked && new Set(R.irWide480.tops).size === 1, R.irWide480);
+      await q.screenshot({ path:`${SP}/look11_ir_480.png`, clip:await irS.boundingBox() }) }
+    else console.log('ir controls at', w, JSON.stringify(R['irWide' + w]));
+    await c2.close() }
+  { const irS = p.locator('.st[data-sec="ir"]'); await irS.scrollIntoViewIfNeeded(); await p.waitForTimeout(300);
+    R.irNarrow = await p.evaluate(() => { const c = document.querySelector('#irBody .ir-ctls'); if (!c) return null; const k = [...c.children];
+      return { stacked:c.classList.contains('stacked'), rows:new Set(k.map(e => Math.round(e.getBoundingClientRect().top))).size,
+        segLeft:k.map(e => +e.querySelector('.seg').getBoundingClientRect().left.toFixed(1)), over:k.some(e => e.scrollWidth > e.clientWidth + 1) } });
+    check('narrow panel: Institutional vs Retail choices a row each, segments on one edge', !!R.irNarrow && R.irNarrow.stacked && R.irNarrow.rows === 2
+      && Math.abs(R.irNarrow.segLeft[0] - R.irNarrow.segLeft[1]) <= 1 && !R.irNarrow.over, R.irNarrow);
+    await p.screenshot({ path:`${SP}/look11_ir_260.png`, clip:await irS.boundingBox() }) }
   await ctx.close() }
 /* EXEC-FLOW-NEW-3 (user 2026-11-08): FL51 Loaders' floating box. Its head (title, period, two buttons) is one line with its
    text in the middle of the band; the box sits inside the chart and stays there after a drag past the chart's edge; the

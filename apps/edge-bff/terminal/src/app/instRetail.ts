@@ -117,7 +117,18 @@ export function initInstRetail(ctx: Ctx) {
     if (!body!.querySelector(':scope > .ir-ctls')) { body!.innerHTML = '<div class="ir-ctls"></div><div class="ir-out"></div>'; ctlKey = '' }
     return body!.querySelector('.ir-out') as HTMLElement;
   };
-  const controls = (ctl: string) => { shell(); if (ctl !== ctlKey) { body!.querySelector('.ir-ctls')!.innerHTML = ctl; ctlKey = ctl; wireSection() } };
+  const controls = (ctl: string) => { shell(); if (ctl !== ctlKey) { body!.querySelector('.ir-ctls')!.innerHTML = ctl; ctlKey = ctl; wireSection() } stackCtls() };
+  /* the user 2026-12-11 (SS1, black box): "kalau dibuat tight akan 2 row spt itu, tapi kalau normal buat saja jadi 1 row":
+     both choices on one line while the panel is wide enough; when they wrap, each on its own row with the labels one width,
+     so the two segments start on one edge. Decided on the labels' own widths, so a row never flips back and forth. */
+  let ctlW = -1;
+  const stackCtls = () => {
+    const c = body!.querySelector(':scope > .ir-ctls') as HTMLElement | null; if (!c) return;
+    ctlW = c.clientWidth; c.classList.remove('stacked');
+    const k = [...c.children] as HTMLElement[];
+    c.classList.toggle('stacked', k.length > 1 && k.some(e => Math.abs(e.offsetTop - k[0].offsetTop) > 1));
+  };
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => { const c = body!.querySelector(':scope > .ir-ctls') as HTMLElement | null; if (c && c.clientWidth !== ctlW) stackCtls() }).observe(body!);
   function drawSection() { const t0 = performance.now(); drawSection0(); body!.dataset.drawMs = (performance.now() - t0).toFixed(1) }
   function drawSection0() {
     const msg = why();
@@ -177,7 +188,11 @@ export function initInstRetail(ctx: Ctx) {
     if (!atDef()) notes.push('Zoomed: this panel keeps its own view while the chart moves · ↻ follows the chart again');
     if (b0 > lb && k1 === lb) notes.push(`Broker data to ${endDay(lb)} · the chart shows prices to ${endDay(b0)}`);
     (out.querySelector('.ir-note') as HTMLElement).innerHTML = notes.join('<br>');
-    (out.querySelector('.ir-subt') as HTMLElement).textContent = std ? `Band: mean ± 1 SD of the ${SD_LEN} ${UNITS} before each candle; solid bars are outside it` : '(Institutional net − retail net) ÷ buy value of all brokers';
+    /* the user 2026-12-11 (SS1, red box: "hapus"): no formula line under the Rolling chart (FL34's definition keeps it); the
+       STD band keeps its line, which says what the band and the solid bars are */
+    const subt = out.querySelector('.ir-subt') as HTMLElement;
+    subt.textContent = std ? `Band: mean ± 1 SD of the ${SD_LEN} ${UNITS} before each candle; solid bars are outside it` : '';
+    (subt.parentElement as HTMLElement).hidden = !std;
   }
   function hoverSec(mx: number, my: number) {
     const g = S.geo; if (!g) return; S.hv = [mx, my];
