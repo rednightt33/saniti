@@ -2719,7 +2719,7 @@ change yet.
 - **Lesson for new data:** sumber yang dipakai halaman (Vite) dan layanan Node dimuat dengan aturan yang sama di
   keduanya, dan tes konsumen menjalankan perintah image yang sebenarnya.
 
-### M250 — Backtest gagal `DATA_INTEGRITY` selama publisher berjalan: file ditimpa di kunci yang sama, manifest lama masih dilayani (2026-10-27)
+### M250 — Backtest gagal `DATA_INTEGRITY` selama publisher berjalan: file ditimpa di kunci yang sama, manifest lama masih dilayani (2026-10-27; fixed; checked on live logs 2026-12-12)
 
 - **Symptom:** E2E dev 2026-10-27 13:00:31 UTC berhenti di langkah pertama: katalog backtest dijawab 424
   `DATA_INTEGRITY` "IHSG price price has more than the 42106 bytes its manifest says." Diulang 13:07 UTC, setelah
@@ -2787,6 +2787,21 @@ change yet.
   berikutnya setelah grace. TEMPORARY sampai terverifikasi: E2E dan pengukuran backtest tetap di luar run publisher.
   Run 00:30 UTC 2026-10-28 crash di tahap perencanaan, sebelum cleanup dan sebelum tulis pertama (M263), jadi belum
   memverifikasi apa pun; cek di atas berlaku untuk run pertama dengan kode ini yang selesai.
+- **Checked 2026-12-12 (asked by the user: "Boleh cek apakah kedua masalah ini sudah solve", with M443):** the mechanism
+  is gone from the code and the readers saw no torn file in 30 days.
+  1. Code at `9d09b1d2`: `apps/terminal-publisher/publisher.py` `content_key` (`:990`), `store` (`:1890`),
+     `delete_replaced` (`:2908`, the previous publication's files deleted only `TERMINAL_DELETE_AFTER_SECONDS` after the
+     new `state.json`), `collect_garbage` (`:2983`, `GC_GRACE_SECONDS` 3600 at `:841`); its docstring
+     (`:166-176`): files before the manifest that names them, manifests and indexes before `state.json`, and an object
+     is never written again with other bytes.
+  2. Live runs on dev wrote while the pages and workers read: 2026-12-10 10:16 UTC 1,824 files, 10:58 UTC 3,421 files;
+     2026-12-11 10:15 UTC 1,874 files, 10:58 UTC 3,461 files; the daily cleanup logged `gc` deleted 0 (2026-12-10 and
+     -11 00:38-00:56 UTC, 2026-12-12 00:43 UTC).
+  3. Railway logs, 2026-11-12 to 2026-12-12 (the plan keeps 30 days): no `DATA_INTEGRITY` from the backtest-worker (103
+     `job_end` lines), edge-bff, edge-bff-live or terminal-api; the only two are the Screener's cross-check on waking,
+     another mechanism (M658).
+  So the status is FIXED. The B6 windows that followed from it (no deploy, manual run or restart during the publisher's
+  runs) stay: they also keep a restart off a running publisher (M443).
 - **Lesson for new data:** objek yang dirujuk metadata (sha256, ukuran) tidak ditimpa di kunci yang sama; kunci yang
   memuat hash isinya membuat setiap cache metadata aman.
 
@@ -8088,6 +8103,16 @@ in its staleness check.
   `idle in transaction`, or while a job holds a declared session lock (one advisory lock key that long jobs take);
   the refusal message names the session's application_name and start time.
 - **Status:** KNOWN, not fixed (user 2026-11-16: "Ya udah, masukin aja ke known error. Tidak usah diperbaiki."). Long jobs keep the mitigation: start them after a scheduled restart (09:45 / 20:45 WIB) or far from it, and make them resumable.
+- **Re-checked 2026-12-12 (asked by the user with M250):** still KNOWN, not fixed (the user's decision of 2026-11-16
+  stands). The publisher is exposed too, not only long backfills: besides its cron ticks (00:00-01:30 and 12:00-12:30
+  UTC, inside B6) it runs whenever a loader finishes (EXEC-PUBLISH-FLOW: telegram-monitor presses Run Now,
+  `apps/telegram-monitor/telegram_monitor.py:50-51`), for example 2026-12-11 at 10:03-10:15, 10:40-10:58, 11:10-11:20,
+  13:14-13:24, 23:01-23:14 and 23:24-23:36 UTC, and 2026-12-10 07:59-08:09 UTC (`done` lines). The restart's cron guard
+  sees only cron ticks (`restart_postgres.py` `crons_due`), not those runs, and its statement guard sees one instant; the
+  run of 13:14-13:24 UTC ended 21 minutes before the 13:45 UTC restart. If a restart cut a publisher run, the run fails
+  and the pages keep the previous publication whole (M250: `state.json` is written last and no object is overwritten);
+  the next run publishes. A cache eviction (register UD206, option 1) drops no connection, so it is not exposed; with
+  the scheduled restart turned off only the manual Telegram restart would remain, timed by a person.
 - **Lesson:** a guard that checks one instant cannot see work that pauses; work that must not be cut declares itself.
 
 ### M444 — The independent Feature 06 check refused an exact value: running float sums near zero (2026-11-15, fixed)
@@ -8929,6 +8954,39 @@ in its staleness check.
   Moved by the file's line diff (+7: `:951`) in the next commit; the pointer test passes. The same lesson: the pointer
   test runs before a push whenever a file SCREENER_ONBOARDING.md cites changed (`apps/screener-worker`, `node
   --experimental-strip-types --import ../backtest-worker/loader/register.mjs --test tests/onboarding_pointers.test.ts`).
+
+### M659 — The publisher's Telegram notices fail on their first attempt while telegram-monitor sleeps; one notice was lost (2026-12-12; found while checking M250; open, minor)
+
+- **Symptom:** Railway logs of terminal-publisher, 2026-11-12 to 2026-12-12: `broker_behind_notify_failed` 58,
+  `basis_notify_failed` 36, `publication_notify_failed` 3, nearly all `attempt=1` with `URLError`; one "Basis harga
+  lawan data broker" notice failed all three attempts on 2026-12-03 23:17-23:18 UTC and was not sent.
+- **Root cause (suspected, not verified):** telegram-monitor sleeps when idle (its latest deployment `SLEEPING` on
+  2026-12-12) and the first call over the private network fails while it wakes; the publisher retries three times with
+  2, 4 and 8 s pauses (`apps/terminal-publisher/publisher.py:3653-3661`), and on 2026-12-03 the wake took longer. Check:
+  telegram-monitor's start times against the failures.
+- **Same mechanism elsewhere (not checked):** every service that calls telegram-monitor over the private network, among
+  them the loaders' completion notices that make telegram-monitor start the publisher (EXEC-PUBLISH-FLOW); a lost one
+  would leave the publication to the next run.
+- **Status:** OPEN, minor. Owner: the next session touching telegram-monitor or the publisher's notices; trigger: its
+  next lost notice or the user's go.
+- **Lesson:** a caller of a service that sleeps needs a retry longer than that service's wake.
+
+### M658 — The Screener refused its first refresh after waking, twice: the price file disagreed with the per-ticker manifests (2026-12-12; found while checking M250; open)
+
+- **Symptom:** screener-worker logs: 2026-11-26 14:43 UTC `REFRESH_FAILED` `DATA_INTEGRITY` field `price`, mismatches
+  37 (publication 2026-11-26 12:06 UTC); 2026-11-28 09:13 UTC the same with 901 mismatches (price file from its disk
+  cache). Both on the first refresh after a wake (`start`, `refresh`, `REFRESH_FAILED`, then `swap` within five
+  minutes, `stop`); `retry_in_ms` 60000, `keeping_previous` false, so the Screener answered "not ready" for a minute or
+  two. No publisher run between 12:15 and 14:45 UTC on 2026-11-26.
+- **What the check is:** `apps/screener-worker/src/refresh.ts` `crossCheck` (`:537-549`) compares each ticker of the
+  cross-section price file (rows, last date) with terminal-api's `/manifest` of that ticker.
+- **Root cause (not verified):** a skew at start-up between the price file the worker loads and the per-ticker manifests
+  terminal-api serves; not M250 (no bytes differ from their announcement). Check that would confirm it: the first five
+  tickers the refusal names (its message) against that publication's `state.json` and terminal-api's manifest cache at
+  that minute, on the next occurrence.
+- **Status:** OPEN. Owner: the next session touching the screener-worker refresh; trigger: its next `REFRESH_FAILED`
+  `DATA_INTEGRITY` or the user's go.
+- **Lesson:** a cross-check right after a wake must know whether its two sides come from the same publication.
 
 ### M657 — Postgres memory sits at its 2 GB limit for hours after the daily 17:00 WIB price chain, and the scheduled restart misses it (2026-12-12; asked by the user; measured; methods tested in dev; open, register UD206)
 
