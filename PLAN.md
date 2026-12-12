@@ -1620,8 +1620,26 @@ saat user mengirimnya; eksekusi dimulai sesudah user memberi go untuk semuanya.
    Buat jadi di bawah di X bar." Mockup dikirim 2026-12-12 (`EDGE_mockup_rank_zoom_scatter_selected.html`, bagian A):
    scroll = zoom sumbu X di posisi mouse, sumbu nilai mengikuti batang yang tampil, bilah X di bawah (geser, tarik ujung,
    klik untuk melompat), hover = garis putus-putus + nilai di sumbu kiri + ticker dan peringkat di sumbu X bawah, klik =
-   pilih (tanda tetap), tarik = rentang, Reset zoom. Menunggu konfirmasi user.
-2. **Selected state scatter plot:** 10 opsi dalam mockup yang sama (bagian B). Menunggu pilihan user.
+   pilih (tanda tetap), tarik = rentang, Reset zoom. **Dikonfirmasi user 2026-12-12:** "Untuk cara peringkat, sudah oke,
+   pakai yang versi A ... Tapi tanpa horizontal scroll bar di bawahnya ketika di zoom in" (zoom dengan scroll mouse,
+   Reset zoom / klik dua kali sumbu X; tanpa bilah X).
+2. **Selected state scatter plot (Leaderboard dulu):** dipilih user 2026-12-12: **opsi 2** (titik tinta penuh, garis
+   putus-putus dan nilai di kedua sumbu tetap tampil saat mouse pergi; CHART_INTERACTIONS.md C6, seperti Broker P&L).
+   Kata user: "untuk scatter plot, kita akan fokus ke model leaderboard dulu. Tab flow. ... Seandainya saya klik selain
+   di panel Net foreign vs price misalkan di Top net foreign buy / sell maka misalkan saya klik BBCA, maka di scatter plot
+   Net foreign vs price interaksi selected state yang saya mau adalah opsi 2. Opsi 2 ini berlaku juga ketika saya expand
+   panel net foreign versus price. Dan saya klik ticker yang ada di table. Maka selected state pada scatter plot di
+   sebelah kiri akan fall ke opsi 2. Begitupun juga di tab participants. Panel Consistency vs strength expandalbe panel
+   only fall ke opsi 2 begitu juga tab nego + cash transactions." Jadi:
+   - Flow · Net foreign vs price: kartu di halaman (pilihan dari panel lain, misalnya BBCA di Top net foreign buy / sell)
+     dan jendela expand (klik ticker di tabel jendela): opsi 2, menggantikan lingkar hitam 2px.
+   - Participants · Consistency vs strength dan Nego + Cash Transaction · Non-regular value vs own history: opsi 2 hanya
+     di jendela expand; kartu di halaman tetap tanpa tanda (keputusan sebelumnya "tanpa response apapun for now").
 3. **Leaderboard · jendela "Foreign sector rotation" (p2):** baris sektor yang diklik menampilkan bingkai hitam (screenshot
    user 2026-12-12, "Industrials"); harus mengikuti tampilan baris terpilih yang lain (biru 6% + garis kiri, seperti
    tabel "Rank 1–10 and rank 11–20"). User: "Ini adalah perbaikan UI cepat saja."
+4. **Leaderboard · jendela expand Net foreign vs price, Consistency vs strength, Non-regular value vs own history:** saat
+   scatter di-zoom, tabel jendela berperilaku seperti Broker P&L · Depth vs size (`broker_pnl/src/windows.ts` `onView`):
+   tabel hanya menampilkan saham yang terlihat di chart, judul kecil tabel menulis "N of M stocks in the chart's view",
+   Reset zoom mengembalikan semua baris; tabel halaman tidak ikut berubah. Kata user 2026-12-12: "Ketika sebuah scatter
+   di zoom, maka interaksinya table harus sama dengan module broker PNL - sub panel depth vs size. Catat".
