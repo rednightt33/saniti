@@ -429,7 +429,6 @@ body{font-variant-numeric:tabular-nums}
 .pill-toggle:has(input:focus-visible){
   outline:none;background:var(--surface);border-color:transparent;box-shadow:var(--sel-shadow);color:var(--text)}
 .ind-btn[aria-expanded="true"]{background:var(--surface);box-shadow:var(--sel-shadow)}
-.fl-search:focus,.ind-search:focus{border-color:var(--border);box-shadow:none}
 .flow-title strong{cursor:default}
 
 /* main-chart legend: tooltip row, then one row per visible indicator (TradingView-style, top-left) */
@@ -2042,3 +2041,13 @@ html.edge-rail .workspace.left-collapsed .side.left{visibility:hidden;overflow:h
 .fdm-px .fdm-tk,.fdw-px .fdm-tk{font-size:10px;fill:var(--text-3)}
 .pw-fdt tbody tr[data-i]{cursor:pointer}
 .pw-fdt tbody tr.sel td{background:#fff7d1}
+
+/* EXEC-UI-CONSISTENCY S (the user 2026-12-12: "jangan ada kotak hitam di dalam search bar yang mana itu bisa di type pakai
+   keyboard"; the Terminal takes only this item: "Kolom cari saja"): a focused search field shows the Terminal's selected
+   state (design system rule 8: no border line, the soft shadow), whether clicked or reached with Tab, in the Flow panel,
+   the right panel (.side), the settings dialog (.idlg) and the Open layout dialog. It beats the general keyboard
+   outlines on inputs (button/input/select :focus-visible, .side input:focus-visible, .idlg :focus-visible); the
+   Terminal's other fields and buttons keep theirs; the Indicators window's search shows its focus on its box (.im-search). */
+:is(.fl-search,.ind-search,.lay-in[type=search],.pw-search,#seriesSearch):is(:focus,:focus-visible),
+.side :is(.fl-search,.ind-search,.pw-search):is(:focus,:focus-visible),
+.idlg :is(.fl-search,.ind-search):is(:focus,:focus-visible){outline:none;border-color:transparent;box-shadow:var(--sel-shadow)}

@@ -1,0 +1,17 @@
+/* The one expand window (shared/expand-window.ts; EXEC-UI-CONSISTENCY decision 4). The look of the Sector window it
+   was taken from: dimmed page, a 1 px bordered surface with the large shadow, a draggable title band, a resize corner. */
+.xw-bd{position:fixed;inset:0;z-index:var(--z-modal,1000);background:rgba(23,23,23,.42)}
+.xw{position:fixed;z-index:calc(var(--z-modal,1000) + 1);display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r-xl,12px);box-shadow:var(--shadow-lg);overflow:hidden;resize:both;min-width:320px;min-height:280px;max-width:100vw;max-height:100vh}
+.xw:focus{outline:none}
+.xw.xw-full{inset:0;width:auto;height:auto;border-radius:0;resize:none;border:0}
+@media (prefers-reduced-motion:no-preference){.xw{animation:xwIn .14s ease-out}.xw-bd{animation:xwBd .14s ease-out}}
+@keyframes xwIn{from{opacity:0;transform:translateY(6px) scale(.99)}to{opacity:1;transform:none}}
+@keyframes xwBd{from{opacity:0}to{opacity:1}}
+.xw-h{display:flex;align-items:center;gap:8px;padding:12px 12px 12px 24px;border-bottom:1px solid var(--border);cursor:move;flex:none;user-select:none}
+.xw.xw-full .xw-h{cursor:default;padding-left:16px}
+.xw-ti{flex:1;min-width:0;display:flex;align-items:baseline;gap:10px;white-space:nowrap;overflow:hidden}
+.xw-t{font-size:var(--fs-xl,16px);font-weight:var(--fw-semibold,600)}
+.xw-s{font-size:var(--fs-md,13px);color:var(--text-3);overflow:hidden;text-overflow:ellipsis}
+.xw-tools{display:flex;align-items:center;gap:8px;flex:none}.xw-tools:empty{display:none}
+.xw-b{flex:1 1 auto;min-height:0;min-width:0;display:flex;flex-direction:column;overflow:auto}

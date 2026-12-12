@@ -1,0 +1,45 @@
+/* The number formats of every EDGE page (design system rule 7; EXEC-UI-CONSISTENCY decision 7, the user 2026-12-12:
+   "7 OK": one shared number formatter in every module, the Backtest's id-ID exception ended).
+   en-US digits, U+2212 minus, percent "+1.78%", rupiah "Rp 8.15T" / "Rp 116.6B" / "Rp 4.2M", prices with thousands
+   commas. The reference is `.claude/skills/edge-design-system/assets/edge-ds.js`; a page imports these and keeps no copy
+   of its own (apps/edge-bff/tests/test_shared_fmt.py refuses a page-level copy of pct, rp, amount or price). */
+export const MINUS = '−';
+/** "+", "−" or "" */
+export const sign = (v: number) => (v > 0 ? '+' : v < 0 ? MINUS : '');
+/** a plain number with `d` decimals (default 2) and thousands commas: "1,234.50", "−0.30"; null → "—" */
+export function num(v: number | null | undefined, d = 2): string {
+  if (v == null || !Number.isFinite(v)) return '—';
+  return (v < 0 ? MINUS : '') + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+}
+/** a percent already in percent units, signed: "+1.78%", "−0.40%", "0.00%" (exactly 0); null → "—" */
+export function pct(v: number | null | undefined, d = 2): string {
+  if (v == null || !Number.isFinite(v)) return '—';
+  return sign(v) + Math.abs(v).toFixed(d) + '%';
+}
+/** a price: rounded, thousands commas ("10,250"); null → "—" */
+export const price = (v: number | null | undefined) => (v == null || !Number.isFinite(v) ? '—' : Math.round(v).toLocaleString('en-US'));
+/** the unit is chosen after rounding: the largest of T, B, M whose rounded value is at least 1 */
+export function scaled(a: number, decimals: (u: string, x: number) => number): string | null {
+  for (const [u, k] of [['T', 1e12], ['B', 1e9], ['M', 1e6]] as const) {
+    const x = a / k, d = decimals(u, x), r = Number(x.toFixed(d));
+    if (r >= 1) return r.toFixed(d) + u;
+  }
+  return null;
+}
+/** rupiah: "Rp 8.15T", "Rp 116.6B", "−Rp 4.2M"; `signed` writes "+" too; null → "—" */
+export function rp(v: number | null | undefined, signed = false): string {
+  if (v == null || !Number.isFinite(v)) return '—';
+  const a = Math.abs(v), s = signed ? sign(v) : v < 0 ? MINUS : '';
+  return s + 'Rp ' + (scaled(a, u => (u === 'T' ? 2 : 1)) || Math.round(a).toLocaleString('en-US'));
+}
+/** a short amount inside a tile or a bar row: "+1.23T", "−523B"; under Rp 1 million "0"; null → "—" */
+export function amount(v: number | null | undefined): string {
+  if (v == null || !Number.isFinite(v)) return '—';
+  const a = Math.abs(v);
+  if (a < 1e6) return '0';
+  return sign(v) + scaled(a, (u, x) => (u === 'T' ? (x >= 9.995 ? 1 : 2) : 0));
+}
+/** a count or volume with thousands commas ("1,234,500"); null → "—" */
+export const int = (v: number | null | undefined) => (v == null || !Number.isFinite(v) ? '—' : (v < 0 ? MINUS : '') + Math.round(Math.abs(v)).toLocaleString('en-US'));
+/** the class of a figure's colour: "up", "down" or "" */
+export const cls = (v: number | null | undefined) => (v == null ? '' : v > 0 ? 'up' : v < 0 ? 'down' : '');
