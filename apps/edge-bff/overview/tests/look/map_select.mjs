@@ -43,6 +43,8 @@ for (const w of [1440, 390]) for (const theme of ['light', 'dark']) {
   try {
     await page.goto(BASE + (theme === 'dark' ? '?theme=dark' : ''), { waitUntil: 'load' });
     await page.waitForSelector('body[data-ready="1"]', { timeout: 15000 }); await page.evaluate(() => document.fonts.ready);
+    // the map draws again once its box settles (the theme, the fonts): wait until its tiles stop being replaced
+    await page.waitForFunction(() => new Promise(ok => { const m = document.querySelector('#tm'); let n = 0; const o = new MutationObserver(() => n++); o.observe(m, { childList: true, subtree: true }); setTimeout(() => { o.disconnect(); ok(n === 0) }, 400) }), null, { timeout: 15000, polling: 100 });
     const tile = page.locator('.tile').first(); await tile.scrollIntoViewIfNeeded();
     const m0 = await page.locator('#tm').boundingBox();
     await tile.click(); await page.waitForTimeout(150);
