@@ -1690,6 +1690,6 @@ saat user mengirimnya; eksekusi dimulai sesudah user memberi go untuk semuanya.
     Arah: tab terpilih berjarak sedikit dari tepi atas strip, sudut atas membulat, menyatu dengan isi halaman di bawahnya
     (warna permukaan yang sama, tanpa garis di bawahnya), tab lain tetap rata di strip abu-abu. User 2026-12-12 atas
     mockup: "B ok, tapi masih kurang padding Y seperti pada SS", lalu "no guys, paddingnya hanya ada di current opened
-    tab"; revisi dikirim: tinggi strip tetap 48 px seperti sekarang, tab 36 px dengan jarak 12 px di atas (terlihat hanya
-    pada tab yang dibuka, tab lain tidak berlatar), tombol + sejajar tengah tab, strip sedikit lebih abu-abu, sudut bawah
-    tab terpilih melengkung keluar.
+    tab", lalu "Padding atas dan bawah. Liat lagi SS saya"; revisi dikirim: tab yang dibuka berbentuk kotak membulat di
+    keempat sudutnya (radius 8 px) dengan jarak 6 px di atas dan di bawah, tidak menyambung ke halaman, tinggi strip tetap
+    48 px, tab 36 px; hover tab lain kotak abu membulat berukuran sama; tombol + sejajar tengah; strip sedikit lebih abu-abu.
