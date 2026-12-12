@@ -1657,4 +1657,15 @@ saat user mengirimnya; eksekusi dimulai sesudah user memberi go untuk semuanya.
    P&L, panel depth versus size." Screenshot 4 menandai bagian garis yang melewati titik (garis tegak di atas titik dan
    garis datar di kanan titik). Tafsiran yang ditanyakan ke user: garis putus-putus terpilih hanya dari tiap sumbu ke
    titik (bagian yang melewati titik dihapus), titik tinta penuh dan nilai di kedua sumbu tetap; garis hover (C1) tetap
-   penuh. Menunggu konfirmasi.
+   penuh. **Dikonfirmasi user 2026-12-12:** "Option A — Garis berhenti di titik ya".
+8. **Corporate Actions · tabel Events: sort multi.** Kata user 2026-12-12: "table ini masih belum mengaplikasikan fungsi
+   multi-sortable table. Saya mau fungsi ini diaktifin" (mengganti mode single UD92; T9 multiple seperti tabel lain).
+9. **Corporate Actions · tabel Events: lebar kolom bisa diatur** dengan klik kiri dan tahan pada batas kolom di header,
+   seperti pembatas panel filter kiri yang sudah bisa ditarik. Kata user 2026-12-12: "saya mau itu ketika kita klik kiri
+   dan hold, maka lebar kolomnya juga bisa disesuaikan. Mirip fungsi seperti tanda panah X pada screenshot nomor 5".
+10. **Leaderboard · jendela expand yang kirinya chart garis/batang dan kanannya tabel** (Participants: Net flow per session,
+    Group net per stock, Most consistent buying; Nego + Cash Transaction: Non-regular value per session, Non-regular rows,
+    Premium and discount, per stock): chart kiri terlalu sempit dan tinggi (sumbu Y jauh lebih panjang dari sumbu X).
+    Kata user 2026-12-12: "mungkin boleh ditambahkan opsi untuk collapse either sub-panel kiri atau sub-panel kanan ...
+    Another option adalah mungkin instead of kita buat kiri dan kanan, tapi kita buat atas dan bawah. Tanpa KPI cards.
+    Boleh coba kamu propose 10 opsi dalam satu HTML." Mockup 10 opsi dikirim 2026-12-12; menunggu pilihan user.
