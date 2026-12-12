@@ -1,5 +1,25 @@
 # Railway changelog
 
+## 2026-12-12 — The beta on `68328e04`: the Terminal's smooth navigation (EXEC-TERMINAL-SMOOTH-NAV, CHART_INTERACTIONS.md C15); the live site unchanged
+
+- **The user's words (2026-12-12):** "Lihat MD terlampir, kita akan aplikasikan ini pertama-tama di terminal terlebih
+  dahulu. Yang di-copy dari sini adalah interaksinya saja. Smoothness, feel free to confirm dulu jika memang kamu perlu
+  confirm. If not, langsung proceed directly and deploy supaya saya bisa cek." (the go and the deploy confirmation).
+- **Before:** the beta on `ee0a1a3d` (edge-bff `39b52422`); `main` at `3cca3af0` (records, edge-bff SKIPPED); no deployment
+  waiting or building (22:15 UTC). What moved under `apps/edge-bff`: the Terminal (`terminal/src/app/smoothNav.ts` new,
+  `chart.ts`, `flow.ts`, `assets.ts`, `drawings.ts`, `context.ts`, `styles/terminal.css`, two test files); the rest
+  verification scripts and records.
+- **Order:** **`main` `3cca3af0` → `68328e04`** (fast-forward, 22:17 UTC): **`edge-bff` (the beta) `3d50c4f3`** SUCCESS
+  22:18:00 UTC (rollback `39b52422`, `ee0a1a3d`). edge-bff-live not deployed (branch `live`).
+- **Checks:** the beta `/version` `68328e04`, `/ready` 200. On the deployed beta's Terminal (read-only probe): one wheel
+  notch group glides the span 249 → 153 bars over about 300 ms, a throw glides on and stops, the auto-fitted price axis
+  follows in a glide, no page error. Before the push: vitest 1331; `terminal_look/smooth_nav.mjs` N1-N12 and
+  `fling_check.mjs` PASS; `look_check11.mjs` 174 passed with the same one failure and stop as the build without the change
+  (the exported data has no Broker inventory panel); read-only probes on the beta's data (axes, Ctrl box, Alt+R, Flow sync).
+- **CI:** watched after the push; reported to the user with the result.
+- **What the live site sees:** nothing (edge-bff-live still `37ef9a05`).
+- **Not changed:** no variable, no migration, no worker, no publisher run, no Postgres restart.
+
 ## 2026-12-12 — The beta on `ee0a1a3d`: the user's UI batch 1-13 (EXEC-UI-ENHANCE-BATCH, ERRORS M658); the live site unchanged
 
 - **The user's words (2026-12-12):** "Go, sebelum deploy cek visually dan interaksi ensure tidak ada spillover effect" (the

@@ -21026,5 +21026,6 @@ panduan dipakai apa adanya (FRICTION 4.5, ZOOM_TAU 70, ZOOM_STEP 0.18, AXIS_SPEE
 N1-N12 dan `fling_check.mjs` (toleransi kini setengah lebar candle) dengan data BBRI dari beta (read-only, tidak di Git);
 `look_check11.mjs` dibandingkan dengan build tanpa perubahan.
 
-**Status:** dibangun 2026-12-12, deploy beta menyusul (RAILWAY_CHANGELOG). Diuji oleh pembuatnya saja (RECHECK.md, baris
-`feature/terminal-smooth-nav`).
+**Status:** di beta 2026-12-12 (`main` `68328e04`, edge-bff `3d50c4f3` SUCCESS 22:18 UTC; RAILWAY_CHANGELOG 2026-12-12); situs
+live tidak berubah (`37ef9a05`). Diuji oleh pembuatnya saja (RECHECK.md, baris `feature/terminal-smooth-nav`). Pertanyaan
+terbuka ke user: klik 2x di area chart tetap memperbesar panel, atau diganti menjadi reset tampilan seperti panduan.

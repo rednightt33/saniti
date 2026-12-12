@@ -21758,7 +21758,7 @@
     "b5dd2bfc"
    ],
    "fix_note": "apps/edge-bff/terminal/src/app/smoothNav.ts (new), chart.ts, flow.ts, assets.ts, drawings.ts, context.ts, styles/terminal.css; verification terminal_look smooth_nav.mjs (new), fling_check.mjs, look_check11.mjs",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: vitest 1331 (smooth_nav.test.ts 6 new); terminal_look smooth_nav.mjs N1-N12 PASS and fling_check PASS on BBRI rows exported read-only from the beta; look_check11 174 passed, its one failure (UD188 inv Y axis) and its stop at the Broker inventory panel the same on the build without the change (the exported data has no inventory panel); read-only probes on the beta's data behind the local proxy (zoom and throw glides, axes, box, Alt+R, Flow sync).",
    "status": "to_check",
    "open_row": "",
