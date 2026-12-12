@@ -158,7 +158,10 @@ function scatterWin(id: string, l: HTMLElement, r: HTMLElement) {
   if (typeof spec === 'string') { l.innerHTML = P.waitHtml(spec); return }
   l.innerHTML = `<div class="fw-sbar">${search('ws:' + id)}</div><div class="schost big" id="wsc-${id}"></div>`;
   const host = $('.schost', l) as HTMLElement;
-  requestAnimationFrame(() => drawScatter(host, spec));
+  // zoomed, the table lists the stocks in the chart's view (UI-ENHANCE-BATCH item 4, the user 2026-12-12: as Broker P&L's
+  // Depth vs size); the full view lists them all again; the page's card never changes with it
+  let onView: (v: Set<string> | null) => void = () => {};
+  requestAnimationFrame(() => drawScatter(host, { ...spec, onView: v => onView(v) }));
   const inp = l.querySelector('input') as HTMLInputElement;
   inp.onkeydown = e => { if (e.key === 'Escape' && inp.value) { e.stopPropagation(); inp.value = ''; scatterPeek(host, null); inp.classList.remove('bad') } if (e.key !== 'Enter') return; const q = inp.value.trim().toUpperCase(); const d = spec.dots.find(x => x.t === q) ?? spec.dots.find(x => matches(q, x.t)); const ok = !!d && scatterPeek(host, d.t); inp.classList.toggle('bad', !ok); inp.title = ok ? '' : W.noMatch(inp.value) };
   const b = C.base(), dotsT = new Set(spec.dots.map(d => d.t)), g = C.group();
@@ -174,7 +177,13 @@ function scatterWin(id: string, l: HTMLElement, r: HTMLElement) {
     cols = [P.colT, P.colS, num2('sh', 'Share of value', v => pctNz(v, 1, false)), { k: 'v', label: '× own 1Y avg', w: 100, get: x => x.v, html: x => `<td>${esc(x.txt)}</td>` }] }
   r.innerHTML = `<div class="fw-tt"><div><b class="fw-tn">${esc(W.table.t.split(' ·')[0])}s on the chart</b><span class="fw-ts">${rows.length}</span></div>${search('w:' + id)}</div><div class="fw-tab"></div>`;
   const tv = drawTable($('.fw-tab', r) as HTMLElement, { id: 'w:' + id, cols, rows, key: x => x.s.t, name: x => x.s.name, rowH: 36, empty: W.noRows, base: [{ k: 'v', dir: -1 }] }, pick);
-  bindSearch(r, 'w:' + id, () => tv.update());
+  let inView: Set<string> | null = null;
+  const shown = () => (inView ? rows.filter(x => inView!.has(x.s.t)) : rows);
+  onView = v => {
+    inView = v; tv.update(shown());
+    ($('.fw-ts', r) as HTMLElement).textContent = v ? W.win.inView(shown().length, rows.length) : String(rows.length);
+  };
+  bindSearch(r, 'w:' + id, () => tv.update(shown()));
 }
 const num2 = (k: string, label: string, f: (v: any) => string, colour = false): Col<P.Item> => ({ k, label, w: 92, get: r => r.x[k] as any, html: r => `<td class="${colour ? cls(r.x[k] as Num) : ''}">${esc(f(r.x[k]))}</td>` });
 

@@ -44,8 +44,8 @@ export function start(view: HTMLElement, src: Source = source(), nav: Nav = navL
   }
   function frame() {
     view.innerHTML = `<header class="head"><div><h1>${esc(W.title)}</h1><p>${esc(W.purpose)}</p></div><div class="actions"><span class="pills" role="status" aria-live="polite">${pills()}</span><button type="button" class="btn primary" id="openT"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-terminal"/></svg>${esc(W.openTerminal)}</button></div></header>
-      <div class="tabs" role="tablist" aria-label="${esc(W.title)}">${(['flow', 'who', 'blk'] as Tab[]).map(t => `<button type="button" role="tab" id="tab-${t}" aria-controls="tp" aria-selected="${t === S.tab}" tabindex="${t === S.tab ? 0 : -1}"${t === S.tab ? ' class="on"' : ''} data-tab="${t}"><svg class="ic ic-sm" aria-hidden="true"><use href="#${ICON[t]}"/></svg>${esc(W.tabs[t])}</button>`).join('')}</div>
-      <div class="card tb" role="toolbar" aria-label="${esc(W.bar.filters)}"></div>
+      <div class="lbhead"><div class="tabs" role="tablist" aria-label="${esc(W.title)}">${(['flow', 'who', 'blk'] as Tab[]).map(t => `<button type="button" role="tab" id="tab-${t}" aria-controls="tp" aria-selected="${t === S.tab}" tabindex="${t === S.tab ? 0 : -1}"${t === S.tab ? ' class="on"' : ''} data-tab="${t}"><svg class="ic ic-sm" aria-hidden="true"><use href="#${ICON[t]}"/></svg>${esc(W.tabs[t])}</button>`).join('')}</div>
+      <div class="card tb" role="toolbar" aria-label="${esc(W.bar.filters)}"></div></div>
       <div id="tp" role="tabpanel" aria-labelledby="tab-${S.tab}"></div>`;
     markOpen();
   }

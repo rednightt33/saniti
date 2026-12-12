@@ -581,6 +581,11 @@ body.bx .condlist{grid-template-columns:repeat(2,minmax(0,1fr));align-items:star
   color-scheme:dark;
 }
 :root[data-modality="pointer"]{--focus-ring:transparent}   /* UD75: no ring after a mouse or a touch (shared/focus-modality.ts) */
+/* a focusable chart item (an SVG element with tabindex or role=button) shows no browser outline when clicked; reached with
+   the keyboard it shows the one grey ring (decision 13; UI-ENHANCE-BATCH item 3, ERRORS M658: Chrome drew its own 5 px
+   black outline around a clicked sector of the Leaderboard's Foreign sector rotation window) */
+svg :is([tabindex],[role="button"]):focus{outline:none}
+svg :is([tabindex],[role="button"]):focus-visible{outline:2px solid var(--focus-ring);outline-offset:-1px}
 
 /* Port note (Tahap D): the design file's block went on with a stray "}" and then "@layer edge-base { ... }" (the EDGE
    base styles of plain elements). A browser reads that stray brace as the start of a rule whose selector is

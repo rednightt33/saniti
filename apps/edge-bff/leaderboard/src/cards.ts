@@ -51,9 +51,9 @@ export function scatterSpec(id: string, sid: string) {
     xTitle: id === 'p5' ? W.p5.x(+P.wOf('p5')) : id === 'b3' ? W.b3.x(P.boardWord(), C.wLabel(P.wOf('b3'))) : sc.xTitle, yTitle: sc.yTitle, xChip: sc.xChip, yChip: sc.yChip,
     refX: id === 'f4' ? [0] : [], refY: id === 'f4' || id === 'p5' ? [0] : id === 'b3' ? [0] : [], refYDash: id === 'b3' ? [Math.log10(5)] : [],
     quads: id === 'p5' ? (W.p5.q as [string, string]) : undefined, sel: () => S.sel, pick,
-    // f4 keeps its ring; p5 and b3 mark no selected dot (the user 2026-12-12: "buat selected state tanpa response apapun for
-    // now"; "yang lain leave as is")
-    mark: id === 'f4' };
+    // the selected dot as opsi 2 (UI-ENHANCE-BATCH 2, the user 2026-12-12): f4 on its card and in its window; p5 and b3 in
+    // their window only, their card keeps no mark ("buat selected state tanpa response apapun for now")
+    mark: id === 'f4' || sid.startsWith('wsc-') };
 }
 function scatterBody(id: string, el: HTMLElement) {
   const spec = scatterSpec(id, `sc-${id}`);

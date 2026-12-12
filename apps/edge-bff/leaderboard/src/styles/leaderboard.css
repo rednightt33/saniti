@@ -38,7 +38,9 @@ svg{flex:none}
 .tb{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:10px 16px;margin-bottom:16px;z-index:6}
 /* UD168 (the user 2026-12-09: "ketika scroll down tidak ada padding abu2 seperti yang exist"): the stuck bar keeps the page's
    grey band around it (a spread of the page's background, as Broker P&L's frozen bar), so the cards scroll under the band */
-@media (min-width:900px){.tb{position:sticky;top:-20px;box-shadow:0 0 0 16px var(--bg)}}
+/* the tabs and the filter bar stay at the top together while the page scrolls (UI-ENHANCE-BATCH item 6, the user 2026-12-12:
+   "tab flow partisipan nego and transaction masih kelihatan"); a phone keeps the page scrolling under them */
+@media (min-width:900px){.lbhead{position:sticky;top:-20px;z-index:6;background:var(--bg);box-shadow:0 0 0 16px var(--bg);padding-top:4px}}
 .tb .g,.fw-k .g{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .plab{font-size:var(--fs-12);color:var(--text-3)}
 .tb .seg button.on,.tb .seg button[aria-pressed="true"]{background:var(--text);color:var(--surface);box-shadow:none}
@@ -50,9 +52,12 @@ svg{flex:none}
 .lb-g{display:grid;gap:16px;align-items:stretch}
 .lb-g.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .lb-g.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
-.g-who{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;align-items:start}
+/* Participants: the four cards on two of three equal columns, the side tables on the third, so every card of every tab is
+   one width (UI-ENHANCE-BATCH item 10: 451 / 459 px against 453 px elsewhere at 1440 px) */
+.g-who{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
+.g-who>.lb-g{grid-column:span 2}
 .whoR{display:grid;gap:16px}
-@media (max-width:1300px){.g-who{grid-template-columns:minmax(0,1fr)}.whoR{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:1300px){.g-who{grid-template-columns:minmax(0,1fr)}.g-who>.lb-g{grid-column:auto}.whoR{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:1180px){.lb-g.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:760px){.lb-g.g3,.lb-g.g2,.whoR{grid-template-columns:minmax(0,1fr)}.page{padding:14px 16px 24px}}
 
@@ -128,6 +133,7 @@ svg{flex:none}
 .scv .dt.up{fill:var(--up)}.scv .dt.down{fill:var(--down)}.scv .dt.mute{fill:var(--lb-dim);opacity:.85}.scv .dt.nv{fill:var(--navy)}
 .scv .lbl{font-size:10.5px;font-weight:var(--fw-semibold);fill:var(--text);paint-order:stroke;stroke:var(--surface);stroke-width:3px}
 .scv .selm{fill:none;stroke:var(--text);stroke-width:2}.scv .pkm{stroke-dasharray:3 2}
+.scv .self{fill:var(--text);stroke:var(--surface);stroke-width:1.5}.scv .hvl{pointer-events:none}   /* the selected dot, opsi 2 (UI-ENHANCE-BATCH 2, 7) */
 .scv .qd,.ax{font-size:10.5px;fill:var(--text-3);font-variant-numeric:tabular-nums}
 .axt{font-size:11px;font-weight:var(--fw-semibold);fill:var(--text-2)}
 .zrs{position:absolute;z-index:3;height:24px;padding:0 8px;font-size:11px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--surface);color:var(--text-2);cursor:pointer}
@@ -259,16 +265,17 @@ body.fw-on .page{overflow:hidden}
 .fw-tt b{display:block;font-size:var(--fs-sm)}.fw-tt .fw-ts{display:block;font-size:11.5px;color:var(--text-3)}
 .fw-dist{flex:none;margin:0 0 10px;padding-bottom:8px;border-bottom:1px solid var(--border)}
 .fw-dt b{font-size:var(--fs-sm)}.fw-dt span{display:block;font-size:11.5px;color:var(--text-3)}
-.dist{height:150px;cursor:crosshair;user-select:none;-webkit-user-select:none}
+.dist{position:relative;height:172px;cursor:crosshair;user-select:none;-webkit-user-select:none}   /* + the rank axis and its chip below the plot (UI-ENHANCE-BATCH 1) */
 .dist .bup{fill:var(--up)}.dist .bdn{fill:var(--down)}.dist .bmu{fill:var(--lb-dim)}
 .dist .dr{fill:color-mix(in srgb,var(--text) 10%,transparent)}
-.dist .dmt{fill:var(--text);font-weight:var(--fw-semibold)}
 .fw-f{padding:8px 18px;border-top:1px solid var(--border);color:var(--text-3);font-size:11.5px;line-height:1.5;max-height:72px;overflow:auto}
 .fw-f b{color:var(--text-2)}
 .fw .cht{display:flex;align-items:baseline;gap:8px}.fw .cht b{font-size:var(--fs-lg)}.fw .cht span{color:var(--text-3);font-size:var(--fs-12)}
 .fw .kpis4 .kpi,.fw .kpis3 .kpi{border:1px solid var(--border);border-radius:8px;padding:8px 10px}
 .fw-sbar{display:flex;justify-content:flex-end}
-.fw-spnet .fw-c,.fw-spcons .fw-c,.fw-b4 .fw-c,.fw-b5 .fw-c{grid-template-columns:minmax(440px,1fr) minmax(0,max-content)}
+/* every window splits its chart and table the one way (.fw-c); the Group net, Most consistent, Non-regular rows and Premium
+   windows no longer give their table its whole width (UI-ENHANCE-BATCH item 10, the user 2026-12-12: the chart of Non-regular
+   value per session copied): a wider table scrolls sideways in its column */
 .fw .kpis4 .kpi b{font-size:var(--fs-md)}
 @media (max-width:860px){
   .fw-c,.fw-spnet .fw-c,.fw-spcons .fw-c,.fw-b4 .fw-c,.fw-b5 .fw-c{display:block;overflow:auto}

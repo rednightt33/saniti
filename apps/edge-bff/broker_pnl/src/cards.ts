@@ -204,8 +204,9 @@ export function drawScatter(cv: HTMLElement, rows: M.Row[], mode: 'uw' | 'pf', n
     g.innerHTML = s;
     markSel();
   }
-  /** the hover's crosshair and chips at a dot (its exact figures) */
-  const crossAt = (o: typeof P2[0]) => ax?.show({ lines: [[o.x, T, o.x, T + ih], [L, o.y, w - Rr, o.y]], chips: [{ ax: 'yl', x: L - 6, y: o.y + 3.5, a: 'end', t: fAb(o.p.val) }, { ax: 'x', x: o.x, y: T + ih + 15, a: 'middle', t: xChip(o.p.dpt * 100) }] });
+  /** the selected dot's guides and chips (its exact figures): a dashed line from each axis to the dot, none past it
+      (UI-ENHANCE-BATCH item 7, the user 2026-12-12: "Option A — Garis berhenti di titik"; the Leaderboard's scatters the same) */
+  const crossAt = (o: typeof P2[0]) => ax?.show({ lines: [[o.x, o.y, o.x, T + ih], [L, o.y, o.x, o.y]], chips: [{ ax: 'yl', x: L - 6, y: o.y + 3.5, a: 'end', t: fAb(o.p.val) }, { ax: 'x', x: o.x, y: T + ih + 15, a: 'middle', t: xChip(o.p.dpt * 100) }] });
   /** `cross`: the marked stock's crosshair while the pointer is away (none when it is out of view) */
   function markSel() {
     if (!opt.cross || !ax) return;

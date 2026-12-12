@@ -4,7 +4,7 @@
    box and Reset zoom; the per-session charts of Participants and Nego + Cash zoom their sessions as every EDGE date chart
    (D-24 made p1 and b1 alike; C1207-E02: both now hover and zoom, the wheel zooms only inside the chart). A selection
    redraws only the selected stock's layer (PAGE_PERFORMANCE rule 3). */
-import { atAxis, axHover, dateView, dateZoom, isFullWin, clampWin, scatterView, scatterZoom, winTicks, stepDecimals, type AxLayer, type DWin, type Win } from '../../shared/chart-zoom.ts';
+import { atAxis, axHover, wheelFactor, dateView, dateZoom, isFullWin, clampWin, scatterView, scatterZoom, winTicks, stepDecimals, type AxLayer, type DWin, type Win } from '../../shared/chart-zoom.ts';
 import { cls, dDay, dShort, esc, fin, MINUS, rp, rpAxis } from './fmt.ts';
 import { legendHtml, wireLegend, type LegendItem } from '../../shared/legend.ts';
 import { squarify } from './model.ts';
@@ -92,6 +92,9 @@ export interface ScatterSpec {
   /** false: a click selects the dot (its table row follows) but the chart draws no mark of it (EXEC-UI-CONSISTENCY, the
       user 2026-12-12 for p5 and b3: "buat selected state tanpa response apapun for now"); a search's peek keeps its ring */
   mark?: boolean;
+  /** the dots in the zoomed view (null at the full view): a window's table lists only them (UI-ENHANCE-BATCH item 4, the
+      user 2026-12-12: as Broker P&L's Depth vs size) */
+  onView?(inView: Set<string> | null): void;
 }
 const SCATTERS = new Map<HTMLElement, { sel(): void; peek(t: string | null): boolean }>();
 const liveScatters = () => { for (const el of [...SCATTERS.keys()]) if (!el.isConnected) SCATTERS.delete(el); return [...SCATTERS.values()] };
@@ -102,7 +105,7 @@ export function drawScatter(host: HTMLElement, o: ScatterSpec) {
   host.querySelector(':scope > svg')?.remove();
   const [w, h] = sizeOf(host), L = 56, Rr = 12, T = 10, B = 40, iw = w - L - Rr, ih = h - T - B;
   const z = scatterView(o.id, o.key, o.F), plot = { L, R: L + iw, T, B: T + ih };
-  let P: (Dot & { px: number; py: number })[] = [], ax: AxLayer | null = null, peekT: string | null = null;
+  let P: (Dot & { px: number; py: number })[] = [], ax: AxLayer | null = null, sx: AxLayer | null = null, peekT: string | null = null;
   let tip = host.querySelector(':scope > .ctip') as HTMLElement | null;
   if (!tip) { tip = document.createElement('div'); tip.className = 'ctip'; tip.hidden = true; host.appendChild(tip) }
   const X = (v: number) => L + ((v - z.x0) / (z.x1 - z.x0)) * iw, Y = (v: number) => T + ih - ((v - z.y0) / (z.y1 - z.y0)) * ih;
@@ -134,20 +137,30 @@ export function drawScatter(host: HTMLElement, o: ScatterSpec) {
     s += `<text class="axt" x="${L + iw / 2}" y="${h - 4}" text-anchor="middle">${esc(o.xTitle)}</text><text class="axt" transform="rotate(-90 12 ${T + ih / 2})" x="12" y="${T + ih / 2}" text-anchor="middle">${esc(o.yTitle)}</text>`;
     host.insertAdjacentHTML('afterbegin', s + '<g class="selg"></g></svg>');
     host.querySelectorAll(':scope > svg').forEach((x, i) => { if (i) x.remove() });
-    ax = axHover(host.querySelector(':scope > svg') as SVGSVGElement, [L, L + iw]);
+    const sv = host.querySelector(':scope > svg') as SVGSVGElement;
+    ax = axHover(sv, [L, L + iw]); sx = axHover(sv, [L, L + iw]);
     drawSel();
+    o.onView?.(full ? null : new Set(P.map(d => d.t)));
   }
+  /** the selected dot (UI-ENHANCE-BATCH items 2 and 7, the user 2026-12-12: "opsi 2" and "Option A — Garis berhenti di
+      titik"): filled in ink, a dashed line from each axis to the dot (none past it), its values held as chips on both
+      axes (C6); a search's peek keeps its dashed ring */
   function drawSel() {
     const g = host.querySelector(':scope > svg > g.selg'); if (!g) return;
-    let s = '';
-    for (const [t, c] of [[o.mark === false ? null : o.sel(), 'selm'], [peekT, 'selm pkm']] as [string | null, string][]) {
-      const d = t ? P.find(x => x.t === t) : null; if (!d) continue;
-      s += `<circle class="${c}" cx="${d.px.toFixed(1)}" cy="${d.py.toFixed(1)}" r="${Math.max(5, d.r + 1.5).toFixed(1)}"/>`;
-      if (!host.querySelector(`:scope > svg text.lbl[data-t="${CSS.escape(d.t)}"]`)) {
-        // the picked stock's label: the same four places as every label (C1207-F10), right above the dot if none is free
-        const b = placeLabel(d.px, d.py, d.r + 1, textW(d.t, 10.5, 600) + 2, { L, R: L + iw, T, B: T + ih }, []) ?? [d.px + d.r + 3, d.py - d.r - 11, 0, 11];
-        s += `<text class="lbl sell" x="${b[0].toFixed(1)}" y="${(b[1] + 9).toFixed(1)}">${esc(d.t)}</text>`;
-      }
+    let s = ''; sx?.hide();
+    const t = o.mark === false ? null : o.sel(), d = t ? P.find(x => x.t === t) : null;
+    if (d) {
+      s += `<line class="hvl" x1="${L}" x2="${d.px.toFixed(1)}" y1="${d.py.toFixed(1)}" y2="${d.py.toFixed(1)}"/><line class="hvl" x1="${d.px.toFixed(1)}" x2="${d.px.toFixed(1)}" y1="${d.py.toFixed(1)}" y2="${T + ih}"/>`
+        + `<circle class="self" cx="${d.px.toFixed(1)}" cy="${d.py.toFixed(1)}" r="${Math.max(4.5, d.r).toFixed(1)}"/>`;
+      sx?.show({ chips: [{ ax: 'yl', x: L - 6, y: d.py + 3.5, a: 'end', t: o.yChip(d.y) }, { ax: 'x', x: d.px, y: T + ih + 15, a: 'middle', t: o.xChip(d.x) }] });
+    }
+    const pk = peekT ? P.find(x => x.t === peekT) : null;
+    if (pk) s += `<circle class="selm pkm" cx="${pk.px.toFixed(1)}" cy="${pk.py.toFixed(1)}" r="${Math.max(5, pk.r + 1.5).toFixed(1)}"/>`;
+    for (const m of [...new Set([d, pk])]) {
+      if (!m || host.querySelector(`:scope > svg text.lbl[data-t="${CSS.escape(m.t)}"]`)) continue;
+      // the picked stock's label: the same four places as every label (C1207-F10), right above the dot if none is free
+      const b = placeLabel(m.px, m.py, m.r + 1, textW(m.t, 10.5, 600) + 2, { L, R: L + iw, T, B: T + ih }, []) ?? [m.px + m.r + 3, m.py - m.r - 11, 0, 11];
+      s += `<text class="lbl sell" x="${b[0].toFixed(1)}" y="${(b[1] + 9).toFixed(1)}">${esc(m.t)}</text>`;
     }
     g.innerHTML = s;
   }
@@ -168,6 +181,7 @@ export function drawScatter(host: HTMLElement, o: ScatterSpec) {
     z, F: o.F, svg: () => host.querySelector(':scope > svg') as SVGSVGElement | null, plot: () => plot, paint: () => { again(); if (tip) tip.hidden = true }, reset: W.resetZoom, box: true,
     hover: (mx, my) => {
       const vx = z.x0 + ((mx - L) / iw) * (z.x1 - z.x0), vy = z.y0 + ((T + ih - my) / ih) * (z.y1 - z.y0);
+      sx?.hide();
       ax?.show({ lines: [[mx, T, mx, T + ih], [L, my, L + iw, my]], chips: [{ ax: 'yl', x: L - 6, y: my + 3.5, a: 'end', t: o.yChip(vy) }, { ax: 'x', x: mx, y: T + ih + 15, a: 'middle', t: o.xChip(vx) }] });
       const d = near(mx, my); if (!d || !tip) { if (tip) tip.hidden = true; return false }
       tip.innerHTML = d.tip; tip.hidden = false;
@@ -175,7 +189,7 @@ export function drawScatter(host: HTMLElement, o: ScatterSpec) {
       tip.style.left = Math.max(0, Math.min(w - tw, d.px > w / 2 ? d.px - tw - 12 : d.px + 12)) + 'px'; tip.style.top = Math.max(0, Math.min(h - th, d.py - 20)) + 'px';
       return true;
     },
-    leave: () => { ax?.hide(); if (tip) tip.hidden = true },
+    leave: () => { ax?.hide(); if (tip) tip.hidden = true; drawSel() },
   });
   host.onclick = e => { const sv = host.querySelector(':scope > svg') as SVGSVGElement | null; if (!sv) return; const b = sv.getBoundingClientRect(), d = near(e.clientX - b.left, e.clientY - b.top); if (d) o.pick(d.t) };
 }
@@ -354,32 +368,68 @@ export interface DistSpec { rows: { t: string; v: number }[]; listed: Set<string
 const DISTS = new Map<HTMLElement, () => void>();
 /** the selection moved: every drawn rank chart marks the selected stock (its mark layer only) */
 export const distsSelect = () => { for (const [el, f] of [...DISTS]) { if (!el.isConnected) DISTS.delete(el); else f() } };
-/** the rank chart: one bar per stock, highest first. Hover (C1): the dashed crosshair at the bar and at the pointer, the
-    bar's value as a chip on the value axis, its ticker and value above the plot; a click selects the stock (its row in
-    the window's table follows, T6), a drag picks a range of ranks for the table */
+/** the rank chart: one bar per stock, highest first (UI-ENHANCE-BATCH item 1, the user 2026-12-12: "zoom in menggunakan
+    scroll ... Hover state ... Buat jadi di bawah di X bar", the mockup's version A "tanpa horizontal scroll bar").
+    - The wheel zooms the ranks at the pointer (at least 8 bars in view); the value axis follows the bars in view; the
+      reset control (C5) or a double-click on the rank axis gives the whole universe back. The view is kept per chart.
+    - Hover (C1): the dashed crosshair at the bar and at the pointer, the bar's value as a chip on the value axis, its
+      ticker and rank as a chip on the rank axis below the plot (no label above the plot).
+    - A click selects the stock (its row in the window's table follows, T6): its dashed line and both chips stay; a drag
+      picks a range of ranks for the table. */
+const DISTZ = new WeakMap<HTMLElement, { n: number; z0: number; z1: number }>();
+let DUID = 0;
 export function drawDist(host: HTMLElement, o: DistSpec) {
   host.innerHTML = '';
-  const [w, h] = sizeOf(host), L = 62, Rr = 8, T = 18, B = 8, iw = w - L - Rr, ih = h - T - B, n = o.rows.length;
+  const [w, h] = sizeOf(host), L = 62, Rr = 8, T = 8, B = 24, iw = w - L - Rr, ih = h - T - B, n = o.rows.length;
   if (!n) return;
+  let zs = DISTZ.get(host);
+  if (!zs || zs.n !== n) { zs = { n, z0: 0, z1: n }; DISTZ.set(host, zs) }
+  const Z = zs, MIN = Math.min(n, 8);
   const f = (v: number) => (o.log ? Math.sign(v) * Math.log10(1 + Math.abs(v) / 1e6) : v);
-  const vals = o.rows.map(r => f(r.v)), hi = Math.max(0, ...vals), lo = Math.min(0, ...vals), Y = (u: number) => T + ((hi - u) / (hi - lo || 1)) * ih, X = (i: number) => L + (i / n) * iw, bw = Math.max(0.6, iw / n);
-  let s = `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><line x1="${L}" x2="${L + iw}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--chart-base)"/>`;
-  o.rows.forEach((r, i) => { const y = Y(vals[i]), y0 = Y(0); s += `<rect class="${o.listed.has(r.t) ? (r.v > 0 ? 'bup' : 'bdn') : 'bmu'}" x="${X(i).toFixed(2)}" y="${Math.min(y, y0).toFixed(1)}" width="${bw.toFixed(2)}" height="${Math.max(0.5, Math.abs(y - y0)).toFixed(1)}"/>` });
-  s += `<text class="ax" data-ax="yl" x="${L - 6}" y="${T + 4}" text-anchor="end">${esc(o.fmt(o.rows[0].v))}</text><text class="ax" data-ax="yl" x="${L - 6}" y="${T + ih}" text-anchor="end">${esc(o.fmt(o.rows[n - 1].v))}</text><g class="dm"></g><rect class="dr" x="0" y="${T}" width="0" height="${ih}" visibility="hidden"/></svg>`;
-  host.innerHTML = s;
-  const svg = host.querySelector('svg') as SVGSVGElement, dm = svg.querySelector('.dm') as SVGGElement, dr = svg.querySelector('.dr') as SVGRectElement;
-  const ax = axHover(svg, [L, L + iw]);
-  const at = (e: MouseEvent) => { const b = svg.getBoundingClientRect(); return Math.max(0, Math.min(n - 1, Math.floor(((e.clientX - b.left - L) / iw) * n))) };
-  /** the selected stock's mark: a dashed line through its bar and its ticker and value above the plot */
-  const mark = (i: number | null) => { if (i === null) { dm.innerHTML = ''; return } const r = o.rows[i], x = X(i) + bw / 2; dm.innerHTML = `<line x1="${x}" x2="${x}" y1="${T}" y2="${T + ih}" class="hvl"/><text class="ax dmt" x="${Math.min(L + iw - 4, Math.max(L + 4, x))}" y="${T - 6}" text-anchor="${x > L + iw * 0.7 ? 'end' : 'start'}">${esc(r.t)} ${esc(o.fmt(r.v))}</text>` };
-  const selI = () => { const t = o.sel(); const i = t ? o.rows.findIndex(r => r.t === t) : -1; return i < 0 ? null : i };
-  /** the hover (C1): the crosshair at the bar under the pointer and at the pointer's height, the bar's value on the axis */
-  const hover = (i: number, my: number) => {
-    const r = o.rows[i], x = X(i) + bw / 2, y = Math.max(T, Math.min(T + ih, my));
-    ax.show({ lines: [[x, T, x, T + ih], [L, y, L + iw, y]], chips: [{ ax: 'yl', x: L - 6, y: Y(vals[i]) + 3.5, a: 'end', t: o.fmt(r.v) }] });
-    dm.innerHTML = `<text class="ax dmt" x="${Math.min(L + iw - 4, Math.max(L + 4, x))}" y="${T - 6}" text-anchor="${x > L + iw * 0.7 ? 'end' : 'start'}">${esc(r.t)} ${esc(o.fmt(r.v))}</text>`;
+  const vals = o.rows.map(r => f(r.v)), clip = `dc${++DUID}`;
+  host.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><defs><clipPath id="${clip}"><rect x="${L}" y="0" width="${iw}" height="${h}"/></clipPath></defs><g class="db"></g><g class="dax"></g><g class="dm"></g><rect class="dr" x="0" y="${T}" width="0" height="${ih}" visibility="hidden"/></svg><button type="button" class="zrs" hidden style="top:2px;right:${Rr}px">${esc(W.resetZoom)}</button>`;
+  const svg = host.querySelector('svg') as SVGSVGElement, db = svg.querySelector('.db') as SVGGElement, dax = svg.querySelector('.dax') as SVGGElement;
+  const dm = svg.querySelector('.dm') as SVGGElement, dr = svg.querySelector('.dr') as SVGRectElement, rst = host.querySelector('.zrs') as HTMLButtonElement;
+  db.setAttribute('clip-path', `url(#${clip})`);
+  let X = (i: number) => L, Y = (u: number) => T, bw = 1;
+  let ax = axHover(svg, [L, L + iw]), sx = axHover(svg, [L, L + iw]);
+  /** the bars, the axes' labels and the reset control of the current view */
+  const paint = () => {
+    const span = Z.z1 - Z.z0, i0 = Math.max(0, Math.floor(Z.z0)), i1 = Math.min(n - 1, Math.ceil(Z.z1) - 1);
+    const inView = vals.slice(i0, i1 + 1), hi = Math.max(0, ...inView), lo = Math.min(0, ...inView);
+    X = i => L + ((i - Z.z0) / span) * iw; Y = u => T + ((hi - u) / (hi - lo || 1)) * ih; bw = Math.max(0.6, (iw / span) - (iw / span > 6 ? 1 : 0));
+    let b = '';
+    for (let i = i0; i <= i1; i++) { const r = o.rows[i], y = Y(vals[i]), y0 = Y(0); b += `<rect class="${o.listed.has(r.t) ? (r.v > 0 ? 'bup' : 'bdn') : 'bmu'}" x="${X(i).toFixed(2)}" y="${Math.min(y, y0).toFixed(1)}" width="${bw.toFixed(2)}" height="${Math.max(0.5, Math.abs(y - y0)).toFixed(1)}"/>` }
+    db.innerHTML = b;
+    const top = i0, bot = i1, step = span > 120 ? 50 : span > 60 ? 20 : span > 25 ? 10 : span > 10 ? 5 : 1;
+    let a = `<line x1="${L}" x2="${L + iw}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--chart-base)"/>`
+      + `<text class="ax" data-ax="yl" x="${L - 6}" y="${T + 4}" text-anchor="end">${esc(o.fmt(o.rows[top].v))}</text>`
+      + `<text class="ax" data-ax="yl" x="${L - 6}" y="${T + ih}" text-anchor="end">${esc(o.fmt(o.rows[bot].v))}</text>`;
+    for (let k = Math.ceil(Z.z0 / step) * step; k < Z.z1; k += step) if (k > 0 || step === 1) a += `<text class="ax" data-ax="x" x="${(X(k) + bw / 2).toFixed(1)}" y="${T + ih + 16}" text-anchor="middle">#${k + 1}</text>`;
+    dax.innerHTML = a;
+    rst.hidden = Z.z0 <= 0 && Z.z1 >= n;
+    // the hover layers read the tick labels when made: made again for the new labels
+    ax.hide(); sx.hide(); svg.querySelectorAll('g.axh').forEach(g => g.remove());
+    ax = axHover(svg, [L, L + iw]); sx = axHover(svg, [L, L + iw]);
+    mark(selI());
   };
-  mark(selI());
+  const at = (e: MouseEvent) => { const b = svg.getBoundingClientRect(); return Math.max(0, Math.min(n - 1, Math.floor(Z.z0 + ((e.clientX - b.left - L) / iw) * (Z.z1 - Z.z0)))) };
+  const chips = (i: number) => [{ ax: 'yl' as const, x: L - 6, y: Y(vals[i]) + 3.5, a: 'end' as const, t: o.fmt(o.rows[i].v) }, { ax: 'x' as const, x: X(i) + bw / 2, y: T + ih + 16, a: 'middle' as const, t: `${o.rows[i].t} · #${i + 1}` }];
+  /** the selected stock's mark: a dashed line through its bar, its value and its ticker held on the axes */
+  const mark = (i: number | null) => {
+    dm.innerHTML = ''; sx.hide();
+    if (i === null || i < Z.z0 - 1 || i >= Z.z1) return;
+    const x = X(i) + bw / 2;
+    dm.innerHTML = `<line x1="${x}" x2="${x}" y1="${T}" y2="${T + ih}" class="hvl"/>`;
+    sx.show({ chips: chips(i) });
+  };
+  const selI = () => { const t = o.sel(); const i = t ? o.rows.findIndex(r => r.t === t) : -1; return i < 0 ? null : i };
+  /** the hover (C1): the crosshair at the bar under the pointer and at the pointer's height, the value and the ticker on the axes */
+  const hover = (i: number, my: number) => {
+    const x = X(i) + bw / 2, y = Math.max(T, Math.min(T + ih, my));
+    dm.innerHTML = ''; sx.hide();
+    ax.show({ lines: [[x, T, x, T + ih], [L, y, L + iw, y]], chips: chips(i) });
+  };
   DISTS.set(host, () => mark(selI()));
   let down: number | null = null, moved = false;
   svg.onpointerdown = e => { if (e.button !== 0) return; down = at(e); moved = false; svg.setPointerCapture(e.pointerId) };
@@ -390,6 +440,20 @@ export function drawDist(host: HTMLElement, o: DistSpec) {
   };
   svg.onpointerup = e => { const i = at(e); if (down !== null) { if (moved) o.range(Math.min(i, down), Math.max(i, down)); else o.pick(o.rows[i].t) } down = null; dr.setAttribute('visibility', 'hidden') };
   svg.onpointerleave = () => { if (down === null) { ax.hide(); mark(selI()) } };
+  // the wheel zooms the ranks at the pointer (C2); the page never scrolls with it
+  svg.addEventListener('wheel', e => {
+    e.preventDefault();
+    const b = svg.getBoundingClientRect(), fr = Math.max(0, Math.min(1, (e.clientX - b.left - L) / iw)), span = Z.z1 - Z.z0;
+    const ns = Math.max(MIN, Math.min(n, span * wheelFactor(e))), c = Z.z0 + fr * span;
+    Z.z0 = c - fr * ns; Z.z1 = Z.z0 + ns;
+    if (Z.z0 < 0) { Z.z1 -= Z.z0; Z.z0 = 0 } if (Z.z1 > n) { Z.z0 = Math.max(0, Z.z0 - (Z.z1 - n)); Z.z1 = n }
+    paint(); hover(at(e), e.clientY - b.top);
+  }, { passive: false });
+  // C5: the reset control, or a double-click on the rank axis, gives the whole universe back
+  const home = () => { Z.z0 = 0; Z.z1 = n; paint() };
+  rst.onclick = e => { e.stopPropagation(); home() };
+  svg.addEventListener('dblclick', e => { if (e.clientY - svg.getBoundingClientRect().top > T + ih) home() });
+  paint();
 }
 
 /* ============================== small helpers ============================== */

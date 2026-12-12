@@ -624,6 +624,8 @@ await step('DS1 UD188: the card labels its top N only (as before UD169); the win
   const row = await page.evaluate(t => [...document.querySelectorAll(`.fw table[data-tb="depth"] tbody tr[data-id="${t}"] td`)].map(x => x.textContent.trim()), t);
   must(cr.cx != null && cr.ls.length === 2 && cr.ls.some(l => Math.abs(l[0] - cr.cx) < 0.6 && Math.abs(l[2] - cr.cx) < 0.6) && cr.ls.some(l => Math.abs(l[1] - cr.cy) < 0.6 && Math.abs(l[3] - cr.cy) < 0.6), 'no crosshair through the row\'s dot: ' + JSON.stringify(cr));
   must(cr.ch.length === 2 && row.some(c => c.replace(/\s/g, '') && cr.ch[1] && c.includes(cr.ch[1].replace('+', '').replace('−', ''))), 'the X chip is not the row\'s depth: ' + JSON.stringify({ ch: cr.ch, row }));
+  // UI-ENHANCE-BATCH item 7 ("Option A — Garis berhenti di titik"): each guide runs from its axis to the dot, none past it
+  must(cr.ls.every(l => Math.abs(l[0] - l[2]) < 0.6 ? Math.abs(Math.min(l[1], l[3]) - cr.cy) < 0.6 : Math.abs(Math.max(l[0], l[2]) - cr.cx) < 0.6), 'a guide runs past the selected dot: ' + JSON.stringify(cr));
   await shot('ds1-row-cross');
   // a dot pressed: its row in view, marked
   const far = await page.evaluate(() => { const trs = [...document.querySelectorAll('.fw table[data-tb="depth"] tbody tr[data-id]')]; return trs[trs.length - 3].dataset.id });

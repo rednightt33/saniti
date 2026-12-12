@@ -43,6 +43,7 @@ export const W = {
     clsWait: 'Waits for the broker list with its classes',
   },
   win: { label: 'Window', sessions: 'Sessions', order: 'Order', from: 'From', to: 'To', custom: 'Custom',
+    inView: (a: number, b: number) => `${a} of ${b} stocks in the chart's view`,
     customN: (n: number, d: string) => `${n} broker session${n === 1 ? '' : 's'} · broker data to ${dShort(d)}`,
     customFixed: 'The start was after the end: the start moved to the session before the end',
     customKept: 'An empty date keeps the range as it was',
