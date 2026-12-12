@@ -29,7 +29,8 @@ this folder is the source, the artifact follows it.
 
 1. **Tokens:** load Inter, then `spec-v1.2.css`, then `edge-canonical.css`, then the page's own CSS (unlayered, so it
    wins without `!important`). Use `var(--token)`; never a literal colour or a px value the spec has a token for.
-2. **Selected state:** class `.on`, plus `aria-pressed` (toggles, segments) or `aria-selected` (tabs, rows).
+2. **Selected state:** class `.on`, plus `aria-pressed` (toggles, segments) or `aria-selected` (tabs, rows). A selected
+   treemap tile has no border, only a shadow; a selected chart item opens no popover (`CHART_INTERACTIONS.md` C6a).
 3. **Segmented control** (`.seg`, periods, 2–5 choices): the selected button is raised white on a grey track. (The
    Radar's ink fill stays a Radar exception.)
 4. **Tabs** (`.tabs`, switching views): underline tabs, 40 px, a 2 px ink bar under the selected one, optional `.cnt`.
@@ -38,8 +39,9 @@ this folder is the source, the artifact follows it.
 6. **Tables:** `.tbl` with 36 px rows (`--h-row` is 36 px in the canonical layer), sticky 36 px header, numbers right
    aligned with tabular digits, selected row `tr.on`.
 7. **Numbers:** en-US digits, U+2212 minus (`−`), percent `+1.78%`, rupiah `Rp 8.15T` / `Rp 116.6B` / `Rp 4.2M`, prices
-   with thousands commas (`edge-ds.js`: `pct`, `rp`, `amount`, `price`). Up = `.up` (green), down = `.down` (red).
-   (The Backtest's Indonesian format is an existing exception; do not copy it.)
+   with thousands commas. A page imports them from `apps/edge-bff/shared/fmt.ts` (`pct`, `rp`, `amount`, `price`, `num`,
+   `int`, `cls`) and keeps no copy (EXEC-UI-CONSISTENCY decision 7, the user 2026-12-12; `edge-ds.js` is the reference
+   for mockups). Up = `.up` (green), down = `.down` (red). The Backtest's Indonesian format ended the same day.
 8. **Inputs:** focus is the Terminal's selected state: the border line goes and the soft shadow `--shadow` takes its place,
    no ring, whether the field was clicked, tapped or reached with Tab, a select opened with the mouse included (changed by
    the user 2026-11-26, VISUAL-STATES: "Acuan selected state untuk tweak customize indicator adalah seperti terminal"; it

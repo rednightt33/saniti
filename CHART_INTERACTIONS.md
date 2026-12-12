@@ -73,6 +73,18 @@ table lists what the chart draws, the two are linked both ways (`UI_TABLES_LAYOU
 an item clicked selects its row and brings it into view; a row under the pointer marks its item lightly. A clicked day
 drives what the chart's side shows (its brokers, with "Back to the period").
 
+**C6a. How a selection looks (EXEC-UI-CONSISTENCY, the user 2026-12-12).** A click on a chart item selects and marks it
+in place and selects its table row (decision "3A"); it opens no popover and never navigates by itself. Where the old
+popover held "Open in Terminal" (Sector · Rotation · Stock momentum quadrant, Sector · Overview · market map, Overview ·
+Market map), an "Open TICK in Terminal" button stands in the panel's title row while a stock is selected. A selected
+treemap tile has no border or ring, only a shadow ("tanpa tanda, tapi shadow saja": HTML `box-shadow:0 3px 10px
+rgba(0,0,0,.32)`, SVG `drop-shadow(0 3px 5px rgba(0,0,0,.32))`, `.6` in dark, the tile on top). Exceptions the user set:
+the Leaderboard's Participants "Consistency vs strength" and Nego + Cash "Non-regular value vs own history" scatters
+show no selected mark ("buat selected state tanpa response apapun for now"); the Leaderboard's Flow "Net foreign vs
+price" ring, the Sector pair matrix cell, the Rotation timeline's week column, the Rotation compass cards and the Radar
+candidate cards keep their rings ("Yang lain leave as is"). Click again or Esc clears a selection, except where a panel
+always has one item chosen. Hover stays lighter than the selection and never draws a dark border.
+
 **C7. Panes.** The panes of one chart share their dates (a zoom or a move of one moves all), touch with no gap or divider
 between them, and share one hover line drawn the full height of every pane with no break; the clicked day's mark runs
 through all of them. Each pane has its own value axis and chips; the X chip sits on the date axis (the bottom pane).

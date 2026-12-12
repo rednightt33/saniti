@@ -66,6 +66,9 @@ pattern in `apps/edge-bff/terminal/src/styles/terminal.css`); on touch the list 
 **T5. Selected row.** A selected row is marked (`tr.on` in the design system, `.sel` in the Terminal's windows) and,
 when it was chosen from somewhere else (a chart, a search), scrolled into view: two rows under the header, gliding over a
 short way and jumping over a long one (more than two list heights).
+The look is the design system's one (`tr.on`: `--pick`, 6 % blue, and a 3 px `--text` ribbon on the left edge) on every
+page but the Terminal (EXEC-UI-CONSISTENCY decision 8, the user 2026-12-12: "8 OK"); rows are 36 px (30 px compact in
+a narrow panel) under a sticky 36 px header.
 - Helpers: `scrollToRow(list, index)` (uniform rows); the Broker P&L window's `fwReveal` (rows of any height).
 
 **T6. Row and chart linked both ways.** Where a table lists what a chart draws: a click on a row marks its item on the
@@ -108,6 +111,13 @@ nothing is painted outside the window (ERRORS M640: the Institutional vs Retail 
 **L3. Resize.** Every fit above (gaps, whole rows, shared heights, the chart's size) runs again when the window or the
 panel changes size (a `ResizeObserver` or the window's own resize hook), not only when it opens. Check at the first size
 and after a resize.
+
+**L6. One window.** Every expand window of a page (not the Terminal's) is `apps/edge-bff/shared/expand-window.ts`
+(EXEC-UI-CONSISTENCY decision 4, the user 2026-12-12: "4 OK"): a modal over the dimmed page, moved by its title band,
+resized from its corner (L3 on every size), closed by ×, Esc or a click on the dimmed page, the focus kept inside and
+given back to the button that opened it; the expand button is the `#i-expand` icon at the right of the card's title.
+`apps/edge-bff/tests/test_ui_consistency.py` refuses a page that builds its own frame, its own sort rule (T9) or its own
+number formats (design system rule 7, `shared/fmt.ts`).
 
 **L4. Spacing.** Gaps on the 4/8 px rhythm of the design system; equal gaps between equal things (the columns of a grid,
 the cards of a row); a section's title, its chart and its note on one left edge.

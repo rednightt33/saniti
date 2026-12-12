@@ -1,0 +1,107 @@
+"""EXEC-UI-CONSISTENCY (the user 2026-12-12: "1A 3A 4 OK 5 OK 7 OK 8 OK 10 OK — Execute ini dulu"; search fields: "jangan
+ada kotak hitam di dalam search bar yang mana itu bisa di type pakai keyboard"; selected tiles: "tanpa tanda, tapi shadow
+saja"). The root cause of the inconsistencies was that each page wrote its own copy of a shared rule and nothing refused
+it. These tests read the pages' code and refuse the copies, so the next page or change keeps the one rule:
+
+- number formats come from shared/fmt.ts (design system rule 7): no page defines its own pct, rp, amount or price;
+- table sorting comes from shared/table-sort.ts (UI_TABLES_LAYOUT.md T9): no page defines its own sortClick;
+- the expand window frame comes from shared/expand-window.ts: no page keeps the old frame classes;
+- no page CSS overrides the design system's field-focus tokens, and no focus rule of a typeable field or search box
+  draws a dark border, an outline or a ring (rule 8);
+- no selected treemap tile draws a dark border (shadow only).
+The Terminal is outside these rules except its search fields (the user: "Kolom cari saja"; design system rule 11).
+"""
+import re
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+PAGES = ('overview', 'sector', 'watchlist', 'backtest', 'screener', 'radar', 'corp_actions', 'broker_pnl', 'leaderboard')
+CANON = {'edge-canonical.css', 'spec-v1.2.css'}
+
+
+def _src(page, exts):
+    for p in sorted((ROOT / page / 'src').rglob('*')):
+        if p.suffix in exts and p.is_file():
+            yield p
+
+
+def _strip_comments(text):
+    return re.sub(r'/\*.*?\*/', '', text, flags=re.S)
+
+
+def _rules(text):
+    for m in re.finditer(r'([^{}]+)\{([^{}]*)\}', _strip_comments(text)):
+        yield m.group(1).strip(), m.group(2)
+
+
+@pytest.mark.parametrize('page', PAGES)
+def test_number_formats_are_shared(page):
+    own = re.compile(r'(?:export\s+)?(?:function\s+(pct|rp|amount|price)\s*\(|const\s+(pct|rp|amount|price)\s*=\s*\()')
+    hits = [f'{p.relative_to(ROOT)}: {m.group(0)}' for p in _src(page, {'.ts'}) for m in own.finditer(p.read_text())]
+    assert not hits, 'a page formats numbers with its own copy; import them from shared/fmt.ts (rule 7):\n' + '\n'.join(hits)
+
+
+@pytest.mark.parametrize('page', PAGES)
+def test_table_sort_is_shared(page):
+    hits = [str(p.relative_to(ROOT)) for p in _src(page, {'.ts'}) if re.search(r'function\s+sortClick\b|const\s+sortClick\s*=', p.read_text())]
+    assert not hits, 'a page keeps its own sort rule; use shared/table-sort.ts (T9): ' + ', '.join(hits)
+
+
+@pytest.mark.parametrize('page', PAGES)
+def test_expand_window_frame_is_shared(page):
+    hits = [str(p.relative_to(ROOT)) for p in _src(page, {'.ts'}) if re.search(r"""['"`]fw-bd['"`]|className\s*=\s*['"`]fw-bd""", p.read_text())]
+    assert not hits, 'a page builds its own expand window frame; use shared/expand-window.ts (decision 4): ' + ', '.join(hits)
+
+
+@pytest.mark.parametrize('page', PAGES)
+def test_focus_tokens_not_overridden(page):
+    hits = [f'{p.relative_to(ROOT)}: {sel[:60]}' for p in _src(page, {'.css'}) if p.name not in CANON
+            for sel, decl in _rules(p.read_text()) for k, v in re.findall(r'--focus-(border|shadow)\s*:\s*([^;}]+)', decl)
+            if v.strip() != {'border': 'transparent', 'shadow': 'var(--shadow)'}[k]]   # a page's inline copy of the canonical values is fine
+    assert not hits, 'a page CSS overrides the field-focus tokens of edge-canonical.css (rule 8):\n' + '\n'.join(hits)
+
+
+FIELD = re.compile(r'(input|textarea|\.inp\b|search|srch|\.q\b|-q\b|tkq|find|fl-search|ind-search|lay-in|qf-tf)[\w\-\]\[="]*:focus')
+NOT_TEXT = re.compile(r'checkbox|radio|toggle|switch|track|chk|\.cb\b|range|-x:|-b:|button')
+DARK = re.compile(r'outline\s*:\s*(?!none|0\b)[^;]*\d|border(-color)?\s*:[^;]*var\(--(text|text-2|text-3|blue|navy|accent|focus-ring)\)'
+                  r'|border(-color)?\s*:[^;]*#0070f3|box-shadow\s*:[^;]*(var\(--ring\)|\b0 0 0 [1-9])')
+
+
+def _field_focus_offenders(path):
+    out = []
+    for sel, decl in _rules(path.read_text()):
+        parts = [s.strip() for s in sel.split(',')]
+        hit = [s for s in parts if (FIELD.search(s) or ':focus-within' in s) and not NOT_TEXT.search(s)]
+        if hit and DARK.search(decl):
+            out.append(f'{path.relative_to(ROOT)}: {", ".join(hit)[:90]} {{{decl.strip()[:90]}}}')
+    return out
+
+
+@pytest.mark.parametrize('page', PAGES)
+def test_field_focus_draws_no_dark_line(page):
+    hits = [h for p in _src(page, {'.css'}) if p.name not in CANON for h in _field_focus_offenders(p)]
+    assert not hits, 'a focused typeable field or search box draws a dark border, an outline or a ring (rule 8):\n' + '\n'.join(hits)
+
+
+def test_terminal_and_shared_search_fields_focus():
+    css = (ROOT / 'terminal' / 'src' / 'styles' / 'terminal.css').read_text()
+    tail = css[css.index('EXEC-UI-CONSISTENCY S'):]
+    for cls in ('.fl-search', '.ind-search', '.lay-in[type=search]', '.pw-search', '#seriesSearch'):
+        assert cls in tail, f'the Terminal search field {cls} lost its rule-8 focus'
+    assert 'box-shadow:var(--sel-shadow)' in tail and 'outline:none' in tail
+    bp = (ROOT / 'shared' / 'broker-picker.css').read_text()
+    assert not _field_focus_offenders(ROOT / 'shared' / 'broker-picker.css'), bp
+
+
+@pytest.mark.parametrize('page,css,sel', [
+    ('leaderboard', 'leaderboard.css', r'\.tl\.on'),
+    ('overview', 'overview.css', r'\.tile\.on'),
+    ('sector', 'sector.css', r'\.mk-g\.on'),
+])
+def test_selected_treemap_tile_has_no_dark_border(page, css, sel):
+    text = (ROOT / page / 'src' / 'styles' / css).read_text()
+    bad = [f'{s} {{{d.strip()[:80]}}}' for s, d in _rules(text) if re.search(sel, s)
+           and re.search(r'stroke\s*:\s*var\(--text\)|0 0 0 \d(\.\d)?px var\(--text\)|border[^;]*var\(--text\)', d)]
+    assert not bad, 'a selected treemap tile draws a dark border; the user: "tanpa tanda, tapi shadow saja":\n' + '\n'.join(bad)
