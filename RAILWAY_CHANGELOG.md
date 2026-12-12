@@ -21,7 +21,11 @@
   the part loaded in 35.5 s (days 18.2 s, prices 14.6 s, build 1.7 s; rss 283 MB), and a Broker filter asked meanwhile
   was answered 503 `WARMING` (`Retry-After: 5`) three times, then 200; the Leaderboard index sent its warm (0.1 s), its
   part loaded in 27.0 s (312 days, all 48-bit whole numbers; rss 412 MB with both parts), and a broker group asked
-  meanwhile was answered `WARMING` six times, then 200. The idle sleep (about 15 minutes after the last use): being checked, recorded in a following commit. The live site `/version` `37ef9a05`, `/ready` 200.
+  meanwhile was answered `WARMING` six times, then 200. The idle sleep: both parts paused their poll (`broker_pnl_poll_paused` 10:21:18 UTC,
+  `leaderboard_poll_paused` 10:22:18), Railway stopped the worker at 10:26:43 (SLEEPING, about 5 minutes after its last
+  outbound call). Woken by the Broker P&L index at 10:26:54: `downstream_wake` WOKEN after 7.1 s (3 attempts), the part
+  loaded in 34.2 s, a Broker filter asked from the first second answered `WARMING` seven times, then 200 at 46.9 s after
+  the page opened (the 8th of the page's 9 asks: register UD205). The live site `/version` `37ef9a05`, `/ready` 200.
 - **What the live site sees:** nothing (edge-bff-live still `37ef9a05`; it does not use the worker, ERRORS M656).
 - **Open:** register UD205 (the pages wait about 40 s for a loading worker; the load measured 27.0-35.5 s).
 - **Not changed:** no variable (the worker's idle settings are its defaults), no migration, no publisher run, no Postgres

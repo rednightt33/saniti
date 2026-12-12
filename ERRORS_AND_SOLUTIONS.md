@@ -9006,11 +9006,19 @@ in its staleness check.
   a Broker filter (3M, `YP-D`) asked meanwhile was answered 503 `WARMING` with `Retry-After: 5` three times, then 200
   (849 rows). The Leaderboard index sent its warm (0.1 s) and its part loaded in 27.0 s (312 days, all 312 kept as
   48-bit whole numbers, 0 as floats; rss 412 MB with both parts, against 0.42-0.52 GB all day before); a broker group
-  (`f|sel||AKYP|all`) asked meanwhile was answered `WARMING` six times, then 200 (1.86 MB). The idle sleep (about 15 minutes after the last use): being checked, recorded in a following commit.
+  (`f|sel||AKYP|all`) asked meanwhile was answered `WARMING` six times, then 200 (1.86 MB). The idle sleep, checked the same hour: both parts paused their poll after their idle time (`broker_pnl_poll_paused`
+  10:21:18 UTC, idle 340 s; `leaderboard_poll_paused` 10:22:18, idle 352 s), the worker sent nothing more, and Railway
+  stopped it at 10:26:43 (status SLEEPING), about 5 minutes after its last outbound call, before the 15-minute drop.
+  Woken from sleep by the Broker P&L index at 10:26:54: edge-bff's warm call waited for the start (`downstream_wake`
+  WOKEN, 3 attempts, 7.1 s; the worker started at 10:26:59), the part loaded in 34.2 s (rss 256 MB), and a Broker filter
+  asked from the first second was answered `WARMING` seven times, then 200 at 46.9 s after the page opened: the 8th of
+  the 9 asks a page makes (UD205).
 - **Open part (register UD205):** the pages ask again at most 8 times, each after the worker's 5 s (`shared/warming.ts`
   `WARM_TRIES`; its comment says "about three minutes", which is wrong: about 40 s), while the load measured 27.0-35.5 s
   plus the 1-3 s start of a sleeping service; a filter asked in the first seconds after a quiet spell has a margin of a few
   seconds, which the growing number of days (the Broker P&L's year to date) uses up, and then shows Try again once.
+  Measured from sleep the same day: the figures came at 46.9 s, on the 8th of the 9 asks (the first ask waits for the
+  start, 7-9 s, then 8 more 5 s apart: about 52 s in all).
 - **Status:** FIXED in `f49dae76`, on the beta since 2026-12-12 (`6c01b79f`, the worker `c9da1658`); the live site does
   not use the worker. Tested by its author only (ledger `errors/M656`). Open: UD205 (the pages' wait against the measured
   load).
