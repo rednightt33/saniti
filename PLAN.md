@@ -1699,4 +1699,4 @@ saat user mengirimnya; eksekusi dimulai sesudah user memberi go untuk semuanya.
     fill hitam hanya tab dibuka, garis hitam tebal, kotak hitam, lingkaran hitam, duotone, fill warna per modul, fill abu
     jadi hitam saat dibuka/hover, ikon hitam di kotak abu, monogram). **Dipilih user 2026-12-12:** "Opsi 3, tapi border
     jangan terlalu tebal sepertinya karna jadi sedikit pecah2" (ikon bergaris, warna tinta/hitam). Mockup ketebalan dikirim:
-    1,3 px, 1,5 px (saran), 1,8 px; menunggu angka pilihan user.
+    1,3 px, 1,5 px (saran), 1,8 px. **Dipilih user 2026-12-12:** "3A alright" (garis hitam 1,3 px).
