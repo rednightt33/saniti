@@ -1697,4 +1697,6 @@ saat user mengirimnya; eksekusi dimulai sesudah user memberi go untuk semuanya.
 13. **Shell · ikon di tab workspace:** kata user 2026-12-12: "Icon-icon saat ini yang ditambahkan di tab ... di ganti warna
     hitam fill saja/ kamu suggest ya 10 opsi". Mockup 10 opsi dikirim (`EDGE_mockup_tab_icons.html`: fill hitam semua,
     fill hitam hanya tab dibuka, garis hitam tebal, kotak hitam, lingkaran hitam, duotone, fill warna per modul, fill abu
-    jadi hitam saat dibuka/hover, ikon hitam di kotak abu, monogram); menunggu pilihan user.
+    jadi hitam saat dibuka/hover, ikon hitam di kotak abu, monogram). **Dipilih user 2026-12-12:** "Opsi 3, tapi border
+    jangan terlalu tebal sepertinya karna jadi sedikit pecah2" (ikon bergaris, warna tinta/hitam). Mockup ketebalan dikirim:
+    1,3 px, 1,5 px (saran), 1,8 px; menunggu angka pilihan user.
