@@ -1692,4 +1692,9 @@ saat user mengirimnya; eksekusi dimulai sesudah user memberi go untuk semuanya.
     mockup: "B ok, tapi masih kurang padding Y seperti pada SS", lalu "no guys, paddingnya hanya ada di current opened
     tab", lalu "Padding atas dan bawah. Liat lagi SS saya"; revisi dikirim: tab yang dibuka berbentuk kotak membulat di
     keempat sudutnya (radius 8 px) dengan jarak 6 px di atas dan di bawah, tidak menyambung ke halaman, tinggi strip tetap
-    48 px, tab 36 px; hover tab lain kotak abu membulat berukuran sama; tombol + sejajar tengah; strip sedikit lebih abu-abu.
+    48 px, tab 36 px; hover tab lain kotak abu membulat berukuran sama; tombol + sejajar tengah; strip sedikit lebih abu-abu. **Dikonfirmasi user
+    2026-12-12:** "Ok sudah benar."
+13. **Shell · ikon di tab workspace:** kata user 2026-12-12: "Icon-icon saat ini yang ditambahkan di tab ... di ganti warna
+    hitam fill saja/ kamu suggest ya 10 opsi". Mockup 10 opsi dikirim (`EDGE_mockup_tab_icons.html`: fill hitam semua,
+    fill hitam hanya tab dibuka, garis hitam tebal, kotak hitam, lingkaran hitam, duotone, fill warna per modul, fill abu
+    jadi hitam saat dibuka/hover, ikon hitam di kotak abu, monogram); menunggu pilihan user.
