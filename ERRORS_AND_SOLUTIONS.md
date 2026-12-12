@@ -8086,7 +8086,7 @@ in its staleness check.
   by the manual mode `overview` (AGENTS.md, after a large update, step 4; OVERVIEW_FORMULAS.md section 13).
 - **Lesson:** a cached output is keyed on the content of what it read, at least for the part of history that loaders
   still write; a file that refers to another file by position is rebuilt whenever that file's order changes.
-### M443 — The scheduled Postgres restart can fall between two statements of a long job (2026-11-15, known: not fixed)
+### M443 — The scheduled Postgres restart can fall between two statements of a long job (2026-11-15, known: not fixed; fixed at the user's request of 2026-12-12 in `f53aa135`, on the branch, not deployed; tested by its author only)
 
 - **Symptom (found while planning EXEC-INDEX-GROUP-HISTORY stage 6, nothing broke):** a multi-hour job on
   orc-test-runner (the index and group fill, about 3 hours) would overlap the 13:45 UTC run of postgres-memory-cron.
@@ -8113,6 +8113,18 @@ in its staleness check.
   and the pages keep the previous publication whole (M250: `state.json` is written last and no object is overwritten);
   the next run publishes. A cache eviction (register UD206, option 1) drops no connection, so it is not exposed; with
   the scheduled restart turned off only the manual Telegram restart would remain, timed by a person.
+- **Solution (the user 2026-12-12, reversing "Tidak usah diperbaiki": "Should take into M443 to ensure that restart tidak
+  beririsan dengan trigger masalah M443. Tombol restart manual juga... Restart manual setelah that JOB besar selesai";
+  EXEC-PG-EVICT, `f53aa135`, on the branch):** the scheduled restart is gone (the cache is dropped instead, M657) and the
+  restart after a large update is replaced by the cache drop, so only the Telegram button restarts. Its guard reads the
+  work that pauses (`scripts/restart_postgres.py` `ACTIVITY_SQL`): a session idle in a transaction, a session holding an
+  advisory lock (the publisher's run lock, a loader's write lock, a backtest slot, `db_long_job`), a Stockbit round
+  RUNNING with a fresh heartbeat; it waits up to 60 minutes for them, then refuses with the reason. A reading role that
+  cannot see the other sessions (pgweb) is refused outright (`activity_unreadable`: it would see no job), and `--force`
+  no longer skips a job guard. Every `run_job.sh` job declares itself (`scripts/onboarding/declare_job.py` holds the
+  shared `db_long_job` for its life). Does not cover: a long job started outside `run_job.sh` that holds no advisory
+  lock and no open transaction (AGENTS.md now asks it to declare itself). Tested by its author only (ledger row
+  `errors/M443`).
 - **Lesson:** a guard that checks one instant cannot see work that pauses; work that must not be cut declares itself.
 
 ### M444 — The independent Feature 06 check refused an exact value: running float sums near zero (2026-11-15, fixed)
@@ -8988,7 +9000,7 @@ in its staleness check.
   `DATA_INTEGRITY` or the user's go.
 - **Lesson:** a cross-check right after a wake must know whether its two sides come from the same publication.
 
-### M657 — Postgres memory sits at its 2 GB limit for hours after the daily 17:00 WIB price chain, and the scheduled restart misses it (2026-12-12; asked by the user; measured; methods tested in dev; open, register UD206)
+### M657 — Postgres memory sits at its 2 GB limit for hours after the daily 17:00 WIB price chain, and the scheduled restart misses it (2026-12-12; asked by the user; measured; methods tested in dev; fixed in `f53aa135`, on the branch, not deployed (the migration and the cron's upload wait for the user's confirmation); tested by its author only)
 
 - **Symptom:** the user 2026-12-12: "postgres stuck di 2GB.. apa penyebabnya?". Railway (railql, dev): Postgres memory
   0.26 GB at 10:00 UTC, 0.95 GB at 10:02, 2.0 GB from 10:04 and 1.95-2.0 GB still at 10:33 UTC; the container limit
@@ -9054,6 +9066,17 @@ in its staleness check.
 - **Status:** OPEN, the choice of the user (register UD206). The market Postgres is unchanged. Moving the restart's clock
   times would not help (no allowed time inside the plateaus); the test showed that method 1 works on Railway and that
   methods 2 and 4 cannot.
+- **Solution (built 2026-12-12, EXEC-PG-EVICT; the user: "Go bangun opsi A, restart terjadwal dimatikan"), in
+  `f53aa135`, on the branch:** at the layer that owns the mechanism, the database: `public.evict_file_cache()` (migration
+  `20261212_050`) drops the page cache of the whole data directory (derived from `data_directory`, no list of tables),
+  refusing while a statement, an autovacuum worker or a declared job runs. postgres-memory-cron calls it at :15 and :45
+  when memory is 0.5 GB or more and every guard passes (B6, other crons ±45 minutes, running work), and on Run Now; the
+  scheduled restart is removed. Covers every job that leaves cache (the daily and night chains, the publisher, ad hoc
+  broker rounds and backfills, future cross-asset and macro loads) without naming any. Does not cover: Postgres's own
+  memory (0.1-0.3 GB), cache refilled by reads after the drop (the working set comes back as it is used), and the
+  windows the guards keep (B6 and ±45 minutes of the other crons: the evening chain's cache goes at 20:45 WIB at the
+  latest). Tested by its author only (ledger row `errors/M657`); not on the market database until the user confirms the
+  migration and the upload.
 - **Lesson:** a memory figure at a container's limit with no running statement is cache, not a leak; read the limit,
   the statements and the start time before acting. A cleanup tied to clock times must be checked against when the work
   it follows actually ends.

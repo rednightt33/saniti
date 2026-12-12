@@ -20871,3 +20871,9 @@ dijalankan Postgres sendiri lewat fungsi SQL tetap, membuang cache 1,9 GB → 0,
 
 **Urutan rilis (tiap langkah dengan konfirmasi user):** migrasi (DRYRUN lalu APPLY) → push `main` (telegram-monitor dan
 telegram-trigger) → upload postgres-memory-cron dengan jadwal baru → cek tick pertama.
+
+**Status 2026-12-12:** dibangun di `f53aa135` (cabang sesi), diuji oleh pembuatnya saja (RECHECK ledger `errors/M657`,
+`errors/M443`): fungsi di PostgreSQL 16 lokal, kueri penjaga terhadap sesi sungguhan, `scripts/tests` 184 lulus,
+telegram-monitor 52, telegram-trigger 18. Belum ada yang dideploy; menunggu konfirmasi user untuk tiap langkah rilis.
+Sesudah rilis: hapus variabel `PG_RESTART_TIMES_WIB` (tidak dibaca lagi), `DATABASE_SCHEMA.md` dan `DATABASE_CHANGELOG.md`
+dari database live, baris `APPLIED.sha256`.
