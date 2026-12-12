@@ -1668,4 +1668,14 @@ saat user mengirimnya; eksekusi dimulai sesudah user memberi go untuk semuanya.
     Premium and discount, per stock): chart kiri terlalu sempit dan tinggi (sumbu Y jauh lebih panjang dari sumbu X).
     Kata user 2026-12-12: "mungkin boleh ditambahkan opsi untuk collapse either sub-panel kiri atau sub-panel kanan ...
     Another option adalah mungkin instead of kita buat kiri dan kanan, tapi kita buat atas dan bawah. Tanpa KPI cards.
-    Boleh coba kamu propose 10 opsi dalam satu HTML." Mockup 10 opsi dikirim 2026-12-12; menunggu pilihan user.
+    Boleh coba kamu propose 10 opsi dalam satu HTML." Mockup 10 opsi dikirim 2026-12-12. **Arah yang dipilih user
+    2026-12-12:** "arahnya adalah lebar line chart Non-regular value per session ini yang perlu kita copy dan apply ke tab
+    participant. sub panel: NetFlow per session. Group net per stock, Most consistent buying; Tab nego + cash transactions.
+    sub panel: Non-regular rows, Premium and discount, per stock". Diukur di beta 2026-12-12 (1440 px): semua jendela
+    1400×860; chart Non-regular value per session 556×523 dengan tabel 771; Net flow per session sudah 556×523; Group net
+    per stock 398×512, Most consistent buying 398×459, Non-regular rows 398×523, Premium and discount 398×523, tabelnya
+    930. Penyebab: `leaderboard/src/styles/leaderboard.css:271` memberi keempat jendela itu (`.fw-spnet`, `.fw-spcons`,
+    `.fw-b4`, `.fw-b5`) kolom tabel selebar isinya (`max-content`), jadi chart terdesak; jendela lain memakai pembagian
+    bersama `minmax(340px,.9fr) minmax(0,1.2fr)` (baris 254). Perbaikan: aturan khusus itu dihapus, keempatnya memakai
+    pembagian bersama (chart 556, tabel 771 yang bergulir ke samping bila lebih lebar). Lebar kartu di halaman juga
+    sedikit berbeda (Flow dan Nego 453 px, Participants 451 px, dua kartu Participants 459 px): dicek saat eksekusi.
