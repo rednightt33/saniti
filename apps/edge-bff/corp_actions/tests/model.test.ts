@@ -213,25 +213,30 @@ describe('filters', () => {
   });
 });
 
-describe('the sort: one column (D5)', () => {
-  it('a click sorts by that column, a second reverses, another column starts again', () => {
+describe('the sort: one column (D5; T9 single, the shared rule of shared/table-sort.ts)', () => {
+  it('a click sorts by that column, a second reverses, a third gives the default order back; another column starts again', () => {
     let s = M.DEFAULT_SORT;
-    expect(s).toEqual({ k: 'key', d: -1 });
-    s = M.nextSort(s, 'rmk'); expect(s).toEqual({ k: 'rmk', d: -1 });
-    s = M.nextSort(s, 'rmk'); expect(s).toEqual({ k: 'rmk', d: 1 });
-    s = M.nextSort(s, 'tk'); expect(s).toEqual({ k: 'tk', d: 1 });
-    s = M.nextSort(s, 'tk'); expect(s).toEqual({ k: 'tk', d: -1 });
+    expect(s).toEqual({ k: 'key', dir: -1 });
+    s = M.sortBy(s, 'rmk'); expect(s).toEqual({ k: 'rmk', dir: -1 });
+    s = M.sortBy(s, 'rmk'); expect(s).toEqual({ k: 'rmk', dir: 1 });
+    s = M.sortBy(s, 'rmk'); expect(s).toEqual(M.DEFAULT_SORT); expect(M.isDefaultSort(s)).toBe(true);
+    s = M.sortBy(s, 'tk'); expect(s).toEqual({ k: 'tk', dir: 1 });
+    s = M.sortBy(s, 'tk'); expect(s).toEqual({ k: 'tk', dir: -1 });
+    s = M.sortBy(s, 'pay'); expect(s).toEqual({ k: 'pay', dir: -1 });
+    // the default column turns round on its first click (its default order is its first)
+    expect(M.sortBy(M.DEFAULT_SORT, 'key')).toEqual({ k: 'key', dir: 1 });
+    expect(M.sortBy({ k: 'key', dir: 1 }, 'key')).toEqual(M.DEFAULT_SORT);
   });
   it('blanks stand last in both directions', () => {
     for (const k of ['rmk', 'val', 'pay', 'per', 'cum'] as M.SortKey[]) for (const d of [1, -1] as const) {
-      const out = M.sortRows(rows, { k, d }), key = (e: M.Ev) => (k === 'rmk' ? (e.remark && !e.remark.hidden ? 1 : 0) : k === 'val' ? (e.value[0] ? 1 : 0) : (k === 'per' ? e.st : (e as any)[k]) ? 1 : 0);
+      const out = M.sortRows(rows, { k, dir: d }), key = (e: M.Ev) => (k === 'rmk' ? (e.remark && !e.remark.hidden ? 1 : 0) : k === 'val' ? (e.value[0] ? 1 : 0) : (k === 'per' ? e.st : (e as any)[k]) ? 1 : 0);
       const flags = out.map(key);
       expect(flags.every((f, i) => !i || f <= flags[i - 1]), `${k} ${d}`).toBe(true);
     }
   });
   it('Remarks compare within one figure: yields, then premiums, then bonus shares, each in the direction', () => {
     for (const d of [1, -1] as const) {
-      const shown = M.sortRows(rows, { k: 'rmk', d }).filter(e => e.remark && !e.remark.hidden);
+      const shown = M.sortRows(rows, { k: 'rmk', dir: d }).filter(e => e.remark && !e.remark.hidden);
       const g = shown.map(e => e.remark!.g);
       expect(g.every((x, i) => !i || x >= g[i - 1])).toBe(true);
       const y = shown.filter(e => e.remark!.g === 1).map(e => e.remark!.v as number);
@@ -241,7 +246,7 @@ describe('the sort: one column (D5)', () => {
   it('a key-date tie goes to the ticker, and the default is the newest key date first', () => {
     const out = M.sortRows(rows, M.DEFAULT_SORT);
     expect(out.every((e, i) => !i || e.d <= out[i - 1].d)).toBe(true);
-    const tie = M.sortRows(rows, { k: 'stat', d: 1 });
+    const tie = M.sortRows(rows, { k: 'stat', dir: 1 });
     expect(tie.map(e => e.status).every((s, i, a) => !i || ['up', 'run', 'past'].indexOf(s) >= ['up', 'run', 'past'].indexOf(a[i - 1]))).toBe(true);
   });
 });
@@ -265,7 +270,11 @@ describe('the cells', () => {
     expect(w.period[1]).toBe(`exercise ${M.range(rel(T, 10), rel(T, 300))}`);
     expect(M.range('2026-12-20', '2027-01-05')).toBe('20 Dec 26 – 5 Jan 27');
     expect(M.range('2026-11-20', '2026-12-05')).toBe('20 Nov – 5 Dec 26');
-    expect(M.signed(-35.6322, 1)).toBe('−35.6%');
+    // rule 7, shared/fmt.ts: the percent, the price, a count; a figure with its own decimals (dec) keeps at most dp of them
+    expect(M.pct(-35.6322, 1)).toBe('−35.6%');
+    expect(M.price(2150)).toBe('2,150');
+    expect(M.count(1250000)).toBe('1,250,000');
+    expect([M.dec(5, 4), M.dec(2.5, 4), M.dec(0.0125, 4), M.dec(1234.5, 2), M.dec(-3.25, 2), M.dec(null)]).toEqual(['5', '2.5', '0.0125', '1,234.5', '−3.25', '']);
   });
 });
 
@@ -309,14 +318,14 @@ describe('ca-check1 fixes of the model', () => {
   });
   it('I-2: a blank Period sorts last in both directions (meetings have a start date the cell does not show)', () => {
     for (const d of [1, -1] as const) {
-      const out = M.sortRows(rows, { k: 'per', d }).map(e => (e.period[0] ? 1 : 0));
+      const out = M.sortRows(rows, { k: 'per', dir: d }).map(e => (e.period[0] ? 1 : 0));
       expect(out.every((f, i) => !i || f <= out[i - 1]), `per ${d}`).toBe(true);
-      expect(M.sortRows(rows, { k: 'per', d }).filter(e => e.kind === 'RUPS').every(e => !e.period[0])).toBe(true);
+      expect(M.sortRows(rows, { k: 'per', dir: d }).filter(e => e.kind === 'RUPS').every(e => !e.period[0])).toBe(true);
     }
   });
   it('I-2: the Value key is what the cell shows: a ratio for a split or bonus share, the amount else, blank last', () => {
     for (const d of [1, -1] as const) {
-      const out = M.sortRows(rows, { k: 'val', d }).map(e => (e.value[0] ? 1 : 0));
+      const out = M.sortRows(rows, { k: 'val', dir: d }).map(e => (e.value[0] ? 1 : 0));
       expect(out.every((f, i) => !i || f <= out[i - 1]), `val ${d}`).toBe(true);
     }
   });
@@ -324,7 +333,7 @@ describe('ca-check1 fixes of the model', () => {
     const z = find('EEEE', 'DIVIDEND', e => e.amt === 0);
     expect(z.value).toEqual(['', '']);
     expect(z.detail).toBe('');
-    expect(M.sortRows(rows, { k: 'val', d: 1 }).findIndex(e => e === z)).toBeGreaterThan(M.sortRows(rows, { k: 'val', d: 1 }).findIndex(e => !e.value[0]) - 1);
+    expect(M.sortRows(rows, { k: 'val', dir: 1 }).findIndex(e => e === z)).toBeGreaterThan(M.sortRows(rows, { k: 'val', dir: 1 }).findIndex(e => !e.value[0]) - 1);
     expect(z.remark).toMatchObject({ hidden: true, sub: 'no amount' });
   });
   it('I-5, D-2: the tooltip names the session the figure used when it is not the cum date or the offer period\'s end', () => {

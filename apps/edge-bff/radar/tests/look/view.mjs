@@ -4,6 +4,9 @@
    this machine.
    R-V1 the board is one row per filter; R-V2 Table | Cards, remembered; R-V3 the "N stocks" pill; Met; the day's chips
    box of 3 rows; the Today card's fixed height; the frozen head; the column-head sort; the chart's axes; the logo place.
+   EXEC-UI-CONSISTENCY (the user 2026-12-12): the shared sort (T9: " ▼1" after the label, "Sorted by … · Clear sort"), the
+   chart's legend above it toggling its series (decision 10), its C1 hover (crosshair, axis chips, .ctip) and C6 day
+   (a click again or Esc gives the result date back), the preview chart's C1 chips, and rule 8 on both search fields.
 
    Usage: npm run build:fixture && node tests/look/view.mjs   (CHECK_BASE=<url of /radar-app/>, CHECK_ONLY=<regex>).
    Uses the preinstalled Playwright (PLAYWRIGHT_MODULE_DIR). */
@@ -131,19 +134,22 @@ await step('Met: All = Fully met + Partly met, each shows only its rows', async 
 });
 
 /* ---------- the column-head sort ---------- */
-await step('sort: click sorts by the measure, again reverses, a third time removes; levels; Clear sort only', async () => {
+await step('sort (T9, multiple): click sorts by the measure, again reverses, a third time removes; ▼1 ▼2 marks; Sorted by … · Clear sort', async () => {
   await open(1440, '#/filter/S1');
   const vals = k => page.evaluate(k => { const ths = [...document.querySelectorAll('#tb thead th')], i = ths.findIndex(t => t.dataset.k === k); return [...document.querySelectorAll('#tb tbody tr[data-s]:not(.nm)')].map(r => r.children[i].textContent.trim()) }, k);
   const n = s => s === '—' ? null : parseFloat(s.replace(/−/g, '-').replace(/[^0-9.-]/g, ''));
+  must(!(await page.locator('#tb th .sk').count()), 'an unsorted head shows a mark');
   await page.click('#tb th[data-k=o1]'); await settle();
   let v = (await vals('o1')).map(n).filter(x => x != null);
   must(v.every((x, i) => !i || v[i - 1] >= x), `not descending: ${v.slice(0, 6)}`);
+  const one = await page.evaluate(() => [document.querySelector('#tb th[data-k=o1] .sk')?.textContent, document.querySelector('#tb th[data-k=o1]').getAttribute('aria-sort'), document.querySelector('.ct-head .mss')?.textContent.trim(), getComputedStyle(document.querySelector('#tb th[data-k=o1]')).cursor]);
+  must(one[0] === ' ▼' && one[1] === 'descending' && /^Sorted by .+ ↓ · Clear sort$/.test(one[2]) && one[3] === 'pointer', `one key ${JSON.stringify(one)}`);
   await page.click('#tb th[data-k=o1]'); await settle();
   v = (await vals('o1')).map(n).filter(x => x != null);
   must(v.every((x, i) => !i || v[i - 1] <= x), `not ascending: ${v.slice(0, 6)}`);
   await page.click('#tb th[data-k=o3]'); await settle();
-  const two = await page.evaluate(() => [document.querySelector('#tb th[data-k=o1] sup')?.textContent, document.querySelector('#tb th[data-k=o3] sup')?.textContent, document.querySelector('.ct-head .mss')?.textContent.trim()]);
-  must(two[0] === '1' && two[1] === '2' && two[2] === 'Clear sort', `levels ${JSON.stringify(two)}`);
+  const two = await page.evaluate(() => [document.querySelector('#tb th[data-k=o1] .sk')?.textContent, document.querySelector('#tb th[data-k=o3] .sk')?.textContent, document.querySelector('.ct-head .mss')?.textContent.trim()]);
+  must(two[0] === ' ▲1' && two[1] === ' ▼2' && /^Sorted by .+ ↑, then .+ ↓ · Clear sort$/.test(two[2]), `levels ${JSON.stringify(two)}`);
   await page.click('#tb th[data-k=o1]'); await settle();
   must(!(await page.locator('#tb th[data-k=o1] .sk').count()), 'a third click did not remove the level');
   await page.click('.ct-head .mss .rsr'); await settle();
@@ -184,9 +190,56 @@ await step('the Today card keeps one height on every date; its chips box is 3 ro
 /* ---------- the chart's axes ---------- */
 await step('the chart: IHSG on the left axis, the stocks found on the right', async () => {
   await open(1440, '#/filter/S1');
-  const m = await page.evaluate(() => { const svg = document.querySelector('#h60 svg'), W = +svg.getAttribute('width'); const t = [...svg.querySelectorAll('text')].map(x => ({ x: +x.getAttribute('x'), v: x.textContent })); const big = t.filter(x => /\d,\d{3}/.test(x.v)), small = t.filter(x => /^\d{1,2}$/.test(x.v)); return { big: big.every(x => x.x < W / 2), small: small.every(x => x.x > W / 2), nb: big.length, ns: small.length, lg: document.querySelector('.chart-h').textContent } });
+  const m = await page.evaluate(() => { const svg = document.querySelector('#h60 svg'), W = +svg.getAttribute('width'); const t = [...svg.querySelectorAll('text')].map(x => ({ x: +x.getAttribute('x'), v: x.textContent })); const big = t.filter(x => /\d,\d{3}/.test(x.v)), small = t.filter(x => /^\d{1,2}$/.test(x.v)); return { big: big.every(x => x.x < W / 2), small: small.every(x => x.x > W / 2), nb: big.length, ns: small.length, lg: document.querySelector('#h60lg').textContent } });
   must(m.nb > 0 && m.ns > 0 && m.big && m.small, JSON.stringify(m));
   must(/Stocks found \(right\)/.test(m.lg) && /IHSG \(left\)/.test(m.lg), `legend: ${m.lg}`);
+});
+
+/* ---------- EXEC-UI-CONSISTENCY: the chart's legend, hover and day; the fields' focus ---------- */
+await step('decision 10: the legend sits above the chart, a click hides or shows a series (the last one stays), only the chart is drawn again', async () => {
+  await open(1440, '#/filter/S1');
+  const pos = await page.evaluate(() => { const l = document.querySelector('#h60lg .xlg').getBoundingClientRect(), c = document.querySelector('#h60 svg').getBoundingClientRect(); return l.bottom <= c.top + 1 });
+  must(pos, 'the legend is not above the chart');
+  const tb = await page.evaluate(() => (window.__tb = document.querySelector('#tb'), true));
+  await page.click('#h60lg .xlg-i[data-k="ihsg"]'); await settle(200);
+  let r = await page.evaluate(() => ({ line: !!document.querySelector('#h60 polyline'), yl: document.querySelectorAll('#h60 text[data-ax="yl"]').length, off: document.querySelector('#h60lg .xlg-i[data-k="ihsg"]').getAttribute('aria-pressed'), same: window.__tb === document.querySelector('#tb') }));
+  must(tb && !r.line && !r.yl && r.off === 'false' && r.same, `IHSG off: ${JSON.stringify(r)}`);
+  await page.click('#h60lg .xlg-i[data-k="n"]'); await settle(200);
+  r = await page.evaluate(() => [...document.querySelectorAll('#h60lg .xlg-i')].map(b => b.getAttribute('aria-pressed')).join());
+  must(r === 'true,false', `the last shown series was hidden: ${r}`);
+  await page.click('#h60lg .xlg-i[data-k="ihsg"]'); await page.click('#h60lg .xlg-i[data-k="n"]'); await settle(200);
+  r = await page.evaluate(() => ({ line: !!document.querySelector('#h60 polyline'), bars: document.querySelectorAll('#h60 svg > rect:not(.hb)').length }));
+  must(r.line && r.bars === 0, `bars off: ${JSON.stringify(r)}`);
+});
+for (const theme of ['light', 'dark']) await step(`C1 C6: the chart's crosshair, axis chips and read-out; a click selects a day, again or Esc gives the result date back (${theme})`, async () => {
+  await open(1440, '#/filter/S1', theme);
+  const b = await page.locator('#h60 svg').boundingBox();
+  await page.mouse.move(b.x + b.width * 0.4, b.y + b.height * 0.4); await settle(150);
+  const h = await page.evaluate(() => { const t = document.querySelector('#h60 .ctip'), L = [...document.querySelectorAll('#h60 .axh line')];
+    return { tip: !t.hidden && t.classList.contains('ctip'), rows: t.querySelectorAll('.r').length, chips: [...document.querySelectorAll('#h60 .axh text')].map(x => x.textContent), dash: L.map(l => l.getAttribute('stroke-dasharray')).join(), title: document.querySelectorAll('#h60 title').length } });
+  must(h.tip && h.rows === 2 && h.chips.length === 3 && h.dash === '3 3,3 3' && !h.title, `hover ${JSON.stringify(h)}`);
+  await page.mouse.move(b.x + b.width / 2, b.y - 30); await settle(100);
+  must(await page.evaluate(() => document.querySelector('#h60 .ctip').hidden && !document.querySelectorAll('#h60 .axh *').length), 'the hover stays drawn off the chart');
+  const day = () => page.evaluate(() => [document.querySelector('#h60 .hb.on')?.dataset.i, document.querySelectorAll('#h60 .hb').length - 1, document.querySelector('#dayp .dh b')?.textContent || '']);
+  await page.mouse.click(b.x + b.width * 0.5, b.y + b.height * 0.5); await settle(250);
+  let d = await day(); must(d[0] !== String(d[1]) && !/result date/.test(d[2]), `the click did not select a day: ${d}`);
+  await page.mouse.click(b.x + b.width * 0.5, b.y + b.height * 0.5); await settle(250);
+  d = await day(); must(d[0] === String(d[1]) && /result date/.test(d[2]), `a click again kept the day: ${d}`);
+  await page.mouse.click(b.x + b.width * 0.3, b.y + b.height * 0.5); await settle(250); await page.keyboard.press('Escape'); await settle(250);
+  d = await day(); must(d[0] === String(d[1]) && /result date/.test(d[2]), `Esc kept the day: ${d}`);
+  const pb = await page.locator('#pv .sec svg').boundingBox();
+  await page.mouse.move(pb.x + pb.width * 0.7, pb.y + 40); await settle(150);
+  const pc = await page.evaluate(() => [...document.querySelectorAll('#pv .axh text')].map(x => x.textContent));
+  must(pc.length === 2 && /^\d{1,2} [A-Z][a-z]{2}$/.test(pc[1]), `preview chips ${pc}`);
+});
+for (const [route, sel] of [['#/radar', '#rq'], ['#/filter/S1', '#cq']]) for (const how of ['click', 'Tab']) await step(`rule 8: ${sel} focused by ${how}: its box takes the soft shadow, no line, no ring; the field inside draws nothing`, async () => {
+  await open(1440, route);
+  if (how === 'click') await page.click(sel);
+  else { await page.evaluate(s => { const all = [...document.querySelectorAll('button,input,[tabindex="0"]')].filter(e => e.offsetParent !== null && e.tabIndex >= 0); all[all.indexOf(document.querySelector(s)) - 1].focus() }, sel); await page.keyboard.press('Tab') }
+  await settle(200);
+  const f = await page.evaluate(s => { const i = document.querySelector(s), w = i.closest('.srch'), c = x => getComputedStyle(x);
+    return { on: document.activeElement === i, wb: c(w).borderTopColor, ws: c(w).boxShadow, wo: c(w).outlineStyle, ib: c(i).borderTopWidth, is: c(i).boxShadow, io: c(i).outlineStyle } }, sel);
+  must(f.on && /rgba\(0, 0, 0, 0\)|transparent/.test(f.wb) && f.ws !== 'none' && !/0px 0px 0px [1-9]/.test(f.ws) && f.wo === 'none' && f.ib === '0px' && f.is === 'none' && f.io === 'none', JSON.stringify(f));
 });
 
 /* ---------- touch words and the touch areas of the new controls ---------- */

@@ -4,6 +4,9 @@
    at 1440, 1152, 390 and 360 px (the desktop widths less the shell's 56 px rail), light and dark: no sideways page scroll,
    no text cut, no console error.
 
+   EXEC-UI-CONSISTENCY (the user 2026-12-12): the sort is T9 in single mode (UD92), the shared mark after the label and its
+   "Sorted by … · Clear sort" line (C3); every typeable field follows rule 8 (F8): its line goes, the soft shadow comes.
+
    Usage: npm run build:fixture && node tests/look/check.mjs   (CHECK_ONLY=<regex> runs the matching steps; SHOTS=<dir>
    saves a screenshot per width and theme). */
 import { createRequire } from 'node:module';
@@ -377,6 +380,49 @@ await step('C2 the Value column ranks within each type; Status sorts Upcoming, R
   must(blanks.every((b, i) => !i || b >= blanks[i - 1]), 'a row without a value stands before one with a value');
   const seen = []; for (const e of ev) if (seen[seen.length - 1] !== e) seen.push(e);
   must(new Set(seen).size === seen.length, `a type is split by another: ${seen}`);
+});
+
+await step('C3 T9 single (UD92): the default order shows its mark (Key date ▼); a third click gives it back; "Sorted by … · Clear sort" while another order is set', async () => {
+  await open(1440);
+  const heads = () => page.evaluate(() => [...document.querySelectorAll('#tb th')].filter(t => t.getAttribute('aria-sort') !== 'none').map(t => sp0(t.textContent) + '|' + t.getAttribute('aria-sort')).join());
+  await page.evaluate(() => { window.sp0 = t => t.replace(/\s+/g, ' ').trim() });
+  must(await heads() === 'Key date ▼|descending', `default: ${await heads()}`);
+  must(await page.locator('#snote').isHidden(), 'a sort line under the default order');
+  must(!(await page.evaluate(() => [...document.querySelectorAll('#tb th[aria-sort="none"] .arr')].length)), 'an unsorted head shows a mark');
+  must(await page.evaluate(() => getComputedStyle(document.querySelector('#tb th[data-sort="val"]')).cursor) === 'pointer', 'no pointer on a head');
+  const th = '#tb th[data-sort="val"]';
+  await page.click(th); await settle();
+  must(await heads() === 'Value ▼|descending' && sp(await page.locator('#snote').textContent()) === 'Sorted by Value ↓ · Clear sort', `first click: ${await heads()} / ${await page.locator('#snote').textContent()}`);
+  await page.click(th); await settle();
+  must(await heads() === 'Value ▲|ascending' && /Value ↑/.test(await page.locator('#snote').textContent()), `second click: ${await heads()}`);
+  await page.click(th); await settle();
+  must(await heads() === 'Key date ▼|descending' && await page.locator('#snote').isHidden(), `third click: ${await heads()}`);
+  const d = await page.evaluate(() => [...document.querySelectorAll('#tbody tr[data-tk] td[data-c="key"] .kd')].map(b => b.closest('td').title.slice(0, 11)));
+  must(d.length > 3, 'no rows');
+  await page.click('#tb th[data-sort="tk"]'); await settle();
+  await page.click('#snote [data-act="clear-sort"]'); await settle();
+  must(await heads() === 'Key date ▼|descending' && await page.locator('#snote').isHidden(), `Clear sort: ${await heads()}`);
+  // the columns never move: their left edges stay through the clicks (T1; the sticky Stock column aside)
+  const edges = () => page.evaluate(() => { const x0 = document.querySelector('#tb').getBoundingClientRect().left; return [...document.querySelectorAll('#tb thead th:not(:first-child)')].map(t => Math.round(t.getBoundingClientRect().left - x0)).join() });
+  const e0 = await edges(); await page.click('#tb th[data-sort="rec"]'); await settle(); const e1 = await edges(); must(e1 === e0, `a click moved the columns: ${e0} -> ${e1}`);
+});
+for (const theme of ['light', 'dark']) await step(`F8 rule 8 (${theme}): every typeable field, clicked or reached with Tab, loses its line and takes the soft shadow; no ring; the field inside a search box draws nothing`, async () => {
+  await open(1440, theme);
+  const probe = id => page.evaluate(id => { const i = document.getElementById(id), w = i.closest('.srch') || i, c = x => getComputedStyle(x);
+    return { on: document.activeElement === i, wb: c(w).borderTopColor, ws: c(w).boxShadow, wo: c(w).outlineStyle, inner: w === i ? null : [c(i).borderTopWidth, c(i).boxShadow, c(i).outlineStyle].join('|') } }, id);
+  const ok = f => f.on && /rgba\([^)]*,\s*0\)|transparent/.test(f.wb) && f.ws !== 'none' && !/0px 0px 0px [1-9]/.test(f.ws) && f.wo === 'none' && (f.inner === null || f.inner === '0px|none|none');
+  for (const id of ['q', 'kw']) {
+    await page.click(`#${id}`); await settle(120); let f = await probe(id); must(ok(f), `${id} clicked: ${JSON.stringify(f)}`);
+    // reached with the keyboard: Shift+Tab from the next control (the field may be the page's first)
+    await page.evaluate(id => { const all = [...document.querySelectorAll('button,input,select,[tabindex="0"]')].filter(e => e.offsetParent !== null && e.tabIndex >= 0); all[all.indexOf(document.getElementById(id)) + 1].focus() }, id);
+    await page.keyboard.press('Shift+Tab'); await settle(200); f = await probe(id); must(ok(f), `${id} by Tab: ${JSON.stringify(f)}`);
+  }
+  await page.click('#range [data-period="custom"]'); await settle(150);
+  for (const id of ['dFrom', 'dTo']) { await page.focus(`#${id}`); await settle(100); const f = await probe(id); must(ok(f), `${id}: ${JSON.stringify(f)}`) }
+  await page.keyboard.press('Escape'); await settle(100);
+  await open(390, theme);
+  await page.click('#sortSel'); await settle(120); await page.keyboard.press('Escape');
+  const f = await probe('sortSel'); must(ok(f), `the phone's Sort select: ${JSON.stringify(f)}`);
 });
 
 await step('K1 rows: hover, click and Enter/Space select the stock, ↑ ↓ move; one Tab stop', async () => {

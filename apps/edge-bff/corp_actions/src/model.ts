@@ -1,11 +1,13 @@
 /* EXEC-CORP-ACTION F5: the page's pure functions (the tests' target): today in WIB, each event's status, the Remarks
-   figure the status picks, the filters, the one-column sort and the history of a stock. They read the publisher's
+   figure the status picks, the filters, the one-column sort's order and the history of a stock. They read the publisher's
    corp_actions-events file (types.ts) and compute nothing else: every figure is the file's (CORP_ACTION_FORMULAS.md). */
 import { companyName } from '../../shared/company-name.ts';
+import { MINUS, num as fixed, pct, price } from '../../shared/fmt.ts';          // rule 7 (EXEC-UI-CONSISTENCY decision 7)
+import { sortClick } from '../../shared/table-sort.ts';                   // T9, single mode (UD92)
 import type { CorpDoc, N, S } from './types.ts';
 import { W } from './words.ts';
 
-/* ---------- dates and numbers (en-US digits, U+2212 minus: the design system's rule 7) ---------- */
+/* ---------- dates and numbers (en-US digits, U+2212 minus: the design system's rule 7, shared/fmt.ts) ---------- */
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 export const isDate = (s: unknown): s is string => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s);
@@ -16,15 +18,21 @@ export const fd = (s: S | undefined, yr = true) => { if (!isDate(s)) return ''; 
 export const fdl = (s: S | undefined) => { if (!isDate(s)) return ''; const [Y, M, D] = s.split('-'); return `${+D} ${MON[+M - 1]} ${Y}` };
 /** "Mon 9 Nov" */
 export const fdw = (s: S | undefined) => (isDate(s) ? `${WD[new Date(s + 'T00:00:00Z').getUTCDay()]} ${fd(s, false)}` : '');
-/* one formatter per format (a toLocaleString call builds a new one each time: 1.4 s over the file's 20,000 rows) */
-const NF = new Map<string, Intl.NumberFormat>();
-const nf = (min: number, max: number) => { const k = `${min}.${max}`; let f = NF.get(k); if (!f) NF.set(k, (f = new Intl.NumberFormat('en-US', { minimumFractionDigits: min, maximumFractionDigits: max }))); return f };
-export const num = (v: N | undefined, dp = 2) => (isNum(v) ? nf(0, dp).format(v) : '');
-export const fixed = (v: number, dp: number) => nf(dp, dp).format(v);
-/** "+1.78%" / "−35.6%" */
-export const signed = (v: number, dp: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${fixed(Math.abs(v), dp)}%`;
-/** "Rp 432", "USD 0.0123" */
-export const money = (v: N, cur: S) => (isNum(v) ? (cur && cur !== 'IDR' ? `${cur} ${num(v, 4)}` : `Rp ${num(v, 2)}`) : '');
+/** a figure the source gives with its own decimals, at most `dp`, trailing zeros dropped: a ratio "1 : 5", "2.5 : 1", an
+    amount per share "432", "12.5", "0.0125" (a format shared/fmt.ts has no copy of: its num keeps every decimal). en-US
+    digits and the U+2212 minus of rule 7; one Intl formatter per decimals (a toLocaleString call builds a new one each
+    time: 1.1 s more over the file's 20,000 rows, measured 2026-12-12); '' for none */
+const DEC = new Map<number, Intl.NumberFormat>();
+export const dec = (v: N | undefined, dp = 2) => {
+  if (!isNum(v)) return '';
+  let f = DEC.get(dp); if (!f) DEC.set(dp, (f = new Intl.NumberFormat('en-US', { maximumFractionDigits: dp })));
+  return (v < 0 ? MINUS : '') + f.format(Math.abs(v));
+};
+/** a count with thousands commas ("1,250,000"); '' for none */
+export const count = (v: N | undefined) => (isNum(v) ? fixed(v, 0) : '');
+export { fixed, pct, price };
+/** "Rp 432", "USD 0.0123" (a per-share amount keeps its decimals: the shared rp rounds below Rp 1 million) */
+export const money = (v: N, cur: S) => (isNum(v) ? (cur && cur !== 'IDR' ? `${cur} ${dec(v, 4)}` : `Rp ${dec(v, 2)}`) : '');
 
 /** today's date in Jakarta (WIB, UTC+7 all year: Indonesia keeps no summer time) */
 export const todayWIB = (now: Date = new Date()) => new Date(now.getTime() + 7 * 3600e3).toISOString().slice(0, 10);
@@ -108,7 +116,7 @@ export function statusOf(e: { d: string; pay: S; en: S; ee: S }, today: string):
 }
 export const latest = (e: { d: string; pay: S; en: S; ee: S }) => [e.pay, e.en, e.ee, e.d].filter(isDate).sort().pop() as string;
 
-export const ratio = (ro: N, rn: N) => (isNum(ro) && isNum(rn) ? `${num(ro, 4)} : ${num(rn, 4)}` : '');
+export const ratio = (ro: N, rn: N) => (isNum(ro) && isNum(rn) ? `${dec(ro, 4)} : ${dec(rn, 4)}` : '');
 /** the amount the cells show: a positive one (the source writes 0 for an amount it does not give: ca-check1 I-20) */
 export const amountOf = (v: N): N => (isNum(v) && v > 0 ? v : null);
 export function valueOf(e: Pick<Ev, 'kind' | 'amt' | 'cur' | 'ro' | 'rn' | 'pct'>): [string, string] {
@@ -118,7 +126,7 @@ export function valueOf(e: Pick<Ev, 'kind' | 'amt' | 'cur' | 'ro' | 'rn' | 'pct'
     case 'BONUS_SHARE': case 'STOCK_SPLIT': case 'REVERSE_SPLIT': case 'STOCK_DIVIDEND': return r ? [r, V.oldNew] : m ? [m, V.perShare] : ['', ''];
     case 'RIGHT_ISSUE': return m ? [m, r ? V.rights(r) : V.exercise] : r ? [r, V.rights(V.oldNew)] : ['', ''];
     case 'WARRANT': case STRUCTURED: return m ? [m, V.exercise] : r ? [r, V.oldNew] : ['', ''];
-    case 'TENDER_OFFER': return m ? [m, isNum(e.pct) ? V.ofShares(num(e.pct, 4)) : V.offer] : ['', ''];
+    case 'TENDER_OFFER': return m ? [m, isNum(e.pct) ? V.ofShares(dec(e.pct, 4)) : V.offer] : ['', ''];
     case 'RUPS': case 'PUBLIC_EXPOSE': return ['', ''];
     default: return m ? [m, V.amount] : r ? [r, V.oldNew] : ['', ''];
   }
@@ -146,7 +154,7 @@ export function detailOf(e: Pick<Ev, 'kind' | 'ins' | 'time' | 'venue' | 'value'
   if (e.kind === STRUCTURED) return [e.ins, e.value[0]].filter(Boolean).join(' · ');
   if (e.kind === 'RUPS' || e.kind === 'PUBLIC_EXPOSE') return [timeText(e.time), (e.venue || '').trim()].filter(Boolean).join(' · ');
   if (e.kind === 'DIVIDEND') return e.value[0] ? `${e.value[0]} ${e.value[1]}` : '';
-  if (e.kind === 'TENDER_OFFER') return [e.value[0], isNum(e.sh) ? W.shares(num(e.sh, 0)) : ''].filter(Boolean).join(' · ');
+  if (e.kind === 'TENDER_OFFER') return [e.value[0], isNum(e.sh) ? W.shares(count(e.sh)) : ''].filter(Boolean).join(' · ');
   return [e.value[0], e.value[1]].filter(Boolean).join(' · ');
 }
 
@@ -163,7 +171,7 @@ export function remarkOf(doc: CorpDoc, i: number, kind: string, status: Status, 
   const R = W.remark;
   if (kind === 'BONUS_SHARE') {
     const b = doc.bonus?.[i], ro = doc.ro[i], rn = doc.rn[i];
-    if (isNum(b)) { const v = `${fixed(b, 1)}%`; return { g: 3, v: b, main: R.bonus(v), sub: isNum(ro) && isNum(rn) ? R.bonusSub(num(rn, 4), num(ro, 4)) : '', tip: isNum(ro) && isNum(rn) ? R.bonusTip(num(rn, 4), num(ro, 4), v) : R.bonus(v), hidden: false } }
+    if (isNum(b)) { const v = `${fixed(b, 1)}%`; return { g: 3, v: b, main: R.bonus(v), sub: isNum(ro) && isNum(rn) ? R.bonusSub(dec(rn, 4), dec(ro, 4)) : '', tip: isNum(ro) && isNum(rn) ? R.bonusTip(dec(rn, 4), dec(ro, 4), v) : R.bonus(v), hidden: false } }
     return { g: 3, v: null, main: '—', sub: W.reasonShort.no_ratio, tip: R.hidden(R.what.BONUS_SHARE, R.noRatio), hidden: true };
   }
   if (kind !== 'DIVIDEND' && kind !== 'TENDER_OFFER') return null;
@@ -177,10 +185,10 @@ export function remarkOf(doc: CorpDoc, i: number, kind: string, status: Status, 
   // event's own status (from today) says that day has passed, so the figure is hidden for want of a price
   if (past && s === 'upcoming') s = 'no_price';
   if (s !== 'ok' || !isNum(v)) return hide(s === 'ok' ? 'none' : s);
-  const sub = past ? R.vsClose(fd(d)) : R.vsLast(fd(d)), amt = money(doc.amt[i], doc.cur[i]), cl = num(c, 2);
+  const sub = past ? R.vsClose(fd(d)) : R.vsLast(fd(d)), amt = money(doc.amt[i], doc.cur[i]), cl = price(c);
   const basis = past ? basisOf(doc, i, kind, d) : '';
   if (g === 1) { const t = `${fixed(v, 2)}%`; return { g, v, main: R.yield(t), sub, tip: R.yieldTip(amt, cl, fdl(d), past, t, basis), hidden: false } }
-  const t = signed(v, 1), word = R.premium(t, v >= 0), check = v < TENDER_CHECK_BELOW;
+  const t = pct(v, 1), word = R.premium(t, v >= 0), check = v < TENDER_CHECK_BELOW;
   const tip = R.premiumTip(amt, cl, fdl(d), past, word, basis) + (check ? ' ' + R.checkTip : '');
   return { g, v, main: word, sub, tip, hidden: false, tone: v >= 0 ? 'up' : 'down', ...(check ? { check } : {}) };
 }
@@ -299,14 +307,18 @@ export function hiddenByKind(rows: Ev[], f: Filters, today: string) {
   return rows.filter(e => !f.kinds.has(e.kind) && m(e, { anyKind: true })).length;
 }
 
-/* ---------- the sort: one column (D5, the Screener's): a click sorts by it, a second click reverses ---------- */
+/* ---------- the sort: one column (D5; UI_TABLES_LAYOUT.md T9 in single mode, UD92): the click rule is the shared one
+   (shared/table-sort.ts sortClick): a click sorts by the column, a second turns it round, a third gives the default order
+   (the newest key date first) back. What a column's order is stays here (blanks last, a value within its type). ---------- */
 export type SortKey = 'tk' | 'ev' | 'key' | 'val' | 'rmk' | 'stat' | 'cum' | 'ex' | 'rec' | 'pay' | 'per';
-export interface Sort { k: SortKey; d: 1 | -1 }
-export const DEFAULT_SORT: Sort = { k: 'key', d: -1 };
+export interface Sort { k: SortKey; dir: 1 | -1 }
+export const DEFAULT_SORT: Sort = { k: 'key', dir: -1 };
 const ASC_FIRST = new Set<SortKey>(['tk', 'ev', 'stat', 'per']);
-/** the direction a column sorts in on its first click: names and the status A to Z, figures and dates newest or largest first */
-export const defaultDir = (k: SortKey): 1 | -1 => (ASC_FIRST.has(k) ? 1 : -1);
-export const nextSort = (cur: Sort, k: SortKey): Sort => (cur.k === k ? { k, d: cur.d === 1 ? -1 : 1 } : { k, d: defaultDir(k) });
+/** whether a column's first click sorts A to Z (names, the status, the period) rather than newest or largest first */
+export const textFirst = (k: SortKey) => ASC_FIRST.has(k);
+/** a header click: the shared rule in single mode; its empty order is the table's default */
+export const sortBy = (cur: Sort, k: SortKey): Sort => (sortClick([cur], k, textFirst(k), 'single')[0] as Sort | undefined) ?? { ...DEFAULT_SORT };
+export const isDefaultSort = (s: Sort) => s.k === DEFAULT_SORT.k && s.dir === DEFAULT_SORT.dir;
 const STAT_ORDER: Record<Status, number> = { up: 0, run: 1, past: 2 };
 /** the kinds whose Value cell shows the ratio first (valueOf) */
 const RATIO_FIRST = new Set(['BONUS_SHARE', 'STOCK_SPLIT', 'REVERSE_SPLIT', 'STOCK_DIVIDEND']);
@@ -338,7 +350,7 @@ export function sortRows(rows: Ev[], s: Sort): Ev[] {
       let c: number;
       if (typeof x === 'object' && typeof y === 'object') { if (x.g !== y.g) return x.g - y.g; c = x.v - y.v }
       else c = typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y));
-      if (c) return c * s.d;
+      if (c) return c * s.dir;
     }
     const a = A.e, b = B.e;
     return a.d < b.d ? 1 : a.d > b.d ? -1 : a.t < b.t ? -1 : a.t > b.t ? 1 : a.i - b.i;
@@ -349,7 +361,7 @@ export function sortRows(rows: Ev[], s: Sort): Ev[] {
 /* ---------- counts, history ---------- */
 export function summary(rows: Ev[]) {
   const stocks = new Set(rows.map(e => e.t)).size, up = rows.filter(e => e.status === 'up').length;
-  return W.rows.summary(num(rows.length, 0), rows.length === 1, num(stocks, 0), stocks === 1, num(up, 0));
+  return W.rows.summary(count(rows.length), rows.length === 1, count(stocks), stocks === 1, count(up));
 }
 /** a stock's events by year, newest first, the upcoming ones in their own group on top; all dates (not limited by the Period,
     the status or a search); only the selected kinds unless `all` */

@@ -1,10 +1,11 @@
 /* EXEC-CORP-ACTION F5: the Corporate Actions page. It reads the publisher's corp_actions-events file through edge-bff
    (src/api.ts) and draws the user's prototype with it: the Events card (searches, Status, Period, the type panel, the table
-   sorted by one column) and the History panel of the selected stock with Open in Terminal. Everything that depends on the
+   sorted by one column, UI_TABLES_LAYOUT.md T9 single) and the History panel of the selected stock with Open in Terminal. Everything that depends on the
    day or on the viewer's choices is computed here (src/model.ts): today's date in WIB, each event's status and which of the
    file's figures its Remarks show. Nothing is kept in the browser's storage but the Terminal's symbol on Open in Terminal
    (ml.symbol, as every page) and the shared issuer logo list (shared/issuer-logos.ts). */
 import { CorpError, readEvents } from './api.ts';
+import { sortMark } from '../../shared/table-sort.ts';   // T9: the mark after the label (EXEC-UI-CONSISTENCY 1A, single mode UD92)
 import * as M from './model.ts';
 import type { CorpApi, CorpDoc } from './types.ts';
 import { W } from './words.ts';
@@ -75,7 +76,7 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
     pills.push(`<span class="pill" title="${esc(W.pills.todayTip)}">${esc(W.pills.today(M.fdw(today)))}</span>`);
     $('#meta').innerHTML = pills.join('');
     const n = M.totals(doc, rows, heldFrom === null);
-    $('#foot').textContent = W.foot(M.num(n.events, 0), M.num(n.stocks, 0), M.num(n.outside, 0));
+    $('#foot').textContent = W.foot(M.count(n.events), M.count(n.stocks), M.count(n.outside));
   }
 
   /* ---------- the controls ---------- */
@@ -86,13 +87,13 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
     box.classList.toggle('paused', !M.scopeOf(S.f).kinds);
     box.innerHTML = `<p class="pz">${esc(W.types.paused)}</p>` + groups.map(([cat, ks], gi) => `<div class="fg"><div class="fh"><span>${esc(W.types.group[cat])}</span>${gi === 0
       ? `<span class="lks"><button type="button" class="lk hit" data-act="types-all">${esc(W.types.all)}</button><span class="mut">·</span><button type="button" class="lk hit" data-act="types-none">${esc(W.types.none)}</button></span>` : ''}</div>`
-      + ks.map(k => { const info = M.kindInfo(k); return `<button type="button" class="frow hit" role="checkbox" aria-checked="${S.f.kinds.has(k)}" data-kind="${esc(k)}" title="${esc(KNOWN_TITLE(k))}">${CK}${tico(k)}<span class="nm">${esc(info.short || info.label)}</span><span class="n">${wait ? '' : M.num(counts.get(k) || 0, 0)}</span></button>` }).join('')
+      + ks.map(k => { const info = M.kindInfo(k); return `<button type="button" class="frow hit" role="checkbox" aria-checked="${S.f.kinds.has(k)}" data-kind="${esc(k)}" title="${esc(KNOWN_TITLE(k))}">${CK}${tico(k)}<span class="nm">${esc(info.short || info.label)}</span><span class="n">${wait ? '' : M.count(counts.get(k) || 0)}</span></button>` }).join('')
       + '</div>').join('');
   }
   const KNOWN_TITLE = (k: string) => (M.KNOWN[k] ? M.kindInfo(k).label : `${M.kindInfo(k).label} (${k})`);
   function renderStatus() {
     const c = M.statusCounts(rows, S.f, today), wait = waiting();
-    $('#stseg').innerHTML = M.STATUSES.map(k => `<button type="button" class="hit" role="checkbox" aria-checked="${S.f.status.has(k)}" data-status="${k}" title="${esc(W.status[k][1])}">${CK}${esc(W.status[k][0])}<span class="n">${wait ? '' : M.num(c[k], 0)}</span></button>`).join('');
+    $('#stseg').innerHTML = M.STATUSES.map(k => `<button type="button" class="hit" role="checkbox" aria-checked="${S.f.status.has(k)}" data-status="${k}" title="${esc(W.status[k][1])}">${CK}${esc(W.status[k][0])}<span class="n">${wait ? '' : M.count(c[k])}</span></button>`).join('');
   }
   function renderPeriod() {
     const sc = M.scopeOf(S.f), w = M.periodWindow(S.f, today);
@@ -103,9 +104,13 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
   function renderSortControls() {
     const sel = $('#sortSel') as HTMLSelectElement;
     sel.innerHTML = COLS.map(([k]) => `<option value="${k}"${S.sort.k === k ? ' selected' : ''}>${esc(W.cols[k])}</option>`).join('');
-    const b = $('#sortDir'), asc = S.sort.d === 1;
+    const b = $('#sortDir'), asc = S.sort.dir === 1;
     b.setAttribute('aria-label', `${W.bar.reverse} (${asc ? 'ascending' : 'descending'})`); b.title = `${W.bar.reverse}: now ${asc ? 'ascending' : 'descending'}`;
-    b.innerHTML = `<span aria-hidden="true">${asc ? '↑' : '↓'}</span>`;
+    b.innerHTML = `<span aria-hidden="true">${asc ? '▲' : '▼'}</span>`;
+    // T9: "Sorted by Remarks ↓ · Clear sort" while the order is not the table's default (the newest key date first)
+    const n = $('#snote');
+    n.hidden = M.isDefaultSort(S.sort);
+    n.innerHTML = n.hidden ? '' : `${esc(W.sort.by(`${W.cols[S.sort.k]} ${asc ? '↑' : '↓'}`))} · <button type="button" class="lk hit" data-act="clear-sort">${esc(W.sort.clear)}</button>`;
   }
   function renderScope() {
     const sc = M.scopeOf(S.f), el = $('#scope'), q = S.f.q.trim(), kw = S.f.kw.trim();
@@ -113,13 +118,13 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
     const more = waiting() ? 0 : M.hiddenByKind(rows, S.f, today);
     el.hidden = false;
     el.innerHTML = `${ic('info')}<span>${esc(q && kw ? W.scope.both : kw ? W.scope.kw(kw) : W.scope.q(q))}</span>`
-      + (more ? `<span>${esc(W.scope.more(M.num(more, 0)))}</span><button type="button" class="lk hit" data-act="types-all">${esc(W.scope.showAll)}</button>` : '');
+      + (more ? `<span>${esc(W.scope.more(M.count(more)))}</span><button type="button" class="lk hit" data-act="types-all">${esc(W.scope.showAll)}</button>` : '');
   }
   function renderHead() {
     $('#cols').innerHTML = COLS.map(([k]) => `<col class="c-${k}">`).join('');
     $('#thr').innerHTML = COLS.map(([k, a]) => {
-      const on = S.sort.k === k, dir = on ? (S.sort.d === 1 ? 'ascending' : 'descending') : 'none';
-      return `<th scope="col" class="sort ${a}" data-sort="${k}" tabindex="0" aria-sort="${dir}" title="${esc((W.colTip[k] ? W.colTip[k] + ' ' : '') + W.sortTip)}"><span class="hl"><span>${esc(W.cols[k])}</span><span class="arr" aria-hidden="true">${on ? (S.sort.d === 1 ? '↑' : '↓') : ''}</span></span></th>`;
+      const mk = sortMark([S.sort], k), dir = mk ? (S.sort.dir === 1 ? 'ascending' : 'descending') : 'none';
+      return `<th scope="col" class="sort ${a}" data-sort="${k}" tabindex="0" aria-sort="${dir}" title="${esc((W.colTip[k] ? W.colTip[k] + ' ' : '') + W.sortTip)}"><span class="hl"><span>${esc(W.cols[k])}</span>${mk ? `<span class="arr" aria-hidden="true">${mk}</span>` : ''}</span></th>`;
     }).join('');
   }
 
@@ -178,7 +183,7 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
     const sum = M.summary(shown);
     $('#cnt').textContent = sum;
     $('#more').innerHTML = shown.length > S.limit
-      ? `<span>${esc(W.rows.showing(M.num(S.limit, 0), sum))}</span><button type="button" class="btn sm" data-act="more">${esc(W.rows.more(M.num(Math.min(pageSize(), shown.length - S.limit), 0)))}</button>`
+      ? `<span>${esc(W.rows.showing(M.count(S.limit), sum))}</span><button type="button" class="btn sm" data-act="more">${esc(W.rows.more(M.count(Math.min(pageSize(), shown.length - S.limit))))}</button>`
       : `<span>${esc(W.rows.showingAll(sum))}</span>`;
   }
   const pageSize = () => (phone() ? PAGE_PHONE : PAGE_DESKTOP);
@@ -231,7 +236,7 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
     const [et, eb] = W.hist.empty(S.histAll, tk);
     pv.innerHTML = `<div class="pback"><button type="button" class="btn sm" data-act="back" title="${esc(W.hist.backTip)}">${esc('↑ ' + W.hist.back)}</button></div>`
       + `<div class="cbar h1">${logo(tk, 36, out)}<div class="nm"><b>${esc(tk)}</b><small title="${esc(out ? W.outside : name || W.noName)}">${esc(out ? W.outsideShort : name || W.noName)}</small></div>`
-      + (lc ? `<div class="px"><b>${esc(M.num(lc.c, 2))}</b><small>${esc(W.hist.close(M.fd(lc.d)))}</small></div>` : '') + '</div>'
+      + (lc ? `<div class="px"><b>${esc(M.price(lc.c))}</b><small>${esc(W.hist.close(M.fd(lc.d)))}</small></div>` : '') + '</div>'
       + (out ? `<div class="out" role="note">${esc(W.outside)}.</div>` : '')
       + `<div class="cbar h2"><span class="ttlx">${esc(part ? W.older.histCount : W.hist.count(n))}</span><span class="grow"></span>`
       + `<div class="seg sm" role="radiogroup" aria-label="${esc(W.hist.aria)}"><button type="button" role="radio" data-hist="sel" class="${S.histAll ? '' : 'on'}" aria-checked="${!S.histAll}">${esc(W.hist.sel)}</button><button type="button" role="radio" data-hist="all" class="${S.histAll ? 'on' : ''}" aria-checked="${S.histAll}">${esc(W.hist.all)}</button></div></div>`
@@ -366,12 +371,14 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
       e.preventDefault(); const id = b.dataset.clear as 'q' | 'kw', inp = $(`#${id}`) as HTMLInputElement;
       inp.value = ''; b.closest('.srch')?.classList.remove('has'); S.f[id] = ''; filterChanged(); inp.focus();
     }));
-    // the sort: one column (D5); the phone's select and direction button stand for the hidden heads
-    const sortBy = (k: M.SortKey) => { S.sort = M.nextSort(S.sort, k); S.limit = pageSize(); update({ scrollTop: true }); $(`#tb th[data-sort="${k}"]`)?.focus() };
+    // the sort: one column (D5; T9 single, the shared rule: a third click gives the default order back); the phone's select
+    // and direction button stand for the hidden heads; Clear sort gives the default order back
+    const sortBy = (k: M.SortKey) => { S.sort = M.sortBy(S.sort, k); S.limit = pageSize(); update({ scrollTop: true }); $(`#tb th[data-sort="${k}"]`)?.focus() };
+    $('#snote').addEventListener('click', e => { if (!(e.target as HTMLElement).closest('[data-act="clear-sort"]')) return; S.sort = { ...M.DEFAULT_SORT }; S.limit = pageSize(); update({ scrollTop: true }); (($(`#tb th[data-sort="${M.DEFAULT_SORT.k}"]`) as HTMLElement | null)?.offsetParent ? $(`#tb th[data-sort="${M.DEFAULT_SORT.k}"]`) : $('#sortSel'))?.focus() });
     $('#thr').addEventListener('click', e => { const th = (e.target as HTMLElement).closest('th[data-sort]') as HTMLElement | null; if (th) sortBy(th.dataset.sort as M.SortKey) });
     $('#thr').addEventListener('keydown', e => { const th = (e.target as HTMLElement).closest('th[data-sort]') as HTMLElement | null; if (th && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); sortBy(th.dataset.sort as M.SortKey) } });
-    $('#sortSel').addEventListener('change', e => { const k = (e.target as HTMLSelectElement).value as M.SortKey; S.sort = { k, d: M.defaultDir(k) }; S.limit = pageSize(); update({ scrollTop: true }); $('#sortSel').focus() });
-    $('#sortDir').addEventListener('click', () => { S.sort = { k: S.sort.k, d: S.sort.d === 1 ? -1 : 1 }; S.limit = pageSize(); update({ scrollTop: true }); $('#sortDir').focus() });
+    $('#sortSel').addEventListener('change', e => { const k = (e.target as HTMLSelectElement).value as M.SortKey; S.sort = M.sortBy(S.sort, k); S.limit = pageSize(); update({ scrollTop: true }); $('#sortSel').focus() });
+    $('#sortDir').addEventListener('click', () => { S.sort = { k: S.sort.k, dir: S.sort.dir === 1 ? -1 : 1 }; S.limit = pageSize(); update({ scrollTop: true }); $('#sortDir').focus() });
     // rows: a click, Enter or Space selects the stock; ↑ ↓ move between rows
     const tbody = $('#tbody');
     tbody.addEventListener('click', e => {

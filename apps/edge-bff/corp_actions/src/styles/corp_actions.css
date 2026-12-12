@@ -43,6 +43,10 @@ svg{flex:none}
 .cbar .ttl{display:flex;align-items:baseline;gap:var(--s-4);min-width:0;flex:1 1 auto}
 .cbar .ttl h3{font-size:var(--fs-lg);font-weight:var(--fw-semibold);white-space:nowrap}
 .cbar .ttl .hint{color:var(--text-3);font-size:var(--fs-12);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+/* T9: "Sorted by Remarks ↓ · Clear sort" beside the count while the order is not the default */
+.snote{font-size:var(--fs-12);color:var(--text-2);white-space:nowrap}.snote[hidden]{display:none}
+.snote .lk{height:auto;padding:0;border:0;background:none;box-shadow:none;font:inherit;color:var(--text);text-decoration:underline;text-underline-offset:2px}
+.snote .lk:hover{box-shadow:none}
 .cbar .tgrp{display:flex;align-items:center;gap:var(--s-3);min-width:0}
 .cbar .lbl{font-size:var(--fs-12);color:var(--text-3);font-weight:var(--fw-regular)}
 .cbar .sep{width:1px;height:20px;background:var(--border)}
@@ -128,7 +132,7 @@ svg{flex:none}
 #tb col.c-stat{width:84px} #tb col.c-cum,#tb col.c-ex{width:64px} #tb col.c-rec{width:96px} #tb col.c-pay{width:88px} #tb col.c-per{width:128px}
 #tb th,#tb td{padding:0 var(--s-4);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #tb thead th{position:sticky;top:0;z-index:2;height:var(--h-th);background:var(--surface);box-shadow:inset 0 -1px 0 var(--border);border-bottom:0;font-weight:var(--fw-medium);color:var(--text-3)}
-#tb td{height:48px;border-bottom:1px solid var(--border)}
+#tb td{height:36px;border-bottom:1px solid var(--border)}   /* decision 6 (EXEC-UI-CONSISTENCY): 36 px rows */
 #tb td[data-c="stat"]{padding-right:var(--s-2);text-overflow:clip}
 #tb .l{text-align:left} #tb .c{text-align:center} #tb .r{text-align:right}
 /* ca-check1 V-10: the sticky column's edge is a border, not an inset shadow (scrolled cells showed 1-2 px slivers past it) */
@@ -149,20 +153,15 @@ svg{flex:none}
 #tb tbody tr.empty-row{cursor:default}
 #tb tbody tr.empty-row:hover td{background:var(--surface)}
 #tb tbody tr.empty-row td{height:auto;white-space:normal;position:static;box-shadow:none}
-/* a sort head: its label and a fixed 12 px arrow slot (no shift when the arrow shows) */
+/* a sort head (UI_TABLES_LAYOUT.md T9, single mode): its label, then the shared mark (" ▼" or " ▲", shared/table-sort.ts
+   sortMark) on the sorted column only; the columns' widths are fixed (the colgroup), so a click never moves them */
 #tb th.sort{cursor:pointer;user-select:none}
 #tb th.sort:hover{color:var(--text)}
 #tb th.sort:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--focus-ring)}
 #tb th[aria-sort="ascending"],#tb th[aria-sort="descending"]{color:var(--text)}
-#tb th .hl{display:inline-flex;align-items:center;gap:2px;max-width:100%}
+#tb th .hl{display:inline-flex;align-items:center;max-width:100%}
 #tb th .hl>span:first-child{overflow:hidden;text-overflow:ellipsis}
-#tb th .arr{flex:0 0 12px;width:12px;font-size:10px;line-height:1;text-align:left}
-/* ca-check1 V-4: a right-aligned head keeps its arrow on the left of its label, a centred head beside it out of the flow,
-   so each label stands over its values */
-#tb th.r .hl{flex-direction:row-reverse}
-#tb th.r .arr{text-align:right}
-#tb th.c .hl{position:relative}
-#tb th.c .arr{position:absolute;left:100%;top:50%;transform:translateY(-50%);padding-left:2px}
+#tb th .arr{flex:none;white-space:pre;font-size:10px}   /* the glyph at 10 px: "Key date ▼" fits its 80 px column */
 
 /* cells */
 .stk{display:flex;align-items:center;gap:var(--s-4);min-width:0}
@@ -261,7 +260,8 @@ img.slg{object-fit:cover;background:var(--surface-2)}
   .head{flex-direction:column;align-items:flex-start;gap:var(--s-4)}
   .head .actions{justify-content:flex-start}
   .cbar{padding-left:var(--s-6);padding-right:var(--s-6)}
-  .cbar.h1 .ttl{flex-basis:100%}
+  .cbar.h1 .ttl{flex-basis:100%;flex-wrap:wrap;row-gap:var(--s-1)}
+  .snote{flex-basis:100%}   /* the sort line under the title and its count, not cutting them */
   .srch{flex:1 1 140px;width:auto}
   .cbar .sep,.cbar .note{display:none}
   .cbar.h2{row-gap:var(--s-4)}

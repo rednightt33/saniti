@@ -1,8 +1,8 @@
 /* The one chart legend (shared/legend.ts; EXEC-UI-CONSISTENCY decision 10): above the chart, left aligned, wraps. */
 .xlg{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;min-height:24px;margin:0 0 6px}
-.xlg-i{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 4px;border:0;border-radius:var(--r-sm,4px);background:none;
+.xlg-i{box-shadow:none;display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 4px;border:0;border-radius:var(--r-sm,4px);background:none;
   font:inherit;font-size:var(--fs-sm,12px);color:var(--text-2);cursor:pointer;white-space:nowrap}
-.xlg-i:hover{background:var(--hover)}
+.xlg-i:hover{background:var(--hover);box-shadow:none}
 .xlg-sw{width:10px;height:10px;border-radius:2px;background:var(--c);border:1.5px solid var(--c);box-sizing:border-box;flex:none}
 .xlg-sw.dash{height:0;border-width:1px 0 0;border-style:dashed;background:none;width:14px;border-radius:0}
 .xlg-i.off{color:var(--text-3)}.xlg-i.off .xlg-sw{background:transparent}

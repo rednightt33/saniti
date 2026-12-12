@@ -15,6 +15,7 @@
    ===================================================================== */
 
 @layer edge-tokens, edge-base, edge-components, edge-utilities;
+@import '../../../shared/legend.css';   /* EXEC-UI-CONSISTENCY decision 10: the one chart legend (shared/legend.ts) */
 
 /* ---------------------------------------------------------------------
    1. TOKENS
@@ -534,7 +535,7 @@ svg{display:block;flex:none}
 .dg{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) var(--rail-w);gap:var(--s-8)}
 .ct{display:flex;flex-direction:column;min-height:0;overflow:hidden}
 .ct .tbl th,.ct .tbl td{font-size:var(--fs-12)}
-.ct .tbl td{height:40px}
+.ct .tbl td{height:36px}
 .ct .tbl th:first-child,.ct .tbl td:first-child{padding-left:var(--s-8)}
 .ct .tbl th:last-child,.ct .tbl td:last-child{padding-right:var(--s-8)}
 .ct .tk b{display:block;font-weight:var(--fw-semibold);font-size:var(--fs-md);line-height:15px}
@@ -594,7 +595,7 @@ svg{display:block;flex:none}
 .ftabs button i{font-style:normal;font-size:var(--fs-xs);color:var(--blue)}
 .ftabs button.on{background:var(--sel)}
 .rg2{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:var(--s-8)}
-.ct .tbl td{height:40px}
+.ct .tbl td{height:36px}
 /* 3 */
 .mtx td,.mtx th{height:28px!important}
 .mtx th.c,.mtx td.c{text-align:center;padding:0 2px;width:46px}
@@ -784,7 +785,6 @@ html,body{width:auto;height:100%;overflow:hidden}
    Satu bahasa state untuk semua komponen, diturunkan dari token (terang/gelap otomatis).
    Aturan lama yang bentrok (hover baris, tepi chip terbuka, dsb.) sudah dihapus, bukan ditimpa. */
 :root{
-  --focus-border:var(--text-3);--focus-shadow:none;               /* fokus input & search: garis abu 1px, tanpa bayangan */
   --shadow-sm:0 1px 2px rgba(0,0,0,.06),0 2px 8px -2px rgba(0,0,0,.10);
   --pick:color-mix(in srgb,var(--blue) 6%,var(--surface));        /* baris terpilih */
   --pick-hover:color-mix(in srgb,var(--blue) 9%,var(--surface));  /* baris terpilih + hover */
@@ -825,12 +825,10 @@ html.edge-example .kl:hover::-webkit-scrollbar-thumb{background:color-mix(in srg
 /* layout: one width for the right-hand column everywhere (Radar, detail top row, detail candidates row) */
 :root{--rail-w:380px;--ihsg:#1f3a68}
 :root.dark,:root[data-theme="dark"]{--ihsg:#8fb0e6}
-/* chart legend */
+/* the chart's legend (shared/legend.ts, above the chart, on the plot's left edge) */
 .chart-h{flex-wrap:wrap;row-gap:var(--s-2)}
-.lg{display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-12);color:var(--text-3);margin-left:var(--s-4)}
-.lg .sw{display:inline-block;flex:none}
-.lg .sw.bar{width:8px;height:10px;border-radius:1px;background:var(--gray-300)}
-.lg .sw.ln{width:14px;height:0;border-top:1.5px solid var(--ihsg)}
+.hlg{padding:0 var(--s-7);flex:none}.hlg .xlg{margin-bottom:var(--s-2)}
+.xlg-i,.xlg-i:hover:not(:disabled){box-shadow:none}   /* the spec's button hover shadow is not the legend's (shared/legend.css draws its own hover) */
 /* candidates: title row, then one toolbar row (search | universe | liquidity | sort) */
 .ct .card-h>:not(.grow){flex:none;white-space:nowrap}
 .ct{container-type:inline-size}
@@ -840,6 +838,7 @@ html.edge-example .kl:hover::-webkit-scrollbar-thumb{background:color-mix(in srg
 .ct-head .srch input{border:0;outline:none;background:none;font:inherit;font-size:var(--fs-12);color:var(--text);flex:1;min-width:0}
 .ct-head .srch:hover:not(:focus-within){border-color:var(--border-2)}
 .ct-head .srch:focus-within{border-color:var(--focus-border);box-shadow:var(--focus-shadow)}
+.srch input:focus,.srch input:focus-visible{border:0;box-shadow:none;outline:none}   /* the wrapper shows the focus (rule 8) */
 .ct-r{grid-area:r;display:flex;align-items:center;justify-content:flex-end;gap:var(--s-4);flex-wrap:wrap}
 .ct-r .uni{width:152px}
 .ct-r .sortg{display:flex;align-items:center;gap:var(--s-4)}.ct-r .seg button{white-space:nowrap}
@@ -1007,7 +1006,7 @@ html.edge-example .kl:hover::-webkit-scrollbar-thumb{background:color-mix(in srg
 /* the column heads sort (the Sector page's look) */
 .ct .tbl th[data-k]{cursor:pointer;user-select:none}.ct .tbl th[data-k]:hover,.ct .tbl th.on{color:var(--text)}
 .ct .tbl th[data-k]:focus-visible{outline:2px solid var(--focus-ring);outline-offset:-2px}
-.ct .tbl th .sk{margin-left:3px;white-space:nowrap}.ct .tbl th .sk sup{font-size:9px;margin-left:1px;font-weight:var(--fw-bold)}
+.ct .tbl th .sk{white-space:pre}
 .mss{color:var(--text-2)}.mss .rsr{border:0;background:none;padding:0;height:auto;font:inherit;color:var(--text);text-decoration:underline;text-underline-offset:2px;box-shadow:none;cursor:pointer}
 .ct-head .conds{grid-column:1/-1;padding:0}
 .ki .kt{display:inline-flex;align-items:center;gap:var(--s-3);min-width:0}.ki .kt .slg{font-size:10px}
@@ -1051,6 +1050,7 @@ img.slg{object-fit:cover;background:var(--surface-2)}
    card (its texts kept 4.5:1); RD-9: the page's scroll is kept by the page, not by the browser's anchoring */
 .ct-head{grid-template-columns:minmax(0,1fr)}
 .ct .card-h{flex-wrap:wrap;row-gap:var(--s-2)}.ct .card-h>.hint{white-space:normal;min-width:0;flex:0 1 auto}
+.ct .card-h>.mss{white-space:normal;min-width:0;flex:0 1 auto;font-size:var(--fs-12)}   /* the sort line wraps too (three keys on a phone) */
 .head{flex-wrap:wrap;row-gap:var(--s-5)}.head .actions{flex-wrap:wrap;justify-content:flex-end}
 .rc.nm{opacity:1}.rc.nm .symb,.rc.nm .px b{color:var(--text-2)}.rc.nm .rsp polyline{opacity:.6}
 #view{overflow-anchor:none}
@@ -1092,3 +1092,19 @@ img.slg{object-fit:cover;background:var(--surface-2)}
    opaque strip under the stuck head, below the copy, so no seam between the two can let a row through (not reproduced on the
    fixture; the beta check is the user's) */
 .ct-head.stuck:not(.nosth)::after{content:"";position:absolute;left:0;right:0;top:calc(100% + 1px);height:16px;background:var(--surface);z-index:-1;pointer-events:none}
+
+/* ===== EDGE design system, canonical layer (.claude/skills/edge-design-system/assets/edge-canonical.css), the parts this
+   page did not hold (EXEC-UI-CONSISTENCY 2026-12-12): decision 8's focus tokens (a field being filled: its line gone, the
+   soft shadow in its place; the spec's grey line above is replaced here, as the canonical layer does on every page) and
+   the chart read-out card .ctip (decision 5, C1) ===== */
+@layer edge-canonical {
+:root{--focus-border:transparent; --focus-shadow:var(--shadow)}
+.ttip[hidden],.ctip[hidden]{display:none}
+.ctip{position:absolute;z-index:5;pointer-events:none;min-width:150px;padding:var(--s-3) var(--s-5);background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r-md);box-shadow:var(--shadow-lg);font-size:var(--fs-12);line-height:1.5}
+.ctip .d{display:block;color:var(--text-3);font-size:var(--fs-xs);margin-bottom:2px}
+.ctip .r{display:flex;align-items:center;gap:var(--s-3)}
+.ctip .r i{width:8px;height:8px;border-radius:2px;flex:none}
+.ctip .r span{flex:1;color:var(--text-2)}
+.ctip .r b{font-weight:var(--fw-medium);margin-left:var(--s-6)}
+}
