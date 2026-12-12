@@ -88,7 +88,8 @@ function sortLabel(k: string): string {
 function sortLine(): string {
   if (!S.sort.length) return '';
   const one = S.sort.length === 1 ? `Sorted by ${sortLabel(S.sort[0].k)} ${S.sort[0].dir > 0 ? '↑' : '↓'}` : '';
-  return `<span class="snote" role="status">${esc(sortNote(S.sort, sortLabel) || one)} · <button type="button" class="link" data-act="clearsort">Clear sort</button></span>`;
+  const t = sortNote(S.sort, sortLabel) || one;
+  return `<span class="snote" role="status"><span class="snt" title="${esc(t)}">${esc(t)}</span><span aria-hidden="true">·</span><button type="button" class="link" data-act="clearsort">Clear sort</button></span>`;
 }
 export function visibleRows(): Row[] {
   const R = ctx.R; if (!R) return [];

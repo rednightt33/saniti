@@ -15063,3 +15063,33 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   are kept, stamped with the page's identity, when the user's own session ends (401), and dropped only on
   `USER_CHANGED` (another login) or another page's `cleared` broadcast.
 - **Status:** FIXED, deployed 2026-11-16 on dev (`main` `637b0b96`: edge-bff `150686f9`, market-ai-orc `33aaffad` SUCCESS; terminal-api `5d339996` then private-only `80bec768` SUCCESS, public domain removed). Harmless with one user before that. History: fixed on branch `claude/pensive-feynman-4ahfe3` (merge `31f0bf01`), then its fix round (merge `34cfcc13`). (One current status since 2026-11-19, re-check R1-45, M503.)
+
+### M657 — The EDGE pages showed the same thing in different ways: sort marks, selected states, windows, number formats, search-field focus (2026-12-12; asked by the user; mapped from the code and the beta; fixed on the branch, EXEC-UI-CONSISTENCY)
+
+- **Symptom:** the user 2026-12-11: "banyak di antara modul-modul yang in terms of how we display the interaction, itu
+  tidak konsisten antara satu dengan yang lain" (sort ▼ vs ↓, scatter clicks that do something or nothing, tickers shown
+  two ways); 2026-12-12: the selected treemap tile drawn with a thick dark frame and a dark box around a focused search
+  field ("Search index or group", Overview Market map). The map of 2026-12-12 (code of 10 modules, a crawl of 89,163
+  clickable elements on the beta): 6 sort styles, about 50 selected looks over 11 chart types, 4 expand-window frames, 41
+  search fields with 7 focus looks, a number formatter per page.
+- **Root cause (VERIFIED):** shared components existed but each page wrote its own version, and no test refused a copy:
+  `shared/table-sort.ts` was imported only by the Terminal's Institutional vs Retail window (the Leaderboard kept its own
+  copy in `model.ts`); every page had its own `pct`/`rp`/`price`; every page built its own window frame; the Overview and
+  the Radar overrode the design system's field-focus tokens with an unlayered `:root{--focus-border:var(--text-3);
+  --focus-shadow:none}` (`overview.css:454`, `radar.css:787`), the Screener had five cascading focus rules, the Terminal
+  outlined every focused input, the Sector's window searches had no focus state.
+- **Generalised:** any page behaviour the design system names once but each page implements again drifts, on every page
+  and on the next one added. Same mechanism: sorting, number formats, windows, legends, selected states, focus. Not the
+  same: a page's own data or layout, which is the page's to decide.
+- **Solution (on the branch `claude/optimistic-maxwell-h5bpj6`):** shared modules `shared/fmt.ts` (rule 7, one cached
+  `Intl.NumberFormat` per decimals), `shared/expand-window.ts`+`.css`, `shared/legend.ts`+`.css`, and
+  `shared/table-sort.ts` used by every sortable table; each page moved onto them (Leaderboard, Broker P&L, Sector,
+  Overview, Watchlist, Radar, Corporate Actions, Screener, Backtest; the Terminal only for its search fields, the user's
+  answer "Kolom cari saja"); selected treemap tiles a shadow only; click popovers replaced by the selection and an "Open
+  TICK in Terminal" button in the panel title; field focus rule 8 everywhere. The guard
+  `apps/edge-bff/tests/test_ui_consistency.py` refuses a page copy of the sort rule, the number formats or the window
+  frame, a page override of the focus tokens, a dark line on a focused field and a dark border on a selected tile. The
+  standards: `CHART_INTERACTIONS.md` C6a, `UI_TABLES_LAYOUT.md` T5 and L6, design system rules 2 and 7.
+- **Status:** built on the branch; tested by its authors only (unit tests, every page's look checks, a focus probe on the
+  beta's real data through a local preview); RECHECK.md row `feature/ui-consistency`.
+- **Lesson for new data:** none (a page change).

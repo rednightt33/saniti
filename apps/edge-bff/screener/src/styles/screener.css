@@ -404,8 +404,10 @@ table.res{border-collapse:separate;border-spacing:0;width:100%;font-size:12.5px}
 /* EXEC-UI-CONSISTENCY 1A (UI_TABLES_LAYOUT.md T9): a sorted header's ▼ / ▲ (and rank) after its label in the header's ink;
    an unsorted one shows nothing but keeps the room of the widest mark (" ▼3"), so a click never moves the columns */
 .res .ar{display:inline-block;min-width:1.9em;text-align:left;white-space:pre;font-weight:var(--fw-semibold)}
-.tbl-meta .snote{flex:1 1 100%;font-size:var(--fs-12);color:var(--text-3)}
-.tbl-meta .snote .link{font-size:inherit}
+.tbl-meta .snote{display:inline-flex;align-items:baseline;gap:4px;flex:1 1 100%;min-width:0;font-size:var(--fs-12);color:var(--text-3)}
+.tbl-meta .snote .snt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tbl-meta .snote .link{flex:none;font-size:inherit}
+@media (min-width:901px){#resMeta .snote{flex:0 1 auto}}   /* the footer line: the order cut with "…" (its title holds it), Clear sort kept */
 .res .cdot{width:8px;height:8px;border-radius:2px;display:inline-block}
 th .pv{font-weight:400;color:var(--text-3)} th .pv.cus{color:var(--blue);font-weight:600}
 .dots{display:inline-flex;gap:3px;align-items:center;vertical-align:middle}
@@ -1875,8 +1877,8 @@ span.qpl>.lab{align-self:start;padding-top:2px}
 .perf-x,.perf-y{position:absolute;pointer-events:none;border:0 dashed var(--text-3)}
 .perf-x{top:0;height:120px;width:0;border-left-width:1px}
 .perf-y{left:0;height:0;border-top-width:1px}
-.perf-x[hidden],.perf-y[hidden],.pchip[hidden]{display:none}
-.pchip{position:absolute;z-index:3;height:16px;line-height:16px;padding:0 4px;border-radius:3px;background:var(--text);color:var(--surface);
+.perf-x[hidden],.perf-y[hidden],.axchip[hidden]{display:none}
+.axchip{position:absolute;z-index:3;height:16px;line-height:16px;padding:0 4px;border-radius:3px;background:var(--text);color:var(--surface);
   font-size:10.5px;font-weight:var(--fw-medium);white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums}
-.pchip-y{right:0;transform:translateY(-50%)}
-.pchip-x{top:0}
+.axchip-y{right:0;transform:translateY(-50%)}
+.axchip-x{top:0}

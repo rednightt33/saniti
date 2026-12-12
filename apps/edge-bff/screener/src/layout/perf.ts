@@ -47,8 +47,8 @@ function plot(lines: PerfLine[], dates: string[]): string {
   for (let k = 0; k < n; k++) { const t = dates[k] ? monthOf(dates[k]) : null; if (!t) continue; const key = t.getUTCFullYear() + '-' + t.getUTCMonth(); if (key !== last) { last = key; if (k > n * 0.04 && k < n * 0.96) marks.push([k, t]) } }
   const keep = marks.filter((_, k) => marks.length <= 6 || k % Math.ceil(marks.length / 6) === 0);
   const xa = keep.map(([k, t]) => `<span style="left:${(k / Math.max(1, n - 1) * 100).toFixed(2)}%">${t.toLocaleDateString('en-GB', { month:'short', timeZone:'UTC' })}${t.getUTCMonth() === 0 ? ' ' + String(t.getUTCFullYear()).slice(2) : ''}</span>`).join('');
-  return `<div class="pplot">${svg}<div class="pax-y" aria-hidden="true">${ya}</div><i class="perf-x" hidden></i><i class="perf-y" hidden></i><b class="pchip pchip-y" hidden></b></div>`
-    + `<div class="pax-x" aria-hidden="true">${xa}<b class="pchip pchip-x" hidden></b></div>`;
+  return `<div class="pplot">${svg}<div class="pax-y" aria-hidden="true">${ya}</div><i class="perf-x" hidden></i><i class="perf-y" hidden></i><b class="axchip axchip-y" hidden></b></div>`
+    + `<div class="pax-x" aria-hidden="true">${xa}<b class="axchip axchip-x" hidden></b></div>`;
 }
 /** the legend, the plot and its axes (preview.ts perfCard puts them in the card) */
 export function perfPlot(lines: PerfLine[], dates: string[]): string {
@@ -70,7 +70,7 @@ function move(e: PointerEvent) {
   const vx = pl.querySelector('.perf-x') as HTMLElement, vy = pl.querySelector('.perf-y') as HTMLElement;
   vx.style.left = x + 'px'; vx.hidden = false; vy.style.top = y + 'px'; vy.style.width = r.width + 'px'; vy.hidden = false;
   const value = cur.lo + (H - 3 - y) / (H - 6) * cur.r - 100;
-  const cy = pl.querySelector('.pchip-y') as HTMLElement, cx = card.querySelector('.pchip-x') as HTMLElement;
+  const cy = pl.querySelector('.axchip-y') as HTMLElement, cx = card.querySelector('.axchip-x') as HTMLElement;
   cy.textContent = pct(value, 1); cy.style.top = y + 'px'; cy.hidden = false;
   const d = cur.dates[k], t = d ? monthOf(d) : null, day = t ? t.toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric', timeZone:'UTC' }) : '';
   cx.textContent = day; cx.hidden = !day;
@@ -90,7 +90,7 @@ function move(e: PointerEvent) {
   tip.style.top = Math.max(4, r.top - cr.top - tip.offsetHeight - 6) + 'px';
 }
 function out() {
-  document.querySelectorAll<HTMLElement>('#dtb .perf-x,#dtb .perf-y,#dtb .pchip,#dtb .perf-tip').forEach(l => { l.hidden = true });
+  document.querySelectorAll<HTMLElement>('#dtb .perf-x,#dtb .perf-y,#dtb .axchip,#dtb .perf-tip').forEach(l => { l.hidden = true });
   document.querySelectorAll<HTMLElement>('#dtb .pax-y span,#dtb .pax-x span').forEach(s => { s.style.visibility = '' });
 }
 export function bindPerf() {
