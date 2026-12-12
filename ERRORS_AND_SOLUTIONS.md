@@ -8930,7 +8930,7 @@ in its staleness check.
   test runs before a push whenever a file SCREENER_ONBOARDING.md cites changed (`apps/screener-worker`, `node
   --experimental-strip-types --import ../backtest-worker/loader/register.mjs --test tests/onboarding_pointers.test.ts`).
 
-### M656 — The broker-pnl-worker holds about 0.5 GB of memory around the clock while it answers almost no requests (2026-12-11; asked by the user; measured on Railway; fixed on the branch in `f49dae76`, not deployed; tested by its author only)
+### M656 — The broker-pnl-worker holds about 0.5 GB of memory around the clock while it answers almost no requests (2026-12-11; asked by the user; measured on Railway; fixed in `f49dae76`, on the beta since 2026-12-12 (`6c01b79f`); tested by its author only)
 
 - **Symptom:** the user 2026-12-11: "Worker ini 500 MB terus, padahal tidak dipakai". Railway (railql, dev): hourly peak
   0.27-0.33 GB from the service's start on 2026-12-06 to 2026-12-07 07:00 UTC, 0.49-0.65 GB since; 7-day average 0.35 GB.
@@ -8997,8 +8997,23 @@ in its staleness check.
   wait of 5 s, not for 600 s or none) and 272 more in the files that use the changed modules; the pages' vitest
   `warming.test.ts` (Broker P&L 4, Leaderboard 4: loading kept, asked again after the wait, a Retry stops the old timer,
   a failure after 8 tries or another refusal shown at once), suites 164 and 94 passed.
-- **Status:** FIXED on the branch in `f49dae76`, not deployed: the worker's upload, `sleepApplication` and edge-bff's
-  `main` wait for the user's go. Tested by its author only (ledger `errors/M656`).
+- **Deployed (2026-12-12, the user: "Ok go push main dan upload worker, kunci biarkan"; RAILWAY_CHANGELOG 2026-12-12):**
+  `main` `955d006b` → `6c01b79f` (edge-bff, the beta, `f030c161`), `sleepApplication: true` set on the worker, the
+  worker's CLI upload `c9da1658`. Checked on Railway the same hour: the worker started with no part loaded
+  (`idle_poll_s` 300, `idle_drop_s` 900, no outbound call until asked); the Broker P&L index served to the admin made
+  edge-bff send `POST /v1/warm` (log `downstream_warm` SENT, 0.3 s; the worker's `/v1/warm` 200 in 185 ms) and the part
+  loaded in 35.5 s (204 days read from the bucket in 18.2 s, 1.49 M price rows in 14.6 s, the build 1.7 s; rss 283 MB);
+  a Broker filter (3M, `YP-D`) asked meanwhile was answered 503 `WARMING` with `Retry-After: 5` three times, then 200
+  (849 rows). The Leaderboard index sent its warm (0.1 s) and its part loaded in 27.0 s (312 days, all 312 kept as
+  48-bit whole numbers, 0 as floats; rss 412 MB with both parts, against 0.42-0.52 GB all day before); a broker group
+  (`f|sel||AKYP|all`) asked meanwhile was answered `WARMING` six times, then 200 (1.86 MB). The idle sleep (about 15 minutes after the last use): being checked, recorded in a following commit.
+- **Open part (register UD205):** the pages ask again at most 8 times, each after the worker's 5 s (`shared/warming.ts`
+  `WARM_TRIES`; its comment says "about three minutes", which is wrong: about 40 s), while the load measured 27.0-35.5 s
+  plus the 1-3 s start of a sleeping service; a filter asked in the first seconds after a quiet spell has a margin of a few
+  seconds, which the growing number of days (the Broker P&L's year to date) uses up, and then shows Try again once.
+- **Status:** FIXED in `f49dae76`, on the beta since 2026-12-12 (`6c01b79f`, the worker `c9da1658`); the live site does
+  not use the worker. Tested by its author only (ledger `errors/M656`). Open: UD205 (the pages' wait against the measured
+  load).
 - **Lesson:** a module added to an always-on in-memory worker adds its memory to every hour of the month; a new worker,
   or a new module in one, states its idle cost and follows the idle sleep of EXEC-U4-WORKERS unless its start is too slow
   for its page.
@@ -9253,8 +9268,13 @@ in its staleness check.
   upload terminal API dan terminal publisher"): terminal-api `1577ce14` and terminal-publisher `f61ee753`, both from
   `2b6c51a4`, SUCCESS (RAILWAY_CHANGELOG 2026-12-11). Item 4 runs on both sites (terminal-api serves both; the logos read
   through the beta answered 200). The publisher's half of item 5 takes effect at its next scheduled run, 00:00 UTC
-  2026-12-12; the check that the beta's page then reads its recent part without the 404 is the open part (register
-  UD201). The live site still runs `37ef9a05`. Tested by its author only (ledger `errors/M653`).
+  2026-12-12; the check that the beta's page then reads its recent part without the 404 was the open part (register
+  UD201). **Checked 2026-12-12 10:20 UTC** (publication of 2026-12-12 10:14:05; the publisher's runs of 00:43 and 10:14 UTC
+  wrote the parts): the beta's index lists `corp_actions-events` (544,913 bytes), `corp_actions-recent` (38,632) and
+  `corp_actions-older` (510,368), each read through the beta 200 with its sha256; in Chromium with the admin's session the
+  page asked `/api/v1/corp_actions/file/corp_actions-recent` (200), then `corp_actions-older` (200), no 404, and drew its
+  73 events with no error shown. Done. The live site still runs `37ef9a05`. Tested by its author only (ledger
+  `errors/M653`).
 - **Lesson for new data (Part D):** a file that grows with history (a later event or macro history) is published with
   the part the first view needs and the rest, each part saying what it holds, and the page derives from that what it
   can already answer. A new page family registers its index route and gets its hint; a new static file of the shell is

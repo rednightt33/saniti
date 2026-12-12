@@ -21644,9 +21644,9 @@
    "fix_commits": [
     "f49dae76"
    ],
-   "fix_note": "apps/broker-pnl-worker src/demand.ts (idle poll pause, load per part on first ask or POST /v1/warm, /ready without data, drop after idle), data.ts TickerTable (cara 2), leaderboard.ts pack48 (cara 4); edge-bff app/wake.py Warmer, app/pages.py opened, app/terminal_access.py WARMING, shared/warming.ts with the Broker P&L and Leaderboard pages retrying; .railway/railway.ts sleepApplication (declared, applied with the deploy)",
-   "runs_on": "branch",
-   "author_test": "By its author only: worker npm test 43 passed (demand.test.ts 5, leaderboard.test.ts 3 new); edge-bff test_wake, test_broker_pnl, test_leaderboard, test_terminal_access 73 passed and 272 more in the files that use the changed modules; pages vitest warming.test.ts 4 + 4, suites 164 and 94 passed; local bench: 709 -> 628 MB both held, 91 MB before any page, 410 MB Broker P&L only",
+   "fix_note": "apps/broker-pnl-worker src/demand.ts (idle poll pause, load per part on first ask or POST /v1/warm, /ready without data, drop after idle), data.ts TickerTable (cara 2), leaderboard.ts pack48 (cara 4); edge-bff app/wake.py Warmer, app/pages.py opened, app/terminal_access.py WARMING, shared/warming.ts with the Broker P&L and Leaderboard pages retrying; .railway/railway.ts sleepApplication (applied 2026-12-12 with the worker's upload c9da1658; the beta on 6c01b79f)",
+   "runs_on": "beta",
+   "author_test": "By its author only: worker npm test 43 passed (demand.test.ts 5, leaderboard.test.ts 3 new); edge-bff test_wake, test_broker_pnl, test_leaderboard, test_terminal_access 73 passed and 272 more in the files that use the changed modules; pages vitest warming.test.ts 4 + 4, suites 164 and 94 passed; local bench: 709 -> 628 MB both held, 91 MB before any page, 410 MB Broker P&L only; on Railway 2026-12-12 (beta): the warm call on page open, the Broker P&L part loaded in 35.5 s and the Leaderboard part in 27.0 s, filter and group asked meanwhile answered WARMING then 200",
    "status": "waiting",
    "open_row": "",
    "recheck": [],

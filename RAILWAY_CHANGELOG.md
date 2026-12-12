@@ -1,5 +1,32 @@
 # Railway changelog
 
+## 2026-12-12 — The beta on `6c01b79f` and the broker-pnl-worker uploaded with `sleepApplication`: the worker sleeps when idle and wakes when the Broker P&L or the Leaderboard opens (ERRORS M656, register UD203); the live site unchanged
+
+- **The user's words (2026-12-12):** "Ok go push main dan upload worker, kunci biarkan" (the deploy confirmation; the
+  worker's key kept, register UD184), after "(A) Biarkan seperti sekarang" (no separate live worker, register UD204).
+- **Before:** the beta on `82b891bf` (edge-bff `17609f02`), `main` at `955d006b`; the worker on `2828d612` (2026-12-08,
+  no sleep, both parts loaded at start, 0.42-0.52 GB all day). No deployment waiting or building (10:09 UTC). What moved
+  under `apps/edge-bff` (`f49dae76`): `app/wake.py Warmer`, `app/pages.py` (the page index's warm hook),
+  `app/terminal_access.py` (`WARMING`), `app/broker_pnl.py`, `app/leaderboard.py`, `shared/warming.ts`, the Broker P&L
+  and Leaderboard pages' retry, their tests; the rest records. Only edge-bff (the beta) watches those paths;
+  edge-bff-live deploys from `live` only.
+- **Order:** **`main` `955d006b` → `6c01b79f`** (fast-forward, 10:10:14 UTC): **`edge-bff` (the beta) `f030c161`**
+  SUCCESS 10:11:06 UTC (rollback `17609f02`). Every other GitHub-connected service on `main` SKIPPED (no file under their
+  watch paths). Then **`sleepApplication: true`** set on the broker-pnl-worker in dev (as `.railway/railway.ts` declares
+  it), then the **worker's CLI upload `c9da1658`** from `6c01b79f` (the Dockerfile's paths, `git archive`), SUCCESS
+  10:12:19 UTC (rollback `2828d612`).
+- **Checks:** the beta `/version` `6c01b79f`, `/ready` 200. The worker started at 10:12:17 with no part loaded
+  (`idle_poll_s` 300, `idle_drop_s` 900), healthcheck passed after one early refusal. With the admin's session: the
+  Broker P&L index made edge-bff send the warm call (`downstream_warm` SENT 0.3 s; the worker's `/v1/warm` 200, 185 ms),
+  the part loaded in 35.5 s (days 18.2 s, prices 14.6 s, build 1.7 s; rss 283 MB), and a Broker filter asked meanwhile
+  was answered 503 `WARMING` (`Retry-After: 5`) three times, then 200; the Leaderboard index sent its warm (0.1 s), its
+  part loaded in 27.0 s (312 days, all 48-bit whole numbers; rss 412 MB with both parts), and a broker group asked
+  meanwhile was answered `WARMING` six times, then 200. The idle sleep (about 15 minutes after the last use): being checked, recorded in a following commit. The live site `/version` `37ef9a05`, `/ready` 200.
+- **What the live site sees:** nothing (edge-bff-live still `37ef9a05`; it does not use the worker, ERRORS M656).
+- **Open:** register UD205 (the pages wait about 40 s for a loading worker; the load measured 27.0-35.5 s).
+- **Not changed:** no variable (the worker's idle settings are its defaults), no migration, no publisher run, no Postgres
+  restart. Rollback: the worker's `2828d612` and `sleepApplication` off, edge-bff `17609f02`.
+
 ## 2026-12-11 — No deploy: the broker-pnl-worker is used by the beta alone (a correction of 2026-12-08); its idle sleep declared for UD203, not applied
 
 - **Correction (verified 2026-12-11, ERRORS M656):** the entry of 2026-12-08 says the live site "shares ...

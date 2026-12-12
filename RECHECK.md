@@ -162,7 +162,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Muat halaman: file shell, petunjuk baca, logo, Corporate Actions, katalog | EXEC-MU-ACCOUNTS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Kotak pesan: teks yang diketik sebelum server menerima pertanyaan | EXEC-MU-ACCOUNTS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Tab workspace: tab yang sudah dibuka tidak dimuat ulang saat diklik di strip | EXEC-WORKSPACE-TABS | 1 | 0 | 1 | 0 | 0 | 0 |
-| Broker P&L dan Leaderboard: worker tidur saat sepi, bangun saat halaman dibuka | EXEC-BROKER-PNL | 1 | 0 | 0 | 1 | 0 | 0 |
+| Broker P&L dan Leaderboard: worker tidur saat sepi, bangun saat halaman dibuka | EXEC-BROKER-PNL | 1 | 0 | 1 | 0 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -1056,7 +1056,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M656` | The broker-pnl-worker holds about 0.5 GB of memory around the clock while it answers almost no requests | `f49dae76` | branch | M656 | 0 |
+| `errors/M656` | The broker-pnl-worker holds about 0.5 GB of memory around the clock while it answers almost no requests | `f49dae76` | beta | M656 | 0 |
 
 ## Hitungan per status
 
