@@ -25,7 +25,6 @@ EXEMPT = {
     'generate_feature04_v3_migration': FROZEN,
     'generate_high_alert_tool_migration': FROZEN,
     'generate_warehouse_summary_tool_migration': FROZEN,
-    'restart_postgres': '--check is a dry run of a Railway restart, not a file comparison',
 }
 
 

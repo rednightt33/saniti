@@ -1,64 +1,148 @@
-"""EXEC-PG-RESTART-CRON (user go 2026-11-03: "Go langkah 1–9, tafsiran toggle benar, setuju"): the decisions of
-scripts/restart_postgres.py --cron. No Railway, database or Telegram call is made here: every outside call is replaced."""
+"""EXEC-PG-EVICT (UD206, ERRORS M657, M443; the user 2026-12-12: "Go bangun opsi A, restart terjadwal dimatikan ... Restart
+manual setelah that JOB besar selesai") and EXEC-PG-RESTART-CRON: the decisions of scripts/restart_postgres.py --cron.
+No Railway, database or Telegram call is made here: every outside call is replaced."""
+import json
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / 'scripts'))
 import restart_postgres as rp  # noqa: E402
-
-TIMES = rp.run_times('09:45,20:45')
 
 
 def utc(h, m):
     return datetime(2026, 11, 4, h, m, tzinfo=timezone.utc)
 
 
-def test_cron_is_the_product_of_the_listed_times():
-    assert rp.cron_for(TIMES) == '45 2,13 * * *'
-    assert rp.cron_for(rp.run_times('09:30,20:45')) == '30,45 2,13 * * *'
-
-
 @pytest.mark.parametrize('now, manual, kind', [
-    (utc(2, 46), False, 'scheduled'),          # 09:46 WIB
-    (utc(13, 50), False, 'scheduled'),         # 20:50 WIB
-    (utc(13, 50), True, 'manual-telegram'),    # the button wins
-    (utc(5, 10), False, 'manual-railway'),     # dashboard Run Now
+    (utc(2, 15), False, 'scheduled'),          # its own tick
+    (utc(13, 54), False, 'scheduled'),         # 9 minutes late, still that tick
+    (utc(13, 56), False, 'manual-railway'),    # 11 minutes after :45: a Run Now
+    (utc(5, 15), True, 'manual-telegram'),     # the button wins over a tick
 ])
 def test_run_kind(now, manual, kind):
-    assert rp.run_kind(TIMES, now, manual) == kind
+    assert rp.run_kind(now, manual, rp.EVICT_SCHEDULE) == kind
 
 
-def test_a_tick_that_is_not_a_listed_time_does_nothing():
-    times = rp.run_times('09:30,20:45')        # cron 30,45 2,13: 09:45 and 20:30 WIB are extra ticks
-    assert rp.run_kind(times, utc(13, 31), False) == 'tick'
-    assert rp.run_kind(times, utc(2, 31), False) == 'scheduled'
+def test_the_schedule_is_every_30_minutes_off_the_other_crons_ticks():
+    fires = [m for m in range(60) if rp.cron_matches(rp.EVICT_SCHEDULE, utc(3, m))]
+    assert fires == [15, 45]
+
+
+def test_the_schedule_is_one_value_in_railway_ts_and_railway_json():
+    """The cronSchedule Railway starts the service on is EVICT_SCHEDULE in both config files (one rule)."""
+    ts = (ROOT / '.railway/railway.ts').read_text()
+    block = ts[ts.index('const postgresMemoryCron = service('):]
+    block = block[:block.index('});')]
+    assert f'cronSchedule: "{rp.EVICT_SCHEDULE}"' in block
+    cfg = json.loads((ROOT / 'apps/postgres-memory-cron/railway.json').read_text())
+    assert cfg['deploy']['cronSchedule'] == rp.EVICT_SCHEDULE
+
+
+def test_the_broker_round_rule_is_the_publisher_s():
+    """A Stockbit round is working by the same rule in the publisher and here (ERRORS M413)."""
+    sys.path.insert(0, str(ROOT / 'apps/terminal-publisher'))
+    pub = pytest.importorskip('publisher')
+    assert (rp.ROUND_RUNNING_HOURS, rp.ROUND_STALE_MINUTES) == (pub.ROUND_RUNNING_HOURS, pub.ROUND_STALE_MINUTES)
+    assert 'Monitoring_Stockbit_Update' in pub.ROUNDS_RUNNING_SQL and 'Monitoring_Stockbit_Update' in rp.ACTIVITY_SQL
 
 
 def test_own_cron_is_left_out_of_the_cron_guard():
-    crons = {'postgres-memory-cron': '45 2,13 * * *', 'terminal-publisher': '0,30 0,1,12 * * *'}
+    crons = {'postgres-memory-cron': rp.EVICT_SCHEDULE, 'terminal-publisher': '0,30 0,1,12 * * *'}
     assert rp.crons_due(crons, utc(13, 45), 45, skip='postgres-memory-cron') == []
-    assert rp.crons_due(crons, utc(13, 10), 45, skip='postgres-memory-cron')     # 12:30 publisher within 45 min
+    assert rp.crons_due(crons, utc(13, 15), 45, skip='postgres-memory-cron')     # 12:30 publisher within 45 min
     assert rp.in_b6(utc(13, 10)) and not rp.in_b6(utc(13, 45))
 
 
+# --- the guards (M443): what is working is read from the database ------------------------------------------------------
+def act(**kw):
+    base = {'readable': True, 'active_statements': 0, 'open_transaction': 0, 'job_running': 0, 'broker_round': 0,
+            'autovacuum': 0}
+    return dict(base, **kw)
+
+
+@pytest.fixture
+def guard(monkeypatch):
+    state = {'activity': act(), 'runs': (0, 0), 'memory': 1.9, 'crons': {}}
+    monkeypatch.setattr(rp, 'memory_gb', lambda services, since_minutes=30: {'ts': 1, 'value': state['memory']})
+    monkeypatch.setattr(rp, 'activity', lambda: state['activity'])
+    monkeypatch.setattr(rp, 'holders', lambda: [['run_job declared', 'postgres', 'idle', 't0', None]])
+    monkeypatch.setattr(rp, 'user_runs', lambda: state['runs'])
+    monkeypatch.setattr(rp, 'in_b6', lambda now: None)
+    return state
+
+
+def reasons(args, crons=None):
+    out, _ = rp.checks(args, {'Postgres': 'pg'}, crons or {})
+    return out['reasons']
+
+
+@pytest.mark.parametrize('field, code', [
+    ('active_statements', 'active_statements'), ('open_transaction', 'open_transaction'),
+    ('job_running', 'job_running'), ('broker_round', 'broker_round')])
+def test_work_that_pauses_between_statements_blocks_a_restart(guard, field, code):
+    """M443: a job between two statements is idle, but it holds a lock, a transaction or a RUNNING row."""
+    guard['activity'] = act(**{field: 1})
+    args = rp.argparse.Namespace(min_gb=0.5, margin=45, self_service=rp.SERVICE, evict=False)
+    assert code in reasons(args) and code in rp.SOFT
+
+
+def test_unreadable_activity_refuses_and_is_never_waited_for(guard):
+    """pgweb sees only its own session: a job would look idle, so nothing may act on that reading."""
+    guard['activity'] = act(readable=False)
+    args = rp.argparse.Namespace(min_gb=0.5, margin=45, self_service=rp.SERVICE, evict=False)
+    assert reasons(args) == ['activity_unreadable'] and 'activity_unreadable' in rp.HARD
+    guard['activity'] = None
+    assert reasons(args) == ['activity_unreadable']
+
+
+def test_autovacuum_stops_an_eviction_only(guard):
+    guard['activity'] = act(autovacuum=1)
+    restart = rp.argparse.Namespace(min_gb=0.5, margin=45, self_service=rp.SERVICE, evict=False)
+    evict = rp.argparse.Namespace(min_gb=0.5, margin=45, self_service=rp.SERVICE, evict=True)
+    assert reasons(restart) == [] and reasons(evict) == ['autovacuum']
+
+
+def test_a_hand_restart_from_pgweb_is_refused_even_with_force(guard, monkeypatch, capsys):
+    guard['activity'] = act(readable=False)
+    monkeypatch.setattr(rp, 'services_by_name', lambda: {'Postgres': 'pg'})
+    monkeypatch.setattr(rp, 'cron_schedules', lambda services: {})
+    monkeypatch.setattr(rp, 'restart', lambda services: pytest.fail('restarted'))
+    args = rp.argparse.Namespace(apply=True, force=True, cron=False, evict_now=False, memory=False, min_gb=0.8,
+                                 margin=45)
+    assert rp.run(args) == 3
+    assert json.loads(capsys.readouterr().out.splitlines()[0])['verdict'] == 'REFUSED'
+
+
+# --- the cron ----------------------------------------------------------------------------------------------------------
 @pytest.fixture
 def cron(monkeypatch):
-    """A cron run with every outside call replaced; returns the notifications and whether a restart happened."""
-    state = {'sent': [], 'restarted': False, 'checks': [], 'kind': 'scheduled', 'auto': True}
+    """A cron run with every outside call replaced; returns the notifications and what was done."""
+    state = {'sent': [], 'restarted': False, 'evicted': 0, 'checks': [], 'kind': 'scheduled', 'auto': True,
+             'evict': {'evicted': True, 'ms': 1400}}
 
-    def fake_checks(args):
+    def fake_checks(args, services=None, crons=None):
         out = state['checks'].pop(0) if len(state['checks']) > 1 else state['checks'][0]
         return dict(out, refusals=[f'r:{c}' for c in out['reasons']]), {'Postgres': 'pg'}
 
+    def fake_evict():
+        state['evicted'] += 1
+        if isinstance(state['evict'], Exception):
+            raise state['evict']
+        return state['evict']
+
     monkeypatch.setattr(rp, 'checks', fake_checks)
-    monkeypatch.setattr(rp, 'run_kind', lambda times, now, manual: state['kind'])
+    monkeypatch.setattr(rp, 'services_by_name', lambda: {'Postgres': 'pg'})
+    monkeypatch.setattr(rp, 'cron_schedules', lambda services: {})
+    monkeypatch.setattr(rp, 'run_kind', lambda now, manual, own: state['kind'])
     monkeypatch.setattr(rp, 'telegram_manual', lambda: False)
     monkeypatch.setattr(rp, 'auto_on', lambda: state['auto'])
     monkeypatch.setattr(rp, 'notify', lambda kind, run_id, event, details: state['sent'].append((event, details)))
-    monkeypatch.setattr(rp, 'memory_gb', lambda services, since_minutes=30: {'ts': 9e12, 'value': 0.1})
+    monkeypatch.setattr(rp, 'memory_gb', lambda services, since_minutes=30: {'ts': 9e12, 'value': 0.24})
+    monkeypatch.setattr(rp, 'evict', fake_evict)
     monkeypatch.setattr(rp.time, 'sleep', lambda s: None)
 
     def fake_restart(services):
@@ -66,11 +150,10 @@ def cron(monkeypatch):
         return {'deployment': 'd', 'start_before': 'a', 'start_after': 'b', 'seconds': 14, 'edge_bff_ready': 200}
     monkeypatch.setattr(rp, 'restart', fake_restart)
     monkeypatch.setenv('PG_RESTART_MODE', 'apply')
-    monkeypatch.setenv('PG_RESTART_TIMES_WIB', '09:45,20:45')
     return state
 
 
-def guards(memory=3.9, reasons=()):
+def guards(memory=1.9, reasons=()):
     return {'postgres_memory_gb': memory, 'reasons': list(reasons)}
 
 
@@ -78,82 +161,154 @@ def events(state):
     return [e for e, _ in state['sent']]
 
 
-def test_scheduled_with_cache_restarts_and_reports(cron):
+def test_a_scheduled_tick_with_cache_evicts_and_reports(cron):
     cron['checks'] = [guards()]
     assert rp.cron_main() == 0
-    assert cron['restarted'] and events(cron) == ['started', 'success']
-    assert cron['sent'][1][1]['seconds'] == 14 and cron['sent'][1][1]['memory_after_gb'] == 0.1
+    assert cron['evicted'] == 1 and not cron['restarted'] and events(cron) == ['evicted']
+    sent = cron['sent'][0][1]
+    assert sent['action'] == 'evict' and sent['memory_gb'] == 1.9 and sent['memory_after_gb'] == 0.24
+    assert sent['ms'] == 1400
 
 
-def test_scheduled_with_low_memory_or_auto_off_is_quiet(cron):
+def test_the_scheduled_restart_is_gone(cron):
+    """The user 2026-12-12: "restart terjadwal dimatikan": a scheduled run never restarts, whatever the memory."""
+    cron['checks'] = [guards(memory=3.9)]
+    rp.cron_main()
+    assert not cron['restarted']
+
+
+def test_a_scheduled_tick_with_low_memory_or_auto_off_is_quiet(cron):
     cron['checks'] = [guards(memory=0.3, reasons=['memory_low'])]
-    assert rp.cron_main() == 0 and not cron['restarted'] and events(cron) == []
+    assert rp.cron_main() == 0 and cron['evicted'] == 0 and events(cron) == []
     cron['checks'], cron['auto'] = [guards()], False
-    assert rp.cron_main() == 0 and not cron['restarted'] and events(cron) == []
+    assert rp.cron_main() == 0 and cron['evicted'] == 0 and events(cron) == []
 
 
-def test_manual_ignores_memory_and_auto_but_not_the_guards(cron):
-    cron['kind'], cron['auto'] = 'manual-telegram', False
-    cron['checks'] = [guards(memory=0.2, reasons=['memory_low'])]
+@pytest.mark.parametrize('code', ['b6_window', 'cron_due', 'job_running', 'open_transaction', 'broker_round',
+                                  'active_statements', 'autovacuum', 'user_runs', 'activity_unreadable'])
+def test_a_scheduled_tick_never_waits_and_says_nothing_when_a_guard_stops_it(cron, code):
+    cron['checks'] = [guards(reasons=[code]), guards()]
     assert rp.cron_main() == 0
-    assert cron['restarted'] and events(cron) == ['manual', 'started', 'success']
-    cron['restarted'], cron['sent'] = False, []
-    cron['checks'] = [guards(reasons=['cron_due'])]
+    assert cron['evicted'] == 0 and events(cron) == []
+
+
+def test_the_function_s_own_refusal_is_quiet_on_a_tick_and_reported_on_run_now(cron):
+    cron['evict'] = {'evicted': False, 'reason': 'job', 'count': 1}
+    cron['checks'] = [guards()]
+    rp.cron_main()
+    assert events(cron) == []
+    cron['kind'] = 'manual-railway'
+    rp.cron_main()
+    assert events(cron) == ['refused'] and cron['sent'][0][1]['reasons'] == ['job_running']
+
+
+def test_a_run_now_evicts_whatever_the_memory_and_the_switch(cron):
+    cron['kind'], cron['auto'] = 'manual-railway', False
+    cron['checks'] = [guards(memory=0.3, reasons=['memory_low'])]
+    assert rp.cron_main() == 0
+    assert cron['evicted'] == 1 and events(cron) == ['evicted']
+
+
+def test_a_run_now_waits_for_a_job_then_evicts(cron):
+    cron['kind'] = 'manual-railway'
+    cron['checks'] = [guards(reasons=['job_running']), guards(reasons=['autovacuum']), guards()]
+    assert rp.cron_main() == 0
+    assert cron['evicted'] == 1 and cron['sent'][0][1]['waited_minutes'] == 10
+
+
+def test_a_run_now_inside_b6_is_refused_at_once(cron):
+    cron['kind'] = 'manual-railway'
+    cron['checks'] = [guards(reasons=['b6_window'])]
+    assert rp.cron_main() == 0
+    assert cron['evicted'] == 0 and events(cron) == ['refused'] and cron['sent'][0][1]['waited_minutes'] == 0
+
+
+def test_a_failed_eviction_is_reported_and_exits_1(cron):
+    cron['evict'] = RuntimeError('connection refused')
+    cron['checks'] = [guards()]
+    assert rp.cron_main() == 1
+    assert events(cron) == ['failed'] and cron['sent'][0][1]['reasons'] == ['evict_failed']
+
+
+def test_the_button_restarts_after_the_job_ends(cron):
+    """The user 2026-12-12: "Restart manual setelah that JOB besar selesai": the button waits for running work."""
+    cron['kind'] = 'manual-telegram'
+    cron['checks'] = [guards(memory=0.2, reasons=['memory_low', 'job_running']), guards(reasons=['broker_round']),
+                      guards(memory=0.2, reasons=['memory_low'])]
+    assert rp.cron_main() == 0
+    assert cron['restarted'] and cron['evicted'] == 0 and events(cron) == ['manual', 'started', 'success']
+    assert cron['sent'][1][1]['waited_minutes'] == 10 and cron['sent'][1][1]['action'] == 'restart'
+
+
+def test_the_button_refuses_when_the_job_outlasts_the_wait(cron, monkeypatch):
+    monkeypatch.setenv('PG_RESTART_WAIT_MINUTES', '10')
+    cron['kind'] = 'manual-telegram'
+    cron['checks'] = [guards(reasons=['open_transaction'])]
     assert rp.cron_main() == 0
     assert not cron['restarted'] and events(cron) == ['manual', 'refused']
-    assert cron['sent'][1][1]['reasons'] == ['cron_due']
+    assert cron['sent'][1][1]['reasons'] == ['open_transaction']
 
 
-def test_a_user_run_is_waited_for_then_the_restart_goes(cron):
-    cron['checks'] = [guards(reasons=['user_runs']), guards(reasons=['user_runs']), guards()]
-    assert rp.cron_main() == 0
-    assert cron['restarted'] and events(cron) == ['started', 'success']
-    assert cron['sent'][0][1]['waited_minutes'] == 10
+def test_the_button_never_restarts_in_b6(cron):
+    cron['kind'] = 'manual-telegram'
+    cron['checks'] = [guards(reasons=['b6_window'])]
+    rp.cron_main()
+    assert not cron['restarted'] and events(cron) == ['manual', 'refused']
 
 
-def test_a_user_run_past_the_wait_refuses(cron, monkeypatch):
-    monkeypatch.setenv('PG_RESTART_WAIT_MINUTES', '10')
-    cron['checks'] = [guards(reasons=['user_runs'])]
-    assert rp.cron_main() == 0
-    assert not cron['restarted'] and events(cron) == ['refused']
-
-
-def test_check_mode_never_restarts_and_says_what_it_would_do(cron, monkeypatch):
+def test_check_mode_never_acts_and_a_tick_speaks_only_when_it_would(cron, monkeypatch):
     monkeypatch.setenv('PG_RESTART_MODE', 'check')
     cron['checks'] = [guards()]
-    assert rp.cron_main() == 0
-    assert not cron['restarted'] and events(cron) == ['check'] and cron['sent'][0][1]['would_restart'] is True
-    cron['sent'], cron['checks'] = [], [guards(memory=0.2, reasons=['memory_low'])]
     rp.cron_main()
-    assert cron['sent'][0][1]['would_restart'] is False and cron['sent'][0][1]['reasons'] == ['memory_low']
+    assert cron['evicted'] == 0 and events(cron) == ['check'] and cron['sent'][0][1]['would_restart'] is True
+    cron['sent'], cron['checks'] = [], [guards(reasons=['job_running'])]
+    rp.cron_main()
+    assert events(cron) == []
+    cron['kind'], cron['checks'] = 'manual-telegram', [guards()]
+    rp.cron_main()
+    assert not cron['restarted'] and events(cron) == ['manual', 'check']
 
 
 def test_a_failed_restart_is_reported_and_exits_1(cron, monkeypatch):
-    cron['checks'] = [guards()]
+    cron['kind'], cron['checks'] = 'manual-telegram', [guards()]
     monkeypatch.setattr(rp, 'restart', lambda services: (_ for _ in ()).throw(SystemExit('not back')))
     assert rp.cron_main() == 1
-    assert events(cron) == ['started', 'failed'] and cron['sent'][1][1]['reasons'] == ['postgres_not_back']
-
-
-def test_a_tick_does_nothing(cron):
-    cron['kind'], cron['checks'] = 'tick', [guards()]
-    assert rp.cron_main() == 0 and not cron['restarted'] and events(cron) == []
+    assert events(cron) == ['manual', 'started', 'failed'] and cron['sent'][2][1]['reasons'] == ['postgres_not_back']
 
 
 def test_every_report_passes_the_monitor_shape(cron, monkeypatch):
-    """What the cron sends is what telegram-monitor accepts (the two files must agree)."""
-    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'apps/telegram-monitor'))
+    """What the cron sends is what telegram-monitor accepts (the two files must agree), for every event and reason."""
+    sys.path.insert(0, str(ROOT / 'apps/telegram-monitor'))
     tm = pytest.importorskip('telegram_monitor')
-    cron['kind'] = 'manual-telegram'
-    cron['checks'] = [guards(reasons=['user_runs']), guards()]
-    rp.cron_main()
-    monkeypatch.setenv('PG_RESTART_MODE', 'check')
-    rp.cron_main()
-    assert events(cron) == ['manual', 'started', 'success', 'manual', 'check']
-    for event, details in cron['sent']:
-        full = dict(details, kind='manual-telegram', event=event)
-        tm.build_postgres_restart_message(tm.parse_postgres_restart(f'pg-restart-manual-telegram-20261104T0300-{event}',
-                                                                    full))
+    runs = [('manual-telegram', [guards(reasons=['job_running']), guards()], 'apply', None),
+            ('manual-telegram', [guards(reasons=['open_transaction'])], 'apply', None),
+            ('scheduled', [guards()], 'apply', None),
+            ('manual-railway', [guards(reasons=['autovacuum'])], 'apply', None),
+            ('manual-railway', [guards()], 'apply', RuntimeError('x')),
+            ('manual-railway', [guards()], 'check', None)]
+    seen = []
+    for kind, checks, mode, error in runs:
+        cron['kind'], cron['checks'], cron['sent'] = kind, checks, []
+        cron['evict'] = error or {'evicted': True, 'ms': 1400}
+        monkeypatch.setenv('PG_RESTART_MODE', mode)
+        monkeypatch.setenv('PG_RESTART_WAIT_MINUTES', '5')
+        monkeypatch.setenv('PG_EVICT_WAIT_MINUTES', '5')
+        rp.cron_main()
+        for event, details in cron['sent']:
+            seen.append(event)
+            full = dict(details, kind=kind, event=event)
+            msg = tm.build_postgres_restart_message(
+                tm.parse_postgres_restart(f'pg-restart-{kind}-20261104T0300-{event}', full))
+            assert msg and 'None' not in msg
+    assert {'manual', 'started', 'success', 'refused', 'evicted', 'failed', 'check'} <= set(seen)
+
+
+def test_every_reason_the_cron_can_send_has_words_in_the_monitor():
+    sys.path.insert(0, str(ROOT / 'apps/telegram-monitor'))
+    tm = pytest.importorskip('telegram_monitor')
+    codes = set(rp.HARD) | set(rp.SOFT) | set(rp.EVICT_ONLY) | {'memory_low', 'auto_off', 'evict_failed',
+                                                                 'postgres_not_back', 'edge_not_ready'}
+    assert codes <= set(tm.POSTGRES_RESTART_REASONS)
 
 
 # ERRORS M433: the Railway credential is the first one Railway accepts; none working is one NOT_RUN line, never a
@@ -266,9 +421,9 @@ def test_a_restart_with_one_website_down_reports_a_failure(cron, monkeypatch):
         return {'deployment': 'd', 'start_before': 'a', 'start_after': 'b', 'seconds': 14, 'sites_ready': ready,
                 'edge_bff_ready': rp.worst_ready(ready)}
     monkeypatch.setattr(rp, 'restart', down)
-    cron['checks'] = [guards()]
+    cron['kind'], cron['checks'] = 'manual-telegram', [guards()]      # a restart is only the button's (EXEC-PG-EVICT)
     assert rp.cron_main() == 1
-    assert cron['restarted'] and events(cron) == ['started', 'failed']
+    assert cron['restarted'] and events(cron) == ['manual', 'started', 'failed']
     assert cron['sent'][-1][1]['edge_ready'] == 503 and cron['sent'][-1][1]['reasons'] == ['edge_not_ready']
 
 

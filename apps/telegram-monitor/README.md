@@ -60,9 +60,11 @@ never free text). The `execution_id` `audit-queue-<service>-<stuck|gaveup|recove
 message per service, kind and day.
 
 `Postgres_Restart` (EXEC-PG-RESTART-CRON, user go 2026-11-03) is asked by `postgres-memory-cron`
-(`scripts/restart_postgres.py --cron`): a manual request, a restart started, succeeded, failed or refused, and a check
-run. `parse_postgres_restart` accepts only fixed shapes (kind, event, mode, switch, times, memory, seconds, HTTP code,
-reason codes; never free text). The `execution_id` `pg-restart-<kind>-YYYYMMDDTHHMM-<event>` keeps it to one message per
+(`scripts/restart_postgres.py --cron`): since EXEC-PG-EVICT (user go 2026-12-12) mostly the cache dropped without a
+restart (`action` "evict": evicted, refused, failed, check), and for the Telegram button a restart (manual, started,
+success, failed, refused, check; it waits for running jobs, ERRORS M443). A report without `action` or with `times_wib`
+is the older cron's restart. `parse_postgres_restart` accepts only fixed shapes (kind, event, mode, switch, action,
+times, memory, seconds, milliseconds, HTTP code, reason codes; never free text). The `execution_id` `pg-restart-<kind>-YYYYMMDDTHHMM-<event>` keeps it to one message per
 run and event; every report is sent, a success included.
 
 `EDGE_Support` (EXEC-MU-ACCOUNTS Phase 4, the contact-support panel; the user, 2026-11-22: "Ada yang submit maka

@@ -416,26 +416,34 @@ Why it matters:
   plan), then the same with `--apply` (Postgres restarts, about 12 seconds; the limit, start time and edge-bff `/ready`
   are read back). Only with the user's approval; record it in `RAILWAY_CHANGELOG.md` and `EXEC.md`.
 
-Automatic restart (EXEC-PG-RESTART-CRON, user go 2026-11-03: "Go langkah 1–9, tafsiran toggle benar, setuju"):
-- Service `postgres-memory-cron` runs `scripts/restart_postgres.py --cron` at the times in its variable
-  `PG_RESTART_TIMES_WIB` (09:45 and 20:45 WIB); its cronSchedule is `cron_for` of those times (`45 2,13 * * *` UTC).
-- A scheduled run restarts only when the automatic restart is ON and memory is at least 0.8 GB. Below that, or OFF, it
-  does nothing and sends nothing.
-- The user's Telegram bot (`/start`) has "🔄 Restart Postgres" (a manual restart now: Railway Run Now of the cron
-  service) and "🧠 Postgres restart: status / auto ON-OFF". A manual run ignores the memory threshold and the switch.
-- Every run keeps the guards: no cron of another service within 45 minutes, outside B6 (07:00-08:45 and 19:00-20:20
-  WIB), no running statement and no active user run (M340); it waits up to 60 minutes for the last two.
-- Telegram messages (telegram-monitor source `Postgres_Restart`): 🔔 manual request, ⏳ started, ✅ success, ❌ failed,
-  ⚠️ refused with the reason, 🧪 check (mode check only).
-- `PG_RESTART_MODE`: `check` decides and reports without restarting; `apply` restarts. `PG_RESTART_AUTO=false` turns
-  the scheduled restart off whatever Telegram says.
-- To change the times: `python3 scripts/set_postgres_restart_times.py --wib HH:MM,HH:MM` (check: refuses a time near
-  another cron or in B6), then `--apply` with the user's approval. It sets the variable and the cronSchedule together
-  and uploads a new deployment (ERRORS M229). Never edit only one of them.
+Automatic cache drop (EXEC-PG-EVICT, UD206, ERRORS M657, M443; user go 2026-12-12: "Go bangun opsi A, restart terjadwal
+dimatikan. Also di AGENTS MD ada aturan restart otomatis setelah update besar. Should take into M443 to ensure that
+restart tidak beririsan dengan trigger masalah M443. Tombol restart manual juga... Restart manual setelah that JOB besar
+selesai"); it replaced the scheduled restart of EXEC-PG-RESTART-CRON (2026-11-03):
+- `public.evict_file_cache()` (migration `20261212_050`) drops the page cache of the data directory in seconds
+  (`posix_fadvise(DONTNEED)`, run by Postgres itself): no restart, no connection cut, the data untouched. It refuses
+  while another statement, an autovacuum worker or a declared job (an advisory lock) runs. `memory.reclaim` and
+  `drop_caches` are read-only on Railway (tested 2026-12-12).
+- Service `postgres-memory-cron` runs `scripts/restart_postgres.py --cron` every 30 minutes (`15,45 * * * *`,
+  `EVICT_SCHEDULE`, the same value in `.railway/railway.ts` and `apps/postgres-memory-cron/railway.json`). A tick drops
+  the cache when the automatic cleanup is ON, memory is at least 0.5 GB and every guard passes; otherwise it does
+  nothing, sends nothing and the next tick tries again.
+- Guards (one place, `checks()`): no cron of another service within 45 minutes either side (read live), outside B6
+  (07:00-08:45 and 19:00-20:20 WIB), the activity readable (a role that cannot see other sessions, such as pgweb, is
+  refused), and no running work: a client statement, a session idle in a transaction, a session holding an advisory
+  lock (the publisher, a loader, a backtest slot, a `run_job.sh` job), a Stockbit round RUNNING, a user run (M340), or
+  (for the cache drop) an autovacuum worker.
+- A restart is only the Telegram button "🔄 Restart Postgres": it waits up to 60 minutes until no job runs (M443), then
+  restarts or refuses with the reason. Nobody restarts by hand from an agent session (pgweb cannot see the jobs:
+  `activity_unreadable`); `--force` skips only the memory threshold. "🧠 Postgres memori: status / auto ON-OFF" shows and
+  switches the automatic cleanup (`PG_EVICT_AUTO=false` on the service turns it off whatever Telegram says).
+- Telegram messages (source `Postgres_Restart`): 🧹 cache dropped, ⚠️ refused with the reason (a Run Now or the button),
+  ❌ failed, 🧪 check; for the button 🔔, ⏳ and ✅ too. `PG_RESTART_MODE`: `check` decides and reports, `apply` acts.
+- A long job declares itself: every `scripts/onboarding/run_job.sh` job runs through `declare_job.py`, which holds the
+  shared advisory lock `db_long_job` for the job's life. A long job started any other way holds an advisory lock of its
+  own (or `db_long_job`, shared) on one connection while it works.
 - The code is uploaded with `apps/postgres-memory-cron/deploy.sh` (not GitHub-connected); its token is the variable
   `RAILWAY_RESTART_TOKEN` (a project token of its own; revoke it in Project Settings → Tokens to stop everything).
-- The scheduled restart covers the daily crons. An **ad hoc** large update (below) still needs the steps below right
-  after it: do not wait for the next scheduled time.
 - Details: `apps/postgres-memory-cron/README.md`.
 
 A large update is any one of these, scheduled or **ad hoc**. When in doubt, treat the work as one.
@@ -452,23 +460,20 @@ A large update is any one of these, scheduled or **ad hoc**. When in doubt, trea
   "Untuk point nomor 4 OK").
 
 After a large update and its reader checks:
-1. Run `python3 scripts/restart_postgres.py` (check), then the same command with `--apply` (or ask the user to press
-   "🔄 Restart Postgres" in Telegram).
-   - The script restarts only when all of these hold: Postgres memory is at least 0.8 GB, no cron is due within 45
-     minutes, the time is outside the B6 windows, no client statement is running, and no user run is active (M340).
-   - It waits for Postgres and every website's `/ready` (the beta's and the live site's, read from Railway:
-     `site_ready_urls`, ERRORS M513 S7); Postgres is unavailable for about 12 seconds.
-   - A refusal names its reason. Wait and run it again later; do not skip it.
+1. Nothing to restart: the next tick at :15 or :45 drops the cache once the job and its autovacuum have ended. To drop it
+   now, run `python3 scripts/restart_postgres.py --evict-now` (Railway Run Now of postgres-memory-cron; that run waits up
+   to 30 minutes for running work, keeps the time guards, and Telegram reports the result). A refusal names its
+   reason; the next tick tries again.
 2. A job started with `scripts/onboarding/run_job.sh` does step 1 itself when its `params.json` has
-   `"large_write": true`. Every other job prints a `POSTGRES_MEMORY_CHECK` line at its end: when that line says
-   `READY`, run step 1.
-3. Record the restart in `RAILWAY_CHANGELOG.md`.
+   `"large_write": true`; every other job ends with a `POSTGRES_MEMORY` line.
+3. A restart is not part of this procedure. If Postgres itself misbehaves, ask the user to press "🔄 Restart Postgres";
+   it waits for running jobs (M443).
 4. Market Overview (ERRORS M442): the publisher rechecks by content only the newest 3 market dates
    (`RECHECK_SESSIONS`). When the update rewrote older dates of the price table, the IHSG bars, Feature 01, 04 or 06,
    republish the Overview with the manual mode: `TERMINAL_PUBLISH_MODE=overview` on terminal-publisher, Run Now, then
-   back to `daily` (with the user's approval; it reads about 1.2 GB of Feature 04, so step 1 follows it).
+   back to `daily` (with the user's approval; it reads about 1.2 GB of Feature 04; the next tick drops that cache).
 
-Before a deploy of `market-ai-orc` or a Postgres restart, check that no user run is active (`edge_bff.jobs` QUEUED,
+Before a deploy of `market-ai-orc` or a Postgres restart (the button checks it itself), check that no user run is active (`edge_bff.jobs` QUEUED,
 RUNNING or RECOVERING; `AI_conversation_turn` RUNNING); wait until none is (ERRORS M340).
 
 Heavy jobs raise `work_mem` to 64 MB and backfills raise `maintenance_work_mem` to 256 MB per connection. Run them one

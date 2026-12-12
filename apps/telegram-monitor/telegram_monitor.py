@@ -552,11 +552,15 @@ def build_audit_queue_message(alarm: AuditQueueHealth) -> str:
 
 
 POSTGRES_RESTART_ID = re.compile(
-    r"^pg-restart-(scheduled|manual-telegram|manual-railway)-\d{8}T\d{4}-(manual|started|success|failed|refused|check)$")
+    r"^pg-restart-(scheduled|manual-telegram|manual-railway)-\d{8}T\d{4}-"
+    r"(manual|started|success|failed|refused|check|evicted)$")
+# EXEC-PG-EVICT (UD206, ERRORS M657, M443; user go 2026-12-12): the cron drops the page cache every 30 minutes without a
+# restart (action "evict"); a restart is only the Telegram button's and waits for running jobs. A report without
+# `action` (the cron before that change) is a restart.
 POSTGRES_RESTART_KINDS = {
     "scheduled": "terjadwal",
     "manual-telegram": "manual dari tombol Telegram",
-    "manual-railway": "manual dari dashboard Railway",
+    "manual-railway": "manual dari Railway (Run Now)",
 }
 POSTGRES_RESTART_REASONS = {
     "cron_due": "ada cron lain dalam 45 menit",
@@ -564,13 +568,19 @@ POSTGRES_RESTART_REASONS = {
     "active_statements": "ada query yang sedang berjalan",
     "user_runs": "ada pertanyaan user yang sedang berjalan di EDGE",
     "runs_unreadable": "pertanyaan user yang berjalan tidak bisa dibaca",
+    "open_transaction": "ada transaksi database yang masih terbuka (job sedang di tengah pekerjaan)",
+    "job_running": "ada job yang sedang berjalan (publisher, loader, backtest, atau job panjang)",
+    "broker_round": "ronde broker Stockbit sedang berjalan",
+    "activity_unreadable": "aktivitas database tidak bisa dibaca, jadi job yang berjalan tidak terlihat",
+    "autovacuum": "autovacuum Postgres sedang berjalan (akan mengisi cache lagi)",
     "memory_low": "memori rendah, tidak ada yang perlu dibersihkan",
-    "auto_off": "restart otomatis sedang OFF",
+    "auto_off": "pembersihan otomatis sedang OFF",
+    "evict_failed": "perintah buang cache gagal",
     "postgres_not_back": "Postgres tidak hidup kembali dalam 10 menit",
     "edge_not_ready": "EDGE belum siap sesudah restart",
 }
 POSTGRES_RESTART_FIELDS = {"kind", "event", "mode", "auto", "times_wib", "memory_gb", "waited_minutes", "would_restart",
-                           "reasons", "seconds", "edge_ready", "memory_after_gb"}
+                           "reasons", "seconds", "edge_ready", "memory_after_gb", "action", "ms"}
 TIMES_WIB = re.compile(r"^([01]\d|2[0-3]):[0-5]\d(,([01]\d|2[0-3]):[0-5]\d){0,7}$")
 
 
@@ -581,7 +591,7 @@ class PostgresRestart:
     event: str
     mode: str
     auto: bool
-    times_wib: str
+    times_wib: str | None
     memory_gb: float | None
     waited_minutes: int
     would_restart: bool | None
@@ -589,6 +599,8 @@ class PostgresRestart:
     seconds: int | None
     edge_ready: int | None
     memory_after_gb: float | None
+    action: str = "restart"
+    ms: int | None = None
 
 
 def parse_postgres_restart(execution_id: str, details: object) -> PostgresRestart:
@@ -604,7 +616,9 @@ def parse_postgres_restart(execution_id: str, details: object) -> PostgresRestar
     reasons = details.get("reasons", [])
     auto, would = details.get("auto"), details.get("would_restart")
     seconds, ready, waited = details.get("seconds"), details.get("edge_ready"), details.get("waited_minutes", 0)
-    if (not isinstance(auto, bool) or not TIMES_WIB.fullmatch(str(details.get("times_wib", "")))
+    times, action, ms = details.get("times_wib"), details.get("action", "restart"), details.get("ms")
+    if (not isinstance(auto, bool) or (times is not None and not TIMES_WIB.fullmatch(str(times)))
+            or action not in ("restart", "evict") or (ms is not None and not whole(ms, 3_600_000))
             or not gb(details.get("memory_gb")) or not gb(details.get("memory_after_gb"))
             or not whole(waited, 1440) or (would is not None and not isinstance(would, bool))
             or not isinstance(reasons, list) or any(r not in POSTGRES_RESTART_REASONS for r in reasons)
@@ -613,20 +627,42 @@ def parse_postgres_restart(execution_id: str, details: object) -> PostgresRestar
         raise ValueError("invalid postgres restart detail")
     if (event in ("refused", "failed") and not reasons) or (event == "check" and would is None):
         raise ValueError("invalid postgres restart detail")
-    return PostgresRestart(execution_id, kind, event, details["mode"], auto, details["times_wib"],
+    if (event == "evicted" and action != "evict") or (action == "evict" and event in ("manual", "started", "success")):
+        raise ValueError("invalid postgres restart detail")
+    return PostgresRestart(execution_id, kind, event, details["mode"], auto, times,
                            details.get("memory_gb"), waited, would, tuple(reasons), seconds, ready,
-                           details.get("memory_after_gb"))
+                           details.get("memory_after_gb"), action, ms)
 
 
 def build_postgres_restart_message(report: PostgresRestart) -> str:
     gb = lambda v: "tidak terbaca" if v is None else f"{v:.2f} GB"
     kind = POSTGRES_RESTART_KINDS[report.kind]
     why = "; ".join(POSTGRES_RESTART_REASONS[r] for r in report.reasons)
-    auto = f"Restart otomatis {'ON' if report.auto else 'OFF'}, jam {report.times_wib.replace(',', ' dan ')} WIB."
+    if report.times_wib:                             # a report of the cron before EXEC-PG-EVICT
+        auto = f"Restart otomatis {'ON' if report.auto else 'OFF'}, jam {report.times_wib.replace(',', ' dan ')} WIB."
+    else:
+        auto = (f"Buang cache otomatis {'ON' if report.auto else 'OFF'} (tiap 30 menit, menit :15 dan :45), "
+                "tanpa restart.")
     wait = f" Sudah menunggu {report.waited_minutes} menit." if report.waited_minutes else ""
+    if report.action == "evict":
+        if report.event == "evicted":
+            took = f" dalam {report.ms / 1000:.1f} detik" if report.ms is not None else ""
+            return (f"🧹 Cache Postgres dibuang ({kind}), tanpa restart.\n"
+                    f"Memori {gb(report.memory_gb)} → {gb(report.memory_after_gb)}{took}. Database tetap berjalan; "
+                    f"data tidak tersentuh.{wait}\n{auto}")
+        if report.event == "failed":
+            return (f"❌ Buang cache Postgres gagal ({kind}): {why}.\n"
+                    "Database tidak di-restart dan tidak tersentuh. Lihat log postgres-memory-cron.")
+        if report.event == "refused":
+            return (f"⚠️ Cache Postgres tidak dibuang ({kind}): {why}.{wait}\n"
+                    "Database tidak disentuh. Pengecekan otomatis berikutnya pada menit :15 atau :45.\n" + auto)
+        verdict = "akan dijalankan" if report.would_restart else f"tidak akan dijalankan ({why})"
+        return (f"🧪 Uji buang cache Postgres ({kind}, mode check, tanpa tindakan): buang cache {verdict}.\n"
+                f"Memori {gb(report.memory_gb)}.{wait}\n{auto}")
     if report.event == "manual":
         return (f"🔔 Permintaan restart Postgres diterima ({kind}).\n"
-                f"Memori sekarang {gb(report.memory_gb)}. Pengaman dicek dulu; hasilnya menyusul.\n{auto}")
+                f"Memori sekarang {gb(report.memory_gb)}. Pengaman dicek dulu: restart menunggu job yang sedang "
+                f"berjalan selesai (paling lama 60 menit); hasilnya menyusul.\n{auto}")
     if report.event == "started":
         return (f"⏳ Restart Postgres dimulai ({kind}).\n"
                 f"Memori sebelum restart {gb(report.memory_gb)}. Database mati sekitar 12 detik.{wait}")
@@ -639,7 +675,7 @@ def build_postgres_restart_message(report: PostgresRestart) -> str:
                 "Cek Railway (Postgres dan edge-bff) sekarang; lihat log postgres-memory-cron.")
     if report.event == "refused":
         return (f"⚠️ Restart Postgres tidak dijalankan ({kind}): {why}.{wait}\n"
-                "Database tidak disentuh. Coba lagi nanti, atau tunggu jadwal berikutnya.\n" + auto)
+                "Database tidak disentuh. Tekan lagi sesudah job selesai atau di luar jam itu.\n" + auto)
     verdict = "akan dijalankan" if report.would_restart else f"tidak akan dijalankan ({why})"
     return (f"🧪 Uji restart Postgres ({kind}, mode check, tanpa restart): restart {verdict}.\n"
             f"Memori {gb(report.memory_gb)}.{wait}\n{auto}")

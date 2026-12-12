@@ -106,20 +106,21 @@ def menu_markup() -> dict:
             [{"text": "🛠 Run IDX Recovery", "callback_data": "run_recovery"}],
             [{"text": "📊 Feature04 Status / Retry", "callback_data": "f04:status"}],
             [{"text": "🔄 Restart Postgres", "callback_data": "restart_postgres"}],
-            [{"text": "🧠 Postgres restart: status / auto ON-OFF", "callback_data": "pg:status"}],
+            [{"text": "🧠 Postgres memori: status / auto ON-OFF", "callback_data": "pg:status"}],
         ]
     }
 
 
-# EXEC-PG-RESTART-CRON (user go 2026-11-03: "Go langkah 1–9, tafsiran toggle benar, setuju"): the automatic Postgres
-# restart's switch. A switch is a row in Telegram_Command_Log (PG_AUTO_ON / PG_AUTO_OFF, status TRIGGERED, target
+# EXEC-PG-RESTART-CRON (user go 2026-11-03: "Go langkah 1–9, tafsiran toggle benar, setuju"), since EXEC-PG-EVICT (user
+# go 2026-12-12: "Go bangun opsi A, restart terjadwal dimatikan") the switch of the automatic cache drop (every 30
+# minutes, no restart; the scheduled restart is gone, the button's restart waits for running jobs). A switch is a row in Telegram_Command_Log (PG_AUTO_ON / PG_AUTO_OFF, status TRIGGERED, target
 # PG_AUTO_TARGET so the Run Now cooldown of postgres-memory-cron is not touched); scripts/restart_postgres.py reads the
 # newest one (default ON). The status reply reads the switch, the cron's times and the last restart reports.
 PG_AUTO_TARGET = "postgres-memory-cron:auto"
 PG_ACTIONS = {"pg:status": None, "pg:on": "PG_AUTO_ON", "pg:off": "PG_AUTO_OFF"}
 PG_TYPED = {"/pg_restart_status": "pg:status", "/pg_auto_on": "pg:on", "/pg_auto_off": "pg:off"}
-PG_EVENTS = {"success": "✅ sukses", "failed": "❌ gagal", "refused": "⚠️ ditolak", "started": "⏳ dimulai",
-             "manual": "🔔 diminta", "check": "🧪 uji"}
+PG_EVENTS = {"success": "✅ restart sukses", "failed": "❌ gagal", "refused": "⚠️ ditolak", "started": "⏳ restart dimulai",
+             "manual": "🔔 restart diminta", "check": "🧪 uji", "evicted": "🧹 cache dibuang"}
 
 
 def extract_pg_action(update: dict) -> tuple[int, str, str, str | None] | None:
@@ -144,9 +145,11 @@ def extract_pg_action(update: dict) -> tuple[int, str, str, str | None] | None:
 
 
 def wib_times(cron: str | None) -> str:
-    """'45 2,13 * * *' (UTC) -> '09:45 dan 20:45 WIB'."""
+    """'45 2,13 * * *' (UTC) -> '09:45 dan 20:45 WIB'; '15,45 * * * *' -> 'tiap jam pada menit :15 dan :45'."""
     try:
         minute, hour = cron.split()[:2]
+        if hour == "*":
+            return "tiap jam pada menit " + " dan ".join(f":{int(m):02d}" for m in minute.split(","))
         times = sorted(((int(h) + 7) % 24, int(m)) for h in hour.split(",") for m in minute.split(","))
         return " dan ".join(f"{h:02d}:{m:02d}" for h, m in times) + " WIB"
     except Exception:
@@ -166,8 +169,9 @@ def pg_restart_status(database_url: str, cron: str | None) -> tuple[str, dict]:
         started = connection.execute("SELECT to_char(pg_postmaster_start_time() AT TIME ZONE 'Asia/Jakarta', "
                                      "'DD Mon HH24:MI')").fetchone()[0]
     auto = not (row and row[0] == "PG_AUTO_OFF")
-    lines = [f"🧠 Restart Postgres otomatis: {'ON' if auto else 'OFF'}",
-             f"Jadwal: {wib_times(cron)} (restart hanya bila memori ≥ 0,8 GB).",
+    lines = [f"🧠 Buang cache Postgres otomatis: {'ON' if auto else 'OFF'}",
+             f"Jadwal: {wib_times(cron)} (cache dibuang tanpa restart bila memori ≥ 0,5 GB dan tidak ada job berjalan).",
+             "Restart terjadwal: mati. Tombol restart menunggu job yang sedang berjalan selesai.",
              f"Postgres terakhir hidup sejak {started} WIB."]
     for (execution_id,) in reports:
         parts = execution_id.split("-")              # pg-restart-<kind...>-<YYYYMMDDTHHMM>-<event>
@@ -179,8 +183,8 @@ def pg_restart_status(database_url: str, cron: str | None) -> tuple[str, dict]:
             when_text = stamp
         lines.append(f"• {when_text} WIB {'-'.join(parts[2:-2])}: {PG_EVENTS.get(event, event)}")
     if not reports:
-        lines.append("Belum ada laporan restart.")
-    toggle = ("pg:off", "⏸ Matikan auto restart") if auto else ("pg:on", "▶️ Nyalakan auto restart")
+        lines.append("Belum ada laporan.")
+    toggle = ("pg:off", "⏸ Matikan buang cache otomatis") if auto else ("pg:on", "▶️ Nyalakan buang cache otomatis")
     return "\n".join(lines), {"inline_keyboard": [
         [{"text": toggle[1], "callback_data": toggle[0]}],
         [{"text": "🔄 Restart Postgres sekarang", "callback_data": "restart_postgres"}],

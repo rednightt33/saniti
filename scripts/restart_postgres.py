@@ -1,43 +1,49 @@
 #!/usr/bin/env python3
-"""Planned Postgres restart: by hand after a large update (user decision 2026-11-01, ERRORS M319: "Restart terencana
-Postgres sesudah setiap backfill besar. Memori langsung bersih, dengan jeda sekitar satu menit.") and on a schedule
-from the postgres-memory-cron service (EXEC-PG-RESTART-CRON, user go 2026-11-03: "Go langkah 1–9, tafsiran toggle
-benar, setuju").
+"""Postgres memory: the page cache dropped every 30 minutes without a restart, and a restart only on request.
 
-Why: a large read or write leaves Linux page cache that Railway bills as Postgres memory until it is reclaimed (up to
-the 4 GB limit, for hours). A restart frees it at once, at the cost of about 12 seconds without the database.
+EXEC-PG-EVICT (UD206, ERRORS M657, M443; the user 2026-12-12: "Go bangun opsi A, restart terjadwal dimatikan ... Should
+take into M443 to ensure that restart tidak beririsan dengan trigger masalah M443. Tombol restart manual juga... Restart
+manual setelah that JOB besar selesai"). Before it: EXEC-PG-RESTART-CRON (a restart at 09:45 and 20:45 WIB) and M319.
 
-Guards (checks()):
-  hard (never skipped, a run stops): a cron of another service runs within --margin minutes (default 45; this
-       service's own cron is left out, RAILWAY_SERVICE_NAME), or the time is inside the user's B6 windows
-       (00:00-01:45 and 12:00-13:20 UTC);
-  soft (a cron run waits for them, PG_RESTART_WAIT_MINUTES, default 60): a client statement is running, or a user run
-       is active (ERRORS M340: edge_bff.jobs QUEUED/RUNNING/RECOVERING or "AI_conversation_turn" RUNNING, each updated
-       or created within 2 hours), or those could not be read;
-  memory: the newest 5-minute Postgres memory is at least --min-gb (default 0.8; idle is 0.1-0.6 GB). A scheduled run
-       below it does nothing; a manual run (button or dashboard) ignores it.
+Why: a large read or write leaves Linux page cache that Railway bills as Postgres memory until it is reclaimed (2 GB, the
+limit, for hours after the daily chain, M657). public.evict_file_cache() (migration 20261212_050) drops it in seconds:
+posix_fadvise(DONTNEED) on every file of the data directory, run by Postgres itself; no restart, no connection cut, the
+data untouched (dev test 1,907 -> 224 MB in 1.4 s). A restart (about 12 s without the database) is now only the
+Telegram button's, and it never cuts a job (M443).
 
-Hand use (an agent, after a large update; AGENTS.md "Postgres memory after large updates"):
-  python3 scripts/restart_postgres.py [--apply] [--force] [--min-gb 0.8] [--margin 45]
---check (default) prints the verdict without restarting; --apply restarts when every guard passes; --force skips the
-memory and the soft guards (never the hard ones). It sends no Telegram message (the notify address is private).
+Guards (checks()), read at one minute:
+  time (a run stops at once): a cron of another service within --margin minutes either side (45; its own cron left
+       out), the B6 windows (00:00-01:45 and 12:00-13:20 UTC, the publisher's), or the database activity cannot be read
+       (activity_unreadable: a role that does not see the other sessions, such as pgweb, would see no job, M443);
+  work (waited for by a restart and by a Run Now eviction, a scheduled eviction waits for the next tick instead):
+       active_statements  another client statement runs
+       open_transaction   a client session is idle in a transaction (M443)
+       job_running        a client session holds an advisory lock: a declared job, the publisher (terminal_publish_run),
+                          a loader (terminal_publish_write), a run_job.sh job (db_long_job), a backtest slot (M443)
+       broker_round       a Stockbit round is RUNNING with a heartbeat younger than 10 minutes (the publisher's rule, M413)
+       user_runs          an EDGE job or an orc turn is running (M340); runs_unreadable when that cannot be read
+       autovacuum         an autovacuum worker runs (an eviction only: it refills the cache, M657 item 7b)
+  memory: the newest 5-minute Postgres memory; a scheduled eviction needs PG_EVICT_MIN_GB (0.5; Postgres at rest is
+       0.24-0.25 GB), a Run Now eviction and a restart ignore it.
 
-Cron use (postgres-memory-cron, `--cron`; every setting from the service's variables):
-  PG_RESTART_TIMES_WIB   restart times, e.g. "09:45,20:45"; the service's cronSchedule is cron_for(times)
-                         (scripts/set_postgres_restart_times.py keeps the two together)
-  PG_RESTART_MODE        "check" (default: decide and report, never restart) or "apply"
-  PG_RESTART_AUTO        "false" turns the scheduled restart off whatever Telegram says
-  PG_RESTART_WAIT_MINUTES, PG_RESTART_MIN_GB
-  A run is one of:
-    manual-telegram  the Telegram button (/restart_postgres) wrote RESTART_POSTGRES in "Telegram_Command_Log" within
-                     15 minutes;
-    scheduled        within 20 minutes after a listed time; only when the automatic restart is on (the newest
-                     PG_AUTO_ON/PG_AUTO_OFF in "Telegram_Command_Log", default on) and memory is above --min-gb;
-    tick             another tick of the cron's minute x hour product: exits without work (publisher's should_run);
-    manual-railway   any other start (Railway dashboard Run Now).
-  Telegram (telegram-monitor source Postgres_Restart): manual (a manual request arrived), started, success, failed,
-  refused (a manual run always; a scheduled run when a guard stops it), check (mode check, every run but ticks).
-  A scheduled run skipped for low memory or auto off sends nothing (log only).
+A postgres-memory-cron run (--cron; cronSchedule EVICT_SCHEDULE, every 30 minutes at :15 and :45) is one of:
+  manual-telegram  the Telegram button (/restart_postgres) wrote RESTART_POSTGRES in "Telegram_Command_Log" within 15
+                   minutes and Postgres has not started since: a RESTART once every guard passes, waiting up to
+                   PG_RESTART_WAIT_MINUTES (60) for the work guards, so it comes after a running job ends;
+  scheduled        its own cronSchedule fired within SCHEDULE_SLACK_MINUTES: an EVICTION when the automatic cleanup is
+                   on (PG_EVICT_AUTO, then the newest PG_AUTO_ON/PG_AUTO_OFF of Telegram, default on), memory is at
+                   least PG_EVICT_MIN_GB and every guard passes; otherwise nothing (the next tick tries again);
+  manual-railway   any other start (Railway Run Now, `--evict-now`, run_job.sh after a large write): an EVICTION now,
+                   memory and the switch ignored, waiting up to EVICT_WAIT_MINUTES (30) for the work guards.
+  PG_RESTART_MODE "check" decides and reports without acting, "apply" acts.
+  Telegram (telegram-monitor source Postgres_Restart): evicted, refused, failed, check; for a restart also manual,
+  started and success. A scheduled run that does nothing sends nothing (its log line says why).
+
+Hand use (an agent): python3 scripts/restart_postgres.py [--apply] [--force] [--margin 45] prints the verdict of a
+restart (--apply restarts when every guard passes; --force skips only the memory threshold, never a job guard);
+--evict-now presses Run Now on postgres-memory-cron (an eviction there, guards included); --memory prints one line with
+Postgres's memory. From an agent session the database is read through pgweb, which does not see the other sessions,
+so a hand restart is refused (activity_unreadable): a restart is the Telegram button's.
 
 Credentials (ERRORS M433), the first one Railway accepts: RAILWAY_RESTART_TOKEN (postgres-memory-cron) or RAILWAY_TOKEN
 (project tokens), then RAILWAY_API_TOKEN (an account or agent-session token, sent as Bearer). When none works the
@@ -59,11 +65,23 @@ PID, ENV = '8aef1702-030b-49cb-9df7-5ac2e0a42691', '4d3e5af2-302b-4a2e-84e2-7d74
 B6 = [((0, 0), (1, 45)), ((12, 0), (13, 20))]       # user rule B6: no maintenance in these UTC windows
 WIB = timezone(timedelta(hours=7))
 SOURCE = 'Postgres_Restart'                         # telegram-monitor source (parse_postgres_restart)
-SCHEDULE_SLACK_MINUTES = 20                         # a tick this long after a listed time is that time's run
+SERVICE = 'postgres-memory-cron'
+EVICT_SCHEDULE = '15,45 * * * *'                    # every 30 minutes, off the :00/:30 ticks the other crons start on
+SCHEDULE_SLACK_MINUTES = 10                         # a start this long after its own cron fired is that tick's run
 MANUAL_TELEGRAM_MINUTES = 15                        # a RESTART_POSTGRES command this recent makes the run manual
 WAIT_STEP_SECONDS = 300
-HARD = ('cron_due', 'b6_window')
-SOFT = ('active_statements', 'user_runs', 'runs_unreadable')
+EVICT_MIN_GB = 0.5                                  # Postgres at rest is 0.24-0.25 GB (M657); tails of 0.4-0.75 GB stay
+EVICT_WAIT_MINUTES = 30                             # a Run Now eviction waits this long for the work guards
+HARD = ('cron_due', 'b6_window', 'activity_unreadable')
+SOFT = ('active_statements', 'open_transaction', 'job_running', 'broker_round', 'user_runs', 'runs_unreadable')
+EVICT_ONLY = ('autovacuum',)
+# the function's refusal codes, as the cron's reasons
+EVICT_REFUSALS = {'busy_statements': 'active_statements', 'autovacuum': 'autovacuum', 'job': 'job_running'}
+# a Stockbit round is working while its row is RUNNING and stamped within ROUND_STALE_MINUTES (apps/terminal-publisher
+# publisher.py ROUNDS_RUNNING_SQL, ROUND_RUNNING_HOURS 6, ROUND_STALE_MINUTES 10, ERRORS M413; the same rule, compared by
+# scripts/tests/test_restart_postgres.py)
+ROUND_RUNNING_HOURS = 6
+ROUND_STALE_MINUTES = 10
 
 
 # ERRORS M433: the Railway credential is whichever the place running this has, tried in this order. A project token
@@ -151,47 +169,12 @@ def query(sql):
     return pgq.q(sql)
 
 
-def run_times(value):
-    """'09:45,20:45' -> [(9, 45), (20, 45)] (WIB); a malformed entry is a SystemExit."""
-    out = []
-    for part in (value or '').split(','):
-        if part.strip():
-            h, m = part.strip().split(':')
-            h, m = int(h), int(m)
-            if not (0 <= h < 24 and 0 <= m < 60):
-                raise SystemExit(f'bad time {part!r}')
-            out.append((h, m))
-    return out
-
-
-def cron_parts(times):
-    """The UTC minutes and hours of the listed WIB times."""
-    utc = [((h - 7) % 24, m) for h, m in times]
-    return sorted({m for _, m in utc}), sorted({h for h, _ in utc})
-
-
-def cron_for(times):
-    """The one Railway cronSchedule (UTC) that fires at every listed WIB time: the product of their UTC minutes and
-    hours (as terminal-publisher's cron_for); the other ticks of the product are 'tick' runs that do nothing."""
-    minutes, hours = cron_parts(times)
-    return f"{','.join(map(str, minutes))} {','.join(map(str, hours))} * * *"
-
-
-def _near(times, now, slack):
-    mins = now.astimezone(WIB).hour * 60 + now.astimezone(WIB).minute
-    return any(0 <= (mins - (h * 60 + m)) % 1440 <= slack for h, m in times)
-
-
-def run_kind(times, now, telegram_manual):
-    """manual-telegram, scheduled, tick or manual-railway (see the module text)."""
+def run_kind(now, telegram_manual, own_cron):
+    """manual-telegram, scheduled or manual-railway (module text). `own_cron` is this service's live cronSchedule."""
     if telegram_manual:
         return 'manual-telegram'
-    if times and _near(times, now, SCHEDULE_SLACK_MINUTES):
+    if own_cron and any(cron_matches(own_cron, now - timedelta(minutes=k)) for k in range(SCHEDULE_SLACK_MINUTES + 1)):
         return 'scheduled'
-    minutes, hours = cron_parts(times)
-    ticks = [((uh + 7) % 24, um) for uh in hours for um in minutes]
-    if times and _near(ticks, now, SCHEDULE_SLACK_MINUTES):
-        return 'tick'
     return 'manual-railway'
 
 
@@ -278,34 +261,80 @@ def user_runs():
     return tuple(r['rows'][0]) if 'rows' in r else None
 
 
-def checks(args):
-    """Every guard at this minute: (out, services); out['reasons'] holds the codes, out['refusals'] the words."""
+# M443: what is working now, including work that pauses between statements; read as one statement
+ACTIVITY_SQL = f"""SELECT
+  (SELECT rolsuper OR pg_has_role(current_user, 'pg_read_all_stats', 'member') FROM pg_roles WHERE rolname = current_user),
+  count(*) FILTER (WHERE backend_type = 'client backend' AND state = 'active' AND pid <> pg_backend_pid()),
+  count(*) FILTER (WHERE backend_type = 'client backend' AND state LIKE 'idle in transaction%%'),
+  (SELECT count(DISTINCT l.pid) FROM pg_locks l JOIN pg_stat_activity a ON a.pid = l.pid
+    WHERE l.locktype = 'advisory' AND l.granted AND a.backend_type = 'client backend' AND l.pid <> pg_backend_pid()),
+  (SELECT count(*) FROM public."Monitoring_Stockbit_Update" WHERE status = 'RUNNING'
+    AND started_at > now() - make_interval(hours => {ROUND_RUNNING_HOURS})
+    AND updated_at > now() - make_interval(mins => {ROUND_STALE_MINUTES})),
+  count(*) FILTER (WHERE backend_type = 'autovacuum worker')
+FROM pg_stat_activity"""
+# the sessions behind job_running and open_transaction, for the log (names and start times, never their queries)
+HOLDERS_SQL = """SELECT a.application_name, a.usename, a.state, a.backend_start::text, a.xact_start::text
+FROM pg_stat_activity a WHERE a.backend_type = 'client backend' AND a.pid <> pg_backend_pid()
+  AND (a.state LIKE 'idle in transaction%%' OR EXISTS (SELECT 1 FROM pg_locks l WHERE l.pid = a.pid
+       AND l.locktype = 'advisory' AND l.granted)) LIMIT 10"""
+
+
+def activity():
+    """{readable, active_statements, open_transaction, job_running, broker_round, autovacuum} or None (unreadable)."""
+    r = query(ACTIVITY_SQL.replace('%%', '%'))
+    if 'rows' not in r or not r['rows']:
+        return None
+    keys = ('readable', 'active_statements', 'open_transaction', 'job_running', 'broker_round', 'autovacuum')
+    return dict(zip(keys, r['rows'][0]))
+
+
+def holders():
+    r = query(HOLDERS_SQL.replace('%%', '%'))
+    return r.get('rows', [])
+
+
+def checks(args, services=None, crons=None):
+    """Every guard at this minute: (out, services); out['reasons'] holds the codes, out['refusals'] the words.
+    args.min_gb (memory), args.margin, args.self_service, args.evict (an eviction also waits for autovacuum)."""
     now = datetime.now(timezone.utc).replace(second=0, microsecond=0)
-    services = services_by_name()
+    services = services or services_by_name()
     out = {'now': now.isoformat(), 'refusals': [], 'reasons': []}
 
     def refuse(code, text):
         out['reasons'].append(code)
         out['refusals'].append(text)
-    # memory (decided by the caller: a manual run ignores it)
+    # memory (decided by the caller: a Run Now eviction and a restart ignore it)
     mem = memory_gb(services)
     out['postgres_memory_gb'] = mem['value'] if mem else None
-    min_gb = getattr(args, 'min_gb', 0.8)
+    min_gb = getattr(args, 'min_gb', EVICT_MIN_GB)
     if out['postgres_memory_gb'] is None or out['postgres_memory_gb'] < min_gb:
         refuse('memory_low', f"memory {out['postgres_memory_gb']} GB is below {min_gb} GB: nothing to free")
-    # hard: B6 and the other services' crons
+    # time: B6 and the other services' crons
     window = in_b6(now)
     if window:
         refuse('b6_window', f'inside the B6 window {window} UTC')
-    due = crons_due(cron_schedules(services), now, getattr(args, 'margin', 45), getattr(args, 'self_service', None))
+    crons = cron_schedules(services) if crons is None else crons
+    due = crons_due(crons, now, getattr(args, 'margin', 45), getattr(args, 'self_service', None))
     if due:
         refuse('cron_due', 'a cron runs within the margin: ' + '; '.join(due))
-    # soft: client statements and user runs
-    r = query("SELECT count(*) FROM pg_stat_activity WHERE state = 'active' AND pid <> pg_backend_pid() "
-              "AND backend_type = 'client backend'")
-    out['active_statements'] = r['rows'][0][0] if 'rows' in r else None
-    if out['active_statements'] is None or out['active_statements']:
-        refuse('active_statements', f"{out['active_statements']} statements are running")
+    # work (M443, M340)
+    act = activity()
+    out['activity'] = act
+    if act is None or not act['readable']:
+        refuse('activity_unreadable', 'the other sessions cannot be read here (no superuser, no pg_read_all_stats): '
+               'a job would look idle (ERRORS M443)')
+    else:
+        for code, text in (('active_statements', 'statements are running'),
+                           ('open_transaction', 'sessions are idle in a transaction'),
+                           ('job_running', 'sessions hold an advisory lock (a job is working)'),
+                           ('broker_round', 'Stockbit rounds are running')):
+            if act[code]:
+                refuse(code, f'{act[code]} {text}')
+        if getattr(args, 'evict', False) and act['autovacuum']:
+            refuse('autovacuum', f"{act['autovacuum']} autovacuum workers are running")
+        if act['open_transaction'] or act['job_running']:
+            out['holders'] = holders()
     runs = user_runs()
     out['user_runs'] = {'edge_jobs': runs[0], 'orc_turns': runs[1]} if runs else None
     if runs is None:
@@ -420,8 +449,8 @@ def notify(kind, run_id, event, details):
 
 
 def auto_on():
-    """The automatic restart's switch: PG_RESTART_AUTO=false wins, else the newest Telegram PG_AUTO_ON/PG_AUTO_OFF."""
-    if os.environ.get('PG_RESTART_AUTO', '').strip().lower() in ('false', '0', 'off', 'no'):
+    """The automatic cleanup's switch: PG_EVICT_AUTO=false wins, else the newest Telegram PG_AUTO_ON/PG_AUTO_OFF."""
+    if os.environ.get('PG_EVICT_AUTO', '').strip().lower() in ('false', '0', 'off', 'no'):
         return False
     r = query("SELECT command FROM public.\"Telegram_Command_Log\" WHERE command IN ('PG_AUTO_ON','PG_AUTO_OFF') "
               "AND status = 'TRIGGERED' ORDER BY id DESC LIMIT 1")
@@ -429,91 +458,183 @@ def auto_on():
 
 
 def telegram_manual():
+    """A RESTART_POSTGRES request of the last MANUAL_TELEGRAM_MINUTES that Postgres has not answered by starting again
+    (so the next tick after a done restart is not a second restart)."""
     r = query("SELECT count(*) FROM public.\"Telegram_Command_Log\" WHERE command = 'RESTART_POSTGRES' "
               "AND status IN ('RECEIVED','TRIGGERED') "
-              f"AND requested_at > now() - interval '{MANUAL_TELEGRAM_MINUTES} minutes'")
+              f"AND requested_at > now() - interval '{MANUAL_TELEGRAM_MINUTES} minutes' "
+              "AND requested_at > pg_postmaster_start_time()")
     return bool('rows' in r and r['rows'][0][0])
+
+
+def evict():
+    """public.evict_file_cache() through DATABASE_URL (postgres-memory-cron's), in a read-only session: the function
+    reads and runs its fixed command only. {'evicted': bool, 'ms' | 'reason', 'count'}."""
+    url = os.environ.get('DATABASE_URL')
+    if not url:
+        raise SystemExit('DATABASE_URL is not set: the eviction runs in postgres-memory-cron (--evict-now presses it)')
+    import psycopg
+    with psycopg.connect(url, autocommit=True, connect_timeout=30, application_name=SERVICE,
+                         options='-c default_transaction_read_only=on -c statement_timeout=300000') as c:
+        return c.execute('SELECT public.evict_file_cache()').fetchone()[0]
 
 
 def log(**fields):
     print('PG_RESTART ' + json.dumps(fields, default=str), flush=True)
 
 
-def cron_main():
-    """One run of postgres-memory-cron (module text). Exit 1 only when a restart failed."""
-    times = run_times(os.environ.get('PG_RESTART_TIMES_WIB', '09:45,20:45'))
-    mode = os.environ.get('PG_RESTART_MODE', 'check').strip().lower()
-    wait = int(os.environ.get('PG_RESTART_WAIT_MINUTES', '60'))
-    args = argparse.Namespace(min_gb=float(os.environ.get('PG_RESTART_MIN_GB', '0.8')), margin=45,
-                              self_service=os.environ.get('RAILWAY_SERVICE_NAME', 'postgres-memory-cron'))
-    now = datetime.now(timezone.utc)
-    run_id = now.strftime('%Y%m%dT%H%M')
-    kind = run_kind(times, now, telegram_manual())
-    auto = auto_on()
-    base = {'mode': mode, 'auto': auto, 'times_wib': ','.join(f'{h:02d}:{m:02d}' for h, m in times)}
-    if kind == 'tick':
-        log(kind=kind, action='none', **base)
-        return 0
-    manual = kind.startswith('manual')
-    out, services = checks(args)
-    if manual:
-        notify(kind, run_id, 'manual', dict(base, memory_gb=out['postgres_memory_gb']))
-    elif not auto or 'memory_low' in out['reasons']:
-        reason = 'auto_off' if not auto else 'memory_low'
-        log(kind=kind, action='skipped', reason=reason, memory_gb=out['postgres_memory_gb'], **base)
-        if mode == 'check':
-            notify(kind, run_id, 'check', dict(base, memory_gb=out['postgres_memory_gb'], would_restart=False,
-                                               reasons=[reason]))
-        return 0
-    waited = 0
-    while True:
-        blocking = [r for r in out['reasons'] if r in HARD or r in SOFT]
-        if not blocking or any(r in HARD for r in blocking) or waited >= wait:
-            break
-        log(kind=kind, action='waiting', reasons=blocking, waited_minutes=waited)
-        time.sleep(WAIT_STEP_SECONDS)
-        waited += WAIT_STEP_SECONDS // 60
-        out, services = checks(args)
-    blocking = [r for r in out['reasons'] if r in HARD or r in SOFT]
-    facts = dict(base, memory_gb=out['postgres_memory_gb'], waited_minutes=waited)
-    if mode == 'check':
-        log(kind=kind, action='check', would_restart=not blocking, reasons=blocking, **facts)
-        notify(kind, run_id, 'check', dict(facts, would_restart=not blocking, reasons=blocking))
-        return 0
-    if blocking:
-        log(kind=kind, action='refused', reasons=blocking, refusals=out['refusals'], **facts)
-        notify(kind, run_id, 'refused', dict(facts, reasons=blocking))
-        return 0
-    notify(kind, run_id, 'started', facts)
-    try:
-        result = restart(services)
-    except SystemExit as e:
-        log(kind=kind, action='failed', error=str(e), **facts)
-        notify(kind, run_id, 'failed', dict(facts, reasons=['postgres_not_back']))
-        return 1
-    after, done = None, time.time()
-    deadline = time.monotonic() + 480                # the next 5-minute memory sample after the restart
+def memory_after(services, done, seconds=480):
+    """The first 5-minute memory sample taken after `done` (epoch seconds), or None within `seconds`."""
+    deadline = time.monotonic() + seconds
     while time.monotonic() < deadline:
         time.sleep(60)
         sample = memory_gb(services, since_minutes=15)
         if sample and sample['ts'] >= done:
-            after = sample['value']
-            break
+            return sample['value']
+    return None
+
+
+def wait_for_work(kind, args, services, crons, wait, out):
+    """Re-reads the guards every WAIT_STEP_SECONDS while only work guards block, up to `wait` minutes. (out, waited)."""
+    waited = 0
+    while True:
+        blocking = [r for r in out['reasons'] if r in HARD or r in SOFT or (args.evict and r in EVICT_ONLY)]
+        if not blocking or any(r in HARD for r in blocking) or waited >= wait:
+            return out, waited
+        log(kind=kind, action='waiting', reasons=blocking, waited_minutes=waited, holders=out.get('holders'))
+        time.sleep(WAIT_STEP_SECONDS)
+        waited += WAIT_STEP_SECONDS // 60
+        out, _ = checks(args, services, crons)
+
+
+def blocking_of(out, args):
+    return [r for r in out['reasons'] if r in HARD or r in SOFT or (args.evict and r in EVICT_ONLY)]
+
+
+def cron_main():
+    """One run of postgres-memory-cron (module text). Exit 1 only when a restart or an eviction failed."""
+    mode = os.environ.get('PG_RESTART_MODE', 'check').strip().lower()
+    self_service = os.environ.get('RAILWAY_SERVICE_NAME', SERVICE)
+    now = datetime.now(timezone.utc)
+    run_id = now.strftime('%Y%m%dT%H%M')
+    services = services_by_name()
+    crons = cron_schedules(services)
+    kind = run_kind(now, telegram_manual(), crons.get(self_service))
+    auto = auto_on()
+    action = 'restart' if kind == 'manual-telegram' else 'evict'
+    base = {'mode': mode, 'auto': auto}             # the report adds 'action' (send), the log 'work'
+    args = argparse.Namespace(margin=45, self_service=self_service, evict=action == 'evict',
+                              min_gb=float(os.environ.get('PG_EVICT_MIN_GB', str(EVICT_MIN_GB))))
+    if action == 'restart':
+        return restart_run(kind, run_id, mode, base, args, services, crons)
+
+    def send(event, details):
+        notify(kind, run_id, event, dict(details, action='evict'))
+    if kind == 'scheduled' and not auto:
+        log(kind=kind, work='evict', action='skipped', reason='auto_off', **base)
+        return 0
+    out, _ = checks(args, services, crons)
+    facts = dict(base, memory_gb=out['postgres_memory_gb'])
+    if kind == 'scheduled':
+        if 'memory_low' in out['reasons']:
+            log(kind=kind, work='evict', action='skipped', reason='memory_low', **facts)
+            return 0
+        waited = 0                                   # a scheduled tick never waits: the next one is 30 minutes away
+    else:
+        out, waited = wait_for_work(kind, args, services, crons,
+                                    int(os.environ.get('PG_EVICT_WAIT_MINUTES', str(EVICT_WAIT_MINUTES))), out)
+    blocking = blocking_of(out, args)
+    facts = dict(base, memory_gb=out['postgres_memory_gb'], waited_minutes=waited)
+    if mode == 'check':
+        log(kind=kind, work='evict', action='check', would_evict=not blocking, reasons=blocking, **facts)
+        if kind != 'scheduled' or not blocking:      # a scheduled check speaks only when it would act
+            send('check', dict(facts, would_restart=not blocking, reasons=blocking))
+        return 0
+    if blocking:
+        log(kind=kind, work='evict', action='skipped' if kind == 'scheduled' else 'refused', reasons=blocking,
+            refusals=out['refusals'], holders=out.get('holders'), **facts)
+        if kind != 'scheduled':
+            send('refused', dict(facts, reasons=blocking))
+        return 0
+    try:
+        result = evict()
+    except Exception as e:                           # noqa: BLE001  (reported; the database is not touched by a failure)
+        log(kind=kind, work='evict', action='failed', error=type(e).__name__, detail=str(e)[:200], **facts)
+        send('failed', dict(facts, reasons=['evict_failed']))
+        return 1
+    if not result.get('evicted'):
+        reason = EVICT_REFUSALS.get(result.get('reason'), 'active_statements')
+        log(kind=kind, work='evict', action='skipped' if kind == 'scheduled' else 'refused', reasons=[reason], function=result, **facts)
+        if kind != 'scheduled':
+            send('refused', dict(facts, reasons=[reason]))
+        return 0
+    after = memory_after(services, time.time() - result.get('ms', 0) / 1000)
+    log(kind=kind, work='evict', action='evicted', ms=result.get('ms'), memory_after_gb=after, **facts)
+    send('evicted', dict(facts, ms=result.get('ms'), memory_after_gb=after))
+    return 0
+
+
+def restart_run(kind, run_id, mode, base, args, services, crons):
+    """The Telegram button's restart: every guard, waiting up to PG_RESTART_WAIT_MINUTES for running work (M443)."""
+    def send(event, details):
+        notify(kind, run_id, event, dict(details, action='restart'))
+    out, _ = checks(args, services, crons)
+    send('manual', dict(base, memory_gb=out['postgres_memory_gb']))
+    out, waited = wait_for_work(kind, args, services, crons, int(os.environ.get('PG_RESTART_WAIT_MINUTES', '60')), out)
+    blocking = blocking_of(out, args)
+    facts = dict(base, memory_gb=out['postgres_memory_gb'], waited_minutes=waited)
+    if mode == 'check':
+        log(kind=kind, work='restart', action='check', would_restart=not blocking, reasons=blocking, **facts)
+        send('check', dict(facts, would_restart=not blocking, reasons=blocking))
+        return 0
+    if blocking:
+        log(kind=kind, work='restart', action='refused', reasons=blocking, refusals=out['refusals'], holders=out.get('holders'), **facts)
+        send('refused', dict(facts, reasons=blocking))
+        return 0
+    send('started', facts)
+    try:
+        result = restart(services)
+    except SystemExit as e:
+        log(kind=kind, work='restart', action='failed', error=str(e), **facts)
+        send('failed', dict(facts, reasons=['postgres_not_back']))
+        return 1
+    after = memory_after(services, time.time())
     ok = result['edge_bff_ready'] == 200
-    log(kind=kind, action='restarted' if ok else 'failed', memory_after_gb=after, **result, **facts)
-    notify(kind, run_id, 'success' if ok else 'failed',
+    log(kind=kind, work='restart', action='restarted' if ok else 'failed', memory_after_gb=after, **result, **facts)
+    send('success' if ok else 'failed',
            dict(facts, seconds=result['seconds'], edge_ready=result['edge_bff_ready'], memory_after_gb=after,
                 **({} if ok else {'reasons': ['edge_not_ready']})))
     return 0 if ok else 1
 
 
+def evict_now():
+    """Run Now on postgres-memory-cron (the mutation telegram-trigger uses): that run is a manual-railway eviction.
+    Prints one line; 0 when Railway accepted it."""
+    services = services_by_name()
+    si = gql('query($s:String!,$e:String!){serviceInstance(serviceId:$s,environmentId:$e){id}}',
+             {'s': services[SERVICE], 'e': ENV})['serviceInstance']
+    ok = gql('mutation($input:DeploymentInstanceExecutionCreateInput!){deploymentInstanceExecutionCreate(input:$input)}',
+             {'input': {'serviceInstanceId': si['id']}}).get('deploymentInstanceExecutionCreate')
+    print('POSTGRES_EVICT ' + ('REQUESTED: postgres-memory-cron runs the eviction now (its guards apply; Telegram reports '
+                               'it)' if ok else 'NOT_REQUESTED: Railway refused the Run Now'), flush=True)
+    return 0 if ok else 3
+
+
+def memory_line():
+    mem = memory_gb(services_by_name())
+    value = mem['value'] if mem else None
+    print(f"POSTGRES_MEMORY {value if value is None else round(value, 2)} GB (postgres-memory-cron drops the cache at "
+          f":15 and :45 when it is {EVICT_MIN_GB} GB or more and nothing runs)", flush=True)
+    return 0
+
+
 def main():
-    p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    p.add_argument('--apply', action='store_true')
-    p.add_argument('--force', action='store_true', help='skip the memory and the soft guards (never cron or B6)')
+    p = argparse.ArgumentParser(description=__doc__.splitlines()[1])
+    p.add_argument('--apply', action='store_true', help='restart when every guard passes')
+    p.add_argument('--force', action='store_true', help='skip only the memory threshold (never a time or job guard)')
     p.add_argument('--cron', action='store_true', help='one postgres-memory-cron run, settings from its variables')
-    # EXEC-PG-MEMORY (user 2026-11-03): idle is 0.1-0.6 GB, so 0.8 GB means a large job's page cache is left; the limit
-    # went back to 4 GB the same day and the threshold stays (it still separates idle from cache)
+    p.add_argument('--evict-now', action='store_true', help='press Run Now on postgres-memory-cron: an eviction there')
+    p.add_argument('--memory', action='store_true', help="print Postgres's memory on one line")
     p.add_argument('--min-gb', type=float, default=0.8)
     p.add_argument('--margin', type=int, default=45)
     args = p.parse_args()
@@ -521,18 +642,21 @@ def main():
         return run(args)
     except RailwayAuthError as e:
         # ERRORS M433: one line a job's reader sees (run_job.sh prints the last lines), never a traceback
-        print(f'POSTGRES_RESTART NOT_RUN: {e} Postgres was not restarted; run python3 scripts/restart_postgres.py '
-              '(then --apply) where a Railway credential is set.')
+        print(f'POSTGRES_RESTART NOT_RUN: {e} Nothing was done; run it again where a Railway credential is set.')
         return 4
 
 
 def run(args):
     if args.cron:
         return cron_main()
+    if args.evict_now:
+        return evict_now()
+    if args.memory:
+        return memory_line()
+    args.evict, args.self_service = False, SERVICE
     out, services = checks(args)
-    hard = [x for x, code in zip(out['refusals'], out['reasons']) if code in HARD]
-    soft = [x for x in out['refusals'] if x not in hard]
-    out['verdict'] = 'REFUSED' if hard or (soft and not args.force) else ('READY' if not args.apply else 'RESTARTING')
+    reasons = [r for r in out['reasons'] if r in HARD or r in SOFT or (r == 'memory_low' and not args.force)]
+    out['verdict'] = 'REFUSED' if reasons else ('READY' if not args.apply else 'RESTARTING')
     out['railway_credential'] = _auth['name']
     print(json.dumps(out, default=str))
     if args.apply and out['verdict'] == 'RESTARTING':

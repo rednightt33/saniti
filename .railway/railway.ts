@@ -377,15 +377,16 @@ export default defineRailway(() => {
     env: { DATABASE_URL: preserve() },
   });
 
-  // EXEC-PG-RESTART-CRON (user go 2026-11-03: "Go langkah 1–9, tafsiran toggle benar, setuju"): restarts Postgres at
-  // PG_RESTART_TIMES_WIB to free the page cache billed as memory (scripts/restart_postgres.py --cron). Deployed by CLI
-  // upload (apps/postgres-memory-cron/deploy.sh), not GitHub-connected. cronSchedule = cron_for(PG_RESTART_TIMES_WIB);
-  // change both together with scripts/set_postgres_restart_times.py. Manual run: Telegram "Restart Postgres" (Run Now).
+  // EXEC-PG-EVICT (UD206, ERRORS M657, M443; user go 2026-12-12: "Go bangun opsi A, restart terjadwal dimatikan"): every
+  // 30 minutes drops the page cache billed as Postgres memory through public.evict_file_cache(), no restart
+  // (scripts/restart_postgres.py --cron, EVICT_SCHEDULE, the same value in apps/postgres-memory-cron/railway.json); the
+  // scheduled restart of EXEC-PG-RESTART-CRON is gone. Telegram "Restart Postgres" (Run Now) restarts once no job runs.
+  // Deployed by CLI upload (apps/postgres-memory-cron/deploy.sh), not GitHub-connected.
   const postgresMemoryCron = service("postgres-memory-cron", {
     build: { builder: "DOCKERFILE", dockerfilePath: "Dockerfile" },
     replicas: { "sfo": 1 },
-    deploy: { cronSchedule: "45 2,13 * * *", restartPolicyType: "NEVER" },
-    env: { DATABASE_URL: preserve(), PG_RESTART_MODE: preserve(), PG_RESTART_TIMES_WIB: preserve(), RAILWAY_RESTART_TOKEN: preserve(), TELEGRAM_NOTIFY_SECRET: preserve(), TELEGRAM_NOTIFY_URL: preserve() },
+    deploy: { cronSchedule: "15,45 * * * *", restartPolicyType: "NEVER" },
+    env: { DATABASE_URL: preserve(), PG_RESTART_MODE: preserve(), RAILWAY_RESTART_TOKEN: preserve(), TELEGRAM_NOTIFY_SECRET: preserve(), TELEGRAM_NOTIFY_URL: preserve() },
   });
 
   return project("lucid-patience", {

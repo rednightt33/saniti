@@ -5,6 +5,7 @@ job, ON_FAILURE until 2026-11-01, now NEVER); run_job.sh's guard reads the log o
 call is made here."""
 import json
 import os
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -53,9 +54,25 @@ def test_wrapper_prints_the_exit_code_and_keeps_it(tmp_path, dockerfile, body, c
     cmd = next(line for line in (ONBOARDING / dockerfile).read_text().splitlines() if line.startswith('CMD '))
     argv = json.loads(cmd[len('CMD '):])
     (tmp_path / 'job.py').write_text(body + '\n')
-    run = subprocess.run(argv, cwd=tmp_path, capture_output=True, text=True)
+    shutil.copy(ONBOARDING / 'declare_job.py', tmp_path / 'declare_job.py')     # run_job.sh stages it (EXEC-PG-EVICT)
+    env = {k: v for k, v in os.environ.items() if k != 'DATABASE_URL'}
+    run = subprocess.run(argv, cwd=tmp_path, capture_output=True, text=True, env=env)
     assert run.returncode == code
     assert run.stdout.splitlines()[-1] == f'JOB_EXIT {code}'
+    assert run.stdout.splitlines()[0] == 'JOB_NOT_DECLARED no DATABASE_URL'   # the job ran all the same
+
+
+def test_every_job_image_runs_the_job_through_the_declaration():
+    """EXEC-PG-EVICT (ERRORS M443): a run_job.sh job holds db_long_job while it runs, whatever image it uses, and every
+    script that stages an image stages the wrapper too."""
+    for name in ('Dockerfile', 'Dockerfile.l2', 'Dockerfile.node'):
+        cmd = next(line for line in (ONBOARDING / name).read_text().splitlines() if line.startswith('CMD '))
+        assert 'python -u declare_job.py' in cmd and 'job.py;' not in cmd.replace('declare_job.py;', ''), name
+    root = ONBOARDING.parents[1]
+    for script in [ONBOARDING / 'run_job.sh', *root.glob('verification/**/*.sh')]:
+        text = script.read_text()
+        if 'onboarding/Dockerfile' in text or '"$HERE/Dockerfile"' in text:
+            assert 'declare_job.py' in text or 'run_job.sh' in text, script
 
 
 FAKE_RAILWAY = """#!/bin/bash

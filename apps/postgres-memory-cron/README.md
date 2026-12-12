@@ -1,48 +1,57 @@
 # postgres-memory-cron
 
-Restarts Postgres on a schedule and on request, to free the Linux page cache that Railway bills as Postgres memory
-(EXEC-PG-RESTART-CRON, user go 2026-11-03; why: EXEC-PG-MEMORY and ERRORS M319). Code: `scripts/restart_postgres.py
---cron` (the same file agents run by hand). A restart takes Postgres down for about 12 seconds.
+Drops the Linux page cache that Railway bills as Postgres memory, every 30 minutes and without a restart; restarts
+Postgres only when the Telegram button asks, once no job runs (EXEC-PG-EVICT, user go 2026-12-12: "Go bangun opsi A,
+restart terjadwal dimatikan ... Restart manual setelah that JOB besar selesai"; ERRORS M657, M443; it replaced the
+scheduled restart of EXEC-PG-RESTART-CRON, 2026-11-03). Code: `scripts/restart_postgres.py --cron` (the same file agents
+run by hand); the database side is `public.evict_file_cache()` (migration `20261212_050`).
+
+## How the cache is dropped
+
+`public.evict_file_cache()` runs one fixed command as the database server: `posix_fadvise(DONTNEED)` on every file of
+the data directory (GNU `dd iflag=nocache count=0`). The kernel drops the clean cached pages at once; the data, the
+connections and Postgres's own memory are untouched; a later read reads the disk again. Measured on dev test services
+(2026-12-12): 1,907 MB → 224 MB in 1.4 s, Postgres up throughout. `memory.reclaim` and `drop_caches` are read-only on
+Railway. No `sync` is called (it waits for the whole shared host). The function refuses while another statement, an
+autovacuum worker or a declared job (an advisory lock) runs; `EXECUTE` is revoked from `PUBLIC`.
 
 ## When it runs
 
-| Run | Starts from | Restarts when |
+| Run | Starts from | Does |
 |---|---|---|
-| `scheduled` | the cronSchedule, at the times in `PG_RESTART_TIMES_WIB` (09:45 and 20:45 WIB) | auto is ON, memory ≥ `PG_RESTART_MIN_GB` (0.8 GB), every guard passes |
-| `manual-telegram` | Telegram "🔄 Restart Postgres" or `/restart_postgres` (telegram-trigger Run Now; `RESTART_POSTGRES` in `Telegram_Command_Log`) | every guard passes (memory and auto ignored) |
-| `manual-railway` | Run Now in the Railway dashboard, away from a listed time | every guard passes (memory and auto ignored) |
-| `tick` | another tick of the cron's minute × hour product | never (exits) |
+| `scheduled` | the cronSchedule `15,45 * * * *` (`EVICT_SCHEDULE`, also in `railway.json` and `.railway/railway.ts`) | drops the cache when the automatic cleanup is ON, memory ≥ `PG_EVICT_MIN_GB` (0.5 GB) and every guard passes; otherwise nothing (no message), the next tick tries again |
+| `manual-railway` | Railway Run Now, `scripts/restart_postgres.py --evict-now`, `run_job.sh` after a `"large_write": true` job | drops the cache now, memory and the switch ignored, waiting up to `PG_EVICT_WAIT_MINUTES` (30) for running work |
+| `manual-telegram` | Telegram "🔄 Restart Postgres" or `/restart_postgres` (`RESTART_POSTGRES` in `Telegram_Command_Log` within 15 minutes, newer than Postgres's start) | restarts Postgres (about 12 s down) once every guard passes, waiting up to `PG_RESTART_WAIT_MINUTES` (60) for running work |
 
-Guards (every run): no cron of another service within 45 minutes and outside B6 (07:00-08:45, 19:00-20:20 WIB) stop the
-run; a running statement or an active user run (ERRORS M340: `edge_bff.jobs` QUEUED/RUNNING/RECOVERING, orc turn
-RUNNING, within 2 hours) is waited for up to `PG_RESTART_WAIT_MINUTES` (60), checked every 5 minutes.
+Guards (every run, `checks()`): no cron of another service within 45 minutes either side (read live from Railway),
+outside B6 (07:00-08:45, 19:00-20:20 WIB), the database activity readable; and no running work, waited for by a Run Now
+and the button: a client statement, a session idle in a transaction, a session holding an advisory lock (the publisher,
+a loader, a backtest slot, a `run_job.sh` job declared by `scripts/onboarding/declare_job.py`), a Stockbit round RUNNING
+(heartbeat under 10 minutes), a user run (ERRORS M340), and for the cache drop an autovacuum worker.
 
 ## Switch and status
 
-Auto ON/OFF is the newest `PG_AUTO_ON` / `PG_AUTO_OFF` row in `Telegram_Command_Log` (Telegram buttons, default ON).
-`PG_RESTART_AUTO=false` on this service turns it off regardless. The Telegram status ("🧠 Postgres restart") shows the
-switch, the schedule (read from the live cronSchedule), Postgres's start time and the last three reports.
+Automatic cleanup ON/OFF is the newest `PG_AUTO_ON` / `PG_AUTO_OFF` row in `Telegram_Command_Log` (Telegram "🧠 Postgres
+memori: status / auto ON-OFF", default ON). `PG_EVICT_AUTO=false` on this service turns it off regardless.
 
 ## Telegram messages (telegram-monitor source `Postgres_Restart`)
 
-🔔 manual request received · ⏳ restart started · ✅ success (seconds down, memory before → after, EDGE ready) · ❌
-failed (Postgres not back in 10 minutes, or EDGE not ready) · ⚠️ refused with the reason (a manual run always; a
-scheduled run when a guard stops it) · 🧪 check (mode `check`: what it would have done). A scheduled run skipped for low
-memory or auto OFF sends nothing (its log line says why).
+🧹 cache dropped (memory before → after) · ⚠️ refused with the reason (a Run Now or the button) · ❌ failed · 🧪 check
+(mode `check`; a tick speaks only when it would act); for the button also 🔔 request received, ⏳ restart started, ✅
+restart done. A tick that does nothing sends nothing (its log line `PG_RESTART {...}` says why).
 
 ## Variables (names only)
 
-`DATABASE_URL` (`${{Postgres.DATABASE_URL}}`, read in read-only sessions), `RAILWAY_RESTART_TOKEN` (a project token of
-this service only, set by stdin; revoke it in Project Settings → Tokens to stop it), `TELEGRAM_NOTIFY_URL` and
-`TELEGRAM_NOTIFY_SECRET` (telegram-monitor), `PG_RESTART_TIMES_WIB`, `PG_RESTART_MODE` (`check` or `apply`), optional
-`PG_RESTART_AUTO`, `PG_RESTART_WAIT_MINUTES`, `PG_RESTART_MIN_GB`. telegram-trigger holds
+`DATABASE_URL` (`${{Postgres.DATABASE_URL}}`, read-only sessions; it calls the function), `RAILWAY_RESTART_TOKEN` (a
+project token of this service only; revoke it in Project Settings → Tokens to stop it), `TELEGRAM_NOTIFY_URL` and
+`TELEGRAM_NOTIFY_SECRET` (telegram-monitor), `PG_RESTART_MODE` (`check` or `apply`), optional `PG_EVICT_AUTO`,
+`PG_EVICT_MIN_GB`, `PG_EVICT_WAIT_MINUTES`, `PG_RESTART_WAIT_MINUTES`. telegram-trigger holds
 `RAILWAY_PG_RESTART_SERVICE_INSTANCE_ID` (the Run Now target) and `RAILWAY_PG_RESTART_SERVICE_ID` (to read the schedule).
 
 ## Changing it
 
-- Times: `python3 scripts/set_postgres_restart_times.py --wib 09:45,20:45` (check), then `--apply` with the user's
-  approval. It refuses a time near another cron or in B6, and keeps the variable and the cronSchedule together.
 - Code: `apps/postgres-memory-cron/deploy.sh` (CLI upload; a push to `main` deploys nothing here). A cron service does
   not run on deploy, and a variable reaches it only through a new upload, not a redeploy (ERRORS M229).
+- Schedule: `EVICT_SCHEDULE` in `scripts/restart_postgres.py`, `railway.json` and `.railway/railway.ts` together
+  (`scripts/tests/test_restart_postgres.py` fails when they differ), then an upload.
 - Mode: `railway variable set PG_RESTART_MODE=apply -s postgres-memory-cron --skip-deploys`, then `deploy.sh`.
-- Log: every run prints `PG_RESTART {...}` lines (kind, action, reasons, memory).
