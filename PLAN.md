@@ -1682,7 +1682,8 @@ saat user mengirimnya; eksekusi dimulai sesudah user memberi go untuk semuanya.
 11. **Shell · tab workspace Terminal (ticker, harga, perubahan):** sekarang persentase (misalnya "▲ 10.18%") berada di baris
     kedua di samping harga. Kata user 2026-12-12: "Boleh nggak 10,18%-nya ada di tengah-tengah kolom yang sama?" Tafsiran:
     persentase berdiri di kolomnya sendiri di kanan, di tengah tinggi tab (sejajar tengah antara baris ticker dan baris
-    harga), bukan di baris kedua. Dikonfirmasi lewat mockup sebelum eksekusi. Kodenya `apps/edge-bff/shared/workspace-tabs.ts`
+    harga), bukan di baris kedua (user 2026-12-12: "Option A"; mockup `EDGE_mockup_workspace_tabs.html` dikirim, menunggu
+    konfirmasi). Kodenya `apps/edge-bff/shared/workspace-tabs.ts`
     (dibangun ke `static/edge-workspace.js`).
 12. **Shell · tab workspace yang sedang dibuka mirip Google Chrome:** kata user 2026-12-12: "Boleh nggak kamu buat kayak
     dikasih semacam sedikit padding di bagian tab yang saat ini sedang dipilih agar menyerupai how Google Chrome works."
