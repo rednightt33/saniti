@@ -20,7 +20,7 @@ export interface ExpandWindowOptions {
   onResize?: (w: number, h: number) => void;
   /** after the window closed (by ×, Esc, the dimmed page or `close()`) */
   onClose?: () => void;
-  /** Esc in an element matching this selector stays with it (a popover or a select inside the window) */
+  /** Esc in an element matching this selector stays with it (a popover or a search with a query inside the window) */
   keepEsc?: string;
   /** the close button's name (English UI) */
   closeLabel?: string;
@@ -72,7 +72,7 @@ export function openExpandWindow(o: ExpandWindowOptions): ExpandWindow {
   const key = (e: KeyboardEvent) => {
     if (e.key === 'Escape') {
       const t = e.target as Element;
-      if (t.tagName === 'SELECT' || (o.keepEsc && t.closest?.(o.keepEsc))) return;
+      if (o.keepEsc && t.closest?.(o.keepEsc)) return;             // an open native select keeps its Esc (it never reaches the page)
       e.preventDefault(); e.stopPropagation(); close();
     } else if (e.key === 'Tab') {                                   // the focus stays inside the window
       const f = [...el.querySelectorAll<HTMLElement>('button:not([disabled]),select,input,textarea,a[href],[tabindex="0"]')].filter(x => x.offsetParent !== null);
