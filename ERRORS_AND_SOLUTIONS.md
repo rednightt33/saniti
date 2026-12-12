@@ -8930,7 +8930,7 @@ in its staleness check.
   test runs before a push whenever a file SCREENER_ONBOARDING.md cites changed (`apps/screener-worker`, `node
   --experimental-strip-types --import ../backtest-worker/loader/register.mjs --test tests/onboarding_pointers.test.ts`).
 
-### M657 — Postgres memory sits at its 2 GB limit for hours after the daily 17:00 WIB price chain, and the scheduled restart misses it (2026-12-12; asked by the user; measured; open, register UD206)
+### M657 — Postgres memory sits at its 2 GB limit for hours after the daily 17:00 WIB price chain, and the scheduled restart misses it (2026-12-12; asked by the user; measured; methods tested in dev; open, register UD206)
 
 - **Symptom:** the user 2026-12-12: "postgres stuck di 2GB.. apa penyebabnya?". Railway (railql, dev): Postgres memory
   0.26 GB at 10:00 UTC, 0.95 GB at 10:02, 2.0 GB from 10:04 and 1.95-2.0 GB still at 10:33 UTC; the container limit
@@ -8964,8 +8964,38 @@ in its staleness check.
 - **Cost (estimate):** about 1.7 GB above rest for about 3.5 hours in the evening and 2 hours at night: about 10 GB-hours
   a day, 0.4 GB-month a month, about $4 a month at $10 per GB-month.
 - **Not a fault for the pages:** no refusal or slow answer was traced to it; a full cache speeds the next reads.
-- **Status:** OPEN, the choice of the user (register UD206). Nothing changed. Moving the restart's clock times would
-  not help (no allowed time inside the plateaus); only a shorter guard margin would.
+- **Explored 2026-12-12 (UD206 stages 1 and 2, the user's go "Ok go buat dua Postgres uji dan jalankan tahap 1 dan
+  2"):** two test Postgres services in dev on made-up data (3.1 GB, 9.5 M rows), 2 GB limit like the market Postgres;
+  `pgtest-plain` on the market Postgres's own image, `pgtest-flanger` on the Flanger image (RAILWAY_CHANGELOG 2026-12-12).
+  Each figure below is the container's cgroup `memory.current` printed by the test script, and Railway's
+  `railway.memory.usage` agreed at one-minute steps.
+  1. The container (verified): the script runs as root, cgroup v2 with its own namespace (`memory.max` 1,999,998,976),
+     `/sys/fs/cgroup` and `/proc/sys` mounted read-only, no CAP_SYS_ADMIN (CapEff `800405fb`), `/proc/meminfo` shows the
+     shared host (380 GB, 98 GB cached): the server is shared, not a VM of our own.
+  2. Method 1, `posix_fadvise(DONTNEED)` on every file of the data directory (`dd iflag=nocache count=0`, 1,288 files):
+     WORKS. 1,888 → 74 MB (Railway) in 1.2 s at 11:08 UTC; Postgres online, the same start time before and after.
+  3. Method 2, `memory.reclaim`: REFUSED, `Read-only file system` (11:15 UTC); memory stayed 1.88 GB.
+  4. Method 4, `drop_caches`: REFUSED, `Read-only file system` (11:22 UTC); it would act on the whole shared host anyway.
+  5. Method 3, Flanger (it uses method 1 itself, `backend="fadvise"`): after the first full read it waited while the disk
+     and memory were busy, then evicted 1.84 GB: 1,906 → 206 MB from 11:04 to 11:08 UTC, 3.8 % of it read again; CPU
+     about 0.006 of a core. After the same table was read again (11:33 and 11:45 UTC) it counted it as re-read (88-97 %)
+     and held it: 1.72-1.73 GB for over 10 minutes, then falling about 8 MB a minute (1.62 GB at 12:02 UTC).
+  6. Method 1 through SQL, the route that changes nothing on the Postgres service: a function `evict_file_cache()` owned
+     by the superuser, `SECURITY DEFINER`, running one fixed command over `current_setting('data_directory')` with
+     `COPY ... TO PROGRAM`, executable only by a non-superuser role: 1,907 → 224 MB in 1.4 s (11:58 UTC), Postgres online;
+     the role itself was refused `COPY ... TO PROGRAM` and `pg_read_file`.
+  7. Side findings: (a) a global `sync` before the eviction took 82 s and 28 s although our files were clean: it waits for
+     the whole shared host, so an eviction must not call it (fadvise skips dirty pages; they are clean minutes after a
+     job); (b) 60 s after the SQL eviction of 11:58 the memory was back at 1.89 GB with 164 MB dirty while no statement
+     ran: suspected autovacuum of the freshly loaded table (by elimination; the check, `pg_stat_activity` during the
+     refill, was not run), so an eviction must wait until no client statement and no autovacuum worker is active;
+     (c) a full read of the 3.1 GB table took 49 s right after an eviction against 31-40 s otherwise, and the first row
+     0.03 s; (d) the cache did not fall by itself during any 3-minute hold; (e) a hand-made start command on a Railway
+     Postgres loses Railway's support for it, and the test's own wrapper twice stopped Postgres before its shutdown
+     finished (recovery at start): another reason not to change the market Postgres's start command or image.
+- **Status:** OPEN, the choice of the user (register UD206). The market Postgres is unchanged. Moving the restart's clock
+  times would not help (no allowed time inside the plateaus); the test showed that method 1 works on Railway and that
+  methods 2 and 4 cannot.
 - **Lesson:** a memory figure at a container's limit with no running statement is cache, not a leak; read the limit,
   the statements and the start time before acting. A cleanup tied to clock times must be checked against when the work
   it follows actually ends.
@@ -10238,7 +10268,9 @@ in its staleness check.
   dialog or the Terminal page. The deploy is not affected (the beta deploys without waiting for CI). Asked the user
   2026-12-12: re-run the job to confirm, and whether to take the investigation (the check named above) now.
   The user 2026-12-12: "Ok jalankan ulang job CI-nya, M611 nanti saja": the job re-run the same day (job 150591999615,
-  rerun requested 201); the investigation deferred, trigger: the user's go or the next red after it.
+  rerun requested 201); the investigation deferred, trigger: the user's go or the next red after it. The re-run
+  (attempt 2) passed: run 48961647757 completed `success` at 11:24 UTC, every job green, so `6c01b79f` is green and the
+  failure is the flaky test again, not the commit.
 - **Lesson:** a browser test waits on a state the page announces, not on a fixed 10 s.
 ### M606 — Screener and Backtest: a flow indicator's outputs named by their keys ("Fa greater than", "Vol z"), not as the Terminal names them ("FA", "Volume z-score") (2026-12-06; fixed in `1f2b4241`, on the live site since 2026-12-06 (`37ef9a05`), on the beta since 2026-12-06 (`1ccc5176`); tested by its author only)
 

@@ -1,5 +1,30 @@
 # Railway changelog
 
+## 2026-12-12 — UD206 cache-eviction test: two test Postgres services in dev (made-up data), measured and removed; the market Postgres untouched (ERRORS M657)
+
+- **The user's words (2026-12-12):** "Ok go buat dua Postgres uji dan jalankan tahap 1 dan 2", then "Jika kamu menemukan
+  satu metode yang memang proven works dan easy, less risk, maka we'll go with that method instead."
+- **Created (dev, 10:55-10:57 UTC):** `pgtest-plain` (template `postgres`, image `ghcr.io/railwayapp-templates/postgres-ssl:18`,
+  the market Postgres's image; service `4036a99c`, volume `e551da33` `postgres-volume-9oN5`) and `pgtest-flanger` (community
+  template `postgres-flanger`, image `ghcr.io/housek/flanger-postgres:stable-18`; service `21c00912`, volume `c20fdd66`
+  `postgres-volume-FHMc`, its TCP proxy removed before the commit, so no public endpoint). Both 2 GB and 2 vCPU, like the
+  market Postgres's 2 GB. The staged patch held only these two services and volumes (read before `accept-deploy`).
+- **How it ran:** this session reaches no database port and no SSH (ERRORS R16), so `pgtest-plain` ran a start script
+  (variable `PGTEST_B64`, start command `bash -c ... exec tini -g -- bash /tmp/pgtest.sh`) that starts Postgres through the
+  image's own `wrapper.sh`, loads 9.5 M made-up rows (3.1 GB), fills the cache and applies each method, printing `PGTEST`
+  lines; it also loaded the same data into `pgtest-flanger` over the private network (`FLANGER_URL` a reference to its
+  `DATABASE_URL`, never printed). A `redeploy` reused the old settings (no script): a staged variable `PGTEST_RUN` plus
+  `accept-deploy` started the new start command; the same for stages 1b and 1c.
+- **Results:** ERRORS M657 "Explored 2026-12-12". In short: method 1 (posix_fadvise) works, as root and through a fixed
+  SQL function called by a non-superuser role (1,907 → 224 MB in 1.4 s, Postgres online); `memory.reclaim` and
+  `drop_caches` are refused (read-only `/sys/fs/cgroup` and `/proc/sys`); Flanger works after a one-off read and holds the
+  cache when the same data is read again.
+- **Removed (12:03-12:08 UTC):** both services (all environments) and both volumes; the dev staged patch is empty, the
+  service list holds neither. Pre-existing `Postgres-E8GM`, `DB2` and the unmounted `postgres-volume-thQL` were not
+  touched. `.railway/railway.ts` unchanged: the net live state is as before (no `config pull --force`, which rewrites the
+  whole file, M341).
+- **Cost:** two 2 GB services for about 70 minutes and 2 × 3.1 GB of volume for the same time.
+
 ## 2026-12-12 — The beta on `6c01b79f` and the broker-pnl-worker uploaded with `sleepApplication`: the worker sleeps when idle and wakes when the Broker P&L or the Leaderboard opens (ERRORS M656, register UD203); the live site unchanged
 
 - **The user's words (2026-12-12):** "Ok go push main dan upload worker, kunci biarkan" (the deploy confirmation; the
