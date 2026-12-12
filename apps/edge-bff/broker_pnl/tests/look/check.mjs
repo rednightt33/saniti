@@ -15,6 +15,8 @@
    UD142 (2026-12-06): the inventory's ten layers, its legend's place and the Corr. column (IV), a filter strip in every
    window, the cost window's broker search and group pills, the depth window's ticker mark (WF), a window's working set
    of brokers (WS); the floating pickers centred at every open (PP, TQ2).
+   EXEC-UI-CONSISTENCY (the user 2026-12-12): the shared sort (multiple, ranked marks, Clear sort), the shared expand window,
+   the shared legend above the inventory chart, the search boxes' focus (UC).
 
    Usage: npm run build:fixture && node tests/look/check.mjs   (CHECK_ONLY=<regex> runs the matching steps; SHOTS=<dir>
    saves screenshots). Uses the preinstalled Playwright (PLAYWRIGHT_MODULE_DIR, else /opt/node-tools/node_modules) and
@@ -1684,6 +1686,58 @@ await step('CK10 C1207-G04: a stock whose broker basis is open in the period is 
   await page.evaluate(() => { location.hash = '#/stock/DDDD' }); await settle(1500);
   must(/Broker basis open in this period: bonus share ex/.test(await text('.fw .fw-tbn.bsn')), 'the stock window does not say it');
   await shot('ck10-window');
+});
+
+/* ---------- UC: EXEC-UI-CONSISTENCY (the user's decisions of 2026-12-12) ---------- */
+const lefts = sel => page.$$eval(sel, t => t.map(x => Math.round(x.getBoundingClientRect().left)).join(','));
+await step('UC1 1A sort (T9, multiple): ranked marks, aria-sort, the columns never move, "Sorted by … · Clear sort", the third click takes a key out', async () => {
+  await open();
+  must(await text('#mt th[data-k="unr"] .sar') === '▲' && !(await page.locator('#stk .snote').count()), 'the default order shows no mark, or a note');
+  const l0 = await lefts('#mt thead th');
+  await page.click('#mt th[data-k="chg"]'); await settle(150); await page.click('#mt th[data-k="netL"]'); await settle(150); await page.click('#mt th[data-k="t"]'); await settle(200);
+  must(await text('#mt th[data-k="chg"] .sar') === '▼1' && await text('#mt th[data-k="netL"] .sar') === '▼2' && await text('#mt th[data-k="t"] .sar') === '▲3', 'the marks are not ranked');
+  must(await page.getAttribute('#mt th[data-k="t"]', 'aria-sort') === 'ascending' && await page.getAttribute('#mt th[data-k="unr"]', 'aria-sort') === 'none' && !(await text('#mt th[data-k="unr"] .sar')), 'aria-sort, or an unsorted header shows a mark');
+  must(await lefts('#mt thead th') === l0, 'a sort moved the columns');
+  must(/^Sorted by .+ ↓, then .+ ↓, then Ticker · name ↑ · Clear sort$/.test(await text('#stk .snote')), 'the note: ' + await text('#stk .snote'));
+  await page.click('#mt th[data-k="netL"]'); await settle(150); await page.click('#mt th[data-k="netL"]'); await settle(150);
+  must(!(await text('#mt th[data-k="netL"] .sar')) && await text('#mt th[data-k="t"] .sar') === '▲2', 'the third click did not take the key out');
+  await shot('uc1-sort');
+  await page.click('#stk [data-sclr]'); await settle(200);
+  must(await text('#mt th[data-k="unr"] .sar') === '▲' && !(await page.locator('#stk .snote').count()), 'Clear sort did not give the default order back');
+  // the cards' lists and a window table follow the same rule
+  await page.click('#trap .lh [data-s="inv"]'); await settle(250); await page.click('#trap .lh [data-s="key"]'); await settle(250);
+  must(await text('#trap .lh [data-s="inv"] .sar') === '▼1' && await text('#trap .lh [data-s="key"] .sar') === '▲2' && /Clear sort/.test(await text('#trap .ft')), 'the cost card\'s list');
+  await page.click('#trap .fwx'); await settle(700);
+  await page.click('.fw table[data-tb="trap"] th[data-k="inv"]'); await settle(300); await page.click('.fw table[data-tb="trap"] th[data-k="avg"]'); await settle(300);
+  must(await text('.fw table[data-tb="trap"] th[data-k="avg"] .sar') === '▼2' && /Clear sort/.test(await text('.fw .fw-dh .snote')), 'the window table');
+});
+await step('UC2 4 windows: the shared frame (dimmed page, moved by its title, resized from its corner with its body laid out again, × and a click outside close)', async () => {
+  await open();
+  await page.click('#trap .fwx'); await settle(700);
+  must(await page.locator('.xw.fw').count() === 1 && await page.locator('.xw-bd').count() === 1 && !(await page.locator('.fw-bd').count()), 'not the shared window');
+  const h = await box('.xw-h'); await page.mouse.move(h.x + 400, h.y + 20); await page.mouse.down(); await page.mouse.move(h.x + 350, h.y + 70, { steps: 4 }); await page.mouse.up(); await settle(150);
+  const b = await box('.xw'); must(Math.abs(b.y - h.y - 50) <= 2, 'the title band did not move the window');
+  const c0 = (await box('.fw .lw-c')).width;
+  await page.mouse.move(b.x + b.width - 3, b.y + b.height - 3); await page.mouse.down(); await page.mouse.move(b.x + b.width - 220, b.y + b.height - 120, { steps: 6 }); await page.mouse.up(); await settle(600);
+  must((await box('.fw .lw-c')).width < c0 - 100, 'the chart was not laid out again after a resize (L3)');
+  await page.mouse.click(4, 4); await settle(300); must(!(await page.locator('.xw').count()), 'a click outside did not close');
+  await page.click('#invc .fwx'); await settle(700); await page.click('.xw .xw-x'); await settle(300);
+  must(!(await page.locator('.xw').count()) && await page.evaluate(() => document.activeElement?.dataset.fw === 'inv'), '× did not close or give the focus back');
+});
+await step('UC3 10 legends and S fields: the inventory legend above its chart toggles a layer (the chart alone drawn again); a focused search box shows the soft shadow, no line, no ring', async () => {
+  await open();
+  await tagNodes(['#invc .il']);
+  const lg = await box('#invc .xlg'), cv = await box('#invc .icv'); must(lg.y + lg.height <= cv.y + 1, 'the legend is not above the chart');
+  const n0 = await page.locator('#invc .icv path[data-lk]').count();
+  await page.locator('#invc .xlg-i').first().click(); await settle(300);
+  must(await page.locator('#invc .xlg-i').first().getAttribute('aria-pressed') === 'false' && await page.locator('#invc .icv path[data-lk]').count() === n0 - 1, 'the toggle did not hide the layer');
+  await mustKeep(['#invc .il'], 'a legend toggle');
+  for (const [open_, field] of [[null, '#stk .tkq'], ['#depth .fwx', '.fw .fw-q']]) {
+    if (open_) { await page.click(open_); await settle(800) }
+    await page.focus(`${field} input`); await settle(100);
+    const f = await page.evaluate(s => { const w = getComputedStyle(document.querySelector(s)), i = getComputedStyle(document.querySelector(`${s} input`)); return { wb: w.borderTopColor, ws: w.boxShadow, wo: w.outlineStyle, ib: i.borderTopWidth, is: i.boxShadow, io: i.outlineStyle } }, field);
+    must(/rgba\(0, 0, 0, 0\)|transparent/.test(f.wb) && f.ws !== 'none' && !/ 0px 0px 0px [1-9]/.test(f.ws) && f.wo === 'none' && f.ib === '0px' && f.is === 'none' && f.io === 'none', `${field}: ${JSON.stringify(f)}`);
+  }
 });
 
 await ctx?.close(); await browser.close(); local.srv.close();
