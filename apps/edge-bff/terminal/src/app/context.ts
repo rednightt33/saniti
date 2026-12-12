@@ -8,6 +8,7 @@ import type { Bar, Combo, CompareSpec, Instrument, MarketData, Point, VolumePoin
 import { fromChart } from '../data/chartTime';
 import { numberFormat } from '../data/intlCache';
 import { onEveryDispose } from './life';
+import type { Nav, Range } from './smoothNav';
 
 export const $ = (id: string): any => document.getElementById(id);
 
@@ -195,6 +196,9 @@ export interface Ctx {
   /* EXEC-TERMINAL-WM: each candle's last session date (= dates for daily candles); the first view of the timeframe */
   endDates: string[];
   resetRange: () => void;
+  /* the main chart's smooth navigation and its first view (app/smoothNav.ts, the user 2026-12-12) */
+  nav?: Nav;
+  navHome?: () => Range;
   /* EXEC-TERMINAL-ASSETS, live: the ticker search used to add an asset (search.ts), the drawings of an asset's Flow
      Timeline (drawings.ts), the charts and heights the asset Flow Timelines add below the chart's own (assets.ts) */
   openTickerSearch?: (from: HTMLElement | null, use: { pick?: (r: Instrument) => void; tag?: (ticker: string) => string; label?: string }) => void;

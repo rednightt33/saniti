@@ -141,6 +141,30 @@ the release the range stays marked through every pane, what the chart's side sho
 and the reset control (C5) or "Back to …" clears it together with the zoom. Chosen so far: the Terminal's main chart, A;
 the Institutional vs Retail window, B (the user 2026-12-11: "bukan alt b, tapi klik kiri tahan").
 
+**C15. Smooth navigation (the Terminal's lightweight-charts charts first).** The user, 2026-12-12, with the guide "Chart
+Statik dengan Zoom Scroll dan Geser Time Series yang Halus": "kita akan aplikasikan ini pertama-tama di terminal terlebih
+dahulu. Yang di-copy dari sini adalah interaksinya saja. Smoothness". The library draws; `terminal/src/app/smoothNav.ts`
+takes the mouse from it and moves the view frame by frame (the view chases its target with exp(-dt/tau), the same at 60 Hz
+and 144 Hz; the loop runs only while something moves):
+- a held left button drags the dates without lag and, released while moving, glides on (FRICTION 4.5 per second); released
+  after a stop, it stays;
+- the wheel zooms at the pointer in a glide (ZOOM_TAU 70 ms, 18 % a notch; the bar under the pointer stays put, 8 bars at
+  the narrowest, a few bars of the data always on screen); Shift + wheel and a sideways scroll move the dates (C2);
+  Ctrl + wheel (a trackpad pinch) zooms at a capped speed;
+- Ctrl (Cmd) + drag draws a blue box (C14's colours); the dates and the prices inside it fill the view, the prices
+  gliding there;
+- a drag or a wheel on a price axis zooms it by hand (C4); a drag in a pane then moves that pane's axes set by hand up and
+  down; a double-click on the axis gives it back to the auto-fit, gliding from where it stands (C5);
+- a drag on the date axis zooms the dates with the right end fixed; a double-click there goes back to the first view;
+- an auto-fitted price axis glides while the view moves (each series' range: 50 ms while it widens, 160 ms while it
+  narrows) instead of snapping;
+- unchanged: a double-click in the plot maximises the chart or a pane (the guide's "double-click resets" stays with the
+  date axis, Alt+R and the right-click menu, which glide back); a drawing pressed or a drawing tool armed takes the press
+  (ERRORS M422); Alt+B picks without moving the chart (C14 A); touch stays with the library.
+The Flow Timeline and the asset Flow Timelines take the same module and follow the chart as before. Checked by
+`verification/terminal_api/terminal_look/smooth_nav.mjs` (N1-N12) and `fling_check.mjs` (the crosshair stays at the
+pointer during a glide); the arithmetic by `terminal/tests/data/smooth_nav.test.ts`.
+
 **C13. Size.** A chart draws at its box's size and draws again when the box changes (a window resized, a panel
 opened); a chart drawn before its box took its size is drawn again (`UI_TABLES_LAYOUT.md` L3).
 
@@ -186,7 +210,7 @@ chips). "—" = the chart has no such interaction.
 
 | Page · chart | Zoom, pan, stretch, reset (C2-C5) | Hover chips (C1) | Selection marked and linked (C6) | Panes (C7) |
 |---|---|---|---|---|
-| Terminal · main price chart, Flow Timeline, asset Flow Timelines | LW; no reset control (the timeframe pressed again) | LW labels | — | separate charts with a synced crosshair; the Flow header breaks the line |
+| Terminal · main price chart, Flow Timeline, asset Flow Timelines | LW drawn, the mouse by `terminal/src/app/smoothNav.ts` (C15); no reset control (the timeframe pressed again, Alt+R, a double-click on the date axis) | LW labels | — | separate charts with a synced crosshair; the Flow header breaks the line |
 | Terminal · Institutional vs Retail panel | module, `home` (follows the main chart), ↻ | yes, tooltip; follows the crosshair (C8) | — | — |
 | Terminal · Institutional vs Retail window | module, `home` (the period), per pane; C14 B: a drag picks a range, Shift + drag, a sideways scroll and the scrollbar move; Reset in the readout line | yes, no tooltip (the pane titles and the readout line read the day); X chip on the bottom pane | clicked day: band + dotted line through the three panes; picked range: blue band; the tables follow both; a broker row does not mark the chart | yes, three |
 | Terminal · Broker inventory panel | module, `home`, ↻ | yes; follows the crosshair (C8) | — | — |

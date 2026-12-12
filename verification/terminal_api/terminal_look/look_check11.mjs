@@ -169,9 +169,12 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
     /* CHK1210-A5-5 (PAGE_PERFORMANCE section 3): a view change (zoom on the chart) redraws the section's figures within the
        view-change budget (100 ms) and keeps its controls as the same elements; a choice still redraws them */
     await p.evaluate(() => { window.__irBtn = document.querySelector('#irBody .ir-ctls button[data-k="w"]'); window.__irOut = document.querySelector('#irBody .ir-out').innerHTML });
-    { // a point of the chart that no open window covers (the Foreign × Domestic window is open here)
-      const pt = await p.evaluate(() => { const c = document.querySelector('#chart').getBoundingClientRect();
+    { // a point of the chart's plot that no open window covers (the Foreign × Domestic window is open here); not on a price
+      // axis, where the wheel zooms the prices (app/smoothNav.ts, CHART_INTERACTIONS.md C15)
+      const pt = await p.evaluate(() => { const c = document.querySelector('#chart').getBoundingClientRect(), n = document.querySelector('#chart').__smoothNav;
+        const lw = n ? n.chart.priceScale('left').width() : 120, rw = n ? n.chart.priceScale('right').width() : 80;
         for (let fy = .2; fy < .8; fy += .1) for (let fx = .1; fx < .9; fx += .1) { const x = c.left + c.width * fx, y = c.top + c.height * fy;
+          if (x < c.left + lw + 4 || x > c.right - rw - 4) continue;
           if (document.elementFromPoint(x, y)?.closest('#chart')) return { x, y } } return null });
       if (pt) { await p.mouse.move(pt.x, pt.y); for (let k = 0; k < 3; k++) { await p.mouse.wheel(0, -300); await p.waitForTimeout(80) } }   // zoomed in: fewer candles
       await p.mouse.move(1, 1); await p.waitForTimeout(1200) }

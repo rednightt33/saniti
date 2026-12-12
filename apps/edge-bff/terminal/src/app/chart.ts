@@ -5,6 +5,7 @@ import type { Point } from '../data/types';
 import { barDecimals, priceText } from '../data/priceFormat';
 import { parkHiddenSeries } from '../data/chartTime';
 import { dateFormat } from '../data/intlCache';
+import { attachSmoothNav, drawToolArmed } from './smoothNav';
 
 export function initChart(ctx: Ctx) {
   const { L, container, SYMBOL, ohlc, lineData, volume, dates, active } = ctx;
@@ -268,7 +269,8 @@ export function initChart(ctx: Ctx) {
     activate(event.currentTarget, button);
     const map: Record<string, number> = { '5M':170, '15M':252, '1H':430, '4H':560, D:252, W:756, M:1280 };
     const bars = map[button.dataset.timeframe] || 252;
-    chart.timeScale().setVisibleLogicalRange({ from:Math.max(0, dates.length - bars), to:dates.length + 3 });
+    const r = { from:Math.max(0, dates.length - bars), to:dates.length + 3 };
+    if (ctx.nav) ctx.nav.goTo(r); else chart.timeScale().setVisibleLogicalRange(r);
   });
 
 
@@ -278,20 +280,14 @@ export function initChart(ctx: Ctx) {
   const firstBars = ({ D:252, W:104, M:120, '5M':170, '15M':252, '1H':430, '4H':560 } as Record<string, number>)[(ctx.M.tf || 'D').toUpperCase()] || 252;
   if (ctx.M.intraday) chart.applyOptions({ timeScale:{ timeVisible:true, secondsVisible:false } });
   if (ctx.M.intraday) intradayMarks(ctx, chart, [candle, mainLine], dates, container);
-  chart.timeScale().setVisibleLogicalRange({ from:Math.max(0, dates.length - firstBars), to:dates.length + 3 });
-  ctx.resetRange = () => chart.timeScale().setVisibleLogicalRange({ from:Math.max(0, dates.length - firstBars), to:dates.length + 3 });
-
-  /* EXEC-TERMINAL-SHIFTWHEEL (user 2026-10-29: "kalau saya hold shift and then I scroll the mouse maka fungsinya akan menjadi
-     horizontal scroll. Di main chart"), live: Shift + wheel over the chart or a Flow Timeline moves the time range sideways
-     (8% of the visible bars per notch, down = later) instead of zooming; the Flow charts follow the chart */
-  if (ctx.M.mode === 'live') document.querySelector('.main-col')?.addEventListener('wheel', (e: any) => {
-    if (!e.shiftKey || e.ctrlKey || e.metaKey || !e.target.closest('.chart-wrap, .bottom')) return;
-    const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY; if (!d) return;
-    e.preventDefault(); e.stopPropagation();
-    const ts = chart.timeScale(), r = ts.getVisibleLogicalRange(); if (!r) return;
-    const step = Math.sign(d) * Math.max(1, (r.to - r.from) * .08);
-    ts.setVisibleLogicalRange({ from:r.from + step, to:r.to + step });
-  }, { capture:true, passive:false });
+  const home = () => ({ from:Math.max(0, dates.length - firstBars), to:dates.length + 3 });
+  chart.timeScale().setVisibleLogicalRange(home());
+  /* the user 2026-12-12 (smooth navigation guide, app/smoothNav.ts): the mouse moves the view frame by frame: a drag glides
+     on after a throw, the wheel zooms at the pointer, Shift + wheel (EXEC-TERMINAL-SHIFTWHEEL) and a sideways scroll move
+     the dates, Ctrl + drag zooms to a box, the price axes glide; the Flow charts follow the chart as before */
+  ctx.navHome = home;
+  ctx.nav = attachSmoothNav(chart, container, { bars:() => dates.length, home, blocked:drawToolArmed });
+  ctx.resetRange = () => ctx.nav ? ctx.nav.goTo(home()) : chart.timeScale().setVisibleLogicalRange(home());
 }
 
 /* EXEC-UI-AUDIT-FIX F8 (user 2026-11-01; plan EXEC-INTRADAY-FEATURES C3, "garis tipis di awal setiap sesi" and "Catatan di

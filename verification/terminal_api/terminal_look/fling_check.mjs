@@ -50,17 +50,22 @@ for (const [name, sel, other] of [['price', '#chart', '#flowChart']]) {
   const y = box.y + box.height * 0.45, x0 = box.x + box.width * 0.35, xm = Math.round(x0 + 360);
   await p.mouse.move(x0 - 40, y); await p.mouse.move(x0, y);
   for (let k = 0; k < 6; k++) { await p.mouse.wheel(0, -300); await p.waitForTimeout(60) }   // room to glide into
-  await p.waitForTimeout(400);
+  await p.waitForTimeout(600);
+  /* the line snaps to the nearest candle's middle, so it may stand up to half a candle from the pointer: the tolerance is
+     half the bar spacing after the zoom (the smooth navigation's wheel step, app/smoothNav.ts, zooms further than the
+     library's did), and never under TOL */
+  const half = await p.evaluate(sel => { try { return document.querySelector(sel).__smoothNav.chart.timeScale().options().barSpacing / 2 } catch { return 0 } }, sel);
+  const tol = Math.max(TOL, Math.ceil(half) + 1);
   await p.mouse.down();
   for (let k = 1; k <= 4; k++) { await p.mouse.move(x0 + k * 90, y); await p.waitForTimeout(8) }
   const atRelease = await tip(p);
   await p.mouse.up();
   const samples = [];
   for (let s = 0; s < 8; s++) { await p.waitForTimeout(120); samples.push({ ms:(s + 1) * 120, lead:await lineX(p, sel), follow:await lineX(p, other), tip:await tip(p) }) }
-  report[name] = { pointer:xm, atRelease, samples };
+  report[name] = { pointer:xm, tol, atRelease, samples };
   if (samples.at(-1).tip === atRelease) bad.push(`${name}: the chart did not glide after the throw (${atRelease})`);
-  samples.slice(1).forEach(s => { if (s.lead === null || Math.abs(s.lead - xm) > TOL) bad.push(`${name} at ${s.ms} ms: the crosshair at ${s.lead}, the pointer at ${xm}`) });
-  const last = samples.at(-1); if (last.follow === null || Math.abs(last.follow - xm) > TOL) bad.push(`${name}: the other chart's crosshair at ${last.follow} once the glide settles, the pointer at ${xm}`);
+  samples.slice(1).forEach(s => { if (s.lead === null || Math.abs(s.lead - xm) > tol) bad.push(`${name} at ${s.ms} ms: the crosshair at ${s.lead}, the pointer at ${xm}`) });
+  const last = samples.at(-1); if (last.follow === null || Math.abs(last.follow - xm) > tol) bad.push(`${name}: the other chart's crosshair at ${last.follow} once the glide settles, the pointer at ${xm}`);
   await p.close();
 }
 await b.close(); close();
