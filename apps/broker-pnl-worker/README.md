@@ -41,6 +41,7 @@ serve page ini specifically"; "C, setuju P7 dulu, periode lama boleh tunggu lebi
 | `src/leaderboard.ts`, `src/lb-thread.ts` | EXEC-LEADERBOARD: the Leaderboard's snapshot (leaderboard-day and the newest 300 broker days, Regular rows with buy and sell values), `POST /v1/leaderboard/group` and `/v1/leaderboard/custom` (verification/leaderboard/CONTRACT.md 5; CONTRACT.md 5.1) |
 | `src/answers.ts`, `src/round.ts` | the requests' checks, the answers' columns and refusals (terminal-api's), Python's and PostgreSQL's rounding |
 | `src/api.ts`, `src/config.ts` | the terminal-api client (its service key, retries, caps), the variables |
+| `src/demand.ts` | UD203: when a part was last asked for; whether it polls, sleeps or drops its data (`CONTRACT.md` 5.2) |
 | `tests/` | `node:test` suites (below); `tests/bench/bench.ts` the measurement (not run by `npm test`) |
 
 ## Refresh and memory
@@ -59,6 +60,15 @@ serve page ini specifically"; "C, setuju P7 dulu, periode lama boleh tunggu lebi
 
 Old days: a Custom range before the presets' window reads its days from storage on demand (one grant, the reading thread)
 and keeps them least recently used out (`BROKER_PNL_OLD_DAYS`); "periode lama boleh tunggu lebih lama" (the user).
+
+Sleep and load on demand (UD203, the user 2026-12-11: "Worker tidur saat sepi, dan dibangunkan begitu halaman Broker P&L
+atau Leaderboard dibuka"; ERRORS M656; `CONTRACT.md` 5.2): the worker held about 0.5 GB all day although the two pages are
+opened rarely (the live site does not use it: its Leaderboard is beta-only and its edge-bff has no worker URL). Now each
+part (Broker P&L, Leaderboard) loads on its first ask or on `POST /v1/warm`, which edge-bff sends when the part's page
+opens; a part unused for 5 minutes stops polling `/state`, so Railway puts the service to sleep about 10 minutes later
+(`sleepApplication`); a part unused for 15 minutes drops its data if the service is still awake. Steps 1-4 above run when
+a part loads. The days use one ticker table for the process and the Leaderboard keeps whole-rupiah values as 48-bit
+integers (`CONTRACT.md` 5.1).
 
 ## Equal to the SQL
 
@@ -112,9 +122,27 @@ times dev's broker-sides per period), a 1.33 M-row price file; the files served 
 
 Proposed Railway memory limit: 1 GB (dev's data holds fewer sides than the bench).
 
+UD203 (2026-12-11, `tests/bench/bench.ts` with `BENCH_MEMORY_ONLY=1`: the same synthetic market, 204 Broker P&L days and
+312 Leaderboard days, production glibc settings, 512 MB heap):
+
+| | RSS | Leaderboard values held | load |
+|---|---|---|---|
+| before UD203, both parts held from start | 709 MB | 175 MB | at start |
+| after, both parts held (`BROKER_PNL_IDLE_POLL_S=0`) | 628 MB | 145 MB | at start |
+| after, nobody asked yet | 91 MB | | |
+| after, the Broker P&L page opened | 410 MB | | 5.9 s locally (Railway: about 30 s, below) |
+| after, both pages opened | 653 MB | 145 MB | Leaderboard 4.7 s locally (Railway: about 29 s) |
+| asleep (no request for about 15 minutes) | 0 | | the next ask starts the service, then loads its part |
+
+The Leaderboard's values fall 17% (two 48-bit arrays instead of two Float64 arrays, the per-day ticker list replaced by
+ids); the Broker P&L days were already typed arrays. The largest saving is the sleep: the memory is held only while a page
+is in use. On Railway the load reads every file from the bucket: the worker's start of 2026-12-08 (deployment `2828d612`, both parts at once) loaded the Leaderboard in 29.2 s and the Broker P&L in 31.1 s (its days 18.7 s, the prices 8.2 s, the build 2.8 s); the local times serve the files from the same machine. A sleeping service starts in 1-3 s, so the wait after a quiet spell is
+mostly the load.
+
 ## Configuration
 
-Every limit is required (no default); a missing or invalid variable stops the start with `config_invalid` naming it
+Every limit is required (no default; the two idle settings of UD203 are optional settings with defaults, as the
+screener-worker's `SCREENER_IDLE_POLL_S`); a missing or invalid variable stops the start with `config_invalid` naming it
 (never its value). `src/config.ts` reads exactly these:
 
 | Variable | Rule | Proposed dev value |
@@ -140,6 +168,8 @@ Every limit is required (no default); a missing or invalid variable stops the st
 | `BROKER_PNL_CUSTOM_DEADLINE_MS` | at least 1 | 60000 (edge-bff waits 75 s) |
 | `BROKER_PNL_AGGREGATE_CACHE` / `BROKER_PNL_CUSTOM_CACHE` | at least 0 | 256 / 2 (terminal-api's) |
 | `BROKER_PNL_MAX_REQUEST_BYTES` | at least 64 | 16384 |
+| `BROKER_PNL_IDLE_POLL_S` | optional, at least 0, default 300 | not set (UD203: a part unused this long stops polling, so the service can sleep; 0 loads both parts at start and polls always, as before) |
+| `BROKER_PNL_IDLE_DROP_S` | optional, at least 0, default 900; 0 or at least the poll pause | not set (UD203: a part unused this long drops its data; 0 never) |
 
 ## Tests
 
@@ -151,7 +181,11 @@ Every limit is required (no default); a missing or invalid variable stops the st
   the owner tag, the shapes, the caches, a shared computation, old days on demand, every refusal, the queue, the
   deadline, the lanes, the refresh rules;
 - `shapes.test.ts`: the columns, decimals and bounds read from terminal-api's module; the reading threads;
-- `round.test.ts`: Python's and PostgreSQL's rounding (values checked in Python 3 and PostgreSQL 16).
+- `round.test.ts`: Python's and PostgreSQL's rounding (values checked in Python 3 and PostgreSQL 16);
+- `demand.test.ts` (UD203): ready before any data, each part loaded on its first ask or `/v1/warm`, the poll paused when
+  idle and resumed on the next ask, the data dropped after the drop pause and loaded again, `IDLE_POLL_S=0` as before;
+- `leaderboard.test.ts` also: the 48-bit values against the Float64 ones, a day with a fractional or too large value kept
+  as Float64 with the same answers, the ticker table.
 
 ## Deploy (proposed; each step waits for the user's confirmation, AGENTS.md "Deploys")
 

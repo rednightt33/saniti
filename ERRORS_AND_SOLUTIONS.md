@@ -8930,6 +8930,115 @@ in its staleness check.
   test runs before a push whenever a file SCREENER_ONBOARDING.md cites changed (`apps/screener-worker`, `node
   --experimental-strip-types --import ../backtest-worker/loader/register.mjs --test tests/onboarding_pointers.test.ts`).
 
+### M656 — The broker-pnl-worker holds about 0.5 GB of memory around the clock while it answers almost no requests (2026-12-11; asked by the user; measured on Railway; fixed on the branch in `f49dae76`, not deployed; tested by its author only)
+
+- **Symptom:** the user 2026-12-11: "Worker ini 500 MB terus, padahal tidak dipakai". Railway (railql, dev): hourly peak
+  0.27-0.33 GB from the service's start on 2026-12-06 to 2026-12-07 07:00 UTC, 0.49-0.65 GB since; 7-day average 0.35 GB.
+  Its `http` log events per UTC day, 2026-12-06 to 12-11: 103, 327, 72, 0, 2, 0 (the last a Leaderboard group on
+  2026-12-10 15:58 UTC). The sums of 0.99-1.02 GB are two containers counted together during a deploy.
+- **Root cause (VERIFIED):**
+  1. By design the worker loads its whole data at start and at every publication, not per request
+     (`apps/broker-pnl-worker/README.md` "Refresh and memory"): its log of 2026-12-11 10:59 UTC: Broker P&L days 88.5 MB
+     (204 days), snapshot 23.2 MB, 1.49 M price rows, rss 500 MB; `leaderboard_refresh` 312 days, 175.1 MB.
+  2. The jump of about 0.2 GB on 2026-12-07 07:00-08:00 UTC is the Leaderboard module added to this worker
+     (RAILWAY_CHANGELOG 2026-12-07, `400f0a41`: `leaderboard_refresh` 300 days, 135.5 MB): the worker now serves two pages.
+  3. It never sleeps: `.railway/railway.ts` declares it without `sleepApplication` ("no sleep (it polls /state every 60
+     s)"), and its poll (`src/publication.ts:148`, `setInterval` every 60 s, never paused) is outbound traffic, which keeps
+     a Railway service awake. The screener-worker and the backtest-worker sleep when idle (EXEC-U4-WORKERS, 2026-11-02:
+     `sleepApplication: true`, `SCREENER_IDLE_POLL_S` 300 pauses the poll): the screener-worker's memory series has no
+     value in most hours of 2026-12-08 to 12-11 (asleep) and 1.0-1.8 GB when woken.
+- **Generalised:** any service that holds a dataset in memory and polls on a timer is billed for its whole memory every
+  hour, whatever its traffic. Same mechanism: the broker-pnl-worker (open), the screener-worker and the backtest-worker
+  (closed by EXEC-U4-WORKERS), and any future in-memory worker (cross-asset or macro data). Not the same: terminal-api,
+  edge-bff and Postgres, which serve every page and the AI and must stay up.
+- **Why the worker exists (EXEC-BROKER-PNL BP-SVC, the user 2026-12-05: "Jalankan servis opsi C"):** the presets (20D,
+  1M, 3M, 6M, YTD without a filter) come from files the publisher writes from the `Feature_09_*` tables and need no
+  worker. A Custom range (any start and end, up to 63 sessions) and a broker or behaviour filter cannot be prepared in
+  advance; computed in PostgreSQL by terminal-api they took 0.27-3.5 s an aggregate and 13.6 s a 3-month Custom range,
+  and a load test of 20 filters at once had 9 of 20 refused (429). The worker answers from memory in 9-93 ms and 0.6 s
+  (README "Measured").
+- **Correction (2026-12-11, verified):** the live site does not use this worker. edge-bff-live has no
+  `BROKER_PNL_WORKER_URL` or `BROKER_PNL_WORKER_KEY` (variable names read), Railway shows no network flow from it to the
+  worker, its Broker P&L reads terminal-api (`app/broker_pnl.py` upstream without a worker URL) and its Leaderboard tab is
+  beta-only (`app/principal.py BETA_ONLY_PAGES`; the user 2026-12-07: "cukup di beta dulu"). RAILWAY_CHANGELOG 2026-12-08
+  ("It shares ... broker-pnl-worker") said otherwise; corrected in its entry of 2026-12-11. A worker of its own for the
+  live site is register UD204.
+- **Solution (`f49dae76`; the user 2026-12-11 "jalankan ini" for the three steps of UD203):**
+  1. *Sleep when idle, woken when a page opens.* `apps/broker-pnl-worker/src/demand.ts`: a part (Broker P&L,
+     Leaderboard) not asked for `BROKER_PNL_IDLE_POLL_S` (default 300) stops polling `/state`, so the service sends
+     nothing and Railway can sleep it (`.railway/railway.ts` `sleepApplication: true`, declared, applied with the
+     deploy); not asked for `BROKER_PNL_IDLE_DROP_S` (default 900) it drops its data. edge-bff's page index sends
+     `POST /v1/warm {part}` in the background, once a minute per part (`app/wake.py Warmer`, `app/pages.py opened`), so the
+     worker wakes and loads while the person reads the page's default view, which needs no worker. A worker answer asked
+     while it loads is 503 `WARMING` with `Retry-After` (`app/terminal_access.py`, a wait of at most 60 s); both pages keep
+     the read as loading, say the figures are being prepared and ask again after the wait, at most 8 times
+     (`shared/warming.ts`).
+  2. *Data per page (cara 1) and one ticker table (cara 2).* Neither part loads at start; each loads on its first ask.
+     A broker day keeps `Uint16Array` ticker ids into one process table instead of a name list and a map per day. Cara 3
+     (merge the parts both pages hold) reduced to cara 2: the two parts hold different rows (Broker P&L: net lots and
+     prices per side; Leaderboard: buy and sell values per broker) and different spans (204 and 312 days), so the only
+     common part was the ticker list.
+  3. *Whole-rupiah values (cara 4).* The agent checked rather than assumed: the Leaderboard's buy and sell values are
+     kept as two 48-bit integer arrays (16 + 32 bits) only when every value of that day is a whole rupiah from 0 to below
+     2^48, checked per day at load; a day with any other value keeps Float64 (`days_float` in the log). The answers
+     read the values through `bvAt`/`svAt` and are equal either way (`tests/leaderboard.test.ts`: a day with 0.5 or
+     2^48 + 2 kept as floats, the answers equal the restatement).
+- **Measured (local bench, `tests/bench/bench.ts`, the synthetic market, production glibc settings):** both parts held
+  709 MB before, 628 MB after (Leaderboard values 175 → 145 MB); no page asked yet 91 MB; the Broker P&L page only 410 MB
+  (loaded in 5.9 s); both 653 MB (the Leaderboard part in 4.7 s); asleep 0. On Railway the saving is the sleep: the
+  worker's 0.5 GB is held only while one of the two pages is in use. On Railway the load reads every file from the bucket: the worker's start of 2026-12-08 (deployment `2828d612`, both parts at once) loaded the Leaderboard in 29.2 s and the Broker P&L in 31.1 s (its days 18.7 s, the prices 8.2 s, the build 2.8 s); the local times serve the files from the same machine. A sleeping service starts in 1-3 s
+  (RAILWAY_CHANGELOG 2026-11-02), so the first worker answer after a quiet spell waits about 30 s, mostly the load,
+  whether the service slept or stayed awake and dropped its data (corrected 2026-12-12: the report of 2026-12-11 gave the
+  local 5.9 s).
+- **Tests:** worker `npm test` 43 passed (`tests/demand.test.ts` 5: ready before any data, each part on its own ask,
+  the poll paused when idle with no outbound call, resumed, the data dropped and loaded again, `IDLE_POLL_S=0` as before;
+  `leaderboard.test.ts` 3 new); edge-bff `test_wake.py`, `test_broker_pnl.py`, `test_leaderboard.py`,
+  `test_terminal_access.py` 73 passed (the warm call per part and its minute, no warm without a worker, `WARMING` for a
+  wait of 5 s, not for 600 s or none) and 272 more in the files that use the changed modules; the pages' vitest
+  `warming.test.ts` (Broker P&L 4, Leaderboard 4: loading kept, asked again after the wait, a Retry stops the old timer,
+  a failure after 8 tries or another refusal shown at once), suites 164 and 94 passed.
+- **Status:** FIXED on the branch in `f49dae76`, not deployed: the worker's upload, `sleepApplication` and edge-bff's
+  `main` wait for the user's go. Tested by its author only (ledger `errors/M656`).
+- **Lesson:** a module added to an always-on in-memory worker adds its memory to every hour of the month; a new worker,
+  or a new module in one, states its idle cost and follows the idle sleep of EXEC-U4-WORKERS unless its start is too slow
+  for its page.
+
+### M655 — A workspace tab opened earlier loaded its page again when clicked in the strip, once more than four tabs were open (2026-12-11; reported by the user; measured on the beta `0dffd22f`; fixed in `933c7edd`, on the beta since 2026-12-11 (`82b891bf`); tested by its author only)
+
+- **Symptom:** the user 2026-12-11 (register UD202): with "3 tab terminal, 1 sektor analisis, 1 broker P&L, leaderboard,
+  overview", a tab already loaded showed the loading ring again when clicked in the tab strip, "Instead of page langsung
+  terbuka". On the beta `0dffd22f` (scratchpad `hint3/many.js`): 7 tabs walked in the strip from the first to the last,
+  7 of 7 clicks reloaded their page (170-292 ms with the ring); 4 frames were kept. With 2 or 3 tabs nothing reloaded
+  (26-71 ms), also after 4 minutes on one tab with another browser tab in front (`stay.js`).
+- **Root cause (VERIFIED, `apps/edge-bff/shared/workspace-tabs.ts` before the fix):** decision 4 of
+  EXEC-WORKSPACE-TABS (the user 2026-12-10, "4 tab tetap termuat; sisanya istirahat dan dimuat ulang saat diklik") as
+  built: `KEPT_LOADED` 4, `loaded()` keeps the active tab and the 3 used last, and `syncFrames` removes every other
+  frame. A walk through more than 4 tabs always reaches the one used longest ago, which had lost its page. Not a
+  defect of the code against the decision: the decision's count did not fit the user's way of working.
+- **Generalised:** any cap on kept pages that is smaller than the number of tabs makes a round of the strip reload every
+  tab once the round is longer than the cap; the count treated a Terminal (about 39-41 MB of JS heap) and a light page
+  (Sector 2 MB, Broker P&L 6, Leaderboard 3, Overview 1) alike. Same mechanism: every framed page (Terminal, Screener,
+  Radar, Backtest, Broker P&L, Sector, Leaderboard, Overview, Watchlist, Corporate Actions). Not the same mechanism: a
+  press on the left menu reloads the page in the active tab (`static/edge-app.js:546` → `model.navigate`, a new
+  address), kept as is by the user's choice (UD202, "menu kiri pilih (B)"); a tab not opened since a browser reload loads at its first click (a
+  restored workspace loads only its active tab, by design).
+- **Fix (`933c7edd`, the user's choice "Kita go with option A"):** `KEPT_LOADED = MAX_TABS` (8): every open tab keeps
+  its page; the rule follows `MAX_TABS` if that ever changes. The cost was measured first: 7 pages loaded and hidden for
+  180 s sent 0 requests and opened no websocket (`idle.js`), so the kept pages add no server load; each reload avoided
+  saves 10-13 requests (mostly 304). The memory is the user's browser's: 7 pages together 131 MB of JS heap; the worst
+  case, 8 Terminals, about 320 MB.
+- **Tests:** `screener/tests/page/workspace-tabs.test.ts` "decision 4 (UD202)" (every tab with a page kept at
+  `MAX_TABS`, a New tab never), 24 passed; `tests/test_workspace_tabs_browser.py` (5 frames kept, the Screener tab used
+  longest ago keeps its frame and is not loaded again when clicked), 2 passed. With `KEPT_LOADED` set back to 4 both
+  fail (the browser test at the wait for 5 frames, the constants test).
+- **Status:** FIXED in `933c7edd`, on the beta since 2026-12-11 (`main` `82b891bf`, edge-bff deployment `17609f02`;
+  the user's case of 7 tabs walked there: 0 of 7 reloaded, 22-45 ms a switch, 7 frames kept); the live site still runs
+  `37ef9a05` (no tabs there). Tested by its author only (ledger `errors/M655`). The left-menu part of UD202: the user 2026-12-11 "menu
+  kiri pilih (B)", kept as is (a press on the menu opens its page in the active tab).
+- **Lesson:** a limit chosen for memory is checked against the way the user works (here, 7 tabs) before it is built,
+  and measured for what it saves: a count of kept pages that saves no server cost only trades the browser's memory for
+  the user's wait.
+
 ### M654 — The message box erased, or sent along, what the user typed between pressing Send and the server's acceptance (2026-12-11; found by CI on `ce11faea`, before the push of `main`; fixed in `31c6e4c1` and `01861faa`, on the beta since 2026-12-11 (`2b6c51a4`); tested by its author only)
 
 - **Symptom:** the full edge-bff suite on `ce11faea` (job 149905621632: 1 failed, 1,388 passed) failed
@@ -9232,7 +9341,8 @@ in its staleness check.
     the paid plan and after it ends), `tests/test_auth_flows.py` (none while MFA is pending); the shell's browser tests
     (`test_c2web_browser.py`, `test_auth_pages.py`, `test_c2_e2e_people.py`, 18 passed).
   - C (cause 3) is not built: it needs an identity to ask terminal-api at start (register UD197).
-  - Cause 4 (pages past the four kept loaded) is unchanged (option D not chosen).
+  - Cause 4 (pages past the four kept loaded) is unchanged (option D not chosen). Addressed later by M655 (UD202 option
+    A, `933c7edd`, on the beta since 2026-12-11): every open tab keeps its page.
 - **Status:** A and B FIXED, on the beta since 2026-12-11 (`ae33353c`, edge-bff `7f778cd5`), tested by their author only;
   measured again there: warm Leaderboard 0.85-0.96 s, Sector 0.86-0.95 s, Broker P&L 1.08-1.10 s (before and after in
   PAGE_PERFORMANCE.md section 5). C not built: the user 2026-12-11 chose option 3 ("C opsi 3 ok"), weighed again after A and B are measured on the beta (UD197).

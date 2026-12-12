@@ -47,6 +47,7 @@ from . import terminal_access, wake
 from .client import page_json, post_raw, refusal_json
 from .errors import Refusal
 from .pages import PageFiles
+from .broker_pnl import warm_worker
 from .screener import owner_tag
 
 FAMILY = 'leaderboard'
@@ -166,7 +167,9 @@ class Leaderboard:
 
     def __init__(self, settings, overview):
         self.settings = settings
-        self.files = PageFiles(settings, FAMILY, NAME, 'Leaderboard', NAMES)
+        # UD203: the page's index served = the page opened: the worker's Leaderboard part wakes (broker_pnl.warm_worker)
+        self.files = PageFiles(settings, FAMILY, NAME, 'Leaderboard', NAMES,
+                               opened=lambda p: warm_worker(settings, self.client, 'leaderboard'))
         self.overview = overview                  # the Overview's PageFiles (its caches), served here under leaderboard.view
         self.worker = None
 

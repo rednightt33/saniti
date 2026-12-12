@@ -254,14 +254,17 @@ export default defineRailway(() => {
   // CI hijau, langsung deploy"): the broker-pnl-worker (apps/broker-pnl-worker, README.md "Deploy"), service
   // 19d3abbc-b739-4216-aadd-d232e357072f created with the API serviceCreate, deployed by `railway up` of a repository-root
   // layout (not GitHub-connected; its Dockerfile through RAILWAY_DOCKERFILE_PATH and dockerfilePath); healthcheck /ready;
-  // restart ALWAYS; no sleep (it polls /state every 60 s); 1 GB (serviceInstanceLimitsUpdate). TERMINAL_PROXY_KEY is the
+  // restart ALWAYS; 1 GB (serviceInstanceLimitsUpdate). It sleeps when idle since UD203 (the user 2026-12-11: "Worker tidur
+  // saat sepi, dan dibangunkan begitu halaman Broker P&L atau Leaderboard dibuka"; ERRORS M656): its /state poll pauses
+  // after BROKER_PNL_IDLE_POLL_S (default 300) without a request, it loads each part on the first ask and answers /ready
+  // without data, and edge-bff wakes it when either page opens (app/wake.py Warmer). TERMINAL_PROXY_KEY is the
   // reference ${{terminal-api.TERMINAL_SERVICE_KEY_BROKER_PNL_WORKER}} (its own service account, UD132), never the gateway
   // key; edge-bff reaches it at http://broker-pnl-worker.railway.internal:8080 with ${{broker-pnl-worker.BROKER_PNL_WORKER_KEY}}.
   const brokerPnlWorker = service("broker-pnl-worker", {
     build: { buildEnvironment: "V3", builder: "DOCKERFILE", dockerfilePath: "apps/broker-pnl-worker/Dockerfile" },
     healthcheck: "/ready",
     healthcheckTimeout: 300,
-    deploy: { restartPolicyType: "ALWAYS", limitOverride: { containers: { memoryBytes: 1000000000 } } },
+    deploy: { restartPolicyType: "ALWAYS", sleepApplication: true, limitOverride: { containers: { memoryBytes: 1000000000 } } },
     env: { BROKER_PNL_AGGREGATE_CACHE: preserve(), BROKER_PNL_AGGREGATE_DEADLINE_MS: preserve(), BROKER_PNL_CUSTOM_CACHE: preserve(), BROKER_PNL_CUSTOM_DEADLINE_MS: preserve(), BROKER_PNL_CUSTOM_RUNNING: preserve(), BROKER_PNL_DOWNLOAD_CONCURRENCY: preserve(), BROKER_PNL_DOWNLOAD_RETRIES: preserve(), BROKER_PNL_FILE_ORIGIN: preserve(), BROKER_PNL_HTTP_TIMEOUT_MS: preserve(), BROKER_PNL_MAX_FILE_BYTES: preserve(), BROKER_PNL_MAX_INFLATED_BYTES: preserve(), BROKER_PNL_MAX_REQUEST_BYTES: preserve(), BROKER_PNL_OLD_DAYS: preserve(), BROKER_PNL_OWNER_INFLIGHT: preserve(), BROKER_PNL_OWNER_QUEUE: preserve(), BROKER_PNL_PRICE_HEAP_MB: preserve(), BROKER_PNL_QUEUE: preserve(), BROKER_PNL_RETRY_BASE_MS: preserve(), BROKER_PNL_RUNNING: preserve(), BROKER_PNL_WORKER_KEY: preserve(), RAILWAY_DOCKERFILE_PATH: preserve(), TERMINAL_PROXY_KEY: preserve(), TERMINAL_URL: preserve() },
   });
   // 2026-11-19 (EXEC-MU-ACCOUNTS, the live website of the agreed beta/live design): the service "edge-bff-live"

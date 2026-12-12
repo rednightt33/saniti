@@ -59,6 +59,9 @@ MESSAGES = {
     # check C1207-C01: a computing service's queue is full (the broker-pnl-worker's or terminal-api's 429 busy); not a plan
     # limit, so it never says to upgrade (words names the wait and whose requests fill it)
     'BUSY': 'Many requests are being computed right now. Wait a few seconds, then try again.',
+    # UD203: a worker that slept when nobody used it is starting or loading its data (terminal_access.WARMING_MAX_S); the
+    # page asks again by itself after details.retry_after_s
+    'WARMING': 'These figures are being prepared. This takes up to a minute after a quiet period; the page asks again by itself.',
     'BACKTEST_NOT_READY': 'Backtests are not available right now. Wait a moment, then try again.',
     'BACKTEST_NOT_FOUND': 'This backtest was not found.',
     'RESULT_INTEGRITY': 'This result could not be read back correctly. Run the backtest again.',

@@ -13,6 +13,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import math
 import time
 
 import httpx
@@ -129,3 +130,46 @@ def transport(service: str, **kwargs) -> WakeTransport:
 
 def async_transport(service: str, **kwargs) -> AsyncWakeTransport:
     return AsyncWakeTransport(httpx.AsyncHTTPTransport(**kwargs), service)
+
+
+# UD203: one warm call per worker part at most this often per edge-bff process (a page opened many times in a minute
+# wakes its worker once)
+WARM_EVERY_S = 60.0
+
+
+class Warmer:
+    """UD203 (the user 2026-12-11: "Worker tidur saat sepi, dan dibangunkan begitu halaman Broker P&L atau Leaderboard
+    dibuka"; ERRORS M656): a page that opens wakes the worker its later requests need, in the background, so the worker
+    starts and loads while the person reads the page's default view (which needs no worker). One call per part at most
+    every `every` seconds; it goes through the client's wake transport (a sleeping worker is started and asked again);
+    its answer or its failure is logged (downstream_warm) and never reaches the page."""
+
+    def __init__(self, service: str, every: float = WARM_EVERY_S, clock=time.monotonic) -> None:
+        self.service, self.every, self.clock = service, every, clock
+        self.last: dict[str, float] = {}
+        self.tasks: set[asyncio.Task] = set()
+
+    def fire(self, part: str, send) -> bool:
+        """Start `send()` (a coroutine function answering the worker's HTTP status) unless this part was warmed less
+        than `every` seconds ago; True when started. Never raises: the page's own request goes on."""
+        now = self.clock()
+        if now - self.last.get(part, -math.inf) < self.every:
+            return False
+        self.last[part] = now
+        try:
+            task = asyncio.get_running_loop().create_task(self._run(part, send))
+        except RuntimeError:                                     # no running loop: nothing to warm from
+            return False
+        self.tasks.add(task)                                     # kept until done, so it is not collected while it runs
+        task.add_done_callback(self.tasks.discard)
+        return True
+
+    async def _run(self, part: str, send) -> None:
+        started = time.monotonic()
+        try:
+            status = await send()
+            outcome = 'SENT' if 200 <= status < 300 else f'REFUSED_{status}'
+        except Exception as e:                                   # noqa: BLE001 - logged, never raised to the page
+            outcome = type(e).__name__
+        logger.info(json.dumps({'event': 'downstream_warm', 'service': self.service, 'part': part, 'outcome': outcome,
+                                'seconds': round(time.monotonic() - started, 1)}))

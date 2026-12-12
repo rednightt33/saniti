@@ -8,8 +8,8 @@ model alone (that is screener/tests/page/workspace-tabs.test.ts):
 - a rail click shows its page in the active tab, Ctrl+click opens a new tab, and a kept page is not loaded again;
 - the new tab's search finds a ticker in the published ticker list and opens the Terminal on it (the address names it);
 - two Terminal tabs keep their own tickers: a choice in one tab's own search moves that tab only (decision 2);
-- at MAX_TABS the + button refuses with its message (decision 1); Alt+W closes; at most KEPT_LOADED pages stay loaded
-  (decision 4);
+- every open tab keeps its page (decision 4 as changed by UD202): with five pages open the one used longest ago is the
+  same element and is not loaded again; at MAX_TABS the + button refuses with its message (decision 1); Alt+W closes;
 - a reload restores the tabs and loads only the active page;
 - on a phone there are no tabs (decision 7).
 Needs EDGE_TEST_POSTGRES_URL, Playwright with EDGE_TEST_CHROMIUM and the built Terminal, Screener and Radar pages."""
@@ -20,7 +20,7 @@ import pytest
 
 from e2e_people import Live, ROOT, browser_context
 
-MAX_TABS, KEPT_LOADED = 8, 4       # shared/workspace-tabs.ts; read from the module below so a change is seen here
+MAX_TABS = 8                       # shared/workspace-tabs.ts; read from the module below so a change is seen here
 WS = (ROOT / 'shared' / 'workspace-tabs.ts').read_text()
 LABELS = (ROOT / 'static' / 'edge-labels.js').read_text()
 
@@ -46,7 +46,9 @@ def beta(settings, store, monkeypatch):
 
 
 def test_the_module_constants_are_the_ones_this_test_reads():
-    assert (constant('MAX_TABS'), constant('KEPT_LOADED')) == (MAX_TABS, KEPT_LOADED)
+    assert constant('MAX_TABS') == MAX_TABS
+    # UD202 (the user 2026-12-11, "Kita go with option A"): every open tab keeps its page
+    assert 'export const KEPT_LOADED = MAX_TABS;' in WS
     assert '"{n} tabs are open. Close one to open another."' in LABELS
 
 
@@ -179,6 +181,19 @@ def test_workspace_tabs_on_the_beta_in_the_browser(beta):
             assert 'TLKM · Terminal' in tabs() and not any('BBRI' in t for t in tabs())
             assert re.search(r'[?&]s=TLKM\b', tlkm.url)
 
+            # UD202 (decision 4 changed, the user 2026-12-11: "Kita go with option A"): every open tab keeps its page. A
+            # fifth page opens (Ctrl+click on the rail); the Screener, the tab used longest ago, is still the same element
+            # and is not loaded again (with four kept it rested and loaded again on its click)
+            page.locator('.side-nav .nav-terminal').click(modifiers=['Control'])
+            page.wait_for_function('n => document.querySelectorAll(".ws-frame").length === n', arg=5, timeout=30000)
+            screener_loads = sum('/screener-app/' in u for u in loads)
+            page.locator('.ws-tab').nth(0).click()
+            page.wait_for_function("() => location.pathname === '/screener'")
+            page.wait_for_timeout(300)
+            assert page.locator('.ws-frame.on[data-kept="1"]').count() == 1, 'the Screener tab used longest ago lost its page'
+            assert sum('/screener-app/' in u for u in loads) == screener_loads, 'the kept Screener page was loaded again'
+            assert len(frames()) == 5
+
             # decision 1: at MAX_TABS the + button refuses with its message
             while len(tabs()) < MAX_TABS:
                 page.locator('.ws-add').click()
@@ -188,10 +203,10 @@ def test_workspace_tabs_on_the_beta_in_the_browser(beta):
             assert page.inner_text('.ws-toast') == f'{MAX_TABS} tabs are open. Close one to open another.'
             assert len(tabs()) == MAX_TABS
 
-            # Alt+W closes the active tab; decision 4: at most KEPT_LOADED pages stay loaded
+            # Alt+W closes the active tab (a new tab, no page): the five pages stay loaded
             page.keyboard.press('Alt+w')
             page.wait_for_function('n => document.querySelectorAll(".ws-tab").length === n', arg=MAX_TABS - 1)
-            assert len(frames()) <= KEPT_LOADED
+            assert len(frames()) == 5
 
             # a logo image that failed is not asked again by the strip's redraws on this page
             assert len(logo_asks) == len(set(logo_asks)), logo_asks

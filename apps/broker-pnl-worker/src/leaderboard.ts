@@ -28,10 +28,11 @@ import type { BrokerDay } from '../../screener-worker/src/broker.ts';
 import { decodeBrokerDay } from '../../screener-worker/src/broker.ts';
 import { errorFields, log } from '../../screener-worker/src/log.ts';
 import type { Granted, IndexEntry, State, TerminalApi } from './api.ts';
-import { BrokerRegistry, TICKER, isIso } from './data.ts';
+import { BrokerRegistry, TICKER, TICKERS, isIso, positionsOf, tickIds } from './data.ts';
 import { refusal } from './answers.ts';
 import { pyRound } from './round.ts';
 import { brokerDays } from './publication.ts';
+import { Demand } from './demand.ts';
 
 export const LB_FAMILY = 'leaderboard';
 export const LB_DAY = 'leaderboard-day';
@@ -90,9 +91,31 @@ export function parseLbDay(doc: unknown, name = LB_DAY): LbMeta {
 }
 
 /* ---- one broker day, Regular rows ------------------------------------------------------------------------------- */
+/* UD203 (cara 4, the user 2026-12-11; ERRORS M656): a day's buy and sell values are whole rupiah (price x shares), so
+   they are kept as 48-bit whole numbers, hi (16 bits) x 2^32 + lo (32 bits): 6 bytes a value instead of 8, exact. The
+   check is per day when the day is read (every value a whole number from 0 to 2^48 - 1, Rp 281 trillion): a day with any
+   other value keeps 64-bit floats, so a value is never changed; the refresh log counts both kinds (days_compact,
+   days_float). */
+export const P32 = 4294967296, MAX48 = 2 ** 48;
+/** The values as (hi, lo) when every one is a whole number in [0, 2^48), else null. */
+export function pack48(v: Float64Array): [Uint16Array, Uint32Array] | null {
+  const n = v.length, hi = new Uint16Array(n), lo = new Uint32Array(n);
+  for (let r = 0; r < n; r++) {
+    const x = v[r];
+    if (!(x >= 0 && x < MAX48 && Number.isInteger(x))) return null;
+    const h = Math.floor(x / P32);
+    hi[r] = h; lo[r] = x - h * P32;
+  }
+  return [hi, lo];
+}
+/** A day's values: 64-bit floats (bv, sv), or (cara 4) bvH x 2^32 + bvL and svH x 2^32 + svL with bv and sv null. */
+export interface LbValues { bv: Float64Array | null; sv: Float64Array | null; bvH: Uint16Array | null; bvL: Uint32Array | null; svH: Uint16Array | null; svL: Uint32Array | null }
+export const bvAt = (d: LbValues, r: number): number => (d.bv !== null ? d.bv[r] : (d.bvH as Uint16Array)[r] * P32 + (d.bvL as Uint32Array)[r]);
+export const svAt = (d: LbValues, r: number): number => (d.sv !== null ? d.sv[r] : (d.svH as Uint16Array)[r] * P32 + (d.svL as Uint32Array)[r]);
+const valueArrays = (d: LbValues) => [d.bv, d.sv, d.bvH, d.bvL, d.svH, d.svL].filter((a): a is NonNullable<typeof a> => a !== null);
 /** A broker day's Regular rows before the process's broker table (a thread makes it): per ticker its rows, each with the
-    file's broker index b, inv 1 for a foreign client, buy and sell value. */
-export interface LbRaw { name: string; date: string; sha256: string; tickers: string[]; brokers: string[]; off: Int32Array; b: Uint16Array; inv: Uint8Array; bv: Float64Array; sv: Float64Array }
+    file's broker index b, inv 1 for a foreign client, buy and sell value (LbValues). */
+export interface LbRaw extends LbValues { name: string; date: string; sha256: string; tickers: string[]; brokers: string[]; off: Int32Array; b: Uint16Array; inv: Uint8Array }
 export function lbRaw(day: BrokerDay): LbRaw {
   const T = day.tickers.length, off = new Int32Array(T + 1);
   let n = 0;
@@ -107,15 +130,20 @@ export function lbRaw(day: BrokerDay): LbRaw {
     }
   }
   off[T] = w;
-  return { name: day.name, date: day.date, sha256: day.sha256, tickers: day.tickers, brokers: day.brokers, off, b, inv, bv, sv };
+  const b48 = pack48(bv), s48 = b48 && pack48(sv);
+  const values: LbValues = b48 && s48 ? { bv: null, sv: null, bvH: b48[0], bvL: b48[1], svH: s48[0], svL: s48[1] }
+    : { bv, sv, bvH: null, bvL: null, svH: null, svL: null };
+  return { name: day.name, date: day.date, sha256: day.sha256, tickers: day.tickers, brokers: day.brokers, off, b, inv, ...values };
 }
-export const lbBuffers = (r: LbRaw): ArrayBuffer[] => [r.off, r.b, r.inv, r.bv, r.sv].map(a => a.buffer as ArrayBuffer);
+export const lbBuffers = (r: LbRaw): ArrayBuffer[] => [r.off, r.b, r.inv, ...valueArrays(r)].map(a => a.buffer as ArrayBuffer);
 /** A day kept: side id = broker id x 2 + (1 for a foreign client) on the process's broker table. Check C1207-C01: the
     rows are also indexed by side (bySide: the rows of side s are order[start[s] .. start[s + 1]], rowP each row's ticker
     index), so a group's figures walk only its own sides' rows (a few brokers: about 1% of the day's rows) instead of
     every row of every stock. */
-export interface LbDayRec {
-  name: string; date: string; sha256: string; tickers: string[]; at: Map<string, number>; off: Int32Array; side: Uint16Array; bv: Float64Array; sv: Float64Array;
+export interface LbDayRec extends LbValues {
+  name: string; date: string; sha256: string;
+  tick: Uint16Array;                               // UD203 cara 2: the file's tickers as ids of the process's TICKERS
+  off: Int32Array; side: Uint16Array;
   start: Int32Array; order: Uint16Array | Uint32Array; rowP: Uint16Array | Uint32Array; bytes: number;
 }
 export function lbDayFromRaw(r: LbRaw, reg: BrokerRegistry): LbDayRec {
@@ -129,9 +157,10 @@ export function lbDayFromRaw(r: LbRaw, reg: BrokerRegistry): LbDayRec {
   const fill = start.slice(0, top + 1);
   for (let w = 0; w < n; w++) order[fill[side[w]]++] = w;
   for (let k = 0; k < r.tickers.length; k++) for (let w = r.off[k]; w < r.off[k + 1]; w++) rowP[w] = k;
-  return { name: r.name, date: r.date, sha256: r.sha256, tickers: r.tickers, at: new Map(r.tickers.map((t, k) => [t, k])), off: r.off, side,
-    bv: r.bv, sv: r.sv, start, order, rowP,
-    bytes: r.off.byteLength + side.byteLength + r.bv.byteLength + r.sv.byteLength + start.byteLength + order.byteLength + rowP.byteLength };
+  const tick = tickIds(r.tickers);
+  return { name: r.name, date: r.date, sha256: r.sha256, tick, off: r.off, side,
+    bv: r.bv, sv: r.sv, bvH: r.bvH, bvL: r.bvL, svH: r.svH, svL: r.svL, start, order, rowP,
+    bytes: tick.byteLength + r.off.byteLength + side.byteLength + valueArrays(r).reduce((n, a) => n + a.byteLength, 0) + start.byteLength + order.byteLength + rowP.byteLength };
 }
 
 /* ---- the snapshot ---------------------------------------------------------------------------------------------- */
@@ -151,22 +180,26 @@ export interface LbSnap {
 const REST = -1, OUT = -2;
 export function lbSnapshot(o: { sid: string; finished_at: string; meta: LbMeta; metaSha: string; days: LbDayRec[]; reg: BrokerRegistry }): LbSnap {
   const pos = o.days.map(day => {
-    const p = new Int32Array(o.meta.stocks.length).fill(-1);
-    o.meta.stocks.forEach((t, j) => { const k = day.at.get(t); if (k !== undefined && day.off[k + 1] > day.off[k]) p[j] = k });
+    const p = positionsOf(day.tick, o.meta.stocks);
+    for (let j = 0; j < p.length; j++) if (p[j] >= 0 && !(day.off[p[j] + 1] > day.off[p[j]])) p[j] = -1;
     return p;
   });
-  const S = o.meta.stocks.length, N = o.days.length, at = new Map(o.meta.stocks.map((t, j) => [t, j])), universe = new Set(o.meta.universe);
+  const S = o.meta.stocks.length, N = o.days.length;
+  // per ticker id of TICKERS: its stock j, REST for a ticker of the universe outside stocks.t, OUT otherwise
+  const jById = new Int32Array(TICKERS.size).fill(OUT);
+  for (const t of o.meta.universe) { const id = TICKERS.idOf(t); if (id !== undefined) jById[id] = REST }
+  o.meta.stocks.forEach((t, j) => { const id = TICKERS.idOf(t); if (id !== undefined) jById[id] = j });
   const has = new Uint8Array(N * S), tv = new Float64Array(N * S), restTv = new Float64Array(N);
   const jOf = o.days.map((day, k) => {
-    const out = new Int32Array(day.tickers.length);
-    day.tickers.forEach((t, p) => {
+    const out = new Int32Array(day.tick.length);
+    for (let p = 0; p < day.tick.length; p++) {
       let sum = 0;
-      for (let r = day.off[p]; r < day.off[p + 1]; r++) sum += day.bv[r];
-      const j = at.get(t);
-      if (j !== undefined) { out[p] = j; if (day.off[p + 1] > day.off[p]) { has[k * S + j] = 1; tv[k * S + j] = sum } }
-      else if (universe.has(t)) { out[p] = REST; restTv[k] += sum }
-      else out[p] = OUT;
-    });
+      for (let r = day.off[p]; r < day.off[p + 1]; r++) sum += bvAt(day, r);
+      const j = jById[day.tick[p]];
+      out[p] = j;
+      if (j >= 0) { if (day.off[p + 1] > day.off[p]) { has[k * S + j] = 1; tv[k * S + j] = sum } }
+      else if (j === REST) restTv[k] += sum;
+    }
     return out;
   });
   return { sid: o.sid, finished_at: o.finished_at, meta: o.meta, metaSha: o.metaSha, dates: o.days.map(d => d.date), days: o.days, pos, jOf, has, tv, restTv, reg: o.reg };
@@ -321,7 +354,7 @@ export function groupAnswer(snap: LbSnap, ask: GroupAsk): Record<string, unknown
     for (const sd of sides) {
       if (sd + 1 >= day.start.length) continue;
       for (let q = day.start[sd]; q < day.start[sd + 1]; q++) {
-        const r = day.order[q], j = jOf[day.rowP[r]], bv = day.bv[r], sv = day.sv[r];
+        const r = day.order[q], j = jOf[day.rowP[r]], bv = bvAt(day, r), sv = svAt(day, r);
         if (j >= 0) { net[base + j] += bv - sv; buy[base + j] += bv; sell[base + j] += sv }
         else if (j === REST) { rn += bv - sv; rb += bv; rs += sv }
       }
@@ -387,7 +420,7 @@ export function customAnswer(snap: LbSnap, ask: LbCustomAsk): Record<string, unk
       any = true;
       const day = snap.days[k];
       for (let r = day.off[p]; r < day.off[p + 1]; r++) {
-        const side = day.side[r], id = side >> 1, bv = day.bv[r], sv = day.sv[r];
+        const side = day.side[r], id = side >> 1, bv = bvAt(day, r), sv = svAt(day, r);
         if (!seen[id]) { seen[id] = 1; touched.push(id) }
         nets[id] += bv - sv; total += bv;
         if (side & 1) { fb += bv; fs += sv } else { db += bv; ds += sv }
@@ -436,21 +469,49 @@ export function lbInThread(options: Record<string, unknown>, heapMb: number): Lb
   });
 }
 
-export type LbPhase = 'loading' | 'refreshing' | 'ready' | 'failed_keeping_previous' | 'failed' | 'not_published';
-export interface LbRefreshOptions { api: TerminalApi; read: LbReader; reg: BrokerRegistry; maxFileBytes: number; onSnapshot?(s: LbSnap, before: LbSnap | null): void }
+/** idle (UD203): nothing held, no request asked for it lately; the next request loads it */
+export type LbPhase = 'idle' | 'loading' | 'refreshing' | 'ready' | 'failed_keeping_previous' | 'failed' | 'not_published';
+export interface LbRefreshOptions {
+  api: TerminalApi; read: LbReader; reg: BrokerRegistry; maxFileBytes: number; onSnapshot?(s: LbSnap, before: LbSnap | null): void;
+  /** UD203 (demand.ts): when the Leaderboard is asked for (absent: loaded at start, polled all day, never let go) */
+  demand?: Demand;
+}
 /** One publication -> the Leaderboard snapshot: leaderboard-day (GET/POST /leaderboard) and the broker day files of the
     newest `history` broker dates up to its broker date, a day carried from the held snapshot when its sha256 is the same;
-    all or nothing (a failure keeps the previous snapshot). */
+    all or nothing (a failure keeps the previous snapshot). UD203: with BROKER_PNL_IDLE_POLL_S above 0 it loads on the
+    first request that names the Leaderboard, polls only while requests come and lets its days go after
+    BROKER_PNL_IDLE_DROP_S without one (publication.ts Refresher, the same rule; logs leaderboard_poll_paused,
+    leaderboard_poll_resumed, leaderboard_released). */
 export class LbRefresher {
   private o: LbRefreshOptions; private running = false; private timer: NodeJS.Timeout | null = null; private failedFor: string | null = null;
-  private retryAt = 0; private failures = 0;
-  held: LbSnap | null = null; phase: LbPhase = 'loading'; lastError: { code: string | null; message: string } | null = null;
-  constructor(o: LbRefreshOptions) { this.o = o }
-  start(): void { void this.tick(); this.timer = setInterval(() => void this.tick(), POLL_MS); this.timer.unref?.() }
+  private retryAt = 0; private failures = 0; private paused = false;
+  held: LbSnap | null = null; phase: LbPhase; lastError: { code: string | null; message: string } | null = null;
+  readonly demand: Demand;
+  constructor(o: LbRefreshOptions) { this.o = o; this.demand = o.demand ?? new Demand(0, 0); this.phase = this.demand.lazy ? 'idle' : 'loading' }
+  start(): void { if (!this.demand.lazy) void this.tick(); this.timer = setInterval(() => this.poll(), POLL_MS); this.timer.unref?.() }
   stop(): void { if (this.timer) clearInterval(this.timer); this.timer = null }
+  /** UD203: a request names the Leaderboard: a part idle or never loaded polls (and so loads) at once */
+  touch(): void {
+    const was = this.demand.touch();
+    if (was && this.paused) { this.paused = false; log('info', 'leaderboard_poll_resumed', {}) }
+    if (was || !this.held) void this.tick();
+  }
+  poll(): void {
+    if (this.demand.expired() && this.held && !this.running) { this.release(); return }
+    if (this.demand.active()) { void this.tick(); return }
+    if (!this.paused && this.demand.lastUsed) { this.paused = true; log('info', 'leaderboard_poll_paused', { idle_s: this.demand.idleFor() }) }
+  }
+  /** UD203: the Leaderboard's days let go; the next request loads them again */
+  release(): void {
+    const h = this.held;
+    if (!h || this.running) return;
+    this.held = null; this.phase = 'idle';
+    log('info', 'leaderboard_released', { sid: h.sid, idle_s: this.demand.idleFor(), bytes: lbSnapshotBytes(h), rss: process.memoryUsage().rss });
+  }
   async tick(): Promise<void> {
     if (this.running) return;
     this.running = true;
+    if (!this.held && this.phase === 'idle') this.phase = 'loading';
     try { await this.refresh() } catch (e) { log('error', 'leaderboard_refresh_crashed', errorFields(e, true)) } finally { this.running = false }
   }
   private async refresh(): Promise<void> {
@@ -503,8 +564,10 @@ export class LbRefresher {
       this.held = snap;
       this.o.onSnapshot?.(snap, held);
       this.ok();
+      // UD203 cara 4: the days held as 48-bit whole numbers and those kept as floats (a value not whole, or of Rp 281 T)
+      const compact = snap.days.filter(d => d.bv === null).length;
       log('info', 'leaderboard_refresh', { published_at: st.finished_at, sid, as_of: meta.broker_date, days: window.length, days_read: toRead.length,
-        bytes: lbSnapshotBytes(snap), ms: Math.round(performance.now() - t0), rss: process.memoryUsage().rss });
+        days_compact: compact, days_float: snap.days.length - compact, tickers: TICKERS.size, bytes: lbSnapshotBytes(snap), ms: Math.round(performance.now() - t0), rss: process.memoryUsage().rss });
     } catch (e) {
       if (this.failedFor === st.finished_at) this.failures++; else { this.failedFor = st.finished_at; this.failures = 1 }
       this.retryAt = Date.now() + POLL_MS * 2 ** Math.min(this.failures - 1, 4);

@@ -71,6 +71,8 @@ export const W = {
     cap: (min: number, max?: number) => (max ? `${min} to ${max} sessions (3 months)` : `At least ${min} sessions`),
     cancel: 'Cancel', apply: 'Apply', empty: 'Pick both dates first.', label: 'Custom period',
     loading: 'Computing every stock for this period…',
+    // UD203: the worker sleeps when nobody uses it and loads the data on the first ask
+    warming: 'Preparing the figures for a Custom period. After a quiet spell this takes up to a minute…',
     tooLong: (max: number, n?: number) => `${n ? `${n} sessions: at most` : 'At most'} ${max} sessions (3 months). Pick a later start or an earlier end.`,
   },
   altb: { hint: 'Drag, or click the first and the last day', last: ' · click the last day', cancel: 'Cancel' },

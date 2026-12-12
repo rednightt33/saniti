@@ -1,5 +1,37 @@
 # Railway changelog
 
+## 2026-12-11 — No deploy: the broker-pnl-worker is used by the beta alone (a correction of 2026-12-08); its idle sleep declared for UD203, not applied
+
+- **Correction (verified 2026-12-11, ERRORS M656):** the entry of 2026-12-08 says the live site "shares ...
+  broker-pnl-worker". It does not use it: edge-bff-live has no `BROKER_PNL_WORKER_URL` or `BROKER_PNL_WORKER_KEY`
+  (variable names read with the CLI), Railway shows no network flow from edge-bff-live to the worker (2026-12-05 to
+  12-11), its Broker P&L filters are answered by terminal-api, and its Leaderboard tab is beta-only
+  (`app/principal.py BETA_ONLY_PAGES`). The old entry stays as written; this line corrects it. A worker of its own for
+  the live site: register UD204.
+- **Declared, not applied:** `.railway/railway.ts` gives the broker-pnl-worker `sleepApplication: true` (UD203,
+  `f49dae76` on the session branch). Railway still runs it without sleep until the deploy the user confirms (the worker's
+  CLI upload with the setting, and edge-bff's `main` for the page side); `railway config plan` shows that one difference.
+- **Not changed:** no deployment, no variable, no restart.
+
+## 2026-12-11 — The beta on `82b891bf`: every open workspace tab keeps its page loaded (ERRORS M655, register UD202 option A); the live site unchanged
+
+- **The user's words (2026-12-11):** "Kita go with option A" (every open tab keeps its page), then "Ok push main, menu
+  kiri pilih (B)" (the deploy confirmation; the left menu kept as is).
+- **Before:** the beta on `0dffd22f` (edge-bff `46c2a195`), `main` at `eb7a496f` (records only, every service SKIPPED);
+  no deployment waiting or building (15:10 UTC). What moved under `apps/edge-bff` (`933c7edd`):
+  `shared/workspace-tabs.ts` `KEPT_LOADED = MAX_TABS`, `static/edge-workspace.js` rebuilt, the tab tests; the rest
+  records.
+- **Order:** **`main` `eb7a496f` → `82b891bf`** (fast-forward, 3 commits, 15:16 UTC): **`edge-bff` (the beta) `17609f02`**
+  SUCCESS 15:17:27 UTC (rollback `46c2a195`, `0dffd22f`). Every other GitHub-connected service on `main` SKIPPED (no file
+  under their watch paths); edge-bff-live not deployed (branch `live`).
+- **Checks:** the beta `/version` `82b891bf`, `/ready` 200, the shell serves `edge-workspace.js?v=b08c7a4bf228864b` with
+  `KEPT_LOADED = MAX_TABS`. In Chromium with the admin's session (scratchpad `hint3/many_p1.js`), the user's case of 7
+  tabs (Terminal BBCA, BBRI, TLKM, Sector Analysis, Broker P&L, Leaderboard, Overview) walked in the strip from the first
+  to the last: 0 of 7 reloaded, 22-45 ms a switch, 7 frames kept (before, on `0dffd22f`: 7 of 7 reloaded, 170-292 ms,
+  4 kept). The live site `/version` `37ef9a05`, `/ready` 200.
+- **What the live site sees:** nothing (edge-bff-live still `37ef9a05`, no workspace tabs there).
+- **Not changed:** no variable, no migration, no worker, no publisher run, no Postgres restart.
+
 ## 2026-12-11 — The beta on `0dffd22f`: the first reads of the Screener, the Backtest and the Terminal start with their frame's document (ERRORS M653 "UD199 (b)", register UD199); the live site unchanged
 
 - **The user's words (2026-12-11):** "Go with option B, Setelah itu, upload terminal API dan terminal publisher. Then

@@ -21606,6 +21606,56 @@
    "from": "fix"
   },
   {
+   "key": "errors/M655",
+   "execution": "EXEC-WORKSPACE-TABS",
+   "area": "Tab workspace: tab yang sudah dibuka tidak dimuat ulang saat diklik di strip",
+   "run": "",
+   "finding_id": "M655",
+   "title": "A workspace tab opened earlier loaded its page again when clicked in the strip, once more than four tabs were open",
+   "finding": "ERRORS M655 (the user 2026-12-11, register UD202): with 3 Terminal tabs, Sector Analysis, Broker P&L, Leaderboard and Overview open, a tab already loaded showed the loading ring again when clicked in the tab strip; on the beta 0dffd22f a walk through 7 tabs reloaded 7 of 7 (decision 4, KEPT_LOADED 4). Check on the deployed beta with 5 to 8 tabs of mixed pages (several Terminals among them) that a click in the strip on any tab opened since the browser reload switches without the ring and without new page requests, that a tab not opened since a reload still loads at its first click, that hidden tabs send no requests while idle, that closing a tab and Alt+W still work, and that the memory of the browser tab stays reasonable with 8 Terminals.",
+   "errors": [
+    "M655"
+   ],
+   "fix_commits": [
+    "933c7edd"
+   ],
+   "fix_note": "shared/workspace-tabs.ts: KEPT_LOADED = MAX_TABS (every open tab keeps its page; UD202 option A); static/edge-workspace.js rebuilt",
+   "runs_on": "beta",
+   "author_test": "By its author only: screener/tests/page/workspace-tabs.test.ts decision 4 (UD202), 24 passed; tests/test_workspace_tabs_browser.py (5 frames kept, the tab used longest ago not loaded again), 2 passed; both fail with KEPT_LOADED set back to 4; idle cost measured on the beta (7 hidden pages, 0 requests in 180 s)",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M655",
+   "from": "fix"
+  },
+  {
+   "key": "errors/M656",
+   "execution": "EXEC-BROKER-PNL",
+   "area": "Broker P&L dan Leaderboard: worker tidur saat sepi, bangun saat halaman dibuka",
+   "run": "",
+   "finding_id": "M656",
+   "title": "The broker-pnl-worker holds about 0.5 GB of memory around the clock while it answers almost no requests",
+   "finding": "ERRORS M656 (the user 2026-12-11: \"Worker ini 500 MB terus, padahal tidak dipakai\"): Railway showed the worker at 0.49-0.65 GB every hour since 2026-12-07 with 0-2 requests a day; it loaded both parts (Broker P&L 204 days, Leaderboard 312 days) at start and polled /state every 60 s, so it never slept. Check on the deployed beta: that the worker sleeps about 15 minutes after the last use of either page (Railway memory series empty, logs *_poll_paused); that opening the Broker P&L page or the Leaderboard wakes it (edge-bff log downstream_warm, worker log *_poll_resumed and the part's refresh) and the page's default view does not wait for it; that a broker filter, a Custom period, a broker group or a Leaderboard Custom range asked while the worker loads shows \"being prepared\" and then its figures without a press of Try again; that the figures equal those before the change (the same group and Custom answers, Leaderboard values kept as 48-bit integers equal to the Float64 ones); that a worker that stays awake drops its data after 15 minutes idle and loads again on the next ask; that the live site is untouched (it does not use the worker).",
+   "errors": [
+    "M656"
+   ],
+   "fix_commits": [
+    "f49dae76"
+   ],
+   "fix_note": "apps/broker-pnl-worker src/demand.ts (idle poll pause, load per part on first ask or POST /v1/warm, /ready without data, drop after idle), data.ts TickerTable (cara 2), leaderboard.ts pack48 (cara 4); edge-bff app/wake.py Warmer, app/pages.py opened, app/terminal_access.py WARMING, shared/warming.ts with the Broker P&L and Leaderboard pages retrying; .railway/railway.ts sleepApplication (declared, applied with the deploy)",
+   "runs_on": "branch",
+   "author_test": "By its author only: worker npm test 43 passed (demand.test.ts 5, leaderboard.test.ts 3 new); edge-bff test_wake, test_broker_pnl, test_leaderboard, test_terminal_access 73 passed and 272 more in the files that use the changed modules; pages vitest warming.test.ts 4 + 4, suites 164 and 94 passed; local bench: 709 -> 628 MB both held, 91 MB before any page, 410 MB Broker P&L only",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M656",
+   "from": "fix"
+  },
+  {
    "key": "feature/first-read-hints",
    "execution": "EXEC-MU-ACCOUNTS",
    "area": "Muat halaman: file shell, petunjuk baca, logo, Corporate Actions, katalog",

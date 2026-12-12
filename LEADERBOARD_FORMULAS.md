@@ -1,6 +1,6 @@
 # Rumus halaman Leaderboard (Flow, Participants, Nego + Cash)
 
-<!-- explained-for: leaderboard.py=8b83cd2840b5108735a7307ddcccb2e8, src/leaderboard.ts=dac18f311788616663fe5308d898a5a4, page/model.ts=26fe079973a5842154bca4ef2dc6032a, page/ctx.ts=0c25a5fa617e7c8c99c645c812aceb80, page/panels.ts=294758c55944fa9a3e67ef19d2d6ab59, page/cards.ts=138b92e37eb9b46d5b42f38c62cb1f29 -->
+<!-- explained-for: leaderboard.py=8b83cd2840b5108735a7307ddcccb2e8, src/leaderboard.ts=a26a15bbe51d1d4c7f70aa722a59eb75, page/model.ts=26fe079973a5842154bca4ef2dc6032a, page/ctx.ts=95d6b9b47918d209ea9d021785895d57, page/panels.ts=294758c55944fa9a3e67ef19d2d6ab59, page/cards.ts=138b92e37eb9b46d5b42f38c62cb1f29 -->
 
 Dokumen ini menjelaskan setiap angka halaman Leaderboard dalam bahasa sehari-hari, dengan contoh asli dari database dev
 (data broker per 9 November 2026). Aturannya sama dengan dokumen rumus halaman lain (AGENTS.md, "Leaderboard formulas"):
@@ -171,6 +171,13 @@ menulis aturan yang sama, cek C1207-F08).
 
 Grup selain "asing atau domestik, semua broker, semua kelas" (pilihan Chosen dan kelas broker) dihitung oleh modul
 Leaderboard di broker-pnl-worker dari file broker harian yang sudah terbit, tanpa PostgreSQL (keputusan 6).
+
+Sejak UD203 (user 2026-12-11; ERRORS M656) worker memuat data ini hanya saat halaman Leaderboard dipakai, dan menyimpan
+nilai beli dan jual satu hari sebagai bilangan bulat rupiah (48 bit) bila semua nilai hari itu bulat dan di bawah 2^48;
+hari dengan satu nilai pecahan disimpan seperti sebelumnya (desimal 64 bit). Rumus dan angka jawabannya tidak berubah:
+nilai dibaca kembali persis sama. Contoh: nilai beli Rp 12.345.678.900 disimpan sebagai 2 × 4.294.967.296 + 3.755.744.308
+dan dibaca lagi Rp 12.345.678.900. Selama data dimuat, halaman menampilkan grup atau rentang itu sebagai "sedang
+disiapkan" dan bertanya lagi sendiri.
 
 - **Kunci grup**: jenis investor (asing, domestik, semua) | semua broker atau pilihan | kode broker pilihan | kelas.
   "Semua investor lewat semua broker" ditolak karena net-nya nol di setiap saham.
@@ -373,9 +380,9 @@ Ditulis oleh `scripts/leaderboard_formulas_doc.py --write` dari kode di repo; ja
 | Kode | Sidik jari (md5) |
 |---|---|
 | `leaderboard.py` | `8b83cd2840b5108735a7307ddcccb2e8` |
-| `src/leaderboard.ts` | `dac18f311788616663fe5308d898a5a4` |
+| `src/leaderboard.ts` | `a26a15bbe51d1d4c7f70aa722a59eb75` |
 | `page/model.ts` | `26fe079973a5842154bca4ef2dc6032a` |
-| `page/ctx.ts` | `0c25a5fa617e7c8c99c645c812aceb80` |
+| `page/ctx.ts` | `95d6b9b47918d209ea9d021785895d57` |
 | `page/panels.ts` | `294758c55944fa9a3e67ef19d2d6ab59` |
 | `page/cards.ts` | `138b92e37eb9b46d5b42f38c62cb1f29` |
 
