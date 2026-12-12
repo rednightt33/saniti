@@ -451,7 +451,7 @@ svg{display:block;flex:none}
    Satu bahasa state untuk semua komponen, diturunkan dari token (terang/gelap otomatis).
    Aturan lama yang bentrok (hover baris, tepi chip terbuka, dsb.) sudah dihapus, bukan ditimpa. */
 :root{
-  --focus-border:var(--text-3);--focus-shadow:none;               /* fokus input & search: garis abu 1px, tanpa bayangan */
+  --focus-border:transparent;--focus-shadow:var(--shadow);       /* decision 8 (edge-canonical.css; EXEC-UI-CONSISTENCY S, the user 2026-12-12): a field being filled loses its line and takes the soft shadow, no dark line */
   --shadow-sm:0 1px 2px rgba(0,0,0,.06),0 2px 8px -2px rgba(0,0,0,.10);
   --pick:color-mix(in srgb,var(--blue) 6%,var(--surface));        /* baris terpilih */
   --pick-hover:color-mix(in srgb,var(--blue) 9%,var(--surface));  /* baris terpilih + hover */
@@ -545,20 +545,20 @@ svg{display:block;flex:none}
   :is(.secp,.brp) .cv>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
   :is(.secp,.brp) .cv text{font-family:var(--sans)}
   :is(.secp,.brp) .cv .ax{font-size:10.5px;fill:var(--text-3)}
-  :is(.secp,.brp) .cv .xh{position:absolute;top:0;width:1px;background:var(--text-3);pointer-events:none}
   /* EXEC-SELECT-HOVER W4 (UD113 A, handoff v2 1A + 1C): a chart with `axis` (% Above EMA) draws its crosshair and axis
      chips with shared/chart-zoom.ts (the chip is the tick label's hover state, the ink box of the design system); Reset
      zoom sits in the plot's top right corner */
-  :is(.secp,.brp) .cv .xh[hidden]{display:none}
   :is(.secp,.brp) .cv .axh text{font-family:var(--sans);font-variant-numeric:tabular-nums}
   .zrs{position:absolute;z-index:4;height:22px;padding:0 var(--s-4);border:1px solid var(--border);border-radius:var(--r-sm);background:var(--surface);color:var(--text);font:var(--fw-medium) 11.5px/20px var(--sans);cursor:pointer;box-shadow:var(--shadow-sm)}
-  .zrs:hover{background:var(--hover)}.zrs:focus-visible{outline:none;box-shadow:var(--ring)}.zrs[hidden]{display:none}
-  :is(.secp,.brp) .cv .tip{position:absolute;z-index:5;pointer-events:none;min-width:150px;padding:var(--s-3) var(--s-5);background:var(--surface);border:1px solid var(--border);border-radius:var(--r-md);box-shadow:var(--shadow-lg);font-size:var(--fs-12);line-height:1.45;white-space:nowrap}
-  :is(.secp,.brp) .cv .tip .d{display:block;color:var(--text-3);font-size:var(--fs-xs);margin-bottom:2px}
-  :is(.secp,.brp) .cv .tip .r{display:flex;align-items:center;gap:var(--s-3)}
-  :is(.secp,.brp) .cv .tip .r i{width:8px;height:8px;border-radius:2px;flex:none}
-  :is(.secp,.brp) .cv .tip .r span{flex:1;color:var(--text-2)}
-  :is(.secp,.brp) .cv .tip .r b{font-weight:var(--fw-medium);margin-left:var(--s-6)}
+  .zrs:hover{background:var(--hover)}.zrs:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}.zrs[hidden]{display:none}
+  /* the chart read-out: the canonical .ctip (edge-canonical.css; EXEC-UI-CONSISTENCY decision 5), one row per series */
+  .ctip{position:absolute;z-index:5;pointer-events:none;min-width:150px;padding:var(--s-3) var(--s-5);background:var(--surface);border:1px solid var(--border);border-radius:var(--r-md);box-shadow:var(--shadow-lg);font-size:var(--fs-12);line-height:1.5;white-space:nowrap}
+  .ctip[hidden]{display:none}
+  .ctip .d{display:block;color:var(--text-3);font-size:var(--fs-xs);margin-bottom:2px}
+  .ctip .r{display:flex;align-items:center;gap:var(--s-3)}
+  .ctip .r i{width:8px;height:8px;border-radius:2px;flex:none}
+  .ctip .r span{flex:1;color:var(--text-2)}
+  .ctip .r b{font-weight:var(--fw-medium);margin-left:var(--s-6)}
   .secp .bl{display:grid;grid-auto-rows:minmax(0,1fr);min-height:0}
   .secp .bl .r{display:grid;grid-template-columns:62px minmax(0,1fr) 48px;align-items:center;gap:4px;font-size:var(--fs-xs);border-radius:var(--r-xs);padding:0 2px}
   .secp .bl .r:hover,.secp .bl .r.on{background:var(--hover)}
@@ -584,10 +584,8 @@ svg{display:block;flex:none}
   .tile{position:absolute;overflow:hidden;padding:4px 5px;box-shadow:inset 0 0 0 1px var(--surface);font-size:var(--fs-xs);line-height:1.25;cursor:pointer}
   .tile b{display:block;font-weight:var(--fw-semibold)}
   .tile span{font-size:var(--fs-2xs);opacity:.95}
-  .tile.on{box-shadow:inset 0 0 0 2px var(--text)}
   .sh{position:absolute;padding:1px 3px 0;font-size:var(--fs-2xs);font-weight:var(--fw-semibold);color:var(--text-2);white-space:nowrap;overflow:hidden;line-height:15px}
   .sh i{font-style:normal;margin-left:var(--s-3);font-weight:var(--fw-medium)}
-  .tm .pop{width:216px;padding:var(--s-5) var(--s-6);box-shadow:var(--shadow-lg)}
   .pop .ph{display:flex;align-items:baseline;gap:var(--s-4);margin-bottom:var(--s-3)}
   .pop .ph b{font-size:var(--fs-lg);font-weight:var(--fw-semibold)}
   .pop .btns{display:flex;gap:var(--s-3);margin-top:var(--s-4)}
@@ -671,12 +669,13 @@ svg{display:block;flex:none}
     .grid>.ff{grid-column:auto}
     .row2l{grid-column:auto;grid-template-columns:minmax(0,1fr)}
     .row2l .tmv{grid-column:auto}
-    .secp,.tmv,.brp{height:318px}
+    .secp,.brp{height:318px}.tmv{height:auto}
+    .secp{height:360px}             /* its legend above the chart (decision 10) takes a line or two */
     .row2l .brp{grid-column:auto}
     .kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
     .grid{grid-template-columns:minmax(0,1fr)}
   }
-  @container pg (max-width:599px){.tmv{height:360px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @container pg (max-width:599px){.tmv{height:auto}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
   /* ---- kolom kanan: IHSG + Foreign net flow ---- */
   .ihsg{flex:1 0 auto;display:flex;flex-direction:column}
   .card-h .sub{min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--text-3);font-size:var(--fs-12)}
@@ -724,8 +723,11 @@ svg{display:block;flex:none}
 /* ---- Hover & interaksi prototipe: mengikuti EDGE Design Spec ----
    tombol: hover = border hilang + --shadow (dari .btn)  ·  item daftar/menu: --hover  ·  baris tabel/daftar: --surface-2
    kartu: tanpa bayangan, tanpa hover  ·  fokus keyboard: outline biru 2px (global) */
-.tile:hover{box-shadow:inset 0 0 0 2px var(--text-3)}
-.tile.on,.tile.on:hover{box-shadow:inset 0 0 0 2px var(--text)}
+/* EXEC-UI-CONSISTENCY decision 3A (the user 2026-12-12: "tanpa tanda, tapi shadow saja"): the selected tile has no ring,
+   only a shadow, lifted above its neighbours; hover is lighter and draws no dark line (a light inner line, a little brighter) */
+.tile:hover{box-shadow:inset 0 0 0 1px var(--surface),inset 0 0 0 2px rgba(255,255,255,.6);filter:brightness(1.06)}
+.tile.on,.tile.on:hover{z-index:2;box-shadow:0 3px 10px rgba(0,0,0,.32);filter:none}
+:root.dark .tile.on,:root[data-theme="dark"] .tile.on{box-shadow:0 3px 10px rgba(0,0,0,.6)}
 .tile:focus-visible{outline-offset:-3px}
 .tile.dim,.sh.dim{opacity:.32}
 .hm .c:hover{box-shadow:inset 0 0 0 1px var(--text-3)}
@@ -737,11 +739,9 @@ svg{display:block;flex:none}
 .ddpop .menu-item .n{color:var(--text-3);font-size:var(--fs-12)}
 .ddpop .menu-item .ck{width:14px;color:var(--text)}
 .chb{cursor:crosshair}
-.chb .xh{position:absolute;pointer-events:none;border-left:1px solid var(--text-3)}
-.chb .xh.band{border:0;background:color-mix(in srgb,var(--text) 6%,transparent)}
 .chb .xd{position:absolute;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-radius:50%;background:var(--surface);border:2px solid var(--text);pointer-events:none}
-.chb .tip{pointer-events:none;min-width:0;padding:var(--s-3) var(--s-5);font-size:var(--fs-12);line-height:1.4;white-space:nowrap}
-.chb .tip .muted{display:block;font-size:var(--fs-xs)}
+.chb .ctip{min-width:0}
+.chb .axh text,.chb text{font-family:var(--sans);font-variant-numeric:tabular-nums}
 /* KPI cards · opsi 1: subjudul konteks + hover latar abu + tooltip gelap di bawah kartu */
 .k{transition:background var(--dur) var(--ease),border-color var(--dur) var(--ease);outline:none}
 .k:is(:hover,:focus-visible){background:var(--surface-2);border-color:var(--border-2)}
@@ -770,8 +770,6 @@ svg{display:block;flex:none}
 .tm-empty{padding:var(--s-8)}
 #ihc[data-empty]::after{content:attr(data-empty);position:absolute;inset:0;display:grid;place-items:center;color:var(--text-3);font-size:var(--fs-12)}
 .tmv-r{cursor:pointer}
-#tm .pop .kv b{white-space:nowrap}
-#tm .pop .pnote{font-size:var(--fs-xs);color:var(--text-3);padding-bottom:var(--s-3)}
 @media (prefers-reduced-motion:reduce){.ml-spin{animation:none}}
 
 /* ---------------------------------------------------------------------
@@ -809,10 +807,27 @@ svg{display:block;flex:none}
 /* P4: the tile tooltip (the KPI tooltip's look), placed by app.ts */
 .ttip{position:fixed;z-index:var(--z-pop);pointer-events:none;max-width:260px}
 /* F1: the Custom period popover (placed by app.ts under the button pressed) */
+/* EXEC-UI-CONSISTENCY decision 3A: "Open TICK in Terminal" in the Market map's title row while a tile is selected */
+.mapterm{flex:none;gap:var(--s-3)}
+.mapterm[hidden]{display:none}
+/* it sits after the universe button; app.ts mapTerm() keeps the row's height (the map never moves under the pointer) */
+.uni #univ{min-width:0;overflow:hidden;white-space:nowrap}
+.uni #univ span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.tmc .card-h.mt0 .uni{flex-basis:100px}
+.tmc .card-h.mt1 .tper>span:first-child,.tmc .card-h.mt1 #univ span{display:none}
+.tmc .card-h.mt2 .uni{flex:none}.tmc .card-h.mt2 #univ{display:none}
+/* decision 10: the Sector Performance legend above its chart and bars, tight enough for one line in the 1440 card */
+.secp .spb>.xlg{flex:none;gap:2px 8px}
+.secp .spb>.xlg .xlg-i{padding:0 2px}
+/* EXEC-UI-CONSISTENCY decision 8 (design system rule 6): a Top Movers row is a compact 30 px row in this narrow panel; the
+   card is as tall as its ten rows */
+.tmv-g{grid-auto-rows:30px;flex:none}
+.tmv-l{flex:none}
 .cpop{position:fixed;z-index:var(--z-pop);width:272px;padding:var(--s-5) var(--s-6);box-shadow:var(--shadow-lg)}
 .cpop .cp-f{display:grid;grid-template-columns:1fr 1fr;gap:var(--s-4);margin:var(--s-4) 0 var(--s-3)}
 .cpop label{display:flex;flex-direction:column;gap:2px;font-size:var(--fs-xs);color:var(--text-3)}
-.cpop input{width:100%;min-width:0;height:var(--h-md);padding:0 var(--s-3);border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface);color:var(--text);font:inherit;font-size:var(--fs-12)}
+.cpop input{width:100%;min-width:0;height:var(--h-md);padding:0 var(--s-3);border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface);color:var(--text);font:inherit;font-size:var(--fs-12);outline:none}
+.cpop input:focus{border-color:var(--focus-border);box-shadow:var(--focus-shadow)}   /* decision 8: no dark line, the soft shadow */
 .cpop .cp-n{font-size:var(--fs-xs);color:var(--text-3);line-height:1.4}
 .cpop .cp-err{margin-top:var(--s-3);font-size:var(--fs-xs);color:var(--red);line-height:1.4}
 .cpop .btns{display:flex;justify-content:flex-end;gap:var(--s-3);margin-top:var(--s-4)}

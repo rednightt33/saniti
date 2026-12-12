@@ -1,6 +1,7 @@
 /* EXEC-OVERVIEW O5: what the page arranges from the Overview files (src/model.ts), on small hand-made files. */
 import { describe, expect, it } from 'vitest';
 import * as M from '../src/model.ts';
+import { amount, pct, rp } from '../../shared/fmt.ts';   // the page's numbers are the shared ones (EXEC-UI-CONSISTENCY decision 7)
 import type { Day, Meta, Series } from '../src/types.ts';
 
 const meta: Meta = {
@@ -41,16 +42,16 @@ describe('labels and numbers', () => {
     expect(M.wibTime(1794535200)).toBe('09:00');          // 02:00 UTC
     expect(M.wibDate(1794535200)).toBe('2026-11-13');
   });
-  it('writes rupiah in T, B and M with a real minus', () => {
-    expect(M.rp(8.153e12)).toBe('Rp 8.15T');
-    expect(M.rp(116.6e9, true)).toBe('+Rp 116.6B');
-    expect(M.rp(-2.81e12, true)).toBe('−Rp 2.81T');
-    expect(M.amount(-523e9)).toBe('−523B');
-    expect(M.pct(-1.234)).toBe('−1.23%');
-    expect(M.rp(null)).toBe('—');
+  it('writes rupiah in T, B and M with a real minus (shared/fmt.ts, as the page shows them)', () => {
+    expect(rp(8.153e12)).toBe('Rp 8.15T');
+    expect(rp(116.6e9, true)).toBe('+Rp 116.6B');
+    expect(rp(-2.81e12, true)).toBe('−Rp 2.81T');
+    expect(amount(-523e9)).toBe('−523B');
+    expect(pct(-1.234)).toBe('−1.23%');
+    expect(rp(null)).toBe('—');
     // the unit is chosen after rounding (QA 2026-11-15: "+1000M"); trillions always with 2 decimals
-    expect([M.amount(999.6e6), M.amount(-999.7e9), M.amount(12.34e12), M.amount(5e5)]).toEqual(['+1B', '\u22121.00T', '+12.3T', '0']);
-    expect([M.rp(999.96e9), M.rp(111.7e12), M.rp(95.89e12), M.rp(999.96e6)]).toEqual(['Rp 1.00T', 'Rp 111.70T', 'Rp 95.89T', 'Rp 1.0B']);
+    expect([amount(999.6e6), amount(-999.7e9), amount(12.34e12), amount(5e5)]).toEqual(['+1B', '\u22121.00T', '+12.3T', '0']);
+    expect([rp(999.96e9), rp(111.7e12), rp(95.89e12), rp(999.96e6)]).toEqual(['Rp 1.00T', 'Rp 111.70T', 'Rp 95.89T', 'Rp 1.0B']);
   });
   it('names the size basis the files carry, so a market cap source needs no page change', () => {
     expect(M.sizeLabel('adv20_value')).toBe('20-day average value traded');

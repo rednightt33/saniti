@@ -4,8 +4,10 @@
    filters, the badges, the search and the bodies that undo a deletion. */
 import type { CatalogItem, CreateBody, EventRow, Limit, RadarFile, StocksFile, WList } from './types.ts';
 import { companyName } from '../../shared/company-name.ts';   // UD71: a name "Pt …" shows as "PT …"
+import { cls, num, pct, rp } from '../../shared/fmt.ts';   // design system rule 7 (EXEC-UI-CONSISTENCY decision 7)
+import { sortRows, type SortKey } from '../../shared/table-sort.ts';   // UI_TABLES_LAYOUT.md T9 (decision 1A)
 
-export const NB = ' ', MINUS = '−', DOT = ' · ';
+export const NB = ' ', DOT = ' · ';
 /** the card shows the first CARD_IND indicators of a list; the table shows all (the design's) */
 export const CARD_IND = 4;
 
@@ -19,31 +21,23 @@ export function dateLabel(iso: string | null | undefined, wd = false): string {
   return (wd ? WD[d.getUTCDay()] + NB : '') + d.getUTCDate() + NB + MON[d.getUTCMonth()];
 }
 
-/* ---------- numbers ---------- */
-export const sgn = (v: number) => (v > 0 ? '+' : v < 0 ? MINUS : '');
-export const cls = (v: number | null | undefined) => (v == null ? '' : v > 0 ? 'up' : v < 0 ? 'down' : '');
-/** a percentage with its sign: "+1.66%", "−0.21%", "0.00%" (the sign of the rounded value) */
-export function fPct(v: number | null | undefined, d = 2): string | null {
-  return v == null ? null : sgn(+v.toFixed(d)) + Math.abs(v).toFixed(d) + '%';
-}
-export const fPx = (v: number | null | undefined) => (v == null ? null : Math.round(v).toLocaleString('en-US'));
-/** rupiah with M/B/T: "+Rp 13.7B", "−Rp 416.9B", "Rp 0" below a million (the mockup's fRp) */
-export function fRp(v: number | null | undefined): string | null {
-  if (v == null) return null;
-  const a = Math.abs(v);
-  const [n, u] = a >= 1e12 ? [a / 1e12, 'T'] : a >= 1e9 ? [a / 1e9, 'B'] : a >= 1e6 ? [a / 1e6, 'M'] : [0, ''];
-  if (!u || n.toFixed(1) === '0.0') return 'Rp' + NB + '0';
-  return sgn(v) + 'Rp' + NB + n.toFixed(1) + u;
-}
+/* ---------- numbers: the shared formats (shared/fmt.ts), with the two rules this page adds to them ---------- */
+/** a value rounded to what is shown, so a figure that reads as zero carries no sign ("0.00%", never "−0.00%") */
+const shown = (v: number, d: number) => +v.toFixed(d) || 0;
+/** a percentage with its sign: "+1.66%", "−0.21%", "0.00%" (the sign of the rounded value); null stays null */
+export const fPct = (v: number | null | undefined, d = 2): string | null => (v == null ? null : pct(shown(v, d), d));
+/** signed rupiah: "+Rp 13.7B", "−Rp 416.9B", "+Rp 2.10T"; below Rp 1 million "Rp 0" (the mockup's rule: a flow that
+    small reads as none and is not coloured) */
+export const fRp = (v: number | null | undefined): string | null => (v == null ? null : Math.abs(v) < 1e6 ? 'Rp 0' : rp(v, true));
 /* 1 decimal; 2 below 1 (a MACD histogram of a low-priced stock, 0.04) so a small value does not read as 0.0 */
-const plain = (v: number) => { const d = Math.abs(v) < 1 ? 2 : 1; return (+v.toFixed(d) < 0 ? MINUS : '') + Math.abs(v).toFixed(d) };
+const plain = (v: number) => { const d = Math.abs(v) < 1 ? 2 : 1; return num(shown(v, d), d) };
 /** one indicator value by its catalog unit: index 1 decimal, pct with its sign (a "+" only where the catalog colours the
     sign), ratio "0.6×", rp as fRp, rank "P83"; price (the MACD histogram) 1 decimal */
 export function formatValue(item: CatalogItem, v: number | null | undefined): string | null {
   if (v == null || !Number.isFinite(v)) return null;
   switch (item.unit) {
-    case 'pct': return item.signed ? fPct(v, 1) : (+v.toFixed(1) < 0 ? MINUS : '') + Math.abs(v).toFixed(1) + '%';
-    case 'ratio': return v.toFixed(1) + '×';
+    case 'pct': return item.signed ? fPct(v, 1) : num(shown(v, 1), 1) + '%';
+    case 'ratio': return num(v, 1) + '×';
     case 'rp': return fRp(v);
     case 'rank': return 'P' + Math.round(v);
     default: return plain(v);
@@ -148,26 +142,17 @@ export const radarNames = (f: StocksFile): Record<string, string> => Object.from
 export interface Filter { radar: boolean; ev: boolean }
 export const passes = (s: Stock, fl: Filter) => (!fl.radar || s.rd.length > 0) && (!fl.ev || s.ev.length > 0);
 
-/* ---------- the table's sorting (view only) ---------- */
-export interface Sort { k: string; dir: 1 | -1; label: string }
-export function sortStocks(ss: Stock[], sort: Sort | null, f: StocksFile): Stock[] {
-  if (!sort) return ss;
-  const a = [...ss];
-  if (sort.k === 't') return a.sort((x, y) => sort.dir * x.t.localeCompare(y.t));
-  const get = (s: Stock) => (sort.k === 'last' ? s.last : sort.k === 'r1d' ? s.r1d : sort.k === 'r1m' ? s.r1m : value(f, sort.k, s));
-  return a.sort((x, y) => {
-    const p = get(x), q = get(y);
-    if (p == null && q == null) return 0;
-    if (p == null) return 1;
-    if (q == null) return -1;
-    return sort.dir * (p - q);
+/* ---------- the table's sorting (view only; UI_TABLES_LAYOUT.md T9 by shared/table-sort.ts) ---------- */
+/** the stocks in the order of the header keys; a stock without a value goes last whichever way a column sorts */
+export function sortView(ss: Stock[], keys: SortKey[], f: StocksFile): Stock[] {
+  if (!keys.length) return ss;
+  const get = (s: Stock, k: string) => (k === 't' ? s.t : k === 'last' ? s.last : k === 'r1d' ? s.r1d : k === 'r1m' ? s.r1m : value(f, k, s));
+  const rows = ss.map(s => {
+    const r: Record<string, unknown> & { s: Stock } = { s };
+    for (const { k, dir } of keys) { const v = get(s, k); r[k] = v ?? (dir > 0 ? Infinity : -Infinity) }
+    return r;
   });
-}
-/** a header click: a first click sorts (Stock A→Z, figures high→low), a second turns it, a third goes back to list order */
-export function nextSort(cur: Sort | null, k: string, label: string): Sort | null {
-  const first = k === 't' ? 1 : -1;
-  if (!cur || cur.k !== k) return { k, dir: first, label };
-  return cur.dir === first ? { k, dir: -first as 1 | -1, label } : null;
+  return sortRows(rows, keys).map(r => r.s);
 }
 
 /* ---------- the trend line (the newest closes) ---------- */

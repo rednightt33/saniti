@@ -96,6 +96,7 @@
   --shadow-lg:0 12px 40px -12px rgba(0,0,0,.35),0 0 0 1px rgba(0,0,0,.06);   /* popover, dialog */
   --ring:0 0 0 3px var(--blue-bg);
   --focus-ring:var(--text-3);  /* the keyboard focus ring, grey; transparent after a mouse or a touch (UD75) */
+  --pick:color-mix(in srgb,var(--blue) 6%,var(--surface)); --pick-hover:color-mix(in srgb,var(--blue) 9%,var(--surface));   /* edge-canonical.css: the selected row */
   --focus-border:transparent; --focus-shadow:var(--shadow);  /* decision 8: a field being filled, no border line, the soft shadow (UD75: no blue) */
 
   /* Lapisan */
@@ -237,8 +238,9 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;bac
 .tbl.compact td{height:var(--h-th)}
 .tbl tbody tr{cursor:pointer}
 .tbl tbody tr:hover td{background:var(--surface-2)}
-.tbl tbody tr.sel td{background:var(--blue-bg)}
-.tbl tbody tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--text)}
+.tbl tbody tr.on td{background:var(--pick)}                        /* the canonical selected row (design system rule 6) */
+.tbl tbody tr.on:hover td{background:var(--pick-hover)}
+.tbl tbody tr.on td:first-child{box-shadow:inset 3px 0 0 var(--text)}
 .tbl .sym{font-weight:var(--fw-semibold);color:var(--text)}
 .tbl .sub{display:block;font-size:var(--fs-xs);color:var(--text-3);max-width:200px;overflow:hidden;text-overflow:ellipsis}
 .tbl td.miss{color:var(--text-3);background:repeating-linear-gradient(135deg,transparent 0 6px,var(--surface-2) 6px 7px)}
@@ -352,8 +354,7 @@ html,body{min-height:100%}
 .o1.padat td{height:var(--h-th)}
 .tbl th small{font-weight:var(--fw-regular);color:var(--text-3);margin-left:2px}
 .tbl th.sort .thl{display:inline-flex;align-items:center;gap:2px}
-.tbl th .arr{display:inline-block;min-width:10px;text-align:center;color:var(--text)}
-.tbl th.sort.l .arr{order:2}
+.tbl th .arr{color:var(--text);white-space:pre}   /* shared/table-sort.ts sortMark after the label: " ▼", " ▲1" (T9) */
 .tbl th.on{color:var(--text)}
 .tbl td.stk{text-align:left;max-width:260px;overflow:hidden;text-overflow:ellipsis}
 .tbl td.stk .symb{font-size:var(--fs-md)}

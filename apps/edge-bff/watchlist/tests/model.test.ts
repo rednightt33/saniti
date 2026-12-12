@@ -1,6 +1,8 @@
 /* EXEC-WATCHLIST L5: what the page arranges from the daily file and the lists (src/model.ts), on small hand-made data. */
 import { describe, expect, it } from 'vitest';
 import * as M from '../src/model.ts';
+import { price } from '../../shared/fmt.ts';
+import { sortClick } from '../../shared/table-sort.ts';
 import type { CatalogItem, StocksFile, WList } from '../src/types.ts';
 import sample from './fixture/watchlist-stocks.sample.json';
 
@@ -36,16 +38,16 @@ describe('labels and numbers', () => {
     expect(M.fPct(-0.2075)).toBe('−0.21%');
     expect(M.fPct(-0.001)).toBe('0.00%');                            // the sign of the rounded value
     expect(M.fPct(8.08, 1)).toBe('+8.1%');
-    expect(M.fPx(10700)).toBe('10,700');
+    expect(price(10700)).toBe('10,700');                             // shared/fmt.ts price
     expect(M.fPct(null)).toBeNull();
   });
-  it('writes rupiah as the mockup: a no-break space after Rp, M/B/T, the minus sign', () => {
-    expect(M.fRp(13713390000)).toBe('+Rp 13.7B');
-    expect(M.fRp(-416919462500)).toBe('−Rp 416.9B');
-    expect(M.fRp(2.1e12)).toBe('+Rp 2.1T');
-    expect(M.fRp(5528035)).toBe('+Rp 5.5M');
-    expect(M.fRp(40000)).toBe('Rp 0');
-    expect(M.fRp(0)).toBe('Rp 0');
+  it('writes rupiah in the shared format (shared/fmt.ts rp: T with 2 decimals), "Rp 0" below Rp 1 million', () => {
+    expect(M.fRp(13713390000)).toBe('+Rp 13.7B');
+    expect(M.fRp(-416919462500)).toBe('−Rp 416.9B');
+    expect(M.fRp(2.1e12)).toBe('+Rp 2.10T');
+    expect(M.fRp(5528035)).toBe('+Rp 5.5M');
+    expect(M.fRp(40000)).toBe('Rp 0');
+    expect(M.fRp(0)).toBe('Rp 0');
   });
   it('formats each indicator by its catalog unit', () => {
     const f = (k: string, v: number) => M.formatValue(cat.by[k], v);
@@ -57,7 +59,7 @@ describe('labels and numbers', () => {
     expect(f('dd60', -14.056)).toBe('−14.1%');
     expect(f('dd60', 0)).toBe('0.0%');
     expect(f('volr', 0.6089)).toBe('0.6×');                            // ratio
-    expect(f('fn5', 13713390000)).toBe('+Rp 13.7B');             // rp
+    expect(f('fn5', 13713390000)).toBe('+Rp 13.7B');             // rp
     expect(f('fp5', 59.92)).toBe('P60');                               // rank
     expect(M.formatValue(cat.by.rsi, null)).toBeNull();
   });
@@ -84,7 +86,7 @@ describe('the indicators come from the file', () => {
     expect(M.catalog({ catalog: CATALOG, default: ['nope'] }).def).toEqual(['rsi', 'macdh', 'ema50', 'volr']);
   });
   it('reads a value of a stock, and a missing one as a dash', () => {
-    expect(M.indVal(file, cat.by.fn5, by.get('BBBB')!)).toEqual({ v: '−Rp 416.9B', k: 'down', na: false });
+    expect(M.indVal(file, cat.by.fn5, by.get('BBBB')!)).toEqual({ v: '−Rp 416.9B', k: 'down', na: false });
     expect(M.indVal(file, cat.by.rsi, by.get('CCCC')!)).toEqual({ v: '—', k: '', na: true });
     expect(M.indVal(file, cat.by.rsi, M.unknownStock('GONE'))).toEqual({ v: '—', k: '', na: true });
     expect(M.indVal(file, cat.by.volr, by.get('AAAA')!).k).toBe('');   // not signed: not coloured
@@ -126,16 +128,20 @@ describe('badges and filters', () => {
 });
 
 describe('the table, the search and the trend', () => {
-  it('sorts the view (missing last), turns, and goes back to list order', () => {
+  it('sorts the view by the shared T9 rule (missing last either way), turns, and goes back to list order', () => {
     const ss = ['CCCC', 'AAAA', 'BBBB'].map(t => by.get(t)!);
-    let s = M.nextSort(null, 'last', 'Last');
-    expect(M.sortStocks(ss, s, file).map(x => x.t)).toEqual(['AAAA', 'BBBB', 'CCCC']);
-    s = M.nextSort(s, 'last', 'Last');
-    expect(M.sortStocks(ss, s, file).map(x => x.t)).toEqual(['BBBB', 'AAAA', 'CCCC']);
-    expect(M.nextSort(s, 'last', 'Last')).toBeNull();
-    expect(M.sortStocks(ss, M.nextSort(null, 't', 'Stock'), file).map(x => x.t)).toEqual(['AAAA', 'BBBB', 'CCCC']);
-    expect(M.sortStocks(ss, M.nextSort(null, 'fn5', 'Foreign 5D'), file).map(x => x.t)).toEqual(['AAAA', 'BBBB', 'CCCC']);
-    expect(M.sortStocks(ss, null, file)).toBe(ss);
+    let s = sortClick([], 'last', false);
+    expect(M.sortView(ss, s, file).map(x => x.t)).toEqual(['AAAA', 'BBBB', 'CCCC']);
+    s = sortClick(s, 'last', false);
+    expect(M.sortView(ss, s, file).map(x => x.t)).toEqual(['BBBB', 'AAAA', 'CCCC']);
+    expect(sortClick(s, 'last', false)).toEqual([]);
+    expect(M.sortView(ss, sortClick([], 't', true), file).map(x => x.t)).toEqual(['AAAA', 'BBBB', 'CCCC']);
+    expect(M.sortView(ss, sortClick([], 'fn5', false), file).map(x => x.t)).toEqual(['AAAA', 'BBBB', 'CCCC']);
+    expect(M.sortView(ss, [], file)).toBe(ss);
+    // two keys (multiple, the default): the second orders the ties of the first
+    const two = sortClick(sortClick([], 'r1m', false), 't', true);
+    expect(two.map(k => k.k)).toEqual(['r1m', 't']);
+    expect(M.sortView(ss, two, file).length).toBe(3);
   });
   it('finds codes first, then names; several pasted codes; suggestions from other lists then Radar', () => {
     const all = [...by.values()];
@@ -182,7 +188,7 @@ describe('review 2026-11-16: a value that reads as zero is not coloured', () => 
     expect(M.formatValue(cat.by.macdh, -12.34)).toBe('−12.3');
     const s = { ...M.stocks(file).values().next().value!, i: 0 };
     const at = (k: string, v: number) => { const f = { ...file, values: { ...file.values, [k]: [v] } } as StocksFile; return M.indVal(f, cat.by[k], s) };
-    expect(at('fn5', 400000)).toEqual({ v: 'Rp\u00a00', k: '', na: false });
+    expect(at('fn5', 400000)).toEqual({ v: 'Rp 0', k: '', na: false });
     expect(at('r5d', -0.04)).toEqual({ v: '0.0%', k: '', na: false });
     expect(at('r5d', -0.06).k).toBe('down');
   });

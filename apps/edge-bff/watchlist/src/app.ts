@@ -5,6 +5,8 @@
    the fix. The open list and the Table/Cards choice are this browser's convenience (localStorage). */
 import { WatchlistError, cached } from './api.ts';
 import * as M from './model.ts';
+import { cls, price } from '../../shared/fmt.ts';   // design system rule 7 (EXEC-UI-CONSISTENCY decision 7)
+import { sortClick, sortMark, sortNote, type SortKey } from '../../shared/table-sort.ts';   // T9, multiple (decision 1A)
 import type { RadarFile, StocksFile, WList, WatchlistApi, WatchlistIndex } from './types.ts';
 import { tap } from '../../shared/touch-words.ts';   // UD81: touch words on a touch screen
 
@@ -110,7 +112,7 @@ export function start(api0: WatchlistApi, PAGE: HTMLElement, opts: { example?: b
       `<button class="iconbtn sm lmenu" data-act="list-menu" aria-label="Actions for list ${esc(l.name)}" aria-haspopup="menu" title="List actions">${ic('more')}</button>` +
       `<button class="btn sm" data-act="open-new" ${LISTS.length >= LIM.lists ? 'disabled' : ''}>${ic('plus')}New list</button><span class="sp"></span>` +
       `<span class="filt" role="group" aria-label="Filter this list">${HAS_RADAR ? `<button class="tog ${FILT.radar ? 'on' : ''}" data-act="f-radar" aria-pressed="${FILT.radar}">${ic('radar')}Radar</button>` : ''}<button class="tog ${FILT.ev ? 'on' : ''}" data-act="f-ev" aria-pressed="${FILT.ev}">${ic('cal')}Corporate action</button>${FILT.radar || FILT.ev ? `<span class="meta">${filtered(l).length} of ${n}</span>` : ''}</span>` +
-      (st.view === 'table' ? `<span class="meta">${TSORT ? 'Sorted by <b>' + esc(TSORT.label) + '</b>' : 'In <b>list order</b>'}</span>` : '') +
+      (st.view === 'table' ? `<span class="meta snote">${sortLine()}</span>` : '') +
       `<div class="seg" role="group" aria-label="View"><button data-act="view" data-v="table" class="${st.view === 'table' ? 'on' : ''}" aria-pressed="${st.view === 'table'}">${ic('table')}Table</button><button data-act="view" data-v="cards" class="${st.view === 'cards' ? 'on' : ''}" aria-pressed="${st.view === 'cards'}">${ic('grid')}Cards</button></div></div>`;
   }
   const symBtn = (t: string) => `<button class="symb" data-act="detail" data-t="${esc(t)}" title="Open ${esc(t)} in Terminal">${esc(t)}</button>`;
@@ -121,7 +123,7 @@ export function start(api0: WatchlistApi, PAGE: HTMLElement, opts: { example?: b
     const flowNote = shown.some(k => M.brokerDated(INFO(k))) ? `<div class="fnote">Foreign flow as of ${BD}</div>` : '';
     const sp = M.spark(s.trend, 300, 40, true), bg = badges(s);
     return `<div class="card wc${FLASH === t ? ' enter' : ''}" data-t="${esc(t)}"><div class="hd">${logo(t, 28)}<div class="id">${symBtn(t)}<span class="nm">${esc(s.n)}</span></div>${menuBtn(t)}</div>
-  <div class="px"><b>${M.fPx(s.last) || '—'}</b><span class="chg ${M.cls(s.r1d)}">${M.fPct(s.r1d) || ''}</span><span class="m1">1M <span class="${M.cls(s.r1m)}">${M.fPct(s.r1m, 1) || '—'}</span></span></div>
+  <div class="px"><b>${price(s.last)}</b><span class="chg ${cls(s.r1d)}">${M.fPct(s.r1d) || ''}</span><span class="m1">1M <span class="${cls(s.r1m)}">${M.fPct(s.r1m, 1) || '—'}</span></span></div>
   ${sp || '<div class="nospark">No price line</div>'}<div class="chips">${chips}</div>${flowNote}${bg ? `<div class="ftag">${bg}</div>` : ''}</div>`;
   }
   const noMatch = (l: WList) => `<strong>No stock in ${esc(l.name)} matches the filter</strong>${FILT.radar ? `Only stocks in Radar on ${RD}. ` : ''}${FILT.ev ? `Only stocks with a corporate action in the next ${F.event_days} days. ` : ''}<button class="lnk" data-act="f-clear">Clear filters</button>`;
@@ -131,18 +133,29 @@ export function start(api0: WatchlistApi, PAGE: HTMLElement, opts: { example?: b
     return `<div class="cg">${ts.map(t => card(t, l)).join('')}
   <button class="card wc addc" data-act="open-add" ${full ? 'disabled' : ''}>${ic('plus')}<span>${full ? 'List is full' : 'Add stock'}</span><span style="font-size:var(--fs-xs)">${n}${Number.isFinite(LIM.tickers) ? ` of ${LIM.tickers}` : ''}</span></button>${empty}</div>`;
   }
-  /* the table (sorting changes the view only, not the list order) */
-  let TSORT: M.Sort | null = null;
+  /* the table (sorting changes the view only, not the list order): UI_TABLES_LAYOUT.md T9 by shared/table-sort.ts, the
+     multiple mode (EXEC-UI-CONSISTENCY decision 1A, the user 2026-12-12): a first click adds a column (figures highest
+     first, Stock A-Z), a second turns it round, a third takes it out; "▼"/"▲" after the label, its rank with two or more */
+  let TSORT: SortKey[] = [];
+  const SLAB: Record<string, string> = {};          // a sortable column's label, for the "Sorted by" line
   function sth(k: string, label: string, unit: string, cl = '') {
-    const on = TSORT && TSORT.k === k;
-    return `<th class="sort ${cl}${on ? ' on' : ''}" data-act="tsort" data-k="${esc(k)}" data-label="${esc(label)}" aria-sort="${on ? (TSORT!.dir < 0 ? 'descending' : 'ascending') : 'none'}" tabindex="0"><span class="thl"><span class="arr">${on ? (TSORT!.dir < 0 ? '↓' : '↑') : ''}</span>${esc(label)}${unit ? ` <small>${unit}</small>` : ''}</span></th>`;
+    const mk = sortMark(TSORT, k), on = !!mk;
+    SLAB[k] = label;
+    return `<th class="sort ${cl}${on ? ' on' : ''}" data-act="tsort" data-k="${esc(k)}" aria-sort="${on ? (mk.includes('▲') ? 'ascending' : 'descending') : 'none'}" tabindex="0"><span class="thl">${esc(label)}${unit ? ` <small>${unit}</small>` : ''}${on ? `<span class="arr">${mk}</span>` : ''}</span></th>`;
+  }
+  /** "Sorted by 1D ↓ · Clear sort" while a sort is set, "In list order" otherwise */
+  function sortLine() {
+    if (!TSORT.length) return 'In <b>list order</b>';
+    const lab = (k: string) => SLAB[k] || (k === 't' ? 'Stock' : INFO(k)?.short || k);
+    const note = sortNote(TSORT, lab) || `Sorted by ${lab(TSORT[0].k)} ${TSORT[0].dir > 0 ? '↑' : '↓'}`;
+    return `${esc(note)}${DOT}<button class="lnk" data-act="tsort-reset">Clear sort</button>`;
   }
   function tableView(l: WList) {
     const ks = ind(l), miss = '<td class="miss">—</td>';
-    const rows = M.sortStocks(filtered(l).map(S), TSORT, F).map(s => {
+    const rows = M.sortView(filtered(l).map(S), TSORT, F).map(s => {
       const sp = M.spark(s.trend, 84, 22), t = s.t;
       return `<tr data-t="${esc(t)}" class="${FLASH === t ? 'enter' : ''}"><td class="stk">${logo(t, 18)}${symBtn(t)}<span class="sub">${esc(s.n)}</span></td>${sp ? `<td class="l spk">${sp}</td>` : '<td class="l miss">—</td>'}` +
-        `${s.last != null ? `<td class="strong">${M.fPx(s.last)}</td>` : miss}${s.r1d != null ? `<td class="${M.cls(s.r1d)}">${M.fPct(s.r1d)}</td>` : miss}${s.r1m != null ? `<td class="${M.cls(s.r1m)}">${M.fPct(s.r1m, 1)}</td>` : miss}` +
+        `${s.last != null ? `<td class="strong">${price(s.last)}</td>` : miss}${s.r1d != null ? `<td class="${cls(s.r1d)}">${M.fPct(s.r1d)}</td>` : miss}${s.r1m != null ? `<td class="${cls(s.r1m)}">${M.fPct(s.r1m, 1)}</td>` : miss}` +
         ks.map(k => { const it = INFO(k), x = M.indVal(F, it, s); if (x.na) return miss; if (M.flowPill(it)) return `<td><span class="vp ${x.k || 'z'}">${esc(x.v)}</span></td>`; return `<td class="${x.k}">${esc(x.v)}</td>` }).join('') +
         `<td class="l bdg">${badges(s, true)}</td><td class="act">${menuBtn(t)}</td></tr>`;
     }).join('');
@@ -150,7 +163,7 @@ export function start(api0: WatchlistApi, PAGE: HTMLElement, opts: { example?: b
     const empty = tk(l).length ? `<tr class="norow"><td colspan="${cols}" class="empty">${noMatch(l)}</td></tr>` : `<tr class="norow"><td colspan="${cols}" class="empty"><strong>${esc(l.name)} is empty</strong><button class="btn sm" data-act="open-add" style="margin-left:8px">${ic('plus')}Add stock</button></td></tr>`;
     const asof = BD === RD ? `<span>Foreign flow and Radar as of ${BD} (broker data)</span>` : `<span>Foreign flow as of ${BD} (broker data)${DOT}Radar as of ${RD}</span>`;
     return `<div class="card tcard"><div class="tbl-wrap"><table class="tbl o1 padat"><thead><tr>${sth('t', 'Stock', '', 'l')}<th class="l" title="Last ${F.dates.length} closes">Trend</th>${sth('last', 'Last', '')}${sth('r1d', '1D', '')}${sth('r1m', '1M', '')}${ks.map(k => sth(k, INFO(k).short, M.brokerDated(INFO(k)) ? BD : '')).join('')}<th class="l">Events · Radar</th><th class="act"></th></tr></thead><tbody>${rows || empty}</tbody></table></div>
-  <div class="lgd"><span><span class="lg2"></span>No value on that date</span>${asof}${TSORT ? '<button class="lnk" data-act="tsort-reset">Back to list order</button>' : ''}<span class="sp"></span><span>Prices to ${PD}${DOT}corporate actions loaded ${M.dateLabel(F.events_loaded)}</span></div></div>`;
+  <div class="lgd"><span><span class="lg2"></span>No value on that date</span>${asof}<span class="sp"></span><span>Prices to ${PD}${DOT}corporate actions loaded ${M.dateLabel(F.events_loaded)}</span></div></div>`;
   }
   function render() {
     closeMenu(); hideTip();
@@ -221,7 +234,7 @@ export function start(api0: WatchlistApi, PAGE: HTMLElement, opts: { example?: b
     let snap: WList;
     try { snap = await api.remove(id) } catch (e) { btn.disabled = false; toast(esc(msg(e, 'The list was not deleted. Try again.'))); return }
     LISTS.splice(idx, 1);
-    if (wasActive) { st.active = LISTS[Math.max(0, idx - 1)].id; persist(); FILT = { radar: false, ev: false }; TSORT = null }
+    if (wasActive) { st.active = LISTS[Math.max(0, idx - 1)].id; persist(); FILT = { radar: false, ev: false }; TSORT = [] }
     closeDialog(true); render();
     toast(`<b>${esc(snap.name)}</b> deleted`, async () => {
       try {
@@ -297,7 +310,7 @@ export function start(api0: WatchlistApi, PAGE: HTMLElement, opts: { example?: b
       AD.hi = Math.min(AD.hi, Math.max(0, shown.length - 1));
       h += shown.map((u, i) => {
         const sx = adState(u.t), busy = AD!.busy.has(u.t);
-        return `<div class="ar ${i === AD!.hi ? 'on' : ''}" data-row="${esc(u.t)}"><div class="arid">${logo(u.t, 28)}<div><b>${esc(u.t)}</b><span class="sub">${esc(u.n)}${u.sec && u.sec !== 'Undefined' ? DOT + esc(u.sec) : ''}</span></div></div><div class="r"><span>${M.fPx(u.last) || '<span class="na">No price</span>'}</span><span class="${M.cls(u.r1d)}">${u.last != null ? M.fPct(u.r1d) || '' : ''}</span></div>` +
+        return `<div class="ar ${i === AD!.hi ? 'on' : ''}" data-row="${esc(u.t)}"><div class="arid">${logo(u.t, 28)}<div><b>${esc(u.t)}</b><span class="sub">${esc(u.n)}${u.sec && u.sec !== 'Undefined' ? DOT + esc(u.sec) : ''}</span></div></div><div class="r"><span>${u.last != null ? price(u.last) : '<span class="na">No price</span>'}</span><span class="${cls(u.r1d)}">${u.last != null ? M.fPct(u.r1d) || '' : ''}</span></div>` +
           (sx === 'added' ? '<span class="pill pos">✓ Added</span>' : sx === 'in' ? `<span class="pill">✓ In ${esc(l.name)}</span>` : sx === 'full' ? '<button class="btn sm" disabled>List is full</button>' : `<button class="btn sm" data-act="ad-one" data-t="${esc(u.t)}" ${busy ? 'disabled aria-busy="true"' : ''}>${ic('plus')}Add</button>`) + '</div>';
       }).join('');
       if (res.length > shown.length) h += `<div class="note morex">+${res.length - shown.length} more: refine the search</div>`;
@@ -378,7 +391,7 @@ export function start(api0: WatchlistApi, PAGE: HTMLElement, opts: { example?: b
     q$('#nlChips').innerHTML = NL.tickers.map(t => `<span class="pill ch">${esc(t)}<button class="chx" data-act="nl-rm" data-t="${esc(t)}" aria-label="Remove ${esc(t)}">${ic('x')}</button></span>`).join('');
     q$('#nlCnt').textContent = `${NL.tickers.length} chosen`;
     const sg = nlSug(), q = NL.q.trim();
-    q$('#nlSug').innerHTML = q ? (sg.length ? sg.map(u => `<button class="sgi" data-act="nl-add" data-t="${esc(u.t)}"><b style="font-weight:var(--fw-semibold)">${esc(u.t)}</b><span>${esc(u.n)}</span><span class="muted">${u.last != null ? M.fPx(u.last) : 'no price'}</span></button>`).join('') : `<div class="sgi empty"><span class="muted">No stock matches “${esc(q)}”</span></div>`) : '';
+    q$('#nlSug').innerHTML = q ? (sg.length ? sg.map(u => `<button class="sgi" data-act="nl-add" data-t="${esc(u.t)}"><b style="font-weight:var(--fw-semibold)">${esc(u.t)}</b><span>${esc(u.n)}</span><span class="muted">${u.last != null ? price(u.last) : 'no price'}</span></button>`).join('') : `<div class="sgi empty"><span class="muted">No stock matches “${esc(q)}”</span></div>`) : '';
     q$('#nlSug').style.display = q ? '' : 'none';
     q$('#nlTags').innerHTML = nlInd().map(k => `<span class="pill">${esc(INFO(k).name)}</span>`).join('');
     q$('#nlCustom').textContent = NL.custom ? '✓ Choose after creating' : 'Choose my own';
@@ -410,7 +423,7 @@ export function start(api0: WatchlistApi, PAGE: HTMLElement, opts: { example?: b
       if (!NL) return;
       NL.busy = false; NL.err = msg(e, 'The list was not created. Try again.'); renderNew(); q$<HTMLButtonElement>('#nlGo').disabled = false; focusName(); return;
     }
-    LISTS.push(made); st.active = made.id; persist(); FILT = { radar: false, ev: false }; TSORT = null;
+    LISTS.push(made); st.active = made.id; persist(); FILT = { radar: false, ev: false }; TSORT = [];
     closeDialog(true); render();
     toast(`<b>${esc(nm)}</b> created${DOT}${made.tickers.length} stocks`);
     const tab = PAGE.querySelector<HTMLElement>(`[data-act="list"][data-id="${CSS.escape(made.id)}"]`);
@@ -517,7 +530,7 @@ export function start(api0: WatchlistApi, PAGE: HTMLElement, opts: { example?: b
     switch (a) {
       case 'retry': void boot(); break;
       case 'retry-file': void loadFile().then(() => render()); break;
-      case 'list': if (b.dataset.id !== st.active) { TSORT = null; st.active = b.dataset.id!; persist(); render() } break;
+      case 'list': if (b.dataset.id !== st.active) { TSORT = []; st.active = b.dataset.id!; persist(); render() } break;
       case 'f-radar': case 'f-ev': {
         const k = a === 'f-radar' ? 'radar' : 'ev'; FILT[k] = !FILT[k]; render();
         const l = L(), n = filtered(l).length, all = tk(l).length;
@@ -527,8 +540,8 @@ export function start(api0: WatchlistApi, PAGE: HTMLElement, opts: { example?: b
       }
       case 'f-clear': FILT = { radar: false, ev: false }; render(); toast('Filters off'); break;
       case 'view': if (b.dataset.v !== st.view) { st.view = b.dataset.v === 'table' ? 'table' : 'cards'; persist(); render() } break;
-      case 'tsort': { const k = b.dataset.k!; TSORT = M.nextSort(TSORT, k, b.dataset.label!); render(); PAGE.querySelector<HTMLElement>(`th[data-k="${CSS.escape(k)}"]`)?.focus(); break }
-      case 'tsort-reset': TSORT = null; render(); break;
+      case 'tsort': { const k = b.dataset.k!; TSORT = sortClick(TSORT, k, k === 't'); render(); PAGE.querySelector<HTMLElement>(`th[data-k="${CSS.escape(k)}"]`)?.focus(); break }
+      case 'tsort-reset': TSORT = []; render(); PAGE.querySelector<HTMLElement>('th[data-act="tsort"]')?.focus(); break;
       case 'open-add': openAdd(); break;
       case 'open-new': openNew(); break;
       case 'open-ind': openInd(); break;

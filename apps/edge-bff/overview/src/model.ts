@@ -3,6 +3,7 @@
    period and metric, sums or weights them, and orders them. Pure functions, tested in tests/model.test.ts. */
 import type { Day, Meta, Series, StocksFile } from './types.ts';
 import { companyName } from '../../shared/company-name.ts';   // UD71: a name "Pt …" shows as "PT …"
+import { amount, pct, rp } from '../../shared/fmt.ts';
 
 export const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -28,34 +29,7 @@ export const wibTime = (t: number) => {
 /** WIB calendar date of an epoch second, ISO. */
 export const wibDate = (t: number) => new Date((t + 7 * 3600) * 1000).toISOString().slice(0, 10);
 
-/* ---------- numbers ---------- */
-const MINUS = '−';
-export const sign = (v: number) => (v > 0 ? '+' : v < 0 ? MINUS : '');
-export const num = (v: number, d = 2) => v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
-export const pct = (v: number | null | undefined, d = 2) => (v == null ? '—' : sign(v) + Math.abs(v).toFixed(d) + '%');
-/** The unit of an amount is chosen after rounding (QA 2026-11-15: 999.6 million read "1000M"): the largest of T, B and
-    M whose rounded value is at least 1. decimals(unit, value) gives the digits. */
-function scaled(a: number, decimals: (unit: string, x: number) => number): string | null {
-  for (const [u, f] of [['T', 1e12], ['B', 1e9], ['M', 1e6]] as const) {
-    const x = a / f, d = decimals(u, x), r = Number(x.toFixed(d));
-    if (r >= 1) return r.toFixed(d) + u;
-  }
-  return null;
-}
-/** Rupiah in trillions (T, 2 decimals), billions (B) or millions (M, 1 decimal): "Rp 8.15T", "Rp 111.70T", "Rp 116.6B". */
-export function rp(v: number | null | undefined, signed = false) {
-  if (v == null) return '—';
-  const a = Math.abs(v), s = signed ? sign(v) : v < 0 ? MINUS : '';
-  return s + 'Rp ' + (scaled(a, u => (u === 'T' ? 2 : 1)) ?? Math.round(a).toLocaleString('en-US'));
-}
-/** The short form inside a tile or a bar row: "+1.23T", "+12.3T", "−523B", "+1B"; under Rp 1 million "0" without a sign. */
-export function amount(v: number | null | undefined) {
-  if (v == null) return '—';
-  const a = Math.abs(v);
-  if (a < 1e6) return '0';                          // the gray tile's rule (user 2026-11-15): under Rp 1 million reads 0
-  return sign(v) + scaled(a, (u, x) => (u === 'T' ? (x >= 9.995 ? 1 : 2) : 0));
-}
-export const cls = (v: number | null | undefined) => (v == null ? '' : v > 0 ? 'up' : v < 0 ? 'down' : '');
+/* ---------- numbers: the shared formats of every EDGE page (design system rule 7; EXEC-UI-CONSISTENCY decision 7) ---------- */
 
 /** The tile size's basis as the publisher names it (overview_stock_size, decision 2: replaceable by market cap). */
 export const SIZE_BASIS: Record<string, string> = { adv20_value: '20-day average value traded', market_cap: 'market cap' };

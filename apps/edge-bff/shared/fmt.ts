@@ -9,12 +9,14 @@ export const sign = (v: number) => (v > 0 ? '+' : v < 0 ? MINUS : '');
 /** a plain number with `d` decimals (default 2) and thousands commas: "1,234.50", "−0.30"; null → "—" */
 export function num(v: number | null | undefined, d = 2): string {
   if (v == null || !Number.isFinite(v)) return '—';
-  return (v < 0 ? MINUS : '') + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const t = Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+  return (v < 0 && Number(Math.abs(v).toFixed(d)) !== 0 ? MINUS : '') + t;   // a value that rounds to 0 takes no sign
 }
-/** a percent already in percent units, signed: "+1.78%", "−0.40%", "0.00%" (exactly 0); null → "—" */
+/** a percent already in percent units, signed: "+1.78%", "−0.40%", "0.00%" (a value that rounds to 0); null → "—" */
 export function pct(v: number | null | undefined, d = 2): string {
   if (v == null || !Number.isFinite(v)) return '—';
-  return sign(v) + Math.abs(v).toFixed(d) + '%';
+  const t = Math.abs(v).toFixed(d);
+  return (Number(t) === 0 ? '' : sign(v)) + t + '%';                          // "0.00%", never "−0.00%"
 }
 /** a price: rounded, thousands commas ("10,250"); null → "—" */
 export const price = (v: number | null | undefined) => (v == null || !Number.isFinite(v) ? '—' : Math.round(v).toLocaleString('en-US'));
