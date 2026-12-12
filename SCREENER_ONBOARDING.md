@@ -672,7 +672,7 @@ included), UD174 A (the Screener reads everything known when it runs), UD176 A (
   already over the cap is kept and never grows. A `503 SCREENER_NOT_READY` (a frame loading) is a neutral "The Screener
   is being prepared" state and the run is sent again after `Retry-After` by itself (the user 2026-12-09;
   `apps/edge-bff/screener/src/run.ts:219`); a note above the rows shares a box with the table (`resNote`,
-  `apps/edge-bff/screener/src/results.ts:170`, ERRORS M629). The preview chart reads an intraday key as a time
+  `apps/edge-bff/screener/src/results.ts:192`, ERRORS M629). The preview chart reads an intraday key as a time
   (`chartTime`, `apps/edge-bff/shared/bar-time.ts:10`); its performance lines stay daily. Tests:
   `apps/edge-bff/screener/tests/page/timeframes.test.ts`, the Chromium smoke `tests/smoke/f4_timeframes.mjs` (CI
   `backtest-page-smoke.yml`).
