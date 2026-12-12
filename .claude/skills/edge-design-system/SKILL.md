@@ -63,7 +63,8 @@ this folder is the source, the artifact follows it.
     page entry imports `apps/edge-bff/shared/focus-modality.ts` (it writes `data-modality` on `<html>`; the design system
     turns `--focus-ring` transparent under `"pointer"`), and a page's own focus mark draws with `var(--focus-ring)`, an
     outline or an inset box-shadow, so a button given the focus back after a window closed with the mouse shows nothing.
-    Fields never take the ring (rule 8).
+    Fields never take the ring (rule 8). A focusable SVG chart item takes no browser outline when clicked (the canonical
+    `svg :is([tabindex],[role="button"]):focus` rule; ERRORS M658).
 14. **Touch** (the user 2026-11-27, UD72 "3A"): on a touch screen (`pointer: coarse`) the small shared controls (`.seg`
     buttons, `.tog`, `.iconbtn`, `.btn.sm`/`.xs`, a pill that is a button, `.switch`) take a 44 × 44 px hit area, an
     invisible box around them, with no change of look or layout; where controls stand closer than 44 px the row sets

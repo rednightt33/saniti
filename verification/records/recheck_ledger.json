@@ -21715,6 +21715,33 @@
    "recheck_action": "",
    "evidence": "EXEC.md EXEC-UI-CONSISTENCY; ERRORS M657",
    "from": "feature"
+  },
+  {
+   "key": "feature/ui-enhance-batch",
+   "execution": "EXEC-UI-ENHANCE-BATCH",
+   "area": "Tampilan dan interaksi seragam di semua modul EDGE (sort, pilihan, jendela, hover, format angka, baris, legend, kolom cari)",
+   "run": "",
+   "finding_id": "UI-ENHANCE-BATCH",
+   "title": "The user's batch of UI items 1-13 (Leaderboard rank chart, scatter selection opsi 2, tabs, windows, Corporate Actions sort and widths, the workspace tab strip)",
+   "finding": "Check on the beta (PLAN.md UI-ENHANCE-BATCH, the user's recap 2026-12-12): (1) Leaderboard rank chart in the windows of Top net foreign buy / sell, Foreign buy ÷ sell, Top 3 buyers vs top 3 sellers, Concentrated net buying, Institution vs retail, Largest net buy and net sell, Largest non-regular value: the wheel zooms the ranks at the pointer, the value axis follows, the hover shows the value on the left axis and \"TICK · #rank\" on the rank axis below (nothing above the plot), no horizontal bar, Reset zoom / double-click on the rank axis; (2, 7) the selected scatter dot as opsi 2 (filled ink, guides from the axes stopping at the dot, chips held) on Net foreign vs price (card from any panel's pick, and window), Consistency vs strength and Non-regular value vs own history (windows only; cards no mark), Broker P&L Depth vs size; (4) a zoomed window scatter lists only its stocks in view (\"N of M stocks in the chart's view\"), Reset lists all; (3) a sector clicked in Foreign sector rotation draws no black outline (keyboard ring stays); (5) the Leaderboard tab underline; (6) tabs stick with the filter bar; (10) Group net per stock, Most consistent buying, Non-regular rows, Premium and discount windows split as Non-regular value per session; every card one width; (8) Corporate Actions Events multiple sort, (9) column widths dragged on the header edge, double-click resets, a drag never sorts; (11) workspace Terminal tab: change in the right column, middle of the tab; (12) the open tab a rounded box with 6 px above and below, strip 48 px; (13) tab icons black outlines about 1.3 px. No spillover on other pages (the design system's SVG focus and tab underline rules reach every page). The user 2026-12-12: \"Go, sebelum deploy cek visually dan interaksi ensure tidak ada spillover effect\".",
+   "errors": [
+    "M658"
+   ],
+   "fix_commits": [
+    "e449e25b",
+    "608ee5f3",
+    "dd002770"
+   ],
+   "fix_note": "leaderboard charts.ts (drawDist, drawScatter drawSel/onView), windows.ts, cards.ts, app.ts, leaderboard.css; broker_pnl cards.ts crossAt; corp_actions model.ts/app.ts/words.ts/css; shared/workspace-tabs.ts + static/index.html + static/edge-workspace.js; edge-canonical.css (design system and copies) and the embedded state layers",
+   "runs_on": "branch",
+   "author_test": "By its author only: Leaderboard vitest 97 + look check 44 (U2, U5 new); Broker P&L vitest 171 + look DS1 (guide length) and the full check; Corporate Actions vitest 68 + look 52 (C4 new); every module's vitest and typecheck; the other look checks of the pages the design system reaches; the shell tab strip on the beta's data with the local files swapped in (strip 48, tab 36, gaps 5.5/6.5, icons 1.95 units black)",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "",
+   "evidence": "EXEC.md EXEC-UI-ENHANCE-BATCH; ERRORS M658",
+   "from": "feature"
   }
  ]
 }

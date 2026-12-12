@@ -146,7 +146,7 @@ window body's overflow (L2) and no sideways scroll (L5). The pure arithmetic has
 
 ## 5. Where it holds (2026-12-10; 2026-12-12 EXEC-UI-CONSISTENCY)
 
-2026-12-12: T9 through `shared/table-sort.ts` on every sortable table (multiple; Corporate Actions single, UD92), T5
+2026-12-12: T9 through `shared/table-sort.ts` on every sortable table (multiple; Corporate Actions too since UI-ENHANCE-BATCH 8, its columns' widths draggable on the header edges), T5
 `tr.on` and 36/30 px rows on every page but the Terminal, L6 the shared window on every expand window (Leaderboard,
 Broker P&L, Sector); guarded by `apps/edge-bff/tests/test_ui_consistency.py`.
 

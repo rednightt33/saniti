@@ -15099,3 +15099,29 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   (the image check passes for every Dockerfile). A page module a worker imports takes only files its Dockerfile copies;
   the image check is the guard.
 - **Lesson for new data:** none (a page change).
+
+### M658 — Leaderboard: no underline under the selected tab, a black outline around a clicked sector, cards and windows of different widths (2026-12-12; reported by the user; fixed on the branch in `e449e25b`, EXEC-UI-ENHANCE-BATCH)
+
+- **Symptom:** the user 2026-12-12 (screenshots): the tabs Flow / Participants / Nego + Cash Transaction showed no
+  underline under the selected one ("Saya nggak tahu kenapa ini missing"); a sector clicked in the Foreign sector rotation
+  window drew a black box around its row; the chart of four chart+table windows was much narrower than Non-regular value
+  per session's (measured 398 against 556 px), and the page's cards were 451, 453 or 459 px wide.
+- **Root cause (VERIFIED in the browser on the beta):**
+  1. Underline: the design system draws it 1 px below the tab (`.tabs button::after{bottom:-1px}`) inside a tab bar that
+     scrolls sideways (`.tabs{overflow-x:auto}`): the scroll box clips it (computed style present, no pixel painted; with
+     `bottom:0` it shows).
+  2. Outline: the sector row is an SVG `g` with `tabindex`; Chrome draws its own focus outline (`auto 5px`, near black) on
+     a clicked SVG element; the page's rule (`.dbl .sr:focus-visible`) did not reach the window's rows, and no general rule
+     covered SVG items.
+  3. Widths: `leaderboard.css:271` gave four windows (`.fw-spnet`, `.fw-spcons`, `.fw-b4`, `.fw-b5`) a table column as wide
+     as its content; Participants laid its cards on 2fr + 1fr instead of three equal columns.
+- **Generalised:** (1) any page with design-system tabs in a scrolling tab bar; (2) any focusable SVG chart item on any
+  page; (3) any window or grid that gives one panel its own split. Not the same: the Terminal (its own sheet).
+- **Solution:** the canonical layer and every copy (`edge-canonical.css` of the design system, admin, broker_pnl,
+  corp_actions, leaderboard, sector; the embedded state layers of backtest, overview, radar, screener, watchlist): the
+  underline inside the tab (`bottom:0`); `svg :is([tabindex],[role="button"]):focus{outline:none}` and the grey keyboard
+  ring on `:focus-visible` (decision 13). Leaderboard: the special split removed (every window splits as `.fw-c`),
+  Participants on three equal columns. Guarded by the Leaderboard look check U5 (underline painted, cards one width,
+  window chart columns one width, a clicked sector without an outline).
+- **Status:** on the branch; tested by its author only; RECHECK.md row `feature/ui-enhance-batch`.
+- **Lesson for new data:** none (a page change).

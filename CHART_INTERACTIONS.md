@@ -80,9 +80,15 @@ Market map), an "Open TICK in Terminal" button stands in the panel's title row w
 treemap tile has no border or ring, only a shadow ("tanpa tanda, tapi shadow saja": HTML `box-shadow:0 3px 10px
 rgba(0,0,0,.32)`, SVG `drop-shadow(0 3px 5px rgba(0,0,0,.32))`, `.6` in dark, the tile on top). Exceptions the user set:
 the Leaderboard's Participants "Consistency vs strength" and Nego + Cash "Non-regular value vs own history" scatters
-show no selected mark ("buat selected state tanpa response apapun for now"); the Leaderboard's Flow "Net foreign vs
-price" ring, the Sector pair matrix cell, the Rotation timeline's week column, the Rotation compass cards and the Radar
-candidate cards keep their rings ("Yang lain leave as is"). Click again or Esc clears a selection, except where a panel
+show no selected mark on their card ("buat selected state tanpa response apapun for now"); the Sector pair matrix cell,
+the Rotation timeline's week column, the Rotation compass cards and the Radar candidate cards keep their rings ("Yang lain
+leave as is"). A selected scatter dot (the user 2026-12-12, UI-ENHANCE-BATCH: "opsi 2", "Option A — Garis berhenti di
+titik"): filled in ink, a dashed line from each axis to the dot and none past it, its values held as chips on both axes;
+on the Leaderboard's Net foreign vs price (card and window), the Consistency vs strength and Non-regular value windows,
+and Broker P&L's Depth vs size. A zoomed scatter of a window with a table lists only its stocks in view ("N of M stocks in
+the chart's view"), as Depth vs size. The Leaderboard's rank chart ("Whole universe in rank order"): the wheel zooms its
+ranks, the value axis follows the bars in view, the hover's ticker and rank stand on the rank axis below the plot (C1
+chips), no bar under it; Reset zoom or a double-click on the rank axis gives the whole universe back. Click again or Esc clears a selection, except where a panel
 always has one item chosen. Hover stays lighter than the selection and never draws a dark border.
 
 **C7. Panes.** The panes of one chart share their dates (a zoom or a move of one moves all), touch with no gap or divider
