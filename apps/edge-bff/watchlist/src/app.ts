@@ -143,12 +143,13 @@ export function start(api0: WatchlistApi, PAGE: HTMLElement, opts: { example?: b
     SLAB[k] = label;
     return `<th class="sort ${cl}${on ? ' on' : ''}" data-act="tsort" data-k="${esc(k)}" aria-sort="${on ? (mk.includes('▲') ? 'ascending' : 'descending') : 'none'}" tabindex="0"><span class="thl">${esc(label)}${unit ? ` <small>${unit}</small>` : ''}${on ? `<span class="arr">${mk}</span>` : ''}</span></th>`;
   }
-  /** "Sorted by 1D ↓ · Clear sort" while a sort is set, "In list order" otherwise */
+  /** T9: "Sorted by 1D ↓, then Stock ↑ · Clear sort" with two keys or more; "In list order" with none; one key: its
+      header mark says it all (as the Leaderboard's tables) */
   function sortLine() {
     if (!TSORT.length) return 'In <b>list order</b>';
     const lab = (k: string) => SLAB[k] || (k === 't' ? 'Stock' : INFO(k)?.short || k);
-    const note = sortNote(TSORT, lab) || `Sorted by ${lab(TSORT[0].k)} ${TSORT[0].dir > 0 ? '↑' : '↓'}`;
-    return `${esc(note)}${DOT}<button class="lnk" data-act="tsort-reset">Clear sort</button>`;
+    const note = sortNote(TSORT, lab);
+    return note ? `${esc(note)}${DOT}<button class="lnk" data-act="tsort-reset">Clear sort</button>` : '';
   }
   function tableView(l: WList) {
     const ks = ind(l), miss = '<td class="miss">—</td>';
