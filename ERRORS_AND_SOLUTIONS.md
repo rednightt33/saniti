@@ -8930,6 +8930,46 @@ in its staleness check.
   test runs before a push whenever a file SCREENER_ONBOARDING.md cites changed (`apps/screener-worker`, `node
   --experimental-strip-types --import ../backtest-worker/loader/register.mjs --test tests/onboarding_pointers.test.ts`).
 
+### M657 — Postgres memory sits at its 2 GB limit for hours after the daily 17:00 WIB price chain, and the scheduled restart misses it (2026-12-12; asked by the user; measured; open, register UD206)
+
+- **Symptom:** the user 2026-12-12: "postgres stuck di 2GB.. apa penyebabnya?". Railway (railql, dev): Postgres memory
+  0.26 GB at 10:00 UTC, 0.95 GB at 10:02, 2.0 GB from 10:04 and 1.95-2.0 GB still at 10:33 UTC; the container limit
+  (`railway.memory.limit`) is 2.0 GB.
+- **Root cause (VERIFIED):**
+  1. The rise is the daily price chain: `idx-price-cron` and `fixed-income-price-cron` (both `0 10 * * *`) ran
+     10:01:20-10:03:02 UTC, then the `feature-01-worker` refreshed the queue they opened (1,718 log lines, 10:03-10:05),
+     then the terminal-publisher (publication 10:14:05). The memory rose between 10:02 and 10:04.
+  2. Nothing runs now: `scripts/restart_postgres.py` (check mode, 10:32 UTC): 0 client statements, 0 user runs, memory
+     1.98 GB. Postgres last started 2026-12-11 02:49 UTC (`pg_postmaster_start_time`, the scheduled restart of 09:45 WIB):
+     no crash and no memory kill since. `shared_buffers` 128 MB, `work_mem` 4 MB, the database 62 GB on disk.
+  3. So the 2 GB is the Linux page cache those reads and writes left behind, which Railway counts as the container's
+     memory (M319, M350); it stops at 2 GB because that is the limit, not because anything is held: Postgres's own
+     processes need 0.1-0.3 GB, and the cache is given back when new reads need room.
+  4. The same every day: 2026-12-11 2.0 GB from 10:00 to 13:36 UTC, then 0.75 GB at 13:38 with no restart (no "ready"
+     line, the same checkpointer pid) and no log line of any service between 13:33 and 13:40; and 2.0 GB from about 23:00
+     to 01:00 UTC after the night's recovery crons and the publisher's 00:43 run.
+  5. The scheduled restart misses the plateau: it runs at 09:45 and 20:45 WIB (02:45 and 13:45 UTC) and restarts only
+     at 0.8 GB or more. On 2026-12-11 the 20:45 run came 9 minutes after the memory fell by itself and logged
+     `skipped memory_low 0.75 GB`; on 2026-12-12 the 09:45 run logged `skipped memory_low 0.40 GB`. No time inside the
+     plateaus passes the restart's own guards (no other cron within 45 minutes, outside B6): in the evening the crons at
+     10:00, 10:30 and 11:00 UTC and the publisher's 12:00 and 12:30 UTC runs, then B6 to 13:20 UTC, leave nothing before
+     13:20 UTC; at night the crons at 23:00 and 00:00 UTC, the publisher's 00:00-01:30 runs and B6 to 01:45 UTC leave
+     nothing before about 02:15 UTC. The plateaus end by themselves at about those times.
+- **Suspected (not verified):** why the memory falls by itself about 3.5 hours later with no event: the kernel ages the
+  unread cache out of the part Railway counts. Check: the cgroup's memory.stat (active and inactive file) before and
+  after a fall, which Railway does not expose to us.
+- **Generalised:** any scheduled read or write on a database much larger than its container (62 GB against 2 GB) fills
+  the cache to the limit: the daily chain, the night's recovery chain, the publisher, and every future cross-asset or
+  macro load. A restart at fixed clock times frees it only when a time falls inside a plateau.
+- **Cost (estimate):** about 1.7 GB above rest for about 3.5 hours in the evening and 2 hours at night: about 10 GB-hours
+  a day, 0.4 GB-month a month, about $4 a month at $10 per GB-month.
+- **Not a fault for the pages:** no refusal or slow answer was traced to it; a full cache speeds the next reads.
+- **Status:** OPEN, the choice of the user (register UD206). Nothing changed. Moving the restart's clock times would
+  not help (no allowed time inside the plateaus); only a shorter guard margin would.
+- **Lesson:** a memory figure at a container's limit with no running statement is cache, not a leak; read the limit,
+  the statements and the start time before acting. A cleanup tied to clock times must be checked against when the work
+  it follows actually ends.
+
 ### M656 — The broker-pnl-worker holds about 0.5 GB of memory around the clock while it answers almost no requests (2026-12-11; asked by the user; measured on Railway; fixed in `f49dae76`, on the beta since 2026-12-12 (`6c01b79f`); tested by its author only)
 
 - **Symptom:** the user 2026-12-11: "Worker ini 500 MB terus, padahal tidak dipakai". Railway (railql, dev): hourly peak
