@@ -1586,4 +1586,23 @@ dulu, lalu acuannya dipilih user.
 - 3A: di mana "Open in Terminal" untuk item yang dipilih di chart yang sekarang memakai popover (Sector quadrant dan
   market map, Overview treemap).
 - Terminal: pengecualian hanya untuk jendela (4), atau untuk semua dimensi (aturan 11 design system).
-- Selected state per jenis chart: acuan per jenis.
+- Selected state per jenis chart: acuan per jenis. Peta 2026-12-12 (kode 10 modul + beta): lebih dari 40 tempat, sekitar
+  50 tampilan; usulan per jenis (treemap: bingkai 2px `--text`; scatter: C6, lingkar 2px + crosshair dan chip tetap, titik
+  lain tidak diredupkan; garis: seri terpilih 2,6px, lain abu, hari diklik = tanda C6; daftar batang dan baris: `tr.on`;
+  batang tegak: isi `--text`; heatmap: sel bercincin dalam 1,5px, nama baris `tr.on`; kartu: cincin dalam 1,5px; legend
+  mati: kotak berongga + teks abu; lightweight-charts: terpilih penuh, lain 20%, tanpa cahaya kuning; timeline: baris
+  daftar + tanda C6) dan aturan umum (hover selalu lebih ringan dari terpilih; batal dengan klik lagi atau Esc kecuali panel
+  yang wajib punya satu pilihan; tautan chart ↔ tabel dua arah). Ditanyakan ke user: A1/A2 (setuju semua atau kecuali
+  jenis tertentu), R1/R2 (Sector Rotation map tetap meredupkan yang lain atau ikut acuan), P1/P2/P3 (pilihan disimpan di
+  alamat halaman, di memori, atau seperti sekarang).
+- Kolom cari dan dropdown yang bisa diketik (permintaan user 2026-12-12: "Yang search bar, kemudian bisa di type dengan
+  keyboard seperti ini juga"): 41 kolom, 7 tampilan fokus. Penyebab garis abu tua di screenshot user: token fokus ditimpa
+  tanpa layer di `overview.css:454` dan `radar.css:787` (juga `screener.css:943-944`). Usulan standar: aturan 8 di semua
+  kolom, ikon kaca pembesar, ×, Esc menghapus lalu menutup, ↑↓ + Enter, fokus otomatis di layar bermouse, ticker berawalan
+  dulu, satu kalimat "No … matches", centang untuk pilihan tunggal, satu komponen cari dan satu picker Universe bersama
+  (sekarang 5 picker, 6 daftar broker, 3 jendela indikator, 2 palet). Ditanyakan: S1 (semua, termasuk menyatukan komponen)
+  atau S2 (hanya tampilan fokus dan ikon).
+- Peta semua yang bisa diklik (permintaan user 2026-12-12: "Jalan lagi, semua yang bisa di klik harus termap"): 89.163
+  elemen dalam 13.395 kelompok di 10 modul dan setiap tab Sector dan Leaderboard; 8.795 kelompok diklik di beta, 929
+  diwakili kelompok sejenis, 569 tidak diklik karena mengubah data, 380 tidak terjangkau, 2.722 belum diklik (batas 400
+  klik per tab, 30 per jendela). Halaman peta dikirim ke user di chat; tidak disimpan di Git (berisi data pasar).
