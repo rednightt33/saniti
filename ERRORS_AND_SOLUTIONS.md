@@ -10230,6 +10230,13 @@ in its staleness check.
   only the Broker P&L page and records, nothing the Terminal page loads. Check that would confirm it: run the test 20
   times in CI's image and read which locator waits, and how long the Terminal page's history window takes there.
 - **Status:** OPEN (flaky). Owner: the next session touching the Terminal visitor tests; trigger: its next red.
+- **Recurred 2026-12-12 (the trigger):** CI on `main` at `6c01b79f` (run 48961647757, job 150591999615, "Backend
+  tests"): the same test failed after two automatic reruns (1 failed, 1,398 passed, 5 rerun); this time the wait that
+  timed out is visible: after Escape, `get_by_role("dialog")` stayed attached for 10 s (24 polls found the shell's
+  `div.dialog.locked-dialog` still visible), at `tests/test_live_terminal_locked.py:74`. The commit changed the Broker
+  P&L and Leaderboard warm path (`app/wake.py`, `app/pages.py` `opened`, only for those two families), not the shell's
+  dialog or the Terminal page. The deploy is not affected (the beta deploys without waiting for CI). Asked the user
+  2026-12-12: re-run the job to confirm, and whether to take the investigation (the check named above) now.
 - **Lesson:** a browser test waits on a state the page announces, not on a fixed 10 s.
 ### M606 — Screener and Backtest: a flow indicator's outputs named by their keys ("Fa greater than", "Vol z"), not as the Terminal names them ("FA", "Volume z-score") (2026-12-06; fixed in `1f2b4241`, on the live site since 2026-12-06 (`37ef9a05`), on the beta since 2026-12-06 (`1ccc5176`); tested by its author only)
 
