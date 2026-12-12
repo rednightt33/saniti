@@ -15123,5 +15123,21 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   ring on `:focus-visible` (decision 13). Leaderboard: the special split removed (every window splits as `.fw-c`),
   Participants on three equal columns. Guarded by the Leaderboard look check U5 (underline painted, cards one width,
   window chart columns one width, a clicked sector without an outline).
-- **Status:** on the branch; tested by its author only; RECHECK.md row `feature/ui-enhance-batch`.
+- **Status:** on the beta in `ee0a1a3d` (2026-12-12); tested by its author only; RECHECK.md row `feature/ui-enhance-batch`.
 - **Lesson for new data:** none (a page change).
+
+### M659 — A gesture probe on the beta saved a test trend line to the admin account's MAPI drawings (2026-12-12; found by its author the same hour; removed, read back empty; EXEC-TERMINAL-SMOOTH-NAV)
+
+- **Symptom:** while testing the Terminal's smooth navigation on the beta's data (the local build behind the scratchpad
+  proxy, signed in as the admin), two probes drew a trend line with Alt+T and dragged it to prove the chart does not move.
+  The Terminal saves every finished drawing gesture to the account (`drawings.ts` settle → `repo.save`), so the admin's
+  `edge_bff.terminal_drawings` got a set MAPI/chart (created 21:40:44 UTC by the probe, revision 8).
+- **Root cause (VERIFIED from the set's `created_at`, the drawings API and `drawings.ts:221-233`):** the probe ran a
+  writing gesture against the real account; the read-only rule for probes covered clicks, not drawing gestures, and the
+  probe's local `importJSON('[]')` does not reach the account.
+- **Solution:** the set was deleted through the account API (`DELETE /api/v1/terminal/drawings/MAPI/chart`, 204) and read
+  back empty (`{"sets":[]}`); the set did not exist before the probe (its `created_at` is the probe's run), so nothing of
+  the user's was lost. The drawing steps moved to `verification/terminal_api/terminal_look/smooth_nav.mjs` N10, which
+  runs on the stand-in server (`serve.mjs`: drawings kept in memory).
+- **Lesson for new checks:** a probe on the beta's account never draws, adds an indicator, saves a layout or changes a
+  setting; a gesture that saves runs on the stand-in server. Status: closed.

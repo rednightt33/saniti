@@ -21742,6 +21742,31 @@
    "recheck_action": "",
    "evidence": "EXEC.md EXEC-UI-ENHANCE-BATCH; ERRORS M658",
    "from": "feature"
+  },
+  {
+   "key": "feature/terminal-smooth-nav",
+   "execution": "EXEC-TERMINAL-SMOOTH-NAV",
+   "area": "Terminal: geser dan zoom chart yang halus (main chart, Flow Timeline, Flow Timeline aset)",
+   "run": "",
+   "finding_id": "TERMINAL-SMOOTH-NAV",
+   "title": "The Terminal's smooth navigation (the user's guide, interactions only)",
+   "finding": "Check on the beta's Terminal (CHART_INTERACTIONS.md C15; the user 2026-12-12: \"Yang di-copy dari sini adalah interaksinya saja. Smoothness\"): a held left button drags the dates without lag and glides on after a throw (no glide after a stop); the wheel zooms at the pointer in a glide and the bar under the pointer stays; Shift + wheel and a sideways trackpad scroll move the dates; Ctrl (Cmd) + drag draws a blue box and fills the view with its dates and prices; a drag or wheel on a price axis (left, right, an indicator pane's) zooms it by hand, a drag in that pane then moves it up and down, a double-click on the axis glides back to the auto-fit; a drag on the date axis zooms the dates, a double-click there returns to the first view; Alt+R and the right-click Reset glide back; an auto-fitted price axis glides while the view moves (no snap, no candle cut); the Flow Timeline and the asset Flow Timelines move with the chart both ways; unchanged: a double-click in the plot maximises, a drawing pressed or a drawing tool armed never moves the chart, Alt+B picks without moving it, touch (a sideways drag, a pinch) works as before; the indicators that follow the view (FL51/FL52 boxes, Institutional vs Retail) redraw after a move; at 60 Hz and at a fast screen the feel is the same.",
+   "errors": [
+    "M659"
+   ],
+   "fix_commits": [
+    "b5dd2bfc"
+   ],
+   "fix_note": "apps/edge-bff/terminal/src/app/smoothNav.ts (new), chart.ts, flow.ts, assets.ts, drawings.ts, context.ts, styles/terminal.css; verification terminal_look smooth_nav.mjs (new), fling_check.mjs, look_check11.mjs",
+   "runs_on": "branch",
+   "author_test": "By its author only: vitest 1331 (smooth_nav.test.ts 6 new); terminal_look smooth_nav.mjs N1-N12 PASS and fling_check PASS on BBRI rows exported read-only from the beta; look_check11 174 passed, its one failure (UD188 inv Y axis) and its stop at the Broker inventory panel the same on the build without the change (the exported data has no inventory panel); read-only probes on the beta's data behind the local proxy (zoom and throw glides, axes, box, Alt+R, Flow sync).",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "recheck_action": "",
+   "evidence": "EXEC.md EXEC-TERMINAL-SMOOTH-NAV; CHART_INTERACTIONS.md C15; ERRORS M659",
+   "from": "feature"
   }
  ]
 }

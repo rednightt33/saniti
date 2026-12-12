@@ -20995,3 +20995,36 @@ saat user mengirimnya; eksekusi dimulai sesudah user memberi go untuk semuanya.
     jadi hitam saat dibuka/hover, ikon hitam di kotak abu, monogram). **Dipilih user 2026-12-12:** "Opsi 3, tapi border
     jangan terlalu tebal sepertinya karna jadi sedikit pecah2" (ikon bergaris, warna tinta/hitam). Mockup ketebalan dikirim:
     1,3 px, 1,5 px (saran), 1,8 px. **Dipilih user 2026-12-12:** "3A alright" (garis hitam 1,3 px).
+
+## EXEC-TERMINAL-SMOOTH-NAV — chart Terminal digeser dan di-zoom dengan halus (go user 2026-12-12)
+
+**Asal dan go user 2026-12-12 (verbatim):** user melampirkan panduan "Chart Statik dengan Zoom Scroll dan Geser Time Series
+yang Halus" (cara kerja `edge-chart-smooth.html`: mesin gerak di atas Lightweight Charts, konstanta dari chart Coinglass)
+dengan pesan: "Lihat MD terlampir, kita akan aplikasikan ini pertama-tama di terminal terlebih dahulu. Yang di-copy dari
+sini adalah interaksinya saja. Smoothness, feel free to confirm dulu jika memang kamu perlu confirm. If not, langsung
+proceed directly and deploy supaya saya bisa cek." Deploy ke beta termasuk dalam go ini; situs live tidak ikut.
+
+**Yang dibangun:** `apps/edge-bff/terminal/src/app/smoothNav.ts`, satu modul untuk main chart, Flow Timeline dan Flow
+Timeline aset (CHART_INTERACTIONS.md C15): geser dengan klik kiri tanpa lag dan meluncur setelah dilempar; scroll = zoom
+halus di posisi kursor; Shift + scroll dan scroll horizontal = geser; Ctrl (Cmd) + tarik = zoom ke kotak (tanggal dan
+harga); tarik atau scroll sumbu harga = zoom harga manual, klik 2x sumbu = kembali otomatis dengan halus; tarik sumbu
+tanggal = zoom waktu, klik 2x = tampilan awal; sumbu harga otomatis ikut bergerak halus saat chart digeser. Konstanta
+panduan dipakai apa adanya (FRICTION 4.5, ZOOM_TAU 70, ZOOM_STEP 0.18, AXIS_SPEED 0.005, Y_TAU 50/160, MIN_SPAN 8).
+
+**Disesuaikan ke Terminal (dilaporkan ke user):**
+- Klik 2x di area chart tetap memperbesar chart/panel (fitur yang sudah ada, `indicators.ts`); reset tampilan lewat klik 2x
+  sumbu tanggal, Alt+R dan menu klik kanan (kini meluncur halus). Panduan meminta klik 2x di chart = reset: ditanyakan ke
+  user apakah fitur lama diganti.
+- Sumbu harga Terminal ada di kiri (harga) dan kanan (pembanding, panel indikator); keduanya ikut aturan "sumbu kanan"
+  panduan. Layar sentuh tetap ditangani library (geser samping, pinch), seperti sebelumnya.
+- Garis gambar yang ditekan atau alat gambar yang aktif tetap mengambil tekanan (ERRORS M422); Alt+B tetap memilih rentang
+  tanpa menggerakkan chart.
+- Pembaruan sumbu harga yang halus memicu hitung ulang lewat opsi sumbu (bukan perubahan rentang waktu), sehingga indikator
+  yang mengikuti tampilan (FL51/FL52 dll.) tidak tertunda.
+
+**Cek:** unit test `terminal/tests/data/smooth_nav.test.ts`; `verification/terminal_api/terminal_look/smooth_nav.mjs`
+N1-N12 dan `fling_check.mjs` (toleransi kini setengah lebar candle) dengan data BBRI dari beta (read-only, tidak di Git);
+`look_check11.mjs` dibandingkan dengan build tanpa perubahan.
+
+**Status:** dibangun 2026-12-12, deploy beta menyusul (RAILWAY_CHANGELOG). Diuji oleh pembuatnya saja (RECHECK.md, baris
+`feature/terminal-smooth-nav`).
