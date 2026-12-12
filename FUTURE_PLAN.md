@@ -1445,7 +1445,7 @@ Dua pilihan yang sempat ditunda (baris kelas di kotak Chosen Leaderboard; tombol
 dikerjakan atas permintaan user 2026-12-08 ("Both itu dikerjakan juga dong. di run sekarang. Sblm deploy ke beta ya."):
 `7ea5a64e` dan `05c484fc`, di branch, belum di-deploy. Register EXEC.md UD165.
 
-## UI-CONSISTENCY — satu acuan tampilan dan interaksi untuk semua modul EDGE (usulan 2026-12-11, menunggu pilihan user, UD203)
+## UI-CONSISTENCY — keputusan user 2026-12-12 dipindah ke PLAN.md UI-CONSISTENCY (usulan 2026-12-11, UD203)
 
 Permintaan user 2026-12-11: "banyak di antara modul-modul yang in terms of how we display the interaction, itu tidak
 konsisten antara satu dengan yang lain ... boleh propose bagaimana caranya kita merubah atau memastikan semua desain

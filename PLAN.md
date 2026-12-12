@@ -1552,3 +1552,38 @@ Owner: the agent. Trigger: the next edge-bff test round, or the next red run of 
 step-up code test) is fixed (`1df06cbb`, 2026-12-09, after its red run on `902987d0`; ERRORS M587). Left: stabilise
 `tests/test_live_terminal_locked.py` (the locked dialog's close after Escape on a loaded runner), then record the fix in
 ERRORS M587.
+
+## UI-CONSISTENCY — satu acuan tampilan dan interaksi untuk semua modul EDGE (disetujui sebagian 2026-12-12; belum ada rencana eksekusi)
+
+Asal: usulan FUTURE_PLAN.md UI-CONSISTENCY (peta 2026-12-11 dari kode 10 modul dan beta admin; register EXEC.md UD203).
+Persetujuan bukan perintah eksekusi: eksekusi dimulai sesudah rencana eksekusinya disetujui dan user memberi go.
+
+**Keputusan user 2026-12-12 (kata user: "1A 3A 4 OK 5 OK 7 OK 8 OK 10 OK"):**
+1. **Sort (1A):** gaya T9 untuk semua tabel yang bisa di-sort: ▼/▲ setelah label, angka urutan bila lebih dari satu
+   kolom, multi (klik 1 tambah, klik 2 balik, klik 3 hapus), baris "Sorted by … · Clear sort"; komponen bersama
+   `apps/edge-bff/shared/table-sort.ts`. Corporate Actions tetap mode single (UD92) dengan ikon yang sama.
+3. **Klik titik di chart (3A):** pilih dan tandai, baris tabelnya ikut terpilih dua arah (CHART_INTERACTIONS.md C6);
+   tanpa popover dan tanpa pindah halaman langsung.
+4. **Jendela expand (4 OK):** satu komponen jendela: modal, bisa digeser dan di-resize, isi menyesuaikan saat ukuran
+   berubah (L3), tutup dengan × / Esc / klik di luar, ikon `#i-expand` di kanan judul. Terminal tetap pengecualian
+   ("Terminal jangan disentuh").
+5. **Hover (5 OK):** C1 (garis putus-putus + chip nilai di sumbu) dan satu kelas tooltip `.ctip`.
+7. **Format angka (7 OK):** satu modul format bersama (aturan 7 design system: `pct`, `rp`, `amount`, `price`) di semua
+   modul; pengecualian format Indonesia di Backtest diakhiri.
+8. **Baris tabel (8 OK):** aturan 6: baris 36 px (30 px padat untuk panel sempit), `tr.on` (biru 6% + garis kiri 3 px),
+   header lengket 36 px.
+10. **Legend (10 OK):** legend di atas chart, bisa diklik untuk menyembunyikan/menampilkan seri, di semua chart dengan
+   lebih dari satu seri.
+
+**Permintaan user 2026-12-12 (dieksekusi bersama butir ini):** "bagaimana dengan selected state di setiap panel yang
+adai di tab? coba group by chart type dulu. kita execut ealongside diatas nanti biar barengan." (contoh: tile treemap
+"Top net foreign buy / sell" Leaderboard yang terpilih berbingkai hitam). Peta selected state per jenis chart dibuat
+dulu, lalu acuannya dipilih user.
+
+**Masih terbuka (pertanyaan ke user, register UD203):**
+- 2 (tampilan ticker), 6 (tombol segmen terpilih), 9 (state kosong/memuat): belum dijawab.
+- 1: header yang bisa di-sort tapi belum di-sort polos (T9 sekarang) atau ⇅ samar.
+- 3A: di mana "Open in Terminal" untuk item yang dipilih di chart yang sekarang memakai popover (Sector quadrant dan
+  market map, Overview treemap).
+- Terminal: pengecualian hanya untuk jendela (4), atau untuk semua dimensi (aturan 11 design system).
+- Selected state per jenis chart: acuan per jenis.
