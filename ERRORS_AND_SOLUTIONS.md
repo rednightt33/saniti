@@ -10237,6 +10237,8 @@ in its staleness check.
   P&L and Leaderboard warm path (`app/wake.py`, `app/pages.py` `opened`, only for those two families), not the shell's
   dialog or the Terminal page. The deploy is not affected (the beta deploys without waiting for CI). Asked the user
   2026-12-12: re-run the job to confirm, and whether to take the investigation (the check named above) now.
+  The user 2026-12-12: "Ok jalankan ulang job CI-nya, M611 nanti saja": the job re-run the same day (job 150591999615,
+  rerun requested 201); the investigation deferred, trigger: the user's go or the next red after it.
 - **Lesson:** a browser test waits on a state the page announces, not on a fixed 10 s.
 ### M606 — Screener and Backtest: a flow indicator's outputs named by their keys ("Fa greater than", "Vol z"), not as the Terminal names them ("FA", "Volume z-score") (2026-12-06; fixed in `1f2b4241`, on the live site since 2026-12-06 (`37ef9a05`), on the beta since 2026-12-06 (`1ccc5176`); tested by its author only)
 
