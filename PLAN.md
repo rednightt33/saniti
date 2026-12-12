@@ -1606,3 +1606,22 @@ dulu, lalu acuannya dipilih user.
   elemen dalam 13.395 kelompok di 10 modul dan setiap tab Sector dan Leaderboard; 8.795 kelompok diklik di beta, 929
   diwakili kelompok sejenis, 569 tidak diklik karena mengubah data, 380 tidak terjangkau, 2.722 belum diklik (batas 400
   klik per tab, 30 per jendela). Halaman peta dikirim ke user di chat; tidak disimpan di Git (berisi data pasar).
+
+## UI-ENHANCE-BATCH — perbaikan UI yang dikumpulkan user lalu dikerjakan sekaligus (dicatat 2026-12-12; belum dieksekusi)
+
+Aturan user 2026-12-12: "Setiap perbaikan dilakukan nanti setelah saya konfirmasi. Kita akan lakukan perbaikan langsung
+secara menyeluruh. ... Saya akan kirimkan item-item lain untuk kamu kerjakan nanti sekaligus." Item ditambahkan di sini
+saat user mengirimnya; eksekusi dimulai sesudah user memberi go untuk semuanya.
+
+1. **Leaderboard · chart "Whole universe in rank order" di jendela expand** (Flow: Top net foreign buy / sell, Foreign buy
+   ÷ sell, Top 3 buyers vs top 3 sellers, Concentrated net buying, Institution vs retail; Participants: Largest net buy and
+   net sell; Nego + Cash Transaction: Largest non-regular value). User: "di bagian chart-nya kita harus terapkan chart
+   interaction. Secara spesifik, zoom in menggunakan scroll bar dan juga X bar. Hover state ... tampilnya ada di atas.
+   Buat jadi di bawah di X bar." Mockup dikirim 2026-12-12 (`EDGE_mockup_rank_zoom_scatter_selected.html`, bagian A):
+   scroll = zoom sumbu X di posisi mouse, sumbu nilai mengikuti batang yang tampil, bilah X di bawah (geser, tarik ujung,
+   klik untuk melompat), hover = garis putus-putus + nilai di sumbu kiri + ticker dan peringkat di sumbu X bawah, klik =
+   pilih (tanda tetap), tarik = rentang, Reset zoom. Menunggu konfirmasi user.
+2. **Selected state scatter plot:** 10 opsi dalam mockup yang sama (bagian B). Menunggu pilihan user.
+3. **Leaderboard · jendela "Foreign sector rotation" (p2):** baris sektor yang diklik menampilkan bingkai hitam (screenshot
+   user 2026-12-12, "Industrials"); harus mengikuti tampilan baris terpilih yang lain (biru 6% + garis kiri, seperti
+   tabel "Rank 1–10 and rank 11–20"). User: "Ini adalah perbaikan UI cepat saja."
