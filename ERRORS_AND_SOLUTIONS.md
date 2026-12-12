@@ -8986,7 +8986,10 @@ in its staleness check.
 - **Measured (local bench, `tests/bench/bench.ts`, the synthetic market, production glibc settings):** both parts held
   709 MB before, 628 MB after (Leaderboard values 175 → 145 MB); no page asked yet 91 MB; the Broker P&L page only 410 MB
   (loaded in 5.9 s); both 653 MB (the Leaderboard part in 4.7 s); asleep 0. On Railway the saving is the sleep: the
-  worker's 0.5 GB is held only while one of the two pages is in use.
+  worker's 0.5 GB is held only while one of the two pages is in use. On Railway the load reads every file from the bucket: the worker's start of 2026-12-08 (deployment `2828d612`, both parts at once) loaded the Leaderboard in 29.2 s and the Broker P&L in 31.1 s (its days 18.7 s, the prices 8.2 s, the build 2.8 s); the local times serve the files from the same machine. A sleeping service starts in 1-3 s
+  (RAILWAY_CHANGELOG 2026-11-02), so the first worker answer after a quiet spell waits about 30 s, mostly the load,
+  whether the service slept or stayed awake and dropped its data (corrected 2026-12-12: the report of 2026-12-11 gave the
+  local 5.9 s).
 - **Tests:** worker `npm test` 43 passed (`tests/demand.test.ts` 5: ready before any data, each part on its own ask,
   the poll paused when idle with no outbound call, resumed, the data dropped and loaded again, `IDLE_POLL_S=0` as before;
   `leaderboard.test.ts` 3 new); edge-bff `test_wake.py`, `test_broker_pnl.py`, `test_leaderboard.py`,

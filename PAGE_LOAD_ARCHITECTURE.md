@@ -61,8 +61,12 @@ answers are not needed for the page's first view (the default period and group a
   `app/terminal_access.py` `WARMING_MAX_S`); the page keeps that read as loading, says the figures are being prepared,
   and asks again after the wait, at most eight times (`shared/warming.ts`, used by both pages); any other refusal is
   shown at once.
-Measured locally (the worker's bench, 2026-12-11): the Broker P&L part loads in 5.9 s, the Leaderboard part in 4.7 s, a
-sleeping service starts in a few seconds more (Railway).
+Measured: locally (the worker's bench, 2026-12-11, files served from the same machine) the Broker P&L part loads in
+5.9 s and the Leaderboard part in 4.7 s; on Railway, where the files come from the bucket, the worker's start of
+2026-12-08 (deployment `2828d612`, both parts at once) took 31.1 s and 29.2 s. A sleeping service itself starts in 1-3 s
+(RAILWAY_CHANGELOG 2026-11-02, the screener-worker and the backtest-worker). So after a quiet spell the wait is mostly
+the load of the data, whether the service slept or stayed awake and dropped its data (UD203, the user's question of
+2026-12-12).
 
 **Why step 3 still waits for step 2.** The shell decides which page to start, and whether the reader may see it, from
 the session. Starting the frame before the session is known is a decision of its own (register UD199).

@@ -130,13 +130,14 @@ UD203 (2026-12-11, `tests/bench/bench.ts` with `BENCH_MEMORY_ONLY=1`: the same s
 | before UD203, both parts held from start | 709 MB | 175 MB | at start |
 | after, both parts held (`BROKER_PNL_IDLE_POLL_S=0`) | 628 MB | 145 MB | at start |
 | after, nobody asked yet | 91 MB | | |
-| after, the Broker P&L page opened | 410 MB | | 5.9 s |
-| after, both pages opened | 653 MB | 145 MB | Leaderboard 4.7 s |
+| after, the Broker P&L page opened | 410 MB | | 5.9 s locally (Railway: about 30 s, below) |
+| after, both pages opened | 653 MB | 145 MB | Leaderboard 4.7 s locally (Railway: about 29 s) |
 | asleep (no request for about 15 minutes) | 0 | | the next ask starts the service, then loads its part |
 
 The Leaderboard's values fall 17% (two 48-bit arrays instead of two Float64 arrays, the per-day ticker list replaced by
 ids); the Broker P&L days were already typed arrays. The largest saving is the sleep: the memory is held only while a page
-is in use.
+is in use. On Railway the load reads every file from the bucket: the worker's start of 2026-12-08 (deployment `2828d612`, both parts at once) loaded the Leaderboard in 29.2 s and the Broker P&L in 31.1 s (its days 18.7 s, the prices 8.2 s, the build 2.8 s); the local times serve the files from the same machine. A sleeping service starts in 1-3 s, so the wait after a quiet spell is
+mostly the load.
 
 ## Configuration
 
