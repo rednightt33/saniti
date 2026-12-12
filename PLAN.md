@@ -1689,5 +1689,7 @@ saat user mengirimnya; eksekusi dimulai sesudah user memberi go untuk semuanya.
     dikasih semacam sedikit padding di bagian tab yang saat ini sedang dipilih agar menyerupai how Google Chrome works."
     Arah: tab terpilih berjarak sedikit dari tepi atas strip, sudut atas membulat, menyatu dengan isi halaman di bawahnya
     (warna permukaan yang sama, tanpa garis di bawahnya), tab lain tetap rata di strip abu-abu. User 2026-12-12 atas
-    mockup: "B ok, tapi masih kurang padding Y seperti pada SS"; revisi dikirim: strip 52 px, jarak 12 px di atas tab,
-    tab 40 px, tombol + sejajar tengah tab, strip sedikit lebih abu-abu, sudut bawah tab terpilih melengkung keluar.
+    mockup: "B ok, tapi masih kurang padding Y seperti pada SS", lalu "no guys, paddingnya hanya ada di current opened
+    tab"; revisi dikirim: tinggi strip tetap 48 px seperti sekarang, tab 36 px dengan jarak 12 px di atas (terlihat hanya
+    pada tab yang dibuka, tab lain tidak berlatar), tombol + sejajar tengah tab, strip sedikit lebih abu-abu, sudut bawah
+    tab terpilih melengkung keluar.
