@@ -49,7 +49,8 @@ export const W = {
     rmk: 'Dividend yield, tender premium or discount, bonus shares per 100 held. Sorted within each figure: yield, then premium, then bonus.',
     stat: 'Upcoming, Running or Past, from today\'s date (WIB).',
   } as Record<string, string>,
-  sortTip: 'Click to sort by this column; click again to reverse; a third time gives the default order (newest key date first) back.',
+  sortTip: 'Click to add this column to the order (newest or largest first, names A to Z); click again to reverse; a third time takes it out. No column chosen: newest key date first.',
+  colResize: 'Drag to change the column\'s width; double-click for its default width',
   sort: { by: (s: string) => `Sorted by ${s}`, clear: 'Clear sort' },
   roles: { EX_DATE: 'Ex date', TRADING_START: 'Trading from', OFFER_START: 'Offer starts', MEETING_DATE: 'Meeting', EXPOSE_DATE: 'Expose' } as Record<string, string>,
   status: {

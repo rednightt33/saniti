@@ -5,7 +5,7 @@
    file's figures its Remarks show. Nothing is kept in the browser's storage but the Terminal's symbol on Open in Terminal
    (ml.symbol, as every page) and the shared issuer logo list (shared/issuer-logos.ts). */
 import { CorpError, readEvents } from './api.ts';
-import { sortMark } from '../../shared/table-sort.ts';   // T9: the mark after the label (EXEC-UI-CONSISTENCY 1A, single mode UD92)
+import { sortMark, sortNote } from '../../shared/table-sort.ts';   // T9 multiple (UI-ENHANCE-BATCH 8; was single, UD92)
 import * as M from './model.ts';
 import type { CorpApi, CorpDoc } from './types.ts';
 import { W } from './words.ts';
@@ -22,7 +22,7 @@ const phone = () => typeof matchMedia === 'function' && matchMedia('(max-width:7
 /** the table's columns: the stock, the event, its key date, then what the viewer reads first (Value, Remarks, Status: D13),
     then the other dates */
 export const COLS: [M.SortKey, 'l' | 'c' | 'r'][] = [['tk', 'l'], ['ev', 'l'], ['key', 'l'], ['val', 'r'], ['rmk', 'r'], ['stat', 'l'], ['cum', 'c'], ['ex', 'c'], ['rec', 'c'], ['pay', 'c'], ['per', 'l']];
-const RAIL_MIN = 140, RAIL_MAX = 360, TABLE_MIN = 360;
+const RAIL_MIN = 140, RAIL_MAX = 360, TABLE_MIN = 360, TABLE_DEFAULT_MIN = 1112;   // #tb's CSS min-width
 /** the type panel's width when the page opens (ca-check1 V-1: 208 px left the table too little room on a laptop) */
 export const RAIL_DEFAULT = 176;
 
@@ -33,7 +33,7 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
   let defaults = new Set<string>();
   const S = {
     f: { kinds: new Set<string>(), status: new Set<M.Status>(M.STATUSES), period: '3m', from: '', to: '', q: '', kw: '' } as M.Filters,
-    sort: { ...M.DEFAULT_SORT } as M.Sort, limit: PAGE_DESKTOP, sel: null as string | null, selI: null as number | null, histAll: false, rail: RAIL_DEFAULT,
+    sort: [] as M.Sort[], colw: {} as Record<string, number>, limit: PAGE_DESKTOP, sel: null as string | null, selI: null as number | null, histAll: false, rail: RAIL_DEFAULT,
   };
   let shown: M.Ev[] = [];
   /* ERRORS M653 item 5 (the user 2026-12-11, UD198): the page draws from the recent part of the file and reads the older
@@ -103,15 +103,17 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
   }
   function renderSortControls() {
     const sel = $('#sortSel') as HTMLSelectElement;
-    sel.innerHTML = COLS.map(([k]) => `<option value="${k}"${S.sort.k === k ? ' selected' : ''}>${esc(W.cols[k])}</option>`).join('');
-    const b = $('#sortDir'), asc = S.sort.dir === 1;
+    const first = M.shownSort(S.sort)[0];
+    sel.innerHTML = COLS.map(([k]) => `<option value="${k}"${first.k === k ? ' selected' : ''}>${esc(W.cols[k])}</option>`).join('');
+    const b = $('#sortDir'), asc = first.dir === 1;
     b.setAttribute('aria-label', `${W.bar.reverse} (${asc ? 'ascending' : 'descending'})`); b.title = `${W.bar.reverse}: now ${asc ? 'ascending' : 'descending'}`;
     b.innerHTML = `<span aria-hidden="true">${asc ? '▲' : '▼'}</span>`;
-    // T9 as the Leaderboard's tables: "Clear sort" while the order is not the table's default (the newest key date first);
-    // single mode has one key, which its header mark names
+    // T9 as the Leaderboard's tables: "Sorted by Value ↓, then Ex ↓ · Clear sort" with two keys or more, "Clear sort" alone
+    // with one (its header mark names it); nothing under the default order
     const n = $('#snote');
     n.hidden = M.isDefaultSort(S.sort);
-    n.innerHTML = n.hidden ? '' : `<button type="button" class="lk hit" data-act="clear-sort">${esc(W.sort.clear)}</button>`;   // one key: its mark names it
+    const t = sortNote(S.sort, k => W.cols[k as M.SortKey]);
+    n.innerHTML = n.hidden ? '' : `${t ? esc(t) + ' · ' : ''}<button type="button" class="lk hit" data-act="clear-sort">${esc(W.sort.clear)}</button>`;
   }
   function renderScope() {
     const sc = M.scopeOf(S.f), el = $('#scope'), q = S.f.q.trim(), kw = S.f.kw.trim();
@@ -122,11 +124,42 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
       + (more ? `<span>${esc(W.scope.more(M.count(more)))}</span><button type="button" class="lk hit" data-act="types-all">${esc(W.scope.showAll)}</button>` : '');
   }
   function renderHead() {
-    $('#cols').innerHTML = COLS.map(([k]) => `<col class="c-${k}">`).join('');
+    $('#cols').innerHTML = COLS.map(([k]) => `<col class="c-${k}"${S.colw[k] ? ` style="width:${S.colw[k]}px"` : ''}>`).join('');
     $('#thr').innerHTML = COLS.map(([k, a]) => {
-      const mk = sortMark([S.sort], k), dir = mk ? (S.sort.dir === 1 ? 'ascending' : 'descending') : 'none';
-      return `<th scope="col" class="sort ${a}" data-sort="${k}" tabindex="0" aria-sort="${dir}" title="${esc((W.colTip[k] ? W.colTip[k] + ' ' : '') + W.sortTip)}"><span class="hl"><span>${esc(W.cols[k])}</span>${mk ? `<span class="arr" aria-hidden="true">${mk}</span>` : ''}</span></th>`;
+      const ks = M.shownSort(S.sort), mk = sortMark(ks, k), dir = mk ? (mk.includes('▲') ? 'ascending' : 'descending') : 'none';
+      return `<th scope="col" class="sort ${a}" data-sort="${k}" tabindex="0" aria-sort="${dir}" title="${esc((W.colTip[k] ? W.colTip[k] + ' ' : '') + W.sortTip)}"><span class="hl"><span>${esc(W.cols[k])}</span>${mk ? `<span class="arr" aria-hidden="true">${mk}</span>` : ''}</span>`
+        + `<span class="crz" data-k="${k}" aria-hidden="true" title="${esc(W.colResize)}"></span></th>`;
     }).join('');
+    fitTableWidth();
+  }
+  /* the columns' widths (UI-ENHANCE-BATCH item 9, the user 2026-12-12: "ketika kita klik kiri dan hold, maka lebar kolomnya
+     juga bisa disesuaikan", as the type panel's divider): a drag on a header's right edge sets that column's width (at least
+     48 px), a double-click gives its default back; the table grows sideways (it scrolls) and never shrinks under its
+     default. Kept for the visit (S.colw). A drag never sorts. */
+  function fitTableWidth() {
+    const tb = $('#tb') as HTMLElement, cols = [...tb.querySelectorAll('col')] as HTMLElement[];
+    const sum = cols.reduce((n, c) => n + c.getBoundingClientRect().width, 0);
+    tb.style.minWidth = Object.keys(S.colw).length ? `${Math.max(TABLE_DEFAULT_MIN, Math.round(sum))}px` : '';
+  }
+  function wireColResize() {
+    const thr = $('#thr');
+    let k = '', x0 = 0, w0 = 0, col: HTMLElement | null = null;
+    thr.addEventListener('pointerdown', e => {
+      const h = (e.target as HTMLElement).closest('.crz') as HTMLElement | null; if (!h || e.button !== 0) return;
+      e.preventDefault(); e.stopPropagation();
+      k = h.dataset.k as string; col = $(`#cols col.c-${k}`) as HTMLElement; x0 = e.clientX; w0 = col.getBoundingClientRect().width;
+      try { h.setPointerCapture(e.pointerId) } catch { /* synthetic */ }
+      thr.classList.add('rz');
+      const mv = (ev: PointerEvent) => { const w = Math.max(48, Math.round(w0 + ev.clientX - x0)); S.colw[k] = w; col!.style.width = w + 'px'; fitTableWidth() };
+      const up = () => { h.removeEventListener('pointermove', mv); h.removeEventListener('pointerup', up); h.removeEventListener('pointercancel', up); thr.classList.remove('rz'); setTimeout(() => (k = ''), 0) };
+      h.addEventListener('pointermove', mv); h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up);
+    }, true);
+    // a click that ends a drag, or on the handle, never sorts
+    thr.addEventListener('click', e => { if ((e.target as HTMLElement).closest('.crz') || k) { e.stopPropagation(); e.preventDefault() } }, true);
+    thr.addEventListener('dblclick', e => {
+      const h = (e.target as HTMLElement).closest('.crz') as HTMLElement | null; if (!h) return;
+      e.stopPropagation(); delete S.colw[h.dataset.k as string]; renderHead();
+    }, true);
   }
 
   /* ---------- the rows ---------- */
@@ -375,11 +408,12 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
     // the sort: one column (D5; T9 single, the shared rule: a third click gives the default order back); the phone's select
     // and direction button stand for the hidden heads; Clear sort gives the default order back
     const sortBy = (k: M.SortKey) => { S.sort = M.sortBy(S.sort, k); S.limit = pageSize(); update({ scrollTop: true }); $(`#tb th[data-sort="${k}"]`)?.focus() };
-    $('#snote').addEventListener('click', e => { if (!(e.target as HTMLElement).closest('[data-act="clear-sort"]')) return; S.sort = { ...M.DEFAULT_SORT }; S.limit = pageSize(); update({ scrollTop: true }); (($(`#tb th[data-sort="${M.DEFAULT_SORT.k}"]`) as HTMLElement | null)?.offsetParent ? $(`#tb th[data-sort="${M.DEFAULT_SORT.k}"]`) : $('#sortSel'))?.focus() });
+    $('#snote').addEventListener('click', e => { if (!(e.target as HTMLElement).closest('[data-act="clear-sort"]')) return; S.sort = []; S.limit = pageSize(); update({ scrollTop: true }); (($(`#tb th[data-sort="${M.DEFAULT_SORT.k}"]`) as HTMLElement | null)?.offsetParent ? $(`#tb th[data-sort="${M.DEFAULT_SORT.k}"]`) : $('#sortSel'))?.focus() });
+    wireColResize();
     $('#thr').addEventListener('click', e => { const th = (e.target as HTMLElement).closest('th[data-sort]') as HTMLElement | null; if (th) sortBy(th.dataset.sort as M.SortKey) });
     $('#thr').addEventListener('keydown', e => { const th = (e.target as HTMLElement).closest('th[data-sort]') as HTMLElement | null; if (th && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); sortBy(th.dataset.sort as M.SortKey) } });
-    $('#sortSel').addEventListener('change', e => { const k = (e.target as HTMLSelectElement).value as M.SortKey; S.sort = M.sortBy(S.sort, k); S.limit = pageSize(); update({ scrollTop: true }); $('#sortSel').focus() });
-    $('#sortDir').addEventListener('click', () => { S.sort = { k: S.sort.k, dir: S.sort.dir === 1 ? -1 : 1 }; S.limit = pageSize(); update({ scrollTop: true }); $('#sortDir').focus() });
+    $('#sortSel').addEventListener('change', e => { const k = (e.target as HTMLSelectElement).value as M.SortKey; S.sort = k === M.DEFAULT_SORT.k ? [] : [{ k, dir: M.textFirst(k) ? 1 : -1 }]; S.limit = pageSize(); update({ scrollTop: true }); $('#sortSel').focus() });
+    $('#sortDir').addEventListener('click', () => { const f = M.shownSort(S.sort)[0]; S.sort = [{ k: f.k, dir: f.dir === 1 ? -1 : 1 }, ...S.sort.slice(1)]; S.limit = pageSize(); update({ scrollTop: true }); $('#sortDir').focus() });
     // rows: a click, Enter or Space selects the stock; ↑ ↓ move between rows
     const tbody = $('#tbody');
     tbody.addEventListener('click', e => {

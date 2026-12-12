@@ -131,6 +131,11 @@ svg{flex:none}
 #tb col.c-tk{width:136px} #tb col.c-ev{width:148px} #tb col.c-key{width:80px} #tb col.c-val{width:100px} #tb col.c-rmk{width:124px}
 #tb col.c-stat{width:84px} #tb col.c-cum,#tb col.c-ex{width:64px} #tb col.c-rec{width:96px} #tb col.c-pay{width:88px} #tb col.c-per{width:128px}
 #tb th,#tb td{padding:0 var(--s-4);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* a column's width handle on its header's right edge (UI-ENHANCE-BATCH 9), drawn as the type panel's divider */
+#tb thead th .crz{position:absolute;top:0;right:0;bottom:0;width:8px;cursor:col-resize;z-index:4;touch-action:none}
+#tb thead th .crz::after{content:"";position:absolute;top:6px;bottom:6px;right:0;width:2px;border-radius:1px;background:transparent}
+#tb thead th .crz:hover::after,#thr.rz .crz:hover::after{background:var(--text-3)}
+#thr.rz,#thr.rz th{cursor:col-resize}
 #tb thead th{position:sticky;top:0;z-index:2;height:var(--h-th);background:var(--surface);box-shadow:inset 0 -1px 0 var(--border);border-bottom:0;font-weight:var(--fw-medium);color:var(--text-3)}
 #tb td{height:36px;border-bottom:1px solid var(--border)}   /* decision 6 (EXEC-UI-CONSISTENCY): 36 px rows */
 #tb td[data-c="stat"]{padding-right:var(--s-2);text-overflow:clip}

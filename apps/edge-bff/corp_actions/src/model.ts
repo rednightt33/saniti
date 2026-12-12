@@ -3,7 +3,7 @@
    corp_actions-events file (types.ts) and compute nothing else: every figure is the file's (CORP_ACTION_FORMULAS.md). */
 import { companyName } from '../../shared/company-name.ts';
 import { MINUS, num as fixed, pct, price } from '../../shared/fmt.ts';          // rule 7 (EXEC-UI-CONSISTENCY decision 7)
-import { sortClick } from '../../shared/table-sort.ts';                   // T9, single mode (UD92)
+import { sortClick } from '../../shared/table-sort.ts';                   // T9 multiple (UI-ENHANCE-BATCH 8)
 import type { CorpDoc, N, S } from './types.ts';
 import { W } from './words.ts';
 
@@ -307,18 +307,26 @@ export function hiddenByKind(rows: Ev[], f: Filters, today: string) {
   return rows.filter(e => !f.kinds.has(e.kind) && m(e, { anyKind: true })).length;
 }
 
-/* ---------- the sort: one column (D5; UI_TABLES_LAYOUT.md T9 in single mode, UD92): the click rule is the shared one
-   (shared/table-sort.ts sortClick): a click sorts by the column, a second turns it round, a third gives the default order
-   (the newest key date first) back. What a column's order is stays here (blanks last, a value within its type). ---------- */
+/* ---------- the sort: multiple columns (UI_TABLES_LAYOUT.md T9, multiple; UI-ENHANCE-BATCH item 8, the user 2026-12-12:
+   "Saya mau fungsi ini diaktifin", which ends UD92's single mode): the click rule is the shared one (shared/table-sort.ts
+   sortClick): a click adds the column (figures and dates newest or largest first, names A to Z; at most three), a second
+   turns it round, a third takes it out; no column chosen is the table's default order (the newest key date first), whose
+   column shows its mark from the start; a first click on that column turns it round (never a click that changes nothing).
+   What a column's order is stays here (blanks last, a value within its type). ---------- */
 export type SortKey = 'tk' | 'ev' | 'key' | 'val' | 'rmk' | 'stat' | 'cum' | 'ex' | 'rec' | 'pay' | 'per';
 export interface Sort { k: SortKey; dir: 1 | -1 }
 export const DEFAULT_SORT: Sort = { k: 'key', dir: -1 };
 const ASC_FIRST = new Set<SortKey>(['tk', 'ev', 'stat', 'per']);
 /** whether a column's first click sorts A to Z (names, the status, the period) rather than newest or largest first */
 export const textFirst = (k: SortKey) => ASC_FIRST.has(k);
-/** a header click: the shared rule in single mode; its empty order is the table's default */
-export const sortBy = (cur: Sort, k: SortKey): Sort => (sortClick([cur], k, textFirst(k), 'single')[0] as Sort | undefined) ?? { ...DEFAULT_SORT };
-export const isDefaultSort = (s: Sort) => s.k === DEFAULT_SORT.k && s.dir === DEFAULT_SORT.dir;
+/** a header click: the shared rule in multiple mode; an empty order is the table's default */
+export function sortBy(cur: Sort[], k: SortKey): Sort[] {
+  if (!cur.length && k === DEFAULT_SORT.k) return [{ k, dir: (-DEFAULT_SORT.dir) as 1 | -1 }];
+  return sortClick(cur, k, textFirst(k), 'multiple') as Sort[];
+}
+export const isDefaultSort = (s: Sort[]) => !s.length;
+/** the keys the headers mark: the chosen ones, else the default */
+export const shownSort = (s: Sort[]): Sort[] => (s.length ? s : [DEFAULT_SORT]);
 const STAT_ORDER: Record<Status, number> = { up: 0, run: 1, past: 2 };
 /** the kinds whose Value cell shows the ratio first (valueOf) */
 const RATIO_FIRST = new Set(['BONUS_SHARE', 'STOCK_SPLIT', 'REVERSE_SPLIT', 'STOCK_DIVIDEND']);
@@ -340,17 +348,19 @@ const SORTK: Record<SortKey, (e: Ev) => Key> = {
   stat: e => STAT_ORDER[e.status],
 };
 const blank = (x: Key) => x == null || x === '';
-/** the rows in the order of one column; blanks last in both directions; ties: the newest key date, then the ticker */
-export function sortRows(rows: Ev[], s: Sort): Ev[] {
-  const f = SORTK[s.k], dec = rows.map(e => ({ e, k: f(e) }));
+/** the rows in the order of the chosen columns (each with its blanks last in both directions), else the default; ties: the
+    newest key date, then the ticker */
+export function sortRows(rows: Ev[], keys: Sort | Sort[]): Ev[] {
+  const ks = shownSort(Array.isArray(keys) ? keys : [keys]);
+  const dec = rows.map(e => ({ e, k: ks.map(s => SORTK[s.k](e)) }));
   dec.sort((A, B) => {
-    const x = A.k, y = B.k;
-    if (blank(x) || blank(y)) { if (!(blank(x) && blank(y))) return blank(x) ? 1 : -1 }
-    else {
+    for (let i = 0; i < ks.length; i++) {
+      const x = A.k[i], y = B.k[i];
+      if (blank(x) || blank(y)) { if (!(blank(x) && blank(y))) return blank(x) ? 1 : -1; continue }
       let c: number;
-      if (typeof x === 'object' && typeof y === 'object') { if (x.g !== y.g) return x.g - y.g; c = x.v - y.v }
+      if (typeof x === 'object' && typeof y === 'object') { if (x!.g !== y!.g) return x!.g - y!.g; c = x!.v - y!.v }
       else c = typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y));
-      if (c) return c * s.dir;
+      if (c) return c * ks[i].dir;
     }
     const a = A.e, b = B.e;
     return a.d < b.d ? 1 : a.d > b.d ? -1 : a.t < b.t ? -1 : a.t > b.t ? 1 : a.i - b.i;

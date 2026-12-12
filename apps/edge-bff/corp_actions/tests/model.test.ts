@@ -213,19 +213,22 @@ describe('filters', () => {
   });
 });
 
-describe('the sort: one column (D5; T9 single, the shared rule of shared/table-sort.ts)', () => {
-  it('a click sorts by that column, a second reverses, a third gives the default order back; another column starts again', () => {
-    let s = M.DEFAULT_SORT;
-    expect(s).toEqual({ k: 'key', dir: -1 });
-    s = M.sortBy(s, 'rmk'); expect(s).toEqual({ k: 'rmk', dir: -1 });
-    s = M.sortBy(s, 'rmk'); expect(s).toEqual({ k: 'rmk', dir: 1 });
-    s = M.sortBy(s, 'rmk'); expect(s).toEqual(M.DEFAULT_SORT); expect(M.isDefaultSort(s)).toBe(true);
-    s = M.sortBy(s, 'tk'); expect(s).toEqual({ k: 'tk', dir: 1 });
-    s = M.sortBy(s, 'tk'); expect(s).toEqual({ k: 'tk', dir: -1 });
-    s = M.sortBy(s, 'pay'); expect(s).toEqual({ k: 'pay', dir: -1 });
+describe('the sort: multiple columns (T9 multiple, UI-ENHANCE-BATCH 8; the shared rule of shared/table-sort.ts)', () => {
+  it('a click adds a column, a second reverses it, a third takes it out; no column is the default order', () => {
+    let s: M.Sort[] = [];
+    expect(M.isDefaultSort(s)).toBe(true); expect(M.shownSort(s)).toEqual([M.DEFAULT_SORT]);
+    s = M.sortBy(s, 'rmk'); expect(s).toEqual([{ k: 'rmk', dir: -1 }]);
+    s = M.sortBy(s, 'tk'); expect(s).toEqual([{ k: 'rmk', dir: -1 }, { k: 'tk', dir: 1 }]);
+    s = M.sortBy(s, 'rmk'); expect(s).toEqual([{ k: 'rmk', dir: 1 }, { k: 'tk', dir: 1 }]);
+    s = M.sortBy(s, 'rmk'); expect(s).toEqual([{ k: 'tk', dir: 1 }]);
+    s = M.sortBy(s, 'tk'); s = M.sortBy(s, 'tk'); expect(M.isDefaultSort(s)).toBe(true);
     // the default column turns round on its first click (its default order is its first)
-    expect(M.sortBy(M.DEFAULT_SORT, 'key')).toEqual({ k: 'key', dir: 1 });
-    expect(M.sortBy({ k: 'key', dir: 1 }, 'key')).toEqual(M.DEFAULT_SORT);
+    expect(M.sortBy([], 'key')).toEqual([{ k: 'key', dir: 1 }]);
+    expect(M.sortBy([{ k: 'key', dir: 1 }], 'key')).toEqual([]);
+  });
+  it('two keys: the second orders the rows the first leaves tied', () => {
+    const out = M.sortRows(rows, [{ k: 'stat', dir: 1 }, { k: 'tk', dir: 1 }]);
+    for (let i = 1; i < out.length; i++) if (out[i].status === out[i - 1].status) expect(out[i - 1].t.localeCompare(out[i].t)).toBeLessThanOrEqual(0);
   });
   it('blanks stand last in both directions', () => {
     for (const k of ['rmk', 'val', 'pay', 'per', 'cum'] as M.SortKey[]) for (const d of [1, -1] as const) {

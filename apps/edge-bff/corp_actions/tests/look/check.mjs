@@ -337,7 +337,7 @@ await step('D11 two meetings of one day differ by their time and venue; no fisca
   must(!/fiscal|FY ?\d/i.test(await page.locator('#tb').textContent()), 'a fiscal year is shown');
 });
 
-await step('C1 a column head sorts by that column only (D5): again reverses; blanks last both ways; hover and tooltip', async () => {
+await step('C1 a column head adds its column (T9 multiple, UI-ENHANCE-BATCH 8): again reverses; blanks last both ways; hover and tooltip; another head adds a second key, Clear sort gives the default back', async () => {
   await open(1440);
   await page.click('#range [data-period="all"]'); await settle();
   const th = '#tb th[data-sort="rmk"]';
@@ -362,9 +362,14 @@ await step('C1 a column head sorts by that column only (D5): again reverses; bla
   v = await vals();
   const g2 = v.map(x => (x === '—' ? 9 : x.startsWith('Yield') ? 1 : /premium|discount/.test(x) ? 2 : 3));
   must(g2.every((x, i) => !i || x >= g2[i - 1]), `blanks not last when reversed: ${g2.join('')}`);
-  // another head: one column again, the keyboard too
+  // another head adds a second key (the keyboard too): both marked with their rank, the order named, Clear sort shown
   await page.focus('#tb th[data-sort="tk"]'); await page.keyboard.press('Enter'); await settle();
-  must(await page.getAttribute('#tb th[data-sort="tk"]', 'aria-sort') === 'ascending' && await page.getAttribute(th, 'aria-sort') === 'none', 'the keyboard sort');
+  must(await page.getAttribute('#tb th[data-sort="tk"]', 'aria-sort') === 'ascending' && await page.getAttribute(th, 'aria-sort') === 'ascending', 'the keyboard sort did not add a second key');
+  const marks = await page.evaluate(() => ['rmk', 'tk'].map(k => document.querySelector(`#tb th[data-sort="${k}"] .arr`)?.textContent));
+  must(marks[0] === ' ▲1' && marks[1] === ' ▲2', 'the two keys are not ranked: ' + JSON.stringify(marks));
+  must(/^Sorted by Remarks ↑, then Stock ↑ · Clear sort$/.test(sp(await page.locator('#snote').textContent())), 'the order is not named: ' + await page.locator('#snote').textContent());
+  await page.click('#snote [data-act="clear-sort"]'); await settle();
+  await page.click('#tb th[data-sort="tk"]'); await settle();
   const tks = await firstTickers(40); must(tks.every((t, i) => !i || t >= tks[i - 1]), `not by ticker: ${tks}`);
 });
 
@@ -373,6 +378,7 @@ await step('C2 the Value column ranks within each type; Status sorts Upcoming, R
   await page.click('#tb th[data-sort="stat"]'); await settle();
   const st = await page.evaluate(() => [...document.querySelectorAll('#tbody .tag')].map(t => t.textContent));
   const o = st.map(s => ({ Upcoming: 0, Running: 1, Past: 2 }[s])); must(o.every((x, i) => !i || x >= o[i - 1]), `status order: ${st.slice(0, 12)}`);
+  await page.click('#snote [data-act="clear-sort"]'); await settle();   // multiple (T9): Value alone, not after Status
   await page.click('#tb th[data-sort="val"]'); await settle();
   // the rows with a value, in their order (the blanks stand last, after every type)
   const ev = await page.evaluate(() => [...document.querySelectorAll('#tbody tr[data-tk]')].filter(r => r.querySelector('[data-c="val"]').textContent.trim() !== '—').map(r => r.querySelector('.evt b').textContent));
@@ -382,7 +388,22 @@ await step('C2 the Value column ranks within each type; Status sorts Upcoming, R
   must(new Set(seen).size === seen.length, `a type is split by another: ${seen}`);
 });
 
-await step('C3 T9 single (UD92): the default order shows its mark (Key date ▼); a third click gives it back; "Clear sort" while another order is set (T9: one key, its mark names it)', async () => {
+await step('C4 UI-ENHANCE-BATCH 9: a drag on a header\'s right edge widens its column (the table scrolls sideways), never sorts; a double-click gives its width back', async () => {
+  await open(1440);
+  const w = k => page.evaluate(k => Math.round(document.querySelector(`#cols col.c-${k}`).getBoundingClientRect().width), k);
+  const before = await w('ev'), sort0 = await page.getAttribute('#tb th[data-sort="ev"]', 'aria-sort');
+  const h = await page.locator('#tb th[data-sort="ev"] .crz').boundingBox();
+  await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2); await page.mouse.down(); await page.mouse.move(h.x + h.width / 2 + 90, h.y + h.height / 2, { steps: 6 }); await page.mouse.up(); await settle(200);
+  const after = await w('ev');
+  must(Math.abs(after - before - 90) <= 3, `the column did not follow the drag: ${before} → ${after}`);
+  must(await page.getAttribute('#tb th[data-sort="ev"]', 'aria-sort') === sort0, 'the drag sorted the column');
+  must(await page.evaluate(() => { const t = document.querySelector('#tb'), wr = document.querySelector('#wrap'); return t.scrollWidth >= t.getBoundingClientRect().width - 1 && wr.scrollWidth >= wr.clientWidth }), 'the table did not grow');
+  await page.dblclick('#tb th[data-sort="ev"] .crz'); await settle(200);
+  must(Math.abs(await w('ev') - before) <= 1, 'a double-click did not give the width back');
+  must(await page.getAttribute('#tb th[data-sort="ev"]', 'aria-sort') === sort0, 'the double-click sorted the column');
+});
+
+await step('C3 T9 (was single, UD92; multiple since UI-ENHANCE-BATCH 8): the default order shows its mark (Key date ▼); a third click gives it back; "Clear sort" while another order is set (T9: one key, its mark names it)', async () => {
   await open(1440);
   const heads = () => page.evaluate(() => [...document.querySelectorAll('#tb th')].filter(t => t.getAttribute('aria-sort') !== 'none').map(t => sp0(t.textContent) + '|' + t.getAttribute('aria-sort')).join());
   await page.evaluate(() => { window.sp0 = t => t.replace(/\s+/g, ' ').trim() });
