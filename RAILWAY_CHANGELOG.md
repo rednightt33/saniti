@@ -19,7 +19,7 @@
   its right column; no page error. Before the push, on local builds with the beta's data: every module's unit tests and
   typecheck, the look checks of the pages the design system reaches (Leaderboard 44, Broker P&L 116, Corporate Actions 52,
   Sector, Overview, Radar) and a focus probe of 100 fields (0 failing).
-- **CI:** every run of `ee0a1a3d` green: Backend tests (run 49016683622, every job), the look-ahead gate, generated files, record statuses, the edge-bff image builds and the Backtest page smoke; the second Backend tests run of the same commit on `main` (49016842819) was still in its edge-bff job when this was written.
+- **CI:** every run of `ee0a1a3d` green: Backend tests (run 49016683622, every job), the look-ahead gate, generated files, record statuses, the edge-bff image builds and the Backtest page smoke; the second Backend tests run of the same commit on `main` (49016842819) was cancelled by the records push `2c3e412c` (the workflow cancels an older run of the same branch), whose own runs passed on `main` with the same code (Backend tests 49020380704, look-ahead gate, generated files, record statuses).
 - **What the live site sees:** nothing (edge-bff-live still `37ef9a05`).
 - **Not changed:** no variable, no migration, no worker, no publisher run, no Postgres restart.
 
