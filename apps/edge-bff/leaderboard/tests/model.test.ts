@@ -137,15 +137,11 @@ describe('the non-regular rows (decision 3: one row per stock, day and board)', 
 });
 
 describe('tables', () => {
-  it('sorts by up to three keys, nulls last whatever the direction; a third click removes a key (LB-I56)', () => {
+  it('sorts by up to three keys, nulls last whatever the direction (LB-I56; the click rule is the shared one: tests/table_sort_shared.test.ts)', () => {
     const rows = [{ a: 1, b: 'x' }, { a: null, b: 'y' }, { a: 3, b: 'z' }, { a: 1, b: 'w' }];
     const get = (r: any, k: string) => r[k];
     expect(M.multiSort(rows, [{ k: 'a', dir: -1 }], get).map(r => r.a)).toEqual([3, 1, 1, null]);
     expect(M.multiSort(rows, [{ k: 'a', dir: 1 }, { k: 'b', dir: 1 }], get).map(r => r.b)).toEqual(['w', 'x', 'z', 'y']);
-    let k = M.sortClick([], 'a', false); expect(k).toEqual([{ k: 'a', dir: -1 }]);
-    k = M.sortClick(k, 'a', false); expect(k).toEqual([{ k: 'a', dir: 1 }]);
-    k = M.sortClick(k, 'a', false); expect(k).toEqual([]);
-    expect(M.sortClick([], 't', true)).toEqual([{ k: 't', dir: 1 }]);
   });
   it('windows the rows of a long table (PAGE_PERFORMANCE rule 4)', () => {
     expect(M.vRange(0, 400, 40, 1000, 5)).toEqual([0, 15]);

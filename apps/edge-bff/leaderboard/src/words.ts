@@ -209,9 +209,8 @@ export const W = {
     rank: 'Accumulation rank', rankOf: (k: number, n: number) => `#${k} of ${n}`,
   },
   stockChart: {
-    legend: (cons: boolean) => `Bars: the group's net per session (green buy, red sell)${cons ? ', the last 20 sessions darker' : ''} · navy: running total · amber: close`,
     ago: (n: number) => `${n} sessions ago`, last: 'last session', last20: 'last 20 sessions', none: 'Select a stock in the table to see its sessions.',
-    nrLegend: 'Bars: the stock\'s Nego (navy) and Cash (amber) value per session · line: the Regular close of the sessions with a row',
+    nrClose: 'Close (Regular, sessions with a row)',
   },
   b1: {
     title: 'Non-regular value per session', short: (b: string, n: number) => `${b} value per session · last ${n} sessions`,

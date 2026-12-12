@@ -4,15 +4,15 @@ import { S } from './state.ts';
 import * as C from './ctx.ts';
 import * as P from './panels.ts';
 import { drawScatter, drawSessions, treemap, type ListRow } from './charts.ts';
+import { legendHtml, wireLegend } from '../../shared/legend.ts';
 import { drawTable, type Col } from './table.ts';
-import { cls, dShort, esc, fin, num, pct, price, rp, rpAxis, snum } from './fmt.ts';
+import { cls, dShort, esc, fin, int, pctNz, price, rp, rpAxis, snum } from './fmt.ts';
 import { fullSum, nrMarket, nrPerSession, nrPrem, nrPx, nrFNet, pctlSeries, sumRange } from './model.ts';
 import type { NRRow, Num, Stock } from './types.ts';
 import { W } from './words.ts';
 
 export const SEARCH = `<svg class="ic ic-sm" aria-hidden="true"><use href="#i-search"/></svg>`;
 const pick = (t: string) => window.dispatchEvent(new CustomEvent('lb-pick', { detail: t }));
-const openWin = (id: string, extra?: Record<string, string>) => window.dispatchEvent(new CustomEvent('lb-open', { detail: { id, ...extra } }));
 
 /** a card body: the panel's own drawing, or its wait text */
 export function drawBody(id: string, el: HTMLElement) {
@@ -50,7 +50,10 @@ export function scatterSpec(id: string, sid: string) {
   return { id: sid, key: `${id}|${S.gate}|${JSON.stringify(S.uni)}|${S.w[id]}|${C.groupDesc()}|${d.dots.length}|${S.blk.board}|${S.blk.floor}`, dots: d.dots, F: d.F, xTicks: tk.x, yTicks: tk.y,
     xTitle: id === 'p5' ? W.p5.x(+P.wOf('p5')) : id === 'b3' ? W.b3.x(P.boardWord(), C.wLabel(P.wOf('b3'))) : sc.xTitle, yTitle: sc.yTitle, xChip: sc.xChip, yChip: sc.yChip,
     refX: id === 'f4' ? [0] : [], refY: id === 'f4' || id === 'p5' ? [0] : id === 'b3' ? [0] : [], refYDash: id === 'b3' ? [Math.log10(5)] : [],
-    quads: id === 'p5' ? (W.p5.q as [string, string]) : undefined, sel: () => S.sel, pick };
+    quads: id === 'p5' ? (W.p5.q as [string, string]) : undefined, sel: () => S.sel, pick,
+    // f4 keeps its ring; p5 and b3 mark no selected dot (the user 2026-12-12: "buat selected state tanpa response apapun for
+    // now"; "yang lain leave as is")
+    mark: id === 'f4' };
 }
 function scatterBody(id: string, el: HTMLElement) {
   const spec = scatterSpec(id, `sc-${id}`);
@@ -66,7 +69,7 @@ function tiles(rows: [string, string, string, string][]) {
 export function p1Data() {
   const ser = P.p1Series(); if (typeof ser === 'string') return ser;
   const E = ser.dates.length - 1, n = +P.wOf('p1');
-  const tl = (['1', '5', '20'] as const).map(w => { const k = +w, v = sumRange(ser.net, E - k + 1, E), pc = pctlSeries(ser.net, E, k); return [W.p1.tiles[w], rp(v, true), cls(v), fin(pc) ? W.p1.pctl(num(pc)) : W.p1.pctl('—')] as [string, string, string, string] });
+  const tl = (['1', '5', '20'] as const).map(w => { const k = +w, v = sumRange(ser.net, E - k + 1, E), pc = pctlSeries(ser.net, E, k); return [W.p1.tiles[w], rp(v, true), cls(v), fin(pc) ? W.p1.pctl(int(pc)) : W.p1.pctl('—')] as [string, string, string, string] });
   const a = Math.max(0, E - n + 1), dates = ser.dates.slice(a), net = ser.net.slice(a);
   let run = 0; const runL = net.map(v => (run += fin(v) ? v : 0));
   const b = C.base(), ih = dates.map(d => { const i = b.ihsg.dates.indexOf(d); return i < 0 ? null : b.ihsg.close[i] });
@@ -74,8 +77,9 @@ export function p1Data() {
 }
 function p1Body(_id: string, el: HTMLElement) {
   const d = p1Data(); if (typeof d === 'string') return wait(el, d);
-  el.innerHTML = `${tiles(d.tl)}<div class="sess" id="ss-p1"></div><div class="lgd"><span><i class="sw up"></i>${esc(W.p1.legend.buy)}</span><span><i class="sw dn"></i>${esc(W.p1.legend.sell)}</span><span><i class="ln nv"></i>${esc(W.p1.legend.run)}</span><span><i class="ln am"></i>IHSG</span></div>`;
-  drawSessions(el.querySelector('#ss-p1') as HTMLElement, { id: 'p1', dates: d.dates, bars: [{ name: 'Net', v: d.net }], right: { name: W.p1.legend.run, v: d.runL, color: 'var(--navy)', fmt: v => rpAxis(v) }, extra: { name: 'IHSG', v: d.ih, color: 'var(--c3)', fmt: v => num(v, 0) }, barFmt: v => rp(v, true) });
+  // the legend above the chart (drawSessions, shared/legend.ts): a click hides or shows a series (EXEC-UI-CONSISTENCY 10)
+  el.innerHTML = `${tiles(d.tl)}<div class="sess" id="ss-p1"></div>`;
+  drawSessions(el.querySelector('#ss-p1') as HTMLElement, { id: 'p1', dates: d.dates, bars: [{ name: 'Net', v: d.net }], sides: [W.p1.legend.buy, W.p1.legend.sell], right: { name: W.p1.legend.run, v: d.runL, color: 'var(--navy)', fmt: v => rpAxis(v) }, extra: { name: 'IHSG', v: d.ih, color: 'var(--c3)', fmt: v => int(v) }, barFmt: v => rp(v, true) });
 }
 export function b1Data() {
   // the market's value per session: the recent file's series; under a broker filter, the year's rows of that filter
@@ -90,7 +94,7 @@ export function b1Data() {
   const share = (v: Num, m: Num, rv: Num): Num => (fin(v) && fin(m) && fin(rv) && m + rv > 0 ? (v / (m + rv)) * 100 : null);
   const tl = (['1', '5', '20'] as const).map(w => {
     const k = +w, v = sumRange(tot, E - k + 1, E), sh = share(v, sumRange(mtot, E - k + 1, E), fullSum(reg, E, k)), pc = pctlSeries(tot, E, k);
-    return [W.p1.tiles[w], rp(v), '', `${fin(sh) ? W.b1.tile(pct(sh, 1, false)) : '—'} · ${W.p1.pctl(fin(pc) ? num(pc) : '—')}`] as [string, string, string, string];
+    return [W.p1.tiles[w], rp(v), '', `${fin(sh) ? W.b1.tile(pctNz(sh, 1, false)) : '—'} · ${W.p1.pctl(fin(pc) ? int(pc) : '—')}`] as [string, string, string, string];
   });
   const a = Math.max(0, E - n + 1), dates = r.sessions.slice(a, E + 1);
   const ih = dates.map(d => { const i = b.ihsg.dates.indexOf(d); return i < 0 ? null : b.ihsg.close[i] });
@@ -99,41 +103,64 @@ export function b1Data() {
 }
 function b1Body(_id: string, el: HTMLElement) {
   const d = b1Data(); if (typeof d === 'string') return wait(el, d);
-  el.innerHTML = `${tiles(d.tl)}<div class="sess" id="ss-b1"></div><div class="lgd"><span><i class="sw nv"></i>${esc(W.b1.legend.nego)}</span><span><i class="sw am"></i>${esc(W.b1.legend.cash)}</span><span><i class="ln tx"></i>${esc(W.b1.legend.ihsg)}</span></div>`;
-  drawSessions(el.querySelector('#ss-b1') as HTMLElement, { id: 'b1', dates: d.dates, bars: [{ name: 'Nego', v: d.nego, color: 'var(--navy)' }, { name: 'Cash', v: d.cash, color: 'var(--c3)' }], right: { name: 'IHSG', v: d.ih, color: 'var(--text-2)', fmt: v => num(v, 0) }, barFmt: v => rp(v) });
+  el.innerHTML = `${tiles(d.tl)}<div class="sess" id="ss-b1"></div>`;
+  drawSessions(el.querySelector('#ss-b1') as HTMLElement, { id: 'b1', dates: d.dates, bars: [{ name: W.b1.legend.nego, v: d.nego, color: 'var(--navy)' }, { name: W.b1.legend.cash, v: d.cash, color: 'var(--c3)' }], right: { name: W.b1.legend.ihsg, v: d.ih, color: 'var(--text-2)', fmt: v => int(v) }, barFmt: v => rp(v) });
 }
 
-/* ---------------- p2 and p3: the sectors ---------------- */
-export function p2Svg(rows: NonNullable<Exclude<ReturnType<typeof P.sectorSums>, string>>['rows'], w: number, sel: string | null): string {
+/* ---------------- p2 and p3: the sectors ----------------
+   EXEC-UI-CONSISTENCY 3A (the user 2026-12-12): a click on a sector selects it and marks it (--pick and the ribbon), again
+   clears it; it no longer opens the window by itself (a chart click never navigates): the card's expand button opens the
+   window on the selected sector, where a click on a sector lists its stocks. p2's legend (above the chart) hides or shows
+   the previous or the latest window and draws only the chart again. */
+/** p2's two series: the window before (grey) and the latest (up/down) */
+export const P2_HID = new Set<string>();
+export const P2_SIDES = (id: string) => [{ key: 'prev', label: `${W.p2.prev} ${C.wLabel(P.wOf(id))}`, color: 'var(--lb-dim)' }, { key: 'last', label: `${W.p2.last} ${C.wLabel(P.wOf(id))}`, color: 'var(--up)' }];
+export function p2Svg(rows: NonNullable<Exclude<ReturnType<typeof P.sectorSums>, string>>['rows'], w: number, sel: string | null, hid: Set<string> = P2_HID): string {
   const R = rows.filter(r => fin(r.last)).sort((a, b) => (b.last as number) - (a.last as number)), rh = 28, L = 112, Rr = 92, h = R.length * rh + 34;
+  const showPrev = !hid.has('prev'), showLast = !hid.has('last');
   const mx = Math.max(1, ...R.flatMap(r => [Math.abs(r.last as number), Math.abs((r.prev ?? 0) as number)])), X = (v: number) => L + ((v + mx) / (2 * mx)) * (w - L - Rr);
   let s = `<svg class="dbl" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="${esc(rows.map(r => `${r.sec} ${rp(r.last, true)}`).join(', '))}"><line x1="${X(0)}" x2="${X(0)}" y1="4" y2="${h - 30}" stroke="var(--chart-base)"/>`;
   R.forEach((r, i) => {
     const y = 14 + i * rh, l = r.last as number, pv = r.prev;
-    s += `<g class="sr${r.sec === sel ? ' on' : ''}${r.picked ? ' pk' : ''}" data-sec="${esc(r.sec)}" tabindex="0" role="button" data-tip="${esc(`<b>${esc(r.sec)}</b><br>Last ${rp(l, true)} · previous ${rp(pv, true)}${fin(pv) ? ` · change ${rp(l - pv, true)}` : ''} · ${r.n} stocks`)}"><rect x="0" y="${y - 12}" width="${w}" height="${rh}" fill="transparent"/><text class="sl" x="6" y="${y + 4}">${esc(r.sec)}</text>${fin(pv) ? `<line x1="${X(pv)}" x2="${X(l)}" y1="${y}" y2="${y}" stroke="var(--lb-dim)" stroke-width="2"/><circle cx="${X(pv)}" cy="${y}" r="4" fill="var(--lb-dim)"/>` : ''}<circle cx="${X(l)}" cy="${y}" r="5" class="${l >= 0 ? 'cup' : 'cdn'}"/><text class="sv ${cls(l)}" x="${w - 6}" y="${y + 4}" text-anchor="end">${esc(rp(l, true))}</text></g>`;
+    s += `<g class="sr${r.sec === sel ? ' on' : ''}${r.picked ? ' pk' : ''}" data-sec="${esc(r.sec)}" tabindex="0" role="button" aria-pressed="${r.sec === sel}" data-tip="${esc(`<b>${esc(r.sec)}</b><br>Last ${rp(l, true)} · previous ${rp(pv, true)}${fin(pv) ? ` · change ${rp(l - pv, true)}` : ''} · ${r.n} stocks`)}"><rect x="0" y="${y - 12}" width="${w}" height="${rh}" fill="transparent"/><rect class="rb" x="0" y="${y - 9}" width="3" height="${rh - 6}" rx="1.5"/><text class="sl" x="6" y="${y + 4}">${esc(r.sec)}</text>${fin(pv) && showPrev && showLast ? `<line x1="${X(pv)}" x2="${X(l)}" y1="${y}" y2="${y}" stroke="var(--lb-dim)" stroke-width="2"/>` : ''}${fin(pv) && showPrev ? `<circle cx="${X(pv)}" cy="${y}" r="4" fill="var(--lb-dim)"/>` : ''}${showLast ? `<circle cx="${X(l)}" cy="${y}" r="5" class="${l >= 0 ? 'cup' : 'cdn'}"/>` : ''}<text class="sv ${cls(l)}" x="${w - 6}" y="${y + 4}" text-anchor="end">${esc(rp(l, true))}</text></g>`;
   });
   s += `<text class="ax" x="${X(-mx)}" y="${h - 14}">${esc(rpAxis(-mx))}</text><text class="ax" x="${X(0)}" y="${h - 14}" text-anchor="middle">0</text><text class="ax" x="${X(mx)}" y="${h - 14}" text-anchor="end">${esc(rpAxis(mx))}</text><text class="ax" x="${L}" y="${h - 2}">${esc(W.p2.netSell)}</text><text class="ax" x="${w - Rr}" y="${h - 2}" text-anchor="end">${esc(W.p2.netBuy)}</text></svg>`;
   return s;
 }
+/** p2's legend above its chart; a click draws the chart again (`draw`) */
+export function p2Legend(host: HTMLElement, id: string, draw: () => void) {
+  host.innerHTML = legendHtml(P2_SIDES(id).map(x => ({ ...x, on: !P2_HID.has(x.key) })), 'Windows of the chart');
+  wireLegend(host, (k, on) => { if (on) P2_HID.delete(k); else P2_HID.add(k); draw() });
+}
+/** a sector row or band selected on a card: marked in place (the rows stay the same nodes, PAGE_PERFORMANCE rule 3) */
+function secPick(id: string, el: HTMLElement, sec: string) {
+  S.secSel[id] = S.secSel[id] === sec ? null : sec;
+  el.querySelectorAll<HTMLElement>('[data-sec]').forEach(g => { const on = g.dataset.sec === S.secSel[id]; g.classList.toggle('on', on); g.setAttribute('aria-pressed', String(on)) });
+}
+function bindSecs(id: string, el: HTMLElement) {
+  el.querySelectorAll<HTMLElement>('[data-sec]').forEach(g => { g.onclick = () => secPick(id, el, g.dataset.sec as string); g.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); secPick(id, el, g.dataset.sec as string) } } });
+}
 function p2Body(id: string, el: HTMLElement) {
   const d = P.sectorSums(P.wOf(id)); if (typeof d === 'string') return wait(el, d);
-  el.innerHTML = '<div class="dblw"></div>';
-  const w = Math.max(240, Math.floor((el.querySelector('.dblw') as HTMLElement).getBoundingClientRect().width));
-  (el.querySelector('.dblw') as HTMLElement).innerHTML = p2Svg(d.rows, w, null);
-  el.insertAdjacentHTML('beforeend', `<div class="lgd"><span><i class="dot gr"></i>${esc(W.p2.prev)} ${esc(C.wLabel(P.wOf(id)))}</span><span><i class="dot up"></i>${esc(W.p2.last)} ${esc(C.wLabel(P.wOf(id)))}</span></div>`);
-  el.querySelectorAll<SVGGElement>('g[data-sec]').forEach(g => { g.onclick = () => openWin(id, { sec: g.dataset.sec as string }); g.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openWin(id, { sec: g.dataset.sec as string }) } } });
+  if (S.secSel[id] && !d.rows.some(r => r.sec === S.secSel[id])) S.secSel[id] = null;
+  el.innerHTML = '<div class="p2lg"></div><div class="dblw"></div>';
+  const box = el.querySelector('.dblw') as HTMLElement;
+  const draw = () => { const w = Math.max(240, Math.floor(box.getBoundingClientRect().width)); box.innerHTML = p2Svg(d.rows, w, S.secSel[id] ?? null); bindSecs(id, box) };
+  p2Legend(el.querySelector('.p2lg') as HTMLElement, id, draw);
+  draw();
 }
 export function p3Html(id: string, rows: NonNullable<Exclude<ReturnType<typeof P.sectorSums>, string>>['rows'], sel: string | null): string {
   const R = rows.filter(r => fin(r.last)).sort((a, b) => (b.last as number) - (a.last as number)), mx = Math.max(1, ...R.map(r => Math.abs(r.last as number)));
   return `<div class="p3"><div class="p3h"><span>${esc(W.p3.cols.s)}</span><span></span><span>${esc(W.p3.cols.net)} ${esc(C.wLabel(P.wOf(id)))}</span><span>${esc(W.p3.cols.nv)}</span><span>${esc(W.p3.cols.p)}</span></div>${R.map(r => {
     const l = r.last as number, nv = fin(r.val) && r.val > 0 ? (l / r.val) * 100 : null;
-    return `<div class="p3r${r.sec === sel ? ' on' : ''}${r.picked ? ' pk' : ''}" data-sec="${esc(r.sec)}" tabindex="0" role="button" data-tip="${esc(`<b>${esc(r.sec)}</b><br>${r.n} stocks · net ${rp(l, true)}${fin(nv) ? ` · ${pct(nv)} of the sector's value traded` : ''}${fin(r.pc) ? ` · percentile ${num(r.pc)} of its own year` : ''}`)}"><b>${esc(r.sec)}</b><span class="dv"><i class="${l >= 0 ? 'up' : 'down'}" style="width:${((Math.abs(l) / mx) * 50).toFixed(1)}%;${l >= 0 ? 'left:50%' : `right:50%`}"></i></span><span class="${cls(l)}">${esc(rp(l, true))}</span><span class="mut">${esc(pct(nv))}</span><span class="pc">${fin(r.pc) ? `<span class="pt"><i style="left:${(r.pc as number).toFixed(0)}%"></i></span>${num(r.pc)}` : '—'}</span></div>`;
+    return `<div class="p3r${r.sec === sel ? ' on' : ''}${r.picked ? ' pk' : ''}" data-sec="${esc(r.sec)}" tabindex="0" role="button" aria-pressed="${r.sec === sel}" data-tip="${esc(`<b>${esc(r.sec)}</b><br>${r.n} stocks · net ${rp(l, true)}${fin(nv) ? ` · ${pctNz(nv)} of the sector's value traded` : ''}${fin(r.pc) ? ` · percentile ${int(r.pc)} of its own year` : ''}`)}"><b>${esc(r.sec)}</b><span class="dv"><i class="${l >= 0 ? 'up' : 'down'}" style="width:${((Math.abs(l) / mx) * 50).toFixed(1)}%;${l >= 0 ? 'left:50%' : `right:50%`}"></i></span><span class="${cls(l)}">${esc(rp(l, true))}</span><span class="mut">${esc(pctNz(nv))}</span><span class="pc">${fin(r.pc) ? `<span class="pt"><i style="left:${(r.pc as number).toFixed(0)}%"></i></span>${int(r.pc)}` : '—'}</span></div>`;
   }).join('')}</div>`;
 }
 function p3Body(id: string, el: HTMLElement) {
   const d = P.sectorSums(P.wOf(id)); if (typeof d === 'string') return wait(el, d);
-  el.innerHTML = p3Html(id, d.rows, null);
-  el.querySelectorAll<HTMLElement>('[data-sec]').forEach(g => { g.onclick = () => openWin(id, { sec: g.dataset.sec as string }); g.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openWin(id, { sec: g.dataset.sec as string }) } } });
+  if (S.secSel[id] && !d.rows.some(r => r.sec === S.secSel[id])) S.secSel[id] = null;
+  el.innerHTML = p3Html(id, d.rows, S.secSel[id] ?? null);
+  bindSecs(id, el);
 }
 
 /* ---------------- p6: the buy-day grid ---------------- */
@@ -154,7 +181,7 @@ export function spCols(id: string, card: boolean): Col<P.DayFig>[] {
   const t: Col<P.DayFig> = { k: 't', label: W.spnet.cols.t, l: true, text: true, cut: true, w: card ? 128 : 190, get: r => r.s.t, html: r => `<td class="l"><span class="sym">${esc(r.s.t)}</span><span class="sub">${esc(r.s.name)}</span></td>` };
   const s: Col<P.DayFig> = { k: 'ss', label: W.spnet.cols.s, l: true, text: true, cut: true, w: 120, get: r => r.s.sector, html: r => `<td class="l"><span class="secn">${esc(r.s.sector)}</span></td>` };
   const rpC = (k: 'n1' | 'n5' | 'n20', label: string, w = card ? 86 : 96): Col<P.DayFig> => ({ k, label, w, get: r => r[k], html: r => `<td class="${cls(r[k])}">${rp(r[k], true)}</td>` });
-  const pcC = (k: 'nv5' | 'nv20', label: string): Col<P.DayFig> => ({ k, label, w: card ? 84 : 108, get: r => r[k], html: r => `<td class="${cls(r[k])}">${pct(r[k])}</td>` });
+  const pcC = (k: 'nv5' | 'nv20', label: string): Col<P.DayFig> => ({ k, label, w: card ? 84 : 108, get: r => r[k], html: r => `<td class="${cls(r[k])}">${pctNz(r[k])}</td>` });
   const days = (k: 'b5' | 'b20' | 'b60', label: string, of: number): Col<P.DayFig> => ({ k, label, w: card ? 74 : 86, get: r => r[k], html: r => `<td>${r[k] === null ? '—' : `${r[k]}/${of}`}</td>` });
   const stk: Col<P.DayFig> = { k: 'streak', label: W.spcons.cols.streak, w: 64, get: r => r.streak, html: r => `<td class="${cls(r.streak)}">${r.streak ? snum(r.streak, 0) : '0'}</td>` };
   // the window's sorted columns leave room for their header's mark ("Buy days 20 ▼1", "Net buy 20D ▼": C1207-E08), taken
@@ -174,7 +201,7 @@ function spBody(id: string, el: HTMLElement) {
   if (sub) sub.textContent = `${id === 'spnet' ? W.spnet.short(rows.length, C.groupDesc(), W.bar.gate[S.gate]) : W.spcons.short(rows.length)} · ${W.win.to9(C.base().brokerDate)}`;
   if (!el.querySelector(':scope > .spq')) el.innerHTML = `<label class="q spq">${SEARCH}<input type="search" placeholder="${esc(W.search)}" aria-label="${esc(W.search)}" value="${esc(S.q.get(id) ?? '')}"></label><div class="sptab"></div>`;
   const inp = el.querySelector('.spq input') as HTMLInputElement, host = el.querySelector('.sptab') as HTMLElement;
-  const tv = drawTable(host, { id, cols: spCols(id, true), rows, key: r => r.s.t, name: r => r.s.name, rowH: 40, empty: W.noRows, base: spBase(id) }, pick);
+  const tv = drawTable(host, { id, cols: spCols(id, true), rows, key: r => r.s.t, name: r => r.s.name, rowH: 36, empty: W.noRows, base: spBase(id) }, pick);
   inp.oninput = () => { S.q.set(id, inp.value); tv.update() };
 }
 
@@ -190,7 +217,7 @@ export function b4Cols(card: boolean): Col<NRRow>[] {
     { k: 'b', label: W.b4.cols.b, l: true, text: true, w: 92, get: r => r.board, html: r => `<td class="l">${board(r, false)}</td>` },
     { k: 'v', label: W.b4.cols.v, w: card ? 80 : 92, get: r => r.v, html: r => `<td>${rp(r.v)}</td>` },
     { k: 'px', label: W.b4.cols.px, w: 76, get: r => r.px, html: r => `<td>${price(r.px)}</td>` },
-    { k: 'prem', label: W.b4.cols.prem, w: card ? 66 : 76, get: r => r.prem, html: r => `<td class="${cls(r.prem)}">${pct(r.prem)}</td>` },
+    { k: 'prem', label: W.b4.cols.prem, w: card ? 66 : 76, get: r => r.prem, html: r => `<td class="${cls(r.prem)}">${pctNz(r.prem)}</td>` },
     { k: 'buy', label: W.b4.cols.buy, l: true, text: true, w: card ? 62 : 150, get: r => r.buyers[0]?.b ?? '', html: r => `<td class="l">${sideList(r.buyers, card ? 1 : 4)}</td>` },
     { k: 'sell', label: W.b4.cols.sell, l: true, text: true, w: card ? 62 : 150, get: r => r.sellers[0]?.b ?? '', html: r => `<td class="l">${sideList(r.sellers, card ? 1 : 4)}</td>` },
     { k: 'f', label: W.b4.cols.f, l: true, text: true, w: 70, get: r => fSide(r), html: r => `<td class="l">${esc(W.b4.fside[fSide(r)] ?? '—')}</td>` },
@@ -218,7 +245,7 @@ export function b5Rows(): B5Row[] | string {
 export function b5Cols(card: boolean): Col<B5Row>[] {
   const all: Col<B5Row>[] = [
     { k: 't', label: W.b5.cols.t, l: true, text: true, cut: true, w: card ? 68 : 170, get: r => r.s.t, html: r => `<td class="l"><span class="sym">${esc(r.s.t)}</span>${card ? '' : `<span class="sub">${esc(r.s.name)}</span>`}</td>` },
-    { k: 'prem', label: W.b5.cols.prem, tip: W.b5.premTip, w: 120, get: r => r.prem, html: r => `<td class="${cls(r.prem)}">${pct(r.prem)}</td>` },
+    { k: 'prem', label: W.b5.cols.prem, tip: W.b5.premTip, w: 120, get: r => r.prem, html: r => `<td class="${cls(r.prem)}">${pctNz(r.prem)}</td>` },
     { k: 'px', label: W.b5.cols.px, w: 80, get: r => r.px, html: r => `<td>${price(r.px)}</td>` },
     // C1207-F07: the close of the broker date, named so: over several days the premium is against each day's own close
     { k: 'close', label: W.table.closeAt(C.base().brokerDate), tip: W.table.closeTip(C.base().brokerDate), w: 76, get: r => r.s.close, html: r => `<td>${price(r.s.close)}</td>` },

@@ -3,7 +3,8 @@
    the page's state here; the data source note (decision 2a) is in the view bar (#dataNote, index.html). The design filled it by copying the text of a hidden header row
    (xsHdR); that row is gone. Its elements keep the old row's ids (ctxTicker, ctxTitle, ctxPeriod, lastRun, staleTag) so
    the page's tests read the same facts. The Add indicator and Run buttons are markup (index.html). */
-import { $, cls, esc, fmtD, num, pct } from './format.ts';
+import { $, esc, fmtD, pctf } from './format.ts';
+import { cls, num } from '../../shared/fmt.ts';
 import { S } from './state.ts';
 import { openCondWin } from './condwin.ts';
 
@@ -29,7 +30,7 @@ export function renderHeader() {
   const R = S.result, stale = !!(S.stale && R);
   const run = S.running ? '<span class="xh-mu">Running backtest…</span>'
     // the design's wording: net return · Sharpe · max drawdown · trades, without the labels "Net" and "DD" (Agent 10, M460 item 5)
-    : R ? `<span class="xh-k"><b class="${cls(R.st.tot)}">${pct(R.st.tot)}</b> · Sharpe <b>${num(R.st.sharpe)}</b> · <b class="down">${pct(R.st.mdd)}</b> · <b>${R.trades.length}</b> trades</span>`
+    : R ? `<span class="xh-k"><b class="${cls(R.st.tot)}">${pctf(R.st.tot)}</b> · Sharpe <b>${num(R.st.sharpe)}</b> · <b class="down">${pctf(R.st.mdd)}</b> · <b>${R.trades.length}</b> trades</span>`
     : '<span class="xh-mu">Not run yet · press Run backtest</span>';
   box.innerHTML = `<div class="xh-id"><span class="xh-tk" id="ctxTicker">${esc(S.mode === 'single' ? S.ticker : 'PORTFOLIO')}</span><b id="ctxTitle">${S.mode === 'single' ? 'Single-stock backtest' : ''}</b></div>`
     + row(ICON.period, 'Period', `<span id="ctxPeriod">${esc(fmtD(S.from))} – ${esc(fmtD(S.to))}</span>`)

@@ -16,50 +16,56 @@
    draw (touch.ts, MX2-4). */
 import * as M from './model.ts';
 import { cloneState, type Card, type Ctx, type Detail, type State } from './ctx.ts';
-import { $, $$, esc, msNote, msTh, msWire, na, scrollCues, tipHide } from './ui.ts';
+import { $, $$, esc, na, scrollCues, sortLine, sortTh, sortWire, tipHide } from './ui.ts';
 import { W } from './words.ts';
 import { fitTouch } from './touch.ts';
+import { closeExpandWindow, expandWindowOpen, openExpandWindow } from '../../shared/expand-window.ts';
 
 export interface WindowHost {
   ctx(S: State, win: boolean, redraw: () => void): Ctx & { alive: boolean };
   render(card: Card, el: HTMLElement, c: Ctx): void;
 }
-let open: { close(): void } | null = null;
-export const closeWindow = () => open?.close();
-export const windowOpen = () => !!open;
+export const closeWindow = () => closeExpandWindow();
+export const windowOpen = () => expandWindowOpen();
 
+/* The frame (backdrop, title band and its drag, resize corner, ×, Esc, a click outside, the focus kept inside and given
+   back) is the shared one (shared/expand-window.ts, EXEC-UI-CONSISTENCY decision 4, the user 2026-12-12: "4 OK"); this
+   file lays out what the window shows in its body and lays it out again on each size (UI_TABLES_LAYOUT.md L3). A control
+   a card puts in its title row for the window (`data-tool`, "Open TICK in Terminal") goes to the frame's tools slot. */
 export function openWindow(card: Card, page: Ctx, host: WindowHost, from: HTMLElement | null) {
-  open?.close();
   const S = cloneState(page.S); S.dS = []; S.dQ = '';
-  const bd = document.createElement('div'), el = document.createElement('div');
-  bd.className = 'fw-bd'; bd.setAttribute('aria-hidden', 'true');
   // side by side from 1096 px, the frame of a 1152 px screen beside the 56 px rail (user 2026-11-27, UD80 "oke dgn
   // rekomendasi"; was 1100, so every window of a 1152 screen stacked: check 2 OV2-2)
   const c1 = card.layout === 'c1', narrow = innerWidth < 1096, stacked = !c1 && (!!card.stack || narrow || !card.detail);
-  el.className = 'fw' + (card.detail ? '' : ' nod') + (stacked ? ' stk' : '') + (c1 ? ' c1' : '') + (card.align ? ' al' : '');
-  el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.tabIndex = -1;
-  el.innerHTML = `<div class="fw-h"><div class="fw-ti"><b class="fw-tt"></b><span class="fw-st"></span></div><button class="iconbtn sm fw-x" type="button" aria-label="${esc(W.win.close)}" title="${esc(W.win.close)}"><svg class="ic ic-sm"><use href="#i-x"/></svg></button></div>`
-    + `<div class="fw-c"><div class="fw-l card tc ${card.cls}" data-card="${card.id}"></div>${card.detail ? '<div class="fw-r"></div>' : ''}</div>${card.detail ? '<div class="fw-f"></div>' : ''}`;
-  document.body.append(bd, el);
-  const left = $('.fw-l', el), right = $('.fw-r', el) as HTMLElement | null, foot = $('.fw-f', el) as HTMLElement | null, body = $('.fw-c', el);
   const vw = innerWidth, vh = innerHeight, phone = vw < 640;
-  const Wd = phone ? vw : Math.min(vw - 48, c1 ? 1100 : stacked ? 1040 : card.wide ? 1440 : 1280), Hh = phone ? vh : Math.min(vh - 48, 820);
-  el.style.width = Wd + 'px'; el.style.height = Hh + 'px';
-  el.style.left = Math.max(0, (vw - Wd) / 2) + 'px'; el.style.top = Math.max(0, (vh - Hh) / 2) + 'px';
-  let c: Ctx & { alive: boolean }, cols = '', laid = false, fitH = 0, moved = false, wideW = 0;
+  const Wd = Math.min(vw - 48, c1 ? 1100 : stacked ? 1040 : card.wide ? 1440 : 1280), Hh = Math.min(vh - 48, 820);
+  let c: Ctx & { alive: boolean }, cols = '', laid = false, fitH = 0, wideW = 0, selSig = '';
+  const win = openExpandWindow({
+    title: '', cls: 'swin' + (card.detail ? '' : ' nod') + (stacked ? ' stk' : '') + (c1 ? ' c1' : '') + (card.align ? ' al' : ''),
+    width: Wd, height: Hh, from, closeLabel: W.win.close,
+    keepEsc: '.sx-rpop,.bxp:not([hidden]),.btxp:not([hidden])',
+    onResize: () => draw(),
+    onClose: () => { if (c) c.alive = false; tipHide() },
+  });
+  const el = win.el;
+  win.body.innerHTML = `<div class="fw-c"><div class="fw-l card tc ${card.cls}" data-card="${card.id}"></div>${card.detail ? '<div class="fw-r"></div>' : ''}</div>${card.detail ? '<div class="fw-f"></div>' : ''}`;
+  const left = $('.fw-l', el), right = $('.fw-r', el) as HTMLElement | null, foot = $('.fw-f', el) as HTMLElement | null, body = $('.fw-c', el);
+  // where the page put the window; a window the viewer dragged keeps its place when it grows (`moved`)
+  let at = [el.style.left, el.style.top];
+  const moved = () => el.style.left !== at[0] || el.style.top !== at[1];
+  const put = (k: 'left' | 'top', v: number) => { el.style[k] = v + 'px'; at = [el.style.left, el.style.top] };
   const draw = () => {
     if (!c.alive) return;
     host.render(card, left, c);
     const h = $('.card-h h3 .h3t', left), s = $('.card-h .ttl-s', left);
-    $('.fw-tt', el).textContent = h ? h.textContent : '';
-    $('.fw-st', el).textContent = s ? s.textContent : '';
-    el.setAttribute('aria-label', h ? h.textContent || '' : card.id);
+    win.setTitle(h ? h.textContent || '' : card.id, s ? s.textContent || '' : '');
+    win.tools.replaceChildren(...$$('[data-tool]', left));
     const hide = !!card.hideDetail?.(c);
     el.classList.toggle('nod', !card.detail || hide); el.classList.toggle('bare', hide);
     if (right) right.hidden = hide;
     if (foot) foot.hidden = hide;
     body.style.gridTemplateColumns = hide ? '' : cols;
-    if (card.detail && right && foot && !hide) { detail(card.detail(c), c, right, foot, draw); scrollCues(right) }
+    if (card.detail && right && foot && !hide) { selSig = detail(card.detail(c), c, right, foot, draw, selSig); scrollCues(right) }
     // a stacked window of a table card (or of a card that is only controls) gives the card at most half its height, so
     // the detail table below shows enough rows to use (check 1 OR-11, RP-11: two stock rows were visible under the table)
     el.classList.toggle('stk-t', !phone && el.classList.contains('stk') && !!card.detail && (!!$('.tbl-wrap', left) || left.classList.contains('ctlo')));
@@ -82,7 +88,7 @@ export function openWindow(card: Card, page: Ctx, host: WindowHost, from: HTMLEl
     if (!right || stacked || c1) return;
     const tb = $('.fw-tb', right) as HTMLElement | null, need = tb ? tb.scrollWidth + 56 : 0, room = el.clientWidth;
     const cardTable = Math.max(0, ...$$('table', left).map(x => x.scrollWidth + 40));       // the card's own table, if any
-    if (need > room * 0.58 || cardTable + need > room) { el.classList.add('stk'); el.style.width = Math.min(vw - 48, Math.max(Wd * 0.82, need + 2)) + 'px'; el.style.left = Math.max(0, (vw - el.offsetWidth) / 2) + 'px'; draw() }
+    if (need > room * 0.58 || cardTable + need > room) { el.classList.add('stk'); el.style.width = Math.min(vw - 48, Math.max(Wd * 0.82, need + 2)) + 'px'; put('left', Math.max(0, (vw - el.offsetWidth) / 2)); draw() }
     else if (need) { cols = `minmax(0,1fr) ${Math.max(need, 340)}px`; body.style.gridTemplateColumns = cols }
   }
   /** a stacked window whose tables are wider than it (the drill-down with every industry open: 13 columns and a wider
@@ -95,8 +101,9 @@ export function openWindow(card: Card, page: Ctx, host: WindowHost, from: HTMLEl
     const over = Math.max(0, ...$$('.fw-tw, .tbl-wrap', el).filter(x => x.offsetParent !== null).map(x => x.scrollWidth - x.clientWidth));
     const w = Math.min(vw - 48, Math.ceil(el.offsetWidth + over + 2));
     if (over <= 1 || w <= el.offsetWidth + 1) return false;
+    const stay = moved();
     el.style.width = w + 'px'; wideW = w;
-    if (!moved) el.style.left = Math.max(0, (vw - w) / 2) + 'px';
+    if (!stay) put('left', Math.max(0, (vw - w) / 2));
     draw();                                               // the tables laid out again on the new width
     return true;
   }
@@ -108,7 +115,7 @@ export function openWindow(card: Card, page: Ctx, host: WindowHost, from: HTMLEl
     // is its bottom line (check 2 RP2-1: 108-293 px of blank under the dates, the legend 181 px above the window's edge)
     if (el.classList.contains('bare') && !phone) {
       const want = Math.round(Math.min(vh - 48, Math.max(320, el.offsetHeight - body.clientHeight + left.offsetHeight)));
-      if (Math.abs(want - el.offsetHeight) > 1) { el.style.height = want + 'px'; if (!moved) el.style.top = Math.max(0, (vh - want) / 2) + 'px' }
+      if (Math.abs(want - el.offsetHeight) > 1) { const stay = moved(); el.style.height = want + 'px'; if (!stay) put('top', Math.max(0, (vh - want) / 2)) }
       fitH = Math.round(parseFloat(el.style.height)); return;
     }
     if (!card.fit || phone || !right || right.hidden || el.classList.contains('stk')) return;
@@ -121,51 +128,16 @@ export function openWindow(card: Card, page: Ctx, host: WindowHost, from: HTMLEl
     const lNeed = left.scrollHeight - grow.offsetHeight + min;
     const want = Math.round(Math.min(vh - 48, Math.max(320, el.offsetHeight - body.clientHeight + Math.max(rNeed, lNeed))));
     if (Math.abs(want - el.offsetHeight) > 1) {
+      const stay = moved();
       el.style.height = want + 'px';
-      if (!moved) el.style.top = Math.max(0, (vh - want) / 2) + 'px';
+      if (!stay) put('top', Math.max(0, (vh - want) / 2));
     }
     fitH = Math.round(parseFloat(el.style.height));
   }
   c = host.ctx(S, true, draw);
-  const close = () => {
-    if (!c.alive) return;
-    c.alive = false; ro.disconnect(); el.remove(); bd.remove(); tipHide(); open = null;
-    document.removeEventListener('keydown', key, true);
-    from?.focus({ preventScroll: true });
-  };
-  open = { close };
-  const key = (e: KeyboardEvent) => {
-    if (e.key === 'Escape') {
-      const t = e.target as Element;
-      if (t.closest?.('.sx-rpop,.bxp:not([hidden]),.btxp:not([hidden])') || t.tagName === 'SELECT') return;
-      e.preventDefault(); close();
-    } else if (e.key === 'Tab') {                         // the focus stays inside the window
-      const f = $$('button:not([disabled]),select,input,[tabindex="0"]', el).filter(x => x.offsetParent !== null);
-      if (!f.length) return;
-      if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus() }
-      else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus() }
-    }
-  };
-  document.addEventListener('keydown', key, true);
-  bd.onclick = close;
-  ($('.fw-x', el) as HTMLElement).onclick = close;
-  // drag by the title bar, kept inside the screen (not on a phone, where the window fills it)
-  const head = $('.fw-h', el);
-  head.addEventListener('pointerdown', e => {
-    if (phone || e.button !== 0 || (e.target as Element).closest('button')) return;
-    e.preventDefault(); head.setPointerCapture(e.pointerId); moved = true;
-    const r0 = el.getBoundingClientRect(), x0 = e.clientX, y0 = e.clientY;
-    const mv = (ev: PointerEvent) => { el.style.left = Math.max(0, Math.min(innerWidth - r0.width, r0.left + ev.clientX - x0)) + 'px'; el.style.top = Math.max(0, Math.min(innerHeight - 44, r0.top + ev.clientY - y0)) + 'px' };
-    const up = () => { head.removeEventListener('pointermove', mv); head.removeEventListener('pointerup', up) };
-    head.addEventListener('pointermove', mv); head.addEventListener('pointerup', up);
-  });
-  let last = '', t = 0;
-  const ro = new ResizeObserver(() => { const k = `${left.clientWidth}x${left.clientHeight}`; if (k === last) return; const first = !last; last = k; if (!first) { clearTimeout(t); t = window.setTimeout(draw, 100) } });
   draw();
-  ro.observe(left);
   // two tables on one column grid scroll sideways together (a phone)
   if (card.align && right) syncX($('.tbl-wrap', left), right);
-  el.focus();
 }
 
 /** the height an element takes with its own content, not stretched by its box (a list of rows at their least height) */
@@ -265,16 +237,18 @@ function syncX(a: HTMLElement | null, box: HTMLElement) {
   box.addEventListener('scroll', e => { const t = e.target as HTMLElement; if (t.classList?.contains('fw-tw')) go(t, a) }, { passive: true, capture: true });
 }
 
-/** the detail table (logic.js L1606-1629): the shared sort, the search, the rows' actions and the "How to read" footer */
-function detail(D: Detail, c: Ctx, box: HTMLElement, foot: HTMLElement, redraw: () => void) {
-  const S = c.S, SK = M.msKeep(S.dS, k => D.cols.some(x => x.k === k)), TXT = Object.fromEntries(D.cols.filter(x => !x.num).map(x => [x.k, 1]));
-  const LAB = Object.fromEntries(D.cols.map(x => [x.k, x.l])), sorted = M.msSort([...D.rows], SK, TXT, D.sort), rows = D.limit ? sorted.slice(0, D.limit) : sorted;
+/** the detail table (logic.js L1606-1629): the shared sort, the search, the rows' actions and the "How to read" footer.
+    `sig` names the rows selected at the last draw: a row selected since (from the card's chart: a dot, a tile) is brought
+    into view (UI_TABLES_LAYOUT.md T5, T6); the new names are returned */
+function detail(D: Detail, c: Ctx, box: HTMLElement, foot: HTMLElement, redraw: () => void, sig: string): string {
+  const S = c.S, SK = (S.dS = M.sortKeep(S.dS, k => D.cols.some(x => x.k === k))), TXT = new Set(D.cols.filter(x => !x.num).map(x => x.k));
+  const LAB = Object.fromEntries(D.cols.map(x => [x.k, x.l])), sorted = M.sortBy([...D.rows], SK, D.sort), rows = D.limit ? sorted.slice(0, D.limit) : sorted;
   const q = D.search ? S.dQ.trim().toUpperCase() : '', text = (r: any) => Object.values(r).filter(v => typeof v === 'string' && v.indexOf('<') < 0).join(' ').toUpperCase();
   const none = (s: string) => (D.limit && sorted.length > rows.length && D.limitNone ? D.limitNone(s) : W.search.none(s));
   const keep = box.querySelector('.fw-tw') as HTMLElement | null, top = keep ? keep.scrollTop : 0, left = keep ? keep.scrollLeft : 0;
-  box.innerHTML = `<div class="fw-dh"><div class="fw-dt"><b>${esc(D.title)}</b><span>${esc(D.sub || '')}</span>${SK.length > 1 ? msNote(SK, LAB, TXT) : ''}</div>${D.search ? `<label class="fw-q"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-search"/></svg><input type="search" placeholder="${esc(D.search)}" aria-label="${esc(D.search)}" value="${esc(S.dQ)}"></label>` : ''}${D.ctl || ''}</div>`
+  box.innerHTML = `<div class="fw-dh"><div class="fw-dt"><b>${esc(D.title)}</b><span>${esc(D.sub || '')}</span>${sortLine(SK, k => LAB[k] || k)}</div>${D.search ? `<label class="fw-q"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-search"/></svg><input type="search" placeholder="${esc(D.search)}" aria-label="${esc(D.search)}" value="${esc(S.dQ)}"></label>` : ''}${D.ctl || ''}</div>`
     + (D.note ? `<div class="fw-note">${esc(D.note)}</div>` : '')
-    + `<div class="fw-tw"><table class="tbl padat fw-tb${D.center ? ' ctr' : ''}"><thead><tr>${D.cols.map(x => msTh(SK, x.k, esc(x.l), `${x.num ? '' : 'l'}${x.hl ? ' hc' : ''}`, x.tip || '', { def: D.sort, txt: !x.num })).join('')}</tr></thead><tbody>`
+    + `<div class="fw-tw"><table class="tbl padat fw-tb${D.center ? ' ctr' : ''}"><thead><tr>${D.cols.map(x => sortTh(SK, x.k, esc(x.l), `${x.num ? '' : 'l'}${x.hl ? ' hc' : ''}`, x.tip || '', { def: D.sort })).join('')}</tr></thead><tbody>`
     + (rows.length ? rows.map((r, i) => {
       const cells = D.cols.map(x => {
         // a dash says why (check 1 BD-11: the same mechanism in the windows' tables)
@@ -305,8 +279,16 @@ function detail(D: Detail, c: Ctx, box: HTMLElement, foot: HTMLElement, redraw: 
     tr.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === tr) { e.preventDefault(); go(e) } };
   });
   $$('[data-term]', box).forEach(b => (b.onclick = e => { e.stopPropagation(); c.terminal(b.dataset.term as string) }));
-  msWire(box, SK, redraw, D.sort, 'th[data-k]');
+  sortWire(box, SK, k => { S.dS = k; redraw() }, { def: D.sort, text: k => TXT.has(k), sel: 'th[data-k]' });
   const sel = $('[data-fwsel]', box) as HTMLSelectElement | null;
   if (sel && D.onSel) sel.onchange = () => D.onSel!(sel.value);
   if (D.wire) D.wire(box);
+  // a row selected since the last draw comes into view, two rows under the header, unless it is in view already
+  const on = D.isSel ? rows.filter(r => D.isSel!(r)) : [], now = on.map(r => String(r.t ?? r.nm ?? r.name ?? r.i)).join('|');
+  const tr = now && now !== sig ? ($('tbody tr.on', box) as HTMLElement | null) : null;
+  if (tr && !tr.hidden) {
+    const r = tr.getBoundingClientRect(), b = tw.getBoundingClientRect(), head = (tw.querySelector('thead') as HTMLElement | null)?.offsetHeight || 0;
+    if (r.top < b.top + head || r.bottom > b.bottom) tw.scrollTo({ top: Math.max(0, tw.scrollTop + r.top - b.top - head - 2 * r.height), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }
+  return now;
 }

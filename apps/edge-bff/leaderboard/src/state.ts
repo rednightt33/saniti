@@ -41,6 +41,9 @@ export const S = {
   /** the Custom range, broker dates (D-09: one meaning on every tab) */
   cust: { from: '', to: '', fixed: false },
   sel: null as string | null,
+  /** the sector selected on the p2 and p3 cards (EXEC-UI-CONSISTENCY 3A: a click selects and marks it; the card's window
+      opens on it) */
+  secSel: {} as Record<string, string | null>,
   /** the tables' own sorts and searches, by table id */
   sorts: new Map<string, SortKey[]>(),
   q: new Map<string, string>(),

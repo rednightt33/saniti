@@ -8,7 +8,8 @@ import * as L from 'lightweight-charts';
 import type { SignalTrack } from './core/contract.ts';
 import type { Card } from './api/types.ts';
 import { API, CAT, DATA, dataTimeframe, load, loaded, useTimeframe } from './env.ts';
-import { $, COLORS, css, esc, nf, OPS, PAL, cls, rp, toast, toastError } from './format.ts';
+import { $, COLORS, css, esc, OPS, PAL, toast, toastError } from './format.ts';
+import { cls, num, rp } from '../../shared/fmt.ts';
 import { catOf, condReady, evalCond, needsFlow, opLabel, regName } from './reg.ts';
 import { S } from './state.ts';
 import { renderNav, updateViewbar } from './builder.ts';
@@ -157,7 +158,7 @@ let pc: L.IChartApi, candle: L.ISeriesApi<'Candlestick'>, markers: L.ISeriesMark
 const LANE_GUTTER = 200;
 export const initPriceChart = () => {
   const el = $('priceChart');
-  pc = L.createChart(el, { autoSize:true, localization:{locale:'id-ID', priceFormatter:(v: number)=>nf(v, Math.abs(v)<100?2:0)}, layout:{background:{type:L.ColorType.Solid,color:css('--surface')}, textColor:css('--text-3'), fontFamily:'Inter, "Segoe UI", system-ui, sans-serif', attributionLogo:false, panes:{separatorColor:css('--border'), enableResize:true}},
+  pc = L.createChart(el, { autoSize:true, localization:{locale:'en-US', priceFormatter:(v: number)=>num(v, Math.abs(v)<100?2:0)}, layout:{background:{type:L.ColorType.Solid,color:css('--surface')}, textColor:css('--text-3'), fontFamily:'Inter, "Segoe UI", system-ui, sans-serif', attributionLogo:false, panes:{separatorColor:css('--border'), enableResize:true}},
     grid:{vertLines:{visible:false},horzLines:{visible:false}}, rightPriceScale:{borderColor:css('--border')}, leftPriceScale:{visible:!NARROW.matches, minimumWidth:LANE_GUTTER, borderColor:css('--border'), ticksVisible:false}, timeScale:{borderColor:css('--border'), rightOffset:4},
     crosshair:{mode:L.CrosshairMode.Normal} });
   candle = pc.addSeries(L.CandlestickSeries, {upColor:PAL.up,downColor:PAL.dn,borderUpColor:PAL.up,borderDownColor:PAL.dn,wickUpColor:PAL.up,wickDownColor:PAL.dn, priceLineVisible:false, priceFormat:{type:'price',precision:0,minMove:1}});
@@ -201,7 +202,7 @@ export const refreshSignals = () => {
   // returns; without trades, an arrow on each day the entry rule switches on (the conditions are the lanes below)
   const mk: L.SeriesMarker<L.Time>[] = [], R = S.result, TR = R && !S.hidden.__trades ? R.trades.filter(t=>t.tk===tk) : [];
   if(!TR.length && !S.hidden.__entry && !wait){ for(const i of idx){ if(sig.entry[i] && !sig.entry[i-1]) mk.push({time:chartTime(DAYS[i]) as L.Time, position:'belowBar', color:css('--text'), shape:'arrowUp', size:1}) } }
-  TR.forEach((t, k) => { mk.push({time:chartTime(R!.days[t.ei]) as L.Time, position:'belowBar', color:k===LANES.sel?css('--blue'):PAL.up, shape:'arrowUp', size:1.1, text:String(k+1)}); mk.push({time:chartTime(R!.days[t.xi]) as L.Time, position:'aboveBar', color:t.ret>=0?PAL.up:PAL.dn, shape:'arrowDown', size:1, text:zoomN&&zoomN<=252?(t.ret>=0?'+':'')+nf(t.ret*100,1)+'%':''}) });
+  TR.forEach((t, k) => { mk.push({time:chartTime(R!.days[t.ei]) as L.Time, position:'belowBar', color:k===LANES.sel?css('--blue'):PAL.up, shape:'arrowUp', size:1.1, text:String(k+1)}); mk.push({time:chartTime(R!.days[t.xi]) as L.Time, position:'aboveBar', color:t.ret>=0?PAL.up:PAL.dn, shape:'arrowDown', size:1, text:zoomN&&zoomN<=252?(t.ret>=0?'+':'')+num(t.ret*100,1)+'%':''}) });
   mk.sort((a,b)=>chartTimeOrder(a.time as string | number, b.time as string | number));
   markers.setMarkers(mk);
   // Tahap D (the design): the conditions are the lanes under the chart (lanes.ts) and the formula bar above it
@@ -211,7 +212,7 @@ export const refreshSignals = () => {
     const ce = $('cf-'+x.c.id); if(!ce) continue;
     if (pending(x.c)) { ce.textContent = x.c.type === 'test' ? 'waiting for the backtest server…' : 'loading broker data…'; continue }
     let n = 0; for(const i of idx) if(x.s[i]) n++;
-    ce.innerHTML = `true on <b>${n}</b> ${S.timeframe===DAILY?'days':'bars'} (${nf(span ? n/span*100 : 0,1)}%)`;
+    ce.innerHTML = `true on <b>${n}</b> ${S.timeframe===DAILY?'days':'bars'} (${num(span ? n/span*100 : 0,1)}%)`;
   }
   renderFilterBar(); laneSignals({ dates:DAYS, o:D.o, h:D.h, l:D.l, c:D.c }, idx, sig, tk, { card:pending, entry:wait });
   applyZoom(); drawLanes(); renderNav(); updateViewbar();
@@ -230,7 +231,7 @@ const tickerSelect = (U: string[], tk: string) => { $('sigTicker').innerHTML = U
 const portTable = (U: string[], tk: string) => {
   if(S.mode!=='portfolio'){ $('portSig').hidden = true; if (!needsDetail()) previews.drop(); return }
   const P = portSig(); const rows = U.map(t => { const {n, last, left} = P(t); const tr = S.result ? S.result.trades.filter(x=>x.tk===t) : []; const w = tr.filter(x=>x.ret>0).length;
-      return `<tr class="${t===tk?'on':''}" data-t="${esc(t)}"><td>${logo(t)}<b>${esc(t)}</b></td><td ${left?TT(ttH(`${esc(t)} left out`, [['Error', esc(left.code)]], esc(left.message))):''}>${n ?? '—'}</td><td>${esc(last||'—')}</td><td>${S.result?tr.length:'—'}</td><td>${S.result&&tr.length?nf(w/tr.length*100,0)+'%':'—'}</td><td class="${S.result?cls(tr.reduce((s,x)=>s+x.pnl,0)):''}">${S.result?rp(tr.reduce((s,x)=>s+x.pnl,0)):'—'}</td></tr>` }).join('');
+      return `<tr class="${t===tk?'on':''}" data-t="${esc(t)}"><td>${logo(t)}<b>${esc(t)}</b></td><td ${left?TT(ttH(`${esc(t)} left out`, [['Error', esc(left.code)]], esc(left.message))):''}>${n ?? '—'}</td><td>${esc(last||'—')}</td><td>${S.result?tr.length:'—'}</td><td>${S.result&&tr.length?num(w/tr.length*100,0)+'%':'—'}</td><td class="${S.result?cls(tr.reduce((s,x)=>s+x.pnl,0)):''}">${S.result?rp(tr.reduce((s,x)=>s+x.pnl,0)):'—'}</td></tr>` }).join('');
   $('portSig').hidden = false; $('portSig').innerHTML = `<div style="font-size:12px;font-weight:600;margin-bottom:6px">Signals across the universe <span style="color:var(--text-3);font-weight:400">— ${tap('click', 'tap')} a row to show it on the chart</span></div>${U.length ? `<table class="sigtbl"><thead><tr><th>Ticker</th><th>Entry signals</th><th>Last signal</th><th>Trades</th><th>Win rate</th><th>P&L</th></tr></thead><tbody>${rows}</tbody></table>` : `<div class="exempty">${NO_STOCK}</div>`}`;
   $('portSig').querySelectorAll('[data-t]').forEach((r: HTMLElement) => r.onclick = () => { if(!drawable(r.dataset.t)) return; S.sigTicker = r.dataset.t; refreshSignals() });
 };

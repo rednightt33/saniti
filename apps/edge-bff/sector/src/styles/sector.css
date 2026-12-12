@@ -5,6 +5,9 @@
    removed (decision H), and a layout for every width down to 390 px (defect D01). */
 @import './spec-v1.2.css';
 @import './edge-canonical.css';
+/* the shared parts of every EDGE page (EXEC-UI-CONSISTENCY decisions 4 and 10): the expand window's frame, the legend */
+@import '../../../shared/expand-window.css';
+@import '../../../shared/legend.css';
 
 /* ---------- the frame (the Overview's: the page scrolls inside the shell's frame) ---------- */
 html,body{width:auto;height:100%;overflow:hidden;background:var(--bg)}
@@ -106,8 +109,10 @@ svg:has(>g.axh){overflow:visible}       /* a Y chip wider than the label column 
 /* a selected name cell with a fill carries its fill to the ribbon: the gap between the card's edge and the cell is filled
    with the same colour (user 2026-12-12, Sector pair matrix: "shadow tidak fully ke kiri"); the label keeps its place */
 :is(.ovx-hm .nm.hl,.rsw .nm.pk,.pmg .nm.on){box-shadow:calc(-1 * var(--rb-x)) 0 0 0 var(--sel)}
-.sx-tip{position:fixed;z-index:var(--z-toast);max-width:280px;font-variant-numeric:tabular-nums}
-.sx-tip .r b{white-space:nowrap}
+/* the read-outs are the canonical .ctip (a chart's) and .ttip (a hint's), one of each at the pointer (ui.ts tipShow) */
+body>.ctip{position:fixed;z-index:var(--z-toast);max-width:280px;font-variant-numeric:tabular-nums}
+.ctip .r b{white-space:nowrap}
+.ttip .muted{color:inherit;opacity:.72}
 
 /* tables */
 .tbl.padat td{height:var(--h-th)}
@@ -118,7 +123,10 @@ svg:has(>g.axh){overflow:visible}       /* a Y chip wider than the label column 
 .tbl .sym{font-weight:var(--fw-semibold);color:var(--text)}
 .tbl .na{color:var(--text-3)}
 .tc .tbl-wrap{flex:1 1 0;min-height:0;overflow:auto}
-th .sk,.hd .sk{margin-left:3px;white-space:nowrap}th .sk sup,.hd .sk sup{font-size:9px;margin-left:1px;font-weight:var(--fw-bold)}
+/* T9 (shared/table-sort.ts): the mark of a sorted head, ▼ or ▲ with its rank when two keys or more sort, in the head's ink;
+   a sortable head takes the pointer and the darker ink under it */
+th .sk,.hd .sk{margin-left:3px;white-space:nowrap}
+[data-k][role=button]{cursor:pointer}:is(.hd,th)[data-k]:hover{color:var(--text)}
 /* the arrow of the order a table is in is text in its head's colour, so 4.5:1 or more (check 2 MX2-7: the default order's
    arrow was drawn at 45% opacity, 1.9:1); the default order reads apart by its head's grey, a chosen column's head and
    arrow are --text (.on) */
@@ -203,14 +211,10 @@ th .sk,.hd .sk{margin-left:3px;white-space:nowrap}th .sk sup,.hd .sk sup{font-si
 .ovx-bl .tr{position:relative;height:8px}
 .ovx-bl .tr i{position:absolute;top:0;bottom:0;border-radius:2px}
 .ovx-bl .tr::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--border-2)}
-.ovx-lg{display:flex;flex-wrap:wrap;gap:2px 4px;margin:2px 0 8px;align-items:center}
-/* the legend: a toggle colours a line or sets it back to grey (defect D21: never struck through, the line stays) */
-.ovx-tog{display:inline-flex;align-items:center;gap:5px;height:24px;border:0;background:none;border-radius:4px;padding:0 6px;font-size:var(--fs-sm);color:var(--text-3);box-shadow:none}
-.ovx-tog i{display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--sx-dim)}
-.ovx-tog.on{color:var(--text-2)}.ovx-tog.on i{background:var(--c,var(--text))}
-.ovx-tog:hover{background:var(--surface-2);color:var(--text);box-shadow:none}
-.ovx-tog.ihx i{width:12px;height:0;border-radius:0;background:none;border-top:1.5px dashed var(--sx-dim)}.ovx-tog.ihx.on i{border-top-color:var(--text)}
-.ovx-tog.dsh.on i{width:12px;height:0;border-radius:0;background:none;border-top:2px dashed var(--c)}
+/* the legends above the charts are the shared one (shared/legend.css, EXEC-UI-CONSISTENCY decision 10); a legend in a
+   card's column of flex boxes keeps its own height */
+.ovx-b>.xlg{margin-top:2px}
+:is(.bhl,.pml){flex:none;padding:0 var(--s-8)}.tc .tb>.rll{flex:none}
 .ovx-dot{cursor:pointer;outline:none}.ovx-dot .hal{display:none}.ovx-dot.pk .hal{display:inline}
 .ovx-cv.hv .ovx-dot:not(:hover){opacity:.35}
 .ovx-dot .dl.b{font-weight:var(--fw-bold)}
@@ -228,7 +232,11 @@ th .sk,.hd .sk{margin-left:3px;white-space:nowrap}th .sk sup,.hd .sk sup{font-si
 .ovx-hm .nm.hl{font-weight:var(--fw-bold);background:var(--sel)}
 .ovx-mk{position:relative;flex:1 1 auto;min-height:260px;margin-bottom:var(--s-2)}
 .mk-g{position:absolute}
-.mk-g.on{box-shadow:0 0 0 2px var(--text);border-radius:3px;z-index:1}.mk-g.on>.mk-gl{color:var(--text);font-weight:var(--fw-bold)}
+.mk-g.on>.mk-gl{color:var(--text);font-weight:var(--fw-bold)}
+/* a selected tile, a stock or an industry's group, has no border or ring: only a shadow, drawn over its neighbours (EXEC-UI-
+   CONSISTENCY, the user 2026-12-12: "tanpa tanda, tapi shadow saja"); a hover only fades the other tiles */
+.mk-g.on,.mk-t.on{z-index:2;border-radius:3px;box-shadow:0 3px 10px rgba(0,0,0,.32)}.mk-g.has-on{z-index:2}
+:root.dark :is(.mk-g.on,.mk-t.on),:root[data-theme="dark"] :is(.mk-g.on,.mk-t.on){box-shadow:0 3px 10px rgba(0,0,0,.6)}
 .mk-gl{position:absolute;left:2px;top:0;max-width:calc(100% - 4px);height:14px;line-height:14px;font-size:10px;font-weight:var(--fw-semibold);color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mk-gl.wr{white-space:normal;line-height:14px;display:-webkit-box;-webkit-box-orient:vertical;overflow-wrap:anywhere}   /* a name on 2-3 lines (check 2 MX2-9) */
 .mk-t{position:absolute;border-radius:3px;display:flex;flex-direction:column;justify-content:center;align-items:center;overflow:hidden;font-size:var(--fs-xs);line-height:1.2;text-align:center;cursor:pointer;outline:none}
@@ -236,13 +244,6 @@ th .sk,.hd .sk{margin-left:3px;white-space:nowrap}th .sk sup,.hd .sk sup{font-si
 .ovx-scl{display:inline-flex;align-items:center;gap:2px;color:var(--text-3)}
 .ovx-scl i{display:block;width:16px;height:8px;border-radius:1px}
 .ovx-scl span{padding:0 4px}
-.sx-spop{width:max-content;min-width:200px;max-width:min(320px,calc(100% - 8px));padding:var(--s-5) var(--s-6);z-index:5}
-.sx-spop .kv b{white-space:nowrap}                                        /* a value never breaks (check 1 OR-5) */
-.sx-spop[hidden]{display:none}
-.sx-spop .ph{display:flex;align-items:baseline;gap:var(--s-4);margin-bottom:var(--s-3)}
-.sx-spop .ph b{font-size:var(--fs-lg);font-weight:var(--fw-semibold)}
-.sx-spop .btns{display:flex;gap:var(--s-3);margin-top:var(--s-4)}.sx-spop .btns .btn{flex:1;padding:0 var(--s-3)}
-.qdp .sx-spop,.ovx-mk .sx-spop{position:absolute}
 
 /* ---------- Relative strength ---------- */
 .dvb{display:flex;flex-direction:column}
@@ -280,7 +281,8 @@ th .sk,.hd .sk{margin-left:3px;white-space:nowrap}th .sk sup,.hd .sk sup{font-si
 .rs-d .tbl td:first-child,.rs-d .tbl th:first-child{padding-left:var(--cpx);text-align:left;position:sticky;left:0;z-index:2;background:var(--surface)}
 .rs-d .tbl thead th:first-child{z-index:3}
 .rs-d .tbl td.l,.rs-d .tbl th.l{text-align:left}
-.rs-d .tbl tr.g.pk td{background:var(--pick)}.rs-d .tbl tr.g.pk td:first-child{box-shadow:inset 3px 0 0 var(--text)}
+/* the selected row is the canonical tr.on (EXEC-UI-CONSISTENCY decision 8); a sticky first cell takes its fill too */
+:is(.rs-d,.br-t,.pm-t) .tbl tbody tr.on>td:first-child{background:var(--pick)}:is(.rs-d,.br-t,.pm-t) .tbl tbody tr.on:hover>td:first-child{background:var(--pick-hover)}
 .rs-d .tbl tr.u td{background:var(--surface-2);height:30px}
 .rs-d .tbl tr.u td:first-child{padding-left:42px;color:var(--text-2);background:var(--surface-2)}
 .rs-d .tbl tr.u{cursor:default}
@@ -313,7 +315,6 @@ th .sk,.hd .sk{margin-left:3px;white-space:nowrap}th .sk sup,.hd .sk sup{font-si
 .cpi svg{width:56px;height:56px}
 .cpi b{font-size:12px;font-weight:var(--fw-semibold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .cpi span{font-size:11px;white-space:nowrap}
-.rot-b tbody tr.on td{background:var(--pick)}
 .qdp{flex:1 1 0;min-height:240px;position:relative}
 .rot-c .qn{font-size:10.5px;font-weight:var(--fw-semibold);letter-spacing:.4px;fill:var(--text-3);paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round;pointer-events:none}
 .rot-c .lb{font-size:11px;font-weight:var(--fw-semibold);fill:var(--text);paint-order:stroke;stroke:var(--surface);stroke-width:3px;stroke-linejoin:round}
@@ -339,13 +340,12 @@ g.dt{cursor:pointer}
 .pmk>div{border:1px solid var(--border);border-radius:6px;padding:4px 8px;min-width:0}
 .pmk span{display:block;font-size:11px;color:var(--text-3)}.pmk b{font-size:14px;font-weight:var(--fw-semibold)}
 .pmk .bst b{font-size:13px}.pmk .bst.up b{color:var(--green)}.pmk .bst.dn b{color:var(--red)}
-.pmc{flex:1 1 0;min-height:200px;padding:0 var(--s-8) var(--s-2);position:relative;cursor:crosshair}
+.pmc{flex:1 1 0;min-height:176px;padding:0 var(--s-8) var(--s-2);position:relative;cursor:crosshair}
 .pm-t .bcol{width:24%;min-width:120px}
 .bbar{position:relative;height:8px;background:var(--surface-2);border-radius:2px;min-width:100px}
 .bbar b{position:absolute;left:0;top:0;bottom:0;border-radius:2px}
 .bbar i{position:absolute;top:-4px;bottom:-4px;border-left:1.5px dashed var(--text)}
 .pm-t .tbl tr>td:first-child,.pm-t .tbl tr>th:first-child{position:sticky;left:0;z-index:2;background:var(--surface)}
-.pm-t .tbl tr.on>td:first-child{background:var(--pick)}
 .pm-s td.hz{font-weight:var(--fw-semibold)}
 .pm-s .tbl.padat td{height:30px}
 
@@ -353,11 +353,6 @@ g.dt{cursor:pointer}
 .bhk{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;padding:0 var(--s-8) 4px}
 .bhk b{font-size:22px;font-weight:var(--fw-semibold);color:var(--text);letter-spacing:-.3px}
 .bhk>span{font-size:12px;color:var(--text-3)}
-.bhx{margin-left:auto;display:inline-flex;flex-wrap:wrap;align-items:center;gap:2px 6px}
-.bxl{display:inline-flex;align-items:center;gap:5px;height:24px;border:0;background:none;padding:2px 4px;border-radius:4px;font:inherit;font-size:12px;color:var(--text-2);box-shadow:none}
-.bxl i{width:8px;height:8px;border-radius:2px}
-.bxl:hover{background:var(--surface-2);color:var(--text)}.bxl.off{color:var(--text-3)}.bxl.off i{background:transparent!important;box-shadow:inset 0 0 0 1px var(--border-2)}
-.bxl.ihp i{width:12px;height:0;border-radius:0;border-top:1.5px dashed var(--text-3);background:none}
 .bhc{flex:none;padding:0 var(--s-8);position:relative;cursor:crosshair}
 .bhc.bz{flex:1 1 auto;min-height:200px;margin-bottom:var(--s-2);touch-action:pan-y;outline:none}.bhc.bz.drag{cursor:grabbing}
 .bhc.bz:focus-visible{box-shadow:inset 0 0 0 2px var(--focus-ring);border-radius:4px}
@@ -382,13 +377,13 @@ g.dt{cursor:pointer}
 .br-t col.c-up{width:72px}
 .br-t .tbl.w-up{min-width:600px}
 .br-t .tbl td,.br-t .tbl th{white-space:nowrap;font-size:11.5px;padding:6px 3px;height:auto}
+.br-t .tbl td{height:30px;padding-top:0;padding-bottom:0}   /* rule 6: compact 30 px rows in a narrow panel */
 .br-t .tbl th:first-child,.br-t .tbl td:first-child{padding-left:var(--cpx);text-align:left;position:sticky;left:0;z-index:3;background:var(--surface)}
 .br-t .tbl th:not(.l){text-align:center;white-space:normal;line-height:1.2}
 .br-t .tbl td.hc{text-align:center;font-variant-numeric:tabular-nums}
 .br-t .hc small{color:inherit;opacity:.72;font-size:10.5px}
 /* the market row is drawn as an unhovered row, bold, without a grey band (user decision UD85 "3B", 2026-11-28, V13) */
 .br-t .tbl tr.all td{font-weight:var(--fw-semibold)}
-.br-t tbody tr.cur:not(.all)>td:not(.hc){background:var(--sel);font-weight:var(--fw-semibold)}.br-t tbody tr.cur:not(.all)>td:first-child{box-shadow:inset 3px 0 0 var(--text)}
 .btx{position:relative;display:inline-flex}
 .btxp{position:absolute;left:0;top:calc(100% + 6px);z-index:30;display:grid;gap:6px;min-width:228px;padding:10px 12px}
 .btxp[hidden]{display:none}.btxh{font-size:11px;color:var(--text-3)}
@@ -439,6 +434,7 @@ g.dt{cursor:pointer}
 .rp-f{display:grid;grid-template-columns:1fr 1fr;gap:8px}.rp-f.one{grid-template-columns:1fr}
 .rp-f label{display:flex;flex-direction:column;gap:4px;font-size:var(--fs-12);color:var(--text-3)}
 .rp-f input{height:var(--h-sm);border:1px solid var(--border);border-radius:var(--r-sm);background:var(--surface);padding:0 6px;font:inherit;font-size:var(--fs-sm);color:var(--text);min-width:0}
+.rp-f input:focus{border-color:var(--focus-border);box-shadow:var(--focus-shadow);outline:none}
 .rp-f input.bad{border-color:var(--down)}
 .rp-n{min-height:32px;margin-top:8px;font-size:var(--fs-12);line-height:16px;color:var(--text-3)}.rp-n.err{color:var(--red)}
 .rp-x{font-size:var(--fs-xs);color:var(--text-3);margin-bottom:6px}
@@ -446,31 +442,26 @@ g.dt{cursor:pointer}
 .sx-rpop .btn[disabled]{opacity:.45;cursor:not-allowed}
 @media (pointer:coarse){.rp-f input,.bdq input,.fw-q input{font-size:16px}}
 
-/* ---------- the floating window ---------- */
-.fw-bd{position:fixed;inset:0;z-index:var(--z-modal);background:rgba(23,23,23,.42)}
-.fw{position:fixed;z-index:calc(var(--z-modal) + 1);display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-xl);box-shadow:var(--shadow-lg);overflow:hidden;resize:both;min-width:320px;min-height:320px;max-width:100vw;max-height:100vh}
-.fw:focus{outline:none}
-@media (prefers-reduced-motion:no-preference){.fw{animation:fwIn .14s ease-out}.fw-bd{animation:fwBd .14s ease-out}}
-@keyframes fwIn{from{opacity:0;transform:translateY(6px) scale(.99)}to{opacity:1;transform:none}}
-@keyframes fwBd{from{opacity:0}to{opacity:1}}
-.fw-h{display:flex;align-items:center;gap:8px;padding:12px 12px 12px 24px;border-bottom:1px solid var(--border);cursor:move;flex:none}
-.fw-ti{flex:1;min-width:0;display:flex;align-items:baseline;gap:10px;white-space:nowrap;overflow:hidden}
-.fw-tt{font-size:var(--fs-xl);font-weight:var(--fw-semibold)}.fw-st{font-size:var(--fs-md);color:var(--text-3);overflow:hidden;text-overflow:ellipsis}
+/* ---------- the floating window: its frame is shared/expand-window.css (.xw, EXEC-UI-CONSISTENCY decision 4); the page
+   lays out its body (.swin, windows.ts) ---------- */
 .fw-c{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
-.fw.nod .fw-c{grid-template-columns:minmax(0,1fr)}
+.swin.nod .fw-c{grid-template-columns:minmax(0,1fr)}
 .fw-l{border:0!important;border-radius:0!important;border-right:1px solid var(--border)!important;overflow:auto;min-height:0;padding:8px 8px 0}
-.fw.nod .fw-l{border-right:0!important}
+.swin.nod .fw-l{border-right:0!important}
 .fw-l>.card-h .ttl{display:none}.fw-l>.card-h{justify-content:flex-start;flex-wrap:wrap;gap:8px}.fw-l>.card-h .pctl{margin-left:0;justify-content:flex-start}
 .fw-r{display:flex;flex-direction:column;min-width:0;min-height:0;padding:16px 24px 0}
-.fw.stk .fw-c{display:block;overflow:auto}
-.fw.stk .fw-l{overflow:visible;border-right:0!important;border-bottom:1px solid var(--border)!important;min-height:min(520px,70vh)}
-.fw.stk .fw-r{padding-bottom:12px}.fw.stk .fw-tw{overflow:visible}
-.fw.stk .fw-l .tbl-wrap{max-height:none}
-.fw.stk.stk-t .fw-c{display:flex;flex-direction:column;overflow:hidden}
-.fw.stk.stk-t .fw-l{flex:0 1 auto;max-height:48%;min-height:0;overflow:hidden}
-.fw.stk.stk-t .fw-l .tbl-wrap{flex:1 1 auto;min-height:0;overflow:auto}
-.fw.stk.stk-t .fw-r{flex:1 1 0;min-height:0}
-.fw.stk.stk-t .fw-tw{overflow:auto}
+.swin.stk .fw-c{display:block;overflow:auto}
+.swin.stk .fw-l{overflow:visible;border-right:0!important;border-bottom:1px solid var(--border)!important;min-height:min(520px,70vh)}
+.swin.stk .fw-r{padding-bottom:12px}
+/* a stacked window grows to its tables (windows.ts widen); where the screen is narrower still, the detail table scrolls
+   sideways under its cue (the shared frame's body scrolls only down: a table wider than a phone was cut before) */
+.swin.stk .fw-tw{overflow-x:auto;overflow-y:hidden}
+.swin.stk .fw-l .tbl-wrap{max-height:none}
+.swin.stk.stk-t .fw-c{display:flex;flex-direction:column;overflow:hidden}
+.swin.stk.stk-t .fw-l{flex:0 1 auto;max-height:48%;min-height:0;overflow:hidden}
+.swin.stk.stk-t .fw-l .tbl-wrap{flex:1 1 auto;min-height:0;overflow:auto}
+.swin.stk.stk-t .fw-r{flex:1 1 0;min-height:0}
+.swin.stk.stk-t .fw-tw{overflow:auto}
 .fw-dh{display:flex;align-items:flex-start;flex-wrap:wrap;gap:8px 12px;margin-bottom:8px;flex:none}
 .fw-dt{flex:1 1 220px;min-width:0;display:flex;flex-direction:column}
 .fw-dt b{font-size:var(--fs-base);font-weight:var(--fw-semibold)}.fw-dt span{font-size:var(--fs-12);color:var(--text-3)}
@@ -478,73 +469,77 @@ g.dt{cursor:pointer}
 .fw-sel{display:inline-flex;align-items:center;gap:6px}
 .fw-q{display:inline-flex;align-items:center;gap:6px;height:var(--h-sm);padding:0 8px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface);color:var(--text-3);flex:none}
 .fw-q input{border:0;outline:0;background:none;font:inherit;font-size:12px;color:var(--text);width:150px;height:26px;padding:0;box-shadow:none}   /* as wide on a phone: the placeholder whole (check 2 MX2-6) */
+/* design system rule 8 (EXEC-UI-CONSISTENCY S, the user 2026-12-12: "jangan ada kotak hitam di dalam search bar"): a search
+   field shows its focus on its wrapper, the border gone and the soft shadow in its place; the field inside stays plain */
+:is(.fw-q,.bdq):focus-within{border-color:var(--focus-border);box-shadow:var(--focus-shadow)}
+:is(.fw-q,.bdq) input:is(:focus,:focus-visible){border:0;outline:none;box-shadow:none}
 .fw-tw{flex:1 1 auto;min-height:0;overflow:auto;scrollbar-gutter:stable}
 .fw-tb th,.fw-tb td{padding-left:6px!important;padding-right:6px!important;font-size:11.5px}
 .fw-tb th:first-child,.fw-tb td:first-child{padding-left:8px!important}.fw-tb th:last-child,.fw-tb td:last-child{padding-right:12px!important}
 .fw-tb td.l{max-width:200px;overflow:hidden;text-overflow:ellipsis}
 .fw-tb tr.ih td{font-weight:var(--fw-semibold)}                 /* a window's market row: bold, no band (UD85 "3B", V13) */
 .fw-tb .hc{background:var(--surface-2)}
-.fw-tb tr.ck{cursor:pointer}.fw-tb tr.on td{background:var(--pick);font-weight:var(--fw-semibold)}
+.fw-tb tr.ck{cursor:pointer}
 .fw-tb tr[hidden]{display:none}
 .fw-tb.ctr th,.fw-tb.ctr td{text-align:center!important}.fw-tb.ctr th:nth-child(2),.fw-tb.ctr td:nth-child(2){text-align:left!important}
 .fw-f{flex:none;padding:8px 24px 10px;font-size:var(--fs-12);color:var(--text-3);border-top:1px solid var(--border);line-height:1.45}
 .fw-f b{color:var(--text-2);font-weight:var(--fw-semibold)}
-.fw [data-card] .tbl-wrap{flex:1 1 auto}
-@media (max-width:640px){.fw{border-radius:0;resize:none;overflow-y:auto}.fw-h{cursor:default;padding-left:16px;position:sticky;top:0;z-index:3;background:var(--surface)}.fw-ti{flex-wrap:wrap;white-space:normal}.fw-st{white-space:normal}
-  .fw-c,.fw.stk .fw-c{flex:none;overflow:visible}.fw-r{padding:12px 16px 0}.fw-f{padding:8px 16px}}
+.swin [data-card] .tbl-wrap{flex:1 1 auto}
+@media (max-width:640px){.swin .xw-ti{flex-wrap:wrap;white-space:normal}.swin .xw-s{white-space:normal}
+  .fw-c,.swin.stk .fw-c{flex:none;overflow:visible}.fw-r{padding:12px 16px 0}.fw-f{padding:8px 16px}}
 /* ---------- visual round 2 windows (user 2026-11-27, EXEC.md EXEC-SECTOR-ANALYSIS V1-V10; windows.ts) ---------- */
 /* a card that is only controls over its detail (Stretched pairs: the window shows only "Spread across horizons") */
-.fw.stk .fw-l.ctlo{min-height:0;padding-bottom:var(--s-4)}
-.fw.stk.stk-t .fw-l.ctlo{flex:none;max-height:none}
+.swin.stk .fw-l.ctlo{min-height:0;padding-bottom:var(--s-4)}
+.swin.stk.stk-t .fw-l.ctlo{flex:none;max-height:none}
 /* the drill-down and Beta windows: both tables on one column grid. Both scrollers start at the same x, are as wide and keep
    the same scrollbar gutter, so a column edge of one falls on a column edge of the other (alignTables) */
-.fw.al .fw-r{padding-left:8px;padding-right:8px}
-.fw.al .fw-r .fw-dh{padding:0 var(--s-6)}
-.fw.al .fw-tw,.fw.al .fw-l .tbl-wrap{scrollbar-gutter:stable;scrollbar-width:thin;overflow-x:auto}
-.fw.al .fw-tb td.l{max-width:none}
-.fw.al .fw-tb th:first-child,.fw.al .fw-tb td:first-child{padding-left:var(--s-8)!important}
+.swin.al .fw-r{padding-left:8px;padding-right:8px}
+.swin.al .fw-r .fw-dh{padding:0 var(--s-6)}
+.swin.al .fw-tw,.swin.al .fw-l .tbl-wrap{scrollbar-gutter:stable;scrollbar-width:thin;overflow-x:auto}
+.swin.al .fw-tb td.l{max-width:none}
+.swin.al .fw-tb th:first-child,.swin.al .fw-tb td:first-child{padding-left:var(--s-8)!important}
 /* and one cell padding in both tables, so the text of a column starts and ends where the text above or below it does
    (check 2 RP2-4: on the same column edges the lower table's right-aligned figures ended 4 px right of the upper's) */
-.fw.al :is(.fw-l .tbl,.fw-tb) :is(th,td){padding-left:4px!important;padding-right:4px!important}
-.fw.al :is(.fw-l .tbl,.fw-tb) :is(th,td):first-child{padding-left:var(--s-8)!important}
-.fw.al :is(.fw-l .tbl,.fw-tb) :is(th,td):last-child{padding-right:12px!important}
-.fw.al .rs-d .tbl tr.u>td:first-child{padding-left:42px!important}       /* an industry row stays indented under its sector */
-.fw.al .fw-tb .al-fill{padding:0!important}
-.fw.al table.al-wrap :is(th,td):first-child,.fw.al table.al-wrap :is(th,td):first-child .nmx{white-space:normal}   /* a label column given less than its longest name wraps it (alignTables) */
+.swin.al :is(.fw-l .tbl,.fw-tb) :is(th,td){padding-left:4px!important;padding-right:4px!important}
+.swin.al :is(.fw-l .tbl,.fw-tb) :is(th,td):first-child{padding-left:var(--s-8)!important}
+.swin.al :is(.fw-l .tbl,.fw-tb) :is(th,td):last-child{padding-right:12px!important}
+.swin.al .rs-d .tbl tr.u>td:first-child{padding-left:42px!important}       /* an industry row stays indented under its sector */
+.swin.al .fw-tb .al-fill{padding:0!important}
+.swin.al table.al-wrap :is(th,td):first-child,.swin.al table.al-wrap :is(th,td):first-child .nmx{white-space:normal}   /* a label column given less than its longest name wraps it (alignTables) */
 /* Rotation detail (C1): the card's controls in one row over both sides; the list (left) and the detail (right) on one
    52 px title band, one header line and 36 px rows with the same row lines */
-.fw.c1 .fw-c{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
-.fw.c1 .fw-l{display:contents}
-.fw.c1 .fw-l>.card-h{grid-column:1/-1;grid-row:1;padding:var(--s-5) var(--s-8);border-bottom:1px solid var(--border);margin:0}
-.fw.c1 .fw-l>.card-h .pctl{flex:1 1 auto;justify-content:flex-start}
-.fw.c1 .c1-hint{margin:0 0 0 auto;padding:0;border:0;display:inline-flex;align-items:center;gap:var(--s-4);flex-wrap:nowrap;white-space:nowrap}
-.fw.c1 .c1-chips{display:none}
-.fw.c1 .c1-l{grid-column:1;grid-row:2;display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--border)}
-.fw.c1 .c1-l .tbl-wrap{flex:1 1 0;min-height:0;overflow-y:auto;overflow-x:hidden}
-.fw.c1 .fw-r{grid-column:2;grid-row:2;padding:0;min-height:0}
-.c1-band,.fw.c1 .fw-dh{height:52px;flex:none;display:flex;align-items:center;gap:var(--s-5);padding:0 var(--s-8);margin:0;border-bottom:1px solid var(--border);flex-wrap:nowrap}
+.swin.c1 .fw-c{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+.swin.c1 .fw-l{display:contents}
+.swin.c1 .fw-l>.card-h{grid-column:1/-1;grid-row:1;padding:var(--s-5) var(--s-8);border-bottom:1px solid var(--border);margin:0}
+.swin.c1 .fw-l>.card-h .pctl{flex:1 1 auto;justify-content:flex-start}
+.swin.c1 .c1-hint{margin:0 0 0 auto;padding:0;border:0;display:inline-flex;align-items:center;gap:var(--s-4);flex-wrap:nowrap;white-space:nowrap}
+.swin.c1 .c1-chips{display:none}
+.swin.c1 .c1-l{grid-column:1;grid-row:2;display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--border)}
+.swin.c1 .c1-l .tbl-wrap{flex:1 1 0;min-height:0;overflow-y:auto;overflow-x:hidden}
+.swin.c1 .fw-r{grid-column:2;grid-row:2;padding:0;min-height:0}
+.c1-band,.swin.c1 .fw-dh{height:52px;flex:none;display:flex;align-items:center;gap:var(--s-5);padding:0 var(--s-8);margin:0;border-bottom:1px solid var(--border);flex-wrap:nowrap}
 .c1-band b{font-size:var(--fs-base);font-weight:var(--fw-semibold)}.c1-band span{font-size:var(--fs-12);color:var(--text-3)}
-.fw.c1 .fw-dt{flex:1 1 auto;min-width:0}.fw.c1 .fw-dt span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.fw.c1 .tbl th,.fw.c1 .tbl td{height:36px}
-.fw.c1 .fw-tw{overflow:auto}
-.fw.c1 .fw-tb td.l{max-width:none}
+.swin.c1 .fw-dt{flex:1 1 auto;min-width:0}.swin.c1 .fw-dt span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.swin.c1 .tbl th,.swin.c1 .tbl td{height:36px}
+.swin.c1 .fw-tw{overflow:auto}
+.swin.c1 .fw-tb td.l{max-width:none}
 .c1-chip{flex:none;display:inline-flex;align-items:center;height:32px;padding:0 var(--s-6);border:1px solid var(--border);border-radius:var(--r-pill);background:var(--surface);color:var(--text-2);font:inherit;font-size:var(--fs-12);white-space:nowrap;box-shadow:none}
 .c1-chip.on{background:var(--text);border-color:var(--text);color:var(--surface)}
 @media (max-width:640px){
-  .fw.c1 .fw-c{display:flex;flex-direction:column}
-  .fw.c1 .c1-l{display:none}
-  .fw.c1 .c1-chips{display:flex;gap:var(--s-3);overflow-x:auto;padding:var(--s-4) var(--s-6);border-bottom:1px solid var(--border);flex:none}
-  .fw.c1 .fw-l>.card-h{flex-wrap:wrap}.fw.c1 .c1-hint{white-space:normal;margin-left:0}
-  .fw.c1 .fw-r{flex:none}
+  .swin.c1 .fw-c{display:flex;flex-direction:column}
+  .swin.c1 .c1-l{display:none}
+  .swin.c1 .c1-chips{display:flex;gap:var(--s-3);overflow-x:auto;padding:var(--s-4) var(--s-6);border-bottom:1px solid var(--border);flex:none}
+  .swin.c1 .fw-l>.card-h{flex-wrap:wrap}.swin.c1 .c1-hint{white-space:normal;margin-left:0}
+  .swin.c1 .fw-r{flex:none}
   /* on a phone there is no list beside the band to line up with: the band grows so its title and subtitle are whole (check
      2 RP2-3 / MX2-2: "28 changes in 52 weeks · Industr…") */
-  .fw.c1 .fw-dh{height:auto;min-height:52px;padding-block:var(--s-4);flex-wrap:wrap}.fw.c1 .fw-dt span{white-space:normal}
+  .swin.c1 .fw-dh{height:auto;min-height:52px;padding-block:var(--s-4);flex-wrap:wrap}.swin.c1 .fw-dt span{white-space:normal}
 }
 /* the Rotation map in a window: its Timeline takes the whole window (the readings hidden, V8) */
-.fw.nod .fw-r[hidden],.fw .fw-f[hidden]{display:none}
+.swin.nod .fw-r[hidden],.swin .fw-f[hidden]{display:none}
 /* and the window ends under its legend (check 2 RP2-1): the card is as tall as its content, the Timeline's box as tall as
    the Timeline (.tlh, its height from rot.ts timeline); the same box in a card of the one-column layout (RP2-5) */
-.fw.bare .fw-c{align-items:start}.fw.bare .fw-l{min-height:0}
+.swin.bare .fw-c{align-items:start}.swin.bare .fw-l{min-height:0}
 .rrg.tlh{flex:none!important;min-height:0;height:var(--tlh,240px)}
 /* touch (UD72 "3A", decision 14; check 1 MX-4, check 2 MX2-4 / MX2-5): every small control's invisible tap area, up to
    44 × 44 px; its four sides are measured from its neighbours by touch.ts (--hit-t/-r/-b/-l: the room to the nearest
@@ -592,7 +587,7 @@ g.dt{cursor:pointer}
   .ktile svg.sp{display:none}
   .hm-s,.pmg-s,.bhc,.pmc,.adr{padding-left:var(--s-6);padding-right:var(--s-6)}.rsw-s{padding:0 var(--s-6) var(--s-4)!important}
   .tc{--cpx:var(--s-6)}                                   /* W2: the ribbon follows the narrower content column */
-  .bhk,.pmbar,.pmk{padding-left:var(--s-6);padding-right:var(--s-6)}.rot-d .cmp{padding:0 var(--s-6) var(--s-5)}
+  .bhk,.pmbar,.pmk,.bhl,.pml{padding-left:var(--s-6);padding-right:var(--s-6)}.rot-d .cmp{padding:0 var(--s-6) var(--s-5)}
 }
 /* check 3 (2026-11-28) SC-2: a segment of the Advancers and decliners bar prints its count only when the digits fit it
    (at 360 px "102" was cut in a 17 px segment); SB-1: the "Up <range>" head two lines in every case */

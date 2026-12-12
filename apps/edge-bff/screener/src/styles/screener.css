@@ -126,7 +126,6 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .topnav button:disabled{opacity:1;color:var(--text-3);cursor:default}
 .gsearch{margin-left:auto;display:flex;align-items:center;gap:8px;width:260px;height:32px;padding:0 6px 0 10px;border:1px solid var(--border);border-radius:8px;color:var(--text-3);background:var(--surface);position:relative}
 .gsearch:hover{border-color:var(--border-2)}
-.gsearch:focus-within{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-bg)}
 .gsearch input{border:0;outline:0;background:transparent;flex:1;min-width:0;color:var(--text);font-size:13px}
 kbd{font:500 10.5px var(--sans);border:1px solid var(--border);border-radius:4px;padding:1px 5px;color:var(--text-3);background:var(--surface-2)}
 .avatar{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;color:#fff;background:#17348c}
@@ -152,7 +151,6 @@ kbd{font:500 10.5px var(--sans);border:1px solid var(--border);border-radius:4px
 .seg.sm button{height:22px;padding:0 8px;font-size:11.5px}
 .inp,.sel{height:var(--h-md);width:100%;border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface);padding:0 var(--s-5);font-size:var(--fs-base);outline:none;min-width:0}
 .inp.sm,.sel.sm{height:var(--h-sm);font-size:var(--fs-12);padding:0 var(--s-4)}
-.inp:focus,.sel:focus{border-color:var(--border-2);box-shadow:var(--shadow-sm)}
 .fld{display:grid;gap:3px;min-width:0}
 .fld>span{font-size:11px;color:var(--text-3);font-weight:500}
 .chk{display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer}
@@ -163,7 +161,6 @@ kbd{font:500 10.5px var(--sans);border:1px solid var(--border);border-radius:4px
 .sw span::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--surface);box-shadow:0 1px 2px rgba(0,0,0,.2);transition:.15s}
 .sw input:checked+span{background:var(--text)} .sw input:checked+span::after{left:16px}
 .searchbox{display:flex;align-items:center;gap:8px;height:32px;padding:0 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text-3)}
-.searchbox:focus-within{border-color:var(--border-2);box-shadow:var(--shadow-sm)}
 .searchbox input{border:0;outline:0;background:none;flex:1;min-width:0;color:var(--text);font-size:13px}
 .searchbox button{color:var(--text-3);display:grid;place-items:center}
 .chips{display:flex;flex-wrap:wrap;gap:5px}
@@ -200,7 +197,7 @@ body.has-pv .page{max-width:1736px;grid-template-columns:minmax(0,1fr) 360px}
 .acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .card{background:var(--surface);border:1px solid var(--border);border-radius:12px;min-width:0}
 .title-in{border:1px solid transparent;outline:0;background:transparent;font-weight:600;color:var(--text);padding:1px 6px;border-radius:6px;min-width:0;width:auto;field-sizing:content;max-width:340px}
-.title-in:hover{border-color:var(--border)} .title-in:focus{border-color:var(--border-2);box-shadow:var(--shadow-sm);background:var(--surface)}
+.title-in:hover{border-color:var(--border)} .title-in:focus{background:var(--surface)}
 .srcpill{font-size:11px}
 
 /* filter card */
@@ -401,13 +398,14 @@ table.res{border-collapse:separate;border-spacing:0;width:100%;font-size:12.5px}
 .res td.co{max-width:170px;overflow:hidden;text-overflow:ellipsis}
 .res tbody tr{cursor:pointer}
 .res tbody tr:hover td{background:var(--surface-2)}
-.res tbody tr.picked td{background:var(--blue-bg)}
-.res tbody tr.picked td:first-child{box-shadow:inset 3px 0 0 var(--text)}
 .res tbody tr.near td{color:var(--text-3)}
 .res .sym{font-weight:600;color:var(--text)}
 .res input[type=checkbox]{accent-color:var(--text);margin:0}
-.res .ar{opacity:.45}
-.res .ar.on{opacity:1;color:var(--text)}
+/* EXEC-UI-CONSISTENCY 1A (UI_TABLES_LAYOUT.md T9): a sorted header's ▼ / ▲ (and rank) after its label in the header's ink;
+   an unsorted one shows nothing but keeps the room of the widest mark (" ▼3"), so a click never moves the columns */
+.res .ar{display:inline-block;min-width:1.9em;text-align:left;white-space:pre;font-weight:var(--fw-semibold)}
+.tbl-meta .snote{flex:1 1 100%;font-size:var(--fs-12);color:var(--text-3)}
+.tbl-meta .snote .link{font-size:inherit}
 .res .cdot{width:8px;height:8px;border-radius:2px;display:inline-block}
 th .pv{font-weight:400;color:var(--text-3)} th .pv.cus{color:var(--blue);font-weight:600}
 .dots{display:inline-flex;gap:3px;align-items:center;vertical-align:middle}
@@ -596,8 +594,6 @@ table.res tr.stale td:not(.l),table.res tr.stale td:not(.l).up,table.res tr.stal
    =================================================================================================================== */
 /* spec components the prototype had restyled */
 .btn.dark,.btn.primary{background:var(--primary-bg);color:var(--primary-fg);border-color:var(--primary-bg)}
-.inp:focus,.sel:focus,.title-in:focus{border-color:var(--blue);box-shadow:var(--ring)}
-.searchbox:focus-within{border-color:var(--blue);box-shadow:var(--ring)}
 .chip.on{background:var(--sel);border-color:var(--border-2);color:var(--text);font-weight:var(--fw-semibold);box-shadow:var(--shadow-sm)}
 input[type="checkbox"],input[type="radio"]{accent-color:var(--text)}
 .qf[aria-disabled="true"]{display:none}
@@ -675,8 +671,6 @@ img.slg{object-fit:cover;background:var(--surface-2)}
 /* ---------- state system: selected = lifted with a shadow; borders stay neutral grey (no blue outlines) ---------- */
 :focus-visible{outline-color:var(--focus-ring)}
 .res tbody tr:focus-visible{outline:2px solid var(--focus-ring)}
-.inp:focus,.sel:focus,.title-in:focus,input:focus,select:focus,textarea:focus{border-color:var(--border-2);box-shadow:0 0 0 3px var(--sel)}
-.searchbox:focus-within,.gsearch:focus-within{border-color:var(--border-2);box-shadow:0 0 0 3px var(--sel)}
 /* a parameter changed from its default keeps its accent text, the box stays grey */
 .pfld.chg .inp,.pfld.chg .sel,.pgrid .pf.chg .inp,.pgrid .pf.chg .sel,.inp.custom{border-color:var(--border-2)}
 .mc.cus{border-color:var(--border)}
@@ -940,8 +934,6 @@ img.slg{object-fit:cover;background:var(--surface-2)}
 
 /* ---------- refined neutral states: one hairline, a soft lift, no thick rings ---------- */
 :focus-visible{outline:1.5px solid var(--focus-ring);outline-offset:1px}
-.inp:focus,.sel:focus,.title-in:focus,input:focus,select:focus,textarea:focus{border-color:var(--text-3);box-shadow:none}
-.searchbox:focus-within,.gsearch:focus-within{border-color:var(--text-3);box-shadow:none}
 .seg{background:var(--surface-2)}
 .seg button.on,.seg button[aria-pressed="true"],.seg button[aria-selected="true"],.seg button[aria-checked="true"]{background:var(--surface);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.08),0 0 0 1px var(--border-2)}
 .seg button:focus-visible{outline-offset:-1px}
@@ -951,15 +943,6 @@ input[type=number]:hover::-webkit-inner-spin-button{opacity:.8}
 /* Stock vs IHSG hover */
 .pcard{position:relative}
 .pcard svg{cursor:crosshair}
-.perf-x{position:absolute;width:1px;background:var(--text-3);pointer-events:none;opacity:.6}
-.perf-x[hidden]{display:none}
-.perf-tip{position:fixed;z-index:var(--z-pop);display:grid;gap:2px;padding:6px 8px;border-radius:var(--r-sm);background:var(--text);color:var(--surface);font-size:var(--fs-xs);line-height:1.35;pointer-events:none;box-shadow:var(--shadow-lg);white-space:nowrap}
-.perf-tip[hidden]{display:none}
-.perf-tip b{font-weight:var(--fw-semibold)}
-.perf-tip span{display:flex;align-items:center;gap:5px}
-.perf-tip i{width:7px;height:7px;border-radius:2px}
-.perf-tip em{font-style:normal;font-weight:var(--fw-semibold);margin-left:auto;padding-left:10px}
-.perf-tip em.up{color:#3ecf8e}.perf-tip em.down{color:#ff6369}
 
 /* industries scoped to the included sectors */
 .drawer .dsec>.k{flex-wrap:wrap}
@@ -1035,8 +1018,11 @@ input[type=number]:hover::-webkit-inner-spin-button{opacity:.8}
 .res{background:transparent}
 .res tbody td{background:var(--surface)}
 .res tbody tr:hover td{background:var(--surface-2)}
-.res tbody tr.picked td{background:color-mix(in srgb,var(--blue) 6%,var(--surface))}
-.res tbody tr.picked:hover td{background:color-mix(in srgb,var(--blue) 9%,var(--surface))}
+/* the selected row (the stock the preview shows): design system rule 6's tr.on, the 6 % blue and the 3 px ink ribbon on its
+   left edge (EXEC-UI-CONSISTENCY 8; edge-canonical.css --pick, --pick-hover) */
+.res tbody tr.on td{background:var(--pick,color-mix(in srgb,var(--blue) 6%,var(--surface)))}
+.res tbody tr.on:hover td{background:var(--pick-hover,color-mix(in srgb,var(--blue) 9%,var(--surface)))}
+.res tbody tr.on td:first-child{box-shadow:inset 3px 0 0 var(--text)}
 
 /* ---------- the three panes lift slightly off the page ---------- */
 @media (min-width:901px){
@@ -1207,7 +1193,8 @@ body.scr-pending #resPane .tbl-wrap{opacity:.55;transition:opacity .15s}
 .res .pin{position:sticky;z-index:2;background:var(--surface)}
 .res thead .pin{z-index:4;background:var(--sel)}
 .res tbody tr:hover .pin{background:var(--surface-2)}
-.res tbody tr.picked .pin{background:color-mix(in srgb,var(--blue) 6%,var(--surface))}
+.res tbody tr.on .pin{background:var(--pick,color-mix(in srgb,var(--blue) 6%,var(--surface)))}
+.res tbody tr.on:hover .pin{background:var(--pick-hover,color-mix(in srgb,var(--blue) 9%,var(--surface)))}
 .tbl-wrap.scrolled-x .res .pin-last{box-shadow:6px 0 8px -6px rgba(0,0,0,.18)}
 
 /* drag to reorder */
@@ -1219,7 +1206,7 @@ body.col-dragging,body.col-dragging *{cursor:grabbing!important;user-select:none
 
 /* wide tables switch to a compact density so more columns fit before scrolling */
 .res.dense{font-size:var(--fs-12)}
-.res.dense td{padding:0 6px;height:34px}
+.res.dense td{padding:0 6px;height:30px}   /* compact rows: 30 px (design system rule 6; EXEC-UI-CONSISTENCY 8) */
 .res.dense th button,.res.dense th>span{padding:0 6px!important;font-size:var(--fs-sm)}
 .res.dense th.xcol>span{padding:3px 6px 2px!important}
 .res.dense td.co{max-width:150px;overflow:hidden;text-overflow:ellipsis}
@@ -1371,9 +1358,9 @@ body.col-dragging,body.col-dragging *{cursor:grabbing!important;user-select:none
   -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3 2 20h20Z'/%3E%3Cpath d='M12 10v4M12 17h.01'/%3E%3C/svg%3E") center/contain no-repeat;
           mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3 2 20h20Z'/%3E%3Cpath d='M12 10v4M12 17h.01'/%3E%3C/svg%3E") center/contain no-repeat}
 
-/* ---------- results: near-miss rows = grey stripe on the left edge (picked row keeps its black stripe) ---------- */
+/* ---------- results: near-miss rows = grey stripe on the left edge (the selected row keeps its black stripe) ---------- */
 .res tbody tr.near td:first-child{box-shadow:inset 3px 0 0 var(--text-3)}
-.res tbody tr.near.picked td:first-child{box-shadow:inset 3px 0 0 var(--text)}
+.res tbody tr.near.on td:first-child{box-shadow:inset 3px 0 0 var(--text)}
 .res tbody tr.near .dots+b{color:var(--text-3)}
 .vh{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 .pill.nearp{background:var(--sel);color:var(--text-2)}
@@ -1460,15 +1447,12 @@ body.col-dragging,body.col-dragging *{cursor:grabbing!important;user-select:none
    baseTfHtml); a card's own beside its name (cardTfHtml); a condition column on an intraday timeframe names it */
 #cardU .qf.qf-tf{padding:0 var(--s-3) 0 var(--s-5);cursor:pointer;flex-direction:row;align-items:center;gap:var(--s-3);display:inline-flex;height:var(--h-md)}
 #cardU .qf.qf-tf select{height:100%;border:0;background:transparent;font:inherit;font-size:12.5px;font-weight:var(--fw-semibold);color:var(--text);padding:0 2px;outline:none;cursor:pointer}
-#cardU .qf.qf-tf:focus-within{outline:1.5px solid var(--focus-ring);outline-offset:1px}
 /* the select is as wide as its longest option (a disabled one names the plan's cap): held to a short width so the card's
    name keeps its room; the open list shows each option in full */
 .mc .mrow .ctf{flex:none;width:auto;max-width:84px;height:22px;padding:0 2px 0 4px;font-size:var(--fs-xs);font-weight:var(--fw-semibold);text-overflow:ellipsis}
 .mc .mrow .pill.ctf-fixed{height:18px;padding:0 6px;font-size:var(--fs-2xs)}
 .res th .tfh{display:inline-block;margin-left:4px;padding:0 4px;border-radius:var(--r-sm);background:var(--sel);font-size:var(--fs-2xs);font-weight:var(--fw-semibold);color:var(--text-2);vertical-align:1px}
 /* Stock vs IHSG hover: the two line colours */
-.perf-tip i.pt-s{background:var(--navy)}
-.perf-tip i.pt-i{background:var(--text-3)}
 /* extra columns: a cell still loading shows the shared ring without its label; a failed one its mark */
 .res td.xcol .ml-loading{justify-content:center}
 .res td.xcol.muted{color:var(--text-3)}
@@ -1660,7 +1644,6 @@ span.qpl>.lab{align-self:start;padding-top:2px}
 /* the search box: a hairline, a soft lift on hover, a deeper one while typing */
 .qwin-t .searchbox{border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface);box-shadow:none;transition:box-shadow .15s}
 .qwin-t .searchbox:hover{box-shadow:0 2px 10px rgba(0,0,0,.08)}
-.qwin-t .searchbox:focus-within{border-color:var(--border);box-shadow:0 6px 20px rgba(0,0,0,.14)}
 /* the group list: the chosen line marked by a bar on its left and a grey fill; section titles; its border moves */
 .qwin-b{grid-template-columns:var(--qnav,210px) 6px minmax(0,1fr)}
 .qwin-g.qrail{border-right:0}
@@ -1692,8 +1675,7 @@ span.qpl>.lab{align-self:start;padding-top:2px}
 .qpop-rz.rz-c{right:0;bottom:0;width:14px;height:14px;cursor:nwse-resize;background:linear-gradient(135deg,transparent 55%,var(--text-3) 55% 62%,transparent 62% 72%,var(--text-3) 72% 79%,transparent 79%)}
 /* the Terminal's selected state (its Settings dialog, EXEC-RP-LOOK-2 B): a field being used has no border line, a soft
    shadow ("Jangan lupa selected state juga harus disamakan dengan yang di terminal") */
-.qwin .inp:focus,.qwin .sel:focus,.qwin .qpop .inp:focus,.qwin .qpop .sel:focus{border-color:transparent;box-shadow:var(--sel-shadow);outline:none}
-.qwin .qpop .msel:focus-within{border-radius:var(--r-md);box-shadow:var(--sel-shadow)}
+.qwin .qpop .msel:focus-within{border-radius:var(--r-md)}
 @media (max-width:1100px){.qwin-b{grid-template-columns:var(--qnav,176px) 6px minmax(0,1fr)}.qwin-g .qri{padding:6px 8px}}
 @media (max-width:760px){
   .qwin-b{grid-template-columns:1fr}
@@ -1829,9 +1811,14 @@ span.qpl>.lab{align-self:start;padding-top:2px}
 
 /* ---------- VISUAL-STATES (the user 2026-11-26: "Acuan selected state untuk tweak customize indicator adalah seperti
    terminal"; the proposal https://claude.ai/artifact/8LnVv9y5zc9ZG99xgFRCUx; "Ok, apply it") ---------- */
-/* A4: a field or select being filled takes the Terminal's selected state, as the Add a condition window already did: no
-   border line, the soft shadow (a plain text input keeps its grey line: its box is often the search field around it) */
-.inp:focus,.sel:focus,.title-in:focus,select:focus,textarea:focus,input[type=number]:focus{border-color:transparent;box-shadow:var(--sel-shadow)}
+/* A4 and EXEC-UI-CONSISTENCY S (the user 2026-12-12: "jangan ada kotak hitam di dalam search bar yang mana itu bisa di type
+   pakai keyboard"; design system rule 8): every field, select and search box being used, by a mouse, a finger or the
+   keyboard, has no border line and takes the soft shadow (the canonical tokens; no outline, no ring, no dark or blue line).
+   A search box's own input draws nothing: the box around it shows the focus. This is the page's only focus rule for them;
+   :not(#_) lifts it over every older state rule of a field (a changed parameter's grey line, an invalid field's red one). */
+:is(.inp,.sel,.title-in,select,textarea,input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=button],[type=submit],[type=reset],[type=image],[type=hidden])):focus:not(#_),
+:is(.searchbox,.gsearch,#cardU .qf.qf-tf,.qwin .qpop .msel):focus-within:not(#_){border-color:var(--focus-border,transparent);box-shadow:var(--focus-shadow,var(--shadow));outline:none}
+:is(.searchbox,.gsearch,#cardU .qf.qf-tf,.qwin .qpop .msel) :is(input,select):focus{border-color:transparent;box-shadow:none;outline:none}
 /* B2: an added row as the Backtest's: the row 13 % green (18 % under the pointer), its name in the text colour, Added a
    filled green button; under the pointer it still turns into the red Remove (.qrow.isadd:hover .qact.on) */
 .qwin .qrow.isadd{background:color-mix(in srgb,var(--green) 13%,var(--surface))}
@@ -1865,3 +1852,31 @@ span.qpl>.lab{align-self:start;padding-top:2px}
    sits 6 px right of the Rows-per-page select, so its area reaches 6 px to that side (41 × 44 px). The preset segments
    keep the area their own scroller leaves them (the track's inner 30 px): a larger area would need a larger track */
 @media (pointer:coarse){.tbl-foot .acts>label+.iconbtn{--hit-l:6px}.tbl-foot .acts>label+.iconbtn::after{left:-6px}}
+
+/* ---------- EXEC-UI-CONSISTENCY (the user 2026-12-12): decisions 5 and 10 on the Screener's own charts ----------
+   The canonical chart read-out card (.claude/skills/edge-design-system/assets/edge-canonical.css .ctip, as it is: this page
+   loads its own copy of spec v1 and not the canonical layer), one row per series. */
+.ctip{position:absolute;z-index:5;pointer-events:none;min-width:150px;padding:var(--s-3) var(--s-5);background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r-md);box-shadow:var(--shadow-lg);font-size:var(--fs-12);line-height:1.5;white-space:nowrap}
+.ctip[hidden]{display:none}
+.ctip .d{display:block;color:var(--text-3);font-size:var(--fs-xs);margin-bottom:2px}
+.ctip .r{display:flex;align-items:center;gap:var(--s-3)}
+.ctip .r i{width:8px;height:8px;border-radius:2px;flex:none}
+.ctip .r span{flex:1;color:var(--text-2)}
+.ctip .r b{font-weight:var(--fw-medium);margin-left:var(--s-6)}
+/* "Stock vs IHSG" (layout/perf.ts): the legend above the chart (shared/legend.css), the C1 crosshair (two dashed 1 px
+   lines) and the values as 16 px dark chips on the right (% change) and bottom (date) axes */
+.perf-lg{margin:0}
+#dLegend{margin:0 0 4px}
+#dLegend .xlg{margin:0}
+.perf-lg .xlg-i b{font-weight:var(--fw-semibold)}
+.perf-lg .xlg-i.off b{color:inherit}
+.perf-ch{display:grid}
+.perf-x,.perf-y{position:absolute;pointer-events:none;border:0 dashed var(--text-3)}
+.perf-x{top:0;height:120px;width:0;border-left-width:1px}
+.perf-y{left:0;height:0;border-top-width:1px}
+.perf-x[hidden],.perf-y[hidden],.pchip[hidden]{display:none}
+.pchip{position:absolute;z-index:3;height:16px;line-height:16px;padding:0 4px;border-radius:3px;background:var(--text);color:var(--surface);
+  font-size:10.5px;font-weight:var(--fw-medium);white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums}
+.pchip-y{right:0;transform:translateY(-50%)}
+.pchip-x{top:0}

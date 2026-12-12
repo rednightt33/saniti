@@ -5,6 +5,8 @@
    shorter than its window gives no figure, never a zero (D-20); a missing input gives null, never a made-up number. */
 import type { NonReg, NRRow, Num, Series, Stock } from './types.ts';
 import { fin } from './fmt.ts';
+import type { SortKey } from '../../shared/table-sort.ts';
+export type { SortKey };
 
 /** the last index of `dates` (ascending) at or before `d`, or −1 */
 export function endIdx(dates: string[], d: string): number {
@@ -215,8 +217,10 @@ export function ownAvgRatio(perSession: number[], E: number, n: number, first: n
 }
 
 /* ---------------- tables ---------------- */
-export interface SortKey { k: string; dir: 1 | -1 }
-/** multi-column sort (up to three keys): numbers and text, nulls last whatever the direction */
+/* The header sort is EDGE's one rule (shared/table-sort.ts, UI_TABLES_LAYOUT.md T9; EXEC-UI-CONSISTENCY decision 1A):
+   table.ts takes its click rule, its mark and its note from there. The page keeps only the row order of its own rows,
+   which read their figures through a getter and keep a row without a figure last whatever the direction. */
+/** rows in the order of the keys (up to three): numbers and text, nulls last whatever the direction */
 export function multiSort<T>(rows: T[], keys: SortKey[], get: (r: T, k: string) => number | string | null | undefined): T[] {
   if (!keys.length) return rows;
   return rows.slice().sort((a, b) => {
@@ -228,14 +232,6 @@ export function multiSort<T>(rows: T[], keys: SortKey[], get: (r: T, k: string) 
     }
     return 0;
   });
-}
-/** a header click: first click descending for numbers (ascending for text), again reverses, a third time removes; at
-    most three keys (the prototype's LB-I56) */
-export function sortClick(keys: SortKey[], k: string, text: boolean): SortKey[] {
-  const i = keys.findIndex(x => x.k === k), first: 1 | -1 = text ? 1 : -1;
-  if (i < 0) return [...keys, { k, dir: first }].slice(-3);
-  if (keys[i].dir === first) return keys.map((x, j) => (j === i ? { k, dir: (-first) as 1 | -1 } : x));
-  return keys.filter((_, j) => j !== i);
 }
 /** the search of a table: ticker or name contains the query (case-insensitive) */
 export const matches = (q: string, ...texts: (string | null | undefined)[]) => !q || texts.some(t => (t ?? '').toUpperCase().includes(q.trim().toUpperCase()));

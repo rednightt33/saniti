@@ -6,7 +6,7 @@
 import type { CatalogPreset, Definition, SavedView, ScreenItemDefinition } from './core/contract.ts';
 import { esc, nf, timeText } from './format.ts';
 import { IC, ico } from './icons.ts';
-import { activeCards, canonical, cardOfField, ctx, definitionOf, presetOf, S, savedOf, stateOfDefinition, ui } from './state.ts';
+import { activeCards, canonical, cardOfField, ctx, definitionOf, presetOf, S, savedOf, sortOfWire, stateOfDefinition, ui } from './state.ts';
 import { confirmDialog, dialog, closeDialog, newItemId, toast } from './dialogs.ts';
 import { ApiFailure } from './api/types.ts';
 import { spin } from '../../terminal/src/ui/spin.ts';
@@ -148,7 +148,7 @@ export function loadDefinition(def: Definition, name: string, source: typeof S.s
   const st = stateOfDefinition(def);
   S.universe = st.universe; S.cards = st.cards; S.logic = st.logic; S.atLeast = st.atLeast; S.timeframe = st.timeframe;
   S.name = name; S.source = source; S.dirty = false; S.sel.clear(); S.open.clear(); S.errors = {};
-  S.sort = view?.sort ? { key:view.sort.key as typeof S.sort.key, dir:view.sort.dir } : { key:'match', dir:'desc' };
+  S.sort = sortOfWire(view);
   S.nearMiss = !!view?.show_near; S.page = 1;
   ctx.repick = repick && S.preview ? canonical(definitionOf()) : null;
   ui.refresh('all');
@@ -171,7 +171,7 @@ export function onPresetClick(b: HTMLElement): boolean {
     if (srcKey() === d.open) {
       // clicking the active preset again clears its conditions and keeps the universe (the prototype)
       S.cards = []; S.logic = 'all'; S.atLeast = 2; S.name = 'Untitled screen'; S.source = null; S.dirty = false; S.sel.clear(); S.open.clear(); S.errors = {};
-      S.sort = { key:'match', dir:'desc' }; ui.refresh('all'); toast('Preset cleared'); return true;
+      S.sort = []; ui.refresh('all'); toast('Preset cleared'); return true;
     }
     openSource(d.open); return true;
   }

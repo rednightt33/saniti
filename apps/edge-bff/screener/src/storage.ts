@@ -40,7 +40,7 @@ export function followTheme(onChange: () => void) {
 /** The page's conveniences (scr.*). */
 export const KEYS = { panel:'scr.panel', last:'scr.last', boot:'scr.boot' } as const;
 export interface PanelPrefs { preview?: boolean; bOpen?: boolean; perPage?: number; pvView?: 'chart' | 'perf'; perf?: '1M' | '3M' | '6M' | '1Y' }
-export interface LastScreen { name: string; definition: Definition; item_id?: string; preset?: string; sort?: { key: string; dir: 'asc' | 'desc' }; near?: boolean }
+export interface LastScreen { name: string; definition: Definition; item_id?: string; preset?: string; sort?: { key: string; dir: 'asc' | 'desc' }; sorts?: { key: string; dir: 'asc' | 'desc' }[]; near?: boolean }
 export const panelPrefs = (): PanelPrefs => store.get<PanelPrefs>(KEYS.panel, {});
 export const savePanel = (p: PanelPrefs) => store.set(KEYS.panel, { ...panelPrefs(), ...p });
 export const lastScreen = (): LastScreen | null => {

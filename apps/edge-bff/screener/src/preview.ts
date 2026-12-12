@@ -6,10 +6,12 @@
    the last 130 sessions, one line per overlay output (dashed for band lines), arrowUp markers per event bar in the
    condition's colour. While a ticker loads the chart is emptied and shows the shared ring (EXEC-BACKTEST-SPIN), never
    the previous ticker's candles. */
-import { CandlestickSeries, ColorType, createChart, createSeriesMarkers, LineSeries, type IChartApi, type SeriesMarker, type Time } from 'lightweight-charts';
+import { CandlestickSeries, ColorType, createChart, createSeriesMarkers, LineSeries, type IChartApi, type ISeriesApi, type ISeriesMarkersPluginApi, type SeriesMarker, type Time } from 'lightweight-charts';
+import { legendHtml, wireLegend } from '../../shared/legend.ts';
 import type { PerfPeriod, PreviewResponse } from './core/contract.ts';
 import { PERF_PERIODS } from './core/contract.ts';
-import { esc, fmtValue, nf, sectorTag, sgn, timeText, tone } from './format.ts';
+import { esc, fmtValue, pts, sectorTag, timeText } from './format.ts';
+import { cls, int, pct, price } from '../../shared/fmt.ts';
 import { headLogo, logo } from './logos.ts';   // the issuer logo of the head and the lookup (the user 2026-12-06)
 import { IC, ico } from './icons.ts';
 import { activeCards, ctx, definitionOf, entryOf, evalDate, presetOf, S, savedOf, ui } from './state.ts';
@@ -41,7 +43,17 @@ let chart: IChartApi | null = null;
     chart each time, which made a full draw cross 50 ms (S4 D2, ERRORS M364), and it also lost what was typed in the
     ticker lookup. */
 let drawn: { html: string; theme: string; a: PreviewResponse | null } | null = null;
-function dropChart() { if (chart) { chart.remove(); chart = null } drawn = null }
+function dropChart() { if (chart) { chart.remove(); chart = null } drawn = null; lines.clear(); marks = []; markApi = null }
+/* EXEC-UI-CONSISTENCY decision 10: the chart's legend sits above it; a click on a condition hides or shows its overlay lines
+   and its arrows (only the chart changes, shared/legend.ts); the choice is kept while the page is open */
+const pvHidden = new Set<string>();
+const lines = new Map<string, ISeriesApi<'Line'>[]>();
+let marks: { id: string; m: SeriesMarker<Time> }[] = [], markApi: ISeriesMarkersPluginApi<Time> | null = null;
+function legendToggle(id: string, on: boolean) {
+  if (on) pvHidden.delete(id); else pvHidden.add(id);
+  lines.get(id)?.forEach(l => l.applyOptions({ visible:on }));
+  markApi?.setMarkers(marks.filter(x => !pvHidden.has(x.id)).map(x => x.m));
+}
 
 /** the preview of the picked ticker: its answer, or the error of its last ask; ticker and definition it answers */
 const PV: { ticker: string | null; key: string; answer: PreviewResponse | null; error: string | null; ctl: AbortController | null; timer: ReturnType<typeof setTimeout> | undefined } =
@@ -105,7 +117,7 @@ export function togglePreview(on: boolean) {
 export function pickStock(tk: string) {
   S.pick = tk; S.dtab = 'stock';
   if (!S.preview) { S.preview = true; savePanel({ preview:true }); ui.renderResults() }
-  document.querySelectorAll<HTMLElement>('#resPane tr[data-tk]').forEach(tr => tr.classList.toggle('picked', tr.dataset.tk === tk));
+  document.querySelectorAll<HTMLElement>('#resPane tr[data-tk]').forEach(tr => { const on = tr.dataset.tk === tk; tr.classList.toggle('on', on); tr.setAttribute('aria-selected', String(on)) });
   // a pick empties the lookup and closes its suggestions itself: the redraw below is skipped when the stock is already
   // shown (the `drawn` memo), so emptying it as a side effect of the redraw left the typed text there (ERRORS M374)
   const q = document.getElementById('pvq') as HTMLInputElement | null;
@@ -129,10 +141,6 @@ export function listsLine(row: { indices?: string[]; groups?: string[] } | null 
   return `<div class="note pv-lists">${part(T.listsIndices, 'INDEX', row.indices)} · ${part(T.listsGroups, 'KONGLO', row.groups)}</div>`;
 }
 const pvSeg = () => `<span class="seg sm pvseg" role="tablist" aria-label="Panel view"><button class="${S.pvView !== 'perf' ? 'on' : ''}" data-pvv="chart" role="tab" aria-selected="${S.pvView !== 'perf'}" tabindex="${S.pvView !== 'perf' ? 0 : -1}">${ico(IC.chart, 's')}Chart</button><button class="${S.pvView === 'perf' ? 'on' : ''}" data-pvv="perf" role="tab" aria-selected="${S.pvView === 'perf'}" tabindex="${S.pvView === 'perf' ? 0 : -1}">${ico(IC.trend, 's')}Stock vs IHSG</button></span>`;
-const plines = (series: { v: number[]; color: string; dash?: string; wd?: number }[], { w = 292, h = 120 } = {}) => {
-  const v = series.flatMap(s => s.v), lo = Math.min(...v), hi = Math.max(...v), sp = (hi - lo) || 1;
-  return `<svg viewBox="0 0 ${w} ${h}" width="100%" preserveAspectRatio="none" style="height:${h}px;display:block" aria-hidden="true">${series.map(s => `<path d="${s.v.map((x, i) => (i ? 'L' : 'M') + (i / (s.v.length - 1) * w).toFixed(1) + ' ' + (h - 3 - (x - lo) / sp * (h - 6)).toFixed(1)).join('')}" fill="none" stroke="${s.color}" stroke-width="${s.wd || 1.6}" ${s.dash ? `stroke-dasharray="${s.dash}"` : ''} vector-effect="non-scaling-stroke"/>`).join('')}</svg>`;
-};
 /** "Stock vs IHSG" (P14 a: the relabelled performance view): both rebased to 100 over the catalog's session counts
     (P23 a: 21/63/126/252); the totals are the worker's (perf), the lines the answer's closes */
 function perfCard(tk: string, a: PreviewResponse): string {
@@ -148,12 +156,14 @@ function perfCard(tk: string, a: PreviewResponse): string {
     const sa: number[] = [], sb: number[] = [];
     for (let i = 0; i <= n; i++) { const x = c[from + i], y = b[from + i]; sa.push(x == null ? sa[sa.length - 1] ?? 100 : x / c[from]! * 100); sb.push(y == null ? sb[sb.length - 1] ?? 100 : y / b[from]! * 100) }
     // EXEC-SCREENER-V21: the same two lines with axes (% change, months) and a hover crosshair (layout/perf.ts)
-    lines = perfPlot(plines([{ v:sb, color:'#a1a1a1', dash:'3 3', wd:1.2 }, { v:sa, color:line, wd:1.8 }]), sa, sb, a.bars.d.slice(from, from + n + 1), tk, c.slice(from, from + n + 1), b.slice(from, from + n + 1));
+    lines = perfPlot([{ key:'stock', label:tk, color:line, wd:1.8, v:sa, close:c.slice(from, from + n + 1), fmt:'price', total:ra },
+      { key:'ihsg', label:'IHSG', color:'#a1a1a1', dash:'3 3', wd:1.2, v:sb, close:b.slice(from, from + n + 1), fmt:'index', total:rb }], a.bars.d.slice(from, from + n + 1));
   } else lines = `<p class="note">Not enough history for ${per} (${n} sessions).</p>`;
+  // no lines drawn: the worker's totals in one line (the chart's legend carries them when it is drawn)
+  if (!lines.includes('pplot')) lines += `<div class="legend2"><span><i style="background:${line}"></i>${esc(tk)} <b class="${cls(ra)}">${pct(ra, 1)}</b></span><span><i style="background:#a1a1a1"></i>IHSG <b class="${cls(rb)}">${pct(rb, 1)}</b></span></div>`;
   const diff = ra != null && rb != null ? ra - rb : null;
   return `<div class="pcard"><div class="pcard-h"><strong>${esc(tk)} vs IHSG</strong>${seg}</div>${lines}
-    <div class="legend2"><span><i style="background:${line}"></i>${esc(tk)} <b class="${tone(ra)}">${sgn(ra, 1)}</b></span><span><i style="background:#a1a1a1"></i>IHSG <b class="${tone(rb)}">${sgn(rb, 1)}</b></span></div>
-    <div class="note">${diff == null ? 'No comparison for this period.' : `${diff >= 0 ? 'Outperformed' : 'Underperformed'} IHSG by <b class="${tone(diff)}">${sgn(diff, 1, ' pts')}</b> over ${per} (${n} of the stock's sessions to ${esc(a.bars.d[N - 1] || a.data.evaluation_date)}). Not a screen backtest: the stock is chosen by today's screen.`}</div></div>`;
+    <div class="note">${diff == null ? 'No comparison for this period.' : `${diff >= 0 ? 'Outperformed' : 'Underperformed'} IHSG by <b class="${cls(diff)}">${pts(diff)}</b> over ${per} (${n} of the stock's sessions to ${esc(a.bars.d[N - 1] || a.data.evaluation_date)}). Not a screen backtest: the stock is chosen by today's screen.`}</div></div>`;
 }
 const closeBtn = (label = 'Close preview') => `<button class="iconbtn sm" data-pv="close" title="${label}" aria-label="${label}">${ico(IC.x, 's')}</button>`;
 const lookup = () => `<label class="searchbox pvlook">${ico(IC.search, 's')}<input id="pvq" placeholder="Look up a ticker" aria-label="Look up a ticker" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="pvsug"></label><div class="suggest" id="pvsug" role="listbox" hidden></div>`;
@@ -201,8 +211,8 @@ export function renderDetails() {
   const facts = fundamentals.length ? `<div class="sec-title">Fundamentals</div><div class="facts">${fundamentals.map(f => `<div title="${esc(T.noFundamentalValue)}"><span>${esc(ctx.byKey.get(f.id)?.label || f.id)}</span><b>—</b></div>`).join('')}</div>` : '';
   const view = S.pvView === 'perf'
     ? (a ? perfCard(tk, a) : `<div class="pcard">${PV.error ? `<p class="note down" role="alert">${esc(PV.error)} ${pvRetry}</p>` : spin(`Loading ${esc(tk)}`)}</div>`)
-    : `<div><div id="dChart" style="position:relative">${a ? '' : PV.error ? `<div class="pv-err note down" role="alert">${esc(PV.error)} ${pvRetry}</div>` : `<span class="ml-boot">${spin(`Loading ${esc(tk)}`)}</span>`}</div><div class="legend" id="dLegend">${a ? legend(a) : ''}</div></div>`;
-  const html = head + `<div class="pquote"><strong>${nf(last)}</strong><span class="${tone(d1)}" style="font-weight:600">${d1 == null ? '' : sgn(d1) + ' ' + dayWord(lastBar, evalDate())}</span>${status}</div>
+    : `<div><div class="legend" id="dLegend">${a ? legend(a) : ''}</div><div id="dChart" style="position:relative">${a ? '' : PV.error ? `<div class="pv-err note down" role="alert">${esc(PV.error)} ${pvRetry}</div>` : `<span class="ml-boot">${spin(`Loading ${esc(tk)}`)}</span>`}</div></div>`;
+  const html = head + `<div class="pquote"><strong>${price(last)}</strong><span class="${cls(d1)}" style="font-weight:600">${d1 == null ? '' : pct(d1) + ' ' + dayWord(lastBar, evalDate())}</span>${status}</div>
     <div class="note" style="margin-top:-6px">${esc(industry || 'Unclassified')} · <span title="${esc(T.noBoard)}">board: no data</span>${ctx.catalog?.stock_lists?.availability === 'AVAILABLE' ? '' : ` · <span title="${esc(ctx.catalog?.stock_lists?.reason || T.noIndex)}">indexes: no data</span>`}</div>${listsLine(urow)}
     ${rmk}${pvSeg()}${view}${why}${facts}`;
   const theme = document.documentElement.dataset.theme || '';
@@ -216,8 +226,10 @@ export function renderDetails() {
   layoutHooks.afterDetails();
 }
 const legend = (a: PreviewResponse) => {
-  const A = screenedCards(), withEv = A.filter(c => a.markers.some(m => m.condition_id === c.id && m.bars.length));
-  return withEv.map(c => `<span><i style="background:${colorOf(c)}"></i>${esc(shortName(entryOf(c), c))}</span>`).join('') || `<span class="muted">Arrows mark event conditions (crosses, breakouts, divergences) over ${esc(chartSpan(a))}.</span>`;
+  const A = screenedCards(), over = new Set(candleOverlays(a.overlays).map(o => o.condition_id));
+  const drawnBy = A.filter(c => over.has(c.id) || a.markers.some(m => m.condition_id === c.id && m.bars.length));
+  return drawnBy.length ? legendHtml(drawnBy.map(c => ({ key:c.id, label:shortName(entryOf(c), c), color:colorOf(c), on:!pvHidden.has(c.id) })), 'Conditions on the chart')
+    : `<span class="muted">Arrows mark event conditions (crosses, breakouts, divergences) over ${esc(chartSpan(a))}.</span>`;
 };
 /** What the chart's window covers, said from what it draws (ERRORS M632): the last CHART_BARS daily bars are about
     6 months; an intraday preview's are bars of its timeframe (130 1h bars are about a month, 130 5m bars two days). */
@@ -247,16 +259,20 @@ function drawChart(a: PreviewResponse) {
   for (const ov of candleOverlays(a.overlays)) {
     const c = A.find(x => x.id === ov.condition_id); if (!c) continue;
     const j = seen.get(c.id) ?? 0; seen.set(c.id, j + 1);
-    const s = chart.addSeries(LineSeries, { color:colorOf(c), lineWidth:1, lineStyle:j ? 2 : 0, priceLineVisible:false, lastValueVisible:false, crosshairMarkerVisible:false });
+    const s = chart.addSeries(LineSeries, { color:colorOf(c), lineWidth:1, lineStyle:j ? 2 : 0, priceLineVisible:false, lastValueVisible:false, crosshairMarkerVisible:false, visible:!pvHidden.has(c.id) });
+    lines.set(c.id, [...(lines.get(c.id) || []), s]);
     s.setData(days.map((d, k) => { const v = ov.values[from + k], time = chartTime(d) as Time; return v != null && Number.isFinite(v) ? { time, value:v } : { time } }));
   }
   const first = days[0] || '', mk: SeriesMarker<Time>[] = [];
+  marks = [];
   for (const m of a.markers) {
     const c = A.find(x => x.id === m.condition_id); if (!c) continue;
-    for (const b of m.bars) if (b.date >= first) mk.push({ time:chartTime(b.date) as Time, position:'belowBar', color:colorOf(c), shape:'arrowUp', size:.8 });
+    for (const b of m.bars) if (b.date >= first) marks.push({ id:c.id, m:{ time:chartTime(b.date) as Time, position:'belowBar', color:colorOf(c), shape:'arrowUp', size:.8 } });
   }
-  mk.sort((x, y) => chartTimeOrder(x.time as string | number, y.time as string | number));
-  createSeriesMarkers(cs, mk);
+  marks.sort((x, y) => chartTimeOrder(x.m.time as string | number, y.m.time as string | number));
+  mk.push(...marks.map(x => x.m));
+  markApi = createSeriesMarkers(cs, marks.filter(x => !pvHidden.has(x.id)).map(x => x.m));
+  const lg = document.getElementById('dLegend'); if (lg) wireLegend(lg, legendToggle);
   chart.timeScale().fitContent();
   el.setAttribute('role', 'img');
   // EXEC-MULTI-TIMEFRAME F4: an intraday preview (a.timeframe, the screen's base) names its bars
@@ -279,7 +295,7 @@ function renderMethod(): string {
   const bandar = `<div class="sec"><h6>Bandar thresholds</h6><p class="note" style="margin:0">${esc(T.bandarOwn)}</p></div>`;
   return `${ctxBox}${bandar}
     <div class="sec"><h6>How conditions work</h6><p class="note" style="margin:0">${esc(methodText(d?.evaluation_date || '—'))}</p></div>
-    <div class="sec"><h6>Data</h6><div class="facts"><div><span>Evaluation date</span><b>${esc(d?.evaluation_date || '—')}</b></div><div><span>Prices through</span><b>${esc(d?.price_through || '—')}</b></div><div><span>Broker data through</span><b>${esc(brokerDataText(d))}</b></div><div><span>Published</span><b>${esc(timeText(d?.published_at))}</b></div><div><span>Listings</span><b>${nf(ctx.universe?.rows.length)}</b></div></div>${refresh ? `<p class="note">${esc(refresh)}</p>` : ''}
+    <div class="sec"><h6>Data</h6><div class="facts"><div><span>Evaluation date</span><b>${esc(d?.evaluation_date || '—')}</b></div><div><span>Prices through</span><b>${esc(d?.price_through || '—')}</b></div><div><span>Broker data through</span><b>${esc(brokerDataText(d))}</b></div><div><span>Published</span><b>${esc(timeText(d?.published_at))}</b></div><div><span>Listings</span><b>${int(ctx.universe?.rows.length)}</b></div></div>${refresh ? `<p class="note">${esc(refresh)}</p>` : ''}
       <p class="note" style="margin:0">Fundamentals, market cap, index membership, listing board and special notation have no data yet; they are shown disabled with their reason.</p></div>
     ${limits ? `<div class="sec"><h6>Limits</h6>${limits}</div>` : ''}
     <div class="sec"><h6>Preset sources</h6>${[['Stockbit & Ajaib screeners', 'Bandarmology, valuation and technical categories'], ['Mark Minervini', 'Trend template'], ['Joel Greenblatt', 'Magic Formula: earnings yield + return on capital'], ['Benjamin Graham', 'Defensive investor: P/E × P/B < 22.5'], ['Joseph Piotroski', 'F-score, 9 binary tests'], ['William O’Neil', 'CANSLIM (loosened for IDX)']].map(([x, y]) => `<div class="src"><b>${x}</b><small>${y}</small></div>`).join('')}</div>`;
@@ -330,7 +346,7 @@ export function bindPreview() {
       const v = !x ? '—' : x.status === 'na' ? 'n/a' : kind === 'event' ? eventText(x, screenedTf(c)) : kind === 'state' ? (x.status === 'pass' ? 'yes' : 'no') : fmtValue(x.value, formatOfOpt(e, o));
       const fd = readsFlow(c, e) && x?.eval_date ? ` (broker data of ${x.eval_date})` : '';
       return `${x?.status === 'pass' ? '✓' : x?.status === 'na' ? '–' : '✕'} ${condText(e, c, screenedTf(c))} → ${v}${fd}` });
-    const text = `${tk} ${row?.name || ''} · ${nf(last)} · evaluated ${a?.data.evaluation_date || ctx.catalog?.data.evaluation_date || ''}\n${lines.join('\n')}`;
+    const text = `${tk} ${row?.name || ''} · ${price(last)} · evaluated ${a?.data.evaluation_date || ctx.catalog?.data.evaluation_date || ''}\n${lines.join('\n')}`;
     try { await navigator.clipboard.writeText(text); toast('Summary copied') } catch { toast('Copy blocked by the browser') }
   };
   $('dTerm').onclick = () => {

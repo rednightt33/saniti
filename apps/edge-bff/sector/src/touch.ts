@@ -10,8 +10,8 @@
 import { TOUCH } from './words.ts';
 
 /** the page's own small controls (they take the class .hit on a touch screen); the shared ones are the canonical list */
-export const OWN = ['.ovx-tog', '.ovx-hm .nm[data-n]', '.rsw .nm', '.pmg .nm', '.pmg .hd', '.tk', '.sxw', '.fw-sel', '.fw-q', '.bdq',
-  '.menu-item', '#tabs [role=tab]', '#datebtn', '#termbtn', '.c1-chip', '.ihq', '.bxl', '.bms', '.dchip', '.pmbar .sw', '.clr', '.rsr', '.car', '.fwx', '.ovx-hm .hd', '.rsw .hd[data-k]'].join(',');
+export const OWN = ['.xlg-i', '.ovx-hm .nm[data-n]', '.rsw .nm', '.pmg .nm', '.pmg .hd', '.tk', '.sxw', '.fw-sel', '.fw-q', '.bdq',
+  '.menu-item', '#tabs [role=tab]', '#datebtn', '#termbtn', '.c1-chip', '.ihq', '.bms', '.dchip', '.pmbar .sw', '.clr', '.rsr', '.car', '.fwx', '.ovx-hm .hd', '.rsw .hd[data-k]'].join(',');
 const SHARED = '.seg button,.tog,.iconbtn,.btn.sm,.btn.xs,button.pill';
 /** what a finger can aim at: a control, a field, an element with a hint, a chart's box */
 const TAPS = 'button,a[href],input,select,textarea,label,[role=button],[role=tab],[role=menuitemradio],[tabindex="0"],[data-tip],[data-chart],[data-map],[data-strip]';
@@ -93,7 +93,7 @@ export function fitTouch(...parts: (HTMLElement | null)[]) {
   const areas = all<HTMLElement>(`.hit,${SHARED}`).filter(e => shown(box(e)));
   // the page's pinned bars (the tab bar) count as a target for the cards that scroll under them (not in a window, which
   // lies over the page)
-  const inWindow = roots.some(r => !!r.closest('.fw'));
+  const inWindow = roots.some(r => !!r.closest('.swin'));
   // (the tab bar measured with the header is a target for the header's buttons too: it stays over them as the page scrolls)
   const bars = inWindow ? [] : [...document.querySelectorAll(PINNED)].filter(o => !roots.some(r => o !== r && (o.contains(r) || r.contains(o))));
   const set = new Set<Element>(areas), taps = [...new Set([...all(TAPS), ...areas, ...bars])].map(e => ({ e, b: box(e) })).filter(x => shown(x.b));      // every area is a target too

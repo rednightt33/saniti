@@ -4,11 +4,12 @@
    file's (G6, G7), and their close and volume too (G8). EMA50 and EMA200 only (decision C1). */
 import * as M from '../model.ts';
 import { allStocks, customSpan, stockReturns, type Card, type Ctx, type Detail } from '../ctx.ts';
-import { $, $$, DOT, H3, SEG, esc, escPush, heat, msNote, msTh, msWire, na, onSeg, scrollCues, tipHide, tipShow } from '../ui.ts';
+import { $, $$, DOT, H3, SEG, esc, escPush, heat, sortLine, sortTh, sortWire, na, onSeg, scrollCues, tipHide, tipShow } from '../ui.ts';
 import { axHover, clampWin, dateView, dateZoom, stepDecimals, widen, winTicks, zoomSync, type AxLayer, type Chip, type DWin } from '../../../shared/chart-zoom.ts';
 import { putSvg } from '../scat.ts';
 import { customRange, periodOpts, rangeNote, SEL_SECTOR } from './ov.ts';
 import { W } from '../words.ts';
+import { legendHtml, wireLegend } from '../../../shared/legend.ts';
 
 /** the tab's selection: the market (every stock) or one sector */
 export const brSel = (c: Ctx) => (c.D.names.includes(c.S.bhS) ? c.S.bhS : c.D.market);
@@ -82,15 +83,17 @@ export const brH: Card = {
     else { v0 = Math.max(FIRST, E - D.P(S.bhP === 'C' ? '6M' : S.bhP) + 1); v1 = E }
     const now = bs[E], d5 = M.minus(now, bs[E - 5]);
     const today = M.dateIn(D.dates[E], D.ref);
-    const legend = [[SEL, 'var(--text)', W.brH.legTip(who(c, SEL), M.pct(now, 1), lab, today)], ...XS.map((x, k) => [x, BHC[k], W.brH.legTip(who(c, x), M.pct(xs[k][E], 1), lab, today)]), ['__px', '', W.brH.pxTip(D.market)]];
+    // EXEC-UI-CONSISTENCY decision 10: the shared legend above the chart; a click hides or shows a line (the chart alone drawn again)
+    const legend = legendHtml([{ key: SEL, label: SEL === D.market ? D.market : D.short(SEL), color: 'var(--text)', on: !HID.has(SEL) }, ...XS.map((x, k) => ({ key: x, label: x === D.market ? D.market : D.short(x), color: BHC[k], on: !HID.has(x) })),
+      { key: '__px', label: W.brH.price(D.market), color: 'var(--text-3)', on: !HID.has('__px'), dash: true }], W.brH.legend);
     el.innerHTML = H3(W.brH.title, W.brH.sub(SEL === D.market ? null : D.short(SEL), lab, D.market),
       `<span class="sgrp"><span class="plab">${esc(W.brH.show)}</span><button class="bms" type="button" data-show aria-haspopup="true" aria-expanded="false" aria-label="${esc(W.brH.showAria([SEL, ...XS].map(x => who(c, x))))}"><span class="bmn">${esc(who(c, SEL))}</span>${XS.length ? `<span class="bmc">+${XS.length}</span>` : ''}<svg class="ic ic-sm"><use href="#i-chev"/></svg></button></span>`
       + SEG('m', W.brH.above, [[50, 'EMA50'], [200, 'EMA200']], MS) + SEG('p', W.brH.period, periodOpts(['3M', '6M', '1Y', 'C']), presetOn()), c.win ? null : 'brH')
-      + `<div class="bhk"><b>${now == null ? '—' : Math.round(now) + '%'}</b><span>${esc(W.brH.head(lab, today))}${d5 == null ? '' : ` · <span class="${M.cls(d5, 1)}">${M.ppx(d5, 1)} pp</span> ${esc(W.brH.vs5)}`}</span><span class="bhx">${legend.map(([x, col, t]) => `<button type="button" class="bxl${x === '__px' ? ' ihp' : ''}${HID.has(x) ? ' off' : ''}" data-h="${esc(x)}" aria-pressed="${!HID.has(x)}" title="${esc(W.brH.hideTip(t, HID.has(x)))}"><i${col ? ` style="background:${col}"` : ''}></i>${esc(x === '__px' ? W.brH.price(D.market) : x === D.market ? D.market : D.short(x))}</button>`).join('')}</span></div>`
+      + `<div class="bhk"><b>${now == null ? '—' : Math.round(now) + '%'}</b><span>${esc(W.brH.head(lab, today))}${d5 == null ? '' : ` · <span class="${M.cls(d5, 1)}">${M.ppx(d5, 1)} pp</span> ${esc(W.brH.vs5)}`}</span></div><div class="bhl">${legend}</div>`
       + `<div class="bhc bz" data-chart tabindex="0" aria-label="${esc(W.brH.aria(lab))}"></div>`
       + `<div class="lgd"><span>${esc(W.brH.foot(hi, lo, c.example))}</span>${S.bhV ? '' : rangeNote(cs?.note ?? null)}<span class="sp"></span><span data-range>${esc(`${M.rangeLabel(D.dates[v0], D.dates[v1], D.ref)}${DOT}${W.sessions(v1 - v0 + 1)}`)}</span></div>`;
     function presetOn() { if (S.bhV) return ''; if (S.bhP === 'C') return custom ? 'C' : '6M'; return S.bhP }
-    $$('.bhx .bxl', el).forEach(b => (b.onclick = () => { const h = b.dataset.h as string, s = new Set(HID); s.has(h) ? s.delete(h) : s.add(h); S.bhHid = [...s]; c.redraw() }));
+    wireLegend($('.bhl', el), (h, on) => { if (on) HID.delete(h); else HID.add(h); S.bhHid = [...HID]; draw(); if (lastP) hover(...lastP); c.save?.() });
     onSeg(el, 'm', v => { S.bhM = +v as 50 | 200; S.bdS = []; c.redraw() });
     onSeg(el, 'p', (v, btn) => { if (v === 'C') { customRange(c, btn, S.bhR, r => { S.bhP = 'C'; S.bhR = r; S.bhV = null }, { min: MIN, level: true, first: FIRST }); return } S.bhP = v; S.bhV = null; c.redraw() });
     // Show: one list of the lines on the chart (at most 5); the main line (ink) is the tab's selection
@@ -151,7 +154,7 @@ export const brH: Card = {
       const cid = `bh${Math.random().toString(36).slice(2, 8)}`;
       let o = `<defs><clipPath id="${cid}"><rect x="${L}" y="${T}" width="${R - L}" height="${B - T}"/></clipPath></defs><g clip-path="url(#${cid})"><rect x="${L}" y="${Y(100)}" width="${R - L}" height="${Y(hi) - Y(100)}" fill="color-mix(in srgb,var(--up) 7%,transparent)"/><rect x="${L}" y="${Y(lo)}" width="${R - L}" height="${Y(0) - Y(lo)}" fill="color-mix(in srgb,var(--down) 7%,transparent)"/></g>`
         + yt.out.filter(y => y >= z.y0 - 1e-9 && y <= z.y1 + 1e-9).map(y => `<line x1="${L}" x2="${R}" y1="${Y(y)}" y2="${Y(y)}" stroke="${Math.abs(y - 50) < 1e-9 ? 'var(--chart-base)' : 'var(--chart-grid)'}"/><text class="ax" data-ax="yl" x="${L - 6}" y="${Y(y) + 3.5}" text-anchor="end">${y.toFixed(ydp)}%</text>`).join('')
-        + (Number.isFinite(plo) ? rt.out.map(t => `<text class="ax" data-ax="yr" x="${R + 6}" y="${YP(t) + 3.5}">${t.toLocaleString('en-US', { maximumFractionDigits: rFull ? 0 : stepDecimals(rt.st) })}</text>`).join('') : '') + `<line x1="${R}" x2="${R}" y1="${T}" y2="${B}" stroke="var(--border)"/>`
+        + (Number.isFinite(plo) ? rt.out.map(t => `<text class="ax" data-ax="yr" x="${R + 6}" y="${YP(t) + 3.5}">${M.num(t, rFull ? 0 : stepDecimals(rt.st))}</text>`).join('') : '') + `<line x1="${R}" x2="${R}" y1="${T}" y2="${B}" stroke="var(--border)"/>`
         + `<g clip-path="url(#${cid})">` + (HID.has('__px') || !Number.isFinite(plo) ? '' : `<path d="${pth(IH, YP)}" fill="none" stroke="var(--text-3)" stroke-width="1.2" stroke-dasharray="4 3" stroke-linejoin="round"/>`);
       const mk = S.bhMk ? D.dates.indexOf(S.bhMk) : -1;
       if (mk >= z.x0 - 1e-9 && mk <= z.x1 + 1e-9 && bs[mk] != null) { const x = X(mk), y = Y(bs[mk] as number); o += `<line x1="${x}" x2="${x}" y1="4" y2="${B}" stroke="var(--text)"/><line x1="${L}" x2="${R}" y1="${y}" y2="${y}" stroke="var(--text)" stroke-dasharray="3 3"/><circle cx="${x}" cy="${y}" r="4.5" fill="var(--text)" stroke="var(--surface)" stroke-width="1.5"/><text class="ax" x="${L + 4}" y="${y - 5}" style="fill:var(--text);font-weight:700">${(bs[mk] as number).toFixed(1)}%</text>` }
@@ -183,13 +186,13 @@ export const brH: Card = {
       const i = Math.max(Math.ceil(z.x0 - 1e-9), Math.min(Math.floor(z.x1 + 1e-9), Math.round(z.x0 + ((mx - g.L) / (g.R - g.L)) * (z.x1 - z.x0))));
       const fr = (g.B - my) / (g.B - g.T), yv = z.y0 + fr * (z.y1 - z.y0), pv = (z.r0 as number) + fr * ((z.r1 as number) - (z.r0 as number));
       const chips: Chip[] = [{ ax: 'yl', x: g.L - 6, y: my + 3.5, a: 'end', t: yv.toFixed(1) + '%' }, { ax: 'x', x: mx, y: g.H - 4, a: 'middle', t: M.tagDate(D.dates[i]) }];
-      if (!HID.has('__px') && Number.isFinite(pv)) chips.push({ ax: 'yr', x: g.R + 6, y: my + 3.5, a: 'start', t: pv.toLocaleString('en-US', { maximumFractionDigits: 0 }) });
+      if (!HID.has('__px') && Number.isFinite(pv)) chips.push({ ax: 'yr', x: g.R + 6, y: my + 3.5, a: 'start', t: M.price(pv) });
       g.ax.show({ lines: [[mx, g.T, mx, g.B], [g.L, my, g.R, my]], chips });
       const vd = $('circle.hd', box);
       if (!HID.has(SEL) && bs[i] != null) { vd.setAttribute('cx', String(g.X(i))); vd.setAttribute('cy', String(g.Y(bs[i] as number))); vd.removeAttribute('display') }      // the read-out's first line
       else vd.setAttribute('display', 'none');
       const px = SEL === D.market ? IH : D.sec(SEL), chg = M.retAt(px, v0, i), s2 = (box.querySelector(':scope > svg') as SVGSVGElement).getBoundingClientRect(), ev = { clientX: s2.left + mx, clientY: s2.top + my }, gg = g;
-      tipShow(`<span class="d">${esc(M.dateLabel(D.dates[i], true, true))}</span><div class="r"><i style="background:var(--text)"></i><span>${esc(who(c, SEL))}</span><b>${M.pct(bs[i], 1).replace('+', '')}</b></div>${XS.map((x, k) => `<div class="r"><i style="background:${BHC[k]}"></i><span>${esc(who(c, x))}</span><b>${M.pct(xs[k][i], 1).replace('+', '')}</b></div>`).join('')}<div class="r"><span>${esc(SEL === D.market ? D.market : W.rsL.index(D.short(SEL)))}</span><b>${M.level(px[i])} <span class="${M.cls(chg, 1)}">${M.pct(chg, 1)}</span></b></div>${SEL !== D.market ? `<div class="r"><span>${esc(D.market)}</span><b>${M.level(IH[i])}</b></div>` : ''}<div class="r"><span class="muted">${esc(W.brH.zone(bs[i], hi, lo))}</span></div>`, ev, { left: s2.left + gg.L, top: s2.top + gg.T, right: s2.left + gg.R, bottom: s2.top + gg.B });
+      tipShow(`<span class="d">${esc(M.dateLabel(D.dates[i], true, true))}</span><div class="r"><i style="background:var(--text)"></i><span>${esc(who(c, SEL))}</span><b>${M.pct(bs[i], 1).replace('+', '')}</b></div>${XS.map((x, k) => `<div class="r"><i style="background:${BHC[k]}"></i><span>${esc(who(c, x))}</span><b>${M.pct(xs[k][i], 1).replace('+', '')}</b></div>`).join('')}<div class="r"><span>${esc(SEL === D.market ? D.market : W.rsL.index(D.short(SEL)))}</span><b>${M.num(px[i])} <span class="${M.cls(chg, 1)}">${M.pct(chg, 1)}</span></b></div>${SEL !== D.market ? `<div class="r"><span>${esc(D.market)}</span><b>${M.num(IH[i])}</b></div>` : ''}<div class="r"><span class="muted">${esc(W.brH.zone(bs[i], hi, lo))}</span></div>`, ev, { left: s2.left + gg.L, top: s2.top + gg.T, right: s2.left + gg.R, bottom: s2.top + gg.B });
     };
     // the default view is 0-100 % on the left and the prices in view on the right, exactly: an axis stretched wider is not it
     const yrFull = () => yDef();
@@ -219,9 +222,9 @@ export const brH: Card = {
     for (let i = D.E; i > Math.max(0, D.E - 60); i--) rows.push({ i, name: M.dateLabel(D.dates[i], false, true), c: px[i], r: M.retAt(px, i - 1, i), b: bs[i], db: M.minus(bs[i], bs[i - 1]), d5: M.minus(bs[i], bs[i - 5]) });
     return {
       title: W.brH.dTitle(who(c, SEL)), sub: W.brH.dSub(rows.length, MS), ctl: SEL_SECTOR(c, SEL, true), onSel: v => brSet(c, v),
-      cols: [{ k: 'i', l: W.col.date, num: true, f: (_v, r) => r.name }, { k: 'c', l: W.col.close, num: true, f: v => M.level(v) }, { k: 'r', l: '1D', num: true, tone: true, f: v => M.pct(v) },
+      cols: [{ k: 'i', l: W.col.date, num: true, f: (_v, r) => r.name }, { k: 'c', l: W.col.close, num: true, f: v => M.num(v) }, { k: 'r', l: '1D', num: true, tone: true, f: v => M.pct(v) },
              { k: 'b', l: `> EMA${MS}`, num: true, f: v => v.toFixed(1) + '%' }, { k: 'db', l: W.col.d('1D'), num: true, tone: true, f: v => M.pp(v, 1) }, { k: 'd5', l: W.col.d('5D'), num: true, tone: true, f: v => M.pp(v, 1) }],
-      rows, sort: ['i', 1], onRow: r => { S.bhMk = S.bhMk === D.dates[r.i] ? null : D.dates[r.i]; c.redraw() }, isSel: r => D.dates[r.i] === S.bhMk,
+      rows, sort: { k: 'i', dir: -1 }, onRow: r => { S.bhMk = S.bhMk === D.dates[r.i] ? null : D.dates[r.i]; c.redraw() }, isSel: r => D.dates[r.i] === S.bhMk,
       read: W.brH.read, ex: r => W.brH.ex(r.name, r.b, MS, r.d5),
     };
   },
@@ -254,32 +257,32 @@ export function breadthTable(c: Ctx) {
 export const brT: Card = {
   id: 'brT', tab: 'br', cls: 'br-t',
   render(el, c) {
-    const D = c.D, S = c.S, CNT = S.btC, E = D.E, DEF: M.Level = ['e50', 1];
+    const D = c.D, S = c.S, CNT = S.btC, E = D.E, DEF: M.SortKey = { k: 'e50', dir: -1 };
     const { COLS, rows, all, usp, wait, note: unote } = breadthTable(c), ur = wait ? { state: wait } : null, uret = !wait;
     const XS = c.win ? EXTRA.filter(x => S.btX.includes(x.k)) : [];
-    const SK = M.msKeep(S.btTS, k => ['sn', 'N', 'dl', ...COLS.map(x => x[0]), ...XS.map(x => 'x_' + x.k)].includes(k));
-    M.msSort(rows, SK, { sn: 1 }, DEF);
+    const SK = (S.btTS = M.sortKeep(S.btTS, k => ['sn', 'N', 'dl', ...COLS.map(x => x[0]), ...XS.map(x => 'x_' + x.k)].includes(k)));
+    M.sortBy(rows, SK, DEF);
     const LAB: Record<string, string> = { sn: W.col.sector, N: W.col.stocks, dl: W.brT.dl, ...Object.fromEntries(COLS.map(x => [x[0], x[1]])), ...Object.fromEntries(XS.map(x => ['x_' + x.k, W.brT.dx(x.ms, x.hz)])) };
     const NA = na(W.brT.na), hzOf: Record<string, string> = { u1: '1D', u5: '1W', u21: '1M', ...(usp ? { uC: usp.label } : {}) };
     const WAIT = !usp || uret ? '' : `<span class="na" data-tip="${esc(esc(ur?.state === 'loading' ? W.brT.upLoading : ur?.state === 'missing' ? W.brT.upMissing(usp.label) : W.brT.upFailed(usp.label)))}" role="img" aria-label="${esc(ur?.state === 'loading' ? W.brT.upLoading : W.brT.na)}">${ur?.state === 'loading' ? '…' : '—'}</span>`;
     const hc = (v: M.N, n: number, N: number, gap: boolean, of: number | null, k: string, why = '') => (k === 'uC' && WAIT ? `<td class="hc">${WAIT}</td>` : v == null ? `<td class="hc${gap ? ' gap' : ''}">${NA}</td>` : `<td class="hc${gap ? ' gap' : ''}" style="${heat(v, 50, 50, 0)}" data-tip="${esc(W.brT.cellTip(n, N, v, of, hzOf[k] ?? null, why))}">${CNT === 'cnt' ? `${n}<small>/${N}</small>` : Math.round(v) + '%'}</td>`);
     const dcell = (v: M.N, gap: boolean) => (v == null ? `<td class="hc${gap ? ' gap' : ''}">${NA}</td>` : `<td class="hc${gap ? ' gap' : ''}" style="${heat(v, 25, 0, 0)}">${M.ppx(v, 0)} pp</td>`);
     // the market row's Custom cell says why its stocks without an IDX-IC sector are not counted (they have no stock file)
-    const row = (r: any, isAll: boolean) => `<tr class="${isAll ? 'all' : ''}${isSel(c, r.nm) ? ' cur' : ''}" data-n="${esc(r.nm)}" role="button" tabindex="0"><td class="l"><b${isAll && D.other ? ` data-tip="${esc(esc(W.brT.other(D.market, D.other)))}"` : ''}>${esc(r.sn)}</b></td><td>${r.N}</td>${COLS.map(([k]) => hc(r[k], r.cnt[k], r.den[k], k === 'e50', r.of[k], k, k === 'uC' && isAll && D.other ? W.brT.otherC(D.other) : '')).join('')}${dcell(r.dl, true)}${XS.map((x, j) => dcell(r['x_' + x.k], j === 0)).join('')}</tr>`;
-    const th = (k: string, lab: string, cl = '', tip = '') => msTh(SK, k, esc(lab), cl, tip, { def: DEF, txt: k === 'sn' });
+    const row = (r: any, isAll: boolean) => `<tr class="${isAll ? 'all' : ''}${!isAll && isSel(c, r.nm) ? ' on' : ''}" data-n="${esc(r.nm)}" role="button" tabindex="0"><td class="l"><b${isAll && D.other ? ` data-tip="${esc(esc(W.brT.other(D.market, D.other)))}"` : ''}>${esc(r.sn)}</b></td><td>${r.N}</td>${COLS.map(([k]) => hc(r[k], r.cnt[k], r.den[k], k === 'e50', r.of[k], k, k === 'uC' && isAll && D.other ? W.brT.otherC(D.other) : '')).join('')}${dcell(r.dl, true)}${XS.map((x, j) => dcell(r['x_' + x.k], j === 0)).join('')}</tr>`;
+    const th = (k: string, lab: string, cl = '', tip = '') => sortTh(SK, k, esc(lab), cl, tip, { def: DEF });
     const add = c.win ? `<span class="btx"><button class="btn sm" type="button" data-add aria-haspopup="true" aria-expanded="false">${esc(W.brT.addCol(XS.length))}</button><span class="btxp pop" role="group" aria-label="${esc(W.brT.addAria)}" hidden><span class="btxh">${esc(W.brT.addHead)}</span>${([50, 200] as const).map(ms => `<span class="btxr"><b>EMA${ms}</b>${EXTRA.filter(x => x.ms === ms).map(x => `<label><input type="checkbox" value="${x.k}"${XS.includes(x) ? ' checked' : ''}${x.dup ? ` disabled title="${esc(W.brT.shown)}"` : ''}>${x.hz}</label>`).join('')}</span>`).join('')}</span></span>` : '';
     // "Up over [Custom…]" before a range; "Up over [3 Sep – 26 Nov] [×]" with one (the dates reopen the popover)
     const up = `<span class="sgrp"><span class="plab">${esc(W.brT.upOver)}</span>${usp ? `<button class="btn sm" type="button" data-ur aria-haspopup="dialog" aria-expanded="false" title="${esc(W.brT.upChange(usp.label))}">${esc(usp.label)}</button><button class="iconbtn sm" type="button" data-urx aria-label="${esc(W.brT.upRemove(usp.label))}" title="${esc(W.brT.upRemove(usp.label))}"><svg class="ic ic-sm"><use href="#i-x"/></svg></button>` : `<button class="btn sm" type="button" data-ur aria-haspopup="dialog" aria-expanded="false" title="${esc(W.brT.upPickTip)}">${esc(W.brT.upPick)}</button>`}</span>`;
     const foot = usp && !uret ? (ur?.state === 'loading' ? W.brT.upLoadingFoot(usp.label) : ur?.state === 'missing' ? W.brT.upMissing(usp.label) : W.brT.upFailed(usp.label)) : '';
     el.innerHTML = H3(W.brT.title, W.brT.sub, add + up + SEG('c', W.brT.show, [['pct', '%'], ['cnt', W.brT.count]], CNT), c.win ? null : 'brT')
       + `<div class="tbl-wrap" data-scroll="x" data-sticky="1" data-scroll-key="${COLS.length + XS.length}"><table class="tbl padat${usp ? ' w-up' : ''}"><colgroup><col class="c-nm"><col>${COLS.map(([k, l]) => (k === 'uC' ? `<col class="c-up${/'\d\d/.test(l) ? ' y' : ''}">` : k === 'e200' ? '<col class="c-e2">' : '<col>')).join('')}${'<col>'.repeat(1 + XS.length)}</colgroup><thead><tr>${th('sn', LAB.sn, 'l')}${th('N', LAB.N)}${COLS.map(([k, l]) => th(k, l, k === 'e50' ? 'gap' : '', k === 'uC' ? W.brT.upTip : W.brT.colTip(k))).join('')}${th('dl', LAB.dl, 'gap', W.brT.dlTip)}${XS.map((x, j) => th('x_' + x.k, LAB['x_' + x.k], j ? '' : 'gap', W.brT.dxTip(x.ms, x.hz))).join('')}</tr></thead><tbody>${row(all, true)}${rows.map(r => row(r, false)).join('')}</tbody></table></div>`
-      + `<div class="lgd">${msNote(SK, LAB, { sn: 1 })}<span>${esc(W.brT.foot)}</span>${foot ? `<span${ur?.state === 'loading' ? ' role="status"' : ''}>${esc(foot)}</span>` : ''}${rangeNote(unote)}<span class="sp"></span><span>${esc(M.dateIn(D.dates[E], D.ref))}</span></div>`;
+      + `<div class="lgd">${sortLine(SK, k => LAB[k] || k)}<span>${esc(W.brT.foot)}</span>${foot ? `<span${ur?.state === 'loading' ? ' role="status"' : ''}>${esc(foot)}</span>` : ''}${rangeNote(unote)}<span class="sp"></span><span>${esc(M.dateIn(D.dates[E], D.ref))}</span></div>`;
     onSeg(el, 'c', v => { S.btC = v; c.redraw() });
     ($('[data-ur]', el) as HTMLElement).onclick = e => customRange(c, e.currentTarget as HTMLElement, S.btU, r => { S.btU = r });
     const rx = $('[data-urx]', el) as HTMLElement | null;
     // the column removed: the focus goes to the "Custom…" button that took its place
-    if (rx) rx.onclick = () => { S.btU = null; S.btTS = S.btTS.filter(x => x[0] !== 'uC'); c.redraw(); ($('[data-ur]', el) as HTMLElement | null)?.focus({ preventScroll: true }) };
-    msWire(el, SK, () => c.redraw(), DEF, 'th[data-k]');
+    if (rx) rx.onclick = () => { S.btU = null; S.btTS = S.btTS.filter(x => x.k !== 'uC'); c.redraw(); ($('[data-ur]', el) as HTMLElement | null)?.focus({ preventScroll: true }) };
+    sortWire(el, SK, k => { S.btTS = k; c.redraw() }, { def: DEF, text: k => k === 'sn', sel: 'th[data-k]' });
     $$('tbody tr[data-n]', el).forEach(r => {
       const go = () => brSet(c, r.dataset.n as string);
       r.onclick = go; r.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === r) { e.preventDefault(); go() } };
@@ -305,7 +308,7 @@ export const brT: Card = {
       title: W.brT.dTitle, sub: W.brT.dSub,
       cols: [{ k: 'name', l: W.col.sector }, { k: 'a0', l: '> EMA50', num: true, f: pc }, { k: 'a5', l: W.col.d('1W'), num: true, tone: true, f: v => M.pp(v, 1) }, { k: 'a21', l: W.col.d('1M'), num: true, tone: true, f: v => M.pp(v, 1) },
              { k: 'b0', l: '> EMA200', num: true, f: pc }, { k: 'b5', l: W.col.d('1W'), num: true, tone: true, f: v => M.pp(v, 1) }, { k: 'b21', l: W.col.d('1M'), num: true, tone: true, f: v => M.pp(v, 1) }],
-      rows, sort: ['a5', 1], onRow: r => brSet(c, r.nm), isSel: r => r.nm !== D.market && r.nm === brSel(c),
+      rows, sort: { k: 'a5', dir: -1 }, onRow: r => brSet(c, r.nm), isSel: r => r.nm !== D.market && r.nm === brSel(c),
       read: W.brT.read, ex: r => W.brT.ex(r.name, r.a0, r.a5),
     };
   },
@@ -338,7 +341,7 @@ export const brA: Card = {
     return {
       title: W.brA.dTitle(who(c, SEL)), sub: W.brA.dSub(rows.filter(r => r.a === 1).length, rows.length, rows.filter(r => r.b === 1).length), ctl: SEL_SECTOR(c, SEL, true), onSel: v => brSet(c, v), search: W.search.stock,
       cols: [{ k: 'name', l: W.col.ticker, b: true, term: true }, { k: 'a', l: '> EMA50', html: 'ah' }, { k: 'b', l: '> EMA200', html: 'bh' }, { k: 'd50', l: W.col.vsEma(50), num: true, tone: true, f: v => M.pctSigned(v, 1) }, { k: 'd200', l: W.col.vsEma(200), num: true, tone: true, f: v => M.pctSigned(v, 1) }, { k: 'r1m', l: '1M', num: true, tone: true, f: v => M.pct(v) }],
-      rows, sort: ['d50', 1], read: W.brA.read, ex: r => W.brA.ex(r.name, r.d50),
+      rows, sort: { k: 'd50', dir: -1 }, read: W.brA.read, ex: r => W.brA.ex(r.name, r.d50),
     };
   },
 };
@@ -384,8 +387,8 @@ export const brN: Card = {
     return {
       title: W.brN.dTitle(who(c, SEL), HL), sub: a ? W.brN.dSub(a.u, a.f, a.d) : '', ctl: SEL_SECTOR(c, SEL, true), onSel: v => brSet(c, v), search: W.search.stock,
       note: wait || (k > 0 ? W.brN.dNote(k) : a?.series ? '' : den),
-      cols: [{ k: 'name', l: W.col.ticker, b: true, term: true }, { k: 'st', l: W.col.status, html: 'sth' }, { k: 'close', l: W.col.close, num: true, f: v => M.level(v, 0) }, { k: 'r', l: W.col.change(HL), num: true, tone: true, f: v => M.pct(v) }, { k: 'vol', l: W.col.volume, num: true, f: v => M.shares(v) }],
-      rows, sort: ['r', 1], read: W.brN.read, ex: r => W.brN.ex(r.name, M.level(r.close, 0), r.r, r.st),
+      cols: [{ k: 'name', l: W.col.ticker, b: true, term: true }, { k: 'st', l: W.col.status, html: 'sth' }, { k: 'close', l: W.col.close, num: true, f: v => M.num(v, 0) }, { k: 'r', l: W.col.change(HL), num: true, tone: true, f: v => M.pct(v) }, { k: 'vol', l: W.col.volume, num: true, f: v => M.shares(v) }],
+      rows, sort: { k: 'r', dir: -1 }, read: W.brN.read, ex: r => W.brN.ex(r.name, M.num(r.close, 0), r.r, r.st),
     };
   },
 };
@@ -395,8 +398,8 @@ const DAYS_CAP = 300;
 export const brD: Card = {
   id: 'brD', tab: 'br', cls: 'br-d',
   render(el, c) {
-    const D = c.D, S = c.S, SEL = brSel(c), MS = S.bhM, lab = `EMA${MS}`, F = S.bdF, DEF: M.Level = [MS === 200 ? 'd200' : 'd50', 1];
-    const SK = M.msKeep(S.bdS, k => ['t', 'ab', 'd50', 'd200', 'dy', 'since'].includes(k));
+    const D = c.D, S = c.S, SEL = brSel(c), MS = S.bhM, lab = `EMA${MS}`, F = S.bdF, DEF: M.SortKey = { k: MS === 200 ? 'd200' : 'd50', dir: -1 };
+    const SK = (S.bdS = M.sortKeep(S.bdS, k => ['t', 'ab', 'd50', 'd200', 'dy', 'since'].includes(k)));
     let R = rowsOf(c, SEL).map(x => {
       const ab = MS === 200 ? x.e200 : x.e50, since = MS === 200 ? x.since200 : x.since50, st = ab == null ? null : M.statusSessions(D.dates, D.E, since, MS === 200 ? x.days200 : x.days50, DAYS_CAP);
       return { ...x, ab, dy: st ? st.n : null, more: !!st?.more, since };
@@ -404,9 +407,9 @@ export const brD: Card = {
     const N = R.filter(r => r.ab != null).length, nA = R.filter(r => r.ab === 1).length, Q = c.win ? S.bdQ.trim().toUpperCase() : '';
     if (F !== 'all') R = R.filter(r => (F === 'up' ? r.ab === 1 : r.ab === 0));
     const hit = (r: typeof R[0]) => !Q || r.t.toUpperCase().includes(Q) || String(r.n || '').toUpperCase().includes(Q);
-    M.msSort(R, SK, { t: 1, since: 1 }, DEF);
+    M.sortBy(R, SK, DEF);
     const LAB = { t: W.col.ticker, ab: W.col.status, d50: 'EMA50', d200: 'EMA200', dy: W.col.days, since: W.col.since };
-    const th = (k: string, t: string, cl = '', tip = '') => msTh(SK, k, esc(t), cl, tip, { def: DEF, txt: k === 't' || k === 'since' });
+    const th = (k: string, t: string, cl = '', tip = '') => sortTh(SK, k, esc(t), cl, tip, { def: DEF });
     const dc = (v: M.N, ms: number) => `<td class="${M.cls(v, null)}">${v == null ? na(W.brD.distNa(ms)) : M.pctSigned(v, 1)}</td>`;
     const days = (v: M.N, more: boolean) => (v == null ? '—' : `${v}${more ? '+' : ''}`);
     const srch = c.win ? `<label class="bdq"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-search"/></svg><input type="search" placeholder="${esc(W.search.stock)}" aria-label="${esc(W.search.stock)}" value="${esc(S.bdQ)}"></label>` : '';
@@ -417,9 +420,9 @@ export const brD: Card = {
       + `<tr>${th('t', LAB.t, 'l')}${th('ab', LAB.ab, 'l', W.brD.statusTip(lab))}${th('d50', '50', '', W.brD.distTip(50))}${th('d200', '200', '', W.brD.distTip(200))}${th('dy', LAB.dy, '', W.brD.daysTip(lab))}${th('since', LAB.since, '', W.brD.sinceTip(lab))}</tr></thead><tbody>`
       + R.map(r => `<tr data-t="${esc(r.t)}" role="button" tabindex="0"${hit(r) ? '' : ' hidden'} data-tip="${esc(`<b>${esc(r.t)}</b> · ${esc(r.n)}<br>${esc(D.short(r.sec))}<br>${esc(W.brD.tip(r.ab, lab, days(r.dy, r.more), r.since ? M.dateLabel(r.since, false, true) : null))}<br>${esc(W.brD.dists(M.pctSigned(r.d50, 1), M.pctSigned(r.d200, 1)))}<br><span class="muted">${esc(W.term.rowTip(r.t))}</span>`)}"><td class="l"><b>${esc(r.t)}</b></td><td class="l">${r.ab == null ? na(W.brD.distNa(MS)) : `<span class="tag ${r.ab ? 'pos' : 'neg'}">${esc(r.ab ? W.above : W.below)}</span>`}</td>${dc(r.d50, 50)}${dc(r.d200, 200)}<td>${r.dy == null ? na(W.brD.distNa(MS)) : r.more ? `<span data-tip="${esc(esc(W.brD.more(r.dy)))}">${days(r.dy, true)}</span>` : days(r.dy, false)}</td><td>${r.since ? esc(M.dateIn(r.since, D.ref)) : r.ab == null ? na(W.brD.distNa(MS)) : na(W.brD.sinceNa)}</td></tr>`).join('')
       + `<tr class="bdn"${shownN ? ' hidden' : ''}><td class="l" colspan="6">${esc(R.length ? W.search.none(S.bdQ) : W.brD.empty)}</td></tr></tbody></table></div>`
-      + `<div class="lgd">${msNote(SK, LAB, { t: 1 })}<span>${esc(W.brD.foot(lab))}</span><span class="sp"></span><span data-cnt>${esc((Q ? W.search.shown(shownN, R.length) + DOT : '') + M.dateIn(D.dates[D.E], D.ref))}</span></div>`;
+      + `<div class="lgd">${sortLine(SK, k => (LAB as Record<string, string>)[k] || k)}<span>${esc(W.brD.foot(lab))}</span><span class="sp"></span><span data-cnt>${esc((Q ? W.search.shown(shownN, R.length) + DOT : '') + M.dateIn(D.dates[D.E], D.ref))}</span></div>`;
     onSeg(el, 'f', v => { S.bdF = v; c.redraw() });
-    msWire(el, SK, () => c.redraw(), DEF, 'th[data-k]');
+    sortWire(el, SK, k => { S.bdS = k; c.redraw() }, { def: DEF, text: k => k === 't' || k === 'since', sel: 'th[data-k]' });
     $$('tbody tr[data-t]', el).forEach(r => {
       r.onclick = () => c.terminal(r.dataset.t as string);
       r.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === r) { e.preventDefault(); c.terminal(r.dataset.t as string) } };

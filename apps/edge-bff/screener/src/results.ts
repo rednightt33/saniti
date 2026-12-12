@@ -7,9 +7,11 @@
    returns to page 1 only when the row set or its order changes; rows are keyboard-reachable; aria-sort on sortable
    headers; the watchlist is the server's (P12 a). Sort, page, search, near toggle and CSV never call the server. */
 import type { Cell } from './core/contract.ts';
-import { esc, fmtValue, nf, sectorTag, sgn, slug, tone } from './format.ts';
+import { esc, fmtValue, nf, sectorTag, slug } from './format.ts';
+import { cls, pct, price } from '../../shared/fmt.ts';
 import { IC, ico } from './icons.ts';
-import { activeCards, ctx, entryOf, evalDate, freshUniverse, S, ui, type Row } from './state.ts';
+import { activeCards, ctx, DEFAULT_SORT, entryOf, evalDate, freshUniverse, S, ui, type Row, type SortKey, type TableSort } from './state.ts';
+import { sortClick, sortMark, sortNote } from '../../shared/table-sort.ts';
 import { condText, isCustom, optOf, paramSummary, shortName, shortParts, shortPv, type Card } from './forms.ts';
 import { onBuilderClick } from './builder.ts';
 import { cellTitle, chg1dBreakText, extraCellView, extraColumnTitle, flowDateShown, rowRemarkLabel, rowRemarkTitle, sideOf, staleValueText, T } from './texts.ts';
@@ -55,21 +57,38 @@ function rowVal(r: Row, key: string): number | string | null {
   const c = screenedCards().find(x => x.id === id);          // the table's conditions, not pending edits (EXEC-SCREENER-V21)
   return cellKey(cellOf(r, id), c ? kindOfCard(c) : undefined);
 }
-/** the shown rows in the current sort: matches always above near rows; nulls last in both directions; ties by ADV20
-    descending, then ticker (report 6.9; the prototype's market-cap tie-break has no data) */
-export function sortRows(list: Row[], sort: { key: string; dir: 'asc' | 'desc' }): Row[] {
-  const d = sort.dir === 'desc' ? -1 : 1;
+/** the shown rows in the table's sort (EXEC-UI-CONSISTENCY 1A: one key or more, in order, shared/table-sort.ts; none =
+    DEFAULT_SORT): matches always above near rows; a missing value last in both directions; ties by ADV20 descending,
+    then ticker (report 6.9; the prototype's market-cap tie-break has no data). The order of the keys and the clicks are
+    the shared rule's; only how a row's value is read (and a missing one placed) is the table's own. */
+export function sortRows(list: Row[], sort: TableSort): Row[] {
+  const keys = sort.length ? sort : DEFAULT_SORT;
   return [...list].sort((a, b) => {
     if ((a.status === 'match') !== (b.status === 'match')) return a.status === 'match' ? -1 : 1;
-    const x = rowVal(a, sort.key), y = rowVal(b, sort.key);
-    if (x !== y) {
+    for (const { k, dir } of keys) {
+      const x = rowVal(a, k), y = rowVal(b, k);
+      if (x === y) continue;
       if (x == null) return 1; if (y == null) return -1;
-      const c = (typeof x === 'string' ? x.localeCompare(y as string) : x - (y as number)) * d;
+      const c = (typeof x === 'string' ? x.localeCompare(y as string) : x - (y as number)) * dir;
       if (c) return c;
     }
     const av = (b.adv20_idr ?? -Infinity) - (a.adv20_idr ?? -Infinity);
     return av || a.ticker.localeCompare(b.ticker);
   });
+}
+/** a column's name in the "Sorted by" line */
+function sortLabel(k: string): string {
+  const fixed: Record<string, string> = { match:'Met', sym:'Symbol', last:'Last', d1:'1D', adv:'Avg value' };
+  if (fixed[k]) return fixed[k];
+  if (k.startsWith('c:x:')) { const d = availableColumns().find(x => x.id === k.slice(4)); return d ? d.short || d.label : 'Column' }
+  const c = screenedCards().find(x => x.id === k.slice(2));
+  return c ? shortParts(entryOf(c), c).base : 'Column';
+}
+/** the line under the table's title while a sort is set: "Sorted by Last ↓, then 1D ↓ · Clear sort" (T9) */
+function sortLine(): string {
+  if (!S.sort.length) return '';
+  const one = S.sort.length === 1 ? `Sorted by ${sortLabel(S.sort[0].k)} ${S.sort[0].dir > 0 ? '↑' : '↓'}` : '';
+  return `<span class="snote" role="status">${esc(sortNote(S.sort, sortLabel) || one)} · <button type="button" class="link" data-act="clearsort">Clear sort</button></span>`;
 }
 export function visibleRows(): Row[] {
   const R = ctx.R; if (!R) return [];
@@ -81,7 +100,7 @@ export function visibleRows(): Row[] {
 
 /* the page returns to 1 only when the row set or its order changes (report 9.2) */
 let orderKey = ''; let lastOrder = '';
-const orderOf = () => `${ctx.R?.defHash}|${ctx.R?.run?.versions.price_data}|${S.q}|${S.nearMiss}|${S.sort.key}|${S.sort.dir}`;
+const orderOf = () => `${ctx.R?.defHash}|${ctx.R?.run?.versions.price_data}|${S.q}|${S.nearMiss}|${S.sort.map(x => x.k + ':' + x.dir).join(',')}`;
 
 /** A condition's cell. The value is written in the format the catalog gives the condition's output or metric
     (entries.ts formatOfOpt), never from the wire's coarse Cell.unit ('dimensionless' for a percent: data audit D-1). */
@@ -134,9 +153,11 @@ export function renderResults() {
   const pages = Math.max(1, Math.ceil(rows.length / S.perPage)); S.page = Math.min(Math.max(1, S.page), pages);
   const pr = rows.slice((S.page - 1) * S.perPage, S.page * S.perPage);
   const conds = screen ? A.filter(c => R!.run!.conditions.some(s => s.id === c.id)) : [];
+  const shownSort = S.sort.length ? S.sort : DEFAULT_SORT;
   const th = (key: string, label: string, cls = '', title = '', chip = '') => {
-    const on = S.sort.key === key, sortAttr = on ? (S.sort.dir === 'desc' ? 'descending' : 'ascending') : 'none';
-    const ar = `<span class="ar ${on ? 'on' : ''}">${ico(on ? (S.sort.dir === 'desc' ? IC.down : IC.up) : IC.sort, 's')}</span>`;
+    // T9: ▼ or ▲ after the label (with its rank when two keys or more sort), nothing on an unsorted header
+    const mk = sortMark(shownSort, key), sortAttr = !mk ? 'none' : mk.includes('▲') ? 'ascending' : 'descending';
+    const ar = `<span class="ar" aria-hidden="true">${mk}</span>`;
     // EXEC-SCREENER-V21: an indicator header is [name: sort] [parameters chip: edit] [arrow: sort] (reference 1102-1343)
     /* user 2026-11-08 (option 2 of the header options): a condition's header on two lines, centred both ways: its colour
        and name (sorts), then its rule in grey and its parameters chip; the column as wide as its values need */
@@ -158,7 +179,7 @@ export function renderResults() {
   const warns = (R?.run?.warnings || []).filter(w => w.code !== 'NO_PRUNING_FOR_ANY').map(w => `<span class="pill t-warning" title="${esc(w.message)}">${esc(w.code === 'PRICE_BREAKS_IN_RESULT' ? 'Price breaks shown' : w.code === 'FLOW_LAGGED' ? 'Flow lags price' : w.code)}</span>`).join('');
   const metaL = !R ? `<strong>…</strong><small class="muted">${ctx.runError ? '' : T.loadingResults}</small>${busy}`
     : `<strong>${screen ? `${nf(m.length)} match${m.length === 1 ? '' : 'es'}` : `${nf(R.eligible)} instruments`}</strong><small class="muted">${screen ? `meet ${logicTxt} of ${conds.length} condition${conds.length > 1 ? 's' : ''} · ${nf(R.eligible)} in universe` : 'in the universe · pick a preset to screen them'}${S.q ? ` · filtered by “${esc(S.q)}”` : ''}</small>
-      ${screen ? `<span class="stats"><span>Near misses <b>${nf(near.length)}</b></span></span>` : ''}${out}${warns}${busy}`;
+      ${screen ? `<span class="stats"><span>Near misses <b>${nf(near.length)}</b></span></span>` : ''}${out}${warns}${busy}${rows.length ? sortLine() : ''}`;
   const nx = chosenColumns().length, showSector = shownLocal().includes('local:sector');
   const colBtn = `<button type="button" class="btn sm colbtn" data-act="cols" aria-haspopup="dialog" aria-controls="colPop" aria-expanded="${!$('colPop').hidden}"><span class="colbtn-ic" aria-hidden="true">${ico(IC.cols, 's')}<i>+</i></span>Add column${nx ? ` <span class="count">${nx}</span>` : ''}</button>`;
   const nmInfo = `<button type="button" class="nm-info" aria-label="What are near misses?" aria-describedby="nmTip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">${IC.info}</svg></button>`;
@@ -187,7 +208,7 @@ export function renderResults() {
     }).join('')}${xdefs.map(d => extraTh(d, th)).join('')}</tr></thead>
       <tbody>${pr.map(r => {
         const w = ctx.watch?.has(r.ticker) ?? false, nearRow = r.status === 'near';
-        return `<tr data-tk="${esc(r.ticker)}" tabindex="0" class="${nearRow ? 'near' : ''} ${S.pick === r.ticker && S.preview ? 'picked' : ''}${r.stale ? ' stale' : ''}"><td class="l"><input type="checkbox" data-sel="${esc(r.ticker)}" ${S.sel.has(r.ticker) ? 'checked' : ''} aria-label="Select ${esc(r.ticker)}"></td><td class="l"><button class="watch-dot ${w ? 'on' : ''}" data-watch="${esc(r.ticker)}" ${watchOk ? `title="${w ? `In Watchlist — ${tap('click', 'tap')} to remove` : 'Add to Watchlist'}"` : watchNo} aria-label="${w ? 'Remove ' + esc(r.ticker) + ' from' : 'Add ' + esc(r.ticker) + ' to'} Watchlist" aria-pressed="${w}">${ico(w ? IC.check : IC.plus, 's')}</button></td>
+        return `<tr data-tk="${esc(r.ticker)}" tabindex="0" class="${nearRow ? 'near' : ''} ${S.pick === r.ticker && S.preview ? 'on' : ''}${r.stale ? ' stale' : ''}" aria-selected="${S.pick === r.ticker && S.preview}"><td class="l"><input type="checkbox" data-sel="${esc(r.ticker)}" ${S.sel.has(r.ticker) ? 'checked' : ''} aria-label="Select ${esc(r.ticker)}"></td><td class="l"><button class="watch-dot ${w ? 'on' : ''}" data-watch="${esc(r.ticker)}" ${watchOk ? `title="${w ? `In Watchlist — ${tap('click', 'tap')} to remove` : 'Add to Watchlist'}"` : watchNo} aria-label="${w ? 'Remove ' + esc(r.ticker) + ' from' : 'Add ' + esc(r.ticker) + ' to'} Watchlist" aria-pressed="${w}">${ico(w ? IC.check : IC.plus, 's')}</button></td>
           ${symbolTd(r, conds.length)}<td class="l co" title="${esc(r.name || '')}">${esc(r.name || '')}</td>${showSector ? `<td class="l">${sectorTag(r.sector)}</td>` : ''}${lastTd(r)}${d1Td(r)}<td title="Rp ${r.adv20_idr == null ? '—' : nf(r.adv20_idr / 1e9, 1) + ' billion'} a session (20-session average)">${r.adv20_idr == null ? '—' : nf(r.adv20_idr / 1e9, 1) + 'B'}</td>
           ${conds.length ? `<td><span class="dots">${conds.map(c => `<i class="${cellOf(r, c.id)?.status === 'pass' ? 'y' : ''}" style="--c:${colorOf(c)}"></i>`).join('')}</span> <b style="margin-left:4px">${r.met}/${conds.length}</b></td>` : ''}${conds.map(c => cellHtml(r, c)).join('')}${xdefs.map(d => extraTd(r, d)).join('')}</tr>`;
       }).join('')}</tbody></table></div>${resNote ? '</div>' : ''}
@@ -221,11 +242,11 @@ const staleNote = (r: Row, what: 'close' | 'change') => r.stale ? staleValueText
 function d1Td(r: Row): string {
   const why = chg1dBreakText(r.remarks, r.last_bar_date), old = staleNote(r, 'change');
   const title = [old, why].filter(Boolean).join('\n');
-  return `<td class="${tone(r.chg_1d_pct)}"${title ? ` title="${esc(title)}"` : ''}>${sgn(r.chg_1d_pct)}${why ? ` <i class="rmk" aria-label="Distorted value">${ico(IC.warn, 's')}</i>` : ''}${old ? `<span class="vh">, ${esc(old)}</span>` : ''}</td>`;
+  return `<td class="${cls(r.chg_1d_pct)}"${title ? ` title="${esc(title)}"` : ''}>${pct(r.chg_1d_pct)}${why ? ` <i class="rmk" aria-label="Distorted value">${ico(IC.warn, 's')}</i>` : ''}${old ? `<span class="vh">, ${esc(old)}</span>` : ''}</td>`;
 }
 function lastTd(r: Row): string {
   const old = staleNote(r, 'close');
-  return `<td${old ? ` title="${esc(old)}"` : ''}>${nf(r.last)}${old ? `<span class="vh">, ${esc(old)}</span>` : ''}</td>`;
+  return `<td${old ? ` title="${esc(old)}"` : ''}>${price(r.last)}${old ? `<span class="vh">, ${esc(old)}</span>` : ''}</td>`;
 }
 /** whether the table holds rows (extra columns are shown beside a table only) */
 const rowsShown = (R: NonNullable<typeof ctx.R>) => R.rows.length > 0;
@@ -295,9 +316,11 @@ export function openHeaderBar(th: HTMLElement, x: number) {
   hbar.style.left = `${Math.round(Math.min(Math.max(8, x - w / 2), innerWidth - w - 8))}px`; hbar.style.top = `${Math.round(r.bottom + 4)}px`;
   hbar.addEventListener('click', ev => {
     const b = (ev.target as HTMLElement).closest<HTMLElement>('[data-hb]'); if (!b || (b as HTMLButtonElement).disabled) return;
-    const k = b.dataset.hb, key = ('c:' + id) as typeof S.sort.key;
+    const k = b.dataset.hb, key: SortKey = `c:${id}`;
     closeHeaderBar();
-    if (k === 'asc' || k === 'desc') { S.sort = { key, dir:k }; renderResults(); return }
+    if (k === 'asc' || k === 'desc') {   // the column's direction set; added to the order when it was not in it (T9: at most three)
+      const dir: 1 | -1 = k === 'asc' ? 1 : -1, i = S.sort.findIndex(x => x.k === key);
+      S.sort = i < 0 ? [...S.sort, { k:key, dir }].slice(-3) : S.sort.map((x, j) => (j === i ? { k:key, dir } : x)); renderResults(); return }
     if (k === 'edit') { document.querySelector<HTMLElement>(`#resPane th[data-hcond="${CSS.escape(id)}"] [data-pedit]`)?.click(); return }
     if (k === 'off' && c) { c.on = !c.on; ui.markDirty(); ui.refresh('conds'); toast(`${shortName(entryOf(c) ?? undefined, c)} turned ${c.on ? 'on' : 'off'}`); return }
     if (k === 'remove') { const d = document.createElement('button'); d.dataset.del = id; onBuilderClick(d) }
@@ -317,7 +340,7 @@ if (typeof document !== 'undefined') {
 export function onResultsClick(e: Event) {
   const t = e.target as HTMLElement;
   const s = t.closest('[data-sort]') as HTMLElement | null;
-  if (s) { const k = s.dataset.sort as typeof S.sort.key; S.sort = S.sort.key === k ? { key:k, dir:S.sort.dir === 'desc' ? 'asc' : 'desc' } : { key:k, dir:k === 'sym' ? 'asc' : 'desc' }; renderResults(); return }
+  if (s) { const k = s.dataset.sort!; S.sort = sortClick(S.sort, k, k === 'sym'); renderResults(); return }
   if (t.matches('input,select,label,.sw,.sw *')) return;
   const pg = t.closest('[data-pg]') as HTMLElement | null;
   if (pg) { S.page += +pg.dataset.pg!; renderResults(); $('cardR').scrollIntoView({ block:'nearest' }); return }
@@ -330,6 +353,7 @@ export function onResultsClick(e: Event) {
       case 'near': S.nearMiss = true; renderResults(); return;
       case 'any': S.logic = 'at_least'; S.atLeast = Math.max(1, activeCards().length - 1); ui.markDirty(); ui.refresh('conds'); return;
       case 'pvopen': ui.togglePreview(true); return;
+      case 'clearsort': S.sort = []; renderResults(); return;
       case 'tqclear2': S.q = ''; ($('tq') as HTMLInputElement).value = ''; renderResults(); return;
       case 'resetU2': S.universe = freshUniverse(); ui.markDirty(); ui.refresh('universe'); return;
       case 'retry': ui.schedule(true); return;

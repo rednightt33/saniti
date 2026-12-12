@@ -10,7 +10,7 @@ import * as P from './panels.ts';
 import { drawBody } from './cards.ts';
 import { closeWin, ctlSeg, custHtml, drawWin, openWin, WS } from './windows.ts';
 import { brokersPicker, chooseBrokers, chosenLabel, chosenTitle, closePicker, uniLabel, universePicker } from './dialogs.ts';
-import { scattersSelect } from './charts.ts';
+import { clearDays, distsSelect, raiseTile, scattersSelect } from './charts.ts';
 import { tablesSelect } from './table.ts';
 import { keepFocus } from './focus.ts';
 import { source, type Source } from './data.ts';
@@ -79,7 +79,7 @@ export function start(view: HTMLElement, src: Source = source(), nav: Nav = navL
     }
   }
   /* ---------------- the cards ---------------- */
-  const cardHtml = (id: string) => `<section class="card lbcard" id="card-${id}" data-p="${id}" aria-labelledby="h-${id}"><div class="card-h"><div class="ttl"><h3 id="h-${id}"><span class="tt"></span><button type="button" class="iconbtn sm fwx" data-x="${id}" aria-label="${esc(W.expand)}" title="${esc(W.expand)}">${EXPAND}</button></h3><span class="ttl-s"></span><span class="fnf"></span></div><div class="ctls"></div></div><div class="card-b" data-body></div><div class="card-f"></div></section>`;
+  const cardHtml = (id: string) => `<section class="card lbcard" id="card-${id}" data-p="${id}" aria-labelledby="h-${id}"><div class="card-h"><div class="ttl"><h3 id="h-${id}"><span class="tt"></span></h3><span class="ttl-s"></span><span class="fnf"></span></div><button type="button" class="iconbtn sm fwx" data-x="${id}" aria-label="${esc(W.expand)}" title="${esc(W.expand)}">${EXPAND}</button><div class="ctls"></div></div><div class="card-b" data-body></div><div class="card-f"></div></section>`;
   function grid() {
     const tp = $('#tp', view) as HTMLElement;
     tp.setAttribute('aria-labelledby', `tab-${S.tab}`);
@@ -126,10 +126,18 @@ export function start(view: HTMLElement, src: Source = source(), nav: Nav = navL
     if (focus) ($(`#tab-${t}`, view) as HTMLElement)?.focus();
   }
   /* ---------------- the selection: marks only (rule 3) ---------------- */
+  /* EXEC-UI-CONSISTENCY 3A (C6, T5, T6): a pick on a chart or a list marks the stock everywhere it shows, and every table
+     that lists it brings its row into view in its own box; the selected treemap tile is drawn last (its shadow on top) */
   function select(t: string | null) {
     S.sel = t && S.sel === t ? null : t;
-    $$('.lbr[data-t], .tl[data-t], .wgx[data-t], .b6r[data-t]').forEach(e => { const on = e.dataset.t === S.sel; e.classList.toggle('on', on); if (e.hasAttribute('aria-pressed')) e.setAttribute('aria-pressed', String(on)) });
-    tablesSelect(); scattersSelect(); markOpen();
+    $$('.lbr[data-t], .tl[data-t], .wgx[data-t], .b6r[data-t]').forEach(e => { const on = e.dataset.t === S.sel; e.classList.toggle('on', on); if (e.hasAttribute('aria-pressed')) e.setAttribute('aria-pressed', String(on)); if (on && e.classList.contains('tl')) raiseTile(e) });
+    tablesSelect(true); scattersSelect(); distsSelect(); markOpen();
+  }
+  /** Esc on the page (no window, no picker open) clears what is selected: the stock, the cards' sectors and days */
+  function clearAll() {
+    if (S.sel) select(S.sel);
+    for (const id of Object.keys(S.secSel)) if (S.secSel[id]) { S.secSel[id] = null; $$(`#card-${id} [data-sec]`).forEach(g => { g.classList.remove('on'); g.setAttribute('aria-pressed', 'false') }) }
+    clearDays();
   }
   /* ---------------- the events (the page and its windows) ---------------- */
   function setFilter(key: string, v: string, owner: HTMLElement) {
@@ -176,7 +184,7 @@ export function start(view: HTMLElement, src: Source = source(), nav: Nav = navL
       if (k === 'sort') WS.sortK = v;
       drawWin(); return;
     }
-    const x = t.closest('[data-x]') as HTMLElement | null; if (x) { openWin(x.dataset.x as string, x); return }
+    const x = t.closest('[data-x]') as HTMLElement | null; if (x) { const id = x.dataset.x as string; openWin(id, x, S.secSel[id] ?? undefined); return }
     const row = t.closest('.lbr[data-t], .tl[data-t], .wgx[data-t], .b6r[data-t]') as HTMLElement | null; if (row) { select(row.dataset.t as string); return }
   };
   document.addEventListener('click', onClick);
@@ -195,7 +203,10 @@ export function start(view: HTMLElement, src: Source = source(), nav: Nav = navL
     // D-21: Enter or Space selects a row and the focus stays on it (the row is marked, not drawn again)
     if ((e.key === 'Enter' || e.key === ' ') && t.matches('.lbr[data-t], .wgx[data-t], .b6r[data-t]')) { e.preventDefault(); select(t.dataset.t as string) }
     if (e.key === 'Escape' && document.querySelector('.pk')) { closePicker(); return }
-    if (e.key === 'Escape' && S.win) closeWin();                     // a window closes with Escape wherever the focus is
+    // the window's own Escape (shared/expand-window.ts), which leaves a focused select alone: a closed select's Escape
+    // closes the window too (an open one keeps its Escape inside the browser's list)
+    if (e.key === 'Escape' && S.win) { if (t.tagName === 'SELECT') closeWin(); return }
+    if (e.key === 'Escape' && !document.querySelector('.bpk') && !(t as HTMLInputElement).value) clearAll();
   });
   window.addEventListener('lb-pick', e => select((e as CustomEvent).detail as string));
   window.addEventListener('lb-open', e => { const d = (e as CustomEvent).detail as { id: string; sec?: string }; openWin(d.id, $(`#card-${d.id} .fwx`, view), d.sec) });

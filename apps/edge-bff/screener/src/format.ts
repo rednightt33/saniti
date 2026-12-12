@@ -1,26 +1,22 @@
-/* Number, money and text formatting of the prototype (screener EDGE layout.html, "formatting"), kept 1:1, plus the
-   page's display of a cell value from its unit. Display only: no formula. */
+/* Number, money and text formatting of the page: a cell value written from its unit, on the formats every EDGE page
+   shares (shared/fmt.ts, design system rule 7; EXEC-UI-CONSISTENCY decision 7, the user 2026-12-12: "7 OK"): signed
+   percents, rupiah, prices and the U+2212 minus are the shared ones. Display only: no formula. */
+import { MINUS, num, pct, rp, sign } from '../../shared/fmt.ts';
 
-/** one en-US formatter per number of decimals (toLocaleString with options builds a new one on every call, the page's
-    largest cost when it draws a table) */
+/** shared/fmt.ts num with one en-US formatter kept per number of decimals: num's toLocaleString builds a new one on every
+    call (about 18 µs against 0.5 µs, the page's largest cost when it draws a table of 100 rows), and no "−0" for a value
+    that rounds to zero. Same text as num otherwise (en-US grouping, U+2212 minus). */
 const NF = new Map<number, Intl.NumberFormat>();
 const fmtOf = (d: number) => NF.get(d) ?? (NF.set(d, new Intl.NumberFormat('en-US', { minimumFractionDigits:d, maximumFractionDigits:d })), NF.get(d)!);
 /** a number with d decimals, en-US grouping, the minus as U+2212; '—' when missing */
 export const nf = (v: number | null | undefined, d = 0): string => {
   if (v == null || !isFinite(v)) return '—';
   const s = fmtOf(d).format(v);
-  return /^-0(\.0+)?$/.test(s) ? s.slice(1) : s.replace('-', '−');
+  return /^-0(\.0+)?$/.test(s) ? s.slice(1) : s.replace('-', MINUS);
 };
-/** a signed number with its unit ('+1.25%') */
-export const sgn = (v: number | null | undefined, d = 2, u = '%'): string =>
-  v == null || !isFinite(v) ? '—' : (v > 0 ? '+' : v < 0 ? '−' : '') + nf(Math.abs(v), d) + u;
-/** rupiah, short (Rp 1.2B, Rp 3.40T) */
-export const idr = (v: number | null | undefined): string => {
-  if (v == null || !isFinite(v)) return '—';
-  const a = Math.abs(v), s = a >= 1e12 ? nf(a / 1e12, 2) + 'T' : a >= 1e9 ? nf(a / 1e9, a >= 1e11 ? 0 : 1) + 'B' : a >= 1e6 ? nf(a / 1e6, 1) + 'M' : nf(a);
-  return (v < 0 ? '−' : '') + 'Rp ' + s;
-};
-export const tone = (v: number | null | undefined) => v == null || !isFinite(v) || v === 0 ? '' : v > 0 ? 'up' : 'down';
+void num;   // the shared formatter nf matches (tests/page/values.test.ts compares the two)
+/** percentage points with their sign ("+1.2 pts"): the shared sign and a unit word */
+export const pts = (v: number | null | undefined, d = 1): string => v == null || !isFinite(v) ? '—' : sign(v) + nf(Math.abs(v), d) + ' pts';
 /** a timestamp in the exchange's zone, WIB (Asia/Jakarta, the zone of the exchange dates): '2026-10-29 19:59 WIB', or
     its date alone. Any ISO 8601 spelling is read (the publisher writes '+00:00' with microseconds, other sources 'Z' or
     no offset, which the contract means as UTC; ERRORS M302); the fraction is cut to milliseconds before parsing so every
@@ -51,12 +47,12 @@ export const rpB = (idrValue: number | null | undefined, d = 1) => idrValue == n
 export function valueText(v: number | null | undefined, unit: string | null | undefined, signed = false): string {
   if (v == null || !isFinite(v)) return 'n/a';
   const u = (unit || '').toLowerCase();
-  if (u === '%' || u === 'percent' || u === 'pct') return signed ? sgn(v, Math.abs(v) >= 100 ? 0 : 1) : nf(v, Math.abs(v) >= 100 ? 0 : 1) + '%';
+  if (u === '%' || u === 'percent' || u === 'pct') return signed ? pct(v, Math.abs(v) >= 100 ? 0 : 1) : nf(v, Math.abs(v) >= 100 ? 0 : 1) + '%';
   if (u === 'index' || u === 'oscillator') return nf(v, Math.abs(v) >= 100 ? 0 : 1);
   if (u === 'fraction') return nf(v, 2);
   if (u === 'x' || u === '×' || u === 'ratio' || u === 'multiple') return nf(v, 2) + '×';
-  if (u === 'idr' || u === 'rp') return idr(v);
-  if (u === 'pts' || u === 'points') return sgn(v, 1, ' pts');
+  if (u === 'idr' || u === 'rp') return rp(v);
+  if (u === 'pts' || u === 'points') return pts(v);
   if (u === 'days' || u === 'sessions' || u === 'bars') return nf(v, 0);
   if (u === 'rank' || u === 'percentile') return nf(v, 0);
   return xfmt(v);
@@ -127,24 +123,24 @@ export function compact(v: number | null | undefined): string {
   if (v == null || !isFinite(v)) return '—';
   const a = Math.abs(v), [div, suf] = a >= 1e12 ? [1e12, 'T'] : a >= 1e9 ? [1e9, 'B'] : a >= 1e6 ? [1e6, 'M'] : a >= 1e4 ? [1e3, 'K'] : [1, ''];
   const x = a / div, d = suf ? (x >= 100 ? 0 : x >= 10 ? 1 : 2) : (a >= 100 ? 0 : keepDecimals(a, 2));
-  return (v < 0 ? '−' : '') + nf(x, d) + suf;
+  return (v < 0 ? MINUS : '') + nf(x, d) + suf;
 }
 /** A value in its format; '—' when missing (the caller shows n/a with its reason for an NA cell, never this). */
 export function fmtValue(v: number | null | undefined, f: ValueFormat): string {
   if (v == null || !isFinite(v)) return '—';
   const a = Math.abs(v);
   switch (f) {
-    case 'pct_signed': { const d = keepDecimals(v, pctDecimals(v)); return (v > 0 ? '+' : v < 0 ? '−' : '') + nf(a, d) + '%' }
-    case 'pct': { const d = keepDecimals(v, pctDecimals(v)); return (v < 0 ? '−' : '') + nf(a, d) + '%' }
-    case 'index': { const d = keepDecimals(v, a >= 1000 ? 0 : 1); return (v < 0 ? '−' : '') + nf(a, d) }
-    case 'fraction': { const d = keepDecimals(v, 2); return (v < 0 ? '−' : '') + nf(a, d) }
+    case 'pct_signed': { const d = keepDecimals(v, pctDecimals(v)); return sign(v) + nf(a, d) + '%' }
+    case 'pct': { const d = keepDecimals(v, pctDecimals(v)); return (v < 0 ? MINUS : '') + nf(a, d) + '%' }
+    case 'index': { const d = keepDecimals(v, a >= 1000 ? 0 : 1); return (v < 0 ? MINUS : '') + nf(a, d) }
+    case 'fraction': { const d = keepDecimals(v, 2); return (v < 0 ? MINUS : '') + nf(a, d) }
     case 'multiple': return nf(v, keepDecimals(v, 2)) + '×';
     case 'price': return nf(v, a >= 10 ? 0 : 2);
-    case 'price_change': { const d = keepDecimals(v, a >= 100 ? 0 : 2); return (v < 0 ? '−' : '') + nf(a, d) }
+    case 'price_change': { const d = keepDecimals(v, a >= 100 ? 0 : 2); return (v < 0 ? MINUS : '') + nf(a, d) }
     case 'volume': return compact(v);
-    case 'idr': return idr(v);
+    case 'idr': return rp(v);
     case 'count': case 'rank': return nf(v, 0);
-    case 'pts': return sgn(v, 1, ' pts');
+    case 'pts': return pts(v);
     case 'raw': return compact(v);
   }
 }

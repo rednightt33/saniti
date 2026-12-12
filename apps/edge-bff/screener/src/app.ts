@@ -23,7 +23,7 @@ import { ApiFailure, type Conditional, type ScreenerApi } from './api/types.ts';
 import { BootCache, cacheId, sameVersions } from './api/boot-cache.ts';
 import { esc } from './format.ts';
 import { IC, ico } from './icons.ts';
-import { canonical, ctx, definitionOf, freshUniverse, presetOf, S, stateOfDefinition, ui } from './state.ts';
+import { canonical, ctx, definitionOf, freshUniverse, presetOf, S, sortOfWire, stateOfDefinition, ui, wireSort } from './state.ts';
 import { entriesOf } from './entries.ts';
 import { applyTheme, followTheme, lastScreen, panelPrefs, saveLast, savePanel } from './storage.ts';
 import { onReset, readError } from '../../shared/edge-session.ts';
@@ -161,7 +161,7 @@ function remember(now = false) {
   const write = () => {
     pending = false;
     if (dropped || !ctx.catalog) return;
-    saveLast({ name:S.name, definition:definitionOf(), ...(S.source?.kind === 'saved' ? { item_id:S.source.item_id } : S.source?.kind === 'preset' ? { preset:S.source.id } : {}), sort:S.sort, near:S.nearMiss });
+    saveLast({ name:S.name, definition:definitionOf(), ...(S.source?.kind === 'saved' ? { item_id:S.source.item_id } : S.source?.kind === 'preset' ? { preset:S.source.id } : {}), ...wireSort(S.sort), near:S.nearMiss });
   };
   if (now) write(); else rememberT = setTimeout(write, 400);
 }
@@ -209,7 +209,7 @@ function restoreLast(cachedResult: RunResponse | null) {
   const st = stateOfDefinition(last.definition);
   S.universe = st.universe; S.cards = st.cards; S.logic = st.logic; S.atLeast = st.atLeast; S.timeframe = st.timeframe; S.name = last.name || 'Untitled screen';
   S.source = src; S.dirty = false;
-  if (last.sort) S.sort = { key:last.sort.key as typeof S.sort.key, dir:last.sort.dir };
+  S.sort = sortOfWire(last);
   S.nearMiss = !!last.near;
   // the cached result of this definition, when its versions equal the catalog's (6c.4 S5): no run; else it is run
   // (the boot restores the last screen at once: the one case besides Screen now, a saved screen, Retry and a

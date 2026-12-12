@@ -8,7 +8,8 @@ import { priceLevels } from './core/priceLevels.ts';
 import type { Card, TestCard } from './api/types.ts';
 import { SC, entryOf, testGroup } from './grammar.ts';
 import { API, CAT, DATA } from './env.ts';
-import { nf, OPS, toast } from './format.ts';
+import { OPS, toast } from './format.ts';
+import { num } from '../../shared/fmt.ts';
 import { S } from './state.ts';
 import { timeframesOver } from './timeframes.ts';
 
@@ -52,7 +53,7 @@ export const regMedian = (id: string, p: Record<string, unknown>, o: string) => 
 export const mkReg = (id: string): RegCard => { const r = REG_BY[id], p0 = regDefaults(r), base = r.zone==='panel' ? {lhs:{t:'out',o:r.out[0]}, op:'gt', rhs:{t:'val',v:regMedian(id, p0, r.out[0])}} : {lhs:{t:'price'}, op:'ca', rhs:{t:'out',o:r.out[0]}};
   return {id:Math.random().toString(36).slice(2,8), type:'reg', on:true, ind:id, p:regDefaults(r), ...base} as RegCard };
 export const priceLbl = (r: RegRow) => r.zone==='volume' ? 'Volume' : 'Close';
-export const sideLbl = (r: RegRow, s: any) => s.t==='price' ? priceLbl(r) : s.t==='out' ? OUT_LABEL(s.o) : nf(+s.v, (+s.v)%1?2:0);
+export const sideLbl = (r: RegRow, s: any) => s.t==='price' ? priceLbl(r) : s.t==='out' ? OUT_LABEL(s.o) : num(+s.v, (+s.v)%1?2:0);
 export interface CatView { group: string; reg?: boolean; label: string; desc: string; params: LegacySpec['params']; ops: string[]; opLabels?: Record<string, string>; noVal?: boolean; unit?: string; val?: number; test?: boolean }
 export const catOf = (c: any): CatView => c.type==='test' ? testView(c) : c.type!=='reg' ? CATALOG[c.type] : { group:'tech', reg:true, label:REG_BY[c.ind].name, desc:REG_BY[c.ind].short, params:[], ops:[], noVal:true, unit:'' };
 /** Stage D (D5): a test card as the page's views read a card (its entry's name and description, its group) */

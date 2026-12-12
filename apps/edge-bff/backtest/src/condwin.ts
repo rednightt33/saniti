@@ -9,7 +9,8 @@
    Side (entry, exit), search (the label counts the real rows), sort, categories, a resizable rail, Customize (the
    popover), the strategy panel, keyboard (/, arrows, Enter, Esc) as the design. "My metrics" are kept in this browser
    (ml.my: the row and its settings), a convenience of the viewer. */
-import { $, esc, ico, nf, toast } from './format.ts';
+import { $, esc, ico, toast } from './format.ts';
+import { num } from '../../shared/fmt.ts';
 import { BROKER_CODES, CAT, DATA } from './env.ts';
 import { S, mkCond } from './state.ts';
 import { cwMap } from './cwmap.ts';
@@ -229,7 +230,7 @@ function stat(c: Card): { txt: string; cls: string } {
   if (!s) return { txt: c.type === 'test' ? 'computed on the server' : '—', cls: 'neu' };
   let on = 0, n = 0;
   for (let a = 1; a < t.length; a++) if (inRange(t, a)) { n++; if (s[a]) on++ }
-  return { txt: `${nf(n ? on / n * 100 : 0, 1)}% of ${S.timeframe === 'daily' ? 'days' : 'bars'}`, cls: 'pos' };
+  return { txt: `${num(n ? on / n * 100 : 0, 1)}% of ${S.timeframe === 'daily' ? 'days' : 'bars'}`, cls: 'pos' };
 }
 function stratHTML(): string {
   const L = list(), ex = CW.side === 'exit';

@@ -1,7 +1,9 @@
 /* EXEC-LEADERBOARD: the page's tables (the cards' sp-net, sp-cons, the non-regular rows, the per-stock premiums, and every
    expand window's table): the design system's .tbl (36 px rows, sticky header, right-aligned tabular numbers, selected
-   row tr.on), a multi-column sort by the header (click, Enter or Space: first descending for numbers, ascending for text,
-   again reverses, a third time removes; up to three keys, LB-I56), a search, and the rows windowed (PAGE_PERFORMANCE rule
+   row tr.on), the header sort of every EDGE table (shared/table-sort.ts, UI_TABLES_LAYOUT.md T9, EXEC-UI-CONSISTENCY 1A:
+   click, Enter or Space; multiple: first descending for numbers, ascending for text, again reverses, a third time
+   removes; up to three keys, LB-I56; the mark ▼/▲ with its rank, the note "Sorted by … · Clear sort" while a sort is
+   chosen), a search, and the rows windowed (PAGE_PERFORMANCE rule
    4: the rows in view and a margin are drawn, the scroll height and the column widths kept; a selection or a sort never
    replaces the table element, rule 3).
    Check C1207 (2026-12-07):
@@ -18,7 +20,8 @@
      and the sort mark keeps its room on a narrow header (the label is cut before the mark). */
 import { htmlText } from '../../shared/html-text.ts';
 import { esc } from './fmt.ts';
-import { matches, multiSort, sortClick, vRange, type SortKey } from './model.ts';
+import { matches, multiSort, vRange } from './model.ts';
+import { sortClick, sortMark, sortNote, type SortKey } from '../../shared/table-sort.ts';
 import { S } from './state.ts';
 import { W } from './words.ts';
 
@@ -41,11 +44,19 @@ export interface TableSpec<R> {
   /** the table's own selection (a window's own pick) or the page's */
   sel?: () => string | null; pick?: (t: string) => void;
 }
-export interface TableView { update(rows?: unknown[]): void; select(): void; el: HTMLElement }
+export interface TableView { update(rows?: unknown[]): void; select(reveal?: boolean): void; el: HTMLElement }
 interface Live extends TableView { scrolled(from: Node): void }
 const TABLES = new Map<HTMLElement, Live>();
-/** the selection moved: every drawn table marks its row (the table itself stays) */
-export const tablesSelect = () => { for (const [el, v] of [...TABLES]) { if (!el.isConnected) TABLES.delete(el); else v.select() } };
+/** the selection moved: every drawn table marks its row (the table itself stays); `reveal` (a pick on a chart or in another
+    list, UI_TABLES_LAYOUT.md T5/T6) also scrolls each table's own box to the row when it is out of view */
+export const tablesSelect = (reveal = false) => { for (const [el, v] of [...TABLES]) { if (!el.isConnected) TABLES.delete(el); else v.select(reveal) } };
+/** where a table's box scrolls to show row `i` of rows `rowH` high under a sticky header `head` high (T5): unchanged when the
+    row is in view whole, else two rows under the header */
+export function revealTop(i: number, rowH: number, head: number, scrollTop: number, boxH: number): number {
+  const top = i * rowH, view = boxH - head;
+  if (top >= scrollTop && top + rowH <= scrollTop + view) return scrollTop;
+  return Math.max(0, (i - 2) * rowH);
+}
 
 /** the rows a table draws (C1207-F01): those of the part of its box on screen, then vRange's margin. `scrollTop` and
     `boxH` are the box's own scroll and height, `boxTop` its top on the screen and `screenH` the screen's height: a box
@@ -147,18 +158,19 @@ export function drawTable<R>(host: HTMLElement, o: TableSpec<R>, onPick: (t: str
     const f = q ? rows.filter(r => matches(q, o.key(r), o.name?.(r))) : rows;
     const ks = keys(), cur = current(); shown = cur.length ? multiSort(f, cur, get) : f;
     empty.hidden = shown.length > 0; empty.textContent = q ? W.noMatch(q) : o.empty;
-    // the header's marks (the chosen order, else the table's own: C1207-E08) and the note of a chosen sort by two keys or
-    // more (LB-I56, D-18: the note names the current query) or of an own order by a key with no column
+    // the header's marks (the chosen order, else the table's own: C1207-E08, T9 "the table's default order shows its mark
+    // from the start") and, while a sort is chosen, the note "Sorted by … · Clear sort" (T9: the order is named with two
+    // keys or more, D-18); an own order by a key with no column names it
     host.querySelectorAll<HTMLElement>('th.sort').forEach(th => {
       const i = cur.findIndex(x => x.k === th.dataset.k), on = i >= 0;
       th.classList.toggle('on', on); th.setAttribute('aria-sort', on ? (cur[i].dir > 0 ? 'ascending' : 'descending') : 'none');
-      (th.querySelector('.ar') as HTMLElement).textContent = on ? (cur[i].dir > 0 ? ' ▲' : ' ▼') + (cur.length > 1 ? String(i + 1) : '') : '';
+      (th.querySelector('.ar') as HTMLElement).textContent = sortMark(cur, th.dataset.k as string);
     });
-    const named = (xs: SortKey[]) => W.sortedBy(xs.map(x => `${colOf(x.k)?.label ?? x.k} ${x.dir > 0 ? '↑' : '↓'}`).join(', then '));
+    const label = (k: string) => colOf(k)?.label ?? k;
     const hidKey = !ks.length && cur.some(x => colOf(x.k)?.hid);
-    note.hidden = ks.length < 2 && !hidKey;
-    if (ks.length > 1) note.innerHTML = `${esc(named(ks))} · <button type="button" class="lnk" data-clr>${esc(W.clearSort)}</button>`;
-    else if (hidKey) note.textContent = named(cur);
+    note.hidden = !ks.length && !hidKey;
+    if (ks.length) { const t = sortNote(ks, label); note.innerHTML = `${t ? `${esc(t)} · ` : ''}<button type="button" class="lnk" data-clr>${esc(W.clearSort)}</button>` }
+    else if (hidKey) note.textContent = W.sortedBy(cur.map(x => `${label(x.k)} ${x.dir > 0 ? '↑' : '↓'}`).join(', then '));
   }
   const rowHtml = (i: number, sel: string | null) => { const r = shown[i], t = o.key(r); return `<tr data-t="${esc(t)}" data-i="${i}" tabindex="0" style="height:${o.rowH}px"${t === sel ? ' class="on" aria-selected="true"' : ''}>${o.cols.map(c => c.html(r)).join('')}</tr>` };
   const rowsHtml = (a: number, b: number) => { const sel = selT(); let s = ''; for (let i = a; i < b; i++) s += rowHtml(i, sel); return s };
@@ -250,7 +262,14 @@ export function drawTable<R>(host: HTMLElement, o: TableSpec<R>, onPick: (t: str
   const view: Live = {
     el: host,
     update(next) { if (next) rows = next as R[]; order(); drawn = [0, 0]; paint(true); if (next) fit() },
-    select() { const t = selT(); tb.querySelectorAll('tr[data-t]').forEach(tr => { const on = (tr as HTMLElement).dataset.t === t; tr.classList.toggle('on', on); if (on) tr.setAttribute('aria-selected', 'true'); else tr.removeAttribute('aria-selected') }) },
+    select(reveal = false) {
+      const t = selT(); tb.querySelectorAll('tr[data-t]').forEach(tr => { const on = (tr as HTMLElement).dataset.t === t; tr.classList.toggle('on', on); if (on) tr.setAttribute('aria-selected', 'true'); else tr.removeAttribute('aria-selected') });
+      if (!reveal || t === null || tw.scrollHeight <= tw.clientHeight + 1) return;
+      const i = shown.findIndex(r => o.key(r) === t); if (i < 0) return;
+      const head = (table.querySelector('thead') as HTMLElement | null)?.offsetHeight ?? 0, to = revealTop(i, o.rowH, head, tw.scrollTop, tw.clientHeight);
+      // a short way glides, a long one (more than two boxes) jumps (T5)
+      if (to !== tw.scrollTop) tw.scrollTo({ top: to, behavior: Math.abs(to - tw.scrollTop) > 2 * tw.clientHeight ? 'auto' : 'smooth' });
+    },
     scrolled(from) { paint(); if (from === tw) cue() },
   };
   // a click starts from the order shown: a header of the table's own order reverses it, another header sorts by itself

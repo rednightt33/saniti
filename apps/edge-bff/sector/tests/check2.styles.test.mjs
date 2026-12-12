@@ -36,18 +36,18 @@ describe('the sheet of check 2', () => {
   });
   it('RP2-3 / MX2-2: a segmented control never stacks its own buttons; on a phone the Rotation detail band grows', () => {
     expect(css).toMatch(/\n\.seg\{flex-wrap:nowrap;flex:none\}/);
-    expect(css).toMatch(/\.fw\.c1 \.fw-dh\{height:auto;min-height:52px;padding-block:var\(--s-4\);flex-wrap:wrap\}\.fw\.c1 \.fw-dt span\{white-space:normal\}/);
+    expect(css).toMatch(/\.swin\.c1 \.fw-dh\{height:auto;min-height:52px;padding-block:var\(--s-4\);flex-wrap:wrap\}\.swin\.c1 \.fw-dt span\{white-space:normal\}/);
   });
   it('MX2-6: a label wraps with its control; the search keeps its placeholder\'s width on a phone', () => {
     expect(css).toMatch(/\.sgrp\{display:inline-flex;align-items:center;gap:var\(--s-4\);flex:none\}/);
     expect(css).not.toMatch(/\.fw-q input\{width:110px\}/);
   });
   it('RP2-4: one cell padding in both aligned tables, an industry row still indented', () => {
-    expect(css).toMatch(/\.fw\.al :is\(\.fw-l \.tbl,\.fw-tb\) :is\(th,td\)\{padding-left:4px!important;padding-right:4px!important\}/);
-    expect(css).toMatch(/\.fw\.al \.rs-d \.tbl tr\.u>td:first-child\{padding-left:42px!important\}/);
+    expect(css).toMatch(/\.swin\.al :is\(\.fw-l \.tbl,\.fw-tb\) :is\(th,td\)\{padding-left:4px!important;padding-right:4px!important\}/);
+    expect(css).toMatch(/\.swin\.al \.rs-d \.tbl tr\.u>td:first-child\{padding-left:42px!important\}/);
   });
   it('RP2-1 / RP2-5: a window whose detail is hidden ends under its content; the Timeline\'s box follows the Timeline', () => {
-    expect(css).toMatch(/\.fw\.bare \.fw-c\{align-items:start\}\.fw\.bare \.fw-l\{min-height:0\}/);
+    expect(css).toMatch(/\.swin\.bare \.fw-c\{align-items:start\}\.swin\.bare \.fw-l\{min-height:0\}/);
     expect(css).toMatch(/\.rrg\.tlh\{flex:none!important;min-height:0;height:var\(--tlh,240px\)\}/);
   });
   it('MX2-9: a market map group\'s name may take more lines', () => {

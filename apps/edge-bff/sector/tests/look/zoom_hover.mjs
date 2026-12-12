@@ -146,7 +146,7 @@ for (const theme of ['light', 'dark']) await step(`W4 hover, zoom, pan and reset
     bad.push(...judge(name, c, at));
     for (const [fx, fy] of [[0.04, 0.9], [0.96, 0.9], [0.5, 0.97], [0.04, 0.05]]) {          // 1D: the read-out never covers a chip
       await inPlot(box, fx, fy);
-      const cov = await page.evaluate(box => { const t = document.querySelector('.sx-tip'); if (!t || t.hidden) return null; const a = t.getBoundingClientRect();
+      const cov = await page.evaluate(box => { const t = document.querySelector('body > .ctip'); if (!t || t.hidden) return null; const a = t.getBoundingClientRect();
         return [...document.querySelector(box).querySelectorAll(':scope > svg > g.axh rect')].map(r => r.getBoundingClientRect()).some(r => a.left < r.right && r.left < a.right && a.top < r.bottom && r.top < a.bottom) }, box);
       if (cov) bad.push(`${name}: the read-out covers a chip at ${fx},${fy}`);
     }
@@ -178,7 +178,7 @@ for (const theme of ['light', 'dark']) await step(`W4 hover, zoom, pan and reset
         await page.mouse.move(d[0] + 7, d[1] + 7); await settle(120);
         for (let k = 0; k < 6; k++) { await page.mouse.wheel(0, -120); await settle(60) }
         await settle(250);
-        const st = await page.evaluate(box => ({ fade: document.querySelector(box).classList.contains('hv') && !document.querySelector(box + ' :is(.ovx-dot,g.pt,g.dt):hover'), tip: (() => { const t = document.querySelector('.sx-tip'); return !!t && !t.hidden })(), over: !!document.querySelector(box + ' :is(.ovx-dot,g.pt,g.dt):hover') }), box);
+        const st = await page.evaluate(box => ({ fade: document.querySelector(box).classList.contains('hv') && !document.querySelector(box + ' :is(.ovx-dot,g.pt,g.dt):hover'), tip: (() => { const t = document.querySelector('body > .ctip'); return !!t && !t.hidden })(), over: !!document.querySelector(box + ' :is(.ovx-dot,g.pt,g.dt):hover') }), box);
         if (st.fade) bad.push(`${name}: every dot faded after a zoom moved the hovered dot away`);
         if (st.tip && !st.over) bad.push(`${name}: a dot's hint stays after the zoom moved the dot away`);
         for (let k = 0; k < 6; k++) { await page.mouse.wheel(0, 120); await settle(60) }

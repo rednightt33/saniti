@@ -158,15 +158,10 @@ body.bx .condlist{grid-template-columns:repeat(2,minmax(0,1fr));align-items:star
 #xsig text{font-family:var(--sans);font-variant-numeric:tabular-nums}
 .xs-wrap .chart-tools{top:10px;right:80px}
 .xs-empty{position:absolute;inset:0;display:grid;place-items:center;color:var(--text-3)}
-.xtip{position:absolute;width:260px;background:var(--surface);border:1px solid var(--border);border-radius:10px;box-shadow:var(--shadow);padding:10px 12px;font-size:var(--fs-2);z-index:6;pointer-events:none}
-.xtip .th{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}.xtip .th b{font-weight:600}.xtip .th span{color:var(--text-3)}
-.xtip .st{margin-bottom:6px}
-.xtip .r{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:3px 0;border-top:1px solid var(--border)}
-.xtip .r span{display:flex;align-items:center;gap:6px;color:var(--text-2);min-width:0}
-.xtip .r>b{font-weight:500;white-space:nowrap}
-.xtip .ok{color:var(--green);font-style:normal;width:10px}.xtip .no{color:var(--text-3);font-style:normal;width:10px}
-.xtip .fw{margin-top:4px;padding-top:6px;border-top:1px solid var(--border);display:flex;justify-content:space-between}
-.xtip .bd,.xtbl .bd{display:inline-grid;place-items:center;width:18px;height:18px;flex:none;border-radius:4px;background:var(--sel);color:var(--text-2);font-size:10.5px;font-weight:700;margin-right:6px}
+#xsTip .st{margin:2px 0 4px}
+#xsTip .r span{display:flex;align-items:center;gap:6px;min-width:0}
+#xsTip .fw{margin-top:4px;padding-top:4px;border-top:1px solid var(--border);display:flex;justify-content:space-between}
+#xsTip .bd,.xtbl .bd{display:inline-grid;place-items:center;width:18px;height:18px;flex:none;border-radius:4px;background:var(--sel);color:var(--text-2);font-size:10.5px;font-weight:700;margin-right:6px}
 #sigTrades{flex:none}
 .xt-h{display:flex;align-items:center;gap:10px;padding:14px 16px 10px}
 .xt-h h3{margin:0;font-size:var(--fs-4);font-weight:600}
@@ -179,11 +174,10 @@ body.bx .condlist{grid-template-columns:repeat(2,minmax(0,1fr));align-items:star
 .xtbl td{height:36px;padding:0 10px;text-align:right;border-bottom:1px solid var(--border);white-space:nowrap}
 .xtbl th.l,.xtbl td.l{text-align:left}
 .xtbl th:first-child,.xtbl td:first-child{padding-left:16px}.xtbl th:last-child,.xtbl td:last-child{padding-right:16px}
-.xtbl tbody tr{cursor:pointer}.xtbl tbody tr:hover td{background:var(--surface-2)}.xtbl tbody tr.on td{background:var(--sel)}
+.xtbl tbody tr{cursor:pointer}.xtbl tbody tr:hover td{background:var(--surface-2)}
 .xtbl tbody tr:last-child td{border-bottom:0}
 .xtbl .mut{color:var(--text-3)}.xtbl td.up{color:var(--green)}.xtbl td.down{color:var(--red)}
 .xtbl .n{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--sel);font-size:10.5px;font-weight:700;color:var(--text-2)}
-.xtbl tr.on .n{background:var(--text);color:var(--surface)}
 @media(max-width:900px){#sigCard{height:auto}.xs-wrap{min-height:560px}}
 
 
@@ -221,9 +215,9 @@ body.bx .condlist{grid-template-columns:repeat(2,minmax(0,1fr));align-items:star
 .xs-legend .chip b{font-size:var(--fs-2)}
 .xs-legend .chip.off{opacity:.4}
 /* tooltip: matched = filled green dot with white tick */
-.xtip .ok,.xtip .no{display:inline-grid;place-items:center;width:16px;height:16px;flex:none;border-radius:50%;font-style:normal;font-size:10px;font-weight:700;line-height:1}
-.xtip .ok{background:var(--green);color:#fff}
-.xtip .no{background:none;color:transparent;box-shadow:inset 0 0 0 1.5px var(--border-2)}
+#xsTip .ok,#xsTip .no{display:inline-grid;place-items:center;width:16px;height:16px;flex:none;border-radius:50%;font-style:normal;font-size:10px;font-weight:700;line-height:1}
+#xsTip .ok{background:var(--green);color:#fff}
+#xsTip .no{background:none;color:transparent;box-shadow:inset 0 0 0 1.5px var(--border-2)}
 @media(max-width:900px){.xs-legend{position:static;max-height:none!important;width:auto!important;flex-direction:row;flex-wrap:wrap;padding:8px 14px 0}.xs-wrap{flex-direction:column}}
 
 /* ---- v4: conditions workspace, type scale and states aligned with the screener's Add-a-condition window ---- */
@@ -246,7 +240,6 @@ body.bx .condlist{grid-template-columns:repeat(2,minmax(0,1fr));align-items:star
 .ews-sh small{font-size:11.5px;color:var(--text-3)}
 .ws-q{height:38px;margin:0 16px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);box-shadow:none;transition:box-shadow .15s}
 .ws-q:hover{box-shadow:0 2px 10px #00000014}
-.ws-q:focus-within{border-color:var(--border);box-shadow:0 6px 20px #00000024}
 .ws-q input{font-size:13px}
 .ws-cats{gap:4px;padding:0 16px 10px}
 .ws-cats button{height:28px;padding:0 10px;border-radius:6px;border:1px solid transparent;background:none;font-size:12.5px;font-weight:500;color:var(--text-2);gap:6px}
@@ -347,7 +340,6 @@ body.bx .condlist{grid-template-columns:repeat(2,minmax(0,1fr));align-items:star
 #cw .qwin-t{display:flex;align-items:center;gap:10px;padding:0 20px 10px}
 #cw .qwin-t .searchbox{flex:1;height:38px;display:flex;align-items:center;gap:8px;padding:0 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text-3);transition:box-shadow .15s}
 #cw .qwin-t .searchbox:hover{box-shadow:0 2px 10px #00000014}
-#cw .qwin-t .searchbox:focus-within{box-shadow:0 6px 20px #00000024}
 #cw .qwin-t input{flex:1;border:0!important;box-shadow:none!important;outline:0;background:none;height:auto;padding:0;font-size:14px;color:var(--text)}
 #cw .qwin-t kbd{flex:none}
 #cw .qsort{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--text-3)}
@@ -491,7 +483,7 @@ body.bx .condlist{grid-template-columns:repeat(2,minmax(0,1fr));align-items:star
 .bs .exseg.full{grid-column:1/-1;display:flex;width:100%;margin-bottom:10px}
 .bs .exseg.full button{flex:1}
 .bs .exb .exf .hint.full{grid-column:1/-1;margin:0}
-.xtip .th{flex-direction:column;align-items:flex-start!important;gap:2px}
+#xsTip .d{white-space:normal}
 
 
 /* ==== design block 4 ==== */
@@ -563,7 +555,7 @@ body.bx .condlist{grid-template-columns:repeat(2,minmax(0,1fr));align-items:star
   --h-sm:28px;  /* tombol kecil */
   --h-md:32px;  /* tombol, input, select, tab */
   --h-th:36px;  /* header tabel */
-  --h-row:44px; /* baris tabel normal (padat: 36px) */
+  --h-row:36px; /* a table row: 36 px (design system rule 6, the canonical layer; EXEC-UI-CONSISTENCY 8; spec v1 had 44) */
   --h-top:52px; /* top bar */
 
   /* Bayangan & fokus */
@@ -654,7 +646,6 @@ body.bx .condlist{grid-template-columns:repeat(2,minmax(0,1fr));align-items:star
 .field small{font-size:var(--fs-2xs);color:var(--text-3)}
 .inp,.sel{height:var(--h-md);width:100%;border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface);padding:0 var(--s-5);font-size:var(--fs-base);outline:none;min-width:0}
 .inp.sm,.sel.sm{height:var(--h-sm);font-size:var(--fs-12);padding:0 var(--s-4)}
-.inp:focus,.sel:focus{border-color:var(--blue);box-shadow:var(--ring)}
 .inp.custom{border-color:var(--blue);color:var(--blue);font-weight:var(--fw-semibold)}  /* nilai ≠ default */
 
 /* Tabel data */
@@ -728,13 +719,11 @@ html,body{font:var(--fw-regular) var(--fs-base)/var(--lh-base) var(--sans);font-
 .pill,.cf-stat{height:20px;padding:0 var(--s-4);border-radius:var(--r-pill);font-size:var(--fs-xs);font-weight:var(--fw-semibold)}
 /* inputs */
 .inp,.sel{height:var(--h-md);border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface);box-shadow:none;padding:0 var(--s-5);font-size:var(--fs-base)}
-.inp:focus,.sel:focus{border-color:var(--blue);box-shadow:var(--ring)}
 .fld>span,.bmatch .ml{font-size:var(--fs-sm);color:var(--text-3);font-weight:var(--fw-medium)}
 .chg,.fchip b.cu{color:var(--blue)}
 /* tables */
 .xtbl th,.trtbl th,.sigtbl th{height:var(--h-th);font-size:var(--fs-md);font-weight:var(--fw-medium);color:var(--text-3)}
 .xtbl td,.trtbl td{height:var(--h-row);font-size:var(--fs-md)}
-.xtbl tbody tr.on td{background:var(--blue-bg)}.xtbl tbody tr.on td:first-child{box-shadow:inset 3px 0 0 var(--text)}
 /* KPI tiles and label/value rows */
 .kpi span{font-size:var(--fs-xs);color:var(--text-3)}.kpi b{font-size:var(--fs-lg);font-weight:var(--fw-semibold)}
 /* small type roles */
@@ -746,6 +735,20 @@ html,body{font:var(--fw-regular) var(--fs-base)/var(--lh-base) var(--sans);font-
 
 }   /* end of @layer edge-components: the design file's block left it open; a browser closes it at the end of that <style>,
       so the rules of the next blocks are not in the layer (port note, Tahap D) */
+/* EXEC-UI-CONSISTENCY 8 (design system rule 6): the selected row is tr.on, the canonical look: --pick (6 % blue), --pick-hover
+   under the pointer, the 3 px ink ribbon on its left edge; the trade number's badge keeps its look (it carries the number) */
+:is(.xtbl,.sigtbl) tbody tr.on td{background:var(--pick,color-mix(in srgb,var(--blue) 6%,var(--surface)))}
+:is(.xtbl,.sigtbl) tbody tr.on:hover td{background:var(--pick-hover,color-mix(in srgb,var(--blue) 9%,var(--surface)))}
+:is(.xtbl,.sigtbl) tbody tr.on td:first-child{box-shadow:inset 3px 0 0 var(--text)}
+.xtbl th{position:sticky;top:0;z-index:1;background:var(--surface)}
+.sigtbl td{height:var(--h-row);padding-top:0;padding-bottom:0}
+/* EXEC-UI-CONSISTENCY 1A (T9): the trade list's sorted header ▼ / ▲ (and rank) after its label, the room of the widest mark
+   kept on every header; the line "Sorted by … · Clear sort" above the table while a sort is set */
+.trtbl th[data-s]{cursor:pointer}.trtbl th[data-s]:hover{color:var(--text)}
+.trtbl th .sar{display:inline-block;min-width:1.9em;text-align:left;white-space:pre;color:var(--text-2)}
+.snote{font-size:var(--fs-sm);color:var(--text-3);margin:0 0 6px}
+.snote .lnk{font:inherit;color:var(--text-2);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.snote .lnk:hover{color:var(--text)}
 
 /* ==== design block 5 ==== */
 
@@ -814,7 +817,6 @@ html,body{font:var(--fw-regular) var(--fs-base)/var(--lh-base) var(--sans);font-
 .searchbox.adder-open .sb-go{margin-left:auto;display:inline-flex;align-items:center;gap:2px;font-size:12px;font-weight:600;color:var(--blue-tag);white-space:nowrap}   /* text on the blue tint: the tag ink (check 2 EW2-4: 4.08:1 with --blue) */
 .searchbox.adder-open .sb-go svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.2}
 .searchbox.adder-open:hover{border-color:var(--blue);background:var(--blue-bg);box-shadow:0 2px 10px #00000014}
-.searchbox.adder-open:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
 
 
 /* ==== design block 6 ==== */
@@ -922,7 +924,30 @@ html,body{font:var(--fw-regular) var(--fs-base)/var(--lh-base) var(--sans);font-
    terminal"; the proposal https://claude.ai/artifact/8LnVv9y5zc9ZG99xgFRCUx; "Ok, apply it") ---------- */
 /* A1-A3: a field being filled takes the Terminal's selected state (its settings dialog): no border line, the soft shadow
    (--shadow is the Terminal's --sel-shadow), in the builder's cards, the condition window and its Customize panel */
-.inp:focus,.sel:focus,#cw .inp:focus,#cw .sel:focus,#cwPop .inp:focus,#cwPop .sel:focus{border-color:transparent;box-shadow:var(--shadow);outline:none}
+/* EXEC-UI-CONSISTENCY decision 5 (the user 2026-12-12: "5 OK"): the chart read-out is the canonical card
+   (.claude/skills/edge-design-system/assets/edge-canonical.css .ctip, as it is: this page loads its own copy of spec v1, not
+   the canonical layer), one row per figure; the result charts' card (#tip) follows the pointer on the page, the signal
+   chart's (#xsTip) sits in the chart; the dark .tip stays the hint of a label (the system's .ttip kind) */
+.ctip{position:absolute;z-index:5;pointer-events:none;min-width:150px;padding:var(--s-3) var(--s-5);background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r-md);box-shadow:var(--shadow-lg);font-size:var(--fs-12,12px);line-height:1.5;color:var(--text)}
+.ctip[hidden]{display:none}
+.ctip .d{display:block;color:var(--text-3);font-size:var(--fs-xs);margin-bottom:2px}
+.ctip .r{display:flex;align-items:center;gap:var(--s-3)}
+.ctip .r i{width:8px;height:8px;border-radius:2px;flex:none}
+.ctip .r span{flex:1;color:var(--text-2)}
+.ctip .r b{font-weight:var(--fw-medium);margin-left:var(--s-6);white-space:nowrap;font-variant-numeric:tabular-nums}
+.ctip .f{margin-top:4px;padding-top:4px;border-top:1px solid var(--border);color:var(--text-2);line-height:1.4;white-space:normal}
+#tip.ctip{position:fixed;z-index:95;max-width:320px}
+#xsTip.ctip{width:300px;top:10px;z-index:6}
+.ctip .up{color:var(--green)}.ctip .down{color:var(--red)}
+/* EXEC-UI-CONSISTENCY S (the user 2026-12-12: "jangan ada kotak hitam di dalam search bar yang mana itu bisa di type pakai
+   keyboard"; design system rule 8): every field, select and search box being used, by a mouse, a finger or the keyboard,
+   has no border line and takes the soft shadow (the canonical tokens), no outline, no ring, no dark or blue line; a search
+   box's own input draws nothing, the box shows the focus. The page's only focus rule for them; :not(#_) lifts it over
+   every older state rule (a hover's shadow, a changed field's line). */
+:is(.inp,.sel,select,textarea,input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=button],[type=submit],[type=reset],[type=image],[type=hidden])):focus:not(#_),
+:is(.searchbox,.ws-q,#cw .qwin-t .searchbox):focus-within:not(#_),.searchbox.adder-open:focus:not(#_){border-color:var(--focus-border,transparent);box-shadow:var(--focus-shadow,var(--shadow));outline:none}
+:is(.searchbox,.ws-q) input:focus:not(#_){border-color:transparent;box-shadow:none;outline:none}
 /* B1: an added row says so in a stronger green: the row 13 % green (18 % under the pointer) and Added a filled green
    button; under the pointer it still turns into the red Remove (#cw .qact.on:hover, #cw .qrow.isadd:hover .qact.on) */
 #cw .qrow.isadd{background:color-mix(in srgb,var(--green) 13%,var(--surface))}

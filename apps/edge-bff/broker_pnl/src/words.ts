@@ -94,7 +94,8 @@ export const W = {
     retGroupTip: (end: string, broker: string) => `Price change to the newest price date, ${end}. The other columns end on the broker date, ${broker}.`,
     retTip: (key: string, sessions: number | null, end: string, from: string, broker: string) => `${key}: the close of ${end} over ${sessions == null ? `the last close of the year before (${from})` : `the close ${sessions} sessions before (${from})`}, minus 1. “—”: no close on that day (listed later). The other columns end on the broker date, ${broker}.`,
     retFailed: 'The price returns could not be read.',
-    sortTip: 'Click to sort, again to reverse',
+    sortTip: 'Click to sort: a second click reverses, a third takes the column out',
+    clearSort: 'Clear sort',
     of: (a: number, b: number) => `${a} of ${b}`,
     open: (t: string) => `Open ${t} detail`,
     empty: 'No stocks match these filters.', resetAll: 'Reset filters',
@@ -143,7 +144,7 @@ export const W = {
     corrCell: (v: string) => `Corr. ${v}: its daily net buying against the daily price change over the period`,
     corrNone: 'Corr.: fewer than 20 sessions in the period',
     foot: (n: number, lots: string) => `${n} holders · ${lots} lots · click to select`,
-    other: (n: number) => `Other ${n}`, close: 'Close', show: 'Show on the chart', hide: 'Hide on the chart',
+    other: (n: number) => `Other ${n}`, close: 'Close', legend: 'Layers of the chart',
     axX: 'Session date', axY: 'Lots held', axR: 'Close (Rp)',
   },
   // a window's working set of brokers (the user 2026-12-06: "remove all broker ... start from scratch")

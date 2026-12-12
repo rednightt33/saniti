@@ -60,6 +60,7 @@ svg{flex:none}
 .lbcard{display:flex;flex-direction:column;min-width:0;min-height:440px}
 .lbcard .card-h{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:8px 12px;padding:14px 16px 8px}
 .lbcard .ttl{min-width:0;flex:1 1 200px}
+.lbcard .card-h>.fwx{flex:none;margin:-2px -4px 0 0}
 .lbcard h3{display:flex;align-items:center;gap:6px;font-size:var(--fs-lg);font-weight:var(--fw-semibold)}
 .lbcard .ttl-s{display:block;font-size:var(--fs-12);color:var(--text-3);margin-top:2px}
 .lbcard .fnf{display:block;font-size:var(--fs-12);color:var(--amber-tag);margin-top:2px}
@@ -68,6 +69,8 @@ svg{flex:none}
 .ctls:empty{display:none}
 .ctls .g{display:flex;align-items:center;gap:6px}
 .fwx{color:var(--text-3)}
+/* the legend above a chart (shared/legend.css) */
+.card-b .xlg,.fw .xlg{margin:2px 0 4px}
 .card-b{flex:1;min-height:0;padding:4px 16px 12px;position:relative;min-width:0}
 .card-f{border-top:1px solid var(--border);padding:10px 16px;font-size:var(--fs-12);color:var(--text-3);line-height:1.5}
 .cust{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px 10px;flex-basis:100%;justify-content:flex-end}
@@ -107,8 +110,13 @@ svg{flex:none}
 .tmh{height:290px;min-width:0}
 .fw .tmh{height:calc(100% - 30px)}
 .fwm,.fwm .lbb,.fwm .lbc{height:100%}
+.tm{overflow:visible}
 .tm .tl{cursor:pointer}
-.tm .tl.on rect{stroke:var(--text);stroke-width:2}
+/* EXEC-UI-CONSISTENCY (the user 2026-12-12: "tanpa tanda, tapi shadow saja"): the selected tile has no border, only a shadow,
+   drawn last so it falls on its neighbours (charts.ts treemap, raiseTile); the hover only lightens a tile */
+.tm .tl.on rect{filter:drop-shadow(0 3px 5px color-mix(in srgb,var(--gray-900) 32%,transparent))}
+:root.dark .tm .tl.on rect,:root[data-theme="dark"] .tm .tl.on rect{filter:drop-shadow(0 3px 5px color-mix(in srgb,var(--gray-900) 60%,transparent))}
+.tm .tl:not(.on):hover rect{opacity:.86}
 .tmt{font-size:11px;font-weight:var(--fw-semibold);fill:var(--text)}.tmv{font-size:10.5px;fill:var(--text-2)}
 .tmt.inv,.tmv.inv{fill:var(--surface)}
 
@@ -129,23 +137,20 @@ svg{flex:none}
 .sess.big{height:calc(100% - 150px);min-height:260px}
 .sess .bup{fill:var(--up)}.sess .bdn{fill:var(--down)}.sess .fade{opacity:.45}
 .sess .band{fill:var(--navy);opacity:.05}
+/* the selected day (CHART_INTERACTIONS.md C6): a light yellow band (its colour C6's own, drawn by charts.ts) and a dotted line */
+.sess .dsl{stroke:var(--text-2);stroke-width:1;stroke-dasharray:1 3}
 .kpis3,.kpis4{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:8px}
 .kpis4{grid-template-columns:repeat(4,minmax(0,1fr))}
 .kpi{display:flex;flex-direction:column;gap:2px;min-width:0}
 .kpi b{font-size:var(--fs-lg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
 .kpi small{font-size:11px;color:var(--text-3);line-height:1.35}
-.lgd{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:11px;color:var(--text-3);margin-top:6px}
-.lgd span{display:inline-flex;align-items:center;gap:5px}
-.lgd i{display:inline-block}
-.lgd .sw{width:9px;height:9px;border-radius:2px}.lgd .sw.up{background:var(--up)}.lgd .sw.dn{background:var(--down)}.lgd .sw.nv{background:var(--navy)}.lgd .sw.am{background:var(--c3)}
-.lgd .ln{width:14px;height:0;border-top:2px solid}.lgd .ln.nv{border-color:var(--navy)}.lgd .ln.am{border-color:var(--c3)}.lgd .ln.tx{border-color:var(--text-2)}
-.lgd .dot{width:8px;height:8px;border-radius:50%}.lgd .dot.gr{background:var(--lb-dim)}.lgd .dot.up{background:var(--up)}
 .hvl{stroke:var(--text-3);stroke-width:1;stroke-dasharray:3 3}
 
 /* ---------- p2, p3: the sectors ---------- */
 .dblw{overflow:hidden}
 .dbl .sr{cursor:pointer}.dbl .sr:hover rect{fill:var(--hover)}
 .dbl .sr.on rect,.dbl .sr.pk rect{fill:var(--pick)}
+.dbl .sr .rb{display:none}.dbl .sr.on .rb{display:inline;fill:var(--text)}
 .dbl .sl{font-size:12px;fill:var(--text)}.dbl .sv{font-size:12px;font-variant-numeric:tabular-nums;fill:var(--text-2)}
 .dbl .sv.up{fill:var(--up)}.dbl .sv.down{fill:var(--down)}.dbl .cup{fill:var(--up)}.dbl .cdn{fill:var(--down)}
 .dbl .sr:focus-visible{outline:2px solid var(--focus-ring)}
@@ -155,6 +160,7 @@ svg{flex:none}
 .p3h span:nth-child(n+3),.p3r>span:nth-child(n+3){text-align:right;font-variant-numeric:tabular-nums}
 .p3r{height:28px;cursor:pointer;border-radius:var(--r-sm);position:relative}
 .p3r:hover{background:var(--hover)}.p3r.on,.p3r.pk{background:var(--pick)}
+.p3r.on::before,.b6r.on::before{content:"";position:absolute;left:0;top:4px;bottom:4px;width:3px;border-radius:2px;background:var(--text)}
 .p3r b{font-weight:var(--fw-medium);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dv{position:relative;height:8px;display:block}
 .dv i{position:absolute;top:0;height:8px;border-radius:2px}.dv i.up{background:var(--up)}.dv i.down{background:var(--down)}
@@ -189,7 +195,7 @@ svg{flex:none}
 /* a search box is as wide as its longest placeholder at every width (C1207-E07: 130 px on a phone cut "Search ticker or name") */
 .q{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 9px;border:1px solid var(--border);border-radius:var(--r-md);color:var(--text-3);background:var(--surface);max-width:100%}
 .q input{border:0;outline:0;font:var(--fs-12) var(--sans);width:170px;max-width:100%;min-width:0;background:none;color:var(--text);box-shadow:none;height:24px;padding:0}
-.q:focus-within{border-color:transparent;box-shadow:var(--shadow)}
+.q:focus-within{border-color:var(--focus-border);box-shadow:var(--focus-shadow)}
 .q input.bad{color:var(--down)}
 .tbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
 .tbar .cnt{font-size:var(--fs-12);color:var(--text-3)}
@@ -203,9 +209,10 @@ svg{flex:none}
 .tbl.lbt th.on{color:var(--text)}
 .tbl.lbt th:focus-visible{outline:2px solid var(--focus-ring);outline-offset:-2px}
 .tbl.lbt td{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
-.tbl.lbt td .sym{display:block;font-weight:var(--fw-semibold)}
+.tbl.lbt td .sym{display:block;font-weight:var(--fw-semibold);line-height:18px}
 .tbl.lbt td .sym.inl{display:inline}
-.tbl.lbt td .sub{display:block;font-size:11px;color:var(--text-3);overflow:hidden;text-overflow:ellipsis}
+/* a ticker over its name fits the 36 px row (design system rule 6): 18 + 16 px and the row's 1 px line */
+.tbl.lbt td .sub{display:block;font-size:11px;line-height:16px;color:var(--text-3);overflow:hidden;text-overflow:ellipsis}
 .tbl.lbt td .secn{font-size:var(--fs-12);color:var(--text-2)}
 .tbl.lbt td.up{color:var(--up)}.tbl.lbt td.down{color:var(--down)}
 .tbl.lbt td.hid,.tbl.lbt th.hid{padding:0;border:0}
@@ -238,15 +245,8 @@ svg{flex:none}
 .more{font-size:11px;color:var(--text-3)}
 .one{font-size:10px;color:var(--text-3);border:1px solid var(--border);border-radius:3px;padding:0 3px}
 
-/* ---------- the expand windows ---------- */
+/* ---------- the expand windows: the frame is EDGE's one window (shared/expand-window.css); what it shows is this page's ---------- */
 body.fw-on .page{overflow:hidden}
-.fw-bd{position:fixed;inset:0;z-index:1200;background:color-mix(in srgb,var(--text) 42%,transparent);animation:fwIn .14s ease}
-.fw{position:fixed;z-index:1201;left:50%;top:50%;transform:translate(-50%,-50%);width:min(1400px,calc(100vw - 24px));height:min(860px,calc(100vh - 24px));background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow-lg);display:flex;flex-direction:column;animation:fwIn .14s ease}
-@keyframes fwIn{from{opacity:0}to{opacity:1}}
-@media (prefers-reduced-motion:reduce){.fw,.fw-bd{animation:none}}
-.fw-h{display:flex;align-items:baseline;gap:10px;padding:14px 18px;border-bottom:1px solid var(--border)}
-.fw-h b{font-size:var(--fs-lg);white-space:nowrap}.fw-s{color:var(--text-3);font-size:var(--fs-12);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-.fw-x{margin-left:auto;align-self:center;flex:none}
 .fw-k{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:10px 18px;border-bottom:1px solid var(--border)}
 .fw-k:empty{display:none}
 .fw-k .seg[data-ws] button.on{background:var(--text);color:var(--surface);box-shadow:none}
@@ -271,14 +271,13 @@ body.fw-on .page{overflow:hidden}
 .fw-spnet .fw-c,.fw-spcons .fw-c,.fw-b4 .fw-c,.fw-b5 .fw-c{grid-template-columns:minmax(440px,1fr) minmax(0,max-content)}
 .fw .kpis4 .kpi b{font-size:var(--fs-md)}
 @media (max-width:860px){
-  .fw{width:calc(100vw - 16px);height:calc(100vh - 16px)}
   .fw-c,.fw-spnet .fw-c,.fw-spcons .fw-c,.fw-b4 .fw-c,.fw-b5 .fw-c{display:block;overflow:auto}
   .fw-l{border-right:0;border-bottom:1px solid var(--border);overflow:visible}
   /* C1207-F01: the table keeps a box of its own height (flex:none: the column's flex basis would win over the height and
      grow the box with its rows, so the table never scrolled and drew only its first rows) */
   .fw-r{overflow:visible}.fw-r .fw-tab{flex:none;height:520px}
   .sess.big,.schost.big{height:280px;min-height:0}
-  .fw-f{display:none}.fw-s{display:none}
+  .fw-f{display:none}.fw .xw-s{display:none}
   .kpis4{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 

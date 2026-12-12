@@ -3,6 +3,7 @@
    line, the Custom range popover and colour scales. A card never uses an element id: a card is drawn on the page and in
    its floating window at the same time, so it finds its parts by data attributes inside its own element. */
 import { keepFocusClear } from '../../shared/focus-in-view.ts';
+import { sortMark, sortNote } from '../../shared/table-sort.ts';
 import * as M from './model.ts';
 import { W } from './words.ts';
 import { fitTouch } from './touch.ts';
@@ -111,77 +112,67 @@ export function corrHeat(v: number | null | undefined, dp?: number): string {
 /** the legend of a heat scale: its seven steps, strongest red to strongest green */
 export const STEPS: Step[] = [DOWN[2], DOWN[1], DOWN[0], FLAT, UP[0], UP[1], UP[2]];
 
-/* ---------- the shared multi-column sort (logic.js L563-576) ---------- */
-/** a sort head; its arrow may take the next line where the head is narrow (<wbr>), so a label kept whole is never cut */
-export function msTh(SK: M.Level[], key: string, lab: string, cl = '', tip = '', o: { def?: M.Level | null; txt?: boolean; tag?: string } = {}) {
-  const ix = SK.findIndex(x => x[0] === key), on = ix >= 0, df = !SK.length && !!o.def && o.def[0] === key;
-  const dir = on ? SK[ix][1] : df ? (o.def as M.Level)[1] : 0, up = M.ascending(dir, !!o.txt), tg = o.tag || 'th';
-  return `<${tg} class="${cl}${on ? ' on' : ''}${df ? ' df' : ''}" data-k="${esc(key)}" role="button" tabindex="0" title="${esc((tip ? tip + DOT : '') + W.sort.tip)}" aria-sort="${on || df ? (up ? 'ascending' : 'descending') : 'none'}">${lab}${on || df ? `<wbr><span class="sk">${up ? '↑' : '↓'}${SK.length > 1 ? `<sup>${ix + 1}</sup>` : ''}</span>` : ''}</${tg}>`;
+/* ---------- the header sort (UI_TABLES_LAYOUT.md T9; shared/table-sort.ts, EXEC-UI-CONSISTENCY decision 1A) ----------
+   `keys` of a head and of the wiring are the viewer's keys (the state); a head shows the mark of the order the table is in
+   (the viewer's keys, else its default order, model.ts sortKeys); a head that does not sort shows none. */
+/** a sort head; its mark may take the next line where the head is narrow (<wbr>), so a label kept whole is never cut */
+export function sortTh(keys: M.SortKey[], key: string, lab: string, cl = '', tip = '', o: { def?: M.SortKey | null; tag?: string } = {}) {
+  const mk = sortMark(M.sortKeys(keys, o.def ?? null), key), on = !!mk, tg = o.tag || 'th';
+  return `<${tg} class="${cl}${on ? ' on' : ''}" data-k="${esc(key)}" role="button" tabindex="0" title="${esc((tip ? tip + DOT : '') + W.sort.tip)}" aria-sort="${on ? (mk.includes('▲') ? 'ascending' : 'descending') : 'none'}">${lab}${on ? `<wbr><span class="sk">${mk.trim()}</span>` : ''}</${tg}>`;
 }
-/** "Sorted by X ↓, then Y ↑ · Clear sort" with 2 levels or more; the default order named when it has no column (N07) */
-export function msNote(SK: M.Level[], LAB: Record<string, string>, txt: Record<string, any> = {}, defNote = '') {
-  if (SK.length > 1) return `<span class="mss">${esc(W.sort.by(SK.map(([k, d]) => `${LAB[k] || k} ${M.ascending(d, !!txt[k]) ? '↑' : '↓'}`)))} · <button class="rsr" type="button">${esc(W.sort.clear)}</button></span>`;
-  return !SK.length && defNote ? `<span class="mss">${esc(defNote)}</span>` : '';
+/** "Sorted by X ↓, then Y ↑ · Clear sort" while the viewer set an order (Clear sort gives the default order back); the
+    default order named when the table shows it and has a note for it (N07) */
+export function sortLine(keys: M.SortKey[], lab: (k: string) => string, defNote = '') {
+  if (keys.length) return `<span class="mss">${esc(sortNote(keys, lab) || W.sort.by([`${lab(keys[0].k)} ${keys[0].dir > 0 ? '↑' : '↓'}`]))} · <button class="rsr" type="button">${esc(W.sort.clear)}</button></span>`;
+  return defNote ? `<span class="mss">${esc(defNote)}</span>` : '';
 }
-export function msWire(root: HTMLElement, SK: M.Level[], redraw: () => void, def: M.Level | null = null, sel = '[data-k][role=button]') {
-  $$(sel, root).forEach(t => {
-    const go = () => { M.msClick(SK, t.dataset.k as string, def); redraw() };
+/** binds the heads (`sel`) and Clear sort inside `root`; `set` takes the new keys (the card stores them and draws again) */
+export function sortWire(root: HTMLElement, keys: M.SortKey[], set: (k: M.SortKey[]) => void, o: { def?: M.SortKey | null; text?: (k: string) => boolean; sel?: string } = {}) {
+  $$(o.sel || '[data-k][role=button]', root).forEach(t => {
+    const go = () => { const k = t.dataset.k as string; set(M.sortTap(keys, k, !!o.text?.(k), o.def ?? null)) };
     t.onclick = e => { e.stopPropagation(); go() };
     t.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); go() } };
   });
-  $$('.mss .rsr', root).forEach(b => (b.onclick = e => { e.stopPropagation(); SK.length = 0; redraw() }));
+  $$('.mss .rsr', root).forEach(b => (b.onclick = e => { e.stopPropagation(); set([]) }));
 }
 
-/* ---------- the floating read-out (a chart's hover, a cell's hint): one element, surface card, at the pointer ---------- */
-let tipEl: HTMLDivElement | null = null;
-/** shows the read-out by the pointer; `inside` (a chart's plot, in client px) keeps it in the plot, clear of the axis chips
-    around it (EXEC-SELECT-HOVER W4, handoff v2 1D) */
-export function tipShow(html: string, e: { clientX: number; clientY: number }, inside?: { left: number; top: number; right: number; bottom: number }) {
-  if (!tipEl) { tipEl = document.createElement('div'); tipEl.className = 'ctip sx-tip'; tipEl.setAttribute('role', 'tooltip'); tipEl.hidden = true; document.body.appendChild(tipEl) }
-  if (tipEl.dataset.h !== html) { tipEl.innerHTML = html; tipEl.dataset.h = html }
-  tipEl.hidden = false;
-  const w = tipEl.offsetWidth, h = tipEl.offsetHeight;
+/* ---------- the floating read-outs (EXEC-UI-CONSISTENCY decision 5): the canonical `.ctip` card for what a chart reads
+   (a line's value, a dot's figures: one row per series) and the canonical `.ttip` ink box for the hint of a tile, a heat
+   cell, a bar row, a badge or a dash. One of each for the page and its windows, at the pointer ---------- */
+const tips: Record<'c' | 't', HTMLDivElement | null> = { c: null, t: null };
+/** shows a read-out by the pointer (`kind` 'c' a chart's card, 't' a hint's ink box); `inside` (a chart's plot, in client
+    px) keeps it in the plot, clear of the axis chips around it (EXEC-SELECT-HOVER W4, handoff v2 1D) */
+export function tipShow(html: string, e: { clientX: number; clientY: number }, inside?: { left: number; top: number; right: number; bottom: number }, kind: 'c' | 't' = 'c') {
+  const other = tips[kind === 'c' ? 't' : 'c']; if (other) other.hidden = true;
+  let el = tips[kind];
+  if (!el) { el = tips[kind] = document.createElement('div'); el.className = kind === 'c' ? 'ctip' : 'ttip'; el.setAttribute('role', 'tooltip'); el.hidden = true; document.body.appendChild(el) }
+  if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html }
+  el.hidden = false;
+  const w = el.offsetWidth, h = el.offsetHeight;
   let x = e.clientX + 14, y = e.clientY + 14;
   if (x + w > innerWidth - 8) x = e.clientX - w - 14;
   if (y + h > innerHeight - 8) y = e.clientY - h - 14;
   if (inside) { x = Math.max(inside.left, Math.min(inside.right - w, x)); y = Math.max(inside.top, Math.min(inside.bottom - h, y)) }
-  tipEl.style.left = Math.max(4, x) + 'px'; tipEl.style.top = Math.max(4, y) + 'px';
+  el.style.left = Math.max(4, x) + 'px'; el.style.top = Math.max(4, y) + 'px';
 }
-export const tipHide = () => { if (tipEl) tipEl.hidden = true };
+export const tipHide = () => { for (const el of Object.values(tips)) if (el) el.hidden = true };
+/** the kind of a hint: a chart's item reads in the chart's card, any other in the ink box */
+const kindOf = (t: Element): 'c' | 't' => (t.closest('[data-chart]') ? 'c' : 't');
 /** elements with data-tip show it on hover; on touch a tap shows it and a tap elsewhere hides it. Charts that draw their own
     read-out mark their box with data-own-tip so the pointer moving over them does not hide it */
 export function initTips() {
   document.addEventListener('mousemove', e => {
     const t = (e.target as Element)?.closest?.('[data-tip]') as HTMLElement | null;
-    if (t) tipShow(t.dataset.tip as string, e);
+    if (t) tipShow(t.dataset.tip as string, e, undefined, kindOf(t));
     else if (!(e.target as Element)?.closest?.('[data-own-tip]')) tipHide();
   });
   document.addEventListener('pointerdown', e => {
     if (e.pointerType === 'mouse') return;
     const t = (e.target as Element)?.closest?.('[data-tip]') as HTMLElement | null;
-    if (t) tipShow(t.dataset.tip as string, e); else if (!(e.target as Element)?.closest?.('[data-own-tip]')) tipHide();
+    if (t) tipShow(t.dataset.tip as string, e, undefined, kindOf(t)); else if (!(e.target as Element)?.closest?.('[data-own-tip]')) tipHide();
   });
   document.addEventListener('scroll', tipHide, true);
 }
-
-/** the date of the hovered point, in a dark tag on the x axis under the hover line (logic.js L1642) */
-export function xTag(line: SVGLineElement, label: string) {
-  const sv = line.ownerSVGElement; if (!sv) return;
-  let g = line.nextElementSibling as SVGGElement | null;
-  if (!g || !g.classList.contains('xtg')) {
-    g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.setAttribute('class', 'xtg');
-    g.innerHTML = '<rect rx="3" height="18"/><text text-anchor="middle"/>'; line.after(g);
-  }
-  const t = g.lastChild as SVGTextElement, r = g.firstChild as SVGRectElement, x = +(line.getAttribute('x1') || 0), y = +(line.getAttribute('y2') || 0);
-  const Wd = +(sv.getAttribute('width') || 0) || sv.getBoundingClientRect().width;
-  t.textContent = label;
-  const w = (t.getComputedTextLength ? t.getComputedTextLength() : 80) + 14, lx = Math.max(0, Math.min(Wd - w, x - w / 2));
-  r.setAttribute('x', String(lx)); r.setAttribute('y', String(y + 2)); r.setAttribute('width', String(w));
-  t.setAttribute('x', String(lx + w / 2)); t.setAttribute('y', String(y + 15));
-  g.removeAttribute('display');
-}
-export const xHide = (line: SVGLineElement | null) => { if (!line) return; line.setAttribute('display', 'none'); const g = line.nextElementSibling; if (g?.classList.contains('xtg')) g.setAttribute('display', 'none') };
-export const xShow = (line: SVGLineElement, x: number) => { line.setAttribute('x1', String(x)); line.setAttribute('x2', String(x)); line.removeAttribute('display') };
 
 /* ---------- canvas text width (label placement) ---------- */
 const ctx2d = typeof document !== 'undefined' ? document.createElement('canvas').getContext('2d') : null;
@@ -237,22 +228,25 @@ function apply() {
   closeRange(true); fn({ a: v.a as string, b: v.b });
 }
 
-/* ---------- a small popover over a chart: a stock's figures and "Open in Terminal" (the Overview's tile popover) ---------- */
-/** opens it at (x, y) inside `box`; Esc closes it (check 1 OR-4) and calls `onClose`, then the focus returns to `from` */
-export function stockPop(box: HTMLElement, x: number, y: number, html: string, o: { onClose?: () => void; from?: HTMLElement | SVGElement | null } = {}) {
-  let p = $('.sx-spop', box) as HTMLElement | null;
-  if (!p) { p = document.createElement('div'); p.className = 'pop sx-spop'; p.setAttribute('role', 'dialog'); box.appendChild(p) }
-  p.innerHTML = html; p.hidden = false;
-  const el = p, off = escPush(() => {
-    if (!el.isConnected || el.hidden) return false;
-    el.hidden = true; off(); o.onClose?.();
-    (o.from as HTMLElement | null)?.focus?.({ preventScroll: true });
-    return true;
-  });
-  const W2 = box.clientWidth, H2 = box.clientHeight, pw = p.offsetWidth, ph = p.offsetHeight, G = 4;
-  let top = y + 12; if (top + ph > H2 - G) top = y - ph - 12;
-  p.style.left = Math.max(G, Math.min(x - pw / 2, W2 - pw - G)) + 'px';
-  p.style.top = Math.max(G, Math.min(top, H2 - ph - G)) + 'px';
-  fitTouch(p);
-  return p;
+/* ---------- a chart's selected stock (EXEC-UI-CONSISTENCY decision 3A, the user 2026-12-12: "Tombol di judul panel") ----------
+   A click on a stock in a chart selects and marks it; no popover. While a stock is selected the panel's title row holds
+   "Open TICK in Terminal" (`data-tool`: in a window the frame's tools slot takes it, windows.ts), and Esc clears the
+   selection of the panel in front (the window's when one is open) before it closes anything else. */
+export const termTool = (t: string | null | undefined) => (t ? `<button type="button" class="btn sm" data-tool data-term-tool="${esc(t)}" title="${esc(W.term.rowTip(t))}">${esc(W.term.openTick(t))}</button>` : '');
+export function wireTool(el: HTMLElement, open: (t: string) => void) {
+  const b = $('[data-term-tool]', el) as HTMLElement | null;
+  if (b) b.onclick = e => { e.stopPropagation(); open(b.dataset.termTool as string) };
+}
+const sels = new Map<HTMLElement, () => void>();
+/** registers (`on`) or forgets the clearing of a card's selection for Esc */
+export function selEsc(el: HTMLElement, on: boolean, clear: () => void) { if (on) sels.set(el, clear); else sels.delete(el) }
+/** Esc: clears the newest selection of the panel in front; false when none */
+export function selTop(): boolean {
+  const front = document.querySelector('.xw');
+  for (const [el, clear] of [...sels].reverse()) {
+    if (!el.isConnected) { sels.delete(el); continue }
+    if (front && !front.contains(el)) continue;
+    sels.delete(el); clear(); return true;
+  }
+  return false;
 }

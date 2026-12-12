@@ -102,7 +102,7 @@ const segOn = (card, seg) => page.evaluate(([c, s]) => document.querySelector(`$
 /* ---------- V11: Custom on the three cards ---------- */
 const CARDS = [
   { id: 'rsA', tab: 'rs', seg: 'n', figures: async root => page.evaluate(r => [...document.querySelectorAll(`${r} .dvb > .r`)].map(x => x.querySelector('b').textContent), root), ok: v => v.length >= 11 && v.every(x => /\d/.test(x)) },
-  { id: 'pmS', tab: 'pm', seg: 'h', figures: async root => page.evaluate(r => { const h = [...document.querySelectorAll(`${r} thead th`)].map(x => x.textContent.replace(/[↑↓\d]+$/, '').trim()), c = h.indexOf('Custom'); return { h, v: [...document.querySelectorAll(`${r} tbody tr`)].map(t => t.children[c]?.textContent || '') } }, root), ok: v => v.h.at(-1) === 'Custom' && v.v.length >= 7 && v.v.every(x => /\d/.test(x)) && v.v.map(x => Math.abs(parseFloat(x.replace('−', '-')))).every((x, i, a) => !i || a[i - 1] + 1e-9 >= x) },
+  { id: 'pmS', tab: 'pm', seg: 'h', figures: async root => page.evaluate(r => { const h = [...document.querySelectorAll(`${r} thead th`)].map(x => x.textContent.replace(/[↑↓▲▼\d]+$/, '').trim()), c = h.indexOf('Custom'); return { h, v: [...document.querySelectorAll(`${r} tbody tr`)].map(t => t.children[c]?.textContent || '') } }, root), ok: v => v.h.at(-1) === 'Custom' && v.v.length >= 7 && v.v.every(x => /\d/.test(x)) && v.v.map(x => Math.abs(parseFloat(x.replace('−', '-')))).every((x, i, a) => !i || a[i - 1] + 1e-9 >= x) },
   { id: 'brN', tab: 'br', seg: 'h', figures: async root => page.evaluate(r => [...document.querySelectorAll(`${r} .adr > div`)].map(x => x.querySelector('.val').textContent), root), ok: v => v.length >= 12 && v.every(x => /^\d+\/\d+$/.test(x)) },
 ];
 for (const w of WIDTHS) for (const theme of w === 1440 ? ['light', 'dark'] : ['light']) await step(`V11 Custom on Relative return, Stretched pairs, Advancers and decliners: on, its figures, its range (${w} ${theme})`, async () => {
@@ -142,21 +142,21 @@ for (const w of [1440, 390]) await step(`V11 the windows of the three cards foll
   await open(w); const bad = [];
   await tab('rs'); await pickRange('[data-slot=rsA] [data-seg=n] [data-v=C]');
   await page.locator('[data-card=rsA] .fwx').first().click(); await settle(700);
-  let h = await page.$$eval('.fw .fw-tb thead th', t => t.map(x => x.textContent.replace(/[↑↓\d]+$/, '').trim()));
+  let h = await page.$$eval('.swin .fw-tb thead th', t => t.map(x => x.textContent.replace(/[↑↓▲▼\d]+$/, '').trim()));
   if (!h.includes('Custom') || h.at(-1) !== 'Rank Custom') bad.push(`rsA window: ${h}`);
-  if (await page.locator('.fw [data-seg=n] button.on[data-v=C]').count() !== 1) bad.push('rsA window: Custom not on');
+  if (await page.locator('.swin [data-seg=n] button.on[data-v=C]').count() !== 1) bad.push('rsA window: Custom not on');
   await page.keyboard.press('Escape'); await settle(250);
   await tab('pm'); await pickRange('[data-slot=pmS] [data-seg=h] [data-v=C]');
   await page.locator('[data-card=pmS] .fwx').first().click(); await settle(700);
-  h = await page.$$eval('.fw .fw-tb thead th', t => t.map(x => x.textContent.replace(/[↑↓\d]+$/, '').trim()));
-  const hl = await page.$$eval('.fw .fw-tb thead th.hc', t => t.map(x => x.textContent.replace(/[↑↓\d]+$/, '').trim()));
+  h = await page.$$eval('.swin .fw-tb thead th', t => t.map(x => x.textContent.replace(/[↑↓▲▼\d]+$/, '').trim()));
+  const hl = await page.$$eval('.swin .fw-tb thead th.hc', t => t.map(x => x.textContent.replace(/[↑↓▲▼\d]+$/, '').trim()));
   if (JSON.stringify(h) !== JSON.stringify(['Pair', 'Spread 1D', 'Spread 3D', 'Spread 1W', 'Spread 2W', 'Spread 1M', 'Spread 3M', 'Spread Custom']) || JSON.stringify(hl) !== '["Spread Custom"]') bad.push(`pmS window: ${h} / marked ${hl}`);
   await page.keyboard.press('Escape'); await settle(250);
   await tab('br'); const msg = await pickRange('[data-slot=brN] [data-seg=h] [data-v=C]');
   await page.locator('[data-card=brN] .fwx').first().click(); await settle(900);
-  const t = sp(await page.locator('.fw .fw-dt b').first().textContent()), rows = await page.locator('.fw .fw-tb tbody tr[data-i], .fw .fw-tb tbody tr:not(.fw-qn)').count();
+  const t = sp(await page.locator('.swin .fw-dt b').first().textContent()), rows = await page.locator('.swin .fw-tb tbody tr[data-i], .swin .fw-tb tbody tr:not(.fw-qn)').count();
   if (!t.includes(msg.split(' · ')[0]) || rows < 10) bad.push(`brN window: "${t}", ${rows} rows`);
-  h = await page.$$eval('.fw .fw-tb thead th', t => t.map(x => x.textContent.replace(/[↑↓]/g, '').replace(/\u00a0/g, ' ').trim()));
+  h = await page.$$eval('.swin .fw-tb thead th', t => t.map(x => x.textContent.replace(/[↑↓▲▼]\d*$/, '').replace(/\u00a0/g, ' ').trim()));
   if (!h.includes(`Change ${msg.split(' · ')[0]}`)) bad.push(`brN window headers ${h}`);
   if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) bad.push('the page scrolls sideways');
   await shot(`v11-brN-window-${w}`);
@@ -180,7 +180,7 @@ const STEPVARS = ['--red-600', '--red-500', '--red-300', '--sx-flat', '--green-3
 const painted = vars => page.evaluate(v => v.map(x => { const d = document.createElement('i'); d.style.background = `var(${x})`; document.body.appendChild(d); const c = getComputedStyle(d).backgroundColor; d.remove(); return c }), vars);
 /** a header of a range ("Up 25 Aug – 17 Nov"), not of a fixed period ("Up 1D") */
 const RANGE = /^Up \d+ [A-Z][a-z]{2}/;
-const heads = () => page.$$eval('[data-slot=brT] thead th', t => t.map(x => x.textContent.replace(/[↑↓]/g, '').replace(/ /g, ' ').trim()));
+const heads = () => page.$$eval('[data-slot=brT] thead th', t => t.map(x => x.textContent.replace(/[↑↓▲▼]\d*$/, '').replace(/ /g, ' ').trim()));
 for (const w of WIDTHS) for (const theme of w === 1440 ? ['light', 'dark'] : ['light']) await step(`V12 the Breadth heatmap table's Up <range> column: none until picked, after Up 1M, heat cells, count, removed (${w} ${theme})`, async () => {
   await open(w, theme); await tab('br'); const bad = [], steps = new Set(await painted(STEPVARS)), root = '[data-slot=brT]';
   if ((await heads()).some(h => RANGE.test(h)) || await page.locator(`${root} th[data-k=uC]`).count()) bad.push('a range column before a range is picked');
@@ -252,7 +252,7 @@ await step('V12 the new controls\' touch areas do not overlap (390, touch)', asy
 for (const theme of ['light', 'dark']) await step(`V13 every IHSG row is an unhovered row: no grey band, bold kept (${theme})`, async () => {
   await open(1440, theme); await tab('br'); await page.mouse.move(2, 2); await settle(200); const bad = [];
   const t = await page.evaluate(() => {
-    const rows = [...document.querySelectorAll('[data-slot=brT] tbody tr')], all = rows.find(r => r.classList.contains('all')), other = rows.find(r => !r.classList.contains('all') && !r.classList.contains('cur'));
+    const rows = [...document.querySelectorAll('[data-slot=brT] tbody tr')], all = rows.find(r => r.classList.contains('all')), other = rows.find(r => !r.classList.contains('all') && !r.classList.contains('on'));
     const bg = (r, k) => getComputedStyle(r.children[k]).backgroundColor, fw = r => +getComputedStyle(r.children[0]).fontWeight;
     const adr = [...document.querySelectorAll('[data-slot=brN] .adr > div')], la = adr.find(x => x.classList.contains('all')), lo = adr.find(x => !x.classList.contains('all') && !x.classList.contains('cur'));
     return { name: [bg(all, 0), bg(other, 0)], n: [bg(all, 1), bg(other, 1)], w: fw(all), cur: all.classList.contains('cur') || la.classList.contains('cur'), line: [getComputedStyle(la).backgroundColor, getComputedStyle(lo).backgroundColor], lw: +getComputedStyle(la.querySelector('.nm')).fontWeight, sep: getComputedStyle(la).borderBottomWidth };
@@ -267,7 +267,7 @@ for (const theme of ['light', 'dark']) await step(`V13 every IHSG row is an unho
   for (const [tb, card] of [['ov', 'rcCard'], ['ov', 'mmCard'], ['br', 'brT']]) {
     await tab(tb); await page.locator(`[data-card=${card}] .fwx`).first().click(); await settle(700); await page.mouse.move(2, 2); await settle(150);
     const w = await page.evaluate(() => {
-      const rows = [...document.querySelectorAll('.fw .fw-tb tbody tr')], ih = rows.find(r => r.classList.contains('ih')), o = rows.find(r => !r.classList.contains('ih') && !r.classList.contains('on'));
+      const rows = [...document.querySelectorAll('.swin .fw-tb tbody tr')], ih = rows.find(r => r.classList.contains('ih')), o = rows.find(r => !r.classList.contains('ih') && !r.classList.contains('on'));
       return ih && o ? { a: [...ih.children].map(c => getComputedStyle(c).backgroundColor), b: getComputedStyle(o.children[1]).backgroundColor, w: +getComputedStyle(ih.children[0]).fontWeight } : null;
     });
     if (!w) bad.push(`${card} window: no market row`);
