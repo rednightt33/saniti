@@ -1,4 +1,4 @@
-/* generated from apps/edge-bff/shared/workspace-tabs.ts (shared/issuer-logos.ts, shared/reference-file.ts, shared/workspace-tabs.ts) sha256=f81461973f6d434cd6363ad0c345dae6538c24e74f0d604a55d9985dddadd2f5 by shared/build-shell.mjs; do not edit */
+/* generated from apps/edge-bff/shared/workspace-tabs.ts (shared/issuer-logos.ts, shared/reference-file.ts, shared/workspace-tabs.ts) sha256=893e8e4d47f0c448efbe794007243e103b779fcb56d7693a742f91e509f647e5 by shared/build-shell.mjs; do not edit */
 var EdgeWorkspace = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -446,7 +446,7 @@ var EdgeWorkspace = (() => {
     };
   }
   function fitQuotes(root) {
-    root.querySelectorAll(".ws-l2").forEach((row) => {
+    root.querySelectorAll(".ws-two").forEach((row) => {
       const parts = [...row.querySelectorAll("[data-hide]")].sort((a, b) => +a.dataset.hide - +b.dataset.hide);
       parts.forEach((p) => {
         p.hidden = false;
@@ -499,11 +499,12 @@ var EdgeWorkspace = (() => {
     const nameOf = (t) => t.page === NEW ? W.newTab : t.sym ? `${t.sym} · ${pageInfo(t.page)?.name || t.page}` : pageInfo(t.page)?.name || t.page;
     const fresh = /* @__PURE__ */ new Set();
     const stale = (t) => !!t.q && !fresh.has(t.id);
-    const quoteLine = (t) => {
-      const q = t.q, c = changeOf(q);
-      return `<span class="ws-px" data-hide="1">${esc(priceText(q.c))}</span><span class="ws-ch ${c.dir}" data-hide="2">${esc(c.arrow)}</span>`;
+    const quotePx = (t) => `<span class="ws-px" data-hide="1">${esc(priceText(t.q.c))}</span>`;
+    const quoteCh = (t) => {
+      const c = changeOf(t.q);
+      return `<span class="ws-ch ${c.dir}" data-hide="2">${esc(c.arrow)}</span>`;
     };
-    const labelOf = (t) => t.pinned ? t.sym ? `<span class="ws-t"><b>${esc(t.sym)}</b></span>` : "" : t.page === link.tickerPage && t.sym ? `<span class="ws-t ws-two"><span class="ws-l1"><b>${esc(t.sym)}</b></span><span class="ws-l2">${t.q ? quoteLine(t) : `<span class="ws-pg">${esc(pageInfo(t.page)?.name || t.page)}</span>`}</span></span>${stale(t) ? STALE_ICON : ""}` : `<span class="ws-t">${t.page === NEW ? esc(W.newTab) : t.sym ? `<b>${esc(t.sym)}</b><span class="ws-pg"> · ${esc(pageInfo(t.page)?.name || t.page)}</span>` : esc(pageInfo(t.page)?.name || t.page)}</span>`;
+    const labelOf = (t) => t.pinned ? t.sym ? `<span class="ws-t"><b>${esc(t.sym)}</b></span>` : "" : t.page === link.tickerPage && t.sym ? `<span class="ws-t ws-two"><span class="ws-st"><b>${esc(t.sym)}</b>${t.q ? quotePx(t) : `<span class="ws-pg">${esc(pageInfo(t.page)?.name || t.page)}</span>`}</span>${t.q ? quoteCh(t) : ""}</span>${stale(t) ? STALE_ICON : ""}` : `<span class="ws-t">${t.page === NEW ? esc(W.newTab) : t.sym ? `<b>${esc(t.sym)}</b><span class="ws-pg"> · ${esc(pageInfo(t.page)?.name || t.page)}</span>` : esc(pageInfo(t.page)?.name || t.page)}</span>`;
     const titleOf = (t) => {
       let s = nameOf(t) + (t.pinned ? ` (${W.pinned})` : "");
       if (t.q && t.page === link.tickerPage) {

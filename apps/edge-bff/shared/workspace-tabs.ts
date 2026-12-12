@@ -290,9 +290,9 @@ export function changeOf(q: Quote) {
   return { dir, arrow:`${dir === 'up' ? '\u25B2' : dir === 'down' ? '\u25BC' : '\u2013'} ${Math.abs(r).toFixed(2)}%`,
     abs:`${sign(abs)}${priceText(Math.abs(abs))}`, pct:`${sign(r)}${Math.abs(r).toFixed(2)}%` };
 }
-/** the rule "a figure is never cut" (UD194): a tab too narrow for its second line hides the price first, then the change */
+/** the rule "a figure is never cut" (UD194): a tab too narrow for its figures hides the price first, then the change */
 export function fitQuotes(root: ParentNode) {
-  root.querySelectorAll<HTMLElement>('.ws-l2').forEach(row => {
+  root.querySelectorAll<HTMLElement>('.ws-two').forEach(row => {
     const parts = [...row.querySelectorAll<HTMLElement>('[data-hide]')].sort((a, b) => +a.dataset.hide! - +b.dataset.hide!);
     parts.forEach(p => { p.hidden = false });
     for (const p of parts) { if (row.scrollWidth <= row.clientWidth + 0.5) break; p.hidden = true }
@@ -371,12 +371,13 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
   /* the tabs whose Terminal sent its figures since this page loaded; the others show the remembered ones in grey */
   const fresh = new Set<string>();
   const stale = (t: Tab) => !!t.q && !fresh.has(t.id);
-  /* a Terminal tab with a ticker: two lines, the ticker above and the price and its change below (UD194, C6); before the
-     Terminal has sent figures for the ticker, the second line names the page */
-  const quoteLine = (t: Tab) => { const q = t.q!, c = changeOf(q);
-    return `<span class="ws-px" data-hide="1">${esc(priceText(q.c))}</span><span class="ws-ch ${c.dir}" data-hide="2">${esc(c.arrow)}</span>` };
+  /* a Terminal tab with a ticker (UD194; UI-ENHANCE-BATCH item 11, the user 2026-12-12 "Option A"): the ticker above its
+     price on the left, the change in its own column on the right, in the middle of the tab's height; before the Terminal
+     has sent figures for the ticker, the second line names the page */
+  const quotePx = (t: Tab) => `<span class="ws-px" data-hide="1">${esc(priceText(t.q!.c))}</span>`;
+  const quoteCh = (t: Tab) => { const c = changeOf(t.q!); return `<span class="ws-ch ${c.dir}" data-hide="2">${esc(c.arrow)}</span>` };
   const labelOf = (t: Tab) => t.pinned ? (t.sym ? `<span class="ws-t"><b>${esc(t.sym)}</b></span>` : '')
-    : t.page === link.tickerPage && t.sym ? `<span class="ws-t ws-two"><span class="ws-l1"><b>${esc(t.sym)}</b></span><span class="ws-l2">${t.q ? quoteLine(t) : `<span class="ws-pg">${esc(pageInfo(t.page)?.name || t.page)}</span>`}</span></span>${stale(t) ? STALE_ICON : ''}`
+    : t.page === link.tickerPage && t.sym ? `<span class="ws-t ws-two"><span class="ws-st"><b>${esc(t.sym)}</b>${t.q ? quotePx(t) : `<span class="ws-pg">${esc(pageInfo(t.page)?.name || t.page)}</span>`}</span>${t.q ? quoteCh(t) : ''}</span>${stale(t) ? STALE_ICON : ''}`
     : `<span class="ws-t">${t.page === NEW ? esc(W.newTab) : t.sym ? `<b>${esc(t.sym)}</b><span class="ws-pg"> · ${esc(pageInfo(t.page)?.name || t.page)}</span>` : esc(pageInfo(t.page)?.name || t.page)}</span>`;
   /** the tab's hover: its name, and a Terminal tab's figures with their dates */
   const titleOf = (t: Tab) => {

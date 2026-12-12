@@ -147,17 +147,20 @@ def test_workspace_tabs_on_the_beta_in_the_browser(beta):
             page.wait_for_function("() => location.pathname + location.search === '/terminal?s=TLKM'")
             assert tabs()[-1] == '>TLKM · Terminal'
             tlkm = frame(r'/terminal-app/\?in=edge&s=TLKM')
-            # UD194 (shape C6): the Terminal sends its last two daily closes with the ticker; the tab shows the ticker above,
-            # the price on the left and the arrow with the % on the right, and its hover the figures with their dates
-            page.wait_for_selector('.ws-tab.on .ws-l2 .ws-px', timeout=30000)
-            quote = page.evaluate('''() => { const t = document.querySelector('.ws-tab.on'), l2 = t.querySelector('.ws-l2'), r = l2.getBoundingClientRect();
-                return { l1:t.querySelector('.ws-l1').innerText, px:t.querySelector('.ws-px').innerText, ch:t.querySelector('.ws-ch').innerText,
-                  dir:t.querySelector('.ws-ch').className, title:t.title, dim:t.classList.contains('dim'), stale:!!t.querySelector('.ws-stale'),
-                  pxLeft:t.querySelector('.ws-px').getBoundingClientRect().left - r.left, chRight:r.right - t.querySelector('.ws-ch').getBoundingClientRect().right,
-                  cut:l2.scrollWidth > l2.clientWidth + 0.5, strip:document.querySelector('.ws-strip').getBoundingClientRect().height } }''')
+            # UD194 (shape C6; UI-ENHANCE-BATCH item 11 "Option A"): the Terminal sends its last two daily closes with the
+            # ticker; the tab shows the ticker above its price on the left and the arrow with the % in its own column on the
+            # right, in the middle of the tab's height; its hover the figures with their dates
+            page.wait_for_selector('.ws-tab.on .ws-st .ws-px', timeout=30000)
+            quote = page.evaluate('''() => { const t = document.querySelector('.ws-tab.on'), two = t.querySelector('.ws-two'), st = t.querySelector('.ws-st'), ch = t.querySelector('.ws-ch');
+                const r = two.getBoundingClientRect(), s = st.getBoundingClientRect(), c = ch.getBoundingClientRect(), tb = t.getBoundingClientRect();
+                return { l1:st.querySelector('b').innerText, px:t.querySelector('.ws-px').innerText, ch:ch.innerText,
+                  dir:ch.className, title:t.title, dim:t.classList.contains('dim'), stale:!!t.querySelector('.ws-stale'),
+                  pxLeft:t.querySelector('.ws-px').getBoundingClientRect().left - s.left, chRight:r.right - c.right,
+                  chMid:Math.abs((c.top + c.bottom) / 2 - (tb.top + tb.bottom) / 2),
+                  cut:two.scrollWidth > two.clientWidth + 0.5, strip:document.querySelector('.ws-strip').getBoundingClientRect().height } }''')
             assert quote['l1'] == 'TLKM' and re.fullmatch(r'[\d,]+(\.\d\d)?', quote['px']), quote
             assert re.fullmatch(r'[▲▼–] \d+\.\d\d%', quote['ch']) and re.search(r'\b(up|down|flat)\b', quote['dir']), quote
-            assert abs(quote['pxLeft']) <= 1 and abs(quote['chRight']) <= 1 and not quote['cut'], quote
+            assert abs(quote['pxLeft']) <= 1 and abs(quote['chRight']) <= 1 and quote['chMid'] <= 1.5 and not quote['cut'], quote
             assert re.search(r'\nClose [\d,.]+ · \w{3} \d{1,2} \w{3} \d{4}\n.+ vs [\d,.]+ · ', quote['title']), quote
             assert not quote['dim'] and not quote['stale'] and quote['strip'] == 48, quote
             saved_q = json.loads(page.evaluate("localStorage.getItem('edge-workspace-tabs')"))
