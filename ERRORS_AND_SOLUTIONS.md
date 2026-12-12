@@ -15092,4 +15092,10 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   standards: `CHART_INTERACTIONS.md` C6a, `UI_TABLES_LAYOUT.md` T5 and L6, design system rules 2 and 7.
 - **Status:** on the beta since 2026-12-12 (`4fe507c8`, edge-bff `483835a7` SUCCESS 16:30:58 UTC); the live site unchanged (`37ef9a05`); tested by its authors only (unit tests, every page's look checks, a focus probe on the
   beta's real data through a local preview); RECHECK.md row `feature/ui-consistency`.
+- **Found after the deploy (CI "Backend tests" red on `152950b7`, `test_image_imports.py`):** the broker-pnl-worker loads
+  `apps/edge-bff/broker_pnl/src/model.ts`, which now imports `shared/fmt.ts`, and its Dockerfile did not copy that file:
+  an upload from this code would have failed to start. The running worker (uploaded 10:11 UTC, before the change) was not
+  affected; the worker is not GitHub-connected, so nothing deployed it. Fixed: the Dockerfile copies `shared/fmt.ts`
+  (the image check passes for every Dockerfile). A page module a worker imports takes only files its Dockerfile copies;
+  the image check is the guard.
 - **Lesson for new data:** none (a page change).

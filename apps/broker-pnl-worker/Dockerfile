@@ -19,6 +19,7 @@ COPY apps/broker-pnl-worker/package.json ./apps/broker-pnl-worker/package.json
 COPY apps/broker-pnl-worker/src ./apps/broker-pnl-worker/src
 COPY apps/edge-bff/broker_pnl/src/model.ts ./apps/edge-bff/broker_pnl/src/model.ts
 COPY apps/edge-bff/broker_pnl/src/types.ts ./apps/edge-bff/broker_pnl/src/types.ts
+COPY apps/edge-bff/shared/fmt.ts ./apps/edge-bff/shared/fmt.ts
 COPY apps/edge-bff/shared/company-name.ts ./apps/edge-bff/shared/company-name.ts
 COPY apps/edge-bff/shared/chart-zoom.ts ./apps/edge-bff/shared/chart-zoom.ts
 COPY apps/edge-bff/shared/broker-picker.ts ./apps/edge-bff/shared/broker-picker.ts
