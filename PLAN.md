@@ -1643,3 +1643,18 @@ saat user mengirimnya; eksekusi dimulai sesudah user memberi go untuk semuanya.
    tabel hanya menampilkan saham yang terlihat di chart, judul kecil tabel menulis "N of M stocks in the chart's view",
    Reset zoom mengembalikan semua baris; tabel halaman tidak ikut berubah. Kata user 2026-12-12: "Ketika sebuah scatter
    di zoom, maka interaksinya table harus sama dengan module broker PNL - sub panel depth vs size. Catat".
+5. **Leaderboard · tab Flow / Participants / Nego + Cash Transaction tanpa garis bawah:** tab yang dipilih harus bergaris
+   bawah (design system aturan 4: tab garis bawah 40 px, garis tinta 2 px di bawah tab terpilih). Kata user 2026-12-12
+   (screenshot kotak biru): "ini seharusnya di setiap flow partisipan nego and transaction ada underline tergantung dari
+   selected tab yang dipilih. Saya nggak tahu kenapa ini missing." Penyebab dicari saat eksekusi (yang lain di halaman ini
+   memakai komponen tab yang sama?) dan diperbaiki di lapisan yang memilikinya.
+6. **Leaderboard · bagian yang membeku saat halaman di-scroll:** sekarang hanya baris filter (Investor type … Universe)
+   yang menempel di atas; yang diminta: baris tab (Flow, Participants, Nego + Cash Transaction) ikut menempel bersama baris
+   filter. Kata user 2026-12-12: "Yang saya mau adalah ketika scroll down ... freeze panelnya. Jadi, tab flow partisipan
+   nego and transaction masih kelihatan."
+7. **Revisi opsi 2 (selected state scatter) untuk Leaderboard dan Broker P&L · Depth vs size:** kata user 2026-12-12: "saat
+   ini ketika selected state, ada juga garis horizontal ... ini juga berlaku untuk selected state yang ada di modul broker
+   P&L, panel depth versus size." Screenshot 4 menandai bagian garis yang melewati titik (garis tegak di atas titik dan
+   garis datar di kanan titik). Tafsiran yang ditanyakan ke user: garis putus-putus terpilih hanya dari tiap sumbu ke
+   titik (bagian yang melewati titik dihapus), titik tinta penuh dan nilai di kedua sumbu tetap; garis hover (C1) tetap
+   penuh. Menunggu konfirmasi.
