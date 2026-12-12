@@ -20887,3 +20887,17 @@ seperti treemap existing. Pakai format ini Module - tab - panel"), dari kode:**
   Leaderboard - Nego + Cash Transaction - Non-regular value vs own history): "buat selected state tanpa response apapun for
   now"; no. 7 (Sector pair matrix): "leave as is tapi cek notes saja terlampir dimana yang saya lingkari sepertinya shadow
   tidak fully ke kiri"; "Yang lain leave as is" (no. 4 Net foreign vs price, 8, 9, 10 tetap).
+
+## EXEC-UI-ENHANCE-BATCH — kumpulan perbaikan UI yang dikirim user, dikerjakan sekaligus (go user 2026-12-12)
+
+**Asal:** PLAN.md UI-ENHANCE-BATCH item 1–13 (rekap Module | Panel | Sub panel | Item dikirim 2026-12-12). **Go user
+2026-12-12 (verbatim):** "Go, sebelum deploy cek visually dan interaksi ensure tidak ada spillover effect". Deploy beta
+sesudah cek visual dan interaksi; situs live tidak ikut.
+
+**Yang dibangun:** item 1–13 sesuai rekap (chart peringkat Leaderboard: zoom scroll, keterangan hover di sumbu X, tanpa
+bilah X; selected state scatter opsi 2 dengan garis berhenti di titik, Leaderboard dan Broker P&L Depth vs size; tabel
+jendela mengikuti zoom scatter; baris Foreign sector rotation tanpa bingkai hitam; garis bawah tab Leaderboard; tab ikut
+menempel; pembagian chart/tabel jendela Leaderboard disamakan; Corporate Actions sort multi dan lebar kolom bisa ditarik;
+strip tab workspace: persentase di kolom kanan, tab dibuka berbentuk kotak membulat, ikon garis hitam 1,3 px).
+
+**Status:** dimulai 2026-12-12.
