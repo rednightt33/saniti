@@ -70,7 +70,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Fitur: Terminal Institutional vs Retail (EXEC-IR-TIDY) | `feature/ir-window-rev9` | Institutional vs Retail window rebuilt from the approved revision 9 mockup | `27b59a8b` | beta |
 | Muat halaman: file shell, petunjuk baca, logo, Corporate Actions, katalog | `feature/first-read-hints` | The Screener, the Backtest and the Terminal start their first reads with their frame's document (UD199 option 2) | `0be09280` | beta |
 | Tampilan dan interaksi seragam di semua modul EDGE (sort, pilihan, jendela, hover, format angka, baris, legend, kolom cari) | `feature/ui-consistency` | One look and interaction across the EDGE pages (decisions 1A 3A 4 5 7 8 10, search-field focus, treemap selection) | `fa20310`, `bd637de`, `bf4632b`, `355a967`, `8063839`, `beb26dd`, `57b9ef9`, `347a713`, `3132bbc`, `437a27f`, `ee3a99e`, `ad38044`, `7136058`, `4fe507c8` | beta |
-| Tampilan dan interaksi seragam di semua modul EDGE (sort, pilihan, jendela, hover, format angka, baris, legend, kolom cari) | `feature/ui-enhance-batch` | The user's batch of UI items 1-13 (Leaderboard rank chart, scatter selection opsi 2, tabs, windows, Corporate Actions sort and widths, the workspace tab strip) | `e449e25b`, `608ee5f3`, `dd002770` | branch |
+| Tampilan dan interaksi seragam di semua modul EDGE (sort, pilihan, jendela, hover, format angka, baris, legend, kolom cari) | `feature/ui-enhance-batch` | The user's batch of UI items 1-13 (Leaderboard rank chart, scatter selection opsi 2, tabs, windows, Corporate Actions sort and widths, the workspace tab strip) | `e449e25b`, `608ee5f3`, `dd002770` | beta |
 
 ## Menunggu uji ulang: 459 item
 

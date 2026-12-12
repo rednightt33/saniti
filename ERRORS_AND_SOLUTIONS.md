@@ -15100,7 +15100,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   the image check is the guard.
 - **Lesson for new data:** none (a page change).
 
-### M658 — Leaderboard: no underline under the selected tab, a black outline around a clicked sector, cards and windows of different widths (2026-12-12; reported by the user; fixed on the branch in `e449e25b`, EXEC-UI-ENHANCE-BATCH)
+### M658 — Leaderboard: no underline under the selected tab, a black outline around a clicked sector, cards and windows of different widths (2026-12-12; reported by the user; on the beta in `ee0a1a3d` (fix `e449e25b`), EXEC-UI-ENHANCE-BATCH)
 
 - **Symptom:** the user 2026-12-12 (screenshots): the tabs Flow / Participants / Nego + Cash Transaction showed no
   underline under the selected one ("Saya nggak tahu kenapa ini missing"); a sector clicked in the Foreign sector rotation

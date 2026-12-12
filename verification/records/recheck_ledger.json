@@ -21733,7 +21733,7 @@
     "dd002770"
    ],
    "fix_note": "leaderboard charts.ts (drawDist, drawScatter drawSel/onView), windows.ts, cards.ts, app.ts, leaderboard.css; broker_pnl cards.ts crossAt; corp_actions model.ts/app.ts/words.ts/css; shared/workspace-tabs.ts + static/index.html + static/edge-workspace.js; edge-canonical.css (design system and copies) and the embedded state layers",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: Leaderboard vitest 97 + look check 44 (U2, U5 new); Broker P&L vitest 171 + look DS1 (guide length) and the full check; Corporate Actions vitest 68 + look 52 (C4 new); every module's vitest and typecheck; the other look checks of the pages the design system reaches; the shell tab strip on the beta's data with the local files swapped in (strip 48, tab 36, gaps 5.5/6.5, icons 1.95 units black)",
    "status": "to_check",
    "open_row": "",

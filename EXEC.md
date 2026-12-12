@@ -20900,4 +20900,98 @@ jendela mengikuti zoom scatter; baris Foreign sector rotation tanpa bingkai hita
 menempel; pembagian chart/tabel jendela Leaderboard disamakan; Corporate Actions sort multi dan lebar kolom bisa ditarik;
 strip tab workspace: persentase di kolom kanan, tab dibuka berbentuk kotak membulat, ikon garis hitam 1,3 px).
 
-**Status:** dimulai 2026-12-12.
+**Status:** di beta 2026-12-12 (`main` `ee0a1a3d`, edge-bff `39b52422` SUCCESS 19:34 UTC; RAILWAY_CHANGELOG 2026-12-12); situs live tidak berubah (`37ef9a05`). Cek sebelum deploy: unit test dan look check semua modul yang tersentuh, cek visual dan interaksi dengan data asli (lokal lalu beta). Diuji oleh pembuatnya saja: menunggu cek pertama (RECHECK.md, baris `feature/ui-enhance-batch`), dijalankan hanya dengan approval user beserta model dan tingkat berpikir pilihannya (AGENTS aturan 8).
+
+### Item dan kata-kata user (dipindah dari PLAN.md UI-ENHANCE-BATCH saat dieksekusi)
+
+Aturan user 2026-12-12: "Setiap perbaikan dilakukan nanti setelah saya konfirmasi. Kita akan lakukan perbaikan langsung
+secara menyeluruh. ... Saya akan kirimkan item-item lain untuk kamu kerjakan nanti sekaligus." Item ditambahkan di sini
+saat user mengirimnya; eksekusi dimulai sesudah user memberi go untuk semuanya.
+
+1. **Leaderboard · chart "Whole universe in rank order" di jendela expand** (Flow: Top net foreign buy / sell, Foreign buy
+   ÷ sell, Top 3 buyers vs top 3 sellers, Concentrated net buying, Institution vs retail; Participants: Largest net buy and
+   net sell; Nego + Cash Transaction: Largest non-regular value). User: "di bagian chart-nya kita harus terapkan chart
+   interaction. Secara spesifik, zoom in menggunakan scroll bar dan juga X bar. Hover state ... tampilnya ada di atas.
+   Buat jadi di bawah di X bar." Mockup dikirim 2026-12-12 (`EDGE_mockup_rank_zoom_scatter_selected.html`, bagian A):
+   scroll = zoom sumbu X di posisi mouse, sumbu nilai mengikuti batang yang tampil, bilah X di bawah (geser, tarik ujung,
+   klik untuk melompat), hover = garis putus-putus + nilai di sumbu kiri + ticker dan peringkat di sumbu X bawah, klik =
+   pilih (tanda tetap), tarik = rentang, Reset zoom. **Dikonfirmasi user 2026-12-12:** "Untuk cara peringkat, sudah oke,
+   pakai yang versi A ... Tapi tanpa horizontal scroll bar di bawahnya ketika di zoom in" (zoom dengan scroll mouse,
+   Reset zoom / klik dua kali sumbu X; tanpa bilah X).
+2. **Selected state scatter plot (Leaderboard dulu):** dipilih user 2026-12-12: **opsi 2** (titik tinta penuh, garis
+   putus-putus dan nilai di kedua sumbu tetap tampil saat mouse pergi; CHART_INTERACTIONS.md C6, seperti Broker P&L).
+   Kata user: "untuk scatter plot, kita akan fokus ke model leaderboard dulu. Tab flow. ... Seandainya saya klik selain
+   di panel Net foreign vs price misalkan di Top net foreign buy / sell maka misalkan saya klik BBCA, maka di scatter plot
+   Net foreign vs price interaksi selected state yang saya mau adalah opsi 2. Opsi 2 ini berlaku juga ketika saya expand
+   panel net foreign versus price. Dan saya klik ticker yang ada di table. Maka selected state pada scatter plot di
+   sebelah kiri akan fall ke opsi 2. Begitupun juga di tab participants. Panel Consistency vs strength expandalbe panel
+   only fall ke opsi 2 begitu juga tab nego + cash transactions." Jadi:
+   - Flow · Net foreign vs price: kartu di halaman (pilihan dari panel lain, misalnya BBCA di Top net foreign buy / sell)
+     dan jendela expand (klik ticker di tabel jendela): opsi 2, menggantikan lingkar hitam 2px.
+   - Participants · Consistency vs strength dan Nego + Cash Transaction · Non-regular value vs own history: opsi 2 hanya
+     di jendela expand; kartu di halaman tetap tanpa tanda (keputusan sebelumnya "tanpa response apapun for now").
+3. **Leaderboard · jendela "Foreign sector rotation" (p2):** baris sektor yang diklik menampilkan bingkai hitam (screenshot
+   user 2026-12-12, "Industrials"); harus mengikuti tampilan baris terpilih yang lain (biru 6% + garis kiri, seperti
+   tabel "Rank 1–10 and rank 11–20"). User: "Ini adalah perbaikan UI cepat saja."
+4. **Leaderboard · jendela expand Net foreign vs price, Consistency vs strength, Non-regular value vs own history:** saat
+   scatter di-zoom, tabel jendela berperilaku seperti Broker P&L · Depth vs size (`broker_pnl/src/windows.ts` `onView`):
+   tabel hanya menampilkan saham yang terlihat di chart, judul kecil tabel menulis "N of M stocks in the chart's view",
+   Reset zoom mengembalikan semua baris; tabel halaman tidak ikut berubah. Kata user 2026-12-12: "Ketika sebuah scatter
+   di zoom, maka interaksinya table harus sama dengan module broker PNL - sub panel depth vs size. Catat".
+5. **Leaderboard · tab Flow / Participants / Nego + Cash Transaction tanpa garis bawah:** tab yang dipilih harus bergaris
+   bawah (design system aturan 4: tab garis bawah 40 px, garis tinta 2 px di bawah tab terpilih). Kata user 2026-12-12
+   (screenshot kotak biru): "ini seharusnya di setiap flow partisipan nego and transaction ada underline tergantung dari
+   selected tab yang dipilih. Saya nggak tahu kenapa ini missing." Penyebab dicari saat eksekusi (yang lain di halaman ini
+   memakai komponen tab yang sama?) dan diperbaiki di lapisan yang memilikinya.
+6. **Leaderboard · bagian yang membeku saat halaman di-scroll:** sekarang hanya baris filter (Investor type … Universe)
+   yang menempel di atas; yang diminta: baris tab (Flow, Participants, Nego + Cash Transaction) ikut menempel bersama baris
+   filter. Kata user 2026-12-12: "Yang saya mau adalah ketika scroll down ... freeze panelnya. Jadi, tab flow partisipan
+   nego and transaction masih kelihatan."
+7. **Revisi opsi 2 (selected state scatter) untuk Leaderboard dan Broker P&L · Depth vs size:** kata user 2026-12-12: "saat
+   ini ketika selected state, ada juga garis horizontal ... ini juga berlaku untuk selected state yang ada di modul broker
+   P&L, panel depth versus size." Screenshot 4 menandai bagian garis yang melewati titik (garis tegak di atas titik dan
+   garis datar di kanan titik). Tafsiran yang ditanyakan ke user: garis putus-putus terpilih hanya dari tiap sumbu ke
+   titik (bagian yang melewati titik dihapus), titik tinta penuh dan nilai di kedua sumbu tetap; garis hover (C1) tetap
+   penuh. **Dikonfirmasi user 2026-12-12:** "Option A — Garis berhenti di titik ya".
+8. **Corporate Actions · tabel Events: sort multi.** Kata user 2026-12-12: "table ini masih belum mengaplikasikan fungsi
+   multi-sortable table. Saya mau fungsi ini diaktifin" (mengganti mode single UD92; T9 multiple seperti tabel lain).
+9. **Corporate Actions · tabel Events: lebar kolom bisa diatur** dengan klik kiri dan tahan pada batas kolom di header,
+   seperti pembatas panel filter kiri yang sudah bisa ditarik. Kata user 2026-12-12: "saya mau itu ketika kita klik kiri
+   dan hold, maka lebar kolomnya juga bisa disesuaikan. Mirip fungsi seperti tanda panah X pada screenshot nomor 5".
+10. **Leaderboard · jendela expand yang kirinya chart garis/batang dan kanannya tabel** (Participants: Net flow per session,
+    Group net per stock, Most consistent buying; Nego + Cash Transaction: Non-regular value per session, Non-regular rows,
+    Premium and discount, per stock): chart kiri terlalu sempit dan tinggi (sumbu Y jauh lebih panjang dari sumbu X).
+    Kata user 2026-12-12: "mungkin boleh ditambahkan opsi untuk collapse either sub-panel kiri atau sub-panel kanan ...
+    Another option adalah mungkin instead of kita buat kiri dan kanan, tapi kita buat atas dan bawah. Tanpa KPI cards.
+    Boleh coba kamu propose 10 opsi dalam satu HTML." Mockup 10 opsi dikirim 2026-12-12. **Arah yang dipilih user
+    2026-12-12:** "arahnya adalah lebar line chart Non-regular value per session ini yang perlu kita copy dan apply ke tab
+    participant. sub panel: NetFlow per session. Group net per stock, Most consistent buying; Tab nego + cash transactions.
+    sub panel: Non-regular rows, Premium and discount, per stock". Diukur di beta 2026-12-12 (1440 px): semua jendela
+    1400×860; chart Non-regular value per session 556×523 dengan tabel 771; Net flow per session sudah 556×523; Group net
+    per stock 398×512, Most consistent buying 398×459, Non-regular rows 398×523, Premium and discount 398×523, tabelnya
+    930. Penyebab: `leaderboard/src/styles/leaderboard.css:271` memberi keempat jendela itu (`.fw-spnet`, `.fw-spcons`,
+    `.fw-b4`, `.fw-b5`) kolom tabel selebar isinya (`max-content`), jadi chart terdesak; jendela lain memakai pembagian
+    bersama `minmax(340px,.9fr) minmax(0,1.2fr)` (baris 254). Perbaikan: aturan khusus itu dihapus, keempatnya memakai
+    pembagian bersama (chart 556, tabel 771 yang bergulir ke samping bila lebih lebar). Lebar kartu di halaman juga
+    sedikit berbeda (Flow dan Nego 453 px, Participants 451 px, dua kartu Participants 459 px): dicek saat eksekusi.
+11. **Shell · tab workspace Terminal (ticker, harga, perubahan):** sekarang persentase (misalnya "▲ 10.18%") berada di baris
+    kedua di samping harga. Kata user 2026-12-12: "Boleh nggak 10,18%-nya ada di tengah-tengah kolom yang sama?" Tafsiran:
+    persentase berdiri di kolomnya sendiri di kanan, di tengah tinggi tab (sejajar tengah antara baris ticker dan baris
+    harga), bukan di baris kedua (user 2026-12-12: "Option A"; mockup `EDGE_mockup_workspace_tabs.html` dikirim, menunggu
+    konfirmasi). Kodenya `apps/edge-bff/shared/workspace-tabs.ts`
+    (dibangun ke `static/edge-workspace.js`).
+12. **Shell · tab workspace yang sedang dibuka mirip Google Chrome:** kata user 2026-12-12: "Boleh nggak kamu buat kayak
+    dikasih semacam sedikit padding di bagian tab yang saat ini sedang dipilih agar menyerupai how Google Chrome works."
+    Arah: tab terpilih berjarak sedikit dari tepi atas strip, sudut atas membulat, menyatu dengan isi halaman di bawahnya
+    (warna permukaan yang sama, tanpa garis di bawahnya), tab lain tetap rata di strip abu-abu. User 2026-12-12 atas
+    mockup: "B ok, tapi masih kurang padding Y seperti pada SS", lalu "no guys, paddingnya hanya ada di current opened
+    tab", lalu "Padding atas dan bawah. Liat lagi SS saya"; revisi dikirim: tab yang dibuka berbentuk kotak membulat di
+    keempat sudutnya (radius 8 px) dengan jarak 6 px di atas dan di bawah, tidak menyambung ke halaman, tinggi strip tetap
+    48 px, tab 36 px; hover tab lain kotak abu membulat berukuran sama; tombol + sejajar tengah; strip sedikit lebih abu-abu. **Dikonfirmasi user
+    2026-12-12:** "Ok sudah benar."
+13. **Shell · ikon di tab workspace:** kata user 2026-12-12: "Icon-icon saat ini yang ditambahkan di tab ... di ganti warna
+    hitam fill saja/ kamu suggest ya 10 opsi". Mockup 10 opsi dikirim (`EDGE_mockup_tab_icons.html`: fill hitam semua,
+    fill hitam hanya tab dibuka, garis hitam tebal, kotak hitam, lingkaran hitam, duotone, fill warna per modul, fill abu
+    jadi hitam saat dibuka/hover, ikon hitam di kotak abu, monogram). **Dipilih user 2026-12-12:** "Opsi 3, tapi border
+    jangan terlalu tebal sepertinya karna jadi sedikit pecah2" (ikon bergaris, warna tinta/hitam). Mockup ketebalan dikirim:
+    1,3 px, 1,5 px (saran), 1,8 px. **Dipilih user 2026-12-12:** "3A alright" (garis hitam 1,3 px).

@@ -1,5 +1,28 @@
 # Railway changelog
 
+## 2026-12-12 — The beta on `ee0a1a3d`: the user's UI batch 1-13 (EXEC-UI-ENHANCE-BATCH, ERRORS M658); the live site unchanged
+
+- **The user's words (2026-12-12):** "Go, sebelum deploy cek visually dan interaksi ensure tidak ada spillover effect" (the
+  go for the batch and its beta deploy after the checks).
+- **Before:** the beta on `4fe507c8` (edge-bff `483835a7`); `main` at `b7dc8a83` (records and a broker-pnl-worker Dockerfile
+  line, edge-bff SKIPPED); no deployment waiting or building (19:30 UTC). What moved under `apps/edge-bff`: the Leaderboard,
+  Broker P&L and Corporate Actions modules, the design system's canonical layer and its copies (SVG focus outline, tab
+  underline), the workspace tab strip (`shared/workspace-tabs.ts`, `static/edge-workspace.js`, `static/index.html`), the
+  look checks; the rest records.
+- **Order:** **`main` `b7dc8a83` → `ee0a1a3d`** (fast-forward, 19:33 UTC): **`edge-bff` (the beta) `39b52422`** SUCCESS
+  19:34:11 UTC (rollback `483835a7`, `4fe507c8`). Every other service of the push SKIPPED; edge-bff-live not deployed
+  (branch `live`).
+- **Checks:** the beta `/version` `ee0a1a3d`, `/ready` 200. On the deployed beta: the Leaderboard tab underline, the rank
+  chart zoomed by the wheel with the chip "PADA · #84" on the rank axis and Reset zoom, the Consistency vs strength window
+  zoomed to "230 of 457 stocks in the chart's view", Corporate Actions "Sorted by Value ↓, then Stock ↑ · Clear sort", the
+  workspace strip 48 px with the open tab 36 px (5.5/6.5 px above and below, radius 8 px) and the Terminal tab's change in
+  its right column; no page error. Before the push, on local builds with the beta's data: every module's unit tests and
+  typecheck, the look checks of the pages the design system reaches (Leaderboard 44, Broker P&L 116, Corporate Actions 52,
+  Sector, Overview, Radar) and a focus probe of 100 fields (0 failing).
+- **CI:** every run of `ee0a1a3d` green: Backend tests (run 49016683622, every job), the look-ahead gate, generated files, record statuses, the edge-bff image builds and the Backtest page smoke; the second Backend tests run of the same commit on `main` (49016842819) was still in its edge-bff job when this was written.
+- **What the live site sees:** nothing (edge-bff-live still `37ef9a05`).
+- **Not changed:** no variable, no migration, no worker, no publisher run, no Postgres restart.
+
 ## 2026-12-12 — The beta on `4fe507c8`: one look and interaction across the EDGE pages (EXEC-UI-CONSISTENCY, ERRORS M657); the live site unchanged
 
 - **The user's words (2026-12-12):** "1A 3A 4 OK 5 OK 7 OK 8 OK 10 OK — Execute ini dulu", "Tidak, deploy semuanya langsung
