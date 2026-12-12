@@ -69,7 +69,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Fitur: Terminal Institutional vs Retail (EXEC-IR-TIDY) | `feature/ir-section-controls` | Institutional vs Retail section: Rolling days and Display on one line when they fit, the formula line removed | `d30449f1` | beta |
 | Fitur: Terminal Institutional vs Retail (EXEC-IR-TIDY) | `feature/ir-window-rev9` | Institutional vs Retail window rebuilt from the approved revision 9 mockup | `27b59a8b` | beta |
 | Muat halaman: file shell, petunjuk baca, logo, Corporate Actions, katalog | `feature/first-read-hints` | The Screener, the Backtest and the Terminal start their first reads with their frame's document (UD199 option 2) | `0be09280` | beta |
-| Tampilan dan interaksi seragam di semua modul EDGE (sort, pilihan, jendela, hover, format angka, baris, legend, kolom cari) | `feature/ui-consistency` | One look and interaction across the EDGE pages (decisions 1A 3A 4 5 7 8 10, search-field focus, treemap selection) | `fa20310`, `bd637de`, `bf4632b`, `355a967`, `8063839`, `beb26dd`, `57b9ef9`, `347a713`, `3132bbc`, `437a27f`, `ee3a99e`, `ad38044`, `7136058` | branch |
+| Tampilan dan interaksi seragam di semua modul EDGE (sort, pilihan, jendela, hover, format angka, baris, legend, kolom cari) | `feature/ui-consistency` | One look and interaction across the EDGE pages (decisions 1A 3A 4 5 7 8 10, search-field focus, treemap selection) | `fa20310`, `bd637de`, `bf4632b`, `355a967`, `8063839`, `beb26dd`, `57b9ef9`, `347a713`, `3132bbc`, `437a27f`, `ee3a99e`, `ad38044`, `7136058`, `4fe507c8` | beta |
 
 ## Menunggu uji ulang: 459 item
 
@@ -163,7 +163,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Muat halaman: file shell, petunjuk baca, logo, Corporate Actions, katalog | EXEC-MU-ACCOUNTS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Kotak pesan: teks yang diketik sebelum server menerima pertanyaan | EXEC-MU-ACCOUNTS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Tab workspace: tab yang sudah dibuka tidak dimuat ulang saat diklik di strip | EXEC-WORKSPACE-TABS | 1 | 0 | 1 | 0 | 0 | 0 |
-| Broker P&L dan Leaderboard: worker tidur saat sepi, bangun saat halaman dibuka | EXEC-BROKER-PNL | 1 | 0 | 0 | 1 | 0 | 0 |
+| Broker P&L dan Leaderboard: worker tidur saat sepi, bangun saat halaman dibuka | EXEC-BROKER-PNL | 1 | 0 | 1 | 0 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -1057,7 +1057,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M656` | The broker-pnl-worker holds about 0.5 GB of memory around the clock while it answers almost no requests | `f49dae76` | branch | M656 | 0 |
+| `errors/M656` | The broker-pnl-worker holds about 0.5 GB of memory around the clock while it answers almost no requests | `f49dae76` | beta | M656 | 0 |
 
 ## Hitungan per status
 

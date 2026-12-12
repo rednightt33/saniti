@@ -1,5 +1,27 @@
 # Railway changelog
 
+## 2026-12-12 — The beta on `4fe507c8`: one look and interaction across the EDGE pages (EXEC-UI-CONSISTENCY, ERRORS M657); the live site unchanged
+
+- **The user's words (2026-12-12):** "1A 3A 4 OK 5 OK 7 OK 8 OK 10 OK — Execute ini dulu", "Tidak, deploy semuanya langsung
+  setelah kamu pengecekan singkat secara visual all item done", then "Lanjut, deploy kalau Sector dan Screener sudah
+  selesai" (the deploy confirmation).
+- **Before:** the beta on `6c01b79f` (edge-bff `f030c161`); no deployment waiting or building (16:25 UTC). What moved
+  under `apps/edge-bff`: the shared modules (`shared/fmt.ts`, `expand-window.*`, `legend.*`, `broker-picker.css`), every
+  page module but the Terminal (its search-field CSS only), the guard `tests/test_ui_consistency.py`; the rest records.
+- **Order:** **`main` `6c01b79f` → `4fe507c8`** (fast-forward, 16:30 UTC): **`edge-bff` (the beta) `483835a7`** SUCCESS
+  16:30:58 UTC (rollback `f030c161`, `6c01b79f`). No other service's watch paths touched (screener-worker: no
+  `screener/src/core` change); edge-bff-live not deployed (branch `live`).
+- **Checks:** the beta `/version` `4fe507c8`, `/ready` 200; a focus probe of every reachable typeable field on the beta
+  (10 pages): 97 fields, 0 with a dark line, outline or ring (before the deploy: 100 fields, 5 failing: Overview "Search
+  index or group", Radar, Screener ×3); Overview Market map on the beta: a tile click selects it with a shadow only and
+  "Open BBCA in Terminal" in the title row, no console error. Before the push, on local builds with the beta's data:
+  every page drawn, sort, windows, selections and legends checked, every page's unit tests and look checks passing.
+  The live site `/version` `37ef9a05`.
+- **CI:** "Record statuses follow the deploys" red on `4fe507c8` (M657's heading said "on the branch" without a commit);
+  fixed in the records commit after this deploy.
+- **What the live site sees:** nothing (edge-bff-live still `37ef9a05`).
+- **Not changed:** no variable, no migration, no worker, no publisher run, no Postgres restart.
+
 ## 2026-12-11 — No deploy: the broker-pnl-worker is used by the beta alone (a correction of 2026-12-08); its idle sleep declared for UD203, not applied
 
 - **Correction (verified 2026-12-11, ERRORS M656):** the entry of 2026-12-08 says the live site "shares ...

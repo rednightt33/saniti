@@ -8930,7 +8930,7 @@ in its staleness check.
   test runs before a push whenever a file SCREENER_ONBOARDING.md cites changed (`apps/screener-worker`, `node
   --experimental-strip-types --import ../backtest-worker/loader/register.mjs --test tests/onboarding_pointers.test.ts`).
 
-### M656 — The broker-pnl-worker holds about 0.5 GB of memory around the clock while it answers almost no requests (2026-12-11; asked by the user; measured on Railway; fixed on the branch in `f49dae76`, not deployed; tested by its author only)
+### M656 — The broker-pnl-worker holds about 0.5 GB of memory around the clock while it answers almost no requests (2026-12-11; asked by the user; measured on Railway; fixed in `f49dae76`, on the beta: the broker-pnl-worker uploaded 2026-12-12 10:11 UTC, deployment `c9da1658`, SLEEPING when idle, read on Railway 16:40 UTC; tested by its author only)
 
 - **Symptom:** the user 2026-12-11: "Worker ini 500 MB terus, padahal tidak dipakai". Railway (railql, dev): hourly peak
   0.27-0.33 GB from the service's start on 2026-12-06 to 2026-12-07 07:00 UTC, 0.49-0.65 GB since; 7-day average 0.35 GB.
@@ -15064,7 +15064,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   `USER_CHANGED` (another login) or another page's `cleared` broadcast.
 - **Status:** FIXED, deployed 2026-11-16 on dev (`main` `637b0b96`: edge-bff `150686f9`, market-ai-orc `33aaffad` SUCCESS; terminal-api `5d339996` then private-only `80bec768` SUCCESS, public domain removed). Harmless with one user before that. History: fixed on branch `claude/pensive-feynman-4ahfe3` (merge `31f0bf01`), then its fix round (merge `34cfcc13`). (One current status since 2026-11-19, re-check R1-45, M503.)
 
-### M657 — The EDGE pages showed the same thing in different ways: sort marks, selected states, windows, number formats, search-field focus (2026-12-12; asked by the user; mapped from the code and the beta; fixed on the branch, EXEC-UI-CONSISTENCY)
+### M657 — The EDGE pages showed the same thing in different ways: sort marks, selected states, windows, number formats, search-field focus (2026-12-12; asked by the user; mapped from the code and the beta; on the beta in `4fe507c8`, EXEC-UI-CONSISTENCY; the live site unchanged)
 
 - **Symptom:** the user 2026-12-11: "banyak di antara modul-modul yang in terms of how we display the interaction, itu
   tidak konsisten antara satu dengan yang lain" (sort ▼ vs ↓, scatter clicks that do something or nothing, tickers shown
@@ -15081,7 +15081,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Generalised:** any page behaviour the design system names once but each page implements again drifts, on every page
   and on the next one added. Same mechanism: sorting, number formats, windows, legends, selected states, focus. Not the
   same: a page's own data or layout, which is the page's to decide.
-- **Solution (on the branch `claude/optimistic-maxwell-h5bpj6`):** shared modules `shared/fmt.ts` (rule 7, one cached
+- **Solution:** shared modules `shared/fmt.ts` (rule 7, one cached
   `Intl.NumberFormat` per decimals), `shared/expand-window.ts`+`.css`, `shared/legend.ts`+`.css`, and
   `shared/table-sort.ts` used by every sortable table; each page moved onto them (Leaderboard, Broker P&L, Sector,
   Overview, Watchlist, Radar, Corporate Actions, Screener, Backtest; the Terminal only for its search fields, the user's
@@ -15090,6 +15090,6 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   `apps/edge-bff/tests/test_ui_consistency.py` refuses a page copy of the sort rule, the number formats or the window
   frame, a page override of the focus tokens, a dark line on a focused field and a dark border on a selected tile. The
   standards: `CHART_INTERACTIONS.md` C6a, `UI_TABLES_LAYOUT.md` T5 and L6, design system rules 2 and 7.
-- **Status:** built on the branch; tested by its authors only (unit tests, every page's look checks, a focus probe on the
+- **Status:** on the beta since 2026-12-12 (`4fe507c8`, edge-bff `483835a7` SUCCESS 16:30:58 UTC); the live site unchanged (`37ef9a05`); tested by its authors only (unit tests, every page's look checks, a focus probe on the
   beta's real data through a local preview); RECHECK.md row `feature/ui-consistency`.
 - **Lesson for new data:** none (a page change).

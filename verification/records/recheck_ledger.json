@@ -21645,7 +21645,7 @@
     "f49dae76"
    ],
    "fix_note": "apps/broker-pnl-worker src/demand.ts (idle poll pause, load per part on first ask or POST /v1/warm, /ready without data, drop after idle), data.ts TickerTable (cara 2), leaderboard.ts pack48 (cara 4); edge-bff app/wake.py Warmer, app/pages.py opened, app/terminal_access.py WARMING, shared/warming.ts with the Broker P&L and Leaderboard pages retrying; .railway/railway.ts sleepApplication (declared, applied with the deploy)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: worker npm test 43 passed (demand.test.ts 5, leaderboard.test.ts 3 new); edge-bff test_wake, test_broker_pnl, test_leaderboard, test_terminal_access 73 passed and 272 more in the files that use the changed modules; pages vitest warming.test.ts 4 + 4, suites 164 and 94 passed; local bench: 709 -> 628 MB both held, 91 MB before any page, 410 MB Broker P&L only",
    "status": "waiting",
    "open_row": "",
@@ -21702,10 +21702,11 @@
     "437a27f",
     "ee3a99e",
     "ad38044",
-    "7136058"
+    "7136058",
+    "4fe507c8"
    ],
    "fix_note": "apps/edge-bff/shared/fmt.ts, expand-window.ts+css, legend.ts+css, table-sort.ts use, broker-picker.css; every page module (Leaderboard, Broker P&L, Sector, Overview, Watchlist, Radar, Corporate Actions, Screener, Backtest) and the Terminal's search-field CSS; guard apps/edge-bff/tests/test_ui_consistency.py; CHART_INTERACTIONS.md C6a, UI_TABLES_LAYOUT.md T5/L6, design system rules 2 and 7",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its authors only: each page's vitest suite and look checks (Leaderboard 97 + look 43, Broker P&L 171 + look 113, Sector 150 + seven look checks, Overview 28 + select_hover + map_select, Watchlist 26, Radar 9 + view 27 + check3 35, Corporate Actions 67 + check 51, Screener 1628, Backtest 134), the guard test (49), a focus probe of every reachable typeable field on the beta's real data through a local preview (17 + 83 fields, 0 failing; the beta before: 5 failing), screenshots of every page with real data",
    "status": "to_check",
    "open_row": "",
