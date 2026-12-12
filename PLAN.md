@@ -1555,7 +1555,7 @@ ERRORS M587.
 
 ## UI-CONSISTENCY — satu acuan tampilan dan interaksi untuk semua modul EDGE (disetujui sebagian 2026-12-12; belum ada rencana eksekusi)
 
-Asal: usulan FUTURE_PLAN.md UI-CONSISTENCY (peta 2026-12-11 dari kode 10 modul dan beta admin; register EXEC.md UD203).
+Asal: usulan FUTURE_PLAN.md UI-CONSISTENCY (peta 2026-12-11 dari kode 10 modul dan beta admin; register EXEC.md UD205).
 Persetujuan bukan perintah eksekusi: eksekusi dimulai sesudah rencana eksekusinya disetujui dan user memberi go.
 
 **Keputusan user 2026-12-12 (kata user: "1A 3A 4 OK 5 OK 7 OK 8 OK 10 OK"):**
@@ -1580,7 +1580,7 @@ adai di tab? coba group by chart type dulu. kita execut ealongside diatas nanti 
 "Top net foreign buy / sell" Leaderboard yang terpilih berbingkai hitam). Peta selected state per jenis chart dibuat
 dulu, lalu acuannya dipilih user.
 
-**Masih terbuka (pertanyaan ke user, register UD203):**
+**Masih terbuka (pertanyaan ke user, register UD205):**
 - 2 (tampilan ticker), 6 (tombol segmen terpilih), 9 (state kosong/memuat): belum dijawab.
 - 1: header yang bisa di-sort tapi belum di-sort polos (T9 sekarang) atau ⇅ samar.
 - 3A: di mana "Open in Terminal" untuk item yang dipilih di chart yang sekarang memakai popover (Sector quadrant dan
