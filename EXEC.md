@@ -20870,3 +20870,7 @@ seperti treemap existing. Pakai format ini Module - tab - panel"), dari kode:**
   Rotation map, Timeline (kolom minggu 1,5px, `sector/src/cards/rot.ts:231`); Sector - Rotation - Rotation direction and
   speed (kartu kompas, `sector.css:309`); Radar - halaman - Candidates, Cards (kartu 1,5px, `radar.css:971`).
 - Terminal (tidak diubah, jawaban user "Kolom cari saja"): Settings - pemilih warna, outline 2px (`terminal.css:685,693`).
+- **Jawaban user 2026-12-12 atas daftar itu (verbatim):** no. 5 dan 6 (Leaderboard - Participants - Consistency vs strength;
+  Leaderboard - Nego + Cash Transaction - Non-regular value vs own history): "buat selected state tanpa response apapun for
+  now"; no. 7 (Sector pair matrix): "leave as is tapi cek notes saja terlampir dimana yang saya lingkari sepertinya shadow
+  tidak fully ke kiri"; "Yang lain leave as is" (no. 4 Net foreign vs price, 8, 9, 10 tetap).

@@ -103,6 +103,9 @@ svg:has(>g.axh){overflow:visible}       /* a Y chip wider than the label column 
 .tc :is(.dvb,.dots){--rb-x:calc(var(--cpx) - var(--r-in))}
 .ovx-hm .nm,.dvb>.r,.dots>.r{position:relative}
 :is(.ovx-hm .nm.hl,.rsw .nm.pk,.pmg .nm.on,.dvb>.r.pk,.dots>.r.pk)::before{content:"";position:absolute;top:0;bottom:0;left:calc(-1 * var(--rb-x));width:var(--rb-w);background:var(--text);pointer-events:none;z-index:2}
+/* a selected name cell with a fill carries its fill to the ribbon: the gap between the card's edge and the cell is filled
+   with the same colour (user 2026-12-12, Sector pair matrix: "shadow tidak fully ke kiri"); the label keeps its place */
+:is(.ovx-hm .nm.hl,.rsw .nm.pk,.pmg .nm.on){box-shadow:calc(-1 * var(--rb-x)) 0 0 0 var(--sel)}
 .sx-tip{position:fixed;z-index:var(--z-toast);max-width:280px;font-variant-numeric:tabular-nums}
 .sx-tip .r b{white-space:nowrap}
 
