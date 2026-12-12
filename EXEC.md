@@ -20832,3 +20832,41 @@ tabel broker dengan nama, tombol + atau centang hijau penuh, urutan per kolom (T
 juga di jendela pop-out lain). Diuji oleh pembuatnya saja: look_check11 di data sintetis (cek baru lulus; 6 kegagalan sisa
 sama persis dengan run pada commit sebelum `27b59a8b`), vitest Terminal dan tes urutan bersama, probe di browser. Menunggu
 cek pertama: ledger `feature/ir-window-rev9` (RECHECK.md).
+
+## EXEC-UI-CONSISTENCY — satu acuan tampilan dan interaksi untuk modul EDGE (go user 2026-12-12)
+
+**Asal:** PLAN.md UI-CONSISTENCY (peta 2026-12-11/12 dari kode 10 modul dan beta admin; register UD205). **Go user
+2026-12-12 (verbatim):** "1A 3A 4 OK 5 OK 7 OK 8 OK 10 OK — Execute ini dulu"; selected state: "Ensure jangan ada kotak
+merah tebal untuk selected state seperti treemap ini"; kolom cari: "Ini juga, jangan ada kotak hitam di dalam search bar yang
+mana itu bisa di type pakai keyboard"; "Jalankan yang saya remark. Feel free to confirm. jika tidak langsung jalankan".
+**Jawaban user atas konfirmasi 2026-12-12 (verbatim):** tile yang dipilih: "tanpa tanda, tapi shadow saja"; cakupan larangan
+bingkai: "List down ada chart apa saja yang pakai itu, but treemap for sure. Pakai format ini: Module - tab - panel";
+"Open in Terminal" sesudah popover dihapus: "Tombol di judul panel"; Terminal: "Kolom cari saja".
+
+**Yang dibangun (di cabang sesi; deploy hanya dengan konfirmasi user untuk deploy itu):**
+- S. Kolom cari dan kolom ketik di semua modul, Terminal termasuk: fokus mengikuti aturan 8 (garis tepi hilang, bayangan
+  lembut), tanpa kotak/garis gelap atau ring di dalam kolom.
+- T. Tile treemap yang dipilih (Leaderboard Flow, Overview market map, Sector market map): tanpa bingkai, hanya bayangan.
+  Chart lain yang menandai pilihan dengan bingkai/cincin gelap didaftar (Modul - Tab - Panel) untuk keputusan user.
+- 1A. Sort T9 dengan komponen bersama `shared/table-sort.ts` di semua tabel yang bisa di-sort (Corporate Actions single).
+- 3A. Klik item chart = pilih dan tandai, baris tabelnya ikut dua arah (C6/T6); popover dihapus; "Open TICK in Terminal" di
+  judul panel saat ada pilihan.
+- 4. Satu komponen jendela expand (modal, geser, resize, × / Esc / klik luar, `#i-expand`); Terminal dikecualikan.
+- 5. Hover C1 + satu tooltip `.ctip`.
+- 7. Satu modul format angka bersama (aturan 7); format id-ID Backtest diakhiri.
+- 8. Baris tabel aturan 6 (36 px / 30 px padat, `tr.on`, header lengket).
+- 10. Legend di atas chart, bisa diklik, di chart dengan lebih dari satu seri.
+- Terminal: hanya S (jawaban user); butir lain tidak menyentuh Terminal (aturan 11).
+
+**Status:** dimulai 2026-12-12.
+
+**Daftar pilihan berbingkai/cincin gelap (diminta user 2026-12-12: "list down yang kalau di klik maka ada garis hitam 2x
+seperti treemap existing. Pakai format ini Module - tab - panel"), dari kode:**
+- Diputuskan (bayangan saja): Leaderboard - Flow - Top net foreign buy / sell, Map (`leaderboard.css:111`); Overview -
+  halaman - Market map (`overview.css:587,728`); Sector - Overview - market map, kotak grup sektor (`sector.css:228`).
+- Ditanyakan ke user (ikut treemap atau tetap): Leaderboard - Flow - Net foreign vs price; Leaderboard - Participants -
+  Consistency vs strength; Leaderboard - Nego + Cash Transaction - Non-regular value vs own history (lingkaran 2px,
+  `leaderboard.css:122`); Sector - Pair matrix - Sector pair matrix (sel 1,5px, `sector.css:329`); Sector - Rotation -
+  Rotation map, Timeline (kolom minggu 1,5px, `sector/src/cards/rot.ts:231`); Sector - Rotation - Rotation direction and
+  speed (kartu kompas, `sector.css:309`); Radar - halaman - Candidates, Cards (kartu 1,5px, `radar.css:971`).
+- Terminal (tidak diubah, jawaban user "Kolom cari saja"): Settings - pemilih warna, outline 2px (`terminal.css:685,693`).
