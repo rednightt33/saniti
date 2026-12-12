@@ -1679,3 +1679,13 @@ saat user mengirimnya; eksekusi dimulai sesudah user memberi go untuk semuanya.
     bersama `minmax(340px,.9fr) minmax(0,1.2fr)` (baris 254). Perbaikan: aturan khusus itu dihapus, keempatnya memakai
     pembagian bersama (chart 556, tabel 771 yang bergulir ke samping bila lebih lebar). Lebar kartu di halaman juga
     sedikit berbeda (Flow dan Nego 453 px, Participants 451 px, dua kartu Participants 459 px): dicek saat eksekusi.
+11. **Shell · tab workspace Terminal (ticker, harga, perubahan):** sekarang persentase (misalnya "▲ 10.18%") berada di baris
+    kedua di samping harga. Kata user 2026-12-12: "Boleh nggak 10,18%-nya ada di tengah-tengah kolom yang sama?" Tafsiran:
+    persentase berdiri di kolomnya sendiri di kanan, di tengah tinggi tab (sejajar tengah antara baris ticker dan baris
+    harga), bukan di baris kedua. Dikonfirmasi lewat mockup sebelum eksekusi. Kodenya `apps/edge-bff/shared/workspace-tabs.ts`
+    (dibangun ke `static/edge-workspace.js`).
+12. **Shell · tab workspace yang sedang dibuka mirip Google Chrome:** kata user 2026-12-12: "Boleh nggak kamu buat kayak
+    dikasih semacam sedikit padding di bagian tab yang saat ini sedang dipilih agar menyerupai how Google Chrome works."
+    Arah: tab terpilih berjarak sedikit dari tepi atas strip, sudut atas membulat, menyatu dengan isi halaman di bawahnya
+    (warna permukaan yang sama, tanpa garis di bawahnya), tab lain tetap rata di strip abu-abu. Dikonfirmasi lewat
+    mockup sebelum eksekusi.
