@@ -304,9 +304,9 @@ export function start(api: RadarApi, view: HTMLElement, opts: { example?: boolea
     }
     const sth = (k: string, cls = '') => { const mk = sortMark(SK, k), on = !!mk;
       return `<th class="${cls}${on ? ' on' : ''}" data-k="${k}" role="button" tabindex="0" title="${esc(SORT_TIP)}" aria-sort="${on ? (mk.includes('▲') ? 'ascending' : 'descending') : 'none'}">${esc(LABS[k])}${on ? `<span class="sk">${mk}</span>` : ''}</th>` };
-    // T9: "Sorted by 1D ↓, then Ratio ↓ · Clear sort" with two keys or more (one key: the header mark says it)
+    // T9 as the Leaderboard's tables: "Sorted by 1D ↓, then Ratio ↓ · Clear sort" with two keys or more, "Clear sort" alone with one
     const named = sortNote(SK, k => LABS[k] || k);
-    const sortLine = named ? `<span class="mss">${esc(named)} · <button class="rsr hit" type="button">Clear sort</button></span>` : '';
+    const sortLine = SK.length ? `<span class="mss">${named ? esc(named) + ' · ' : ''}<button class="rsr hit" type="button">Clear sort</button></span>` : '';
     const NEAR_LINE = f.own_levels ? 'Near misses · below its Watch level' : 'Near misses · all but one condition met';
     const emptyDetail = (qn: string, n: number) => qn ? `No candidate matches “${esc(ST.detail.q.trim())}”.` : n ? (ST.detail.met === 'full' ? 'No candidate meets every condition. Pick All or Partly met.' : 'Every candidate meets every condition. Pick All or Fully met.') : `No stock passes at the ${LEVEL_LABEL[ST.lv]} level with this gate and universe.`;
     const sel = rows.find(r => r.t === stock) || nr.find(r => r.t === stock) || rows[0] || nr[0];

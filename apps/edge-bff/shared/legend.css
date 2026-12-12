@@ -6,3 +6,4 @@
 .xlg-sw{width:10px;height:10px;border-radius:2px;background:var(--c);border:1.5px solid var(--c);box-sizing:border-box;flex:none}
 .xlg-sw.dash{height:0;border-width:1px 0 0;border-style:dashed;background:none;width:14px;border-radius:0}
 .xlg-i.off{color:var(--text-3)}.xlg-i.off .xlg-sw{background:transparent}
+.xlg-i.off .xlg-sw.dash{border-color:var(--text-3);opacity:.5}

@@ -39,9 +39,9 @@ describe('1A the header sort (UI_TABLES_LAYOUT.md T9)', () => {
     expect(sortTh(two, 'x', 'X')).toContain('<span class="sk">▲1</span>'); expect(sortTh(two, 'x', 'X')).toContain('aria-sort="ascending"');
     expect(sortTh(two, 'r', 'R')).toContain('<span class="sk">▼2</span>');
   });
-  it('"Sorted by … · Clear sort" while the viewer set an order, else the default order\'s note', () => {
+  it('"Sorted by … · Clear sort" with two keys or more, "Clear sort" alone with one, else the default order\'s note', () => {
     const lab = (k: string) => ({ x: 'X', r: 'Return' } as Record<string, string>)[k];
-    expect(sortLine([{ k: 'x', dir: -1 }], lab)).toContain('Sorted by X ↓ · <button class="rsr"');
+    expect(sortLine([{ k: 'x', dir: -1 }], lab)).toBe('<span class="mss"><button class="rsr" type="button">Clear sort</button></span>');
     expect(sortLine([{ k: 'x', dir: 1 }, { k: 'r', dir: -1 }], lab)).toContain('Sorted by X ↑, then Return ↓');
     expect(sortLine([], lab, 'Order: return (default)')).toBe('<span class="mss">Order: return (default)</span>');
     expect(sortLine([], lab)).toBe('');

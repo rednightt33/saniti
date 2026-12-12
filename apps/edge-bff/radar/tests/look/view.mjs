@@ -143,7 +143,7 @@ await step('sort (T9, multiple): click sorts by the measure, again reverses, a t
   let v = (await vals('o1')).map(n).filter(x => x != null);
   must(v.every((x, i) => !i || v[i - 1] >= x), `not descending: ${v.slice(0, 6)}`);
   const one = await page.evaluate(() => [document.querySelector('#tb th[data-k=o1] .sk')?.textContent, document.querySelector('#tb th[data-k=o1]').getAttribute('aria-sort'), document.querySelector('.ct-head .mss')?.textContent.trim(), getComputedStyle(document.querySelector('#tb th[data-k=o1]')).cursor]);
-  must(one[0] === ' ▼' && one[1] === 'descending' && one[2] == null && one[3] === 'pointer', `one key (T9: no line with one key) ${JSON.stringify(one)}`);
+  must(one[0] === ' ▼' && one[1] === 'descending' && one[2] === 'Clear sort' && one[3] === 'pointer', `one key (T9: Clear sort alone) ${JSON.stringify(one)}`);
   await page.click('#tb th[data-k=o1]'); await settle();
   v = (await vals('o1')).map(n).filter(x => x != null);
   must(v.every((x, i) => !i || v[i - 1] <= x), `not ascending: ${v.slice(0, 6)}`);
@@ -152,8 +152,7 @@ await step('sort (T9, multiple): click sorts by the measure, again reverses, a t
   must(two[0] === ' ▲1' && two[1] === ' ▼2' && /^Sorted by .+ ↑, then .+ ↓ · Clear sort$/.test(two[2]), `levels ${JSON.stringify(two)}`);
   await page.click('#tb th[data-k=o1]'); await settle();
   must(!(await page.locator('#tb th[data-k=o1] .sk').count()), 'a third click did not remove the level');
-  must(!(await page.locator('.ct-head .mss').count()), 'one key left, yet the Sorted by line stays (T9: two keys or more)');
-  await page.click('#tb th[data-k=o1]'); await settle();                   // two keys again: the line and its Clear sort
+  must((await page.locator('.ct-head .mss').textContent()).trim() === 'Clear sort', 'one key left: the line should read Clear sort alone (T9)');
   await page.click('.ct-head .mss .rsr'); await settle();
   must(!(await page.locator('#tb th .sk').count()) && !(await page.locator('.ct-head .mss').count()), 'Clear sort left a level');
 });

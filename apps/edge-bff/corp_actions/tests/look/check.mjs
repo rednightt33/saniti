@@ -5,7 +5,7 @@
    no text cut, no console error.
 
    EXEC-UI-CONSISTENCY (the user 2026-12-12): the sort is T9 in single mode (UD92), the shared mark after the label and its
-   "Sorted by … · Clear sort" line (C3); every typeable field follows rule 8 (F8): its line goes, the soft shadow comes.
+   "Clear sort" line while another order is set (C3); every typeable field follows rule 8 (F8): its line goes, the soft shadow comes.
 
    Usage: npm run build:fixture && node tests/look/check.mjs   (CHECK_ONLY=<regex> runs the matching steps; SHOTS=<dir>
    saves a screenshot per width and theme). */
@@ -382,7 +382,7 @@ await step('C2 the Value column ranks within each type; Status sorts Upcoming, R
   must(new Set(seen).size === seen.length, `a type is split by another: ${seen}`);
 });
 
-await step('C3 T9 single (UD92): the default order shows its mark (Key date ▼); a third click gives it back; "Sorted by … · Clear sort" while another order is set', async () => {
+await step('C3 T9 single (UD92): the default order shows its mark (Key date ▼); a third click gives it back; "Clear sort" while another order is set (T9: one key, its mark names it)', async () => {
   await open(1440);
   const heads = () => page.evaluate(() => [...document.querySelectorAll('#tb th')].filter(t => t.getAttribute('aria-sort') !== 'none').map(t => sp0(t.textContent) + '|' + t.getAttribute('aria-sort')).join());
   await page.evaluate(() => { window.sp0 = t => t.replace(/\s+/g, ' ').trim() });
@@ -392,9 +392,9 @@ await step('C3 T9 single (UD92): the default order shows its mark (Key date ▼)
   must(await page.evaluate(() => getComputedStyle(document.querySelector('#tb th[data-sort="val"]')).cursor) === 'pointer', 'no pointer on a head');
   const th = '#tb th[data-sort="val"]';
   await page.click(th); await settle();
-  must(await heads() === 'Value ▼|descending' && sp(await page.locator('#snote').textContent()) === 'Sorted by Value ↓ · Clear sort', `first click: ${await heads()} / ${await page.locator('#snote').textContent()}`);
+  must(await heads() === 'Value ▼|descending' && sp(await page.locator('#snote').textContent()) === 'Clear sort', `first click: ${await heads()} / ${await page.locator('#snote').textContent()}`);
   await page.click(th); await settle();
-  must(await heads() === 'Value ▲|ascending' && /Value ↑/.test(await page.locator('#snote').textContent()), `second click: ${await heads()}`);
+  must(await heads() === 'Value ▲|ascending' && sp(await page.locator('#snote').textContent()) === 'Clear sort', `second click: ${await heads()}`);
   await page.click(th); await settle();
   must(await heads() === 'Key date ▼|descending' && await page.locator('#snote').isHidden(), `third click: ${await heads()}`);
   const d = await page.evaluate(() => [...document.querySelectorAll('#tbody tr[data-tk] td[data-c="key"] .kd')].map(b => b.closest('td').title.slice(0, 11)));

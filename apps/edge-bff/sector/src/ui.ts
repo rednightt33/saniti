@@ -120,10 +120,11 @@ export function sortTh(keys: M.SortKey[], key: string, lab: string, cl = '', tip
   const mk = sortMark(M.sortKeys(keys, o.def ?? null), key), on = !!mk, tg = o.tag || 'th';
   return `<${tg} class="${cl}${on ? ' on' : ''}" data-k="${esc(key)}" role="button" tabindex="0" title="${esc((tip ? tip + DOT : '') + W.sort.tip)}" aria-sort="${on ? (mk.includes('▲') ? 'ascending' : 'descending') : 'none'}">${lab}${on ? `<wbr><span class="sk">${mk.trim()}</span>` : ''}</${tg}>`;
 }
-/** "Sorted by X ↓, then Y ↑ · Clear sort" while the viewer set an order (Clear sort gives the default order back); the
+/** T9 as the Leaderboard's tables: "Sorted by X ↓, then Y ↑ · Clear sort" with two keys or more, "Clear sort" alone with one
+    (Clear sort gives the default order back); the
     default order named when the table shows it and has a note for it (N07) */
 export function sortLine(keys: M.SortKey[], lab: (k: string) => string, defNote = '') {
-  if (keys.length) return `<span class="mss">${esc(sortNote(keys, lab) || W.sort.by([`${lab(keys[0].k)} ${keys[0].dir > 0 ? '↑' : '↓'}`]))} · <button class="rsr" type="button">${esc(W.sort.clear)}</button></span>`;
+  if (keys.length) { const t = sortNote(keys, lab); return `<span class="mss">${t ? esc(t) + ' · ' : ''}<button class="rsr" type="button">${esc(W.sort.clear)}</button></span>` }
   return defNote ? `<span class="mss">${esc(defNote)}</span>` : '';
 }
 /** binds the heads (`sel`) and Clear sort inside `root`; `set` takes the new keys (the card stores them and draws again) */

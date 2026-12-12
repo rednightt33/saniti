@@ -107,10 +107,11 @@ export function start(api: CorpApi, view: HTMLElement, opts: PageOpts = {}) {
     const b = $('#sortDir'), asc = S.sort.dir === 1;
     b.setAttribute('aria-label', `${W.bar.reverse} (${asc ? 'ascending' : 'descending'})`); b.title = `${W.bar.reverse}: now ${asc ? 'ascending' : 'descending'}`;
     b.innerHTML = `<span aria-hidden="true">${asc ? '▲' : '▼'}</span>`;
-    // T9: "Sorted by Remarks ↓ · Clear sort" while the order is not the table's default (the newest key date first)
+    // T9 as the Leaderboard's tables: "Clear sort" while the order is not the table's default (the newest key date first);
+    // single mode has one key, which its header mark names
     const n = $('#snote');
     n.hidden = M.isDefaultSort(S.sort);
-    n.innerHTML = n.hidden ? '' : `${esc(W.sort.by(`${W.cols[S.sort.k]} ${asc ? '↑' : '↓'}`))} · <button type="button" class="lk hit" data-act="clear-sort">${esc(W.sort.clear)}</button>`;
+    n.innerHTML = n.hidden ? '' : `<button type="button" class="lk hit" data-act="clear-sort">${esc(W.sort.clear)}</button>`;   // one key: its mark names it
   }
   function renderScope() {
     const sc = M.scopeOf(S.f), el = $('#scope'), q = S.f.q.trim(), kw = S.f.kw.trim();
