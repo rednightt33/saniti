@@ -84,12 +84,12 @@ function sortLabel(k: string): string {
   const c = screenedCards().find(x => x.id === k.slice(2));
   return c ? shortParts(entryOf(c), c).base : 'Column';
 }
-/** the line under the table's title while a sort is set: "Sorted by Last ↓, then 1D ↓ · Clear sort" (T9) */
+/** T9 as the Leaderboard's tables: "Sorted by Last ↓, then 1D ↓ · Clear sort" with two keys or more, "Clear sort" alone
+    with one (its header mark names it) */
 function sortLine(): string {
   if (!S.sort.length) return '';
-  const one = S.sort.length === 1 ? `Sorted by ${sortLabel(S.sort[0].k)} ${S.sort[0].dir > 0 ? '↑' : '↓'}` : '';
-  const t = sortNote(S.sort, sortLabel) || one;
-  return `<span class="snote" role="status"><span class="snt" title="${esc(t)}">${esc(t)}</span><span aria-hidden="true">·</span><button type="button" class="link" data-act="clearsort">Clear sort</button></span>`;
+  const t = sortNote(S.sort, sortLabel);
+  return `<span class="snote" role="status">${t ? `<span class="snt" title="${esc(t)}">${esc(t)}</span><span aria-hidden="true">·</span>` : ''}<button type="button" class="link" data-act="clearsort">Clear sort</button></span>`;
 }
 export function visibleRows(): Row[] {
   const R = ctx.R; if (!R) return [];
