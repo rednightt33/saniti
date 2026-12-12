@@ -1558,7 +1558,7 @@ ERRORS M587.
 Asal: usulan FUTURE_PLAN.md UI-CONSISTENCY (peta 2026-12-11 dari kode 10 modul dan beta admin; register EXEC.md UD205).
 Persetujuan bukan perintah eksekusi: eksekusi dimulai sesudah rencana eksekusinya disetujui dan user memberi go.
 
-**Keputusan user 2026-12-12 (kata user: "1A 3A 4 OK 5 OK 7 OK 8 OK 10 OK"):**
+**Keputusan user 2026-12-12 (kata user: "1A 3A 4 OK 5 OK 7 OK 8 OK 10 OK") — dibangun di EXEC-UI-CONSISTENCY (2026-12-12, ERRORS M657); yang masih terbuka ada di bawah:**
 1. **Sort (1A):** gaya T9 untuk semua tabel yang bisa di-sort: ▼/▲ setelah label, angka urutan bila lebih dari satu
    kolom, multi (klik 1 tambah, klik 2 balik, klik 3 hapus), baris "Sorted by … · Clear sort"; komponen bersama
    `apps/edge-bff/shared/table-sort.ts`. Corporate Actions tetap mode single (UD92) dengan ikon yang sama.

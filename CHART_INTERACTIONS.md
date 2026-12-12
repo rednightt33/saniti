@@ -165,7 +165,14 @@ A new or changed chart adds browser steps to its page's look check for C1-C5 at 
 DS2, ZA1; Leaderboard ZA1). The module's arithmetic has unit tests (`apps/edge-bff/sector/tests/chart-zoom.test.ts`).
 A failure is fixed or reported to the user, never skipped.
 
-## 5. Where it holds (2026-12-10)
+## 5. Where it holds (2026-12-10; 2026-12-12 EXEC-UI-CONSISTENCY)
+
+2026-12-12: C1 chips and `.ctip` on the Overview's IHSG and Sector Performance, the Radar's Stocks found per day and
+preview, the Sector's Rotation IHSG strip, the Screener's Stock vs IHSG, the Backtest's result charts and the
+Leaderboard's window rank chart; C6/C6a: chart picks scroll their row into view (Leaderboard, Broker P&L, Sector stock
+quadrant), click popovers gone (Sector, Overview) with "Open TICK in Terminal" in the title row, treemap selection a
+shadow; legends above and toggling on every multi-series chart listed in ERRORS M657. The rows below keep their
+2026-12-10 wording where nothing else changed.
 
 "Module" = the chart binds `dateZoom` or `scatterZoom`, so C2-C5 hold by the module (C4 for every one of them since
 UD188, `home` or not). LW = lightweight-charts, whose own gestures and axis labels serve (C2-C5 partly; no `axHover`

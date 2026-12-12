@@ -20858,7 +20858,20 @@ bingkai: "List down ada chart apa saja yang pakai itu, but treemap for sure. Pak
 - 10. Legend di atas chart, bisa diklik, di chart dengan lebih dari satu seri.
 - Terminal: hanya S (jawaban user); butir lain tidak menyentuh Terminal (aturan 11).
 
-**Status:** dimulai 2026-12-12.
+**Status (2026-12-12):** semua butir dibangun di cabang `claude/optimistic-maxwell-h5bpj6` (commit di RECHECK.md baris
+`feature/ui-consistency`, ERRORS M657), diuji pembuatnya saja: tes unit dan cek tampilan tiap halaman, tes penjaga
+`apps/edge-bff/tests/test_ui_consistency.py`, pengukuran fokus semua kolom ketik yang terjangkau dengan data asli beta
+lewat pratinjau lokal (100 kolom, 0 gagal), screenshot tiap halaman. Penyesuaian: baris sort mengikuti tabel Leaderboard
+(acuan T9): "Sorted by … · Clear sort" dengan dua kunci atau lebih, "Clear sort" saja dengan satu. Klik sektor di
+Leaderboard p2/p3 kini memilih sektor (jendela dibuka dengan tombol expand), sesuai 3A. Deploy beta: go user 2026-12-12
+"Lanjut, deploy kalau Sector dan Screener sudah selesai"; situs live tidak ikut.
+
+**Carried open parts (owner: agen perubahan berikutnya pada halaman itu; pemicu: perubahan itu atau permintaan user):**
+- Kolom hasil Screener tetap rata tengah (keputusan user 2026-11-09 B untuk header kondisi), tidak rata kanan seperti T7:
+  ditanyakan ke user bila menyentuh tabel itu.
+- Kurva normal histogram return harian dan garis Exit reasons di Backtest belum punya legend yang bisa diklik.
+- Titik terpilih kuadran saham Sector memakai halo (belum crosshair + chip C6).
+- Pertanyaan UD205 yang masih terbuka (2 tampilan ticker, 6 tombol segmen, 9 state kosong/memuat, letak tombol lain).
 
 **Daftar pilihan berbingkai/cincin gelap (diminta user 2026-12-12: "list down yang kalau di klik maka ada garis hitam 2x
 seperti treemap existing. Pakai format ini Module - tab - panel"), dari kode:**

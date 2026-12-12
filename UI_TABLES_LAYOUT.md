@@ -144,7 +144,11 @@ resize: the median row's gaps (T1), the last row's cut (T2), the side column's b
 window body's overflow (L2) and no sideways scroll (L5). The pure arithmetic has unit tests
 (`apps/edge-bff/terminal/tests/data/table_fit.test.ts`). A failure is fixed or reported to the user, never skipped.
 
-## 5. Where it holds (2026-12-10)
+## 5. Where it holds (2026-12-10; 2026-12-12 EXEC-UI-CONSISTENCY)
+
+2026-12-12: T9 through `shared/table-sort.ts` on every sortable table (multiple; Corporate Actions single, UD92), T5
+`tr.on` and 36/30 px rows on every page but the Terminal, L6 the shared window on every expand window (Leaderboard,
+Broker P&L, Sector); guarded by `apps/edge-bff/tests/test_ui_consistency.py`.
 
 | Table or list | T1 gaps | T2 whole rows | T3 no blank | Measured by (T9: sortable, which mode) |
 |---|---|---|---|---|
