@@ -57,10 +57,19 @@ def test_expand_window_frame_is_shared(page):
 
 @pytest.mark.parametrize('page', PAGES)
 def test_focus_tokens_not_overridden(page):
-    hits = [f'{p.relative_to(ROOT)}: {sel[:60]}' for p in _src(page, {'.css'}) if p.name not in CANON
-            for sel, decl in _rules(p.read_text()) for k, v in re.findall(r'--focus-(border|shadow)\s*:\s*([^;}]+)', decl)
-            if v.strip() != {'border': 'transparent', 'shadow': 'var(--shadow)'}[k]]   # a page's inline copy of the canonical values is fine
-    assert not hits, 'a page CSS overrides the field-focus tokens of edge-canonical.css (rule 8):\n' + '\n'.join(hits)
+    """the page's last word on the field-focus tokens is the canonical one (a page that embeds spec v1.2 carries the
+    spec's own grey line first and the canonical state layer after it; Overview and Radar had a later override)"""
+    want = {'border': 'transparent', 'shadow': 'var(--shadow)'}
+    hits = []
+    for p in _src(page, {'.css'}):
+        if p.name in CANON:
+            continue
+        last = {}
+        for sel, decl in _rules(p.read_text()):
+            for k, v in re.findall(r'--focus-(border|shadow)\s*:\s*([^;}]+)', decl):
+                last[k] = v.strip()
+        hits += [f'{p.relative_to(ROOT)}: --focus-{k}: {v}' for k, v in last.items() if v != want[k]]
+    assert not hits, 'a page CSS ends with field-focus tokens other than edge-canonical.css (rule 8):\n' + '\n'.join(hits)
 
 
 FIELD = re.compile(r'(input|textarea|\.inp\b|search|srch|\.q\b|-q\b|tkq|find|fl-search|ind-search|lay-in|qf-tf)[\w\-\]\[="]*:focus')
