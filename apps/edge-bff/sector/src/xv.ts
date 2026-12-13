@@ -101,8 +101,11 @@ function fit(def: XDef, x: XV) {
   const w = Math.min(vw() - 48, nl + 7 + nr + chrome + 2);
   let h = Math.min(vh() - 48, 880);
   if (def.mode === 'table') {
-    const hc = w0.offsetHeight - el.wb.offsetHeight, lH = [...el.lb.children].reduce((s, n) => s + (n as HTMLElement).offsetHeight, 0) + 60, rH = (el.tw.firstElementChild as HTMLElement | null)?.offsetHeight ?? 0;
-    h = Math.min(vh() - 48, Math.max(420, hc + Math.max(lH, rH + 70)));
+    // each side as tall as its heading, notes and whole content (the scroll boxes counted at their content's height)
+    const inner = (box: HTMLElement) => [...box.children].reduce((s, n) => s + (n as HTMLElement).offsetHeight, 0);
+    const side = (p: HTMLElement, sc: HTMLElement) => [...p.children].reduce((s, n) => s + (n === sc ? inner(sc) : (n as HTMLElement).offsetHeight), 0);
+    const hc = w0.offsetHeight - el.wb.offsetHeight, lH = side(el.left, el.lb), rH = side(el.tb, el.tw);
+    h = Math.min(vh() - 48, Math.max(420, hc + Math.max(lH, rH) + 12));
   }
   w0.style.width = w + 'px'; w0.style.height = h + 'px';
   w0.style.left = Math.max(0, Math.round((vw() - w) / 2)) + 'px'; w0.style.top = Math.max(0, Math.round((vh() - h) / 2)) + 'px';
@@ -436,3 +439,11 @@ export const fileOf = (st: StocksState): StocksFile | null => (st.state === 'rea
 /** the stocks of the day of a sector (the page's date), by ticker */
 export const dayRows = (D: M.Data, sector: string) => new Map(D.members(sector).map(r => [r.t, r]));
 export const nameOf = (D: M.Data, t: string) => D.rows.find(r => r.t === t)?.n || t;
+/** every stock's closes of a sector file on the series dates, once per file (the windows read them on every drawing) */
+const CLOSES = new WeakMap<StocksFile, { dates: string[]; m: Map<string, N[]> }>();
+export function closesAll(f: StocksFile, dates: string[]): Map<string, N[]> {
+  const got = CLOSES.get(f); if (got && got.dates === dates) return got.m;
+  const ix = new Map(f.dates.map((d, i) => [d, i])), at = dates.map(d => ix.get(d)), m = new Map<string, N[]>();
+  f.ticker.forEach((t, k) => { const row = f.close[k] || []; m.set(t, at.map(i => (i == null ? null : row[i] ?? null))) });
+  CLOSES.set(f, { dates, m }); return m;
+}

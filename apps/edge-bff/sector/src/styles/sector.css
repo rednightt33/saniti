@@ -622,7 +622,7 @@ g.dt{cursor:pointer}
 .xv-l{display:flex;flex-direction:column;min-width:0;min-height:0}
 .xv-r{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:var(--chh,1fr) 7px minmax(0,1fr);min-height:0;min-width:0}
 .xv-r.tonly,.xv-r.tfull{grid-template-rows:minmax(0,1fr)}.xv-r.tonly>.xv-ch,.xv-r.tonly>.xv-g,.xv-r.tfull>.xv-ch,.xv-r.tfull>.xv-g{display:none}
-.xv-h{display:flex;align-items:baseline;gap:8px;padding:12px 16px 6px;font-size:var(--fs-md);min-height:30px;flex:none}.xv-h b{font-weight:var(--fw-semibold)}.xv-h span{color:var(--text-3);font-size:var(--fs-12)}
+.xv-h{display:flex;align-items:baseline;gap:8px;padding:12px 16px 6px;font-size:var(--fs-md);min-height:30px;flex:none}.xv-h b{font-weight:var(--fw-semibold);white-space:nowrap;flex:none}.xv-h span{color:var(--text-3);font-size:var(--fs-12)}
 .xv-tbh{align-items:center}.xv-h .sp{flex:1}
 .xv-note{padding:0 16px 4px;font-size:var(--fs-12);color:var(--text-2)}.xv-note[hidden]{display:none}
 .xv-note .rsr{color:var(--blue);text-decoration:none;font-weight:var(--fw-medium)}.xv-note .rsr:hover{text-decoration:underline}
@@ -682,3 +682,12 @@ g.dt{cursor:pointer}
 .xv-pmx th.l{text-align:left;padding-left:0}.xv-pmx th.ha,.xv-pmx th.hb{color:var(--text);font-weight:var(--fw-bold)}
 .xv-pmx td.mc{height:30px;padding:0;text-align:center;border:1px solid var(--surface);background-clip:padding-box;border-radius:4px;cursor:pointer}
 .xv-pmx td.mc.on{box-shadow:0 3px 8px rgba(0,0,0,.32);position:relative;z-index:1;font-weight:var(--fw-bold)}.xv-pmx td.mc:hover{outline:1.5px solid var(--text-2);outline-offset:-1px}
+/* Rank change's slope chart in its window: the card's (cards/rs.ts rsB) at one size, the chosen and compared lines on */
+.xv-slope .lb{font-size:12px;fill:var(--text-2)}.xv-slope .lb.b{fill:var(--text);font-weight:var(--fw-bold)}.xv-slope .hd{font-size:10.5px;fill:var(--text-3);font-weight:var(--fw-semibold)}
+.xv-slope .u{fill:var(--green);font-weight:var(--fw-semibold)}.xv-slope .d{fill:var(--red);font-weight:var(--fw-semibold)}.xv-slope .n{fill:var(--text-3)}
+.xv-slope .sl{cursor:pointer;outline:none;transition:opacity .12s ease}.xv-slope .sl .bg{fill:transparent}.xv-slope .sl:focus-visible .bg{fill:var(--surface-2)}
+.xv-slope svg:has(.sl:hover) .sl:not(:hover):not(.pk){opacity:.3}.xv-slope .sl:hover line:not(.hln){stroke-width:2.6}.xv-slope .sl:hover .lb{font-weight:var(--fw-semibold);fill:var(--text)}
+.xv-slope svg:not(:has(.sl:hover)) .sl:not(.pk){opacity:.45}
+.xv-slope .sl .rk{opacity:0;pointer-events:none}.xv-slope .sl .rk circle{fill:var(--rc)}.xv-slope .sl .rk text{fill:#fff;font-size:10px;font-weight:var(--fw-bold);text-anchor:middle}
+.xv-slope .sl:hover .rk,.xv-slope .sl.pk .rk{opacity:1}.xv-slope .sl:hover circle.e,.xv-slope .sl.pk circle.e{opacity:0}
+@media (prefers-reduced-motion:reduce){.xv-slope .sl{transition:none}}

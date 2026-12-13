@@ -460,6 +460,9 @@ export const W = {
     basket: (lab: string, r: string, ix: string) => `Basket weighted by ${lab}: ${r} · official index ${ix}`,
     dayWeights: (d: string) => `weights of ${d} (the history comes with the next publication)`,
     pick: tap('Click = select · again or Esc clears', 'Tap = select · again clears'),
+    weekAdds: tap('click a cell = sector + week · Ctrl or Cmd click adds', 'tap a cell = sector + week'),
+    openAdds: tap('click = choose / open · Ctrl or Cmd click adds an industry', 'tap = choose / open'),
+    rsLine: (p: string, m: string) => `RS = 1–99 rank of the ${p} return vs ${m} among all stocks`,
     show: 'Show', period: 'Period', lt: { stats: 'Period statistics' },
   },
 };
