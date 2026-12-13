@@ -14,6 +14,11 @@
   per trade, menang sekitar 20%; penyaring konfirmasi (konfirmasi indikator + kelompok membeli) lebih buruk dari yang
   tanpa pembelian kelompok di ketiga set. Petunjuk terbalik (konfirmasi saat kelompok tidak membeli lebih baik) belum diuji
   di saham baru.
+- **Irisan candle × Broker Strength (user 2026-12-13, `fs_irisan.py`, `swing_results/irisan_2026-12-13.txt`):** sinyal
+  beli bila close menembus high kemarin dan pemicu Broker Strength (skor-z <= -1 lalu naik 0,5, atau tembus 0) terjadi
+  dalam 5 hari, urutan bebas; 54 ticker 2021-2026. Hasil per trade: irisan +0,2% s.d. +0,5% (menang sekitar 30%) vs
+  candle saja -0,2%; di set C irisan tetap negatif untuk sebagian besar deret. Kelompok kursi tidak lebih baik dari
+  grup FL56 (-0,2%). Sinyal jual tidak memprediksi turun (return 20 hari sesudahnya +1,6% s.d. +3,6%).
 - **Juga diukur:** balik arah Broker Strength grup (institusi, ritel, asing, domestik) tidak mendahului swing (median 1-3
   hari sesudahnya); gaya broker (kontrarian vs pengejar harga) konsisten lintas ticker.
 - **Status:** PLAN.md BROKER-SEAT-GROUPS (alat analisis di Terminal; bentuk, perhitungan dan rilis belum diputuskan).
