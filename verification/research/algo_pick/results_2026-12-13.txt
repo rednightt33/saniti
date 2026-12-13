@@ -1,0 +1,96 @@
+
+===== ANTM: 1388 test days 2021-01-04..2026-10-09; base hit rate 0.299, base avg return +0.0027; bandar group now ['CC']
+                     model   auc  signal_days   hit  avg_ret_signal_days  trades  trade_win  trade_avg  trade_sum  p_hit
+       All days (baseline)   NaN         1388 0.299                0.003      94      0.479      0.002      0.189    NaN
+       Rule EMA50+ADX40+DI   NaN           76 0.224                0.011      11      0.636      0.025      0.274  0.642
+Rule + bandar accumulating   NaN           47 0.255                0.021       6      0.667      0.052      0.311  0.534
+            Lasso logistic 0.578          373 0.365                0.017      34      0.559      0.020      0.682  0.105
+             Decision tree 0.551          303 0.281               -0.005      31      0.548      0.008      0.237  0.614
+                   XGBoost 0.544          220 0.341                0.008      20      0.550      0.013      0.259  0.304
+                  CatBoost 0.580          111 0.369                0.008      15      0.667      0.016      0.234  0.233
+                  LightGBM 0.561          153 0.307                0.002      16      0.625      0.012      0.199  0.498
+    XGBoost technical only 0.539          198 0.308                0.008      25      0.480      0.009      0.215  0.464
+         XGBoost flow only 0.485          248 0.198               -0.004      35      0.486      0.007      0.252  0.956
+AUC per test year:
+      Lasso logistic  Decision tree  XGBoost  CatBoost  LightGBM
+2021           0.484          0.629    0.598     0.633     0.595
+2022           0.709          0.553    0.615     0.610     0.589
+2023           0.615          0.702    0.671     0.788     0.737
+2024           0.693          0.573    0.514     0.466     0.473
+2025           0.571          0.521    0.620     0.565     0.555
+2026           0.464          0.545    0.508     0.472     0.548
+XGBoost top features (mean |SHAP|):
+from_52w_high       0.4686
+c_ema200            0.2826
+bandar_div60        0.2051
+bandar_60d          0.1763
+foreign_60d         0.1758
+ihsg_ret20          0.1630
+domestic_60d        0.1439
+don20               0.1069
+bb_width            0.1057
+bandar_cost_dist    0.1053
+
+===== INDY: 1388 test days 2021-01-04..2026-10-09; base hit rate 0.323, base avg return +0.0042; bandar group now ['YU']
+                     model   auc  signal_days   hit  avg_ret_signal_days  trades  trade_win  trade_avg  trade_sum  p_hit
+       All days (baseline)   NaN         1388 0.323                0.004      96      0.427      0.002      0.169    NaN
+       Rule EMA50+ADX40+DI   NaN           64 0.047               -0.105       6      0.167     -0.151     -0.907  0.984
+Rule + bandar accumulating   NaN           12 0.000               -0.114       2      0.000     -0.211     -0.422  1.000
+            Lasso logistic 0.576          368 0.402                0.024      34      0.441      0.011      0.391  0.168
+             Decision tree 0.455          523 0.273               -0.015      43      0.488      0.005      0.208  0.792
+                   XGBoost 0.602          108 0.602                0.057      19      0.684      0.063      1.203  0.009
+                  CatBoost 0.530           50 0.380                0.024       9      0.333      0.003      0.028  0.412
+                  LightGBM 0.561           74 0.541                0.054      14      0.786      0.080      1.116  0.045
+    XGBoost technical only 0.600           88 0.580                0.060      17      0.706      0.067      1.141  0.000
+         XGBoost flow only 0.546          246 0.427                0.018      30      0.533      0.009      0.281  0.075
+AUC per test year:
+      Lasso logistic  Decision tree  XGBoost  CatBoost  LightGBM
+2021           0.582          0.476    0.755     0.405     0.537
+2022           0.508          0.413    0.472     0.394     0.401
+2023           0.691          0.627    0.637     0.683     0.626
+2024           0.646          0.540    0.710     0.647     0.677
+2025           0.731          0.568    0.729     0.733     0.741
+2026           0.644          0.582    0.690     0.628     0.675
+XGBoost top features (mean |SHAP|):
+adx                 0.3366
+ihsg_ema50          0.2052
+foreign_60d         0.2031
+from_52w_high       0.1951
+c_ema200            0.1929
+domestic_60d        0.1506
+bandar_60d          0.1442
+c_ema50             0.1409
+bandar_cost_dist    0.1201
+atr_pct             0.1088
+
+===== BULL: 1304 test days 2021-01-04..2026-10-09; base hit rate 0.335, base avg return +0.0160; bandar group now ['XL', 'XC', 'YP', 'KK', 'PD']
+                     model   auc  signal_days   hit  avg_ret_signal_days  trades  trade_win  trade_avg  trade_sum  p_hit
+       All days (baseline)   NaN         1304 0.335                0.016      94      0.447      0.008      0.785    NaN
+       Rule EMA50+ADX40+DI   NaN           42 0.452               -0.022       6      0.333     -0.038     -0.226  0.334
+Rule + bandar accumulating   NaN            0   NaN                  NaN       0        NaN        NaN      0.000    NaN
+            Lasso logistic 0.489          395 0.354                0.028      44      0.477      0.018      0.807  0.399
+             Decision tree 0.468          491 0.363                0.015      48      0.542      0.030      1.454  0.342
+                   XGBoost 0.435           84 0.369                0.021      14      0.500      0.017      0.240  0.448
+                  CatBoost 0.412           54 0.185               -0.066       9      0.556      0.070      0.628  0.803
+                  LightGBM 0.457           56 0.321               -0.006       9      0.444     -0.002     -0.014  0.567
+    XGBoost technical only 0.421          213 0.263                0.016      30      0.500      0.020      0.589  0.848
+         XGBoost flow only 0.446           86 0.302                0.032      18      0.333     -0.079     -1.423  0.573
+AUC per test year:
+      Lasso logistic  Decision tree  XGBoost  CatBoost  LightGBM
+2021           0.585          0.526    0.428     0.396     0.495
+2022           0.311          0.443    0.254     0.165     0.224
+2023           0.727          0.681    0.716     0.735     0.659
+2024           0.302          0.483    0.422     0.430     0.423
+2025           0.808          0.495    0.695     0.578     0.683
+2026           0.500          0.375    0.554     0.564     0.612
+XGBoost top features (mean |SHAP|):
+foreign_60d         0.2969
+bandar_20d          0.2862
+atr_pct             0.2488
+c_ema50             0.2159
+bandar_60d          0.1748
+domestic_60d        0.1395
+ihsg_ret20          0.1376
+bandar_cost_dist    0.1371
+bandar_1d_pct       0.1308
+from_52w_high       0.1260
